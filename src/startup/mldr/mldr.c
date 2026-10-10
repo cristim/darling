@@ -826,6 +826,11 @@ static void socket_bitmap_put(socket_bitmap_t* bitmap, int socket) {
 
 	pthread_mutex_lock(&bitmap->mutex);
 
+	// descriptors the bitmap did not hand out (e.g. the dup2 fallback in __mldr_create_rpc_socket) are not tracked
+	if (socket < 0 || socket > bitmap->highest || (size_t)(bitmap->highest - socket) >= bitmap->bit_length) {
+		goto out;
+	}
+
 	index = bitmap->highest - socket;
 
 	bitmap->bits[index / 8] &= ~(1 << (index % 8));
@@ -851,8 +856,8 @@ static void socket_bitmap_put(socket_bitmap_t* bitmap, int socket) {
 				}
 			}
 
-			if ((bitmap->bits[index / 8] & (1 << (index % 8))) == 0) {
-				// this bit is in-use, so we can't shrink any further
+			if (bitmap->bits[index / 8] & (1 << (index % 8))) {
+				// this bit is in-use (set), so we can't shrink any further
 				break;
 			}
 
@@ -861,7 +866,11 @@ static void socket_bitmap_put(socket_bitmap_t* bitmap, int socket) {
 
 		new_byte_size = (bitmap->bit_length + 7) / 8;
 
-		if (old_byte_size != new_byte_size) {
+		if (new_byte_size == 0) {
+			// realloc(ptr, 0) may free and return NULL, which would leave `bits` dangling
+			free(bitmap->bits);
+			bitmap->bits = NULL;
+		} else if (old_byte_size != new_byte_size) {
 			// we can free one or more bytes from the bitmap
 			void* ptr = realloc(bitmap->bits, new_byte_size);
 			if (!ptr) {
