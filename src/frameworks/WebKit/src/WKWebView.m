@@ -106,13 +106,14 @@ static const char *dwb_socket_path(void)
 	/* Last frame presented, so a pull can skip work when nothing changed. */
 	dwb_frame_header lastFrame;
 	BOOL haveFrame;
-	NSView *containerView;
 	/* Non-nil when the host reported a failure the guest has not seen yet. */
 	NSString *pendingError;
 	/* Whether the engine implements message handlers. Asked once at connect time
 	 * rather than discovered by crashing on the first post. */
 	BOOL supportsHandlers;
 }
+/* Keeps the message alive until reportPendingError runs on a later turn. */
+- (void) setPendingError: (NSString *) message;
 @end
 
 @implementation WKWebViewHostState
@@ -127,8 +128,18 @@ static const char *dwb_socket_path(void)
 	return self;
 }
 
+- (void) setPendingError: (NSString *) message
+{
+	if (message == pendingError)
+		return;
+	[message retain];
+	[pendingError release];
+	pendingError = message;
+}
+
 - (void) dealloc
 {
+	[pendingError release];
 	if (shmBase)
 		munmap(shmBase, shmSize);
 	if (client.fd >= 0)
@@ -168,8 +179,8 @@ static const char *dwb_socket_path(void)
 		/* No host service is a degraded webview, not a crash. The view still
 		 * exists, still has a frame, and simply shows nothing. Apps that embed
 		 * a webview must not die because an optional host is missing. */
-		_host->pendingError = [NSString stringWithFormat:
-			@"darling-webkit-host is not reachable at %s", socketPath ? socketPath : "?"];
+		[_host setPendingError: [NSString stringWithFormat:
+			@"darling-webkit-host is not reachable at %s", socketPath ? socketPath : "?"]];
 	} else {
 		char *backend = NULL;
 		int w = 0, h = 0;
@@ -182,16 +193,6 @@ static const char *dwb_socket_path(void)
 			[self applyConfiguration: configuration];
 		}
 	}
-
-	/* A real backing view, so the frame can be blitted into it. Kept at +1 for
-	 * the lifetime of the web view and released in dealloc: releasing it here
-	 * left both this ivar and _host->containerView dangling, which was invisible
-	 * until a host was attached and the frame timer actually reached
-	 * -lockFocusIfCanDraw - the freed view had by then been reused for an
-	 * NSArray, so the message went to -[__NSCFArray lockFocusIfCanDraw]. */
-	_remoteView = [[NSView alloc] initWithFrame: frame];
-	[_remoteView setAutoresizesSubviews: YES];
-	_host->containerView = _remoteView;
 
 	return self;
 }
@@ -232,7 +233,7 @@ static const char *dwb_socket_path(void)
 		if ([script respondsToSelector: @selector(forMainFrameOnly)])
 			mainOnly = [script performSelector: @selector(forMainFrameOnly)] ? YES : NO;
 		if (dwb_client_add_script(&_host->client, [source UTF8String], atStart, mainOnly) != 0)
-			_host->pendingError = [NSString stringWithUTF8String: _host->client.error];
+			[_host setPendingError: [NSString stringWithUTF8String: _host->client.error]];
 	}
 	NSArray *names = [uc respondsToSelector: @selector(scriptMessageHandlerNames)]
 		? [uc performSelector: @selector(scriptMessageHandlerNames)] : nil;
@@ -276,7 +277,7 @@ static const char *dwb_socket_path(void)
 				/* A refusal is a fact about the backend, not a transient
 				 * error: stop asking rather than spinning on every frame. */
 				_host->supportsHandlers = NO;
-				_host->pendingError = @"the host backend does not support message handlers";
+				[_host setPendingError: @"the host backend does not support message handlers"];
 				return;
 			}
 			if (got == 0) {
@@ -365,7 +366,7 @@ static const char *dwb_socket_path(void)
 	[_frameTimer invalidate];
 	[_frameTimer release];
 
-	[_remoteView release];
+	[_frameImage release];
 	[_host release];
 	[_lastURL release];
 	[_configuration release];
@@ -423,9 +424,9 @@ static const char *dwb_socket_path(void)
 			if (!allow) {
 				/* Refused by the app. The host is never told, so nothing loads
 				 * and the app's own policy stands. */
-				_host->pendingError = [NSString stringWithFormat:
+				[_host setPendingError: [NSString stringWithFormat:
 					@"the app refused to navigate to %s",
-				[url UTF8String] ? [url UTF8String] : "?"];
+				[url UTF8String] ? [url UTF8String] : "?"]];
 				return nil;
 			}
 		}
@@ -444,10 +445,10 @@ static const char *dwb_socket_path(void)
 		 * why - an unreachable origin, a refused connection - and the guest
 		 * needs that, because the previous behaviour was to report success and
 		 * leave the app showing a blank page forever. */
-		_host->pendingError = [NSString stringWithUTF8String:_host->client.error];
+		[_host setPendingError: [NSString stringWithUTF8String:_host->client.error]];
 		return nil;
 	}
-	_host->pendingError = nil;
+	[_host setPendingError: nil];
 	[_lastURL release];
 	_lastURL = [url retain];
 	/* The host blocks in navigate until the page's load event fires, and only
@@ -580,10 +581,10 @@ static const char *dwb_socket_path(void)
  * tick forever, and navigation delegates do not expect that. */
 - (void) reportPendingError
 {
-	NSString *message = _host->pendingError;
+	NSString *message = [[_host->pendingError retain] autorelease];
 	if (message == nil)
 		return;
-	_host->pendingError = nil;
+	[_host setPendingError: nil];
 	NSLog(@"YouLearn WKWebView: %@", message);
 	id delegate = nil;
 	if ([self respondsToSelector: @selector(navigationDelegate)])
@@ -632,104 +633,71 @@ static const char *dwb_socket_path(void)
 	_host->client.last_seq = fh.seq;
 	_host->client.have_seq = 1;
 
-	/* One draw path for both transports. The pixels are either in the shared
-	 * region or in a socket buffer this call owns; either way the rep is built
-	 * *around* the existing memory rather than around NULL, which was the bug
-	 * here: the rep had no backing store and the shared path then discarded the
-	 * pointer with (void)src, so nothing was ever displayed. */
+	/* The view draws the latest frame in drawRect:, so it keeps its own copy: the
+	 * socket buffer is freed below and the shared region is overwritten by the
+	 * next frame. */
 	const unsigned char *src = NULL;
-	unsigned char *owned = NULL;
+	size_t available = 0;
 	if (in_shm && _host->shmBase != NULL) {
 		src = (const unsigned char *)_host->shmBase + sizeof(dwb_frame_header);
+		available = _host->shmSize;
 	} else if (pixels != NULL) {
-		owned = (unsigned char *)pixels;
-		src = owned;
+		src = (const unsigned char *)pixels;
+		available = sizeof(dwb_frame_header) + bytes;
 	}
 
-	if (src != NULL) {
-		/* A compressed frame has no rows to blit; the host says so in the
-		 * format field precisely so the guest can decide, and decoding is not
-		 * something this file can do. Say so rather than drawing noise. */
-		BOOL raw = (fh.format == DWB_PIXEL_RGB || fh.format == DWB_PIXEL_RGBA ||
-		            fh.format == DWB_PIXEL_BGRA || fh.format == DWB_PIXEL_ARGB);
-		if (!raw) {
-			/* The host sends JPEG because the Chromium screencast backend cannot
-			 * cheaply hand over raw pixels. AppKit decodes it for us, so there is no
-			 * reason to refuse: NSBitmapImageRep's initialiser from data does the
-			 * work and yields a rep that draws like any other. */
-			NSData *compressed = (in_shm && _host->shmBase != NULL)
-				? [NSData dataWithBytes:src length:fh.size]
-				: [NSData dataWithBytes:(const void *)pixels length:fh.size];
-			NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithData:compressed];
-			if (rep == nil || [rep pixelsWide] <= 0) {
-				_host->pendingError = [NSString stringWithFormat:
-					@"could not decode a %u byte frame", fh.size];
-			}
-			else if ([_remoteView lockFocusIfCanDraw]) {
-				NSImage *image = (NSImage *)rep;
-				[image drawInRect: [_remoteView bounds]
-				         fromRect: NSMakeRect(0, 0, [rep pixelsWide], [rep pixelsHigh])
-				        operation: NSCompositeSourceOver
-				         fraction: 1.0];
-				[_remoteView unlockFocus];
-			}
-			[rep release];
-		} else {
-			NSUInteger comps = (fh.format == DWB_PIXEL_RGB) ? 3 : 4;
-			unsigned char *plane = (unsigned char *)src;
-			NSBitmapImageRep *rep = [[[NSBitmapImageRep alloc]
-				initWithBitmapDataPlanes: &plane
+	dwb_frame_layout layout;
+	if (src != NULL && dwb_frame_describe(&fh, available, &layout) != 0) {
+		[_host setPendingError: [NSString stringWithFormat:
+			@"host sent a malformed %ux%u frame", fh.width, fh.height]];
+	} else if (src != NULL) {
+		NSBitmapImageRep *rep;
+		if (layout.is_raw) {
+			rep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes: NULL
 				pixelsWide: fh.width
-				/* pixelsHigh:, not bitsHigh:. That is not a typo on my part:
-				 * Apple's own selector is spelled "bitsHigh" - a long-standing
-				 * error in their headers that every client copies - and Darling's
-				 * NSBitmapImageRep.h says "pixelsHigh". Sending "bitsHigh:" to
-				 * Darling is an unrecognized selector, so the bitmap rep was
-				 * never built and the frame never drew. The stub I wrote for the
-				 * syntax check said "bitsHigh", copied from the Apple spelling,
-				 * which is precisely why the stub check passed and the real-SDK
-				 * check caught it.
-				 *
-				 * The app never sends this selector itself - it is this guest's own
-				 * drawing code - so there is no compatibility cost to matching
-				 * Darling. */
 				pixelsHigh: fh.height
 				bitsPerSample: 8
-				samplesPerPixel: (NSUInteger)comps
-				hasAlpha: (fh.format != DWB_PIXEL_RGB)
+				samplesPerPixel: (NSInteger)layout.components
+				hasAlpha: layout.has_alpha ? YES : NO
 				isPlanar: NO
-				/* NSDeviceRGBColorSpace serves both cases: the alpha channel
-				 * comes from hasAlpha, not from a separate colour space. */
 				colorSpaceName: NSDeviceRGBColorSpace
-				bytesPerRow: fh.stride
-				bitsPerPixel: (NSUInteger)(8 * comps)] autorelease];
-			/* drawInNSRect: is declared nowhere in Darling - not in
-			 * framework-include, not in cocotron - so sending it is an
-			 * unrecognized selector. What exists is NSImage, which a rep is a
-			 * kind of, so the rep is drawn into the view by size. */
-			/* lockFocusIfCanDraw throws rather than returning NO when the view is
-			 * not in a window, and an uncaught NSException aborts the whole process
-			 * - so an embedded web view that has not been added to a window yet
-			 * takes its host app down with it. A view with no window has no window
-			 * to lock focus into, so there is nothing to draw into either: skipping
-			 * here is what real AppKit's return-NO means. The next tick will
-			 * present the frame once the app has added the view to a window. */
-			if (rep != nil && [_remoteView window] != nil &&
-			    [_remoteView lockFocusIfCanDraw]) {
-				NSImage *image = (NSImage *)rep;
-				[image drawInRect: [_remoteView bounds]
-				         fromRect: NSMakeRect(0, 0, fh.width, fh.height)
-				        operation: NSCompositeSourceOver
-				         fraction: 1.0];
-				[_remoteView unlockFocus];
+				bytesPerRow: 0
+				bitsPerPixel: (NSInteger)(8 * layout.components)];
+			unsigned char *dst = [rep bitmapData];
+			size_t rowBytes = (size_t)[rep bytesPerRow];
+			size_t copyBytes = (size_t)fh.width * (size_t)layout.components;
+			if (dst == NULL || rowBytes < copyBytes) {
+				[rep release];
+				rep = nil;
+			} else {
+				for (uint32_t y = 0; y < fh.height; y++)
+					memcpy(dst + y * rowBytes, src + (size_t)y * fh.stride, copyBytes);
 			}
+		} else {
+			/* JPEG from the Chromium backend; AppKit decodes it. */
+			rep = [[NSBitmapImageRep alloc] initWithData:
+				[NSData dataWithBytes: src length: fh.size]];
+		}
+		if (rep == nil || [rep pixelsWide] <= 0) {
+			[_host setPendingError: [NSString stringWithFormat:
+				@"could not decode a %u byte frame", fh.size]];
+			[rep release];
+		} else {
+			[_frameImage release];
+			_frameImage = rep;
+			[self setNeedsDisplay: YES];
 		}
 	}
 
 	/* Only a socket buffer is ours to release. The shared region outlives the
 	 * call and must not be freed here. */
-	if (owned != NULL)
-		dwb_client_free_frame(&_host->client, owned);
+	if (!in_shm && pixels != NULL)
+		dwb_client_free_frame(&_host->client, (void *)pixels);
+}
+
+- (void) drawRect: (NSRect)dirtyRect
+{
+	[_frameImage drawInRect: [self bounds]];
 }
 
 - (BOOL) allowsBackForwardNavigationGestures
@@ -832,10 +800,10 @@ static const char *dwb_socket_path(void)
 		 * guest rendering at the old size with nothing to explain why. */
 		if (dwb_client_resize(&_host->client, (int)frame.size.width,
 		                      (int)frame.size.height) != 0)
-			_host->pendingError = [NSString stringWithFormat:
+			[_host setPendingError: [NSString stringWithFormat:
 				@"host refused resize to %.0fx%.0f: %s",
 				frame.size.width, frame.size.height,
-				_host->client.error[0] ? _host->client.error : "?"];
+				_host->client.error[0] ? _host->client.error : "?"]];
 	}
 }
 
