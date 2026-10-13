@@ -1019,11 +1019,14 @@ static void setup_space(struct load_results* lr, bool is_64_bit) {
 
 	struct rlimit limit;
 	getrlimit(RLIMIT_STACK, &limit);
-	// allocate a few pages 16 pages if it's less than the limit; otherwise, allocate the limit
-	unsigned long size = PAGE_SIZE * 16;
+	// 16 pages plus room for the argv/envp pointer arrays setup_stack writes (argc and envc only
+	// shrink or grow by a few entries before then), capped by the limit
+	size_t arg_words = lr->argc + lr->envc + 8;
+	unsigned long size = PAGE_SIZE * 16 + ((arg_words * (is_64_bit ? 8 : 4) + PAGE_SIZE - 1) & ~(PAGE_SIZE - 1));
 	if (limit.rlim_cur != RLIM_INFINITY && limit.rlim_cur < size) {
-		size = limit.rlim_cur;
+		size = limit.rlim_cur & ~(PAGE_SIZE - 1);
 	}
+	lr->main_stack_size = size;
 
 	if (compatible_mmap((void*)(lr->stack_top - size), size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE | MAP_GROWSDOWN, -1, 0) == MAP_FAILED) {
 		fprintf(stderr, "Failed to allocate stack of %lu bytes: %d (%s)\n", size, errno, strerror(errno));

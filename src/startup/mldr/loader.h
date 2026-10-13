@@ -9,6 +9,7 @@ struct load_results {
 	unsigned long mh;
 	unsigned long entry_point;
 	unsigned long stack_size;
+	unsigned long main_stack_size;
 	unsigned long dyld_all_image_location;
 	unsigned long dyld_all_image_size;
 	uint8_t uuid[16];

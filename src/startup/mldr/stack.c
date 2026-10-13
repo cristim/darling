@@ -141,6 +141,11 @@ void FUNCTION_NAME(const char* filepath, struct load_results* lr)
 	// `sizeof(applep_contents) / sizeof(*applep_contents)`-count pointers for applep arguments (already includes NULL)
 	// space for exepath, kernfd, and elfcalls
 	sp -= 1 + 1 + (lr->argc + 1) + (lr->envc + 1) + (sizeof(applep_contents) / sizeof(*applep_contents)) + user_long_count(exepath_len + sizeof(EXECUTABLE_PATH) + sizeof(kernfd) + sizeof(elfcalls) + sizeof(elfcalls_size) + sizeof(tsd_slot));
+	if ((unsigned long) sp < lr->stack_top - lr->main_stack_size)
+	{
+		fprintf(stderr, "Argument and environment lists do not fit in the %lu-byte stack (argc=%lu, envc=%lu)\n", lr->main_stack_size, (unsigned long) lr->argc, (unsigned long) lr->envc);
+		exit(1);
+	}
 
 	exepath_user = (char __user*) lr->stack_top - exepath_len - sizeof(EXECUTABLE_PATH);
 	memcpy(exepath_user, EXECUTABLE_PATH, sizeof(EXECUTABLE_PATH)-1);
