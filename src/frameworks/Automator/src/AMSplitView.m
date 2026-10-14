@@ -18,17 +18,12 @@
 */
 
 #import <Automator/AMSplitView.h>
+#import "AMStubSignature.h"
 
 @implementation AMSplitView
 
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
-{
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
-}
+@synthesize collapsesToRightOrBottom = _collapsesToRightOrBottom;
 
-- (void)forwardInvocation:(NSInvocation *)anInvocation
-{
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
-}
+AM_STUB_FORWARDING
 
 @end

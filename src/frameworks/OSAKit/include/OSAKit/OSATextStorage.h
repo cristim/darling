@@ -17,8 +17,21 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#include <Foundation/Foundation.h>
+#import <AppKit/AppKit.h>
 
-@interface OSATextStorage : NSObject
+@interface OSATextStorage : NSTextStorage {
+    NSMutableAttributedString *_contents;
+    BOOL _wrapsLines;
+    BOOL _indentsWrappedLines;
+    NSDate *_date;
+}
+
+@property BOOL wrapsLines;
+@property BOOL indentsWrappedLines;
+// When the characters last changed; Script Editor compares it with -[OSAScript date] to skip recompiling.
+@property (retain) NSDate *date;
+
+- (void)replaceCharactersInRange:(NSRange)range withString:(NSString *)string withUndoManager:(NSUndoManager *)undoManager;
+- (void)replaceCharactersInRange:(NSRange)range withAttributedString:(NSAttributedString *)string withUndoManager:(NSUndoManager *)undoManager;
 
 @end
