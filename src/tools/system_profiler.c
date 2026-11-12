@@ -111,7 +111,7 @@ static void print_software(void)
 
     CFDictionaryRef dict = _CFCopySystemVersionDictionary();
     const char *prod_name = "macOS";
-    const char *prod_vers = "26.0";
+    const char *prod_vers = "26.6";
     const char *build_vers = "25A5279f";
     char pbuf[64], vbuf[64], bbuf[64];
 
