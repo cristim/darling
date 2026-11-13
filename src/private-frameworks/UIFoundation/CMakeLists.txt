@@ -31,7 +31,6 @@ add_framework(UIFoundation
         src/NSLayoutManager.m
         src/UINibCoderValue.m
         src/NSStorage.m
-        src/NSStringDrawingContext.m
         src/_NSCachedAttributedString.m
         src/NSStringDrawingTextStorage.m
         src/NSStringDrawingTextStorageSettings.m
