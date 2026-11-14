@@ -1,0 +1,259 @@
+/**
+ * This file is part of Darling.
+ *
+ * Copyright (C) 2026 Darling developers
+ *
+ * Darling is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * Darling is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Darling.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+// Stand-in for the process-lifecycle service that apps look up as "com.apple.runningboard".
+//
+// Darling has no process-lifecycle management (no suspension, no jetsam-style policy), so the service has nothing
+// to grant or enforce. It owns the Mach service name so the launchd lookup succeeds, accepts connections and
+// answers every request with an explicit reply instead of leaving the client waiting.
+//
+// Clean-room status of the protocol: NOTHING about the wire protocol (message keys, types, reply shapes) comes from
+// a permitted source. The service name was observed Darling-side (a failing launchd lookup). Every reply below is a
+// GUESS, chosen by observing how the client behaves, and is marked as such. Do not read it as the real protocol.
+//
+// Darling-side logging: with DARLING_RUNNINGBOARDD_LOG=1 in the environment the service logs, per message, the key
+// names (nested dictionaries included), the XPC type names and array element counts of what it received (never the values, never raw bytes) to
+// /var/log/runningboardd.log. This is how the daemon itself informs the next step of development.
+//
+// Reply mode (GUESS, development switch): DARLING_RUNNINGBOARDD_REPLY selects what a request that expects a reply
+// gets: "error" (default: a dictionary carrying a human-readable error string), "empty" (an empty dictionary), or
+// "cancel" (cancel the connection). Unknown values are rejected at startup, loudly.
+
+#include <dispatch/dispatch.h>
+#include <xpc/xpc.h>
+#include <xpc/connection.h>
+
+#include <stdarg.h>
+#include <stdbool.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+#define SERVICE_NAME "com.apple.runningboard"
+#define LOG_PATH "/var/log/runningboardd.log"
+#define LOG_ENV "DARLING_RUNNINGBOARDD_LOG"
+#define REPLY_ENV "DARLING_RUNNINGBOARDD_REPLY"
+
+// GUESS: the key name of the error reply. Chosen by us; no source says what a client reads.
+#define ERROR_REPLY_KEY "darling-error"
+
+typedef enum {
+	reply_mode_error,
+	reply_mode_empty,
+	reply_mode_cancel,
+} reply_mode_t;
+
+#define UNIMPLEMENTED_LOG_LIMIT 16
+
+static bool verbose = false;
+static unsigned unimplemented_logged = 0;
+static reply_mode_t reply_mode = reply_mode_error;
+
+// one fprintf call per line so concurrent connection handlers do not interleave
+static void rb_log(const char* format, ...) __attribute__((format(printf, 1, 2)));
+static void rb_log(const char* format, ...) {
+	char line[1024];
+	va_list args;
+	va_start(args, format);
+	vsnprintf(line, sizeof(line), format, args);
+	va_end(args);
+	fprintf(stderr, "%lld runningboardd: %s\n", (long long)time(NULL), line);
+	fflush(stderr);
+}
+
+static const char* type_name(xpc_object_t object) {
+	xpc_type_t type = xpc_get_type(object);
+	if (type == XPC_TYPE_DICTIONARY) return "dictionary";
+	if (type == XPC_TYPE_ARRAY) return "array";
+	if (type == XPC_TYPE_STRING) return "string";
+	if (type == XPC_TYPE_INT64) return "int64";
+	if (type == XPC_TYPE_UINT64) return "uint64";
+	if (type == XPC_TYPE_DOUBLE) return "double";
+	if (type == XPC_TYPE_BOOL) return "bool";
+	if (type == XPC_TYPE_DATA) return "data";
+	if (type == XPC_TYPE_DATE) return "date";
+	if (type == XPC_TYPE_UUID) return "uuid";
+	if (type == XPC_TYPE_FD) return "fd";
+	if (type == XPC_TYPE_NULL) return "null";
+	if (type == XPC_TYPE_ENDPOINT) return "endpoint";
+	if (type == XPC_TYPE_CONNECTION) return "connection";
+	if (type == XPC_TYPE_ERROR) return "error";
+	if (type == XPC_TYPE_SHMEM) return "shmem";
+	return "other";
+}
+
+typedef struct {
+	char text[1024];
+	size_t used;
+} shape_t;
+
+static void shape_append(shape_t* shape, const char* format, ...) __attribute__((format(printf, 2, 3)));
+static void shape_append(shape_t* shape, const char* format, ...) {
+	va_list args;
+	if (shape->used >= sizeof(shape->text) - 1) {
+		return;
+	}
+	va_start(args, format);
+	int written = vsnprintf(shape->text + shape->used, sizeof(shape->text) - shape->used, format, args);
+	va_end(args);
+	if (written > 0) {
+		size_t room = sizeof(shape->text) - shape->used - 1;
+		shape->used += (size_t)written < room ? (size_t)written : room;
+	}
+}
+
+#define SHAPE_MAX_DEPTH 4
+
+// Appends "type" for a value; for a dictionary also the nested "{key:type ...}", for an array its element count.
+// Key names are peer-controlled, so they are length-capped and unprintable bytes become '?'. Values are never read.
+static void shape_describe(shape_t* shape, xpc_object_t value, unsigned depth) {
+	shape_append(shape, "%s", type_name(value));
+	xpc_type_t type = xpc_get_type(value);
+	if (type == XPC_TYPE_ARRAY) {
+		shape_append(shape, "[%zu]", xpc_array_get_count(value));
+	} else if (type == XPC_TYPE_DICTIONARY && depth < SHAPE_MAX_DEPTH) {
+		shape_append(shape, "{");
+		xpc_dictionary_apply(value, ^bool(const char* key, xpc_object_t child) {
+			char clean[65];
+			size_t i = 0;
+			for (; key[i] != '\0' && i < sizeof(clean) - 1; ++i) {
+				clean[i] = (key[i] >= 0x20 && key[i] < 0x7f) ? key[i] : '?';
+			}
+			clean[i] = '\0';
+			shape_append(shape, " %s:", clean);
+			shape_describe(shape, child, depth + 1);
+			return true;
+		});
+		shape_append(shape, " }");
+	}
+}
+
+static void log_message_shape(xpc_connection_t connection, xpc_object_t message) {
+	shape_t shape = { .used = 0 };
+	shape.text[0] = '\0';
+	shape_describe(&shape, message, 0);
+	rb_log("message from pid %d: %s", (int)xpc_connection_get_pid(connection), shape.text);
+}
+
+static void reply_to(xpc_connection_t connection, xpc_object_t message) {
+	xpc_object_t reply = xpc_dictionary_create_reply(message);
+	if (reply == NULL) {
+		// a send-only message: there is nobody waiting for an answer
+		if (verbose) {
+			rb_log("pid %d: message expects no reply", (int)xpc_connection_get_pid(connection));
+		}
+		return;
+	}
+
+	switch (reply_mode) {
+		case reply_mode_error:
+			// GUESS: shape of an error reply
+			xpc_dictionary_set_string(reply, ERROR_REPLY_KEY, "runningboardd stand-in: request not implemented");
+			break;
+		case reply_mode_empty:
+			// GUESS: an empty dictionary reads as success to some clients and as garbage to others
+			break;
+		case reply_mode_cancel:
+			xpc_release(reply);
+			xpc_connection_cancel(connection);
+			return;
+	}
+	xpc_connection_send_message(connection, reply);
+	xpc_release(reply);
+}
+
+static void handle_peer_event(xpc_connection_t connection, xpc_object_t event) {
+	xpc_type_t type = xpc_get_type(event);
+
+	if (type == XPC_TYPE_DICTIONARY) {
+		// an unimplemented request must not be silent, but a client that retries every second must not fill the disk:
+		// the first few are always logged, the rest only with DARLING_RUNNINGBOARDD_LOG=1
+		unsigned seen = __atomic_add_fetch(&unimplemented_logged, 1, __ATOMIC_RELAXED);
+		if (seen <= UNIMPLEMENTED_LOG_LIMIT) {
+			rb_log("pid %d: unimplemented request (set " LOG_ENV "=1 to log every request's keys)%s", (int)xpc_connection_get_pid(connection),
+				seen == UNIMPLEMENTED_LOG_LIMIT ? "; further unimplemented requests are not logged without it" : "");
+		}
+		if (verbose) {
+			log_message_shape(connection, event);
+		}
+		reply_to(connection, event);
+	} else if (type == XPC_TYPE_ERROR) {
+		if (verbose) {
+			const char* description = xpc_dictionary_get_string(event, XPC_ERROR_KEY_DESCRIPTION);
+			rb_log("connection event from pid %d: %s", (int)xpc_connection_get_pid(connection), description ? description : "error");
+		}
+	} else {
+		rb_log("pid %d: unexpected %s event, ignored", (int)xpc_connection_get_pid(connection), type_name(event));
+	}
+}
+
+static void handle_new_connection(xpc_connection_t connection, dispatch_queue_t queue) {
+	if (verbose) {
+		rb_log("new connection from pid %d euid %d", (int)xpc_connection_get_pid(connection), (int)xpc_connection_get_euid(connection));
+	}
+	xpc_connection_set_target_queue(connection, queue);
+	xpc_connection_set_event_handler(connection, ^(xpc_object_t event) {
+		handle_peer_event(connection, event);
+	});
+	xpc_connection_resume(connection);
+}
+
+int main(void) {
+	const char* mode = getenv(REPLY_ENV);
+	verbose = getenv(LOG_ENV) != NULL && strcmp(getenv(LOG_ENV), "0") != 0;
+
+	// launchd's stdout/stderr redirection is unreliable in the prefix, so own the log file (as the libxpc test service does)
+	freopen(LOG_PATH, "a", stderr);
+
+	if (mode != NULL) {
+		if (strcmp(mode, "error") == 0) reply_mode = reply_mode_error;
+		else if (strcmp(mode, "empty") == 0) reply_mode = reply_mode_empty;
+		else if (strcmp(mode, "cancel") == 0) reply_mode = reply_mode_cancel;
+		else {
+			rb_log("unknown " REPLY_ENV " value '%s' (expected error, empty or cancel)", mode);
+			return 1;
+		}
+	}
+
+	dispatch_queue_t queue = dispatch_queue_create("org.darlinghq.runningboardd.connections", DISPATCH_QUEUE_CONCURRENT);
+	xpc_connection_t server = xpc_connection_create_mach_service(SERVICE_NAME, queue, XPC_CONNECTION_MACH_SERVICE_LISTENER);
+	if (server == NULL) {
+		rb_log("could not create the listener for " SERVICE_NAME);
+		return 1;
+	}
+
+	xpc_connection_set_event_handler(server, ^(xpc_object_t event) {
+		if (xpc_get_type(event) == XPC_TYPE_CONNECTION) {
+			handle_new_connection(event, queue);
+		} else if (event == XPC_ERROR_CONNECTION_INVALID) {
+			// the service name is gone (e.g. launchd shutting down); nothing left to serve
+			rb_log("listener invalidated, exiting");
+			exit(0);
+		} else {
+			rb_log("unexpected %s event on the listener, ignored", type_name(event));
+		}
+	});
+	xpc_connection_resume(server);
+	if (verbose) {
+		rb_log("serving " SERVICE_NAME " (reply mode %s)", mode ? mode : "error");
+	}
+
+	dispatch_main();
+}
