@@ -3,6 +3,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 // kCGImageDestinationImageMaxPixelSize. Apple documents the key (a CFNumber; "if present, the destination rescales the
@@ -143,34 +144,42 @@ int main(void) {
     }
 
     // The image cannot be scaled (the scaled bitmap is far too big to allocate): it is not added at full size; the failure
-    // is reported on stderr and CGImageDestinationFinalize returns false.
+    // is reported on stderr and CGImageDestinationFinalize returns false. Run in a child so that a crash is an assertion
+    // failure here and not the end of the test.
     {
-        const size_t giant = (size_t)1 << 40;
-        CGDataProviderRef provider = CGDataProviderCreateWithData(NULL, NULL, (size_t)1 << 42, NULL);
-        CGColorSpaceRef rgb = CGColorSpaceCreateDeviceRGB();
-        CGImageRef huge = CGImageCreate(giant, 1, 8, 32, giant * 4, rgb, kCGImageAlphaPremultipliedLast, provider, NULL, false, kCGRenderingIntentDefault);
-        EXPECT(huge != NULL, "a 2^40 x 1 image can be described without allocating its pixels");
-        if (huge != NULL) {
+        fflush(stdout);
+        pid_t child = fork();
+        if (child == 0) {
+            const size_t giant = (size_t)1 << 40;
+            CGDataProviderRef provider = CGDataProviderCreateWithData(NULL, NULL, (size_t)1 << 42, NULL);
+            CGColorSpaceRef rgb = CGColorSpaceCreateDeviceRGB();
+            CGImageRef huge = CGImageCreate(giant, 1, 8, 32, giant * 4, rgb, kCGImageAlphaPremultipliedLast, provider, NULL, false, kCGRenderingIntentDefault);
+            if (huge == NULL) _exit(100);
             int64_t limit = (int64_t)1 << 39;
             CFNumberRef n = CFNumberCreate(NULL, kCFNumberSInt64Type, &limit);
             CFMutableDataRef out = CFDataCreateMutable(NULL, 0);
             CGImageDestinationRef d = CGImageDestinationCreateWithData(out, CFSTR("public.png"), 1, NULL);
-            int pipes[2], saved = dup(STDERR_FILENO);
-            pipe(pipes);
+            int pipes[2];
+            if (pipe(pipes) != 0) _exit(101);
             dup2(pipes[1], STDERR_FILENO);
             CGImageDestinationAddImage(d, huge, limitDictionary(n));
             fflush(stderr);
-            dup2(saved, STDERR_FILENO);
-            close(saved);
             close(pipes[1]);
             char message[512] = {0};
             ssize_t got = read(pipes[0], message, sizeof message - 1);
-            close(pipes[0]);
-            EXPECT(got > 0 && strstr(message, "kCGImageDestinationImageMaxPixelSize") != NULL && strchr(message, '\n') == message + strlen(message) - 1,
-                   "one stderr line names the failed option");
-            EXPECT(!CGImageDestinationFinalize(d), "an image that cannot be scaled fails the destination instead of being added at full size");
-            EXPECT(CFDataGetLength(out) == 0, "nothing is written for it");
+            int code = 0;
+            if (got > 0 && strstr(message, "kCGImageDestinationImageMaxPixelSize") != NULL && strchr(message, '\n') == message + strlen(message) - 1) code |= 1;
+            if (!CGImageDestinationFinalize(d)) code |= 2;
+            if (CFDataGetLength(out) == 0) code |= 4;
+            _exit(code);
         }
+        int status = 0;
+        waitpid(child, &status, 0);
+        EXPECT(WIFEXITED(status) && WEXITSTATUS(status) < 100, "a 2^40 x 1 image can be described without allocating its pixels, and the scaling then runs to its end (no crash)");
+        int code = WIFEXITED(status) ? WEXITSTATUS(status) : 0;
+        EXPECT(code & 1, "one stderr line names the failed option");
+        EXPECT(code & 2, "an image that cannot be scaled fails the destination instead of being added at full size");
+        EXPECT(code & 4, "nothing is written for it");
     }
 
     if (failures == 0) printf("PASS: kCGImageDestinationImageMaxPixelSize limits the added image\n");
