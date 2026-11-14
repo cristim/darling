@@ -4,6 +4,7 @@
 #import <Onyx2D/O2ColorSpace.h>
 #import <Onyx2D/O2Context.h>
 #import <Onyx2D/O2Image.h>
+#import "ImageIOScaling.h"
 
 const CFStringRef kCGImageSourceCreateThumbnailFromImageAlways = CFSTR("kCGImageSourceCreateThumbnailFromImageAlways");
 const CFStringRef kCGImageSourceCreateThumbnailFromImageIfAbsent = CFSTR("kCGImageSourceCreateThumbnailFromImageIfAbsent");
@@ -104,15 +105,26 @@ CGImageRef CGImageSourceCreateThumbnailAtIndex(CGImageSourceRef self, size_t ind
     if (image == NULL) {
         return NULL;
     }
+    CGImageRef thumbnail = (CGImageRef)ImageIOCreateImageWithin(image, ImageIOPixelLimit(options, kCGImageSourceThumbnailMaxPixelSize));
+    O2ImageRelease(image);
+    return thumbnail;
+}
+
+size_t ImageIOPixelLimit(CFDictionaryRef options, CFStringRef key)
+{
+    CFTypeRef value = options != NULL ? CFDictionaryGetValue(options, key) : NULL;
+    double requested = 0;
+    if (value != NULL && CFGetTypeID(value) == CFNumberGetTypeID() && CFNumberGetValue((CFNumberRef)value, kCFNumberDoubleType, &requested) && requested >= 1) {
+        return (size_t)requested;
+    }
+    return 0;
+}
+
+O2ImageRef ImageIOCreateImageWithin(O2ImageRef image, size_t limit)
+{
     size_t width = O2ImageGetWidth(image);
     size_t height = O2ImageGetHeight(image);
     size_t longest = width > height ? width : height;
-    size_t limit = 0;
-    CFTypeRef value = options != NULL ? CFDictionaryGetValue(options, kCGImageSourceThumbnailMaxPixelSize) : NULL;
-    double requested = 0;
-    if (value != NULL && CFGetTypeID(value) == CFNumberGetTypeID() && CFNumberGetValue((CFNumberRef)value, kCFNumberDoubleType, &requested) && requested >= 1) {
-        limit = (size_t)requested;
-    }
     if (limit != 0 && limit < longest) {
         double scale = (double)limit / (double)longest;
         width = (size_t)(width * scale + 0.5);
@@ -124,15 +136,14 @@ CGImageRef CGImageSourceCreateThumbnailAtIndex(CGImageSourceRef self, size_t ind
     O2ColorSpaceRef colorSpace = O2ColorSpaceCreateDeviceRGB();
     O2ContextRef context = O2BitmapContextCreate(NULL, width, height, 8, 0, colorSpace, kO2ImageAlphaPremultipliedLast | kO2BitmapByteOrder32Big);
     O2ColorSpaceRelease(colorSpace);
-    CGImageRef thumbnail = NULL;
+    O2ImageRef result = NULL;
     if (context != NULL) {
         O2ContextSetInterpolationQuality(context, kO2InterpolationHigh);
         O2ContextDrawImage(context, O2RectMake(0, 0, width, height), image);
-        thumbnail = (CGImageRef)O2BitmapContextCreateImage(context);
+        result = O2BitmapContextCreateImage(context);
         O2ContextRelease(context);
     }
-    O2ImageRelease(image);
-    return thumbnail;
+    return result;
 }
 
 // Documented to return NULL when the image has no auxiliary data of the requested type. No decoder here reads auxiliary
