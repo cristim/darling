@@ -40,6 +40,7 @@
 #include <xpc/connection.h>
 
 #include <stdarg.h>
+#include <ctype.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -52,6 +53,8 @@
 #define REPLY_ENV "DARLING_RUNNINGBOARDD_REPLY"
 
 // GUESS: the key name of the error reply. Chosen by us; no source says what a client reads.
+// key name observed Darling-side (key names only were logged before this)
+#define SELECTOR_KEY "rbs_selector"
 #define ERROR_REPLY_KEY "darling-error"
 
 typedef enum {
@@ -152,6 +155,24 @@ static void log_message_shape(xpc_connection_t connection, xpc_object_t message)
 	rb_log("message from pid %d: %s", (int)xpc_connection_get_pid(connection), shape.text);
 }
 
+// The one value the daemon logs: the operation name a client asks for in "rbs_selector" (comparable to a selector name
+// in an exception message), only with DARLING_RUNNINGBOARDD_LOG=1, length-capped, restricted to identifier characters
+// (':' included, as in Objective-C selectors). Arguments are never logged.
+static void log_selector(xpc_connection_t connection, xpc_object_t message) {
+	const char* selector = xpc_dictionary_get_string(message, SELECTOR_KEY);
+	char clean[97];
+	size_t i = 0;
+	if (selector == NULL) {
+		return;
+	}
+	for (; selector[i] != '\0' && i < sizeof(clean) - 1; ++i) {
+		char c = selector[i];
+		clean[i] = (isalnum((unsigned char)c) || c == '_' || c == ':' || c == '.' || c == '$') ? c : '?';
+	}
+	clean[i] = '\0';
+	rb_log("pid %d: selector %s", (int)xpc_connection_get_pid(connection), clean);
+}
+
 static void reply_to(xpc_connection_t connection, xpc_object_t message) {
 	xpc_object_t reply = xpc_dictionary_create_reply(message);
 	if (reply == NULL) {
@@ -192,6 +213,7 @@ static void handle_peer_event(xpc_connection_t connection, xpc_object_t event) {
 		}
 		if (verbose) {
 			log_message_shape(connection, event);
+			log_selector(connection, event);
 		}
 		reply_to(connection, event);
 	} else if (type == XPC_TYPE_ERROR) {
