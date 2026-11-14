@@ -28,6 +28,7 @@
 #include <dispatch/dispatch.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 
 static int failures = 0;
@@ -63,6 +64,36 @@ int main(void) {
 		xpc_release(request);
 		xpc_release(reply);
 	}
+
+	// the handshake: layout per PROTOCOL.md "REAL-MAC REPLY" (names, types, nesting), with this process as the caller
+	xpc_object_t handshake = xpc_dictionary_create(NULL, NULL, 0);
+	xpc_dictionary_set_string(handshake, "rbs_selector", "handshakeWithRequest:");
+	xpc_object_t reply = xpc_connection_send_message_with_reply_sync(connection, handshake);
+	CHECK(xpc_get_type(reply) == XPC_TYPE_DICTIONARY, "handshake: reply is not a dictionary");
+	if (xpc_get_type(reply) == XPC_TYPE_DICTIONARY) {
+		xpc_object_t response = xpc_dictionary_get_value(reply, "return-value");
+		CHECK(response != NULL && xpc_get_type(response) == XPC_TYPE_DICTIONARY, "handshake: no return-value dictionary");
+		if (response != NULL && xpc_get_type(response) == XPC_TYPE_DICTIONARY) {
+			const char* class_name = xpc_dictionary_get_string(response, "bsx_class");
+			CHECK(class_name != NULL && strcmp(class_name, "RBSHandshakeResponse") == 0, "handshake: wrong response class");
+			static const char* const arrays[] = { "success-keys", "success-values", "fail-keys", "fail-values" };
+			for (int i = 0; i < 4; ++i) {
+				xpc_object_t array = xpc_dictionary_get_value(response, arrays[i]);
+				CHECK(array != NULL && xpc_get_type(array) == XPC_TYPE_ARRAY && xpc_array_get_count(array) == 0, "handshake: %s is not an empty array", arrays[i]);
+			}
+			xpc_object_t handle = xpc_dictionary_get_value(response, "_handle");
+			xpc_object_t coded = handle ? xpc_dictionary_get_value(handle, "_codedHandle") : NULL;
+			xpc_object_t identity = coded ? xpc_dictionary_get_value(coded, "_identity") : NULL;
+			CHECK(identity != NULL, "handshake: no _handle._codedHandle._identity");
+			if (identity != NULL) {
+				CHECK(xpc_dictionary_get_int64(identity, "_pid") == getpid(), "handshake: _identity._pid is not the caller");
+				CHECK(xpc_dictionary_get_int64(identity, "_auid") == (int64_t)getuid(), "handshake: _identity._auid is not the caller's uid");
+				CHECK(xpc_dictionary_get_value(coded, "_pid") != NULL && xpc_dictionary_get_uint64(coded, "_pid") == (uint64_t)getpid(), "handshake: _codedHandle._pid is not the caller");
+			}
+		}
+	}
+	xpc_release(handshake);
+	xpc_release(reply);
 
 	if (failures == 0) {
 		printf("PASS: com.apple.runningboard is registered and answers requests with an explicit reply\n");
