@@ -71,6 +71,31 @@ static CGImageRef roundTrip(CGImageRef image, CGImageSourceRef source, CFDiction
     return back;
 }
 
+// The size of the image read back after a round trip made in a child process (a crash in the encoder is then a failed
+// expectation, not the end of the test). 0 when the child did not finish.
+static int sizeInChild(CGImageRef image, CFDictionaryRef properties, size_t *width, size_t *height) {
+    int fds[2];
+    if (pipe(fds) != 0) return 0;
+    fflush(stdout);
+    pid_t child = fork();
+    if (child == 0) {
+        close(fds[0]);
+        CGImageRef back = roundTrip(image, NULL, properties, NULL);
+        size_t sizes[2] = { back ? CGImageGetWidth(back) : 0, back ? CGImageGetHeight(back) : 0 };
+        write(fds[1], sizes, sizeof sizes);
+        _exit(0);
+    }
+    close(fds[1]);
+    size_t sizes[2] = { 0, 0 };
+    ssize_t got = read(fds[0], sizes, sizeof sizes);
+    close(fds[0]);
+    int status = 0;
+    waitpid(child, &status, 0);
+    *width = sizes[0];
+    *height = sizes[1];
+    return got == (ssize_t)sizeof sizes && WIFEXITED(status) && WEXITSTATUS(status) == 0;
+}
+
 #define SIZE_IS(image, w, h) ((image) != NULL && CGImageGetWidth(image) == (w) && CGImageGetHeight(image) == (h))
 
 int main(void) {
@@ -114,7 +139,8 @@ int main(void) {
     CGImageRef row = CGBitmapContextCreateImage(rowContext);
     CGContextRelease(rowContext);
     CGColorSpaceRelease(rowSpace);
-    EXPECT(SIZE_IS(roundTrip(row, NULL, intLimit(10), NULL), 10, 1), "a 40x1 image at a limit of 10 is 10x1: the shorter side never drops below one pixel");
+    size_t rowWidth = 0, rowHeight = 0;
+    EXPECT(sizeInChild(row, intLimit(10), &rowWidth, &rowHeight) && rowWidth == 10 && rowHeight == 1, "a 40x1 image at a limit of 10 is 10x1: the shorter side never drops below one pixel");
 
     // One image is added once: a TIFF destination holds exactly one image afterwards.
     CFMutableDataRef tiff = CFDataCreateMutable(NULL, 0);
@@ -159,11 +185,13 @@ int main(void) {
             CFNumberRef n = CFNumberCreate(NULL, kCFNumberSInt64Type, &limit);
             CFMutableDataRef out = CFDataCreateMutable(NULL, 0);
             CGImageDestinationRef d = CGImageDestinationCreateWithData(out, CFSTR("public.png"), 1, NULL);
-            int pipes[2];
+            int pipes[2], saved = dup(STDERR_FILENO);
             if (pipe(pipes) != 0) _exit(101);
             dup2(pipes[1], STDERR_FILENO);
             CGImageDestinationAddImage(d, huge, limitDictionary(n));
             fflush(stderr);
+            dup2(saved, STDERR_FILENO);
+            close(saved);
             close(pipes[1]);
             char message[512] = {0};
             ssize_t got = read(pipes[0], message, sizeof message - 1);
