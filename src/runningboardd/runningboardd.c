@@ -38,7 +38,7 @@
 //
 // Reply mode (GUESS, development switch): DARLING_RUNNINGBOARDD_REPLY selects what a request that expects a reply
 // gets: "error" (default: a dictionary carrying a human-readable error string), "empty" (an empty dictionary), or
-// "cancel" (cancel the connection). Unknown values are rejected at startup, loudly.
+// "cancel" (cancel the connection), or "ignore" (never answer). Unknown values are rejected at startup, loudly.
 
 #include <dispatch/dispatch.h>
 #include <xpc/xpc.h>
@@ -53,7 +53,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
+#include <sys/time.h>
 
 #define SERVICE_NAME "com.apple.runningboard"
 #define LOG_PATH "/var/log/runningboardd.log"
@@ -70,6 +70,7 @@ typedef enum {
 	reply_mode_error,
 	reply_mode_empty,
 	reply_mode_cancel,
+	reply_mode_ignore,
 } reply_mode_t;
 
 #define UNIMPLEMENTED_LOG_LIMIT 16
@@ -87,7 +88,9 @@ static void rb_log(const char* format, ...) {
 	va_start(args, format);
 	vsnprintf(line, sizeof(line), format, args);
 	va_end(args);
-	fprintf(stderr, "%lld runningboardd: %s\n", (long long)time(NULL), line);
+	struct timeval now;
+	gettimeofday(&now, NULL);
+	fprintf(stderr, "%lld.%03d runningboardd: %s\n", (long long)now.tv_sec, (int)(now.tv_usec / 1000), line);
 	fflush(stderr);
 }
 
@@ -281,6 +284,10 @@ static void reply_to(xpc_connection_t connection, xpc_object_t message) {
 			xpc_release(reply);
 			xpc_connection_cancel(connection);
 			return;
+		case reply_mode_ignore:
+			// never answered: the client's request stays outstanding (experiment: separates "reply failed" from "no reply")
+			xpc_release(reply);
+			return;
 	}
 	xpc_connection_send_message(connection, reply);
 	xpc_release(reply);
@@ -360,8 +367,9 @@ int main(void) {
 		if (strcmp(mode, "error") == 0) reply_mode = reply_mode_error;
 		else if (strcmp(mode, "empty") == 0) reply_mode = reply_mode_empty;
 		else if (strcmp(mode, "cancel") == 0) reply_mode = reply_mode_cancel;
+		else if (strcmp(mode, "ignore") == 0) reply_mode = reply_mode_ignore;
 		else {
-			rb_log("unknown " REPLY_ENV " value '%s' (expected error, empty or cancel)", mode);
+			rb_log("unknown " REPLY_ENV " value '%s' (expected error, empty, cancel or ignore)", mode);
 			return 1;
 		}
 	}
