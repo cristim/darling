@@ -31,6 +31,11 @@
 // names (nested dictionaries included), the XPC type names and array element counts of what it received (never the values, never raw bytes) to
 // /var/log/runningboardd.log. This is how the daemon itself informs the next step of development.
 //
+// Reply table (development aid, default off): DARLING_RUNNINGBOARDD_REPLY_TABLE=<path to a JSON file> replaces the reply
+// for the operation names the file lists (format: replytable.h). The file is read once at start and a malformed file
+// stops the daemon with a logged error. Operations the file does not list keep the default reply below. The format
+// encodes no protocol knowledge: what a committed table contains has to come from a documented source.
+//
 // Reply mode (GUESS, development switch): DARLING_RUNNINGBOARDD_REPLY selects what a request that expects a reply
 // gets: "error" (default: a dictionary carrying a human-readable error string), "empty" (an empty dictionary), or
 // "cancel" (cancel the connection). Unknown values are rejected at startup, loudly.
@@ -38,6 +43,8 @@
 #include <dispatch/dispatch.h>
 #include <xpc/xpc.h>
 #include <xpc/connection.h>
+
+#include "replytable.h"
 
 #include <stdarg.h>
 #include <ctype.h>
@@ -51,6 +58,7 @@
 #define LOG_PATH "/var/log/runningboardd.log"
 #define LOG_ENV "DARLING_RUNNINGBOARDD_LOG"
 #define REPLY_ENV "DARLING_RUNNINGBOARDD_REPLY"
+#define REPLY_TABLE_ENV "DARLING_RUNNINGBOARDD_REPLY_TABLE"
 
 // GUESS: the key name of the error reply. Chosen by us; no source says what a client reads.
 // key name observed Darling-side (key names only were logged before this)
@@ -67,6 +75,7 @@ typedef enum {
 
 static bool verbose = false;
 static unsigned unimplemented_logged = 0;
+static rt_table_t* reply_table = NULL;
 static reply_mode_t reply_mode = reply_mode_error;
 
 // one fprintf call per line so concurrent connection handlers do not interleave
@@ -173,6 +182,55 @@ static void log_selector(xpc_connection_t connection, xpc_object_t message) {
 	rb_log("pid %d: selector %s", (int)xpc_connection_get_pid(connection), clean);
 }
 
+static xpc_object_t node_to_xpc(const rt_node_t* node) {
+	switch (node->type) {
+		case rt_null: return xpc_null_create();
+		case rt_bool: return xpc_bool_create(node->boolean);
+		case rt_int64: return xpc_int64_create(node->i64);
+		case rt_uint64: return xpc_uint64_create(node->u64);
+		case rt_string: return xpc_string_create((const char*)node->bytes);
+		case rt_data: return xpc_data_create(node->bytes, node->bytes_length);
+		case rt_array: {
+			xpc_object_t array = xpc_array_create(NULL, 0);
+			for (size_t i = 0; i < node->count; ++i) {
+				xpc_object_t item = node_to_xpc(node->items[i]);
+				xpc_array_append_value(array, item);
+				xpc_release(item);
+			}
+			return array;
+		}
+		case rt_dictionary: {
+			xpc_object_t dictionary = xpc_dictionary_create(NULL, NULL, 0);
+			for (size_t i = 0; i < node->count; ++i) {
+				xpc_object_t item = node_to_xpc(node->items[i]);
+				xpc_dictionary_set_value(dictionary, node->keys[i], item);
+				xpc_release(item);
+			}
+			return dictionary;
+		}
+	}
+	return xpc_null_create();
+}
+
+static const rt_node_t* table_entry(xpc_object_t message) {
+	const char* selector = xpc_dictionary_get_string(message, SELECTOR_KEY);
+	return (reply_table != NULL && selector != NULL) ? rt_lookup(reply_table, selector) : NULL;
+}
+
+// Fills the reply from the reply table when it has an entry for the request's operation name.
+static bool fill_reply_from_table(xpc_object_t reply, xpc_object_t message) {
+	const rt_node_t* entry = table_entry(message);
+	if (entry == NULL) {
+		return false;
+	}
+	for (size_t i = 0; i < entry->count; ++i) {
+		xpc_object_t value = node_to_xpc(entry->items[i]);
+		xpc_dictionary_set_value(reply, entry->keys[i], value);
+		xpc_release(value);
+	}
+	return true;
+}
+
 static void reply_to(xpc_connection_t connection, xpc_object_t message) {
 	xpc_object_t reply = xpc_dictionary_create_reply(message);
 	if (reply == NULL) {
@@ -180,6 +238,15 @@ static void reply_to(xpc_connection_t connection, xpc_object_t message) {
 		if (verbose) {
 			rb_log("pid %d: message expects no reply", (int)xpc_connection_get_pid(connection));
 		}
+		return;
+	}
+
+	if (fill_reply_from_table(reply, message)) {
+		if (verbose) {
+			rb_log("pid %d: replied from the reply table", (int)xpc_connection_get_pid(connection));
+		}
+		xpc_connection_send_message(connection, reply);
+		xpc_release(reply);
 		return;
 	}
 
@@ -206,7 +273,7 @@ static void handle_peer_event(xpc_connection_t connection, xpc_object_t event) {
 	if (type == XPC_TYPE_DICTIONARY) {
 		// an unimplemented request must not be silent, but a client that retries every second must not fill the disk:
 		// the first few are always logged, the rest only with DARLING_RUNNINGBOARDD_LOG=1
-		unsigned seen = __atomic_add_fetch(&unimplemented_logged, 1, __ATOMIC_RELAXED);
+		unsigned seen = table_entry(event) != NULL ? UNIMPLEMENTED_LOG_LIMIT + 1 : __atomic_add_fetch(&unimplemented_logged, 1, __ATOMIC_RELAXED);
 		if (seen <= UNIMPLEMENTED_LOG_LIMIT) {
 			rb_log("pid %d: unimplemented request (set " LOG_ENV "=1 to log every request's keys)%s", (int)xpc_connection_get_pid(connection),
 				seen == UNIMPLEMENTED_LOG_LIMIT ? "; further unimplemented requests are not logged without it" : "");
@@ -237,6 +304,32 @@ static void handle_new_connection(xpc_connection_t connection, dispatch_queue_t 
 	xpc_connection_resume(connection);
 }
 
+static bool load_reply_table(const char* path) {
+	char error[256];
+	FILE* file = fopen(path, "rb");
+	if (file == NULL) {
+		rb_log("cannot open the reply table '%s'", path);
+		return false;
+	}
+	char* text = malloc(1024 * 1024 + 2);
+	size_t length = text ? fread(text, 1, 1024 * 1024 + 1, file) : 0;
+	bool read_ok = text != NULL && !ferror(file);
+	fclose(file);
+	if (!read_ok) {
+		rb_log("cannot read the reply table '%s'", path);
+		free(text);
+		return false;
+	}
+	reply_table = rt_parse(text, length, error, sizeof(error));
+	free(text);
+	if (reply_table == NULL) {
+		rb_log("invalid reply table '%s': %s", path, error);
+		return false;
+	}
+	rb_log("reply table '%s' loaded: %zu operation(s)", path, rt_selector_count(reply_table));
+	return true;
+}
+
 int main(void) {
 	const char* mode = getenv(REPLY_ENV);
 	verbose = getenv(LOG_ENV) != NULL && strcmp(getenv(LOG_ENV), "0") != 0;
@@ -250,6 +343,13 @@ int main(void) {
 		else if (strcmp(mode, "cancel") == 0) reply_mode = reply_mode_cancel;
 		else {
 			rb_log("unknown " REPLY_ENV " value '%s' (expected error, empty or cancel)", mode);
+			return 1;
+		}
+	}
+
+	const char* table_path = getenv(REPLY_TABLE_ENV);
+	if (table_path != NULL && table_path[0] != '\0') {
+		if (!load_reply_table(table_path)) {
 			return 1;
 		}
 	}
