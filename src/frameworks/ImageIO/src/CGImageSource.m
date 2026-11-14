@@ -115,7 +115,10 @@ size_t ImageIOPixelLimit(CFDictionaryRef options, CFStringRef key)
     CFTypeRef value = options != NULL ? CFDictionaryGetValue(options, key) : NULL;
     double requested = 0;
     if (value != NULL && CFGetTypeID(value) == CFNumberGetTypeID() && CFNumberGetValue((CFNumberRef)value, kCFNumberDoubleType, &requested) && requested >= 1) {
-        return (size_t)requested;
+        // NaN fails the test above; a value beyond what a size_t holds (1e30, +inf) is clamped to a limit no image reaches,
+        // so the cast below is always defined.
+        const double largest = (double)(SIZE_MAX >> 12);
+        return (size_t)(requested < largest ? requested : largest);
     }
     return 0;
 }

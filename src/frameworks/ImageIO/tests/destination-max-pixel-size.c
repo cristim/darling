@@ -1,12 +1,18 @@
 #include <ImageIO/ImageIO.h>
 #include <CoreGraphics/CoreGraphics.h>
+#include <math.h>
 #include <stdio.h>
+#include <string.h>
+#include <unistd.h>
 
-// kCGImageDestinationImageMaxPixelSize. Every expectation pins a GUESS (not in the public documentation available here, not
-// observed on a Mac): the key is read from the per-image properties of CGImageDestinationAddImage and AddImageFromSource,
-// it caps the longer side in pixels with the aspect ratio kept, an image within the limit is added unchanged, and a value
-// that is not a number of at least 1 is ignored. Each message says GUESS.
+// kCGImageDestinationImageMaxPixelSize. Apple documents the key (a CFNumber; "if present, the destination rescales the
+// image as needed to fit within the maximum width and height"; absent, the native size is kept), so the expectations
+// that only repeat that are DOCUMENTED. The rest is a GUESS (not in the public documentation): that the key is read from
+// the per-image properties of CGImageDestinationAddImage and AddImageFromSource, the rounding and the one-pixel minimum, that a
+// value that is not a number of at least 1 is ignored, and that a failed scaling fails the destination. Each message says
+// which.
 #define EXPECT(cond, msg) do { if (!(cond)) { printf("FAIL: GUESS: %s\n", msg); failures++; } } while (0)
+#define EXPECT_DOC(cond, msg) do { if (!(cond)) { printf("FAIL: DOCUMENTED: %s\n", msg); failures++; } } while (0)
 static int failures;
 
 // A 40x20 RGBA PNG made for this test: the left half is red, the right half is blue.
@@ -73,20 +79,20 @@ int main(void) {
     if (image == NULL) { printf("FAIL: the PNG opens\n"); return 1; }
 
     CGImageRef back = roundTrip(image, NULL, intLimit(10), NULL);
-    EXPECT(SIZE_IS(back, 10, 5), "AddImage with a limit of 10 writes the 40x20 image as 10x5 (aspect kept)");
+    EXPECT_DOC(SIZE_IS(back, 10, 5), "AddImage with a limit of 10 writes the 40x20 image as 10x5 (aspect kept)");
     unsigned char red, blue;
     EXPECT(back && channels(back, 1, 2, &red, &blue) && red > 200 && blue < 50, "the left of the limited image is red");
     EXPECT(back && channels(back, 8, 2, &red, &blue) && red < 50 && blue > 200, "the right of the limited image is blue");
 
     back = roundTrip(NULL, source, intLimit(20), NULL);
-    EXPECT(SIZE_IS(back, 20, 10), "AddImageFromSource with a limit of 20 writes 20x10");
+    EXPECT_DOC(SIZE_IS(back, 20, 10), "AddImageFromSource with a limit of 20 writes 20x10");
 
     back = roundTrip(image, NULL, NULL, NULL);
-    EXPECT(SIZE_IS(back, 40, 20), "without the key the image keeps its size");
+    EXPECT_DOC(SIZE_IS(back, 40, 20), "without the key the image keeps its size");
     back = roundTrip(image, NULL, intLimit(100), NULL);
-    EXPECT(SIZE_IS(back, 40, 20), "a limit above the image's size adds it unchanged");
+    EXPECT_DOC(SIZE_IS(back, 40, 20), "a limit above the image's size adds it unchanged");
     back = roundTrip(image, NULL, intLimit(40), NULL);
-    EXPECT(SIZE_IS(back, 40, 20), "a limit equal to the longer side adds it unchanged");
+    EXPECT_DOC(SIZE_IS(back, 40, 20), "a limit equal to the longer side adds it unchanged");
     back = roundTrip(image, NULL, intLimit(1), NULL);
     EXPECT(SIZE_IS(back, 1, 1), "the smaller side never drops below one pixel");
 
@@ -97,8 +103,8 @@ int main(void) {
     CGImageRef tall = CGBitmapContextCreateImage(context);
     CGContextRelease(context);
     CGColorSpaceRelease(space);
-    EXPECT(SIZE_IS(roundTrip(tall, NULL, intLimit(30), NULL), 15, 30), "a 20x40 image with a limit of 30 is written as 15x30 (the height is the longer side)");
-    EXPECT(SIZE_IS(roundTrip(tall, NULL, intLimit(40), NULL), 20, 40), "a 20x40 image with a limit of 40 is unchanged");
+    EXPECT_DOC(SIZE_IS(roundTrip(tall, NULL, intLimit(30), NULL), 15, 30), "a 20x40 image with a limit of 30 is written as 15x30 (the height is the longer side)");
+    EXPECT_DOC(SIZE_IS(roundTrip(tall, NULL, intLimit(40), NULL), 20, 40), "a 20x40 image with a limit of 40 is unchanged");
     EXPECT(SIZE_IS(roundTrip(image, NULL, intLimit(7), NULL), 7, 4), "40x20 at a limit of 7 is 7x4: the shorter side rounds to nearest");
 
     EXPECT(SIZE_IS(roundTrip(tall, NULL, intLimit(7), NULL), 4, 7), "20x40 at a limit of 7 is 4x7: the shorter side rounds to nearest");
@@ -128,6 +134,45 @@ int main(void) {
     // Read from the per-image properties, not from the options of the destination.
     EXPECT(SIZE_IS(roundTrip(image, NULL, NULL, intLimit(10)), 40, 20), "the key in the destination's options (not the per-image properties) has no effect");
 
-    if (failures == 0) printf("PASS: GUESS: kCGImageDestinationImageMaxPixelSize limits the added image\n");
+    // A limit no image reaches (1e30, +infinity) is a limit that is never exceeded: the image is added unchanged. NaN is ignored.
+    double huge[] = { 1e30, INFINITY, NAN };
+    for (int i = 0; i < 3; i++) {
+        CFNumberRef n = CFNumberCreate(NULL, kCFNumberDoubleType, &huge[i]);
+        EXPECT(SIZE_IS(roundTrip(image, NULL, limitDictionary(n), NULL), 40, 20), "a limit of 1e30, infinity or NaN leaves the image unchanged (no undefined cast)");
+        CFRelease(n);
+    }
+
+    // The image cannot be scaled (the scaled bitmap is far too big to allocate): it is not added at full size; the failure
+    // is reported on stderr and CGImageDestinationFinalize returns false.
+    {
+        const size_t giant = (size_t)1 << 40;
+        CGDataProviderRef provider = CGDataProviderCreateWithData(NULL, NULL, (size_t)1 << 42, NULL);
+        CGColorSpaceRef rgb = CGColorSpaceCreateDeviceRGB();
+        CGImageRef huge = CGImageCreate(giant, 1, 8, 32, giant * 4, rgb, kCGImageAlphaPremultipliedLast, provider, NULL, false, kCGRenderingIntentDefault);
+        EXPECT(huge != NULL, "a 2^40 x 1 image can be described without allocating its pixels");
+        if (huge != NULL) {
+            int64_t limit = (int64_t)1 << 39;
+            CFNumberRef n = CFNumberCreate(NULL, kCFNumberSInt64Type, &limit);
+            CFMutableDataRef out = CFDataCreateMutable(NULL, 0);
+            CGImageDestinationRef d = CGImageDestinationCreateWithData(out, CFSTR("public.png"), 1, NULL);
+            int pipes[2], saved = dup(STDERR_FILENO);
+            pipe(pipes);
+            dup2(pipes[1], STDERR_FILENO);
+            CGImageDestinationAddImage(d, huge, limitDictionary(n));
+            fflush(stderr);
+            dup2(saved, STDERR_FILENO);
+            close(saved);
+            close(pipes[1]);
+            char message[512] = {0};
+            ssize_t got = read(pipes[0], message, sizeof message - 1);
+            close(pipes[0]);
+            EXPECT(got > 0 && strstr(message, "kCGImageDestinationImageMaxPixelSize") != NULL && strchr(message, '\n') == message + strlen(message) - 1,
+                   "one stderr line names the failed option");
+            EXPECT(!CGImageDestinationFinalize(d), "an image that cannot be scaled fails the destination instead of being added at full size");
+            EXPECT(CFDataGetLength(out) == 0, "nothing is written for it");
+        }
+    }
+
+    if (failures == 0) printf("PASS: kCGImageDestinationImageMaxPixelSize limits the added image\n");
     return failures ? 1 : 0;
 }
