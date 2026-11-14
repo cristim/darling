@@ -60,6 +60,7 @@
 #define LOG_ENV "DARLING_RUNNINGBOARDD_LOG"
 #define REPLY_ENV "DARLING_RUNNINGBOARDD_REPLY"
 #define REPLY_TABLE_ENV "DARLING_RUNNINGBOARDD_REPLY_TABLE"
+#define DECODE_ENV "DARLING_RUNNINGBOARDD_LOG_DECODE"
 
 // GUESS: the key name of the error reply. Chosen by us; no source says what a client reads.
 // key name observed Darling-side (key names only were logged before this)
@@ -76,6 +77,7 @@ typedef enum {
 #define UNIMPLEMENTED_LOG_LIMIT 16
 
 static bool verbose = false;
+static const char* decode_selector = NULL;
 static unsigned unimplemented_logged = 0;
 static rt_table_t* reply_table = NULL;
 static reply_mode_t reply_mode = reply_mode_error;
@@ -83,7 +85,7 @@ static reply_mode_t reply_mode = reply_mode_error;
 // one fprintf call per line so concurrent connection handlers do not interleave
 static void rb_log(const char* format, ...) __attribute__((format(printf, 1, 2)));
 static void rb_log(const char* format, ...) {
-	char line[1024];
+	char line[4096];
 	va_list args;
 	va_start(args, format);
 	vsnprintf(line, sizeof(line), format, args);
@@ -116,7 +118,7 @@ static const char* type_name(xpc_object_t object) {
 }
 
 typedef struct {
-	char text[1024];
+	char text[4096];
 	size_t used;
 } shape_t;
 
@@ -245,6 +247,85 @@ static void set_value_and_release(xpc_object_t dictionary, const char* key, xpc_
 	xpc_release(value);
 }
 
+// Development aid for deciding a reply (DARLING_RUNNINGBOARDD_LOG_DECODE=<selector>): logs the decoded request of one
+// operation with its scalar values. Strings are redacted here before they are written (digit runs of three or more become
+// <num>, any word containing '/' becomes <path>, text capped at 120 characters), integers under a key that names a pid or
+// uid become <id>, data is logged as its length only, and no address or raw byte ever appears.
+static void decoded_append_string(shape_t* shape, const char* text) {
+	char out[161];
+	size_t used = 0;
+	size_t i = 0;
+	while (text[i] != '\0' && used < 120) {
+		if (isdigit((unsigned char)text[i])) {
+			size_t run = 0;
+			while (isdigit((unsigned char)text[i + run])) ++run;
+			if (run >= 3) {
+				used += (size_t)snprintf(out + used, sizeof(out) - used, "<num>");
+				i += run;
+				continue;
+			}
+		}
+		if (text[i] == '/') {
+			used += (size_t)snprintf(out + used, sizeof(out) - used, "<path>");
+			while (text[i] != '\0' && text[i] != ' ') ++i;
+			continue;
+		}
+		out[used++] = (isprint((unsigned char)text[i]) ? text[i] : '?');
+		++i;
+	}
+	out[used < sizeof(out) ? used : sizeof(out) - 1] = '\0';
+	shape_append(shape, "\"%s\"%s", out, text[i] != '\0' ? "..." : "");
+}
+
+static void decoded_describe(shape_t* shape, const char* key, xpc_object_t value, unsigned depth) {
+	xpc_type_t type = xpc_get_type(value);
+	bool is_id = key != NULL && (strstr(key, "pid") != NULL || strstr(key, "uid") != NULL || strstr(key, "Pid") != NULL);
+	if (type == XPC_TYPE_STRING) {
+		decoded_append_string(shape, xpc_string_get_string_ptr(value));
+	} else if (type == XPC_TYPE_INT64) {
+		if (is_id) shape_append(shape, "int64<id>"); else shape_append(shape, "int64(%lld)", (long long)xpc_int64_get_value(value));
+	} else if (type == XPC_TYPE_UINT64) {
+		if (is_id) shape_append(shape, "uint64<id>"); else shape_append(shape, "uint64(%llu)", (unsigned long long)xpc_uint64_get_value(value));
+	} else if (type == XPC_TYPE_BOOL) {
+		shape_append(shape, "bool(%s)", xpc_bool_get_value(value) ? "true" : "false");
+	} else if (type == XPC_TYPE_DOUBLE) {
+		shape_append(shape, "double(%g)", xpc_double_get_value(value));
+	} else if (type == XPC_TYPE_DATA) {
+		shape_append(shape, "data[%zu bytes]", xpc_data_get_length(value));
+	} else if (type == XPC_TYPE_ARRAY && depth < SHAPE_MAX_DEPTH + 2) {
+		shape_append(shape, "[");
+		size_t count = xpc_array_get_count(value);
+		for (size_t i = 0; i < count; ++i) {
+			shape_append(shape, " ");
+			decoded_describe(shape, NULL, xpc_array_get_value(value, i), depth + 1);
+		}
+		shape_append(shape, " ]");
+	} else if (type == XPC_TYPE_DICTIONARY && depth < SHAPE_MAX_DEPTH + 2) {
+		shape_append(shape, "{");
+		xpc_dictionary_apply(value, ^bool(const char* child_key, xpc_object_t child) {
+			char clean[65];
+			size_t i = 0;
+			for (; child_key[i] != '\0' && i < sizeof(clean) - 1; ++i) {
+				clean[i] = (child_key[i] >= 0x20 && child_key[i] < 0x7f) ? child_key[i] : '?';
+			}
+			clean[i] = '\0';
+			shape_append(shape, " %s=", clean);
+			decoded_describe(shape, clean, child, depth + 1);
+			return true;
+		});
+		shape_append(shape, " }");
+	} else {
+		shape_append(shape, "%s", type_name(value));
+	}
+}
+
+static void log_decoded_request(xpc_connection_t connection, xpc_object_t message) {
+	shape_t shape = { .used = 0 };
+	shape.text[0] = '\0';
+	decoded_describe(&shape, NULL, message, 0);
+	rb_log("pid %d: decoded request: %s", (int)xpc_connection_get_pid(connection), shape.text);
+}
+
 static void reply_to(xpc_connection_t connection, xpc_object_t message) {
 	xpc_object_t reply = xpc_dictionary_create_reply(message);
 	if (reply == NULL) {
@@ -307,6 +388,12 @@ static void handle_peer_event(xpc_connection_t connection, xpc_object_t event) {
 		if (verbose) {
 			log_message_shape(connection, event);
 			log_selector(connection, event);
+		}
+		if (decode_selector != NULL) {
+			const char* selector = xpc_dictionary_get_string(event, SELECTOR_KEY);
+			if (selector != NULL && strcmp(selector, decode_selector) == 0) {
+				log_decoded_request(connection, event);
+			}
 		}
 		reply_to(connection, event);
 	} else if (type == XPC_TYPE_ERROR) {
@@ -372,6 +459,11 @@ int main(void) {
 			rb_log("unknown " REPLY_ENV " value '%s' (expected error, empty, cancel or ignore)", mode);
 			return 1;
 		}
+	}
+
+	decode_selector = getenv(DECODE_ENV);
+	if (decode_selector != NULL && decode_selector[0] == '\0') {
+		decode_selector = NULL;
 	}
 
 	const char* table_path = getenv(REPLY_TABLE_ENV);
