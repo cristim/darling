@@ -57,11 +57,9 @@ int main(void) {
     EXPECT(CGImageSourceCopyAuxiliaryDataInfoAtIndex(source, 0, NULL) == NULL, "no type: NULL");
     EXPECT(CGImageSourceCopyAuxiliaryDataInfoAtIndex(NULL, 0, kCGImageAuxiliaryDataTypeDepth) == NULL, "no source: NULL");
 
-    // The destination options are accepted: the image is still encoded and reads back at its own size.
-    int limit = 10;
-    CFNumberRef maxPixelSize = CFNumberCreate(NULL, kCFNumberIntType, &limit);
+    // The destination options that have no effect (kCGImageDestinationImageMaxPixelSize has one: destination-max-pixel-size.c)
+    // are accepted: the image is still encoded and reads back at its own size.
     CFMutableDictionaryRef options = CFDictionaryCreateMutable(NULL, 0, &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
-    CFDictionarySetValue(options, kCGImageDestinationImageMaxPixelSize, maxPixelSize);
     CFDictionarySetValue(options, kCGImageDestinationOptimizeColorForSharing, kCFBooleanTrue);
     CFDictionarySetValue(options, kCGImageDestinationPreserveGainMap, kCFBooleanTrue);
     CFDictionarySetValue(options, kCGImageSourceSkipMetadata, kCFBooleanTrue);

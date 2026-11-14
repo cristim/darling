@@ -1,6 +1,7 @@
 #import <ImageIO/CGImageDestination.h>
 #import <Onyx2D/O2ImageDestination.h>
 #import <Onyx2D/O2ImageSource.h>
+#import "ImageIOScaling.h"
 
 #include <CoreFoundation/CoreFoundation.h>
 
@@ -9,8 +10,13 @@ const CFStringRef kCGImageDestinationBackgroundColor=(CFStringRef)@"kCGImageDest
 const CFStringRef kCGImageDestinationDPI=(CFStringRef)@"kCGImageDestinationDPI";
 
 // Observed on a real Mac (macOS 26.1, probe line 10-12): the key's own name, like its siblings above.
-// The options are accepted and have no effect: the destination reads no option
-// except the ones above, so the image keeps its size and color space and no gain map is ever written.
+// kCGImageDestinationImageMaxPixelSize limits the size of the image CGImageDestinationAddImage and AddImageFromSource add.
+// GUESS (not in the public documentation available here, not observed): that the key is read from the per-image
+// properties of those two calls (not from the options of the destination), that it caps the longer side in pixels
+// with the aspect ratio kept (as its source-side sibling kCGImageSourceThumbnailMaxPixelSize does), that an image already
+// within the limit is added unchanged, and that the scaled copy is a device RGB bitmap like a thumbnail.
+// kCGImageDestinationOptimizeColorForSharing and kCGImageDestinationPreserveGainMap are accepted and have no effect: the
+// image keeps its color space and no gain map is ever written.
 const CFStringRef kCGImageDestinationImageMaxPixelSize = CFSTR("kCGImageDestinationImageMaxPixelSize");
 const CFStringRef kCGImageDestinationOptimizeColorForSharing = CFSTR("kCGImageDestinationOptimizeColorForSharing");
 const CFStringRef kCGImageDestinationPreserveGainMap = CFSTR("kCGImageDestinationPreserveGainMap");
@@ -40,10 +46,25 @@ void CGImageDestinationSetProperties(CGImageDestinationRef self,CFDictionaryRef 
 }
 
 void CGImageDestinationAddImage(CGImageDestinationRef self,CGImageRef image,CFDictionaryRef properties) {
+   size_t limit=ImageIOPixelLimit(properties,kCGImageDestinationImageMaxPixelSize);
+   if (limit!=0 && image!=NULL && (O2ImageGetWidth((O2ImageRef)image)>limit || O2ImageGetHeight((O2ImageRef)image)>limit)) {
+      O2ImageRef scaled=ImageIOCreateImageWithin((O2ImageRef)image,limit);
+      if (scaled!=NULL) {
+         O2ImageDestinationAddImage((O2ImageDestinationRef)self,scaled,properties);
+         O2ImageRelease(scaled);
+         return;
+      }
+   }
    O2ImageDestinationAddImage((O2ImageDestinationRef)self,(O2ImageRef)image,properties);
 }
 
 void CGImageDestinationAddImageFromSource(CGImageDestinationRef self,CGImageSourceRef imageSource,size_t index,CFDictionaryRef properties) {
+   if (ImageIOPixelLimit(properties,kCGImageDestinationImageMaxPixelSize)!=0) {
+      O2ImageRef image=O2ImageSourceCreateImageAtIndex((O2ImageSourceRef)imageSource,index,NULL);
+      CGImageDestinationAddImage(self,(CGImageRef)image,properties);
+      O2ImageRelease(image);
+      return;
+   }
    O2ImageDestinationAddImageFromSource((O2ImageDestinationRef)self,(O2ImageSourceRef)imageSource,index,properties);
 }
 
