@@ -44,6 +44,7 @@
 #include <xpc/xpc.h>
 #include <xpc/connection.h>
 
+#include "handshake.h"
 #include "replytable.h"
 
 #include <stdarg.h>
@@ -212,6 +213,11 @@ static xpc_object_t node_to_xpc(const rt_node_t* node) {
 	return xpc_null_create();
 }
 
+static bool is_handshake(xpc_object_t message) {
+	const char* selector = xpc_dictionary_get_string(message, SELECTOR_KEY);
+	return selector != NULL && strcmp(selector, HANDSHAKE_SELECTOR) == 0;
+}
+
 static const rt_node_t* table_entry(xpc_object_t message) {
 	const char* selector = xpc_dictionary_get_string(message, SELECTOR_KEY);
 	return (reply_table != NULL && selector != NULL) ? rt_lookup(reply_table, selector) : NULL;
@@ -231,6 +237,11 @@ static bool fill_reply_from_table(xpc_object_t reply, xpc_object_t message) {
 	return true;
 }
 
+static void set_value_and_release(xpc_object_t dictionary, const char* key, xpc_object_t value) {
+	xpc_dictionary_set_value(dictionary, key, value);
+	xpc_release(value);
+}
+
 static void reply_to(xpc_connection_t connection, xpc_object_t message) {
 	xpc_object_t reply = xpc_dictionary_create_reply(message);
 	if (reply == NULL) {
@@ -245,6 +256,14 @@ static void reply_to(xpc_connection_t connection, xpc_object_t message) {
 		if (verbose) {
 			rb_log("pid %d: replied from the reply table", (int)xpc_connection_get_pid(connection));
 		}
+		xpc_connection_send_message(connection, reply);
+		xpc_release(reply);
+		return;
+	}
+
+	// PROTOCOL.md "REAL-MAC REPLY": the reply to the handshake carries the response under the key "return-value"
+	if (is_handshake(message)) {
+		set_value_and_release(reply, "return-value", handshake_response_create(connection));
 		xpc_connection_send_message(connection, reply);
 		xpc_release(reply);
 		return;
@@ -273,7 +292,7 @@ static void handle_peer_event(xpc_connection_t connection, xpc_object_t event) {
 	if (type == XPC_TYPE_DICTIONARY) {
 		// an unimplemented request must not be silent, but a client that retries every second must not fill the disk:
 		// the first few are always logged, the rest only with DARLING_RUNNINGBOARDD_LOG=1
-		unsigned seen = table_entry(event) != NULL ? UNIMPLEMENTED_LOG_LIMIT + 1 : __atomic_add_fetch(&unimplemented_logged, 1, __ATOMIC_RELAXED);
+		unsigned seen = (table_entry(event) != NULL || is_handshake(event)) ? UNIMPLEMENTED_LOG_LIMIT + 1 : __atomic_add_fetch(&unimplemented_logged, 1, __ATOMIC_RELAXED);
 		if (seen <= UNIMPLEMENTED_LOG_LIMIT) {
 			rb_log("pid %d: unimplemented request (set " LOG_ENV "=1 to log every request's keys)%s", (int)xpc_connection_get_pid(connection),
 				seen == UNIMPLEMENTED_LOG_LIMIT ? "; further unimplemented requests are not logged without it" : "");
