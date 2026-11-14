@@ -60,6 +60,7 @@
 #define LOG_ENV "DARLING_RUNNINGBOARDD_LOG"
 #define REPLY_ENV "DARLING_RUNNINGBOARDD_REPLY"
 #define REPLY_TABLE_ENV "DARLING_RUNNINGBOARDD_REPLY_TABLE"
+#define DELAY_ENV "DARLING_RUNNINGBOARDD_REPLY_DELAY_MS"
 #define DECODE_ENV "DARLING_RUNNINGBOARDD_LOG_DECODE"
 
 // GUESS: the key name of the error reply. Chosen by us; no source says what a client reads.
@@ -78,6 +79,7 @@ typedef enum {
 
 static bool verbose = false;
 static const char* decode_selector = NULL;
+static int reply_delay_ms = 0;
 static unsigned unimplemented_logged = 0;
 static rt_table_t* reply_table = NULL;
 static reply_mode_t reply_mode = reply_mode_error;
@@ -326,6 +328,22 @@ static void log_decoded_request(xpc_connection_t connection, xpc_object_t messag
 	rb_log("pid %d: decoded request: %s", (int)xpc_connection_get_pid(connection), shape.text);
 }
 
+// Development aid (DARLING_RUNNINGBOARDD_REPLY_DELAY_MS): operations other than the handshake are answered after a delay,
+// to tell a client that reacts to the reply apart from one that reacts to time.
+static void send_reply(xpc_connection_t connection, xpc_object_t reply) {
+	if (reply_delay_ms <= 0) {
+		xpc_connection_send_message(connection, reply);
+		xpc_release(reply);
+		return;
+	}
+	xpc_retain(connection);
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)reply_delay_ms * NSEC_PER_MSEC), dispatch_get_global_queue(0, 0), ^{
+		xpc_connection_send_message(connection, reply);
+		xpc_release(reply);
+		xpc_release(connection);
+	});
+}
+
 static void reply_to(xpc_connection_t connection, xpc_object_t message) {
 	xpc_object_t reply = xpc_dictionary_create_reply(message);
 	if (reply == NULL) {
@@ -340,8 +358,7 @@ static void reply_to(xpc_connection_t connection, xpc_object_t message) {
 		if (verbose) {
 			rb_log("pid %d: replied from the reply table", (int)xpc_connection_get_pid(connection));
 		}
-		xpc_connection_send_message(connection, reply);
-		xpc_release(reply);
+		send_reply(connection, reply);
 		return;
 	}
 
@@ -370,8 +387,7 @@ static void reply_to(xpc_connection_t connection, xpc_object_t message) {
 			xpc_release(reply);
 			return;
 	}
-	xpc_connection_send_message(connection, reply);
-	xpc_release(reply);
+	send_reply(connection, reply);
 }
 
 static void handle_peer_event(xpc_connection_t connection, xpc_object_t event) {
@@ -461,6 +477,9 @@ int main(void) {
 		}
 	}
 
+	if (getenv(DELAY_ENV) != NULL) {
+		reply_delay_ms = atoi(getenv(DELAY_ENV));
+	}
 	decode_selector = getenv(DECODE_ENV);
 	if (decode_selector != NULL && decode_selector[0] == '\0') {
 		decode_selector = NULL;
