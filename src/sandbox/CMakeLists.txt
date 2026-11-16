@@ -5,6 +5,7 @@ add_circular(system_sandbox FAT
 	SOURCES
 	sandbox.c
 	responsibility.c
+	extension_to_self.c
 
 	SIBLINGS
 		system_dyld
