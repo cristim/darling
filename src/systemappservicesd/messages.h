@@ -31,7 +31,8 @@
 // is expected. A kind is the key/type structure plus the selector.
 void messages_record(xpc_connection_t peer, xpc_object_t message, bool reply_expected);
 
-// Writes one line per kind seen so far with its count, unless nothing was recorded since the last call.
+// Writes one line for each kind whose count changed since the last call (at most 64 lines), and nothing when no message was
+// recorded since then.
 void messages_log_table(void);
 
 // One line on stderr, prefixed with the time and the daemon's name.

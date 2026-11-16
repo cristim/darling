@@ -46,6 +46,7 @@ typedef struct {
 	bool has_selector;
 	bool reply_expected;
 	unsigned long count;
+	unsigned long dumped;
 } kind_t;
 
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
@@ -65,6 +66,15 @@ void messages_log(const char* format, ...) {
 	// one fprintf per line so concurrent connection handlers do not interleave
 	fprintf(stderr, "%lld.%03d systemappservicesd: %s\n", (long long)now.tv_sec, (int)(now.tv_usec / 1000), line);
 	fflush(stderr);
+}
+
+static char* checked_strdup(const char* s) {
+	char* copy = strdup(s);
+	if (copy == NULL) {
+		messages_log("out of memory while describing a message, aborting");
+		abort();
+	}
+	return copy;
 }
 
 typedef struct {
@@ -130,7 +140,7 @@ static void describe_dictionary(xpc_object_t dictionary, text_t* text, int depth
 	xpc_dictionary_apply(dictionary, ^bool(const char* key, xpc_object_t child) {
 		(void)child;
 		if (seen < MAX_KEYS) {
-			names_block[seen] = strdup(key);
+			names_block[seen] = checked_strdup(key);
 		}
 		++seen;
 		return true;
@@ -244,7 +254,7 @@ void messages_record(xpc_connection_t peer, xpc_object_t message, bool reply_exp
 		return;
 	}
 	kind = &kinds[kind_count++];
-	kind->shape = strdup(shape_buffer);
+	kind->shape = checked_strdup(shape_buffer);
 	snprintf(kind->selector, sizeof(kind->selector), "%s", selector);
 	kind->has_selector = has_selector;
 	kind->reply_expected = reply_expected;
@@ -271,8 +281,13 @@ void messages_log_table(void) {
 		return;
 	}
 	dirty = false;
+	// only kinds whose count changed since the last table: a table is at most MAX_KINDS lines and quiet connections add none
 	for (unsigned i = 0; i < kind_count; ++i) {
-		const kind_t* kind = &kinds[i];
+		kind_t* kind = &kinds[i];
+		if (kind->count == kind->dumped) {
+			continue;
+		}
+		kind->dumped = kind->count;
 		messages_log("table: kind %u seen %lu times, reply %s%s%s", i + 1, kind->count, kind->reply_expected ? "expected" : "not expected",
 			kind->has_selector ? ", selector " : "", kind->has_selector ? kind->selector : "");
 	}
