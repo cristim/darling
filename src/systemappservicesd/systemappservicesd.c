@@ -31,11 +31,12 @@
 // launchd starts the daemon on the first contact (the plist has no RunAtLoad), so processes that never use the service
 // never start it. The daemon keeps no per-client state.
 //
-// Logging. By default the daemon writes one line per new kind of message to stderr only, which launchd captures when
-// DARLING_LAUNCHD_STDERR is set, and creates no file. Diagnostic learning mode, off by default: with the environment
-// variable DARLING_SYSTEMAPPSERVICESD_LOG=1 in the environment launchd starts the daemon with, stderr is appended to
-// /var/log/systemappservicesd.log instead (and the daemon exits with an error line if that file cannot be opened). In both
-// modes only key names, value types and the cleaned selector are logged, never other values.
+// Logging. By default the daemon writes nothing anyone can read: the lines go to stderr, and a launchd job without a
+// StandardErrorPath has nowhere to send them (the plist sets none, because a file written by default is not wanted). The
+// only readable log is the opt-in one. Diagnostic learning mode, off by default: with the environment variable
+// DARLING_SYSTEMAPPSERVICESD_LOG=1 in the environment launchd starts the daemon with, stderr is redirected to
+// /var/log/systemappservicesd.log (appended), and the daemon exits with an error line on its original stderr if that file
+// cannot be opened. In both modes only key names, value types and the cleaned selector are logged, never other values.
 //
 // Test: tests/src/systemappservicesd-service.c
 
@@ -47,6 +48,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "messages.h"
 
@@ -75,9 +77,18 @@ static void handle_peer_event(xpc_connection_t peer, xpc_object_t event) {
 
 int main(void) {
 	const char* log_to_file = getenv(LOG_FILE_ENV);
-	if (log_to_file != NULL && strcmp(log_to_file, "1") == 0 && freopen(LOG_PATH, "a", stderr) == NULL) {
-		fprintf(stderr, "systemappservicesd: cannot open " LOG_PATH " (%s) although " LOG_FILE_ENV "=1; exiting\n", strerror(errno));
-		return 1;
+	if (log_to_file != NULL && strcmp(log_to_file, "1") == 0) {
+		// open first, redirect after: a failure is reported on the original stderr instead of a closed stream
+		FILE* log_file = fopen(LOG_PATH, "a");
+		if (log_file == NULL) {
+			fprintf(stderr, "systemappservicesd: cannot open " LOG_PATH " (%s) although " LOG_FILE_ENV "=1; exiting\n", strerror(errno));
+			return 1;
+		}
+		if (dup2(fileno(log_file), STDERR_FILENO) < 0) {
+			fprintf(stderr, "systemappservicesd: cannot redirect stderr to " LOG_PATH " (%s); exiting\n", strerror(errno));
+			return 1;
+		}
+		fclose(log_file);
 	}
 
 	dispatch_queue_t queue = dispatch_queue_create("org.darlinghq.systemappservicesd.connections", DISPATCH_QUEUE_CONCURRENT);
