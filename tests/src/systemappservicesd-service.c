@@ -58,7 +58,11 @@ static int failures = 0;
 static xpc_object_t exchange(xpc_connection_t connection, xpc_object_t message, const char* what) {
 	dispatch_semaphore_t done = dispatch_semaphore_create(0);
 	__block xpc_object_t answer = NULL;
-	xpc_connection_send_message_with_reply(connection, message, dispatch_queue_create("reply", NULL), ^(xpc_object_t reply) {
+	static dispatch_queue_t reply_queue;
+	if (reply_queue == NULL) {
+		reply_queue = dispatch_queue_create("reply", NULL);
+	}
+	xpc_connection_send_message_with_reply(connection, message, reply_queue, ^(xpc_object_t reply) {
 		answer = xpc_retain(reply);
 		dispatch_semaphore_signal(done);
 	});
