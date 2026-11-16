@@ -31,21 +31,28 @@
 // launchd starts the daemon on the first contact (the plist has no RunAtLoad), so processes that never use the service
 // never start it. The daemon keeps no per-client state.
 //
-// Logging: /var/log/systemappservicesd.log (launchd's own redirection is unreliable in the prefix). The logging is part of
-// the design, not a debugging aid: it is the record of the protocol the daemon does not implement.
+// Logging. By default the daemon writes one line per new kind of message to stderr only, which launchd captures when
+// DARLING_LAUNCHD_STDERR is set, and creates no file. Diagnostic learning mode, off by default: with the environment
+// variable DARLING_SYSTEMAPPSERVICESD_LOG=1 in the environment launchd starts the daemon with, stderr is appended to
+// /var/log/systemappservicesd.log instead (and the daemon exits with an error line if that file cannot be opened). In both
+// modes only key names, value types and the cleaned selector are logged, never other values.
+//
 // Test: tests/src/systemappservicesd-service.c
 
 #include <dispatch/dispatch.h>
 #include <xpc/xpc.h>
 #include <xpc/connection.h>
 
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "messages.h"
 
 #define SERVICE_NAME "com.apple.frontboard.systemappservices"
 #define LOG_PATH "/var/log/systemappservicesd.log"
+#define LOG_FILE_ENV "DARLING_SYSTEMAPPSERVICESD_LOG"
 
 static void handle_peer_event(xpc_connection_t peer, xpc_object_t event) {
 	xpc_type_t type = xpc_get_type(event);
@@ -59,13 +66,19 @@ static void handle_peer_event(xpc_connection_t peer, xpc_object_t event) {
 	} else if (event == XPC_ERROR_CONNECTION_INVALID || event == XPC_ERROR_CONNECTION_INTERRUPTED) {
 		messages_log("pid %d: connection ended (%s)", (int)xpc_connection_get_pid(peer), event == XPC_ERROR_CONNECTION_INVALID ? "invalid" : "interrupted");
 		messages_log_table();
+	} else if (event == XPC_ERROR_TERMINATION_IMMINENT) {
+		messages_log("pid %d: termination imminent, ignored", (int)xpc_connection_get_pid(peer));
 	} else {
 		messages_log("pid %d: unexpected event of a kind other than dictionary or connection error, ignored", (int)xpc_connection_get_pid(peer));
 	}
 }
 
 int main(void) {
-	freopen(LOG_PATH, "a", stderr);
+	const char* log_to_file = getenv(LOG_FILE_ENV);
+	if (log_to_file != NULL && strcmp(log_to_file, "1") == 0 && freopen(LOG_PATH, "a", stderr) == NULL) {
+		fprintf(stderr, "systemappservicesd: cannot open " LOG_PATH " (%s) although " LOG_FILE_ENV "=1; exiting\n", strerror(errno));
+		return 1;
+	}
 
 	dispatch_queue_t queue = dispatch_queue_create("org.darlinghq.systemappservicesd.connections", DISPATCH_QUEUE_CONCURRENT);
 	xpc_connection_t server = xpc_connection_create_mach_service(SERVICE_NAME, queue, XPC_CONNECTION_MACH_SERVICE_LISTENER);
