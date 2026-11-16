@@ -9,9 +9,9 @@
 	<key>ProductName</key>
 	<string>macOS</string>
 	<key>ProductUserVisibleVersion</key>
-	<string>26.0</string>
+	<string>26.6</string>
 	<key>ProductVersion</key>
-	<string>26.0</string>
+	<string>26.6</string>
 	<key>iOSSupportVersion</key>
 	<string>19.0</string>
 </dict>

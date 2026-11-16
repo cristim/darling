@@ -60,3 +60,32 @@ FSEvents entry is fixed by VibeDarling/darling#1227 once it merges.
   (`sandbox_wakeup_daemon` returns -1), so the stubs report success together with
   an error message. VibeDarling/darling#1212 adds the NULL guards while
   deliberately keeping `return 0`.
+
+## Advertised macOS version: stale prefixes and values left at their old source
+
+The default macOS version is 26.6 (darling-xnu kern.osproductversion,
+`CoreServices/SystemVersion.plist`, `DARLING_DEFAULT_OS_VERSION` in
+`src/startup/darling.c`); `tests/os-version-agree.rb` checks that they agree.
+
+### Prefix created before the 26.6 default reports 26.0 (OPEN)
+- Symptom: `sw_vers`, CoreFoundation and NSProcessInfo say 26.0 while
+  `sysctl kern.osproductversion` says 26.6, so code that reads different sources
+  disagrees about the OS.
+- Cause: `ensureSystemVersion` writes `SystemVersion.plist` into a prefix only when
+  it has none, so existing prefixes keep the version they were created with.
+- Workaround: `darling os-version reset` writes the installed launcher's current
+  default into the prefix; rerun it after an upgrade that changes the default
+  (the prefix goes stale again at the next bump, as with `darling os-version set
+  26.6`, which pins that value). A fresh prefix, or one created with
+  `DARLING_OS_VERSION=26.6`, is correct.
+
+### Values not moved with the version (OPEN, follow-up)
+- `iOSSupportVersion` is "19.0" for every macOS 26 (`getIOSSupportVersion` in
+  `src/startup/darling.c`); this is very likely wrong for macOS 26 and predates the
+  26.6 change.
+- `kern.osversion` is "20G1120", a macOS 11 build id, while `ProductBuildVersion`
+  is "Darling" (darling-xnu `emulation/CMakeLists.txt`).
+- `src/tools/system_profiler.c` falls back to build "25A5279f", a 26.0 beta id, when
+  the plist is unreadable.
+- `kCFCoreFoundationVersionNumber` is 1153.18 (`src/external/corefoundation/CFVersion.c`),
+  a macOS 10.14 era value.

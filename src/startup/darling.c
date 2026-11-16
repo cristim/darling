@@ -1793,6 +1793,11 @@ static void ensureKeychains(const char* prefixPath)
 	free(der_lens);
 }
 
+// Must equal DARLING_DEFAULT_OS_PRODUCT_VERSION in darling-xnu's libsystem_kernel
+// emulation CMakeLists.txt, the ProductVersion of CoreServices/SystemVersion.plist
+// and the system_profiler fallback (tests/os-version-agree.rb checks every one).
+#define DARLING_DEFAULT_OS_VERSION "26.6"
+
 // Minimal validation: only digits and dots, length <= 32, no leading/trailing/consecutive dots
 static bool isValidVersionFormat(const char* version)
 {
@@ -1949,7 +1954,7 @@ static void ensureSystemVersion(const char* prefixPath)
 		snprintf(plistPath, sizeof(plistPath), "%s/System/Library/CoreServices/SystemVersion.plist", prefixPath);
 		if (access(plistPath, F_OK) != 0)
 		{
-			writeSystemVersionPlist(prefixPath, "26.0");
+			writeSystemVersionPlist(prefixPath, DARLING_DEFAULT_OS_VERSION);
 		}
 	}
 }
@@ -2090,7 +2095,7 @@ int main(int argc, char ** argv)
 		if (argc <= 2 || strcmp(argv[2], "get") == 0)
 		{
 			char* cur = readSystemVersionFromPlist(prefix);
-			printf("%s\n", cur ? cur : "26.0");
+			printf("%s\n", cur ? cur : DARLING_DEFAULT_OS_VERSION);
 			if (cur) free(cur);
 			restoreRootIds();
 			return 0;
@@ -2125,9 +2130,9 @@ int main(int argc, char ** argv)
 		}
 		else if (strcmp(argv[2], "reset") == 0)
 		{
-			if (writeSystemVersionPlist(prefix, "26.0"))
+			if (writeSystemVersionPlist(prefix, DARLING_DEFAULT_OS_VERSION))
 			{
-				printf("macOS version for prefix %s reset to default (26.0)\n", prefix);
+				printf("macOS version for prefix %s reset to default (%s)\n", prefix, DARLING_DEFAULT_OS_VERSION);
 				restoreRootIds();
 				return 0;
 			}
