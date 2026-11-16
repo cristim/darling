@@ -23,11 +23,21 @@
 //   - the endpoint exists and every message that expects a reply gets a dictionary reply, within a bound;
 //   - the daemon logged each kind once, by key names, value types and selector, and counted the repeat;
 //   - no value other than the selector reached the log (the string values here are sentinels);
-//   - a message that expects no reply is logged as such and gets none.
-// Prints "PASS: ..." and exits 0, or prints "FAIL: ..." lines and exits 1. The log is /var/log/systemappservicesd.log.
+//   - a message that expects no reply is logged as such and gets none;
+// then sends hostile input and checks each guard of the logger: a selector that is not a string, key names with control and
+// high bytes and an embedded newline, a dictionary with more than 32 keys, key names of 47, 48 and 49 characters,
+// descriptions of 1535, 1536 and 1537 characters (the buffer limit is 1536), and 70 distinct kinds (the table keeps 64;
+// replies stay empty dictionaries and the table does not grow).
+//
+// Two modes. Without arguments the guest must have been started with DARLING_SYSTEMAPPSERVICESD_LOG=1 in its environment
+// (diagnostic learning mode), so the daemon appends to /var/log/systemappservicesd.log, which the test reads; the daemon
+// must be fresh (one guest boot) because the table of kinds is per daemon process. With the argument "default" the guest
+// is started without the variable and the test checks that replies work and that no log file is created.
+// Prints "PASS: ..." and exits 0, or prints "FAIL: ..." lines and exits 1.
 // Without libxpc resolving bs-named endpoints the endpoint is NULL; without the daemon registered it is NULL as well.
 
 #include <dispatch/dispatch.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -101,9 +111,56 @@ static int count_lines(const char* text, const char* a, const char* b) {
 	return found;
 }
 
+static void expect_empty_reply(xpc_connection_t connection, xpc_object_t message, const char* what) {
+	xpc_object_t reply = exchange(connection, message, what);
+	CHECK(reply == NULL || xpc_dictionary_get_count(reply) == 0, "the reply to the %s message is not the empty dictionary", what);
+}
+
+// the first log line that contains the needle, or NULL (the caller frees it)
+static char* line_with(const char* text, const char* needle) {
+	for (const char* line = text; *line != '\0';) {
+		const char* end = strchr(line, '\n');
+		size_t length = end != NULL ? (size_t)(end - line) : strlen(line);
+		char* copy = strndup(line, length);
+		if (strstr(copy, needle) != NULL) {
+			return copy;
+		}
+		free(copy);
+		line += length + (end != NULL ? 1 : 0);
+	}
+	return NULL;
+}
+
+static bool line_ends_with(const char* text, const char* needle, const char* suffix) {
+	char* line = line_with(text, needle);
+	bool yes = false;
+	if (line != NULL) {
+		size_t n = strlen(line), m = strlen(suffix);
+		yes = n >= m && strcmp(line + n - m, suffix) == 0;
+		free(line);
+	}
+	return yes;
+}
+
+// A message of 30 bool keys whose description, "{name:bool,...}", is exactly `total` characters long.
+static xpc_object_t message_with_description_length(int total, char tag) {
+	int sum = total - 181; // 2 braces, 29 commas, 30 times ":bool"
+	xpc_object_t message = xpc_dictionary_create(NULL, NULL, 0);
+	for (int i = 0; i < 30; ++i) {
+		int length = sum / 30 + (i < sum % 30 ? 1 : 0);
+		char name[64];
+		memset(name, 'x', sizeof(name));
+		snprintf(name, sizeof(name), "Q%c%02d", tag, i);
+		name[4] = 'x';
+		name[length] = '\0';
+		xpc_dictionary_set_bool(message, name, true);
+	}
+	return message;
+}
+
 // The client half, run in a child process: the daemon writes its table of counts when the connection ends, and a cancelled
 // connection is only seen as ended once the client process exits.
-static int run_client(void) {
+static int run_client(bool log_mode) {
 	uint8_t type = 0xAA;
 	xpc_endpoint_t endpoint = xpc_endpoint_create_bs_named(SERVICE, 0, &type);
 	if (endpoint == NULL) {
@@ -164,22 +221,80 @@ static int run_client(void) {
 	xpc_dictionary_set_string(m4, "darlingTestNoReply", SENTINEL);
 	xpc_connection_send_message(connection, m4);
 
+	if (log_mode) {
+		// a selector that is not a string
+		xpc_object_t wrong = xpc_dictionary_create(NULL, NULL, 0);
+		xpc_dictionary_set_uint64(wrong, "bsxpc_SEL", 7);
+		expect_empty_reply(connection, wrong, "wrong-type selector");
+
+		// key names with control and high bytes, and one that tries to forge a log line
+		xpc_object_t raw = xpc_dictionary_create(NULL, NULL, 0);
+		xpc_dictionary_set_bool(raw, "darlingTestRaw\x01\x1b\xff\xc3\xa9", true);
+		xpc_dictionary_set_bool(raw, "darlingTestForge\nFORGED-LINE-9z", true);
+		expect_empty_reply(connection, raw, "raw-bytes");
+
+		// more keys than the logger describes
+		xpc_object_t many = xpc_dictionary_create(NULL, NULL, 0);
+		for (int i = 0; i < 40; ++i) {
+			char name[32];
+			snprintf(name, sizeof(name), "darlingTestK%02d", i);
+			xpc_dictionary_set_bool(many, name, true);
+		}
+		expect_empty_reply(connection, many, "many-keys");
+
+		// key names around the length cap (48)
+		xpc_object_t lengths = xpc_dictionary_create(NULL, NULL, 0);
+		char p47[48], q48[49], r49[50];
+		memset(p47, 'p', 47); p47[47] = '\0';
+		memset(q48, 'q', 48); q48[48] = '\0';
+		memset(r49, 'r', 49); r49[49] = '\0';
+		xpc_dictionary_set_bool(lengths, p47, true);
+		xpc_dictionary_set_bool(lengths, q48, true);
+		xpc_dictionary_set_bool(lengths, r49, true);
+		expect_empty_reply(connection, lengths, "name-length");
+
+		// descriptions around the buffer limit (1536)
+		expect_empty_reply(connection, message_with_description_length(1535, '5'), "description-1535");
+		expect_empty_reply(connection, message_with_description_length(1536, '6'), "description-1536");
+		expect_empty_reply(connection, message_with_description_length(1537, '7'), "description-1537");
+
+		// more kinds than the table keeps, last because it fills the table
+		for (int i = 0; i < 70; ++i) {
+			xpc_object_t cap = xpc_dictionary_create(NULL, NULL, 0);
+			char name[32];
+			snprintf(name, sizeof(name), "darlingTestCap%02d", i);
+			xpc_dictionary_set_bool(cap, name, true);
+			expect_empty_reply(connection, cap, "kind-cap");
+		}
+	}
+
 	xpc_connection_cancel(connection);
 	return failures == 0 ? 0 : 1;
 }
 
-int main(void) {
+int main(int argc, char** argv) {
+	bool log_mode = !(argc > 1 && strcmp(argv[1], "default") == 0);
 	pid_t client = fork();
 	if (client < 0) {
 		fprintf(stderr, "FAIL: fork failed\n");
 		return 1;
 	}
 	if (client == 0) {
-		_exit(run_client());
+		_exit(run_client(log_mode));
 	}
 	int status = 0;
 	waitpid(client, &status, 0);
 	CHECK(WIFEXITED(status) && WEXITSTATUS(status) == 0, "the client half failed (see above)");
+
+	if (!log_mode) {
+		usleep(500000);
+		CHECK(access(LOG_PATH, F_OK) != 0, "default mode created " LOG_PATH ": the log file must be opt-in (DARLING_SYSTEMAPPSERVICESD_LOG=1)");
+		if (failures == 0) {
+			puts("PASS: in default mode systemappservicesd answers with empty replies and creates no log file");
+			return 0;
+		}
+		return 1;
+	}
 
 	char selector[64];
 	snprintf(selector, sizeof(selector), "darlingTestSelector%ld:", (long)client);
@@ -193,11 +308,11 @@ int main(void) {
 		usleep(100000);
 	}
 	if (log == NULL) {
-		fprintf(stderr, "FAIL: %s cannot be read: the daemon did not log\n", LOG_PATH);
+		fprintf(stderr, "FAIL: %s cannot be read: the daemon did not log (was the guest started with DARLING_SYSTEMAPPSERVICESD_LOG=1?)\n", LOG_PATH);
 		return 1;
 	}
 
-	CHECK(count_lines(log, "bsxpc:string", "reply expected") >= 1, "no log line for the first kind (key bsxpc:string)");
+	CHECK(count_lines(log, "keys={bsxpc:string}", "reply expected") >= 1, "no log line for the first kind (exactly the key bsxpc:string)");
 	CHECK(count_lines(log, "bsxpc_context:{bsx_class:string,message:{clientContext:{},lp:string,s:string}}", "bsxpc_CID:uint64") >= 1,
 		"the second kind is not logged with its nested key names and types");
 	CHECK(count_lines(log, "bsxpc_SEL:string", selector) == 1, "the third kind is not logged exactly once");
@@ -210,8 +325,33 @@ int main(void) {
 	CHECK(strstr(log, SENTINEL) == NULL, "a message value reached the log");
 	CHECK(count_lines(log, "GUESS", "reply shape unknown") >= 1, "the log does not mark the reply shape as a guess");
 
+	// the guards
+	CHECK(count_lines(log, "bsxpc_SEL:uint64", "selector=(a uint64, not a string)") == 1, "a selector that is not a string is not logged as such");
+	bool printable = true;
+	for (const unsigned char* c = (const unsigned char*)log; *c != '\0'; ++c) {
+		if (*c != '\n' && (*c < 0x20 || *c > 0x7e)) {
+			printable = false;
+		}
+	}
+	CHECK(printable, "the log holds a control or high byte from a key name");
+	CHECK(count_lines(log, "darlingTestRaw?????:bool", NULL) == 1, "key names with control and high bytes are not logged with each byte replaced");
+	CHECK(strstr(log, "\nFORGED-LINE-9z") == NULL && strncmp(log, "FORGED-LINE-9z", 14) != 0, "a newline in a key name forged a log line");
+	CHECK(count_lines(log, "darlingTestK", ",+8 more}") == 1, "a dictionary of 40 keys is not logged as 32 keys and \"+8 more\"");
+	char expect47[64], expect48[64], expect49[64];
+	memset(expect47, 'p', 47); strcpy(expect47 + 47, ":bool");
+	memset(expect48, 'q', 48); strcpy(expect48 + 48, ":bool");
+	memset(expect49, 'r', 47); strcpy(expect49 + 47, "~:bool");
+	CHECK(count_lines(log, expect47, NULL) == 1, "a key name of 47 characters is not logged whole");
+	CHECK(count_lines(log, expect48, NULL) == 1, "a key name of 48 characters is not logged whole");
+	CHECK(count_lines(log, expect49, NULL) == 1, "a key name of 49 characters is not cut to 47 plus a tilde");
+	CHECK(line_ends_with(log, "keys={Q500x", "}"), "a description of 1535 characters is not logged whole");
+	CHECK(line_ends_with(log, "keys={Q600x", "..."), "a description of 1536 characters is not marked as cut");
+	CHECK(line_ends_with(log, "keys={Q700x", "..."), "a description of 1537 characters is not marked as cut");
+	CHECK(count_lines(log, "more than 64 kinds", NULL) == 1, "the full table is not reported exactly once");
+	CHECK(count_lines(log, " kind 65", NULL) == 0, "the table grew past 64 kinds");
+
 	if (failures == 0) {
-		puts("PASS: systemappservicesd answers the three observed kinds with empty replies and logs key names, types and selector once per kind");
+		puts("PASS: systemappservicesd answers with empty replies, logs key names, types and selector once per kind, and holds every guard");
 		return 0;
 	}
 	return 1;
