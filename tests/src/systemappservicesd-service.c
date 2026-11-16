@@ -26,8 +26,10 @@
 //   - a message that expects no reply is logged as such and gets none;
 // then sends hostile input and checks each guard of the logger: a selector that is not a string, key names with control and
 // high bytes and an embedded newline, a dictionary with more than 32 keys, key names of 47, 48 and 49 characters,
-// descriptions of 1535, 1536 and 1537 characters (the buffer limit is 1536), and 70 distinct kinds (the table keeps 64;
-// replies stay empty dictionaries and the table does not grow).
+// descriptions of 1535, 1536 and 1537 characters (the buffer limit is 1536), a hostile selector (newline, escape and high
+// bytes, over-long: the only value the daemon logs), and 70 distinct kinds (the table keeps 64; replies stay empty
+// dictionaries and the table does not grow). A second client then connects after the first has gone: the daemon must have
+// survived the disconnect (a crash would show as a restarted daemon, which re-announces a kind it already knew).
 //
 // Two modes. Without arguments the guest must have been started with DARLING_SYSTEMAPPSERVICESD_LOG=1 in its environment
 // (diagnostic learning mode), so the daemon appends to /var/log/systemappservicesd.log, which the test reads; the daemon
@@ -262,6 +264,15 @@ static int run_client(bool log_mode) {
 		expect_empty_reply(connection, message_with_description_length(1536, '6'), "description-1536");
 		expect_empty_reply(connection, message_with_description_length(1537, '7'), "description-1537");
 
+		// a hostile selector: newline, escape, high bytes, then longer than the 96 characters the log keeps
+		char hostile[200];
+		memset(hostile, 'a', sizeof(hostile));
+		memcpy(hostile, "darlingTestHostile\nFORGED-SEL-9z\x1b[31m\xff\xc3\xa9", 40);
+		hostile[160] = '\0';
+		xpc_object_t hostile_message = xpc_dictionary_create(NULL, NULL, 0);
+		xpc_dictionary_set_string(hostile_message, "bsxpc_SEL", hostile);
+		expect_empty_reply(connection, hostile_message, "hostile-selector");
+
 		// more kinds than the table keeps, last because it fills the table
 		for (int i = 0; i < 70; ++i) {
 			xpc_object_t cap = xpc_dictionary_create(NULL, NULL, 0);
@@ -272,6 +283,25 @@ static int run_client(bool log_mode) {
 		}
 	}
 
+	xpc_connection_cancel(connection);
+	return failures == 0 ? 0 : 1;
+}
+
+// A second client, after the first has gone: one message that the daemon already knows as a kind.
+static int run_second_client(void) {
+	failures = 0;
+	uint8_t type = 0xAA;
+	xpc_endpoint_t endpoint = xpc_endpoint_create_bs_named(SERVICE, 0, &type);
+	if (endpoint == NULL) {
+		fprintf(stderr, "FAIL: no endpoint for the second client\n");
+		return 1;
+	}
+	xpc_connection_t connection = xpc_connection_create_from_endpoint(endpoint);
+	xpc_connection_set_event_handler(connection, ^(xpc_object_t event) { (void)event; });
+	xpc_connection_resume(connection);
+	xpc_object_t message = xpc_dictionary_create(NULL, NULL, 0);
+	xpc_dictionary_set_string(message, "bsxpc", SENTINEL);
+	expect_empty_reply(connection, message, "second-client");
 	xpc_connection_cancel(connection);
 	return failures == 0 ? 0 : 1;
 }
@@ -353,6 +383,29 @@ int main(int argc, char** argv) {
 	CHECK(line_ends_with(log, "keys={Q700x", "..."), "a description of 1537 characters is not marked as cut");
 	CHECK(count_lines(log, "more than 64 kinds", NULL) == 1, "the full table is not reported exactly once");
 	CHECK(count_lines(log, " kind 65", NULL) == 0, "the table grew past 64 kinds");
+
+	// the hostile selector: cleaned, cut to 96 characters with a tilde, no forged line
+	char hostile_expected[160];
+	snprintf(hostile_expected, sizeof(hostile_expected), "selector=darlingTestHostile?FORGED-SEL-9z??31m???");
+	size_t have = strlen(hostile_expected) - strlen("selector=");
+	memset(hostile_expected + strlen(hostile_expected), 'a', 95 - have);
+	strcpy(hostile_expected + strlen(hostile_expected), "~ (unknown");
+	CHECK(count_lines(log, hostile_expected, NULL) == 1, "a hostile selector is not logged cleaned and cut to 96 characters");
+	CHECK(strstr(log, "\nFORGED-SEL-9z") == NULL, "a newline in a selector forged a log line");
+
+	// the daemon must survive the first client's disconnect: a second client finds it with its table intact
+	pid_t second = fork();
+	if (second == 0) {
+		_exit(run_second_client());
+	}
+	int second_status = 0;
+	waitpid(second, &second_status, 0);
+	CHECK(WIFEXITED(second_status) && WEXITSTATUS(second_status) == 0, "the second client failed (see above)");
+	char second_kind[64];
+	snprintf(second_kind, sizeof(second_kind), "kind 1, pid %ld:", (long)second);
+	char* log2 = read_log();
+	CHECK(log2 != NULL && strstr(log2, second_kind) == NULL, "the daemon forgot its table after the first client left: it crashed and was restarted");
+	free(log2);
 
 	if (failures == 0) {
 		puts("PASS: systemappservicesd answers with empty replies, logs key names, types and selector once per kind, and holds every guard");
