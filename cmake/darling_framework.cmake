@@ -149,6 +149,42 @@ function(add_framework name)
 	endif()
 endfunction(add_framework)
 
+# Joins the per-architecture slices of a separated framework into one file with lipo.
+# archs: the slices in order; the target of the last one runs lipo and the imported
+# target `<name><suffix>` points at the result. suffix is "" or "_firstpass".
+function(darling_lipo_framework_slices my_name suffix)
+	set(archs ${ARGN})
+	list(LENGTH archs arch_count)
+	list(GET archs -1 last_arch)
+	set(lipo_inputs "")
+	foreach (a IN LISTS archs)
+		if (arch_count EQUAL 1)
+			list(APPEND lipo_inputs -arch ${a} $<TARGET_FILE:${my_name}_${a}${suffix}>)
+		else ()
+			list(APPEND lipo_inputs $<TARGET_FILE:${my_name}_${a}${suffix}>)
+			if (NOT a STREQUAL last_arch)
+				add_dependencies(${my_name}_${last_arch}${suffix} ${my_name}_${a}${suffix})
+			endif (NOT a STREQUAL last_arch)
+		endif ()
+	endforeach (a)
+	add_custom_command(TARGET ${my_name}_${last_arch}${suffix} POST_BUILD
+		COMMAND ${CMAKE_BINARY_DIR}/src/external/cctools-port/cctools/misc/lipo
+			${lipo_inputs}
+			-create
+			-output
+			${CMAKE_CURRENT_BINARY_DIR}/${my_name}${suffix}
+		COMMENT "Running lipo to create ${my_name}${suffix}"
+		BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/${my_name}${suffix}
+	)
+	add_library(${my_name}${suffix} SHARED IMPORTED GLOBAL)
+	set_target_properties(${my_name}${suffix} PROPERTIES
+		SUFFIX ""
+		PREFIX ""
+		IMPORTED_LOCATION ${CMAKE_CURRENT_BINARY_DIR}/${my_name}${suffix}
+	)
+	add_dependencies(${my_name}${suffix} ${my_name}_${last_arch}${suffix})
+endfunction(darling_lipo_framework_slices)
+
 function(add_separated_framework name)
 	cmake_parse_arguments(FRAMEWORK "CURRENT_VERSION;PRIVATE;IOSSUPPORT" "VERSION;LINK_FLAGS" "SOURCES;ARCHS;DEPENDENCIES;CIRCULAR_DEPENDENCIES;UPWARD_DEPENDENCIES;OBJECTS;STRONG_DEPENDENCIES;RESOURCES" ${ARGN})
 	if (FRAMEWORK_CURRENT_VERSION)
@@ -213,171 +249,58 @@ function(add_separated_framework name)
 	endif (BUILD_TARGET_32BIT)
 
 	if (BUILD_TARGET_64BIT)
-		set(DARLING_LIB_64BIT_ONLY TRUE)
-		if (FRAMEWORK_CIRCULAR_DEPENDENCIES OR FRAMEWORK_UPWARD_DEPENDENCIES)
-			add_circular(${my_name}_${APPLE_ARCH_64BIT}
-				SIBLINGS ${FRAMEWORK_CIRCULAR_DEPENDENCIES}
-				UPWARD ${FRAMEWORK_UPWARD_DEPENDENCIES}
-				OBJECTS $<TARGET_OBJECTS:${my_name}_obj> ${FRAMEWORK_OBJECTS}
-				STRONG_DEPENDENCIES ${FRAMEWORK_STRONG_DEPENDENCIES}
-			)
-		else (FRAMEWORK_CIRCULAR_DEPENDENCIES OR FRAMEWORK_UPWARD_DEPENDENCIES)
-			add_darling_library(${my_name}_${APPLE_ARCH_64BIT} $<TARGET_OBJECTS:${my_name}_obj> ${FRAMEWORK_OBJECTS})
-			target_link_libraries(${my_name}_${APPLE_ARCH_64BIT} PRIVATE ${FRAMEWORK_STRONG_DEPENDENCIES})
-		endif (FRAMEWORK_CIRCULAR_DEPENDENCIES OR FRAMEWORK_UPWARD_DEPENDENCIES)
-		set(DARLING_LIB_64BIT_ONLY FALSE)
-		set_target_properties(${my_name}_${APPLE_ARCH_64BIT} PROPERTIES
-					OUTPUT_NAME "${name}_${APPLE_ARCH_64BIT}"
-							SUFFIX ""
-					PREFIX ""
-					ADHOC_CODESIGN_IDENTIFIER "${name}")
-		if (NOT FRAMEWORK_CURRENT_VERSION)
-			add_library("${my_name}_${APPLE_ARCH_64BIT}" ALIAS "${name}_${APPLE_ARCH_64BIT}")
-		endif (NOT FRAMEWORK_CURRENT_VERSION)
+		# One thin target per 64-bit architecture, so per-architecture link flags (e.g. the
+		# reexport lists in CoreFoundation and Foundation) apply to the right slice only.
+		foreach (arch64 IN LISTS APPLE_ARCH_64BIT_LIST)
+			set(DARLING_LIB_64BIT_ONLY TRUE)
+			set(DARLING_LIB_64BIT_ARCH ${arch64})
+			if (FRAMEWORK_CIRCULAR_DEPENDENCIES OR FRAMEWORK_UPWARD_DEPENDENCIES)
+				add_circular(${my_name}_${arch64}
+					SIBLINGS ${FRAMEWORK_CIRCULAR_DEPENDENCIES}
+					UPWARD ${FRAMEWORK_UPWARD_DEPENDENCIES}
+					OBJECTS $<TARGET_OBJECTS:${my_name}_obj> ${FRAMEWORK_OBJECTS}
+					STRONG_DEPENDENCIES ${FRAMEWORK_STRONG_DEPENDENCIES}
+				)
+			else (FRAMEWORK_CIRCULAR_DEPENDENCIES OR FRAMEWORK_UPWARD_DEPENDENCIES)
+				add_darling_library(${my_name}_${arch64} $<TARGET_OBJECTS:${my_name}_obj> ${FRAMEWORK_OBJECTS})
+				target_link_libraries(${my_name}_${arch64} PRIVATE ${FRAMEWORK_STRONG_DEPENDENCIES})
+			endif (FRAMEWORK_CIRCULAR_DEPENDENCIES OR FRAMEWORK_UPWARD_DEPENDENCIES)
+			set(DARLING_LIB_64BIT_ONLY FALSE)
+			unset(DARLING_LIB_64BIT_ARCH)
+			set_target_properties(${my_name}_${arch64} PROPERTIES
+						OUTPUT_NAME "${name}_${arch64}"
+								SUFFIX ""
+						PREFIX ""
+						ADHOC_CODESIGN_IDENTIFIER "${name}")
+			if (NOT FRAMEWORK_CURRENT_VERSION)
+				add_library("${my_name}_${arch64}" ALIAS "${name}_${arch64}")
+			endif (NOT FRAMEWORK_CURRENT_VERSION)
 
-		if (FRAMEWORK_DEPENDENCIES)
-		  target_link_libraries(${my_name}_${APPLE_ARCH_64BIT} PRIVATE ${FRAMEWORK_DEPENDENCIES})
-		endif (FRAMEWORK_DEPENDENCIES)
+			if (FRAMEWORK_DEPENDENCIES)
+			  target_link_libraries(${my_name}_${arch64} PRIVATE ${FRAMEWORK_DEPENDENCIES})
+			endif (FRAMEWORK_DEPENDENCIES)
 
-		if (FRAMEWORK_LINK_FLAGS)
-			set_property(TARGET ${my_name}_${APPLE_ARCH_64BIT} APPEND_STRING PROPERTY LINK_FLAGS " ${FRAMEWORK_LINK_FLAGS}")
-		endif (FRAMEWORK_LINK_FLAGS)
-		add_swift_dylib_map(${my_name}_${APPLE_ARCH_64BIT})
+			if (FRAMEWORK_LINK_FLAGS)
+				set_property(TARGET ${my_name}_${arch64} APPEND_STRING PROPERTY LINK_FLAGS " ${FRAMEWORK_LINK_FLAGS}")
+			endif (FRAMEWORK_LINK_FLAGS)
+			add_swift_dylib_map(${my_name}_${arch64})
+		endforeach (arch64)
 	endif (BUILD_TARGET_64BIT)
 
-	if (BUILD_TARGET_32BIT AND BUILD_TARGET_64BIT)
-		if (FRAMEWORK_CIRCULAR_DEPENDENCIES)
-			add_dependencies(${my_name}_${APPLE_ARCH_64BIT}_firstpass ${my_name}_${APPLE_ARCH_32BIT}_firstpass)
-			add_custom_command(TARGET ${my_name}_${APPLE_ARCH_64BIT}_firstpass POST_BUILD
-				COMMAND ${CMAKE_BINARY_DIR}/src/external/cctools-port/cctools/misc/lipo
-					$<TARGET_FILE:${my_name}_${APPLE_ARCH_32BIT}_firstpass>
-					$<TARGET_FILE:${my_name}_${APPLE_ARCH_64BIT}_firstpass>
-					-create
-					-output
-					${CMAKE_CURRENT_BINARY_DIR}/${my_name}_firstpass
-				COMMENT "Running lipo to create ${my_name}_firstpass"
-				BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/${my_name}_firstpass
-			)
-			add_library(${my_name}_firstpass SHARED IMPORTED GLOBAL)
-			set_target_properties(${my_name}_firstpass PROPERTIES
-				SUFFIX ""
-				PREFIX ""
-				IMPORTED_LOCATION ${CMAKE_CURRENT_BINARY_DIR}/${my_name}_firstpass
-			)
-			add_dependencies(${my_name}_firstpass ${my_name}_${APPLE_ARCH_64BIT}_firstpass)
-		endif (FRAMEWORK_CIRCULAR_DEPENDENCIES)
+	set(framework_archs "")
+	if (BUILD_TARGET_32BIT)
+		list(APPEND framework_archs ${APPLE_ARCH_32BIT})
+	endif (BUILD_TARGET_32BIT)
+	if (BUILD_TARGET_64BIT)
+		list(APPEND framework_archs ${APPLE_ARCH_64BIT_LIST})
+	endif (BUILD_TARGET_64BIT)
 
-		add_dependencies(${my_name}_${APPLE_ARCH_64BIT} ${my_name}_${APPLE_ARCH_32BIT})
-		add_custom_command(TARGET ${my_name}_${APPLE_ARCH_64BIT} POST_BUILD
-			COMMAND ${CMAKE_BINARY_DIR}/src/external/cctools-port/cctools/misc/lipo
-				$<TARGET_FILE:${my_name}_${APPLE_ARCH_32BIT}>
-				$<TARGET_FILE:${my_name}_${APPLE_ARCH_64BIT}>
-				-create
-				-output
-				${CMAKE_CURRENT_BINARY_DIR}/${my_name}
-			COMMENT "Running lipo to create ${my_name}"
-			BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/${my_name}
-		)
-		add_library(${my_name} SHARED IMPORTED GLOBAL)
-		set_target_properties(${my_name} PROPERTIES
-			SUFFIX ""
-			PREFIX ""
-			IMPORTED_LOCATION ${CMAKE_CURRENT_BINARY_DIR}/${my_name}
-		)
-		add_dependencies(${my_name} ${my_name}_${APPLE_ARCH_64BIT})
-	elseif (BUILD_TARGET_32BIT)
+	if (framework_archs)
 		if (FRAMEWORK_CIRCULAR_DEPENDENCIES)
-			add_custom_command(TARGET ${my_name}_${APPLE_ARCH_32BIT}_firstpass POST_BUILD
-				COMMAND ${CMAKE_BINARY_DIR}/src/external/cctools-port/cctools/misc/lipo
-					-arch ${APPLE_ARCH_32BIT} $<TARGET_FILE:${my_name}_${APPLE_ARCH_32BIT}_firstpass>
-					-create
-					-output
-					${CMAKE_CURRENT_BINARY_DIR}/${my_name}_firstpass
-				COMMENT "Running lipo to create ${my_name}_firstpass"
-				BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/${my_name}_firstpass
-			)
-			add_library(${my_name}_firstpass SHARED IMPORTED GLOBAL)
-			set_target_properties(${my_name}_firstpass PROPERTIES
-				SUFFIX ""
-				PREFIX ""
-				IMPORTED_LOCATION ${CMAKE_CURRENT_BINARY_DIR}/${my_name}_firstpass
-			)
-			add_dependencies(${my_name}_firstpass ${my_name}_${APPLE_ARCH_32BIT}_firstpass)
+			darling_lipo_framework_slices(${my_name} "_firstpass" ${framework_archs})
 		endif (FRAMEWORK_CIRCULAR_DEPENDENCIES)
-
-		add_custom_command(TARGET ${my_name}_${APPLE_ARCH_32BIT} POST_BUILD
-			COMMAND ${CMAKE_BINARY_DIR}/src/external/cctools-port/cctools/misc/lipo
-				-arch ${APPLE_ARCH_32BIT} $<TARGET_FILE:${my_name}_${APPLE_ARCH_32BIT}>
-				-create
-				-output
-				${CMAKE_CURRENT_BINARY_DIR}/${my_name}
-			COMMENT "Running lipo to create ${my_name}"
-			BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/${my_name}
-		)
-		add_library(${my_name} SHARED IMPORTED GLOBAL)
-		set_target_properties(${my_name} PROPERTIES
-			SUFFIX ""
-			PREFIX ""
-			IMPORTED_LOCATION ${CMAKE_CURRENT_BINARY_DIR}/${my_name}
-		)
-		add_dependencies(${my_name} ${my_name}_${APPLE_ARCH_32BIT})
-	elseif (BUILD_TARGET_64BIT)
-		if (FRAMEWORK_CIRCULAR_DEPENDENCIES)
-			if (TARGET_ARM64 AND TARGET_x86_64)
-				add_custom_command(TARGET ${my_name}_${APPLE_ARCH_64BIT}_firstpass POST_BUILD
-					COMMAND ${CMAKE_COMMAND} -E copy_if_different
-						$<TARGET_FILE:${my_name}_${APPLE_ARCH_64BIT}_firstpass>
-						${CMAKE_CURRENT_BINARY_DIR}/${my_name}_firstpass
-					COMMENT "Copying fat 64-bit ${my_name}_firstpass"
-					BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/${my_name}_firstpass
-				)
-			else ()
-				add_custom_command(TARGET ${my_name}_${APPLE_ARCH_64BIT}_firstpass POST_BUILD
-					COMMAND ${CMAKE_BINARY_DIR}/src/external/cctools-port/cctools/misc/lipo
-						-arch ${APPLE_ARCH_64BIT} $<TARGET_FILE:${my_name}_${APPLE_ARCH_64BIT}_firstpass>
-						-create
-						-output
-						${CMAKE_CURRENT_BINARY_DIR}/${my_name}_firstpass
-					COMMENT "Running lipo to create ${my_name}_firstpass"
-					BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/${my_name}_firstpass
-				)
-			endif ()
-			add_library(${my_name}_firstpass SHARED IMPORTED GLOBAL)
-			set_target_properties(${my_name}_firstpass PROPERTIES
-				SUFFIX ""
-				PREFIX ""
-				IMPORTED_LOCATION ${CMAKE_CURRENT_BINARY_DIR}/${my_name}_firstpass
-			)
-			add_dependencies(${my_name}_firstpass ${my_name}_${APPLE_ARCH_64BIT}_firstpass)
-		endif (FRAMEWORK_CIRCULAR_DEPENDENCIES)
-
-		if (TARGET_ARM64 AND TARGET_x86_64)
-			add_custom_command(TARGET ${my_name}_${APPLE_ARCH_64BIT} POST_BUILD
-				COMMAND ${CMAKE_COMMAND} -E copy_if_different
-					$<TARGET_FILE:${my_name}_${APPLE_ARCH_64BIT}>
-					${CMAKE_CURRENT_BINARY_DIR}/${my_name}
-				COMMENT "Copying fat 64-bit ${my_name}"
-				BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/${my_name}
-			)
-		else ()
-			add_custom_command(TARGET ${my_name}_${APPLE_ARCH_64BIT} POST_BUILD
-				COMMAND ${CMAKE_BINARY_DIR}/src/external/cctools-port/cctools/misc/lipo
-					-arch ${APPLE_ARCH_64BIT} $<TARGET_FILE:${my_name}_${APPLE_ARCH_64BIT}>
-					-create
-					-output
-					${CMAKE_CURRENT_BINARY_DIR}/${my_name}
-				COMMENT "Running lipo to create ${my_name}"
-				BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/${my_name}
-			)
-		endif ()
-		add_library(${my_name} SHARED IMPORTED GLOBAL)
-		set_target_properties(${my_name} PROPERTIES
-			SUFFIX ""
-			PREFIX ""
-			IMPORTED_LOCATION ${CMAKE_CURRENT_BINARY_DIR}/${my_name}
-		)
-		add_dependencies(${my_name} ${my_name}_${APPLE_ARCH_64BIT})
-	endif (BUILD_TARGET_32BIT AND BUILD_TARGET_64BIT)
+		darling_lipo_framework_slices(${my_name} "" ${framework_archs})
+	endif (framework_archs)
 
 	install(FILES ${CMAKE_CURRENT_BINARY_DIR}/${my_name} DESTINATION "libexec/darling/${sys_library_dir}/${dir_name}/${name}.framework/Versions/${FRAMEWORK_VERSION}/")
 
