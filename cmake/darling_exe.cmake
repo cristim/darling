@@ -15,8 +15,13 @@ FUNCTION(add_darling_executable exe)
 		LINK_FLAGS " ${CMAKE_EXE_LINKER_FLAGS} -nostdlib ${CMAKE_BINARY_DIR}/src/external/csu/CMakeFiles/crt1.10.6.dir/start.S.o ")
 
 	if (BUILD_TARGET_64BIT)
-		set_property(TARGET ${exe} APPEND_STRING PROPERTY
-			COMPILE_FLAGS " -B ${CMAKE_BINARY_DIR}/src/external/cctools-port/cctools/misc/ ${APPLE_ARCH_64BIT_FLAGS}")
+		# Compile options, not COMPILE_FLAGS: callers that set the COMPILE_FLAGS property afterwards
+		# (for example to add a definition) would otherwise drop the architectures, and the sources
+		# would be built for the primary slice only.
+		target_compile_options(${exe} PRIVATE "SHELL:-B ${CMAKE_BINARY_DIR}/src/external/cctools-port/cctools/misc/")
+		foreach (arch64 IN LISTS APPLE_ARCH_64BIT_LIST)
+			target_compile_options(${exe} PRIVATE "SHELL:-arch ${arch64}")
+		endforeach (arch64)
 		set_property(TARGET ${exe} APPEND_STRING PROPERTY
 			LINK_FLAGS " ${APPLE_ARCH_64BIT_FLAGS}")
 		add_dependencies(${exe} lipo)
