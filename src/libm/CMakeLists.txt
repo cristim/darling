@@ -11,7 +11,17 @@ include_directories(${CMAKE_CURRENT_SOURCE_DIR}/Source)
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../libc/darwin)
 add_definitions(-DPRIVATE)
 
-if (TARGET_i386 OR TARGET_x86_64)
+# With both arm64 and x86_64 enabled each slice is compiled on its own, with its own sources,
+# include paths, definitions and flags (see the per-slice libraries below).
+if (TARGET_ARM64 AND TARGET_x86_64)
+	set(LIBM_DUAL TRUE)
+else ()
+	set(LIBM_DUAL FALSE)
+endif ()
+
+if (LIBM_DUAL)
+	# set per slice on the slice libraries below
+elseif (TARGET_i386 OR TARGET_x86_64)
 	set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -msse -msse2 -msse3")
 	include_directories(${CMAKE_CURRENT_SOURCE_DIR}/Source/Intel)
 	add_definitions(-Dmovsxw=movsw)
@@ -34,8 +44,8 @@ set_source_files_properties(Source/sincos.c PROPERTIES COMPILE_FLAGS "-fno-built
 # pow(10, x) is otherwise folded into __exp10, the very function being defined
 set_source_files_properties(Source/exp10.c PROPERTIES COMPILE_FLAGS "-fno-builtin")
 
-if (TARGET_i386 OR TARGET_x86_64)
-	set(libm_sources ${libm_sources}
+# The sources of each architecture. A build with both slices gives each slice its own list.
+set(libm_intel_sources
 		Source/Intel/acos.c
 		Source/Intel/asin.c
 		Source/Intel/atan.c
@@ -159,26 +169,25 @@ if (TARGET_i386 OR TARGET_x86_64)
 		Source/Intel/truncf.S
 		Source/Intel/truncl.S
 		Source/Intel/trunc.S
-	)
-elseif (TARGET_ARM64)
-	# ARM64 / arm64e libm sources.
-	#
-	# Most transcendentals come from FreeBSD msun (also the basis of openlibm).
-	# Two filename conventions coexist, by design:
-	#   * `*_freeBSD.c`  — files that were already present under this name in
-	#                      the baseline ARM port; kept verbatim to preserve
-	#                      git history and avoid churn.
-	#   * `e_*.c / s_*.c / k_*.c` — newly-ported openlibm sources, named with
-	#                      their canonical fdlibm/openlibm filename (the same
-	#                      convention Source/Intel uses for its C files), so a
-	#                      future openlibm bump is a mechanical diff.
-	#
-	# Hardware-accelerated wrappers (FSQRT, FRINT*, FCVT*, FABS, FMIN/MAX,
-	# FMADD, copysign via BSL/BIT) live in `arm64_builtins.c` — and only the
-	# wrappers whose __builtin_ actually lowers to an instruction. Builtins
-	# like __builtin_sin/__builtin_pow that reduce back to a libm call are
-	# NOT used here (they would self-recurse).
-	set(libm_sources ${libm_sources}
+)
+# ARM64 / arm64e libm sources.
+#
+# Most transcendentals come from FreeBSD msun (also the basis of openlibm).
+# Two filename conventions coexist, by design:
+#   * `*_freeBSD.c`  — files that were already present under this name in
+#                      the baseline ARM port; kept verbatim to preserve
+#                      git history and avoid churn.
+#   * `e_*.c / s_*.c / k_*.c` — newly-ported openlibm sources, named with
+#                      their canonical fdlibm/openlibm filename (the same
+#                      convention Source/Intel uses for its C files), so a
+#                      future openlibm bump is a mechanical diff.
+#
+# Hardware-accelerated wrappers (FSQRT, FRINT*, FCVT*, FABS, FMIN/MAX,
+# FMADD, copysign via BSL/BIT) live in `arm64_builtins.c` — and only the
+# wrappers whose __builtin_ actually lowers to an instruction. Builtins
+# like __builtin_sin/__builtin_pow that reduce back to a libm call are
+# NOT used here (they would self-recurse).
+set(libm_arm_sources
 		# transcendentals — double and float
 		Source/ARM/acos_freeBSD.c
 		Source/ARM/acosf_freeBSD.c
@@ -306,49 +315,111 @@ elseif (TARGET_ARM64)
 		Source/ARM/arm64_misc.c
 		# ___Libm_version stamp.
 		Source/ARM/version_info.c
-	)
+)
+
+if (LIBM_DUAL)
+	# per slice, below
+elseif (TARGET_i386 OR TARGET_x86_64)
+	set(libm_sources ${libm_sources} ${libm_intel_sources})
+elseif (TARGET_ARM64)
+	set(libm_sources ${libm_sources} ${libm_arm_sources})
 endif ()
 
 # Gross hack to rename symbols in $fenv_access_off variants
 set(CMAKE_AR "${CMAKE_CURRENT_SOURCE_DIR}/rename_wrapper")
 
-if (TARGET_i386 OR TARGET_x86_64)
-	add_darling_object_library(system_m_extra Source/Intel/xmm_misc.c Source/Intel/xmm_log.c Source/Intel/fmaxfminfdim.S Source/Intel/nextafter.S Source/Intel/xmm_remainder.c Source/Intel/e_remquol.S)
-	set_target_properties(system_m_extra PROPERTIES COMPILE_FLAGS "-UBUILDING_FOR_CARBONCORE_LEGACY -O0 -ggdb")
+if (LIBM_DUAL)
+	set(DYLIB_INSTALL_NAME "/usr/lib/system/libsystem_m.dylib")
+	# One thin object library per slice, each compiled for its own architecture only.
+	set(libm_dual_objects "")
+	foreach (arch64 IN LISTS APPLE_ARCH_64BIT_LIST)
+		set(DARLING_LIB_64BIT_ARCH ${arch64})
+		if (arch64 STREQUAL "x86_64")
+			add_darling_object_library(system_m_obj_x86_64 64BIT_ONLY ${libm_sources} ${libm_intel_sources})
+			add_darling_object_library(system_m_extra_x86_64 64BIT_ONLY Source/Intel/xmm_misc.c Source/Intel/xmm_log.c Source/Intel/fmaxfminfdim.S Source/Intel/nextafter.S Source/Intel/xmm_remainder.c Source/Intel/e_remquol.S)
+			set_target_properties(system_m_extra_x86_64 PROPERTIES COMPILE_FLAGS "-UBUILDING_FOR_CARBONCORE_LEGACY -O0 -ggdb -B ${CMAKE_BINARY_DIR}/src/external/cctools-port/cctools/misc/ -arch x86_64")
+			foreach (slice_target system_m_obj_x86_64 system_m_extra_x86_64)
+				target_include_directories(${slice_target} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/Source/Intel)
+				target_compile_definitions(${slice_target} PRIVATE movsxw=movsw)
+				target_compile_options(${slice_target} PRIVATE "$<$<COMPILE_LANGUAGE:C>:-msse;-msse2;-msse3>")
+			endforeach (slice_target)
+			list(APPEND libm_dual_objects $<TARGET_OBJECTS:system_m_obj_x86_64> $<TARGET_OBJECTS:system_m_extra_x86_64>)
+		elseif (arch64 STREQUAL "arm64")
+			add_darling_object_library(system_m_obj_arm64 64BIT_ONLY ${libm_sources} ${libm_arm_sources})
+			target_include_directories(system_m_obj_arm64 PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/Source/ARM)
+			target_compile_definitions(system_m_obj_arm64 PRIVATE ARMLIBM_FENV_SUPPORT)
+			list(APPEND libm_dual_objects $<TARGET_OBJECTS:system_m_obj_arm64>)
+		else ()
+			message(FATAL_ERROR "libm: no sources for the ${arch64} slice")
+		endif ()
+		unset(DARLING_LIB_64BIT_ARCH)
+	endforeach (arch64)
+	# The slice objects are thin, so each architecture's link skips the other's silently.
+	set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -Wl,-no_arch_warnings")
+	set(LIBM_ALIAS_FLAGS "-Xarch_arm64 -Wl,-alias_list,${CMAKE_CURRENT_SOURCE_DIR}/Exports/libm_arm_vfp.a.alias -Xarch_x86_64 -Wl,-alias_list,${CMAKE_CURRENT_SOURCE_DIR}/Exports/libm_Intel.a.alias -Xarch_x86_64 -Wl,-alias_list,${CMAKE_CURRENT_SOURCE_DIR}/Exports/libmathCommonIntel.alias")
+	add_circular(system_m FAT
+		OBJECTS
+			${libm_dual_objects}
+		SIBLINGS
+			system_c
+			compiler_rt
+			system_dyld
+		LINK_FLAGS
+			"${LIBM_ALIAS_FLAGS}"
+	)
 else ()
-	add_darling_object_library(system_m_extra Source/empty.c)
-endif ()
-make_fat(system_m_extra)
+	if (TARGET_i386 OR TARGET_x86_64)
+		add_darling_object_library(system_m_extra Source/Intel/xmm_misc.c Source/Intel/xmm_log.c Source/Intel/fmaxfminfdim.S Source/Intel/nextafter.S Source/Intel/xmm_remainder.c Source/Intel/e_remquol.S)
+		set_target_properties(system_m_extra PROPERTIES COMPILE_FLAGS "-UBUILDING_FOR_CARBONCORE_LEGACY -O0 -ggdb")
+	else ()
+		add_darling_object_library(system_m_extra Source/empty.c)
+	endif ()
+	make_fat(system_m_extra)
 
-set(DYLIB_INSTALL_NAME "/usr/lib/system/libsystem_m.dylib")
-if (TARGET_ARM64)
-	set(LIBM_ALIAS_FLAGS "-Wl,-alias_list,${CMAKE_CURRENT_SOURCE_DIR}/Exports/libm_arm_vfp.a.alias")
-else ()
-	set(LIBM_ALIAS_FLAGS "-Wl,-alias_list,${CMAKE_CURRENT_SOURCE_DIR}/Exports/libm_Intel.a.alias -Wl,-alias_list,${CMAKE_CURRENT_SOURCE_DIR}/Exports/libmathCommonIntel.alias")
+	set(DYLIB_INSTALL_NAME "/usr/lib/system/libsystem_m.dylib")
+	if (TARGET_ARM64)
+		set(LIBM_ALIAS_FLAGS "-Wl,-alias_list,${CMAKE_CURRENT_SOURCE_DIR}/Exports/libm_arm_vfp.a.alias")
+	else ()
+		set(LIBM_ALIAS_FLAGS "-Wl,-alias_list,${CMAKE_CURRENT_SOURCE_DIR}/Exports/libm_Intel.a.alias -Wl,-alias_list,${CMAKE_CURRENT_SOURCE_DIR}/Exports/libmathCommonIntel.alias")
+	endif ()
+	add_circular(system_m FAT
+		SOURCES
+			${libm_sources}
+		OBJECTS
+			$<TARGET_OBJECTS:system_m_extra>
+		SIBLINGS
+			system_c
+			compiler_rt
+			system_dyld
+		LINK_FLAGS
+			"${LIBM_ALIAS_FLAGS}"
+	)
+	#set_property(TARGET system_m APPEND_STRING PROPERTY LINK_FLAGS
+	#	"-Wl,-alias_list,${CMAKE_CURRENT_SOURCE_DIR}/Exports/libm_Intel.a.alias -Wl,-alias_list,${CMAKE_CURRENT_SOURCE_DIR}/Exports/libmathCommonIntel.alias")
+	#target_link_libraries(system_m)
+	#make_fat(system_m)
 endif ()
-add_circular(system_m FAT
-	SOURCES
-		${libm_sources}
-	OBJECTS
-		$<TARGET_OBJECTS:system_m_extra>
-	SIBLINGS
-		system_c
-		compiler_rt
-		system_dyld
-	LINK_FLAGS
-		"${LIBM_ALIAS_FLAGS}"
-)
-#set_property(TARGET system_m APPEND_STRING PROPERTY LINK_FLAGS
-#	"-Wl,-alias_list,${CMAKE_CURRENT_SOURCE_DIR}/Exports/libm_Intel.a.alias -Wl,-alias_list,${CMAKE_CURRENT_SOURCE_DIR}/Exports/libmathCommonIntel.alias")
-#target_link_libraries(system_m)
-#make_fat(system_m)
 
 install(TARGETS system_m DESTINATION libexec/darling/usr/lib/system)
 
 set(CMAKE_AR "${CMAKE_BINARY_DIR}/src/external/cctools-port/cctools/ar/${APPLE_TARGET_TRIPLET_PRIMARY}-ar")
 set(CMAKE_RANLIB "${CMAKE_BINARY_DIR}/src/external/cctools-port/cctools/ar/${APPLE_TARGET_TRIPLET_PRIMARY}-ranlib")
-add_darling_static_library(system_m_static SOURCES ${libm_sources} $<TARGET_OBJECTS:system_m_extra>)
-make_fat(system_m_static)
+if (LIBM_DUAL)
+	# A static archive cannot mix architectures: one archive per slice, joined with lipo.
+	foreach (arch64 IN LISTS APPLE_ARCH_64BIT_LIST)
+		set(DARLING_LIB_64BIT_ARCH ${arch64})
+		set(libm_slice_objects $<TARGET_OBJECTS:system_m_obj_${arch64}>)
+		if (TARGET system_m_extra_${arch64})
+			list(APPEND libm_slice_objects $<TARGET_OBJECTS:system_m_extra_${arch64}>)
+		endif ()
+		add_darling_static_library(system_m_static_${arch64} 64BIT_ONLY SOURCES ${libm_slice_objects})
+		unset(DARLING_LIB_64BIT_ARCH)
+	endforeach (arch64)
+	darling_lipo_static_library_slices(system_m_static ${APPLE_ARCH_64BIT_LIST})
+else ()
+	add_darling_static_library(system_m_static SOURCES ${libm_sources} $<TARGET_OBJECTS:system_m_extra>)
+	make_fat(system_m_static)
+endif ()
 
 # Host-side check of the long double signbit helper in the SDK math.h
 add_test(NAME libm_signbit_header
