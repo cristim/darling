@@ -7,6 +7,74 @@ include(use_ld64)
 include(CMakeParseArguments)
 include(dsym)
 
+# Joins thin per-architecture outputs into one fat file with lipo and creates the imported
+# library <name> for it.
+#   OUTPUT  the fat file
+#   TYPE    SHARED or STATIC, the type of the imported library
+#   TARGETS the thin targets, ARCHS their architectures in the same order
+#   ROBUST  rerun lipo whenever any thin output changes. Without it, lipo is a POST_BUILD step
+#           of the last target and only runs when that one is rebuilt, which leaves the fat
+#           file stale if only another slice changed.
+function(darling_lipo_slices name)
+	cmake_parse_arguments(LIPO "ROBUST" "OUTPUT;TYPE" "TARGETS;ARCHS" ${ARGN})
+	set(lipo_tool ${CMAKE_BINARY_DIR}/src/external/cctools-port/cctools/misc/lipo)
+	list(LENGTH LIPO_TARGETS target_count)
+	list(LENGTH LIPO_ARCHS arch_count)
+	if (NOT target_count EQUAL arch_count)
+		message(FATAL_ERROR "darling_lipo_slices(${name}): ${target_count} targets but ${arch_count} architectures")
+	endif ()
+	list(GET LIPO_TARGETS -1 last_target)
+	math(EXPR last_index "${target_count} - 1")
+	set(lipo_inputs "")
+	foreach (i RANGE ${last_index})
+		list(GET LIPO_TARGETS ${i} thin_target)
+		list(GET LIPO_ARCHS ${i} thin_arch)
+		if (target_count EQUAL 1)
+			list(APPEND lipo_inputs -arch ${thin_arch} $<TARGET_FILE:${thin_target}>)
+		else ()
+			list(APPEND lipo_inputs $<TARGET_FILE:${thin_target}>)
+			if (NOT LIPO_ROBUST AND NOT thin_target STREQUAL last_target)
+				add_dependencies(${last_target} ${thin_target})
+			endif ()
+		endif ()
+	endforeach (i)
+
+	if (LIPO_ROBUST)
+		add_custom_command(OUTPUT ${LIPO_OUTPUT}
+			COMMAND ${lipo_tool} ${lipo_inputs} -create -output ${LIPO_OUTPUT}
+			DEPENDS ${LIPO_TARGETS} lipo
+			COMMENT "Running lipo to create ${name}"
+		)
+		add_custom_target(${name}_lipo ALL DEPENDS ${LIPO_OUTPUT})
+		set(lipo_done_target ${name}_lipo)
+	else ()
+		add_custom_command(TARGET ${last_target} POST_BUILD
+			COMMAND ${lipo_tool}
+				${lipo_inputs}
+				-create
+				-output
+				${LIPO_OUTPUT}
+			COMMENT "Running lipo to create ${name}"
+			BYPRODUCTS ${LIPO_OUTPUT}
+		)
+		set(lipo_done_target ${last_target})
+	endif ()
+
+	# CMake drops the lipo rule when a SHARED imported target has the same name as the file the
+	# rule produces (frameworks: CoreFoundation), so the robust rule's result is imported as
+	# UNKNOWN. Consumers link it by path either way.
+	if (LIPO_ROBUST AND LIPO_TYPE STREQUAL "SHARED")
+		add_library(${name} UNKNOWN IMPORTED GLOBAL)
+	else ()
+		add_library(${name} ${LIPO_TYPE} IMPORTED GLOBAL)
+	endif ()
+	if (LIPO_TYPE STREQUAL "SHARED")
+		set_target_properties(${name} PROPERTIES SUFFIX "" PREFIX "")
+	endif ()
+	set_target_properties(${name} PROPERTIES IMPORTED_LOCATION ${LIPO_OUTPUT})
+	add_dependencies(${name} ${lipo_done_target})
+endfunction(darling_lipo_slices)
+
 FUNCTION(add_darling_library name)
 	foreach(f IN LISTS ARGN)
 		set(files ${files} ${f})
