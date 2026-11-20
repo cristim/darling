@@ -3,6 +3,9 @@ macro(generate_architecture)
     set(APPLE_ARCH_64BIT_FLAGS "")
 
     if (TARGET_ARM64 AND TARGET_x86_64)
+        message(WARNING "Building both arm64 and x86_64 slices is incomplete: some frameworks "
+            "(Security, and the Swift overlay re-exports of Foundation, CoreGraphics and CoreText) "
+            "still configure only the primary slice, so the other slice is built without them.")
         if (CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")
             set(APPLE_ARCH_64BIT "arm64")
             set(APPLE_TARGET_TRIPLET_64BIT "aarch64-apple-darwin20")

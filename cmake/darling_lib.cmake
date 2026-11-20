@@ -45,8 +45,15 @@ FUNCTION(add_darling_library name)
 	add_dependencies(${name} lipo)
 
 	if (BUILD_TARGET_64BIT AND NOT DARLING_LIB_32BIT_ONLY)
-		set_property(TARGET ${name} APPEND_STRING PROPERTY COMPILE_FLAGS  " -B ${CMAKE_BINARY_DIR}/src/external/cctools-port/cctools/misc/ ${APPLE_ARCH_64BIT_FLAGS}")
-		set_property(TARGET ${name} APPEND_STRING PROPERTY LINK_FLAGS " ${APPLE_ARCH_64BIT_FLAGS}")
+		# DARLING_LIB_64BIT_ARCH restricts this target to one 64-bit slice, for callers that
+		# build a thin target per architecture and lipo them (add_separated_framework).
+		if (DARLING_LIB_64BIT_ARCH)
+			set(lib_arch64_flags "-arch ${DARLING_LIB_64BIT_ARCH}")
+		else (DARLING_LIB_64BIT_ARCH)
+			set(lib_arch64_flags "${APPLE_ARCH_64BIT_FLAGS}")
+		endif (DARLING_LIB_64BIT_ARCH)
+		set_property(TARGET ${name} APPEND_STRING PROPERTY COMPILE_FLAGS  " -B ${CMAKE_BINARY_DIR}/src/external/cctools-port/cctools/misc/ ${lib_arch64_flags}")
+		set_property(TARGET ${name} APPEND_STRING PROPERTY LINK_FLAGS " ${lib_arch64_flags}")
 	endif (BUILD_TARGET_64BIT AND NOT DARLING_LIB_32BIT_ONLY)
 	if (BUILD_TARGET_32BIT AND NOT DARLING_LIB_64BIT_ONLY)
 		set_property(TARGET ${name} APPEND_STRING PROPERTY COMPILE_FLAGS " -arch ${APPLE_ARCH_32BIT}")
