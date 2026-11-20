@@ -150,39 +150,28 @@ function(add_framework name)
 endfunction(add_framework)
 
 # Joins the per-architecture slices of a separated framework into one file with lipo.
-# archs: the slices in order; the target of the last one runs lipo and the imported
-# target `<name><suffix>` points at the result. suffix is "" or "_firstpass".
+# archs: the slices in order. suffix is "" or "_firstpass"; the imported target
+# `<name><suffix>` points at the result.
 function(darling_lipo_framework_slices my_name suffix)
-	set(archs ${ARGN})
-	list(LENGTH archs arch_count)
-	list(GET archs -1 last_arch)
-	set(lipo_inputs "")
-	foreach (a IN LISTS archs)
-		if (arch_count EQUAL 1)
-			list(APPEND lipo_inputs -arch ${a} $<TARGET_FILE:${my_name}_${a}${suffix}>)
-		else ()
-			list(APPEND lipo_inputs $<TARGET_FILE:${my_name}_${a}${suffix}>)
-			if (NOT a STREQUAL last_arch)
-				add_dependencies(${my_name}_${last_arch}${suffix} ${my_name}_${a}${suffix})
-			endif (NOT a STREQUAL last_arch)
-		endif ()
+	set(thin_targets "")
+	foreach (a IN LISTS ARGN)
+		list(APPEND thin_targets ${my_name}_${a}${suffix})
 	endforeach (a)
-	add_custom_command(TARGET ${my_name}_${last_arch}${suffix} POST_BUILD
-		COMMAND ${CMAKE_BINARY_DIR}/src/external/cctools-port/cctools/misc/lipo
-			${lipo_inputs}
-			-create
-			-output
-			${CMAKE_CURRENT_BINARY_DIR}/${my_name}${suffix}
-		COMMENT "Running lipo to create ${my_name}${suffix}"
-		BYPRODUCTS ${CMAKE_CURRENT_BINARY_DIR}/${my_name}${suffix}
-	)
-	add_library(${my_name}${suffix} SHARED IMPORTED GLOBAL)
-	set_target_properties(${my_name}${suffix} PROPERTIES
-		SUFFIX ""
-		PREFIX ""
-		IMPORTED_LOCATION ${CMAKE_CURRENT_BINARY_DIR}/${my_name}${suffix}
-	)
-	add_dependencies(${my_name}${suffix} ${my_name}_${last_arch}${suffix})
+	# With more than one 64-bit slice the last slice's rebuild does not imply the others', so
+	# lipo must depend on every slice (see darling_lipo_slices).
+	set(lipo_options "")
+	if (BUILD_TARGET_64BIT)
+		list(LENGTH APPLE_ARCH_64BIT_LIST arch64_count)
+		if (arch64_count GREATER 1)
+			set(lipo_options ROBUST)
+		endif (arch64_count GREATER 1)
+	endif (BUILD_TARGET_64BIT)
+	darling_lipo_slices(${my_name}${suffix}
+		OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/${my_name}${suffix}
+		TYPE SHARED
+		TARGETS ${thin_targets}
+		ARCHS ${ARGN}
+		${lipo_options})
 endfunction(darling_lipo_framework_slices)
 
 function(add_separated_framework name)
