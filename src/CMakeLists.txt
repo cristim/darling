@@ -289,8 +289,15 @@ add_definitions(-target ${APPLE_TARGET_TRIPLET_PRIMARY})
 # assembler accepts.
 if (TARGET_ARM64)
 	set(DARLING_ARM64_CPU "generic" CACHE STRING "Baseline -mcpu for compiled arm64 Mach-O code")
+	# With an x86_64 slice in the same compile, -mcpu would reach the x86_64 pass, which
+	# rejects it, so it is scoped to the arm64 pass.
+	if (TARGET_x86_64)
+		set(arm64_cpu_flag "-Xarch_arm64 -mcpu=${DARLING_ARM64_CPU}")
+	else ()
+		set(arm64_cpu_flag "-mcpu=${DARLING_ARM64_CPU}")
+	endif ()
 	foreach(lang C CXX OBJC OBJCXX)
-		set(CMAKE_${lang}_FLAGS "${CMAKE_${lang}_FLAGS} -mcpu=${DARLING_ARM64_CPU}")
+		set(CMAKE_${lang}_FLAGS "${CMAKE_${lang}_FLAGS} ${arm64_cpu_flag}")
 	endforeach()
 endif()
 
