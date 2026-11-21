@@ -24,9 +24,9 @@ set(xtrace_sources
 if (TARGET_x86_64)
 	set(DYLIB_INSTALL_NAME "/usr/lib/darling/libxtrace.dylib")
 	# The hooks exist for the Intel architectures only: an arm64 slice would not compile.
-	set(DARLING_LIB_64BIT_ARCH x86_64)
+	set(DARLING_LIB_ARCH i386 x86_64)
 	add_darling_library(xtracelib SHARED ${xtrace_sources})
-	unset(DARLING_LIB_64BIT_ARCH)
+	unset(DARLING_LIB_ARCH)
 	set_target_properties(xtracelib PROPERTIES OUTPUT_NAME "xtrace")
 	target_link_libraries(xtracelib system)
 
