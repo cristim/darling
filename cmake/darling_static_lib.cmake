@@ -14,22 +14,18 @@ function(add_darling_static_library name)
 	set_property(TARGET ${name} APPEND_STRING PROPERTY LINK_FLAGS " -B ${CMAKE_BINARY_DIR}/src/external/cctools-port/cctools/misc/")
 	add_dependencies(${name} lipo)
 
-	if (BUILD_TARGET_64BIT AND NOT STATIC_LIB_32BIT_ONLY)
-		# DARLING_LIB_64BIT_ARCH restricts the library to one 64-bit slice, for callers that
-		# build a thin archive per architecture and join them (darling_lipo_static_library_slices).
-		if (DARLING_LIB_64BIT_ARCH)
-			set(static_lib_arch64_flags "-arch ${DARLING_LIB_64BIT_ARCH}")
-		else (DARLING_LIB_64BIT_ARCH)
-			set(static_lib_arch64_flags "${APPLE_ARCH_64BIT_FLAGS}")
-		endif (DARLING_LIB_64BIT_ARCH)
-		set_property(TARGET ${name} APPEND_STRING PROPERTY
-			COMPILE_FLAGS " ${static_lib_arch64_flags}")
-	endif ()
-
-	if (BUILD_TARGET_32BIT AND NOT STATIC_LIB_64BIT_ONLY)
-		set_property(TARGET ${name} APPEND_STRING PROPERTY
-			COMPILE_FLAGS " -arch ${APPLE_ARCH_32BIT}")
-	endif ()
+	set(static_only_options "")
+	if (STATIC_LIB_32BIT_ONLY)
+		list(APPEND static_only_options ONLY_32BIT)
+	endif (STATIC_LIB_32BIT_ONLY)
+	if (STATIC_LIB_64BIT_ONLY)
+		list(APPEND static_only_options ONLY_64BIT)
+	endif (STATIC_LIB_64BIT_ONLY)
+	darling_target_archs(static_archs ${static_only_options})
+	if (static_archs)
+		darling_arch_flags(static_arch_flags ${static_archs})
+		set_property(TARGET ${name} APPEND_STRING PROPERTY COMPILE_FLAGS " ${static_arch_flags}")
+	endif (static_archs)
 
 	if (STATIC_LIB_FAT)
 		make_fat(${name})

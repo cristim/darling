@@ -157,15 +157,13 @@ function(darling_lipo_framework_slices my_name suffix)
 	foreach (a IN LISTS ARGN)
 		list(APPEND thin_targets ${my_name}_${a}${suffix})
 	endforeach (a)
-	# With more than one 64-bit slice the last slice's rebuild does not imply the others', so
-	# lipo must depend on every slice (see darling_lipo_slices).
+	# With more than one slice the last slice's rebuild does not imply the others', so lipo must
+	# depend on every slice (see darling_lipo_slices).
 	set(lipo_options "")
-	if (BUILD_TARGET_64BIT)
-		list(LENGTH APPLE_ARCH_64BIT_LIST arch64_count)
-		if (arch64_count GREATER 1)
-			set(lipo_options ROBUST)
-		endif (arch64_count GREATER 1)
-	endif (BUILD_TARGET_64BIT)
+	list(LENGTH ARGN slice_count)
+	if (slice_count GREATER 1)
+		set(lipo_options ROBUST)
+	endif (slice_count GREATER 1)
 	darling_lipo_slices(${my_name}${suffix}
 		OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/${my_name}${suffix}
 		TYPE SHARED
@@ -200,96 +198,47 @@ function(add_separated_framework name)
 	# `add_darling_object_library` automatically adds arch flags based on the same variables we use, so this works fine
 	add_darling_object_library(${my_name}_obj ${FRAMEWORK_SOURCES})
 
-	if (BUILD_TARGET_32BIT)
-		set(DARLING_LIB_32BIT_ONLY TRUE)
+	# One thin target per architecture, so per-architecture link flags (e.g. the reexport lists in
+	# CoreFoundation and Foundation) apply to the right slice only, and the slices are joined below.
+	foreach (arch IN LISTS DARLING_ARCHS)
+		set(DARLING_LIB_ARCH ${arch})
 		if (FRAMEWORK_CIRCULAR_DEPENDENCIES OR FRAMEWORK_UPWARD_DEPENDENCIES)
-			add_circular(${my_name}_${APPLE_ARCH_32BIT}
+			add_circular(${my_name}_${arch}
 				SIBLINGS ${FRAMEWORK_CIRCULAR_DEPENDENCIES}
 				UPWARD ${FRAMEWORK_UPWARD_DEPENDENCIES}
 				OBJECTS $<TARGET_OBJECTS:${my_name}_obj> ${FRAMEWORK_OBJECTS}
 				STRONG_DEPENDENCIES ${FRAMEWORK_STRONG_DEPENDENCIES}
 			)
 		else (FRAMEWORK_CIRCULAR_DEPENDENCIES OR FRAMEWORK_UPWARD_DEPENDENCIES)
-			add_darling_library(${my_name}_${APPLE_ARCH_32BIT} $<TARGET_OBJECTS:${my_name}_obj> ${FRAMEWORK_OBJECTS})
-			target_link_libraries(${my_name}_${APPLE_ARCH_32BIT} PRIVATE ${FRAMEWORK_STRONG_DEPENDENCIES})
+			add_darling_library(${my_name}_${arch} $<TARGET_OBJECTS:${my_name}_obj> ${FRAMEWORK_OBJECTS})
+			target_link_libraries(${my_name}_${arch} PRIVATE ${FRAMEWORK_STRONG_DEPENDENCIES})
 		endif (FRAMEWORK_CIRCULAR_DEPENDENCIES OR FRAMEWORK_UPWARD_DEPENDENCIES)
-		set(DARLING_LIB_32BIT_ONLY FALSE)
-		set_target_properties(${my_name}_${APPLE_ARCH_32BIT} PROPERTIES
-					OUTPUT_NAME "${name}_${APPLE_ARCH_32BIT}"
+		unset(DARLING_LIB_ARCH)
+		set_target_properties(${my_name}_${arch} PROPERTIES
+					OUTPUT_NAME "${name}_${arch}"
 							SUFFIX ""
 					PREFIX ""
 					ADHOC_CODESIGN_IDENTIFIER "${name}")
-		set_property(TARGET ${my_name}_${APPLE_ARCH_32BIT} APPEND_STRING PROPERTY
-			COMPILE_FLAGS " -arch ${APPLE_ARCH_32BIT}")
-		 set_property(TARGET ${my_name}_${APPLE_ARCH_32BIT} APPEND_STRING PROPERTY
-				LINK_FLAGS " -arch ${APPLE_ARCH_32BIT}")
 		if (NOT FRAMEWORK_CURRENT_VERSION)
-			add_library("${my_name}_${APPLE_ARCH_32BIT}" ALIAS "${name}_${APPLE_ARCH_32BIT}")
+			add_library("${my_name}_${arch}" ALIAS "${name}_${arch}")
 		endif (NOT FRAMEWORK_CURRENT_VERSION)
 
 		if (FRAMEWORK_DEPENDENCIES)
-		  target_link_libraries(${my_name}_${APPLE_ARCH_32BIT} PRIVATE ${FRAMEWORK_DEPENDENCIES})
+		  target_link_libraries(${my_name}_${arch} PRIVATE ${FRAMEWORK_DEPENDENCIES})
 		endif (FRAMEWORK_DEPENDENCIES)
 
 		if (FRAMEWORK_LINK_FLAGS)
-			set_property(TARGET ${my_name}_${APPLE_ARCH_32BIT} APPEND_STRING PROPERTY LINK_FLAGS " ${FRAMEWORK_LINK_FLAGS}")
+			set_property(TARGET ${my_name}_${arch} APPEND_STRING PROPERTY LINK_FLAGS " ${FRAMEWORK_LINK_FLAGS}")
 		endif (FRAMEWORK_LINK_FLAGS)
-		add_swift_dylib_map(${my_name}_${APPLE_ARCH_32BIT})
-	endif (BUILD_TARGET_32BIT)
+		add_swift_dylib_map(${my_name}_${arch})
+	endforeach (arch)
 
-	if (BUILD_TARGET_64BIT)
-		# One thin target per 64-bit architecture, so per-architecture link flags (e.g. the
-		# reexport lists in CoreFoundation and Foundation) apply to the right slice only.
-		foreach (arch64 IN LISTS APPLE_ARCH_64BIT_LIST)
-			set(DARLING_LIB_64BIT_ONLY TRUE)
-			set(DARLING_LIB_64BIT_ARCH ${arch64})
-			if (FRAMEWORK_CIRCULAR_DEPENDENCIES OR FRAMEWORK_UPWARD_DEPENDENCIES)
-				add_circular(${my_name}_${arch64}
-					SIBLINGS ${FRAMEWORK_CIRCULAR_DEPENDENCIES}
-					UPWARD ${FRAMEWORK_UPWARD_DEPENDENCIES}
-					OBJECTS $<TARGET_OBJECTS:${my_name}_obj> ${FRAMEWORK_OBJECTS}
-					STRONG_DEPENDENCIES ${FRAMEWORK_STRONG_DEPENDENCIES}
-				)
-			else (FRAMEWORK_CIRCULAR_DEPENDENCIES OR FRAMEWORK_UPWARD_DEPENDENCIES)
-				add_darling_library(${my_name}_${arch64} $<TARGET_OBJECTS:${my_name}_obj> ${FRAMEWORK_OBJECTS})
-				target_link_libraries(${my_name}_${arch64} PRIVATE ${FRAMEWORK_STRONG_DEPENDENCIES})
-			endif (FRAMEWORK_CIRCULAR_DEPENDENCIES OR FRAMEWORK_UPWARD_DEPENDENCIES)
-			set(DARLING_LIB_64BIT_ONLY FALSE)
-			unset(DARLING_LIB_64BIT_ARCH)
-			set_target_properties(${my_name}_${arch64} PROPERTIES
-						OUTPUT_NAME "${name}_${arch64}"
-								SUFFIX ""
-						PREFIX ""
-						ADHOC_CODESIGN_IDENTIFIER "${name}")
-			if (NOT FRAMEWORK_CURRENT_VERSION)
-				add_library("${my_name}_${arch64}" ALIAS "${name}_${arch64}")
-			endif (NOT FRAMEWORK_CURRENT_VERSION)
-
-			if (FRAMEWORK_DEPENDENCIES)
-			  target_link_libraries(${my_name}_${arch64} PRIVATE ${FRAMEWORK_DEPENDENCIES})
-			endif (FRAMEWORK_DEPENDENCIES)
-
-			if (FRAMEWORK_LINK_FLAGS)
-				set_property(TARGET ${my_name}_${arch64} APPEND_STRING PROPERTY LINK_FLAGS " ${FRAMEWORK_LINK_FLAGS}")
-			endif (FRAMEWORK_LINK_FLAGS)
-			add_swift_dylib_map(${my_name}_${arch64})
-		endforeach (arch64)
-	endif (BUILD_TARGET_64BIT)
-
-	set(framework_archs "")
-	if (BUILD_TARGET_32BIT)
-		list(APPEND framework_archs ${APPLE_ARCH_32BIT})
-	endif (BUILD_TARGET_32BIT)
-	if (BUILD_TARGET_64BIT)
-		list(APPEND framework_archs ${APPLE_ARCH_64BIT_LIST})
-	endif (BUILD_TARGET_64BIT)
-
-	if (framework_archs)
+	if (DARLING_ARCHS)
 		if (FRAMEWORK_CIRCULAR_DEPENDENCIES)
-			darling_lipo_framework_slices(${my_name} "_firstpass" ${framework_archs})
+			darling_lipo_framework_slices(${my_name} "_firstpass" ${DARLING_ARCHS})
 		endif (FRAMEWORK_CIRCULAR_DEPENDENCIES)
-		darling_lipo_framework_slices(${my_name} "" ${framework_archs})
-	endif (framework_archs)
+		darling_lipo_framework_slices(${my_name} "" ${DARLING_ARCHS})
+	endif (DARLING_ARCHS)
 
 	install(FILES ${CMAKE_CURRENT_BINARY_DIR}/${my_name} DESTINATION "libexec/darling/${sys_library_dir}/${dir_name}/${name}.framework/Versions/${FRAMEWORK_VERSION}/")
 

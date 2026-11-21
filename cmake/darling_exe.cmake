@@ -14,22 +14,24 @@ FUNCTION(add_darling_executable exe)
 	set_property(TARGET ${exe} APPEND_STRING PROPERTY
 		LINK_FLAGS " ${CMAKE_EXE_LINKER_FLAGS} -nostdlib ${CMAKE_BINARY_DIR}/src/external/csu/CMakeFiles/crt1.10.6.dir/start.S.o ")
 
-	if (BUILD_TARGET_64BIT)
+	# An executable is built for the 64-bit slices; only a 32-bit-only build gets an i386 one.
+	darling_target_archs(exe_archs ONLY_64BIT)
+	if (NOT exe_archs)
+		set(exe_archs ${DARLING_ARCHS})
+	endif (NOT exe_archs)
+	if (exe_archs)
 		# Compile options, not COMPILE_FLAGS: callers that set the COMPILE_FLAGS property afterwards
 		# (for example to add a definition) would otherwise drop the architectures, and the sources
 		# would be built for the primary slice only.
 		target_compile_options(${exe} PRIVATE "SHELL:-B ${CMAKE_BINARY_DIR}/src/external/cctools-port/cctools/misc/")
-		foreach (arch64 IN LISTS APPLE_ARCH_64BIT_LIST)
-			target_compile_options(${exe} PRIVATE "SHELL:-arch ${arch64}")
-		endforeach (arch64)
+		foreach (arch IN LISTS exe_archs)
+			target_compile_options(${exe} PRIVATE "SHELL:-arch ${arch}")
+		endforeach (arch)
+		darling_arch_flags(exe_arch_flags ${exe_archs})
 		set_property(TARGET ${exe} APPEND_STRING PROPERTY
-			LINK_FLAGS " ${APPLE_ARCH_64BIT_FLAGS}")
+			LINK_FLAGS " ${exe_arch_flags}")
 		add_dependencies(${exe} lipo)
-	elseif (BUILD_TARGET_32BIT)
-		target_compile_options(${exe} PRIVATE -arch ${APPLE_ARCH_32BIT})
-		set_property(TARGET ${exe} APPEND_STRING PROPERTY
-			LINK_FLAGS " -arch ${APPLE_ARCH_32BIT}")
-	endif (BUILD_TARGET_64BIT)
+	endif (exe_archs)
 
 	use_ld64(${exe})
 	target_link_libraries(${exe} system)
