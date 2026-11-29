@@ -20,7 +20,13 @@
 
 #import "AVPlaybackPrivate.h"
 #import <AVFoundation/AVURLAsset.h>
+#import <AVFoundation/AVPlayerItemTrack.h>
+#import <AVFoundation/AVPlayerItemTrackInternal.h>
 #import <darling-stub-forwarding.h>
+
+@interface AVPlayerItemTrack (AVPlayerItemPrivate)
+- (instancetype)initWithAssetTrack:(AVAssetTrack *)assetTrack;
+@end
 
 @implementation AVPlayerItem
 
@@ -46,6 +52,14 @@
         _playerItem->asset = [asset retain];
         _playerItem->status = AVPlayerItemStatusUnknown;
         _playerItem->outputs = [[NSMutableArray alloc] init];
+        _playerItem->tracks = [[NSMutableArray alloc] init];
+        for (AVAssetTrack *track in [asset tracks]) {
+            AVPlayerItemTrack *itemTrack = [[AVPlayerItemTrack alloc] initWithAssetTrack:track];
+            if (itemTrack) {
+                [_playerItem->tracks addObject:itemTrack];
+                [itemTrack release];
+            }
+        }
     }
     return self;
 }
@@ -54,6 +68,7 @@
 {
     for (AVPlayerItemOutput *output in [[_playerItem->outputs copy] autorelease])
         [self removeOutput:output];
+    [_playerItem->tracks release];
     [_playerItem->audioTimePitchAlgorithm release];
     [_playerItem release];
     [super dealloc];
@@ -77,7 +92,18 @@
 - (AVAsset *)asset { return _playerItem->asset; }
 - (CMTime)duration { return [_playerItem->asset duration]; }
 - (CGSize)presentationSize { return [_playerItem->asset naturalSize]; }
-- (NSArray *)tracks { return [NSArray array]; }
+- (NSArray *)tracks {
+    if ([_playerItem->tracks count] == 0 && _playerItem->asset) {
+        for (AVAssetTrack *track in [_playerItem->asset tracks]) {
+            AVPlayerItemTrack *itemTrack = [[AVPlayerItemTrack alloc] initWithAssetTrack:track];
+            if (itemTrack) {
+                [_playerItem->tracks addObject:itemTrack];
+                [itemTrack release];
+            }
+        }
+    }
+    return [[_playerItem->tracks copy] autorelease];
+}
 - (NSArray<AVPlayerItemOutput *> *)outputs { return [[_playerItem->outputs copy] autorelease]; }
 
 // QUIRK: any string is accepted and read back as given, also one that is not an algorithm; nil restores the

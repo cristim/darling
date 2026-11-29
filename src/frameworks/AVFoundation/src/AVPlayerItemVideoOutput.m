@@ -26,8 +26,12 @@
 
 - (instancetype)initWithPixelBufferAttributes:(NSDictionary<NSString *, id> *)pixelBufferAttributes
 {
-    if ((self = [super init]))
+    if ((self = [super init])) {
         _videoOutputInternal = [[AVPlayerItemVideoOutputInternal alloc] init];
+        id fmt = [pixelBufferAttributes objectForKey:(id)kCVPixelBufferPixelFormatTypeKey];
+        if ([fmt isKindOfClass:[NSNumber class]])
+            _videoOutputInternal->pixelFormatType = (OSType)[fmt unsignedIntValue];
+    }
     return self;
 }
 
@@ -142,6 +146,72 @@
     return result;
 }
 
+static CVPixelBufferRef convertBGRAtoBiPlanar420(CVPixelBufferRef src, OSType dstFormat)
+{
+    size_t width = CVPixelBufferGetWidth(src);
+    size_t height = CVPixelBufferGetHeight(src);
+    if (width == 0 || height == 0)
+        return NULL;
+
+    CVPixelBufferRef dst = NULL;
+    if (CVPixelBufferCreate(kCFAllocatorDefault, width, height, dstFormat, NULL, &dst) != kCVReturnSuccess || !dst)
+        return NULL;
+
+    if (CVPixelBufferLockBaseAddress(src, kCVPixelBufferLock_ReadOnly) != kCVReturnSuccess) {
+        CVPixelBufferRelease(dst);
+        return NULL;
+    }
+    if (CVPixelBufferLockBaseAddress(dst, 0) != kCVReturnSuccess) {
+        CVPixelBufferUnlockBaseAddress(src, kCVPixelBufferLock_ReadOnly);
+        CVPixelBufferRelease(dst);
+        return NULL;
+    }
+
+    const uint8_t *srcBase = (const uint8_t *)CVPixelBufferGetBaseAddress(src);
+    size_t srcStride = CVPixelBufferGetBytesPerRow(src);
+    uint8_t *dstY = (uint8_t *)CVPixelBufferGetBaseAddressOfPlane(dst, 0);
+    size_t dstStrideY = CVPixelBufferGetBytesPerRowOfPlane(dst, 0);
+    uint8_t *dstUV = (uint8_t *)CVPixelBufferGetBaseAddressOfPlane(dst, 1);
+    size_t dstStrideUV = CVPixelBufferGetBytesPerRowOfPlane(dst, 1);
+
+    if (srcBase && dstY && dstUV) {
+        BOOL fullRange = (dstFormat == kCVPixelFormatType_420YpCbCr8BiPlanarFullRange);
+        for (size_t y = 0; y < height; y++) {
+            const uint8_t *row = srcBase + y * srcStride;
+            uint8_t *yRow = dstY + y * dstStrideY;
+            for (size_t x = 0; x < width; x++) {
+                int b = row[x * 4 + 0];
+                int g = row[x * 4 + 1];
+                int r = row[x * 4 + 2];
+                int yVal = fullRange
+                    ? ((77 * r + 150 * g + 29 * b + 128) >> 8)
+                    : (((66 * r + 129 * g + 25 * b + 128) >> 8) + 16);
+                yRow[x] = (uint8_t)(yVal < 0 ? 0 : (yVal > 255 ? 255 : yVal));
+            }
+            if ((y & 1) == 0) {
+                uint8_t *uvRow = dstUV + (y >> 1) * dstStrideUV;
+                for (size_t x = 0; x + 1 < width; x += 2) {
+                    int b = row[x * 4 + 0];
+                    int g = row[x * 4 + 1];
+                    int r = row[x * 4 + 2];
+                    int uVal = fullRange
+                        ? (((-43 * r - 85 * g + 128 * b + 128) >> 8) + 128)
+                        : (((-38 * r - 74 * g + 112 * b + 128) >> 8) + 128);
+                    int vVal = fullRange
+                        ? (((128 * r - 107 * g - 21 * b + 128) >> 8) + 128)
+                        : (((112 * r - 94 * g - 18 * b + 128) >> 8) + 128);
+                    uvRow[x + 0] = (uint8_t)(uVal < 0 ? 0 : (uVal > 255 ? 255 : uVal));
+                    uvRow[x + 1] = (uint8_t)(vVal < 0 ? 0 : (vVal > 255 ? 255 : vVal));
+                }
+            }
+        }
+    }
+
+    CVPixelBufferUnlockBaseAddress(dst, 0);
+    CVPixelBufferUnlockBaseAddress(src, kCVPixelBufferLock_ReadOnly);
+    return dst;
+}
+
 - (CVPixelBufferRef)copyPixelBufferForItemTime:(CMTime)itemTime itemTimeForDisplay:(CMTime *)outItemTimeForDisplay
 {
     uint64_t serial = 0;
@@ -151,6 +221,16 @@
         buffer = NULL;
     }
     if (buffer) {
+        OSType want = _videoOutputInternal->pixelFormatType;
+        if ((want == kCVPixelFormatType_420YpCbCr8BiPlanarFullRange ||
+             want == kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange) &&
+            CVPixelBufferGetPixelFormatType(buffer) == kCVPixelFormatType_32BGRA) {
+            CVPixelBufferRef converted = convertBGRAtoBiPlanar420(buffer, want);
+            if (converted) {
+                CVPixelBufferRelease(buffer);
+                buffer = converted;
+            }
+        }
         _videoOutputInternal->lastSerial = serial;
         if (outItemTimeForDisplay)
             *outItemTimeForDisplay = [[_videoOutputInternal->item _internal]->player currentTime];

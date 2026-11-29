@@ -28,6 +28,7 @@
     uint64_t lastSerial;
     __unsafe_unretained id delegate;
     dispatch_queue_t delegateQueue;
+    OSType pixelFormatType; // the format the client asked for in the output settings, 0 for the default
 }
 
 @end

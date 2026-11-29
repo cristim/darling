@@ -17,8 +17,14 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#include <Foundation/Foundation.h>
+#import <Foundation/Foundation.h>
 
-@interface AVPlayerItemTrackInternal : NSObject
+@class AVAssetTrack;
+
+@interface AVPlayerItemTrackInternal : NSObject {
+@public
+    AVAssetTrack *assetTrack;
+    BOOL enabled;
+}
 
 @end

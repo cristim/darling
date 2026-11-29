@@ -18,9 +18,53 @@
 */
 
 #import <AVFoundation/AVPlayerItemTrack.h>
+#import <AVFoundation/AVPlayerItemTrackInternal.h>
+#import <AVFoundation/AVAssetTrack.h>
 #import <darling-stub-forwarding.h>
 
 @implementation AVPlayerItemTrack
+
+- (instancetype)initWithAssetTrack:(AVAssetTrack *)assetTrack
+{
+    if ((self = [super init])) {
+        _playerItemTrack = [[AVPlayerItemTrackInternal alloc] init];
+        _playerItemTrack->assetTrack = [assetTrack retain];
+        _playerItemTrack->enabled = assetTrack ? [assetTrack isEnabled] : YES;
+    }
+    return self;
+}
+
+- (void)dealloc
+{
+    if (_playerItemTrack) {
+        [_playerItemTrack->assetTrack release];
+        [_playerItemTrack release];
+    }
+    [super dealloc];
+}
+
+- (AVAssetTrack *)assetTrack
+{
+    return _playerItemTrack ? _playerItemTrack->assetTrack : nil;
+}
+
+- (BOOL)isEnabled
+{
+    return _playerItemTrack ? _playerItemTrack->enabled : NO;
+}
+
+- (void)setEnabled:(BOOL)enabled
+{
+    if (_playerItemTrack)
+        _playerItemTrack->enabled = enabled;
+}
+
+- (float)currentVideoFrameRate
+{
+    if (_playerItemTrack && _playerItemTrack->enabled && _playerItemTrack->assetTrack)
+        return [_playerItemTrack->assetTrack nominalFrameRate];
+    return 0.0f;
+}
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector {
     return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);

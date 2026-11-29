@@ -17,8 +17,18 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#include <Foundation/Foundation.h>
+#import <Foundation/Foundation.h>
 
-@interface AVPlayerItemTrack : NSObject
+@class AVAssetTrack;
+@class AVPlayerItemTrackInternal;
+
+@interface AVPlayerItemTrack : NSObject {
+@private
+    AVPlayerItemTrackInternal *_playerItemTrack;
+}
+
+@property (nonatomic, readonly) AVAssetTrack *assetTrack;
+@property (nonatomic, assign, getter=isEnabled) BOOL enabled;
+@property (nonatomic, readonly) float currentVideoFrameRate;
 
 @end

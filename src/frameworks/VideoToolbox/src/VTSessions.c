@@ -498,16 +498,23 @@ static OSStatus create_pixel_buffer_from_avframe(
 	CVReturn cvret = CVPixelBufferCreate(kCFAllocatorDefault, width, height, pixelFormat, attrs, &pixbuf);
 	CFRelease(attrs);
 
-	if (cvret != kCVReturnSuccess || pixbuf == NULL) {
+	if (cvret == kCVReturnSuccess && pixbuf != NULL) {
+		cvret = CVPixelBufferLockBaseAddress(pixbuf, 0);
+		if (cvret != kCVReturnSuccess) {
+			CFRelease(pixbuf);
+			pixbuf = NULL;
+		}
+	}
+
+	if (pixbuf == NULL) {
 		cvret = CVPixelBufferCreate(kCFAllocatorDefault, width, height, pixelFormat, NULL, &pixbuf);
 		if (cvret != kCVReturnSuccess || pixbuf == NULL)
 			return kVTAllocationFailedErr;
-	}
-
-	cvret = CVPixelBufferLockBaseAddress(pixbuf, 0);
-	if (cvret != kCVReturnSuccess) {
-		CFRelease(pixbuf);
-		return kVTAllocationFailedErr;
+		cvret = CVPixelBufferLockBaseAddress(pixbuf, 0);
+		if (cvret != kCVReturnSuccess) {
+			CFRelease(pixbuf);
+			return kVTAllocationFailedErr;
+		}
 	}
 
 	if (pixelFormat == kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange ||
@@ -1074,16 +1081,23 @@ OSStatus VTDecompressionSessionCopyBlackPixelBuffer(VTDecompressionSessionRef se
 	CVReturn cvret = CVPixelBufferCreate(kCFAllocatorDefault, width, height, pixelFormat, attrs, &pixbuf);
 	CFRelease(attrs);
 
-	if (cvret != kCVReturnSuccess || pixbuf == NULL) {
+	if (cvret == kCVReturnSuccess && pixbuf != NULL) {
+		cvret = CVPixelBufferLockBaseAddress(pixbuf, 0);
+		if (cvret != kCVReturnSuccess) {
+			CFRelease(pixbuf);
+			pixbuf = NULL;
+		}
+	}
+
+	if (pixbuf == NULL) {
 		cvret = CVPixelBufferCreate(kCFAllocatorDefault, width, height, pixelFormat, NULL, &pixbuf);
 		if (cvret != kCVReturnSuccess || pixbuf == NULL)
 			return kVTAllocationFailedErr;
-	}
-
-	cvret = CVPixelBufferLockBaseAddress(pixbuf, 0);
-	if (cvret != kCVReturnSuccess) {
-		CFRelease(pixbuf);
-		return kVTAllocationFailedErr;
+		cvret = CVPixelBufferLockBaseAddress(pixbuf, 0);
+		if (cvret != kCVReturnSuccess) {
+			CFRelease(pixbuf);
+			return kVTAllocationFailedErr;
+		}
 	}
 
 	if (pixelFormat == kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange) {
