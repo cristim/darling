@@ -23,7 +23,7 @@ function(add_darling_static_library name)
 
 	_darling_select_archs(static_archs "${STATIC_LIB_32BIT_ONLY}" "${STATIC_LIB_64BIT_ONLY}" "${STATIC_LIB_ARCHS}")
 	if (NOT static_archs)
-		message(FATAL_ERROR "add_darling_static_library(${name}): none of the requested slices is enabled (DARLING_ARCHS: ${DARLING_ARCHS})")
+		message(SEND_ERROR "add_darling_static_library(${name}): none of the requested slices is enabled (DARLING_ARCHS: ${DARLING_ARCHS})")
 	endif ()
 	darling_arch_flags(static_arch_flags ${static_archs})
 	set_property(TARGET ${name} APPEND_STRING PROPERTY COMPILE_FLAGS " ${static_arch_flags}")

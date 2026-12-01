@@ -1,0 +1,38 @@
+name: Slice probe
+
+on: push
+
+jobs:
+  probe:
+    name: Configure ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - {name: i386-all, archs: i386, args: -DDEBIAN_PACKAGING=ON}
+        - {name: x86_64-all, archs: x86_64, args: -DDEBIAN_PACKAGING=ON}
+        - {name: arm64-all, archs: arm64, args: -DDEBIAN_PACKAGING=ON}
+        - {name: i386-cli, archs: i386, args: -DDEBIAN_PACKAGING=ON -DCOMPONENTS=cli}
+    steps:
+    - uses: actions/checkout@v4
+    - name: Checkout submodules
+      env:
+        SUBMODULE_BASE: ${{ vars.SUBREPO_SUBMODULE_BASE }}
+      run: |
+        git config --global url."$SUBMODULE_BASE".insteadOf "https://github.com/${GITHUB_REPOSITORY_OWNER}/"
+        git submodule update --init --recursive --depth 1 --jobs 8
+    - name: Install dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install -y devscripts equivs debhelper ninja-build
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+    - name: Configure
+      run: |
+        cmake -S . -B build -G Ninja -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          ${{ matrix.args }} -DDARLING_SWIFT_WMO=ON -DDARLING_ARCHS=${{ matrix.archs }} 2>&1 | tee configure.log || true
+        { echo "errors: $(grep -c '^CMake Error' configure.log)"; grep -A4 '^CMake Error' configure.log | head -150; } | tee -a "$GITHUB_STEP_SUMMARY"
+        tail -3 configure.log
+    - uses: actions/upload-artifact@v4
+      with:
+        name: configure-${{ matrix.name }}
+        path: configure.log
