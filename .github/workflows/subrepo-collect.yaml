@@ -47,6 +47,8 @@ jobs:
     # Pull requests from forks read the store of the repository they target and cannot write to it.
     - name: Plan
       id: plan
+      env:
+        GH_TOKEN: ${{ github.token }}
       run: |
         store="${{ vars.SUBREPO_STORE_REPO || github.event.pull_request.base.repo.full_name || github.repository }}"
         python3 tools/ci/subrepo_ci.py plan --store-repo "$store" > plan.json

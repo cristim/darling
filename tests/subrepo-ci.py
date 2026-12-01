@@ -157,6 +157,33 @@ class Probe(unittest.TestCase):
             urllib.request.urlopen, ci.time.sleep = orig, sleep
 
 
+class ReleaseAssets(unittest.TestCase):
+    def test_the_names_of_a_release_and_none_for_a_missing_one(self):
+        import io
+        import urllib.error
+        import urllib.request
+        os.environ["GH_TOKEN"] = "t"
+        answers = [io.BytesIO(json.dumps({"assets": [{"name": "a.tar.zst"}, {"name": "a.json"}]}).encode()), 404]
+
+        class Resp(io.BytesIO):
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+
+        def fake(req, timeout=0):
+            r = answers.pop(0)
+            if r == 404:
+                raise urllib.error.HTTPError("u", 404, "x", {}, None)
+            return Resp(r.getvalue())
+        orig = urllib.request.urlopen
+        urllib.request.urlopen = fake
+        try:
+            self.assertEqual(ci.release_assets("o/r", "u"), {"a.tar.zst", "a.json"})
+            self.assertIsNone(ci.release_assets("o/r", "v"))
+        finally:
+            urllib.request.urlopen = orig
+            del os.environ["GH_TOKEN"]
+
+
 class PlanKey(unittest.TestCase):
     def test_the_key_of_the_plan_wins_over_one_computed_on_another_image(self):
         with tempfile.NamedTemporaryFile("w", suffix=".json") as plan:

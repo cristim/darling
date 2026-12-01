@@ -135,6 +135,26 @@ def probe(url, attempts=4):
         time.sleep(2 ** attempt)
 
 
+def release_assets(repo, unit, attempts=4):
+    """The names of the assets of the release of a unit: one authenticated API call per unit, instead of
+    one probe per slice, which GitHub answers with 5xx when there are many. None: the release is not there."""
+    req = urllib.request.Request("https://api.github.com/repos/%s/releases/tags/ci--%s" % (repo, unit),
+                                 headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"], "Accept": "application/vnd.github+json"})
+    for attempt in range(attempts):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return {x["name"] for x in json.load(r)["assets"]}
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return None
+            if (e.code < 500 and e.code != 429) or attempt == attempts - 1:
+                raise
+        except (urllib.error.URLError, ConnectionError, TimeoutError):
+            if attempt == attempts - 1:
+                raise
+        time.sleep(2 ** (attempt + 1))
+
+
 def layer_of(cfg, unit):
     deps = cfg["units"][unit].get("hard", [])
     return 1 + max((layer_of(cfg, d) for d in deps if not cfg["units"][d].get("pseudo")), default=-1)
@@ -147,9 +167,16 @@ def cmd_plan(a):
     for unit, u in cfg["units"].items():
         if u.get("pseudo"):
             continue
+        assets = release_assets(a.store_repo, unit) if os.environ.get("GH_TOKEN") and not a.no_store else None
         for arch in u["arches"]:
             e = unit_key(cfg, unit, "x86_64" if arch == "host" else arch, env, memo)
-            hit = probe(asset_url(a.store_repo, unit, asset_base(e) + ".tar.zst")) if not a.no_store else False
+            name = asset_base(e) + ".tar.zst"
+            if a.no_store:
+                hit = False
+            elif os.environ.get("GH_TOKEN"):
+                hit = name in (assets or ())
+            else:
+                hit = probe(asset_url(a.store_repo, unit, name))
             layer = layer_of(cfg, unit)
             entries.append({"unit": unit, "arch": arch, "key": e["key"], "base": asset_base(e), "hit": hit,
                             "layer": layer, "mode": u.get("mode", "install")})
