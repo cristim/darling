@@ -606,13 +606,6 @@
         "i386"
       ]
     },
-    "swift": {
-      "dir": "src/external/swift",
-      "arches": [
-        "x86_64",
-        "arm64"
-      ]
-    },
     "tcsh": {
       "dir": "src/external/tcsh",
       "extra_paths": [
