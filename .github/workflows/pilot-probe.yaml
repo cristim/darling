@@ -1,0 +1,30 @@
+name: Target graph probe
+
+on: push
+
+jobs:
+  graph:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Checkout submodules
+      env:
+        SUBMODULE_BASE: ${{ vars.SUBREPO_SUBMODULE_BASE }}
+      run: |
+        git config --global url."$SUBMODULE_BASE".insteadOf "https://github.com/${GITHUB_REPOSITORY_OWNER}/"
+        git submodule update --init --recursive --depth 1 --jobs 8
+    - name: Install dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install -y devscripts equivs debhelper ninja-build
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+    - name: Configure every component for x86_64 and dump the targets
+      run: |
+        cmake -S . -B build -G Ninja -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DDEBIAN_PACKAGING=ON -DDARLING_SWIFT_WMO=ON -DDARLING_ARCHS=x86_64 \
+          -DCMAKE_PROJECT_INCLUDE="$PWD/tools/dump_targets.cmake" 2>&1 | tail -5
+        wc -l build/targets.tsv
+        gzip -k build/targets.tsv
+    - uses: actions/upload-artifact@v4
+      with:
+        name: targets
+        path: build/targets.tsv.gz
