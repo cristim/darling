@@ -32,6 +32,7 @@ jobs:
     - name: Configure as the consumer does
       run: |
         # what a producer with the fix writes: the global properties of the emulated kernel
+        sed -i 's/ IMPORTED_NO_SONAME TRUE//' build/units/core.cmake
         for p in DARLING_KERNEL_RELEASE DARLING_OS_PRODUCT_VERSION DARLING_OS_BUILD_VERSION; do
           echo "set_property(GLOBAL PROPERTY $p 1)" >> build/units/core.cmake
         done
@@ -39,7 +40,7 @@ jobs:
           | xargs -d '\n' cmake -S . -B build 2>&1 | tee configure.log || true
         { echo "errors: $(grep -c '^CMake Error' configure.log)"; grep -A6 '^CMake Error' configure.log | head -80; } | tee -a "$GITHUB_STEP_SUMMARY"
         if ! grep -q 'Build files have been written' configure.log; then exit 0; fi
-        ninja -C build src/external/less/all 2>&1 | tail -30
+        ninja -C build src/external/less/all src/external/zip/all src/external/grep/all 2>&1 | tail -30
     - uses: actions/upload-artifact@v4
       if: always()
       with:
