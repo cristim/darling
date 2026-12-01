@@ -12,6 +12,7 @@
 #
 # Both lists are empty by default: every unit is then built as it always was. The source and build
 # directories have to be the same in the two builds, as the imported files are at absolute paths.
+# Describing a unit needs CMake 3.19 (a directory property of a build directory).
 include_guard(GLOBAL)
 
 set(DARLING_PREBUILT_UNITS "" CACHE STRING "Units to import from DARLING_UNITS_DIR instead of building them")
@@ -23,8 +24,15 @@ macro(darling_add_unit unit dir)
 		_darling_import_unit("${unit}")
 	else ()
 		add_subdirectory(${dir} ${ARGN})
-		get_filename_component(_darling_unit_dir "${dir}" ABSOLUTE)
-		set_property(GLOBAL APPEND PROPERTY DARLING_UNIT_DIRS_${unit} "${_darling_unit_dir}")
+		# the build directory names the directory: one source directory can be added twice (libsimple)
+		get_filename_component(_darling_unit_src "${dir}" ABSOLUTE)
+		if (NOT "${ARGV2}" STREQUAL "")
+			get_filename_component(_darling_unit_bin "${ARGV2}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_BINARY_DIR}")
+		else ()
+			file(RELATIVE_PATH _darling_unit_rel "${CMAKE_CURRENT_SOURCE_DIR}" "${_darling_unit_src}")
+			set(_darling_unit_bin "${CMAKE_CURRENT_BINARY_DIR}/${_darling_unit_rel}")
+		endif ()
+		set_property(GLOBAL APPEND PROPERTY DARLING_UNIT_DIRS_${unit} "${_darling_unit_bin}")
 	endif ()
 endmacro()
 
@@ -38,6 +46,10 @@ function(_darling_import_unit unit)
 		message(FATAL_ERROR "DARLING_PREBUILT_UNITS has ${unit}, but ${DARLING_UNITS_DIR}/${unit}.cmake does not exist")
 	endif ()
 	message(STATUS "Importing the prebuilt unit ${unit}")
+	# the commands that the unit's directories define by including these modules, which later
+	# directories use without including them
+	include(darling_exe)
+	include(darling_framework)
 	include("${DARLING_UNITS_DIR}/${unit}.cmake")
 endfunction()
 
@@ -51,8 +63,7 @@ function(darling_export_unit unit)
 	set(imported_targets "")
 	set(ninja_targets "")
 	foreach (root IN LISTS roots)
-		get_property(bindir DIRECTORY "${root}" PROPERTY BINARY_DIR)
-		file(RELATIVE_PATH rel "${CMAKE_BINARY_DIR}" "${bindir}")
+		file(RELATIVE_PATH rel "${CMAKE_BINARY_DIR}" "${root}")
 		list(APPEND ninja_targets "${rel}/all")
 	endforeach ()
 	while (queue)
