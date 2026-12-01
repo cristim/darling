@@ -58,7 +58,8 @@
           "dir": "src/external/less",
           "component": "cli"
         }
-      ]
+      ],
+      "salt": "3"
     },
     "zip": {
       "arches": [
