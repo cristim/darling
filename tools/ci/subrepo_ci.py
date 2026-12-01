@@ -196,7 +196,11 @@ def cmd_build(a):
         drop_executables(stage)
     names = sorted(os.path.relpath(os.path.join(d, f), stage) for d, _, fs in os.walk(stage) for f in fs)
     if not names:
-        sys.exit("%s: the install produced no files" % a.unit)
+        # a library that is only linked into others installs nothing; the empty file keeps the pack and the
+        # unit's key stored, and is no component directory
+        print("%s installs no files" % a.unit)
+        open(os.path.join(stage, ".empty"), "w").close()
+        names = [".empty"]
     base = asset_base(e)
     os.makedirs(os.path.join(a.out, "assets", a.unit), exist_ok=True)
     pack = os.path.join(a.out, "assets", a.unit, base + ".tar.zst")
