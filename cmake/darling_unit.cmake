@@ -1,0 +1,111 @@
+# Units: groups of subdirectories that can be built in one CI job, stored, and restored in
+# another instead of being built again.
+#
+#   darling_add_unit(<unit> <dir> [<binary-dir>])
+#       add_subdirectory(), unless <unit> is in DARLING_PREBUILT_UNITS. Then the unit is imported
+#       once, from DARLING_UNITS_DIR/<unit>.cmake: each target the unit's directories define comes
+#       back as an imported target (or an empty custom target) whose files are already in the
+#       build directory, where an earlier build of the unit left them.
+#   darling_export_unit(<unit>)
+#       writes DARLING_UNITS_DIR/<unit>.cmake, and <unit>.targets, the ninja targets that build the
+#       unit. Called for each unit in DARLING_EXPORT_UNITS, after its last darling_add_unit().
+#
+# Both lists are empty by default: every unit is then built as it always was. The source and build
+# directories have to be the same in the two builds, as the imported files are at absolute paths.
+include_guard(GLOBAL)
+
+set(DARLING_PREBUILT_UNITS "" CACHE STRING "Units to import from DARLING_UNITS_DIR instead of building them")
+set(DARLING_EXPORT_UNITS "" CACHE STRING "Units to describe in DARLING_UNITS_DIR for a build that imports them")
+set(DARLING_UNITS_DIR "${CMAKE_BINARY_DIR}/units" CACHE PATH "Where units are described")
+
+macro(darling_add_unit unit dir)
+	if ("${unit}" IN_LIST DARLING_PREBUILT_UNITS)
+		_darling_import_unit("${unit}")
+	else ()
+		add_subdirectory(${dir} ${ARGN})
+		get_filename_component(_darling_unit_dir "${dir}" ABSOLUTE)
+		set_property(GLOBAL APPEND PROPERTY DARLING_UNIT_DIRS_${unit} "${_darling_unit_dir}")
+	endif ()
+endmacro()
+
+function(_darling_import_unit unit)
+	get_property(imported GLOBAL PROPERTY DARLING_UNIT_IMPORTED_${unit})
+	if (imported)
+		return()
+	endif ()
+	set_property(GLOBAL PROPERTY DARLING_UNIT_IMPORTED_${unit} TRUE)
+	if (NOT EXISTS "${DARLING_UNITS_DIR}/${unit}.cmake")
+		message(FATAL_ERROR "DARLING_PREBUILT_UNITS has ${unit}, but ${DARLING_UNITS_DIR}/${unit}.cmake does not exist")
+	endif ()
+	message(STATUS "Importing the prebuilt unit ${unit}")
+	include("${DARLING_UNITS_DIR}/${unit}.cmake")
+endfunction()
+
+function(darling_export_unit unit)
+	get_property(roots GLOBAL PROPERTY DARLING_UNIT_DIRS_${unit})
+	if (NOT roots)
+		message(FATAL_ERROR "darling_export_unit(${unit}): no directory was added with darling_add_unit(${unit} ...)")
+	endif ()
+	set(queue ${roots})
+	set(targets "")
+	set(imported_targets "")
+	set(ninja_targets "")
+	foreach (root IN LISTS roots)
+		get_property(bindir DIRECTORY "${root}" PROPERTY BINARY_DIR)
+		file(RELATIVE_PATH rel "${CMAKE_BINARY_DIR}" "${bindir}")
+		list(APPEND ninja_targets "${rel}/all")
+	endforeach ()
+	while (queue)
+		list(POP_FRONT queue dir)
+		get_property(dir_targets DIRECTORY "${dir}" PROPERTY BUILDSYSTEM_TARGETS)
+		get_property(dir_imported DIRECTORY "${dir}" PROPERTY IMPORTED_TARGETS)
+		get_property(subdirs DIRECTORY "${dir}" PROPERTY SUBDIRECTORIES)
+		list(APPEND targets ${dir_targets})
+		list(APPEND imported_targets ${dir_imported})
+		list(APPEND queue ${subdirs})
+	endwhile ()
+
+	set(out "# Written by darling_export_unit(${unit})\n")
+	string(APPEND out "if (NOT \"\${CMAKE_BINARY_DIR}\" STREQUAL \"${CMAKE_BINARY_DIR}\")\n"
+		"\tmessage(FATAL_ERROR \"The unit ${unit} was built in ${CMAKE_BINARY_DIR}, not in \${CMAKE_BINARY_DIR}\")\n"
+		"endif ()\n")
+	foreach (t IN LISTS targets)
+		get_target_property(type ${t} TYPE)
+		set(interface "")
+		if (type STREQUAL "SHARED_LIBRARY" OR type STREQUAL "MODULE_LIBRARY")
+			string(REPLACE "_LIBRARY" "" kind "${type}")
+			string(APPEND out "add_library(${t} ${kind} IMPORTED GLOBAL)\n"
+				"set_target_properties(${t} PROPERTIES IMPORTED_LOCATION \"$<TARGET_FILE:${t}>\" IMPORTED_NO_SONAME TRUE)\n")
+		elseif (type STREQUAL "STATIC_LIBRARY")
+			string(APPEND out "add_library(${t} STATIC IMPORTED GLOBAL)\n"
+				"set_target_properties(${t} PROPERTIES IMPORTED_LOCATION \"$<TARGET_FILE:${t}>\")\n")
+		elseif (type STREQUAL "EXECUTABLE")
+			string(APPEND out "add_executable(${t} IMPORTED GLOBAL)\n"
+				"set_target_properties(${t} PROPERTIES IMPORTED_LOCATION \"$<TARGET_FILE:${t}>\")\n")
+		elseif (type STREQUAL "OBJECT_LIBRARY")
+			string(APPEND out "add_library(${t} OBJECT IMPORTED GLOBAL)\n")
+		elseif (type STREQUAL "INTERFACE_LIBRARY")
+			string(APPEND out "add_library(${t} INTERFACE IMPORTED GLOBAL)\n")
+		else ()
+			# a custom target: its files are in the build directory
+			string(APPEND out "add_custom_target(${t})\n")
+			continue()
+		endif ()
+		foreach (prop INTERFACE_INCLUDE_DIRECTORIES INTERFACE_SYSTEM_INCLUDE_DIRECTORIES INTERFACE_COMPILE_DEFINITIONS INTERFACE_COMPILE_OPTIONS)
+			string(APPEND out "set_property(TARGET ${t} PROPERTY ${prop} \"$<TARGET_PROPERTY:${t},${prop}>\")\n")
+		endforeach ()
+	endforeach ()
+	foreach (t IN LISTS imported_targets)
+		get_target_property(type ${t} TYPE)
+		get_target_property(location ${t} IMPORTED_LOCATION)
+		if (type STREQUAL "SHARED_LIBRARY" OR type STREQUAL "STATIC_LIBRARY")
+			string(REPLACE "_LIBRARY" "" kind "${type}")
+			string(APPEND out "add_library(${t} ${kind} IMPORTED GLOBAL)\n"
+				"set_target_properties(${t} PROPERTIES IMPORTED_LOCATION \"${location}\")\n")
+		endif ()
+	endforeach ()
+	file(MAKE_DIRECTORY "${DARLING_UNITS_DIR}")
+	file(GENERATE OUTPUT "${DARLING_UNITS_DIR}/${unit}.cmake" CONTENT "${out}")
+	string(REPLACE ";" "\n" ninja_lines "${ninja_targets}")
+	file(WRITE "${DARLING_UNITS_DIR}/${unit}.targets" "${ninja_lines}\n")
+endfunction()
