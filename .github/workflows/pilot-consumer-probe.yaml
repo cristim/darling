@@ -1,0 +1,47 @@
+name: Consumer probe
+
+on: push
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Checkout submodules
+      env:
+        SUBMODULE_BASE: ${{ vars.SUBREPO_SUBMODULE_BASE }}
+      run: |
+        git config --global url."$SUBMODULE_BASE".insteadOf "https://github.com/${GITHUB_REPOSITORY_OWNER}/"
+        git submodule update --init --recursive --depth 1 --jobs 8
+    - name: Install dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install -y devscripts equivs debhelper ninja-build zstd jq
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+    - name: Restore the newest toolchain and core units of the store
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        mkdir -p build prebuilt/toolchain dl
+        for u in toolchain sysroot; do
+          name=$(gh release view ci--$u -R "$GITHUB_REPOSITORY" --json assets -q '[.assets[]|select(.name|test("\\.x86_64\\.[0-9a-f]+\\.tar\\.zst$"))]|sort_by(.createdAt)|last|.name')
+          gh release download ci--$u -R "$GITHUB_REPOSITORY" -p "$name" -D dl
+          dest=build; [ $u = toolchain ] && dest=prebuilt/toolchain
+          tar -I 'zstd -d' -xf "dl/$name" -C "$dest"
+          echo "$u: $name"
+        done
+    - name: Configure as the consumer does
+      run: |
+        # what a producer with the fix writes: the global properties of the emulated kernel
+        for p in DARLING_KERNEL_RELEASE DARLING_OS_PRODUCT_VERSION DARLING_OS_BUILD_VERSION; do
+          echo "set_property(GLOBAL PROPERTY $p 1)" >> build/units/core.cmake
+        done
+        { echo -G; echo Ninja; echo -DCMAKE_INSTALL_PREFIX=/usr; echo -DCMAKE_POSITION_INDEPENDENT_CODE=ON; echo -DDEBIAN_PACKAGING=ON; echo -DCOMPONENTS=cli; echo -DDARLING_SWIFT_WMO=ON; echo -DDARLING_ARCHS=x86_64; echo -DDARLING_CROSS_BUILD=ON; echo -DDARLING_PREBUILT_TOOLS_DIR=$PWD/prebuilt/toolchain; echo -DDARLING_PREBUILT_UNITS=core; } \
+          | xargs -d '\n' cmake -S . -B build 2>&1 | tee configure.log || true
+        { echo "errors: $(grep -c '^CMake Error' configure.log)"; grep -A6 '^CMake Error' configure.log | head -80; } | tee -a "$GITHUB_STEP_SUMMARY"
+        if ! grep -q 'Build files have been written' configure.log; then exit 0; fi
+        ninja -C build src/external/less/all 2>&1 | tail -30
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: consumer-probe
+        path: configure.log
