@@ -27,6 +27,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.error
 import urllib.request
 
@@ -115,16 +116,23 @@ def asset_url(repo, unit, name):
     return "https://github.com/%s/releases/download/ci--%s/%s" % (repo, unit, name)
 
 
-def probe(url):
-    # A ranged GET: release downloads redirect to a signed URL that may refuse HEAD.
+def probe(url, attempts=4):
+    # A ranged GET: release downloads redirect to a signed URL that may refuse HEAD. GitHub answers 5xx
+    # now and then: ask again, a miss reported by mistake would rebuild a unit.
     req = urllib.request.Request(url, headers={"Range": "bytes=0-0"})
-    try:
-        with urllib.request.urlopen(req, timeout=30):
-            return True
-    except urllib.error.HTTPError as e:
-        if e.code == 404:
-            return False
-        raise
+    for attempt in range(attempts):
+        try:
+            with urllib.request.urlopen(req, timeout=30):
+                return True
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return False
+            if e.code < 500 or attempt == attempts - 1:
+                raise
+        except urllib.error.URLError:
+            if attempt == attempts - 1:
+                raise
+        time.sleep(2 ** attempt)
 
 
 def layer_of(cfg, unit):

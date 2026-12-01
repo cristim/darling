@@ -132,6 +132,31 @@ class Expand(unittest.TestCase):
         self.assertEqual(u["arches"], ["arm64"])
 
 
+class Probe(unittest.TestCase):
+    def test_a_server_error_is_asked_again_and_a_missing_asset_is_a_miss(self):
+        import urllib.error
+        import urllib.request
+        answers = [500, 502, None]
+
+        class Ok:
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+
+        def fake(req, timeout=0):
+            code = answers.pop(0)
+            if code:
+                raise urllib.error.HTTPError("u", code, "x", {}, None)
+            return Ok()
+        orig, sleep = urllib.request.urlopen, ci.time.sleep
+        urllib.request.urlopen, ci.time.sleep = fake, lambda s: None
+        try:
+            self.assertTrue(ci.probe("http://example.invalid/a"))
+            answers[:] = [404]
+            self.assertFalse(ci.probe("http://example.invalid/a"))
+        finally:
+            urllib.request.urlopen, ci.time.sleep = orig, sleep
+
+
 class PlanKey(unittest.TestCase):
     def test_the_key_of_the_plan_wins_over_one_computed_on_another_image(self):
         with tempfile.NamedTemporaryFile("w", suffix=".json") as plan:
