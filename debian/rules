@@ -84,20 +84,24 @@ override_dh_auto_configure-arch:
 # above and, because subprojects such as WebKit configure their own builds while Darling builds,
 # for the build too (clang rejects some of them, such as -ffat-lto-objects, for Darwin targets).
 override_dh_auto_build-indep:
-	cd debbuild && CFLAGS="" CXXFLAGS="" OBJCFLAGS="" OBJCXXFLAGS="" CPPFLAGS="" LDFLAGS="" $(MAKE) -j$(shell nproc)
+	# FORK TEST ONLY: make -k, see .github/fork-test-make.sh
+	CFLAGS="" CXXFLAGS="" OBJCFLAGS="" OBJCXXFLAGS="" CPPFLAGS="" LDFLAGS="" .github/fork-test-make.sh debbuild
 
 override_dh_auto_build-arch:
-	cd debbuild-native && CFLAGS="" CXXFLAGS="" OBJCFLAGS="" OBJCXXFLAGS="" CPPFLAGS="" LDFLAGS="" $(MAKE) -j$(shell nproc)
+	# FORK TEST ONLY: make -k, see .github/fork-test-make.sh
+	CFLAGS="" CXXFLAGS="" OBJCFLAGS="" OBJCXXFLAGS="" CPPFLAGS="" LDFLAGS="" .github/fork-test-make.sh debbuild-native
 
 override_dh_auto_test-arch:
 	dh_auto_test --builddirectory=debbuild-native
 
 override_dh_auto_install-indep:
+	@test ! -e debbuild/.fork-test-failed || { cat debbuild/.fork-test-failed; echo "FORK TEST: the indep build failed"; exit 1; }
 	set -e; cd debbuild; $(foreach INDEX,$(INDICES), \
 		DESTDIR=../debian/tmp/$(word $(INDEX),$(PACKAGE_SUFFIXES)) cmake -DCOMPONENT=$(word $(INDEX),$(DARLING_COMPONENTS)) -P cmake_install.cmake ; \
 	)
 
 override_dh_auto_install-arch:
+	@test ! -e debbuild-native/.fork-test-failed || { cat debbuild-native/.fork-test-failed; echo "FORK TEST: the arch build failed"; exit 1; }
 	cd debbuild-native && DESTDIR=../debian/tmp/core-native cmake -DCOMPONENT=core_native -P cmake_install.cmake
 
 # The host libraries the Mach-O binaries load through their ELF wrappers ($(macho:Depends))
