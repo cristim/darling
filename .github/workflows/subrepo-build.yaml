@@ -81,6 +81,7 @@ jobs:
     - name: Restore the units this one depends on
       env:
         UNITS: ${{ inputs.units }}
+        GH_TOKEN: ${{ github.token }}
       run: |
         mkdir -p built build
         python3 tools/ci/subrepo_ci.py restore-deps --job-units "$UNITS" --arch "${{ inputs.arch }}" \

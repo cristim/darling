@@ -412,22 +412,29 @@ def cmd_publish(a):
         sys.exit("upload to %s failed: %s" % (tag, r.stderr))
 
 
-def cmd_fetch(a, attempts=4):
-    url = asset_url(a.store_repo, a.unit, a.base + ".tar.zst")
+def cmd_fetch(a, attempts=6):
+    name = a.base + ".tar.zst"
+    url = asset_url(a.store_repo, a.unit, name)
     os.makedirs(a.out, exist_ok=True)
     for attempt in range(attempts):
+        # With a token, the authenticated download: the anonymous one answers 5xx when many assets are fetched
+        # in a row. Without one, or when it fails, the public URL.
+        if os.environ.get("GH_TOKEN") and shutil.which("gh"):
+            r = gh("release", "download", "ci--" + a.unit, "-R", a.store_repo, "-p", name, "-D", a.out, "--clobber")
+            if r.returncode == 0:
+                return
         try:
-            urllib.request.urlretrieve(url, os.path.join(a.out, a.base + ".tar.zst"))
+            urllib.request.urlretrieve(url, os.path.join(a.out, name))
             return
         except urllib.error.HTTPError as e:
             if e.code == 404:
                 sys.exit(3)
-            if e.code < 500 or attempt == attempts - 1:
+            if e.code < 500 and e.code != 429 or attempt == attempts - 1:
                 raise
         except (urllib.error.URLError, ConnectionError, TimeoutError):
             if attempt == attempts - 1:
                 raise
-        time.sleep(2 ** attempt)
+        time.sleep(min(2 ** (attempt + 1), 30))
 
 
 def cmd_restore(a):
