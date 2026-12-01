@@ -15,7 +15,7 @@ set -euo pipefail
 extra="ctest darling-pam_modules bomutils"
 
 names=$( { git config -f .gitmodules --get-regexp '^submodule\..*\.url$' \
-             | awk '{print $2}' | sed -n -E 's#^\.\./(.*)\.git$#\1#p'
+             | awk '$2 ~ /^\.\.\//{print $2}' | sed -E 's#^\.\./##; s#\.git$##'
            echo $extra | tr ' ' '\n'; } | sort -u)
 
 for n in $names; do
@@ -29,4 +29,8 @@ for n in $names; do
   fi
   echo "rewriting cristim/$n -> darlinghq/$n"
   git config --global "url.https://github.com/darlinghq/$n.git.insteadOf" "https://github.com/cristim/$n.git"
+  # A few .gitmodules entries have no .git suffix.
+  if git config -f .gitmodules --get-regexp '^submodule\..*\.url$' | grep -qx "[^ ]* ../$n"; then
+    git config --global "url.https://github.com/darlinghq/$n.insteadOf" "https://github.com/cristim/$n"
+  fi
 done
