@@ -6,9 +6,11 @@
 #       once, from DARLING_UNITS_DIR/<unit>.cmake: each target the unit's directories define comes
 #       back as an imported target (or an empty custom target) whose files are already in the
 #       build directory, where an earlier build of the unit left them.
-#   darling_export_unit(<unit>)
+#   darling_export_unit(<unit> [GLOBAL_PROPERTIES <property>...])
 #       writes DARLING_UNITS_DIR/<unit>.cmake, and <unit>.targets, the ninja targets that build the
 #       unit. Called for each unit in DARLING_EXPORT_UNITS, after its last darling_add_unit().
+#       The global properties the unit's directories set for later directories to read are copied
+#       into the description.
 #
 # Both lists are empty by default: every unit is then built as it always was. The source and build
 # directories have to be the same in the two builds, as the imported files are at absolute paths.
@@ -26,8 +28,9 @@ macro(darling_add_unit unit dir)
 		add_subdirectory(${dir} ${ARGN})
 		# the build directory names the directory: one source directory can be added twice (libsimple)
 		get_filename_component(_darling_unit_src "${dir}" ABSOLUTE)
-		if (NOT "${ARGV2}" STREQUAL "")
-			get_filename_component(_darling_unit_bin "${ARGV2}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_BINARY_DIR}")
+		set(_darling_unit_bin_arg "${ARGN}")
+		if (_darling_unit_bin_arg)
+			get_filename_component(_darling_unit_bin "${_darling_unit_bin_arg}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_BINARY_DIR}")
 		else ()
 			file(RELATIVE_PATH _darling_unit_rel "${CMAKE_CURRENT_SOURCE_DIR}" "${_darling_unit_src}")
 			set(_darling_unit_bin "${CMAKE_CURRENT_BINARY_DIR}/${_darling_unit_rel}")
@@ -54,6 +57,7 @@ function(_darling_import_unit unit)
 endfunction()
 
 function(darling_export_unit unit)
+	cmake_parse_arguments(EXPORT "" "" "GLOBAL_PROPERTIES" ${ARGN})
 	get_property(roots GLOBAL PROPERTY DARLING_UNIT_DIRS_${unit})
 	if (NOT roots)
 		message(FATAL_ERROR "darling_export_unit(${unit}): no directory was added with darling_add_unit(${unit} ...)")
@@ -86,7 +90,7 @@ function(darling_export_unit unit)
 		if (type STREQUAL "SHARED_LIBRARY" OR type STREQUAL "MODULE_LIBRARY")
 			string(REPLACE "_LIBRARY" "" kind "${type}")
 			string(APPEND out "add_library(${t} ${kind} IMPORTED GLOBAL)\n"
-				"set_target_properties(${t} PROPERTIES IMPORTED_LOCATION \"$<TARGET_FILE:${t}>\" IMPORTED_NO_SONAME TRUE)\n")
+				"set_target_properties(${t} PROPERTIES IMPORTED_LOCATION \"$<TARGET_FILE:${t}>\")\n")
 		elseif (type STREQUAL "STATIC_LIBRARY")
 			string(APPEND out "add_library(${t} STATIC IMPORTED GLOBAL)\n"
 				"set_target_properties(${t} PROPERTIES IMPORTED_LOCATION \"$<TARGET_FILE:${t}>\")\n")
@@ -114,6 +118,14 @@ function(darling_export_unit unit)
 			string(APPEND out "add_library(${t} ${kind} IMPORTED GLOBAL)\n"
 				"set_target_properties(${t} PROPERTIES IMPORTED_LOCATION \"${location}\")\n")
 		endif ()
+	endforeach ()
+	foreach (property IN LISTS EXPORT_GLOBAL_PROPERTIES)
+		get_property(is_set GLOBAL PROPERTY ${property} SET)
+		if (NOT is_set)
+			message(FATAL_ERROR "darling_export_unit(${unit}): the global property ${property} is not set")
+		endif ()
+		get_property(value GLOBAL PROPERTY ${property})
+		string(APPEND out "set_property(GLOBAL PROPERTY ${property} [==[${value}]==])\n")
 	endforeach ()
 	file(MAKE_DIRECTORY "${DARLING_UNITS_DIR}")
 	file(GENERATE OUTPUT "${DARLING_UNITS_DIR}/${unit}.cmake" CONTENT "${out}")

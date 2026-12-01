@@ -443,7 +443,9 @@ darling_add_unit(core external/libedit)
 darling_add_unit(core external/ncurses)
 
 foreach (_darling_unit IN LISTS DARLING_EXPORT_UNITS)
-	darling_export_unit(${_darling_unit})
+	# what libsystem_kernel publishes for CoreServices and prefsd
+	darling_export_unit(${_darling_unit} GLOBAL_PROPERTIES
+		DARLING_KERNEL_RELEASE DARLING_OS_PRODUCT_VERSION DARLING_OS_BUILD_VERSION)
 endforeach()
 
 #
