@@ -20,6 +20,7 @@
       "paths": ["src/external/Libinfo", "src/external/bootstrap_cmds", "src/external/cctools", "src/external/cctools-port", "src/external/commoncrypto", "src/external/compiler-rt", "src/external/configd", "src/external/copyfile", "src/external/corecrypto", "src/external/coretls", "src/external/csu", "src/external/darlingserver", "src/external/dyld", "src/external/keymgr", "src/external/libc", "src/external/libclosure", "src/external/libdispatch", "src/external/libkqueue", "src/external/libmalloc", "src/external/libnotify", "src/external/libplatform", "src/external/libpthread", "src/external/libsystem", "src/external/libtrace", "src/external/libunwind", "src/external/libxpc", "src/external/removefile", "src/external/syslog", "src/external/xnu", "src/external/libresolv", "src/external/objc4", "src/libsimple", "src/startup", "src/duct", "src/launchd", "src/lib", "src/libcache", "src/libm", "src/libsystem_coreservices", "src/networkextension", "src/quarantine", "src/sandbox"]
     },
     "less": {
+      "salt": "2",
       "arches": ["x86_64", "arm64"],
       "group": "leaf-bootstrap",
       "hard": ["sysroot"],
