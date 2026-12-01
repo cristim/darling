@@ -254,7 +254,8 @@
       ]
     },
     "cfnetwork": {
-      "dir": "src/external/cfnetwork",
+      "dir": "src/external/cfnetwork/src",
+      "path": "src/external/cfnetwork",
       "arches": [
         "x86_64",
         "arm64",
