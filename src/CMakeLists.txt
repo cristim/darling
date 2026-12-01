@@ -453,7 +453,10 @@ if (COMPONENT_system)
 	add_subdirectory(external/tcsh)
 	add_subdirectory(external/files)
 	add_subdirectory(external/crontabs)
-	add_subdirectory(external/swift)
+	# Swift code is 64-bit only
+	if (DARLING_ARCHS_64BIT OR NOT DARLING_SKIP_EMPTY_SLICES)
+		add_subdirectory(external/swift)
+	endif()
 endif()
 
 if (COMPONENT_cli)
