@@ -13,6 +13,11 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != format('refs/heads/{0}', github.event.repository.default_branch) }}
 
+# bash -e -o pipefail: a failing command in front of tee fails the step
+defaults:
+  run:
+    shell: bash
+
 jobs:
   # The same gate as in actions.yaml: branches of this repository wait for approval in the
   # ci-approval environment, pushes to the default branch and pull requests from forks do not.

@@ -412,15 +412,22 @@ def cmd_publish(a):
         sys.exit("upload to %s failed: %s" % (tag, r.stderr))
 
 
-def cmd_fetch(a):
+def cmd_fetch(a, attempts=4):
     url = asset_url(a.store_repo, a.unit, a.base + ".tar.zst")
     os.makedirs(a.out, exist_ok=True)
-    try:
-        urllib.request.urlretrieve(url, os.path.join(a.out, a.base + ".tar.zst"))
-    except urllib.error.HTTPError as e:
-        if e.code == 404:
-            sys.exit(3)
-        raise
+    for attempt in range(attempts):
+        try:
+            urllib.request.urlretrieve(url, os.path.join(a.out, a.base + ".tar.zst"))
+            return
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                sys.exit(3)
+            if e.code < 500 or attempt == attempts - 1:
+                raise
+        except (urllib.error.URLError, ConnectionError, TimeoutError):
+            if attempt == attempts - 1:
+                raise
+        time.sleep(2 ** attempt)
 
 
 def cmd_restore(a):
