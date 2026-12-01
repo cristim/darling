@@ -1,0 +1,64 @@
+name: Coupling probe
+
+on: push
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Checkout submodules
+      env:
+        SUBMODULE_BASE: ${{ vars.SUBREPO_SUBMODULE_BASE }}
+      run: |
+        git config --global url."$SUBMODULE_BASE".insteadOf "https://github.com/${GITHUB_REPOSITORY_OWNER}/"
+        git submodule update --init --recursive --depth 1 --jobs 8
+    - name: Scan
+      run: |
+        python3 - <<'PY' | tee scan.txt
+        import re, os, subprocess, collections
+        txt = open("src/CMakeLists.txt").read()
+        a = txt.index("add_subdirectory(libdarlingdbus)"); b = txt.index("add_subdirectory(external/ncurses)")
+        # unit dirs: from the origin/master text (add_subdirectory lines in the core region)
+        dirs = []
+        for l in txt[a:b+40].splitlines():
+            m = re.match(r'\s*add_subdirectory\(([^ )]+)', l.strip())
+            if m and m.group(1) not in ("shellspawn", "prefsd", "hostcerts"):
+                dirs.append("src/" + m.group(1))
+        dirs = [d for d in dirs]
+        def files(root):
+            for dp, dn, fn in os.walk(root):
+                dn[:] = [x for x in dn if x not in (".git", "tests", "test", "docs")]
+                for f in fn:
+                    if f == "CMakeLists.txt" or f.endswith(".cmake"):
+                        yield os.path.join(dp, f)
+        def in_unit(p): return any(p.startswith(d + "/") for d in dirs)
+        allf = list(files("src")) + list(files("cmake"))
+        writers = collections.defaultdict(set); readers = collections.defaultdict(set)
+        funcs = collections.defaultdict(set); uses = collections.defaultdict(set)
+        parent = collections.defaultdict(set)
+        for f in allf:
+            t = re.sub(r'(?m)#.*$', '', open(f, errors="replace").read())
+            unit = in_unit(f)
+            for m in re.finditer(r'set_property\(\s*GLOBAL\s+(?:APPEND\s+|APPEND_STRING\s+)?PROPERTY\s+([A-Za-z_0-9${}]+)', t):
+                if unit: writers[m.group(1)].add(f)
+            for m in re.finditer(r'get_property\([^)]*GLOBAL\s+PROPERTY\s+([A-Za-z_0-9${}]+)', t):
+                if not unit: readers[m.group(1)].add(f)
+            for m in re.finditer(r'(?i)\b(function|macro)\(\s*([A-Za-z_0-9]+)', t):
+                if unit and not f.startswith("cmake/"): funcs[m.group(2).lower()].add(f)
+            for m in re.finditer(r'set\(\s*([A-Za-z_0-9]+)[^)]*PARENT_SCOPE', t):
+                if unit: parent[m.group(1)].add(f)
+            for m in re.finditer(r'(?m)^\s*([A-Za-z_0-9]+)\s*\(', t):
+                if not unit: uses[m.group(1).lower()].add(f)
+        print("== global properties written in unit dirs and read outside")
+        for k in sorted(set(writers) & set(readers)): print(k, sorted(writers[k])[:2], "->", sorted(readers[k])[:3])
+        print("== functions or macros defined in unit dirs and used outside")
+        for k in sorted(set(funcs) & set(uses)): print(k, sorted(funcs[k])[:2], "->", sorted(uses[k])[:3])
+        print("== variables set with PARENT_SCOPE in unit dirs (check if src/CMakeLists or later dirs read them)")
+        for k in sorted(parent): print(k, sorted(parent[k])[:2])
+        print("== unit dirs", len(dirs))
+        PY
+    - uses: actions/upload-artifact@v4
+      with:
+        name: scan
+        path: scan.txt
