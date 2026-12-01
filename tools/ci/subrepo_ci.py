@@ -38,6 +38,7 @@ TRIPLES = {"x86_64": "x86_64-apple-darwin20", "arm64": "aarch64-apple-darwin20",
 HOST_TOOLS = ["ld64/{t}-ld", "ar/{t}-ar", "ar/{t}-ranlib", "misc/lipo", "misc/{t}-install_name_tool",
               "buildtools/elfdep", "buildtools/getuuid", "buildtools/adhoc-sign", "buildtools/iconset2icns",
               "wrapgen/wrapgen", "rtsig"]
+FAT_MAGICS = {b"\xca\xfe\xba\xbe", b"\xbe\xba\xfe\xca", b"\xca\xfe\xba\xbf", b"\xbf\xba\xfe\xca"}
 MACHO_MAGICS = {b"\xfe\xed\xfa\xce", b"\xce\xfa\xed\xfe", b"\xfe\xed\xfa\xcf", b"\xcf\xfa\xed\xfe",
                 b"\xca\xfe\xba\xbe", b"\xbe\xba\xfe\xca", b"\xca\xfe\xba\xbf", b"\xbf\xba\xfe\xca"}
 
@@ -521,9 +522,14 @@ def cmd_merge(a):
             for s in srcs:
                 arch = subprocess.check_output([a.lipo, "-archs", s], text=True).split()[0]
                 with tempfile.TemporaryDirectory() as tmp:
-                    thin = os.path.join(tmp, "thin")
+                    thin, source = os.path.join(tmp, "thin"), os.path.join(tmp, "source")
                     run([a.lipo, "-thin", arch, os.path.join(a.out, rel), "-output", thin])
-                    if file_hash(thin) != file_hash(s):
+                    # a slice of a framework may itself be a fat file with the one slice
+                    if open(s, "rb").read(4) in FAT_MAGICS:
+                        run([a.lipo, "-thin", arch, s, "-output", source])
+                    else:
+                        source = s
+                    if file_hash(thin) != file_hash(source):
                         sys.exit("%s: the %s slice changed in the merge" % (rel, arch))
     print("merged %d files from %d trees" % (len(rels), len(a.trees)))
 

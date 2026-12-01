@@ -32,14 +32,21 @@ M = b"\\xcf\\xfa\\xed\\xfe"
 def arch(p): return open(p, "rb").read()[4:].split(b"|")[0].decode()
 if a[0] == "-create":
     out = a[a.index("-output") + 1]
-    open(out, "wb").write(b"\\xca\\xfe\\xba\\xbe" + b"".join(open(p, "rb").read() + b"\\n" for p in a[1:a.index("-output")]))
+    parts = []
+    for p in a[1:a.index("-output")]:
+        d = open(p, "rb").read()
+        parts += [x for x in d[4:].split(b"\\n") if x] if d[:4] == b"\\xca\\xfe\\xba\\xbe" else [d]
+    open(out, "wb").write(b"\\xca\\xfe\\xba\\xbe" + b"".join(x + b"\\n" for x in parts))
 elif a[0] == "-archs":
     d = open(a[1], "rb").read()
     print(" ".join(x[4:].split(b"|")[0].decode() for x in d[4:].split(b"\\n") if x) if d[:4] == b"\\xca\\xfe\\xba\\xbe" else arch(a[1]))
 elif a[0] == "-thin":
     d = open(a[2], "rb").read()
     out = a[a.index("-output") + 1]
-    [open(out, "wb").write(x) for x in d[4:].split(b"\\n") if x[4:].split(b"|")[0].decode() == a[1]]
+    if d[:4] == b"\\xca\\xfe\\xba\\xbe":
+        [open(out, "wb").write(x) for x in d[4:].split(b"\\n") if x[4:].split(b"|")[0].decode() == a[1]]
+    else:
+        open(out, "wb").write(d)
 """
 
 
@@ -318,6 +325,19 @@ class Merge(unittest.TestCase):
                            capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(os.readlink(tmp + "/out/dirlink"), "real")
+
+    def test_a_slice_that_is_a_fat_file_of_one_slice_is_checked_by_its_content(self):
+        tmp = tempfile.mkdtemp()
+        lipo = tmp + "/lipo"
+        open(lipo, "w").write(FAKE_LIPO)
+        os.chmod(lipo, os.stat(lipo).st_mode | stat.S_IXUSR)
+        for t, arch in (("a", "x86_64"), ("b", "arm64")):
+            os.makedirs(tmp + "/" + t)
+            thin = b"\xcf\xfa\xed\xfe" + arch.encode() + b"|code"
+            open(tmp + "/" + t + "/Foundation", "wb").write(b"\xca\xfe\xba\xbe" + thin + b"\n")
+        r = subprocess.run([sys.executable, ci.__file__, "merge", "--lipo", lipo, "--out", tmp + "/out", tmp + "/a", tmp + "/b"],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
 
     def test_files_that_differ_between_slices_fail(self):
         _, r = self.merge({"conf": "1"}, {"conf": "2"})
