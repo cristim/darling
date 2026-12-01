@@ -86,14 +86,17 @@ jobs:
         key: ccache-deb-amd64-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
         restore-keys: |
           ccache-deb-amd64-${{ github.event.repository.default_branch }}-
+          ccache-deb-amd64-fork-ci-
 
     # A GitHub-hosted job is killed at 6h, and the kill leaves no time to
     # upload a 10G cache: the objects built in those 6h are lost and the next
     # run starts cold all over again. Stop the build ourselves with time to
     # spare instead, so every attempt banks what it compiled and a re-run picks
     # up where this one left off.
+    # FORK TEST ONLY: the cold fork-ci build needs more than 320 minutes; fork-ci also saves and restores
+    # a ccache, so that the next run starts warm.
     - name: Build DEBs
-      timeout-minutes: 320
+      timeout-minutes: 340
       run: |
         ccache --zero-stats
         ./tools/debian/make-deb
@@ -108,7 +111,7 @@ jobs:
     # Saved even when the build fails, so that a long build that dies near the
     # end still leaves its object files behind for the next run.
     - name: Prune superseded ccaches
-      if: always() && github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+      if: always() && github.event_name == 'push' && (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || github.ref == 'refs/heads/fork-ci')
       env:
         GH_TOKEN: ${{ github.token }}
         KEEP: ccache-deb-amd64-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -127,7 +130,7 @@ jobs:
             done
 
     - name: Save ccache
-      if: always() && github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+      if: always() && github.event_name == 'push' && (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || github.ref == 'refs/heads/fork-ci')
       uses: actions/cache/save@v4
       with:
         path: ~/.ccache
