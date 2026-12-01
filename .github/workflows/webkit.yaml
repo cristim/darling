@@ -1,0 +1,216 @@
+name: WebKit
+
+# WebKit is deliberately not part of the DEB build: nothing packages it (see the
+# components comment in debian/rules) and building it there was what put that job
+# over the 6h limit of a GitHub-hosted runner. It is built here instead, on the
+# occasions it can actually break -- when its submodule moves, and once a week to
+# catch bitrot from the rest of the tree moving under it.
+#
+# This needs its own workflow file rather than another job in actions.yaml:
+# that file has a single shared `on:`, so a paths filter there would gate every
+# job in it.
+
+on:
+  # Spelled out twice because the workflow parser does not support YAML anchors.
+  push:
+    paths:
+      - 'src/external/WebKit'
+      - '.gitmodules'
+      - '.github/workflows/webkit.yaml'
+  pull_request:
+    paths:
+      - 'src/external/WebKit'
+      - '.gitmodules'
+      - '.github/workflows/webkit.yaml'
+  schedule:
+    # Sundays, 03:00 UTC. Scheduled runs only ever happen on the default branch.
+    - cron: '0 3 * * 0'
+  workflow_dispatch:
+
+# Supersede in-flight runs for the same branch or PR, but never cancel a build of
+# the default branch.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != format('refs/heads/{0}', github.event.repository.default_branch) }}
+
+jobs:
+  # As in actions.yaml: branches of this repository wait for a maintainer in the
+  # ci-approval environment, so nobody can spend hours of runner time unreviewed.
+  # Pushes to the default branch, the weekly schedule and manual dispatches skip
+  # it, and pull requests from forks are left to the repository's fork approval
+  # setting so they are not approved twice.
+  approval:
+    if: >-
+      !(github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) &&
+      github.event_name != 'schedule' &&
+      github.event_name != 'workflow_dispatch' &&
+      !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
+    runs-on: ubuntu-latest
+    environment: ci-approval
+    steps:
+    - run: echo "Approved"
+
+  build-webkit:
+    needs: approval
+    if: ${{ !cancelled() && (needs.approval.result == 'success' || needs.approval.result == 'skipped') }}
+    name: Build WebKit packages
+    runs-on: ubuntu-latest
+    # A single job, not a matrix over the slices. Packaging lipos the slices
+    # together, so they have to be built in one tree; and WebKit itself is
+    # 64BIT_ONLY (DARLING_WEBKIT_WEBKIT_ARCHS), so a per-slice matrix would have
+    # had an i386 job building no WebKit at all.
+    steps:
+    - name: Checkout Darling
+      uses: actions/checkout@v4
+
+    # The only LFS-backed submodules are src/external/icu (an 8.4MB ICU data
+    # blob) and src/external/swift (35MB of prebuilt dylibs), both served from
+    # git-lfs.darlinghq.org, whose egress is metered. Smudging them on every job
+    # of every run came to ~200GB a month. Skip the smudge here and restore the
+    # objects from the cache below, keyed on the two gitlinks, so the server is
+    # only hit when one of those submodules actually moves.
+    - name: Checkout submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: git submodule update --init --recursive --depth 1 --jobs 8
+
+    - name: Identify LFS-backed submodule revisions
+      id: lfs
+      run: |
+        echo "icu=$(git rev-parse HEAD:src/external/icu)" >> "$GITHUB_OUTPUT"
+        echo "swift=$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore LFS objects
+      uses: actions/cache@v4
+      with:
+        path: |
+          .git/modules/src/external/icu/lfs
+          .git/modules/src/external/swift/lfs
+        key: lfs-${{ steps.lfs.outputs.icu }}-${{ steps.lfs.outputs.swift }}
+
+    - name: Materialise LFS files
+      run: |
+        git -C src/external/icu lfs pull
+        git -C src/external/swift lfs pull
+
+    # The cache is keyed on the WebKit submodule's commit, so the weekly run over
+    # an unchanged submodule is a near-total hit and only a real bump pays.
+    - name: Identify WebKit revision
+      id: webkit
+      run: echo "sha=$(git -C src/external/WebKit rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install devscripts equivs debhelper ccache
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+
+    # see https://github.com/actions/virtual-environments/issues/2606#issuecomment-772683150
+    - name: Free up space
+      run: |
+        sudo rm -rf /usr/share/dotnet
+
+    # Unlike the DEB build this configures ccache for a plain cmake build, so the
+    # CCACHE_* environment would be enough -- but /etc/ccache.conf keeps the two
+    # workflows configured the same way, and the mtime sloppiness is needed here
+    # for the same reason: a fresh checkout gives every file a current timestamp.
+    # max_size covers this build's whole object set: the components the DEB build
+    # already compiles, plus WebKit on top. The DEB cache settled at 2.9G, and a
+    # Release WebKit should add about a gigabyte, since 96% of the object bytes
+    # of a RelWithDebInfo WebKit are DWARF. 6G leaves room without crowding the
+    # 10GB repository quota that the DEB job's entry also sits in.
+    - name: Configure ccache
+      run: |
+        sudo tee /etc/ccache.conf > /dev/null <<EOF
+        cache_dir = ${HOME}/.ccache
+        max_size = 6G
+        compiler_check = content
+        sloppiness = time_macros,include_file_mtime,include_file_ctime
+        EOF
+
+    # This build only fits the 6h ceiling warm: cold it is the DEB build's 4h22m
+    # plus WebKit's share again. So the fallbacks matter more than the exact key.
+    # In order: this WebKit revision, then any earlier run of this job, then --
+    # on a first-ever run or after an eviction -- the DEB job's cache, which has
+    # every non-WebKit object in it and is what makes the dependency half cheap.
+    #
+    # No pruning step, unlike the DEB job once had: there is no pressure on the
+    # quota here, and GitHub evicts entries untouched for a week by itself.
+    - name: Restore ccache
+      uses: actions/cache/restore@v4
+      with:
+        path: ~/.ccache
+        key: ccache-webkit-pkg-${{ steps.webkit.outputs.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: |
+          ccache-webkit-pkg-${{ steps.webkit.outputs.sha }}-
+          ccache-webkit-pkg-
+          ccache-deb-amd64-${{ github.event.repository.default_branch }}-
+
+    # Release rather than the default RelWithDebInfo. A job that only has to prove
+    # WebKit still compiles has no use for debug info, and dropping it is what
+    # makes the cache fit: WebKit's objects are 48GB in a RelWithDebInfo build of
+    # all three slices, 96% of it DWARF, against a 10GB cache quota.
+    #
+    # The same component set debian/rules builds by default, plus webkit, which is
+    # what makes the darling-webkit package exist. The whole set is built rather
+    # than webkit's dependency closure alone so that every debian/*.install still
+    # finds its files; only the WebKit package is published below.
+    #
+    # Release, not the RelWithDebInfo the other packages use: 96% of the object
+    # bytes of a RelWithDebInfo WebKit are DWARF -- 48GB across the slices --
+    # which fits neither the cache quota nor a package anyone wants to download.
+    # It has to be the build type rather than -g0, because WebKit is configured as
+    # one external project per slice and that CMAKE_ARGS block forwards
+    # CMAKE_BUILD_TYPE but no CMAKE_*_FLAGS.
+    #
+    # gui_stubs is explicit because webkit alone does not configure: it brings in
+    # gui_frameworks for AppKit, AppKit re-exports UIFoundation, and that lives
+    # under COMPONENT_gui_stubs in src/private-frameworks/CMakeLists.txt. The
+    # component graph is missing a gui_frameworks -> gui_stubs edge, unnoticed
+    # because stock contains both. Named here rather than fixed in
+    # cmake/darling_parse_components.cmake, so other builds are unaffected.
+    #
+    # Stopped at 320 minutes rather than left to the 6h ceiling: a kill leaves no
+    # time to upload the cache, so the objects are lost and the next run starts
+    # cold again. Stopping cleanly banks the progress for the next run.
+    - name: Build DEBs with WebKit
+      timeout-minutes: 320
+      env:
+        DARLING_BUILD_COMPONENTS: stock,jsc,webkit,gui_stubs,cli_extra,cli_dev_gui_stubs
+        DARLING_BUILD_TYPE: Release
+      run: |
+        ccache --zero-stats
+        ./tools/debian/make-deb
+
+    - name: ccache statistics
+      if: always()
+      run: ccache --show-stats --verbose
+
+    # Only the shared branch, the schedule and manual runs save a cache; pull
+    # requests restore it and leave it alone, so a PR cannot poison what every
+    # other build starts from. Saved even on failure, so a long build that dies
+    # near the end still leaves its objects for the next run.
+    - name: Save ccache
+      if: >-
+        always() && (
+          (github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) ||
+          github.event_name == 'schedule' ||
+          github.event_name == 'workflow_dispatch'
+        )
+      uses: actions/cache/save@v4
+      with:
+        path: ~/.ccache
+        key: ccache-webkit-pkg-${{ steps.webkit.outputs.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+    # Only darling-webkit. Everything else this build produced is a Release-built
+    # duplicate of what the DEB workflow publishes as RelWithDebInfo, and must not
+    # be mistaken for it.
+    - name: Collect the WebKit package
+      run: |
+        mkdir dist
+        mv ../darling-webkit_*.deb dist
+
+    - name: Upload artifacts
+      uses: actions/upload-artifact@v4.1.0
+      with:
+        name: webkit-debs
+        path: dist/

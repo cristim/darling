@@ -12,9 +12,33 @@
 
 DARLING_DEB_ARCHS ?= i386;x86_64;arm64
 
-CMAKE_COMMON = -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DDEBIAN_PACKAGING=ON
+# With DEBIAN_PACKAGING the components default to "all", which pulls in webkit
+# (WebCore, WebKitLegacy and WebKit). That is some four hours of the build, and
+# it is what put the CI job over the 6h limit of a GitHub-hosted runner, so the
+# default here is "all" minus webkit: jsc stays, so darling-jsc and
+# darling-extra are unaffected, and webkit's own dependencies (gui_frameworks,
+# dev_gui_stubs_common) come with stock anyway.
+#
+# Add webkit back to build the darling-webkit package -- see the DH_PACKAGES
+# comment below -- as .github/workflows/webkit.yaml does. A build with webkit
+# wants DARLING_BUILD_TYPE=Release too: 96% of the object bytes of a
+# RelWithDebInfo WebKit are DWARF, which neither fits a 10GB ccache quota nor
+# belongs in a shipped package.
+DARLING_BUILD_COMPONENTS ?= stock,jsc,cli_extra,cli_dev_gui_stubs
 
-INDICES = 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20
+# Left at CMakeLists.txt's own default rather than unset, so that overriding it
+# cannot silently change which of the two it was.
+DARLING_BUILD_TYPE ?= RelWithDebInfo
+
+CMAKE_COMMON = -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DDEBIAN_PACKAGING=ON "-DCOMPONENTS=$(DARLING_BUILD_COMPONENTS)" "-DCMAKE_BUILD_TYPE=$(DARLING_BUILD_TYPE)"
+
+# Derived from the list rather than written out: the two were allowed to drift
+# apart, and the twentieth index against nineteen components expanded to an
+# empty component installed into debian/tmp/ with an empty DESTDIR suffix. That
+# went unnoticed because the CI build was killed at the 6h ceiling before the
+# packaging tests ever ran. Lazily assigned, so the order of definitions here
+# does not matter.
+INDICES = $(shell seq 1 $(words $(DARLING_COMPONENTS)))
 
 DARLING_COMPONENTS = \
 	core \
@@ -69,8 +93,26 @@ FEXCORE_CMAKE_ARGS = -DWITH_FEXCORE=ON
 DARLING_RECOMMENDS = muvm
 endif
 
+# The install and shlibdeps loops below walk both lists by the same index, so a
+# component without a package suffix (or the reverse) installs into the wrong
+# place or into nothing at all. Fail the build rather than let that happen.
+ifneq ($(words $(DARLING_COMPONENTS)),$(words $(PACKAGE_SUFFIXES)))
+$(error DARLING_COMPONENTS has $(words $(DARLING_COMPONENTS)) entries but \
+        PACKAGE_SUFFIXES has $(words $(PACKAGE_SUFFIXES)); they must correspond)
+endif
+
+# darling-webkit is installed out of the same jsc component as darling-jsc, split
+# by path: the component stages JavaScriptCore.framework and, when the webkit
+# component is built, WebKit.framework beside it (WebCore and WebKitLegacy nest
+# inside the latter, as do the three XPC services). So the package exists only
+# when webkit is in the build; without it dh_install would fail on a
+# WebKit.framework that was never staged.
+ifeq ($(findstring webkit,$(DARLING_BUILD_COMPONENTS)),)
+DH_PACKAGES = -Ndarling-webkit
+endif
+
 %:
-	dh $@ --builddirectory=debbuild
+	dh $@ --builddirectory=debbuild $(DH_PACKAGES)
 
 override_dh_auto_configure-indep:
 	mkdir debbuild -p

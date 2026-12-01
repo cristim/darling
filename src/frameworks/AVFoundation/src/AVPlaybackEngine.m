@@ -699,7 +699,18 @@ static bool create_session(AVPEEngine *engine)
 	OSStatus status = VTDecompressionSessionCreate(kCFAllocatorDefault, engine->formatDescription, NULL,
 		attributes, &record, &engine->session);
 	CFRelease(attributes);
-	return status == noErr && engine->session != NULL;
+	if (status != noErr || engine->session == NULL)
+		return false;
+	// Decode on several threads (0 is one per core, at most 8): a high-resolution stream is otherwise decoded
+	// at a fraction of its frame rate. The decoder holds back a frame per thread but the first, which the
+	// preroll, the flush at the end of the stream and the matching of frames to packets already allow for.
+	int32_t threads = 0;
+	CFNumberRef count = CFNumberCreate(kCFAllocatorDefault, kCFNumberSInt32Type, &threads);
+	OSStatus threadStatus = VTSessionSetProperty(engine->session, kVTDecompressionPropertyKey_ThreadCount, count);
+	CFRelease(count);
+	if (threadStatus != noErr)
+		NSLog(@"AVFoundation: the video decoder keeps one thread (%d)", (int)threadStatus);
+	return true;
 }
 
 static CMVideoFormatDescriptionRef video_format_description(const AVCodecParameters *par)
@@ -795,7 +806,8 @@ static void decode_packet(AVPEEngine *engine, const AVPacket *packet)
 	if (status != noErr || !sample)
 		return;
 
-	// Synchronous: the frames this packet completes come out through decoded_frame before it returns.
+	// Synchronous: the frames this packet completes come out through decoded_frame before it returns (those
+	// the decoder's threads and B-frame reordering hold back come out with later packets, or in flush_decoder).
 	VTDecompressionSessionDecodeFrame(engine->session, sample, 0, NULL, NULL);
 	CFRelease(sample);
 }
@@ -833,18 +845,51 @@ static void video_reach_end(AVPEEngine *engine)
 
 static PNode *queue_take(AVPEEngine *engine, PQueue *queue);
 
+// Requires the lock. During the preroll of a seek the frames before the target are decoded only to be
+// dropped, and the frame shown depends on nothing before the last keyframe at or before the target. The
+// demuxer lands a second before the target (demux_seek) and the queue usually holds later keyframes, so
+// decoding starts at the last of them: first and every packet before that keyframe are freed and the
+// keyframe is returned and *skipped is set. Returns first when no keyframe qualifies.
+static PNode *skip_to_keyframe_locked(AVPEEngine *engine, PNode *first, bool *skipped)
+{
+	AVPEMedia *media = engine->media;
+	const AVStream *stream = media->format->streams[media->videoIndex];
+	const AVRational micro = { 1, US_PER_SEC };
+	PNode *last = NULL;
+	for (PNode *node = engine->videoQueue.head; node; node = node->next) {
+		if (!node->packet)
+			break; // a seek marker: what follows belongs to another seek
+		if (!(node->packet->flags & AV_PKT_FLAG_KEY))
+			continue;
+		int64_t pts = node->packet->pts != AV_NOPTS_VALUE ? node->packet->pts : node->packet->dts;
+		if (pts != AV_NOPTS_VALUE && av_rescale_q(pts, stream->time_base, micro) - media->startUs <= engine->prerollTargetUs)
+			last = node;
+	}
+	if (!last)
+		return first;
+	*skipped = true;
+	node_free(first);
+	PNode *node;
+	while ((node = queue_take(engine, &engine->videoQueue)) != last)
+		node_free(node);
+	return node;
+}
+
 static void *video_main(void *arg)
 {
 	AVPEEngine *engine = arg;
 	for (;;) {
 		PNode *node = NULL;
-		bool end = false;
+		bool end = false, skipped = false;
 		pthread_mutex_lock(&engine->lock);
 		for (;;) {
 			if (engine->exiting)
 				break;
 			if (engine->videoQueue.head) {
 				node = queue_take(engine, &engine->videoQueue);
+				if (node->packet && engine->prerolling) {
+					node = skip_to_keyframe_locked(engine, node, &skipped);
+				}
 				break;
 			}
 			if (engine->demuxEOF && !engine->videoEndSeen) {
@@ -862,6 +907,11 @@ static void *video_main(void *arg)
 		} else if (!node->packet) {
 			video_begin_seek(engine, node);
 		} else {
+			if (skipped) {
+				// The decoder holds frames of the packets that were skipped.
+				create_session(engine);
+				release_held(engine);
+			}
 			decode_packet(engine, node->packet);
 		}
 		if (node)
