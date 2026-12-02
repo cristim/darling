@@ -699,6 +699,9 @@ def cmd_merge(a):
             if len({os.readlink(s) for s in srcs}) != 1 or not all(os.path.islink(s) for s in srcs):
                 sys.exit("%s: symlinks differ between slices" % rel)
             os.symlink(os.readlink(srcs[0]), dst)
+        elif len(srcs) > 1 and len({file_hash(s) for s in srcs}) == 1:
+            # the same file in every slice (the prebuilt Swift libraries are x86_64 only and installed as they are)
+            shutil.copy2(srcs[0], dst)
         elif all(is_macho(s) for s in srcs) and len(srcs) > 1:
             run([a.lipo, "-create", *srcs, "-output", dst])
             shutil.copymode(srcs[0], dst)
@@ -710,7 +713,7 @@ def cmd_merge(a):
     # lipo copies each slice unchanged, so the signature in it stays valid; check it did
     def check(item):
         rel, srcs = item
-        if len(srcs) > 1 and is_macho(srcs[0]):
+        if len(srcs) > 1 and is_macho(srcs[0]) and len({file_hash(x) for x in srcs}) > 1:
             for s in srcs:
                 arch = subprocess.check_output([a.lipo, "-archs", s], text=True).split()[0]
                 with tempfile.TemporaryDirectory() as tmp:

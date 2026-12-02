@@ -403,6 +403,19 @@ class Merge(unittest.TestCase):
         self.assertEqual(merge("b").returncode, 0)
         self.assertNotEqual(merge("c").returncode, 0)
 
+    def test_the_same_macho_file_in_every_slice_is_copied_not_joined(self):
+        tmp, r = None, None
+        tmp = tempfile.mkdtemp()
+        lipo = tmp + "/lipo"
+        open(lipo, "w").write(FAKE_LIPO.replace('if a[0] == "-create":', 'if a[0] == "-create":\n    sys.exit("same architecture")'))
+        os.chmod(lipo, os.stat(lipo).st_mode | stat.S_IXUSR)
+        for t_ in ("a", "b"):
+            os.makedirs(tmp + "/" + t_)
+            open(tmp + "/" + t_ + "/libswiftCore.dylib", "wb").write(b"\xcf\xfa\xed\xfe" + b"x86_64|prebuilt")
+        r = subprocess.run([sys.executable, ci.__file__, "merge", "--lipo", lipo, "--out", tmp + "/out", tmp + "/a", tmp + "/b"],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
     def test_files_that_differ_between_slices_fail(self):
         _, r = self.merge({"conf": "1"}, {"conf": "2"})
         self.assertNotEqual(r.returncode, 0)
