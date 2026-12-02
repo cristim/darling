@@ -218,6 +218,7 @@ jobs:
     # objects from the cache below, keyed on the two gitlinks, so the server is
     # only hit when one of those submodules actually moves.
     - name: Fork test only - rewrite submodule URLs without a cristim fork
+      working-directory: source/darling
       run: bash .github/fork-test-rewrite.sh
 
     - name: Checkout submodules
