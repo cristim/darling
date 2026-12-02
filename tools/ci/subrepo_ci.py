@@ -266,7 +266,11 @@ def cmd_build(a):
         if installs:
             check_components(a.build, u, stage, installs, dirs)
     if e["arch"] == "i386":
-        drop_executables(stage)
+        keep = fat_executables(a.build)
+        drop_executables(stage, keep)
+        if u.get("rest"):
+            present = {f for _, _, fs in os.walk(stage) for f in fs}
+            print("fat executables without an i386 file in the tree: %s" % (" ".join(sorted(keep - present)) or "none"))
     names = sorted(os.path.relpath(os.path.join(d, f), stage) for d, _, fs in os.walk(stage) for f in fs)
     if not names:
         # a library that is only linked into others installs nothing; the empty file keeps the pack and the
@@ -323,15 +327,20 @@ def macho_filetype(path):
     return int.from_bytes(head[12:16], "little")
 
 
-def drop_executables(stage):
-    """A build of the i386 slice alone makes i386 executables, which the build of all slices does not
-    (executables have the 64-bit slices when there is one): leave them, their dSYM files and the uuid links of
-    those out."""
+def fat_executables(build):
+    """File names of the executables that the build of all slices gives the 32-bit slice too (make_fat)."""
+    path = os.path.join(build, "fat-executables.txt")
+    return set(open(path).read().split()) if os.path.exists(path) else set()
+
+
+def drop_executables(stage, keep=()):
+    """A build of the i386 slice alone makes i386 executables of all programs, and the build of all slices has
+    that slice only for the ones made with make_fat: leave out the others, their dSYM files and their uuid links."""
     removed = set()
     for d, _, fs in os.walk(stage):
         for f in fs:
             p = os.path.join(d, f)
-            if not os.path.islink(p) and macho_filetype(p) == MH_EXECUTE:
+            if f not in keep and not os.path.islink(p) and macho_filetype(p) == MH_EXECUTE:
                 os.remove(p)
                 removed.add(f)
     for d, ds, fs in os.walk(stage):
@@ -341,59 +350,6 @@ def drop_executables(stage):
                 shutil.rmtree(p) if os.path.isdir(p) and not os.path.islink(p) else os.remove(p)
             elif os.path.islink(p) and os.path.basename(os.readlink(p)).endswith(".dSYM") and os.path.basename(os.readlink(p))[:-5] in removed:
                 os.remove(p)
-
-
-def unit_dirs_from_file(build, name):
-    """The directories a unit built, as the ninja targets (<dir>/all) that its export wrote."""
-    return [t[:-4] for t in open(os.path.join(build, name)).read().split() if t.endswith("/all")]
-
-
-def claimed_dirs(cfg, build):
-    """Every directory that a unit other than the rest of the tree installs from."""
-    claimed = set()
-    for u in cfg["units"].values():
-        claimed |= set(u.get("install_dirs", []))
-        if u.get("install_dirs_file") and os.path.exists(os.path.join(build, u["install_dirs_file"])):
-            claimed |= set(unit_dirs_from_file(build, u["install_dirs_file"]))
-    return claimed
-
-
-def rest_scripts(build, claimed):
-    """The install scripts of the tree that no unit installs: the walk from the top script over the include()s,
-    which does not go into the directory of a unit."""
-    todo, seen, out = [os.path.join(build, "cmake_install.cmake")], set(), []
-    while todo:
-        script = todo.pop()
-        if script in seen or not os.path.exists(script):
-            continue
-        seen.add(script)
-        if os.path.relpath(os.path.dirname(script), build) in claimed:
-            continue
-        out.append(script)
-        todo += re.findall(r'include\("([^"]+cmake_install\.cmake)"\)', open(script).read())
-    return out
-
-
-def install_rest(build, cfg, stage):
-    """Install the rest of the tree: each script alone (CMAKE_INSTALL_LOCAL_ONLY), for each component it knows."""
-    from concurrent.futures import ThreadPoolExecutor
-    jobs = []
-    for script in rest_scripts(build, claimed_dirs(cfg, build)):
-        for c in sorted(set(re.findall(r'CMAKE_INSTALL_COMPONENT STREQUAL "([^"]+)"', open(script).read()))):
-            jobs.append((script, c))
-
-    def one_component(component):
-        # The scripts of one component run one after the other: several of them create the same symlink
-        # (a framework's Frameworks link), and two at once fail with "File exists".
-        dest = os.path.join(stage, component)
-        for script, c in jobs:
-            if c == component:
-                run(["cmake", "-DCMAKE_INSTALL_PREFIX=/usr", "-DCMAKE_INSTALL_CONFIG_NAME=RelWithDebInfo", "-DCMAKE_INSTALL_LOCAL_ONLY=TRUE",
-                     "-DCOMPONENT=" + c, "-P", script], env=dict(os.environ, DESTDIR=os.path.abspath(dest)), stdout=subprocess.DEVNULL)
-    os.makedirs(stage, exist_ok=True)
-    with ThreadPoolExecutor(max_workers=8) as pool:
-        list(pool.map(one_component, sorted({c for _, c in jobs})))
-    print("rest of the tree: %d install scripts, %d script/component runs" % (len({j[0] for j in jobs}), len(jobs)))
 
 
 def check_components(build, u, stage, installs, dirs):
