@@ -382,14 +382,17 @@ def install_rest(build, cfg, stage):
         for c in sorted(set(re.findall(r'CMAKE_INSTALL_COMPONENT STREQUAL "([^"]+)"', open(script).read()))):
             jobs.append((script, c))
 
-    def one(job):
-        script, c = job
-        dest = os.path.join(stage, c)
-        run(["cmake", "-DCMAKE_INSTALL_PREFIX=/usr", "-DCMAKE_INSTALL_CONFIG_NAME=RelWithDebInfo", "-DCMAKE_INSTALL_LOCAL_ONLY=TRUE",
-             "-DCOMPONENT=" + c, "-P", script], env=dict(os.environ, DESTDIR=os.path.abspath(dest)), stdout=subprocess.DEVNULL)
+    def one_component(component):
+        # The scripts of one component run one after the other: several of them create the same symlink
+        # (a framework's Frameworks link), and two at once fail with "File exists".
+        dest = os.path.join(stage, component)
+        for script, c in jobs:
+            if c == component:
+                run(["cmake", "-DCMAKE_INSTALL_PREFIX=/usr", "-DCMAKE_INSTALL_CONFIG_NAME=RelWithDebInfo", "-DCMAKE_INSTALL_LOCAL_ONLY=TRUE",
+                     "-DCOMPONENT=" + c, "-P", script], env=dict(os.environ, DESTDIR=os.path.abspath(dest)), stdout=subprocess.DEVNULL)
     os.makedirs(stage, exist_ok=True)
     with ThreadPoolExecutor(max_workers=8) as pool:
-        list(pool.map(one, jobs))
+        list(pool.map(one_component, sorted({c for _, c in jobs})))
     print("rest of the tree: %d install scripts, %d script/component runs" % (len({j[0] for j in jobs}), len(jobs)))
 
 
