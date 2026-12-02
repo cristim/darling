@@ -98,7 +98,7 @@ jobs:
   build1:
     name: Build layer 1 ${{ matrix.arch }} ${{ matrix.group }}
     needs: [plan, build0]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.build0.result != 'failure' && needs.build0.result != 'cancelled' && needs.plan.outputs.layer1 != '[]' }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && needs.plan.outputs.layer1 != '[]' }}
     strategy:
       fail-fast: false
       matrix:
@@ -120,8 +120,8 @@ jobs:
   # ones of the layers before. Hits build nothing.
   build2:
     name: Build layer 2 ${{ matrix.arch }} ${{ matrix.group }}
-    needs: [plan, build1]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.build1.result != 'failure' && needs.build1.result != 'cancelled' && needs.plan.outputs.layer2 != '[]' }}
+    needs: [plan, build0, build1]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && needs.plan.outputs.layer2 != '[]' }}
     strategy:
       fail-fast: false
       matrix:
@@ -143,8 +143,8 @@ jobs:
   # ones of the layers before. Hits build nothing.
   build3:
     name: Build layer 3 ${{ matrix.arch }} ${{ matrix.group }}
-    needs: [plan, build2]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.build2.result != 'failure' && needs.build2.result != 'cancelled' && needs.plan.outputs.layer3 != '[]' }}
+    needs: [plan, build0, build1, build2]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && needs.plan.outputs.layer3 != '[]' }}
     strategy:
       fail-fast: false
       matrix:
@@ -166,8 +166,8 @@ jobs:
   # ones of the layers before. Hits build nothing.
   build4:
     name: Build layer 4 ${{ matrix.arch }} ${{ matrix.group }}
-    needs: [plan, build3]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.build3.result != 'failure' && needs.build3.result != 'cancelled' && needs.plan.outputs.layer4 != '[]' }}
+    needs: [plan, build0, build1, build2, build3]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && needs.plan.outputs.layer4 != '[]' }}
     strategy:
       fail-fast: false
       matrix:
@@ -189,8 +189,8 @@ jobs:
   # ones of the layers before. Hits build nothing.
   build5:
     name: Build layer 5 ${{ matrix.arch }} ${{ matrix.group }}
-    needs: [plan, build4]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.build4.result != 'failure' && needs.build4.result != 'cancelled' && needs.plan.outputs.layer5 != '[]' }}
+    needs: [plan, build0, build1, build2, build3, build4]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && needs.plan.outputs.layer5 != '[]' }}
     strategy:
       fail-fast: false
       matrix:
@@ -212,8 +212,8 @@ jobs:
   # ones of the layers before. Hits build nothing.
   build6:
     name: Build layer 6 ${{ matrix.arch }} ${{ matrix.group }}
-    needs: [plan, build5]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.build5.result != 'failure' && needs.build5.result != 'cancelled' && needs.plan.outputs.layer6 != '[]' }}
+    needs: [plan, build0, build1, build2, build3, build4, build5]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && needs.plan.outputs.layer6 != '[]' }}
     strategy:
       fail-fast: false
       matrix:
