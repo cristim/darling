@@ -259,6 +259,16 @@ class CheckPlan(unittest.TestCase):
         with self.assertRaises(SystemExit):
             ci.check_plan(self.CFG, [self.entry("u", "a", 1, False)], [])
 
+    def test_a_unit_that_imports_all_restores_only_units_with_its_slice(self):
+        cfg = {"units": {"wide": {"arches": ["a", "b"], "mode": "unit", "paths": []},
+                         "narrow": {"arches": ["a"], "mode": "unit", "paths": []},
+                         "rest": {"arches": ["a", "b"], "imports_all": True, "mode": "rest", "paths": []}}}
+        # the plan has no entry of narrow for slice b, and rest on b does not restore it
+        ci.check_plan(cfg, [self.entry("wide", "b", 0, True), self.entry("rest", "b", 1, False)], [])
+        # a plan that lacks the entry of a unit that rest on a restores is refused at plan time
+        with self.assertRaises(SystemExit):
+            ci.check_plan(cfg, [self.entry("wide", "a", 0, True), self.entry("rest", "a", 1, False)], [])
+
     def test_two_jobs_with_one_artifact_name_are_refused(self):
         job = {"arch": "x86_64", "layer": 0, "group": "g", "shard": 0}
         with self.assertRaises(SystemExit):
@@ -562,6 +572,35 @@ class Merge(unittest.TestCase):
         tmp, r = self.merge({"only-a": "1"})
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertTrue(os.path.exists(tmp + "/out/only-a"))
+
+
+class RestoreDeps(unittest.TestCase):
+    UNITS = {
+        "schema": 1, "cmake_args": [],
+        "units": {
+            "wide": {"arches": ["i386", "x86_64"], "mode": "unit", "paths": ["w"]},
+            "narrow": {"arches": ["x86_64"], "mode": "unit", "paths": ["n"]},
+            "rest": {"arches": ["i386", "x86_64"], "mode": "rest", "imports_all": True, "hard": [], "paths": ["r"]},
+        },
+    }
+
+    def test_a_unit_without_the_slice_is_not_restored_for_it(self):
+        fetched = []
+        orig = (ci.load_units, ci.fetch_pack, ci.run, ci.os.makedirs)
+        ci.load_units = lambda _: self.UNITS
+        ci.fetch_pack = lambda a, plan, cfg, d: fetched.append(d) or "/dev/null"
+        ci.run = lambda *x, **k: None
+        ci.os.makedirs = lambda *x, **k: None
+        plan = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
+        json.dump({"entries": []}, plan)
+        plan.close()
+        try:
+            ci.cmd_restore_deps(type("A", (), {"units": None, "plan": plan.name, "build": "/b", "tools_dir": "/t",
+                                               "job_units": json.dumps(["rest"]), "arch": "i386"}))
+        finally:
+            ci.load_units, ci.fetch_pack, ci.run, ci.os.makedirs = orig
+            os.unlink(plan.name)
+        self.assertEqual(fetched, ["wide"])
 
 
 if __name__ == "__main__":
