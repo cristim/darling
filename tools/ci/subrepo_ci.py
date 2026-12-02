@@ -653,12 +653,13 @@ def cmd_ninja_run(a):
     if rc == 0:
         return
     if a.arch != "i386":
-        print("ninja failed (%d outputs): %s; running it once more" % (len(failed), " ".join(failed[:6])))
-        rc, failed = run_ninja(a.build, targets)
-        if rc != 0:
-            sys.exit(rc)
-        print("the second run succeeded: the failed outputs of the first lack a dependency")
-        return
+        for attempt in (2, 3):
+            print("ninja failed (%d outputs): %s; running it again (attempt %d of 3)" % (len(failed), " ".join(failed[:6]), attempt))
+            rc, failed = run_ninja(a.build, targets)
+            if rc == 0:
+                print("it succeeded: the failed outputs of the first run lack a dependency")
+                return
+        sys.exit(rc)
     missing = unbuilt_libraries(a.build)
     print("i386: %d failed outputs; libraries not built: %d" % (len(failed), len(missing)))
     if missing:
@@ -722,15 +723,30 @@ def gh(*args):
     return subprocess.run(["gh", *args], check=False, capture_output=True, text=True)
 
 
+def retry_gh(args, attempts=6, what=""):
+    """gh with an answer: the API refuses now and then (rate limit when releases are made in a row, 5xx)."""
+    for attempt in range(attempts):
+        r = gh(*args)
+        if r.returncode == 0:
+            return r
+        print("%s failed (%s), attempt %d of %d" % (what or args[0], r.stderr.strip()[:200], attempt + 1, attempts))
+        time.sleep(min(5 * 2 ** attempt, 60))
+    return r
+
+
 def cmd_publish(a):
     tag = "ci--" + a.unit
     if gh("release", "view", tag, "-R", a.store_repo).returncode != 0:
-        gh("release", "create", tag, "-R", a.store_repo, "--prerelease", "--latest=false", "--title", tag,
-           "--target", os.environ["GITHUB_SHA"], "--notes", "Build artifacts of the subrepo CI, keyed by content.")
+        r = retry_gh(["release", "create", tag, "-R", a.store_repo, "--prerelease", "--latest=false", "--title", tag,
+                      "--target", os.environ["GITHUB_SHA"], "--notes", "Build artifacts of the subrepo CI, keyed by content."],
+                     what="create " + tag)
+        if r.returncode != 0 and gh("release", "view", tag, "-R", a.store_repo).returncode != 0:
+            sys.exit("could not create the release %s: %s" % (tag, r.stderr))
     files = [os.path.join(a.dir, f) for f in sorted(os.listdir(a.dir))]
-    r = gh("release", "upload", tag, "-R", a.store_repo, "--clobber", *files)
+    r = retry_gh(["release", "upload", tag, "-R", a.store_repo, "--clobber", *files], what="upload to " + tag)
     if r.returncode != 0:
         sys.exit("upload to %s failed: %s" % (tag, r.stderr))
+    time.sleep(1)  # a job publishes hundreds of units in a row; the API limits how fast releases are made
 
 
 def cmd_fetch(a, attempts=6):
