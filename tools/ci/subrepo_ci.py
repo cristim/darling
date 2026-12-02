@@ -688,7 +688,13 @@ def cmd_merge(a):
         dst = os.path.join(a.out, rel)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         if a.exclusive and os.path.lexists(dst):
-            sys.exit("%s: another unit installs it too" % rel)
+            # Two units may install the same path (a symlink such as System/Volumes/Data is made by the install
+            # script of several directories, as in a build of everything), but only the same thing.
+            same = (os.path.islink(dst) and os.path.islink(srcs[0]) and os.readlink(dst) == os.readlink(srcs[0])) or \
+                   (not os.path.islink(dst) and not os.path.islink(srcs[0]) and os.path.isfile(dst) and file_hash(dst) == file_hash(srcs[0]))
+            if not same:
+                sys.exit("%s: another unit installs it too, as something else" % rel)
+            return
         if os.path.islink(srcs[0]):
             if len({os.readlink(s) for s in srcs}) != 1 or not all(os.path.islink(s) for s in srcs):
                 sys.exit("%s: symlinks differ between slices" % rel)

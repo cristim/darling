@@ -388,6 +388,21 @@ class Merge(unittest.TestCase):
                            capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
 
+    def test_exclusive_accepts_the_same_symlink_twice_and_refuses_a_different_one(self):
+        tmp = tempfile.mkdtemp()
+        lipo = tmp + "/lipo"
+        open(lipo, "w").write(FAKE_LIPO)
+        for t, target in (("a", "data"), ("b", "data"), ("c", "other")):
+            os.makedirs(tmp + "/" + t)
+            os.symlink(target, tmp + "/" + t + "/Data")
+
+        def merge(*trees):
+            return subprocess.run([sys.executable, ci.__file__, "merge", "--exclusive", "--lipo", lipo, "--out", tmp + "/out"] +
+                                  [tmp + "/" + x for x in trees], capture_output=True, text=True)
+        self.assertEqual(merge("a").returncode, 0)
+        self.assertEqual(merge("b").returncode, 0)
+        self.assertNotEqual(merge("c").returncode, 0)
+
     def test_files_that_differ_between_slices_fail(self):
         _, r = self.merge({"conf": "1"}, {"conf": "2"})
         self.assertNotEqual(r.returncode, 0)
