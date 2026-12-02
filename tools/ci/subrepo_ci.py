@@ -706,7 +706,11 @@ def cmd_merge(a):
             run([a.lipo, "-create", *srcs, "-output", dst])
             shutil.copymode(srcs[0], dst)
         elif len(srcs) > 1 and len({file_hash(s) for s in srcs}) != 1:
-            sys.exit("%s: differs between slices and is not a Mach-O file" % rel)
+            # generated from the build machine, not from the slice (the index of the host's CA certificates, made at
+            # the time the job ran): the first tree's is the one
+            if not any(fnmatch.fnmatch(rel, pat) for pat in a.take_first):
+                sys.exit("%s: differs between slices and is not a Mach-O file" % rel)
+            shutil.copy2(srcs[0], dst)
         else:
             shutil.copy2(srcs[0], dst)
 
@@ -781,6 +785,8 @@ def main():
     s.set_defaults(fn=cmd_restore)
     s = sub.add_parser("merge")
     s.add_argument("--exclusive", action="store_true", help="fail when a file is already in --out")
+    s.add_argument("--take-first", action="append", default=[], metavar="PATTERN",
+                   help="a file of that path pattern that differs between the slices is not an error: the first tree's is used")
     s.add_argument("--lipo", required=True)
     s.add_argument("--out", required=True)
     s.add_argument("trees", nargs="+")

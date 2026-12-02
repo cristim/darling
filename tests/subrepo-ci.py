@@ -421,6 +421,21 @@ class Merge(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("conf", r.stderr)
 
+    def test_take_first_lets_a_listed_generated_file_differ(self):
+        tmp, r = self.merge({"index": "1"}, {"index": "2"})
+        self.assertNotEqual(r.returncode, 0)
+        tmp = tempfile.mkdtemp()
+        lipo = tmp + "/lipo"
+        open(lipo, "w").write(FAKE_LIPO)
+        os.chmod(lipo, os.stat(lipo).st_mode | stat.S_IXUSR)
+        for t_, v in (("a", "1"), ("b", "2")):
+            os.makedirs(tmp + "/" + t_ + "/gen")
+            open(tmp + "/" + t_ + "/gen/index", "w").write(v)
+        r = subprocess.run([sys.executable, ci.__file__, "merge", "--take-first", "gen/*", "--lipo", lipo, "--out", tmp + "/out",
+                            tmp + "/a", tmp + "/b"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(open(tmp + "/out/gen/index").read(), "1")
+
     def test_file_of_one_slice_is_kept(self):
         tmp, r = self.merge({"only-a": "1"})
         self.assertEqual(r.returncode, 0, r.stderr)
