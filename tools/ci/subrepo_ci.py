@@ -35,7 +35,7 @@ import urllib.error
 import urllib.request
 
 SCHEMA = 1
-MAX_LAYERS = 5
+MAX_LAYERS = 6
 DEFAULT_COST = 0.2  # minutes of a unit that the costs file does not know
 FIXED_SLICES = ("host", "native")  # slices of units that do not depend on the slice a job builds
 TRIPLES = {"x86_64": "x86_64-apple-darwin20", "arm64": "aarch64-apple-darwin20", "i386": "i386-apple-darwin20"}

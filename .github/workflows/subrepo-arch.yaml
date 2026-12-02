@@ -133,3 +133,25 @@ jobs:
       shard: ${{ matrix.shard }}
       publish: ${{ inputs.publish }}
       store-repo: ${{ inputs.store-repo }}
+
+  # Layer 5 of this slice: a job per shard of each group that has a unit to build. It waits for the layers
+  # before it of this slice only, and none of them failed.
+  build5:
+    name: Layer 5 ${{ matrix.group }} ${{ matrix.shard }}
+    needs: [build0, build1, build2, build3, build4]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && toJSON(fromJSON(inputs.layers)[5]) != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(inputs.layers)[5] }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/subrepo-build.yaml
+    with:
+      arch: ${{ matrix.arch }}
+      units: ${{ matrix.units }}
+      layer: ${{ matrix.layer }}
+      group: ${{ matrix.group }}
+      shard: ${{ matrix.shard }}
+      publish: ${{ inputs.publish }}
+      store-repo: ${{ inputs.store-repo }}

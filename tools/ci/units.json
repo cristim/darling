@@ -217,14 +217,6 @@
         "i386"
       ]
     },
-    "Heimdal": {
-      "dir": "src/external/Heimdal",
-      "arches": [
-        "x86_64",
-        "arm64",
-        "i386"
-      ]
-    },
     "IOKitUser": {
       "dir": "src/external/IOKitUser",
       "arches": [
@@ -581,14 +573,6 @@
     },
     "nghttp2": {
       "dir": "src/external/nghttp2",
-      "arches": [
-        "x86_64",
-        "arm64",
-        "i386"
-      ]
-    },
-    "openpam": {
-      "dir": "src/external/openpam",
       "arches": [
         "x86_64",
         "arm64",
