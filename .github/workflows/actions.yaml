@@ -39,6 +39,9 @@ jobs:
     # of every run came to ~200GB a month. Skip the smudge here and restore the
     # objects from the cache below, keyed on the two gitlinks, so the server is
     # only hit when one of those submodules actually moves.
+    - name: Fork test only - rewrite submodule URLs without a cristim fork
+      run: bash .github/fork-test-rewrite.sh
+
     - name: Checkout submodules
       env:
         GIT_LFS_SKIP_SMUDGE: 1
@@ -155,6 +158,9 @@ jobs:
     # of every run came to ~200GB a month. Skip the smudge here and restore the
     # objects from the cache below, keyed on the two gitlinks, so the server is
     # only hit when one of those submodules actually moves.
+    - name: Fork test only - rewrite submodule URLs without a cristim fork
+      run: bash .github/fork-test-rewrite.sh
+
     - name: Checkout submodules
       env:
         GIT_LFS_SKIP_SMUDGE: 1
@@ -211,6 +217,9 @@ jobs:
     # of every run came to ~200GB a month. Skip the smudge here and restore the
     # objects from the cache below, keyed on the two gitlinks, so the server is
     # only hit when one of those submodules actually moves.
+    - name: Fork test only - rewrite submodule URLs without a cristim fork
+      run: bash .github/fork-test-rewrite.sh
+
     - name: Checkout submodules
       working-directory: source/darling
       env:
