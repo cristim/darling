@@ -213,8 +213,8 @@ jobs:
       continue-on-error: true
       run: |
         sudo apt-get update
-        # the developer packages conflict with the GUI ones (the stubs stand in for what the GUI provides)
-        debs=$(ls "$PWD"/dist/*.deb | grep -v -E 'darling-cli-devenv|darling-gui-stubs')
+        # darling-cli-devenv conflicts with the GUI packages
+        debs=$(ls "$PWD"/dist/*.deb | grep -v -E '/darling-cli-devenv_')
         sudo apt-get install -y $debs 2>&1 | tail -15
         dpkg -l 'darling*' | tail -30
         darling --version || true
