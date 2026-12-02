@@ -1,0 +1,33 @@
+name: Target graph probe
+
+on: push
+
+jobs:
+  graph:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Checkout submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        bash .github/fork-test-rewrite.sh
+        git submodule update --init --recursive --depth 1 --jobs 8
+    - name: Install dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install -y devscripts equivs debhelper ninja-build
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+    - name: Configure as the units do and dump the targets
+      run: |
+        for a in x86_64 i386; do
+          extra=""; [ $a = i386 ] && extra="-DDARLING_SKIP_EMPTY_SLICES=ON"
+          cmake -S . -B build-$a -G Ninja -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+            -DDEBIAN_PACKAGING=ON -DCOMPONENTS=stock,jsc,cli_extra,cli_dev_gui_stubs -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DDARLING_SWIFT_WMO=ON -DDARLING_ARCHS=$a $extra -DCMAKE_PROJECT_INCLUDE="$PWD/tools/dump_targets.cmake" 2>&1 | tail -3
+          mv build-$a/targets.tsv targets-$a.tsv
+        done
+        gzip -k targets-*.tsv
+    - uses: actions/upload-artifact@v4
+      with:
+        name: targets
+        path: targets-*.tsv.gz
