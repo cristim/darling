@@ -629,7 +629,8 @@ def build_unit(a, cfg, u, e):
     base = asset_base(e)
     os.makedirs(os.path.join(a.out, "assets", a.unit), exist_ok=True)
     pack = os.path.join(a.out, "assets", a.unit, base + ".tar.zst")
-    run(["tar", "-I", "zstd -T0 -3", "-cf", pack, "-C", stage, "."])
+    # members named buildtree/... and install/... (not ./buildtree), which restore and collect extract by name
+    run(["tar", "-I", "zstd -T0 -3", "-cf", pack, "-C", stage, "buildtree", "install"])
     manifest = {"schema": SCHEMA, "unit": a.unit, "arch": e["arch"], "key": e["key"], "inputs": e["inputs"], "mode": "unit",
                 "build_files": len(names), "dirs": dirs, "size": os.path.getsize(pack), "build_seconds": a.seconds,
                 "run": os.environ.get("GITHUB_RUN_ID", ""), "image": os.environ.get("ImageVersion", "")}

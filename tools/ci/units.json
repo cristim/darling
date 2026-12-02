@@ -738,7 +738,7 @@
       "ninja_all": true
     }
   },
-  "pack_version": "1",
+  "pack_version": "2",
   "shards": {
     "fw": 4,
     "cli": 2

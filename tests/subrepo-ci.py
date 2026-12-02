@@ -221,6 +221,27 @@ class Shards(unittest.TestCase):
         self.assertNotIn("shard", json.dumps(ci.expand_dirs_unit("x", {"dirs": ["d"]})))
 
 
+class UnitPack(unittest.TestCase):
+    def test_the_two_parts_of_a_pack_are_extracted_by_name(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            stage = os.path.join(tmp, "stage")
+            os.makedirs(stage + "/buildtree/units")
+            os.makedirs(stage + "/install/cli/usr/bin")
+            open(stage + "/buildtree/units/u.cmake", "w").write("x")
+            open(stage + "/install/cli/usr/bin/prog", "w").write("y")
+            pack = os.path.join(tmp, "p.tar.zst")
+            # the command build_unit uses
+            subprocess.run(["tar", "-I", "zstd -T0 -3", "-cf", pack, "-C", stage, "buildtree", "install"], check=True)
+            build, trees = os.path.join(tmp, "build"), os.path.join(tmp, "trees")
+            os.makedirs(build)
+            os.makedirs(trees)
+            subprocess.run(["tar", "-I", "zstd -d", "-xf", pack, "-C", build, "--strip-components=1", "buildtree"], check=True)
+            subprocess.run(["tar", "-I", "zstd -d", "-xf", pack, "-C", trees, "--strip-components=1", "install"], check=True)
+            self.assertTrue(os.path.exists(build + "/units/u.cmake"))
+            self.assertTrue(os.path.exists(trees + "/cli/usr/bin/prog"))
+            self.assertFalse(os.path.exists(build + "/cli"))
+
+
 class CheckPlan(unittest.TestCase):
     CFG = {"units": {"t": {"arches": ["a"], "paths": []}, "n": {"arches": ["native"], "paths": []},
                      "u": {"arches": ["a"], "hard": ["t"], "paths": []}}}
