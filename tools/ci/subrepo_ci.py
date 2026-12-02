@@ -498,7 +498,7 @@ def cmd_ninja_run(a):
             targets += open(os.path.join(a.build, "units", u["cmake_unit"] + ".targets")).read().split()
     if not targets:
         return
-    proc = subprocess.Popen(["ninja", "-C", a.build, "-k", "0" if a.arch == "i386" else "1", *targets], stdout=subprocess.PIPE,
+    proc = subprocess.Popen(["ninja", "-C", a.build, "-k", "0", *targets], stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, text=True, errors="replace")
     failed = []
     for line in proc.stdout:
