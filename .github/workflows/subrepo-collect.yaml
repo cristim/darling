@@ -43,6 +43,10 @@ jobs:
       layer0: ${{ steps.plan.outputs.layer0 }}
       layer1: ${{ steps.plan.outputs.layer1 }}
       layer2: ${{ steps.plan.outputs.layer2 }}
+      layer3: ${{ steps.plan.outputs.layer3 }}
+      layer4: ${{ steps.plan.outputs.layer4 }}
+      layer5: ${{ steps.plan.outputs.layer5 }}
+      layer6: ${{ steps.plan.outputs.layer6 }}
       store-repo: ${{ steps.plan.outputs.store-repo }}
     steps:
     - name: Checkout Darling
@@ -57,7 +61,7 @@ jobs:
         store="${{ vars.SUBREPO_STORE_REPO || github.event.pull_request.base.repo.full_name || github.repository }}"
         python3 tools/ci/subrepo_ci.py plan --store-repo "$store" > plan.json
         echo "store-repo=$store" >> "$GITHUB_OUTPUT"
-        for n in 0 1 2; do echo "layer$n=$(jq -c ".layers[$n]" plan.json)" >> "$GITHUB_OUTPUT"; done
+        for n in 0 1 2 3 4 5 6; do echo "layer$n=$(jq -c ".layers[$n]" plan.json)" >> "$GITHUB_OUTPUT"; done
         jq -r '.entries[] | "\(.unit) \(.arch) \(.base) \(if .hit then "store hit" else "miss" end)"' plan.json | tee -a "$GITHUB_STEP_SUMMARY"
 
     - uses: actions/upload-artifact@v4
@@ -135,9 +139,101 @@ jobs:
       publish: ${{ github.event_name == 'push' && (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || vars.SUBREPO_PUBLISH_BRANCHES == 'true') }}
       store-repo: ${{ needs.plan.outputs.store-repo }}
 
+  # Layer 3: one job per group of units and slice that has a miss; the units of a layer need the
+  # ones of the layers before. Hits build nothing.
+  build3:
+    name: Build layer 3 ${{ matrix.arch }} ${{ matrix.group }}
+    needs: [plan, build2]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.build2.result != 'failure' && needs.build2.result != 'cancelled' && needs.plan.outputs.layer3 != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.layer3) }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/subrepo-build.yaml
+    with:
+      arch: ${{ matrix.arch }}
+      units: ${{ matrix.units }}
+      layer: ${{ matrix.layer }}
+      group: ${{ matrix.group }}
+      # Only default-branch pushes (and any push where SUBREPO_PUBLISH_BRANCHES is true) write
+      # to the store; every other run hands its units to the next jobs as artifacts.
+      publish: ${{ github.event_name == 'push' && (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || vars.SUBREPO_PUBLISH_BRANCHES == 'true') }}
+      store-repo: ${{ needs.plan.outputs.store-repo }}
+
+  # Layer 4: one job per group of units and slice that has a miss; the units of a layer need the
+  # ones of the layers before. Hits build nothing.
+  build4:
+    name: Build layer 4 ${{ matrix.arch }} ${{ matrix.group }}
+    needs: [plan, build3]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.build3.result != 'failure' && needs.build3.result != 'cancelled' && needs.plan.outputs.layer4 != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.layer4) }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/subrepo-build.yaml
+    with:
+      arch: ${{ matrix.arch }}
+      units: ${{ matrix.units }}
+      layer: ${{ matrix.layer }}
+      group: ${{ matrix.group }}
+      # Only default-branch pushes (and any push where SUBREPO_PUBLISH_BRANCHES is true) write
+      # to the store; every other run hands its units to the next jobs as artifacts.
+      publish: ${{ github.event_name == 'push' && (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || vars.SUBREPO_PUBLISH_BRANCHES == 'true') }}
+      store-repo: ${{ needs.plan.outputs.store-repo }}
+
+  # Layer 5: one job per group of units and slice that has a miss; the units of a layer need the
+  # ones of the layers before. Hits build nothing.
+  build5:
+    name: Build layer 5 ${{ matrix.arch }} ${{ matrix.group }}
+    needs: [plan, build4]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.build4.result != 'failure' && needs.build4.result != 'cancelled' && needs.plan.outputs.layer5 != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.layer5) }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/subrepo-build.yaml
+    with:
+      arch: ${{ matrix.arch }}
+      units: ${{ matrix.units }}
+      layer: ${{ matrix.layer }}
+      group: ${{ matrix.group }}
+      # Only default-branch pushes (and any push where SUBREPO_PUBLISH_BRANCHES is true) write
+      # to the store; every other run hands its units to the next jobs as artifacts.
+      publish: ${{ github.event_name == 'push' && (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || vars.SUBREPO_PUBLISH_BRANCHES == 'true') }}
+      store-repo: ${{ needs.plan.outputs.store-repo }}
+
+  # Layer 6: one job per group of units and slice that has a miss; the units of a layer need the
+  # ones of the layers before. Hits build nothing.
+  build6:
+    name: Build layer 6 ${{ matrix.arch }} ${{ matrix.group }}
+    needs: [plan, build5]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.build5.result != 'failure' && needs.build5.result != 'cancelled' && needs.plan.outputs.layer6 != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.layer6) }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/subrepo-build.yaml
+    with:
+      arch: ${{ matrix.arch }}
+      units: ${{ matrix.units }}
+      layer: ${{ matrix.layer }}
+      group: ${{ matrix.group }}
+      # Only default-branch pushes (and any push where SUBREPO_PUBLISH_BRANCHES is true) write
+      # to the store; every other run hands its units to the next jobs as artifacts.
+      publish: ${{ github.event_name == 'push' && (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || vars.SUBREPO_PUBLISH_BRANCHES == 'true') }}
+      store-repo: ${{ needs.plan.outputs.store-repo }}
+
   collect:
     name: Collect subrepo artifacts
-    needs: [plan, build0, build1, build2]
+    needs: [plan, build0, build1, build2, build3, build4, build5, build6]
     if: >-
       ${{ !cancelled() && needs.plan.result == 'success' &&
       !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
