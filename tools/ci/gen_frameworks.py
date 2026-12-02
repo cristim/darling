@@ -50,11 +50,11 @@ def main(dumps):
             if not a:
                 continue
             for field in r[3:6]:
-                for tok in re.findall(r"[A-Za-z_][A-Za-z0-9_.+-]*", re.sub(r"\$<(?!TARGET_OBJECTS)[^>]*>|\$\{[^}]*\}", "", field)):
+                for tok in re.findall(r"[A-Za-z_][A-Za-z0-9_.+-]*", re.sub(r"\$\{[^}]*\}", "", field)):
                     b = target_unit.get(tok)
                     if b and b != a:
                         edges[a].add(b)
-    units = {u: {"dirs": sorted(ds), "deps": sorted(edges[u] & present)} for u, ds in dirs.items() if u in present}
+    units = {u: {"dirs": sorted(set(ds)), "deps": sorted(edges[u] & present)} for u, ds in dirs.items() if u in present}
     # a dependency cycle between units must be one unit: report it
     state, cycles = {}, []
     def visit(u, stack):
