@@ -352,6 +352,59 @@ def drop_executables(stage, keep=()):
                 os.remove(p)
 
 
+def unit_dirs_from_file(build, name):
+    """The directories a unit built, as the ninja targets (<dir>/all) that its export wrote."""
+    return [t[:-4] for t in open(os.path.join(build, name)).read().split() if t.endswith("/all")]
+
+
+def claimed_dirs(cfg, build):
+    """Every directory that a unit other than the rest of the tree installs from."""
+    claimed = set()
+    for u in cfg["units"].values():
+        claimed |= set(u.get("install_dirs", []))
+        if u.get("install_dirs_file") and os.path.exists(os.path.join(build, u["install_dirs_file"])):
+            claimed |= set(unit_dirs_from_file(build, u["install_dirs_file"]))
+    return claimed
+
+
+def rest_scripts(build, claimed):
+    """The install scripts of the tree that no unit installs: the walk from the top script over the include()s,
+    which does not go into the directory of a unit."""
+    todo, seen, out = [os.path.join(build, "cmake_install.cmake")], set(), []
+    while todo:
+        script = todo.pop()
+        if script in seen or not os.path.exists(script):
+            continue
+        seen.add(script)
+        if os.path.relpath(os.path.dirname(script), build) in claimed:
+            continue
+        out.append(script)
+        todo += re.findall(r'include\("([^"]+cmake_install\.cmake)"\)', open(script).read())
+    return out
+
+
+def install_rest(build, cfg, stage):
+    """Install the rest of the tree: each script alone (CMAKE_INSTALL_LOCAL_ONLY), for each component it knows."""
+    from concurrent.futures import ThreadPoolExecutor
+    jobs = []
+    for script in rest_scripts(build, claimed_dirs(cfg, build)):
+        for c in sorted(set(re.findall(r'CMAKE_INSTALL_COMPONENT STREQUAL "([^"]+)"', open(script).read()))):
+            jobs.append((script, c))
+
+    def one_component(component):
+        # The scripts of one component run one after the other: several of them create the same symlink
+        # (a framework's Frameworks link), and two at once fail with "File exists".
+        dest = os.path.join(stage, component)
+        for script, c in jobs:
+            if c == component:
+                run(["cmake", "-DCMAKE_INSTALL_PREFIX=/usr", "-DCMAKE_INSTALL_CONFIG_NAME=RelWithDebInfo", "-DCMAKE_INSTALL_LOCAL_ONLY=TRUE",
+                     "-DCOMPONENT=" + c, "-P", script], env=dict(os.environ, DESTDIR=os.path.abspath(dest)), stdout=subprocess.DEVNULL)
+    os.makedirs(stage, exist_ok=True)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(one_component, sorted({c for _, c in jobs})))
+    print("rest of the tree: %d install scripts, %d script/component runs" % (len({j[0] for j in jobs}), len(jobs)))
+
+
 def check_components(build, u, stage, installs, dirs):
     """The components of a unit must be all it installs."""
     allfiles = set()
