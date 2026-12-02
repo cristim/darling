@@ -21,9 +21,21 @@ def added_dirs():
     for rel, base in (("src/frameworks/CMakeLists.txt", "src/frameworks"), ("src/private-frameworks/CMakeLists.txt", "src/private-frameworks"),
                       ("src/CMakeLists.txt", "src")):
         for m in re.finditer(r"darling_add_unit\(([\w.+-]+) ([^)\s]+)", open(os.path.join(ROOT, rel)).read()):
-            if m.group(1) != "core":
-                out[m.group(1)].append(os.path.normpath(os.path.join(base, m.group(2))))
+            out[m.group(1)].append(os.path.normpath(os.path.join(base, m.group(2))))
     return out
+
+
+def rest_path(srcdir):
+    """The part of the tree that a target of the rest is in: a subrepo (src/external/<name>) or a directory of src."""
+    p = srcdir.replace("/home/runner/work/darling/darling", "").strip("/")
+    parts = p.split("/")
+    if parts[:2] == ["src", "external"] and len(parts) > 2:
+        return "/".join(parts[:3])
+    return "/".join(parts[:2]) if parts[0] == "src" and len(parts) > 1 else (parts[0] if p else "")
+
+
+def rest_targets(rows, target_unit):
+    return {r[0] for r in rows if r[0] not in target_unit}
 
 
 def main(dumps):
@@ -31,12 +43,12 @@ def main(dumps):
     owner = {d: u for u, ds in dirs.items() for d in ds}
     by_len = sorted(owner, key=len, reverse=True)
     def unit_of(srcdir):
-        p = srcdir.replace("/home/runner/work/darling/darling/", "")
+        p = srcdir.replace("/home/runner/work/darling/darling", "").strip("/")
         for d in by_len:
             if p == d or p.startswith(d + "/"):
                 return owner[d]
         return None
-    present, edges = set(), collections.defaultdict(set)
+    present, edges, rest_paths = set(), collections.defaultdict(set), set()
     for dump in dumps:
         rows = [l.rstrip("\n").split("\t") for l in open(dump)][1:]
         target_unit = {}
@@ -45,16 +57,19 @@ def main(dumps):
             if u:
                 target_unit[r[0]] = u
                 present.add(u)
+            elif rest_path(r[2]):
+                rest_paths.add(rest_path(r[2]))
         for r in rows:
-            a = target_unit.get(r[0])
-            if not a:
+            a = target_unit.get(r[0]) or "rest"
+            if a == "rest" and r[0] not in rest_targets(rows, target_unit):
                 continue
             for field in r[3:6]:
                 for tok in re.findall(r"[A-Za-z_][A-Za-z0-9_.+-]*", re.sub(r"\$\{[^}]*\}", "", field)):
                     b = target_unit.get(tok)
                     if b and b != a:
                         edges[a].add(b)
-    units = {u: {"dirs": sorted(set(ds)), "deps": sorted(edges[u] & present)} for u, ds in dirs.items() if u in present}
+    units = {u: {"dirs": sorted(set(ds)), "deps": sorted((edges[u] & present) - {"core"})} for u, ds in dirs.items() if u in present and u != "core"}
+    units["rest"] = {"paths": sorted(rest_paths), "deps": sorted((edges["rest"] & present) - {"core"})}
     # a dependency cycle between units must be one unit: report it
     state, cycles = {}, []
     def visit(u, stack):

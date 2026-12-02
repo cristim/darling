@@ -252,22 +252,6 @@
         "i386"
       ]
     },
-    "SecurityTokend": {
-      "dir": "src/external/SecurityTokend",
-      "arches": [
-        "x86_64",
-        "arm64",
-        "i386"
-      ]
-    },
-    "SmartCardServices": {
-      "dir": "src/external/SmartCardServices",
-      "arches": [
-        "x86_64",
-        "arm64",
-        "i386"
-      ]
-    },
     "adv_cmds": {
       "dir": "src/external/adv_cmds",
       "extra_paths": [
@@ -754,5 +738,9 @@
       "ninja_all": true
     }
   },
-  "pack_version": "1"
+  "pack_version": "1",
+  "shards": {
+    "fw": 4,
+    "cli": 2
+  }
 }
