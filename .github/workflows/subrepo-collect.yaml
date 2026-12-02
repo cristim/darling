@@ -194,11 +194,12 @@ jobs:
     # The packages are made by debian/rules from these trees, as from a build, then checked.
     - name: Assemble the packages
       run: |
+        # copies debian/ into scratch trees, which has to be before the staged packages are in it
+        python3 tests/debian-packaging.py
         ./tools/debian/make-deb --prebuilt components
         mkdir dist && mv ../*.deb dist
         ls -l dist
         python3 tests/deb-file-overlaps.py dist/*.deb
-        python3 tests/debian-packaging.py
         for d in dist/*.deb; do echo "== $d"; dpkg-deb -I "$d" | grep -E 'Package:|Architecture:|Depends:' ; done > dist/package-list.txt
         for d in dist/*.deb; do dpkg-deb --fsys-tarfile "$d" | tar -t | sort > "dist/$(basename "$d" .deb).files"; done
         cp plan/plan.json dist/
