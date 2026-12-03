@@ -177,4 +177,5 @@ void DARegisterDiskMountApprovalCallback(DASessionRef session, CFDictionaryRef m
 void DARegisterDiskPeekCallback(DASessionRef session, CFDictionaryRef match, CFIndex order, DADiskPeekCallback callback, void *context)
 {
 }
+/* throwaway CI one-file probe: fw-DiskArbitration */
 
