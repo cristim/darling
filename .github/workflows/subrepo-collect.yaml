@@ -208,8 +208,21 @@ jobs:
         debs=$(ls "$PWD"/dist/*.deb | grep -v -E '/darling-cli-devenv_')
         sudo apt-get install -y $debs 2>&1 | tail -15
         dpkg -l 'darling*' | tail -30
-        darling --version || true
-        darling shell echo ok 2>&1 | tail -5 || true
+        ls -la /usr/bin/darling /usr/bin/darlingserver || true
+        sysctl kernel.apparmor_restrict_unprivileged_userns 2>&1 || true
+        echo "=== PROBE 1: DARLING_ROOTLESS=1 ==="
+        DARLING_ROOTLESS=1 timeout 30 darling shell echo ok 2>&1 || echo "exit=$?"
+        DARLING_ROOTLESS=1 timeout 30 darling shell uname -a 2>&1 || echo "exit=$?"
+        DARLING_ROOTLESS=1 timeout 30 darling shell sw_vers 2>&1 || echo "exit=$?"
+        DARLING_ROOTLESS=1 timeout 15 darling shutdown 2>&1 || true
+        echo "=== PROBE 2: sudo chmod u+s /usr/bin/darling ==="
+        sudo chmod u+s /usr/bin/darling
+        ls -la /usr/bin/darling
+        timeout 30 darling --version 2>&1 || echo "exit=$?"
+        timeout 30 darling shell echo ok 2>&1 || echo "exit=$?"
+        timeout 30 darling shell uname -a 2>&1 || echo "exit=$?"
+        timeout 30 darling shell sw_vers 2>&1 || echo "exit=$?"
+        timeout 15 darling shutdown 2>&1 || true
         ls /usr/libexec/darling | head
 
     - name: Upload artifacts
