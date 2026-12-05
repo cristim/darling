@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "comment": "Cache units of the subrepo CI (tools/ci/subrepo_ci.py). A unit with a \"dir\" is a program directory of the cli component built for the 64-bit slices against the core unit (sysroot) and the toolchain; expand_unit() fills in the rest. pack_version is bumped when the packing or the merge changes what a stored unit holds. Units with all three slices are the libraries; the i386 job drops the executables of such a unit, as the build of all slices has none.",
-  "salt": "1",
+  "salt": "2",
   "global_paths": [
     "cmake",
     "CMakeLists.txt",
