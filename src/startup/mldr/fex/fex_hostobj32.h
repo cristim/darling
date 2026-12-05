@@ -24,6 +24,18 @@ enum fex_arena32_free_result {
 // Zeroed, 16-byte aligned block in guest memory below 4 GiB. 0 with errno set on failure (EINVAL, ENOMEM).
 uint32_t fex_arena32_alloc(size_t size, unsigned flags);
 
+// What a shadow block mirrors, so a pointer to one kind is never taken for another.
+enum fex_shadow_kind {
+	FEX_SHADOW_X11_DISPLAY = 1,
+};
+
+// A shadow of the host object `host` of the given kind (not 0), with `link` naming a second block its owner frees with
+// it. Same errors.
+uint32_t fex_arena32_alloc_shadow(size_t size, enum fex_shadow_kind kind, void* host, uint32_t link);
+// host and link of the live shadow of `kind` starting exactly at `addr`; false (*host untouched) for anything else:
+// a token, an inner pointer, a plain or other-kind block, a freed block.
+bool fex_arena32_shadow_get(uint32_t addr, enum fex_shadow_kind kind, void** host, uint32_t* link);
+
 // `as_host_owner` is false for the guest's XFree and true for the code that created a shadow block.
 enum fex_arena32_free_result fex_arena32_free(uint32_t addr, bool as_host_owner);
 

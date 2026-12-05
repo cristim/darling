@@ -51,6 +51,7 @@ if (CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")
 		fex/fex_x11_thunks.c
 		fex/fex_elfcalls32.c
 		fex/fex_hostobj32.c
+		fex/fex_x11_layout.c
 		fex/fex_space32.c
 		fex/fex_main32.c
 		fex/fex_engine.cpp
@@ -205,7 +206,7 @@ if (CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")
 
 	add_executable(mldr_fex_syscall32_test ${CMAKE_SOURCE_DIR}/tests/mldr/fex_syscall32.c fex/fex_syscall32.c
 		fex/fex_abi32.c fex/fex_guest_alloc32.c fex/fex_aapcs64_invoke.S fex/fex_dlsym32.c fex/fex_dlsym32_sigs.c
-		fex/fex_dlsym32_gl_sigs.c fex/fex_x11_thunks.c fex/fex_elfcalls32.c fex/fex_hostobj32.c fex/fex_elfcalls.c fex/fex_syscall.c fex/fex_engine.cpp)
+		fex/fex_dlsym32_gl_sigs.c fex/fex_x11_thunks.c fex/fex_x11_layout.c fex/fex_elfcalls32.c fex/fex_hostobj32.c fex/fex_elfcalls.c fex/fex_syscall.c fex/fex_engine.cpp)
 	target_include_directories(mldr_fex_syscall32_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 	set_target_properties(mldr_fex_syscall32_test PROPERTIES LINKER_LANGUAGE CXX)
 	target_compile_options(mldr_fex_syscall32_test PRIVATE -pthread)
@@ -221,7 +222,8 @@ if (CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")
 	add_test(NAME mldr_fex_hostobj32 COMMAND mldr_fex_hostobj32_test)
 
 	add_executable(mldr_fex_x11_thunks_test ${CMAKE_SOURCE_DIR}/tests/mldr/fex_x11_thunks.c fex/fex_x11_thunks.c
-		fex/fex_dlsym32.c fex/fex_dlsym32_sigs.c fex/fex_dlsym32_gl_sigs.c fex/fex_aapcs64_invoke.S fex/fex_guest_alloc32.c)
+		fex/fex_dlsym32.c fex/fex_dlsym32_sigs.c fex/fex_dlsym32_gl_sigs.c fex/fex_aapcs64_invoke.S fex/fex_guest_alloc32.c
+		fex/fex_hostobj32.c fex/fex_x11_layout.c)
 	target_include_directories(mldr_fex_x11_thunks_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 	target_compile_options(mldr_fex_x11_thunks_test PRIVATE -pthread)
 	target_link_options(mldr_fex_x11_thunks_test PRIVATE -pthread)
