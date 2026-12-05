@@ -5,6 +5,7 @@
 #include "fex_elfcalls32.h"
 #include "fex_dlsym32.h"
 #include "fex_guest_alloc32.h"
+#include "fex_hostobj32.h"
 #include <dlfcn.h>
 #include <errno.h>
 #include <limits.h>
@@ -298,7 +299,7 @@ struct sem32_slot { int* sem; uint32_t refs, gen; };
 static struct sem32_slot g_sem_slots[SEM32_MAX_SLOTS];
 static pthread_mutex_t g_sem_lock = PTHREAD_MUTEX_INITIALIZER;
 
-// Global fork lock DAG: fex_elfcalls32 -> fex_guest32 -> fex_elfcalls -> shim.
+// Global fork lock DAG: fex_elfcalls32 (the arena lock last) -> fex_guest32 -> fex_elfcalls -> shim.
 void fex_elfcalls32_fork_lock(void)
 {
 	fex_dlsym32_fork_lock();
@@ -307,10 +308,12 @@ void fex_elfcalls32_fork_lock(void)
 	pthread_mutex_lock(&g_socket_addr_lock);
 	pthread_mutex_lock(&g_thread_create32_lock);
 	pthread_mutex_lock(&g_sem_lock);
+	fex_hostobj32_fork_lock();
 }
 
 void fex_elfcalls32_fork_unlock_parent(void)
 {
+	fex_hostobj32_fork_unlock(false);
 	pthread_mutex_unlock(&g_sem_lock);
 	pthread_mutex_unlock(&g_thread_create32_lock);
 	pthread_mutex_unlock(&g_socket_addr_lock);
@@ -321,6 +324,7 @@ void fex_elfcalls32_fork_unlock_parent(void)
 
 void fex_elfcalls32_fork_reset_child(void)
 {
+	fex_hostobj32_fork_reset();
 	g_sem_lock = (pthread_mutex_t)PTHREAD_MUTEX_INITIALIZER;
 	g_thread_create32_lock = (pthread_mutex_t)PTHREAD_MUTEX_INITIALIZER;
 	g_socket_addr_lock = (pthread_mutex_t)PTHREAD_MUTEX_INITIALIZER;
