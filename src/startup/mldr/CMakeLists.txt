@@ -228,6 +228,13 @@ if (CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")
 	target_link_libraries(mldr_fex_x11_thunks_test PRIVATE ${CMAKE_DL_LIBS})
 	add_test(NAME mldr_fex_x11_thunks COMMAND mldr_fex_x11_thunks_test)
 
+	add_executable(mldr_fex_x11_layout_test ${CMAKE_SOURCE_DIR}/tests/mldr/fex_x11_layout.c fex/fex_x11_layout.c)
+	target_include_directories(mldr_fex_x11_layout_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	add_test(NAME mldr_fex_x11_layout COMMAND mldr_fex_x11_layout_test)
+
+	add_test(NAME mldr_fex_x11_layout_probe COMMAND ${CMAKE_SOURCE_DIR}/tests/mldr/fex-x11-layout-probe.sh)
+	set_tests_properties(mldr_fex_x11_layout_probe PROPERTIES SKIP_RETURN_CODE 77)
+
 	add_executable(mldr_fex_abi32_test ${CMAKE_SOURCE_DIR}/tests/mldr/fex_abi32.c fex/fex_abi32.c)
 	target_include_directories(mldr_fex_abi32_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 	add_test(NAME mldr_fex_abi32 COMMAND mldr_fex_abi32_test)
