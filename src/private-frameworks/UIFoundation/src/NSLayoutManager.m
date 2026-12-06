@@ -2104,6 +2104,32 @@ static void _strokeLines(CGPathRef path, CGFloat lineWidth, CGLineCap lineCap,
     [self drawSelectionAtPoint: origin];
 }
 
+// The storage attributes at an index with the temporary attributes (syntax colouring) laid over them, as the delegate
+// allows. Underline and strikethrough read their colours from this.
+- (NSDictionary *) _decorationAttributesAtCharacterIndex: (NSUInteger) index {
+    NSDictionary *attributes = [_textStorage attributesAtIndex: index effectiveRange: NULL];
+    NSDictionary *tmpAttrs = [self temporaryAttributesAtCharacterIndex: index effectiveRange: NULL];
+    if ([tmpAttrs count] > 0) {
+        BOOL checkTemporaryAttributesUsage = [_delegate
+                respondsToSelector: @selector
+                (layoutManager:
+                        shouldUseTemporaryAttributes:forDrawingToScreen
+                                                    :atCharacterIndex
+                                                    :effectiveRange:)];
+        if (checkTemporaryAttributesUsage) {
+            tmpAttrs = [_delegate layoutManager: self
+                    shouldUseTemporaryAttributes: tmpAttrs
+                              forDrawingToScreen: _UIFoundationCurrentContextIsDrawingToScreen()
+                                atCharacterIndex: index
+                                  effectiveRange: NULL];
+        }
+        NSMutableDictionary *dict = [[attributes mutableCopy] autorelease];
+        [dict addEntriesFromDictionary: tmpAttrs];
+        attributes = dict;
+    }
+    return attributes;
+}
+
 - (void) drawUnderlineForGlyphRange: (NSRange) glyphRange
                       underlineType: (NSInteger) underlineVal
                      baselineOffset: (CGFloat) baselineOffset
@@ -2161,31 +2187,7 @@ static void _strokeLines(CGPathRef path, CGFloat lineWidth, CGLineCap lineCap,
         CGPathAddLineToPoint(path, NULL, fill.origin.x + width, fill.origin.y);
     }
 
-    NSDictionary *attributes =
-            [_textStorage attributesAtIndex: characterRange.location
-                             effectiveRange: NULL];
-    // Don't forget the temporary attributes
-    NSDictionary *tmpAttrs =
-            [self temporaryAttributesAtCharacterIndex: characterRange.location
-                                       effectiveRange: NULL];
-    if ([tmpAttrs count] > 0) {
-        BOOL checkTemporaryAttributesUsage = [_delegate
-                respondsToSelector: @selector
-                (layoutManager:
-                        shouldUseTemporaryAttributes:forDrawingToScreen
-                                                    :atCharacterIndex
-                                                    :effectiveRange:)];
-        if (checkTemporaryAttributesUsage) {
-            tmpAttrs = [_delegate layoutManager: self
-                    shouldUseTemporaryAttributes: tmpAttrs
-                              forDrawingToScreen: _UIFoundationCurrentContextIsDrawingToScreen()
-                                atCharacterIndex: characterRange.location
-                                  effectiveRange: NULL];
-        }
-        NSMutableDictionary *dict = [[attributes mutableCopy] autorelease];
-        [dict addEntriesFromDictionary: tmpAttrs];
-        attributes = dict;
-    }
+    NSDictionary *attributes = [self _decorationAttributesAtCharacterIndex: characterRange.location];
 
     NSColor *underlineColor =
             [attributes objectForKey: NSUnderlineColorAttributeName];
@@ -2272,16 +2274,18 @@ static void _strokeLines(CGPathRef path, CGFloat lineWidth, CGLineCap lineCap,
         CGPathAddLineToPoint(path, NULL, fill.origin.x + width, fill.origin.y);
     }
 
-    NSDictionary *attributes =
-            [_textStorage attributesAtIndex: characterRange.location
-                             effectiveRange: NULL];
-    NSColor *underlineColor =
-            [attributes objectForKey: NSUnderlineColorAttributeName];
-    if (underlineColor == nil) {
-        underlineColor =
-                _UIFoundationTextColorForRole(_UIFoundationTextColorRoleText);
+    NSDictionary *attributes = [self _decorationAttributesAtCharacterIndex: characterRange.location];
+    NSColor *strikethroughColor =
+            [attributes objectForKey: NSStrikethroughColorAttributeName];
+    if (strikethroughColor == nil) {
+        strikethroughColor =
+                [attributes objectForKey: NSForegroundColorAttributeName];
+        if (strikethroughColor == nil) {
+            strikethroughColor = _UIFoundationTextColorForRole(
+                    _UIFoundationTextColorRoleText);
+        }
     }
-    [underlineColor set];
+    [strikethroughColor set];
     _strokeLines(path, lineWidth, kCGLineCapSquare, lineDash, lineDashCount);
     CGPathRelease(path);
 }
@@ -2416,13 +2420,6 @@ static void _strokeLines(CGPathRef path, CGFloat lineWidth, CGLineCap lineCap,
         }
 
         if (strikeThru) {
-            // Make sure we've got a good strikeThru color
-            NSColor *strikeThruColor = [attributes
-                    objectForKey: NSStrikethroughColorAttributeName];
-            if (strikeThruColor == nil) {
-                strikeThruColor = _UIFoundationTextColorForRole(
-                        _UIFoundationTextColorRoleText);
-            }
             [self strikethroughGlyphRange: glyphRange
                          strikethroughType: NSUnderlineStyleThick
                           lineFragmentRect: lineRect
