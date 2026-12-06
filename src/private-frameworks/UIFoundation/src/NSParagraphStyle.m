@@ -18,6 +18,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 #import "UIFoundation-ExtraIvars.h"
+#include <math.h>
 #include <stdio.h>
 #import <Foundation/NSKeyedArchiver.h>
 #import <Foundation/NSLocale.h>
@@ -451,6 +452,33 @@ static inline id mutableCopyWithZone(NSParagraphStyle *self, NSZone *zone) {
              [UIF_EXTRA_NSParagraphStyle(self)->_textBlocks isEqual: UIF_EXTRA_NSParagraphStyle(other)->_textBlocks]) &&
             (UIF_EXTRA_NSParagraphStyle(self)->_textLists == UIF_EXTRA_NSParagraphStyle(other)->_textLists ||
              [UIF_EXTRA_NSParagraphStyle(self)->_textLists isEqual: UIF_EXTRA_NSParagraphStyle(other)->_textLists]));
+}
+
+// Equal paragraph styles must hash equal, so -hash reads only fields that -isEqual: compares, and reduces the floating
+// point ones to whole numbers (0.0 and -0.0 compare equal and must not hash apart). Close styles may collide.
+static NSUInteger UIFHashCombine(NSUInteger seed, NSUInteger value) {
+    return seed * 31 + value;
+}
+
+static NSUInteger UIFHashCGFloat(CGFloat value) {
+    if (!(fabs(value) < 2.0e8)) {
+        return 0;
+    }
+    return (NSUInteger) (NSInteger) (value * 8);
+}
+
+- (NSUInteger) hash {
+    NSUInteger hash = (NSUInteger) UIF_EXTRA_NSParagraphStyle(self)->_alignment;
+    hash = UIFHashCombine(hash, (NSUInteger) UIF_EXTRA_NSParagraphStyle(self)->_lineBreakMode);
+    hash = UIFHashCombine(hash, (NSUInteger) UIF_EXTRA_NSParagraphStyle(self)->_writingDirection);
+    hash = UIFHashCombine(hash, UIFHashCGFloat(UIF_EXTRA_NSParagraphStyle(self)->_firstLineHeadIndent));
+    hash = UIFHashCombine(hash, UIFHashCGFloat(UIF_EXTRA_NSParagraphStyle(self)->_headIndent));
+    hash = UIFHashCombine(hash, UIFHashCGFloat(UIF_EXTRA_NSParagraphStyle(self)->_tailIndent));
+    hash = UIFHashCombine(hash, UIFHashCGFloat(UIF_EXTRA_NSParagraphStyle(self)->_lineSpacing));
+    hash = UIFHashCombine(hash, UIFHashCGFloat(UIF_EXTRA_NSParagraphStyle(self)->_paragraphSpacing));
+    hash = UIFHashCombine(hash, UIFHashCGFloat(UIF_EXTRA_NSParagraphStyle(self)->_lineHeightMultiple));
+    hash = UIFHashCombine(hash, [UIF_EXTRA_NSParagraphStyle(self)->_tabStops count]);
+    return hash;
 }
 
 - (NSString *) description {
