@@ -140,23 +140,14 @@ static void updateDelegateObservation(NSTextStorage *self, id delegate, BOOL add
     _beginEditing++;
 }
 
-// Edits made while the edits are processed are merged into the edited range
-// instead of starting another round while _beginEditing is raised. An
-// observer or a subclass that raises must not leave it raised: the storage
-// would then never process an edit again.
-static void processEditingOnce(NSTextStorage *self) {
-    self->_beginEditing++;
-    @try {
-        [self processEditing];
-    } @finally {
-        self->_beginEditing--;
-    }
-}
-
 - (void) endEditing {
     _beginEditing--;
-    if (_beginEditing == 0)
-        processEditingOnce(self);
+    if (_beginEditing == 0) {
+        // Prevent any change to trigger more notification
+        _beginEditing++;
+        [self processEditing];
+        _beginEditing--;
+    }
 }
 
 - (NSRange) invalidatedRange {
@@ -201,7 +192,11 @@ static void processEditingOnce(NSTextStorage *self) {
         _changeInLength = delta;
         range.length += delta;
         NS_EXTRA(NSTextStorage, self)->_editedRange = range;
-        processEditingOnce(self);
+
+        // Prevent any change to trigger more notification
+        _beginEditing++;
+        [self processEditing];
+        _beginEditing--;
     } else {
         _editedMask |= editedMask;
         _changeInLength += delta;

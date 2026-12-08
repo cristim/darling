@@ -1,10 +1,10 @@
 // Copyright (C) 2026 Lubos Dolezel
 //
-// An observer of NSTextStorageDidProcessEditingNotification that raises
-// propagates its exception out of the edit (or of -endEditing) to the caller,
-// and the storage keeps processing the edits made afterwards: each later
-// edit, batched or not, posts the notifications again with its own edited
-// range. No display needed. MRC.
+// When an observer of NSTextStorageDidProcessEditingNotification raises, the
+// exception propagates out of the edit (or -endEditing) and the storage stays
+// in editing mode: a subsequent plain or batched edit remains buffered until
+// one extra -endEditing closes the interrupted edit, after which plain edits
+// process normally again. Matches macOS 26.7.3 and Mac OS X 10.14.4. MRC.
 #import <AppKit/AppKit.h>
 #include <stdio.h>
 
@@ -34,50 +34,61 @@ static int failures;
 }
 @end
 
-static BOOL raises(void (^block)(void)) {
-    @try {
-        block();
-    } @catch (NSException *exception) {
-        return [[exception name] isEqualToString: @"TestObserverException"];
-    }
-    return NO;
+static void checkRecoverySequence(NSTextStorage *storage, Observer *observer, const char *label) {
+    int before = observer->processed;
+
+    [storage replaceCharactersInRange: NSMakeRange(0, 1) withString: @"H"];
+    CHECK(observer->processed == before, "plain edit after exception stays buffered");
+
+    [storage beginEditing];
+    [storage replaceCharactersInRange: NSMakeRange(6, 5) withString: @"there"];
+    [storage endEditing];
+    CHECK(observer->processed == before, "batch after exception stays buffered");
+
+    [storage endEditing];
+    CHECK(observer->processed == before + 1, "one extra endEditing processes buffered edits");
+
+    observer->lastRange = NSMakeRange(NSNotFound, 0);
+    [storage replaceCharactersInRange: NSMakeRange(0, 1) withString: @"J"];
+    CHECK(observer->processed == before + 2, "plain edit after recovery is processed");
+    CHECK(NSEqualRanges(observer->lastRange, NSMakeRange(0, 1)), label);
 }
 
 int main(void) {
-    @autoreleasepool {
-        NSTextStorage *storage = [[NSTextStorage alloc] initWithString: @"Hello world"];
-        Observer *observer = [[Observer alloc] init];
-        [[NSNotificationCenter defaultCenter] addObserver: observer selector: @selector(didProcess:)
-                                                     name: NSTextStorageDidProcessEditingNotification object: storage];
+    NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+    NSTextStorage *storage = [[NSTextStorage alloc] initWithString: @"Hello world"];
+    Observer *observer = [[Observer alloc] init];
+    [[NSNotificationCenter defaultCenter] addObserver: observer
+                                             selector: @selector(didProcess:)
+                                                 name: NSTextStorageDidProcessEditingNotification
+                                               object: storage];
 
-        observer->raiseNext = YES;
-        CHECK(raises(^{ [storage replaceCharactersInRange: NSMakeRange(0, 1) withString: @"J"]; }),
-              "an observer's exception leaves a single edit");
-        int before = observer->processed;
-        [storage replaceCharactersInRange: NSMakeRange(0, 1) withString: @"H"];
-        CHECK(observer->processed == before + 1, "an edit after it is processed");
-
-        observer->raiseNext = YES;
-        CHECK(raises(^{
-            [storage beginEditing];
-            [storage replaceCharactersInRange: NSMakeRange(0, 1) withString: @"J"];
-            [storage endEditing];
-        }), "an observer's exception leaves -endEditing");
-        before = observer->processed;
-        observer->lastRange = NSMakeRange(NSNotFound, 0);
-        [storage beginEditing];
-        [storage replaceCharactersInRange: NSMakeRange(6, 5) withString: @"there"];
-        [storage endEditing];
-        CHECK(observer->processed == before + 1, "a batch after it is processed");
-        CHECK(NSEqualRanges(observer->lastRange, NSMakeRange(6, 5)), "the batch after it reports its own edited range");
-        before = observer->processed;
+    BOOL caught = NO;
+    observer->raiseNext = YES;
+    @try {
         [storage replaceCharactersInRange: NSMakeRange(0, 1) withString: @"J"];
-        CHECK(observer->processed == before + 1, "a single edit after it is processed");
-
-        [[NSNotificationCenter defaultCenter] removeObserver: observer];
-        [observer release];
-        [storage release];
+    } @catch (NSException *exception) {
+        caught = [[exception name] isEqualToString: @"TestObserverException"];
     }
+    CHECK(caught, "an observer's exception leaves a single edit");
+    checkRecoverySequence(storage, observer, "plain edit after single-edit recovery reports its own edited range");
+
+    caught = NO;
+    observer->raiseNext = YES;
+    @try {
+        [storage beginEditing];
+        [storage replaceCharactersInRange: NSMakeRange(0, 1) withString: @"K"];
+        [storage endEditing];
+    } @catch (NSException *exception) {
+        caught = [[exception name] isEqualToString: @"TestObserverException"];
+    }
+    CHECK(caught, "an observer's exception leaves -endEditing");
+    checkRecoverySequence(storage, observer, "plain edit after batch-edit recovery reports its own edited range");
+
+    [[NSNotificationCenter defaultCenter] removeObserver: observer];
+    [observer release];
+    [storage release];
+    [pool release];
     printf("failures=%d\n", failures);
     return failures ? 1 : 0;
 }
