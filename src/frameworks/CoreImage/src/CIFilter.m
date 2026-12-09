@@ -172,14 +172,35 @@ static NSString *archiveKey(NSString *parameter) {
     [super dealloc];
 }
 
-+ (CIFilter *) filterWithName: (NSString *) name {
+static BOOL isCIFilterSubclass(Class cls) {
+    for (Class c = class_getSuperclass(cls); c != Nil; c = class_getSuperclass(c)) {
+        if (c == [CIFilter class]) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
+// QUIRK: +[CIFilter filterWithName:setDefaults:] is private SPI (CIFilter(CIFilterRegistryPrivate)).
+// GUESS: inferred from runtime selector observation and public +filterWithName:/-setDefaults docs;
+// not yet verified against macOS (HOLD_PENDING_MACOS_PROBE). Test: tests/src/coreimage_filter_defaults.m
++ (CIFilter *) filterWithName: (NSString *) name setDefaults: (BOOL) flag {
+    if (name == nil) {
+        return nil;
+    }
     Class filterClass = NSClassFromString(name);
-    if (filterClass == Nil || filterClass == [CIFilter class] || ![filterClass isSubclassOfClass: [CIFilter class]]) {
+    if (filterClass == Nil || !isCIFilterSubclass(filterClass)) {
         return nil;
     }
     CIFilter *filter = [[[filterClass alloc] init] autorelease];
-    [filter setDefaults];
+    if (flag) {
+        [filter setDefaults];
+    }
     return filter;
+}
+
++ (CIFilter *) filterWithName: (NSString *) name {
+    return [self filterWithName: name setDefaults: YES];
 }
 
 - (CIImage *) outputImage {
