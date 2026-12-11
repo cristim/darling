@@ -643,11 +643,16 @@ static Boolean directoryIsPackage(CFURLRef url)
 	return result;
 }
 
-// CoreFoundation answers kCFURLIsPackageKey through LaunchServices once it is loaded.
+// CoreFoundation answers kCFURLIsPackageKey through LaunchServices once it is loaded. A prefix whose
+// CoreFoundation is imported from macOS has no such hook; this LaunchServices must still load there,
+// because the imported one cannot reach launchservicesd and fails every open with -10661.
+extern __typeof__(_CFURLSetPackageProvider) _CFURLSetPackageProvider __attribute__((weak_import));
+
 __attribute__((constructor))
 static void registerPackageProvider(void)
 {
-	_CFURLSetPackageProvider(directoryIsPackage);
+	if (_CFURLSetPackageProvider != NULL)
+		_CFURLSetPackageProvider(directoryIsPackage);
 }
 
 _Nullable CFArrayRef
