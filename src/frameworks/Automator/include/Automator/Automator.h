@@ -31,6 +31,7 @@
 #import <Automator/AMRunnerController.h>
 #import <Automator/AMRunnerControllerDelegate.h>
 #import <Automator/AMRunnerState.h>
+#import <Automator/AMVariablesViewController.h>
 #import <Automator/AMWorkflowControllerDelegate.h>
 #import <Automator/AMWorkflowControllerDelegatePrivate.h>
 #import <Automator/AMWorkflowRunnerDelegate.h>

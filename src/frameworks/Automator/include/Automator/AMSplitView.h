@@ -17,8 +17,13 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#include <Foundation/Foundation.h>
+#include <AppKit/AppKit.h>
 
-@interface AMSplitView : NSObject
+@interface AMSplitView : NSSplitView
+{
+    BOOL _collapsesToRightOrBottom;
+}
+
+@property BOOL collapsesToRightOrBottom;
 
 @end
