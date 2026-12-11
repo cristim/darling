@@ -158,6 +158,34 @@ int main(int argc, char **argv) {
     kill(linked, SIGKILL);
     waitpid(linked, NULL, 0);
 
+    /* A pid file left by a server that is gone and was reaped: no such process. */
+    pid_t gone = spawnServer(prefix);
+    if (gone < 0) {
+        printf("FAIL cannot start the server to be killed\n");
+        return 1;
+    }
+    kill(gone, SIGKILL);
+    waitpid(gone, NULL, 0);
+    writePid(gone);
+    found = findInitProcess();
+    kept = access(pidPath, F_OK) == 0;
+    printf("%s dead pid: found=%d pidfile=%d\n", found == 0 && !kept ? "PASS" : "FAIL", (int)found, kept);
+    failed += !(found == 0 && !kept);
+
+    /* The pid was reused by a live process that is not a darlingserver. */
+    pid_t unrelated = fork();
+    if (unrelated == 0) {
+        for (;;)
+            pause();
+    }
+    writePid(unrelated);
+    found = findInitProcess();
+    kept = access(pidPath, F_OK) == 0;
+    printf("%s reused pid: found=%d pidfile=%d\n", found == 0 && !kept ? "PASS" : "FAIL", (int)found, kept);
+    failed += !(found == 0 && !kept);
+    kill(unrelated, SIGKILL);
+    waitpid(unrelated, NULL, 0);
+
     return failed ? 1 : 0;
 }
 """
