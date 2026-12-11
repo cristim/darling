@@ -59,6 +59,8 @@ struct AVPEMedia {
 	AVPETrackInfo *tracks;
 };
 
+#define AVPEDIAG(...) do { fprintf(stderr, "AVPEDIAG %s:%d errno=%d ", __func__, __LINE__, errno); fprintf(stderr, __VA_ARGS__); fputc('\n', stderr); } while (0)
+
 // Reads through the guest file descriptor, so any file the guest can open (inside the prefix or
 // under /Volumes/SystemRoot) is readable without translating its path for the host.
 static int media_read(void *opaque, uint8_t *buffer, int size)
@@ -68,8 +70,10 @@ static int media_read(void *opaque, uint8_t *buffer, int size)
 	do {
 		n = read(media->fd, buffer, (size_t)size);
 	} while (n < 0 && errno == EINTR);
-	if (n < 0)
+	if (n < 0) {
+		AVPEDIAG("media_read failed n=%zd size=%d", n, size);
 		return AVERROR(errno);
+	}
 	return n == 0 ? AVERROR_EOF : (int)n;
 }
 
@@ -82,6 +86,8 @@ static int64_t media_seek(void *opaque, int64_t offset, int whence)
 	if (whence != SEEK_SET && whence != SEEK_CUR && whence != SEEK_END)
 		return AVERROR(EINVAL);
 	off_t pos = lseek(media->fd, (off_t)offset, whence);
+	if (pos < 0)
+		AVPEDIAG("media_seek failed offset=%lld whence=%d", (long long)offset, whence);
 	return pos < 0 ? AVERROR(errno) : (int64_t)pos;
 }
 
@@ -202,54 +208,59 @@ static void quiet_ffmpeg_log(void)
 AVPEMedia *AVPEMediaOpen(const char *path)
 {
 	if (!path || !darling_avformat_available() || !darling_avcodec_available() || !darling_avutil_available())
-		return NULL;
+		{ AVPEDIAG("MediaOpen return NULL #1 path=%s", path ? path : "(null)"); return NULL; }
 	pthread_once(&logOnce, quiet_ffmpeg_log);
 
 	AVPEMedia *media = calloc(1, sizeof(*media));
 	if (!media)
-		return NULL;
+		{ AVPEDIAG("MediaOpen return NULL #2 path=%s", path ? path : "(null)"); return NULL; }
 	media->fd = open(path, O_RDONLY | O_CLOEXEC);
 	media->videoIndex = -1;
 	media->audioIndex = -1;
 	struct stat st;
 	if (media->fd < 0 || fstat(media->fd, &st) != 0 || !S_ISREG(st.st_mode)) {
 		AVPEMediaClose(media);
-		return NULL;
+		{ AVPEDIAG("MediaOpen return NULL #3 path=%s", path ? path : "(null)"); return NULL; }
 	}
 	media->fileSize = st.st_size;
 
 	uint8_t *buffer = av_malloc(IO_BUFFER_SIZE);
 	if (!buffer) {
 		AVPEMediaClose(media);
-		return NULL;
+		{ AVPEDIAG("MediaOpen return NULL #4 path=%s", path ? path : "(null)"); return NULL; }
 	}
 	media->io = avio_alloc_context(buffer, IO_BUFFER_SIZE, 0, media, media_read, NULL, media_seek);
 	if (!media->io) {
 		av_free(buffer);
 		AVPEMediaClose(media);
-		return NULL;
+		{ AVPEDIAG("MediaOpen return NULL #5 path=%s", path ? path : "(null)"); return NULL; }
 	}
 	media->format = avformat_alloc_context();
 	if (!media->format) {
 		AVPEMediaClose(media);
-		return NULL;
+		{ AVPEDIAG("MediaOpen return NULL #6 path=%s", path ? path : "(null)"); return NULL; }
 	}
 	media->format->pb = media->io;
 	media->format->flags |= AVFMT_FLAG_CUSTOM_IO;
 
 	// The file name only serves as a format hint: the data comes from the custom I/O. On failure
 	// the context is freed and the pointer cleared.
-	if (avformat_open_input(&media->format, path, NULL, NULL) < 0 ||
-	    avformat_find_stream_info(media->format, NULL) < 0) {
+	int diagRc = avformat_open_input(&media->format, path, NULL, NULL);
+	int diagStage = 1;
+	if (diagRc >= 0) { diagRc = avformat_find_stream_info(media->format, NULL); diagStage = 2; }
+	if (diagRc < 0) {
+		char diagText[128] = "";
+		av_strerror(diagRc, diagText, sizeof diagText);
+		AVPEDIAG("avformat stage %d failed rc=%d (%s)", diagStage, diagRc, diagText);
 		AVPEMediaClose(media);
-		return NULL;
+		{ AVPEDIAG("MediaOpen return NULL #7 path=%s", path ? path : "(null)"); return NULL; }
 	}
 
 	AVFormatContext *fmt = media->format;
 	media->tracks = calloc(fmt->nb_streams ? fmt->nb_streams : 1, sizeof(AVPETrackInfo));
 	if (!media->tracks) {
 		AVPEMediaClose(media);
-		return NULL;
+		{ AVPEDIAG("MediaOpen return NULL #8 path=%s", path ? path : "(null)"); return NULL; }
 	}
 
 	for (unsigned i = 0; i < fmt->nb_streams; i++) {
@@ -292,7 +303,9 @@ AVPEMedia *AVPEMediaOpen(const char *path)
 			if (audio_source_format(par, &source)) {
 				track->codecType = source.mFormatID;
 				audio_output_format(&source, &output);
-				if (AudioConverterNew(&source, &output, &converter) == noErr) {
+				OSStatus diagAc = AudioConverterNew(&source, &output, &converter);
+				if (diagAc != noErr) AVPEDIAG("AudioConverterNew failed %d codec=%d", (int)diagAc, (int)par->codec_id);
+				if (diagAc == noErr) {
 					track->decodable = true;
 					AudioConverterDispose(converter);
 				}
@@ -1776,6 +1789,7 @@ AVPEEngine *AVPEEngineCreate(AVPEMedia *media, AVPECallbacks callbacks)
 {
 	AVPEEngine *engine = calloc(1, sizeof(*engine));
 	if (!engine) {
+		AVPEDIAG("EngineCreate calloc failed");
 		AVPEMediaClose(media);
 		return NULL;
 	}
@@ -1792,25 +1806,36 @@ AVPEEngine *AVPEEngineCreate(AVPEMedia *media, AVPECallbacks callbacks)
 	engine->seekTargetUs = 0;
 	engine->seekToken = 0;
 
-	if (media->videoIndex >= 0 && create_format_description(engine) && create_session(engine))
-		engine->hasVideo = true;
+	if (media->videoIndex >= 0) {
+		bool diagFd = create_format_description(engine);
+		bool diagSess = diagFd && create_session(engine);
+		if (!diagFd || !diagSess) AVPEDIAG("EngineCreate video setup failed: formatDescription=%d session=%d (continues without video)", diagFd, diagSess);
+		if (diagFd && diagSess)
+			engine->hasVideo = true;
+	}
 	engine->hasAudio = media->audioIndex >= 0;
 	engine->audio.owner = !engine->hasVideo;
 
-	if (pthread_create(&engine->demuxThread, NULL, demux_main, engine) != 0) {
+	int diag_demux = pthread_create(&engine->demuxThread, NULL, demux_main, engine);
+	if (diag_demux != 0) {
+		AVPEDIAG("pthread_create demux failed rc=%d", diag_demux);
 		AVPEEngineDestroy(engine);
 		return NULL;
 	}
 	engine->demuxStarted = true;
 	if (engine->hasVideo) {
-		if (pthread_create(&engine->videoThread, NULL, video_main, engine) != 0) {
+		int diag_video = pthread_create(&engine->videoThread, NULL, video_main, engine);
+	if (diag_video != 0) {
+		AVPEDIAG("pthread_create video failed rc=%d", diag_video);
 			AVPEEngineDestroy(engine);
 			return NULL;
 		}
 		engine->videoStarted = true;
 	}
 	if (engine->hasAudio) {
-		if (pthread_create(&engine->audioThread, NULL, audio_main, engine) != 0) {
+		int diag_audio = pthread_create(&engine->audioThread, NULL, audio_main, engine);
+	if (diag_audio != 0) {
+		AVPEDIAG("pthread_create audio failed rc=%d", diag_audio);
 			AVPEEngineDestroy(engine);
 			return NULL;
 		}

@@ -319,6 +319,7 @@ static void engineStarted(void *context)
     [self updateVolume];
     [self updateAudioTimePitchAlgorithm];
     if (!engine) {
+        fprintf(stderr, "AVPEDIAG replaceItem: engine NULL: url=%s isPlayable=%d isFile=%d asset=%s\n", assetURL ? [[assetURL path] UTF8String] : "nil", assetURL ? (int)[asset isPlayable] : -1, assetURL ? (int)[assetURL isFileURL] : -1, [[asset description] UTF8String]);
         failure = [NSError errorWithDomain:AVFoundationErrorDomain code:AVPlaybackErrorFileFormatNotRecognized
                                   userInfo:@{ NSLocalizedDescriptionKey: @"Cannot Open" }];
     }
