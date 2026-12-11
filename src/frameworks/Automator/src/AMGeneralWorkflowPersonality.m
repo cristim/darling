@@ -19,6 +19,7 @@
 
 #import <Automator/AMGeneralWorkflowPersonality.h>
 #import <darling-stub-forwarding.h>
+#import <Automator/Automator.h>
 
 @implementation AMGeneralWorkflowPersonality
 

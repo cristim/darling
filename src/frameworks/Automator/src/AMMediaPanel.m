@@ -19,8 +19,11 @@
 
 #import <Automator/AMMediaPanel.h>
 #import <darling-stub-forwarding.h>
+#import "AMSupport.h"
 
 @implementation AMMediaPanel
+
+AM_STUB_SHARED_INSTANCE(sharedMediaPanel)
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {

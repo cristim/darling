@@ -19,8 +19,11 @@
 
 #import <Automator/AMConverter.h>
 #import <darling-stub-forwarding.h>
+#import "AMSupport.h"
 
 @implementation AMConverter
+
+AM_STUB_SHARED_INSTANCE(sharedConverter)
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {

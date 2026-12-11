@@ -19,8 +19,11 @@
 
 #import <Automator/AMApplicationRegistry.h>
 #import <darling-stub-forwarding.h>
+#import "AMSupport.h"
 
 @implementation AMApplicationRegistry
+
+AM_STUB_SHARED_INSTANCE(sharedApplicationRegistry)
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {

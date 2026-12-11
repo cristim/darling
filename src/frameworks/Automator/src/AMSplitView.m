@@ -22,6 +22,8 @@
 
 @implementation AMSplitView
 
+@synthesize collapsesToRightOrBottom = _collapsesToRightOrBottom;
+
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
     return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);

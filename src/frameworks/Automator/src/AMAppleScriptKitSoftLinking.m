@@ -22,6 +22,11 @@
 
 @implementation AMAppleScriptKitSoftLinking
 
++ (BOOL)isLinked
+{
+    return NO;
+}
+
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
     return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);

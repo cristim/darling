@@ -22,6 +22,24 @@
 
 @implementation AMWorkflowMetaData
 
+@synthesize personality = _personality;
+@synthesize documentSaveName = _documentSaveName;
+
+- (void)dealloc
+{
+    [_personality release];
+    [_documentSaveName release];
+    [super dealloc];
+}
+
+- (id)copyWithZone:(NSZone *)zone
+{
+    AMWorkflowMetaData *copy = [[[self class] allocWithZone: zone] init];
+    [copy setPersonality: _personality];
+    [copy setDocumentSaveName: _documentSaveName];
+    return copy;
+}
+
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
     return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);

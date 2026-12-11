@@ -19,8 +19,11 @@
 
 #import <Automator/AMSecurityHelperWindowController.h>
 #import <darling-stub-forwarding.h>
+#import "AMSupport.h"
 
 @implementation AMSecurityHelperWindowController
+
+AM_STUB_SHARED_INSTANCE(sharedWindowController)
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {

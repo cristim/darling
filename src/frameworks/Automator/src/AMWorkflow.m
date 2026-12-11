@@ -19,8 +19,82 @@
 
 #import <Automator/AMWorkflow.h>
 #import <darling-stub-forwarding.h>
+#import <Automator/AMWorkflowMetaData.h>
+#import "AMSupport.h"
 
 @implementation AMWorkflow
+
+@synthesize hasUnsavedChanges = _hasUnsavedChanges;
+@synthesize fileURL = _fileURL;
+
+- (instancetype)init
+{
+    self = [super init];
+    if (self != nil) {
+        _metaData = [[AMWorkflowMetaData alloc] init];
+    }
+    return self;
+}
+
+- (void)dealloc
+{
+    [_metaData release];
+    [_fileURL release];
+    [super dealloc];
+}
+
+- (instancetype)initWithContentsOfURL:(NSURL *)fileURL error:(NSError **)outError
+{
+    if (outError != NULL)
+        *outError = AMWorkflowFormatUnsupportedError();
+    [self release];
+    return nil;
+}
+
+- (instancetype)initWithFileWrapper:(NSFileWrapper *)fileWrapper error:(NSError **)outError
+{
+    if (outError != NULL)
+        *outError = AMWorkflowFormatUnsupportedError();
+    [self release];
+    return nil;
+}
+
+- (BOOL)writeToURL:(NSURL *)fileURL error:(NSError **)outError
+{
+    if (outError != NULL)
+        *outError = AMWorkflowFormatUnsupportedError();
+    return NO;
+}
+
+- (NSFileWrapper *)fileWrapperForWritingReturningSavedPropertyList:(id *)propertyList documentType:(NSString *)documentType originalContentsFileWrapper:(NSFileWrapper *)original error:(NSError **)outError
+{
+    if (outError != NULL)
+        *outError = AMWorkflowFormatUnsupportedError();
+    return nil;
+}
+
+- (AMWorkflowMetaData *)_workflowMetaData
+{
+    return _metaData;
+}
+
+- (void)_setWorkflowMetaData:(AMWorkflowMetaData *)metaData
+{
+    [metaData retain];
+    [_metaData release];
+    _metaData = metaData;
+}
+
+// The personality is stored in the metadata, so setting either one changes what the other reports.
+- (id)_workflowPersonality
+{
+    return [_metaData personality];
+}
+
+- (void)_setWorkflowPersonality:(id)personality
+{
+    [_metaData setPersonality: personality];
+}
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {

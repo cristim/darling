@@ -19,8 +19,53 @@
 
 #import <Automator/AMWorkflowController.h>
 #import <darling-stub-forwarding.h>
+#import <Automator/AMWorkflow.h>
+#import <Automator/AMWorkflowView.h>
 
 @implementation AMWorkflowController
+
+@synthesize workflow = _workflow;
+@synthesize delegate = _delegate;
+@synthesize runLocally = _runLocally;
+
+- (void)dealloc
+{
+    [_workflow release];
+    [self setWorkflowView: nil];
+    [super dealloc];
+}
+
+- (AMWorkflowView *)workflowView
+{
+    return _workflowView;
+}
+
+- (void)setWorkflowView:(AMWorkflowView *)view
+{
+    if (view == _workflowView)
+        return;
+    if ([_workflowView workflowController] == self)
+        [_workflowView setWorkflowController: nil];
+    [_workflowView release];
+    _workflowView = [view retain];
+    [_workflowView setWorkflowController: self];
+}
+
+// There is no workflow engine, so a workflow never runs.
+- (BOOL)canRun
+{
+    return NO;
+}
+
+- (BOOL)isRunning
+{
+    return NO;
+}
+
+- (BOOL)isPaused
+{
+    return NO;
+}
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
