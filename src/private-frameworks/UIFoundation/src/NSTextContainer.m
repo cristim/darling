@@ -26,6 +26,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 #import "NSTypesetter_concrete.h"
 #import <objc/runtime.h>
 #import "NSTextContainer-Private.h"
+#import "NSTypesetter_concrete.h"
 
 static const CGFloat NSTextContainerDefaultLineFragmentPadding = 5.0;
 
