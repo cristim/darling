@@ -6649,6 +6649,41 @@
 			<key>UTTypeConformsTo</key>
 			<string>com.apple.device</string>
 			<key>UTTypeDescription</key>
+			<string>Apple Vision Pro</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.apple.visionpro</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>com.apple.device-model-code</key>
+				<array>
+					<string>RealityDevice</string>
+					<string>RealityDevice14,1</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>com.apple.ios-device</string>
+				<string>public.speaker</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>HomePod</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.apple.homepod</string>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<string>public.device</string>
+			<key>UTTypeDescription</key>
+			<string>Speaker</string>
+			<key>UTTypeIdentifier</key>
+			<string>public.speaker</string>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<string>com.apple.device</string>
+			<key>UTTypeDescription</key>
 			<string>AirPort Express</string>
 			<key>UTTypeIconFile</key>
 			<string>com.apple.airport-express.icns</string>
