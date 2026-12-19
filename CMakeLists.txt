@@ -481,6 +481,28 @@ InstallSymlink(/usr/share/zoneinfo ${CMAKE_INSTALL_PREFIX}/libexec/darling/priva
 
 install(DIRECTORY DESTINATION libexec/darling/Library/Preferences)
 
+# The in-prefix SDK, so clang inside a guest has one under CommandLineTools.
+# The tree's SDK is mostly relative symlinks into the source tree, which would
+# dangle once installed, so links are followed (cp -L); the generated headers of
+# the build directory are laid over the copy. Links whose targets are missing
+# (uninitialised submodules) are skipped by cp and reported.
+set(DARLING_CLT_SDK_SRC "Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk")
+set(DARLING_CLT_SDKS "${CMAKE_INSTALL_PREFIX}/libexec/darling/Library/Developer/CommandLineTools/SDKs")
+install(CODE "
+	set(_dst \"\$ENV{DESTDIR}${DARLING_CLT_SDKS}/MacOSX.sdk\")
+	file(MAKE_DIRECTORY \"\${_dst}\")
+	foreach(_src \"${CMAKE_SOURCE_DIR}/${DARLING_CLT_SDK_SRC}\" \"${CMAKE_BINARY_DIR}/${DARLING_CLT_SDK_SRC}\")
+		if (IS_DIRECTORY \"\${_src}\")
+			execute_process(COMMAND cp -RLf \"\${_src}/.\" \"\${_dst}\" RESULT_VARIABLE _rc ERROR_VARIABLE _err)
+			if (_rc)
+				message(WARNING \"some SDK entries in \${_src} were skipped:\\n\${_err}\")
+			endif()
+		endif()
+	endforeach()
+")
+InstallSymlink("MacOSX.sdk" "${CMAKE_INSTALL_PREFIX}/libexec/darling/Library/Developer/CommandLineTools/SDKs/MacOSX14.5.sdk")
+InstallSymlink("MacOSX.sdk" "${CMAKE_INSTALL_PREFIX}/libexec/darling/Library/Developer/CommandLineTools/SDKs/MacOSX14.sdk")
+
 if(NOT DEBIAN_PACKAGING)
 	# only for direct installs; staged (DESTDIR) installs are packaging and must not touch running instances
 	# a container left running would keep using the files being replaced
