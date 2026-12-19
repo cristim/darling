@@ -38,25 +38,21 @@
 
 + (NLEmbedding *)wordEmbeddingForLanguage:(NLLanguage)language
 {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector(_cmd), [self class]);
     return nil;
 }
 
 + (NLEmbedding *)wordEmbeddingForLanguage:(NLLanguage)language revision:(NSUInteger)revision
 {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector(_cmd), [self class]);
     return nil;
 }
 
 + (NLEmbedding *)sentenceEmbeddingForLanguage:(NLLanguage)language
 {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector(_cmd), [self class]);
     return nil;
 }
 
 + (NLEmbedding *)sentenceEmbeddingForLanguage:(NLLanguage)language revision:(NSUInteger)revision
 {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector(_cmd), [self class]);
     return nil;
 }
 

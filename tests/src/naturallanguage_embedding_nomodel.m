@@ -41,6 +41,18 @@ int main(void)
 			CHECK(![NLEmbedding writeEmbeddingForDictionary:@{} language:nil revision:1 toURL:url error:NULL],
 			      "writeEmbedding accepts a NULL error");
 		}
+		if (HAS(NLEmbedding.class, wordEmbeddingForLanguage:)) {
+			CHECK([NLEmbedding wordEmbeddingForLanguage:NLLanguageEnglish] == nil, "wordEmbedding is nil");
+			CHECK([NLEmbedding wordEmbeddingForLanguage:nil] == nil, "wordEmbedding for nil is nil");
+		}
+		if (HAS(NLEmbedding.class, wordEmbeddingForLanguage:revision:))
+			CHECK([NLEmbedding wordEmbeddingForLanguage:NLLanguageEnglish revision:1] == nil, "wordEmbedding with revision is nil");
+		if (HAS(NLEmbedding.class, sentenceEmbeddingForLanguage:)) {
+			CHECK([NLEmbedding sentenceEmbeddingForLanguage:NLLanguageEnglish] == nil, "sentenceEmbedding is nil");
+			CHECK([NLEmbedding sentenceEmbeddingForLanguage:nil] == nil, "sentenceEmbedding for nil is nil");
+		}
+		if (HAS(NLEmbedding.class, sentenceEmbeddingForLanguage:revision:))
+			CHECK([NLEmbedding sentenceEmbeddingForLanguage:NLLanguageEnglish revision:1] == nil, "sentenceEmbedding with revision is nil");
 		if (HAS(NLEmbedding.class, supportedRevisionsForLanguage:))
 			CHECK([[NLEmbedding supportedRevisionsForLanguage:NLLanguageEnglish] count] == 0, "no supported revisions");
 		if (HAS(NLEmbedding.class, supportedSentenceEmbeddingRevisionsForLanguage:))
