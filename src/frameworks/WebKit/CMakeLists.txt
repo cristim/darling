@@ -13,9 +13,11 @@ generate_sdk_framework(WebKit
 )
 
 add_framework(WebKit
+    IOSSUPPORT_ALIAS
     FAT
     CURRENT_VERSION
     VERSION ${FRAMEWORK_VERSION}
+    LINK_FLAGS "-Wl,-reexport_library,${CMAKE_BINARY_DIR}/src/external/objc4/runtime/libobjc.A.dylib"
 
     SOURCES
         src/WebKit.m
@@ -53,6 +55,7 @@ add_framework(WebKit
         src/WebView.m
         src/WebDownload.m
         src/WebHistory.m
+        src/WebHistoryItem.m
         src/WebPolicyDelegate.m
         src/WebScriptObject.m
         src/WKCustomProtocolLoader.m
@@ -139,8 +142,6 @@ add_framework(WebKit
         src/WKTextInputWindowController.m
         src/WKTypeRefWrapper.m
         src/WKURLSchemeTaskImpl.m
-        src/WKUserContentController.m
-        src/WKUserScript.m
         src/WKViewData.m
         src/WKView.m
         src/WKViewLayoutStrategy.m
@@ -160,7 +161,8 @@ add_framework(WebKit
         src/WKWebsiteDataRecord.m
         src/WKWebsiteDataStore.m
         src/WKWebView.m
-        src/WKWebViewConfiguration.m
+        src/dwb-siblings.m
+        src/dwb_client.c
         src/WKWindowFeatures.m
 
     DEPENDENCIES
@@ -168,4 +170,11 @@ add_framework(WebKit
         objc
         Foundation
         CFNetwork
+        # The guest is a view: an NSView subclass that blits frames
+        # through an NSBitmapImageRep and names NSDeviceRGBColorSpace.
+        # Without AppKit the framework compiles and then fails to link on
+        # exactly those three symbols, which is what its first real build
+        # did. Same idiom as Automator, which also uses NSView.
+        AppKit
+        CoreGraphics
 )

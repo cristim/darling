@@ -50,6 +50,7 @@
 	})
 
 void elfcalls_make(struct elf_calls* calls);
+uintptr_t __darling_arm64_tsd_slot_offset(void);
 
 static struct elf_calls _elfcalls;
 
@@ -69,7 +70,11 @@ void FUNCTION_NAME(const char* filepath, struct load_results* lr)
 	char kernfd[12];
 	char __user* elfcalls_user;
 	char elfcalls[27];
-	char __user* applep_contents[4];
+	char __user* elfcalls_size_user;
+	char elfcalls_size[sizeof("elf_calls_size=") + 2 * sizeof(size_t)];
+	char __user* tsd_slot_user;
+	char tsd_slot[48] = {0};
+	char __user* applep_contents[6];
 
 #define user_long_count(_val) (((_val) + (sizeof(user_long_t) - 1)) / sizeof(user_long_t))
 
@@ -102,6 +107,20 @@ void FUNCTION_NAME(const char* filepath, struct load_results* lr)
 		{
 			// already a host or special path
 		}
+		else if (lr->executable_path_is_host_path)
+		{
+			// A host path outside the prefix (e.g. an app on another mounted volume): Darwin
+			// processes see the host's root under SYSTEM_ROOT. Without this, dyld and
+			// CFBundle get a path that doesn't exist inside the container, so e.g.
+			// CFBundleGetMainBundle() fails and apps can't find their Info.plist or nibs.
+			if (exepath_len + sizeof(SYSTEM_ROOT) > sizeof(executable_buf))
+			{
+				fprintf(stderr, "File path was too big\n");
+				exit(1);
+			}
+			memmove(executable_buf + sizeof(SYSTEM_ROOT) - 1, executable_path, exepath_len + 1);
+			memcpy(executable_buf, SYSTEM_ROOT, sizeof(SYSTEM_ROOT) - 1);
+		}
 		else
 		{
 			// Container paths (e.g. #!/usr/bin/perl) matching root_path are already
@@ -121,7 +140,7 @@ void FUNCTION_NAME(const char* filepath, struct load_results* lr)
 	// `envc`-count pointers for env vars (+1 for NULL)
 	// `sizeof(applep_contents) / sizeof(*applep_contents)`-count pointers for applep arguments (already includes NULL)
 	// space for exepath, kernfd, and elfcalls
-	sp -= 1 + 1 + (lr->argc + 1) + (lr->envc + 1) + (sizeof(applep_contents) / sizeof(*applep_contents)) + user_long_count(exepath_len + sizeof(EXECUTABLE_PATH) + sizeof(kernfd) + sizeof(elfcalls));
+	sp -= 1 + 1 + (lr->argc + 1) + (lr->envc + 1) + (sizeof(applep_contents) / sizeof(*applep_contents)) + user_long_count(exepath_len + sizeof(EXECUTABLE_PATH) + sizeof(kernfd) + sizeof(elfcalls) + sizeof(elfcalls_size) + sizeof(tsd_slot));
 
 	exepath_user = (char __user*) lr->stack_top - exepath_len - sizeof(EXECUTABLE_PATH);
 	memcpy(exepath_user, EXECUTABLE_PATH, sizeof(EXECUTABLE_PATH)-1);
@@ -141,10 +160,23 @@ void FUNCTION_NAME(const char* filepath, struct load_results* lr)
 	elfcalls_user = kernfd_user - sizeof(elfcalls);
 	memcpy(elfcalls_user, elfcalls, sizeof(elfcalls));
 
+	// Optional metadata outside the historical callback table layout. Consumers
+	// can check its hexadecimal byte size before accessing appended callbacks.
+	snprintf(elfcalls_size, sizeof(elfcalls_size), "elf_calls_size=%zx", sizeof(_elfcalls));
+	elfcalls_size_user = elfcalls_user - sizeof(elfcalls_size);
+	memcpy(elfcalls_size_user, elfcalls_size, sizeof(elfcalls_size));
+
+	snprintf(tsd_slot, sizeof(tsd_slot), "darling_tsd_slot_offset=%lx",
+	         (unsigned long)__darling_arm64_tsd_slot_offset());
+	tsd_slot_user = elfcalls_size_user - sizeof(tsd_slot);
+	memcpy(tsd_slot_user, tsd_slot, sizeof(tsd_slot));
+
 	applep_contents[0] = exepath_user;
 	applep_contents[1] = kernfd_user;
 	applep_contents[2] = elfcalls_user;
-	applep_contents[3] = NULL;
+	applep_contents[3] = elfcalls_size_user;
+	applep_contents[4] = tsd_slot_user;
+	applep_contents[5] = NULL;
 
 	lr->stack_top = (unsigned long) sp;
 
