@@ -71,9 +71,10 @@ HOST="$HOST_OUT/fex_host"
 for f in macho_map gmem binder; do
 	clang -arch arm64 -O2 -Wall -Wextra -Werror -fno-builtin -fno-stack-protector -ffreestanding -I"$MLDR" -I"$REPO/src/startup/mldr" -c "$MLDR/$f.c" -o "$HOST_OUT/$f.o"
 done
+clang -arch arm64 -O2 -Wall -Wextra -Werror -I"$MLDR" -c "$MLDR/guest_sys.c" -o "$HOST_OUT/guest_sys.o"
 # FLAGS holds quoted defines (-DINLINE="static inline") as cmake wrote them for ninja: it needs eval
 # shellcheck disable=SC2086
-eval c++ "$FLAGS" -I'"$MLDR"' -Wno-unused-parameter -fno-color-diagnostics -o '"$HOST"' '"$HOST_SRC"' '"$HOST_OUT/macho_map.o"' '"$HOST_OUT/gmem.o"' '"$HOST_OUT/binder.o"' '"$OUT/msun_cephes_shim.o"' $LIBS '"$OUT/libmsun_f128.a"' '"$B/External/SoftFloat-3e/libsoftfloat_3e.a"' 2>"$HOST_OUT/host-build.log" || { cat "$HOST_OUT/host-build.log"; exit 1; }
+eval c++ "$FLAGS" -I'"$MLDR"' -Wno-unused-parameter -fno-color-diagnostics -o '"$HOST"' '"$HOST_SRC"' '"$HOST_OUT/macho_map.o"' '"$HOST_OUT/gmem.o"' '"$HOST_OUT/binder.o"' '"$HOST_OUT/guest_sys.o"' '"$OUT/msun_cephes_shim.o"' $LIBS '"$OUT/libmsun_f128.a"' '"$B/External/SoftFloat-3e/libsoftfloat_3e.a"' 2>"$HOST_OUT/host-build.log" || { cat "$HOST_OUT/host-build.log"; exit 1; }
 if nm "$HOST" 2>/dev/null | grep -q 'cephes_f128_'; then echo "FAIL: $HOST must not link cephes_f128_" >&2; exit 1; fi
 codesign -s - -f "$HOST"
 file "$HOST" | grep -q arm64 || { echo "FAIL: host is not arm64"; exit 1; }
