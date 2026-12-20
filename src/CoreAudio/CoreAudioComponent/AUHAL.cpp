@@ -18,6 +18,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 #include "AUHAL.h"
+#include <CoreAudio/HostTime.h>
 #include <iostream>
 
 #pragma GCC visibility push(default)
@@ -40,6 +41,16 @@ AUHAL::AUHAL(AudioComponentInstance inInstance, bool supportRecording)
 AUHAL::~AUHAL()
 {
 	Stop();
+	if (m_outputProcID)
+	{
+		AudioDeviceDestroyIOProcID(m_outputDevice, m_outputProcID);
+		m_outputProcID = 0;
+	}
+	if (m_inputProcID)
+	{
+		AudioDeviceDestroyIOProcID(m_inputDevice, m_inputProcID);
+		m_inputProcID = 0;
+	}
 }
 
 bool AUHAL::CanScheduleParameters() const
@@ -49,7 +60,60 @@ bool AUHAL::CanScheduleParameters() const
 
 bool AUHAL::StreamFormatWritable(AudioUnitScope scope, AudioUnitElement element)
 {
-	return !m_running && IsInitialized();
+	return !m_running;
+}
+
+bool AUHAL::ValidFormat(AudioUnitScope inScope, AudioUnitElement inElement, const CAStreamBasicDescription & inNewFormat)
+{
+	return inNewFormat.mFormatID == kAudioFormatLinearPCM && inNewFormat.mSampleRate > 0 && inNewFormat.mChannelsPerFrame > 0;
+}
+
+UInt32 AUHAL::GetChannelLayoutTags(AudioUnitScope scope, AudioUnitElement element, AudioChannelLayoutTag *outLayoutTags)
+{
+	if (scope == kAudioUnitScope_Input)
+	{
+		if (outLayoutTags)
+		{
+			outLayoutTags[0] = kAudioChannelLayoutTag_Mono;
+			outLayoutTags[1] = kAudioChannelLayoutTag_Stereo;
+		}
+		return 2;
+	}
+
+	if (outLayoutTags)
+	{
+		outLayoutTags[0] = kAudioChannelLayoutTag_Mono;
+		outLayoutTags[1] = kAudioChannelLayoutTag_Stereo;
+		outLayoutTags[2] = kAudioChannelLayoutTag_Quadraphonic;
+		outLayoutTags[3] = kAudioChannelLayoutTag_AudioUnit_5_1;
+		outLayoutTags[4] = kAudioChannelLayoutTag_AudioUnit_7_1;
+		outLayoutTags[5] = kAudioChannelLayoutTag_UseChannelDescriptions;
+	}
+	return 6;
+}
+
+UInt32 AUHAL::GetAudioChannelLayout(AudioUnitScope scope, AudioUnitElement element, AudioChannelLayout *outLayoutPtr, Boolean &outWritable)
+{
+	outWritable = true;
+	if (outLayoutPtr)
+	{
+		memset(outLayoutPtr, 0, sizeof(AudioChannelLayout));
+		outLayoutPtr->mChannelLayoutTag = m_channelLayoutTag;
+	}
+	return sizeof(AudioChannelLayout);
+}
+
+OSStatus AUHAL::SetAudioChannelLayout(AudioUnitScope scope, AudioUnitElement element, const AudioChannelLayout *inLayout)
+{
+	if (inLayout)
+		m_channelLayoutTag = inLayout->mChannelLayoutTag;
+	return noErr;
+}
+
+OSStatus AUHAL::RemoveAudioChannelLayout(AudioUnitScope scope, AudioUnitElement element)
+{
+	m_channelLayoutTag = kAudioChannelLayoutTag_Stereo;
+	return noErr;
 }
 
 OSStatus AUHAL::Version()
@@ -62,9 +126,18 @@ OSStatus AUHAL::Render(AudioUnitRenderActionFlags& ioActionFlags, const AudioTim
 {
 	std::unique_lock<std::mutex> lk(m_dataAvailableMutex);
 
-	m_dataAvailableCV.wait(lk, [=]{ return m_dataAvailable; });
+	if (!m_dataAvailableCV.wait_for(lk, std::chrono::milliseconds(500), [=]{ return m_dataAvailable; }))
+	{
+		return kAudioUnitErr_CannotDoInCurrentContext;
+	}
 
-	AudioBufferList& abl = GetOutput(kInputBus)->GetBufferList();
+	AUIOElement* inputBus = GetOutput(kInputBus);
+	if (!inputBus)
+		return kAudioUnitErr_InvalidElement;
+
+	AudioBufferList& abl = inputBus->GetBufferList();
+	if (abl.mNumberBuffers < 1)
+		return kAudioUnitErr_CannotDoInCurrentContext;
 
 	// TODO: Prepare for non-interleaved audio
 	UInt32 howMuch = std::min<UInt32>(abl.mBuffers[0].mDataByteSize, m_bufferUsed);
@@ -82,7 +155,10 @@ OSStatus AUHAL::Start()
 	if (m_enableOutput)
 	{
 		// std::cout << "Output is enabled, starting playback\n";
-		AudioDeviceCreateIOProcID(m_outputDevice, playbackCallback, this, &m_outputProcID);
+		if (!m_outputProcID)
+		{
+			AudioDeviceCreateIOProcID(m_outputDevice, playbackCallback, this, &m_outputProcID);
+		}
 
 		// m_auhalData.open("/tmp/auhal.raw", std::ios_base::binary | std::ios_base::out);
 
@@ -92,13 +168,18 @@ OSStatus AUHAL::Start()
 	}
 	if (m_enableInput)
 	{
-		AudioDeviceCreateIOProcID(m_inputDevice, recordCallback, this, &m_inputProcID);
+		if (!m_inputProcID)
+		{
+			AudioDeviceCreateIOProcID(m_inputDevice, recordCallback, this, &m_inputProcID);
+		}
 		const CAStreamBasicDescription& desc = GetStreamFormat(kAudioUnitScope_Output, kInputBus);
 		AudioDeviceSetProperty(m_inputDevice, nullptr, 0, true, kAudioDevicePropertyStreamFormat, sizeof(AudioStreamBasicDescription), &desc);
 		AudioDeviceStart(m_inputDevice, m_inputProcID);
 	}
 
 	m_running = m_enableOutput || m_enableInput;
+	if (m_running)
+		PropertyChanged(kAudioOutputUnitProperty_IsRunning, kAudioUnitScope_Global, 0);
 	return noErr;
 }
 
@@ -107,15 +188,16 @@ OSStatus AUHAL::Stop()
 	if (!m_running)
 		return noErr;
 
+	m_running = false;
+	PropertyChanged(kAudioOutputUnitProperty_IsRunning, kAudioUnitScope_Global, 0);
+
 	if (m_outputProcID)
 	{
 		AudioDeviceStop(m_outputDevice, m_outputProcID);
-		AudioDeviceDestroyIOProcID(m_outputDevice, m_outputProcID);
 	}
 	if (m_inputProcID)
 	{
 		AudioDeviceStop(m_inputDevice, m_inputProcID);
-		AudioDeviceDestroyIOProcID(m_inputDevice, m_inputProcID);
 	}
 
 	return noErr;
@@ -175,6 +257,12 @@ OSStatus AUHAL::SetProperty(AudioUnitPropertyID inID, AudioUnitScope inScope, Au
 				return kAudioUnitErr_InvalidElement;
 			return noErr;
 		}
+		case kAudioUnitProperty_RenderQuality:
+		{
+			ca_require(inDataSize == sizeof(UInt32), InvalidPropertyValue);
+			m_renderQuality = *static_cast<const UInt32*>(inData);
+			return noErr;
+		}
 	}
 	return AUBase::SetProperty(inID, inScope, inElement, inData, inDataSize);
 InvalidPropertyValue:
@@ -209,6 +297,18 @@ OSStatus AUHAL::GetPropertyInfo(AudioUnitPropertyID inID, AudioUnitScope inScope
 			outWritable = true;
 			return noErr;
 		}
+		case kAudioOutputUnitProperty_IsRunning:
+		{
+			outDataSize = sizeof(UInt32);
+			outWritable = false;
+			return noErr;
+		}
+		case kAudioUnitProperty_RenderQuality:
+		{
+			outDataSize = sizeof(UInt32);
+			outWritable = true;
+			return noErr;
+		}
 	}
 	return AUBase::GetPropertyInfo(inID, inScope, inElement, outDataSize, outWritable);
 }
@@ -228,12 +328,12 @@ OSStatus AUHAL::GetProperty(AudioUnitPropertyID inID, AudioUnitScope inScope, Au
 			if (inElement == kOutputBus)
 			{
 				UInt32 value = m_enableOutput;
-				memcpy(&outData, &value, sizeof(value));
+				memcpy(outData, &value, sizeof(value));
 			}
 			else if (inElement == kInputBus)
 			{
 				UInt32 value = m_enableInput;
-				memcpy(&outData, &value, sizeof(value));
+				memcpy(outData, &value, sizeof(value));
 			}
 			else
 				return kAudioUnitErr_InvalidElement;
@@ -251,6 +351,17 @@ OSStatus AUHAL::GetProperty(AudioUnitPropertyID inID, AudioUnitScope inScope, Au
 			}
 			else
 				return kAudioUnitErr_InvalidElement;
+			return noErr;
+		}
+		case kAudioOutputUnitProperty_IsRunning:
+		{
+			UInt32 running = m_running ? 1 : 0;
+			memcpy(outData, &running, sizeof(running));
+			return noErr;
+		}
+		case kAudioUnitProperty_RenderQuality:
+		{
+			memcpy(outData, &m_renderQuality, sizeof(m_renderQuality));
 			return noErr;
 		}
 	}
@@ -286,17 +397,65 @@ OSStatus AUHAL::doPlayback(const AudioTimeStamp* inNow, AudioBufferList* outOutp
 		return kAudioUnitErr_NoConnection;
 	}
 
+	if (!outOutputData || outOutputData->mNumberBuffers < 1)
+		return kAudioUnitErr_InvalidParameter;
+
 	OSStatus result = noErr;
 	AudioUnitRenderActionFlags flags = kAudioUnitRenderAction_PreRender;
 	const CAStreamBasicDescription& desc = GetStreamFormat(kAudioUnitScope_Input, kOutputBus);
 
-	UInt32 nFrames = outOutputData->mBuffers[0].mDataByteSize / (desc.mBytesPerFrame / outOutputData->mBuffers[0].mNumberChannels);
-	result = GetInput(kOutputBus)->PullInputWithBufferList(flags, *inNow, kOutputBus, nFrames, outOutputData);
+	UInt32 origChannels = outOutputData->mBuffers[0].mNumberChannels;
+	UInt32 origByteSize = outOutputData->mBuffers[0].mDataByteSize;
 
-	// std::cout << "Pull result: " << result << std::endl;
-	// std::cout << "Bytes: " << outOutputData->mBuffers[0].mDataByteSize << std::endl;
-	// m_auhalData.write((char*) outOutputData->mBuffers[0].mData, outOutputData->mBuffers[0].mDataByteSize);
-	// m_auhalData.flush();
+	UInt32 clientChannels = desc.mChannelsPerFrame ? desc.mChannelsPerFrame : origChannels;
+	outOutputData->mBuffers[0].mNumberChannels = clientChannels;
+
+	UInt32 nFrames = 0;
+	if (origChannels == 2 && clientChannels == 1)
+	{
+		nFrames = origByteSize / (2 * sizeof(float));
+		outOutputData->mBuffers[0].mDataByteSize = nFrames * sizeof(float);
+	}
+	else
+	{
+		nFrames = (clientChannels > 0 && sizeof(float) > 0) ? (origByteSize / (clientChannels * sizeof(float))) : 0;
+	}
+
+	if (nFrames == 0)
+		return noErr;
+
+	AUInputElement* input = GetInput(kOutputBus);
+	if (!input)
+		return kAudioUnitErr_InvalidElement;
+
+	AudioTimeStamp renderTs = {0};
+	if (inOutputTime && (inOutputTime->mFlags & kAudioTimeStampHostTimeValid))
+		renderTs = *inOutputTime;
+	else if (inNow && (inNow->mFlags & kAudioTimeStampHostTimeValid))
+		renderTs = *inNow;
+	else
+	{
+		renderTs.mFlags = kAudioTimeStampHostTimeValid;
+		renderTs.mHostTime = AudioGetCurrentHostTime();
+	}
+
+	result = input->PullInputWithBufferList(flags, renderTs, kOutputBus, nFrames, outOutputData);
+
+	if (origChannels == 2 && clientChannels == 1 && result == noErr)
+	{
+		float* p = static_cast<float*>(outOutputData->mBuffers[0].mData);
+		if (p)
+		{
+			for (int i = (int)nFrames - 1; i >= 0; i--)
+			{
+				p[i * 2 + 1] = p[i];
+				p[i * 2] = p[i];
+			}
+		}
+	}
+
+	outOutputData->mBuffers[0].mDataByteSize = origByteSize;
+	outOutputData->mBuffers[0].mNumberChannels = origChannels;
 
 	return result;
 }

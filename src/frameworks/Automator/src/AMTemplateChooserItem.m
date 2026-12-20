@@ -18,17 +18,25 @@
 */
 
 #import <Automator/AMTemplateChooserItem.h>
+#import "AMStubSignature.h"
 
 @implementation AMTemplateChooserItem
 
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
++ (NSArray *)templateChooserItems
 {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+    return @[ [[[self alloc] init] autorelease] ];
 }
 
-- (void)forwardInvocation:(NSInvocation *)anInvocation
+- (NSString *)imageTitle
 {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+    return @"Workflow";
 }
+
+- (NSString *)templateDescription
+{
+    return @"Add actions to build a workflow that runs in Automator.";
+}
+
+AM_STUB_FORWARDING
 
 @end
