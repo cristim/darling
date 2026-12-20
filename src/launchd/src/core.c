@@ -459,6 +459,10 @@ static bool jobmgr_label_test(jobmgr_t jm, const char *str);
 static void jobmgr_reap_bulk(jobmgr_t jm, struct kevent *kev);
 static void jobmgr_log_stray_children(jobmgr_t jm, bool kill_strays);
 static void jobmgr_kill_stray_children(jobmgr_t jm, pid_t *p, size_t np);
+#ifdef DARLING
+static void jobmgr_reap_orphaned_children(void);
+static char stray_reap_timer;
+#endif
 static void jobmgr_remove(jobmgr_t jm);
 static void jobmgr_dispatch_all(jobmgr_t jm, bool newmounthack);
 static job_t jobmgr_init_session(jobmgr_t jm, const char *session_type, bool sflag);
@@ -1736,6 +1740,7 @@ job_new_anonymous(jobmgr_t jm, pid_t anonpid)
 		return NULL;
 	}
 
+#ifndef DARLING
 	if (anonpid >= 100000) {
 		/* The kernel current defines PID_MAX to be 99999, but that define isn't
 		 * exported.
@@ -1744,6 +1749,13 @@ job_new_anonymous(jobmgr_t jm, pid_t anonpid)
 		errno = EINVAL;
 		return NULL;
 	}
+#else
+	if (anonpid >= 4194304) {
+		launchd_syslog(LOG_WARNING, "Did PID_MAX change? Got request from PID: %d", anonpid);
+		errno = EINVAL;
+		return NULL;
+	}
+#endif
 
 	/* libproc returns the number of bytes written into the buffer upon success,
 	 * zero on failure. I'd much rather it return -1 on failure, like sysctl(3).
@@ -1996,7 +2008,7 @@ job_new_subjob(job_t j, uuid_t identifier)
 			nj->stdinpath = strdup(j->stdinpath);
 		}
 		if (j->stdoutpath) {
-			nj->stdoutpath = strdup(j->stdinpath);
+			nj->stdoutpath = strdup(j->stdoutpath);
 		}
 		if (j->stderrpath) {
 			nj->stderrpath = strdup(j->stderrpath);
@@ -4319,6 +4331,10 @@ jobmgr_callback(void *obj, struct kevent *kev)
 		} else if (kev->ident == (uintptr_t)jm) {
 			jobmgr_log(jm, LOG_DEBUG, "Shutdown timer firing.");
 			jobmgr_still_alive_with_check(jm);
+#ifdef DARLING
+		} else if (kev->ident == (uintptr_t)&stray_reap_timer) {
+			jobmgr_reap_orphaned_children();
+#endif
 		} else if (kev->ident == (uintptr_t)&jm->reboot_flags) {
 			jobmgr_do_garbage_collection(jm);
 		} else if (kev->ident == (uintptr_t)&launchd_runtime_busy_time) {
@@ -6713,6 +6729,63 @@ jobmgr_do_garbage_collection(jobmgr_t jm)
 	return jm;
 }
 
+#ifdef DARLING
+void
+jobmgr_reap_orphaned_children(void)
+{
+	/* XNU reaps a zombie whose parent died itself (P_LIST_DEADPARENT in
+	 * bsd/kern/kern_exit.c), but Linux hands it to launchd, the init of the
+	 * guest PID namespace, and launchd only waits for PIDs it has a job
+	 * for. Reap the others; a PID that a job in any job manager still holds
+	 * is left to job_reap(). proc_listpids() only returns the caller's PID
+	 * in Darling, so enumerate the namespace through /proc.
+	 */
+	DIR *dir;
+	struct dirent *de;
+	pid_t self = getpid();
+
+	if (root_jobmgr == NULL) {
+		return;
+	}
+
+	dir = opendir("/proc");
+	if (dir == NULL) {
+		jobmgr_log(root_jobmgr, LOG_DEBUG, "Unable to enumerate /proc: %d: %s", errno, strerror(errno));
+		return;
+	}
+
+	while ((de = readdir(dir)) != NULL) {
+		struct proc_bsdshortinfo proc;
+		char *end = NULL;
+		long value = strtol(de->d_name, &end, 10);
+		pid_t pid;
+		int status;
+
+		if (end == de->d_name || *end != '\0' || value <= 0) {
+			continue;
+		}
+		pid = (pid_t)value;
+
+		memset(&proc, 0, sizeof(proc));
+		if (proc_pidinfo(pid, PROC_PIDT_SHORTBSDINFO, 1, &proc, PROC_PIDT_SHORTBSDINFO_SIZE) == 0) {
+			continue;
+		}
+		if (proc.pbsi_ppid != self || proc.pbsi_status != SZOMB) {
+			continue;
+		}
+		if (jobmgr_find_by_pid_deep(root_jobmgr, pid, true) != NULL) {
+			continue;
+		}
+
+		if (waitpid(pid, &status, WNOHANG) == pid) {
+			jobmgr_log(root_jobmgr, LOG_DEBUG, "Reaped orphaned zombie child PID %u.", pid);
+		}
+	}
+
+	closedir(dir);
+}
+#endif
+
 void
 jobmgr_kill_stray_children(jobmgr_t jm, pid_t *p, size_t np)
 {
@@ -6928,6 +7001,10 @@ jobmgr_new(jobmgr_t jm, mach_port_t requestorport, mach_port_t transfer_port, bo
 	if (!bootstrapper || !bootstrapper->weird_bootstrap) {
 		if (jobmgr_assumes_zero(jmr, runtime_add_mport(jmr->jm_port, job_server)) != KERN_SUCCESS) {
 			goto out_bad;
+		}
+		if (!jm) {
+			task_set_special_port(mach_task_self(), TASK_BOOTSTRAP_PORT, jmr->jm_port);
+			task_set_special_port(mach_task_self(), TASK_BOOTSTRAP_PORT, MACH_PORT_NULL);
 		}
 	}
 
@@ -9008,7 +9085,7 @@ job_mig_register2(job_t j, name_t servicename, mach_port_t serviceport, uint64_t
 #endif
 
 	// 5641783 for the embedded hack
-#if !TARGET_OS_EMBEDDED
+#if !TARGET_OS_EMBEDDED && !defined(DARLING)
 	/*
 	 * From a per-user/session launchd's perspective, SecurityAgent (UID
 	 * 92) is a rogue application (not our UID, not root and not a child of
@@ -9026,19 +9103,25 @@ job_mig_register2(job_t j, name_t servicename, mach_port_t serviceport, uint64_t
 	ms = jobmgr_lookup_service(j->mgr, servicename, false, flags & BOOTSTRAP_PER_PID_SERVICE ? ldc->pid : 0);
 
 	if (unlikely(ms)) {
-		if (machservice_job(ms) != j) {
-			return BOOTSTRAP_NOT_PRIVILEGED;
+		job_t owner = machservice_job(ms);
+		if (owner != j) {
+			if (owner && job_active(owner)) {
+				return BOOTSTRAP_NOT_PRIVILEGED;
+			}
+			job_log(j, LOG_DEBUG, "Cleaning up orphaned Mach service registration from dead job: %s", servicename);
+			machservice_delete(owner, ms, false);
+		} else {
+			if (machservice_active(ms)) {
+				job_log(j, LOG_DEBUG, "Mach service registration failed. Already active: %s", servicename);
+				return BOOTSTRAP_SERVICE_ACTIVE;
+			}
+			if (ms->recv && (serviceport != MACH_PORT_NULL)) {
+				job_log(j, LOG_ERR, "bootstrap_register() erroneously called instead of bootstrap_check_in(). Mach service: %s", servicename);
+				return BOOTSTRAP_NOT_PRIVILEGED;
+			}
+			job_checkin(j);
+			machservice_delete(j, ms, false);
 		}
-		if (machservice_active(ms)) {
-			job_log(j, LOG_DEBUG, "Mach service registration failed. Already active: %s", servicename);
-			return BOOTSTRAP_SERVICE_ACTIVE;
-		}
-		if (ms->recv && (serviceport != MACH_PORT_NULL)) {
-			job_log(j, LOG_ERR, "bootstrap_register() erroneously called instead of bootstrap_check_in(). Mach service: %s", servicename);
-			return BOOTSTRAP_NOT_PRIVILEGED;
-		}
-		job_checkin(j);
-		machservice_delete(j, ms, false);
 	}
 
 	if (likely(serviceport != MACH_PORT_NULL)) {
@@ -11809,6 +11892,9 @@ jobmgr_init(bool sflag)
 		}
 	}
 	s_no_hang_fd = _fd(s_no_hang_fd);
+#ifdef DARLING
+	(void)jobmgr_assumes_zero_p(root_jobmgr, kevent_mod((uintptr_t)&stray_reap_timer, EVFILT_TIMER, EV_ADD, NOTE_SECONDS, 5, root_jobmgr));
+#endif
 }
 
 size_t
