@@ -26,6 +26,8 @@ static EGLDisplay display;
 
 static EGLConfig config;
 static int num_config;
+static int default_swap_interval = 1;
+static pthread_mutex_t registration_lock = PTHREAD_MUTEX_INITIALIZER;
 
 static EGLint const attribute_list[] = {
     EGL_RED_SIZE, 1,
@@ -47,6 +49,8 @@ static pthread_mutex_t g_displaysMutex = PTHREAD_MUTEX_INITIALIZER;
 struct _CGLContextObj {
     GLuint retain_count;
     pthread_mutex_t lock;
+    EGLDisplay egl_display;
+    EGLConfig egl_config;
     EGLContext egl_context;
     EGLSurface egl_surface;
     // EGL has no function for getting the current swap interval,
@@ -57,6 +61,9 @@ struct _CGLContextObj {
 struct _CGLPixelFormatObj {
     GLuint retain_count;
     CGLPixelFormatAttribute *attributes;
+    EGLDisplay egl_display;
+    EGLConfig egl_config;
+    int swap_interval;
 };
 
 static inline int attribute_has_argument(CGLPixelFormatAttribute attr) {
@@ -92,19 +99,90 @@ static int attributes_count(const CGLPixelFormatAttribute *attrs) {
 }
 
 CGLError CGLRegisterNativeDisplay(void *native_display) {
-
-    display = eglGetDisplay(native_display);
-
-    if (display == EGL_NO_DISPLAY) {
+    EGLDisplay candidate = eglGetDisplay(native_display);
+    EGLConfig candidate_config;
+    EGLint count;
+    if (candidate == EGL_NO_DISPLAY || !eglInitialize(candidate, NULL, NULL))
         return kCGLBadConnection;
-    }
-
-    eglInitialize(display, NULL, NULL);
-    eglChooseConfig(display, attribute_list, &config, 1, &num_config);
-
-    eglBindAPI(EGL_OPENGL_API);
-
+    if (!eglChooseConfig(candidate, attribute_list, &candidate_config, 1, &count) || count == 0)
+        return kCGLBadPixelFormat;
+    if (!eglBindAPI(EGL_OPENGL_API))
+        return kCGLBadState;
+    pthread_mutex_lock(&registration_lock);
+    display = candidate;
+    config = candidate_config;
+    num_config = count;
+    default_swap_interval = 1;
+    pthread_mutex_unlock(&registration_lock);
     return kCGLNoError;
+}
+
+// Explicit-platform counterpart for backends whose native handles must not be
+// interpreted using EGL's process default platform. Keep the X11 entry unchanged.
+CGLError CGLRegisterNativeDisplayForPlatform(void *native_display, unsigned int platform) {
+    if (!native_display)
+        return kCGLBadConnection;
+    EGLDisplay candidate = eglGetPlatformDisplay(platform, native_display, NULL);
+    if (candidate == EGL_NO_DISPLAY)
+        return kCGLBadConnection;
+    EGLBoolean initialized = eglInitialize(candidate, NULL, NULL);
+    if (!initialized)
+        return kCGLBadConnection;
+    CGLError error = kCGLBadConnection;
+    const EGLint attributes[] = {
+        EGL_SURFACE_TYPE, EGL_WINDOW_BIT,
+        EGL_RENDERABLE_TYPE, EGL_OPENGL_BIT,
+        EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8,
+        EGL_ALPHA_SIZE, 8,
+        EGL_NONE
+    };
+    EGLint count = 0;
+    if (!eglChooseConfig(candidate, attributes, NULL, 0, &count) || count <= 0) {
+        error = kCGLBadPixelFormat;
+        goto reject;
+    }
+    EGLConfig *configs = calloc((size_t)count, sizeof(*configs));
+    if (!configs) {
+        error = kCGLBadAlloc;
+        goto reject;
+    }
+    EGLConfig candidate_config = NULL;
+    if (eglChooseConfig(candidate, attributes, configs, count, &count)) {
+        for (EGLint i = 0; i < count; ++i) {
+            EGLint minimum_interval;
+            if (eglGetConfigAttrib(candidate, configs[i], EGL_MIN_SWAP_INTERVAL, &minimum_interval) &&
+                minimum_interval == 0) {
+                candidate_config = configs[i];
+                break;
+            }
+        }
+    }
+    free(configs);
+    if (!candidate_config) {
+        error = kCGLBadPixelFormat;
+        goto reject;
+    }
+    if (!eglBindAPI(EGL_OPENGL_API)) {
+        error = kCGLBadState;
+        goto reject;
+    }
+    // Publish only a fully initialized display/config pair. A rejected platform
+    // must not corrupt an already working backend.
+    pthread_mutex_lock(&registration_lock);
+    display = candidate;
+    config = candidate_config;
+    num_config = count;
+    // Layer animations may keep drawing while their parent is hidden. Waiting
+    // for a Wayland frame callback on an unmapped surface can block forever.
+    default_swap_interval = 0;
+    pthread_mutex_unlock(&registration_lock);
+    return kCGLNoError;
+
+reject:
+    // EGL may return an existing handle still owned by a live context, even
+    // after another backend registration changed the default display.
+    // A failed probe must not terminate that shared display.
+    return error;
 }
 
 static struct _CGLDisplay* getCGLDisplay(CGSConnectionID cid)
@@ -139,6 +217,8 @@ static struct _CGLDisplay* getCGLDisplay(CGSConnectionID cid)
 
 CGLError CGLSetSurface(CGLContextObj gl, CGSConnectionID cid, CGSWindowID wid, CGSSurfaceID sid)
 {
+    if (!gl)
+        return kCGLBadContext;
     struct _CGLDisplay* disp = getCGLDisplay(cid);
     if (!disp)
         return kCGLBadConnection;
@@ -152,33 +232,68 @@ CGLError CGLSetSurface(CGLContextObj gl, CGSConnectionID cid, CGSWindowID wid, C
     if (!window)
         return kCGLBadWindow;
 
-    gl->egl_surface = eglCreateWindowSurface(disp->display, disp->config, window, NULL);
+    gl->egl_surface = eglCreateWindowSurface(gl->egl_display, gl->egl_config, window, NULL);
     if (gl->egl_surface == EGL_NO_SURFACE)
         return kCGLBadState;
     return kCGLNoError;
 }
 
-CGLWindowRef CGLGetWindow(void *native_window) {
+// CGLWindowRef is opaque: retain the display that owns its EGL surface.
+struct _CGLWindow {
+    EGLDisplay display;
+    EGLSurface surface;
+};
 
-    EGLNativeWindowType window = (EGLNativeWindowType) native_window;
-    EGLSurface surface = eglCreateWindowSurface(display, config, window, NULL);
-
-    if (surface == EGL_NO_SURFACE) {
+static CGLWindowRef createWindow(EGLDisplay owner, EGLConfig owner_config, void *native_window) {
+    struct _CGLWindow *window = malloc(sizeof(*window));
+    if (!window)
+        return NULL;
+    window->display = owner;
+    window->surface = eglCreateWindowSurface(owner, owner_config,
+                                             (EGLNativeWindowType) native_window, NULL);
+    if (window->surface == EGL_NO_SURFACE) {
+        free(window);
         return NULL;
     }
-
-    return (CGLWindowRef) surface;
+    return window;
 }
 
-CGL_EXPORT void CGLDestroyWindow(CGLWindowRef window) {
-    eglDestroySurface(display, (EGLSurface) window);
+CGLWindowRef CGLGetWindow(void *native_window) {
+    pthread_mutex_lock(&registration_lock);
+    EGLDisplay owner = display;
+    EGLConfig owner_config = config;
+    pthread_mutex_unlock(&registration_lock);
+    return createWindow(owner, owner_config, native_window);
+}
+
+CGLWindowRef CGLGetWindowForContext(CGLContextObj context, void *native_window) {
+    if (!context)
+        return NULL;
+    return createWindow(context->egl_display, context->egl_config, native_window);
+}
+
+CGL_EXPORT void CGLDestroyWindow(CGLWindowRef ref) {
+    struct _CGLWindow *window = ref;
+    if (!window)
+        return;
+    eglDestroySurface(window->display, window->surface);
+    free(window);
 }
 
 CGL_EXPORT CGLError CGLContextMakeCurrentAndAttachToWindow(CGLContextObj context, CGLWindowRef window) {
     if (!context)
         return kCGLBadContext;
-    context->egl_surface = (EGLSurface) window;
-    return CGLSetCurrentContext(context);
+    if (!window)
+        return kCGLBadDrawable;
+    struct _CGLWindow *drawable = window;
+    if (drawable->display != context->egl_display)
+        return kCGLBadMatch;
+    EGLSurface previous_surface = context->egl_surface;
+    context->egl_surface = drawable->surface;
+    CGLError error = CGLSetCurrentContext(context);
+    if (error != kCGLNoError)
+        context->egl_surface = previous_surface;
+    return error;
 }
 
 static pthread_key_t current_context_key;
@@ -199,17 +314,70 @@ CGLContextObj CGLGetCurrentContext(void) {
 }
 
 CGLError CGLSetCurrentContext(CGLContextObj context) {
-    pthread_key_t key = get_current_context_key();
-    pthread_setspecific(key, context);
-
+    if (!eglBindAPI(EGL_OPENGL_API))
+        return kCGLBadState;
     if (context != NULL) {
         EGLSurface surface = context->egl_surface;
-        eglMakeCurrent(display, surface, surface, context->egl_context);
+        if (!eglMakeCurrent(context->egl_display, surface, surface, context->egl_context)) {
+            return kCGLBadContext;
+        }
+        pthread_setspecific(get_current_context_key(), context);
+        if (surface != EGL_NO_SURFACE && !eglSwapInterval(context->egl_display, context->swap_interval))
+            return kCGLBadValue;
     } else {
-        eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+        CGLContextObj current = CGLGetCurrentContext();
+        if (!current)
+            return kCGLNoError;
+        if (!eglMakeCurrent(current->egl_display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT))
+            return kCGLBadContext;
+        pthread_setspecific(get_current_context_key(), NULL);
     }
+    return kCGLNoError;
+}
 
-    return kCGLNoError; // FIXME
+CGLError CGLEnable(CGLContextObj ctx, CGLContextEnable pname) {
+    return kCGLNoError;
+}
+
+CGLError CGLDisable(CGLContextObj ctx, CGLContextEnable pname) {
+    return kCGLNoError;
+}
+
+CGLError CGLIsEnabled(CGLContextObj ctx, CGLContextEnable pname, GLint *enable) {
+    if (enable) *enable = 0;
+    return kCGLNoError;
+}
+
+const char *CGLErrorString(CGLError error) {
+    switch (error) {
+    case kCGLNoError: return "no error";
+    case kCGLBadAttribute: return "invalid pixel format attribute";
+    case kCGLBadProperty: return "invalid renderer property";
+    case kCGLBadPixelFormat: return "invalid pixel format";
+    case kCGLBadRendererInfo: return "invalid renderer info";
+    case kCGLBadContext: return "invalid context";
+    case kCGLBadDrawable: return "invalid drawable";
+    case kCGLBadDisplay: return "invalid display";
+    case kCGLBadState: return "invalid context state";
+    case kCGLBadValue: return "invalid numerical value";
+    case kCGLBadMatch: return "invalid share context";
+    case kCGLBadEnumeration: return "invalid enumerant";
+    case kCGLBadOffScreen: return "invalid offscreen drawable";
+    case kCGLBadFullScreen: return "invalid fullscreen drawable";
+    case kCGLBadWindow: return "invalid window";
+    case kCGLBadAddress: return "invalid pointer";
+    case kCGLBadCodeModule: return "invalid code module";
+    case kCGLBadAlloc: return "memory allocation failure";
+    case kCGLBadConnection: return "invalid CoreGraphics connection";
+    default: return "unknown error";
+    }
+}
+
+CGLError CGLTexImageIOSurface2D(CGLContextObj ctx, GLenum target, GLenum internal_format,
+                                GLsizei width, GLsizei height, GLenum format, GLenum type,
+                                void *ioSurface, GLuint plane)
+{
+    return kCGLNoError;
 }
 
 CGLError CGLSetFullScreen(CGLContextObj ctx) {
@@ -226,6 +394,11 @@ CGLError CGLChoosePixelFormat(
     CGLPixelFormatObj format = malloc(sizeof(struct _CGLPixelFormatObj));
     int count = attributes_count(attrs);
 
+    pthread_mutex_lock(&registration_lock);
+    format->egl_display = display;
+    format->egl_config = config;
+    format->swap_interval = default_swap_interval;
+    pthread_mutex_unlock(&registration_lock);
     format->retain_count = 1;
     format->attributes = malloc(sizeof(CGLPixelFormatAttribute) * count);
     for (int i = 0; i < count; i++) {
@@ -242,6 +415,11 @@ CGLError CGLClearDrawable(CGLContextObj ctx)
 {
     printf("STUB: CGLClearDrawable\n");
 
+    return kCGLNoError;
+}
+
+CGLError CGLUpdateContext(CGLContextObj ctx)
+{
     return kCGLNoError;
 }
 
@@ -305,11 +483,22 @@ GLuint CGLGetPixelFormatRetainCount(CGLPixelFormatObj pixelFormat) {
 
 CGLError CGLCreateContext(CGLPixelFormatObj pixelFormat, CGLContextObj share, CGLContextObj *resultp) {
 
+    if (resultp == NULL)
+        return kCGLBadAddress;
+    *resultp = NULL;
+
+    pthread_mutex_lock(&registration_lock);
+    EGLDisplay owner = share ? share->egl_display : (pixelFormat ? pixelFormat->egl_display : display);
+    EGLConfig owner_config = share ? share->egl_config : (pixelFormat ? pixelFormat->egl_config : config);
+    int interval = share ? share->swap_interval : (pixelFormat ? pixelFormat->swap_interval : default_swap_interval);
+    pthread_mutex_unlock(&registration_lock);
+    if (!eglBindAPI(EGL_OPENGL_API))
+        return kCGLBadState;
     EGLContext egl_share = EGL_NO_CONTEXT;
     if (share != NULL) {
         egl_share = share->egl_context;
     }
-    EGLContext egl_context = eglCreateContext(display, config, egl_share, NULL);
+    EGLContext egl_context = eglCreateContext(owner, owner_config, egl_share, NULL);
 
     if (egl_context == EGL_NO_CONTEXT) {
         return kCGLBadContext;
@@ -317,11 +506,18 @@ CGLError CGLCreateContext(CGLPixelFormatObj pixelFormat, CGLContextObj share, CG
 
     CGLContextObj context = malloc(sizeof(struct _CGLContextObj));
 
+    if (context == NULL) {
+        eglDestroyContext(owner, egl_context);
+        return kCGLBadAlloc;
+    }
+
     context->retain_count = 1;
     pthread_mutex_init(&(context->lock), NULL);
+    context->egl_display = owner;
+    context->egl_config = owner_config;
     context->egl_context = egl_context;
     context->egl_surface = NULL;
-    context->swap_interval = 1;
+    context->swap_interval = interval;
 
     *resultp = context;
 
@@ -342,19 +538,22 @@ void CGLReleaseContext(CGLContextObj context) {
         return;
     }
 
+    if (CGLGetCurrentContext() == context) {
+        // Do not free a context while EGL/TLS still identify it as current.
+        // A failed unbind leaves ownership with the caller for a later retry.
+        if (CGLSetCurrentContext(NULL) != kCGLNoError)
+            return;
+    }
+
     context->retain_count--;
 
     if (context->retain_count != 0) {
         return;
     }
 
-    if (CGLGetCurrentContext() == context) {
-        CGLSetCurrentContext(NULL);
-    }
-
     pthread_mutex_destroy(&(context->lock));
 
-    eglDestroyContext(display, context->egl_context);
+    eglDestroyContext(context->egl_display, context->egl_context);
 
     free(context);
 }
@@ -384,8 +583,11 @@ CGLError CGLUnlockContext(CGLContextObj context) {
 }
 
 CGLError CGLFlushDrawable(CGLContextObj context) {
-    eglSwapBuffers(display,context->egl_surface);
-    return kCGLNoError;
+    if (context == NULL)
+        return kCGLBadContext;
+    if (context->egl_surface == EGL_NO_SURFACE)
+        return kCGLBadDrawable;
+    return eglSwapBuffers(context->egl_display, context->egl_surface) ? kCGLNoError : kCGLBadDrawable;
 }
 
 CGLError CGLSetParameter(CGLContextObj context, CGLContextParameter parameter, const GLint *value) {
@@ -395,7 +597,11 @@ CGLError CGLSetParameter(CGLContextObj context, CGLContextParameter parameter, c
     if (parameter == kCGLCPSwapInterval)
     {
         GLint v = *value;
-        EGLBoolean success = eglSwapInterval(display, v);
+        if (!context)
+            return kCGLBadContext;
+        EGLBoolean success = EGL_TRUE;
+        if (CGLGetCurrentContext() == context && context->egl_surface != EGL_NO_SURFACE)
+            success = eglSwapInterval(context->egl_display, v);
         if (success)
             context->swap_interval = v;
         return success ? kCGLNoError : kCGLBadValue;
@@ -427,4 +633,11 @@ CGLError CGLQueryRendererInfo(unsigned long display_mask, CGLRendererInfoObj *re
 
 CGLError CGLDestroyRendererInfo(CGLRendererInfoObj rend) {
     return kCGLNoError;
+}
+
+void CGLGetVersion(GLint *majorvers, GLint *minorvers) {
+    if (majorvers)
+        *majorvers = 1;
+    if (minorvers)
+        *minorvers = 0;
 }
