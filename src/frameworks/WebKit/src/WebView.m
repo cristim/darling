@@ -1,12 +1,17 @@
 #import <WebKit/WebView.h>
 
 NSString *WebElementImageKey = @"WebElementImage";
+NSString *WebElementImageURLKey = @"WebElementImageURL";
 NSString *WebElementLinkLabelKey = @"WebElementLinkLabel";
 NSString *WebElementLinkTargetFrameKey = @"WebElementTargetFrame";
 NSString *WebElementLinkTitleKey = @"WebElementLinkTitle";
 NSString *WebElementLinkURLKey = @"WebElementLinkURL";
 
 NSString *const WebViewDidChangeSelectionNotification = @"WebViewDidChangeSelectionNotification";
+
+NSString *WebViewProgressStartedNotification = @"WebProgressStartedNotification";
+NSString *WebViewProgressEstimateChangedNotification = @"WebProgressEstimateChangedNotification";
+NSString *WebViewProgressFinishedNotification = @"WebProgressFinishedNotification";
 
 NSString *WebElementDOMNodeKey = @"WebElementDOMNode";
 NSString *WebElementFrameKey = @"WebElementFrame";

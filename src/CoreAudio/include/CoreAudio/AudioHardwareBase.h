@@ -43,6 +43,7 @@ enum
 	kAudioObjectPropertyScopeOutput         = 'outp',
 	kAudioObjectPropertyScopePlayThrough    = 'ptru',
 	kAudioObjectPropertyElementMaster       = 0,
+	kAudioObjectPropertyElementMain         = 0,
 };
 
 enum
@@ -87,6 +88,16 @@ enum
 };
 
 
+typedef AudioObjectID AudioStreamID;
+enum {
+    kAudioStreamPropertyDirection = 'sdir',
+    kAudioStreamPropertyTerminalType = 'term',
+    kAudioStreamPropertyVirtualFormat = 'sfmt',
+    kAudioStreamPropertyPhysicalFormat = 'pft ',
+    kAudioStreamPropertyAvailableVirtualFormats = 'sfma',
+    kAudioStreamPropertyAvailablePhysicalFormats = 'pfta',
+};
+
 // TODO: A lot more is missing
 
 #ifdef __cplusplus
@@ -94,4 +105,3 @@ enum
 #endif
 
 #endif /* AUDIOHARDWAREBASE_H */
-

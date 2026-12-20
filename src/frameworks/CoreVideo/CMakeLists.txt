@@ -8,6 +8,8 @@ set(DYLIB_CURRENT_VERSION "1.5.0")
 set(FRAMEWORK_VERSION "A")
 
 include_directories(BEFORE ${CMAKE_CURRENT_BINARY_DIR})
+# CVOpenGLESTexture.h uses the GL types of OpenGLES.framework's headers.
+include_directories(${CMAKE_SOURCE_DIR}/src/frameworks/OpenGLES/include)
 
 generate_sdk_framework(CoreVideo
     VERSION ${FRAMEWORK_VERSION}
@@ -22,13 +24,16 @@ add_framework(CoreVideo
     SOURCES
 	    src/constants.c
 	    src/CVPixelBuffer.c
-	    src/stubs.c
+	    src/CVMetalTexture.c
+	    src/CVOpenGLTextureCache.c
+	    src/CVOpenGLESTextureCache.c
         src/CVDisplayLink.mm
 
     DEPENDENCIES
         system
         Foundation
         CoreGraphics
+        IOSurface
+        OpenGL
         cxx
 )
-

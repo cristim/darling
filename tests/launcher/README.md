@@ -1,71 +1,49 @@
-# Launcher shutdown isolation
+<!-- Copyright (C) 2026 Lubos Dolezel -->
 
-## Prefix initialization state
+# Launcher host tests
 
-Run without root or any Darling container:
-
-```sh
-cc -Wall -Wextra -Werror -O2 tests/launcher/prefix-state.c -o /tmp/darling-prefix-state-test
-/tmp/darling-prefix-state-test
-```
-
-An empty pre-created directory is treated like an absent prefix and follows
-normal setup. A non-empty directory must contain the structural files created
-by `setupPrefix()`; otherwise the launcher fails closed instead of overwriting
-user data.
-
-## Profile selection
-
-Run without root or any Darling container:
+Run the prefix classification and named profile tests without root or a Darling
+container:
 
 ```sh
-cc -Wall -Wextra -Werror -O2 tests/launcher/profile-prefix.c -o /tmp/darling-profile-prefix-test
-/tmp/darling-profile-prefix-test
+cc -std=gnu11 -Wall -Wextra -Werror tests/launcher/prefix-state.c -o /tmp/prefix-state-test
+/tmp/prefix-state-test
+cc -std=gnu11 -Wall -Wextra -Werror tests/launcher/profile-prefix.c -o /tmp/profile-prefix-test
+/tmp/profile-prefix-test
 ```
 
-This tests the launcher's pure prefix selector. `DPREFIX` remains the explicit
-path interface. `DARLING_PROFILE=<name>` selects the isolated sibling prefix
-`~/.darling.<name>`; using both selectors or a name containing path separators
-is rejected. The harness does not create or access any prefix.
-
-## Root-mode /proc
-
-Run without root or any Darling container:
+The missing-init harness compiles the launcher startup branch with a mocked
+process scan and verifies that a live server or inspection error causes no
+prefix mutations:
 
 ```sh
-cc -Wall -Wextra -Werror -O2 tests/launcher/proc-dir.c -o /tmp/darling-proc-dir-test
-/tmp/darling-proc-dir-test
+python3 tests/launcher/test-missing-init.py src/startup/darling.c --run
 ```
 
-Non-root mode makes the prefix's `/proc` a symlink to the host procfs, and root
-mode must mount a procfs for launchd's PID namespace on a directory there. The
-root-mode launcher replaces exactly that symlink with a directory; any other
-entry, including a symlink with a different target, is left alone. The check
-runs with the invoking user's ids.
-
-## Shutdown isolation
-
-Run without root or any Darling container:
+## Modes
 
 ```sh
-cc -Wall -Wextra -Werror -O2 tests/launcher/shutdown-isolation.c -o /tmp/darling-shutdown-isolation-test
-/tmp/darling-shutdown-isolation-test
+cc -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -Isrc/startup tests/launcher/mode.c src/startup/launcher-mode.c src/startup/launcher-server.c -o /tmp/mode-test
+/tmp/mode-test
 ```
 
-This exercises the launcher's actual shutdown helpers on a private process tree.
-The target children and grandchildren ignore SIGTERM, checking the SIGKILL phase
-and preservation of process handles after reparenting. An unrelated process
-named darlingserver and the test caller must survive. A different prefix must
-fail the server identity check. The test reaps its children, including orphans.
-Linux pidfd syscalls are required; unsupported kernels fail closed.
+covers how the launcher tells it is privileged (effective uid 0, a secure exec or any capability; privileged
+without uid 0 is refused), the mode selection (a privileged launcher ignores `DARLING_NONROOT`/`DARLING_ROOTLESS`), the install
+prefix taken from the executable's path in the unprivileged modes only, the user name rules and the process
+tree walk used by the non-root shutdown, and the namespace test that makes an unprivileged launcher refuse a container started in another mode.
 
-For container integration testing, use the fixed launcher with two disposable
-prefixes. Boot both, shut down the first, check the second server PID remains
-alive and serves another request, then shut down the second. Do not run the
-historical launcher's shutdown path alongside any valuable running container.
+Manual checks in an installed Darling (not part of the automated tests):
 
-Nonroot shellspawn has a separate process tree. The launcher records its host PID
-at startup and validates its user and exact prefix socket environment before
-obtaining a shutdown target. Existing nonroot containers started by an older
-launcher lack this record and are refused rather than falling back to a global
-process-name search. Start disposable nonroot tests with the fixed launcher.
+- `DARLING_ROOTLESS=1 darling shell true` with a non-setuid `darling`, then `darling shutdown`.
+- `DARLING_NONROOT=1 darling shell true` likewise; the prefix's `/proc` is a link to `/Volumes/SystemRoot/proc`.
+- With the setuid `darling`, `DARLING_NONROOT=1 darling shell true` still runs in the root mode.
+
+## Default locale
+
+```sh
+cc -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -Isrc/startup tests/launcher/locale.c src/startup/launcher-locale.c -o /tmp/locale-test
+/tmp/locale-test
+```
+
+covers the mapping from `LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LC_TIME` and `LANG` to the `AppleLocale` and `AppleLanguages` a new prefix gets in its
+`/Library/Preferences/.GlobalPreferences.plist`, and that existing values there are never changed.

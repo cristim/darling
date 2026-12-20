@@ -1,15 +1,7 @@
 #include "AudioQueue.h"
-#include "AudioQueueBase.h"
 #include "AudioQueueOutput.h"
+#include "AudioQueueInput.h"
 #include <CarbonCore/MacErrors.h>
-#include <stdlib.h>
-#include <stdio.h>
-#include <new>
-
-static bool isStubVerbose() {
-	static const bool verbose = (getenv("STUB_VERBOSE") != nullptr);
-	return verbose;
-}
 
 OSStatus AudioQueueStart(AudioQueueRef inAQ, const AudioTimeStamp *inStartTime)
 {
@@ -58,8 +50,19 @@ OSStatus AudioQueueNewInput(const AudioStreamBasicDescription *inFormat,
 		CFStringRef inCallbackRunLoopMode, UInt32 inFlags,
 		AudioQueueRef *outAQ)
 {
-	*outAQ = nullptr;
-	return unimpErr;
+	return AudioQueueInput::create(inFormat, inCallbackProc, inUserData, inCallbackRunLoop,
+			inCallbackRunLoopMode, nullptr, nullptr, (AudioQueueInput**) outAQ);
+}
+
+OSStatus AudioQueueNewInputWithDispatchQueue(AudioQueueRef *outAQ,
+		const AudioStreamBasicDescription *inFormat, UInt32 inFlags,
+		dispatch_queue_t inCallbackDispatchQueue,
+		AudioQueueInputCallbackBlock inCallbackBlock)
+{
+	if (!inCallbackDispatchQueue || !inCallbackBlock)
+		return kAudio_ParamError;
+	return AudioQueueInput::create(inFormat, nullptr, nullptr, nullptr, nullptr,
+			inCallbackDispatchQueue, inCallbackBlock, (AudioQueueInput**) outAQ);
 }
 
 OSStatus AudioQueueDispose(AudioQueueRef inAQ, Boolean inImmediate)
@@ -94,12 +97,16 @@ OSStatus AudioQueueGetPropertySize(AudioQueueRef inAQ, AudioQueuePropertyID inID
 
 OSStatus AudioQueueAddPropertyListener(AudioQueueRef inAQ, AudioQueuePropertyID inID, AudioQueuePropertyListenerProc inProc, void *inUserData)
 {
+	if (!inAQ)
+		return paramErr;
 	return inAQ->addPropertyListener(inID, inProc, inUserData);
 }
 
 OSStatus AudioQueueRemovePropertyListener(AudioQueueRef inAQ, AudioQueuePropertyID inID, AudioQueuePropertyListenerProc inProc, void *inUserData)
 {
-	return inAQ->addPropertyListener(inID, inProc, inUserData);
+	if (!inAQ)
+		return paramErr;
+	return inAQ->removePropertyListener(inID, inProc, inUserData);
 }
 
 OSStatus AudioQueueSetOfflineRenderFormat(AudioQueueRef inAQ, const AudioStreamBasicDescription *inFormat, const AudioChannelLayout *inLayout)
@@ -114,71 +121,24 @@ OSStatus AudioQueueOfflineRender(AudioQueueRef inAQ, const AudioTimeStamp *inTim
 
 OSStatus AudioQueueAllocateBuffer(AudioQueueRef inAQ, UInt32 inBufferByteSize, AudioQueueBufferRef *outBuffer)
 {
-	if (!outBuffer || inBufferByteSize == 0)
-		return paramErr;
-
-	void* mem = malloc(sizeof(AudioQueueBuffer));
-	if (!mem)
-		return memFullErr;
-
-	void* data = malloc(inBufferByteSize);
-	if (!data) {
-		free(mem);
-		return memFullErr;
-	}
-
-	AudioQueueBuffer* buf = new (mem) AudioQueueBuffer{
-		inBufferByteSize,
-		data,
-		0,
-		nullptr,
-		0,
-		nullptr,
-		0
-	};
-
-	*outBuffer = buf;
-	return noErr;
+	return inAQ->allocateBuffer(inBufferByteSize, 0, outBuffer);
 }
 
 OSStatus AudioQueueAllocateBufferWithPacketDescriptions(AudioQueueRef inAQ,
 		UInt32 inBufferByteSize, UInt32 inNumberPacketDescriptions,
 		AudioQueueBufferRef *outBuffer)
 {
-	OSStatus err = AudioQueueAllocateBuffer(inAQ, inBufferByteSize, outBuffer);
-	if (err != noErr)
-		return err;
-
-	if (inNumberPacketDescriptions > 0) {
-		AudioQueueBuffer* buf = *outBuffer;
-		buf->mPacketDescriptions = (AudioStreamPacketDescription*) malloc(sizeof(AudioStreamPacketDescription) * inNumberPacketDescriptions);
-		if (!buf->mPacketDescriptions) {
-			AudioQueueFreeBuffer(inAQ, buf);
-			*outBuffer = nullptr;
-			return memFullErr;
-		}
-		buf->mPacketDescriptionCapacity = inNumberPacketDescriptions;
-	}
-	return noErr;
+	return inAQ->allocateBuffer(inBufferByteSize, inNumberPacketDescriptions, outBuffer);
 }
 
 OSStatus AudioQueueFreeBuffer(AudioQueueRef inAQ, AudioQueueBufferRef inBuffer)
 {
-	if (!inBuffer)
-		return paramErr;
-	if (inBuffer->mAudioData)
-		free(inBuffer->mAudioData);
-	if (inBuffer->mPacketDescriptions)
-		free(inBuffer->mPacketDescriptions);
-	free(inBuffer);
-	return noErr;
+	return inAQ->freeBuffer(inBuffer);
 }
 
 OSStatus AudioQueueEnqueueBuffer(AudioQueueRef inAQ, AudioQueueBufferRef inBuffer,
 		UInt32 inNumPacketDescs, const AudioStreamPacketDescription *inPacketDescs)
 {
-	if (!inAQ || !inBuffer)
-		return paramErr;
 	return inAQ->enqueueBuffer(inBuffer, inNumPacketDescs, inPacketDescs);
 }
 
@@ -189,7 +149,72 @@ OSStatus AudioQueueEnqueueBufferWithParameters(AudioQueueRef inAQ,
 		UInt32 inNumParamValues, const AudioQueueParameterEvent *inParamValues,
 		const AudioTimeStamp *inStartTime, AudioTimeStamp *outActualStartTime)
 {
-	if (!inAQ || !inBuffer)
-		return paramErr;
-	return inAQ->enqueueBuffer(inBuffer, inNumPacketDescs, inPacketDescs);
+	return inAQ->enqueueBufferWithParameters(inBuffer, inNumPacketDescs, inPacketDescs, inTrimFramesAtStart,
+			inTrimFramesAtEnd, inNumParamValues, inParamValues, inStartTime, outActualStartTime);
+}
+
+// A timeline lets a client learn whether the queue's sample time was interrupted, as
+// when its output device changes. The queue always plays to the default output unit,
+// whose timeline runs on, so a timeline never reports a discontinuity.
+struct OpaqueAudioQueueTimeline
+{
+	AudioQueueRef queue;
+};
+
+OSStatus AudioQueueCreateTimeline(AudioQueueRef inAQ, AudioQueueTimelineRef *outTimeline)
+{
+	if (!inAQ || !outTimeline)
+		return kAudio_ParamError;
+	*outTimeline = new OpaqueAudioQueueTimeline { inAQ };
+	return noErr;
+}
+
+OSStatus AudioQueueDisposeTimeline(AudioQueueRef inAQ, AudioQueueTimelineRef inTimeline)
+{
+	if (!inAQ || !inTimeline || inTimeline->queue != inAQ)
+		return kAudio_ParamError;
+	delete inTimeline;
+	return noErr;
+}
+
+OSStatus AudioQueueGetCurrentTime(AudioQueueRef inAQ, AudioQueueTimelineRef inTimeline, AudioTimeStamp *outTimeStamp, Boolean *outTimelineDiscontinuity)
+{
+	if (!inAQ)
+		return kAudio_ParamError;
+	if (inTimeline && inTimeline->queue != inAQ)
+		return kAudio_ParamError;
+	return inAQ->getCurrentTime(outTimeStamp, outTimelineDiscontinuity);
+}
+
+OSStatus AudioQueueProcessingTapNew(AudioQueueRef inAQ, AudioQueueProcessingTapCallback inCallback,
+		void* inClientData, AudioQueueProcessingTapFlags inFlags, UInt32* outMaxFrames,
+		AudioStreamBasicDescription* outProcessingFormat, AudioQueueProcessingTapRef* outAQTap)
+{
+	if (!inAQ || !inCallback || !outMaxFrames || !outProcessingFormat || !outAQTap)
+		return kAudioQueueErr_InvalidParameter;
+	return inAQ->processingTapNew(inCallback, inClientData, inFlags, outMaxFrames, outProcessingFormat, outAQTap);
+}
+
+OSStatus AudioQueueProcessingTapDispose(AudioQueueProcessingTapRef inAQTap)
+{
+	if (!inAQTap)
+		return kAudioQueueErr_InvalidParameter;
+	return inAQTap->queue->processingTapDispose(inAQTap);
+}
+
+OSStatus AudioQueueProcessingTapGetSourceAudio(AudioQueueProcessingTapRef inAQTap, UInt32 inNumberFrames,
+		AudioTimeStamp* ioTimeStamp, AudioQueueProcessingTapFlags* outFlags, UInt32* outNumberFrames,
+		AudioBufferList* ioData)
+{
+	if (!inAQTap)
+		return kAudioQueueErr_InvalidParameter;
+	return inAQTap->queue->processingTapGetSourceAudio(inAQTap, inNumberFrames, ioTimeStamp, outFlags, outNumberFrames, ioData);
+}
+
+OSStatus AudioQueueProcessingTapGetQueueTime(AudioQueueProcessingTapRef inAQTap,
+		Float64* outQueueSampleTime, UInt32* outQueueFrameCount)
+{
+	if (!inAQTap)
+		return kAudioQueueErr_InvalidParameter;
+	return inAQTap->queue->processingTapGetQueueTime(inAQTap, outQueueSampleTime, outQueueFrameCount);
 }

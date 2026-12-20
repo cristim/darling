@@ -1,38 +1,3 @@
-#if defined(__ANDROID__)
-#include <fcntl.h>
-#include <unistd.h>
-#include <limits.h>
-#include <stdio.h>
-#include <stdlib.h>
-static const char* _darling_get_shm_dir(void) {
-	const char* tmp = getenv("TMPDIR");
-	if (tmp && tmp[0]) return tmp;
-	const char* pfx = getenv("TERMUX_PREFIX");
-	if (!pfx || !pfx[0]) pfx = getenv("PREFIX");
-#ifdef TERMUX_PREFIX
-	if (!pfx || !pfx[0]) pfx = TERMUX_PREFIX;
-#endif
-	if (pfx && pfx[0]) {
-		static char buf[PATH_MAX];
-		snprintf(buf, sizeof(buf), "%s/tmp", pfx);
-		if (access(buf, W_OK) == 0)
-			return buf;
-	}
-	return "/tmp";
-}
-static int shm_open(const char *name, int oflag, mode_t mode) {
-	char path[PATH_MAX];
-	if (name[0] == '/') name++;
-	snprintf(path, sizeof(path), "%s/shm-%s", _darling_get_shm_dir(), name);
-	return open(path, oflag | O_CLOEXEC, mode);
-}
-static int shm_unlink(const char *name) {
-	char path[PATH_MAX];
-	if (name[0] == '/') name++;
-	snprintf(path, sizeof(path), "%s/shm-%s", _darling_get_shm_dir(), name);
-	return unlink(path);
-}
-#endif
 #include <dlfcn.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -43,6 +8,7 @@ static int shm_unlink(const char *name) {
 #include <unistd.h>
 #include "elfcalls.h"
 #include "threads.h"
+#include "native_fork.h"
 #include <sys/un.h>
 #include <sys/socket.h>
 #include <fcntl.h>
@@ -101,6 +67,7 @@ extern void __mldr_close_rpc_socket(int socket);
 
 extern int __mldr_create_process_lifetime_pipe(int* fds);
 extern void __mldr_close_process_lifetime_pipe(int fd);
+extern int __mldr_inherited_nofile_limit(unsigned int limits[2]);
 extern int __dserver_process_lifetime_pipe_fd;
 
 static int __dserver_get_process_lifetime_pipe() {
@@ -135,7 +102,11 @@ void elfcalls_make(struct elf_calls* calls)
 	calls->darling_thread_get_stack = __darling_thread_get_stack;
 
 	calls->get_errno = get_errno;
-	calls->exit = exit;
+	// The guest has already run its own atexit handlers by the time it exits.
+	// Host atexit handlers, such as those of native libraries loaded into the
+	// process, must not run as well: in a forked child they can wait forever
+	// for threads that only existed in the parent.
+	calls->exit = _exit;
 
 	calls->malloc = malloc;
 	calls->free = free;
@@ -161,4 +132,8 @@ void elfcalls_make(struct elf_calls* calls)
 	calls->dserver_get_process_lifetime_pipe = __dserver_get_process_lifetime_pipe;
 	calls->dserver_process_lifetime_pipe_refresh = __dserver_process_lifetime_pipe_refresh;
 	calls->dserver_close_process_lifetime_pipe = __mldr_close_process_lifetime_pipe;
+
+	calls->native_fork = __mldr_native_fork;
+
+	calls->inherited_nofile_limit = __mldr_inherited_nofile_limit;
 }

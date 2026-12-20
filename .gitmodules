@@ -52,6 +52,9 @@
 [submodule "src/external/darling-dmg"]
 	path = src/external/darling-dmg
 	url = ../darling-dmg.git
+[submodule "src/external/bomutils"]
+	path = src/external/bomutils
+	url = ../bomutils.git
 [submodule "src/external/installer"]
 	path = src/external/installer
 	url = ../darling-installer.git
@@ -226,6 +229,9 @@
 [submodule "src/external/TextEdit"]
 	path = src/external/TextEdit
 	url = ../darling-TextEdit.git
+[submodule "src/external/Console"]
+	path = src/external/Console
+	url = ../darling-Console.git
 [submodule "src/external/bsm"]
 	path = src/external/bsm
 	url = ../darling-bsm.git
@@ -352,6 +358,10 @@
 	path = src/external/libressl-2.8.3
 	url = ../darling-libressl.git
 	branch = v2.8.3
+[submodule "src/external/libressl-3.3.6"]
+	path = src/external/libressl-3.3.6
+	url = ../darling-libressl.git
+	branch = v3.3.6
 [submodule "src/external/OpenLDAP"]
 	path = src/external/OpenLDAP
 	url = ../darling-openldap.git
@@ -372,7 +382,7 @@
 	url = ../darling-libnetwork.git
 [submodule "src/external/openjdk"]
 	path = src/external/openjdk
-	url = ../darling-openjdk.git
+	url = ../openjdk.git
 [submodule "src/external/pyobjc"]
 	path = src/external/pyobjc
 	url = ../darling-pyobjc.git
@@ -454,3 +464,27 @@
 [submodule "src/external/xnu"]
 	path = src/external/xnu
 	url = ../darling-xnu.git
+[submodule "src/external/libpcap"]
+	path = src/external/libpcap
+	url = ../darling-libpcap.git
+[submodule "src/external/stanford-srp"]
+	path = src/external/stanford-srp
+	url = ../stanford-srp.git
+[submodule "src/external/OpenCombine"]
+	path = src/external/OpenCombine
+	url = ../OpenCombine.git
+[submodule "src/external/swift-foundation"]
+	path = src/external/swift-foundation
+	url = ../swift-foundation.git
+	branch = release/6.3
+[submodule "src/external/swift-cmark"]
+	path = src/external/swift-cmark
+	url = ../swift-cmark.git
+	branch = release/6.3
+[submodule "src/external/openal-soft"]
+	path = src/external/openal-soft
+	url = ../openal-soft.git
+	branch = v1.20
+[submodule "src/external/lsof"]
+	path = src/external/lsof
+	url = ../darling-lsof.git

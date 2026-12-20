@@ -18,8 +18,7 @@
 */
 
 #include <Foundation/Foundation.h>
-#include <Automator/AMWorkflowPersonality.h>
 
-@interface AMGeneralWorkflowPersonality : AMWorkflowPersonality
+@interface AMGeneralWorkflowPersonality : NSObject
 
 @end

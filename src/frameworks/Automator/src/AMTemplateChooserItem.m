@@ -18,16 +18,43 @@
 */
 
 #import <Automator/AMTemplateChooserItem.h>
-#import "AMStubSignature.h"
+#import <darling-stub-forwarding.h>
 
 @implementation AMTemplateChooserItem
 
-// No templates are installed.
 + (NSArray *)templateChooserItems
 {
-    return @[];
+    return @[ [[[self alloc] init] autorelease] ];
 }
 
-AM_STUB_FORWARDING
+- (NSString *)imageTitle
+{
+    return @"Workflow";
+}
+
+- (NSString *)templateDescription
+{
+    return @"Add actions to build a workflow that runs in Automator.";
+}
+
+- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+{
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+}
+
+- (void)forwardInvocation:(NSInvocation *)anInvocation
+{
+    DarlingStubForwardInvocation(self, anInvocation);
+}
+
++ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+{
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+}
+
++ (void)forwardInvocation:(NSInvocation *)anInvocation
+{
+    DarlingStubForwardInvocation(self, anInvocation);
+}
 
 @end

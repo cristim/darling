@@ -1,6 +1,7 @@
 #import <Cocoa/Cocoa.h>
 
 extern NSString *WebElementImageKey;
+extern NSString *WebElementImageURLKey;
 extern NSString *WebElementLinkLabelKey;
 extern NSString *WebElementLinkTargetFrameKey;
 extern NSString *WebElementLinkTitleKey;
@@ -17,3 +18,7 @@ extern NSString *WebActionOriginalURLKey;
 @end
 
 extern NSString *const WebViewDidChangeSelectionNotification;
+
+extern NSString *WebViewProgressStartedNotification;
+extern NSString *WebViewProgressEstimateChangedNotification;
+extern NSString *WebViewProgressFinishedNotification;

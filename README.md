@@ -22,7 +22,9 @@
 
 [Website](https://darlinghq.org/) &bull;
 [Community Discord](https://discord.gg/XRD3mQA) &bull;
-[Bug Tracker](https://github.com/darlinghq/darling/issues)
+[Bug Tracker](https://github.com/darlinghq/darling/issues) &bull;
+[AppDB](https://appdb.darlinghq.org) &bull;
+[Blog](https://blog.darlinghq.org)
 
 ## Introduction
 
@@ -59,7 +61,7 @@ For build instructions, visit [Darling Docs](https://docs.darlinghq.org/build-in
 
 ### Prefixes
 
-Darling has support for DPREFIXes, which are very similar to WINEPREFIXes. They are virtual “chroot” environments with a macOS-like filesystem structure, where you can install software safely. The default DPREFIX location is `~/.darling`, but this can be changed by exporting an identically named environment variable. A prefix is automatically created and initialized on first use.
+Darling has support for DPREFIXes, which are very similar to WINEPREFIXes. They are virtual “chroot” environments with a macOS-like filesystem structure, where you can install software safely. The default DPREFIX location is `~/.darling`, but this can be changed by exporting an identically named environment variable set to an absolute path. A prefix is automatically created and initialized on first use.
 
 Please note that we use `overlayfs` for creating prefixes, and so we cannot support putting prefix on a filesystem like NFS or eCryptfs. In particular, the default prefix location won't work if you have an encrypted home directory.
 

@@ -6,58 +6,42 @@
 
 extern int lkm_call(int nr, ...);
 extern int __darling_vchroot(int dfd);
-#ifdef DARLING_DEBUG
-extern void darling_kprintf(const char* format, ...);
-#define DLOG(...) darling_kprintf(__VA_ARGS__)
-#else
-#define DLOG(...) ((void)0)
-#endif
 
 int main(int argc, const char** argv)
 {
-	DLOG("VCHROOT MAIN ENTERED! argc=%d argv[0]=%s argv[1]=%s argv[2]=%s\n",
-		argc, argv[0] ? argv[0] : "(null)", argv[1] ? argv[1] : "(null)", argv[2] ? argv[2] : "(null)");
     if (argc < 3)
 	{
-		DLOG("vchroot: argc < 3\n");
 		fprintf(stderr, "vchroot <dir> <binary> [args...]\n");
 		return 1;
 	}
 
-	char host_path[4096];
-	snprintf(host_path, sizeof(host_path), "/Volumes/SystemRoot%s", argv[1]);
-	int dfd = open(host_path, O_RDONLY | O_DIRECTORY);
-	if (dfd == -1)
+	char buf[4096];
+	sprintf(buf, "%s%s", argv[1], argv[2]);
+
+	if (access(buf, F_OK) != 0)
 	{
-		dfd = open(".", O_RDONLY | O_DIRECTORY);
+		fprintf(stderr, "Target executable not found: %s\n", buf);
+		return 5;
 	}
+
+	int dfd = open(argv[1], O_RDONLY | O_DIRECTORY);
 	if (dfd == -1)
 	{
-		dfd = open(argv[1], O_RDONLY | O_DIRECTORY);
-	}
-	if (dfd == -1)
-	{
-		DLOG("vchroot: open prefix failed errno=%d\n", errno);
 		perror("open");
 		return 1;
 	}
-	DLOG("vchroot: open prefix OK (dfd=%d)\n", dfd);
 
 	if (fchdir(dfd) == -1)
 	{
-		DLOG("vchroot: fchdir failed errno=%d\n", errno);
 		perror("fchdir");
 		return 2;
 	}
-	DLOG("vchroot: fchdir OK, calling __darling_vchroot\n");
 
 	if (__darling_vchroot(dfd) < 0)
 	{
-		DLOG("vchroot: __darling_vchroot failed errno=%d\n", errno);
 		perror("vchroot");
 		return 3;
 	}
-	DLOG("vchroot: __darling_vchroot OK, calling execv %s\n", argv[2]);
 
 	close(dfd);
 
@@ -66,7 +50,6 @@ int main(int argc, const char** argv)
 
 	// printf("Will execv %s\n", argv[2]);
 	execv(argv[2], (char * const *) argv+2);
-	DLOG("vchroot: execv returned (FAILED errno=%d)!\n", errno);
 	perror("execv");
 
 	return 4;

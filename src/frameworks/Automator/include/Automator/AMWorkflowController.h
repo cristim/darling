@@ -17,24 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#include <AppKit/AppKit.h>
+#include <Foundation/Foundation.h>
 
-@class AMWorkflow, AMWorkflowView;
-
-@interface AMWorkflowController : NSController
-{
-    AMWorkflow *_workflow;
-    AMWorkflowView *_workflowView;
-    id _delegate;
-    BOOL _runLocally;
-}
-
-@property (retain) AMWorkflow *workflow;
-@property (retain) AMWorkflowView *workflowView;
-@property (assign) id delegate;
-@property (readonly) BOOL canRun;
-@property (readonly, getter=isRunning) BOOL running;
-@property (readonly, getter=isPaused) BOOL paused;
-@property BOOL runLocally;
+@interface AMWorkflowController : NSObject
 
 @end

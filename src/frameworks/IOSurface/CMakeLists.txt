@@ -12,6 +12,11 @@ generate_sdk_framework(IOSurface
     HEADER "include/IOSurface"
 )
 
+# dmabuf.c calls into the host C library through the ELF loader.
+include_directories(${CMAKE_SOURCE_DIR}/src/startup/mldr/elfcalls)
+# The IOSurface service's calls (IOSurfaceObjC.m) take darlingserver's types.
+include_directories(${CMAKE_SOURCE_DIR}/src/external/darlingserver/include)
+
 add_framework(IOSurface
     FAT
     CURRENT_VERSION
@@ -22,6 +27,8 @@ add_framework(IOSurface
         src/api.m
         src/constants.m
         src/IOSurfaceObjC.m
+        src/dmabuf.c
+        src/gpubuffer.c
 
     DEPENDENCIES
         system

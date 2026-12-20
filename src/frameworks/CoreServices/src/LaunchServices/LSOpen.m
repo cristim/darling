@@ -20,6 +20,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 
 #include <LaunchServices/LaunchServices.h>
 #include <CarbonCore/MacErrors.h>
+#include "LSLaunch.h"
 #include <stdio.h>
 
 OSStatus
@@ -31,8 +32,45 @@ LSOpenURLsWithRole(
   ProcessSerialNumber * outPSNs,
   CFIndex inMaxPSNCount)
 {
-	puts("LSOpenURLsWithRole STUB");
-	return unimpErr;
+	// Without items, the application in inAppParams is just launched.
+	if ((!inURLs || CFArrayGetCount(inURLs) == 0) && (!inAppParams || !inAppParams->application))
+		return paramErr;
+
+	LSLaunchURLSpec spec;
+	memset(&spec, 0, sizeof(spec));
+	spec.itemURLs = inURLs;
+	// Note: inRole is handled by LaunchServices default role resolution
+
+	CFURLRef appURL = NULL;
+	if (inAppParams)
+	{
+		if (inAppParams->application)
+		{
+			char path[4096];
+			if (FSRefMakePath(inAppParams->application, (UInt8*) path, sizeof(path) - 1) == noErr)
+			{
+				CFStringRef urlStr = CFStringCreateWithCString(NULL, path, kCFStringEncodingUTF8);
+				if (urlStr)
+				{
+					// Application bundles (.app) are directories
+					appURL = CFURLCreateWithFileSystemPath(NULL, urlStr, kCFURLPOSIXPathStyle, TRUE);
+					CFRelease(urlStr);
+				}
+			}
+		}
+		spec.appURL = appURL;
+		spec.launchFlags = inAppParams->flags;
+		spec.passThruParams = NULL; // passThruParams expects an AEDesc*, not CFArrayRef
+	}
+
+	// A process that is started gets argv after its executable's path, and environment on top of
+	// the session's environment.
+	OSStatus status = _LSOpenFromURLSpecWithParameters(&spec,
+		inAppParams ? inAppParams->argv : NULL, inAppParams ? inAppParams->environment : NULL, NULL);
+	if (appURL)
+		CFRelease(appURL);
+
+	return status;
 }
 
 OSStatus
@@ -45,6 +83,8 @@ LSOpenItemsWithRole(
   ProcessSerialNumber * outPSNs,
   CFIndex inMaxPSNCount)
 {
+	if (inItemCount < 0 || (inItemCount > 0 && !inItems))
+		return paramErr;
 
 	CFURLRef* urls = (CFURLRef*) malloc(inItemCount * sizeof(CFURLRef));
 
@@ -90,7 +130,7 @@ OSStatus LSOpenFSRef(const FSRef *inRef, FSRef *outLaunchedRef)
 	CFURLRef url = CFURLCreateWithFileSystemPath(NULL, urlStr, kCFURLPOSIXPathStyle, FALSE);
 	CFRelease(urlStr);
 	
-	CFURLRef launchedUrl;
+	CFURLRef launchedUrl = NULL;
 	status = LSOpenCFURLRef(url, &launchedUrl);
 
 	CFRelease(url);
@@ -98,14 +138,18 @@ OSStatus LSOpenFSRef(const FSRef *inRef, FSRef *outLaunchedRef)
 	if (status != noErr)
 		return status;
 
-	if (outLaunchedRef)
+	if (outLaunchedRef && launchedUrl)
 	{
-		CFStringRef path = CFURLCopyFileSystemPath(launchedUrl, kCFURLPOSIXPathStyle);
-		status = FSPathMakeRef((const UInt8*) CFStringGetCStringPtr(path, kCFStringEncodingUTF8), outLaunchedRef, NULL);
-		CFRelease(path);
+		UInt8 launchedPath[4096];
+
+		if (CFURLGetFileSystemRepresentation(launchedUrl, TRUE, launchedPath, sizeof(launchedPath)))
+			status = FSPathMakeRef(launchedPath, outLaunchedRef, NULL);
+		else
+			status = fnfErr;
 	}
-	
-	CFRelease(launchedUrl);
+
+	if (launchedUrl)
+		CFRelease(launchedUrl);
 	return status;
 }
 
