@@ -56,11 +56,28 @@ Lnsec_bad:
 	movl $22, %eax
 	jmp Lseterr
 
-// ld64 wants dyld_stub_binder defined here; nothing calls it under -bind_at_load, so it traps.
+// ld64 wants dyld_stub_binder defined here; nothing calls it under -bind_at_load, so it fails loud.
 .globl dyld_stub_binder
 .p2align 4
 dyld_stub_binder:
+	// Nothing in this image resolves lazy binds (guests link -bind_at_load): say so on stderr and exit 71.
+	calll 1f
+1:	popl %eax
+	leal Lnolazy-1b(%eax), %eax
+	pushl $(Lnolazy_end - Lnolazy)
+	pushl %eax
+	pushl $2
+	pushl $0
+	movl $4, %eax
+	int $0x80
+	pushl $71
+	pushl $0
+	movl $1, %eax
+	int $0x80
 	ud2
+Lnolazy:
+	.ascii "dyld_stub_binder: lazy binding is not supported\n"
+Lnolazy_end:
 
 // Error tail: errno = eax, return -1 (edx too, for the 64-bit lseek result).
 .p2align 4
