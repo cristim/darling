@@ -21,6 +21,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <sys/mman.h>
+#include <sys/syscall.h>
 #include <unistd.h>
 #include <stdio.h>
 #include <string.h>
@@ -36,6 +37,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include "loader.h"
 #include <sys/resource.h>
 #include <sys/prctl.h>
+#include <sys/auxv.h>
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <darlingserver/rpc.h>
@@ -44,11 +46,74 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include <sys/utsname.h>
 
 #ifndef PAGE_SIZE
-#	define PAGE_SIZE	4096
+	// Use the host's page size rather than assuming 4K: on 16K-page kernels (e.g. some
+	// aarch64 distros) MAP_FIXED mappings at 4K-rounded addresses fail with EINVAL.
+#	define PAGE_SIZE	((size_t) sysconf(_SC_PAGESIZE))
 #endif
 #define PAGE_ALIGN(x) (x & ~(PAGE_SIZE-1))
 
-static const char* dyld_path = INSTALL_PREFIX "/libexec/darling/usr/lib/dyld";
+#if defined(__aarch64__)
+// Older libc <sys/prctl.h> may not define these; they are stable in the Linux uapi.
+#	ifndef PR_PAC_SET_ENABLED_KEYS
+#		define PR_PAC_SET_ENABLED_KEYS	60
+#	endif
+#	ifndef PR_PAC_APIAKEY
+#		define PR_PAC_APIAKEY	(1UL << 0)
+#		define PR_PAC_APIBKEY	(1UL << 1)
+#		define PR_PAC_APDAKEY	(1UL << 2)
+#		define PR_PAC_APDBKEY	(1UL << 3)
+#	endif
+
+// Opt-in: when the container is started with DARLING_DISABLE_PTRAUTH=1, turn off arm64
+// pointer authentication for every Darwin process.
+//
+// Why: Darling runs arm64e macOS binaries, which sign and authenticate pointers (return
+// addresses, C++ vtable and Objective-C method-list pointers, block invoke pointers, Swift
+// function pointers) against Apple's arm64e ABI. Darling's own libraries are plain arm64 and
+// do not participate, so a pointer signed by an arm64e binary reaches arm64 code still signed,
+// or an arm64e authenticate runs on a value the arm64 side never signed, and the process
+// crashes (e.g. _dispatch_client_callout jumping to a signed block invoke, swift_task_create).
+// Disabling the keys makes every PAC sign/authenticate instruction behave as a no-op for this
+// process and its threads, so arm64 and arm64e code agree on plain pointers.
+//
+// Security tradeoff: the Darwin processes in this container lose PAC hardening against
+// memory-corruption exploits (forged return addresses and code pointers). This affects only
+// Darling's Darwin processes; the host's Linux processes and any non-Darling process are
+// unaffected. That is why it is opt-in and off by default.
+//
+// This must run before any still-live function has signed its return address with a key we are
+// about to disable, otherwise its epilogue would authenticate a mismatched value. mldr's main()
+// has no PAC prologue, and this helper is compiled with branch protection off, so it is safe to
+// call as the first thing in main(). Keys reset on execve, so every exec'd mldr re-applies this;
+// threads inherit the setting.
+__attribute__((target("branch-protection=none")))
+static void maybe_disable_ptrauth(char** envp)
+{
+	int enabled = 0;
+	for (size_t i = 0; envp && envp[i] != NULL; ++i)
+	{
+		if (strcmp(envp[i], "DARLING_DISABLE_PTRAUTH=1") == 0)
+		{
+			enabled = 1;
+			break;
+		}
+	}
+	if (!enabled)
+		return;
+
+	// Ignore it in a process that gained privileges at exec (setuid, setgid or file capabilities):
+	// its caller controls the environment.
+	if (getauxval(AT_SECURE))
+		return;
+
+	// enabled_keys = 0 -> all four keys disabled for this process and its future threads.
+	prctl(PR_PAC_SET_ENABLED_KEYS,
+	      PR_PAC_APIAKEY | PR_PAC_APIBKEY | PR_PAC_APDAKEY | PR_PAC_APDBKEY,
+	      0, 0, 0);
+}
+#else
+static void maybe_disable_ptrauth(char** envp) { (void) envp; }
+#endif
 
 struct sockaddr_un __dserver_socket_address_data = {
 	.sun_family = AF_UNIX,
@@ -127,7 +192,40 @@ static void mdbg(const char *m)
 
 int main(int argc, char** argv, char** envp)
 {
+	// Must be first: turn off pointer authentication before any function that would
+	// authenticate a return address runs, if the container opted in. See the helper.
+	maybe_disable_ptrauth(envp);
+
 	mdbg("mldr main() start");
+
+	// The launcher can leave RLIMIT_CORE at 0, which makes every guest crash undumpable.
+	struct rlimit core_limit;
+	if (getrlimit(RLIMIT_CORE, &core_limit) != 0) {
+		fprintf(stderr, "mldr: failed to read core rlimit: %s\n", strerror(errno));
+	} else if (core_limit.rlim_cur != core_limit.rlim_max) {
+		core_limit.rlim_cur = core_limit.rlim_max;
+		if (setrlimit(RLIMIT_CORE, &core_limit) != 0)
+			fprintf(stderr, "mldr: failed to raise core rlimit: %s\n", strerror(errno));
+	}
+
+	// Cap RLIMIT_NOFILE to macOS standard (1024 soft limit, 10240 max) so apps enumerating up to getdtablesize()
+	// (like iTerm2, shells, and cleanup routines) do not loop over 524,288 descriptors and freeze for 25+ seconds!
+	struct rlimit nofile_limit;
+	if (getrlimit(RLIMIT_NOFILE, &nofile_limit) == 0) {
+		int changed = 0;
+		if (nofile_limit.rlim_max > 10240) {
+			nofile_limit.rlim_max = 10240;
+			changed = 1;
+		}
+		if (nofile_limit.rlim_cur > 1024) {
+			nofile_limit.rlim_cur = 1024;
+			changed = 1;
+		}
+		if (changed && setrlimit(RLIMIT_NOFILE, &nofile_limit) != 0) {
+			fprintf(stderr, "mldr: warning: failed to cap RLIMIT_NOFILE: %s\n", strerror(errno));
+		}
+	}
+
 	void** sp;
 	int pushCount = 0;
 	char *filename, *p = NULL;
@@ -164,11 +262,22 @@ int main(int argc, char** argv, char** envp)
 	{
 		filename = (char*) __builtin_alloca(strlen(argv[0])+1);
 		strcpy(filename, p + 1);
+		// sys_execve() hands us the vchroot-expanded (host) path of the executable.
+		mldr_load_results.executable_path_is_host_path = true;
 	}
 	else
 	{
 		filename = (char*) __builtin_alloca(strlen(argv[1])+1);
-		strcpy(filename, argv[1]);
+		char* bang = strchr(argv[1], '!');
+		if (bang != NULL)
+		{
+			strcpy(filename, bang + 1);
+			mldr_load_results.executable_path_is_host_path = true;
+		}
+		else
+		{
+			strcpy(filename, argv[1]);
+		}
 	}
 
 	// allow any process to ptrace us
@@ -227,7 +336,13 @@ int main(int argc, char** argv, char** envp)
 	}
 
 	// adjust envp: remove special mldr variables, drop empty/malformed entries
+	char** new_envp = (char**) malloc((mldr_load_results.envc + 4) * sizeof(char*));
+	if (!new_envp) {
+		fprintf(stderr, "mldr: out of memory allocating envp\n");
+		exit(1);
+	}
 	size_t dst = 0;
+	bool has_dyld_root = false;
 	for (size_t src = 0; src < mldr_load_results.envc; ++src) {
 		const char* entry = mldr_load_results.envp[src];
 		if (!entry)
@@ -239,25 +354,41 @@ int main(int argc, char** argv, char** envp)
 
 		// If we were passed __mldr_DYLD_ROOT_PATH, remove the prefix so dyld sees DYLD_ROOT_PATH
 		if (strncmp(entry, "__mldr_DYLD_ROOT_PATH=", sizeof("__mldr_DYLD_ROOT_PATH=") - 1) == 0) {
-			mldr_load_results.envp[dst++] = (char*)(entry + sizeof("__mldr_") - 1);
+			new_envp[dst++] = (char*)(entry + sizeof("__mldr_") - 1);
+			has_dyld_root = true;
 			continue;
+		}
+
+		if (strncmp(entry, "DYLD_ROOT_PATH=", sizeof("DYLD_ROOT_PATH=") - 1) == 0) {
+			has_dyld_root = true;
 		}
 
 		// Don't pass any other internal mldr variables down to userland
 		if (strncmp(entry, "__mldr_", sizeof("__mldr_") - 1) == 0)
 			continue;
 
-		// Don't pass host LD_LIBRARY_PATH down to Darwin userland
-		if (strncmp(entry, "LD_LIBRARY_PATH=", sizeof("LD_LIBRARY_PATH=") - 1) == 0)
+		// Don't pass host LD_LIBRARY_PATH or LD_PRELOAD down to Darwin userland
+		if (strncmp(entry, "LD_LIBRARY_PATH=", sizeof("LD_LIBRARY_PATH=") - 1) == 0 ||
+		    strncmp(entry, "LD_PRELOAD=", sizeof("LD_PRELOAD=") - 1) == 0)
 			continue;
 
 		// Must be a valid KEY=VALUE variable
 		if (strchr(entry, '=') == NULL)
 			continue;
 
-		mldr_load_results.envp[dst++] = (char*)entry;
+		new_envp[dst++] = (char*)entry;
 	}
-	mldr_load_results.envp[dst] = NULL;
+
+	if (!has_dyld_root && mldr_load_results.root_path != NULL) {
+		char* buf = (char*) malloc(mldr_load_results.root_path_length + sizeof("DYLD_ROOT_PATH=") + 1);
+		if (buf) {
+			sprintf(buf, "DYLD_ROOT_PATH=%s", mldr_load_results.root_path);
+			new_envp[dst++] = buf;
+		}
+	}
+
+	new_envp[dst] = NULL;
+	mldr_load_results.envp = new_envp;
 	mldr_load_results.envc = dst;
 
 	if (mldr_load_results._32on64)
@@ -518,18 +649,18 @@ static void process_special_env(struct load_results* lr) {
 		sscanf(str, "%x,%x,%x,%x", &lr->bprefs[0], &lr->bprefs[1], &lr->bprefs[2], &lr->bprefs[3]);
 	}
 
+	// Without a path the static address would name an abstract socket, which is not where
+	// darlingserver listens.
 	str = getenv("__mldr_sockpath");
 
-	if (str != NULL) {
-		if (strlen(str) > sizeof(__dserver_socket_address_data.sun_path) - 1) {
-			fprintf(stderr, "darlingserver socket path is too long\n");
-			exit(1);
-		}
-		strncpy(__dserver_socket_address_data.sun_path, str, sizeof(__dserver_socket_address_data.sun_path) - 1);
-		__dserver_socket_address_data.sun_path[sizeof(__dserver_socket_address_data.sun_path) - 1] = '\0';
-
-		lr->socket_path = __dserver_socket_address_data.sun_path;
+	if (str == NULL || str[0] == '\0' || strlen(str) > sizeof(__dserver_socket_address_data.sun_path) - 1) {
+		fprintf(stderr, "mldr: __mldr_sockpath is missing, empty or too long; start programs through darling\n");
+		exit(1);
 	}
+	strncpy(__dserver_socket_address_data.sun_path, str, sizeof(__dserver_socket_address_data.sun_path) - 1);
+	__dserver_socket_address_data.sun_path[sizeof(__dserver_socket_address_data.sun_path) - 1] = '\0';
+
+	lr->socket_path = __dserver_socket_address_data.sun_path;
 
 	lr->lifetime_pipe = -1;
 	str = getenv("__mldr_lifetime_pipe");
@@ -542,6 +673,48 @@ static void process_special_env(struct load_results* lr) {
 
 	if (str != NULL && lr->root_path == NULL) {
 		strncpy(root_path, str, sizeof(root_path) - 1);
+		root_path[sizeof(root_path) - 1] = '\0';
+		lr->root_path = root_path;
+		lr->root_path_length = strlen(lr->root_path);
+	}
+
+	// Dynamic detection of Darling runtime prefix from mldr executable path
+	if (lr->root_path == NULL) {
+		char exePath[4096];
+		ssize_t len = readlink("/proc/self/exe", exePath, sizeof(exePath) - 1);
+		if (len > 0) {
+			exePath[len] = '\0';
+			char* p = strstr(exePath, "/libexec/darling");
+			if (p != NULL) {
+				p += strlen("/libexec/darling");
+				*p = '\0';
+				char checkPath[4096];
+				snprintf(checkPath, sizeof(checkPath), "%s/usr/lib/dyld", exePath);
+				if (access(checkPath, R_OK) == 0) {
+					strncpy(root_path, exePath, sizeof(root_path) - 1);
+					root_path[sizeof(root_path) - 1] = '\0';
+					lr->root_path = root_path;
+					lr->root_path_length = strlen(lr->root_path);
+				}
+			}
+		}
+	}
+
+	if (lr->root_path == NULL) {
+		const char* env = getenv("DARLING_INSTALL_PREFIX");
+		if (env && env[0]) {
+			snprintf(root_path, sizeof(root_path), "%s/libexec/darling", env);
+			char checkPath[4096];
+			snprintf(checkPath, sizeof(checkPath), "%s/usr/lib/dyld", root_path);
+			if (access(checkPath, R_OK) == 0) {
+				lr->root_path = root_path;
+				lr->root_path_length = strlen(lr->root_path);
+			}
+		}
+	}
+
+	if (lr->root_path == NULL) {
+		strncpy(root_path, INSTALL_PREFIX "/libexec/darling", sizeof(root_path) - 1);
 		root_path[sizeof(root_path) - 1] = '\0';
 		lr->root_path = root_path;
 		lr->root_path_length = strlen(lr->root_path);
@@ -573,6 +746,20 @@ static socket_bitmap_t socket_bitmap = {
 	.bit_length = 0,
 	.highest = -1,
 };
+
+void __mldr_socket_bitmap_prefork(void) {
+	// Serialize with realloc and bitmap updates before taking the fork snapshot.
+	pthread_mutex_lock(&socket_bitmap.mutex);
+}
+
+void __mldr_socket_bitmap_postfork_parent(void) {
+	pthread_mutex_unlock(&socket_bitmap.mutex);
+}
+
+void __mldr_socket_bitmap_postfork_child(void) {
+	// The forking thread owns the inherited lock; do not reinitialize live state.
+	pthread_mutex_unlock(&socket_bitmap.mutex);
+}
 
 static int socket_bitmap_get(socket_bitmap_t* bitmap) {
 	int fd = -1;
@@ -659,6 +846,11 @@ static void socket_bitmap_put(socket_bitmap_t* bitmap, int socket) {
 
 	pthread_mutex_lock(&bitmap->mutex);
 
+	// a socket that could not be placed on a slot (see socket_bitmap_place) has no bit to clear
+	if (socket > bitmap->highest || (size_t)(bitmap->highest - socket) >= bitmap->bit_length) {
+		goto out;
+	}
+
 	index = bitmap->highest - socket;
 
 	bitmap->bits[index / 8] &= ~(1 << (index % 8));
@@ -684,7 +876,7 @@ static void socket_bitmap_put(socket_bitmap_t* bitmap, int socket) {
 				}
 			}
 
-			if ((bitmap->bits[index / 8] & (1 << (index % 8))) == 0) {
+			if ((bitmap->bits[index / 8] & (1 << (index % 8))) != 0) {
 				// this bit is in-use, so we can't shrink any further
 				break;
 			}
@@ -696,18 +888,46 @@ static void socket_bitmap_put(socket_bitmap_t* bitmap, int socket) {
 
 		if (old_byte_size != new_byte_size) {
 			// we can free one or more bytes from the bitmap
-			void* ptr = realloc(bitmap->bits, new_byte_size);
-			if (!ptr) {
-				goto out;
-			}
+			if (new_byte_size == 0) {
+				// realloc(ptr, 0) may free the block and return NULL, which would leave bitmap->bits dangling
+				free(bitmap->bits);
+				bitmap->bits = NULL;
+			} else {
+				void* ptr = realloc(bitmap->bits, new_byte_size);
+				if (!ptr) {
+					goto out;
+				}
 
-			bitmap->bits = ptr;
+				bitmap->bits = ptr;
+			}
 		}
 	}
 
 out:
 	pthread_mutex_unlock(&bitmap->mutex);
 };
+
+/**
+ * Move `fd` to the next free slot. dup2() would silently close whatever already holds that number, which is not
+ * necessarily ours: the slots are only reserved in the bitmap, so a native library or the guest can be holding one
+ * (the kernel hands out the lowest free number, and a process with many descriptors reaches the slot range), and
+ * its owner would later close our socket. F_DUPFD never replaces a descriptor: if the slot is taken, it returns the
+ * lowest free number above it instead, and the slot goes back to the bitmap.
+ *
+ * Returns `fd` itself if it is already on the slot, otherwise the new descriptor or -1; `fd` is left open.
+ */
+static int socket_bitmap_place(int fd) {
+	int slot = socket_bitmap_get(&socket_bitmap);
+	if (slot < 0 || slot == fd) {
+		return slot;
+	}
+
+	int placed = fcntl(fd, F_DUPFD, slot);
+	if (placed != slot) {
+		socket_bitmap_put(&socket_bitmap, slot);
+	}
+	return placed;
+}
 
 int __mldr_create_rpc_socket(void) {
 	int pre_fd = -1;
@@ -718,22 +938,16 @@ int __mldr_create_rpc_socket(void) {
 		goto err_out;
 	}
 
-	fd = socket_bitmap_get(&socket_bitmap);
+	fd = socket_bitmap_place(pre_fd);
 	if (fd < 0) {
-		goto err_out;
+		// it could not be moved; keep it where it is
+		fd = pre_fd;
+	} else if (fd != pre_fd) {
+		close(pre_fd);
 	}
-
-	if (dup2(pre_fd, fd) < 0) {
-		// we have to put it away ourselves here because `fd` is not yet valid, so we can't close() it in the error handler
-		socket_bitmap_put(&socket_bitmap, fd);
-		fd = -1;
-		goto err_out;
-	}
-
-	close(pre_fd);
 	pre_fd = -1;
 
-	// `fd` now contains the socket with the desired FD number returned by `socket_bitmap_get`
+	// `fd` now contains the socket, normally on the slot returned by `socket_bitmap_get`
 
 	int fd_flags = fcntl(fd, F_GETFD);
 	if (fd_flags < 0) {
@@ -777,24 +991,21 @@ int __mldr_create_process_lifetime_pipe(int* fds) {
 		return 0;
 	}
 
-	int pre_fds[2];
+	int pre_fds[2] = { -1, -1 };
+	fds[0] = fds[1] = -1;
 	if (pipe(pre_fds) == -1) {
 		goto err_out;
 	}
 
 	for (int i = 0; i < 2; ++i) {
-		fds[i] = socket_bitmap_get(&socket_bitmap);
+		fds[i] = socket_bitmap_place(pre_fds[i]);
 		if (fds[i] < 0) {
 			goto err_out;
 		}
 
-		if (dup2(pre_fds[i], fds[i]) < 0) {
-			socket_bitmap_put(&socket_bitmap, fds[i]);
-			fds[i] = -1;
-			goto err_out;
+		if (fds[i] != pre_fds[i]) {
+			close(pre_fds[i]);
 		}
-
-		close(pre_fds[i]);
 		pre_fds[i] = -1;
 	}
 
@@ -865,16 +1076,14 @@ static void setup_space(struct load_results* lr, bool is_64_bit) {
 	// darlingserver should already have the read pipe, so we don't need
 	// to check that in.
 	if (lr->lifetime_pipe != -1) {
-		lifetime_pipe[1] = socket_bitmap_get(&socket_bitmap);
-
-		if (lr->lifetime_pipe != lifetime_pipe[1]) {
-			// move the existing pipe to a higher fd number, and invalidate
-			// the old fd to prevent interfering with fds provided by
-			// socket_bitmap_get
-			if (dup2(lr->lifetime_pipe, lifetime_pipe[1]) == -1) {
-				fprintf(stderr, "Failed to dup process lifetime pipe: %d (%s)\n", errno, strerror(errno));
-				exit(1);
-			}
+		// move the existing pipe to a higher fd number, and invalidate
+		// the old fd to prevent interfering with fds provided by
+		// socket_bitmap_get
+		lifetime_pipe[1] = socket_bitmap_place(lr->lifetime_pipe);
+		if (lifetime_pipe[1] < 0) {
+			// it could not be moved; keep it where it is
+			lifetime_pipe[1] = lr->lifetime_pipe;
+		} else if (lifetime_pipe[1] != lr->lifetime_pipe) {
 			close(lr->lifetime_pipe);
 		}
 
@@ -920,8 +1129,24 @@ static void setup_space(struct load_results* lr, bool is_64_bit) {
 	}
 };
 
+#ifdef __x86_64__
+/* Darling's x86_64 guests keep their TSD in %gs (libsyscall/os/tsd.h); on macOS
+ * the kernel installs the initial thread's TSD before dyld runs, and nothing in
+ * Darling does that for the main thread.  ARCH_SET_GS is 0x1001 (ARCH_SET_FS,
+ * 0x1002, would clobber the host's own TLS). */
+__attribute__((noinline))
+static void install_guest_tsd_page(void)
+{
+	void* tsd = mmap(NULL, 4096, PROT_READ | PROT_WRITE,
+	                 MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+	if (tsd != MAP_FAILED)
+		syscall(SYS_arch_prctl, 0x1001 /* ARCH_SET_GS */, tsd);
+}
+#endif
+
 static void start_thread(struct load_results* lr) {
 #ifdef __x86_64__
+	install_guest_tsd_page();
 	__asm__ volatile(
 		"mov %1, %%rsp\n"
 		"jmpq *%0"
@@ -1019,6 +1244,10 @@ static void vchroot_unexpand_interpreter(struct load_results* lr) {
 		length = strlen(lr->argv[0]);
 
 		if (strncmp(lr->argv[0], lr->root_path, lr->root_path_length) == 0) {
+			if (length - lr->root_path_length >= sizeof(unexpanded)) {
+				fprintf(stderr, "Interpreter path is too long (%zu bytes, limit %zu)\n", length - lr->root_path_length, sizeof(unexpanded) - 1);
+				exit(1);
+			}
 			memmove(unexpanded, lr->argv[0] + lr->root_path_length, length - lr->root_path_length + 1);
 			lr->argv[0] = unexpanded;
 		} else if (strncmp(lr->argv[0], SYSTEM_ROOT, sizeof(SYSTEM_ROOT) - 1) == 0 ||
