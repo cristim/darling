@@ -32,6 +32,8 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include <sys/socket.h>
 #include <stdio.h>
 #include <fcntl.h>
+#include <errno.h>
+#include <limits.h>
 
 #include "dthreads.h"
 
@@ -75,7 +77,9 @@ static void* darling_thread_entry(void* p);
 #	define PTHREAD_STACK_MIN 16384
 #endif
 
-#define DEFAULT_DTHREAD_GUARD_SIZE 0x1000
+// The guard must be a whole page: mprotect rounds its length up to one, so a
+// smaller reserve protects into the stack instead of sitting below it.
+#define DEFAULT_DTHREAD_GUARD_SIZE ((size_t) sysconf(_SC_PAGESIZE))
 
 static inline void *align_16(uintptr_t ptr) {
 	return (void *) ((uintptr_t) ptr & ~(uintptr_t) 15);
@@ -119,8 +123,14 @@ static dthread_t dthread_structure_allocate(size_t stack_size, size_t guard_size
 	// allocate our stack, guard page, and dthread structure
 	void* base_addr = mmap(NULL, total_size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
 
+	if (base_addr == MAP_FAILED) {
+		fprintf(stderr, "Failed to allocate a thread stack: %s\n", strerror(errno));
+		return NULL;
+	}
+
 	// protect our guard page
-	mprotect(base_addr, guard_size, PROT_NONE);
+	if (mprotect(base_addr, guard_size, PROT_NONE) != 0)
+		fprintf(stderr, "Failed to protect the thread stack guard page: %s\n", strerror(errno));
 
 	/**
 	 * memory layout of newly allocated block:
@@ -188,7 +198,12 @@ void* __darling_thread_create(unsigned long stack_size, unsigned long pth_obj_si
 
 	// std::cout << "Allocated stack at " << pth << ", size " << stack_size << std::endl;
 
-	pthread_attr_setstacksize(&attr, 4096);
+	// requesting less than PTHREAD_STACK_MIN fails and leaves the attribute at the libc
+	// default (8 MB on glibc), so ask for exactly the minimum the host libc accepts
+	size_t host_stack_size = PTHREAD_STACK_MIN;
+	int stacksize_err = pthread_attr_setstacksize(&attr, host_stack_size);
+	if (stacksize_err != 0)
+		fprintf(stderr, "mldr: pthread_attr_setstacksize(%zu) failed: %s\n", host_stack_size, strerror(stacksize_err));
 
 	//pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
 
@@ -387,11 +402,11 @@ int __darling_thread_terminate(void* stackaddr,
 		// dispatch_main() calls pthread_exit(NULL) on the main thread,
 		// which turns our process into a zombie on Linux.
 		// Let's just hang around forever.
-		sigset_t mask;
-		memset(&mask, 0, sizeof(mask));
-
+		// Keep every signal blocked while waiting: this thread has already checked out
+		// and closed its RPC socket, so a signal handler running here would fail its
+		// server RPCs and abort. Process-directed signals go to the remaining threads.
 		while (1)
-			sigsuspend(&mask);
+			sigsuspend(&all_signals);
 	}
 
 	t_freeaddr = stackaddr;
@@ -417,12 +432,35 @@ int __darling_thread_rpc_socket(void) {
 			// this is the main thread
 			t_server_socket = __dserver_main_thread_socket_fd;
 		} else {
-			// threads should already have a per-thread socket assigned when they're created
-			abort();
+			// thread created by a native ELF library (e.g. PulseAudio threaded mainloop, driver threads)
+			// dynamically allocate a per-thread socket for dserver RPC instead of aborting!
+			t_server_socket = __mldr_create_rpc_socket();
+			if (t_server_socket == -1) {
+				abort();
+			}
 		}
 	}
 	return t_server_socket;
 };
+
+/* Compatibility callbacks retain native TLS and record guest TSD separately. */
+static __thread void* compatibility_darling_tsd;
+void* __darling_native_tsd_base(void) {
+#if defined(__aarch64__)
+	return __builtin_thread_pointer();
+#else
+	return NULL;
+#endif
+}
+void __darling_arm64_record_tsd_base(void* base) { compatibility_darling_tsd = base; }
+void* __darling_arm64_tsd_base(void) { return compatibility_darling_tsd; }
+
+void __mldr_thread_postfork_child(void) {
+	t_server_socket = -1;
+	t_callbacks = NULL;
+	t_freeaddr = NULL;
+	t_freesize = 0;
+}
 
 void __darling_thread_rpc_socket_refresh(void) {
 	int new_rpc_fd = __mldr_create_rpc_socket();
@@ -437,3 +475,15 @@ void __darling_thread_rpc_socket_refresh(void) {
 		__dserver_main_thread_socket_fd = t_server_socket;
 	}
 };
+
+/* Dedicated to cached Darwin TSD reads; native bridge compatibility state must
+ * use separate storage. Main-executable ELF TLS offsets are per-thread stable. */
+static __thread void* shared_cache_darling_tsd;
+
+uintptr_t __darling_arm64_tsd_slot_offset(void) {
+#if defined(__aarch64__)
+    return (uintptr_t)&shared_cache_darling_tsd - (uintptr_t)__builtin_thread_pointer();
+#else
+    return UINTPTR_MAX;
+#endif
+}
