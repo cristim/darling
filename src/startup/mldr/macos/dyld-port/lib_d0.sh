@@ -7,7 +7,7 @@ sign() { codesign -s - -f "$@" 2> /dev/null; }
 RES="$(clang -print-resource-dir)/include"
 guest() { # out source [extra clang flags]: no platform header or library is read
 	local out="$1" src="$2"; shift 2
-	clang -arch arm64 -O2 -Wall -Wno-unused-value -Wno-format-truncation -nostdinc -isystem "${INC:-$LS/libc/include}" -isystem "$RES" -nostdlib -Wl,-e,_main -Wl,-no_fixup_chains \
+	clang -arch arm64 -O1 -Wall -Wno-unused-value -Wno-format-truncation -nostdinc -isystem "${INC:-$LS/libc/include}" -isystem "$RES" -nostdlib -Wl,-e,_main -Wl,-no_fixup_chains \
 		-L"$LS" -lSystem "$@" "$src" -o "$out"
 	sign "$out"
 }

@@ -37,8 +37,10 @@
 extern "C" {
 #include "binder.h"
 #include "gmem.h"
+#include "guest_sys.h"
 #include "macho_map.h"
 }
+#include "fex_mem_emu.h"
 
 extern char** environ;
 
@@ -65,10 +67,8 @@ constexpr uint64_t kSysExit = 1, kSysRead = 3, kSysWrite = 4, kSysOpen = 5, kSys
 constexpr uint64_t kSysUnlink = 10, kSysChdir = 12, kSysGetuid = 24, kSysGeteuid = 25, kSysAccess = 33, kSysKill = 37, kSysGetppid = 39,
                    kSysDup = 41, kSysPipe = 42, kSysGetegid = 43, kSysGetgid = 47, kSysIoctl = 54, kSysDup2 = 90, kSysFcntl = 92,
                    kSysGettimeofday = 116, kSysPread = 153, kSysPwrite = 154, kSysStat = 338, kSysFstat = 339, kSysLstat = 340, kSysOpenat = 463;
-constexpr uint32_t kFionread = 0x4004667f, kFionbio = 0x8004667e, kFioclex = 0x20006601, kFionclex = 0x20006602, kTiocgwinsz = 0x40087468;
 constexpr uint64_t kBsdClass = 2ull << 24;
 constexpr uint64_t kTrapSwtchPri = (1ull << 24) | 59; // the one Mach trap forwarded (sched_yield); x86_64 class 1, i386 -59
-constexpr uint64_t kMapShared = 0x1, kMapPrivate = 0x2, kMapFixed = 0x10, kMapAnon = 0x1000;
 
 FEXCore::Context::Context* g_ctx;
 FEXCore::Core::InternalThreadState* g_thread;
@@ -76,9 +76,7 @@ uint8_t* g_win;
 uint64_t g_win_size = kWindowSize;
 bool g_is32; // i386 guest
 bool g_macho; // guest memory is owned by gmem
-bool g_fds[256]; // host fds the guest opened; it may use these and the stdio fds only
-bool g_stdio_dup[256]; // guest fds that share a stdio fd's file description: no flag changes through them
-uint64_t g_mmap_next = kMmapLo, g_mmap_hi = kMmapHi;
+guest_sys g_sys;
 int g_gargc;
 char** g_gargv; // guest argv, argv[0] first
 const char* g_libsystem; // file bound for /usr/lib/libSystem.B.dylib
@@ -106,82 +104,29 @@ void die(const char* fmt, ...) {
   _exit(status);
 }
 
-// Guest address -> host pointer if [g, g+len) lies in the window, else dies: a window check, not a length clamp.
-void* guest_ptr(uint64_t g, uint64_t len) {
-  if (g >= g_win_size || len > g_win_size - g) {
-    die("guest address range 0x%llx+0x%llx is outside the guest window", (unsigned long long)g, (unsigned long long)len);
+void* guest_ptr(uint64_t g, uint64_t len) { return guest_sys_ptr(&g_sys, g, len); }
+bool guest_ok(uint64_t g, uint64_t len, unsigned access) { return guest_sys_ok(&g_sys, g, len, access); }
+int host_fd(uint64_t fd, unsigned stdio) { return guest_sys_host_fd(&g_sys, fd, stdio); }
+bool in_window(uint64_t g, uint64_t len) { return guest_sys_in_window(&g_sys, g, len); }
+
+// Temporarily raises mixed 16K host pages around valid 4K-checked host accesses to guest memory.
+struct GuestMemAccess {
+  uint64_t addr, len;
+  explicit GuestMemAccess(uint64_t g, uint64_t n)
+      : addr(g_macho && n ? reinterpret_cast<uint64_t>(g_win) + g : 0), len(g_macho ? n : 0) {
+    if (len) (void)gmem_host_sync(addr, len, 1);
   }
-  return g_win + g;
-}
-
-// [g, g+len) mapped with `access` in a gmem window; flat guests have no page table, the host decides.
-bool guest_ok(uint64_t g, uint64_t len, unsigned access) {
-  void* p = guest_ptr(g, len);
-  return !g_macho || len == 0 || gmem_check(reinterpret_cast<uint64_t>(p), len, access) == 0;
-}
-
-// Host fd for guest fd `fd`: a stdio fd whose bit is set in `stdio`, or one the guest opened; -1 otherwise.
-int host_fd(uint64_t fd, unsigned stdio) {
-  if (fd < 3) return (stdio >> fd) & 1 ? static_cast<int>(fd) : -1;
-  return fd < sizeof g_fds && g_fds[fd] ? static_cast<int>(fd) : -1;
-}
-
-// NUL-terminated guest string into out; 0, EFAULT (unmapped), or ENAMETOOLONG.
-int guest_path(uint64_t g, char* out, size_t cap) {
-  for (size_t i = 0; i < cap; ++i) {
-    if (!guest_ok(g + i, 1, GMEM_PROT_READ)) return EFAULT;
-    out[i] = *static_cast<char*>(guest_ptr(g + i, 1));
-    if (!out[i]) return 0;
+  ~GuestMemAccess() {
+    if (len) (void)gmem_host_sync(addr, len, 0);
   }
-  return ENAMETOOLONG;
-}
-
-bool in_window(uint64_t g, uint64_t len) { return g < g_win_size && len <= g_win_size - g; }
-
-// Darwin mmap on the guest's 4K pages: addresses are bump allocated in the mmap area unless MAP_FIXED. Returns errno.
-int guest_mmap(uint64_t addr, uint64_t len, uint64_t prot, uint64_t flags, int64_t fd, int64_t off, uint64_t* ret) {
-  const uint64_t kinds = kMapShared | kMapPrivate;
-  if (!g_macho || len == 0 || (prot & ~7ull) || (flags & ~(kinds | kMapFixed | kMapAnon)) || __builtin_popcountll(flags & kinds) != 1) return EINVAL;
-  if (len > g_win_size) return ENOMEM;
-  const bool shared = flags & kMapShared;
-  const uint64_t unit = shared ? GMEM_HOST_PAGE : GMEM_PAGE; // gmem maps shared files in whole host pages only
-  len = (len + unit - 1) & ~(unit - 1);
-  if ((prot & 2) && (prot & 4)) return EACCES; // W+X would need the host to execute guest pages
-  int hfd = -1;
-  if (!(flags & kMapAnon) && (hfd = host_fd(static_cast<uint64_t>(fd), 0)) < 0) return EBADF;
-  if (!(flags & kMapAnon) && (off < 0 || (off & static_cast<int64_t>(unit - 1)))) return EINVAL;
-  if (hfd >= 0) { // what the host mmap would refuse for this fd, checked while the old range still exists
-    struct stat st;
-    int fl = fcntl(hfd, F_GETFL);
-    if (fl < 0 || fstat(hfd, &st) != 0) return EBADF;
-    if (!S_ISREG(st.st_mode)) return ENODEV;
-    if ((fl & O_ACCMODE) == O_WRONLY || ((flags & kMapShared) && (prot & 2) && (fl & O_ACCMODE) != O_RDWR)) return EACCES;
-  }
-  uint64_t at = (g_mmap_next + unit - 1) & ~(unit - 1);
-  if (flags & kMapFixed) {
-    // Everything gmem could refuse is checked before the old mapping goes; X never reaches the host, so no W+X union.
-    if (addr & (unit - 1)) return EINVAL;
-    if (!in_window(addr, len)) return ENOMEM;
-    at = addr;
-    gmem_unmap(reinterpret_cast<uint64_t>(g_win) + at, len);
-  } else {
-    if (at > g_mmap_hi || len > g_mmap_hi - at) return ENOMEM;
-    g_mmap_next = at + len;
-  }
-  const unsigned gprot = static_cast<unsigned>(prot & 3) | (prot & 4 ? GMEM_PROT_READ : 0); // X never reaches the host
-  const unsigned gflags = (flags & kMapShared ? GMEM_MAP_SHARED : GMEM_MAP_PRIVATE) | (flags & kMapAnon ? GMEM_MAP_ANON : 0);
-  long r = gmem_map(reinterpret_cast<uint64_t>(g_win) + at, len, gprot, gflags, hfd, static_cast<long>(off));
-  if (r < 0) return r == GMEM_EWXUNION ? EACCES : static_cast<int>(-r);
-  *ret = at;
-  return 0;
-}
+};
 
 class Delegator final : public FEXCore::SignalDelegator {}; // FEXCore only needs the object, we install our own handlers
 
-// Guest dword at g: dies outside the window, false when the 4K page is not readable.
 bool fetch32(uint64_t g, uint32_t* v) {
   const void* p = guest_ptr(g, 4);
   if (gmem_check(reinterpret_cast<uint64_t>(p), 4, GMEM_PROT_READ) != 0) return false;
+  GuestMemAccess ma(g, 4);
   memcpy(v, p, 4);
   return true;
 }
@@ -191,42 +136,6 @@ struct SysResult {
   uint64_t ret;
   uint64_t ret2; // second result register (pipe)
 };
-
-// fd 0 to 2, or a guest fd duplicated from one: its file description is the harness's own stdio.
-bool shares_stdio(uint64_t fd) { return fd < 3 || (fd < sizeof g_stdio_dup && g_stdio_dup[fd]); }
-
-// True if `path` (relative to dirfd, or the cwd) names an entry of /dev/fd, directly or through symlinks: opening one shares a stdio description.
-bool opens_dev_fd(const char* path, int dirfd, int depth = 0) {
-  char full[2048], dir[PATH_MAX], res[PATH_MAX], link[1024], tgt[2048];
-  if (path[0] != '/' && dirfd != AT_FDCWD) {
-    if (fcntl(dirfd, F_GETPATH, dir) != 0) return false;
-    snprintf(full, sizeof full, "%s/%s", dir, path);
-  } else {
-    snprintf(full, sizeof full, "%s", path);
-  }
-  const char* slash = strrchr(full, '/');
-  const int dlen = slash ? static_cast<int>(slash - full) + 1 : 0; // the directory part, with its slash
-  snprintf(dir, sizeof dir, "%.*s", dlen ? dlen : 1, dlen ? full : ".");
-  if (realpath(dir, res) && strcmp(res, "/dev/fd") == 0) return true;
-  if (depth >= 8) return true; // the kernel follows up to 32 hops: a chain this long is refused, not trusted
-  const ssize_t n = readlink(full, link, sizeof link - 1);
-  if (n <= 0) return false;
-  link[n] = 0;
-  if (link[0] == '/') snprintf(tgt, sizeof tgt, "%s", link); else snprintf(tgt, sizeof tgt, "%.*s%s", dlen, full, link);
-  return opens_dev_fd(tgt, AT_FDCWD, depth + 1);
-}
-
-// Records a new host fd as the guest's; the fd is closed and EMFILE returned when the table has no slot for it.
-int own_fd(int hfd, uint64_t* ret) {
-  if (static_cast<size_t>(hfd) >= sizeof g_fds) {
-    close(hfd);
-    return EMFILE;
-  }
-  g_fds[hfd] = true;
-  g_stdio_dup[hfd] = false;
-  *ret = static_cast<uint64_t>(hfd);
-  return 0;
-}
 
 // The guest's int fd argument: the low 32 bits, as the kernel reads an int.
 uint64_t fdarg(uint64_t a) { return static_cast<uint32_t>(a); }
@@ -240,9 +149,11 @@ static_assert(sizeof(struct stat) == 144 && offsetof(struct stat, st_ino) == 8 &
 void put_timeval(uint64_t g, const struct timeval& tv) {
   if (g_is32) {
     const int32_t w[2] = {static_cast<int32_t>(tv.tv_sec), static_cast<int32_t>(tv.tv_usec)};
+    GuestMemAccess ma(g, sizeof w);
     memcpy(guest_ptr(g, sizeof w), w, sizeof w);
   } else {
     const int64_t w[2] = {tv.tv_sec, tv.tv_usec}; // tv_usec is an int: the high half of its slot is zero
+    GuestMemAccess ma(g, sizeof w);
     memcpy(guest_ptr(g, sizeof w), w, sizeof w);
   }
 }
@@ -256,6 +167,7 @@ constexpr uint64_t kSt32Size = 108, kSt32Dev = 0, kSt32Mode = 4, kSt32Nlink = 6,
 int put_stat(uint64_t g, const struct stat& st) {
   if (!g_is32) {
     if (!guest_ok(g, sizeof st, GMEM_PROT_WRITE)) return EFAULT;
+    GuestMemAccess ma(g, sizeof st);
     memcpy(guest_ptr(g, sizeof st), &st, sizeof st);
     return 0;
   }
@@ -285,6 +197,7 @@ int put_stat(uint64_t g, const struct stat& st) {
   put(kSt32Qspare, static_cast<uint64_t>(st.st_qspare[0]), 8);
   put(kSt32Qspare + 8, static_cast<uint64_t>(st.st_qspare[1]), 8);
   if (!guest_ok(g, sizeof b, GMEM_PROT_WRITE)) return EFAULT;
+  GuestMemAccess ma(g, sizeof b);
   memcpy(guest_ptr(g, sizeof b), b, sizeof b);
   return 0;
 }
@@ -309,7 +222,9 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc) {
       err = EBADF;
       break;
     }
-    n = !a2 ? 0 : guest_ok(a1, a2, GMEM_PROT_READ) ? write(fd, guest_ptr(a1, a2), a2) : (errno = EFAULT, -1);
+    if (!a2) n = 0;
+    else if (!guest_ok(a1, a2, GMEM_PROT_READ)) { n = -1; errno = EFAULT; }
+    else { GuestMemAccess ma(a1, a2); n = write(fd, guest_ptr(a1, a2), a2); }
     if (n < 0) err = errno; else ret = n;
     break;
   case kSysRead:
@@ -317,28 +232,19 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc) {
       err = EBADF;
       break;
     }
-    n = !a2 ? 0 : guest_ok(a1, a2, GMEM_PROT_WRITE) ? read(fd, guest_ptr(a1, a2), a2) : (errno = EFAULT, -1);
+    if (!a2) n = 0;
+    else if (!guest_ok(a1, a2, GMEM_PROT_WRITE)) { n = -1; errno = EFAULT; }
+    else { GuestMemAccess ma(a1, a2); n = read(fd, guest_ptr(a1, a2), a2); }
     if (n < 0) err = errno; else ret = n;
     break;
   case kSysOpen: {
     char path[1024];
-    if ((err = guest_path(a0, path, sizeof path))) break;
-    if (opens_dev_fd(path, AT_FDCWD)) { // a /dev/fd entry shares one of the harness's own descriptions
-      err = EACCES;
-      break;
-    }
-    fd = open(path, static_cast<int>(a1), static_cast<mode_t>(a2));
-    if (fd < 0) err = errno; else err = own_fd(fd, &ret);
+    if ((err = guest_sys_path(&g_sys, a0, path, sizeof path))) break;
+    err = guest_sys_open(&g_sys, path, static_cast<int>(a1), static_cast<mode_t>(a2), &ret);
     break;
   }
   case kSysClose:
-    if ((fd = host_fd(a0, 0)) < 0) {
-      err = EBADF; // the stdio fds are the harness's own
-      break;
-    }
-    g_fds[fd] = false;
-    g_stdio_dup[fd] = false;
-    if (close(fd) != 0) err = errno;
+    err = guest_sys_close(&g_sys, a0);
     break;
   case kSysGetpid: ret = getpid(); break;
   case kSysGetuid: ret = getuid(); break;
@@ -349,74 +255,29 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc) {
   case kTrapSwtchPri: sched_yield(); break;
   case kSysOpenat: {
     char path[1024];
-    if ((err = guest_path(a1, path, sizeof path))) break;
-    int dirfd = AT_FDCWD; // Darwin's AT_FDCWD is -2; an absolute path ignores the directory fd
-    if (path[0] != '/' && static_cast<int32_t>(a0) != AT_FDCWD && (dirfd = host_fd(fdarg(a0), 0)) < 0) {
-      err = EBADF;
-      break;
-    }
-    if (opens_dev_fd(path, dirfd)) {
-      err = EACCES;
-      break;
-    }
-    fd = openat(dirfd, path, static_cast<int>(a2), static_cast<mode_t>(a3));
-    if (fd < 0) err = errno; else err = own_fd(fd, &ret);
+    if ((err = guest_sys_path(&g_sys, a1, path, sizeof path))) break;
+    err = guest_sys_openat(&g_sys, a0, path, static_cast<int>(a2), static_cast<mode_t>(a3), &ret);
     break;
   }
   case kSysUnlink: case kSysChdir: case kSysAccess: {
     char path[1024];
-    if ((err = guest_path(a0, path, sizeof path))) break;
+    if ((err = guest_sys_path(&g_sys, a0, path, sizeof path))) break;
     const int r = nr == kSysUnlink ? unlink(path) : nr == kSysChdir ? chdir(path) : access(path, static_cast<int>(a1));
     if (r != 0) err = errno;
     break;
   }
-  case kSysKill: {
-    // A guest may probe any pid (signal 0) but signal only itself; the harness is not a sandbox, this just keeps kill(-1, sig) off the host.
-    if (a2 != 1) die("unsupported guest kill without POSIX semantics at %s 0x%llx", g_is32 ? "eip" : "rip", (unsigned long long)pc);
-    const int32_t pid = static_cast<int32_t>(a0), sig = static_cast<int32_t>(a1);
-    if (sig < 0 || sig >= 32) err = EINVAL;
-    else if (sig != 0 && pid != getpid()) err = EPERM;
-    else if (kill(pid, sig) != 0) err = errno;
+  case kSysKill:
+    err = guest_sys_kill(&g_sys, static_cast<int32_t>(a0), static_cast<int32_t>(a1), a2, g_is32 ? "eip" : "rip", pc);
     break;
-  }
   case kSysDup:
-    if ((fd = host_fd(fdarg(a0), 7)) < 0) {
-      err = EBADF;
-      break;
-    }
-    {
-      const bool alias = shares_stdio(fdarg(a0));
-      fd = dup(fd);
-      if (fd < 0) err = errno; else if (!(err = own_fd(fd, &ret))) g_stdio_dup[fd] = alias;
-    }
+    err = guest_sys_dup(&g_sys, a0, &ret);
     break;
-  case kSysDup2: {
-    const uint64_t to = fdarg(a1);
-    // the target must be a guest fd or an unused number: it may not replace a host fd the guest did not open
-    if ((fd = host_fd(fdarg(a0), 7)) < 0 || to < 3 || to >= sizeof g_fds || (!g_fds[to] && fcntl(static_cast<int>(to), F_GETFD) != -1)) {
-      err = EBADF;
-      break;
-    }
-    const bool alias = shares_stdio(fdarg(a0));
-    if (dup2(fd, static_cast<int>(to)) < 0) err = errno; else { g_fds[to] = true; g_stdio_dup[to] = alias; ret = to; }
+  case kSysDup2:
+    err = guest_sys_dup2(&g_sys, a0, a1, &ret);
     break;
-  }
-  case kSysPipe: {
-    int p[2];
-    if (pipe(p) != 0) {
-      err = errno;
-      break;
-    }
-    if ((err = own_fd(p[0], &ret))) {
-      close(p[1]);
-      break;
-    }
-    if ((err = own_fd(p[1], &ret2))) {
-      g_fds[p[0]] = false;
-      close(p[0]);
-    }
+  case kSysPipe:
+    err = guest_sys_pipe(&g_sys, &ret, &ret2);
     break;
-  }
   case kSysPread: case kSysPwrite: {
     const bool rd = nr == kSysPread;
     if ((fd = host_fd(fdarg(a0), rd ? 1 : 6)) < 0) {
@@ -424,8 +285,11 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc) {
       break;
     }
     if (!a2) n = 0;
-    else if (!guest_ok(a1, a2, rd ? GMEM_PROT_WRITE : GMEM_PROT_READ)) n = (errno = EFAULT, -1);
-    else n = rd ? pread(fd, guest_ptr(a1, a2), a2, static_cast<off_t>(a3)) : pwrite(fd, guest_ptr(a1, a2), a2, static_cast<off_t>(a3));
+    else if (!guest_ok(a1, a2, rd ? GMEM_PROT_WRITE : GMEM_PROT_READ)) { n = -1; errno = EFAULT; }
+    else {
+      GuestMemAccess ma(a1, a2);
+      n = rd ? pread(fd, guest_ptr(a1, a2), a2, static_cast<off_t>(a3)) : pwrite(fd, guest_ptr(a1, a2), a2, static_cast<off_t>(a3));
+    }
     if (n < 0) err = errno; else ret = n;
     break;
   }
@@ -440,7 +304,7 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc) {
       break;
     }
     char path[1024];
-    if ((err = guest_path(a0, path, sizeof path))) break;
+    if ((err = guest_sys_path(&g_sys, a0, path, sizeof path))) break;
     if ((nr == kSysStat ? stat(path, &st) : lstat(path, &st)) != 0) err = errno; else err = put_stat(a1, st);
     break;
   }
@@ -462,20 +326,15 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc) {
     if (a1) {
       tz[0] = htz.tz_minuteswest;
       tz[1] = htz.tz_dsttime;
+      GuestMemAccess ma(a1, sizeof tz);
       memcpy(guest_ptr(a1, sizeof tz), tz, sizeof tz);
     }
     break;
   }
   case kSysIoctl: {
-    // Only the plain fd controls below; the number encodes direction and argument size (IOC_VOID, IOC_OUT, IOC_IN).
     const uint32_t cmd = static_cast<uint32_t>(a1);
-    // FIONBIO sets O_NONBLOCK on the description; FIOCLEX and FIONCLEX are F_SETFD, refused on stdio too
-    if ((fd = host_fd(fdarg(a0), cmd == kFioclex || cmd == kFionclex ? 0 : 7)) < 0 || (cmd == kFionbio && shares_stdio(fdarg(a0)))) {
-      err = EBADF;
-      break;
-    }
-    if (cmd != kFionread && cmd != kFionbio && cmd != kFioclex && cmd != kFionclex && cmd != kTiocgwinsz)
-      die("unsupported guest ioctl 0x%x at %s 0x%llx", cmd, g_is32 ? "eip" : "rip", (unsigned long long)pc);
+    err = guest_sys_ioctl_check(&g_sys, a0, cmd, g_is32 ? "eip" : "rip", pc, &fd);
+    if (err) break;
     const uint32_t len = (cmd >> 16) & 0x1fff;
     const bool in = cmd & 0x80000000u, out = cmd & 0x40000000u;
     uint8_t tmp[16] = {};
@@ -485,42 +344,32 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc) {
         err = EFAULT;
         break;
       }
+      GuestMemAccess ma(a2, len);
       memcpy(tmp, guest_ptr(a2, len), len);
     }
     if (ioctl(fd, cmd, tmp) != 0) {
       err = errno;
     } else if (out) {
-      if (!guest_ok(a2, len, GMEM_PROT_WRITE)) err = EFAULT; else memcpy(guest_ptr(a2, len), tmp, len);
+      if (!guest_ok(a2, len, GMEM_PROT_WRITE)) err = EFAULT;
+      else { GuestMemAccess ma(a2, len); memcpy(guest_ptr(a2, len), tmp, len); }
     }
     break;
   }
   case kSysFcntl: {
     const int cmd = static_cast<int>(a1);
-    if (cmd != F_DUPFD && cmd != F_DUPFD_CLOEXEC && cmd != F_GETFD && cmd != F_SETFD && cmd != F_GETFL && cmd != F_SETFL && cmd != F_GETPATH)
-      die("unsupported guest fcntl command %d at %s 0x%llx", cmd, g_is32 ? "eip" : "rip", (unsigned long long)pc);
-    // the harness's own stdio descriptions (fd 0 to 2 and guest dups of them) keep their flags
-    if ((fd = host_fd(fdarg(a0), cmd == F_SETFD || cmd == F_SETFL ? 0 : 7)) < 0 || (cmd == F_SETFL && shares_stdio(fdarg(a0)))) {
-      err = EBADF;
-      break;
-    }
-    if (cmd == F_GETPATH) {
+    err = guest_sys_fcntl_check(&g_sys, a0, cmd, a2, g_is32 ? "eip" : "rip", pc, &fd, &ret);
+    if (!err && cmd == F_GETPATH) {
       char path[1024];
       if (fcntl(fd, F_GETPATH, path) != 0) {
         err = errno;
       } else if (!guest_ok(a2, strlen(path) + 1, GMEM_PROT_WRITE)) {
         err = EFAULT;
       } else {
-        memcpy(guest_ptr(a2, strlen(path) + 1), path, strlen(path) + 1);
+        const size_t plen = strlen(path) + 1;
+        GuestMemAccess ma(a2, plen);
+        memcpy(guest_ptr(a2, plen), path, plen);
       }
-      break;
     }
-    const int r = fcntl(fd, cmd, static_cast<int>(a2));
-    if (r < 0) err = errno;
-    else if (cmd == F_DUPFD || cmd == F_DUPFD_CLOEXEC) {
-      const bool alias = shares_stdio(fdarg(a0));
-      if (!(err = own_fd(r, &ret))) g_stdio_dup[r] = alias;
-    }
-    else ret = static_cast<uint64_t>(r);
     break;
   }
   case kSysLseek: {
@@ -533,9 +382,7 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc) {
     break;
   }
   case kSysMmap: {
-    uint64_t at = 0;
-    err = guest_mmap(a0, a1, a2, a3, static_cast<int32_t>(a4), static_cast<int64_t>(a5), &at);
-    ret = at;
+    err = guest_sys_mmap(&g_sys, a0, a1, a2, a3, static_cast<int32_t>(a4), static_cast<int64_t>(a5), &ret);
     break;
   }
   case kSysMunmap: {
@@ -558,12 +405,12 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc) {
     struct timeval tv;
     if (g_is32) {
       int32_t tvw[2];
-      memcpy(tvw, guest_ptr(a4, tvlen), sizeof tvw);
+      { GuestMemAccess ma(a4, tvlen); memcpy(tvw, guest_ptr(a4, tvlen), sizeof tvw); }
       tv.tv_sec = static_cast<time_t>(tvw[0]);
       tv.tv_usec = static_cast<suseconds_t>(tvw[1]);
     } else {
       int64_t tvw[2];
-      memcpy(tvw, guest_ptr(a4, tvlen), sizeof tvw);
+      { GuestMemAccess ma(a4, tvlen); memcpy(tvw, guest_ptr(a4, tvlen), sizeof tvw); }
       tv.tv_sec = static_cast<time_t>(tvw[0]);
       tv.tv_usec = static_cast<suseconds_t>(static_cast<int32_t>(tvw[1]));
     }
@@ -683,6 +530,38 @@ public:
   FEXCore::HLE::ExecutableRangeInfo QueryGuestExecutableRange(FEXCore::Core::InternalThreadState*, uint64_t) override {
     return {0, g_win_size, true};
   }
+  bool CanReadGuestCode(uint64_t Start, uint64_t Length) override {
+    if (!g_macho) return true;
+    if (!Length) return in_window(Start, 0);
+    if (!in_window(Start, Length)) return false;
+    const uint64_t base = reinterpret_cast<uint64_t>(g_win);
+    if (gmem_check(base + Start, Length, GMEM_PROT_READ) != 0) return false;
+    for (uint64_t p = Start & ~(kHostPage - 1), end = (Start + Length - 1) & ~(kHostPage - 1); p <= end; p += kHostPage) {
+      unsigned u = 0, inter = 0;
+      if (gmem_host_prot(base + p, &u, &inter) != 0 || !(inter & GMEM_PROT_READ)) return false;
+    }
+    return true;
+  }
+  bool GuardedCodeViews(uint64_t GuestHostPage, const uint8_t* Views[4]) override {
+    static uint8_t guard_copy[kHostPage];
+    if (!g_macho || (GuestHostPage & (kHostPage - 1)) || !in_window(GuestHostPage, kHostPage)) return false;
+    const uint64_t hp = reinterpret_cast<uint64_t>(g_win) + GuestHostPage;
+    unsigned u = 0, inter = 0;
+    if (gmem_host_prot(hp, &u, &inter) != 0 || u == inter || (inter & GMEM_PROT_READ)) return false;
+    if (gmem_host_sync(hp, kHostPage, 1) != 0) return false;
+    for (unsigned k = 0; k < 4; ++k) {
+      const uint64_t p = hp + k * GMEM_PAGE;
+      const long q = gmem_query(p);
+      if (q > 0 && (q & GMEM_PROT_READ)) {
+        memcpy(guard_copy + k * GMEM_PAGE, reinterpret_cast<const void*>(p), GMEM_PAGE);
+        Views[k] = guard_copy + k * GMEM_PAGE;
+      } else {
+        Views[k] = nullptr;
+      }
+    }
+    (void)gmem_host_sync(hp, kHostPage, 0);
+    return true;
+  }
   std::optional<FEXCore::ExecutableFileSectionInfo> LookupExecutableFileSection(FEXCore::Core::InternalThreadState*, uint64_t) override {
     return std::nullopt;
   }
@@ -713,6 +592,11 @@ bool is_plain_ldst(uint32_t i) {
   return (i & 0x3B000000) == 0x39000000 || (i & 0x3B200000) == 0x38000000 || (i & 0x3B200C00) == 0x38200800 || (i & 0x3A000000) == 0x28000000;
 }
 
+bool is_mixed_page(uint64_t addr) {
+  unsigned u = 0, inter = 0;
+  return gmem_host_prot(addr, &u, &inter) == 0 && u != inter;
+}
+
 // A host fault while running translated code, or a runaway guest (SIGALRM): fatal, exit 70.
 void on_signal(int sig, siginfo_t* si, void* uc) {
   if (sig == SIGALRM) {
@@ -721,14 +605,32 @@ void on_signal(int sig, siginfo_t* si, void* uc) {
   }
   auto* ctx = static_cast<ucontext_t*>(uc);
   const uint64_t pc = ctx->uc_mcontext->__ss.__pc;
-  if (sig == SIGBUS && si->si_code == BUS_ADRALN && g_ctx && g_ctx->IsAddressInCodeBuffer(g_thread, pc) &&
-      !is_plain_ldst(*reinterpret_cast<const uint32_t*>(pc))) {
-    // x86 allows misaligned accesses; the JIT's atomic ones (stlr, ldapr) fault on them, as on Linux where FEX backpatches or emulates them.
-    static_assert(offsetof(__darwin_arm_thread_state64, __sp) == 31 * sizeof(uint64_t), "x0..x30 and sp must be contiguous");
-    auto* gprs = reinterpret_cast<uint64_t*>(&ctx->uc_mcontext->__ss.__x[0]);
-    if (auto skip = FEXCore::ArchHelpers::Arm64::HandleUnalignedAccess(g_thread, FEXCore::ArchHelpers::Arm64::UnalignedHandlerType::HalfBarrier, pc, gprs)) {
-      ctx->uc_mcontext->__ss.__pc = pc + *skip;
-      return;
+  const uint64_t addr = reinterpret_cast<uint64_t>(si->si_addr);
+  const uint64_t base = reinterpret_cast<uint64_t>(g_win);
+  if ((sig == SIGSEGV || sig == SIGBUS) && g_ctx && g_ctx->IsAddressInCodeBuffer(g_thread, pc)) {
+    bool mixed = false;
+    if (g_macho && addr >= base && addr - base < g_win_size) {
+      mixed = is_mixed_page(addr);
+      if (!mixed && (addr & (kHostPage - 1)) >= kHostPage - 32 && addr - base + kHostPage < g_win_size)
+        mixed = is_mixed_page(addr + kHostPage);
+    }
+    if (mixed) {
+      const uint32_t insn = *reinterpret_cast<const uint32_t*>(pc);
+      const EmuResult res = emu_mixed_access(insn, &ctx->uc_mcontext->__ss, &ctx->uc_mcontext->__ns);
+      if (res == EmuResult::kEmulated) return;
+      if (res == EmuResult::kNotDecoded) {
+        put("fex_host: unsupported arm64 insn ");
+        puthex(insn);
+        put(" on mixed 4K page\n");
+      }
+    } else if (sig == SIGBUS && si->si_code == BUS_ADRALN && !is_plain_ldst(*reinterpret_cast<const uint32_t*>(pc))) {
+      // x86 allows misaligned accesses; the JIT's atomic ones (stlr, ldapr) fault on them, as on Linux where FEX backpatches or emulates them.
+      static_assert(offsetof(__darwin_arm_thread_state64, __sp) == 31 * sizeof(uint64_t), "x0..x30 and sp must be contiguous");
+      auto* gprs = reinterpret_cast<uint64_t*>(&ctx->uc_mcontext->__ss.__x[0]);
+      if (auto skip = FEXCore::ArchHelpers::Arm64::HandleUnalignedAccess(g_thread, FEXCore::ArchHelpers::Arm64::UnalignedHandlerType::HalfBarrier, pc, gprs)) {
+        ctx->uc_mcontext->__ss.__pc = pc + *skip;
+        return;
+      }
     }
   }
   if (sig == SIGILL) {
@@ -737,8 +639,7 @@ void on_signal(int sig, siginfo_t* si, void* uc) {
     put("\n");
     _exit(70);
   }
-  const uint64_t addr = reinterpret_cast<uint64_t>(si->si_addr);
-  const uint64_t g = addr - reinterpret_cast<uint64_t>(g_win);
+  const uint64_t g = addr - base;
   put("fex_host: guest memory fault: signal ");
   put(sig == SIGBUS ? "SIGBUS" : "SIGSEGV");
   put(" host address ");
@@ -898,6 +799,13 @@ uint64_t load_macho(const char* path) {
   macho_die_status = 70; // a refused image is a harness failure, not a guest exit status
   const struct macho_arch* arch = g_is32 ? &macho_arch_i386 : &macho_arch_x86_64_fex;
   const uint64_t base = reinterpret_cast<uint64_t>(g_win);
+  g_sys.win = g_win;
+  g_sys.win_size = size;
+  g_sys.use_gmem = true;
+  g_sys.allow_shared_fixed = true;
+  g_sys.mmap_next = g_is32 ? kMmap32Lo : kMmapLo;
+  g_sys.mmap_hi = g_is32 ? kMmap32Hi : kMmapHi;
+  g_sys.die_fn = die;
   macho_map_image_as(arch, base, path, &img);
   for (int i = 0; i < img.ndeps; i++) {
     for (int j = 0; j < i; j++) {
@@ -912,13 +820,12 @@ uint64_t load_macho(const char* path) {
   }
   binder_link(&img, lib_ptrs, img.ndeps);
   report_span("exe", img);
-  g_mmap_next = g_is32 ? kMmap32Lo : kMmapLo;
-  g_mmap_hi = g_is32 ? kMmap32Hi : kMmapHi;
   const uint64_t lo = g_is32 ? kStack32Lo : kStack64Lo, hi = g_is32 ? kStack32Hi : kStack64Hi;
   r = gmem_map(base + lo, hi - lo, GMEM_PROT_READ | GMEM_PROT_WRITE, GMEM_MAP_PRIVATE | GMEM_MAP_ANON, -1, 0);
   if (r < 0) die("map stack failed (%ld)", r);
   map_glue();
   build_start(path, g_gargc, g_gargv);
+  if (gmem_set_strict(1) < 0) die("gmem_set_strict failed");
   fprintf(stderr, "fex_host: window 0x%llx\n", (unsigned long long)base);
   return img.entry;
 }
@@ -977,6 +884,10 @@ int main(int argc, char** argv) {
     void* raw = mmap(nullptr, kWindowSize + kWindowAlign, PROT_NONE, MAP_PRIVATE | MAP_ANON | MAP_NORESERVE, -1, 0);
     if (raw == MAP_FAILED) die("reserve guest window: %s", strerror(errno));
     g_win = reinterpret_cast<uint8_t*>((reinterpret_cast<uintptr_t>(raw) + kWindowAlign - 1) & ~(kWindowAlign - 1));
+    g_sys.win = g_win;
+    g_sys.win_size = g_win_size;
+    g_sys.use_gmem = false;
+    g_sys.die_fn = die;
     FEXCore::GuestBase = reinterpret_cast<uint64_t>(g_win);
     load_image(image);
   }

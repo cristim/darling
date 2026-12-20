@@ -20,7 +20,7 @@ struct service {
 enum { SLOTS = 256, KEYS = 64, DTOR_ROUNDS = 4 };
 struct thr { u64 key; void *host; int err; int dl_depth; struct tlv_state tlv; const void *vals[KEYS]; };
 static int fallback_errno; // before the thread is registered
-static struct thr table[SLOTS]; // key 0 marks a free slot (see known-issues.md, stage 6: a thread whose masked tpidrro_el0 is 0 would not register)
+static struct thr table[SLOTS]; // key 0 marks a free slot
 static volatile int table_lock;  // short critical sections that never block
 static struct service *svc;
 
@@ -36,7 +36,7 @@ static u64 self_key(void)
 {
 	u64 v;
 	__asm__ volatile("mrs %0, tpidrro_el0" : "=r"(v));
-	return v & ~7ul; // the low 3 bits are masked off as rt_sys.c does; what the kernel keeps there is not claimed
+	return v & ~7ul; // the low bits hold the CPU number
 }
 
 static void tlock(void) { while (__atomic_exchange_n(&table_lock, 1, __ATOMIC_ACQUIRE)) {} }
@@ -212,7 +212,7 @@ int libsystem_thread_join(void *h, void **ret) { return svc ? svc->join(h, ret) 
 int libsystem_thread_detach(void *h) { return svc ? svc->detach(h) : 3; }
 void *libsystem_thread_host_self(void) { return svc ? svc->self() : 0; }
 
-// Reads thread_service=HEX from the apple vector (if any; trusted: only the launcher writes the vector) and registers the main thread.
+// Reads thread_service=HEX from the apple vector (if any) and registers the main thread.
 __attribute__((visibility("hidden"))) void libsystem_thread_init(char **apple)
 {
 	for (char **a = apple; a && *a; a++) {

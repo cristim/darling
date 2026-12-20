@@ -20,7 +20,7 @@ PROGS="gwc genv gsortcfg randprobe gdate gcalc scanprobe optprobe"
 rebuild_guests() { for p in $PROGS; do INC="$2" guest "$1/$p" "$HERE/libc/corpus/$p.c"; done; }
 for p in $PROGS; do
 	guest "$R/app/$p" "$HERE/libc/corpus/$p.c"
-	clang -arch arm64 -O2 -Wall "$HERE/libc/corpus/$p.c" -o "$D/ref/$p"; sign "$D/ref/$p"
+	clang -arch arm64 -O1 -Wall "$HERE/libc/corpus/$p.c" -o "$D/ref/$p"; sign "$D/ref/$p"
 	[ "$(otool -L "$R/app/$p" | tail -n +2 | wc -l | tr -d ' ')" = 1 ] || die "$p has other dependencies"
 done
 echo "ok: built the corpus programs against our headers and our libSystem, and host references from the same sources"

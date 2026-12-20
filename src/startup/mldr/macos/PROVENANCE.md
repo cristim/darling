@@ -54,7 +54,8 @@ GPL-3.0 harness combine under GPL-3.
 | Moira (Dirk W. Hoffmann), submodule `src/external/moira` = `darlinghq/darling-moira` at e9180ba7 ("Moira core at upstream 6fe859828f40") | MIT, `Moira/LICENSE`: "Copyright (c) 2019 - 2026 Dirk W. Hoffmann"; root `LICENSE` says the core is MIT and the upstream testing apps carry other licences | Compatible with GPL-3.0-only. Not copied into our tree: `src/startup/mldr/emu/m68k/macos/run.sh` compiles the submodule's core files (the list in its `CMakeLists.txt`) with `-DMOIRA_EMULATE_ADDRESS_ERROR=true`, the caches off as in Darling's `emu/m68k/CMakeLists.txt`. Only the `Moira/` core dir is vendored, so the upstream testing apps (Musashi, UAE, MAME, binutils) are not present. |
 | `src/startup/mldr/emu/m68k/macos/` harness and `gen_guests.py` | GPL-3.0-only (ours) | Hand-assembled guests from the public M68000 programmer's reference bit layouts; encodings are cross-checked against Moira's disassembler. No Apple ROM, system software or tools. The harness enables Moira's address-error emulation and its disassembler, which Darling's own build does not. |
 
-Darling's `THIRD-PARTY-NOTICES.md` carries the Moira MIT notice (section "Moira, the 68k interpreter").
+Darling's `THIRD-PARTY-NOTICES.md` has no Moira entry as of this fork point. A shipped binary that
+links Moira needs the MIT notice added there (follow-up, not done in this PR).
 
 ## x86_64 engine (`src/startup/mldr/emu/fex/macos/`)
 
@@ -62,20 +63,21 @@ Darling's `THIRD-PARTY-NOTICES.md` carries the Moira MIT notice (section "Moira,
 |---|---|---|
 | FEXCore with a Darwin arm64 port | `Zagrios/FEX` at ea5cd565957966dd12e8404cd955861b459e332f (fork of FEX-Emu/FEX that contains Darling's FEX_VERSION pin 8e95a994 as an ancestor), fetched by `fetch.sh`, never vendored, no local patch | MIT (`LICENSE`, Copyright (c) 2019 Ryan Houdek, unchanged by the fork) |
 | Build-time externals, fetched at the fork's gitlink SHAs | unordered_dense (MIT, Copyright 2022 Martin Leitner-Ankerl), xxHash (BSD-2-Clause, Copyright 2012-2021 Yann Collet), fmt (MIT, Copyright 2012-present Victor Zverovich), range-v3 (Boost Software License 1.0) | permissive; not redistributed |
-| Externals vendored inside the fork and linked into FEXCore | `External/SoftFloat-3e`: Berkeley SoftFloat 3e, BSD 3-clause in each source header (per-file headers read 2011-2014 up to 2011-2018 and one file 2017, The Regents of the University of California; package by John R. Hauser), no LICENSE file; `External/cephes`: its `LICENSE` says "The cephes math library is BSD licensed" and quotes the original netlib notice (free use, no support or guarantee); the BSD relicensing rests on an email in which the author (Stephen Moshier) allowed it, reproduced in that file. Weak provenance: no signed grant, flag for legal review before shipping; `External/tiny-json`: MIT, Copyright 2018 Rafa Garcia | permissive; read from the files at the pinned commit |
+| Externals vendored inside the fork and linked into FEXCore | `External/SoftFloat-3e`: Berkeley SoftFloat Release 3e, BSD 3-clause (Copyright 2011-2018 The Regents of the University of California, package by John R. Hauser; verbatim `LICENSES/SoftFloat-3e-COPYING.txt` from official `SoftFloat-3e.zip` SHA-256 `21130ce8...`, mirror `ucb-bar/berkeley-softfloat-3` `7ba79654`); `External/cephes`: **NOT linked in macOS `fex_host`**; excluded from link and replaced by FreeBSD `release/14.2.0` `lib/msun` (`c8918d6c7412fce87922e9bd7e4f5c7d7ca96eb7`, `BSD-2-Clause` / SunPro permissive, `LICENSES/FreeBSD-msun-LICENSE.txt`) executed via `msun_f128.hpp` over `SoftFloat-3e` `float128_t` (differential + x87 guest tests in `tests/mldr/macos/x86guest/math128_run.sh`); `External/tiny-json`: MIT, Copyright 2018 Rafa Garcia | permissive; read from the files at the pinned commit |
 | `fex_host.cpp` | structure follows Darling's `emu/fex/darling_fexcore_adapter.cpp` (thread, call-return stack, CS setup, syscall handler contract). That adapter file carries no licence header, so the GPL-3.0-or-later header follows the sibling `src/startup/mldr/emu/ppc/macos/darwin_ppc.cpp` | GPL-3.0-or-later |
 | `mkguest.py`, `run.sh`, `fetch.sh` | written for this fork from the public x86-64 opcode encodings and the Darwin x86_64 syscall convention | GPL-3.0-only |
+| `fex_mem_emu.h` | written for this fork from the public ARMv8-A instruction encodings for mixed 4K/16K host-page fault emulation | GPL-3.0-only |
 
 MIT code linked into a GPL-3 executable is compatible; the MIT notice must travel with any shipped binary
-(`THIRD-PARTY-NOTICES.md` lists FEX, SoftFloat, cephes, tiny-json, fmt, xxHash, unordered_dense and range-v3; the cephes caveat stays flagged for legal review). Rejected forks: `willfaust/FEX` (its
+(add FEX, SoftFloat, cephes, tiny-json, fmt, xxHash, unordered_dense and range-v3 to Darling's `THIRD-PARTY-NOTICES.md`, follow-up, not done in this PR). Rejected forks: `willfaust/FEX` (its
 own changes are GPL-3.0-or-later, iOS/Wine-ARM64EC oriented, 1131 commits behind FEX main) and
 `alamshafil/fexcore-darwin` (July FEX base, vendored dependency trees, written for a PS5 emulator, its README
 says its own commits were AI-assisted). No Apple binary, header dump or disassembly is involved; the guests
 are hand-assembled.
 
 Harness notes. `fex_host` is NOT a sandbox: FEXCore's JIT adds `GuestBase` to the full 64-bit guest address with no
-masking, so translated loads and stores can reach host memory outside the guest window (a test program can overwrite a host global this way). Only the buffers of syscalls (`write`, `mprotect`) are range-checked, against the 64 GiB window; the
-tests `write_far`, `write_huge` (exit 70) and `write_hole` (EFAULT, exit 14) pin that, and `fault_far` shows an
+masking, so translated loads and stores can reach host memory outside the guest window (a test program can overwrite a host global this way). Only the buffers of syscalls (`write`, `mprotect`), `gmem` strict 4K mixed-page faults (`gmem_set_strict(1)`, `fex_mem_emu.h`, `GuardedCodeViews`), and `CanReadGuestCode` are range-checked against the window; the
+tests `write_far`, `write_huge` (exit 70) and `write_hole` (EFAULT, exit 14) pin that, `prot4k_run.sh` pins 4K `mprotect`/unmapped enforcement on `x86_64` and `i386`, and `fault_far` shows an
 out-of-window access dying only because that host address happened to be unmapped. Sandboxing needs address masking
 or a guest-address check emitted by the JIT: open item, later task. The syscall convention is the Darwin x86_64 one
 Darling's x86_64 guests use. `hw.optional.arm.FEAT_*` sysctls stand in for `FEX::FetchHostFeatures`, which is not built on
@@ -196,9 +198,8 @@ this task (the xnu submodule is not checked out); the public SDK headers were gr
 - Mach trap numbers (`mach_raw.h`): written from general knowledge of the public XNU numbering (numbers are facts),
   each then confirmed by a call that behaved as that trap should; unprobed ones are not listed.
 - `mach_msg2` (trap -47), its option bits `0x400000000` / `0x200000000` / `0x1000000000` and the register layout:
-  the bits were RECALLED from public APSL xnu, not observed to be defined anywhere; the layout of the registers was
-  found by trial against the kernel (sends that were killed, sends that worked, bytes that arrived). Our own structs
-  and names. The M0 table below says which observation re-confirms each recalled item.
+  the values match what public APSL xnu uses, as far as we remember it; the layout of the registers was found by
+  trial against the kernel (sends that were killed, sends that worked, bytes that arrived). Our own structs and names.
 - MIG ids 3409, 3410, 3418, 200: recalled from the public task and host MIG ordering, confirmed by reply ids,
   return codes and returned ports. Message layout (header, NDR, descriptors) is the documented public format.
 - Launchd lookup message (XPC wire format) and its reply: the request was observed from the bytes a public-API
@@ -208,29 +209,6 @@ this task (the xnu submodule is not checked out); the public SDK headers were gr
   0x3000 0x9000 0xa000 0xd000`, magic `0x40585043`, version 5 and routine id `0x400000cf` come from those bytes only.
   Key ablation (`run.sh`) shows which request keys launchd needs.
 Reproduce nothing from Apple text: structs and comments here are ours.
-
-## Mach layer M0 (`libsystem/{mach_trap.h,libsystem_mach.c}`, `machsrv/`, checked 2026-12-14)
-
-Clean-room as above: public SDK headers and black-box observation only, no xnu, launchd or libxpc source read, the APSL
-`dyld-port/rt/rt_mach.c` is never included, linked or copied. `mach_trap.h` is written independently: the register
-convention (`svc #0x80`, trap number negated in x16, result in x0) is a fact, observed by every probe in
-`tests/mldr/macos/probes/mach/run.sh`.
-
-| Item | Recalled or observed | Re-confirmed by |
-|---|---|---|
-| trap numbers -10 -12 -16 -18 -19 -21 -24 -25 -26 -27 -28 -29 | recalled from the public numbering | `e1_traps`: `vm_allocate_kr`, `dealloc_kr`, `mod_refs_drop_kr`, `insert_right_kr`, `port_construct_kr`, `names_distinct`; `tests/mldr/macos/libsystem_mach.sh` on our own wrappers |
-| `mach_msg2` trap -47 | recalled | `e1_traps`: `send_kr=0`, `recv_payload=feedbeef` |
-| option bit `0x400000000` (queue destination) | recalled | `e1_traps` loopback `send_kr=0`; `libsystem_machmsg.sh` (MACH_KILLS=1): leaving it off is SIGKILL (rc 137); a send to a name whose receive right is gone returns 0x10000010 |
-| option bit `0x200000000` (kernel-object destination) | recalled | `e1_traps`: MIG reply id 3509 from the task port |
-| option bit `0x1000000000` (vector form) | recalled, NOT confirmed: killed with our arguments (`killed v 137`) | not shipped in our header |
-| header fields repeated in registers x2 to x5 and descriptor count and receive name in x5 | found by trial | `e1_traps` `recv_id`, `recv_payload` |
-| bootstrap lookup request id `0x400000cf`, reply id `0x20000000`, XPC tags and magic | observed: bytes sent by a public-API client to a port we served (`capture.c`), and launchd's reply | `tests/mldr/macos/machsrv_unit.sh` fixture (228 captured bytes); its limits (names over 4096 bytes refused) are our own choice, not observed |
-| guest lookup request keys (`handle`, `name`, `type` = 7, `domain-port` with one descriptor) | observed (see the lookup row); the real launchd needs handle, name, type (key ablation in `probes/mach/run.sh`), machsrv checks only the name | `libsystem_bootstrap.sh` |
-| MIG id 3230 (`mach_port_kobject`) | NOT recalled: found by sending ids 3200 to 3260 from forked, alarm-bounded children to their own task port; 3230 returns the public API's type for queue (~0), task (2), thread (1), host (3); 3239 does too but with a longer reply (a variant) | `libsystem_machbs.sh` against `probes/mach/e3_kobject_id.c`; a semaphore (type 23) and a clock (25) are kernel objects too, so only ~0 means queue |
-| MIG ids 3200 (`mach_port_names`) and 3201 (`mach_port_type`) | not recalled: found in the same id sweep (`e3_kobject_id.c` output: 3201 with a valid name answers rc 0 and the type bits 0x20000 for a receive right; 3200 with an argument is -304, without one it returns two out-of-line arrays plus counts). The scan uses 3200; types 0x10000 send, 0x20000 receive are the public `mach_port_type_t` values | `machlaunch_run.sh` via `rights_scan.c` |
-| reply-port kind enforced by system service ports | observed with public APIs only: a message to a port launchd handed out (logger, notification_center) is SIGKILLed (rc 137) when its reply right is made from a plain `mach_port_allocate` receive port, and delivered (kr 0) with no reply port, with the thread reply port, or with a port from `mach_port_construct` with `MPO_REPLY_PORT` (0x1000, public `<mach/port.h>`). Cause: those destinations check the kind of reply port; our `mach_reply_port` trap gives a plain port | `machlaunch_run.sh` (`MACH_KILLS=1` for the kill) |
-| BSD syscalls 2, 7, 202 (fork, wait4, sysctl) and the sysctl name `{1, 65}` (kern.osversion) | recalled | `libsystem_machbs.sh`: the self-test message carries the same string `sysctl -n kern.osversion` prints |
-| MIG ids 3409 and 3410 (`task_get_special_port`, `task_set_special_port`) | recalled from the public task MIG order | `e1_traps` reply id 3509; `-304` for bad arguments |
 
 ## Guest dynamic linker probe (retired: `tests/mldr/macos/probes/dyld/probe.sh`)
 
@@ -554,6 +532,8 @@ Probes: `lazy.sh` guests pass x0-x8 and full 128-bit q0-q7 through a lazy call; 
 resolver stub that clobbers x0-x17 and q0-q7 and checks every register, sp and the jump to the target. Mutations that must fail:
 arguments swapped, result register, q not saved, q or x8 or x not restored (including q2/q3 only), restored as d registers, x1, x8, pop.
 
+**Author / reviewer identity record (`[GAP / FOR LAWYER]`):** Commits `b1167144a3`, `88667ef326`, `adf0e958d6`, `cbda4ffc12`, and `406d6ad0f7` (PR `#3825`) record git author `Cristian Magherusan-Stanciu` and `Co-Authored-By: Claude Sonnet 5.5` (`Claude-Session: session_012FDnPmgvwzXTKX8sZQgqsW`). This provenance log refers only to "an agent" and "a second agent" and does **not** record a named independent human clean-room author or a named independent reviewer who never read APSL source.
+
 ### x86_64 and i386 (2026-12-12, second author)
 
 The `dyld_stub_binder` stubs in `libsystem/libsystem_x86_64.s` and `libsystem_i386.s` were replaced by a second agent that had not
@@ -612,115 +592,58 @@ sources at the pinned SHA only for the interface facts below. Nothing in `dyld-p
 
 FEX harness, misaligned locked operations: `StrictInProcessSplitLocks` is not set, so a misaligned locked read-modify-write that splits a cache line is emulated with FEX's dual CAS, which is not atomic across threads. The harness runs one guest thread, so nothing observes it.
 
-### M0 deviations from the plan (2026-12-14)
+## Guest dyld, stage 6: threads in the private libSystem (`libsystem/libsystem_{thread,lock,pthread}.c`, `dyld-port/{threads,lock,pthread,libc_threads}.sh`, checked 2026-12-14)
 
-- `bootstrap_port` and `mach_task_self_` are not exported variables (the test launcher runs no initialiser to fill them); guests use
-  `task_get_special_port` and `mach_task_self()`.
-- The `dyld-port/run.sh` hook that starts a guest through machsrv is not wired: it needs the full dyld build, which was not run.
-  T6b proves the same path with the launcher guest.
-- The private libSystem's initialiser (`libsystem_init`) now runs the forked mach_msg2 self-test; that path is built but only the
-  self-test function itself is exercised here (no dyld run).
-- machsrv does not require the `type` key of a lookup (the unchanged hostile probe lacks it); the real launchd does.
+The APSL legal review item stays open and the PR series stays draft: nothing here closes or narrows it. libSystem files are GPL-3.0-only and hold no APSL
+text. Statement for this stage: **the libpthread and xnu pthread sources were not opened**. Each fact below has its source.
 
-## Guest dyld, stage 6: the thread service (`libsystem/libsystem_thread.c`, `dyld-port/{launch.c,threads.sh}`)
+- Thread start (`launch.c`, `libsystem_thread.c`). The launcher calls the public POSIX `pthread_create`, `pthread_join`, `pthread_detach`, `pthread_exit` and
+  `pthread_self` of the host and passes the table's address as `thread_service=HEX` in the apple vector (our own key). That a host thread start routine sits
+  under the guest entry was shown by `dyld-port/thr_lldb.py` on our own probe `thr_probe.c`: the lldb listing of the thread's frames names `_pthread_start`
+  and a frame inside our `libsystem_thread_entry`. Interface fact: the kernel gives each thread a read-only `tpidrro_el0` (low 3 bits hold the CPU number),
+  which `dyld-port/rt/rt_sys.c` already read; we read it and never write it. dyld's own build includes xnu `os/tsd.h` through a wrapper (`dyld-port/build.sh`,
+  `wrapper os/tsd.h`): that is dyld-side and APSL, and no libSystem file includes it.
+- Locks (`libsystem_lock.c`). Syscall numbers 515, 516 and 544 are the `SYS_ulock_*` macros of the public `<sys/syscall.h>` shipped with the toolchain. The
+  operation code and flags are not in any public header; they were found by observation only: `dyld-port/ulock_obs.c` calls the syscalls itself and, by
+  watching them block, return and wake, derives wait operation 1 (blocks while the word holds the value, returns at once when it does not, is released by a
+  wake of the same code), the flag 0x1000000 (an error comes back as a negative result without the carry flag) and the flag 0x100 (a wake releases every waiter).
+  `lock.sh` re-runs the probe and compares its findings with the constants in `libsystem_lock.c`. **An earlier revision of this stage read the same numbers by
+  setting debugger breakpoints on Apple's `__ulock_wait2` and `__ulock_wake` stubs in the host libsystem_kernel and disassembling their first instruction. That was
+  outside the clean-room rules (disassembly of an Apple binary). It was removed before anything was pushed, together with the files that held the result, and the
+  numbers were re-derived from the sources above; no value in the tree comes from that dump. The owner and the legal review will be told.** The lock algorithm
+  (three-state word lock) is the textbook one.
+- Condition variables, once and keys (`libsystem_pthread.c`, `libsystem_thread.c`): written from POSIX; the behaviour was fixed by running the same test source
+  on the host (`pthread_main.c`, `pthread_cond_main.c`, identical stdout), not by reading libpthread.
+- FILE locks (`libc/glue/glue.c`): the lock word holds an owner number and the waiters flag of musl's `stdio_impl.h` (MIT, vendored); musl's `__lockfile.c`
+  was read for that protocol and the code is ours.
+- dyld-side facts read in the APSL-2.0 darling-dyld sources at the pinned SHA, for interface facts only: `dyldAPIs.cpp` (`dlopen_internal` takes the lock
+  through the helper table and drops it before initialisers; `dlsym_internal` and `dlclose` take none), `dyldAPIsInLibSystem.cpp` (the libdyld wrappers take the
+  lock around the other calls; this file is not built here), `dyldLock.cpp` (what the dyld-side mutex is used for) and `dyldLibSystemInterface.h` (slots 1 and 2 of
+  the helper table are `acquireGlobalDyldLock` and `releaseGlobalDyldLock`). Nothing was copied.
+- `dyld-port/rt/rt_libc.c` (APSL-2.0 file) is unchanged from stage 5: its mutex stand-ins are never reached by a guest (see `dyld-port/known-issues.md`, stage 6).
 
-Statement for this stage: **the libpthread and xnu pthread sources were not opened** and no debugger or disassembler touched an Apple binary for the code in this
-tree. libSystem files stay GPL-3.0-only with no APSL text; `dyld-port/rt/*` (APSL-2.0) is not changed by this stage. Every commit message of the stage carries a
-`Sources:` footer that says the same. Each fact below names where it came from.
-
-- Thread start. The launcher calls the public POSIX `pthread_create`, `pthread_join`, `pthread_detach`, `pthread_exit` and `pthread_self` of the host and passes
-  the address of the table as `thread_service=HEX` in the apple vector (our own key). That each guest thread is a distinct host thread is shown by our own probe
-  `thr_probe.c` and by the mutation `mut_launch` in `threads.sh` (the service runs the function on the calling thread): the probe's join
-  then fails. The thread key is each thread's `tpidrro_el0` with the low 3 bits masked off with `~7`, as `dyld-port/rt/rt_sys.c` already does; `libsystem_thread.c` reads it and never writes
-  it. The kernel's meaning of those bits is not claimed here (not observed to vary on this host), and no probe pins the mask.
-- Locks (`libsystem_lock.c`). Syscall numbers 516 and 544 (the code uses only these two) are `SYS_ulock_*` macros of the public `<sys/syscall.h>` shipped with the toolchain. The operation
-  code and the flags are not in any public header; they were found by observation only: `dyld-port/ulock_obs.c` calls the syscalls itself and, by watching them
-  block, return and wake, derives wait operation 1 (blocks while the word holds the value, returns at once when it does not, is released by a wake of the same
-  code), the flag 0x1000000 (an error comes back as a negative result without the carry flag) and the flag 0x100 (a wake releases every waiter). `lock.sh` re-runs
-  the probe and compares its findings with the constants in `libsystem_lock.c`. **An earlier local revision of this stage read the same numbers from the host's own
-  library code by disassembly. That was outside the clean-room rules; it was removed before anything was pushed, together with the files that held the result, and
-  the numbers were re-derived from the sources above. No value in the tree comes from that dump; the owner and the legal review are told (audit item 5).** The lock
-  algorithm (three-state word lock, recursive lock) is the textbook one.
-- Condition variables, once, thread-specific keys, mutexes (`libsystem_pthread.c`, `libsystem_thread.c`, `libc/include/pthread.h`). Written from POSIX; the behaviour
-  was fixed by running the same test source on the host and on our libSystem and comparing stdout (`pthread_main.c`, `pthread_cond_main.c`, `pthread.sh`), not by
-  reading libpthread. `pthread.h` is our own text with our own layouts.
-- FILE locks (`libc/glue/glue.c`). The lock word holds an owner number and the waiters flag of musl's `stdio_impl.h` (MIT, vendored); musl's `__lockfile.c` was read for
-  that protocol and the code is ours.
-- Thread-local storage and errno (`libsystem_tlv.c`, `libsystem_thread.c`). Per-thread blocks and the per-thread errno are our design over the thread table; the
-  descriptor layout was already established in stage 5 and is unchanged.
-- Mach lookups (`libsystem_bootstrap.c`). The request buffer of `bootstrap_look_up` was one static array; it is now per call (`libsystem_thr_mach.sh`).
-- dyld-side facts read in the APSL-2.0 darling-dyld sources at the pinned SHA, for interface facts only: where `dlopen` takes the lock through the helper table and
-  drops it before initialisers, that `dlsym` and `dlclose` take none themselves, that the libdyld wrappers (a file this build does not compile) take the lock around
-  the other calls, what the dyld-side mutex is used for, and that slots 1 and 2 of the helper table are the acquire and release of the global lock. Nothing was copied.
-- Where the interface facts came from, by file: the helper-table lock slots and where `dlopen` takes the lock (`libsystem_dyld.c`, `libsystem_dl.c`) from the darling-dyld files
-  named in the dyld-side bullet above and the dlopen/dlclose bullet below; the stdio waiters flag (`libc/glue/glue.c`) from musl's `__lockfile.c`; `libsystem_lock.c` from the
-  public syscall macros and `ulock_obs.c`; `libsystem_thread.c` and `libsystem_pthread.c` from POSIX and the host-run tests only. Our own text, with no source beyond the
-  above: `libc/shim/pthread_impl.h` (a stand-in for musl's header of the same name, which musl's putc and getc include), the heap lock in `libsystem_malloc.c`, and the
-  lock calls in `libc/glue/glue.c`.
-- `dyld-port/rt/rt_libc.c` (APSL-2.0 file) is unchanged: its mutex stand-ins are never reached by a guest (`dyld-port/known-issues.md`, stage 6).
 - The dlopen/dlclose race (`libsystem_dl.c`). Found by our own logging build of dyld (a throwaway copy with extra output around the lock and the state store,
   not part of this tree) and by reading the APSL-2.0 darling-dyld sources at the pinned SHA only to find where the state word and the lock are used
   (`ImageLoader.h` bitfield, `dyldAPIs.cpp` early release, `ImageLoader.cpp` state store, `dyld2.cpp` garbage collection). The diagnosis and the guard are
-  ours; nothing was copied, and no dyld change is in this branch. The give-up of the waits is about 10 s of nanosleeps (100,000 sleeps of 100 us), roughly 4x
-  that in wall time on the development host.
-- Mutex layout (`libsystem_pthread.c`, `libc/include/pthread.h`). The types are our own layouts, not the platform's; a guest compiled against the SDK header
-  and `PTHREAD_MUTEX_INITIALIZER` writes a nonzero signature our lock would read as held; the signature range (above 2, the largest held-lock word) is derived from the public SDK header and
-  no other SDK layout is assumed. Lock and trylock return EINVAL on it. Only our own header and `pthread_mutex_init` are supported; recorded in `dyld-port/known-issues.md`, stage 6.
+  ours; nothing was copied, and no dyld change is in this branch.
 
-To review (may follow an APSL source closely): none known beyond the disassembly episode above; the ulock operation codes are interface facts about the kernel, now
-observed rather than read.
+To review (may follow an APSL source closely): none known beyond the disassembly episode above; the ulock operation codes are interface facts about the kernel, now observed rather than read.
 
-## Mach layer M1 (`machsrv/`, `tests/mldr/macos/probes/mach/e4_regcap.c`, checked 2026-12-14)
+## Licence-hygiene policy and past-commit audit (2026-12-17)
 
-Clean-room as in M0: public SDK headers and black-box observation only; no xnu, launchd or libxpc source, no disassembly; the APSL
-`dyld-port/rt/rt_mach.c` is never read, linked or copied. "bootstrapd" in FEASIBILITY is an alias of `machsrv` (one server, not two).
+Per-commit and PR-body rule: every commit message or PR body states its sources (public headers, public `.tbd`, public docs, black-box probe IDs) and confirms that no Apple binary or private source was read. `tests/mldr/macos/check_licence_hygiene.sh` runs `--staged` in the macOS build/test scripts (`dyld-port/build.sh`, `libsystem/build.sh`, `emu/{fex,ppc,m68k}/macos/run.sh`) and fails on Mach-O/archive/image binaries, forbidden fixture/log extensions, SDK `.tbd` files, Apple copyright headers, `PrivateFrameworks` paths, `class-dump` or disassembly dumps, or APSL-2.0 files modified to carry `GPL-`.
 
-| Item | Recalled or observed | Re-confirmed by |
-|---|---|---|
-| register request: id `0x400000cc`, 2 descriptors, keys handle, flags, name, type, port, domain-port | observed: bytes the public `bootstrap_register` (deprecated, `<servers/bootstrap.h>`) sent to a port we served (`capture.c`) | `probes/mach/run.sh` row E4 against `fixtures/register.hex` |
-| check_in request: id `0x400000ce`, 1 descriptor, keys handle, flags, name, type, domain-port | observed: same method, `bootstrap_check_in` | row E4, `fixtures/check_in.hex` |
-| `type` value | observed: 7 in register, check_in and lookup alike, so it does not discriminate; the message id does | row E4 compares the three |
-| register descriptor order (service port 0, domain port 1) | observed: descriptor 1 is the receiving port, the client's bootstrap port; the other of the two is the service port | row E4 (`domdesc=1`) |
-| `bootstrap_register2` | not in the public header; never called | n/a |
+Naming rule: `Apple`, `macOS`, and `Xcode` are used descriptively only in repo, binary, package, and PR names, never as a product name (audit across current macOS targets: 0 violations).
 
-No register or check_in reached the real launchd: the client's bootstrap port was ours. Replies to register and check_in are NOT
-observed (answering them for real changes launchd state): they are ours, arbitrary and unverified, and a test that passes proves
-self-consistency only, never a match with launchd.
+Past-commit audit across the open macOS draft PR stack (`#3714` to `#4203`, 203 unique commits, 938 unique new blob SHAs):
 
-Register and check_in handling (`machsrv.c`, `xpc_lookup.c`; unit test `tests/mldr/macos/machsrv_table_unit.c`):
-- dispatch is by message id, because the observed `type` is 7 in all three requests; a `type` present and not 7 is refused.
-- the service port of a register is taken from descriptor 0 (descriptor 1 is observed to be the domain port, see the table above) and must be a send
-  right as received (disposition 17, a port descriptor); anything else is an error reply and the right is destroyed with the message.
-- OURS, arbitrary, unverified, with no launchd observation behind them: the register ok-reply (an `error` key of 0), the error codes
-  1101 name in use, 1102 unknown or malformed, 1103 already checked in, 1105 table full (numbers from the public `bootstrap.h`, meanings
-  ours), and the check_in ok-reply (the lookup reply shape with the port descriptor's disposition set to move-receive, 16). The table cap
-  of 64 names is ours. The tests assert these only against the server itself.
+- Binary/header scan: 0 Mach-O/archive/image binaries and 0 Apple copyright headers in any committed blob or tracked macOS file.
+- Commits predating the per-commit clean-room footer rule: 203 of 203 commits lack a `Sources:` footer in their commit message (would require a force-push to amend on pushed draft PR branches; left intact for owner decision).
+- Past commits where clean-room cannot be stated (flagged for legal review and/or owner git-history rewrite before un-drafting):
+  1. `b02177b702` (`#3729`): earlier arm64 `dyld_stub_binder` later replaced in `#3825` (`b1167144a3`, `88667ef326`); `b02177b702` remains in pushed draft PR git history.
+  2. `d131c6eeaa` (`#3824`): earlier host-observed `strerror.c` strings later replaced in `#3824` (`22c2562507`, `c830c22174`, `3a6113592e`); `d131c6eeaa` remains in pushed draft PR git history.
+  3. Non-blind rewrites documented above: arm64 `dyld_stub_binder` (`b1167144a3`, `88667ef326` in `#3825`) and `strerror` own-wording entries (`22c2562507`, `c830c22174`, `3a6113592e` in `#3824`).
+  4. `libsystem_dyld.c`, `libsystem_dl.c`, `libsystem_tlv.c` (`#3729`, `#3852`, `#4048`): read APSL-2.0 `darling-dyld` headers/sources for `LibSystemHelpers` layout and lock order.
+  5. Unpushed local `#4048` stage-6 draft (never pushed, deleted locally before push): `ulock` constants were briefly read by disassembling host `libsystem_kernel` stubs, then deleted and re-derived via black-box probe `ulock_obs.c`.
+  6. Mach M0-M2 (`#4011`, `#4033`, `#4171`): Mach trap numbers, MIG IDs, and `mach_msg2` (`-47`) option bits recalled from public APSL XNU and re-confirmed by black-box kernel probes.
 
-`probes/mach/miniserver.c` (the E2 test server named in the probe section above) is retired in M1: nothing builds or runs it. The two
-rows it served that no other test covers (fork child reaches the server, host client gets kr 22) now run against the test-only
-`machsrv/test/echo_service.c`; its proxy and hostile rows are covered by `machsrv_run.sh` and its wrong-tag row by `libsystem_bootstrap.sh` (probe `strtag`). The file stays in the tree until
-its deletion is confirmed.
-
-## Classic 32-bit relocation binder (`src/startup/mldr/macos/macho_map.{h,c}`, `binder.c`, `tests/mldr/macos/classic_binder_*`)
-
-GPL-3.0-only, written clean-room without reading Apple dyld APSL source (including `ImageLoaderMachOClassic.cpp` and `ImageLoaderMachOClassic.h` in any checkout). All format rules come from the public Mach-O format headers (`mach-o/loader.h`, `mach-o/reloc.h`, `mach-o/nlist.h`) and black-box inspection of outputs linked by `cctools-port ld64` at `-macosx_version_min 10.4` and `10.5` for `-arch ppc` and `-arch i386`:
-
-- Pre-10.6 binaries omit `LC_DYLD_INFO`/`LC_DYLD_INFO_ONLY` and carry `LC_DYSYMTAB` external/local relocations plus indirect symbol table indices for `S_NON_LAZY_PTRS` (0x6), `S_LAZY_PTRS` (0x7), and `S_SYMBOL_STUBS` (0x8).
-- Relocation `r_address` is relative to `reloc_base` (the first `LC_SEGMENT`'s unslid `vmaddr`), plus `img->slide`; bitfield packing in word 1 differs between big-endian `ppc` and little-endian `i386` per `mach-o/reloc.h`.
-- i386 10.5 PIE binaries and dylibs emit unaligned local relocations in read-only `__TEXT` stubs (`__symbol_stub`, `__stub_helper`), so local relocs on guest little-endian images temporarily unprotect target non-writable segments via `gmem_protect` and restore them afterwards.
-- `INDIRECT_SYMBOL_LOCAL` (`0x80000000`) entries in `__nl_symbol_ptr` carry no companion `locrel` entry in `cctools-port ld64` outputs and are rebased by `img->slide` in place.
-- Unsupported classic constructs fail loud: `R_SCATTERED`, non-vanilla reloc types/pcrel/widths, `MH_SPLIT_SEGS`, flat-namespace images (`!MH_TWOLEVEL`), special/STAB symbols, and unsupported writable stub sections.
-
-## Mach layer M2 (`libsystem/`, `dyld-port/rt/rt_mach.c`, `tests/mldr/macos/libsystem_m2*`, checked 2026-12-16)
-
-Licence separation is preserved strictly:
-- `src/startup/mldr/macos/libsystem/` (`libsystem_bootstrap.c`, `libsystem_mach.c`, `libsystem_dyld.c`, `libSystem.tbd`) is GPL-3.0-only, contains zero APSL-2.0 source, and shares only `libsystem/mach_msg.h` types. `bootstrap_register` (`0x400000cc`) and `bootstrap_check_in` (`0x400000ce`) share `bs_ask()` using the M1 observed XPC wire contract and `machsrv/xpc_lookup.c`. `mach_task_self_` and `bootstrap_port` are exported in `libSystem.tbd` and initialized in `libsystem_dyld.c:libsystem_init()` (`#ifndef LS_UNIT_TEST`). This resolves the M0 deviation where those two globals were omitted because the earlier launcher ran no initialiser.
-- `src/startup/mldr/macos/dyld-port/rt/rt_mach.c` is APSL-2.0 only and includes only `rt.h` (zero GPL includes or GPL code). `mach_msg` and in-place `mach_msg_overwrite` (`!rm || rm == m`) dispatch over trap `-47` (`mach_msg2_trap`), using the public kernel MIG routine `3230` (`mach_port_kobject`) in `dest_class()` to select queue vs kobject class bits, and checking complex-message descriptor count bounds (`ssz >= sizeof(rt_mh_t) + 4`) before reading the body count. Distinct-buffer `mach_msg_overwrite` (`rm && rm != m`) still returns `KR_NOT_SUPPORTED` (`46`).
-- Proven locally by `rt_mach_unit`, `seed_service` (22 assertions), real guest `dyld` + `machsrv` startup, and deletion/mutation probes (`tests/mldr/macos/libsystem_m2.sh`), plus `dyld-port` (`hello`, `lazy.sh`, `dl.sh`, `tlv.sh`, `libc.sh`), `libsystem_mach.sh`, `libsystem_machmsg.sh`, `libsystem_bootstrap.sh`, `machlaunch_run.sh`, and `machsrv_m1_run.sh`.
-
-## Mach layer M3 (per-OS `-47` probe and host `mach_msg` fallback, checked 2026-12-17)
-
-- Standalone per-OS probe (`tests/mldr/macos/mach_m3_probe.c`) and expanded `libsystem_mach.c:selftest_child()` verify all assumed trap `-47` (`mach_msg2_trap`) register/option contracts in forked children: `MACH_CLASS_QUEUE` send/receive loopback, `MACH_OPT_RCV_TIMEOUT` (`0x10004003`), `MACH_BITS_COMPLEX` port-descriptor transfer (`x5 = ndesc | rcv_name << 32`), `MACH_CLASS_KOBJECT` MIG `3230` (`mach_port_kobject`), MIG `3409` (`task_get_special_port`), and zero-class negative `SIGKILL`.
-- Host fallback ABI (`src/startup/mldr/macos/libsystem/mach_host_ops.h`, GPL-3.0-only) passes a pointer to `{magic=0x444d4f50, version=1, mach_msg_fn, mach_msg_overwrite_fn, task_get_special_port_fn, task_set_special_port_fn}` backed by host `-lSystem` from `dyld-port/launch.c` via `apple[]` (`darling_mach_ops=0x...` and optional `darling_mach_mode=...` from `GUEST_DARLING_MACH_MSG_MODE`). Black-box host probing on 25B78 confirmed host `-lSystem` `mach_msg()` handles message-queue IPC natively while raw kobject MIG sends (e.g. `3409`) over 7-arg `mach_msg()` are killed with `SIGKILL` (`EXC_GUARD`), so `task_get_special_port` / `task_set_special_port` route directly through the host `-lSystem` functions in fallback mode.
-- `libsystem/libsystem_mach.c` (`GPL-3.0-only`) selects `auto` (default: run forked `-47` probe, switch to host `mach_msg_fn` / `task_{get,set}_special_port_fn` with stderr diagnostic on mismatch or exit 70 without ops), `raw` (exit 70 on `-47` mismatch), or `fallback` (require valid `darling_mach_ops` or exit 70). State lives in `.bss` so `libSystem.B.dylib` stays at `rebase_size = 0` under `-init_offsets`.
-- `dyld-port/rt/rt_mach.c` (`APSL-2.0`) parses `darling_mach_ops` / `darling_mach_mode` with local ABI-matching struct definitions (zero GPL includes) and dispatches `mach_msg` / `mach_msg_overwrite` in `fallback` mode.

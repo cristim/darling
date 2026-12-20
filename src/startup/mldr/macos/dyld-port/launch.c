@@ -2,14 +2,8 @@
 /* Starts a guest dyld like the Darwin kernel. Usage: launch [--root DIR] DYLD PROGRAM [ARG...]; guest env is ours minus DYLD_*, plus GUEST_X=v as X=v.
  * --root sets DYLD_ROOT_PATH to DIR as the kernel names it: the only place dyld may load from. */
 #include <stddef.h>
-#include "../libsystem/mach_host_ops.h"
 #include "../macho_map.h"
 #include "../sys_host.h"
-
-extern int mach_msg(void *msg, int option, uint32_t send_size, uint32_t rcv_size, uint32_t rcv_name, uint32_t timeout, uint32_t notify);
-extern int mach_msg_overwrite(void *msg, int option, uint32_t send_size, uint32_t rcv_size, uint32_t rcv_name, uint32_t timeout, uint32_t notify, void *rcv_msg, uint32_t rcv_limit);
-extern int task_get_special_port(uint32_t task, int which, uint32_t *port);
-extern int task_set_special_port(uint32_t task, int which, uint32_t port);
 
 #define STACK_SIZE (1ul << 20)
 
@@ -72,12 +66,6 @@ static void hex(unsigned long v, char *out)
 static int has_prefix(const char *s, const char *p) { while (*p) if (*s++ != *p++) return 0; return 1; }
 static size_t slen(const char *s) { size_t n = 0; while (s[n]) n++; return n; }
 static int same(const char *a, const char *b) { while (*a && *a == *b) a++, b++; return *a == *b; }
-static void fmt_hex64(uint64_t v, char *out)
-{
-	static const char hex[] = "0123456789abcdef";
-	for (int i = 15; i >= 0; i--) { out[i] = hex[v & 0xfu]; v >>= 4; }
-	out[16] = 0;
-}
 
 /* the absolute path of PATH: the kernel's answer to F_GETPATH on an open descriptor */
 static const char *abs_path(const char *path, char *out)
@@ -136,17 +124,7 @@ long start(long argc, char **argv)
 	if (sys_mprotect((void *)r, 0x4000, 0) < 0) macho_die("guard page failed"); /* the stack grows down from the middle */
 	char **vec = (char **)(r + STACK_SIZE / 2 + 8);
 	char *str = (char *)r + STACK_SIZE - 0x8000, *str_end = (char *)r + STACK_SIZE;
-	if (2 + (gargc + 1) + (nenv + 2) + 5 > 0x2000) macho_die("too many arguments");
-	static struct darling_mach_host_ops g_mach_ops;
-	g_mach_ops.magic = DARLING_MACH_HOST_OPS_MAGIC;
-	g_mach_ops.version = DARLING_MACH_HOST_OPS_VER;
-	g_mach_ops.mach_msg_fn = mach_msg;
-	g_mach_ops.mach_msg_overwrite_fn = mach_msg_overwrite;
-	g_mach_ops.task_get_special_port_fn = task_get_special_port;
-	g_mach_ops.task_set_special_port_fn = task_set_special_port;
-	static char opsvar[40] = "darling_mach_ops=0x";
-	fmt_hex64((uint64_t)(uintptr_t)&g_mach_ops, opsvar + 19);
-	static char modevar[64];
+	if (2 + (gargc + 1) + (nenv + 2) + 2 > 0x2000) macho_die("too many arguments");
 	long k = 0;
 	vec[k++] = (char *)text_base(&prog);
 	vec[k++] = (char *)gargc;
@@ -155,23 +133,11 @@ long start(long argc, char **argv)
 	if (root) vec[k++] = put(&str, str_end, rootvar);
 	for (long i = 0; i < nenv; i++) {
 		if (has_prefix(envp[i], "DYLD_")) continue;
-		if (has_prefix(envp[i], "DARLING_MACH_MSG_MODE=")) continue;
 		if (has_prefix(envp[i], "GUEST_DYLD_ROOT_PATH=") || has_prefix(envp[i], "GUEST_DYLD_PATHS_ROOT=")) macho_die("the root is set only by --root");
-		if (has_prefix(envp[i], "GUEST_DARLING_MACH_MSG_MODE=")) {
-			const char *mv = envp[i] + 28;
-			size_t mlen = slen(mv);
-			if (mlen > 31) macho_die("mach mode too long");
-			const char *pfx = "darling_mach_mode=";
-			size_t plen = slen(pfx);
-			for (size_t j = 0; j < plen; j++) modevar[j] = pfx[j];
-			for (size_t j = 0; j <= mlen; j++) modevar[plen + j] = mv[j];
-		}
 		vec[k++] = put(&str, str_end, has_prefix(envp[i], "GUEST_") ? envp[i] + 6 : envp[i]);
 	}
 	vec[k++] = 0;
 	vec[k++] = put(&str, str_end, apple);
-	vec[k++] = put(&str, str_end, opsvar);
-	if (modevar[0]) vec[k++] = put(&str, str_end, modevar);
 	hex((unsigned long)&service, service_var + 15);
 	vec[k++] = put(&str, str_end, service_var);
 	vec[k++] = 0;

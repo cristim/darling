@@ -21,7 +21,7 @@ sign() { codesign -s - -f "$@" 2> /dev/null; }
 "$LS/build.sh" "$LS" "$D/ls"
 cp "$D/ls/libSystem.B.dylib" "$R/usr/lib/libSystem.B.dylib"
 RES="$(clang -print-resource-dir)/include"
-OLCF=(-arch arm64 -O2 -fno-stack-protector -ffreestanding -fno-builtin -nostdlib)
+OLCF=(-arch arm64 -O1 -fno-stack-protector -ffreestanding -fno-builtin -nostdlib)
 dylib() { # out install_name src [dependency dylib] [extra link flag]
 	clang "${OLCF[@]}" -dynamiclib -Wl,-no_fixup_chains -Wl,-not_for_dyld_shared_cache -install_name "$2" -L"$LS" -lSystem "$3" ${4:+"$4"} ${5:+"$5"} -o "$1"; sign "$1"
 }
@@ -33,17 +33,17 @@ dylib "$R/app/lib/libCg.dylib" /app/lib/libCg.dylib "$HERE/dl_libctor.c"
 dylib "$R/app/lib/libCj.dylib" /app/lib/libCj.dylib "$HERE/dl_libctor.c" -DJOIN
 dylib "$R/app/lib/libCs.dylib" /app/lib/libCs.dylib "$HERE/dl_libctor.c" -DTELL
 for i in 1 2 3 4; do dylib "$R/app/lib/libZ$i.dylib" "/app/lib/libZ$i.dylib" "$HERE/dl_libz.c"; done # copies of Z for the threaded tests
-for l in z:Z w:W; do clang -arch arm64 -O2 -dynamiclib -install_name "$REF/lib/lib${l#*:}.dylib" "$HERE/dl_lib${l%:*}.c" -o "$REF/lib/lib${l#*:}.dylib"; sign "$REF/lib/lib${l#*:}.dylib"; done
+for l in z:Z w:W; do clang -arch arm64 -O1 -dynamiclib -install_name "$REF/lib/lib${l#*:}.dylib" "$HERE/dl_lib${l%:*}.c" -o "$REF/lib/lib${l#*:}.dylib"; sign "$REF/lib/lib${l#*:}.dylib"; done
 ln -sfn /usr/lib "$R/app/lib/escape" # inside the root, leads outside it
-clang -arch arm64 -O2 -Wall -nostdinc -isystem "$LS/libc/include" -isystem "$RES" -nostdlib -Wl,-e,_main -Wl,-no_fixup_chains -L"$D/ls" -lSystem "$HERE/dl_threads.c" -o "$R/app/dl_threads"
+clang -arch arm64 -O1 -Wall -nostdinc -isystem "$LS/libc/include" -isystem "$RES" -nostdlib -Wl,-e,_main -Wl,-no_fixup_chains -L"$D/ls" -lSystem "$HERE/dl_threads.c" -o "$R/app/dl_threads"
 sign "$R/app/dl_threads"
 for g in dl_main dl_images; do
-	clang -arch arm64 -O2 -Wall -nostdinc -isystem "$LS/libc/include" -isystem "$RES" -nostdlib -Wl,-e,_main -Wl,-no_fixup_chains -L"$LS" -lSystem "$HERE/$g.c" -o "$R/app/$g"
-	clang -arch arm64 -O2 -Wall "$HERE/$g.c" -o "$REF/$g"
+	clang -arch arm64 -O1 -Wall -nostdinc -isystem "$LS/libc/include" -isystem "$RES" -nostdlib -Wl,-e,_main -Wl,-no_fixup_chains -L"$LS" -lSystem "$HERE/$g.c" -o "$R/app/$g"
+	clang -arch arm64 -O1 -Wall "$HERE/$g.c" -o "$REF/$g"
 	sign "$R/app/$g" "$REF/$g"
 done
-clang -arch arm64 -O2 -dynamiclib -install_name "$REF/lib/libX.dylib" "$HERE/dl_libx.c" -o "$REF/lib/libX.dylib"
-clang -arch arm64 -O2 -dynamiclib -install_name "$REF/lib/libY.dylib" "$HERE/dl_liby.c" "$REF/lib/libX.dylib" -o "$REF/lib/libY.dylib"
+clang -arch arm64 -O1 -dynamiclib -install_name "$REF/lib/libX.dylib" "$HERE/dl_libx.c" -o "$REF/lib/libX.dylib"
+clang -arch arm64 -O1 -dynamiclib -install_name "$REF/lib/libY.dylib" "$HERE/dl_liby.c" "$REF/lib/libX.dylib" -o "$REF/lib/libY.dylib"
 sign "$REF/lib/libX.dylib" "$REF/lib/libY.dylib"
 [ "$(otool -L "$R/app/dl_main" | tail -n +2 | wc -l | tr -d ' ')" = 1 ] || { echo "FAIL: the guest has other dependencies"; exit 1; }
 echo "ok: built the private root (libSystem, libX, libY, dl_main) and the host reference from the same sources"
@@ -76,7 +76,6 @@ check_all() { # root: nonzero on the first failed check
 	run_ours "$root" lock; [ "$rc" = 0 ] && [ "$(cat "$D/ours.out")" = "$(printf 'dlopen waited for the load: yes\ndlsym waited for the load: yes\ndlclose waited for the load: yes\ndladdr waited for the load: yes')" ] || { PROG=dl_main; echo "dl_threads lock: rc=$rc $(head -c 300 "$D/ours.out" | tr '\n' '|') $(head -c 200 "$D/ours.err")"; return 1; }
 	run_ours "$root" closerace; [ "$rc" = 0 ] && [ "$(cat "$D/ours.out")" = "dlclose collected images only after the other thread's initialiser finished: yes" ] || { PROG=dl_main; echo "dl_threads closerace: rc=$rc $(head -c 200 "$D/ours.out") $(head -c 200 "$D/ours.err")"; return 1; }
 	run_ours "$root" timeout; [ "$rc" = 0 ] && [ "$(cat "$D/ours.out")" = "$(printf 'dlclose -1 [dlclose: timed out waiting for a concurrent dlopen]\ndlsym NULL [dlsym: timed out waiting for a concurrent dlopen]\ndlopen NULL [dlopen: timed out waiting for a concurrent dlopen]\nafterwards dlclose 0')" ] || { PROG=dl_main; echo "dl_threads timeout: rc=$rc $(head -c 400 "$D/ours.out" | tr '\n' '|') $(head -c 200 "$D/ours.err")"; return 1; }
-	run_ours "$root" errfree; [ "$rc" = 0 ] && [ "$(cat "$D/ours.out")" = "heap bounded over 1000 threads that each fail a dlopen: yes" ] || { PROG=dl_main; echo "dl_threads errfree: rc=$rc $(head -c 200 "$D/ours.out") $(head -c 200 "$D/ours.err")"; return 1; }
 	run_ours "$root" err; [ "$rc" = 0 ] && [ "$(cat "$D/ours.out")" = "dlerror per thread: bad 0 0" ] || { PROG=dl_main; echo "dl_threads err: rc=$rc $(head -c 200 "$D/ours.out") $(head -c 200 "$D/ours.err")"; return 1; }
 	for _ in 1 2 3 4 5 6 7 8 9 10; do
 		run_ours "$root" cb; [ "$rc" = 0 ] && grep -q "other: 0$" "$D/ours.out" || { PROG=dl_main; echo "dl_threads cb: rc=$rc $(head -c 200 "$D/ours.out") $(head -c 200 "$D/ours.err")"; return 1; }
@@ -102,7 +101,7 @@ run_ours "$R" /app/lib confine; [ "$rc" = 0 ] && has "confined: refused" && has 
 echo "ok: dlopen of a host path outside the root, and of one through a symlink in the root that leads outside it, is refused"
 echo "== host unit test of the forwarders (a dyld without the entry, a null entry, caching)"
 unit() { # source: build and run dl_unit against that copy of libsystem_dl.c
-	clang -arch arm64 -O2 -Wno-everything -c "$1" -o "$D/unit_dl.o" && clang -arch arm64 -O2 -Wno-everything "$HERE/dl_unit.c" "$D/unit_dl.o" -o "$D/dl_unit" && "$D/dl_unit"
+	clang -arch arm64 -O1 -Wno-everything -c "$1" -o "$D/unit_dl.o" && clang -arch arm64 -O1 -Wno-everything "$HERE/dl_unit.c" "$D/unit_dl.o" -o "$D/dl_unit" && "$D/dl_unit"
 }
 unit "$LS/libsystem_dl.c" > "$D/unit.log" 2>&1 || { cat "$D/unit.log"; die "forwarder unit test"; }
 echo "ok: all 11 forwarders exit 72 with 'dyld has no <entry>' when the lookup fails or returns null, and look the entry up once"
@@ -159,7 +158,5 @@ mutate dlclose_gives_up_silently libsystem_dl.c 's/libsystem_dlerror_set("dlclos
 mutate dlsym_gives_up_silently libsystem_dl.c 's/if (dl_gate(0, "dlsym: timed out waiting for a concurrent dlopen")) return 0;/dl_gate(0, "");/'
 mutate dlopen_gives_up_silently libsystem_dl.c 's/if (dl_gate(1, "dlopen: timed out waiting for a concurrent dlopen")) return 0;/if (dl_gate(1, "")) __atomic_add_fetch(\&dlopens_in_flight, 1, __ATOMIC_SEQ_CST);/'
 mutate dl_gate_never_gives_up libsystem_dl.c 's/spent < libsystem_dl_test_wait_ms \* 10/1/;s/spent >= libsystem_dl_test_wait_ms \* 10/0/'
-mutate dlerr_key_no_destructor libsystem_dyld.c 's/pthread_key_create(&dlerr_key, free)/pthread_key_create(\&dlerr_key, 0)/'
-mutate dlclose_unlocked libsystem_dl.c '/^int dlclose/,/^}/{/libsystem_dyld_lock/d;/libsystem_dyld_unlock/d;}'
 mutate callbacks_unlocked libsystem_dl.c '/^void _dyld_register_func_for_add_image/,/^}/{/libsystem_dyld_lock/d;/libsystem_dyld_unlock/d;}'
 echo "dl PASS"

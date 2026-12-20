@@ -17,14 +17,14 @@ R="$(cd "$D/root" && pwd -P)"
 sign() { codesign -s - -f "$@" 2> /dev/null; }
 
 unit() { # lock source: builds and runs the host unit test; nonzero on failure or timeout
-	clang -arch arm64 -O2 -Wall "$HERE/lock_unit.c" "$1" -o "$D/lock_unit" && limit "$D/lock_unit" > "$D/unit.out" 2>&1
+	clang -arch arm64 -O1 -Wall "$HERE/lock_unit.c" "$1" -o "$D/lock_unit" && limit "$D/lock_unit" > "$D/unit.out" 2>&1
 }
 echo "== host unit test"
 unit "$LS/libsystem_lock.c" || { echo "FAIL: $(cat "$D/unit.out")"; exit 1; }
 echo "ok: 4 threads x 1e6 increments under the word lock total exactly, the recursive lock excludes and counts depth ($(cat "$D/unit.out"))"
 
 echo "== numbers and operation codes against what the syscalls do"
-clang -arch arm64 -O2 -Wall "$HERE/ulock_obs.c" -o "$D/ulock_obs"
+clang -arch arm64 -O1 -Wall "$HERE/ulock_obs.c" -o "$D/ulock_obs"
 limit "$D/ulock_obs" > "$D/ulock_obs.out"
 cat > "$D/consts.c" <<'C'
 #include <stdio.h>
@@ -45,10 +45,10 @@ RES="$(clang -print-resource-dir)/include"
 cp "$D/ls/libSystem.B.dylib" "$R/usr/lib/libSystem.B.dylib"
 mkdir -p "$R/app/lib"
 for i in $(seq 0 15); do
-	clang -arch arm64 -O2 -ffreestanding -fno-builtin -nostdlib -dynamiclib -Wl,-no_fixup_chains -Wl,-not_for_dyld_shared_cache -install_name "/app/lib/libLK$i.dylib" -L"$LS" -lSystem "$HERE/lock_lib.c" -o "$R/app/lib/libLK$i.dylib"
+	clang -arch arm64 -O1 -ffreestanding -fno-builtin -nostdlib -dynamiclib -Wl,-no_fixup_chains -Wl,-not_for_dyld_shared_cache -install_name "/app/lib/libLK$i.dylib" -L"$LS" -lSystem "$HERE/lock_lib.c" -o "$R/app/lib/libLK$i.dylib"
 	sign "$R/app/lib/libLK$i.dylib"
 done
-clang -arch arm64 -O2 -Wall -nostdinc -isystem "$LS/libc/include" -isystem "$RES" -nostdlib -Wl,-e,_main -Wl,-no_fixup_chains -L"$LS" -lSystem "$HERE/lock_guest.c" -o "$R/app/lock_guest"
+clang -arch arm64 -O1 -Wall -nostdinc -isystem "$LS/libc/include" -isystem "$RES" -nostdlib -Wl,-e,_main -Wl,-no_fixup_chains -L"$LS" -lSystem "$HERE/lock_guest.c" -o "$R/app/lock_guest"
 sign "$R/app/lock_guest"
 guest() { # dyld root: runs the guest, rc in $rc
 	rc=0; (cd "$D/work" && limit env -i "$T/launch" --root "$2" "$1" "$2/app/lock_guest" < /dev/null > "$D/g.out" 2> "$D/g.err") || rc=$?

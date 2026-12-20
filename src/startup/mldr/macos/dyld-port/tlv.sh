@@ -21,28 +21,28 @@ sign() { codesign -s - -f "$@" 2> /dev/null; }
 "$LS/build.sh" "$LS" "$D/ls"
 cp "$D/ls/libSystem.B.dylib" "$R/usr/lib/libSystem.B.dylib"
 RES="$(clang -print-resource-dir)/include"
-OLCF=(-arch arm64 -O2 -fno-stack-protector -ffreestanding -fno-builtin -nostdlib)
+OLCF=(-arch arm64 -O1 -fno-stack-protector -ffreestanding -fno-builtin -nostdlib)
 for l in TL:tlv_lib TD:tlv_dyn; do
 	clang "${OLCF[@]}" -dynamiclib -Wl,-no_fixup_chains -Wl,-not_for_dyld_shared_cache -install_name "/app/lib/lib${l%%:*}.dylib" -L"$D/ls" -lSystem "$HERE/${l##*:}.c" -o "$R/app/lib/lib${l%%:*}.dylib"
-	clang -arch arm64 -O2 -dynamiclib -install_name "$REF/lib/lib${l%%:*}.dylib" "$HERE/${l##*:}.c" -o "$REF/lib/lib${l%%:*}.dylib"
+	clang -arch arm64 -O1 -dynamiclib -install_name "$REF/lib/lib${l%%:*}.dylib" "$HERE/${l##*:}.c" -o "$REF/lib/lib${l%%:*}.dylib"
 done
-clang -arch arm64 -O2 -Wall -nostdinc -isystem "$LS/libc/include" -isystem "$RES" -nostdlib -Wl,-e,_main -Wl,-no_fixup_chains -L"$D/ls" -lSystem \
+clang -arch arm64 -O1 -Wall -nostdinc -isystem "$LS/libc/include" -isystem "$RES" -nostdlib -Wl,-e,_main -Wl,-no_fixup_chains -L"$D/ls" -lSystem \
 	"$HERE/tlv_main.c" "$HERE/tlv_regs.s" "$R/app/lib/libTL.dylib" -o "$R/app/tlv_main"
-clang -arch arm64 -O2 -Wall "$HERE/tlv_main.c" "$HERE/tlv_regs.s" "$REF/lib/libTL.dylib" -o "$REF/tlv_main"
-clang -arch arm64 -O2 -Wall -DGUEST -nostdinc -isystem "$LS/libc/include" -isystem "$RES" -nostdlib -Wl,-e,_main -Wl,-no_fixup_chains -L"$D/ls" -lSystem \
+clang -arch arm64 -O1 -Wall "$HERE/tlv_main.c" "$HERE/tlv_regs.s" "$REF/lib/libTL.dylib" -o "$REF/tlv_main"
+clang -arch arm64 -O1 -Wall -DGUEST -nostdinc -isystem "$LS/libc/include" -isystem "$RES" -nostdlib -Wl,-e,_main -Wl,-no_fixup_chains -L"$D/ls" -lSystem \
 	"$HERE/tlv_threads.c" "$R/app/lib/libTL.dylib" -o "$R/app/tlv_threads"
-clang -arch arm64 -O2 -Wall "$HERE/tlv_threads.c" "$REF/lib/libTL.dylib" -o "$REF/tlv_threads"
+clang -arch arm64 -O1 -Wall "$HERE/tlv_threads.c" "$REF/lib/libTL.dylib" -o "$REF/tlv_threads"
 sign "$R/app/lib/libTL.dylib" "$R/app/lib/libTD.dylib" "$R/app/tlv_main" "$R/app/tlv_threads" "$REF/lib/libTL.dylib" "$REF/lib/libTD.dylib" "$REF/tlv_main" "$REF/tlv_threads"
 # edge guests (ours only): a template one byte past a heap class, a 32-aligned variable, and 40 dlopen'ed dylibs that carry variables
 for g in tlv_edge tlv_align; do
-	clang -arch arm64 -O2 -Wall -nostdinc -isystem "$LS/libc/include" -isystem "$RES" -nostdlib -Wl,-e,_main -Wl,-no_fixup_chains -L"$D/ls" -lSystem "$HERE/$g.c" -o "$R/app/$g"
+	clang -arch arm64 -O1 -Wall -nostdinc -isystem "$LS/libc/include" -isystem "$RES" -nostdlib -Wl,-e,_main -Wl,-no_fixup_chains -L"$D/ls" -lSystem "$HERE/$g.c" -o "$R/app/$g"
 	sign "$R/app/$g"
 done
 for i in $(seq 0 39); do
 	clang "${OLCF[@]}" -dynamiclib -Wl,-no_fixup_chains -Wl,-not_for_dyld_shared_cache -install_name "/app/lib/libM$i.dylib" -DFN=m_get_$i -DVAL=$((i + 1)) -L"$D/ls" -lSystem "$HERE/tlv_many_lib.c" -o "$R/app/lib/libM$i.dylib"
 	sign "$R/app/lib/libM$i.dylib"
 done
-clang -arch arm64 -O2 -nostdinc -isystem "$LS/libc/include" -isystem "$RES" -nostdlib -Wl,-e,_main -Wl,-no_fixup_chains -L"$D/ls" -lSystem "$HERE/tlv_many.c" -o "$R/app/tlv_many"
+clang -arch arm64 -O1 -nostdinc -isystem "$LS/libc/include" -isystem "$RES" -nostdlib -Wl,-e,_main -Wl,-no_fixup_chains -L"$D/ls" -lSystem "$HERE/tlv_many.c" -o "$R/app/tlv_many"
 sign "$R/app/tlv_many"
 otool -l "$R/app/tlv_main" | grep -q "S_THREAD_LOCAL_VARIABLES\|sectname __thread_vars" || { echo "FAIL: the guest has no thread-local variables"; exit 1; }
 echo "ok: built the private root (libSystem, libTL, libTD, tlv_main with __thread_vars) and the host reference from the same sources"

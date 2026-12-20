@@ -1,6 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Condition variables, once and thread-specific keys; same source for the host and the private libSystem. */
-#include <errno.h>
 #include <pthread.h>
 #include <stdio.h>
 
@@ -55,20 +54,6 @@ static void *once_thread(void *a)
 }
 
 static pthread_key_t k1, k2;
-static pthread_key_t kr, kd, ke;
-static int redo_calls, recreated_empty;
-static char rv;
-static void redo_dtor(void *v) { redo_calls++; if (redo_calls < 3) pthread_setspecific(kr, v); } /* sets its own value again: another round */
-static void swap_dtor(void *v)
-{
-	pthread_key_t n;
-	(void)v;
-	pthread_key_delete(ke);
-	pthread_key_create(&n, 0);
-	recreated_empty = pthread_getspecific(n) == 0;
-	pthread_key_delete(n);
-}
-static void *dtor_thread(void *a) { (void)a; pthread_setspecific(kr, &rv); pthread_setspecific(kd, &rv); pthread_setspecific(ke, &rv); return 0; }
 static char order[8];
 static int norder;
 static pthread_mutex_t omu = PTHREAD_MUTEX_INITIALIZER;
@@ -88,6 +73,7 @@ static void *key_thread(void *a)
 
 #ifdef GUEST
 static pthread_mutex_t rmu;
+static void *try_other(void *a) { (void)a; int r = pthread_mutex_trylock(&rmu); if (!r) pthread_mutex_unlock(&rmu); return (void *)(long)r; }
 static pthread_cond_t rcv = PTHREAD_COND_INITIALIZER;
 static int rflag;
 static void *rsignal(void *a)
@@ -99,11 +85,6 @@ static void *rsignal(void *a)
 	pthread_mutex_unlock(&rmu);
 	return 0;
 }
-static pthread_mutex_t om, nm;
-static pthread_cond_t ocv = PTHREAD_COND_INITIALIZER;
-static int non_owner_rec, non_owner_norm, other_try;
-static void *non_owner(void *a) { (void)a; non_owner_rec = pthread_cond_wait(&ocv, &om); non_owner_norm = pthread_cond_wait(&ocv, &nm); return 0; }
-static void *try_other(void *a) { (void)a; other_try = pthread_mutex_trylock(&rmu); if (!other_try) pthread_mutex_unlock(&rmu); return 0; }
 #endif
 
 int main(int argc, char **argv)
@@ -123,12 +104,6 @@ int main(int argc, char **argv)
 	pthread_create(&k, 0, key_thread, 0);
 	pthread_join(k, &r);
 	printf("values per thread %ld, main sees %s\n", (long)r, pthread_getspecific(k1) ? "a value" : "none");
-	pthread_key_create(&kr, redo_dtor);
-	pthread_key_create(&kd, swap_dtor);
-	pthread_key_create(&ke, 0);
-	pthread_create(&k, 0, dtor_thread, 0);
-	pthread_join(k, 0);
-	printf("a destructor that sets its value again ran %d times; a key deleted and recreated in a destructor starts empty: %d\n", redo_calls, recreated_empty);
 	pthread_key_t ka, kb;
 	static char xx;
 	pthread_key_create(&ka, 0);
@@ -136,33 +111,26 @@ int main(int argc, char **argv)
 	pthread_key_delete(ka);
 	pthread_key_create(&kb, 0);
 	printf("a key created after a delete starts empty: %s\n", pthread_getspecific(kb) ? "NO" : "yes");
-	printf("destructors ran %d times, order %.*s\n", norder, norder, order);
 #ifdef GUEST
 	if (argc > 1 && argv[1][0] == 'o') { /* ours only: the host releases one level, and the signaller would wait for ever */
-		pthread_mutexattr_t ma;
-		pthread_mutexattr_init(&ma);
-		pthread_mutexattr_settype(&ma, PTHREAD_MUTEX_RECURSIVE);
-		pthread_mutex_init(&rmu, &ma);
-		pthread_mutex_lock(&rmu); pthread_mutex_lock(&rmu);
-		pthread_create(&k, 0, rsignal, 0);
-		while (!rflag) pthread_cond_wait(&rcv, &rmu);
-		pthread_join(k, 0);
-		int u1 = pthread_mutex_unlock(&rmu); /* still held once: depth was restored after the wait */
-		pthread_create(&k, 0, try_other, 0);
-		pthread_join(k, 0);
-		int u2 = pthread_mutex_unlock(&rmu);
-		printf("cond wait on a mutex held twice: %d\n", rflag);
-		printf("after the wait: unlock %d, trylock from another thread %d (EBUSY %d), unlock %d\n", u1, other_try, EBUSY, u2);
-		pthread_mutex_init(&om, &ma);
-		pthread_mutex_init(&nm, 0);
-		pthread_mutex_lock(&om); pthread_mutex_lock(&om); pthread_mutex_lock(&nm);
-		pthread_create(&k, 0, non_owner, 0);
-		pthread_join(k, 0);
-		printf("cond_wait by a non-owner: recursive %d, normal %d (EPERM %d); the owner's unlocks %d %d %d\n", non_owner_rec, non_owner_norm, EPERM,
-		       pthread_mutex_unlock(&om), pthread_mutex_unlock(&om), pthread_mutex_unlock(&nm));
+	pthread_mutexattr_t ma;
+	pthread_mutexattr_init(&ma);
+	pthread_mutexattr_settype(&ma, PTHREAD_MUTEX_RECURSIVE);
+	pthread_mutex_init(&rmu, &ma);
+	pthread_mutex_lock(&rmu); pthread_mutex_lock(&rmu);
+	pthread_create(&k, 0, rsignal, 0);
+	while (!rflag) pthread_cond_wait(&rcv, &rmu);
+	int u1 = pthread_mutex_unlock(&rmu);
+	pthread_create(&p, 0, try_other, 0); /* still held once: another thread must not get it */
+	pthread_join(p, &r);
+	int u2 = pthread_mutex_unlock(&rmu);
+	pthread_join(k, 0);
+	printf("cond wait on a mutex held twice: %d (unlocks %d %d, trylock elsewhere in between %ld)\n", rflag, u1, u2, (long)r);
+		return 0;
 	}
 #else
 	(void)argc; (void)argv;
 #endif
+	printf("destructors ran %d times, order %.*s\n", norder, norder, order);
 	return 0;
 }

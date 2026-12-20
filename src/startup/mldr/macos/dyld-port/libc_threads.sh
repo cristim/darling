@@ -17,7 +17,7 @@ R="$(cd "$D/root" && pwd -P)"
 RES="$(clang -print-resource-dir)/include"
 "$LS/build.sh" "$LS" "$D/ls"
 cp "$D/ls/libSystem.B.dylib" "$R/usr/lib/libSystem.B.dylib"
-clang -arch arm64 -O2 -Wall -nostdinc -isystem "$LS/libc/include" -isystem "$RES" -nostdlib -Wl,-e,_main -Wl,-no_fixup_chains -L"$LS" -lSystem "$HERE/thr_libc.c" -o "$R/app/thr_libc"
+clang -arch arm64 -O1 -Wall -nostdinc -isystem "$LS/libc/include" -isystem "$RES" -nostdlib -Wl,-e,_main -Wl,-no_fixup_chains -L"$LS" -lSystem "$HERE/thr_libc.c" -o "$R/app/thr_libc"
 codesign -s - -f "$R/app/thr_libc" 2> /dev/null
 rc=0
 run() { local root="$1"; shift; rc=0; (cd "$D/work" && limit env -i "$T/launch" --root "$root" "$T/dyld" "$root/app/thr_libc" "$@" < /dev/null > "$D/out" 2> "$D/err") || rc=$?; }
