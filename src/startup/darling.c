@@ -23,6 +23,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdint.h>
 #include <unistd.h>
 #include <stdlib.h>
+#include <limits.h>
 #include <string.h>
 #include <alloca.h>
 #include <errno.h>
@@ -38,9 +39,14 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include <termios.h>
 #include <pty.h>
 #include <pwd.h>
+#include <grp.h>
+#include <sys/auxv.h>
 #include "../shellspawn/shellspawn.h"
 #include "darling.h"
 #include "darling-config.h"
+#include "prefix-state.h"
+#include "profile-prefix.h"
+#include "proc-dir.h"
 
 // Between Linux 4.9 and 4.11, a strange bug has been introduced
 // which prevents connecting to Unix sockets if the socket was
@@ -56,16 +62,187 @@ bool g_rootless = false;
 bool g_nonroot = false;
 char g_workingDirectory[4096];
 
+// The launcher is installed setuid root, so its caller controls the environment. Variables
+// that select binaries or files to use (the darlingserver executed as root, the libexec tree
+// used as the overlay lower layer, CA bundles, ...) are ignored when running setuid.
+static const char* getenvTrusted(const char* name)
+{
+	if (getauxval(AT_SECURE))
+		return NULL;
+	return getenv(name);
+}
+
+// Permanently drop to the given uid/gid. Group privileges and the supplementary
+// groups must be given up before the uid, because once the uid is no longer
+// privileged we can no longer change them. Every step is checked and the final
+// identity is verified, so we never continue while root could still be regained.
+static bool dropPrivilegesPermanently(uid_t uid, gid_t gid)
+{
+	gid_t groups[1] = { gid };
+	if (setgroups(1, groups) != 0)
+		return false;
+	if (setresgid(gid, gid, gid) != 0)
+		return false;
+	if (setresuid(uid, uid, uid) != 0)
+		return false;
+
+	uid_t ruid, euid, suid;
+	gid_t rgid, egid, sgid;
+	if (getresuid(&ruid, &euid, &suid) != 0 || ruid != uid || euid != uid || suid != uid)
+		return false;
+	if (getresgid(&rgid, &egid, &sgid) != 0 || rgid != gid || egid != gid || sgid != gid)
+		return false;
+
+	return true;
+}
+
+// In root mode, temporarily switch the effective ids to the invoking user for
+// work done on their behalf. The gid must change while the euid is still 0, and
+// on the way back the euid must be restored first. Non-root mode has already
+// dropped to the invoking user, so there is nothing to switch.
+static void useOriginalIds(void)
+{
+	if (g_nonroot)
+		return;
+	if (setegid(g_originalGid) != 0 || seteuid(g_originalUid) != 0)
+	{
+		fprintf(stderr, "Cannot switch to the invoking user's identity: %s\n", strerror(errno));
+		exit(1);
+	}
+}
+
+static void restoreRootIds(void)
+{
+	if (g_nonroot)
+		return;
+	if (seteuid(0) != 0 || setegid(0) != 0)
+	{
+		fprintf(stderr, "Cannot restore the launcher's identity: %s\n", strerror(errno));
+		exit(1);
+	}
+}
+
+// Test for a path's existence with the invoking user's ids. In root mode a plain
+// access() uses the real uid (0); switching the effective ids to the user and
+// testing with faccessat(AT_EACCESS) checks with the invoking user's rights
+// instead. Non-root mode has already dropped, so this matches a plain access().
+static int existsAsOriginalUser(const char* path)
+{
+	useOriginalIds();
+	int r = faccessat(AT_FDCWD, path, F_OK, AT_EACCESS);
+	restoreRootIds();
+	return r;
+}
+
+// When the prefix does not yet exist and the caller is not really root, make
+// sure the invoking user could create it themselves before we do it for them.
+// In root mode the real ids are already 0 at this point, so the check runs with
+// the effective ids switched to the invoking user (AT_EACCESS), which is the same
+// identity setupPrefix() creates the prefix with.
+static void checkPrefixCreatable(void)
+{
+	if (g_originalUid == 0)
+		return;
+
+	char parentBuf[4096];
+	strncpy(parentBuf, prefix, sizeof(parentBuf) - 1);
+	parentBuf[sizeof(parentBuf) - 1] = '\0';
+
+	size_t len = strlen(parentBuf);
+	while (len > 1 && parentBuf[len - 1] == '/')
+		parentBuf[--len] = '\0';
+
+	char* slash = strrchr(parentBuf, '/');
+	const char* parent;
+	if (slash == parentBuf)
+		parent = "/";
+	else if (slash)
+	{
+		*slash = '\0';
+		parent = parentBuf;
+	}
+	else
+		parent = ".";
+
+	useOriginalIds();
+	int allowed = faccessat(AT_FDCWD, parent, W_OK | X_OK, AT_EACCESS) == 0;
+	restoreRootIds();
+
+	if (!allowed)
+	{
+		fprintf(stderr, "You do not have permission to create the prefix directory.\n");
+		exit(1);
+	}
+}
+
+// darlingserver starts as real root without AT_SECURE, so its dynamic loader and its getenv() calls
+// trust the environment. In root mode a setuid launcher passes it only these variables.
+static const char* const g_darlingserverEnvAllowlist[] = {
+	"HOME",
+	"XDG_CONFIG_HOME",
+	"DARLING_DEBUG",
+	"DSERVER_LOG_STDERR",
+	"DSERVER_LOG_LEVEL",
+	"DARLING_LAUNCHD_STDERR",
+	"DARLING_SHELLSPAWN_DEBUG",
+	"DTAPE_LOG_SAFE_STUBS",
+};
+
+static void restrictEnvironmentForDarlingserver(void)
+{
+	if (!getauxval(AT_SECURE) || g_nonroot)
+		return;
+
+	const size_t count = sizeof(g_darlingserverEnvAllowlist) / sizeof(g_darlingserverEnvAllowlist[0]);
+	char* values[count];
+
+	for (size_t i = 0; i < count; i++)
+	{
+		const char* value = getenv(g_darlingserverEnvAllowlist[i]);
+		values[i] = value ? strdup(value) : NULL;
+		if (value && !values[i])
+		{
+			fprintf(stderr, "Cannot copy the environment for darlingserver\n");
+			exit(1);
+		}
+	}
+
+	if (clearenv() != 0)
+	{
+		fprintf(stderr, "Cannot clear the environment for darlingserver\n");
+		exit(1);
+	}
+
+	for (size_t i = 0; i < count; i++)
+	{
+		if (values[i] && setenv(g_darlingserverEnvAllowlist[i], values[i], 1) != 0)
+		{
+			fprintf(stderr, "Cannot set %s for darlingserver: %s\n", g_darlingserverEnvAllowlist[i], strerror(errno));
+			exit(1);
+		}
+		free(values[i]);
+	}
+}
+
 static const char* getInstallPrefix(void)
 {
 	static char prefixBuf[4096] = {0};
 	if (prefixBuf[0])
 		return prefixBuf;
 
-	const char* env = getenv("DARLING_INSTALL_PREFIX");
+	const char* env = getenvTrusted("DARLING_INSTALL_PREFIX");
 	if (env && env[0])
 	{
 		strncpy(prefixBuf, env, sizeof(prefixBuf) - 1);
+		return prefixBuf;
+	}
+
+	// When setuid, the install location must not depend on where the caller placed the
+	// binary: a hardlink of the launcher next to a planted bin/darlingserver would run
+	// that binary as root. Use only the compiled-in prefix.
+	if (getauxval(AT_SECURE))
+	{
+		strncpy(prefixBuf, INSTALL_PREFIX, sizeof(prefixBuf) - 1);
 		return prefixBuf;
 	}
 
@@ -97,69 +274,112 @@ static const char* getInstallPrefix(void)
 	return prefixBuf;
 }
 
-static void killDarlingDaemons(int sig)
+#include "container-shutdown.h"
+
+// Nonroot shellspawn is launched separately from darlingserver. Pin its
+// recorded host PID and verify its uid and exact prefix socket environment.
+static pid_t shellspawnPeer(int *handle)
 {
-	DIR* dir = opendir("/proc");
-	if (!dir) return;
+	char path[4096], expected[4096];
+	pid_t pid = 0;
+	snprintf(path, sizeof(path), "%s/.shellspawn.pid", prefix);
+	useOriginalIds();
+	int fd = open(path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+	if (fd >= 0) {
+		FILE *file = fdopen(fd, "r");
+		if (file) { if (fscanf(file, "%d", &pid) != 1) pid = 0; fclose(file); }
+		else close(fd);
+	}
+	if (pid <= 1) { restoreRootIds(); return 0; }
+	int pinned = shutdownHandle(pid);
+	struct stat st;
+	snprintf(path, sizeof(path), "/proc/%d", pid);
+	if (pinned < 0 || stat(path, &st) || st.st_uid != g_originalUid) {
+		if (pinned >= 0) close(pinned);
+		restoreRootIds(); return 0;
+	}
+	int len = snprintf(expected, sizeof(expected), "__mldr_sockpath=%s/.darlingserver.sock", prefix);
+	bool match = len > 0 && (size_t)len < sizeof(expected) && shutdownEnvHas(pid, expected);
+	restoreRootIds();
+	if (!match) { close(pinned); return 0; }
+	*handle = pinned;
+	return pid;
+}
 
-	uid_t myUid = getuid();
+// Whether the server still has a descendant that is alive to signal. Returns 1 if so, 0 if
+// not, and -1 when the answer could not be established so the caller can fail closed.
+//
+// Zombies deliberately do not count. A container whose guests have all exited leaves the
+// server holding only defunct children, and a zombie can be neither signalled nor woken, so
+// treating one as "still running" would strand the server forever.
+static int serverHasLiveDescendant(pid_t server)
+{
+	DIR* dir;
 	struct dirent* entry;
-	while ((entry = readdir(dir)) != NULL)
+
+	useOriginalIds();
+	dir = opendir("/proc");
+	if (!dir)
 	{
-		if (entry->d_name[0] < '0' || entry->d_name[0] > '9')
-			continue;
+		restoreRootIds();
+		return -1;
+	}
 
+	int live = 0;
+	while (!live && (entry = readdir(dir)))
+	{
 		pid_t pid = (pid_t)atoi(entry->d_name);
-		if (pid == getpid())
+		if (pid <= 1 || pid == server || pid == getpid())
+			continue;
+		if (!shutdownDescendant(pid, server))
 			continue;
 
-		char statusPath[64];
-		snprintf(statusPath, sizeof(statusPath), "/proc/%d/status", pid);
-		FILE* f = fopen(statusPath, "r");
-		if (!f) continue;
-
-		char sline[256];
-		bool uidMatch = false;
-		while (fgets(sline, sizeof(sline), f))
-		{
-			if (strncmp(sline, "Uid:", 4) == 0)
-			{
-				int r, e, s, fs;
-				if (sscanf(sline, "Uid:\t%d\t%d\t%d\t%d", &r, &e, &s, &fs) >= 2)
-				{
-					if (r == (int)myUid || e == (int)myUid)
-						uidMatch = true;
-				}
-				break;
-			}
-		}
-		fclose(f);
-
-		if (!uidMatch) continue;
-
-		char cmdlinePath[64];
-		snprintf(cmdlinePath, sizeof(cmdlinePath), "/proc/%d/cmdline", pid);
-		int fd = open(cmdlinePath, O_RDONLY);
-		if (fd < 0) continue;
-
-		char cmd[512] = {0};
-		ssize_t n = read(fd, cmd, sizeof(cmd) - 1);
+		char path[64];
+		snprintf(path, sizeof(path), "/proc/%d/stat", pid);
+		int fd = open(path, O_RDONLY | O_CLOEXEC);
+		if (fd < 0)
+			continue;
+		char buf[512];
+		ssize_t n = read(fd, buf, sizeof(buf) - 1);
 		close(fd);
+		if (n <= 0)
+			continue;
+		buf[n] = '\0';
 
-		if (n > 0)
-		{
-			if (strstr(cmd, "darlingserver") ||
-			    strstr(cmd, "/sbin/launchd") ||
-			    strstr(cmd, "shellspawn") ||
-			    strstr(cmd, "memberd") ||
-			    strstr(cmd, "opendirectoryd") ||
-			    strstr(cmd, "mldr"))
-			{
-				kill(pid, sig);
-			}
-		}
+		// The state field is the one after the ')' that closes comm, which may itself
+		// contain spaces and parentheses.
+		char* p = strrchr(buf, ')');
+		if (!p)
+			continue;
+		for (p++; *p == ' '; p++)
+			;
+		if (*p != 'Z' && *p != 'X')
+			live = 1;
 	}
 	closedir(dir);
+	restoreRootIds();
+	return live;
+}
+
+// Nonroot containers have no PID namespace, so a dead server's tree outlives it. Stops those
+// leftovers in this prefix; returns as shutdownOrphans().
+static int stopPrefixOrphans(pid_t *liveServer)
+{
+	const char* instPrefix = getInstallPrefix();
+	char launchdMldr[4096], guestMldr[4096], resolved[2][PATH_MAX];
+	snprintf(launchdMldr, sizeof(launchdMldr), "%s/libexec/darling/bin/mldr", instPrefix);
+	snprintf(guestMldr, sizeof(guestMldr), "%s/libexec/darling/usr/libexec/darling/mldr", instPrefix);
+	useOriginalIds();
+	// /proc/<pid>/exe is canonical, so compare against the canonical install paths.
+	const char* const mldr[2] = {
+		realpath(launchdMldr, resolved[0]) ? resolved[0] : launchdMldr,
+		realpath(guestMldr, resolved[1]) ? resolved[1] : guestMldr,
+	};
+	int stopped = shutdownOrphans(prefix, g_originalUid, mldr, liveServer);
+	restoreRootIds();
+	if (stopped > 0)
+		fprintf(stderr, "Stopped %d processes left by a dead darlingserver.\n", stopped);
+	return stopped;
 }
 
 static void spawnShellspawn(void)
@@ -215,6 +435,15 @@ static void spawnShellspawn(void)
 		      NULL);
 		_exit(1);
 	}
+	char pidPath[4096];
+	snprintf(pidPath, sizeof(pidPath), "%s/.shellspawn.pid", prefix);
+	int fd = open(pidPath, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC | O_NOFOLLOW, 0600);
+	if (fd < 0 || dprintf(fd, "%d\n", spid) < 0) {
+		fprintf(stderr, "Cannot record this prefix's shellspawn PID.\n");
+		if (fd >= 0) close(fd);
+		exit(1);
+	}
+	close(fd);
 }
 
 static void ensureProcSymlink(const char* prefixPath)
@@ -235,23 +464,23 @@ static void ensureProcSymlink(const char* prefixPath)
 			if (len > 0)
 			{
 				target[len] = '\0';
-				if (strcmp(target, "/Volumes/SystemRoot/proc") != 0)
+				if (strcmp(target, DARLING_PROC_SYMLINK_TARGET) != 0)
 					unlink(procPath);
 			}
 		}
 	}
 	if (lstat(procPath, &st) != 0)
 	{
-		symlink("/Volumes/SystemRoot/proc", procPath);
+		symlink(DARLING_PROC_SYMLINK_TARGET, procPath);
 	}
 }
 
 static void ensureHostRootSymlinks(const char* prefixPath)
 {
 	const char* candidates[] = {
-		getenv("PREFIX"),
-		getenv("TERMUX__PREFIX"),
-		getenv("TERMUX_PREFIX"),
+		getenvTrusted("PREFIX"),
+		getenvTrusted("TERMUX__PREFIX"),
+		getenvTrusted("TERMUX_PREFIX"),
 		getInstallPrefix()
 	};
 
@@ -310,6 +539,89 @@ static void ensureHostRootSymlinks(const char* prefixPath)
 }
 
 void createDir(const char* path);
+
+static void ensureCupsSymlink(const char* prefixPath)
+{
+	const char* host_sockets[4];
+	int num_sockets = 0;
+	host_sockets[num_sockets++] = "/run/cups/cups.sock";
+	host_sockets[num_sockets++] = "/var/run/cups/cups.sock";
+
+	char termux_sock[1024] = {0};
+	const char* termux_pfx = getenvTrusted("PREFIX");
+	if (!termux_pfx) termux_pfx = getenvTrusted("TERMUX_PREFIX");
+	if (termux_pfx && termux_pfx[0] == '/')
+	{
+		snprintf(termux_sock, sizeof(termux_sock), "%s/var/run/cups/cups.sock", termux_pfx);
+		host_sockets[num_sockets++] = termux_sock;
+	}
+	host_sockets[num_sockets] = NULL;
+
+	const char* target_host_sock = NULL;
+	for (int i = 0; host_sockets[i] != NULL; i++)
+	{
+		if (access(host_sockets[i], F_OK) == 0)
+		{
+			target_host_sock = host_sockets[i];
+			break;
+		}
+	}
+
+	if (!target_host_sock)
+		return;
+
+	char guest_target[2048];
+	snprintf(guest_target, sizeof(guest_target), "/Volumes/SystemRoot%s", target_host_sock);
+
+	const char* symlink_locations[] = {
+		"/var/run/cupsd",
+		"/private/var/run/cupsd"
+	};
+
+	for (size_t i = 0; i < sizeof(symlink_locations)/sizeof(symlink_locations[0]); i++)
+	{
+		char link_path[4096];
+		snprintf(link_path, sizeof(link_path), "%s%s", prefixPath, symlink_locations[i]);
+
+		char* slash = strrchr(link_path, '/');
+		if (slash)
+		{
+			*slash = '\0';
+			createDir(link_path);
+			*slash = '/';
+		}
+
+		struct stat st;
+		if (lstat(link_path, &st) == 0)
+		{
+			if (S_ISLNK(st.st_mode))
+			{
+				char cur_target[2048] = {0};
+				ssize_t len = readlink(link_path, cur_target, sizeof(cur_target) - 1);
+				if (len > 0 && strcmp(cur_target, guest_target) == 0)
+					continue;
+				unlink(link_path);
+			}
+			else if (S_ISDIR(st.st_mode))
+			{
+				rmdir(link_path);
+			}
+			else
+			{
+				unlink(link_path);
+			}
+		}
+
+		if (symlink(guest_target, link_path) != 0)
+		{
+			// Log on failure for debugging prefix configuration
+			#ifdef DEBUG
+			fprintf(stderr, "ensureCupsSymlink: failed to create symlink %s -> %s: %s\n",
+				link_path, guest_target, strerror(errno));
+			#endif
+		}
+	}
+}
 
 static void ensureShSymlink(const char* prefixPath)
 {
@@ -376,6 +688,36 @@ static void relativizeNanobrewSymlinks(const char* dirPath)
 	closedir(dir);
 }
 
+static void ensureSystemLibBridge(const char* prefixPath, const char* libName)
+{
+	char usrLib[4096];
+	snprintf(usrLib, sizeof(usrLib), "%s/usr/lib/%s", prefixPath, libName);
+
+	struct stat st;
+	if (lstat(usrLib, &st) == 0)
+		return;
+
+	const char* const searchDirs[] = {
+		"/usr/local/lib",
+		"/opt/homebrew/lib",
+		"/opt/nanobrew/prefix/lib",
+		NULL
+	};
+
+	for (int i = 0; searchDirs[i]; i++)
+	{
+		char hostCandidate[4096];
+		snprintf(hostCandidate, sizeof(hostCandidate), "%s%s/%s", prefixPath, searchDirs[i], libName);
+		if (lstat(hostCandidate, &st) == 0)
+		{
+			char target[512];
+			snprintf(target, sizeof(target), "%s/%s", searchDirs[i], libName);
+			if (symlink(target, usrLib) == 0 || errno == EEXIST)
+				break;
+		}
+	}
+}
+
 static void ensureHomebrewSymlinks(const char* prefixPath)
 {
 	char nanobrewBin[4096];
@@ -401,7 +743,7 @@ static void ensureHomebrewSymlinks(const char* prefixPath)
 	{
 		if (S_ISLNK(st.st_mode))
 		{
-			char target[512];
+			char target[4096];
 			ssize_t len = readlink(optHomebrew, target, sizeof(target) - 1);
 			if (len > 0)
 			{
@@ -463,7 +805,7 @@ static void ensureHomebrewSymlinks(const char* prefixPath)
 		}
 		else if (S_ISLNK(st.st_mode))
 		{
-			char target[512];
+			char target[4096];
 			ssize_t len = readlink(usrLocalOpt, target, sizeof(target) - 1);
 			if (len > 0)
 			{
@@ -483,9 +825,186 @@ static void ensureHomebrewSymlinks(const char* prefixPath)
 
 	char usrLocalCellar[4096];
 	snprintf(usrLocalCellar, sizeof(usrLocalCellar), "%s/usr/local/Cellar", prefixPath);
-	if (lstat(usrLocalCellar, &st) != 0)
+	if (lstat(usrLocalCellar, &st) == 0)
+	{
+		if (S_ISDIR(st.st_mode))
+		{
+			DIR* d = opendir(usrLocalCellar);
+			if (d)
+			{
+				struct dirent* de;
+				bool has_real_content = false;
+				while ((de = readdir(d)) != NULL)
+				{
+					if (strcmp(de->d_name, ".") == 0 || strcmp(de->d_name, "..") == 0)
+						continue;
+					has_real_content = true;
+					break;
+				}
+				closedir(d);
+				if (!has_real_content)
+				{
+					rmdir(usrLocalCellar);
+					symlink("../../opt/nanobrew/prefix/Cellar", usrLocalCellar);
+				}
+			}
+		}
+		else if (S_ISLNK(st.st_mode))
+		{
+			char target[4096];
+			ssize_t len = readlink(usrLocalCellar, target, sizeof(target) - 1);
+			if (len > 0)
+			{
+				target[len] = '\0';
+				if (strcmp(target, "../../opt/nanobrew/prefix/Cellar") != 0 && strcmp(target, "/opt/nanobrew/prefix/Cellar") != 0)
+				{
+					unlink(usrLocalCellar);
+					symlink("../../opt/nanobrew/prefix/Cellar", usrLocalCellar);
+				}
+			}
+		}
+	}
+	else
 	{
 		symlink("../../opt/nanobrew/prefix/Cellar", usrLocalCellar);
+	}
+
+	char usrLocalEtc[4096];
+	snprintf(usrLocalEtc, sizeof(usrLocalEtc), "%s/usr/local/etc", prefixPath);
+	if (lstat(usrLocalEtc, &st) == 0)
+	{
+		if (S_ISDIR(st.st_mode))
+		{
+			DIR* d = opendir(usrLocalEtc);
+			if (d)
+			{
+				struct dirent* de;
+				bool has_real_content = false;
+				while ((de = readdir(d)) != NULL)
+				{
+					if (strcmp(de->d_name, ".") == 0 || strcmp(de->d_name, "..") == 0)
+						continue;
+					has_real_content = true;
+					break;
+				}
+				closedir(d);
+				if (!has_real_content)
+				{
+					rmdir(usrLocalEtc);
+					symlink("../../opt/nanobrew/prefix/etc", usrLocalEtc);
+				}
+			}
+		}
+		else if (S_ISLNK(st.st_mode))
+		{
+			char target[4096];
+			ssize_t len = readlink(usrLocalEtc, target, sizeof(target) - 1);
+			if (len > 0)
+			{
+				target[len] = '\0';
+				if (strcmp(target, "../../opt/nanobrew/prefix/etc") != 0 && strcmp(target, "/opt/nanobrew/prefix/etc") != 0)
+				{
+					unlink(usrLocalEtc);
+					symlink("../../opt/nanobrew/prefix/etc", usrLocalEtc);
+				}
+			}
+		}
+	}
+	else
+	{
+		symlink("../../opt/nanobrew/prefix/etc", usrLocalEtc);
+	}
+
+	char usrLocalShare[4096];
+	snprintf(usrLocalShare, sizeof(usrLocalShare), "%s/usr/local/share", prefixPath);
+	if (lstat(usrLocalShare, &st) == 0)
+	{
+		if (S_ISDIR(st.st_mode))
+		{
+			DIR* d = opendir(usrLocalShare);
+			if (d)
+			{
+				struct dirent* de;
+				bool has_real_content = false;
+				while ((de = readdir(d)) != NULL)
+				{
+					if (strcmp(de->d_name, ".") == 0 || strcmp(de->d_name, "..") == 0)
+						continue;
+					has_real_content = true;
+					break;
+				}
+				closedir(d);
+				if (!has_real_content)
+				{
+					rmdir(usrLocalShare);
+					symlink("../../opt/nanobrew/prefix/share", usrLocalShare);
+				}
+			}
+		}
+		else if (S_ISLNK(st.st_mode))
+		{
+			char target[4096];
+			ssize_t len = readlink(usrLocalShare, target, sizeof(target) - 1);
+			if (len > 0)
+			{
+				target[len] = '\0';
+				if (strcmp(target, "../../opt/nanobrew/prefix/share") != 0 && strcmp(target, "/opt/nanobrew/prefix/share") != 0)
+				{
+					unlink(usrLocalShare);
+					symlink("../../opt/nanobrew/prefix/share", usrLocalShare);
+				}
+			}
+		}
+	}
+	else
+	{
+		symlink("../../opt/nanobrew/prefix/share", usrLocalShare);
+	}
+
+	char usrLocalLib[4096];
+	snprintf(usrLocalLib, sizeof(usrLocalLib), "%s/usr/local/lib", prefixPath);
+	if (lstat(usrLocalLib, &st) == 0)
+	{
+		if (S_ISDIR(st.st_mode))
+		{
+			DIR* d = opendir(usrLocalLib);
+			if (d)
+			{
+				struct dirent* de;
+				bool has_real_content = false;
+				while ((de = readdir(d)) != NULL)
+				{
+					if (strcmp(de->d_name, ".") == 0 || strcmp(de->d_name, "..") == 0)
+						continue;
+					has_real_content = true;
+					break;
+				}
+				closedir(d);
+				if (!has_real_content)
+				{
+					rmdir(usrLocalLib);
+					symlink("../../opt/nanobrew/prefix/lib", usrLocalLib);
+				}
+			}
+		}
+		else if (S_ISLNK(st.st_mode))
+		{
+			char target[4096];
+			ssize_t len = readlink(usrLocalLib, target, sizeof(target) - 1);
+			if (len > 0)
+			{
+				target[len] = '\0';
+				if (strcmp(target, "../../opt/nanobrew/prefix/lib") != 0 && strcmp(target, "/opt/nanobrew/prefix/lib") != 0)
+				{
+					unlink(usrLocalLib);
+					symlink("../../opt/nanobrew/prefix/lib", usrLocalLib);
+				}
+			}
+		}
+	}
+	else
+	{
+		symlink("../../opt/nanobrew/prefix/lib", usrLocalLib);
 	}
 
 	// 3. Symlink all binaries from /opt/nanobrew/prefix/bin into /usr/local/bin
@@ -589,6 +1108,60 @@ static void ensureHomebrewSymlinks(const char* prefixPath)
 			fclose(f);
 		}
 	}
+
+	// 6. Bridge libpcap into nanobrew opt/libpcap/lib
+	char nbPcapDir[4096], nbPcapLib[4096];
+	snprintf(nbPcapDir, sizeof(nbPcapDir), "%s/libpcap", nanobrewOpt);
+	snprintf(nbPcapLib, sizeof(nbPcapLib), "%s/libpcap/lib", nanobrewOpt);
+	createDir(nbPcapDir);
+	createDir(nbPcapLib);
+	char nbPcapDylibA[4096];
+	snprintf(nbPcapDylibA, sizeof(nbPcapDylibA), "%s/libpcap.A.dylib", nbPcapLib);
+	if (lstat(nbPcapDylibA, &st) != 0)
+	{
+		symlink("/usr/lib/libpcap.A.dylib", nbPcapDylibA);
+	}
+	char nbPcapDylib[4096];
+	snprintf(nbPcapDylib, sizeof(nbPcapDylib), "%s/libpcap.dylib", nbPcapLib);
+	if (lstat(nbPcapDylib, &st) != 0)
+	{
+		symlink("libpcap.A.dylib", nbPcapDylib);
+	}
+
+	// 7. Ensure system library bridges into /usr/lib if provided by package managers (/usr/local/lib, /opt/homebrew/lib, /opt/nanobrew/prefix/lib)
+	ensureSystemLibBridge(prefixPath, "libmd.dylib");
+
+	const char* const pcre2Libs[] = {
+		"libpcre2-8.0.dylib",
+		"libpcre2-8.dylib",
+		"libpcre2-16.0.dylib",
+		"libpcre2-16.dylib",
+		"libpcre2-32.0.dylib",
+		"libpcre2-32.dylib",
+		"libpcre2-posix.3.dylib",
+		"libpcre2-posix.dylib",
+		NULL
+	};
+	for (int i = 0; pcre2Libs[i]; i++)
+	{
+		ensureSystemLibBridge(prefixPath, pcre2Libs[i]);
+	}
+}
+
+static void ensureSystemVolumesDataSymlink(const char* prefixPath)
+{
+	char volumesDir[4096];
+	snprintf(volumesDir, sizeof(volumesDir), "%s/System/Volumes", prefixPath);
+	createDir(volumesDir);
+
+	char dataLink[4096];
+	snprintf(dataLink, sizeof(dataLink), "%s/System/Volumes/Data", prefixPath);
+
+	struct stat st;
+	if (lstat(dataLink, &st) != 0)
+	{
+		symlink("../..", dataLink);
+	}
 }
 
 static const char* findHostCaBundle(void)
@@ -598,7 +1171,7 @@ static const char* findHostCaBundle(void)
 		return cached_bundle;
 
 	// 1. SSL_CERT_FILE environment variable
-	const char* ssl_cert_file = getenv("SSL_CERT_FILE");
+	const char* ssl_cert_file = getenvTrusted("SSL_CERT_FILE");
 	if (ssl_cert_file && access(ssl_cert_file, R_OK) == 0)
 	{
 		cached_bundle = ssl_cert_file;
@@ -606,9 +1179,9 @@ static const char* findHostCaBundle(void)
 	}
 
 	// 2. Termux environment ($PREFIX / $TERMUX_PREFIX)
-	const char* termux_prefix = getenv("PREFIX");
+	const char* termux_prefix = getenvTrusted("PREFIX");
 	if (!termux_prefix || !termux_prefix[0])
-		termux_prefix = getenv("TERMUX_PREFIX");
+		termux_prefix = getenvTrusted("TERMUX_PREFIX");
 
 	if (termux_prefix && termux_prefix[0])
 	{
@@ -1026,6 +1599,167 @@ static void ensureKeychains(const char* prefixPath)
 	free(der_lens);
 }
 
+// Minimal validation: only digits and dots, length <= 32, no leading/trailing/consecutive dots
+static bool isValidVersionFormat(const char* version)
+{
+	if (!version || *version == '\0')
+		return false;
+
+	size_t len = strlen(version);
+	if (len > 32)
+		return false;
+
+	bool has_digit = false;
+	for (size_t i = 0; i < len; i++)
+	{
+		char c = version[i];
+		if (c >= '0' && c <= '9')
+			has_digit = true;
+		else if (c == '.')
+		{
+			if (i == 0 || i == len - 1 || version[i + 1] == '.')
+				return false;
+		}
+		else
+			return false;
+	}
+
+	return has_digit;
+}
+
+// Maps macOS major release to corresponding iOSSupportVersion
+static void getIOSSupportVersion(const char* macosVersion, char* dst, size_t dst_size)
+{
+	int major = 0;
+	if (sscanf(macosVersion, "%d", &major) == 1)
+	{
+		if (major >= 11 && major <= 20)
+			snprintf(dst, dst_size, "%d.0", major + 3);
+		else if (major >= 26)
+			snprintf(dst, dst_size, "19.0");
+		else
+			snprintf(dst, dst_size, "%s", macosVersion);
+	}
+	else
+	{
+		snprintf(dst, dst_size, "%s", macosVersion);
+	}
+}
+
+static bool writeSystemVersionPlist(const char* prefixPath, const char* version)
+{
+	char plistPath[4096];
+	snprintf(plistPath, sizeof(plistPath), "%s/System/Library/CoreServices/SystemVersion.plist", prefixPath);
+
+	char dirPath[4096];
+	snprintf(dirPath, sizeof(dirPath), "%s/System/Library/CoreServices", prefixPath);
+	createDir(dirPath);
+
+	char iosVersion[64];
+	getIOSSupportVersion(version, iosVersion, sizeof(iosVersion));
+
+	FILE* f = fopen(plistPath, "w");
+	if (!f)
+		return false;
+
+	fprintf(f,
+		"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+		"<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n"
+		"<plist version=\"1.0\">\n"
+		"<dict>\n"
+		"\t<key>ProductBuildVersion</key>\n"
+		"\t<string>Darling</string>\n"
+		"\t<key>ProductCopyright</key>\n"
+		"\t<string>2012-2023 Lubos Dolezel</string>\n"
+		"\t<key>ProductName</key>\n"
+		"\t<string>macOS</string>\n"
+		"\t<key>ProductUserVisibleVersion</key>\n"
+		"\t<string>%s</string>\n"
+		"\t<key>ProductVersion</key>\n"
+		"\t<string>%s</string>\n"
+		"\t<key>iOSSupportVersion</key>\n"
+		"\t<string>%s</string>\n"
+		"</dict>\n"
+		"</plist>\n",
+		version, version, iosVersion
+	);
+	fclose(f);
+	return true;
+}
+
+// Note: This parser assumes a well-formed single-line plist structure as produced
+// by writeSystemVersionPlist. It is not an arbitrary XML parser.
+static char* readSystemVersionFromPlist(const char* prefixPath)
+{
+	char plistPath[4096];
+	snprintf(plistPath, sizeof(plistPath), "%s/System/Library/CoreServices/SystemVersion.plist", prefixPath);
+
+	FILE* f = fopen(plistPath, "r");
+	if (!f)
+		return NULL;
+
+	char line[512];
+	bool nextIsVersion = false;
+	char* version = NULL;
+
+	while (fgets(line, sizeof(line), f))
+	{
+		if (strstr(line, "<key>ProductVersion</key>"))
+		{
+			nextIsVersion = true;
+			continue;
+		}
+		if (nextIsVersion)
+		{
+			char* start = strstr(line, "<string>");
+			char* end = strstr(line, "</string>");
+			if (start && end && end > start)
+			{
+				start += 8;
+				*end = '\0';
+				version = strdup(start);
+				break;
+			}
+			nextIsVersion = false;
+		}
+	}
+	fclose(f);
+	return version;
+}
+
+static void ensureSystemVersion(const char* prefixPath)
+{
+	const char* envVersion = getenv("DARLING_OS_VERSION");
+	if (!envVersion)
+		envVersion = getenv("DARLING_MACOS_VERSION");
+
+	if (envVersion && envVersion[0] != '\0')
+	{
+		if (!isValidVersionFormat(envVersion))
+		{
+			fprintf(stderr, "darling: warning: invalid DARLING_OS_VERSION '%s' ignored (must be numeric, e.g. 11.7.4, 26.0)\n", envVersion);
+			return;
+		}
+
+		char* cur = readSystemVersionFromPlist(prefixPath);
+		if (!cur || strcmp(cur, envVersion) != 0)
+		{
+			fprintf(stderr, "darling: Note: DARLING_OS_VERSION overrides advertised macOS version to %s\n", envVersion);
+			writeSystemVersionPlist(prefixPath, envVersion);
+		}
+		if (cur) free(cur);
+	}
+	else
+	{
+		char plistPath[4096];
+		snprintf(plistPath, sizeof(plistPath), "%s/System/Library/CoreServices/SystemVersion.plist", prefixPath);
+		if (access(plistPath, F_OK) != 0)
+		{
+			writeSystemVersionPlist(prefixPath, "26.0");
+		}
+	}
+}
+
 int main(int argc, char ** argv)
 {
 	pid_t pidInit;
@@ -1045,40 +1779,67 @@ int main(int argc, char ** argv)
 	// (shared) procfs, exposed to the container via a symlink.
 	g_nonroot = (getenv("DARLING_NONROOT") != NULL || geteuid() != 0);
 	if (g_nonroot)
+	{
 		g_rootless = true;
-
-	if (!g_nonroot)
-	{		setuid(0);
+		// Non-root mode must never keep the privileges the setuid bit grants.
+		// If we were started with elevated privileges (running under AT_SECURE,
+		// or with an effective uid/gid that differs from the real one),
+		// permanently drop back to the real user before touching the filesystem
+		// or spawning anything. A genuinely unprivileged, non-setuid run has
+		// nothing to drop and its behaviour is unchanged.
+		if (getauxval(AT_SECURE) || geteuid() != getuid() || getegid() != getgid())
+		{
+			if (!dropPrivilegesPermanently(g_originalUid, g_originalGid))
+			{
+				fprintf(stderr, "Failed to drop privileges for non-root mode.\n");
+				return 1;
+			}
+		}
+	}
+	else
+	{
+		setuid(0);
 		setgid(0);
 		g_rootless = (geteuid() != 0);
 	}
 
-	prefix = getenv("DPREFIX");
-	if (!prefix)
-		prefix = defaultPrefixPath();
-	if (!prefix)
-		return 1;
-	if (strlen(prefix) > 255)
-	{
-		fprintf(stderr, "Prefix path too long\n");
+	enum darling_prefix_error prefixError;
+	prefix = darlingSelectPrefix(getenv("DPREFIX"), getenv("DARLING_PROFILE"),
+		getenv("HOME"), &prefixError);
+	if (!prefix) {
+		fprintf(stderr, "%s.\n", darlingPrefixError(prefixError));
 		return 1;
 	}
 	unsetenv("DPREFIX");
+	unsetenv("DARLING_PROFILE");
 	getcwd(g_workingDirectory, sizeof(g_workingDirectory));
 
 	if (!checkPrefixDir())
 	{
+		checkPrefixCreatable();
 		setupPrefix();
 		g_fixPermissions = true;
 	}
 	checkPrefixOwner();
 
+	// These only act on the invoking user's prefix, through paths the user
+	// controls, so run them with the user's ids (as setupPrefix() does).
+	useOriginalIds();
 	if (g_nonroot)
 		ensureProcSymlink(prefix);
+	else if (!darlingEnsureProcDir(prefix))
+	{
+		fprintf(stderr, "Cannot replace %s/proc with a directory: %s\n", prefix, strerror(errno));
+		return 1;
+	}
 	ensureHostRootSymlinks(prefix);
 	ensureShSymlink(prefix);
 	ensureHomebrewSymlinks(prefix);
+	ensureSystemVolumesDataSymlink(prefix);
+	ensureCupsSymlink(prefix);
 	ensureKeychains(prefix);
+	ensureSystemVersion(prefix);
+	restoreRootIds();
 
 	int c;
 	while (1)
@@ -1121,36 +1882,141 @@ int main(int argc, char ** argv)
 
 	pidInit = getInitProcess();
 
+	if (strcmp(argv[1], "os-version") == 0)
+	{
+		useOriginalIds();
+		if (argc <= 2 || strcmp(argv[2], "get") == 0)
+		{
+			char* cur = readSystemVersionFromPlist(prefix);
+			printf("%s\n", cur ? cur : "26.0");
+			if (cur) free(cur);
+			restoreRootIds();
+			return 0;
+		}
+		else if (strcmp(argv[2], "set") == 0)
+		{
+			if (argc <= 3)
+			{
+				fprintf(stderr, "Usage: %s os-version set <version>\n", argv[0]);
+				restoreRootIds();
+				return 1;
+			}
+			const char* ver = argv[3];
+			if (!isValidVersionFormat(ver))
+			{
+				fprintf(stderr, "error: invalid macOS version format '%s' (expected numeric, e.g. 11.7.4, 12.0, 26.0)\n", ver);
+				restoreRootIds();
+				return 1;
+			}
+			if (writeSystemVersionPlist(prefix, ver))
+			{
+				printf("macOS version for prefix %s set to %s\n", prefix, ver);
+				restoreRootIds();
+				return 0;
+			}
+			else
+			{
+				fprintf(stderr, "Failed to write SystemVersion.plist for prefix %s\n", prefix);
+				restoreRootIds();
+				return 1;
+			}
+		}
+		else if (strcmp(argv[2], "reset") == 0)
+		{
+			if (writeSystemVersionPlist(prefix, "26.0"))
+			{
+				printf("macOS version for prefix %s reset to default (26.0)\n", prefix);
+				restoreRootIds();
+				return 0;
+			}
+			else
+			{
+				fprintf(stderr, "Failed to reset SystemVersion.plist for prefix %s\n", prefix);
+				restoreRootIds();
+				return 1;
+			}
+		}
+		else
+		{
+			fprintf(stderr, "Unknown os-version command '%s'. Usage: %s os-version [get | set <version> | reset]\n", argv[2], argv[0]);
+			restoreRootIds();
+			return 1;
+		}
+	}
+
 	if (strcmp(argv[1], "shutdown") == 0)
 	{
 		pid_t pidInit = getInitProcess();
 		if (pidInit > 0)
 		{
-			kill(pidInit, SIGTERM);
-			kill(-pidInit, SIGTERM);
+			int handle = shutdownHandle(pidInit);
+			if (handle < 0 || !shutdownServerMatches(pidInit, prefix))
+			{
+				if (handle >= 0) close(handle);
+				fprintf(stderr, "Cannot verify this prefix's server for shutdown.\n");
+				return 1;
+			}
+			int shellHandle = -1;
+			pid_t shellspawn = g_nonroot ? shellspawnPeer(&shellHandle) : 0;
+			if (g_nonroot && shellspawn > 0 && shellHandle < 0)
+			{
+				// The shellspawn peer is how shutdown finds guest processes it cannot
+				// otherwise attribute, so without it shutdown stays conservative and
+				// refuses. But once every guest has exited there is nothing left to find,
+				// and the server outliving its container would then be unshuttable: the
+				// peer is gone precisely because it exited. shutdownContainer() already
+				// treats the handle as optional, so only refuse while something is still
+				// alive to signal, and fail closed if we cannot even tell.
+				int live = serverHasLiveDescendant(pidInit);
+				if (live != 0)
+				{
+					close(handle);
+					fprintf(stderr, live > 0
+						? "Cannot obtain nonroot shellspawn process handle while darlingserver %d still has running processes; shutdown refused.\n"
+						: "Cannot inspect darlingserver %d's processes, and cannot obtain nonroot shellspawn process handle; shutdown refused.\n",
+						(int)pidInit);
+					return 1;
+				}
+			}
+			bool stopped = shutdownContainer(pidInit, handle, shellspawn, shellHandle);
+			if (shellHandle >= 0) close(shellHandle);
+			close(handle);
+			if (!stopped)
+			{
+				fprintf(stderr, "Container shutdown incomplete; refusing broader cleanup.\n");
+				return 1;
+			}
 		}
 
-		killDarlingDaemons(SIGTERM);
-		usleep(50000);
-
-		if (pidInit > 0)
+		pid_t liveServer;
+		if (stopPrefixOrphans(&liveServer) < 0)
+			return 1;
+		if (liveServer)
 		{
-			kill(pidInit, SIGKILL);
-			kill(-pidInit, SIGKILL);
+			fprintf(stderr, "darlingserver %d still serves %s but is not the one recorded in .init.pid; not stopping it.\n",
+				liveServer, prefix);
+			return 1;
 		}
-		killDarlingDaemons(SIGKILL);
 
 		char socketPath[4096];
 		snprintf(socketPath, sizeof(socketPath), "%s" SHELLSPAWN_SOCKPATH, prefix);
-		unlink(socketPath);
 
 		char pidPath[4096];
 		snprintf(pidPath, sizeof(pidPath), "%s/.init.pid", prefix);
-		unlink(pidPath);
 
 		char dserverSock[4096];
 		snprintf(dserverSock, sizeof(dserverSock), "%s/.darlingserver.sock", prefix);
+
+		// These paths are inside the user's prefix (the socket path also goes
+		// through var/run), so remove them with the user's ids.
+		useOriginalIds();
+		unlink(socketPath);
+		unlink(pidPath);
 		unlink(dserverSock);
+		char shellPidPath[4096];
+		snprintf(shellPidPath, sizeof(shellPidPath), "%s/.shellspawn.pid", prefix);
+		unlink(shellPidPath);
+		restoreRootIds();
 
 		fprintf(stderr, "Darling container shut down successfully.\n");
 		return 0;
@@ -1159,15 +2025,22 @@ int main(int argc, char ** argv)
 	// If prefix's init is not running, start it up
 	if (pidInit == 0)
 	{
+		pid_t liveServer;
+		if (stopPrefixOrphans(&liveServer) < 0)
+			return 1;
+
 		char socketPath[4096];
-		
+
 		snprintf(socketPath, sizeof(socketPath), "%s"  SHELLSPAWN_SOCKPATH, prefix);
-		
-		unlink(socketPath);
 
 		char dserverSock[4096];
 		snprintf(dserverSock, sizeof(dserverSock), "%s/.darlingserver.sock", prefix);
+
+		// Stale sockets inside the user's prefix: remove them with the user's ids.
+		useOriginalIds();
+		unlink(socketPath);
 		unlink(dserverSock);
+		restoreRootIds();
 		
 		setupWorkdir();
 		pidInit = spawnInitProcess();
@@ -1176,15 +2049,17 @@ int main(int argc, char ** argv)
 		if (g_nonroot)
 			spawnShellspawn();
 
-		// Wait until shellspawn starts
+		// Wait until shellspawn starts. The socket lives inside the user's prefix
+		// and is created by shellspawn with mode 0600 owned by the user, so probe
+		// it with the user's ids rather than as root.
 		for (int i = 0; i < SHELLSPAWN_WAIT_RETRIES; i++)
 		{
-			if (access(socketPath, F_OK) == 0)
+			if (existsAsOriginalUser(socketPath) == 0)
 				break;
 			usleep(50000);
 		}
 
-		if (access(socketPath, F_OK) != 0)
+		if (existsAsOriginalUser(socketPath) != 0)
 		{
 			fprintf(stderr, "Timed out waiting for shellspawn in container\n");
 			return 1;
@@ -1194,16 +2069,16 @@ int main(int argc, char ** argv)
 	{
 		char socketPath[4096];
 		snprintf(socketPath, sizeof(socketPath), "%s" SHELLSPAWN_SOCKPATH, prefix);
-		if (access(socketPath, F_OK) != 0)
+		if (existsAsOriginalUser(socketPath) != 0)
 		{
 			spawnShellspawn();
 			for (int i = 0; i < SHELLSPAWN_WAIT_RETRIES; i++)
 			{
-				if (access(socketPath, F_OK) == 0)
+				if (existsAsOriginalUser(socketPath) == 0)
 					break;
 				usleep(50000);
 			}
-			if (access(socketPath, F_OK) != 0)
+			if (existsAsOriginalUser(socketPath) != 0)
 			{
 				fprintf(stderr, "Timed out waiting for shellspawn in container\n");
 				return 1;
@@ -1219,7 +2094,40 @@ int main(int argc, char ** argv)
 		joinNamespace(pidInit, CLONE_NEWNS, "mnt");
 #endif
 
-	if (!g_nonroot) seteuid(g_originalUid);
+	useOriginalIds();
+
+	if (strcmp(argv[1], "toolchain") == 0)
+	{
+		if (argc <= 2 || strcmp(argv[2], "help") == 0)
+		{
+			fprintf(stderr, "Usage:\n"
+			                "\t%s toolchain install <swift>\n", argv[0]);
+			return (argc <= 2) ? 1 : 0;
+		}
+
+		if (strcmp(argv[2], "install") == 0)
+		{
+			const char* target = (argc > 3) ? argv[3] : "swift";
+			if (strcmp(target, "swift") == 0)
+			{
+				// Runs swift_install.sh inside the container prefix (requires network access and curl/wget).
+				const char* cmd[] = { "/usr/libexec/darling/swift_install.sh", NULL };
+				spawnShell(cmd);
+				// TODO: propagate exit status from spawnShell once supported by shellspawn protocol
+				return 0;
+			}
+			else
+			{
+				fprintf(stderr, "Unknown toolchain '%s'. Available toolchains: swift\n", target);
+				return 1;
+			}
+		}
+		else
+		{
+			fprintf(stderr, "Unknown toolchain action '%s'. Usage: %s toolchain install <swift>\n", argv[2], argv[0]);
+			return 1;
+		}
+	}
 
 	if (strcmp(argv[1], "shell") == 0)
 	{
@@ -1420,9 +2328,12 @@ static void pushShellspawnCommandFDs(int sockfd, shellspawn_cmd_type_t type, con
 	}
 }
 
+static void restoreTermios(void);
 static int _shSockfd = -1;
 static struct termios orig_termios;
 static int pty_master;
+static volatile int sigint_count = 0;
+
 static void signalHandler(int signo)
 {
 	// printf("Received signal %d\n", signo);
@@ -1434,8 +2345,25 @@ static void signalHandler(int signo)
 
 		ioctl(0, TIOCGWINSZ, &win);
 		ioctl(pty_master, TIOCSWINSZ, &win);
+		return;
 	}
-	
+
+	if (signo == SIGTERM || signo == SIGHUP || signo == SIGQUIT)
+	{
+		restoreTermios();
+		_exit(128 + signo);
+	}
+
+	if (signo == SIGINT)
+	{
+		sigint_count++;
+		if (sigint_count > 1)
+		{
+			restoreTermios();
+			_exit(130);
+		}
+	}
+
 	// Foreground process loopkup in shellspawn doesn't work
 	// if we're not running in TTY mode, so shellspawn falls back
 	// to forwarding signals to the Bash subprocess.
@@ -1695,6 +2623,7 @@ void setupShellspawnEnv(int sockfd)
 		"PATH",
 		"TMPDIR",
 		"HOME",
+		"TERM",
 		"PERL5LIB",
 	};
 
@@ -1710,6 +2639,32 @@ void setupShellspawnEnv(int sockfd)
 		"/usr/sbin:"
 		"/sbin");
 	pushShellspawnCommand(sockfd, SHELLSPAWN_SETENV, "TMPDIR=/private/tmp");
+
+	// Ensure native Linux Mesa/Vulkan drivers have a valid, shared host/guest path for shader caches.
+	// In rootless Darling, host .so libraries (e.g. Mesa/RADV) execute direct Linux host syscalls,
+	// bypassing vchroot. If HOME=/Users/<user> is inherited, Mesa attempts mkdir /Users on the host
+	// root, which fails with Permission Denied and disables shader caching entirely.
+	// We use /tmp/.darling-shader-cache-<uid> because /tmp is identical in both host and guest namespaces.
+	// Note: While /tmp is typically on tmpfs and does not survive host reboots (requiring Mesa to
+	// rebuild the cache once per boot session), it guarantees collision-free, ram-speed shader access
+	// without needing host-path translation between /home and /Volumes/SystemRoot.
+	char shaderCacheDir[4096];
+	snprintf(shaderCacheDir, sizeof(shaderCacheDir), "/tmp/.darling-shader-cache-%u", geteuid());
+	mkdir(shaderCacheDir, 0700);
+
+	char envShaderCache[4096];
+	snprintf(envShaderCache, sizeof(envShaderCache), "MESA_SHADER_CACHE_DIR=%s", shaderCacheDir);
+	pushShellspawnCommand(sockfd, SHELLSPAWN_SETENV, envShaderCache);
+
+	// Redirect XDG_CACHE_HOME to /tmp so host Linux libraries (such as Fontconfig or GUI backends)
+	// running within Darling can store cache data on the host without failing against non-existent /Users paths.
+	char xdgCacheDir[4096];
+	snprintf(xdgCacheDir, sizeof(xdgCacheDir), "/tmp/.darling-cache-%u", geteuid());
+	mkdir(xdgCacheDir, 0700);
+
+	char envCache[4096];
+	snprintf(envCache, sizeof(envCache), "XDG_CACHE_HOME=%s", xdgCacheDir);
+	pushShellspawnCommand(sockfd, SHELLSPAWN_SETENV, envCache);
 	pushShellspawnCommand(sockfd, SHELLSPAWN_SETENV,
 		"PERL5LIB=/System/Library/Perl/5.28:"
 		"/System/Library/Perl/5.28/darwin-thread-multi-2level:"
@@ -1734,6 +2689,8 @@ void setupShellspawnEnv(int sockfd)
 
 	snprintf(buffer2, sizeof(buffer2), "HOME=/Users/%s", login);
 	pushShellspawnCommand(sockfd, SHELLSPAWN_SETENV, buffer2);
+	pushShellspawnCommand(sockfd, SHELLSPAWN_SETENV, "TERM=xterm-256color");
+	pushShellspawnCommand(sockfd, SHELLSPAWN_SETENV, "CURL_SSL_BACKEND=openssl");
 
 	for (char** var_ptr = environ; *var_ptr != NULL; ++var_ptr) {
 		const char* var = *var_ptr;
@@ -1871,10 +2828,14 @@ void showHelp(const char* argv0)
 	fprintf(stderr, "\t%s <program-path> [arguments...]\n", argv0);
 	fprintf(stderr, "\t%s shell [arguments...]\n", argv0);
 	fprintf(stderr, "\t%s exec <program-path> [arguments...]\n", argv0);
+	fprintf(stderr, "\t%s toolchain [install <name>]\n", argv0);
+	fprintf(stderr, "\t%s os-version [get | set <version> | reset]\n", argv0);
 	fprintf(stderr, "\t%s shutdown\n", argv0);
 	fprintf(stderr, "\n");
 	fprintf(stderr, "Environment variables:\n"
-		"DPREFIX - specifies the location of Darling prefix, defaults to ~/.darling\n");
+		"DPREFIX - specifies the location of the Darling prefix, defaults to ~/.darling\n"
+		"DARLING_PROFILE - selects an isolated named prefix at ~/.darling.<name>\n"
+		"DARLING_OS_VERSION - specifies the advertised macOS version (e.g. 11.7.4, 12.7.4, 26.0)\n");
 }
 
 void showVersion(const char* argv0) {
@@ -1952,6 +2913,8 @@ pid_t spawnInitProcess(void)
 		snprintf(pipefd_str, sizeof(pipefd_str), "%d", pipefd[1]);
 
 		close(pipefd[0]);
+
+		restrictEnvironmentForDarlingserver();
 
 		if (g_nonroot)
 		{
@@ -2072,13 +3035,9 @@ void putInitPid(pid_t pidInit)
 	strcpy(pidPath, prefix);
 	strcat(pidPath, pidFile);
 
-	if (!g_nonroot) seteuid(g_originalUid);
-	if (!g_nonroot) setegid(g_originalGid);
-
+	useOriginalIds();
 	fp = fopen(pidPath, "w");
-
-	if (!g_nonroot) seteuid(0);
-	if (!g_nonroot) setegid(0);
+	restoreRootIds();
 
 	if (fp == NULL)
 	{
@@ -2108,8 +3067,49 @@ char* defaultPrefixPath(void)
 	return buf;
 }
 
+// mkdir -p semantics: every parent that is missing is created, not just the leaf.
+// The single mkdir() this used to be meant <prefix>/System/Volumes when nothing had
+// made <prefix>/System yet, and <prefix>/System/Library/CoreServices on a host with no
+// CA bundle, where ensureKeychains() returns before creating System/Library. Both died
+// in the launcher with ENOENT and exit(1), so a fresh prefix could never be set up.
 void createDir(const char* path)
 {
+	char buf[4096];
+	snprintf(buf, sizeof(buf), "%s", path);
+
+	// Walk the path and create each missing component in turn. An existing component
+	// is left alone, so this is idempotent and still rejects a non-directory in the way.
+	for (char* p = buf + 1; *p != '\0'; p++)
+	{
+		if (*p != '/')
+			continue;
+
+		*p = '\0';
+		struct stat parentSt;
+		if (stat(buf, &parentSt) == 0)
+		{
+			if (!S_ISDIR(parentSt.st_mode))
+			{
+				fprintf(stderr, "%s already exists and is a file. Remove the file.\n", buf);
+				exit(1);
+			}
+		}
+		else if (errno == ENOENT)
+		{
+			if (mkdir(buf, 0755) != 0 && errno != EEXIST)
+			{
+				fprintf(stderr, "Cannot create %s: %s\n", buf, strerror(errno));
+				exit(1);
+			}
+		}
+		else
+		{
+			fprintf(stderr, "Cannot access %s: %s\n", buf, strerror(errno));
+			exit(1);
+		}
+		*p = '/';
+	}
+
 	struct stat st;
 
 	if (stat(path, &st) == 0)
@@ -2155,25 +3155,53 @@ void setupWorkdir()
 
 	strcat(workdir, suffix);
 
+	// Create the workdir with the user's ids, like the user-owned prefix next to it.
+	useOriginalIds();
 	createDir(workdir);
+	restoreRootIds();
 }
 
 int checkPrefixDir()
 {
 	struct stat st;
 
-	if (stat(prefix, &st) == 0)
+	// The prefix belongs to the user; stat it with their ids, as the other
+	// prefix operations do.
+	useOriginalIds();
+	int r = stat(prefix, &st);
+	int e = errno;
+	restoreRootIds();
+
+	if (r == 0)
 	{
 		if (!S_ISDIR(st.st_mode))
 		{
 			fprintf(stderr, "%s is a file. Remove the file.\n", prefix);
 			exit(1);
 		}
-		return 1; // OK
+		enum darling_prefix_state state;
+		useOriginalIds();
+		state = darlingClassifyPrefix(prefix);
+		int classifyError = errno;
+		restoreRootIds();
+		if (state == DARLING_PREFIX_STATE_INSPECTION_ERROR)
+		{
+			fprintf(stderr, "Cannot inspect prefix %s: %s.\n", prefix, strerror(classifyError));
+			exit(1);
+		}
+		if (state == DARLING_PREFIX_STATE_UNINITIALIZED)
+		{
+			fprintf(stderr,
+				"Prefix %s is non-empty but is not an initialized Darling prefix; refusing to overwrite it.\n"
+				"Use an absent/empty directory for a new prefix, or point DPREFIX at an initialized prefix.\n",
+				prefix);
+			exit(1);
+		}
+		return state == DARLING_PREFIX_STATE_INITIALIZED;
 	}
-	if (errno == ENOENT)
+	if (e == ENOENT)
 		return 0; // not found
-	fprintf(stderr, "Cannot access %s: %s\n", prefix, strerror(errno));
+	fprintf(stderr, "Cannot access %s: %s\n", prefix, strerror(e));
 	exit(1);
 }
 
@@ -2196,15 +3224,18 @@ void setupPrefix()
 		"/private/var/db",
 		"/private/etc",
 		"/var",
+		"/var/root",
 		"/var/run",
 		"/var/tmp",
-		"/var/log"
+		"/var/log",
+		"/Library",
+		"/Library/Java",
+		"/Library/Java/JavaVirtualMachines"
 	};
 
 	fprintf(stderr, "Setting up a new Darling prefix at %s\n", prefix);
 
-	if (!g_nonroot) seteuid(g_originalUid);
-	if (!g_nonroot) setegid(g_originalGid);
+	useOriginalIds();
 
 	createDir(prefix);
 	strcpy(path, prefix);
@@ -2223,6 +3254,8 @@ void setupPrefix()
 	ensureHostRootSymlinks(prefix);
 	ensureShSymlink(prefix);
 	ensureHomebrewSymlinks(prefix);
+	ensureSystemVolumesDataSymlink(prefix);
+	ensureCupsSymlink(prefix);
 	ensureKeychains(prefix);
 
 	// create passwd, master.passwd, and group
@@ -2286,9 +3319,8 @@ void setupPrefix()
 		passwd_entry->pw_name
 	);
 	fclose(file);
-	
-	if (!g_nonroot) seteuid(0);
-	if (!g_nonroot) setegid(0);
+
+	restoreRootIds();
 }
 
 pid_t getInitProcess()
@@ -2301,20 +3333,28 @@ pid_t getInitProcess()
 	char procBuf[100];
 	char *exeBuf, *statusBuf;
 	int uidMatch = 0, gidMatch = 0;
+	pid_t result = 0;
 
 	pidPath = (char*) alloca(strlen(prefix) + sizeof(pidFile));
 	strcpy(pidPath, prefix);
 	strcat(pidPath, pidFile);
 
+	// The pidfile lives inside the user's prefix, so open and unlink it with the
+	// invoking user's ids, as the other prefix operations do. The /proc lookups
+	// below read only world-readable procfs and run with the same ids, which is
+	// enough to confirm the pid is a darlingserver owned by the user. Every exit
+	// path restores root ids via the label.
+	useOriginalIds();
+
 	fp = fopen(pidPath, "r");
 	if (fp == NULL)
-		return 0;
+		goto out;
 
 	if (fscanf(fp, "%d", &pid_i) != 1)
 	{
 		fclose(fp);
 		unlink(pidPath);
-		return 0;
+		goto out;
 	}
 	fclose(fp);
 	pid = (pid_t) pid_i;
@@ -2323,7 +3363,7 @@ pid_t getInitProcess()
 	if (kill(pid, 0) == -1)
 	{
 		unlink(pidPath);
-		return 0;
+		goto out;
 	}
 
 	// Is it actually an init process?
@@ -2332,21 +3372,22 @@ pid_t getInitProcess()
 	if (fp == NULL)
 	{
 		unlink(pidPath);
-		return 0;
+		goto out;
 	}
 
 	if (fscanf(fp, "%ms", &exeBuf) != 1)
 	{
 		fclose(fp);
 		unlink(pidPath);
-		return 0;
+		goto out;
 	}
 	fclose(fp);
 
 	if (strcmp(exeBuf, "darlingserver") != 0)
 	{
+		free(exeBuf);
 		unlink(pidPath);
-		return 0;
+		goto out;
 	}
 	free(exeBuf);
 
@@ -2358,7 +3399,7 @@ pid_t getInitProcess()
 		if (fp == NULL)
 		{
 			unlink(pidPath);
-			return 0;
+			goto out;
 		}
 
 		while (1)
@@ -2366,7 +3407,10 @@ pid_t getInitProcess()
 			statusBuf = NULL;
 			size_t len;
 			if (getline(&statusBuf, &len, fp) == -1)
+			{
+				free(statusBuf);
 				break;
+			}
 			int rid, eid, sid, fid;
 			if (sscanf(statusBuf, "Uid: %d %d %d %d", &rid, &eid, &sid, &fid) == 4)
 			{
@@ -2383,18 +3427,26 @@ pid_t getInitProcess()
 		if (!uidMatch || !gidMatch)
 		{
 			unlink(pidPath);
-			return 0;
+			goto out;
 		}
 	}
 
-	return pid;
+	result = pid;
+out:
+	restoreRootIds();
+	return result;
 }
 
 void checkPrefixOwner()
 {
 	struct stat st;
 
-	if (stat(prefix, &st) == 0)
+	useOriginalIds();
+	int statResult = stat(prefix, &st);
+	int statErrno = errno;
+	restoreRootIds();
+
+	if (statResult == 0)
 	{
 		if (g_originalUid != 0 && st.st_uid != g_originalUid)
 		{
@@ -2402,7 +3454,7 @@ void checkPrefixOwner()
 			exit(1);
 		}
 	}
-	else if (errno == EACCES)
+	else if (statErrno == EACCES)
 	{
 		fprintf(stderr, "You do not own the prefix directory.\n");
 		exit(1);

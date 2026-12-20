@@ -49,9 +49,72 @@ static int shm_unlink(const char *name) {
 
 #include <darlingserver/rpc.h>
 
+#if defined(__ANDROID__)
+#include <sys/auxv.h>
+static const char* getenvTrusted(const char* name)
+{
+#if defined(AT_SECURE)
+	if (getauxval(AT_SECURE))
+		return NULL;
+#endif
+	return getenv(name);
+}
+#endif
+
 static void* dlopen_simple(const char* name)
 {
-	return dlopen(name, RTLD_LAZY);
+	if (!name)
+		return NULL;
+
+	void* rv = dlopen(name, RTLD_LAZY);
+	if (rv)
+		return rv;
+
+	char unversioned[512] = {0};
+	bool has_unversioned = false;
+	const char* so = strstr(name, ".so.");
+	if (so)
+	{
+		size_t base_len = (size_t)(so - name) + 3;
+		if (base_len < sizeof(unversioned))
+		{
+			memcpy(unversioned, name, base_len);
+			unversioned[base_len] = '\0';
+			has_unversioned = true;
+			rv = dlopen(unversioned, RTLD_LAZY);
+			if (rv)
+				return rv;
+		}
+	}
+
+#if defined(__ANDROID__)
+	const char* pfx = getenvTrusted("TERMUX_PREFIX");
+	if (!pfx || !pfx[0]) pfx = getenvTrusted("PREFIX");
+	if (!pfx || !pfx[0]) pfx = "/data/data/com.termux/files/usr";
+
+	// If name contains directories, take the basename so we don't produce e.g. /data/.../lib//usr/lib/...
+	const char* fname = strrchr(name, '/');
+	fname = fname ? fname + 1 : name;
+
+	char path[1024];
+	snprintf(path, sizeof(path), "%s/lib/%s", pfx, fname);
+	rv = dlopen(path, RTLD_LAZY);
+	if (rv)
+		return rv;
+
+	if (has_unversioned)
+	{
+		const char* ufname = strrchr(unversioned, '/');
+		ufname = ufname ? ufname + 1 : unversioned;
+
+		snprintf(path, sizeof(path), "%s/lib/%s", pfx, ufname);
+		rv = dlopen(path, RTLD_LAZY);
+		if (rv)
+			return rv;
+	}
+#endif
+
+	return NULL;
 }
 
 static void* dlopen_fatal(const char* name)
@@ -119,8 +182,38 @@ static int __dserver_process_lifetime_pipe_refresh() {
 	return pipe[0];
 }
 
+extern void __mldr_socket_bitmap_postfork_child(void);
+extern void __mldr_socket_bitmap_prefork(void);
+extern void __mldr_socket_bitmap_postfork_parent(void);
+
+static int native_fork(void)
+{
+	__mldr_socket_bitmap_prefork();
+	int result = fork();
+	int saved_errno = errno;
+	if (result == 0) {
+		__mldr_thread_postfork_child();
+		__mldr_socket_bitmap_postfork_child();
+	} else {
+		__mldr_socket_bitmap_postfork_parent();
+	}
+	/* Preserve fork's errno even if lock cleanup changes it. */
+	return result < 0 ? -saved_errno : result;
+}
+
+static void arm64_thread_bridge_postfork_complete(void)
+{
+	/* Legacy ABI slot; no native thread broker remains to restart. */
+}
+
 void elfcalls_make(struct elf_calls* calls)
 {
+	calls->native_tsd_base = __darling_native_tsd_base;
+	calls->initial_native_tsd_base = __darling_native_tsd_base();
+	calls->native_fork = native_fork;
+	calls->arm64_thread_bridge_postfork_complete = arm64_thread_bridge_postfork_complete;
+	calls->arm64_record_darling_tsd_base = __darling_arm64_record_tsd_base;
+	calls->arm64_darling_tsd_base = __darling_arm64_tsd_base;
 	calls->dlopen = dlopen_simple;
 	calls->dlclose = dlclose;
 	calls->dlsym = dlsym;
