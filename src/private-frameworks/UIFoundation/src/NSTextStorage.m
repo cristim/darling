@@ -248,7 +248,13 @@ static void updateDelegateObservation(NSTextStorage *self, id delegate, BOOL add
 
 - (void) processEditing {
     NSUInteger i, count;
+    id delegate = _delegate;
 
+    // The NSTextStorageDelegate methods (macOS 10.11) come with the notifications of the same phase; a delegate
+    // that implements only them (Notes' note object) learns of every edit through them.
+    if ([delegate respondsToSelector: @selector(textStorage:willProcessEditing:range:changeInLength:)])
+        [delegate textStorage: self willProcessEditing: [self editedMask] range: [self editedRange]
+               changeInLength: [self changeInLength]];
     [[NSNotificationCenter defaultCenter]
             postNotificationName: NSTextStorageWillProcessEditingNotification
                           object: self];
@@ -258,6 +264,9 @@ static void updateDelegateObservation(NSTextStorage *self, id delegate, BOOL add
     if ([self respondsToSelector: @selector(fixAttributesInRange:)])
         [self fixAttributesInRange: NS_EXTRA(NSTextStorage, self)->_editedRange];
 
+    if ([delegate respondsToSelector: @selector(textStorage:didProcessEditing:range:changeInLength:)])
+        [delegate textStorage: self didProcessEditing: [self editedMask] range: [self editedRange]
+               changeInLength: [self changeInLength]];
     [[NSNotificationCenter defaultCenter]
             postNotificationName: NSTextStorageDidProcessEditingNotification
                           object: self];
