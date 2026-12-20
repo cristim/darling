@@ -19,21 +19,20 @@ struct load_results {
 	uint32_t bprefs[4];
 	char* root_path;
 	size_t root_path_length;
-	// The executable path mldr was given is a vchroot-expanded host path (from sys_execve).
-	bool executable_path_is_host_path;
 	unsigned long stack_top;
+	// size of the initial mapping below stack_top
+	unsigned long stack_map_size;
 	char* socket_path;
 	int kernfd;
 	int lifetime_pipe;
+
+	// seal the read-only segments of the images mldr maps (code_signing_gate())
+	bool seal_images;
 
 	size_t argc;
 	size_t envc;
 	char** argv;
 	char** envp;
-
-	// Set when the executable has MH_HAS_TLV_DESCRIPTORS; mldr will log a
-	// warning on Android where __tlv_bootstrap is not yet implemented in dyld.
-	bool has_tlv_descriptors;
 };
 
 #endif // _MLDR_LOADER_H_

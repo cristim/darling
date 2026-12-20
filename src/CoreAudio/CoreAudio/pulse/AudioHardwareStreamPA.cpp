@@ -26,6 +26,11 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 AudioHardwareStreamPA::AudioHardwareStreamPA(AudioHardwareImplPA* hw, AudioDeviceIOProc callback, void* clientData)
 : AudioHardwareStream(hw, false), m_callback(callback), m_clientData(clientData)
 {
+}
+
+void AudioHardwareStreamPA::initialize()
+{
+	AudioHardwareImplPA* hw = static_cast<AudioHardwareImplPA*>(m_hw);
 	hw->getPAContext(^(pa_context* context) {
 		if (!context)
 		{
@@ -42,25 +47,18 @@ AudioHardwareStreamPA::AudioHardwareStreamPA(AudioHardwareImplPA* hw, AudioDevic
 		}
 
 		m_stream = pa_stream_new(context, "CoreAudio", &spec, nullptr);
+		if (!m_stream)
+			return;
 
-		pa_stream_set_state_callback(m_stream, [](pa_stream *s, void *userdata) {
-			if (pa_stream_get_state(s) == PA_STREAM_FAILED)
-			{
-				std::cerr << "PulseAudio stream failed: " << pa_strerror(pa_context_errno(pa_stream_get_context(s))) << std::endl;
-			}
-		}, this);
-
-		pa_stream_set_underflow_callback(m_stream, [](pa_stream *s, void *userdata) {
-			std::cerr << "[CoreAudio PA] Underflow! Corked: " << pa_stream_is_corked(s) << std::endl;
-		}, nullptr);
-
-		pa_stream_set_overflow_callback(m_stream, [](pa_stream *s, void *userdata) {
-			std::cerr << "[CoreAudio PA] Overflow!\n";
-		}, nullptr);
-
-		pa_stream_set_suspended_callback(m_stream, [](pa_stream *s, void *userdata) {
-			std::cerr << "[CoreAudio PA] Stream suspended: " << pa_stream_is_suspended(s) << std::endl;
-		}, nullptr);
+		//pa_stream_set_state_callback(m_stream, [](pa_stream *s, void *userdata) {
+			//std::cout << "Stream state: " << pa_stream_get_state(s) << std::endl;
+			/*if (pa_stream_get_state(s) == 2)
+				pa_stream_trigger(s, [](pa_stream *s, int success, void *userdata){}, nullptr);*/
+		//}, this);
+		
+		//pa_stream_set_underflow_callback(m_stream, [](pa_stream *s, void *userdata) {
+		//	std::cerr << "Underflow!\n";
+		//}, nullptr);
 
 		start();
 	});
@@ -68,34 +66,62 @@ AudioHardwareStreamPA::AudioHardwareStreamPA(AudioHardwareImplPA* hw, AudioDevic
 
 AudioHardwareStreamPA::~AudioHardwareStreamPA()
 {
-	if (m_stream)
-	{
-		pa_stream_disconnect(m_stream);
-		pa_stream_unref(m_stream);
-		m_stream = nullptr;
-	}
+	static_cast<AudioHardwareImplPA*>(m_hw)->syncPA(^{
+		if (m_stream)
+		{
+			pa_stream_unref(m_stream);
+			m_stream = nullptr;
+		}
+	});
 }
 
 void AudioHardwareStreamPA::start()
 {
-	std::unique_lock<std::recursive_mutex> l(m_stopMutex);
 	m_running = true;
-	if (m_stream && pa_stream_get_state(m_stream) == PA_STREAM_READY)
+}
+
+static void disconnectWhenReadyCB(pa_stream* stream, void*)
+{
+	switch (pa_stream_get_state(stream))
 	{
-		pa_stream_cork(m_stream, false, [](pa_stream*, int, void*) {}, nullptr);
+		case PA_STREAM_READY:
+			pa_stream_disconnect(stream);
+			break;
+		case PA_STREAM_FAILED:
+		case PA_STREAM_TERMINATED:
+			pa_stream_set_state_callback(stream, nullptr, nullptr);
+			pa_stream_unref(stream);
+			break;
+		default:
+			break;
 	}
 }
 
 void AudioHardwareStreamPA::stop()
 {
-	{
-		std::unique_lock<std::recursive_mutex> l(m_stopMutex);
+	static_cast<AudioHardwareImplPA*>(m_hw)->syncPA(^{
+		// All stream operations and callbacks are serialized by syncPA, and an IOProc may
+		// call stop() itself, so this must not take a lock the callbacks hold.
 		m_running = false;
-	}
-	if (m_stream && pa_stream_get_state(m_stream) == PA_STREAM_READY)
-	{
-		pa_stream_cork(m_stream, true, [](pa_stream*, int, void*) {}, nullptr);
-	}
+		if (m_stream)
+		{
+			// Disconnect may leave queued protocol work holding a stream ref.
+			// Detach client callbacks before the C++ owner can be destroyed.
+			pa_stream_set_write_callback(m_stream, nullptr, nullptr);
+			pa_stream_set_read_callback(m_stream, nullptr, nullptr);
+			pa_stream_set_state_callback(m_stream, nullptr, nullptr);
+
+			if (pa_stream_get_state(m_stream) == PA_STREAM_CREATING)
+			{
+				// A stream can't be disconnected until the server has answered the connection
+				// request. It finishes on its own, holding a reference, after this object is gone.
+				pa_stream_ref(m_stream);
+				pa_stream_set_state_callback(m_stream, disconnectWhenReadyCB, nullptr);
+			}
+			else
+				pa_stream_disconnect(m_stream);
+		}
+	});
 }
 
 // This function seems to only convert unsigned to signed, but it works both ways in practice

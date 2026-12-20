@@ -13,6 +13,7 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(PC_EGL egl)
 
 include_directories(${PC_EGL_INCLUDE_DIRS})
+include_directories(${CMAKE_SOURCE_DIR}/src/startup/mldr/elfcalls)
 
 generate_sdk_framework(OpenGL
     VERSION ${FRAMEWORK_VERSION}
@@ -26,15 +27,20 @@ add_framework(OpenGL
 
     SOURCES
         OpenGL.c
+        gl_exports.c
 
     DEPENDENCIES
         system
         GL
         GLU
-        EGL
         CoreFoundation
         CoreGraphics
+        IOSurface
+        IOKit
 )
+
+# OpenGL.c loads the native EGL at run time instead of linking it.
+add_dependencies(OpenGL EGL)
 
 set_property(TARGET OpenGL APPEND_STRING PROPERTY LINK_FLAGS
     " -Wl,-reexport_library,${CMAKE_BINARY_DIR}/src/native/libGL.dylib \

@@ -17,8 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#include <AppKit/AppKit.h>
+#include <Foundation/Foundation.h>
 
-@interface AMDescriptionImageTextCell : NSTextFieldCell
+@interface AMDescriptionImageTextCell : NSObject
 
 @end

@@ -21,9 +21,12 @@ add_framework(HIToolbox
 		src/Keyboards.cpp
 		src/Events.cpp
 		src/CarbonEventsCore.c
+		src/CarbonEvents.c
+		src/CarbonEventTargets.c
 		src/MacApplication.cpp
 		src/MacWindows.cpp
 		src/TextInputSources.mm
+		src/TextServices.c
 		src/IBCarbonRuntime.c
 		src/HITheme.c
 		src/constants.c
@@ -31,5 +34,10 @@ add_framework(HIToolbox
 	DEPENDENCIES
 		CoreFoundation
 		Foundation
+		CoreGraphics
+		CoreText
+		HIServices
+		CoreServices
 		system
+		cxx
 )

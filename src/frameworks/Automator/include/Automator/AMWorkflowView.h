@@ -17,17 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#include <AppKit/AppKit.h>
+#include <Foundation/Foundation.h>
 
-@class AMWorkflowController;
-
-@interface AMWorkflowView : NSView
-{
-    AMWorkflowController *_workflowController;
-    BOOL _editable;
-}
-
-@property (assign) AMWorkflowController *workflowController;
-@property (getter=isEditable) BOOL editable;
+@interface AMWorkflowView : NSObject
 
 @end

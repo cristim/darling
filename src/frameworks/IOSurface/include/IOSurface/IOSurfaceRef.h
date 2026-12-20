@@ -6,7 +6,7 @@
 
 __BEGIN_DECLS
 
-typedef struct CF_BRIDGED_TYPE(id) __IOSurface *IOSurfaceRef CF_SWIFT_NAME(IOSurfaceRef);
+typedef struct  __IOSurface *IOSurfaceRef;
 
 
 extern const CFStringRef kIOSurfaceAllocSize;

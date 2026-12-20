@@ -79,6 +79,8 @@ enum
 extern const CFStringRef kCVPixelBufferIOSurfacePropertiesKey;
 extern const CFStringRef kCVPixelBufferOpenGLCompatibilityKey;
 extern const CFStringRef kCVPixelBufferPixelFormatTypeKey;
+extern const CFStringRef kCVPixelBufferCGImageCompatibilityKey;
+extern const CFStringRef kCVPixelBufferCGBitmapContextCompatibilityKey;
 extern const CFStringRef kCVPixelBufferMetalCompatibilityKey;
 extern const CFStringRef kCVPixelBufferBytesPerRowAlignmentKey;
 extern const CFStringRef kCVPixelBufferHeightKey;
@@ -86,6 +88,10 @@ extern const CFStringRef kCVPixelBufferWidthKey;
 
 typedef CVImageBufferRef CVPixelBufferRef;
 typedef CVOptionFlags CVPixelBufferLockFlags;
+
+enum {
+	kCVPixelBufferLock_ReadOnly = 0x00000001,
+};
 typedef void (*CVPixelBufferReleaseBytesCallback)(void *releaseRefCon, const void *baseAddress);
 typedef void (*CVPixelBufferReleasePlanarBytesCallback)(void *releaseRefCon, const void *dataPtr, size_t dataSize,
 	size_t numberOfPlanes, const void *planeAddresses[]);
@@ -119,29 +125,8 @@ CV_EXPORT void* CV_NULLABLE CVPixelBufferGetBaseAddressOfPlane(CVPixelBufferRef 
 CV_EXPORT size_t CVPixelBufferGetBytesPerRowOfPlane(CVPixelBufferRef pixelBuffer, size_t planeIndex);
 CV_EXPORT size_t CVPixelBufferGetWidthOfPlane(CVPixelBufferRef pixelBuffer, size_t planeIndex);
 CV_EXPORT size_t CVPixelBufferGetHeightOfPlane(CVPixelBufferRef pixelBuffer, size_t planeIndex);
-CV_EXPORT void* CV_NULLABLE CVPixelBufferGetIOSurface(CVPixelBufferRef pixelBuffer);
 CV_EXPORT CVReturn CVPixelBufferLockBaseAddress(CVPixelBufferRef pixelBuffer, CVPixelBufferLockFlags lockFlags);
 CV_EXPORT CVReturn CVPixelBufferUnlockBaseAddress(CVPixelBufferRef pixelBuffer, CVPixelBufferLockFlags unlockFlags);
-
-CV_EXPORT CVReturn CVMetalTextureCacheCreate(
-	CFAllocatorRef allocator,
-	CFDictionaryRef cacheAttributes,
-	/* id<MTLDevice> */ void *metalDevice,
-	CFDictionaryRef textureAttributes,
-	/* CVMetalTextureCacheRef* */ void *cacheOut);
-
-CV_EXPORT CVReturn CVMetalTextureCacheCreateTextureFromImage(
-	CFAllocatorRef allocator,
-	/* CVMetalTextureCacheRef */ void *textureCache,
-	CVImageBufferRef sourceImage,
-	CFDictionaryRef textureAttributes,
-	/* MTLPixelFormat */ int pixelFormat,
-	size_t width,
-	size_t height,
-	size_t planeIndex,
-	/* CVMetalTextureRef* */ void *textureOut);
-
-CV_EXPORT /* id<MTLTexture> */ void* CVMetalTextureGetTexture(/* CVMetalTextureRef */ void *image);
 
 __END_DECLS
 

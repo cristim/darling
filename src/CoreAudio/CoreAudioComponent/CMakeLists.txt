@@ -9,6 +9,7 @@ include_directories(
 	${CMAKE_CURRENT_SOURCE_DIR}/PublicUtility
 	${CMAKE_CURRENT_SOURCE_DIR}/AUPublic/AUBase
 	${CMAKE_CURRENT_SOURCE_DIR}/AUPublic/Utility
+	${CMAKE_CURRENT_SOURCE_DIR}/AUPublic/OtherBases
 )
 
 set(component_sources
@@ -19,6 +20,7 @@ set(component_sources
 	AUPublic/AUBase/AUPlugInDispatch.cpp
 	AUPublic/AUBase/AUScopeElement.cpp
 	AUPublic/AUBase/ComponentBase.cpp
+	AUPublic/OtherBases/AUEffectBase.cpp
 	AUPublic/Utility/AUBuffer.cpp
 	PublicUtility/CAAudioChannelLayout.cpp
 	PublicUtility/CAAudioChannelLayoutObject.cpp
@@ -28,8 +30,15 @@ set(component_sources
 	PublicUtility/CAHostTimeBase.cpp
 	PublicUtility/CAVectorUnit.cpp
 	AUHAL.cpp
+	AURingBuffer.cpp
+	AUConverterUnit.cpp
+	MixerSum.cpp
+	AUMixerUnit.cpp
 	SystemOutputAU.cpp
+	MatrixMixerAU.cpp
 	DefaultOutputAU.cpp
+	GenericOutputAU.cpp
+	GraphicEQUnit.cpp
 )
 
 add_darling_bundle(CoreAudioComponent "" ${component_sources})

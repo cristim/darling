@@ -28,7 +28,6 @@
 #import <Automator/AMRemoteRunnerXPCDelegateProtocol.h>
 #import <Automator/AMRemoteRunnerXPCProtocol.h>
 #import <Automator/AMRunnerControl.h>
-#import <Automator/AMVariablesViewController.h>
 #import <Automator/AMRunnerController.h>
 #import <Automator/AMRunnerControllerDelegate.h>
 #import <Automator/AMRunnerState.h>

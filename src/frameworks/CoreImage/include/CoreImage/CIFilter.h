@@ -24,6 +24,7 @@ extern NSString *const kCIInputBackgroundImageKey;
 extern NSString *const kCIInputBrightnessKey;
 extern NSString *const kCIInputColorKey;
 extern NSString *const kCIInputContrastKey;
+extern NSString *const kCIInputEVKey;
 extern NSString *const kCIInputExtentKey;
 extern NSString *const kCIInputImageKey;
 extern NSString *const kCIInputSaturationKey;
@@ -59,5 +60,7 @@ extern NSString *const kCICategoryReduction;
 extern NSString *const kCICategoryTransition;
 
 @interface CIFilter : NSObject
+
+- (void) setDefaults;
 
 @end

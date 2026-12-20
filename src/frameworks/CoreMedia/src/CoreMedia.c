@@ -24,8 +24,35 @@
 #include <stdio.h>
 
 const CFStringRef kCMFormatDescriptionExtension_SampleDescriptionExtensionAtoms = CFSTR("SampleDescriptionExtensionAtoms");
-const CFStringRef kCMFormatDescriptionExtension_VerbatimSampleDescription = CFSTR("VerbatimSampleDescription");
 const CFStringRef kCMSampleAttachmentKey_NotSync = CFSTR("NotSync");
+
+// Values observed on macOS 27.0.1 by printing the public constants. Each
+// colour constant has the same value as its kCVImageBuffer* counterpart.
+const CFStringRef kCMFormatDescriptionTransferFunction_ITU_R_709_2 = CFSTR("ITU_R_709_2");
+const CFStringRef kCMFormatDescriptionTransferFunction_SMPTE_240M_1995 = CFSTR("SMPTE_240M_1995");
+const CFStringRef kCMFormatDescriptionTransferFunction_UseGamma = CFSTR("UseGamma");
+const CFStringRef kCMFormatDescriptionTransferFunction_ITU_R_2020 = CFSTR("ITU_R_2020");
+const CFStringRef kCMFormatDescriptionTransferFunction_ITU_R_2100_HLG = CFSTR("ITU_R_2100_HLG");
+const CFStringRef kCMFormatDescriptionTransferFunction_SMPTE_ST_2084_PQ = CFSTR("SMPTE_ST_2084_PQ");
+const CFStringRef kCMFormatDescriptionTransferFunction_SMPTE_ST_428_1 = CFSTR("SMPTE_ST_428_1");
+const CFStringRef kCMFormatDescriptionTransferFunction_Linear = CFSTR("Linear");
+const CFStringRef kCMFormatDescriptionTransferFunction_sRGB = CFSTR("IEC_sRGB");
+const CFStringRef kCMFormatDescriptionColorPrimaries_ITU_R_709_2 = CFSTR("ITU_R_709_2");
+const CFStringRef kCMFormatDescriptionColorPrimaries_EBU_3213 = CFSTR("EBU_3213");
+const CFStringRef kCMFormatDescriptionColorPrimaries_SMPTE_C = CFSTR("SMPTE_C");
+const CFStringRef kCMFormatDescriptionColorPrimaries_ITU_R_2020 = CFSTR("ITU_R_2020");
+const CFStringRef kCMFormatDescriptionColorPrimaries_P3_D65 = CFSTR("P3_D65");
+const CFStringRef kCMFormatDescriptionColorPrimaries_DCI_P3 = CFSTR("DCI_P3");
+const CFStringRef kCMFormatDescriptionYCbCrMatrix_ITU_R_709_2 = CFSTR("ITU_R_709_2");
+const CFStringRef kCMFormatDescriptionYCbCrMatrix_ITU_R_601_4 = CFSTR("ITU_R_601_4");
+const CFStringRef kCMFormatDescriptionYCbCrMatrix_SMPTE_240M_1995 = CFSTR("SMPTE_240M_1995");
+const CFStringRef kCMFormatDescriptionYCbCrMatrix_ITU_R_2020 = CFSTR("ITU_R_2020");
+const CFStringRef kCMFormatDescriptionExtension_ContentLightLevelInfo = CFSTR("ContentLightLevelInfo");
+const CFStringRef kCMFormatDescriptionExtension_Depth = CFSTR("Depth");
+const CFStringRef kCMFormatDescriptionExtension_FormatName = CFSTR("FormatName");
+const CFStringRef kCMFormatDescriptionExtension_FullRangeVideo = CFSTR("FullRangeVideo");
+const CFStringRef kCMFormatDescriptionExtension_MasteringDisplayColorVolume = CFSTR("MasteringDisplayColorVolume");
+const CFStringRef kCMSampleAttachmentKey_IsDependedOnByOthers = CFSTR("IsDependedOnByOthers");
 
 static int verbose = 0;
 
@@ -159,11 +186,6 @@ void* CMAudioFormatDescriptionCopyAsBigEndianSoundDescriptionBlockBuffer(void) {
     return NULL;
 }
 
-void* CMAudioFormatDescriptionCreate(void) {
-    if (verbose) puts("STUB: CMAudioFormatDescriptionCreate called");
-    return NULL;
-}
-
 void* CMAudioFormatDescriptionCreateFromBigEndianSoundDescriptionBlockBuffer(void) {
     if (verbose) puts("STUB: CMAudioFormatDescriptionCreateFromBigEndianSoundDescriptionBlockBuffer called");
     return NULL;
@@ -189,18 +211,8 @@ void* CMAudioFormatDescriptionGetChannelCount(void) {
     return NULL;
 }
 
-void* CMAudioFormatDescriptionGetChannelLayout(void) {
-    if (verbose) puts("STUB: CMAudioFormatDescriptionGetChannelLayout called");
-    return NULL;
-}
-
 void* CMAudioFormatDescriptionGetFormatList(void) {
     if (verbose) puts("STUB: CMAudioFormatDescriptionGetFormatList called");
-    return NULL;
-}
-
-void* CMAudioFormatDescriptionGetMagicCookie(void) {
-    if (verbose) puts("STUB: CMAudioFormatDescriptionGetMagicCookie called");
     return NULL;
 }
 
@@ -211,11 +223,6 @@ void* CMAudioFormatDescriptionGetMostCompatibleFormat(void) {
 
 void* CMAudioFormatDescriptionGetRichestDecodableFormat(void) {
     if (verbose) puts("STUB: CMAudioFormatDescriptionGetRichestDecodableFormat called");
-    return NULL;
-}
-
-void* CMAudioFormatDescriptionGetStreamBasicDescription(void) {
-    if (verbose) puts("STUB: CMAudioFormatDescriptionGetStreamBasicDescription called");
     return NULL;
 }
 
@@ -289,16 +296,6 @@ void* CMBlockBufferAppendMemoryBlock(void) {
     return NULL;
 }
 
-void* CMBlockBufferAssureBlockMemory(void) {
-    if (verbose) puts("STUB: CMBlockBufferAssureBlockMemory called");
-    return NULL;
-}
-
-void* CMBlockBufferCopyDataBytes(void) {
-    if (verbose) puts("STUB: CMBlockBufferCopyDataBytes called");
-    return NULL;
-}
-
 void* CMBlockBufferCreateContiguous(void) {
     if (verbose) puts("STUB: CMBlockBufferCreateContiguous called");
     return NULL;
@@ -311,41 +308,6 @@ void* CMBlockBufferCreateEmpty(void) {
 
 void* CMBlockBufferCreateWithBufferReference(void) {
     if (verbose) puts("STUB: CMBlockBufferCreateWithBufferReference called");
-    return NULL;
-}
-
-void* CMBlockBufferCreateWithMemoryBlock(void) {
-    if (verbose) puts("STUB: CMBlockBufferCreateWithMemoryBlock called");
-    return NULL;
-}
-
-void* CMBlockBufferFillDataBytes(void) {
-    if (verbose) puts("STUB: CMBlockBufferFillDataBytes called");
-    return NULL;
-}
-
-void* CMBlockBufferGetDataLength(void) {
-    if (verbose) puts("STUB: CMBlockBufferGetDataLength called");
-    return NULL;
-}
-
-void* CMBlockBufferGetDataPointer(void) {
-    if (verbose) puts("STUB: CMBlockBufferGetDataPointer called");
-    return NULL;
-}
-
-void* CMBlockBufferGetTypeID(void) {
-    if (verbose) puts("STUB: CMBlockBufferGetTypeID called");
-    return NULL;
-}
-
-void* CMBlockBufferIsEmpty(void) {
-    if (verbose) puts("STUB: CMBlockBufferIsEmpty called");
-    return NULL;
-}
-
-void* CMBlockBufferIsRangeContiguous(void) {
-    if (verbose) puts("STUB: CMBlockBufferIsRangeContiguous called");
     return NULL;
 }
 
@@ -604,11 +566,6 @@ void* CMClosedCaptionFormatDescriptionCreateFromBigEndianClosedCaptionDescriptio
     return NULL;
 }
 
-void* CMCopyDictionaryOfAttachments(void) {
-    if (verbose) puts("STUB: CMCopyDictionaryOfAttachments called");
-    return NULL;
-}
-
 void* CMCreateContiguousBlockBufferFromStream(void) {
     if (verbose) puts("STUB: CMCreateContiguousBlockBufferFromStream called");
     return NULL;
@@ -629,48 +586,13 @@ void* CMFormatDescriptionCreate(void) {
     return NULL;
 }
 
-void* CMFormatDescriptionEqual(void) {
-    if (verbose) puts("STUB: CMFormatDescriptionEqual called");
-    return NULL;
-}
-
 void* CMFormatDescriptionEqualIgnoringExtensionKeys(void) {
     if (verbose) puts("STUB: CMFormatDescriptionEqualIgnoringExtensionKeys called");
     return NULL;
 }
 
-void* CMFormatDescriptionGetExtension(void) {
-    if (verbose) puts("STUB: CMFormatDescriptionGetExtension called");
-    return NULL;
-}
-
-void* CMFormatDescriptionGetExtensions(void) {
-    if (verbose) puts("STUB: CMFormatDescriptionGetExtensions called");
-    return NULL;
-}
-
-void* CMFormatDescriptionGetMediaSubType(void) {
-    if (verbose) puts("STUB: CMFormatDescriptionGetMediaSubType called");
-    return NULL;
-}
-
-void* CMFormatDescriptionGetMediaType(void) {
-    if (verbose) puts("STUB: CMFormatDescriptionGetMediaType called");
-    return NULL;
-}
-
-void* CMFormatDescriptionGetTypeID(void) {
-    if (verbose) puts("STUB: CMFormatDescriptionGetTypeID called");
-    return NULL;
-}
-
 void* CMFormatDescriptionGetWidestColorPropertiesFromFormatDescriptions(void) {
     if (verbose) puts("STUB: CMFormatDescriptionGetWidestColorPropertiesFromFormatDescriptions called");
-    return NULL;
-}
-
-void* CMGetAttachment(void) {
-    if (verbose) puts("STUB: CMGetAttachment called");
     return NULL;
 }
 
@@ -869,28 +791,8 @@ void* CMNotificationCenterUnregisterForBarrierSupport(void) {
     return NULL;
 }
 
-void* CMPropagateAttachments(void) {
-    if (verbose) puts("STUB: CMPropagateAttachments called");
-    return NULL;
-}
-
-void* CMRemoveAllAttachments(void) {
-    if (verbose) puts("STUB: CMRemoveAllAttachments called");
-    return NULL;
-}
-
-void* CMRemoveAttachment(void) {
-    if (verbose) puts("STUB: CMRemoveAttachment called");
-    return NULL;
-}
-
 void* CMSampleBufferCallBlockForEachSample(void) {
     if (verbose) puts("STUB: CMSampleBufferCallBlockForEachSample called");
-    return NULL;
-}
-
-void* CMSampleBufferCallForEachSample(void) {
-    if (verbose) puts("STUB: CMSampleBufferCallForEachSample called");
     return NULL;
 }
 
@@ -904,11 +806,6 @@ void* CMSampleBufferCopySampleBufferForRange(void) {
     return NULL;
 }
 
-void* CMSampleBufferCreate(void) {
-    if (verbose) puts("STUB: CMSampleBufferCreate called");
-    return NULL;
-}
-
 void* CMSampleBufferCreateCopy(void) {
     if (verbose) puts("STUB: CMSampleBufferCreateCopy called");
     return NULL;
@@ -916,26 +813,6 @@ void* CMSampleBufferCreateCopy(void) {
 
 void* CMSampleBufferCreateCopyWithNewTiming(void) {
     if (verbose) puts("STUB: CMSampleBufferCreateCopyWithNewTiming called");
-    return NULL;
-}
-
-void* CMSampleBufferCreateForImageBuffer(void) {
-    if (verbose) puts("STUB: CMSampleBufferCreateForImageBuffer called");
-    return NULL;
-}
-
-void* CMSampleBufferCreateReady(void) {
-    if (verbose) puts("STUB: CMSampleBufferCreateReady called");
-    return NULL;
-}
-
-void* CMSampleBufferCreateReadyWithImageBuffer(void) {
-    if (verbose) puts("STUB: CMSampleBufferCreateReadyWithImageBuffer called");
-    return NULL;
-}
-
-void* CMSampleBufferDataIsReady(void) {
-    if (verbose) puts("STUB: CMSampleBufferDataIsReady called");
     return NULL;
 }
 
@@ -951,36 +828,6 @@ void* CMSampleBufferGetAudioStreamPacketDescriptions(void) {
 
 void* CMSampleBufferGetAudioStreamPacketDescriptionsPtr(void) {
     if (verbose) puts("STUB: CMSampleBufferGetAudioStreamPacketDescriptionsPtr called");
-    return NULL;
-}
-
-void* CMSampleBufferGetDataBuffer(void) {
-    if (verbose) puts("STUB: CMSampleBufferGetDataBuffer called");
-    return NULL;
-}
-
-void* CMSampleBufferGetDecodeTimeStamp(void) {
-    if (verbose) puts("STUB: CMSampleBufferGetDecodeTimeStamp called");
-    return NULL;
-}
-
-void* CMSampleBufferGetDuration(void) {
-    if (verbose) puts("STUB: CMSampleBufferGetDuration called");
-    return NULL;
-}
-
-void* CMSampleBufferGetFormatDescription(void) {
-    if (verbose) puts("STUB: CMSampleBufferGetFormatDescription called");
-    return NULL;
-}
-
-void* CMSampleBufferGetImageBuffer(void) {
-    if (verbose) puts("STUB: CMSampleBufferGetImageBuffer called");
-    return NULL;
-}
-
-void* CMSampleBufferGetNumSamples(void) {
-    if (verbose) puts("STUB: CMSampleBufferGetNumSamples called");
     return NULL;
 }
 
@@ -1001,16 +848,6 @@ void* CMSampleBufferGetOutputPresentationTimeStamp(void) {
 
 void* CMSampleBufferGetOutputSampleTimingInfoArray(void) {
     if (verbose) puts("STUB: CMSampleBufferGetOutputSampleTimingInfoArray called");
-    return NULL;
-}
-
-void* CMSampleBufferGetPresentationTimeStamp(void) {
-    if (verbose) puts("STUB: CMSampleBufferGetPresentationTimeStamp called");
-    return NULL;
-}
-
-void* CMSampleBufferGetSampleAttachmentsArray(void) {
-    if (verbose) puts("STUB: CMSampleBufferGetSampleAttachmentsArray called");
     return NULL;
 }
 
@@ -1039,11 +876,6 @@ void* CMSampleBufferGetTotalSampleSize(void) {
     return NULL;
 }
 
-void* CMSampleBufferGetTypeID(void) {
-    if (verbose) puts("STUB: CMSampleBufferGetTypeID called");
-    return NULL;
-}
-
 void* CMSampleBufferHasDataFailed(void) {
     if (verbose) puts("STUB: CMSampleBufferHasDataFailed called");
     return NULL;
@@ -1056,11 +888,6 @@ void* CMSampleBufferInvalidate(void) {
 
 void* CMSampleBufferIsValid(void) {
     if (verbose) puts("STUB: CMSampleBufferIsValid called");
-    return NULL;
-}
-
-void* CMSampleBufferMakeDataReady(void) {
-    if (verbose) puts("STUB: CMSampleBufferMakeDataReady called");
     return NULL;
 }
 
@@ -1101,16 +928,6 @@ void* CMSampleBufferSetOutputPresentationTimeStamp(void) {
 
 void* CMSampleBufferTrackDataReadiness(void) {
     if (verbose) puts("STUB: CMSampleBufferTrackDataReadiness called");
-    return NULL;
-}
-
-void* CMSetAttachment(void) {
-    if (verbose) puts("STUB: CMSetAttachment called");
-    return NULL;
-}
-
-void* CMSetAttachments(void) {
-    if (verbose) puts("STUB: CMSetAttachments called");
     return NULL;
 }
 
@@ -1289,21 +1106,6 @@ void* CMTextFormatDescriptionGetJustification(void) {
     return NULL;
 }
 
-void* CMTimeAbsoluteValue(void) {
-    if (verbose) puts("STUB: CMTimeAbsoluteValue called");
-    return NULL;
-}
-
-void* CMTimeAdd(void) {
-    if (verbose) puts("STUB: CMTimeAdd called");
-    return NULL;
-}
-
-void* CMTimeClampToRange(void) {
-    if (verbose) puts("STUB: CMTimeClampToRange called");
-    return NULL;
-}
-
 void* CMTimeCodeFormatDescriptionCopyAsBigEndianTimeCodeDescriptionBlockBuffer(void) {
     if (verbose) puts("STUB: CMTimeCodeFormatDescriptionCopyAsBigEndianTimeCodeDescriptionBlockBuffer called");
     return NULL;
@@ -1339,16 +1141,6 @@ void* CMTimeCodeFormatDescriptionGetTimeCodeFlags(void) {
     return NULL;
 }
 
-void* CMTimeCompare(void) {
-    if (verbose) puts("STUB: CMTimeCompare called");
-    return NULL;
-}
-
-void* CMTimeConvertScale(void) {
-    if (verbose) puts("STUB: CMTimeConvertScale called");
-    return NULL;
-}
-
 void* CMTimeCopyAsCVBufferTimeDictionary(void) {
     if (verbose) puts("STUB: CMTimeCopyAsCVBufferTimeDictionary called");
     return NULL;
@@ -1364,16 +1156,6 @@ void* CMTimeCopyDescription(void) {
     return NULL;
 }
 
-void* CMTimeGetSeconds(void) {
-    if (verbose) puts("STUB: CMTimeGetSeconds called");
-    return NULL;
-}
-
-void* CMTimeMake(void) {
-    if (verbose) puts("STUB: CMTimeMake called");
-    return NULL;
-}
-
 void* CMTimeMakeFromCVBufferTimeDictionary(void) {
     if (verbose) puts("STUB: CMTimeMakeFromCVBufferTimeDictionary called");
     return NULL;
@@ -1381,16 +1163,6 @@ void* CMTimeMakeFromCVBufferTimeDictionary(void) {
 
 void* CMTimeMakeFromDictionary(void) {
     if (verbose) puts("STUB: CMTimeMakeFromDictionary called");
-    return NULL;
-}
-
-void* CMTimeMakeWithEpoch(void) {
-    if (verbose) puts("STUB: CMTimeMakeWithEpoch called");
-    return NULL;
-}
-
-void* CMTimeMakeWithSeconds(void) {
-    if (verbose) puts("STUB: CMTimeMakeWithSeconds called");
     return NULL;
 }
 
@@ -1434,21 +1206,6 @@ void* CMTimeMappingShow(void) {
     return NULL;
 }
 
-void* CMTimeMaximum(void) {
-    if (verbose) puts("STUB: CMTimeMaximum called");
-    return NULL;
-}
-
-void* CMTimeMinimum(void) {
-    if (verbose) puts("STUB: CMTimeMinimum called");
-    return NULL;
-}
-
-void* CMTimeMultiply(void) {
-    if (verbose) puts("STUB: CMTimeMultiply called");
-    return NULL;
-}
-
 void* CMTimeMultiplyByFloat64(void) {
     if (verbose) puts("STUB: CMTimeMultiplyByFloat64 called");
     return NULL;
@@ -1459,16 +1216,6 @@ void* CMTimeMultiplyByRatio(void) {
     return NULL;
 }
 
-void* CMTimeRangeContainsTime(void) {
-    if (verbose) puts("STUB: CMTimeRangeContainsTime called");
-    return NULL;
-}
-
-void* CMTimeRangeContainsTimeRange(void) {
-    if (verbose) puts("STUB: CMTimeRangeContainsTimeRange called");
-    return NULL;
-}
-
 void* CMTimeRangeCopyAsDictionary(void) {
     if (verbose) puts("STUB: CMTimeRangeCopyAsDictionary called");
     return NULL;
@@ -1476,36 +1223,6 @@ void* CMTimeRangeCopyAsDictionary(void) {
 
 void* CMTimeRangeCopyDescription(void) {
     if (verbose) puts("STUB: CMTimeRangeCopyDescription called");
-    return NULL;
-}
-
-void* CMTimeRangeEqual(void) {
-    if (verbose) puts("STUB: CMTimeRangeEqual called");
-    return NULL;
-}
-
-void* CMTimeRangeFromTimeToTime(void) {
-    if (verbose) puts("STUB: CMTimeRangeFromTimeToTime called");
-    return NULL;
-}
-
-void* CMTimeRangeGetEnd(void) {
-    if (verbose) puts("STUB: CMTimeRangeGetEnd called");
-    return NULL;
-}
-
-void* CMTimeRangeGetIntersection(void) {
-    if (verbose) puts("STUB: CMTimeRangeGetIntersection called");
-    return NULL;
-}
-
-void* CMTimeRangeGetUnion(void) {
-    if (verbose) puts("STUB: CMTimeRangeGetUnion called");
-    return NULL;
-}
-
-void* CMTimeRangeMake(void) {
-    if (verbose) puts("STUB: CMTimeRangeMake called");
     return NULL;
 }
 
@@ -1521,11 +1238,6 @@ void* CMTimeRangeShow(void) {
 
 void* CMTimeShow(void) {
     if (verbose) puts("STUB: CMTimeShow called");
-    return NULL;
-}
-
-void* CMTimeSubtract(void) {
-    if (verbose) puts("STUB: CMTimeSubtract called");
     return NULL;
 }
 
@@ -1709,16 +1421,6 @@ void* CMVideoFormatDescriptionCopyAsBigEndianImageDescriptionBlockBuffer(void) {
     return NULL;
 }
 
-void* CMVideoFormatDescriptionCreate(void) {
-    if (verbose) puts("STUB: CMVideoFormatDescriptionCreate called");
-    return NULL;
-}
-
-void* CMVideoFormatDescriptionCreateForImageBuffer(void) {
-    if (verbose) puts("STUB: CMVideoFormatDescriptionCreateForImageBuffer called");
-    return NULL;
-}
-
 void* CMVideoFormatDescriptionCreateFromBigEndianImageDescriptionBlockBuffer(void) {
     if (verbose) puts("STUB: CMVideoFormatDescriptionCreateFromBigEndianImageDescriptionBlockBuffer called");
     return NULL;
@@ -1744,18 +1446,8 @@ void* CMVideoFormatDescriptionGetCleanAperture(void) {
     return NULL;
 }
 
-void* CMVideoFormatDescriptionGetDimensions(void) {
-    if (verbose) puts("STUB: CMVideoFormatDescriptionGetDimensions called");
-    return NULL;
-}
-
 void* CMVideoFormatDescriptionGetExtensionKeysCommonWithImageBuffers(void) {
     if (verbose) puts("STUB: CMVideoFormatDescriptionGetExtensionKeysCommonWithImageBuffers called");
-    return NULL;
-}
-
-void* CMVideoFormatDescriptionGetH264ParameterSetAtIndex(void) {
-    if (verbose) puts("STUB: CMVideoFormatDescriptionGetH264ParameterSetAtIndex called");
     return NULL;
 }
 
@@ -1771,11 +1463,6 @@ void* CMVideoFormatDescriptionGetPresentationDimensions(void) {
 
 void* CMVideoFormatDescriptionGetVideoDynamicRange(void) {
     if (verbose) puts("STUB: CMVideoFormatDescriptionGetVideoDynamicRange called");
-    return NULL;
-}
-
-void* CMVideoFormatDescriptionMatchesImageBuffer(void) {
-    if (verbose) puts("STUB: CMVideoFormatDescriptionMatchesImageBuffer called");
     return NULL;
 }
 
