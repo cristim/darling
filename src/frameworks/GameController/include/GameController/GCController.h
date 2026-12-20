@@ -19,6 +19,24 @@
 
 #include <Foundation/Foundation.h>
 
+/* Games observe controllers appearing and disappearing through these. Darling has no
+ * controller hardware, so nothing posts them, but the symbols must exist: dyld refuses
+ * to launch a binary that imports an undefined symbol, and games reference both. */
+extern NSString *const GCControllerDidConnectNotification;
+extern NSString *const GCControllerDidDisconnectNotification;
+
+@class GCExtendedGamepad;
+
 @interface GCController : NSObject
+
+/* Games enumerate controllers at startup and then read the attached gamepad. No
+ * controller hardware exists here, so these answer honestly: an empty array and nil.
+ * What matters is that they exist - a selector miss on GCController is an uncaught
+ * NSException, which kills the app before any of its own code runs. */
++ (NSArray *)controllers;
++ (NSArray *)extendedGamepads;
+
+- (GCExtendedGamepad *)extendedGamepad;
+- (id)physicalInputProfile;
 
 @end

@@ -282,6 +282,11 @@ add_framework(AVFoundation
         src/AVOutputContextManager.m
         src/AVCaptureDALDevice.m
         src/AVCaptureDeviceInternal.m
+        src/AVAudioEngine.m
+        src/AVAudioFile.m
+        src/AVAudioFormat.m
+        src/AVAudioPCMBuffer.m
+        src/AVAudioPlayerNode.m
         src/AVCaptureDevice.m
         src/AVOutputDeviceAuthorizationSessionInternal.m
         src/AVOutputDeviceAuthorizationSession.m
@@ -527,3 +532,15 @@ add_framework(AVFoundation
         objc
         Foundation
 )
+
+# AVFAudio is a subframework of AVFoundation on Darwin, so a client that links only
+# AVFoundation still resolves the AVAudio classes. Games rely on this: Sky-Checkers
+# imports _OBJC_CLASS_$_AVAudioEngine and four siblings, names dyld expects in
+# AVFoundation, and aborts on the first one without them. They are all already
+# implemented in AVFAudio, so this only has to re-export them.
+#
+# No cycle: AVFAudio depends on system, objc and Foundation, and imports no
+# AVFoundation headers.
+if (TARGET AVFAudio)
+    reexport(AVFoundation AVFAudio ${CMAKE_CURRENT_BINARY_DIR}/../AVFAudio/AVFAudio)
+endif()
