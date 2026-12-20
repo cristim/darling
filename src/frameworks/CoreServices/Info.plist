@@ -6656,15 +6656,23 @@
 			<key>UTTypeIdentifier</key>
 			<string>com.apple.homepod</string>
 		</dict>
-		<!-- GUESS: public.speaker's description and its conformance to public.device. macOS 26.1 shows only that
-		     com.apple.homepod's supertypes include public.speaker and public.device. -->
+		<!-- Before com.apple.visionpro: tag lookups return declared types in plist order, and on macOS 26.1 the model
+		     code RealityDevice14,1 resolves to com.apple.vision-pro. -->
 		<dict>
 			<key>UTTypeConformsTo</key>
-			<string>public.device</string>
+			<string>com.apple.visionpro</string>
 			<key>UTTypeDescription</key>
-			<string>Speaker</string>
+			<string>Apple Vision Pro</string>
 			<key>UTTypeIdentifier</key>
-			<string>public.speaker</string>
+			<string>com.apple.vision-pro</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>com.apple.device-model-code</key>
+				<array>
+					<string>N301AP</string>
+					<string>RealityDevice14,1</string>
+				</array>
+			</dict>
 		</dict>
 		<dict>
 			<key>UTTypeConformsTo</key>
@@ -6678,22 +6686,6 @@
 				<key>com.apple.device-model-code</key>
 				<array>
 					<string>RealityDevice</string>
-					<string>RealityDevice14,1</string>
-				</array>
-			</dict>
-		</dict>
-		<dict>
-			<key>UTTypeConformsTo</key>
-			<string>com.apple.visionpro</string>
-			<key>UTTypeDescription</key>
-			<string>Apple Vision Pro</string>
-			<key>UTTypeIdentifier</key>
-			<string>com.apple.vision-pro</string>
-			<key>UTTypeTagSpecification</key>
-			<dict>
-				<key>com.apple.device-model-code</key>
-				<array>
-					<string>N301AP</string>
 					<string>RealityDevice14,1</string>
 				</array>
 			</dict>
