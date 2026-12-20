@@ -69,8 +69,7 @@ defaults and the host libSystem are the D0 reference (stdout, stderr and exit st
 - **Single-threaded (stage 4 text, fixed in stage 6).** FILE locks, `__lock`, the heap, `errno` and `pthread` are thread-aware now; see Stage 6, below. setjmp has no thread state.
 - **Floating point**: printf and strtod work (musl's, with `long double` = double as on arm64 Darwin); `math.h` is not exported (only the few helpers
   printf needs, unexported). `%a` is musl's format. `printf("%Lf")` takes a 64-bit long double like the platform's.
-- **Locale and wide characters**: C locale only, `MB_CUR_MAX` is 4 (UTF-8), `setlocale`, `wchar` functions, `iconv`, `wprintf` and `scanf`/`sscanf`
-  are absent; `isalpha(200)` is 0. `strerror` covers errno 0 to 107 in our own wording, with the conventional phrase kept for 27 of them (`glue/strerror.c`, `libc/strerror_kept.tsv`); the other texts differ from the platform's by design (`strerror(0)` is "No error"). The unknown-number buffer is static and not thread-safe, and `strerror_r` does not exist.
+- **Locale and wide characters**: C locale only, `MB_CUR_MAX` is 4 (UTF-8), `setlocale`, `wchar` functions, `iconv`, `wprintf` and the `scanf` family other than `sscanf` are absent; `isalpha(200)` is 0. `strerror` covers errno 0 to 107 in our own wording, with the conventional phrase kept for 27 of them (`glue/strerror.c`, `libc/strerror_kept.tsv`); the other texts differ from the platform's by design (`strerror(0)` is "No error"). The unknown-number buffer of `strerror` is static and not thread-safe; `strerror_r` (XSI form) is thread-safe.
 - **stdio buffering**: musl's policy: stdout is line buffered only when `isatty(1)` at startup, otherwise fully buffered (1024 bytes, `BUFSIZ`), stderr unbuffered, stdin
   buffered; `exit` flushes after the `atexit` handlers, `_exit` and `abort` do not (same as the platform). `fflush(NULL)` walks only streams opened with `fopen`/`fdopen` plus the three standard streams.
 - **malloc (one lock for the whole heap since stage 6) never coalesces or splits and never returns small blocks to the system**: a freed block goes back to its size class (quarter-octave
@@ -79,9 +78,19 @@ defaults and the host libSystem are the D0 reference (stdout, stderr and exit st
   `realloc(p, 0)` returns a minimum block and frees `p` (the platform's behaviour).
 - **No signals**: `abort` is `kill(getpid(), SIGABRT)` then `_exit(134)`; `setjmp` does not save the signal mask (`sigsetjmp` is the same code).
   `__stack_chk_fail` writes a line and aborts.
-- **Not exported yet** (a real program will want them): `getopt`, `time` and `clock`, `rand`/`srand`, `qsort_r` (the platform's argument order differs from musl's),
-  `strerror_r`, `sscanf`/`scanf`/`fscanf`, `fgetpos`, `tmpfile`, `popen`, `system`, `setenv`/`putenv`/`unsetenv`, the `mem*`
-  functions of `<malloc/malloc.h>` other than `malloc_size`, `stat` family wrappers beyond the BSD stubs, `readdir`, `mkdir`, `sleep`.
+- **Not exported yet** (a real program will want them): 
+  `scanf`/`fscanf`/`vsscanf` and the other `scanf` forms, `fgetpos`, `tmpfile`, `popen`, `system`, `putenv`, the `mem*`
+  functions of `<malloc/malloc.h>` other than `malloc_size`, `stat` family wrappers beyond the BSD stubs, `readdir`, `mkdir`.
+- **setenv and unsetenv** (musl's) are not thread-safe: nothing locks the environment array, so two threads changing it at once can corrupt it. Values set are never freed on exit.
+- **rand and srand** are Park and Miller's minimal standard generator (`glue/rand.c`), as the platform's: seed 1 by default, a zero state acts as 123459876. `srandom`, `random` and `rand_r` are absent.
+  `qsort_r` takes the platform's argument order (`glue/qsort_r.c`); musl's GNU-order one is removed by `libc/patches/0005-qsort-no-gnu-qsort_r.patch`.
+- **time, clock, sleep and usleep**: `time` is `gettimeofday` seconds, `clock` is user plus system CPU time from `getrusage` in microseconds (`CLOCKS_PER_SEC` is 1000000), `sleep` and `usleep` sit on `nanosleep`
+  and are never cut short (there are no signals), so `sleep` returns 0. No timezone code: `localtime`, `mktime` and `tzset` are absent.
+  `gmtime`, `gmtime_r`, `timegm` and `strftime` (musl's, C locale, plus `libc/patches/0006-strftime-z-utc.patch`) report UTC: `%z` ignores `tm_gmtoff` and prints `+0000` (matching the platform under `TZ=UTC`), `%Z` prints `tm_zone` when set (even for `tm_isdst < 0`), `UTC` when null with `tm_isdst >= 0` (the platform prints spaces for `tm_isdst > 0`) and empty when null with `tm_isdst < 0`, while `%s` subtracts `tm_gmtoff`. A year above 9999 prints as `+10000` (the platform prints `10000`), and the corpus leaves out years below 1900 where the platform's `timegm` does not round-trip.
+- **sscanf** is musl's (`vfscanf.c`, `vsscanf.c`, C locale). `%lc`, `%ls`, `%m` and `%p` are not compared with the platform, and inputs that overflow a conversion are not either (undefined by the standard).
+- **getopt** (`getopt`, `optarg`, `optind`, `opterr`, `optopt`, `optreset`; musl's file plus `libc/patches/0003-getopt-darwin.patch`) follows the platform: the messages read `NAME: illegal option -- C` and
+  `NAME: option requires an argument -- C` with argv[0] as given, `optreset` clears only the position inside a bundle (it does not reset `optind`), `optopt` is set for every option returned, a `-` or `+` in the option
+  string is an ordinary character (a lone `-` argument is returned as the option `-` when the string lists it, and ends the options otherwise), and `getopt_long` is absent. A non-ASCII option character is read as a multibyte character, where the platform reads one byte at a time.
 - **`getline` after EOF** leaves the buffer as it was, where the platform's NUL-terminates it (unspecified by POSIX; the D0 test does not print it).
 - **The stack guard** comes from `getentropy` at initialisation, so code that runs before the libSystem initialiser (none today) sees a zero guard.
 - **Build needs the network once** (`libc/fetch.sh` clones musl at the pin into `build-macos/musl`, or `MUSL=` names a tree) and `patch`.
@@ -168,3 +177,8 @@ the Mach one.
 - **Not covered by a threaded test**: FILEs made by `fopen` (all FILEs take the `__libc.threaded = 1` locks, only the standard streams are tested under threads),
   `calloc` and `realloc` under threads (they call the locked `malloc` and `free`).
 - x86_64, i386 and ppc guests (in-launcher binder, FEX) are unchanged and single-threaded.
+- **Process-global libc state under threads** (second libc batch; POSIX allows it): `rand` and `srand` share one generator, `gmtime` returns a pointer to one static `tm`,
+  `getopt`'s `optind` and its position inside a bundle are global, and `setenv` and `unsetenv` assume a single mutator. None of them is thread-safe. `rand_r` is absent.
+- **The corpus export gate** (`corpus.sh`, `libc/corpus/needs.txt`) checks that what the corpus programs import is in the tbd and in `needs.txt`, and the reverse for
+  `needs.txt`. It does not reject an extra tbd export that is not in `needs.txt` (the same as in the pre-thread series); `tests/mldr/macos/libsystem_bsd.sh` is the backstop,
+  comparing the tbd with `LIBSYS_EXPORTS` and with the dylib's export set.
