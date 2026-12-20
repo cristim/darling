@@ -24,21 +24,34 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include "pulse/AudioHardwareImplPAInput.h"
 #include <CarbonCore/MacErrors.h>
 #include <dispatch/dispatch.h>
+#include <cstring>
 #include <memory>
+#include <mutex>
 #include <unordered_map>
+#include <vector>
 #include "stub.h"
 
-static std::unordered_map<AudioObjectID, std::unique_ptr<AudioHardwareImpl>>& getObjectsMap()
+// Exposed (declared in AudioHardwareImplPA.h) so AudioHardwareImplPA can add/remove
+// dynamically-discovered PulseAudio devices from the same map used by this file.
+std::unordered_map<AudioObjectID, std::unique_ptr<AudioHardwareImpl>>& PAGetObjectMap()
 {
+	// Never destroyed: PulseAudio callbacks can still run while the process exits.
 	static auto* objects = new std::unordered_map<AudioObjectID, std::unique_ptr<AudioHardwareImpl>>();
 	return *objects;
+}
+
+std::mutex& PAGetObjectMapMutex()
+{
+	static std::mutex* mutex = new std::mutex();
+	return *mutex;
 }
 
 static void initObjects()
 {
 	static dispatch_once_t once;
 	dispatch_once(&once, ^{
-		auto& g_objects = getObjectsMap();
+		auto& g_objects = PAGetObjectMap();
+
 		// TODO: Or ALSA
 		g_objects.insert(std::make_pair(kAudioObjectSystemObject, std::make_unique<AudioHardwareImplPA>(kAudioObjectSystemObject)));
 		g_objects.insert(std::make_pair(kAudioObjectSystemObject + 1, std::make_unique<AudioHardwareImplPAOutput>(kAudioObjectSystemObject + 1)));
@@ -51,7 +64,8 @@ static AudioHardwareImpl* GetObject(AudioObjectID objID)
 {
 	initObjects();
 
-	auto& g_objects = getObjectsMap();
+	std::lock_guard<std::mutex> lock(PAGetObjectMapMutex());
+	auto& g_objects = PAGetObjectMap();
 	auto it = g_objects.find(objID);
 	if (it == g_objects.end())
 		return nullptr;
@@ -64,6 +78,67 @@ static AudioHardwareImpl* GetSystemObject()
 	return GetObject(kAudioObjectSystemObject);
 }
 
+static bool IsStreamObject(AudioObjectID objID)
+{
+	return (objID & 0xffff0000u) == kPAStreamObjectBase;
+}
+
+// Answers the properties of a device's stream object. The device owns the format and direction.
+static OSStatus GetStreamPropertyData(AudioObjectID objID, const AudioObjectPropertyAddress* inAddress,
+		UInt32* ioDataSize, void* outData)
+{
+	AudioHardwareImpl* device = GetObject(objID & 0xffffu);
+	if (!device)
+		return kAudioHardwareBadObjectError;
+
+	UInt32 value = 0;
+	AudioStreamRangedDescription ranged;
+	const void* source = &value;
+	UInt32 required = sizeof(value);
+
+	switch (inAddress->mSelector)
+	{
+		case kAudioStreamPropertyDirection:
+			value = device->isInputDevice() ? 1 : 0;
+			break;
+		case kAudioStreamPropertyTerminalType:
+			break;
+		case kAudioStreamPropertyVirtualFormat:
+		case kAudioStreamPropertyPhysicalFormat:
+			source = &device->asbd();
+			required = sizeof(AudioStreamBasicDescription);
+			break;
+		case kAudioStreamPropertyAvailableVirtualFormats:
+		case kAudioStreamPropertyAvailablePhysicalFormats:
+			// The stream supports exactly the format of its device, at a single sample rate.
+			ranged.mFormat = device->asbd();
+			ranged.mSampleRateRange.mMinimum = ranged.mFormat.mSampleRate;
+			ranged.mSampleRateRange.mMaximum = ranged.mFormat.mSampleRate;
+			source = &ranged;
+			required = sizeof(ranged);
+			break;
+		default:
+			return kAudioHardwareUnknownPropertyError;
+	}
+
+	if (outData)
+	{
+		if (*ioDataSize < required)
+			return kAudioHardwareBadPropertySizeError;
+		memcpy(outData, source, required);
+	}
+	*ioDataSize = required;
+	return kAudioHardwareNoError;
+}
+
+// Listeners on a stream object are accepted for as long as its device exists. A stream has the
+// format of its device and the device's format never changes, so no stream property ever
+// changes and there is nothing to notify; keeping the listener would only hold on to it.
+static OSStatus CheckStreamListenerTarget(AudioObjectID streamID)
+{
+	return GetObject(streamID & 0xffffu) != nullptr ? kAudioHardwareNoError : kAudioHardwareBadObjectError;
+}
+
 void AudioObjectShow(AudioObjectID inObjectID)
 {
 	AudioHardwareImpl* obj = GetObject(inObjectID);
@@ -74,6 +149,12 @@ void AudioObjectShow(AudioObjectID inObjectID)
 Boolean AudioObjectHasProperty(AudioObjectID inObjectID,
 		const AudioObjectPropertyAddress* inAddress)
 {
+	if (IsStreamObject(inObjectID))
+	{
+		UInt32 size = 0;
+		return GetStreamPropertyData(inObjectID, inAddress, &size, nullptr) == kAudioHardwareNoError;
+	}
+
 	AudioHardwareImpl* obj = GetObject(inObjectID);
 	if (!obj)
 		return 0;
@@ -84,6 +165,13 @@ Boolean AudioObjectHasProperty(AudioObjectID inObjectID,
 OSStatus AudioObjectIsPropertySettable(AudioObjectID inObjectID,
 		const AudioObjectPropertyAddress* inAddress, Boolean* outIsSettable)
 {
+	if (IsStreamObject(inObjectID))
+	{
+		UInt32 size = 0;
+		*outIsSettable = false;
+		return GetStreamPropertyData(inObjectID, inAddress, &size, nullptr);
+	}
+
 	AudioHardwareImpl* obj = GetObject(inObjectID);
 	if (!obj)
 		return kAudioHardwareBadObjectError;
@@ -95,6 +183,9 @@ OSStatus AudioObjectGetPropertyDataSize(AudioObjectID inObjectID,
 		const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize,
 		const void* inQualifierData, UInt32* outDataSize)
 {
+	if (IsStreamObject(inObjectID))
+		return GetStreamPropertyData(inObjectID, inAddress, outDataSize, nullptr);
+
 	AudioHardwareImpl* obj = GetObject(inObjectID);
 	if (!obj)
 		return kAudioHardwareBadObjectError;
@@ -107,6 +198,9 @@ OSStatus AudioObjectGetPropertyData(AudioObjectID inObjectID,
 		const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize,
 		const void* inQualifierData, UInt32* ioDataSize, void* outData)
 {
+	if (IsStreamObject(inObjectID))
+		return GetStreamPropertyData(inObjectID, inAddress, ioDataSize, outData);
+
 	AudioHardwareImpl* obj = GetObject(inObjectID);
 	if (!obj)
 		return kAudioHardwareBadObjectError;
@@ -131,6 +225,9 @@ OSStatus AudioObjectAddPropertyListener(AudioObjectID inObjectID,
 		const AudioObjectPropertyAddress* inAddress,
 		AudioObjectPropertyListenerProc inListener, void* inClientData)
 {
+	if (IsStreamObject(inObjectID))
+		return CheckStreamListenerTarget(inObjectID);
+
 	AudioHardwareImpl* obj = GetObject(inObjectID);
 	if (!obj)
 		return kAudioHardwareBadObjectError;
@@ -142,11 +239,105 @@ OSStatus AudioObjectRemovePropertyListener(AudioObjectID inObjectID,
 		const AudioObjectPropertyAddress* inAddress,
 		AudioObjectPropertyListenerProc inListener, void* inClientData)
 {
+	if (IsStreamObject(inObjectID))
+		return CheckStreamListenerTarget(inObjectID);
+
 	AudioHardwareImpl* obj = GetObject(inObjectID);
 	if (!obj)
 		return kAudioHardwareBadObjectError;
 	
 	return obj->removePropertyListener(inAddress, inListener, inClientData);
+}
+
+// The deprecated AudioHardware listeners are registered as AudioObject listeners on the
+// system object. Each registration owns a record that is the client data of the AudioObject
+// listener, and that remembers the AudioHardware proc and its client data.
+namespace {
+struct HardwareListener
+{
+	AudioHardwarePropertyID propertyID;
+	AudioHardwarePropertyListenerProc proc;
+	void* clientData;
+};
+
+std::mutex g_hardwareListenersMutex;
+std::vector<HardwareListener*> g_hardwareListeners;
+
+OSStatus deliverToHardwareListener(AudioObjectID, UInt32 inNumberAddresses,
+		const AudioObjectPropertyAddress* inAddresses, void* inClientData)
+{
+	// The record outlives the AudioObject registration, which is removed before it is freed.
+	const HardwareListener* listener = static_cast<const HardwareListener*>(inClientData);
+	for (UInt32 i = 0; i < inNumberAddresses; i++)
+		listener->proc(inAddresses[i].mSelector, listener->clientData);
+	return kAudioHardwareNoError;
+}
+}
+
+OSStatus AudioHardwareAddPropertyListener(AudioHardwarePropertyID inPropertyID,
+		AudioHardwarePropertyListenerProc inProc, void* inClientData)
+{
+	if (!inProc)
+		return kAudioHardwareIllegalOperationError;
+
+	AudioObjectPropertyAddress address = {
+		inPropertyID, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMaster
+	};
+
+	std::lock_guard<std::mutex> lock(g_hardwareListenersMutex);
+
+	// QUIRK: registering a proc again for the same property fails with
+	// kAudioHardwareIllegalOperationError, as does a NULL proc. Not documented; the pair is
+	// the only key AudioHardwareRemovePropertyListener has. Evidence: black-box observation on
+	// macOS 26.7 (tier 2). Test: coreaudio audio_hardware_property_listener
+	// (duplicate and NULL registrations).
+	for (const HardwareListener* existing : g_hardwareListeners)
+	{
+		if (existing->propertyID == inPropertyID && existing->proc == inProc)
+			return kAudioHardwareIllegalOperationError;
+	}
+
+	HardwareListener* listener = new HardwareListener{ inPropertyID, inProc, inClientData };
+	OSStatus status = AudioObjectAddPropertyListener(kAudioObjectSystemObject, &address,
+			deliverToHardwareListener, listener);
+	if (status != kAudioHardwareNoError)
+	{
+		delete listener;
+		return status;
+	}
+
+	g_hardwareListeners.push_back(listener);
+	return kAudioHardwareNoError;
+}
+
+OSStatus AudioHardwareRemovePropertyListener(AudioHardwarePropertyID inPropertyID,
+		AudioHardwarePropertyListenerProc inProc)
+{
+	if (!inProc)
+		return kAudioHardwareIllegalOperationError;
+
+	AudioObjectPropertyAddress address = {
+		inPropertyID, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMaster
+	};
+
+	std::lock_guard<std::mutex> lock(g_hardwareListenersMutex);
+	for (auto it = g_hardwareListeners.begin(); it != g_hardwareListeners.end(); ++it)
+	{
+		HardwareListener* listener = *it;
+		if (listener->propertyID != inPropertyID || listener->proc != inProc)
+			continue;
+
+		OSStatus status = AudioObjectRemovePropertyListener(kAudioObjectSystemObject, &address,
+				deliverToHardwareListener, listener);
+		g_hardwareListeners.erase(it);
+		// The record is deliberately not freed: a delivery already under way on another thread may
+		// still read it, and it is only a few words per removed registration.
+		(void) status;
+		return kAudioHardwareNoError;
+	}
+
+	// Removing a proc that is not registered is not an error.
+	return kAudioHardwareNoError;
 }
 
 OSStatus AudioHardwareUnload(void)

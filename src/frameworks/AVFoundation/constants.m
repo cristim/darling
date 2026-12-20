@@ -30,7 +30,6 @@ NSString *const AVCaptureSessionDidStopRunningNotification = @"AVCaptureSessionD
 NSString *const AVCaptureSessionErrorKey = @"AVCaptureSessionErrorKey";
 NSString *const AVCaptureSessionRuntimeErrorNotification = @"AVCaptureSessionRuntimeErrorNotification";
 NSString *const AVChannelLayoutKey = @"AVChannelLayoutKey";
-NSString *const AVEncoderBitRateChannelKey = @"AVEncoderBitRatePerChannelKey";
 NSString *const AVErrorDeviceKey = @"AVErrorDeviceKey";
 NSString *const AVErrorFileSizeKey = @"AVErrorFileSizeKey";
 NSString *const AVErrorMediaSubTypeKey = @"AVErrorMediaSubTypeKey";
@@ -47,8 +46,13 @@ NSString *const AVLinearPCMIsBigEndianKey = @"AVLinearPCMIsBigEndianKey";
 NSString *const AVLinearPCMIsFloatKey = @"AVLinearPCMIsFloatKey";
 NSString *const AVLinearPCMIsNonInterleaved = @"AVLinearPCMIsNonInterleaved";
 NSString *const AVNumberOfChannelsKey = @"AVNumberOfChannelsKey";
-NSString *const AVPlayerItemDidPlayToEndTimeNotification = @"AVPlayerItemFailedToPlayToEndTimeNotification";
-NSString *const AVPlayerItemFailedToPlayToEndTimeNotification = @"AVPlayerItemPlaybackStalledNotification";
+NSString *const AVPlayerItemDidPlayToEndTimeNotification = @"AVPlayerItemDidPlayToEndTimeNotification";
+NSString *const AVPlayerItemFailedToPlayToEndTimeNotification = @"AVPlayerItemFailedToPlayToEndTimeNotification";
+NSString *const AVPlayerItemPlaybackStalledNotification = @"AVPlayerItemPlaybackStalledNotification";
+NSString *const AVPlayerWaitingToMinimizeStallsReason = @"AVPlayerWaitingToMinimizeStallsReason";
+NSString *const AVPlayerWaitingWhileEvaluatingBufferingRateReason = @"AVPlayerWaitingWhileEvaluatingBufferingRateReason";
+NSString *const AVPlayerWaitingWithNoItemToPlayReason = @"AVPlayerWaitingWithNoItemToPlayReason";
+NSString *const AVPlayerItemTimeJumpedNotification = @"AVPlayerItemTimeJumpedNotification";
 NSNotificationName const AVSampleBufferAudioRendererWasFlushedAutomaticallyNotification = @"AVSampleBufferAudioRendererWasFlushedAutomaticallyNotification";
 NSString *const AVSampleRateKey = @"AVSampleRateKey";
 NSString *const AVURLAssetPreferPreciseDurationAndTimingKey = @"AVURLAssetPreferPreciseDurationAndTimingKey";
@@ -59,6 +63,7 @@ NSString *const AVVideoCodecH264 = @"avc1";
 NSString *const AVVideoCodecHEVC = @"hvc1";
 NSString *const AVVideoCodecJPEG = @"jpeg";
 NSString *const AVVideoCodecKey = @"AVVideoCodecKey";
+NSString *const AVVideoCodecTypeJPEG = @"jpeg";
 NSString *const AVVideoCompressionPropertiesKey = @"AVVideoCompressionPropertiesKey";
 NSString *const AVVideoHeightKey = @"AVVideoHeightKey";
 NSString *const AVVideoMaxKeyFrameIntervalKey = @"MaxKeyFrameInterval";
@@ -85,6 +90,11 @@ const NSErrorDomain AVFoundationErrorDomain = @"AVFoundationErrorDomain";
 const AVFileType AVFileTypeMPEG4 = @"public.mpeg-4";
 const AVFileType AVFileTypeQuickTimeMovie = @"com.apple.quicktime-movie";
 
+const AVAudioTimePitchAlgorithm AVAudioTimePitchAlgorithmTimeDomain = @"TimeDomain";
+const AVAudioTimePitchAlgorithm AVAudioTimePitchAlgorithmSpectral = @"Spectral";
+const AVAudioTimePitchAlgorithm AVAudioTimePitchAlgorithmVarispeed = @"Varispeed";
+const AVAudioTimePitchAlgorithm AVAudioTimePitchAlgorithmLowQualityZeroLatency = @"LowQualityZeroLatency";
+
 const AVLayerVideoGravity AVLayerVideoGravityResize = @"AVLayerVideoGravityResize";
 const AVLayerVideoGravity AVLayerVideoGravityResizeAspect = @"AVLayerVideoGravityResizeAspect";
 const AVLayerVideoGravity AVLayerVideoGravityResizeAspectFill = @"AVLayerVideoGravityResizeAspectFill";
@@ -100,3 +110,44 @@ const AVMetadataKey AVMetadataCommonKeyDescription = @"description";
 const AVMetadataKey AVMetadataCommonKeyTitle = @"title";
 
 const AVMetadataKey AVMetadataID3MetadataKeyUserURL = @"WXXX";
+
+const AVCaptureSessionPreset AVCaptureSessionPresetPhoto = @"AVCaptureSessionPresetPhoto";
+
+NSString *const AVCaptureDeviceTypeBuiltInWideAngleCamera = @"AVCaptureDeviceTypeBuiltInWideAngleCamera";
+NSString *const AVCaptureDeviceTypeBuiltInTelephotoCamera = @"AVCaptureDeviceTypeBuiltInTelephotoCamera";
+NSString *const AVCaptureDeviceTypeBuiltInUltraWideCamera = @"AVCaptureDeviceTypeBuiltInUltraWideCamera";
+NSString *const AVCaptureDeviceTypeBuiltInDualCamera = @"AVCaptureDeviceTypeBuiltInDualCamera";
+NSString *const AVCaptureDeviceTypeBuiltInDualWideCamera = @"AVCaptureDeviceTypeBuiltInDualWideCamera";
+NSString *const AVCaptureDeviceTypeBuiltInTripleCamera = @"AVCaptureDeviceTypeBuiltInTripleCamera";
+NSString *const AVCaptureDeviceTypeBuiltInTrueDepthCamera = @"AVCaptureDeviceTypeBuiltInTrueDepthCamera";
+NSString *const AVCaptureDeviceTypeBuiltInLiDARDepthCamera = @"AVCaptureDeviceTypeBuiltInLiDARDepthCamera";
+NSString *const AVCaptureDeviceTypeBuiltInMicrophone = @"AVCaptureDeviceTypeMicrophone";
+NSString *const AVCaptureDeviceTypeMicrophone = @"AVCaptureDeviceTypeMicrophone";
+NSString *const AVCaptureDeviceTypeExternalUnknown = @"AVCaptureDeviceTypeExternal";
+NSString *const AVCaptureDeviceTypeExternal = @"AVCaptureDeviceTypeExternal";
+NSString *const AVCaptureDeviceTypeContinuityCamera = @"AVCaptureDeviceTypeContinuityCamera";
+NSString *const AVCaptureDeviceTypeDeskViewCamera = @"AVCaptureDeviceTypeDeskViewCamera";
+
+@interface AVCaptureDeviceDiscoverySession : NSObject
+@end
+@implementation AVCaptureDeviceDiscoverySession
++ (id) discoverySessionWithDeviceTypes: (id) types mediaType: (id) mediaType position: (NSInteger) pos {
+    return [[[self alloc] init] autorelease];
+}
+- (NSArray *) devices {
+    return [NSArray array];
+}
+@end
+
+@interface AVCapturePhotoOutput : NSObject
+@end
+@implementation AVCapturePhotoOutput
+@end
+
+@interface AVCapturePhotoSettings : NSObject
+@end
+@implementation AVCapturePhotoSettings
++ (id) photoSettings {
+    return [[[self alloc] init] autorelease];
+}
+@end

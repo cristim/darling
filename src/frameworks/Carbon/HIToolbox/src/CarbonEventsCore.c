@@ -21,6 +21,7 @@
 
 #include <stdlib.h>
 #include <stdio.h>
+#include <pthread.h>
 
 static int verbose = 0;
 
@@ -29,52 +30,32 @@ static void initme(void) {
     verbose = getenv("STUB_VERBOSE") != NULL;
 }
 
-OSStatus CallNextEventHandler(EventHandlerCallRef a, EventRef b)
+// Event queues are only identities here: nothing can be posted to one.
+struct OpaqueEventQueueRef
 {
-    if (verbose) puts("STUB: CallNextEventHandler called");
-	return 0;
+    int unused;
+};
+
+static struct OpaqueEventQueueRef g_mainQueue;
+
+EventQueueRef GetMainEventQueue(void)
+{
+    return &g_mainQueue;
 }
 
-OSStatus CreateEvent(CFAllocatorRef a, OSType b, UInt32 c, EventTime d, EventAttributes e, EventRef* f)
+// Every thread has an event queue of its own; the main thread's is the main queue.
+EventQueueRef GetCurrentEventQueue(void)
 {
-    if (verbose) puts("STUB: CreateEvent called");
-	return 0;
+    static _Thread_local struct OpaqueEventQueueRef threadQueue;
+
+    return pthread_main_np() ? &g_mainQueue : &threadQueue;
 }
 
-OSType GetEventClass(EventRef a)
+// The event being dispatched by an event loop of the calling thread. No event loop dispatches
+// events here, and an event sent with SendEventToEventTarget() is not reported either.
+EventRef GetCurrentEvent(void)
 {
-    if (verbose) puts("STUB: GetEventClass called");
-	return 0;
-}
-
-UInt32 GetEventKind(EventRef a)
-{
-    if (verbose) puts("STUB: GetEventKind called");
-	return 0;
-}
-
-OSStatus GetEventParameter(EventRef a, EventParamName b, EventParamType c, EventParamType* d, ByteCount e, ByteCount* f, void* g)
-{
-    if (verbose) puts("STUB: GetEventParameter called");
-	return 0;
-}
-
-EventQueueRef GetMainEventQueue()
-{
-    if (verbose) puts("STUB: GetMainEventQueue called");
-	return 0;
-}
-
-OSStatus InstallEventHandler(EventTargetRef a, EventHandlerUPP b, ItemCount c, const EventTypeSpec* d, void* e, EventHandlerRef* f)
-{
-    if (verbose) puts("STUB: InstallEventHandler called");
-	return 0;
-}
-
-EventHandlerUPP NewEventHandlerUPP(EventHandlerProcPtr a)
-{
-    if (verbose) puts("STUB: NewEventHandlerUPP called");
-	return (EventHandlerUPP)0;
+    return NULL;
 }
 
 OSStatus PostEventToQueue(EventQueueRef a, EventRef b, EventPriority c)
@@ -89,31 +70,18 @@ OSStatus ReceiveNextEvent(ItemCount a, const EventTypeSpec* b, EventTimeout c, B
 	return 0;
 }
 
-void ReleaseEvent(EventRef a)
-{
-    if (verbose) puts("STUB: ReleaseEvent called");
-}
-
-OSStatus RemoveEventHandler(EventHandlerRef a)
-{
-    if (verbose) puts("STUB: RemoveEventHandler called");
-	return 0;
-}
-
-OSStatus SendEventToEventTarget(EventRef a, EventTargetRef b)
-{
-    if (verbose) puts("STUB: SendEventToEventTarget called");
-	return 0;
-}
-
 UInt32 GetCurrentKeyModifiers()
 {
     if (verbose) puts("STUB: GetCurrentKeyModifiers called");
     return (UInt32) 0;
 }
 
-EventTime GetEventTime(EventRef inEvent)
+// Darling has no system symbolic hot keys, so no event ever matches one.
+Boolean _IsSymbolicHotKeyEvent(EventRef inEvent, UInt32* outHotKeyCode, Boolean* outEnabled)
 {
-    if (verbose) puts("STUB: GetEventTime called");
-    return (double) 0;
+    if (outHotKeyCode)
+        *outHotKeyCode = 0;
+    if (outEnabled)
+        *outEnabled = false;
+    return false;
 }

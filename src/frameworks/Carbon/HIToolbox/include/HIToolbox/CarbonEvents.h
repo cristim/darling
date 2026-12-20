@@ -22,6 +22,8 @@
 
 #include <CoreFoundation/CFBase.h>
 #include <CoreServices/MacTypes.h>
+#include <stdbool.h>
+#include <HIToolbox/CarbonEventsCore.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -33,8 +35,23 @@ typedef struct EventHotKeyID {
 } EventHotKeyID;
 typedef struct OpaqueEventHotKeyRef *EventHotKeyRef;
 
+enum {
+	kEventHotKeyPressed = 5,
+	kEventHotKeyReleased = 6,
+};
+
+enum {
+	typeEventHotKeyID = 'hkid',
+};
+
+enum {
+	kEventHotKeyNoOptions = 0,
+	kEventHotKeyExclusive = 1 << 0,
+};
+
 EventTargetRef GetApplicationEventTarget(void);
-OSStatus GetEventDispatcherTarget();
+EventTargetRef GetEventDispatcherTarget(void);
+EventTargetRef GetEventMonitorTarget(void);
 
 OSStatus ProcessHICommand(const HICommand * a);
 
@@ -42,6 +59,10 @@ void RunApplicationEventLoop(void);
 
 OSStatus RegisterEventHotKey(UInt32 inHotKeyCode, UInt32 inHotKeyModifiers, EventHotKeyID inHotKeyID, EventTargetRef inTarget, OptionBits inOptions, EventHotKeyRef *outRef);
 OSStatus UnregisterEventHotKey(EventHotKeyRef inHotKey);
+
+OSStatus EnableSecureEventInput(void);
+OSStatus DisableSecureEventInput(void);
+Boolean IsSecureEventInputEnabled(void);
 
 #ifdef __cplusplus
 }

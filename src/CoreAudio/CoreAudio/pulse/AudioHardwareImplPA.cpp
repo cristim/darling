@@ -20,20 +20,20 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include "AudioHardwareImplPA.h"
 #include "../stub.h"
 #include "AudioHardwareStreamPA.h"
+#include "AudioHardwareStreamPAOutput.h"
+#include "AudioHardwareImplPADevice.h"
 #include "PADispatchMainLoop.h"
 #include <CoreFoundation/CFBundle.h>
 #include <CoreFoundation/CFString.h>
 #include <iostream>
 #include <mutex>
 #include <thread>
-
-#include <unistd.h>
-#include <sys/types.h>
-#include <sys/socket.h>
-#include <netinet/in.h>
-#include <arpa/inet.h>
-#include <sys/time.h>
-#include <dirent.h>
+#include <unordered_set>
+#include <condition_variable>
+#include <cstring>
+#include <chrono>
+#include <string>
+#include <vector>
 
 AudioHardwareImplPA::AudioHardwareImplPA(AudioObjectID myId, const char* paRole)
 : AudioHardwareImpl(myId), m_paRole(paRole)
@@ -45,13 +45,71 @@ AudioHardwareImplPA::AudioHardwareImplPA(AudioObjectID myId, const char* paRole)
 
 AudioHardwareImplPA::~AudioHardwareImplPA()
 {
-	if (m_context)
+	for (auto& stream : m_streams)
+		stream.second->stop();
+	m_streams.clear();
+
+	if (m_context && m_loop)
 	{
-		pa_context_disconnect(m_context);
-		pa_context_unref(m_context);
+		m_loop->sync(^{
+			pa_context_disconnect(m_context);
+			pa_context_unref(m_context);
+		});
 		m_context = nullptr;
 	}
-	m_loop.reset();
+}
+
+void AudioHardwareImplPA::syncPA(void (^block)(void))
+{
+	if (m_loop)
+		m_loop->sync(block);
+	else
+		block();
+}
+
+OSStatus AudioHardwareImplPA::start(AudioDeviceIOProcID inProcID, AudioTimeStamp* ioRequestedStartTime, UInt32 inFlags)
+{
+	// Connect first, so that the queue exists: every change to m_streams happens on it.
+	// A mutex wouldn't do, as an IOProc calling stop() would wait for a start() in progress,
+	// which in turn needs the queue that the IOProc is blocking.
+	__block bool connected = false;
+	getPAContext(^(pa_context* context) {
+		connected = context != nullptr;
+	});
+	if (!connected)
+		return kAudioHardwareNotRunningError;
+
+	__block OSStatus result = noErr;
+	syncPA(^{
+		result = AudioHardwareImpl::start(inProcID, ioRequestedStartTime, inFlags);
+	});
+	return result;
+}
+
+OSStatus AudioHardwareImplPA::stop(AudioDeviceIOProcID inProcID)
+{
+	__block OSStatus result = noErr;
+
+	syncPA(^{
+		auto it = m_streams.find(inProcID);
+		if (it == m_streams.end())
+		{
+			result = kAudioHardwareNotRunningError;
+			return;
+		}
+
+		AudioHardwareStream* stream = it->second.release();
+		m_streams.erase(it);
+		stream->stop();
+
+		// An IOProc may stop itself. Keep its stream alive until the current
+		// PulseAudio callback has unwound on this serial queue.
+		if (m_loop)
+			m_loop->async(^{ delete stream; });
+		else
+			delete stream;
+	});
+	return result;
 }
 
 OSStatus AudioHardwareImplPA::getPropertyData(const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize,
@@ -59,6 +117,95 @@ OSStatus AudioHardwareImplPA::getPropertyData(const AudioObjectPropertyAddress* 
 {
 	switch (inAddress->mSelector)
 	{
+		case kAudioDevicePropertyStreams:
+		{
+			if (id() == kAudioObjectSystemObject)
+				return kAudioHardwareUnknownPropertyError;
+
+			const bool matches = inAddress->mScope == kAudioObjectPropertyScopeGlobal
+				|| inAddress->mScope == (isInputDevice() ? kAudioObjectPropertyScopeInput : kAudioObjectPropertyScopeOutput);
+			UInt32 size = matches ? sizeof(AudioStreamID) : 0;
+
+			if (outData && *ioDataSize < size)
+				return kAudioHardwareBadPropertySizeError;
+			if (outData && size)
+				*static_cast<AudioStreamID*>(outData) = kPAStreamObjectBase | id();
+
+			*ioDataSize = size;
+			return kAudioHardwareNoError;
+		}
+		case kAudioDevicePropertyLatency:
+		{
+			// An IOProc block is heard after what PulseAudio already holds. Until a stream has measured
+			// that, report what the stream asks for.
+			if (id() == kAudioObjectSystemObject || isInputDevice() || inAddress->mScope == kAudioObjectPropertyScopeInput
+				|| !asbd().mBytesPerFrame)
+				break;
+			if (outData && *ioDataSize < sizeof(UInt32))
+				return kAudioHardwareBadPropertySizeError;
+			if (outData)
+			{
+				const UInt32 measured = m_measuredOutputLatency.load(std::memory_order_relaxed);
+				*static_cast<UInt32*>(outData) = measured ? measured
+					: AudioHardwareStreamPAOutput::queuedFrames(bufferSize() / asbd().mBytesPerFrame);
+			}
+			*ioDataSize = sizeof(UInt32);
+			return kAudioHardwareNoError;
+		}
+		case kAudioHardwarePropertyDeviceForUID:
+		{
+			if (id() != kAudioObjectSystemObject)
+				break;
+			if (!outData)
+			{
+				*ioDataSize = sizeof(AudioValueTranslation);
+				return kAudioHardwareNoError;
+			}
+			if (*ioDataSize < sizeof(AudioValueTranslation))
+				return kAudioHardwareBadPropertySizeError;
+
+			AudioValueTranslation* translation = static_cast<AudioValueTranslation*>(outData);
+			if (!translation->mInputData || translation->mInputDataSize != sizeof(CFStringRef)
+				|| !translation->mOutputData || translation->mOutputDataSize < sizeof(AudioDeviceID))
+				return kAudioHardwareBadPropertySizeError;
+
+			refreshDeviceList();
+
+			std::vector<AudioHardwareImpl*> devices;
+			{
+				std::lock_guard<std::mutex> lock(PAGetObjectMapMutex());
+				for (auto& object : PAGetObjectMap())
+				{
+					if (object.first != kAudioObjectSystemObject)
+						devices.push_back(object.second.get());
+				}
+			}
+
+			CFStringRef wanted = *static_cast<CFStringRef*>(translation->mInputData);
+			AudioDeviceID found = kAudioObjectUnknown;
+			const AudioObjectPropertyAddress uidAddress = { kAudioDevicePropertyDeviceUID, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMaster };
+
+			for (AudioHardwareImpl* device : devices)
+			{
+				CFStringRef uid = nullptr;
+				UInt32 size = sizeof(uid);
+				if (device->getPropertyData(&uidAddress, 0, nullptr, &size, &uid) == kAudioHardwareNoError && uid)
+				{
+					const bool match = CFEqual(uid, wanted);
+					CFRelease(uid);
+					if (match)
+					{
+						found = device->id();
+						break;
+					}
+				}
+			}
+
+			*static_cast<AudioDeviceID*>(translation->mOutputData) = found;
+			translation->mOutputDataSize = sizeof(found);
+			*ioDataSize = sizeof(AudioValueTranslation);
+			return kAudioHardwareNoError;
+		}
 		// BEGIN kAudioObjectSystemObject properties
 		case kAudioHardwarePropertyDefaultInputDevice: // returns AudioDeviceID
 			if (AudioDeviceID* devId = static_cast<AudioDeviceID*>(outData); devId && *ioDataSize >= sizeof(AudioDeviceID))
@@ -81,21 +228,44 @@ OSStatus AudioHardwareImplPA::getPropertyData(const AudioObjectPropertyAddress* 
 			}
 			*ioDataSize = sizeof(AudioDeviceID);
 			return kAudioHardwareNoError;
+		case kAudioHardwarePropertyTapList:
+			// No process tap can exist (see AudioHardwareTapping.m): the system object lists none.
+			if (id() != kAudioObjectSystemObject)
+				break;
+			*ioDataSize = 0;
+			return kAudioHardwareNoError;
+		case kAudioHardwarePropertyTranslateUIDToTap:
+			// The qualifier is the tap's UID string and the answer is the tap's object ID, which is
+			// unknown for every UID as no tap exists.
+			if (id() != kAudioObjectSystemObject)
+				break;
+			if (inQualifierDataSize != sizeof(CFStringRef) || !inQualifierData)
+				return kAudioHardwareBadPropertySizeError;
+			if (AudioObjectID* tapId = static_cast<AudioObjectID*>(outData); tapId && *ioDataSize >= sizeof(AudioObjectID))
+				*tapId = kAudioObjectUnknown;
+			*ioDataSize = sizeof(AudioObjectID);
+			return kAudioHardwareNoError;
 		case kAudioHardwarePropertyDevices:
 		{
-			UInt32 maxCount = *ioDataSize / sizeof(AudioDeviceID);
-			if (AudioDeviceID* devId = static_cast<AudioDeviceID*>(outData); devId && maxCount > 0)
+			// Only the system object exposes the full device list.
+			if (id() != kAudioObjectSystemObject)
+				break;
+
+			refreshDeviceList();
+
+			std::vector<AudioObjectID> ids = allDeviceIds();
+			ids.push_back(kAudioObjectSystemObject + 1); // default output
+			ids.push_back(kAudioObjectSystemObject + 2); // default input
+			ids.push_back(kAudioObjectSystemObject + 3); // event output
+
+			UInt32 neededSize = UInt32(ids.size() * sizeof(AudioDeviceID));
+
+			if (AudioDeviceID* devId = static_cast<AudioDeviceID*>(outData); devId && *ioDataSize >= neededSize)
 			{
-				AudioDeviceID ids[] = {
-					kAudioObjectSystemObject + 1, // output
-					kAudioObjectSystemObject + 2, // input
-					kAudioObjectSystemObject + 3  // system output ("event")
-				};
-				UInt32 count = std::min<UInt32>(maxCount, 3);
-				for (UInt32 i = 0; i < count; i++)
+				for (size_t i = 0; i < ids.size(); i++)
 					devId[i] = ids[i];
 			}
-			*ioDataSize = sizeof(AudioDeviceID) * 3;
+			*ioDataSize = neededSize;
 			return kAudioHardwareNoError;
 		}
 		case kAudioDevicePropertyVolumeDecibelsToScalar:
@@ -135,32 +305,34 @@ AudioHardwareStream* AudioHardwareImplPA::createStream(AudioDeviceIOProc callbac
 
 extern "C" char ***_NSGetArgv(void);
 
+struct PAContextReady
+{
+	std::mutex mutex;
+	std::condition_variable condition;
+	bool finished = false;
+};
+
 static void paContextStateCB(pa_context* c, void* priv)
 {
-	void (^cb)(pa_context*) = (void (^)(pa_context*)) priv;
-
 	pa_context_state_t state = pa_context_get_state(c);
-	if (state == PA_CONTEXT_READY)
-	{
-		// std::cout << "PA_CONTEXT_READY\n";
+	if (state != PA_CONTEXT_READY && state != PA_CONTEXT_FAILED && state != PA_CONTEXT_TERMINATED)
+		return;
 
-		cb(c);
-		Block_release(cb);
-
-		// FIXME: We won't be notified about later disconnects...
-		pa_context_set_state_callback(c, nullptr, nullptr);
-	}
-	else if (state == PA_CONTEXT_FAILED)
-	{
-		std::cerr << "PulseAudio error: PA_CONTEXT_FAILED: " << pa_strerror(pa_context_errno(c)) << "\n";
-
-		cb(nullptr);
-		Block_release(cb);
-		pa_context_set_state_callback(c, nullptr, nullptr);
-	}
+	PAContextReady* ready = static_cast<PAContextReady*>(priv);
+	std::lock_guard<std::mutex> lock(ready->mutex);
+	ready->finished = true;
+	ready->condition.notify_one();
 }
 
-static const char* appNameFromExecutable()
+static std::string cfStringToUTF8(CFStringRef str)
+{
+	char buffer[256];
+	if (str && CFStringGetCString(str, buffer, sizeof(buffer), kCFStringEncodingUTF8))
+		return buffer;
+	return std::string();
+}
+
+static std::string appNameFromExecutable()
 {
 	const char* name = (*_NSGetArgv())[0];
 	const char* p = std::strrchr(name, '/');
@@ -172,312 +344,101 @@ static const char* appNameFromExecutable()
 
 void AudioHardwareImplPA::getPAContext(void (^cb)(pa_context*))
 {
-	// TODO: destruction
-	static std::mutex mutex;
+	// Connects once, waiting for readiness, so that the callback always runs on the
+	// PulseAudio queue with a context that is ready for use (or nullptr).
+	std::unique_lock<std::mutex> creationLock(m_contextMutex);
 
 	if (m_context == nullptr)
 	{
-		std::unique_lock<std::mutex> l(mutex);
+		std::string appname = appNameFromExecutable();
+		std::string appid = "org.darlinghq.some-app";
 
-		if (m_context == nullptr)
+		pa_proplist* proplist = pa_proplist_new();
+
+		// Try to find a better application name & id from the bundle
+		CFBundleRef mainBundle = CFBundleGetMainBundle();
+		if (mainBundle)
 		{
-			const char* appname = appNameFromExecutable();
-			const char* appid = "org.darlinghq.some-app";
+			std::string ident = cfStringToUTF8(CFBundleGetIdentifier(mainBundle));
+			if (!ident.empty())
+				appid = ident;
 
-			pa_proplist* proplist = pa_proplist_new();
+			CFDictionaryRef infoDict = CFBundleGetLocalInfoDictionary(mainBundle);
+			if (!infoDict)
+				infoDict = CFBundleGetInfoDictionary(mainBundle);
 
-			// Try to find a better application name & id from the bundle
-			CFBundleRef mainBundle = CFBundleGetMainBundle();
-			if (mainBundle)
+			if (infoDict)
 			{
-				CFStringRef ident = CFBundleGetIdentifier(mainBundle);
-				if (ident)
-					appid = CFStringGetCStringPtr(ident, kCFStringEncodingUTF8);
+				CFStringRef name = (CFStringRef) CFDictionaryGetValue(infoDict, CFSTR("CFBundleDisplayName"));
+				if (!name)
+					name = (CFStringRef) CFDictionaryGetValue(infoDict, CFSTR("CFBundleName"));
 
-				CFDictionaryRef infoDict = CFBundleGetLocalInfoDictionary(mainBundle);
-				if (!infoDict)
-					infoDict = CFBundleGetInfoDictionary(mainBundle);
-				
-				if (infoDict)
-				{
-					CFStringRef name = (CFStringRef) CFDictionaryGetValue(infoDict, CFSTR("CFBundleDisplayName"));
-					if (!name)
-						name = (CFStringRef) CFDictionaryGetValue(infoDict, CFSTR("CFBundleName"));
-					if (name)
-						appname = CFStringGetCStringPtr(name, kCFStringEncodingUTF8);
-				}
+				std::string bundleName = cfStringToUTF8(name);
+				if (!bundleName.empty())
+					appname = bundleName;
 			}
+		}
 
-			pa_proplist_sets(proplist, PA_PROP_APPLICATION_NAME, appname);
-			pa_proplist_sets(proplist, PA_PROP_APPLICATION_ID, appid);
-			if (m_paRole)
-				pa_proplist_sets(proplist, PA_PROP_MEDIA_ROLE, m_paRole);
-			// pa_proplist_sets(proplist, PA_PROP_APPLICATION_ICON_NAME, "icon-name");
-			// pa_proplist_sets(proplist, PA_PROP_MEDIA_ROLE, "game");
+		pa_proplist_sets(proplist, PA_PROP_APPLICATION_NAME, appname.c_str());
+		pa_proplist_sets(proplist, PA_PROP_APPLICATION_ID, appid.c_str());
+		if (m_paRole)
+			pa_proplist_sets(proplist, PA_PROP_MEDIA_ROLE, m_paRole);
 
-			m_loop.reset(new PADispatchMainLoop);
+		m_loop.reset(new PADispatchMainLoop);
 
-			m_context = pa_context_new_with_proplist(m_loop->getAPI(), appname, proplist);
-			pa_proplist_free(proplist);
+		m_context = pa_context_new_with_proplist(m_loop->getAPI(), appname.c_str(), proplist);
+		pa_proplist_free(proplist);
 
-			if (!m_context)
+		if (!m_context)
+		{
+			m_loop.reset();
+			cb(nullptr);
+			return;
+		}
+
+		PAContextReady ready;
+		pa_context_set_state_callback(m_context, paContextStateCB, &ready);
+
+		int connected = pa_context_connect(m_context, nullptr, PA_CONTEXT_NOFLAGS, nullptr);
+		if (connected < 0)
+			std::cerr << "pa_context_connect() returned an error\n";
+
+		m_loop->resume();
+
+		if (connected >= 0)
+		{
+			std::unique_lock<std::mutex> lock(ready.mutex);
+			ready.condition.wait_for(lock, std::chrono::seconds(10), [&]{ return ready.finished; });
+		}
+
+		// `ready` is about to go out of scope.
+		__block bool isReady = false;
+		m_loop->sync(^{
+			pa_context_set_state_callback(m_context, nullptr, nullptr);
+			isReady = pa_context_get_state(m_context) == PA_CONTEXT_READY;
+			if (!isReady)
 			{
-				cb(nullptr);
-				return;
+				pa_context_disconnect(m_context);
+				pa_context_unref(m_context);
 			}
+		});
 
-			pa_context_set_state_callback(m_context, paContextStateCB, Block_copy(cb));
-
-			// Ensure PULSE_COOKIE is set so wrapped ELF libpulse can find the host cookie
-			if (!getenv("PULSE_COOKIE"))
-			{
-				const char* cookieHomes[] = {
-					getenv("HOME"),
-					getenv("TERMUX__HOME"),
-					getenv("TERMUX_HOME")
-				};
-				for (size_t i = 0; i < sizeof(cookieHomes)/sizeof(cookieHomes[0]); ++i)
-				{
-					const char* ch = cookieHomes[i];
-					if (!ch || !ch[0]) continue;
-					char cookieHostPath[512];
-					char cookieContainerPath[512];
-					snprintf(cookieHostPath, sizeof(cookieHostPath), "%s/.config/pulse/cookie", ch);
-					snprintf(cookieContainerPath, sizeof(cookieContainerPath), "/Volumes/SystemRoot%s", cookieHostPath);
-					if (access(cookieContainerPath, R_OK) == 0 || access(cookieHostPath, R_OK) == 0)
-					{
-						setenv("PULSE_COOKIE", cookieHostPath, 0);
-						break;
-					}
-				}
-
-				if (!getenv("PULSE_COOKIE"))
-				{
-					const char* user = getenv("USER");
-					if (user && user[0])
-					{
-						char cookieHostPath[512];
-						char cookieContainerPath[512];
-						snprintf(cookieHostPath, sizeof(cookieHostPath), "/home/%s/.config/pulse/cookie", user);
-						snprintf(cookieContainerPath, sizeof(cookieContainerPath), "/Volumes/SystemRoot%s", cookieHostPath);
-						if (access(cookieContainerPath, R_OK) == 0 || access(cookieHostPath, R_OK) == 0)
-						{
-							setenv("PULSE_COOKIE", cookieHostPath, 0);
-						}
-					}
-				}
-			}
-
-			const char* server = getenv("PULSE_SERVER");
-			char serverBuf[512] = {0};
-			if (!server)
-			{
-				uid_t uid = getuid();
-				char hostSocketPath[512];
-
-				// 1. Standard Linux desktop (PipeWire / PulseAudio via systemd /run/user/<UID>)
-				snprintf(hostSocketPath, sizeof(hostSocketPath), "/Volumes/SystemRoot/run/user/%u/pulse/native", uid);
-				if (access(hostSocketPath, R_OK | W_OK) == 0)
-				{
-					snprintf(serverBuf, sizeof(serverBuf), "/run/user/%u/pulse/native", uid);
-					server = serverBuf;
-				}
-
-				// 2. Termux / Android dynamic UNIX socket detection
-				if (!server)
-				{
-					const char* activePrefix = getenv("PREFIX");
-					if (!activePrefix || !activePrefix[0])
-						activePrefix = getenv("TERMUX__PREFIX");
-					if (!activePrefix || !activePrefix[0])
-						activePrefix = getenv("TERMUX_PREFIX");
-#ifdef INSTALL_PREFIX
-					if (!activePrefix || !activePrefix[0])
-						activePrefix = INSTALL_PREFIX;
-#endif
-
-					const char* activeHome = getenv("HOME");
-					if (!activeHome || !activeHome[0])
-						activeHome = getenv("TERMUX__HOME");
-					if (!activeHome || !activeHome[0])
-						activeHome = getenv("TERMUX_HOME");
-
-					char derivedHome[512] = {0};
-					if ((!activeHome || !activeHome[0]) && activePrefix && activePrefix[0])
-					{
-						snprintf(derivedHome, sizeof(derivedHome), "%s/../home", activePrefix);
-						activeHome = derivedHome;
-					}
-
-					const char* activeTmp = getenv("TMPDIR");
-					char derivedTmp[512] = {0};
-					if ((!activeTmp || !activeTmp[0]) && activePrefix && activePrefix[0])
-					{
-						snprintf(derivedTmp, sizeof(derivedTmp), "%s/tmp", activePrefix);
-						activeTmp = derivedTmp;
-					}
-
-					// 2a. Check ~/.config/pulse/*-runtime symlink (machine-id-runtime -> $TMPDIR/pulse-XXXXXX)
-					if (activeHome && activeHome[0])
-					{
-						const char* configPrefixes[] = { "", "/Volumes/SystemRoot" };
-						for (size_t p = 0; p < sizeof(configPrefixes) / sizeof(configPrefixes[0]) && !server; ++p)
-						{
-							char pulseConfigDir[512];
-							snprintf(pulseConfigDir, sizeof(pulseConfigDir), "%s%s/.config/pulse", configPrefixes[p], activeHome);
-							DIR* pdir = opendir(pulseConfigDir);
-							if (pdir)
-							{
-								struct dirent* ent;
-								while ((ent = readdir(pdir)) != NULL)
-								{
-									const char* rt = strstr(ent->d_name, "-runtime");
-									if (rt && strcmp(rt, "-runtime") == 0)
-									{
-										char linkPath[512];
-										snprintf(linkPath, sizeof(linkPath), "%s/%s", pulseConfigDir, ent->d_name);
-										char target[512];
-										ssize_t len = readlink(linkPath, target, sizeof(target) - 1);
-										if (len > 0)
-										{
-											target[len] = '\0';
-											char directNative[512];
-											snprintf(directNative, sizeof(directNative), "%s/native", target);
-											if (access(directNative, R_OK | W_OK) == 0)
-											{
-												snprintf(serverBuf, sizeof(serverBuf), "unix:%s", directNative);
-												server = serverBuf;
-												break;
-											}
-											char rootNative[512];
-											snprintf(rootNative, sizeof(rootNative), "/Volumes/SystemRoot%s/native", target);
-											if (access(rootNative, R_OK | W_OK) == 0)
-											{
-												snprintf(serverBuf, sizeof(serverBuf), "unix:%s", rootNative);
-												server = serverBuf;
-												break;
-											}
-										}
-									}
-								}
-								closedir(pdir);
-							}
-						}
-					}
-
-					// 2b. Scan tmp directories for active pulse-* subdirectories
-					if (!server)
-					{
-						char rootActiveTmp[512] = {0};
-						if (activeTmp && activeTmp[0])
-							snprintf(rootActiveTmp, sizeof(rootActiveTmp), "/Volumes/SystemRoot%s", activeTmp);
-
-						const char* tmpCandidates[] = {
-							activeTmp,
-							rootActiveTmp[0] ? rootActiveTmp : nullptr,
-							"/tmp",
-							"/Volumes/SystemRoot/tmp"
-						};
-
-						for (size_t i = 0; i < sizeof(tmpCandidates) / sizeof(tmpCandidates[0]) && !server; ++i)
-						{
-							const char* searchDir = tmpCandidates[i];
-							if (!searchDir || !searchDir[0])
-								continue;
-
-							DIR* tdir = opendir(searchDir);
-							if (!tdir)
-								continue;
-
-							struct dirent* ent;
-							while ((ent = readdir(tdir)) != NULL)
-							{
-								if (strncmp(ent->d_name, "pulse-", 6) == 0)
-								{
-									char checkNative[512];
-									snprintf(checkNative, sizeof(checkNative), "%s/%s/native", searchDir, ent->d_name);
-									if (access(checkNative, R_OK | W_OK) == 0)
-									{
-										snprintf(serverBuf, sizeof(serverBuf), "unix:%s", checkNative);
-										server = serverBuf;
-										break;
-									}
-								}
-							}
-							closedir(tdir);
-						}
-					}
-
-					// 2c. Static socket path fallback ($activePrefix/var/run/pulse/native)
-					if (!server && activePrefix && activePrefix[0])
-					{
-						char staticPath[512];
-						char rootStaticPath[512];
-						snprintf(staticPath, sizeof(staticPath), "%s/var/run/pulse/native", activePrefix);
-						snprintf(rootStaticPath, sizeof(rootStaticPath), "/Volumes/SystemRoot%s/var/run/pulse/native", activePrefix);
-
-						const char* staticCandidates[] = {
-							staticPath,
-							rootStaticPath
-						};
-						for (size_t i = 0; i < sizeof(staticCandidates) / sizeof(staticCandidates[0]); ++i)
-						{
-							if (access(staticCandidates[i], R_OK | W_OK) == 0)
-							{
-								snprintf(serverBuf, sizeof(serverBuf), "unix:%s", staticCandidates[i]);
-								server = serverBuf;
-								break;
-							}
-						}
-					}
-				}
-
-				// 3. Local /run fallback
-				if (!server)
-				{
-					snprintf(serverBuf, sizeof(serverBuf), "/run/user/%u/pulse/native", uid);
-					if (access(serverBuf, R_OK | W_OK) == 0)
-					{
-						server = serverBuf;
-					}
-				}
-
-				// 4. TCP fallback (standard in Termux, WSL, Docker, where PulseAudio listens on 127.0.0.1:4713)
-				if (!server)
-				{
-					int fd = socket(AF_INET, SOCK_STREAM, 0);
-					if (fd >= 0)
-					{
-						struct timeval tv = {0, 50000}; // 50ms timeout
-						setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
-						setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
-						struct sockaddr_in sa;
-						memset(&sa, 0, sizeof(sa));
-						sa.sin_family = AF_INET;
-						sa.sin_port = htons(4713);
-						sa.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-						if (connect(fd, (struct sockaddr*)&sa, sizeof(sa)) == 0)
-						{
-							server = "tcp:127.0.0.1:4713";
-						}
-						close(fd);
-					}
-				}
-			}
-
-			if (pa_context_connect(m_context, server, PA_CONTEXT_NOFLAGS, nullptr) < 0)
-			{
-				std::cerr << "pa_context_connect() returned an error: " << pa_strerror(pa_context_errno(m_context)) << "\n";
-				pa_context_set_state_callback(m_context, nullptr, nullptr);
-				cb(nullptr);
-				return;
-			}
-
-			m_loop->resume();
+		if (!isReady)
+		{
+			// Leave nothing behind so that the next call tries to connect again.
+			std::cerr << "PulseAudio error: could not connect to the server\n";
+			m_context = nullptr;
+			m_loop.reset();
+			cb(nullptr);
+			return;
 		}
 	}
-	else
-		cb(m_context);
+
+	creationLock.unlock();
+
+	m_loop->sync(^{
+		cb(pa_context_get_state(m_context) == PA_CONTEXT_READY ? m_context : nullptr);
+	});
 }
 
 pa_sample_spec AudioHardwareImplPA::paSampleSpecForASBD(const AudioStreamBasicDescription& asbd, bool* convertSignedUnsigned)
@@ -540,4 +501,189 @@ bool AudioHardwareImplPA::validateFormat(const AudioStreamBasicDescription* asbd
 {
 	pa_sample_spec spec = paSampleSpecForASBD(*asbd);
 	return pa_sample_spec_valid(&spec);
+}
+
+PADeviceRegistry& AudioHardwareImplPA::registry()
+{
+	// +100 so dynamically discovered devices never collide with the 4 fixed
+	// IDs (0..3: system object, default-output, default-input, event-output).
+	static PADeviceRegistry& reg = *new PADeviceRegistry(kAudioObjectSystemObject + 100);
+	return reg;
+}
+
+std::vector<AudioObjectID> AudioHardwareImplPA::allDeviceIds() const
+{
+	// PADeviceRegistry stays independent of CoreAudio headers and uses plain
+	// uint32_t; AudioObjectID is not necessarily the same type on this target
+	// (e.g. it can be `unsigned long`), so this can't be a bare return.
+	std::vector<uint32_t> ids = registry().allIds();
+	return std::vector<AudioObjectID>(ids.begin(), ids.end());
+}
+
+// Trampolines: PulseAudio's info-list/subscribe callbacks are plain C function
+// pointers, not blocks, so (as with paContextStateCB above) we Block_copy() the
+// block into the opaque userdata pointer and have a small static function
+// forward the call.
+static void paSinkInfoListCB(pa_context* c, const pa_sink_info* i, int eol, void* userdata)
+{
+	void (^cb)(const pa_sink_info*, int) = (void (^)(const pa_sink_info*, int)) userdata;
+	cb(i, eol);
+	if (eol)
+		Block_release(cb);
+}
+
+static void paSourceInfoListCB(pa_context* c, const pa_source_info* i, int eol, void* userdata)
+{
+	void (^cb)(const pa_source_info*, int) = (void (^)(const pa_source_info*, int)) userdata;
+	cb(i, eol);
+	if (eol)
+		Block_release(cb);
+}
+
+static void paSubscribeCB(pa_context* c, pa_subscription_event_type_t t, uint32_t idx, void* userdata)
+{
+	AudioHardwareImplPA* self = static_cast<AudioHardwareImplPA*>(userdata);
+	unsigned facility = t & PA_SUBSCRIPTION_EVENT_FACILITY_MASK;
+	unsigned type = t & PA_SUBSCRIPTION_EVENT_TYPE_MASK;
+
+	// The list of devices changes when a device appears or disappears. PulseAudio also reports
+	// "change" for a sink or source whose state, volume or mute changed, which happens whenever a
+	// stream starts or stops; that leaves the list as it was, and announcing it makes applications
+	// that rebuild their output on a device list change restart it again and again.
+	if ((facility == PA_SUBSCRIPTION_EVENT_SINK || facility == PA_SUBSCRIPTION_EVENT_SOURCE) &&
+		(type == PA_SUBSCRIPTION_EVENT_NEW || type == PA_SUBSCRIPTION_EVENT_REMOVE))
+	{
+		// We're being called from within PADispatchMainLoop's GCD queue here
+		// (the same queue refreshDeviceList() needs to wait on), so calling
+		// refreshDeviceList() directly would deadlock. Hand it off to a
+		// different queue instead.
+		dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+			self->refreshDeviceList();
+			self->notifyPropertyChanged(kAudioHardwarePropertyDevices);
+		});
+	}
+	else if (facility == PA_SUBSCRIPTION_EVENT_SERVER)
+	{
+		dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+			self->notifyPropertyChanged(kAudioHardwarePropertyDefaultOutputDevice);
+			self->notifyPropertyChanged(kAudioHardwarePropertyDefaultInputDevice);
+		});
+	}
+}
+
+void AudioHardwareImplPA::refreshDeviceList()
+{
+	// Clients and PulseAudio events can both trigger a refresh, and the registry
+	// tracks a single refresh at a time.
+	static std::mutex* refreshMutex = new std::mutex();
+	std::lock_guard<std::mutex> refreshLock(*refreshMutex);
+
+	dispatch_semaphore_t sem = dispatch_semaphore_create(0);
+
+	registry().beginRefresh();
+
+	getPAContext(^(pa_context* context) {
+		if (!context)
+		{
+			dispatch_semaphore_signal(sem);
+			return;
+		}
+
+		// Subscribe to sink/source changes once so the device list stays
+		// current without requiring callers to re-query. Only ever meaningful
+		// (and only ever reached) on the long-lived system-object instance,
+		// since that's the only instance whose getPropertyData() calls
+		// refreshDeviceList().
+		static bool subscribed = false;
+		if (!subscribed)
+		{
+			subscribed = true;
+
+			pa_context_set_subscribe_callback(context, paSubscribeCB, this);
+
+			pa_operation* opSubscribe = pa_context_subscribe(context,
+				(pa_subscription_mask_t)(PA_SUBSCRIPTION_MASK_SINK | PA_SUBSCRIPTION_MASK_SOURCE | PA_SUBSCRIPTION_MASK_SERVER), nullptr, nullptr);
+			if (opSubscribe)
+				pa_operation_unref(opSubscribe);
+		}
+
+		__block int pendingLists = 2;
+
+		void (^sinkCb)(const pa_sink_info*, int) = Block_copy(^(const pa_sink_info* info, int eol) {
+			if (info)
+			{
+				AudioObjectID devId = registry().idForName(info->name);
+				std::lock_guard<std::mutex> lock(PAGetObjectMapMutex());
+				auto& objects = PAGetObjectMap();
+				if (objects.find(devId) == objects.end())
+					objects.insert(std::make_pair(devId, std::make_unique<AudioHardwareImplPADevice>(devId, info->name, info->description, false)));
+			}
+
+			if (eol && --pendingLists == 0)
+				dispatch_semaphore_signal(sem);
+		});
+
+		pa_operation* opSink = pa_context_get_sink_info_list(context, paSinkInfoListCB, sinkCb);
+		if (opSink)
+			pa_operation_unref(opSink);
+		else
+		{
+			Block_release(sinkCb);
+			if (--pendingLists == 0)
+				dispatch_semaphore_signal(sem);
+		}
+
+		void (^sourceCb)(const pa_source_info*, int) = Block_copy(^(const pa_source_info* info, int eol) {
+			// Real CoreAudio never exposes a monitor-of-sink as an input device.
+			if (info && info->monitor_of_sink == PA_INVALID_INDEX)
+			{
+				AudioObjectID devId = registry().idForName(info->name);
+				std::lock_guard<std::mutex> lock(PAGetObjectMapMutex());
+				auto& objects = PAGetObjectMap();
+				if (objects.find(devId) == objects.end())
+					objects.insert(std::make_pair(devId, std::make_unique<AudioHardwareImplPADevice>(devId, info->name, info->description, true)));
+			}
+
+			if (eol && --pendingLists == 0)
+				dispatch_semaphore_signal(sem);
+		});
+
+		pa_operation* opSource = pa_context_get_source_info_list(context, paSourceInfoListCB, sourceCb);
+		if (opSource)
+			pa_operation_unref(opSource);
+		else
+		{
+			Block_release(sourceCb);
+			if (--pendingLists == 0)
+				dispatch_semaphore_signal(sem);
+		}
+	});
+
+	// PulseAudio drops pending operations without calling back when the connection is lost.
+	// The callbacks may still signal after a timeout, so the semaphore is only released on success.
+	if (dispatch_semaphore_wait(sem, dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC)) == 0)
+		dispatch_release(sem);
+
+	registry().endRefresh();
+
+	// Drop any dynamically-assigned object (id >= kAudioObjectSystemObject + 100)
+	// whose PulseAudio name was released by the refresh above. Clients can be in the
+	// middle of a call on one, so removed objects stay allocated.
+	static auto& removedObjects = *new std::vector<std::unique_ptr<AudioHardwareImpl>>();
+
+	std::vector<uint32_t> live = registry().allIds();
+	std::unordered_set<AudioObjectID> liveSet(live.begin(), live.end());
+
+	std::lock_guard<std::mutex> lock(PAGetObjectMapMutex());
+	auto& objects = PAGetObjectMap();
+	for (auto it = objects.begin(); it != objects.end(); )
+	{
+		if (it->first >= kAudioObjectSystemObject + 100 && !liveSet.count(it->first))
+		{
+			removedObjects.push_back(std::move(it->second));
+			it = objects.erase(it);
+		}
+		else
+			++it;
+	}
 }

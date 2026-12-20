@@ -1,20 +1,43 @@
 cmake_minimum_required(VERSION 3.13)
 
 SET(CMAKE_SYSTEM_NAME Linux)
-if (CMAKE_C_FLAGS MATCHES "android" OR CMAKE_CXX_FLAGS MATCHES "android" OR ANDROID)
-	set(ANDROID TRUE CACHE BOOL "Android target" FORCE)
-endif()
 
-if (NOT DEFINED CMAKE_SYSTEM_PROCESSOR)
 # Detect host architecture before project() since CMAKE_HOST_SYSTEM_PROCESSOR
 # may not be available yet
 execute_process(COMMAND uname -m OUTPUT_VARIABLE _HOST_ARCH OUTPUT_STRIP_TRAILING_WHITESPACE)
-if (_HOST_ARCH MATCHES "aarch64|arm64")
-	SET(CMAKE_SYSTEM_PROCESSOR "aarch64")
+
+# The target defaults to the host. A toolchain file or -DCMAKE_SYSTEM_PROCESSOR
+# may choose another one, which makes this a cross build.
+if (NOT DEFINED CMAKE_SYSTEM_PROCESSOR)
+	if (_HOST_ARCH MATCHES "aarch64|arm64")
+		SET(CMAKE_SYSTEM_PROCESSOR "aarch64")
+	else()
+		SET(CMAKE_SYSTEM_PROCESSOR "x86-64")
+	endif()
+endif()
+
+if (CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")
+	set(_TARGET_ARCH_ARM64 TRUE)
 else()
-	SET(CMAKE_SYSTEM_PROCESSOR "x86-64")
+	set(_TARGET_ARCH_ARM64 FALSE)
 endif()
+if (_HOST_ARCH MATCHES "aarch64|arm64")
+	set(_HOST_ARCH_ARM64 TRUE)
+else()
+	set(_HOST_ARCH_ARM64 FALSE)
 endif()
+
+# CMAKE_CROSSCOMPILING is always true here (CMAKE_SYSTEM_NAME is set above and
+# forced again after project()), so it cannot tell a cross build apart.
+# DARLING_CROSS_BUILD is set when the Linux side of Darling (mldr,
+# darlingserver, the launcher) is built for another architecture than the
+# build machine's, so tools that run during the build must be built separately.
+if (NOT _TARGET_ARCH_ARM64 STREQUAL _HOST_ARCH_ARM64)
+	set(_DARLING_CROSS_DEFAULT ON)
+else()
+	set(_DARLING_CROSS_DEFAULT OFF)
+endif()
+option(DARLING_CROSS_BUILD "Build the build-time tools for the build machine separately" ${_DARLING_CROSS_DEFAULT})
 
 # This allows setting the compiler with -DCMAKE_C_COMPILER when configuring.
 if (NOT DEFINED CMAKE_C_COMPILER)
@@ -80,18 +103,34 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET 11.0 CACHE STRING "The version of macOS we're si
 
 project(darling)
 
+# Most of Darling is built for Darwin. Without this, a toolchain file that sets it to FALSE (as
+# distributions' build tools do) makes custom commands such as `true` resolve to the Darwin
+# executable targets of the same name, which cannot run on the host.
+set(CMAKE_CROSSCOMPILING TRUE)
+
 enable_language(ASM)
+
+# CMake's default ASM rule appends to an existing archive (unlike C/C++), which fails once ranlib has made it fat.
+# Use the same steps as the C/C++ rules instead: delete the archive, then create it anew with `ar qc`
+set(CMAKE_ASM_CREATE_STATIC_LIBRARY
+  "${CMAKE_COMMAND} -E rm -f <TARGET>"
+  # q - Append the object (faster alternative to '-r'. Doesn't check if object already exist).
+  # c - Don't print warning message if archive does not already exist
+  "<CMAKE_AR> qc <TARGET> <LINK_FLAGS> <OBJECTS>"
+  "<CMAKE_RANLIB> <TARGET>")
 
 set(CMAKE_INSTALL_DEFAULT_COMPONENT_NAME "core")
 
 set(CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
 include(clang_version_check)
 include(InstallSymlink)
+include(darling_android)
 include(MacroEnsureOutOfSourceBuild)
 include(dsym)
 include(xcproj)
 include(architecture)
 include(create_symlink)
+include(darling_open_source_sdk)
 
 set(CLANG_RECOMMENDED_MINIMUM_VERSION 11)
 clang_version_check(${CMAKE_C_COMPILER} c ${CLANG_RECOMMENDED_MINIMUM_VERSION})
@@ -133,11 +172,42 @@ if(${CMAKE_C_COMPILER_ID} STREQUAL "Clang" AND ${CMAKE_C_COMPILER_VERSION} VERSI
 	set(IGNORED_WARNINGS "${IGNORED_WARNINGS} -Wno-error=implicit-function-declaration -Wno-error=implicit-int -Wno-error=int-conversion -Wno-error=incompatible-function-pointer-types")
 endif()
 
+# DARLING: clang 22 also makes incompatible-pointer-types an error by default.
+if(${CMAKE_C_COMPILER_ID} STREQUAL "Clang" AND ${CMAKE_C_COMPILER_VERSION} VERSION_GREATER_EQUAL "22")
+	set(IGNORED_WARNINGS "${IGNORED_WARNINGS} -Wno-error=incompatible-pointer-types")
+endif()
+
 SET(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${IGNORED_WARNINGS}")
 SET(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${IGNORED_WARNINGS}")
+
+# newer Clang emits ObjC literals as constant objects (NSConstantArray, etc.) that our Foundation does not provide
+include(CheckCCompilerFlag)
+check_c_compiler_flag(-fno-objc-constant-literals HAS_NO_OBJC_CONSTANT_LITERALS)
+if(HAS_NO_OBJC_CONSTANT_LITERALS)
+	set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fno-objc-constant-literals")
+	set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fno-objc-constant-literals")
+endif()
+
 set(CMAKE_ASM_FLAGS "${CMAKE_ASM_FLAGS} ${ASM_IGNORED_WARNINGS}")
 SET(CMAKE_C_FLAGS_DEBUG "-O0 -ggdb")
 SET(CMAKE_CXX_FLAGS_DEBUG "-O0 -ggdb")
+
+# Without a build type, CMake adds no optimisation or debug info flags at all.
+# Build optimised with debug info unless a build type is chosen explicitly.
+if (NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+	set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING
+		"Choose the type of build: Debug, Release, RelWithDebInfo or MinSizeRel." FORCE)
+endif()
+
+# Darling has always been built with assertions enabled, and the pre-generated
+# JavaScriptCore LLInt headers (LLIntOffsets/*/debug) only match a build where
+# ASSERT_ENABLED is set. Keep the optimisation and debug info flags, but drop
+# the -DNDEBUG that CMake adds to the non-debug build types.
+foreach (lang C CXX ASM)
+	foreach (config RELEASE RELWITHDEBINFO MINSIZEREL)
+		string(REPLACE "-DNDEBUG" "" CMAKE_${lang}_FLAGS_${config} "${CMAKE_${lang}_FLAGS_${config}}")
+	endforeach()
+endforeach()
 
 # prevent object filename conflicts for two source files that differ only in extension (e.g. `object.c` and `object.m`)
 set(CMAKE_C_OUTPUT_EXTENSION ".c.o")
@@ -152,18 +222,69 @@ endif(CMAKE_POSITION_INDEPENDENT_CODE)
 
 enable_language(ASM-ATT)
 
-if (_HOST_ARCH MATCHES "aarch64|arm64")
-	option(TARGET_i386 "Enable i386 slices" OFF)
-	option(TARGET_x86_64 "Enable x86_64 slices" OFF)
-	option(TARGET_ARM64 "Enable arm64 slices" ON)
+# The slices of every Mach-O binary Darling builds, any combination of i386, x86_64 and arm64
+# (see cmake/architecture.cmake). The default is the slices a host of the target's architecture
+# runs: arm64 alone on arm64, i386 and x86_64 on x86-64.
+if (_TARGET_ARCH_ARM64)
+	set(_DARLING_ARCHS_DEFAULT "arm64")
 else()
-	option(TARGET_i386 "Enable i386 slices" ON)
-	option(TARGET_x86_64 "Enable x86_64 slices" ON)
-	option(TARGET_ARM64 "Enable arm64 slices" OFF)
+	set(_DARLING_ARCHS_DEFAULT "i386;x86_64")
 endif()
+set(DARLING_ARCHS "${_DARLING_ARCHS_DEFAULT}" CACHE STRING
+	"Architectures of the Mach-O slices to build, a list of i386, x86_64 and arm64")
+
+# TARGET_i386, TARGET_x86_64 and TARGET_ARM64 used to be the options that chose the slices. When
+# one is given (-DTARGET_ARM64=ON, or a build tree configured before DARLING_ARCHS), it adds that
+# slice to DARLING_ARCHS or removes it, and is then dropped from the cache: generate_architecture()
+# sets the TARGET_* variables from DARLING_ARCHS.
+set(_darling_archs_updated "${DARLING_ARCHS}")
+foreach (_darling_legacy IN ITEMS i386 x86_64 ARM64)
+	get_property(_darling_legacy_set CACHE TARGET_${_darling_legacy} PROPERTY VALUE SET)
+	if (_darling_legacy_set)
+		string(TOLOWER "${_darling_legacy}" _darling_legacy_arch)
+		if (TARGET_${_darling_legacy})
+			list(APPEND _darling_archs_updated ${_darling_legacy_arch})
+		else()
+			list(REMOVE_ITEM _darling_archs_updated ${_darling_legacy_arch})
+		endif()
+		message(DEPRECATION "TARGET_${_darling_legacy} is replaced by DARLING_ARCHS; "
+			"it was applied to DARLING_ARCHS and removed from the cache")
+		unset(TARGET_${_darling_legacy} CACHE)
+	endif()
+endforeach()
+if (_darling_archs_updated)
+	list(REMOVE_DUPLICATES _darling_archs_updated)
+endif()
+if (NOT "${_darling_archs_updated}" STREQUAL "${DARLING_ARCHS}")
+	set(DARLING_ARCHS "${_darling_archs_updated}" CACHE STRING
+		"Architectures of the Mach-O slices to build, a list of i386, x86_64 and arm64" FORCE)
+endif()
+option(DARLING_BUILD_MACHO
+	"Build the Mach-O part of Darling; OFF builds only the parts that run on Linux (install component core_native)" ON)
 option(DEBIAN_PACKAGING "Packaging for Debian" OFF)
 option(ENABLE_TESTS "Install in-prefix unit tests" OFF)
 option(REGENERATE_SDK "Regenerate Header Files For Open Source SDK" OFF)
+option(ADHOC_CODESIGN "Ad-hoc sign every Mach-O image Darling builds" ON)
+
+# Host-side unit tests, run with ctest from the build directory
+enable_testing()
+
+# Tests of the install and packaging scripts; they need no Darling build
+find_package(Python3 QUIET COMPONENTS Interpreter)
+if (Python3_Interpreter_FOUND)
+	add_test(NAME install_symlink
+		COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/install-symlink.py)
+	add_test(NAME android_layout
+		COMMAND ${CMAKE_COMMAND} -P ${CMAKE_SOURCE_DIR}/tests/android-layout.cmake)
+	add_test(NAME architecture
+		COMMAND ${CMAKE_COMMAND} -P ${CMAKE_SOURCE_DIR}/tests/architecture.cmake)
+	add_test(NAME debian_packaging
+		COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/debian-packaging.py)
+	# debian-packaging.py exits with 77 when debhelper is not installed
+	set_tests_properties(debian_packaging PROPERTIES SKIP_RETURN_CODE 77)
+	add_test(NAME target_conditionals
+		COMMAND sh ${CMAKE_SOURCE_DIR}/tests/headers/target-conditionals.sh ${CMAKE_SOURCE_DIR})
+endif()
 
 if (DEBIAN_PACKAGING)
 	set(COMPONENTS_DEFAULT "all")
@@ -223,74 +344,90 @@ cmake_policy(SET CMP0014 NEW)
 
 generate_architecture()
 
+# Optional: builds the Swift SDK overlays in src/external/swift when a Swift toolchain is available
+include(swift_toolchain)
+include(darling_swift)
+
+# Whether this is an Android build; the subdirectories use the result
+darling_host_is_android(DARLING_ANDROID_HOST)
+
 add_subdirectory(src)
+
+verify_sdk_header_include()
 
 install(DIRECTORY DESTINATION libexec/darling/private)
 install(DIRECTORY DESTINATION libexec/darling/private/etc)
 install(DIRECTORY DESTINATION libexec/darling/private/var)
+install(DIRECTORY DESTINATION libexec/darling/private/tmp)
 InstallSymlink(private/etc ${CMAKE_INSTALL_PREFIX}/libexec/darling/etc)
 InstallSymlink(private/var ${CMAKE_INSTALL_PREFIX}/libexec/darling/var)
 
-install(FILES etc/resolv.conf
-	DESTINATION libexec/darling/private/etc)
-InstallSymlink(../Volumes/SystemRoot/etc/machine-id ${CMAKE_INSTALL_PREFIX}/libexec/darling/private/etc/machine-id)
-InstallSymlink(../Volumes/SystemRoot/etc/nsswitch.conf ${CMAKE_INSTALL_PREFIX}/libexec/darling/private/etc/nsswitch.conf)
+# Follow the host's resolver configuration, so that local DNS stubs and
+# network changes apply in the guest. A copy edited inside a prefix stays
+# in the prefix's own layer and takes precedence over this link.
+InstallSymlink(/Volumes/SystemRoot/etc/resolv.conf ${CMAKE_INSTALL_PREFIX}/libexec/darling/private/etc/resolv.conf)
+InstallSymlink(/Volumes/SystemRoot/etc/machine-id ${CMAKE_INSTALL_PREFIX}/libexec/darling/private/etc/machine-id)
+InstallSymlink(/Volumes/SystemRoot/etc/nsswitch.conf ${CMAKE_INSTALL_PREFIX}/libexec/darling/private/etc/nsswitch.conf)
+
+# The data volume of a macOS system holds the user's files. Here it is the same
+# tree as the root, so paths under /System/Volumes/Data resolve as expected.
+InstallSymlink(../.. ${CMAKE_INSTALL_PREFIX}/libexec/darling/System/Volumes/Data)
 
 install(DIRECTORY DESTINATION libexec/darling/Volumes)
 install(DIRECTORY DESTINATION libexec/darling/Volumes/SystemRoot)
-InstallSymlink(.. ${CMAKE_INSTALL_PREFIX}/libexec/darling/Volumes/DarlingEmulatedDrive)
+InstallSymlink(/ ${CMAKE_INSTALL_PREFIX}/libexec/darling/Volumes/DarlingEmulatedDrive)
 
 install(DIRECTORY DESTINATION libexec/darling/proc)
 
 install(DIRECTORY DESTINATION libexec/darling/var/root)
 install(DIRECTORY DESTINATION libexec/darling/var/run)
-InstallSymlink(../../dev/log ${CMAKE_INSTALL_PREFIX}/libexec/darling/var/run/syslog)
+InstallSymlink(/dev/log ${CMAKE_INSTALL_PREFIX}/libexec/darling/var/run/syslog)
 
 install(DIRECTORY DESTINATION libexec/darling/usr)
 install(DIRECTORY DESTINATION libexec/darling/usr/local)
 install(DIRECTORY DESTINATION libexec/darling/usr/local/share)
 
-InstallSymlink(Volumes/SystemRoot/dev ${CMAKE_INSTALL_PREFIX}/libexec/darling/dev)
+InstallSymlink(/Volumes/SystemRoot/dev ${CMAKE_INSTALL_PREFIX}/libexec/darling/dev)
 InstallSymlink(private/tmp ${CMAKE_INSTALL_PREFIX}/libexec/darling/tmp)
-InstallSymlink(bash ${CMAKE_INSTALL_PREFIX}/libexec/darling/bin/sh)
-if (ANDROID OR DEFINED ENV{TERMUX_PREFIX} OR DEFINED ENV{TERMUX_VERSION} OR EXISTS "/data/data")
-	set(TMP_TERMUX_PREFIX "")
-	if (DEFINED ENV{TERMUX_PREFIX})
-		set(TMP_TERMUX_PREFIX "$ENV{TERMUX_PREFIX}")
-	elseif (DEFINED ENV{PREFIX})
-		set(TMP_TERMUX_PREFIX "$ENV{PREFIX}")
-	elseif (DEFINED CMAKE_INSTALL_PREFIX AND NOT "${CMAKE_INSTALL_PREFIX}" STREQUAL "/usr")
-		set(TMP_TERMUX_PREFIX "${CMAKE_INSTALL_PREFIX}")
-	endif()
 
-	if (NOT "${TMP_TERMUX_PREFIX}" STREQUAL "")
-		InstallSymlink(../Volumes/SystemRoot${TMP_TERMUX_PREFIX}/tmp ${CMAKE_INSTALL_PREFIX}/libexec/darling/private/tmp)
-		if ("${TMP_TERMUX_PREFIX}" MATCHES "^/([^/]+)")
-			set(HOST_ROOT_SEGMENT "${CMAKE_MATCH_1}")
-			if (NOT "${HOST_ROOT_SEGMENT}" MATCHES "^(usr|bin|sbin|etc|var|dev|proc|System|Library|Volumes|Applications|Users|tmp|private)$")
-				InstallSymlink(Volumes/SystemRoot/${HOST_ROOT_SEGMENT} ${CMAKE_INSTALL_PREFIX}/libexec/darling/${HOST_ROOT_SEGMENT})
-			endif()
-		endif()
-	else()
-		InstallSymlink(../Volumes/SystemRoot/tmp ${CMAKE_INSTALL_PREFIX}/libexec/darling/private/tmp)
+# An Android host has no /tmp and an application's temporary directory differs per application (its
+# cache directory; $PREFIX/tmp under Termux). The guest's /private/tmp therefore stays a directory in the
+# image, and the launcher links it to the host's temporary directory when it starts (see
+# src/startup/launcher-tmp.c): TMPDIR as the launcher was started with it, or DARLING_ANDROID_TMPDIR.
+set(DARLING_ANDROID_TMPDIR "" CACHE PATH "Android builds: host directory to use as the guest's /private/tmp when TMPDIR is not usable")
+if (DARLING_ANDROID_HOST)
+	# Host paths of the installation (/data/... on Android) resolve in the guest through a link named
+	# like the host's first path component.
+	darling_host_root_segment("${CMAKE_INSTALL_PREFIX}" DARLING_ANDROID_HOST_ROOT_SEGMENT)
+	if (NOT DARLING_ANDROID_HOST_ROOT_SEGMENT STREQUAL "")
+		InstallSymlink(/Volumes/SystemRoot/${DARLING_ANDROID_HOST_ROOT_SEGMENT} ${CMAKE_INSTALL_PREFIX}/libexec/darling/${DARLING_ANDROID_HOST_ROOT_SEGMENT})
 	endif()
-else()
-	InstallSymlink(../Volumes/SystemRoot/tmp ${CMAKE_INSTALL_PREFIX}/libexec/darling/private/tmp)
 endif()
 
-InstallSymlink(../../proc/self/mounts ${CMAKE_INSTALL_PREFIX}/libexec/darling/private/etc/mtab)
+InstallSymlink(/proc/self/mounts ${CMAKE_INSTALL_PREFIX}/libexec/darling/private/etc/mtab)
 #InstallSymlink(/Volumes/SystemRoot/etc/passwd ${CMAKE_INSTALL_PREFIX}/libexec/darling/private/etc/passwd)
 #InstallSymlink(/Volumes/SystemRoot/etc/group ${CMAKE_INSTALL_PREFIX}/libexec/darling/private/etc/group)
-InstallSymlink(../Volumes/SystemRoot/etc/localtime ${CMAKE_INSTALL_PREFIX}/libexec/darling/private/etc/localtime)
+InstallSymlink(/Volumes/SystemRoot/etc/localtime ${CMAKE_INSTALL_PREFIX}/libexec/darling/private/etc/localtime)
 
-InstallSymlink(../../Volumes/SystemRoot/usr/share/zoneinfo ${CMAKE_INSTALL_PREFIX}/libexec/darling/usr/share/zoneinfo)
+InstallSymlink(/Volumes/SystemRoot/usr/share/zoneinfo ${CMAKE_INSTALL_PREFIX}/libexec/darling/usr/share/zoneinfo)
+# macOS 10.13 and later keep the zone files in /var/db/timezone/zoneinfo, which
+# libc and applications that read zone files themselves open. Point it at the
+# zone directory above, so every reader finds the same data.
+InstallSymlink(/usr/share/zoneinfo ${CMAKE_INSTALL_PREFIX}/libexec/darling/private/var/db/timezone/zoneinfo)
 
 install(DIRECTORY DESTINATION libexec/darling/Library/Preferences)
 
-# TODO: re-enable when shutdown-user.sh is ported and supported on ARM64 / non-root
-# if(NOT DEBIAN_PACKAGING)
-# 	install(CODE "execute_process(COMMAND bash ${DARLING_TOP_DIRECTORY}/tools/shutdown-user.sh)")
-# endif(NOT DEBIAN_PACKAGING)
+if(NOT DEBIAN_PACKAGING)
+	# only for direct installs; staged (DESTDIR) installs are packaging and must not touch running instances
+	# a container left running would keep using the files being replaced
+	install(CODE "if (\"\$ENV{DESTDIR}\" STREQUAL \"\")
+		execute_process(COMMAND bash \"${DARLING_TOP_DIRECTORY}/tools/shutdown-user.sh\" \"${CMAKE_INSTALL_PREFIX}\"
+			RESULT_VARIABLE DARLING_SHUTDOWN_RESULT)
+		if (NOT DARLING_SHUTDOWN_RESULT STREQUAL \"0\")
+			message(FATAL_ERROR \"Running Darling containers could not be shut down; installation stopped\")
+		endif()
+	endif()")
+endif(NOT DEBIAN_PACKAGING)
 
 add_custom_target(uninstall
 	COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/tools/uninstall
