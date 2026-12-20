@@ -19,6 +19,23 @@
 
 #include <Foundation/Foundation.h>
 
-@interface WKWebViewConfiguration : NSObject
+@class WKUserContentController;
+@class DWBWebViewPreferences;
+
+@interface WKWebViewConfiguration : NSObject <NSCopying> {
+@public
+	WKUserContentController *_userContentController;
+	DWBWebViewPreferences *_preferences;
+	NSUInteger _mediaTypesRequiringUserAction;
+	BOOL _allowsInlineMediaPlayback;
+	BOOL _mediaPlaybackRequiresUserGesture;
+	NSString *_applicationNameForUserAgent;
+	NSString *_userAgent;
+}
+
+@property (nonatomic, retain) WKUserContentController *userContentController;
+@property (nonatomic, copy) NSString *applicationNameForUserAgent;
+@property (nonatomic) BOOL allowsInlineMediaPlayback;
+@property (nonatomic) BOOL mediaPlaybackRequiresUserGesture;
 
 @end

@@ -15,6 +15,13 @@ OSErr NewTSMDocument(short a, InterfaceTypeList b, TSMDocumentID * c, long d);
 
 OSErr UseInputWindow(TSMDocumentID a, Boolean b);
 
+UInt32 TSMGetDeadKeyState(void);
+void TSMSetDeadKeyState(UInt32 state);
+OSStatus TSMProcessRawKeyCode(EventRef event);
+
+OSStatus TSMSetDocumentProperty(TSMDocumentID docID, OSType propertyTag, UInt32 propertySize, const void *propertyData);
+OSStatus TSMRemoveDocumentProperty(TSMDocumentID docID, OSType propertyTag);
+
 #ifdef __cplusplus
 }
 #endif
