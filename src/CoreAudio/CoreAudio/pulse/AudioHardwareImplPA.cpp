@@ -20,9 +20,10 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include "AudioHardwareImplPA.h"
 #include "../stub.h"
 #include "AudioHardwareStreamPA.h"
-#include "PADispatchMainLoop.h"
+#include "PAThreadedMainLoop.h"
 #include <CoreFoundation/CFBundle.h>
 #include <CoreFoundation/CFString.h>
+#include <CoreFoundation/CFRunLoop.h>
 #include <iostream>
 #include <mutex>
 #include <thread>
@@ -32,6 +33,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
+#include <poll.h>
 #include <sys/time.h>
 #include <dirent.h>
 
@@ -45,13 +47,18 @@ AudioHardwareImplPA::AudioHardwareImplPA(AudioObjectID myId, const char* paRole)
 
 AudioHardwareImplPA::~AudioHardwareImplPA()
 {
-	if (m_context)
+	if (m_loop)
 	{
-		pa_context_disconnect(m_context);
-		pa_context_unref(m_context);
-		m_context = nullptr;
+		m_loop->lock();
+		if (m_context)
+		{
+			pa_context_disconnect(m_context);
+			pa_context_unref(m_context);
+			m_context = nullptr;
+		}
+		m_loop->unlock();
+		m_loop.reset();
 	}
-	m_loop.reset();
 }
 
 OSStatus AudioHardwareImplPA::getPropertyData(const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize,
@@ -116,6 +123,15 @@ OSStatus AudioHardwareImplPA::getPropertyData(const AudioObjectPropertyAddress* 
 			*ioDataSize = sizeof(Float32);
 			return kAudioHardwareNoError;
 		}
+		case kAudioHardwarePropertyRunLoop:
+		{
+			if (CFRunLoopRef* rl = static_cast<CFRunLoopRef*>(outData); rl && *ioDataSize >= sizeof(CFRunLoopRef))
+			{
+				*rl = nullptr;
+			}
+			*ioDataSize = sizeof(CFRunLoopRef);
+			return kAudioHardwareNoError;
+		}
 	}
 
 	return AudioHardwareImpl::getPropertyData(inAddress, inQualifierDataSize, inQualifierData, ioDataSize, outData);
@@ -124,6 +140,8 @@ OSStatus AudioHardwareImplPA::getPropertyData(const AudioObjectPropertyAddress* 
 OSStatus AudioHardwareImplPA::setPropertyData(const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize,
 	const void* inQualifierData, UInt32 inDataSize, const void* inData)
 {
+	if (inAddress->mSelector == kAudioHardwarePropertyRunLoop)
+		return kAudioHardwareNoError;
 	return AudioHardwareImpl::setPropertyData(inAddress, inQualifierDataSize, inQualifierData, inDataSize, inData);
 }
 
@@ -137,26 +155,11 @@ extern "C" char ***_NSGetArgv(void);
 
 static void paContextStateCB(pa_context* c, void* priv)
 {
-	void (^cb)(pa_context*) = (void (^)(pa_context*)) priv;
-
+	PAThreadedMainLoop* loop = static_cast<PAThreadedMainLoop*>(priv);
 	pa_context_state_t state = pa_context_get_state(c);
-	if (state == PA_CONTEXT_READY)
+	if (state == PA_CONTEXT_READY || state == PA_CONTEXT_FAILED || state == PA_CONTEXT_TERMINATED)
 	{
-		// std::cout << "PA_CONTEXT_READY\n";
-
-		cb(c);
-		Block_release(cb);
-
-		// FIXME: We won't be notified about later disconnects...
-		pa_context_set_state_callback(c, nullptr, nullptr);
-	}
-	else if (state == PA_CONTEXT_FAILED)
-	{
-		std::cerr << "PulseAudio error: PA_CONTEXT_FAILED: " << pa_strerror(pa_context_errno(c)) << "\n";
-
-		cb(nullptr);
-		Block_release(cb);
-		pa_context_set_state_callback(c, nullptr, nullptr);
+		loop->signal(0);
 	}
 }
 
@@ -215,58 +218,27 @@ void AudioHardwareImplPA::getPAContext(void (^cb)(pa_context*))
 			// pa_proplist_sets(proplist, PA_PROP_APPLICATION_ICON_NAME, "icon-name");
 			// pa_proplist_sets(proplist, PA_PROP_MEDIA_ROLE, "game");
 
-			m_loop.reset(new PADispatchMainLoop);
+			m_loop.reset(new PAThreadedMainLoop);
+			if (!m_loop->get())
+			{
+				cb(nullptr);
+				return;
+			}
+
+			m_loop->lock();
 
 			m_context = pa_context_new_with_proplist(m_loop->getAPI(), appname, proplist);
 			pa_proplist_free(proplist);
 
 			if (!m_context)
 			{
+				m_loop->unlock();
+				m_loop.reset();
 				cb(nullptr);
 				return;
 			}
 
-			pa_context_set_state_callback(m_context, paContextStateCB, Block_copy(cb));
-
-			// Ensure PULSE_COOKIE is set so wrapped ELF libpulse can find the host cookie
-			if (!getenv("PULSE_COOKIE"))
-			{
-				const char* cookieHomes[] = {
-					getenv("HOME"),
-					getenv("TERMUX__HOME"),
-					getenv("TERMUX_HOME")
-				};
-				for (size_t i = 0; i < sizeof(cookieHomes)/sizeof(cookieHomes[0]); ++i)
-				{
-					const char* ch = cookieHomes[i];
-					if (!ch || !ch[0]) continue;
-					char cookieHostPath[512];
-					char cookieContainerPath[512];
-					snprintf(cookieHostPath, sizeof(cookieHostPath), "%s/.config/pulse/cookie", ch);
-					snprintf(cookieContainerPath, sizeof(cookieContainerPath), "/Volumes/SystemRoot%s", cookieHostPath);
-					if (access(cookieContainerPath, R_OK) == 0 || access(cookieHostPath, R_OK) == 0)
-					{
-						setenv("PULSE_COOKIE", cookieHostPath, 0);
-						break;
-					}
-				}
-
-				if (!getenv("PULSE_COOKIE"))
-				{
-					const char* user = getenv("USER");
-					if (user && user[0])
-					{
-						char cookieHostPath[512];
-						char cookieContainerPath[512];
-						snprintf(cookieHostPath, sizeof(cookieHostPath), "/home/%s/.config/pulse/cookie", user);
-						snprintf(cookieContainerPath, sizeof(cookieContainerPath), "/Volumes/SystemRoot%s", cookieHostPath);
-						if (access(cookieContainerPath, R_OK) == 0 || access(cookieHostPath, R_OK) == 0)
-						{
-							setenv("PULSE_COOKIE", cookieHostPath, 0);
-						}
-					}
-				}
-			}
+			pa_context_set_state_callback(m_context, paContextStateCB, m_loop.get());
 
 			const char* server = getenv("PULSE_SERVER");
 			char serverBuf[512] = {0};
@@ -279,7 +251,7 @@ void AudioHardwareImplPA::getPAContext(void (^cb)(pa_context*))
 				snprintf(hostSocketPath, sizeof(hostSocketPath), "/Volumes/SystemRoot/run/user/%u/pulse/native", uid);
 				if (access(hostSocketPath, R_OK | W_OK) == 0)
 				{
-					snprintf(serverBuf, sizeof(serverBuf), "/run/user/%u/pulse/native", uid);
+					snprintf(serverBuf, sizeof(serverBuf), "unix:/run/user/%u/pulse/native", uid);
 					server = serverBuf;
 				}
 
@@ -435,9 +407,11 @@ void AudioHardwareImplPA::getPAContext(void (^cb)(pa_context*))
 				// 3. Local /run fallback
 				if (!server)
 				{
-					snprintf(serverBuf, sizeof(serverBuf), "/run/user/%u/pulse/native", uid);
-					if (access(serverBuf, R_OK | W_OK) == 0)
+					char directSocket[512];
+					snprintf(directSocket, sizeof(directSocket), "/run/user/%u/pulse/native", uid);
+					if (access(directSocket, R_OK | W_OK) == 0)
 					{
+						snprintf(serverBuf, sizeof(serverBuf), "unix:%s", directSocket);
 						server = serverBuf;
 					}
 				}
@@ -448,9 +422,9 @@ void AudioHardwareImplPA::getPAContext(void (^cb)(pa_context*))
 					int fd = socket(AF_INET, SOCK_STREAM, 0);
 					if (fd >= 0)
 					{
-						struct timeval tv = {0, 50000}; // 50ms timeout
-						setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
-						setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+						int flags = fcntl(fd, F_GETFL, 0);
+						if (flags != -1)
+							fcntl(fd, F_SETFL, flags | O_NONBLOCK);
 						struct sockaddr_in sa;
 						memset(&sa, 0, sizeof(sa));
 						sa.sin_family = AF_INET;
@@ -460,24 +434,56 @@ void AudioHardwareImplPA::getPAContext(void (^cb)(pa_context*))
 						{
 							server = "tcp:127.0.0.1:4713";
 						}
+						else if (errno == EINPROGRESS)
+						{
+							struct pollfd pfd = { fd, POLLOUT, 0 };
+							if (poll(&pfd, 1, 50) > 0)
+							{
+								int so_error = 0;
+								socklen_t len = sizeof(so_error);
+								if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &so_error, &len) == 0 && so_error == 0)
+								{
+									server = "tcp:127.0.0.1:4713";
+								}
+							}
+						}
 						close(fd);
 					}
 				}
 			}
 
-			if (pa_context_connect(m_context, server, PA_CONTEXT_NOFLAGS, nullptr) < 0)
+			if (pa_context_connect(m_context, server, PA_CONTEXT_NOAUTOSPAWN, nullptr) < 0)
 			{
 				std::cerr << "pa_context_connect() returned an error: " << pa_strerror(pa_context_errno(m_context)) << "\n";
-				pa_context_set_state_callback(m_context, nullptr, nullptr);
+				m_loop->unlock();
 				cb(nullptr);
 				return;
 			}
 
-			m_loop->resume();
+			// Wait for connection to reach READY or terminal state
+			while (true)
+			{
+				pa_context_state_t state = pa_context_get_state(m_context);
+				if (state == PA_CONTEXT_READY)
+					break;
+				if (state == PA_CONTEXT_FAILED || state == PA_CONTEXT_TERMINATED)
+				{
+					std::cerr << "PulseAudio error: " << pa_strerror(pa_context_errno(m_context)) << "\n";
+					pa_context_disconnect(m_context);
+					pa_context_unref(m_context);
+					m_context = nullptr;
+					m_loop->unlock();
+					cb(nullptr);
+					return;
+				}
+				m_loop->wait();
+			}
+
+			m_loop->unlock();
 		}
 	}
-	else
-		cb(m_context);
+
+	cb(m_context);
 }
 
 pa_sample_spec AudioHardwareImplPA::paSampleSpecForASBD(const AudioStreamBasicDescription& asbd, bool* convertSignedUnsigned)

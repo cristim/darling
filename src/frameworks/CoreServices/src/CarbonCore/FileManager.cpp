@@ -37,6 +37,9 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include <fcntl.h>
 #include <vector>
 #include <CarbonCore/DateTimeUtils.h>
+#include <CarbonCore/Resources.h>
+#include <sys/xattr.h>
+#include <mutex>
 #include <errno.h>
 #include <darling/emulation/linux_premigration/ext/file_handle.h>
 
@@ -160,10 +163,18 @@ OSStatus FSGetCatalogInfo(const FSRef* ref, uint32_t infoBits, FSCatalogInfo* in
 
 	if (nameOut)
 	{
-		CFStringRef cfstr = CFStringCreateWithCString(NULL, path.c_str(), kCFStringEncodingUTF8);
-		nameOut->length = std::min<size_t>(path.length(), 255);
-		CFStringGetCharacters(cfstr, CFRangeMake(0, nameOut->length), nameOut->unicode);
-		CFRelease(cfstr);
+		// The name is the item's own name (the last path component), counted in UTF-16 units.
+		size_t slash = path.find_last_of('/');
+		std::string leaf = (slash == std::string::npos || slash + 1 == path.length()) ? path : path.substr(slash + 1);
+		CFStringRef cfstr = CFStringCreateWithCString(NULL, leaf.c_str(), kCFStringEncodingUTF8);
+
+		nameOut->length = 0;
+		if (cfstr)
+		{
+			nameOut->length = std::min<CFIndex>(CFStringGetLength(cfstr), 255);
+			CFStringGetCharacters(cfstr, CFRangeMake(0, nameOut->length), nameOut->unicode);
+			CFRelease(cfstr);
+		}
 	}
 
 	if (parentDir)
@@ -255,6 +266,25 @@ OSStatus FSGetCatalogInfo(const FSRef* ref, uint32_t infoBits, FSCatalogInfo* in
 	return noErr;
 }
 
+OSErr FSSetCatalogInfo(const FSRef* ref, FSCatalogInfoBitmap whichInfo, const FSCatalogInfo* catalogInfo)
+{
+	std::string path;
+
+	if (!catalogInfo)
+		return paramErr;
+	if (!FSRefMakePath(ref, path))
+		return fnfErr;
+
+	// Only the POSIX permissions are applied; other catalog fields have no Linux equivalent here.
+	if (whichInfo & kFSCatInfoPermissions)
+	{
+		if (::chmod(path.c_str(), catalogInfo->fsPermissionInfo.mode & 07777) != 0)
+			return makeOSStatus(errno);
+	}
+
+	return noErr;
+}
+
 bool hasgid(gid_t gid)
 {
 	gid_t* gids;
@@ -263,19 +293,13 @@ bool hasgid(gid_t gid)
 	if (getegid() == gid)
 		return true;
 
-	while (true)
-	{
-		count = getgroups(0, nullptr);
-		if (count == -1 && errno == EINVAL)
-			continue;
+	count = getgroups(0, nullptr);
+	if (count <= 0)
+		return false;
 
-		gids = (gid_t*) alloca(sizeof(gid_t)*count);
-		if (getgroups(count, gids) != count)
-		{
-			count = 0;
-			break;
-		}
-	}
+	gids = (gid_t*) alloca(sizeof(gid_t)*count);
+	if (getgroups(count, gids) != count)
+		return false;
 
 	return std::find(gids, gids+count, gid) != (gids+count);
 }
@@ -398,8 +422,10 @@ OSErr PBCreateFileUnicodeSync(FSRefParam* paramBlock)
 	
 	if (!FSRefParamMakePath(paramBlock, path))
 		return fnfErr;
-	if (open(path.c_str(), O_CREAT|O_EXCL, 0666) == -1)
+	int fd = open(path.c_str(), O_CREAT|O_EXCL, 0666);
+	if (fd == -1)
 		return makeOSStatus(errno);
+	close(fd);
 	
 	if (paramBlock->newRef)
 		FSPathMakeRef((uint8_t*) path.c_str(), paramBlock->newRef, nullptr);
@@ -424,6 +450,118 @@ OSErr PBMakeFSRefUnicodeSync(FSRefParam *paramBlock)
 	FSPathMakeRef((uint8_t*) path.c_str(), paramBlock->newRef, nullptr);
 	
 	return noErr;
+}
+
+// Forks opened with FSOpenFork. The data fork is the file itself; the resource fork is the
+// com.apple.ResourceFork extended attribute (as used by the Resource Manager), read into memory.
+// Refnums start high so they don't collide with Resource Manager refnums, which FSCloseFork also accepts.
+struct OpenFork
+{
+	int fd = -1;
+	std::vector<uint8_t> data;
+};
+
+static std::map<FSIORefNum, OpenFork> g_openForks;
+static std::mutex g_openForksLock;
+static FSIORefNum g_nextForkRefNum = 0x4000;
+
+OSErr FSOpenFork(const FSRef* ref, UniCharCount forkNameLength, const UniChar* forkName, SInt8 permissions, FSIORefNum* forkRefNum)
+{
+	std::string path;
+	OpenFork fork;
+
+	if (!ref || !forkRefNum || (forkNameLength != 0 && !forkName))
+		return paramErr;
+	if (!FSRefMakePath(ref, path))
+		return fnfErr;
+
+	if (forkNameLength == 0)
+	{
+		int flags;
+		switch (permissions & 3)
+		{
+			case fsWrPerm: flags = O_WRONLY; break;
+			case fsRdWrPerm: flags = O_RDWR; break;
+			default: flags = O_RDONLY; break;
+		}
+		fork.fd = ::open(path.c_str(), flags);
+		if (fork.fd == -1)
+			return makeOSStatus(errno);
+	}
+	else
+	{
+		HFSUniStr255 rsrcForkName;
+		FSGetResourceForkName(&rsrcForkName);
+		if (rsrcForkName.length != forkNameLength || memcmp(forkName, rsrcForkName.unicode, 2 * forkNameLength) != 0)
+			return errFSForkNotFound;
+
+		ssize_t size = ::getxattr(path.c_str(), "com.apple.ResourceFork", nullptr, 0, 0, 0);
+		if (size < 0)
+			return (errno == ENOATTR) ? errFSForkNotFound : makeOSStatus(errno);
+		fork.data.resize(size);
+		if (size > 0 && ::getxattr(path.c_str(), "com.apple.ResourceFork", fork.data.data(), size, 0, 0) != size)
+			return ioErr;
+	}
+
+	std::lock_guard<std::mutex> lock(g_openForksLock);
+	while (g_openForks.count(g_nextForkRefNum))
+		g_nextForkRefNum = (g_nextForkRefNum == 0x7fff) ? 0x4000 : g_nextForkRefNum + 1;
+	*forkRefNum = g_nextForkRefNum;
+	g_openForks.emplace(g_nextForkRefNum, std::move(fork));
+	g_nextForkRefNum = (g_nextForkRefNum == 0x7fff) ? 0x4000 : g_nextForkRefNum + 1;
+	return noErr;
+}
+
+OSErr FSGetForkSize(FSIORefNum forkRefNum, SInt64* forkSize)
+{
+	if (!forkSize)
+		return paramErr;
+
+	std::lock_guard<std::mutex> lock(g_openForksLock);
+	auto it = g_openForks.find(forkRefNum);
+	if (it == g_openForks.end())
+		return rfNumErr;
+
+	if (it->second.fd == -1)
+	{
+		*forkSize = it->second.data.size();
+		return noErr;
+	}
+
+	struct stat st;
+	if (::fstat(it->second.fd, &st) != 0)
+		return makeOSStatus(errno);
+	*forkSize = st.st_size;
+	return noErr;
+}
+
+OSErr FSCloseFork(FSIORefNum forkRefNum)
+{
+	{
+		std::lock_guard<std::mutex> lock(g_openForksLock);
+		auto it = g_openForks.find(forkRefNum);
+		if (it != g_openForks.end())
+		{
+			if (it->second.fd != -1)
+				::close(it->second.fd);
+			g_openForks.erase(it);
+			return noErr;
+		}
+	}
+
+	// Resource files opened with FSOpenResourceFile(Mapped) are closed with FSCloseFork too.
+	CloseResFile(forkRefNum);
+	return (ResError() == noErr) ? noErr : rfNumErr;
+}
+
+OSErr GetForkPhysicalInfo(FSIORefNum forkRefNum, SInt32* fileDescriptor, UInt32* offset)
+{
+	// Forks are not exposed as mappable descriptors here; callers fall back to reading the fork normally.
+	if (fileDescriptor)
+		*fileDescriptor = -1;
+	if (offset)
+		*offset = 0;
+	return unimpErr;
 }
 
 OSErr PBOpenForkSync(FSForkIOParam *paramBlock)
@@ -455,3 +593,210 @@ OSErr PBCloseForkSync(FSForkIOParam *paramBlock)
 	STUB();
 	return unimpErr;
 }
+
+static bool copyFileContents(const char* src, const char* dst, mode_t mode)
+{
+	int inFd = open(src, O_RDONLY);
+	if (inFd < 0)
+		return false;
+
+	int outFd = open(dst, O_WRONLY | O_CREAT | O_TRUNC, mode);
+	if (outFd < 0)
+	{
+		close(inFd);
+		return false;
+	}
+
+	char buf[65536];
+	ssize_t bytes;
+	bool ok = true;
+	while (true)
+	{
+		bytes = read(inFd, buf, sizeof(buf));
+		if (bytes < 0)
+		{
+			if (errno == EINTR) continue;
+			ok = false;
+			break;
+		}
+		if (bytes == 0) break;
+
+		ssize_t written = 0;
+		while (written < bytes)
+		{
+			ssize_t w = write(outFd, buf + written, bytes - written);
+			if (w <= 0)
+			{
+				if (w < 0 && errno == EINTR) continue;
+				ok = false;
+				break;
+			}
+			written += w;
+		}
+		if (!ok)
+			break;
+	}
+
+	close(inFd);
+	close(outFd);
+	return ok;
+}
+
+static bool copyRecursive(const std::string& src, const std::string& dst)
+{
+	struct stat st;
+	if (lstat(src.c_str(), &st) != 0)
+		return false;
+
+	if (S_ISDIR(st.st_mode))
+	{
+		mode_t dirMode = (st.st_mode & 0777) | S_IWUSR;
+		if (mkdir(dst.c_str(), dirMode) != 0 && errno != EEXIST)
+			return false;
+
+		DIR* dir = opendir(src.c_str());
+		if (!dir)
+			return false;
+
+		struct dirent* entry;
+		bool ok = true;
+		while ((entry = readdir(dir)) != nullptr)
+		{
+			if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0)
+				continue;
+
+			std::string subSrc = src + "/" + entry->d_name;
+			std::string subDst = dst + "/" + entry->d_name;
+			if (!copyRecursive(subSrc, subDst))
+			{
+				ok = false;
+				break;
+			}
+		}
+		closedir(dir);
+		chmod(dst.c_str(), st.st_mode & 0777);
+		return ok;
+	}
+	else if (S_ISLNK(st.st_mode))
+	{
+		char target[PATH_MAX];
+		ssize_t len = readlink(src.c_str(), target, sizeof(target) - 1);
+		if (len < 0)
+			return false;
+		target[len] = '\0';
+		unlink(dst.c_str());
+		return symlink(target, dst.c_str()) == 0;
+	}
+	else if (S_ISREG(st.st_mode))
+	{
+		return copyFileContents(src.c_str(), dst.c_str(), st.st_mode & 0777);
+	}
+	return false;
+}
+
+extern "C" OSStatus FSCopyObjectSync(const FSRef *source, const FSRef *destinationDir, CFStringRef copyName, FSRef *newRef, OptionBits whichInfo)
+{
+	std::string srcPath;
+	std::string dstDirPath;
+
+	if (!source || !destinationDir)
+		return paramErr;
+
+	if (!FSRefMakePath(source, srcPath))
+		return fnfErr;
+
+	if (!FSRefMakePath(destinationDir, dstDirPath))
+		return fnfErr;
+
+	std::string targetPath = dstDirPath;
+	if (targetPath.back() != '/')
+		targetPath += '/';
+
+	if (copyName)
+	{
+		char nameBuf[4096];
+		if (CFStringGetCString(copyName, nameBuf, sizeof(nameBuf), kCFStringEncodingUTF8))
+			targetPath += nameBuf;
+		else
+			return paramErr;
+	}
+	else
+	{
+		size_t slash = srcPath.rfind('/');
+		if (slash != std::string::npos)
+			targetPath += srcPath.substr(slash + 1);
+		else
+			targetPath += srcPath;
+	}
+
+	struct stat targetStat;
+	if (lstat(targetPath.c_str(), &targetStat) == 0)
+		return dupFNErr;
+
+	if (!copyRecursive(srcPath, targetPath))
+		return ioErr;
+
+	if (newRef)
+	{
+		Boolean isDir = false;
+		FSPathMakeRef((const uint8_t*)targetPath.c_str(), newRef, &isDir);
+	}
+
+	return noErr;
+}
+
+extern "C" OSStatus FSMoveObjectSync(const FSRef *source, const FSRef *destinationDir, CFStringRef moveName, FSRef *newRef, OptionBits whichInfo)
+{
+	std::string srcPath;
+	std::string dstDirPath;
+
+	if (!source || !destinationDir)
+		return paramErr;
+
+	if (!FSRefMakePath(source, srcPath))
+		return fnfErr;
+
+	if (!FSRefMakePath(destinationDir, dstDirPath))
+		return fnfErr;
+
+	std::string targetPath = dstDirPath;
+	if (targetPath.back() != '/')
+		targetPath += '/';
+
+	if (moveName)
+	{
+		char nameBuf[4096];
+		if (CFStringGetCString(moveName, nameBuf, sizeof(nameBuf), kCFStringEncodingUTF8))
+			targetPath += nameBuf;
+		else
+			return paramErr;
+	}
+	else
+	{
+		size_t slash = srcPath.rfind('/');
+		if (slash != std::string::npos)
+			targetPath += srcPath.substr(slash + 1);
+		else
+			targetPath += srcPath;
+	}
+
+	struct stat targetStat;
+	if (lstat(targetPath.c_str(), &targetStat) == 0)
+		return dupFNErr;
+
+	if (::rename(srcPath.c_str(), targetPath.c_str()) != 0)
+	{
+		if (errno == EXDEV)
+			return diffVolErr;
+		return makeOSStatus(errno);
+	}
+
+	if (newRef)
+	{
+		Boolean isDir = false;
+		FSPathMakeRef((const uint8_t*)targetPath.c_str(), newRef, &isDir);
+	}
+
+	return noErr;
+}
+

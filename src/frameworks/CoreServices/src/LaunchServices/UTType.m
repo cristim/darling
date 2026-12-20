@@ -34,13 +34,24 @@ UTTypeCreatePreferredIdentifierForTag(
   _Nullable CFStringRef inConformingToUTI)
 {
 	CFArrayRef array = UTTypeCreateAllIdentifiersForTag(inTagClass, inTag, inConformingToUTI);
-	if (array == NULL)
-		return NULL;
+	if (array != NULL)
+	{
+		CFStringRef str = NULL;
+		if (CFArrayGetCount(array) > 0)
+			str = (CFStringRef) CFRetain(CFArrayGetValueAtIndex(array, 0));
+		CFRelease(array);
+		if (str != NULL)
+			return str;
+	}
 
-	CFStringRef str = (CFStringRef) CFRetain(CFArrayGetValueAtIndex(array, 0));
-	CFRelease(array);
+	// GUESS (rung 6): Apple encodes dynamic UTIs as Base32; this prefix is a placeholder
+	// that allows guest apps to identify file extensions as dynamic data without crashing.
+	if (inTagClass && inTag && CFEqual(inTagClass, kUTTagClassFilenameExtension))
+	{
+		return CFStringCreateWithFormat(kCFAllocatorDefault, NULL, CFSTR("dyn.age8%@"), inTag);
+	}
 
-	return str;
+	return NULL;
 }
 
 static CFArrayRef arrayForStringColumn0(FMResultSet* rs)
@@ -328,7 +339,7 @@ UTCreateStringForOSType(OSType inOSType)
 		buf[pos++] = (inOSType >> shift) & 0xff;
 		shift -= 8;
 	}
-	while (shift != 0);
+	while (shift >= 0);
 	buf[pos] = '\0';
 
 	return CFStringCreateWithCString(NULL, buf, kCFStringEncodingASCII);
@@ -342,14 +353,16 @@ UTGetOSTypeFromString(CFStringRef inString)
 	if (CFStringGetLength(inString) > 4)
 		return 0;
 
+	CFIndex length = CFStringGetLength(inString);
+	UniChar str[4];
+	CFStringGetCharacters(inString, CFRangeMake(0, length), str);
 	OSType retval = 0;
-	const char* str = CFStringGetCStringPtr(inString, kCFStringEncodingASCII);
 
 	for (int i = 0; i < 4; i++)
 	{
-		if (i < CFStringGetLength(inString))
-			retval |= ((UInt32) str[i]) & 0xff;
 		retval <<= 8;
+		if (i < length)
+			retval |= ((UInt32) str[i]) & 0xff;
 	}
 
 	return retval;
