@@ -17,13 +17,6 @@
  */
 
 #include "config.h"
-
-#ifdef DARLING_DEBUG
-extern void darling_kprintf(const char* format, ...);
-#define DLOG(...) darling_kprintf(__VA_ARGS__)
-#else
-#define DLOG(...) ((void)0)
-#endif
 #include "core.h"
 #include "internal.h"
 #include "helper.h"
@@ -457,6 +450,10 @@ static jobmgr_t jobmgr_parent(jobmgr_t jm);
 static jobmgr_t jobmgr_do_garbage_collection(jobmgr_t jm);
 static bool jobmgr_label_test(jobmgr_t jm, const char *str);
 static void jobmgr_reap_bulk(jobmgr_t jm, struct kevent *kev);
+#ifdef DARLING
+static void jobmgr_reap_orphans(void);
+static int orphan_reap_timer;
+#endif
 static void jobmgr_log_stray_children(jobmgr_t jm, bool kill_strays);
 static void jobmgr_kill_stray_children(jobmgr_t jm, pid_t *p, size_t np);
 static void jobmgr_remove(jobmgr_t jm);
@@ -570,6 +567,12 @@ struct job_s {
 	mach_port_t asport;
 	au_asid_t asid;
 	uuid_t expected_audit_uuid;
+	/* The process whose private XPC domain the job belongs to: the job is an
+	 * XPC service bundled in that process's application. Zero for any other
+	 * job.
+	 */
+	pid_t domain_owner;
+	LIST_ENTRY(job_s) domain_sle;
 	bool 	
 		// man launchd.plist --> Debug
 		debug:1,
@@ -746,7 +749,11 @@ struct job_s {
 		system_app :1,
 		joins_gui_session :1,
 		low_priority_background_io :1,
-		legacy_timers :1;
+		legacy_timers :1,
+		// The bundled XPC services of the process were already registered.
+		domain_checked:1,
+		// The job is linked into _s_domain_jobs.
+		in_domain_list:1;
 
 	const char label[0];
 };
@@ -755,6 +762,8 @@ static size_t hash_label(const char *label) __attribute__((pure));
 static size_t hash_ms(const char *msstr) __attribute__((pure));
 static SLIST_HEAD(, job_s) s_curious_jobs;
 static LIST_HEAD(, job_s) managed_actives[ACTIVE_JOB_HASH_SIZE];
+// Jobs that live in the private XPC domain of a process (see domain_owner).
+static LIST_HEAD(, job_s) _s_domain_jobs;
 
 #define job_assumes(j, e) os_assumes_ctx(job_log_bug, j, (e))
 #define job_assumes_zero(j, e) os_assumes_zero_ctx(job_log_bug, j, (e))
@@ -865,6 +874,11 @@ static char **mach_cmd2argv(const char *string);
 static size_t our_strhash(const char *s) __attribute__((pure));
 
 void eliminate_double_reboot(void);
+
+#pragma mark Process Domain Forward Declarations
+static void job_domain_setup(job_t j);
+static void job_domain_teardown(job_t j);
+static struct machservice *job_domain_lookup_service(job_t j, const char *name);
 
 #pragma mark XPC Domain Forward Declarations
 static job_t _xpc_domain_import_service(jobmgr_t jm, launch_data_t pload);
@@ -1434,6 +1448,11 @@ job_remove(job_t j)
 		}
 	}
 
+	if (j->in_domain_list) {
+		LIST_REMOVE(j, domain_sle);
+		j->in_domain_list = false;
+	}
+
 	if (!j->removing) {
 		j->removing = true;
 		job_dispatch_curious_jobs(j);
@@ -1736,6 +1755,7 @@ job_new_anonymous(jobmgr_t jm, pid_t anonpid)
 		return NULL;
 	}
 
+#ifndef DARLING
 	if (anonpid >= 100000) {
 		/* The kernel current defines PID_MAX to be 99999, but that define isn't
 		 * exported.
@@ -1744,6 +1764,13 @@ job_new_anonymous(jobmgr_t jm, pid_t anonpid)
 		errno = EINVAL;
 		return NULL;
 	}
+#else
+	if (anonpid >= 4194304) {
+		launchd_syslog(LOG_WARNING, "Did PID_MAX change? Got request from PID: %d", anonpid);
+		errno = EINVAL;
+		return NULL;
+	}
+#endif
 
 	/* libproc returns the number of bytes written into the buffer upon success,
 	 * zero on failure. I'd much rather it return -1 on failure, like sysctl(3).
@@ -1902,6 +1929,11 @@ job_new_subjob(job_t j, uuid_t identifier)
 		nj->needs_kickoff = j->needs_kickoff;
 		nj->currently_ignored = true;
 		nj->dedicated_instance = true;
+		if (j->domain_owner) {
+			nj->domain_owner = j->domain_owner;
+			nj->in_domain_list = true;
+			LIST_INSERT_HEAD(&_s_domain_jobs, nj, domain_sle);
+		}
 		nj->xpc_service = j->xpc_service;
 		nj->xpc_bootstrapper = j->xpc_bootstrapper;
 		nj->jetsam_priority = j->jetsam_priority;
@@ -1996,7 +2028,7 @@ job_new_subjob(job_t j, uuid_t identifier)
 			nj->stdinpath = strdup(j->stdinpath);
 		}
 		if (j->stdoutpath) {
-			nj->stdoutpath = strdup(j->stdinpath);
+			nj->stdoutpath = strdup(j->stdoutpath);
 		}
 		if (j->stderrpath) {
 			nj->stderrpath = strdup(j->stderrpath);
@@ -3580,6 +3612,8 @@ job_reap(job_t j)
 
 	job_log(j, LOG_DEBUG, "Reaping");
 
+	job_domain_teardown(j);
+
 	if (unlikely(j->weird_bootstrap)) {
 		int64_t junk = 0;
 		job_mig_swap_integer(j, VPROC_GSK_WEIRD_BOOTSTRAP, 0, 0, &junk);
@@ -3685,6 +3719,9 @@ job_reap(job_t j)
 		} else {
 			job_log(j, LOG_INFO, "Job was implicitly reaped by the kernel.");
 		}
+#ifdef DARLING
+		jobmgr_reap_orphans();
+#endif
 	}
 
 	if (j->exit_timeout) {
@@ -4092,6 +4129,9 @@ job_callback_proc(job_t j, struct kevent *kev)
 	if (fflags & NOTE_EXEC) {
 		program_changed = true;
 
+		// The process now runs another program, with other bundled services.
+		job_domain_teardown(j);
+
 		if (j->anonymous) {
 			struct proc_bsdshortinfo proc;
 			if (proc_pidinfo(j->p, PROC_PIDT_SHORTBSDINFO, 1, &proc, PROC_PIDT_SHORTBSDINFO_SIZE) > 0) {
@@ -4262,6 +4302,25 @@ jobmgr_reap_bulk(jobmgr_t jm, struct kevent *kev)
 	}
 }
 
+#ifdef DARLING
+void
+jobmgr_reap_orphans(void)
+{
+	siginfo_t si;
+
+	for (;;) {
+		si.si_pid = 0;
+		if (waitid(P_ALL, 0, &si, WEXITED | WNOHANG | WNOWAIT) == -1 || si.si_pid == 0) {
+			break;
+		}
+		if (jobmgr_find_by_pid_deep(root_jobmgr, si.si_pid, false)) {
+			break;
+		}
+		(void)waitpid(si.si_pid, NULL, WNOHANG);
+	}
+}
+#endif
+
 void
 jobmgr_callback(void *obj, struct kevent *kev)
 {
@@ -4326,6 +4385,10 @@ jobmgr_callback(void *obj, struct kevent *kev)
 			if (jobmgr_assumes_zero(jm, runtime_busy_cnt) == 0) {
 				return launchd_shutdown();
 			}
+#ifdef DARLING
+		} else if (kev->ident == (uintptr_t)&orphan_reap_timer) {
+			jobmgr_reap_orphans();
+#endif
 #if HAVE_SYSTEMSTATS
 		} else if (kev->ident == (uintptr_t)systemstats_timer_callback) {
 			systemstats_timer_callback();
@@ -4432,7 +4495,6 @@ job_start(job_t j)
 
 	(void)job_assumes_zero_p(j, socketpair(AF_UNIX, SOCK_STREAM, 0, execspair));
 
-	DLOG("job_start: label=%s\n", j->label);
 	switch (c = runtime_fork(j->weird_bootstrap ? j->j_port : j->mgr->jm_port)) {
 	case -1:
 		job_log_error(j, LOG_ERR, "fork() failed, will try again in one second");
@@ -4756,7 +4818,6 @@ job_start_child(job_t j)
 		file2exec = j->prog ? j->prog : argv[0];
 	}
 
-	DLOG("job_start_child: executing %s\n", file2exec);
 	errno = psf(NULL, file2exec, NULL, &spattr, (char *const *)argv, environ);
 
 #if HAVE_SANDBOX && !TARGET_OS_EMBEDDED
@@ -6384,7 +6445,7 @@ machservice_new(job_t j, const char *name, mach_port_t *serviceport, bool pid_lo
 	 * by others. We could just do this with a simple bit, but then we'd have to
 	 * uniquify the names ourselves to avoid collisions. This is just easier.
 	 */
-	if (!j->dedicated_instance) {
+	if (!(j->dedicated_instance || j->domain_owner)) {
 		LIST_INSERT_HEAD(&where2put->ms_hash[hash_ms(ms->name)], ms, name_hash_sle);	
 	}
 	LIST_INSERT_HEAD(&port_hash[HASH_PORT(ms->port)], ms, port_hash_sle);
@@ -6918,6 +6979,9 @@ jobmgr_new(jobmgr_t jm, mach_port_t requestorport, mach_port_t transfer_port, bo
 		(void)jobmgr_assumes_zero_p(jmr, kevent_mod(SIGUSR1, EVFILT_SIGNAL, EV_ADD, 0, 0, jmr));
 		(void)jobmgr_assumes_zero_p(jmr, kevent_mod(SIGUSR2, EVFILT_SIGNAL, EV_ADD, 0, 0, jmr));
 		(void)jobmgr_assumes_zero_p(jmr, kevent_mod(SIGINFO, EVFILT_SIGNAL, EV_ADD, 0, 0, jmr));
+#ifdef DARLING
+		(void)jobmgr_assumes_zero_p(jmr, kevent_mod((uintptr_t)&orphan_reap_timer, EVFILT_TIMER, EV_ADD, NOTE_SECONDS, 5, jmr));
+#endif
 		(void)jobmgr_assumes_zero_p(jmr, kevent_mod(0, EVFILT_FS, EV_ADD, VQ_MOUNT|VQ_UNMOUNT|VQ_UPDATE, 0, jmr));
 	}
 
@@ -7056,8 +7120,6 @@ jobmgr_init_session(jobmgr_t jm, const char *session_type, bool sflag)
 	char thelabel[1000];
 	job_t bootstrapper;
 
-	DLOG("jobmgr_init_session: session=%s\n", session_type);
-
 	snprintf(thelabel, sizeof(thelabel), "com.apple.launchctl.%s", session_type);
 	bootstrapper = job_new(jm, thelabel, NULL, bootstrap_tool);
 
@@ -7076,10 +7138,10 @@ jobmgr_init_session(jobmgr_t jm, const char *session_type, bool sflag)
 #endif
 		bootstrapper->is_bootstrapper = true;
 		if (jobmgr_assumes(jm, pid1_magic)) {
-			if (!getenv("DARLING_NONROOT") && access(_PATH_CONSOLE, W_OK) == 0) {
-				bootstrapper->stdoutpath = strdup(_PATH_CONSOLE);
-				bootstrapper->stderrpath = strdup(_PATH_CONSOLE);
-			}
+			// Have our system bootstrapper print out to the console.
+			bootstrapper->stdoutpath = strdup(_PATH_CONSOLE);
+			bootstrapper->stderrpath = strdup(_PATH_CONSOLE);
+
 			if (launchd_console) {
 				(void)jobmgr_assumes_zero_p(jm, kevent_mod((uintptr_t)fileno(launchd_console), EVFILT_VNODE, EV_ADD | EV_ONESHOT, NOTE_REVOKE, 0, jm));
 			}
@@ -7308,7 +7370,7 @@ machservice_delete(job_t j, struct machservice *ms, bool port_died)
 	}
 	SLIST_REMOVE(&j->machservices, ms, machservice, sle);
 
-	if (!(j->dedicated_instance || ms->event_channel)) {
+	if (!(j->dedicated_instance || j->domain_owner || ms->event_channel)) {
 		LIST_REMOVE(ms, name_hash_sle);
 	}
 	LIST_REMOVE(ms, port_hash_sle);
@@ -8041,7 +8103,16 @@ job_mig_send_signal(job_t j, mach_port_t srp, name_t targetlabel, int sig)
 		return BOOTSTRAP_NO_MEMORY;
 	}
 
+#ifdef DARLING
+	/* The system launchd runs as root and serves every user of the container,
+	 * where macOS has one launchd per user whose getuid() is the caller's.
+	 * Comparing against getuid() would refuse every non-root caller, including
+	 * "launchctl unload" of the agent the same user loaded.
+	 */
+	if (unlikely(j->deny_job_creation)) {
+#else
 	if (unlikely(ldc->euid != 0 && ldc->euid != getuid()) || j->deny_job_creation) {
+#endif
 #if TARGET_OS_EMBEDDED	
 		if (!j->embedded_god) {
 			return BOOTSTRAP_NOT_PRIVILEGED;
@@ -8910,7 +8981,7 @@ job_mig_check_in2(job_t j, name_t servicename, mach_port_t *serviceportp, uuid_t
 		return BOOTSTRAP_NO_MEMORY;
 	}
 
-	if (j->dedicated_instance) {
+	if (j->dedicated_instance || j->domain_owner) {
 		struct machservice *msi = NULL;
 		SLIST_FOREACH(msi, &j->machservices, sle) {
 			if (strncmp(servicename, msi->name, sizeof(name_t) - 1) == 0) {
@@ -8934,7 +9005,7 @@ job_mig_check_in2(job_t j, name_t servicename, mach_port_t *serviceportp, uuid_t
 			return BOOTSTRAP_UNKNOWN_SERVICE;
 		}
 	} else if (ms == NULL) {
-		if (job_assumes(j, !j->dedicated_instance)) {
+		if (job_assumes(j, !(j->dedicated_instance || j->domain_owner))) {
 			*serviceportp = MACH_PORT_NULL;
 
 #if HAVE_SANDBOX
@@ -9086,7 +9157,17 @@ job_mig_look_up2(job_t j, mach_port_t srp, name_t servicename, mach_port_t *serv
 	}
 #endif
 
-	if (per_pid_lookup) {
+	/* The XPC services bundled in the caller's application are private to the
+	 * caller: they take precedence over, and are invisible to, everybody else.
+	 */
+	if (!per_pid_lookup && !xpc_req) {
+		job_domain_setup(j);
+		ms = job_domain_lookup_service(j, servicename);
+	}
+
+	if (ms) {
+		// Found in the caller's own domain.
+	} else if (per_pid_lookup) {
 		ms = jobmgr_lookup_service(j->mgr, servicename, false, target_pid);
 	} else {
 		if (xpc_req) {
@@ -9579,6 +9660,9 @@ jobmgr_t
 jobmgr_find_by_name(jobmgr_t jm, const char *where)
 {
 	jobmgr_t jmi, jmi2;
+#ifdef DARLING
+	bool for_launchservices = where == NULL;
+#endif
 
 	// NULL is only passed for our custom API for LaunchServices. If that is the case, we do magic.
 	if (where == NULL) {
@@ -9614,6 +9698,26 @@ jobmgr_find_by_name(jobmgr_t jm, const char *where)
 			}
 		}
 	}
+
+#ifdef DARLING
+	/* Darling has no loginwindow, so no Aqua (or LoginWindow) session is ever
+	 * created: the user's processes all run in the system session, which
+	 * stands in for the login session. Applications that LaunchServices
+	 * spawns through spawn_via_launchd() go there instead of failing.
+	 */
+	if (for_launchservices) {
+		jmi = root_jobmgr;
+	}
+
+	/* Likewise there is no separate Background session below the system one
+	 * (launchd is PID 1 here, so the lookup above only finds one that exists
+	 * as a submanager). Agents limited to the Background session, as loaded
+	 * by "launchctl load -S Background", belong to the system session.
+	 */
+	if (jmi == NULL && strcasecmp(where, VPROCMGR_SESSION_BACKGROUND) == 0) {
+		jmi = root_jobmgr;
+	}
+#endif
 
 jm_found:
 	return jmi;
@@ -10514,6 +10618,227 @@ xpc_domain_add_services(job_t j, vm_offset_t services_buff, mach_msg_type_number
 }
 #endif
 
+#pragma mark Process Domains
+/* XPC services bundled in an application (Contents/XPCServices/<name>.xpc)
+ * are reachable with xpc_connection_create() by the bundle identifier of the
+ * service, from the process that owns the application only. launchctl(1)
+ * describes a "pid/<pid>" domain per process that holds the services visible
+ * to the process.
+ *
+ * The domain of a process is filled in when the process first talks to
+ * launchd: the services declared by the bundle of its executable are imported
+ * as ordinary on-demand jobs, owned by the process (domain_owner). Their Mach
+ * services stay out of the name hash, so only a look-up by the owner finds
+ * them. The jobs are removed when the process exits or runs another program.
+ */
+extern xpc_object_t xpc_create_from_plist(const void *data, size_t size);
+
+#define DOMAIN_INFO_PLIST_MAX (1024 * 1024)
+#define DOMAIN_BUNDLE_EXEC_DIR "/Contents/MacOS/"
+#define DOMAIN_SERVICES_DIR "/Contents/XPCServices"
+
+static xpc_object_t
+job_domain_read_info_plist(const char *path)
+{
+	xpc_object_t plist = NULL;
+	int fd = open(path, O_RDONLY | O_CLOEXEC);
+	if (fd == -1) {
+		return NULL;
+	}
+
+	struct stat st;
+	if (fstat(fd, &st) == 0 && S_ISREG(st.st_mode) && st.st_size > 0 && st.st_size <= DOMAIN_INFO_PLIST_MAX) {
+		size_t size = (size_t)st.st_size;
+		char *buf = malloc(size);
+		size_t got = 0;
+		while (buf && got < size) {
+			ssize_t n = read(fd, buf + got, size - got);
+			if (n <= 0) {
+				break;
+			}
+			got += (size_t)n;
+		}
+		if (buf && got == size) {
+			plist = xpc_create_from_plist(buf, size);
+		}
+		free(buf);
+	}
+	(void)close(fd);
+
+	if (plist && xpc_get_type(plist) != XPC_TYPE_DICTIONARY) {
+		xpc_release(plist);
+		plist = NULL;
+	}
+	return plist;
+}
+
+static void
+job_domain_add_service(job_t owner, const char *servicesdir, const char *bundlename, uid_t uid)
+{
+	char path[PATH_MAX];
+	(void)snprintf(path, sizeof(path), "%s/%s/Contents/Info.plist", servicesdir, bundlename);
+
+	xpc_object_t info = job_domain_read_info_plist(path);
+	if (!info) {
+		return;
+	}
+
+	const char *ident = xpc_dictionary_get_string(info, "CFBundleIdentifier");
+	xpc_object_t svc = xpc_dictionary_get_value(info, "XPCService");
+	if (!ident || !*ident || strlen(ident) >= sizeof(name_t) || !svc || xpc_get_type(svc) != XPC_TYPE_DICTIONARY) {
+		job_log(owner, LOG_DEBUG, "Not an XPC service bundle: %s", bundlename);
+		goto out;
+	}
+
+	/* Only services of type Application (the default) are private to the
+	 * application; System and User services belong to other domains.
+	 */
+	const char *type = xpc_dictionary_get_string(svc, "ServiceType");
+	if (type && strcasecmp(type, "Application") != 0) {
+		job_log(owner, LOG_DEBUG, "Skipping XPC service %s of type %s", ident, type);
+		goto out;
+	}
+
+	char defaultexec[NAME_MAX + 1];
+	const char *exec = xpc_dictionary_get_string(info, "CFBundleExecutable");
+	if (!exec || !*exec || strchr(exec, '/')) {
+		(void)snprintf(defaultexec, sizeof(defaultexec), "%.*s", (int)(strlen(bundlename) - strlen(".xpc")), bundlename);
+		exec = defaultexec;
+	}
+	(void)snprintf(path, sizeof(path), "%s/%s%s%s", servicesdir, bundlename, DOMAIN_BUNDLE_EXEC_DIR, exec);
+	if (access(path, X_OK) != 0) {
+		job_log(owner, LOG_NOTICE, "XPC service %s has no executable: %s", ident, path);
+		goto out;
+	}
+
+	char label[PATH_MAX];
+	(void)snprintf(label, sizeof(label), "pid.%d.%s", owner->p, ident);
+	if (job_find(NULL, label)) {
+		job_log(owner, LOG_DEBUG, "XPC service %s is declared twice", ident);
+		goto out;
+	}
+
+	const char *argv[] = { path, NULL };
+	job_t sj = job_new(owner->mgr, label, NULL, argv);
+	if (!sj) {
+		goto out;
+	}
+
+	// Set before the Mach service is created, so that it stays out of the name hash.
+	sj->domain_owner = owner->p;
+	sj->in_domain_list = true;
+	LIST_INSERT_HEAD(&_s_domain_jobs, sj, domain_sle);
+	sj->mach_uid = uid;
+
+	mach_port_t port = MACH_PORT_NULL;
+	if (!machservice_new(sj, ident, &port, false)) {
+		job_remove(sj);
+		goto out;
+	}
+
+	job_log(sj, LOG_DEBUG, "Registered XPC service %s for PID %d", ident, owner->p);
+	(void)job_dispatch(sj, false);
+
+out:
+	xpc_release(info);
+}
+
+void
+job_domain_setup(job_t j)
+{
+	if (j->domain_checked || j->domain_owner || j->alias || j->p <= 0) {
+		return;
+	}
+	j->domain_checked = true;
+
+	char exepath[PATH_MAX];
+	if (proc_pidpath(j->p, exepath, sizeof(exepath)) <= 0) {
+		return;
+	}
+
+	// The bundle is the innermost one that holds the executable.
+	char *bundleexec = NULL;
+	for (char *cur = exepath; (cur = strstr(cur, DOMAIN_BUNDLE_EXEC_DIR)); cur++) {
+		bundleexec = cur;
+	}
+	if (!bundleexec) {
+		return;
+	}
+	*bundleexec = '\0';
+
+	char servicesdir[PATH_MAX];
+	if (snprintf(servicesdir, sizeof(servicesdir), "%s%s", exepath, DOMAIN_SERVICES_DIR) >= (int)sizeof(servicesdir)) {
+		return;
+	}
+
+	DIR *dir = opendir(servicesdir);
+	if (!dir) {
+		return;
+	}
+
+	struct proc_bsdshortinfo proc;
+	if (proc_pidinfo(j->p, PROC_PIDT_SHORTBSDINFO, 1, &proc, PROC_PIDT_SHORTBSDINFO_SIZE) <= 0) {
+		(void)closedir(dir);
+		return;
+	}
+
+	struct dirent *de;
+	while ((de = readdir(dir))) {
+		size_t len = strlen(de->d_name);
+		if (len > strlen(".xpc") && strcmp(de->d_name + len - strlen(".xpc"), ".xpc") == 0) {
+			job_domain_add_service(j, servicesdir, de->d_name, proc.pbsi_uid);
+		}
+	}
+	(void)closedir(dir);
+}
+
+void
+job_domain_teardown(job_t j)
+{
+	if (!j->domain_checked) {
+		return;
+	}
+	j->domain_checked = false;
+
+	/* Removing a job may remove others (its instances), so start over after
+	 * every removal. Jobs that are still running are stopped and removed when
+	 * they have exited; they are skipped from then on.
+	 */
+	for (;;) {
+		job_t ji = NULL;
+		LIST_FOREACH(ji, &_s_domain_jobs, domain_sle) {
+			if (ji->domain_owner == j->p && !ji->removal_pending && !ji->removing) {
+				break;
+			}
+		}
+		if (!ji) {
+			break;
+		}
+		job_log(ji, LOG_DEBUG, "Removing XPC service of PID %d", j->p);
+		job_remove(ji);
+	}
+}
+
+struct machservice *
+job_domain_lookup_service(job_t j, const char *name)
+{
+	job_t ji = NULL;
+	LIST_FOREACH(ji, &_s_domain_jobs, domain_sle) {
+		if (ji->domain_owner != j->p || ji->dedicated_instance || ji->removal_pending) {
+			continue;
+		}
+
+		struct machservice *ms = NULL;
+		SLIST_FOREACH(ms, &ji->machservices, sle) {
+			if (strcmp(ms->name, name) == 0) {
+				return ms;
+			}
+		}
+	}
+
+	return NULL;
+}
+
 #pragma mark XPC Events
 int
 xpc_event_find_channel(job_t j, const char *stream, struct machservice **ms)
@@ -10934,10 +11259,14 @@ xpc_event_provider_set_state(job_t j, xpc_object_t request, xpc_object_t *reply)
 bool
 xpc_event_demux(mach_port_t p, xpc_object_t request, xpc_object_t *reply)
 {
-	uint64_t op = xpc_dictionary_get_uint64(request, XPC_EVENT_ROUTINE_KEY_OP);
-	if (!op) {
+	/* XPC_EVENT_GET_NAME is 0, so an event routine is recognized by the
+	 * presence of the opcode key, not by a nonzero opcode.
+	 */
+	xpc_object_t xop = xpc_dictionary_get_value(request, XPC_EVENT_ROUTINE_KEY_OP);
+	if (!xop || xpc_get_type(xop) != XPC_TYPE_UINT64) {
 		return false;
 	}
+	uint64_t op = xpc_uint64_get_value(xop);
 
 	audit_token_t token;
 	xpc_dictionary_get_audit_token(request, &token);
@@ -11389,10 +11718,14 @@ xpc_process_service_kill(job_t j, xpc_object_t request, xpc_object_t *reply)
 bool
 xpc_process_demux(mach_port_t p, xpc_object_t request, xpc_object_t *reply)
 {
-	uint64_t op = xpc_dictionary_get_uint64(request, XPC_PROCESS_ROUTINE_KEY_OP);
-	if (!op) {
+	/* XPC_PROCESS_JETSAM_SET_BAND is 0, so a process routine is recognized
+	 * by the presence of the opcode key, not by a nonzero opcode.
+	 */
+	xpc_object_t xop = xpc_dictionary_get_value(request, XPC_PROCESS_ROUTINE_KEY_OP);
+	if (!xop || xpc_get_type(xop) != XPC_TYPE_UINT64) {
 		return false;
 	}
+	uint64_t op = xpc_uint64_get_value(xop);
 
 	audit_token_t token;
 	xpc_dictionary_get_audit_token(request, &token);
@@ -11508,10 +11841,13 @@ job_mig_spawn_internal(job_t j, vm_offset_t indata, mach_msg_type_number_t indat
 	}
 #endif
 
+	/* Darling has no per-user launchd: the system launchd starts the job itself, as the caller (below). */
+#ifndef DARLING
 	if (unlikely(pid1_magic && ldc->euid && ldc->uid)) {
 		job_log(j, LOG_DEBUG, "Punting spawn to per-user-context");
 		return VPROC_ERR_TRY_PER_USER;
 	}
+#endif
 
 	if (!job_assumes(j, indataCnt != 0)) {
 		return 1;
@@ -11563,7 +11899,16 @@ job_mig_spawn_internal(job_t j, vm_offset_t indata, mach_msg_type_number_t indat
 	}
 
 	if (pid1_magic) {
+#ifdef DARLING
+		/* On macOS the caller's per-user launchd starts the application, so it runs as the
+		 * caller's user, with that user's HOME, USER, LOGNAME, SHELL and TMPDIR. Here the
+		 * system launchd (root) does, so it becomes the caller's effective user for the job.
+		 * The effective id is the one darlingserver keeps in the audit token.
+		 */
+		jr->mach_uid = ldc->euid;
+#else
 		jr->mach_uid = ldc->uid;
+#endif
 	}
 
 	// TODO: Consolidate the app and legacy_LS_job bits.

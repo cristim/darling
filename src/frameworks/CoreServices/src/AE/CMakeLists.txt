@@ -16,9 +16,13 @@ add_framework(AE
 
 	SOURCES
 		empty.c
-		stub.c
+		AEBuild.c
+		AEDescriptors.c
+		AEEvents.c
+		AEStream.c
 
 	DEPENDENCIES
 		CoreFoundation
+		CarbonCore
 		system
 )

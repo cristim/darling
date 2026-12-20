@@ -20,17 +20,32 @@
 #import <PDFKit/PDFThumbnailView.h>
 #import <Foundation/NSRaise.h>
 #import <AppKit/NSColor.h>
+#import <darling-stub-forwarding.h>
+
+// GUESS: the documentation gives no string value for this notification name; the value is the
+// symbol name, as for the other framework notifications in Darling.
+NSString * const PDFThumbnailViewDocumentEditedNotification = @"PDFThumbnailViewDocumentEditedNotification";
 
 @implementation PDFThumbnailView
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+    DarlingStubForwardInvocation(self, anInvocation);
+}
+
++ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+{
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+}
+
++ (void)forwardInvocation:(NSInvocation *)anInvocation
+{
+    DarlingStubForwardInvocation(self, anInvocation);
 }
 
 - (void)setBackgroundColor:(NSColor *)color

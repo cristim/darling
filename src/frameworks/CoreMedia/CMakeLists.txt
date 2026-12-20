@@ -20,9 +20,13 @@ add_framework(CoreMedia
     SOURCES
         src/CoreMedia.c
         src/CMTime.c
+        src/CMTimeRange.c
         src/CMSampleBuffer.c
+        src/CMCore.c
+        src/CMAttachment.c
 
     DEPENDENCIES
         system
         Foundation
+        CoreVideo
 )
