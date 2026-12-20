@@ -5,6 +5,7 @@ typedef unsigned long size_t;
 typedef unsigned long uintptr_t;
 typedef long long off_t;
 typedef unsigned int u32;
+#include "mach_trap.h"
 
 extern void _exit(int);
 extern void *mmap(void *, size_t, int, int, int, off_t);
@@ -142,13 +143,7 @@ static int key_create(unsigned long *key, void (*destructor)(void *))
 static int key_set(unsigned long key, const void *v) { if (key >= keys_used) return 22; key_value[key] = v; return 0; }
 static void *key_get(unsigned long key) { return key < keys_used ? (void *)key_value[key] : 0; }
 
-static int vm_alloc(unsigned task, unsigned long *addr, unsigned long size, int flags)
-{
-	register long x0 __asm__("x0") = task, x1 __asm__("x1") = (long)addr, x2 __asm__("x2") = (long)size, x3 __asm__("x3") = flags;
-	register long x16 __asm__("x16") = -10; // the vm_allocate Mach trap
-	__asm__ volatile("svc #0x80" : "+r"(x0) : "r"(x1), "r"(x2), "r"(x3), "r"(x16) : "memory", "cc");
-	return (int)x0;
-}
+static int vm_alloc(unsigned task, unsigned long *addr, unsigned long size, int flags) { return mach_vm_allocate_trap(task, addr, size, flags); }
 
 static void cache_noop(void) {}
 static _Bool not_launchd(void) { return 0; }
@@ -213,6 +208,7 @@ static void die(int code, const char *msg)
 #ifndef LS_UNIT_TEST
 extern void libc_init(int, char **, char **, char **);
 extern void libsystem_tlv_init(void);
+extern void mach_msg_selftest(void);
 #endif
 
 // dyld runs this first of all initialisers, with the program's arguments; registering the table is what tells it libSystem is ready.
@@ -226,6 +222,7 @@ CTOR static void libsystem_init(int argc, char **argv, char **envp, char **apple
 #ifndef LS_UNIT_TEST
 	libc_init(argc, argv, envp, apple);
 	libsystem_tlv_init(); // after libc_init: the add-image callbacks run now for the images already loaded
+	mach_msg_selftest(); // a kernel whose mach_msg2 layout differs ends the process here (exit 70), not later and silently
 #else
 	(void)argc; (void)argv; (void)envp; (void)apple;
 #endif
