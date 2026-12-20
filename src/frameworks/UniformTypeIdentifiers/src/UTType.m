@@ -179,7 +179,16 @@ static void UTBuildRegistry(void *context)
 		NSMutableDictionary *appDeclarations = [NSMutableDictionary dictionary];
 		NSMutableDictionary *appExtensions = [NSMutableDictionary dictionary];
 		NSMutableDictionary *appMimes = [NSMutableDictionary dictionary];
-		NSDictionary *info = [[NSBundle mainBundle] infoDictionary];
+		// The system's own declarations (CoreTypes.bundle) come before the application's, so a type they declare is not
+		// replaced by an application declaration of the same identifier.
+		NSMutableArray *infos = [NSMutableArray array];
+		NSDictionary *coreTypes = [NSDictionary dictionaryWithContentsOfFile: @"/System/Library/CoreServices/CoreTypes.bundle/Contents/Info.plist"];
+		if (coreTypes)
+			[infos addObject: coreTypes];
+		NSDictionary *mainInfo = [[NSBundle mainBundle] infoDictionary];
+		if (mainInfo)
+			[infos addObject: mainInfo];
+		for (NSDictionary *info in infos)
 		for (NSString *section in @[@"UTExportedTypeDeclarations", @"UTImportedTypeDeclarations"]) {
 			id declarations = [info objectForKey: section];
 			if (![declarations isKindOfClass: [NSArray class]])

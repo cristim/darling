@@ -436,4 +436,6 @@ void* setCKIsRunningInCloudD(void);
 void* setCKIsRunningInTestHost(void);
 void* stringForCKErrorCode(void);
 
+extern NSString *const CKErrorDomain;
+
 #endif

@@ -17,5 +17,6 @@ extern const AVMediaType AVMediaTypeAudio;
 extern const AVMediaType AVMediaTypeMuxed;
 extern const AVMediaType AVMediaTypeVideo;
 
+extern const AVFileType AVFileTypeAppleM4A;
 extern const AVFileType AVFileTypeMPEG4;
 extern const AVFileType AVFileTypeQuickTimeMovie;

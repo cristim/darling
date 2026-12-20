@@ -25,5 +25,6 @@
 
 + (id)emptyAttributeDictionary;
 + (id)newWithDictionary:(NSDictionary *)dictionary;
+- (id)newWithKey:(id)key object:(id)object;
 
 @end

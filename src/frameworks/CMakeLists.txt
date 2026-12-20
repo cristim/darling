@@ -57,6 +57,7 @@ if (COMPONENT_dev_gui_stubs_common)
 
 	add_subdirectory(Accelerate)
 	add_subdirectory(AVFoundation)
+	add_subdirectory(CoreSpotlight)
 	add_subdirectory(Contacts)
 	add_subdirectory(CoreMedia)
 	add_subdirectory(DiskArbitration)

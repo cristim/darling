@@ -83,6 +83,7 @@ const AVCaptureSessionPreset AVCaptureSessionPresetMedium = @"AVCaptureSessionPr
 
 const NSErrorDomain AVFoundationErrorDomain = @"AVFoundationErrorDomain";
 
+const AVFileType AVFileTypeAppleM4A = @"com.apple.m4a-audio";
 const AVFileType AVFileTypeMPEG4 = @"public.mpeg-4";
 const AVFileType AVFileTypeQuickTimeMovie = @"com.apple.quicktime-movie";
 

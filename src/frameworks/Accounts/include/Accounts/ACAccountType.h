@@ -22,3 +22,13 @@
 @interface ACAccountType : NSObject
 
 @end
+
+extern NSString *const ACAccountTypeIdentifierAppleAccount;
+extern NSString *const ACAccountTypeIdentifierExchange;
+extern NSString *const ACAccountTypeIdentifierGmail;
+extern NSString *const ACAccountTypeIdentifierYahoo;
+extern NSString *const ACAccountTypeIdentifierAol;
+extern NSString *const ACAccountTypeIdentifierHotmail;
+extern NSString *const ACAccountTypeIdentifierIMAP;
+extern NSString *const ACAccountTypeIdentifierIMAPNotes;
+extern NSString *const ACAccountDataclassNotes;

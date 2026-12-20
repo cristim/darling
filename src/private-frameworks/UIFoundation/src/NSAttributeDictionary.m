@@ -43,6 +43,17 @@
     return self;
 }
 
+// GUESS: sent by Foundation's mutable attributed string when it adds an attribute; a "new" method, so +1: a copy
+// of the receiver with the key set to the object.
+- (id)newWithKey:(id)key object:(id)object
+{
+    NSMutableDictionary *merged = [_attributes mutableCopy];
+    [merged setObject:object forKey:key];
+    id result = [[[self class] alloc] initWithDictionary:merged];
+    [merged release];
+    return result;
+}
+
 - (NSUInteger)count { return [_attributes count]; }
 - (id)objectForKey:(id)key { return [_attributes objectForKey:key]; }
 - (NSEnumerator *)keyEnumerator { return [_attributes keyEnumerator]; }

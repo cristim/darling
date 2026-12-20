@@ -19,6 +19,7 @@ add_framework(Accounts
 
     SOURCES
         src/Accounts.m
+        src/ACAccountConstants.m
         src/ACDManagedAccount.m
         src/ACDPropertyEncryption.m
         src/ACManagedDefaults.m
