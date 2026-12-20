@@ -5,7 +5,8 @@
 // and change in length of the processing. Notes' note object is the delegate of its editor's text storage and
 // implements only these methods; without them its title stayed "New Note" while the text changed.
 // Provenance: NSTextStorage.h and the NSTextStorageDelegate documentation (public). The order of a delegate method and
-// the notification of the same phase is not asserted (unprobed).
+// the notification of the same phase is not asserted, nor whether a character edit alone also reports attributes
+// (both unprobed).
 //
 // Built without ARC (-fno-objc-arc). Prints PASS or FAIL lines, then ALL PASSED or FAILED n.
 #import <AppKit/AppKit.h>
@@ -56,10 +57,10 @@ int main(void) {
     CHECK(delegate->willCount == 1);
     CHECK(delegate->didCount == 1);
     CHECK(strcmp(delegate->order, "wd") == 0);
-    CHECK(delegate->didMask == NSTextStorageEditedCharacters);
+    CHECK((delegate->didMask & NSTextStorageEditedCharacters) != 0);
     CHECK(NSEqualRanges(delegate->didRange, NSMakeRange(0, 10)));
     CHECK(delegate->didDelta == 2);
-    CHECK(delegate->willMask == NSTextStorageEditedCharacters);
+    CHECK((delegate->willMask & NSTextStorageEditedCharacters) != 0);
     CHECK(NSEqualRanges(delegate->willRange, NSMakeRange(0, 10)));
     CHECK(delegate->willDelta == 2);
     CHECK([[storage string] isEqualToString: @"Table test"]);
