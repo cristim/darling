@@ -92,6 +92,7 @@ include(dsym)
 include(xcproj)
 include(architecture)
 include(create_symlink)
+include(darling_open_source_sdk)
 
 set(CLANG_RECOMMENDED_MINIMUM_VERSION 11)
 clang_version_check(${CMAKE_C_COMPILER} c ${CLANG_RECOMMENDED_MINIMUM_VERSION})
@@ -126,11 +127,12 @@ if(${CMAKE_C_COMPILER_ID} STREQUAL "Clang" AND ${CMAKE_C_COMPILER_VERSION} VERSI
 endif()
 
 # DARLING: clang 16+ promoted several long-standing warnings to errors by default
-# (implicit-function-declaration, implicit-int, etc.). Lots of Darling's vendored
-# C code predates C99 strictness; reverting these to warnings keeps the build
-# moving without auditing every legacy source file.
+# (implicit-function-declaration, implicit-int, etc.), and newer clang does the same
+# for incompatible-pointer-types. Lots of Darling's vendored C code predates C99
+# strictness; reverting these to warnings keeps the build moving without auditing
+# every legacy source file.
 if(${CMAKE_C_COMPILER_ID} STREQUAL "Clang" AND ${CMAKE_C_COMPILER_VERSION} VERSION_GREATER_EQUAL "16")
-	set(IGNORED_WARNINGS "${IGNORED_WARNINGS} -Wno-error=implicit-function-declaration -Wno-error=implicit-int -Wno-error=int-conversion -Wno-error=incompatible-function-pointer-types")
+	set(IGNORED_WARNINGS "${IGNORED_WARNINGS} -Wno-error=implicit-function-declaration -Wno-error=implicit-int -Wno-error=int-conversion -Wno-error=incompatible-function-pointer-types -Wno-error=incompatible-pointer-types")
 endif()
 
 SET(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${IGNORED_WARNINGS}")
@@ -225,6 +227,8 @@ generate_architecture()
 
 add_subdirectory(src)
 
+verify_sdk_header_include()
+
 install(DIRECTORY DESTINATION libexec/darling/private)
 install(DIRECTORY DESTINATION libexec/darling/private/etc)
 install(DIRECTORY DESTINATION libexec/darling/private/var)
@@ -286,6 +290,15 @@ InstallSymlink(../Volumes/SystemRoot/etc/localtime ${CMAKE_INSTALL_PREFIX}/libex
 InstallSymlink(../../Volumes/SystemRoot/usr/share/zoneinfo ${CMAKE_INSTALL_PREFIX}/libexec/darling/usr/share/zoneinfo)
 
 install(DIRECTORY DESTINATION libexec/darling/Library/Preferences)
+
+# Install open-source Darling SDK to CommandLineTools/SDKs for DarlingCLT
+install(DIRECTORY "${CMAKE_SOURCE_DIR}/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
+	DESTINATION "libexec/darling/Library/Developer/CommandLineTools/SDKs"
+	USE_SOURCE_PERMISSIONS
+)
+InstallSymlink("MacOSX.sdk" "${CMAKE_INSTALL_PREFIX}/libexec/darling/Library/Developer/CommandLineTools/SDKs/MacOSX14.5.sdk")
+InstallSymlink("MacOSX.sdk" "${CMAKE_INSTALL_PREFIX}/libexec/darling/Library/Developer/CommandLineTools/SDKs/MacOSX14.sdk")
+InstallSymlink("../CommandLineTools/SDKs" "${CMAKE_INSTALL_PREFIX}/libexec/darling/Library/Developer/DarlingCLT/SDKs")
 
 # TODO: re-enable when shutdown-user.sh is ported and supported on ARM64 / non-root
 # if(NOT DEBIAN_PACKAGING)
