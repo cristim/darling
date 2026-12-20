@@ -619,3 +619,34 @@ FEX harness, misaligned locked operations: `StrictInProcessSplitLocks` is not se
 - The private libSystem's initialiser (`libsystem_init`) now runs the forked mach_msg2 self-test; that path is built but only the
   self-test function itself is exercised here (no dyld run).
 - machsrv does not require the `type` key of a lookup (the unchanged hostile probe lacks it); the real launchd does.
+
+## Mach layer M1 (`machsrv/`, `tests/mldr/macos/probes/mach/e4_regcap.c`, checked 2026-12-14)
+
+Clean-room as in M0: public SDK headers and black-box observation only; no xnu, launchd or libxpc source, no disassembly; the APSL
+`dyld-port/rt/rt_mach.c` is never read, linked or copied. "bootstrapd" in FEASIBILITY is an alias of `machsrv` (one server, not two).
+
+| Item | Recalled or observed | Re-confirmed by |
+|---|---|---|
+| register request: id `0x400000cc`, 2 descriptors, keys handle, flags, name, type, port, domain-port | observed: bytes the public `bootstrap_register` (deprecated, `<servers/bootstrap.h>`) sent to a port we served (`capture.c`) | `probes/mach/run.sh` row E4 against `fixtures/register.hex` |
+| check_in request: id `0x400000ce`, 1 descriptor, keys handle, flags, name, type, domain-port | observed: same method, `bootstrap_check_in` | row E4, `fixtures/check_in.hex` |
+| `type` value | observed: 7 in register, check_in and lookup alike, so it does not discriminate; the message id does | row E4 compares the three |
+| register descriptor order (service port 0, domain port 1) | observed: descriptor 1 is the receiving port, the client's bootstrap port; the other of the two is the service port | row E4 (`domdesc=1`) |
+| `bootstrap_register2` | not in the public header; never called | n/a |
+
+No register or check_in reached the real launchd: the client's bootstrap port was ours. Replies to register and check_in are NOT
+observed (answering them for real changes launchd state): they are ours, arbitrary and unverified, and a test that passes proves
+self-consistency only, never a match with launchd.
+
+Register and check_in handling (`machsrv.c`, `xpc_lookup.c`; unit test `tests/mldr/macos/machsrv_table_unit.c`):
+- dispatch is by message id, because the observed `type` is 7 in all three requests; a `type` present and not 7 is refused.
+- the service port of a register is taken from descriptor 0 (descriptor 1 is observed to be the domain port, see the table above) and must be a send
+  right as received (disposition 17, a port descriptor); anything else is an error reply and the right is destroyed with the message.
+- OURS, arbitrary, unverified, with no launchd observation behind them: the register ok-reply (an `error` key of 0), the error codes
+  1101 name in use, 1102 unknown or malformed, 1103 already checked in, 1105 table full (numbers from the public `bootstrap.h`, meanings
+  ours), and the check_in ok-reply (the lookup reply shape with the port descriptor's disposition set to move-receive, 16). The table cap
+  of 64 names is ours. The tests assert these only against the server itself.
+
+`probes/mach/miniserver.c` (the E2 test server named in the probe section above) is retired in M1: nothing builds or runs it. The two
+rows it served that no other test covers (fork child reaches the server, host client gets kr 22) now run against the test-only
+`machsrv/test/echo_service.c`; its proxy and hostile rows are covered by `machsrv_run.sh` and its wrong-tag row by `libsystem_bootstrap.sh` (probe `strtag`). The file stays in the tree until
+its deletion is confirmed.

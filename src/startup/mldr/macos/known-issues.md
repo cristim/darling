@@ -33,3 +33,14 @@
 - Not run: libSystem-linked i386 and ppc guests (need the B1 ld64 toolchain), `--libsystem` through a real engine
   (the argv is tested with stub engines only), 68k (refused by design) and hardened or quarantined downloaded binaries.
 - The guest alarm default of 10 s (status 70) belongs to `fex_host` and `ppcg_host`; dmac forwards `--alarm` only.
+
+# Known issues: Mach layer M1 (`machsrv` register, check_in, `--lock`)
+
+- No cross-invocation rendezvous: one `machsrv` serves one guest tree, and `--lock FILE` only stops a second helper from starting
+  on the same lock file (exit 5). A second `dmac run` cannot find a running helper's table; that needs a name in the real launchd
+  or a port hand-over (M4), both of which touch the host namespace.
+- The register ok-reply, the error codes (1101, 1102, 1103, 1105) and the check_in reply are ours and were never compared with a real
+  launchd (answering a real register changes launchd state). Host public-API clients get kr 22 behind our server, so no real client
+  has validated them.
+- The register request's service port is read from descriptor 0: descriptor 1 is observed to be the domain port, so 0 is the port by elimination.
+- Dead names are purged only when a request arrives (no notification port); an idle table can hold a dead entry until then.
