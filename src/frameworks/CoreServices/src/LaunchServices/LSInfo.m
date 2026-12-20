@@ -20,7 +20,11 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 
 #include <LaunchServices/LaunchServices.h>
 #include <CarbonCore/MacErrors.h>
+#include "LSHostOpen.h"
 #include <stdio.h>
+#include <string.h>
+#include <limits.h>
+#include <sys/stat.h>
 #include <sqlite3.h>
 #import <Foundation/NSString.h>
 #import <fmdb/FMDatabaseQueue.h>
@@ -199,7 +203,7 @@ LSGetApplicationForInfo(
 		if (inExtension != NULL)
 		{
 			NSString* escaped = escape((NSString*) inExtension);
-			query = [query stringByAppendingFormat:@" and (EXISTS (SELECT * FROM app_doc_extension AE WHERE AE.doc=AD.class AND AE.extension = '%@')"
+			query = [query stringByAppendingFormat:@" and (EXISTS (SELECT * FROM app_doc_extension AE WHERE AE.doc=AD.id AND AE.extension = '%@')"
 							@" OR "
 					@"EXISTS (SELECT * FROM app_doc_uti AU JOIN uti ON uti.type_identifier = AU.uti JOIN uti_tag UT ON UT.uti=uti.id WHERE AU.doc=AD.id AND UT.tag = 'public.filename-extension' AND UT.value='%@'))",
 					escaped, escaped];
@@ -287,12 +291,12 @@ CFURLRef LSCopyDefaultApplicationURLForContentType(CFStringRef inContentType, LS
 
 CFURLRef LSCopyDefaultApplicationURLForURL(CFURLRef inURL, LSRolesMask inRoleMask, CFErrorRef  _Nullable *outError)
 {
-	CFURLRef retval;
+	CFURLRef retval = NULL;
 	OSStatus status = LSGetApplicationForURL(inURL, inRoleMask, NULL, &retval);
 
 	if (status != noErr)
 	{
-		if (*outError)
+		if (outError)
 			*outError = CFErrorCreate(NULL, kCFErrorDomainOSStatus, status, NULL);
 		return NULL;
 	}
@@ -306,6 +310,11 @@ CFURLRef LSCopyDefaultApplicationURLForURL(CFURLRef inURL, LSRolesMask inRoleMas
 
 OSStatus LSGetApplicationForURL(CFURLRef inURL, LSRolesMask inRoleMask, FSRef *outAppRef, CFURLRef *outAppURL)
 {
+	/* A web or mail link has the host's handler or none: an extension lookup would map
+	   https://x/a.html to a Mac application. */
+	if (_LSIsHostOpenURL(inURL))
+		return _LSGetHostHandlerForURL(inURL, outAppRef, outAppURL);
+
 	NSString* extension = [(NSURL*) inURL pathExtension];
 	return LSGetApplicationForInfo(kLSUnknownType, kLSUnknownCreator, (CFStringRef) extension, inRoleMask, outAppRef, outAppURL);
 }
@@ -324,8 +333,175 @@ CFArrayRef LSCopyAllRoleHandlersForContentType(CFStringRef inContentType, LSRole
 	return NULL;
 }
 
+CFStringRef LSCopyDefaultRoleHandlerForContentType(CFStringRef inContentType, LSRolesMask inRole)
+{
+	return NULL;
+}
+
 CFStringRef LSCopyDefaultHandlerForURLScheme(CFStringRef inURLScheme)
 {
 	puts("LSCopyDefaultHandlerForURLScheme STUB");
 	return NULL; // (could also return "" I guess)
+}
+
+OSStatus LSCopyApplicationForMIMEType(CFStringRef inMIMEType, LSRolesMask inRoleMask, CFURLRef *outAppURL)
+{
+	if (!outAppURL)
+		return paramErr;
+	*outAppURL = NULL;
+
+	if (!inMIMEType)
+		return paramErr;
+
+	CFStringRef uti = UTTypeCreatePreferredIdentifierForTag(kUTTagClassMIMEType, inMIMEType, NULL);
+	if (!uti)
+		return kLSApplicationNotFoundErr;
+
+	CFURLRef appURL = LSCopyDefaultApplicationURLForContentType(uti, inRoleMask, NULL);
+	CFRelease(uti);
+
+	if (appURL)
+	{
+		*outAppURL = appURL;
+		return noErr;
+	}
+	return kLSApplicationNotFoundErr;
+}
+
+OSStatus LSCopyDisplayNameForURL(CFURLRef inURL, CFStringRef *outDisplayName)
+{
+	if (!inURL || !outDisplayName)
+		return paramErr;
+
+	NSString* path = [(NSURL*)inURL path];
+	if (!path)
+		return paramErr;
+
+	NSString* lastComp = [path lastPathComponent];
+	if (!lastComp)
+		lastComp = path;
+
+	*outDisplayName = (CFStringRef)[lastComp copy];
+	return noErr;
+}
+
+CFArrayRef LSCopyApplicationURLsForURL(CFURLRef inURL, LSRolesMask inRoleMask)
+{
+	// No handler database to consult yet; NULL means no applications were found.
+	return NULL;
+}
+
+OSStatus LSCanURLAcceptURL(CFURLRef inItemURL, CFURLRef inTargetURL, LSRolesMask inRoleMask, LSAcceptanceFlags inFlags, Boolean *outAcceptsItem)
+{
+	if (!inItemURL || !inTargetURL || !outAcceptsItem)
+		return paramErr;
+	*outAcceptsItem = false;
+	return noErr;
+}
+
+OSStatus LSCopyItemInfoForURL(CFURLRef inURL, LSRequestedInfo inWhichInfo, LSItemInfoRecord *outItemInfo)
+{
+	UInt8 path[PATH_MAX];
+	struct stat st;
+
+	if (!inURL || !outItemInfo)
+		return paramErr;
+	memset(outItemInfo, 0, sizeof(*outItemInfo));
+
+	if (!CFURLGetFileSystemRepresentation(inURL, true, path, sizeof(path)) || lstat((const char *) path, &st) != 0)
+		return fnfErr;
+
+	CFStringRef extension = CFURLCopyPathExtension(inURL);
+
+	if (inWhichInfo & (kLSRequestBasicFlagsOnly | kLSRequestAppTypeFlags | kLSRequestAllFlags))
+	{
+		if (S_ISLNK(st.st_mode))
+		{
+			outItemInfo->flags |= kLSItemInfoIsSymlink;
+			stat((const char *) path, &st);
+		}
+		if (S_ISDIR(st.st_mode))
+		{
+			outItemInfo->flags |= kLSItemInfoIsContainer;
+			if (extension && (CFEqual(extension, CFSTR("app")) || CFEqual(extension, CFSTR("bundle")) || CFEqual(extension, CFSTR("framework"))))
+				outItemInfo->flags |= kLSItemInfoIsPackage;
+			if (extension && CFEqual(extension, CFSTR("app")))
+				outItemInfo->flags |= kLSItemInfoIsApplication | kLSItemInfoIsNativeApp;
+		}
+		else
+		{
+			outItemInfo->flags |= kLSItemInfoIsPlainFile;
+		}
+		const char *slash = strrchr((const char *) path, '/');
+		if ((slash ? slash[1] : path[0]) == '.')
+			outItemInfo->flags |= kLSItemInfoIsInvisible;
+	}
+
+	if ((inWhichInfo & kLSRequestExtension) && extension)
+		outItemInfo->extension = CFRetain(extension);
+	if (extension)
+		CFRelease(extension);
+	return noErr;
+}
+
+// Private SPI; signatures inferred from callers (see LaunchServicesPriv.h).
+Boolean _LSASNExtractHighAndLowParts(CFTypeRef asn, UInt32 *outHigh, UInt32 *outLow)
+{
+	if (outHigh) *outHigh = 0;
+	if (outLow) *outLow = 0;
+	return false;
+}
+
+CFArrayRef _LSCopyApplicationArray(int sessionID)
+{
+	return NULL;
+}
+
+OSStatus _LSSetWeakBindingURLForType(int sessionID, int unknown, CFStringRef contentType, LSRolesMask roles, CFURLRef appURL)
+{
+	return kLSUnknownErr;
+}
+
+// Rung 6 (GUESS): attribute name constants for LaunchServices item queries
+const CFStringRef kLSItemIsInvisible = CFSTR("kLSItemIsInvisible");
+const CFStringRef kLSItemExtensionIsHidden = CFSTR("kLSItemExtensionIsHidden");
+const CFStringRef kLSItemQuarantineProperties = CFSTR("kLSItemQuarantineProperties");
+
+OSStatus LSCopyItemAttribute(const FSRef *inItem, LSRolesMask inRoles, CFStringRef inAttributeName, CFTypeRef *outValue)
+{
+	if (!inItem || !inAttributeName || !outValue)
+		return paramErr;
+
+	if (CFEqual(inAttributeName, kLSItemIsInvisible) || CFEqual(inAttributeName, kLSItemExtensionIsHidden))
+	{
+		*outValue = (CFTypeRef)CFRetain(kCFBooleanFalse);
+		return noErr;
+	}
+	if (CFEqual(inAttributeName, kLSItemQuarantineProperties))
+	{
+		*outValue = NULL;
+		return kLSAttributeNotFoundErr;
+	}
+	*outValue = NULL;
+	return kLSAttributeNotFoundErr;
+}
+
+OSStatus LSCopyItemAttributes(const FSRef *inItem, LSRolesMask inRoles, CFArrayRef inAttributeNames, CFDictionaryRef *outValues)
+{
+	if (!inItem || !inAttributeNames || !outValues)
+		return paramErr;
+
+	CFMutableDictionaryRef dict = CFDictionaryCreateMutable(kCFAllocatorDefault, CFArrayGetCount(inAttributeNames), &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+	for (CFIndex i = 0; i < CFArrayGetCount(inAttributeNames); i++)
+	{
+		CFStringRef name = (CFStringRef)CFArrayGetValueAtIndex(inAttributeNames, i);
+		CFTypeRef val = NULL;
+		if (LSCopyItemAttribute(inItem, inRoles, name, &val) == noErr && val != NULL)
+		{
+			CFDictionarySetValue(dict, name, val);
+			CFRelease(val);
+		}
+	}
+	*outValues = dict;
+	return noErr;
 }
