@@ -331,7 +331,9 @@ endif()
 if (DEBIAN_PACKAGING)
 	set(COMPONENTS_DEFAULT "all")
 else()
-	set(COMPONENTS_DEFAULT "stock")
+	# JavaScriptCore ships with every macOS install and the packages include it, so source builds do too. It is
+	# not part of stock, which the CI jobs that pass COMPONENTS=stock rely on to leave it out.
+	set(COMPONENTS_DEFAULT "stock,jsc")
 endif()
 
 set(COMPONENTS "${COMPONENTS_DEFAULT}" CACHE STRING "Choose which components of Darling to build")
