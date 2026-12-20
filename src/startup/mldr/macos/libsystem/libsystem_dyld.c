@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The dyld-facing half of the private libSystem (helper table, __dyld slot, malloc, atexit, exit), single-threaded.
+// The dyld-facing half of the private libSystem (helper table, __dyld slot, malloc, atexit, exit); the locks and keys come from libsystem_lock.c and libsystem_thread.c.
 // Interface facts only, see src/startup/mldr/macos/PROVENANCE.md; LS_UNIT_TEST builds it for the host unit test.
 typedef unsigned long size_t;
 typedef unsigned long uintptr_t;
@@ -48,17 +48,23 @@ void *memcpy(void *d, const void *s, size_t n)
 extern void *malloc(size_t);
 extern void free(void *);
 extern size_t malloc_size(const void *);
+extern void libsystem_lock(volatile unsigned *);
+extern void libsystem_unlock(volatile unsigned *);
+extern void libsystem_rlock(void *);
 
 // ---- exit handlers: a LIFO list, run by exit and by the dyld finalize helpers
 struct handler { void (*fn)(void *); void *arg; void *dso; struct handler *next; };
 static struct handler *handlers;
+static volatile unsigned handlers_lock; // guards the list; a handler itself runs outside it
 
 int __cxa_atexit(void (*fn)(void *), void *arg, void *dso)
 {
 	struct handler *h = malloc(sizeof *h);
 	if (!h) return -1;
+	libsystem_lock(&handlers_lock);
 	h->fn = fn; h->arg = arg; h->dso = dso; h->next = handlers;
 	handlers = h;
+	libsystem_unlock(&handlers_lock);
 	return 0;
 }
 
@@ -67,14 +73,16 @@ int atexit(void (*fn)(void)) { return __cxa_atexit((void (*)(void *))fn, 0, 0); 
 // Runs and removes, newest first, every handler `match` accepts; a handler may register more, so the list is re-read each step.
 static void run_handlers(int (*match)(const struct handler *, const void *), const void *key)
 {
-	struct handler **pp = &handlers;
-	while (*pp) {
+	for (;;) {
+		libsystem_lock(&handlers_lock);
+		struct handler **pp = &handlers;
+		while (*pp && !match(*pp, key)) pp = &(*pp)->next;
 		struct handler *h = *pp;
-		if (!match(h, key)) { pp = &h->next; continue; }
-		*pp = h->next;
+		if (h) *pp = h->next;
+		libsystem_unlock(&handlers_lock);
+		if (!h) return;
 		h->fn(h->arg);
 		free(h);
-		pp = &handlers;
 	}
 }
 
@@ -106,8 +114,11 @@ extern void libsystem_tlv_run_dtors(void);
 #define libsystem_tlv_run_dtors() ((void)0)
 #endif
 
+static struct { unsigned w, d; unsigned long o; } exit_lock; // taken once and never released: a second thread calling exit waits for the first to end the process
+
 void exit(int status)
 {
+	libsystem_rlock(&exit_lock);
 	libsystem_tlv_run_dtors();
 	run_handlers(match_all, 0);
 	__stdio_exit();
@@ -115,33 +126,48 @@ void exit(int status)
 }
 
 // ---- the helper table dyld wants (versions 1 to 13), as the interface header lays it out
-static void lock_noop(void) {}
+extern void libsystem_rlock(void *);
+extern void libsystem_runlock(void *);
+struct lockmem { unsigned w, d; unsigned long o; }; // the recursive lock of libsystem_lock.c, at rest
+static struct lockmem dyld_lock, init_lock;
+static void dyld_lock_acquire(void) { libsystem_rlock(&dyld_lock); }
+static void dyld_lock_release(void) { libsystem_runlock(&dyld_lock); }
+__attribute__((visibility("hidden"))) void libsystem_dyld_lock(void) { dyld_lock_acquire(); }
+__attribute__((visibility("hidden"))) void libsystem_dyld_unlock(void) { dyld_lock_release(); }
+static void init_lock_acquire(void) { libsystem_rlock(&init_lock); }
+static void init_lock_release(void) { libsystem_runlock(&init_lock); }
 
-static char *dlerr_buf;
-static size_t dlerr_size;
+extern int pthread_key_create(unsigned long *, void (*)(void *));
+extern int pthread_setspecific(unsigned long, const void *);
+extern void *pthread_getspecific(unsigned long);
+
+// dlerror's message lives in a buffer of the calling thread: a size, then the text. The key frees it at thread exit.
+struct dlerr { size_t size; char text[]; };
+static unsigned long dlerr_key;
 static char *dlerror_buffer(size_t need)
 {
-	if (need > dlerr_size) {
-		free(dlerr_buf);
-		dlerr_buf = malloc(need);
-		dlerr_size = dlerr_buf ? need : 0;
+	struct dlerr *b = pthread_getspecific(dlerr_key);
+	if (!b || b->size < need) {
+		struct dlerr *n = malloc(sizeof *n + need);
+		if (!n) return 0;
+		n->size = need;
+		free(b);
+		pthread_setspecific(dlerr_key, n);
+		b = n;
 	}
-	return dlerr_buf;
+	return b->text;
 }
-static _Bool dlerror_has_buffer(void) { return dlerr_buf != 0; }
-
-enum { KEYS = 64 };
-static const void *key_value[KEYS];
-static unsigned keys_used;
-static int key_create(unsigned long *key, void (*destructor)(void *))
+// A dlerror text of libSystem's own, in the layout dyld reads: a validity byte, then the text.
+__attribute__((visibility("hidden"))) void libsystem_dlerror_set(const char *msg)
 {
-	(void)destructor; // single thread: no thread exit to run it at
-	if (keys_used == KEYS) return 35; // EAGAIN
-	*key = keys_used++;
-	return 0;
+	size_t n = 0;
+	while (msg[n]) n++;
+	char *b = dlerror_buffer(n + 2);
+	if (!b) return;
+	b[0] = 1;
+	for (size_t i = 0; i <= n; i++) b[1 + i] = msg[i];
 }
-static int key_set(unsigned long key, const void *v) { if (key >= keys_used) return 22; key_value[key] = v; return 0; }
-static void *key_get(unsigned long key) { return key < keys_used ? (void *)key_value[key] : 0; }
+static _Bool dlerror_has_buffer(void) { return pthread_getspecific(dlerr_key) != 0; }
 
 static int vm_alloc(unsigned task, unsigned long *addr, unsigned long size, int flags) { return mach_vm_allocate_trap(task, addr, size, flags); }
 
@@ -172,19 +198,24 @@ struct helpers {
 
 // Filled at run time: a static table of pointers would need rebase opcodes, which the in-launcher mapper (no dyld) refuses.
 static struct helpers helpers;
+static void die(int code, const char *msg);
 static void fill_helpers(void)
 {
+	if (pthread_key_create(&dlerr_key, free)) die(70, "libSystem: no key for dlerror\n");
 	helpers.version = 13;
-	helpers.lock = helpers.unlock = helpers.init_lock = helpers.init_unlock = lock_noop;
+	helpers.lock = dyld_lock_acquire;
+	helpers.unlock = dyld_lock_release;
+	helpers.init_lock = init_lock_acquire;
+	helpers.init_unlock = init_lock_release;
 	helpers.dlerror_buf = dlerror_buffer;
 	helpers.malloc = malloc;
 	helpers.free = free;
 	helpers.cxa_atexit = __cxa_atexit;
 	helpers.cache_missing = helpers.cache_out_of_date = cache_noop;
-	helpers.key_create = key_create;
-	helpers.key_set = key_set;
+	helpers.key_create = pthread_key_create;
+	helpers.key_set = pthread_setspecific;
 	helpers.malloc_size = malloc_size;
-	helpers.key_get = key_get;
+	helpers.key_get = pthread_getspecific;
 	helpers.cxa_finalize = __cxa_finalize;
 	helpers.start_glue = (void *)exit;
 	helpers.has_dlerror_buf = dlerror_has_buffer;
@@ -212,12 +243,16 @@ extern void libsystem_mach_init(char **, char **);
 extern u32 mach_task_self(void);
 extern int task_get_special_port(u32, int, u32 *);
 extern u32 mach_task_self_, bootstrap_port;
+extern void libsystem_thread_init(char **);
 #endif
 
 // dyld runs this first of all initialisers, with the program's arguments; registering the table is what tells it libSystem is ready.
 CTOR static void libsystem_init(int argc, char **argv, char **envp, char **apple)
 {
 	void (*reg)(struct helpers *);
+#ifndef LS_UNIT_TEST
+	libsystem_thread_init(apple); // the helper keys need a registered main thread
+#endif
 	if (!_dyld_func_lookup("__dyld_fast_stub_entry", &libsystem_fast_stub_entry) || !libsystem_fast_stub_entry) die(70, "libSystem: no __dyld_fast_stub_entry\n");
 	if (!_dyld_func_lookup("__dyld_register_thread_helpers", (void **)&reg) || !reg) die(71, "libSystem: no __dyld_register_thread_helpers\n");
 	fill_helpers();

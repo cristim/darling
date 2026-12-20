@@ -5,6 +5,9 @@ typedef struct { const char *dli_fname; void *dli_fbase; const char *dli_sname; 
 
 extern int _dyld_func_lookup(const char *, void **);
 extern long write(int, const void *, size_t);
+extern int libsystem_dl_depth_add(int);
+extern void libsystem_dyld_lock(void); // the global dyld lock dlopen itself takes through the helper table
+extern void libsystem_dyld_unlock(void);
 extern void _exit(int);
 
 // Resolved on first use and kept; the slots are zero-initialised data, so the image needs no rebase.
@@ -24,22 +27,69 @@ __attribute__((visibility("hidden"))) void *libsystem_dyld_entry(const char *nam
 
 static void *dl_open_fn, *dl_sym_fn, *dl_close_fn, *dl_error_fn, *dl_addr_fn;
 
+// dyld unlocks before it runs a dlopen's initialisers; dlopen, dlsym and dlclose wait while another thread is in one (race: known-issues.md).
+// A wait that lasts libsystem_dl_test_wait_ms (10 s: a cold first load of a fresh dylib took 2.6 s; tests shorten it) fails the call with a dlerror text instead of deadlocking an initialiser.
+unsigned libsystem_dl_test_wait_ms = 10000;
+static volatile unsigned dlopens_in_flight;
+void (*libsystem_dl_test_pause)(void); // tests only: called in dlclose before each attempt to take the lock
+struct ts { long sec, nsec; };
+extern int nanosleep(const struct ts *, struct ts *);
+extern void libsystem_dlerror_set(const char *);
+
+// Waits until no dlopen of another thread is in flight (the caller may be inside one itself: an initialiser calling back); claim = start one.
+// Returns 0, or -1 with dlerror set after the wait ran out.
+static int dl_gate(int claim, const char *timed_out)
+{
+	int mine = libsystem_dl_depth_add(0);
+	struct ts nap = { 0, 100000 };
+	for (unsigned spent = 0; spent < libsystem_dl_test_wait_ms * 10; spent++) {
+		unsigned n = __atomic_load_n(&dlopens_in_flight, __ATOMIC_SEQ_CST);
+		if (n <= (unsigned)mine && (!claim || __atomic_compare_exchange_n(&dlopens_in_flight, &n, n + 1, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST))) return 0;
+		nanosleep(&nap, 0);
+	}
+	libsystem_dlerror_set(timed_out);
+	return -1;
+}
+
 void *dlopen(const char *path, int mode)
 {
 	if (!dl_open_fn) dl_open_fn = libsystem_dyld_entry("__dyld_dlopen_internal");
-	return ((void *(*)(const char *, int, void *))dl_open_fn)(path, mode, __builtin_return_address(0));
+	if (dl_gate(1, "dlopen: timed out waiting for a concurrent dlopen")) return 0;
+	libsystem_dl_depth_add(1);
+	void *r = ((void *(*)(const char *, int, void *))dl_open_fn)(path, mode, __builtin_return_address(0));
+	libsystem_dl_depth_add(-1);
+	__atomic_sub_fetch(&dlopens_in_flight, 1, __ATOMIC_SEQ_CST);
+	return r;
 }
 
 void *dlsym(void *handle, const char *name)
 {
 	if (!dl_sym_fn) dl_sym_fn = libsystem_dyld_entry("__dyld_dlsym_internal");
-	return ((void *(*)(void *, const char *, void *))dl_sym_fn)(handle, name, __builtin_return_address(0));
+	if (dl_gate(0, "dlsym: timed out waiting for a concurrent dlopen")) return 0;
+	libsystem_dyld_lock();
+	void *r = ((void *(*)(void *, const char *, void *))dl_sym_fn)(handle, name, __builtin_return_address(0));
+	libsystem_dyld_unlock();
+	return r;
 }
 
 int dlclose(void *handle)
 {
 	if (!dl_close_fn) dl_close_fn = libsystem_dyld_entry("__dyld_dlclose");
-	return ((int (*)(void *))dl_close_fn)(handle);
+	// Collecting images rewrites a mark bit that a dlopen's unlocked initialiser phase shares a word with, so check for dlopens while holding the lock
+	// (a dlopen claims before it locks). A caller that holds dyld's lock already cannot let go of it here, so it waits out the limit too.
+	int mine = libsystem_dl_depth_add(0);
+	struct ts nap = { 0, 100000 };
+	for (unsigned spent = 0;; spent++) {
+		if (libsystem_dl_test_pause) libsystem_dl_test_pause();
+		libsystem_dyld_lock();
+		if (__atomic_load_n(&dlopens_in_flight, __ATOMIC_SEQ_CST) <= (unsigned)mine) break;
+		libsystem_dyld_unlock();
+		if (spent >= libsystem_dl_test_wait_ms * 10) { libsystem_dlerror_set("dlclose: timed out waiting for a concurrent dlopen"); return -1; }
+		nanosleep(&nap, 0);
+	}
+	int r = ((int (*)(void *))dl_close_fn)(handle);
+	libsystem_dyld_unlock();
+	return r;
 }
 
 char *dlerror(void)
@@ -51,7 +101,10 @@ char *dlerror(void)
 int dladdr(const void *addr, Dl_info *info)
 {
 	if (!dl_addr_fn) dl_addr_fn = libsystem_dyld_entry("__dyld_dladdr");
-	return ((int (*)(const void *, Dl_info *))dl_addr_fn)(addr, info);
+	libsystem_dyld_lock();
+	int r = ((int (*)(const void *, Dl_info *))dl_addr_fn)(addr, info);
+	libsystem_dyld_unlock();
+	return r;
 }
 
 // ---- the image list: forwarders to the dyld entry points of the same names (PROVENANCE.md, stage 5)
@@ -86,11 +139,15 @@ const char *_dyld_get_image_name(u32 index)
 void _dyld_register_func_for_add_image(void (*fn)(const struct mach_header *, long))
 {
 	if (!im_add_fn) im_add_fn = libsystem_dyld_entry("__dyld_register_func_for_add_image");
+	libsystem_dyld_lock(); // the callback runs for every loaded image: no image may load or unload meanwhile
 	((void (*)(void (*)(const struct mach_header *, long)))im_add_fn)(fn);
+	libsystem_dyld_unlock();
 }
 
 void _dyld_register_func_for_remove_image(void (*fn)(const struct mach_header *, long))
 {
 	if (!im_remove_fn) im_remove_fn = libsystem_dyld_entry("__dyld_register_func_for_remove_image");
+	libsystem_dyld_lock(); // the callback runs for every loaded image: no image may load or unload meanwhile
 	((void (*)(void (*)(const struct mach_header *, long)))im_remove_fn)(fn);
+	libsystem_dyld_unlock();
 }

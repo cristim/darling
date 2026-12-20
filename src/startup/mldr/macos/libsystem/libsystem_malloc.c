@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Heap of the private libSystem: quarter-octave size classes to 128 KiB (never split or merged), 256 KiB bump arenas, bigger blocks
-// mapped directly. Single-threaded; a 16-byte header keeps blocks 16-aligned, its state word turns a double free into an abort.
+// mapped directly. One lock for the whole heap; a 16-byte header keeps blocks 16-aligned, its state word turns a double free into an abort.
 typedef unsigned long size_t;
 typedef long long off_t;
 
@@ -11,12 +11,16 @@ extern long write(int, const void *, size_t);
 extern void abort(void);
 extern void *memcpy(void *, const void *, size_t);
 extern void *memset(void *, int, size_t);
+extern void libsystem_lock(volatile unsigned *);
+extern void libsystem_unlock(volatile unsigned *);
+static volatile unsigned heap_lock;
 
 enum { ST_USED = 0x5553454455534544ul, ST_FREE = 0x4652454546524545ul, ST_BIG = 0x4249474249474249ul };
 enum { SMALL_MAX = 0x20000, ARENA = 0x40000, NBINS = 48 };
 struct blk { size_t size, state; };
 static struct blk *bins[NBINS];
 static char *arena, *arena_end;
+static size_t bumped; // bytes taken from the arenas and mapped blocks so far: the tests' measure of a leak
 
 static void heap_die(const char *msg)
 {
@@ -39,7 +43,16 @@ static int class_of(size_t need, size_t *rounded)
 	return 8 + (int)(k - 7) * 4 + (int)((*rounded - ((size_t)1 << k)) / step) - 1;
 }
 
+static void *malloc_locked(size_t n);
 void *malloc(size_t n)
+{
+	libsystem_lock(&heap_lock);
+	void *p = malloc_locked(n);
+	libsystem_unlock(&heap_lock);
+	return p;
+}
+
+static void *malloc_locked(size_t n)
 {
 	if (n > (size_t)1 << 62) { *__error() = 12; return 0; } // the roundings below must not wrap
 	if (n == 0) n = 1;
@@ -49,6 +62,7 @@ void *malloc(size_t n)
 		if (b == (struct blk *)-1) return 0; // mmap set errno
 		b->size = total - sizeof *b;
 		b->state = ST_BIG;
+		bumped += total;
 		return b + 1;
 	}
 	size_t sz;
@@ -67,14 +81,23 @@ void *malloc(size_t n)
 	}
 	b = (struct blk *)arena;
 	arena += total;
+	bumped += total;
 	b->size = sz;
 	b->state = ST_USED;
 	return b + 1;
 }
 
+static void free_locked(void *p);
 void free(void *p)
 {
 	if (!p) return;
+	libsystem_lock(&heap_lock);
+	free_locked(p);
+	libsystem_unlock(&heap_lock);
+}
+
+static void free_locked(void *p)
+{
 	struct blk *b = (struct blk *)p - 1;
 	if (b->state == ST_BIG) {
 		munmap(b, b->size + sizeof *b);
@@ -88,6 +111,8 @@ void free(void *p)
 	*(struct blk **)p = bins[c];
 	bins[c] = b;
 }
+
+size_t libsystem_heap_bumped(void) { return bumped; }
 
 size_t malloc_size(const void *p) { return p ? ((const struct blk *)p - 1)->size : 0; }
 
