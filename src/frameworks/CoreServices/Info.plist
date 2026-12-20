@@ -6656,24 +6656,6 @@
 			<key>UTTypeIdentifier</key>
 			<string>com.apple.homepod</string>
 		</dict>
-		<!-- Before com.apple.visionpro: tag lookups return declared types in plist order, and on macOS 26.1 the model
-		     code RealityDevice14,1 resolves to com.apple.vision-pro. -->
-		<dict>
-			<key>UTTypeConformsTo</key>
-			<string>com.apple.visionpro</string>
-			<key>UTTypeDescription</key>
-			<string>Apple Vision Pro</string>
-			<key>UTTypeIdentifier</key>
-			<string>com.apple.vision-pro</string>
-			<key>UTTypeTagSpecification</key>
-			<dict>
-				<key>com.apple.device-model-code</key>
-				<array>
-					<string>N301AP</string>
-					<string>RealityDevice14,1</string>
-				</array>
-			</dict>
-		</dict>
 		<dict>
 			<key>UTTypeConformsTo</key>
 			<string>com.apple.device</string>
@@ -6686,6 +6668,22 @@
 				<key>com.apple.device-model-code</key>
 				<array>
 					<string>RealityDevice</string>
+					<string>RealityDevice14,1</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<string>com.apple.visionpro</string>
+			<key>UTTypeDescription</key>
+			<string>Apple Vision Pro</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.apple.vision-pro</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>com.apple.device-model-code</key>
+				<array>
+					<string>N301AP</string>
 					<string>RealityDevice14,1</string>
 				</array>
 			</dict>

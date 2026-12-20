@@ -5,7 +5,8 @@
 // com.apple.visionpro to com.apple.device, and com.apple.vision-pro to com.apple.visionpro.
 // As on macOS 26.1, com.apple.homepod's supertypes include public.speaker (not declared here), the device-model-code
 // tags "RealityDevice" and "N301AP" resolve to com.apple.visionpro and com.apple.vision-pro, and the model code
-// "RealityDevice14,1", which both carry, resolves to com.apple.vision-pro.
+// "RealityDevice14,1", which both carry, resolves to com.apple.vision-pro, the more specific type, although
+// com.apple.visionpro is registered first.
 #import <Foundation/Foundation.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #include <stdio.h>
