@@ -44,21 +44,15 @@
 - **Helper entries no dyld-driven test reaches**: `malloc`, `free`, `malloc_size` (dyld uses the pool until libSystem is up and the tests
   never grow it), `cxa_finalize` and `cxa_finalize_ranges` (only `dlclose` calls them), `vm_alloc`, `mmap`, the dlerror helpers,
   the pthread key helpers and `isLaunchdOwned`. `lazy_unit.c` calls each through the table on the host, so their code runs, but dyld
-  itself has not been seen calling them; that needs `dlopen`/`dlclose` (not this stage).
+  itself had not been seen calling them when this was written (stage 3); stage 5 adds `dlopen`/`dlclose` but did not trace which entries they use.
 - The libSystem initializer writes a message to fd 2 and exits 70 or 71 if dyld's lookup fails; it cannot be reached under dyld
   (the `__dyld` slot is filled before any initializer runs), so that path is untested.
 - **Main's return goes through `exit` in libSystem** (`startGlueToCallExit`); a guest linked without libSystem still uses `rt_start_glue_exit`.
 - **libSystem links with SDK version 10.13 on purpose**: dyld refuses the `__dyld` section of any other dylib built against SDK 10.14
   or later. The slot is what lets libSystem call `_dyld_func_lookup`; a split into a separate `/usr/lib/system/libdyld.dylib`
   would avoid the old version, at the cost of a second dylib and a re-export.
-- **Missing for `dlopen`/`dlsym`/`dlerror` and the `_dyld_*` APIs (not this stage):** libSystem exports only `__dyld_func_lookup`.
-  A guest `dlopen` needs C wrappers that look up `__dyld_dlopen`, `__dyld_dlsym`, `__dyld_dlclose`, `__dyld_dlerror` and the `__dyld_get_image_*`,
-  `__dyld_register_func_for_add_image` families by name (dyld's table lists them) and return their results, with `dlerror`
-  using the per-thread buffer helper; `_dyld_get_image_header` and friends need `dyld_all_image_infos`. `dlopen` also runs initializers of
-  loaded images, which now works, and needs the global lock, which is a no-op.
-- **Missing for thread-local variables:** nothing implements `_tlv_bootstrap`, `_tlv_atexit` or `tlv_initializer`; a guest with a
-  `__thread_vars` section would need `__tlv_bootstrap` from libSystem, which has none (not tested). TLV also needs a per-thread key store (the single
-  `pthread_key` table here would back one thread) and the `tlv_get_addr` thunk contract from dyld's `ImageLoader` TLV setup.
+- **`dlopen`/`dlsym`/`dlerror` and the `_dyld_*` APIs**: see Stage 5 (libSystem forwards to the entry points dyld publishes). The dlerror helpers are now exercised by dyld itself (the golden texts in `dl.sh`); which of the other helper entries listed above dlopen and dlclose reach was not traced.
+- **Thread-local variables**: see Stage 5.
 - **Program variables**: see Stage 4 (`environ`, `getenv`, `__progname`, `_NSGet*` now come from the initialiser's arguments; the `__dyld` section
   is still 16 bytes, so dyld takes no `ProgramVars` from it).
 
@@ -92,7 +86,7 @@ defaults and the host libSystem are the D0 reference (stdout, stderr and exit st
 - **No signals**: `abort` is `kill(getpid(), SIGABRT)` then `_exit(134)`; `setjmp` does not save the signal mask (`sigsetjmp` is the same code).
   `__stack_chk_fail` writes a line and aborts.
 - **Not exported yet** (a real program will want them): `getopt`, `time` and `clock`, `rand`/`srand`, `qsort_r` (the platform's argument order differs from musl's),
-  `strerror_r`, `sscanf`/`scanf`/`fscanf`, `fgetpos`, `tmpfile`, `popen`, `system`, `setenv`/`putenv`/`unsetenv`, `dlopen`, the `mem*`
+  `strerror_r`, `sscanf`/`scanf`/`fscanf`, `fgetpos`, `tmpfile`, `popen`, `system`, `setenv`/`putenv`/`unsetenv`, the `mem*`
   functions of `<malloc/malloc.h>` other than `malloc_size`, `stat` family wrappers beyond the BSD stubs, `readdir`, `mkdir`, `sleep`.
 - **`getline` after EOF** leaves the buffer as it was, where the platform's NUL-terminates it (unspecified by POSIX; the D0 test does not print it).
 - **The stack guard** comes from `getentropy` at initialisation, so code that runs before the libSystem initialiser (none today) sees a zero guard.
@@ -101,3 +95,18 @@ defaults and the host libSystem are the D0 reference (stdout, stderr and exit st
 - **Paths with spaces**: `build.sh`, `build_libc.sh` and `libc.sh` expand object lists unquoted; run them from a path without spaces.
 - **Heap limits**: a double free of a block over 128 KiB (unmapped) is not detected, and the 256 KiB bump arena can waste up to 128 KiB of its tail
   when a request does not fit.
+
+## Stage 5 (dlopen family, image list, thread-local variables)
+
+- **dlopen family**: `dlopen`, `dlsym`, `dlclose`, `dlerror`, `dladdr` forward to the entry points dyld publishes (`libsystem_dl.c`). dlerror texts are dyld-852's, for
+  example `dlopen(/app/lib/libNone.dylib, 2): image not found` (the platform's current dyld words some of them differently and lists the paths it tried).
+  The calls run under the no-op global lock: single-threaded only. `dlopen_preflight` and `dlopen_audited` are not exported. Paths are confined to the root
+  as for startup loads, and a path outside it is refused.
+- **Image list**: `_dyld_image_count`, `_dyld_get_image_header|name|vmaddr_slide` and the add and remove callbacks forward to dyld. Without a shared cache the
+  list is the program, libSystem and what was loaded since, so counts differ from the host's (the test compares facts that hold on both). `_dyld_get_image_slide`,
+  `_dyld_get_image_header_containing_address` and the `dyld_process_info` family are not exported. The remove callback runs while the image is still listed.
+- **Thread-local variables** (`libsystem_tlv.c`, `libsystem_tlv.s`): one storage block per image with `__thread_vars`, allocated on first use, so exactly one thread
+  (the main one) is supported; a second thread would share it. At most 32 images may carry them (the process stops with a message past that). Sections aligned
+  beyond 16 bytes stop the process. Descriptors are rewritten when dyld reports the image, so a variable touched by an initialiser that runs before libSystem's own
+  (none can: libSystem initialises first) would stop with `used before its image was registered`. `_tlv_atexit` destructors run at `exit` (the only thread's exit), newest first, before the atexit handlers as on the host; a C++ runtime
+  that registers them per variable has not been tried (no C++ guest yet). dyld never unloads an image that has thread-local variables (a dlclose keeps them usable, as on the host).

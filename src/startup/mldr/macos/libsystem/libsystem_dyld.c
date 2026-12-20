@@ -99,12 +99,15 @@ static void cxa_finalize_ranges(const struct range r[], int n)
 
 #ifndef LS_UNIT_TEST
 extern void __stdio_exit(void); // flushes every open FILE, after the handlers as C requires
+extern void libsystem_tlv_run_dtors(void);
 #else
 #define __stdio_exit() ((void)0)
+#define libsystem_tlv_run_dtors() ((void)0)
 #endif
 
 void exit(int status)
 {
+	libsystem_tlv_run_dtors();
 	run_handlers(match_all, 0);
 	__stdio_exit();
 	_exit(status);
@@ -209,6 +212,7 @@ static void die(int code, const char *msg)
 
 #ifndef LS_UNIT_TEST
 extern void libc_init(int, char **, char **, char **);
+extern void libsystem_tlv_init(void);
 #endif
 
 // dyld runs this first of all initialisers, with the program's arguments; registering the table is what tells it libSystem is ready.
@@ -221,6 +225,7 @@ CTOR static void libsystem_init(int argc, char **argv, char **envp, char **apple
 	reg(&helpers);
 #ifndef LS_UNIT_TEST
 	libc_init(argc, argv, envp, apple);
+	libsystem_tlv_init(); // after libc_init: the add-image callbacks run now for the images already loaded
 #else
 	(void)argc; (void)argv; (void)envp; (void)apple;
 #endif

@@ -560,3 +560,26 @@ The stub was run once by hand under FEX: assemble `libsystem_i386.s` (`clang -ta
 `fex_host --mode i386 IMAGE`: expected status 71 and the message on stderr. It stays unpinned in CI until a host with an i386
 toolchain runs the i386guest suite with a `binder` mode like the x86_64 one.
 No guest can check argument registers across a lazy call on these arches, since no lazy call can happen.
+
+## Guest dyld, stage 5: dlopen family, image list, thread-local variables (`libsystem/libsystem_dl.c`, `dyld-port/dl*.{sh,c}`, checked 2026-12-13)
+
+Same licence split as stage 3: `libsystem_dl.c` is GPL-3.0-only, holds no APSL text, and was written after reading the APSL-2.0 darling-dyld
+sources at the pinned SHA only for the interface facts below. Nothing in `dyld-port/` that enters the dyld binary changed.
+
+- dlopen family (`libsystem_dl.c`). Facts read in `src/dyldAPIs.cpp`: the `dyld_funcs` name table that `_dyld_func_lookup` serves lists
+  `__dyld_dlopen_internal(path, mode, callerAddress)`, `__dyld_dlsym_internal(handle, name, callerAddress)` (the caller address is what
+  resolves RTLD_NEXT and RTLD_SELF), `__dyld_dlclose(handle)`, `__dyld_dlerror()` and `__dyld_dladdr(addr, info)`. `dlerror` keeps its text in the
+  buffer from the helper table's `dlerror_buf` entry (first byte a validity flag), so libSystem only forwards. The `RTLD_*` constants and `Dl_info`
+  in our `dlfcn.h` are the host SDK's: a probe program including the SDK `dlfcn.h` printed the `RTLD_*` values and the `Dl_info` field offsets and size, and only those numbers were taken (no comment, wording or other text of the header).
+- Image list (`libsystem_dl.c`). From the same name table: `__dyld_image_count()`, `__dyld_get_image_header(index)`, `__dyld_get_image_name(index)`,
+  `__dyld_get_image_vmaddr_slide(index)`, and `__dyld_register_func_for_add_image(cb)` / `__dyld_register_func_for_remove_image(cb)` with
+  `cb(const struct mach_header *, intptr_t slide)`; each is forwarded unchanged. Our `mach-o/dyld.h` declares only these six, from the public API names.
+- Thread-local variables (`libsystem_tlv.c`, `libsystem_tlv.s`). No APSL source was read for this part: neither `threadLocalVariables.c` nor
+  `threadLocalHelpers.S` of darling-dyld was opened, and dyld's TLV handling was not consulted beyond the one fact that dyld needs nothing
+  of libSystem for it except the add-image callback and the symbol `__tlv_bootstrap`. Format facts come from the public Mach-O file format
+  (section types 0x11 `S_THREAD_LOCAL_REGULAR`, 0x12 `S_THREAD_LOCAL_ZEROFILL`, 0x13 `S_THREAD_LOCAL_VARIABLES`, header flag 0x800000
+  `MH_HAS_TLV_DESCRIPTORS`) and from reading the sections of guests we linked ourselves (`otool -l` of our own binaries): a descriptor is three
+  words {thunk, key, offset}, the thunk is called with the descriptor in x0 and returns the address in x0, and `__thread_data` is followed
+  by `__thread_bss`. That the offset is relative to the start of that template, and that the compiler's call preserves every register but
+  x0, were established by black-box runs against the host (`tlv.sh`), not by reading Apple code. Our design rewrites each descriptor at
+  image load (thunk to our `tlv_get_addr`, key to an image index) and allocates one block per image on first use with `malloc`. That dyld never unloads an image whose header has `MH_HAS_TLV_DESCRIPTORS` was read in darling-dyld `src/ImageLoaderMachO.cpp`, `doRebase` (`setNeverUnload`); known-issues.md relies on it, and `tlv_main` shows a closed TLV library stays usable on both. `_tlv_atexit` is our own list, run first by `exit`; its order against the atexit handlers (newest first, before them) was read off the host by a probe program.
