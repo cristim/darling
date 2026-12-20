@@ -649,3 +649,13 @@ Register and check_in handling (`machsrv.c`, `xpc_lookup.c`; unit test `tests/ml
 rows it served that no other test covers (fork child reaches the server, host client gets kr 22) now run against the test-only
 `machsrv/test/echo_service.c`; its proxy and hostile rows are covered by `machsrv_run.sh` and its wrong-tag row by `libsystem_bootstrap.sh` (probe `strtag`). The file stays in the tree until
 its deletion is confirmed.
+
+## Classic 32-bit relocation binder (`src/startup/mldr/macos/macho_map.{h,c}`, `binder.c`, `tests/mldr/macos/classic_binder_*`)
+
+GPL-3.0-only, written clean-room without reading Apple dyld APSL source (including `ImageLoaderMachOClassic.cpp` and `ImageLoaderMachOClassic.h` in any checkout). All format rules come from the public Mach-O format headers (`mach-o/loader.h`, `mach-o/reloc.h`, `mach-o/nlist.h`) and black-box inspection of outputs linked by `cctools-port ld64` at `-macosx_version_min 10.4` and `10.5` for `-arch ppc` and `-arch i386`:
+
+- Pre-10.6 binaries omit `LC_DYLD_INFO`/`LC_DYLD_INFO_ONLY` and carry `LC_DYSYMTAB` external/local relocations plus indirect symbol table indices for `S_NON_LAZY_PTRS` (0x6), `S_LAZY_PTRS` (0x7), and `S_SYMBOL_STUBS` (0x8).
+- Relocation `r_address` is relative to `reloc_base` (the first `LC_SEGMENT`'s unslid `vmaddr`), plus `img->slide`; bitfield packing in word 1 differs between big-endian `ppc` and little-endian `i386` per `mach-o/reloc.h`.
+- i386 10.5 PIE binaries and dylibs emit unaligned local relocations in read-only `__TEXT` stubs (`__symbol_stub`, `__stub_helper`), so local relocs on guest little-endian images temporarily unprotect target non-writable segments via `gmem_protect` and restore them afterwards.
+- `INDIRECT_SYMBOL_LOCAL` (`0x80000000`) entries in `__nl_symbol_ptr` carry no companion `locrel` entry in `cctools-port ld64` outputs and are rebased by `img->slide` in place.
+- Unsupported classic constructs fail loud: `R_SCATTERED`, non-vanilla reloc types/pcrel/widths, `MH_SPLIT_SEGS`, flat-namespace images (`!MH_TWOLEVEL`), special/STAB symbols, and unsupported writable stub sections.
