@@ -2,12 +2,12 @@
 /* Unified Mach-O mapper for the macOS launcher (arm64 and x86_64 hosts; i386 and x86_64 guest rows for
  * an emulation engine, mapped through gmem). Raw syscalls only: nothing here
  * may call into the host libc. Input files are untrusted, so every size, offset and address is
- * validated before use. Fat parsing reads the same formats as src/startup/mldr/fat_slice.c
- * (universal magics in both byte orders, 32- and 64-bit rows) but is deliberately stricter: the
- * first row for our cputype is the only candidate, and a malformed one is fatal instead of being
- * skipped in favour of a later row. The code is written fresh. */
+ * validated before use. The universal-file walk is mldr_fat_find_strict() from
+ * src/startup/mldr/fat_slice.c (first row of our cputype, any defect fatal). The rest is written fresh. */
 #include <stddef.h>
 #include "macho_map.h"
+#include "loader.h" /* Mach-O constants shared with the Linux loader */
+#include "fat_slice.c" /* the same table walk as the Linux loader, built into this freestanding object */
 #include "gmem.h"
 #include "sys_host.h"
 
@@ -54,28 +54,8 @@ struct seg64 {
 	uint64_t vmaddr, vmsize, fileoff, filesize; uint32_t maxprot, initprot, nsects, flags;
 };
 
-#define MH_MAGIC_64 0xfeedfacfu
-#define LC_SEGMENT 0x1u
-#define LC_SEGMENT_64 0x19u
-#define LC_UNIXTHREAD 0x5u
-#define LC_SYMTAB 0x2u
-#define LC_DYSYMTAB 0xbu
-#define LC_ID_DYLIB 0xdu
-#define LC_DYLD_INFO 0x22u
-#define LC_DYLD_INFO_ONLY 0x80000022u
-#define LC_MAIN 0x80000028u
-#define LC_DYLD_CHAINED_FIXUPS 0x80000034u
-#define MH_EXECUTE 2u
-#define MH_DYLIB 6u
-#define MH_DYLINKER 7u
-#define MH_PIE 0x200000u
-#define LC_LOAD_DYLIB 0xcu
-#define LC_LOAD_WEAK_DYLIB 0x80000018u
-#define LC_REEXPORT_DYLIB 0x8000001fu
-#define LC_LAZY_LOAD_DYLIB 0x20u
-#define LC_LOAD_UPWARD_DYLIB 0x80000023u
 #define HDR_BUF 4096
-#define MAX_FAT_ARCHES 64 /* 8 + 64 * 32 fits in HDR_BUF */
+_Static_assert(MLDR_FAT_MAX_HEADER <= HDR_BUF, "the largest fat table fits the header buffer");
 #define MAX_RANGES 64
 
 static uint64_t range_lo[MAX_RANGES], range_hi[MAX_RANGES];
@@ -97,16 +77,7 @@ static void die_errno(const char *s, long r)
 	macho_say(")\n"); sys_exit(macho_die_status);
 }
 
-/* Byte-wise reads: header fields may be unaligned and fat headers are big-endian. */
-static uint32_t rd32(const uint8_t *p, int big)
-{
-	return big ? ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | p[3]
-	           : ((uint32_t)p[3] << 24) | ((uint32_t)p[2] << 16) | ((uint32_t)p[1] << 8) | p[0];
-}
-static uint64_t rd64(const uint8_t *p, int big)
-{
-	return big ? ((uint64_t)rd32(p, 1) << 32) | rd32(p + 4, 1) : ((uint64_t)rd32(p + 4, 0) << 32) | rd32(p, 0);
-}
+/* rd32/rd64 come from fat_slice.c (byte-wise: header fields may be unaligned, fat headers are big-endian). */
 static uint32_t f32(const uint8_t *p) { return rd32(p, g_be); }
 static uint64_t f64(const uint8_t *p) { return rd64(p, g_be); }
 static void copy(void *dst, const void *src, size_t n)
@@ -198,46 +169,21 @@ static void claim_range(const struct macho_arch *arch, uint64_t lo, uint64_t hi)
 	range_lo[nranges] = lo; range_hi[nranges] = hi; nranges++;
 }
 
-/* A universal file is recognised by its first 4 bytes: 0xcafebabe (32-bit rows) or 0xcafebabf
- * (64-bit rows), stored big-endian; the byte-swapped forms mean little-endian tables. */
-static int fat_kind(const uint8_t *p, int *big, int *wide)
-{
-	switch (rd32(p, 1)) {
-	case 0xcafebabeu: *big = 1; *wide = 0; return 1;
-	case 0xbebafecau: *big = 0; *wide = 0; return 1;
-	case 0xcafebabfu: *big = 1; *wide = 1; return 1;
-	case 0xbfbafecau: *big = 0; *wide = 1; return 1;
-	}
-	return 0;
-}
-
 /* Finds the image for `arch` inside the file: the whole file when thin, else the first fat row for
- * our cputype, which must be well formed (stricter than fat_slice.c, which skips bad rows). */
+ * our cputype, which must be well formed (mldr_fat_find_strict). */
 static void find_slice(const struct macho_arch *arch, const uint8_t *hdr, long got, uint64_t file_size,
 		uint64_t *off, uint64_t *size)
 {
-	int big, wide;
-	*off = 0; *size = file_size;
-	if (got < 4 || !fat_kind(hdr, &big, &wide)) return;
-	if (got < 8) macho_die("bad fat header");
-	uint32_t count = rd32(hdr + 4, big);
-	uint64_t width = wide ? 32 : 20, table_end = 8 + (uint64_t)count * width;
-	if (count == 0 || count > MAX_FAT_ARCHES || table_end > file_size || table_end > (uint64_t)got)
-		macho_die("bad fat header");
-	for (uint32_t i = 0; i < count; i++) {
-		const uint8_t *row = hdr + 8 + (size_t)i * width;
-		if (rd32(row, big) != arch->cputype) continue;
-		uint64_t o = wide ? rd64(row + 8, big) : rd32(row + 8, big);
-		uint64_t s = wide ? rd64(row + 16, big) : rd32(row + 12, big);
-		if (s == 0) macho_die("fat slice empty");
-		if (o < table_end) macho_die("fat slice offset inside table");
-		if (o > file_size) macho_die("fat slice offset beyond end of file");
-		if (s > file_size - o) macho_die("fat slice size beyond end of file");
-		if (o & (arch->page - 1)) macho_die("unaligned fat slice");
-		*off = o; *size = s;
-		return;
-	}
-	macho_die("no matching fat slice");
+	struct mldr_fat_slice s;
+	static const char *const why[] = {
+		0, 0, "bad fat header", "no matching fat slice", "fat slice empty", "fat slice offset inside table",
+		"fat slice offset beyond end of file", "fat slice size beyond end of file", "unaligned fat slice",
+	};
+	_Static_assert(sizeof why / sizeof why[0] == MLDR_FAT_STRICT_UNALIGNED + 1, "one text per mldr_fat_strict value");
+	enum mldr_fat_strict r = mldr_fat_find_strict(hdr, (size_t)got, file_size, arch->cputype, arch->page, &s);
+	if (r == MLDR_FAT_STRICT_THIN) { *off = 0; *size = file_size; return; }
+	if (r != MLDR_FAT_STRICT_OK) macho_die(why[r]);
+	*off = s.offset; *size = s.size;
 }
 
 /* Guest rows: file bytes through gmem (private copy), the zero tail of the last file page cleared, then
