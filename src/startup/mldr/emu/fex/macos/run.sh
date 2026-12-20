@@ -7,6 +7,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../../../../../.." && pwd)"
+[ ! -x "$REPO/tests/mldr/macos/check_licence_hygiene.sh" ] || "$REPO/tests/mldr/macos/check_licence_hygiene.sh" --staged --repo "$REPO"
 OUT="${OUT:-$REPO/build-macos/fex}"
 HOST_OUT="${HOST_OUT:-$OUT}"
 HOST_SRC="${FEX_HOST_SRC:-$HERE/fex_host.cpp}"
@@ -28,26 +29,52 @@ fi
 [ "$(git -C "$SRC" rev-parse HEAD)" = "$PIN" ] || { echo "FAIL: $SRC is not at $PIN; move it away"; exit 1; }
 
 B="$OUT/build"
-cmake -S "$SRC" -B "$B" -G Ninja -DCMAKE_BUILD_TYPE=Release -DENABLE_LTO=OFF -DENABLE_CCACHE=OFF \
+cmake -S "$SRC" -B "$B" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DENABLE_LTO=OFF -DENABLE_CCACHE=OFF \
 	-DENABLE_FEX_ALLOCATOR=OFF -DENABLE_OFFLINE_TELEMETRY=OFF -DBUILD_FEXCONFIG=OFF -DBUILD_TESTING=OFF \
 	-DCMAKE_DISABLE_FIND_PACKAGE_xxhash=ON -DCMAKE_DISABLE_FIND_PACKAGE_fmt=ON -DCMAKE_DISABLE_FIND_PACKAGE_range-v3=ON \
 	-DCMAKE_DISABLE_FIND_PACKAGE_unordered_dense=ON -DCMAKE_IGNORE_PREFIX_PATH=/opt/homebrew \
 	>"$OUT/cmake.log" 2>&1 || { tail -30 "$OUT/cmake.log"; exit 1; }
 ninja -C "$B" -j"$JOBS" >"$OUT/ninja.log" 2>&1 || { tail -40 "$OUT/ninja.log"; exit 1; }
+if [ "${DARLING_DEBUG_BUILD:-0}" != 1 ] && [ -f "$B/compile_commands.json" ] && grep -Eq '(^|[[:space:]"])-O0([[:space:]"]|$)' "$B/compile_commands.json"; then
+	echo "FAIL: -O0 found in $B/compile_commands.json (set DARLING_DEBUG_BUILD=1 only for intentional debug builds)" >&2; exit 1
+fi
 file "$B/FEXCore/Source/libFEXCore.a" | grep -q 'ar archive' || { echo "FAIL: no libFEXCore.a"; exit 1; }
 
 # The harness is compiled with the exact flags ninja used for a FEXCore source (struct layouts depend on the defines).
 FLAGS="$(ninja -C "$B" -t commands FEXCore | grep 'Interface/Core/Core.cpp$' | sed -e 's|^[^ ]* ||' -e 's| -MD .*||' || true)"
 [ -n "$FLAGS" ] || { echo "FAIL: cannot read FEXCore compile flags"; exit 1; }
-LIBS="$(find "$B" -name '*.a' ! -name 'libJemallocLibs.a' | sort | tr '\n' ' ')"
+LIBS="$(find "$B" -name '*.a' ! -name 'libJemallocLibs.a' ! -name 'libcephes_128bit.a' | sort | tr '\n' ' ')"
+MSUN_SRC="$OUT/msun-src"
+MSUN_PIN=c8918d6c7412fce87922e9bd7e4f5c7d7ca96eb7
+MSUN_STAMP="$MSUN_PIN $(shasum -a 256 "$HERE/fetch_msun.sh" | cut -d' ' -f1)"
+if [ ! -f "$MSUN_SRC/.fetched" ]; then
+	[ ! -e "$MSUN_SRC" ] || { echo "FAIL: $MSUN_SRC exists without a fetch stamp; move it away"; exit 1; }
+	"$HERE/fetch_msun.sh" "$MSUN_SRC" "$MSUN_STAMP"
+fi
+[ "$(cat "$MSUN_SRC/.fetched")" = "$MSUN_STAMP" ] || { echo "FAIL: $MSUN_SRC fetch stamp mismatch; move it away"; exit 1; }
+[ "$(git -C "$MSUN_SRC" rev-parse HEAD)" = "$MSUN_PIN" ] || { echo "FAIL: $MSUN_SRC is not at $MSUN_PIN; move it away"; exit 1; }
+MSUN_GEN="$OUT/msun-gen"
+SF_INC="$SRC/External/SoftFloat-3e/include"
+if [ ! -f "$MSUN_GEN/.stamp" ] || [ "$HERE/msun_prep.py" -nt "$MSUN_GEN/.stamp" ]; then
+	python3 -I "$HERE/msun_prep.py" "$MSUN_SRC" "$MSUN_GEN"
+	echo "$MSUN_STAMP" > "$MSUN_GEN/.stamp"
+fi
+MSUN_CF=(-arch arm64 -std=c++20 -O2 -Wall -Wno-missing-braces -Wno-unused-const-variable -Wno-parentheses -DSOFTFLOAT_BUILTIN_CLZ=1 -DSOFTFLOAT_FAST_INT64=1 -DFEXCORE_PRESERVE_ALL_ATTR= -I"$HERE" -I"$MSUN_GEN" -I"$SF_INC" -I"$SF_INC/SoftFloat-3e")
+for sf in "$MSUN_GEN"/*.cpp; do
+	so="${sf%.cpp}.o"
+	if [ ! -f "$so" ] || [ "$sf" -nt "$so" ] || [ "$HERE/msun_f128.hpp" -nt "$so" ]; then clang++ "${MSUN_CF[@]}" -c "$sf" -o "$so"; fi
+done
+ar rcs "$OUT/libmsun_f128.a" "$MSUN_GEN"/*.o
+clang++ "${MSUN_CF[@]}" -c "$HERE/msun_cephes_shim.cpp" -o "$OUT/msun_cephes_shim.o"
 HOST="$HOST_OUT/fex_host"
 # the mapper and gmem are freestanding C (raw syscalls); the harness links them as objects
 for f in macho_map gmem binder; do
-	clang -arch arm64 -O1 -Wall -Wextra -Werror -fno-builtin -fno-stack-protector -ffreestanding -I"$MLDR" -I"$REPO/src/startup/mldr" -c "$MLDR/$f.c" -o "$HOST_OUT/$f.o"
+	clang -arch arm64 -O2 -Wall -Wextra -Werror -fno-builtin -fno-stack-protector -ffreestanding -I"$MLDR" -I"$REPO/src/startup/mldr" -c "$MLDR/$f.c" -o "$HOST_OUT/$f.o"
 done
 # FLAGS holds quoted defines (-DINLINE="static inline") as cmake wrote them for ninja: it needs eval
 # shellcheck disable=SC2086
-eval c++ "$FLAGS" -I'"$MLDR"' -Wno-unused-parameter -fno-color-diagnostics -o '"$HOST"' '"$HOST_SRC"' '"$HOST_OUT/macho_map.o"' '"$HOST_OUT/gmem.o"' '"$HOST_OUT/binder.o"' $LIBS 2>"$HOST_OUT/host-build.log" || { cat "$HOST_OUT/host-build.log"; exit 1; }
+eval c++ "$FLAGS" -I'"$MLDR"' -Wno-unused-parameter -fno-color-diagnostics -o '"$HOST"' '"$HOST_SRC"' '"$HOST_OUT/macho_map.o"' '"$HOST_OUT/gmem.o"' '"$HOST_OUT/binder.o"' '"$OUT/msun_cephes_shim.o"' $LIBS '"$OUT/libmsun_f128.a"' '"$B/External/SoftFloat-3e/libsoftfloat_3e.a"' 2>"$HOST_OUT/host-build.log" || { cat "$HOST_OUT/host-build.log"; exit 1; }
+if nm "$HOST" 2>/dev/null | grep -q 'cephes_f128_'; then echo "FAIL: $HOST must not link cephes_f128_" >&2; exit 1; fi
 codesign -s - -f "$HOST"
 file "$HOST" | grep -q arm64 || { echo "FAIL: host is not arm64"; exit 1; }
 [ -z "${BUILD_ONLY:-}" ] || exit 0 # tests/mldr/macos/x86guest/run.sh wants only the harness

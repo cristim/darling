@@ -3,6 +3,8 @@
 # (no stand-in, no signature: Apple tools cannot sign i386). For arm64 and x86_64, ld64 needs every dylib to link some
 # libSystem*.dylib, so we link a stand-in .tbd and strip_dep.py removes that load command.
 set -euo pipefail
+HYGIENE_REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../../.." && pwd)"
+[ ! -x "$HYGIENE_REPO/tests/mldr/macos/check_licence_hygiene.sh" ] || "$HYGIENE_REPO/tests/mldr/macos/check_licence_hygiene.sh" --staged --repo "$HYGIENE_REPO"
 SRC="$1"; OUT="$2"; ARCH="${3:-arm64}"
 case "$ARCH" in arm64) ASM=libsystem.s ;; x86_64) ASM=libsystem_x86_64.s ;;
 	i386) ASM=libsystem_i386.s ;; *) echo "build.sh: bad arch $ARCH" >&2; exit 2 ;; esac
@@ -34,7 +36,7 @@ if [ "$ARCH" = arm64 ]; then
 	[ "${MUSL_UNPINNED:-0}" = 1 ] || "$SRC/libc/fetch.sh" "$MUSL"
 	"$SRC/libc/build_libc.sh" "$MUSL" "$OUT" > /dev/null
 	for c in libsystem_dyld libsystem_malloc libsystem_dl libsystem_tlv libsystem_thread libsystem_lock libsystem_pthread; do
-		clang -target arm64-apple-macos11 -O1 -ffreestanding -fno-builtin -fno-stack-protector -c "$SRC/$c.c" -o "$OUT/$c.o"
+		clang -target arm64-apple-macos11 -O2 -ffreestanding -fno-builtin -fno-stack-protector -c "$SRC/$c.c" -o "$OUT/$c.o"
 	done
 	python3 -I "$SRC/tbd_symbols.py" "$SRC/libSystem.tbd" > "$OUT/exports.txt"
 	# LS_TEST_HOOKS=1 also exports the names in test_hooks.txt, and writes a link stub that lists them to $OUT/libSystem.tbd; the shipped tbd never does

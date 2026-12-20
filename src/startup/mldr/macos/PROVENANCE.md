@@ -63,9 +63,10 @@ links Moira needs the MIT notice added there (follow-up, not done in this PR).
 |---|---|---|
 | FEXCore with a Darwin arm64 port | `Zagrios/FEX` at ea5cd565957966dd12e8404cd955861b459e332f (fork of FEX-Emu/FEX that contains Darling's FEX_VERSION pin 8e95a994 as an ancestor), fetched by `fetch.sh`, never vendored, no local patch | MIT (`LICENSE`, Copyright (c) 2019 Ryan Houdek, unchanged by the fork) |
 | Build-time externals, fetched at the fork's gitlink SHAs | unordered_dense (MIT, Copyright 2022 Martin Leitner-Ankerl), xxHash (BSD-2-Clause, Copyright 2012-2021 Yann Collet), fmt (MIT, Copyright 2012-present Victor Zverovich), range-v3 (Boost Software License 1.0) | permissive; not redistributed |
-| Externals vendored inside the fork and linked into FEXCore | `External/SoftFloat-3e`: Berkeley SoftFloat 3e, BSD 3-clause in each source header (per-file headers read 2011-2014 up to 2011-2018 and one file 2017, The Regents of the University of California; package by John R. Hauser), no LICENSE file; `External/cephes`: its `LICENSE` says "The cephes math library is BSD licensed" and quotes the original netlib notice (free use, no support or guarantee); the BSD relicensing rests on an email in which the author (Stephen Moshier) allowed it, reproduced in that file. Weak provenance: no signed grant, flag for legal review before shipping; `External/tiny-json`: MIT, Copyright 2018 Rafa Garcia | permissive; read from the files at the pinned commit |
+| Externals vendored inside the fork and linked into FEXCore | `External/SoftFloat-3e`: Berkeley SoftFloat Release 3e, BSD 3-clause (Copyright 2011-2018 The Regents of the University of California, package by John R. Hauser; verbatim `LICENSES/SoftFloat-3e-COPYING.txt` from official `SoftFloat-3e.zip` SHA-256 `21130ce8...`, mirror `ucb-bar/berkeley-softfloat-3` `7ba79654`); `External/cephes`: **NOT linked in macOS `fex_host`**; excluded from link and replaced by FreeBSD `release/14.2.0` `lib/msun` (`c8918d6c7412fce87922e9bd7e4f5c7d7ca96eb7`, `BSD-2-Clause` / SunPro permissive, `LICENSES/FreeBSD-msun-LICENSE.txt`) executed via `msun_f128.hpp` over `SoftFloat-3e` `float128_t` (differential + x87 guest tests in `tests/mldr/macos/x86guest/math128_run.sh`); `External/tiny-json`: MIT, Copyright 2018 Rafa Garcia | permissive; read from the files at the pinned commit |
 | `fex_host.cpp` | structure follows Darling's `emu/fex/darling_fexcore_adapter.cpp` (thread, call-return stack, CS setup, syscall handler contract). That adapter file carries no licence header, so the GPL-3.0-or-later header follows the sibling `src/startup/mldr/emu/ppc/macos/darwin_ppc.cpp` | GPL-3.0-or-later |
 | `mkguest.py`, `run.sh`, `fetch.sh` | written for this fork from the public x86-64 opcode encodings and the Darwin x86_64 syscall convention | GPL-3.0-only |
+| `fex_mem_emu.h` | written for this fork from the public ARMv8-A instruction encodings for mixed 4K/16K host-page fault emulation | GPL-3.0-only |
 
 MIT code linked into a GPL-3 executable is compatible; the MIT notice must travel with any shipped binary
 (add FEX, SoftFloat, cephes, tiny-json, fmt, xxHash, unordered_dense and range-v3 to Darling's `THIRD-PARTY-NOTICES.md`, follow-up, not done in this PR). Rejected forks: `willfaust/FEX` (its
@@ -75,8 +76,8 @@ says its own commits were AI-assisted). No Apple binary, header dump or disassem
 are hand-assembled.
 
 Harness notes. `fex_host` is NOT a sandbox: FEXCore's JIT adds `GuestBase` to the full 64-bit guest address with no
-masking, so translated loads and stores can reach host memory outside the guest window (a test program can overwrite a host global this way). Only the buffers of syscalls (`write`, `mprotect`) are range-checked, against the 64 GiB window; the
-tests `write_far`, `write_huge` (exit 70) and `write_hole` (EFAULT, exit 14) pin that, and `fault_far` shows an
+masking, so translated loads and stores can reach host memory outside the guest window (a test program can overwrite a host global this way). Only the buffers of syscalls (`write`, `mprotect`), `gmem` strict 4K mixed-page faults (`gmem_set_strict(1)`, `fex_mem_emu.h`, `GuardedCodeViews`), and `CanReadGuestCode` are range-checked against the window; the
+tests `write_far`, `write_huge` (exit 70) and `write_hole` (EFAULT, exit 14) pin that, `prot4k_run.sh` pins 4K `mprotect`/unmapped enforcement on `x86_64` and `i386`, and `fault_far` shows an
 out-of-window access dying only because that host address happened to be unmapped. Sandboxing needs address masking
 or a guest-address check emitted by the JIT: open item, later task. The syscall convention is the Darwin x86_64 one
 Darling's x86_64 guests use. `hw.optional.arm.FEAT_*` sysctls stand in for `FEX::FetchHostFeatures`, which is not built on
@@ -531,6 +532,8 @@ Probes: `lazy.sh` guests pass x0-x8 and full 128-bit q0-q7 through a lazy call; 
 resolver stub that clobbers x0-x17 and q0-q7 and checks every register, sp and the jump to the target. Mutations that must fail:
 arguments swapped, result register, q not saved, q or x8 or x not restored (including q2/q3 only), restored as d registers, x1, x8, pop.
 
+**Author / reviewer identity record (`[GAP / FOR LAWYER]`):** Commits `b1167144a3`, `88667ef326`, `adf0e958d6`, `cbda4ffc12`, and `406d6ad0f7` (PR `#3825`) record git author `Cristian Magherusan-Stanciu` and `Co-Authored-By: Claude Sonnet 5.5` (`Claude-Session: session_012FDnPmgvwzXTKX8sZQgqsW`). This provenance log refers only to "an agent" and "a second agent" and does **not** record a named independent human clean-room author or a named independent reviewer who never read APSL source.
+
 ### x86_64 and i386 (2026-12-12, second author)
 
 The `dyld_stub_binder` stubs in `libsystem/libsystem_x86_64.s` and `libsystem_i386.s` were replaced by a second agent that had not
@@ -625,4 +628,22 @@ text. Statement for this stage: **the libpthread and xnu pthread sources were no
   ours; nothing was copied, and no dyld change is in this branch.
 
 To review (may follow an APSL source closely): none known beyond the disassembly episode above; the ulock operation codes are interface facts about the kernel, now observed rather than read.
+
+## Licence-hygiene policy and past-commit audit (2026-12-17)
+
+Per-commit and PR-body rule: every commit message or PR body states its sources (public headers, public `.tbd`, public docs, black-box probe IDs) and confirms that no Apple binary or private source was read. `tests/mldr/macos/check_licence_hygiene.sh` runs `--staged` in the macOS build/test scripts (`dyld-port/build.sh`, `libsystem/build.sh`, `emu/{fex,ppc,m68k}/macos/run.sh`) and fails on Mach-O/archive/image binaries, forbidden fixture/log extensions, SDK `.tbd` files, Apple copyright headers, `PrivateFrameworks` paths, `class-dump` or disassembly dumps, or APSL-2.0 files modified to carry `GPL-`.
+
+Naming rule: `Apple`, `macOS`, and `Xcode` are used descriptively only in repo, binary, package, and PR names, never as a product name (audit across current macOS targets: 0 violations).
+
+Past-commit audit across the open macOS draft PR stack (`#3714` to `#4203`, 203 unique commits, 938 unique new blob SHAs):
+
+- Binary/header scan: 0 Mach-O/archive/image binaries and 0 Apple copyright headers in any committed blob or tracked macOS file.
+- Commits predating the per-commit clean-room footer rule: 203 of 203 commits lack a `Sources:` footer in their commit message (would require a force-push to amend on pushed draft PR branches; left intact for owner decision).
+- Past commits where clean-room cannot be stated (flagged for legal review and/or owner git-history rewrite before un-drafting):
+  1. `b02177b702` (`#3729`): earlier arm64 `dyld_stub_binder` later replaced in `#3825` (`b1167144a3`, `88667ef326`); `b02177b702` remains in pushed draft PR git history.
+  2. `d131c6eeaa` (`#3824`): earlier host-observed `strerror.c` strings later replaced in `#3824` (`22c2562507`, `c830c22174`, `3a6113592e`); `d131c6eeaa` remains in pushed draft PR git history.
+  3. Non-blind rewrites documented above: arm64 `dyld_stub_binder` (`b1167144a3`, `88667ef326` in `#3825`) and `strerror` own-wording entries (`22c2562507`, `c830c22174`, `3a6113592e` in `#3824`).
+  4. `libsystem_dyld.c`, `libsystem_dl.c`, `libsystem_tlv.c` (`#3729`, `#3852`, `#4048`): read APSL-2.0 `darling-dyld` headers/sources for `LibSystemHelpers` layout and lock order.
+  5. Unpushed local `#4048` stage-6 draft (never pushed, deleted locally before push): `ulock` constants were briefly read by disassembling host `libsystem_kernel` stubs, then deleted and re-derived via black-box probe `ulock_obs.c`.
+  6. Mach M0-M2 (`#4011`, `#4033`, `#4171`): Mach trap numbers, MIG IDs, and `mach_msg2` (`-47`) option bits recalled from public APSL XNU and re-confirmed by black-box kernel probes.
 
