@@ -19,6 +19,27 @@
 
 #include <Foundation/Foundation.h>
 
-@interface WKUserContentController : NSObject
+@interface WKUserContentController : NSObject {
+@public
+	NSMutableArray *_scripts;
+	NSMutableArray *_handlerNames;
+	NSMutableDictionary *_handlerObjects;
+}
 
+@end
+
+@class WKUserScript;
+
+@interface WKUserContentController (DWBGuest)
+- (void)addScriptMessageHandler:(id)scriptMessageHandler name:(NSString *)name;
+- (void)removeScriptMessageHandlerForName:(NSString *)name;
+- (void)addUserScript:(WKUserScript *)userScript;
+- (void)removeAllUserScripts;
+@end
+
+@class WKScriptMessage;
+
+@protocol WKScriptMessageHandler <NSObject>
+- (void)userContentController:(WKUserContentController *)userContentController
+      didReceiveScriptMessage:(WKScriptMessage *)message;
 @end

@@ -22,6 +22,7 @@
 
 #include <CoreFoundation/CFBase.h>
 #include <CoreServices/MacTypes.h>
+#include <HIToolbox/CarbonEventsCore.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -42,6 +43,10 @@ void RunApplicationEventLoop(void);
 
 OSStatus RegisterEventHotKey(UInt32 inHotKeyCode, UInt32 inHotKeyModifiers, EventHotKeyID inHotKeyID, EventTargetRef inTarget, OptionBits inOptions, EventHotKeyRef *outRef);
 OSStatus UnregisterEventHotKey(EventHotKeyRef inHotKey);
+
+Boolean IsSecureEventInputEnabled(void);
+OSStatus EnableSecureEventInput(void);
+OSStatus DisableSecureEventInput(void);
 
 #ifdef __cplusplus
 }
