@@ -110,6 +110,68 @@ Findings on the pin (checked by running guests, `src/startup/mldr/emu/fex/macos/
   data). The harness checks syscall buffers and stack arguments with `gmem_check`. The JIT's own loads and stores are not checked: a 4K page that
   gmem leaves unmapped or read-only inside a populated 16K host page is still readable and writable by guest code (open item, GMEM.md).
 
+## C library of the private libSystem (`src/startup/mldr/macos/libsystem/libc/`)
+
+| Item | Source | Licence |
+|---|---|---|
+| string, stdlib (strtol family, strtod, qsort, bsearch, abs, atoi...), ctype, stdio (printf family, FILE over read/write), getenv and the few `src/math` and `src/multibyte` files they need (the list is `musl-files.txt`) | musl libc v1.2.5, commit 0784374d561435f7c787a555aeab8ede699ed298 (`https://git.musl-libc.org/git/musl`), fetched by `libc/fetch.sh` with a pin check, compiled by `libc/build_libc.sh`, never vendored | MIT, Copyright 2005-2020 Rich Felker, et al. (its `COPYRIGHT`). `src/stdlib/qsort.c` is the smoothsort of Valentin Ochs, an MIT-style licence in the file header. None of the other compiled files carries a different notice (checked by grep for "copyright" and "licen" over the list); the BSD, Sun and Arm notices of musl are in files this build does not compile (`src/regex`, most of `src/math`, `src/crypt`, `src/string/aarch64`) |
+| `libc/patches/0001-printf-darwin-output.patch`, `0002-fdopen-ebadf.patch` | ours, applied to copies of `src/stdio/vfprintf.c` and `src/stdio/__fdopen.c` at build time (`%p` of null prints `0x0`, a NaN prints without sign or flag characters, `fdopen` of a closed descriptor fails with EBADF, all as the platform libc does) | MIT (same as the files they change) |
+| `libc/shim/` (`features.h`, `locale_impl.h`, `syscall_arch.h`, `bits/*.h`), `libc/glue/` (`glue.c`, `setjmp.s`, `strerror.c`: see the strerror section below), `libsystem_malloc.c`, `libc/include/` (the guest-facing headers), `libc/build_libc.sh`, `libc/fetch.sh` | ours, written from the C and POSIX standards and from the public BSD system call interface (syscall and errno numbers, Mach-O and dyld conventions as in the sections above) and from probes on macOS 26.1; the errno table and open flags are the BSD values | GPL-3.0-only |
+
+## strerror
+
+`glue/strerror.c` is our own table for the Darwin errno numbers 0 to 107 (108 entries, numbering from the public BSD errno values), and `Unknown error: N` for
+any other number. The earlier table, which copied the host's texts, is gone from the tree. The new wording was written after that table had been seen and then
+varied; a second pass rewrote the entries that stayed close to it from the meaning of each errno (POSIX and the socket, NFS, RPC and stream interfaces). No
+Apple source, binary or header text is used. The own entries are not meant to match the platform's.
+
+27 entries keep the conventional phrase, because a named program prints or matches that exact string. `libc/strerror_kept.tsv` holds the same list;
+`libc.sh` checks that `strerror` returns exactly these texts and that every row is in this file. The other 81 entries (including 0, "No error") are our own
+wording, recorded as a golden list in `libc/strerror_own.tsv` that is compared only against our own table, never the host.
+
+| errno | name | text | consumer (tool and where it prints or matches it) |
+|---|---|---|---|
+| 1 | EPERM | Operation not permitted | BSD `chflags` and `rm` on SIP-protected paths |
+| 2 | ENOENT | No such file or directory | autoconf `configure` and libtool, GNU make, ssh (missing key or config file), git |
+| 3 | ESRCH | No such process | bash `kill` builtin (`kill: (PID) - No such process`) |
+| 5 | EIO | Input/output error | `cp` and `tar` on failed reads |
+| 7 | E2BIG | Argument list too long | bash and make (`/bin/ls: Argument list too long`), the failure `xargs` exists to avoid |
+| 8 | ENOEXEC | Exec format error | bash (`cannot execute binary file: Exec format error`) and make, for a script without a `#!` line |
+| 9 | EBADF | Bad file descriptor | bash redirections (`5: Bad file descriptor`) and Python `OSError: [Errno 9] Bad file descriptor` |
+| 12 | ENOMEM | Cannot allocate memory | bash and make (`fork: Cannot allocate memory`) |
+| 13 | EACCES | Permission denied | ssh, scp and git (`Permission denied`) |
+| 17 | EEXIST | File exists | `mkdir`, `ln` and git (`File exists`) |
+| 20 | ENOTDIR | Not a directory | bash `cd` (`cd: x: Not a directory`) and `tar` |
+| 21 | EISDIR | Is a directory | `cat` and `grep` (`grep: dir: Is a directory`) |
+| 22 | EINVAL | Invalid argument | Python `OSError: [Errno 22] Invalid argument` |
+| 24 | EMFILE | Too many open files | Python `OSError: [Errno 24] Too many open files` |
+| 25 | ENOTTY | Inappropriate ioctl for device | bash startup (`cannot set terminal process group ... Inappropriate ioctl for device`), ssh and git without a terminal |
+| 28 | ENOSPC | No space left on device | git (`write error: No space left on device`), Python, docker build logs |
+| 30 | EROFS | Read-only file system | `touch` and `mkdir` under `/usr` on the read-only system volume |
+| 32 | EPIPE | Broken pipe | Python `BrokenPipeError: [Errno 32] Broken pipe`; shell pipelines ending in `head` |
+| 35 | EAGAIN | Resource temporarily unavailable | bash and zsh `fork: Resource temporarily unavailable` at the process limit |
+| 54 | ECONNRESET | Connection reset by peer | curl (`Recv failure: Connection reset by peer`) and ssh |
+| 60 | ETIMEDOUT | Operation timed out | ssh (`connect to host ... Operation timed out`) and Python `TimeoutError: [Errno 60]` |
+| 61 | ECONNREFUSED | Connection refused | curl, ssh and `nc` (`Connection refused`) |
+| 62 | ELOOP | Too many levels of symbolic links | `ls`, `find` and `readlink` (`Too many levels of symbolic links`) |
+| 63 | ENAMETOOLONG | File name too long | git (`unable to create file ...: File name too long`) and `tar` |
+| 65 | EHOSTUNREACH | No route to host | ssh (`connect to host ...: No route to host`) and `ping` |
+| 66 | ENOTEMPTY | Directory not empty | `rmdir`, `mv` and git checkout (`Directory not empty`) |
+| 92 | EILSEQ | Illegal byte sequence | `tr` and `awk` on invalid input (`Illegal byte sequence`) |
+
+Behaviour notes: `strerror(0)` is "No error" (the host's text differs); an unknown number is formatted into one static buffer, so it is not thread-safe and the
+next call overwrites it; `strerror_r` does not exist in the private libSystem, so nothing tests it. `libc/strerr_probe.c` asserts 108 non-empty, distinct entries,
+the kept texts, the golden own texts and the `Unknown error: N` format; `libc.sh` mutates the table (dropped, repeated, changed, swapped and missing entries, the
+unknown format) and requires each mutation to fail.
+
+No Apple Libc, libmalloc, xnu or SDK header text is used: the guest-facing headers are our own text, and the build compiles
+with `-nostdinc` against musl's headers plus our `libc/shim` (never the Xcode SDK). The test programs under
+`src/startup/mldr/macos/dyld-port/libc/` are compiled twice from one source, once against our headers and libSystem and once with the
+host's defaults as the D0 reference; the reference build is a test oracle, not a part of the library. musl is MIT, so the
+combined dylib is distributable under GPL-3.0-only with musl's notice (added to `THIRD-PARTY-NOTICES.md`). musl's
+`COPYRIGHT` lists code in other directories under other permissive licences (BSD-2-Clause TRE, msun-derived math, Arm
+optimized-routines); none of it is compiled here, and adding such a file means reading its header first.
+
 ## Cross toolchain probe (`tests/mldr/macos/probes/toolchain/`)
 
 Nothing is vendored. `toolchain/run.sh` fetches and builds into `build-macos/toolchain/`; the GCC leg runs only with `BUILD_GCC=1` (or a supplied `PPC_GCC`), otherwise ppc C falls back to a non-ABI LLVM smoke path. Guests are hand-written assembly stubs plus `int main(void) { return 7; }`.
