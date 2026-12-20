@@ -1,0 +1,917 @@
+#include <cassert>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <cstdio>
+#include <cstdarg>
+#include <functional>
+#include <string>
+#include <vector>
+#include <stdexcept>
+#include <algorithm>
+#include <tuple>
+#include <set>
+#include <cstdlib>
+#include <limits>
+#include <sys/mman.h>
+#include <unistd.h>
+
+#if defined(__aarch64__) && !defined(__arm64__)
+#define __arm64__ 1
+#endif
+
+#define SUPPORT_ACCELERATE_TABLES 1
+#define MH_WEAK_DEFINES 0x8000
+constexpr int BIND_SPECIAL_DYLIB_SELF=0, BIND_SPECIAL_DYLIB_MAIN_EXECUTABLE=-1;
+constexpr int BIND_SPECIAL_DYLIB_FLAT_LOOKUP=-2, BIND_SPECIAL_DYLIB_WEAK_LOOKUP=-3;
+constexpr int dyld_image_state_rebased=40;
+struct mach_header { unsigned flags=MH_WEAK_DEFINES; };
+using macho_header=mach_header;
+class ImageLoader;
+namespace mst {
+extern bool gEnabled, gScanActive, gScanBudgetHit;
+void noteScanVisit();
+void beginScanImport();
+bool scanNameInPool(const char*,size_t);
+bool scanControlFailure();
+bool scanLookupSeen(const ImageLoader*,const char*,bool);
+void unsupportedScan();
+}
+std::vector<std::string> lines;
+int locks=0, acquisitions=0, diagnostics=0, trapCalls=0;
+int formats=0, ownedFrees=0, reserves=0;
+bool failLogOpen=false;
+std::set<void*> ownedMessages;
+void hostFree(void* message) { if(ownedMessages.erase(message)) { ++ownedFrees; std::free(message); } }
+void trap() { ++trapCalls; throw std::runtime_error("cache work reached"); }
+class ImageLoader {
+public:
+    struct Symbol {};
+    enum { kWeakDefinition=1 };
+    struct ExportLookup { const ImageLoader* image; const char* name; const ExportLookup* parent; bool searchReExports; };
+    using CoalesceNotifier=void (*)(const Symbol*,const ImageLoader*,const mach_header*);
+    using MstImportReporter=void (*)(void*,const char*,const char*,const char*);
+    struct LinkContext {
+        bool strictMachORequired=true, bindFlat=false;
+        ImageLoader* mainExecutable=nullptr;
+        std::function<bool(const char*,const Symbol**,const ImageLoader**)> flatExportFinder;
+        std::function<bool(const char*,const Symbol**,const ImageLoader**,CoalesceNotifier)> coalescedExportFinder;
+    };
+    std::string path="host";
+    std::vector<ImageLoader*> deps;
+    std::vector<bool> reexports;
+    bool hidden=false,bundle=false,coalesced=true;
+    int state=dyld_image_state_rebased;
+    mutable uint32_t fMstVisitGen=0; // Used only when compiling the preserved inherited body.
+    std::function<bool(const LinkContext&,MstImportReporter,void*)> enumerate;
+    virtual ~ImageLoader()=default;
+    static unsigned fgSymbolTrieSearchs;
+    static const uint8_t* trieWalk(const uint8_t*,const uint8_t*,const char*);
+    static uintptr_t read_uleb128(const uint8_t*&,const uint8_t*);
+    static intptr_t read_sleb128(const uint8_t*&,const uint8_t*);
+    virtual const Symbol* findExportedSymbol(const char*,bool,const char*,const ImageLoader**,const ExportLookup* =nullptr) const=0;
+    const Symbol* findExportedSymbol(const char* name,bool re,const ImageLoader** out) const { return findExportedSymbol(name,re,getPath(),out); }
+    virtual bool mstScanImports(const LinkContext& c,MstImportReporter r,void* v) { return enumerate ? enumerate(c,r,v) : false; }
+    const char* getPath() const { return path.c_str(); }
+    unsigned libraryCount() const { return deps.size(); }
+    bool libReExported(unsigned i) const { return reexports.empty() || reexports[i]; }
+    ImageLoader* libImage(unsigned i) const { return deps[i]; }
+    const char* libPath(unsigned i) const { return deps[i] ? deps[i]->getPath() : "null"; }
+    bool hasHiddenExports() const { return hidden; }
+    bool hasCoalescedExports() const { return coalesced; }
+    bool isBundle() const { return bundle; }
+    int getState() const { return state; }
+    unsigned getExportedSymbolInfo(const Symbol*) const { return 0; }
+    const mach_header* machHeader() const { static mach_header h; return &h; }
+};
+class ImageLoaderMachO : public ImageLoader {
+public:
+    using ImageLoader::findExportedSymbol;
+    mutable unsigned shallowCalls=0;
+    std::string exported, aliasName, aliasTarget;
+    ImageLoader* aliasImage=nullptr;
+    std::function<const Symbol*(const char*,const ImageLoader**,const ExportLookup*)> shallow;
+    const Symbol* findExportedSymbol(const char*,bool,const char*,const ImageLoader**,const ExportLookup* =nullptr) const override;
+    virtual const Symbol* findShallowExportedSymbol(const char* name,const ImageLoader** found,const ExportLookup* parent=nullptr) const {
+        ++shallowCalls;
+        if (shallow) return shallow(name,found,parent);
+        if (!aliasName.empty() && name==aliasName && aliasImage)
+            return aliasImage->findExportedSymbol(aliasTarget.c_str(),true,aliasImage->getPath(),found,parent);
+        if (!exported.empty() && name==exported) { static Symbol symbol; *found=this; return &symbol; }
+        return nullptr;
+    }
+};
+class ImageLoaderMachOCompressed : public ImageLoaderMachO {
+public:
+    struct LastLookup { long ordinal; uint8_t flags; const char* name; uintptr_t result; const ImageLoader* foundIn; };
+    struct ExtraBindData {};
+    struct ThreadedBindData {
+        std::tuple<const char*,intptr_t,long,uint8_t,uint8_t> values;
+        ThreadedBindData(const char* n,intptr_t a,long l,uint8_t f,uint8_t t):values(n,a,l,f,t) {}
+        auto pack() const { return values; }
+    };
+    using bind_handler=std::function<uintptr_t(const LinkContext&,ImageLoaderMachOCompressed*,uintptr_t,uint8_t,const char*,uint8_t,intptr_t,long,ExtraBindData*,const char*,LastLookup*,bool)>;
+    struct Info { unsigned bind_off=0,bind_size=0,lazy_bind_off=0,lazy_bind_size=0,export_off=0,export_size=0; } info;
+    struct ExportInfo { unsigned dataoff=0,datasize=0; };
+    ExportInfo* fExportsTrie=nullptr;
+    Info* fDyldInfo=&info;
+    const uint8_t* fLinkEditBase=nullptr;
+    int fSegmentsCount=1;
+    uintptr_t segActualLoadAddress(unsigned) const { return 0x1000; }
+    uintptr_t segActualEndAddress(unsigned) const { return 0x2000; }
+    uintptr_t segSize(unsigned) const { return 0x1000; }
+    bool segWriteable(unsigned) const { return true; }
+    [[noreturn]] void throwBadBindingAddress(uintptr_t,uintptr_t,int,const uint8_t*,const uint8_t*,const uint8_t*) const { throw "bad address"; }
+    void eachBind(const LinkContext&,bind_handler);
+    void eachLazyBind(const LinkContext&,bind_handler);
+    static void mstDecideImport(const ImageLoaderMachOCompressed*,const LinkContext&,const char*,int,bool,MstImportReporter,void*);
+};
+class ActualCompressed : public ImageLoaderMachOCompressed {
+public:
+    const Symbol* findShallowExportedSymbol(const char*,const ImageLoader**,const ExportLookup* =nullptr) const override;
+};
+struct macho_nlist { unsigned value=1; };
+struct dylib_table_of_contents {};
+class ImageLoaderMachOClassic : public ImageLoaderMachO {
+public:
+    struct DynamicInfo { unsigned tocoff=0,iextdefsym=0,nextdefsym=1,ntoc=0; } info;
+    DynamicInfo* fDynamicInfo=&info;
+    macho_nlist table;
+    const macho_nlist* fSymbolTable=&table;
+    const char* fStrings="safe";
+    const uint8_t* fLinkEditBase=nullptr;
+    const macho_nlist* binarySearch(const char*,const char*,const macho_nlist* symbols,unsigned) const { return symbols; }
+    const macho_nlist* binarySearchWithToc(const char*,const char*,const macho_nlist* symbols,dylib_table_of_contents*,unsigned,unsigned) const { return symbols; }
+    const Symbol* findShallowExportedSymbol(const char*,const ImageLoader**,const ExportLookup* =nullptr) const;
+};
+struct SegmentCommand { uint64_t fileoff=0,filesize=0; };
+struct DyldInfoCommand {
+    uint32_t rebase_off=0,rebase_size=0,bind_off=0,bind_size=0,weak_bind_off=0,weak_bind_size=0;
+    uint32_t lazy_bind_off=0,lazy_bind_size=0,export_off=0,export_size=0;
+};
+struct DataCommand { uint32_t dataoff=0,datasize=0; };
+unsigned ImageLoader::fgSymbolTrieSearchs=0;
+namespace dyld3 {
+template<class T> class OverflowSafeArray : public std::vector<T> {
+public:
+    void reserve(size_t n) { ++reserves; std::vector<T>::reserve(n); }
+    size_t count() const { return this->size(); }
+};
+}
+class ImageLoaderMegaDylib : public ImageLoaderMachO {
+public:
+    using ImageLoaderMachO::findExportedSymbol;
+    unsigned _imageCount=1;
+    uint16_t _bottomUpArray[1]={0};
+    unsigned _stateFlags[1]={1};
+    enum { kStateUnused=0 };
+    bool hasDylib(const char*,unsigned*) const { trap(); return false; }
+    bool exportTrieHasNodeRecursive(const char*,unsigned,const uint8_t**,const uint8_t**,unsigned*) const { trap(); return false; }
+    bool exportTrieHasNode(const char*,unsigned,const uint8_t**,const uint8_t**) const { trap(); return false; }
+    const macho_header* getIndexedMachHeader(unsigned) const { trap(); return nullptr; }
+    const Symbol* findExportedSymbol(const char*,bool,const char*,const ImageLoader**,const ExportLookup* =nullptr) const override;
+    bool flatFindSymbol(const char*,bool,const Symbol**,const ImageLoader**,CoalesceNotifier);
+};
+namespace dyld {
+ImageLoader::LinkContext gLinkContext;
+std::vector<ImageLoader*> sAllImages;
+unsigned sInsertedDylibCount=0;
+ImageLoaderMegaDylib* sAllCacheImagesProxy=nullptr;
+struct Helpers {
+    void acquireGlobalDyldLock() { ++locks; ++acquisitions; }
+    void releaseGlobalDyldLock() { --locks; }
+} helpers;
+Helpers* gLibSystemHelpers=&helpers;
+uint32_t getImageCount() { return sAllImages.size(); }
+ImageLoader* getIndexedImage(uint32_t i) { return sAllImages[i]; }
+void log(const char*,...) { ++diagnostics; }
+const char* mkstringf(const char* format,...) {
+    ++formats; void* value=std::malloc(std::strlen(format)+1); std::strcpy((char*)value,format); ownedMessages.insert(value); return (const char*)value;
+}
+[[noreturn]] void throwf(const char* format,...) { throw mkstringf(format); }
+}
+static const unsigned kMaxReExportDepth=16;
+void throwSymbolNotFound(const ImageLoader::LinkContext&,const char*,const char*,const char*,const char*) {
+    assert(locks==0 && !mst::gScanActive);
+    throw "original binding error";
+}
+
+#define free hostFree
+/*PRODUCTION_TRACE*/
+/*PRODUCTION_TYPES*/
+struct Diagnostics {
+    bool failed=false;
+    bool hasError() const { return failed; }
+    void error(const char*,...) { failed=true; }
+};
+struct LayoutInfo { unsigned linkeditSegIndex=0,lastSegIndex=0; };
+struct LinkEditInfo { LayoutInfo layout; const void* dyldInfo=nullptr; const DataCommand* chainedFixups=nullptr; };
+#define BLOCK_ACCCESSIBLE_ARRAY(TYPE, NAME, COUNT) std::vector<TYPE> NAME(COUNT)
+class MachOAnalyzer {
+public:
+    using Callback=std::function<void(int,const char*,uint64_t,bool,bool&)>;
+    LinkEditInfo info;
+    std::vector<SegmentInfo> segments={{}};
+    const uint8_t* payload=nullptr;
+    mutable unsigned pointerCalls=0;
+    MachOAnalyzer() { segments[0].segName="__LINKEDIT"; }
+    void getLinkEditPointers(Diagnostics&,LinkEditInfo& out) const { out=info; }
+    void getAllSegmentsInfos(Diagnostics&,std::vector<SegmentInfo>& out) const { assert(out.size()==segments.size()); out=segments; }
+    const uint8_t* getLinkEditContent(const LayoutInfo&,uint32_t) const { ++pointerCalls; return payload; }
+    template<class F> void parseOrgArm64eChainedFixups(Diagnostics&,std::nullptr_t,F,std::nullptr_t) const { trap(); }
+    void forEachChainedFixupTarget(Diagnostics&,Callback) const;
+};
+/*PRODUCTION_FUNCTIONS*/
+#undef free
+
+/*ALIAS_PROBE*/
+void alias_probe() {
+    ImageLoaderMachO root, b, c;
+    root.deps={&b,&c};
+    c.aliasName="_x"; c.aliasTarget="_y"; c.aliasImage=&b;
+    b.exported="_y";
+    const ImageLoader* found=nullptr;
+    assert(root.findExportedSymbol("_x",true,&found)!=nullptr);
+    assert(found==&b);
+}
+/*FULL_PROBES*/
+
+using mst::ActiveScan;
+using Compressed=ImageLoaderMachOCompressed;
+void reset() {
+    assert(locks==0 && !mst::gScanActive);
+    mst::sStopped=false; mst::sScanned=false; mst::sRecords=0; mst::sLogBytes=0; mst::sLogFd=-1;
+    lines.clear(); diagnostics=0; trapCalls=0;
+    formats=0; ownedFrees=0; reserves=0;
+    failLogOpen=false; mst::gScanBudgetHit=false; mst::sScanUnsupported=false;
+    dyld::sAllImages.clear(); dyld::sAllCacheImagesProxy=nullptr; dyld::sInsertedDylibCount=0;
+    dyld::gLinkContext=ImageLoader::LinkContext{};
+    dyld::gLinkContext.flatExportFinder=[](auto n,auto s,auto i){ return dyld::findExportedSymbol(n,false,s,i); };
+    dyld::gLinkContext.coalescedExportFinder=[](auto n,auto s,auto i,auto f){ return dyld::findExportedSymbol(n,true,s,i,f); };
+}
+void expect_throw(std::function<void()> f) {
+    bool caught=false;
+    try { f(); } catch(const char*) { caught=true; }
+    assert(caught);
+}
+void report(void*,const char* name,const char* lib,const char* from) { mst::reportImport(nullptr,name,lib,from); }
+void decide(Compressed& image,const char* n="_missing",int ordinal=0,bool weak=false) {
+    Compressed::mstDecideImport(&image,dyld::gLinkContext,n,ordinal,weak,report,nullptr);
+}
+void memo_probes() {
+    reset();
+    {
+        ActiveScan active; mst::beginScanImport(); alias_probe();
+        mst::beginScanImport();
+        ImageLoaderMachO a,b;
+        a.deps={&b}; b.exported="_present";
+        const ImageLoader* found=nullptr;
+        assert(!a.findExportedSymbol("_present",false,&found));
+        assert(a.findExportedSymbol("_present",true,&found));
+        mst::beginScanImport();
+        char equal1[]="_equal", equal2[]="_equal";
+        assert(!mst::scanLookupSeen(&a,equal1,true));
+        assert(!mst::scanLookupSeen(&b,equal1,true));
+        assert(mst::scanLookupSeen(&a,equal2,true));
+        assert(!mst::scanLookupSeen(&a,"_different",true));
+        assert(mst::scanLookupSeen(&a,equal2,true));
+        mst::beginScanImport(); assert(!mst::scanLookupSeen(&a,equal2,true));
+        // Same-image renamed cycle has a real alternate export.
+        mst::beginScanImport(); a.deps.clear(); a.aliasName="_x"; a.aliasTarget="_y"; a.aliasImage=&a; a.exported="_y";
+        assert(a.findExportedSymbol("_x",true,&found));
+        // Diamond and exact cycles terminate without hiding another branch.
+        ImageLoaderMachO top,left,right,bottom;
+        top.deps={&left,&right}; left.deps={&bottom}; right.deps={&bottom}; bottom.deps={&top};
+        mst::beginScanImport(); assert(!top.findExportedSymbol("_absent",true,&found));
+        assert(bottom.shallowCalls==1);
+        std::vector<ImageLoaderMachO> chain(18);
+        for(size_t i=0;i+1<chain.size();++i) chain[i].deps={&chain[i+1]};
+        mst::beginScanImport(); expect_throw([&]{ chain[0].findExportedSymbol("_deep",true,&found); });
+        assert(!mst::gScanBudgetHit);
+        for(size_t length:{4095,4096,5000}) {
+            std::string name(length,'a'), equal=name;
+            mst::beginScanImport(); assert(!mst::scanLookupSeen(&a,name.c_str(),true));
+            assert(mst::scanLookupSeen(&a,equal.c_str(),true));
+        }
+        std::string longAlias(5000,'a'), longTarget(5000,'b');
+        a.aliasName=longAlias; a.aliasTarget=longTarget; a.exported=longTarget;
+        mst::beginScanImport(); assert(a.findExportedSymbol(longAlias.c_str(),true,&found));
+        a.exported.clear(); a.aliasTarget=longAlias;
+        mst::beginScanImport(); assert(!a.findExportedSymbol(longAlias.c_str(),true,&found));
+        assert(!mst::gScanBudgetHit);
+    }
+    assert(!mst::gScanActive && mst::sScanLookupGeneration==0);
+    reset();
+    {
+        ActiveScan active; mst::beginScanImport();
+        ImageLoaderMachO image;
+        // Select one key for every initial bucket so saturation is independent of collision cost.
+        std::vector<std::string> keys(mst::MST_LOOKUP_SLOTS);
+        size_t filled=0;
+        for(size_t i=0; filled<keys.size(); ++i) {
+            std::string n="key"+std::to_string(i);
+            uint64_t h=(uintptr_t)&image ^ 1;
+            for(unsigned char c:n) h=(h^c)*1099511628211ULL;
+            size_t bucket=h&(keys.size()-1);
+            if(keys[bucket].empty()) { keys[bucket]=n; ++filled; }
+        }
+        for(auto& n:keys) assert(!mst::scanLookupSeen(&image,n.c_str(),true));
+        assert(mst::scanLookupSeen(&image,keys[2048].c_str(),true));
+        expect_throw([&]{mst::scanLookupSeen(&image,"the-4097th-key",true);});
+        assert(mst::gScanBudgetHit);
+        expect_throw([&]{mst::scanLookupSeen(&image,keys[2048].c_str(),false);});
+        ImageLoaderMachO anotherImage;
+        expect_throw([&]{mst::scanLookupSeen(&anotherImage,keys[2048].c_str(),true);});
+    }
+    reset();
+    {
+        ActiveScan active; mst::beginScanImport(); ImageLoaderMachO image;
+        std::vector<std::string> collision;
+        for(size_t i=0;collision.size()<100;++i) {
+            std::string n="collision"+std::to_string(i);
+            uint64_t h=(uintptr_t)&image ^ 1;
+            for(unsigned char c:n) h=(h^c)*1099511628211ULL;
+            if((h&(mst::MST_LOOKUP_SLOTS-1))==0) collision.push_back(n);
+        }
+        for(auto& n:collision) assert(!mst::scanLookupSeen(&image,n.c_str(),true));
+        mst::sScanVisits=mst::MST_MAX_VISITS-3;
+        expect_throw([&]{mst::scanLookupSeen(&image,collision.back().c_str(),true);});
+        assert(mst::gScanBudgetHit);
+        assert(lines.empty());
+    }
+}
+void import_probes() {
+    reset();
+    {
+        ActiveScan active; Compressed a,b;
+        a.deps={nullptr};
+        mst::sScanImports=mst::MST_MAX_IMPORTS-5;
+        for(uint64_t i=0;i<5;++i) {
+            Compressed& image=(i%2)?a:b;
+            switch(i%5) {
+            case 0: decide(image,"weak",0,true); break;
+            case 1: decide(image,""); break;
+            case 2: decide(a,"target",1); break;
+            case 3: decide(image,nullptr); break;
+            case 4: decide(image,"unknown",999); break;
+            }
+        }
+        assert(mst::sScanImports==mst::MST_MAX_IMPORTS && lines.empty());
+        expect_throw([&]{decide(a);});
+        assert(mst::gScanBudgetHit && lines.empty());
+    }
+    reset();
+    {
+        ActiveScan active; Compressed a; a.hidden=true; a.bundle=true; a.exported="_local";
+        decide(a,"_local",BIND_SPECIAL_DYLIB_FLAT_LOOKUP);
+        decide(a,"_local",BIND_SPECIAL_DYLIB_WEAK_LOOKUP);
+        assert(lines.empty() && mst::sScanVisits>=4 && a.shallowCalls==2);
+        std::string longName(4096,'n');
+        decide(a,longName.c_str(),BIND_SPECIAL_DYLIB_FLAT_LOOKUP);
+        assert(lines.size()==1 && lines.back().find("truncated")!=std::string::npos && !mst::gScanBudgetHit);
+    }
+}
+void run_probes() {
+    for(int failure=0;failure<5;++failure) {
+        reset(); Compressed bad,good;
+        bad.enumerate=[&](auto&,auto,void*)->bool {
+            if(failure==0) throw "malformed";
+            if(failure==1) return false;
+            if(failure==2) {mst::sScanVisits=mst::MST_MAX_VISITS; decide(bad);}
+            if(failure==3) mst::unsupportedScan();
+            if(failure==4) {mst::sScanImports=mst::MST_MAX_IMPORTS; decide(bad);}
+            return true;
+        };
+        good.enumerate=[&](auto&,auto,void*) { decide(good,"_later"); return true; };
+        dyld::sAllImages={&bad,&good};
+        mst::recordAndScan("_trigger","host","host");
+        assert(!mst::gScanActive && mst::sScanLookupGeneration==0 && locks==0);
+        assert(lines.size()==(failure<2?3:2));
+        assert(lines.back().find((failure==2||failure==4)?"scan_budget":"scan_skipped")!=std::string::npos);
+        assert(diagnostics==1);
+        if(failure>=2) assert(lines[1].find("missing")==std::string::npos);
+    }
+    reset(); Compressed malformed,budget;
+    malformed.enumerate=[](auto&,auto,void*)->bool { throw "malformed"; };
+    budget.enumerate=[&](auto&,auto,void*) { mst::sScanImports=mst::MST_MAX_IMPORTS; decide(budget); return true; };
+    dyld::sAllImages={&malformed,&budget}; mst::recordAndScan("_trigger","host","host");
+    assert(lines.size()==2 && lines.back().find("scan_budget")!=std::string::npos);
+    assert(diagnostics==1 && locks==0 && !mst::gScanActive);
+    // Reaching the record cap during an incomplete scan leaves its existing final marker alone.
+    reset(); Compressed many;
+    many.enumerate=[&](auto&,auto,void*) {
+        for(unsigned i=0;i<=mst::MST_MAX_RECORDS;++i) {
+            std::string n="missing"+std::to_string(i); decide(many,n.c_str());
+        }
+        return true;
+    };
+    dyld::sAllImages={&malformed,&many}; mst::recordAndScan("_trigger","host","host");
+    assert(lines.size()==mst::MST_MAX_RECORDS+1 && lines.back()==mst::kFinal);
+    assert(mst::sRecords==mst::MST_MAX_RECORDS && locks==0 && !mst::gScanActive);
+    reset(); dyld::gLinkContext.strictMachORequired=false;
+    mst::recordAndScan("_trigger","host","host");
+    assert(lines.size()==2 && lines.back().find("scan_skipped")!=std::string::npos && diagnostics==1);
+    assert(locks==0 && !mst::gScanActive);
+    for(bool malformed:{false,true}) {
+        reset(); Compressed exactCap,incomplete;
+        exactCap.enumerate=[&](auto&,auto,void*) {
+            for(unsigned i=0;i<mst::MST_MAX_RECORDS-1;++i) {
+                std::string name="boundary"+std::to_string(i); decide(exactCap,name.c_str());
+            }
+            return true;
+        };
+        incomplete.enumerate=[&](auto&,auto,void*) -> bool {
+            if(malformed) throw "malformed";
+            return false;
+        };
+        dyld::sAllImages={&exactCap,&incomplete}; mst::recordAndScan("_trigger","host","host");
+        assert(lines.size()==mst::MST_MAX_RECORDS+1 && lines.back()==mst::kFinal);
+        assert(mst::sRecords==mst::MST_MAX_RECORDS && mst::sStopped);
+        mst::recordAndScan("_later-trigger","host","host");
+        assert(lines.size()==mst::MST_MAX_RECORDS+1 && lines.back()==mst::kFinal);
+    }
+}
+void mega_and_candidate_probes() {
+    reset(); ImageLoaderMegaDylib mega; const ImageLoader* found=nullptr; const ImageLoader::Symbol* sym=nullptr;
+    {
+        ActiveScan active; mst::beginScanImport();
+        expect_throw([&]{mega.findExportedSymbol("x",true,&found);});
+        assert(mst::sScanUnsupported && trapCalls==0);
+        mst::sScanUnsupported=false;
+        expect_throw([&]{mega.flatFindSymbol("x",false,&sym,&found,nullptr);});
+        assert(mst::sScanUnsupported && trapCalls==0);
+    }
+    try { mega.findExportedSymbol("x",true,&found); } catch(const std::runtime_error&) {}
+    try { mega.flatFindSymbol("x",false,&sym,&found,nullptr); } catch(const std::runtime_error&) {}
+    assert(trapCalls==2);
+    for(bool coalesced:{false,true}) {
+        reset(); ImageLoaderMachO hidden; hidden.hidden=true; dyld::sAllImages={&hidden};
+        ActiveScan active; mst::beginScanImport(); mst::sScanVisits=mst::MST_MAX_VISITS;
+        expect_throw([&]{dyld::findExportedSymbol("x",coalesced,&sym,&found);});
+        assert(mst::gScanBudgetHit && hidden.shallowCalls==0);
+    }
+    reset();
+    {
+        ActiveScan active; mst::beginScanImport(); ImageLoaderMachO a; a.deps={nullptr}; a.reexports={false};
+        mst::sScanVisits=0; mst::scanLookupSeen(&a,"x",true);
+        auto entryWork=mst::sScanVisits; mst::beginScanImport();
+        mst::sScanVisits=mst::MST_MAX_VISITS-entryWork;
+        expect_throw([&]{a.findExportedSymbol("x",true,&found);});
+        assert(mst::gScanBudgetHit);
+    }
+    reset();
+    dyld::sAllImages.assign(mst::MST_MAX_VISITS+1,nullptr);
+    mst::recordAndScan("_trigger","host","host");
+    assert(lines.size()==2 && lines.back().find("scan_budget")!=std::string::npos);
+    assert(locks==0 && !mst::gScanActive);
+    reset(); Compressed importer,later; importer.deps={&mega};
+    importer.enumerate=[&](auto&,auto,void*) { decide(importer,"_cache",1); return true; };
+    later.enumerate=[&](auto&,auto,void*) { decide(later,"_must_not_run"); return true; };
+    dyld::sAllImages={&importer,&later}; mst::recordAndScan("_trigger","host","host");
+    assert(lines.size()==2 && lines.back().find("scan_skipped")!=std::string::npos);
+    assert(trapCalls==0 && locks==0 && !mst::gScanActive);
+}
+void routing_probes() {
+    reset(); int before=acquisitions;
+    mst::gEnabled=false;
+    mst::onMissing("classic","host","host"); mst::onCompressedMissing("compressed","host","host");
+    assert(lines.empty() && !mst::sScanned && acquisitions==before);
+    mst::gEnabled=true; mst::onMissing("classic","host","host");
+    assert(lines.size()==1 && !mst::sScanned && locks==0);
+    Compressed a; a.enumerate=[&](auto&,auto,void*) { decide(a,"_extra"); return true; }; dyld::sAllImages={&a};
+    mst::onCompressedMissing("compressed","host","host");
+    assert(lines.size()==3 && mst::sScanned && !mst::gScanActive && locks==0);
+    mst::onCompressedMissing("compressed2","host","host");
+    assert(lines.size()==4 && locks==0);
+    for(bool enabled:{false,true}) for(bool compressed:{false,true}) {
+        reset(); mst::gEnabled=enabled;
+        exercise_real_hook_sites(compressed);
+        assert(lines.size()==(enabled?3:0));
+        assert(mst::sScanned==(enabled && compressed));
+        assert(locks==0 && !mst::gScanActive);
+    }
+}
+void parse(Compressed& image,const std::vector<uint8_t>& stream,bool lazy) {
+    image.fLinkEditBase=stream.data();
+    image.info.bind_size=stream.size(); image.info.lazy_bind_size=stream.size();
+    Compressed::bind_handler handler=[](const auto&,auto* self,uintptr_t,uint8_t,const char* name,uint8_t flags,intptr_t,long ordinal,auto*,const char*,auto*,bool) {
+        decide(*self,name,ordinal,(flags&1)!=0); return uintptr_t(0);
+    };
+    if(lazy) image.eachLazyBind(dyld::gLinkContext,handler);
+    else image.eachBind(dyld::gLinkContext,handler);
+}
+std::vector<uint8_t> valid_stream() {
+    return {BIND_OPCODE_SET_DYLIB_SPECIAL_IMM,BIND_OPCODE_SET_SYMBOL_TRAILING_FLAGS_IMM,'_','x',0,
+            BIND_OPCODE_SET_SEGMENT_AND_OFFSET_ULEB,0,BIND_OPCODE_DO_BIND,BIND_OPCODE_DONE};
+}
+void parser_probes() {
+    for(bool lazy:{false,true}) {
+        reset(); Compressed image;
+        image.enumerate=[&](auto&,auto,void*) { mst::sScanImports=mst::MST_MAX_IMPORTS; parse(image,valid_stream(),lazy); return true; };
+        dyld::sAllImages={&image}; mst::recordAndScan("_trigger","host","host");
+        assert(lines.size()==2 && lines.back().find("scan_budget")!=std::string::npos);
+        assert(formats==0 && ownedFrees==0 && locks==0 && !mst::gScanActive);
+        reset();
+        image.enumerate=[&](auto&,auto,void*) { parse(image,{BIND_OPCODE_DO_BIND},lazy); return true; };
+        dyld::sAllImages={&image}; mst::recordAndScan("_trigger","host","host");
+        assert(lines.size()==2 && lines.back().find("scan_skipped")!=std::string::npos);
+        assert(formats==2 && ownedFrees==2 && locks==0 && !mst::gScanActive);
+        mst::recordAndScan("_later-trigger","host","host");
+        assert(lines.size()==3 && lines.back().find("_later-trigger")!=std::string::npos);
+        reset();
+        std::vector<uint8_t> longName(4097,'n'); longName.front()=BIND_OPCODE_SET_SYMBOL_TRAILING_FLAGS_IMM;
+        {
+            ActiveScan active;
+            expect_throw([&]{parse(image,longName,lazy);});
+            assert(!mst::gScanBudgetHit && formats==1 && ownedFrees==0);
+        }
+        reset();
+        // Nonbinding opcodes must also consume the shared work budget.
+        {
+            ActiveScan active; mst::sScanVisits=mst::MST_MAX_VISITS-2;
+            expect_throw([&]{parse(image,{BIND_OPCODE_SET_TYPE_IMM,BIND_OPCODE_SET_TYPE_IMM,BIND_OPCODE_SET_TYPE_IMM},lazy);});
+            assert(mst::gScanBudgetHit && formats==0);
+        }
+    }
+    for(uint8_t sub:{BIND_SUBOPCODE_THREADED_SET_BIND_ORDINAL_TABLE_SIZE_ULEB,BIND_SUBOPCODE_THREADED_APPLY}) {
+        reset(); Compressed image;
+        image.enumerate=[&](auto&,auto,void*) { parse(image,{uint8_t(BIND_OPCODE_THREADED|sub),0,0},false); return true; };
+        dyld::sAllImages={&image}; mst::recordAndScan("_trigger","host","host");
+        assert(lines.size()==2 && lines.back().find("scan_skipped")!=std::string::npos);
+        assert(mst::sScanUnsupported && reserves==0 && formats==0 && ownedFrees==0);
+    }
+    for(bool lazy:{false,true}) {
+        reset(); Compressed image;
+        size_t pageSize=(size_t)sysconf(_SC_PAGESIZE);
+        void* pages=mmap(nullptr,2*pageSize,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
+        assert(pages!=MAP_FAILED);
+        auto bytes=static_cast<uint8_t*>(pages);
+        assert(mprotect(bytes+pageSize,pageSize,PROT_NONE)==0);
+        bytes[pageSize-1]=0xf0;
+        image.fLinkEditBase=bytes+pageSize-1;
+        image.info.bind_size=1; image.info.lazy_bind_size=1;
+        image.enumerate=[&](auto&,auto,void*) {
+            Compressed::bind_handler unexpected=[](auto&&...)->uintptr_t { trap(); return 0; };
+            if(lazy) image.eachLazyBind(dyld::gLinkContext,unexpected);
+            else image.eachBind(dyld::gLinkContext,unexpected);
+            return true;
+        };
+        dyld::sAllImages={&image}; mst::recordAndScan("_trigger","host","host");
+        assert(lines.size()==2 && lines.back()==mst::kScanSkipped);
+        assert(formats==1 && ownedFrees==1 && trapCalls==0 && locks==0 && !mst::gScanActive);
+        assert(munmap(pages,2*pageSize)==0);
+    }
+}
+void sleb_probes() {
+    reset(); ActiveScan active;
+    std::vector<uint8_t> minimum(9,0x80); minimum.push_back(0x7f);
+    std::vector<uint8_t> maximum(9,0xff); maximum.push_back(0);
+    for(auto sample:std::vector<std::pair<std::vector<uint8_t>,intptr_t>>{
+            {minimum,std::numeric_limits<int64_t>::min()},
+            {maximum,std::numeric_limits<int64_t>::max()},
+            {{0x7f},-1},{{0},0}}) {
+        const uint8_t* p=sample.first.data();
+        assert(ImageLoader::read_sleb128(p,p+sample.first.size())==sample.second);
+        assert(p==sample.first.data()+sample.first.size());
+    }
+    for(uint8_t tenth:{0x01,0x7e,0x80,0xff}) {
+        std::vector<uint8_t> invalid(9,0x80); invalid.push_back(tenth); invalid.push_back(0);
+        const uint8_t* p=invalid.data();
+        expect_throw([&]{ImageLoader::read_sleb128(p,invalid.data()+invalid.size());});
+        assert(p==invalid.data()+10 && !mst::gScanBudgetHit);
+    }
+}
+void trie_probes() {
+    reset();
+    // A zero-length edge can return to a non-root node without consuming the name.
+    const uint8_t cycle[]={0,1,0,4,0,1,0,4};
+    {
+        ActiveScan active;
+        expect_throw([&]{ImageLoader::trieWalk(cycle,cycle+sizeof(cycle),"_x");});
+        assert(mst::gScanBudgetHit && diagnostics==0);
+    }
+    for(auto malformed:std::vector<std::vector<uint8_t>>{{0},{0,1,'x'},{0,1,'_',0,0},{9,0}}) {
+        reset(); Compressed image;
+        image.shallow=[&](auto name,auto found,auto) -> const ImageLoader::Symbol* {
+            auto result=ImageLoader::trieWalk(malformed.data(),malformed.data()+malformed.size(),name);
+            if(result) { static ImageLoader::Symbol sym; *found=&image; return &sym; } return nullptr;
+        };
+        image.enumerate=[&](auto&,auto,void*) { decide(image,"_x"); return true; };
+        dyld::sAllImages={&image}; mst::recordAndScan("_trigger","host","host");
+        assert(lines.size()==2 && lines.back().find("scan_skipped")!=std::string::npos);
+        assert(diagnostics==1 && !mst::gScanBudgetHit);
+    }
+    reset();
+    const uint8_t skip[]={0,1,'z',0,0x80,0x80,0};
+    {
+        ActiveScan active; mst::sScanVisits=mst::MST_MAX_VISITS-3;
+        expect_throw([&]{ImageLoader::trieWalk(skip,skip+sizeof(skip),"x");});
+        assert(mst::gScanBudgetHit);
+    }
+}
+void name_and_byte_cap_probes() {
+    reset();
+    {
+        ActiveScan active;
+        const char shortPool[]={'a','b'};
+        assert(!chainedImportNameInPool(shortPool,2,2));
+        assert(mst::sScanVisits==0);
+        assert(!chainedImportNameInPool(shortPool,2,0));
+        assert(mst::sScanVisits==2);
+        std::string fit(4095,'a'), longName(4096,'a');
+        assert(chainedImportNameInPool(fit.c_str(),fit.size()+1,0));
+        auto before=mst::sScanVisits;
+        assert(ordinaryAnalyzer::chainedImportNameInPool(longName.c_str(),longName.size()+1,0));
+        assert(mst::sScanVisits==before);
+        assert(chainedImportNameInPool(longName.c_str(),longName.size()+1,0));
+        assert(mst::sScanVisits==before+longName.size()+1 && !mst::gScanBudgetHit);
+    }
+    for(bool weak:{false,true}) {
+        reset(); ActiveScan active; Compressed image;
+        std::string longName(4096,'n');
+        decide(image,longName.c_str(),999,weak);
+        assert(mst::sScanImports==1 && !mst::gScanBudgetHit && lines.empty());
+    }
+    reset();
+    {
+        ActiveScan active; Compressed image;
+        for(uint64_t i=0;i<mst::MST_MAX_IMPORTS;++i) decide(image,nullptr);
+        assert(mst::sScanImports==mst::MST_MAX_IMPORTS && mst::sScanVisits==0);
+        expect_throw([&]{decide(image,nullptr);});
+    }
+    reset(); Compressed image;
+    image.enumerate=[&](auto&,auto,void*) { mst::sScanImports=mst::MST_MAX_IMPORTS; decide(image); return true; };
+    dyld::sAllImages={&image};
+    auto initialLength=mst::formatRecord("_trigger","host","host");
+    mst::sLogBytes=mst::MST_MAX_LOG-initialLength-mst::MST_TERMINAL_RESERVE;
+    mst::recordAndScan("_trigger","host","host");
+    assert(lines.size()==2 && lines.back()==mst::kScanBudget && mst::sLogBytes<=mst::MST_MAX_LOG);
+    reset(); image.enumerate=[](auto&,auto,void*) { return false; }; dyld::sAllImages={&image};
+    mst::sLogBytes=mst::MST_MAX_LOG-initialLength-mst::MST_TERMINAL_RESERVE;
+    mst::recordAndScan("_trigger","host","host");
+    assert(lines.size()==2 && lines.back()==mst::kScanSkipped && !mst::sStopped);
+    mst::recordAndScan("_later","host","host");
+    assert(lines.size()==3 && lines.back()==mst::kFinal && mst::sLogBytes<=mst::MST_MAX_LOG);
+    reset(); dyld::sAllImages={&image}; mst::sRecords=mst::MST_MAX_RECORDS;
+    mst::recordAndScan("_trigger","host","host");
+    assert(lines.size()==1 && lines.back()==mst::kFinal && !mst::sScanned && !mst::gScanActive);
+    reset(); mst::sRecords=mst::MST_MAX_RECORDS+1;
+    mst::recordMissing("_trigger","host","host");
+    assert(lines.size()==1 && lines.back()==mst::kFinal);
+    reset(); failLogOpen=true; dyld::gLinkContext.strictMachORequired=false;
+    mst::recordAndScan("_trigger","host","host");
+    assert(lines.empty() && diagnostics==1 && mst::sStopped && !mst::sScanned);
+    assert(!mst::gScanBudgetHit && !mst::gScanActive && mst::sScanLookupGeneration==0 && locks==0);
+}
+void classic_and_long_name_probes() {
+    reset(); ImageLoaderMachOClassic classic; const ImageLoader* found=nullptr;
+    assert(classic.findShallowExportedSymbol("safe",&found) && found==&classic);
+    classic.fDynamicInfo=reinterpret_cast<ImageLoaderMachOClassic::DynamicInfo*>(uintptr_t(1));
+    {
+        ActiveScan active;
+        expect_throw([&]{classic.findShallowExportedSymbol("safe",&found);});
+        assert(mst::sScanUnsupported && !mst::gScanBudgetHit);
+    }
+    reset(); Compressed importer; importer.deps={&classic};
+    importer.enumerate=[&](auto&,auto,void*) { decide(importer,"classic",1); return true; };
+    dyld::sAllImages={&importer}; mst::recordAndScan("trigger","host","host");
+    assert(lines.size()==2 && lines.back()==mst::kScanSkipped && locks==0 && !mst::gScanActive);
+    for(size_t length:{4095,4096,5000}) for(bool weak:{false,true}) for(bool lazy:{false,true}) {
+        reset(); Compressed image;
+        std::vector<uint8_t> stream={BIND_OPCODE_SET_DYLIB_SPECIAL_IMM,uint8_t(BIND_OPCODE_SET_SYMBOL_TRAILING_FLAGS_IMM|unsigned(weak))};
+        stream.insert(stream.end(),length,'n'); stream.push_back(0);
+        auto suffix=valid_stream();
+        stream.insert(stream.end(),{BIND_OPCODE_SET_SEGMENT_AND_OFFSET_ULEB,0,BIND_OPCODE_DO_BIND});
+        stream.insert(stream.end(),suffix.begin(),suffix.end());
+        image.enumerate=[&](auto&,auto,void*) { parse(image,stream,lazy); return true; };
+        dyld::sAllImages={&image}; mst::recordAndScan("trigger","host","host");
+        assert(lines.size()==(weak?2:3) && lines.back().find("_x")!=std::string::npos);
+        if(!weak) assert(lines[1].find(length<4096?"missing":"truncated")!=std::string::npos);
+        assert(!mst::gScanBudgetHit && !mst::sScanUnsupported && locks==0 && !mst::gScanActive);
+        if(!weak) assert(lines[1].find("\"lib\":\"host\"")!=std::string::npos && lines[1].find("\"from\":\"host\"")!=std::string::npos);
+    }
+    reset();
+    {
+        ActiveScan active; mst::beginScanImport(); ImageLoaderMachO image;
+        ImageLoader::ExportLookup parent={&image,reinterpret_cast<const char*>(uintptr_t(1)),nullptr,true};
+        assert(!image.findExportedSymbol("safe",true,"host",&found,&parent));
+        std::string huge(mst::MST_MAX_VISITS,'a');
+        expect_throw([&]{mst::scanNameInPool(huge.c_str(),huge.size()+1);});
+        assert(mst::gScanBudgetHit);
+    }
+    reset();
+    {
+        ActiveScan active; ImageLoaderMachO image; std::string huge(mst::MST_MAX_VISITS,'a');
+        expect_throw([&]{mst::scanLookupSeen(&image,huge.c_str(),true);});
+        assert(mst::gScanBudgetHit);
+    }
+    reset(); Compressed hugeImage; std::string huge(mst::MST_MAX_VISITS,'a');
+    hugeImage.enumerate=[&](auto&,auto,void*) { mst::scanNameInPool(huge.c_str(),huge.size()+1); return true; };
+    dyld::sAllImages={&hugeImage}; mst::recordAndScan("trigger","host","host");
+    assert(lines.size()==2 && lines.back()==mst::kScanBudget && locks==0 && !mst::gScanActive);
+}
+std::vector<uint8_t> uleb(uint64_t value) {
+    std::vector<uint8_t> bytes;
+    do { uint8_t byte=value&0x7f; value>>=7; bytes.push_back(byte|(value?0x80:0)); } while(value);
+    return bytes;
+}
+std::vector<uint8_t> rename_trie(const std::string& name,const std::string& renamed) {
+    std::vector<uint8_t> root={0,1}; root.insert(root.end(),name.begin(),name.end()); root.push_back(0);
+    size_t offset=root.size()+1;
+    while(root.size()+uleb(offset).size()!=offset) offset=root.size()+uleb(offset).size();
+    auto encoded=uleb(offset); root.insert(root.end(),encoded.begin(),encoded.end());
+    auto terminal=uleb(renamed.size()+3); root.insert(root.end(),terminal.begin(),terminal.end());
+    root.insert(root.end(),{EXPORT_SYMBOL_FLAGS_REEXPORT,1});
+    root.insert(root.end(),renamed.begin(),renamed.end()); root.insert(root.end(),{0,0});
+    return root;
+}
+void actual_rename_probes() {
+    std::string name(5000,'a'), renamed(5000,'b');
+    for(bool cycle:{false,true}) for(bool empty:{false,true}) {
+        reset(); ActiveScan active; ActualCompressed image; ImageLoaderMachO target;
+        auto trie=rename_trie(name,empty?"":(cycle?name:renamed));
+        image.fLinkEditBase=trie.data(); image.info.export_size=trie.size();
+        image.deps={cycle?static_cast<ImageLoader*>(&image):&target};
+        target.exported=empty?name:renamed;
+        const ImageLoader* found=nullptr; mst::beginScanImport();
+        auto result=image.findExportedSymbol(name.c_str(),true,&found);
+        assert(bool(result)==!cycle && !mst::gScanBudgetHit);
+        if(result) assert(found==&target);
+    }
+    reset(); ImageLoaderMachO ordinary; const ImageLoader* found=nullptr;
+    ordinary.aliasName=name; ordinary.aliasTarget=name; ordinary.aliasImage=&ordinary;
+    assert(!ordinary.findExportedSymbol(name.c_str(),true,&found));
+}
+void strict_span_probes() {
+    using Pair=std::pair<uint32_t DyldInfoCommand::*,uint32_t DyldInfoCommand::*>;
+    std::vector<Pair> chunks={{&DyldInfoCommand::rebase_off,&DyldInfoCommand::rebase_size},
+        {&DyldInfoCommand::bind_off,&DyldInfoCommand::bind_size},
+        {&DyldInfoCommand::weak_bind_off,&DyldInfoCommand::weak_bind_size},
+        {&DyldInfoCommand::lazy_bind_off,&DyldInfoCommand::lazy_bind_size},
+        {&DyldInfoCommand::export_off,&DyldInfoCommand::export_size}};
+    ImageLoader::LinkContext context;
+    for(auto fields:chunks) {
+        SegmentCommand segment={100,100}; DyldInfoCommand command;
+        command.*fields.first=100; command.*fields.second=100;
+        strict_spans(&segment,&command,nullptr,nullptr,false,context);
+        command.*fields.second=10;
+        strict_spans(&segment,&command,nullptr,nullptr,false,context);
+        command.*fields.second=100;
+        command.*fields.first=99;
+        expect_throw([&]{strict_spans(&segment,&command,nullptr,nullptr,false,context);});
+        command.*fields.first=101;
+        expect_throw([&]{strict_spans(&segment,&command,nullptr,nullptr,false,context);});
+        segment={0xfffffff0ULL,15}; command.*fields.first=0xfffffff0; command.*fields.second=32;
+        expect_throw([&]{strict_spans(&segment,&command,nullptr,nullptr,false,context);});
+        segment.filesize=32;
+        strict_spans(&segment,&command,nullptr,nullptr,false,context);
+        command.*fields.second=0;
+        strict_spans(&segment,&command,nullptr,nullptr,false,context);
+    }
+    for(bool exports:{false,true}) {
+        SegmentCommand segment={100,100}; DataCommand command={100,100};
+        auto run=[&]{strict_spans(&segment,nullptr,exports?nullptr:&command,exports?&command:nullptr,false,context);};
+        run(); command.datasize=10; run(); command.datasize=100;
+        command.dataoff=99; expect_throw(run);
+        command.dataoff=101; expect_throw(run);
+        segment={0xfffffff0ULL,15}; command={0xfffffff0,32}; expect_throw(run);
+        segment.filesize=32; run();
+        segment={0x100000000ULL,100}; command={0,100}; expect_throw(run);
+        segment={0,100}; command={0xfffffff0,32};
+        context.strictMachORequired=false; run(); context.strictMachORequired=true;
+        strict_spans(&segment,nullptr,exports?nullptr:&command,exports?&command:nullptr,true,context);
+    }
+    SegmentCommand overflow={UINT64_MAX-10,11};
+    expect_throw([&]{strict_spans(&overflow,nullptr,nullptr,nullptr,false,context);});
+    SegmentCommand ordered={100,100}; DyldInfoCommand overlap;
+    overlap.rebase_off=100; overlap.rebase_size=50; overlap.bind_off=149; overlap.bind_size=1;
+    expect_throw([&]{strict_spans(&ordered,&overlap,nullptr,nullptr,false,context);});
+}
+void analyzer_span_probes() {
+    size_t pageSize=(size_t)sysconf(_SC_PAGESIZE);
+    auto pages=static_cast<uint8_t*>(mmap(nullptr,2*pageSize,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0));
+    assert(pages!=MAP_FAILED && mprotect(pages+pageSize,pageSize,PROT_NONE)==0);
+    for(uint32_t size=0;size<=sizeof(dyld_chained_fixups_header);++size) {
+        MachOAnalyzer analyzer; DataCommand command={100,size}; analyzer.info.chainedFixups=&command;
+        analyzer.segments[0].fileOffset=100; analyzer.segments[0].fileSize=size;
+        analyzer.payload=pages+pageSize-size;
+        if(size==sizeof(dyld_chained_fixups_header)) {
+            dyld_chained_fixups_header header={}; header.imports_format=DYLD_CHAINED_IMPORT;
+            std::memcpy(pages+pageSize-size,&header,size);
+        }
+        Diagnostics diag; unsigned callbacks=0;
+        analyzer.forEachChainedFixupTarget(diag,[&](auto&&...){++callbacks;});
+        assert(diag.hasError()==(size<sizeof(dyld_chained_fixups_header)));
+        assert(analyzer.pointerCalls==(size==sizeof(dyld_chained_fixups_header)) && callbacks==0);
+    }
+    for(int failure=0;failure<9;++failure) {
+        MachOAnalyzer analyzer; DataCommand command={100,100}; analyzer.info.chainedFixups=&command;
+        analyzer.segments[0].fileOffset=100; analyzer.segments[0].fileSize=100;
+        analyzer.payload=pages+pageSize;
+        switch(failure) {
+        case 0: analyzer.info.layout.linkeditSegIndex=1; break;
+        case 1: analyzer.segments[0].segIndex=1; break;
+        case 2: analyzer.segments[0].segName="__TEXT"; break;
+        case 3: analyzer.segments[0].segName=nullptr; break;
+        case 4: command.dataoff=99; break;
+        case 5: command.dataoff=101; break;
+        case 6: analyzer.segments[0].fileOffset=UINT64_MAX-10; analyzer.segments[0].fileSize=11; break;
+        case 7: analyzer.segments[0].fileOffset=0xfffffff0; analyzer.segments[0].fileSize=15; command={0xfffffff0,32}; break;
+        case 8: analyzer.segments[0].fileOffset=0x100000000ULL; command={0,100}; break;
+        }
+        Diagnostics diag; analyzer.forEachChainedFixupTarget(diag,[](auto&&...){trap();});
+        assert(diag.hasError() && analyzer.pointerCalls==0);
+    }
+    MachOAnalyzer selected; DataCommand valid={0xfffffff0,32}; selected.info.chainedFixups=&valid;
+    selected.segments.resize(2); selected.info.layout.linkeditSegIndex=1; selected.info.layout.lastSegIndex=1;
+    selected.segments[0].segName="__TEXT";
+    selected.segments[1].segName="__LINKEDIT"; selected.segments[1].segIndex=1;
+    selected.segments[1].fileOffset=0xfffffff0; selected.segments[1].fileSize=32;
+    selected.payload=pages+pageSize-32;
+    dyld_chained_fixups_header header={}; header.imports_format=DYLD_CHAINED_IMPORT;
+    std::memcpy(pages+pageSize-32,&header,sizeof(header));
+    Diagnostics diag; selected.forEachChainedFixupTarget(diag,[](auto&&...){trap();});
+    assert(!diag.hasError() && selected.pointerCalls==1);
+    // C2: typed-read alignment. Backing store is 8-aligned; offsets pick the actual addresses.
+    alignas(8) static uint8_t buf[256];
+    auto run_c2=[&](size_t headerAt,uint32_t format,uint32_t importsOffset,uint32_t count,bool expectError,unsigned expectCallbacks) {
+        std::memset(buf,0,sizeof(buf));
+        dyld_chained_fixups_header h={}; h.imports_format=format; h.imports_offset=importsOffset; h.imports_count=count;
+        h.symbols_offset=200;
+        std::memcpy(buf+headerAt,&h,sizeof(h));
+        buf[headerAt+200]='_'; buf[headerAt+201]='a'; buf[headerAt+202]=0;
+        MachOAnalyzer analyzer; DataCommand command={0,240}; analyzer.info.chainedFixups=&command;
+        analyzer.segments[0].fileOffset=0; analyzer.segments[0].fileSize=240;
+        analyzer.payload=buf+headerAt;
+        Diagnostics diag; unsigned callbacks=0;
+        analyzer.forEachChainedFixupTarget(diag,[&](auto&&...){++callbacks;});
+        assert(diag.hasError()==expectError && callbacks==expectCallbacks);
+    };
+    for(uint32_t fmt:{(uint32_t)DYLD_CHAINED_IMPORT,(uint32_t)DYLD_CHAINED_IMPORT_ADDEND,(uint32_t)DYLD_CHAINED_IMPORT_ADDEND64}) {
+        run_c2(0,fmt,32,1,false,1);          // aligned header and table
+        run_c2(2,fmt,32,1,true,0);           // in-bounds misaligned header
+        run_c2(0,fmt,30,1,true,0);           // aligned header, misaligned table
+        run_c2(0,fmt,31,1,true,0);
+        run_c2(2,fmt,32,0,true,0);           // header alignment is unconditional, even when empty
+        run_c2(0,fmt,30,0,false,0);          // empty table at a misaligned offset is never read
+    }
+    run_c2(0,DYLD_CHAINED_IMPORT_ADDEND64,28,1,true,0);  // addend64 table at 4 mod 8
+    run_c2(4,DYLD_CHAINED_IMPORT_ADDEND64,36,1,false,1);  // header 4 mod 8, actual table 8-aligned
+    assert(munmap(pages,2*pageSize)==0);
+}
+void trigger_dedupe_probes() {
+    auto count=[&](const char* kind){ unsigned n=0; for(auto& l:lines) if(l.find(kind)!=std::string::npos) ++n; return n; };
+    auto scan=[&](std::vector<std::pair<std::string,std::string>> imports,const std::string& trig,const std::string& lib) {
+        reset(); Compressed image;
+        image.enumerate=[&](auto&,auto r,void* v)->bool {
+            for(auto& i:imports) r(v,i.first.c_str(),i.second.c_str(),"from");
+            return true;
+        };
+        dyld::sAllImages={&image}; mst::recordAndScan(trig.c_str(),"host",lib.c_str());
+    };
+    std::string longName(mst::MST_MAX_NAME,'n'), longLib(mst::MST_MAX_PATH,'l');
+    // over-cap symbol, identical import rediscovered by the scan: one truncated record
+    scan({{longName,"lib"}},longName,"lib");
+    assert(lines.size()==1 && count("truncated")==1);
+    // fitting symbol, over-cap library
+    scan({{"_s",longLib}},"_s",longLib);
+    assert(lines.size()==1 && count("truncated")==1);
+    // over-cap trigger, identical import, then a later short miss
+    scan({{longName,"lib"},{"_short","lib"}},longName,"lib");
+    assert(lines.size()==2 && count("truncated")==1 && count("\"missing\"")==1);
+    // distinct long name, same library, is reported; same long name with a distinct library too
+    std::string otherLong(mst::MST_MAX_NAME,'m'), otherLib(mst::MST_MAX_PATH,'k');
+    scan({{otherLong,"lib"}},longName,"lib");
+    assert(lines.size()==2 && count("truncated")==2);
+    scan({{longName,otherLib}},longName,"lib");
+    assert(lines.size()==2 && count("truncated")==2);
+    // equal bytes at different pointers are suppressed (strings above are distinct copies)
+    std::string copy=longName;
+    scan({{copy,"lib"}},longName,"lib");
+    assert(lines.size()==1);
+    // strict prefix is not suppressed
+    std::string prefix(mst::MST_MAX_NAME-1,'n');
+    scan({{prefix,"lib"}},longName,"lib");
+    assert(lines.size()==2);
+    // empty-string library
+    scan({{longName,""}},longName,"");
+    assert(lines.size()==1);
+    // budget exhausted mid-compare: one loud scan_budget, lock released
+    reset(); Compressed image;
+    image.enumerate=[&](auto&,auto r,void* v)->bool {
+        mst::sScanVisits=mst::MST_MAX_VISITS-10;
+        r(v,longName.c_str(),"lib","from");
+        return true;
+    };
+    dyld::sAllImages={&image}; mst::recordAndScan(longName.c_str(),"host","lib");
+    assert(count("scan_budget")==1 && locks==0 && !mst::gScanActive && mst::gScanBudgetHit);
+    // reporter tolerates a NULL context
+    reset(); { ActiveScan active; mst::reportImport(nullptr,"_x","lib","from"); assert(lines.size()==1); }
+}
+int main() {
+    memo_probes(); import_probes(); run_probes(); mega_and_candidate_probes(); routing_probes();
+    parser_probes(); sleb_probes(); trie_probes(); name_and_byte_cap_probes();
+    classic_and_long_name_probes(); actual_rename_probes(); strict_span_probes(); analyzer_span_probes(); trigger_dedupe_probes();
+    std::printf("production scan probes passed; lookup slot=%zu, memo=%zu, dedupe=%zu, record=%zu bytes\n",
+                sizeof(mst::ScanLookupSlot),sizeof(mst::sScanLookups),sizeof(mst::sDedupe),sizeof(mst::sRecord));
+}
