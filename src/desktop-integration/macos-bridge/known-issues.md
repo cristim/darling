@@ -19,3 +19,7 @@
 - G2 input: no IME, clipboard, drag and drop or cursor shape; resize and backing scale are covered offscreen by G2b
   (not G3: G3 in FEASIBILITY is CFRunLoop + NSApplication), while live `--show` `NSWindow` resize and backing-property
   notifications remain unexercised by headless suites.
+
+- Fixed in 04fcf9053b and a8fda8b023: an unaligned 8-byte store into a MAP_SHARED mapping from an x86_64 guest under
+  FEX (`*(uint64_t *)(m + 0x4c) = 1`) used to raise a guest SIGBUS. The harness now emulates misaligned JIT accesses;
+  `tests/mldr/macos/x86guest/unalign.c` covers it. `set_frame` keeps its volatile 4-byte stores.
