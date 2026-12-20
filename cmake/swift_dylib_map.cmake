@@ -129,6 +129,10 @@ function(_darling_swift_dylib_map_compute out)
 	set(ct_placeholder "${CMAKE_BINARY_DIR}/src/external/cocotron/CoreText/libswiftCoreText_placeholder.dylib")
 	string(APPEND map " -Wl,-dylib_file,/usr/lib/swift/libswiftCoreText.dylib:${ct_placeholder} -Wl,-dylib_file,@rpath/libswiftCoreText.dylib:${ct_placeholder}")
 
+	# CoreData re-exports the CoreData overlay in the same way (see the CoreData CMakeLists.txt, darling-cocotron#1836).
+	set(cd_placeholder "${CMAKE_BINARY_DIR}/src/external/cocotron/CoreData/libswiftCoreData_placeholder.dylib")
+	string(APPEND map " -Wl,-dylib_file,/usr/lib/swift/libswiftCoreData.dylib:${cd_placeholder} -Wl,-dylib_file,@rpath/libswiftCoreData.dylib:${cd_placeholder}")
+
 	# AppKit re-exports the AppKit overlay in the same way (see the AppKit CMakeLists.txt), so the overlay's install
 	# name resolves to AppKit's placeholder inside the build. The overlay links AppKit and cannot be a dependency of
 	# it, which is also why libswiftAppKit.dylib is not in DARLING_SWIFT_GENERATED_DYLIBS: -dylib_file entries are
