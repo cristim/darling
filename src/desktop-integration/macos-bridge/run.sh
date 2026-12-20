@@ -83,6 +83,17 @@ HOSTILE_CASES=(
 	"dirty_zero_h|dirty rect outside frame" "truncate|shared memory truncated by the guest" "seq_back|sequence went backwards"
 )
 
+# stlr_check OUT: in the arm64 writer and g1 guest, publish() must contain a release store (stlr). A race is not
+# testable deterministically, so this is a proxy: it does not prove the store targets seq_ready. x86_64 is TSO.
+stlr_check() {
+	local b t
+	for b in writer g1_guest; do
+		[ -f "$1/$b" ] || continue
+		t="$(otool -tv "$1/$b" | awk '/^_publish:/{p=1; next} /^_[A-Za-z0-9_]+:$/{p=0} p')"
+		[ -n "$t" ] && grep -qw stlr <<< "$t" || { echo "no stlr in publish() of $b"; return 1; }
+	done
+}
+
 # cli OUT: size caps and shm creation refuse bad input
 cli() {
 	local o="$1"
@@ -97,6 +108,16 @@ cli() {
 	[ "$rc" = 4 ] || { echo "writer that publishes nothing: rc=$rc"; return 1; }
 	"$o/writer" "$o/nonexistent" 2> "$o/err" && rc=0 || rc=$?
 	[ "$rc" = 3 ] && grep -q 'open failed' "$o/err" || { echo "writer on a missing file: rc=$rc"; return 1; }
+	# crafted FILE W H HEADER_BYTES FB_OFFSET MAP_BYTES WANT: a header-only file the writer must refuse, rc 3 with WANT
+	crafted() {
+		python3 -I -c 'import struct,sys; a = [int(v) for v in sys.argv[2:]]; open(sys.argv[1], "wb").write(struct.pack("<IIII IIII Q", 0x42464D44, 1, a[2], 1, a[0], a[1], a[3], 0, a[4]).ljust(16384, b"\0"))' "$o/short.shm" "$2" "$3" "$4" "$5" "$6"
+		"$o/writer" "$o/short.shm" 2> "$o/err" && rc=0 || rc=$?
+		[ "$rc" = 3 ] && grep -q "$7" "$o/err" || { echo "writer on a crafted file ($7): rc=$rc: $(head -c 200 "$o/err")"; return 1; }
+	}
+	crafted x 256 192 16384 16384 16384 'mapping smaller than the frame' || return 1
+	crafted x 2147483648 2147483648 16384 16384 16384 'frame size out of range' || return 1 # W*H*4 wraps to 0 in 64 bits
+	crafted x 256 192 4096 16384 212992 'unsupported header layout' || return 1
+	crafted x 256 192 16384 4096 212992 'unsupported header layout' || return 1
 }
 
 echo "===== gui (dmfb v1, dmac-bridge)"
@@ -106,12 +127,20 @@ build "$HERE" "$RUN" asan || { echo "FAIL: asan build"; exit 2; }
 clang -arch arm64 -Wall -Werror -I"$HERE" "$HERE/layout_test.c" -o "$RUN/layout_test"
 echo "== layout"
 "$RUN/layout_test" || { echo "FAIL: layout"; exit 4; }
+echo "== dmdraw: host unit test (ASan, UBSan) and mutation probes"
+clang -arch arm64 -O1 -Wall -Wextra -Werror -fsanitize=address,undefined -I"$HERE" "$HERE/dmdraw_test.c" -o "$RUN/dmdraw_test" || { echo "FAIL: dmdraw build"; exit 2; }
+"$RUN/dmdraw_test" || { echo "FAIL: dmdraw unit test"; exit 4; }
+python3 -I "$HERE/dmdraw_probes.py" "$HERE" "$RUN/dmprobes" || { echo "FAIL: a dmdraw probe survived"; exit 4; }
+echo "== G1a golden self-test"
+python3 -I "$HERE/check_g1.py" selftest || { echo "FAIL: check_g1 self-test"; exit 4; }
 echo "== writer is raw syscalls only"
 [ -z "$(nm -u "$RUN/writer" "$RUN/hostile" | grep -v ':$' || true)" ] || { echo "FAIL: writer imports symbols"; nm -u "$RUN/writer"; exit 5; }
 [ "$(otool -L "$RUN/writer" | tail -n +2 | wc -l | tr -d ' ')" = 1 ] || { echo "FAIL: writer links more than libSystem"; exit 5; }
 echo "  ok: no imported symbols, only the libSystem load command that host dyld requires"
 echo "== functional: offscreen render of the writer's frames (no window is created)"
 functional "$RUN" || { echo "FAIL: functional"; exit 4; }
+echo "== publish uses a release store"
+stlr_check "$RUN" || { echo "FAIL: stlr"; exit 4; }
 echo "== bridge and writer CLI negatives"
 cli "$RUN" || { echo "FAIL: cli"; exit 4; }
 echo "  ok"
@@ -129,13 +158,14 @@ done
 
 echo "== mutation probes: each must make a check fail"
 survived=0
-# mut NAME FILE OLD NEW TARGET: TARGET is func, cli, seq_equal, flood or hostile:CASE; MUT2_OLD/NEW add a second edit
+# mut NAME FILE OLD NEW TARGET: TARGET is func, stlr, cli, seq_equal, flood or hostile:CASE; MUT2_OLD/NEW add a second edit
 mut() {
 	local name="$1" d="$RUN/mut/$1" ok
 	python3 -I "$HERE/mutate.py" "$HERE" "$d" "$2" "$3" "$4" ${MUT2_OLD:+"$MUT2_OLD" "$MUT2_NEW"} || { echo "FAIL: mutation $name did not apply"; exit 2; }
 	build "$d" "$d" || { echo "FAIL: mutation $name does not build"; exit 2; }
 	case "$5" in
 	func) functional "$d" > "$d/out" 2>&1 && ok=1 || ok=0 ;;
+	stlr) stlr_check "$d" > "$d/out" 2>&1 && ok=1 || ok=0 ;;
 	cli) cli "$d" > "$d/out" 2>&1 && ok=1 || ok=0 ;;
 	seq_equal) seq_equal "$d" > "$d/out" 2>&1 && ok=1 || ok=0 ;;
 	flood) flood "$d" > "$d/out" 2>&1 && ok=1 || ok=0 ;;
@@ -170,6 +200,10 @@ mut no-size-cap bridge.m 'w > DMFB_MAX_DIM ||' '0 ||' cli
 mut no-exclusive-create bridge.m ' | O_EXCL' '' cli
 mut writer-border-color writer.c 'return 0xFFFFFF00u;' 'return 0xFFFFFF01u;' func
 mut writer-alpha-region writer.c 'return 0x80804000u;' 'return 0x80804010u;' func
+mut no-guest-map-check dmfb_guest.h 'die("mapping smaller than the frame", 3);' '(void)0;' cli
+mut no-dim-check dmfb_guest.h '*W > DMFB_MAX_DIM || *Hh > DMFB_MAX_DIM' '0' cli
+mut no-layout-check dmfb_guest.h 'if (hd->header_bytes != DMFB_HEADER_BYTES || hd->fb_offset != DMFB_HEADER_BYTES) die("unsupported header layout", 3);' '(void)0;' cli
+mut publish-plain-store dmfb_guest.h '__atomic_store_n(&H->seq_ready, s, __ATOMIC_RELEASE);' 'H->seq_ready = s;' stlr
 mut no-sigbus-handler bridge.m 'sigaction(SIGBUS, &sa, NULL);' '(void)sa;' hostile:truncate
 MUT2_OLD='posix_spawnattr_setflags(&at, POSIX_SPAWN_CLOEXEC_DEFAULT);' MUT2_NEW='(void)at;' \
 	mut fd-inherited bridge.m ' | O_CLOEXEC' '' cli
