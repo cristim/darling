@@ -227,11 +227,17 @@ static UTType *UTRuntimeDeclaredType(NSString *identifier)
 		[NSException raise: NSInternalInconsistencyException
 		            format: @"Invalid parameter not satisfying: modelCode != nil"];
 	if ([modelCode isKindOfClass: [NSString class]] && [modelCode length] > 0) {
+		// Several declared types can carry one model code (com.apple.visionpro and com.apple.vision-pro both
+		// carry RealityDevice14,1); macOS 26.1 returns the most specific one, whatever the registration order.
 		UTType *device = UTTypeLookup(@"public.device", YES);
-		UTType *found = [self typeWithTag: modelCode
-		                         tagClass: @"com.apple.device-model-code"
-		                 conformingToType: device];
-		if (found != nil && [found isDeclared])
+		UTType *found = nil;
+		for (UTType *type in [self typesWithTag: modelCode
+		                               tagClass: @"com.apple.device-model-code"
+		                       conformingToType: device]) {
+			if ([type isDeclared] && (found == nil || [type isSubtypeOfType: found]))
+				found = type;
+		}
+		if (found != nil)
 			return found;
 	}
 	return UTRuntimeDeclaredType(@"com.apple.device");
