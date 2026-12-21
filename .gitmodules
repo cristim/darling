@@ -547,3 +547,12 @@
 	path = src/external/swift-argument-parser
 	url = ../swift-argument-parser.git
 	branch = release/1.5.1
+[submodule "src/external/swift-protobuf"]
+	path = src/external/swift-protobuf
+	url = https://github.com/cristim/darling-swift-protobuf.git
+[submodule "src/external/swift-asn1"]
+	path = src/external/swift-asn1
+	url = https://github.com/cristim/darling-swift-asn1.git
+[submodule "src/external/swift-collections"]
+	path = src/external/swift-collections
+	url = https://github.com/cristim/darling-swift-collections.git
