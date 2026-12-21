@@ -2,6 +2,7 @@
 """Exercise Debian staging without compiling Darling (requires debhelper)."""
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -95,6 +96,43 @@ class Packaging(unittest.TestCase):
                 packages[fields['Package']] = fields['Architecture']
         self.assertEqual({name for name, arch in packages.items() if arch != 'all'},
                          {'darling-core-native'})
+
+
+class Libffi(unittest.TestCase):
+    """libffi is a system library of macOS: every root with the system component has it."""
+
+    def test_component_gate(self):
+        # the real if block of src/CMakeLists.txt, after the real component parser
+        block = re.search(r'^if \([^\n]*\)\n(?:\t[^\n]*\n)*?\tdarling_add_unit\(libffi [^\n]*\n(?:\t[^\n]*\n)*?endif\(\)$',
+                          (ROOT / 'src/CMakeLists.txt').read_text(), re.M).group(0)
+        with tempfile.TemporaryDirectory(prefix='darling-ffi-') as tmp:
+            script = Path(tmp) / 'gate.cmake'
+            script.write_text(
+                'include("%s")\n' % (ROOT / 'cmake/darling_parse_components.cmake') +
+                'function(darling_add_unit name)\n'
+                '  message("built ${name} in ${CMAKE_INSTALL_DEFAULT_COMPONENT_NAME}")\nendfunction()\n'
+                'darling_parse_components("${COMPONENTS}")\n'
+                'set(CMAKE_INSTALL_DEFAULT_COMPONENT_NAME "previous")\n' + block + '\n'
+                'message("after ${CMAKE_INSTALL_DEFAULT_COMPONENT_NAME}")\n')
+            for component, built in (('core', False), ('system', True), ('cli', True), ('gui', True),
+                                     ('python', True), ('ruby', True)):
+                with self.subTest(component=component):
+                    result = subprocess.run(['cmake', '-DCOMPONENTS=' + component, '-P', str(script)],
+                                            text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+                    self.assertEqual(result.returncode, 0, result.stdout)
+                    self.assertEqual('built libffi' in result.stdout, built, result.stdout)
+                    # packaged as darling-ffi, and later units keep the component they had
+                    if built:
+                        self.assertIn('built libffi in ffi\n', result.stdout)
+                    self.assertIn('after previous\n', result.stdout)
+
+    def test_system_packages_depend_on_ffi(self):
+        deb = re.search(r'^Package: darling-system\n(?:[^\n]+\n)*?Depends: ([^\n]*)',
+                        (ROOT / 'debian/control').read_text(), re.M).group(1)
+        self.assertIn('darling-ffi', deb.split(', '))
+        rpm = re.search(r'^%package system\n(?:[^\n]+\n)*?Requires:\s+([^\n]*)',
+                        (ROOT / 'rpm/SPECS/darling.spec').read_text(), re.M).group(1)
+        self.assertIn('darling-ffi', rpm.split())
 
 
 if __name__ == '__main__':

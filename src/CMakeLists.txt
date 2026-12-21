@@ -595,9 +595,13 @@ if (COMPONENT_cli)
 	darling_add_unit(libressl-2.6.5 external/libressl-2.6.5)
 endif()
 
-if (COMPONENT_python OR COMPONENT_ruby)
+# /usr/lib/libffi.dylib is part of macOS; python and ruby need it without the system component
+if (COMPONENT_system OR COMPONENT_python OR COMPONENT_ruby)
+	set(darling_previous_component ${CMAKE_INSTALL_DEFAULT_COMPONENT_NAME})
 	set(CMAKE_INSTALL_DEFAULT_COMPONENT_NAME "ffi")
 	darling_add_unit(libffi external/libffi)
+	# units further down that set no component of their own, such as vim, keep theirs
+	set(CMAKE_INSTALL_DEFAULT_COMPONENT_NAME ${darling_previous_component})
 endif()
 
 if (COMPONENT_cli_dev)

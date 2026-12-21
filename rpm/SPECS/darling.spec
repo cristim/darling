@@ -114,7 +114,7 @@ Core components of Darling
 Summary:    Darling system components
 Group:      Utility
 BuildArch:  noarch
-Requires:   darling-core
+Requires:   darling-core darling-ffi
 
 %description system
 System components of Darling

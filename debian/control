@@ -38,7 +38,7 @@ Description: Darling components that run on Linux
 
 Package: darling-system
 Architecture: all
-Depends: ${shlibs:Depends}, ${misc:Depends}, ${macho:Depends}, darling-core
+Depends: ${shlibs:Depends}, ${misc:Depends}, ${macho:Depends}, darling-core, darling-ffi
 Description: Darling system components
  System components of Darling
 
