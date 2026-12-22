@@ -1,0 +1,109 @@
+name: SwiftUI integration proof
+
+# Builds SwiftUI.framework from an integration branch of OpenSwiftUI that merges the open pull requests of one author, then
+# type-checks their guest programs (proof-programs/) against the module.
+
+on:
+  push:
+    branches: ['ci-proof/swiftui-integration']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-swiftui:
+    name: SwiftUI and the guest programs
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+    - name: Checkout Darling
+      uses: actions/checkout@v4
+
+    # The submodule URLs are relative, so a fork resolves them to its own, missing, repositories. Point
+    # them at darlinghq, where the pinned commits are (a no-op in darlinghq/darling itself).
+    # LFS objects of icu and swift are cached as in webkit.yaml.
+    - name: Checkout submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
+        git submodule update --init --recursive --depth 1 --jobs 8
+        # CoreTransferable needs newer Foundation headers than Darling pins: take the current masters of these three.
+        while read -r name commit; do
+          git -C "src/external/$name" fetch --depth 1 "https://github.com/darlinghq/darling-$name.git" "$commit"
+          git -C "src/external/$name" checkout --detach "$commit"
+          git -C "src/external/$name" submodule update --init --recursive --depth 1
+        done <<'PINS'
+        foundation 9c07aa1ddf67716cf7d516f69f26860c6eb34607
+        corefoundation 699d4b7d02bd9d68f86c4359609db58e679d6477
+        cocotron b48913e46528efa3c4368f90f23f2cb7f86acd70
+        PINS
+        # These commits are only in the forks: fetch them without the rewrite above.
+        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/OpenSwiftUI fetch --depth 1 https://github.com/cristim/darling-openswiftui.git 0ee46a15248793f24e83785c4696da6b35912c72
+        git -C src/external/OpenSwiftUI checkout --detach 0ee46a15248793f24e83785c4696da6b35912c72
+        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/swift fetch --depth 1 https://github.com/cristim/darling-swift.git cd1a57dfd96b5183cb5efd954432a755ae20b3b3
+        git -C src/external/swift checkout --detach cd1a57dfd96b5183cb5efd954432a755ae20b3b3
+        git -C src/external/swift submodule update --init --recursive --depth 1
+        test "$(git -C src/external/swift rev-parse HEAD)" = "cd1a57dfd96b5183cb5efd954432a755ae20b3b3"
+
+    - name: Identify LFS-backed submodule revisions
+      id: lfs
+      run: |
+        echo "icu=$(git rev-parse HEAD:src/external/icu)" >> "$GITHUB_OUTPUT"
+        echo "swift=cd1a57dfd96b5183cb5efd954432a755ae20b3b3" >> "$GITHUB_OUTPUT"
+
+    - name: Restore LFS objects
+      uses: actions/cache@v4
+      with:
+        path: |
+          .git/modules/src/external/icu/lfs
+          .git/modules/src/external/swift/lfs
+        key: lfs-${{ steps.lfs.outputs.icu }}-${{ steps.lfs.outputs.swift }}
+
+    - name: Materialise LFS files
+      run: |
+        git -C src/external/icu lfs pull
+        git -C src/external/swift lfs pull
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install devscripts equivs debhelper ninja-build
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+
+    # The runner image's Swift (/usr/local/bin/swiftc) is the toolchain the overlays need.
+    - name: Configure
+      run: |
+        swiftc --version
+        cmake -S . -B build -G Ninja \
+          -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON \
+          "-DDARLING_ARCHS=x86_64;arm64" -DDARLING_BUILD_OPENSWIFTUI=ON
+
+    - name: Build SwiftUI
+      run: cmake --build build --target openswiftui
+
+    - name: Upload SwiftUI.framework and its module
+      uses: actions/upload-artifact@v4
+      with:
+        name: swiftui
+        retention-days: 7
+        path: |
+          build/src/external/swift/SwiftUI.framework
+          build/swift-overlay-modules/*/SwiftUI.*
+
+    - name: Type-check the guest programs
+      run: |
+        sdk=$(sed -n 's/^DARLING_SWIFT_SDK:[A-Z]*=//p' build/CMakeCache.txt)
+        [ -n "$sdk" ] || sdk=$(grep -m1 -o -- '-sdk [^ ]*' build/build.ninja | cut -d' ' -f2)
+        fail=0
+        for program in proof-programs/*.swift; do
+          flags=(); ! grep -q '^@main' "$program" || flags=(-parse-as-library)
+          if swiftc -typecheck "$program" -target arm64-apple-macosx26.0 -sdk "$sdk" -module-name main -swift-version 5 \
+            "${flags[@]}" -resource-dir build/swift-resource -I build/swift-overlay-modules/arm64 \
+            -I src/external/swift/stdlib-modules -module-cache-path build/program-cache \
+            @build/src/external/swift/openswiftui-test-flags.rsp > log.txt 2>&1; then echo "ok: $program"
+          else echo "FAIL: $program"; grep 'error:' log.txt | sort -u | head -8; fail=1; fi
+        done
+        exit $fail
