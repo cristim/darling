@@ -162,3 +162,14 @@ STUBGEN_CLASS_IMPL(_DASWidgetRefreshParameters)
 @end
 STUBGEN_CLASS_IMPL(_DASWidgetRefreshScheduler)
 @interface _DASWidgetView : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DASWidgetView)
+@interface _DASWigetBudgetDecrementRequestResult : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DASWigetBudgetDecrementRequestResult)
+@interface _OSPrewarmScheduler : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_OSPrewarmScheduler)
