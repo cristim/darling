@@ -26,4 +26,10 @@ unexplained = [p for p in extra if not any(x in p for x in ('rsrc', 'Private', '
 print('library %d, 7z %d, same %d' % (len(mine), len(other), len(mine) - len(missing) - len(differ)))
 for label, l in (('only in library', missing), ('different', differ), ('only in 7z', extra)):
     print(label, len(l), l[:20])
+for p in differ:
+    q = os.path.join(tree, *([next(iter(tops))] if len(tops) == 1 else []), p)
+    kind = 'symlink to ' + os.readlink(q) if os.path.islink(q) else 'file of %d bytes, starting %r' % (os.path.getsize(q), open(q, 'rb').read(80))
+    print('DIFF %r: library %s with sha256 %s; 7z %s' % (p, mine[p][0], mine[p][1], kind))
+for k in ('/', '/Applications', 'Applications'):
+    print('DIFF sha256 of %r is %s' % (k, hashlib.sha256(k.encode()).hexdigest()))
 sys.exit(1 if missing or differ or unexplained else 0)

@@ -46,7 +46,7 @@ A() {
 	local rc=0
 	checkout "$head" && build after || return 1
 	echo "== all tests"; tests || rc=1
-	echo "== ASan and UBSan"; sanitized || rc=1
+	echo "== ASan and UBSan"; sanitized || return 1
 	echo "== the new tests against master's sources"
 	old origin/HEAD src/main-fuse.cpp; old origin/HEAD src/CachedReader.cpp; build before || return 1
 	for name in FuseErrors CachedReader; do must_fail "$o/build" -R "$name" || rc=1; done
@@ -57,7 +57,7 @@ B() {
 	local rc=0
 	checkout "$head" && build after || return 1
 	echo "== all tests"; tests || rc=1
-	echo "== ASan and UBSan"; sanitized || rc=1
+	echo "== ASan and UBSan"; sanitized || return 1
 	echo "== without the DiskImage.cpp change"
 	old origin/HEAD src/DiskImage.cpp; { build before && must_fail "$o/build" -R DiskCopy42; } || rc=1
 	old "$head" src/DiskImage.cpp
@@ -69,7 +69,7 @@ D() {
 	local rc=0 f files="HFSZlibReader HFSHighLevelVolume HFSAttributeBTree HFSFork SubReader"
 	checkout "$head" && build after || return 1
 	echo "== all tests"; tests || rc=1
-	echo "== ASan and UBSan"; sanitized || rc=1
+	echo "== ASan and UBSan"; sanitized || return 1
 	echo "== the new test against master's sources, under ASan"
 	for f in $files; do old origin/HEAD "src/$f.cpp"; done
 	{ build before "$o/asan" && must_fail "$o/asan" -R ClassicHFSReadPath; } || rc=1
@@ -78,21 +78,30 @@ D() {
 	echo "== mutations, under ASan"; python3 -I "$h/hfs-mutations.py" "$t" "$o/asan" || rc=1
 	return $rc
 }
-C() {
+history() {
 	setup C "${DMG_ISO:?}"
 	echo "== every commit builds and passes its tests (ISO9660Test exists from 'Open ISO 9660 disk images' on)"
-	local c ok=0 rc=0
+	local c rc=0
 	for c in $(git -C "$w" rev-list --reverse origin/HEAD..HEAD); do
-		checkout "$c"; build "$c" || { ok=1; continue; }
+		checkout "$c"; build "$c" || { rc=1; continue; }
 		echo "$(git -C "$w" log -1 --format='%h %s' "$c"): $(summary)"
-		tests > /dev/null 2>&1 || ok=1
+		tests > /dev/null 2>&1 && continue
+		rc=1
+		# Information only, the result stays failed: the same commit with the later fix of the test images
+		git -C "$w" diff f9d5310 c235434 -- test/test-iso9660.cpp > "$o/fixture.patch"
+		(cd "$t" && patch -s -p1 < "$o/fixture.patch") && build "$c-fixture" && echo "  with the fixture fix: $(summary)"
 	done
-	[ $ok = 0 ] || rc=1
-	checkout "$head"
+	return $rc
+}
+C() {
+	setup C "${DMG_ISO:?}"
+	local rc=0
+	checkout "$head" && build after || return 1
+	echo "== all tests"; tests || return 1
+	echo "== ASan and UBSan, before anything is changed"; sanitized || return 1
 	echo "== ISO tests without the DiskImage.cpp change"
 	old b81ed63 src/DiskImage.cpp; { build iso-before && must_fail "$o/build" -R ISO9660; } || rc=1
 	old "$head" src/DiskImage.cpp
-	echo "== ASan and UBSan"; sanitized || rc=1
 	echo "== far UDIF locations with neither the bounds check nor the CachedReader fix"
 	python3 -I "$h/mutate.py" "$t/src/ISO9660Volume.cpp" 'offset > length || uint64_t(count) > length - offset || ' ''
 	old origin/HEAD src/CachedReader.cpp; { build far && must_fail "$o/build" -R ISO9660; } || rc=1
@@ -104,14 +113,19 @@ C() {
 	{ build live-after && live 'bad: .*Operation not supported' 'good: Hello'; } || rc=1
 	echo "== cross-check with images written by bsdtar (mkisofs and xorriso are not installed)"
 	g++ -O2 -std=c++17 -I"$t/src" "$h/dump.cpp" -o "$o/dump" -L"$o/build" -ldmg "-Wl,-rpath,$o/build" || return 1
-	local s=$o/src deep=$o/src/d1/d2/d3/d4/d5/d6/d7/d8/d9 opts
-	mkdir -p "$deep"
-	echo deep > "$deep/bottom.txt"
-	echo long > "$s/A rather long file name, with spaces.txt"
-	echo run > "$s/tool"; chmod 755 "$s/tool"
-	ln -sfn d1/d2 "$s/link"
+	# ISO 9660 without Rock Ridge allows 8 directory levels, so only the first image gets the deeper tree
+	local s deep opts
+	for deep in "$o/src/d1/d2/d3/d4/d5/d6/d7/d8/d9" "$o/src-shallow/d1/d2/d3/d4/d5/d6"; do
+		s=${deep%%/d1/*}
+		mkdir -p "$deep"
+		echo deep > "$deep/bottom.txt"
+		echo long > "$s/A rather long file name, with spaces.txt"
+		echo run > "$s/tool"; chmod 755 "$s/tool"
+		ln -sfn d1/d2 "$s/link"
+	done
 	for opts in "" '!rockridge' '!rockridge,!joliet'; do
 		echo "-- options: $opts"
+		s=$o/src; [ -z "$opts" ] || s=$o/src-shallow
 		bsdtar --format=iso9660 ${opts:+--options "$opts"} -cf "$o/cross.iso" -C "$s" . && "$o/dump" "$o/cross.iso" || rc=1
 	done
 	echo "== mutations, under ASan"; build restore "$o/asan" && python3 -I "$h/iso-mutations.py" "$t" "$o/asan" || rc=1
@@ -132,7 +146,8 @@ cxx20() { # the new test files with the compiler's default standard
 	tests "$o/cxx20" -R 'DiskCopy42|ISO9660|FuseErrors|CachedReader'
 }
 base; echo "RESULT base (master's own reports): exit $?"
-for branch in A B D C cxx20; do
-	"$branch"; rc=$?
+for branch in A B D C C-history cxx20; do
+	f=$branch; [ "$f" = C-history ] && f=history
+	"$f"; rc=$?
 	echo "RESULT $branch: exit $rc"
 done

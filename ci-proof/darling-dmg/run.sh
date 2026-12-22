@@ -12,7 +12,7 @@ git -C "$work/repo/darling-dmg" symbolic-ref refs/remotes/origin/HEAD refs/remot
 tree darling-dmg 4ee8ecadf427d1c772ae12966f231ffa7b09876c fuse
 tree darling-dmg b81ed634b3dab88ef6fc3fa192da66bc0008b64f dc42
 tree darling-dmg 2568db4e83aba766fb5098a6a5595daa436b269c zlib
-tree darling-dmg f9d531096541a5fcc787dff6177d255cb5dee961 iso
+tree darling-dmg c235434180e319b4303b1d887804550a438a11f6 iso
 tree darling-dmg 2f8e263c5ac75ed36c6350d3065ef94f461652bd table
 export DMG_FUSE=$work/fuse DMG_DC42=$work/dc42 DMG_ZLIB=$work/zlib DMG_ISO=$work/iso DMG_GIT=$work/repo/darling-dmg/.git
 
@@ -21,7 +21,7 @@ branches() {
 	bash "$ci/darling-dmg/branches.sh" > "$OUT/out.log" 2>&1
 	cat "$OUT/out.log"
 	local b bad=0
-	for b in A B D C cxx20; do
+	for b in A B D C C-history cxx20; do
 		grep -qx "RESULT $b: exit 0" "$OUT/out.log" || { echo "not passed: $b"; bad=1; }
 	done
 	grep -q '\[not seen on master\]' "$OUT/out.log" && { echo "a report which master does not have"; bad=1; }

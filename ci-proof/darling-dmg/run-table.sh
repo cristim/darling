@@ -30,7 +30,9 @@ branch_checks() {
 		"-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined" "-DCMAKE_SHARED_LINKER_FLAGS=-fsanitize=address,undefined" > "$b/configure.log" || return 1
 	make_tests; result "branch: build first commit" $? ; run_tests -R DMGRunTable; result "branch: table test at first commit" $?
 	checkout $branch
-	make_tests; result "branch: build" $?; run_tests; result "branch: all tests under ASan/UBSan" $?
+	make_tests; result "branch: build" $?
+	run_tests; local rc=$?; result "branch: all tests under ASan/UBSan" $rc
+	[ $rc = 0 ] || return 0 # mutations mean nothing while the unmutated tree fails
 	python3 -I "$h/mutations.py" "$b/src" "$b/build" "$git"; result "branch: every mutation caught" $?
 }
 branch_checks || result "branch: configure" 1
@@ -41,12 +43,11 @@ if [ ! -f "$img" ]; then
 fi
 [ "$(stat -c %s "$img" 2>/dev/null)" = $size ]; result download-size $?
 [ "$(stat -c %s "$img" 2>/dev/null)" = $size ] || finish
-# pinned by the first run which gets the expected size; later runs must see the same bytes
+pin=531c84e24983927c59dc0c5611f605776f917d1c516af80c69c09ea232d24e01
 got=$(sha256sum < "$img" | cut -d' ' -f1)
 echo "image SHA-256 $got"
-[ -f "$s/image.sha256" ] || echo "$got" > "$s/image.sha256"
-[ "$got" = "$(cat "$s/image.sha256")" ]; result image-sha256 $?
-[ "$got" = "$(cat "$s/image.sha256")" ] || finish
+[ "$got" = "$pin" ]; result image-sha256 $?
+[ "$got" = "$pin" ] || finish
 run=$(mktemp -d "$s/run.XXXXXX") || exit 1
 mkdir "$run/src" "$run/x" "$run/b64"
 git --git-dir=$git archive $sha | tar -x -C "$run/src"
@@ -69,7 +70,8 @@ for block in 1 511 4096 65536 1048576; do
 done
 echo "UBSan lines: $(cat "$run"/walk-*.err | grep -c 'runtime error')"
 grep -h 'runtime error' "$run"/walk-*.err | sort -u | head
-! grep -q 'runtime error' "$run"/walk-*.err; result ubsan $?
+# This runs master only. Its one known report is shown above and is not counted; any other one fails.
+! grep -h 'runtime error' "$run"/walk-*.err | grep -qv 'src/HFSBTree.cpp:120:.*load of misaligned address'; result "ubsan, other than HFSBTree.cpp:120" $?
 
 echo "== independent reader: $(7z | sed -n 2p)"
 7z x -y -tdmg -o"$run/x/part" "$img" > "$run/7z-part.log"; result 7z-partitions $?

@@ -1,56 +1,16 @@
-name: Host tests
+name: Host tests (darling-dmg)
 on:
   push:
-    branches: [ci-proof/host-tests]
+    branches: [ci-proof/host-tests-dmg]
 
 permissions:
   contents: read
 
 concurrency:
-  group: host-tests
+  group: host-tests-dmg
   cancel-in-progress: true
 
 jobs:
-  darling:
-    name: darling and darling-Libc
-    runs-on: ubuntu-26.04-arm
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install tools
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q clang cmake ninja-build ruby python3
-      - name: Test
-        run: bash ci-proof/darling/run.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: logs-darling
-          path: ${{ runner.temp }}/work/logs
-          retention-days: 7
-
-  darlingserver:
-    name: darlingserver
-    runs-on: ubuntu-26.04-arm
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install tools
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q g++ python3
-      - name: Allow unprivileged user namespaces
-        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      - name: Test
-        run: bash ci-proof/darlingserver/run.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: logs-darlingserver
-          path: ${{ runner.temp }}/work/logs
-          retention-days: 7
-
   darling-dmg:
     name: darling-dmg
     runs-on: ubuntu-26.04-arm
@@ -67,24 +27,5 @@ jobs:
         if: always()
         with:
           name: logs-darling-dmg
-          path: ${{ runner.temp }}/work/logs
-          retention-days: 7
-
-  libraries:
-    name: libkqueue, libdispatch and foundation
-    runs-on: ubuntu-26.04-arm
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install tools
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q clang make python3 patch autoconf automake libtool libblocksruntime-dev uuid-dev
-      - name: Test
-        run: bash ci-proof/libs-run.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: logs-libraries
           path: ${{ runner.temp }}/work/logs
           retention-days: 7

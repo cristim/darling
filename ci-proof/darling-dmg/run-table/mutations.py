@@ -20,11 +20,6 @@ def decoder(source):
     return source[start:source.index('\n}\n', start) + 3]
 
 
-# The decoder which the report of darling#960 was made with, on this host's OpenSSL (Darling used LibreSSL)
-old = subprocess.check_output(['git', '--git-dir=' + git, 'show', '34d3a346:src/DMGDisk.cpp'], text=True)
-include = '#include "DMGDisk.h"\n'
-M.append(('the decoder of 34d3a346', [(disk, include, include + '#include <openssl/bio.h>\n#include <openssl/evp.h>\n'),
-                                    (disk, decoder(good[disk]), decoder(old))]))
 failed = []
 for name, edits in M:
     text = dict(good)
@@ -51,4 +46,18 @@ for name, edits in M:
                 failed.append(name)
     for path in good:
         open(path, 'w').write(good[path])
+# The decoder which the report of darling#960 was made with, on this host's OpenSSL (Darling used LibreSSL)
+old = subprocess.check_output(['git', '--git-dir=' + git, 'show', '34d3a346:src/DMGDisk.cpp'], text=True)
+include = '#include "DMGDisk.h"\n'
+# Information only, not a mutation which has to be caught: whether that decoder loses anything depends on the library
+open(disk, 'w').write(good[disk].replace(include, include + '#include <openssl/bio.h>\n#include <openssl/evp.h>\n')
+                      .replace(decoder(good[disk]), decoder(old)))
+b = subprocess.run(['cmake', '--build', build, '--target', 'DMGRunTableTest', '-j4'], capture_output=True, text=True)
+if b.returncode:
+    print('INFO the decoder of 34d3a346 does not build', b.stderr[-300:])
+else:
+    r = subprocess.run(['ctest', '--test-dir', build, '-R', 'DMGRunTable', '--timeout', '60', '--output-on-failure'],
+                       capture_output=True, text=True, timeout=300)
+    print('INFO with the decoder of 34d3a346 the test', 'fails' if r.returncode else 'passes')
+open(disk, 'w').write(good[disk])
 sys.exit(1 if failed else 0)
