@@ -66,6 +66,22 @@ Apache-2.0 section 4 requires the licence text to be shipped with output of this
 open question for the maintainers (`maintainer-question.md`, item 13). No copyright year or
 holder is claimed for the files here beyond what this document records about the tool.
 
+### HDR vectors
+
+`tests/vectors-hdr` (20 vectors) was made with the astcenc 5.7.1 Linux x64 release binary, run
+unmodified as a black box on GitHub-hosted CI (ubuntu-24.04), by `tools/gen_hdr_vectors.py` from
+synthetic images the script writes itself (OpenEXR half float, uncompressed; the decompression is read
+back as KTX1). Its source was not read.
+
+| What | URL | sha256 |
+|---|---|---|
+| astcenc 5.7.1 Linux x64 release zip | https://github.com/ARM-software/astc-encoder/releases/download/5.7.1/astcenc-5.7.1-linux-x64.zip | `f1d576f0801e7701548da78d782f4bf70dfde3673a238d1a2ac0ebd3511b2f37` (matches `release-sha256.txt` of that release) |
+| `bin/astcenc-avx2` extracted from the zip | | `0a48201648cee778cceb114259f9bb2deec845d7d80c5d03135b261cf7108ce8` |
+
+Flags: footprints 4x4, 6x6, 8x8, 10x8, 12x12; `-ch` (HDR RGB, LDR alpha) and `-cH` (HDR RGBA) with
+`-exhaustive` or `-medium` for compression, `-dh` for decompression, `-silent`. The HDR endpoint decoding
+(`src/astc_endpoint.c`) comes from section 23.14.2 and 23.18.2 of the Khronos text only.
+
 ## Observation of macOS (black box)
 
 The ImageIO hook and the DTC_COMPAT mode follow what macOS 26.7.3 and 10.14.4 give for `.astc` data
