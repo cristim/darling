@@ -1,90 +1,23 @@
 name: Host tests
 on:
   push:
-    branches: [ci-proof/host-tests]
-
+    branches: [ci-proof/host-tests-review]
 permissions:
   contents: read
-
 concurrency:
-  group: host-tests
+  group: host-tests-review
   cancel-in-progress: true
-
 jobs:
-  darling:
-    name: darling and darling-Libc
+  review:
+    name: mdfind and request headers
     runs-on: ubuntu-26.04-arm
-    timeout-minutes: 45
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Install tools
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q clang cmake ninja-build ruby python3
-      - name: Test
-        run: bash ci-proof/darling/run.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: logs-darling
-          path: ${{ runner.temp }}/work/logs
-          retention-days: 7
-
-  darlingserver:
-    name: darlingserver
-    runs-on: ubuntu-26.04-arm
-    timeout-minutes: 20
-    steps:
       - uses: actions/checkout@v4
-      - name: Install tools
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q g++ python3
-      - name: Allow unprivileged user namespaces
-        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      - name: Test
-        run: bash ci-proof/darlingserver/run.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: logs-darlingserver
-          path: ${{ runner.temp }}/work/logs
-          retention-days: 7
-
-  darling-dmg:
-    name: darling-dmg
-    runs-on: ubuntu-26.04-arm
-    timeout-minutes: 90
-    steps:
+        with: {repository: cristim/darling, ref: e81612d744675351cd1b2855f3703101844fd751, path: t/mdfind, sparse-checkout: "src/mdfind\ntests"}
       - uses: actions/checkout@v4
-      - name: Install tools
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q g++ cmake pkg-config rsync libarchive-tools p7zip-full libfuse-dev libicu-dev libssl-dev zlib1g-dev libbz2-dev libxml2-dev
-      - name: Test
-        run: bash ci-proof/darling-dmg/run.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: logs-darling-dmg
-          path: ${{ runner.temp }}/work/logs
-          retention-days: 7
-
-  libraries:
-    name: libkqueue, libdispatch and foundation
-    runs-on: ubuntu-26.04-arm
-    timeout-minutes: 60
-    steps:
+        with: {repository: cristim/darling-cfnetwork, ref: 521c7b8cfe4bdc1886f45a2804e5afefeb606705, path: t/cfnetwork}
       - uses: actions/checkout@v4
-      - name: Install tools
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q clang make python3 patch autoconf automake libtool libblocksruntime-dev uuid-dev
-      - name: Test
-        run: bash ci-proof/libs-run.sh
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: logs-libraries
-          path: ${{ runner.temp }}/work/logs
-          retention-days: 7
+        with: {repository: cristim/darling-cfnetwork, ref: 8ea2501dafdac2e26b1615560d0b8bfa4efb1543, path: t/before}
+      - run: bash ci-proof/review/run.sh t/mdfind t/cfnetwork t/before
