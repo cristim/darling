@@ -1,7 +1,7 @@
 name: SwiftUI integration proof
 
 # Builds SwiftUI.framework from an integration branch of OpenSwiftUI that merges the open pull requests of one author, then
-# type-checks their guest programs (proof-programs/) against the module.
+# compiles their guest programs (proof-programs/) against the module.
 
 on:
   push:
@@ -104,20 +104,30 @@ jobs:
           comm -13 exports.txt want.txt
         done
 
-    - name: Type-check the guest programs
+    - name: Compile the guest programs
       if: always()
       run: |
         export sdk=$PWD/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk
         test -d "$sdk"
+        mkdir -p objects
         check() {
           program=$1; name=$(basename "$program" .swift)
           flags=(); ! grep -q '^@main' "$program" || flags=(-parse-as-library)
-          if swiftc -typecheck "$program" -target arm64-apple-macosx26.0 -sdk "$sdk" -module-name main -swift-version 5 \
+          if swiftc -c "$program" -o "objects/$name.o" -Onone -target arm64-apple-macosx26.0 -sdk "$sdk" -module-name main -swift-version 5 \
             "${flags[@]}" -resource-dir build/swift-resource -I build/swift-overlay-modules/arm64 \
             -I src/external/swift/stdlib-modules -module-cache-path build/program-cache \
             -Xcc -iframework -Xcc "$sdk/System/Library/Frameworks/CoreServices.framework/Frameworks" \
+            -Xcc -fmodule-map-file="$PWD/src/external/swift/overlays/shims/overlay-shims.modulemap" \
             @build/src/external/swift/openswiftui-test-flags.rsp > "$name.log" 2>&1; then echo "ok: $name"
           else { echo "FAIL: $name"; grep 'error:' "$name.log" | sort -u | head -8; } > "$name.out"; cat "$name.out"; return 1; fi
         }
         export -f check
         printf '%s\0' proof-programs/*.swift | xargs -0 -P 4 -I{} bash -c 'check "$1"' _ {}
+
+    - name: Upload the guest programs
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: programs
+        retention-days: 7
+        path: objects/
