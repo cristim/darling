@@ -27,7 +27,36 @@ src/astc_block.c	s/\*w = b + 6;/*w = b + 5;/	8x8-style block mode row
 src/astc_block.c	s/wbits < 24/wbits < 23/	weight bit lower bound
 src/astc_block.c	s/wbits > 96/wbits > 97/	weight bit upper bound
 src/astc_block.c	s/c\[2\] >= c\[3\]/c[2] > c[3]/	void-extent t equality
-src/astc_file.c	s/{ 6, 5, 5 }/{ 6, 5, 6 }/	3D footprint table entry'
+src/astc_file.c	s/{ 6, 5, 5 }/{ 6, 5, 6 }/	3D footprint table entry
+src/astc_endpoint.c	s/y0 = (v\[1\] << 4) + 8;/y0 = (v[1] << 4) + 7;/	HDR mode 2 swapped branch offset
+src/astc_endpoint.c	s/if (v\[1\] < v\[0\]) {/if (v[1] <= v[0]) {/	HDR mode 2 equality branch
+src/astc_endpoint.c	s/d = (v\[1\] \& 0x1F) << 2;/d = (v[1] \& 0x1F) << 1;/	HDR mode 3 offset shift
+src/astc_endpoint.c	s/((v\[1\] \& 0xF0) << 4)/((v[1] \& 0xE0) << 4)/	HDR mode 3 base mask
+src/astc_endpoint.c	s/if (y1 > 0xFFF)/if (y1 > 0x1FFF)/	HDR mode 3 clamp
+src/astc_endpoint.c	s/{ 1, 1, 2, 3, 4, 5 }/{ 1, 1, 2, 3, 4, 4 }/	HDR mode 7 shift table
+src/astc_endpoint.c	s/if (ohm \& 0x05) red |= x0 << 9;/if (ohm \& 0x05) red |= x0 << 8;/	HDR mode 7 extra bit destination
+src/astc_endpoint.c	s/swap_int(&red, &blue);/swap_int(\&red, \&green);/	HDR mode 7 blue major swizzle
+src/astc_endpoint.c	s/if (mode != 5) {/if (mode != 4) {/	HDR mode 7 differences
+src/astc_endpoint.c	s/(v\[4\] \& 0x7F) << 5, 0x780);/(v[4] \& 0x7F) << 4, 0x780);/	HDR mode 11 direct blue shift
+src/astc_endpoint.c	s/{ 7, 6, 7, 6, 5, 6, 5, 6 }/{ 7, 6, 7, 6, 5, 6, 6, 6 }/	HDR mode 11 d bit counts
+src/astc_endpoint.c	s/mul = 1 << ((mode >> 1) ^ 3);/mul = 1 << ((mode >> 1) ^ 2);/	HDR mode 11 shift
+src/astc_endpoint.c	s/return ((v \& ((1 << n) - 1)) ^ s) - s;/return (v ^ s) - s;/	HDR sign extension mask
+src/astc_endpoint.c	s/if (ohm \& 0x5B) vb0 |= x0 << 6;/if (ohm \& 0x5B) vb0 |= x0 << 7;/	HDR mode 11 b0 extra bit
+src/astc_endpoint.c	s/if (ohm \& 0xC0) va |= x2 << 11;/if (ohm \& 0xC0) va |= x2 << 10;/	HDR mode 11 a11 extra bit
+src/astc_endpoint.c	s/lo\[1\] = va - vb0 - vc - vd0;/lo[1] = va - vb0 - vc + vd0;/	HDR mode 11 e0 green sign
+src/astc_endpoint.c	s/(v > 0xFFF ? 0xFFF : v)/(v > 0x1FFF ? 0x1FFF : v)/	HDR 12-bit upper clamp
+src/astc_endpoint.c	s/return v < 0 ? 0 : (v > 0xFFF/return v < 0 ? v : (v > 0xFFF/	HDR 12-bit lower clamp
+src/astc_endpoint.c	s/e\[0\]\[3\] = v\[6\];/e[0][3] = v[7];/	HDR mode 14 alpha order
+src/astc_endpoint.c	s/e\[0\]\[3\] = v6 << 5;/e[0][3] = v6 << 4;/	HDR mode 15 direct alpha shift
+src/astc_endpoint.c	s/v7 ^= 0x20 >> mode;/v7 ^= 0x10 >> mode;/	HDR mode 15 alpha sign extension
+src/astc_endpoint.c	s/v6 \*= 1 << (4 - mode);/v6 *= 1 << (3 - mode);/	HDR mode 15 alpha shift
+src/astc_endpoint.c	s/e\[1\]\[3\] = clamp12(v7);/e[1][3] = v7;/	HDR mode 15 alpha clamp
+src/astc_endpoint.c	s/mt = 5 \* m - 2048;/mt = 5 * m - 2047;/	LNS high mantissa branch
+src/astc_endpoint.c	s/mt = 4 \* m - 512;/mt = 4 * m - 504;/	LNS middle mantissa branch
+src/astc_endpoint.c	s/mt = 3 \* m;/mt = 3 * m + 1;/	LNS low mantissa branch
+src/astc_endpoint.c	s/e = (c \& 0xF800) >> 11/e = (c \& 0xF800) >> 12/	LNS exponent field
+src/astc_endpoint.c	s/return cf >= 0x7C00 ? 0x7BFFu : cf;/return cf > 0x7C00 ? 0x7BFFu : cf;/	LNS Inf to largest finite
+src/astc_endpoint.c	s/\& 0x780;/\& 0x3C0;/	HDR mode 15 alpha bit transfer mask'
 detected=0
 total=0
 printf '%s\n' "$PROBES" | while IFS='	' read -r file expr desc; do
