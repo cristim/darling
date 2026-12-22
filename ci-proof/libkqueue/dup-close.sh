@@ -75,7 +75,7 @@ m linux/proc.c '/if (!(kn->kev.fflags & NOTE_PASSINGFD))$/{n;s/.*/            ;/
 m linux/proc.c 's/if (!(kn->kev.fflags \& NOTE_PASSINGFD))$/if (1)/'
 m linux/proc.c '/if (!child || child->kdata.kn_dupfd != fd)$/{n;s/.*/\t\t\t\t;/}'
 m linux/proc.c 's/if (!child || child->kdata.kn_dupfd != fd)$/if (!child)/'
-m linux/proc.c 's/if (!child || child->kdata.kn_dupfd != fd)$/if (1)/'
+m linux/proc.c 's/if (!child || child->kdata.kn_dupfd != fd)$/if (child || !child)/'
 
 build() { # out, libkqueue tree, close.c, flags
   local o=$1 lk=$2 c=$3 x=$O/x-main f; shift 3; mkdir -p "$o/emu/darling" "$o/emu/os"; ln -sfn "$x/$I" "$o/emu/darling/emulation"; : > "$o/emu/os/tsd.h"
