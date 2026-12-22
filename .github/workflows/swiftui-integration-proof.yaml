@@ -93,17 +93,31 @@ jobs:
           build/src/external/swift/SwiftUI.framework
           build/swift-overlay-modules/*/SwiftUI.*
 
-    - name: Type-check the guest programs
+    - name: Check the wanted exports
+      if: always()
       run: |
-        sdk=$(sed -n 's/^DARLING_SWIFT_SDK:[A-Z]*=//p' build/CMakeCache.txt)
-        [ -n "$sdk" ] || sdk=$(grep -m1 -o -- '-sdk [^ ]*' build/build.ninja | cut -d' ' -f2)
-        fail=0
-        for program in proof-programs/*.swift; do
+        nm=$(ls /usr/bin/llvm-nm* | head -n 1)
+        for arch in x86_64 arm64; do
+          "$nm" --arch=$arch -gU -j build/src/external/swift/SwiftUI.framework/Versions/A/SwiftUI | sed 's/^_//' | sort -u > exports.txt
+          sed 's/^_//' proof-programs/want.txt | sort -u > want.txt
+          echo "$arch: $(wc -l < exports.txt) exports, wanted $(wc -l < want.txt), missing:"
+          comm -13 exports.txt want.txt
+        done
+
+    - name: Type-check the guest programs
+      if: always()
+      run: |
+        export sdk=$PWD/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk
+        test -d "$sdk"
+        check() {
+          program=$1; name=$(basename "$program" .swift)
           flags=(); ! grep -q '^@main' "$program" || flags=(-parse-as-library)
           if swiftc -typecheck "$program" -target arm64-apple-macosx26.0 -sdk "$sdk" -module-name main -swift-version 5 \
             "${flags[@]}" -resource-dir build/swift-resource -I build/swift-overlay-modules/arm64 \
             -I src/external/swift/stdlib-modules -module-cache-path build/program-cache \
-            @build/src/external/swift/openswiftui-test-flags.rsp > log.txt 2>&1; then echo "ok: $program"
-          else echo "FAIL: $program"; grep 'error:' log.txt | sort -u | head -8; fail=1; fi
-        done
-        exit $fail
+            -Xcc -iframework -Xcc "$sdk/System/Library/Frameworks/CoreServices.framework/Frameworks" \
+            @build/src/external/swift/openswiftui-test-flags.rsp > "$name.log" 2>&1; then echo "ok: $name"
+          else { echo "FAIL: $name"; grep 'error:' "$name.log" | sort -u | head -8; } > "$name.out"; cat "$name.out"; return 1; fi
+        }
+        export -f check
+        printf '%s\0' proof-programs/*.swift | xargs -0 -P 4 -I{} bash -c 'check "$1"' _ {}
