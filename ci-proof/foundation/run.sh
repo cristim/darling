@@ -8,8 +8,8 @@ BASE=5b1e9c8c8aadd88e9634a1ece37fb43c6f95eb2b
 export OBJC_RUNTIME=gnustep-1.8 OBJC_LIBS="-lobjc -lpthread -ldl -lstdc++ -lm" TMPDIR=$S/tmp
 ulimit -c 0
 [ -z "$(git -C "$W" status --porcelain)" ] || { echo "worktree not clean"; exit 1; }
-[ "$(git -C "$W" rev-parse HEAD)" = 78429ecbeac1ea7cc36d4fa631ef30af56487009 ] || { echo "not the pinned commit"; exit 1; }
-echo "tested 78429ecbeac1ea7cc36d4fa631ef30af56487009"
+[ "$(git -C "$W" rev-parse HEAD)" = ee78105b68c9b21db5bc8f08643e7c2e8553c762 ] || { echo "not the pinned commit"; exit 1; }
+echo "tested ee78105b68c9b21db5bc8f08643e7c2e8553c762"
 mkdir -p "$TMPDIR" "$S/before"
 KVC=$W/tests/kvc-struct-value-size-host.sh
 NSV=$W/tests/nsvalue-struct-getters-host.sh
