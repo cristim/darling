@@ -40,8 +40,8 @@ jobs:
         cocotron b48913e46528efa3c4368f90f23f2cb7f86acd70
         PINS
         # These commits are only in the forks: fetch them without the rewrite above.
-        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/OpenSwiftUI fetch --depth 1 https://github.com/cristim/darling-openswiftui.git 0ee46a15248793f24e83785c4696da6b35912c72
-        git -C src/external/OpenSwiftUI checkout --detach 0ee46a15248793f24e83785c4696da6b35912c72
+        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/OpenSwiftUI fetch --depth 1 https://github.com/cristim/darling-openswiftui.git 67e0a06a4017eafc3f0c546344c5a1320aab3d56
+        git -C src/external/OpenSwiftUI checkout --detach 67e0a06a4017eafc3f0c546344c5a1320aab3d56
         GIT_CONFIG_GLOBAL=/dev/null git -C src/external/swift fetch --depth 1 https://github.com/cristim/darling-swift.git cd1a57dfd96b5183cb5efd954432a755ae20b3b3
         git -C src/external/swift checkout --detach cd1a57dfd96b5183cb5efd954432a755ae20b3b3
         git -C src/external/swift submodule update --init --recursive --depth 1
