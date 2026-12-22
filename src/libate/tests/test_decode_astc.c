@@ -227,10 +227,8 @@ static void test_ldr_vector(struct vec *v)
 				at_size_t sz = {v->w, v->h, 1};
 				CHECK_EQ(run(&e, blocks, 0, 0, tex, sz, 0, 0, flags), 0);
 				const double *ref = v->ref[srgb ? 2 : wide(f)];
-				/* a value goes through float on its way to a half float, which can round the
-				 * other way than the exact value would at a tie: one half ulp (GUESS G13) */
-				unsigned bad = diff_region(f, tex, row, ref, v->w, v->h, flip,
-				    srgb || t->channels <= 2 || t->is_float ? 1 : 0);
+				/* only luma is inexact (GUESS G10): the EOTF and C / 65535 are exact (G13) */
+				unsigned bad = diff_region(f, tex, row, ref, v->w, v->h, flip, t->channels <= 2 ? 1 : 0);
 				if (bad)
 					printf("  %s texel %lu flags %lu: %u channels differ\n", v->name, (unsigned long)f,
 					    (unsigned long)flags, bad);
@@ -514,6 +512,11 @@ static void test_errors(void)
 	CHECK_EQ(run(&e, blocks, 0, 63, tex, two, 0, 0, 0), at_error_invalid_parameter);
 	at_size_t huge = {0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu};
 	CHECK_EQ(run(&e, blocks, 0, 0, tex, huge, 0, 0, 0), at_error_invalid_parameter);
+	/* only the slice size overflows, only the total of the slices overflows */
+	huge = (at_size_t){0xFFFFFFFFu, 0xFFFFFFFFu, 1};
+	CHECK_EQ(run(&e, blocks, 0, 0, tex, huge, 0, 0, 0), at_error_invalid_parameter);
+	huge = (at_size_t){0xFFFFFFFFu, 0x10000u, 0x10000u};
+	CHECK_EQ(run(&e, blocks, 0, 0, tex, huge, 0, 0, 0), at_error_invalid_parameter);
 	huge = (at_size_t){0xFFFFFFFFu, 1, 1};
 	CHECK_EQ(run(&e, blocks, 16, 0, tex, huge, 16, 0, 0), at_error_invalid_parameter);
 	/* flags: the encode-only one and unknown bits are refused, the rest is accepted */
@@ -579,6 +582,69 @@ static void test_compat(void)
 	put(blk, 10, 2, 0);
 	CHECK_EQ(run(&e, blk, 0, 0, tex, sz, 0, 0, 0), 0);
 	CHECK(tex[0] == 1 && tex[63] == 255);
+}
+
+/* A random block the decoder calls illegal, in LDR or HDR operation mode. */
+static void illegal_block(uint8_t blk[16], bool hdr)
+{
+	uint8_t o8[16 * 4];
+	uint16_t o16[16 * 4];
+	int err = 0;
+	uint32_t s = 777;
+	do {
+		for (int i = 0; i < 16; i++) {
+			s = s * 1664525u + 1013904223u;
+			blk[i] = (uint8_t)(s >> 24);
+		}
+		if (hdr)
+			dtc_astc_decode_block_hdr(blk, 4, 4, o16, &err);
+		else
+			dtc_astc_decode_block(blk, 4, 4, DTC_COMPAT, o8, &err);
+	} while (!err);
+}
+
+/* G15: HDR blocks under an LDR format win over illegal ones, in either order; an illegal block under
+ * an HDR format is invalid_source_data; the clamp to alpha is for LDR formats only. */
+static void test_precedence(void)
+{
+	struct at_encoder e;
+	uint8_t blocks[32], tex[8 * 4 * 8];
+	uint16_t hc[4] = {0x3C00, 0x3C00, 0x3C00, 0x3C00};
+	at_size_t sz = {8, 4, 1};
+	make(&e, at_texel_format_rgba8_unorm, at_alpha_not_premultiplied, at_block_format_astc_4x4_ldr,
+	    at_alpha_not_premultiplied, NULL);
+	void_block(blocks, true, hc);
+	illegal_block(blocks + 16, false);
+	CHECK_EQ(run(&e, blocks, 0, 0, tex, sz, 0, 0, 0), at_error_hdr_block_format_required);
+	memcpy(blocks + 16, blocks, 16);
+	illegal_block(blocks, false);
+	CHECK_EQ(run(&e, blocks, 0, 0, tex, sz, 0, 0, 0), at_error_hdr_block_format_required);
+	make(&e, at_texel_format_rgba16_float, at_alpha_not_premultiplied, at_block_format_astc_4x4_hdr,
+	    at_alpha_not_premultiplied, NULL);
+	illegal_block(blocks, true);
+	CHECK_EQ(run(&e, blocks, 0, 0, tex, sz, 0, 0, 0), at_error_invalid_source_data);
+	/* colour above alpha above 1 stays as decoded: premultiplied HDR is not clamped */
+	make(&e, at_texel_format_rgba16_float, at_alpha_premultiplied, at_block_format_astc_4x4_hdr,
+	    at_alpha_premultiplied, NULL);
+	uint16_t big[4] = {0x4000, 0x4200, 0x4400, 0x3E00}, out[8 * 4 * 4];
+	void_block(blocks, true, big);
+	void_block(blocks + 16, true, big);
+	CHECK_EQ(run(&e, blocks, 0, 0, out, sz, 0, 0, 0), 0);
+	CHECK(out[0] == 0x4000 && out[1] == 0x4200 && out[2] == 0x4400 && out[3] == 0x3E00);
+	/* every half float of C / 65535 through the 16-bit path is the exactly rounded one (G13) */
+	make(&e, at_texel_format_rgba16_float, at_alpha_not_premultiplied, at_block_format_astc_4x4_ldr,
+	    at_alpha_not_premultiplied, NULL);
+	at_size_t one = {4, 4, 1};
+	unsigned bad = 0;
+	uint16_t px[64];
+	for (unsigned c = 0; c < 65536; c += 4) {
+		uint16_t cc[4] = {(uint16_t)c, (uint16_t)(c + 1), (uint16_t)(c + 2), (uint16_t)(c + 3)};
+		void_block(blocks, false, cc);
+		CHECK_EQ(run(&e, blocks, 0, 0, px, one, 0, 0, 0), 0);
+		for (int k = 0; k < 4; k++)
+			bad += px[k] != half_ref(cc[k] / 65535.0);
+	}
+	CHECK_EQ(bad, 0);
 }
 
 /* The EOTF of all 256 stored values, through the API, against powl. */
@@ -674,6 +740,7 @@ int main(int argc, char **argv)
 	test_wide(at_block_format_astc_10x6_ldr, 1001, 13);
 	test_illegal();
 	test_compat();
+	test_precedence();
 	test_eotf();
 	test_alpha();
 	test_ldr_vectors();

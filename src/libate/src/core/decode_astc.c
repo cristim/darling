@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "decode.h"
 
+#include <string.h>
 #include <texturecodec/texturecodec.h>
 
 #include "texel.h"
@@ -59,6 +60,23 @@ static const float srgb_to_linear[256] = {
 	0.973445296f, 0.982250571f, 0.991102099f, 1.0f,
 };
 
+/* C / 65535 as a float that rounds to the half float the exact quotient rounds to: the quotient
+ * rounded to float and then to half can round the wrong way at a tie, so an inexact float is made
+ * odd (round to odd), which keeps the sticky information for the following rounding (G13). */
+static float unorm16_to_float(uint16_t c)
+{
+	double d = c / 65535.0;
+	float f = (float)d;
+	uint32_t u;
+	if ((double)f != d) {
+		memcpy(&u, &f, sizeof u);
+		if (!(u & 1))
+			u += (double)f < d ? 1 : -1;
+		memcpy(&f, &u, sizeof f);
+	}
+	return f;
+}
+
 enum block_result { BLOCK_OK, BLOCK_BAD, BLOCK_HDR };
 
 /* Decodes one block into bw x bh RGBA floats at out, rows `stride` floats apart. LDR blocks use
@@ -88,7 +106,7 @@ static enum block_result decode_block(const uint8_t *blk, const struct ate_block
 		float *p = out + (i / b->width) * stride + (i % b->width) * 4;
 		for (uint32_t c = 0; c < 4; c++) {
 			uint32_t k = i * 4 + c;
-			p[c] = half ? ate_half_to_float(o16[k]) : u16 ? o16[k] / 65535.0f :
+			p[c] = half ? ate_half_to_float(o16[k]) : u16 ? unorm16_to_float(o16[k]) :
 			    c < 3 && srgb ? srgb_to_linear[o8[k]] : o8[k] / 255.0f;
 		}
 	}
