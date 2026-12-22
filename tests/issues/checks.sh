@@ -174,7 +174,7 @@ issue_1458() {
 # Reported failure: the header <AVFAudio/AVFAudio.h> is not found because Versions/Current is missing
 # in AVFAudio.framework (the reporter found the same in Kernel.framework).
 issue_1773() {
-	bad=0 audio=0
+	bad= audio=0
 	for framework in /System/Library/Frameworks/AVFAudio.framework \
 		/System/Library/Frameworks/AVFoundation.framework/Versions/A/Frameworks/AVFAudio.framework \
 		/System/Library/Frameworks/Kernel.framework; do
@@ -184,10 +184,10 @@ issue_1773() {
 		ls -l "$framework" "$framework/Versions"
 		if [ -d "$framework/Versions" ] && [ ! -e "$framework/Versions/Current" ]; then
 			echo "no Versions/Current in $framework"
-			bad=$((bad + 1))
+			bad="$bad $framework"
 		fi
 	done
-	if [ "$bad" -gt 0 ]; then echo "RESULT 1773: reproduced: $bad framework(s) without Versions/Current"; return 1; fi
+	if [ -n "$bad" ]; then echo "RESULT 1773: reproduced: no Versions/Current in:$bad"; return 1; fi
 	if [ "$audio" -eq 0 ]; then echo "RESULT 1773: cannot tell: AVFAudio.framework is not installed"; return 0; fi
 	echo "RESULT 1773: not reproduced: Versions/Current exists in AVFAudio.framework"
 }

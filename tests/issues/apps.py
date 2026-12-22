@@ -131,37 +131,6 @@ def out_of_time(issue):
     os._exit(0)
 
 
-def download(url, digest, name, limit):
-    status, _ = run(['/usr/bin/curl', '-fsSL', '--retry', '2', '-m', str(limit), '-o', name, url], limit + 10)
-    if status != 0:
-        return 'download failed (curl status %s)' % status
-    hasher = hashlib.sha256()
-    with open(name, 'rb') as stream:
-        while True:
-            block = stream.read(1 << 20)
-            if not block:
-                break
-            hasher.update(block)
-    if hasher.hexdigest() != digest:
-        return 'downloaded file has another SHA-256: ' + hasher.hexdigest()
-    return None
-
-
-def install(package, limit, verbose=False):
-    command = ['/usr/bin/sudo']
-    if verbose:
-        command.append('STUB_VERBOSE=1')
-    return run(command + ['installer', '-pkg', package, '-target', '/'], limit)
-
-
-def scripts_tmp_failure(output):
-    if 'Cannot create temporary directory for scripts' in output:
-        result('1656', 'reproduced', 'installer: Cannot create temporary directory for scripts')
-        result('1458', 'reproduced', 'installer: Cannot create temporary directory for scripts')
-        return 1
-    return 0
-
-
 # Reported: hdiutil attach of the Audacity image ends with "Abort trap: 6".
 def issue_759():
     name, digest = (('arm64', 'fd462da6204cbf9758b44c7ce1c29d5fe5cab4f31ba308d33c125f1b170401c3') if ARM else
@@ -205,7 +174,7 @@ def issue_930():
         return result('930', 'reproduced', 'SBCL reports memory corruption')
     silent = [name for name, code, text, answer in (('command line', status, output, 'answer=42'),
                                                     ('REPL', repl_status, repl, 'repl=42'))
-              if code == 0 and 'This is SBCL' in text and answer not in text]
+              if code is not None and 'This is SBCL' in text and answer not in text]
     if silent:
         return result('930', 'reproduced', 'prints its preamble and exits without evaluating: ' + ', '.join(silent))
     if status == 0 and repl_status == 0 and 'answer=42' in output and 'repl=42' in repl:
@@ -248,7 +217,8 @@ def issue_956():
                    'Unimplemented syscall', 'ENOSYS', 'ENOTFOUND', 'ETIMEDOUT')
         found = [marker for marker in markers if marker in output]
         if found:
-            bad.append('%s status %s: %s' % (tool, status, found[0]))
+            outcome = 'warning only, install finished' if status == 0 else 'status %s' % status
+            bad.append('%s %s: %s' % (tool, outcome, '; '.join(found)))
         elif status != 0:
             other.append('%s status %s' % (tool, status))
     if bad:
