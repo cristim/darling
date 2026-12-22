@@ -33,16 +33,6 @@
 #endif
 #pragma STDC FP_CONTRACT OFF
 
-// Not in Darling's header yet, so these parts of the output are placeholders and are left out of the comparison.
-typedef void *vImage_MultidimensionalTable;
-typedef int vImageMDTableUsageHint, vImage_InterpolationMethod;
-enum { kvImageMDTableHint_16Q12 = 1, kvImageMDTableHint_Float = 2, kvImageFullInterpolation = 1 };
-#define vImageMultidimensionalTable_Create(...) NULL
-#define vImageMultidimensionalTable_Retain(t) ((vImage_Error)-99999)
-#define vImageMultidimensionalTable_Release(t) ((vImage_Error)-99999)
-#define vImageMultiDimensionalInterpolatedLookupTable_PlanarF(...) ((vImage_Error)-99999)
-#define vImageMultiDimensionalInterpolatedLookupTable_Planar16Q12(...) ((vImage_Error)-99999)
-
 enum { T8, T16, TQ, TF, TB, T32, T64 };
 enum { FL16, FL24, FL48, FL96, FL128, FLF, FLF8, FL64, FLP16, FINT, FG8F, FGF8, FGFF, FPG, FSPG, FPOLY, FSPOLY, FRAT,
        FSUBIN, FSUBOUT };
