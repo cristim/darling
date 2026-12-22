@@ -152,6 +152,21 @@ def main():
     assert classify.classify("_FOOCopyContextKey", "Foo") == ("func", True) and classify.classify("_FooSigningKey", "Foo") == ("string", False)
     assert classify.classify("_SMCopyEngineFileCopierErrorDomain", "Foo") == ("string", False)
     assert classify.classify("_GKSetMatchRequestRecipientsNotification", "Foo") == ("string", False)
+    # a verb anywhere in the name makes a function only before a key-kind noun, as a whole word
+    for fn in ("_PCSDeleteBoundaryKey", "_PCSIdentityGetPublicKey", "_PCSFPUpdateZoneKey", "_CSFDEUnlockWithPrivateRecoveryKey",
+               "_CSFDEStoreKey", "_PCSShareProtectionAddPCSKey", "_PCSIdentityCheckValidPublicKey"):
+        assert classify.classify(fn, "Foo") == ("func", True), fn
+    # one name per word that needs it: deleting any verb or noun from classify.py fails one of these
+    for fn in ("_PCSIdentityCopyExportedPrivateKey", "_PCSKeyCreateWithPCSSPKey", "_PCSFPRemoveMasterKey",
+               "_PCSGuitarfishUnwrapKeysUsingWrappingKey", "_PCSFPRollMasterKey", "_PCSIdentityCopyWrappedKey",
+               "_PCSServiceIdentityCopyUnwrappedKey"):
+        assert classify.classify(fn, "Foo") == ("func", True), fn
+    # known false positive: a URL bag key string that the rule reads as a function (a function-emitted string is a crash, so
+    # the rule leans to functions)
+    assert classify.classify("_AKURLBagKeyDeleteRecoveryKey", "Foo") == ("func", True)
+    for data in ("_FooGetterPublicKey", "_FooSettingPublicKey", "_FooStoragePublicKey", "_FooAddressPublicKey",
+                 "_kFooDeletePublicKey", "_FooDeleteNotification", "_HMAddRoomRequestKey"):
+        assert classify.classify(data, "Foo")[0] != "func", data
     # code under a data name is doubtful, whatever the data kind
     for kind in ("string", "ptr", "vnum", "vstr"):
         assert classify.apply_probe_kind(kind, False, "exec-mapped") == (kind, True), kind

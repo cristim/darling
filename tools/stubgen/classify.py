@@ -37,9 +37,17 @@ def classify(name, framework):
     # a double-underscore name or one ending WithKey/FromKey is a function that merely ends in Key
     if kind == "string" and (n.startswith("_") or re.search(r"(?:With|From)Key$", n)):
         kind = "func"
-    # a name ending Key whose first word after a short uppercase prefix is a verb (AMFICopyFooSigningKey) is a function;
-    # Notification and ErrorDomain names stay data whatever they start with
-    verb_key = kind == "string" and n.endswith("Key") and bool(re.match(r"(?:[A-Z]{1,6})?(?:Copy|Create|Get|Set)[A-Z]", n))
+    # a name ending Key is a function when a verb is the first word after a short uppercase prefix (AMFICopyFooSigningKey,
+    # CSFDEStoreKey), or any whole CamelCase word before a key-kind noun (PCSIdentityGetPublicKey, PCSDeleteBoundaryKey).
+    # Getter, Setting, Storage and Address are not verbs; k-names, Notification and ErrorDomain names stay data
+    verb_key = False
+    if kind == "string" and n.endswith("Key") and not re.match(r"k[A-Z]", n):
+        # crypto-key vocabulary: extend per batch, and only with an assert in tests/stubgen-ingest.py for the name that needs it
+        verbs = "Copy|Create|Get|Delete|Add|Remove|Store|Unlock|Update|Check|Unwrap|Roll"
+        nouns = "Public|Private|Master|Zone|Boundary|Wrapped|Unwrapped|Wrapping|Recovery|PCS|PCSSP"
+        verb_key = bool(re.match(r"(?:[A-Z]{1,6})?(?:Copy|Create|Get|Set)[A-Z]", n)) or bool(
+            re.fullmatch(r"[A-Z]{2,6}(?:%s)Key" % verbs, n)) or (
+            bool(re.search(r"(?:%s)(?![a-z])" % verbs, n)) and bool(re.search(r"(?:%s)Key$" % nouns, n)))
     if verb_key:
         kind = "func"
     # k-names may be integers or flags rather than strings; flag-like function names may be integers too
