@@ -42,7 +42,7 @@ OS_OBJECT_NONLAZY_CLASS_LOAD
 }
 #pragma clang diagnostic pop
 
-// An encoder never changes after creation: a copy is the same object.
+// GUESS (Mac probe P13): an encoder never changes after creation, so a copy is the same object.
 - (id)copy
 {
 	return [self retain];

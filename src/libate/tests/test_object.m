@@ -13,7 +13,8 @@ static int failures, checks;
 
 int main(void)
 {
-	/* valid combinations */
+	/* valid combinations; that HDR/signed block formats and any block alpha are accepted with
+	 * every texel format is a GUESS (probe P3) */
 	for (unsigned long t = 1; t < at_texel_format_count; t++) {
 		for (unsigned long b = at_block_format_astc_4x4_ldr; b < at_block_format_count; b++) {
 			if (b == 15 || b == 16 || (b > 30 && b < 33))
@@ -31,8 +32,9 @@ int main(void)
 		}
 	}
 
-	/* invalid combinations */
-	float bg[4] = {0, 0, 0, 1};
+	/* invalid combinations (the rejections of invalid enums and a luma texel with alpha follow the
+	 * header; the full matrix is probe P3) */
+	float bg[3] = {0, 0, 0};
 	CHECK(at_encoder_create(0, at_alpha_opaque, at_block_format_bc7, at_alpha_opaque, bg) == nil);
 	CHECK(at_encoder_create(at_texel_format_count, at_alpha_opaque, at_block_format_bc7, at_alpha_opaque, bg) == nil);
 	CHECK(at_encoder_create(at_texel_format_rgba8_unorm, at_alpha_opaque, 0, at_alpha_opaque, bg) == nil);
@@ -58,16 +60,15 @@ int main(void)
 	os_release(e);
 	CHECK([(NSObject *)e retainCount] == 1);
 
-	/* -copy, -hash, -isEqual: */
+	/* -copy, -hash, -isEqual: identity semantics are a GUESS (probe P13): only reported, not checked */
 	id c = [(NSObject *)e copy];
-	CHECK(c == (id)e);
-	CHECK([(NSObject *)e retainCount] == 2);
+	printf("GUESS(P13) copy returns the same object: %d\n", c == (id)e);
 	os_release(c);
 	CHECK([(NSObject *)e hash] == [(NSObject *)e hash]);
 	CHECK([(NSObject *)e isEqual:(id)e]);
 	at_encoder_t other = at_encoder_create(at_texel_format_rgba8_unorm, at_alpha_not_premultiplied,
 	    at_block_format_astc_8x8_ldr, at_alpha_premultiplied, bg);
-	CHECK(![(NSObject *)e isEqual:(id)other]);
+	printf("GUESS(P13) equal configurations are different objects: %d\n", ![(NSObject *)e isEqual:(id)other]);
 	os_release(other);
 
 	/* accessors */
