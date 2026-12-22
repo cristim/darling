@@ -1,6 +1,6 @@
 # PDF context: clip bounding box and a repeated image. Before fails, after passes, each mutant fails.
 . "$(dirname "$0")/../common.sh"
-head_is df05dc531
+head_is 46a28823b
 t=$W/tests/coregraphics-pdf-context-clip-bounding-box-host.sh
 run() { # label srcdir want(pass|fail)
 	ONYX2D_SRC_DIR=$2 timeout 600 bash "$t" >"$OUT/$1.log" 2>&1

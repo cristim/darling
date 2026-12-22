@@ -1,6 +1,6 @@
 # The remaining host tests of the PDF branch, and of the already merged tiled-image change it is built on.
 . "$(dirname "$0")/../common.sh"
-head_is df05dc531
+head_is 46a28823b
 mkdir -p "$OUT/bitmap"
 git -C "$W" archive dbbfc47a6 CoreGraphics Onyx2D tests | tar -x -C "$OUT/bitmap"
 one() { # label script
