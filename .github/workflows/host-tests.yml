@@ -8,15 +8,47 @@ concurrency:
   group: host-tests-review
   cancel-in-progress: true
 jobs:
-  images:
-    name: image destination
+  arm64e:
+    name: arm64e callbacks
     runs-on: ubuntu-26.04-arm
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q clang libpng-dev libgif-dev libjpeg-dev libtiff-dev libfreetype-dev libfontconfig-dev libvulkan-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxkbfile-dev libxtst-dev libgl-dev libegl-dev libwayland-dev libxkbcommon-dev libdbus-1-dev
+      - run: bash ci-proof/queue/arm64e/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: arm64e, path: "${{ runner.temp }}/work/logs", retention-days: 7}
+  appkit:
+    name: AppKit and UIFoundation
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 30
+    steps:
       - uses: actions/checkout@v4
-        with: {repository: cristim/darling-cocotron, ref: fe590be7b03260b44fa65efdac205b88d3e94e0e, path: t/fixed}
-      - uses: actions/checkout@v4
-        with: {repository: darlinghq/darling-cocotron, ref: f936998b2e33f13e53614d1026b02cd9380a0c1f, path: t/master}
       - run: sudo apt-get update -q && sudo apt-get install -y -q clang gobjc
-      - run: bash ci-proof/review/jpeg.sh t/fixed t/master
+      - run: bash ci-proof/queue/appkit/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: appkit, path: "${{ runner.temp }}/work/logs", retention-days: 7}
+  x11:
+    name: X11 modifiers and hot keys
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q libx11-dev libxtst-dev xvfb x11-xkb-utils xdotool
+      - run: bash ci-proof/queue/x11/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: x11, path: "${{ runner.temp }}/work/logs", retention-days: 7}
+  pdf:
+    name: PDF, URLSession, measurement
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q clang gobjc zlib1g-dev libcurl4-openssl-dev libssl-dev
+      - run: bash ci-proof/queue/pdf/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: pdf, path: "${{ runner.temp }}/work/logs", retention-days: 7}
