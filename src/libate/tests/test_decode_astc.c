@@ -14,6 +14,28 @@
 #include "../../libtexturecodec/tests/check.h"
 #include "../src/encoder.h"
 
+static const char *dir;
+
+static uint8_t *slurp(const char *path, size_t *len)
+{
+	FILE *f = fopen(path, "rb");
+	uint8_t *buf = NULL;
+	long n;
+	if (!f)
+		return NULL;
+	fseek(f, 0, SEEK_END);
+	n = ftell(f);
+	fseek(f, 0, SEEK_SET);
+	buf = malloc((size_t)n + 1);
+	if (buf && fread(buf, 1, (size_t)n, f) != (size_t)n) {
+		free(buf);
+		buf = NULL;
+	}
+	fclose(f);
+	*len = (size_t)n;
+	return buf;
+}
+
 static void put(uint8_t *b, uint32_t pos, uint32_t n, uint32_t v)
 {
 	for (uint32_t i = 0; i < n; i++) {
@@ -35,6 +57,16 @@ static void void_block(uint8_t *blk, bool hdr, const uint16_t c[4])
 	}
 }
 
+static at_block_format_t block_of(unsigned bw, unsigned bh, bool hdr)
+{
+	for (at_block_format_t f = 1; f < 64; f++) {
+		const struct ate_block_info *b = ate_block_info(f);
+		if (b && b->is_astc && b->width == bw && b->height == bh && b->is_hdr == hdr)
+			return f;
+	}
+	return 0;
+}
+
 static void make(struct at_encoder *e, at_texel_format_t t, at_alpha_t ta, at_block_format_t b,
     at_alpha_t ba, const float *bg)
 {
@@ -50,10 +82,299 @@ static at_error_t run(struct at_encoder *e, const void *blocks, size_t brow, siz
 	return at_encoder_decompress_texels(e, &src, &dst, flags);
 }
 
+/* ---- the reference: block decoders and an own packer ---- */
+
+static double half_val(unsigned h)
+{
+	unsigned e = (h >> 10) & 31, m = h & 1023;
+	return e ? ldexp(1024.0 + m, (int)e - 25) : ldexp((double)m, -24);
+}
+
+/* nearest half of v >= 0, ties to even; 0x7C00 is infinity */
+static unsigned half_ref(double v)
+{
+	unsigned lo = 0, hi = 0x7C00;
+	while (hi - lo > 1) {
+		unsigned mid = (lo + hi) / 2;
+		if (half_val(mid) <= v)
+			lo = mid;
+		else
+			hi = mid;
+	}
+	double a = v - half_val(lo), b = half_val(lo + 1) - v;
+	return a < b || (a == b && !(lo & 1)) ? lo : lo + 1;
+}
+
 static unsigned unorm_ref(double v, unsigned max)
 {
 	return v <= 0 ? 0 : v >= 1 ? max : (unsigned)floor(v * max + 0.5);
 }
+
+/* Packs one RGBA double as the texel format wants it; returns the channel values (the stored
+ * integers, half floats as bit patterns) in storage order and their count. */
+static int pack_ref(at_texel_format_t f, const double *c, unsigned *out)
+{
+	const struct ate_texel_info *t = ate_texel_info(f);
+	bool half = f == at_texel_format_l16_float || f == at_texel_format_la16_float ||
+	    f == at_texel_format_rgba16_float;
+	unsigned max = t->bytes_per_texel / t->channels == 1 ? 255 : 65535;
+	double v[4] = {c[0], c[1], c[2], c[3]};
+	if (t->channels <= 2) {
+		v[0] = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+		v[1] = c[3];
+	} else if (f == at_texel_format_bgra8_unorm) {
+		v[0] = c[2];
+		v[2] = c[0];
+	}
+	for (int i = 0; i < t->channels; i++)
+		out[i] = half ? half_ref(v[i]) : unorm_ref(v[i], max);
+	return t->channels;
+}
+
+static unsigned get_channel(const uint8_t *p, size_t width)
+{
+	uint16_t v;
+	if (width == 1)
+		return *p;
+	memcpy(&v, p, 2);
+	return v;
+}
+
+struct vec {
+	char name[96];
+	unsigned bw, bh, w, h;
+	int srgb;
+	uint8_t *astc;	/* blocks, header cut */
+	size_t nblocks;
+	double *ref[3];	/* RGBA doubles of the 8-bit, the 16-bit and the sRGB decode */
+	uint8_t *rgba8;	/* the astcenc reference, or NULL */
+};
+
+static void ref_images(struct vec *v)
+{
+	unsigned nbx = (v->w + v->bw - 1) / v->bw;
+	for (int m = 0; m < 3; m++) {
+		v->ref[m] = malloc((size_t)v->w * v->h * 4 * sizeof(double));
+		for (unsigned y = 0; y < v->h; y++)
+			for (unsigned x = 0; x < v->w; x++) {
+				const uint8_t *blk = v->astc + 16 * ((y / v->bh) * nbx + x / v->bw);
+				uint8_t o8[144 * 4];
+				uint16_t o16[144 * 4];
+				int err;
+				unsigned i = ((y % v->bh) * v->bw + x % v->bw) * 4;
+				double *r = v->ref[m] + ((size_t)y * v->w + x) * 4;
+				if (m == 1) {
+					dtc_astc_decode_block16(blk, v->bw, v->bh, DTC_COMPAT, o16, &err);
+					for (int c = 0; c < 4; c++)
+						r[c] = o16[i + c] / 65535.0;
+				} else {
+					dtc_astc_decode_block(blk, v->bw, v->bh, DTC_COMPAT | (m ? DTC_SRGB : 0), o8,
+					    &err);
+					for (int c = 0; c < 4; c++) {
+						double s = o8[i + c] / 255.0;
+						r[c] = m == 2 && c < 3 ?
+						    (double)(s <= 0.04045L ? s / 12.92L : powl((s + 0.055L) / 1.055L, 2.4L)) : s;
+					}
+				}
+			}
+	}
+}
+
+/* Counts the channels of a w x h region (row stride row) that differ from the reference by more
+ * than tol (in stored units), rows flipped when flip. */
+static unsigned diff_region(at_texel_format_t f, const uint8_t *got, size_t row, const double *ref,
+    unsigned w, unsigned h, bool flip, unsigned tol)
+{
+	const struct ate_texel_info *t = ate_texel_info(f);
+	size_t cw = t->bytes_per_texel / t->channels;
+	unsigned bad = 0, want[4];
+	for (unsigned y = 0; y < h; y++)
+		for (unsigned x = 0; x < w; x++) {
+			const uint8_t *p = got + (flip ? h - 1 - y : y) * row + (size_t)x * t->bytes_per_texel;
+			int n = pack_ref(f, ref + ((size_t)y * w + x) * 4, want);
+			for (int c = 0; c < n; c++) {
+				unsigned g = get_channel(p + c * cw, cw);
+				bad += (g > want[c] ? g - want[c] : want[c] - g) > tol;
+			}
+		}
+	return bad;
+}
+
+static unsigned wide(at_texel_format_t f)
+{
+	const struct ate_texel_info *t = ate_texel_info(f);
+	return t->bytes_per_texel / t->channels > 1;
+}
+
+static void test_ldr_vector(struct vec *v)
+{
+	at_block_format_t bf = block_of(v->bw, v->bh, false);
+	size_t blen = v->nblocks * 16;
+	unsigned nbx = (v->w + v->bw - 1) / v->bw;
+	uint8_t *blocks = malloc(blen);
+	memcpy(blocks, v->astc, blen);	/* exact size for ASan */
+	for (at_texel_format_t f = 1; f < at_texel_format_count; f++) {
+		const struct ate_texel_info *t = ate_texel_info(f);
+		at_alpha_t a = t->has_alpha ? at_alpha_not_premultiplied : at_alpha_opaque;
+		struct at_encoder e;
+		make(&e, f, a, bf, a, NULL);
+		for (int flip = 0; flip < 2; flip++)
+			for (int srgb = 0; srgb < 2; srgb++) {
+				at_flags_t flags = (flip ? at_flags_flip_texel_region_vertically : 0) |
+				    (srgb ? at_flags_srgb_linear_texels : 0);
+				size_t row = (size_t)v->w * t->bytes_per_texel;
+				uint8_t *tex = malloc(row * v->h);
+				at_size_t sz = {v->w, v->h, 1};
+				CHECK_EQ(run(&e, blocks, 0, 0, tex, sz, 0, 0, flags), 0);
+				const double *ref = v->ref[srgb ? 2 : wide(f)];
+				/* a value goes through float on its way to a half float, which can round the
+				 * other way than the exact value would at a tie: one half ulp (GUESS G13) */
+				unsigned bad = diff_region(f, tex, row, ref, v->w, v->h, flip,
+				    srgb || t->channels <= 2 || t->is_float ? 1 : 0);
+				if (bad)
+					printf("  %s texel %lu flags %lu: %u channels differ\n", v->name, (unsigned long)f,
+					    (unsigned long)flags, bad);
+				CHECK_EQ(bad, 0);
+				/* explicit strides equal to the tight ones decode alike */
+				uint8_t *tex2 = malloc(row * v->h);
+				CHECK_EQ(run(&e, blocks, (size_t)nbx * 16, 0, tex2, sz, row, row * v->h, flags), 0);
+				CHECK(memcmp(tex, tex2, row * v->h) == 0);
+				free(tex2);
+				free(tex);
+			}
+	}
+	/* rgba8 without flags is what astcenc wrote, bit for bit (not for the sRGB mode vectors) */
+	if (v->rgba8 && !v->srgb) {
+		struct at_encoder e;
+		make(&e, at_texel_format_rgba8_unorm, at_alpha_not_premultiplied, bf, at_alpha_not_premultiplied,
+		    NULL);
+		uint8_t *tex = malloc((size_t)v->w * v->h * 4);
+		at_size_t sz = {v->w, v->h, 1};
+		CHECK_EQ(run(&e, blocks, 0, 0, tex, sz, 0, 0, 0), 0);
+		CHECK(memcmp(tex, v->rgba8, (size_t)v->w * v->h * 4) == 0);
+		free(tex);
+	}
+	free(blocks);
+}
+
+static unsigned vectors_ldr;
+
+static void test_ldr_vectors(void)
+{
+	char path[600], line[600];
+	snprintf(path, sizeof path, "%s/vectors/vectors.tsv", dir);
+	FILE *f = fopen(path, "r");
+	CHECK(f != NULL);
+	if (!f)
+		return;
+	if (!fgets(line, sizeof line, f))
+		line[0] = 0;
+	while (fgets(line, sizeof line, f)) {
+		struct vec v;
+		char fp[16];
+		size_t len, rlen;
+		memset(&v, 0, sizeof v);
+		if (sscanf(line, "%95s %15s %u %u %d", v.name, fp, &v.w, &v.h, &v.srgb) != 5 ||
+		    sscanf(fp, "%ux%u", &v.bw, &v.bh) != 2)
+			continue;
+		snprintf(path, sizeof path, "%s/vectors/%s.astc", dir, v.name);
+		uint8_t *raw = slurp(path, &len);
+		CHECK(raw && len >= 16);
+		if (!raw || len < 16)
+			continue;
+		v.astc = raw + 16;
+		v.nblocks = (len - 16) / 16;
+		CHECK_EQ(v.nblocks, (size_t)((v.w + v.bw - 1) / v.bw) * ((v.h + v.bh - 1) / v.bh));
+		snprintf(path, sizeof path, "%s/vectors/%s.rgba", dir, v.name);
+		v.rgba8 = slurp(path, &rlen);
+		if (v.rgba8 && rlen != (size_t)v.w * v.h * 4)
+			v.rgba8 = NULL;
+		ref_images(&v);
+		test_ldr_vector(&v);
+		vectors_ldr++;
+		for (int m = 0; m < 3; m++)
+			free(v.ref[m]);
+		free(raw);
+		free(v.rgba8);
+	}
+	fclose(f);
+	CHECK(vectors_ldr >= 70);
+}
+
+static void test_hdr_vectors(void)
+{
+	char path[600], line[600], name[128], prof[16], preset[32];
+	unsigned bw, bh, w, h, count = 0;
+	snprintf(path, sizeof path, "%s/vectors-hdr/vectors.tsv", dir);
+	FILE *f = fopen(path, "r");
+	CHECK(f != NULL);
+	if (!f)
+		return;
+	if (!fgets(line, sizeof line, f))
+		line[0] = 0;
+	while (fgets(line, sizeof line, f)) {
+		if (sscanf(line, "%127s %ux%u %u %u %15s %31s", name, &bw, &bh, &w, &h, prof, preset) != 7)
+			continue;
+		size_t alen, ilen;
+		snprintf(path, sizeof path, "%s/vectors-hdr/%s.astc", dir, name);
+		uint8_t *astc = slurp(path, &alen);
+		snprintf(path, sizeof path, "%s/vectors-hdr/%s.f16", dir, name);
+		uint16_t *img = (uint16_t *)slurp(path, &ilen);
+		CHECK(astc && img && ilen == (size_t)w * h * 8);
+		if (!astc || !img || ilen != (size_t)w * h * 8)
+			continue;
+		size_t blen = alen - 16;
+		uint8_t *blocks = malloc(blen);
+		memcpy(blocks, astc + 16, blen);
+		at_size_t sz = {w, h, 1};
+		struct at_encoder e;
+		make(&e, at_texel_format_rgba16_float, at_alpha_not_premultiplied, block_of(bw, bh, true),
+		    at_alpha_not_premultiplied, NULL);
+		uint16_t *out = malloc(ilen);
+		CHECK_EQ(run(&e, blocks, 0, 0, out, sz, 0, 0, 0), 0);
+		CHECK(memcmp(out, img, ilen) == 0);
+		/* flipped, into 1 and 2 channel formats (luma is a GUESS, so within a half ulp) */
+		CHECK_EQ(run(&e, blocks, 0, 0, out, sz, 0, 0, at_flags_flip_texel_region_vertically), 0);
+		unsigned bad = 0;
+		for (unsigned y = 0; y < h; y++)
+			bad += memcmp(out + (size_t)y * w * 4, img + (size_t)(h - 1 - y) * w * 4, (size_t)w * 8) != 0;
+		CHECK_EQ(bad, 0);
+		double *ref = malloc((size_t)w * h * 4 * sizeof *ref);
+		for (size_t i = 0; i < (size_t)w * h * 4; i++)
+			ref[i] = half_val(img[i]);
+		for (at_texel_format_t tf = at_texel_format_l16_float; tf <= at_texel_format_rgba16_float; tf++) {
+			const struct ate_texel_info *t = ate_texel_info(tf);
+			at_alpha_t a = t->has_alpha ? at_alpha_not_premultiplied : at_alpha_opaque;
+			make(&e, tf, a, block_of(bw, bh, true), a, NULL);
+			uint8_t *tex = malloc((size_t)w * h * t->bytes_per_texel);
+			CHECK_EQ(run(&e, blocks, 0, 0, tex, sz, 0, 0, 0), 0);
+			CHECK_EQ(diff_region(tf, tex, (size_t)w * t->bytes_per_texel, ref, w, h, false,
+			    t->channels == 4 ? 0 : 1), 0);
+			free(tex);
+		}
+		/* the same data in an LDR block format: HDR blocks are reported, not decoded silently */
+		make(&e, at_texel_format_rgba16_float, at_alpha_not_premultiplied, block_of(bw, bh, false),
+		    at_alpha_not_premultiplied, NULL);
+		CHECK_EQ(run(&e, blocks, 0, 0, out, sz, 0, 0, 0), at_error_hdr_block_format_required);
+		/* and a float texel format is required, and no srgb flag */
+		make(&e, at_texel_format_rgba8_unorm, at_alpha_not_premultiplied, block_of(bw, bh, true),
+		    at_alpha_not_premultiplied, NULL);
+		CHECK_EQ(run(&e, blocks, 0, 0, out, sz, 0, 0, 0), at_error_operation_unsupported);
+		make(&e, at_texel_format_rgba16_float, at_alpha_not_premultiplied, block_of(bw, bh, true),
+		    at_alpha_not_premultiplied, NULL);
+		CHECK_EQ(run(&e, blocks, 0, 0, out, sz, 0, 0, at_flags_srgb_linear_texels), at_error_invalid_flag);
+		free(ref);
+		free(out);
+		free(blocks);
+		free(astc);
+		free(img);
+		count++;
+	}
+	fclose(f);
+	CHECK(count >= 20);
+}
+
+/* ---- edges, strides, slices, flags and errors ---- */
 
 /* 4 x 4 blocks of known colours: block (bx, by) is the constant colour (by * 3 + bx) * 7 + 1 in
  * every channel but alpha (255), so the output tells which block a texel came from. */
@@ -283,8 +604,69 @@ static void test_eotf(void)
 	CHECK_EQ(worst, 0);
 }
 
-int main(void)
+static void test_alpha(void)
 {
+	char path[600];
+	size_t len;
+	snprintf(path, sizeof path, "%s/vectors/alpha_4x4_srgb_exh.astc", dir);
+	uint8_t *raw = slurp(path, &len);
+	CHECK(raw != NULL);
+	if (!raw)
+		return;
+	size_t n = (len - 16) / 16;
+	unsigned w = 4 * 8, h = 4 * (unsigned)(n / 8);	/* any whole number of 8-block rows */
+	CHECK(n % 8 == 0 && n >= 8);
+	unsigned count = w * h;
+	uint8_t *base = malloc(count * 4), *conv = malloc(count * 4);
+	at_size_t sz = {w, h, 1};
+	struct at_encoder e;
+	float bg[3] = {0.25f, 0.5f, 0.75f};
+	make(&e, at_texel_format_rgba8_unorm, at_alpha_not_premultiplied, at_block_format_astc_4x4_ldr,
+	    at_alpha_not_premultiplied, NULL);
+	CHECK_EQ(run(&e, raw + 16, 0, 0, base, sz, 0, 0, 0), 0);
+	static const at_alpha_t kinds[3] = {at_alpha_not_premultiplied, at_alpha_opaque, at_alpha_premultiplied};
+	for (int bk = 0; bk < 3; bk++)
+		for (int tk = 0; tk < 3; tk++) {
+			make(&e, at_texel_format_rgba8_unorm, kinds[tk], at_block_format_astc_4x4_ldr, kinds[bk], bg);
+			CHECK_EQ(run(&e, raw + 16, 0, 0, conv, sz, 0, 0, 0), 0);
+			unsigned bad = 0;
+			for (unsigned i = 0; i < count; i++) {
+				double a = base[4 * i + 3] / 255.0, want[4];
+				bool bp = bk == 2, to = tk == 1;
+				/* blocks hold (c, a) read as the block alpha kind says, so base is the same bytes */
+				for (int c = 0; c < 3; c++) {
+					double v = base[4 * i + c] / 255.0, bgc = bg[c];
+					if (bk == 1)
+						want[c] = v;
+					else if (to)
+						want[c] = (bp ? (v > a ? a : v) : v * a) + (1 - a) * bgc;
+					else if (bk == 0 && tk == 2)
+						want[c] = v * a;
+					else if (bk == 2 && tk == 0)
+						want[c] = a == 0 ? 0 : (v > a ? a : v) / a;
+					else
+						want[c] = bp ? (v > a ? a : v) : v;
+				}
+				want[3] = to ? 1 : bk == 1 ? 1 : a;
+				for (int c = 0; c < 4; c++)
+					bad += abs((int)conv[4 * i + c] - (int)unorm_ref(want[c], 255)) > 1;
+			}
+			if (bad)
+				printf("  block alpha %d texel alpha %d: %u channels differ\n", bk, tk, bad);
+			CHECK_EQ(bad, 0);
+		}
+	free(base);
+	free(conv);
+	free(raw);
+}
+
+int main(int argc, char **argv)
+{
+	if (argc < 2) {
+		fprintf(stderr, "usage: %s DIR-OF-libtexturecodec/tests\n", argv[0]);
+		return 2;
+	}
+	dir = argv[1];
 	test_errors();
 	test_edges();
 	test_wide(at_block_format_astc_4x4_ldr, 300, 10);
@@ -293,5 +675,9 @@ int main(void)
 	test_illegal();
 	test_compat();
 	test_eotf();
+	test_alpha();
+	test_ldr_vectors();
+	test_hdr_vectors();
+	printf("%u LDR vectors\n", vectors_ldr);
 	CHECK_DONE();
 }
