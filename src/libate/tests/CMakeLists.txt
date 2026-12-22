@@ -47,3 +47,10 @@ add_executable(test_decode_bc6b test_decode_bc6b.c ${LIBATE_DIR}/src/core/decode
 target_include_directories(test_decode_bc6b PRIVATE ${LIBATE_DIR}/include ${LIBATE_DIR}/src)
 target_compile_options(test_decode_bc6b PRIVATE -std=c11 -Wall -Wextra -Wpedantic)
 add_test(NAME libate_decode_bc6b COMMAND test_decode_bc6b)
+
+add_executable(test_features test_features.c ${LIBATE_DIR}/src/core/features.c ${LIBATE_DIR}/src/core/decode_bc6.c
+	${LIBATE_DIR}/src/core/encoder.c ${LIBATE_DIR}/src/core/formats.c)
+target_include_directories(test_features PRIVATE ${LIBATE_DIR}/include ${LIBATE_DIR}/src)
+target_compile_options(test_features PRIVATE -std=c11 -Wall -Wextra -Wpedantic)
+target_link_libraries(test_features dtc_host)
+add_test(NAME libate_features COMMAND test_features)
