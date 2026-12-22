@@ -15,6 +15,9 @@ tree darling-dmg $base base
 tree darling-dmg $fix fix
 tree darling-dmg $base before
 git -C "$work/before" checkout -q $fix -- CMakeLists.txt test/hfs-btree-image.h test/test-hfs-btree-bounds.cpp || exit 1
+# the second change gives getRecordData a size: the code before it takes none
+grep -q 'getRecordData(uint16_t recordIndex) const' "$work/before/src/HFSBTreeNode.h" &&
+	sed -i 's/getRecordData<char>(i, 1)/getRecordData<char>(i)/' "$work/before/test/test-hfs-btree-bounds.cpp"
 export UBSAN_OPTIONS=print_stacktrace=0 ASAN_OPTIONS=detect_leaks=0
 san="-fsanitize=address,undefined -fno-sanitize-recover=all"
 
