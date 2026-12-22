@@ -47,9 +47,11 @@ jobs:
         git -C src/external/icu lfs checkout
         git -C src/external/swift lfs checkout
     - name: Install dependencies
-      timeout-minutes: 12
+      timeout-minutes: 25
       run: |
         sudo rm -rf /usr/share/dotnet
+        # the runner's default mirror (azure) was down to 140 KB/s
+        sudo sed -i 's#http://azure\.archive\.ubuntu\.com#http://archive.ubuntu.com#' $(ls -d /etc/apt/apt-mirrors.txt /etc/apt/sources.list /etc/apt/sources.list.d/* 2>/dev/null)
         sudo apt-get update && sudo apt-get install devscripts equivs debhelper ninja-build
         sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
     - name: Configure
