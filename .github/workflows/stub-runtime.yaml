@@ -1,4 +1,4 @@
-name: Object check
+name: Stub runtime check
 
 on:
   push:
@@ -15,9 +15,6 @@ jobs:
   objects:
     runs-on: ubuntu-latest
     timeout-minutes: 240
-    env:
-      COCOTRON: 339543bf5ef5603955b5e78d293f370921c92cb4
-      FOUNDATION: fbf43b1e10b93982bc6028c1adf9fda8ed86bdda
     steps:
     - uses: actions/checkout@v4
     - name: Checkout submodules
@@ -26,9 +23,6 @@ jobs:
       run: |
         git remote set-url origin https://github.com/darlinghq/darling.git
         git submodule update --init --recursive --depth 1 --jobs 8
-        git -C src/external/cocotron fetch -q --depth 2 https://github.com/cristim/darling-cocotron.git "$COCOTRON"
-        git -C src/external/foundation fetch -q --depth 2 https://github.com/cristim/darling-foundation.git "$FOUNDATION"
-        test "$(git -C src/external/cocotron rev-parse "$COCOTRON^")" = "$(git rev-parse HEAD:src/external/cocotron)"
     - name: Identify LFS-backed submodule revisions
       id: lfs
       run: |
@@ -58,23 +52,22 @@ jobs:
       run: |
         cmake -G Ninja -S . -B build -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DDEBIAN_PACKAGING=ON \
           -DCOMPONENTS=stock,jsc,cli_extra,cli_dev_gui_stubs -DCMAKE_BUILD_TYPE=RelWithDebInfo "-DDARLING_ARCHS=i386;x86_64;arm64" | tail -5
-    - name: Compare
+    - name: Build the runtime for both slices
       run: |
-        r=0; mkdir logs
-        objs() { ninja -C build -t targets all | sed -nE "s#^(src/external/$1/.*\.o): .*#\1#p" > "$2.txt"; wc -l "$2.txt"; }
-        build() { xargs -a "$1.txt" ninja -C build -k 0 > "logs/$2.log" 2>&1 || echo "ninja: $2 had failures"; tail -2 "logs/$2.log"; }
-        objs cocotron co
-        build co cocotron-base
-        git -C src/external/cocotron checkout -q "$COCOTRON"
-        build co cocotron-new
-        echo "== cocotron"; python3 -I .github/objcheck.py logs/cocotron-base.log logs/cocotron-new.log || r=1
-        git -C src/external/foundation checkout -q "$FOUNDATION^2"
-        cmake build > /dev/null; objs foundation fo
-        build fo foundation-base
-        git -C src/external/foundation checkout -q "$FOUNDATION"
-        build fo foundation-new
-        echo "== foundation"; python3 -I .github/objcheck.py logs/foundation-base.log logs/foundation-new.log || r=1
-        exit $r
+        mkdir logs
+        ninja -C build -k 0 darlingstubs > logs/build.log 2>&1 || r=1
+        tail -3 logs/build.log
+        grep -nE 'darling-?stubs.*(warning|error):' logs/build.log | head -40 || true
+        find build/src/libdarlingstubs -name 'libdarlingstubs*.dylib' -exec file {} +
+        exit ${r:-0}
+    - name: Run the test on the host
+      if: always()
+      run: |
+        mkdir -p logs root/private/etc root/private/var/log/darling-stubs
+        clang -Wall -Wextra -I src/libdarlingstubs/include "-DDARLING_STUBS_ROOT=\"$PWD/root\"" \
+          tests/darling-stubs-runtime.c src/libdarlingstubs/stubs.c -o stubs-test 2>&1 | tee logs/host-build.log
+        timeout 300 ./stubs-test 2>&1 | tail -40
+        exit ${PIPESTATUS[0]}
     - uses: actions/upload-artifact@v4
       if: always()
       with:
