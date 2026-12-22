@@ -438,7 +438,7 @@ static void test_convolve(void)
 		// A NULL kernel is reported before the missing edge style, and a region that is too wide before both.
 		CHECK(vImageConvolve_ARGB8888(&src.buf, &dst.buf, NULL, 0, 0, NULL, 1, 3, 1, bg, kvImageNoFlags) == kvImageNullPointerArgument);
 		Buf wide = make(4, 1, 4, 0);
-		CHECK(vImageConvolve_ARGB8888(&src.buf, &wide.buf, NULL, 0, 0, zeroFull, 1, 3, 1, bg, kvImageNoFlags) == kvImageRoiLargerThanInputBuffer);
+		CHECK(vImageConvolve_ARGB8888(&src.buf, &wide.buf, NULL, 0, 0, NULL, 1, 3, 1, bg, kvImageNoFlags) == kvImageRoiLargerThanInputBuffer);
 		free(wide.mem);
 		// The truncated sum is rescaled first: 1 * 3 / 2 = 1, then (1 + 3 / 2) / 3 = 0 (exact rounding would give 1).
 		const int16_t ones[3] = { 1, 1, 1 };
