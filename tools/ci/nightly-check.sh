@@ -38,9 +38,16 @@ esac
 
 useradd -m tester
 chown tester /prefix
+# Darling starts without FFmpeg, so call each library from inside: the packages have to pull in the right one
+cat > /home/tester/ffmpeg.py <<'PYTHON'
+import ctypes
+for name in "avcodec", "avformat", "avutil", "swresample", "swscale":
+    print(name, getattr(ctypes.CDLL("/usr/lib/native/lib%s.dylib" % name), name + "_version")())
+PYTHON
+chmod 644 /home/tester/ffmpeg.py
 for i in 1 2; do
 	echo "-- start $i"
-	su tester -c 'DPREFIX=/prefix/p timeout 300 darling shell sh -c "sw_vers; uname -a; echo BOOTED"' 2>&1 | tee boot.log
+	su tester -c 'DPREFIX=/prefix/p timeout 300 darling shell sh -c "sw_vers; uname -a; python2.7 /Volumes/SystemRoot/home/tester/ffmpeg.py && echo BOOTED"' 2>&1 | tee boot.log
 	grep -q '^BOOTED' boot.log
 	su tester -c 'DPREFIX=/prefix/p timeout 60 darling shutdown'
 done
