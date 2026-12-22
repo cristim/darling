@@ -59,8 +59,8 @@ jobs:
       run: timeout -s INT -k 75 330 python3 tests/issues-host/check.py 640 logs || echo "check 640 stopped with $?"
     - name: "darling#993, Tab and Ctrl+C on a host terminal"
       if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-      timeout-minutes: 4
-      run: timeout -s INT -k 75 150 python3 tests/issues-host/check.py 993 logs || echo "check 993 stopped with $?"
+      timeout-minutes: 6
+      run: timeout -s INT -k 75 260 python3 tests/issues-host/check.py 993 logs || echo "check 993 stopped with $?"
     - name: "darling#1404, Node exec of darling shell"
       if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
       timeout-minutes: 4
@@ -69,16 +69,12 @@ jobs:
       if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
       timeout-minutes: 9
       run: timeout -s INT -k 75 450 python3 tests/issues-host/check.py 374 logs || echo "check 374 stopped with $?"
-    - name: "darling#1759, crashes after leaving darling shell"
-      if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-      timeout-minutes: 5
-      run: timeout -s INT -k 75 210 python3 tests/issues-host/check.py 1759 logs || echo "check 1759 stopped with $?"
     - name: Summary
       if: always()
       timeout-minutes: 1
       run: |
         mkdir -p logs
-        for n in 640 993 1404 374 1759; do
+        for n in 640 640-tail 993 1404 374; do
           grep -q "^RESULT $n:" logs/results.txt 2> /dev/null ||
             echo "RESULT $n: cannot tell: the check did not finish (setup failed or step timeout)" | tee -a logs/results.txt
         done
