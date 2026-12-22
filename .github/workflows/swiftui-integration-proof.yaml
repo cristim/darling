@@ -1,7 +1,7 @@
 name: SwiftUI integration proof
 
-# Builds SwiftUI.framework from an integration branch of OpenSwiftUI that merges the open pull requests of one author, then
-# compiles their guest programs (proof-programs/) against the module.
+# Builds SwiftUI.framework from an integration branch of OpenSwiftUI that merges the open pull requests of one author, and keeps
+# what is needed to compile programs against it.
 
 on:
   push:
@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   build-swiftui:
-    name: SwiftUI and the guest programs
+    name: SwiftUI and the compile kit
     runs-on: ubuntu-latest
     timeout-minutes: 340
     steps:
@@ -105,30 +105,22 @@ jobs:
           comm -13 exports.txt want.txt
         done
 
-    - name: Compile the guest programs
+    # What a program needs to compile against this SwiftUI: headers, module maps and modules, at the same paths.
+    - name: Pack the compile kit
       if: always()
       run: |
-        export sdk=$PWD/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk
-        test -d "$sdk"
-        mkdir -p objects
-        check() {
-          program=$1; name=$(basename "$program" .swift)
-          flags=(); ! grep -q '^@main' "$program" || flags=(-parse-as-library)
-          if swiftc -c "$program" -o "objects/$name.o" -Onone -target arm64-apple-macosx26.0 -sdk "$sdk" -module-name main -swift-version 5 \
-            "${flags[@]}" -resource-dir build/swift-resource -I build/swift-overlay-modules/arm64 \
-            -I src/external/swift/stdlib-modules -module-cache-path build/program-cache \
-            -Xcc -iframework -Xcc "$sdk/System/Library/Frameworks/CoreServices.framework/Frameworks" \
-            -Xcc -fmodule-map-file="$PWD/src/external/swift/overlays/shims/overlay-shims.modulemap" \
-            @build/src/external/swift/openswiftui-test-flags.rsp > "$name.log" 2>&1; then echo "ok: $name"
-          else { echo "FAIL: $name"; grep 'error:' "$name.log" | sort -u | head -8; } > "$name.out"; cat "$name.out"; return 1; fi
-        }
-        export -f check
-        printf '%s\0' proof-programs/*.swift | xargs -0 -P 4 -I{} bash -c 'check "$1"' _ {}
+        find Developer src basic-headers framework-include framework-private-include build \
+          \( -path '*/.git' -o -path build/program-cache -o -name '*x86_64*' \) -prune -o \
+          \( -type l -o -type f \( -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.def' -o -name '*.modulemap' \
+          -o -name '*.apinotes' -o -name '*.swiftmodule' -o -name '*.rsp' -o -name 'SDKSettings.*' \) \) -print0 > kit.list
+        tar --null -T kit.list -I 'zstd -10 -T0' -cf kit.tar.zst
+        ls -l kit.tar.zst
 
-    - name: Upload the guest programs
+    - name: Upload the compile kit
       if: always()
       uses: actions/upload-artifact@v4
       with:
-        name: programs
+        name: kit
         retention-days: 7
-        path: objects/
+        compression-level: 0
+        path: kit.tar.zst
