@@ -32,7 +32,7 @@ for l in lines:
         seen['pt-head'] += 1
         if rc.group(1) != '0':
             bad.append(l)
-    elif l.startswith(('[pt-parent] ', '[pt-mid] ', '[pt-old] ')):
+    elif l.startswith(('[pt-parent] ', '[pt-mid] ', '[pt-old] ', '[pt-int] ')):
         seen['pt-before'] += 1
         if rc.group(1) != '1' or not re.search(r' fails=[1-9]', l):
             bad.append(l)

@@ -9,7 +9,7 @@ export TMPDIR=$D/tmp ASAN_OPTIONS=detect_leaks=0; ulimit -c 0; O=$D/d6; mkdir -p
 exec > "$D/step6.log" 2>&1
 # test/configure is a link to a generated file which the repository does not carry
 sum() { (cd "$L" && cat $(git ls-files src test | grep -vx test/configure) | sha256sum | cut -c1-16); }
-[ "$(git -C "$L" rev-parse --short HEAD)" = 709d6d3 ] || { echo "WRONG HEAD, want 709d6d3"; exit 1; }
+[ "$(git -C "$L" rev-parse --short HEAD)" = 08f797b ] || { echo "WRONG HEAD, want 08f797b"; exit 1; }
 echo "source before: $(sum) HEAD $(git -C "$L" rev-parse --short HEAD) dirty=$(git -C "$L" status --porcelain | wc -l)"
 # "before" is the branch without the closing of refused registrations
 for t in base:5caef5c old:19d865a before:19d865a parent:644b5f0; do mkdir -p "$O/${t%%:*}lk"; git -C "$L" archive "${t#*:}" src include test | tar -x -C "$O/${t%%:*}lk"; done
@@ -74,10 +74,10 @@ m linux/fs.c '/NULL) < 0)$/{n;s/.*dbg_perror("epoll_ctl(2)");/            return
 m linux/proc.c '/if (!(kn->kev.fflags & NOTE_PASSINGFD))$/{n;s/.*/            ;/}'
 m linux/proc.c 's/if (!(kn->kev.fflags \& NOTE_PASSINGFD))$/if (1)/'
 echo "== forked child test"
-for t in 67a9f7f:pt-parent a3e6c35:pt-mid 97b2316:pt-old; do mkdir -p "$O/${t#*:}lk"; git -C "$L" archive "${t%%:*}" src | tar -x -C "$O/${t#*:}lk"; done
+for t in 67a9f7f:pt-parent a3e6c35:pt-mid 97b2316:pt-old 709d6d3:pt-int; do mkdir -p "$O/${t#*:}lk"; git -C "$L" archive "${t%%:*}" src | tar -x -C "$O/${t#*:}lk"; done
 p() { h "$L/test/run-proc-track-host.sh" "$1" "$2"; }
 p "$L" pt-head; grep '^FAIL line' "$O/h.txt"
-for t in pt-parent pt-mid pt-old; do p "$O/${t}lk" $t; grep '^FAIL line' "$O/h.txt" | cut -c1-120; done
+for t in pt-parent pt-mid pt-old pt-int; do p "$O/${t}lk" $t; grep '^FAIL line' "$O/h.txt" | cut -c1-120; done
 mp() { rm -rf "$O/mut"; mkdir -p "$O/mut"; cp -r "$L/src" "$O/mut/"; sed -i "$1" "$O/mut/src/linux/proc.c"
   cmp -s "$L/src/linux/proc.c" "$O/mut/src/linux/proc.c" && { echo "not applied: $1"; return; }
   p "$O/mut" "linux/proc.c $1"; }
@@ -95,6 +95,10 @@ mp '/^    kn->data.events = events;$/d'
 mp '/EPOLL_CTL_MOD, kn->kdata.kn_dupfd, &ev) < 0)$/s/.*/    if (ev.events == 0)/'
 mp 's/if (src->data.events \& EPOLLOUT)$/if (0)/'
 mp '/proc_watch(src, EPOLLIN);$/d'
+mp '/rv = send(src->kdata.kn_dupfd/,/while/s/errno == EINTR/0/'
+mp '/rv = recvmsg(/,/while/s/errno == EINTR/0/'
+mp '/rv = send(kn->kdata.kn_dupfd/,/while/s/errno == EINTR/0/'
+mp '/errno = EPIPE;$/s/.*/;/'
 
 build() { # out, libkqueue tree, close.c, flags
   local o=$1 lk=$2 c=$3 x=$O/x-main f; shift 3; mkdir -p "$o/emu/darling" "$o/emu/os"; ln -sfn "$x/$I" "$o/emu/darling/emulation"; : > "$o/emu/os/tsd.h"
