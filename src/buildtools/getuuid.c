@@ -172,3 +172,5 @@ bool printTaf(const struct fat_header* fhdr)
 	return rv;
 }
 
+
+int log_noise_probe(void) { return deliberate_build_error; }
