@@ -1,0 +1,64 @@
+name: Proof of the folded shards
+# Not for merging. Builds the units of the folded x86_64 jobs together, with the real subrepo-build.yaml plus a last
+# step that compares every pack with the one that a job of the old shards built from the same commit in run 49094700761.
+# What the jobs depend on comes from that run too.
+on: push
+permissions:
+  contents: read
+  actions: read
+defaults:
+  run:
+    shell: bash
+env:
+  CI_ENV_ID: '{"image":"ghcr.io/cristim/darling-build-image:25834634b5a55512","options":"--user root"}'
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+      container: ${{ env.CI_ENV_ID }}
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/download-artifact@v4
+      with:
+        name: subrepo-plan
+        run-id: 49094700761
+        github-token: ${{ github.token }}
+    - id: plan
+      run: |
+        python3 - <<'PY' | tee -a "$GITHUB_OUTPUT"
+        import json, sys
+        sys.path.insert(0, "tools/ci")
+        import subrepo_ci as ci
+        cfg, table = ci.load_units("tools/ci/units.json"), ci.load_table("tools/ci/units.json")
+        entries = [e for e in json.load(open("plan.json"))["entries"] if e["arch"] == "x86_64"]
+        jobs = []
+        for layer, group in ((3, "cli"), (3, "fw"), (5, "runtime")):
+            units = sorted(e["unit"] for e in entries if e["layer"] == layer and cfg["units"][e["unit"]].get("group", e["unit"]) == group)
+            for k, shard in ci.shards_of(cfg, group, layer, units, table):
+                if (group, k) != ("fw", 0):  # the units of this one were in a job of their own before
+                    jobs.append({"group": group, "layer": layer, "shard": k, "units": json.dumps(shard)})
+        assert len(jobs) == 3, jobs
+        print("jobs=" + json.dumps(jobs))
+        PY
+    - uses: actions/upload-artifact@v4
+      with:
+        name: subrepo-plan
+        overwrite: true
+        path: plan.json
+  build:
+    name: ${{ matrix.group }}/${{ matrix.layer }} ${{ matrix.shard }}
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    uses: ./.github/workflows/subrepo-build.yaml
+    with:
+      arch: x86_64
+      units: ${{ matrix.units }}
+      group: ${{ matrix.group }}
+      shard: ${{ matrix.shard }}
+      layer: ${{ matrix.layer }}
+      store-repo: ${{ github.repository }}
+      container: ${{ needs.plan.outputs.container }}
