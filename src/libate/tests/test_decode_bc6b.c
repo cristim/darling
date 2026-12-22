@@ -1,11 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* BC6H and BC6U two-region blocks (modes 0, 1, 2, 6, 10, 14, 18, 22, 26, 30), built by hand from the
- * Khronos Data Format Specification 1.4 section 20.2. A block is packed field by field from the
+/* BC6H and BC6U two-region blocks (modes 0, 1, 2, 6, 10, 14, 18, 22, 26, 30). The vectors are
+ * generated from the tables of the Khronos Data Format Specification 1.4 section 20.2 by a script
+ * that is independent of the decoder's output. A block is packed field by field from the
  * Table 135 layout strings below (parsed here, independently of the decoder's tables). Each expected
  * half float is the result of the section's pseudocode (offset from E0 and wrap at EPB bits,
  * unquantize, Equation 2 with the 3 bit weights of Table 132, final unquantization), derived in the
  * comment above its case and compared exactly. Table 127 (partitions) and Table 131 (anchors) are
- * spot-checked below, and 100000 random blocks run under ASan and UBSan. */
+ * spot-checked below, and 100000 random blocks are decoded (under ASan and UBSan only in a manual
+ * sanitizer build: the CMake target sets no such flags). */
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -336,7 +338,7 @@ static const struct tcase tcases[] = {
 	  {0x994C, 0x6DF4, 0x994C, 0x6CFC, 0xDB18, 0x4D0D, 0x6CFC, 0x6CFC, 0x0B41, 0x6CFC, 0x6CFC, 0x6CFC, 0x6CFC, 0x6CFC, 0x6CFC, 0x6CFC},
 	  {0x7BFF, 0x7BFF, 0x7BFF, 0xE064, 0x7BFF, 0x7BFF, 0xE064, 0xE411, 0x7BFF, 0xEF83, 0xEF83, 0xE7BF, 0xEF83, 0xF330, 0xE411, 0xF6DE},
 	 }},
-	/* Mode 30 unsigned, partition 16 (anchor 15). Stored: E0 = (62, 63, 0); the other three are raw %d bit values
+	/* Mode 30 unsigned, partition 16 (anchor 15). Stored: E0 = (62, 63, 0); the other three are raw 6 bit values
 	 * Endpoints after the offset and wrap, per channel E0..E3: R [62, 3, 53, 8], G [63, 63, 40, 47], B [0, 0, 27, 10].
 	 * Unquantized (EPB 6): R [64000, 3584, 54784, 8704], G [65535, 65535, 41472, 48640], B [0, 0, 28160, 10752]. */
 	{30, false, 16, 15,
@@ -347,7 +349,7 @@ static const struct tcase tcases[] = {
 	  {0x7BFF, 0x7BFF, 0x7BFF, 0x7BFF, 0x5430, 0x7BFF, 0x7BFF, 0x7BFF, 0x5248, 0x5248, 0x564F, 0x7BFF, 0x4E78, 0x564F, 0x5837, 0x5060},
 	  {0x0000, 0x0000, 0x0000, 0x0000, 0x2762, 0x0000, 0x0000, 0x0000, 0x2C04, 0x2C04, 0x223D, 0x0000, 0x3548, 0x223D, 0x1D9B, 0x30A6},
 	 }},
-	/* Mode 30 signed, partition 23 (anchor 15). Stored: E0 = (62, 63, 0); the other three are raw %d bit values
+	/* Mode 30 signed, partition 23 (anchor 15). Stored: E0 = (62, 63, 0); the other three are raw 6 bit values
 	 * Endpoints after the offset and wrap, per channel E0..E3: R [-2, -1, -29, 20], G [-1, -1, -3, -8], B [0, 0, 22, 11].
 	 * Unquantized (EPB 6): R [-2560, -1536, -30208, 20992], G [-1536, -1536, -3584, -8704], B [0, 0, 23040, 11776]. */
 	{30, true, 23, 15,
