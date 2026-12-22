@@ -1,0 +1,141 @@
+name: Host tests launcher
+
+# Before and after of the launcher's terminal forwarding on the newest nightly: only the launcher is
+# built, with the host compiler, and put in place of the installed one.
+on:
+  push:
+    branches: [ci-proof/host-tests-launcher]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  BASE: a2a0f282c18356739638c106a6b38b3935655b41
+
+jobs:
+  launcher:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - { cpu: x86_64, os: ubuntu-24.04 }
+        - { cpu: arm64, os: ubuntu-24.04-arm }
+    name: launcher ${{ matrix.cpu }}
+    runs-on: ${{ matrix.os }}
+    container:
+      image: ubuntu:26.04
+      options: --privileged
+      volumes: [ "/mnt/prefix:/prefix" ]
+    timeout-minutes: 40
+    steps:
+    - name: Install git and the compiler
+      timeout-minutes: 4
+      run: |
+        export DEBIAN_FRONTEND=noninteractive
+        apt-get update -q
+        apt-get install -yq --no-install-recommends ca-certificates curl jq git gcc libc6-dev python3 > /dev/null
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+        sparse-checkout: |
+          src/startup
+          src/shellspawn
+          src/include
+          tests/launcher
+          tests/issues-host
+    - uses: actions/checkout@v4
+      with:
+        repository: darlinghq/darling
+        ref: ${{ env.BASE }}
+        path: base
+        persist-credentials: false
+        sparse-checkout: |
+          src/startup
+          src/shellspawn
+          src/include
+    # the guest-test tool, which downloads, verifies and installs the newest nightly
+    - uses: actions/checkout@v4
+      with:
+        repository: cristim/darling-shared_github_actions
+        ref: 4523403d7f767a23af4c92998da3fa32140d8a7a
+        path: tool
+        persist-credentials: false
+    - name: Host test of the forwarding loop, before, after and with each fix taken out
+      timeout-minutes: 8
+      run: |
+        mkdir -p logs
+        for v in before after; do
+          src=src
+          [[ $v == after ]] || src=base/src
+          rc=0
+          timeout 240 python3 tests/launcher/shell-loop.py "$src/startup/darling.c" > "logs/shell-loop-$v.log" 2>&1 || rc=$?
+          { echo "### shell-loop.py, $v (exit $rc)"; sed 's/^/- /' "logs/shell-loop-$v.log"; } | tee -a "$GITHUB_STEP_SUMMARY"
+        done
+        for m in $(python3 tests/issues-host/mutate.py "$PWD/mutants" "$PWD"); do
+          rc=0
+          timeout 240 python3 tests/launcher/shell-loop.py "mutants/$m/src/startup/darling.c" > "logs/mutant-$m.log" 2>&1 || rc=$?
+          { echo "- mutant $m: exit $rc ($([[ $rc == 0 ]] && echo SURVIVED || echo caught)): $(grep ^FAIL "logs/mutant-$m.log" | tr '\n' ' ')"; } |
+            tee -a "$GITHUB_STEP_SUMMARY"
+        done
+    - name: Install the newest nightly and build both launchers
+      id: setup
+      timeout-minutes: 8
+      run: |
+        ulimit -c 0
+        mkdir -p build
+        : > build/sonames
+        bash tool/prepare.sh nightly build
+        bash tool/run.sh setup build
+        apt-get install -yq --no-install-recommends nodejs > /dev/null
+        for v in before after; do
+          src=$PWD/src
+          [[ $v == after ]] || src=$PWD/base/src
+          mkdir -p "build/$v"
+          sed -e 's|\${CMAKE_INSTALL_PREFIX}|/opt/darling|g' -e 's|\${CMAKE_INSTALL_LIBDIR}|lib|g' -e 's|@[A-Z_]*@||g' \
+              -e 's|^#cmakedefine \(.*\)|/* #undef \1 */|' "$src/include/darling-config.h.in" > "build/$v/darling-config.h"
+          sources=()
+          for f in darling launcher-env launcher-hostlink launcher-ids launcher-locale launcher-marker launcher-mode \
+              launcher-openargs launcher-prefix launcher-pulse launcher-server launcher-status launcher-tmp launcher-path \
+              launcher-workdir muvm-trampoline; do
+            sources+=("$src/startup/$f.c")
+          done
+          gcc -std=gnu11 -O2 -D_GNU_SOURCE -DMLDR_BUILD '-DINSTALL_PREFIX="/opt/darling"' "-Ibuild/$v" "-I$src/startup" \
+              "${sources[@]}" -o "build/$v/darling" -lutil
+        done
+        echo "nightly: $(cat build/nightly), launchers built from $BASE and $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+    - name: "Before: terminal output of darling shell"
+      if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+      timeout-minutes: 7
+      run: |
+        install -o root -g root -m 4755 build/before/darling /opt/darling/bin/darling
+        timeout -s INT -k 75 330 python3 tests/issues-host/check.py 640 logs/before || echo "stopped with $?"
+    - name: "After: terminal output of darling shell"
+      if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+      timeout-minutes: 7
+      run: |
+        install -o root -g root -m 4755 build/after/darling /opt/darling/bin/darling
+        timeout -s INT -k 75 330 python3 tests/issues-host/check.py 640 logs/after || echo "stopped with $?"
+    - name: "After: Tab and Ctrl+C, and exec with pipes"
+      if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+      timeout-minutes: 8
+      run: |
+        timeout -s INT -k 30 240 python3 tests/issues-host/check.py 993 logs/after || echo "stopped with $?"
+        timeout -s INT -k 30 150 python3 tests/issues-host/check.py 1404 logs/after || echo "stopped with $?"
+    - name: Summary
+      if: always()
+      timeout-minutes: 1
+      run: |
+        for v in before after; do
+          echo "### $v"
+          sed 's/^/- /' "logs/$v/results.txt" 2> /dev/null || echo "no results"
+        done >> "$GITHUB_STEP_SUMMARY"
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: launcher-logs-${{ matrix.cpu }}
+        path: logs/
+        retention-days: 14
