@@ -117,8 +117,10 @@ mount_arm() { # <arm> <server: nightly|new> <launchctl: nightly|new>
 	run=$prefix/private/var/run tmp=$prefix/private/tmp
 	mkdir -p "$logs/$arm"
 	# into the existing files, which keep their owner and mode
-	cp "$bins/darlingserver.$2" "$root/bin/darlingserver"
-	cp "$bins/launchctl.$3" "$libexec/bin/launchctl"
+	if ! cp "$bins/darlingserver.$2" "$root/bin/darlingserver" || ! cp "$bins/launchctl.$3" "$libexec/bin/launchctl"; then
+		none "a program could not be replaced"
+		return
+	fi
 
 	if ! guest 600 shell /usr/bin/true > "$logs/$arm/first.log" 2>&1; then
 		none "the first boot failed"
@@ -145,7 +147,8 @@ mount_arm() { # <arm> <server: nightly|new> <launchctl: nightly|new>
 	else
 		mounted_boot "$2"
 	fi
-	umount "$run/mounted" "$tmp/mounted"
+	# a busy mount must not end the script before the report; nothing is deleted below it
+	umount "$run/mounted" "$tmp/mounted" || umount -l "$run/mounted" "$tmp/mounted" || :
 }
 
 expected() {
