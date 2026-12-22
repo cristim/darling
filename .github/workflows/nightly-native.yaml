@@ -4,6 +4,7 @@ name: Darling nightly native
 # distribution that gets packages. Reusable.
 
 on:
+  push: { branches: [ci-proof/nightly-native] }
   workflow_call:
   workflow_dispatch:
 
@@ -22,7 +23,7 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 2
       matrix:
         runner: [ubuntu-latest, ubuntu-24.04-arm]
         distro:
