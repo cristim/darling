@@ -67,7 +67,7 @@ int main(void)
 		kr = task_info(mach_task_self(), TASK_VM_INFO, (task_info_t) big, &c2);
 		printf("oversized count: kr=%d count_out=%u\n", kr, c2);
 		CHECK(kr == KERN_SUCCESS);
-		CHECK(c2 == TASK_VM_INFO_COUNT);
+		CHECK(c2 == TASK_VM_INFO_REV5_COUNT); // the newest revision darlingserver fills
 	}
 
 	snap("baseline", &a);

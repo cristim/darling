@@ -38,7 +38,9 @@ jobs:
       run: |
         cd ../b
         while sleep 300; do date; tail -1 ../build.log | cut -c1-200; df -h / | tail -1; done &
-        ninja -k 0 > ../build.log 2>&1 || true
+        rc=0; ninja -k 0 > ../build.log 2>&1 || rc=$?
+        echo "ninja exit $rc" | tee -a ../build.log
+        ninja -n -d explain 2>&1 | head -40 | cut -c1-300 | tee -a ../build.log
         kill %1
         tail -3 ../build.log
     - name: Errors
