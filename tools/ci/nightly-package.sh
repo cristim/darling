@@ -29,7 +29,10 @@ arch | archarm)
 	pacman_sync base-devel python cmake clang lld
 	useradd -m builder
 	chown -R builder . "$work/out"
-	su builder -c "cd arch && DARLING_PREBUILT_TREES='$work/trees' DARLING_COMMIT_DATE='$DATE' PKGDEST='$work/out' makepkg"
+	cd arch
+	# makepkg refuses to run as root, but a few files of the guest system are readable by root only
+	HOME=/home/builder DARLING_PREBUILT_TREES=$work/trees DARLING_COMMIT_DATE=$DATE PKGDEST=$work/out \
+		setpriv --reuid=builder --regid=builder --init-groups --inh-caps=+dac_override --ambient-caps=+dac_override makepkg
 	;;
 *) echo "unsupported distribution: $ID" >&2; exit 1 ;;
 esac
