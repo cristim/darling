@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* dtc_astc_decode_block_hdr: hand-computed blocks (spec 23.18, 23.22). */
+/* dtc_astc_decode_block_hdr: hand-computed blocks (spec 23.18, 23.22), then the
+ * astcenc black box vectors in tests/vectors-hdr compared bit-exactly, every
+ * texel and component, with the half floats astcenc's -dh wrote. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -285,6 +287,131 @@ static void test_error_and_args(void)
 	CHECK_EQ(dtc_astc_decode_block_hdr(blk, 5, 6, o, NULL), DTC_E_ARG);
 }
 
+static uint8_t *slurp(const char *path, size_t *len)
+{
+	FILE *f = fopen(path, "rb");
+	uint8_t *buf = NULL;
+	long n;
+
+	if (!f)
+		return NULL;
+	fseek(f, 0, SEEK_END);
+	n = ftell(f);
+	fseek(f, 0, SEEK_SET);
+	buf = malloc((size_t)n + 1);
+	if (buf && fread(buf, 1, (size_t)n, f) != (size_t)n) {
+		free(buf);
+		buf = NULL;
+	}
+	fclose(f);
+	*len = (size_t)n;
+	return buf;
+}
+
+typedef struct tally {
+	uint32_t blocks, void_blocks, void_nonzero, texels, bad_texels;
+	uint32_t bad_blocks, err_blocks;
+} tally;
+
+static void check_block(const uint8_t *blk, const uint16_t *img, uint32_t iw,
+			uint32_t bx, uint32_t by, uint32_t bw, uint32_t bh,
+			tally *t)
+{
+	uint16_t o[144 * 4];
+	uint32_t x, y, k, bad = 0;
+	int err = 0;
+
+	CHECK_EQ(dtc_astc_decode_block_hdr(blk, bw, bh, o, &err), DTC_OK);
+	t->blocks++;
+	t->err_blocks += (uint32_t)err;
+	if (blk[0] == 0xFC && (blk[1] & 3) == 3) {	/* void-extent, D = 1 */
+		t->void_blocks++;
+		for (k = 8; k < 14 && !blk[k]; k++)
+			;
+		t->void_nonzero += k < 14;
+	}
+	for (y = 0; y < bh; y++)
+		for (x = 0; x < bw; x++) {
+			const uint16_t *px =
+				img + 4 * ((by * bh + y) * iw + bx * bw + x);
+
+			t->texels++;
+			for (k = 0; k < 4; k++)
+				if (o[4 * (y * bw + x) + k] != px[k])
+					break;
+			bad += k != 4;
+		}
+	t->bad_texels += bad;
+	t->bad_blocks += bad != 0;
+}
+
+static int run_vector(const char *dir, const char *name, uint32_t bw,
+		      uint32_t bh, uint32_t iw, uint32_t ih, tally *t)
+{
+	char path[512];
+	uint8_t *astc;
+	uint16_t *img;
+	size_t alen, ilen, n, i;
+
+	snprintf(path, sizeof(path), "%s/%s.astc", dir, name);
+	astc = slurp(path, &alen);
+	snprintf(path, sizeof(path), "%s/%s.f16", dir, name);
+	img = (uint16_t *)slurp(path, &ilen);
+	if (!astc || !img || ilen != (size_t)iw * ih * 8 || alen < 16) {
+		printf("FAIL cannot read %s\n", name);
+		free(astc);
+		free(img);
+		return 1;
+	}
+	n = (size_t)(iw / bw) * (ih / bh);
+	CHECK_EQ(alen, 16 + 16 * n);
+	for (i = 0; i < n && alen == 16 + 16 * n; i++)
+		check_block(astc + 16 + 16 * i, img, iw, (uint32_t)(i % (iw / bw)),
+			    (uint32_t)(i / (iw / bw)), bw, bh, t);
+	free(astc);
+	free(img);
+	return 0;
+}
+
+static void test_vectors(void)
+{
+	const char *dir = getenv("DTC_HDR_VECTOR_DIR");
+	char path[512], line[512], name[128], prof[16], preset[32];
+	unsigned bw, bh, iw, ih;
+	tally t;
+	FILE *f;
+	uint32_t vectors = 0;
+
+	if (!dir)
+		dir = "tests/vectors-hdr";
+	memset(&t, 0, sizeof(t));
+	snprintf(path, sizeof(path), "%s/vectors.tsv", dir);
+	f = fopen(path, "r");
+	if (!f) {
+		printf("FAIL cannot open %s\n", path);
+		check_failures++;
+		return;
+	}
+	if (!fgets(line, sizeof(line), f))
+		line[0] = 0;
+	while (fgets(line, sizeof(line), f)) {
+		if (sscanf(line, "%127s %ux%u %u %u %15s %31s", name, &bw, &bh,
+			   &iw, &ih, prof, preset) != 7)
+			continue;
+		check_failures += run_vector(dir, name, bw, bh, iw, ih, &t);
+		vectors++;
+	}
+	fclose(f);
+	printf("%u vectors, %u blocks (%u void-extent, %u of them with a non-zero colour), %u texels, %u wrong in %u blocks, %u error blocks\n",
+	       vectors, t.blocks, t.void_blocks, t.void_nonzero, t.texels,
+	       t.bad_texels, t.bad_blocks, t.err_blocks);
+	CHECK(vectors >= 20);
+	CHECK_EQ(t.bad_texels, 0);
+	CHECK_EQ(t.err_blocks, 0);
+	CHECK(t.void_blocks >= 60);
+	CHECK(t.void_nonzero >= 40);
+}
+
 int main(void)
 {
 	test_ldr_void();
@@ -294,5 +421,6 @@ int main(void)
 	test_ldr_block();
 	test_mixed_partitions();
 	test_error_and_args();
+	test_vectors();
 	CHECK_DONE();
 }

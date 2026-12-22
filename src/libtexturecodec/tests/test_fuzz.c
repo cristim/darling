@@ -42,8 +42,10 @@ static void one_block(const uint8_t *src, uint32_t bw, uint32_t bh, int srgb)
 	size_t bytes = (size_t)bw * bh * 4;
 	uint8_t *blk = malloc(16), *a = malloc(bytes), *b = malloc(bytes);
 	uint8_t *c = malloc(bytes);
+	uint16_t *h = malloc(bytes * 2);
 	dtc_decode_report rep;
-	int e1 = -1, e2 = -1;
+	size_t i;
+	int e1 = -1, e2 = -1, e3 = -1;
 
 	memcpy(blk, src, 16);
 	CHECK_EQ(dtc_astc_decode_block(blk, bw, bh, srgb, a, &e1), DTC_OK);
@@ -54,6 +56,12 @@ static void one_block(const uint8_t *src, uint32_t bw, uint32_t bh, int srgb)
 		 DTC_OK);
 	CHECK(!memcmp(a, c, bytes));
 	CHECK_EQ(rep.error_blocks, (uint64_t)e1);
+	/* HDR operation mode: no Inf or NaN comes out, whatever the block holds */
+	CHECK_EQ(dtc_astc_decode_block_hdr(blk, bw, bh, h, &e3), DTC_OK);
+	CHECK(e3 == 0 || e3 == 1);
+	for (i = 0; i < bytes; i++)
+		CHECK((h[i] & 0x7C00) != 0x7C00);
+	free(h);
 	free(blk);
 	free(a);
 	free(b);
