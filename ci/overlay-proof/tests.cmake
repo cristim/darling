@@ -21,6 +21,7 @@ function(overlay_proof_tests)
 	# <test file under overlays/tests>:<overlay it covers>
 	foreach(entry avfoundation:AVFoundation cloudkit:CloudKit contacts:Contacts corelocation:CoreLocation
 			cryptotokenkit:CryptoTokenKit glkit:GLKit mapkit:MapKit metalkit:MetalKit opencl:OpenCL photos:Photos
+			safariservices:SafariServices
 			spritekit:SpriteKit vision:Vision scenekit:SceneKit scenekit_geometry:SceneKit
 			scenekit_bounding_volume:SceneKit network_establishment_report:Network
 			network_data_transfer_report:Network)

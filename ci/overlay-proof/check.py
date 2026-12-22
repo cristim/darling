@@ -16,10 +16,11 @@ import sys
 import tempfile
 
 SOURCE = ["AVFoundation", "CloudKit", "Contacts", "CoreLocation", "CryptoTokenKit", "GLKit", "MapKit", "MetalKit",
-          "OpenCL", "Photos", "SceneKit", "SpriteKit", "Vision"]
+          "OpenCL", "Photos", "SafariServices",
+          "SceneKit", "SpriteKit", "Vision"]
 MARKERS = ["CoreImage", "GameplayKit", "Intents", "Metal", "ModelIO"]
-# No source yet: it stays the x86_64 prebuilt in every configuration, so it has no arm64 slice. Known exception.
-PREBUILT = ["SafariServices"]
+# Overlays with no source stay the x86_64 prebuilt in every configuration, with no arm64 slice. None is left.
+PREBUILT = []
 # SceneKit (darling-swift#214) has no export list.
 NO_EXPORT_LIST = ["SceneKit"]
 

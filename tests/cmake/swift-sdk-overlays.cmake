@@ -15,7 +15,8 @@ get_filename_component(work swift-sdk-overlays-test ABSOLUTE)
 file(REMOVE_RECURSE "${work}")
 file(WRITE "${work}/block.cmake" "${block}")
 
-set(all CoreLocation CloudKit CryptoTokenKit Contacts GLKit AVFoundation SpriteKit OpenCL Photos Vision MapKit MetalKit)
+set(all CoreLocation CloudKit CryptoTokenKit Contacts GLKit AVFoundation SpriteKit OpenCL Photos Vision MapKit MetalKit
+	SafariServices)
 set(without_contacts ${all})
 list(REMOVE_ITEM without_contacts Contacts)
 
@@ -71,7 +72,7 @@ endfunction()
 
 check_component(cli "CoreLocation;CloudKit;CryptoTokenKit")
 check_component(dev_gui_common "CoreLocation;CloudKit;CryptoTokenKit")
-check_component(dev_gui_stubs_common "Contacts;GLKit;AVFoundation;SpriteKit")
+check_component(dev_gui_stubs_common "Contacts;GLKit;AVFoundation;SpriteKit;SafariServices")
 check_component(gui "OpenCL")
 check_component(gui_stubs "Photos;Vision;MapKit")
 

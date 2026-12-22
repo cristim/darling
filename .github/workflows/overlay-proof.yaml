@@ -123,7 +123,7 @@ jobs:
         # For running the tests in a guest: the test programs and the Darling libraries this branch changes.
         mkdir -p dist/tests dist/frameworks
         find build -maxdepth 3 -type f -name 'overlay_test_*' ! -name '*.o' ! -path '*/CMakeFiles/*' -exec cp {} dist/tests/ \;
-        for f in src/frameworks/{AVFAudio,AVFoundation,CloudKit,CoreLocation,GLKit,MapKit,ModelIO,Photos,SceneKit,SpriteKit}/ \
+        for f in src/frameworks/{AVFAudio,AVFoundation,CloudKit,CoreLocation,GLKit,MapKit,ModelIO,Photos,SafariServices,SceneKit,SpriteKit}/ \
             src/external/metal/ src/external/libnetwork/; do
           find "build/$f" -type f \( -name "$(basename $f)" -o -name Metal -o -name MetalKit -o -name 'libnetwork.dylib' \) \
             ! -path '*/CMakeFiles/*' -exec cp {} dist/frameworks/ \; 2>/dev/null || true
