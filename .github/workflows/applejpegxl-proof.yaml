@@ -1,0 +1,92 @@
+name: AppleJPEGXL proof
+
+on:
+  push:
+    branches: [ci-proof/applejpegxl]
+
+permissions:
+  contents: read
+
+jobs:
+  framework:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      HEAD_SHA: 2969326282c2501c58e0337b1ec221325f05601d
+      F: src/private-frameworks/AppleJPEGXL
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - name: Checkout the commit under test and its submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git fetch -q --depth 1 origin "$HEAD_SHA"
+        git checkout -q "$HEAD_SHA"
+        fork=$(git remote get-url origin)
+        git remote set-url origin https://github.com/darlinghq/darling.git
+        git submodule update --init --recursive --depth 1 --jobs 8
+        git remote set-url origin "$fork"
+    - name: Fetch libjxl, highway and skcms from upstream at the pinned commits
+      run: |
+        # no submodules or scripts of theirs; the only build file read is libjxl's list of sources, lib/jxl_lists.cmake
+        get() { # DIR URL COMMIT
+          git init -q "src/external/$1"
+          git -C "src/external/$1" fetch -q --depth 1 "$2" "$3"
+          git -C "src/external/$1" checkout -q --detach FETCH_HEAD
+          test "$(git -C "src/external/$1" rev-parse HEAD)" = "$3"
+        }
+        get libjxl https://github.com/libjxl/libjxl.git 5a7da83447212fe4900fc29ce97430b881caa67e
+        get highway https://github.com/google/highway.git 457c891775a7397bdb0376bb1031e6e027af1c48
+        get skcms https://skia.googlesource.com/skcms 96d9171c94b937a1b5f0293de7309ac16311b722
+    - name: Install dependencies
+      run: |
+        sudo rm -rf /usr/share/dotnet
+        sudo apt-get update && sudo apt-get install devscripts equivs debhelper ninja-build llvm
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+    - name: Configure
+      run: |
+        set -o pipefail
+        mkdir -p logs
+        # nothing is installed here, so the LFS files (metered download) may stay pointers
+        sed -i 's/message(FATAL_ERROR/message(WARNING/' src/external/swift/prebuilt_install.cmake
+        cmake -G Ninja -S . -B build -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DDEBIAN_PACKAGING=ON \
+          -DCOMPONENTS=stock,jsc,cli_extra,cli_dev_gui_stubs -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+          "-DDARLING_ARCHS=i386;x86_64;arm64" 2>&1 | tee logs/cmake.log | tail -20
+    - name: Compile the AppleJPEGXL objects (x86_64 and arm64)
+      run: |
+        ninja -C build -t targets all | sed -nE "s#^($F/.*\.o): .*#\1#p" > objs.txt
+        echo "$(wc -l < objs.txt) objects"
+        # 138 of libjxl, 5 of highway, 2 of skcms, 35 of brotli
+        test "$(wc -l < objs.txt)" -eq 180
+        r=0; xargs -a objs.txt ninja -C build -k 0 > logs/objects.log 2>&1 || r=$?
+        echo "errors: $(grep -c 'error:' logs/objects.log || true), warnings: $(grep -c 'warning:' logs/objects.log || true)"
+        grep -E 'error:|warning:|^FAILED' logs/objects.log | sort | uniq -c | sort -rn | head -200 || true
+        [ "$r" -eq 0 ] || tail -50 logs/objects.log
+        exit "$r"
+    - name: Syntax check the test
+      run: |
+        clang -target x86_64-apple-macos11 -isysroot "$PWD/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk" \
+          -fsyntax-only -Wall -I $F/include -I src/external/libjxl/lib/include tests/src/applejpegxl_roundtrip.c
+    - name: Link the dylib and compare its exports
+      run: |
+        r=0; ninja -C build -k 0 AppleJPEGXL > logs/link.log 2>&1 || r=$?
+        grep -E 'error:|warning:|^FAILED|Undefined|referenced from|^  "' logs/link.log | head -200 || true
+        [ "$r" -eq 0 ] || { tail -50 logs/link.log; exit "$r"; }
+        lib=build/$F/AppleJPEGXL
+        file "$lib"
+        ! file "$lib" | grep -q i386
+        sed '/^$/d' $F/AppleJPEGXL.exp | LC_ALL=C sort > logs/want.txt
+        test "$(wc -l < logs/want.txt)" -eq 115
+        for arch in x86_64 arm64; do
+          llvm-nm --arch=$arch -gUj "$lib" | grep '^_' | LC_ALL=C sort > "logs/exports-$arch.txt"
+          echo "== $arch: $(wc -l < "logs/exports-$arch.txt") exports"
+          diff logs/want.txt "logs/exports-$arch.txt" || r=1
+        done
+        exit "$r"
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: logs
+        path: logs/
