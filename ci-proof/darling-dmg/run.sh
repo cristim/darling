@@ -7,8 +7,8 @@ need git g++ cmake ctest python3 pkg-config curl
 versions
 repo "$GITHUB_REPOSITORY_OWNER" darling-dmg
 case ${STAGE:?} in
-	first) base=585da3036bbb46dabcfe3cd06971461440b5561a fix=9ddd72d8f29058f8a67470d6ae2e19ae4a3704df ;;
-	second) base=9ddd72d8f29058f8a67470d6ae2e19ae4a3704df fix=64ad8a24c79625deadbc2275d775eaf581941bf4 ;;
+	first) base=585da3036bbb46dabcfe3cd06971461440b5561a fix=7438131886ee14fea3fd6e31c9d13a5ccdb066ff ;;
+	second) base=7438131886ee14fea3fd6e31c9d13a5ccdb066ff fix=e3d0688a37c042d95dfde462f69b54c5582cfd50 ;;
 	*) echo "unknown STAGE $STAGE"; exit 1 ;;
 esac
 tree darling-dmg $base base
@@ -29,15 +29,15 @@ compile() { cmake --build "$1" -j4 "${@:2}" > "$1.build.log" 2>&1 || { grep -m20
 
 # old: the base already gets these right. new: it gets them wrong with any build. sanitizer: it
 # reads past a node, which only the sanitizer is sure to see. either: reported only.
-sound="node-size-512 node-size-4096 node-size-32768 sound-records catalog-sound attribute-sound extent-sound attribute-other-file extent-other-file"
+sound="node-size-512 node-size-4096 node-size-32768 sound-records catalog-sound attribute-sound extent-sound attribute-other-file extent-other-file extent-other-file-index"
 unsound="node-size-0 node-size-8 node-size-256 node-size-1000 node-size-1023 node-size-1536 node-size-49152 record-count empty-index-node record-offset record-offset-at-end key-length child-number far-node child-past-tree catalog-name attribute-name attribute-name-lookup attribute-index-name"
 keys="catalog-key-at-end extent-key-at-end attribute-key-length attribute-key-at-end"
 others="catalog-other-parent-name catalog-other-parent-list"
 if [ $STAGE = first ]; then
 	old=$sound new=$unsound sanitizer=$keys either=$others
 else
-	old="$sound $unsound $keys $others tree-depth-32" either=""
-	new="tree-depth-33 index-cycle catalog-record-type catalog-folder-cut catalog-file-cut extent-record-cut"
+	old="$sound $unsound $keys $others tree-depth-low tree-depth-high" either=""
+	new="index-cycle catalog-record-type catalog-folder-cut catalog-file-cut extent-record-cut"
 	sanitizer="catalog-folder-at-end"
 fi
 
@@ -104,6 +104,7 @@ if [ $STAGE = first ]; then
 	job mutation-size-power-of-two mutate $tree ' || (nodeSize & (nodeSize - 1))' ''
 	job mutation-offset-64bit mutate $node 'uint64_t(nodeSize)*nodeIndex);' 'nodeSize*nodeIndex);'
 	job mutation-record-index mutate $node 'if (recordIndex >= recordCount())' 'if (false)'
+	job mutation-wildcard-fixed-key mutate $node 'm_fixedKeys ? m_node->getFixedKey<KeyType>(m_index) : ' ''
 	job mutation-offset-table mutate $node 'checkInNode((recordIndex + 1) * sizeof(uint16_t));' ''
 	job mutation-fixed-key mutate $node 'checkInNode(recordOffset + 14);' ''
 	job mutation-key-length mutate $node 'checkInNode(recordOffset + sizeof(uint16_t) + be(keyLength));' ''
@@ -118,12 +119,12 @@ if [ $STAGE = first ]; then
 	job mutation-extent-file-first mutate $extent 'leaf.getFixedKey<HFSPlusExtentKey>(i)' 'leaf.getRecordKey<HFSPlusExtentKey>(i)'
 else
 	job mutation-data-size mutate $node 'checkInNode(data - descPtr() + size);' 'checkInNode(data - descPtr());'
-	job mutation-child-number mutate $node 'getRecordData<char>(recordIndex, sizeof(child))' 'getRecordData<char>(recordIndex)'
-	job mutation-depth-limit mutate $tree 'if (be(m_header.treeDepth) > 32)' 'if (false)'
+	job mutation-child-number mutate $node 'getRecordData<char>(recordIndex, sizeof(child))' 'getRecordData<char>(recordIndex, 0)'
+	job mutation-header-depth mutate $tree 'comp, wildcard, 32);' 'comp, wildcard, be(m_header.treeDepth));'
 	job mutation-descent mutate $tree 'if (levels < 2)' 'if (false)'
-	job mutation-catalog-record-type mutate $catalog '(i, sizeof(RecordType))' '(i)'
+	job mutation-catalog-record-type mutate $catalog '(i, sizeof(RecordType))' '(i, 0)'
 	job mutation-catalog-folder-size mutate $catalog '? sizeof(HFSPlusCatalogFolder)' '? sizeof(HFSPlusCatalogFile)'
-	job mutation-extent-size mutate $extent '(i, 8 * sizeof(HFSPlusExtentDescriptor))' '(i)'
+	job mutation-extent-size mutate $extent '(i, 8 * sizeof(HFSPlusExtentDescriptor))' '(i, 0)'
 fi
 
 # The darling#960 image: read every file before and after.

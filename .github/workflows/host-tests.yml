@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-26.04, ubuntu-26.04-arm]
-        stage: [attr-name]
+        stage: [first, second]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
