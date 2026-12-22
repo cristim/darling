@@ -1,0 +1,147 @@
+name: darlingserver guest proof
+
+# CI proof branch only, not for upstream. Builds darlingserver (main + #276 + #287), mldr, dyld,
+# libsystem_kernel and dserverdbg from the newest nightly's source, then runs ci-proof/server-guest.sh
+# in that nightly, in the container darlinghq's guest-test tool uses.
+
+on:
+  push:
+    branches: [ ci-proof/server-guest ]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # main + #276 (987b959) + #287 (6c0e7e1), branch ci-proof/server-guest of the darlingserver fork
+  DSERVER: 34c37f524fb21c81a89123b0d7456401d17d8bc6
+
+jobs:
+  build:
+    name: build ${{ matrix.cpu }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        # the image darling's own CI builds in (ci/Debian.Dockerfile at the 2026-12-21 nightly), ubuntu 26.04
+        - { cpu: arm64, os: ubuntu-24.04-arm, image: "ghcr.io/darlinghq/darling-build-image@sha256:828f3b36eab3d8379584534aed853793fecea6756490e31b18690152077d0ded" }
+        - { cpu: x86_64, os: ubuntu-24.04, image: "ghcr.io/darlinghq/darling-build-image@sha256:1549e655fab4cdb55c4366212a4bd6fc01f9e603785ae3fe15f2777041dc4a7f" }
+    runs-on: ${{ matrix.os }}
+    container:
+      image: ${{ matrix.image }}
+      options: --user root
+    timeout-minutes: 120
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: actions/checkout@v4
+      with:
+        repository: cristim/darling-shared_github_actions
+        ref: 615177075d7e814612ce20cfdaccac33039a7590
+        path: tool
+        persist-credentials: false
+    - name: Source of the newest nightly
+      timeout-minutes: 30
+      run: |
+        mkdir out
+        : > out/darling
+        : > out/sub
+        : > out/sonames
+        bash tool/prepare.sh nightly out
+        bash tool/prepare.sh source out darling
+    - id: lfs
+      run: |
+        echo "icu=$(git -C darling rev-parse HEAD:src/external/icu)" >> "$GITHUB_OUTPUT"
+        echo "swift=$(git -C darling rev-parse HEAD:src/external/swift)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v4
+      with:
+        path: |
+          darling/.git/modules/src/external/icu/lfs
+          darling/.git/modules/src/external/swift/lfs
+        key: lfs-${{ steps.lfs.outputs.icu }}-${{ steps.lfs.outputs.swift }}
+    - timeout-minutes: 10
+      run: |
+        git -C darling/src/external/icu lfs pull
+        git -C darling/src/external/swift lfs pull
+    - name: Take the darlingserver under test
+      timeout-minutes: 5
+      run: |
+        s=darling/src/external/darlingserver
+        git -C $s fetch --depth 1 https://github.com/cristim/darlingserver.git "$DSERVER"
+        git -C $s checkout --detach "$DSERVER"
+    - name: Configure
+      timeout-minutes: 20
+      run: |
+        cmake -S darling -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/opt/darling \
+          -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DDEBIAN_PACKAGING=ON -DCOMPONENTS=stock \
+          -DDARLING_ARCHS=${{ matrix.cpu }} -DDARLING_SKIP_EMPTY_SLICES=ON -DDSERVER_TOOLS=ON
+    - name: Build
+      timeout-minutes: 75
+      run: |
+        ninja -C build darlingserver mldr dyld system_kernel dserverdbg
+        mkdir out/bin
+        cp build/src/external/darlingserver/darlingserver build/src/external/darlingserver/tools/dserverdbg \
+          build/src/startup/mldr/mldr build/src/external/dyld/dyld \
+          build/src/external/xnu/darling/src/libsystem_kernel/libsystem_kernel.dylib out/bin/
+        sha256sum out/bin/*
+    - uses: actions/upload-artifact@v4
+      with:
+        name: built-${{ matrix.cpu }}
+        path: out/
+        retention-days: 14
+
+  guest:
+    name: guest ${{ matrix.cpu }}
+    needs: build
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - { cpu: arm64, os: ubuntu-24.04-arm }
+        - { cpu: x86_64, os: ubuntu-24.04 }
+    runs-on: ${{ matrix.os }}
+    container:
+      image: ubuntu:26.04
+      options: --privileged
+      volumes: [ "/mnt/prefix:/prefix" ]
+    timeout-minutes: 45
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: actions/checkout@v4
+      with:
+        repository: cristim/darling-shared_github_actions
+        ref: 615177075d7e814612ce20cfdaccac33039a7590
+        path: tool
+        persist-credentials: false
+    - uses: actions/download-artifact@v4
+      with:
+        name: built-${{ matrix.cpu }}
+        path: build
+    - name: The nightly and its host libraries
+      timeout-minutes: 15
+      run: |
+        bash tool/run.sh setup build
+        apt-get install -yq --no-install-recommends libxml2-16 libssl3t64
+    - name: The built host programs resolve here
+      timeout-minutes: 2
+      run: bash ci-proof/server-guest.sh ldd build/bin
+    - name: Guest arms
+      timeout-minutes: 25
+      run: bash ci-proof/server-guest.sh all build/bin logs
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: logs-${{ matrix.cpu }}
+        path: logs/
+        retention-days: 14
