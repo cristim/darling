@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # Host tests of four pending darling and darling-Libc branches.
 . "$(dirname "$0")/../lib.sh"
-need git cc clang clang++ cmake ninja make python3 ruby
+need git cc clang clang++ ninja make python3 ruby
+# the mig and link tests were written against CMake 4, which splits and reports arguments differently
+python3 -m venv "$work/venv" && "$work/venv/bin/pip" install -q cmake==4.5.1 || exit 1
+export PATH=$work/venv/bin:$PATH
+need cmake
 versions
 [ "$(id -u)" != 0 ] || exit 1
 repo "$GITHUB_REPOSITORY_OWNER" darling

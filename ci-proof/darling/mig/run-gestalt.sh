@@ -17,7 +17,7 @@ run() { # name want(pass|fail) pattern
 	timeout 300 ruby "$D/$1/tests/gestalt-system-version.rb" "$D/$1" >"$D/$1.log" 2>&1; rc=$?
 	if [ $rc = 0 ]; then got=pass; else got=fail; fi
 	echo "== $1: exit $rc"; grep -m3 -E "$3" "$D/$1.log" | sed "s|$D|@|g" | cut -c1-200
-	if [ $got != $2 ] || ! grep -qE "$3" "$D/$1.log"; then echo "UNEXPECTED $1"; bad=1; fi
+	if [ $got != $2 ] || ! grep -qE "$3" "$D/$1.log"; then echo "UNEXPECTED $1"; sed "s|$D|@|g" "$D/$1.log" | tail -20 | cut -c1-300; bad=1; fi
 }
 tree base; git -C "$W" show HEAD~1:$H > "$D/base/$H"; git -C "$W" show HEAD~1:tests/gestalt-system-version.rb > "$D/base/tests/gestalt-system-version.rb"
 run base fail "unknown type name|does not name a type"

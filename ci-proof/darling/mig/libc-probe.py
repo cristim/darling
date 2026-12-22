@@ -9,7 +9,7 @@ def statements(rev):
     return found
 def include_lines(rev):
     """Every uncommented line of any CMakeLists.txt that force-includes a file by a path of the tree."""
-    r = subprocess.check_output(['git', '-C', repo, 'grep', '-h', '-E', r'-include \\?"?\$\{CMAKE_CURRENT_SOURCE_DIR\}', rev, '--', '*CMakeLists.txt'], universal_newlines=True)
+    r = subprocess.check_output(['git', '-C', repo, 'grep', '-h', '-E', '-e', r'-include \\?"?\$\{CMAKE_CURRENT_SOURCE_DIR\}', rev, '--', '*CMakeLists.txt'], universal_newlines=True)
     return [l.strip() for l in r.splitlines() if not l.lstrip().startswith('#')]
 def record(rev, src, generator):
     include, compile_flags, link_flag = statements(rev)

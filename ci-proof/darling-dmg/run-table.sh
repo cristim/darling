@@ -40,13 +40,13 @@ if [ ! -f "$img" ]; then
 	curl -sSfL --max-filesize 20000000 --max-time 600 -o "$img" "$url"
 fi
 [ "$(stat -c %s "$img" 2>/dev/null)" = $size ]; result download-size $?
-[ $fail = 0 ] || finish
+[ "$(stat -c %s "$img" 2>/dev/null)" = $size ] || finish
 # pinned by the first run which gets the expected size; later runs must see the same bytes
 got=$(sha256sum < "$img" | cut -d' ' -f1)
 echo "image SHA-256 $got"
 [ -f "$s/image.sha256" ] || echo "$got" > "$s/image.sha256"
 [ "$got" = "$(cat "$s/image.sha256")" ]; result image-sha256 $?
-[ $fail = 0 ] || finish
+[ "$got" = "$(cat "$s/image.sha256")" ] || finish
 run=$(mktemp -d "$s/run.XXXXXX") || exit 1
 mkdir "$run/src" "$run/x" "$run/b64"
 git --git-dir=$git archive $sha | tar -x -C "$run/src"
