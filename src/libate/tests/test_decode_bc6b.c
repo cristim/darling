@@ -136,6 +136,120 @@ static void decode(const uint8_t b[17], bool sg)
 			CHECK_EQ(img[y * STRIDE + k], PAD); /* stride padding untouched */
 }
 
+static const struct tcase tcases[] = {
+
+	/* Mode 0 unsigned, partition 5 (anchor 15). Stored: E0 = (331, 1023, 0); the other three are deltas from E0 of widths (5, 5, 5)
+	 * Endpoints after the offset and wrap, per channel E0..E3: R [331, 329, 335, 343], G [1023, 0, 1, 9], B [0, 1011, 1019, 1010].
+	 * Unquantized (EPB 10): R [21216, 21088, 21472, 21984], G [65535, 0, 96, 608], B [0, 64736, 65248, 64672]. */
+	{0, false, 5, 15,
+	 {{331, 30, 4, 12}, {1023, 1, 2, 10}, {0, 19, 27, 18}},
+	 {0, 3, 0, 1, 6, 6, 1, 3, 1, 6, 0, 1, 3, 0, 6, 0},
+	 {
+	  {0x2824, 0x280A, 0x28A0, 0x28C3, 0x27EF, 0x2975, 0x28C3, 0x2909, 0x281B, 0x2975, 0x28A0, 0x28C3, 0x2909, 0x28A0, 0x2975, 0x28A0},
+	  {0x7BFF, 0x47AF, 0x002E, 0x0051, 0x1170, 0x0103, 0x0051, 0x0097, 0x6A8F, 0x0103, 0x002E, 0x0051, 0x0097, 0x002E, 0x0103, 0x002E},
+	  {0x0000, 0x33AC, 0x7B74, 0x7B4D, 0x6943, 0x7A84, 0x7B4D, 0x7AFE, 0x1139, 0x7A84, 0x7B74, 0x7B4D, 0x7AFE, 0x7B74, 0x7A84, 0x7B74},
+	 }},
+	/* Mode 1 unsigned, partition 17 (anchor 2). Stored: E0 = (31, 127, 0); the other three are deltas from E0 of widths (6, 6, 6)
+	 * Endpoints after the offset and wrap, per channel E0..E3: R [31, 17, 42, 11], G [127, 14, 4, 3], B [0, 97, 127, 120].
+	 * Unquantized (EPB 7): R [16128, 8960, 21760, 5888], G [65535, 7424, 2304, 1792], B [0, 49920, 65535, 61696]. */
+	{1, false, 17, 2,
+	 {{31, 50, 11, 44}, {127, 15, 5, 4}, {0, 33, 63, 56}},
+	 {1, 7, 0, 1, 1, 6, 2, 5, 2, 7, 6, 0, 1, 5, 5, 5},
+	 {
+	  {0x1C9B, 0x0B24, 0x292C, 0x24F2, 0x1C9B, 0x12DC, 0x1AB3, 0x1396, 0x1AB3, 0x10F4, 0x12DC, 0x1E84, 0x1C9B, 0x14C4, 0x14C4, 0x14C4},
+	  {0x6C89, 0x0364, 0x045C, 0x0439, 0x6C89, 0x1D82, 0x5D12, 0x03A9, 0x5D12, 0x0E0C, 0x1D82, 0x7BFF, 0x6C89, 0x2CF8, 0x2CF8, 0x2CF8},
+	  {0x0D48, 0x74BC, 0x7BFF, 0x7AF9, 0x0D48, 0x512B, 0x1A90, 0x76C7, 0x1A90, 0x5E74, 0x512B, 0x0000, 0x0D48, 0x43E3, 0x43E3, 0x43E3},
+	 }},
+	/* Mode 2 unsigned, partition 26 (anchor 2). Stored: E0 = (264, 2047, 0); the other three are deltas from E0 of widths (5, 4, 4)
+	 * Endpoints after the offset and wrap, per channel E0..E3: R [264, 255, 271, 276], G [2047, 5, 4, 6], B [0, 2042, 2047, 2046].
+	 * Unquantized (EPB 11): R [8464, 8176, 8688, 8848], G [65535, 176, 144, 208], B [0, 65360, 65535, 65488]. */
+	{2, false, 26, 2,
+	 {{264, 23, 7, 12}, {2047, 6, 5, 7}, {0, 10, 15, 14}},
+	 {0, 2, 2, 4, 6, 5, 6, 3, 2, 1, 2, 2, 3, 3, 0, 7},
+	 {
+	  {0x1003, 0x1086, 0x1086, 0x0FB3, 0x0F8C, 0x10A7, 0x10B3, 0x0FC9, 0x0FDC, 0x107B, 0x1086, 0x0FDC, 0x0FC9, 0x1091, 0x1070, 0x0F78},
+	  {0x7BFF, 0x004E, 0x004E, 0x3480, 0x11B9, 0x005C, 0x0060, 0x47D3, 0x5937, 0x004A, 0x004E, 0x5937, 0x47D3, 0x0052, 0x0045, 0x0055},
+	  {0x0000, 0x7BF9, 0x7BF9, 0x477E, 0x6A46, 0x7BEF, 0x7BEC, 0x342C, 0x22C8, 0x7BFC, 0x7BF9, 0x22C8, 0x342C, 0x7BF5, 0x7BFF, 0x7BAA},
+	 }},
+	/* Mode 6 unsigned, partition 31 (anchor 2). Stored: E0 = (332, 2047, 0); the other three are deltas from E0 of widths (4, 5, 4)
+	 * Endpoints after the offset and wrap, per channel E0..E3: R [332, 333, 337, 325], G [2047, 2, 2047, 1], B [0, 2040, 2041, 2047].
+	 * Unquantized (EPB 11): R [10640, 10672, 10800, 10416], G [65535, 80, 65535, 48], B [0, 65296, 65328, 65535]. */
+	{6, false, 31, 2,
+	 {{332, 1, 5, 9}, {2047, 3, 0, 2}, {0, 8, 9, 15}},
+	 {1, 0, 1, 3, 6, 2, 4, 5, 5, 7, 1, 1, 7, 7, 7, 7},
+	 {
+	  {0x1424, 0x1421, 0x1455, 0x1420, 0x13CF, 0x1426, 0x142A, 0x13E9, 0x13E9, 0x1431, 0x1424, 0x1455, 0x13B5, 0x13B5, 0x1431, 0x1431},
+	  {0x6A94, 0x7BFF, 0x6A92, 0x47B9, 0x1183, 0x592A, 0x3466, 0x22F0, 0x22F0, 0x0026, 0x6A94, 0x6A92, 0x0017, 0x0017, 0x0026, 0x0026},
+	  {0x115F, 0x0000, 0x7BA9, 0x7BC5, 0x7BF1, 0x22BF, 0x476C, 0x7BE3, 0x7BE3, 0x7B8B, 0x115F, 0x7BA9, 0x7BFF, 0x7BFF, 0x7B8B, 0x7B8B},
+	 }},
+	/* Mode 10 unsigned, partition 2 (anchor 15). Stored: E0 = (1675, 2047, 0); the other three are deltas from E0 of widths (4, 4, 5)
+	 * Endpoints after the offset and wrap, per channel E0..E3: R [1675, 1681, 1670, 1671], G [2047, 2, 2047, 6], B [0, 2039, 2032, 2047].
+	 * Unquantized (EPB 11): R [53616, 53808, 53456, 53488], G [65535, 80, 65535, 208], B [0, 65264, 65040, 65535]. */
+	{10, false, 2, 15,
+	 {{1675, 6, 11, 12}, {2047, 3, 0, 7}, {0, 23, 16, 31}},
+	 {0, 4, 7, 4, 3, 5, 7, 5, 5, 1, 3, 1, 3, 7, 3, 1},
+	 {
+	  {0x6572, 0x652D, 0x6534, 0x652D, 0x6599, 0x652F, 0x6534, 0x652F, 0x65B5, 0x6527, 0x652B, 0x6527, 0x6599, 0x6534, 0x652B, 0x6527},
+	  {0x7BFF, 0x348A, 0x0064, 0x348A, 0x47BF, 0x2328, 0x0064, 0x2328, 0x22FB, 0x6A9D, 0x47DA, 0x6A9D, 0x47BF, 0x0064, 0x47DA, 0x6A9D},
+	  {0x0000, 0x7B9A, 0x7BFF, 0x7B9A, 0x3418, 0x7BBC, 0x7BFF, 0x7BBC, 0x58C1, 0x7B31, 0x7B74, 0x7B31, 0x3418, 0x7BFF, 0x7B74, 0x7B31},
+	 }},
+	/* Mode 14 unsigned, partition 12 (anchor 15). Stored: E0 = (14, 511, 0); the other three are deltas from E0 of widths (5, 5, 5)
+	 * Endpoints after the offset and wrap, per channel E0..E3: R [14, 18, 0, 10], G [511, 8, 3, 3], B [0, 506, 499, 511].
+	 * Unquantized (EPB 9): R [1856, 2368, 0, 1344], G [65535, 1088, 448, 448], B [0, 64832, 63936, 65535]. */
+	{14, false, 12, 15,
+	 {{14, 4, 18, 28}, {511, 9, 4, 4}, {0, 26, 19, 31}},
+	 {3, 5, 2, 2, 0, 0, 1, 2, 6, 3, 3, 0, 4, 3, 4, 3},
+	 {
+	  {0x03EB, 0x0435, 0x03C8, 0x00B7, 0x0383, 0x0000, 0x005B, 0x00B7, 0x022F, 0x0112, 0x0112, 0x0000, 0x0178, 0x0112, 0x0178, 0x0112},
+	  {0x488D, 0x245A, 0x59B3, 0x00D9, 0x7BFF, 0x00D9, 0x00D9, 0x00D9, 0x00D9, 0x00D9, 0x00D9, 0x00D9, 0x00D9, 0x00D9, 0x00D9, 0x00D9},
+	  {0x33C0, 0x582A, 0x2280, 0x79D2, 0x0000, 0x78F9, 0x7965, 0x79D2, 0x7B92, 0x7A3F, 0x7A3F, 0x78F9, 0x7AB8, 0x7A3F, 0x7AB8, 0x7A3F},
+	 }},
+	/* Mode 18 unsigned, partition 1 (anchor 15). Stored: E0 = (200, 255, 0); the other three are deltas from E0 of widths (6, 5, 5)
+	 * Endpoints after the offset and wrap, per channel E0..E3: R [200, 185, 206, 192], G [255, 0, 6, 5], B [0, 241, 248, 243].
+	 * Unquantized (EPB 8): R [51328, 47488, 52864, 49280], G [65535, 0, 1664, 1408], B [0, 61824, 63616, 62336]. */
+	{18, false, 1, 15,
+	 {{200, 49, 6, 56}, {255, 1, 7, 6}, {0, 17, 24, 19}},
+	 {3, 0, 1, 7, 5, 3, 4, 7, 7, 3, 4, 3, 7, 2, 6, 1},
+	 {
+	  {0x5E0D, 0x611E, 0x6018, 0x5D3E, 0x5BE5, 0x5E0D, 0x5CEA, 0x5D3E, 0x59DA, 0x5E0D, 0x5CEA, 0x6129, 0x59DA, 0x5F12, 0x5ADF, 0x6311},
+	  {0x47AF, 0x7BFF, 0x6A8F, 0x02AA, 0x22E0, 0x47AF, 0x3450, 0x02AA, 0x0000, 0x47AF, 0x3450, 0x02F1, 0x0000, 0x591F, 0x1170, 0x0314},
+	  {0x3159, 0x0000, 0x1073, 0x75F2, 0x5413, 0x3159, 0x43A0, 0x75F2, 0x74FA, 0x3159, 0x43A0, 0x7758, 0x74FA, 0x20E6, 0x6486, 0x7806},
+	 }},
+	/* Mode 22 unsigned, partition 22 (anchor 8). Stored: E0 = (86, 255, 0); the other three are deltas from E0 of widths (5, 6, 5)
+	 * Endpoints after the offset and wrap, per channel E0..E3: R [86, 99, 92, 97], G [255, 4, 13, 22], B [0, 250, 241, 254].
+	 * Unquantized (EPB 8): R [22144, 25472, 23680, 24960], G [65535, 1152, 3456, 5760], B [0, 64128, 61824, 65152]. */
+	{22, false, 22, 8,
+	 {{86, 13, 6, 11}, {255, 5, 14, 23}, {0, 26, 17, 30}},
+	 {3, 0, 6, 5, 4, 1, 1, 3, 1, 1, 4, 4, 0, 2, 4, 2},
+	 {
+	  {0x2C8E, 0x29E6, 0x2F4F, 0x2E6C, 0x2D89, 0x2AC8, 0x2AC8, 0x2C8E, 0x2D25, 0x2AC8, 0x2D89, 0x2D89, 0x2CCE, 0x2D7C, 0x2D89, 0x2BAB},
+	  {0x489A, 0x7BFF, 0x134F, 0x2471, 0x3592, 0x6ADD, 0x6ADD, 0x489A, 0x0726, 0x6ADD, 0x3592, 0x3592, 0x068A, 0x07C3, 0x3592, 0x59BC},
+	  {0x3330, 0x0000, 0x6845, 0x5735, 0x4625, 0x1110, 0x1110, 0x3330, 0x75DC, 0x1110, 0x4625, 0x4625, 0x74FA, 0x76BF, 0x4625, 0x2220},
+	 }},
+	/* Mode 26 unsigned, partition 31 (anchor 2). Stored: E0 = (220, 255, 0); the other three are deltas from E0 of widths (5, 5, 6)
+	 * Endpoints after the offset and wrap, per channel E0..E3: R [220, 223, 234, 220], G [255, 14, 0, 12], B [0, 250, 241, 231].
+	 * Unquantized (EPB 8): R [56448, 57216, 60032, 56448], G [65535, 3712, 0, 3200], B [0, 64128, 61824, 59264]. */
+	{26, false, 31, 2,
+	 {{220, 3, 14, 0}, {255, 15, 1, 13}, {0, 58, 49, 39}},
+	 {2, 0, 3, 1, 2, 4, 0, 2, 3, 4, 4, 3, 4, 7, 2, 4},
+	 {
+	  {0x6B36, 0x6ACE, 0x6EB9, 0x70A1, 0x6FAD, 0x6BA5, 0x6ACE, 0x6FAD, 0x6EB9, 0x6BA5, 0x6BA5, 0x6EB9, 0x6DAA, 0x6ACE, 0x6B36, 0x6BA5},
+	  {0x5B19, 0x7BFF, 0x028D, 0x00D9, 0x01B3, 0x385F, 0x7BFF, 0x01B3, 0x028D, 0x385F, 0x385F, 0x028D, 0x0380, 0x060E, 0x5B19, 0x385F},
+	  {0x2220, 0x0000, 0x72EE, 0x744B, 0x739D, 0x4625, 0x0000, 0x739D, 0x72EE, 0x4625, 0x4625, 0x72EE, 0x722D, 0x7022, 0x2220, 0x4625},
+	 }},
+	/* Mode 30 unsigned, partition 16 (anchor 15). Stored: E0 = (62, 63, 0); the other three are raw %d bit values
+	 * Endpoints after the offset and wrap, per channel E0..E3: R [62, 3, 53, 8], G [63, 63, 40, 47], B [0, 0, 27, 10].
+	 * Unquantized (EPB 6): R [64000, 3584, 54784, 8704], G [65535, 65535, 41472, 48640], B [0, 0, 28160, 10752]. */
+	{30, false, 16, 15,
+	 {{62, 3, 53, 8}, {63, 63, 40, 47}, {0, 0, 27, 10}},
+	 {0, 1, 6, 4, 3, 4, 0, 7, 2, 2, 4, 7, 0, 4, 5, 1},
+	 {
+	  {0x7918, 0x6904, 0x16DB, 0x3701, 0x42DF, 0x3701, 0x7918, 0x06C8, 0x4F22, 0x4F22, 0x3540, 0x06C8, 0x67A8, 0x3540, 0x28FD, 0x5B65},
+	  {0x7BFF, 0x7BFF, 0x7BFF, 0x7BFF, 0x5430, 0x7BFF, 0x7BFF, 0x7BFF, 0x5248, 0x5248, 0x564F, 0x7BFF, 0x4E78, 0x564F, 0x5837, 0x5060},
+	  {0x0000, 0x0000, 0x0000, 0x0000, 0x2762, 0x0000, 0x0000, 0x0000, 0x2C04, 0x2C04, 0x223D, 0x0000, 0x3548, 0x223D, 0x1D9B, 0x30A6},
+	 }},
+};
+
 /* Table 127, partitions 0 to 31 (rows of 4 texels; 1 is the second subset) */
 static const char *const pic[32] = {
 	"0011 0011 0011 0011" /* 0 */,
@@ -177,6 +291,23 @@ static const uint8_t anchor1[32] = {
 	15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15,
 	15, 2, 8, 2, 2, 8, 8, 15, 2, 8, 2, 2, 8, 8, 2, 2,
 };
+
+static void test_blocks(void)
+{
+	uint8_t b[17];
+
+	for (unsigned t = 0; t < sizeof tcases / sizeof tcases[0]; t++) {
+		pack(b, &tcases[t]);
+		decode(b, tcases[t].sg);
+		for (int y = 0; y < 4; y++)
+			for (int x = 0; x < 4; x++) {
+				const uint16_t *p = img + y * STRIDE + x * 4;
+				for (int c = 0; c < 3; c++)
+					CHECK_EQ(p[c], tcases[t].want[c][x + 4 * y]);
+				CHECK_EQ(p[3], ONE);
+			}
+	}
+}
 
 /* Mode 30 (EPB 6, nothing transformed), all 32 partitions: E0 = 0, E1 = 63 in the first subset and
  * E2 = 63, E3 = 0 in the second, so its ramp runs backwards. 63 is the all ones value and unquantizes
@@ -310,6 +441,7 @@ static void test_fuzz(void)
 
 int main(void)
 {
+	test_blocks();
 	test_partitions();
 	test_all_ones();
 	test_fuzz();
