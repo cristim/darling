@@ -45,6 +45,14 @@ static void test_half(void)
 		CHECK_EQ(ate_float_to_half(nextafterf(m, 1e30f)), h + 1);
 		CHECK_EQ(ate_float_to_half(nextafterf(m, 0.0f)), h);
 	}
+	/* a signalling NaN keeps a payload bit and stays a NaN (the quiet bit is set) */
+	{
+		uint32_t bits = 0x7f800001;
+		float snan;
+		memcpy(&snan, &bits, sizeof snan);
+		uint16_t hn = ate_float_to_half(snan);
+		CHECK((hn & 0x7c00) == 0x7c00 && (hn & 0x3ff));
+	}
 	CHECK_EQ(ate_float_to_half(INFINITY), 0x7c00);
 	CHECK_EQ(ate_float_to_half(-INFINITY), 0xfc00);
 	CHECK_EQ(ate_float_to_half(1e30f), 0x7c00);
@@ -131,8 +139,9 @@ static void test_roundtrip(void)
 		ate_texel_unpack(t, buf, 1, one);
 		ate_texel_pack(t, one, 1, out);
 		int same = !memcmp(buf, out, ti->bytes_per_texel);
-		if (ti->channels == 4 || ti->channels == 1 || ti->channels == 2)
-			CHECK(same || printf("%s mismatch\n", names[t]) < 0);
+		if (!same)
+			printf("%s mismatch\n", names[t]);
+		CHECK(same);
 	}
 	ate_texel_unpack(at_texel_format_rgba8_unorm, px, 256, f);
 	ate_texel_pack(at_texel_format_rgba8_unorm, f, 256, pxr);
@@ -171,10 +180,20 @@ static void test_pack_edges(void)
 	CHECK_EQ(l[0], 54);
 	CHECK_EQ(l[1], 182);
 	CHECK_EQ(l[2], 18);
-	float grey[4] = {0.3f, 0.3f, 0.3f, 1.0f};
-	uint16_t g;
-	ate_texel_pack(at_texel_format_l16_unorm, grey, 1, &g);
-	CHECK_EQ(g, (uint16_t)(0.3f * 65535.0f + 0.5f));
+	/* grey stays grey through the float weights for every unorm8, unorm16 and half value */
+	for (unsigned i = 0; i < 65536; i++) {
+		float v = i / 65535.0f, g4[4] = {v, v, v, 1.0f};
+		uint16_t g;
+		ate_texel_pack(at_texel_format_l16_unorm, g4, 1, &g);
+		CHECK_EQ(g, i);
+		float hv = ate_half_to_float((uint16_t)i);
+		if (hv == hv) {
+			float h4[4] = {hv, hv, hv, 1.0f};
+			uint16_t hg;
+			ate_texel_pack(at_texel_format_l16_float, h4, 1, &hg);
+			CHECK(hg == i || (i & 0x7c00) == 0x7c00);
+		}
+	}
 	/* half floats are not clamped */
 	float big[4] = {70000.0f, -2.0f, 0.25f, 1.0f};
 	uint16_t h[4];
@@ -194,6 +213,65 @@ static void check_alpha(at_alpha_t from, at_alpha_t to, float cin, float ain, fl
 	CHECK(ok);
 }
 
+/* Exact reference of the chosen unorm rule: floor(v * max + 1/2) in extended precision (v * max is
+ * exact there). Every float in [0, 1] for unorm8; for unorm16 every float within 4 ulps of every
+ * rounding boundary plus a stride over the range. */
+static uint32_t ref_unorm(float v, uint32_t max)
+{
+	return (uint32_t)floorl((long double)v * max + 0.5L);
+}
+
+static void check_unorm8_batch(const float *f, size_t n)
+{
+	uint8_t o[4096];
+	ate_texel_pack(at_texel_format_rgba8_unorm, f, n / 4, o);
+	for (size_t i = 0; i < n; i++)
+		if (o[i] != ref_unorm(f[i], 255)) {
+			CHECK(0);
+			printf("unorm8 %a -> %d\n", f[i], o[i]);
+			return;
+		}
+}
+
+static void test_unorm_exhaustive(void)
+{
+	float f[4096];
+	size_t n = 0;
+	for (uint32_t b = 0; b <= 0x3f800000u; b++) {
+		memcpy(&f[n++], &b, sizeof b);
+		if (n == 4096) {
+			check_unorm8_batch(f, n);
+			n = 0;
+		}
+	}
+	check_unorm8_batch(f, n & ~(size_t)3);
+	CHECK_EQ(n & 3, 1); /* 0x3f800001 values: the odd tail is 1.0f, covered above */
+	float one4[4] = {2.0f, -0.0f, 1e-30f, NAN};
+	uint8_t o[4];
+	ate_texel_pack(at_texel_format_rgba8_unorm, one4, 1, o);
+	CHECK(o[0] == 255 && o[1] == 0 && o[2] == 0 && o[3] == 0);
+
+	for (uint32_t k = 1; k <= 65535; k++) {
+		float centre = ((float)k - 0.5f) / 65535.0f, v = centre;
+		for (int i = 0; i < 4; i++)
+			v = nextafterf(v, 0.0f);
+		for (int i = 0; i < 9; i++, v = nextafterf(v, 2.0f)) {
+			uint16_t g[4];
+			float c4[4] = {v, v, v, 1.0f};
+			ate_texel_pack(at_texel_format_rgba16_unorm, c4, 1, g);
+			CHECK_EQ(g[0], ref_unorm(v, 65535));
+		}
+	}
+	for (uint32_t b = 0; b <= 0x3f800000u; b += 997) {
+		float v;
+		uint16_t g[4];
+		memcpy(&v, &b, sizeof v);
+		float c4[4] = {v, v, v, 1.0f};
+		ate_texel_pack(at_texel_format_rgba16_unorm, c4, 1, g);
+		CHECK_EQ(g[0], ref_unorm(v, 65535));
+	}
+}
+
 static void test_alpha(void)
 {
 	enum { NP = at_alpha_not_premultiplied, O = at_alpha_opaque, P = at_alpha_premultiplied };
@@ -210,6 +288,15 @@ static void test_alpha(void)
 	/* premultiplied colour above alpha: clamped for LDR only */
 	check_alpha(P, P, 0.7f, 0.5f, 0.5f, 0.5f, true);
 	check_alpha(P, P, 0.7f, 0.5f, 0.7f, 0.5f, false);
+	/* premultiplied colour above alpha is clamped for every target when LDR */
+	check_alpha(P, NP, 0.7f, 0.5f, 1.0f, 0.5f, true);
+	check_alpha(P, NP, 0.7f, 0.5f, 1.4f, 0.5f, false);
+	{
+		const float black[3] = {0, 0, 0};
+		float p[4] = {0.8f, 0.8f, 0.8f, 0.2f};
+		ate_alpha_convert(p, 1, P, O, black, true);
+		CHECK(near(p[0], 0.2f) && near(p[3], 1.0f));
+	}
 	/* alpha 0: unpremultiply gives 0 (GUESS P8), composite gives the background */
 	check_alpha(P, NP, 0.3f, 0.0f, 0.0f, 0.0f, true);
 	check_alpha(NP, O, 0.9f, 0.0f, 0.2f, 1.0f, true);
@@ -272,6 +359,53 @@ static void test_region(void)
 	CHECK(o3[(2 * 6 + 2) * 4] == 11 / 255.0f); /* slice 2 replicates slice 1, column 2 the last */
 }
 
+static void test_store_alpha(void)
+{
+	const float bg = 0.5f;
+	float in[4];
+	uint8_t o[8];
+	/* premultiplied blocks -> not premultiplied texels: 0.4 / 0.5 = 0.8 */
+	struct ate_config c = cfg(at_texel_format_rgba8_unorm, at_alpha_not_premultiplied, at_alpha_premultiplied, NULL);
+	memcpy(in, (float[]){0.4f, 0.4f, 0.4f, 0.5f}, sizeof in);
+	CHECK(ate_texels_store(&c, &(at_texel_region_t){o, {1, 1, 1}, 0, 0}, false, (at_size_t){1, 1, 1}, true, in));
+	CHECK(o[0] == 204 && o[1] == 204 && o[2] == 204 && o[3] == 128);
+	/* and the other way: 0.5 * 0.5 = 0.25 */
+	c = cfg(at_texel_format_rgba8_unorm, at_alpha_premultiplied, at_alpha_not_premultiplied, NULL);
+	memcpy(in, (float[]){0.5f, 0.5f, 0.5f, 0.5f}, sizeof in);
+	CHECK(ate_texels_store(&c, &(at_texel_region_t){o, {1, 1, 1}, 0, 0}, false, (at_size_t){1, 1, 1}, true, in));
+	CHECK(o[0] == 64 && o[3] == 128);
+	/* blocks -> opaque texels composite on the background: 0.5 + 0.5 * 0.5 */
+	c = cfg(at_texel_format_rgba8_unorm, at_alpha_opaque, at_alpha_not_premultiplied, (float[]){bg, bg, bg});
+	memcpy(in, (float[]){1.0f, 1.0f, 1.0f, 0.5f}, sizeof in);
+	CHECK(ate_texels_store(&c, &(at_texel_region_t){o, {1, 1, 1}, 0, 0}, false, (at_size_t){1, 1, 1}, true, in));
+	CHECK(o[0] == 191 && o[1] == 191 && o[2] == 191 && o[3] == 255);
+	c = cfg(at_texel_format_rgba8_unorm, at_alpha_opaque, at_alpha_premultiplied, (float[]){bg, bg, bg});
+	memcpy(in, (float[]){0.5f, 0.5f, 0.5f, 0.5f}, sizeof in);
+	CHECK(ate_texels_store(&c, &(at_texel_region_t){o, {1, 1, 1}, 0, 0}, false, (at_size_t){1, 1, 1}, true, in));
+	CHECK(o[0] == 191 && o[3] == 255);
+	/* luma + alpha texel: 0.2 / 0.5 -> 0.4 -> 102, alpha 128 */
+	c = cfg(at_texel_format_la8_unorm, at_alpha_not_premultiplied, at_alpha_premultiplied, NULL);
+	memcpy(in, (float[]){0.2f, 0.2f, 0.2f, 0.5f}, sizeof in);
+	CHECK(ate_texels_store(&c, &(at_texel_region_t){o, {1, 1, 1}, 0, 0}, false, (at_size_t){1, 1, 1}, true, in));
+	CHECK(o[0] == 102 && o[1] == 128);
+	/* luma opaque texel from a not premultiplied block over the luma background */
+	c = cfg(at_texel_format_l8_unorm, at_alpha_opaque, at_alpha_not_premultiplied, &bg);
+	memcpy(in, (float[]){1.0f, 1.0f, 1.0f, 0.5f}, sizeof in);
+	CHECK(ate_texels_store(&c, &(at_texel_region_t){o, {1, 1, 1}, 0, 0}, false, (at_size_t){1, 1, 1}, true, in));
+	CHECK_EQ(o[0], 191);
+	/* two slices, 2x1 each, flipped, tight strides: only the valid part of a 3-wide block is used */
+	c = cfg(at_texel_format_l8_unorm, at_alpha_opaque, at_alpha_opaque, NULL);
+	float two[3 * 1 * 2 * 4];
+	for (int i = 0; i < 6; i++)
+		two[4 * i] = two[4 * i + 1] = two[4 * i + 2] = (float)(i + 1) / 255.0f, two[4 * i + 3] = 1.0f;
+	uint8_t d[2 * 2];
+	memset(d, 0xee, sizeof d);
+	CHECK(ate_texels_store(&c, &(at_texel_region_t){d, {2, 1, 2}, 0, 0}, true, (at_size_t){3, 1, 2}, true, two));
+	CHECK(d[0] == 1 && d[1] == 2 && d[2] == 4 && d[3] == 5);
+	CHECK(ate_texels_store(&c, &(at_texel_region_t){d, {2, 1, 2}, 0, 0}, false, (at_size_t){3, 1, 2}, true, two));
+	CHECK(d[0] == 1 && d[3] == 5);
+}
+
 static void test_background(void)
 {
 	/* la8 non-premultiplied -> opaque blocks: composite on the single luma background */
@@ -303,5 +437,7 @@ int main(void)
 	test_alpha();
 	test_region();
 	test_background();
+	test_store_alpha();
+	test_unorm_exhaustive();
 	CHECK_DONE();
 }

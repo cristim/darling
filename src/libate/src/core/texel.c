@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "texel.h"
 
-#include <math.h>
 #include <string.h>
 
 float ate_half_to_float(uint16_t h)
@@ -54,11 +53,10 @@ uint16_t ate_float_to_half(float f)
 	return (uint16_t)(sign | h);
 }
 
-/* GUESS (Mac probe P8): luma of RGB uses the Rec. 709 weights, and grey stays exactly grey. */
+/* GUESS (Mac probe P8): luma of RGB uses the Rec. 709 weights. A grey input may come out one float
+ * ulp off, which no unorm or half packing can show (checked exhaustively in the tests). */
 static float luma(const float *c)
 {
-	if (c[0] == c[1] && c[1] == c[2])
-		return c[0];
 	return 0.2126f * c[0] + 0.7152f * c[1] + 0.0722f * c[2];
 }
 
@@ -70,7 +68,7 @@ static uint32_t to_unorm(float v, uint32_t max)
 		return 0;
 	if (v >= 1.0f)
 		return max;
-	return (uint32_t)(v * (float)max + 0.5f);
+	return (uint32_t)((double)v * max + 0.5);
 }
 
 static uint16_t rd16(const uint8_t *p)
@@ -171,6 +169,8 @@ void ate_alpha_convert(float *rgba, size_t n, at_alpha_t from, at_alpha_t to, co
 		float a = from == at_alpha_opaque ? 1.0f : rgba[3];
 		for (int c = 0; c < 3; c++) {
 			float v = rgba[c];
+			if (from == at_alpha_premultiplied && clamp_ldr && v > a)
+				v = a;
 			if (from == at_alpha_opaque)
 				;
 			else if (to == at_alpha_opaque)
@@ -179,8 +179,6 @@ void ate_alpha_convert(float *rgba, size_t n, at_alpha_t from, at_alpha_t to, co
 				v *= a;
 			else if (from == at_alpha_premultiplied && to == at_alpha_not_premultiplied)
 				v = a == 0.0f ? 0.0f : v / a;
-			else if (from == at_alpha_premultiplied && clamp_ldr && v > a)
-				v = a;
 			rgba[c] = v;
 		}
 		rgba[3] = to == at_alpha_opaque ? 1.0f : a;
