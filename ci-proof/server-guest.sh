@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Guest proof of darlingserver#276 and #287 (both in one server) on the newest nightly.
+# Guest proof of darlingserver#276 and #287 (both in one server) on a nightly.
 #   server-guest.sh ldd <built files>           every host program resolves in this container
 #   server-guest.sh all <built files> <logs>    run the three arms, then the report
 #   server-guest.sh report <logs>               fail unless <logs>/results.tsv holds exactly the proof
@@ -56,10 +56,16 @@ guest_script() { # <name> <seconds>, the script on stdin
 	fi
 }
 
+# a zombie is gone too: what is killed stays one until PID 1 reaps it
+alive() {
+	ps -eo stat=,user=,comm= |
+		awk '$1 !~ /^Z/ && ($2 == "tester" || $3 == "darlingserver") { found = 1 } END { exit !found }'
+}
+
 gone() {
 	local n
 	for ((n = 0; n < 30; n++)); do
-		pgrep -x darlingserver > /dev/null || pgrep -u tester > /dev/null || return 0
+		alive || return 0
 		sleep 1
 	done
 	ps -eo pid,user,args
@@ -113,6 +119,17 @@ run_checks() {
 		test -s "$d/list"
 		echo "MARK multiproc"
 	END
+
+	# only the new build ships it; "ps" asks the server for its processes, so it speaks the same RPC table
+	if [[ $arm == after ]]; then
+		rc=0
+		timeout -k 10 60 runuser -u tester -- env DPREFIX="$prefix" "$root/bin/dserverdbg" ps > "$logs/$arm/dserverdbg.log" 2>&1 || rc=$?
+		if ((rc == 0)) && grep -qE '^pid [0-9]+ - [0-9]+ ports$' "$logs/$arm/dserverdbg.log"; then
+			record dserverdbg pass
+		else
+			record dserverdbg fail "exit $rc"
+		fi
+	fi
 
 	if guest 60 shutdown > "$logs/$arm/shutdown.log" 2>&1 && gone >> "$logs/$arm/shutdown.log"; then
 		record shutdown pass
@@ -196,6 +213,7 @@ expected() {
 			echo "$arm $check pass"
 		done
 	done
+	echo "after dserverdbg pass"
 	echo "before server-276 bug"
 	echo "after server-276 ok"
 	echo "mismatch server-287 ok"
@@ -246,7 +264,8 @@ all() { # <built files> <logs>
 	replace "$new/mldr" "$libexec/bin/mldr"
 	replace "$new/dyld" "$libexec/usr/lib/dyld"
 	replace "$new/libsystem_kernel.dylib" "$libexec/usr/lib/system/libsystem_kernel.dylib"
-	install -m 755 "$new/dserverdbg" "$root/bin/dserverdbg"
+	# setuid root, as its own install rule has it
+	install -m 4755 "$new/dserverdbg" "$root/bin/dserverdbg"
 	run_checks
 	victim
 

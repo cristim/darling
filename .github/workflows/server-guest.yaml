@@ -1,7 +1,7 @@
 name: darlingserver guest proof
 
 # CI proof branch only, not for upstream. Builds darlingserver (main + #276 + #287), mldr, dyld,
-# libsystem_kernel and dserverdbg from the newest nightly's source, then runs ci-proof/server-guest.sh
+# libsystem_kernel and dserverdbg from the source of the 2026-12-21 nightly, then runs ci-proof/server-guest.sh
 # in that nightly, in the container darlinghq's guest-test tool uses.
 
 on:
@@ -39,10 +39,12 @@ jobs:
       options: --user root
     timeout-minutes: 120
     steps:
-    - uses: actions/checkout@v4
+    - timeout-minutes: 10
+      uses: actions/checkout@v4
       with:
         persist-credentials: false
-    - uses: actions/checkout@v4
+    - timeout-minutes: 10
+      uses: actions/checkout@v4
       with:
         repository: cristim/darling-shared_github_actions
         ref: 615177075d7e814612ce20cfdaccac33039a7590
@@ -55,13 +57,16 @@ jobs:
         : > out/darling
         : > out/sub
         : > out/sonames
-        bash tool/prepare.sh nightly out
+        # pinned: the build image and the pins above belong to it
+        echo nightly/20261221/darling-20261221-a187a99405 > out/nightly
         bash tool/prepare.sh source out darling
     - id: lfs
+      timeout-minutes: 2
       run: |
         echo "icu=$(git -C darling rev-parse HEAD:src/external/icu)" >> "$GITHUB_OUTPUT"
         echo "swift=$(git -C darling rev-parse HEAD:src/external/swift)" >> "$GITHUB_OUTPUT"
-    - uses: actions/cache@v4
+    - timeout-minutes: 10
+      uses: actions/cache@v4
       with:
         path: |
           darling/.git/modules/src/external/icu/lfs
@@ -92,7 +97,8 @@ jobs:
           build/src/startup/mldr/mldr build/src/external/dyld/dyld \
           build/src/external/xnu/darling/src/libsystem_kernel/libsystem_kernel.dylib out/bin/
         sha256sum out/bin/*
-    - uses: actions/upload-artifact@v4
+    - timeout-minutes: 10
+      uses: actions/upload-artifact@v4
       with:
         name: built-${{ matrix.cpu }}
         path: out/
@@ -111,20 +117,24 @@ jobs:
     runs-on: ${{ matrix.os }}
     container:
       image: ubuntu:26.04
-      options: --privileged
+      # --init: something has to reap what an arm kills
+      options: --privileged --init
       volumes: [ "/mnt/prefix:/prefix" ]
     timeout-minutes: 45
     steps:
-    - uses: actions/checkout@v4
+    - timeout-minutes: 10
+      uses: actions/checkout@v4
       with:
         persist-credentials: false
-    - uses: actions/checkout@v4
+    - timeout-minutes: 10
+      uses: actions/checkout@v4
       with:
         repository: cristim/darling-shared_github_actions
         ref: 615177075d7e814612ce20cfdaccac33039a7590
         path: tool
         persist-credentials: false
-    - uses: actions/download-artifact@v4
+    - timeout-minutes: 10
+      uses: actions/download-artifact@v4
       with:
         name: built-${{ matrix.cpu }}
         path: build
@@ -139,7 +149,8 @@ jobs:
     - name: Guest arms
       timeout-minutes: 25
       run: bash ci-proof/server-guest.sh all build/bin logs
-    - uses: actions/upload-artifact@v4
+    - timeout-minutes: 10
+      uses: actions/upload-artifact@v4
       if: always()
       with:
         name: logs-${{ matrix.cpu }}
