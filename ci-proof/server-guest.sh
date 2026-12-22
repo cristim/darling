@@ -1,23 +1,23 @@
 #!/usr/bin/env bash
-# Guest proof of darlingserver#276 and #287 (both in one server) on a nightly.
-#   server-guest.sh ldd <built files>           every host program resolves in this container
+# Guest proof, on a nightly in copy mode, of who deletes through a mount below the prefix's
+# private/var/run and private/tmp: darlingserver (#276) or launchctl (darling#4567).
+#   server-guest.sh ldd <built files>           darlingserver resolves in this container
 #   server-guest.sh all <built files> <logs>    run the three arms, then the report
 #   server-guest.sh report <logs>               fail unless <logs>/results.tsv holds exactly the proof
-# "all" empties var/run of its prefixes through a link on purpose: only in a throwaway container.
+# "all" lets old programs delete the files of mounted directories on purpose: only in a throwaway container.
 set -euo pipefail
 ulimit -c 0
 
 root=/opt/darling
 libexec=$root/libexec/darling
-exit_line='darlingserver exited with status 1 before shellspawn started in the container'
-reject_line='PID [0-9]+ \(.*\) is from another build than this darlingserver \(call 0x00000001\); it is killed, and the server exits because it is launchd\. Rebuild all of Darling from one source$'
+skip_line='Not emptying all of /var/run in the prefix (1 skipped): Invalid cross-device link'
 
 die() { echo "server-guest: $*" >&2; exit 1; }
 
 check_ldd() { # <built files>
 	local resolved
-	chmod +x "$1/darlingserver" "$1/mldr"
-	resolved=$(ldd "$1/darlingserver" "$1/mldr" 2>&1) || die "ldd failed: $resolved"
+	chmod +x "$1/darlingserver"
+	resolved=$(ldd "$1/darlingserver" 2>&1) || die "ldd failed: $resolved"
 	echo "$resolved"
 	[[ $resolved != *"not found"* && $resolved != *"not a dynamic"* ]] || die "the built host programs do not run in this container"
 }
@@ -29,7 +29,7 @@ record() { # <check> <mark> [note]
 guest() { # <seconds> <darling arguments>...
 	local seconds=$1
 	shift
-	timeout -k 10 "$seconds" runuser -u tester -- env DPREFIX="$prefix" PATH="$PATH:$root/bin" darling "$@" < /dev/null
+	timeout -k 10 "$seconds" runuser -u tester -- env DARLING_NOOVERLAYFS=1 DPREFIX="$prefix" PATH="$PATH:$root/bin" darling "$@" < /dev/null
 }
 
 # nothing of the container may outlive an arm: the next one replaces the programs
@@ -42,18 +42,6 @@ stop() {
 
 server_log() { # <name>: keeps the prefix's dserver.log with the logs
 	cp "$prefix/private/var/log/dserver.log" "$logs/$arm/$1" 2>/dev/null || : > "$logs/$arm/$1"
-}
-
-guest_script() { # <name> <seconds>, the script on stdin
-	local rc=0
-	cat > "/work/checks/$1.sh"
-	chmod a+r "/work/checks/$1.sh"
-	guest "$2" shell sh "/Volumes/SystemRoot/work/checks/$1.sh" > "$logs/$arm/$1.log" 2>&1 || rc=$?
-	if ((rc == 0)) && grep -qx "MARK $1" "$logs/$arm/$1.log"; then
-		record "$1" pass
-	else
-		record "$1" fail "exit $rc"
-	fi
 }
 
 # a zombie is gone too: what is killed stays one until PID 1 reaps it
@@ -72,157 +60,107 @@ gone() {
 	return 1
 }
 
-run_checks() {
-	local rc=0
-	prefix=/prefix/$arm
-	mkdir -p "$logs/$arm"
-	if ! guest 300 shell true > "$logs/$arm/boot.log" 2>&1; then
-		record boot fail
-		server_log dserver.log
-		stop
+none() { # <note>: the arm proves nothing
+	record var-run none "$1"
+	record tmp none "$1"
+}
+
+# a mounted directory of sentinel files that the guest's user owns
+sentinels() { # <directory> <mount point>
+	mkdir "$1" "$2"
+	# its own filesystem: launchctl tells a mount by the device number
+	mount -t tmpfs -o size=1m tmpfs "$1"
+	mkdir "$1/sub"
+	echo keep > "$1/sentinel"
+	echo keep > "$1/sub/sentinel"
+	chown -R tester "$1"
+	mount --bind "$1" "$2"
+}
+
+lost() { # <directory>
+	[[ ! -f $1/sentinel || ! -f $1/sub/sentinel ]]
+}
+
+# boots the mounted prefix and records who kept what
+mounted_boot() { # <server: nightly|new>
+	local rc=0 dir=/work/victim-$arm check
+	guest 600 shell /usr/bin/true > "$logs/$arm/second.log" 2>&1 || rc=$?
+	stop
+	gone >> "$logs/$arm/shutdown.log" || { none "processes left after the second boot"; return; }
+	server_log dserver.log
+	ls -lR "$dir-run" "$dir-tmp" > "$logs/$arm/sentinels.log"
+	((rc == 0)) || { none "the second boot failed, exit $rc"; return; }
+	[[ ! -e $prefix/private/tmp/canary ]] || { none "launchctl did not empty /tmp"; return; }
+
+	if [[ $1 == new ]] && ! grep -qxF "$skip_line" "$logs/$arm/second.log"; then
+		none "the new server did not say it skipped the mount"
 		return
 	fi
-	record boot pass
-
-	guest 60 shell /bin/echo server-guest-echo > "$logs/$arm/command.log" 2>&1 || rc=$?
-	if ((rc == 0)) && grep -qx server-guest-echo "$logs/$arm/command.log"; then
-		record command pass
-	else
-		record command fail "exit $rc"
+	if [[ $1 == nightly ]] && grep -q 'Not emptying all of /var/run' "$logs/$arm/second.log"; then
+		none "the nightly server said it skipped something"
+		return
 	fi
-
-	# the prefixes are thrown away with the container, so the scripts leave their files
-	guest_script script 120 <<-'END'
-		set -e
-		sum=0
-		for i in 1 2 3 4 5; do sum=$((sum + i)); done
-		f=/tmp/server-guest.$$
-		echo "$sum" > "$f"
-		test "$(cat "$f")" = 15
-		echo "MARK script"
-	END
-	guest_script forkexec 120 <<-'END'
-		set -e
-		test "$(/bin/sh -c 'exec /bin/echo child')" = child
-		(exit 7) && exit 1 || test $? -eq 7
-		test "$(/bin/sh -c 'echo $$')" != "$$"
-		echo "MARK forkexec"
-	END
-	# parallel processes with pipes, and Mach IPC with launchd
-	guest_script multiproc 180 <<-'END'
-		set -e
-		d=$(mktemp -d /tmp/server-guest.XXXXXX)
-		for i in 1 2 3 4 5 6 7 8; do /bin/sh -c "echo $i | /bin/cat" > "$d/$i" & done
-		wait
-		test "$(cat "$d"/[1-8] | sort -n | tr '\n' ' ')" = "1 2 3 4 5 6 7 8 "
-		launchctl list > "$d/list"
-		test -s "$d/list"
-		echo "MARK multiproc"
-	END
-
-	# only the new build ships it; "ps" asks the server for its processes, so it speaks the same RPC table
-	if [[ $arm == after ]]; then
-		rc=0
-		timeout -k 10 60 runuser -u tester -- env DPREFIX="$prefix" "$root/bin/dserverdbg" ps > "$logs/$arm/dserverdbg.log" 2>&1 || rc=$?
-		if ((rc == 0)) && grep -qE '^pid [0-9]+ - [0-9]+ ports$' "$logs/$arm/dserverdbg.log"; then
-			record dserverdbg pass
+	for check in var-run tmp; do
+		if lost "$dir-${check#var-}"; then
+			record "$check" bug "sentinel files deleted"
 		else
-			record dserverdbg fail "exit $rc"
+			record "$check" ok "sentinel files kept"
 		fi
-	fi
-
-	if guest 60 shutdown > "$logs/$arm/shutdown.log" 2>&1 && gone >> "$logs/$arm/shutdown.log"; then
-		record shutdown pass
-	else
-		record shutdown fail
-	fi
-	stop
-	server_log dserver.log
-	if grep -q 'is from another build' "$logs/$arm/dserver.log"; then
-		record no-rejection fail "the server rejected a guest program"
-	else
-		record no-rejection pass
-	fi
+	done
 }
 
-# darlingserver#276: var/run of the prefix is a link to a directory of sentinel files, which
-# the next server start must keep. "bug" is a lost sentinel.
-victim() {
-	local dir=/work/victim-$arm run rc=0
-	prefix=/prefix/$arm-victim
-	mkdir "$dir" "$dir/sub"
-	echo keep > "$dir/sentinel"
-	echo keep > "$dir/sub/sentinel"
-	chown -R tester "$dir"
+# one prefix, booted once to set it up and once more with the sentinel directories mounted in it
+mount_arm() { # <arm> <server: nightly|new> <launchctl: nightly|new>
+	arm=$1
+	prefix=/prefix/$arm
+	local dir=/work/victim-$arm run tmp
+	run=$prefix/private/var/run tmp=$prefix/private/tmp
+	mkdir -p "$logs/$arm"
+	# into the existing files, which keep their owner and mode
+	cp "$bins/darlingserver.$2" "$root/bin/darlingserver"
+	cp "$bins/launchctl.$3" "$libexec/bin/launchctl"
 
-	if ! guest 300 shell /usr/bin/true > "$logs/$arm/victim-first.log" 2>&1; then
-		record server-276 none "the first boot failed"
+	if ! guest 600 shell /usr/bin/true > "$logs/$arm/first.log" 2>&1; then
+		none "the first boot failed"
 		stop
 		return
 	fi
 	stop
-	run=$prefix/private/var/run
-	if [[ ! -d $run || -L $run ]]; then
-		record server-276 none "no plain var/run in the prefix"
+	gone >> "$logs/$arm/shutdown.log" || { none "processes left after the first boot"; return; }
+	# what the guest calls /var/run and /tmp
+	if [[ ! -d $run || -L $run || ! $prefix/var/run -ef $run || ! -d $tmp || -L $tmp || ! $prefix/tmp -ef $tmp ]]; then
+		none "var/run or tmp of the prefix is not where the guest looks"
 		return
 	fi
-	mv "$run" "$run.saved"
-	ln -s "$dir" "$run"
-	# this boot may fail with var/run linked away: what counts is what happened to the files
-	guest 120 shell /usr/bin/true > "$logs/$arm/victim-second.log" 2>&1 || rc=$?
-	stop
-	server_log victim-dserver.log
-	if [[ ! -f $dir/sentinel || ! -f $dir/sub/sentinel ]]; then
-		record server-276 bug "sentinel files deleted, boot exit $rc"
-	elif grep -q 'Not emptying all of /var/run' "$logs/$arm/victim-second.log"; then
-		record server-276 ok "sentinel files kept, boot exit $rc"
-	else
-		record server-276 none "files kept but the server never said it skipped var/run, boot exit $rc"
-	fi
-}
+	# copy mode puts the install tree's files into the prefix itself
+	cmp -s "$libexec/bin/launchctl" "$prefix/bin/launchctl" || { none "the prefix has another launchctl"; return; }
 
-# darlingserver#287: the new server with the nightly's guest side must say so and exit
-mismatch() {
-	local rc=0 missing=
-	prefix=/prefix/$arm
-	mkdir -p "$logs/$arm"
-	guest 300 shell /usr/bin/true > "$logs/$arm/boot.log" 2>&1 || rc=$?
-	stop
-	server_log dserver.log
-	((rc == 1)) || missing+=" exit $rc, not 1;"
-	grep -qxF "$exit_line" "$logs/$arm/boot.log" || missing+=" no exit status line from darling;"
-	grep -qE "$reject_line" "$logs/$arm/dserver.log" || missing+=" no rejection line in dserver.log;"
-	if [[ -z $missing ]]; then
-		record server-287 ok "darling exit 1, rejection logged"
+	sentinels "$dir-run" "$run/mounted"
+	sentinels "$dir-tmp" "$tmp/mounted"
+	# a plain file that launchctl's boot cleanup removes, to show that it ran
+	echo canary > "$tmp/canary"
+	chown tester "$tmp/canary"
+	if [[ $(stat -c %d "$run/mounted") == "$(stat -c %d "$run")" || $(stat -c %d "$tmp/mounted") == "$(stat -c %d "$tmp")" ]]; then
+		none "a mount has the device number of its parent"
 	else
-		record server-287 none "$missing"
+		mounted_boot "$2"
 	fi
-}
-
-replace() { # <new file> <installed file>
-	[[ -f $2 ]] || die "not in the nightly: $2"
-	! cmp -s "$1" "$2" || die "the build equals the nightly's $2"
-	# into the existing file, which keeps its owner and mode
-	cp "$1" "$2"
+	umount "$run/mounted" "$tmp/mounted"
 }
 
 expected() {
-	local arm check
-	for arm in before after; do
-		for check in boot command script forkexec multiproc shutdown no-rejection; do
-			echo "$arm $check pass"
-		done
-	done
-	echo "after dserverdbg pass"
-	echo "before server-276 bug"
-	echo "after server-276 ok"
-	echo "mismatch server-287 ok"
+	echo "A var-run bug"
+	echo "A tmp ok"
+	echo "B var-run bug"
+	echo "B tmp bug"
+	echo "C var-run ok"
+	echo "C tmp ok"
 }
 
 report() { # <logs>
 	[[ -f $1/results.tsv ]] || die "no results"
 	{
-		echo "### darlingserver guest proof, $(uname -m)"
+		echo "### who deletes through a mount, $(uname -m)"
 		echo
 		echo '| arm | check | wanted | got | verdict | note |'
 		echo '|---|---|---|---|---|---|'
@@ -245,29 +183,22 @@ all() { # <built files> <logs>
 	[[ -f /.dockerenv ]] || die "not in a container"
 	local new
 	new=$(realpath "$1")
-	mkdir -p "$2" /work/checks /work/cwd
+	mkdir -p "$2" /work/cwd /work/bins
 	chown tester /work/cwd
 	logs=$(realpath "$2")
-	chmod a+rx /work /work/checks
+	chmod a+rx /work
 	cd /work/cwd
+	bins=/work/bins
+	cp "$root/bin/darlingserver" "$bins/darlingserver.nightly"
+	cp "$libexec/bin/launchctl" "$bins/launchctl.nightly"
+	cp "$new/darlingserver" "$bins/darlingserver.new"
+	cp "$new/launchctl" "$bins/launchctl.new"
+	! cmp -s "$bins/darlingserver.nightly" "$bins/darlingserver.new" || die "the build equals the nightly's darlingserver"
+	! cmp -s "$bins/launchctl.nightly" "$bins/launchctl.new" || die "the build equals the nightly's launchctl"
 
-	arm=before
-	run_checks
-	victim
-
-	arm=mismatch
-	replace "$new/darlingserver" "$root/bin/darlingserver"
-	mismatch
-
-	arm=after
-	replace "$new/mldr" "$libexec/usr/libexec/darling/mldr"
-	replace "$new/mldr" "$libexec/bin/mldr"
-	replace "$new/dyld" "$libexec/usr/lib/dyld"
-	replace "$new/libsystem_kernel.dylib" "$libexec/usr/lib/system/libsystem_kernel.dylib"
-	# setuid root, as its own install rule has it
-	install -m 4755 "$new/dserverdbg" "$root/bin/dserverdbg"
-	run_checks
-	victim
+	mount_arm A nightly new
+	mount_arm B new nightly
+	mount_arm C new new
 
 	report "$logs"
 }

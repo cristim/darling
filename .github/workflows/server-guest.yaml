@@ -1,8 +1,8 @@
 name: darlingserver guest proof
 
-# CI proof branch only, not for upstream. Builds darlingserver (main + #276 + #287), mldr, dyld,
-# libsystem_kernel and dserverdbg from the source of the 2026-12-21 nightly, then runs ci-proof/server-guest.sh
-# in that nightly, in the container darlinghq's guest-test tool uses.
+# CI proof branch only, not for upstream. Builds darlingserver (main + #276) and the launchctl of
+# darling#4567 from the source of the 2026-12-21 nightly, then runs ci-proof/server-guest.sh in that
+# nightly, in the container darlinghq's guest-test tool uses.
 
 on:
   push:
@@ -20,8 +20,10 @@ defaults:
     shell: bash
 
 env:
-  # main + #276 (987b959) + #287 (6c0e7e1), branch ci-proof/server-guest of the darlingserver fork
-  DSERVER: 34c37f524fb21c81a89123b0d7456401d17d8bc6
+  # main 130f501 + #276 987b959, without #287: the nightly's guest side fits it
+  DSERVER: c7bb2c1dceef79ac1b4f8b174c0257ff8ee7ac03
+  # the head of darling#4567, of which only src/launchd/support is taken
+  LAUNCHCTL: af8f7f87a3d802923c65a49bc4a06b9f408973bf
 
 jobs:
   build:
@@ -37,7 +39,7 @@ jobs:
     container:
       image: ${{ matrix.image }}
       options: --user root
-    timeout-minutes: 120
+    timeout-minutes: 180
     steps:
     - timeout-minutes: 10
       uses: actions/checkout@v4
@@ -82,20 +84,24 @@ jobs:
         s=darling/src/external/darlingserver
         git -C $s fetch --depth 1 https://github.com/cristim/darlingserver.git "$DSERVER"
         git -C $s checkout --detach "$DSERVER"
+    - name: Take the launchctl under test
+      timeout-minutes: 5
+      run: |
+        git -C darling fetch --depth 1 https://github.com/cristim/darling.git "$LAUNCHCTL"
+        git -C darling checkout "$LAUNCHCTL" -- src/launchd/support
+        git -C darling diff --cached --stat
     - name: Configure
       timeout-minutes: 20
       run: |
         cmake -S darling -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/opt/darling \
           -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DDEBIAN_PACKAGING=ON -DCOMPONENTS=stock \
-          -DDARLING_ARCHS=${{ matrix.cpu }} -DDARLING_SKIP_EMPTY_SLICES=ON -DDSERVER_TOOLS=ON
+          -DDARLING_ARCHS=${{ matrix.cpu }} -DDARLING_SKIP_EMPTY_SLICES=ON
     - name: Build
-      timeout-minutes: 75
+      timeout-minutes: 120
       run: |
-        ninja -C build darlingserver mldr dyld system_kernel dserverdbg
+        ninja -C build darlingserver launchctl
         mkdir out/bin
-        cp build/src/external/darlingserver/darlingserver build/src/external/darlingserver/tools/dserverdbg \
-          build/src/startup/mldr/mldr build/src/external/dyld/dyld \
-          build/src/external/xnu/darling/src/libsystem_kernel/libsystem_kernel.dylib out/bin/
+        cp build/src/external/darlingserver/darlingserver build/src/launchd/support/launchctl out/bin/
         sha256sum out/bin/*
     - timeout-minutes: 10
       uses: actions/upload-artifact@v4
@@ -120,7 +126,7 @@ jobs:
       # --init: something has to reap what an arm kills
       options: --privileged --init
       volumes: [ "/mnt/prefix:/prefix" ]
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
     - timeout-minutes: 10
       uses: actions/checkout@v4
@@ -147,7 +153,7 @@ jobs:
       timeout-minutes: 2
       run: bash ci-proof/server-guest.sh ldd build/bin
     - name: Guest arms
-      timeout-minutes: 25
+      timeout-minutes: 55
       run: bash ci-proof/server-guest.sh all build/bin logs
     - timeout-minutes: 10
       uses: actions/upload-artifact@v4
