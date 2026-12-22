@@ -25,6 +25,11 @@
 #endif
 
 #define SKIP_STATUS 77
+#if defined(__aarch64__)
+#define CPU_CLUSTERS_OFFSET 0x02F
+#else
+#define CPU_CLUSTERS_OFFSET 0x037
+#endif
 
 static int failures;
 
@@ -141,6 +146,10 @@ static int protections(uintptr_t unused)
 			*(volatile uint8_t*) _COMM_PAGE_LOGICAL_CPUS != expected)
 		return 17;
 
+	// _COMM_PAGE_CPU_CLUSTERS
+	if (*(volatile uint8_t*)(base + CPU_CLUSTERS_OFFSET) != 1)
+		return 16;
+
 	perms_at(base, p);
 	if (strcmp(p, "r--p") != 0)
 		return 12;
@@ -208,6 +217,8 @@ static int protections_x86_guest(uintptr_t is64)
 		return 24;
 	if (*(volatile uint8_t*)(base + 0x022) == 0)
 		return 27;
+	if (*(volatile uint8_t*)(base + 0x037) != 1)
+		return 28;
 
 	perms_at(base, p);
 	if (strcmp(p, "r--p") != 0)
