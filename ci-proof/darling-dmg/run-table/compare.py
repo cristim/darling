@@ -20,16 +20,25 @@ for line in open(listing, encoding='utf-8', errors='surrogateescape'):
     kind, h, path = line.rstrip('\n').split('\t', 2)
     mine[path] = (kind, h)
 missing = [p for p in mine if p not in other]
-differ = [p for p, (k, h) in mine.items() if p in other and other[p] != h]
+# 7z writes an absolute symbolic link below the directory it extracts into. That one difference, a link in both
+# readers with exactly that directory in front of the target, is the same link.
+root = os.path.abspath(os.path.join(tree, *([next(iter(tops))] if len(tops) == 1 else [])))
+def same(p, kind, h):
+    q = os.path.join(root, p)
+    if other[p] == h:
+        return True
+    if kind != 'l' or not os.path.islink(q):
+        return False
+    target = os.readlink(q)
+    for prefix in (os.path.abspath(tree), root):
+        if target.startswith(prefix + '/') and hashlib.sha256(os.fsencode(target[len(prefix):])).hexdigest() == h:
+            print('SAME absolute link %r: 7z put its output directory in front of %r' % (p, target[len(prefix):]))
+            return True
+    return False
+differ = [p for p, (k, h) in mine.items() if p in other and not same(p, k, h)]
 extra = [p for p in other if p not in mine]
 unexplained = [p for p in extra if not any(x in p for x in ('rsrc', 'Private', '.journal', '.HFS+', '._'))]
 print('library %d, 7z %d, same %d' % (len(mine), len(other), len(mine) - len(missing) - len(differ)))
 for label, l in (('only in library', missing), ('different', differ), ('only in 7z', extra)):
     print(label, len(l), l[:20])
-for p in differ:
-    q = os.path.join(tree, *([next(iter(tops))] if len(tops) == 1 else []), p)
-    kind = 'symlink to ' + os.readlink(q) if os.path.islink(q) else 'file of %d bytes, starting %r' % (os.path.getsize(q), open(q, 'rb').read(80))
-    print('DIFF %r: library %s with sha256 %s; 7z %s' % (p, mine[p][0], mine[p][1], kind))
-for k in ('/', '/Applications', 'Applications'):
-    print('DIFF sha256 of %r is %s' % (k, hashlib.sha256(k.encode()).hexdigest()))
 sys.exit(1 if missing or differ or unexplained else 0)
