@@ -1,4 +1,4 @@
-name: Stub runtime check
+name: Object check of a patch
 
 on:
   push:
@@ -52,22 +52,15 @@ jobs:
       run: |
         cmake -G Ninja -S . -B build -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DDEBIAN_PACKAGING=ON \
           -DCOMPONENTS=stock,jsc,cli_extra,cli_dev_gui_stubs -DCMAKE_BUILD_TYPE=RelWithDebInfo "-DDARLING_ARCHS=i386;x86_64;arm64" | tail -5
-    - name: Build the runtime for both slices
+    - name: Compare
       run: |
         mkdir logs
-        ninja -C build -k 0 darlingstubs > logs/build.log 2>&1 || r=1
-        tail -3 logs/build.log
-        grep -nE 'darling-?stubs.*(warning|error):' logs/build.log | head -40 || true
-        find build/src/libdarlingstubs -name 'libdarlingstubs*.dylib' -exec file {} +
-        exit ${r:-0}
-    - name: Run the test on the host
-      if: always()
-      run: |
-        mkdir -p logs root/private/etc root/private/var/log/darling-stubs
-        clang -Wall -Wextra -I src/libdarlingstubs/include "-DDARLING_STUBS_ROOT=\"$PWD/root\"" \
-          tests/darling-stubs-runtime.c src/libdarlingstubs/stubs.c -o stubs-test 2>&1 | tee logs/host-build.log
-        timeout 300 ./stubs-test 2>&1 | tail -40
-        exit ${PIPESTATUS[0]}
+        ninja -C build -t targets all | sed -nE 's#^(src/(private-frameworks/(UIFoundation|IconServices)|frameworks/(SceneKit|CoreVideo|AVFoundation|ModelIO|Carbon/Print))/.*\.o): .*#\1#p' > o.txt; wc -l o.txt
+        build() { xargs -a o.txt ninja -C build -k 0 > "logs/$1.log" 2>&1 || echo "ninja: $1 had failures"; tail -2 "logs/$1.log"; }
+        build base
+        git apply .github/change.patch
+        build new
+        python3 -I .github/objcheck.py logs/base.log logs/new.log
     - uses: actions/upload-artifact@v4
       if: always()
       with:
