@@ -1,0 +1,12 @@
+{"stubgen": 1, "name": "SymptomReporter", "install_name": "/System/Library/PrivateFrameworks/SymptomReporter.framework/Versions/A/SymptomReporter", "out_dir": "src/private-frameworks/SymptomReporter", "register": {"file": "src/private-frameworks/CMakeLists.txt", "line": "darling_add_unit(pfw-SymptomReporter SymptomReporter)"}, "kind": "framework", "parent": null, "framework_version": "A", "current_version": "2158.60.3", "compat_version": null, "ld_directives_dropped": 0, "probe": {}}
+["f", "_set_symptom_verbosity"]
+["f", "_symptom_create"]
+["f", "_symptom_framework_init"]
+["f", "_symptom_framework_set_version"]
+["f", "_symptom_framework_stats"]
+["f", "_symptom_new"]
+["f", "_symptom_send"]
+["f", "_symptom_send_immediate"]
+["f", "_symptom_set_additional_digest"]
+["f", "_symptom_set_additional_qualifier"]
+["f", "_symptom_set_qualifier"]
