@@ -1,0 +1,64 @@
+name: vImage objects
+
+on:
+  push:
+    branches: [ci-proof/vimage-objects-4]
+
+permissions:
+  contents: read
+
+jobs:
+  objects:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      A: src/frameworks/Accelerate
+      HEADS: |
+        dedupe cf08590215bf50700f042c8d4c3724dd96b1c3e7
+        mdtable 4a0266b34227841cff594e9a0b7e9fe6ba31d8b7
+        gamma 1a40c9955bbf1da0f37d2cb1ac48339c1cdcaddd
+    steps:
+    - uses: actions/checkout@v4
+    - name: Checkout submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        fork=$(git remote get-url origin)
+        git remote set-url origin https://github.com/darlinghq/darling.git
+        git submodule update --init --recursive --depth 1 --jobs 8
+        git remote set-url origin "$fork"
+        git fetch -q --depth 1 origin $(echo "$HEADS" | awk 'NF{print $2}')
+    - name: Install dependencies
+      run: |
+        sudo rm -rf /usr/share/dotnet
+        sudo apt-get update && sudo apt-get install devscripts equivs debhelper ninja-build
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+    - name: Configure
+      run: |
+        set -o pipefail
+        # nothing is installed here, so the LFS files (metered download) may stay pointers
+        sed -i 's/message(FATAL_ERROR/message(WARNING/' src/external/swift/prebuilt_install.cmake
+        cmake -G Ninja -S . -B build -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DDEBIAN_PACKAGING=ON \
+          -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+          -DCOMPONENTS=stock,jsc,cli_extra,cli_dev_gui_stubs -DCMAKE_BUILD_TYPE=RelWithDebInfo "-DDARLING_ARCHS=i386;x86_64;arm64" | tail -5
+    - name: Compile each branch
+      run: |
+        r=0; mkdir logs
+        try() { # NAME REV
+          git rm -rq --cached "$A" && rm -r "$A" && git checkout -q "$2" -- "$A"
+          tests=$(git ls-tree --name-only "$2" tests/src/ | grep '/vimage_.*[.]c$')
+          [ -z "$tests" ] || git checkout -q "$2" -- $tests
+          cmake build > "logs/$1-cmake.log" 2>&1 || { tail -20 "logs/$1-cmake.log"; return 1; }
+          ninja -C build -t targets all | sed -nE "s#^($A/vImage/.*\.o): .*#\1#p" > objs.txt
+          echo "== $1: $(wc -l < objs.txt) objects"; [ -s objs.txt ] || return 1
+          xargs -a objs.txt ninja -C build -k 0 > "logs/$1.log" 2>&1
+          python3 -I .github/vimage-objects.py "logs/$1.log" $tests
+        }
+        try master HEAD || r=1
+        while read -r name rev; do [ -z "$name" ] || try "$name" "$rev" || r=1; done <<< "$HEADS"
+        exit $r
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: logs
+        path: logs/
