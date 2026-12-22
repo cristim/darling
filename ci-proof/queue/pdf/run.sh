@@ -22,6 +22,8 @@ export BASE=$(git -C "$C/cocotron" rev-parse b30215e1e^)
 export ICU=$work/icu/icuSources
 export C_CURL=$work/curl
 for n in tiled clip others; do W=$work/pdf job "$n" bash "$q/pdf/$n.sh"; done
+# the clip test as committed does not declare BOOL, NO or YES; a second run supplies them for information
+OBJC_CFLAGS="-DBOOL=_Bool -DNO=0 -DYES=1" W=$work/pdf job clip-with-bool bash "$q/pdf/clip.sh"
 W=$work/measurement job measurement bash "$q/pdf/measurement.sh"
-C=$work/curl W=$work/urlsession job urlsession bash "$q/pdf/urlsession.sh"
+C=$work/curl/curl W=$work/urlsession job urlsession bash "$q/pdf/urlsession.sh"
 exit $status

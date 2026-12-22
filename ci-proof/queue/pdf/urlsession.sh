@@ -28,7 +28,7 @@ R=$OUT/curl764
 if [ ! -f "$R/lib/.libs/libcurl.a" ]; then
   mkdir -p "$R" && (cd "$R" && CFLAGS="-O1 -w -std=gnu99 -fpermissive" "$C/configure" --disable-shared --without-ssl --without-zlib --without-brotli --without-nghttp2 --without-libidn2 --without-libpsl \
     --disable-ldap --disable-ftp --disable-file --disable-dict --disable-telnet --disable-tftp --disable-pop3 --disable-imap --disable-smtp --disable-gopher --disable-rtsp --disable-smb --disable-manual >configure.log 2>&1 && make -C lib -j4 >make.log 2>&1) ||
-    { echo "libcurl 7.64.1 build failed"; tail -5 "$R/configure.log"; grep -m5 -i error "$R/make.log"; exit 1; }
+    { echo "libcurl 7.64.1 build failed"; tail -5 "$R/configure.log"; tail -20 "$R/make.log"; exit 1; }
 fi
 auth764() { gcc -O2 -w -DCURL_STATICLIB -I"$R/include" -I"$C/include" -I"$I" "$W/tests/nsurlsession-http-auth.c" "$1" "$U" "$R/lib/.libs/libcurl.a" -lpthread -o "$O/$2" 2>"$O/$2.build" || return 200
   timeout 90 "$O/$2" 8804 8805 >"$O/$2.log" 2>&1; }

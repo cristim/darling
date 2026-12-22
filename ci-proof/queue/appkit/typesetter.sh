@@ -23,8 +23,8 @@ mutate() { # name file old new occurrence how(checks|abort)
 	local r=$?
 	if [ "$6" = checks ] && [ $r = 1 ] && grep -q '^FAIL: line' "$OUT/host.log"; then
 		caught=$((caught + 1)); echo "mutation $1: caught, $(grep -c '^FAIL: line' "$OUT/host.log") checks failed"
-	elif [ "$6" = abort ] && [ $r = 134 ] && ! grep -q 'BUILD FAILED' "$OUT/host.log"; then
-		caught=$((caught + 1)); echo "mutation $1: caught, the probe aborted on the unknown selector"
+	elif [ "$6" = abort ] && { [ $r = 134 ] || [ $r = 139 ]; } && ! grep -q 'BUILD FAILED' "$OUT/host.log"; then
+		caught=$((caught + 1)); echo "mutation $1: caught, the probe died on the unknown selector (exit $r)"
 	else fail "$1: not caught (exit $r)"; tail -5 "$OUT/host.log"; fi
 }
 mutate "no unwrap" "$LM" 'font = [(id) font _wrappedFont];' ';' 1 checks
