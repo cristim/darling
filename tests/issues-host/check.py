@@ -217,27 +217,16 @@ def check_640():
         if not shell.ready(120):
             return result("cannot tell", f"the interactive shell gave no output: {bytes(shell.buf[-200:])!r}")
         n = 0
-        reads = [0]
-
-        def resize_now_and_then():
-            reads[0] += 1
-            if reads[0] % 20 == 0:
-                shell.resize(50 + reads[0] // 20 % 2)
-
-        # A fast reader, one that takes 1 KiB per millisecond like a busy terminal emulator, and that one with
-        # the window resized during the output: the launcher ignores short writes, which SIGWINCH can cause.
-        for mode, size, pause, rounds, each_read in (
-                ("interactive fast reader", 65536, 0.0, 25, None),
-                ("interactive slow reader", 1024, 0.001, 25, None),
-                (RESIZED, 1024, 0.001, 5, resize_now_and_then)):
-            for _ in range(rounds):
+        # a fast reader, then one that takes 1 KiB per millisecond like a busy terminal emulator
+        for mode, size, pause in (("interactive fast reader", 65536, 0.0), ("interactive slow reader", 1024, 0.001)):
+            for _ in range(25):
                 if time.monotonic() > deadline - 60:
                     break
                 n += 1
                 del shell.buf[:]
                 shell.send(f"echo BEG-$(({n})); cat /tmp/foobar.txt; echo END-$(({n}))\r".encode())
                 beg, end_mark = f"BEG-{n}\r\n".encode(), f"END-{n}\r\n".encode()
-                end = shell.expect(end_mark, 30, size=size, pause=pause, each_read=each_read)
+                end = shell.expect(end_mark, 30, size=size, pause=pause)
                 start = shell.buf.find(beg)
                 if start < 0:
                     log("stuck.bin", shell.buf)
@@ -252,12 +241,6 @@ def check_640():
                     break  # the shell's state is unknown after a lost end marker
             if shell.buf.find(f"END-{n}\r\n".encode()) < 0:
                 break
-        if RESIZED in done and shell.buf.find(f"END-{n}\r\n".encode()) >= 0:
-            shell.resize(61)
-            del shell.buf[:]
-            shell.send(b"stty size\r")
-            if shell.expect(b"61 200\r\n", 30) < 0:
-                notes.append("the window resizes are not confirmed to have reached the guest")
     finally:
         shell.close()
     for i in range(20):
@@ -294,6 +277,67 @@ def check_640():
         result("not reproduced", f"the last line arrived in all {rounds} `darling shell cat` rounds", "640-tail")
     else:
         result("cannot tell", f"only {rounds} `darling shell cat` rounds finished", "640-tail")
+    # last, after the verdicts on the report are out: the report has no window resizing
+    bad.clear()
+    try:
+        resized_640(want, judge, done, bad)
+    except Exception as e:
+        log("error.log", traceback.format_exc())
+        result("cannot tell", f"the check itself failed: {type(e).__name__}: {e}", "640-resize")
+
+
+def resized_640(want, judge, done, bad):
+    """The slow reader with the window resized during the output: the launcher ignores short writes,
+    which SIGWINCH can cause."""
+    shell = Pty("shell")
+    reads = [0]
+
+    def resize_now_and_then():
+        reads[0] += 1
+        if reads[0] % 20 == 0:
+            shell.resize(50 + reads[0] // 20 % 2)
+
+    stopped = ""
+    confirmed = False
+    try:
+        if not shell.ready(20):
+            return result("cannot tell", "the interactive shell gave no output", "640-resize")
+        end_by = time.monotonic() + 30
+        for n in range(101, 106):
+            if time.monotonic() > end_by:
+                stopped = "out of time"
+                break
+            del shell.buf[:]
+            shell.send(f"echo BEG-$(({n})); cat /tmp/foobar.txt; echo END-$(({n}))\r".encode())
+            beg, end_mark = f"BEG-{n}\r\n".encode(), f"END-{n}\r\n".encode()
+            end = shell.expect(end_mark, 15, size=1024, pause=0.001, each_read=resize_now_and_then)
+            start = shell.buf.find(beg)
+            if start < 0:
+                stopped = "a command did not start"
+                break
+            got = bytes(shell.buf[start + len(beg):end if end >= 0 else len(shell.buf)])
+            if end < 0 and want.startswith(got):
+                stopped = f"output stopped after {len(got)} of {len(want)} bytes without losing any"
+                break
+            judge(RESIZED, got)
+            if end < 0:
+                stopped = "an end marker never arrived"
+                break
+        if not stopped:
+            shell.resize(61)
+            del shell.buf[:]
+            shell.send(b"stty size\r")
+            confirmed = shell.expect(b"61 200\r\n", 10) >= 0
+    finally:
+        shell.close()
+    rounds = done.get(RESIZED, 0)
+    if bad:
+        result("reproduced", f"{len(bad)} of {rounds} rounds with window resizes: {'; '.join(bad[:3])}", "640-resize")
+    elif rounds == 5 and confirmed:
+        result("not reproduced", "no line lost in 5 rounds with window resizes that reached the guest", "640-resize")
+    else:
+        result("cannot tell", f"{rounds} of 5 rounds; {stopped or 'the resizes are not confirmed to reach the guest'}",
+               "640-resize")
 
 
 # darling#993. Reported failure: in `darling shell`, typing lssss, Tab, Ctrl+C leaves the command line stuck:

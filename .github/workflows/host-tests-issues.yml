@@ -74,7 +74,7 @@ jobs:
       timeout-minutes: 1
       run: |
         mkdir -p logs
-        for n in 640 640-tail 993 1404 374; do
+        for n in 640 640-tail 640-resize 993 1404 374; do
           grep -q "^RESULT $n:" logs/results.txt 2> /dev/null ||
             echo "RESULT $n: cannot tell: the check did not finish (setup failed or step timeout)" | tee -a logs/results.txt
         done
