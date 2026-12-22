@@ -4,7 +4,7 @@ name: libate proof
 
 on:
   push:
-    branches: ['ci-proof/libate-3']
+    branches: ['ci-proof/libate-4']
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -22,7 +22,7 @@ jobs:
     - name: Checkout Darling at the commit under test
       uses: actions/checkout@v4
       with:
-        ref: c28284334ebe6496209d419992cf3504f823a461
+        ref: 5557a44b2c1b46a4ffe63b78450365eb2ed92a0e
 
     - name: Checkout submodules
       env:
@@ -83,3 +83,9 @@ jobs:
         echo "COUNT $("$NM" -gU "$bin" | wc -l)"
         "$OT" -D "$bin" || true
         "$OT" -l "$bin" | grep -A5 LC_ID_DYLIB
+
+    - name: Export parity (names of the 19 public exports, no SDK file in CI)
+      run: |
+        PATH="$(dirname "$(ls /usr/lib/llvm-*/bin/llvm-nm | tail -n 1)"):$PATH"
+        bin=$(find build -type f -name 'libate*.dylib' ! -name '*.o' | head -n 1)
+        sh src/libate/tests/exports.sh "$bin" -n _at_block_format_convert_to_MTLPixelFormat _at_block_format_to_MTLPixelFormat _at_block_get_features _at_encoder_compress_texels _at_encoder_create _at_encoder_decompress_texels _at_encoder_get_block_address _at_encoder_get_block_alpha _at_encoder_get_block_counts _at_encoder_get_block_dimensions _at_encoder_get_block_format _at_encoder_get_block_size _at_encoder_get_texel_alpha _at_encoder_get_texel_format _at_encoder_get_version _at_encoder_is_compression_monolithic _at_encoder_is_decompression_monolithic _at_encoder_set_capabilities_mask _at_texel_format_to_MTLPixelFormat
