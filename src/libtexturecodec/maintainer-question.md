@@ -67,13 +67,13 @@ here blocks the decoder; each default is easy to change.
     expect round(C / 65536 * 65535)?
 18. HDR endpoint pseudo-code [G21, G22]. 23.14.2.4 calls `signextend` without defining it and uses
     `modeval` (a mode 7 name) for the mode 11 shift. We read them as the low n bits as a signed
-    number and as `mode`; both are bit-exact against the astcenc black box on 84320 HDR texels.
+    number and as `mode`; both are bit-exact against the astcenc black box on 82960 HDR texels.
     Worth an erratum upstream? The 8-bit alpha of mode 14 is read as an LDR component (C / 65536 cut
     to half, 23.14.2.5 and 23.18.1) [G22]; bit-exact against the black box.
 19. HDR block decode [G24, G25, G26]. `dtc_astc_decode_block_hdr` returns half floats (HDR
     operation mode, decode_float16). Table 154 lets the error colour be magenta or NaNs; we return
     magenta. An HDR void-extent colour holding Inf or NaN is undefined in 23.22; we return 0x7BFF
-    (sign kept), as 23.18.2 does for an interpolated value. Acceptable for an ImageIO or Metal
+    (keeping the sign; 23.18.2 maps +Inf and NaN of an interpolated value, which is never negative, to 0x7BFF). Acceptable for an ImageIO or Metal
     consumer, or is a NaN error colour wanted?
 
 ## Verification limits (for the PR text)
