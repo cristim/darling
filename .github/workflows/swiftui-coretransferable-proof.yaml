@@ -1,0 +1,108 @@
+name: SwiftUI and CoreTransferable proof
+
+# Builds SwiftUI, TipKit and _QuickLook_SwiftUI with the darling-swift change that orders SwiftUI after CoreTransferable
+# and re-exports it, and with its parent commit. "with" starts from an empty tree and must find the re-export. "without"
+# is the control: CoreTransferable is built first there, and SwiftUI must then lack Never.body and the re-export.
+
+on:
+  push:
+    branches: ['ci-proof/swiftui-coretransferable']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-swiftui:
+    name: SwiftUI, ${{ matrix.variant }} the change
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - variant: with
+          swift: cd1a57dfd96b5183cb5efd954432a755ae20b3b3
+        - variant: without
+          swift: 8be134079371be6ecb1448860fa89e15bac96613
+    steps:
+    - name: Checkout Darling
+      uses: actions/checkout@v4
+
+    # The submodule URLs are relative, so a fork resolves them to its own, missing, repositories. Point
+    # them at darlinghq, where the pinned commits are (a no-op in darlinghq/darling itself).
+    # LFS objects of icu and swift are cached as in webkit.yaml.
+    - name: Checkout submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
+        git submodule update --init --recursive --depth 1 --jobs 8
+        # The commit is only in the fork: fetch it without the rewrite above.
+        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/swift fetch --depth 1 https://github.com/cristim/darling-swift.git ${{ matrix.swift }}
+        git -C src/external/swift checkout --detach ${{ matrix.swift }}
+        git -C src/external/swift submodule update --init --recursive --depth 1
+        test "$(git -C src/external/swift rev-parse HEAD)" = "${{ matrix.swift }}"
+
+    - name: Identify LFS-backed submodule revisions
+      id: lfs
+      run: |
+        echo "icu=$(git rev-parse HEAD:src/external/icu)" >> "$GITHUB_OUTPUT"
+        echo "swift=${{ matrix.swift }}" >> "$GITHUB_OUTPUT"
+
+    - name: Restore LFS objects
+      uses: actions/cache@v4
+      with:
+        path: |
+          .git/modules/src/external/icu/lfs
+          .git/modules/src/external/swift/lfs
+        key: lfs-${{ steps.lfs.outputs.icu }}-${{ steps.lfs.outputs.swift }}
+
+    - name: Materialise LFS files
+      run: |
+        git -C src/external/icu lfs pull
+        git -C src/external/swift lfs pull
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install devscripts equivs debhelper ninja-build
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+
+    # The runner image's Swift (/usr/local/bin/swiftc) is the toolchain the overlays need.
+    - name: Configure
+      run: |
+        swiftc --version
+        cmake -S . -B build -G Ninja \
+          -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON \
+          "-DDARLING_ARCHS=x86_64;arm64" -DDARLING_BUILD_OPENSWIFTUI=ON
+
+    - name: Build CoreTransferable first (control)
+      if: matrix.variant == 'without'
+      run: |
+        cmake --build build --target swiftCoreTransferable
+        test "$(find build -name 'CoreTransferable.swiftmodule' | tee /dev/stderr | wc -l)" = 2
+
+    - name: Build SwiftUI
+      run: cmake --build build --target openswiftui
+
+    - name: Check SwiftUI, TipKit and _QuickLook_SwiftUI
+      run: |
+        swift=build/src/external/swift
+        nm=$(dirname "$(readlink -f "$(command -v swiftc)")")/llvm-nm
+        test -x "$nm" || nm=$(ls /usr/bin/llvm-nm* | head -n 1)
+        objdump=$(ls /usr/bin/llvm-objdump* | head -n 1)
+        for name in SwiftUI TipKit _QuickLook_SwiftUI CoreTransferable; do
+          file -L "$swift/$name.framework/Versions/A/$name" | tee /dev/stderr | grep -q "2 architectures"
+        done
+        fail=0
+        for arch in x86_64 arm64; do
+          own=$("$nm" --arch=$arch -gU -j "$swift/SwiftUI.framework/Versions/A/SwiftUI" | grep -c 'NeverO7SwiftUIE4bodyABv' || true)
+          theirs=$("$nm" --arch=$arch -gU -j "$swift/CoreTransferable.framework/Versions/A/CoreTransferable" | grep -c 'NeverO7SwiftUIE4bodyABv' || true)
+          again=$("$objdump" --macho --arch=$arch --private-headers "$swift/SwiftUI.framework/Versions/A/SwiftUI" | grep -A3 LC_REEXPORT_DYLIB | grep -c 'CoreTransferable.framework' || true)
+          echo "$arch: Never.body names in SwiftUI $own, in CoreTransferable $theirs; re-exports of CoreTransferable $again"
+          if [ "${{ matrix.variant }}" = with ]; then want="0 2 1"; else want="0 2 0"; fi
+          [ "$own $theirs $again" = "$want" ] || { echo "expected $want"; fail=1; }
+        done
+        exit $fail
