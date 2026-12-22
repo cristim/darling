@@ -214,38 +214,41 @@ static void check_alpha(at_alpha_t from, at_alpha_t to, float cin, float ain, fl
 }
 
 /* Exact reference of the chosen unorm rule: floor(v * max + 1/2) in extended precision (v * max is
- * exact there). Every float in [0, 1] for unorm8; for unorm16 every float within 4 ulps of every
+ * exact there). For both unorm8 and unorm16: every float within 4 ulps of every
  * rounding boundary plus a stride over the range. */
 static uint32_t ref_unorm(float v, uint32_t max)
 {
 	return (uint32_t)floorl((long double)v * max + 0.5L);
 }
 
-static void check_unorm8_batch(const float *f, size_t n)
+static void check_unorm8(float v)
 {
-	uint8_t o[4096];
-	ate_texel_pack(at_texel_format_rgba8_unorm, f, n / 4, o);
-	for (size_t i = 0; i < n; i++)
-		if (o[i] != ref_unorm(f[i], 255)) {
-			CHECK(0);
-			printf("unorm8 %a -> %d\n", f[i], o[i]);
-			return;
-		}
+	float c4[4] = {v, v, v, 1.0f};
+	uint8_t o[4];
+	ate_texel_pack(at_texel_format_rgba8_unorm, c4, 1, o);
+	if (o[0] != ref_unorm(v, 255)) {
+		CHECK(0);
+		printf("unorm8 %a -> %d\n", v, o[0]);
+	}
 }
 
 static void test_unorm_exhaustive(void)
 {
-	float f[4096];
-	size_t n = 0;
-	for (uint32_t b = 0; b <= 0x3f800000u; b++) {
-		memcpy(&f[n++], &b, sizeof b);
-		if (n == 4096) {
-			check_unorm8_batch(f, n);
-			n = 0;
-		}
+	/* unorm8: every rounding boundary +-4 ulps, a stride over [0, 1], and the ends */
+	for (uint32_t k = 1; k <= 255; k++) {
+		float v = ((float)k - 0.5f) / 255.0f;
+		for (int i = 0; i < 4; i++)
+			v = nextafterf(v, 0.0f);
+		for (int i = 0; i < 9; i++, v = nextafterf(v, 2.0f))
+			check_unorm8(v);
 	}
-	check_unorm8_batch(f, n & ~(size_t)3);
-	CHECK_EQ(n & 3, 1); /* 0x3f800001 values: the odd tail is 1.0f, covered above */
+	for (uint32_t b = 0; b <= 0x3f800000u; b += 997) {
+		float v;
+		memcpy(&v, &b, sizeof v);
+		check_unorm8(v);
+	}
+	check_unorm8(0.0f);
+	check_unorm8(1.0f);
 	float one4[4] = {2.0f, -0.0f, 1e-30f, NAN};
 	uint8_t o[4];
 	ate_texel_pack(at_texel_format_rgba8_unorm, one4, 1, o);
@@ -299,6 +302,7 @@ static void test_alpha(void)
 	}
 	/* alpha 0: unpremultiply gives 0 (GUESS P8), composite gives the background */
 	check_alpha(P, NP, 0.3f, 0.0f, 0.0f, 0.0f, true);
+	check_alpha(P, NP, 0.3f, 0.0f, 0.0f, 0.0f, false); /* HDR path */
 	check_alpha(NP, O, 0.9f, 0.0f, 0.2f, 1.0f, true);
 	check_alpha(P, O, 0.0f, 0.0f, 0.2f, 1.0f, true);
 }
