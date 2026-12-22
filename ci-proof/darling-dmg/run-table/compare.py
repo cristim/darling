@@ -38,6 +38,11 @@ def same(p, kind, h):
 differ = [p for p, (k, h) in mine.items() if p in other and not same(p, k, h)]
 extra = [p for p in other if p not in mine]
 unexplained = [p for p in extra if not any(x in p for x in ('rsrc', 'Private', '.journal', '.HFS+', '._'))]
+# 7z lists extended attributes as "file:name" (its log counts them as alternate streams). The walk reads files and
+# links only, so the code signature attributes of a file which both readers have are not compared.
+streams = [p for p in unexplained if ':com.apple.cs.' in p and p.rsplit(':com.apple.cs.', 1)[0] in mine]
+unexplained = [p for p in unexplained if p not in streams]
+print('code signature attributes, not compared: %d; other entries only 7z has: %d %r' % (len(streams), len(unexplained), unexplained[:20]))
 print('library %d, 7z %d, same %d' % (len(mine), len(other), len(mine) - len(missing) - len(differ)))
 for label, l in (('only in library', missing), ('different', differ), ('only in 7z', extra)):
     print(label, len(l), l[:20])
