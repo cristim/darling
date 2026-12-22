@@ -1,0 +1,87 @@
+name: Proof of the shared base
+# Not for merging. x86_64, with the real subrepo-build.yaml plus a last step that compares every pack with the one that
+# run 49094700761 built from the same commit. What the jobs depend on comes from that run, except the base of the
+# framework job, which comes from this run.
+on: push
+permissions:
+  contents: read
+  actions: read
+defaults:
+  run:
+    shell: bash
+env:
+  CI_ENV_ID: '{"image":"ghcr.io/cristim/darling-build-image:25834634b5a55512","options":"--user root"}'
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      base: ${{ steps.plan.outputs.base }}
+      after: ${{ steps.plan.outputs.after }}
+      partial: ${{ steps.plan.outputs.partial }}
+      container: ${{ env.CI_ENV_ID }}
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/download-artifact@v4
+      with:
+        name: subrepo-plan
+        run-id: 49094700761
+        github-token: ${{ github.token }}
+    - id: plan
+      run: |
+        python3 - <<'PY' | tee -a "$GITHUB_OUTPUT"
+        import json, sys
+        sys.path.insert(0, "tools/ci")
+        import subrepo_ci as ci
+        cfg, table = ci.load_units("tools/ci/units.json"), ci.load_table("tools/ci/units.json")
+        entries = [e for e in json.load(open("plan.json"))["entries"] if e["arch"] == "x86_64"]
+        plan = {e["unit"]: e for e in entries}
+        base = sorted(ci.base_units(cfg))
+        fw = [u for u in plan if ci.layer_of(cfg, u) == 3 and ci.job_group(cfg, u) == "fw"]
+        shards = dict(ci.shards_of(cfg, "fw", 3, sorted(fw), table))
+        assert len(base) > 40 and len(shards) == 4 and all(u in plan for u in base), (len(base), len(shards))
+        job = lambda group, layer, shard, units: json.dumps({"group": group, "layer": layer, "shard": shard, "units": json.dumps(units)})
+        print("base=" + job("base", 2, 0, base))
+        print("after=" + job("fw", 3, 3, shards[3]))
+        print("partial=" + job("base", 2, 1, ["foundation"]))
+        PY
+    - uses: actions/upload-artifact@v4
+      with:
+        name: subrepo-plan
+        overwrite: true
+        path: plan.json
+  base:
+    name: Whole base, cold
+    needs: plan
+    uses: ./.github/workflows/subrepo-build.yaml
+    with:
+      arch: x86_64
+      units: ${{ fromJSON(needs.plan.outputs.base).units }}
+      group: ${{ fromJSON(needs.plan.outputs.base).group }}
+      shard: ${{ fromJSON(needs.plan.outputs.base).shard }}
+      layer: ${{ fromJSON(needs.plan.outputs.base).layer }}
+      store-repo: ${{ github.repository }}
+      container: ${{ needs.plan.outputs.container }}
+  after:
+    name: Frameworks on the new base
+    needs: [plan, base]
+    uses: ./.github/workflows/subrepo-build.yaml
+    with:
+      arch: x86_64
+      units: ${{ fromJSON(needs.plan.outputs.after).units }}
+      group: ${{ fromJSON(needs.plan.outputs.after).group }}
+      shard: ${{ fromJSON(needs.plan.outputs.after).shard }}
+      layer: ${{ fromJSON(needs.plan.outputs.after).layer }}
+      store-repo: ${{ github.repository }}
+      container: ${{ needs.plan.outputs.container }}
+  partial:
+    name: foundation alone, rest of the base restored
+    needs: plan
+    uses: ./.github/workflows/subrepo-build.yaml
+    with:
+      arch: x86_64
+      units: ${{ fromJSON(needs.plan.outputs.partial).units }}
+      group: ${{ fromJSON(needs.plan.outputs.partial).group }}
+      shard: ${{ fromJSON(needs.plan.outputs.partial).shard }}
+      layer: ${{ fromJSON(needs.plan.outputs.partial).layer }}
+      store-repo: ${{ github.repository }}
+      container: ${{ needs.plan.outputs.container }}

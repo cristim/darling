@@ -57,7 +57,8 @@ jobs:
     container: ${{ fromJSON(inputs.container) }}
     timeout-minutes: 340
     permissions:
-      contents: write
+      contents: read
+      actions: read
     steps:
     - name: Checkout Darling
       uses: actions/checkout@v4
@@ -147,8 +148,18 @@ jobs:
       continue-on-error: true
       with:
         pattern: subrepo-built-${{ inputs.arch }}-*
+        run-id: 49094700761
+        github-token: ${{ github.token }}
         path: built
         merge-multiple: true
+
+    # the base that the first job of this run built replaces the one of the old run
+    - name: Download the new base
+      if: ${{ inputs.layer == '3' }}
+      uses: actions/download-artifact@v4
+      with:
+        name: subrepo-built-x86_64-2-base-0
+        path: built
 
     - name: Restore the units this one depends on
       env:
@@ -227,3 +238,11 @@ jobs:
       with:
         path: .ccache
         key: ccache-subrepo-${{ inputs.arch }}-${{ inputs.layer }}-${{ inputs.group }}-${{ inputs.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+    - name: Compare with the packs of the old shards
+      env:
+        UNITS: ${{ inputs.units }}
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        command -v llvm-nm && command -v llvm-objdump || { sudo apt-get update && sudo apt-get install -y llvm; }
+        python3 proof_compare_packs.py out/assets "$UNITS" "${{ inputs.arch }}" plan/plan.json built
