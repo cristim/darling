@@ -77,17 +77,9 @@ jobs:
 
     # First, so that SwiftUI compiles with the module in place: the order that the change has to survive.
     - name: Build Accessibility
-      id: accessibility
-      continue-on-error: true
       run: |
-        cmake --build build --target Accessibility
-        find build -name 'Accessibility.swiftmodule'
-
-    - name: Accessibility result
-      run: |
-        echo "Accessibility: ${{ steps.accessibility.outcome }}"
-        test "${{ steps.accessibility.outcome }}" = success || echo "::warning::Accessibility did not build"
-        test -n "$(find build -name 'Accessibility.swiftmodule')" || echo "::warning::no Accessibility.swiftmodule: only the module map is tested"
+        cmake --build build --target Accessibility_lipo
+        test "$(find build -name 'Accessibility.swiftmodule' | tee /dev/stderr | wc -l)" = 2
 
     - name: Build SwiftUI
       run: cmake --build build --target openswiftui
