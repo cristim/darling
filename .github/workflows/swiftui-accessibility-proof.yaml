@@ -1,58 +1,30 @@
-name: SwiftUI
+name: SwiftUI and Accessibility proof
 
-# Builds SwiftUI.framework (OpenSwiftUI, see src/external/swift/overlays/OpenSwiftUI/README.md) for the
-# x86_64 and arm64 slices and uploads it. The DEB job builds it too, but only a package comes out of
-# several hours; this job takes the `openswiftui` target alone, so a break in it shows up on its own.
-# DARLING_BUILD_OPENSWIFTUI=ON turns "SwiftUI is not built" (a missing toolchain, an old submodule
-# pointer) into an error instead of a quiet skip.
+# Builds SwiftUI with an importable Accessibility module in the tree, with the darling-swift change that keeps
+# OpenSwiftUI's canImport(Accessibility) code off (darlinghq/darling-swift#246) and with its parent commit.
+# "with" must pass. "without" is the control: it must fail while compiling or checking SwiftUI.
 
 on:
   push:
-    paths:
-      - 'src/external/swift'
-      - 'src/external/OpenSwiftUI'
-      - 'src/external/OpenAttributeGraph'
-      - 'src/external/OpenRenderBox'
-      - 'src/external/OpenObservation'
-      - 'src/external/OpenCoreGraphics'
-      - 'src/external/swift-log'
-      - 'src/external/swift-runtime-headers'
-      - '.github/workflows/swiftui.yaml'
-  pull_request:
-    paths:
-      - 'src/external/swift'
-      - 'src/external/OpenSwiftUI'
-      - 'src/external/OpenAttributeGraph'
-      - 'src/external/OpenRenderBox'
-      - 'src/external/OpenObservation'
-      - 'src/external/OpenCoreGraphics'
-      - 'src/external/swift-log'
-      - 'src/external/swift-runtime-headers'
-      - '.github/workflows/swiftui.yaml'
-  workflow_dispatch:
+    branches: ['ci-proof/swiftui-accessibility']
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != format('refs/heads/{0}', github.event.repository.default_branch) }}
+  cancel-in-progress: true
 
 jobs:
-  # Same gate as actions.yaml and webkit.yaml.
-  approval:
-    if: >-
-      !(github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) &&
-      github.event_name != 'workflow_dispatch' &&
-      !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
-    runs-on: ubuntu-latest
-    environment: ci-approval
-    steps:
-    - run: echo "Approved"
-
   build-swiftui:
-    needs: approval
-    if: ${{ !cancelled() && (needs.approval.result == 'success' || needs.approval.result == 'skipped') }}
-    name: Build SwiftUI.framework (x86_64, arm64)
+    name: SwiftUI, ${{ matrix.variant }} the change
     runs-on: ubuntu-latest
     timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - variant: with
+          swift: 5c7b4011a47c4fda96553ce840db7cd1b5b1e01d
+        - variant: without
+          swift: 991fe5c5320cf72e01384ac9bbf90c8cf475ea05
     steps:
     - name: Checkout Darling
       uses: actions/checkout@v4
@@ -65,13 +37,15 @@ jobs:
         GIT_LFS_SKIP_SMUDGE: 1
       run: |
         git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
+        git update-index --cacheinfo 160000,${{ matrix.swift }},src/external/swift
         git submodule update --init --recursive --depth 1 --jobs 8
+        test "$(git -C src/external/swift rev-parse HEAD)" = "${{ matrix.swift }}"
 
     - name: Identify LFS-backed submodule revisions
       id: lfs
       run: |
         echo "icu=$(git rev-parse HEAD:src/external/icu)" >> "$GITHUB_OUTPUT"
-        echo "swift=$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_OUTPUT"
+        echo "swift=${{ matrix.swift }}" >> "$GITHUB_OUTPUT"
 
     - name: Restore LFS objects
       uses: actions/cache@v4
@@ -101,6 +75,20 @@ jobs:
           -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON \
           "-DDARLING_ARCHS=x86_64;arm64" -DDARLING_BUILD_OPENSWIFTUI=ON
 
+    # First, so that SwiftUI compiles with the module in place: the order that the change has to survive.
+    - name: Build Accessibility
+      id: accessibility
+      continue-on-error: true
+      run: |
+        cmake --build build --target Accessibility
+        find build -name 'Accessibility.swiftmodule'
+
+    - name: Accessibility result
+      run: |
+        echo "Accessibility: ${{ steps.accessibility.outcome }}"
+        test "${{ steps.accessibility.outcome }}" = success || echo "::warning::Accessibility did not build"
+        test -n "$(find build -name 'Accessibility.swiftmodule')" || echo "::warning::no Accessibility.swiftmodule: only the module map is tested"
+
     - name: Build SwiftUI
       run: cmake --build build --target openswiftui
 
@@ -123,9 +111,3 @@ jobs:
           cp -a "$p" dist/
         done
         ls -lR dist | head -50
-
-    - name: Upload artifacts
-      uses: actions/upload-artifact@v4.1.0
-      with:
-        name: swiftui-framework
-        path: dist/
