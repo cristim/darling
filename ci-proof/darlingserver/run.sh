@@ -5,7 +5,7 @@ need git cc c++ python3 unshare
 versions
 [ "$(id -u)" != 0 ] || exit 1
 repo "$GITHUB_REPOSITORY_OWNER" darlingserver
-tree darlingserver 345d744a3a74ee215b7af1a9bceba6e628cadfe5 dserver
+tree darlingserver c51d7691478d527e2091a8d6e8eef8bac88a4f85 dserver
 repo darlinghq darling
 tree darling e1da64e96d4ffd4cf848aa2e9c1babae35bd092a darling
 export DSERVER=$work/dserver LIBSIMPLE_INCLUDE=$work/darling/src/libsimple/include GEN=$work/gen
