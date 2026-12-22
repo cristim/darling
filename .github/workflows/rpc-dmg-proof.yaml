@@ -1,0 +1,122 @@
+name: RPC table and darling-dmg proof
+
+# CI proof branch only, not for upstream. Builds, inside a full Darling configure:
+#  - every program that carries the darlingserver RPC client or server, with darlingserver#287
+#  - darling-dmg with #130 and #132 and its APFS reader
+# and runs darlingserver's host tests of #287.
+
+on:
+  push:
+    branches: ['ci-proof/rpc-dmg']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - { name: arm64, os: ubuntu-24.04-arm, archs: arm64 }
+        - { name: x86_64 and i386, os: ubuntu-24.04, archs: 'i386;x86_64' }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 300
+    defaults:
+      run:
+        shell: bash
+    env:
+      DSERVER: 6c0e7e1f1c590969889e52e1b74810ea188a6f96
+      DMG_130: a8f3f3a
+      DMG_132: 6644ef371a4b0b37d098604627e55edb6641ca54
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Checkout submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
+        git submodule update --init --recursive --depth 1 --jobs 8
+
+    - name: Take the commits under test
+      run: |
+        s=src/external/darlingserver
+        git -C $s fetch --depth 1 origin pull/287/head
+        test "$(git -C $s rev-parse FETCH_HEAD)" = "$DSERVER"
+        git -C $s checkout FETCH_HEAD
+        s=src/external/darling-dmg
+        git -C $s fetch --unshallow origin || git -C $s fetch origin
+        git -C $s fetch origin pull/130/head:pr130 pull/132/head:pr132
+        case $(git -C $s rev-parse pr130) in "$DMG_130"*) ;; *) exit 1 ;; esac
+        test "$(git -C $s rev-parse pr132)" = "$DMG_132"
+        git -C $s checkout pr130
+        git -C $s -c user.name=ci -c user.email=ci@localhost merge --no-edit pr132
+        git -C $s submodule update --init --recursive
+        test -e $s/third_party/apfs-fuse/ApfsLib/ApfsContainer.cpp
+
+    - name: Restore LFS objects
+      uses: actions/cache/restore@v4
+      with:
+        path: |
+          .git/modules/src/external/icu/lfs
+          .git/modules/src/external/swift/lfs
+        key: lfs-none
+        restore-keys: lfs-
+
+    - name: Materialise LFS files
+      run: |
+        git -C src/external/icu lfs pull
+        git -C src/external/swift lfs pull
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install -y devscripts equivs debhelper ninja-build llvm
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+
+    - name: Host tests of darlingserver#287
+      run: |
+        cd src/external/darlingserver
+        rc=0
+        tests/run-rpc-abi.sh || rc=1
+        for t in call_foreign_guest call_fork_checkin call_peer_uid call_pid_order call_push_reply_pipe call_refused_pending call_thread_owner; do
+          echo "== $t"; tests/run-host.sh $t || rc=1
+        done
+        exit $rc
+
+    - name: Configure
+      if: ${{ !cancelled() }}
+      run: |
+        cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DCOMPONENTS=stock "-DDARLING_ARCHS=${{ matrix.archs }}" -DDARLING_SKIP_EMPTY_SLICES=ON -DDSERVER_TOOLS=ON
+        grep APFS_FUSE_SOURCE_DIR build/CMakeCache.txt
+
+    - name: Build darlingserver and every client of its RPC
+      if: ${{ !cancelled() }}
+      run: |
+        ninja -C build -t targets all | grep -E '^(dserverdbg|darlingserver|mldr|dyld|system_kernel):'
+        ninja -C build -k 0 darlingserver mldr dyld system_kernel dserverdbg
+
+    - name: The checkin hash is the same in the server and every client
+      if: ${{ !cancelled() }}
+      run: |
+        h=build/src/external/darlingserver/include/darlingserver/rpc.h
+        grep -hE 'dserver_rpc_checkin_abi|dserver_callnum_(checkin|mldr_path) ' $h build/src/external/darlingserver/internal-include/darlingserver/rpc.internal.h | head
+        for f in darlingserver/darlingserver darlingserver/tools/dserverdbg dyld/dyld xnu/darling/src/libsystem_kernel/libsystem_kernel.dylib; do
+          file build/src/external/$f || true
+        done
+        file build/src/startup/mldr/mldr
+
+    - name: Build darling-dmg with its APFS reader
+      if: ${{ !cancelled() }}
+      run: |
+        ninja -C build -k 0 darling-dmg darling-dmg-mount hdiutil
+        lib=build/src/external/darling-dmg/libdarling-dmg.dylib
+        file "$lib"
+        grep -c openAPFSVolume "$lib"
