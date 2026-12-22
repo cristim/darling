@@ -21,3 +21,15 @@ jobs:
       - uses: actions/checkout@v4
         with: {repository: cristim/darling-cfnetwork, ref: 8ea2501dafdac2e26b1615560d0b8bfa4efb1543, path: t/before}
       - run: bash ci-proof/review/run.sh t/mdfind t/cfnetwork t/before
+  images:
+    name: image destination
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {repository: cristim/darling-cocotron, ref: fe590be7b03260b44fa65efdac205b88d3e94e0e, path: t/fixed}
+      - uses: actions/checkout@v4
+        with: {repository: darlinghq/darling-cocotron, ref: f936998b2e33f13e53614d1026b02cd9380a0c1f, path: t/master}
+      - run: sudo apt-get update -q && sudo apt-get install -y -q clang gobjc
+      - run: bash ci-proof/review/jpeg.sh t/fixed t/master
