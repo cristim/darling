@@ -9,6 +9,43 @@
 #include "../../libtexturecodec/tests/check.h"
 #include "../src/core/formats.h"
 
+/* Numeric ABI values, written out from the SDK header independently of our own header. */
+#define PIN(name, val) _Static_assert((long long)(name) == (val), #name)
+PIN(at_alpha_not_premultiplied, 0);
+PIN(at_alpha_opaque, 1);
+PIN(at_alpha_premultiplied, 2);
+PIN(at_alpha_count, 3);
+PIN(at_texel_format_invalid, 0);
+PIN(at_texel_format_l8_unorm, 1);
+PIN(at_texel_format_rgba16_float, 10);
+PIN(at_texel_format_count, 11);
+PIN(at_block_format_invalid, 0);
+PIN(at_block_format_astc_4x4_ldr, 1);
+PIN(at_block_format_astc_12x12_ldr, 14);
+PIN(at_block_format_astc_4x4_hdr, 17);
+PIN(at_block_format_astc_12x12_hdr, 30);
+PIN(at_block_format_bc1, 33);
+PIN(at_block_format_bc7, 42);
+PIN(at_block_format_count, 43);
+PIN(at_flags_default, 0);
+PIN(at_flags_skip_parameter_checking, 1);
+PIN(at_flags_print_debug_info, 2);
+PIN(at_flags_disable_multithreading, 4);
+PIN(at_flags_skip_error_calculation, 8);
+PIN(at_flags_flip_texel_region_vertically, 16);
+PIN(at_flags_srgb_linear_texels, 32);
+PIN(at_flags_weight_channels_equally, 64);
+PIN(at_error_success, 0);
+PIN(at_error_invalid_parameter, -1);
+PIN(at_error_operation_unsupported, -2);
+PIN(at_error_invalid_source_data, -3);
+PIN(at_error_invalid_flag, -4);
+PIN(at_error_hdr_block_format_required, -5);
+_Static_assert(sizeof(at_size_t) == 12, "at_size_t");
+_Static_assert(sizeof(at_block_features_t) == 8, "at_block_features_t");
+_Static_assert(sizeof(at_texel_region_t) == 8 + 12 + 4 + 8 + 8, "at_texel_region_t");
+_Static_assert(sizeof(at_block_buffer_t) == 24, "at_block_buffer_t");
+
 static char *header;
 
 static long mtl(const char *name)
