@@ -88,7 +88,9 @@ jobs:
       run: |
         mkdir -p out stage
         # the Versions/Current symlink step ignores the prefix and fails; the files are staged by then
-        cmake -DCMAKE_INSTALL_PREFIX="$PWD/stage" -P build/src/frameworks/CoreLocation/cmake_install.cmake || true
+        for d in build/src/frameworks/CoreLocation build/src/frameworks/CoreLocation/_LocationEssentials; do
+          test -f "$d/cmake_install.cmake" && cmake -DCMAKE_INSTALL_PREFIX="$PWD/stage" -P "$d/cmake_install.cmake" || true
+        done
         find stage -type f -o -type l | sort
         for n in ${{ matrix.frameworks }}; do
           fw=$(find stage -type d -name "$n.framework" | head -n 1)
