@@ -4,7 +4,7 @@ name: libate HDR vectors
 
 on:
   push:
-    branches: ['ci-proof/libate-6']
+    branches: ['ci-proof/libate-7']
 
 jobs:
   vectors:
