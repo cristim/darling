@@ -1,0 +1,53 @@
+name: Proof of the WebKit link root change, subrepo CI
+# Not for merging. Builds the x86_64 jsc unit with a WebKit that leaves the Swift overlays out of the link root, and
+# compares its pack with the one that run 49094700761 built from the same commits without the change.
+on: push
+permissions:
+  contents: read
+  actions: read
+defaults:
+  run:
+    shell: bash
+env:
+  CI_ENV_ID: '{"image":"ghcr.io/cristim/darling-build-image:25834634b5a55512","options":"--user root"}'
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+      container: ${{ env.CI_ENV_ID }}
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/download-artifact@v4
+      with:
+        name: subrepo-plan
+        run-id: 49094700761
+        github-token: ${{ github.token }}
+    - id: plan
+      run: |
+        python3 - <<'PY' | tee -a "$GITHUB_OUTPUT"
+        import json
+        assert any(e["unit"] == "jsc" and e["arch"] == "x86_64" for e in json.load(open("plan.json"))["entries"])
+        print("jobs=" + json.dumps([{"group": "jsc", "layer": 5, "shard": 0, "units": json.dumps(["jsc"])}]))
+        PY
+    - uses: actions/upload-artifact@v4
+      with:
+        name: subrepo-plan
+        overwrite: true
+        path: plan.json
+  build:
+    name: ${{ matrix.group }}/${{ matrix.layer }} ${{ matrix.shard }}
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    uses: ./.github/workflows/subrepo-build.yaml
+    with:
+      arch: x86_64
+      units: ${{ matrix.units }}
+      group: ${{ matrix.group }}
+      shard: ${{ matrix.shard }}
+      layer: ${{ matrix.layer }}
+      store-repo: ${{ github.repository }}
+      container: ${{ needs.plan.outputs.container }}
