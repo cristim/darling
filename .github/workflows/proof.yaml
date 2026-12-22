@@ -1,0 +1,69 @@
+name: Proof of the shared base, part 2
+# Not for merging. With the real subrepo-build.yaml plus a last step that compares every pack with the one that run
+# 49094700761 built from the same commit. What the jobs depend on comes from that run.
+on: push
+permissions:
+  contents: read
+  actions: read
+defaults:
+  run:
+    shell: bash
+env:
+  CI_ENV_ID: '{"image":"ghcr.io/cristim/darling-build-image:25834634b5a55512","options":"--user root"}'
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      i386: ${{ steps.plan.outputs.i386 }}
+      security: ${{ steps.plan.outputs.security }}
+      container: ${{ env.CI_ENV_ID }}
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/download-artifact@v4
+      with:
+        name: subrepo-plan
+        run-id: 49094700761
+        github-token: ${{ github.token }}
+    - id: plan
+      run: |
+        python3 - <<'PY' | tee -a "$GITHUB_OUTPUT"
+        import json, sys
+        sys.path.insert(0, "tools/ci")
+        import subrepo_ci as ci
+        cfg = ci.load_units("tools/ci/units.json")
+        have = {(e["unit"], e["arch"]) for e in json.load(open("plan.json"))["entries"]}
+        base = sorted(ci.base_units(cfg))
+        assert len(base) > 40 and all((u, a) in have for u in base for a in ("x86_64", "i386")), len(base)
+        job = lambda shard, units: json.dumps({"group": "base", "layer": 2, "shard": shard, "units": json.dumps(units)})
+        print("i386=" + job(0, base))
+        print("security=" + job(1, ["security"]))
+        PY
+    - uses: actions/upload-artifact@v4
+      with:
+        name: subrepo-plan
+        overwrite: true
+        path: plan.json
+  i386:
+    name: Whole i386 base, cold
+    needs: plan
+    uses: ./.github/workflows/subrepo-build.yaml
+    with:
+      arch: i386
+      units: ${{ fromJSON(needs.plan.outputs.i386).units }}
+      group: ${{ fromJSON(needs.plan.outputs.i386).group }}
+      shard: ${{ fromJSON(needs.plan.outputs.i386).shard }}
+      layer: ${{ fromJSON(needs.plan.outputs.i386).layer }}
+      store-repo: ${{ github.repository }}
+      container: ${{ needs.plan.outputs.container }}
+  security:
+    name: security alone, rest of the base restored
+    needs: plan
+    uses: ./.github/workflows/subrepo-build.yaml
+    with:
+      arch: x86_64
+      units: ${{ fromJSON(needs.plan.outputs.security).units }}
+      group: ${{ fromJSON(needs.plan.outputs.security).group }}
+      shard: ${{ fromJSON(needs.plan.outputs.security).shard }}
+      layer: ${{ fromJSON(needs.plan.outputs.security).layer }}
+      store-repo: ${{ github.repository }}
+      container: ${{ needs.plan.outputs.container }}
