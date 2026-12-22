@@ -23,7 +23,14 @@ jobs:
     - name: Checkout submodules
       env:
         GIT_LFS_SKIP_SMUDGE: 1
-      run: git submodule update --init --recursive --depth 1 --jobs 8
+      run: |
+        # the fork does not have every submodule: take them from darlinghq, except the changed ones
+        git remote set-url origin https://github.com/darlinghq/darling.git
+        git submodule init
+        for m in foundation:darling-foundation cocotron:darling-cocotron dyld:darling-dyld BerkeleyDB:darling-BerkeleyDB zip:darling-zip screen:darling-screen OpenLDAP:darling-OpenLDAP cctools-port:cctools-port; do
+          git config "submodule.src/external/${m%%:*}.url" "https://github.com/cristim/${m#*:}.git"
+        done
+        git submodule update --init --recursive --depth 1 --jobs 8
 
     - name: Identify LFS-backed submodule revisions
       id: lfs
@@ -131,7 +138,14 @@ jobs:
     - name: Checkout submodules
       env:
         GIT_LFS_SKIP_SMUDGE: 1
-      run: git submodule update --init --recursive --depth 1 --jobs 8
+      run: |
+        # the fork does not have every submodule: take them from darlinghq, except the changed ones
+        git remote set-url origin https://github.com/darlinghq/darling.git
+        git submodule init
+        for m in foundation:darling-foundation cocotron:darling-cocotron dyld:darling-dyld BerkeleyDB:darling-BerkeleyDB zip:darling-zip screen:darling-screen OpenLDAP:darling-OpenLDAP cctools-port:cctools-port; do
+          git config "submodule.src/external/${m%%:*}.url" "https://github.com/cristim/${m#*:}.git"
+        done
+        git submodule update --init --recursive --depth 1 --jobs 8
 
     - name: Identify LFS-backed submodule revisions
       id: lfs
