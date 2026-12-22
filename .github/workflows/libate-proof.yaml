@@ -4,7 +4,7 @@ name: libate proof
 
 on:
   push:
-    branches: ['ci-proof/libate-2']
+    branches: ['ci-proof/libate-3']
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -22,7 +22,7 @@ jobs:
     - name: Checkout Darling at the commit under test
       uses: actions/checkout@v4
       with:
-        ref: 2f752028576bbe17609f20cfd3fac7f2080e74c6
+        ref: c28284334ebe6496209d419992cf3504f823a461
 
     - name: Checkout submodules
       env:
