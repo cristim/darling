@@ -1,3 +1,4 @@
+// CFLAGS: -framework AppKit -framework LinkPresentation -framework Foundation
 // LPLinkView (LinkPresentation, documented in Apple's reference): a view of a
 // link's metadata, made from metadata or from a URL, that answers -sizeToFit
 // and never fetches. Where the image comes from and what is shown are Darling's
