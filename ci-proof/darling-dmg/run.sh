@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # darling-dmg: the HFS+ B-tree. STAGE=first is fix/btree-node-size on master, STAGE=second is
 # fix/btree-cycles-and-lengths on top of it.
+[ "${STAGE:-}" != attr-name ] || exec bash "$(dirname "$0")/attr-name.sh"
 . "$(dirname "$0")/../lib.sh"
 need git g++ cmake ctest python3 pkg-config curl
 versions
