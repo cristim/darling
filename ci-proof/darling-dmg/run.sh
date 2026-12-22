@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
-# darling-dmg: sizes and offsets of an HFS+ B-tree (branch fix/btree-node-size).
+# darling-dmg: the HFS+ B-tree. STAGE=first is fix/btree-node-size on master, STAGE=second is
+# fix/btree-cycles-and-lengths on top of it.
 . "$(dirname "$0")/../lib.sh"
 need git g++ cmake ctest python3 pkg-config curl
 versions
 repo "$GITHUB_REPOSITORY_OWNER" darling-dmg
-base=585da3036bbb46dabcfe3cd06971461440b5561a
-fix=87e4e0447d4dd6f841fa487bdf11e6e25ab8ffbb
+case ${STAGE:?} in
+	first) base=585da3036bbb46dabcfe3cd06971461440b5561a fix=9ddd72d8f29058f8a67470d6ae2e19ae4a3704df ;;
+	second) base=9ddd72d8f29058f8a67470d6ae2e19ae4a3704df fix=64ad8a24c79625deadbc2275d775eaf581941bf4 ;;
+	*) echo "unknown STAGE $STAGE"; exit 1 ;;
+esac
 tree darling-dmg $base base
 tree darling-dmg $fix fix
 tree darling-dmg $base before
@@ -22,20 +26,38 @@ configure() {
 }
 compile() { cmake --build "$1" -j4 "${@:2}" > "$1.build.log" 2>&1 || { grep -m20 -B3 'error' "$1.build.log"; return 1; }; }
 
-sound="node-size-512 node-size-4096 node-size-32768 sound-records"
-broken="node-size-0 node-size-8 node-size-256 node-size-1000 node-size-1023 node-size-1536 node-size-49152 record-count empty-index-node record-offset record-offset-at-end key-length child-number far-node"
+# old: the base already gets these right. new: it gets them wrong with any build. sanitizer: it
+# reads past a node, which only the sanitizer is sure to see. either: reported only.
+sound="node-size-512 node-size-4096 node-size-32768 sound-records catalog-sound attribute-sound extent-sound attribute-other-file extent-other-file"
+unsound="node-size-0 node-size-8 node-size-256 node-size-1000 node-size-1023 node-size-1536 node-size-49152 record-count empty-index-node record-offset record-offset-at-end key-length child-number far-node child-past-tree catalog-name attribute-name attribute-name-lookup attribute-index-name"
+keys="catalog-key-at-end extent-key-at-end attribute-key-length attribute-key-at-end"
+others="catalog-other-parent-name catalog-other-parent-list"
+if [ $STAGE = first ]; then
+	old=$sound new=$unsound sanitizer=$keys either=$others
+else
+	old="$sound $unsound $keys $others tree-depth-32" either=""
+	new="tree-depth-33 index-cycle catalog-record-type catalog-folder-cut catalog-file-cut extent-record-cut"
+	sanitizer="catalog-folder-at-end"
+fi
 
 # cases <source> <plain|asan> <before|after>: every case on its own, with what it reports
 cases() {
 	configure "$work/$1" "$OUT/b" "$2" && compile "$OUT/b" --target HFSBTreeBoundsTest || return 1
 	local c rc want bad=0
-	for c in $sound $broken; do
+	for c in $old $new $sanitizer $either; do
 		timeout 60 "$OUT/b/HFSBTreeBoundsTest" $c > "$OUT/$c.log" 2>&1
 		rc=$?
 		echo "case $c: exit $rc: $(grep -m1 -E '^(ok|FAIL)|ERROR: AddressSanitizer|runtime error|terminate called' "$OUT/$c.log" | sed 's/0x[0-9a-f]*/X/g;s/==[0-9]*==//;s|/home/runner/work/_temp/work/||' | cut -c1-200)"
 		want=0
-		[ "$3" = before ] && case " $broken " in *" $c "*) want=fail;; esac
-		if [ $want = 0 ]; then [ $rc = 0 ] || bad=1; else [ $rc != 0 ] || bad=1; fi
+		if [ "$3" = before ]; then
+			case " $either " in *" $c "*) want=any;; esac
+			case " $new " in *" $c "*) want=fail;; esac
+			case " $sanitizer " in *" $c "*) if [ "$2" = asan ]; then want=fail; else want=any; fi;; esac
+		fi
+		case $want in
+			0) [ $rc = 0 ] || bad=1;;
+			fail) [ $rc != 0 ] || bad=1;;
+		esac
 	done
 	return $bad
 }
@@ -75,14 +97,33 @@ job after-asan-cases cases fix asan after
 job after-asan-all-tests all_tests fix asan
 job after-plain-all-tests all_tests fix plain
 node=src/HFSBTreeNode.h tree=src/HFSBTree.cpp
-job mutation-size-minimum mutate $tree 'nodeSize < 512 || ' ''
-job mutation-size-power-of-two mutate $tree ' || (nodeSize & (nodeSize - 1))' ''
-job mutation-offset-64bit mutate $node 'uint64_t(nodeSize)*nodeIndex);' 'nodeSize*nodeIndex);'
-job mutation-record-index mutate $node 'if (recordIndex >= recordCount())' 'if (false)'
-job mutation-offset-table mutate $node 'checkInNode((recordIndex + 1) * sizeof(uint16_t));' ''
-job mutation-record-offset mutate $node 'checkInNode(recordOffset + sizeof(uint16_t));' ''
-job mutation-key-length mutate $node 'checkInNode(keyPtr - descPtr() + sizeof(uint16_t) + be(keyLength));' ''
-job mutation-child-number mutate $node 'checkInNode(data - descPtr() + sizeof(child));' ''
+catalog=src/HFSCatalogBTree.cpp attribute=src/HFSAttributeBTree.cpp extent=src/HFSExtentsOverflowBTree.cpp
+if [ $STAGE = first ]; then
+	job mutation-size-minimum mutate $tree 'nodeSize < 512 || ' ''
+	job mutation-size-power-of-two mutate $tree ' || (nodeSize & (nodeSize - 1))' ''
+	job mutation-offset-64bit mutate $node 'uint64_t(nodeSize)*nodeIndex);' 'nodeSize*nodeIndex);'
+	job mutation-record-index mutate $node 'if (recordIndex >= recordCount())' 'if (false)'
+	job mutation-offset-table mutate $node 'checkInNode((recordIndex + 1) * sizeof(uint16_t));' ''
+	job mutation-fixed-key mutate $node 'checkInNode(recordOffset + 14);' ''
+	job mutation-key-length mutate $node 'checkInNode(recordOffset + sizeof(uint16_t) + be(keyLength));' ''
+	job mutation-child-number mutate $node 'checkInNode(data - descPtr() + sizeof(child));' ''
+	job mutation-short-read mutate $node 'throw io_error("Short read of BTree node. "' 'throw std::runtime_error("Short read of BTree node. "'
+	job mutation-catalog-name mutate $catalog 'checkName(recordKey);' ''
+	job mutation-attribute-name mutate $attribute 'throw io_error("Attribute name longer than its key");' ';'
+	job mutation-catalog-parent-first mutate $catalog 'recordKey = leafNodePtr->getFixedKey<HFSPlusCatalogKey>(i);' 'recordKey = leafNodePtr->getRecordKey<HFSPlusCatalogKey>(i);'
+	job mutation-volume-name-parent-first mutate $catalog 'leafPtr->getFixedKey<HFSPlusCatalogKey>(i)' 'leafPtr->getRecordKey<HFSPlusCatalogKey>(i)'
+	job mutation-attribute-list-file-first mutate $attribute 'leaf.getFixedKey<HFSPlusAttributeKey>(i)' 'leaf.getRecordKey<HFSPlusAttributeKey>(i)'
+	job mutation-attribute-lookup-file-first mutate $attribute 'leafNode.getFixedKey<HFSPlusAttributeKey>(i)' 'leafNode.getRecordKey<HFSPlusAttributeKey>(i)'
+	job mutation-extent-file-first mutate $extent 'leaf.getFixedKey<HFSPlusExtentKey>(i)' 'leaf.getRecordKey<HFSPlusExtentKey>(i)'
+else
+	job mutation-data-size mutate $node 'checkInNode(data - descPtr() + size);' 'checkInNode(data - descPtr());'
+	job mutation-child-number mutate $node 'getRecordData<char>(recordIndex, sizeof(child))' 'getRecordData<char>(recordIndex)'
+	job mutation-depth-limit mutate $tree 'if (be(m_header.treeDepth) > 32)' 'if (false)'
+	job mutation-descent mutate $tree 'if (levels < 2)' 'if (false)'
+	job mutation-catalog-record-type mutate $catalog '(i, sizeof(RecordType))' '(i)'
+	job mutation-catalog-folder-size mutate $catalog '? sizeof(HFSPlusCatalogFolder)' '? sizeof(HFSPlusCatalogFile)'
+	job mutation-extent-size mutate $extent '(i, 8 * sizeof(HFSPlusExtentDescriptor))' '(i)'
+fi
 
 # The darling#960 image: read every file before and after.
 image() {

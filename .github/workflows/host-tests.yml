@@ -12,11 +12,12 @@ concurrency:
 
 jobs:
   darling-dmg:
-    name: darling-dmg (${{ matrix.os }})
+    name: darling-dmg ${{ matrix.stage }} (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-26.04, ubuntu-26.04-arm]
+        stage: [first, second]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
@@ -26,10 +27,12 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q g++ cmake pkg-config rsync libarchive-tools p7zip-full libfuse-dev libicu-dev libssl-dev zlib1g-dev libbz2-dev libxml2-dev
       - name: Test
+        env:
+          STAGE: ${{ matrix.stage }}
         run: bash ci-proof/darling-dmg/run.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: logs-darling-dmg-${{ matrix.os }}
+          name: logs-darling-dmg-${{ matrix.stage }}-${{ matrix.os }}
           path: ${{ runner.temp }}/work/logs
           retention-days: 7
