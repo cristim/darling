@@ -32,7 +32,7 @@ for l in lines:
         seen['committed mutation'] += 1
         if not re.search(r' fails=[1-9]', l):
             bad.append('committed test did not catch: ' + l)
-    elif re.match(r'\[prev-main probe (held|prefork|forkheld) ', l):
+    elif re.match(r'\[prev-main probe (held|prefork|forkheld)\]', l):
         seen['prev'] += 1
         if rc.group(1) != '1':
             bad.append(l)

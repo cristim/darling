@@ -30,6 +30,7 @@ cp -r "$work/cctools/cctools/libobjc2/objc" "$work/objc2/include/" || exit 1
 
 export KQUEUE=$work/kqueue XNU=$work/xnu LIBDISPATCH=$work/libdispatch FOUNDATION=$work/foundation OBJC2=$work/objc2
 
+echo "open files limit: $(ulimit -n) (hard $(ulimit -Hn))"
 # dup-close.sh writes its own log and has no verdict line; check.py applies the expected results to it
 kqueue() {
 	bash "$ci/libkqueue/dup-close.sh"
@@ -39,5 +40,12 @@ kqueue() {
 job kqueue kqueue
 job base64 bash "$ci/libdispatch/run.sh"
 job kvc bash "$ci/foundation/run.sh"
+# For information: the kvc test includes <objc/encoding.h> ahead of the header which declares its types, so
+# if it does not compile as it is, this shows what the rest of the script gives with that header first. The
+# verdict above stands either way.
+echo "===== kvc with <objc/runtime.h> first (information only)"
+mkdir -p "$work/out/kvc-runtime-first"
+OUT=$work/out/kvc-runtime-first CC="clang -include objc/runtime.h" bash "$ci/foundation/run.sh" 2>&1 | tee "$logs/kvc-runtime-first.log"
+echo "kvc with runtime.h first: exit ${PIPESTATUS[0]}" | tee -a "$logs/results.log"
 cp "$work"/out/base64/*.log "$work"/out/kvc/*.log "$logs/" 2> /dev/null
 exit $status
