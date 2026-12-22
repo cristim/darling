@@ -1,0 +1,1 @@
+darling	feat/corelocation-geocoder-failure	d404a2f1ffa8c91c480b8a9d139f9ce71e5e56d3	CoreLocation	src/frameworks/CoreLocation/include/CoreLocation/CLGeocoder.h src/frameworks/CoreLocation/include/CoreLocation/CLGeocoderInternal.h src/frameworks/CoreLocation/src/CLGeocoder.m tests/src/corelocation_geocoder.m 
