@@ -1,5 +1,5 @@
 name: Apple bump sweep
-# One build that keeps going after errors, to list everything the source updates break. Not a proof of anything.
+# All three architectures without WebKit, going on after errors, to list what the source updates break. Not a proof.
 on:
   push:
     branches: ['ci-proof/apple-bump-sweep']
@@ -31,13 +31,15 @@ jobs:
         mkdir ../b && cd ../b
         f=(); for l in C CXX OBJC OBJCXX; do f+=("-DCMAKE_${l}_FLAGS_RELWITHDEBINFO=-O2 -DNDEBUG"); done
         cmake -G Ninja "$GITHUB_WORKSPACE" -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DDEBIAN_PACKAGING=ON \
-          -DCOMPONENTS=stock,jsc,cli_extra,cli_dev_gui_stubs -DCMAKE_BUILD_TYPE=RelWithDebInfo -DDARLING_SWIFT_WMO=ON \
-          "-DDARLING_ARCHS=x86_64" "${f[@]}"
+          -DCOMPONENTS=stock,cli_extra,cli_dev_gui_stubs -DCMAKE_BUILD_TYPE=RelWithDebInfo -DDARLING_SWIFT_WMO=ON \
+          "-DDARLING_ARCHS=i386;x86_64;arm64" "${f[@]}"
     - name: Build everything that builds
       timeout-minutes: 310
       run: |
         cd ../b
+        while sleep 300; do date; tail -1 ../build.log | cut -c1-200; df -h / | tail -1; done &
         ninja -k 0 > ../build.log 2>&1 || true
+        kill %1
         tail -3 ../build.log
     - name: Errors
       if: always()
