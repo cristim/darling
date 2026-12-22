@@ -547,3 +547,12 @@
 	path = src/external/swift-argument-parser
 	url = ../swift-argument-parser.git
 	branch = release/1.5.1
+[submodule "src/external/highway"]
+	path = src/external/highway
+	url = https://github.com/cristim/darling-highway.git
+[submodule "src/external/libjxl"]
+	path = src/external/libjxl
+	url = https://github.com/cristim/darling-libjxl.git
+[submodule "src/external/skcms"]
+	path = src/external/skcms
+	url = https://github.com/cristim/darling-skcms.git
