@@ -1,0 +1,36 @@
+name: mldr guest proof
+
+# Runs darlinghq/darling#4625 and #4628 in a real guest: the nightly with its own mldr, then with each PR's mldr.
+on: push
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mldr-guest
+  cancel-in-progress: true
+
+jobs:
+  proof:
+    runs-on: ubuntu-24.04-arm
+    container:
+      image: ubuntu:26.04
+      options: --privileged
+      volumes: [ "/mnt/prefix:/prefix" ]
+    timeout-minutes: 60
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - run: bash proof.sh packages
+    - run: bash proof.sh build
+      timeout-minutes: 25
+    - run: bash proof.sh nightly
+    - run: bash proof.sh test
+      timeout-minutes: 25
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: logs
+        path: logs/
+        retention-days: 30
