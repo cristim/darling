@@ -1,0 +1,4 @@
+{"stubgen": 1, "name": "BiomeSync", "install_name": "/System/Library/PrivateFrameworks/BiomeSync.framework/Versions/A/BiomeSync", "out_dir": "src/private-frameworks/BiomeSync", "register": {"file": "src/private-frameworks/CMakeLists.txt", "line": "darling_add_unit(pfw-BiomeSync BiomeSync)"}, "kind": "framework", "parent": null, "framework_version": "A", "current_version": "200.6", "compat_version": null, "ld_directives_dropped": 0, "probe": {}}
+["s", "_BMSyncErrorDomain"]
+["c", "BMDevice", "NSObject", []]
+["c", "BMSyncService", "NSObject", []]
