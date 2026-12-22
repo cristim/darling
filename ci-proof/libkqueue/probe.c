@@ -28,7 +28,8 @@ int __wrap_epoll_wait(int fd, struct epoll_event *e, int n, int t) {
 	return __real_epoll_wait(fd, e, n, t);
 }
 static int number, got, ident, err;
-static void *wait_once(void *u) { struct kevent e; struct timespec t = {1, 0}; got = kevent_impl(number, NULL, 0, &e, 1, &t); err = got < 0 ? errno : 0; ident = got > 0 ? (int)e.ident : -1; return NULL; }
+static struct kevent copied; /* where the waiter's event goes */
+static void *wait_once(void *u) { struct timespec t = {1, 0}; got = kevent_impl(number, NULL, 0, &copied, 1, &t); err = got < 0 ? errno : 0; ident = got > 0 ? (int)copied.ident : -1; return NULL; }
 static int stop, errors;
 static void *wait_loop(void *u) { struct kevent e; struct timespec t = {0, 1000000}; while (!__atomic_load_n(&stop, 5)) if (kevent_impl(number, NULL, 0, &e, 1, &t) < 0) __atomic_add_fetch(&errors, 1, 5); return NULL; }
 static int count(void) { DIR *d = opendir("/proc/self/fd"); int n = 0; NEED(d); while (readdir(d)) n++; closedir(d); return n; }
@@ -99,9 +100,10 @@ int main(int argc, char **argv) {
 		if (!strcmp(c, "prefork")) {
 			NEED(write(p[1], "x", 1) == 1);
 			kqueue_prefork(); __atomic_store_n(&go, 1, 5); usleep(200000);
-			int early = pthread_tryjoin_np(t, 0) == 0;
-			kqueue_postfork(0); if (!early) pthread_join(t, 0);
-			printf("waiter finished while the fork held every kqueue: %d, then got %d\n", early, got);
+			/* the waiter copies the event out under the kqueue's lock; it cannot return either way, as it then takes kq_mtx */
+			int early = __atomic_load_n(&copied.ident, 5) != 0;
+			kqueue_postfork(0); pthread_join(t, 0);
+			printf("waiter copied its event out while the fork held every kqueue: %d, then got %d\n", early, got);
 			return !(!early && got == 1);
 		}
 		fflush(stdout); kqueue_prefork(); pid_t child = fork(); NEED(child >= 0);

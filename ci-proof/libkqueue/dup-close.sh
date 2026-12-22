@@ -7,10 +7,12 @@ X=${XNU:?}
 B=darling/src/libsystem_kernel/emulation/src/xnu_syscall/bsd/impl I=darling/src/libsystem_kernel/emulation/include
 export TMPDIR=$D/tmp ASAN_OPTIONS=detect_leaks=0; ulimit -c 0; O=$D/d6; mkdir -p "$TMPDIR" "$O"
 exec > "$D/step6.log" 2>&1
-sum() { (cd "$L" && cat $(git ls-files src test) | sha256sum | cut -c1-16); }
-[ "$(git -C "$L" rev-parse --short HEAD)" = 19d865a ] || { echo "WRONG HEAD, want 19d865a"; exit 1; }
+# test/configure is a link to a generated file which the repository does not carry
+sum() { (cd "$L" && cat $(git ls-files src test | grep -vx test/configure) | sha256sum | cut -c1-16); }
+[ "$(git -C "$L" rev-parse --short HEAD)" = 644b5f0 ] || { echo "WRONG HEAD, want 644b5f0"; exit 1; }
 echo "source before: $(sum) HEAD $(git -C "$L" rev-parse --short HEAD) dirty=$(git -C "$L" status --porcelain | wc -l)"
-for t in base:5caef5c old:HEAD; do mkdir -p "$O/${t%%:*}lk"; git -C "$L" archive "${t#*:}" src include test | tar -x -C "$O/${t%%:*}lk"; done
+# "before" is the branch without the closing of refused registrations
+for t in base:5caef5c old:19d865a before:19d865a; do mkdir -p "$O/${t%%:*}lk"; git -C "$L" archive "${t#*:}" src include test | tar -x -C "$O/${t%%:*}lk"; done
 # "old" is an earlier draft of the fix, rebuilt from the branch and a patch
 patch -s -p1 -d "$O/oldlk" < "$H/old.patch" || echo "BUILD FAILED old"
 for t in main:origin/main pr414:cf4cd570 oldx:767961c3; do mkdir -p "$O/x-${t%%:*}"; git -C "$X" archive "${t#*:}" darling/src/libsystem_kernel/emulation | tar -x -C "$O/x-${t%%:*}"; done
@@ -62,6 +64,10 @@ m common/kqueue.c '/^    if (kqptr == private)$/s/.*/    if (kqptr == private \&
 for f in read write user; do m linux/$f.c '/NULL) < 0)$/{n;s/.*dbg_perror("epoll_ctl(2)");/            return (-1);/}'; done
 m linux/vnode.c '/EPOLL_CTL_DEL, ifd, NULL) < 0)$/{n;s/.*/        return (-1);/}'
 
+m linux/read.c '/EPOLL_CTL_ADD, kn->kdata.kn_eventfd, &ev) < 0) {$/,/return (-1);/{/__close_for_kqueue(evfd);/d}'
+m linux/read.c '/EPOLL_CTL_ADD, kn->kdata.kn_dupfd, &ev) < 0) {$/,/return (-1);/{/__close_for_kqueue/d}'
+m linux/write.c '/EPOLL_CTL_ADD, kn->kdata.kn_dupfd, &ev) < 0) {$/,/return (-1);/{/__close_for_kqueue/d}'
+
 build() { # out, libkqueue tree, close.c, flags
   local o=$1 lk=$2 c=$3 x=$O/x-main f; shift 3; mkdir -p "$o/emu/darling" "$o/emu/os"; ln -sfn "$x/$I" "$o/emu/darling/emulation"; : > "$o/emu/os/tsd.h"
   local def="-DDARLING=1 -D__linux__=1 -D_GNU_SOURCE -DNDEBUG -DHAVE_SYS_EVENTFD_H=1 -DHAVE_SYS_TIMERFD_H=1 -Dkqueue=kqueue_impl -Dkevent=kevent_impl -Dkevent64=kevent64_impl"
@@ -80,6 +86,8 @@ for t in new:$L old:$O/oldlk prev:$O/prevlk; do n=${t%%:*} lk=${t#*:}
   for c in main:$O/x-main/$B/unistd/close.c 414:$C414; do v=$n-${c%%:*}; build "$O/$v" "$lk" "${c#*:}" $A || echo "BUILD FAILED $v"
     link "$O/$v" p3 "$H/p3.c" $A; link "$O/$v" probe "$H/probe.c" $A
     link "$O/$v" itest "$R/itest.c" $A "$R/wrapstub.c"; link "$O/$v" churn "$R/churn.c" $A "$R/wrapstub.c"; link "$O/$v" guest "$R/guest.c" $A "$R/wrapstub.c"; done; done
+# the churn case alone on the trees which do not close a refused registration
+for t in base before; do build "$O/$t-414" "$O/${t}lk" "$C414" $A && link "$O/$t-414" churn "$R/churn.c" $A "$R/wrapstub.c" || echo "BUILD FAILED $t-414"; done
 build "$O/tsan" "$L" "$C414" -fsanitize=thread && link "$O/tsan" p3 "$H/p3.c" -fsanitize=thread && link "$O/tsan" probe "$H/probe.c" -fsanitize=thread || echo "BUILD FAILED tsan"
 build "$O/tsanold" "$O/oldlk" "$C414" -fsanitize=thread && link "$O/tsanold" p3 "$H/p3.c" -fsanitize=thread || echo "BUILD FAILED tsanold"
 
@@ -94,7 +102,7 @@ for c in dup-close-releases original-close-releases dup2-over-kqueue churn fork;
 for c in dup-other-number-kept cycles blocked-waiters left reuse; do r new-414 itest $c; done
 r new-414 guest ""
 for c in held prefork forkheld rawclose paused pipe limit fork; do r new-414 probe $c; done
-for v in new-414 new-main old-414; do n=0; : > "$O/ch.txt"; for i in $(seq 25); do timeout 30 "$O/$v/churn.bin" churn >> "$O/ch.txt" 2>&1 || n=$((n+1)); done; echo "[$v churn.c] failed $n of 25 $(grep -aE 'setup|ERROR:|SUMMARY' "$O/ch.txt" | sort | uniq -c | head -3 | cut -c1-200 | tr '\n' ';')"; done
+for v in new-414 new-main old-414 base-414 before-414; do n=0; : > "$O/ch.txt"; for i in $(seq 25); do timeout 30 "$O/$v/churn.bin" churn >> "$O/ch.txt" 2>&1 || n=$((n+1)); done; echo "[$v churn.c] failed $n of 25, most open at the end $(sed -n 's/^open at end //p' "$O/ch.txt" | sort -n | tail -1) $(grep -aE 'setup|ERROR:|SUMMARY' "$O/ch.txt" | sort | uniq -c | head -3 | cut -c1-200 | tr '\n' ';')"; done
 for v in tsanold tsan; do TSAN_OPTIONS=exitcode=66 timeout 300 "$O/$v/p3.bin" first-dup-race > "$O/$v.txt" 2>&1; echo "[$v p3 first-dup-race] rc=$? $(grep -a 'kevent errors' $O/$v.txt) $(grep -a SUMMARY $O/$v.txt | sed 's/.*ThreadSanitizer: //' | sed "s|$D/||" | sort | uniq -c | head -4 | cut -c1-200 | tr '\n' ';')"; done
 TSAN_OPTIONS=exitcode=66 timeout 300 "$O/tsan/probe.bin" threads 200 > "$O/t.txt" 2>&1; echo "[tsan probe threads] rc=$? $(grep -a 'errors in' $O/t.txt) reports=$(grep -ac SUMMARY $O/t.txt)"
 for c in held prefork forkheld; do TSAN_OPTIONS=exitcode=66 timeout 300 "$O/tsan/probe.bin" $c > "$O/t.txt" 2>&1; echo "[tsan $c] rc=$? reports=$(grep -a SUMMARY $O/t.txt | sed 's/.*ThreadSanitizer: //' | sed "s|$D/||" | head -3 | cut -c1-200 | tr '\n' ';')"; done

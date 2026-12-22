@@ -3,7 +3,7 @@ import re, sys
 log = open(sys.argv[1], errors='replace').read()
 lines = log.splitlines()
 bad = []
-seen = dict.fromkeys(('source', 'head', 'committed mutation', 'prev', 'new', 'tsan', 'library mutation'), 0)
+seen = dict.fromkeys(('source', 'head', 'committed mutation', 'prev', 'new', 'tsan', 'library mutation', 'leak without fix'), 0)
 sums = [re.match(r'source (?:before|after): (\S+) HEAD (\S+) dirty=(\d+)', l) for l in lines]
 sums = [m.groups() for m in sums if m]
 seen['source'] = len(sums)
@@ -40,6 +40,15 @@ for l in lines:
         seen['new'] += 1
         churn = re.search(r' failed (\d+) of 25', l)
         if (churn.group(1) if churn else rc.group(1)) != '0' or 'SUMMARY' in l:
+            bad.append(l)
+        most = re.search(r'most open at the end (\d+)', l)
+        if churn and (not most or int(most.group(1)) > 100):
+            bad.append('descriptors pile up: ' + l)
+    elif l.startswith('[before-414 churn.c]'):
+        # without the fix the descriptors of refused registrations pile up, or the cause is another one
+        seen['leak without fix'] += 1
+        most = re.search(r'most open at the end (\d+)', l)
+        if most and int(most.group(1)) <= 100 and ' failed 0 ' in l:
             bad.append(l)
     elif l.startswith('[tsan '):
         seen['tsan'] += 1
