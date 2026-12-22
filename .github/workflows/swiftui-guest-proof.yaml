@@ -1,0 +1,61 @@
+name: SwiftUI guest proof
+
+# Runs the programs that a "SwiftUI integration proof" run compiled, in a Darling guest (newest nightly) on a virtual display.
+# The file build-run names that run.
+
+on:
+  push:
+    branches: ['ci-proof/swiftui-guest']
+
+permissions:
+  contents: read
+  actions: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  guest:
+    name: SwiftUI programs in a guest, arm64
+    runs-on: ubuntu-24.04-arm
+    container:
+      image: ubuntu:26.04
+      options: --privileged
+      volumes: ['/mnt/prefix:/prefix']
+    timeout-minutes: 90
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - id: run
+      run: echo "id=$(cat build-run)" >> "$GITHUB_OUTPUT"
+    - uses: actions/checkout@v4
+      with:
+        repository: cristim/darling-shared_github_actions
+        ref: b1e6b433d25a1e66c6f4d1cba7aa98ffc1aad9e0
+        path: guest-test
+        persist-credentials: false
+    - uses: actions/download-artifact@v4
+      with:
+        run-id: ${{ steps.run.outputs.id }}
+        github-token: ${{ github.token }}
+        path: in
+    - name: Install the nightly
+      run: |
+        mkdir build; : > build/sonames
+        apt-get update -q; apt-get install -yq --no-install-recommends ca-certificates curl jq xz-utils > /dev/null
+        bash guest-test/prepare.sh nightly build
+        bash guest-test/run.sh setup build
+        apt-get install -yq --no-install-recommends xvfb xdotool lld x11-apps imagemagick > /dev/null
+    - name: Link the programs
+      run: bash guest.sh link
+    - name: Run the programs
+      timeout-minutes: 75
+      run: bash guest.sh run
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: logs
+        path: logs/
+        retention-days: 14
