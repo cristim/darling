@@ -89,7 +89,9 @@ DTC_API dtc_status dtc_astc_decode_block(const uint8_t block[16], uint32_t block
 /* dtc_astc_decode_block with 16-bit output: the UNORM16 value C of the
  * specification (23.18, before the decode_float16 or decode_unorm8 step)
  * per component, linear LDR mode, not rounded to 8
- * bits, so the top byte equals the dtc_astc_decode_block result. A void-extent
+ * bits, so the top byte equals the dtc_astc_decode_block result, except for
+ * void-extent blocks with DTC_COMPAT (8-bit gives (v + 128) / 257, here v >> 8;
+ * also with DTC_SRGB). A void-extent
  * colour is returned as stored (DTC_COMPAT changes only which blocks count as
  * void-extent). In sRGB mode the specification decodes to 8 bits, so each
  * value is that byte times 257. The error colour is 0xFFFF, 0, 0xFFFF, 0xFFFF. */

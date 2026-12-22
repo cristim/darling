@@ -167,6 +167,29 @@ static void test_void_and_error(void)
 	CHECK_EQ(o[3], 0xFFFF);
 }
 
+/* A block that is void-extent only under DTC_COMPAT (reserved bits cleared):
+ * without the flag it is an error block, with it the colour comes back as
+ * stored, while the 8-bit decoder rounds it to (v + 128) / 257. */
+static void test_compat_void(void)
+{
+	uint8_t blk[16], o8[144 * 4];
+	uint16_t o[144 * 4];
+	int err = 1;
+
+	void_block(blk);
+	put(blk, 10, 2, 0);
+	put(blk, 64, 16, 0xC000);
+	CHECK_EQ(dtc_astc_decode_block16(blk, 12, 12, 0, o, &err), DTC_OK);
+	CHECK_EQ(err, 1);
+	CHECK_EQ(o[0], 0xFFFF);
+	CHECK_EQ(dtc_astc_decode_block16(blk, 12, 12, DTC_COMPAT, o, &err), DTC_OK);
+	CHECK_EQ(err, 0);
+	CHECK_EQ(o[0], 0xC000);
+	CHECK_EQ(o[1], 0x5678);
+	CHECK_EQ(dtc_astc_decode_block(blk, 12, 12, DTC_COMPAT, o8, &err), DTC_OK);
+	CHECK_EQ(o8[0], 0xBF);
+}
+
 static void test_arguments(void)
 {
 	uint8_t blk[16] = { 0 };
@@ -190,6 +213,7 @@ int main(void)
 	CHECK(nlow > 0);
 	test_gradient();
 	test_void_and_error();
+	test_compat_void();
 	test_arguments();
 	CHECK_DONE();
 }
