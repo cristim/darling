@@ -55,12 +55,20 @@ jobs:
     - name: Compare
       run: |
         mkdir logs
-        ninja -C build -t targets all | sed -nE 's#^(src/(private-frameworks/(UIFoundation|IconServices)|frameworks/(SceneKit|CoreVideo|AVFoundation|ModelIO|Carbon/Print))/.*\.o): .*#\1#p' > o.txt; wc -l o.txt
+        ninja -C build -t targets all | sed -nE 's#^(src/private-frameworks/AppleSRP/.*\.o): .*#\1#p' > o.txt; wc -l o.txt
         build() { xargs -a o.txt ninja -C build -k 0 > "logs/$1.log" 2>&1 || echo "ninja: $1 had failures"; tail -2 "logs/$1.log"; }
         build base
         git apply .github/change.patch
         build new
         python3 -I .github/objcheck.py logs/base.log logs/new.log
+    - name: A deliberate mistake still shows
+      run: |
+        printf 'int probe_ptr(int *a) { char *b = a; return *b; }\nint probe_err(void) { return undeclared_name; }\n' >> src/external/stanford-srp/libsrp/cstr.c
+        o=$(grep -m1 'cstr.c.o$' o.txt)
+        if ninja -C build "$o" > logs/probe.log 2>&1; then echo 'the build passed'; exit 1; fi
+        grep -E 'cstr.c:[0-9]+:[0-9]+: (warning|error)' logs/probe.log
+        grep -q "error: use of undeclared identifier 'undeclared_name'" logs/probe.log
+        grep -q 'Wincompatible-pointer-types' logs/probe.log
     - uses: actions/upload-artifact@v4
       if: always()
       with:
