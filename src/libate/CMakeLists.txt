@@ -16,3 +16,10 @@ add_darling_library(ate SHARED
 target_include_directories(ate PRIVATE include src)
 make_fat(ate)
 target_link_libraries(ate system objc)
+
+# Native test of the object shell: run it in a guest with DYLD_LIBRARY_PATH naming a copy of the
+# built libate.dylib. Not installed, and built only when asked for.
+add_darling_executable(libate_test_object tests/test_object.m)
+set_target_properties(libate_test_object PROPERTIES EXCLUDE_FROM_ALL TRUE)
+target_include_directories(libate_test_object PRIVATE include)
+target_link_libraries(libate_test_object ate objc)
