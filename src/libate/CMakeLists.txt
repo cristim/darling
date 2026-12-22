@@ -14,6 +14,7 @@ add_darling_library(ate SHARED
 	src/core/decode_bc6.c
 	src/core/decode_bc_extra.c
 	src/core/encoder.c
+	src/core/features.c
 	src/core/formats.c
 	src/core/texel.c
 )
