@@ -84,7 +84,7 @@ jobs:
     # cache is smaller, ccache evicts entries while it writes new ones, and the
     # later part of every build misses. This is only a cap: now that WebKit is
     # built elsewhere the objects come to a couple of gigabytes, well under the
-    # 10GB the repository's Actions cache quota allows, so nothing prunes the
+    # 10GB the repository's Actions cache quota allows, so nothing deletes the
     # previous entry -- GitHub evicts what has gone a week untouched by itself.
     - name: Configure ccache
       run: |
@@ -117,6 +117,15 @@ jobs:
     - name: ccache statistics
       if: always()
       run: ccache --show-stats --verbose
+
+    # Objects of older builds pile up in the cache, and two copies of it then fill
+    # the quota and evict the WebKit job's weekly cache. A job lasts 6h at most, so
+    # everything this build used is newer than that. Only after a complete build:
+    # a failed one has not touched all it needs. This trims the local copy; the
+    # stored cache stays as it is if the run is cancelled before the upload.
+    - name: Drop the ccache entries this build did not use
+      if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+      run: ccache --evict-older-than 21600s
 
     # Only pushes to the default branch save a cache; every other run restores
     # the default branch's. The repository's cache storage is limited, and a
