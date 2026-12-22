@@ -65,6 +65,11 @@ int main(void)
 		NSAttributedString *primitive = [[PrimitiveString alloc] initPrimitiveWithString:@"hello world"];
 		__block int calls = 0;
 
+		if (!plain || !styled || !mutable || !primitive) {
+			printf("RESULT 1440: cannot tell: an object could not be created\n");
+			return 0;
+		}
+
 		TRY("length", [plain length] == 11);
 		TRY("attribute:atIndex:effectiveRange:", [[styled attribute:@"k" atIndex:0 effectiveRange:&range] isEqual:@"v"]);
 		TRY("attributesAtIndex:longestEffectiveRange:inRange:",

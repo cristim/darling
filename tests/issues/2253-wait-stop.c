@@ -76,9 +76,9 @@ int main(void)
 		if (got == 0) {
 			kill(pid, SIGCONT);
 			got = poll_wait(pid, &status, 0);
-			resumed = got == pid && WIFEXITED(status);
+			resumed = got == pid && WIFEXITED(status) ? 1 : got == 0 ? 0 : -1;
 			printf("after SIGCONT: waitpid %d status 0x%x\n", (int)got, status);
-			if (!resumed)
+			if (resumed != 1)
 				end(pid);
 		}
 	}
@@ -97,7 +97,7 @@ int main(void)
 	} else {
 		status = 0;
 		got = poll_wait(pid, &status, WUNTRACED);
-		reported = got == pid && WIFSTOPPED(status);
+		reported = got == pid && WIFSTOPPED(status) ? 1 : got == 0 ? 0 : -1;
 		printf("after PT_ATTACHEXC: wait4 %d status 0x%x\n", (int)got, status);
 	}
 	end(pid);

@@ -15,7 +15,7 @@ int main(void)
 	char path[2048], cwd[1024];
 	struct stat status;
 	const char *message;
-	int i, bad = 0;
+	int i, bad = 0, other = 0;
 
 	setvbuf(stdout, NULL, _IONBF, 0);
 	if (getcwd(cwd, sizeof(cwd)) != NULL && strlen(cwd) > 7 && strcmp(cwd + strlen(cwd) - 7, "/before") == 0) {
@@ -29,21 +29,31 @@ int main(void)
 		errno = 0;
 		if (stat(path, &status) == 0) {
 			printf("exists: %s\n", path);
+			other++;
 			continue;
 		}
 		printf("stat %s: errno %d\n", path, errno);
-		if (errno != ENOENT)
+		if (errno == ENAMETOOLONG)
 			bad++;
+		else if (errno != ENOENT)
+			other++;
 	}
-	if (dlopen("@rpath/Ogg.framework/Versions/A/Ogg", RTLD_NOW) == NULL) {
-		message = dlerror();
+	if (dlopen("@rpath/Ogg.framework/Versions/A/Ogg", RTLD_NOW) != NULL) {
+		other++;
+	} else if ((message = dlerror()) == NULL) {
+		other++;
+	} else {
 		printf("dlopen: %s\n", message);
 		if (strstr(message, "errno=63") != NULL)
 			bad++;
 	}
 	if (bad != 0) {
-		printf("RESULT 1690: reproduced: %d lookups of a missing framework fail with another errno than ENOENT\n", bad);
+		printf("RESULT 1690: reproduced: %d lookups of a missing framework fail with ENAMETOOLONG\n", bad);
 		return 1;
+	}
+	if (other != 0) {
+		printf("RESULT 1690: cannot tell: %d lookups gave another answer than 'no such file'\n", other);
+		return 0;
 	}
 	printf("RESULT 1690: not reproduced: missing frameworks answer ENOENT (see also the Boxer run)\n");
 	return 0;

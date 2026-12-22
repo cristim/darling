@@ -12,7 +12,7 @@ import zipfile
 
 ARM = os.uname()[4] == 'arm64'
 # seconds for one whole run, a little below the limits in the test list
-BUDGET = {'759': 225, '930': 135, '956': 405, '1454': 245, '1491': 115, '1689': 225, '1690': 95, '1691': 425, '1769': 640}
+BUDGET = {'759': 225, '930': 165, '956': 405, '1454': 245, '1491': 115, '1689': 240, '1690': 95, '1691': 425, '1769': 640}
 running = []
 
 
@@ -26,24 +26,54 @@ def result(issue, verdict, detail):
     return 1 if verdict == 'reproduced' else 0
 
 
-def run(command, limit, cwd=None, env=None, text=None):
+# seconds without new output at the end of the last command, and since its watched line appeared
+last = {'quiet': 0, 'watched': None}
+
+
+def bounded(name):
+    """The start and the end of a file, however large it is."""
+    with open(name, 'rb') as stream:
+        head = stream.read(1 << 19)
+        stream.seek(0, 2)
+        size = stream.tell()
+        if size <= len(head):
+            return head
+        stream.seek(max(len(head), size - (1 << 19)))
+        return head + stream.read(1 << 19)
+
+
+def run(command, limit, cwd=None, env=None, text=None, fsize=None, watch=None):
     """Returns (exit status or None after the time limit, output)."""
-    output = tempfile.TemporaryFile()
+    output = tempfile.NamedTemporaryFile()
     source = tempfile.TemporaryFile()
     if text:
         source.write(text)
         source.seek(0)
     say('$ ' + ' '.join(command))
+
+    def prepare():
+        os.setsid()
+        if fsize:
+            resource.setrlimit(resource.RLIMIT_FSIZE, (fsize, fsize))
+
     try:
         process = subprocess.Popen(command, stdin=source, stdout=output, stderr=subprocess.STDOUT,
-                                   cwd=cwd, env=env, preexec_fn=os.setsid)
+                                   cwd=cwd, env=env, preexec_fn=prepare)
     except OSError as error:
         say(str(error))
-        return 127, str(error)
+        return None, str(error)
     running[:] = [process.pid]
     end = time.time() + limit
+    size, changed, seen = 0, time.time(), None
     while process.poll() is None and time.time() < end:
         time.sleep(0.5)
+        now = os.path.getsize(output.name)
+        if now != size:
+            size, changed = now, time.time()
+            if watch and seen is None and watch in bounded(output.name):
+                seen = changed
+    last['quiet'] = time.time() - changed
+    last['watched'] = None if seen is None else time.time() - seen
     status = process.poll()
     if status is None:
         try:
@@ -54,11 +84,41 @@ def run(command, limit, cwd=None, env=None, text=None):
             if process.poll() is not None:
                 break
             time.sleep(0.5)
-    output.seek(0)
-    data = output.read()
+    data = bounded(output.name)
     say(data[-3000:])
     say('status %s%s' % (status, ' (time limit %d s)' % limit if status is None else ''))
     return status, data
+
+
+def download(url, digest, name, limit):
+    status, _ = run(['/usr/bin/curl', '-fsSL', '--retry', '2', '-m', str(limit), '-o', name, url], limit + 10)
+    if status != 0:
+        return 'download failed (curl status %s)' % status
+    hasher = hashlib.sha256()
+    with open(name, 'rb') as stream:
+        while True:
+            block = stream.read(1 << 20)
+            if not block:
+                break
+            hasher.update(block)
+    if hasher.hexdigest() != digest:
+        return 'downloaded file has another SHA-256: ' + hasher.hexdigest()
+    return None
+
+
+def install(package, limit, verbose=False, watch=None):
+    command = ['/usr/bin/sudo']
+    if verbose:
+        command.append('STUB_VERBOSE=1')
+    return run(command + ['installer', '-pkg', package, '-target', '/'], limit, watch=watch)
+
+
+def scripts_tmp_failure(output):
+    if 'Cannot create temporary directory for scripts' in output:
+        result('1656', 'reproduced', 'installer: Cannot create temporary directory for scripts')
+        result('1458', 'reproduced', 'installer: Cannot create temporary directory for scripts')
+        return 1
+    return 0
 
 
 def out_of_time(issue):
@@ -111,10 +171,10 @@ def issue_759():
     if error:
         return result('759', 'cannot tell', error)
     status, output = run(['hdiutil', 'attach', os.path.abspath('audacity.dmg')], 90)
-    if status is None:
-        return result('759', 'reproduced', 'hdiutil attach did not finish in 90 s')
-    if status < 0 or status in (134, 139) or 'Abort trap' in output:
+    if status in (-6, -11, 134, 139) or 'Abort trap' in output:
         return result('759', 'reproduced', 'hdiutil attach crashed (status %s)' % status)
+    if status is None:
+        return result('759', 'cannot tell', 'hdiutil attach did not finish in 90 s, which is not the reported abort')
     mounts = [line[line.index('/Volumes/'):].strip() for line in output.splitlines() if '/Volumes/' in line]
     if status != 0 or not mounts:
         return result('759', 'cannot tell', 'attach failed without a crash (status %s); see output (no FUSE?)' % status)
@@ -137,11 +197,20 @@ def issue_930():
         return result('930', 'cannot tell', 'tar failed')
     root = os.path.abspath('sbcl-2.2.9-x86-64-darwin')
     sbcl = [root + '/src/runtime/sbcl', '--core', root + '/output/sbcl.core', '--no-sysinit', '--no-userinit']
-    status, output = run(sbcl + ['--non-interactive', '--eval', '(format t "answer=~a~%" (+ 40 2))'], 20)
-    repl_status, repl = run(sbcl, 20, text='(format t "repl=~a~%" (* 6 7))\n(quit)\n')
-    if 'answer=42' in output and 'repl=42' in repl and 'CORRUPTION WARNING' not in output + repl:
+    cap = 4 << 20
+    status, output = run(sbcl + ['--non-interactive', '--eval', '(format t "answer=~a~%" (+ 40 2))'], 30, fsize=cap)
+    repl_status, repl = run(sbcl, 30, text='(format t "repl=~a~%" (* 6 7))\n(quit)\n', fsize=cap)
+    both = output + repl
+    if 'CORRUPTION WARNING' in both or 'fatal error encountered in SBCL' in both:
+        return result('930', 'reproduced', 'SBCL reports memory corruption')
+    silent = [name for name, code, text, answer in (('command line', status, output, 'answer=42'),
+                                                    ('REPL', repl_status, repl, 'repl=42'))
+              if code == 0 and 'This is SBCL' in text and answer not in text]
+    if silent:
+        return result('930', 'reproduced', 'prints its preamble and exits without evaluating: ' + ', '.join(silent))
+    if status == 0 and repl_status == 0 and 'answer=42' in output and 'repl=42' in repl:
         return result('930', 'not reproduced', 'command line evaluation and the REPL work')
-    return result('930', 'reproduced', 'evaluate status %s, REPL status %s' % (status, repl_status))
+    return result('930', 'cannot tell', 'evaluate status %s, REPL status %s, without a reported symptom' % (status, repl_status))
 
 
 # Reported: yarn and npm say there is no internet connection and keep retrying; a maintainer saw
@@ -175,15 +244,17 @@ def issue_956():
         with open('project-%s/package.json' % tool, 'w') as stream:
             stream.write(manifest)
         status, output = run(command, 90, cwd='project-' + tool, env=env)
-        markers = ('Unimplemented syscall', 'ENOSYS', 'ENOTFOUND', 'ETIMEDOUT', 'trouble with your network')
-        if status is None or any(marker in output for marker in markers):
-            bad.append('%s status %s' % (tool, status))
+        markers = ("You don't appear to have an internet connection", 'trouble with your network',
+                   'Unimplemented syscall', 'ENOSYS', 'ENOTFOUND', 'ETIMEDOUT')
+        found = [marker for marker in markers if marker in output]
+        if found:
+            bad.append('%s status %s: %s' % (tool, status, found[0]))
         elif status != 0:
             other.append('%s status %s' % (tool, status))
     if bad:
         return result('956', 'reproduced', ', '.join(bad))
     if other:
-        return result('956', 'cannot tell', 'another failure: ' + ', '.join(other))
+        return result('956', 'cannot tell', 'no reported message (None = time limit): ' + ', '.join(other))
     return result('956', 'not reproduced', 'yarn install and npm install finish')
 
 
@@ -195,14 +266,21 @@ def issue_1491():
         return result('1491', 'cannot tell', error)
     names = [n for n in zipfile.ZipFile('MacDown.app.zip').namelist() if not n.endswith('/')]
     bad = []
+    unclear = []
     for target in (os.path.abspath('out'), tempfile.mkdtemp(prefix='issue1491-', dir='/private/tmp')):
         status, _ = run(['/usr/bin/unzip', '-qq', '-o', os.path.abspath('MacDown.app.zip'), '-d', target], 30)
         missing = [n for n in names if not os.path.lexists(os.path.join(target, n))]
-        if status != 0 or missing or not os.path.isfile(target + '/MacDown.app/Contents/MacOS/MacDown'):
-            bad.append('%s: status %s, %d of %d entries missing' % (target, status, len(missing), len(names)))
-            say('\n'.join(missing[:10]))
+        binary = os.path.isfile(target + '/MacDown.app/Contents/MacOS/MacDown')
+        say('\n'.join(missing[:10]))
+        summary = '%s: status %s, %d of %d entries missing' % (target, status, len(missing), len(names))
+        if status is not None and (missing or not binary):
+            bad.append(summary)
+        elif status not in (0, 1):
+            unclear.append(summary)
     if bad:
         return result('1491', 'reproduced', '; '.join(bad))
+    if unclear:
+        return result('1491', 'cannot tell', '; '.join(unclear))
     return result('1491', 'not reproduced', 'all %d entries are extracted, in the work directory and in /private/tmp' % len(names))
 
 
@@ -218,8 +296,9 @@ def issue_1689():
     scripts = scripts_tmp_failure(output)
     if '/etc/shells: Permission denied' in output:
         return result('1689', 'reproduced', 'postinstall: /etc/shells: Permission denied')
-    if status == 0:
-        return result('1689', 'not reproduced', 'the package installs') or scripts
+    shells = open('/etc/shells').read() if os.path.exists('/etc/shells') else ''
+    if status == 0 and 'pwsh' in shells:
+        return result('1689', 'not reproduced', 'the package installs and postinstall added pwsh to /etc/shells') or scripts
     return result('1689', 'cannot tell', 'installer status %s without the reported message' % status) or scripts
 
 
@@ -230,15 +309,15 @@ def issue_1691():
     error = download('https://dl.google.com/go/go1.20.14.darwin-%s.pkg' % name, digest, 'go.pkg', 90)
     if error:
         return result('1691', 'cannot tell', error)
-    start = time.time()
-    status, output = install(os.path.abspath('go.pkg'), 310, True)
+    status, output = install(os.path.abspath('go.pkg'), 310, True, watch='Fixing permissions')
     scripts = scripts_tmp_failure(output)
-    seconds = int(time.time() - start)
-    if status is None and 'Fixing permissions' in output:
-        return result('1691', 'reproduced', 'still at "Fixing permissions" after %d s' % seconds)
-    if status == 0:
-        return result('1691', 'not reproduced', 'the package installs in %d s' % seconds) or scripts
-    return result('1691', 'cannot tell', 'installer status %s after %d s' % (status, seconds)) or scripts
+    fixing = last['watched']
+    if status is None and fixing is not None and fixing >= 180:
+        return result('1691', 'reproduced', 'still at "Fixing permissions" %d s after that line' % fixing)
+    if status == 0 and os.path.exists('/usr/local/go/bin/go'):
+        return result('1691', 'not reproduced', 'the package installs') or scripts
+    return result('1691', 'cannot tell', 'installer status %s, seconds since "Fixing permissions": %s'
+                  % (status, fixing)) or scripts
 
 
 # Reported: go 1.21.4 cannot download modules: "net/http: TLS handshake timeout".
@@ -273,19 +352,20 @@ def issue_1690():
                      'a75f9149612f90fa78f1016a6edef34ed600334f7170d624b083a310ae4c904e', 'boxer.zip', 30)
     if error:
         return result('1690', 'cannot tell', error)
-    if run(['/usr/bin/unzip', '-qq', '-o', 'boxer.zip'], 30)[0] != 0:
+    if run(['/usr/bin/unzip', '-qq', '-o', 'boxer.zip'], 30)[0] not in (0, 1):
         return result('1690', 'cannot tell', 'unzip failed')
     found = [root for root, _, files in os.walk('.') if root.endswith('Boxer.app/Contents/MacOS') and 'Boxer' in files]
     if not found:
         return result('1690', 'cannot tell', 'no Boxer executable in the archive')
-    status, output = run(['./Boxer'], 20, cwd=found[0], env=dict(os.environ, STUB_VERBOSE='1'))
+    status, output = run(['./Boxer'], 20, cwd=found[0], fsize=4 << 20,
+                         env=dict(os.environ, STUB_VERBOSE='1', DYLD_PRINT_LIBRARIES='1'))
     if 'errno=63' in output:
         return result('1690', 'reproduced', 'dyld: stat() failed with errno=63')
     if 'Library not loaded' in output or 'Symbol not found' in output:
         return result('1690', 'cannot tell', 'dyld stops at another library or symbol, see output')
-    if status == 127:
-        return result('1690', 'cannot tell', 'Boxer did not start')
-    return result('1690', 'not reproduced', 'dyld loads Boxer (status %s without a display is expected)' % status)
+    if any('loaded:' in line and 'Ogg.framework' in line for line in output.splitlines()):
+        return result('1690', 'not reproduced', 'dyld loads the bundled Ogg.framework (status %s without a display)' % status)
+    return result('1690', 'cannot tell', 'no line shows that Ogg.framework was loaded (status %s)' % status)
 
 
 # Reported: installing Python 3.10.6 fails with "pthread_cond_signal: Resource temporarily
@@ -301,26 +381,29 @@ def issue_1769():
     markers = ('Resource temporarily unavailable', 'PyCOND_SIGNAL')
     library = '/Library/Frameworks/Python.framework/Versions/3.10/lib/python3.10'
     python = '/Library/Frameworks/Python.framework/Versions/3.10/bin/python3'
+    compiled = None
     if os.path.exists(python) and not any(marker in output for marker in markers):
-        # the step that failed in the report, once more
-        _, again = run(['/usr/bin/sudo', python, '-E', '-s', library + '/compileall.py', '-f', '-q', '-j', '0', library], 90)
+        # the step that failed in the report, once more, without the files that are broken on purpose
+        compiled, again = run(['/usr/bin/sudo', python, '-E', '-s', library + '/compileall.py', '-f', '-q', '-j', '0',
+                               '-x', 'bad_coding|badsyntax|site-packages|lib2to3/tests/data|test_lib2to3/data', library], 90)
         output += again
     if any(marker in output for marker in markers):
         first = result('1769', 'reproduced', 'pthread_cond_signal fails while the package compiles its library')
-    elif status == 0 and os.path.exists(python):
+    elif status == 0 and compiled == 0:
         first = result('1769', 'not reproduced', 'the package installs and compileall -j0 runs')
     else:
-        first = result('1769', 'cannot tell', 'installer status %s without the reported message' % status)
+        first = result('1769', 'cannot tell', 'installer status %s, compileall status %s, without the reported message'
+                       % (status, compiled))
     if not os.path.exists(python):
         result('1602', 'cannot tell', 'no python3 to run pip with')
         return first or scripts
     status, output = run([python, '-m', 'pip', 'install', 'requests', '--debug'], 150)
-    if status is None:
-        second = result('1602', 'reproduced', 'pip install requests did not finish in 150 s')
+    if status is None and last['quiet'] >= 90:
+        second = result('1602', 'reproduced', 'pip install requests froze: no output for %d s' % last['quiet'])
     elif status == 0:
         second = result('1602', 'not reproduced', 'pip install requests finishes (brew fetch is not covered)')
     else:
-        second = result('1602', 'cannot tell', 'pip failed without hanging (status %s)' % status)
+        second = result('1602', 'cannot tell', 'pip did not succeed and did not freeze (status %s)' % status)
     return first or second or scripts
 
 

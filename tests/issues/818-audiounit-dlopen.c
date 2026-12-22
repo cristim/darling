@@ -20,8 +20,13 @@ int main(void)
 	alarm(20);
 	image = dlopen(path, RTLD_NOW);
 	if (image == NULL) {
-		printf("RESULT 818: reproduced: dlopen failed: %s\n", dlerror());
-		return 1;
+		const char *message = dlerror();
+		if (message != NULL && (strstr(message, "malformed") != NULL || strstr(message, "image not found") != NULL)) {
+			printf("RESULT 818: reproduced: dlopen failed: %s\n", message);
+			return 1;
+		}
+		printf("RESULT 818: cannot tell: dlopen failed with another error: %s\n", message != NULL ? message : "?");
+		return 0;
 	}
 	symbol = dlsym(image, "AudioComponentFindNext");
 	if (symbol == NULL) {

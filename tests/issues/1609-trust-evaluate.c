@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 static const unsigned char certificate[] = {
@@ -76,7 +77,11 @@ static const unsigned char certificate[] = {
   0x54, 0x8b, 0xa0, 0x82, 0x44, 0x0f
 };
 
-static volatile int finished;
+// errSecNotTrusted, what an untrusted self-signed certificate gets
+#define NOT_TRUSTED (-67843)
+
+static volatile int finished, unexpected, setup_failed, done;
+static volatile time_t evaluating_since;
 
 static void *evaluate(void *unused)
 {
@@ -86,25 +91,36 @@ static void *evaluate(void *unused)
 	int round;
 
 	(void)unused;
-	if (parsed == NULL) {
-		printf("the certificate did not parse\n");
+	if (parsed == NULL || policy == NULL) {
+		printf("the certificate or the policy could not be created\n");
+		setup_failed = done = 1;
 		return NULL;
 	}
 	for (round = 0; round < 5; round++) {
 		SecTrustRef trust = NULL;
+		SecTrustResultType result = kSecTrustResultInvalid;
 		CFErrorRef error = NULL;
 		OSStatus status = SecTrustCreateWithCertificates(parsed, policy, &trust);
-		bool trusted = false;
+		long code;
+		bool trusted;
 
-		if (status == errSecSuccess)
-			trusted = SecTrustEvaluateWithError(trust, &error);
-		printf("round %d: create=%d trusted=%d error=%ld\n", round, (int)status, (int)trusted,
-			error != NULL ? (long)CFErrorGetCode(error) : 0L);
-		if (status != errSecSuccess)
-			return NULL;
+		if (status != errSecSuccess) {
+			printf("SecTrustCreateWithCertificates: %d\n", (int)status);
+			setup_failed = 1;
+			break;
+		}
+		evaluating_since = time(NULL);
+		trusted = SecTrustEvaluateWithError(trust, &error);
+		evaluating_since = 0;
+		SecTrustGetTrustResult(trust, &result);
+		code = error != NULL ? (long)CFErrorGetCode(error) : 0;
+		printf("round %d: trusted=%d result=%d error=%ld\n", round, (int)trusted, (int)result, code);
+		if (trusted || result != kSecTrustResultRecoverableTrustFailure || code != NOT_TRUSTED)
+			unexpected++;
 		finished++;
 		sleep(3);
 	}
+	done = 1;
 	return NULL;
 }
 
@@ -119,14 +135,29 @@ int main(void)
 		printf("SKIP: runs in the after arm only\n");
 		return 0;
 	}
-	pthread_create(&thread, NULL, evaluate, NULL);
-	for (waited = 0; waited < 45 && finished < 5; waited++)
+	if (pthread_create(&thread, NULL, evaluate, NULL) != 0) {
+		printf("RESULT 1609: cannot tell: no thread\n");
+		return 0;
+	}
+	for (waited = 0; waited < 50 && !done; waited++) {
+		time_t since = evaluating_since;
+		if (since != 0 && time(NULL) - since >= 30)
+			break;
 		sleep(1);
+	}
 	system("ps -A");
-	if (finished < 5) {
-		printf("RESULT 1609: reproduced: only %d of 5 trust evaluations returned in 45 s\n", finished);
+	if (evaluating_since != 0 && time(NULL) - evaluating_since >= 30) {
+		printf("RESULT 1609: reproduced: a trust evaluation has not returned after 30 s (%d returned before)\n", finished);
 		return 1;
 	}
-	printf("RESULT 1609: not reproduced: 5 trust evaluations returned (crashes on other paths are not covered)\n");
+	if (setup_failed || finished < 5) {
+		printf("RESULT 1609: cannot tell: setup failed=%d, %d of 5 evaluations returned\n", setup_failed, finished);
+		return 0;
+	}
+	if (unexpected != 0) {
+		printf("RESULT 1609: cannot tell: %d of 5 answers are not the untrusted-certificate result\n", unexpected);
+		return 0;
+	}
+	printf("RESULT 1609: not reproduced: 5 evaluations say the certificate is not trusted (other crash paths are not covered)\n");
 	return 0;
 }

@@ -54,12 +54,12 @@ int main(int argc, char **argv)
 		printf("RESULT 1343: cannot tell: the call did not return in 30 s\n");
 		return 0;
 	}
-	if (WIFSIGNALED(status)) {
+	if (WIFSIGNALED(status) && (WTERMSIG(status) == SIGSEGV || WTERMSIG(status) == SIGBUS)) {
 		printf("RESULT 1343: reproduced: killed by signal %d\n", WTERMSIG(status));
 		return 1;
 	}
-	if (WEXITSTATUS(status) != 0) {
-		printf("RESULT 1343: cannot tell: the program exited with %d\n", WEXITSTATUS(status));
+	if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
+		printf("RESULT 1343: cannot tell: the program ended with wait status 0x%x\n", status);
 		return 0;
 	}
 	printf("RESULT 1343: not reproduced: the program returns without a display\n");

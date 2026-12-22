@@ -179,7 +179,7 @@ static int zsh_zle(const char *directory)
 {
 	char *const argv[] = {"/bin/zsh", "-i", NULL};
 	char path[1024];
-	int answered, load_failed;
+	int answered, load_failed, running;
 
 	snprintf(path, sizeof(path), "%s/.zshrc", directory);
 	write_file(path, "zmodload zsh/zle\nautoload -Uz compinit && compinit -u\nbindkey -e\nPS1='P> '\n", 0644);
@@ -190,11 +190,17 @@ static int zsh_zle(const char *directory)
 	type_text("echo M$((6*7))\r");
 	answered = expect("M42", 45);
 	load_failed = strstr(output, "failed to load module") != NULL;
+	reap();
+	running = !child_gone;
 	finish();
 	dump();
-	if (!answered || load_failed) {
-		printf("RESULT 539: reproduced: answered=%d, 'failed to load module'=%d\n", answered, load_failed);
+	if (load_failed || (!answered && running)) {
+		printf("RESULT 539: reproduced: answered=%d, still running=%d, 'failed to load module'=%d\n", answered, running, load_failed);
 		return 1;
+	}
+	if (!answered) {
+		printf("RESULT 539: cannot tell: zsh ended without answering\n");
+		return 0;
 	}
 	printf("RESULT 539: not reproduced: interactive zsh with a zshrc that loads zsh/zle answers\n");
 	return 0;
@@ -252,7 +258,7 @@ static int tab_interrupt_one(const char *directory, char *const argv[])
 	int answered;
 
 	if (start(directory, argv) != 0)
-		return 0;
+		return -1;
 	settle(3);
 	type_text("echo UP$((1+2))\r");
 	if (!expect("UP3", 20)) {
@@ -362,37 +368,39 @@ static int chsh_persists(void)
 		printf("RESULT 1042: not reproduced: the account entry, which a new 'darling shell' reads, now has %s\n", wanted);
 		return 0;
 	}
-	if (asked) {
-		printf("RESULT 1042: cannot tell: chsh asked for a password and the test has none\n");
-		return 0;
+	if (status == 0 && after[0] != '\0') {
+		printf("RESULT 1042: reproduced: chsh reports success, account shell still %s\n", after);
+		return 1;
 	}
-	printf("RESULT 1042: reproduced: chsh status %d, account shell still %s\n", status, after);
-	return 1;
+	printf("RESULT 1042: cannot tell: chsh status %d (asked for a password=%d), shell '%s'\n", status, asked, after);
+	return 0;
 }
 
+// The report shows the name as "c??": a c followed by a combining cedilla (two bytes), the form macOS
+// disk images use, while a keyboard types the precomposed letter. macOS finds the file either way.
 static int unicode_names(const char *directory)
 {
 	// precomposed (U+00E7) and decomposed (c, U+0327) cedilla
 	static const char composed[] = "Install Fa\303\247ade.app";
 	static const char decomposed[] = "Second Fac\314\247ade.app";
-	static const char other_form[] = "Install Fac\314\247ade.app";
+	static const char decomposed_typed_composed[] = "Second Fa\303\247ade.app";
 	char path[1024], script[1024];
 	char *argv[] = {"/bin/zsh", "-f", "-c", script, NULL};
-	int listed_composed, listed_decomposed, cd_composed, cd_decomposed, cd_other;
+	int listed, question_marks, same_bytes, typed_composed, not_found;
 
 	snprintf(path, sizeof(path), "%s/%s", directory, composed);
 	if (mkdir(path, 0755) != 0 && errno != EEXIST) {
-		printf("RESULT 1719: reproduced: mkdir of a precomposed name failed: %s\n", strerror(errno));
-		return 1;
+		printf("RESULT 1719: cannot tell: mkdir of a precomposed name failed: %s\n", strerror(errno));
+		return 0;
 	}
 	snprintf(path, sizeof(path), "%s/%s", directory, decomposed);
 	if (mkdir(path, 0755) != 0 && errno != EEXIST) {
-		printf("RESULT 1719: reproduced: mkdir of a decomposed name failed: %s\n", strerror(errno));
-		return 1;
+		printf("RESULT 1719: cannot tell: mkdir of a decomposed name failed: %s\n", strerror(errno));
+		return 0;
 	}
 	snprintf(script, sizeof(script),
 		"ls; (cd '%s') && echo C1=$((40+2)); (cd '%s') && echo C2=$((40+2)); (cd '%s') && echo C3=$((40+2)); echo END$((1+1))",
-		composed, decomposed, other_form);
+		composed, decomposed, decomposed_typed_composed);
 
 	printf("LANG inherited from the shell: %s\n", getenv("LANG") != NULL ? getenv("LANG") : "(unset)");
 	if (start(directory, argv) == 0) {
@@ -414,18 +422,22 @@ static int unicode_names(const char *directory)
 	}
 	finish();
 	dump();
-	listed_composed = strstr(output, composed) != NULL;
-	listed_decomposed = strstr(output, decomposed) != NULL;
-	cd_composed = strstr(output, "C1=42") != NULL;
-	cd_decomposed = strstr(output, "C2=42") != NULL;
-	cd_other = strstr(output, "C3=42") != NULL;
-	printf("cd to a precomposed name spelled decomposed: %s (macOS would succeed)\n", cd_other ? "works" : "fails");
-	if (!listed_composed || !listed_decomposed || !cd_composed || !cd_decomposed) {
-		printf("RESULT 1719: reproduced: UTF-8 locale, ls shows name=%d/%d, cd works=%d/%d (precomposed/decomposed)\n",
-			listed_composed, listed_decomposed, cd_composed, cd_decomposed);
+	listed = strstr(output, composed) != NULL && strstr(output, decomposed) != NULL;
+	question_marks = strstr(output, "Fa??ade") != NULL || strstr(output, "Fac??ade") != NULL;
+	same_bytes = strstr(output, "C1=42") != NULL && strstr(output, "C2=42") != NULL;
+	typed_composed = strstr(output, "C3=42") != NULL;
+	not_found = strstr(output, "no such file or directory") != NULL;
+	if (question_marks || not_found) {
+		printf("RESULT 1719: reproduced: UTF-8 locale, ls shows question marks=%d; cd says no such directory=%d (same bytes work=%d, precomposed for a decomposed name works=%d)\n",
+			question_marks, not_found, same_bytes, typed_composed);
 		return 1;
 	}
-	printf("RESULT 1719: not reproduced: ls and cd work with the same bytes; other normalization form cd=%d\n", cd_other);
+	if (listed && same_bytes && typed_composed) {
+		printf("RESULT 1719: not reproduced: ls shows both names and cd finds them in either form\n");
+		return 0;
+	}
+	printf("RESULT 1719: cannot tell: listed=%d same bytes=%d other form=%d without a known message\n",
+		listed, same_bytes, typed_composed);
 	return 0;
 }
 

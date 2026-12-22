@@ -42,20 +42,18 @@ issue_636() {
 	limited 60 curl -sS -m 45 -o rudix.py https://raw.githubusercontent.com/rudix-mac/rpm/2015.10.20/rudix.py
 	curl_status=$?
 	echo "status $curl_status"
-	man_bad=0
-	if [ "$man_status" -ne 0 ] || grep -q 'No manual entry' man.out; then man_bad=1; fi
 	case $curl_status in
-	35|51|60) echo "RESULT 636: reproduced: curl https fails in TLS (status $curl_status); man dyld missing=$man_bad"; return 1 ;;
+	35|51|60) echo "RESULT 636: reproduced: curl https fails in TLS (status $curl_status)"; return 1 ;;
 	esac
-	if [ "$man_bad" -eq 1 ]; then
-		echo "RESULT 636: reproduced: 'man dyld' fails (status $man_status); curl https status $curl_status; nm/otool need the Command Line Tools"
+	if grep -q 'No manual entry' man.out; then
+		echo "RESULT 636: reproduced: man dyld says 'No manual entry'; curl https status $curl_status"
 		return 1
 	fi
-	if [ "$curl_status" -ne 0 ]; then
-		echo "RESULT 636: cannot tell: curl failed for another reason (status $curl_status); man dyld works"
+	if [ "$man_status" -eq 0 ] && [ -s man.out ] && [ "$curl_status" -eq 0 ]; then
+		echo "RESULT 636: not reproduced: man dyld and curl https work; nm/otool need the Command Line Tools"
 		return 0
 	fi
-	echo "RESULT 636: not reproduced: man dyld and curl https work; nm/otool need the Command Line Tools"
+	echo "RESULT 636: cannot tell: man status $man_status, curl status $curl_status, without a reported message"
 }
 
 # Reported failure: as a normal user, "sudo mkdir /usr/libexec/foo" says "Permission denied" (#637);
@@ -65,29 +63,32 @@ issue_637() {
 	mkdir /usr/libexec/issue637 2>&1
 	echo "without sudo: status $? (failing is expected, as on macOS)"
 	rmdir /usr/libexec/issue637 2>/dev/null
-	sudo mkdir /usr/libexec/issue637 2>&1
+	status=0
+	verdict() { # <issue> <exit status> <output> <what>
+		if [ "$2" -eq 0 ]; then echo "RESULT $1: not reproduced: $4 works on a fresh prefix"
+		elif grep -q 'Permission denied' "$3"; then echo "RESULT $1: reproduced: $4: Permission denied"; status=1
+		else echo "RESULT $1: cannot tell: $4 fails with another error"; fi
+	}
+	sudo mkdir /usr/libexec/issue637 > libexec.out 2>&1
 	libexec=$?
-	developer=0
-	sudo mkdir -p /Library/Developer/issue1211 2>&1 || developer=1
+	cat libexec.out
+	verdict 637 $libexec libexec.out "sudo mkdir /usr/libexec/..."
+	sudo mkdir -p /Library/Developer/issue1211 > developer.out 2>&1
+	developer=$?
+	cat developer.out
+	verdict 1211 $developer developer.out "sudo mkdir /Library/Developer/..."
 	framework=/System/Library/Frameworks/Automator.framework
-	link=2
 	if [ -d "$framework" ]; then
-		link=0
-		sudo ln -s /private/tmp "$framework/issue1166" 2>&1 || link=1
-		sudo rm -f "$framework/issue1166" 2>/dev/null
+		sudo ln -s /private/tmp "$framework/issue1166" > link.out 2>&1
+		link=$?
+		cat link.out
+		verdict 1166 $link link.out "sudo ln -s in Automator.framework"
+		[ "$link" -ne 0 ] || sudo rm -f "$framework/issue1166"
+	else
+		echo "RESULT 1166: cannot tell: no Automator.framework"
 	fi
 	[ "$libexec" -ne 0 ] || sudo rmdir /usr/libexec/issue637
 	[ "$developer" -ne 0 ] || sudo rmdir /Library/Developer/issue1211
-	status=0
-	if [ "$libexec" -ne 0 ]; then echo "RESULT 637: reproduced: sudo mkdir /usr/libexec/... fails"; status=1
-	else echo "RESULT 637: not reproduced: sudo mkdir /usr/libexec/... works"; fi
-	if [ "$developer" -ne 0 ]; then echo "RESULT 1211: reproduced: sudo mkdir /Library/Developer/... fails"; status=1
-	else echo "RESULT 1211: not reproduced: /Library/Developer is writable with sudo on a fresh prefix"; fi
-	case $link in
-	0) echo "RESULT 1166: not reproduced: sudo can create a symlink in Automator.framework on a fresh prefix" ;;
-	1) echo "RESULT 1166: reproduced: sudo cannot create a symlink in Automator.framework"; status=1 ;;
-	*) echo "RESULT 1166: cannot tell: no Automator.framework" ;;
-	esac
 	return $status
 }
 
@@ -96,29 +97,31 @@ issue_773() {
 	cat > loop.sh <<'LOOP'
 i=0
 while [ $i -lt 200 ] && [ $SECONDS -lt 110 ]; do
-	cat <(echo hi; BASHPID=$(bash -c 'echo ${PPID}'); echo $$ $BASHPID >&2; ls /proc/$BASHPID/fd >&2) >/dev/null
+	cat <(echo hi; BASHPID=$(bash -c 'echo ${PPID}'); echo $$ $BASHPID >&2; ls /proc/$BASHPID/fd >&2) >>cat.out
 	cd /usr && cd - >/dev/null
 	i=$((i + 1))
 	echo $i > count
 done
 echo finished > finished
 LOOP
-	rm -f count finished
-	limited 130 /bin/bash loop.sh > loop.out 2>&1
+	rm -f count finished cat.out
+	# a flood of messages must not fill the disk
+	(ulimit -f 4096; limited 130 /bin/bash loop.sh > loop.out 2>&1)
 	status=$?
 	count=$(cat count 2>/dev/null)
 	echo "iterations=${count:-0} status=$status"
-	if grep -q 'Unimplemented mach trap' loop.out; then
+	if grep -q 'Unimplemented mach trap' loop.out cat.out; then
 		echo "RESULT 773: reproduced: 'Unimplemented mach trap' after ${count:-0} iterations"
-		grep 'Unimplemented' loop.out | head -3
+		grep 'Unimplemented' loop.out cat.out | head -3
 		return 1
 	fi
 	tail -5 loop.out
-	if [ ! -f finished ]; then
-		echo "RESULT 773: cannot tell: the loop did not finish (status $status after ${count:-0} iterations), no mach trap message"
+	ran=$(grep -c '^hi$' cat.out)
+	if [ -f finished ] && [ "$status" -eq 0 ] && [ "${count:-0}" -ge 50 ] && [ "$ran" -eq "$count" ]; then
+		echo "RESULT 773: not reproduced: no message in $count iterations (the report is intermittent)"
 		return 0
 	fi
-	echo "RESULT 773: not reproduced: no message in ${count:-0} iterations (the report is intermittent)"
+	echo "RESULT 773: cannot tell: status $status, ${count:-0} iterations, $ran with output, no mach trap message"
 }
 
 # Reported failure: names do not resolve (curl: "Resolving timed out", "nodename nor servname
@@ -126,6 +129,10 @@ LOOP
 issue_976() {
 	ls -l /etc/resolv.conf
 	grep nameserver /etc/resolv.conf
+	limited 40 curl -sS -m 30 -o /dev/null http://1.1.1.1/
+	control=$?
+	echo "by address (control): status $control"
+	if [ "$control" -ne 0 ]; then echo "RESULT 976: cannot tell: no network even by address"; return 0; fi
 	bad=0 good=0
 	for url in http://ipinfo.io https://pypi.org/simple/flask/; do
 		limited 40 curl -sS -m 30 -o /dev/null "$url" 2> curl.err
@@ -133,9 +140,9 @@ issue_976() {
 		echo "$url: status $status"
 		cat curl.err
 		if [ "$status" -eq 0 ]; then good=$((good + 1))
-		elif [ "$status" -eq 6 ] || [ "$status" -eq 124 ] || grep -qi 'resolv' curl.err; then bad=$((bad + 1)); fi
+		elif [ "$status" -eq 6 ] || grep -qi 'resolv' curl.err; then bad=$((bad + 1)); fi
 	done
-	if [ "$bad" -gt 0 ]; then echo "RESULT 976: reproduced: $bad of 2 host names did not resolve"; return 1; fi
+	if [ "$bad" -gt 0 ]; then echo "RESULT 976: reproduced: $bad of 2 host names did not resolve, an address works"; return 1; fi
 	if [ "$good" -eq 2 ]; then echo "RESULT 976: not reproduced: curl resolves and fetches by host name"; return 0; fi
 	echo "RESULT 976: cannot tell: curl failed, but not at name resolution"
 }
@@ -145,28 +152,34 @@ issue_976() {
 issue_1458() {
 	ls -ld /private/tmp /tmp
 	bad=0
-	directory=$(mktemp -d /tmp/installerXXXXXX) || bad=1
-	file=$(mktemp /private/tmp/xcrun_db-XXXXXX) || bad=1
+	directory=$(mktemp -d /tmp/installerXXXXXX 2> mktemp.err) || bad=1
+	file=$(mktemp /private/tmp/xcrun_db-XXXXXX 2>> mktemp.err) || bad=1
+	cat mktemp.err
 	[ -z "$directory" ] || rmdir "$directory"
 	[ -z "$file" ] || rm -f "$file"
-	if [ "$bad" -ne 0 ]; then
-		echo "RESULT 1458: reproduced: cannot create a file or directory in /private/tmp"
-		echo "RESULT 1656: reproduced: mkdtemp /tmp/installerXXXXXX fails"
+	if [ "$bad" -eq 0 ]; then
+		echo "RESULT 1458: not reproduced: the user can create files in /private/tmp"
+		echo "RESULT 1656: not reproduced: mkdtemp /tmp/installerXXXXXX works (see also the package installs)"
+		return 0
+	fi
+	if grep -q 'Permission denied' mktemp.err; then
+		echo "RESULT 1458: reproduced: Permission denied in /private/tmp"
+		echo "RESULT 1656: reproduced: mkdtemp /tmp/installerXXXXXX: Permission denied"
 		return 1
 	fi
-	echo "RESULT 1458: not reproduced: the user can create files in /private/tmp"
-	echo "RESULT 1656: not reproduced: mkdtemp /tmp/installerXXXXXX works (see also the package installs)"
+	echo "RESULT 1458: cannot tell: mktemp fails with another error"
+	echo "RESULT 1656: cannot tell: mktemp fails with another error"
 }
 
 # Reported failure: the header <AVFAudio/AVFAudio.h> is not found because Versions/Current is missing
 # in AVFAudio.framework (the reporter found the same in Kernel.framework).
 issue_1773() {
-	bad=0 seen=0
+	bad=0 audio=0
 	for framework in /System/Library/Frameworks/AVFAudio.framework \
 		/System/Library/Frameworks/AVFoundation.framework/Versions/A/Frameworks/AVFAudio.framework \
 		/System/Library/Frameworks/Kernel.framework; do
 		[ -d "$framework" ] || { echo "absent: $framework"; continue; }
-		seen=$((seen + 1))
+		case $framework in */AVFAudio.framework) audio=$((audio + 1)) ;; esac
 		echo "== $framework"
 		ls -l "$framework" "$framework/Versions"
 		if [ -d "$framework/Versions" ] && [ ! -e "$framework/Versions/Current" ]; then
@@ -175,8 +188,8 @@ issue_1773() {
 		fi
 	done
 	if [ "$bad" -gt 0 ]; then echo "RESULT 1773: reproduced: $bad framework(s) without Versions/Current"; return 1; fi
-	if [ "$seen" -eq 0 ]; then echo "RESULT 1773: cannot tell: none of the frameworks is installed"; return 0; fi
-	echo "RESULT 1773: not reproduced: Versions/Current exists in $seen framework(s)"
+	if [ "$audio" -eq 0 ]; then echo "RESULT 1773: cannot tell: AVFAudio.framework is not installed"; return 0; fi
+	echo "RESULT 1773: not reproduced: Versions/Current exists in AVFAudio.framework"
 }
 
 # Reported failure: "security create-keychain" prints a DARLING CRYPTO STUB line and hangs, leaving
@@ -191,11 +204,16 @@ issue_1756() {
 	for file in "$HOME"/Library/Keychains/build-issue1756.keychain*; do
 		[ -f "$file" ] && [ -s "$file" ] && size=$(wc -c < "$file")
 	done
-	if [ "$status" -ne 0 ] || [ "$size" -eq 0 ] || grep -q 'CRYPTO STUB' security.out; then
+	if grep -q 'CRYPTO STUB' security.out || [ "$status" -eq 124 ]; then
 		echo "RESULT 1756: reproduced: status $status (124 = hung), keychain size $size"
 		return 1
 	fi
-	echo "RESULT 1756: not reproduced: keychain created, $size bytes"
+	if [ "$status" -eq 0 ] && [ "$size" -gt 0 ]; then
+		echo "RESULT 1756: not reproduced: keychain created, $size bytes"
+		return 0
+	fi
+	if [ "$status" -eq 0 ]; then echo "RESULT 1756: reproduced: success is reported but the keychain is empty"; return 1; fi
+	echo "RESULT 1756: cannot tell: another error, status $status"
 }
 
 # Reported failure: cp of a large tree stops growing at about 235 MiB.
@@ -237,13 +255,16 @@ issue_1734() {
 	echo "copy: $got_files files, $got_kb KiB, status $status, ${verdict:-finished}"
 	head -5 cp.out
 	rm -rf source copy
-	if [ "$verdict" = stalled ]; then echo "RESULT 1734: reproduced: cp stopped growing at $got_kb KiB"; return 1; fi
-	if [ "$verdict" = slow ]; then echo "RESULT 1734: cannot tell: still growing after 120 s ($got_kb of $want_kb KiB)"; return 0; fi
-	if [ "$status" -ne 0 ] || [ "$got_files" -ne "$want_files" ]; then
-		echo "RESULT 1734: cannot tell: cp failed without stalling (status $status, $got_files of $want_files files)"
+	if [ "$want_kb" -lt 300000 ]; then echo "RESULT 1734: cannot tell: only $want_kb KiB of source could be made"; return 0; fi
+	if [ "$verdict" = stalled ] && [ "${got_kb:-0}" -ge 100000 ] && [ "$got_kb" -lt "$want_kb" ]; then
+		echo "RESULT 1734: reproduced: cp stopped growing at $got_kb of $want_kb KiB"
+		return 1
+	fi
+	if [ -z "$verdict" ] && [ "$status" -eq 0 ] && [ "$got_files" -eq "$want_files" ]; then
+		echo "RESULT 1734: not reproduced: copied $want_files files, $want_kb KiB"
 		return 0
 	fi
-	echo "RESULT 1734: not reproduced: copied $want_files files, $want_kb KiB"
+	echo "RESULT 1734: cannot tell: ${verdict:-finished}, status $status, $got_files of $want_files files, $got_kb KiB"
 }
 
 case $1 in
