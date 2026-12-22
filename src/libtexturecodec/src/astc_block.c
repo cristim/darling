@@ -79,11 +79,13 @@ int astc_parse_block_mode(uint32_t bm, astc_block *b)
  * error in LDR mode. Evidence: black-box observation through CGImageSource,
  * tier 2 (vd-upstream cristim-mac-evidence.md, section 16).
  * Test: test_void_extent_compat in tests/test_astc_block.c. */
-static astc_kind parse_void(const uint8_t *blk, astc_block *b, int compat)
+static astc_kind parse_void(const uint8_t *blk, astc_block *b, int compat,
+			    int hdr_mode)
 {
 	uint32_t c[4], i, ones = 0;
 
-	if (get_bits(blk, 9, 1))
+	b->void_hdr = (uint8_t)get_bits(blk, 9, 1);
+	if (b->void_hdr && !hdr_mode)
 		return ASTC_BLOCK_ERROR;
 	if (!compat) {
 		if (get_bits(blk, 10, 2) != 3)
@@ -173,12 +175,26 @@ static astc_kind parse_normal(const uint8_t *blk, uint32_t bw, uint32_t bh,
 	return ASTC_BLOCK_NORMAL;
 }
 
+static astc_kind parse_any(const uint8_t blk[16], uint32_t bw, uint32_t bh,
+			   astc_block *b, int compat, int hdr_mode)
+{
+	b->void_hdr = 0;
+	b->kind = (get_bits(blk, 0, 9) == 0x1FC) ?
+		parse_void(blk, b, compat, hdr_mode) :
+		parse_normal(blk, bw, bh, b);
+	return b->kind;
+}
+
 astc_kind astc_parse_block_ex(const uint8_t blk[16], uint32_t bw, uint32_t bh,
 			      astc_block *b, int compat)
 {
-	b->kind = (get_bits(blk, 0, 9) == 0x1FC) ? parse_void(blk, b, compat)
-						 : parse_normal(blk, bw, bh, b);
-	return b->kind;
+	return parse_any(blk, bw, bh, b, compat, 0);
+}
+
+astc_kind astc_parse_block_hdr(const uint8_t blk[16], uint32_t bw, uint32_t bh,
+			       astc_block *b)
+{
+	return parse_any(blk, bw, bh, b, 0, 1);
 }
 
 astc_kind astc_parse_block(const uint8_t blk[16], uint32_t bw, uint32_t bh,

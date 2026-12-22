@@ -99,6 +99,20 @@ DTC_API dtc_status dtc_astc_decode_block16(const uint8_t block[16], uint32_t blo
 				   uint32_t block_h, int srgb,
 				   uint16_t *rgba_out, int *error_block);
 
+/* Decodes one 128-bit block in HDR operation mode with the decode_float16
+ * decode mode (spec 23.18): block_w * block_h RGBA texels in raster order,
+ * each component the bits of an IEEE half float, linear (there is no sRGB or
+ * DTC_COMPAT here). LDR blocks and LDR partitions give C / 65536 rounded toward
+ * zero (65535 gives 1.0), HDR endpoint modes 2, 3, 7, 11, 14 and 15 the
+ * pseudo-logarithmic interpolation of 23.18.2 (the alpha of mode 14 is an
+ * 8-bit LDR value). A void-extent block with D = 1 gives its stored half
+ * floats, with Inf and NaN replaced by the largest finite value (sign kept).
+ * An illegal block gives opaque magenta (1.0, 0.0, 1.0, 1.0), *error_block is
+ * then 1. error_block may be NULL. */
+DTC_API dtc_status dtc_astc_decode_block_hdr(const uint8_t block[16], uint32_t block_w,
+				     uint32_t block_h, uint16_t *rgba_out,
+				     int *error_block);
+
 /* Decodes the payload of a 2D LDR ASTC image (no file header) into
  * width * height * 4 bytes of straight-alpha RGBA8. data holds the blocks in
  * raster order; trailing bytes are ignored. report may be NULL; when it is

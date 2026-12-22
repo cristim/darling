@@ -71,7 +71,8 @@ static uint32_t infill(const uint8_t *g, uint32_t gw, uint32_t gh,
 }
 
 /* The infilled weight 0..64 of every texel and plane: out[plane][y * bw + x]
- * (plane 1 is only written for dual-plane blocks). Internal, for the tests. */
+ * (plane 1 is only written for dual-plane blocks). Used by decode_normal and
+ * checked by the tests. */
 void astc_texel_weights(const uint8_t blk[16], const astc_block *b,
 			uint32_t bw, uint32_t bh, uint8_t out[2][144])
 {
@@ -111,77 +112,120 @@ static uint16_t blend(uint32_t c0, uint32_t c1, uint32_t i, int srgb)
 	return (uint16_t)(((a * (64 - i) + b * i + 32) >> 6));
 }
 
-typedef struct block_ctx {
-	astc_block b;
-	int ep[4][2][4];
-	uint32_t hdr;
-	uint8_t w[2][64];
-	uint8_t part[144];
-	uint32_t ds, dt;	/* infill scale factors of the footprint */
-} block_ctx;
-
-/* Returns -1 when the texel belongs to a partition with an HDR endpoint
- * mode, which LDR operation mode cannot decode. */
-static int texel(const block_ctx *c, uint32_t bw, uint32_t x, uint32_t y,
-		 int srgb, uint16_t *px)
+/* The UNORM16 value C of an LDR component as an FP16 for decode_float16 (spec
+ * 23.18.1): C = 65535 is 1.0, any other C is C / 65536 rounded toward zero. */
+static uint16_t unorm16_to_half(uint32_t c)
 {
-	uint32_t p = c->part[y * bw + x], k, w;
-	uint32_t i0 = infill(c->w[0], c->b.gw, c->b.gh, c->ds, c->dt, x, y);
-	uint32_t i1 = c->b.dual ?
-		infill(c->w[1], c->b.gw, c->b.gh, c->ds, c->dt, x, y) : i0;
+	uint32_t n = 0;
 
-	if (c->hdr & (1u << p))
-		return -1;
-	for (k = 0; k < 4; k++) {
-		w = (c->b.dual && c->b.ccs == k) ? i1 : i0;
-		px[k] = blend((uint32_t)c->ep[p][0][k],
-			      (uint32_t)c->ep[p][1][k], w, srgb);
-	}
-	return 0;
+	if (c == 65535)
+		return 0x3C00;
+	if (!c)
+		return 0;
+	while (c >> (n + 1))
+		n++;
+	if (n < 2)	/* subnormal half: units of 2^-24 */
+		return (uint16_t)(c << 8);
+	return (uint16_t)(((n - 1) << 10) |
+			  ((n <= 10 ? c << (10 - n) : c >> (n - 10)) & 0x3FF));
 }
 
-static int decode_normal(const uint8_t blk[16], const astc_block *b,
-			 uint32_t bw, uint32_t bh, int srgb, uint16_t *out)
+/* One HDR colour component (spec 23.18.2): 12-bit endpoints are shifted up to
+ * 16 bits, interpolated like LDR and read as a pseudo-logarithmic half float. */
+static uint16_t blend_hdr(int c0, int c1, uint32_t i)
 {
-	block_ctx c;
-	uint32_t x, y, errors = 0;
+	uint32_t a = (uint32_t)c0 << 4, b = (uint32_t)c1 << 4;
 
-	c.b = *b;
-	c.ds = (1024 + bw / 2) / (bw - 1);
-	c.dt = (1024 + bh / 2) / (bh - 1);
-	c.hdr = astc_decode_endpoints(blk, b, c.ep);
-	decode_weights(blk, b, c.w);
-	astc_partition_map(b->seed, b->nparts, bw, bh, c.part);
+	return (uint16_t)astc_hdr_to_half((a * (64 - i) + b * i + 32) >> 6);
+}
+
+/* Decodes a normal block. In HDR operation mode (hdr_mode) the output is FP16
+ * per component, else UNORM16 (the value C) and a partition with an HDR
+ * endpoint mode gets the error colour; returns 1 if any texel did. */
+static int decode_normal(const uint8_t blk[16], const astc_block *b,
+			 uint32_t bw, uint32_t bh, int srgb, int hdr_mode,
+			 uint16_t *out)
+{
+	int ep[4][2][4];
+	uint8_t part[144], wt[2][144];
+	uint32_t hdr, x, y, k, p, i, errors = 0;
+
+	hdr = astc_decode_endpoints(blk, b, ep);
+	astc_partition_map(b->seed, b->nparts, bw, bh, part);
+	astc_texel_weights(blk, b, bw, bh, wt);
 	for (y = 0; y < bh; y++)
 		for (x = 0; x < bw; x++) {
 			uint16_t *px = out + 4 * (y * bw + x);
 
-			if (texel(&c, bw, x, y, srgb, px)) {
+			p = part[y * bw + x];
+			if ((hdr >> p & 1) && !hdr_mode) {
 				fill_error(px, 1);
 				errors++;
+				continue;
+			}
+			for (k = 0; k < 4; k++) {
+				i = wt[b->dual && b->ccs == k][y * bw + x];
+				/* mode 14 alpha is an 8-bit LDR value (23.14.2.5, G22) */
+				if ((hdr >> p & 1) && !(b->cem[p] == 14 && k == 3)) {
+					px[k] = blend_hdr(ep[p][0][k], ep[p][1][k], i);
+					continue;
+				}
+				px[k] = blend((uint32_t)ep[p][0][k],
+					      (uint32_t)ep[p][1][k], i, srgb);
+				if (hdr_mode)
+					px[k] = unorm16_to_half(px[k]);
 			}
 		}
 	return errors != 0;
 }
 
-/* Shared by the 8-bit and 16-bit block decoders: the 16-bit value C of every
- * texel, void-extent colours as stored, *kind set to the block kind. */
-static int decode16(const uint8_t block[16], uint32_t bw, uint32_t bh,
-		    int srgb, int compat, uint16_t *out, astc_kind *kind)
+/* A void-extent colour in HDR operation mode: FP16 as stored when D = 1 (Inf
+ * and NaN become the largest finite value, keeping the sign, G25), else the
+ * UNORM16 colour as an FP16. */
+static void fill_void_hdr(uint16_t *out, uint32_t texels, const astc_block *b)
 {
+	uint16_t c[4];
+	uint32_t k, v;
+
+	for (k = 0; k < 4; k++) {
+		v = b->color[k];
+		if (!b->void_hdr)
+			c[k] = unorm16_to_half(v);
+		else
+			c[k] = (uint16_t)((v & 0x7FFF) >= 0x7C00 ?
+					  (v & 0x8000) | 0x7BFF : v);
+	}
+	fill(out, texels, c);
+}
+
+/* Shared by the 8-bit, 16-bit and FP16 block decoders: the 16-bit value C of
+ * every texel (FP16 in HDR operation mode, hdr_mode), void-extent colours as
+ * stored, *kind set to the block kind. */
+static int decode16(const uint8_t block[16], uint32_t bw, uint32_t bh,
+		    int srgb, int compat, int hdr_mode, uint16_t *out,
+		    astc_kind *kind)
+{
+	static const uint16_t magenta_half[4] = { 0x3C00, 0, 0x3C00, 0x3C00 };
 	astc_block b;
 	int err = 0;
 
-	*kind = astc_parse_block_ex(block, bw, bh, &b, compat);
+	*kind = hdr_mode ? astc_parse_block_hdr(block, bw, bh, &b) :
+		astc_parse_block_ex(block, bw, bh, &b, compat);
 	switch (*kind) {
 	case ASTC_BLOCK_VOID:
-		fill(out, bw * bh, b.color);
+		if (hdr_mode)
+			fill_void_hdr(out, bw * bh, &b);
+		else
+			fill(out, bw * bh, b.color);
 		break;
 	case ASTC_BLOCK_NORMAL:
-		err = decode_normal(block, &b, bw, bh, srgb, out);
+		err = decode_normal(block, &b, bw, bh, srgb, hdr_mode, out);
 		break;
 	default:
-		fill_error(out, bw * bh);
+		if (hdr_mode)
+			fill(out, bw * bh, magenta_half);
+		else
+			fill_error(out, bw * bh);
 		err = 1;
 	}
 	return err;
@@ -200,7 +244,7 @@ dtc_status dtc_astc_decode_block(const uint8_t block[16], uint32_t block_w,
 
 	if (!block || !rgba_out || !dtc_astc_footprint_valid(block_w, block_h))
 		return DTC_E_ARG;
-	err = decode16(block, block_w, block_h, srgb, compat, tmp, &kind);
+	err = decode16(block, block_w, block_h, srgb, compat, 0, tmp, &kind);
 	for (i = 0; i < block_w * block_h * 4; i++)
 		rgba_out[i] = kind == ASTC_BLOCK_VOID ?
 			void_component(tmp[i], compat) : (uint8_t)(tmp[i] >> 8);
@@ -223,10 +267,26 @@ dtc_status dtc_astc_decode_block16(const uint8_t block[16], uint32_t block_w,
 
 	if (!block || !rgba_out || !dtc_astc_footprint_valid(block_w, block_h))
 		return DTC_E_ARG;
-	err = decode16(block, block_w, block_h, srgb, compat, rgba_out, &kind);
+	err = decode16(block, block_w, block_h, srgb, compat, 0, rgba_out,
+		       &kind);
 	if (srgb)
 		for (i = 0; i < block_w * block_h * 4; i++)
 			rgba_out[i] = (uint16_t)((rgba_out[i] >> 8) * 257);
+	if (error_block)
+		*error_block = err;
+	return DTC_OK;
+}
+
+dtc_status dtc_astc_decode_block_hdr(const uint8_t block[16], uint32_t block_w,
+				     uint32_t block_h, uint16_t *rgba_out,
+				     int *error_block)
+{
+	astc_kind kind;
+	int err;
+
+	if (!block || !rgba_out || !dtc_astc_footprint_valid(block_w, block_h))
+		return DTC_E_ARG;
+	err = decode16(block, block_w, block_h, 0, 0, 1, rgba_out, &kind);
 	if (error_block)
 		*error_block = err;
 	return DTC_OK;

@@ -44,7 +44,9 @@ typedef enum astc_kind {
 /* Everything decoded from the configuration fields of one block. */
 typedef struct astc_block {
 	astc_kind kind;
-	uint16_t color[4];  /* void-extent colour as R, G, B, A (UNORM16) */
+	uint16_t color[4];  /* void-extent colour as R, G, B, A (UNORM16, or
+			       IEEE half floats when void_hdr) */
+	uint8_t void_hdr;   /* void-extent dynamic range flag D (bit 9) */
 	uint8_t gw, gh;     /* weight grid size */
 	uint8_t dual;       /* dual-plane flag */
 	uint8_t nparts;
@@ -66,6 +68,11 @@ astc_kind astc_parse_block(const uint8_t blk[16], uint32_t bw, uint32_t bh,
  * `compat` is non-zero (see texturecodec.h). */
 astc_kind astc_parse_block_ex(const uint8_t blk[16], uint32_t bw, uint32_t bh,
 			      astc_block *b, int compat);
+
+/* astc_parse_block for HDR operation mode: a void-extent block with D = 1 is
+ * a valid constant colour block (b->void_hdr set), not an error. */
+astc_kind astc_parse_block_hdr(const uint8_t blk[16], uint32_t bw, uint32_t bh,
+			       astc_block *b);
 
 /* Block-mode field (11 bits) to weight grid, dual flag and weight range.
  * Returns 0, or -1 for the reserved modes. Void-extent must be excluded by
