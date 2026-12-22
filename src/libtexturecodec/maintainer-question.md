@@ -32,8 +32,9 @@ here blocks the decoder; each default is easy to change.
    and no EOTF is applied; straight alpha. What colour space and alpha convention should
    ImageIO report for a decoded texture? The codec cannot decide this.
 8. Linear mode versus HDR [G7]. 23.5 lets an implementation promote linear LDR to HDR
-   operation. The decoder is strict LDR (HDR endpoint modes give magenta). If ImageIO has
-   to show HDR ASTC, a later phase must add HDR modes and a float16 path. Needed?
+   operation. The 8-bit and 16-bit decoders are strict LDR (HDR endpoint modes give magenta);
+   `dtc_astc_decode_block_hdr` is the separate HDR operation mode path (half floats). Does
+   ImageIO need HDR ASTC shown?
 9. Error blocks [G6, design Q10]. Corrupt blocks decode to magenta and are only counted
    (`dtc_decode_report`). Should ImageIO fail the whole image above some error count,
    or always show magenta?
@@ -67,8 +68,13 @@ here blocks the decoder; each default is easy to change.
 18. HDR endpoint pseudo-code [G21, G22]. 23.14.2.4 calls `signextend` without defining it and uses
     `modeval` (a mode 7 name) for the mode 11 shift. We read them as the low n bits as a signed
     number and as `mode`; both are bit-exact against the astcenc black box on 84320 HDR texels.
-    Worth an erratum upstream? The conversion of the 8-bit alpha of mode 14 is left to the block
-    decoder (23.14.2.5 and 23.18.2 do not say).
+    Worth an erratum upstream? The 8-bit alpha of mode 14 is read as an LDR component (C / 65536 cut
+    to half, 23.14.2.5 and 23.18.1) [G22]; bit-exact against the black box.
+19. HDR block decode [G24, G25, G26]. `dtc_astc_decode_block_hdr` returns half floats (HDR
+    operation mode, decode_float16). Table 154 lets the error colour be magenta or NaNs; we return
+    magenta. An HDR void-extent colour holding Inf or NaN is undefined in 23.22; we return 0x7BFF
+    (sign kept), as 23.18.2 does for an interpolated value. Acceptable for an ImageIO or Metal
+    consumer, or is a NaN error colour wanted?
 
 ## Verification limits (for the PR text)
 
@@ -78,7 +84,8 @@ here blocks the decoder; each default is easy to change.
   scratch and an independent reviewer ran about 3.4M more, all matching). That covers everything except the items below.
 - Reference gaps: astcenc never emitted endpoint mode 1, error blocks or HDR modes itself,
   so those are compared only through the random-block vectors (which it decodes as a black
-  box). No HDR output exists (out of scope).
+  box). The HDR path is checked bit-exactly (87040 half-float texels, 60 HDR void-extent blocks)
+  against its HDR vectors; error blocks and Inf or NaN void-extent colours have no reference.
 - Checked against the specification text by reading only: the `.astc` header parser, the
   argument and truncation handling, and the infill index guard.
 - Not built or run: i386 and arm64-Mach-O slices, Darling's own toolchain. Only a native

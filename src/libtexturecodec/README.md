@@ -33,8 +33,9 @@ the dimensions, the payload starts at `DTC_ASTC_FILE_HEADER_SIZE`). `rgba_out` m
 ## Out of scope
 
 - Encoders (ASTC or BCn).
-- HDR endpoint modes and HDR decode modes. In LDR mode texels that use HDR endpoint
-  modes get the error colour, as the specification requires.
+- HDR decode modes other than decode_float16 (unorm8 and rgb9e5 are not provided). In LDR
+  mode texels that use HDR endpoint modes get the error colour, as the specification
+  requires; `dtc_astc_decode_block_hdr` decodes HDR operation mode to half floats.
 - 3D block footprints and 3D images (rejected with `DTC_E_UNSUPPORTED`).
 - BCn decoding and KTX1/KTX2 containers, and writing ASTC through
   CGImageDestination. Those are later steps of the design.
