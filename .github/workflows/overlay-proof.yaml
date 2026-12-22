@@ -1,0 +1,130 @@
+name: Swift overlay proof
+
+# CI proof branch only, not for upstream. Builds darling-swift (and what it links) from the combined overlay
+# pull requests, installs its libraries into a staging directory and checks them. Nothing runs in a guest.
+
+on:
+  push:
+    branches: [ci-proof/arm64-overlays]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  overlays:
+    name: Overlays (${{ matrix.name }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: arm64, runner: ubuntu-26.04-arm, archs: arm64, skip_empty: "ON" }
+          - { name: x86_64, runner: ubuntu-latest, archs: x86_64, skip_empty: "ON" }
+          - { name: universal, runner: ubuntu-latest, archs: "x86_64;arm64", skip_empty: "OFF" }
+    env:
+      ARCHS: ${{ matrix.archs }}
+    defaults:
+      run:
+        shell: bash   # with pipefail, so that "| tee" keeps the exit status
+    steps:
+    - name: Checkout Darling
+      uses: actions/checkout@v4
+
+    # The submodule URLs are relative and most of this account's forks do not exist, so they are resolved against
+    # darlinghq. Only the two combined commits come from the forks.
+    - name: Checkout submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git remote set-url origin https://github.com/darlinghq/darling.git
+        git submodule init
+        git config submodule.src/external/swift.url https://github.com/cristim/darling-swift.git
+        git config submodule.src/external/metal.url https://github.com/cristim/darling-metal.git
+        git submodule update --init --depth 1 --jobs 8
+        # Nested relative URLs (indium, mslc under metal) resolve against the submodule's origin.
+        git -C src/external/swift remote set-url origin https://github.com/darlinghq/darling-swift.git
+        git -C src/external/metal remote set-url origin https://github.com/darlinghq/darling-metal.git
+        git submodule update --init --recursive --depth 1 --jobs 8
+
+    - name: Identify LFS-backed submodule revisions
+      id: lfs
+      run: |
+        echo "icu=$(git rev-parse HEAD:src/external/icu)" >> "$GITHUB_OUTPUT"
+        echo "swift=$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore LFS objects
+      uses: actions/cache@v4
+      with:
+        path: |
+          .git/modules/src/external/icu/lfs
+          .git/modules/src/external/swift/lfs
+        key: lfs-${{ steps.lfs.outputs.icu }}-${{ steps.lfs.outputs.swift }}
+
+    - name: Materialise LFS files
+      run: |
+        git -C src/external/icu lfs pull
+        git -C src/external/swift lfs pull
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install -y devscripts equivs debhelper ninja-build llvm file
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+
+    - name: CMake script tests
+      run: |
+        mkdir -p logs scratch
+        (cd scratch && cmake -P ../tests/cmake/swift-sdk-overlays.cmake) 2>&1 | tee logs/cmake-tests.log
+        for t in src/external/swift/tests/*_test.cmake; do
+          (cd scratch && cmake -P "../$t") 2>&1 | tee -a logs/cmake-tests.log
+        done
+
+    # The runner image's Swift (/usr/local/bin/swiftc) is the toolchain the overlays need, as in swiftui.yaml.
+    - name: Configure
+      run: |
+        swiftc --version
+        cmake -S . -B build -G Ninja -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON "-DDARLING_ARCHS=$ARCHS" \
+          -DDARLING_SKIP_EMPTY_SLICES=${{ matrix.skip_empty }} \
+          -DSWIFT_TOOLCHAIN_REQUIRED=ON -DDARLING_BUILD_OPENSWIFTUI=OFF \
+          "-DCMAKE_PROJECT_darling-src_INCLUDE=$PWD/ci/overlay-proof/tests.cmake" 2>&1 | tee logs/configure.log
+
+    - name: Build darling-swift and what it links
+      run: ninja -C build -k 0 src/external/swift/all 2>&1 | tee logs/build.log
+
+    - name: Install darling-swift into the staging directory
+      id: install
+      run: DESTDIR="$PWD/stage" cmake -P build/src/external/swift/cmake_install.cmake 2>&1 | tee logs/install.log
+
+    - name: Check the installed overlays
+      run: |
+        swiftc_path=$(sed -n 's/.*Swift toolchain: \(.*\) (Swift .*/\1/p' logs/configure.log | head -n 1)
+        export SWIFT_DEMANGLE="$(dirname "$(readlink -f "$swiftc_path")")/swift-demangle"
+        export PATH="$(llvm-config --bindir):$PATH"
+        python3 ci/overlay-proof/check.py --stage stage/usr/local/libexec/darling/usr/lib/swift \
+          --build build --swift src/external/swift --archs "${ARCHS//;/ }" 2>&1 | tee logs/check.log
+
+    # Compile and link only: there is no Darling to run them in here.
+    - name: Compile and link the overlay tests
+      if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+      run: ninja -C build -k 0 overlay_tests 2>&1 | tee logs/overlay-tests.log
+
+    - name: Collect the overlays
+      if: always()
+      run: |
+        mkdir -p dist/overlays dist/logs
+        cp logs/*.log dist/logs/ 2>/dev/null || true
+        for m in AVFoundation CloudKit Contacts CoreImage CoreLocation CryptoTokenKit GameplayKit GLKit Intents MapKit \
+            Metal MetalKit ModelIO OpenCL Photos SafariServices SceneKit SpriteKit Vision; do
+          cp "stage/usr/local/libexec/darling/usr/lib/swift/libswift$m.dylib" dist/overlays/ 2>/dev/null || true
+        done
+
+    - name: Upload overlays and logs
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: overlays-${{ matrix.name }}
+        path: dist/
+        retention-days: 14
