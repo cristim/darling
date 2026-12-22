@@ -295,6 +295,9 @@ endif()
 # host tests of the ASTC decoder (src/libtexturecodec): plain C, they need no Darling build
 add_subdirectory(${CMAKE_SOURCE_DIR}/src/libtexturecodec/tests ${CMAKE_CURRENT_BINARY_DIR}/texturecodec-tests)
 
+# host tests of the texture encoder tables (src/libate): plain C, they need no Darling build
+add_subdirectory(${CMAKE_SOURCE_DIR}/src/libate/tests ${CMAKE_CURRENT_BINARY_DIR}/libate-tests)
+
 # host tests of the entitlements DER encoder behind derq (src/tools/entitlements): plain C, they need no Darling build
 add_subdirectory(${CMAKE_SOURCE_DIR}/src/tools/entitlements/tests ${CMAKE_CURRENT_BINARY_DIR}/entitlements-tests)
 

@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Host tests of libate, run with ctest. They are built with the build machine's compiler and need no
+# Darling build. The format table test reads Metal/MTLPixelFormat.h as text.
+project(libate-tests C)
+
+set(LIBATE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/..)
+set(LIBATE_METAL_HEADER ${LIBATE_DIR}/../external/metal/include/Metal/MTLPixelFormat.h
+	CACHE FILEPATH "Metal/MTLPixelFormat.h the format tables are checked against")
+
+add_executable(test_formats test_formats.c ${LIBATE_DIR}/src/core/formats.c)
+target_include_directories(test_formats PRIVATE ${LIBATE_DIR}/include)
+target_compile_options(test_formats PRIVATE -std=c11 -Wall -Wextra -Wpedantic)
+add_test(NAME libate_formats COMMAND test_formats ${LIBATE_METAL_HEADER})
