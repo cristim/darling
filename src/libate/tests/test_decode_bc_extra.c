@@ -19,10 +19,19 @@ static float at(int x, int y, int c)
 	return img[y * STRIDE + x * 4 + c];
 }
 
+/* The floats of a row past its 4 texels (stride padding) must stay untouched in every row. */
+static void check_padding(const float *buf)
+{
+	for (int y = 0; y < 4; y++)
+		for (int k = 16; k < STRIDE; k++)
+			CHECK(buf[y * STRIDE + k] == 0.0f);
+}
+
 static void run_bc2(const uint8_t b[16])
 {
 	memset(img, 0, sizeof img);
 	ate_decode_bc2_block(b, img, STRIDE);
+	check_padding(img);
 }
 
 /* Colour 0 = RGB565 (31, 0, 0), colour 1 = (0, 63, 0); colour 0 > colour 1. Codes per row
@@ -45,7 +54,6 @@ static void test_bc2_ramp(void)
 			CHECK(at(x, y, 3) == RATIO(4 * y + x, 15)); /* alpha nibble / 15 */
 		}
 	}
-	CHECK(img[16 * 0 + 16] == 0.0f); /* texels past the 4th of a row are untouched */
 }
 
 /* Colour 0 = (0, 0, 31) is below colour 1 = (31, 0, 0) as a number (0x001F < 0xF800): BC1 would
@@ -109,6 +117,7 @@ static void run_bc4s(const uint8_t blk[8])
 {
 	memset(out4, 0, sizeof out4);
 	ate_decode_bc4s_block(blk, out4, STRIDE);
+	check_padding(out4);
 }
 
 /* red0 = 100 > red1 = -50: eight values, RED = red / 127 and (w0*100 - w1*50) / (7*127):
@@ -181,7 +190,7 @@ static void test_bc4s_clamp(void)
 }
 
 /* BC5s: red from bytes 0..7 (eight value mode of test_bc4s_eight), green from bytes 8..15 (six
- * value mode of test_bc4s_six); blue 0 and alpha 1. Row stride is respected. */
+ * value mode of test_bc4s_six); blue 0 and alpha 1. Stride padding is checked too. */
 static void test_bc5s(void)
 {
 	uint8_t blk[16];
@@ -193,6 +202,7 @@ static void test_bc5s(void)
 	bc4s((uint8_t)-100, 50, codes_0_7, blk + 8);
 	memset(out5, 0, sizeof out5);
 	ate_decode_bc5s_block(blk, out5, STRIDE);
+	check_padding(out5);
 	for (int i = 0; i < 16; i++) {
 		const float *p = out5 + (i / 4) * STRIDE + (i % 4) * 4;
 		CHECK(p[0] == er[i & 7]);
