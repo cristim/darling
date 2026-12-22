@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Darling Developers
+
+#include <darling-stubs.h>
+
+DARLING_STUB_FUNCTION(stub_f0800, "_$s15RuntimeInternal8MetadataV5StateV21nonTransitiveCompleteAEvgZ", "")
+DARLING_STUB_FUNCTION(stub_f0801, "_$s15RuntimeInternal8MetadataV5StateV5valueAESi_tcfC", "i")
+DARLING_STUB_FUNCTION(stub_f0802, "_$s15RuntimeInternal8MetadataV5StateV5valueSivg", "")
+DARLING_STUB_FUNCTION(stub_f0803, "_$s15RuntimeInternal8MetadataV5StateV8abstractAEvgZ", "")
+DARLING_STUB_FUNCTION(stub_f0804, "_$s15RuntimeInternal8MetadataV5StateV8completeAEvgZ", "")
+DARLING_STUB_FUNCTION(stub_f0805, "_$s15RuntimeInternal8MetadataV5StateVMa", "")
+DARLING_STUB_FUNCTION(stub_f0806, "_$s15RuntimeInternal8MetadataV5classAA05ClassC0Vvg", "")
+DARLING_STUB_FUNCTION(stub_f0807, "_$s15RuntimeInternal8MetadataV5tupleAA05TupleC0Vvg", "")
+DARLING_STUB_FUNCTION(stub_f0808, "_$s15RuntimeInternal8MetadataV6structAA06StructC0Vvg", "")
+DARLING_STUB_FUNCTION(stub_f0809, "_$s15RuntimeInternal8MetadataV7RequestV17isNonBlockingMaskSivgZ", "")
+DARLING_STUB_FUNCTION(stub_f0810, "_$s15RuntimeInternal8MetadataV7RequestV5state10isBlockingAeC5StateV_SbtcfC", "")
+DARLING_STUB_FUNCTION(stub_f0811, "_$s15RuntimeInternal8MetadataV7RequestV5valueSivg", "")
+DARLING_STUB_FUNCTION(stub_f0812, "_$s15RuntimeInternal8MetadataV7RequestV8completeAEvgZ", "")
+DARLING_STUB_FUNCTION(stub_f0813, "_$s15RuntimeInternal8MetadataV7RequestVMa", "")
+DARLING_STUB_FUNCTION(stub_f0814, "_$s15RuntimeInternal8MetadataV8ResponseV8metadataACvg", "")
+DARLING_STUB_FUNCTION(stub_f0815, "_$s15RuntimeInternal8MetadataV8ResponseVMa", "")
+DARLING_STUB_FUNCTION(stub_f0816, "_$s15RuntimeInternal8MetadataV8functionAA08FunctionC0Vvg", "")
+DARLING_STUB_FUNCTION(stub_f0817, "_$s15RuntimeInternal8MetadataV8metatypeAA08MetatypeC0Vvg", "")
+DARLING_STUB_FUNCTION(stub_f0818, "_$s15RuntimeInternal8MetadataV9hashValueSivg", "")
+DARLING_STUB_FUNCTION(stub_f0819, "_$s15RuntimeInternal8MetadataVMa", "")
+DARLING_STUB_FUNCTION(stub_f0820, "_$s15RuntimeInternal8MetadataVyACSVcfC", "i")
+DARLING_STUB_FUNCTION(stub_f0821, "_$s15RuntimeInternal8MetadataVyACypXpcfC", "")
+DARLING_STUB_FUNCTION(stub_f0822, "_$sSV15RuntimeInternalE21relativeDirectAddress2asSVxm_tlF", "")
+DARLING_STUB_FUNCTION(stub_f0823, "_$sSV15RuntimeInternalE23relativeIndirectAddress2asSVxm_tlF", "")
+DARLING_STUB_FUNCTION(stub_f0824, "_$sSV15RuntimeInternalE41relativeIndirectablePointerIntPairAddress2as3andSVxm_q_mts17FixedWidthIntegerR_r0_lF", "")
+DARLING_STUB_FUNCTION(stub_f0825, "_initializeProtocolConformanceLookup", "")
