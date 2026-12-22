@@ -45,6 +45,21 @@ _Static_assert(sizeof(at_size_t) == 12, "at_size_t");
 _Static_assert(sizeof(at_block_features_t) == 8, "at_block_features_t");
 _Static_assert(sizeof(at_texel_region_t) == 8 + 12 + 4 + 8 + 8, "at_texel_region_t");
 _Static_assert(sizeof(at_block_buffer_t) == 24, "at_block_buffer_t");
+/* Field layout on LP64, from the SDK struct definitions (sizes: 8 for pointers and size_t). */
+#include <stddef.h>
+_Static_assert(offsetof(at_size_t, x) == 0 && offsetof(at_size_t, y) == 4 && offsetof(at_size_t, z) == 8, "at_size_t");
+_Static_assert(offsetof(at_texel_region_t, texels) == 0, "texels");
+_Static_assert(offsetof(at_texel_region_t, validSize) == 8, "validSize");
+_Static_assert(offsetof(at_texel_region_t, rowBytes) == 24, "texel rowBytes");
+_Static_assert(offsetof(at_texel_region_t, sliceBytes) == 32, "texel sliceBytes");
+_Static_assert(offsetof(at_block_buffer_t, blocks) == 0, "blocks");
+_Static_assert(offsetof(at_block_buffer_t, rowBytes) == 8, "block rowBytes");
+_Static_assert(offsetof(at_block_buffer_t, sliceBytes) == 16, "block sliceBytes");
+_Static_assert(sizeof(at_alpha_t) == 4, "at_alpha_t");
+_Static_assert(sizeof(at_texel_format_t) == 8, "at_texel_format_t");
+_Static_assert(sizeof(at_block_format_t) == 8, "at_block_format_t");
+_Static_assert(sizeof(at_flags_t) == 8, "at_flags_t");
+_Static_assert(sizeof(at_error_t) == 8, "at_error_t");
 
 static char *header;
 

@@ -11,3 +11,8 @@ add_executable(test_formats test_formats.c ${LIBATE_DIR}/src/core/formats.c)
 target_include_directories(test_formats PRIVATE ${LIBATE_DIR}/include)
 target_compile_options(test_formats PRIVATE -std=c11 -Wall -Wextra -Wpedantic)
 add_test(NAME libate_formats COMMAND test_formats ${LIBATE_METAL_HEADER})
+
+add_executable(test_encoder test_encoder.c ${LIBATE_DIR}/src/api.c ${LIBATE_DIR}/src/core/encoder.c ${LIBATE_DIR}/src/core/formats.c)
+target_include_directories(test_encoder PRIVATE ${LIBATE_DIR}/include ${LIBATE_DIR}/src)
+target_compile_options(test_encoder PRIVATE -std=c11 -Wall -Wextra -Wpedantic)
+add_test(NAME libate_encoder COMMAND test_encoder)
