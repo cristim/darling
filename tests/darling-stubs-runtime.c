@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// CFLAGS: -I src/libdarlingstubs/include -ldarlingstubs
 // Copyright (C) 2026 Darling Developers
 //
 // Exercises libdarlingstubs: rate limit, milestones, argument capture, exit counts, the on/off switch, the size cap,

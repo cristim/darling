@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// CFLAGS: -framework CoreFoundation
 // Copyright (C) 2026 Darling Developers
 //
 // dlsym presence check: Sharing.framework must export every symbol, every OBJC_CLASS_$_ name (what

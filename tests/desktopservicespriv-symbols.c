@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+// CFLAGS: -framework CoreFoundation
 // Copyright (C) 2026 Darling Developers
 //
 // A program that imports these names must be able to load: DesktopServicesPriv.framework exports every symbol
