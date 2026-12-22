@@ -3,7 +3,7 @@ import re, sys
 log = open(sys.argv[1], errors='replace').read()
 lines = log.splitlines()
 bad = []
-seen = dict.fromkeys(('source', 'head', 'committed mutation', 'prev', 'new', 'tsan', 'library mutation', 'leak without fix'), 0)
+seen = dict.fromkeys(('source', 'head', 'committed mutation', 'prev', 'new', 'tsan', 'library mutation', 'leak without fix', 'parent'), 0)
 sums = [re.match(r'source (?:before|after): (\S+) HEAD (\S+) dirty=(\d+)', l) for l in lines]
 sums = [m.groups() for m in sums if m]
 seen['source'] = len(sums)
@@ -27,6 +27,10 @@ for l in lines:
     if l.startswith('[head] '):
         seen['head'] += 1
         if rc.group(1) != '0':
+            bad.append(l)
+    elif l.startswith('[parent] '):
+        seen['parent'] += 1
+        if rc.group(1) != '1' or not re.search(r' fails=[1-9]', l):
             bad.append(l)
     elif re.match(r'\[(common|linux)/', l):
         seen['committed mutation'] += 1

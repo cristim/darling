@@ -9,10 +9,10 @@ export TMPDIR=$D/tmp ASAN_OPTIONS=detect_leaks=0; ulimit -c 0; O=$D/d6; mkdir -p
 exec > "$D/step6.log" 2>&1
 # test/configure is a link to a generated file which the repository does not carry
 sum() { (cd "$L" && cat $(git ls-files src test | grep -vx test/configure) | sha256sum | cut -c1-16); }
-[ "$(git -C "$L" rev-parse --short HEAD)" = 644b5f0 ] || { echo "WRONG HEAD, want 644b5f0"; exit 1; }
+[ "$(git -C "$L" rev-parse --short HEAD)" = 67a9f7f ] || { echo "WRONG HEAD, want 67a9f7f"; exit 1; }
 echo "source before: $(sum) HEAD $(git -C "$L" rev-parse --short HEAD) dirty=$(git -C "$L" status --porcelain | wc -l)"
 # "before" is the branch without the closing of refused registrations
-for t in base:5caef5c old:19d865a before:19d865a; do mkdir -p "$O/${t%%:*}lk"; git -C "$L" archive "${t#*:}" src include test | tar -x -C "$O/${t%%:*}lk"; done
+for t in base:5caef5c old:19d865a before:19d865a parent:644b5f0; do mkdir -p "$O/${t%%:*}lk"; git -C "$L" archive "${t#*:}" src include test | tar -x -C "$O/${t%%:*}lk"; done
 # "old" is an earlier draft of the fix, rebuilt from the branch and a patch
 patch -s -p1 -d "$O/oldlk" < "$H/old.patch" || echo "BUILD FAILED old"
 for t in main:origin/main pr414:cf4cd570 oldx:767961c3; do mkdir -p "$O/x-${t%%:*}"; git -C "$X" archive "${t#*:}" darling/src/libsystem_kernel/emulation | tar -x -C "$O/x-${t%%:*}"; done
@@ -31,6 +31,8 @@ h() { sh "$1" "$2" > "$O/h.txt" 2>&1; rc=$?
   echo "[$3] $what rc=$rc fails=$(grep -c '^FAIL line' "$O/h.txt") $(grep -v '^FAIL line' "$O/h.txt" | head -3 | cut -c1-200 | tr '\n' ';')"; }
 h "$L/test/run-dup-close-host.sh" "$L" head; grep '^FAIL line' "$O/h.txt"
 h "$L/test/run-dup-close-host.sh" "$O/baselk" base
+# the parent of this change: the proc and fs descriptors
+h "$L/test/run-dup-close-host.sh" "$O/parentlk" parent; grep '^FAIL line' "$O/h.txt" | cut -c1-120
 # 305fde0 also needs its own helpers cut out
 mkdir -p "$O/t305"; cp "$L/test/dup-close-host.c" "$L/test/run-dup-close-host.sh" "$O/t305/"
 python3 -I - "$O/t305" <<'PY'
@@ -67,6 +69,13 @@ m linux/vnode.c '/EPOLL_CTL_DEL, ifd, NULL) < 0)$/{n;s/.*/        return (-1);/}
 m linux/read.c '/EPOLL_CTL_ADD, kn->kdata.kn_eventfd, &ev) < 0) {$/,/return (-1);/{/__close_for_kqueue(evfd);/d}'
 m linux/read.c '/EPOLL_CTL_ADD, kn->kdata.kn_dupfd, &ev) < 0) {$/,/return (-1);/{/__close_for_kqueue/d}'
 m linux/write.c '/EPOLL_CTL_ADD, kn->kdata.kn_dupfd, &ev) < 0) {$/,/return (-1);/{/__close_for_kqueue/d}'
+m linux/fs.c '/EPOLL_CTL_ADD, kn->kdata.kn_dupfd, &ev) < 0) {$/,/return (-1);/{/__close_for_kqueue/d}'
+m linux/fs.c '/NULL) < 0)$/{n;s/.*dbg_perror("epoll_ctl(2)");/            return (-1);/}'
+m linux/proc.c '/if (!(kn->kev.fflags & NOTE_PASSINGFD))$/{n;s/.*/            ;/}'
+m linux/proc.c 's/if (!(kn->kev.fflags \& NOTE_PASSINGFD))$/if (1)/'
+m linux/proc.c '/if (!child || child->kdata.kn_dupfd != fd)$/{n;s/.*/\t\t\t\t;/}'
+m linux/proc.c 's/if (!child || child->kdata.kn_dupfd != fd)$/if (!child)/'
+m linux/proc.c 's/if (!child || child->kdata.kn_dupfd != fd)$/if (1)/'
 
 build() { # out, libkqueue tree, close.c, flags
   local o=$1 lk=$2 c=$3 x=$O/x-main f; shift 3; mkdir -p "$o/emu/darling" "$o/emu/os"; ln -sfn "$x/$I" "$o/emu/darling/emulation"; : > "$o/emu/os/tsd.h"
