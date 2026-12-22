@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* The encoder object: the header is the layout of libdispatch's struct _os_object_s (isa, then
- * the two reference counts), which object.m checks. */
+/* The encoder object: the header is the layout of libdispatch's _OS_OBJECT_HEADER (isa, then
+ * the two reference counts), which object.m checks. It is spelled out here so host tests build. */
 #ifndef DARLING_LIBATE_ENCODER_H
 #define DARLING_LIBATE_ENCODER_H
 

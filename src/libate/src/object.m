@@ -10,11 +10,16 @@
 #include "AppleTextureEncoder.h"
 #include "encoder.h"
 
-_Static_assert(sizeof(struct at_encoder) >= sizeof(struct _os_object_s), "at_encoder header");
+// libxpc builds its objects on _OS_OBJECT_HEADER; _os_object_s itself is private to libdispatch.
+struct os_object_header {
+	_OS_OBJECT_HEADER(const void *isa, ref_cnt, xref_cnt);
+};
+
+_Static_assert(sizeof(struct at_encoder) >= sizeof(struct os_object_header), "at_encoder header");
 _Static_assert(__builtin_offsetof(struct at_encoder, ref_cnt) ==
-    __builtin_offsetof(struct _os_object_s, os_obj_ref_cnt), "ref_cnt offset");
+    __builtin_offsetof(struct os_object_header, ref_cnt), "ref_cnt offset");
 _Static_assert(__builtin_offsetof(struct at_encoder, xref_cnt) ==
-    __builtin_offsetof(struct _os_object_s, os_obj_xref_cnt), "xref_cnt offset");
+    __builtin_offsetof(struct os_object_header, xref_cnt), "xref_cnt offset");
 
 _OS_OBJECT_DECL_SUBCLASS_INTERFACE(at_encoder, object)
 
@@ -28,11 +33,14 @@ OS_OBJECT_NONLAZY_CLASS_LOAD
 	return (id)_os_object_alloc_realized([self class], sizeof(struct at_encoder));
 }
 
-// libdispatch makes -init crash on OS_objects, so it is not called.
+// libdispatch makes -init crash on OS_objects, so super is deliberately not called.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wobjc-designated-initializers"
 - (instancetype)init
 {
 	return self;
 }
+#pragma clang diagnostic pop
 
 // An encoder never changes after creation: a copy is the same object.
 - (id)copy
