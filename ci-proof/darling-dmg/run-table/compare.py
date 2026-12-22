@@ -30,10 +30,10 @@ def same(p, kind, h):
     if kind != 'l' or not os.path.islink(q):
         return False
     target = os.readlink(q)
-    for prefix in (os.path.abspath(tree), root):
-        if target.startswith(prefix + '/') and hashlib.sha256(os.fsencode(target[len(prefix):])).hexdigest() == h:
-            print('SAME absolute link %r: 7z put its output directory in front of %r' % (p, target[len(prefix):]))
-            return True
+    prefix = os.path.abspath(tree)
+    if target.startswith(prefix + '/') and hashlib.sha256(os.fsencode(target[len(prefix):])).hexdigest() == h:
+        print('SAME absolute link %r: 7z put its output directory in front of %r' % (p, target[len(prefix):]))
+        return True
     return False
 differ = [p for p, (k, h) in mine.items() if p in other and not same(p, k, h)]
 extra = [p for p in other if p not in mine]
