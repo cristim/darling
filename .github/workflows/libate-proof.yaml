@@ -22,7 +22,7 @@ jobs:
     - name: Checkout Darling at the commit under test
       uses: actions/checkout@v4
       with:
-        ref: e2c63481c47ef1f68209f4f85a70a059e8c61f65
+        ref: 7dfe6ba08574cb92c7dfa4f5bd43a5b22af6171e
 
     - name: Checkout submodules
       env:
@@ -69,7 +69,7 @@ jobs:
 
     - name: Host tests (strict, builds them if needed)
       run: |
-        ninja -C build -k 0 test_formats test_encoder test_texel test_decode_astc test_decode_bc_extra darling_texturecodec test_astc_block test_astc_decode test_astc_decode16 test_astc_endpoint test_astc_file test_astc_hdr_endpoint test_astc_hdr_block test_astc_image test_astc_ise test_astc_partition test_fuzz test_vectors
+        ninja -C build -k 0 test_formats test_encoder test_texel test_decode_astc test_decode_bc_extra test_decode_bc6a darling_texturecodec test_astc_block test_astc_decode test_astc_decode16 test_astc_endpoint test_astc_file test_astc_hdr_endpoint test_astc_hdr_block test_astc_image test_astc_ise test_astc_partition test_fuzz test_vectors
         ctest --test-dir build -R 'libate|texturecodec' --output-on-failure
 
     - name: Exported names and install name
