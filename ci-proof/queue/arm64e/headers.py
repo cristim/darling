@@ -12,7 +12,7 @@ for _ in range(6):
     wanted -= done
     if wanted:
         print('submodules:', ' '.join(sorted(wanted)), flush=True)
-        subprocess.run(['git', '-C', tree, 'submodule', 'update', '--init', '--depth', '1', '--jobs', '8', '-q', '--']
+        subprocess.run(['git', '-C', tree, 'submodule', 'update', '--init', '--recursive', '--depth', '1', '--jobs', '8', '-q', '--']
                        + sorted(wanted), check=True)
         done |= wanted
     wanted = set()
