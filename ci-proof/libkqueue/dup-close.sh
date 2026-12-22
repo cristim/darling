@@ -9,7 +9,7 @@ export TMPDIR=$D/tmp ASAN_OPTIONS=detect_leaks=0; ulimit -c 0; O=$D/d6; mkdir -p
 exec > "$D/step6.log" 2>&1
 # test/configure is a link to a generated file which the repository does not carry
 sum() { (cd "$L" && cat $(git ls-files src test | grep -vx test/configure) | sha256sum | cut -c1-16); }
-[ "$(git -C "$L" rev-parse --short HEAD)" = 5056739 ] || { echo "WRONG HEAD, want 5056739"; exit 1; }
+[ "$(git -C "$L" rev-parse --short HEAD)" = 97b2316 ] || { echo "WRONG HEAD, want 97b2316"; exit 1; }
 echo "source before: $(sum) HEAD $(git -C "$L" rev-parse --short HEAD) dirty=$(git -C "$L" status --porcelain | wc -l)"
 # "before" is the branch without the closing of refused registrations
 for t in base:5caef5c old:19d865a before:19d865a parent:644b5f0; do mkdir -p "$O/${t%%:*}lk"; git -C "$L" archive "${t#*:}" src include test | tar -x -C "$O/${t%%:*}lk"; done

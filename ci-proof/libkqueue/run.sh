@@ -5,7 +5,7 @@ need git gcc python3 patch awk timeout
 versions
 repo "$GITHUB_REPOSITORY_OWNER" darling-libkqueue
 repo "$GITHUB_REPOSITORY_OWNER" darling-xnu
-tree darling-libkqueue 5056739ed2f5cbc3514ad560721403b8475ec193 kqueue
+tree darling-libkqueue 97b231634f15143dbf91fa899100679321c05a9b kqueue
 tree darling-xnu 16a230a340e3d31480b41d5cd5e881959ca83581 xnu
 git -C "$work/xnu" update-ref refs/remotes/origin/main 16a230a340e3d31480b41d5cd5e881959ca83581 || exit 1
 # the merge check fetches a pull request of the upstream repository
