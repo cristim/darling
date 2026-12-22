@@ -90,7 +90,8 @@ jobs:
         name: swiftui
         retention-days: 7
         path: |
-          build/src/external/swift/SwiftUI.framework
+          build/src/external/swift/*.framework
+          build/src/external/swift/libswift*.dylib
           build/swift-overlay-modules/*/SwiftUI.*
 
     - name: Check the wanted exports
