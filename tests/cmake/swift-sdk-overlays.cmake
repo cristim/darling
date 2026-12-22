@@ -15,7 +15,7 @@ get_filename_component(work swift-sdk-overlays-test ABSOLUTE)
 file(REMOVE_RECURSE "${work}")
 file(WRITE "${work}/block.cmake" "${block}")
 
-set(all CoreLocation CloudKit CryptoTokenKit Contacts GLKit OpenCL Photos Vision)
+set(all CoreLocation CloudKit CryptoTokenKit Contacts GLKit AVFoundation SpriteKit OpenCL Photos Vision MapKit MetalKit)
 set(without_contacts ${all})
 list(REMOVE_ITEM without_contacts Contacts)
 
@@ -71,8 +71,22 @@ endfunction()
 
 check_component(cli "CoreLocation;CloudKit;CryptoTokenKit")
 check_component(dev_gui_common "CoreLocation;CloudKit;CryptoTokenKit")
-check_component(dev_gui_stubs_common "Contacts;GLKit")
+check_component(dev_gui_stubs_common "Contacts;GLKit;AVFoundation;SpriteKit")
 check_component(gui "OpenCL")
-check_component(gui_stubs "Photos;Vision")
+check_component(gui_stubs "Photos;Vision;MapKit")
+
+# MetalKit needs both of its components and neither of its units skipped.
+foreach (other cli dev_gui_common dev_gui_stubs_common gui gui_stubs)
+	set(COMPONENT_${other} OFF)
+endforeach()
+set(COMPONENT_dev_gui_common ON)
+set(COMPONENT_gui_stubs ON)
+set(both CoreLocation CloudKit CryptoTokenKit Photos Vision MapKit)
+check("MetalKit components" "${both};MetalKit")
+foreach (unit gui-cluster fw-ModelIO)
+	set(DARLING_SKIP_UNITS ${unit})
+	check("MetalKit with ${unit} skipped" "${both}")
+endforeach()
+set(DARLING_SKIP_UNITS "")
 
 file(REMOVE_RECURSE "${work}")
