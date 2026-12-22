@@ -86,11 +86,12 @@ jobs:
 
     - name: Package built frameworks
       run: |
-        mkdir -p out
+        mkdir -p out stage
+        cmake -DCMAKE_INSTALL_PREFIX="$PWD/stage" -P build/src/frameworks/CoreLocation/cmake_install.cmake
+        find stage -type f -o -type l | sort
         for n in ${{ matrix.frameworks }}; do
-          bin=$(find build/src/frameworks/CoreLocation -type f -name "$n" ! -name '*.o' | head -n 1)
-          fw=$(dirname "$(dirname "$(dirname "$bin")")")
-          test "$(basename "$fw")" = "$n.framework" || { echo "unexpected layout: $bin"; exit 1; }
+          fw=$(find stage -type d -name "$n.framework" | head -n 1)
+          test -f "$fw/Versions/A/$n" || { echo "no built $n in stage"; exit 1; }
           tar -C "$(dirname "$fw")" -czf "out/$n.framework.tar.gz" "$n.framework"
         done
         ls -l out
