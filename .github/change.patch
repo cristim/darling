@@ -37,33 +37,32 @@ index 936c60df4..d5e37149f 100644
  
  - (void)dealloc
 diff --git a/src/frameworks/Carbon/Print/src/PMDialogs.m b/src/frameworks/Carbon/Print/src/PMDialogs.m
-index 6569f9bfb..3b5cf6163 100644
+index 6569f9bfb..85cc6c38b 100644
 --- a/src/frameworks/Carbon/Print/src/PMDialogs.m
 +++ b/src/frameworks/Carbon/Print/src/PMDialogs.m
-@@ -34,6 +34,7 @@
+@@ -32,8 +32,9 @@
+ #include <stdlib.h>
+ #include <dlfcn.h>
  
- // What the panels and the print info are asked (their classes are not known here)
+-// What the panels and the print info are asked (their classes are not known here)
++// What the application, the panels and the print info are asked (their classes are not known here)
  @interface NSObject (PrintPanels)
 ++ (id) sharedApplication;
  + (id) pageLayout;
  + (id) printPanel;
  - (NSMutableDictionary*) dictionary;
 diff --git a/src/frameworks/CoreVideo/src/CVDisplayLink.mm b/src/frameworks/CoreVideo/src/CVDisplayLink.mm
-index 73455f0e1..28df3b925 100644
+index 73455f0e1..532e1c442 100644
 --- a/src/frameworks/CoreVideo/src/CVDisplayLink.mm
 +++ b/src/frameworks/CoreVideo/src/CVDisplayLink.mm
-@@ -13,6 +13,11 @@
- #import <AppKit/NSWindow.h>
- #import <AppKit/NSScreen.h>
- 
-+// Implemented by the window classes of AppKit's backends
-+@interface CGWindow (CVDisplayLink)
-+- (CGLContextObj)cglContext;
-+@end
-+
- // A display link calls its output callback on a thread of its own, once per
- // refresh period of its current display, from CVDisplayLinkStart until
- // CVDisplayLinkStop.
+@@ -1,6 +1,7 @@
+ #include <CoreVideo/CVDisplayLink.h>
+ #include <CoreFoundation/CFRuntime.h>
+ #include <CoreGraphics/CGWindow.h>
++#import <CoreGraphics/CGWindowPrivate.h>
+ #include <CoreGraphics/CGDirectDisplay.h>
+ #include <Block.h>
+ #include <mach/mach_time.h>
 diff --git a/src/frameworks/ModelIO/src/MDLMeshBufferZoneDefault.m b/src/frameworks/ModelIO/src/MDLMeshBufferZoneDefault.m
 index 3b8a1d950..fa26d79a6 100644
 --- a/src/frameworks/ModelIO/src/MDLMeshBufferZoneDefault.m
