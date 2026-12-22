@@ -1,0 +1,86 @@
+name: LocationEssentials proof
+
+# CI proof branch only, not for upstream. Builds _LocationEssentials, CoreLocation and the test program for
+# arm64 at each of the three commits of the series, and prints the exported names of both libraries.
+
+on:
+  push:
+    branches: ['ci-proof/locationessentials']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  le:
+    name: ${{ matrix.name }} (arm64)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - { name: T1, sha: e73732d9b33547a5d3f41d247dcf54fe355e048b }
+        - { name: T2, sha: 12788c461f5af4f8dc83db05bcf37100f376a963 }
+        - { name: T3, sha: e92540852ba8afb0bd5665659ececc432115ef39 }
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - name: Checkout Darling at the commit under test
+      uses: actions/checkout@v4
+      with:
+        ref: ${{ matrix.sha }}
+
+    - name: Checkout submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
+        git submodule update --init --recursive --depth 1 --jobs 8
+
+    - name: Identify LFS-backed submodule revisions
+      id: lfs
+      run: |
+        echo "icu=$(git rev-parse HEAD:src/external/icu)" >> "$GITHUB_OUTPUT"
+        echo "swift=$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore LFS objects
+      uses: actions/cache@v4
+      with:
+        path: |
+          .git/modules/src/external/icu/lfs
+          .git/modules/src/external/swift/lfs
+        key: lfs-${{ steps.lfs.outputs.icu }}-${{ steps.lfs.outputs.swift }}
+
+    - name: Materialise LFS files
+      run: |
+        git -C src/external/icu lfs pull
+        git -C src/external/swift lfs pull
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install -y devscripts equivs debhelper ninja-build llvm
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+
+    - name: Configure
+      run: |
+        cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DCOMPONENTS=stock -DDARLING_ARCHS=arm64 -DDARLING_SKIP_EMPTY_SLICES=ON -DENABLE_TESTS=ON
+
+    - name: Build _LocationEssentials, CoreLocation and the test
+      run: ninja -C build _LocationEssentials CoreLocation _LocationEssentials_test
+
+    - name: Exported names
+      run: |
+        NM=$(command -v llvm-nm || ls /usr/lib/llvm-*/bin/llvm-nm | tail -n 1)
+        for n in _LocationEssentials CoreLocation; do
+          bin=$(find build/src/frameworks/CoreLocation -type f -name "$n" ! -name '*.o' | head -n 1)
+          test -n "$bin" || { echo "no $n binary"; exit 1; }
+          echo "::group::nm $n ($bin)"
+          echo "BEGIN-NM $n"
+          "$NM" -gU "$bin" | sort
+          echo "END-NM $n"
+          echo "::endgroup::"
+        done
