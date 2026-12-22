@@ -12,9 +12,13 @@ target_include_directories(test_formats PRIVATE ${LIBATE_DIR}/include)
 target_compile_options(test_formats PRIVATE -std=c11 -Wall -Wextra -Wpedantic)
 add_test(NAME libate_formats COMMAND test_formats ${LIBATE_METAL_HEADER})
 
-add_executable(test_encoder test_encoder.c ${LIBATE_DIR}/src/api.c ${LIBATE_DIR}/src/core/encoder.c ${LIBATE_DIR}/src/core/formats.c)
+set(LIBATE_CORE ${LIBATE_DIR}/src/api.c ${LIBATE_DIR}/src/core/decode_astc.c ${LIBATE_DIR}/src/core/encoder.c
+	${LIBATE_DIR}/src/core/formats.c ${LIBATE_DIR}/src/core/texel.c)
+
+add_executable(test_encoder test_encoder.c ${LIBATE_CORE})
 target_include_directories(test_encoder PRIVATE ${LIBATE_DIR}/include ${LIBATE_DIR}/src)
 target_compile_options(test_encoder PRIVATE -std=c11 -Wall -Wextra -Wpedantic)
+target_link_libraries(test_encoder dtc_host m)
 add_test(NAME libate_encoder COMMAND test_encoder)
 
 add_executable(test_texel test_texel.c ${LIBATE_DIR}/src/core/texel.c ${LIBATE_DIR}/src/core/encoder.c ${LIBATE_DIR}/src/core/formats.c)
@@ -22,3 +26,9 @@ target_include_directories(test_texel PRIVATE ${LIBATE_DIR}/include ${LIBATE_DIR
 target_compile_options(test_texel PRIVATE -std=c11 -Wall -Wextra -Wpedantic)
 target_link_libraries(test_texel m)
 add_test(NAME libate_texel COMMAND test_texel)
+
+add_executable(test_decode_astc test_decode_astc.c ${LIBATE_CORE})
+target_include_directories(test_decode_astc PRIVATE ${LIBATE_DIR}/include ${LIBATE_DIR}/src)
+target_compile_options(test_decode_astc PRIVATE -std=c11 -Wall -Wextra -Wpedantic)
+target_link_libraries(test_decode_astc dtc_host m)
+add_test(NAME libate_decode_astc COMMAND test_decode_astc ${LIBATE_DIR}/../libtexturecodec/tests)

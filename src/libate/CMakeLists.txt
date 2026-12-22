@@ -10,12 +10,14 @@ set(DYLIB_CURRENT_VERSION "3.0.9")
 add_darling_library(ate SHARED
 	src/api.c
 	src/object.m
+	src/core/decode_astc.c
 	src/core/encoder.c
 	src/core/formats.c
+	src/core/texel.c
 )
 target_include_directories(ate PRIVATE include src)
 make_fat(ate)
-target_link_libraries(ate system objc)
+target_link_libraries(ate system objc darling_texturecodec)
 
 # Only the entry points of the SDK libate.tbd are exported (not the OS_at_encoder class symbols or
 # the ate_* helpers); an entry that is not implemented yet has no line. tests/exports.sh checks it.

@@ -1,6 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* The C accessors of an encoder. Callers pass a valid encoder, as with the SDK functions. */
+#include <stdio.h>
+
 #include "AppleTextureEncoder.h"
+#include "core/decode.h"
 #include "encoder.h"
 
 at_size_t at_encoder_get_block_counts(at_encoder_t encoder, at_size_t imageSize)
@@ -73,4 +76,66 @@ long at_encoder_set_capabilities_mask(uint64_t first)
 {
 	(void)first;
 	return 0;
+}
+
+static at_error_t fail(at_flags_t flags, at_error_t code, const char *why)
+{
+	if (flags & at_flags_print_debug_info)
+		fprintf(stderr, "libate: decompress: %s\n", why);
+	return code;
+}
+
+/* A w x h x d region of `unit`-byte elements with the caller's strides (0 is tight) must hold its
+ * rows and fit in size_t. */
+static bool layout_ok(uint32_t w, uint32_t h, uint32_t d, size_t unit, size_t row_bytes, size_t slice_bytes)
+{
+	size_t row, slice, total;
+	if (__builtin_mul_overflow((size_t)w, unit, &row))
+		return false;
+	if (row_bytes) {
+		if (row_bytes < row)
+			return false;
+		row = row_bytes;
+	}
+	if (__builtin_mul_overflow(row, (size_t)h, &slice))
+		return false;
+	if (slice_bytes && d > 1) {
+		if (slice_bytes < slice)
+			return false;
+		slice = slice_bytes;
+	}
+	return !__builtin_mul_overflow(slice, (size_t)d, &total);
+}
+
+/* GUESS (Mac probe P4, P5, P9): the error codes of the checks below. Only the codes of the header
+ * text are certain; which check gives which is not stated. */
+at_error_t at_encoder_decompress_texels(const at_encoder_t encoder, const at_block_buffer_t *src,
+    const at_texel_region_t *dest, at_flags_t flags)
+{
+	const struct ate_config *cfg = &encoder->cfg;
+	const struct ate_block_info *b = ate_block_info(cfg->block);
+	const struct ate_texel_info *t = ate_texel_info(cfg->texel);
+
+	if (!(flags & at_flags_skip_parameter_checking)) {
+		if (!src || !src->blocks || !dest || !dest->texels || !dest->validSize.x ||
+		    !dest->validSize.y || !dest->validSize.z)
+			return fail(flags, at_error_invalid_parameter, "missing buffer or empty region");
+		at_size_t v = dest->validSize, n = ate_block_counts(b, v);
+		if (!layout_ok(v.x, v.y, v.z, t->bytes_per_texel, dest->rowBytes, dest->sliceBytes) ||
+		    !layout_ok(n.x, n.y, n.z, b->bytes, src->rowBytes, src->sliceBytes))
+			return fail(flags, at_error_invalid_parameter, "strides too small or sizes too big");
+	}
+	/* encode-only and unknown flags */
+	if (flags & ~(at_flags_t)(at_flags_skip_parameter_checking | at_flags_print_debug_info |
+	    at_flags_disable_multithreading | at_flags_skip_error_calculation |
+	    at_flags_flip_texel_region_vertically | at_flags_srgb_linear_texels))
+		return fail(flags, at_error_invalid_flag, "flag not supported for decoding");
+	if ((flags & at_flags_srgb_linear_texels) && (b->is_hdr || b->is_signed))
+		return fail(flags, at_error_invalid_flag, "srgb_linear_texels with an HDR or signed format");
+	if ((b->is_hdr || b->is_signed) && !t->is_float)
+		return fail(flags, at_error_operation_unsupported, "HDR or signed format needs a float texel format");
+	if (!b->is_astc)
+		return fail(flags, at_error_operation_unsupported, "block format not implemented");
+	return ate_decode_astc(cfg, src, dest, flags & at_flags_flip_texel_region_vertically,
+	    flags & at_flags_srgb_linear_texels);
 }
