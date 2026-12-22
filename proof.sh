@@ -62,7 +62,7 @@ nightly() {
 	done
 	# #4625's setup: a complete library root next to an install whose dynamic linker is arm64 only
 	cp -a "$R" /x86root
-	llvm-lipo "$R/usr/lib/dyld" -remove x86_64 -remove i386 -output /t/dyld-arm; chmod 755 /t/dyld-arm
+	llvm-lipo "$R/usr/lib/dyld" -thin arm64 -output /t/dyld-arm; chmod 755 /t/dyld-arm
 	cp -p "$R/usr/lib/dyld" /t/dyld-full
 	llvm-lipo -archs /t/dyld-full /t/dyld-arm 2>/dev/null || { llvm-lipo -archs /t/dyld-full; llvm-lipo -archs /t/dyld-arm; }
 	useradd -m tester; chown tester /prefix; chmod -R a+rX /t /x86root
