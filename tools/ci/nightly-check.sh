@@ -24,7 +24,8 @@ fedora)
 	rm -f "$set_dir"/darling-cli-devenv-0*
 	# for su and useradd
 	dnf install -yq util-linux shadow-utils
-	dnf install -y "$set_dir"/*.rpm
+	# the packages only recommend FFmpeg, and container images may turn recommendations off
+	dnf install -y --setopt=install_weak_deps=True "$set_dir"/*.rpm
 	;;
 arch | archarm)
 	cp "$pkg"/*-"$cpu".pkg.tar.zst "$set_dir"
@@ -40,9 +41,11 @@ useradd -m tester
 chown tester /prefix
 # Darling starts without FFmpeg, so call each library from inside: the packages have to pull in the right one
 cat > /home/tester/ffmpeg.py <<'PYTHON'
-import ctypes
+# not ctypes: importing it creates a callback, which crashes on arm64
+import _ctypes
 for name in "avcodec", "avformat", "avutil", "swresample", "swscale":
-    print(name, getattr(ctypes.CDLL("/usr/lib/native/lib%s.dylib" % name), name + "_version")())
+    lib = _ctypes.dlopen("/usr/lib/native/lib%s.dylib" % name, 2)
+    print(name, _ctypes.call_function(_ctypes.dlsym(lib, name + "_version"), ()))
 PYTHON
 chmod 644 /home/tester/ffmpeg.py
 for i in 1 2; do
