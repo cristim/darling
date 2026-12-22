@@ -28,6 +28,11 @@ here blocks the decoder; each default is easy to change.
 
 ## Behaviour choices that belong to the maintainers
 
+0. 16-bit output [G20]. `dtc_astc_decode_block16` (for a future ASTC decompress entry that
+   writes RGBA16) returns the 16-bit interpolation result C of 23.18.1. The specification
+   defines only float16 (C / 65536) and unorm8 (top byte of C), so which 16-bit integer is
+   "unorm16" is our reading: C itself, sRGB mode as byte times 257. Right, or does a consumer
+   expect round(C / 65536 * 65535)?
 7. sRGB contract [G3, design Q6, Q7b]. The decoder returns the stored sRGB-encoded bytes
    and no EOTF is applied; straight alpha. What colour space and alpha convention should
    ImageIO report for a decoded texture? The codec cannot decide this.

@@ -16,7 +16,7 @@ add_library(dtc_host STATIC
 target_include_directories(dtc_host PUBLIC ${DTC_DIR}/include PRIVATE ${DTC_DIR}/src)
 target_compile_options(dtc_host PRIVATE -std=c99 -Wall -Wextra -Wpedantic -Wconversion -Wno-sign-conversion)
 
-foreach(name astc_block astc_decode astc_endpoint astc_file astc_image astc_ise astc_partition fuzz vectors)
+foreach(name astc_block astc_decode astc_endpoint astc_file astc_image astc_ise astc_partition astc_decode16 fuzz vectors)
 	add_executable(test_${name} ${CMAKE_CURRENT_SOURCE_DIR}/test_${name}.c)
 	target_include_directories(test_${name} PRIVATE ${DTC_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR})
 	target_compile_options(test_${name} PRIVATE -std=c99 -Wall -Wextra -Wpedantic -Wconversion -Wno-sign-conversion)

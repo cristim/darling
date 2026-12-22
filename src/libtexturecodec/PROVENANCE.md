@@ -20,6 +20,13 @@ decoder implements comes from that section: block layout (23.9), block modes
 partition function and `hash52` (23.20), data size determination (23.21), void-extent
 blocks (23.22), illegal encodings (23.23), LDR profile (23.24).
 
+The 16-bit output (`dtc_astc_decode_block16`) uses section 23.18 only: the value C of the weight
+application (23.18.1) before the decode_float16 or decode_unorm8 step, the rule that sRGB
+operation mode ignores the decode mode and returns 8-bit values, and Table 154 (error colour).
+The 2026-12-22 fetch of the same URL has a different sha256 than the table above
+(`5bec6fb88797c92fcff87fc5217d9dffef91a2d14df7013d15ca371966ab7a18`; the page was revised);
+no other section was re-read for it. No astc-encoder source (or any other decoder source) was read for this change.
+
 The `.astc` container header (16 bytes: magic `13 AB A1 5C`, three block dimension
 bytes, three 24-bit little-endian image dimensions) is taken from ARM's public
 container description, https://github.com/ARM-software/astc-encoder/blob/main/Docs/FileFormat.md

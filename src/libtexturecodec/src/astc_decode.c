@@ -4,17 +4,17 @@
 #include "astc_internal.h"
 #include "texturecodec/texturecodec.h"
 
-static void fill(uint8_t *out, uint32_t texels, const uint8_t px[4])
+static void fill(uint16_t *out, uint32_t texels, const uint16_t px[4])
 {
 	uint32_t i;
 
 	for (i = 0; i < texels; i++)
-		memcpy(out + 4 * i, px, 4);
+		memcpy(out + 4 * i, px, 4 * sizeof(*px));
 }
 
-static void fill_error(uint8_t *out, uint32_t texels)
+static void fill_error(uint16_t *out, uint32_t texels)
 {
-	static const uint8_t magenta[4] = { 255, 0, 255, 255 };
+	static const uint16_t magenta[4] = { 0xFFFF, 0, 0xFFFF, 0xFFFF };
 
 	fill(out, texels, magenta);
 }
@@ -83,14 +83,15 @@ static uint8_t void_component(uint32_t v, int compat)
 	return (uint8_t)(compat ? (v + 128) / 257 : v >> 8);
 }
 
-/* One colour component: expand both 8-bit endpoints to 16 bits, blend, keep
- * the top 8 bits (spec 23.18.1). */
-static uint8_t blend(uint32_t c0, uint32_t c1, uint32_t i, int srgb)
+/* One colour component: expand both 8-bit endpoints to 16 bits and blend
+ * (spec 23.18.1). The result is the 16-bit value C of the specification; the
+ * 8-bit decoders keep its top byte. */
+static uint16_t blend(uint32_t c0, uint32_t c1, uint32_t i, int srgb)
 {
 	uint32_t a = (c0 << 8) | (srgb ? 0x80 : c0);
 	uint32_t b = (c1 << 8) | (srgb ? 0x80 : c1);
 
-	return (uint8_t)((((a * (64 - i) + b * i + 32) >> 6)) >> 8);
+	return (uint16_t)(((a * (64 - i) + b * i + 32) >> 6));
 }
 
 typedef struct block_ctx {
@@ -105,7 +106,7 @@ typedef struct block_ctx {
 /* Returns -1 when the texel belongs to a partition with an HDR endpoint
  * mode, which LDR operation mode cannot decode. */
 static int texel(const block_ctx *c, uint32_t bw, uint32_t x, uint32_t y,
-		 int srgb, uint8_t *px)
+		 int srgb, uint16_t *px)
 {
 	uint32_t p = c->part[y * bw + x], k, w;
 	uint32_t i0 = infill(c->w[0], c->b.gw, c->b.gh, c->ds, c->dt, x, y);
@@ -123,7 +124,7 @@ static int texel(const block_ctx *c, uint32_t bw, uint32_t x, uint32_t y,
 }
 
 static int decode_normal(const uint8_t blk[16], const astc_block *b,
-			 uint32_t bw, uint32_t bh, int srgb, uint8_t *out)
+			 uint32_t bw, uint32_t bh, int srgb, uint16_t *out)
 {
 	block_ctx c;
 	uint32_t x, y, errors = 0;
@@ -136,7 +137,7 @@ static int decode_normal(const uint8_t blk[16], const astc_block *b,
 	astc_partition_map(b->seed, b->nparts, bw, bh, c.part);
 	for (y = 0; y < bh; y++)
 		for (x = 0; x < bw; x++) {
-			uint8_t *px = out + 4 * (y * bw + x);
+			uint16_t *px = out + 4 * (y * bw + x);
 
 			if (texel(&c, bw, x, y, srgb, px)) {
 				fill_error(px, 1);
@@ -146,34 +147,69 @@ static int decode_normal(const uint8_t blk[16], const astc_block *b,
 	return errors != 0;
 }
 
+/* Shared by the 8-bit and 16-bit block decoders: the 16-bit value C of every
+ * texel, void-extent colours as stored, *kind set to the block kind. */
+static int decode16(const uint8_t block[16], uint32_t bw, uint32_t bh,
+		    int srgb, int compat, uint16_t *out, astc_kind *kind)
+{
+	astc_block b;
+	int err = 0;
+
+	*kind = astc_parse_block_ex(block, bw, bh, &b, compat);
+	switch (*kind) {
+	case ASTC_BLOCK_VOID:
+		fill(out, bw * bh, b.color);
+		break;
+	case ASTC_BLOCK_NORMAL:
+		err = decode_normal(block, &b, bw, bh, srgb, out);
+		break;
+	default:
+		fill_error(out, bw * bh);
+		err = 1;
+	}
+	return err;
+}
+
 dtc_status dtc_astc_decode_block(const uint8_t block[16], uint32_t block_w,
 				 uint32_t block_h, int srgb,
 				 uint8_t *rgba_out, int *error_block)
 {
-	astc_block b;
-	uint8_t px[4];
-	uint32_t texels, i;
-	int err = 0, compat = (srgb & DTC_COMPAT) != 0;
+	uint16_t tmp[144 * 4];
+	astc_kind kind;
+	uint32_t i;
+	int err, compat = (srgb & DTC_COMPAT) != 0;
 
 	srgb &= DTC_SRGB;
 
 	if (!block || !rgba_out || !dtc_astc_footprint_valid(block_w, block_h))
 		return DTC_E_ARG;
-	texels = block_w * block_h;
-	switch (astc_parse_block_ex(block, block_w, block_h, &b, compat)) {
-	case ASTC_BLOCK_VOID:
-		for (i = 0; i < 4; i++)
-			px[i] = void_component(b.color[i], compat);
-		fill(rgba_out, texels, px);
-		break;
-	case ASTC_BLOCK_NORMAL:
-		err = decode_normal(block, &b, block_w, block_h, srgb,
-				    rgba_out);
-		break;
-	default:
-		fill_error(rgba_out, texels);
-		err = 1;
-	}
+	err = decode16(block, block_w, block_h, srgb, compat, tmp, &kind);
+	for (i = 0; i < block_w * block_h * 4; i++)
+		rgba_out[i] = kind == ASTC_BLOCK_VOID ?
+			void_component(tmp[i], compat) : (uint8_t)(tmp[i] >> 8);
+	if (error_block)
+		*error_block = err;
+	return DTC_OK;
+}
+
+/* sRGB operation mode ignores the decode mode and always returns 8-bit
+ * values (spec 23.18), so its 16-bit output is that byte times 257. */
+dtc_status dtc_astc_decode_block16(const uint8_t block[16], uint32_t block_w,
+				   uint32_t block_h, int srgb,
+				   uint16_t *rgba_out, int *error_block)
+{
+	astc_kind kind;
+	uint32_t i;
+	int err, compat = (srgb & DTC_COMPAT) != 0;
+
+	srgb &= DTC_SRGB;
+
+	if (!block || !rgba_out || !dtc_astc_footprint_valid(block_w, block_h))
+		return DTC_E_ARG;
+	err = decode16(block, block_w, block_h, srgb, compat, rgba_out, &kind);
+	if (srgb)
+		for (i = 0; i < block_w * block_h * 4; i++)
+			rgba_out[i] = (uint16_t)((rgba_out[i] >> 8) * 257);
 	if (error_block)
 		*error_block = err;
 	return DTC_OK;

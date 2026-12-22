@@ -86,6 +86,17 @@ DTC_API dtc_status dtc_astc_decode_block(const uint8_t block[16], uint32_t block
 				 uint32_t block_h, int srgb,
 				 uint8_t *rgba_out, int *error_block);
 
+/* dtc_astc_decode_block with 16-bit output: the UNORM16 value C of the
+ * specification (23.18, before the decode_float16 or decode_unorm8 step)
+ * per component, linear LDR mode, not rounded to 8
+ * bits, so the top byte equals the dtc_astc_decode_block result. A void-extent
+ * colour is returned as stored (DTC_COMPAT changes only which blocks count as
+ * void-extent). In sRGB mode the specification decodes to 8 bits, so each
+ * value is that byte times 257. The error colour is 0xFFFF, 0, 0xFFFF, 0xFFFF. */
+DTC_API dtc_status dtc_astc_decode_block16(const uint8_t block[16], uint32_t block_w,
+				   uint32_t block_h, int srgb,
+				   uint16_t *rgba_out, int *error_block);
+
 /* Decodes the payload of a 2D LDR ASTC image (no file header) into
  * width * height * 4 bytes of straight-alpha RGBA8. data holds the blocks in
  * raster order; trailing bytes are ignored. report may be NULL; when it is
