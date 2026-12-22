@@ -1,0 +1,97 @@
+name: libate proof
+
+# CI proof branch only, not for upstream. Builds libate (ate, libate_test_object) for i386 and arm64 (fat) and runs the host ctest tests.
+
+on:
+  push:
+    branches: ['ci-proof/libate-12']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  libate:
+    name: libate (i386 + arm64)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 300
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - name: Checkout Darling at the commit under test
+      uses: actions/checkout@v4
+      with:
+        ref: 20a4457d6fe766b7136806cd9722960d8f3f005f
+
+    - name: Checkout submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
+        git submodule update --init --recursive --depth 1 --jobs 8
+
+    - name: Identify LFS-backed submodule revisions
+      id: lfs
+      run: |
+        echo "icu=$(git rev-parse HEAD:src/external/icu)" >> "$GITHUB_OUTPUT"
+        echo "swift=$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore LFS objects
+      uses: actions/cache@v4
+      with:
+        path: |
+          .git/modules/src/external/icu/lfs
+          .git/modules/src/external/swift/lfs
+        key: lfs-${{ steps.lfs.outputs.icu }}-${{ steps.lfs.outputs.swift }}
+
+    - name: Materialise LFS files
+      run: |
+        git -C src/external/icu lfs pull
+        git -C src/external/swift lfs pull
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install -y devscripts equivs debhelper ninja-build llvm
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+
+    - name: Configure
+      run: |
+        cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DCOMPONENTS=stock -DDARLING_ARCHS="i386;arm64" -DDARLING_SKIP_EMPTY_SLICES=ON -DENABLE_TESTS=ON
+
+    - name: Build ate and libate_test_object
+      run: ninja -C build -k 0 ate libate_test_object
+
+    - name: Host tests
+      run: ctest --test-dir build -R libate --output-on-failure -V || true
+
+    - name: Host tests (strict, builds them if needed)
+      run: |
+        ninja -C build -k 0 test_formats test_encoder test_texel test_decode_astc test_decode_bc_extra test_decode_bc6a test_decode_bc6b darling_texturecodec test_astc_block test_astc_decode test_astc_decode16 test_astc_endpoint test_astc_file test_astc_hdr_endpoint test_astc_hdr_block test_astc_image test_astc_ise test_astc_partition test_fuzz test_vectors
+        ctest --test-dir build -R 'libate|texturecodec' --output-on-failure
+
+    - name: Exported names and install name
+      run: |
+        NM=$(command -v llvm-nm || ls /usr/lib/llvm-*/bin/llvm-nm | tail -n 1)
+        OT=$(command -v llvm-otool || ls /usr/lib/llvm-*/bin/llvm-otool | tail -n 1)
+        bin=$(find build -type f -name 'libate*.dylib' ! -name '*.o' | head -n 1)
+        test -n "$bin" || { echo "no libate dylib"; exit 1; }
+        echo "BIN $bin"
+        echo "BEGIN-NM"; "$NM" -gU "$bin" | sort; echo "END-NM"
+        echo "COUNT $("$NM" -gU "$bin" | wc -l)"
+        "$OT" -D "$bin" || true
+        "$OT" -l "$bin" | grep -A5 LC_ID_DYLIB
+
+    - name: Export parity per slice (names of the 19 public exports, no SDK file in CI)
+      run: |
+        LLVM=$(dirname "$(ls /usr/lib/llvm-*/bin/llvm-nm | tail -n 1)")
+        PATH="$LLVM:$PATH"
+        bin=$(find build -type f -name 'libate*.dylib' ! -name '*.o' | head -n 1)
+        llvm-lipo -archs "$bin"
+        for arch in i386 arm64; do
+          echo "== slice $arch"
+          llvm-lipo -thin $arch "$bin" -output "$RUNNER_TEMP/libate.$arch.dylib"
+          sh src/libate/tests/exports.sh "$RUNNER_TEMP/libate.$arch.dylib" -n _at_block_format_convert_to_MTLPixelFormat _at_block_format_to_MTLPixelFormat _at_block_get_features _at_encoder_compress_texels _at_encoder_create _at_encoder_decompress_texels _at_encoder_get_block_address _at_encoder_get_block_alpha _at_encoder_get_block_counts _at_encoder_get_block_dimensions _at_encoder_get_block_format _at_encoder_get_block_size _at_encoder_get_texel_alpha _at_encoder_get_texel_format _at_encoder_get_version _at_encoder_is_compression_monolithic _at_encoder_is_decompression_monolithic _at_encoder_set_capabilities_mask _at_texel_format_to_MTLPixelFormat
+        done
