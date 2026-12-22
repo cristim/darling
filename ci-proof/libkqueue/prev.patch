@@ -1,0 +1,206 @@
+diff -ruN a/src/common/kqueue.c b/src/common/kqueue.c
+--- a/src/common/kqueue.c
++++ b/src/common/kqueue.c
+@@ -25,6 +25,7 @@
+ #include "private.h"
+ 
+ #ifdef DARLING
++#include <darling/emulation/linux_premigration/ext/for-libkqueue.h>
+ #include "../darling/listenregistry.h"
+ #endif
+ 
+@@ -166,6 +167,11 @@
+     struct kqueue* kq = kqueue_lookup(kqfd);
+ 	if (kq != NULL) {
+ 		result = 1;
++#ifdef DARLING
++		/* only this number: duplicates keep the kqueue */
++		map_delete(kqmap, kqfd);
++		__close_for_kqueue(kqfd);
++#endif
+ 		kqueue_delref(kq);
+ 	}
+     pthread_mutex_unlock(&kq_mtx);
+@@ -259,8 +265,8 @@
+ 	if (kqmap == NULL)
+ 		return;
+ 
+-	// we know it's not a kqueue FD (since kqueue_close() takes care of those),
+-	// but it could be a fd inside a kqueue. Since we're creating duplicates of all fd's,
++	// it could be a fd inside a kqueue (a kqueue's own number too: kqueues can watch each
++	// other; kqueue_close() handles the kqueue it names). Since we're creating duplicates of all fd's,
+ 	// we now have to walk through all known kqueues and remove the fd from them.
+ 
+ 	struct kqueue_close_context context;
+@@ -333,7 +339,13 @@
+     pthread_mutex_lock(&kq_mtx);
+ 
+     struct kqueue* kq = kqueue_lookup(oldfd);
+-    if (kq != NULL)
++    struct kqueue* replaced = kqueue_lookup(newfd);
++    /* dup2() put another file on a number of a kqueue: that number is gone */
++    if (replaced != NULL && replaced != kq) {
++        map_delete(kqmap, newfd);
++        kqueue_delref(replaced);
++    }
++    if (kq != NULL && kq != replaced)
+     {
+         kqueue_addref(kq);
+         map_insert(kqmap, newfd, kq);
+@@ -397,6 +409,15 @@
+ #endif
+ }
+ 
++#ifdef DARLING
++/* A kqueue is not inherited: besides kq_id, the child has the program's numbers. */
++static void kqueue_atfork_number_cb(int fd, void *kqptr, void *private)
++{
++    if (kqptr == private)
++        (void) __close_for_kqueue(fd);
++}
++#endif
++
+ static void _kqueue_close_atfork_cb(int kqfd, void* kqptr, void* private)
+ {
+ 	struct kqueue* kq = (struct kqueue*) kqptr;
+@@ -408,6 +429,10 @@
+     // The threads that were waiting on it do not exist in the child
+     kq->kq_waiters = 0;
+ 
++#ifdef DARLING
++    map_foreach(kqmap, kqueue_atfork_number_cb, kq);
++#endif
++
+     // The kernel objects backing the kqueue are shared with the parent,
+     // which keeps using them. Detach from them before the teardown below,
+     // so that it releases only the child's copies.
+@@ -461,6 +486,7 @@
+ {
+ 	struct kqueue *kq;
+     struct kqueue *tmp;
++    int number;
+ 
+ #ifdef _WIN32
+     if (InterlockedCompareExchange(&kq_init_begin, 0, 1) == 0) {
+@@ -492,29 +518,36 @@
+ 	tracing_mutex_init(&kq->kq_mtx, NULL);
+     LIST_INIT(&kq->kq_tofree);
+ 
+-    if (kqops.kqueue_init(kq) < 0) {
++    number = kqops.kqueue_init(kq);
++    if (number < 0) {
+         free(kq);
+         return (-1);
+     }
++#ifndef DARLING
++    number = kq->kq_id;
++#endif
+ 
+-    dbg_printf("created kqueue, fd=%d", kq->kq_id);
++    dbg_printf("created kqueue, fd=%d", number);
+ 
+     pthread_mutex_lock(&kq_mtx);
+-    tmp = map_delete(kqmap, kq->kq_id);
++    tmp = map_delete(kqmap, number);
+     if (tmp != NULL) {
+         dbg_puts("FIXME -- memory leak here");
+         // TODO: kqops.kqueue_free(tmp), or (better yet) decrease it's refcount
+     }
+-    if (map_insert(kqmap, kq->kq_id, kq) < 0) {
++    if (map_insert(kqmap, number, kq) < 0) {
+         pthread_mutex_unlock(&kq_mtx);
+ 
+         dbg_puts("map insertion failed");
++#ifdef DARLING
++        __close_for_kqueue(number);
++#endif
+         kqops.kqueue_free(kq);
+         return (-1);
+     }
+     pthread_mutex_unlock(&kq_mtx);
+ 
+-    return (kq->kq_id);
++    return (number);
+ }
+ 
+ int VISIBLE
+diff -ruN a/src/linux/platform.c b/src/linux/platform.c
+--- a/src/linux/platform.c
++++ b/src/linux/platform.c
+@@ -60,15 +60,31 @@
+ int
+ linux_kqueue_init(struct kqueue *kq)
+ {
++#ifdef DARLING
++    int number;
++#endif
++
+     kq->kq_id = epoll_create(1);
+     if (kq->kq_id < 0) {
+         dbg_perror("epoll_create(2)");
+         return (-1);
+     }
+ #ifdef DARLING
++    /*
++     * That is the number kqueue() hands out. The kqueue waits on a descriptor of its own, which stays until
++     * the kqueue is freed: a kevent() may read kq_id without a lock while the program closes its numbers.
++     */
++    number = kq->kq_id;
++    kq->kq_id = kq_internal_fd(_dup_4libkqueue(number));
++    if (kq->kq_id < 0) {
++        __close_for_kqueue(number);
++        errno = EMFILE;
++        return (-1);
++    }
++    (void) fcntl(number, F_SETFD, FD_CLOEXEC);
+     /* a kqueue of the system's own (libdispatch's): the descriptor is not one a program has on macOS */
+     if (kq->kq_internal)
+-        kq->kq_id = kq_internal_fd(kq->kq_id);
++        number = kq_internal_fd(number);
+ #endif
+ 
+     LIST_INIT(&kq->kq_machports);
+@@ -78,6 +94,9 @@
+     (void) fcntl(kq->kq_id, F_SETFD, FD_CLOEXEC);
+ 
+     if (filter_register_all(kq) < 0) {
++#ifdef DARLING
++        __close_for_kqueue(number);
++#endif
+         __close_for_kqueue(kq->kq_id);
+         return (-1);
+     }
+@@ -105,7 +124,11 @@
+     }
+ #endif
+ 
++#ifdef DARLING
++    return (number);
++#else
+     return (0);
++#endif
+ }
+ 
+ void
+diff -ruN a/src/linux/read.c b/src/linux/read.c
+--- a/src/linux/read.c
++++ b/src/linux/read.c
+@@ -249,6 +249,7 @@
+ int
+ evfilt_read_knote_delete(struct filter *filt, struct knote *kn)
+ {
++    /* EPOLL_CTL_DEL fails if dup2() removed the instance: the duplicate is closed all the same */
+     if (kn->kev.flags & EV_DISABLE)
+     {
+         (void) __close_for_kqueue(kn->kdata.kn_dupfd);
+diff -ruN a/src/linux/write.c b/src/linux/write.c
+--- a/src/linux/write.c
++++ b/src/linux/write.c
+@@ -184,6 +184,7 @@
+ int
+ evfilt_socket_knote_delete(struct filter *filt, struct knote *kn)
+ {
++    /* EPOLL_CTL_DEL fails if dup2() removed the instance: the duplicate is closed all the same */
+     if (kn->kev.flags & EV_DISABLE)
+     {
+         (void) __close_for_kqueue(kn->kdata.kn_dupfd);
