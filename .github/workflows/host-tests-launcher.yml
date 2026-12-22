@@ -64,23 +64,6 @@ jobs:
         ref: 4523403d7f767a23af4c92998da3fa32140d8a7a
         path: tool
         persist-credentials: false
-    - name: Host test of the forwarding loop, before, after and with each fix taken out
-      timeout-minutes: 8
-      run: |
-        mkdir -p logs
-        for v in before after; do
-          src=src
-          [[ $v == after ]] || src=base/src
-          rc=0
-          timeout 240 python3 tests/launcher/shell-loop.py "$src/startup/darling.c" > "logs/shell-loop-$v.log" 2>&1 || rc=$?
-          { echo "### shell-loop.py, $v (exit $rc)"; sed 's/^/- /' "logs/shell-loop-$v.log"; } | tee -a "$GITHUB_STEP_SUMMARY"
-        done
-        for m in $(python3 tests/issues-host/mutate.py "$PWD/mutants" "$PWD"); do
-          rc=0
-          timeout 240 python3 tests/launcher/shell-loop.py "mutants/$m/src/startup/darling.c" > "logs/mutant-$m.log" 2>&1 || rc=$?
-          { echo "- mutant $m: exit $rc ($([[ $rc == 0 ]] && echo SURVIVED || echo caught)): $(grep ^FAIL "logs/mutant-$m.log" | tr '\n' ' ')"; } |
-            tee -a "$GITHUB_STEP_SUMMARY"
-        done
     - name: Install the newest nightly and build both launchers
       id: setup
       timeout-minutes: 8
@@ -125,6 +108,30 @@ jobs:
       run: |
         timeout -s INT -k 30 240 python3 tests/issues-host/check.py 993 logs/after || echo "stopped with $?"
         timeout -s INT -k 30 150 python3 tests/issues-host/check.py 1404 logs/after || echo "stopped with $?"
+    - name: Host test of the forwarding loop, before, after and with each fix taken out
+      # last, so that it cannot keep the end-to-end steps from running
+      if: ${{ !cancelled() }}
+      timeout-minutes: 14
+      run: |
+        mkdir -p logs
+        bad=0
+        for v in before after; do
+          src=src
+          [[ $v == after ]] || src=base/src
+          rc=0
+          timeout 300 python3 tests/launcher/shell-loop.py "$src/startup/darling.c" > "logs/shell-loop-$v.log" 2>&1 || rc=$?
+          # it has to fail on the old source and pass on the new one
+          [[ $v == before && $rc != 0 || $v == after && $rc == 0 ]] || bad=1
+          { echo "### shell-loop.py, $v (exit $rc)"; sed 's/^/- /' "logs/shell-loop-$v.log"; } | tee -a "$GITHUB_STEP_SUMMARY"
+        done
+        for m in $(python3 tests/issues-host/mutate.py "$PWD/mutants" "$PWD"); do
+          rc=0
+          timeout 300 python3 tests/launcher/shell-loop.py "mutants/$m/src/startup/darling.c" > "logs/mutant-$m.log" 2>&1 || rc=$?
+          [[ $rc != 0 ]] || bad=1
+          { echo "- mutant $m: exit $rc ($([[ $rc == 0 ]] && echo SURVIVED || echo caught)): $(grep ^FAIL "logs/mutant-$m.log" | tr '\n' ' ')"; } |
+            tee -a "$GITHUB_STEP_SUMMARY"
+        done
+        exit $bad
     - name: Summary
       if: always()
       timeout-minutes: 1
