@@ -28,8 +28,9 @@ int __wrap_epoll_wait(int fd, struct epoll_event *e, int n, int t) {
 	return __real_epoll_wait(fd, e, n, t);
 }
 static int number, got, ident, err;
-static struct kevent copied; /* where the waiter's event goes */
-static void *wait_once(void *u) { struct timespec t = {1, 0}; got = kevent_impl(number, NULL, 0, &copied, 1, &t); err = got < 0 ? errno : 0; ident = got > 0 ? (int)copied.ident : -1; return NULL; }
+int kevent64_impl(int, const struct kevent64_s *, int, struct kevent64_s *, int, unsigned int, const struct timespec *);
+static struct kevent64_s copied; /* written under the kqueue's lock; kevent() would convert it only after returning */
+static void *wait_once(void *u) { struct timespec t = {1, 0}; got = kevent64_impl(number, NULL, 0, &copied, 1, 0, &t); err = got < 0 ? errno : 0; ident = got > 0 ? (int)copied.ident : -1; return NULL; }
 static int stop, errors;
 static void *wait_loop(void *u) { struct kevent e; struct timespec t = {0, 1000000}; while (!__atomic_load_n(&stop, 5)) if (kevent_impl(number, NULL, 0, &e, 1, &t) < 0) __atomic_add_fetch(&errors, 1, 5); return NULL; }
 static int count(void) { DIR *d = opendir("/proc/self/fd"); int n = 0; NEED(d); while (readdir(d)) n++; closedir(d); return n; }
