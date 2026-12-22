@@ -4,7 +4,7 @@ name: libate proof
 
 on:
   push:
-    branches: ['ci-proof/libate']
+    branches: ['ci-proof/libate-2']
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -22,7 +22,7 @@ jobs:
     - name: Checkout Darling at the commit under test
       uses: actions/checkout@v4
       with:
-        ref: e8ea1e1747e5ed6887bf79af80558c6f1a3b70cd
+        ref: 2f752028576bbe17609f20cfd3fac7f2080e74c6
 
     - name: Checkout submodules
       env:
@@ -62,14 +62,14 @@ jobs:
           -DCOMPONENTS=stock -DDARLING_ARCHS=arm64 -DDARLING_SKIP_EMPTY_SLICES=ON -DENABLE_TESTS=ON
 
     - name: Build ate and libate_test_object
-      run: ninja -C build ate libate_test_object
+      run: ninja -C build -k 0 ate libate_test_object
 
     - name: Host tests
       run: ctest --test-dir build -R libate --output-on-failure -V || true
 
     - name: Host tests (strict, builds them if needed)
       run: |
-        ninja -C build test_formats test_encoder
+        ninja -C build -k 0 test_formats test_encoder
         ctest --test-dir build -R libate --output-on-failure
 
     - name: Exported names and install name
