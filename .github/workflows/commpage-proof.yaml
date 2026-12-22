@@ -1,0 +1,40 @@
+name: Comm page test
+on:
+  push:
+    branches: ['ci-proof/commpage']
+permissions:
+  contents: read
+jobs:
+  x86:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/checkout@v4
+      with:
+        repository: cristim/darling-xnu
+        ref: a3297a677d96fa0b22beff10c152c4f9b2eecf82
+        path: xnu-new
+    - uses: actions/checkout@v4
+      with:
+        repository: darlinghq/darling-xnu
+        ref: 767961c390a84d766c6f5627b58cc00fc12f90d1
+        path: xnu-old
+    - run: sudo apt-get update && sudo apt-get install -y clang gcc-multilib
+    - name: x86_64
+      run: tests/mldr/run-commpage-layout-test.sh xnu-new
+    - name: i386
+      if: always()
+      run: |
+        # only the host side is 32-bit; the header probes name their own target
+        cat > cc32 <<'EOF'
+        #!/bin/bash
+        for a; do [ "$a" = -target ] && exec clang "$@"; done
+        exec clang -m32 "$@"
+        EOF
+        chmod +x cc32
+        CC=$PWD/cc32 tests/mldr/run-commpage-layout-test.sh xnu-new
+    - name: Fails with the old headers
+      if: always()
+      run: |
+        if tests/mldr/run-commpage-layout-test.sh xnu-old; then echo "passed, but should fail"; exit 1; fi
