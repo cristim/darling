@@ -20,20 +20,9 @@ jobs:
         repository: darlinghq/darling-xnu
         ref: 767961c390a84d766c6f5627b58cc00fc12f90d1
         path: xnu-old
-    - run: sudo apt-get update && sudo apt-get install -y clang gcc-multilib
-    - name: x86_64
+    - run: sudo apt-get update && sudo apt-get install -y clang
+    - name: x86_64 and i386 guests
       run: tests/mldr/run-commpage-layout-test.sh xnu-new
-    - name: i386
-      if: always()
-      run: |
-        # only the host side is 32-bit; the header probes name their own target
-        cat > cc32 <<'EOF'
-        #!/bin/bash
-        for a; do [ "$a" = -target ] && exec clang "$@"; done
-        exec clang -m32 "$@"
-        EOF
-        chmod +x cc32
-        CC=$PWD/cc32 tests/mldr/run-commpage-layout-test.sh xnu-new
     - name: Fails with the old headers
       if: always()
       run: |
