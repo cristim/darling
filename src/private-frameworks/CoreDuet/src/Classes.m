@@ -1103,3 +1103,368 @@ STUBGEN_CLASS_IMPL(_DKCustomMetadataMO)
 @interface _DKCustomQuantity : NSObject {
 }
 @end
+STUBGEN_CLASS_IMPL(_DKCustomQuantity)
+@interface _DKDataProtectionMonitor : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKDataProtectionMonitor)
+@interface _DKDataProtectionStateMonitor : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKDataProtectionStateMonitor)
+@interface _DKDebugMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKDebugMetadataKey)
+@interface _DKDeviceActivityLevelFeedbackMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKDeviceActivityLevelFeedbackMetadataKey)
+@interface _DKDeviceActivityStandingQuery : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKDeviceActivityStandingQuery)
+@interface _DKDeviceBatteryPercentageMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKDeviceBatteryPercentageMetadataKey)
+@interface _DKDeviceIdMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKDeviceIdMetadataKey)
+@interface _DKDeviceIsPluggedInMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKDeviceIsPluggedInMetadataKey)
+@interface _DKDeviceStandbyTimerMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKDeviceStandbyTimerMetadataKey)
+@interface _DKDigitalHealthMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKDigitalHealthMetadataKey)
+@interface _DKDiscoverabilitySignalsMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKDiscoverabilitySignalsMetadataKey)
+@interface _DKDiscoverabilityUsageMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKDiscoverabilityUsageMetadataKey)
+@interface _DKDiskSubsystemIdentifier : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKDiskSubsystemIdentifier)
+@interface _DKEligibleForPredictionTombstoneRequirement : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKEligibleForPredictionTombstoneRequirement)
+@interface _DKEntityCategory : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKEntityCategory)
+@interface _DKEvent : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKEvent)
+@interface _DKEventAdapter : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKEventAdapter)
+@interface _DKEventCKConverter : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKEventCKConverter)
+@interface _DKEventData : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKEventData)
+@interface _DKEventMO : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKEventMO)
+@interface _DKEventQuery : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKEventQuery)
+@interface _DKEventResultStatsCounter : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKEventResultStatsCounter)
+@interface _DKEventStatsCollection : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKEventStatsCollection)
+@interface _DKEventStatsCounter : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKEventStatsCounter)
+@interface _DKEventStatsCounterInternal : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKEventStatsCounterInternal)
+@interface _DKEventStatsTimerCounter : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKEventStatsTimerCounter)
+@interface _DKEventStatsUtilities : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKEventStatsUtilities)
+@interface _DKEventStream : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKEventStream)
+@interface _DKEventStreamCache : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKEventStreamCache)
+@interface _DKEventTypeResultStatsCounter : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKEventTypeResultStatsCounter)
+@interface _DKEventTypeStatsCounter : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKEventTypeStatsCounter)
+@interface _DKEventTypeStatsTimerCounter : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKEventTypeStatsTimerCounter)
+@interface _DKFamilyPredictionMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKFamilyPredictionMetadataKey)
+@interface _DKFetchDatabaseChangesOperation : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKFetchDatabaseChangesOperation)
+@interface _DKFetchRecordZoneChangesOperation : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKFetchRecordZoneChangesOperation)
+@interface _DKFetchRecordZonesOperation : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKFetchRecordZonesOperation)
+@interface _DKHistogram : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKHistogram)
+@interface _DKHistogramMO : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKHistogramMO)
+@interface _DKHistogramQuery : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKHistogramQuery)
+@interface _DKHistogramValueMO : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKHistogramValueMO)
+@interface _DKHomeKitAccessoryControlIdentifier : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKHomeKitAccessoryControlIdentifier)
+@interface _DKHomeKitHomeAppViewIdentifier : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKHomeKitHomeAppViewIdentifier)
+@interface _DKHomeKitSceneIdentifier : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKHomeKitSceneIdentifier)
+@interface _DKIdentifier : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKIdentifier)
+@interface _DKIdentifierMO : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKIdentifierMO)
+@interface _DKIdentifierType : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKIdentifierType)
+@interface _DKIntentMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKIntentMetadataKey)
+@interface _DKKeyValueMO : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKKeyValueMO)
+@interface _DKKeyValueStore : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKKeyValueStore)
+@interface _DKKnowledgeStorage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKKnowledgeStorage)
+@interface _DKKnowledgeStorageLogging : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKKnowledgeStorageLogging)
+@interface _DKKnowledgeStorageSimpleKeyValueStore : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKKnowledgeStorageSimpleKeyValueStore)
+@interface _DKKnowledgeStore : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKKnowledgeStore)
+@interface _DKKnowledgeSyncStorageAssertion : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKKnowledgeSyncStorageAssertion)
+@interface _DKLocalChanges : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKLocalChanges)
+@interface _DKLocationApplicationActivityMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKLocationApplicationActivityMetadataKey)
+@interface _DKLocationIdentifier : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKLocationIdentifier)
+@interface _DKLocationMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKLocationMetadataKey)
+@interface _DKMapsShareEtaFeedbackMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKMapsShareEtaFeedbackMetadataKey)
+@interface _DKMetadata : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKMetadata)
+@interface _DKMetadataHomeAppView : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKMetadataHomeAppView)
+@interface _DKMetadataHomeKitAccessoryControl : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKMetadataHomeKitAccessoryControl)
+@interface _DKMetadataHomeKitScene : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKMetadataHomeKitScene)
+@interface _DKMetadataPersistenceLookupTable : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKMetadataPersistenceLookupTable)
+@interface _DKMicroLocationMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKMicroLocationMetadataKey)
+@interface _DKModifyRecordZonesOperation : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKModifyRecordZonesOperation)
+@interface _DKModifyRecordsOperation : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKModifyRecordsOperation)
+@interface _DKMotionCategory : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKMotionCategory)
+@interface _DKMotionMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKMotionMetadataKey)
+@interface _DKNotificationEventIdentifier : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKNotificationEventIdentifier)
+@interface _DKNotificationUsageMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKNotificationUsageMetadataKey)
+@interface _DKNowPlayingMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKNowPlayingMetadataKey)
+@interface _DKObject : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKObject)
+@interface _DKObjectFromMOCache : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKObjectFromMOCache)
+@interface _DKObjectMO : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKObjectMO)
+@interface _DKObjectMOConverter : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKObjectMOConverter)
+@interface _DKObjectType : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKObjectType)
+@interface _DKObserverEntry : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKObserverEntry)
+@interface _DKOrientationMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKOrientationMetadataKey)
+@interface _DKPRChangeSet : NSObject {
+	id _deleteEventIDs;
+	id _events;
+}
+@end
+STUBGEN_CLASS_IMPL(_DKPRChangeSet)
+@interface _DKPRCompressedChangeSet : NSObject {
+	id _compressedData;
+	id _uncompressedLength;
+}
+@end
+STUBGEN_CLASS_IMPL(_DKPRCompressedChangeSet)
+@interface _DKPREvent : NSObject {
+	id _compatibilityVersion;
+	id _confidence;
+	id _creationDate;
+	id _endDate;
+	id _has;
+	id _identifier;
+	id _metadatas;
+	id _source;
+	id _startDate;
+	id _stream;
+	id _timeZone;
+	id _value;
+}
+@end
+STUBGEN_CLASS_IMPL(_DKPREvent)
+@interface _DKPREventData : NSObject {
+	id _event;
+	id _has;
+	id _uncompressedLength;
+	id _version;
+}
+@end
+STUBGEN_CLASS_IMPL(_DKPREventData)
+@interface _DKPRMetadata : NSObject {
+	id _entrys;
+}
+@end
+STUBGEN_CLASS_IMPL(_DKPRMetadata)
+@interface _DKPRMetadataEntry : NSObject {
+	id _has;
+	id _index;
+	id _key;
+	id _value;
+}
+@end
