@@ -1,6 +1,7 @@
 name: Proof of the shared base, part 2
 # Not for merging. With the real subrepo-build.yaml plus a last step that compares every pack with the one that run
-# 49094700761 built from the same commit. What the jobs depend on comes from that run.
+# 49094700761 built from the same commit. What the jobs depend on comes from that run, except the base of the
+# framework job, which run 51026865783 built.
 on: push
 permissions:
   contents: read
@@ -16,6 +17,7 @@ jobs:
     outputs:
       i386: ${{ steps.plan.outputs.i386 }}
       security: ${{ steps.plan.outputs.security }}
+      after: ${{ steps.plan.outputs.after }}
       container: ${{ env.CI_ENV_ID }}
     steps:
     - uses: actions/checkout@v4
@@ -30,13 +32,17 @@ jobs:
         import json, sys
         sys.path.insert(0, "tools/ci")
         import subrepo_ci as ci
-        cfg = ci.load_units("tools/ci/units.json")
+        cfg, table = ci.load_units("tools/ci/units.json"), ci.load_table("tools/ci/units.json")
         have = {(e["unit"], e["arch"]) for e in json.load(open("plan.json"))["entries"]}
         base = sorted(ci.base_units(cfg))
         assert len(base) > 40 and all((u, a) in have for u in base for a in ("x86_64", "i386")), len(base)
-        job = lambda shard, units: json.dumps({"group": "base", "layer": 2, "shard": shard, "units": json.dumps(units)})
+        fw = sorted(u for u, a in have if a == "x86_64" and ci.layer_of(cfg, u) == 3 and ci.job_group(cfg, u) == "fw")
+        shards = dict(ci.shards_of(cfg, "fw", 3, fw, table))
+        assert len(shards) == 4, len(shards)
+        job = lambda shard, units, group="base", layer=2: json.dumps({"group": group, "layer": layer, "shard": shard, "units": json.dumps(units)})
         print("i386=" + job(0, base))
         print("security=" + job(1, ["security"]))
+        print("after=" + job(3, shards[3], "fw", 3))
         PY
     - uses: actions/upload-artifact@v4
       with:
@@ -65,5 +71,17 @@ jobs:
       group: ${{ fromJSON(needs.plan.outputs.security).group }}
       shard: ${{ fromJSON(needs.plan.outputs.security).shard }}
       layer: ${{ fromJSON(needs.plan.outputs.security).layer }}
+      store-repo: ${{ github.repository }}
+      container: ${{ needs.plan.outputs.container }}
+  after:
+    name: Frameworks on the new base
+    needs: plan
+    uses: ./.github/workflows/subrepo-build.yaml
+    with:
+      arch: x86_64
+      units: ${{ fromJSON(needs.plan.outputs.after).units }}
+      group: ${{ fromJSON(needs.plan.outputs.after).group }}
+      shard: ${{ fromJSON(needs.plan.outputs.after).shard }}
+      layer: ${{ fromJSON(needs.plan.outputs.after).layer }}
       store-repo: ${{ github.repository }}
       container: ${{ needs.plan.outputs.container }}

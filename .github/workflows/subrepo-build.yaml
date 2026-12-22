@@ -153,12 +153,14 @@ jobs:
         path: built
         merge-multiple: true
 
-    # the base that the first job of this run built replaces the one of the old run
+    # the base that run 51026865783 built replaces the one of the old run
     - name: Download the new base
       if: ${{ inputs.layer == '3' }}
       uses: actions/download-artifact@v4
       with:
         name: subrepo-built-x86_64-2-base-0
+        run-id: 51026865783
+        github-token: ${{ github.token }}
         path: built
 
     - name: Restore the units this one depends on
