@@ -110,7 +110,9 @@ for g in $getters; do nsv_longer+=("$g, longer"); nsv_shorter+=("$g, shorter"); 
 run nsv-before "$NSV" 33 "$S/before" 1
 # on the base -edgeInsetsValue does not zero its local, so its shorter case may fail or not
 only nsv-before '.*, longer|edgeInsetsValue, shorter' "${nsv_longer[@]}"
-asan nsv-before "${nsv_longer[@]}"
+# -CGAffineTransformValue gets no report: the case fails there by the missing exception only
+mapfile -t list < <(printf '%s\n' "${nsv_longer[@]}" | grep -v '^CGAffineTransformValue,')
+asan nsv-before "${list[@]}"
 run nsv-after "$NSV" 33 "$W/src" 0
 
 # nsv NAME FILE SED_SCRIPT ALLOWED_REGEX CASE...: FILE changed, the other one as fixed
