@@ -187,6 +187,8 @@ jobs:
         sudo apt-get update && sudo apt-get install devscripts equivs debhelper
 
     - name: Build DSCs
+      env:
+        XZ_DEFAULTS: -T0
       run: |
         ./tools/debian/make-deb --dsc
 
@@ -201,6 +203,8 @@ jobs:
         path: source/
 
   create-source-artifact:
+    needs: approval
+    if: ${{ !cancelled() && (needs.approval.result == 'success' || needs.approval.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
     - name: Checkout Darling
@@ -244,7 +248,7 @@ jobs:
     - name: Compress source
       run: |
         mkdir -v archive
-        tar --create --use-compress-program="xz -9e" --verbose \
+        tar --create --use-compress-program="xz -9e -T0" --verbose \
             --file archive/darling-source.tar.xz \
             --exclude=.git --exclude=.gitmodules --exclude=.gitignore \
             --directory=source \
