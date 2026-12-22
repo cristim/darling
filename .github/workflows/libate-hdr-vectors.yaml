@@ -1,0 +1,40 @@
+name: libate HDR vectors
+
+# CI proof branch only, not for upstream. Runs the astcenc 5.7.1 release binary as a black box to make HDR ASTC reference vectors.
+
+on:
+  push:
+    branches: ['ci-proof/libate-6']
+
+jobs:
+  vectors:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        sparse-checkout: src/libtexturecodec/tools
+    - name: Download astcenc 5.7.1 and verify its sha256
+      run: |
+        mkdir -p "$RUNNER_TEMP/astc"
+        curl -sSLf -o "$RUNNER_TEMP/astc/a.zip" https://github.com/ARM-software/astc-encoder/releases/download/5.7.1/astcenc-5.7.1-linux-x64.zip
+        echo "f1d576f0801e7701548da78d782f4bf70dfde3673a238d1a2ac0ebd3511b2f37  $RUNNER_TEMP/astc/a.zip" | sha256sum -c -
+        unzip -q "$RUNNER_TEMP/astc/a.zip" -d "$RUNNER_TEMP/astc/x"
+        find "$RUNNER_TEMP/astc/x" -type f | sort
+        sha256sum "$RUNNER_TEMP"/astc/x/bin/astcenc-* | tee "$RUNNER_TEMP/astc/bin-sha256.txt"
+        "$RUNNER_TEMP/astc/x/bin/astcenc-avx2" -help | head -40 || true
+    - name: Generate vectors
+      run: |
+        python3 -I src/libtexturecodec/tools/gen_hdr_vectors.py "$RUNNER_TEMP/astc/x/bin/astcenc-avx2" "$RUNNER_TEMP/out" "$RUNNER_TEMP/scratch" 2>&1 | tee "$RUNNER_TEMP/gen.log"
+    - name: Collect
+      if: always()
+      run: |
+        mkdir -p "$RUNNER_TEMP/up"
+        cp -r "$RUNNER_TEMP/out" "$RUNNER_TEMP/up/" || true
+        cp "$RUNNER_TEMP/gen.log" "$RUNNER_TEMP/astc/bin-sha256.txt" "$RUNNER_TEMP/up/" || true
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: hdr-vectors
+        path: ${{ runner.temp }}/up
+        retention-days: 3
