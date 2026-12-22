@@ -1,0 +1,91 @@
+name: Host tests
+
+# Host-side checks of darlinghq/darling issues on the newest nightly (tests/issues-host/check.py).
+on:
+  push:
+    branches: [ci-proof/host-tests-issues]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  issues:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - { cpu: x86_64, os: ubuntu-24.04 }
+        - { cpu: arm64, os: ubuntu-24.04-arm }
+    name: host checks ${{ matrix.cpu }}
+    runs-on: ${{ matrix.os }}
+    container:
+      image: ubuntu:26.04
+      options: --privileged
+      volumes: [ "/mnt/prefix:/prefix", "/var/log:/hostlog:ro" ]
+    timeout-minutes: 40
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    # the guest-test tool, which downloads, verifies and installs the newest nightly
+    - uses: actions/checkout@v4
+      with:
+        repository: cristim/darling-shared_github_actions
+        ref: 4523403d7f767a23af4c92998da3fa32140d8a7a
+        path: tool
+        persist-credentials: false
+    - name: Install the newest nightly
+      id: setup
+      timeout-minutes: 6
+      run: |
+        ulimit -c 0
+        export DEBIAN_FRONTEND=noninteractive
+        apt-get update -q
+        apt-get install -yq --no-install-recommends ca-certificates curl jq > /dev/null
+        mkdir -p build logs
+        # no library list from a build here: run.sh still checks that the host programs resolve
+        : > build/sonames
+        bash tool/prepare.sh nightly build
+        bash tool/run.sh setup build
+        apt-get install -yq --no-install-recommends python3 nodejs > /dev/null
+        { echo "### host checks, ${{ matrix.cpu }}"; echo "nightly: $(cat build/nightly)"; } >> "$GITHUB_STEP_SUMMARY"
+    - name: "darling#640, cat on a host terminal"
+      if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+      timeout-minutes: 7
+      run: timeout -s INT -k 75 330 python3 tests/issues-host/check.py 640 logs || echo "check 640 stopped with $?"
+    - name: "darling#993, Tab and Ctrl+C on a host terminal"
+      if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+      timeout-minutes: 4
+      run: timeout -s INT -k 75 150 python3 tests/issues-host/check.py 993 logs || echo "check 993 stopped with $?"
+    - name: "darling#1404, Node exec of darling shell"
+      if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+      timeout-minutes: 4
+      run: timeout -s INT -k 75 150 python3 tests/issues-host/check.py 1404 logs || echo "check 1404 stopped with $?"
+    - name: "darling#374, log growth"
+      if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+      timeout-minutes: 9
+      run: timeout -s INT -k 75 450 python3 tests/issues-host/check.py 374 logs || echo "check 374 stopped with $?"
+    - name: "darling#1759, crashes after leaving darling shell"
+      if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+      timeout-minutes: 5
+      run: timeout -s INT -k 75 210 python3 tests/issues-host/check.py 1759 logs || echo "check 1759 stopped with $?"
+    - name: Summary
+      if: always()
+      timeout-minutes: 1
+      run: |
+        mkdir -p logs
+        for n in 640 993 1404 374 1759; do
+          grep -q "^RESULT $n:" logs/results.txt 2> /dev/null ||
+            echo "RESULT $n: cannot tell: the check did not finish (setup failed or step timeout)" | tee -a logs/results.txt
+        done
+        sed 's/^/- /' logs/results.txt >> "$GITHUB_STEP_SUMMARY"
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: host-logs-${{ matrix.cpu }}
+        path: logs/
+        retention-days: 14
