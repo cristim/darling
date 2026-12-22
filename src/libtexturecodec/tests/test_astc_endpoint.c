@@ -5,42 +5,6 @@
 #include "blockbuild.h"
 #include "check.h"
 
-/* Builds a block whose colour integers use the 8-bit range, so the stored
- * bytes are the unquantized values, and decodes partition 0 (and 1). */
-static uint32_t endpoints(const uint8_t *vals, uint32_t n, const uint8_t *cems,
-			  uint32_t np, int ep[4][2][4])
-{
-	uint8_t blk[16];
-	astc_block b;
-	uint32_t i;
-
-	memset(blk, 0, sizeof(blk));
-	memset(&b, 0, sizeof(b));
-	for (i = 0; i < n; i++)
-		put(blk, 17 + 8 * i, 8, vals[i]);
-	b.nparts = (uint8_t)np;
-	for (i = 0; i < np; i++)
-		b.cem[i] = cems[i];
-	b.ncvals = (uint8_t)n;
-	b.cstart = 17;
-	b.crange.bits = 8;
-	b.crange.max = 255;
-	return astc_decode_endpoints(blk, &b, ep);
-}
-
-static void expect(int ep[2][4], int r0, int g0, int b0, int a0, int r1,
-		   int g1, int b1, int a1)
-{
-	CHECK_EQ(ep[0][0], r0);
-	CHECK_EQ(ep[0][1], g0);
-	CHECK_EQ(ep[0][2], b0);
-	CHECK_EQ(ep[0][3], a0);
-	CHECK_EQ(ep[1][0], r1);
-	CHECK_EQ(ep[1][1], g1);
-	CHECK_EQ(ep[1][2], b1);
-	CHECK_EQ(ep[1][3], a1);
-}
-
 static void one(uint8_t cem, const uint8_t *v, uint32_t n, int ep[4][2][4])
 {
 	CHECK_EQ(endpoints(v, n, &cem, 1, ep), 0);
