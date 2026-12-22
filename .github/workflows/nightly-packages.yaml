@@ -3,8 +3,7 @@ name: Nightly packages
 # Publishes installable packages to the rolling pre-release "nightly".
 
 on:
-  schedule:
-    - cron: '17 2 * * *'
+  push: { branches: [ci-proof/nightly-all] }
   workflow_dispatch:
     inputs:
       force:
@@ -30,7 +29,7 @@ defaults:
 # No two matrices run at the same time and each has max-parallel 4.
 jobs:
   prepare:
-    if: github.repository == 'darlinghq/darling' || github.event_name == 'workflow_dispatch'
+    if: github.repository == 'darlinghq/darling' || github.event_name != 'schedule'
     runs-on: ubuntu-latest
     outputs:
       distros: ${{ steps.changes.outputs.distros }}
@@ -93,7 +92,7 @@ jobs:
       run: |
         sudo tee /etc/ccache.conf > /dev/null <<EOF
         cache_dir = ${HOME}/.ccache
-        max_size = 10G
+        max_size = 5G
         compiler_check = content
         sloppiness = time_macros,include_file_mtime,include_file_ctime
         EOF
@@ -117,6 +116,11 @@ jobs:
           bash tools/ci/nightly-macho.sh "$RUNNER_TEMP/macho"
     - if: always()
       run: ccache --show-stats; df -h /
+    - if: always()
+      uses: actions/cache/save@v4
+      with:
+        path: ~/.ccache
+        key: ccache-deb-amd64-master-proof-${{ github.run_id }}-${{ github.run_attempt }}
     # one for each of nightly-image.sh --list; what was finished is uploaded even if the build step failed
     - uses: actions/upload-artifact@v4
       if: always()
@@ -172,7 +176,7 @@ jobs:
     timeout-minutes: 60
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 3
       matrix:
         distro: ${{ fromJSON(needs.prepare.outputs.distros) }}
         runner: [ubuntu-latest, ubuntu-24.04-arm]
@@ -219,7 +223,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 3
       matrix:
         distro: ${{ fromJSON(needs.prepare.outputs.distros) }}
         runner: [ubuntu-latest, ubuntu-24.04-arm]
