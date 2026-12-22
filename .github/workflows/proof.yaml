@@ -1,0 +1,105 @@
+name: Proof of the subrepo publish job
+# Not for merging. Builds one small unit with the real subrepo-build.yaml, publishes it with the publish job of
+# subrepo-collect.yaml (copied; only its needs are shorter), and checks what arrived in the store.
+on: push
+defaults:
+  run:
+    shell: bash
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      native: ${{ steps.plan.outputs.native }}
+      store-repo: ${{ github.repository }}
+    steps:
+    - uses: actions/checkout@v4
+    - id: plan
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        python3 tools/ci/subrepo_ci.py plan --store-repo "$GITHUB_REPOSITORY" > plan.json
+        echo "native=$(jq -c '[.native[] | select(.arch == "amd64")]' plan.json)" | tee -a "$GITHUB_OUTPUT"
+        jq -e '[.native[] | select(.arch == "amd64")] | length == 1' plan.json
+    - uses: actions/upload-artifact@v4
+      with:
+        name: subrepo-plan
+        overwrite: true
+        path: plan.json
+
+  native:
+    needs: plan
+    strategy:
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.native) }}
+    uses: ./.github/workflows/subrepo-build.yaml
+    with:
+      arch: ${{ matrix.arch }}
+      units: ${{ matrix.units }}
+      group: ${{ matrix.group }}
+      shard: ${{ matrix.shard }}
+      layer: ${{ matrix.layer }}
+      runs-on: ${{ matrix.runs_on }}
+      store-repo: ${{ needs.plan.outputs.store-repo }}
+
+  # A job of its own, which nothing waits for: the uploads of a cold run reach the hourly API limit, and waiting for
+  # the reset in a build job kept the layers after it from starting. It stores what was built even if a build failed.
+  publish:
+    name: Publish to the store
+    needs: [plan, native]
+    if: >-
+      ${{ !cancelled() && needs.plan.result == 'success' && github.event_name == 'push' &&
+      (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || vars.SUBREPO_PUBLISH_BRANCHES == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    permissions:
+      contents: write
+    steps:
+    - name: Checkout Darling
+      uses: actions/checkout@v4
+
+    - uses: actions/download-artifact@v4
+      with:
+        name: subrepo-plan
+        path: plan
+
+    # With a pattern, no match is no error: a run whose units were all stored has nothing to publish.
+    - name: Download the units built in this run
+      uses: actions/download-artifact@v4
+      with:
+        pattern: subrepo-built-*
+        path: built
+        merge-multiple: true
+
+    - name: Publish to the store
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        mkdir -p built
+        python3 tools/ci/subrepo_ci.py publish --assets built --plan plan/plan.json --store-repo "${{ needs.plan.outputs.store-repo }}"
+
+  verify:
+    name: The store holds the pack that was built
+    needs: [plan, native, publish]
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/download-artifact@v4
+      with:
+        name: subrepo-plan
+        path: plan
+    - uses: actions/download-artifact@v4
+      with:
+        pattern: subrepo-built-*
+        path: built
+        merge-multiple: true
+    - env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        read -r base tag < <(jq -r '.entries[] | select(.unit == "native" and .arch == "amd64") | "\(.base) \(.tag)"' plan/plan.json)
+        python3 tools/ci/subrepo_ci.py fetch --tag "$tag" --base "$base" --out stored --store-repo "$GITHUB_REPOSITORY"
+        sha256sum "built/native/$base.tar.zst" "stored/$base.tar.zst"
+        cmp "built/native/$base.tar.zst" "stored/$base.tar.zst"
+        python3 tools/ci/subrepo_ci.py plan --store-repo "$GITHUB_REPOSITORY" > again.json
+        jq -e '.entries[] | select(.unit == "native" and .arch == "amd64") | .hit' again.json
