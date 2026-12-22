@@ -1,0 +1,103 @@
+name: LocationEssentials proof
+
+# CI proof branch only, not for upstream. Builds the CoreLocation framework (plus _LocationEssentials on the branch
+# tip) for arm64 at the branch tip and at master, and uploads the built .framework directories as tarballs.
+
+on:
+  push:
+    branches: ['ci-proof/locationessentials-3']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  le:
+    name: ${{ matrix.name }} (arm64)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - { name: branch, sha: c58ce6eac363fe1de6bcf7710ef10f62e29ccfae, targets: "_LocationEssentials CoreLocation", frameworks: "_LocationEssentials CoreLocation" }
+        - { name: master, sha: 1d117fbceb4cbb8a8e677ed1491f17f2bf710b52, targets: "CoreLocation", frameworks: "CoreLocation" }
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - name: Checkout Darling at the commit under test
+      uses: actions/checkout@v4
+      with:
+        ref: ${{ matrix.sha }}
+
+    - name: Checkout submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
+        git submodule update --init --recursive --depth 1 --jobs 8
+
+    - name: Identify LFS-backed submodule revisions
+      id: lfs
+      run: |
+        echo "icu=$(git rev-parse HEAD:src/external/icu)" >> "$GITHUB_OUTPUT"
+        echo "swift=$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore LFS objects
+      uses: actions/cache@v4
+      with:
+        path: |
+          .git/modules/src/external/icu/lfs
+          .git/modules/src/external/swift/lfs
+        key: lfs-${{ steps.lfs.outputs.icu }}-${{ steps.lfs.outputs.swift }}
+
+    - name: Materialise LFS files
+      run: |
+        git -C src/external/icu lfs pull
+        git -C src/external/swift lfs pull
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install -y devscripts equivs debhelper ninja-build llvm
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+
+    - name: Configure
+      run: |
+        cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DCOMPONENTS=stock -DDARLING_ARCHS=arm64 -DDARLING_SKIP_EMPTY_SLICES=ON -DENABLE_TESTS=ON
+
+    - name: Build the framework targets
+      run: ninja -C build ${{ matrix.targets }}
+
+    - name: Exported names
+      run: |
+        NM=$(command -v llvm-nm || ls /usr/lib/llvm-*/bin/llvm-nm | tail -n 1)
+        for n in ${{ matrix.frameworks }}; do
+          bin=$(find build/src/frameworks/CoreLocation -type f -name "$n" ! -name '*.o' | head -n 1)
+          test -n "$bin" || { echo "no $n binary"; exit 1; }
+          echo "::group::nm $n ($bin)"
+          echo "BEGIN-NM $n"
+          "$NM" -gU "$bin" | sort
+          echo "END-NM $n"
+          echo "::endgroup::"
+        done
+
+    - name: Package built frameworks
+      run: |
+        mkdir -p out
+        for n in ${{ matrix.frameworks }}; do
+          bin=$(find build/src/frameworks/CoreLocation -type f -name "$n" ! -name '*.o' | head -n 1)
+          fw=$(dirname "$(dirname "$(dirname "$bin")")")
+          test "$(basename "$fw")" = "$n.framework" || { echo "unexpected layout: $bin"; exit 1; }
+          tar -C "$(dirname "$fw")" -czf "out/$n.framework.tar.gz" "$n.framework"
+        done
+        ls -l out
+
+    - uses: actions/upload-artifact@v4
+      with:
+        name: le-${{ matrix.name }}-arm64
+        path: out/*.tar.gz
+        retention-days: 3
+        if-no-files-found: error
