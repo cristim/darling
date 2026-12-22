@@ -23,6 +23,7 @@
 #import <AVFAudio/AVAudioMixerNode.h>
 #import <AVFAudio/AVAudioEnvironmentNode.h>
 #import <AVFAudio/AVAudioSourceNode.h>
+#import <AVFAudio/AVAudioPCMBuffer.h>
 #import "AVAudioNodeInternal.h"
 #import "AVFAudioStub.h"
 #include <Block.h>
@@ -40,7 +41,8 @@ enum {
 	AEBufferCount = 6,
 	AEBufferFrames = 1024,
 	AEWorkerTickMs = 10,
-	AEMaxGainNodes = 4
+	AEMaxGainNodes = 4,
+	AERateChunk = 4096
 };
 
 typedef struct AEConnection {
@@ -51,14 +53,25 @@ typedef struct AEConnection {
 	AVAudioFormat *format;
 } AEConnection;
 
+// Converts one source to the render rate. Only the items of snapshots hold references, so a
+// rebuild cannot dispose a converter that a render is using.
+typedef struct AERateConverter {
+	_Atomic uint32_t refcount;
+	AudioConverterRef converter;
+	AudioStreamBasicDescription input; // the source's format
+	double outputRate;
+	void *scratch; // AERateChunk frames of the input format, all channels
+} AERateConverter;
+
 typedef struct AESourceItem {
 	AVAudioSourceNode *node;
 	AVAudioNodeImpl *nodeImpl;
 	AVAudioFormat *format;
 	AVAudioSourceNodeRenderBlock renderBlock;
 	uint32_t channels;
-	BOOL interleaved;
+	BOOL interleaved; // interleaved and commonFormat describe what AEMix reads
 	AVAudioCommonFormat commonFormat;
+	AERateConverter *rate; // NULL for a source at the render rate
 	AVAudioNode *gainNodes[AEMaxGainNodes];
 	AVAudioNodeImpl *gainImpls[AEMaxGainNodes];
 	size_t gainCount;
@@ -96,6 +109,15 @@ typedef struct AVEngineImpl {
 	bool busy[AEBufferCount];
 	pthread_t worker;
 	AESnapshot *snapshot;
+
+	// Manual rendering. manualLock is recursive and is taken before engineLock. It serialises
+	// renderOffline, stop, reset, enable and disable, and guards rendering. engineLock guards the rest.
+	pthread_mutex_t manualLock;
+	bool manual;
+	bool rendering;
+	AVAudioFormat *manualFormat;
+	AVAudioFrameCount manualMax;
+	int64_t manualSampleTime;
 } AVEngineImpl;
 
 static AESnapshot *AESnapshotRetain(AESnapshot *snap)
@@ -103,6 +125,58 @@ static AESnapshot *AESnapshotRetain(AESnapshot *snap)
 	if (snap)
 		atomic_fetch_add_explicit(&snap->refcount, 1, memory_order_relaxed);
 	return snap;
+}
+
+static uint32_t AEBufferCountOf(const AudioStreamBasicDescription *asbd)
+{
+	return (asbd->mFormatFlags & kAudioFormatFlagIsNonInterleaved) ? asbd->mChannelsPerFrame : 1;
+}
+
+static void AERateRelease(AERateConverter *rate)
+{
+	if (!rate || atomic_fetch_sub_explicit(&rate->refcount, 1, memory_order_acq_rel) != 1)
+		return;
+	if (rate->converter)
+		AudioConverterDispose(rate->converter);
+	free(rate->scratch);
+	free(rate);
+}
+
+static AERateConverter *AERateCreate(const AudioStreamBasicDescription *input, double outputRate)
+{
+	AERateConverter *rate = calloc(1, sizeof(AERateConverter));
+	if (!rate)
+		return NULL;
+	atomic_init(&rate->refcount, 1);
+	rate->input = *input;
+	rate->outputRate = outputRate;
+	rate->scratch = malloc((size_t)AERateChunk * input->mBytesPerFrame * AEBufferCountOf(input));
+	AVAudioFormat *output = [[AVAudioFormat alloc] initStandardFormatWithSampleRate:outputRate
+		channels:input->mChannelsPerFrame];
+	if (!rate->scratch || !output || AudioConverterNew(input, output.streamDescription, &rate->converter) != noErr)
+	{
+		AERateRelease(rate);
+		rate = NULL;
+	}
+	[output release];
+	return rate;
+}
+
+// The converter of the same node in the previous snapshot, so that its filter state carries over.
+static AERateConverter *AERateReuse(const AESnapshot *previous, AVAudioNode *node,
+	const AudioStreamBasicDescription *input, double outputRate)
+{
+	for (size_t i = 0; previous && i < previous->count; i++)
+	{
+		const AESourceItem *item = &previous->items[i];
+		if (item->node == node && item->rate && item->rate->outputRate == outputRate
+				&& memcmp(&item->rate->input, input, sizeof(*input)) == 0)
+		{
+			atomic_fetch_add_explicit(&item->rate->refcount, 1, memory_order_relaxed);
+			return item->rate;
+		}
+	}
+	return NULL;
 }
 
 static void AESnapshotRelease(AESnapshot *snap)
@@ -118,6 +192,7 @@ static void AESnapshotRelease(AESnapshot *snap)
 				[item->gainNodes[g] release];
 			if (item->renderBlock)
 				Block_release(item->renderBlock);
+			AERateRelease(item->rate);
 			[item->format release];
 			[item->node release];
 		}
@@ -149,9 +224,69 @@ static float AEReadSample(const AudioBufferList *abl, BOOL interleaved, AVAudioC
 	return (float)((const int16_t *)ptr)[idx] * (1.0f / 32768.0f);
 }
 
-static void AEFillBuffer(AESnapshot *snap, AudioQueueBufferRef buf, uint32_t frames)
+// Asks the source for frames at its own rate. NO if it failed or has only silence.
+static bool AEPull(AESourceItem *item, uint32_t frames, AudioBufferList *abl)
 {
-	float *out = (float *)buf->mAudioData;
+	pthread_mutex_lock(&item->nodeImpl->lock);
+	int64_t sampleTime = item->nodeImpl->sampleTime;
+	item->nodeImpl->sampleTime = sampleTime + frames;
+	pthread_mutex_unlock(&item->nodeImpl->lock);
+
+	AudioTimeStamp ts = {};
+	ts.mSampleTime = (Float64)sampleTime;
+	ts.mHostTime = mach_absolute_time();
+	ts.mRateScalar = 1.0;
+	ts.mFlags = kAudioTimeStampSampleTimeValid | kAudioTimeStampHostTimeValid | kAudioTimeStampRateScalarValid;
+
+	BOOL isSilence = NO;
+	return item->renderBlock(&isSilence, &ts, frames, abl) == noErr && !isSilence;
+}
+
+// The converter's input. A source never ends, and zero frames would mean the end of the stream,
+// so silence and errors are delivered as zeros.
+static OSStatus AERateInput(AudioConverterRef converter, UInt32 *ioNumberDataPackets, AudioBufferList *ioData,
+	AudioStreamPacketDescription **outDataPacketDescription, void *userData)
+{
+	AESourceItem *item = userData;
+	const AudioStreamBasicDescription *input = &item->rate->input;
+	const uint32_t frames = *ioNumberDataPackets < AERateChunk ? *ioNumberDataPackets : AERateChunk;
+	const uint32_t buffers = AEBufferCountOf(input);
+	const UInt32 bytes = frames * input->mBytesPerFrame;
+	uint8_t *scratch = item->rate->scratch;
+
+	ioData->mNumberBuffers = buffers;
+	for (uint32_t c = 0; c < buffers; c++)
+	{
+		ioData->mBuffers[c].mNumberChannels = input->mChannelsPerFrame / buffers;
+		ioData->mBuffers[c].mDataByteSize = bytes;
+		ioData->mBuffers[c].mData = scratch + (size_t)c * bytes;
+	}
+	memset(scratch, 0, (size_t)buffers * bytes);
+
+	const bool sound = AEPull(item, frames, ioData);
+
+	// The block may have shortened a buffer or pointed it at memory of its own.
+	ioData->mNumberBuffers = buffers;
+	for (uint32_t c = 0; c < buffers; c++)
+	{
+		uint8_t *to = scratch + (size_t)c * bytes;
+		const void *from = ioData->mBuffers[c].mData;
+		UInt32 got = 0;
+		if (sound && from)
+			got = ioData->mBuffers[c].mDataByteSize < bytes ? ioData->mBuffers[c].mDataByteSize : bytes;
+		if (got && from != to)
+			memmove(to, from, got);
+		memset(to + got, 0, bytes - got);
+		ioData->mBuffers[c].mData = to;
+		ioData->mBuffers[c].mDataByteSize = bytes;
+	}
+	*ioNumberDataPackets = frames;
+	return noErr;
+}
+
+// Mixes at most AEBufferFrames frames into out, as interleaved stereo.
+static void AEMix(AESnapshot *snap, float *out, uint32_t frames)
+{
 	memset(out, 0, (size_t)frames * 2 * sizeof(float));
 
 	if (snap)
@@ -193,19 +328,13 @@ static void AEFillBuffer(AESnapshot *snap, AudioQueueBufferRef buf, uint32_t fra
 				}
 			}
 
-			pthread_mutex_lock(&item->nodeImpl->lock);
-			int64_t sampleTime = item->nodeImpl->sampleTime;
-			item->nodeImpl->sampleTime = sampleTime + frames;
-			pthread_mutex_unlock(&item->nodeImpl->lock);
-
-			AudioTimeStamp ts = {};
-			ts.mSampleTime = (Float64)sampleTime;
-			ts.mHostTime = mach_absolute_time();
-			ts.mRateScalar = 1.0;
-			ts.mFlags = kAudioTimeStampSampleTimeValid | kAudioTimeStampHostTimeValid | kAudioTimeStampRateScalarValid;
-
-			BOOL isSilence = NO;
-			if (item->renderBlock(&isSilence, &ts, frames, abl) != noErr || isSilence)
+			if (item->rate)
+			{
+				// The buffer sizes, set above, then say how much came out, also after a failure.
+				UInt32 packets = frames;
+				AudioConverterFillComplexBuffer(item->rate->converter, AERateInput, item, &packets, abl, NULL);
+			}
+			else if (!AEPull(item, frames, abl))
 				continue;
 
 			float gain = atomic_load_explicit(&item->nodeImpl->volume, memory_order_relaxed);
@@ -291,6 +420,11 @@ static void AEFillBuffer(AESnapshot *snap, AudioQueueBufferRef buf, uint32_t fra
 			}
 		}
 	}
+}
+
+static void AEFillBuffer(AESnapshot *snap, AudioQueueBufferRef buf, uint32_t frames)
+{
+	AEMix(snap, (float *)buf->mAudioData, frames);
 	buf->mAudioDataByteSize = frames * 2 * sizeof(float);
 }
 
@@ -362,7 +496,8 @@ static void *AEWorker(void *arg)
 	return NULL;
 }
 
-static AESnapshot *AEBuildSnapshot(AVEngineImpl *impl)
+// previous lends its converters; NULL starts them afresh.
+static AESnapshot *AEBuildSnapshot(AVEngineImpl *impl, double renderRate, const AESnapshot *previous)
 {
 	AESnapshot *snap = calloc(1, sizeof(AESnapshot));
 	if (!snap)
@@ -409,13 +544,32 @@ static AESnapshot *AEBuildSnapshot(AVEngineImpl *impl)
 		if (![n isKindOfClass:[AVAudioSourceNode class]])
 			continue;
 		AVAudioNodeImpl *nImpl = AVAudioNodeGetImpl(n);
-		AVAudioFormat *fmt = [n outputFormatForBus:0];
-		if (!nImpl || !nImpl->renderBlock || !fmt)
+		if (!nImpl || !nImpl->renderBlock)
+			continue;
+		// A block given its format keeps it; else the block renders in the connection's format.
+		AVAudioFormat *fmt = nImpl->blockFormat ? nImpl->blockFormat : [n outputFormatForBus:0];
+		if (!fmt)
 			continue;
 		const AVAudioCommonFormat cf = fmt.commonFormat;
 		const uint32_t ch = fmt.channelCount;
 		if ((cf != AVAudioPCMFormatFloat32 && cf != AVAudioPCMFormatInt16) || ch == 0 || ch > 8)
 			continue;
+
+		AERateConverter *rate = NULL;
+		if (fmt.sampleRate != renderRate)
+		{
+			rate = AERateReuse(previous, n, fmt.streamDescription, renderRate);
+			if (!rate)
+				rate = AERateCreate(fmt.streamDescription, renderRate);
+			if (!rate)
+			{
+				static dispatch_once_t once;
+				dispatch_once(&once, ^{
+					NSLog(@"AVAudioEngine: no sample rate converter for %@, the source is silent", fmt);
+				});
+				continue;
+			}
+		}
 
 		AESourceItem *item = &snap->items[snap->count++];
 		item->node = (AVAudioSourceNode *)[n retain];
@@ -423,8 +577,9 @@ static AESnapshot *AEBuildSnapshot(AVEngineImpl *impl)
 		item->format = [fmt retain];
 		item->renderBlock = Block_copy(nImpl->renderBlock);
 		item->channels = ch;
-		item->interleaved = fmt.interleaved;
-		item->commonFormat = cf;
+		item->rate = rate;
+		item->interleaved = rate ? NO : fmt.interleaved;
+		item->commonFormat = rate ? AVAudioPCMFormatFloat32 : cf;
 
 		AVAudioNode *cur = [downstream objectForKey:[NSValue valueWithPointer:n]];
 		while (cur && item->gainCount < AEMaxGainNodes)
@@ -498,11 +653,11 @@ static void AERemoveConnectionsMatching(AVEngineImpl *impl, AVAudioNode *node, B
 	impl->connCount = writeIdx;
 }
 
-static void AERefreshSnapshotLocked(AVEngineImpl *impl)
+static void AERefreshSnapshotLocked(AVEngineImpl *impl, const AESnapshot *previous)
 {
 	if (!impl->session)
 		return;
-	AESnapshot *next = AEBuildSnapshot(impl);
+	AESnapshot *next = AEBuildSnapshot(impl, impl->sampleRate, previous);
 	pthread_mutex_lock(&impl->renderLock);
 	AESnapshot *old = impl->snapshot;
 	impl->snapshot = next;
@@ -516,7 +671,7 @@ static void AEDisconnect(AVEngineImpl *impl, AVAudioNode *node, BOOL isInput, BO
 		return;
 	pthread_mutex_lock(&impl->engineLock);
 	AERemoveConnectionsMatching(impl, node, !isInput, isInput, matchBus, bus);
-	AERefreshSnapshotLocked(impl);
+	AERefreshSnapshotLocked(impl, impl->snapshot);
 	pthread_mutex_unlock(&impl->engineLock);
 }
 
@@ -557,18 +712,23 @@ static void AEConnectLocked(AVEngineImpl *impl, AVAudioEngine *engine, AVAudioNo
 
 	if (resolved)
 	{
-		if (![node1 isKindOfClass:[AVAudioSourceNode class]] || ![node1 outputFormatForBus:bus1])
-			AVAudioNodeSetFormat(node1, NO, bus1, resolved);
+		AVAudioNodeSetFormat(node1, NO, bus1, resolved);
 		AVAudioNodeSetFormat(node2, YES, bus2, resolved);
 	}
-	AVAudioNodeImpl *dstImpl = AVAudioNodeGetImpl(node2);
-	if (dstImpl)
-	{
-		pthread_mutex_lock(&dstImpl->lock);
-		if (bus2 >= dstImpl->nextInputBus)
-			dstImpl->nextInputBus = bus2 + 1;
-		pthread_mutex_unlock(&dstImpl->lock);
-	}
+}
+
+// GUESS: manual rendering errors are in NSOSStatusErrorDomain.
+static void AESetError(NSError **outError, OSStatus code)
+{
+	if (outError)
+		*outError = [NSError errorWithDomain:NSOSStatusErrorDomain code:code userInfo:nil];
+}
+
+static void AEResetTimelineLocked(AVEngineImpl *impl)
+{
+	impl->manualSampleTime = 0;
+	for (AVAudioNode *n in impl->nodes)
+		[n reset];
 }
 
 @implementation AVAudioEngine
@@ -588,6 +748,11 @@ static void AEConnectLocked(AVEngineImpl *impl, AVAudioEngine *engine, AVAudioNo
 	pthread_mutex_init(&impl->bufLock, NULL);
 	pthread_cond_init(&impl->bufCond, NULL);
 	pthread_cond_init(&impl->stopCond, NULL);
+	pthread_mutexattr_t recursive;
+	pthread_mutexattr_init(&recursive);
+	pthread_mutexattr_settype(&recursive, PTHREAD_MUTEX_RECURSIVE);
+	pthread_mutex_init(&impl->manualLock, &recursive);
+	pthread_mutexattr_destroy(&recursive);
 	impl->nodes = [[NSMutableSet alloc] init];
 	impl->sampleRate = 48000.0;
 	_impl = impl;
@@ -623,6 +788,7 @@ static void AEConnectLocked(AVEngineImpl *impl, AVAudioEngine *engine, AVAudioNo
 		[impl->mainMixerNode release];
 		[impl->inputNode release];
 		[impl->outputNode release];
+		[impl->manualFormat release];
 		pthread_mutex_unlock(&impl->engineLock);
 
 		pthread_cond_destroy(&impl->stopCond);
@@ -630,6 +796,7 @@ static void AEConnectLocked(AVEngineImpl *impl, AVAudioEngine *engine, AVAudioNo
 		pthread_mutex_destroy(&impl->bufLock);
 		pthread_mutex_destroy(&impl->renderLock);
 		pthread_mutex_destroy(&impl->engineLock);
+		pthread_mutex_destroy(&impl->manualLock);
 		free(impl);
 	}
 	[super dealloc];
@@ -667,7 +834,9 @@ static void AEConnectLocked(AVEngineImpl *impl, AVAudioEngine *engine, AVAudioNo
 		impl->mainMixerNode = [[AVAudioMixerNode alloc] init];
 		AEAttachLocked(impl, self, impl->mainMixerNode);
 		AVAudioOutputNode *outNode = AEOutputNodeLocked(impl, self);
-		AEConnectLocked(impl, self, impl->mainMixerNode, outNode, 0, 0, nil, YES);
+		// GUESS: in manual rendering mode the default connection has the render format's sample rate.
+		AVAudioFormat *format = impl->manual ? AVAudioDefaultStereoFormat(impl->manualFormat.sampleRate) : nil;
+		AEConnectLocked(impl, self, impl->mainMixerNode, outNode, 0, 0, format, YES);
 	}
 	AVAudioMixerNode *node = impl->mainMixerNode;
 	pthread_mutex_unlock(&impl->engineLock);
@@ -722,14 +891,17 @@ static void AEConnectLocked(AVEngineImpl *impl, AVAudioEngine *engine, AVAudioNo
 		}
 		AERemoveConnectionsMatching(impl, node, YES, YES, NO, 0);
 		[impl->nodes removeObject:node];
-		AERefreshSnapshotLocked(impl);
+		AERefreshSnapshotLocked(impl, impl->snapshot);
 	}
 	pthread_mutex_unlock(&impl->engineLock);
 }
 
 - (void)connect:(AVAudioNode *)node1 to:(AVAudioNode *)node2 format:(AVAudioFormat *)format
 {
-	[self connect:node1 to:node2 fromBus:0 toBus:0 format:format];
+	AVAudioNodeBus bus2 = 0;
+	if ([node2 isKindOfClass:[AVAudioMixerNode class]] || [node2 isKindOfClass:[AVAudioEnvironmentNode class]])
+		bus2 = [(id)node2 nextAvailableInputBus];
+	[self connect:node1 to:node2 fromBus:0 toBus:bus2 format:format];
 }
 
 - (void)connect:(AVAudioNode *)node1 to:(AVAudioNode *)node2 fromBus:(AVAudioNodeBus)bus1 toBus:(AVAudioNodeBus)bus2 format:(AVAudioFormat *)format
@@ -737,8 +909,27 @@ static void AEConnectLocked(AVEngineImpl *impl, AVAudioEngine *engine, AVAudioNo
 	AVEngineImpl *impl = (AVEngineImpl *)_impl;
 	pthread_mutex_lock(&impl->engineLock);
 	AEConnectLocked(impl, self, node1, node2, bus1, bus2, format, YES);
-	AERefreshSnapshotLocked(impl);
+	AERefreshSnapshotLocked(impl, impl->snapshot);
 	pthread_mutex_unlock(&impl->engineLock);
+}
+
+- (AVAudioNodeBus)_freeInputBusOfNode:(AVAudioNode *)node
+{
+	AVEngineImpl *impl = (AVEngineImpl *)_impl;
+	pthread_mutex_lock(&impl->engineLock);
+	AVAudioNodeBus bus = 0;
+	for (size_t i = 0; i < impl->connCount;)
+	{
+		if (impl->connections[i].dst == node && impl->connections[i].dstBus == bus)
+		{
+			bus++;
+			i = 0;
+		}
+		else
+			i++;
+	}
+	pthread_mutex_unlock(&impl->engineLock);
+	return bus;
 }
 
 - (void)disconnectNodeInput:(AVAudioNode *)node
@@ -766,7 +957,9 @@ static void AEConnectLocked(AVEngineImpl *impl, AVAudioEngine *engine, AVAudioNo
 	AVEngineImpl *impl = (AVEngineImpl *)_impl;
 	pthread_mutex_lock(&impl->engineLock);
 	AVAudioOutputNode *outNode = AEOutputNodeLocked(impl, self);
-	impl->sampleRate = AVAudioOutputNodeSampleRate(outNode);
+	// A session renders at the rate it was started with, and manual mode at its format's rate.
+	if (!impl->session && !impl->manual)
+		impl->sampleRate = AVAudioOutputNodeSampleRate(outNode);
 	pthread_mutex_unlock(&impl->engineLock);
 }
 
@@ -783,7 +976,8 @@ static void AEConnectLocked(AVEngineImpl *impl, AVAudioEngine *engine, AVAudioNo
 	}
 	if (impl->session)
 	{
-		const OSStatus err = AudioQueueStart(impl->queue, NULL);
+		// A manual rendering session has no queue.
+		const OSStatus err = impl->queue ? AudioQueueStart(impl->queue, NULL) : noErr;
 		if (err == noErr)
 			impl->running = YES;
 		else if (outError)
@@ -791,10 +985,20 @@ static void AEConnectLocked(AVEngineImpl *impl, AVAudioEngine *engine, AVAudioNo
 		pthread_mutex_unlock(&impl->engineLock);
 		return err == noErr;
 	}
+	if (impl->manual)
+	{
+		// GUESS: the manual timeline and the nodes' sample times continue after stop and start.
+		impl->sampleRate = impl->manualFormat.sampleRate;
+		impl->session = true;
+		impl->running = YES;
+		AERefreshSnapshotLocked(impl, NULL);
+		pthread_mutex_unlock(&impl->engineLock);
+		return YES;
+	}
 
 	AVAudioOutputNode *outNode = AEOutputNodeLocked(impl, self);
 	const double sr = AVAudioOutputNodeSampleRate(outNode);
-	AESnapshot *snap = AEBuildSnapshot(impl);
+	AESnapshot *snap = AEBuildSnapshot(impl, sr, NULL);
 
 	AudioStreamBasicDescription qfmt = {};
 	qfmt.mSampleRate = sr;
@@ -885,7 +1089,8 @@ fail:
 	pthread_mutex_lock(&impl->engineLock);
 	if (impl->session && impl->running)
 	{
-		AudioQueuePause(impl->queue);
+		if (impl->queue)
+			AudioQueuePause(impl->queue);
 		impl->running = NO;
 	}
 	pthread_mutex_unlock(&impl->engineLock);
@@ -896,6 +1101,8 @@ fail:
 	AVEngineImpl *impl = (AVEngineImpl *)_impl;
 	if (!impl)
 		return;
+	// Waits for a render on another thread; a source block of the render may call this.
+	pthread_mutex_lock(&impl->manualLock);
 	pthread_mutex_lock(&impl->engineLock);
 	while (impl->stopping)
 		pthread_cond_wait(&impl->stopCond, &impl->engineLock);
@@ -903,6 +1110,7 @@ fail:
 	if (!impl->session)
 	{
 		pthread_mutex_unlock(&impl->engineLock);
+		pthread_mutex_unlock(&impl->manualLock);
 		return;
 	}
 	impl->stopping = true;
@@ -939,16 +1147,208 @@ fail:
 	impl->stopping = false;
 	pthread_cond_broadcast(&impl->stopCond);
 	pthread_mutex_unlock(&impl->engineLock);
+	pthread_mutex_unlock(&impl->manualLock);
 }
 
 - (void)reset
 {
-	[self stop];
+	AVEngineImpl *impl = (AVEngineImpl *)_impl;
+	pthread_mutex_lock(&impl->manualLock);
+	// In manual rendering mode the engine keeps running and its timeline goes back to 0.
+	if (![self isInManualRenderingMode])
+		[self stop];
+	pthread_mutex_lock(&impl->engineLock);
+	AEResetTimelineLocked(impl);
+	AERefreshSnapshotLocked(impl, NULL);
+	pthread_mutex_unlock(&impl->engineLock);
+	pthread_mutex_unlock(&impl->manualLock);
+}
+
+- (BOOL)enableManualRenderingMode:(AVAudioEngineManualRenderingMode)mode format:(AVAudioFormat *)pcmFormat
+	maximumFrameCount:(AVAudioFrameCount)maximumFrameCount error:(NSError **)outError
+{
+	AVEngineImpl *impl = (AVEngineImpl *)_impl;
+	pthread_mutex_lock(&impl->manualLock);
+	pthread_mutex_lock(&impl->engineLock);
+	OSStatus err = noErr;
+	if (impl->session)
+		err = AVAudioEngineManualRenderingErrorInitialized;
+	// GUESS: realtime mode is refused this way; it needs manualRenderingBlock, which is not implemented.
+	else if (mode != AVAudioEngineManualRenderingModeOffline)
+		err = AVAudioEngineManualRenderingErrorInvalidMode;
+	// GUESS: the codes for a format or a frame count that is not taken. The mixer only makes float32 stereo.
+	else if (pcmFormat.commonFormat != AVAudioPCMFormatFloat32 || pcmFormat.channelCount != 2)
+		err = kAudioUnitErr_FormatNotSupported;
+	else if (maximumFrameCount == 0)
+		err = kAudio_ParamError;
+	else
+	{
+		[pcmFormat retain];
+		[impl->manualFormat release];
+		impl->manualFormat = pcmFormat;
+		impl->manualMax = maximumFrameCount;
+		impl->manual = true;
+		AVAudioOutputNode *outNode = AEOutputNodeLocked(impl, self);
+		AVAudioNodeSetFormat(outNode, YES, 0, pcmFormat);
+		AVAudioNodeSetFormat(outNode, NO, 0, pcmFormat);
+		AEResetTimelineLocked(impl);
+	}
+	pthread_mutex_unlock(&impl->engineLock);
+	pthread_mutex_unlock(&impl->manualLock);
+	if (err != noErr)
+		AESetError(outError, err);
+	return err == noErr;
+}
+
+- (void)disableManualRenderingMode
+{
+	AVEngineImpl *impl = (AVEngineImpl *)_impl;
+	pthread_mutex_lock(&impl->manualLock);
+	if ([self isInManualRenderingMode])
+	{
+		pthread_mutex_lock(&impl->engineLock);
+		// A manual session has no queue and no worker. Ending it here leaves no gap for a start on another thread.
+		impl->running = NO;
+		impl->session = false;
+		pthread_mutex_lock(&impl->renderLock);
+		AESnapshot *snap = impl->snapshot;
+		impl->snapshot = NULL;
+		pthread_mutex_unlock(&impl->renderLock);
+		impl->manual = false;
+		[impl->manualFormat release];
+		impl->manualFormat = nil;
+		impl->manualMax = 0;
+		AVAudioFormat *deviceFormat = AVAudioDefaultStereoFormat(48000.0);
+		AVAudioNodeSetFormat(impl->outputNode, YES, 0, deviceFormat);
+		AVAudioNodeSetFormat(impl->outputNode, NO, 0, deviceFormat);
+		AEResetTimelineLocked(impl);
+		pthread_mutex_unlock(&impl->engineLock);
+		AESnapshotRelease(snap);
+	}
+	pthread_mutex_unlock(&impl->manualLock);
+}
+
+- (AVAudioEngineManualRenderingStatus)renderOffline:(AVAudioFrameCount)numberOfFrames
+	toBuffer:(AVAudioPCMBuffer *)buffer error:(NSError **)outError
+{
+	AVEngineImpl *impl = (AVEngineImpl *)_impl;
+	pthread_mutex_lock(&impl->manualLock);
+	// The lock is recursive: rendering is only seen set by a source block of the render in progress.
+	// GUESS: such a call is answered with CannotDoInCurrentContext.
+	if (impl->rendering)
+	{
+		buffer.frameLength = 0;
+		pthread_mutex_unlock(&impl->manualLock);
+		return AVAudioEngineManualRenderingStatusCannotDoInCurrentContext;
+	}
+
+	pthread_mutex_lock(&impl->engineLock);
+	OSStatus err = noErr;
+	AVAudioFormat *format = buffer.format;
+	AESnapshot *snap = NULL;
+	if (!impl->manual)
+		err = AVAudioEngineManualRenderingErrorInvalidMode;
+	else if (!impl->running)
+		err = AVAudioEngineManualRenderingErrorNotRunning;
+	// GUESS: the codes for a buffer of another format or too small, and for too many frames.
+	else if (format.commonFormat != impl->manualFormat.commonFormat
+			|| format.sampleRate != impl->manualFormat.sampleRate
+			|| format.channelCount != impl->manualFormat.channelCount
+			|| format.interleaved != impl->manualFormat.interleaved)
+		err = kAudioUnitErr_FormatNotSupported;
+	else if (numberOfFrames > impl->manualMax)
+		err = kAudioUnitErr_TooManyFramesToProcess;
+	else if (numberOfFrames > buffer.frameCapacity)
+		err = kAudio_ParamError;
+	else
+	{
+		pthread_mutex_lock(&impl->renderLock);
+		snap = AESnapshotRetain(impl->snapshot);
+		pthread_mutex_unlock(&impl->renderLock);
+	}
+	// Source blocks run without engineLock: they may call back into the engine.
+	pthread_mutex_unlock(&impl->engineLock);
+
+	if (err != noErr)
+	{
+		buffer.frameLength = 0;
+		pthread_mutex_unlock(&impl->manualLock);
+		AESetError(outError, err);
+		return AVAudioEngineManualRenderingStatusError;
+	}
+
+	impl->rendering = true;
+	float *const *channels = buffer.floatChannelData;
+	const NSUInteger stride = buffer.stride;
+	float mix[AEBufferFrames * 2];
+	for (AVAudioFrameCount done = 0; done < numberOfFrames;)
+	{
+		const AVAudioFrameCount left = numberOfFrames - done;
+		const uint32_t chunk = left < AEBufferFrames ? left : AEBufferFrames;
+		AEMix(snap, mix, chunk);
+		for (uint32_t f = 0; f < chunk; f++)
+		{
+			channels[0][(done + f) * stride] = mix[f * 2 + 0];
+			channels[1][(done + f) * stride] = mix[f * 2 + 1];
+		}
+		done += chunk;
+	}
+	impl->rendering = false;
+	AESnapshotRelease(snap);
+
+	pthread_mutex_lock(&impl->engineLock);
+	// A source block may have left manual rendering mode.
+	if (impl->manual)
+		impl->manualSampleTime += numberOfFrames;
+	pthread_mutex_unlock(&impl->engineLock);
+	buffer.frameLength = numberOfFrames;
+	pthread_mutex_unlock(&impl->manualLock);
+	return AVAudioEngineManualRenderingStatusSuccess;
+}
+
+- (BOOL)isInManualRenderingMode
+{
 	AVEngineImpl *impl = (AVEngineImpl *)_impl;
 	pthread_mutex_lock(&impl->engineLock);
-	for (AVAudioNode *n in impl->nodes)
-		[n reset];
+	const BOOL manual = impl->manual;
 	pthread_mutex_unlock(&impl->engineLock);
+	return manual;
+}
+
+// GUESS: outside manual rendering mode too the answer is Offline, the only mode there is.
+- (AVAudioEngineManualRenderingMode)manualRenderingMode
+{
+	return AVAudioEngineManualRenderingModeOffline;
+}
+
+- (AVAudioFormat *)manualRenderingFormat
+{
+	AVEngineImpl *impl = (AVEngineImpl *)_impl;
+	pthread_mutex_lock(&impl->engineLock);
+	AVAudioFormat *format = [impl->manualFormat retain];
+	pthread_mutex_unlock(&impl->engineLock);
+	// Outside manual rendering mode: a format with no rate and no channels.
+	if (!format)
+		format = [[AVAudioFormat alloc] init];
+	return [format autorelease];
+}
+
+- (AVAudioFrameCount)manualRenderingMaximumFrameCount
+{
+	AVEngineImpl *impl = (AVEngineImpl *)_impl;
+	pthread_mutex_lock(&impl->engineLock);
+	const AVAudioFrameCount frames = impl->manualMax;
+	pthread_mutex_unlock(&impl->engineLock);
+	return frames;
+}
+
+- (AVAudioFramePosition)manualRenderingSampleTime
+{
+	AVEngineImpl *impl = (AVEngineImpl *)_impl;
+	pthread_mutex_lock(&impl->engineLock);
+	const AVAudioFramePosition time = impl->manualSampleTime;
+	pthread_mutex_unlock(&impl->engineLock);
+	return time;
 }
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
