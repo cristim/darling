@@ -38,6 +38,16 @@ jobs:
       run: |
         git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
         git submodule update --init --recursive --depth 1 --jobs 8
+        # CoreTransferable needs newer Foundation headers than Darling pins: take the current masters of these three.
+        while read -r name commit; do
+          git -C "src/external/$name" fetch --depth 1 "https://github.com/darlinghq/darling-$name.git" "$commit"
+          git -C "src/external/$name" checkout --detach "$commit"
+          git -C "src/external/$name" submodule update --init --recursive --depth 1
+        done <<'PINS'
+        foundation 9c07aa1ddf67716cf7d516f69f26860c6eb34607
+        corefoundation 699d4b7d02bd9d68f86c4359609db58e679d6477
+        cocotron b48913e46528efa3c4368f90f23f2cb7f86acd70
+        PINS
         # The commit is only in the fork: fetch it without the rewrite above.
         GIT_CONFIG_GLOBAL=/dev/null git -C src/external/swift fetch --depth 1 https://github.com/cristim/darling-swift.git ${{ matrix.swift }}
         git -C src/external/swift checkout --detach ${{ matrix.swift }}
