@@ -11,6 +11,7 @@
 Sources are written by emit.py.
 """
 import argparse
+import collections
 import glob
 import json
 import math
@@ -24,7 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import classify  # noqa: E402
 import swiftkind  # noqa: E402
 import tbd  # noqa: E402
-from emit import generate, presence_source, target_name  # noqa: E402
+from emit import CLASS_PREFIX, generate, presence_source, target_name  # noqa: E402
 from tbd import Fail  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -40,8 +41,9 @@ FRAMEWORK_RE = re.compile(r"^/System/Library/(Private)?Frameworks/(?:(\w+)\.fram
 DYLIB_RE = re.compile(r"^(/usr/lib)/(lib[\w.+-]+)\.dylib$")
 # NSProxy is excluded: Darling's NSProxy methodSignatureForSelector: raises, which the class macro's [super ...] hits.
 SUPERCLASSES = ("NSObject",)
+# The 64-bit slices Darling builds (DARLING_SUPPORTED_ARCHS in cmake/architecture.cmake has no arm64e).
+SLICES = {"x86_64", "arm64"}
 PROBE_KINDS = ("data-ro", "data-rw", "exec-mapped", "class", "missing", "no-region", "thread-local")
-CLASS_PREFIX = "_OBJC_CLASS_$_"
 # --values kind letter (also the json line tag) -> classify kind
 VALUE_KINDS = {"n": "vnum", "v": "vstr", "s": "string"}
 
@@ -129,6 +131,17 @@ def swift_argspecs(names, prior):
     return [[n, swiftkind.argspec(d)] for n, d in zip(names, lines)]
 
 
+def entry_slice(path, entry, targets):
+    """None for an exports entry on every slice, else the one slice that has it. Only macos targets count; arm64e is
+    not built, so it must go with arm64."""
+    archs = {t[:-len("-macos")] for t in entry["targets"] if t.endswith("-macos")}
+    have = archs & SLICES
+    arm64e_differs = "arm64e-macos" in targets and ("arm64" in archs) != ("arm64e" in archs)
+    if not have or arm64e_differs or set(entry["targets"]) - set(targets):
+        raise Fail("%s: an entry limited to targets %s is not handled yet" % (path, entry["targets"]))
+    return None if have == SLICES else have.pop()
+
+
 def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
     docs = tbd.parse(open(tbd_path).read())
     if len(docs) != 1:
@@ -165,7 +178,7 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
         probe = {"state": state, "header": header}
         judged = state == "complete"
         by_name = {r["tbd_name"]: r for r in rows}
-    targets = doc["targets"]
+    arch = {}  # full .tbd name of a symbol or class -> the only slice that has it
     kinds = {"func": [], "ptr": [], "string": [], "vnum": [], "vstr": [], "blob": []}
     weak, reexported, doubtful, classes, ivars, ld_dropped = [], [], [], [], {}, 0
     listed = {"missing": [], "no-region": [], "not-judged": []}
@@ -176,8 +189,9 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
             for key in ("thread-local-symbols", "objc-eh-types"):
                 if entry.get(key):
                     raise Fail("%s: %s is not handled yet" % (tbd_path, key))
-            if entry["targets"] != targets:
-                raise Fail("%s: an entry limited to targets %s; per-arch symbols are not handled yet" % (tbd_path, entry["targets"]))
+            only = entry_slice(tbd_path, entry, doc["targets"])
+            if only and entry.get("objc-ivars"):
+                raise Fail("%s: objc-ivars limited to %s are not handled yet" % (tbd_path, only))
             for sym in entry.get("symbols", []) + entry.get("weak-symbols", []):
                 if sym.startswith("$ld$"):
                     ld_dropped += 1
@@ -195,6 +209,8 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
                 elif judged:
                     listed["not-judged"].append(sym)
                 kinds[kind].append(sym)
+                if only:
+                    arch[sym] = only
                 if sym in entry.get("weak-symbols", []):
                     weak.append(sym)
                 if section == "reexports":
@@ -202,9 +218,18 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
                 if dbt:
                     doubtful.append(sym)
             classes += entry.get("objc-classes", [])
+            if only:
+                arch.update({CLASS_PREFIX + c: only for c in entry.get("objc-classes", [])})
             for iv in entry.get("objc-ivars", []):
                 c, _, v = iv.partition(".")
                 ivars.setdefault(c, []).append(v)
+    seen = collections.Counter([s for names in kinds.values() for s in names] + [CLASS_PREFIX + c for c in classes])
+    twice = sorted(s for s in arch if seen[s] > 1)
+    if twice:
+        raise Fail("%s: %s is listed twice and limited to one architecture" % (tbd_path, twice[0]))
+    limited = sorted(c for c in ivars if CLASS_PREFIX + c in arch)
+    if limited:
+        raise Fail("%s: ivars of a class limited to one architecture are not handled yet: %s" % (tbd_path, limited))
     own = set(classes)
     if set(ivars) - own:
         raise Fail("%s: ivars of classes not listed: %s" % (tbd_path, sorted(set(ivars) - own)))
@@ -256,7 +281,8 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
         "zero_blobs": sorted(kinds["blob"]),
         "swift_argspecs": swift_argspecs(swift, prior["swift_argspecs"] if prior else []),
         "weak": sorted(weak), "reexported": sorted(reexported), "doubtful": sorted(doubtful),
-        "probe": probe, "classes": class_rows, "values": {s: [v, src] for s, (_, v, src) in values.items()},
+        "probe": probe, "classes": class_rows, "arch_only": sorted([s, a] for s, a in arch.items()),
+        "values": {s: [v, src] for s, (_, v, src) in values.items()},
     }
 
 
@@ -269,7 +295,8 @@ TARGET_RE = re.compile(r"\b(?:add_darling_static_library|add_darling_library|add
 LINES = (("f", "functions", "name"), ("p", "pointers", "name"), ("s", "strings", "name"),
          ("n", "version_numbers", "name"), ("v", "version_strings", "name"), ("z", "zero_blobs", "name"),
          ("w", "weak", "name"),
-         ("r", "reexported", "name"), ("d", "doubtful", "name"), ("a", "swift_argspecs", "pair"), ("c", "classes", "class"))
+         ("r", "reexported", "name"), ("d", "doubtful", "name"), ("a", "swift_argspecs", "pair"), ("c", "classes", "class"),
+         ("o", "arch_only", "pair"))
 
 
 def dump_json(j):
