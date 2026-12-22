@@ -1,7 +1,7 @@
 name: SwiftUI guest proof
 
-# Runs the programs that a "SwiftUI integration proof" run compiled, in a Darling guest (newest nightly) on a virtual display.
-# The file build-run names that run.
+# Compiles programs/ against the SwiftUI of a "SwiftUI integration proof" run (its id is in build-run), and runs the cases of
+# cases.txt in a Darling guest (newest nightly) on a virtual display.
 
 on:
   push:
@@ -16,7 +16,32 @@ defaults:
     shell: bash
 
 jobs:
+  compile:
+    name: Compile the programs
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - id: run
+      run: echo "id=$(cat build-run)" >> "$GITHUB_OUTPUT"
+    - uses: actions/download-artifact@v4
+      with:
+        name: kit
+        run-id: ${{ steps.run.outputs.id }}
+        github-token: ${{ github.token }}
+    - run: tar --zstd -xf kit.tar.zst
+    - run: bash compile.sh
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: programs
+        retention-days: 7
+        path: objects/
+
   guest:
+    needs: compile
     name: SwiftUI programs in a guest, arm64
     runs-on: ubuntu-24.04-arm
     container:
@@ -38,9 +63,14 @@ jobs:
         persist-credentials: false
     - uses: actions/download-artifact@v4
       with:
+        name: swiftui
         run-id: ${{ steps.run.outputs.id }}
         github-token: ${{ github.token }}
-        path: in
+        path: in/swiftui
+    - uses: actions/download-artifact@v4
+      with:
+        name: programs
+        path: in/programs
     - name: Install the nightly
       run: |
         mkdir build; : > build/sonames
