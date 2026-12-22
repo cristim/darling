@@ -1833,3 +1833,61 @@ STUBGEN_CLASS_IMPL(_DKSyncUpCloudKitKnowledgeStorage)
 STUBGEN_CLASS_IMPL(_DKSyncUrgencyTracker)
 @interface _DKSyncWindow : NSObject {
 }
+@end
+STUBGEN_CLASS_IMPL(_DKSyncWindow)
+@interface _DKSyncedFeatures : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKSyncedFeatures)
+@interface _DKSystemEventStreams : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKSystemEventStreams)
+@interface _DKThrottledActivity : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKThrottledActivity)
+@interface _DKTimerMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKTimerMetadataKey)
+@interface _DKTitleIdentifier : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKTitleIdentifier)
+@interface _DKTombstoneMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKTombstoneMetadataKey)
+@interface _DKTombstoneNotifier : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKTombstoneNotifier)
+@interface _DKTombstonePolicy : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKTombstonePolicy)
+@interface _DKTombstoneRequirement : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKTombstoneRequirement)
+@interface _DKTopicIdentifier : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKTopicIdentifier)
+@interface _DKTristateCategory : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKTristateCategory)
+@interface _DKUIOrientationCategory : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKUIOrientationCategory)
+@interface _DKUUIDIdentifier : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKUUIDIdentifier)
+@interface _DKXPCKnowledgeStore : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKXPCKnowledgeStore)
