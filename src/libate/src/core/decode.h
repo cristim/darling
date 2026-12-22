@@ -4,6 +4,8 @@
 #define DARLING_LIBATE_DECODE_H
 
 #include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
 
 #include "AppleTextureEncoder.h"
 #include "encoder.h"
@@ -15,5 +17,12 @@
  * texels of such blocks hold the error colour and everything else is still written. */
 at_error_t ate_decode_astc(const struct ate_config *cfg, const at_block_buffer_t *src,
     const at_texel_region_t *dest, bool flip, bool srgb);
+
+/* One 4x4 block of BC2 (16 bytes), BC4 signed (8 bytes) or BC5 signed (16 bytes) as float RGBA, rows
+ * `stride` floats apart. BC4s gives (R, 0, 0, 1) and BC5s (R, G, 0, 1) with R and G in [-1, 1]; these
+ * blocks have no illegal encoding, so there is no status. */
+void ate_decode_bc2_block(const uint8_t blk[16], float *out, size_t stride);
+void ate_decode_bc4s_block(const uint8_t blk[8], float *out, size_t stride);
+void ate_decode_bc5s_block(const uint8_t blk[16], float *out, size_t stride);
 
 #endif

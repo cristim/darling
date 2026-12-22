@@ -32,3 +32,8 @@ target_include_directories(test_decode_astc PRIVATE ${LIBATE_DIR}/include ${LIBA
 target_compile_options(test_decode_astc PRIVATE -std=c11 -Wall -Wextra -Wpedantic)
 target_link_libraries(test_decode_astc dtc_host m)
 add_test(NAME libate_decode_astc COMMAND test_decode_astc ${LIBATE_DIR}/../libtexturecodec/tests)
+
+add_executable(test_decode_bc_extra test_decode_bc_extra.c ${LIBATE_DIR}/src/core/decode_bc_extra.c)
+target_include_directories(test_decode_bc_extra PRIVATE ${LIBATE_DIR}/include ${LIBATE_DIR}/src)
+target_compile_options(test_decode_bc_extra PRIVATE -std=c11 -Wall -Wextra -Wpedantic)
+add_test(NAME libate_decode_bc_extra COMMAND test_decode_bc_extra)
