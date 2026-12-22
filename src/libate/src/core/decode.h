@@ -25,4 +25,15 @@ void ate_decode_bc2_block(const uint8_t blk[16], float *out, size_t stride);
 void ate_decode_bc4s_block(const uint8_t blk[8], float *out, size_t stride);
 void ate_decode_bc5s_block(const uint8_t blk[16], float *out, size_t stride);
 
+enum ate_bc6_status {
+	ATE_BC6_OK,
+	ATE_BC6_RESERVED,   /* mode 19, 23, 27 or 31: the texels hold (0, 0, 0, 1) */
+	ATE_BC6_TWO_REGION, /* modes 0, 1 and x*4+2: not decoded yet (T7b), out untouched */
+};
+
+/* One 4x4 block of BC6H (16 bytes) as half-float RGBA bit patterns, rows `stride` uint16_t apart;
+ * alpha is 1.0. is_signed selects BC6H (signed) over BC6U (unsigned). Wired into decompress in T7c. */
+enum ate_bc6_status ate_decode_bc6_block(const uint8_t blk[16], bool is_signed, uint16_t *out,
+    size_t stride);
+
 #endif

@@ -11,6 +11,7 @@ add_darling_library(ate SHARED
 	src/api.c
 	src/object.m
 	src/core/decode_astc.c
+	src/core/decode_bc6.c
 	src/core/decode_bc_extra.c
 	src/core/encoder.c
 	src/core/formats.c
