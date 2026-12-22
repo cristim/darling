@@ -1,0 +1,167 @@
+name: Proof of the WebKit link root change
+# Not for merging. Builds the packages with and without darling-webkit's ci/link-root-without-swift, from one commit
+# and one compiler cache, and compares them.
+on: push
+permissions:
+  contents: read
+env:
+  WEBKIT_FIX: 431675ccd1d80524feef230d0ddfeb05b9d062d0
+  DEB_DATE: "20261222"
+jobs:
+  build:
+    name: Build (${{ matrix.variant }})
+    strategy:
+      matrix:
+        variant: [seed]
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Checkout submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${GITHUB_REPOSITORY_OWNER}/"
+        git submodule update --init --recursive --depth 1 --jobs 8
+        git config --global --remove-section url."https://github.com/darlinghq/"
+    - name: Use the changed WebKit
+      if: matrix.variant == 'change'
+      run: |
+        git -C src/external/WebKit fetch --depth 1 "https://github.com/${GITHUB_REPOSITORY_OWNER}/darling-webkit.git" "$WEBKIT_FIX"
+        git -C src/external/WebKit checkout --detach "$WEBKIT_FIX"
+        git -C src/external/WebKit show --stat
+    - id: lfs
+      run: |
+        echo "icu=$(git rev-parse HEAD:src/external/icu)" >> "$GITHUB_OUTPUT"
+        echo "swift=$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v4
+      with:
+        path: |
+          .git/modules/src/external/icu/lfs
+          .git/modules/src/external/swift/lfs
+        key: lfs-${{ steps.lfs.outputs.icu }}-${{ steps.lfs.outputs.swift }}
+    - run: |
+        git -C src/external/icu lfs pull
+        git -C src/external/swift lfs pull
+    - name: Install dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install devscripts equivs debhelper ccache
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet
+        sudo tee /etc/ccache.conf > /dev/null <<EOF
+        cache_dir = ${HOME}/.ccache
+        max_size = 10G
+        compiler_check = content
+        sloppiness = time_macros,include_file_mtime,include_file_ctime
+        EOF
+    - uses: actions/cache/restore@v4
+      with:
+        path: ~/.ccache
+        key: proof-ccache-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: proof-ccache-
+        fail-on-cache-miss: ${{ matrix.variant != 'seed' }}
+    - name: Build DEBs
+      timeout-minutes: 320
+      run: |
+        ccache --zero-stats
+        ./tools/debian/make-deb
+    - if: always()
+      run: ccache --show-stats --verbose
+    - if: always() && matrix.variant == 'seed'
+      uses: actions/cache/save@v4
+      with:
+        path: ~/.ccache
+        key: proof-ccache-${{ github.run_id }}-${{ github.run_attempt }}
+    - run: mkdir dist && mv ../*.deb dist
+    - uses: actions/upload-artifact@v4
+      with:
+        name: debs-${{ matrix.variant }}
+        path: dist/
+        retention-days: 14
+  warm:
+    name: Build (${{ matrix.variant }})
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [base, change]
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - name: Checkout submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${GITHUB_REPOSITORY_OWNER}/"
+        git submodule update --init --recursive --depth 1 --jobs 8
+        git config --global --remove-section url."https://github.com/darlinghq/"
+    - name: Use the changed WebKit
+      if: matrix.variant == 'change'
+      run: |
+        git -C src/external/WebKit fetch --depth 1 "https://github.com/${GITHUB_REPOSITORY_OWNER}/darling-webkit.git" "$WEBKIT_FIX"
+        git -C src/external/WebKit checkout --detach "$WEBKIT_FIX"
+        git -C src/external/WebKit show --stat
+    - id: lfs
+      run: |
+        echo "icu=$(git rev-parse HEAD:src/external/icu)" >> "$GITHUB_OUTPUT"
+        echo "swift=$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v4
+      with:
+        path: |
+          .git/modules/src/external/icu/lfs
+          .git/modules/src/external/swift/lfs
+        key: lfs-${{ steps.lfs.outputs.icu }}-${{ steps.lfs.outputs.swift }}
+    - run: |
+        git -C src/external/icu lfs pull
+        git -C src/external/swift lfs pull
+    - name: Install dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install devscripts equivs debhelper ccache
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet
+        sudo tee /etc/ccache.conf > /dev/null <<EOF
+        cache_dir = ${HOME}/.ccache
+        max_size = 10G
+        compiler_check = content
+        sloppiness = time_macros,include_file_mtime,include_file_ctime
+        EOF
+    - uses: actions/cache/restore@v4
+      with:
+        path: ~/.ccache
+        key: proof-ccache-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: proof-ccache-
+        fail-on-cache-miss: ${{ matrix.variant != 'seed' }}
+    - name: Build DEBs
+      timeout-minutes: 320
+      run: |
+        ccache --zero-stats
+        ./tools/debian/make-deb
+    - if: always()
+      run: ccache --show-stats --verbose
+    - if: always() && matrix.variant == 'seed'
+      uses: actions/cache/save@v4
+      with:
+        path: ~/.ccache
+        key: proof-ccache-${{ github.run_id }}-${{ github.run_attempt }}
+    - run: mkdir dist && mv ../*.deb dist
+    - uses: actions/upload-artifact@v4
+      with:
+        name: debs-${{ matrix.variant }}
+        path: dist/
+        retention-days: 14
+  compare:
+    name: Compare the packages
+    needs: warm
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/download-artifact@v4
+      with:
+        pattern: debs-*
+        path: debs
+    - run: sudo apt-get update && sudo apt-get install -y llvm zstd
+    - name: File lists and slices (tools/ci/compare_debs.py)
+      if: always()
+      run: python3 tools/ci/compare_debs.py debs/debs-base debs/debs-change
+    - name: Contents and load commands
+      if: always()
+      run: python3 proof_compare.py debs/debs-seed debs/debs-base debs/debs-change
