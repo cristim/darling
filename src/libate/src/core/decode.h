@@ -28,7 +28,6 @@ void ate_decode_bc5s_block(const uint8_t blk[16], float *out, size_t stride);
 enum ate_bc6_status {
 	ATE_BC6_OK,
 	ATE_BC6_RESERVED,   /* mode 19, 23, 27 or 31: the texels hold (0, 0, 0, 1) */
-	ATE_BC6_TWO_REGION, /* modes 0, 1 and x*4+2: not decoded yet (T7b), out untouched */
 };
 
 /* One 4x4 block of BC6H (16 bytes) as half-float RGBA bit patterns, rows `stride` uint16_t apart;

@@ -1,10 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* BC6H signed and unsigned blocks, written from the Khronos Data Format Specification 1.4 section
- * 20.2 (BC6H, Tables 132, 134, 136, 137). This file holds the one-region modes 3, 7, 11 and 15;
- * the two-region modes are added by T7b. Output is half-float bit patterns. */
+ * 20.2 (BC6H, Tables 127, 131, 132, 134, 135, 136, 137): the one-region modes 3, 7, 11, 15 and the
+ * two-region modes 0, 1, 2, 6, 10, 14, 18, 22, 26, 30. Output is half-float bit patterns. */
 #include "decode.h"
 
 #include <stdint.h>
+#include <string.h>
 
 /* Table 134 for the one-region modes: EPB (endpoint bits), the width of the stored E1 field (the
  * delta bits when the endpoints are transformed, EPB otherwise). Tables 136 and 137 give every
@@ -23,8 +24,121 @@ static const struct bc6_mode bc6_one_region[4] = {
 	{15, 16, 4, true},
 };
 
-/* Table 132, the 4 bit index row. */
+/* Table 132, the 3 and 4 bit index rows. */
+static const uint8_t bc6_weight3[8] = {0, 9, 18, 27, 37, 46, 55, 64};
 static const uint8_t bc6_weight4[16] = {0, 4, 9, 13, 17, 21, 26, 30, 34, 38, 43, 47, 51, 55, 60, 64};
+
+/* Table 127 (first 32 two-subset partitions): bit i is the subset of texel i, y-major. */
+static const uint16_t bc6_partition[32] = {
+	0xCCCC, 0x8888, 0xEEEE, 0xECC8, 0xC880, 0xFEEC, 0xFEC8, 0xEC80,
+	0xC800, 0xFFEC, 0xFE80, 0xE800, 0xFFE8, 0xFF00, 0xFFF0, 0xF000,
+	0xF710, 0x008E, 0x7100, 0x08CE, 0x008C, 0x7310, 0x3100, 0x8CCE,
+	0x088C, 0x3110, 0x6666, 0x366C, 0x17E8, 0x0FF0, 0x718E, 0x399C,
+};
+
+/* Table 131: index of the anchor texel of subset 1 for each of those partitions. */
+static const uint8_t bc6_anchor1[32] = {
+	15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15,
+	15, 2, 8, 2, 2, 8, 8, 15, 2, 8, 2, 2, 8, 8, 2, 2,
+};
+
+/* Table 135, one row per two-region mode: the fields in stored order after the mode bits.
+ * {channel (3 is the partition number PB), endpoint, first bit, last bit}: the field's bits are stored
+ * starting with `first`, stepping towards `last`. */
+struct bc6_seg {
+	uint8_t ch, ep, first, last;
+};
+
+static const struct bc6_seg bc6_seg0[20] = {
+	{1, 2, 4, 4}, {2, 2, 4, 4}, {2, 3, 4, 4}, {0, 0, 0, 9}, {1, 0, 0, 9}, {2, 0, 0, 9},
+	{0, 1, 0, 4}, {1, 3, 4, 4}, {1, 2, 0, 3}, {1, 1, 0, 4}, {2, 3, 0, 0}, {1, 3, 0, 3},
+	{2, 1, 0, 4}, {2, 3, 1, 1}, {2, 2, 0, 3}, {0, 2, 0, 4}, {2, 3, 2, 2}, {0, 3, 0, 4},
+	{2, 3, 3, 3}, {3, 0, 0, 4},
+};
+
+static const struct bc6_seg bc6_seg1[24] = {
+	{1, 2, 5, 5}, {1, 3, 4, 4}, {1, 3, 5, 5}, {0, 0, 0, 6}, {2, 3, 0, 0}, {2, 3, 1, 1},
+	{2, 2, 4, 4}, {1, 0, 0, 6}, {2, 2, 5, 5}, {2, 3, 2, 2}, {1, 2, 4, 4}, {2, 0, 0, 6},
+	{2, 3, 3, 3}, {2, 3, 5, 5}, {2, 3, 4, 4}, {0, 1, 0, 5}, {1, 2, 0, 3}, {1, 1, 0, 5},
+	{1, 3, 0, 3}, {2, 1, 0, 5}, {2, 2, 0, 3}, {0, 2, 0, 5}, {0, 3, 0, 5}, {3, 0, 0, 4},
+};
+
+static const struct bc6_seg bc6_seg2[19] = {
+	{0, 0, 0, 9}, {1, 0, 0, 9}, {2, 0, 0, 9}, {0, 1, 0, 4}, {0, 0, 10, 10}, {1, 2, 0, 3},
+	{1, 1, 0, 3}, {1, 0, 10, 10}, {2, 3, 0, 0}, {1, 3, 0, 3}, {2, 1, 0, 3}, {2, 0, 10, 10},
+	{2, 3, 1, 1}, {2, 2, 0, 3}, {0, 2, 0, 4}, {2, 3, 2, 2}, {0, 3, 0, 4}, {2, 3, 3, 3},
+	{3, 0, 0, 4},
+};
+
+static const struct bc6_seg bc6_seg6[21] = {
+	{0, 0, 0, 9}, {1, 0, 0, 9}, {2, 0, 0, 9}, {0, 1, 0, 3}, {0, 0, 10, 10}, {1, 3, 4, 4},
+	{1, 2, 0, 3}, {1, 1, 0, 4}, {1, 0, 10, 10}, {1, 3, 0, 3}, {2, 1, 0, 3}, {2, 0, 10, 10},
+	{2, 3, 1, 1}, {2, 2, 0, 3}, {0, 2, 0, 3}, {2, 3, 0, 0}, {2, 3, 2, 2}, {0, 3, 0, 3},
+	{1, 2, 4, 4}, {2, 3, 3, 3}, {3, 0, 0, 4},
+};
+
+static const struct bc6_seg bc6_seg10[21] = {
+	{0, 0, 0, 9}, {1, 0, 0, 9}, {2, 0, 0, 9}, {0, 1, 0, 3}, {0, 0, 10, 10}, {2, 2, 4, 4},
+	{1, 2, 0, 3}, {1, 1, 0, 3}, {1, 0, 10, 10}, {2, 3, 0, 0}, {1, 3, 0, 3}, {2, 1, 0, 4},
+	{2, 0, 10, 10}, {2, 2, 0, 3}, {0, 2, 0, 3}, {2, 3, 1, 1}, {2, 3, 2, 2}, {0, 3, 0, 3},
+	{2, 3, 4, 4}, {2, 3, 3, 3}, {3, 0, 0, 4},
+};
+
+static const struct bc6_seg bc6_seg14[20] = {
+	{0, 0, 0, 8}, {2, 2, 4, 4}, {1, 0, 0, 8}, {1, 2, 4, 4}, {2, 0, 0, 8}, {2, 3, 4, 4},
+	{0, 1, 0, 4}, {1, 3, 4, 4}, {1, 2, 0, 3}, {1, 1, 0, 4}, {2, 3, 0, 0}, {1, 3, 0, 3},
+	{2, 1, 0, 4}, {2, 3, 1, 1}, {2, 2, 0, 3}, {0, 2, 0, 4}, {2, 3, 2, 2}, {0, 3, 0, 4},
+	{2, 3, 3, 3}, {3, 0, 0, 4},
+};
+
+static const struct bc6_seg bc6_seg18[20] = {
+	{0, 0, 0, 7}, {1, 3, 4, 4}, {2, 2, 4, 4}, {1, 0, 0, 7}, {2, 3, 2, 2}, {1, 2, 4, 4},
+	{2, 0, 0, 7}, {2, 3, 3, 3}, {2, 3, 4, 4}, {0, 1, 0, 5}, {1, 2, 0, 3}, {1, 1, 0, 4},
+	{2, 3, 0, 0}, {1, 3, 0, 3}, {2, 1, 0, 4}, {2, 3, 1, 1}, {2, 2, 0, 3}, {0, 2, 0, 5},
+	{0, 3, 0, 5}, {3, 0, 0, 4},
+};
+
+static const struct bc6_seg bc6_seg22[22] = {
+	{0, 0, 0, 7}, {2, 3, 0, 0}, {2, 2, 4, 4}, {1, 0, 0, 7}, {1, 2, 5, 5}, {1, 2, 4, 4},
+	{2, 0, 0, 7}, {1, 3, 5, 5}, {2, 3, 4, 4}, {0, 1, 0, 4}, {1, 3, 4, 4}, {1, 2, 0, 3},
+	{1, 1, 0, 5}, {1, 3, 0, 3}, {2, 1, 0, 4}, {2, 3, 1, 1}, {2, 2, 0, 3}, {0, 2, 0, 4},
+	{2, 3, 2, 2}, {0, 3, 0, 4}, {2, 3, 3, 3}, {3, 0, 0, 4},
+};
+
+static const struct bc6_seg bc6_seg26[22] = {
+	{0, 0, 0, 7}, {2, 3, 1, 1}, {2, 2, 4, 4}, {1, 0, 0, 7}, {2, 2, 5, 5}, {1, 2, 4, 4},
+	{2, 0, 0, 7}, {2, 3, 5, 5}, {2, 3, 4, 4}, {0, 1, 0, 4}, {1, 3, 4, 4}, {1, 2, 0, 3},
+	{1, 1, 0, 4}, {2, 3, 0, 0}, {1, 3, 0, 3}, {2, 1, 0, 5}, {2, 2, 0, 3}, {0, 2, 0, 4},
+	{2, 3, 2, 2}, {0, 3, 0, 4}, {2, 3, 3, 3}, {3, 0, 0, 4},
+};
+
+static const struct bc6_seg bc6_seg30[24] = {
+	{0, 0, 0, 5}, {1, 3, 4, 4}, {2, 3, 0, 0}, {2, 3, 1, 1}, {2, 2, 4, 4}, {1, 0, 0, 5},
+	{1, 2, 5, 5}, {2, 2, 5, 5}, {2, 3, 2, 2}, {1, 2, 4, 4}, {2, 0, 0, 5}, {1, 3, 5, 5},
+	{2, 3, 3, 3}, {2, 3, 5, 5}, {2, 3, 4, 4}, {0, 1, 0, 5}, {1, 2, 0, 3}, {1, 1, 0, 5},
+	{1, 3, 0, 3}, {2, 1, 0, 5}, {2, 2, 0, 3}, {0, 2, 0, 5}, {0, 3, 0, 5}, {3, 0, 0, 4},
+};
+
+struct bc6_two_mode {
+	uint8_t id, mbits, epb, delta[3];
+	bool transformed;
+	uint8_t nseg;
+	const struct bc6_seg *seg;
+};
+
+/* Table 134: mode id, mode bit count, EPB, delta bits per channel, transformed endpoints. */
+static const struct bc6_two_mode bc6_two_region[10] = {
+	{0, 2, 10, {5, 5, 5}, true, 20, bc6_seg0},
+	{1, 2, 7, {6, 6, 6}, true, 24, bc6_seg1},
+	{2, 5, 11, {5, 4, 4}, true, 19, bc6_seg2},
+	{6, 5, 11, {4, 5, 4}, true, 21, bc6_seg6},
+	{10, 5, 11, {4, 4, 5}, true, 21, bc6_seg10},
+	{14, 5, 9, {5, 5, 5}, true, 20, bc6_seg14},
+	{18, 5, 8, {6, 5, 5}, true, 20, bc6_seg18},
+	{22, 5, 8, {5, 6, 5}, true, 22, bc6_seg22},
+	{26, 5, 8, {5, 5, 6}, true, 22, bc6_seg26},
+	{30, 5, 6, {0, 0, 0}, false, 24, bc6_seg30},
+};
 
 static unsigned get_bits(const uint8_t *blk, unsigned pos, unsigned n)
 {
@@ -108,14 +222,80 @@ static void put_texel(uint16_t *p, uint16_t r, uint16_t g, uint16_t b)
 	p[3] = 0x3C00; /* 1.0 */
 }
 
+/* Table 135 lays the fields of a two-region mode out in `seg` order after the mode bits. v[c][k] is
+ * channel c of endpoint k as stored; the five partition bits go to *part. */
+static void read_two_region(const uint8_t *blk, const struct bc6_two_mode *m, unsigned v[3][4],
+    unsigned *part)
+{
+	unsigned pos = m->mbits;
+
+	memset(v, 0, 12 * sizeof(unsigned));
+	*part = 0;
+	for (unsigned k = 0; k < m->nseg; k++) {
+		const struct bc6_seg *g = &m->seg[k];
+		unsigned n = (g->first > g->last ? g->first - g->last : g->last - g->first) + 1u;
+
+		for (unsigned j = 0; j < n; j++, pos++) {
+			unsigned bit = get_bits(blk, pos, 1);
+			if (g->ch == 3)
+				*part |= bit << j;
+			else
+				v[g->ch][g->ep] |= bit << (g->first > g->last ? g->first - j : g->first + j);
+		}
+	}
+}
+
+/* The two regions: endpoints E0, E1 for region 0 and E2, E3 for region 1. A transformed mode stores
+ * E1 to E3 as two's complement offsets from E0, wrapped at EPB bits like the one-region deltas. */
+static void decode_two_region(const uint8_t *blk, const struct bc6_two_mode *m, bool is_signed,
+    uint16_t *out, size_t stride)
+{
+	unsigned v[3][4], part, mask = (1u << m->epb) - 1;
+	int e[3][4];
+
+	read_two_region(blk, m, v, &part);
+	for (unsigned c = 0; c < 3; c++) {
+		int base = is_signed ? sign_extend(v[c][0], m->epb) : (int)v[c][0];
+
+		for (unsigned k = 0; k < 4; k++) {
+			int x = base;
+			if (k) {
+				unsigned s = m->transformed
+				    ? ((unsigned)(base + sign_extend(v[c][k], m->delta[c])) & mask)
+				    : v[c][k];
+				x = is_signed ? sign_extend(s, m->epb) : (int)s;
+			}
+			e[c][k] = is_signed ? unquantize_signed(x, m->epb) : unquantize_unsigned(x, m->epb);
+		}
+	}
+
+	/* The anchor texels (0 and the one of Table 131) lose their top index bit: 2 bits, the rest 3 */
+	unsigned pos = 82, subsets = bc6_partition[part], anchor = bc6_anchor1[part];
+	for (unsigned i = 0; i < 16; i++) {
+		unsigned r = (subsets >> i) & 1, n = (i == 0 || i == anchor) ? 2 : 3;
+		unsigned w = bc6_weight3[get_bits(blk, pos, n)];
+		pos += n;
+		put_texel(out + (i / 4) * stride + (i % 4) * 4,
+		    interpolate(e[0][2 * r], e[0][2 * r + 1], w, is_signed),
+		    interpolate(e[1][2 * r], e[1][2 * r + 1], w, is_signed),
+		    interpolate(e[2][2 * r], e[2][2 * r + 1], w, is_signed));
+	}
+}
+
 enum ate_bc6_status ate_decode_bc6_block(const uint8_t blk[16], bool is_signed, uint16_t *out,
     size_t stride)
 {
 	const struct bc6_mode *m = NULL;
 
 	/* Low two bits 0 and 1 are modes 0 and 1; otherwise the low five bits are the mode */
-	if ((blk[0] & 3) != 3)
-		return ATE_BC6_TWO_REGION;
+	if ((blk[0] & 3) != 3) {
+		unsigned id = (blk[0] & 3) < 2 ? (blk[0] & 3u) : (blk[0] & 31u);
+
+		for (unsigned k = 0; k < 10; k++)
+			if (bc6_two_region[k].id == id)
+				decode_two_region(blk, &bc6_two_region[k], is_signed, out, stride);
+		return ATE_BC6_OK;
+	}
 	for (unsigned k = 0; k < 4; k++)
 		if (bc6_one_region[k].id == (blk[0] & 31))
 			m = &bc6_one_region[k];

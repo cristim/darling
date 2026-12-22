@@ -180,9 +180,8 @@ static void test_blocks(void)
 	}
 }
 
-/* Reserved modes (19, 23, 27, 31): (0, 0, 0, 1) in every texel, both formats. Modes 0, 1 and
- * x * 4 + 2 are the two-region modes of T7b: reported, nothing written. */
-static void test_reserved_and_two_region(void)
+/* Reserved modes (19, 23, 27, 31): (0, 0, 0, 1) in every texel, both formats. */
+static void test_reserved(void)
 {
 	static const uint8_t reserved[4] = {19, 23, 27, 31};
 	uint8_t b[16];
@@ -199,15 +198,6 @@ static void test_reserved_and_two_region(void)
 					CHECK(p[0] == 0 && p[1] == 0 && p[2] == 0 && p[3] == ONE);
 				}
 		}
-		for (unsigned m = 0; m < 32; m++) {
-			if ((m & 3) == 3)
-				continue;
-			memset(b, 0, sizeof b);
-			b[0] = (uint8_t)m;
-			memset(img, 0xFF, sizeof img);
-			CHECK_EQ(ate_decode_bc6_block(b, s, img, STRIDE), ATE_BC6_TWO_REGION);
-			CHECK_EQ(img[0], 0xFFFF);
-		}
 	}
 }
 
@@ -216,6 +206,6 @@ int main(void)
 	for (unsigned i = 0; i < 16; i++)
 		idx[i] = (uint8_t)((5 * i + 3) & 15); /* a permutation of 0..15 with idx[0] = 3 */
 	test_blocks();
-	test_reserved_and_two_region();
+	test_reserved();
 	CHECK_DONE();
 }
