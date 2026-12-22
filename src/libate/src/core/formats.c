@@ -21,6 +21,8 @@ struct texel_row {
 	uint32_t mtl;
 };
 
+/* GUESS (Mac probe P1): the two-channel luma+alpha formats have no MTLPixelFormat, so they map to
+ * Invalid. */
 static const struct texel_row texel_rows[at_texel_format_count] = {
 	[at_texel_format_l8_unorm] = {{1, 1, false, false}, MTL_R8_UNORM},
 	[at_texel_format_l16_unorm] = {{1, 2, false, false}, MTL_R16_UNORM},
@@ -111,14 +113,16 @@ const struct ate_block_info *ate_block_info(at_block_format_t format)
 
 uint32_t at_texel_format_to_MTLPixelFormat(at_texel_format_t format)
 {
-	if (format == at_texel_format_invalid || format >= at_texel_format_count)
+	if (format >= at_texel_format_count)
 		return MTL_INVALID;
 	return texel_rows[format].mtl;
 }
 
-/* GUESS: whether the flag selects the sRGB sibling is the open Mac probe P2; it follows the header
- * text that the flag has the effect of the sRGB variants of the LDR ASTC pixel formats, and is
- * applied to the BC formats that have an sRGB sibling too. */
+/* GUESS (Mac probe P2): whether the flag selects the sRGB sibling follows the header text that it
+ * has the effect of the sRGB variants of the LDR ASTC pixel formats, and is applied to the BC
+ * formats that have an sRGB sibling too. HDR and signed formats return their plain value with the
+ * flag, although the SDK decompress documentation says they cannot be paired with
+ * srgb_linear_texels: Apple may return Invalid for them. */
 uint32_t at_block_format_convert_to_MTLPixelFormat(at_block_format_t format, at_flags_t flags)
 {
 	const struct block_row *row = block_row(format);

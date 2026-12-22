@@ -12,4 +12,4 @@ add_darling_library(ate SHARED
 )
 target_include_directories(ate PRIVATE include)
 make_fat(ate)
-target_link_libraries(ate system darling_texturecodec)
+target_link_libraries(ate system)
