@@ -1,0 +1,4 @@
+# proof for darling#4692 (CMNotificationCenter), darling#4726 (Calculate) and darling-foundation#406
+60 src/frameworks/CoreMedia/tests/CMNotificationCenterTest.c
+60 src/private-frameworks/Calculate/tests/calculate_objc_surface.m
+60 src/external/foundation/tests/nsxpcinterface-default-classes.m

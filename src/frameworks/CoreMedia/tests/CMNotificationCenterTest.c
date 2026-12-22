@@ -1,3 +1,4 @@
+// CFLAGS: -framework CoreMedia -framework CoreFoundation
 /*
  This file is part of Darling.
 

@@ -1,3 +1,4 @@
+// CFLAGS: -F/System/Library/PrivateFrameworks -framework Calculate -framework Foundation -lobjc -fobjc-arc
 /*
  This file is part of Darling.
 
