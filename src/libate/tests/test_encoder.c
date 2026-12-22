@@ -83,7 +83,8 @@ int main(void)
 	n = at_encoder_get_block_counts(&e, empty);
 	CHECK(n.x == 0 && n.y == 0 && n.z == 0);
 
-	/* block addresses (zero strides, NULL results and z handling are GUESSes, probe P6): tightly packed (row 0) and padded rows and slices */
+	/* block addresses (zero strides, NULL results and z handling are GUESSes, probe P6):
+	 * tightly packed (row 0) and padded rows and slices */
 	static char buf[16 * 64];
 	at_block_buffer_t packed = {buf, 0, 0}, padded = {buf, 100, 1000};
 	at_size_t p00 = {0, 0, 0}, p1 = {9, 5, 0}, p2 = {10, 6, 0}, p3 = {20, 12, 0}, p4 = {5, 0, 1};
@@ -102,6 +103,13 @@ int main(void)
 	at_block_buffer_t none = {NULL, 0, 0};
 	CHECK(at_encoder_get_block_address(&e, p00, slab, &none) == NULL);
 	CHECK(at_encoder_get_block_address(&e, p00, slab, NULL) == NULL);
+
+	/* set_capabilities_mask (GUESS, probe P7): the argument is stored, never dereferenced */
+	CHECK(ate_get_capabilities_mask() == 0);
+	CHECK(at_encoder_set_capabilities_mask(0x1234) == 0);
+	CHECK(ate_get_capabilities_mask() == 0x1234);
+	CHECK(at_encoder_set_capabilities_mask((uint64_t)(uintptr_t)0xdead0000dead0000ull) == 0);
+	CHECK(ate_get_capabilities_mask() == 0xdead0000dead0000ull);
 
 	printf("test_encoder: %d checks, %d failures\n", check_count, check_failures);
 	return check_failures != 0;

@@ -20,8 +20,8 @@ bool ate_config_init(struct ate_config *cfg, at_texel_format_t texel, at_alpha_t
 	cfg->texel_alpha = texel_alpha;
 	cfg->block = block;
 	cfg->block_alpha = block_alpha;
-	/* The caller's array has one entry per colour channel, not per channel: 1 for luma formats and
-	 * 3 for RGBA/BGRA, so reading four floats would run past a header-sized array. */
+	/* The caller's array holds only the colour channels: 1 float for luma formats and 3 for
+	 * RGBA/BGRA, so reading four floats would run past it. */
 	memset(cfg->background, 0, sizeof cfg->background);
 	if (background)
 		memcpy(cfg->background, background, (t->channels <= 2 ? 1 : 3) * sizeof *background);

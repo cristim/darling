@@ -1,0 +1,10 @@
+id	area	what was open	chosen behaviour	basis	probe	status
+G1	texel->MTL	MTLPixelFormat of the luma+alpha texel formats (la8, la16, la16_float)	Invalid	no la* pixel format exists in Metal for them; header names only l16_float R16Float	P1	open
+G2	block->MTL	Whether at_flags_srgb_linear_texels selects the sRGB sibling, and for which formats; HDR and signed formats with the flag	flag selects the sRGB sibling of LDR ASTC and of BC formats that have one; HDR and signed return the plain value	header text on the flag; SDK decompress text says HDR cannot be paired with it, so Apple may return Invalid	P2	open
+G3	create	Which texel/block/alpha combinations at_encoder_create rejects	reject unknown formats, alpha >= at_alpha_count and a texel format without alpha with non-opaque texel alpha; accept any block alpha on alpha-less block formats and unorm texels with HDR or signed block formats	header text for the image type; nothing else public	P3	open
+G4	block addresses	Zero rowBytes/sliceBytes, texel outside the image or NULL buffer, z handling in get_block_address	zero strides mean tightly packed; outside the image or NULL buffer gives NULL; z bounds-checked like x and y	none public	P6	open
+G5	monolithic	Value of is_compression_monolithic and is_decompression_monolithic	false for both, any flags	ASTC and BCn blocks are independent; none public	P12	open
+G6	version	Value of at_encoder_get_version for every encoder	0x00030009 (tbd current-version 3.0.9)	tbd current-version; the header documents no layout	P12	open
+G7	object	-copy, -copyWithZone:, -isEqual:, -hash of an encoder	copy returns the same object retained; isEqual and hash use NSObject identity	an encoder is immutable after creation; none public	P13	open
+G8	object	Text of -debugDescription	"<Class: ptr> {texel T alpha A, block B alpha A}", nil when NSString is not loaded	none public; debug text only	P13	open
+G9	capabilities mask	Signature of at_encoder_set_capabilities_mask (not in the SDK header): f(encoder, mask) or f(mask), return type	the first register argument is stored in a process-global atomic uint64 and never dereferenced; returns 0 under either reading	none public	P7	open

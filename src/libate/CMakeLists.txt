@@ -17,6 +17,12 @@ target_include_directories(ate PRIVATE include src)
 make_fat(ate)
 target_link_libraries(ate system objc)
 
+# Only the entry points of the SDK libate.tbd are exported (not the OS_at_encoder class symbols or
+# the ate_* helpers); an entry that is not implemented yet has no line. tests/exports.sh checks it.
+set_property(TARGET ate APPEND_STRING PROPERTY LINK_FLAGS
+	" -Wl,-exported_symbols_list,${CMAKE_CURRENT_SOURCE_DIR}/libate.exp")
+set_property(TARGET ate APPEND PROPERTY LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/libate.exp)
+
 # Native test of the object shell: run it in a guest with DYLD_LIBRARY_PATH naming a copy of the
 # built libate.dylib. Not installed, and built only when asked for.
 add_darling_executable(libate_test_object tests/test_object.m)

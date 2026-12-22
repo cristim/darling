@@ -4,6 +4,8 @@
 #ifndef DARLING_LIBATE_ENCODER_H
 #define DARLING_LIBATE_ENCODER_H
 
+#include <stdint.h>
+
 #include "core/encoder.h"
 
 struct at_encoder {
@@ -12,5 +14,10 @@ struct at_encoder {
 	int volatile xref_cnt;
 	struct ate_config cfg;
 };
+
+/* The SPI at_encoder_set_capabilities_mask is not in the public header. */
+int at_encoder_set_capabilities_mask(uint64_t first);
+/* The value last stored by it (0 before any call); read by tests only. */
+uint64_t ate_get_capabilities_mask(void);
 
 #endif
