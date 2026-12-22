@@ -5,13 +5,12 @@
  * Part 1: every expectation was computed by hand from the pseudo-code of the
  * section named in the comment above it.
  * Part 2: the astcenc black box vectors in tests/vectors-hdr. They check the
- * endpoints end to end without the weight decoding of T5h-b: the decoded
- * endpoints of every HDR partition are interpolated at each weight 0..64 and
- * every texel the reference decoded must equal, bit for bit, the half float of
- * some weight (one weight for all channels of a plane). This proves the
- * endpoints and the LNS conversion; it does not prove which weight a texel
- * has (the 8-bit alpha of mode 14, the weight infill, and partitions with LDR
- * endpoint modes in an HDR block are T5h-b and are not checked here). */
+ * endpoints and the weights end to end: the decoded endpoints of every HDR
+ * partition are interpolated at the exact weight of each texel (astc_texel_weights,
+ * the weight of the dual plane for the channel with ccs) and every texel the
+ * reference decoded must equal, bit for bit, the half float of that. Alpha of
+ * mode 14 (8-bit, G22) and partitions with LDR endpoint modes in an HDR block
+ * are not checked. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -76,6 +75,37 @@ static void test_mode7(void)
 	expect(ep[0], 384, 832, 0, 0x780, 2720, 3168, 1184, 0x780);
 }
 
+/* Table 176, one block per bit mode with every extra bit X0..X6 set (so each
+ * destination bit of the table is present; modeval = v0 bits 7..6, v1 bit 7
+ * as bit 2, v2 bit 7 as bit 3). The comment gives the assembled
+ * unshifted fields; e1 = (R, R - G, R - B) << shift and e0 = e1 - S << shift,
+ * none clamps. */
+static void test_mode7_bitmodes(void)
+{
+	static const struct { uint8_t v[4]; int e[8]; } t[6] = {
+		/* R = 40|0x7C0 = 2024, G = 9, B = 24, S = 12|0x60 = 108, shift 1 */
+		{ { 0x28, 0x69, 0x78, 0xEC }, { 3832, 3814, 3784, 1920, 4048, 4030, 4000, 1920 } },
+		/* R = 51|0x7C0 = 2035, G = 23|32 = 55, B = 31|32 = 63, S = 27, shift 1 */
+		{ { 0x73, 0x77, 0x7F, 0xFB }, { 4016, 3906, 3890, 1920, 4070, 3960, 3944, 1920 } },
+		/* R = 48|0x3C0 = 1008, G = 21, B = 30, S = 17|0xE0 = 241, shift 2 */
+		{ { 0xB0, 0x75, 0x7E, 0xF1 }, { 3068, 2984, 2948, 1920, 4032, 3948, 3912, 1920 } },
+		/* R = 2|0x1C0 = 450, G = 27|32 = 59, B = 15|32 = 47, S = 25|0x60 = 121, shift 3 */
+		{ { 0xC2, 0x7B, 0x6F, 0xF9 }, { 2632, 2160, 2256, 1920, 3600, 3128, 3224, 1920 } },
+		/* R = 61|0xC0 = 253, G = 8|0x60 = 104, B = 21|0x60 = 117, S = 2|32 = 34, shift 4 */
+		{ { 0x3D, 0xE8, 0xF5, 0xE2 }, { 3504, 1840, 1632, 1920, 4048, 2384, 2176, 1920 } },
+		/* R = 50|64 = 114, G = 7|0x60 = 103, B = 31|0x60 = 127, S = 6|0x60 = 102, shift 5 */
+		{ { 0xF2, 0xE7, 0xFF, 0xE6 }, { 384, 32, 800, 1920, 3648, 3296, 4064, 1920 } },
+	};
+	int ep[4][2][4], i;
+
+	/* Mode 5 has no differences: e1 = (R, G, B) directly. */
+	for (i = 0; i < 6; i++) {
+		one(7, t[i].v, 4, ep);
+		expect(ep[0], t[i].e[0], t[i].e[1], t[i].e[2], t[i].e[3],
+		       t[i].e[4], t[i].e[5], t[i].e[6], t[i].e[7]);
+	}
+}
+
 /* 23.14.2.4, tables 177 to 179 */
 static void test_mode11(void)
 {
@@ -105,6 +135,39 @@ static void test_mode11(void)
 	expect(ep[0], 4095, 4095, 4095, 0x780, 4095, 4095, 4095, 0x780);
 	one(11, zero, 6, ep);	/* everything below zero clamps */
 	expect(ep[0], 0, 0, 0, 0x780, 0, 0, 0, 0x780);
+}
+
+/* Table 179, one block per bit mode with every extra bit X0..X5 and a8 set.
+ * The comment gives the assembled fields (a b0 b1 c d0 d1, d sign extended)
+ * already shifted by 12 - bits(a); e1 = (a, a - b0, a - b1), e0 = (a - c,
+ * a - b0 - c - d0, a - b1 - c - d1), none clamps. */
+static void test_mode11_bitmodes(void)
+{
+	static const struct { uint8_t v[6]; int e[8]; } t[8] = {
+		/* a = 3840, b0 = 600, b1 = 664, c = 168, d0 = -160, d1 = -152 */
+		{ { 0xE0, 0x55, 0x4B, 0x53, 0x6C, 0x6D }, { 3672, 3232, 3160, 1920, 3840, 3240, 3176, 1920 } },
+		/* a = 2424, b0 = 2024, b1 = 2032, c = 360, d0 = -160, d1 = -64 */
+		{ { 0x2F, 0xED, 0x7D, 0x7E, 0x6C, 0x78 }, { 2064, 200, 96, 1920, 2424, 400, 392, 1920 } },
+		/* a = 3380, b0 = 8, b1 = 96, c = 364, d0 = -88, d1 = -92 */
+		{ { 0x4D, 0x5B, 0xC2, 0x58, 0x6A, 0x69 }, { 3016, 3096, 3012, 1920, 3380, 3372, 3284, 1920 } },
+		/* a = 3344, b0 = 276, b1 = 344, c = 336, d0 = -128, d1 = -44 */
+		{ { 0x44, 0xD4, 0xC5, 0x56, 0x60, 0x75 }, { 3008, 2860, 2708, 1920, 3344, 3068, 3000, 1920 } },
+		/* a = 3618, b0 = 424, b1 = 430, c = 106, d0 = -26, d1 = -4 */
+		{ { 0x11, 0x75, 0x54, 0xD7, 0x73, 0x7E }, { 3512, 3114, 3086, 1920, 3618, 3194, 3188, 1920 } },
+		/* a = 3942, b0 = 42, b1 = 24, c = 446, d0 = -4, d1 = -42 */
+		{ { 0xB3, 0xDF, 0x55, 0xCC, 0x7E, 0x6B }, { 3496, 3458, 3514, 1920, 3942, 3900, 3918, 1920 } },
+		/* a = 3855, b0 = 81, b1 = 127, c = 125, d0 = 1, d1 = -10 */
+		{ { 0x0F, 0x7D, 0xD1, 0xFF, 0x61, 0x76 }, { 3730, 3648, 3613, 1920, 3855, 3774, 3728, 1920 } },
+		/* a = 4057, b0 = 26, b1 = 2, c = 100, d0 = -6, d1 = -9 */
+		{ { 0xD9, 0xE4, 0xDA, 0xC2, 0x7A, 0x77 }, { 3957, 3937, 3964, 1920, 4057, 4031, 4055, 1920 } },
+	};
+	int ep[4][2][4], i;
+
+	for (i = 0; i < 8; i++) {
+		one(11, t[i].v, 6, ep);
+		expect(ep[0], t[i].e[0], t[i].e[1], t[i].e[2], t[i].e[3],
+		       t[i].e[4], t[i].e[5], t[i].e[6], t[i].e[7]);
+	}
 }
 
 /* 23.14.2.5: RGB as mode 11, alpha raw 8-bit */
@@ -186,26 +249,8 @@ static uint32_t interp_half(int c0, int c1, uint32_t w)
 	return astc_hdr_to_half((a * (64 - w) + b * w + 32) >> 6);
 }
 
-/* Does one weight 0..64 explain all channels of `mask` of the texel? */
-static int explained(const int ep[2][4], const uint16_t *px, uint32_t mask)
-{
-	uint32_t w, k;
-
-	if (!mask)
-		return 1;
-	for (w = 0; w <= 64; w++) {
-		for (k = 0; k < 4; k++)
-			if ((mask >> k & 1) &&
-			    interp_half(ep[0][k], ep[1][k], w) != px[k])
-				break;
-		if (k == 4)
-			return 1;
-	}
-	return 0;
-}
-
 typedef struct tally {
-	uint32_t blocks[16], bad_blocks[16], texels, bad_texels;
+	uint32_t blocks[16], bad_blocks[16], texels, bad_texels, swapped_ok;
 } tally;
 
 static void check_block(const uint8_t *blk, const uint16_t *img, uint32_t iw,
@@ -215,12 +260,14 @@ static void check_block(const uint8_t *blk, const uint16_t *img, uint32_t iw,
 	astc_block b;
 	int ep[4][2][4];
 	uint8_t part[144];
-	uint32_t hdr, x, y, p, k, planes[2], bad;
+	uint32_t hdr, x, y, p, k, w, bad, ok, sw;
+	uint8_t wt[2][144];
 
 	if (astc_parse_block(blk, bw, bh, &b) != ASTC_BLOCK_NORMAL)
 		return;
 	hdr = astc_decode_endpoints(blk, &b, ep);
 	astc_partition_map(b.seed, b.nparts, bw, bh, part);
+	astc_texel_weights(blk, &b, bw, bh, wt);
 	for (p = 0; p < b.nparts; p++) {
 		if (!(hdr >> p & 1))
 			continue;
@@ -234,13 +281,17 @@ static void check_block(const uint8_t *blk, const uint16_t *img, uint32_t iw,
 
 				if (part[y * bw + x] != p)
 					continue;
-				planes[0] = planes[1] = 0;
-				for (k = 0; k < 4; k++)
-					planes[b.dual && b.ccs == k] |=
-						(mask >> k & 1) << k;
 				t->texels++;
-				if (!explained(ep[p], px, planes[0]) ||
-				    !explained(ep[p], px, planes[1])) {
+				ok = sw = 1;
+				for (k = 0; k < 4; k++) {
+					if (k == 3 && mask == 7)
+						continue;
+					w = wt[b.dual && b.ccs == k][y * bw + x];
+					ok &= interp_half(ep[p][0][k], ep[p][1][k], w) == px[k];
+					sw &= interp_half(ep[p][1][k], ep[p][0][k], w) == px[k];
+				}
+				t->swapped_ok += ok == 0 ? 0 : sw;
+				if (!ok) {
 					bad++;
 					t->bad_texels++;
 				}
@@ -307,12 +358,12 @@ static void test_vectors(void)
 		vectors++;
 	}
 	fclose(f);
-	printf("%u vectors, %u HDR texels, %u unexplained\n", vectors, t.texels,
-	       t.bad_texels);
+	printf("%u vectors, %u HDR texels, %u with the wrong half float, %u that swapped endpoints would also pass\n",
+	       vectors, t.texels, t.bad_texels, t.swapped_ok);
 	CHECK_EQ(vectors, 20);
 	CHECK_EQ(t.bad_texels, 0);
 	for (m = 0; m < sizeof(modes) / sizeof(modes[0]); m++) {
-		printf("  mode %2u: %u partitions, %u with unexplained texels\n",
+		printf("  mode %2u: %u partitions, %u with wrong texels\n",
 		       modes[m], t.blocks[modes[m]], t.bad_blocks[modes[m]]);
 		CHECK(t.blocks[modes[m]] >= 100);
 		CHECK_EQ(t.bad_blocks[modes[m]], 0);
@@ -324,7 +375,9 @@ int main(void)
 	test_mode2();
 	test_mode3();
 	test_mode7();
+	test_mode7_bitmodes();
 	test_mode11();
+	test_mode11_bitmodes();
 	test_mode14();
 	test_mode15();
 	test_lns();

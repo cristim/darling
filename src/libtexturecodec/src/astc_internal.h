@@ -88,6 +88,11 @@ void astc_partition_map(uint32_t seed, uint32_t nparts, uint32_t bw,
 uint32_t astc_decode_endpoints(const uint8_t blk[16], const astc_block *b,
 			       int ep[4][2][4]);
 
+/* The weight 0..64 of every texel (infill of 23.17 on the unquantized grid):
+ * out[plane][y * bw + x]. Test support; not part of the public API. */
+void astc_texel_weights(const uint8_t blk[16], const astc_block *b,
+			uint32_t bw, uint32_t bh, uint8_t out[2][144]);
+
 /* Final step of spec 23.18.2: the 16-bit interpolated HDR value C as the bits
  * of an IEEE half float (Inf and NaN become 0x7BFF). */
 uint32_t astc_hdr_to_half(uint32_t c);

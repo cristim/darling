@@ -56,7 +56,9 @@ src/astc_endpoint.c	s/mt = 4 \* m - 512;/mt = 4 * m - 504;/	LNS middle mantissa 
 src/astc_endpoint.c	s/mt = 3 \* m;/mt = 3 * m + 1;/	LNS low mantissa branch
 src/astc_endpoint.c	s/e = (c \& 0xF800) >> 11/e = (c \& 0xF800) >> 12/	LNS exponent field
 src/astc_endpoint.c	s/return cf >= 0x7C00 ? 0x7BFFu : cf;/return cf > 0x7C00 ? 0x7BFFu : cf;/	LNS Inf to largest finite
-src/astc_endpoint.c	s/\& 0x780;/\& 0x3C0;/	HDR mode 15 alpha bit transfer mask'
+src/astc_endpoint.c	s/\& 0x780;/\& 0x3C0;/	HDR mode 15 alpha bit transfer mask
+src/astc_endpoint.c	s/if (ohm \& 0x02) red |= x6 << 9;/if (ohm \& 0x02) red |= x6 << 8;/	HDR mode 7 sub-mode 1 X6 destination
+src/astc_endpoint.c	s/if (ohm \& 0x20) vc |= x2 << 7;/if (ohm \& 0x20) vc |= x2 << 6;/	HDR mode 11 sub-mode 5 X2 destination'
 detected=0
 total=0
 printf '%s\n' "$PROBES" | while IFS='	' read -r file expr desc; do

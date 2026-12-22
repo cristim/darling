@@ -70,6 +70,23 @@ static uint32_t infill(const uint8_t *g, uint32_t gw, uint32_t gh,
 		grid_weight(g, n, v0 + gw + 1) * w11 + 8) >> 4;
 }
 
+/* The infilled weight 0..64 of every texel and plane: out[plane][y * bw + x]
+ * (plane 1 is only written for dual-plane blocks). Internal, for the tests. */
+void astc_texel_weights(const uint8_t blk[16], const astc_block *b,
+			uint32_t bw, uint32_t bh, uint8_t out[2][144])
+{
+	uint8_t w[2][64];
+	uint32_t ds = (1024 + bw / 2) / (bw - 1), dt = (1024 + bh / 2) / (bh - 1);
+	uint32_t x, y, p;
+
+	decode_weights(blk, b, w);
+	for (p = 0; p <= b->dual; p++)
+		for (y = 0; y < bh; y++)
+			for (x = 0; x < bw; x++)
+				out[p][y * bw + x] = (uint8_t)infill(
+					w[p], b->gw, b->gh, ds, dt, x, y);
+}
+
 /* A 16-bit void-extent component as 8 bits, DTC_COMPAT: the nearest of 255
  * steps over the full range, which is (v * 255 + 32767) / 65535 for every v,
  * not the top 8 bits. macOS ImageIO gives 0xBF for 0xC000 and 0x80 for 0x8000
