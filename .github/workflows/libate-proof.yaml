@@ -4,7 +4,7 @@ name: libate proof
 
 on:
   push:
-    branches: ['ci-proof/libate-4']
+    branches: ['ci-proof/libate-5']
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -22,7 +22,7 @@ jobs:
     - name: Checkout Darling at the commit under test
       uses: actions/checkout@v4
       with:
-        ref: 5557a44b2c1b46a4ffe63b78450365eb2ed92a0e
+        ref: 731cbf49d698f10c4b3dc8f045957fec01ebcec1
 
     - name: Checkout submodules
       env:
@@ -69,8 +69,8 @@ jobs:
 
     - name: Host tests (strict, builds them if needed)
       run: |
-        ninja -C build -k 0 test_formats test_encoder
-        ctest --test-dir build -R libate --output-on-failure
+        ninja -C build -k 0 test_formats test_encoder test_texel darling_texturecodec test_astc_block test_astc_decode test_astc_decode16 test_astc_endpoint test_astc_file test_astc_image test_astc_ise test_astc_partition test_fuzz test_vectors
+        ctest --test-dir build -R 'libate|texturecodec' --output-on-failure
 
     - name: Exported names and install name
       run: |
