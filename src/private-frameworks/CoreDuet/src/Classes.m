@@ -738,3 +738,368 @@ STUBGEN_CLASS_IMPL(_CDPeriodicScheduler)
 }
 @end
 STUBGEN_CLASS_IMPL(_CDPeriodicSchedulerJob)
+@interface _CDPersistedCoalescingTimer : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDPersistedCoalescingTimer)
+@interface _CDPersonLinkingDataCollectionTask : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDPersonLinkingDataCollectionTask)
+@interface _CDPortraitMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDPortraitMetadataKey)
+@interface _CDPortraitStreams : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDPortraitStreams)
+@interface _CDPrivacyPolicy : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDPrivacyPolicy)
+@interface _CDQueryInteractionAdvisor : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDQueryInteractionAdvisor)
+@interface _CDRateAndTotalLimiter : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDRateAndTotalLimiter)
+@interface _CDRateLimiter : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDRateLimiter)
+@interface _CDReceiverNotifier : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDReceiverNotifier)
+@interface _CDSerializableKeyedData : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDSerializableKeyedData)
+@interface _CDServerRequest : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDServerRequest)
+@interface _CDSharedMemoryKeyValueStore : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDSharedMemoryKeyValueStore)
+@interface _CDSiriLearningSettings : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDSiriLearningSettings)
+@interface _CDSizeMetric : NSObject {
+	id _count;
+	id _firstSize;
+	id _firstUpdate;
+	id _lastSize;
+	id _lastUpdate;
+	id _lock;
+	id _maximumSize;
+	id _minimumSize;
+	id _scale;
+	id _totalSizes;
+}
+@end
+STUBGEN_CLASS_IMPL(_CDSizeMetric)
+@interface _CDSizeMetricFamily : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDSizeMetricFamily)
+@interface _CDSleepForAutoSu : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDSleepForAutoSu)
+@interface _CDSleepPredictor : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDSleepPredictor)
+@interface _CDSleepPredictorMath : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDSleepPredictorMath)
+@interface _CDSocialInteractionAdvisor : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDSocialInteractionAdvisor)
+@interface _CDSpotlightCachedContact : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDSpotlightCachedContact)
+@interface _CDSpotlightCoalescedDeletionManager : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDSpotlightCoalescedDeletionManager)
+@interface _CDSpotlightCoalescedDeletionOperation : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDSpotlightCoalescedDeletionOperation)
+@interface _CDSpotlightContactResolver : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDSpotlightContactResolver)
+@interface _CDSpotlightDeletionOperation : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDSpotlightDeletionOperation)
+@interface _CDSpotlightEventIndexer : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDSpotlightEventIndexer)
+@interface _CDSpotlightEventIndexerDataSource : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDSpotlightEventIndexerDataSource)
+@interface _CDSpotlightItemRecorder : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDSpotlightItemRecorder)
+@interface _CDSpotlightItemRecorderOperation : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDSpotlightItemRecorderOperation)
+@interface _CDSpotlightItemUtils : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDSpotlightItemUtils)
+@interface _CDSpotlightQuerier : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDSpotlightQuerier)
+@interface _CDStringTokenizer : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDStringTokenizer)
+@interface _CDSuggestedPerson : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDSuggestedPerson)
+@interface _CDTemporalInteractionAdvisor : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDTemporalInteractionAdvisor)
+@interface _CDTopicMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDTopicMetadataKey)
+@interface _CDUncachedSentinel : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDUncachedSentinel)
+@interface _CDUserActivityCache : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDUserActivityCache)
+@interface _CDVersionRecord : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDVersionRecord)
+@interface _CDVisionSignalGradingDataCollectionTask : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDVisionSignalGradingDataCollectionTask)
+@interface _CDXPCCodecs : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDXPCCodecs)
+@interface _CDXPCEventPublisher : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDXPCEventPublisher)
+@interface _CDXPCEventSubscriber : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDXPCEventSubscriber)
+@interface _DKActivityThrottler : NSObject {
+	id _cache;
+	id _delayScheduledActions;
+	id _minimumIntervalScheduledActions;
+	id _storeQueue;
+}
+@end
+STUBGEN_CLASS_IMPL(_DKActivityThrottler)
+@interface _DKAirPlayPredictionCategory : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKAirPlayPredictionCategory)
+@interface _DKAirPlayPredictionMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKAirPlayPredictionMetadataKey)
+@interface _DKAlarmMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKAlarmMetadataKey)
+@interface _DKAlarmStateCategory : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKAlarmStateCategory)
+@interface _DKAnyDoubleQuantity : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKAnyDoubleQuantity)
+@interface _DKAnyIntegerCategory : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKAnyIntegerCategory)
+@interface _DKAnyStringIdentifier : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKAnyStringIdentifier)
+@interface _DKAppActivityStreamTombstoneRequirement : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKAppActivityStreamTombstoneRequirement)
+@interface _DKAppClipUsageMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKAppClipUsageMetadataKey)
+@interface _DKAppInstallMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKAppInstallMetadataKey)
+@interface _DKAppIntentsStreamTombstoneRequirement : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKAppIntentsStreamTombstoneRequirement)
+@interface _DKAppMediaUsageMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKAppMediaUsageMetadataKey)
+@interface _DKAppUsageTombstoneRequirement : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKAppUsageTombstoneRequirement)
+@interface _DKApplicationActivityMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKApplicationActivityMetadataKey)
+@interface _DKApplicationMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKApplicationMetadataKey)
+@interface _DKAudioMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKAudioMetadataKey)
+@interface _DKAudioRouteCategory : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKAudioRouteCategory)
+@interface _DKBacklightMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKBacklightMetadataKey)
+@interface _DKBatteryPercentageQuantity : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKBatteryPercentageQuantity)
+@interface _DKBatterySaverMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKBatterySaverMetadataKey)
+@interface _DKBehavioralRuleFeaturesMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKBehavioralRuleFeaturesMetadataKey)
+@interface _DKBiomePredicateScanner : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKBiomePredicateScanner)
+@interface _DKBiomePredicateValueScanner : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKBiomePredicateValueScanner)
+@interface _DKBiomeQuery : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKBiomeQuery)
+@interface _DKBiomeStreamCache : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKBiomeStreamCache)
+@interface _DKBluetoothMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKBluetoothMetadataKey)
+@interface _DKBoolCategory : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKBoolCategory)
+@interface _DKBulletinBoardMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKBulletinBoardMetadataKey)
+@interface _DKBundleIdentifier : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKBundleIdentifier)
+@interface _DKCKError : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKCKError)
+@interface _DKCalendarMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKCalendarMetadataKey)
+@interface _DKCallMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKCallMetadataKey)
+@interface _DKCategory : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKCategory)
+@interface _DKCategoryCache : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKCategoryCache)
+@interface _DKCategoryMO : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKCategoryMO)
+@interface _DKCategoryType : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKCategoryType)
+@interface _DKChangeSet : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKChangeSet)
+@interface _DKChangeSetMO : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKChangeSetMO)
+@interface _DKCloudUtilities : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKCloudUtilities)
+@interface _DKCompatibility : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKCompatibility)
+@interface _DKContactsPrivacyMaintainer : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKContactsPrivacyMaintainer)
+@interface _DKCoreDataStorage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKCoreDataStorage)
+@interface _DKCustomCategory : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKCustomCategory)
+@interface _DKCustomIdentifier : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKCustomIdentifier)
+@interface _DKCustomMetadataMO : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKCustomMetadataMO)
+@interface _DKCustomQuantity : NSObject {
+}
+@end
