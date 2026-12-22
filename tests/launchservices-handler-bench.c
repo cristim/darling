@@ -1,86 +1,174 @@
-// CFLAGS: -framework CoreFoundation -framework CoreServices -lsqlite3
-/* darling#4108 proof (ci-proof branch, not for merge): prints LaunchServices handler lookups over public UTIs and
-   extensions, a hash of them and the time of 20 passes. Always exits 0; the before and after arms are compared by hand. */
+// CFLAGS: -framework CoreFoundation -framework CoreServices
+/* darling#4108 proof (ci-proof branch, not for merge). Registers an application whose types, extensions and OSType are
+   declared and claimed in mixed case, then asks the public lookups served by the two rewritten queries (the directory
+   type handler query and the extension filter) in other cases. The rewrite adds COLLATE NOCASE so that indexes are
+   used and keeps the matching of the queries before it, so every counted case passes with and without the change and a
+   rewrite that lost the collation fails. INFO lines are matching that is case-sensitive with and without it. */
 #include <CoreServices/CoreServices.h>
 #include <stdio.h>
-#include <string.h>
-#include <time.h>
-#include <sqlite3.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
-static const char *U[] = {
- "public.swift-source","public.plain-text","public.folder","public.data","public.content","public.item","public.text","public.html","public.xml","public.json",
- "public.c-header","public.c-source","public.c-plus-plus-source","public.objective-c-source","public.shell-script","public.python-script","public.ruby-script","public.perl-script","public.yaml","public.csv",
- "public.image","public.png","public.jpeg","public.tiff","public.gif","public.svg-image","public.audio","public.mp3","public.movie","public.mpeg-4",
- "public.pdf","com.adobe.pdf","com.apple.xcode.project","com.apple.property-list","com.apple.application-bundle","com.apple.bundle","com.apple.package","public.directory","public.executable","public.unix-executable",
- "public.zip-archive","public.archive","public.url","public.rtf","public.utf8-plain-text","PUBLIC.SWIFT-SOURCE","PUBLIC.PLAIN-TEXT","public.nonexistent-type-xyz","com.example.nope","public.volume" };
-#define N (sizeof U / sizeof *U)
-static double ms(void){ struct timespec t; clock_gettime(CLOCK_MONOTONIC,&t); return t.tv_sec*1000.0+t.tv_nsec*1e-6; }
-static unsigned long long H = 1469598103934665603ULL;
-static void mix(const char *s){ for(; *s; s++){ H ^= (unsigned char)*s; H *= 1099511628211ULL; } H ^= 0xff; H *= 1099511628211ULL; }
-static void mixcf(CFStringRef s){ char b[1024]; if(s && CFStringGetCString(s,b,sizeof b,kCFStringEncodingUTF8)) mix(b); else mix("(null)"); }
-static void putcf(CFStringRef s){ char b[1024]; if(s && CFStringGetCString(s,b,sizeof b,kCFStringEncodingUTF8)) fputs(b,stdout); else fputs("(null)",stdout); }
-/* extension lookups: recorded once, outside the timed loop */
-static const char *E[] = { "swift","SWIFT","txt","Txt","png","pdf","zip","nonexistentext" };
-static void exts(void){
-  for (size_t i=0;i<sizeof E / sizeof *E;i++){
-    CFStringRef e = CFStringCreateWithCString(NULL,E[i],kCFStringEncodingUTF8);
-    CFURLRef url = NULL;
-    OSStatus err = LSGetApplicationForInfo(kLSUnknownType,kLSUnknownCreator,e,kLSRolesAll,NULL,&url);
-    char path[1024]="none"; if(url && !CFURLGetFileSystemRepresentation(url,true,(UInt8*)path,sizeof path)) strcpy(path,"(unreadable)");
-    char code[16]; snprintf(code,sizeof code,"%d",(int)err);
-    printf("ext %s app=%s err=%s\n",E[i],path,code);
-    mix(E[i]); mix(path); mix(code);
-    if(url) CFRelease(url);
-    CFRelease(e);
-  }
+
+#define BUNDLE_ID "com.example.darling4108.ProofCase"
+
+static int failures;
+static char appSuffix[1100];	/* "/<temporary directory>/ProofCase.app", to tell this run's application from others */
+
+static const char *plist =
+"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+"<plist version=\"1.0\"><dict>\n"
+" <key>CFBundleIdentifier</key><string>" BUNDLE_ID "</string>\n"
+" <key>CFBundlePackageType</key><string>APPL</string>\n"
+" <key>CFBundleExecutable</key><string>ProofCase</string>\n"
+" <key>UTExportedTypeDeclarations</key><array>\n"
+"  <dict><key>UTTypeIdentifier</key><string>com.example.ProofCase.Content</string>\n"
+"   <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><string>PcContent</string></dict></dict>\n"
+"  <dict><key>UTTypeIdentifier</key><string>com.example.ProofCase.OsType</string>\n"
+"   <key>UTTypeTagSpecification</key><dict><key>com.apple.ostype</key><string>PrOf</string></dict></dict>\n"
+"  <dict><key>UTTypeIdentifier</key><string>com.example.ProofCase.OldExt</string>\n"
+"   <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><string>PcOldExt</string></dict></dict>\n"
+" </array>\n"
+" <key>CFBundleDocumentTypes</key><array>\n"
+"  <dict><key>CFBundleTypeRole</key><string>Editor</string>\n"
+"   <key>LSItemContentTypes</key><array><string>COM.Example.proofcase.CONTENT</string></array></dict>\n"
+/* the two older keys are read only from a document type without LSItemContentTypes */
+"  <dict><key>CFBundleTypeRole</key><string>Editor</string>\n"
+"   <key>CFBundleTypeOSTypes</key><array><string>pRoF</string></array></dict>\n"
+"  <dict><key>CFBundleTypeRole</key><string>Editor</string>\n"
+"   <key>CFBundleTypeExtensions</key><array><string>pcoldEXT</string></array></dict>\n"
+" </array>\n"
+"</dict></plist>\n";
+
+static void writeFile(const char *path, const char *text, mode_t mode) {
+	FILE *f = fopen(path, "w");
+	if (f == NULL || fputs(text, f) == EOF || fclose(f) != 0 || chmod(path, mode) != 0) {
+		perror(path);
+		exit(1);
+	}
 }
-static void one(int record){
-  for (size_t i=0;i<N;i++){
-    CFStringRef u = CFStringCreateWithCString(NULL,U[i],kCFStringEncodingUTF8);
-    CFStringRef d = LSCopyDefaultRoleHandlerForContentType(u,kLSRolesAll);
-    CFArrayRef a = LSCopyAllRoleHandlersForContentType(u,kLSRolesAll);   /* before printing: the Darling stub puts() a line */
-    if(record){ mix(U[i]); mixcf(d); printf("uti %s default=",U[i]); putcf(d); fputs(" all=",stdout); }
-    if(d) CFRelease(d);
-    if(record){
-      CFIndex n = a?CFArrayGetCount(a):0; CFMutableArrayRef c = CFArrayCreateMutableCopy(NULL,0,a?a:(CFArrayRef)CFArrayCreate(NULL,NULL,0,&kCFTypeArrayCallBacks));
-      CFArraySortValues(c,CFRangeMake(0,n),(CFComparatorFunction)CFStringCompare,NULL);
-      for(CFIndex k=0;k<n;k++){ CFStringRef h=CFArrayGetValueAtIndex(c,k); mixcf(h); if(k) putchar(','); putcf(h); }
-      putchar('\n');
-      CFRelease(c);
-    }
-    if(a) CFRelease(a);
-    CFRelease(u);
-  }
+
+static void report(const char *what, const char *query, const char *got, int pass) {
+	printf("case %s %s -> %s %s\n", what, query, got, pass ? "PASS" : "FAIL");
+	if (!pass)
+		failures++;
 }
-static int check(void){
-  const char *home=getenv("HOME"); char cmd[1024];
-  snprintf(cmd,sizeof cmd,"find %s/Library /var /private -name 'launchservices*.db' 2>/dev/null",home?home:"");
-  FILE *p=popen(cmd,"r"); char path[1024]; int any=0;
-  while(p && fgets(path,sizeof path,p)){ path[strcspn(path,"\n")]=0; sqlite3 *db; if(sqlite3_open_v2(path,&db,SQLITE_OPEN_READONLY,NULL)) continue;
-    sqlite3_stmt *s; printf("db %s\n",path); any=1;
-    if(sqlite3_prepare_v2(db,"select name from sqlite_master where type='index'",-1,&s,NULL)==SQLITE_OK){ while(sqlite3_step(s)==SQLITE_ROW) printf("index %s\n",sqlite3_column_text(s,0)); sqlite3_finalize(s);} sqlite3_close(db); }
-  if(p) pclose(p); if(!any) puts("no launchservices db found"); return 0; }
-/* launchservicesd fills its database after boot: wait until it has not changed for 30 s (at most 300 s) */
-static void settle(void){
-  const char *home=getenv("HOME"); char cmd[1024], path[1024]=""; long long last=-1; int stable=0;
-  for(int t=0;t<300;t+=5){
-    snprintf(cmd,sizeof cmd,"find %s/Library /var /private -name 'launchservices*.db*' 2>/dev/null",home?home:"");
-    FILE *p=popen(cmd,"r"); long long sum=0;
-    while(p && fgets(path,sizeof path,p)){ struct stat st; path[strcspn(path,"\n")]=0; if(!stat(path,&st)) sum+=st.st_size+st.st_mtime; }
-    if(p) pclose(p);
-    if(sum && sum==last){ if((stable+=5)>=30){ printf("ls-bench settled after %d s\n",t); return; } } else stable=0;
-    last=sum; sleep(5);
-  }
-  puts("ls-bench NOT settled after 300 s");
+
+/* LSCopyDefaultRoleHandlerForContentType: kDirectoryTypeHandlerQuery */
+static void role(const char *what, const char *type, const char *expected) {
+	CFStringRef uti = CFStringCreateWithCString(NULL, type, kCFStringEncodingUTF8);
+	CFStringRef handler = LSCopyDefaultRoleHandlerForContentType(uti, kLSRolesAll);
+	char got[512] = "none";
+	if (handler != NULL && !CFStringGetCString(handler, got, sizeof(got), kCFStringEncodingUTF8))
+		strcpy(got, "(unreadable)");
+	report(what, type, got, strcmp(got, expected) == 0);
+	if (handler != NULL)
+		CFRelease(handler);
+	CFRelease(uti);
 }
-int main(int argc,char**argv){
-  setvbuf(stdout,NULL,_IONBF,0);
-  if(argc>1 && !strcmp(argv[1],"--check-indexes")) return check();
-  LSGetApplicationForInfo(kLSUnknownType,kLSUnknownCreator,CFSTR("txt"),kLSRolesAll,NULL,NULL);   /* start launchservicesd */
-  settle();
-  one(1);                       /* warm-up and hashed pass */
-  exts();
-  double t=ms(); for(int r=0;r<20;r++) one(0); double e=ms()-t;
-  printf("ls-bench total_ms=%.3f\nls-bench-hash %016llx\n",e,H); return 0; }
+
+static int isOurApp(CFURLRef url, char *path, size_t size) {
+	if (!CFURLGetFileSystemRepresentation(url, true, (UInt8 *) path, size)) {
+		snprintf(path, size, "(unreadable)");
+		return 0;
+	}
+	size_t length = strlen(path), suffix = strlen(appSuffix);
+	return length >= suffix && strcmp(path + length - suffix, appSuffix) == 0;
+}
+
+/* LSGetApplicationForInfo by extension: extensionFilterSQL. counted 0 prints an INFO line. */
+static void extension(const char *what, const char *name, int expectApp, int counted) {
+	CFStringRef ext = CFStringCreateWithCString(NULL, name, kCFStringEncodingUTF8);
+	CFURLRef url = NULL;
+	OSStatus status = LSGetApplicationForInfo(kLSUnknownType, kLSUnknownCreator, ext, kLSRolesAll, NULL, &url);
+	char path[1100] = "none";
+	int ours = url != NULL && isOurApp(url, path, sizeof(path));
+	if (counted)
+		report(what, name, path, expectApp ? status == noErr && ours : status == kLSApplicationNotFoundErr);
+	else
+		printf("case %s %s -> %s INFO\n", what, name, path);
+	if (url != NULL)
+		CFRelease(url);
+	CFRelease(ext);
+}
+
+/* LSCopyApplicationURLsForURL of a file: the same filter, through copyApplicationsForFileExtension */
+static void documentURL(const char *directory, const char *name) {
+	char document[1100], got[1100] = "none";
+	snprintf(document, sizeof(document), "%s/%s", directory, name);
+	CFURLRef url = CFURLCreateFromFileSystemRepresentation(NULL, (const UInt8 *) document, strlen(document), false);
+	CFArrayRef apps = LSCopyApplicationURLsForURL(url, kLSRolesAll);
+	int found = 0;
+	for (CFIndex i = 0; apps != NULL && i < CFArrayGetCount(apps) && !found; i++)
+		found = isOurApp(CFArrayGetValueAtIndex(apps, i), got, sizeof(got));
+	report("applications-for-url", name, got, found);
+	if (apps != NULL)
+		CFRelease(apps);
+	CFRelease(url);
+}
+
+int main(void) {
+	setvbuf(stdout, NULL, _IONBF, 0);
+	const char *tmp = getenv("TMPDIR");
+	char directory[800], app[900], contents[960], macos[1000], info[1000], executable[1100];
+	snprintf(directory, sizeof(directory), "%s/darling4108-XXXXXX", tmp != NULL && tmp[0] != '\0' ? tmp : "/tmp");
+	if (mkdtemp(directory) == NULL) {
+		perror(directory);
+		return 1;
+	}
+	snprintf(app, sizeof(app), "%s/ProofCase.app", directory);
+	snprintf(appSuffix, sizeof(appSuffix), "%s/ProofCase.app", strrchr(directory, '/'));
+	snprintf(contents, sizeof(contents), "%s/Contents", app);
+	snprintf(macos, sizeof(macos), "%s/MacOS", contents);
+	snprintf(info, sizeof(info), "%s/Info.plist", contents);
+	snprintf(executable, sizeof(executable), "%s/ProofCase", macos);
+	if (mkdir(app, 0755) != 0 || mkdir(contents, 0755) != 0 || mkdir(macos, 0755) != 0) {
+		perror(app);
+		return 1;
+	}
+	writeFile(info, plist, 0644);
+	writeFile(executable, "#!/bin/sh\nexit 0\n", 0755);
+
+	/* launchservicesd answers only after its first scan of the applications, which can outlast one request's 30 s.
+	   The reply comes after the registration is committed, so the lookups need no wait. */
+	CFURLRef appURL = CFURLCreateFromFileSystemRepresentation(NULL, (const UInt8 *) app, strlen(app), true);
+	OSStatus status = LSRegisterURL(appURL, true);
+	for (int attempt = 1; status == kLSServerCommunicationErr && attempt < 10; attempt++) {
+		sleep(5);
+		status = LSRegisterURL(appURL, true);
+	}
+	CFRelease(appURL);
+	char code[16];
+	snprintf(code, sizeof(code), "%d", (int) status);
+	report("register", "ProofCase.app", code, status == noErr);
+
+	if (status == noErr) {
+		role("role-by-content-type", "com.example.proofcase.content", BUNDLE_ID);
+		role("role-by-content-type", "COM.EXAMPLE.PROOFCASE.CONTENT", BUNDLE_ID);
+		role("role-by-ostype", "com.example.proofcase.ostype", BUNDLE_ID);
+		role("role-by-ostype", "COM.EXAMPLE.PROOFCASE.OSTYPE", BUNDLE_ID);
+		role("role-by-extension", "com.example.proofcase.oldext", BUNDLE_ID);
+		role("role-by-extension", "COM.EXAMPLE.PROOFCASE.OLDEXT", BUNDLE_ID);
+		role("role-unclaimed", "com.example.proofcase.nothing", "none");
+
+		extension("app-by-uti-extension", "pccontent", 1, 1);
+		extension("app-by-uti-extension", "PCCONTENT", 1, 1);
+		extension("app-by-claimed-extension", "pcoldEXT", 1, 1);
+		extension("app-by-claimed-extension", "pcoldext", 1, 0);
+		extension("app-by-claimed-extension", "PCOLDEXT", 1, 0);
+		extension("app-unclaimed-extension", "pcnothing", 0, 1);
+
+		documentURL(directory, "document.pccontent");
+		documentURL(directory, "document.PCCONTENT");
+	}
+
+	unlink(executable);
+	unlink(info);
+	rmdir(macos);
+	rmdir(contents);
+	rmdir(app);
+	rmdir(directory);
+	printf("failures=%d\n", failures);
+	return failures != 0;
+}
