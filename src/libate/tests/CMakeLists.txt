@@ -37,3 +37,8 @@ add_executable(test_decode_bc_extra test_decode_bc_extra.c ${LIBATE_DIR}/src/cor
 target_include_directories(test_decode_bc_extra PRIVATE ${LIBATE_DIR}/include ${LIBATE_DIR}/src)
 target_compile_options(test_decode_bc_extra PRIVATE -std=c11 -Wall -Wextra -Wpedantic)
 add_test(NAME libate_decode_bc_extra COMMAND test_decode_bc_extra)
+
+add_executable(test_decode_bc6a test_decode_bc6a.c ${LIBATE_DIR}/src/core/decode_bc6.c)
+target_include_directories(test_decode_bc6a PRIVATE ${LIBATE_DIR}/include ${LIBATE_DIR}/src)
+target_compile_options(test_decode_bc6a PRIVATE -std=c11 -Wall -Wextra -Wpedantic)
+add_test(NAME libate_decode_bc6a COMMAND test_decode_bc6a)
