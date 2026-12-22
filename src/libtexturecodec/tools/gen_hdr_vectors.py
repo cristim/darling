@@ -67,13 +67,17 @@ def pattern(p, x, y, w, h, rng):
         return (scale * (0.3 + 0.7 * v), scale * 0.1 * u, scale * 0.6, 1.0 if k < 4 else v)
     if fam == 6:                      # extremes: zero, 65504, tiny values, alternating
         t = [(0, 0, 0), (65504, 65504, 65504), (65504, 0, 0), (0, 65504, 65504),
-             (6e-5, 3e-5, 1e-5), (65504, 1.0, 0.001), (1e-3, 1e-3, 65504), (0, 0, 0)][k]
+             (6e-5, 3e-5, 1e-5), (65504, 1.0, 0.001), (1e-3, 1e-3, 65504), (3.0, 0.25, 700.0)][k]
+        if k == 7:                    # constant non-zero colour: astcenc writes an HDR void-extent
+            return (t[0], t[1], t[2], 1.0)
         a = t if (x + y) % 2 == 0 else tuple(c * 0.5 for c in t)
         return (a[0], a[1], a[2], 1.0)
     # fam 7: negative values and alpha edge cases
     if k < 4:
         s = -1.0 if (x + y) % 3 == 0 else 1.0
         return (s * scale * u, scale * v, s * 0.5 * scale, 1.0)
+    if k == 7:                        # constant colour with a constant alpha below 1
+        return (1500.0, 0.01, 9.0, 0.25)
     return (scale * u, scale * (1 - u), scale * 0.5, 0.0 if (x // 2 + y // 2) % 2 else 1.0)
 
 
