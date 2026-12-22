@@ -1,0 +1,73 @@
+name: vImage objects
+
+on:
+  push:
+    branches: [ci-proof/vimage-objects]
+
+permissions:
+  contents: read
+
+jobs:
+  objects:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      A: src/frameworks/Accelerate
+      HEADS: |
+        4582 a652e26e6c8906038405b955de00d4044f0da57c
+        4584 a0c413968531f76aaab996686fed22b7c91b24d1
+        4644 b38cac3c59d7634439f9ad3be57454b2a1f0c61a
+        4673 d5aaf3de668e64292fdb121397f95e850ce89f4e
+        4674 fd5aded30a5918726b1859effd0c12773c5ada70
+        4685 ad32492033b1cc1cf841e76f730e83b52c53ca18
+        4686 6450405129a2ae46ff9b6813d6ea1d22b55303f4
+        4702 ff36a1be8920bde20e046d94b9a00d9362216076
+        4736 02638bfbe2f01ff26e7b4cc68d0b90d5ae772350
+        4737 46c199140d9a6bf929c5f110c2baf659d3d2be81
+        4738 1a873fe39bd042200153af4397f2dd6717063115
+        4739 35c74f8c6d7d89b64dacc2998dde5281af05a4b5
+        4740 f4e18fecc4ec48acc33b0c70fc497622cb38bedc
+        4756 31b92bfae8bf40cd13ff42ea76134dc45020fb24
+        gamma 7794fe1dbfb6d47c1f425aeaf81803c475fa0b15
+    steps:
+    - uses: actions/checkout@v4
+    - name: Checkout submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        fork=$(git remote get-url origin)
+        git remote set-url origin https://github.com/darlinghq/darling.git
+        git submodule update --init --recursive --depth 1 --jobs 8
+        git remote set-url origin "$fork"
+        git fetch -q --depth 1 origin $(echo "$HEADS" | awk 'NF{print $2}')
+    - name: Install dependencies
+      run: |
+        sudo rm -rf /usr/share/dotnet
+        sudo apt-get update && sudo apt-get install devscripts equivs debhelper ninja-build
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+    - name: Configure
+      run: |
+        cmake -G Ninja -S . -B build -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DDEBIAN_PACKAGING=ON \
+          -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+          -DCOMPONENTS=stock,jsc,cli_extra,cli_dev_gui_stubs -DCMAKE_BUILD_TYPE=RelWithDebInfo "-DDARLING_ARCHS=i386;x86_64;arm64" | tail -5
+    - name: Compile each branch
+      run: |
+        r=0; mkdir logs
+        try() { # NAME REV
+          git rm -rq --cached "$A" && rm -r "$A" && git checkout -q "$2" -- "$A"
+          tests=$(git diff --name-only --diff-filter=A HEAD "$2" -- 'tests/src/vimage_*.c')
+          [ -z "$tests" ] || git checkout -q "$2" -- $tests
+          cmake build > "logs/$1-cmake.log" 2>&1 || { tail -20 "logs/$1-cmake.log"; return 1; }
+          ninja -C build -t targets all | sed -nE "s#^($A/vImage/.*\.o): .*#\1#p" > objs.txt
+          echo "== $1: $(wc -l < objs.txt) objects"; [ -s objs.txt ] || return 1
+          xargs -a objs.txt ninja -C build -k 0 > "logs/$1.log" 2>&1
+          python3 -I .github/vimage-objects.py "logs/$1.log" $tests
+        }
+        try master HEAD || r=1
+        while read -r name rev; do [ -z "$name" ] || try "$name" "$rev" || r=1; done <<< "$HEADS"
+        exit $r
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: logs
+        path: logs/
