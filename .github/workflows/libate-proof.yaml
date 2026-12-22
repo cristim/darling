@@ -22,7 +22,7 @@ jobs:
     - name: Checkout Darling at the commit under test
       uses: actions/checkout@v4
       with:
-        ref: e8ea1e174
+        ref: e8ea1e1747e5ed6887bf79af80558c6f1a3b70cd
 
     - name: Checkout submodules
       env:
