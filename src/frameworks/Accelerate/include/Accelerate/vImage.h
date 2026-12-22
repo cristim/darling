@@ -442,6 +442,18 @@ VIMAGE_PF vImageConverterRef vImageConverter_CreateForCVToCGImageFormat(
     vImage_Flags flags,
     vImage_Error *error) VIMAGE_NON_NULL(1, 2);
 
+VIMAGE_PF vImage_Error vImagePiecewisePolynomial_PlanarF(const vImage_Buffer *src, const vImage_Buffer *dest,
+    const float **coefficients, const float *boundaries, uint32_t order, uint32_t log2segments, vImage_Flags flags);
+VIMAGE_PF vImage_Error vImagePiecewisePolynomial_Planar8toPlanarF(const vImage_Buffer *src, const vImage_Buffer *dest,
+    const float **coefficients, const float *boundaries, uint32_t order, uint32_t log2segments, vImage_Flags flags);
+VIMAGE_PF vImage_Error vImagePiecewisePolynomial_PlanarFtoPlanar8(const vImage_Buffer *src, const vImage_Buffer *dest,
+    const float **coefficients, const float *boundaries, uint32_t order, uint32_t log2segments, vImage_Flags flags);
+VIMAGE_PF vImage_Error vImageSymmetricPiecewisePolynomial_PlanarF(const vImage_Buffer *src, const vImage_Buffer *dest,
+    const float **coefficients, const float *boundaries, uint32_t order, uint32_t log2segments, vImage_Flags flags);
+VIMAGE_PF vImage_Error vImagePiecewiseRational_PlanarF(const vImage_Buffer *src, const vImage_Buffer *dest,
+    const float **topCoefficients, const float **bottomCoefficients, const float *boundaries, uint32_t topOrder,
+    uint32_t bottomOrder, uint32_t log2segments, vImage_Flags flags);
+
 #ifdef __cplusplus
 }
 #endif
