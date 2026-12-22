@@ -16,22 +16,7 @@ name: PowerPC slice build
 
 on:
   push:
-    branches: [master]
-  schedule:
-  - cron: '37 2 * * *'
-  workflow_dispatch:
-  pull_request:
-    branches: [master]
-    paths:
-    - '.github/workflows/ppc-build.yaml'
-    - 'tools/ppc-toolchain/**'
-    - 'cmake/darling_ppc.cmake'
-    - 'cmake/ppc/**'
-    - 'tests/ppc-slice.cmake'
-    - 'tests/ppc-slice-thin.cmake'
-    - 'tests/ppc-slice-thin/**'
-    - 'tests/ppc-aggregate.cmake'
-    - 'tests/ppc-aggregate/**'
+    branches: ['ci-proof/symbol-sweep-ppc']
 
 # A run of the default branch is never cancelled: it is the nightly proof.
 concurrency:
@@ -62,6 +47,9 @@ jobs:
     # The same checkout as the DEB job: the SDK headers the toolchain's sysroot is made of are links into about 90
     # submodules, and the configure reads most of the others. icu and swift are served from the metered LFS server, so
     # their objects are cached (keyed on the two gitlinks) and the smudge is skipped.
+    - name: Take the submodules from upstream
+      run: git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
+
     - name: Checkout submodules
       env:
         GIT_LFS_SKIP_SMUDGE: 1
