@@ -11,6 +11,8 @@ mutations = {
     "input-dropped": ('inputStart += written;', 'inputStart = inputEnd;'),
     "input-blocking": ('if (master != -1)\n		fcntl(master, F_SETFL, O_NONBLOCK);', 'if (master != -1)\n		fcntl(master, F_SETFL, 0);'),
     "no-drain": ('				drainOutput(master);\n', '				;\n'),
+    "handler-ends-launcher": ('send(_shSockfd, command, sizeof(command), MSG_NOSIGNAL);', 'if (send(_shSockfd, command, sizeof(command), MSG_NOSIGNAL) < 0) exit(EXIT_FAILURE);'),
+    "handler-sigpipe": ('MSG_NOSIGNAL', '0'),
     "drain-unbounded": ('while (total < PTY_DRAIN_LIMIT)', 'while (1)'),
 }
 for name, (a, b) in mutations.items():
