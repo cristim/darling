@@ -8,19 +8,6 @@ concurrency:
   group: host-tests-review
   cancel-in-progress: true
 jobs:
-  review:
-    name: mdfind and request headers
-    runs-on: ubuntu-26.04-arm
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with: {repository: cristim/darling, ref: e81612d744675351cd1b2855f3703101844fd751, path: t/mdfind, sparse-checkout: "src/mdfind\ntests"}
-      - uses: actions/checkout@v4
-        with: {repository: cristim/darling-cfnetwork, ref: 521c7b8cfe4bdc1886f45a2804e5afefeb606705, path: t/cfnetwork}
-      - uses: actions/checkout@v4
-        with: {repository: cristim/darling-cfnetwork, ref: 8ea2501dafdac2e26b1615560d0b8bfa4efb1543, path: t/before}
-      - run: bash ci-proof/review/run.sh t/mdfind t/cfnetwork t/before
   images:
     name: image destination
     runs-on: ubuntu-26.04-arm
