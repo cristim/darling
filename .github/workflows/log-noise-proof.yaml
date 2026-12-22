@@ -2,7 +2,7 @@ name: Log noise proof
 
 on:
   push:
-    branches: [ci-proof/log-noise-4]
+    branches: [ci-proof/log-noise-5]
 
 jobs:
   build-deb:
@@ -27,7 +27,7 @@ jobs:
         # the fork does not have every submodule: take them from darlinghq, except the changed ones
         git remote set-url origin https://github.com/darlinghq/darling.git
         git submodule init
-        for m in foundation:darling-foundation cocotron:darling-cocotron dyld:darling-dyld BerkeleyDB:darling-BerkeleyDB zip:darling-zip screen:darling-screen OpenLDAP:darling-OpenLDAP cctools-port:cctools-port xnu:darling-xnu darlingserver:darlingserver libxpc:darling-libxpc libplatform:darling-libplatform OpenDirectory:darling-OpenDirectory coretls:darling-coretls syslog:darling-syslog Heimdal:darling-Heimdal bind9:darling-bind9 AvailabilityVersions:darling-AvailabilityVersions corecrypto:darling-corecrypto gnudiff:darling-gnudiff grep:darling-grep Chess:darling-Chess; do
+        for m in foundation:darling-foundation cocotron:darling-cocotron dyld:darling-dyld BerkeleyDB:darling-BerkeleyDB zip:darling-zip screen:darling-screen OpenLDAP:darling-OpenLDAP cctools-port:cctools-port xnu:darling-xnu darlingserver:darlingserver libxpc:darling-libxpc libplatform:darling-libplatform OpenDirectory:darling-OpenDirectory coretls:darling-coretls syslog:darling-syslog Heimdal:darling-Heimdal bind9:darling-bind9 AvailabilityVersions:darling-AvailabilityVersions corecrypto:darling-corecrypto gnudiff:darling-gnudiff grep:darling-grep Chess:darling-Chess dtrace:darling-dtrace WebKit:darling-webkit openal-soft:openal-soft swift:darling-swift; do
           git config "submodule.src/external/${m%%:*}.url" "https://github.com/cristim/${m#*:}.git"
         done
         # corecrypto names its test tool by a relative URL
@@ -91,6 +91,7 @@ jobs:
         path: ~/.ccache
         key: ccache-deb-amd64-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
         restore-keys: |
+          ccache-deb-amd64-${{ github.ref_name }}-
           ccache-deb-amd64-${{ github.event.repository.default_branch }}-
 
     # A GitHub-hosted job is killed at 6h, and the kill leaves no time to
@@ -103,6 +104,14 @@ jobs:
       run: |
         ccache --zero-stats
         ./tools/debian/make-deb
+
+    # only when the build stops early, so that a re-run continues from it
+    - name: Save ccache of an unfinished build
+      if: failure()
+      uses: actions/cache/save@v4
+      with:
+        path: ~/.ccache
+        key: ccache-deb-amd64-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
 
     - name: ccache statistics
       if: always()
@@ -121,4 +130,3 @@ jobs:
     # dpkg refuses to install a package over another one's files
     - name: Check that no two DEBs ship the same file unless they conflict
       run: python3 tests/deb-file-overlaps.py dist/*.deb
-
