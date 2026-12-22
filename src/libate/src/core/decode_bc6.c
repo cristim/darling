@@ -44,7 +44,7 @@ static const uint8_t bc6_anchor1[32] = {
 
 /* Table 135, one row per two-region mode: the fields in stored order after the mode bits.
  * {channel (3 is the partition number PB), endpoint, first bit, last bit}: the field's bits are stored
- * starting with `first`, stepping towards `last`. */
+ * from bit `first` up to bit `last`. */
 struct bc6_seg {
 	uint8_t ch, ep, first, last;
 };
@@ -233,14 +233,14 @@ static void read_two_region(const uint8_t *blk, const struct bc6_two_mode *m, un
 	*part = 0;
 	for (unsigned k = 0; k < m->nseg; k++) {
 		const struct bc6_seg *g = &m->seg[k];
-		unsigned n = (g->first > g->last ? g->first - g->last : g->last - g->first) + 1u;
+		unsigned n = g->last - g->first + 1u;
 
 		for (unsigned j = 0; j < n; j++, pos++) {
 			unsigned bit = get_bits(blk, pos, 1);
 			if (g->ch == 3)
 				*part |= bit << j;
 			else
-				v[g->ch][g->ep] |= bit << (g->first > g->last ? g->first - j : g->first + j);
+				v[g->ch][g->ep] |= bit << (g->first + j);
 		}
 	}
 }
