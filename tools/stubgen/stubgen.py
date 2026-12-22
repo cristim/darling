@@ -83,7 +83,10 @@ def read_kinds(path, name):
 def read_values(path):
     """{name: (kind letter, value, source)} of the --values TSV."""
     out = {}
-    for r in probe_table(path)[0]:
+    rows = probe_table(path)[0]
+    if not rows:
+        raise Fail("%s: no rows" % path)
+    for r in rows:
         missing = [c for c in ("name", "kind", "value", "source") if c not in r]
         if missing:
             raise Fail("%s: missing column %s" % (path, missing[0]))
@@ -94,6 +97,8 @@ def read_values(path):
             raise Fail("%s: %s: kind %r is not n, v or s" % (path, name, kind))
         try:
             value = json.loads(r["value"], parse_int=float)
+            if isinstance(value, str):
+                value.encode()  # a lone surrogate parses, but gen could not write it
         except ValueError:
             value = None
         if not (isinstance(value, float) and math.isfinite(value) if kind == "n" else isinstance(value, str)):
@@ -236,6 +241,9 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
         if sym not in kinds[VALUE_KINDS[tag]]:
             found = [k for k, names in kinds.items() if sym in names]
             raise Fail("%s: value of kind %s for %s, which is %s" % (name, tag, sym, found[0] if found else "an unknown name"))
+        probed = by_name.get(sym, {}).get("kind")
+        if probed in ("exec-mapped", "missing", "no-region"):
+            raise Fail("%s: %s has a value, but --kinds says %s" % (name, sym, probed))
     # a probed value settles what the name rules doubted
     doubtful = [s for s in doubtful if s not in values]
     swift = [s for s in sorted(kinds["func"]) if s.startswith(("_$s", "_$S"))]

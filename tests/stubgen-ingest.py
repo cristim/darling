@@ -376,6 +376,8 @@ def check_values():
                 (tsv([("_synthFunction", "v", '"1"')]), "which is func"),
                 (tsv([("_SynthVersionNumber", "x", "1")]), "is not n, v or s"),
                 (tsv([good, good]), "duplicate row"),
+                (tsv([]), "no rows"),
+                (tsv([("_SynthVersionString", "v", '"\\ud800"')]), "not a JSON string"),
                 (tsv([("_SynthVersionNumber", "n", "1.0.0")]), "not a JSON number"),
                 (tsv([("_SynthVersionNumber", "n", "NaN")]), "not a JSON number"),
                 (tsv([("_SynthVersionNumber", "n", "true")]), "not a JSON number"),
@@ -389,6 +391,18 @@ def check_values():
                 assert why in str(e), (why, e)
             else:
                 raise AssertionError("no failure for " + why)
+        # a stored value and a --kinds row saying there is no data there contradict each other
+        ingest(tsv(rows))
+        kinds = os.path.join(d, "k.tsv")
+        open(os.path.join(d, "k.libs.tsv"), "w").write(LIBS + "Synth\t/x\tcomplete\t9\n")
+        for probed in ("exec-mapped", "missing", "no-region"):
+            open(kinds, "w").write(HEAD + "Synth\t_kSynthFlag\t%s\t\t\t\n" % probed)
+            try:
+                stubgen.ingest(path, kinds, d)
+            except Fail as e:
+                assert "_kSynthFlag has a value, but --kinds says " + probed in str(e), e
+            else:
+                raise AssertionError("a value hid " + probed)
         # a stored value whose name left the .tbd fails instead of vanishing
         ingest(tsv(rows))
         open(path, "w").write(VALUES_TBD.replace(" _SynthVersionString,", ""))
