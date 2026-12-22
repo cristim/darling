@@ -3,8 +3,6 @@
 #include "AppleTextureEncoder.h"
 #include "encoder.h"
 
-#include <stdatomic.h>
-
 at_size_t at_encoder_get_block_counts(at_encoder_t encoder, at_size_t imageSize)
 {
 	return ate_block_counts(ate_block_info(encoder->cfg.block), imageSize);
@@ -69,17 +67,10 @@ uint32_t at_encoder_get_version(void)
 }
 
 /* GUESS (Mac probe P7): not in the SDK header, so the signature is f(encoder, mask) or f(mask). The
- * first register argument is stored as an integer and never dereferenced, and 0 is returned,
- * whichever reading is right. */
-static _Atomic uint64_t capabilities_mask;
-
-int at_encoder_set_capabilities_mask(uint64_t first)
+ * argument is ignored, and a long (error-code width) 0 is returned so the result register is fully
+ * defined whichever return type is right. */
+long at_encoder_set_capabilities_mask(uint64_t first)
 {
-	atomic_store(&capabilities_mask, first);
+	(void)first;
 	return 0;
-}
-
-uint64_t ate_get_capabilities_mask(void)
-{
-	return atomic_load(&capabilities_mask);
 }

@@ -7,4 +7,4 @@ G5	monolithic	Value of is_compression_monolithic and is_decompression_monolithic
 G6	version	Value of at_encoder_get_version for every encoder	0x00030009 (tbd current-version 3.0.9)	tbd current-version; the header documents no layout	P12	open
 G7	object	-copy, -copyWithZone:, -isEqual:, -hash of an encoder	copy returns the same object retained; isEqual and hash use NSObject identity	an encoder is immutable after creation; none public	P13	open
 G8	object	Text of -debugDescription	"<Class: ptr> {texel T alpha A, block B alpha A}", nil when NSString is not loaded	none public; debug text only	P13	open
-G9	capabilities mask	Signature of at_encoder_set_capabilities_mask (not in the SDK header): f(encoder, mask) or f(mask), return type	the first register argument is stored in a process-global atomic uint64 and never dereferenced; returns 0 under either reading	none public	P7	open
+G9	capabilities mask	Signature of at_encoder_set_capabilities_mask (not in the SDK header): f(encoder, mask) or f(mask), return type	argument ignored until P7 answers; returns 0 as long	none public	P7	open

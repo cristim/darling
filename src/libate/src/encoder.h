@@ -16,8 +16,6 @@ struct at_encoder {
 };
 
 /* The SPI at_encoder_set_capabilities_mask is not in the public header. */
-int at_encoder_set_capabilities_mask(uint64_t first);
-/* The value last stored by it (0 before any call); read by tests only. */
-uint64_t ate_get_capabilities_mask(void);
+long at_encoder_set_capabilities_mask(uint64_t first);
 
 #endif

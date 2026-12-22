@@ -104,12 +104,9 @@ int main(void)
 	CHECK(at_encoder_get_block_address(&e, p00, slab, &none) == NULL);
 	CHECK(at_encoder_get_block_address(&e, p00, slab, NULL) == NULL);
 
-	/* set_capabilities_mask (GUESS, probe P7): the argument is stored, never dereferenced */
-	CHECK(ate_get_capabilities_mask() == 0);
+	/* set_capabilities_mask (GUESS, probe P7): any argument, even a garbage pointer, returns 0 */
 	CHECK(at_encoder_set_capabilities_mask(0x1234) == 0);
-	CHECK(ate_get_capabilities_mask() == 0x1234);
-	CHECK(at_encoder_set_capabilities_mask((uint64_t)(uintptr_t)0xdead0000dead0000ull) == 0);
-	CHECK(ate_get_capabilities_mask() == 0xdead0000dead0000ull);
+	CHECK(at_encoder_set_capabilities_mask(0xdead0000dead0000ull) == 0);
 
 	printf("test_encoder: %d checks, %d failures\n", check_count, check_failures);
 	return check_failures != 0;
