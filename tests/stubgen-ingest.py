@@ -18,6 +18,7 @@ root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(root, "tools", "stubgen"))
 import classify  # noqa: E402
+import emit  # noqa: E402
 import stubgen  # noqa: E402
 from tbd import Fail  # noqa: E402
 
@@ -321,7 +322,89 @@ def main():
         r = run("gen", "MobileKeyBag", "--root", d, "--json-dir", d)
         assert r.returncode == 2 and "already defined" in r.stderr, r
         assert not os.path.exists(os.path.join(d, stub["out_dir"])), "gen wrote files"
+    check_values()
     print("PASS")
+
+
+VALUES_TBD = TBD.replace("_kSynthKey,", "_kSynthKey, _SynthVersionNumber, _SynthVersionString,") % ""
+VALUES_HEAD = "# columns: source\tname\tkind\tvalue\n"  # read by name, so any order
+
+
+def check_values():
+    """--values through ingest, jsonl and gen: stored with its source, escaped for C, kept by a later ingest."""
+    text = 'say "hi"\\?\n\u00e9'
+    rows = [("_SynthVersionNumber", "n", "2"), ("_SynthVersionString", "v", json.dumps(text)),
+            ("_kSynthFlag", "s", json.dumps("Flag \"x\""))]
+
+    def tsv(rows, head=VALUES_HEAD):
+        return head + "".join("G-1\t%s\t%s\t%s\n" % r for r in rows)
+
+    with tempfile.TemporaryDirectory() as d:
+        path, table = os.path.join(d, "Synth.tbd"), os.path.join(d, "v.tsv")
+        open(path, "w").write(VALUES_TBD)
+
+        def ingest(body=None):
+            if body is not None:
+                open(table, "w").write(body)
+            j = stubgen.ingest(path, None, d, None if body is None else table)
+            open(os.path.join(d, "Synth.jsonl"), "w").write(stubgen.dump_json(j))
+            return j
+
+        plain = stubgen.dump_json(ingest())
+        assert '["n", "_SynthVersionNumber"]\n' in plain and "values" not in plain, plain
+        assert tbd_ingest()["doubtful"] == ["_kSynthFlag"]
+        j = ingest(tsv(rows))
+        assert j["doubtful"] == [], j
+        assert '["n", "_SynthVersionNumber", 2.0, "G-1"]' in stubgen.dump_json(j), j
+        assert stubgen.load_json(os.path.join(d, "Synth.jsonl")) == j
+        assert ingest() == j  # no --values: the stored ones stay
+        later = ingest(tsv([("_SynthVersionNumber", "n", "3.5")]))  # one row replaces one value
+        assert later["values"] == dict(j["values"], _SynthVersionNumber=[3.5, "G-1"]), later
+        data = emit.generate(j)["src/private-frameworks/Synth/src/Data.c"]
+        assert '__asm__("_SynthVersionNumber") = 2.0; // G-1\n' in data, data
+        assert '__asm__("_SynthVersionString") = "say \\"hi\\"\\\\\\077\\n\\303\\251"; // G-1\n' in data, data
+        assert '__asm__("_kSynthFlag") = CFSTR("Flag \\"x\\""); // G-1\n' in data, data
+        assert '__asm__("_kSynthKey") = CFSTR("kSynthKey");\n' in data, data
+        presence = emit.presence_source(j)
+        assert '{ "kSynthFlag", "Flag \\"x\\"" }' in presence and '{ "kSynthKey", "kSynthKey" }' in presence, presence
+
+        os.remove(os.path.join(d, "Synth.jsonl"))
+        good = ("_SynthVersionNumber", "n", "1.0")
+        for body, why in (
+                (tsv([("_nope", "n", "1")]), "an unknown name"),
+                (tsv([("_SynthVersionNumber", "s", '"1"')]), "which is vnum"),
+                (tsv([("_synthFunction", "v", '"1"')]), "which is func"),
+                (tsv([("_SynthVersionNumber", "x", "1")]), "is not n, v or s"),
+                (tsv([good, good]), "duplicate row"),
+                (tsv([("_SynthVersionNumber", "n", "1.0.0")]), "not a JSON number"),
+                (tsv([("_SynthVersionNumber", "n", "NaN")]), "not a JSON number"),
+                (tsv([("_SynthVersionNumber", "n", "true")]), "not a JSON number"),
+                (tsv([("_SynthVersionString", "v", 'bare "quote"')]), "not a JSON string"),
+                (tsv([("_SynthVersionString", "v", "1")]), "not a JSON string"),
+                ("# columns: name\tkind\tvalue\n_SynthVersionNumber\tn\t1\n", "missing column source"),
+                (VALUES_HEAD + "\t_SynthVersionNumber\tn\t1\n", "not a probe id")):
+            try:
+                ingest(body)
+            except Fail as e:
+                assert why in str(e), (why, e)
+            else:
+                raise AssertionError("no failure for " + why)
+        # a stored value whose name left the .tbd fails instead of vanishing
+        ingest(tsv(rows))
+        open(path, "w").write(VALUES_TBD.replace(" _SynthVersionString,", ""))
+        try:
+            ingest()
+        except Fail as e:
+            assert "_SynthVersionString, which is an unknown name" in str(e), e
+        else:
+            raise AssertionError("a stored value was dropped")
+        # the command line passes --values through
+        open(path, "w").write(VALUES_TBD)
+        os.remove(os.path.join(d, "Synth.jsonl"))
+        open(table, "w").write(tsv(rows))
+        r = subprocess.run([sys.executable, "-I", os.path.join(root, "tools", "stubgen", "stubgen.py"), "ingest", "--tbd",
+                            path, "--values", table, "--root", d, "--json-dir", d], capture_output=True, text=True)
+        assert r.returncode == 0 and len(stubgen.load_json(os.path.join(d, "Synth.jsonl"))["values"]) == 3, r
 
 
 main()

@@ -13,6 +13,7 @@ Sources are written by emit.py.
 import argparse
 import glob
 import json
+import math
 import os
 import re
 import shutil
@@ -41,12 +42,14 @@ DYLIB_RE = re.compile(r"^(/usr/lib)/(lib[\w.+-]+)\.dylib$")
 SUPERCLASSES = ("NSObject",)
 PROBE_KINDS = ("data-ro", "data-rw", "exec-mapped", "class", "missing", "no-region", "thread-local")
 CLASS_PREFIX = "_OBJC_CLASS_$_"
+# --values kind letter (also the json line tag) -> classify kind
+VALUE_KINDS = {"n": "vnum", "v": "vstr", "s": "string"}
 
 
 def probe_table(path):
     """(rows as dicts, header comments) of a G-17 TSV; the column names come from its `# columns:` line."""
     if not os.path.exists(path):
-        raise Fail("%s: --kinds needs this file" % path)
+        raise Fail("%s: the option needs this file" % path)
     cols, rows, header = None, [], []
     for line in open(path).read().splitlines():
         if line.startswith("# columns:"):
@@ -77,6 +80,30 @@ def read_kinds(path, name):
     return state, header, rows
 
 
+def read_values(path):
+    """{name: (kind letter, value, source)} of the --values TSV."""
+    out = {}
+    for r in probe_table(path)[0]:
+        missing = [c for c in ("name", "kind", "value", "source") if c not in r]
+        if missing:
+            raise Fail("%s: missing column %s" % (path, missing[0]))
+        name, kind = r["name"], r["kind"]
+        if name in out:
+            raise Fail("%s: duplicate row for %s" % (path, name))
+        if kind not in VALUE_KINDS:
+            raise Fail("%s: %s: kind %r is not n, v or s" % (path, name, kind))
+        try:
+            value = json.loads(r["value"], parse_int=float)
+        except ValueError:
+            value = None
+        if not (isinstance(value, float) and math.isfinite(value) if kind == "n" else isinstance(value, str)):
+            raise Fail("%s: %s: %r is not a JSON %s" % (path, name, r["value"], "number" if kind == "n" else "string"))
+        if not re.fullmatch(r"[\w.-]+", r["source"]):
+            raise Fail("%s: %s: source %r is not a probe id" % (path, name, r["source"]))
+        out[name] = (kind, value, r["source"])
+    return out
+
+
 def swift_argspecs(names, prior):
     """[[name, argspec]] of the Swift functions. Argspecs come from swift-demangle's typed signatures; without it on
     PATH the committed json must already have one for every name (so ingest still works where the toolchain is not)."""
@@ -97,7 +124,7 @@ def swift_argspecs(names, prior):
     return [[n, swiftkind.argspec(d)] for n, d in zip(names, lines)]
 
 
-def ingest(tbd_path, kinds_path=None, json_dir=None):
+def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
     docs = tbd.parse(open(tbd_path).read())
     if len(docs) != 1:
         raise Fail("%s: %d documents; multi-document dylibs are not handled yet" % (tbd_path, len(docs)))
@@ -198,8 +225,19 @@ def ingest(tbd_path, kinds_path=None, json_dir=None):
         probe["superclass_fallback"] = fallback
         probe["other_image"] = sorted([r["tbd_name"], r["other_image"]] for r in by_name.values() if r["other_image"])
         probe["secondary"] = sorted(r["tbd_name"] for r in by_name.values() if r["document"] == "secondary")
-    prior = os.path.join(json_dir or "", name + ".jsonl")
-    prior = load_json(prior)["swift_argspecs"] if json_dir and os.path.exists(prior) else []
+    path = os.path.join(json_dir or "", name + ".jsonl")
+    prior = load_json(path) if json_dir and os.path.exists(path) else None
+    # stored values survive a re-ingest, like argspecs; --values adds to them and replaces per name
+    values = {s: (tag, *prior["values"][s]) for tag, key, _ in LINES if prior and tag in VALUE_KINDS
+              for s in prior[key] if s in prior["values"]}
+    if values_path:
+        values.update(read_values(values_path))
+    for sym, (tag, _, _) in values.items():
+        if sym not in kinds[VALUE_KINDS[tag]]:
+            found = [k for k, names in kinds.items() if sym in names]
+            raise Fail("%s: value of kind %s for %s, which is %s" % (name, tag, sym, found[0] if found else "an unknown name"))
+    # a probed value settles what the name rules doubted
+    doubtful = [s for s in doubtful if s not in values]
     swift = [s for s in sorted(kinds["func"]) if s.startswith(("_$s", "_$S"))]
     return {
         "stubgen": 1, "name": name, "install_name": install, "out_dir": out_dir, "register": reg, **info,
@@ -208,9 +246,9 @@ def ingest(tbd_path, kinds_path=None, json_dir=None):
         "functions": sorted(kinds["func"]), "pointers": sorted(kinds["ptr"]), "strings": sorted(kinds["string"]),
         "version_numbers": sorted(kinds["vnum"]), "version_strings": sorted(kinds["vstr"]),
         "zero_blobs": sorted(kinds["blob"]),
-        "swift_argspecs": swift_argspecs(swift, prior),
+        "swift_argspecs": swift_argspecs(swift, prior["swift_argspecs"] if prior else []),
         "weak": sorted(weak), "reexported": sorted(reexported), "doubtful": sorted(doubtful),
-        "probe": probe, "classes": class_rows,
+        "probe": probe, "classes": class_rows, "values": {s: [v, src] for s, (_, v, src) in values.items()},
     }
 
 
@@ -227,17 +265,20 @@ LINES = (("f", "functions", "name"), ("p", "pointers", "name"), ("s", "strings",
 
 
 def dump_json(j):
-    """JSON Lines: a header with every key that is not a list, then one line per symbol or class, so a prefix of
-    the file is valid and a large library can be committed in chunks."""
+    """JSON Lines: a header with every key that is not a list or `values`, then one line per symbol or class, so a
+    prefix of the file is valid and a large library can be committed in chunks. A symbol with a probed value carries
+    it and its source on its own line."""
     def one(v):
         return json.dumps(v, separators=(", ", ": "))
 
-    lists = {key for _, key, _ in LINES}
+    lists = {key for _, key, _ in LINES} | {"values"}
+    values = j.get("values", {})
     out = [one({k: v for k, v in j.items() if k not in lists})]
     for tag, key, form in LINES:
         for x in j.get(key, []):
             out.append(one([tag, x["name"], x["superclass"], x["ivars"]] if form == "class"
-                           else [tag, *x] if form == "pair" else [tag, x]))
+                           else [tag, *x] if form == "pair"
+                           else [tag, x, *(values.get(x, []) if tag in VALUE_KINDS else [])]))
     return "\n".join(out) + "\n"
 
 
@@ -257,13 +298,15 @@ def load_json(path):
     if not isinstance(j, dict) or "name" not in j:
         raise Fail("%s:1: not a stubgen header" % path)
     by_tag = {tag: (key, form) for tag, key, form in LINES}
-    j.update({key: [] for _, key, _ in LINES})
+    j.update({key: [] for _, key, _ in LINES}, values={})
     for n, line in enumerate(lines[1:], 2):
         row = parse(n, line)
         if not isinstance(row, list) or not row or row[0] not in by_tag:
             raise Fail("%s:%d: not a stubgen line" % (path, n))
         key, form = by_tag[row[0]]
-        if len(row) != {"class": 4, "pair": 3}.get(form, 2):
+        if row[0] in VALUE_KINDS and len(row) == 4:
+            j["values"][row[1]] = row[2:]
+        elif len(row) != {"class": 4, "pair": 3}.get(form, 2):
             raise Fail("%s:%d: a %r line has %d fields" % (path, n, row[0], len(row)))
         j[key].append({"name": row[1], "superclass": row[2], "ivars": row[3]} if form == "class"
                       else row[1:] if form == "pair" else row[1])
@@ -356,6 +399,9 @@ def main():
     p = sub.add_parser("ingest")
     p.add_argument("--tbd", required=True)
     p.add_argument("--kinds")
+    p.add_argument("--values", help="probed data values, a TSV: a '# columns:' line naming name, kind, value, source. "
+                   "kind is n (VersionNumber), v (VersionString) or s (string constant); value is a JSON literal, a number "
+                   'for n and a quoted string for v and s (\\n, \\" and \\\\ escapes); source is the probe id')
     p.add_argument("--root", default=REPO)
     p.add_argument("--json-dir", default=HERE)
     p.add_argument("--allow-unpopulated", action="store_true")
@@ -374,7 +420,7 @@ def main():
     a = ap.parse_args()
     try:
         if a.cmd == "ingest":
-            j = ingest(a.tbd, a.kinds, a.json_dir)
+            j = ingest(a.tbd, a.kinds, a.json_dir, a.values)
             guard(j, a.root, a.json_dir, a.allow_unpopulated)
             with open(os.path.join(a.json_dir, j["name"] + ".jsonl"), "w") as f:
                 f.write(dump_json(j))
