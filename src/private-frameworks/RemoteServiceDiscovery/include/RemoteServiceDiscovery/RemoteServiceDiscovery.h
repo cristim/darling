@@ -84,6 +84,45 @@ int remote_service_create_connected_socket(remote_service_t service);
 // Stub: returns NULL; behaviour not established (the signature is not documented).
 void *remote_service_listen_with_device(void);
 
+// Not established (the signatures are not documented): see the "probe:" notes in RemoteServiceDiscovery.m.
+remote_device_type_t remote_device_get_type(remote_device_t device);
+const char *remote_device_get_alias(remote_device_t device);
+void remote_device_set_alias(remote_device_t device, const char *alias);
+xpc_object_t remote_device_copy_properties(remote_device_t device) XPC_RETURNS_RETAINED;
+char *remote_device_copy_build_version(remote_device_t device);
+uint64_t remote_device_get_messaging_protocol_version(remote_device_t device);
+uint64_t remote_device_get_xpc_remote_connection_mode_flags(remote_device_t device);
+bool remote_device_get_connectable(remote_device_t device);
+bool remote_device_check_service(remote_device_t device, const char *name);
+void remote_device_cancel(remote_device_t device);
+void remote_device_disconnect(remote_device_t device);
+remote_device_t remote_device_copy_device_with_uuid(const uuid_t uuid) XPC_RETURNS_RETAINED;
+const char *remote_device_state_get_description(remote_device_state_t state);
+remote_device_type_t remote_device_type_parse(const char *description);
+bool remote_device_xpc_remote_connection_tls_enabled(remote_device_t device);
+bool remote_service_xpc_remote_connection_tls_enabled(remote_service_t service);
+bool remote_service_should_encrypt_socket_data(remote_service_t service);
+remote_device_t remote_service_copy_device(remote_service_t service) XPC_RETURNS_RETAINED;
+xpc_object_t remote_service_copy_property(remote_service_t service, const char *key) XPC_RETURNS_RETAINED;
+uint64_t remote_service_get_xpc_remote_connection_version_flags(remote_service_t service);
+bool remote_service_supports_feature(remote_service_t service, const char *feature);
+void remote_service_set_connect_timeout(remote_service_t service, int timeout_ms);
+void remote_service_set_keepalive(remote_service_t service, bool enable);
+void remote_service_set_keepalive_time(remote_service_t service, int seconds);
+void remote_service_set_keepinterval(remote_service_t service, int seconds);
+void remote_service_set_keepcount(remote_service_t service, int count);
+int remote_socket_poll_connect_sync(int fd, int timeout_ms);
+int remote_socket_create_connected_ipv6_pair(int fds[2]);
+int remote_control_connect_network_peer(void);
+int remote_control_enable_network_peer(void);
+int remote_control_disable_network_peer(void);
+int remote_control_enable_bonjour(void);
+int remote_control_disable_bonjour(void);
+int remote_control_enable_bonjour_loopback(void);
+int remote_control_reset_loopback(void);
+int remote_control_resume_loopback(void);
+int remote_control_suspend_loopback(void);
+
 __END_DECLS
 
 #endif

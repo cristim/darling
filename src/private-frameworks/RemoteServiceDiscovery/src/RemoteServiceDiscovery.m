@@ -9,6 +9,7 @@
 #include <fcntl.h>
 #include <limits.h>
 #include <netinet/in.h>
+#include <netinet/tcp.h>
 #include <poll.h>
 #include <stdlib.h>
 #include <string.h>
@@ -40,6 +41,8 @@ static struct {
     uuid_t uuid;
     remote_device_type_t type;
     remote_device_state_t state;
+    char *alias;
+    uint64_t protocol_version;
     xpc_object_t properties;
     xpc_object_t services;
     rsd_connection_t connection;
@@ -65,6 +68,11 @@ static struct {
     char *name;
     uint16_t port;
     xpc_object_t properties;
+    int connect_timeout_ms;
+    int keepalive;
+    int keepalive_time;
+    int keepcount;
+    int keepinterval;
 }
 @end
 
@@ -86,6 +94,7 @@ static struct {
     if (services)
         xpc_release(services);
     free(name);
+    free(alias);
     [super dealloc];
 }
 @end
@@ -367,6 +376,7 @@ remote_service_t remote_device_copy_service(remote_device_t device, const char *
     }
     service->device = [device retain];
     service->port = port;
+    service->connect_timeout_ms = RSD_CONNECTION_TIMEOUT_MS;
     xpc_object_t properties = xpc_dictionary_get_value(entry, "Properties");
     service->properties = properties && xpc_get_type(properties) == XPC_TYPE_DICTIONARY ?
         xpc_retain(properties) : xpc_dictionary_create(NULL, NULL, 0);
@@ -390,7 +400,7 @@ xpc_object_t remote_service_copy_properties(remote_service_t service)
     return copy;
 }
 
-static int connect_bounded(int fd, const struct sockaddr *address, socklen_t length)
+static int connect_bounded(int fd, const struct sockaddr *address, socklen_t length, int timeout_ms)
 {
     int flags = fcntl(fd, F_GETFL);
     if (flags < 0 || fcntl(fd, F_SETFL, flags | O_NONBLOCK) < 0)
@@ -400,7 +410,7 @@ static int connect_bounded(int fd, const struct sockaddr *address, socklen_t len
     int error = rc < 0 ? errno : 0;
     if (error == EINPROGRESS) {
         struct pollfd poll_fd = { .fd = fd, .events = POLLOUT };
-        rc = poll(&poll_fd, 1, RSD_CONNECTION_TIMEOUT_MS);
+        rc = poll(&poll_fd, 1, timeout_ms);
         socklen_t error_length = sizeof(error);
         if (rc < 0)
             error = errno;
@@ -434,7 +444,22 @@ int remote_service_connect_socket(remote_service_t service, int fd)
         ((struct sockaddr_in6 *)&address)->sin6_port = htons(service->port);
     else
         ((struct sockaddr_in *)&address)->sin_port = htons(service->port);
-    return connect_bounded(fd, (const struct sockaddr *)&address, device->address_length);
+    if (service->keepalive) {
+        int on = 1;
+        if (setsockopt(fd, SOL_SOCKET, SO_KEEPALIVE, &on, sizeof(on)) < 0)
+            return -1;
+        if (service->keepalive_time > 0 &&
+            setsockopt(fd, IPPROTO_TCP, TCP_KEEPALIVE, &service->keepalive_time, sizeof(int)) < 0)
+            return -1;
+        if (service->keepinterval > 0 &&
+            setsockopt(fd, IPPROTO_TCP, TCP_KEEPINTVL, &service->keepinterval, sizeof(int)) < 0)
+            return -1;
+        if (service->keepcount > 0 &&
+            setsockopt(fd, IPPROTO_TCP, TCP_KEEPCNT, &service->keepcount, sizeof(int)) < 0)
+            return -1;
+    }
+    return connect_bounded(fd, (const struct sockaddr *)&address, device->address_length,
+        service->connect_timeout_ms);
 }
 
 int remote_service_create_connected_socket(remote_service_t service)
@@ -525,6 +550,7 @@ static bool load_catalog(OS_remote_device *device, xpc_object_t message)
     if (!device->name)
         return false;
     uuid_copy(device->uuid, uuid);
+    device->protocol_version = xpc_dictionary_get_uint64(message, "MessagingProtocolVersion");
     device->properties = xpc_retain(properties);
     device->services = xpc_retain(services);
     return true;
@@ -696,3 +722,288 @@ void *remote_service_listen_with_device(void)
 {
     return NULL;
 }
+
+// The functions below were exported by the system framework but are not documented anywhere public. Their names come
+// from the framework's SDK stub; the arguments follow the convention of the functions above (the device or service
+// first) and each signature is marked "probe:" until a native caller confirms it.
+
+// probe: signature
+remote_device_type_t remote_device_get_type(remote_device_t device)
+{
+    return device ? device->type : 0;
+}
+
+// probe: signature
+const char *remote_device_get_alias(remote_device_t device)
+{
+    if (!device)
+        return NULL;
+    @synchronized (devices) {
+        return device->alias;
+    }
+}
+
+// probe: signature
+void remote_device_set_alias(remote_device_t device, const char *alias)
+{
+    if (!device)
+        return;
+    char *copy = alias ? strdup(alias) : NULL;
+    @synchronized (devices) {
+        free(device->alias);
+        device->alias = copy;
+    }
+}
+
+// probe: signature
+xpc_object_t remote_device_copy_properties(remote_device_t device)
+{
+    if (!device)
+        return NULL;
+    xpc_object_t copy = xpc_dictionary_create(NULL, NULL, 0);
+    xpc_dictionary_apply(device->properties, ^bool(const char *key, xpc_object_t value) {
+        xpc_dictionary_set_value(copy, key, value);
+        return true;
+    });
+    return copy;
+}
+
+// probe: whether "BuildVersion" is the key the system framework reads
+char *remote_device_copy_build_version(remote_device_t device)
+{
+    return copy_string_property(device, "BuildVersion");
+}
+
+// probe: signature
+uint64_t remote_device_get_messaging_protocol_version(remote_device_t device)
+{
+    return device ? device->protocol_version : 0;
+}
+
+// probe: signature; the connection mode flags are not carried by the handshake, so none are set
+uint64_t remote_device_get_xpc_remote_connection_mode_flags(remote_device_t device)
+{
+    (void)device;
+    return 0;
+}
+
+// probe: signature
+bool remote_device_get_connectable(remote_device_t device)
+{
+    return device && remote_device_get_state(device) == RSD_CONNECTED;
+}
+
+// probe: signature
+bool remote_device_check_service(remote_device_t device, const char *name)
+{
+    return device && name && get_service_port(xpc_dictionary_get_value(device->services, name));
+}
+
+// probe: signature
+void remote_device_cancel(remote_device_t device)
+{
+    unregister_device(device, true);
+}
+
+// probe: signature; there is no connection to re-establish afterwards, so this is the same as cancelling
+void remote_device_disconnect(remote_device_t device)
+{
+    unregister_device(device, true);
+}
+
+// probe: signature
+remote_device_t remote_device_copy_device_with_uuid(const uuid_t uuid)
+{
+    if (!uuid) {
+        errno = EINVAL;
+        return nil;
+    }
+    initialize_registry();
+    @synchronized (devices) {
+        for (OS_remote_device *device in devices) {
+            if (!uuid_compare(device->uuid, uuid))
+                return [device retain];
+        }
+    }
+    errno = ESRCH;
+    return nil;
+}
+
+// probe: signature; the numbering of the states other than connected and disconnected is not established
+const char *remote_device_state_get_description(remote_device_state_t state)
+{
+    switch (state) {
+    case RSD_CONNECTED:
+        return "connected";
+    case RSD_DISCONNECTED:
+        return "disconnected";
+    default:
+        return "unknown";
+    }
+}
+
+// probe: signature; the inverse of remote_device_type_get_description, which only knows the wildcard type
+remote_device_type_t remote_device_type_parse(const char *description)
+{
+    return description && !strcmp(description, "any") ? RSD_ANY_DEVICE : 0;
+}
+
+// The tunnel carries no TLS here: the connection is the authenticated endpoint supplied by the tunnel manager.
+// probe: signature
+bool remote_device_xpc_remote_connection_tls_enabled(remote_device_t device)
+{
+    (void)device;
+    return false;
+}
+
+// probe: signature
+bool remote_service_xpc_remote_connection_tls_enabled(remote_service_t service)
+{
+    (void)service;
+    return false;
+}
+
+// probe: signature
+bool remote_service_should_encrypt_socket_data(remote_service_t service)
+{
+    (void)service;
+    return false;
+}
+
+// probe: signature
+remote_device_t remote_service_copy_device(remote_service_t service)
+{
+    return service ? [service->device retain] : nil;
+}
+
+// probe: signature
+xpc_object_t remote_service_copy_property(remote_service_t service, const char *key)
+{
+    if (!service || !key)
+        return NULL;
+    xpc_object_t value = xpc_dictionary_get_value(service->properties, key);
+    return value ? xpc_retain(value) : NULL;
+}
+
+// probe: signature
+uint64_t remote_service_get_xpc_remote_connection_version_flags(remote_service_t service)
+{
+    return service ? remote_device_get_xpc_remote_connection_version_flags(service->device) : 0;
+}
+
+// probe: the "Features" property is the catalog's advertisement of service features; its name is not established
+bool remote_service_supports_feature(remote_service_t service, const char *feature)
+{
+    xpc_object_t features = service && feature ? xpc_dictionary_get_value(service->properties, "Features") : NULL;
+    if (!features || xpc_get_type(features) != XPC_TYPE_ARRAY)
+        return false;
+    return xpc_array_apply(features, ^bool(size_t index, xpc_object_t value) {
+        (void)index;
+        return !(xpc_get_type(value) == XPC_TYPE_STRING && !strcmp(xpc_string_get_string_ptr(value), feature));
+    }) == false;
+}
+
+// probe: signature (milliseconds); applies to the sockets this service connects
+void remote_service_set_connect_timeout(remote_service_t service, int timeout_ms)
+{
+    if (service && timeout_ms > 0)
+        service->connect_timeout_ms = timeout_ms;
+}
+
+// probe: signature; the keepalive settings are applied to the sockets this service connects
+void remote_service_set_keepalive(remote_service_t service, bool enable)
+{
+    if (service)
+        service->keepalive = enable;
+}
+
+// probe: signature (seconds of idle time before the first probe)
+void remote_service_set_keepalive_time(remote_service_t service, int seconds)
+{
+    if (service)
+        service->keepalive_time = seconds;
+}
+
+// probe: signature (seconds between probes)
+void remote_service_set_keepinterval(remote_service_t service, int seconds)
+{
+    if (service)
+        service->keepinterval = seconds;
+}
+
+// probe: signature (probes before the connection is dropped)
+void remote_service_set_keepcount(remote_service_t service, int count)
+{
+    if (service)
+        service->keepcount = count;
+}
+
+// probe: signature; waits until a non-blocking connect on fd completes. Returns 0, or -1 with errno set.
+int remote_socket_poll_connect_sync(int fd, int timeout_ms)
+{
+    struct pollfd poll_fd = { .fd = fd, .events = POLLOUT };
+    int rc = poll(&poll_fd, 1, timeout_ms);
+    if (rc < 0)
+        return -1;
+    if (!rc) {
+        errno = ETIMEDOUT;
+        return -1;
+    }
+    int error;
+    socklen_t length = sizeof(error);
+    if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &error, &length) < 0)
+        return -1;
+    if (error) {
+        errno = error;
+        return -1;
+    }
+    return 0;
+}
+
+// probe: signature (int fds[2]); a connected pair of TCP sockets over the IPv6 loopback address
+int remote_socket_create_connected_ipv6_pair(int fds[2])
+{
+    if (!fds) {
+        errno = EINVAL;
+        return -1;
+    }
+    struct sockaddr_in6 address = { .sin6_family = AF_INET6, .sin6_addr = IN6ADDR_LOOPBACK_INIT };
+    socklen_t length = sizeof(address);
+    int listener = socket(AF_INET6, SOCK_STREAM, IPPROTO_TCP);
+    int client = socket(AF_INET6, SOCK_STREAM, IPPROTO_TCP);
+    int server = -1;
+    if (listener < 0 || client < 0 || bind(listener, (struct sockaddr *)&address, length) < 0 ||
+        listen(listener, 1) < 0 || getsockname(listener, (struct sockaddr *)&address, &length) < 0 ||
+        connect(client, (struct sockaddr *)&address, length) < 0 || (server = accept(listener, NULL, NULL)) < 0) {
+        int error = errno;
+        close(listener);
+        close(client);
+        errno = error;
+        return -1;
+    }
+    close(listener);
+    fcntl(client, F_SETFD, FD_CLOEXEC);
+    fcntl(server, F_SETFD, FD_CLOEXEC);
+    fds[0] = client;
+    fds[1] = server;
+    return 0;
+}
+
+// Stubs like the loopback functions above: there is no local control daemon to switch the network peer, Bonjour
+// and loopback devices on or off, so these fail as an operation that cannot start; the signatures are not
+// established.
+#define RSD_UNSUPPORTED_CONTROL(name) \
+    int name(void) \
+    { \
+        errno = ENOTSUP; \
+        return -1; \
+    }
+RSD_UNSUPPORTED_CONTROL(remote_control_connect_network_peer)
+RSD_UNSUPPORTED_CONTROL(remote_control_enable_network_peer)
+RSD_UNSUPPORTED_CONTROL(remote_control_disable_network_peer)
+RSD_UNSUPPORTED_CONTROL(remote_control_enable_bonjour)
+RSD_UNSUPPORTED_CONTROL(remote_control_disable_bonjour)
+RSD_UNSUPPORTED_CONTROL(remote_control_enable_bonjour_loopback)
+RSD_UNSUPPORTED_CONTROL(remote_control_reset_loopback)
+RSD_UNSUPPORTED_CONTROL(remote_control_resume_loopback)
+RSD_UNSUPPORTED_CONTROL(remote_control_suspend_loopback)
