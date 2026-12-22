@@ -11,7 +11,7 @@ src/astc_decode.c	s/(srgb ? 0x80 : c0)/c0/	sRGB expansion by replication
 src/astc_decode.c	s/\* i + 32) >> 6/* i + 31) >> 6/	blend rounding
 src/astc_decode.c	s/ds \* x \* (gw - 1) + 32/ds * x * (gw - 1) + 31/	infill rounding
 src/astc_decode.c	s/(fs \* ft + 8) >> 4/(fs * ft + 7) >> 4/	bilinear w11 rounding
-src/astc_decode.c	s/c->b.ccs == k/c->b.ccs == (k ^ 1)/	CCS channel mapping
+src/astc_decode.c	s/b->ccs == k/b->ccs == (k ^ 1)/	CCS channel mapping
 src/astc_endpoint.c	s/set_contracted(e\[0\], v\[1\], v\[3\], v\[5\], a1)/set_rgba(e[0], v[1], v[3], v[5], a1)/	no blue contraction in direct modes
 src/astc_endpoint.c	s/v\[1\] + v\[3\] + v\[5\] >= v\[0\] + v\[2\] + v\[4\]/v[1] + v[3] + v[5] > v[0] + v[2] + v[4]/	direct mode comparison
 src/astc_endpoint.c	s/\*a \&= 0x3F;/*a \&= 0x7F;/	bit_transfer mask
@@ -58,7 +58,24 @@ src/astc_endpoint.c	s/e = (c \& 0xF800) >> 11/e = (c \& 0xF800) >> 12/	LNS expon
 src/astc_endpoint.c	s/return cf >= 0x7C00 ? 0x7BFFu : cf;/return cf > 0x7C00 ? 0x7BFFu : cf;/	LNS Inf to largest finite
 src/astc_endpoint.c	s/\& 0x780;/\& 0x3C0;/	HDR mode 15 alpha bit transfer mask
 src/astc_endpoint.c	s/if (ohm \& 0x02) red |= x6 << 9;/if (ohm \& 0x02) red |= x6 << 8;/	HDR mode 7 sub-mode 1 X6 destination
-src/astc_endpoint.c	s/if (ohm \& 0x20) vc |= x2 << 7;/if (ohm \& 0x20) vc |= x2 << 6;/	HDR mode 11 sub-mode 5 X2 destination'
+src/astc_endpoint.c	s/if (ohm \& 0x20) vc |= x2 << 7;/if (ohm \& 0x20) vc |= x2 << 6;/	HDR mode 11 sub-mode 5 X2 destination
+src/astc_decode.c	s/return 0x3C00;/return 0x3BFF;/	FP16 of UNORM16 65535 is not 1.0
+src/astc_decode.c	s/return (uint16_t)(c << 8);/return (uint16_t)(c << 7);/	FP16 subnormal scale of an LDR value
+src/astc_decode.c	s/(n - 1) << 10/(n - 2) << 10/	FP16 exponent of an LDR value
+src/astc_decode.c	s/c >> (n - 10)/c >> (n - 9)/	FP16 mantissa of an LDR value
+src/astc_decode.c	s/if (c == 65535)/if (c >= 65534)/	UNORM16 65534 rounds up to 1.0
+src/astc_decode.c	s/(uint32_t)c0 << 4, b/(uint32_t)c0 << 3, b/	HDR endpoint 0 shift
+src/astc_decode.c	s/astc_hdr_to_half((a \* (64 - i) + b \* i + 32)/astc_hdr_to_half((a * (64 - i) + b * i + 31)/	HDR interpolation rounding
+src/astc_decode.c	s/!(b->cem\[p\] == 14 \&\& k == 3)/!(b->cem[p] == 14 \&\& k == 2)/	mode 14 alpha through the HDR path
+src/astc_decode.c	s/if ((hdr >> p \& 1) \&\& !(b->cem/if (!(b->cem/	LDR partition of an HDR block through the HDR path
+src/astc_decode.c	s/if ((hdr >> p \& 1) \&\& !hdr_mode)/if (hdr >> p \& 1)/	HDR partition is an error in HDR mode
+src/astc_decode.c	s/^\t\t\t\tif (hdr_mode)$/\t\t\t\tif (!hdr_mode)/	LDR texel not converted to half in HDR mode
+src/astc_decode.c	s/p <= b->dual/p < b->dual/	second weight plane not infilled
+src/astc_decode.c	s/(v \& 0x8000) | 0x7BFF/0x7BFF/	HDR void-extent Inf loses its sign
+src/astc_decode.c	s/>= 0x7C00 ?/> 0x7C00 ?/	HDR void-extent Inf kept
+src/astc_decode.c	s/if (!b->void_hdr)/if (b->void_hdr)/	void-extent dynamic range flag swapped
+src/astc_decode.c	s/{ 0x3C00, 0, 0x3C00, 0x3C00 }/{ 0x3C00, 0, 0x3C00, 0 }/	HDR error colour alpha
+src/astc_block.c	s/if (b->void_hdr \&\& !hdr_mode)/if (b->void_hdr)/	HDR void-extent is an error in HDR mode'
 detected=0
 total=0
 printf '%s\n' "$PROBES" | while IFS='	' read -r file expr desc; do
