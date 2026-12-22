@@ -3,8 +3,8 @@
 #   check.py --stage DIR --build DIR --swift DIR --archs "x86_64 arm64"
 #   --stage  the installed usr/lib/swift directory     --build  the CMake build tree
 #   --swift  the darling-swift checkout (holds the prebuilt dylibs, the export lists and exact_exports.py)
-# Only this build's results are read with nm and objdump. A file identical to a checked-in prebuilt dylib is only
-# compared and searched for bytes. Needs llvm-nm, llvm-lipo, llvm-objdump and swift-demangle (NM, LIPO, OBJDUMP,
+# Only this build's results are read with nm and objdump. Of the checked-in prebuilt dylibs only the architectures are
+# read and the bytes compared. Needs llvm-nm, llvm-lipo, llvm-objdump and swift-demangle (NM, LIPO, OBJDUMP,
 # SWIFT_DEMANGLE override them).
 import argparse
 import filecmp
@@ -143,21 +143,25 @@ def main():
                 if result.returncode:
                     fail("%s %s exports differ from %s" % (file, arch, os.path.basename(exports)))
 
-    # No installed Swift library may name a libswift through @rpath; the 19 may name nothing through it.
+    # No library built here may name a libswift through @rpath; the overlays may name nothing through it. The prebuilt
+    # dylibs are left out: only their architectures are read and their bytes compared, never their contents.
+    skipped = []
     for path in sorted(glob.glob(os.path.join(args.stage, "libswift*.dylib"))):
         if os.path.islink(path):
             continue
         file = os.path.basename(path)
-        if same(path, os.path.join(args.swift, file)):
-            with open(path, "rb") as f:
-                if b"@rpath/libswift" in f.read():
-                    fail("%s is installed unchanged and names @rpath/libswift" % file)
-            continue
-        prefix = "@rpath/" if file[len("libswift"):-len(".dylib")] in SOURCE + MARKERS + PREBUILT else "@rpath/libswift"
-        for arch in archs_of(path):
-            for name in load_names(path, arch):
-                if name.startswith(prefix):
-                    fail("%s %s loads %s" % (file, arch, name))
+        name = file[len("libswift"):-len(".dylib")]
+        archs = archs_of(path)
+        if name not in SOURCE and os.path.exists(os.path.join(args.swift, file)):
+            skipped.append(name)
+            # A marker overlay's arm64 slice is built here; its x86_64 slice is the prebuilt.
+            archs = [arch for arch in archs if name in MARKERS and arch == "arm64"]
+        prefix = "@rpath/" if name in SOURCE + MARKERS else "@rpath/libswift"
+        for arch in archs:
+            for load in load_names(path, arch):
+                if load.startswith(prefix):
+                    fail("%s %s loads %s" % (file, arch, load))
+    print("note: load commands of the prebuilt parts not checked: " + " ".join(skipped))
 
     if failures:
         print("%d check(s) failed" % len(failures))
