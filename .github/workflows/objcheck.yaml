@@ -1,0 +1,80 @@
+name: Object check
+
+on:
+  push:
+    branches: [ci-proof/ppc-undeclared-methods]
+
+defaults:
+  run:
+    shell: bash
+
+permissions:
+  contents: read
+
+jobs:
+  objects:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      COCOTRON: 339543bf5ef5603955b5e78d293f370921c92cb4
+      FOUNDATION: fbf43b1e10b93982bc6028c1adf9fda8ed86bdda
+    steps:
+    - uses: actions/checkout@v4
+    - name: Checkout submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git remote set-url origin https://github.com/darlinghq/darling.git
+        git submodule update --init --recursive --depth 1 --jobs 8
+        git -C src/external/cocotron fetch -q --depth 2 https://github.com/cristim/darling-cocotron.git "$COCOTRON"
+        git -C src/external/foundation fetch -q --depth 2 https://github.com/cristim/darling-foundation.git "$FOUNDATION"
+        test "$(git -C src/external/cocotron rev-parse "$COCOTRON^")" = "$(git rev-parse HEAD:src/external/cocotron)"
+    - name: Identify LFS-backed submodule revisions
+      id: lfs
+      run: |
+        echo "icu=$(git rev-parse HEAD:src/external/icu)" >> "$GITHUB_OUTPUT"
+        echo "swift=$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_OUTPUT"
+    - name: Restore LFS objects
+      uses: actions/cache/restore@v4
+      with:
+        path: |
+          .git/modules/src/external/icu/lfs
+          .git/modules/src/external/swift/lfs
+        key: lfs-${{ steps.lfs.outputs.icu }}-${{ steps.lfs.outputs.swift }}
+        fail-on-cache-miss: true
+    - name: Materialise LFS files
+      run: |
+        git -C src/external/icu lfs checkout
+        git -C src/external/swift lfs checkout
+    - name: Install dependencies
+      timeout-minutes: 12
+      run: |
+        sudo rm -rf /usr/share/dotnet
+        sudo apt-get update && sudo apt-get install devscripts equivs debhelper ninja-build
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+    - name: Configure
+      run: |
+        cmake -G Ninja -S . -B build -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DDEBIAN_PACKAGING=ON \
+          -DCOMPONENTS=stock,jsc,cli_extra,cli_dev_gui_stubs -DCMAKE_BUILD_TYPE=RelWithDebInfo "-DDARLING_ARCHS=i386;x86_64;arm64" | tail -5
+    - name: Compare
+      run: |
+        r=0; mkdir logs
+        objs() { ninja -C build -t targets all | sed -nE "s#^(src/external/$1/.*\.o): .*#\1#p" > "$2.txt"; wc -l "$2.txt"; }
+        build() { xargs -a "$1.txt" ninja -C build -k 0 > "logs/$2.log" 2>&1 || echo "ninja: $2 had failures"; tail -2 "logs/$2.log"; }
+        objs cocotron co
+        build co cocotron-base
+        git -C src/external/cocotron checkout -q "$COCOTRON"
+        build co cocotron-new
+        echo "== cocotron"; python3 -I .github/objcheck.py logs/cocotron-base.log logs/cocotron-new.log || r=1
+        git -C src/external/foundation checkout -q "$FOUNDATION^2"
+        cmake build > /dev/null; objs foundation fo
+        build fo foundation-base
+        git -C src/external/foundation checkout -q "$FOUNDATION"
+        build fo foundation-new
+        echo "== foundation"; python3 -I .github/objcheck.py logs/foundation-base.log logs/foundation-new.log || r=1
+        exit $r
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: logs
+        path: logs/
