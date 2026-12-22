@@ -32,6 +32,16 @@ jobs:
         run-id: ${{ steps.run.outputs.id }}
         github-token: ${{ github.token }}
     - run: tar --zstd -xf kit.tar.zst
+    - name: Restore stdlib-modules if missing from kit
+      run: |
+        if [[ ! -d src/external/swift/stdlib-modules/Swift.swiftmodule ]]; then
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/darlinghq/darling-swift.git _dswift
+          git -C _dswift sparse-checkout set stdlib-modules
+          mkdir -p src/external/swift
+          mv _dswift/stdlib-modules src/external/swift/stdlib-modules
+          rm -rf _dswift
+        fi
+        ls -la build/swift-resource src/external/swift/stdlib-modules/Swift.swiftmodule
     - run: bash compile.sh
     - uses: actions/upload-artifact@v4
       if: always()
