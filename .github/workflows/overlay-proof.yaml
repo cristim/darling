@@ -117,9 +117,18 @@ jobs:
         mkdir -p dist/overlays dist/logs
         cp logs/*.log dist/logs/ 2>/dev/null || true
         for m in AVFoundation CloudKit Contacts CoreImage CoreLocation CryptoTokenKit GameplayKit GLKit Intents MapKit \
-            Metal MetalKit ModelIO OpenCL Photos SafariServices SceneKit SpriteKit Vision; do
+            Metal MetalKit ModelIO Network OpenCL Photos SafariServices SceneKit SpriteKit Vision; do
           cp "stage/usr/local/libexec/darling/usr/lib/swift/libswift$m.dylib" dist/overlays/ 2>/dev/null || true
         done
+        # For running the tests in a guest: the test programs and the Darling libraries this branch changes.
+        mkdir -p dist/tests dist/frameworks
+        find build -maxdepth 3 -type f -name 'overlay_test_*' ! -name '*.o' ! -path '*/CMakeFiles/*' -exec cp {} dist/tests/ \;
+        for f in src/frameworks/{AVFAudio,AVFoundation,CloudKit,CoreLocation,GLKit,MapKit,ModelIO,Photos,SceneKit,SpriteKit}/ \
+            src/external/metal/ src/external/libnetwork/; do
+          find "build/$f" -type f \( -name "$(basename $f)" -o -name Metal -o -name MetalKit -o -name 'libnetwork.dylib' \) \
+            ! -path '*/CMakeFiles/*' -exec cp {} dist/frameworks/ \; 2>/dev/null || true
+        done
+        ls -l dist/*
 
     - name: Upload overlays and logs
       if: always()

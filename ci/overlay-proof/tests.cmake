@@ -22,7 +22,8 @@ function(overlay_proof_tests)
 	foreach(entry avfoundation:AVFoundation cloudkit:CloudKit contacts:Contacts corelocation:CoreLocation
 			cryptotokenkit:CryptoTokenKit glkit:GLKit mapkit:MapKit metalkit:MetalKit opencl:OpenCL photos:Photos
 			spritekit:SpriteKit vision:Vision scenekit:SceneKit scenekit_geometry:SceneKit
-			scenekit_bounding_volume:SceneKit)
+			scenekit_bounding_volume:SceneKit network_establishment_report:Network
+			network_data_transfer_report:Network)
 		string(REPLACE ":" ";" entry "${entry}")
 		list(GET entry 0 test)
 		list(GET entry 1 module)
