@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Host tests of pending darling-libkqueue, darling-libdispatch and darling-foundation branches.
 . "$(dirname "$0")/lib.sh"
-need git gcc clang cmake ninja python3 patch awk timeout
+need git gcc clang make python3 patch awk timeout
 versions
 repo "$GITHUB_REPOSITORY_OWNER" darling-libkqueue
 repo "$GITHUB_REPOSITORY_OWNER" darling-xnu
@@ -17,15 +17,16 @@ git -C "$work/repo/darling-libkqueue" remote set-url origin https://github.com/d
 git config --global user.name ci
 git config --global user.email ci@invalid
 
-# the GNUstep Objective-C runtime which the two Foundation tests link, as a static library
-git clone -q --depth 1 --branch v2.2.1 --recurse-submodules https://github.com/gnustep/libobjc2.git "$work/libobjc2" || exit 1
-echo "libobjc2 $(git -C "$work/libobjc2" rev-parse HEAD)"
-{ cmake -S "$work/libobjc2" -B "$work/libobjc2/build" -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
-	-DCMAKE_ASM_COMPILER=clang -DCMAKE_BUILD_TYPE=Release -DBUILD_STATIC_LIBOBJC=ON -DTESTS=OFF &&
-	cmake --build "$work/libobjc2/build"; } > "$logs/libobjc2.log" 2>&1 || { tail -30 "$logs/libobjc2.log"; exit 1; }
+# the Objective-C runtime which the two Foundation tests link: libobjc2 as Darling's cctools-port carries it
+git init -q "$work/cctools" &&
+	git -C "$work/cctools" fetch -q --depth 1 https://github.com/darlinghq/cctools-port.git 538a29944ca9140a32806fb7108aae1fe67b9f34 &&
+	git -C "$work/cctools" checkout -q FETCH_HEAD || exit 1
+{ (cd "$work/cctools/cctools" && CC=clang CXX=clang++ ./configure --target=powerpc-apple-darwin8 --disable-lto-support \
+	--disable-xar-support --disable-tapi-support && make -j4 -C libobjc2); } > "$logs/libobjc2.log" 2>&1 ||
+	{ tail -30 "$logs/libobjc2.log"; exit 1; }
 mkdir -p "$work/objc2/lib" "$work/objc2/include"
-cp "$work/libobjc2/build/libobjc.a" "$work/objc2/lib/" || exit 1
-cp -r "$work/libobjc2/objc" "$work/objc2/include/" || exit 1
+cp "$work/cctools/cctools/libobjc2/.libs/libobjc.a" "$work/objc2/lib/" || exit 1
+cp -r "$work/cctools/cctools/libobjc2/objc" "$work/objc2/include/" || exit 1
 
 export KQUEUE=$work/kqueue XNU=$work/xnu LIBDISPATCH=$work/libdispatch FOUNDATION=$work/foundation OBJC2=$work/objc2
 

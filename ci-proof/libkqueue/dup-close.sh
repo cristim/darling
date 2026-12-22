@@ -10,7 +10,9 @@ exec > "$D/step6.log" 2>&1
 sum() { (cd "$L" && cat $(git ls-files src test) | sha256sum | cut -c1-16); }
 [ "$(git -C "$L" rev-parse --short HEAD)" = 19d865a ] || { echo "WRONG HEAD, want 19d865a"; exit 1; }
 echo "source before: $(sum) HEAD $(git -C "$L" rev-parse --short HEAD) dirty=$(git -C "$L" status --porcelain | wc -l)"
-for t in base:5caef5c old:305fde0; do mkdir -p "$O/${t%%:*}lk"; git -C "$L" archive "${t#*:}" src include test | tar -x -C "$O/${t%%:*}lk"; done
+for t in base:5caef5c old:HEAD; do mkdir -p "$O/${t%%:*}lk"; git -C "$L" archive "${t#*:}" src include test | tar -x -C "$O/${t%%:*}lk"; done
+# "old" is an earlier draft of the fix, rebuilt from the branch and a patch
+patch -s -p1 -d "$O/oldlk" < "$H/old.patch" || echo "BUILD FAILED old"
 for t in main:origin/main pr414:cf4cd570 oldx:767961c3; do mkdir -p "$O/x-${t%%:*}"; git -C "$X" archive "${t#*:}" darling/src/libsystem_kernel/emulation | tar -x -C "$O/x-${t%%:*}"; done
 mkdir -p "$O/x-pr414/t"; git -C "$X" archive cf4cd570 darling/tests | tar -x -C "$O/x-pr414"
 find "$O" -type f -size 0 -name '*.c' | head -3 | sed 's/^/EMPTY /'
@@ -25,7 +27,7 @@ h() { sh "$1" "$2" > "$O/h.txt" 2>&1; rc=$?
   elif grep -q 'error:' "$O/h.txt"; then what="BUILD FAILED"
   else what="DID NOT FINISH"; fi
   echo "[$3] $what rc=$rc fails=$(grep -c '^FAIL line' "$O/h.txt") $(grep -v '^FAIL line' "$O/h.txt" | head -3 | cut -c1-200 | tr '\n' ';')"; }
-h "$L/test/run-dup-close-host.sh" "$L" head
+h "$L/test/run-dup-close-host.sh" "$L" head; grep '^FAIL line' "$O/h.txt"
 h "$L/test/run-dup-close-host.sh" "$O/baselk" base
 # 305fde0 also needs its own helpers cut out
 mkdir -p "$O/t305"; cp "$L/test/dup-close-host.c" "$L/test/run-dup-close-host.sh" "$O/t305/"
@@ -63,7 +65,8 @@ m linux/vnode.c '/EPOLL_CTL_DEL, ifd, NULL) < 0)$/{n;s/.*/        return (-1);/}
 build() { # out, libkqueue tree, close.c, flags
   local o=$1 lk=$2 c=$3 x=$O/x-main f; shift 3; mkdir -p "$o/emu/darling" "$o/emu/os"; ln -sfn "$x/$I" "$o/emu/darling/emulation"; : > "$o/emu/os/tsd.h"
   local def="-DDARLING=1 -D__linux__=1 -D_GNU_SOURCE -DNDEBUG -DHAVE_SYS_EVENTFD_H=1 -DHAVE_SYS_TIMERFD_H=1 -Dkqueue=kqueue_impl -Dkevent=kevent_impl -Dkevent64=kevent64_impl"
-  local cf="-O1 -g -w -pthread -I$R/inc -I$lk/include -I$lk/src/common $def $*"
+  # the Darling build lets implicit declarations pass; platform.c relies on that
+  local cf="-O1 -g -w -Wno-error=implicit-function-declaration -pthread -I$R/inc -I$lk/include -I$lk/src/common $def $*"
   for f in common/kqueue common/knote common/filter common/map common/kevent common/memorystatus linux/vnode linux/read linux/write; do gcc $cf -include "$R/pre.h" -c "$lk/src/$f.c" -o "$o/$(basename $f).o" || return 1; done
   gcc $cf -include "$R/pre.h" -include "$R/platform-pre.h" -c "$lk/src/linux/platform.c" -o "$o/platform.o" || return 1
   gcc $cf -include "$R/pre.h" -c "$R/shim.c" -o "$o/shim.o" || return 1

@@ -1,0 +1,811 @@
+diff --git a/src/common/knote.c b/src/common/knote.c
+index 1734b69..cb72642 100644
+--- a/src/common/knote.c
++++ b/src/common/knote.c
+@@ -67,6 +67,18 @@ knote_cmp(struct knote *a, struct knote *b)
+ 
+ RB_GENERATE(knt, knote, kn_entries, knote_cmp)
+ 
++#ifdef DARLING
++/* The knotes keep a copy of their kqueue's epoll descriptor. Must hold the kqueue lock. */
++void
++knote_set_epollfd(struct filter *filt, int epfd)
++{
++    struct knote *kn;
++
++    RB_FOREACH(kn, knt, &filt->kf_knote)
++        kn->kn_epollfd = epfd;
++}
++#endif
++
+ struct knote *
+ knote_new(const struct filter *filt)
+ {
+diff --git a/src/common/kqueue.c b/src/common/kqueue.c
+index 1c1418f..5d706dc 100644
+--- a/src/common/kqueue.c
++++ b/src/common/kqueue.c
+@@ -113,9 +113,6 @@ kqueue_cmp(struct kqueue *a, struct kqueue *b)
+ }
+ #endif
+ 
+-/* Every kqueue not yet freed, whether a number still names it or not; protected by kq_mtx */
+-static LIST_HEAD(, kqueue) kq_live_list;
+-
+ void kqueue_cleanup(struct kqueue* kq)
+ {
+     struct knote *next, *tmp;
+@@ -142,7 +139,6 @@ static void kqueue_free_cb(int kqfd, void* kqptr, void* private) {
+ void
+ kqueue_free(struct kqueue *kq)
+ {
+-	LIST_REMOVE(kq, kq_live);
+ 	kqueue_cleanup(kq);
+ 	// XXX: we should be doing this more efficiently (i.e. without walking through all open kqueues)
+ 	map_foreach(kqmap, kqueue_free_cb, kq);
+@@ -158,6 +154,55 @@ kqueue_lookup(int kq)
+     return ((struct kqueue *) map_lookup(kqmap, kq));
+ }
+ 
++#ifdef DARLING
++/*
++ * Moves a kqueue to another descriptor of its own, which no number of the program's names. Must hold kq_mtx;
++ * the order kq_mtx, kqueue lock is that of kqueue_prefork().
++ */
++static void
++kqueue_move_epfd(struct kqueue *kq, int epfd)
++{
++    int i;
++
++    if (epfd >= 0)
++        (void) fcntl(epfd, F_SETFD, FD_CLOEXEC);
++    kqueue_lock(kq);
++    kq->kq_id = epfd;
++    for (i = 0; i < EVFILT_SYSCOUNT; i++)
++        knote_set_epollfd(&kq->kq_filt[i], epfd);
++    kqueue_unlock(kq);
++}
++
++/*
++ * Before the second number of a kqueue can be used. From here on kq_id stays the same until the kqueue is
++ * freed, so a waiter that read it without a lock waits on it whichever of the numbers are closed.
++ */
++static void
++kqueue_keep_epfd(struct kqueue *kq, int fd)
++{
++    int epfd;
++
++    if (kqueue_lookup(kq->kq_id) != kq)
++        return; /* kq_id is private already */
++    epfd = _dup_4libkqueue(fd);
++    if (epfd >= 0) /* if the table is full, the number stays open until the kqueue is freed */
++        kqueue_move_epfd(kq, kq_internal_fd(epfd));
++}
++#endif
++
++/* dup2() put another file on `fd`, which named `kq`. Must hold kq_mtx. */
++static void
++kqueue_replaced(struct kqueue *kq, int fd)
++{
++    map_delete(kqmap, fd);
++#ifdef DARLING
++    /* kq_id was `fd`, and its descriptor of the instance is gone: an empty one stands in until the free */
++    if (kq->kq_id == fd)
++        kqueue_move_epfd(kq, kq_internal_fd(epoll_create(1)));
++#endif
++    kqueue_delref(kq);
++}
++
+ int VISIBLE
+ kqueue_close(int kqfd)
+ {
+@@ -172,9 +217,11 @@ kqueue_close(int kqfd)
+ 	if (kq != NULL) {
+ 		result = 1;
+ #ifdef DARLING
+-		/* only this number: duplicates keep the kqueue */
+-		map_delete(kqmap, kqfd);
+-		__close_for_kqueue(kqfd);
++		/* kq_id is private once the kqueue was duplicated: every number is then closed on its own */
++		if (kqfd != kq->kq_id) {
++			map_delete(kqmap, kqfd);
++			__close_for_kqueue(kqfd);
++		}
+ #endif
+ 		kqueue_delref(kq);
+ 	}
+@@ -233,7 +280,10 @@ struct kqueue_close_context {
+ 	bool dynamic_buffer;
+ };
+ 
+-static void kqueue_close_ref(struct kqueue* kq, struct kqueue_close_context* context) {
++static void kqueue_close_ref_cb(int kqfd, void* kqptr, void* private) {
++	struct kqueue* kq = kqptr;
++	struct kqueue_close_context* context = private;
++
+ 	if (context->kq_count >= context->buffer_size) {
+ 		void* new_buffer = realloc(context->dynamic_buffer ? context->kqs_to_check : NULL, sizeof(*context->kqs_to_check) * (context->buffer_size * 2));
+ 
+@@ -285,10 +335,7 @@ kqueue_closed_fd(int fd)
+ 	//        just access those kqueues without additional locks (only the individual kqueue lock).
+ 
+ 	pthread_mutex_lock(&kq_mtx);
+-	struct kqueue* live;
+-	/* a kqueue whose numbers are all closed still watches while a kevent() is in it */
+-	LIST_FOREACH(live, &kq_live_list, kq_live)
+-		kqueue_close_ref(live, &context);
++	map_foreach(kqmap, kqueue_close_ref_cb, &context);
+ 	pthread_mutex_unlock(&kq_mtx);
+ 
+ 	for (size_t i = 0; i < context.kq_count; ++i) {
+@@ -344,13 +391,13 @@ kqueue_dup(int oldfd, int newfd)
+ 
+     struct kqueue* kq = kqueue_lookup(oldfd);
+     struct kqueue* replaced = kqueue_lookup(newfd);
+-    /* dup2() put another file on a number of a kqueue: that number is gone */
+-    if (replaced != NULL && replaced != kq) {
+-        map_delete(kqmap, newfd);
+-        kqueue_delref(replaced);
+-    }
++    if (replaced != NULL && replaced != kq)
++        kqueue_replaced(replaced, newfd);
+     if (kq != NULL && kq != replaced)
+     {
++#ifdef DARLING
++        kqueue_keep_epfd(kq, newfd);
++#endif
+         kqueue_addref(kq);
+         map_insert(kqmap, newfd, kq);
+     }
+@@ -363,29 +410,45 @@ kqueue_dup(int oldfd, int newfd)
+ #endif
+ }
+ 
++/* kqueue_dup() maps several descriptors to one kqueue, so mark the locked ones */
++static void _kqueue_prefork_cb(int kqfd, void* kqptr, void* private)
++{
++    struct kqueue* kq = kqptr;
++
++    if (!kq->kq_fork_locked) {
++        kqueue_lock(kq);
++        kq->kq_fork_locked = true;
++    }
++}
++
++static void _kqueue_postfork_cb(int kqfd, void* kqptr, void* private)
++{
++    struct kqueue* kq = kqptr;
++
++    if (!kq->kq_fork_locked)
++        return;
++    kq->kq_fork_locked = false;
++    if (*(bool *)private)
++        tracing_mutex_init(&kq->kq_mtx, NULL);
++    else
++        kqueue_unlock(kq);
++}
++
+ /* Holds every kqueue still across a fork, so that the child does not inherit
+  * a list or tree that another thread was changing. */
+ void VISIBLE kqueue_prefork(void)
+ {
+-    struct kqueue *kq;
+-
+     pthread_mutex_lock(&kq_mtx);
+-    LIST_FOREACH(kq, &kq_live_list, kq_live)
+-        kqueue_lock(kq);
++    if (kqmap != NULL)
++        map_foreach(kqmap, _kqueue_prefork_cb, NULL);
+ }
+ 
+ /* Must run in the child before it closes any descriptor: closing one takes
+  * these locks. */
+ void VISIBLE kqueue_postfork(bool child)
+ {
+-    struct kqueue *kq;
+-
+-    LIST_FOREACH(kq, &kq_live_list, kq_live) {
+-        if (child)
+-            tracing_mutex_init(&kq->kq_mtx, NULL);
+-        else
+-            kqueue_unlock(kq);
+-    }
++    if (kqmap != NULL)
++        map_foreach(kqmap, _kqueue_postfork_cb, &child);
+     if (!child) {
+         pthread_mutex_unlock(&kq_mtx);
+         return;
+@@ -398,7 +461,7 @@ void VISIBLE kqueue_postfork(bool child)
+ }
+ 
+ #ifdef DARLING
+-/* A kqueue is not inherited: besides kq_id, the child has the program's numbers. */
++/* A kqueue is not inherited: besides kq_id, the child has the program's numbers of a duplicated one. */
+ static void kqueue_atfork_number_cb(int fd, void *kqptr, void *private)
+ {
+     if (kqptr == private)
+@@ -406,8 +469,10 @@ static void kqueue_atfork_number_cb(int fd, void *kqptr, void *private)
+ }
+ #endif
+ 
+-static void kqueue_close_atfork(struct kqueue* kq)
++static void _kqueue_close_atfork_cb(int kqfd, void* kqptr, void* private)
+ {
++	struct kqueue* kq = (struct kqueue*) kqptr;
++
+     int i;
+ 
+     // Mutexes are not valid after a fork, reset it to unlocked state
+@@ -449,14 +514,10 @@ void VISIBLE kqueue_atfork(void)
+     __darling_kqueue_alloc_atfork();
+     __darling_kqueue_listenregistry_atfork();
+ #endif
+-    struct kqueue *kq, *next;
+-
+-    /* no unlinking: without kqueue_prefork() the fork may have caught an insert or a removal half done */
+-    for (kq = LIST_FIRST(&kq_live_list); kq != NULL; kq = next) {
+-        next = LIST_NEXT(kq, kq_live);
+-        kqueue_close_atfork(kq);
++    if (kqmap != NULL)
++    {
++        map_foreach(kqmap, _kqueue_close_atfork_cb, NULL);
+     }
+-    LIST_INIT(&kq_live_list);
+ }
+ 
+ void kqueue_addref(struct kqueue *kq)
+@@ -476,7 +537,6 @@ kqueue_create(int internal)
+ {
+ 	struct kqueue *kq;
+     struct kqueue *tmp;
+-    int number;
+ 
+ #ifdef _WIN32
+     if (InterlockedCompareExchange(&kq_init_begin, 0, 1) == 0) {
+@@ -508,43 +568,29 @@ kqueue_create(int internal)
+ 	tracing_mutex_init(&kq->kq_mtx, NULL);
+     LIST_INIT(&kq->kq_tofree);
+ 
+-    number = kqops.kqueue_init(kq);
+-    if (number < 0) {
++    if (kqops.kqueue_init(kq) < 0) {
+         free(kq);
+         return (-1);
+     }
+-#ifndef DARLING
+-    number = kq->kq_id;
+-#endif
+ 
+-    dbg_printf("created kqueue, fd=%d", number);
++    dbg_printf("created kqueue, fd=%d", kq->kq_id);
+ 
+     pthread_mutex_lock(&kq_mtx);
+-    tmp = map_delete(kqmap, number);
+-#ifdef DARLING
+-    /* left by a close that went past kqueue_close(): its reference goes with it */
+-    if (tmp != NULL && tmp != (void *) -1)
+-        kqueue_delref(tmp);
+-#else
++    tmp = map_delete(kqmap, kq->kq_id);
+     if (tmp != NULL) {
+         dbg_puts("FIXME -- memory leak here");
+         // TODO: kqops.kqueue_free(tmp), or (better yet) decrease it's refcount
+     }
+-#endif
+-    if (map_insert(kqmap, number, kq) < 0) {
++    if (map_insert(kqmap, kq->kq_id, kq) < 0) {
+         pthread_mutex_unlock(&kq_mtx);
+ 
+         dbg_puts("map insertion failed");
+-#ifdef DARLING
+-        __close_for_kqueue(number);
+-#endif
+         kqops.kqueue_free(kq);
+         return (-1);
+     }
+-    LIST_INSERT_HEAD(&kq_live_list, kq, kq_live);
+     pthread_mutex_unlock(&kq_mtx);
+ 
+-    return (number);
++    return (kq->kq_id);
+ }
+ 
+ int VISIBLE
+diff --git a/src/common/private.h b/src/common/private.h
+index 1ca2059..98f3734 100644
+--- a/src/common/private.h
++++ b/src/common/private.h
+@@ -191,7 +191,7 @@ struct kqueue {
+     RB_ENTRY(kqueue) entries;
+     LIST_HEAD(knt2free, knote) kq_tofree;
+     unsigned int    kq_waiters; /* threads in kevent_wait(); protected by kq_mtx */
+-    LIST_ENTRY(kqueue) kq_live; /* in the list of kqueues not yet freed */
++    bool            kq_fork_locked; /* held by kqueue_prefork(); protected by the global kq_mtx */
+ #ifdef DARLING
+     int             kq_close_notify; /* nonblocking eventfd for implicit note deletions */
+ #endif
+@@ -253,6 +253,9 @@ void knote_release(struct knote *);
+ void knote_insert(struct filter *, struct knote *);
+ int  knote_delete(struct filter *, struct knote *);
+ void knote_free_all_atfork(struct filter *);
++#ifdef DARLING
++void knote_set_epollfd(struct filter *, int);
++#endif
+ bool knote_delete_ident(struct filter *, uintptr_t);
+ int  knote_init(void);
+ int  knote_disable(struct filter *, struct knote *);
+diff --git a/src/linux/platform.c b/src/linux/platform.c
+index 37e974f..1d4cd44 100644
+--- a/src/linux/platform.c
++++ b/src/linux/platform.c
+@@ -60,31 +60,15 @@ static void tls_setup(void)
+ int
+ linux_kqueue_init(struct kqueue *kq)
+ {
+-#ifdef DARLING
+-    int number;
+-#endif
+-
+     kq->kq_id = epoll_create(1);
+     if (kq->kq_id < 0) {
+         dbg_perror("epoll_create(2)");
+         return (-1);
+     }
+ #ifdef DARLING
+-    /*
+-     * That is the number kqueue() hands out. The kqueue waits on a descriptor of its own, which stays until
+-     * the kqueue is freed: a kevent() may read kq_id without a lock while the program closes its numbers.
+-     */
+-    number = kq->kq_id;
+-    kq->kq_id = kq_internal_fd(_dup_4libkqueue(number));
+-    if (kq->kq_id < 0) {
+-        __close_for_kqueue(number);
+-        errno = EMFILE;
+-        return (-1);
+-    }
+-    (void) fcntl(number, F_SETFD, FD_CLOEXEC);
+     /* a kqueue of the system's own (libdispatch's): the descriptor is not one a program has on macOS */
+     if (kq->kq_internal)
+-        number = kq_internal_fd(number);
++        kq->kq_id = kq_internal_fd(kq->kq_id);
+ #endif
+ 
+     LIST_INIT(&kq->kq_machports);
+@@ -94,9 +78,6 @@ linux_kqueue_init(struct kqueue *kq)
+     (void) fcntl(kq->kq_id, F_SETFD, FD_CLOEXEC);
+ 
+     if (filter_register_all(kq) < 0) {
+-#ifdef DARLING
+-        __close_for_kqueue(number);
+-#endif
+         __close_for_kqueue(kq->kq_id);
+         return (-1);
+     }
+@@ -124,11 +105,7 @@ linux_kqueue_init(struct kqueue *kq)
+     }
+ #endif
+ 
+-#ifdef DARLING
+-    return (number);
+-#else
+     return (0);
+-#endif
+ }
+ 
+ void
+diff --git a/src/linux/read.c b/src/linux/read.c
+index f482a7d..20a1bae 100644
+--- a/src/linux/read.c
++++ b/src/linux/read.c
+@@ -249,6 +249,7 @@ evfilt_read_knote_modify(struct filter *filt, struct knote *kn,
+ int
+ evfilt_read_knote_delete(struct filter *filt, struct knote *kn)
+ {
++    /* EPOLL_CTL_DEL fails if dup2() removed the instance: the duplicate is closed all the same */
+     if (kn->kev.flags & EV_DISABLE)
+     {
+         (void) __close_for_kqueue(kn->kdata.kn_dupfd);
+diff --git a/src/linux/user.c b/src/linux/user.c
+index 182ff05..1221ef3 100644
+--- a/src/linux/user.c
++++ b/src/linux/user.c
+@@ -208,8 +208,10 @@ int
+ linux_evfilt_user_knote_delete(struct filter *filt, struct knote *kn)
+ {
+     if (epoll_ctl(filter_epfd(filt), EPOLL_CTL_DEL, 
+-                kn->kdata.kn_eventfd, NULL) < 0)
++                kn->kdata.kn_eventfd, NULL) < 0) {
+         dbg_perror("epoll_ctl(2)");
++        return (-1);
++    }
+     if (__close_for_kqueue(kn->kdata.kn_eventfd) < 0) {
+         dbg_perror("close(2)");
+         return (-1);
+diff --git a/src/linux/vnode.c b/src/linux/vnode.c
+index 5f6f47c..6fd2cf5 100644
+--- a/src/linux/vnode.c
++++ b/src/linux/vnode.c
+@@ -194,8 +194,10 @@ delete_watch(struct filter *filt, struct knote *kn)
+ 
+     if (ifd < 0)
+         return (0);
+-    if (epoll_ctl(filter_epfd(filt), EPOLL_CTL_DEL, ifd, NULL) < 0)
++    if (epoll_ctl(filter_epfd(filt), EPOLL_CTL_DEL, ifd, NULL) < 0) {
+         dbg_perror("epoll_ctl(2)");
++        return (-1);
++    }
+     (void) __close_for_kqueue(ifd);
+     kn->kdata.kn_inotifyfd = -1;
+ 
+diff --git a/src/linux/write.c b/src/linux/write.c
+index 30a5529..7d8e691 100644
+--- a/src/linux/write.c
++++ b/src/linux/write.c
+@@ -184,6 +184,7 @@ evfilt_socket_knote_modify(struct filter *filt, struct knote *kn,
+ int
+ evfilt_socket_knote_delete(struct filter *filt, struct knote *kn)
+ {
++    /* EPOLL_CTL_DEL fails if dup2() removed the instance: the duplicate is closed all the same */
+     if (kn->kev.flags & EV_DISABLE)
+     {
+         (void) __close_for_kqueue(kn->kdata.kn_dupfd);
+diff --git a/test/dup-close-host.c b/test/dup-close-host.c
+index 68e20bf..7ff7b1c 100644
+--- a/test/dup-close-host.c
++++ b/test/dup-close-host.c
+@@ -1,10 +1,9 @@
+ /*
+  * close(2), dup(2): closing one number of a duplicated kqueue releases that number only, the others keep the
+- * kqueue, and the descriptor a waiter waits on never changes. Built by run-dup-close-host.sh around the
+- * production functions.
++ * kqueue, and the descriptor a waiter read stays valid. Built by run-dup-close-host.sh around the production
++ * functions.
+  */
+ #define _GNU_SOURCE
+-#include <errno.h>
+ #include <fcntl.h>
+ #include <pthread.h>
+ #include <signal.h>
+@@ -15,7 +14,6 @@
+ #include <sys/epoll.h>
+ #include <sys/eventfd.h>
+ #include <sys/mman.h>
+-#include <sys/queue.h>
+ #include <sys/resource.h>
+ #include <sys/stat.h>
+ #include <unistd.h>
+@@ -35,7 +33,7 @@ struct knote {
+     int kn_epollfd;
+     int kn_flags;
+     struct { unsigned short flags; } kev;
+-    struct { int kn_dupfd, kn_eventfd, kn_inotifyfd; } kdata;
++    struct { int kn_dupfd, kn_eventfd; } kdata;
+     RB_ENTRY(knote) kn_entries;
+ };
+ static int knote_cmp(struct knote *a, struct knote *b) { return a < b ? -1 : a > b; }
+@@ -45,8 +43,6 @@ struct filter {
+ RB_GENERATE(knt, knote, kn_entries, knote_cmp)
+ struct kqueue {
+     int kq_id;
+-    int kq_internal, kq_mp_wakefd, kq_mp_wake_raised;
+-    LIST_HEAD(, knote) kq_machports, kq_mp_waiters;
+     volatile uint32_t kq_ref;
+     struct filter kq_filt[EVFILT_SYSCOUNT];
+ };
+@@ -74,21 +70,16 @@ static int kq_internal_fd(int fd)
+ }
+ static bool __darling_kqueue_get_listen_status(int fd) { return false; }
+ static void __darling_kqueue_register_listen(int fd) {}
+-static pthread_once_t epevt_once = PTHREAD_ONCE_INIT;
+-static void tls_setup(void) {}
+-static int register_result;
+-static int filter_register_all(struct kqueue *kq) { return register_result; }
+-static int instance_gone = -1; /* an epoll instance with nothing registered: EPOLL_CTL_DEL fails on it */
+-#define filter_epfd(filt) instance_gone
+ static void kqueue_free(struct kqueue *kq)
+ {
+     if (kq->kq_id >= 0)
+         close(kq->kq_id);
+     frees++;
+ }
++void knote_set_epollfd(struct filter *, int);
+ void kqueue_delref(struct kqueue *);
+ 
+-#include "init.inc"
++#include "knote.inc"
+ #include "close.inc"
+ #include "dup.inc"
+ #include "delete.inc"
+@@ -110,45 +101,22 @@ static bool delivers(int epfd)
+     return epoll_wait(epfd, &e, 1, 0) == 1;
+ }
+ 
+-/* kqueue() up to the map, as kqueue_create() does it: the number handed out, or -1 */
+-static int open_kqueue(int internal)
+-{
+-    int rc;
+-
+-    kq = (struct kqueue){ .kq_ref = 1, .kq_internal = internal };
+-    rc = linux_kqueue_init(&kq);
+-    if (rc < 0)
+-        return -1;
+-    if (rc == 0) /* a tree where the number is kq_id */
+-        rc = kq.kq_id;
+-    map_insert(kqmap, rc, &kq);
+-    frees = 0;
+-    return rc;
+-}
+-
+-/* a kqueue with one knote and a pending event */
++/* a kqueue with one knote and a pending event, as kqueue() leaves it */
+ static int create(void)
+ {
+     struct epoll_event e = { .events = EPOLLIN };
+-    int fd;
++    int fd = epoll_create1(0);
+ 
+     event = eventfd(1, 0);
+-    fd = open_kqueue(0);
+-    if (fd < 0 || event < 0 || epoll_ctl(kq.kq_id, EPOLL_CTL_ADD, event, &e) != 0) {
++    if (fd < 0 || event < 0 || epoll_ctl(fd, EPOLL_CTL_ADD, event, &e) != 0) {
+         perror("setup");
+         exit(2);
+     }
+-    kn.kn_epollfd = kq.kq_id;
++    kq = (struct kqueue){ .kq_id = fd, .kq_ref = 1 };
++    kn.kn_epollfd = fd;
+     RB_INSERT(knt, &kq.kq_filt[1].kf_knote, &kn);
+-    return fd;
+-}
+-
+-/* the number the next open() gets */
+-static int lowest(void)
+-{
+-    int fd = dup(0);
+-
+-    close(fd);
++    map_insert(kqmap, fd, &kq);
++    frees = 0;
+     return fd;
+ }
+ 
+@@ -182,23 +150,38 @@ static bool holds(int fd, ino_t ino)
+     return fstat(fd, &st) == 0 && st.st_ino == ino;
+ }
+ 
+-/* a knote whose epoll instance is gone is deleted: its descriptor is closed all the same */
+-static void delete_case(int (*knote_delete)(struct filter *, struct knote *))
++/* the last number of a pipe's end is closed after its knote was deleted: the other end sees that */
++static void pipe_case(int (*knote_delete)(struct filter *, struct knote *), int end)
+ {
+-    struct knote k = { .kn_epollfd = instance_gone };
+-    int fd = dup(event);
++    struct knote k = { 0 };
++    int p[2];
++    char c = 0;
+ 
+-    k.kdata.kn_dupfd = k.kdata.kn_eventfd = k.kdata.kn_inotifyfd = fd;
++    if (pipe(p) != 0) {
++        perror("pipe");
++        exit(2);
++    }
++    k.kn_epollfd = epoll_create1(0); /* the instance that stands in after dup2(): nothing is registered */
++    k.kdata.kn_dupfd = dup(p[end]);
++    k.kdata.kn_eventfd = -1;
+     knote_delete(NULL, &k);
+-    CHECK(!is_open(fd));
++    close(p[end]);
++    if (end == 0)
++        CHECK(write(p[1], &c, 1) == -1);
++    else
++        CHECK(fcntl(p[0], F_SETFL, O_NONBLOCK) == 0 && read(p[0], &c, 1) == 0);
++    close(p[!end]);
++    close(k.kn_epollfd);
+ }
+ 
+-/* a kevent() reads kq_id, then the program duplicates the kqueue and closes the number it had */
++/* closing the number kqueue() returned while a duplicate is left, at whatever descriptor limit is set */
+ static void close_original(void)
+ {
+-    int a = create(), waited = kq.kq_id, b = duplicate(a), other;
++    int a = create(), b = duplicate(a);
++    int waited = kq.kq_id; /* what a kevent() on the duplicate read, before it got to epoll_wait() */
++    int other;
+ 
+-    CHECK(waited != a && waited != b && (fcntl(waited, F_GETFD) & FD_CLOEXEC));
++    CHECK(waited != a && waited != b && kn.kn_epollfd == waited && (fcntl(waited, F_GETFD) & FD_CLOEXEC));
+     CHECK(kqueue_close(a) == 1);
+     CHECK(!is_open(a) && kqueue_lookup(a) == NULL);
+     other = epoll_create1(0); /* takes the number that was closed */
+@@ -212,7 +195,7 @@ static void close_original(void)
+ int main(void)
+ {
+     struct rlimit limit, low;
+-    int a, b, c, free_fd;
++    int a, b, c, last;
+     ino_t ino;
+ 
+     signal(SIGPIPE, SIG_IGN);
+@@ -222,23 +205,22 @@ int main(void)
+         return 2;
+     }
+ 
+-    /* kqueue() hands out the lowest number; the descriptor the kqueue waits on is its own */
+-    free_fd = lowest();
+-    a = open_kqueue(0);
+-    CHECK(a == free_fd && kq.kq_id >= 500);
+-    CHECK((fcntl(a, F_GETFD) & FD_CLOEXEC) && (fcntl(kq.kq_id, F_GETFD) & FD_CLOEXEC));
+-    CHECK(kqueue_close(a) == 1 && frees == 1 && !is_open(a) && !is_open(kq.kq_id));
+-    a = open_kqueue(1); /* the system's own takes no low number */
+-    CHECK(a >= 500 && lowest() == free_fd);
+-    CHECK(kqueue_close(a) == 1 && frees == 1);
+-    register_result = -1;
+-    CHECK(open_kqueue(0) == -1 && lowest() == free_fd);
+-    register_result = 0;
++    /* a kqueue that was never duplicated keeps its number until the last kevent() on it returns */
++    a = create();
++    CHECK(kq.kq_id == a);
++    kqueue_addref(&kq);
++    CHECK(kqueue_close(a) == 1 && frees == 0 && delivers(a));
++    kqueue_delref(&kq);
++    CHECK(frees == 1 && !is_open(a));
++    close(event);
+ 
+     /* closing a duplicate */
+     a = create();
+     b = duplicate(a);
++    last = kq.kq_id;
+     c = duplicate(b);
++    CHECK(kq.kq_id == last);
++    CHECK(kq.kq_id >= 500 && kn.kn_epollfd == kq.kq_id && (fcntl(kq.kq_id, F_GETFD) & FD_CLOEXEC));
+     CHECK(kqueue_close(b) == 1);
+     CHECK(!is_open(b) && kqueue_lookup(b) == NULL);
+     CHECK(kqueue_close(b) == 0);
+@@ -250,31 +232,38 @@ int main(void)
+     close_original();
+ 
+     low = limit;
+-    low.rlim_cur = 100; /* below the internal range: the kqueue's own descriptor takes a low number */
++    low.rlim_cur = 100; /* below the internal range: the private descriptor takes a low number */
+     CHECK(setrlimit(RLIMIT_NOFILE, &low) == 0);
+     close_original();
+ 
+-    /* a table with room for the number only: no kqueue, and nothing left behind */
+-    free_fd = lowest();
+-    low.rlim_cur = free_fd + 1;
++    /* a full table: the number cannot be given up, and stays open as long as the kqueue */
++    a = create();
++    b = dup(a);
++    low.rlim_cur = 32;
+     CHECK(setrlimit(RLIMIT_NOFILE, &low) == 0);
+-    errno = 0;
+-    CHECK(open_kqueue(0) == -1 && errno == EMFILE && lowest() == free_fd);
++    for (last = -1; (c = dup(event)) >= 0; last = c)
++        ;
++    kqueue_dup(a, b);
++    CHECK(kq.kq_id == a);
++    CHECK(kqueue_close(a) == 1 && frees == 0 && delivers(b));
++    CHECK(kqueue_close(b) == 1 && frees == 1);
++    for (c = last; c > event; c--)
++        close(c);
++    close(event);
++    close(b);
+     CHECK(setrlimit(RLIMIT_NOFILE, &limit) == 0);
+ 
+-    /* close() while a kevent() holds the kqueue gives the number up: dup2() onto it is another file's */
++    /* closing it while a kevent() holds the kqueue */
+     a = create();
++    b = duplicate(a);
+     kqueue_addref(&kq);
+-    CHECK(kqueue_close(a) == 1);
+-    CHECK(!is_open(a) && kqueue_lookup(a) == NULL && kqueue_close(a) == 0 && delivers(kq.kq_id));
+-    ino = replace(a);
+-    CHECK(kq.kq_ref == 1 && frees == 0 && holds(a, ino));
++    CHECK(kqueue_close(a) == 1 && kqueue_close(b) == 1);
++    CHECK(!is_open(a) && !is_open(b) && frees == 0 && delivers(kq.kq_id));
+     kqueue_delref(&kq);
+-    CHECK(frees == 1 && !is_open(kq.kq_id) && holds(a, ino));
+-    close(a);
++    CHECK(frees == 1 && !is_open(kq.kq_id));
+     close(event);
+ 
+-    /* a fork child gives up the parent's numbers (kq_id: linux_kqueue_atfork()) */
++    /* a fork child gives up every number of the parent's kqueue (kq_id: linux_kqueue_atfork()) */
+     a = create();
+     b = duplicate(a);
+     map_foreach(kqmap, kqueue_atfork_number_cb, &kq);
+@@ -286,21 +275,31 @@ int main(void)
+     map_delete(kqmap, b);
+     close(event);
+ 
+-    /* dup2() over one number of a duplicated kqueue */
++    /* dup2() over the number kqueue() returned, with a duplicate left */
+     a = create();
+     b = duplicate(a);
++    c = kq.kq_id;
+     ino = replace(a);
+-    CHECK(kqueue_lookup(a) == NULL && kqueue_lookup(b) == &kq && frees == 0 && delivers(b));
++    CHECK(kqueue_lookup(a) == NULL && kqueue_lookup(b) == &kq && frees == 0);
++    CHECK(kq.kq_id == c && delivers(c));
+     CHECK(kqueue_close(b) == 1 && frees == 1 && holds(a, ino));
+     close(a);
+     close(event);
+ 
+     /* dup2() over the only number */
+     a = create();
+-    c = kq.kq_id;
+     ino = replace(a);
+     CHECK(kqueue_lookup(a) == NULL && frees == 1 && holds(a, ino) && kqueue_close(a) == 0);
+-    CHECK(!is_open(c));
++    close(a);
++    close(event);
++
++    /* the same while a kevent() holds the kqueue: it is left with a descriptor of its own */
++    a = create();
++    kqueue_addref(&kq);
++    ino = replace(a);
++    CHECK(kq.kq_id >= 500 && kn.kn_epollfd == kq.kq_id && is_open(kq.kq_id) && frees == 0);
++    kqueue_delref(&kq);
++    CHECK(frees == 1 && !is_open(kq.kq_id) && holds(a, ino));
+     close(a);
+     close(event);
+ 
+@@ -313,12 +312,8 @@ int main(void)
+     CHECK(kqueue_close(a) == 1 && kqueue_close(b) == 1 && frees == 1);
+     close(event);
+ 
+-    event = eventfd(0, 0);
+-    instance_gone = epoll_create1(0);
+-    delete_case(evfilt_read_knote_delete);
+-    delete_case(evfilt_socket_knote_delete);
+-    delete_case(delete_watch);
+-    delete_case(linux_evfilt_user_knote_delete);
++    pipe_case(evfilt_read_knote_delete, 0);
++    pipe_case(evfilt_socket_knote_delete, 1);
+ 
+     printf("%s dup-close\n", failures ? "FAIL" : "PASS");
+     return failures != 0;
+diff --git a/test/run-dup-close-host.sh b/test/run-dup-close-host.sh
+index f163b23..462cb07 100755
+--- a/test/run-dup-close-host.sh
++++ b/test/run-dup-close-host.sh
+@@ -1,16 +1,20 @@
+ #!/bin/sh
+ # Usage: test/run-dup-close-host.sh [source-root]
+-# Run on a Linux host. linux_kqueue_init(), the number handling of kqueue_close() and kqueue_dup() and the
+-# deletion of read, write, vnode and user knotes are cut out of the sources and built against stand-ins; pass another checkout to run the same fixture there.
++# Run on a Linux host. The number handling of kqueue_close() and kqueue_dup() and the deletion of read and
++# write knotes are cut out of the sources and built against stand-ins; pass another checkout to run the same fixture there.
+ set -eu
+ here=$(cd "$(dirname "$0")" && pwd)
+ src=$(cd "${1:-$here/..}" && pwd)/src
+ work=$(mktemp -d)
+ trap 'rm -rf "$work"' EXIT
+ 
+-# kqueue_close()
+-awk '/^kqueue_close\(int kqfd\)$/ { print "int"; on = 1 } on { print } on && /^}/ { exit }' \
+-    "$src/common/kqueue.c" > "$work/close.inc"
++# the helpers (when there) and kqueue_close(), then kqueue_dup() and kqueue_delref()
++awk '
++    /^kqueue_move_epfd\(/ { print "#ifdef DARLING"; print "static void"; on = 1 }
++    /^kqueue_close\(int kqfd\)$/ { if (!on) print "int"; on = 1; close_seen = 1 }
++    on { print }
++    close_seen && /^}/ { exit }
++' "$src/common/kqueue.c" | sed 's/^int VISIBLE$/int/' > "$work/close.inc"
+ 
+ # prints the function $2 of the file $1, with the return type $3
+ cut_function() {
+@@ -25,12 +29,10 @@ cut_function() {
+     grep -q kqueue_atfork_number_cb "$src/common/kqueue.c" ||
+         echo 'static void kqueue_atfork_number_cb(int fd, void *kq, void *p) {}'
+ } > "$work/dup.inc"
+-cut_function "$src/linux/platform.c" linux_kqueue_init 'static int' > "$work/init.inc"
++cut_function "$src/common/knote.c" knote_set_epollfd void > "$work/knote.inc"
+ {
+     cut_function "$src/linux/read.c" evfilt_read_knote_delete int
+     cut_function "$src/linux/write.c" evfilt_socket_knote_delete int
+-    cut_function "$src/linux/vnode.c" delete_watch int
+-    cut_function "$src/linux/user.c" linux_evfilt_user_knote_delete int
+ } > "$work/delete.inc"
+ sed '/^#include/d' "$src/common/map.c" > "$work/map.inc"
+ 

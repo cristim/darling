@@ -30,6 +30,7 @@ with tempfile.TemporaryDirectory(dir=out) as tmp:
     r = subprocess.run([sys.executable, repo + '/tests/cmake-mig-paths.py', base_root], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True)
     print('--- test on base mig.cmake, exit', r.returncode); print('\n'.join(l[:200] for l in r.stdout.splitlines()))
     if r.returncode == 0 or 'mig a.defs:' not in r.stdout:
-        sys.exit('UNEXPECTED: base did not fail on the arguments')
+        print('UNEXPECTED: base did not fail on the arguments'); unexpected = True
 r = subprocess.run([sys.executable, repo + '/tests/cmake-mig-paths.py', repo])
-sys.exit(r.returncode)
+print('--- test on fixed mig.cmake, exit', r.returncode)
+sys.exit(r.returncode or ('unexpected' in globals() and 1))

@@ -79,7 +79,7 @@ jobs:
       - name: Install tools
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q clang cmake ninja-build python3 patch robin-map-dev
+          sudo apt-get install -y -q clang make python3 patch autoconf automake libtool libblocksruntime-dev uuid-dev
       - name: Test
         run: bash ci-proof/libs-run.sh
       - uses: actions/upload-artifact@v4
