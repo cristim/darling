@@ -64,6 +64,11 @@ here blocks the decoder; each default is easy to change.
     defines only float16 (C / 65536) and unorm8 (top byte of C), so which 16-bit integer is
     "unorm16" is our reading: C itself, sRGB mode as byte times 257. Right, or does a consumer
     expect round(C / 65536 * 65535)?
+18. HDR endpoint pseudo-code [G21, G22]. 23.14.2.4 calls `signextend` without defining it and uses
+    `modeval` (a mode 7 name) for the mode 11 shift. We read them as the low n bits as a signed
+    number and as `mode`; both are bit-exact against the astcenc black box on 84320 HDR texels.
+    Worth an erratum upstream? The conversion of the 8-bit alpha of mode 14 is left to the block
+    decoder (23.14.2.5 and 23.18.2 do not say).
 
 ## Verification limits (for the PR text)
 
