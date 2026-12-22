@@ -2,6 +2,7 @@
 /* Host test of the encoder configuration, geometry and C accessors. The object shell (object.m)
  * needs libdispatch and the Objective-C runtime and is covered by test_object.m in a guest. */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "../../libtexturecodec/tests/check.h"
@@ -40,9 +41,21 @@ int main(void)
 	CHECK_EQ(c.texel_alpha, at_alpha_premultiplied);
 	CHECK_EQ(c.block, at_block_format_bc3);
 	CHECK_EQ(c.block_alpha, at_alpha_not_premultiplied);
-	CHECK(memcmp(c.background, bg, sizeof bg) == 0);
+	CHECK(memcmp(c.background, bg, 3 * sizeof *bg) == 0 && c.background[3] == 0); /* 3 colour channels */
 	CHECK(make(&c, at_texel_format_bgra8_unorm, at_alpha_opaque, at_block_format_bc3, at_alpha_opaque));
 	CHECK(c.background[0] == 0 && c.background[1] == 0 && c.background[2] == 0 && c.background[3] == 0);
+
+	/* the background array has one float per colour channel (3 for RGBA, 1 for luma): exact-length
+	 * heap arrays make AddressSanitizer fail a read of four floats */
+	float *rgb = malloc(3 * sizeof *rgb), *grey = malloc(sizeof *grey);
+	rgb[0] = 0.25f; rgb[1] = 0.5f; rgb[2] = 0.75f;
+	grey[0] = 0.5f;
+	CHECK(ate_config_init(&c, at_texel_format_rgba8_unorm, at_alpha_opaque, at_block_format_bc7, at_alpha_opaque, rgb));
+	CHECK(c.background[0] == 0.25f && c.background[1] == 0.5f && c.background[2] == 0.75f && c.background[3] == 0);
+	CHECK(ate_config_init(&c, at_texel_format_l8_unorm, at_alpha_opaque, at_block_format_bc4, at_alpha_opaque, grey));
+	CHECK(c.background[0] == 0.5f && c.background[1] == 0 && c.background[2] == 0 && c.background[3] == 0);
+	free(rgb);
+	free(grey);
 
 	/* accessors on an encoder built by hand (the object shell is not linked on the host) */
 	struct at_encoder e;
@@ -70,7 +83,7 @@ int main(void)
 	n = at_encoder_get_block_counts(&e, empty);
 	CHECK(n.x == 0 && n.y == 0 && n.z == 0);
 
-	/* block addresses: tightly packed (row 0) and padded rows and slices */
+	/* block addresses (zero strides, NULL results and z handling are GUESSes, probe P6): tightly packed (row 0) and padded rows and slices */
 	static char buf[16 * 64];
 	at_block_buffer_t packed = {buf, 0, 0}, padded = {buf, 100, 1000};
 	at_size_t p00 = {0, 0, 0}, p1 = {9, 5, 0}, p2 = {10, 6, 0}, p3 = {20, 12, 0}, p4 = {5, 0, 1};

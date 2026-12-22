@@ -4,7 +4,8 @@
 #include <string.h>
 
 /* GUESS (Mac probe P3): only a texel format without an alpha channel forces at_alpha_opaque, as the
- * SDK header says for the image type; block formats without alpha are accepted with any alpha. */
+ * SDK header says for the image type. Block formats without alpha accept any block alpha, and HDR
+ * or signed block formats accept unorm texel formats. */
 bool ate_config_init(struct ate_config *cfg, at_texel_format_t texel, at_alpha_t texel_alpha,
     at_block_format_t block, at_alpha_t block_alpha, const float *background)
 {
@@ -19,10 +20,11 @@ bool ate_config_init(struct ate_config *cfg, at_texel_format_t texel, at_alpha_t
 	cfg->texel_alpha = texel_alpha;
 	cfg->block = block;
 	cfg->block_alpha = block_alpha;
+	/* The caller's array has one entry per colour channel, not per channel: 1 for luma formats and
+	 * 3 for RGBA/BGRA, so reading four floats would run past a header-sized array. */
+	memset(cfg->background, 0, sizeof cfg->background);
 	if (background)
-		memcpy(cfg->background, background, sizeof cfg->background);
-	else
-		memset(cfg->background, 0, sizeof cfg->background);
+		memcpy(cfg->background, background, (t->channels <= 2 ? 1 : 3) * sizeof *background);
 	return true;
 }
 
@@ -37,6 +39,8 @@ at_size_t ate_block_counts(const struct ate_block_info *block, at_size_t image)
 	return n;
 }
 
+/* GUESS (Mac probe P6): a zero rowBytes or sliceBytes means tightly packed blocks, a texel outside
+ * the image or a NULL buffer gives NULL, and z is bounds-checked like x and y. */
 void *ate_block_address(const struct ate_block_info *block, at_size_t texel, at_size_t image,
     const at_block_buffer_t *buffer)
 {
