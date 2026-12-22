@@ -5,7 +5,7 @@ need git g++ cmake ctest python3 pkg-config curl
 versions
 repo "$GITHUB_REPOSITORY_OWNER" darling-dmg
 base=585da3036bbb46dabcfe3cd06971461440b5561a
-fix=621b91a1cd85f40fe39a0dc6371b18703cd39c6a
+fix=87e4e0447d4dd6f841fa487bdf11e6e25ab8ffbb
 tree darling-dmg $base base
 tree darling-dmg $fix fix
 tree darling-dmg $base before
@@ -23,7 +23,7 @@ configure() {
 compile() { cmake --build "$1" -j4 "${@:2}" > "$1.build.log" 2>&1 || { grep -m20 -B3 'error' "$1.build.log"; return 1; }; }
 
 sound="node-size-512 node-size-4096 node-size-32768 sound-records"
-broken="node-size-0 node-size-8 node-size-256 node-size-1000 node-size-1023 node-size-49152 record-count empty-index-node record-offset record-offset-at-end key-length child-number far-node"
+broken="node-size-0 node-size-8 node-size-256 node-size-1000 node-size-1023 node-size-1536 node-size-49152 record-count empty-index-node record-offset record-offset-at-end key-length child-number far-node"
 
 # cases <source> <plain|asan> <before|after>: every case on its own, with what it reports
 cases() {
@@ -42,16 +42,28 @@ cases() {
 # all tests, the new one included
 all_tests() { configure "$work/$1" "$OUT/b" "$2" && compile "$OUT/b" && ctest --test-dir "$OUT/b" --no-tests=error --timeout 300 --output-on-failure; }
 
-# mutate <file> <old> <new>: undo one change in the fixed tree, expect the test to fail, restore
+# the instructions of every object in a build
+code() { (cd "$1" && find . -name '*.o' | sort | xargs objdump -d --no-show-raw-insn | grep -v 'file format' | sha256sum); }
+
+# mutate <file> <old> <new>: build the fixed tree, undo one change, rebuild in the same place,
+# require other instructions and a failing test, restore
 mutate() {
+	local rc=1 clean mutated
+	configure "$work/fix" "$OUT/b" asan && compile "$OUT/b" --target HFSBTreeBoundsTest || return 1
+	clean=$(code "$OUT/b")
 	python3 -I -c 'import sys; p, old, new = sys.argv[1:]; s = open(p).read(); assert s.count(old) == 1, old; open(p, "w").write(s.replace(old, new))' "$work/fix/$1" "$2" "$3" || return 1
-	local rc=1
-	if configure "$work/fix" "$OUT/b" asan && compile "$OUT/b" --target HFSBTreeBoundsTest; then
-		timeout 120 "$OUT/b/HFSBTreeBoundsTest" > "$OUT/test.log" 2>&1
-		rc=$?
-		grep -E '^FAIL|ERROR: AddressSanitizer|runtime error|terminate called' "$OUT/test.log" | head -4
-		echo "mutated test: exit $rc"
-		[ $rc != 0 ]; rc=$?
+	if compile "$OUT/b" --target HFSBTreeBoundsTest; then
+		mutated=$(code "$OUT/b")
+		if [ "$clean" != "$mutated" ]; then
+			echo "compiled code changed"
+			timeout 120 "$OUT/b/HFSBTreeBoundsTest" > "$OUT/test.log" 2>&1
+			rc=$?
+			grep -E '^FAIL|ERROR: AddressSanitizer|runtime error|terminate called' "$OUT/test.log" | head -4
+			echo "mutated test: exit $rc"
+			[ $rc != 0 ]; rc=$?
+		else
+			echo "compiled code unchanged"
+		fi
 	fi
 	git -C "$work/fix" checkout -q -- "$1" || return 1
 	return $rc
@@ -67,7 +79,7 @@ job mutation-size-minimum mutate $tree 'nodeSize < 512 || ' ''
 job mutation-size-power-of-two mutate $tree ' || (nodeSize & (nodeSize - 1))' ''
 job mutation-offset-64bit mutate $node 'uint64_t(nodeSize)*nodeIndex);' 'nodeSize*nodeIndex);'
 job mutation-record-index mutate $node 'if (recordIndex >= recordCount())' 'if (false)'
-job mutation-offset-table mutate $node 'checkInNode(sizeof(BTNodeDescriptor) + (recordIndex + 1) * sizeof(uint16_t));' ''
+job mutation-offset-table mutate $node 'checkInNode((recordIndex + 1) * sizeof(uint16_t));' ''
 job mutation-record-offset mutate $node 'checkInNode(recordOffset + sizeof(uint16_t));' ''
 job mutation-key-length mutate $node 'checkInNode(keyPtr - descPtr() + sizeof(uint16_t) + be(keyLength));' ''
 job mutation-child-number mutate $node 'checkInNode(data - descPtr() + sizeof(child));' ''
