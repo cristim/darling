@@ -68,7 +68,7 @@ run() {
 		fi
 		[[ $status == pass ]] || bad=1
 		printf '%s\t%s\t%s\n' "$label" "$took" "$status" | tee -a logs/results.tsv
-		[[ $status == pass || ! -f $log ]] || grep -a '^FAIL\|Symbol not found\|Library not loaded\|fatal error\|Terminating' "$log" | head -4 | cut -c1-300 | sed 's/^/    /'
+		[[ $status == pass || ! -f $log ]] || grep -a '^FAIL\|Symbol not found\|Library not loaded\|fatal error\|Terminating' "$log" | head -4 | cut -c1-300 | sed 's/^/    /' || true
 	done 3< cases.txt
 	stop
 	return $bad
