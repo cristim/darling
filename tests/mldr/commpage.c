@@ -146,7 +146,7 @@ static int protections(uintptr_t unused)
 			*(volatile uint8_t*) _COMM_PAGE_LOGICAL_CPUS != expected)
 		return 17;
 
-	// _COMM_PAGE_CPU_CLUSTERS, which i386 headers before xnu 12377 do not name
+	// _COMM_PAGE_CPU_CLUSTERS
 	if (*(volatile uint8_t*)(base + CPU_CLUSTERS_OFFSET) != 1)
 		return 16;
 
