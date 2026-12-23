@@ -1077,6 +1077,20 @@ CFArrayRef CMSampleBufferGetSampleAttachmentsArray(CMSampleBufferRef sbuf, Boole
 	return sbuf->attachments;
 }
 
+/* A single timing entry describes the first sample; the later ones follow it, one duration apart. The
+   buffer must have timing. */
+static CMSampleTimingInfo sampleTiming(CMSampleBufferRef sbuf, CMItemIndex index)
+{
+	CMSampleTimingInfo timing = sbuf->timing[sbuf->numTiming == 1 ? 0 : index];
+	if (index > 0 && sbuf->numTiming == 1 && CMTIME_IS_NUMERIC(timing.duration)) {
+		CMTime step = CMTimeMultiply(timing.duration, (int32_t)index);
+		timing.presentationTimeStamp = CMTimeAdd(timing.presentationTimeStamp, step);
+		if (CMTIME_IS_VALID(timing.decodeTimeStamp))
+			timing.decodeTimeStamp = CMTimeAdd(timing.decodeTimeStamp, step);
+	}
+	return timing;
+}
+
 /* Each sample in turn, as a sample buffer of its own sharing the data through a block buffer that
    refers to the parent's. */
 OSStatus CMSampleBufferCallForEachSample(CMSampleBufferRef sbuf,
@@ -1098,13 +1112,7 @@ OSStatus CMSampleBufferCallForEachSample(CMSampleBufferRef sbuf,
 	size_t offset = 0;
 	for (CMItemCount i = 0; i < sbuf->numSamples; i++) {
 		size_t size = sbuf->sizes[sbuf->numSizes == 1 ? 0 : i];
-		CMSampleTimingInfo timing = sbuf->timing[sbuf->numTiming == 1 ? 0 : i];
-		if (sbuf->numTiming == 1 && CMTIME_IS_NUMERIC(timing.duration)) {
-			CMTime step = CMTimeMultiply(timing.duration, (int32_t)i);
-			timing.presentationTimeStamp = CMTimeAdd(timing.presentationTimeStamp, step);
-			if (CMTIME_IS_VALID(timing.decodeTimeStamp))
-				timing.decodeTimeStamp = CMTimeAdd(timing.decodeTimeStamp, step);
-		}
+		CMSampleTimingInfo timing = sampleTiming(sbuf, i);
 		CMBlockBufferRef block = NULL;
 		OSStatus status = noErr;
 		size_t dataLength = CMBlockBufferGetDataLength(sbuf->dataBuffer);
@@ -1114,8 +1122,8 @@ OSStatus CMSampleBufferCallForEachSample(CMSampleBufferRef sbuf,
 			status = CMBlockBufferCreateWithBufferReference(NULL, sbuf->dataBuffer, offset, size, 0, &block);
 		CMSampleBufferRef sample = NULL;
 		if (status == noErr)
-			status = CMSampleBufferCreate(NULL, block, true, NULL, NULL, sbuf->formatDescription, 1, 1, &timing, 1,
-				&size, &sample);
+			status = CMSampleBufferCreate(NULL, block, true, NULL, NULL, sbuf->formatDescription, 1,
+				1, &timing, 1, &size, &sample);
 		if (block != NULL)
 			CFRelease(block);
 		if (status == noErr)
@@ -1127,6 +1135,79 @@ OSStatus CMSampleBufferCallForEachSample(CMSampleBufferRef sbuf,
 		offset += size;
 	}
 	return noErr;
+}
+
+OSStatus CMSampleBufferGetSampleTimingInfo(CMSampleBufferRef sbuf, CMItemIndex sampleIndex,
+	CMSampleTimingInfo *timingInfoOut)
+{
+	if (sbuf == NULL || timingInfoOut == NULL)
+		return kCMSampleBufferError_RequiredParameterMissing;
+	if (!CMSampleBufferIsValid(sbuf))
+		return kCMSampleBufferError_Invalidated;
+	if (sampleIndex < 0 || sampleIndex >= sbuf->numSamples)
+		return kCMSampleBufferError_SampleIndexOutOfRange;
+	if (sbuf->numTiming == 0)
+		return kCMSampleBufferError_BufferHasNoSampleTimingInfo;
+	*timingInfoOut = sampleTiming(sbuf, sampleIndex);
+	return noErr;
+}
+
+/* The stored entries, one for all samples or one each. A NULL array only asks for their number.
+   GUESS: a short array is left untouched. */
+static OSStatus copyEntries(const void *entries, CMItemCount count, size_t entrySize, CMItemCount capacity,
+	void *arrayOut, CMItemCount *neededOut, OSStatus noEntries)
+{
+	if (neededOut != NULL)
+		*neededOut = count;
+	if (count == 0)
+		return noEntries;
+	if (arrayOut == NULL)
+		return noErr;
+	if (capacity < count)
+		return kCMSampleBufferError_ArrayTooSmall;
+	memcpy(arrayOut, entries, count * entrySize);
+	return noErr;
+}
+
+/* GUESS: the number of entries needed is 0 when there is no buffer to ask. */
+static OSStatus cannotCopyEntries(CMSampleBufferRef sbuf, CMItemCount *neededOut)
+{
+	if (neededOut != NULL)
+		*neededOut = 0;
+	return sbuf == NULL ? kCMSampleBufferError_RequiredParameterMissing : kCMSampleBufferError_Invalidated;
+}
+
+OSStatus CMSampleBufferGetSampleTimingInfoArray(CMSampleBufferRef sbuf, CMItemCount numSampleTimingEntries,
+	CMSampleTimingInfo *timingArrayOut, CMItemCount *timingArrayEntriesNeededOut)
+{
+	if (!CMSampleBufferIsValid(sbuf))
+		return cannotCopyEntries(sbuf, timingArrayEntriesNeededOut);
+	return copyEntries(sbuf->timing, sbuf->numTiming, sizeof(*timingArrayOut), numSampleTimingEntries,
+		timingArrayOut, timingArrayEntriesNeededOut, kCMSampleBufferError_BufferHasNoSampleTimingInfo);
+}
+
+OSStatus CMSampleBufferGetSampleSizeArray(CMSampleBufferRef sbuf, CMItemCount sizeArrayEntries,
+	size_t *sizeArrayOut, CMItemCount *sizeArrayEntriesNeededOut)
+{
+	if (!CMSampleBufferIsValid(sbuf))
+		return cannotCopyEntries(sbuf, sizeArrayEntriesNeededOut);
+	return copyEntries(sbuf->sizes, sbuf->numSizes, sizeof(*sizeArrayOut), sizeArrayEntries, sizeArrayOut,
+		sizeArrayEntriesNeededOut, kCMSampleBufferError_BufferHasNoSampleSizes);
+}
+
+size_t CMSampleBufferGetSampleSize(CMSampleBufferRef sbuf, CMItemIndex sampleIndex)
+{
+	if (!CMSampleBufferIsValid(sbuf) || sbuf->numSizes == 0 || sampleIndex < 0 || sampleIndex >= sbuf->numSamples)
+		return 0;
+	return sbuf->sizes[sbuf->numSizes == 1 ? 0 : sampleIndex];
+}
+
+size_t CMSampleBufferGetTotalSampleSize(CMSampleBufferRef sbuf)
+{
+	size_t total = 0;
+	for (CMItemIndex i = 0; i < CMSampleBufferGetNumSamples(sbuf); i++)
+		total += CMSampleBufferGetSampleSize(sbuf, i);
+	return total;
 }
 
 /* GUESS: the documentation allows one invalidation callback or handler, without saying which error a

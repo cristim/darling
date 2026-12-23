@@ -1014,31 +1014,6 @@ void* CMSampleBufferGetOutputSampleTimingInfoArray(void) {
     return NULL;
 }
 
-void* CMSampleBufferGetSampleSize(void) {
-    if (verbose) puts("STUB: CMSampleBufferGetSampleSize called");
-    return NULL;
-}
-
-void* CMSampleBufferGetSampleSizeArray(void) {
-    if (verbose) puts("STUB: CMSampleBufferGetSampleSizeArray called");
-    return NULL;
-}
-
-void* CMSampleBufferGetSampleTimingInfo(void) {
-    if (verbose) puts("STUB: CMSampleBufferGetSampleTimingInfo called");
-    return NULL;
-}
-
-void* CMSampleBufferGetSampleTimingInfoArray(void) {
-    if (verbose) puts("STUB: CMSampleBufferGetSampleTimingInfoArray called");
-    return NULL;
-}
-
-void* CMSampleBufferGetTotalSampleSize(void) {
-    if (verbose) puts("STUB: CMSampleBufferGetTotalSampleSize called");
-    return NULL;
-}
-
 void* CMSampleBufferSetDataBuffer(void) {
     if (verbose) puts("STUB: CMSampleBufferSetDataBuffer called");
     return NULL;
