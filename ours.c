@@ -29,6 +29,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/proc.h>
+#include <sys/proc_info.h>
+#include <unistd.h>
 
 #ifndef PROC_PIDREGIONPATHINFO2
 #define PROC_PIDREGIONPATHINFO2 22
@@ -135,6 +138,13 @@ static void readImage(mach_vm_address_t address)
     free(commands);
 }
 
+// SRUN, SSTOP, SZOMB and so on; 0 if there is no such process
+static uint32_t statusOf(pid_t pid)
+{
+    struct proc_bsdinfo info;
+    return proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, sizeof(info)) == (int)sizeof(info) ? info.pbi_status : 0;
+}
+
 static void readStackPointers(void)
 {
     thread_act_array_t threads;
@@ -189,7 +199,14 @@ static const char *pathAt(pid_t pid, mach_vm_address_t address)
     static bool asked, none;
     if (!none && (!asked || address >= file.prp_prinfo.pri_address + file.prp_prinfo.pri_size)) {
         asked = true;
-        none = proc_pidinfo(pid, PROC_PIDREGIONPATHINFO2, address, &file, sizeof(file)) <= 0;
+        if (proc_pidinfo(pid, PROC_PIDREGIONPATHINFO2, address, &file, sizeof(file)) <= 0) {
+            none = errno == EINVAL; // no file from here on; another error is about this file only
+            memset(&file, 0, sizeof(file));
+            return "";
+        }
+        // Linux's name for shared memory without a file
+        if (strcmp(file.prp_vip.vip_path, "/dev/zero (deleted)") == 0)
+            file.prp_vip.vip_path[0] = '\0';
     }
     return none || address < file.prp_prinfo.pri_address ? "" : file.prp_vip.vip_path;
 }
@@ -304,7 +321,7 @@ static pid_t findProcess(const char *text)
     pid_t found = 0;
     for (int i = 0; i < count && found == 0; i++) {
         char name[2 * MAXCOMLEN + 1];
-        if (proc_name(pids[i], name, sizeof(name)) > 0 && strcmp(name, text) == 0)
+        if (pids[i] != getpid() && proc_name(pids[i], name, sizeof(name)) > 0 && strcmp(name, text) == 0)
             found = pids[i];
     }
     free(pids);
@@ -338,6 +355,10 @@ int main(int argc, char **argv)
         fprintf(stderr, "vmmap: cannot find a process with the ID or name '%s'\n", process);
         return 1;
     }
+    if (pid == getpid()) {
+        fprintf(stderr, "vmmap: cannot examine itself\n");
+        return 1;
+    }
     kern_return_t result = task_for_pid(mach_task_self(), pid, &task);
     if (result != KERN_SUCCESS) {
         fprintf(stderr, "vmmap: cannot examine process %d (%s): %s\n", pid, name, mach_error_string(result));
@@ -358,12 +379,16 @@ int main(int argc, char **argv)
             readImage(regions[count].start);
         address = regions[count++].end;
     }
-    // the end of the address space
-    if (result != KERN_INVALID_ADDRESS) {
-        fprintf(stderr, "vmmap: cannot read the regions of process %d (%s): %s\n", pid, name, mach_error_string(result));
+    // KERN_INVALID_ADDRESS is the end of the address space, or of the process
+    uint32_t status = statusOf(pid);
+    if (result != KERN_INVALID_ADDRESS || status == 0 || status == SZOMB) {
+        fprintf(stderr, "vmmap: cannot read the regions of process %d (%s): %s\n", pid, name,
+                result != KERN_INVALID_ADDRESS ? mach_error_string(result) : "it ended");
         return 1;
     }
-    readStackPointers();
+    // a stopped process does not take the suspension that reading the registers needs
+    if (status != SSTOP)
+        readStackPointers();
     for (size_t i = 0; i < count; i++)
         regions[i].type = typeOf(&regions[i]);
 

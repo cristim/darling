@@ -15,6 +15,8 @@
 #include <unistd.h>
 
 static int failures;
+static pid_t child;
+static char path[] = "/tmp/vmmap-test.XXXXXX";
 
 static void check(int ok, const char *what)
 {
@@ -54,10 +56,20 @@ static const char *lineOf(const char *output, const void *address)
     return "";
 }
 
+static void onAlarm(int number)
+{
+    (void)number;
+    static const char text[] = "FAIL: vmmap does not end\n";
+    write(1, text, sizeof(text) - 1);
+    kill(child, SIGKILL);
+    unlink(path);
+    _exit(1);
+}
+
 int main(int argc, char **argv)
 {
     const char *tool = argc > 1 ? argv[1] : "/usr/bin/vmmap";
-    char path[] = "/tmp/vmmap-test.XXXXXX", real[PATH_MAX];
+    char real[PATH_MAX];
     int fd = mkstemp(path);
     size_t page = getpagesize(), size = 16 * page;
     if (fd < 0 || ftruncate(fd, size) != 0 || realpath(path, real) == NULL) {
@@ -78,7 +90,8 @@ int main(int argc, char **argv)
     memset(plain + page, 1, 2 * page);
     memset(shared, 1, page);
 
-    pid_t child = fork();
+    fflush(stdout);
+    child = fork();
     if (child == 0) {
         plain[page] = 2;
         for (;;)
@@ -91,6 +104,8 @@ int main(int argc, char **argv)
         return 1;
     }
 
+    signal(SIGALRM, onAlarm);
+    alarm(90);
     char command[PATH_MAX + 100];
     int status;
     snprintf(command, sizeof(command), "%s -interleaved %d -wide 2>&1", tool, child);
@@ -110,7 +125,7 @@ int main(int argc, char **argv)
     check(strstr(line, "---/") != NULL, "an inaccessible region");
     printf("  %s\n", line);
     line = lineOf(output, shared);
-    check(strstr(line, "rw-/") != NULL && strstr(line, "SM=SHM") != NULL, "a shared region");
+    check(strstr(line, "rw-/") != NULL && strstr(line, "SM=SHM") != NULL && strstr(line, "mapped file") == NULL, "a shared region without a file");
     printf("  %s\n", line);
     line = lineOf(output, file);
     check(strstr(line, "mapped file") == line && strstr(line, "r--/") != NULL && strstr(line, real) != NULL, "a mapped file and its path");
@@ -127,6 +142,13 @@ int main(int argc, char **argv)
     const char *readOnly = strstr(output, "==== Non-writable regions"), *writable = strstr(output, "==== Writable regions");
     check(readOnly && writable && readOnly < writable, "two lists without -interleaved");
     check(writable && *lineOf(writable, plain + page) != '\0' && *lineOf(writable, file) == '\0', "each region is in the right one");
+
+    kill(child, SIGSTOP);
+    waitpid(child, NULL, WUNTRACED);
+    snprintf(command, sizeof(command), "%s -interleaved %d 2>&1", tool, child);
+    output = run(command, &status);
+    check(status == 0 && *lineOf(output, file) != '\0', "a stopped process");
+    kill(child, SIGCONT);
 
     kill(child, SIGKILL);
     waitpid(child, NULL, 0);
