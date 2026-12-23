@@ -415,3 +415,100 @@ STUBGEN_CLASS_IMPL(STPlaygroundsStatusDomainPublisher)
 @end
 STUBGEN_CLASS_IMPL(STPlaygroundsStatusDomainUserInteraction)
 @interface STServerLaunchMonitor : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(STServerLaunchMonitor)
+@interface STStatusDomain : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(STStatusDomain)
+@interface STStatusDomainDataChangeContext : NSObject {
+	id _userInitiated;
+}
+@end
+STUBGEN_CLASS_IMPL(STStatusDomainDataChangeContext)
+@interface STStatusDomainDataChangeLog : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(STStatusDomainDataChangeLog)
+@interface STStatusDomainDataChangeRecord : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(STStatusDomainDataChangeRecord)
+@interface STStatusDomainDataChangeRecordDataEntry : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(STStatusDomainDataChangeRecordDataEntry)
+@interface STStatusDomainDataChangeRecordDiffEntry : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(STStatusDomainDataChangeRecordDiffEntry)
+@interface STStatusDomainPublisher : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(STStatusDomainPublisher)
+@interface STStatusDomainPublisherXPCServerHandle : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(STStatusDomainPublisherXPCServerHandle)
+@interface STStatusDomainXPCServerHandle : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(STStatusDomainXPCServerHandle)
+@interface STSystemStatusDefaults : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(STSystemStatusDefaults)
+@interface STToolSupportServerDataFetcher : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(STToolSupportServerDataFetcher)
+@interface STUserIdentity : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(STUserIdentity)
+@interface STUserInteractionHandlingStatusDomainPublisher : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(STUserInteractionHandlingStatusDomainPublisher)
+@interface STUserInteractionReportingStatusDomain : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(STUserInteractionReportingStatusDomain)
+@interface STVoiceControlStatusDomain : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(STVoiceControlStatusDomain)
+@interface STVoiceControlStatusDomainData : NSObject {
+	id _listeningState;
+	id _voiceControlActive;
+}
+@end
+STUBGEN_CLASS_IMPL(STVoiceControlStatusDomainData)
+@interface STVoiceControlStatusDomainDataDiff : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(STVoiceControlStatusDomainDataDiff)
+@interface STVoiceControlStatusDomainPublisher : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(STVoiceControlStatusDomainPublisher)
+@interface STWifiStatusDomain : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(STWifiStatusDomain)
+@interface STWifiStatusDomainData : NSObject {
+	id _associatedToIOSHotspot;
+	id _signalStrengthBars;
+	id _wifiActive;
+}
+@end
+STUBGEN_CLASS_IMPL(STWifiStatusDomainData)
+@interface STWifiStatusDomainDataDiff : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(STWifiStatusDomainDataDiff)
+@interface STWifiStatusDomainPublisher : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(STWifiStatusDomainPublisher)
