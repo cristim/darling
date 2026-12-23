@@ -14,7 +14,7 @@ mutate() { # name file sed-expression test-command
   else echo "ok mutation $1 caught: $(grep -m1 -iE 'fail|line|error' <<<"$out")"; fi
   cp /tmp/keep "$2"
 }
-I=Onyx2D/O2Image.m; P=AppKit/NSPrintPagePlan.h; plan='cc -o /tmp/plan tests/print-page-plan.c && /tmp/plan'
+I=Onyx2D/O2Image.m; P=AppKit/NSPrintPagePlan.h; plan='cc -o /tmp/plan tests/print-page-plan.c && timeout 20 /tmp/plan'
 mutate mask-zero $I 's/self->_isMask ? 0xFF : 0/0/' 'sh tests/onyx2d-image-missing-row.sh'
 mutate image-ff $I 's/self->_isMask ? 0xFF : 0/0xFF/' 'sh tests/onyx2d-image-missing-row.sh'
 mutate no-length-check $I 's/scanlineAtY(image, height - 1) == NULL/0/' 'sh tests/onyx2d-image-creation.sh'
@@ -22,5 +22,5 @@ mutate no-known-check $I 's/O2DataProviderKnowsLength(dataProvider) && //' 'sh t
 mutate first-row-only $I 's/scanlineAtY(image, height - 1)/scanlineAtY(image, 0)/' 'sh tests/onyx2d-image-creation.sh'
 mutate no-release $I '/== NULL) {$/{n;s/\[image release\];//}' 'sh tests/onyx2d-image-creation.sh'
 mutate no-empty-stop $P 's/ && hasPage(context, span.first + count)//' "$plan"
-mutate ignores-count $P 's/count < span.count && //' "timeout 20 bash -c '$plan'"
+mutate ignores-count $P 's/count < span.count && //' "$plan"
 exit $rc
