@@ -661,6 +661,7 @@ if (COMPONENT_cli OR COMPONENT_dev_gui_common)
 	darling_add_unit(libauthinstall libauthinstall)
 	darling_add_unit(libUniversalAccess libUniversalAccess)
 	darling_add_unit(libcryptex_core libcryptex_core)
+	darling_add_unit(libcryptex_interface libcryptex_interface)
 	# Foundation links and re-exports CoreAutoLayout (the Auto Layout classes, a cocotron framework), so it is built with
 	# Foundation even when the GUI components are not
 	darling_add_unit(gui-cluster external/cocotron/CoreAutoLayout)
