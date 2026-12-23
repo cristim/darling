@@ -799,6 +799,22 @@ void vDSP_vpoly(const float* A, vDSP_Stride IA,
 	}
 }
 
+// A holds the P + 1 coefficients, highest power first.
+void vDSP_vpolyD(const double* A, vDSP_Stride IA,
+                 const double* B, vDSP_Stride IB,
+                 double* C, vDSP_Stride IC,
+                 vDSP_Length N, vDSP_Length P)
+{
+	for (vDSP_Length i = 0; i < N; i++)
+	{
+		const double x = B[(long) i * IB];
+		double acc = A[0];
+		for (vDSP_Length k = 1; k <= P; k++)
+			acc = fma(acc, x, A[(long) k * IA]);
+		C[(long) i * IC] = acc;
+	}
+}
+
 static inline float vdsp_u2f(uint32_t u) {
     float f;
     memcpy(&f, &u, sizeof(f));

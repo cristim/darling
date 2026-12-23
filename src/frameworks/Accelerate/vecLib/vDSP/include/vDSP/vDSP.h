@@ -377,6 +377,17 @@ void vDSP_vrampmuladd(const float* __I, vDSP_Stride __IS, float* __Start, const 
 void vDSP_vrampmuladdD(const double* __I, vDSP_Stride __IS, double* __Start, const double* __Step, double* __O, vDSP_Stride __OS, vDSP_Length __N);
 void vDSP_vrampmul2D(const double* __I0, const double* __I1, vDSP_Stride __IS, double* __Start, const double* __Step, double* __O0, double* __O1, vDSP_Stride __OS, vDSP_Length __N);
 void vDSP_vrampmuladd2D(const double* __I0, const double* __I1, vDSP_Stride __IS, double* __Start, const double* __Step, double* __O0, double* __O1, vDSP_Stride __OS, vDSP_Length __N);
+void vDSP_vrsum(const float* __A, vDSP_Stride __IA, const float* __S, float* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vrsumD(const double* __A, vDSP_Stride __IA, const double* __S, double* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vsimps(const float* __A, vDSP_Stride __IA, const float* __B, float* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vsimpsD(const double* __A, vDSP_Stride __IA, const double* __B, double* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vtrapz(const float* __A, vDSP_Stride __IA, const float* __B, float* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vtrapzD(const double* __A, vDSP_Stride __IA, const double* __B, double* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_polar(const float* __A, vDSP_Stride __IA, float* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_polarD(const double* __A, vDSP_Stride __IA, double* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_rect(const float* __A, vDSP_Stride __IA, float* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_rectD(const double* __A, vDSP_Stride __IA, double* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vpolyD(const double* __A, vDSP_Stride __IA, const double* __B, vDSP_Stride __IB, double* __C, vDSP_Stride __IC, vDSP_Length __N, vDSP_Length __P);
 
 /*  BEGIN vDSP legacy names (mirrors Apple's vecLib/vDSP_translate.h) */
 /*

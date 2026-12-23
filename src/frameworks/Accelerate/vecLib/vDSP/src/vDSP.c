@@ -907,30 +907,6 @@ void* vDSP_mvessqD(void)
 }
 */
 
-void* vDSP_polar(void)
-{
-    if (verbose) puts("STUB: vDSP_polar called");
-    return NULL;
-}
-
-void* vDSP_polarD(void)
-{
-    if (verbose) puts("STUB: vDSP_polarD called");
-    return NULL;
-}
-
-void* vDSP_rect(void)
-{
-    if (verbose) puts("STUB: vDSP_rect called");
-    return NULL;
-}
-
-void* vDSP_rectD(void)
-{
-    if (verbose) puts("STUB: vDSP_rectD called");
-    return NULL;
-}
-
 /*
 void* vDSP_rmsqv(void)
 {
@@ -1409,12 +1385,6 @@ void* vDSP_vpoly(void)
 }
 */
 
-void* vDSP_vpolyD(void)
-{
-    if (verbose) puts("STUB: vDSP_vpolyD called");
-    return NULL;
-}
-
 void* vDSP_vqint(void)
 {
     if (verbose) puts("STUB: vDSP_vqint called");
@@ -1507,18 +1477,6 @@ void* vDSP_vrampmuladd_s8_24(void)
     return NULL;
 }
 
-void* vDSP_vrsum(void)
-{
-    if (verbose) puts("STUB: vDSP_vrsum called");
-    return NULL;
-}
-
-void* vDSP_vrsumD(void)
-{
-    if (verbose) puts("STUB: vDSP_vrsumD called");
-    return NULL;
-}
-
 /*
 void* vDSP_vrvrs(void)
 {
@@ -1588,18 +1546,6 @@ void* vDSP_vsdivD(void)
 void* vDSP_vsdivi(void)
 {
     if (verbose) puts("STUB: vDSP_vsdivi called");
-    return NULL;
-}
-
-void* vDSP_vsimps(void)
-{
-    if (verbose) puts("STUB: vDSP_vsimps called");
-    return NULL;
-}
-
-void* vDSP_vsimpsD(void)
-{
-    if (verbose) puts("STUB: vDSP_vsimpsD called");
     return NULL;
 }
 
@@ -1762,18 +1708,6 @@ void* vDSP_vtmerg(void)
 void* vDSP_vtmergD(void)
 {
     if (verbose) puts("STUB: vDSP_vtmergD called");
-    return NULL;
-}
-
-void* vDSP_vtrapz(void)
-{
-    if (verbose) puts("STUB: vDSP_vtrapz called");
-    return NULL;
-}
-
-void* vDSP_vtrapzD(void)
-{
-    if (verbose) puts("STUB: vDSP_vtrapzD called");
     return NULL;
 }
 
