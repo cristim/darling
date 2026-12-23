@@ -82,11 +82,13 @@ static int64_t readSE(BitReader *r)
 
 typedef struct {
 	unsigned profile, chromaFormat, bitDepthLuma, bitDepthChroma; /* bit depths less 8 */
+	unsigned id; /* H.264 seq_parameter_set_id */
 	CMVideoDimensions dimensions; /* cropped */
+	bool progressive;
 	/* from the VUI; zero sizes and code points of 2 (unspecified) without one */
 	uint32_t aspectWidth, aspectHeight;
 	bool hasVideoSignal, fullRange;
-	unsigned primaries, transfer, matrix;
+	unsigned primaries, transfer, matrix, chromaTop, chromaBottom; /* chroma_sample_loc_type */
 	/* HEVC only: general part of profile_tier_level, sub-layers */
 	uint8_t profileTierLevel[12];
 	unsigned layers, nested;
@@ -139,7 +141,8 @@ static bool hasRecordExtension(unsigned profile)
 	return profile == 100 || profile == 110 || profile == 122 || profile == 144;
 }
 
-/* The start of vui_parameters (H.264 E.1.1): sample aspect ratio and video signal type. */
+/* The start of vui_parameters (H.264 E.1.1): sample aspect ratio, video signal type
+   and chroma sample locations. */
 static void readVUI(BitReader *r, SequenceInfo *info)
 {
 	static const uint8_t ratios[][2] = { /* Table E-1, indices 1 to 16 */
@@ -167,6 +170,10 @@ static void readVUI(BitReader *r, SequenceInfo *info)
 			info->matrix = readBits(r, 8);
 		}
 	}
+	if (readBits(r, 1)) {
+		info->chromaTop = readUE(r, 5);
+		info->chromaBottom = readUE(r, 5);
+	}
 }
 
 /* seq_parameter_set_data of H.264 7.3.2.1.1, as far as the dimensions and the VUI need. */
@@ -177,7 +184,7 @@ static bool readH264SPS(const uint8_t *nal, size_t size, SequenceInfo *info)
 	bool separatePlanes = false;
 	info->profile = readBits(&r, 8);
 	readBits(&r, 16); /* constraint flags and level */
-	readUE(&r, 31);
+	info->id = readUE(&r, 31);
 	if (hasChromaFields(info->profile)) {
 		info->chromaFormat = readUE(&r, 3);
 		if (info->chromaFormat == 3)
@@ -208,6 +215,7 @@ static bool readH264SPS(const uint8_t *nal, size_t size, SequenceInfo *info)
 	uint32_t width = (readUE(&r, 4095) + 1) * 16;
 	uint32_t height = (readUE(&r, 4095) + 1) * 16;
 	unsigned frameOnly = readBits(&r, 1);
+	info->progressive = frameOnly;
 	if (!frameOnly)
 		readBits(&r, 1);
 	readBits(&r, 1); /* direct 8x8 inference */
@@ -313,15 +321,36 @@ static OSStatus createDescription(CFAllocatorRef allocator, CMVideoCodecType cod
 		descriptionOut);
 }
 
-static void setIfNamed(CFMutableDictionaryRef dictionary, CFStringRef key, CFStringRef name)
+static void addIfNamed(CFMutableDictionaryRef dictionary, CFStringRef key, CFStringRef name)
 {
 	if (name != NULL)
-		CFDictionarySetValue(dictionary, key, name);
+		CFDictionaryAddValue(dictionary, key, name);
 }
 
-/* GUESS: which extensions macOS derives from the VUI. */
-static void addVUIExtensions(CFMutableDictionaryRef extensions, const SequenceInfo *info)
+static void addNumber(CFMutableDictionaryRef dictionary, CFStringRef key, int value)
 {
+	CFNumberRef number = CFNumberCreate(NULL, kCFNumberIntType, &value);
+	CFDictionaryAddValue(dictionary, key, number);
+	CFRelease(number);
+}
+
+/* The extensions macOS 26.7.3 adds for progressive 4:2:0 and 4:2:2 sets, and for a VUI with an aspect
+   ratio and colour. A key the caller gave is kept (GUESS). Also GUESS: nothing about fields for
+   interlaced video, no chroma location for other formats, and the locations a VUI names. */
+static void addDerivedExtensions(CFMutableDictionaryRef extensions, const SequenceInfo *info)
+{
+	if (info->progressive)
+		addNumber(extensions, kCMFormatDescriptionExtension_FieldCount, 1);
+	if (info->chromaFormat == 1 || info->chromaFormat == 2) {
+		const CFStringRef locations[] = { kCMFormatDescriptionChromaLocation_Left,
+			kCMFormatDescriptionChromaLocation_Center, kCMFormatDescriptionChromaLocation_TopLeft,
+			kCMFormatDescriptionChromaLocation_Top, kCMFormatDescriptionChromaLocation_BottomLeft,
+			kCMFormatDescriptionChromaLocation_Bottom };
+		CFDictionaryAddValue(extensions, kCMFormatDescriptionExtension_ChromaLocationTopField,
+			locations[info->chromaTop]);
+		CFDictionaryAddValue(extensions, kCMFormatDescriptionExtension_ChromaLocationBottomField,
+			locations[info->chromaBottom]);
+	}
 	if (info->aspectWidth > 0 && info->aspectHeight > 0) {
 		CFNumberRef numbers[] = { CFNumberCreate(NULL, kCFNumberSInt32Type, &info->aspectWidth),
 			CFNumberCreate(NULL, kCFNumberSInt32Type, &info->aspectHeight) };
@@ -329,20 +358,20 @@ static void addVUIExtensions(CFMutableDictionaryRef extensions, const SequenceIn
 			kCMFormatDescriptionKey_PixelAspectRatioVerticalSpacing };
 		CFDictionaryRef ratio = CFDictionaryCreate(NULL, (const void **)keys, (const void **)numbers, 2,
 			&kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
-		CFDictionarySetValue(extensions, kCMFormatDescriptionExtension_PixelAspectRatio, ratio);
+		CFDictionaryAddValue(extensions, kCMFormatDescriptionExtension_PixelAspectRatio, ratio);
 		CFRelease(ratio);
 		CFRelease(numbers[0]);
 		CFRelease(numbers[1]);
 	}
 	if (!info->hasVideoSignal)
 		return;
-	CFDictionarySetValue(extensions, kCMFormatDescriptionExtension_FullRangeVideo,
+	CFDictionaryAddValue(extensions, kCMFormatDescriptionExtension_FullRangeVideo,
 		info->fullRange ? kCFBooleanTrue : kCFBooleanFalse);
-	setIfNamed(extensions, kCMFormatDescriptionExtension_ColorPrimaries,
+	addIfNamed(extensions, kCMFormatDescriptionExtension_ColorPrimaries,
 		CVColorPrimariesGetStringForIntegerCodePoint(info->primaries));
-	setIfNamed(extensions, kCMFormatDescriptionExtension_TransferFunction,
+	addIfNamed(extensions, kCMFormatDescriptionExtension_TransferFunction,
 		CVTransferFunctionGetStringForIntegerCodePoint(info->transfer));
-	setIfNamed(extensions, kCMFormatDescriptionExtension_YCbCrMatrix,
+	addIfNamed(extensions, kCMFormatDescriptionExtension_YCbCrMatrix,
 		CVYCbCrMatrixGetStringForIntegerCodePoint(info->matrix));
 }
 
@@ -353,8 +382,10 @@ static bool validArguments(size_t count, const uint8_t *const *sets, const size_
 		&& (nalLength == 1 || nalLength == 2 || nalLength == 4);
 }
 
-/* GUESS: every input that cannot make a description answers kCMFormatDescriptionError_InvalidParameter
-   and leaves NULL in the output. The first sequence parameter set gives the dimensions. */
+/* As macOS 26.7.3: missing, empty, foreign or too few sets and other NAL lengths answer -12712
+   (kCMFormatDescriptionBridgeError_InvalidParameter); a set that cannot be parsed, two sequence
+   parameter sets with one id or a crop that leaves nothing answer -12710. macOS leaves the output alone
+   on failure; here it becomes NULL. GUESS: sets with different ids are taken. */
 OSStatus CMVideoFormatDescriptionCreateFromH264ParameterSets(CFAllocatorRef allocator, size_t parameterSetCount,
 	const uint8_t *const *parameterSetPointers, const size_t *parameterSetSizes, int NALUnitHeaderLength,
 	CMFormatDescriptionRef *formatDescriptionOut)
@@ -363,20 +394,26 @@ OSStatus CMVideoFormatDescriptionCreateFromH264ParameterSets(CFAllocatorRef allo
 		return kCMFormatDescriptionError_InvalidParameter;
 	*formatDescriptionOut = NULL;
 	if (!validArguments(parameterSetCount, parameterSetPointers, parameterSetSizes, NALUnitHeaderLength))
-		return kCMFormatDescriptionError_InvalidParameter;
+		return kCMFormatDescriptionBridgeError_InvalidParameter;
 
 	SequenceInfo info, first;
 	const uint8_t *firstSPS = NULL;
 	size_t spsCount = 0, ppsCount = 0, extensionCount = 0;
+	uint32_t ids = 0;
+	bool repeatedID = false;
 	for (size_t i = 0; i < parameterSetCount; i++) {
 		const uint8_t *nal = parameterSetPointers[i];
 		size_t size = parameterSetSizes[i];
-		if (nal == NULL || size < 2 || size > UINT16_MAX || (nal[0] & 0x80))
+		if (nal == NULL || size == 0)
+			return kCMFormatDescriptionBridgeError_InvalidParameter;
+		if (size < 2 || size > UINT16_MAX || (nal[0] & 0x80))
 			return kCMFormatDescriptionError_InvalidParameter;
 		switch (nal[0] & 0x1f) {
 		case 7:
 			if (!readH264SPS(nal, size, &info))
 				return kCMFormatDescriptionError_InvalidParameter;
+			repeatedID |= (ids >> info.id) & 1;
+			ids |= (uint32_t)1 << info.id;
 			if (spsCount++ == 0) {
 				first = info;
 				firstSPS = nal;
@@ -389,13 +426,16 @@ OSStatus CMVideoFormatDescriptionCreateFromH264ParameterSets(CFAllocatorRef allo
 			extensionCount++;
 			break;
 		default:
-			return kCMFormatDescriptionError_InvalidParameter;
+			return kCMFormatDescriptionBridgeError_InvalidParameter;
 		}
 	}
-	/* The record counts sequence sets in 5 bits and the others in 8, and only some profiles have room
-	   for extensions. */
-	if (spsCount < 1 || spsCount > 31 || ppsCount < 1 || ppsCount > 255 || extensionCount > 255
-		|| (extensionCount > 0 && !hasRecordExtension(first.profile)))
+	if (spsCount == 0 || ppsCount == 0)
+		return kCMFormatDescriptionBridgeError_InvalidParameter;
+	/* Without room of their own in the record, SPS extensions follow the SPS, as macOS stores them;
+	   that array counts in 5 bits, the others in 8. GUESS: the same for profiles other than baseline. */
+	bool extended = hasRecordExtension(first.profile);
+	size_t sequenceSets = spsCount + (extended ? 0 : extensionCount);
+	if (repeatedID || sequenceSets > 31 || ppsCount > 255 || extensionCount > 255)
 		return kCMFormatDescriptionError_InvalidParameter;
 
 	CFMutableDataRef record = CFDataCreateMutable(NULL, 0);
@@ -406,18 +446,20 @@ OSStatus CMVideoFormatDescriptionCreateFromH264ParameterSets(CFAllocatorRef allo
 		appendByte(record, 1);
 		CFDataAppendBytes(record, firstSPS + 1, 3); /* profile, constraints, level */
 		appendByte(record, 0xfc | (NALUnitHeaderLength - 1));
-		appendByte(record, 0xe0 | spsCount);
+		appendByte(record, 0xe0 | sequenceSets);
 		appendSets(record, parameterSetPointers, parameterSetSizes, parameterSetCount, 0x1f, 7);
+		if (!extended)
+			appendSets(record, parameterSetPointers, parameterSetSizes, parameterSetCount, 0x1f, 13);
 		appendByte(record, ppsCount);
 		appendSets(record, parameterSetPointers, parameterSetSizes, parameterSetCount, 0x1f, 8);
-		if (hasRecordExtension(first.profile)) {
+		if (extended) {
 			appendByte(record, 0xfc | first.chromaFormat);
 			appendByte(record, 0xf8 | first.bitDepthLuma);
 			appendByte(record, 0xf8 | first.bitDepthChroma);
 			appendByte(record, extensionCount);
 			appendSets(record, parameterSetPointers, parameterSetSizes, parameterSetCount, 0x1f, 13);
 		}
-		addVUIExtensions(extensions, &first);
+		addDerivedExtensions(extensions, &first);
 		status = createDescription(allocator, kCMVideoCodecType_H264, CFSTR("avcC"), record, first.dimensions,
 			extensions, formatDescriptionOut);
 	}
@@ -428,9 +470,13 @@ OSStatus CMVideoFormatDescriptionCreateFromH264ParameterSets(CFAllocatorRef allo
 	return status;
 }
 
-/* GUESS: the NAL unit types taken are the parameter sets (32 to 34) and SEI messages (39, 40); only
-   base layer units; a video parameter set is not required; the caller's extensions are kept, apart
-   from an hvcC atom, which is replaced. */
+/* As macOS 26.7.3: no video or picture parameter set is needed, SEI messages (39, 40) are kept, other
+   types answer -12712 and a missing sequence parameter set -12710. Unlike macOS, a caller's hvcC atom
+   is replaced, so that the record matches the sets, a wrongly typed atoms value is refused without an
+   exception, and the profile comes from the sequence parameter set even without a video one. GUESS:
+   only base layer units are taken. Of the extensions macOS derives only BitsPerComponent is made: the
+   VUI, which lies behind the reference picture sets, is not read, and could contradict a field count,
+   chroma location or video range. */
 OSStatus CMVideoFormatDescriptionCreateFromHEVCParameterSets(CFAllocatorRef allocator, size_t parameterSetCount,
 	const uint8_t *const *parameterSetPointers, const size_t *parameterSetSizes, int NALUnitHeaderLength,
 	CFDictionaryRef extensions, CMFormatDescriptionRef *formatDescriptionOut)
@@ -439,8 +485,9 @@ OSStatus CMVideoFormatDescriptionCreateFromHEVCParameterSets(CFAllocatorRef allo
 	if (formatDescriptionOut == NULL)
 		return kCMFormatDescriptionError_InvalidParameter;
 	*formatDescriptionOut = NULL;
-	if (!validArguments(parameterSetCount, parameterSetPointers, parameterSetSizes, NALUnitHeaderLength)
-		|| (extensions != NULL && CFGetTypeID(extensions) != CFDictionaryGetTypeID()))
+	if (!validArguments(parameterSetCount, parameterSetPointers, parameterSetSizes, NALUnitHeaderLength))
+		return kCMFormatDescriptionBridgeError_InvalidParameter;
+	if (extensions != NULL && CFGetTypeID(extensions) != CFDictionaryGetTypeID())
 		return kCMFormatDescriptionError_InvalidParameter;
 
 	SequenceInfo info, first;
@@ -448,13 +495,19 @@ OSStatus CMVideoFormatDescriptionCreateFromHEVCParameterSets(CFAllocatorRef allo
 	for (size_t i = 0; i < parameterSetCount; i++) {
 		const uint8_t *nal = parameterSetPointers[i];
 		size_t size = parameterSetSizes[i];
-		if (nal == NULL || size < 3 || size > UINT16_MAX || (nal[0] & 0x81) || (nal[1] >> 3))
+		if (nal == NULL || size == 0)
+			return kCMFormatDescriptionBridgeError_InvalidParameter;
+		if (nal[0] & 0x80)
 			return kCMFormatDescriptionError_InvalidParameter;
 		unsigned kind = 0;
 		while (kind < 5 && types[kind] != ((nal[0] >> 1) & 0x3fu))
 			kind++;
 		if (kind == 5)
+			return kCMFormatDescriptionBridgeError_InvalidParameter;
+		if (size < 3 || size > UINT16_MAX)
 			return kCMFormatDescriptionError_InvalidParameter;
+		if ((nal[0] & 1) || (nal[1] >> 3)) /* layer id */
+			return kCMFormatDescriptionBridgeError_InvalidParameter;
 		if (kind == 1) {
 			if (!readHEVCSPS(nal, size, &info))
 				return kCMFormatDescriptionError_InvalidParameter;
@@ -463,7 +516,7 @@ OSStatus CMVideoFormatDescriptionCreateFromHEVCParameterSets(CFAllocatorRef allo
 		}
 		counts[kind]++;
 	}
-	if (counts[1] == 0 || counts[2] == 0)
+	if (counts[1] == 0)
 		return kCMFormatDescriptionError_InvalidParameter;
 
 	CFMutableDataRef record = CFDataCreateMutable(NULL, 0);
@@ -488,6 +541,8 @@ OSStatus CMVideoFormatDescriptionCreateFromHEVCParameterSets(CFAllocatorRef allo
 			appendByte(record, counts[kind]);
 			appendSets(record, parameterSetPointers, parameterSetSizes, parameterSetCount, 0x7e, types[kind] << 1);
 		}
+		/* GUESS: also above 8 bits; only 8 was measured. */
+		addNumber(all, kCMFormatDescriptionExtension_BitsPerComponent, first.bitDepthLuma + 8);
 		status = createDescription(allocator, kCMVideoCodecType_HEVC, CFSTR("hvcC"), record, first.dimensions,
 			all, formatDescriptionOut);
 	}
@@ -588,8 +643,20 @@ OSStatus CMVideoFormatDescriptionGetHEVCParameterSetAtIndex(CMFormatDescriptionR
 	int *NALUnitHeaderLengthOut)
 {
 	CFDataRef hvcC = recordOfAtom(videoDesc, CFSTR("hvcC"));
-	if (hvcC == NULL || CFDataGetLength(hvcC) < 23)
+	if (hvcC == NULL)
 		return kCMFormatDescriptionError_InvalidParameter;
+	/* As macOS 26.7.3: a record too short for its header has no sets, and every output is cleared. */
+	if (CFDataGetLength(hvcC) < 23) {
+		if (parameterSetPointerOut != NULL)
+			*parameterSetPointerOut = NULL;
+		if (parameterSetSizeOut != NULL)
+			*parameterSetSizeOut = 0;
+		if (parameterSetCountOut != NULL)
+			*parameterSetCountOut = 0;
+		if (NALUnitHeaderLengthOut != NULL)
+			*NALUnitHeaderLengthOut = 0;
+		return kCMFormatDescriptionBridgeError_InvalidParameter;
+	}
 	const uint8_t *p = CFDataGetBytePtr(hvcC), *end = p + CFDataGetLength(hvcC);
 	int nalLength = (p[21] & 3) + 1;
 	unsigned arrays = p[22];
