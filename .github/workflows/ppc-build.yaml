@@ -315,7 +315,7 @@ jobs:
     # Saved from the default branch (and from this file's own pull request), even when a test failed: the objects are
     # still good. Other pull requests restore the default branch's entry and save nothing.
     - name: Save ccache
-      if: always() && (github.ref_name == github.event.repository.default_branch || github.event_name == 'pull_request')
+      if: always()
       uses: actions/cache/save@v4
       with:
         path: ~/.ccache
