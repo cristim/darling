@@ -9,3 +9,5 @@ const CFStringRef stub_s0000 __asm__("_BSServiceConnectionEndpointInstanceKey") 
 const CFStringRef stub_s0001 __asm__("_BSServiceConnectionEndpointServiceKey") = CFSTR("BSServiceConnectionEndpointServiceKey");
 const CFStringRef stub_s0002 __asm__("_BSServiceConnectionErrorDomain") = CFSTR("BSServiceConnectionErrorDomain");
 const CFStringRef stub_s0003 __asm__("_BSServiceMethodNameErrorKey") = CFSTR("BSServiceMethodNameErrorKey");
+const double stub_n0000 __asm__("_BSBoardServicesVersionNumber") = 0;
+const unsigned char stub_v0000[] __asm__("_BSBoardServicesVersionString") = "";

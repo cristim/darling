@@ -18,6 +18,7 @@ add_framework(SystemWake
 
 	SOURCES
 		src/Functions.c
+		src/Data.c
 		src/Classes.m
 
 	DEPENDENCIES
