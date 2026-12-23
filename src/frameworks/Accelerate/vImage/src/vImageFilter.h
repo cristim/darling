@@ -47,6 +47,7 @@ typedef struct {
 } Kernel;
 
 // The flags that the functions for half formats take; they refuse the others.
+// kvImageUseFP16Accumulator is accepted and ignored here, although it changes macOS's values.
 #define HALF_FLAGS (kvImageBackgroundColorFill | kvImageEdgeExtend | kvImageDoNotTile | kvImageHighQualityResampling | \
     kvImageGetTempBufferSize | kvImagePrintDiagnosticsToConsole | kvImageUseFP16Accumulator)
 

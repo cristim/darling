@@ -341,8 +341,6 @@ static vImage_Error scale_axis(PixelFormat format, Lines src, size_t length, Lin
     return position ? kvImageNoError : kvImageMemoryAllocationError;
 }
 
-// The flags macOS's half precision functions take when the size changes. kvImageUseFP16Accumulator is accepted and
-// ignored here, although it changes macOS's values.
 // QUIRK: macOS behaviour that the public vImage headers do not give, described in the comment below. Evidence:
 // black-box observation (tier 2) of Apple's vImage, loaded from the macOS shared cache in a Darling guest, arm64
 // only (guest probes G-XM70 and G-XM74). Tests of this file: tests/src/vimage_scale.c.
