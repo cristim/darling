@@ -51,7 +51,7 @@ ABORT_WORDS = {"verify", "unlock", "authenticate", "validate", "seal", "trust"}
 
 
 # swift-demangle's words for a function that only serves the one it names
-HELPER = re.compile(r"(?:type metadata|method lookup function|default argument \d+|property descriptor) ")
+HELPER = re.compile(r"(?:type metadata|method lookup function|default argument \d+) ")
 ACCESSORS = {"getter", "setter", "modify", "read", "unsafeAddressor", "unsafeMutableAddressor"}
 
 
