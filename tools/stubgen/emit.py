@@ -196,7 +196,7 @@ def generate(j):
         files[base + "/" + fn] = LICENSE_C + "#include <darling-stubs.h>\n\n" + body
         sources.append(fn)
     if j["pointers"] or j["strings"] or j.get("version_numbers", []) or j.get("version_strings", []) \
-            or j.get("zero_blobs", []):
+            or j.get("zero_blobs", []) or j.get("thread_locals", []):
         out = LICENSE_C + "#include <stddef.h>\n"
         if j["strings"]:
             out += "#include <CoreFoundation/CoreFoundation.h>\n"
@@ -226,6 +226,9 @@ def generate(j):
             out += "// inside the object. A real use of a Swift type still fails.\n"
         out += guarded(j, [(s, '%sunsigned char stub_z%04d[64] __asm__("%s") __attribute__((aligned(16))) = {0};\n'
                             % (attr(s), k, s)) for k, s in enumerate(j.get("zero_blobs", []))])
+        # pointer-size per thread, which holds every scalar the listed names are
+        out += guarded(j, [(s, '%s__thread void *stub_t%04d __asm__("%s") = NULL;\n' % (attr(s), k, s))
+                           for k, s in enumerate(j.get("thread_locals", []))])
         files[base + "/src/Data.c"] = out
         sources.append("src/Data.c")
     if j["classes"]:
@@ -241,7 +244,7 @@ def generate(j):
 
 def presence_source(j):
     data = (j["pointers"] + j["strings"] + j.get("version_numbers", []) + j.get("version_strings", [])
-            + j.get("zero_blobs", []))
+            + j.get("zero_blobs", []) + j.get("thread_locals", []))
     syms = j["functions"] + data + [CLASS_PREFIX + c["name"] for c in j["classes"]]
     names = guarded(j, [(s, '\t"%s",\n' % s[1:]) for s in syms])
     values = j.get("values", {})

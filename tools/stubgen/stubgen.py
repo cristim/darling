@@ -81,8 +81,6 @@ def read_kinds(path, name):
     for r in rows:
         if r["kind"] not in PROBE_KINDS:
             raise Fail("%s: unknown kind %r for %s" % (path, r["kind"], r["tbd_name"]))
-        if r["kind"] == "thread-local":
-            raise Fail("%s: %s is thread-local; thread-local symbols are not handled yet" % (path, r["tbd_name"]))
     return state, header, rows
 
 
@@ -215,7 +213,7 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
         judged = state == "complete"
         by_name = {r["tbd_name"]: r for r in rows}
     arch = {}  # full .tbd name of a symbol or class -> the only slice that has it
-    kinds = {"func": [], "ptr": [], "string": [], "vnum": [], "vstr": [], "blob": []}
+    kinds = {"func": [], "ptr": [], "string": [], "vnum": [], "vstr": [], "blob": [], "tls": []}
     weak, reexported, doubtful, classes, ivars, ld_dropped = [], [], [], [], {}, 0
     weak_cxx = set()
     ivar_slices = set()  # (class, the slice of the entry that lists one of its ivars)
@@ -224,10 +222,16 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
         for entry in doc.get(section, []):
             if set(entry) - ENTRY_KEYS:
                 raise Fail("%s: unhandled %s keys %s" % (tbd_path, section, sorted(set(entry) - ENTRY_KEYS)))
-            for key in ("thread-local-symbols", "objc-eh-types"):
-                if entry.get(key):
-                    raise Fail("%s: %s is not handled yet" % (tbd_path, key))
+            if entry.get("objc-eh-types"):
+                raise Fail("%s: objc-eh-types is not handled yet" % tbd_path)
             only = entry_slice(tbd_path, entry, doc["targets"])
+            # a client reads these through a TLV descriptor, so the name alone decides: no name rule or value applies
+            for sym in entry.get("thread-local-symbols", []):
+                kinds["tls"].append(sym)
+                if only:
+                    arch[sym] = only
+                if by_name.get(sym, {}).get("kind") in ("missing", "no-region"):
+                    listed[by_name[sym]["kind"]].append(sym)
             for sym in entry.get("symbols", []) + entry.get("weak-symbols", []):
                 if sym.startswith("$ld$"):
                     ld_dropped += 1
@@ -243,6 +247,8 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
                 if section == "reexports" and kind == "func":
                     kind = "ptr"
                 row = by_name.get(sym)
+                if row and row["kind"] == "thread-local":
+                    raise Fail("%s: %s is thread-local in --kinds but not in the .tbd" % (tbd_path, sym))
                 if row and row["kind"] in ("missing", "no-region"):
                     listed[row["kind"]].append(sym)
                 elif row:
@@ -275,6 +281,9 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
             kinds["blob"].append(var)
             doubtful = [s for s in doubtful if s != var]
     seen = collections.Counter([s for names in kinds.values() for s in names] + [CLASS_PREFIX + c for c in classes])
+    both = sorted(s for s in kinds["tls"] if seen[s] > 1)
+    if both:
+        raise Fail("%s: %s is thread-local and listed twice" % (tbd_path, both[0]))
     twice = sorted(s for s in arch if seen[s] > 1)
     if twice:
         raise Fail("%s: %s is listed twice and limited to one architecture" % (tbd_path, twice[0]))
@@ -331,7 +340,7 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
         **({"weak_cxx_dropped": len(weak_cxx)} if weak_cxx else {}), "weak_cxx": sorted(weak_cxx),
         "functions": sorted(kinds["func"]), "pointers": sorted(kinds["ptr"]), "strings": sorted(kinds["string"]),
         "version_numbers": sorted(kinds["vnum"]), "version_strings": sorted(kinds["vstr"]),
-        "zero_blobs": sorted(kinds["blob"]),
+        "zero_blobs": sorted(kinds["blob"]), "thread_locals": sorted(kinds["tls"]),
         "swift_argspecs": swift_argspecs(swift, prior["swift_argspecs"] if prior else []),
         "weak": sorted(weak), "reexported": sorted(reexported), "doubtful": sorted(doubtful),
         "probe": probe, "classes": class_rows, "arch_only": sorted([s, a] for s, a in arch.items()),
@@ -347,6 +356,7 @@ TARGET_RE = re.compile(r"\b(?:add_darling_static_library|add_darling_library|add
 # json line tag -> (list key in the framework dict, form); the file is the header line, then these in this order
 LINES = (("f", "functions", "name"), ("p", "pointers", "name"), ("s", "strings", "name"),
          ("n", "version_numbers", "name"), ("v", "version_strings", "name"), ("z", "zero_blobs", "name"),
+         ("t", "thread_locals", "name"),
          ("w", "weak", "name"),
          ("r", "reexported", "name"), ("d", "doubtful", "name"), ("a", "swift_argspecs", "pair"), ("c", "classes", "class"),
          ("o", "arch_only", "pair"), ("x", "weak_cxx", "name"))

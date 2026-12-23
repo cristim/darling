@@ -232,7 +232,11 @@ def main():
             else:
                 raise AssertionError("no failure for " + want)
 
-    fails("thread-local-symbols", extra="    thread-local-symbols: [ _tls ]\n")
+    j = tbd_ingest(extra="    thread-local-symbols: [ _tls ]\n")
+    assert j["thread_locals"] == ["_tls"] and "_tls" not in j["functions"] and '["t", "_tls"]' in stubgen.dump_json(j), j
+    assert '__thread void *stub_t0000 __asm__("_tls") = NULL;' in emit.generate(j)["src/private-frameworks/Synth/src/Data.c"]
+    assert '"tls",' in emit.presence_source(j)
+    fails("thread-local and listed twice", extra="    thread-local-symbols: [ _synthFunction ]\n")
     fails("unsupported YAML tag", text=TBD.replace("!tapi-tbd", "!tapi-tbd-v3"))
     reexport_case()
     fails("tbd-version 3", text=TBD.replace("version:     4", "version:     3"))
@@ -308,7 +312,7 @@ def main():
                    + "data-rw\t_synthFunction\tSynth.dylib\t\t\t\n")
     assert j["pointers"] == ["_synthFunction"], j
 
-    fails("thread-local", kinds=tsv([("Synth", "_x", "thread-local", "", "", "")]))
+    fails("thread-local in --kinds", kinds=tsv([("Synth", "_synthFunction", "thread-local", "", "", "")]))
     fails("unknown kind", kinds=tsv([("Synth", "_x", "unknown", "", "", "")]))
     fails("no '# columns:' line", kinds="library\ttbd_name\tkind\n")
     fails("needs this file", kinds=tsv([]), libs=None)
