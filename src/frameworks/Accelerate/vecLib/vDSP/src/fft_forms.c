@@ -173,9 +173,61 @@ void vDSP_fftm_zropt##S(SETUP setup, const SPLIT* a, vDSP_Stride ia, vDSP_Stride
 	vDSP_fftm_zrop##S(setup, a, ia, ima, c, ic, imc, log2n, m, direction); \
 }
 
+// A matrix has 2^log2n0 columns, ic0 apart, and 2^log2n1 rows, ic1 apart.
+// GUESS: a column stride of 0 means ic0 times the columns, for the output matrix too (the pages name ia0 there).
+// GUESS: the float zipt page names its two strides ic1, ic0; they are taken in the order of all the other forms.
+#define DEFINE_FFT_2D(S, SPLIT, SETUP) \
+void vDSP_fft2d_zip##S(SETUP setup, const SPLIT* c, vDSP_Stride ic0, vDSP_Stride ic1, \
+                       vDSP_Length log2n0, vDSP_Length log2n1, FFTDirection direction) \
+{ \
+	if (!c || !allows(setup, log2n0) || !allows(setup, log2n1)) \
+		return; \
+	const vDSP_Length columns = (vDSP_Length) 1 << log2n0, rows = (vDSP_Length) 1 << log2n1; \
+	if (ic1 == 0) \
+		ic1 = ic0 * (vDSP_Stride) columns; \
+	vDSP_fftm_zip##S(setup, c, ic0, ic1, log2n0, rows, direction); \
+	vDSP_fftm_zip##S(setup, c, ic1, ic0, log2n1, columns, direction); \
+} \
+\
+void vDSP_fft2d_zop##S(SETUP setup, const SPLIT* a, vDSP_Stride ia0, vDSP_Stride ia1, \
+                       const SPLIT* c, vDSP_Stride ic0, vDSP_Stride ic1, \
+                       vDSP_Length log2n0, vDSP_Length log2n1, FFTDirection direction) \
+{ \
+	if (!a || !c || !allows(setup, log2n0) || !allows(setup, log2n1)) \
+		return; \
+	const vDSP_Length columns = (vDSP_Length) 1 << log2n0, rows = (vDSP_Length) 1 << log2n1; \
+	if (ia1 == 0) \
+		ia1 = ia0 * (vDSP_Stride) columns; \
+	if (ic1 == 0) \
+		ic1 = ic0 * (vDSP_Stride) columns; \
+	for (vDSP_Length r = 0; r < rows; r++) \
+	{ \
+		const SPLIT input = at##S(a, (vDSP_Stride) r * ia1), output = at##S(c, (vDSP_Stride) r * ic1); \
+		copy##S(&input, ia0, &output, ic0, columns); \
+	} \
+	vDSP_fft2d_zip##S(setup, c, ic0, ic1, log2n0, log2n1, direction); \
+} \
+\
+void vDSP_fft2d_zipt##S(SETUP setup, const SPLIT* c, vDSP_Stride ic0, vDSP_Stride ic1, const SPLIT* buffer, \
+                        vDSP_Length log2n0, vDSP_Length log2n1, FFTDirection direction) \
+{ \
+	(void) buffer; \
+	vDSP_fft2d_zip##S(setup, c, ic0, ic1, log2n0, log2n1, direction); \
+} \
+\
+void vDSP_fft2d_zopt##S(SETUP setup, const SPLIT* a, vDSP_Stride ia0, vDSP_Stride ia1, \
+                        const SPLIT* c, vDSP_Stride ic0, vDSP_Stride ic1, const SPLIT* buffer, \
+                        vDSP_Length log2n0, vDSP_Length log2n1, FFTDirection direction) \
+{ \
+	(void) buffer; \
+	vDSP_fft2d_zop##S(setup, a, ia0, ia1, c, ic0, ic1, log2n0, log2n1, direction); \
+}
+
 DEFINE_FFT_COPIES(, DSPSplitComplex, FFTSetup)
 DEFINE_FFT_COPIES(D, DSPDoubleSplitComplex, FFTSetupD)
 DEFINE_FFT_MULTIPLE(, DSPSplitComplex, FFTSetup)
 DEFINE_FFT_MULTIPLE(D, DSPDoubleSplitComplex, FFTSetupD)
 DEFINE_FFT_MULTIPLE_REAL(, DSPSplitComplex, FFTSetup)
 DEFINE_FFT_MULTIPLE_REAL(D, DSPDoubleSplitComplex, FFTSetupD)
+DEFINE_FFT_2D(, DSPSplitComplex, FFTSetup)
+DEFINE_FFT_2D(D, DSPDoubleSplitComplex, FFTSetupD)

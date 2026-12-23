@@ -130,60 +130,52 @@ void* f5x5D(void)
 	return NULL;
 }
 
-/*  vDSP_fft2d_zip - the vDSP_fft2d_zip is still a stub.  Stub, like its counterpart; forward to it once implemented. */
-void* fft2d_zip(void)
+/**  32-bit-era name of vDSP_fft2d_zip(); see Apple's vecLib/vDSP_translate.h. */
+void fft2d_zip(FFTSetup __Setup, const DSPSplitComplex *__C, vDSP_Stride __IC0, vDSP_Stride __IC1, vDSP_Length __Log2N0, vDSP_Length __Log2N1, FFTDirection __Direction)
 {
-	if (verbose) puts("STUB: fft2d_zip called");
-	return NULL;
+	vDSP_fft2d_zip(__Setup, __C, __IC0, __IC1, __Log2N0, __Log2N1, __Direction);
 }
 
-/*  vDSP_fft2d_zipD - the vDSP_fft2d_zipD is still a stub.  Stub, like its counterpart; forward to it once implemented. */
-void* fft2d_zipD(void)
+/**  32-bit-era name of vDSP_fft2d_zipD(); see Apple's vecLib/vDSP_translate.h. */
+void fft2d_zipD(FFTSetupD __Setup, const DSPDoubleSplitComplex *__C, vDSP_Stride __IC0, vDSP_Stride __IC1, vDSP_Length __Log2N0, vDSP_Length __Log2N1, FFTDirection __Direction)
 {
-	if (verbose) puts("STUB: fft2d_zipD called");
-	return NULL;
+	vDSP_fft2d_zipD(__Setup, __C, __IC0, __IC1, __Log2N0, __Log2N1, __Direction);
 }
 
-/*  vDSP_fft2d_zipt - the vDSP_fft2d_zipt is still a stub.  Stub, like its counterpart; forward to it once implemented. */
-void* fft2d_zipt(void)
+/**  32-bit-era name of vDSP_fft2d_zipt(); see Apple's vecLib/vDSP_translate.h. */
+void fft2d_zipt(FFTSetup __Setup, const DSPSplitComplex *__C, vDSP_Stride __IC1, vDSP_Stride __IC0, const DSPSplitComplex *__Buffer, vDSP_Length __Log2N0, vDSP_Length __Log2N1, FFTDirection __Direction)
 {
-	if (verbose) puts("STUB: fft2d_zipt called");
-	return NULL;
+	vDSP_fft2d_zipt(__Setup, __C, __IC1, __IC0, __Buffer, __Log2N0, __Log2N1, __Direction);
 }
 
-/*  vDSP_fft2d_ziptD - the vDSP_fft2d_ziptD is still a stub.  Stub, like its counterpart; forward to it once implemented. */
-void* fft2d_ziptD(void)
+/**  32-bit-era name of vDSP_fft2d_ziptD(); see Apple's vecLib/vDSP_translate.h. */
+void fft2d_ziptD(FFTSetupD __Setup, const DSPDoubleSplitComplex *__C, vDSP_Stride __IC0, vDSP_Stride __IC1, const DSPDoubleSplitComplex *__Buffer, vDSP_Length __Log2N0, vDSP_Length __Log2N1, FFTDirection __Direction)
 {
-	if (verbose) puts("STUB: fft2d_ziptD called");
-	return NULL;
+	vDSP_fft2d_ziptD(__Setup, __C, __IC0, __IC1, __Buffer, __Log2N0, __Log2N1, __Direction);
 }
 
-/*  vDSP_fft2d_zop - the vDSP_fft2d_zop is still a stub.  Stub, like its counterpart; forward to it once implemented. */
-void* fft2d_zop(void)
+/**  32-bit-era name of vDSP_fft2d_zop(); see Apple's vecLib/vDSP_translate.h. */
+void fft2d_zop(FFTSetup __Setup, const DSPSplitComplex *__A, vDSP_Stride __IA0, vDSP_Stride __IA1, const DSPSplitComplex *__C, vDSP_Stride __IC0, vDSP_Stride __IC1, vDSP_Length __Log2N0, vDSP_Length __Log2N1, FFTDirection __Direction)
 {
-	if (verbose) puts("STUB: fft2d_zop called");
-	return NULL;
+	vDSP_fft2d_zop(__Setup, __A, __IA0, __IA1, __C, __IC0, __IC1, __Log2N0, __Log2N1, __Direction);
 }
 
-/*  vDSP_fft2d_zopD - the vDSP_fft2d_zopD is still a stub.  Stub, like its counterpart; forward to it once implemented. */
-void* fft2d_zopD(void)
+/**  32-bit-era name of vDSP_fft2d_zopD(); see Apple's vecLib/vDSP_translate.h. */
+void fft2d_zopD(FFTSetupD __Setup, const DSPDoubleSplitComplex *__A, vDSP_Stride __IA0, vDSP_Stride __IA1, const DSPDoubleSplitComplex *__C, vDSP_Stride __IC0, vDSP_Stride __IC1, vDSP_Length __Log2N0, vDSP_Length __Log2N1, FFTDirection __Direction)
 {
-	if (verbose) puts("STUB: fft2d_zopD called");
-	return NULL;
+	vDSP_fft2d_zopD(__Setup, __A, __IA0, __IA1, __C, __IC0, __IC1, __Log2N0, __Log2N1, __Direction);
 }
 
-/*  vDSP_fft2d_zopt - the vDSP_fft2d_zopt is still a stub.  Stub, like its counterpart; forward to it once implemented. */
-void* fft2d_zopt(void)
+/**  32-bit-era name of vDSP_fft2d_zopt(); see Apple's vecLib/vDSP_translate.h. */
+void fft2d_zopt(FFTSetup __Setup, const DSPSplitComplex *__A, vDSP_Stride __IA0, vDSP_Stride __IA1, const DSPSplitComplex *__C, vDSP_Stride __IC0, vDSP_Stride __IC1, const DSPSplitComplex *__Buffer, vDSP_Length __Log2N0, vDSP_Length __Log2N1, FFTDirection __Direction)
 {
-	if (verbose) puts("STUB: fft2d_zopt called");
-	return NULL;
+	vDSP_fft2d_zopt(__Setup, __A, __IA0, __IA1, __C, __IC0, __IC1, __Buffer, __Log2N0, __Log2N1, __Direction);
 }
 
-/*  vDSP_fft2d_zoptD - the vDSP_fft2d_zoptD is still a stub.  Stub, like its counterpart; forward to it once implemented. */
-void* fft2d_zoptD(void)
+/**  32-bit-era name of vDSP_fft2d_zoptD(); see Apple's vecLib/vDSP_translate.h. */
+void fft2d_zoptD(FFTSetupD __Setup, const DSPDoubleSplitComplex *__A, vDSP_Stride __IA0, vDSP_Stride __IA1, const DSPDoubleSplitComplex *__C, vDSP_Stride __IC0, vDSP_Stride __IC1, const DSPDoubleSplitComplex *__Buffer, vDSP_Length __Log2N0, vDSP_Length __Log2N1, FFTDirection __Direction)
 {
-	if (verbose) puts("STUB: fft2d_zoptD called");
-	return NULL;
+	vDSP_fft2d_zoptD(__Setup, __A, __IA0, __IA1, __C, __IC0, __IC1, __Buffer, __Log2N0, __Log2N1, __Direction);
 }
 
 /*  vDSP_fft2d_zrip - the vDSP_fft2d_zrip is still a stub.  Stub, like its counterpart; forward to it once implemented. */
