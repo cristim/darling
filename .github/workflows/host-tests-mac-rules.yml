@@ -1,0 +1,16 @@
+name: Host tests mac rules
+on:
+  push:
+    branches: [ci-proof/host-tests-mac-rules]
+permissions:
+  contents: read
+jobs:
+  cocotron:
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {repository: cristim/darling-cocotron, ref: ci-proof/mac-rules, path: cocotron}
+      - run: sudo apt-get update -q && sudo apt-get install -y -q clang gobjc
+      - run: bash run.sh
