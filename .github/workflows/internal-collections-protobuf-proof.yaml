@@ -29,16 +29,16 @@ jobs:
         git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
         git submodule update --init --recursive --depth 1 --jobs 8
         # Only in the fork: fetch it without the rewrite above.
-        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/swift fetch --depth 1 https://github.com/cristim/darling-swift.git 0d92c78a2281719a7d556ae5ca6848e4683a5db7
-        git -C src/external/swift checkout --detach 0d92c78a2281719a7d556ae5ca6848e4683a5db7
+        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/swift fetch --depth 1 https://github.com/cristim/darling-swift.git e036addf5c56df36e335909ace158d7e9e643c44
+        git -C src/external/swift checkout --detach e036addf5c56df36e335909ace158d7e9e643c44
         git -C src/external/swift submodule update --init --recursive --depth 1
-        test "$(git -C src/external/swift rev-parse HEAD)" = "0d92c78a2281719a7d556ae5ca6848e4683a5db7"
+        test "$(git -C src/external/swift rev-parse HEAD)" = "e036addf5c56df36e335909ace158d7e9e643c44"
 
     - name: Identify LFS-backed submodule revisions
       id: lfs
       run: |
         echo "icu=$(git rev-parse HEAD:src/external/icu)" >> "$GITHUB_OUTPUT"
-        echo "swift=0d92c78a2281719a7d556ae5ca6848e4683a5db7" >> "$GITHUB_OUTPUT"
+        echo "swift=e036addf5c56df36e335909ace158d7e9e643c44" >> "$GITHUB_OUTPUT"
 
     - name: Restore LFS objects
       uses: actions/cache@v4
@@ -71,6 +71,41 @@ jobs:
     - name: Build the frameworks
       run: cmake --build build --target swiftInternalSwiftProtobuf swiftCollectionsInternal swiftAsyncAlgorithmsInternal
 
+    - name: Compile the guest tests
+      run: |
+        cat > objs.py <<'PY'
+        # usage: objs.py BUILD_DIR SWIFT_DIR OUT: compiles the guest tests to objects with the flags of the frameworks' own compile commands.
+        import os, shlex, subprocess, sys
+        build, swift, out = (os.path.abspath(p) for p in sys.argv[1:])
+        tests = {"internalSwiftProtobuf": "InternalSwiftProtobuf", "collectionsInternal": "CollectionsInternal", "asyncAlgorithmsInternal": "AsyncAlgorithmsInternal"}
+        PAIRS = {"-sdk", "-target", "-resource-dir", "-I", "-F", "-Xcc", "-vfsoverlay", "-swift-version", "-module-cache-path", "-Xfrontend", "-tools-directory"}
+        bad = 0
+        for test, lib in tests.items():
+            text = subprocess.run(["ninja", "-C", build, "-t", "commands", "swift" + lib], check=True, capture_output=True, text=True).stdout
+            for arch in ("arm64", "x86_64"):
+                lines = [l for l in text.splitlines() if "-module-name " + lib in l and "-target " + arch + "-" in l]
+                if not lines:
+                    print("NO COMMAND", lib, arch); bad = 1; continue
+                words, flags, i = shlex.split(lines[0], posix=True), [], 0
+                compiler = next(w for w in words if os.path.basename(w) in ("swiftc", "swift-frontend"))
+                while i < len(words):
+                    w = words[i]
+                    if w in PAIRS:
+                        flags += [w, words[i + 1]]; i += 1
+                    elif w.startswith(("-I", "-F")) and len(w) > 2 and not w.startswith("-Fs"):
+                        flags.append(w)
+                    i += 1
+                os.makedirs(f"{out}/{arch}", exist_ok=True)
+                cmd = [compiler, "-c", "-O", "-module-name", "main", *flags,
+                       "-I", f"{build}/swift-overlay-modules/{arch}", "-o", f"{out}/{arch}/{test}.o", f"{swift}/overlays/tests/{test}.swift"]
+                r = subprocess.run(cmd, cwd=build, capture_output=True, text=True)
+                print("compile", test, arch, "rc", r.returncode)
+                if r.returncode:
+                    bad = 1; print("\n".join(l for l in r.stderr.splitlines() if "error" in l)[:3000]); print(shlex.join(cmd)[:1500])
+        sys.exit(bad)
+        PY
+        python3 objs.py build src/external/swift objs
+
     - name: Upload the frameworks and their modules
       if: always()
       uses: actions/upload-artifact@v4
@@ -80,27 +115,21 @@ jobs:
         path: |
           build/src/external/swift/*Internal*.framework
           build/swift-overlay-modules/*/*Internal*
+          objs
 
-    # The name lists are on an older branch of the fork (names only).
     - name: Compare the export names
       if: always()
       run: |
-        GIT_CONFIG_GLOBAL=/dev/null git clone -q --depth 1 --filter=blob:none --sparse --branch feat/oss-internal-swift-modules https://github.com/cristim/darling-swift.git names
-        GIT_CONFIG_GLOBAL=/dev/null git -C names sparse-checkout set overlays/InternalSwiftProtobuf overlays/SwiftASN1Internal overlays/CollectionsInternal
         nm=$(ls /usr/bin/llvm-nm* | head -n 1); bad=0
-        for lib in InternalSwiftProtobuf CollectionsInternal; do
-          sort -u names/overlays/$lib/exports/names-*.txt | sed 's/^_//' | sort -u > want.txt
+        for lib in InternalSwiftProtobuf CollectionsInternal AsyncAlgorithmsInternal; do
+          list=src/external/swift/overlays/tests/$(echo $lib | tr 'A-Z' 'a-z')-exports.txt
+          bin=build/src/external/swift/$lib.framework/Versions/A/$lib
+          echo "== $lib"; python3 src/external/swift/overlays/tests/swiftpkg-exports.py $bin $list $lib $nm || bad=1
+          grep -v '^+' $list | sed 's/^-//' | sort -u > want.txt
           for arch in x86_64 arm64; do
-            "$nm" --arch=$arch -gU -j build/src/external/swift/$lib.framework/Versions/A/$lib | sed 's/^_//' | sort -u > have.txt
+            "$nm" --arch=$arch -gU -j $bin | sort -u > have.txt
             echo "$lib $arch: $(wc -l < have.txt) exports, wanted $(wc -l < want.txt), missing $(comm -13 have.txt want.txt | wc -l), extra $(comm -23 have.txt want.txt | wc -l)"
-            [ -s have.txt ] || bad=1
-            comm -13 have.txt want.txt | head -n 45; grep -cE '11_RopeModule|28InternalCollectionsUtilities' have.txt || true
+            comm -13 have.txt want.txt | sed 's/^/MISSING /'; comm -23 have.txt want.txt | sed 's/^/EXTRA /'
           done
-        done
-        curl -sSfL https://raw.githubusercontent.com/cristim/darling-swift/feb6abe7390f2f3355397d41997f139a8d8d16ed/overlays/tests/asyncalgorithmsinternal-exports.txt | sed 's/^_//' | sort -u > want.txt
-        for arch in x86_64 arm64; do
-          "$nm" --arch=$arch -gU -j build/src/external/swift/AsyncAlgorithmsInternal.framework/Versions/A/AsyncAlgorithmsInternal | sed 's/^_//' | sort -u > have.txt
-          echo "AsyncAlgorithmsInternal $arch: $(wc -l < have.txt) exports, wanted $(wc -l < want.txt), missing $(comm -13 have.txt want.txt | wc -l), extra $(comm -23 have.txt want.txt | wc -l)"
-          [ -s have.txt ] || bad=1; comm -13 have.txt want.txt | head -n 45
         done
         exit $bad
