@@ -456,6 +456,19 @@ static size_t planeLimit(CVPixelBufferRef buffer)
 	return buffer->planeCount > 0 ? buffer->planeCount : 1;
 }
 
+// Every buffer holds exactly its width and height in pixels: what a row has beyond the width is alignment, and
+// CVPixelBufferCreate does not act on the kCVPixelBufferExtendedPixels keys. So nothing is extended.
+// GUESS: what a NULL buffer does is not measured; it too sets the outputs to zero.
+void CVPixelBufferGetExtendedPixels(CVPixelBufferRef buffer, size_t* extraColumnsOnLeft,
+	size_t* extraColumnsOnRight, size_t* extraRowsOnTop, size_t* extraRowsOnBottom)
+{
+	size_t* outputs[] = { extraColumnsOnLeft, extraColumnsOnRight, extraRowsOnTop, extraRowsOnBottom };
+	for (size_t i = 0; i < sizeof(outputs) / sizeof(outputs[0]); i++) {
+		if (outputs[i])
+			*outputs[i] = 0;
+	}
+}
+
 void* CVPixelBufferGetBaseAddressOfPlane(CVPixelBufferRef buffer, size_t planeIndex)
 {
 	if (!buffer || planeIndex >= planeLimit(buffer))
