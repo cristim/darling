@@ -450,3 +450,44 @@ STUBGEN_CLASS_IMPL(DNDScheduleTimePeriod)
 	id _deniedContactGroups;
 	id _deniedContactTypes;
 	id _deniedContacts;
+	id _phoneCallBypassSettings;
+}
+@end
+STUBGEN_CLASS_IMPL(DNDSenderConfiguration)
+@interface DNDSettingsService : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(DNDSettingsService)
+@interface DNDState : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(DNDState)
+@interface DNDStateModeAssertionMetadata : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(DNDStateModeAssertionMetadata)
+@interface DNDStateService : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(DNDStateService)
+@interface DNDStateUpdate : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(DNDStateUpdate)
+@interface DNDSystemAction : NSObject {
+	id _action;
+	id _enabled;
+	id _reverseAction;
+}
+@end
+STUBGEN_CLASS_IMPL(DNDSystemAction)
+@interface DNDWebApplicationIdentifier : NSObject {
+	id _givenName;
+	id _webIdentifier;
+}
+@end
+STUBGEN_CLASS_IMPL(DNDWebApplicationIdentifier)
+@interface DNDXPCEventObserver : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(DNDXPCEventObserver)
