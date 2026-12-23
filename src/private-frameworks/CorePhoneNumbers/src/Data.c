@@ -5,7 +5,6 @@
 #include <CoreFoundation/CoreFoundation.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
-void *stub_p0000 __asm__("_cpn_default_log") = NULL;
 const CFStringRef stub_s0000 __asm__("_kCFPhoneNumberBundleIdentifier") = CFSTR("kCFPhoneNumberBundleIdentifier");
 const CFStringRef stub_s0001 __asm__("_kCFPhoneNumberBundleRulesetResourceName") = CFSTR("kCFPhoneNumberBundleRulesetResourceName");
 const CFStringRef stub_s0002 __asm__("_kCFPhoneNumberBundleRulesetResourceType") = CFSTR("kCFPhoneNumberBundleRulesetResourceType");
