@@ -79,3 +79,8 @@
 ["d", "_CSFDEUnlockWithPrivateRecoveryKey"]
 ["d", "_kCSFDERecoveryRedirectionPayloadEncryptCert"]
 ["d", "_kCSFDERecoveryRedirectionURL"]
+["b", "_CSFDEUnlockAnyUserEntryWithPassphrase"]
+["b", "_CSFDEUnlockAnyUserEntryWithPassphraseForSMC"]
+["b", "_CSFDEUnlockUserEntryWithKey"]
+["b", "_CSFDEUnlockUserEntryWithPassphrase"]
+["b", "_CSFDEUnlockWithPrivateRecoveryKey"]
