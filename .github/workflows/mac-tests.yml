@@ -28,9 +28,12 @@ jobs:
           - os: macos-26-intel
             ref: feat/preference-layer-modifiers
             filter: OpenSwiftUITests.AppKitPreferenceLayerTests
-          - os: macos-26
-            ref: feat/preference-layer-modifiers
-            filter: OpenSwiftUITests.AppKitPreferenceLayerTests
+          - os: macos-26-intel
+            ref: feat/color-effects
+            filter: OpenSwiftUICoreTests.ColorEffectTests
+          - os: macos-26-intel
+            ref: feat/list-row-modifiers
+            filter: OpenSwiftUITests.(AppKitListRowTests|ListItemTintTests)
     env:
       OPENSWIFTUI_WERROR: 0
       OPENSWIFTUI_OPENATTRIBUTESHIMS_ATTRIBUTEGRAPH: 1
@@ -53,11 +56,11 @@ jobs:
           ref: ${{ matrix.ref }}
           persist-credentials: false
           fetch-depth: 0
-      # Master does not compile on macOS; this commit (darlinghq/OpenSwiftUI#116 plus three imports, part of #118) changes that.
+      # Master does not compile on macOS; this commit (darlinghq/OpenSwiftUI#116, three imports of #118, and AppKit kept out of the core) changes that.
       - name: Merge the macOS compile fixes
         run: |
-          git fetch -q https://github.com/darlinghq/OpenSwiftUI.git pull/118/head
-          git -c user.name=ci -c user.email=ci@example.com merge -q --no-edit ab84a35b83d3ae5e961d275aaffcd0431f29b444
+          git fetch -q https://github.com/cristim/darling-openswiftui.git fix/macos-core-without-appkit
+          git -c user.name=ci -c user.email=ci@example.com merge -q --no-edit fe664dae8230f359677030e066ff74bdbeab621e
           git log -1 --format='%H %P'
       - name: Select Xcode
         run: |
