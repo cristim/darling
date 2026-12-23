@@ -4,7 +4,7 @@
 //   probe            preflight, post, listen only tap
 //   probe request    preflight, the two Request functions, preflight again
 #include <ApplicationServices/ApplicationServices.h>
-#include <IOKit/hid/IOHIDLib.h>
+#include <IOKit/hidsystem/IOHIDLib.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -52,7 +52,8 @@ static void post(void)
 int main(int argc, char **argv)
 {
 	setvbuf(stdout, NULL, _IONBF, 0);
-	alarm(90);
+	/* replaces the alarm of the caller (60 s): stay below it, also when a prompt blocks */
+	alarm(50);
 
 	ask("first");
 

@@ -1,7 +1,8 @@
 // CFLAGS: -DDARLING=1 -framework CoreServices -framework CoreFoundation
 // (build it without -DDARLING=1 on macOS)
-// Looking up users and groups with Identity Services. root, wheel, admin and
-// the account that runs the test exist on macOS and in Darling.
+// Looking up users and groups with Identity Services. root, wheel, admin,
+// nobody and the account that runs the test exist on macOS and in Darling. The
+// rows outside DARLING are what macOS 26.7.3 answers.
 #include <CoreServices/CoreServices.h>
 #include <pwd.h>
 #include <stdio.h>
@@ -23,6 +24,24 @@ static CFArrayRef run(CSIdentityQueryRef query)
 		results = CSIdentityQueryCopyResults(query);
 	CFRelease(query);
 	return results;
+}
+
+// The number of results of a query by name with these flags, or -1.
+static long countWithFlags(CFStringRef name, CSIdentityClass wanted, CSIdentityQueryFlags flags)
+{
+	long count = -1;
+	CSIdentityQueryRef query = CSIdentityQueryCreateForName(NULL, name, kCSIdentityQueryStringEquals,
+		wanted, CSGetLocalIdentityAuthority());
+
+	if (query && CSIdentityQueryExecute(query, flags, NULL)) {
+		CFArrayRef results = CSIdentityQueryCopyResults(query);
+		count = results ? CFArrayGetCount(results) : -1;
+		if (results)
+			CFRelease(results);
+	}
+	if (query)
+		CFRelease(query);
+	return count;
 }
 
 static CFArrayRef byName(CFStringRef name, CSIdentityQueryStringComparisonMethod method, CSIdentityClass wanted)
@@ -51,18 +70,14 @@ int main(void)
 {
 	CHECK(CSGetLocalIdentityAuthority() != NULL, "no local authority");
 	CHECK(CSGetDefaultIdentityAuthority() != NULL, "no default authority");
+	CHECK(CSGetDefaultIdentityAuthority() != CSGetLocalIdentityAuthority(), "one authority for both");
 
 	CFArrayRef users = byName(CFSTR("root"), kCSIdentityQueryStringEquals, kCSIdentityClassUser);
 	CSIdentityRef root = withID(users, 0);
+	CHECK(users && CFArrayGetCount(users) == 1, "more than one root");
 	CHECK(root != NULL, "root not found by name");
 	CHECK(root && CFEqual(CSIdentityGetPosixName(root), CFSTR("root")), "POSIX name of root");
-	CFStringRef fullName = root ? CSIdentityGetFullName(root) : NULL;
-	CHECK(fullName && CFStringGetLength(fullName) > 0, "root has no full name");
-	if (fullName) {
-		CFArrayRef found = byName(fullName, kCSIdentityQueryStringEquals, kCSIdentityClassUser);
-		CHECK(withID(found, 0) != NULL, "root not found by full name");
-		release(found);
-	}
+	CHECK(root && CFEqual(CSIdentityGetFullName(root), CFSTR("System Administrator")), "full name of root");
 
 	CFArrayRef found = byName(CFSTR("roo"), kCSIdentityQueryStringBeginsWith, kCSIdentityClassUser);
 	CHECK(withID(found, 0) != NULL, "root not found by the start of its name");
@@ -70,6 +85,35 @@ int main(void)
 	found = byName(CFSTR("roo"), kCSIdentityQueryStringEquals, kCSIdentityClassUser);
 	CHECK(found && CFArrayGetCount(found) == 0, "part of a name matched as equal");
 	release(found);
+	// The full name is not searched, neither whole nor from its start.
+	found = byName(CFSTR("System Administrator"), kCSIdentityQueryStringEquals, kCSIdentityClassUser);
+	CHECK(found && CFArrayGetCount(found) == 0, "found by full name");
+	release(found);
+	found = byName(CFSTR("System Adm"), kCSIdentityQueryStringBeginsWith, kCSIdentityClassUser);
+	CHECK(found && CFArrayGetCount(found) == 0, "found by the start of the full name");
+	release(found);
+	found = byName(CFSTR("ROOT"), kCSIdentityQueryStringEquals, kCSIdentityClassUser);
+	CHECK(withID(found, 0) != NULL, "case of the name");
+	release(found);
+	found = byName(CFSTR(""), kCSIdentityQueryStringEquals, kCSIdentityClassUser);
+	CHECK(found && CFArrayGetCount(found) == 0, "empty name");
+	release(found);
+
+	// Hidden identities are only found when asked for.
+	CHECK(countWithFlags(CFSTR("root"), kCSIdentityClassUser, 0) == 0, "root is not hidden");
+	CHECK(countWithFlags(CFSTR("_www"), kCSIdentityClassUser, 0) == 0, "_www is not hidden");
+	CHECK(countWithFlags(CFSTR("wheel"), kCSIdentityClassGroup, 0) == 0, "wheel is not hidden");
+	CHECK(countWithFlags(CFSTR("admin"), kCSIdentityClassGroup, 0) == 1, "admin is hidden");
+	CHECK(countWithFlags(CFSTR("root"), kCSIdentityClassUser,
+		0x100 | kCSIdentityQueryIncludeHiddenIdentities) == 1, "another flag changes the result");
+
+	// An unknown class or comparison method finds nothing.
+	CHECK(countWithFlags(CFSTR("root"), 0, kCSIdentityQueryIncludeHiddenIdentities) == 0, "class 0");
+	CHECK(countWithFlags(CFSTR("root"), 3, kCSIdentityQueryIncludeHiddenIdentities) == 0, "class 3");
+	found = byName(CFSTR("root"), 0, kCSIdentityClassUser);
+	CHECK(found && CFArrayGetCount(found) == 0, "comparison method 0");
+	release(found);
+
 	found = byName(CFSTR("no-such-user-7f3a"), kCSIdentityQueryStringEquals, kCSIdentityClassUser);
 	CHECK(found && CFArrayGetCount(found) == 0, "unknown name");
 	release(found);
@@ -84,8 +128,6 @@ int main(void)
 	CHECK(me != NULL, "current user not found");
 	CFStringRef myName = pw ? CFStringCreateWithCString(NULL, pw->pw_name, kCFStringEncodingUTF8) : NULL;
 	CHECK(me && myName && CFEqual(CSIdentityGetPosixName(me), myName), "POSIX name of the current user");
-	if (myName)
-		CFRelease(myName);
 	release(found);
 
 	CFArrayRef wheelResults = byName(CFSTR("wheel"), kCSIdentityQueryStringEquals, kCSIdentityClassGroup);
@@ -94,8 +136,11 @@ int main(void)
 	CSIdentityRef wheel = withID(wheelResults, 0), admin = withID(adminResults, 80);
 	CHECK(wheel != NULL, "group wheel not found");
 	CHECK(admin != NULL, "group admin not found");
+	CHECK(withID(nobodyResults, (id_t) -2) != NULL, "group nobody is not -2");
 	CHECK(root && wheel && CSIdentityIsMemberOfGroup(root, wheel), "root is not in wheel");
 	CHECK(root && admin && CSIdentityIsMemberOfGroup(root, admin), "root is not in admin");
+	CHECK(root && !CSIdentityIsMemberOfGroup(root, root), "a user is a member of a user");
+	CHECK(wheel && !CSIdentityIsMemberOfGroup(wheel, wheel), "wheel is a member of itself");
 	CHECK(root && nobodyResults && CFArrayGetCount(nobodyResults) == 1
 		&& !CSIdentityIsMemberOfGroup(root, (CSIdentityRef) CFArrayGetValueAtIndex(nobodyResults, 0)),
 		"root is in group nobody");
@@ -104,43 +149,56 @@ int main(void)
 	release(nobodyResults);
 	release(users);
 
-#ifdef DARLING
-	// What Apple does not document, as Darling does it.
-	found = byName(CFSTR("ROOT"), kCSIdentityQueryStringEquals, kCSIdentityClassUser);
-	CHECK(withID(found, 0) != NULL, "case of the name");
-	release(found);
-	found = byName(CFSTR(""), kCSIdentityQueryStringEquals, kCSIdentityClassUser);
-	CHECK(found && CFArrayGetCount(found) == 0, "empty name");
-	release(found);
-
 	CSIdentityQueryRef query = CSIdentityQueryCreateForName(NULL, CFSTR("root"),
 		kCSIdentityQueryStringEquals, kCSIdentityClassUser, CSGetLocalIdentityAuthority());
 	found = CSIdentityQueryCopyResults(query);
 	CHECK(found && CFArrayGetCount(found) == 0, "results before execution");
 	release(found);
 	CFErrorRef error = NULL;
-	CHECK(!CSIdentityQueryExecute(query, 0x100, &error) && error != NULL, "unknown flag accepted");
-	if (error)
-		CFRelease(error);
-	error = NULL;
 	CHECK(CSIdentityQueryExecute(query, kCSIdentityQueryIncludeHiddenIdentities, &error) && error == NULL,
 		"execution");
-	CHECK(!CSIdentityQueryExecute(query, kCSIdentityQueryIncludeHiddenIdentities, &error) && error != NULL,
-		"executed twice");
-	if (error)
-		CFRelease(error);
+#ifdef DARLING
+	// macOS may leave the variable alone; here it is cleared.
+	error = (CFErrorRef) query;
+#endif
+	CHECK(!CSIdentityQueryExecute(query, kCSIdentityQueryIncludeHiddenIdentities, &error) && error == NULL,
+		"second execution");
 	found = CSIdentityQueryCopyResults(query);
-	CHECK(withID(found, 0) != NULL, "results after the refused execution");
+	CHECK(withID(found, 0) != NULL, "results after the second execution");
 	release(found);
 	CFRelease(query);
+	CHECK(CFEqual(kCSIdentityErrorDomain, CFSTR("CSIdentityErrorDomain")), "error domain");
 
-	found = byName(CFSTR("root"), 99, kCSIdentityClassUser);
-	CHECK(found == NULL, "unknown comparison method accepted");
+#ifdef DARLING
+	// Not what macOS does: a NULL authority crashes there, and method 3 finds
+	// records there by a rule that is not known.
+	query = CSIdentityQueryCreateForName(NULL, CFSTR("root"), kCSIdentityQueryStringEquals,
+		kCSIdentityClassUser, NULL);
+	CHECK(!CSIdentityQueryExecute(query, 0, &error) && error != NULL
+		&& CFEqual(CFErrorGetDomain(error), kCSIdentityErrorDomain)
+		&& CFErrorGetCode(error) == kCSIdentityUnknownAuthorityErr, "NULL authority");
+	if (error)
+		CFRelease(error);
+	CFRelease(query);
+	found = byName(CFSTR("root"), 3, kCSIdentityClassUser);
+	CHECK(found && CFArrayGetCount(found) == 0, "comparison method 3");
 	release(found);
-	found = byName(CFSTR("root"), kCSIdentityQueryStringEquals, 99);
-	CHECK(found == NULL, "unknown identity class accepted");
+
+	// Not measured on macOS. The programs that pass no flag still find their
+	// own account and the groups an administrator is in.
+	if (geteuid() != 0 && myName)
+		CHECK(countWithFlags(myName, kCSIdentityClassUser, 0) == 1, "own account is hidden");
+	CHECK(countWithFlags(CFSTR("_appstore"), kCSIdentityClassGroup, 0) == 0, "a service group is not hidden");
+	// Only queries by name leave hidden identities out.
+	query = CSIdentityQueryCreateForPosixID(NULL, 0, kCSIdentityClassUser, CSGetLocalIdentityAuthority());
+	CHECK(CSIdentityQueryExecute(query, 0, NULL), "query by ID");
+	found = CSIdentityQueryCopyResults(query);
+	CHECK(withID(found, 0) != NULL, "root not found by ID without the flag");
 	release(found);
+	CFRelease(query);
 #endif
+	if (myName)
+		CFRelease(myName);
 
 	printf(failures ? "FAILED\n" : "PASS\n");
 	return failures ? 1 : 0;

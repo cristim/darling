@@ -1,3 +1,4 @@
+// CFLAGS: -DDARLING=1 -framework CoreFoundation -framework CoreGraphics
 #include <CoreFoundation/CoreFoundation.h>
 #include <CoreGraphics/CoreGraphics.h>
 #include <stdarg.h>
@@ -5,9 +6,11 @@
 #include <string.h>
 
 // CGPDFStringCopyDate on the date format of ISO 32000-1 section 7.9.4, and CGPDFDocumentUnlockWithPassword.
-// Rows under DARLING state what neither that standard nor Apple's documentation says, or what Darling cannot do.
-// Darling builds need -DDARLING=1. The expected dates are seconds since 2001-01-01 00:00:00 UT. The encrypted document is that of
-// coregraphics-pdf-encryption.c (user password "secret"). Exits non-zero on failure.
+// The rows outside DARLING are what macOS 26.7.3 gives, also where neither that standard nor Apple's
+// documentation says; rows under DARLING are deliberately different there, were not measured, depend for all
+// that is known on the time zone of the Mac, or state what Darling cannot do. Darling builds need -DDARLING=1. The expected dates are seconds since 2001-01-01 00:00:00 UT.
+// The encrypted document is that of coregraphics-pdf-encryption.c (user password "secret").
+// Exits non-zero on failure.
 
 static int failures;
 #define CHECK(c, what) do { if (!(c)) { printf("FAIL line %d: %s\n", __LINE__, what); failures++; } } while (0)
@@ -20,52 +23,68 @@ struct dateCase {
 
 static const struct dateCase dates[] = {
     {"(D:20240315132435Z)", 1, 732201875},
-    {"(D:20240315132435)", 1, 732201875},
     {"(D:20240315132435+00'00')", 1, 732201875},
     {"(D:20240315152435+02'00')", 1, 732201875},
     {"(D:20240315075435-05'30')", 1, 732201875},
-    {"(D:20240315152435+02'00)", 1, 732201875},
     {"(D:20240315152435+02')", 1, 732201875},
-    {"(D:20240315152435+02)", 1, 732201875},
     {"(D:20240315132435Z00'00')", 1, 732201875},
-    {"(D:199812231952-08'00)", 1, -63835680}, // the example of the standard
+    {"(D:19991231235959Z)", 1, -31622401},
+    {"(20240315132435Z)", 1, 732201875},
+    {"(D:20240315132435Zjunk)", 1, 732201875},
+    {"(D:20240315132435Z01'00')", 1, 732201875},
+    {"(D:20240315132435+01'00'x)", 1, 732198275},
+    {"(D:20240315132435+01'00'0000000000000000000000000000000000000000000000000000000000000000)", 1, 732198275},
+    {"()", 0, 0},
+    {"(D:)", 0, 0},
+    {"(D:202)", 0, 0},
+    {"(d:20240315)", 0, 0},
+    {"( D:2024)", 0, 0},
+    {"(March 15, 2024)", 0, 0},
+    {"<FEFF0044003A0032003000320034>", 0, 0},
+#ifdef DARLING
+    // No zone, or one that is ignored: UT here. The measured Mac printed these values too, but its time zone
+    // was not recorded, so they may be local times there.
+    {"(D:20240315132435)", 1, 732201875},
     {"(D:202403151324)", 1, 732201840},
     {"(D:2024031513)", 1, 732200400},
     {"(D:20240315)", 1, 732153600},
     {"(D:202403)", 1, 730944000},
     {"(D:2024)", 1, 725760000},
     {"(D:20240229)", 1, 730857600},
-    {"(D:19991231235959Z)", 1, -31622401},
-#ifdef DARLING
-    {"(20240315132435Z)", 1, 732201875},
-    {"<FEFF0044003A0032003000320034>", 1, 725760000},
-    {"()", 0, 0},
-    {"(D:)", 0, 0},
-    {"(D:202)", 0, 0},
-    {"(D:20241)", 0, 0},
-    {"(d:2024)", 0, 0},
-    {"(March 2024)", 0, 0},
-    {"(D:2024 )", 0, 0},
-    {"(D:20241301)", 0, 0},
-    {"(D:20240001)", 0, 0},
-    {"(D:20240100)", 0, 0},
-    {"(D:20240431)", 0, 0},
-    {"(D:20230229)", 0, 0},
-    {"(D:2024031524)", 0, 0},
-    {"(D:202403151360)", 0, 0},
-    {"(D:20240315132460)", 0, 0},
-    {"(D:20240315+01'00')", 0, 0},
-    {"(2024-03)", 0, 0},
-    {"(D:20240315132435+24'00')", 0, 0},
-    {"(D:20240315132435+01'60')", 0, 0},
-    {"(D:20240315132435+0100)", 0, 0},
-    {"(D:20240315132435Z01'00')", 0, 0},
-    {"(D:20240315132435x)", 0, 0},
-    {"(D:0000)", 0, 0},
+    {"(2024)", 1, 725760000},
+    {"(2024-03-15)", 1, 725760000},
+    {"(D:20241)", 1, 725760000},
+    {"(D:2024031)", 1, 730944000},
+    {"(D:2024 )", 1, 725760000},
+    {"<443A3230323400>", 1, 725760000},
+    {"<443A323032340078>", 1, 725760000},
+    {"(D:20240315Z)", 1, 732153600},
+    {"(D:20240315+01'00')", 1, 732153600},
+    {"(D:20240315132435z)", 1, 732201875},
+    {"(D:20240315132435x)", 1, 732201875},
+    {"(D:20240315132435.5)", 1, 732201875},
     {"(D:20240315132435+)", 1, 732201875},
-    {"(D:20240315132435+01'00'x)", 0, 0},
-    {"<443A3230323400>", 0, 0},
-    {"(D:20240315132435+01'00'0000000000000000000000000000000000000000000000000000000000000000)", 0, 0},
+    {"(D:20240315132435-)", 1, 732201875},
+    {"(D:20240315132435+0200)", 1, 732201875},
+    {"(D:20240315132435+24'00')", 1, 732201875},
+    {"(D:20240315132435+01'60')", 1, 732201875},
+    {"(D:20241301)", 1, 757382400},
+    {"(D:20240001)", 1, 723081600},
+    {"(D:20240100)", 1, 725673600},
+    {"(D:20240431)", 1, 736214400},
+    {"(D:20230229)", 1, 699321600},
+    {"(D:2024031524)", 1, 732240000},
+    {"(D:202403151360)", 1, 732204000},
+    {"(D:20240315132460)", 1, 732201900},
+    // Julian dates, measured for these years
+    {"(D:15000101)", 1, -15809299200.0},
+    {"(D:0001)", 1, -63114076800.0},
+    {"(D:0000)", 1, -63145699200.0},
+    // macOS 26.7.3 ignores the zone in these: no closing apostrophe, or no seconds
+    {"(D:20240315152435+02'00)", 1, 732201875},
+    {"(D:20240315152435+02)", 1, 732201875},
+    {"(D:199812231952-08'00)", 1, -63835680}, // the example of the standard
+    {"(D:202403151324+01'00')", 1, 732198240},
 #endif
 };
 
@@ -152,14 +171,19 @@ int main(void) {
     // no decryption: the right password does not unlock either
     CHECK(!CGPDFDocumentUnlockWithPassword(locked, "secret"), "reported as unlocked without decryption");
     CHECK(!CGPDFDocumentIsUnlocked(locked), "unlocked without decryption");
+    CHECK(!CGPDFDocumentUnlockWithPassword(locked, NULL), "NULL password"); // crashes on macOS
     CHECK(!CGPDFDocumentUnlockWithPassword(NULL, ""), "NULL document");
-    CHECK(CGPDFDocumentUnlockWithPassword(plain, NULL), "an unencrypted document is locked for NULL");
     CHECK(CGPDFStringCopyDate(NULL) == NULL, "NULL string");
 #else
     CHECK(CGPDFDocumentUnlockWithPassword(locked, "secret"), "the user password did not unlock");
     CHECK(CGPDFDocumentIsUnlocked(locked), "locked after the user password");
 #endif
+    // on macOS a wrong password locks an unlocked document again
+    CHECK(!CGPDFDocumentUnlockWithPassword(locked, "wrong"), "a wrong password was accepted afterwards");
+    CHECK(!CGPDFDocumentIsUnlocked(locked), "unlocked after a last wrong password");
     CHECK(CGPDFDocumentUnlockWithPassword(plain, ""), "an unencrypted document is locked");
+    CHECK(CGPDFDocumentUnlockWithPassword(plain, "secret"), "an unencrypted document refused a password");
+    CHECK(CGPDFDocumentUnlockWithPassword(plain, NULL), "an unencrypted document is locked for NULL");
 
     CGPDFDocumentRelease(locked);
     CGPDFDocumentRelease(plain);

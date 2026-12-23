@@ -1,4 +1,4 @@
-// CFLAGS: -framework CoreGraphics -framework CoreFoundation
+// CFLAGS: -DDARLING=1 -framework CoreGraphics -framework CoreFoundation
 // Copyright (C) 2026 Lubos Dolezel
 //
 // The display gamma calls of Quartz Display Services and CGDisplayGetDrawingContext. The only table loaded is the one
@@ -6,8 +6,10 @@
 // (a night light tool) has set.
 //
 // The rows under DARLING state what Darling does, which loads no gamma ramp, and are built with -DDARLING=1 only.
-// None of the rows has been run on a Mac.
+// The other rows state what macOS 26.7.3 printed on a virtual display
+// (https://github.com/cristim/darling/actions/runs/51370776872); a calibrated display has another ramp.
 #include <CoreGraphics/CoreGraphics.h>
+#include <math.h>
 #include <stdio.h>
 
 static int failures;
@@ -18,10 +20,11 @@ static void expect(int ok, const char *what)
     failures += !ok;
 }
 
-static int inUnitRange(const CGGammaValue *table, uint32_t count)
+// Entries spread evenly from 0 to 1, the same in all three channels.
+static int isRamp(const CGGammaValue *red, const CGGammaValue *green, const CGGammaValue *blue, uint32_t count)
 {
     for (uint32_t i = 0; i < count; i++)
-        if (!(table[i] >= 0 && table[i] <= 1))
+        if (!(fabsf(red[i] - (float) i / (count - 1)) < 1e-5f && green[i] == red[i] && blue[i] == red[i]))
             return 0;
     return 1;
 }
@@ -32,11 +35,13 @@ int main(void)
     CGGammaValue red[1024], green[1024], blue[1024];
     uint32_t capacity = CGDisplayGammaTableCapacity(display);
     uint32_t count = 0;
-    expect(capacity > 0 && capacity <= 1024, "the capacity is usable");
+    expect(capacity == 256, "the main display's table has 256 entries");
+    expect(CGDisplayGammaTableCapacity(0xdeadbeef) == 0, "an unknown display has no table");
     if (failures)
         return 1;
 
     expect(CGDisplayGetDrawingContext(display) == NULL, "no drawing context without a capture");
+    expect(CGDisplayGetDrawingContext(0xdeadbeef) == NULL, "no drawing context for an unknown display");
 
 #ifdef DARLING
     // The values are written, and the result says that no ramp can be loaded.
@@ -44,35 +49,39 @@ int main(void)
 #else
     const CGError readResult = kCGErrorSuccess;
 #endif
-    CGError error = CGGetDisplayTransferByTable(display, capacity, red, green, blue, &count);
-    expect(error == readResult && count > 0 && count <= capacity, "the table is read");
-    if (error != readResult || count == 0 || count > capacity)
+    CGGammaValue small[3][16];
+    const uint32_t rooms[] = {16, 2};
+    for (int r = 0; r < 2; r++) {
+        uint32_t given = 0;
+        CGError result = CGGetDisplayTransferByTable(display, rooms[r], small[0], small[1], small[2], &given);
+        expect(result == readResult && given == rooms[r] && isRamp(small[0], small[1], small[2], given),
+               "a smaller table holds the whole ramp");
+    }
+
+    // More room than the table needs.
+    CGError error = CGGetDisplayTransferByTable(display, 1024, red, green, blue, &count);
+    expect(error == readResult && count == 256, "the table is read");
+    if (error != readResult || count != 256)
         return 1;
-    expect(inUnitRange(red, count) && inUnitRange(green, count) && inUnitRange(blue, count), "entries are in 0..1");
-    expect(red[count - 1] > red[0], "the red ramp rises");
+    expect(isRamp(red, green, blue, count), "the table is the identity ramp");
 
     CGGammaValue v[9] = {-1, -1, -1, -1, -1, -1, -1, -1, -1};
     error = CGGetDisplayTransferByFormula(display, &v[0], &v[1], &v[2], &v[3], &v[4], &v[5], &v[6], &v[7], &v[8]);
     expect(error == readResult, "the formula is read");
     for (int c = 0; c < 9; c += 3)
-        expect(v[c] >= 0 && v[c] <= v[c + 1] && v[c + 1] <= 1 && v[c + 2] > 0, "a channel is in the documented ranges");
+        expect(v[c] == 0 && v[c + 1] == 1 && v[c + 2] == 1, "the formula read is the identity");
+    expect(CGGetDisplayTransferByFormula(0xdeadbeef, &v[0], &v[1], &v[2], &v[3], &v[4], &v[5], &v[6], &v[7], &v[8]) ==
+               kCGErrorIllegalArgument,
+           "the formula of an unknown display");
 
     error = CGSetDisplayTransferByTable(display, count, red, green, blue);
 #ifdef DARLING
     expect(error == kCGErrorNotImplemented, "setting a table says that it failed");
-    expect(count == 256, "256 samples");
-    int identity = 1;
-    for (uint32_t i = 0; i < count; i++)
-        identity &= red[i] == (CGGammaValue) i / 255 && green[i] == red[i] && blue[i] == red[i];
-    expect(identity, "the table read is the identity ramp");
-    for (int c = 0; c < 9; c += 3)
-        expect(v[c] == 0 && v[c + 1] == 1 && v[c + 2] == 1, "the formula read is the identity");
-
-    CGGammaValue two[3][2];
-    uint32_t small = 0;
-    expect(CGGetDisplayTransferByTable(display, 2, two[0], two[1], two[2], &small) == readResult && small == 2 &&
-               two[0][0] == 0 && two[0][1] == 1,
-           "a small table holds both ends of the ramp");
+    CGGammaValue one[3] = {-1, -1, -1};
+    uint32_t given = 0;
+    expect(CGGetDisplayTransferByTable(display, 1, &one[0], &one[1], &one[2], &given) == readResult && given == 1 &&
+               one[0] == 0 && one[1] == 0 && one[2] == 0,
+           "a table of one entry");
 
     uint8_t bytes[2] = {0, 255};
     expect(CGSetDisplayTransferByByteTable(display, 2, bytes, bytes, bytes) == kCGErrorNotImplemented,

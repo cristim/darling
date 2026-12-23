@@ -1,12 +1,13 @@
+// CFLAGS: -DDARLING=1 -framework CoreFoundation -framework CoreGraphics
 #include <CoreFoundation/CoreFoundation.h>
 #include <CoreGraphics/CoreGraphics.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 
-// CGPDFDocumentGetCatalog and CGPDFDocumentGetID (ISO 32000-1 sections 7.7.2 and 14.4). Rows under DARLING
-// state what neither that standard nor Apple's documentation says. Darling builds need -DDARLING=1.
-// Exits non-zero on failure.
+// CGPDFDocumentGetCatalog and CGPDFDocumentGetID (ISO 32000-1 sections 7.7.2 and 14.4). The rows outside
+// DARLING are what macOS 26.7.3 gives; rows under DARLING were not measured, or use files that macOS does not
+// open. Darling builds need -DDARLING=1. Exits non-zero on failure.
 
 static int failures;
 #define CHECK(c) do { if (!(c)) { printf("FAIL line %d: %s\n", __LINE__, #c); failures++; } } while (0)
@@ -69,22 +70,30 @@ int main(void) {
     // both are borrowed from the document: nothing to release
     CGPDFDocumentRelease(document);
 
-#ifdef DARLING
     document = createDocument("/Root 1 0 R");
     CHECK(document != NULL && CGPDFDocumentGetCatalog(document) != NULL && CGPDFDocumentGetID(document) == NULL);
     CGPDFDocumentRelease(document);
 
-    document = createDocument("/ID (not an array)");
-    CHECK(document != NULL && CGPDFDocumentGetCatalog(document) == NULL && CGPDFDocumentGetID(document) == NULL);
+    document = createDocument("/Root 1 0 R /ID (not an array)");
+    CHECK(document != NULL && CGPDFDocumentGetID(document) == NULL);
     CGPDFDocumentRelease(document);
 
-    document = createDocument("/Root [1 0 R]");
-    CHECK(document != NULL && CGPDFDocumentGetCatalog(document) == NULL);
-    CGPDFDocumentRelease(document);
+    // the array comes as it is
+    static const char *const arrays[] = {"/Root 1 0 R /ID []", "/Root 1 0 R /ID [<00>]"};
+    for (size_t i = 0; i < 2; i++) {
+        document = createDocument(arrays[i]);
+        identifier = document ? CGPDFDocumentGetID(document) : NULL;
+        CHECK(identifier != NULL && CGPDFArrayGetCount(identifier) == i);
+        CGPDFDocumentRelease(document);
+    }
 
-    document = createDocument("/Root 9 0 R");
-    CHECK(document != NULL && CGPDFDocumentGetCatalog(document) == NULL);
-    CGPDFDocumentRelease(document);
+#ifdef DARLING
+    static const char *const rootless[] = {"", "/Root [1 0 R]", "/Root 9 0 R"};
+    for (size_t i = 0; i < 3; i++) {
+        document = createDocument(rootless[i]);
+        CHECK(document != NULL && CGPDFDocumentGetCatalog(document) == NULL);
+        CGPDFDocumentRelease(document);
+    }
 
     CHECK(CGPDFDocumentGetCatalog(NULL) == NULL);
     CHECK(CGPDFDocumentGetID(NULL) == NULL);
