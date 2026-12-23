@@ -293,6 +293,12 @@ def main():
     # <Framework>VersionNumber is a zero double, <Framework>VersionString an empty char array; a name merely ending
     # in Version, or another library's stamp, is a function
     assert classify.classify("_SynthVersionNumber", "Synth") == ("vnum", False)
+    for name in ("_DERAlgorithmIdItemSpecs", "_DERNumAlgorithmIdItemSpecs", "_SYNTH_ROOT_CA_CERTIFICATE",
+                 "_SYNTH_ROOT_CA_CERTIFICATE_SIZE", "_SynthG1Rsa4kSha384IM4C", "_SynthG1Rsa4kSha384IM4C_len"):
+        assert classify.classify(name, "Synth") == ("blob", False), name
+    for name in ("_DERDecodeItem", "_DERImg4DecodeCertificate", "_Img4DecodeSynthG1Rsa4kSha384IM4C", "_SynthCopyItemSpecs"):
+        assert classify.classify(name, "Synth") == ("func", False), name
+    assert classify.classify("_kImg4DecodeSynthG1Rsa4kSha384IM4C", "Synth") == ("string", True)
     assert classify.classify("_SynthVersionString", "Synth") == ("vstr", False)
     assert classify.classify("_HIDVersionNumber", "HID") == ("vnum", False)
     assert classify.classify("_SWSystemWakeVersionString", "SystemWake") == ("vstr", False)
@@ -373,7 +379,10 @@ def main():
     assert {"_OBJC_CLASS_$_" + c["name"] for c in j["classes"]} <= set(j["probe"]["not_judged"]), j
     assert {c["superclass"] for c in j["classes"]} == {"NSObject"}, j
     j = tbd_ingest(kinds=tsv(rows), libs="Synth\t/x\tpartial:rows-not-run\t9\n")
-    assert j["probe"]["state"] == "partial:rows-not-run" and j["functions"] == ["_synthFunction", "_synthWeak"] and j["probe"]["not_judged"] == [], j
+    assert j["probe"]["state"] == "partial:rows-not-run" and j["pointers"] == ["_synthFunction"], j  # seen before the probe stopped
+    assert j["probe"]["missing"] == [] and "_OBJC_CLASS_$_Lost" in j["probe"]["not_judged"], j  # a partial probe cannot tell that a name is missing
+    j = tbd_ingest(kinds=tsv([]), libs="Synth\t/x\tpartial:rows-not-run\t9\n")
+    assert j["functions"] == ["_synthFunction", "_synthWeak"] and j["probe"]["not_judged"] == [], j
     j = tbd_ingest(kinds=HEAD.replace("library\ttbd_name\tkind", "kind\ttbd_name\tlibrary")
                    + "data-rw\t_synthFunction\tSynth.dylib\t\t\t\n")
     assert j["pointers"] == ["_synthFunction"], j
@@ -602,6 +611,12 @@ def check_nested():
         open(committed, "a").write('["b", "_synthFunction"]\n')
         assert aborting() == ["_synthFunction", "_synthVerify"]
         assert aborting("--abort-by-name") == ["_synthVerify"] and "1 functions no longer abort: _synthFunction" in said, said
+        # --abort adds one function, which then stays, and refuses a name that is no function
+        assert aborting("--abort", "_synthFunction") == ["_synthFunction", "_synthVerify"] == aborting()
+        r = subprocess.run([sys.executable, "-I", tool, "ingest", "--tbd", path, "--root", d, "--json-dir", d, "--abort", "_synthTypo"],
+                           capture_output=True, text=True)
+        assert r.returncode and "--abort _synthTypo: no such function" in r.stderr, r
+        assert aborting("--abort-by-name") == ["_synthVerify"]
         # a name that stops being a function leaves the list
         probe = os.path.join(d, "k.tsv")
         open(probe, "w").write(HEAD + "Synth\t_synthVerify\tdata-rw\t\t\t\n")

@@ -12,7 +12,7 @@ Sources are written by emit.py.
 
 A placeholder function returns 0, except where a zero could read as a passed check: a function aborts when its own name
 has the word verify, unlock, authenticate, validate, seal or trust (classify.aborts). New libraries get this by
-default, committed ones only with ingest --abort-by-name; the json lists the functions as b lines. The rule reads
+default, committed ones only with ingest --abort-by-name, or with --abort NAME for one function; the json lists the functions as b lines. The rule reads
 names only, so it is wrong both ways:
   - it also matches names that check nothing secret: neural network validation (ANECompiler), mutexes
     (caulk::shared_semaphore_mutex::unlock), getters (AMFDRDataCopyTrustObject);
@@ -82,17 +82,17 @@ def probe_table(path):
 
 def read_kinds(path, name):
     """The guest-probe TSV (plan N7, probe G-17) and its <path minus .tsv>.libs.tsv: both must exist. Returns
-    (state of the library, header comments, rows of the library); rows only when the library is complete, or in state
-    `names`: every name except the classes has a row."""
+    (state of the library, header comments, rows of the library). In state `names` every name except the classes has a
+    row. A probe that stopped early still saw what it saw, but a name it reports as missing may be there."""
     libs, _ = probe_table(os.path.splitext(path)[0] + ".libs.tsv")
     rows, header = probe_table(path)
     state = {r["library"].removesuffix(".dylib"): r["state"] for r in libs}.get(name, "absent")
-    if state not in JUDGED_STATES:
-        return state, header, []
     rows = [r for r in rows if r["library"].removesuffix(".dylib") == name]
     for r in rows:
         if r["kind"] not in PROBE_KINDS:
             raise Fail("%s: unknown kind %r for %s" % (path, r["kind"], r["tbd_name"]))
+    if state not in JUDGED_STATES:
+        rows = [r for r in rows if r["kind"] not in ("missing", "no-region")]
     return state, header, rows
 
 
@@ -245,7 +245,7 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
     if kinds_path:
         state, header, rows = read_kinds(kinds_path, name)
         probe = {"state": state, "header": header}
-        judged = state in JUDGED_STATES
+        judged = state in JUDGED_STATES or bool(rows)
         by_name = {r["tbd_name"]: r for r in rows}
     arch = {}  # full .tbd name of a symbol or class -> the only slice that has it
     kinds = {"func": [], "ptr": [], "string": [], "vnum": [], "vstr": [], "blob": [], "tls": []}
@@ -544,9 +544,9 @@ def set_abort(j, asked, json_dir):
     j["on_call"] = "abort"
 
 
-def pick_aborting(j, by_name, json_dir):
+def pick_aborting(j, by_name, json_dir, extra=()):
     """The functions that classify.aborts() names abort in a new library. A committed json keeps its own list, unless
-    --abort-by-name asks for the rule. Every difference between the two is printed."""
+    --abort-by-name asks for the rule. The functions in extra abort too. Every difference between the two is printed."""
     path = os.path.join(json_dir, j["name"] + ".jsonl")
     committed = os.path.exists(path)
     kept = set(load_json(path)["aborting"]) if committed else set()
@@ -564,7 +564,10 @@ def pick_aborting(j, by_name, json_dir):
             lines = names
         text.update(zip(names, lines))
     ruled = {f for f in j["functions"] if classify.aborts(f, text.get(f))}
-    j["aborting"] = [f for f in j["functions"] if f in (ruled if by_name or not committed else kept)]
+    j["aborting"] = [f for f in j["functions"] if f in (ruled if by_name or not committed else kept) or f in extra]
+    unknown = sorted(set(extra) - set(j["aborting"]))
+    if unknown:
+        raise Fail("%s: --abort %s: no such function" % (j["name"], unknown[0]))
     for what, names in (("return 0 although their names say they check something (see --abort-by-name)", ruled - set(j["aborting"])),
                         ("no longer abort", kept - set(j["aborting"]))):
         if names:
@@ -649,6 +652,8 @@ def main():
                    "successes, such as a key store: its functions name themselves and abort")
     p.add_argument("--abort-by-name", action="store_true", help="for a library that is already committed: let the "
                    "functions abort whose names say verify, unlock and so on (the default for a new library)")
+    p.add_argument("--abort", action="append", default=[], metavar="NAME", help="let this function abort too; NAME is "
+                   "spelled as in the json")
     p = sub.add_parser("gen")
     p.add_argument("name")
     p.add_argument("--root", default=REPO)
@@ -668,7 +673,7 @@ def main():
             pick_target(j, a.root, a.json_dir)
             set_abort(j, a.abort_on_call, a.json_dir)
             if not j.get("on_call"):
-                pick_aborting(j, a.abort_by_name, a.json_dir)
+                pick_aborting(j, a.abort_by_name, a.json_dir, a.abort)
             guard(j, a.root, a.json_dir, a.allow_unpopulated)
             with open(os.path.join(a.json_dir, j["name"] + ".jsonl"), "w") as f:
                 f.write(dump_json(j))

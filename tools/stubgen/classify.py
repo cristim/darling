@@ -97,6 +97,9 @@ def classify(name, framework):
         return "func", n.startswith("_ZZ") or variable is None and n.endswith("E")
     if re.match(r"(?:[a-z][a-z0-9_]*_log)$", n) or re.match(r"g[A-Z]", n):
         return "ptr", False
+    # libDER tables with their sizes, and embedded certificates: the probe finds them next to the code, so only the name tells
+    if re.fullmatch(r"DER\w*ItemSpecs|(?!k[A-Z]|Img4Decode)\w+(?:_CERTIFICATE(?:_SIZE)?|IM4C(?:_len)?)", n):
+        return "blob", False
     # the <Framework>VersionNumber/<Framework>VersionString pair of a framework's version stamp; any other name that
     # merely ends this way (AMSupportGetLibraryVersionString) is a function
     if re.fullmatch("(?:[A-Z]{2,3})?" + re.escape(framework) + r"Version(Number|String)", n):
