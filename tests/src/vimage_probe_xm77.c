@@ -1,7 +1,7 @@
 // CFLAGS: -w -framework Accelerate
-// XM2-77: the perspective warps of vImage. matrix: vImageGetPerspectiveWarp for 22 pairs of quadrilaterals. interp: values of
+// XM2-77: the perspective warps of vImage. matrix: vImageGetPerspectiveWarp for 23 pairs of quadrilaterals. interp: values of
 // the interpolation argument. slot: the identity with one float changed. geom: ramps, all regular pairs. frac: 256 outputs per
-// source pixel. types: random pixels, all six types. errs, mxerr: argument checks. The functions are looked up by their
+// source pixel. big: long rows. types: random pixels, all six types. errs, mxerr: argument checks. The functions are looked up by their
 // exported names; declarations follow developer.apple.com/documentation/accelerate. An absent function prints rc=absent.
 //
 // Line format: "XM77 <group> #<case> key=value ... rc=N rows=R", then R lines "XM77 <group> #<case> row=Y v=hex", then
@@ -90,7 +90,30 @@ static vImage_Error warp(int k, Buf s, Buf d, const Matrix *m, int interp, const
     if (K[k].t == T_U8) return ((vImage_Error (*)(Buf, Buf, void *, const void *, int, uint8_t, vImage_Flags))FN[k])(s, d, NULL, m, interp, B8[0], fl);
     return ((vImage_Error (*)(Buf, Buf, void *, const void *, int, uint16_t, vImage_Flags))FN[k])(s, d, NULL, m, interp, K[k].t == T_F16 ? BH[0] : BU[0], fl);
 }
+// what the interp group saw for each value on Planar16U: 0 refused, else a hash of the result; shared with later children
+static const int VALUE[6] = { 0, 1, 2, 3, -1, 100 };
+static volatile uint32_t *seen;
+static int fallback(void) {
+    for (int a = 0; a < 6; a++)
+        for (int b = a + 1; b < 6; b++) if (seen[a] && seen[b] && seen[a] != seen[b]) return 0;
+    return 1;
+}
+static int method(int n) {   // the first two values that were taken and gave different images; 0 and 1 if there are none
+    if (fallback()) return n;
+    int a = 0, b;
+    while (!seen[a]) a++;
+    for (b = a + 1; !seen[b] || seen[b] == seen[a]; b++);
+    return VALUE[n ? b : a];
+}
+static uint32_t hash(const vImage_Buffer *b, size_t bytes) {
+    uint32_t h = 2166136261u;
+    for (size_t y = 0; y < b->height; y++)
+        for (size_t i = 0; i < bytes; i++) h = (h ^ ((const uint8_t *)b->data)[y * b->rowBytes + i]) * 16777619u;
+    return h ? h : 1;
+}
 static void lookup(void) {
+    seen = mmap(NULL, 6 * sizeof(*seen), PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANON, -1, 0);
+    if (seen == MAP_FAILED) { printf("mmap failed\n"); _exit(1); }
     getwarp = dlsym(RTLD_DEFAULT, "vImageGetPerspectiveWarp");
     for (int k = 0; k < 6; k++) {
         char name[64];
@@ -111,7 +134,7 @@ static void ramp(const vImage_Buffer *b, int k) {   // Planar16U or Planar8, tol
 #define BGF kvImageBackgroundColorFill
 #define EXT kvImageEdgeExtend
 #define DNT kvImageDoNotTile
-#define NQ 22
+#define NQ 23
 // source corners, then destination corners
 static const float Q[NQ][2][4][2] = {
     { { { 0, 0 }, { 16, 0 }, { 16, 12 }, { 0, 12 } }, { { 0, 0 }, { 16, 0 }, { 16, 12 }, { 0, 12 } } },          // 0 identity
@@ -136,6 +159,7 @@ static const float Q[NQ][2][4][2] = {
     { { { 0, 0 }, { 16, 0 }, { 16, 12 }, { 0, 12 } }, { { INFINITY, 0 }, { 16, 0 }, { 16, 12 }, { 0, 12 } } },   // 19
     { { { 0, 0 }, { 8, 0 }, { 8, 2 }, { 0, 2 } }, { { 0, 0 }, { 2048, 0 }, { 2048, 2 }, { 0, 2 } } },            // 20 x * 256
     { { { 0, 0 }, { 2, 0 }, { 2, 8 }, { 0, 8 } }, { { 0, 0 }, { 2, 0 }, { 2, 2048 }, { 0, 2048 } } },            // 21 y * 256
+    { { { 0, 0 }, { 1000, 0 }, { 1000, 2 }, { 0, 2 } }, { { 3, 0 }, { 998.5f, 0 }, { 1000, 2 }, { 0, 2 } } },     // 22 long rows
 };
 static vImage_Error matrix(int q, Matrix *m, vImage_Flags fl) {
     memset(m, 0xA5, sizeof(*m));
@@ -167,7 +191,7 @@ static int g_matrix(int i) {   // the matrix of each pair of quadrilaterals; the
     return 1;
 }
 static int one(const char *g, int i, int k, int q, const Matrix *given, int interp, vImage_Flags fl, int isramp, int sw, int sh_, int dw, int dh) {
-    printf("XM77 %s #%d fn=%s q=%d interp=%d flags=%x src=%dx%d dst=%dx%d", g, i, K[k].name, q, interp, (unsigned)fl, sw, sh_, dw, dh);
+    printf("XM77 %s #%d fn=%s q=%d interp=%d flags=%x fallback=%d src=%dx%d dst=%dx%d", g, i, K[k].name, q, interp, (unsigned)fl, fallback(), sw, sh_, dw, dh);
     if (absent(FN[k])) return 1;
     vImage_Buffer s = image(SMEM, k, sw, sh_, !isramp), d = image(DMEM, k, dw, dh, 0);
     if (isramp) ramp(&s, k);
@@ -177,47 +201,57 @@ static int one(const char *g, int i, int k, int q, const Matrix *given, int inte
     show(&m);
     if (rc) { printf(" rc=nomatrix rows=0\n"); return 1; }
     fflush(stdout);
-    result(g, i, warp(k, &s, &d, &m, interp, bg_of(K[k].t), fl), &d, k);
+    rc = warp(k, &s, &d, &m, interp, bg_of(K[k].t), fl);
+    if (g[0] == 'i' && k == 1 && !rc) seen[i % 6] = hash(&d, d.width * EL[K[k].t]);
+    result(g, i, rc, &d, k);
     return 1;
 }
 static int g_interp(int i) {   // which value is which method; what happens with other values
-    static const int V[6] = { 0, 1, 2, 3, -1, 100 };
     if (i >= 12) return 0;
-    return one("interp", i, i / 6, 3, NULL, V[i % 6], BGF | DNT, 1, 17, 13, 17, 13);
+    return one("interp", i, i / 6, 3, NULL, VALUE[i % 6], BGF | DNT, 1, 17, 13, 17, 13);
 }
 static int g_slot(int i) {   // the identity with one of the nine floats changed: the order in memory, and what each does
     static const float D[2][3] = { { .25f, 1.5f, .01f }, { -.4f, -2.25f, -.02f } };
-    if (i >= 36) return 0;
-    int slot = i % 9;
+    if (i >= 36 + 16) return 0;
+    int zero = i >= 36, slot = zero ? 6 + (i & 1) : i % 9;   // zero: 1 - 2 * 0.5 is exactly 0 at the first pixel centre
     Matrix m;
     if (!getwarp || matrix(0, &m, 0)) { printf("XM77 slot #%d rc=nomatrix rows=0\n", i); return 1; }
-    m.m[slot] += D[i / 9 % 2][slot < 4 || slot == 8 ? 0 : slot < 6 ? 1 : 2];
-    return one("slot", i, 1, 100 + slot, &m, i / 18, BGF | DNT, 1, 17, 13, 17, 13);
+    m.m[slot] += zero ? (i & 2 ? 2 : -2) : D[i / 9 % 2][slot < 4 || slot == 8 ? 0 : slot < 6 ? 1 : 2];
+    return one("slot", i, 1, 100 + slot, &m, method(zero ? (i - 36) / 8 : i / 18), (zero && i & 4 ? EXT : BGF) | DNT, 1, 17, 13, 17, 13);
 }
 static int g_geom(int i) {   // every regular pair with a ramp, both methods, background and edge extension
     if (i >= 13 * 4) return 0;
-    return one("geom", i, 1, i / 4, NULL, i & 1, (i & 2 ? EXT : BGF) | DNT, 1, 17, 13, 20, 16);
+    return one("geom", i, 1, i / 4, NULL, method(i & 1), (i & 2 ? EXT : BGF) | DNT, 1, 17, 13, 20, 16);
 }
-static int g_frac(int i) {   // 256 outputs per source pixel (the first 1000): how finely positions and weights are rounded
+static int g_frac(int i) {   // 256 outputs per source pixel (the first 1000): how finely positions and weights are rounded, and both borders
     static const int T[3] = { 0, 1, 2 };
     if (i >= 12) return 0;
     int down = i / 6;
-    return one("frac", i, T[i % 3], 20 + down, NULL, i / 3 % 2, EXT | DNT, 0, down ? 2 : 8, down ? 8 : 2, down ? 2 : 1000, down ? 1000 : 2);
+    return one("frac", i, T[i % 3], 20 + down, NULL, method(i / 3 % 2), BGF | DNT, 0, down ? 2 : 3, down ? 3 : 2, down ? 2 : 1000, down ? 1000 : 2);
+}
+static int g_big(int i) {   // positions far from 0: float or double arithmetic
+    return i < 2 && one("big", i, 1, 22, NULL, method(i), BGF | DNT, 0, 1000, 2, 1000, 2);
 }
 static int g_types(int i) {   // random pixels in every type
     static const int R[4] = { 3, 7, 8, 11 };
     static const vImage_Flags F[3] = { BGF, EXT, 0 };
     if (i >= 6 * 4 * 2 * 3) return 0;
-    return one("types", i, i / 24, R[i / 6 % 4], NULL, i / 3 % 2, F[i % 3] | DNT, 0, 17, 13, 19, 15);
+    return one("types", i, i / 24, R[i / 6 % 4], NULL, method(i / 3 % 2), F[i % 3] | DNT, 0, 17, 13, 19, 15);
 }
-// errs: 20 kinds of bad or unusual arguments for every type; those that may crash come last
+// errs: 21 kinds of bad or unusual arguments for every type, then 14 pairs of them for Planar8 and Planar16F, which show the
+// order of the checks. changed counts the bytes of the destination that are not what they were.
+enum { E_DW, E_DH, E_SW, E_SH, E_DROW, E_SROW, E_FLAG, E_ALPHA, E_TEMP, E_BOTH, E_HQ, E_ZERO, E_NAN, E_INF, E_SAME, E_MNULL, E_BNULL, E_SDATA,
+    E_DDATA, E_SNULL, E_DNULL, E_EXT, NONE };
+static const int PAIR[14][2] = { { E_DW, E_FLAG }, { E_SW, E_FLAG }, { E_SDATA, E_FLAG }, { E_DDATA, E_FLAG }, { E_SDATA, E_SW }, { E_SDATA, E_DW },
+    { E_NAN, E_SW }, { E_ZERO, E_SW }, { E_TEMP, E_FLAG }, { E_TEMP, E_DW }, { E_TEMP, E_SW }, { E_ZERO, E_EXT }, { E_SW, E_EXT }, { E_DROW, E_FLAG } };
+static uint8_t OLD[4096];
 static int g_errs(int i) {
-    if (i >= 6 * 20) return 0;
-    int e = i / 6, k = i % 6;
-    printf("XM77 errs #%d fn=%s e=%d", i, K[k].name, e);
-    if (absent(FN[k])) return 1;
+    if (i >= 6 * 21 + 28) return 0;
+    int two = i >= 126, k = two ? (i & 1) * 2 : i % 6, e[2] = { two ? PAIR[(i - 126) / 2][0] : i / 6, two ? PAIR[(i - 126) / 2][1] : NONE };
     vImage_Buffer s = image(SMEM, k, 17, 13, 1), d = image(DMEM, k, 15, 11, 0);
     size_t px = EL[K[k].t] * K[k].ch, bytes = d.height * d.rowBytes;
+    printf("XM77 errs #%d fn=%s e=%d,%d src=17x13 dst=15x11", i, K[k].name, e[0], e[1]);
+    if (absent(FN[k])) return 1;
     Matrix m;
     vImage_Error rc = matrix(7, &m, 0);
     if (rc) { printf(" rc=nomatrix rows=0\n"); return 1; }
@@ -225,32 +259,37 @@ static int g_errs(int i) {
     const Matrix *mp = &m;
     vImage_Flags fl = BGF | DNT;
     const void *bg = bg_of(K[k].t);
-    switch (e) {
-    case 0: d.width = 0; break;
-    case 1: d.height = 0; break;
-    case 2: s.width = 0; break;
-    case 3: s.height = 0; break;
-    case 4: d.rowBytes = 14 * px; break;                  // rows overlap by one pixel
-    case 5: s.rowBytes = 16 * px; break;
-    case 6: fl |= 0x40000000; break;
-    case 7: fl |= kvImageLeaveAlphaUnchanged; break;
-    case 8: fl |= kvImageGetTempBufferSize; break;
-    case 9: fl |= EXT; break;
-    case 10: fl |= kvImageHighQualityResampling; break;
-    case 11: memset(&m, 0, 36); break;                    // singular
-    case 12: m.m[0] = NAN; break;
-    case 13: m.m[4] = INFINITY; break;
-    case 14: d = s; break;                                // in place
-    case 15: mp = NULL; break;
-    case 16: bg = NULL; break;
-    case 17: s.data = NULL; break;
-    case 18: d.data = NULL; break;
-    case 19: sp = NULL; break;
+    const uint8_t *out = d.data;
+    for (int n = 0; n < 2; n++) switch (e[n]) {
+    case E_DW: d.width = 0; break;
+    case E_DH: d.height = 0; break;
+    case E_SW: s.width = 0; break;
+    case E_SH: s.height = 0; break;
+    case E_DROW: d.rowBytes = 14 * px; break;             // rows overlap by one pixel
+    case E_SROW: s.rowBytes = 16 * px; break;
+    case E_FLAG: fl |= 0x40000000; break;
+    case E_ALPHA: fl |= kvImageLeaveAlphaUnchanged; break;
+    case E_TEMP: fl |= kvImageGetTempBufferSize; break;
+    case E_BOTH: fl |= EXT; break;
+    case E_HQ: fl |= kvImageHighQualityResampling; break;
+    case E_ZERO: memset(&m, 0, 36); break;                // singular
+    case E_NAN: m.m[0] = NAN; break;
+    case E_INF: m.m[4] = INFINITY; break;
+    case E_SAME: d = s; out = d.data; bytes = d.height * d.rowBytes; break;   // in place
+    case E_MNULL: mp = NULL; break;
+    case E_BNULL: bg = NULL; break;
+    case E_SDATA: s.data = NULL; break;
+    case E_DDATA: d.data = NULL; break;
+    case E_SNULL: sp = NULL; break;
+    case E_DNULL: dp = NULL; break;
+    case E_EXT: fl = (fl & ~(vImage_Flags)BGF) | EXT; break;
     }
+    if (bytes > sizeof(OLD)) { printf(" ALLOC \n"); return 1; }
+    memcpy(OLD, out, bytes);
     fflush(stdout);
-    rc = warp(k, sp, dp, mp, 1, bg, fl);
+    rc = warp(k, sp, dp, mp, method(1), bg, fl);
     size_t changed = 0;
-    for (size_t b = 0; b < bytes; b++) changed += DMEM[MARGIN + b] != 0xA5;
+    for (size_t b = 0; b < bytes; b++) changed += out[b] != OLD[b];
     printf(" rc=%zd rows=0 changed=%zu\n", rc, changed);
     return 1;
 }
@@ -271,9 +310,9 @@ static int g_mxerr(int i) {   // the arguments of vImageGetPerspectiveWarp
 // ---- runner: the cases run in a child; after a crash or timeout a new child goes on with the next case ----
 typedef struct { const char *name; int (*fn)(int); int maxcrash; } Group;
 static const Group GROUPS[] = {
-    { "matrix", g_matrix, 22 }, { "interp", g_interp, 12 }, { "slot", g_slot, 18 }, { "geom", g_geom, 10 }, { "frac", g_frac, 10 },
-    { "types", g_types, 10 }, { "mxerr", g_mxerr, 6 },
-    { "errs", g_errs, 60 },   // last: may leave state behind; its crashes are answers
+    { "matrix", g_matrix, 23 }, { "interp", g_interp, 12 }, { "slot", g_slot, 52 }, { "geom", g_geom, 60 }, { "frac", g_frac, 12 },
+    { "big", g_big, 2 }, { "types", g_types, 60 }, { "mxerr", g_mxerr, 6 },
+    { "errs", g_errs, 100 },   // last: may leave state behind; its crashes are answers
 };
 #define NGR ((int)(sizeof(GROUPS) / sizeof(GROUPS[0])))
 static volatile struct { int next, cases, cut; } *sh;
