@@ -42,7 +42,9 @@ jobs:
     - name: Checkout submodules
       env:
         GIT_LFS_SKIP_SMUDGE: 1
-      run: git submodule update --init --recursive --depth 1 --jobs 8
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/cristim/"
+        git submodule update --init --recursive --depth 1 --jobs 8
 
     - name: Identify LFS-backed submodule revisions
       id: lfs
@@ -161,7 +163,9 @@ jobs:
     - name: Checkout submodules
       env:
         GIT_LFS_SKIP_SMUDGE: 1
-      run: git submodule update --init --recursive --depth 1 --jobs 8
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/cristim/"
+        git submodule update --init --recursive --depth 1 --jobs 8
 
     - name: Identify LFS-backed submodule revisions
       id: lfs
@@ -218,7 +222,9 @@ jobs:
       working-directory: source/darling
       env:
         GIT_LFS_SKIP_SMUDGE: 1
-      run: git submodule update --init --recursive --depth 1 --jobs 8
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/cristim/"
+        git submodule update --init --recursive --depth 1 --jobs 8
 
     - name: Identify LFS-backed submodule revisions
       id: lfs
