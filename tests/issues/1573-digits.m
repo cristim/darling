@@ -55,7 +55,8 @@ int main(void) {
 		for (int how = 0; how < 3; how++) {
 			NSData *space = drawn(how, @" ", font, [window contentView]);
 			// Letters show whether this way of drawing works here at all.
-			int letters = ![drawn(how, @"A", font, [window contentView]) isEqual:space];
+			NSData *a = drawn(how, @"A", font, [window contentView]);
+			int letters = ![a isEqual:space] && ![a isEqual:drawn(how, @"B", font, [window contentView])];
 			NSMutableSet *images = [NSMutableSet set];
 			int empty = 0;
 			for (int digit = 0; digit < 10; digit++) {
@@ -64,7 +65,7 @@ int main(void) {
 				[images addObject:image];
 			}
 			printf("%s is %s, %s: letters %s, %d blank digits, %d different ones\n", [name UTF8String], [[font fontName] UTF8String],
-			       ways[how], letters ? "drawn" : "blank", empty, (int) [images count]);
+			       ways[how], letters ? "drawn" : "blank or alike", empty, (int) [images count]);
 			if (!letters)
 				unsure++;
 			else {

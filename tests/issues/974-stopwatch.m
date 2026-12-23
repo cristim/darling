@@ -165,6 +165,13 @@ static int picture(uint32_t *pixels) {
 	return write(x, &request, 20) == 20 && reply(head, pixels, kWidth * kHeight * 4);
 }
 
+static int varied(const uint32_t *pixels) {
+	for (int i = 1; i < kWidth * kHeight; i++)
+		if (pixels[i] != pixels[0])
+			return 1;
+	return 0;
+}
+
 static void finish(int code, const char *verdict) {
 	printf("RESULT 974: %s\n", verdict);
 	fflush(stdout);
@@ -182,45 +189,44 @@ static void *user(void *unused) {
 	sleep(3);
 	if (!connectX())
 		finish(3, "cannot tell: no X server with XTEST");
-	int rounds = 0, missed = 0, noTicks = 0, notDrawn = 0, notStopped = 0;
-	for (int i = 0; i < 40; i++) {
+	int noTicks = 0, notDrawn = 0, notStopped = 0, round = 0;
+	// Ends at the first click that does not arrive in time: from there on the clicks and the button may be out of step.
+	for (; round < 40 && noTicks + notDrawn < 5; round++) {
 		int start = counter;
 		if (!picture(before))
 			finish(3, "cannot tell: the screen cannot be read");
+		if (!varied(before))
+			finish(3, "cannot tell: the label is not visible");
 		click();
-		if (!waitFor(1)) {
-			missed++;
-			continue;
-		}
-		rounds++;
+		if (!waitFor(1))
+			break;
 		for (int j = 0; j < 30 && counter < start + 3; j++)
 			usleep(100000);
-		usleep(200000);
-		if (!picture(after))
-			finish(3, "cannot tell: the screen cannot be read");
-		if (counter == start)
-			noTicks++;
-		else if (memcmp(before, after, sizeof(before)) == 0)
-			notDrawn++;
-		for (int j = 0; j < 3; j++) {
-			click();
-			if (waitFor(0))
-				break;
-			missed++;
+		int ticks = counter - start, changed = 0;
+		for (int j = 0; j < 30 && ticks >= 3 && !changed; j++) {
+			usleep(100000);
+			if (!picture(after))
+				finish(3, "cannot tell: the screen cannot be read");
+			changed = memcmp(before, after, sizeof(before)) != 0;
 		}
-		if (running)
-			finish(3, "cannot tell: clicks on Stop do not arrive");
+		// A round counts only if its second click arrives too.
+		click();
+		if (!waitFor(0))
+			break;
 		usleep(200000);
 		int stopped = counter;
 		usleep(300000);
-		if (counter != stopped)
-			notStopped++;
+		notStopped += counter != stopped;
+		if (ticks < 3)
+			noTicks++;
+		else if (!changed)
+			notDrawn++;
 	}
-	printf("%d rounds: %d without ticks, %d not drawn, %d not stopped; %d clicks missed\n", rounds, noTicks, notDrawn, notStopped, missed);
-	if (noTicks || notDrawn || notStopped)
-		finish(1, "reproduced");
-	if (rounds < 20 || missed)
-		finish(3, "cannot tell: clicks were missed, by the test or by Darling");
+	printf("%d complete rounds: %d without three ticks in 3 s, %d not drawn, %d not stopped (not in the report)\n", round, noTicks, notDrawn, notStopped);
+	if (noTicks || notDrawn)
+		finish(1, "reproduced: a started stopwatch stands still");
+	if (round < 40)
+		finish(3, "cannot tell: a click did not arrive in 2 s, by the test or by Darling");
 	finish(0, "not reproduced");
 	return NULL;
 }

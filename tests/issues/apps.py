@@ -77,8 +77,12 @@ def run(command, limit, cwd=None, env=None, text=None, fsize=None, watch=None, u
     size, changed, seen = 0, time.time(), None
     while process.poll() is None and time.time() < end:
         time.sleep(0.5)
-        if until and until():
-            break
+        try:
+            if until and until():
+                break
+        except Exception:
+            os.killpg(process.pid, signal.SIGKILL)
+            raise
         now = os.path.getsize(output.name)
         if now != size:
             size, changed = now, time.time()
@@ -579,13 +583,15 @@ def gui(issue, url, digest, name, app, without_window='cannot tell', limit=90):
     if status == NOT_STARTED:
         return result(issue, 'cannot tell', 'the program does not start here: ' + output)
     if status is not None:
-        if missing(output):
+        if missing(output) and status != 0:
             return result(issue, 'reproduced', 'ends after: ' + missing(output)[0])
         if crashed(status):
             return result(issue, 'reproduced', 'crashes (status %s)%s' % (status, ', ' + notes[0] if notes else ''))
         return result(issue, 'cannot tell', 'ends by itself with status %s' % status)
     if seen['shown'] and max(seen['shown'])[0] < 5:
         return result(issue, 'cannot tell', 'its window looks blank (%s)' % max(seen['shown'])[1])
+    if seen['shown'] and notes:
+        return result(issue, 'cannot tell', 'shows a window, but also: ' + notes[0])
     if seen['shown']:
         return result(issue, 'not reproduced', 'runs and shows a window (%s); see the picture' % ', '.join(text for _, text in seen['shown']))
     if seen['since'] is not None:
@@ -606,7 +612,7 @@ def issue_1596():
 
 def issue_783():
     return gui('783', 'https://github.com/HinTak/Font-Validator/raw/master/MacUI/build/FontValidator0.1-7.zip',
-               'cf0e5a42bb690a9d39114de66615110ea0c16606c54c4cce2d67ac1e6ef77879', 'fontvalidator.zip', 'FontValidator', without_window='reproduced')
+               'cf0e5a42bb690a9d39114de66615110ea0c16606c54c4cce2d67ac1e6ef77879', 'fontvalidator.zip', 'FontValidator')
 
 
 def issue_1687():
