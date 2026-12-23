@@ -75,8 +75,8 @@ jobs:
         done
         git config --global --unset-all url."https://github.com/darlinghq/".insteadOf
         git -C src/external/cocotron fetch https://github.com/cristim/darling-cocotron.git feat/display-mode-list-depths
-        [ "$(git -C src/external/cocotron rev-parse FETCH_HEAD)" = "f2a6b8b7e3920bafc7caa12d6bc364eb95fc055e" ] || { echo "SHA mismatch for src/external/cocotron"; exit 1; }
-        git -C src/external/cocotron -c user.name="CI Test" -c user.email="ci@example.com" merge --no-edit f2a6b8b7e3920bafc7caa12d6bc364eb95fc055e
+        [ "$(git -C src/external/cocotron rev-parse FETCH_HEAD)" = "bf651a68a881a3d7f749ada2fe2983010af05485" ] || { echo "SHA mismatch for src/external/cocotron"; exit 1; }
+        git -C src/external/cocotron -c user.name="CI Test" -c user.email="ci@example.com" merge --no-edit bf651a68a881a3d7f749ada2fe2983010af05485
         echo "=== src/external/cocotron merged ==="
         git -C src/external/cocotron log -3 --oneline
 
