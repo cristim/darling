@@ -329,12 +329,6 @@ void* vDSP_ctoz(void)
 }
 */
 
-void* vDSP_ctozD(void)
-{
-    if (verbose) puts("STUB: vDSP_ctozD called");
-    return NULL;
-}
-
 /*
 void* vDSP_deq22(void)
 {
@@ -2517,12 +2511,6 @@ void* vDSP_ztoc(void)
 }
 */
 
-void* vDSP_ztocD(void)
-{
-    if (verbose) puts("STUB: vDSP_ztocD called");
-    return NULL;
-}
-
 void* vDSP_ztrans(void)
 {
     if (verbose) puts("STUB: vDSP_ztrans called");
@@ -2662,12 +2650,6 @@ void* vDSP_zvmul(void)
     return NULL;
 }
 */
-
-void* vDSP_zvmulD(void)
-{
-    if (verbose) puts("STUB: vDSP_zvmulD called");
-    return NULL;
-}
 
 void* vDSP_zvneg(void)
 {

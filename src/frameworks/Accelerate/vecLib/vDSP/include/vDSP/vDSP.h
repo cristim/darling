@@ -35,6 +35,11 @@ typedef struct DSPComplex {
 	float imag;
 } DSPComplex;
 
+typedef struct DSPDoubleComplex {
+	double real;
+	double imag;
+} DSPDoubleComplex;
+
 typedef struct DSPSplitComplex {
 	float* realp;
 	float* imagp;
@@ -226,6 +231,9 @@ void vDSP_mmul(const float* __A, vDSP_Stride __IA, const float* __B, vDSP_Stride
 void vDSP_mtrans(const float* __A, vDSP_Stride __IA, float* __C, vDSP_Stride __IC, vDSP_Length __M, vDSP_Length __N);
 void vDSP_mmulD(const double* __A, vDSP_Stride __IA, const double* __B, vDSP_Stride __IB, double* __C, vDSP_Stride __IC, vDSP_Length __M, vDSP_Length __N, vDSP_Length __P);
 void vDSP_mtransD(const double* __A, vDSP_Stride __IA, double* __C, vDSP_Stride __IC, vDSP_Length __M, vDSP_Length __N);
+void vDSP_ctozD(const DSPDoubleComplex* __C, vDSP_Stride __IC, const DSPDoubleSplitComplex* __Z, vDSP_Stride __IZ, vDSP_Length __N);
+void vDSP_zvmulD(const DSPDoubleSplitComplex* __A, vDSP_Stride __IA, const DSPDoubleSplitComplex* __B, vDSP_Stride __IB, const DSPDoubleSplitComplex* __C, vDSP_Stride __IC, vDSP_Length __N, int __Conjugate);
+void vDSP_ztocD(const DSPDoubleSplitComplex* __Z, vDSP_Stride __IZ, DSPDoubleComplex* __C, vDSP_Stride __IC, vDSP_Length __N);
 
 /*  BEGIN vDSP legacy names (mirrors Apple's vecLib/vDSP_translate.h) */
 /*
@@ -264,6 +272,9 @@ void mmul(const float *__A, vDSP_Stride __IA, const float *__B, vDSP_Stride __IB
 void mtrans(const float *__A, vDSP_Stride __IA, float *__C, vDSP_Stride __IC, vDSP_Length __M, vDSP_Length __N);
 void mmulD(const double *__A, vDSP_Stride __IA, const double *__B, vDSP_Stride __IB, double *__C, vDSP_Stride __IC, vDSP_Length __M, vDSP_Length __N, vDSP_Length __P);
 void mtransD(const double *__A, vDSP_Stride __IA, double *__C, vDSP_Stride __IC, vDSP_Length __M, vDSP_Length __N);
+void ctozD(const DSPDoubleComplex *__C, vDSP_Stride __IC, const DSPDoubleSplitComplex *__Z, vDSP_Stride __IZ, vDSP_Length __N);
+void zvmulD(const DSPDoubleSplitComplex *__A, vDSP_Stride __IA, const DSPDoubleSplitComplex *__B, vDSP_Stride __IB, const DSPDoubleSplitComplex *__C, vDSP_Stride __IC, vDSP_Length __N, int __Conjugate);
+void ztocD(const DSPDoubleSplitComplex *__Z, vDSP_Stride __IZ, DSPDoubleComplex *__C, vDSP_Stride __IC, vDSP_Length __N);
 #endif /* __i386__ */
 /*  END vDSP legacy names */
 

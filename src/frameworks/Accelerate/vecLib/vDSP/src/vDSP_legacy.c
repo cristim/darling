@@ -73,11 +73,10 @@ void ctoz(const DSPComplex *__C, vDSP_Stride __IC, const DSPSplitComplex *__Z, v
 	vDSP_ctoz(__C, __IC, __Z, __IZ, __N);
 }
 
-/*  vDSP_ctozD - the vDSP_ctozD is still a stub.  Stub, like its counterpart; forward to it once implemented. */
-void* ctozD(void)
+/**  32-bit-era name of vDSP_ctozD(). */
+void ctozD(const DSPDoubleComplex *__C, vDSP_Stride __IC, const DSPDoubleSplitComplex *__Z, vDSP_Stride __IZ, vDSP_Length __N)
 {
-	if (verbose) puts("STUB: ctozD called");
-	return NULL;
+	vDSP_ctozD(__C, __IC, __Z, __IZ, __N);
 }
 
 /**  32-bit-era name of vDSP_destroy_fftsetup(); see Apple's vecLib/vDSP_translate.h. */
@@ -807,11 +806,10 @@ void ztoc(const DSPSplitComplex *__Z, vDSP_Stride __IZ, DSPComplex *__C, vDSP_St
 	vDSP_ztoc(__Z, __IZ, __C, __IC, __N);
 }
 
-/*  vDSP_ztocD - the vDSP_ztocD is still a stub.  Stub, like its counterpart; forward to it once implemented. */
-void* ztocD(void)
+/**  32-bit-era name of vDSP_ztocD(). */
+void ztocD(const DSPDoubleSplitComplex *__Z, vDSP_Stride __IZ, DSPDoubleComplex *__C, vDSP_Stride __IC, vDSP_Length __N)
 {
-	if (verbose) puts("STUB: ztocD called");
-	return NULL;
+	vDSP_ztocD(__Z, __IZ, __C, __IC, __N);
 }
 
 /*  vDSP_zvadd - the vDSP_zvadd is still a stub.  Stub, like its counterpart; forward to it once implemented. */
@@ -848,11 +846,10 @@ void zvmul(const DSPSplitComplex *__A, vDSP_Stride __IA, const DSPSplitComplex *
 	vDSP_zvmul(__A, __IA, __B, __IB, __C, __IC, __N, __Conjugate);
 }
 
-/*  vDSP_zvmulD - the vDSP_zvmulD is still a stub.  Stub, like its counterpart; forward to it once implemented. */
-void* zvmulD(void)
+/**  32-bit-era name of vDSP_zvmulD(). */
+void zvmulD(const DSPDoubleSplitComplex *__A, vDSP_Stride __IA, const DSPDoubleSplitComplex *__B, vDSP_Stride __IB, const DSPDoubleSplitComplex *__C, vDSP_Stride __IC, vDSP_Length __N, int __Conjugate)
 {
-	if (verbose) puts("STUB: zvmulD called");
-	return NULL;
+	vDSP_zvmulD(__A, __IA, __B, __IB, __C, __IC, __N, __Conjugate);
 }
 
 /*  vDSP_zvsub - the vDSP_zvsub is still a stub.  Stub, like its counterpart; forward to it once implemented. */

@@ -23,63 +23,76 @@
 #include <math.h>
 #include <string.h>
 
-// The stride of a DSPComplex vector counts floats, so it is twice the number of elements stepped.
-// Use memcpy so signaling/quiet NaN payloads and signed zeros are preserved bit-for-bit.
+// The stride of a DSPComplex or DSPDoubleComplex vector counts real numbers, so it is twice the number of elements
+// stepped. Use memcpy so signaling/quiet NaN payloads and signed zeros are preserved bit-for-bit.
 
-void vDSP_ctoz(const DSPComplex* __C, vDSP_Stride __IC, const DSPSplitComplex* __Z, vDSP_Stride __IZ, vDSP_Length __N)
-{
-	const float* const src = (const float*) __C;
-	for (vDSP_Length n = 0; n < __N; n++)
-	{
-		const long srcIdx = (long) n * __IC;
-		const long dstIdx = (long) n * __IZ;
-		memcpy(&__Z->realp[dstIdx], &src[srcIdx], sizeof(float));
-		memcpy(&__Z->imagp[dstIdx], &src[srcIdx + 1], sizeof(float));
-	}
+#define VDSP_CTOZ(NAME, COMPLEX, SPLIT, T) \
+void NAME(const COMPLEX* __C, vDSP_Stride __IC, const SPLIT* __Z, vDSP_Stride __IZ, vDSP_Length __N) \
+{ \
+	const T* const src = (const T*) __C; \
+	for (vDSP_Length n = 0; n < __N; n++) \
+	{ \
+		const long srcIdx = (long) n * __IC; \
+		const long dstIdx = (long) n * __IZ; \
+		memcpy(&__Z->realp[dstIdx], &src[srcIdx], sizeof(T)); \
+		memcpy(&__Z->imagp[dstIdx], &src[srcIdx + 1], sizeof(T)); \
+	} \
 }
 
-void vDSP_ztoc(const DSPSplitComplex* __Z, vDSP_Stride __IZ, DSPComplex* __C, vDSP_Stride __IC, vDSP_Length __N)
-{
-	float* const dst = (float*) __C;
-	for (vDSP_Length n = 0; n < __N; n++)
-	{
-		const long srcIdx = (long) n * __IZ;
-		const long dstIdx = (long) n * __IC;
-		memcpy(&dst[dstIdx], &__Z->realp[srcIdx], sizeof(float));
-		memcpy(&dst[dstIdx + 1], &__Z->imagp[srcIdx], sizeof(float));
-	}
+VDSP_CTOZ(vDSP_ctoz, DSPComplex, DSPSplitComplex, float)
+VDSP_CTOZ(vDSP_ctozD, DSPDoubleComplex, DSPDoubleSplitComplex, double)
+
+#define VDSP_ZTOC(NAME, COMPLEX, SPLIT, T) \
+void NAME(const SPLIT* __Z, vDSP_Stride __IZ, COMPLEX* __C, vDSP_Stride __IC, vDSP_Length __N) \
+{ \
+	T* const dst = (T*) __C; \
+	for (vDSP_Length n = 0; n < __N; n++) \
+	{ \
+		const long srcIdx = (long) n * __IZ; \
+		const long dstIdx = (long) n * __IC; \
+		memcpy(&dst[dstIdx], &__Z->realp[srcIdx], sizeof(T)); \
+		memcpy(&dst[dstIdx + 1], &__Z->imagp[srcIdx], sizeof(T)); \
+	} \
 }
+
+VDSP_ZTOC(vDSP_ztoc, DSPComplex, DSPSplitComplex, float)
+VDSP_ZTOC(vDSP_ztocD, DSPDoubleComplex, DSPDoubleSplitComplex, double)
 
 // __Conjugate >= 0 computes C = A * B; __Conjugate < 0 computes C = conj(A) * B.
 // Explicit FMA ordering matches macOS ARM64 Accelerate to 0 ULP.
-void vDSP_zvmul(const DSPSplitComplex* __A, vDSP_Stride __IA, const DSPSplitComplex* __B, vDSP_Stride __IB, const DSPSplitComplex* __C, vDSP_Stride __IC, vDSP_Length __N, int __Conjugate)
-{
-	if (__Conjugate >= 0)
-	{
-		for (vDSP_Length n = 0; n < __N; n++)
-		{
-			const long ia = (long) n * __IA;
-			const long ib = (long) n * __IB;
-			const long ic = (long) n * __IC;
-			const float ar = __A->realp[ia], ai = __A->imagp[ia];
-			const float br = __B->realp[ib], bi = __B->imagp[ib];
-
-			__C->realp[ic] = fmaf(-ai, bi, ar * br);
-			__C->imagp[ic] = fmaf(ai, br, ar * bi);
-		}
-	}
-	else
-	{
-		for (vDSP_Length n = 0; n < __N; n++)
-		{
-			const long ia = (long) n * __IA;
-			const long ib = (long) n * __IB;
-			const long ic = (long) n * __IC;
-			const float ar = __A->realp[ia], ai = __A->imagp[ia];
-			const float br = __B->realp[ib], bi = __B->imagp[ib];
-
-			__C->realp[ic] = fmaf(ar, br, ai * bi);
-			__C->imagp[ic] = fmaf(ar, bi, -(ai * br));
-		}
-	}
+// GUESS: that was compared for float only; vDSP_zvmulD fuses the same products.
+#define VDSP_ZVMUL(NAME, SPLIT, T, FMA) \
+void NAME(const SPLIT* __A, vDSP_Stride __IA, const SPLIT* __B, vDSP_Stride __IB, const SPLIT* __C, vDSP_Stride __IC, vDSP_Length __N, int __Conjugate) \
+{ \
+	if (__Conjugate >= 0) \
+	{ \
+		for (vDSP_Length n = 0; n < __N; n++) \
+		{ \
+			const long ia = (long) n * __IA; \
+			const long ib = (long) n * __IB; \
+			const long ic = (long) n * __IC; \
+			const T ar = __A->realp[ia], ai = __A->imagp[ia]; \
+			const T br = __B->realp[ib], bi = __B->imagp[ib]; \
+\
+			__C->realp[ic] = FMA(-ai, bi, ar * br); \
+			__C->imagp[ic] = FMA(ai, br, ar * bi); \
+		} \
+	} \
+	else \
+	{ \
+		for (vDSP_Length n = 0; n < __N; n++) \
+		{ \
+			const long ia = (long) n * __IA; \
+			const long ib = (long) n * __IB; \
+			const long ic = (long) n * __IC; \
+			const T ar = __A->realp[ia], ai = __A->imagp[ia]; \
+			const T br = __B->realp[ib], bi = __B->imagp[ib]; \
+\
+			__C->realp[ic] = FMA(ar, br, ai * bi); \
+			__C->imagp[ic] = FMA(ar, bi, -(ai * br)); \
+		} \
+	} \
 }
+
+VDSP_ZVMUL(vDSP_zvmul, DSPSplitComplex, float, fmaf)
+VDSP_ZVMUL(vDSP_zvmulD, DSPDoubleSplitComplex, double, fma)
