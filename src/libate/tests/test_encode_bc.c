@@ -592,6 +592,13 @@ static void test_refusals(void)
 	src.rowBytes = 15;
 	CHECK_EQ(at_encoder_compress_texels(&e, &src, &blocks, 0, 0), at_error_invalid_parameter);
 
+	/* no texels and no checks: no error, not 0 / 0 */
+	for (int i = 0; i < 3; i++) {
+		src = ok;
+		(&src.validSize.x)[i] = 0;
+		CHECK(at_encoder_compress_texels(&e, &src, &blocks, 0, at_flags_skip_parameter_checking) == 0);
+	}
+
 	/* out of range and NaN texels are encoded as the nearest representable ones */
 	float wild[4] = {-3, 7, NAN, 1};
 	uint16_t half[4];

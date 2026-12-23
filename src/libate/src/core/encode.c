@@ -161,5 +161,7 @@ float ate_encode_blocks(const struct ate_config *cfg, const at_texel_region_t *s
 				}
 				total += sum;
 			}
-	return measure ? (float)(total / ((double)v.x * v.y * v.z * channels)) : 0.0f;
+	/* an empty region gets here when the parameter checks are skipped */
+	double samples = (double)v.x * v.y * v.z * channels;
+	return measure && samples > 0 ? (float)(total / samples) : 0.0f;
 }
