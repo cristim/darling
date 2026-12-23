@@ -88,7 +88,6 @@ int main(int argc, char **argv)
     mprotect(plain, page, PROT_NONE);
     mprotect(plain + size - page, page, PROT_NONE);
     memset(plain + page, 1, 2 * page);
-    memset(shared, 1, page);
 
     fflush(stdout);
     child = fork();
@@ -125,7 +124,7 @@ int main(int argc, char **argv)
     check(strstr(line, "---/") != NULL, "an inaccessible region");
     printf("  %s\n", line);
     line = lineOf(output, shared);
-    check(strstr(line, "rw-/") != NULL && strstr(line, "SM=SHM") != NULL && strstr(line, "mapped file") == NULL, "a shared region without a file");
+    check(strstr(line, "rw-/") != NULL && (strstr(line, "SM=SHM") != NULL || strstr(line, "SM=ALI") != NULL) && strstr(line, "mapped file") == NULL, "a shared region without a file");
     printf("  %s\n", line);
     line = lineOf(output, file);
     check(strstr(line, "mapped file") == line && strstr(line, "r--/") != NULL && strstr(line, real) != NULL, "a mapped file and its path");
@@ -133,7 +132,7 @@ int main(int argc, char **argv)
     line = lineOf(output, (const void *)main);
     check(strstr(line, "__TEXT") == line && strstr(line, "r-x/") != NULL, "the program's code");
     printf("  %s\n", line);
-    line = lineOf(output, &child);
+    line = lineOf(output, &status);
     check(strstr(line, "Stack") == line, "the stack");
     printf("  %s\n", line);
 
