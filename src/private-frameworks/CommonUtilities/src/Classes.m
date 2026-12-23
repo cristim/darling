@@ -61,7 +61,11 @@ STUBGEN_CLASS_IMPL(CUTPowerAssertion)
 }
 @end
 STUBGEN_CLASS_IMPL(CUTPowerMonitor)
-@interface CUTPromise : NSObject {
+@interface CUTUnsafePromise : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(CUTUnsafePromise)
+@interface CUTPromise : CUTUnsafePromise {
 }
 @end
 STUBGEN_CLASS_IMPL(CUTPromise)
@@ -88,10 +92,6 @@ STUBGEN_CLASS_IMPL(CUTResult)
 }
 @end
 STUBGEN_CLASS_IMPL(CUTTelephonyManager)
-@interface CUTUnsafePromise : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(CUTUnsafePromise)
 @interface CUTUnsafePromiseSeal : NSObject {
 }
 @end

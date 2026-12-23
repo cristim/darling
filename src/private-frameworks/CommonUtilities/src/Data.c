@@ -5,6 +5,7 @@
 #include <CoreFoundation/CoreFoundation.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
+void *stub_p0000 __asm__("_cut_log_group_generation") = NULL;
 const CFStringRef stub_s0000 __asm__("_CUTReportingErrorDomain") = CFSTR("CUTReportingErrorDomain");
 const CFStringRef stub_s0001 __asm__("_CUTWiFiManagerMaxMeasurementErrorKey") = CFSTR("CUTWiFiManagerMaxMeasurementErrorKey");
 const CFStringRef stub_s0002 __asm__("_CUTWiFiManagerPMDurationKey") = CFSTR("CUTWiFiManagerPMDurationKey");

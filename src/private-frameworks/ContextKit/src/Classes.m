@@ -41,7 +41,7 @@ STUBGEN_CLASS_IMPL(CKContextCountedString)
 }
 @end
 STUBGEN_CLASS_IMPL(CKContextFingerprint)
-@interface CKContextFingerprintMinHash : NSObject {
+@interface CKContextFingerprintMinHash : CKContextFingerprint {
 }
 @end
 STUBGEN_CLASS_IMPL(CKContextFingerprintMinHash)

@@ -5,4 +5,6 @@
 #include <CoreFoundation/CoreFoundation.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
+void *stub_p0000 __asm__("_CPValidateProvisioningDictionariesKeySuccess") = NULL;
+void *stub_p0001 __asm__("_CPValidateProvisioningDictionariesKeyVerifiedUsingUPP") = NULL;
 const CFStringRef stub_s0000 __asm__("_XSCHelperAgentErrorDomain") = CFSTR("XSCHelperAgentErrorDomain");
