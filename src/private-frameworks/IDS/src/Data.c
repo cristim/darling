@@ -5,6 +5,35 @@
 #include <CoreFoundation/CoreFoundation.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
+void *stub_p0000 __asm__("_IDSActivityMonitorPresenceSubActivity") = NULL;
+void *stub_p0001 __asm__("_IDSBatchIDQueryControllerErrorDestinationSet") = NULL;
+void *stub_p0002 __asm__("_IDSIDQueryControllerErrorDestinationSet") = NULL;
+void *stub_p0003 __asm__("_IDSLinkPreferenceOptionIntent") = NULL;
+void *stub_p0004 __asm__("_IDSLinkPreferenceOptionTimestamp") = NULL;
+void *stub_p0005 __asm__("_IDSSendMessageOptionDirectMessaging") = NULL;
+void *stub_p0006 __asm__("_IDSSendMessageOptionFakeMessage") = NULL;
+void *stub_p0007 __asm__("_IDSSendMessageOptionForceQuery") = NULL;
+void *stub_p0008 __asm__("_IDSSendMessageOptionWantsFirewallDonation") = NULL;
+void *stub_p0009 __asm__("_IDSSendMessageOptionWantsProgress") = NULL;
+void *stub_p0010 __asm__("_IDSSendMessageOptionsOffGridDeliveryOriginalUUID") = NULL;
+void *stub_p0011 __asm__("_IDSSendMessageOptionsOffGridDeliveryTransportType") = NULL;
+void *stub_p0012 __asm__("_IDSServiceNameAirDropWalkAway") = NULL;
+void *stub_p0013 __asm__("_IDSServiceNameCalling") = NULL;
+void *stub_p0014 __asm__("_IDSServiceNameFaceTime") = NULL;
+void *stub_p0015 __asm__("_IDSServiceNameFaceTimeMulti") = NULL;
+void *stub_p0016 __asm__("_IDSServiceNameMaps") = NULL;
+void *stub_p0017 __asm__("_IDSServiceNameMultiplex1") = NULL;
+void *stub_p0018 __asm__("_IDSServiceNamePhotoStream") = NULL;
+void *stub_p0019 __asm__("_IDSServiceNameQuickRelayFaceTime") = NULL;
+void *stub_p0020 __asm__("_IDSServiceNameSMSRelay") = NULL;
+void *stub_p0021 __asm__("_IDSServiceNameScreenSharing") = NULL;
+void *stub_p0022 __asm__("_IDSServiceNameSpringBoardNotificationSync") = NULL;
+void *stub_p0023 __asm__("_IDSServiceNameStatusKitKeySharing") = NULL;
+void *stub_p0024 __asm__("_IDSServiceNameiMessage") = NULL;
+void *stub_p0025 __asm__("_IDSServiceNameiMessageForBusiness") = NULL;
+void *stub_p0026 __asm__("_IDSServiceNameiMessageLite") = NULL;
+void *stub_p0027 __asm__("_IDSServiceNameiMessageLiteRelay") = NULL;
+void *stub_p0028 __asm__("_IDSSessionDirection") = NULL;
 const CFStringRef stub_s0000 __asm__("_IDSActivityMonitorErrorDomain") = CFSTR("IDSActivityMonitorErrorDomain");
 const CFStringRef stub_s0001 __asm__("_IDSBatchIDQueryControllerErrorDomain") = CFSTR("IDSBatchIDQueryControllerErrorDomain");
 const CFStringRef stub_s0002 __asm__("_IDSDaemonConnectionLostNotification") = CFSTR("IDSDaemonConnectionLostNotification");
