@@ -1,11 +1,10 @@
-name: SwiftUI for the Xcode run
+name: SwiftUI with swift-log's own ABI name
 
-# Builds SwiftUI.framework from an integration branch of OpenSwiftUI that merges the open pull requests of one author, and keeps
-# what is needed to compile programs against it.
+# The build of ci-proof/xcode-swiftui (green at darling-swift f71dff0) with one commit of darling-swift on top.
 
 on:
   push:
-    branches: ['ci-proof/xcode-swiftui']
+    branches: ['ci-proof/swift-log-abi-name']
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -45,10 +44,10 @@ jobs:
         # These commits are only in the forks or ahead of Darling's pin: fetch them without the rewrite above.
         GIT_CONFIG_GLOBAL=/dev/null git -C src/external/OpenSwiftUI fetch --depth 1 https://github.com/cristim/darling-openswiftui.git 9cd826025b4a74f151b99cbe29d6158d31141570
         git -C src/external/OpenSwiftUI checkout --detach 9cd826025b4a74f151b99cbe29d6158d31141570
-        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/swift fetch --depth 1 https://github.com/darlinghq/darling-swift.git f71dff0c52beeab5ba940f4dbd494159192eff7c
-        git -C src/external/swift checkout --detach f71dff0c52beeab5ba940f4dbd494159192eff7c
+        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/swift fetch --depth 1 https://github.com/cristim/darling-swift.git cd6009d035ea8e19fb95ba86b4b379e237940422
+        git -C src/external/swift checkout --detach cd6009d035ea8e19fb95ba86b4b379e237940422
         git -C src/external/swift submodule update --init --recursive --depth 1
-        test "$(git -C src/external/swift rev-parse HEAD)" = "f71dff0c52beeab5ba940f4dbd494159192eff7c"
+        test "$(git -C src/external/swift rev-parse HEAD)" = "cd6009d035ea8e19fb95ba86b4b379e237940422"
 
     - name: Identify LFS-backed submodule revisions
       id: lfs
@@ -87,28 +86,34 @@ jobs:
     - name: Build SwiftUI
       run: cmake --build build --target openswiftui
 
-    - name: Record the source
-      run: |
-        git -C src/external/OpenSwiftUI rev-parse HEAD > build/src/external/swift/SwiftUI.framework/commit
-        (cd build/src/external/swift && sha256sum SwiftUI.framework/Versions/A/SwiftUI)
-
-    - name: Upload SwiftUI.framework and its module
-      uses: actions/upload-artifact@v4
-      with:
-        name: swiftui
-        retention-days: 7
-        path: |
-          build/src/external/swift/*.framework
-          build/src/external/swift/libswift*.dylib
-          build/swift-overlay-modules/*/SwiftUI.*
-
-    - name: Check the wanted exports
-      if: always()
+    - name: Check the names of swift-log
       run: |
         nm=$(ls /usr/bin/llvm-nm* | head -n 1)
+        log=$(find build -name libLogging.dylib -type f | head -n 1)
+        ui=build/src/external/swift/SwiftUI.framework/Versions/A/SwiftUI
+        test -n "$log"
+        status=0
         for arch in x86_64 arm64; do
-          "$nm" --arch=$arch -gU -j build/src/external/swift/SwiftUI.framework/Versions/A/SwiftUI | sed 's/^_//' | sort -u > exports.txt
-          sed 's/^_//' proof-programs/want.txt | sort -u > want.txt
-          echo "$arch: $(wc -l < exports.txt) exports, wanted $(wc -l < want.txt), missing:"
-          comm -13 exports.txt want.txt
+          for file in "$log" "$ui"; do
+            "$nm" --arch=$arch -j "$file" > names.txt
+            old=$(grep -cE '(^|[^0-9])7Logging' names.txt || true)
+            new=$(grep -c '15DarlingSwiftLog' names.txt || true)
+            echo "$arch $(basename "$file"): old names $old, new names $new"
+            grep -E '(^|[^0-9])7Logging' names.txt | head -n 10 || true
+            if [ "$old" -ne 0 ] || [ "$new" -eq 0 ]; then status=1; fi
+          done
         done
+        echo "class names in libLogging.dylib:"
+        strings -a "$log" | grep -E '^_Tt' | sort | uniq -c
+        exit $status
+
+    - name: Upload the libraries
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: swiftui-swift-log-abi-name
+        retention-days: 7
+        path: |
+          build/src/external/swift/SwiftUI.framework
+          build/**/libLogging.dylib
+          build/**/libOpen*.dylib
