@@ -392,3 +392,210 @@ STUBGEN_CLASS_IMPL(IDSRegistrationStateRequest)
 STUBGEN_CLASS_IMPL(IDSReportClientEvent)
 @interface IDSSentInvitation : NSObject {
 }
+@end
+STUBGEN_CLASS_IMPL(IDSSentInvitation)
+@interface IDSServerMessagingController : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSServerMessagingController)
+@interface IDSServerMessagingIncomingContext : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSServerMessagingIncomingContext)
+@interface IDSServerMessagingMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSServerMessagingMessage)
+@interface IDSServerMessagingOptions : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSServerMessagingOptions)
+@interface IDSServerMessagingOutgoingContext : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSServerMessagingOutgoingContext)
+@interface IDSService : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSService)
+@interface IDSServiceAvailabilityController : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSServiceAvailabilityController)
+@interface IDSServicePseudonymChange : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSServicePseudonymChange)
+@interface IDSSession : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSession)
+@interface IDSSignInController : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSignInController)
+@interface IDSSignInServiceUserInfo : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSignInServiceUserInfo)
+@interface IDSSignInServiceUserStatus : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSignInServiceUserStatus)
+@interface IDSTransactionLogDataMessage : NSObject {
+	id _dataValue;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSTransactionLogDataMessage)
+@interface IDSTransactionLogDictionaryMessage : NSObject {
+	id _dictionaryValue;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSTransactionLogDictionaryMessage)
+@interface IDSTransactionLogMessage : NSObject {
+	id _accountUniqueID;
+	id _fromID;
+	id _loginID;
+	id _serviceName;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSTransactionLogMessage)
+@interface IDSTransactionLogSyncTask : NSObject {
+	id _batchProcessingBlock;
+	id _knownRecordIDsFromList;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSTransactionLogSyncTask)
+@interface IDSTransactionLogTask : NSObject {
+	id _completionBlock;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSTransactionLogTask)
+@interface IDSTransportLog : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSTransportLog)
+@interface IDSXPCActivityMonitorInterface : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSXPCActivityMonitorInterface)
+@interface IDSXPCBAASignerInterface : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSXPCBAASignerInterface)
+@interface IDSXPCConnection : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSXPCConnection)
+@interface IDSXPCConnectionRemoteObjectPromise : NSObject {
+	id _interface;
+	id _pendingInvocations;
+	id _queue;
+	id _target;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSXPCConnectionRemoteObjectPromise)
+@interface IDSXPCDaemonClientInterface : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSXPCDaemonClientInterface)
+@interface IDSXPCDaemonController : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSXPCDaemonController)
+@interface IDSXPCDaemonInterface : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSXPCDaemonInterface)
+@interface IDSXPCDiagnosticHandlingInterface : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSXPCDiagnosticHandlingInterface)
+@interface IDSXPCEventReportingInterface : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSXPCEventReportingInterface)
+@interface IDSXPCFeatureTogglerInterface : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSXPCFeatureTogglerInterface)
+@interface IDSXPCFirewallInterface : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSXPCFirewallInterface)
+@interface IDSXPCGroupSessionKeyValueDeliveryInterface : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSXPCGroupSessionKeyValueDeliveryInterface)
+@interface IDSXPCGroupSessionKeyValueDeliveryProviderInterface : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSXPCGroupSessionKeyValueDeliveryProviderInterface)
+@interface IDSXPCInternalTestingInterface : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSXPCInternalTestingInterface)
+@interface IDSXPCKeyTransparencyInterface : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSXPCKeyTransparencyInterface)
+@interface IDSXPCOffGridMessengerInterface : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSXPCOffGridMessengerInterface)
+@interface IDSXPCOffGridStateManagerInterface : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSXPCOffGridStateManagerInterface)
+@interface IDSXPCOpportunisticInterface : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSXPCOpportunisticInterface)
+@interface IDSXPCPairedDeviceManagerInterface : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSXPCPairedDeviceManagerInterface)
+@interface IDSXPCPairingInterface : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSXPCPairingInterface)
+@interface IDSXPCPhoneNumberCredentialVendorInterface : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSXPCPhoneNumberCredentialVendorInterface)
+@interface IDSXPCPinnedIdentityInterface : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSXPCPinnedIdentityInterface)
+@interface IDSXPCRegistrationInterface : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSXPCRegistrationInterface)
+@interface IDSXPCReunionSyncInterface : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSXPCReunionSyncInterface)
+@interface IDSXPCServerMessagingInterface : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSXPCServerMessagingInterface)
+@interface _IDSActivityMonitorXPCConnector : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_IDSActivityMonitorXPCConnector)
+@interface _IDSDataChannelLinkConnection : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_IDSDataChannelLinkConnection)
+@interface _IDSDataChannelLinkConnections : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_IDSDataChannelLinkConnections)
+@interface _IDSPasswordManager : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_IDSPasswordManager)
+@interface _IDSXPCCheckinManager : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_IDSXPCCheckinManager)
