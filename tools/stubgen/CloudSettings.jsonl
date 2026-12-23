@@ -1,0 +1,8 @@
+{"stubgen": 1, "name": "CloudSettings", "install_name": "/System/Library/PrivateFrameworks/CloudSettings.framework/Versions/A/CloudSettings", "out_dir": "src/private-frameworks/CloudSettings", "register": {"file": "src/private-frameworks/CMakeLists.txt", "line": "darling_add_unit(pfw-CloudSettings CloudSettings)"}, "kind": "framework", "parent": null, "framework_version": "A", "current_version": null, "compat_version": null, "ld_directives_dropped": 0, "probe": {}}
+["n", "_CloudSettingsVersionNumber"]
+["v", "_CloudSettingsVersionString"]
+["c", "CloudSettingsDispatchingMediator", "NSObject", []]
+["c", "CloudSettingsManager", "NSObject", []]
+["c", "CloudSettingsService", "NSObject", []]
+["c", "CloudSettingsServiceDelegate", "NSObject", []]
+["c", "CloudSettingsStore", "NSObject", []]
