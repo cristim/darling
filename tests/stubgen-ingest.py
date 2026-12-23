@@ -338,13 +338,16 @@ def main():
     for data in ("_FooGetterPublicKey", "_FooSettingPublicKey", "_FooStoragePublicKey", "_FooAddressPublicKey",
                  "_kFooDeletePublicKey", "_FooDeleteNotification", "_HMAddRoomRequestKey"):
         assert classify.classify(data, "Foo")[0] != "func", data
-    # no string pointer is in executable memory: k names are constants there, others functions
+    # no pointer is in executable memory: k and g names are constants there, others functions
     assert classify.apply_probe_kind("_kSynthSize", "string", False, "exec-mapped") == ("blob", True)
-    assert classify.apply_probe_kind("_SynthGetKey", "string", False, "exec-mapped") == ("func", True)
+    assert classify.apply_probe_kind("_gSynthToken", "ptr", False, "exec-mapped") == ("blob", True)
+    for name, kind in (("_SynthGetKey", "string"), ("_weak_kSynthKey", "string"), ("_kernelSynthKey", "string"),
+                       ("_get_synth_log", "ptr")):
+        assert classify.apply_probe_kind(name, kind, False, "exec-mapped") == ("func", True), name
     assert classify.apply_probe_kind("_kSynthSize", "string", False, "data-rw") == ("string", False)
-    # executable memory doubts a pointer name too: read-only data is mapped with the code
-    for kind, doubt in (("ptr", True), ("vnum", False), ("vstr", False), ("blob", False), ("func", False)):
-        assert classify.apply_probe_kind("_x", kind, False, "exec-mapped") == (kind, doubt), kind
+    # other kinds stay: read-only data is mapped with the code
+    for kind in ("vnum", "vstr", "blob", "func"):
+        assert classify.apply_probe_kind("_x", kind, False, "exec-mapped") == (kind, False), kind
     # a Swift name is what its mangling says, an async pointer record included
     for name in ("_$s5Synth1fyySiYaFTu", "_$S5Synth1fyySiYaFTu"):
         assert classify.apply_probe_kind(name, "ptr", False, "exec-mapped") == ("ptr", False), name
