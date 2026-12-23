@@ -292,3 +292,401 @@ STUBGEN_CLASS_IMPL(TRIPBBoolEnumDictionary)
 @end
 STUBGEN_CLASS_IMPL(TRIPBBoolFloatDictionary)
 @interface TRIPBBoolInt32Dictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBBoolInt32Dictionary)
+@interface TRIPBBoolInt64Dictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBBoolInt64Dictionary)
+@interface TRIPBBoolObjectDictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBBoolObjectDictionary)
+@interface TRIPBBoolUInt32Dictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBBoolUInt32Dictionary)
+@interface TRIPBBoolUInt64Dictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBBoolUInt64Dictionary)
+@interface TRIPBBoolValue : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBBoolValue)
+@interface TRIPBBytesValue : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBBytesValue)
+@interface TRIPBCodedInputStream : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBCodedInputStream)
+@interface TRIPBCodedOutputStream : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBCodedOutputStream)
+@interface TRIPBDescriptor : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBDescriptor)
+@interface TRIPBDescriptorProto : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBDescriptorProto)
+@interface TRIPBDescriptorProto_ExtensionRange : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBDescriptorProto_ExtensionRange)
+@interface TRIPBDescriptorProto_ReservedRange : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBDescriptorProto_ReservedRange)
+@interface TRIPBDescriptorRoot : TRIPBRootObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBDescriptorRoot)
+@interface TRIPBDoubleArray : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBDoubleArray)
+@interface TRIPBDoubleValue : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBDoubleValue)
+@interface TRIPBDuration : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBDuration)
+@interface TRIPBDurationRoot : TRIPBRootObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBDurationRoot)
+@interface TRIPBEmpty : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBEmpty)
+@interface TRIPBEmptyRoot : TRIPBRootObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBEmptyRoot)
+@interface TRIPBEnum : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBEnum)
+@interface TRIPBEnumArray : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBEnumArray)
+@interface TRIPBEnumDescriptor : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBEnumDescriptor)
+@interface TRIPBEnumDescriptorProto : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBEnumDescriptorProto)
+@interface TRIPBEnumDescriptorProto_EnumReservedRange : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBEnumDescriptorProto_EnumReservedRange)
+@interface TRIPBEnumOptions : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBEnumOptions)
+@interface TRIPBEnumValue : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBEnumValue)
+@interface TRIPBEnumValueDescriptorProto : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBEnumValueDescriptorProto)
+@interface TRIPBEnumValueOptions : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBEnumValueOptions)
+@interface TRIPBExtensionDescriptor : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBExtensionDescriptor)
+@interface TRIPBExtensionRangeOptions : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBExtensionRangeOptions)
+@interface TRIPBExtensionRegistry : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBExtensionRegistry)
+@interface TRIPBField : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBField)
+@interface TRIPBFieldDescriptor : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBFieldDescriptor)
+@interface TRIPBFieldDescriptorProto : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBFieldDescriptorProto)
+@interface TRIPBFieldMask : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBFieldMask)
+@interface TRIPBFieldMaskRoot : TRIPBRootObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBFieldMaskRoot)
+@interface TRIPBFieldOptions : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBFieldOptions)
+@interface TRIPBFileDescriptor : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBFileDescriptor)
+@interface TRIPBFileDescriptorProto : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBFileDescriptorProto)
+@interface TRIPBFileDescriptorSet : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBFileDescriptorSet)
+@interface TRIPBFileOptions : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBFileOptions)
+@interface TRIPBFloatArray : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBFloatArray)
+@interface TRIPBFloatValue : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBFloatValue)
+@interface TRIPBGeneratedCodeInfo : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBGeneratedCodeInfo)
+@interface TRIPBGeneratedCodeInfo_Annotation : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBGeneratedCodeInfo_Annotation)
+@interface TRIPBInt32Array : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBInt32Array)
+@interface TRIPBInt32BoolDictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBInt32BoolDictionary)
+@interface TRIPBInt32DoubleDictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBInt32DoubleDictionary)
+@interface TRIPBInt32EnumDictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBInt32EnumDictionary)
+@interface TRIPBInt32FloatDictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBInt32FloatDictionary)
+@interface TRIPBInt32Int32Dictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBInt32Int32Dictionary)
+@interface TRIPBInt32Int64Dictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBInt32Int64Dictionary)
+@interface TRIPBInt32ObjectDictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBInt32ObjectDictionary)
+@interface TRIPBInt32UInt32Dictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBInt32UInt32Dictionary)
+@interface TRIPBInt32UInt64Dictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBInt32UInt64Dictionary)
+@interface TRIPBInt32Value : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBInt32Value)
+@interface TRIPBInt64Array : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBInt64Array)
+@interface TRIPBInt64BoolDictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBInt64BoolDictionary)
+@interface TRIPBInt64DoubleDictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBInt64DoubleDictionary)
+@interface TRIPBInt64EnumDictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBInt64EnumDictionary)
+@interface TRIPBInt64FloatDictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBInt64FloatDictionary)
+@interface TRIPBInt64Int32Dictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBInt64Int32Dictionary)
+@interface TRIPBInt64Int64Dictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBInt64Int64Dictionary)
+@interface TRIPBInt64ObjectDictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBInt64ObjectDictionary)
+@interface TRIPBInt64UInt32Dictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBInt64UInt32Dictionary)
+@interface TRIPBInt64UInt64Dictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBInt64UInt64Dictionary)
+@interface TRIPBInt64Value : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBInt64Value)
+@interface TRIPBListValue : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBListValue)
+@interface TRIPBMessageOptions : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBMessageOptions)
+@interface TRIPBMethod : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBMethod)
+@interface TRIPBMethodDescriptorProto : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBMethodDescriptorProto)
+@interface TRIPBMethodOptions : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBMethodOptions)
+@interface TRIPBMixin : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBMixin)
+@interface TRIPBOneofDescriptor : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBOneofDescriptor)
+@interface TRIPBOneofDescriptorProto : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBOneofDescriptorProto)
+@interface TRIPBOneofOptions : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBOneofOptions)
+@interface TRIPBOption : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBOption)
+@interface TRIPBServiceDescriptorProto : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBServiceDescriptorProto)
+@interface TRIPBServiceOptions : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBServiceOptions)
+@interface TRIPBSourceCodeInfo : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBSourceCodeInfo)
+@interface TRIPBSourceCodeInfo_Location : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBSourceCodeInfo_Location)
+@interface TRIPBSourceContext : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBSourceContext)
+@interface TRIPBSourceContextRoot : TRIPBRootObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBSourceContextRoot)
+@interface TRIPBStringBoolDictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBStringBoolDictionary)
+@interface TRIPBStringDoubleDictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBStringDoubleDictionary)
+@interface TRIPBStringEnumDictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBStringEnumDictionary)
+@interface TRIPBStringFloatDictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBStringFloatDictionary)
+@interface TRIPBStringInt32Dictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBStringInt32Dictionary)
+@interface TRIPBStringInt64Dictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBStringInt64Dictionary)
+@interface TRIPBStringUInt32Dictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBStringUInt32Dictionary)
+@interface TRIPBStringUInt64Dictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBStringUInt64Dictionary)
+@interface TRIPBStringValue : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBStringValue)
+@interface TRIPBStruct : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBStruct)
+@interface TRIPBStructRoot : TRIPBRootObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBStructRoot)
+@interface TRIPBTimestamp : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBTimestamp)
+@interface TRIPBTimestampRoot : TRIPBRootObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBTimestampRoot)
+@interface TRIPBType : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBType)
+@interface TRIPBTypeRoot : TRIPBRootObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBTypeRoot)
+@interface TRIPBUInt32Array : NSObject {
+}
+@end
