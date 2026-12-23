@@ -146,6 +146,18 @@ def entry_slice(path, entry, targets):
     return None if have == SLICES else have.pop()
 
 
+def indirect_reexports(libs, committed):
+    """[install name, out_dir] of what the re-exported libraries re-export in turn. ld64 gets the direct ones by path
+    and opens these by install name, so the outer library has to say where they are."""
+    direct = [lib[0] for lib in libs]
+    todo = list(direct)
+    for install in todo:
+        if install not in committed:
+            raise Fail("no committed json installs %s" % install)
+        todo += [lib[0] for lib in committed[install].get("reexport_libs", []) if lib[0] not in todo]
+    return [[install, committed[install]["out_dir"]] for install in sorted(todo[len(direct):])]
+
+
 def reexport_libs(tbd_path, docs, json_dir):
     """[install name, CMake target, out_dir] of each library that the first document re-exports. The other documents
     of the file describe re-exported libraries (direct or not), which have their own json: nothing of them is emitted."""
@@ -173,13 +185,16 @@ def reexport_libs(tbd_path, docs, json_dir):
             if lib not in committed:
                 raise Fail("%s: no committed json installs %s; ingest it first" % (tbd_path, lib))
             out.append([lib, target_name(committed[lib]), committed[lib]["out_dir"]])
-    return out
+    return out, indirect_reexports(out, committed)
 
 
 def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
     docs = tbd.parse(open(tbd_path).read())
-    if not docs:
-        raise Fail("%s: no document" % tbd_path)
+    if not docs or not all(isinstance(d, dict) for d in docs):
+        raise Fail("%s: an empty document, or none" % tbd_path)
+    own = os.path.basename(tbd_path).removesuffix(".tbd")
+    if os.path.basename(str(docs[0].get("install-name"))).removesuffix(".dylib") != own:
+        raise Fail("%s: the first document installs %s, not %s" % (tbd_path, docs[0].get("install-name"), own))
     for d in docs:
         if d.get("tbd-version") != "4":
             raise Fail("%s: tbd-version %s, only 4 is read" % (tbd_path, d.get("tbd-version")))
@@ -187,7 +202,7 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
     unknown = set(doc) - TOP_KEYS
     if unknown:
         raise Fail("%s: unhandled top-level keys %s" % (tbd_path, sorted(unknown)))
-    reexports = reexport_libs(tbd_path, docs, json_dir)
+    reexports, indirect = reexport_libs(tbd_path, docs, json_dir)
 
     install = doc["install-name"]
     m, d = FRAMEWORK_RE.match(install), DYLIB_RE.match(install)
@@ -339,6 +354,7 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
         "stubgen": 1, "name": name, "install_name": install, "out_dir": out_dir, "register": reg, **info,
         "current_version": doc.get("current-version"), "compat_version": doc.get("compatibility-version"),
         "ld_directives_dropped": ld_dropped, **({"reexport_libs": reexports} if reexports else {}),
+        **({"reexport_indirect": indirect} if indirect else {}),
         **({"weak_cxx_dropped": len(weak_cxx)} if weak_cxx else {}), "weak_cxx": sorted(weak_cxx),
         "functions": sorted(kinds["func"]), "pointers": sorted(kinds["ptr"]), "strings": sorted(kinds["string"]),
         "version_numbers": sorted(kinds["vnum"]), "version_strings": sorted(kinds["vstr"]),
@@ -398,6 +414,11 @@ def load_json(path):
     j = parse(1, lines[0])
     if not isinstance(j, dict) or "name" not in j:
         raise Fail("%s:1: not a stubgen header" % path)
+    for key, fields in (("reexport_libs", 3), ("reexport_indirect", 2)):
+        rows = j.get(key, [])
+        if not (isinstance(rows, list) and all(isinstance(r, list) and len(r) == fields
+                                               and all(isinstance(s, str) for s in r) for r in rows)):
+            raise Fail("%s:1: %s is not a list of %d strings each" % (path, key, fields))
     by_tag = {tag: (key, form) for tag, key, form in LINES}
     j.update({key: [] for _, key, _ in LINES}, values={})
     for n, line in enumerate(lines[1:], 2):
@@ -493,17 +514,8 @@ def guard(j, root, json_dir, allow_unpopulated):
         raise Fail("; ".join(problems))
 
 
-def line_number(root, rel, line):
-    lines = [l.strip() for l in open(os.path.join(root, rel)).read().splitlines()]
-    return lines.index(line) if line in lines else None
-
-
-def configure_order(root, reg):
-    """Sorts registrations as CMake configures them: src/CMakeLists.txt adds private-frameworks part of the way down."""
-    n = line_number(root, reg["file"], reg["line"])
-    if n is None or reg["file"] != "src/private-frameworks/CMakeLists.txt":
-        return None if n is None else (n,)
-    return (line_number(root, "src/CMakeLists.txt", "add_subdirectory(private-frameworks)"), n)
+def registered(root, reg):
+    return reg["line"] in [l.strip() for l in open(os.path.join(root, reg["file"])).read().splitlines()]
 
 
 def check(root, json_dir):
@@ -517,7 +529,7 @@ def check(root, json_dir):
             continue
         reg = j["register"]
         # a framework lands in several commits (json chunks, sources, registration last); its line makes it checked
-        if line_number(root, reg["file"], reg["line"]) is None:
+        if not registered(root, reg):
             # CMakeLists.txt is written last: once it exists the framework must be registered
             if os.path.exists(os.path.join(root, j["out_dir"], "CMakeLists.txt")):
                 problems.append("%s has %s/CMakeLists.txt but %s lacks '%s'" % (j["name"], j["out_dir"], reg["file"], reg["line"]))
@@ -528,11 +540,11 @@ def check(root, json_dir):
             dep = committed.get(lib)
             if not dep or [target_name(dep), dep["out_dir"]] != [target, out_dir]:
                 problems.append("%s: no committed json installs %s as %s in %s" % (j["name"], lib, target, out_dir))
-                continue
-            there = configure_order(root, dep["register"])
-            if there is None or there > configure_order(root, reg):
-                problems.append("%s: %s must be registered before it" % (j["name"], dep["name"]))
+            elif not registered(root, dep["register"]):
+                problems.append("%s: %s is not registered" % (j["name"], dep["name"]))
         try:
+            if j.get("reexport_indirect", []) != indirect_reexports(j.get("reexport_libs", []), committed):
+                problems.append("%s: reexport_indirect differs from the committed jsonl (ingest it again)" % j["name"])
             files = generate(j)
         except Fail as e:
             problems.append(str(e))

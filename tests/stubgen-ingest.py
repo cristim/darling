@@ -42,7 +42,8 @@ LIBS = "# columns: library\tpath\tstate\tnames\n"
 
 def tbd_ingest(extra="", kinds=None, libs="Synth.dylib\t/x\tcomplete\t9\n", text=TBD):
     with tempfile.TemporaryDirectory() as d:
-        path = os.path.join(d, "Synth.tbd")
+        stem = re.search(r"install-name:\s*'?([^'\n]+)", text)[1].rsplit("/", 1)[1].removesuffix(".dylib")
+        path = os.path.join(d, stem + ".tbd")
         open(path, "w").write(text % extra if "%s" in text else text)
         if kinds:
             open(os.path.join(d, "k.tsv"), "w").write(kinds)
@@ -117,6 +118,30 @@ def reexport_case():
         assert "\nreexport(Synth Inner ${CMAKE_CURRENT_BINARY_DIR}/../../libInner/libInner.dylib)\n" in cmake, cmake
         refused("has no document", outer)
         refused("nothing re-exports the document of /usr/lib/libInner.dylib", (TBD % "") + inner)
+        refused("no install-name of its own", outer + inner + inner)
+        refused("on one architecture", outer.replace("%s\n    libraries" % both, "targets: [ arm64-macos ]\n    libraries")
+                + inner)
+        refused("an empty document", outer + inner + "---\n")
+        refused("not Synth", inner)
+        # a library re-exported in turn needs its path on the outer link, the direct one does not
+        mid = outer.replace("Synth.framework/Versions/A/Synth", "Mid.framework/Versions/A/Mid")
+        dep = stubgen.dump_json(ingest("Mid", mid + inner))
+        open(os.path.join(d, "Mid.jsonl"), "w").write(dep)
+        pfw = "/System/Library/PrivateFrameworks/Mid.framework/Versions/A/Mid"
+        top = outer.replace("/usr/lib/libInner.dylib ]", "%s ]" % pfw)
+        text = top + mid.split("...\n")[0] + inner
+        j = ingest("Synth", text)
+        assert j["reexport_indirect"] == [["/usr/lib/libInner.dylib", "src/libInner"]], j
+        cmake = emit.generate(j)["src/private-frameworks/Synth/CMakeLists.txt"]
+        assert cmake.count("-dylib_file") == 1 and ('set_property(TARGET Synth APPEND_STRING PROPERTY LINK_FLAGS " -Wl,'
+            '-dylib_file,/usr/lib/libInner.dylib:${CMAKE_BINARY_DIR}/src/libInner/libInner.dylib")\n') in cmake, cmake
+        os.remove(os.path.join(d, "libInner.jsonl"))
+        try:
+            ingest("Synth", text)
+        except Fail as e:
+            assert "no committed json installs /usr/lib/libInner.dylib" in str(e), e
+        else:
+            raise AssertionError("no failure for a missing indirect json")
 
 
 def main():
@@ -236,6 +261,16 @@ def main():
     assert j["thread_locals"] == ["_tls"] and "_tls" not in j["functions"] and '["t", "_tls"]' in stubgen.dump_json(j), j
     assert '__thread void *stub_t0000 __asm__("_tls") = NULL;' in emit.generate(j)["src/private-frameworks/Synth/src/Data.c"]
     assert '"tls",' in emit.presence_source(j)
+    armonly = "  - targets: [ arm64-macos ]\n    %s\n"
+    j = tbd_ingest(extra=armonly % "thread-local-symbols: [ _tls ]")
+    assert ["_tls", "arm64"] in j["arch_only"], j
+    fails("limited differently", extra=armonly % "objc-eh-types: [ Foo ]")
+    try:
+        emit.generate(dict(tbd_ingest(), classes=[], eh_types=["Foo"]))
+    except Fail as e:
+        assert "names no class" in str(e), e
+    else:
+        raise AssertionError("no failure for an EH type without classes")
     j = tbd_ingest(extra="    objc-eh-types: [ Foo ]\n")
     m = emit.generate(j)["src/private-frameworks/Synth/src/Classes.m"]
     assert j["eh_types"] == ["Foo"] and "__attribute__((objc_exception))\n@interface Foo :" in m, m
@@ -468,6 +503,19 @@ def check_nested():
         open(os.path.join(d, "libSynth.jsonl"), "w").write(stubgen.dump_json(plain))
         stubgen.pick_target(plain, d, d)
         assert "target" not in plain and "PREFIX" not in emit.generate(plain)["src/libSynth/CMakeLists.txt"], plain
+        # a committed target stays when the hand-written one is gone, and ingest is what picks it
+        open(os.path.join(d, "libSynth.jsonl"), "w").write(stubgen.dump_json(j))
+        os.remove(os.path.join(d, "src", "other", "CMakeLists.txt"))
+        stubgen.pick_target(plain, d, d)
+        assert plain["target"] == "libSynth", plain
+        os.remove(os.path.join(d, "libSynth.jsonl"))
+        open(os.path.join(d, "src", "other", "CMakeLists.txt"), "w").write("add_framework(Synth)\n")
+        path = os.path.join(d, "libSynth.tbd")
+        open(path, "w").write(TBD.replace(default, "/usr/lib/libSynth.dylib") % "")
+        r = subprocess.run([sys.executable, "-I", tool, "ingest", "--tbd", path, "--root", d, "--json-dir", d],
+                           capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr
+        assert stubgen.load_json(os.path.join(d, "libSynth.jsonl"))["target"] == "libSynth"
     for install, line in ((pfw + "P.framework/Frameworks/Synth.framework/Versions/A/Synth",
                            'PARENT_DIR "%sP.framework/Frameworks"' % pfw),
                           (pfw + "P.framework/Versions/A/Frameworks/Synth.framework/Versions/A/Synth", 'PARENT "P"')):
