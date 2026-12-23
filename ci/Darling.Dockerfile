@@ -69,6 +69,7 @@ RUN apt-get update && apt-get install -y \
     libc++abi-dev \
     libcap2-bin \
     python3 \
+    python3-yaml \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /src/darling
