@@ -36,6 +36,9 @@
 // QUIRK: the string of the domain is "CSIdentityErrorDomain".
 const CFStringRef kCSIdentityErrorDomain = CFSTR("CSIdentityErrorDomain");
 
+// the comparison method without a public name
+static const CSIdentityQueryStringComparisonMethod comparisonContains = 3;
+
 struct __CSIdentityAuthority {
 	CFRuntimeBase base;
 };
@@ -56,6 +59,7 @@ struct __CSIdentityQuery {
 	CFStringRef name; // NULL for a query by POSIX ID
 	CSIdentityQueryStringComparisonMethod method;
 	id_t posixID;
+	Boolean includeHidden;
 	CFArrayRef results; // NULL until the query has been executed
 };
 
@@ -126,6 +130,7 @@ static CSIdentityQueryRef createQuery(CFAllocatorRef allocator, CSIdentityClass 
 	query->name = NULL;
 	query->method = 0;
 	query->posixID = 0;
+	query->includeHidden = false;
 	query->results = NULL;
 	return query;
 }
@@ -152,17 +157,37 @@ static Boolean nameMatches(CSIdentityQueryRef query, CFStringRef value)
 {
 	// QUIRK: short names match without regard to case (tests: "ROOT", "ROO").
 	// GUESS: group names do too.
+	// QUIRK: method 3, which has no public name, finds the short names that
+	// contain the text, without regard to case (test: "method 3").
+	CFStringCompareFlags options = kCFCompareCaseInsensitive;
+
+	if (query->method == kCSIdentityQueryStringEquals)
+		return CFStringCompare(value, query->name, options) == kCFCompareEqualTo;
 	if (query->method == kCSIdentityQueryStringBeginsWith)
-		return CFStringFindWithOptions(value, query->name, CFRangeMake(0, CFStringGetLength(value)),
-			kCFCompareAnchored | kCFCompareCaseInsensitive, NULL);
-	return CFStringCompare(value, query->name, kCFCompareCaseInsensitive) == kCFCompareEqualTo;
+		options |= kCFCompareAnchored;
+	return CFStringFindWithOptions(value, query->name, CFRangeMake(0, CFStringGetLength(value)), options, NULL);
 }
 
-// Adds the record unless it is there already, or "filter" is set and its name
-// does not match. A non UTF-8 name is left out.
+// QUIRK: a query without the flag that includes hidden identities finds no user
+// with an ID of -2 or up to 500, and no group below that except admin (80) (test:
+// the flags 0 rows). GUESS: -1 too, users with IDs 264 to 498 and groups with IDs 251 to 499.
+static Boolean isHidden(CSIdentityClass identityClass, id_t posixID)
+{
+	if (posixID >= (id_t) -2)
+		return true;
+	if (identityClass == kCSIdentityClassGroup)
+		return posixID < 500 && posixID != 80;
+	return posixID <= 500;
+}
+
+// Adds the record unless it is hidden and not asked for, is there already, or
+// "filter" is set and its name does not match. A non UTF-8 name is left out.
 static void appendRecord(CSIdentityQueryRef query, CFMutableArrayRef results, const char *name,
 	const char *fullName, id_t posixID, gid_t primaryGroup, Boolean filter)
 {
+	if (!query->includeHidden && isHidden(query->identityClass, posixID))
+		return;
+
 	CFAllocatorRef allocator = CFGetAllocator(query);
 	struct __CSIdentity *identity = (struct __CSIdentity *) _CFRuntimeCreateInstance(allocator,
 		identityTypeID, sizeof(struct __CSIdentity) - sizeof(CFRuntimeBase), NULL);
@@ -269,11 +294,13 @@ Boolean CSIdentityQueryExecute(CSIdentityQueryRef query, CSIdentityQueryFlags fl
 		CFMutableArrayRef results = CFArrayCreateMutable(CFGetAllocator(query), 0, &kCFTypeArrayCallBacks);
 		int err = ENOMEM;
 
+		if (flags & kCSIdentityQueryIncludeHiddenIdentities)
+			query->includeHidden = true;
 		if (results != NULL) {
 			err = 0;
 			if ((query->identityClass == kCSIdentityClassUser || query->identityClass == kCSIdentityClassGroup)
-				&& (query->name == NULL || query->method == kCSIdentityQueryStringEquals
-					|| query->method == kCSIdentityQueryStringBeginsWith))
+				&& (query->name == NULL || (query->method >= kCSIdentityQueryStringEquals
+					&& query->method <= comparisonContains)))
 				err = query->name ? searchByName(query, results) : lookUpRecord(query, results, NULL);
 		}
 		if (err == 0) {
