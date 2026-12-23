@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Darling Developers
+
+#include <darling-stubs.h>
+
+DARLING_STUB_FUNCTION(stub_f0000, "_IOSurfaceAcceleratorAbortCaptures", "")
+DARLING_STUB_FUNCTION(stub_f0001, "_IOSurfaceAcceleratorAbortTransfers", "")
+DARLING_STUB_FUNCTION(stub_f0002, "_IOSurfaceAcceleratorBlitSurface", "")
+DARLING_STUB_FUNCTION(stub_f0003, "_IOSurfaceAcceleratorBlitSurfaceWithSwap", "")
+DARLING_STUB_FUNCTION(stub_f0004, "_IOSurfaceAcceleratorCaptureSurface", "")
+DARLING_STUB_FUNCTION(stub_f0005, "_IOSurfaceAcceleratorConditionalTransferSurfaceWithSwap", "")
+DARLING_STUB_FUNCTION(stub_f0006, "_IOSurfaceAcceleratorCreate", "")
+DARLING_STUB_FUNCTION(stub_f0007, "_IOSurfaceAcceleratorGetDiag", "")
+DARLING_STUB_FUNCTION(stub_f0008, "_IOSurfaceAcceleratorGetFrameworkInfo", "")
+DARLING_STUB_FUNCTION(stub_f0009, "_IOSurfaceAcceleratorGetHistogram", "")
+DARLING_STUB_FUNCTION(stub_f0010, "_IOSurfaceAcceleratorGetID", "")
+DARLING_STUB_FUNCTION(stub_f0011, "_IOSurfaceAcceleratorGetRunLoopSource", "")
+DARLING_STUB_FUNCTION(stub_f0012, "_IOSurfaceAcceleratorGetServiceObject", "")
+DARLING_STUB_FUNCTION(stub_f0013, "_IOSurfaceAcceleratorGetTransformEstimation", "")
+DARLING_STUB_FUNCTION(stub_f0014, "_IOSurfaceAcceleratorGetTypeID", "")
+DARLING_STUB_FUNCTION(stub_f0015, "_IOSurfaceAcceleratorKernelTests", "")
+DARLING_STUB_FUNCTION(stub_f0016, "_IOSurfaceAcceleratorParavirtProcessGuestData", "")
+DARLING_STUB_FUNCTION(stub_f0017, "_IOSurfaceAcceleratorSetCustomFilter", "")
+DARLING_STUB_FUNCTION(stub_f0018, "_IOSurfaceAcceleratorSetFilterCoefficients", "")
+DARLING_STUB_FUNCTION(stub_f0019, "_IOSurfaceAcceleratorTransferSurface", "")
+DARLING_STUB_FUNCTION(stub_f0020, "_IOSurfaceAcceleratorTransferSurfaceWithSwap", "")
+DARLING_STUB_FUNCTION(stub_f0021, "_IOSurfaceAcceleratorTransformSurface", "")
+DARLING_STUB_FUNCTION(stub_f0022, "_prepareCustomFilter", "")
+DARLING_STUB_FUNCTION(stub_f0023, "_prepareTransformBuffersAndOptions", "")
+DARLING_STUB_FUNCTION(stub_f0024, "_prepareTransformRectangles", "")
