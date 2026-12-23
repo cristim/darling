@@ -12,6 +12,31 @@
 #include <math.h>
 // not in Darling yet; the groups that need them are left out
 #define vImageHorizontalShear_Planar16S(...) 1
+#define vImageAffineWarpCG_ARGB16S(...) 1
+#define vImageAffineWarpCG_ARGB16U(...) 1
+#define vImageAffineWarpCG_ARGB8888(...) 1
+#define vImageAffineWarpCG_ARGBFFFF(...) 1
+#define vImageAffineWarpCG_Planar8(...) 1
+#define vImageAffineWarpCG_PlanarF(...) 1
+#define vImageAffineWarpD_ARGB16F(...) 1
+#define vImageAffineWarpD_ARGB16S(...) 1
+#define vImageAffineWarpD_ARGB16U(...) 1
+#define vImageAffineWarpD_ARGB8888(...) 1
+#define vImageAffineWarpD_ARGBFFFF(...) 1
+#define vImageAffineWarpD_CbCr16F(...) 1
+#define vImageAffineWarpD_Planar16F(...) 1
+#define vImageAffineWarpD_Planar8(...) 1
+#define vImageAffineWarpD_PlanarF(...) 1
+#define vImageAffineWarp_ARGB16F(...) 1
+#define vImageAffineWarp_ARGB16S(...) 1
+#define vImageAffineWarp_ARGB16U(...) 1
+#define vImageAffineWarp_ARGB8888(...) 1
+#define vImageAffineWarp_ARGBFFFF(...) 1
+#define vImageAffineWarp_CbCr16F(...) 1
+#define vImageAffineWarp_Planar16F(...) 1
+#define vImageAffineWarp_Planar8(...) 1
+#define vImageAffineWarp_PlanarF(...) 1
+typedef struct { float a, b, c, d, tx, ty; } vImage_AffineTransform;
 #define vImageHorizontalShear_Planar8(...) 1
 #define vImageHorizontalShear_PlanarF(...) 1
 #include <stdint.h>
