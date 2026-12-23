@@ -1214,6 +1214,15 @@ VIMAGE_PF vImage_Error vImageConvert_Planar16Q12toRGB16F(const vImage_Buffer *re
 VIMAGE_PF vImage_Error vImageConvert_Planar16Q12toARGB8888(const vImage_Buffer *alpha, const vImage_Buffer *red, const vImage_Buffer *green, const vImage_Buffer *blue, const vImage_Buffer *dest, vImage_Flags flags);
 VIMAGE_PF vImage_Error vImageConvert_Planar16Q12toARGB16F(const vImage_Buffer *alpha, const vImage_Buffer *red, const vImage_Buffer *green, const vImage_Buffer *blue, const vImage_Buffer *dest, vImage_Flags flags);
 
+// ---- Convolution of 16-bit float ARGB images
+VIMAGE_PF vImage_Error vImageConvolve_ARGB16F(const vImage_Buffer *src, const vImage_Buffer *dest, void *tempBuffer,
+    vImagePixelCount srcOffsetToROI_X, vImagePixelCount srcOffsetToROI_Y, const float *kernel, uint32_t kernel_height,
+    uint32_t kernel_width, const Pixel_ARGB_16F backgroundColor, vImage_Flags flags);
+VIMAGE_PF vImage_Error vImageConvolveWithBias_ARGB16F(const vImage_Buffer *src, const vImage_Buffer *dest,
+    void *tempBuffer, vImagePixelCount srcOffsetToROI_X, vImagePixelCount srcOffsetToROI_Y, const float *kernel,
+    uint32_t kernel_height, uint32_t kernel_width, float bias, const Pixel_ARGB_16F backgroundColor,
+    vImage_Flags flags);
+
 #ifdef __cplusplus
 }
 #endif
