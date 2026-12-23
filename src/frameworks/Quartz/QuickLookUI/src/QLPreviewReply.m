@@ -66,7 +66,7 @@
         _block = [block copy];
         // probe: P1 (darling-swift overlays/QuickLookUI/PROBES.md). UTF-8 and the empty title are documented; the empty
         // attachments are a GUESS.
-        _stringEncoding = NSUTF8StringEncoding;
+        _stringEncoding = NSUTF16StringEncoding;
         _attachments = [@{} retain];
         _title = [@"" retain];
     }
