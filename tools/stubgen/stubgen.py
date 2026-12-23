@@ -255,10 +255,16 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
     weak_cxx = set()
     part_slices = set()  # (class, the slice of the entry that lists one of its ivars or its EH type)
     listed = {"missing": [], "no-region": [], "not-judged": []}
+    skipped = 0
     for section in ("exports", "reexports"):
         for entry in doc.get(section, []):
             if set(entry) - ENTRY_KEYS:
                 raise Fail("%s: unhandled %s keys %s" % (tbd_path, section, sorted(set(entry) - ENTRY_KEYS)))
+            # a macOS process cannot use the names of an entry that only other platforms, such as Mac Catalyst, have
+            mac_entry, mac_doc = (any(t.endswith("-macos") for t in x["targets"]) for x in (entry, doc))
+            if mac_doc and not mac_entry:
+                skipped += sum(len(names) for key, names in entry.items() if key != "targets")
+                continue
             only = entry_slice(tbd_path, entry, doc["targets"])
             # a client reads these through a TLV descriptor, so the name alone decides: no name rule or value applies
             for sym in entry.get("thread-local-symbols", []):
@@ -317,6 +323,8 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
                 part_slices.add((c, only))
             eh_types += entry.get("objc-eh-types", [])
             part_slices.update((c, only) for c in entry.get("objc-eh-types", []))
+    if skipped:
+        print("stubgen: %s: %d names skipped, which no macos target has" % (name, skipped), file=sys.stderr)
     # a guard names the variable it guards, which the client writes to when it initializes it
     for var in ["__Z" + s[len("__ZGV"):] for s in kinds["blob"] if s.startswith("__ZGV")]:
         if var in kinds["func"]:

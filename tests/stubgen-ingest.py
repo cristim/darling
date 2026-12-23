@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Darling Developers
 """stubgen ingest: .tbd reading, symbol kinds, the G-17 kinds TSV and what must fail loudly. Exit 77 without PyYAML."""
+import contextlib
+import io
 import json
 import os
 import re
@@ -520,6 +522,7 @@ def main():
     check_arch()
     check_nested()
     check_folders()
+    check_catalyst()
     print("PASS")
 
 
@@ -564,6 +567,23 @@ def check_folders():
         # a framework installs nothing under /usr/lib/swift, but still takes the target name
         assert hits(swift, "FRAMEWORK") == ("libswiftSynth", "")
         assert "framework Synth already built" in hits(public, "FRAMEWORK")[1]
+
+
+def check_catalyst():
+    """An entry without a macos target is skipped and reported; one that also has macOS is kept."""
+    doc = TBD.replace("arm64-macos ]\ninstall", "arm64-macos, arm64-maccatalyst ]\ninstall") % ""
+    extra = ("  - targets:         [ %s ]\n    symbols:         [ _catalystFunction, _kCatalystKey ]\n"
+             "    objc-classes:    [ Catalyst ]\n...\n")
+    said = io.StringIO()
+    with contextlib.redirect_stderr(said):
+        j = tbd_ingest(text=doc.replace("...\n", extra % "arm64-maccatalyst"))
+    assert said.getvalue() == "stubgen: Synth: 3 names skipped, which no macos target has\n", said.getvalue()
+    assert j == tbd_ingest(text=doc), j
+    said = io.StringIO()
+    with contextlib.redirect_stderr(said):
+        j = tbd_ingest(text=doc.replace("...\n", extra % "x86_64-macos, arm64-macos, arm64-maccatalyst"))
+    assert "_catalystFunction" in j["functions"] and "_kCatalystKey" in j["strings"] and not said.getvalue(), j
+    assert "Catalyst" in [c["name"] for c in j["classes"]], j
 
 
 def check_nested():
@@ -949,7 +969,6 @@ def check_arch():
     for old, new, why in (
             (ARM, targets("arm64e"), "limited to targets"),
             (ARM, targets("arm64"), "limited to targets"),
-            (ARM, "[ arm64-maccatalyst, arm64e-maccatalyst ]", "limited to targets"),
             (ARM, "[ arm64-macos, arm64e-macos, arm64-ios ]", "limited to targets"),
             ("[ ArmOnly ]", "[ ArmOnly ]\n    objc-ivars: [ Base.x ]", "ivars limited differently from their class"),
             ("[ Base ]", "[ Base ]\n    objc-ivars: [ ArmOnly.x ]", "ivars limited differently from their class"),
