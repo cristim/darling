@@ -117,7 +117,7 @@ STUBGEN_CLASS_IMPL(IMMultiQueue)
 }
 @end
 STUBGEN_CLASS_IMPL(IMNetworkAvailability)
-@interface IMNetworkConnectionMonitor : NSObject {
+@interface IMNetworkConnectionMonitor : IMConnectionMonitor {
 }
 @end
 STUBGEN_CLASS_IMPL(IMNetworkConnectionMonitor)
@@ -175,7 +175,7 @@ STUBGEN_CLASS_IMPL(IMRemoteURLConnection)
 }
 @end
 STUBGEN_CLASS_IMPL(IMRemoteURLConnectionMockScheduler)
-@interface IMScheduledUpdater : NSObject {
+@interface IMScheduledUpdater : IMManualUpdater {
 	id _holdingUpdatesKeys;
 }
 @end
