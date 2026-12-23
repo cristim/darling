@@ -2200,3 +2200,401 @@ STUBGEN_CLASS_IMPL(IDSSessionStartedMetric)
 }
 @end
 STUBGEN_CLASS_IMPL(IDSSigningKeyDiversifier)
+@interface IDSSigningOptions : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSigningOptions)
+@interface IDSSimulatorProxyGroupSessionConnectionParameters : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSimulatorProxyGroupSessionConnectionParameters)
+@interface IDSSockAddrWrapper : NSObject {
+	id _sa;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSockAddrWrapper)
+@interface IDSSocketPairAcceptChat : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairAcceptChat)
+@interface IDSSocketPairAckMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairAckMessage)
+@interface IDSSocketPairAppAckMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairAppAckMessage)
+@interface IDSSocketPairAttachmentMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairAttachmentMessage)
+@interface IDSSocketPairDataMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairDataMessage)
+@interface IDSSocketPairDeleteSyncMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairDeleteSyncMessage)
+@interface IDSSocketPairDeliveredQuietlyMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairDeliveredQuietlyMessage)
+@interface IDSSocketPairDeliveryReceipt : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairDeliveryReceipt)
+@interface IDSSocketPairDictionaryMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairDictionaryMessage)
+@interface IDSSocketPairEditMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairEditMessage)
+@interface IDSSocketPairEncryptedMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairEncryptedMessage)
+@interface IDSSocketPairErrorMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairErrorMessage)
+@interface IDSSocketPairExpiredAckMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairExpiredAckMessage)
+@interface IDSSocketPairFragmentedMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairFragmentedMessage)
+@interface IDSSocketPairGenericCommandMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairGenericCommandMessage)
+@interface IDSSocketPairGenericGroupMessageCommand : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairGenericGroupMessageCommand)
+@interface IDSSocketPairHandshake : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairHandshake)
+@interface IDSSocketPairJunkChat : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairJunkChat)
+@interface IDSSocketPairKeepAliveMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairKeepAliveMessage)
+@interface IDSSocketPairLocationShareOfferCommand : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairLocationShareOfferCommand)
+@interface IDSSocketPairMarkAsReviewed : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairMarkAsReviewed)
+@interface IDSSocketPairMarkAsUnreadMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairMarkAsUnreadMessage)
+@interface IDSSocketPairMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairMessage)
+@interface IDSSocketPairNotifyRecipientMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairNotifyRecipientMessage)
+@interface IDSSocketPairOTREncryptedMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairOTREncryptedMessage)
+@interface IDSSocketPairOTRMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairOTRMessage)
+@interface IDSSocketPairPlayedReceipt : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairPlayedReceipt)
+@interface IDSSocketPairPriorityMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairPriorityMessage)
+@interface IDSSocketPairProtobufMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairProtobufMessage)
+@interface IDSSocketPairProxyIncomingNiceMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairProxyIncomingNiceMessage)
+@interface IDSSocketPairProxyOutgoingNiceMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairProxyOutgoingNiceMessage)
+@interface IDSSocketPairReadReceipt : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairReadReceipt)
+@interface IDSSocketPairRecoverJunkMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairRecoverJunkMessage)
+@interface IDSSocketPairRecoverSyncMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairRecoverSyncMessage)
+@interface IDSSocketPairReflectedDeliveryReceipt : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairReflectedDeliveryReceipt)
+@interface IDSSocketPairResourceTransferMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairResourceTransferMessage)
+@interface IDSSocketPairResourceTransferReceiver : NSObject {
+	id _compressed;
+	id _done;
+	id _expectsPeerResponse;
+	id _expiryDate;
+	id _fileDescriptor;
+	id _isResuming;
+	id _messageUUID;
+	id _metadata;
+	id _peerResponseIdentifier;
+	id _resourcePath;
+	id _resumeResourceTransfers;
+	id _sequenceNumber;
+	id _streamID;
+	id _totalBytesExpected;
+	id _totalBytesReceived;
+	id _wantsAppAck;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairResourceTransferReceiver)
+@interface IDSSocketPairResourceTransferSender : NSObject {
+	id _compressPayload;
+	id _compressed;
+	id _didWakeHint;
+	id _done;
+	id _expectsPeerResponse;
+	id _expiryDate;
+	id _fileDescriptor;
+	id _maxChunkSize;
+	id _messageUUID;
+	id _metadata;
+	id _nextByte;
+	id _peerResponseIdentifier;
+	id _resourceAttributes;
+	id _resourcePath;
+	id _resumeResourceTransfers;
+	id _sentFirstMessage;
+	id _sequenceNumber;
+	id _streamID;
+	id _totalBytes;
+	id _wantsAppAck;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairResourceTransferSender)
+@interface IDSSocketPairRetractMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairRetractMessage)
+@interface IDSSocketPairSMSDeliveryReceipt : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairSMSDeliveryReceipt)
+@interface IDSSocketPairSMSDownloadOutgoing : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairSMSDownloadOutgoing)
+@interface IDSSocketPairSMSFailure : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairSMSFailure)
+@interface IDSSocketPairSMSFilteringSettingsMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairSMSFilteringSettingsMessage)
+@interface IDSSocketPairSMSOutgoing : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairSMSOutgoing)
+@interface IDSSocketPairSMSReadReceipt : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairSMSReadReceipt)
+@interface IDSSocketPairSMSTextDownloadMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairSMSTextDownloadMessage)
+@interface IDSSocketPairSMSTextMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairSMSTextMessage)
+@interface IDSSocketPairSavedReceipt : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairSavedReceipt)
+@interface IDSSocketPairScheduledMessageUpdate : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairScheduledMessageUpdate)
+@interface IDSSocketPairServiceMapMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairServiceMapMessage)
+@interface IDSSocketPairSessionAcceptMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairSessionAcceptMessage)
+@interface IDSSocketPairSessionCancelMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairSessionCancelMessage)
+@interface IDSSocketPairSessionDeclineMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairSessionDeclineMessage)
+@interface IDSSocketPairSessionEndMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairSessionEndMessage)
+@interface IDSSocketPairSessionInvitationMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairSessionInvitationMessage)
+@interface IDSSocketPairSessionMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairSessionMessage)
+@interface IDSSocketPairSessionReinitiateMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairSessionReinitiateMessage)
+@interface IDSSocketPairSyndicationAction : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairSyndicationAction)
+@interface IDSSocketPairTextMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairTextMessage)
+@interface IDSSocketPairTranscriptBackground : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSocketPairTranscriptBackground)
+@interface IDSStallDetector : NSObject {
+	id _byteMovementDelayThreshold;
+	id _bytesHistory;
+	id _bytesTimestamps;
+	id _consumeDelayThreshold;
+	id _lock;
+	id _stallDetectedBlock;
+	id _stallWarningBlock;
+	id _verboseLogging;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSStallDetector)
+@interface IDSStunCandidate : NSObject {
+	id _active;
+	id _address;
+	id _allocbindDataBlob;
+	id _extIPDetectionStartTime;
+	id _external;
+	id _index;
+	id _mtu;
+	id _prefix;
+	id _priority;
+	id _radioAccessTechnology;
+	id _transport;
+	id _type;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSStunCandidate)
+@interface IDSStunCandidatePair : NSObject {
+	id _URIToParticipantIDs;
+	id _allocateTime;
+	id _allocateType;
+	id _appName;
+	id _callType;
+	id _capabilityFlags;
+	id _channelNumber;
+	id _decKey;
+	id _defaultLocalDeviceCBUUID;
+	id _defaultRemoteDeviceCBUUID;
+	id _delegate;
+	id _delegatedLinkID;
+	id _enableSKE;
+	id _encKey;
+	id _groupID;
+	id _hbCounter;
+	id _hbStartTime;
+	id _hbStarted;
+	id _hbhDecKey;
+	id _hbhEncKey;
+	id _hbhSalt;
+	id _hmacKey;
+	id _isAcceptedRelaySession;
+	id _isActive;
+	id _isDisconnecting;
+	id _isInitiator;
+	id _isNominated;
+	id _isPseudoParticipant;
+	id _lastIncomingPacketTime;
+	id _lastOutgoingPacketTime;
+	id _lastStatsReport;
+	id _linkID;
+	id _linkUUID;
+	id _local;
+	id _noSessionStateTimer;
+	id _participantID;
+	id _participantIDMap;
+	id _pendingNoSessionStateAllocbind;
+	id _pendingProtoRequests;
+	id _pendingRealloc;
+	id _pendingStunRequests;
+	id _pluginNameToStunReqID;
+	id _probingTimer;
+	id _protocolVersion;
+	id _pskH3Settings;
+	id _pskTransportParameters;
+	id _reallocTimer;
+	id _recvConnectedAck;
+	id _recvDisconnected;
+	id _recvDisconnectedAck;
+	id _recvSKEData;
+	id _relayLinkID;
+	id _relayProviderType;
+	id _relayRemote;
+	id _relaySessionInfo;
+	id _relaySessionKey;
+	id _relaySessionToken;
+	id _remote;
+	id _remoteRelayLinkID;
+	id _repliedStunRequests;
+	id _requestIDToQueryLinkIDs;
+	id _requestIDToSessionInfoReqType;
+	id _requestIDToStatsIDs;
+	id _selfAllocateStartTime;
+	id _sentSKEData;
+	id _serverIsDegraded;
+	id _serverLatency;
+	id _sessionConnectedTimeoutBlock;
+	id _sessionConnectedTimer;
+	id _sessionConvergenceBlock;
+	id _sessionConvergenceTimer;
+	id _sessionGoAwayBlock;
+	id _sessionGoAwayTimer;
+	id _sessionID;
+	id _sessionInfoDict;
+	id _sessionInfoReqCount;
+	id _sessionIsNonUserParticipantInitiated;
+	id _skeData;
+	id _softwareData;
+	id _state;
