@@ -384,11 +384,14 @@ static const struct partitioned modes[] = {
 	    {{255, 4, 85, 44}, {0, 251, 162, 203}, {56, 113, 170, 227}, {247, 207, 28, 134}}},
 };
 
+/* Each block has two index patterns, the second the complement of the first: with the first alone
+ * some wrong anchor table entries decode to the same texels. */
 static void test_bc7_partitioned(void)
 {
 	for (size_t m = 0; m < sizeof modes / sizeof modes[0]; m++) {
 		const struct partitioned *d = &modes[m];
-		for (int part = 0; part < 1 << d->pb; part++) {
+		for (int n = 0; n < 2 << d->pb; n++) {
+			int part = n / 2, top = (1 << d->ib) - 1;
 			uint8_t b[16] = {0};
 			int a1 = 0, a2 = 0, idx[16];
 			if (d->ns == 2) {
@@ -399,6 +402,8 @@ static void test_bc7_partitioned(void)
 			}
 			for (int i = 0; i < 16; i++) {
 				idx[i] = (i * 3 + 1 + part) % (1 << d->ib);
+				if (n % 2)
+					idx[i] = top - idx[i];
 				if (i == 0 || (d->ns > 1 && i == a1) || (d->ns > 2 && i == a2))
 					idx[i] %= 1 << (d->ib - 1);
 			}
@@ -486,13 +491,9 @@ static void test_bc7_two_index_sets(void)
 			}
 }
 
-/* Mode 6: one subset, 7 bits and a P bit per end point, 4 bit indices. End points
- * (127, 0, 64, 10) with P = 1 give (255, 1, 129, 21); (0, 127, 1, 100) with P = 0 give
- * (0, 254, 2, 200). Texel i has index i. */
-static void test_bc7_mode6(void)
+/* Mode 6: one subset, 7 bits and a P bit per end point, 4 bit indices, texel i has index i. */
+static void check_bc7_mode6(const int raw[2][4], const int p[2], const int e[2][4])
 {
-	static const int raw[2][4] = {{127, 0, 64, 10}, {0, 127, 1, 100}};
-	static const int e[2][4] = {{255, 1, 129, 21}, {0, 254, 2, 200}};
 	uint8_t b[16] = {0};
 	int idx[16];
 	for (int i = 0; i < 16; i++)
@@ -501,7 +502,8 @@ static void test_bc7_mode6(void)
 	for (int c = 0; c < 4; c++)
 		for (int k = 0; k < 2; k++)
 			put(b, 7 + (c * 2 + k) * 7, 7, (unsigned)raw[k][c]);
-	put(b, 63, 1, 1);
+	put(b, 63, 1, (unsigned)p[0]);
+	put(b, 64, 1, (unsigned)p[1]);
 	CHECK_EQ(put_indices(b, 65, 4, idx, 0, 0), 128);
 	clear();
 	CHECK_EQ(ate_decode_bc7_block(b, img, STRIDE), ATE_BC7_OK);
@@ -509,10 +511,32 @@ static void test_bc7_mode6(void)
 	for (int i = 0; i < 16; i++)
 		check_u8(i % 4, i / 4, mix(e[0][0], e[1][0], 4, i), mix(e[0][1], e[1][1], 4, i),
 		    mix(e[0][2], e[1][2], 4, i), mix(e[0][3], e[1][3], 4, i));
+}
+
+/* End points (127, 0, 64, 10) with P = 1 give (255, 1, 129, 21); (0, 127, 1, 100) with P = 0 give
+ * (0, 254, 2, 200). */
+static void test_bc7_mode6(void)
+{
+	static const int raw[2][4] = {{127, 0, 64, 10}, {0, 127, 1, 100}};
+	static const int p[2] = {1, 0};
+	static const int e[2][4] = {{255, 1, 129, 21}, {0, 254, 2, 200}};
+	check_bc7_mode6(raw, p, e);
 	/* by hand: weight 4 gives (60 * 255 + 32) >> 6 = 239 and (60 + 4 * 254 + 32) >> 6 = 17 */
 	check_u8(0, 0, 255, 1, 129, 21);
 	check_u8(1, 0, 239, 17, 121, 32);
 	check_u8(3, 3, 0, 254, 2, 200);
+}
+
+/* Red end points 1 and 33 differ by 32, so every odd weight interpolates to exactly one half and
+ * the rounding constant 32 of equation 2 shows. Index 3 has weight 13:
+ * (51 * 1 + 13 * 33 + 32) >> 6 = 8, where a constant of 31 would give 7. */
+static void test_bc7_mode6_rounding(void)
+{
+	static const int raw[2][4] = {{0, 0, 64, 10}, {16, 127, 1, 100}};
+	static const int p[2] = {1, 1};
+	static const int e[2][4] = {{1, 1, 129, 21}, {33, 255, 3, 201}};
+	check_bc7_mode6(raw, p, e);
+	check_u8(3, 0, 8, 53, 103, 58);
 }
 
 /* A mode byte of 0 is reserved: the specification asks for zero in every channel but allows 1.0
@@ -542,6 +566,7 @@ int main(void)
 	test_bc7_partitioned();
 	test_bc7_two_index_sets();
 	test_bc7_mode6();
+	test_bc7_mode6_rounding();
 	test_bc7_reserved();
 	CHECK_DONE();
 }
