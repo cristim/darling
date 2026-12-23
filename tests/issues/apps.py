@@ -1,5 +1,5 @@
-# Issue reports about open-source programs, each downloaded from its project's own release site and
-# checked against a fixed SHA-256. usage: apps.py <issue>. Runs with the guest's python2.7.
+# Issue reports about programs, each downloaded from its project's own site and checked against a fixed
+# SHA-256 where the site does not replace the file. usage: apps.py <issue>. Runs with the guest's python2.7.
 import hashlib
 import os
 import resource
@@ -12,7 +12,8 @@ import zipfile
 
 ARM = os.uname()[4] == 'arm64'
 # seconds for one whole run, a little below the limits in the test list
-BUDGET = {'759': 225, '930': 165, '956': 405, '1454': 245, '1491': 115, '1689': 240, '1690': 95, '1691': 425, '1769': 640}
+BUDGET = {'759': 225, '930': 165, '956': 405, '1454': 245, '1491': 115, '1689': 240, '1690': 95, '1691': 425, '1769': 640,
+          '357': 700, '494': 290, '783': 200, '1350': 270, '1596': 270, '1682': 430, '1687': 270}
 running = []
 
 
@@ -53,6 +54,8 @@ def run(command, limit, cwd=None, env=None, text=None, fsize=None, watch=None):
 
     def prepare():
         os.setsid()
+        for number in (signal.SIGPIPE, signal.SIGXFSZ):
+            signal.signal(number, signal.SIG_DFL)
         if fsize:
             resource.setrlimit(resource.RLIMIT_FSIZE, (fsize, fsize))
 
@@ -375,6 +378,147 @@ def issue_1769():
     else:
         second = result('1602', 'cannot tell', 'pip did not succeed and did not freeze (status %s)' % status)
     return first or second or scripts
+
+
+def fetch(url, digest, name, limit):
+    """As download(), but a file that its site replaces now and then has no fixed SHA-256: it is printed."""
+    error = download(url, digest or '', name, limit)
+    if digest is None and error and 'another SHA-256' in error:
+        say(name + ' is ' + error.split()[-1])
+        return None
+    return error
+
+
+def crashed(status):
+    return status is not None and (status < 0 or status in (132, 133, 134, 137, 138, 139))
+
+
+def missing(output):
+    return [line.strip()[:300] for line in output.splitlines()
+            if 'Library not loaded' in line or 'Symbol not found' in line or 'symbol not found' in line]
+
+
+# Reported: Homebrew does not install or fetch anything (#357, #1430, #1532, #1602, #1655).
+def issue_357():
+    error = fetch('https://github.com/Homebrew/brew/archive/refs/tags/7.0.22.tar.gz',
+                  '61e380c62ee55be46d253cec47ea0e1df2d8c5bda0eabde7feb24aaae6404689', 'brew.tar.gz', 60)
+    if error:
+        return result('357', 'cannot tell', error)
+    if run(['tar', 'xzf', 'brew.tar.gz'], 60)[0] != 0:
+        return result('357', 'cannot tell', 'tar failed')
+    brew = os.path.abspath('brew-7.0.22/bin/brew')
+    env = dict(os.environ, HOMEBREW_NO_AUTO_UPDATE='1', HOMEBREW_NO_ANALYTICS='1', HOMEBREW_NO_ENV_HINTS='1',
+               HOMEBREW_NO_INSTALL_CLEANUP='1', HOMEBREW_CACHE=os.path.abspath('cache'))
+    run(['/usr/bin/sw_vers'], 10)
+    run(['/usr/bin/git', '--version'], 20)
+    done = []
+    for name, command, limit in (('version', [brew, '--version'], 40), ('config', [brew, 'config'], 200),
+                                 ('fetch', [brew, 'fetch', '--verbose', 'hello'], 160),
+                                 ('install', [brew, 'install', '--verbose', 'hello'], 160)):
+        status, output = run(command, limit, env=env)
+        if status is None:
+            return result('357', 'reproduced', 'brew %s gives nothing new for %d s and does not end' % (name, last['quiet']))
+        if status != 0:
+            return result('357', 'reproduced', 'brew %s fails with status %s; before it worked: %s' % (name, status, done))
+        done.append(name)
+    status, output = run([os.path.dirname(brew) + '/hello'], 20)
+    if status == 0 and 'Hello' in output:
+        return result('357', 'not reproduced', 'brew fetches and installs a formula, and it runs')
+    return result('357', 'cannot tell', 'brew installed hello, but it does not run (status %s)' % status)
+
+
+# Reported: steamcmd crashes with signal 11 while it downloads its update.
+def issue_1682():
+    error = fetch('https://steamcdn-a.akamaihd.net/client/installer/steamcmd_osx.tar.gz', None, 'steamcmd.tar.gz', 40)
+    if error:
+        return result('1682', 'cannot tell', error)
+    if run(['tar', 'xzf', 'steamcmd.tar.gz'], 30)[0] != 0:
+        return result('1682', 'cannot tell', 'tar failed')
+    env = dict(os.environ, STUB_VERBOSE='1')
+    for attempt in (1, 2):
+        status, output = run(['/bin/sh', './steamcmd.sh', '+quit'], 170, env=env, fsize=16 << 20)
+        if crashed(status) or 'Segmentation fault' in output:
+            return result('1682', 'reproduced', 'run %d: steamcmd crashes (status %s)' % (attempt, status))
+        if missing(output):
+            return result('1682', 'cannot tell', 'run %d: %s' % (attempt, missing(output)[0]))
+        if status is None:
+            return result('1682', 'cannot tell', 'run %d: not finished, quiet for %d s' % (attempt, last['quiet']))
+    if status == 0:
+        return result('1682', 'not reproduced', 'steamcmd updates itself and quits, twice')
+    return result('1682', 'cannot tell', 'steamcmd status %s without a crash' % status)
+
+
+# Reported: sketchtool crashes; there is no symbol in the report.
+def issue_494():
+    error = fetch('https://download.sketch.com/sketch.zip', None, 'sketch.zip', 90)
+    if error:
+        return result('494', 'cannot tell', error)
+    if run(['/usr/bin/unzip', '-qq', '-o', 'sketch.zip'], 90)[0] not in (0, 1):
+        return result('494', 'cannot tell', 'unzip failed')
+    tools = [os.path.join(root, 'sketchtool') for root, _, files in os.walk('.') if 'sketchtool' in files]
+    if not tools:
+        return result('494', 'cannot tell', 'no sketchtool in the archive')
+    status, output = run([tools[0], '--version'], 60, env=dict(os.environ, STUB_VERBOSE='1'), fsize=16 << 20)
+    if missing(output):
+        return result('494', 'reproduced', missing(output)[0])
+    if crashed(status):
+        return result('494', 'reproduced', 'sketchtool crashes (status %s)' % status)
+    if status == 0:
+        return result('494', 'not reproduced', 'sketchtool prints its version')
+    return result('494', 'cannot tell', 'sketchtool status %s' % status)
+
+
+def gui(issue, url, digest, name, app, limit=60):
+    """Starts an application with a display: does it get past loading, and is it alive after a while?"""
+    error = fetch(url, digest, name, 90)
+    if error:
+        return result(issue, 'cannot tell', error)
+    place = '.'
+    if name.endswith('.dmg'):
+        status, output = run(['hdiutil', 'attach', os.path.abspath(name)], 90)
+        mounts = [line[line.index('/Volumes/'):].strip() for line in output.splitlines() if '/Volumes/' in line]
+        if status != 0 or not mounts:
+            return result(issue, 'cannot tell', 'hdiutil attach status %s' % status)
+        place = mounts[-1]
+    elif run(['/usr/bin/unzip', '-qq', '-o', name], 60)[0] not in (0, 1):
+        return result(issue, 'cannot tell', 'unzip failed')
+    found = [root for root, _, files in os.walk(place) if root.endswith('.app/Contents/MacOS') and app in files]
+    if not found:
+        return result(issue, 'cannot tell', 'no executable ' + app)
+    status, output = run(['./' + app], limit, cwd=found[0], env=dict(os.environ, STUB_VERBOSE='1'), fsize=16 << 20)
+    if missing(output):
+        return result(issue, 'reproduced', missing(output)[0])
+    if crashed(status):
+        return result(issue, 'reproduced', 'crashes (status %s)' % status)
+    exceptions = [line.strip()[:300] for line in output.splitlines()
+                  if 'uncaught exception' in line or 'unrecognized selector' in line]
+    if exceptions:
+        return result(issue, 'reproduced', exceptions[0])
+    if status is None:
+        return result(issue, 'not reproduced', 'still running after %d s; its window was not looked at' % limit)
+    return result(issue, 'cannot tell', 'ends by itself with status %s' % status)
+
+
+def issue_1350():
+    return gui('1350', 'https://iterm2.com/downloads/stable/iTerm2-3_5_14.zip',
+               '585bd119e4cf3a5e6bfa6f3b6afecf416f02e28f8d81a3a1e949855da058cbdd', 'iterm2.zip', 'iTerm2')
+
+
+def issue_1596():
+    return gui('1596', 'https://github.com/subethaedit/SubEthaEdit/releases/download/SubEthaEdit-MacFull-5.2.4/'
+               'SubEthaEdit-5.2.4.zip', '11f9cce3e33988a912f9c1df085ebd0d58b65fc856dc7806041b70bcd30c5043',
+               'subethaedit.zip', 'SubEthaEdit')
+
+
+def issue_783():
+    return gui('783', 'https://github.com/HinTak/Font-Validator/raw/master/MacUI/build/FontValidator0.1-7.zip',
+               'cf0e5a42bb690a9d39114de66615110ea0c16606c54c4cce2d67ac1e6ef77879', 'fontvalidator.zip', 'FontValidator')
+
+
+def issue_1687():
+    name, digest = (('arm64', 'fc6fac08d87f538517d44aca0c5e7a244b67c8c4cb589bf478363a7315fd5e0d') if ARM else
+                    ('intel64', 'ec01530ce69d849dd057fba8876e68ac39bf279dc28de4e9c04e4aec11fc98db'))
+    return gui('1687', 'https://get.videolan.org/vlc/3.0.23/macosx/vlc-3.0.23-%s.dmg' % name, digest, 'vlc.dmg', 'VLC')
 
 
 def main():
