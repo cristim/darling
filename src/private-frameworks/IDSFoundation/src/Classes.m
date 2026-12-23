@@ -1404,3 +1404,401 @@ STUBGEN_CLASS_IMPL(IDSQRProtoGoAwayGoAway)
 	id _reasonCode;
 	id _reasonString;
 	id _serverBlob;
+	id _txnId;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoGoAwayIndication)
+@interface IDSQRProtoH3EndToEndChannelRegisterAckE2EChannelRegisterAck : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoH3EndToEndChannelRegisterAckE2EChannelRegisterAck)
+@interface IDSQRProtoH3EndToEndChannelRegisterAckRequest : NSObject {
+	id _accept;
+	id _e2eChannelUuid;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoH3EndToEndChannelRegisterAckRequest)
+@interface IDSQRProtoH3EndToEndChannelRegisterAckResponse : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoH3EndToEndChannelRegisterAckResponse)
+@interface IDSQRProtoH3EndToEndChannelRegisterE2EChannelInfo : NSObject {
+	id _quicClientConnectionId;
+	id _quicClientLinkId;
+	id _quicServerConnectionId;
+	id _quicServerLinkId;
+	id _serverGeneratedConnectionIds;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoH3EndToEndChannelRegisterE2EChannelInfo)
+@interface IDSQRProtoH3EndToEndChannelRegisterE2EChannelRegister : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoH3EndToEndChannelRegisterE2EChannelRegister)
+@interface IDSQRProtoH3EndToEndChannelRegisterIndication : NSObject {
+	id _channelInfo;
+	id _e2eChannelUuid;
+	id _txnId;
+	id _virtualQuicClientConnectionId;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoH3EndToEndChannelRegisterIndication)
+@interface IDSQRProtoH3EndToEndChannelRegisterRequest : NSObject {
+	id _channelInfo;
+	id _e2eChannelUuid;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoH3EndToEndChannelRegisterRequest)
+@interface IDSQRProtoH3EndToEndChannelRegisterResponse : NSObject {
+	id _channelInfo;
+	id _virtualQuicServerConnectionId;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoH3EndToEndChannelRegisterResponse)
+@interface IDSQRProtoH3EndToEndChannelUnRegisterE2EChannelUnRegister : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoH3EndToEndChannelUnRegisterE2EChannelUnRegister)
+@interface IDSQRProtoH3EndToEndChannelUnRegisterIndication : NSObject {
+	id _e2eChannelUuid;
+	id _txnId;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoH3EndToEndChannelUnRegisterIndication)
+@interface IDSQRProtoH3EndToEndChannelUnRegisterRequest : NSObject {
+	id _e2eChannelUuid;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoH3EndToEndChannelUnRegisterRequest)
+@interface IDSQRProtoH3EndToEndChannelUnRegisterResponse : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoH3EndToEndChannelUnRegisterResponse)
+@interface IDSQRProtoH3Message : NSObject {
+	id _allocbindRequest;
+	id _allocbindResponse;
+	id _callmodeupdateRequest;
+	id _callmodeupdateResponse;
+	id _channelconfigRequest;
+	id _channelconfigResponse;
+	id _diagnosticIndication;
+	id _errorIndication;
+	id _getmaterialRequest;
+	id _getmaterialResponse;
+	id _goawayIndication;
+	id _has;
+	id _infoRequest;
+	id _infoResponse;
+	id _innerMessage;
+	id _participantupdateIndication;
+	id _participantupdateRequest;
+	id _participantupdateResponse;
+	id _plugincontrolIndication;
+	id _plugincontrolRequest;
+	id _plugincontrolResponse;
+	id _putmaterialIndication;
+	id _putmaterialRequest;
+	id _putmaterialResponse;
+	id _reallocateIndication;
+	id _registerAckRequest;
+	id _registerAckResponse;
+	id _registerIndication;
+	id _registerRequest;
+	id _registerResponse;
+	id _sessioninfoIndication;
+	id _sessioninfoRequest;
+	id _sessioninfoResponse;
+	id _statsRequest;
+	id _statsResponse;
+	id _testRequest;
+	id _testResponse;
+	id _unallocbindRequest;
+	id _unallocbindResponse;
+	id _unregisterIndication;
+	id _unregisterRequest;
+	id _unregisterResponse;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoH3Message)
+@interface IDSQRProtoInfoInfo : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoInfoInfo)
+@interface IDSQRProtoInfoRequest : NSObject {
+	id _accessToken;
+	id _infoFlags;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoInfoRequest)
+@interface IDSQRProtoInfoResponse : NSObject {
+	id _activeLightweightParticipants;
+	id _activeParticipants;
+	id _activeVirtualParticipants;
+	id _clientAddress;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoInfoResponse)
+@interface IDSQRProtoMaterial : NSObject {
+	id _materialInfos;
+	id _ownerParticipantId;
+	id _receiverParticipantId;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoMaterial)
+@interface IDSQRProtoMaterialInfo : NSObject {
+	id _has;
+	id _materialContent;
+	id _materialId;
+	id _materialType;
+	id _shortMaterialIdLength;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoMaterialInfo)
+@interface IDSQRProtoMaterialOwner : NSObject {
+	id _materialTypes;
+	id _participantId;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoMaterialOwner)
+@interface IDSQRProtoMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoMessage)
+@interface IDSQRProtoParticipantStatusMapEntry : NSObject {
+	id _has;
+	id _participantIds;
+	id _participantStatus;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoParticipantStatusMapEntry)
+@interface IDSQRProtoParticipantUpdateIndication : NSObject {
+	id _has;
+	id _operationFlags;
+	id _participantIdLists;
+	id _sessionStateCounter;
+	id _txnId;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoParticipantUpdateIndication)
+@interface IDSQRProtoParticipantUpdateParticipantModeInfo : NSObject {
+	id _clientContextBlob;
+	id _has;
+	id _mode;
+	id _participantId;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoParticipantUpdateParticipantModeInfo)
+@interface IDSQRProtoParticipantUpdateParticipantUpdate : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoParticipantUpdateParticipantUpdate)
+@interface IDSQRProtoParticipantUpdateRequest : NSObject {
+	id _clientContextBlob;
+	id _has;
+	id _operationFlags;
+	id _participantIdLists;
+	id _sessionStateCounter;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoParticipantUpdateRequest)
+@interface IDSQRProtoParticipantUpdateResponse : NSObject {
+	id _has;
+	id _operationFlags;
+	id _participantIdLists;
+	id _sessionStateCounter;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoParticipantUpdateResponse)
+@interface IDSQRProtoPeerPublishedStream : NSObject {
+	id _has;
+	id _peerParticipantId;
+	id _peerStreamIds;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoPeerPublishedStream)
+@interface IDSQRProtoPluginControlIndication : NSObject {
+	id _has;
+	id _pluginOperation;
+	id _pluginParticipantId;
+	id _txnId;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoPluginControlIndication)
+@interface IDSQRProtoPluginControlPluginControl : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoPluginControlPluginControl)
+@interface IDSQRProtoPluginControlRequest : NSObject {
+	id _has;
+	id _pluginClientRawPublicKey;
+	id _pluginName;
+	id _pluginOperation;
+	id _pluginStreamId;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoPluginControlRequest)
+@interface IDSQRProtoPluginControlResponse : NSObject {
+	id _has;
+	id _pluginParticipantId;
+	id _pluginServerCertHostname;
+	id _pluginServerCertOid;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoPluginControlResponse)
+@interface IDSQRProtoPropertyOverride : NSObject {
+	id _boolValue;
+	id _has;
+	id _propertyName;
+	id _propertyValue;
+	id _stringValue;
+	id _uint32Value;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoPropertyOverride)
+@interface IDSQRProtoPutMaterialErrorIndication : NSObject {
+	id _materialOwner;
+	id _receiverParticipantId;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoPutMaterialErrorIndication)
+@interface IDSQRProtoPutMaterialIndication : NSObject {
+	id _has;
+	id _materials;
+	id _missingMaterial;
+	id _txnId;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoPutMaterialIndication)
+@interface IDSQRProtoPutMaterialMaterials : NSObject {
+	id _materials;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoPutMaterialMaterials)
+@interface IDSQRProtoPutMaterialPutMaterial : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoPutMaterialPutMaterial)
+@interface IDSQRProtoPutMaterialRequest : NSObject {
+	id _materials;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoPutMaterialRequest)
+@interface IDSQRProtoPutMaterialResponse : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoPutMaterialResponse)
+@interface IDSQRProtoQuicConnectionInfo : NSObject {
+	id _quicConnectionId;
+	id _quicConnectionType;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoQuicConnectionInfo)
+@interface IDSQRProtoReallocateIndication : NSObject {
+	id _clientAddress;
+	id _has;
+	id _reallocateToken;
+	id _reason;
+	id _serverAddress;
+	id _serverBlob;
+	id _serverIpAddressV4;
+	id _serverIpAddressV6;
+	id _sessionId;
+	id _txnId;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoReallocateIndication)
+@interface IDSQRProtoReallocateReallocate : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoReallocateReallocate)
+@interface IDSQRProtoSessionExperiment : NSObject {
+	id _boolValue;
+	id _experimentName;
+	id _has;
+	id _int32Value;
+	id _stringValue;
+	id _testValue;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoSessionExperiment)
+@interface IDSQRProtoSessionInfoIndication : NSObject {
+	id _generationCounter;
+	id _has;
+	id _joinedParticipants;
+	id _leftParticipants;
+	id _lightweightParticipantIdLists;
+	id _peerPublishedStreams;
+	id _peerSubscribedStreamIds;
+	id _txnId;
+	id _updatedParticipants;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoSessionInfoIndication)
+@interface IDSQRProtoSessionInfoRequest : NSObject {
+	id _allWildcardSubscription;
+	id _commandFlags;
+	id _generationCounter;
+	id _has;
+	id _linkId;
+	id _maxConcurrentStreams;
+	id _publishedStreamIds;
+	id _requestId;
+	id _subscribedStreams;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoSessionInfoRequest)
+@interface IDSQRProtoSessionInfoResponse : NSObject {
+	id _commandFlags;
+	id _generationCounter;
+	id _has;
+	id _joinedParticipants;
+	id _leftParticipants;
+	id _lightweightParticipantIdLists;
+	id _peerPublishedStreams;
+	id _peerSubscribedStreamIds;
+	id _updatedParticipants;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoSessionInfoResponse)
+@interface IDSQRProtoSessionInfoSessionInfo : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoSessionInfoSessionInfo)
+@interface IDSQRProtoSessionParameters : NSObject {
+	id _has;
+	id _participantCapabilities;
+	id _qrAccessToken;
+	id _serviceId;
+	id _softwareVersion;
+	id _webParticipantCapabilities;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoSessionParameters)
+@interface IDSQRProtoStatsRequest : NSObject {
+	id _clientLatencyMs;
+	id _clientTimestampNtp;
+	id _has;
+	id _p2pConnection;
+	id _receivedPackets;
+	id _sentPackets;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoStatsRequest)
+@interface IDSQRProtoStatsResponse : NSObject {
+	id _clientTimestampNtp;
+	id _has;
+	id _receivedPackets;
+	id _sentPackets;
+	id _serverTimestampMs;
+	id _uplinkBandwidth;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoStatsResponse)
+@interface IDSQRProtoStatsStats : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoStatsStats)
+@interface IDSQRProtoSubscribedStream : NSObject {
+	id _has;
+	id _isSeamlessTransition;
+	id _peerParticipantId;
