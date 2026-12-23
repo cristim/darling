@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Darling Developers
+
+#include <darling-stubs.h>
+
+DARLING_STUB_FUNCTION(stub_f0000, "__AXReaderRefreshState", "")
+DARLING_STUB_FUNCTION(stub_f0001, "__AXSystemTranscriptionRefreshState", "")
+DARLING_STUB_FUNCTION(stub_f0002, "__AXVisualSupportAgentEnterZoomResizeMode", "")
+DARLING_STUB_FUNCTION(stub_f0003, "__AXVisualSupportAgentGetZoomFactor", "")
+DARLING_STUB_FUNCTION(stub_f0004, "__AXVisualSupportAgentGetZoomRegionFrame", "")
+DARLING_STUB_FUNCTION(stub_f0005, "__AXVisualSupportAgentPipeAudioFileIntoVocalShortcuts", "")
+DARLING_STUB_FUNCTION(stub_f0006, "__AXVisualSupportAgentRefreshState", "")
+DARLING_STUB_FUNCTION(stub_f0007, "__AXVisualSupportAgentSetZoomFactor", "")
+DARLING_STUB_FUNCTION(stub_f0008, "__UniversalAccessAXVisualSupportAgentStart", "")
+DARLING_STUB_FUNCTION(stub_f0009, "__UniversalAccessAssistiveControlIsRunning", "")
+DARLING_STUB_FUNCTION(stub_f0010, "__UniversalAccessAssistiveControlStart", "")
+DARLING_STUB_FUNCTION(stub_f0011, "__UniversalAccessAssistiveControlStop", "")
+DARLING_STUB_FUNCTION(stub_f0012, "__UniversalAccessControlIsRunning", "")
+DARLING_STUB_FUNCTION(stub_f0013, "__UniversalAccessControlStart", "")
+DARLING_STUB_FUNCTION(stub_f0014, "__UniversalAccessControlStop", "")
+DARLING_STUB_FUNCTION(stub_f0015, "__UniversalAccessDIsRunning", "")
+DARLING_STUB_FUNCTION(stub_f0016, "__UniversalAccessDSendMessage", "")
+DARLING_STUB_FUNCTION(stub_f0017, "__UniversalAccessDStart", "")
+DARLING_STUB_FUNCTION(stub_f0018, "__UniversalAccessDStartIfNeeded", "")
+DARLING_STUB_FUNCTION(stub_f0019, "__UniversalAccessDStop", "")
+DARLING_STUB_FUNCTION(stub_f0020, "__UniversalAccessDStopAsynchronously", "")
+DARLING_STUB_FUNCTION(stub_f0021, "__UniversalAccessDwellControlIsRunning", "")
+DARLING_STUB_FUNCTION(stub_f0022, "__UniversalAccessDwellControlStart", "")
+DARLING_STUB_FUNCTION(stub_f0023, "__UniversalAccessDwellControlStop", "")
+DARLING_STUB_FUNCTION(stub_f0024, "__UniversalAccessRestoreSystemState", "")

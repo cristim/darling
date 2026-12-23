@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Darling Developers
+
+#include <stddef.h>
+#include <CoreFoundation/CoreFoundation.h>
+
+// Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
+void *stub_p0000 __asm__("_RBDisplayListInterpolatorAnimation") = NULL;
+void *stub_p0001 __asm__("_RBDisplayListInterpolatorAnimationSequencer") = NULL;
+void *stub_p0002 __asm__("_RBDisplayListInterpolatorFadeInOutFraction") = NULL;
+void *stub_p0003 __asm__("_RBDisplayListInterpolatorTransition") = NULL;
+void *stub_p0004 __asm__("_RBDisplayListRenderColorSpace") = NULL;
+void *stub_p0005 __asm__("_RBDisplayListRenderRasterizationScale") = NULL;
+void *stub_p0006 __asm__("_RBDrawableStatisticsEMACostEstimate") = NULL;
+void *stub_p0007 __asm__("_RBDrawableStatisticsEMARenderTime") = NULL;
+void *stub_p0008 __asm__("_RBDrawableStatisticsEMASubmitTime") = NULL;
+void *stub_p0009 __asm__("_RBDrawableStatisticsFramesRendered") = NULL;
+void *stub_p0010 __asm__("_RBDrawableStatisticsFramesSubmitted") = NULL;
+void *stub_p0011 __asm__("_RBDrawableStatisticsMaxCostEstimate") = NULL;
+void *stub_p0012 __asm__("_RBDrawableStatisticsMaxRenderTime") = NULL;
+void *stub_p0013 __asm__("_RBDrawableStatisticsMaxSubmitTime") = NULL;
+void *stub_p0014 __asm__("_RBDrawableStatisticsMinCostEstimate") = NULL;
+void *stub_p0015 __asm__("_RBDrawableStatisticsMinRenderTime") = NULL;
+void *stub_p0016 __asm__("_RBDrawableStatisticsMinSubmitTime") = NULL;
+void *stub_p0017 __asm__("_RBDrawableStatisticsTotalCostEstimate") = NULL;
+void *stub_p0018 __asm__("_RBDrawableStatisticsTotalRenderTime") = NULL;
+void *stub_p0019 __asm__("_RBDrawableStatisticsTotalSubmitTime") = NULL;
+void *stub_p0020 __asm__("_RBImageProviderHasStaticData") = NULL;
+void *stub_p0021 __asm__("_RBImageRendererBackgroundColor") = NULL;
+void *stub_p0022 __asm__("_RBImageRendererBackgroundGPUMode") = NULL;
+void *stub_p0023 __asm__("_RBImageRendererBackgroundGPUPriority") = NULL;
+void *stub_p0024 __asm__("_RBImageRendererColorMode") = NULL;
+void *stub_p0025 __asm__("_RBImageRendererColorSpace") = NULL;
+void *stub_p0026 __asm__("_RBImageRendererDeferRendering") = NULL;
+void *stub_p0027 __asm__("_RBImageRendererDisableIgnoreAlphaBlendModes") = NULL;
+void *stub_p0028 __asm__("_RBImageRendererGPUPriority") = NULL;
+void *stub_p0029 __asm__("_RBImageRendererLabel") = NULL;
+void *stub_p0030 __asm__("_RBImageRendererOpaque") = NULL;
+void *stub_p0031 __asm__("_RBImageRendererPreferNativeFloatComponents") = NULL;
+void *stub_p0032 __asm__("_RBImageRendererPromotesFramebuffer") = NULL;
+void *stub_p0033 __asm__("_RBImageRendererScale") = NULL;
+void *stub_p0034 __asm__("_RBImageRendererSynchronousRendering") = NULL;
+void *stub_p0035 __asm__("_RBImageRendererTargetHeadroom") = NULL;
+void *stub_p0036 __asm__("_RBLayerCopyImageClearColor") = NULL;
+void *stub_p0037 __asm__("_RBLayerCopyImageClearsBackground") = NULL;
+void *stub_p0038 __asm__("_RBLayerCopyImageColorMode") = NULL;
+void *stub_p0039 __asm__("_RBLayerCopyImageDisableIgnoreAlphaBlendModes") = NULL;
+void *stub_p0040 __asm__("_RBLayerCopyImageOpaque") = NULL;
+void *stub_p0041 __asm__("_RBLayerCopyImagePromotesFramebuffer") = NULL;
+void *stub_p0042 __asm__("_RBLayerCopyImageScale") = NULL;
+void *stub_p0043 __asm__("_RBPathCGPathCallbacks") = NULL;
+void *stub_p0044 __asm__("_RBPathEmpty") = NULL;
+void *stub_p0045 __asm__("_RBPathNull") = NULL;
+void *stub_p0046 __asm__("_RBSymbolAnimationAppearDisappearOptions") = NULL;
+void *stub_p0047 __asm__("_RBSymbolAnimationBounceOptions") = NULL;
+void *stub_p0048 __asm__("_RBSymbolAnimationBreatheOptions") = NULL;
+void *stub_p0049 __asm__("_RBSymbolAnimationByLayer") = NULL;
+void *stub_p0050 __asm__("_RBSymbolAnimationClampsSpeed") = NULL;
+void *stub_p0051 __asm__("_RBSymbolAnimationDrawOnOffOptions") = NULL;
+void *stub_p0052 __asm__("_RBSymbolAnimationInterpolateOptions") = NULL;
+void *stub_p0053 __asm__("_RBSymbolAnimationOnCompletion") = NULL;
+void *stub_p0054 __asm__("_RBSymbolAnimationPriority") = NULL;
+void *stub_p0055 __asm__("_RBSymbolAnimationPulseOptions") = NULL;
+void *stub_p0056 __asm__("_RBSymbolAnimationRepeatCount") = NULL;
+void *stub_p0057 __asm__("_RBSymbolAnimationRepeatDelay") = NULL;
+void *stub_p0058 __asm__("_RBSymbolAnimationReplaceOptions") = NULL;
+void *stub_p0059 __asm__("_RBSymbolAnimationRotateOptions") = NULL;
+void *stub_p0060 __asm__("_RBSymbolAnimationSpeed") = NULL;
+void *stub_p0061 __asm__("_RBSymbolAnimationSymbolDefaults") = NULL;
+void *stub_p0062 __asm__("_RBSymbolAnimationTiming") = NULL;
+void *stub_p0063 __asm__("_RBSymbolAnimationVariableColorOptions") = NULL;
+void *stub_p0064 __asm__("_RBSymbolAnimationWiggleAngle") = NULL;
+void *stub_p0065 __asm__("_RBSymbolAnimationWiggleOptions") = NULL;
+void *stub_p0066 __asm__("_RBSystemShaderDisplacementMap") = NULL;
+void *stub_p0067 __asm__("_RBSystemShaderDistanceGradient") = NULL;
+void *stub_p0068 __asm__("_RBSystemShaderOvalizeGradient") = NULL;
+void *stub_p0069 __asm__("_RBXMLRecorderKeyAttributes") = NULL;
+void *stub_p0070 __asm__("_RBXMLRecorderKeyChildren") = NULL;
+void *stub_p0071 __asm__("_RBXMLRecorderKeyName") = NULL;
+const CFStringRef stub_s0000 __asm__("_RBCodableErrorDomain") = CFSTR("RBCodableErrorDomain");
+const CFStringRef stub_s0001 __asm__("_RBShaderErrorDomain") = CFSTR("RBShaderErrorDomain");
