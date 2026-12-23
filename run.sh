@@ -15,9 +15,17 @@ P
 	if CXX=g++ sh ds/tests/run-host.sh prefix_setup > out.txt 2>&1; then echo "SURVIVED: $1"; bad=1; else echo "caught: $1"; grep -m3 -i fail out.txt; fi
 	cp keep.cpp ds/src/prefix-setup.cpp
 }
+m2() { # the old way: a file that fills a gap is written under its final name
+	cp ds/src/prefix-setup.cpp keep.cpp
+	sed -i 's/if (!keepOwners) {/if (!keepOwners \&\& !onlyMissing) {/' ds/src/prefix-setup.cpp
+	cmp -s keep.cpp ds/src/prefix-setup.cpp && { echo "mutation does not apply"; bad=1; }
+	if CXX=g++ sh ds/tests/run-host.sh prefix_setup > out.txt 2>&1; then echo "SURVIVED: not staged"; bad=1; else echo "caught: not staged"; grep -m3 -i fail out.txt; fi
+	cp keep.cpp ds/src/prefix-setup.cpp
+}
 m "no copy (as before)" 'keepOwners = false;' 'return;'
 m "existing files are refreshed" 'onlyMissing = true;' 'onlyMissing = false;'
 m "links are followed" 'O_DIRECTORY | O_NOFOLLOW' 'O_DIRECTORY'
 m "no hosts" '"hosts", ' ''
 m "no shells" ', "shells"' ''
+m2
 exit $bad

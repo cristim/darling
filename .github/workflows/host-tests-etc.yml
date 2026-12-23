@@ -16,6 +16,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: cristim/darlingserver
-          ref: 7fa2fb9a1c67ab71760ba56d553f4a6eb9b050c8
+          ref: 769b7ae6c93bc404e7a7cae1483642af18945b62
           path: ds
       - run: bash run.sh
