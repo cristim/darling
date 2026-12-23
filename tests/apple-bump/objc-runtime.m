@@ -18,7 +18,7 @@ static int failures;
 static const char *order[8];
 static int orderCount;
 
-static void check(bool ok, const char *what)
+static void expect(bool ok, const char *what)
 {
 	printf("%s: %s\n", ok ? "PASS" : "FAIL", what);
 	failures += !ok;
@@ -121,50 +121,50 @@ int main(void)
 {
 	setvbuf(stdout, NULL, _IONBF, 0);
 	@autoreleasepool {
-		check(orderCount == 4 && at("Base") < at("Sub") && at("Base") < at("Base(Extra)") && at("constructor") == 3, "+load and constructor order");
+		expect(orderCount == 4 && at("Base") < at("Sub") && at("Base") < at("Base(Extra)") && at("constructor") == 3, "+load and constructor order");
 
 		Sub *sub = [[Sub alloc] init];
-		check([sub value] == 42 && [sub extra] == 7, "super and category methods");
+		expect([sub value] == 42 && [sub extra] == 7, "super and category methods");
 
 		int before = 0, after = 0;
 		for (int i = 0; i < 1000; i++) before += [sub replaced];
 		method_setImplementation(class_getInstanceMethod([Base class], @selector(replaced)), (IMP)secondImplementation);
 		for (int i = 0; i < 1000; i++) after += [sub replaced];
-		check(before == 1000 && after == 2000, "a replaced method is used at once");
+		expect(before == 1000 && after == 2000, "a replaced method is used at once");
 
 		Proxy *proxy = [[Proxy alloc] init];
-		check([[(id)proxy uppercaseString] isEqualToString:@"FAST"], "forwardingTargetForSelector:");
-		check(((int (*)(id, SEL, int))objc_msgSend)(proxy, sel_registerName("tripled:"), 14) == 42, "forwardInvocation:");
+		expect([[(id)proxy uppercaseString] isEqualToString:@"FAST"], "forwardingTargetForSelector:");
+		expect(((int (*)(id, SEL, int))objc_msgSend)(proxy, sel_registerName("tripled:"), 14) == 42, "forwardInvocation:");
 
 		id weak = nil;
 		Tracked *tracked = [[Tracked alloc] init];
 		objc_initWeak(&weak, tracked);
 		id strong = objc_loadWeakRetained(&weak);
-		check(strong == tracked, "a weak reference loads its object");
+		expect(strong == tracked, "a weak reference loads its object");
 		[strong release];
 		static char key;
 		objc_setAssociatedObject(tracked, &key, [[[Tracked alloc] init] autorelease], OBJC_ASSOCIATION_RETAIN);
-		@autoreleasepool { check(objc_getAssociatedObject(tracked, &key) != nil, "an associated object is found"); }
+		@autoreleasepool { expect(objc_getAssociatedObject(tracked, &key) != nil, "an associated object is found"); }
 		[tracked release];
-		check(objc_loadWeakRetained(&weak) == nil, "the weak reference is cleared");
+		expect(objc_loadWeakRetained(&weak) == nil, "the weak reference is cleared");
 		objc_destroyWeak(&weak);
 	}
-	check(deallocated == 2, "the object and its associated object are gone");
+	expect(deallocated == 2, "the object and its associated object are gone");
 
 	@autoreleasepool {
 		shared = [[Tracked alloc] init];
 		pthread_t threads[8];
 		for (int i = 0; i < 8; i++) pthread_create(&threads[i], NULL, hammer, NULL);
 		for (int i = 0; i < 8; i++) pthread_join(threads[i], NULL);
-		check([shared retainCount] == 1, "retain counts across threads");
-		check(counter == 8 * 5000, "@synchronized across threads");
+		expect([shared retainCount] == 1, "retain counts across threads");
+		expect(counter == 8 * 5000, "@synchronized across threads");
 		for (int i = 0; i < 3000; i++) [shared retain];
-		check([shared retainCount] == 3001, "a large retain count");
+		expect([shared retainCount] == 3001, "a large retain count");
 		for (int i = 0; i < 3000; i++) [shared release];
 		[shared release];
-		check(deallocated == 3, "the shared object is gone");
+		expect(deallocated == 3, "the shared object is gone");
 
-		check(throwsAndRunsFinally(), "exceptions with @finally");
+		expect(throwsAndRunsFinally(), "exceptions with @finally");
 
 		Class made = objc_allocateClassPair([Base class], "MadeAtRunTime", 0);
 		class_addIvar(made, "number", sizeof(int), 2, "i");
@@ -172,15 +172,15 @@ int main(void)
 		class_addProtocol(made, @protocol(NSCopying));
 		objc_registerClassPair(made);
 		id object = [[made alloc] init];
-		check(((int (*)(id, SEL, int))objc_msgSend)(object, sel_registerName("made:"), 5) == 105 && [object value] == 41, "a class made at run time");
-		check([made conformsToProtocol:@protocol(NSCopying)] && class_getInstanceVariable(made, "number") != NULL, "its protocol and instance variable");
+		expect(((int (*)(id, SEL, int))objc_msgSend)(object, sel_registerName("made:"), 5) == 105 && [object value] == 41, "a class made at run time");
+		expect([made conformsToProtocol:@protocol(NSCopying)] && class_getInstanceVariable(made, "number") != NULL, "its protocol and instance variable");
 		[object release];
 		objc_disposeClassPair(made);
-		check(objc_getClass("MadeAtRunTime") == Nil, "the class can be disposed of");
+		expect(objc_getClass("MadeAtRunTime") == Nil, "the class can be disposed of");
 
 		char name[] = "uppercaseString";
-		check(sel_registerName(name) == @selector(uppercaseString), "selectors are unique");
-		check(dlopen("/System/Library/Frameworks/Security.framework/Security", RTLD_NOW) != NULL && [sub value] == 42, "a framework loaded later");
+		expect(sel_registerName(name) == @selector(uppercaseString), "selectors are unique");
+		expect(dlopen("/System/Library/Frameworks/Security.framework/Security", RTLD_NOW) != NULL && [[[[Sub alloc] init] autorelease] value] == 42, "a framework loaded later");
 
 		unsigned count = 0;
 		Class *classes = objc_copyClassList(&count);
@@ -188,7 +188,7 @@ int main(void)
 		for (unsigned i = 0; i < count; i++) usable += class_getName(classes[i]) != NULL;
 		free(classes);
 		printf("%u classes\n", count);
-		check(count > 100 && usable == count, "the class list");
+		expect(count > 100 && usable == count, "the class list");
 	}
 	printf("%d failures\n", failures);
 	return failures != 0;
