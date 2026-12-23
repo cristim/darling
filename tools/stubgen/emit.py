@@ -9,6 +9,8 @@ from tbd import Fail
 
 LICENSE_C = "// SPDX-License-Identifier: GPL-3.0-only\n// Copyright (C) 2026 Darling Developers\n\n"
 LICENSE_CMAKE = "# SPDX-License-Identifier: GPL-3.0-only\n# Copyright (C) 2026 Darling Developers\n\n"
+# in every generated CMakeLists.txt; `check` knows them by it
+CMAKE_NOTE = "# The names come from 64-bit SDK stubs, and the runtime they call is 64-bit only."
 FUNCS_PER_FILE = 400
 CLASS_PREFIX = "_OBJC_CLASS_$_"
 
@@ -63,7 +65,7 @@ set(DYLIB_CURRENT_VERSION "{cur}")
 
 set(FRAMEWORK_VERSION "{v}")
 
-# The names come from 64-bit SDK stubs, and the runtime they call is 64-bit only.
+{note}
 set(DARLING_LIB_64BIT_ONLY TRUE)
 
 add_framework({n}
@@ -77,7 +79,7 @@ add_framework({n}
 	DEPENDENCIES
 {deps}
 )
-""".format(n=j["name"], compat=padded(j["compat_version"]), cur=padded(j["current_version"]), v=j["framework_version"],
+""".format(n=j["name"], note=CMAKE_NOTE, compat=padded(j["compat_version"]), cur=padded(j["current_version"]), v=j["framework_version"],
            parent=parent, target=target, src="\n".join("\t\t" + s for s in sources),
            deps="\n".join("\t\t" + d for d in deps)) + cmake_reexports(j)
 
@@ -99,7 +101,7 @@ set(DYLIB_INSTALL_NAME "{inst}")
 set(DYLIB_COMPAT_VERSION "{compat}")
 set(DYLIB_CURRENT_VERSION "{cur}")
 
-# The names come from 64-bit SDK stubs, and the runtime they call is 64-bit only.
+{note}
 set(DARLING_LIB_64BIT_ONLY TRUE)
 add_darling_library({t} SHARED
 {src}
@@ -109,7 +111,7 @@ set(DARLING_LIB_64BIT_ONLY FALSE)
 install(TARGETS {t} DESTINATION libexec/darling{dir})
 
 target_link_libraries({t} PRIVATE {deps})
-""".format(n=j["name"], inst=j["install_name"], compat=padded(j["compat_version"]), cur=padded(j["current_version"]),
+""".format(n=j["name"], note=CMAKE_NOTE, inst=j["install_name"], compat=padded(j["compat_version"]), cur=padded(j["current_version"]),
            t=target, prefix=prefix, src="\n".join("\t" + s for s in sources), dir=install_dir, deps=" ".join(deps)) + cmake_reexports(j)
 
 

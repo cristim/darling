@@ -35,7 +35,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import classify  # noqa: E402
 import swiftkind  # noqa: E402
 import tbd  # noqa: E402
-from emit import CLASS_PREFIX, generate, presence_source, target_name  # noqa: E402
+from emit import CLASS_PREFIX, CMAKE_NOTE, generate, presence_source, target_name  # noqa: E402
 from tbd import Fail  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -592,6 +592,19 @@ def registered(root, reg):
     return reg["line"] in [l.strip() for l in open(os.path.join(root, reg["file"])).read().splitlines()]
 
 
+def orphans(root, committed):
+    """Directories with a generated CMakeLists.txt that no committed jsonl describes."""
+    owned = {j["out_dir"] for j in committed}
+    for dirpath, dirs, names in os.walk(os.path.join(root, "src")):
+        if dirpath == os.path.join(root, "src"):
+            dirs[:] = [d for d in dirs if d != "external"]
+        rel = os.path.relpath(dirpath, root)
+        if "CMakeLists.txt" in names and rel not in owned:
+            with open(os.path.join(dirpath, "CMakeLists.txt"), encoding="utf-8", errors="replace") as f:
+                if CMAKE_NOTE in f.read():
+                    yield rel
+
+
 def check(root, json_dir):
     problems = []
     committed = {j["install_name"]: j for j in map(load_json, json_paths(json_dir))}
@@ -633,6 +646,7 @@ def check(root, json_dir):
                 rel = os.path.relpath(os.path.join(dirpath, n), root)
                 if rel not in files:
                     problems.append("not generated " + rel)
+    problems += ["%s is generated, but no jsonl describes it" % d for d in orphans(root, committed.values())]
     return problems, pending
 
 

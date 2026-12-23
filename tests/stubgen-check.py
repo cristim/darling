@@ -107,6 +107,15 @@ def main():
         assert r.returncode == 0 and "pending Synth" in r.stderr, r.stderr
         open(cmakelists, "w").write(saved)
 
+        # without its json the generated library is reported, registered or not
+        jsonl = os.path.join(d, "json", "Synth.jsonl")
+        os.rename(jsonl, jsonl + ".away")
+        for text in ("%s\n" % line, ""):
+            open(os.path.join(d, "reg.txt"), "w").write(text)
+            r = check(d, os.path.join(d, "json"))
+            assert r.returncode == 1 and "src/private-frameworks/Synth is generated, but no jsonl" in r.stderr, r.stderr
+        os.rename(jsonl + ".away", jsonl)
+
         # a truncated json (a chunk of a large library) is pending until its sources are complete and registered
         path = os.path.join(d, "json", "Synth.jsonl")
         lines = open(path).read().splitlines(True)
