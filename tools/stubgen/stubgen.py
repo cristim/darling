@@ -9,6 +9,16 @@
   presence write the guest test that dlsyms every symbol of a framework
 
 Sources are written by emit.py.
+
+A placeholder function returns 0, except where a zero could read as a passed check: a function aborts when its own name
+has the word verify, unlock, authenticate, validate, seal or trust (classify.aborts). New libraries get this by
+default, committed ones only with ingest --abort-by-name; the json lists the functions as b lines. The rule reads
+names only, so it is wrong both ways:
+  - it also matches names that check nothing secret: neural network validation (ANECompiler), a stream called TrustKit
+    (IntelligencePlatformLibrary), "trust region" solvers (GraphComputeRT), getters (AMFDRDataCopyTrustObject);
+  - it misses other forms and words, such as amfi_interface_cdhash_in_trustcache, isTrusted or evaluate.
+Read the b lines of a new library before committing it. If a program stops in such a function, find the caller first;
+do not just return 0 again.
 """
 import argparse
 import collections
