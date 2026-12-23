@@ -133,8 +133,8 @@ def reexport_case():
         j = ingest("Synth", text)
         assert j["reexport_indirect"] == [["/usr/lib/libInner.dylib", "src/libInner"]], j
         cmake = emit.generate(j)["src/private-frameworks/Synth/CMakeLists.txt"]
-        assert cmake.count("-dylib_file") == 1 and ('set_property(TARGET Synth APPEND_STRING PROPERTY LINK_FLAGS " -Wl,'
-            '-dylib_file,/usr/lib/libInner.dylib:${CMAKE_BINARY_DIR}/src/libInner/libInner.dylib")\n') in cmake, cmake
+        assert cmake.count("-dylib_file") == 1 and ('set_property(TARGET Synth APPEND_STRING PROPERTY LINK_FLAGS " \\"-Wl,'
+            '-dylib_file,/usr/lib/libInner.dylib:${CMAKE_BINARY_DIR}/src/libInner/libInner.dylib\\" ")\n') in cmake, cmake
         os.remove(os.path.join(d, "libInner.jsonl"))
         try:
             ingest("Synth", text)

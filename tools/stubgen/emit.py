@@ -43,9 +43,9 @@ def cmake_reexports(j):
     direct = "".join("reexport(%s %s ${CMAKE_CURRENT_BINARY_DIR}/%s/%s)\n" % (
         target_name(j), target, os.path.relpath(out_dir, j["out_dir"]), os.path.basename(install))
         for install, target, out_dir in j.get("reexport_libs", []))
-    # written as cmake/use_ld64.cmake writes the CoreServices entries
+    # quoted as reexport() in cmake/use_ld64.cmake quotes its flag: the build path may hold a space
     return direct + "".join('set_property(TARGET %s APPEND_STRING PROPERTY LINK_FLAGS '
-                            '" -Wl,-dylib_file,%s:${CMAKE_BINARY_DIR}/%s/%s")\n'
+                            '" \\"-Wl,-dylib_file,%s:${CMAKE_BINARY_DIR}/%s/%s\\" ")\n'
                             % (target_name(j), install, out_dir, os.path.basename(install))
                             for install, out_dir in j.get("reexport_indirect", []))
 
