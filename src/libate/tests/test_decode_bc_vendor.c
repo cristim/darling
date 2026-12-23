@@ -527,16 +527,16 @@ static void test_bc7_mode6(void)
 	check_u8(3, 3, 0, 254, 2, 200);
 }
 
-/* Red end points 1 and 33 differ by 32, so every odd weight interpolates to exactly one half and
- * the rounding constant 32 of equation 2 shows. Index 3 has weight 13:
+/* The end points of every channel differ by 32, so every odd weight interpolates to exactly one half
+ * and the rounding constant 32 of equation 2 shows. Index 3 has weight 13: for red,
  * (51 * 1 + 13 * 33 + 32) >> 6 = 8, where a constant of 31 would give 7. */
 static void test_bc7_mode6_rounding(void)
 {
-	static const int raw[2][4] = {{0, 0, 64, 10}, {16, 127, 1, 100}};
+	static const int raw[2][4] = {{0, 16, 64, 10}, {16, 0, 80, 26}};
 	static const int p[2] = {1, 1};
-	static const int e[2][4] = {{1, 1, 129, 21}, {33, 255, 3, 201}};
+	static const int e[2][4] = {{1, 33, 129, 21}, {33, 1, 161, 53}};
 	check_bc7_mode6(raw, p, e);
-	check_u8(3, 0, 8, 53, 103, 58);
+	check_u8(3, 0, 8, 27, 136, 28);
 }
 
 /* A mode byte of 0 is reserved: the specification asks for zero in every channel but allows 1.0
