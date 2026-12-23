@@ -1,0 +1,5 @@
+{"stubgen": 1, "name": "CoreDuetDaemonProtocol", "install_name": "/System/Library/PrivateFrameworks/CoreDuetDaemonProtocol.framework/Versions/A/CoreDuetDaemonProtocol", "out_dir": "src/private-frameworks/CoreDuetDaemonProtocol", "register": {"file": "src/private-frameworks/CMakeLists.txt", "line": "darling_add_unit(pfw-CoreDuetDaemonProtocol CoreDuetDaemonProtocol)"}, "kind": "framework", "parent": null, "framework_version": "A", "current_version": null, "compat_version": null, "ld_directives_dropped": 0, "probe": {}}
+["f", "__CDDComplicationChangeNotificationString"]
+["f", "__CDDComplicationChangeOverCloudNotificationString"]
+["f", "__CDDCurrentActiveComplications"]
+["f", "__CDDExtensionIdForCompanionBundle"]

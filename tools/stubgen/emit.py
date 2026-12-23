@@ -1,0 +1,289 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Darling Developers
+"""Sources of a placeholder framework from its json. The CMake and header shape follows
+tools/darling-tier1-stub-gen:258-310; that script reads Mach-O and is not importable."""
+import itertools
+import os
+
+from tbd import Fail
+
+LICENSE_C = "// SPDX-License-Identifier: GPL-3.0-only\n// Copyright (C) 2026 Darling Developers\n\n"
+LICENSE_CMAKE = "# SPDX-License-Identifier: GPL-3.0-only\n# Copyright (C) 2026 Darling Developers\n\n"
+FUNCS_PER_FILE = 400
+CLASS_PREFIX = "_OBJC_CLASS_$_"
+
+
+def guarded(j, rows):
+    """Joins the (full .tbd name, source text) rows; neighbours limited to the same architecture share one #ifdef."""
+    only = dict(j.get("arch_only", []))
+    out = []
+    for arch, run in itertools.groupby(rows, key=lambda r: only.get(r[0])):
+        text = "".join(t for _, t in run)
+        out.append("#ifdef __%s__\n%s#endif\n" % (arch, text) if arch else text)
+    return "".join(out)
+
+
+def padded(version):
+    if version is None:
+        return "1.0.0"
+    parts = str(version).split(".")
+    return ".".join((parts + ["0", "0"])[:3])
+
+
+def dependencies(j):
+    deps = ["system", "darlingstubs"]
+    if j["classes"]:
+        deps += ["objc", "Foundation"]
+    if j["strings"]:
+        deps.append("CoreFoundation")
+    return list(dict.fromkeys(deps))
+
+
+def cmake_framework(j, sources, deps):
+    parent = '\n\tPARENT "%s"' % j["parent"] if j["parent"] else ""
+    above = j["install_name"].split("/%s.framework/Versions/" % j["name"])[0]
+    if above.endswith(".framework/Frameworks"):
+        parent = '\n\tPARENT_DIR "%s"' % above
+    return LICENSE_CMAKE + """project({n})
+
+set(DYLIB_COMPAT_VERSION "{compat}")
+set(DYLIB_CURRENT_VERSION "{cur}")
+
+set(FRAMEWORK_VERSION "{v}")
+
+# The names come from 64-bit SDK stubs, and the runtime they call is 64-bit only.
+set(DARLING_LIB_64BIT_ONLY TRUE)
+
+add_framework({n}
+	CURRENT_VERSION
+	PRIVATE{parent}
+	VERSION ${{FRAMEWORK_VERSION}}
+
+	SOURCES
+{src}
+
+	DEPENDENCIES
+{deps}
+)
+""".format(n=j["name"], compat=padded(j["compat_version"]), cur=padded(j["current_version"]), v=j["framework_version"],
+           parent=parent, src="\n".join("\t\t" + s for s in sources), deps="\n".join("\t\t" + d for d in deps))
+
+
+def target_name(j):
+    return j["name"][3:] if j["kind"] == "dylib" and j["name"].startswith("lib") else j["name"]
+
+
+def cmake_dylib(j, sources, deps):
+    target = target_name(j)
+    install_dir = os.path.dirname(j["install_name"])
+    return LICENSE_CMAKE + """project({n})
+
+set(DYLIB_INSTALL_NAME "{inst}")
+set(DYLIB_COMPAT_VERSION "{compat}")
+set(DYLIB_CURRENT_VERSION "{cur}")
+
+# The names come from 64-bit SDK stubs, and the runtime they call is 64-bit only.
+set(DARLING_LIB_64BIT_ONLY TRUE)
+add_darling_library({t} SHARED
+{src}
+)
+set(DARLING_LIB_64BIT_ONLY FALSE)
+
+install(TARGETS {t} DESTINATION libexec/darling{dir})
+
+target_link_libraries({t} PRIVATE {deps})
+""".format(n=j["name"], inst=j["install_name"], compat=padded(j["compat_version"]), cur=padded(j["current_version"]),
+           t=target, src="\n".join("\t" + s for s in sources), dir=install_dir, deps=" ".join(deps))
+
+
+CLASS_MACRO = """#import <Foundation/Foundation.h>
+#import <darling-stub-forwarding.h>
+
+// Answers every message it does not implement with a zero result and reports it to libdarlingstubs.
+#define STUBGEN_CLASS_IMPL(name) \\
+	@implementation name \\
+	- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector \\
+	{ \\
+		return [super methodSignatureForSelector:aSelector] ?: DarlingStubMethodSignature(aSelector); \\
+	} \\
+	- (void)forwardInvocation:(NSInvocation *)anInvocation \\
+	{ \\
+		DarlingStubForwardInvocationLogged(self, anInvocation); \\
+	} \\
+	+ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector \\
+	{ \\
+		return [super methodSignatureForSelector:aSelector] ?: DarlingStubMethodSignature(aSelector); \\
+	} \\
+	+ (void)forwardInvocation:(NSInvocation *)anInvocation \\
+	{ \\
+		DarlingStubForwardInvocationLogged(self, anInvocation); \\
+	} \\
+	@end
+
+"""
+
+
+def parents_first(classes):
+    """Classes ordered so that a superclass of the same framework precedes its subclasses; otherwise as given."""
+    by_name = {c["name"]: c for c in classes}
+    out, active = {}, set()
+
+    def visit(c):
+        if c["name"] in out:
+            return
+        if c["name"] in active:
+            raise Fail("%s: superclass cycle" % c["name"])
+        active.add(c["name"])
+        if c["superclass"] in by_name:
+            visit(by_name[c["superclass"]])
+        active.discard(c["name"])
+        out[c["name"]] = c
+
+    for c in classes:
+        visit(c)
+    return list(out.values())
+
+
+def c_string(text):
+    """A C string literal of the UTF-8 bytes; ? is escaped too, against trigraphs."""
+    esc = {10: "\\n", 34: '\\"', 92: "\\\\"}
+    return '"%s"' % "".join(esc.get(b) or (chr(b) if 32 <= b < 127 and b != 63 else "\\%03o" % b) for b in text.encode())
+
+
+def classes_source(j):
+    only = dict(j.get("arch_only", []))
+    rows = []
+    for c in parents_first(j["classes"]):
+        if c["superclass"] is None:
+            raise Fail("%s: root class %s is not emitted yet" % (j["name"], c["name"]))
+        sup = only.get(CLASS_PREFIX + c["superclass"])
+        if sup and sup != only.get(CLASS_PREFIX + c["name"]):
+            raise Fail("%s: %s has a superclass that only %s has" % (j["name"], c["name"], sup))
+        iv = "".join("\tid %s;\n" % v for v in c["ivars"])
+        rows.append((CLASS_PREFIX + c["name"], "@interface %s : %s {\n%s}\n@end\nSTUBGEN_CLASS_IMPL(%s)\n"
+                     % (c["name"], c["superclass"], iv, c["name"])))
+    return LICENSE_C + CLASS_MACRO + guarded(j, rows)
+
+
+def generate(j):
+    """Returns {path relative to the repo root: content} for one framework json."""
+    files, sources = {}, []
+    base = j["out_dir"]
+    weak = set(j["weak"])
+
+    def attr(sym):
+        return "__attribute__((weak)) " if sym in weak else ""
+
+    values = j.get("values", {})
+
+    def cited(sym):
+        return " // " + values[sym][1] if sym in values else ""
+
+    funcs = j["functions"]
+    spec = dict(j.get("swift_argspecs", []))
+    for i in range(0, len(funcs), FUNCS_PER_FILE):
+        part = funcs[i:i + FUNCS_PER_FILE]
+        fn = "src/Functions.c" if len(funcs) <= FUNCS_PER_FILE else "src/Functions%d.c" % (i // FUNCS_PER_FILE + 1)
+        body = guarded(j, [(s, '%sDARLING_STUB_FUNCTION(stub_f%04d, "%s", "%s")\n' % (attr(s), i + k, s, spec.get(s, "")))
+                           for k, s in enumerate(part)])
+        files[base + "/" + fn] = LICENSE_C + "#include <darling-stubs.h>\n\n" + body
+        sources.append(fn)
+    if j["pointers"] or j["strings"] or j.get("version_numbers", []) or j.get("version_strings", []) \
+            or j.get("zero_blobs", []):
+        out = LICENSE_C + "#include <stddef.h>\n"
+        if j["strings"]:
+            out += "#include <CoreFoundation/CoreFoundation.h>\n"
+        out += "\n"
+        if values:
+            out += "// A line ending in a probe id has the value that probe read. The other values are guesses (zero data and\n"
+            out += "// self-named strings), because the .tbd lists names only.\n"
+        else:
+            out += "// Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).\n"
+        out += guarded(j, [(s, '%svoid *stub_p%04d __asm__("%s") = NULL;\n' % (attr(s), k, s))
+                           for k, s in enumerate(j["pointers"])])
+        out += guarded(j, [(s, '%sconst CFStringRef stub_s%04d __asm__("%s") = CFSTR(%s);%s\n' % (
+            attr(s), k, s, c_string(values[s][0] if s in values else s[1:]), cited(s)))
+            for k, s in enumerate(j["strings"])])
+        # <Name>VersionNumber is a double and <Name>VersionString a char array in the real libraries; zero and empty without a probed value
+        out += guarded(j, [(s, '%sconst double stub_n%04d __asm__("%s") = %s;%s\n' % (
+            attr(s), k, s, repr(float(values[s][0])) if s in values else "0", cited(s)))
+            for k, s in enumerate(j.get("version_numbers", []))])
+        out += guarded(j, [(s, '%sconst unsigned char stub_v%04d[] __asm__("%s") = %s;%s\n' % (
+            attr(s), k, s, c_string(values[s][0] if s in values else ""), cited(s)))
+            for k, s in enumerate(j.get("version_strings", []))])
+        if any(s.startswith("__Z") for s in j.get("zero_blobs", [])):
+            out += "// C++ vtables, typeinfo, guard variables and static data: 64 zero bytes. A call through the first 6 virtual slots\n"
+            out += "// jumps to address 0 (later ones read past it), and RTTI that walks a zeroed typeinfo reads null pointers.\n"
+        if any(not s.startswith("__Z") for s in j.get("zero_blobs", [])):
+            out += "// Swift data other than async function pointers: 64 zero bytes, so a reader of a small metadata header stays\n"
+            out += "// inside the object. A real use of a Swift type still fails.\n"
+        out += guarded(j, [(s, '%sunsigned char stub_z%04d[64] __asm__("%s") __attribute__((aligned(16))) = {0};\n'
+                            % (attr(s), k, s)) for k, s in enumerate(j.get("zero_blobs", []))])
+        files[base + "/src/Data.c"] = out
+        sources.append("src/Data.c")
+    if j["classes"]:
+        files[base + "/src/Classes.m"] = classes_source(j)
+        sources.append("src/Classes.m")
+    deps = dependencies(j)
+    if j["kind"] == "framework":
+        files[base + "/CMakeLists.txt"] = cmake_framework(j, sources, deps)
+    else:
+        files[base + "/CMakeLists.txt"] = cmake_dylib(j, sources, deps)
+    return files
+
+
+def presence_source(j):
+    data = (j["pointers"] + j["strings"] + j.get("version_numbers", []) + j.get("version_strings", [])
+            + j.get("zero_blobs", []))
+    syms = j["functions"] + data + [CLASS_PREFIX + c["name"] for c in j["classes"]]
+    names = guarded(j, [(s, '\t"%s",\n' % s[1:]) for s in syms])
+    values = j.get("values", {})
+    strs = guarded(j, [(s, '\t{ "%s", %s },\n' % (s[1:], c_string(values[s][0] if s in values else s[1:])))
+                       for s in j["strings"]])
+    return LICENSE_C + """// Generated by `tools/stubgen/stubgen.py presence %(n)s`: dlsyms every name of %(n)s.
+// cc -o presence presence.c -framework CoreFoundation
+#include <CoreFoundation/CoreFoundation.h>
+#include <dlfcn.h>
+#include <stdio.h>
+#include <string.h>
+
+// functions, data and OBJC_CLASS_$_ names
+static const char *const symbols[] = {
+%(names)s	NULL
+};
+
+// CFStrings and their values: the name itself unless a probe read it
+static const char *const strings[][2] = {
+%(strs)s	{ NULL, NULL }
+};
+
+int main(void)
+{
+	void *lib = dlopen("%(inst)s", RTLD_NOW);
+	int failures = 0;
+	char buf[512];
+
+	if (!lib) {
+		fprintf(stderr, "FAIL: %%s\\n", dlerror());
+		return 1;
+	}
+	for (size_t i = 0; symbols[i]; i++) {
+		if (!dlsym(lib, symbols[i])) {
+			fprintf(stderr, "FAIL: symbol %%s\\n", symbols[i]);
+			failures++;
+		}
+	}
+	for (size_t i = 0; strings[i][0]; i++) {
+		CFStringRef *p = dlsym(lib, strings[i][0]);
+		if (!p || !*p || !CFStringGetCString(*p, buf, sizeof(buf), kCFStringEncodingUTF8) || strcmp(buf, strings[i][1])) {
+			fprintf(stderr, "FAIL: string %%s\\n", strings[i][0]);
+			failures++;
+		}
+	}
+	if (failures) {
+		return 1;
+	}
+	puts("PASS");
+	return 0;
+}
+""" % {"n": j["name"], "names": names, "strs": strs, "inst": j["install_name"]}

@@ -1,0 +1,3 @@
+{"stubgen": 1, "name": "USDLib_FormatLoaderProxy", "install_name": "/System/Library/PrivateFrameworks/USDLib_FormatLoaderProxy.framework/Versions/A/USDLib_FormatLoaderProxy", "out_dir": "src/private-frameworks/USDLib_FormatLoaderProxy", "register": {"file": "src/private-frameworks/CMakeLists.txt", "line": "darling_add_unit(pfw-USDLib_FormatLoaderProxy USDLib_FormatLoaderProxy)"}, "kind": "framework", "parent": null, "framework_version": "A", "current_version": "23.3.1", "compat_version": null, "ld_directives_dropped": 0, "probe": {}}
+["n", "_USDLib_FormatLoaderProxyVersionNumber"]
+["v", "_USDLib_FormatLoaderProxyVersionString"]
