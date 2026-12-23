@@ -99,14 +99,13 @@ def classify(name, framework):
     return kind, doubtful
 
 
-def apply_probe_kind(kind, doubtful, probe):
+def apply_probe_kind(name, kind, doubtful, probe):
     """Folds a guest probe's mapping kind into the name rules: writable or read-only data makes a function a
-    pointer; a string name stays a CFSTR (data-ro) or turns doubtful (data-rw); code under any data name turns
-    doubtful. A probe hit never clears `doubtful`."""
+    pointer; a string name stays a CFSTR. Only a string or pointer name in executable memory turns doubtful: both need
+    load-time fixups, so writable data is their normal place, while other read-only data is mapped with the code. A Swift
+    name's kind comes from its mangling, so it is never doubted here. A probe hit never clears `doubtful`."""
     if probe in ("data-ro", "data-rw") and kind == "func":
         return "ptr", doubtful
-    if probe == "data-rw" and kind == "string":
-        return kind, True
-    if probe == "exec-mapped" and kind != "func":
+    if probe == "exec-mapped" and kind in ("string", "ptr") and not name.startswith(("_$s", "_$S")):
         return kind, True
     return kind, doubtful

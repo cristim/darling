@@ -243,10 +243,13 @@ def main():
     for data in ("_FooGetterPublicKey", "_FooSettingPublicKey", "_FooStoragePublicKey", "_FooAddressPublicKey",
                  "_kFooDeletePublicKey", "_FooDeleteNotification", "_HMAddRoomRequestKey"):
         assert classify.classify(data, "Foo")[0] != "func", data
-    # code under a data name is doubtful, whatever the data kind
-    for kind in ("string", "ptr", "vnum", "vstr"):
-        assert classify.apply_probe_kind(kind, False, "exec-mapped") == (kind, True), kind
-    assert classify.apply_probe_kind("func", False, "exec-mapped") == ("func", False)
+    # executable memory doubts a string or pointer name only: read-only data is mapped with the code
+    for kind, doubt in (("string", True), ("ptr", True), ("vnum", False), ("vstr", False), ("blob", False), ("func", False)):
+        assert classify.apply_probe_kind("_x", kind, False, "exec-mapped") == (kind, doubt), kind
+    # a Swift name is what its mangling says, an async pointer record included
+    for name in ("_$s5Synth1fyySiYaFTu", "_$S5Synth1fyySiYaFTu"):
+        assert classify.apply_probe_kind(name, "ptr", False, "exec-mapped") == ("ptr", False), name
+    assert classify.apply_probe_kind("_x", "vnum", True, "exec-mapped") == ("vnum", True)  # a name rule's mark stays
 
     # kinds: columns are read by name; `.dylib` is dropped from the library name; the superclass cases
     rows = [("Synth.dylib", "_synthFunction", "data-ro", "", "", ""),
@@ -275,7 +278,11 @@ def main():
     r2 = rows[:1] + [("Synth", "_kSynthKey", "data-rw", "", "", ""), ("Synth", "_synthWeak", "missing", "", "", ""),
                      ("Synth", "_kSynthFlag", "exec-mapped", "", "", "")]
     j = tbd_ingest(kinds=tsv(r2))
-    assert j["doubtful"] == ["_kSynthFlag", "_kSynthKey"] and j["probe"]["missing"] == ["_synthWeak"], j
+    assert j["doubtful"] == ["_kSynthFlag"] and j["probe"]["missing"] == ["_synthWeak"], j  # writable is normal for a string
+    # ingest passes the name on: a Swift async pointer record in executable memory gets no mark
+    record = "_$s5Synth1fyySi_SdtFTu"
+    j = tbd_ingest(kinds=tsv([("Synth", record, "exec-mapped", "", "", "")]), text=TBD.replace("_kSynthKey,", record + ","))
+    assert record in j["pointers"] and record not in j["doubtful"], j
     j = tbd_ingest(kinds=tsv(rows), libs="Synth\t/x\tpartial:rows-not-run\t9\n")
     assert j["probe"]["state"] == "partial:rows-not-run" and j["functions"] == ["_synthFunction", "_synthWeak"] and j["probe"]["not_judged"] == [], j
     j = tbd_ingest(kinds=HEAD.replace("library\ttbd_name\tkind", "kind\ttbd_name\tlibrary")
