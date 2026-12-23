@@ -53,8 +53,9 @@ static void throwFFMPEGError(int errnum, const char* function)
 }
 
 // Finds the decoder specific information in an MPEG-4 ES descriptor (ISO/IEC 14496-1): an
-// ES_Descriptor holds a DecoderConfigDescriptor, which holds the DecoderSpecificInfo.
-static bool findDecoderSpecificInfo(const uint8_t* p, size_t size, const uint8_t** out, size_t* outSize)
+// ES_Descriptor holds a DecoderConfigDescriptor, which holds the DecoderSpecificInfo. Descriptors nested
+// any deeper are not looked into: the cookie comes from the stream and must not decide how deep this goes.
+static bool findDecoderSpecificInfo(const uint8_t* p, size_t size, const uint8_t** out, size_t* outSize, unsigned depth = 0)
 {
 	while (size >= 2)
 	{
@@ -110,7 +111,7 @@ static bool findDecoderSpecificInfo(const uint8_t* p, size_t size, const uint8_t
 
 		if (skip > length)
 			return false;
-		if (findDecoderSpecificInfo(p + skip, length - skip, out, outSize))
+		if (depth < 2 && findDecoderSpecificInfo(p + skip, length - skip, out, outSize, depth + 1))
 			return true;
 		p += length;
 		size -= length;
