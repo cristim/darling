@@ -6,6 +6,6 @@ for f in t/*; do
   n=$(basename "$f"); flags=(-w); case $f in *.m) flags+=(-fno-objc-arc);; esac; case $n in *cryptotokenkit*) flags+=(-DCONTRACT_ONLY);; esac
   for w in $( { grep -hoE '^#(import|include) <[A-Za-z]+/' "$f" | sed 's/.*<//;s,/,,'; grep -h '^// CFLAGS:' "$f" | grep -oE -- '-framework [A-Za-z]+' | sed 's/.* //'; echo Foundation; } | sort -u); do [ -d "$sdk/System/Library/Frameworks/$w.framework" ] && flags+=(-framework "$w"); done
   if ! clang "$f" "${flags[@]}" -o "out/$n.bin" >/dev/null 2>&1; then echo "@@ $n NOT-COMPILED"; continue; fi
-  perl -e 'alarm 60; exec @ARGV' "out/$n.bin" > "out/$n.txt" 2>&1 < /dev/null; echo "@@ $n rc=$?"; tail -c 6000 "out/$n.txt"; echo
+  perl -e 'alarm 60; exec @ARGV' "out/$n.bin" > "out/$n.txt" 2>&1 < /dev/null; echo "@@ $n rc=$?"; tail -c 30000 "out/$n.txt"; echo
 done
 exit 0
