@@ -1,0 +1,96 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Darling Developers
+
+#include <stddef.h>
+
+// Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
+void *stub_p0000 __asm__("_$s6CoreOC21PhotogrammetrySessionC13requestAssetsyyYaKFZTu") = NULL;
+// Swift data other than async function pointers: 64 zero bytes, so a reader of a small metadata header stays
+// inside the object. A real use of a Swift type still fails.
+unsigned char stub_z0000[64] __asm__("_$s6CoreOC12GeoDebugDataV11minBaselineSfvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0001[64] __asm__("_$s6CoreOC12GeoDebugDataV14minGlobalAngleSfvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0002[64] __asm__("_$s6CoreOC12GeoDebugDataV14minSphereAngleSfvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0003[64] __asm__("_$s6CoreOC12GeoDebugDataV17baselineThresholdSfvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0004[64] __asm__("_$s6CoreOC12GeoDebugDataV17minGlobalBaselineSfvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0005[64] __asm__("_$s6CoreOC12GeoDebugDataV24baselineOfMinGlobalAngleSfvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0006[64] __asm__("_$s6CoreOC12GeoDebugDataV24baselineOfMinSphereAngleSfvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0007[64] __asm__("_$s6CoreOC12GeoDebugDataV24globalAngleOfMinBaselineSfvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0008[64] __asm__("_$s6CoreOC12GeoDebugDataV24minBaselineShotTimestampSdvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0009[64] __asm__("_$s6CoreOC12GeoDebugDataV24sphereAngleOfMinBaselineSfvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0010[64] __asm__("_$s6CoreOC12GeoDebugDataV27minGlobalAngleShotTimestampSdvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0011[64] __asm__("_$s6CoreOC12GeoDebugDataV27minSphereAngleShotTimestampSdvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0012[64] __asm__("_$s6CoreOC12GeoDebugDataV30minGlobalBaselineShotTimestampSdvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0013[64] __asm__("_$s6CoreOC12GeoDebugDataV38sphereAngleConfusionIntervalLowerBoundSfvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0014[64] __asm__("_$s6CoreOC12GeoDebugDataV38sphereAngleConfusionIntervalUpperBoundSfvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0015[64] __asm__("_$s6CoreOC12GeoDebugDataVMn") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0016[64] __asm__("_$s6CoreOC12GeoDebugDataVN") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0017[64] __asm__("_$s6CoreOC12MemoryLoggerC15memoryFootprintSfSgyFZTq") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0018[64] __asm__("_$s6CoreOC12MemoryLoggerCMm") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0019[64] __asm__("_$s6CoreOC12MemoryLoggerCMn") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0020[64] __asm__("_$s6CoreOC12MemoryLoggerCMo") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0021[64] __asm__("_$s6CoreOC12MemoryLoggerCN") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0022[64] __asm__("_$s6CoreOC12OCDataBufferC10formatTypes6UInt32VvgTq") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0023[64] __asm__("_$s6CoreOC12OCDataBufferC10formatTypes6UInt32VvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0024[64] __asm__("_$s6CoreOC12OCDataBufferC11baseAddressSvSgyFTq") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0025[64] __asm__("_$s6CoreOC12OCDataBufferC5countSivgTq") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0026[64] __asm__("_$s6CoreOC12OCDataBufferC5countSivpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0027[64] __asm__("_$s6CoreOC12OCDataBufferC6strideSivgTq") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0028[64] __asm__("_$s6CoreOC12OCDataBufferC6strideSivpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0029[64] __asm__("_$s6CoreOC12OCDataBufferC8numBytesSivgTq") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0030[64] __asm__("_$s6CoreOC12OCDataBufferC8numBytesSivpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0031[64] __asm__("_$s6CoreOC12OCDataBufferCMm") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0032[64] __asm__("_$s6CoreOC12OCDataBufferCMn") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0033[64] __asm__("_$s6CoreOC12OCDataBufferCMo") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0034[64] __asm__("_$s6CoreOC12OCDataBufferCN") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0035[64] __asm__("_$s6CoreOC12OCDataBufferCySVSgSicigTq") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0036[64] __asm__("_$s6CoreOC12OCDataBufferCySVSgSicipMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0037[64] __asm__("_$s6CoreOC12OCPointCloudV6pointsSaySo0C0aGvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0038[64] __asm__("_$s6CoreOC12OCPointCloudV9transformSo13simd_float4x4avpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0039[64] __asm__("_$s6CoreOC12OCPointCloudVMn") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0040[64] __asm__("_$s6CoreOC12OCPointCloudVN") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0041[64] __asm__("_$s6CoreOC12OCVoxelCloudV6voxelsSaySo0C0aGvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0042[64] __asm__("_$s6CoreOC12OCVoxelCloudV9transformSo13simd_float4x4avpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0043[64] __asm__("_$s6CoreOC12OCVoxelCloudVMn") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0044[64] __asm__("_$s6CoreOC12OCVoxelCloudVN") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0045[64] __asm__("_$s6CoreOC13OCBoundingBoxV4dictSo15CFDictionaryRefavpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0046[64] __asm__("_$s6CoreOC13OCBoundingBoxV6extents5SIMD3VySfGvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0047[64] __asm__("_$s6CoreOC13OCBoundingBoxV8positions5SIMD3VySfGvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0048[64] __asm__("_$s6CoreOC13OCBoundingBoxV8rotationSo13simd_float3x3avpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0049[64] __asm__("_$s6CoreOC13OCBoundingBoxV9transformSo13simd_float4x4avpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0050[64] __asm__("_$s6CoreOC13OCBoundingBoxVMn") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0051[64] __asm__("_$s6CoreOC13OCBoundingBoxVN") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0052[64] __asm__("_$s6CoreOC13ObjectContourV6pointsSays5SIMD2VySfGGvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0053[64] __asm__("_$s6CoreOC13ObjectContourVMn") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0054[64] __asm__("_$s6CoreOC13ObjectContourVN") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0055[64] __asm__("_$s6CoreOC14OCTriangleMeshV11indexBufferSays6UInt32VGvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0056[64] __asm__("_$s6CoreOC14OCTriangleMeshV12vertexBufferSaySo7OCPointaGvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0057[64] __asm__("_$s6CoreOC14OCTriangleMeshV9transformSo13simd_float4x4avpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0058[64] __asm__("_$s6CoreOC14OCTriangleMeshVMn") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0059[64] __asm__("_$s6CoreOC14OCTriangleMeshVN") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0060[64] __asm__("_$s6CoreOC17OCDepthPointCloudV11confidencesSaySfGvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0061[64] __asm__("_$s6CoreOC17OCDepthPointCloudV11intensitiesSaySfGvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0062[64] __asm__("_$s6CoreOC17OCDepthPointCloudV18euclideanDistancesSaySfGvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0063[64] __asm__("_$s6CoreOC17OCDepthPointCloudV19signalToNoiseRatiosSaySfGvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0064[64] __asm__("_$s6CoreOC17OCDepthPointCloudV2uvSaySo7CGPointVGvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0065[64] __asm__("_$s6CoreOC17OCDepthPointCloudV3xyzSays5SIMD3VySfGGvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0066[64] __asm__("_$s6CoreOC17OCDepthPointCloudV7bankIdsSays5UInt8VGvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0067[64] __asm__("_$s6CoreOC17OCDepthPointCloudV7echoIdsSays5UInt8VGvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0068[64] __asm__("_$s6CoreOC17OCDepthPointCloudV7spotIdsSays5UInt8VGvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0069[64] __asm__("_$s6CoreOC17OCDepthPointCloudVMn") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0070[64] __asm__("_$s6CoreOC17OCDepthPointCloudVN") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0071[64] __asm__("_$s6CoreOC18LensDistortionDataV17radialLookupTableSaySfGvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0072[64] __asm__("_$s6CoreOC18LensDistortionDataV6centers5SIMD2VySfGvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0073[64] __asm__("_$s6CoreOC18LensDistortionDataVMn") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0074[64] __asm__("_$s6CoreOC18LensDistortionDataVN") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0075[64] __asm__("_$s6CoreOC19CameraTrackingStateO12notAvailableyA2CmFWC") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0076[64] __asm__("_$s6CoreOC19CameraTrackingStateO6ReasonO12initializingyA2EmFWC") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0077[64] __asm__("_$s6CoreOC19CameraTrackingStateO6ReasonO12relocalizingyA2EmFWC") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0078[64] __asm__("_$s6CoreOC19CameraTrackingStateO6ReasonO15excessiveMotionyA2EmFWC") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0079[64] __asm__("_$s6CoreOC19CameraTrackingStateO6ReasonO20insufficientFeaturesyA2EmFWC") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0080[64] __asm__("_$s6CoreOC19CameraTrackingStateO6ReasonO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0081[64] __asm__("_$s6CoreOC19CameraTrackingStateO6ReasonOMn") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0082[64] __asm__("_$s6CoreOC19CameraTrackingStateO6ReasonON") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0083[64] __asm__("_$s6CoreOC19CameraTrackingStateO6ReasonOSHAAMc") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0084[64] __asm__("_$s6CoreOC19CameraTrackingStateO6ReasonOSQAAMc") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0085[64] __asm__("_$s6CoreOC19CameraTrackingStateO6normalyA2CmFWC") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0086[64] __asm__("_$s6CoreOC19CameraTrackingStateO7limitedyA2C6ReasonOcACmFWC") __attribute__((aligned(16))) = {0};
