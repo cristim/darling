@@ -1,0 +1,9 @@
+RESULT stock configure before=0
+PC_DBUS_INCLUDE_DIRS:INTERNAL=/usr/include/dbus-1.0;/usr/lib/x86_64-linux-gnu/dbus-1.0/include;/usr/include
+RESULT stock configure after=0
+PC_DBUS_INCLUDE_DIRS:INTERNAL=/usr/include/dbus-1.0;/usr/lib/x86_64-linux-gnu/dbus-1.0/include;/usr/include
+stock commands: 31637 before, 31637 after
+changed lines: 94, without security in them: 0
+before: security compiles with /usr/include 47, iokitd 50
+after: security compiles with /usr/include 0, iokitd 50
+lines that differ in more than that path: 0
