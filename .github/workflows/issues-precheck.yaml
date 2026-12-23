@@ -1,0 +1,79 @@
+name: Issues precheck
+
+# CI proof branch only, not for upstream. Builds the libraries of the next guest tests.
+
+on:
+  push:
+    branches: ['ci-proof/issues-precheck']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  proof:
+    name: Build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Checkout submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
+        git submodule update --init --recursive --depth 1 --jobs 8
+        git config --global --unset-all url."https://github.com/darlinghq/".insteadOf
+
+    - name: Take the changes under test
+      run: |
+        git -C src/external/cocotron fetch -q --depth 1 https://github.com/cristim/darling-cocotron.git 379dcaabf90ac0528b5a15cf0c0d3afb71b59d5b && git -C src/external/cocotron checkout -q FETCH_HEAD
+        git -C src/external/darlingserver fetch -q --depth 1 https://github.com/cristim/darlingserver.git 89666f0023be33fab4d6828d35891f5c857dadc4 && git -C src/external/darlingserver checkout -q FETCH_HEAD
+        git -C src/external/xnu fetch -q --depth 1 https://github.com/cristim/darling-xnu.git 2d80ec01035dce78ed791a820d1b1f23377d9ee5 && git -C src/external/xnu checkout -q FETCH_HEAD
+        git -C src/external/dyld fetch -q --depth 1 https://github.com/cristim/darling-dyld.git 72f40ad33a4914a021c7a09152e6311fdae854a3
+        git -C src/external/dyld checkout -q FETCH_HEAD -- src/DarlingDylibArena.h
+        git -C src/external/dyld diff --cached --stat
+
+    - name: Identify LFS-backed submodule revisions
+      id: lfs
+      run: |
+        echo "icu=$(git rev-parse HEAD:src/external/icu)" >> "$GITHUB_OUTPUT"
+        echo "swift=$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore LFS objects
+      uses: actions/cache@v4
+      with:
+        path: |
+          .git/modules/src/external/icu/lfs
+          .git/modules/src/external/swift/lfs
+        key: lfs-${{ steps.lfs.outputs.icu }}-${{ steps.lfs.outputs.swift }}
+
+    - name: Materialise LFS files
+      run: |
+        git -C src/external/icu lfs pull
+        git -C src/external/swift lfs pull
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install -y devscripts equivs debhelper ninja-build llvm
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+
+    - name: Configure
+      run: |
+        cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCOMPONENTS=stock "-DDARLING_ARCHS=i386;x86_64;arm64" -DDARLING_SKIP_EMPTY_SLICES=ON
+
+    - name: Build
+      run: |
+        set -o pipefail
+        fail=0
+        for d in cocotron/CoreText cocotron/CoreGraphics xnu/darling/src/libsystem_kernel dyld darlingserver ../frameworks/CoreServices; do
+          d=$(realpath -m --relative-to=. "src/external/$d"); log=$RUNNER_TEMP/$(basename "$d").log
+          if ninja -C build -k 0 "$d/all" > "$log" 2>&1; then echo "OK $d"; else echo "FAILED $d"; grep -E 'error|FAILED|undefined' "$log" | head -30; fail=1; fi
+        done
+        exit $fail
