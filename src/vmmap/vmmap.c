@@ -51,6 +51,7 @@ typedef struct {
     char path[PATH_MAX];
 } Region;
 
+static const int failure = 255; // as on macOS
 static task_t task;
 static Segment *segments;
 static size_t segmentCount;
@@ -65,7 +66,7 @@ static void *grow(void *array, size_t count, size_t size)
     array = realloc(array, (count ? count * 2 : 1) * size);
     if (array == NULL) {
         perror("vmmap");
-        exit(1);
+        exit(failure);
     }
     return array;
 }
@@ -287,14 +288,14 @@ static void printRegion(const Region *region, bool wide)
     const char *path = region->path;
     size_t length = strlen(path);
     bool cut = !wide && length > 60;
-    printf("%-23s %13llx-%-13llx [%6s %6s %6s %6s] %s/%s SM=%s          %s%s\n", region->type, region->start, region->end,
+    printf("%-23s %13llx-%-12llx [%6s %6s %6s %6s] %s/%s SM=%s          %s%s\n", region->type, region->start, region->end,
            sizeText(region->end - region->start, size), sizeText(region->resident, resident), sizeText(region->dirty, dirty), "0K",
            protection, maximum, shareModeName(region->shareMode), cut ? "..." : "", cut ? path + length - 57 : path);
 }
 
 static void printRegions(const Region *regions, size_t count, bool wide, int writable)
 {
-    printf("REGION TYPE                     START - END           [ VSIZE  RSDNT  DIRTY   SWAP] PRT/MAX SHRMOD PURGE    REGION DETAIL\n");
+    printf("REGION TYPE                    START - END         [ VSIZE  RSDNT  DIRTY   SWAP] PRT/MAX SHRMOD PURGE    REGION DETAIL\n");
     for (size_t i = 0; i < count; i++) {
         if (writable < 0 || writable == !!(regions[i].protection & VM_PROT_WRITE))
             printRegion(&regions[i], wide);
@@ -346,23 +347,23 @@ int main(int argc, char **argv)
     }
     if (process == NULL) {
         fprintf(stderr, "usage: vmmap [-interleaved] [-wide] <pid | process name>\n");
-        return 1;
+        return failure;
     }
 
     pid_t pid = findProcess(process);
     char name[2 * MAXCOMLEN + 1] = "", path[PROC_PIDPATHINFO_MAXSIZE] = "";
     if (pid == 0 || proc_name(pid, name, sizeof(name)) <= 0) {
         fprintf(stderr, "vmmap: cannot find a process with the ID or name '%s'\n", process);
-        return 1;
+        return failure;
     }
     if (pid == getpid()) {
         fprintf(stderr, "vmmap: cannot examine itself\n");
-        return 1;
+        return failure;
     }
     kern_return_t result = task_for_pid(mach_task_self(), pid, &task);
     if (result != KERN_SUCCESS) {
         fprintf(stderr, "vmmap: cannot examine process %d (%s): %s\n", pid, name, mach_error_string(result));
-        return 1;
+        return failure;
     }
     proc_pidpath(pid, path, sizeof(path));
 
@@ -384,7 +385,7 @@ int main(int argc, char **argv)
     if (result != KERN_INVALID_ADDRESS || status == 0 || status == SZOMB) {
         fprintf(stderr, "vmmap: cannot read the regions of process %d (%s): %s\n", pid, name,
                 result != KERN_INVALID_ADDRESS ? mach_error_string(result) : "it ended");
-        return 1;
+        return failure;
     }
     // a stopped process does not take the suspension that reading the registers needs
     if (status != SSTOP)
