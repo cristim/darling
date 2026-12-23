@@ -14,9 +14,15 @@ LICENSE_CMAKE = "# SPDX-License-Identifier: GPL-3.0-only\n# Copyright (C) 2026 D
 CMAKE_NOTE = "# The names come from 64-bit SDK stubs, and the runtime they call is 64-bit only."
 FUNCS_PER_FILE = 400
 CLASS_PREFIX = "_OBJC_CLASS_$_"
-# metadata accessor of a class, struct or enum; So and SC are imported Objective-C and C types
-SWIFT_ACCESSOR = re.compile(r"_\$[sS](?!So|SC).*([COV])Ma")
+# metadata accessor of a class, struct or enum
+SWIFT_ACCESSOR = re.compile(r"_\$[sS].*([COV])Ma")
 SWIFT_KINDS = {"C": "CLASS", "V": "STRUCT", "O": "ENUM"}
+
+
+def imported(s):
+    """Whether the accessor's whole type is imported (So, SC); a Swift type in an extension of one is not."""
+    m = re.match(r"_\$[sS](?:So|SC)(\d+)", s)
+    return bool(m and re.fullmatch(r"(?:Le)?[COV]Ma", s[m.end() + int(m[1]):]))
 
 
 def guarded(j, rows):
@@ -214,7 +220,7 @@ def generate(j):
         fn = "src/Functions.c" if len(funcs) <= FUNCS_PER_FILE else "src/Functions%d.c" % (i // FUNCS_PER_FILE + 1)
         lines = []
         for k, s in enumerate(part):
-            typed = j.get("swift_types") and SWIFT_ACCESSOR.fullmatch(s)
+            typed = j.get("swift_types") and not imported(s) and SWIFT_ACCESSOR.fullmatch(s)
             if s in aborting:
                 line = 'DARLING_STUB_ABORT_FUNCTION(stub_f%04d, "%s")\n' % (i + k, s)
             elif typed:
