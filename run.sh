@@ -1,5 +1,5 @@
 #!/bin/bash
 sw_vers
-cd probes
-clang -fno-objc-arc -framework AppKit launchedobject.m -o ../launchedobject 2>/dev/null || { echo NOT COMPILED; exit 1; }
-cd .. && perl -e 'alarm 480; exec @ARGV' ./launchedobject 2>/dev/null; echo "exit $?"
+clang -arch arm64 -o /dev/null probes/ew.c 2>/dev/null; echo "arm64 compile: $?"
+clang -arch x86_64 -o ew probes/ew.c 2>/dev/null; echo "x86_64 compile: $?"
+./ew; echo "exit $?"
