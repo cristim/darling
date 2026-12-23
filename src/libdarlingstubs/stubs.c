@@ -19,7 +19,7 @@
 #endif
 
 /* No constructors, malloc or stdio: a stub can be hit from any thread, before main and after fork. Only with the log on,
- * a stub's first hit takes the loader's lock, to keep its image loaded for the exit dump.
+ * a stub's first hit takes the loader's lock and resets dlerror(), to keep its image loaded for the exit dump.
  * Accepted limits: a first hit inside a signal or atexit handler may miss the exit dump. Races that cost one line or one duplicate row, no spinning: a line is
  * dropped while another thread has the log OPENING (a fork then leaves the child off), and two threads claiming
  * ObjC slots for one key at once leave a duplicate row. A stderr pipe without a reader raises SIGPIPE, as it does for
