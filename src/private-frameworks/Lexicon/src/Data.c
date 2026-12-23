@@ -34,11 +34,13 @@ const CFStringRef stub_s0025 __asm__("_kLXLexiconTypeValueMorphemes") = CFSTR("k
 const CFStringRef stub_s0026 __asm__("_kLXLexiconTypeValuePhrases") = CFSTR("kLXLexiconTypeValuePhrases");
 const CFStringRef stub_s0027 __asm__("_kLXLexiconTypeValueUnifedTransliteration") = CFSTR("kLXLexiconTypeValueUnifedTransliteration");
 const CFStringRef stub_s0028 __asm__("_kLXLexiconTypeValueUnigrams") = CFSTR("kLXLexiconTypeValueUnigrams");
-const CFStringRef stub_s0029 __asm__("_kLXMaximumStringLength") = CFSTR("kLXMaximumStringLength");
-const CFStringRef stub_s0030 __asm__("_kLXMinimumLogProbability") = CFSTR("kLXMinimumLogProbability");
-const CFStringRef stub_s0031 __asm__("_kLXMinimumStringLength") = CFSTR("kLXMinimumStringLength");
-const CFStringRef stub_s0032 __asm__("_kLXOOVPosID") = CFSTR("kLXOOVPosID");
-const CFStringRef stub_s0033 __asm__("_kLXVulgarWordUsageDatabaseErrorDomain") = CFSTR("kLXVulgarWordUsageDatabaseErrorDomain");
-const CFStringRef stub_s0034 __asm__("_kLXVulgarWordUsageDatabaseErrorMessageKey") = CFSTR("kLXVulgarWordUsageDatabaseErrorMessageKey");
-const CFStringRef stub_s0035 __asm__("_kLXVulgarWordUsageDatabaseWordLocale") = CFSTR("kLXVulgarWordUsageDatabaseWordLocale");
-const CFStringRef stub_s0036 __asm__("_kLXVulgarWordUsageDatabaseWordReading") = CFSTR("kLXVulgarWordUsageDatabaseWordReading");
+const CFStringRef stub_s0029 __asm__("_kLXVulgarWordUsageDatabaseErrorDomain") = CFSTR("kLXVulgarWordUsageDatabaseErrorDomain");
+const CFStringRef stub_s0030 __asm__("_kLXVulgarWordUsageDatabaseErrorMessageKey") = CFSTR("kLXVulgarWordUsageDatabaseErrorMessageKey");
+const CFStringRef stub_s0031 __asm__("_kLXVulgarWordUsageDatabaseWordLocale") = CFSTR("kLXVulgarWordUsageDatabaseWordLocale");
+const CFStringRef stub_s0032 __asm__("_kLXVulgarWordUsageDatabaseWordReading") = CFSTR("kLXVulgarWordUsageDatabaseWordReading");
+// C tables, sizes and certificates: 64 zero bytes, so a size reads as 0. A client that expects a fixed length may
+// read past the end.
+unsigned char stub_z0000[64] __asm__("_kLXMaximumStringLength") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0001[64] __asm__("_kLXMinimumLogProbability") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0002[64] __asm__("_kLXMinimumStringLength") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0003[64] __asm__("_kLXOOVPosID") __attribute__((aligned(16))) = {0};
