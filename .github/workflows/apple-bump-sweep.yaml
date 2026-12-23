@@ -23,6 +23,7 @@ jobs:
         git config --global url."https://github.com/cristim/darling-iokitd.git".insteadOf "https://github.com/cristim/darling-iokitd.git"
         git config --global url."https://github.com/cristim/darling-iokituser.git".insteadOf "https://github.com/cristim/darling-iokituser.git"
         git config --global url."https://github.com/cristim/darling-libdispatch.git".insteadOf "https://github.com/cristim/darling-libdispatch.git"
+        git config --global url."https://github.com/cristim/darling-IOHIDFamily.git".insteadOf "https://github.com/cristim/darling-IOHIDFamily.git"
         git config --global url."https://github.com/cristim/darling-dyld.git".insteadOf "https://github.com/cristim/darling-dyld.git"
         git config --global url."https://github.com/cristim/darling-objc4.git".insteadOf "https://github.com/cristim/darling-objc4.git"
         git config --global url."https://github.com/cristim/darling-python.git".insteadOf "https://github.com/cristim/darling-python.git"
