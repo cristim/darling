@@ -559,54 +559,6 @@ void* vDSP_fft_zrip(void)
 }
 */
 
-void* vDSP_fftm_zrip(void)
-{
-    if (verbose) puts("STUB: vDSP_fftm_zrip called");
-    return NULL;
-}
-
-void* vDSP_fftm_zripD(void)
-{
-    if (verbose) puts("STUB: vDSP_fftm_zripD called");
-    return NULL;
-}
-
-void* vDSP_fftm_zript(void)
-{
-    if (verbose) puts("STUB: vDSP_fftm_zript called");
-    return NULL;
-}
-
-void* vDSP_fftm_zriptD(void)
-{
-    if (verbose) puts("STUB: vDSP_fftm_zriptD called");
-    return NULL;
-}
-
-void* vDSP_fftm_zrop(void)
-{
-    if (verbose) puts("STUB: vDSP_fftm_zrop called");
-    return NULL;
-}
-
-void* vDSP_fftm_zropD(void)
-{
-    if (verbose) puts("STUB: vDSP_fftm_zropD called");
-    return NULL;
-}
-
-void* vDSP_fftm_zropt(void)
-{
-    if (verbose) puts("STUB: vDSP_fftm_zropt called");
-    return NULL;
-}
-
-void* vDSP_fftm_zroptD(void)
-{
-    if (verbose) puts("STUB: vDSP_fftm_zroptD called");
-    return NULL;
-}
-
 void* vDSP_hann_window(void)
 {
     if (verbose) puts("STUB: vDSP_hann_window called");

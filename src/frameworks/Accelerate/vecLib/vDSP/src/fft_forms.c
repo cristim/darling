@@ -131,7 +131,51 @@ void vDSP_fftm_zopt##S(SETUP setup, const SPLIT* a, vDSP_Stride ia, vDSP_Stride 
 	vDSP_fftm_zop##S(setup, a, ia, ima, c, ic, imc, log2n, m, direction); \
 }
 
+// The real forms: each signal is 2^(log2n - 1) split complex elements.
+#define DEFINE_FFT_MULTIPLE_REAL(S, SPLIT, SETUP) \
+void vDSP_fftm_zrip##S(SETUP setup, const SPLIT* c, vDSP_Stride ic, vDSP_Stride im, \
+                       vDSP_Length log2n, vDSP_Length m, FFTDirection direction) \
+{ \
+	if (!c) \
+		return; \
+	for (vDSP_Length i = 0; i < m; i++) \
+	{ \
+		const SPLIT signal = at##S(c, (vDSP_Stride) i * im); \
+		vDSP_fft_zrip##S(setup, &signal, ic, log2n, direction); \
+	} \
+} \
+\
+void vDSP_fftm_zrop##S(SETUP setup, const SPLIT* a, vDSP_Stride ia, vDSP_Stride ima, \
+                       const SPLIT* c, vDSP_Stride ic, vDSP_Stride imc, \
+                       vDSP_Length log2n, vDSP_Length m, FFTDirection direction) \
+{ \
+	if (!a || !c) \
+		return; \
+	for (vDSP_Length i = 0; i < m; i++) \
+	{ \
+		const SPLIT input = at##S(a, (vDSP_Stride) i * ima), output = at##S(c, (vDSP_Stride) i * imc); \
+		vDSP_fft_zrop##S(setup, &input, ia, &output, ic, log2n, direction); \
+	} \
+} \
+\
+void vDSP_fftm_zript##S(SETUP setup, const SPLIT* c, vDSP_Stride ic, vDSP_Stride im, const SPLIT* buffer, \
+                        vDSP_Length log2n, vDSP_Length m, FFTDirection direction) \
+{ \
+	(void) buffer; \
+	vDSP_fftm_zrip##S(setup, c, ic, im, log2n, m, direction); \
+} \
+\
+void vDSP_fftm_zropt##S(SETUP setup, const SPLIT* a, vDSP_Stride ia, vDSP_Stride ima, \
+                        const SPLIT* c, vDSP_Stride ic, vDSP_Stride imc, const SPLIT* buffer, \
+                        vDSP_Length log2n, vDSP_Length m, FFTDirection direction) \
+{ \
+	(void) buffer; \
+	vDSP_fftm_zrop##S(setup, a, ia, ima, c, ic, imc, log2n, m, direction); \
+}
+
 DEFINE_FFT_COPIES(, DSPSplitComplex, FFTSetup)
 DEFINE_FFT_COPIES(D, DSPDoubleSplitComplex, FFTSetupD)
 DEFINE_FFT_MULTIPLE(, DSPSplitComplex, FFTSetup)
 DEFINE_FFT_MULTIPLE(D, DSPDoubleSplitComplex, FFTSetupD)
+DEFINE_FFT_MULTIPLE_REAL(, DSPSplitComplex, FFTSetup)
+DEFINE_FFT_MULTIPLE_REAL(D, DSPDoubleSplitComplex, FFTSetupD)
