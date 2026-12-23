@@ -27,15 +27,17 @@ void *stub_p0018 __asm__("_DNDSettingsBedtimeModeIdentifier") = NULL;
 void *stub_p0019 __asm__("_DNDSystemClientIdentifier") = NULL;
 const CFStringRef stub_s0000 __asm__("_DNDErrorDomain") = CFSTR("DNDErrorDomain");
 const CFStringRef stub_s0001 __asm__("_DNDFocusConfigurationEventBundleIdentifierKey") = CFSTR("DNDFocusConfigurationEventBundleIdentifierKey");
-const CFStringRef stub_s0002 __asm__("_kDefaultBedtimeBehaviorEnabledSetting") = CFSTR("kDefaultBedtimeBehaviorEnabledSetting");
-const CFStringRef stub_s0003 __asm__("_kDefaultDimsLockScreenSetting") = CFSTR("kDefaultDimsLockScreenSetting");
-const CFStringRef stub_s0004 __asm__("_kDefaultImmediateBypassEventSourceType") = CFSTR("kDefaultImmediateBypassEventSourceType");
-const CFStringRef stub_s0005 __asm__("_kDefaultImmediateBypassEventSourceTypePhone") = CFSTR("kDefaultImmediateBypassEventSourceTypePhone");
-const CFStringRef stub_s0006 __asm__("_kDefaultImpactsAvailabilitySetting") = CFSTR("kDefaultImpactsAvailabilitySetting");
-const CFStringRef stub_s0007 __asm__("_kDefaultResolvedRepeatEventSourceBehaviorEnabledSetting") = CFSTR("kDefaultResolvedRepeatEventSourceBehaviorEnabledSetting");
-const CFStringRef stub_s0008 __asm__("_kDefaultScheduleEnabledSetting") = CFSTR("kDefaultScheduleEnabledSetting");
-const CFStringRef stub_s0009 __asm__("_kDefaultSetting") = CFSTR("kDefaultSetting");
-const CFStringRef stub_s0010 __asm__("_kDefaultSettingCanUILock") = CFSTR("kDefaultSettingCanUILock");
-const CFStringRef stub_s0011 __asm__("_kMaximumLifetimeDuration") = CFSTR("kMaximumLifetimeDuration");
 const double stub_n0000 __asm__("_DoNotDisturbVersionNumber") = 0;
 const unsigned char stub_v0000[] __asm__("_DoNotDisturbVersionString") = "";
+// C tables, sizes and certificates: 64 zero bytes, so a size reads as 0. A client that expects a fixed length may
+// read past the end.
+unsigned char stub_z0000[64] __asm__("_kDefaultBedtimeBehaviorEnabledSetting") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0001[64] __asm__("_kDefaultDimsLockScreenSetting") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0002[64] __asm__("_kDefaultImmediateBypassEventSourceType") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0003[64] __asm__("_kDefaultImmediateBypassEventSourceTypePhone") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0004[64] __asm__("_kDefaultImpactsAvailabilitySetting") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0005[64] __asm__("_kDefaultResolvedRepeatEventSourceBehaviorEnabledSetting") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0006[64] __asm__("_kDefaultScheduleEnabledSetting") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0007[64] __asm__("_kDefaultSetting") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0008[64] __asm__("_kDefaultSettingCanUILock") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0009[64] __asm__("_kMaximumLifetimeDuration") __attribute__((aligned(16))) = {0};
