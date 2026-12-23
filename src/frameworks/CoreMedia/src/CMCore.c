@@ -168,63 +168,68 @@ CMVideoDimensions CMVideoFormatDescriptionGetDimensions(CMVideoFormatDescription
 	return videoDesc->dimensions;
 }
 
+/* A number of an extension's dictionary. */
+static bool dictionaryNumber(CFDictionaryRef dictionary, CFStringRef key, double *out)
+{
+	CFTypeRef value = CFDictionaryGetValue(dictionary, key);
+	return value != NULL && CFGetTypeID(value) == CFNumberGetTypeID()
+		&& CFNumberGetValue(value, kCFNumberDoubleType, out);
+}
+
+static CFDictionaryRef extensionDictionary(CMFormatDescriptionRef desc, CFStringRef key)
+{
+	CFTypeRef value = CMFormatDescriptionGetExtension(desc, key);
+	return value != NULL && CFGetTypeID(value) == CFDictionaryGetTypeID() ? value : NULL;
+}
+
+/* The whole picture unless the clean aperture extension has all four of its numbers, as
+   CVImageBufferGetCleanRect does. The offsets move the aperture's center right and down, so towards
+   smaller y when the origin is at the bottom. Related evidence for the vertical direction:
+   tests/src/cvimagebuffer_clean_rect.c records CVImageBufferGetCleanRect on macOS 26.7.3 subtracting the
+   vertical offset from y, which is down with a bottom-left origin. GUESS: that this call does the same,
+   and a zero rectangle for no video description. */
+CGRect CMVideoFormatDescriptionGetCleanAperture(CMVideoFormatDescriptionRef videoDesc, Boolean originIsAtTopLeft)
+{
+	if (videoDesc == NULL || videoDesc->mediaType != kCMMediaType_Video)
+		return CGRectMake(0, 0, 0, 0);
+	double pictureWidth = videoDesc->dimensions.width, pictureHeight = videoDesc->dimensions.height;
+	CFDictionaryRef aperture = extensionDictionary(videoDesc, kCMFormatDescriptionExtension_CleanAperture);
+	double width, height, x, y;
+	if (aperture == NULL
+		|| !dictionaryNumber(aperture, kCMFormatDescriptionKey_CleanApertureWidth, &width)
+		|| !dictionaryNumber(aperture, kCMFormatDescriptionKey_CleanApertureHeight, &height)
+		|| !dictionaryNumber(aperture, kCMFormatDescriptionKey_CleanApertureHorizontalOffset, &x)
+		|| !dictionaryNumber(aperture, kCMFormatDescriptionKey_CleanApertureVerticalOffset, &y))
+		return CGRectMake(0, 0, pictureWidth, pictureHeight);
+	return CGRectMake((pictureWidth - width) / 2 + x,
+		(pictureHeight - height) / 2 + (originIsAtTopLeft ? y : -y), width, height);
+}
+
+/* The pixel aspect ratio scales the width only. */
+CGSize CMVideoFormatDescriptionGetPresentationDimensions(CMVideoFormatDescriptionRef videoDesc,
+	Boolean usePixelAspectRatio, Boolean useCleanAperture)
+{
+	if (videoDesc == NULL || videoDesc->mediaType != kCMMediaType_Video)
+		return CGSizeMake(0, 0);
+	CGSize size = CGSizeMake(videoDesc->dimensions.width, videoDesc->dimensions.height);
+	if (useCleanAperture)
+		size = CMVideoFormatDescriptionGetCleanAperture(videoDesc, true).size;
+	CFDictionaryRef ratio = extensionDictionary(videoDesc, kCMFormatDescriptionExtension_PixelAspectRatio);
+	double horizontal, vertical;
+	if (usePixelAspectRatio && ratio != NULL
+		&& dictionaryNumber(ratio, kCMFormatDescriptionKey_PixelAspectRatioHorizontalSpacing, &horizontal)
+		&& dictionaryNumber(ratio, kCMFormatDescriptionKey_PixelAspectRatioVerticalSpacing, &vertical)
+		&& horizontal > 0 && vertical > 0)
+		size.width = size.width * horizontal / vertical;
+	return size;
+}
+
 CMVideoCodecType CMVideoFormatDescriptionGetCodecType(CMVideoFormatDescriptionRef videoDesc)
 {
 	if (videoDesc == NULL)
 		return 0;
 	/* The codec type is the format description's media subtype; macOS does not check the media type. */
 	return videoDesc->subType;
-}
-
-/* The parameter sets of an avcC atom among the extensions' sample description atoms. */
-OSStatus CMVideoFormatDescriptionGetH264ParameterSetAtIndex(CMFormatDescriptionRef videoDesc, size_t parameterSetIndex,
-	const uint8_t **parameterSetPointerOut, size_t *parameterSetSizeOut, size_t *parameterSetCountOut,
-	int *NALUnitHeaderLengthOut)
-{
-	CFDictionaryRef atoms = videoDesc ? (CFDictionaryRef)CMFormatDescriptionGetExtension(videoDesc,
-		kCMFormatDescriptionExtension_SampleDescriptionExtensionAtoms) : NULL;
-	if (atoms == NULL || CFGetTypeID(atoms) != CFDictionaryGetTypeID())
-		return kCMFormatDescriptionError_InvalidParameter;
-	CFDataRef avcC = CFDictionaryGetValue(atoms, CFSTR("avcC"));
-	if (avcC == NULL || CFGetTypeID(avcC) != CFDataGetTypeID() || CFDataGetLength(avcC) < 7)
-		return kCMFormatDescriptionError_InvalidParameter;
-	const uint8_t *p = CFDataGetBytePtr(avcC), *end = p + CFDataGetLength(avcC);
-	int nalLength = (p[4] & 3) + 1;
-	const uint8_t *sets[64];
-	size_t sizes[64], count = 0;
-	p += 5;
-	for (int kind = 0; kind < 2 && p < end; kind++) {
-		unsigned n = kind == 0 ? (*p++ & 0x1f) : *p++;
-		for (unsigned i = 0; i < n; i++) {
-			if (end - p < 2)
-				return kCMFormatDescriptionError_InvalidParameter;
-			size_t size = ((size_t)p[0] << 8) | p[1];
-			p += 2;
-			if ((size_t)(end - p) < size || count == 64)
-				return kCMFormatDescriptionError_InvalidParameter;
-			sets[count] = p;
-			sizes[count++] = size;
-			p += size;
-		}
-	}
-	if (parameterSetCountOut != NULL)
-		*parameterSetCountOut = count;
-	if (NALUnitHeaderLengthOut != NULL)
-		*NALUnitHeaderLengthOut = nalLength;
-	if (parameterSetPointerOut == NULL && parameterSetSizeOut == NULL)
-		return noErr;
-	if (parameterSetIndex >= count) {
-		if (parameterSetPointerOut != NULL)
-			*parameterSetPointerOut = NULL;
-		if (parameterSetSizeOut != NULL)
-			*parameterSetSizeOut = 0;
-		return kCMFormatDescriptionBridgeError_InvalidParameter;
-	}
-	if (parameterSetPointerOut != NULL)
-		*parameterSetPointerOut = sets[parameterSetIndex];
-	if (parameterSetSizeOut != NULL)
-		*parameterSetSizeOut = sizes[parameterSetIndex];
-	return noErr;
 }
 
 static void *copyBytes(const void *bytes, size_t size)
