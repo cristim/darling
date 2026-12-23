@@ -1111,18 +1111,6 @@ void* vDSP_vclipD(void)
 }
 */
 
-void* vDSP_vclipc(void)
-{
-    if (verbose) puts("STUB: vDSP_vclipc called");
-    return NULL;
-}
-
-void* vDSP_vclipcD(void)
-{
-    if (verbose) puts("STUB: vDSP_vclipcD called");
-    return NULL;
-}
-
 /*
 void* vDSP_vclr(void)
 {
@@ -1233,18 +1221,6 @@ void* vDSP_vfilli(void)
     return NULL;
 }
 
-void* vDSP_vfrac(void)
-{
-    if (verbose) puts("STUB: vDSP_vfrac called");
-    return NULL;
-}
-
-void* vDSP_vfracD(void)
-{
-    if (verbose) puts("STUB: vDSP_vfracD called");
-    return NULL;
-}
-
 void* vDSP_vgathr(void)
 {
     if (verbose) puts("STUB: vDSP_vgathr called");
@@ -1295,18 +1271,6 @@ void* vDSP_vgenpD(void)
     return NULL;
 }
 
-void* vDSP_viclip(void)
-{
-    if (verbose) puts("STUB: vDSP_viclip called");
-    return NULL;
-}
-
-void* vDSP_viclipD(void)
-{
-    if (verbose) puts("STUB: vDSP_viclipD called");
-    return NULL;
-}
-
 void* vDSP_vindex(void)
 {
     if (verbose) puts("STUB: vDSP_vindex called");
@@ -1316,18 +1280,6 @@ void* vDSP_vindex(void)
 void* vDSP_vindexD(void)
 {
     if (verbose) puts("STUB: vDSP_vindexD called");
-    return NULL;
-}
-
-void* vDSP_vlim(void)
-{
-    if (verbose) puts("STUB: vDSP_vlim called");
-    return NULL;
-}
-
-void* vDSP_vlimD(void)
-{
-    if (verbose) puts("STUB: vDSP_vlimD called");
     return NULL;
 }
 
@@ -1799,18 +1751,6 @@ void* vDSP_vsqD(void)
 }
 */
 
-void* vDSP_vssq(void)
-{
-    if (verbose) puts("STUB: vDSP_vssq called");
-    return NULL;
-}
-
-void* vDSP_vssqD(void)
-{
-    if (verbose) puts("STUB: vDSP_vssqD called");
-    return NULL;
-}
-
 /*
 void* vDSP_vsub(void)
 {
@@ -1866,30 +1806,6 @@ void* vDSP_vthrD(void)
     return NULL;
 }
 */
-
-void* vDSP_vthres(void)
-{
-    if (verbose) puts("STUB: vDSP_vthres called");
-    return NULL;
-}
-
-void* vDSP_vthresD(void)
-{
-    if (verbose) puts("STUB: vDSP_vthresD called");
-    return NULL;
-}
-
-void* vDSP_vthrsc(void)
-{
-    if (verbose) puts("STUB: vDSP_vthrsc called");
-    return NULL;
-}
-
-void* vDSP_vthrscD(void)
-{
-    if (verbose) puts("STUB: vDSP_vthrscD called");
-    return NULL;
-}
 
 void* vDSP_vtmerg(void)
 {

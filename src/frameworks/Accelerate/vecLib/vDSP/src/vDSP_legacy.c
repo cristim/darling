@@ -620,18 +620,16 @@ void vsqD(const double *__A, vDSP_Stride __IA, double *__C, vDSP_Stride __IC, vD
 	vDSP_vsqD(__A, __IA, __C, __IC, __N);
 }
 
-/*  vDSP_vssq - the vDSP_vssq is still a stub.  Stub, like its counterpart; forward to it once implemented. */
-void* vssq(void)
+/**  32-bit-era name of vDSP_vssq(). */
+void vssq(const float *__A, vDSP_Stride __IA, float *__C, vDSP_Stride __IC, vDSP_Length __N)
 {
-	if (verbose) puts("STUB: vssq called");
-	return NULL;
+	vDSP_vssq(__A, __IA, __C, __IC, __N);
 }
 
-/*  vDSP_vssqD - the vDSP_vssqD is still a stub.  Stub, like its counterpart; forward to it once implemented. */
-void* vssqD(void)
+/**  32-bit-era name of vDSP_vssqD(). */
+void vssqD(const double *__A, vDSP_Stride __IA, double *__C, vDSP_Stride __IC, vDSP_Length __N)
 {
-	if (verbose) puts("STUB: vssqD called");
-	return NULL;
+	vDSP_vssqD(__A, __IA, __C, __IC, __N);
 }
 
 /**  32-bit-era name of vDSP_vsub(); see Apple's vecLib/vDSP_translate.h. */
