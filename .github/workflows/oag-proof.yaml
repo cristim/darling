@@ -1,9 +1,9 @@
-name: OpenAttributeGraph proof
+name: OpenAttributeGraph proof (both graph fixes)
 
 # Builds libOpenAttributeGraph.dylib alone, with the commit under test in place of the pinned one.
 on:
   push:
-    branches: [ci-proof/oag-counters]
+    branches: [ci-proof/oag-graph-fixes]
 
 jobs:
   build:
@@ -19,8 +19,8 @@ jobs:
       run: |
         git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
         git submodule update --init --recursive --depth 1 --jobs 8
-        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/OpenAttributeGraph fetch --depth 1 https://github.com/cristim/OpenAttributeGraph.git 0b559b1480742ec4ce1f724aa12fb278d69b467f
-        git -C src/external/OpenAttributeGraph checkout --detach 0b559b1480742ec4ce1f724aa12fb278d69b467f
+        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/OpenAttributeGraph fetch --depth 1 https://github.com/cristim/OpenAttributeGraph.git e6c6d5dfe4bf424da2e3f1779fce3f79a8dc3fad
+        git -C src/external/OpenAttributeGraph checkout --detach e6c6d5dfe4bf424da2e3f1779fce3f79a8dc3fad
         git -C src/external/icu lfs pull
         git -C src/external/swift lfs pull
 
