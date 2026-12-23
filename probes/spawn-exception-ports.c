@@ -49,11 +49,11 @@ static void set(posix_spawnattr_t *attr, exception_mask_t mask, mach_port_t port
 		expect(0, "posix_spawnattr_setexceptionports_np");
 }
 
-// Returns the error of posix_spawn(), and otherwise expects the crash to reach the given ports.
+// Returns the error of posix_spawn(), and otherwise expects the crash to reach the given ports (none are named by -1).
 static int crash(const char *self, const char *mode, posix_spawnattr_t *attr, int first, int second, const char *name)
 {
 	char *args[] = { (char *)self, (char *)mode, NULL };
-	pid_t pid;
+	pid_t pid = -1;
 	int status = 0;
 	messages[0] = messages[1] = 0;
 	const int error = posix_spawn(&pid, self, NULL, attr, args, environ);
@@ -61,11 +61,12 @@ static int crash(const char *self, const char *mode, posix_spawnattr_t *attr, in
 	if (error != 0)
 		return error;
 	waitpid(pid, &status, 0);
-	expect(WIFSIGNALED(status) && messages[0] == first && messages[1] == second, name);
+	if (first >= 0)
+		expect(WIFSIGNALED(status) && messages[0] == first && messages[1] == second, name);
 	return 0;
 }
 
-static mach_port_rights_t send_rights(mach_port_t port)
+static boolean_t has_send_rights(mach_port_t port)
 {
 	mach_port_status_t state = { 0 };
 	mach_msg_type_number_t count = MACH_PORT_RECEIVE_STATUS_COUNT;
@@ -93,26 +94,22 @@ int main(int argc, char **argv)
 		pthread_create(&thread, NULL, serve, (void *)i);
 	}
 	if (argc > 1 && strcmp(argv[1], "replace") == 0) {
-		// The new image takes this process's place, so its crash cannot be answered here: only the setting is checked.
-		char *args[] = { argv[0], "show", NULL };
+		// The first process gave this one a port for breakpoints. The new image gets it for its crash.
+		exception_mask_t mask;
+		mach_msg_type_number_t count = 1;
+		exception_handler_t handler;
+		exception_behavior_t old_behavior;
+		thread_state_flavor_t flavor;
+		if (task_get_exception_ports(mach_task_self(), EXC_MASK_BREAKPOINT, &mask, &count, &handler, &old_behavior, &flavor) != 0)
+			return 3;
+		char *args[] = { argv[0], "crash", NULL };
 		posix_spawnattr_init(&attr);
 		posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETEXEC);
-		set(&attr, EXC_MASK_BAD_ACCESS, mach_host_self());
+		set(&attr, EXC_MASK_BAD_ACCESS, handler);
 		posix_spawn(NULL, argv[0], NULL, &attr, args, environ);
 		return 2;
 	}
-	if (argc > 1 && strcmp(argv[1], "show") == 0) {
-		exception_mask_t masks[EXC_TYPES_COUNT];
-		mach_msg_type_number_t count = EXC_TYPES_COUNT;
-		exception_handler_t handlers[EXC_TYPES_COUNT];
-		exception_behavior_t behaviors[EXC_TYPES_COUNT];
-		thread_state_flavor_t flavors[EXC_TYPES_COUNT];
-		if (task_get_exception_ports(mach_task_self(), EXC_MASK_BAD_ACCESS, masks, &count, handlers, behaviors, flavors) != 0)
-			return 3;
-		return count == 1 && handlers[0] == mach_host_self() && behaviors[0] == behavior ? 0 : 4;
-	}
 
-	const mach_port_urefs_t names = references(ports[0]);
 	posix_spawnattr_init(&attr);
 	set(&attr, EXC_MASK_BAD_ACCESS, ports[0]);
 	expect(crash(argv[0], "crash", &attr, 1, 0, "the crash reaches the port") == 0, "spawn with a port");
@@ -128,7 +125,7 @@ int main(int argc, char **argv)
 
 	posix_spawnattr_init(&attr);
 	set(&attr, EXC_MASK_BAD_ACCESS, 0xdeadb0);
-	expect(crash(argv[0], "crash", &attr, 0, 0, "a name that is no right was accepted") != 0, "a name that is no right is an error");
+	expect(crash(argv[0], "crash", &attr, -1, 0, NULL) != 0, "a name that is no right is an error");
 
 	task_set_exception_ports(mach_task_self(), EXC_MASK_BAD_ACCESS, ports[1], behavior, THREAD_STATE_NONE);
 	posix_spawnattr_init(&attr);
@@ -139,16 +136,22 @@ int main(int argc, char **argv)
 	expect(crash(argv[0], "crash", &attr, 0, 0, "a null port clears an inherited one") == 0, "spawn with a null port");
 	task_set_exception_ports(mach_task_self(), EXC_MASK_BAD_ACCESS, MACH_PORT_NULL, behavior, THREAD_STATE_NONE);
 
-	char *args[] = { argv[0], "replace", NULL };
-	pid_t pid;
-	int status = -1;
-	posix_spawn(&pid, argv[0], NULL, NULL, args, environ);
-	waitpid(pid, &status, 0);
-	expect(status == 0, "POSIX_SPAWN_SETEXEC");
+	posix_spawnattr_init(&attr);
+	set(&attr, EXC_MASK_BREAKPOINT, ports[0]);
+	expect(crash(argv[0], "replace", &attr, 1, 0, "POSIX_SPAWN_SETEXEC sets it for the new image") == 0, "spawn before POSIX_SPAWN_SETEXEC");
 
-	// The rights of the dead processes go away; the caller's own one stays.
-	for (int i = 0; i < 50 && send_rights(ports[0]) != 1; i++)
-		usleep(100000);
-	expect(send_rights(ports[0]) == 1 && references(ports[0]) == names, "no right is lost or left over");
+	posix_spawnattr_init(&attr);
+	set(&attr, EXC_MASK_BREAKPOINT, ports[0]);
+	posix_spawnattr_setexceptionports_np(&attr, EXC_MASK_BAD_ACCESS, ports[1], 99, THREAD_STATE_NONE);
+	expect(crash(argv[0], "crash", &attr, -1, 0, NULL) != 0, "an unknown behavior is an error");
+
+	// Once this process gives up its own right, none is left: the dead processes and the failed spawns kept nothing.
+	for (int i = 0; i < 2; i++) {
+		expect(references(ports[i]) == 1, "the caller keeps its right");
+		mach_port_deallocate(mach_task_self(), ports[i]);
+		for (int n = 0; n < 50 && has_send_rights(ports[i]); n++)
+			usleep(100000);
+		expect(!has_send_rights(ports[i]), "no right is left over");
+	}
 	return failures != 0;
 }
