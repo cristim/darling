@@ -210,3 +210,401 @@ STUBGEN_CLASS_IMPL(ADEspressoPearlColorInFieldCalibrationBackendInferenceDescrip
 @interface ADEspressoPearlColorInFieldCalibrationFrontendInferenceDescriptor : NSObject {
 }
 @end
+STUBGEN_CLASS_IMPL(ADEspressoPearlColorInFieldCalibrationFrontendInferenceDescriptor)
+@interface ADEspressoStereoInferenceDescriptor : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADEspressoStereoInferenceDescriptor)
+@interface ADEspressoStereoV2InferenceDescriptor : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADEspressoStereoV2InferenceDescriptor)
+@interface ADEspressoStillImageInferenceDescriptor : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADEspressoStillImageInferenceDescriptor)
+@interface ADLogManagerHandler : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADLogManagerHandler)
+@interface ADFileLoggerHandler : ADLogManagerHandler {
+}
+@end
+STUBGEN_CLASS_IMPL(ADFileLoggerHandler)
+@interface ADFlowFrameInput : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADFlowFrameInput)
+@interface ADFlowFrameOutput : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADFlowFrameOutput)
+@interface ADFlowFrameOutputPool : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADFlowFrameOutputPool)
+@interface ADFusedDepthLoggerHandler : ADLogManagerHandler {
+}
+@end
+STUBGEN_CLASS_IMPL(ADFusedDepthLoggerHandler)
+@interface ADInFieldCalibrationMetadata : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADInFieldCalibrationMetadata)
+@interface ADInFieldCalibrationColorMetadata : ADInFieldCalibrationMetadata {
+}
+@end
+STUBGEN_CLASS_IMPL(ADInFieldCalibrationColorMetadata)
+@interface ADInFieldCalibrationInterSessionData : NSObject {
+	id _isf;
+	id _isfParameters;
+}
+@end
+STUBGEN_CLASS_IMPL(ADInFieldCalibrationInterSessionData)
+@interface ADInFieldCalibrationJasperMetadata : ADInFieldCalibrationMetadata {
+}
+@end
+STUBGEN_CLASS_IMPL(ADInFieldCalibrationJasperMetadata)
+@interface ADInFieldCalibrationPearlMetadata : ADInFieldCalibrationMetadata {
+}
+@end
+STUBGEN_CLASS_IMPL(ADInFieldCalibrationPearlMetadata)
+@interface ADJasperColorExecutor : ADExecutor {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperColorExecutor)
+@interface ADJasperColorExecutorParameters : ADExecutorParameters {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperColorExecutorParameters)
+@interface ADJasperColorFlow : ADFlow {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperColorFlow)
+@interface ADJasperColorInFieldCalibrationControllerParameters : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperColorInFieldCalibrationControllerParameters)
+@interface ADJasperColorInFieldCalibrationExecutor : ADExecutor {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperColorInFieldCalibrationExecutor)
+@interface ADJasperColorInFieldCalibrationExecutorParameters : ADExecutorParameters {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperColorInFieldCalibrationExecutorParameters)
+@interface ADJasperColorInFieldCalibrationInterSessionData : ADInFieldCalibrationInterSessionData {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperColorInFieldCalibrationInterSessionData)
+@interface ADJasperColorInFieldCalibrationPipeline : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperColorInFieldCalibrationPipeline)
+@interface ADJasperColorInFieldCalibrationPipelineParameters : ADPipelineParameters {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperColorInFieldCalibrationPipelineParameters)
+@interface ADJasperColorInFieldCalibrationResult : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperColorInFieldCalibrationResult)
+@interface ADJasperColorInFieldCalibrationTelemetryData : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperColorInFieldCalibrationTelemetryData)
+@interface ADJasperColorInfieldCalibrationFlow : ADFlow {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperColorInfieldCalibrationFlow)
+@interface ADJasperColorPipeline : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperColorPipeline)
+@interface ADJasperColorPipelineParameters : ADPipelineParameters {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperColorPipelineParameters)
+@interface ADJasperColorStillsExecutor : ADExecutor {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperColorStillsExecutor)
+@interface ADJasperColorStillsExecutorParameters : ADExecutorParameters {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperColorStillsExecutorParameters)
+@interface ADJasperColorStillsPipeline : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperColorStillsPipeline)
+@interface ADJasperColorStillsPipelineParameters : ADPipelineParameters {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperColorStillsPipelineParameters)
+@interface ADJasperColorV2Executor : ADExecutor {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperColorV2Executor)
+@interface ADJasperColorV2ExecutorParameters : ADExecutorParameters {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperColorV2ExecutorParameters)
+@interface ADJasperColorV2Pipeline : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperColorV2Pipeline)
+@interface ADJasperColorV2PipelineParameters : ADPipelineParameters {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperColorV2PipelineParameters)
+@interface ADJasperPearlInFieldCalibrationExecutor : ADExecutor {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperPearlInFieldCalibrationExecutor)
+@interface ADJasperPearlInFieldCalibrationExecutorParameters : ADExecutorParameters {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperPearlInFieldCalibrationExecutorParameters)
+@interface ADJasperPearlInFieldCalibrationInterSessionData : ADInFieldCalibrationInterSessionData {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperPearlInFieldCalibrationInterSessionData)
+@interface ADJasperPearlInFieldCalibrationJasperInput : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperPearlInFieldCalibrationJasperInput)
+@interface ADJasperPearlInFieldCalibrationPearlInput : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperPearlInFieldCalibrationPearlInput)
+@interface ADJasperPearlInFieldCalibrationPipeline : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperPearlInFieldCalibrationPipeline)
+@interface ADJasperPearlInFieldCalibrationPipelineParameters : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperPearlInFieldCalibrationPipelineParameters)
+@interface ADJasperPearlInFieldCalibrationResult : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperPearlInFieldCalibrationResult)
+@interface ADJasperPearlInFieldCalibrationTelemetry : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperPearlInFieldCalibrationTelemetry)
+@interface ADJasperPearlTelemetryData : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperPearlTelemetryData)
+@interface ADJasperPearlTriggeringTelemetryData : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperPearlTriggeringTelemetryData)
+@interface ADJasperToColorTransformCorrectionResult : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADJasperToColorTransformCorrectionResult)
+@interface ADLKTConfidenceParameters : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADLKTConfidenceParameters)
+@interface ADLKTExecutor : ADExecutor {
+}
+@end
+STUBGEN_CLASS_IMPL(ADLKTExecutor)
+@interface ADLKTExecutorParameters : ADExecutorParameters {
+}
+@end
+STUBGEN_CLASS_IMPL(ADLKTExecutorParameters)
+@interface ADLKTFlow : ADFlow {
+}
+@end
+STUBGEN_CLASS_IMPL(ADLKTFlow)
+@interface ADLKTOpticalFlow : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADLKTOpticalFlow)
+@interface ADLKTStatistics : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADLKTStatistics)
+@interface ADLKTTexturesDescriptor : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADLKTTexturesDescriptor)
+@interface ADLineRansacParameters : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADLineRansacParameters)
+@interface ADLogManager : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADLogManager)
+@interface ADMetalUtils : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADMetalUtils)
+@interface ADMetricDepthExecutor : ADExecutor {
+}
+@end
+STUBGEN_CLASS_IMPL(ADMetricDepthExecutor)
+@interface ADMetricDepthExecutorParameters : ADExecutorParameters {
+}
+@end
+STUBGEN_CLASS_IMPL(ADMetricDepthExecutorParameters)
+@interface ADMetricDepthFlow : ADFlow {
+}
+@end
+STUBGEN_CLASS_IMPL(ADMetricDepthFlow)
+@interface ADMetricDepthFrameStatistics : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADMetricDepthFrameStatistics)
+@interface ADMetricDepthPipeline : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADMetricDepthPipeline)
+@interface ADMetricDepthPipelineParameters : ADPipelineParameters {
+}
+@end
+STUBGEN_CLASS_IMPL(ADMetricDepthPipelineParameters)
+@interface ADMonocularExecutor : ADExecutor {
+}
+@end
+STUBGEN_CLASS_IMPL(ADMonocularExecutor)
+@interface ADMonocularExecutorParameters : ADExecutorParameters {
+}
+@end
+STUBGEN_CLASS_IMPL(ADMonocularExecutorParameters)
+@interface ADMonocularFlow : ADFlow {
+}
+@end
+STUBGEN_CLASS_IMPL(ADMonocularFlow)
+@interface ADMonocularPipeline : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADMonocularPipeline)
+@interface ADMonocularPipelineParameters : ADPipelineParameters {
+}
+@end
+STUBGEN_CLASS_IMPL(ADMonocularPipelineParameters)
+@interface ADMonocularStillsExecutor : ADExecutor {
+}
+@end
+STUBGEN_CLASS_IMPL(ADMonocularStillsExecutor)
+@interface ADMonocularStillsExecutorParameters : ADExecutorParameters {
+}
+@end
+STUBGEN_CLASS_IMPL(ADMonocularStillsExecutorParameters)
+@interface ADMonocularStillsPipeline : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADMonocularStillsPipeline)
+@interface ADMonocularStillsPipelineParameters : ADPipelineParameters {
+}
+@end
+STUBGEN_CLASS_IMPL(ADMonocularStillsPipelineParameters)
+@interface ADMonocularV2Executor : ADExecutor {
+}
+@end
+STUBGEN_CLASS_IMPL(ADMonocularV2Executor)
+@interface ADMonocularV2ExecutorParameters : ADExecutorParameters {
+}
+@end
+STUBGEN_CLASS_IMPL(ADMonocularV2ExecutorParameters)
+@interface ADMonocularV2Flow : ADFlow {
+}
+@end
+STUBGEN_CLASS_IMPL(ADMonocularV2Flow)
+@interface ADMonocularV2Pipeline : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADMonocularV2Pipeline)
+@interface ADMonocularV2PipelineParameters : ADPipelineParameters {
+}
+@end
+STUBGEN_CLASS_IMPL(ADMonocularV2PipelineParameters)
+@interface ADMonocularVideoExecutor : ADExecutor {
+}
+@end
+STUBGEN_CLASS_IMPL(ADMonocularVideoExecutor)
+@interface ADMonocularVideoExecutorParameters : ADExecutorParameters {
+}
+@end
+STUBGEN_CLASS_IMPL(ADMonocularVideoExecutorParameters)
+@interface ADMonocularVideoFlow : ADFlow {
+}
+@end
+STUBGEN_CLASS_IMPL(ADMonocularVideoFlow)
+@interface ADMonocularVideoPipeline : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADMonocularVideoPipeline)
+@interface ADMonocularVideoPipelineParameters : ADPipelineParameters {
+}
+@end
+STUBGEN_CLASS_IMPL(ADMonocularVideoPipelineParameters)
+@interface ADNetworkProvider : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADNetworkProvider)
+@interface ADNetworkProviderLayoutShape : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADNetworkProviderLayoutShape)
+@interface ADNormals : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADNormals)
+@interface ADNormalsBuffer : NSObject {
+	id _vertices;
+}
+@end
+STUBGEN_CLASS_IMPL(ADNormalsBuffer)
+@interface ADPCEDisparityColorExecutor : ADExecutor {
+}
+@end
+STUBGEN_CLASS_IMPL(ADPCEDisparityColorExecutor)
+@interface ADPCEDisparityColorExecutorParameters : ADExecutorParameters {
+}
+@end
+STUBGEN_CLASS_IMPL(ADPCEDisparityColorExecutorParameters)
+@interface ADPCEDisparityColorPipeline : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADPCEDisparityColorPipeline)
+@interface ADPCEDisparityColorPipelineParameters : ADPipelineParameters {
+}
+@end
+STUBGEN_CLASS_IMPL(ADPCEDisparityColorPipelineParameters)
+@interface ADPearlColorInFieldCalibrationControllerParameters : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADPearlColorInFieldCalibrationControllerParameters)
+@interface ADPearlColorInFieldCalibrationExecutor : ADExecutor {
+}
+@end
+STUBGEN_CLASS_IMPL(ADPearlColorInFieldCalibrationExecutor)
+@interface ADPearlColorInFieldCalibrationExecutorParameters : ADExecutorParameters {
+}
+@end
+STUBGEN_CLASS_IMPL(ADPearlColorInFieldCalibrationExecutorParameters)
+@interface ADPearlColorInFieldCalibrationInterSessionData : ADInFieldCalibrationInterSessionData {
+}
+@end
+STUBGEN_CLASS_IMPL(ADPearlColorInFieldCalibrationInterSessionData)
+@interface ADPearlColorInFieldCalibrationPipeline : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADPearlColorInFieldCalibrationPipeline)
+@interface ADPearlColorInFieldCalibrationPipelineParameters : ADPipelineParameters {
+}
+@end
+STUBGEN_CLASS_IMPL(ADPearlColorInFieldCalibrationPipelineParameters)
+@interface ADPearlColorInFieldCalibrationResult : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADPearlColorInFieldCalibrationResult)
+@interface ADPearlColorInFieldCalibrationTelemetryData : NSObject {
+}
