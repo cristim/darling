@@ -18,17 +18,284 @@
 */
 
 /*
- * The getters that read parameter sets back out of a format description's decoder configuration
- * record (ISO/IEC 14496-15).
+ * Video format descriptions made from parameter sets (ITU-T H.264), with the decoder configuration
+ * record of ISO/IEC 14496-15, and the getters that read the sets back out of that record.
  */
 
 #include <CoreMedia/CoreMedia.h>
 #include <stdbool.h>
 
+/* Reads an RBSP from a NAL unit's payload, skipping emulation prevention bytes. */
+typedef struct {
+	const uint8_t *data;
+	size_t size, pos;
+	unsigned bit, zeros;
+	bool bad; /* ran past the end, or a value was out of range */
+} BitReader;
+
+static uint32_t readBits(BitReader *r, unsigned count)
+{
+	uint32_t value = 0;
+	while (count-- > 0) {
+		if (r->bit == 0 && r->zeros >= 2 && r->pos < r->size && r->data[r->pos] == 3) {
+			r->pos++;
+			r->zeros = 0;
+		}
+		if (r->pos >= r->size) {
+			r->bad = true;
+			return 0;
+		}
+		value = (value << 1) | ((r->data[r->pos] >> (7 - r->bit)) & 1);
+		if (++r->bit == 8) {
+			r->zeros = r->data[r->pos] == 0 ? r->zeros + 1 : 0;
+			r->bit = 0;
+			r->pos++;
+		}
+	}
+	return value;
+}
+
+/* An Exp-Golomb code of at most 31 leading zeros, no larger than max. */
+static uint32_t readUE(BitReader *r, uint32_t max)
+{
+	unsigned zeros = 0;
+	while (readBits(r, 1) == 0) {
+		if (r->bad || ++zeros > 31) {
+			r->bad = true;
+			return 0;
+		}
+	}
+	uint32_t value = ((uint32_t)1 << zeros) - 1 + readBits(r, zeros);
+	if (value > max) {
+		r->bad = true;
+		return 0;
+	}
+	return value;
+}
+
+static int64_t readSE(BitReader *r)
+{
+	uint32_t code = readUE(r, UINT32_MAX);
+	return (code & 1) ? (int64_t)(code / 2) + 1 : -(int64_t)(code / 2);
+}
+
+typedef struct {
+	unsigned profile, chromaFormat, bitDepthLuma, bitDepthChroma; /* bit depths less 8 */
+	CMVideoDimensions dimensions; /* cropped */
+} SequenceInfo;
+
+/* Cropping offsets are in units of unitX and unitY samples; something must remain of the picture. */
+static void readCropping(BitReader *r, uint32_t width, uint32_t height, unsigned unitX, unsigned unitY,
+	SequenceInfo *info)
+{
+	uint64_t cropX = 0, cropY = 0;
+	if (readBits(r, 1)) {
+		cropX = readUE(r, UINT16_MAX);
+		cropX = (cropX + readUE(r, UINT16_MAX)) * unitX;
+		cropY = readUE(r, UINT16_MAX);
+		cropY = (cropY + readUE(r, UINT16_MAX)) * unitY;
+	}
+	if (width == 0 || height == 0 || width > UINT16_MAX || height > UINT16_MAX || cropX >= width || cropY >= height)
+		r->bad = true;
+	else
+		info->dimensions = (CMVideoDimensions){ (int32_t)(width - cropX), (int32_t)(height - cropY) };
+}
+
+static void skipScalingList(BitReader *r, unsigned size)
+{
+	int next = 8;
+	for (unsigned i = 0; i < size && next != 0 && !r->bad; i++) {
+		int64_t delta = readSE(r);
+		if (delta < -128 || delta > 127)
+			r->bad = true;
+		else
+			next = (next + (int)delta + 256) % 256;
+	}
+}
+
+/* The profiles whose sequence parameter set has a chroma format and bit depths. */
+static bool hasChromaFields(unsigned profile)
+{
+	switch (profile) {
+	case 44: case 83: case 86: case 100: case 110: case 118: case 122: case 128:
+	case 134: case 135: case 138: case 139: case 144: case 244: /* 144: High 4:4:4 of the 2005 text */
+		return true;
+	default:
+		return false;
+	}
+}
+
 /* The profiles whose avcC record goes on with the chroma format, bit depths and SPS extensions. */
 static bool hasRecordExtension(unsigned profile)
 {
 	return profile == 100 || profile == 110 || profile == 122 || profile == 144;
+}
+
+/* seq_parameter_set_data of H.264 7.3.2.1.1, as far as the dimensions need. */
+static bool readH264SPS(const uint8_t *nal, size_t size, SequenceInfo *info)
+{
+	BitReader r = { nal + 1, size - 1 };
+	*info = (SequenceInfo){ .chromaFormat = 1 };
+	bool separatePlanes = false;
+	info->profile = readBits(&r, 8);
+	readBits(&r, 16); /* constraint flags and level */
+	readUE(&r, 31);
+	if (hasChromaFields(info->profile)) {
+		info->chromaFormat = readUE(&r, 3);
+		if (info->chromaFormat == 3)
+			separatePlanes = readBits(&r, 1);
+		info->bitDepthLuma = readUE(&r, 6);
+		info->bitDepthChroma = readUE(&r, 6);
+		readBits(&r, 1); /* transform bypass */
+		if (readBits(&r, 1)) {
+			for (unsigned i = 0; i < (info->chromaFormat == 3 && info->profile != 144 ? 12 : 8); i++) {
+				if (readBits(&r, 1))
+					skipScalingList(&r, i < 6 ? 16 : 64);
+			}
+		}
+	}
+	readUE(&r, 12); /* frame number bits */
+	uint32_t orderType = readUE(&r, 2);
+	if (orderType == 0) {
+		readUE(&r, 12);
+	} else if (orderType == 1) {
+		readBits(&r, 1);
+		readSE(&r);
+		readSE(&r);
+		for (uint32_t n = readUE(&r, 255); n > 0 && !r.bad; n--)
+			readSE(&r);
+	}
+	readUE(&r, UINT32_MAX); /* reference frames */
+	readBits(&r, 1);
+	uint32_t width = (readUE(&r, 4095) + 1) * 16;
+	uint32_t height = (readUE(&r, 4095) + 1) * 16;
+	unsigned frameOnly = readBits(&r, 1);
+	if (!frameOnly)
+		readBits(&r, 1);
+	readBits(&r, 1); /* direct 8x8 inference */
+
+	unsigned chroma = separatePlanes ? 0 : info->chromaFormat;
+	unsigned unitX = chroma == 1 || chroma == 2 ? 2 : 1;
+	unsigned unitY = (chroma == 1 ? 2 : 1) * (2 - frameOnly);
+	readCropping(&r, width, height * (2 - frameOnly), unitX, unitY, info);
+	return !r.bad;
+}
+
+static void appendByte(CFMutableDataRef data, unsigned value)
+{
+	uint8_t byte = value;
+	CFDataAppendBytes(data, &byte, 1);
+}
+
+/* Appends each set of the given NAL unit type, after its 16-bit length. */
+static void appendSets(CFMutableDataRef record, const uint8_t *const *sets, const size_t *sizes, size_t count,
+	unsigned type)
+{
+	for (size_t i = 0; i < count; i++) {
+		if ((sets[i][0] & 0x1f) != type)
+			continue;
+		appendByte(record, sizes[i] >> 8);
+		appendByte(record, sizes[i]);
+		CFDataAppendBytes(record, sets[i], sizes[i]);
+	}
+}
+
+/* Makes the description, with the record as a sample description atom, where VideoToolbox and the
+   getters look for it. */
+static OSStatus createDescription(CFAllocatorRef allocator, CMVideoCodecType codec, CFStringRef atomName,
+	CFDataRef record, CMVideoDimensions dimensions, CFMutableDictionaryRef extensions,
+	CMFormatDescriptionRef *descriptionOut)
+{
+	CFMutableDictionaryRef atoms = CFDictionaryCreateMutable(NULL, 0, &kCFTypeDictionaryKeyCallBacks,
+		&kCFTypeDictionaryValueCallBacks);
+	if (atoms == NULL)
+		return kCMFormatDescriptionError_AllocationFailed;
+	CFDictionarySetValue(atoms, atomName, record);
+	CFDictionarySetValue(extensions, kCMFormatDescriptionExtension_SampleDescriptionExtensionAtoms, atoms);
+	CFRelease(atoms);
+	return CMVideoFormatDescriptionCreate(allocator, codec, dimensions.width, dimensions.height, extensions,
+		descriptionOut);
+}
+
+static bool validArguments(size_t count, const uint8_t *const *sets, const size_t *sizes, int nalLength)
+{
+	/* The upper bound is what a record's 16-bit counts can hold. */
+	return count >= 2 && count <= UINT16_MAX && sets != NULL && sizes != NULL
+		&& (nalLength == 1 || nalLength == 2 || nalLength == 4);
+}
+
+/* GUESS: every input that cannot make a description answers kCMFormatDescriptionError_InvalidParameter
+   and leaves NULL in the output. The first sequence parameter set gives the dimensions. */
+OSStatus CMVideoFormatDescriptionCreateFromH264ParameterSets(CFAllocatorRef allocator, size_t parameterSetCount,
+	const uint8_t *const *parameterSetPointers, const size_t *parameterSetSizes, int NALUnitHeaderLength,
+	CMFormatDescriptionRef *formatDescriptionOut)
+{
+	if (formatDescriptionOut == NULL)
+		return kCMFormatDescriptionError_InvalidParameter;
+	*formatDescriptionOut = NULL;
+	if (!validArguments(parameterSetCount, parameterSetPointers, parameterSetSizes, NALUnitHeaderLength))
+		return kCMFormatDescriptionError_InvalidParameter;
+
+	SequenceInfo info, first;
+	const uint8_t *firstSPS = NULL;
+	size_t spsCount = 0, ppsCount = 0, extensionCount = 0;
+	for (size_t i = 0; i < parameterSetCount; i++) {
+		const uint8_t *nal = parameterSetPointers[i];
+		size_t size = parameterSetSizes[i];
+		if (nal == NULL || size < 2 || size > UINT16_MAX || (nal[0] & 0x80))
+			return kCMFormatDescriptionError_InvalidParameter;
+		switch (nal[0] & 0x1f) {
+		case 7:
+			if (!readH264SPS(nal, size, &info))
+				return kCMFormatDescriptionError_InvalidParameter;
+			if (spsCount++ == 0) {
+				first = info;
+				firstSPS = nal;
+			}
+			break;
+		case 8:
+			ppsCount++;
+			break;
+		case 13:
+			extensionCount++;
+			break;
+		default:
+			return kCMFormatDescriptionError_InvalidParameter;
+		}
+	}
+	/* The record counts sequence sets in 5 bits and the others in 8, and only some profiles have room
+	   for extensions. */
+	if (spsCount < 1 || spsCount > 31 || ppsCount < 1 || ppsCount > 255 || extensionCount > 255
+		|| (extensionCount > 0 && !hasRecordExtension(first.profile)))
+		return kCMFormatDescriptionError_InvalidParameter;
+
+	CFMutableDataRef record = CFDataCreateMutable(NULL, 0);
+	CFMutableDictionaryRef extensions = CFDictionaryCreateMutable(NULL, 0, &kCFTypeDictionaryKeyCallBacks,
+		&kCFTypeDictionaryValueCallBacks);
+	OSStatus status = kCMFormatDescriptionError_AllocationFailed;
+	if (record != NULL && extensions != NULL) {
+		appendByte(record, 1);
+		CFDataAppendBytes(record, firstSPS + 1, 3); /* profile, constraints, level */
+		appendByte(record, 0xfc | (NALUnitHeaderLength - 1));
+		appendByte(record, 0xe0 | spsCount);
+		appendSets(record, parameterSetPointers, parameterSetSizes, parameterSetCount, 7);
+		appendByte(record, ppsCount);
+		appendSets(record, parameterSetPointers, parameterSetSizes, parameterSetCount, 8);
+		if (hasRecordExtension(first.profile)) {
+			appendByte(record, 0xfc | first.chromaFormat);
+			appendByte(record, 0xf8 | first.bitDepthLuma);
+			appendByte(record, 0xf8 | first.bitDepthChroma);
+			appendByte(record, extensionCount);
+			appendSets(record, parameterSetPointers, parameterSetSizes, parameterSetCount, 13);
+		}
+		status = createDescription(allocator, kCMVideoCodecType_H264, CFSTR("avcC"), record, first.dimensions,
+			extensions, formatDescriptionOut);
+	}
+	if (record != NULL)
+		CFRelease(record);
+	if (extensions != NULL)
+		CFRelease(extensions);
+	return status;
 }
 
 #pragma mark - Reading the record
