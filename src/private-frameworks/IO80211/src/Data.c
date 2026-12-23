@@ -10,4 +10,3 @@ void *stub_p0002 __asm__("_gGlobalDebugFlags") = NULL;
 void *stub_p0003 __asm__("_gP2PDevicesManaged") = NULL;
 void *stub_p0004 __asm__("_gP2PFirewall") = NULL;
 void *stub_p0005 __asm__("_gUserLandDebugFlags") = NULL;
-void *stub_p0006 __asm__("_get_apple80211_log") = NULL;
