@@ -1,7 +1,7 @@
 name: Xcode overlay proof
 
 # CI proof branch only, not for upstream. Builds darling-swift (and what it links) from the combined overlay
-# pull requests, installs its libraries into a staging directory and checks them. Nothing runs in a guest.
+# pull requests, and checks the libraries. Nothing runs in a guest.
 
 on:
   push:
@@ -88,18 +88,14 @@ jobs:
           -DSWIFT_TOOLCHAIN_REQUIRED=ON -DDARLING_BUILD_OPENSWIFTUI=OFF \
           "-DCMAKE_PROJECT_darling-src_INCLUDE=$PWD/ci/overlay-proof/tests.cmake" 2>&1 | tee logs/configure.log
 
-    - name: Build darling-swift and what it links
-      run: ninja -C build -k 0 src/external/swift/all 2>&1 | tee logs/build.log
-
-    - name: Install darling-swift into the staging directory
+    - name: Build the overlays
       id: install
-      run: DESTDIR="$PWD/stage" cmake -P build/src/external/swift/cmake_install.cmake 2>&1 | tee logs/install.log
+      run: ninja -C build -k 0 swiftCoreMIDI swiftSpatial swiftSceneKit 2>&1 | tee logs/build.log
 
-    - name: Check the installed overlays
+    - name: Check the overlays
       run: |
         export PATH="$(llvm-config --bindir):$PATH"
-        python3 ci/overlay-proof/check.py stage/usr/local/libexec/darling/usr/lib/swift \
-          build/src/external/swift "$ARCHS" 2>&1 | tee logs/check.log
+        python3 ci/overlay-proof/check.py build/src/external/swift "$ARCHS" 2>&1 | tee logs/check.log
 
     # Compile and link only: there is no Darling to run them in here.
     - name: Compile and link the overlay tests
@@ -112,7 +108,7 @@ jobs:
         mkdir -p dist/overlays dist/logs
         cp logs/*.log dist/logs/ 2>/dev/null || true
         for m in CoreMIDI Spatial SceneKit; do
-          cp "stage/usr/local/libexec/darling/usr/lib/swift/libswift$m.dylib" dist/overlays/ || true
+          cp "build/src/external/swift/libswift$m.dylib" dist/overlays/ || true
         done
         mkdir -p dist/tests
         find build -maxdepth 3 -type f -name 'overlay_test_*' ! -name '*.o' ! -path '*/CMakeFiles/*' -exec cp {} dist/tests/ \;

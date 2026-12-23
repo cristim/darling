@@ -7,15 +7,6 @@ function(overlay_proof_tests)
 	set(out "${CMAKE_CURRENT_BINARY_DIR}/overlay-tests")
 	file(MAKE_DIRECTORY "${out}")
 
-	get_property(targets DIRECTORY "${swift_dir}" PROPERTY BUILDSYSTEM_TARGETS)
-	set(swift_libs)
-	foreach(target IN LISTS targets)
-		get_target_property(type ${target} TYPE)
-		if (target MATCHES "^swift" AND type STREQUAL "SHARED_LIBRARY")
-			list(APPEND swift_libs ${target})
-		endif()
-	endforeach()
-
 	_darling_swift_resource_dir(resource_dir)
 	set(exes)
 	# <test file under overlays/tests>:<overlay it covers>
@@ -52,7 +43,7 @@ function(overlay_proof_tests)
 					${DARLING_SWIFT_SDK_SUBFRAMEWORKS}
 					-plugin-path "${SWIFT_TOOLCHAIN_USR}/lib/swift/host/plugins"
 					-o "${object_${arch}}"
-				DEPENDS "${source}" ${swift_libs}
+				DEPENDS "${source}" swift${module}
 				COMMENT "Compiling the overlay test ${test} for ${arch}"
 				VERBATIM)
 		endforeach()

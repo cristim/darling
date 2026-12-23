@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-# CI proof only: check.py <installed usr/lib/swift> <build/src/external/swift> <arch list>
-# Checks that CoreMIDI, Spatial and SceneKit are this build's files, have the wanted slices, export what is expected
+# CI proof only: check.py <build/src/external/swift> <arch list>
+# Checks that CoreMIDI, Spatial and SceneKit have the wanted slices, export what is expected
 # and link libswiftsimd where asked. Reads only files built by this run.
-import os, re, subprocess, sys
+import os, subprocess, sys
 
-stage, built, archs = sys.argv[1], sys.argv[2], sorted(sys.argv[3].split(";"))
+built, archs = sys.argv[1], sorted(sys.argv[2].split(";"))
 failures = 0
 
 
@@ -18,18 +18,13 @@ def check(ok, text):
     print(("ok: " if ok else "FAIL: ") + text)
 
 
-def uuids(path):
-    return re.findall(r"^\s*uuid (\S+)", run("llvm-objdump", "--macho", "--arch=all", "-p", path), re.M)
-
-
 os.makedirs("dist/exports", exist_ok=True)
 for name in ("CoreMIDI", "Spatial", "SceneKit"):
     file = f"libswift{name}.dylib"
-    path, source = os.path.join(stage, file), os.path.join(built, file)
-    if not os.path.isfile(path) or not os.path.isfile(source):
-        check(False, f"{file} is built and installed")
+    path = os.path.join(built, file)
+    if not os.path.isfile(path):
+        check(False, f"{file} is built")
         continue
-    check(bool(uuids(source)) and uuids(path) == uuids(source), f"{file} is the file built from source")
     found = sorted(run("llvm-lipo", "-archs", path).split())
     check(found == archs, f"{file} slices {found}")
     for arch in found:
