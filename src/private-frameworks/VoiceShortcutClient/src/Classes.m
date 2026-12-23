@@ -410,3 +410,401 @@ STUBGEN_CLASS_IMPL(WFDropletRunRequest)
 @end
 STUBGEN_CLASS_IMPL(WFEncodedTypedValue)
 @interface WFExecutableAppShortcut : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFExecutableAppShortcut)
+@interface WFExecutableAppShortcutIdentifier : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFExecutableAppShortcutIdentifier)
+@interface WFExternalUIPresenter : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFExternalUIPresenter)
+@interface WFExternalUIPresenterXPCConnection : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFExternalUIPresenterXPCConnection)
+@interface WFFaceTimeContextualAction : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFFaceTimeContextualAction)
+@interface WFFileType : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFFileType)
+@interface WFFinderConvertImageContextualAction : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFFinderConvertImageContextualAction)
+@interface WFFinderImageResizeDescriptor : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFFinderImageResizeDescriptor)
+@interface WFFolderQuery : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFFolderQuery)
+@interface WFFollowUpActionExecutionDialogRequest : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFFollowUpActionExecutionDialogRequest)
+@interface WFFollowUpActionExecutionDialogResponse : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFFollowUpActionExecutionDialogResponse)
+@interface WFGetDirectionsContextualAction : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFGetDirectionsContextualAction)
+@interface WFGradient : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFGradient)
+@interface WFHandleInteractionDialogRequest : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFHandleInteractionDialogRequest)
+@interface WFHandleInteractionDialogResponse : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFHandleInteractionDialogResponse)
+@interface WFINShortcutContextualAction : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFINShortcutContextualAction)
+@interface WFINShortcutRunDescriptor : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFINShortcutRunDescriptor)
+@interface WFIcon : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFIcon)
+@interface WFIconBackground : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFIconBackground)
+@interface WFIconColorBackground : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFIconColorBackground)
+@interface WFIconGradientBackground : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFIconGradientBackground)
+@interface WFImage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFImage)
+@interface WFImageIcon : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFImageIcon)
+@interface WFImageSymbolConfiguration : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFImageSymbolConfiguration)
+@interface WFInputDateDialogRequest : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFInputDateDialogRequest)
+@interface WFInputDateDialogResponse : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFInputDateDialogResponse)
+@interface WFInputTextDialogRequest : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFInputTextDialogRequest)
+@interface WFInputTextDialogResponse : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFInputTextDialogResponse)
+@interface WFItemProviderEntityRequestMetadata : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFItemProviderEntityRequestMetadata)
+@interface WFItemProviderRequestMetadata : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFItemProviderRequestMetadata)
+@interface WFLinkActionConfirmationAlertSession : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFLinkActionConfirmationAlertSession)
+@interface WFLinkActionRunDescriptor : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFLinkActionRunDescriptor)
+@interface WFLinkActionWorkflowRunnerClient : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFLinkActionWorkflowRunnerClient)
+@interface WFLinkChoiceDialogRequest : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFLinkChoiceDialogRequest)
+@interface WFLinkChoiceDialogResponse : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFLinkChoiceDialogResponse)
+@interface WFLinkConfirmationDialogRequest : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFLinkConfirmationDialogRequest)
+@interface WFLinkConfirmationDialogResponse : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFLinkConfirmationDialogResponse)
+@interface WFLinkContextualAction : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFLinkContextualAction)
+@interface WFLinkSnippetDialogRequest : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFLinkSnippetDialogRequest)
+@interface WFLinkSnippetDialogResponse : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFLinkSnippetDialogResponse)
+@interface WFListDisplayConfiguration : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFListDisplayConfiguration)
+@interface WFLocalizationContext : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFLocalizationContext)
+@interface WFMeasurementUnit : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFMeasurementUnit)
+@interface WFMenuBarWorkflowRunnerClient : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFMenuBarWorkflowRunnerClient)
+@interface WFMicaWorkflowRunnerClient : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFMicaWorkflowRunnerClient)
+@interface WFNextStaccatoActionStreamObserver : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFNextStaccatoActionStreamObserver)
+@interface WFObservableArrayResult : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFObservableArrayResult)
+@interface WFObservableObjectResult : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFObservableObjectResult)
+@interface WFObservableResult : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFObservableResult)
+@interface WFOnScreenContent : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFOnScreenContent)
+@interface WFOnScreenContentExtractor : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFOnScreenContentExtractor)
+@interface WFOnScreenContentNode : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFOnScreenContentNode)
+@interface WFOnScreenContentService : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFOnScreenContentService)
+@interface WFOnScreenContentServiceOptions : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFOnScreenContentServiceOptions)
+@interface WFOpenURLContextualAction : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFOpenURLContextualAction)
+@interface WFOutOfProcessWorkflowController : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFOutOfProcessWorkflowController)
+@interface WFOutOfProcessWorkflowControllerXPCProxy : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFOutOfProcessWorkflowControllerXPCProxy)
+@interface WFParameterKeyValuePair : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFParameterKeyValuePair)
+@interface WFParentDirectoryUtilities : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFParentDirectoryUtilities)
+@interface WFPausedShortcutData : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFPausedShortcutData)
+@interface WFPencilSqueezeWorkflowRunnerClient : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFPencilSqueezeWorkflowRunnerClient)
+@interface WFPerformQueryDialogRequest : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFPerformQueryDialogRequest)
+@interface WFPerformQueryDialogResponse : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFPerformQueryDialogResponse)
+@interface WFPlayMusicContextualAction : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFPlayMusicContextualAction)
+@interface WFPlayPodcastEpisodeContextualAction : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFPlayPodcastEpisodeContextualAction)
+@interface WFRemoteImageDrawingContext : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFRemoteImageDrawingContext)
+@interface WFRequestRideContextualAction : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFRequestRideContextualAction)
+@interface WFResultQuery : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFResultQuery)
+@interface WFReverseContextualAction : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFReverseContextualAction)
+@interface WFRunShortcutContextualAction : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFRunShortcutContextualAction)
+@interface WFRunnerConnection : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFRunnerConnection)
+@interface WFRunnerPrewarmManager : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFRunnerPrewarmManager)
+@interface WFSageRunDescriptor : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFSageRunDescriptor)
+@interface WFSageWorkflowRunRequest : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFSageWorkflowRunRequest)
+@interface WFSageWorkflowRunnerClient : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFSageWorkflowRunnerClient)
+@interface WFSandboxExtensionManager : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFSandboxExtensionManager)
+@interface WFSensitiveSmartPromptIntent : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFSensitiveSmartPromptIntent)
+@interface WFSensitiveSmartPromptIntentResponse : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFSensitiveSmartPromptIntentResponse)
+@interface WFServicesRunnerClient : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFServicesRunnerClient)
+@interface WFServicesWorkflow : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFServicesWorkflow)
+@interface WFServicesWorkflowRunRequest : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFServicesWorkflowRunRequest)
+@interface WFShareSheetWorkflow : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFShareSheetWorkflow)
+@interface WFShojiSystemActionsRunnerClient : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFShojiSystemActionsRunnerClient)
+@interface WFShortcutRunnerSandboxExtensionManager : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFShortcutRunnerSandboxExtensionManager)
+@interface WFShortcutRunnerSandboxExtensionRequest : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFShortcutRunnerSandboxExtensionRequest)
+@interface WFShowAlertDialogRequest : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFShowAlertDialogRequest)
+@interface WFShowSecureConfirmationDialogRequest : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFShowSecureConfirmationDialogRequest)
+@interface WFSingleConnectionXPCListener : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFSingleConnectionXPCListener)
+@interface WFSiriActionRequest : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFSiriActionRequest)
+@interface WFSiriActionResponse : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFSiriActionResponse)
+@interface WFSiriAppProtectionRequest : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFSiriAppProtectionRequest)
+@interface WFSiriAppProtectionResponse : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFSiriAppProtectionResponse)
+@interface WFSiriDialogRequest : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFSiriDialogRequest)
+@interface WFSiriDialogResponse : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFSiriDialogResponse)
+@interface WFSiriExecutionMetrics : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFSiriExecutionMetrics)
+@interface WFSiriInteractionResponse : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFSiriInteractionResponse)
+@interface WFSiriKitIntentRequest : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFSiriKitIntentRequest)
+@interface WFSiriKitIntentResponse : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFSiriKitIntentResponse)
+@interface WFSiriLinkRequest : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WFSiriLinkRequest)
+@interface WFSiriLinkResponse : NSObject {
+}
+@end
