@@ -176,57 +176,6 @@ CMVideoCodecType CMVideoFormatDescriptionGetCodecType(CMVideoFormatDescriptionRe
 	return videoDesc->subType;
 }
 
-/* The parameter sets of an avcC atom among the extensions' sample description atoms. */
-OSStatus CMVideoFormatDescriptionGetH264ParameterSetAtIndex(CMFormatDescriptionRef videoDesc, size_t parameterSetIndex,
-	const uint8_t **parameterSetPointerOut, size_t *parameterSetSizeOut, size_t *parameterSetCountOut,
-	int *NALUnitHeaderLengthOut)
-{
-	CFDictionaryRef atoms = videoDesc ? (CFDictionaryRef)CMFormatDescriptionGetExtension(videoDesc,
-		kCMFormatDescriptionExtension_SampleDescriptionExtensionAtoms) : NULL;
-	if (atoms == NULL || CFGetTypeID(atoms) != CFDictionaryGetTypeID())
-		return kCMFormatDescriptionError_InvalidParameter;
-	CFDataRef avcC = CFDictionaryGetValue(atoms, CFSTR("avcC"));
-	if (avcC == NULL || CFGetTypeID(avcC) != CFDataGetTypeID() || CFDataGetLength(avcC) < 7)
-		return kCMFormatDescriptionError_InvalidParameter;
-	const uint8_t *p = CFDataGetBytePtr(avcC), *end = p + CFDataGetLength(avcC);
-	int nalLength = (p[4] & 3) + 1;
-	const uint8_t *sets[64];
-	size_t sizes[64], count = 0;
-	p += 5;
-	for (int kind = 0; kind < 2 && p < end; kind++) {
-		unsigned n = kind == 0 ? (*p++ & 0x1f) : *p++;
-		for (unsigned i = 0; i < n; i++) {
-			if (end - p < 2)
-				return kCMFormatDescriptionError_InvalidParameter;
-			size_t size = ((size_t)p[0] << 8) | p[1];
-			p += 2;
-			if ((size_t)(end - p) < size || count == 64)
-				return kCMFormatDescriptionError_InvalidParameter;
-			sets[count] = p;
-			sizes[count++] = size;
-			p += size;
-		}
-	}
-	if (parameterSetCountOut != NULL)
-		*parameterSetCountOut = count;
-	if (NALUnitHeaderLengthOut != NULL)
-		*NALUnitHeaderLengthOut = nalLength;
-	if (parameterSetPointerOut == NULL && parameterSetSizeOut == NULL)
-		return noErr;
-	if (parameterSetIndex >= count) {
-		if (parameterSetPointerOut != NULL)
-			*parameterSetPointerOut = NULL;
-		if (parameterSetSizeOut != NULL)
-			*parameterSetSizeOut = 0;
-		return kCMFormatDescriptionBridgeError_InvalidParameter;
-	}
-	if (parameterSetPointerOut != NULL)
-		*parameterSetPointerOut = sets[parameterSetIndex];
-	if (parameterSetSizeOut != NULL)
-		*parameterSetSizeOut = sizes[parameterSetIndex];
-	return noErr;
-}
-
 static void *copyBytes(const void *bytes, size_t size)
 {
 	if (bytes == NULL || size == 0)
