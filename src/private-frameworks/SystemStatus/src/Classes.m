@@ -29,7 +29,15 @@
 }
 @end
 STUBGEN_CLASS_IMPL(STActivityAttribution)
-@interface STAirPlayStatusDomain : NSObject {
+@interface STStatusDomain : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(STStatusDomain)
+@interface STUserInteractionReportingStatusDomain : STStatusDomain {
+}
+@end
+STUBGEN_CLASS_IMPL(STUserInteractionReportingStatusDomain)
+@interface STAirPlayStatusDomain : STUserInteractionReportingStatusDomain {
 }
 @end
 STUBGEN_CLASS_IMPL(STAirPlayStatusDomain)
@@ -43,7 +51,15 @@ STUBGEN_CLASS_IMPL(STAirPlayStatusDomainData)
 }
 @end
 STUBGEN_CLASS_IMPL(STAirPlayStatusDomainDataDiff)
-@interface STAirPlayStatusDomainPublisher : NSObject {
+@interface STStatusDomainPublisher : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(STStatusDomainPublisher)
+@interface STUserInteractionHandlingStatusDomainPublisher : STStatusDomainPublisher {
+}
+@end
+STUBGEN_CLASS_IMPL(STUserInteractionHandlingStatusDomainPublisher)
+@interface STAirPlayStatusDomainPublisher : STUserInteractionHandlingStatusDomainPublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(STAirPlayStatusDomainPublisher)
@@ -55,11 +71,15 @@ STUBGEN_CLASS_IMPL(STAirPlayStatusDomainUserInteraction)
 }
 @end
 STUBGEN_CLASS_IMPL(STAttributedEntity)
-@interface STBackgroundActivitiesBundleRecord : NSObject {
+@interface STBundleRecord_Base : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(STBundleRecord_Base)
+@interface STBackgroundActivitiesBundleRecord : STBundleRecord_Base {
 }
 @end
 STUBGEN_CLASS_IMPL(STBackgroundActivitiesBundleRecord)
-@interface STBackgroundActivitiesStatusDomain : NSObject {
+@interface STBackgroundActivitiesStatusDomain : STUserInteractionReportingStatusDomain {
 }
 @end
 STUBGEN_CLASS_IMPL(STBackgroundActivitiesStatusDomain)
@@ -80,11 +100,11 @@ STUBGEN_CLASS_IMPL(STBackgroundActivitiesStatusDomainDataChangeContext)
 }
 @end
 STUBGEN_CLASS_IMPL(STBackgroundActivitiesStatusDomainDataDiff)
-@interface STBackgroundActivitiesStatusDomainPublisher : NSObject {
+@interface STBackgroundActivitiesStatusDomainPublisher : STUserInteractionHandlingStatusDomainPublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(STBackgroundActivitiesStatusDomainPublisher)
-@interface STBackgroundActivitiesStatusDomainUserInteraction : NSObject {
+@interface STBackgroundActivitiesStatusDomainUserInteraction : STBackgroundActivitiesStatusDomainData {
 }
 @end
 STUBGEN_CLASS_IMPL(STBackgroundActivitiesStatusDomainUserInteraction)
@@ -112,7 +132,7 @@ STUBGEN_CLASS_IMPL(STBackgroundActivityVisualDescriptor)
 }
 @end
 STUBGEN_CLASS_IMPL(STBackgroundActivityVisualDescriptorColorRepresentation)
-@interface STBatteryStatusDomain : NSObject {
+@interface STBatteryStatusDomain : STStatusDomain {
 }
 @end
 STUBGEN_CLASS_IMPL(STBatteryStatusDomain)
@@ -129,7 +149,7 @@ STUBGEN_CLASS_IMPL(STBatteryStatusDomainData)
 }
 @end
 STUBGEN_CLASS_IMPL(STBatteryStatusDomainDataDiff)
-@interface STBatteryStatusDomainPublisher : NSObject {
+@interface STBatteryStatusDomainPublisher : STStatusDomainPublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(STBatteryStatusDomainPublisher)
@@ -137,11 +157,7 @@ STUBGEN_CLASS_IMPL(STBatteryStatusDomainPublisher)
 }
 @end
 STUBGEN_CLASS_IMPL(STBundleManager)
-@interface STBundleRecord_Base : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(STBundleRecord_Base)
-@interface STCallingStatusDomain : NSObject {
+@interface STCallingStatusDomain : STUserInteractionReportingStatusDomain {
 }
 @end
 STUBGEN_CLASS_IMPL(STCallingStatusDomain)
@@ -157,11 +173,11 @@ STUBGEN_CLASS_IMPL(STCallingStatusDomainData)
 }
 @end
 STUBGEN_CLASS_IMPL(STCallingStatusDomainDataDiff)
-@interface STCallingStatusDomainPublisher : NSObject {
+@interface STCallingStatusDomainPublisher : STUserInteractionHandlingStatusDomainPublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(STCallingStatusDomainPublisher)
-@interface STCallingStatusDomainUserInteraction : NSObject {
+@interface STCallingStatusDomainUserInteraction : STCallingStatusDomainData {
 }
 @end
 STUBGEN_CLASS_IMPL(STCallingStatusDomainUserInteraction)
@@ -169,7 +185,7 @@ STUBGEN_CLASS_IMPL(STCallingStatusDomainUserInteraction)
 }
 @end
 STUBGEN_CLASS_IMPL(STDataAccessAttribution)
-@interface STDataAccessStatusDomain : NSObject {
+@interface STDataAccessStatusDomain : STStatusDomain {
 }
 @end
 STUBGEN_CLASS_IMPL(STDataAccessStatusDomain)
@@ -181,7 +197,7 @@ STUBGEN_CLASS_IMPL(STDataAccessStatusDomainData)
 }
 @end
 STUBGEN_CLASS_IMPL(STDataAccessStatusDomainDataDiff)
-@interface STDataAccessStatusDomainPublisher : NSObject {
+@interface STDataAccessStatusDomainPublisher : STStatusDomainPublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(STDataAccessStatusDomainPublisher)
@@ -226,7 +242,7 @@ STUBGEN_CLASS_IMPL(STDynamicAttributionXPCServerHandle)
 }
 @end
 STUBGEN_CLASS_IMPL(STExecutableIdentity)
-@interface STFocusStatusDomain : NSObject {
+@interface STFocusStatusDomain : STUserInteractionReportingStatusDomain {
 }
 @end
 STUBGEN_CLASS_IMPL(STFocusStatusDomain)
@@ -241,7 +257,7 @@ STUBGEN_CLASS_IMPL(STFocusStatusDomainData)
 }
 @end
 STUBGEN_CLASS_IMPL(STFocusStatusDomainDataDiff)
-@interface STFocusStatusDomainPublisher : NSObject {
+@interface STFocusStatusDomainPublisher : STUserInteractionHandlingStatusDomainPublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(STFocusStatusDomainPublisher)
@@ -262,7 +278,7 @@ STUBGEN_CLASS_IMPL(STListDataDiff)
 }
 @end
 STUBGEN_CLASS_IMPL(STLocalDynamicActivityAttributionManager)
-@interface STLocationStatusDomain : NSObject {
+@interface STLocationStatusDomain : STUserInteractionReportingStatusDomain {
 }
 @end
 STUBGEN_CLASS_IMPL(STLocationStatusDomain)
@@ -285,15 +301,15 @@ STUBGEN_CLASS_IMPL(STLocationStatusDomainDataDiff)
 }
 @end
 STUBGEN_CLASS_IMPL(STLocationStatusDomainLocationAttribution)
-@interface STLocationStatusDomainPublisher : NSObject {
+@interface STLocationStatusDomainPublisher : STUserInteractionHandlingStatusDomainPublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(STLocationStatusDomainPublisher)
-@interface STLocationStatusDomainUserInteraction : NSObject {
+@interface STLocationStatusDomainUserInteraction : STLocationStatusDomainData {
 }
 @end
 STUBGEN_CLASS_IMPL(STLocationStatusDomainUserInteraction)
-@interface STMediaStatusDomain : NSObject {
+@interface STMediaStatusDomain : STStatusDomain {
 }
 @end
 STUBGEN_CLASS_IMPL(STMediaStatusDomain)
@@ -317,7 +333,7 @@ STUBGEN_CLASS_IMPL(STMediaStatusDomainDataDiff)
 }
 @end
 STUBGEN_CLASS_IMPL(STMediaStatusDomainMicrophoneRecordingAttribution)
-@interface STMediaStatusDomainPublisher : NSObject {
+@interface STMediaStatusDomainPublisher : STStatusDomainPublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(STMediaStatusDomainPublisher)
@@ -325,88 +341,106 @@ STUBGEN_CLASS_IMPL(STMediaStatusDomainPublisher)
 }
 @end
 STUBGEN_CLASS_IMPL(STMediaStatusDomainScreenCaptureAttribution)
-@interface STMutableAirPlayStatusDomainData : NSObject {
+@interface STMutableAirPlayStatusDomainData : STAirPlayStatusDomainData {
 }
 @end
 STUBGEN_CLASS_IMPL(STMutableAirPlayStatusDomainData)
-@interface STMutableBackgroundActivitiesStatusDomainData : NSObject {
+@interface STMutableBackgroundActivitiesStatusDomainData : STBackgroundActivitiesStatusDomainData {
 }
 @end
 STUBGEN_CLASS_IMPL(STMutableBackgroundActivitiesStatusDomainData)
-@interface STMutableBackgroundActivitiesStatusDomainDataChangeContext : NSObject {
+@interface STMutableBackgroundActivitiesStatusDomainDataChangeContext : STBackgroundActivitiesStatusDomainDataChangeContext {
 }
 @end
 STUBGEN_CLASS_IMPL(STMutableBackgroundActivitiesStatusDomainDataChangeContext)
-@interface STMutableBackgroundActivityVisualDescriptor : NSObject {
+@interface STMutableBackgroundActivityVisualDescriptor : STBackgroundActivityVisualDescriptor {
 }
 @end
 STUBGEN_CLASS_IMPL(STMutableBackgroundActivityVisualDescriptor)
-@interface STMutableBatteryStatusDomainData : NSObject {
+@interface STMutableBatteryStatusDomainData : STBatteryStatusDomainData {
 }
 @end
 STUBGEN_CLASS_IMPL(STMutableBatteryStatusDomainData)
-@interface STMutableCallingStatusDomainData : NSObject {
+@interface STMutableCallingStatusDomainData : STCallingStatusDomainData {
 }
 @end
 STUBGEN_CLASS_IMPL(STMutableCallingStatusDomainData)
-@interface STMutableDataAccessStatusDomainData : NSObject {
+@interface STMutableDataAccessStatusDomainData : STDataAccessStatusDomainData {
 }
 @end
 STUBGEN_CLASS_IMPL(STMutableDataAccessStatusDomainData)
-@interface STMutableDictionaryData : NSObject {
+@interface STMutableDictionaryData : STDictionaryData {
 }
 @end
 STUBGEN_CLASS_IMPL(STMutableDictionaryData)
-@interface STMutableFocusStatusDomainData : NSObject {
+@interface STMutableFocusStatusDomainData : STFocusStatusDomainData {
 }
 @end
 STUBGEN_CLASS_IMPL(STMutableFocusStatusDomainData)
-@interface STMutableListData : NSObject {
+@interface STMutableListData : STListData {
 }
 @end
 STUBGEN_CLASS_IMPL(STMutableListData)
-@interface STMutableLocationStatusDomainData : NSObject {
+@interface STMutableLocationStatusDomainData : STLocationStatusDomainData {
 }
 @end
 STUBGEN_CLASS_IMPL(STMutableLocationStatusDomainData)
-@interface STMutableLocationStatusDomainDataChangeContext : NSObject {
+@interface STMutableLocationStatusDomainDataChangeContext : STLocationStatusDomainDataChangeContext {
 }
 @end
 STUBGEN_CLASS_IMPL(STMutableLocationStatusDomainDataChangeContext)
-@interface STMutableMediaStatusDomainData : NSObject {
+@interface STMutableMediaStatusDomainData : STMediaStatusDomainData {
 }
 @end
 STUBGEN_CLASS_IMPL(STMutableMediaStatusDomainData)
-@interface STMutablePlaygroundsStatusDomainData : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(STMutablePlaygroundsStatusDomainData)
-@interface STMutableStatusDomainDataChangeContext : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(STMutableStatusDomainDataChangeContext)
-@interface STMutableVoiceControlStatusDomainData : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(STMutableVoiceControlStatusDomainData)
-@interface STMutableWifiStatusDomainData : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(STMutableWifiStatusDomainData)
-@interface STPlaygroundsStatusDomain : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(STPlaygroundsStatusDomain)
 @interface STPlaygroundsStatusDomainData : NSObject {
 	id _playgroundsActive;
 }
 @end
 STUBGEN_CLASS_IMPL(STPlaygroundsStatusDomainData)
+@interface STMutablePlaygroundsStatusDomainData : STPlaygroundsStatusDomainData {
+}
+@end
+STUBGEN_CLASS_IMPL(STMutablePlaygroundsStatusDomainData)
+@interface STStatusDomainDataChangeContext : NSObject {
+	id _userInitiated;
+}
+@end
+STUBGEN_CLASS_IMPL(STStatusDomainDataChangeContext)
+@interface STMutableStatusDomainDataChangeContext : STStatusDomainDataChangeContext {
+}
+@end
+STUBGEN_CLASS_IMPL(STMutableStatusDomainDataChangeContext)
+@interface STVoiceControlStatusDomainData : NSObject {
+	id _listeningState;
+	id _voiceControlActive;
+}
+@end
+STUBGEN_CLASS_IMPL(STVoiceControlStatusDomainData)
+@interface STMutableVoiceControlStatusDomainData : STVoiceControlStatusDomainData {
+}
+@end
+STUBGEN_CLASS_IMPL(STMutableVoiceControlStatusDomainData)
+@interface STWifiStatusDomainData : NSObject {
+	id _associatedToIOSHotspot;
+	id _signalStrengthBars;
+	id _wifiActive;
+}
+@end
+STUBGEN_CLASS_IMPL(STWifiStatusDomainData)
+@interface STMutableWifiStatusDomainData : STWifiStatusDomainData {
+}
+@end
+STUBGEN_CLASS_IMPL(STMutableWifiStatusDomainData)
+@interface STPlaygroundsStatusDomain : STUserInteractionReportingStatusDomain {
+}
+@end
+STUBGEN_CLASS_IMPL(STPlaygroundsStatusDomain)
 @interface STPlaygroundsStatusDomainDataDiff : NSObject {
 }
 @end
 STUBGEN_CLASS_IMPL(STPlaygroundsStatusDomainDataDiff)
-@interface STPlaygroundsStatusDomainPublisher : NSObject {
+@interface STPlaygroundsStatusDomainPublisher : STUserInteractionHandlingStatusDomainPublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(STPlaygroundsStatusDomainPublisher)
@@ -418,15 +452,6 @@ STUBGEN_CLASS_IMPL(STPlaygroundsStatusDomainUserInteraction)
 }
 @end
 STUBGEN_CLASS_IMPL(STServerLaunchMonitor)
-@interface STStatusDomain : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(STStatusDomain)
-@interface STStatusDomainDataChangeContext : NSObject {
-	id _userInitiated;
-}
-@end
-STUBGEN_CLASS_IMPL(STStatusDomainDataChangeContext)
 @interface STStatusDomainDataChangeLog : NSObject {
 }
 @end
@@ -443,10 +468,6 @@ STUBGEN_CLASS_IMPL(STStatusDomainDataChangeRecordDataEntry)
 }
 @end
 STUBGEN_CLASS_IMPL(STStatusDomainDataChangeRecordDiffEntry)
-@interface STStatusDomainPublisher : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(STStatusDomainPublisher)
 @interface STStatusDomainPublisherXPCServerHandle : NSObject {
 }
 @end
@@ -467,48 +488,27 @@ STUBGEN_CLASS_IMPL(STToolSupportServerDataFetcher)
 }
 @end
 STUBGEN_CLASS_IMPL(STUserIdentity)
-@interface STUserInteractionHandlingStatusDomainPublisher : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(STUserInteractionHandlingStatusDomainPublisher)
-@interface STUserInteractionReportingStatusDomain : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(STUserInteractionReportingStatusDomain)
-@interface STVoiceControlStatusDomain : NSObject {
+@interface STVoiceControlStatusDomain : STStatusDomain {
 }
 @end
 STUBGEN_CLASS_IMPL(STVoiceControlStatusDomain)
-@interface STVoiceControlStatusDomainData : NSObject {
-	id _listeningState;
-	id _voiceControlActive;
-}
-@end
-STUBGEN_CLASS_IMPL(STVoiceControlStatusDomainData)
 @interface STVoiceControlStatusDomainDataDiff : NSObject {
 }
 @end
 STUBGEN_CLASS_IMPL(STVoiceControlStatusDomainDataDiff)
-@interface STVoiceControlStatusDomainPublisher : NSObject {
+@interface STVoiceControlStatusDomainPublisher : STStatusDomainPublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(STVoiceControlStatusDomainPublisher)
-@interface STWifiStatusDomain : NSObject {
+@interface STWifiStatusDomain : STStatusDomain {
 }
 @end
 STUBGEN_CLASS_IMPL(STWifiStatusDomain)
-@interface STWifiStatusDomainData : NSObject {
-	id _associatedToIOSHotspot;
-	id _signalStrengthBars;
-	id _wifiActive;
-}
-@end
-STUBGEN_CLASS_IMPL(STWifiStatusDomainData)
 @interface STWifiStatusDomainDataDiff : NSObject {
 }
 @end
 STUBGEN_CLASS_IMPL(STWifiStatusDomainDataDiff)
-@interface STWifiStatusDomainPublisher : NSObject {
+@interface STWifiStatusDomainPublisher : STStatusDomainPublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(STWifiStatusDomainPublisher)
