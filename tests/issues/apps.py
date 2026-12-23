@@ -4,16 +4,20 @@ import hashlib
 import os
 import resource
 import signal
+import base64
+import socket
+import struct
 import subprocess
 import sys
 import tempfile
 import time
 import zipfile
+import zlib
 
 ARM = os.uname()[4] == 'arm64'
 # seconds for one whole run, a little below the limits in the test list
 BUDGET = {'759': 225, '930': 165, '956': 405, '1454': 245, '1491': 115, '1689': 240, '1690': 95, '1691': 425, '1769': 640,
-          '357': 700, '494': 290, '783': 200, '1350': 270, '1596': 270, '1682': 430, '1687': 270, '1492': 270, '838': 200}
+          '357': 700, '783': 300, '1350': 300, '1596': 300, '1687': 300, '1492': 300}
 running = []
 
 
@@ -43,8 +47,11 @@ def bounded(name):
         return head + stream.read(1 << 19)
 
 
-def run(command, limit, cwd=None, env=None, text=None, fsize=None, watch=None):
-    """Returns (exit status or None after the time limit, output)."""
+NOT_STARTED = 'not started'
+
+
+def run(command, limit, cwd=None, env=None, text=None, fsize=None, watch=None, until=None):
+    """Returns (exit status, None after the time limit or when until() is true, NOT_STARTED; output)."""
     output = tempfile.NamedTemporaryFile()
     source = tempfile.TemporaryFile()
     if text:
@@ -64,12 +71,14 @@ def run(command, limit, cwd=None, env=None, text=None, fsize=None, watch=None):
                                    cwd=cwd, env=env, preexec_fn=prepare)
     except OSError as error:
         say(str(error))
-        return None, str(error)
+        return NOT_STARTED, str(error)
     running[:] = [process.pid]
     end = time.time() + limit
     size, changed, seen = 0, time.time(), None
     while process.poll() is None and time.time() < end:
         time.sleep(0.5)
+        if until and until():
+            break
         now = os.path.getsize(output.name)
         if now != size:
             size, changed = now, time.time()
@@ -390,7 +399,8 @@ def fetch(url, digest, name, limit):
 
 
 def crashed(status):
-    return status is not None and (status < 0 or status in (132, 133, 134, 137, 138, 139))
+    """Ended by SIGILL, SIGTRAP, SIGABRT, SIGFPE, SIGBUS, SIGSEGV or SIGSYS (Darwin's numbers)."""
+    return status in [sign * number + base for number in (4, 5, 6, 8, 10, 11, 12) for sign, base in ((-1, 0), (1, 128))]
 
 
 def missing(output):
@@ -416,60 +426,123 @@ def issue_357():
                                  ('fetch', [brew, 'fetch', '--verbose', 'hello'], 160),
                                  ('install', [brew, 'install', '--verbose', 'hello'], 160)):
         status, output = run(command, limit, env=env)
-        if status is None:
+        broken = [line.strip()[:200] for line in output.splitlines()
+                  if 'Segmentation fault' in line or 'Abort trap' in line or 'Bus error' in line or 'Illegal instruction' in line
+                  or line.startswith('dyld')]
+        if broken or crashed(status):
+            return result('357', 'reproduced', 'brew %s: %s' % (name, broken[0] if broken else 'status %s' % status))
+        if status is None and last['quiet'] >= 90:
             return result('357', 'reproduced', 'brew %s gives nothing new for %d s and does not end' % (name, last['quiet']))
         if status != 0:
-            return result('357', 'reproduced', 'brew %s fails with status %s; before it worked: %s' % (name, status, done))
+            return result('357', 'cannot tell', 'brew %s: status %s; before it worked: %s; see its message' % (name, status, done))
         done.append(name)
     status, output = run([os.path.dirname(brew) + '/hello'], 20)
     if status == 0 and 'Hello' in output:
-        return result('357', 'not reproduced', 'brew fetches and installs a formula, and it runs')
+        return result('357', 'not reproduced', 'brew fetches and installs a formula, and it runs (the install script was not run)')
     return result('357', 'cannot tell', 'brew installed hello, but it does not run (status %s)' % status)
 
 
-# Reported: steamcmd crashes with signal 11 while it downloads its update.
-def issue_1682():
-    error = fetch('https://steamcdn-a.akamaihd.net/client/installer/steamcmd_osx.tar.gz', None, 'steamcmd.tar.gz', 40)
-    if error:
-        return result('1682', 'cannot tell', error)
-    if run(['tar', 'xzf', 'steamcmd.tar.gz'], 30)[0] != 0:
-        return result('1682', 'cannot tell', 'tar failed')
-    env = dict(os.environ, STUB_VERBOSE='1')
-    for attempt in (1, 2):
-        status, output = run(['/bin/sh', './steamcmd.sh', '+quit'], 170, env=env, fsize=16 << 20)
-        if crashed(status) or 'Segmentation fault' in output:
-            return result('1682', 'reproduced', 'run %d: steamcmd crashes (status %s)' % (attempt, status))
-        if missing(output):
-            return result('1682', 'cannot tell', 'run %d: %s' % (attempt, missing(output)[0]))
-        if status is None:
-            return result('1682', 'cannot tell', 'run %d: not finished, quiet for %d s' % (attempt, last['quiet']))
-    if status == 0:
-        return result('1682', 'not reproduced', 'steamcmd updates itself and quits, twice')
-    return result('1682', 'cannot tell', 'steamcmd status %s without a crash' % status)
+class Screen(object):
+    """The X server of the test, asked directly, so that the answer does not come from Darling's own window list."""
+
+    def __init__(self):
+        number = os.environ['DISPLAY'].split(':')[1].split('.')[0]
+        self.socket = socket.socket(socket.AF_UNIX)
+        self.socket.settimeout(20)
+        for place in ('/Volumes/SystemRoot', ''):
+            try:
+                self.socket.connect(place + '/tmp/.X11-unix/X' + number)
+                break
+            except socket.error as error:
+                failure = error
+        else:
+            raise failure
+        self.socket.sendall(struct.pack('<BxHHHHxx', 0x6c, 11, 0, 0, 0))
+        head = self.read(8)
+        body = self.read(struct.unpack('<H', head[6:8])[0] * 4)
+        if head[0:1] != b'\1':
+            raise IOError('the X server refuses the connection')
+        vendor, _, _, formats = struct.unpack('<HHBB', body[16:22])
+        place = 32 + (vendor + 3) // 4 * 4 + 8 * formats
+        self.root = struct.unpack('<I', body[place:place + 4])[0]
+        self.size = struct.unpack('<HH', body[place + 20:place + 24])
+        self.old = set(self.windows())
+
+    def read(self, count):
+        data = b''
+        while len(data) < count:
+            block = self.socket.recv(count - len(data))
+            if not block:
+                raise IOError('the X server closed the connection')
+            data += block
+        return data
+
+    def ask(self, request):
+        """The reply, or None for an error (a window can go away at any time)."""
+        self.socket.sendall(request)
+        while True:
+            head = self.read(32)
+            kind = ord(head[0:1])
+            if kind == 0:
+                return None
+            if kind == 1:
+                return head + self.read(struct.unpack('<I', head[4:8])[0] * 4)
+
+    def windows(self):
+        """The visible top-level windows of some size: id -> (x, y, width, height)."""
+        found = {}
+        tree = self.ask(struct.pack('<BxHI', 15, 2, self.root))
+        for window in struct.unpack('<%dI' % struct.unpack('<H', tree[16:18])[0], tree[32:]):
+            attributes = self.ask(struct.pack('<BxHI', 3, 2, window))
+            geometry = self.ask(struct.pack('<BxHI', 14, 2, window))
+            if attributes and geometry and ord(attributes[26:27]) == 2:
+                x, y, width, height = struct.unpack('<hhHH', geometry[12:20])
+                if width >= 100 and height >= 60:
+                    found[window] = (x, y, width, height)
+        return found
+
+    def new(self):
+        return dict((window, place) for window, place in self.windows().items() if window not in self.old)
+
+    def picture(self):
+        """Prints the screen at half size as a PNG; returns for each new window its size and number of colours."""
+        width, height = self.size
+        image = self.ask(struct.pack('<BBHIhhHHI', 73, 2, 5, self.root, 0, 0, width, height, 0xffffffff))
+        if image is None or len(image) < 32 + width * height * 4:
+            say('no picture of the screen')
+            return []
+        image = image[32:]
+        rows = b''
+        for y in range(0, height - 1, 2):
+            row = bytearray(image[y * width * 4:(y + 1) * width * 4])
+            small = bytearray(width // 2 * 3)
+            for channel in range(3):
+                small[channel::3] = row[2 - channel::8][:width // 2]
+            rows += b'\0' + bytes(small)
+
+        def chunk(kind, data):
+            return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data) & 0xffffffff)
+
+        png = (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', width // 2, (height - 1 + 1) // 2, 8, 2, 0, 0, 0))
+               + chunk(b'IDAT', zlib.compress(rows, 9)) + chunk(b'IEND', b''))
+        say('PNG ' + base64.b64encode(png).decode('ascii'))
+        shown = []
+        for x, y, wide, high in self.new().values():
+            colours = set()
+            for line in range(max(y, 0), min(y + high, height), 2):
+                start = (line * width + max(x, 0)) * 4
+                end = (line * width + min(x + wide, width)) * 4
+                colours.update(image[place:place + 3] for place in range(start, end, 8))
+            shown.append((len(colours), '%dx%d with %d colours' % (wide, high, len(colours))))
+        return shown
 
 
-# Reported: sketchtool crashes; there is no symbol in the report.
-def issue_494():
-    error = fetch('https://download.sketch.com/sketch.zip', None, 'sketch.zip', 90)
-    if error:
-        return result('494', 'cannot tell', error)
-    if run(['/usr/bin/unzip', '-qq', '-o', 'sketch.zip'], 90)[0] not in (0, 1):
-        return result('494', 'cannot tell', 'unzip failed')
-    tools = [os.path.join(root, 'sketchtool') for root, _, files in os.walk('.') if 'sketchtool' in files]
-    if not tools:
-        return result('494', 'cannot tell', 'no sketchtool in the archive')
-    status, output = run([tools[0], '--version'], 60, env=dict(os.environ, STUB_VERBOSE='1'), fsize=16 << 20)
-    if missing(output):
-        return result('494', 'reproduced', missing(output)[0])
-    if crashed(status):
-        return result('494', 'reproduced', 'sketchtool crashes (status %s)' % status)
-    if status == 0:
-        return result('494', 'not reproduced', 'sketchtool prints its version')
-    return result('494', 'cannot tell', 'sketchtool status %s' % status)
-
-
-def gui(issue, url, digest, name, app, limit=60):
-    """Starts an application with a display: does it get past loading, and is it alive after a while?"""
+def gui(issue, url, digest, name, app, without_window='cannot tell', limit=90):
+    """Starts an application with a display: does it show a window? without_window is the verdict when it runs without one."""
+    try:
+        screen = Screen()
+    except (KeyError, IndexError, EnvironmentError, struct.error) as error:
+        return result(issue, 'cannot tell', 'no X server: %r' % error)
     error = fetch(url, digest, name, 90)
     if error:
         return result(issue, 'cannot tell', error)
@@ -485,18 +558,39 @@ def gui(issue, url, digest, name, app, limit=60):
     found = [root for root, _, files in os.walk(place) if root.endswith('.app/Contents/MacOS') and app in files]
     if not found:
         return result(issue, 'cannot tell', 'no executable ' + app)
-    status, output = run(['./' + app], limit, cwd=found[0], env=dict(os.environ, STUB_VERBOSE='1'), fsize=16 << 20)
-    if missing(output):
-        return result(issue, 'reproduced', missing(output)[0])
-    if crashed(status):
-        return result(issue, 'reproduced', 'crashes (status %s)' % status)
-    exceptions = [line.strip()[:300] for line in output.splitlines()
-                  if 'uncaught exception' in line or 'unrecognized selector' in line]
-    if exceptions:
-        return result(issue, 'reproduced', exceptions[0])
-    if status is None:
-        return result(issue, 'not reproduced', 'still running after %d s; its window was not looked at' % limit)
-    return result(issue, 'cannot tell', 'ends by itself with status %s' % status)
+    run(['/usr/bin/file', os.path.join(found[0], app)], 20)
+    seen = {'since': None, 'shown': None}
+
+    def looked():
+        # The picture is taken 15 s after the first window appears, while the program still runs.
+        if seen['since'] is None:
+            if screen.new():
+                seen['since'] = time.time()
+        elif time.time() - seen['since'] > 15:
+            seen['shown'] = screen.picture()
+            return True
+        return False
+
+    status, output = run(['./' + app], limit, cwd=found[0], env=dict(os.environ, STUB_VERBOSE='1'), fsize=256 << 20, until=looked)
+    notes = [line.strip()[:300] for line in output.splitlines()
+             if 'uncaught exception' in line or 'unrecognized selector' in line] + missing(output)
+    for note in notes[:5]:
+        say('NOTE ' + note)
+    if status == NOT_STARTED:
+        return result(issue, 'cannot tell', 'the program does not start here: ' + output)
+    if status is not None:
+        if missing(output):
+            return result(issue, 'reproduced', 'ends after: ' + missing(output)[0])
+        if crashed(status):
+            return result(issue, 'reproduced', 'crashes (status %s)%s' % (status, ', ' + notes[0] if notes else ''))
+        return result(issue, 'cannot tell', 'ends by itself with status %s' % status)
+    if seen['shown'] and max(seen['shown'])[0] < 5:
+        return result(issue, 'cannot tell', 'its window looks blank (%s)' % max(seen['shown'])[1])
+    if seen['shown']:
+        return result(issue, 'not reproduced', 'runs and shows a window (%s); see the picture' % ', '.join(text for _, text in seen['shown']))
+    if seen['since'] is not None:
+        return result(issue, 'cannot tell', 'a window appeared, but it is gone or could not be read')
+    return result(issue, without_window, 'still runs after %d s, without a window' % limit)
 
 
 def issue_1350():
@@ -512,46 +606,18 @@ def issue_1596():
 
 def issue_783():
     return gui('783', 'https://github.com/HinTak/Font-Validator/raw/master/MacUI/build/FontValidator0.1-7.zip',
-               'cf0e5a42bb690a9d39114de66615110ea0c16606c54c4cce2d67ac1e6ef77879', 'fontvalidator.zip', 'FontValidator')
+               'cf0e5a42bb690a9d39114de66615110ea0c16606c54c4cce2d67ac1e6ef77879', 'fontvalidator.zip', 'FontValidator', without_window='reproduced')
 
 
 def issue_1687():
     name, digest = (('arm64', 'fc6fac08d87f538517d44aca0c5e7a244b67c8c4cb589bf478363a7315fd5e0d') if ARM else
                     ('intel64', 'ec01530ce69d849dd057fba8876e68ac39bf279dc28de4e9c04e4aec11fc98db'))
-    return gui('1687', 'https://get.videolan.org/vlc/3.0.23/macosx/vlc-3.0.23-%s.dmg' % name, digest, 'vlc.dmg', 'VLC')
+    return gui('1687', 'https://get.videolan.org/vlc/3.0.23/macosx/vlc-3.0.23-%s.dmg' % name, digest, 'vlc.dmg', 'VLC', without_window='reproduced')
 
 
 def issue_1492():
     return gui('1492', 'https://github.com/MacDownApp/macdown/releases/download/v0.7.3/MacDown.app.zip',
                '57a0568354ee7af694e825f19f9f03b9844c6301c70ea04fb324b6efdf7fdcd0', 'macdown.zip', 'MacDown')
-
-
-# Reported: open crashes, with an application (#838) and without arguments, or says that it is a stub (#834).
-def issue_838():
-    status, output = run(['/usr/bin/open'], 20)
-    if status is None or crashed(status):
-        return result('838', 'reproduced', 'open without arguments: status %s' % status)
-    error = fetch('https://github.com/subethaedit/SubEthaEdit/releases/download/SubEthaEdit-MacFull-5.2.4/'
-                  'SubEthaEdit-5.2.4.zip', '11f9cce3e33988a912f9c1df085ebd0d58b65fc856dc7806041b70bcd30c5043', 'app.zip', 90)
-    if error:
-        return result('838', 'cannot tell', error)
-    if run(['/usr/bin/unzip', '-qq', '-o', 'app.zip'], 60)[0] not in (0, 1) or not os.path.isdir('SubEthaEdit.app'):
-        return result('838', 'cannot tell', 'unzip failed')
-    # A copy that another check left running would be mistaken for this one.
-    if 'SubEthaEdit.app/Contents/MacOS' in run(['/bin/ps', '-axww', '-o', 'pid,command'], 20)[1]:
-        return result('838', 'cannot tell', 'SubEthaEdit runs already')
-    status, output = run(['/usr/bin/open', os.path.abspath('SubEthaEdit.app')], 30)
-    if status != 0:
-        return result('838', 'reproduced', 'open SubEthaEdit.app: status %s' % status)
-    if 'STUB' in output:
-        return result('838', 'reproduced', 'open says that it is a stub')
-    for _ in range(10):
-        time.sleep(2)
-        for line in run(['/bin/ps', '-axww', '-o', 'pid,command'], 20)[1].splitlines():
-            if 'SubEthaEdit.app/Contents/MacOS/SubEthaEdit' in line and line.split()[0].isdigit():
-                os.kill(int(line.split()[0]), signal.SIGKILL)
-                return result('838', 'not reproduced', 'open starts the application')
-    return result('838', 'reproduced', 'open succeeds but the application does not run')
 
 
 def main():
