@@ -8,6 +8,7 @@
 
 #include <CoreFoundation/CoreFoundation.h>
 #include <CoreAudio/CoreAudioTypes.h>
+#include <CoreMIDI/MIDIServices.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -81,6 +82,9 @@ typedef struct CAClockTime
 	} time;
 } CAClockTime;
 
+// May be called on a thread of the clock's choosing; no message has a parameter.
+typedef void (*CAClockListenerProc)(void *userData, CAClockMessage message, const void *param);
+
 extern OSStatus CAClockNew(UInt32 inReservedFlags, CAClockRef *outCAClock);
 extern OSStatus CAClockDispose(CAClockRef inCAClock);
 
@@ -96,6 +100,21 @@ extern OSStatus CAClockStop(CAClockRef inCAClock);
 extern OSStatus CAClockSetCurrentTime(CAClockRef inCAClock, const CAClockTime *inTime);
 extern OSStatus CAClockGetCurrentTime(CAClockRef inCAClock, CAClockTimeFormat inTimeFormat, CAClockTime *outTime);
 extern OSStatus CAClockGetStartTime(CAClockRef inCAClock, CAClockTimeFormat inTimeFormat, CAClockTime *outTime);
+
+extern OSStatus CAClockAddListener(CAClockRef inCAClock, CAClockListenerProc inListenerProc, void *inUserData);
+extern OSStatus CAClockRemoveListener(CAClockRef inCAClock, CAClockListenerProc inListenerProc, void *inUserData);
+extern OSStatus CAClockArm(CAClockRef inCAClock);
+extern OSStatus CAClockDisarm(CAClockRef inCAClock);
+extern OSStatus CAClockParseMIDI(CAClockRef inCAClock, const MIDIPacketList *inMIDIPacketList);
+
+extern OSStatus CAClockSetPlayRate(CAClockRef inCAClock, Float64 inPlayRate);
+extern OSStatus CAClockGetPlayRate(CAClockRef inCAClock, Float64 *outPlayRate);
+extern OSStatus CAClockGetCurrentTempo(CAClockRef inCAClock, CAClockTempo *outTempo, CAClockTime *outTimestamp);
+
+extern OSStatus CAClockSecondsToSMPTETime(CAClockRef inCAClock, CAClockSeconds inSeconds, UInt16 inSubframeDivisor,
+	SMPTETime *outSMPTETime);
+extern OSStatus CAClockSMPTETimeToSeconds(CAClockRef inCAClock, const SMPTETime *inSMPTETime,
+	CAClockSeconds *outSeconds);
 
 #ifdef __cplusplus
 }
