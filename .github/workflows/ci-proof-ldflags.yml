@@ -1,0 +1,86 @@
+name: LDFLAGS and tiff proof
+
+# CI proof branch only, not for upstream. Builds the libraries of the next guest tests.
+
+on:
+  push:
+    branches: ['ci-proof/ldflags-tiff']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  proof:
+    name: Build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Checkout submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
+        git submodule update --init --recursive --depth 1 --jobs 8
+        git config --global --unset-all url."https://github.com/darlinghq/".insteadOf
+
+    - name: Take the change to cocotron
+      run: |
+        git -C src/external/cocotron fetch -q --depth 1 https://github.com/cristim/darling-cocotron.git 3b1ecfbb64b25e6e144a8fcd72baf9dc64998826 && git -C src/external/cocotron checkout -q FETCH_HEAD -- Onyx2D/O2TIFFImageDirectory.m
+        git -C src/external/cocotron diff --cached --stat
+
+    - name: Identify LFS-backed submodule revisions
+      id: lfs
+      run: |
+        echo "icu=$(git rev-parse HEAD:src/external/icu)" >> "$GITHUB_OUTPUT"
+        echo "swift=$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore LFS objects
+      uses: actions/cache@v4
+      with:
+        path: |
+          .git/modules/src/external/icu/lfs
+          .git/modules/src/external/swift/lfs
+        key: lfs-${{ steps.lfs.outputs.icu }}-${{ steps.lfs.outputs.swift }}
+
+    - name: Materialise LFS files
+      run: |
+        git -C src/external/icu lfs pull
+        git -C src/external/swift lfs pull
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install -y devscripts equivs debhelper ninja-build llvm
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+
+    - name: Configure
+      env:
+        LDFLAGS: -Wl,--as-needed -Wl,-z,relro
+      run: |
+        cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCOMPONENTS=stock "-DDARLING_ARCHS=i386;x86_64;arm64" -DDARLING_SKIP_EMPTY_SLICES=ON
+
+    - name: Build with LDFLAGS, with and without the change
+      run: |
+        set -o pipefail
+        t="src/libm/all src/quarantine/all"
+        ninja -C build -k 0 $t src/external/cocotron/Onyx2D/all > a.log 2>&1 || { grep -E 'error|FAILED|unknown option' a.log | head -30; exit 1; }
+        echo "OK with the change"; grep -c -- '-Wl,--as-needed' build/build.ninja || true
+        sed -i '/include(macho_linker_flags)/d' src/CMakeLists.txt
+        cmake build > /dev/null
+        if ninja -C build -k 0 $t > b.log 2>&1; then echo "UNEXPECTED: links without the change"; exit 1; fi
+        grep -h 'unknown option' b.log | sort | uniq -c
+
+  containers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@v4
+    - run: python3 tests/cmake-link-paths.py
+    - run: bash ci-proof-container.sh
