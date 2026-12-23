@@ -38,14 +38,16 @@ const CFStringRef stub_s0008 __asm__("_IASChunklistOptionsAllowDevSignatureKey")
 const CFStringRef stub_s0009 __asm__("_IASChunklistOptionsRequireSignatureKey") = CFSTR("IASChunklistOptionsRequireSignatureKey");
 const CFStringRef stub_s0010 __asm__("_IASParallelCompressionStreamErrorDomain") = CFSTR("IASParallelCompressionStreamErrorDomain");
 const CFStringRef stub_s0011 __asm__("_IASStreamErrorDomain") = CFSTR("IASStreamErrorDomain");
-const CFStringRef stub_s0012 __asm__("_kACMAppID") = CFSTR("kACMAppID");
-const CFStringRef stub_s0013 __asm__("_kIASAuthInstallServiceID") = CFSTR("kIASAuthInstallServiceID");
-const CFStringRef stub_s0014 __asm__("_kIASChunklistChunkFormatV1") = CFSTR("kIASChunklistChunkFormatV1");
-const CFStringRef stub_s0015 __asm__("_kIASChunklistEFIModulusLength") = CFSTR("kIASChunklistEFIModulusLength");
-const CFStringRef stub_s0016 __asm__("_kIASChunklistEFIRSASignatureLength") = CFSTR("kIASChunklistEFIRSASignatureLength");
-const CFStringRef stub_s0017 __asm__("_kIASChunklistFileVersionV1") = CFSTR("kIASChunklistFileVersionV1");
-const CFStringRef stub_s0018 __asm__("_kIASChunklistIntegrityOnlySignatureLength") = CFSTR("kIASChunklistIntegrityOnlySignatureLength");
-const CFStringRef stub_s0019 __asm__("_kIASChunklistMagic") = CFSTR("kIASChunklistMagic");
-const CFStringRef stub_s0020 __asm__("_kIASChunklistV1ChunkSize") = CFSTR("kIASChunklistV1ChunkSize");
-const CFStringRef stub_s0021 __asm__("_kIASWoolyJumperAppID") = CFSTR("kIASWoolyJumperAppID");
-const CFStringRef stub_s0022 __asm__("_kIASWoolyJumperServiceID") = CFSTR("kIASWoolyJumperServiceID");
+const CFStringRef stub_s0012 __asm__("_kIASAuthInstallServiceID") = CFSTR("kIASAuthInstallServiceID");
+const CFStringRef stub_s0013 __asm__("_kIASWoolyJumperServiceID") = CFSTR("kIASWoolyJumperServiceID");
+// C tables, sizes and certificates: 64 zero bytes, so a size reads as 0. A client that expects a fixed length may
+// read past the end.
+unsigned char stub_z0000[64] __asm__("_kACMAppID") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0001[64] __asm__("_kIASChunklistChunkFormatV1") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0002[64] __asm__("_kIASChunklistEFIModulusLength") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0003[64] __asm__("_kIASChunklistEFIRSASignatureLength") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0004[64] __asm__("_kIASChunklistFileVersionV1") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0005[64] __asm__("_kIASChunklistIntegrityOnlySignatureLength") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0006[64] __asm__("_kIASChunklistMagic") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0007[64] __asm__("_kIASChunklistV1ChunkSize") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0008[64] __asm__("_kIASWoolyJumperAppID") __attribute__((aligned(16))) = {0};
