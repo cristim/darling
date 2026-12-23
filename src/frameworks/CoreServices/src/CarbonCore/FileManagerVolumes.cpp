@@ -25,6 +25,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 
 #include "FileManagerInternal.h"
 #include <CarbonCore/MacErrors.h>
+#include <CarbonCore/Files.h>
 #include <string.h>
 #include <sys/attr.h>
 #include <sys/mount.h>
@@ -441,4 +442,11 @@ OSStatus fsEjectVolumeMount(const std::string& mountPoint)
 OSStatus fsUnmountVolumeMount(const std::string& mountPoint, bool force)
 {
 	return detachVolumeMount(mountPoint, false, force ? kUnmountOptionForce : 0);
+}
+
+// Darling never deletes files by itself to make room, so no volume has space that could be recovered.
+UInt64 CSDiskSpaceGetRecoveryEstimate(CFURLRef volumeURL)
+{
+	(void) volumeURL;
+	return 0;
 }
