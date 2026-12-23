@@ -563,6 +563,9 @@ def check_nested():
                              ("__Z1", "non-virtual thunk to A::V::verify(char const*, int)", True),
                              ("__Z1", "A::create<A::Trust<int> >", False), ("__Z1", "X[abi:ne200000]::verify", True), ("__Z1", "X::verify[abi:ne200000]", True),
                              ("_$s1", "M.f<A where A: M.P<() -> M.Trust>>(A) -> ()", False),
+                             ("_$s1", "M.K.verify<A where A: M.P, A.A == (Swift.Int) -> Swift.Bool>(A) -> Swift.Bool", True),
+                             ("_$s1", "method lookup function for M.Trust", False), ("_$s1", "M.Key.trust.setter : Swift.Bool", True),
+                             ("_$s1", "M.Key.trust.modify : Swift.Bool", True),
                              ("__Z1", "(anonymous namespace)::verify", True), ("__Z1", "A::Trust::operator()", False),
                              ("_$s1", "dispatch thunk of M.Lock.unlock() -> ()", True), ("_$s1", "M.Trust.count.getter : Swift.Int", False),
                              ("_$s1", "M.Key.trust.getter : Swift.Bool", True), ("_$s1", "M.K.(verify in _0A)(Swift.Int) -> ()", True),
@@ -627,17 +630,29 @@ def check_nested():
         with tempfile.TemporaryDirectory() as d:
             stubgen.pick_aborting(j, False, d)
         assert j["aborting"] == ["_$s1", "__Z2"], j
+        # so does one that a tool prints back unread; a committed library keeps its list, unless --abort-by-name asks
         for gone in ("swift-demangle", "c++filt"):
-            stubgen.demangled = lambda names, tool="swift-demangle", *o: None if tool == gone else names
-            with tempfile.TemporaryDirectory() as d:
-                try:
+            for bad, want in ((lambda names: None, " is not on PATH"), (list, " cannot read ")):
+                stubgen.demangled = lambda names, tool="swift-demangle", *o: bad(names) if tool == gone else ["K.x"]
+                with tempfile.TemporaryDirectory() as d:
+                    for committed, by_name in ((False, False), (True, True)):
+                        if committed:
+                            open(os.path.join(d, "Synth.jsonl"), "w").write('{"name": "Synth"}\n["f", "_x"]\n["b", "_x"]\n')
+                        try:
+                            stubgen.pick_aborting(j, by_name, d)
+                        except Fail as e:
+                            assert gone + want in str(e), e
+                        else:
+                            raise AssertionError("no failure without " + gone)
                     stubgen.pick_aborting(j, False, d)
-                except Fail as e:
-                    assert gone + " is not on PATH" in str(e), e
-                else:
-                    raise AssertionError("no failure without " + gone)
+                    assert j["aborting"] == ["_x"], j
     finally:
         stubgen.demangled = real
+    if shutil.which("c++filt"):
+        j = {"name": "Synth", "functions": ["__ZN1X6verifyEi", "__ZN5Trust1xEi", "__Z6verifyIiEDTcl1gfp_EET_"], "aborting": []}
+        with tempfile.TemporaryDirectory() as d:
+            stubgen.pick_aborting(j, False, d)
+        assert j["aborting"] == ["__ZN1X6verifyEi", "__Z6verifyIiEDTcl1gfp_EET_"], j
     # a framework gets another target only when the other definition is not a framework
     with tempfile.TemporaryDirectory() as d:
         os.makedirs(os.path.join(d, "src", "other"))

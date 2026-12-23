@@ -554,8 +554,10 @@ def pick_aborting(j, by_name, json_dir):
     for prefixes, tool in ((("_$s", "_$S"), ("swift-demangle",)), (("__Z",), ("c++filt", "-_", "-p"))):
         names = [f for f in j["functions"] if f.startswith(prefixes)]
         lines = demangled(names, *tool) if names else []
-        if lines is None:
-            why = "%s is not on PATH, and the names of %d functions decide whether they abort" % (tool[0], len(names))
+        raw = [n for n, line in zip(names, lines or []) if n == line]
+        if lines is None or raw:
+            why = "%s %s, and the names of %d functions decide whether they abort" % (
+                tool[0], "cannot read " + raw[0] if raw else "is not on PATH", len(names))
             if by_name or not committed:
                 raise Fail(why)
             print("stubgen: %s: %s; the committed list stays" % (j["name"], why), file=sys.stderr)

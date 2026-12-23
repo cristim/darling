@@ -60,6 +60,7 @@ def base_name(text):
     if HELPER.match(text):
         return ""
     text = re.sub(r"\((\w+) in \w+\)", r"\1", re.sub(r"\(extension in \w+\):|\(anonymous namespace\)", "", text))
+    text = text.replace("->", "")  # its > closes no bracket
     while (shorter := re.sub(r"<[^<>]*>", "", text)) != text:
         text = shorter
     parts = re.split(r"\.|::| ", re.split(r"\(| : ", text)[0].rstrip())
