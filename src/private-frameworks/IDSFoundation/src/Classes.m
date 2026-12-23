@@ -608,3 +608,401 @@ STUBGEN_CLASS_IMPL(IDSGameCenterData)
 	id _sessionsByID;
 	id _sharedSessionHasJoined;
 	id _sharedSessionJoined;
+	id _shouldAcceptIncomingMKMOverQR;
+	id _shouldEnable0RTT;
+	id _shouldFallbackToTCPFirst;
+	id _shouldOverrideServerTestOptionTLEDisabled;
+	id _shouldProcessBasebandNotification;
+	id _shouldReportAcceptDelay;
+	id _shouldUsePathMTUDiscovery;
+	id _skeData;
+	id _skeStartTime;
+	id _skeToRemoteComplete;
+	id _startPort;
+	id _startTimeToStunReqID;
+	id _state;
+	id _supportChannelData;
+	id _targetedAllocations;
+	id _tcpLink;
+	id _tcpSSLLink;
+	id _timeBase;
+	id _tokenToCandidatePairs;
+	id _tokenToReallocBlocks;
+	id _tokenToStunCheckPairs;
+	id _tokenToStunReqID;
+	id _totalBytesReceived;
+	id _totalBytesSent;
+	id _totalPacketsReceived;
+	id _totalPacketsSent;
+	id _transactionIDToRequestMetadata;
+	id _transportScoreCards;
+	id _udpLink;
+	id _udpLinkv6;
+	id _unallocbindRequestToReason;
+	id _unusedLinkIDs;
+	id _uplinkNackDisabled;
+	id _useLinkEngine;
+	id _useLinkSelection;
+	id _useSecureControlMessage;
+	id _usedLinks;
+	id _usedLocalConnectionIDs;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSGlobalLink)
+@interface IDSGlobalLinkBlocks : NSObject {
+	id _qraAWDBlock;
+	id _qraCONBlock;
+	id _qraDISBlock;
+	id _qraREQBlock;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSGlobalLinkBlocks)
+@interface IDSGlobalLinkMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSGlobalLinkMessage)
+@interface IDSGlobalLinkRequestMetadata : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSGlobalLinkRequestMetadata)
+@interface IDSGlobalLinkSession : NSObject {
+	id _serverAddress;
+	id _serverAddressV6;
+	id _sessionConvergenceBlock;
+	id _sessionConvergenceTimer;
+	id _sessionGoAwayBlock;
+	id _sessionGoAwayTimer;
+	id _sessionToken;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSGlobalLinkSession)
+@interface IDSGroupEncryptionKeyManager : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSGroupEncryptionKeyManager)
+@interface IDSGroupEncryptionKeyMaterial : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSGroupEncryptionKeyMaterial)
+@interface IDSGroupSessionActiveParticipant : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSGroupSessionActiveParticipant)
+@interface IDSGroupSessionConnectionParameters : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSGroupSessionConnectionParameters)
+@interface IDSGroupSessionParticipantUpdate : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSGroupSessionParticipantUpdate)
+@interface IDSHandle : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSHandle)
+@interface IDSHandleListUpdatedMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSHandleListUpdatedMetric)
+@interface IDSIDInfoOptions : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSIDInfoOptions)
+@interface IDSIDInfoResult : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSIDInfoResult)
+@interface IDSIDKTData : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSIDKTData)
+@interface IDSIncomingBatchMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSIncomingBatchMessage)
+@interface IDSIncomingBatchMessageContext : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSIncomingBatchMessageContext)
+@interface IDSIncomingMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSIncomingMessage)
+@interface IDSIncomingNiceMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSIncomingNiceMessage)
+@interface IDSInterfaceAddress : NSObject {
+	id _AWDL;
+	id _Cellular;
+	id _address;
+	id _clat46;
+	id _companionLink;
+	id _constrained;
+	id _delegatedIndex;
+	id _delegatedName;
+	id _destination;
+	id _expensive;
+	id _external;
+	id _index;
+	id _name;
+	id _netmask;
+	id _temporary;
+	id _wired;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSInterfaceAddress)
+@interface IDSJSONOperationPublisher : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSJSONOperationPublisher)
+@interface IDSKTOptInOutRequest : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSKTOptInOutRequest)
+@interface IDSKTOptInOutStatusData : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSKTOptInOutStatusData)
+@interface IDSKTOptInResult : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSKTOptInResult)
+@interface IDSKTRegistrationData : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSKTRegistrationData)
+@interface IDSKTRegistrationStatus : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSKTRegistrationStatus)
+@interface IDSKTRegistrationStatusProvider : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSKTRegistrationStatusProvider)
+@interface IDSKTVerificationResult : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSKTVerificationResult)
+@interface IDSKeyTransparencyTrustedDeviceEnrollmentMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSKeyTransparencyTrustedDeviceEnrollmentMetric)
+@interface IDSKeyTransparencyTrustedDeviceVerificationMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSKeyTransparencyTrustedDeviceVerificationMetric)
+@interface IDSLegacyDeviceMessageProtectionCypher : NSObject {
+	id _publicIdentity;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSLegacyDeviceMessageProtectionCypher)
+@interface IDSLinkSelectionStrategy : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSLinkSelectionStrategy)
+@interface IDSLinkSelectorPrimarySecondary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSLinkSelectorPrimarySecondary)
+@interface IDSLinksQualityMeasurer : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSLinksQualityMeasurer)
+@interface IDSLinksQualityMeasurerDelta : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSLinksQualityMeasurerDelta)
+@interface IDSLinksQualityMeasurerSyncToken : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSLinksQualityMeasurerSyncToken)
+@interface IDSLinksQualityReportDeltaObject : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSLinksQualityReportDeltaObject)
+@interface IDSLinksQualityReportSyncTokenObject : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSLinksQualityReportSyncTokenObject)
+@interface IDSLocalDeliveryMessageDeliveredMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSLocalDeliveryMessageDeliveredMetric)
+@interface IDSLocalDeliveryMessageReceivedMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSLocalDeliveryMessageReceivedMetric)
+@interface IDSLocalDeliveryMessageSentMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSLocalDeliveryMessageSentMetric)
+@interface IDSLocalDeliverySocketClosedMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSLocalDeliverySocketClosedMetric)
+@interface IDSLocalDeliverySocketOpenedMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSLocalDeliverySocketOpenedMetric)
+@interface IDSLocalMessageDeliveryConnectionResetMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSLocalMessageDeliveryConnectionResetMetric)
+@interface IDSLocalMessageDeliveryServiceNotCompatibleMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSLocalMessageDeliveryServiceNotCompatibleMetric)
+@interface IDSLocalMessageRTTMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSLocalMessageRTTMetric)
+@interface IDSLocalMessageSentMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSLocalMessageSentMetric)
+@interface IDSLocalMessageTimedOutMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSLocalMessageTimedOutMetric)
+@interface IDSLogFormatter : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSLogFormatter)
+@interface IDSLogOperationPublisher : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSLogOperationPublisher)
+@interface IDSMMCSAccessRequestMessage : NSObject {
+	id _downloadAuths;
+	id _downloadingDeviceID;
+	id _downloadingDeviceToken;
+	id _senderID;
+	id _sessionToken;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSMMCSAccessRequestMessage)
+@interface IDSMMCSDownloadAuth : NSObject {
+	id _dictionaryRepresentation;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSMMCSDownloadAuth)
+@interface IDSMPConversationGroup : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSMPConversationGroup)
+@interface IDSMPConversationGroupSponsorPair : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSMPConversationGroupSponsorPair)
+@interface IDSMPConversationKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSMPConversationKey)
+@interface IDSMPDecryptionResult : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSMPDecryptionResult)
+@interface IDSMPFullAccountIdentity : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSMPFullAccountIdentity)
+@interface IDSMPFullAccountIdentityCluster : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSMPFullAccountIdentityCluster)
+@interface IDSMPFullDeviceIdentity : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSMPFullDeviceIdentity)
+@interface IDSMPFullDeviceIdentityContainer : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSMPFullDeviceIdentityContainer)
+@interface IDSMPFullLegacyIdentity : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSMPFullLegacyIdentity)
+@interface IDSMPFullServiceIdentityAdmin : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSMPFullServiceIdentityAdmin)
+@interface IDSMPFullServiceIdentitySigning : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSMPFullServiceIdentitySigning)
+@interface IDSMPIdentity : NSObject {
+	id _backingValue;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSMPIdentity)
+@interface IDSMPPublicAccountIdentity : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSMPPublicAccountIdentity)
+@interface IDSMPPublicAccountIdentityCluster : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSMPPublicAccountIdentityCluster)
+@interface IDSMPPublicDeviceIdentity : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSMPPublicDeviceIdentity)
+@interface IDSMPPublicDeviceIdentityContainer : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSMPPublicDeviceIdentityContainer)
+@interface IDSMPPublicLegacyIdentity : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSMPPublicLegacyIdentity)
+@interface IDSMPPublicServiceIdentityAdmin : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSMPPublicServiceIdentityAdmin)
+@interface IDSMPPublicServiceIdentitySigning : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSMPPublicServiceIdentitySigning)
+@interface IDSMagnetCorruptionMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSMagnetCorruptionMetric)
+@interface IDSMagnetDataCorruptionRecoveryTimeInMsMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSMagnetDataCorruptionRecoveryTimeInMsMetric)
+@interface IDSMessage : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSMessage)
+@interface IDSMessageContext : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSMessageContext)
+@interface IDSMessageSendEnforcementMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSMessageSendEnforcementMetric)
+@interface IDSMessageSendMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSMessageSendMetric)
+@interface IDSMessageSendResponseMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSMessageSendResponseMetric)
+@interface IDSMessageToDelete : NSObject {
+	id _alternateGUID;
+	id _dataProtectionClass;
+	id _guid;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSMessageToDelete)
+@interface IDSMessagingCapabilities : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSMessagingCapabilities)
+@interface IDSMissingMessageMetric : NSObject {
+	id _additionalInfo;
+	id _guid;
