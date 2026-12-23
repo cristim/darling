@@ -141,22 +141,22 @@ STUBGEN_CLASS_IMPL(DEDCapability)
 }
 @end
 STUBGEN_CLASS_IMPL(DEDClientConnection)
-@interface DEDCloudKitAttachmentGroupModel : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(DEDCloudKitAttachmentGroupModel)
-@interface DEDCloudKitAttachmentGroupStatusModel : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(DEDCloudKitAttachmentGroupStatusModel)
-@interface DEDCloudKitAttachmentModel : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(DEDCloudKitAttachmentModel)
 @interface DEDCloudKitBaseModel : NSObject {
 }
 @end
 STUBGEN_CLASS_IMPL(DEDCloudKitBaseModel)
+@interface DEDCloudKitAttachmentGroupModel : DEDCloudKitBaseModel {
+}
+@end
+STUBGEN_CLASS_IMPL(DEDCloudKitAttachmentGroupModel)
+@interface DEDCloudKitAttachmentGroupStatusModel : DEDCloudKitBaseModel {
+}
+@end
+STUBGEN_CLASS_IMPL(DEDCloudKitAttachmentGroupStatusModel)
+@interface DEDCloudKitAttachmentModel : DEDCloudKitBaseModel {
+}
+@end
+STUBGEN_CLASS_IMPL(DEDCloudKitAttachmentModel)
 @interface DEDCloudKitClient : NSObject {
 }
 @end
@@ -273,7 +273,7 @@ STUBGEN_CLASS_IMPL(DEDImageResourceManager)
 }
 @end
 STUBGEN_CLASS_IMPL(DEDLocalTransport)
-@interface DEDManager : NSObject {
+@interface DEDManager : DEDController {
 }
 @end
 STUBGEN_CLASS_IMPL(DEDManager)
