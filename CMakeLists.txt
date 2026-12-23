@@ -16,35 +16,6 @@ if (NOT DEFINED CMAKE_SYSTEM_PROCESSOR)
 	endif()
 endif()
 
-if (CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")
-	set(_TARGET_ARCH_ARM64 TRUE)
-else()
-	set(_TARGET_ARCH_ARM64 FALSE)
-endif()
-if (_HOST_ARCH MATCHES "aarch64|arm64")
-	set(_HOST_ARCH_ARM64 TRUE)
-else()
-	set(_HOST_ARCH_ARM64 FALSE)
-endif()
-
-# CMAKE_CROSSCOMPILING is always true here (CMAKE_SYSTEM_NAME is set above and
-# forced again after project()), so it cannot tell a cross build apart.
-# DARLING_CROSS_BUILD is set when the Linux side of Darling (mldr,
-# darlingserver, the launcher) is built for another architecture than the
-# build machine's, so tools that run during the build must be built separately.
-if (NOT _TARGET_ARCH_ARM64 STREQUAL _HOST_ARCH_ARM64)
-	set(_DARLING_CROSS_DEFAULT ON)
-else()
-	set(_DARLING_CROSS_DEFAULT OFF)
-endif()
-option(DARLING_CROSS_BUILD "Build the build-time tools for the build machine separately" ${_DARLING_CROSS_DEFAULT})
-# A directory holding the build-time tools of an earlier build (the host-tools-build directory of a
-# DARLING_CROSS_BUILD, for the same DARLING_ARCHS), to use instead of building them again.
-set(DARLING_PREBUILT_TOOLS_DIR "" CACHE PATH "Use the build-time tools already built in this directory")
-if (DARLING_PREBUILT_TOOLS_DIR AND NOT DARLING_CROSS_BUILD)
-	message(FATAL_ERROR "DARLING_PREBUILT_TOOLS_DIR needs DARLING_CROSS_BUILD=ON: only that build takes its tools from a separate directory")
-endif()
-
 # This allows setting the compiler with -DCMAKE_C_COMPILER when configuring.
 if (NOT DEFINED CMAKE_C_COMPILER)
 	find_program(CMAKE_C_COMPILER NAMES
@@ -108,6 +79,36 @@ SET(CMAKE_SKIP_RPATH TRUE)
 set(CMAKE_OSX_DEPLOYMENT_TARGET 11.0 CACHE STRING "The version of macOS we're simulating")
 
 project(darling)
+
+# After project(), because only that reads a toolchain file.
+if (CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64|arm64")
+	set(_TARGET_ARCH_ARM64 TRUE)
+else()
+	set(_TARGET_ARCH_ARM64 FALSE)
+endif()
+if (_HOST_ARCH MATCHES "aarch64|arm64")
+	set(_HOST_ARCH_ARM64 TRUE)
+else()
+	set(_HOST_ARCH_ARM64 FALSE)
+endif()
+
+# CMAKE_CROSSCOMPILING is always true here (CMAKE_SYSTEM_NAME is set above and
+# forced again after project()), so it cannot tell a cross build apart.
+# DARLING_CROSS_BUILD is set when the Linux side of Darling (mldr,
+# darlingserver, the launcher) is built for another architecture than the
+# build machine's, so tools that run during the build must be built separately.
+if (NOT _TARGET_ARCH_ARM64 STREQUAL _HOST_ARCH_ARM64)
+	set(_DARLING_CROSS_DEFAULT ON)
+else()
+	set(_DARLING_CROSS_DEFAULT OFF)
+endif()
+option(DARLING_CROSS_BUILD "Build the build-time tools for the build machine separately" ${_DARLING_CROSS_DEFAULT})
+# A directory holding the build-time tools of an earlier build (the host-tools-build directory of a
+# DARLING_CROSS_BUILD, for the same DARLING_ARCHS), to use instead of building them again.
+set(DARLING_PREBUILT_TOOLS_DIR "" CACHE PATH "Use the build-time tools already built in this directory")
+if (DARLING_PREBUILT_TOOLS_DIR AND NOT DARLING_CROSS_BUILD)
+	message(FATAL_ERROR "DARLING_PREBUILT_TOOLS_DIR needs DARLING_CROSS_BUILD=ON: only that build takes its tools from a separate directory")
+endif()
 
 # Most of Darling is built for Darwin. Without this, a toolchain file that sets it to FALSE (as
 # distributions' build tools do) makes custom commands such as `true` resolve to the Darwin
@@ -340,6 +341,9 @@ if (Python3_Interpreter_FOUND)
 	add_test(NAME cmake_link_paths
 		COMMAND ${CMAKE_COMMAND} -E env "CMAKE=${CMAKE_COMMAND}"
 			${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/cmake-link-paths.py)
+	add_test(NAME cmake_cross_build
+		COMMAND ${CMAKE_COMMAND} -E env "CMAKE=${CMAKE_COMMAND}" "CMAKE_GENERATOR=${CMAKE_GENERATOR}"
+			${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/cmake-cross-build.py)
 	add_test(NAME opengl_generated
 		COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/tests/opengl-generated.py ${CMAKE_SOURCE_DIR})
 	add_test(NAME uttype_newer_constants

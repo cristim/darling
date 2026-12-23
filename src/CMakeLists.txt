@@ -200,6 +200,7 @@ else()
 				# setting from this build or it picks target libraries for host tools.
 				--unset=PKG_CONFIG_LIBDIR --unset=PKG_CONFIG_PATH
 				--unset=PKG_CONFIG_SYSROOT_DIR
+				--unset=CMAKE_TOOLCHAIN_FILE
 				CC=${HOST_CC} CXX=${HOST_CXX}
 				${CMAKE_COMMAND} -G "${CMAKE_GENERATOR}"
 				-S "${HOST_TOOLS_SRC_DIR}"
