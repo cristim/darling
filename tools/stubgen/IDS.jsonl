@@ -396,3 +396,7 @@
 ["c", "IDSXPCReunionSyncInterface", "NSObject", []]
 ["c", "IDSXPCServerMessagingInterface", "NSObject", []]
 ["c", "_IDSActivityMonitorXPCConnector", "NSObject", []]
+["c", "_IDSDataChannelLinkConnection", "NSObject", []]
+["c", "_IDSDataChannelLinkConnections", "NSObject", []]
+["c", "_IDSPasswordManager", "NSObject", []]
+["c", "_IDSXPCCheckinManager", "NSObject", []]
