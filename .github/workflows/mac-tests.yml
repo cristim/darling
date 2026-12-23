@@ -34,6 +34,15 @@ jobs:
           - os: macos-26-intel
             ref: feat/list-row-modifiers
             filter: OpenSwiftUITests.(AppKitListRowTests|ListItemTintTests)
+          - os: macos-26-intel
+            ref: feat/content-unavailable-view
+            filter: OpenSwiftUITests.AppKitContentUnavailableViewTests
+          - os: macos-26-intel
+            ref: feat/scroll-bounce-behavior
+            filter: OpenSwiftUITests.AppKitScrollBounceBehaviorTests
+          - os: macos-26-intel
+            ref: feat/inline-picker-style
+            filter: OpenSwiftUITests.AppKitInlinePickerStyleTests
     env:
       OPENSWIFTUI_WERROR: 0
       OPENSWIFTUI_OPENATTRIBUTESHIMS_ATTRIBUTEGRAPH: 1
@@ -60,7 +69,7 @@ jobs:
       - name: Merge the macOS compile fixes
         run: |
           git fetch -q https://github.com/cristim/darling-openswiftui.git fix/macos-core-without-appkit
-          git -c user.name=ci -c user.email=ci@example.com merge -q --no-edit fe664dae8230f359677030e066ff74bdbeab621e
+          git -c user.name=ci -c user.email=ci@example.com merge -q --no-edit 5fc7db959e71d130e394dc9e38c7919363c50c36
           git log -1 --format='%H %P'
       - name: Select Xcode
         run: |
