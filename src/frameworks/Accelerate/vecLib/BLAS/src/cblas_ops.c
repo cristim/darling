@@ -22,14 +22,19 @@
  * exporting both the standard and the $NEWLAPACK symbols.
  */
 
+#ifdef ACCELERATE_LAPACK_ILP64
+/* Second compilation, from cblas_ilp64.c: cblas.h binds each definition to its
+ * $ILP64 symbol. BLAS.h, with its int prototypes, stays out. */
+#include <BLAS/cblas.h>
+#define BLAS_INT __LAPACK_int
+#else
 #include <BLAS/BLAS.h>
+#define BLAS_INT int
+#endif
 
 #include <math.h>
 #include <stddef.h>
 #include <stdio.h>
-
-/* Type of the size, stride and leading dimension arguments. */
-#define BLAS_INT int
 
 #if defined(__APPLE__)
 #define BLAS_NEWLAPACK_ASM(sym) __asm__("_" #sym "$NEWLAPACK")
@@ -38,10 +43,14 @@
 #endif
 
 /* Callers built with ACCELERATE_NEW_LAPACK import sym$NEWLAPACK. */
+#ifdef ACCELERATE_LAPACK_ILP64
+#define BLAS_ALIAS(ret, fn, sym, params, args)
+#else
 #define BLAS_ALIAS(ret, fn, sym, params, args) BLAS_ALIAS_(ret, fn, sym, params, args)
 #define BLAS_ALIAS_(ret, fn, sym, params, args) \
 	ret fn##_newlapack params BLAS_NEWLAPACK_ASM(sym); \
 	ret fn##_newlapack params { return fn args; }
+#endif
 
 /* Names for the files that are included once per precision. */
 #define BLAS_JOIN_(a, b) a##b
@@ -124,7 +133,7 @@ static inline ptrdiff_t blas_vec_start(BLAS_INT len, BLAS_INT inc)
 {
 	if (inc > 0)
 		return 0;
-	return (ptrdiff_t)(len - 1) * (-(ptrdiff_t)inc);
+	return (1 - (ptrdiff_t)len) * inc;
 }
 
 #define BLAS_REAL float

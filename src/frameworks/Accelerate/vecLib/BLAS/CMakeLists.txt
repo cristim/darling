@@ -7,6 +7,7 @@ set(DYLIB_CURRENT_VERSION "1.0.0")
 add_darling_library(BLAS SHARED
     src/BLAS.c
     src/cblas_ops.c
+    src/cblas_ilp64.c
 )
 make_fat(BLAS)
 target_link_libraries(BLAS system)
