@@ -21,7 +21,10 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #define AUDIOHARDWAREIMPL_H
 #include <CoreAudio/AudioHardware.h>
 #include <CoreFoundation/CFString.h>
+#include <atomic>
+#include <cstdint>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <vector>
 #include "AudioHardwareStream.h"
@@ -52,15 +55,32 @@ public:
 	virtual OSStatus removePropertyListener(const AudioObjectPropertyAddress* inAddress,
 		AudioObjectPropertyListenerProc inListener, void* inClientData);
 	
+	// For an IOBlock: inOwner is what inClientData lives in, and inBlock the block, which can
+	// have only one ID of a device at a time.
 	OSStatus createIOProcID(AudioDeviceIOProc inProc, void* inClientData,
-		AudioDeviceIOProcID* outIOProcID);
+		AudioDeviceIOProcID* outIOProcID, std::shared_ptr<void> inOwner = nullptr,
+		const void* inBlock = nullptr);
 	OSStatus destroyIOProcID(AudioDeviceIOProcID inIOProcID);
+	// Whether createIOProcID has handed out this ID, destroyed since or not. The IDs are numbers that
+	// are not used a second time, so a destroyed one can never mean a newer IOProc.
+	bool wasIssued(AudioDeviceIOProcID inIOProcID) const
+	{
+		const uintptr_t number = reinterpret_cast<uintptr_t>(inIOProcID);
+		return number > 0 && number < uintptr_t(m_nextProcId.load());
+	}
 	
 	virtual OSStatus start(AudioDeviceIOProcID inProcID,
 		AudioTimeStamp* ioRequestedStartTime, UInt32 inFlags);
 	virtual OSStatus stop(AudioDeviceIOProcID inProcID);
 	
 	virtual OSStatus getCurrentTime(AudioTimeStamp* outTime);
+
+	// The time line of the device is that of one of its running streams. A stream reports the time of each IO
+	// cycle before it calls its IOProc, and is released when it stops, with noneLeft when the device has no
+	// other stream: only then does the device stop running. The lock these take is never held across a call,
+	// so they can be used on any thread, also in an IOProc or while a stream is being joined.
+	void reportTime(const AudioHardwareStream* stream, const AudioTimeStamp& now, Float64 sampleRate);
+	void releaseClock(const AudioHardwareStream* stream, bool noneLeft);
 	
 	virtual OSStatus translateTime(const AudioTimeStamp* inTime,
 		AudioTimeStamp* outTime);
@@ -95,9 +115,16 @@ protected:
 	virtual bool validateFormat(const AudioStreamBasicDescription* absd) const { return true; }
 protected:
 	AudioObjectID m_myId;
+	struct IOProcEntry
+	{
+		AudioDeviceIOProc proc;
+		void* clientData;
+		std::shared_ptr<void> owner;
+		const void* block;
+	};
 	std::mutex m_procMutex;
-	std::map<AudioDeviceIOProcID, std::pair<AudioDeviceIOProc, void*>> m_proc;
-	int m_nextProcId = 1;
+	std::map<AudioDeviceIOProcID, IOProcEntry> m_proc;
+	std::atomic<int> m_nextProcId{1};
 	
 	std::map<AudioDeviceIOProcID, std::unique_ptr<AudioHardwareStream>> m_streams;
 	uint32_t m_bufferSize = 8192;
@@ -105,6 +132,12 @@ protected:
 	CFStringRef m_name = CFSTR("unknown"), m_uid = CFSTR("unknown"), m_manufacturer = CFSTR("unknown"), m_modelUid = CFSTR("unknown");
 	AudioStreamBasicDescription m_asbd = {};
 	AudioHardwareListenerRegistry m_listeners;
+private:
+	std::mutex m_timeMutex;
+	const AudioHardwareStream* m_clockStream = nullptr; // the next one to report takes over from none
+	bool m_deviceRunning = false; // from the first reported cycle until no stream is left
+	Float64 m_clockSampleTime = 0, m_clockRate = 0, m_returnedSampleTime = 0;
+	UInt64 m_clockHostTime = 0;
 };
 
 #endif /* AUDIOHARDWAREIMPL_H */

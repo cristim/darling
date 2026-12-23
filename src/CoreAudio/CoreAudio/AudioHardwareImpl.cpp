@@ -24,6 +24,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include <cstring>
 #include <cstddef>
 #include <CoreFoundation/CFRunLoop.h>
+#include <CoreAudio/HostTime.h>
 #include <CarbonCore/MacErrors.h>
 
 static const UInt32 kMinBufferFrames = 128, kMaxBufferFrames = 2048;
@@ -52,12 +53,28 @@ void AudioHardwareImpl::show()
 }
 
 OSStatus AudioHardwareImpl::createIOProcID(AudioDeviceIOProc inProc, void* inClientData,
-		AudioDeviceIOProcID* outIOProcID)
+		AudioDeviceIOProcID* outIOProcID, std::shared_ptr<void> inOwner, const void* inBlock)
 {
 	std::lock_guard<std::mutex> guard(m_procMutex);
 	
 	if (!inProc)
 		return paramErr;
+
+	// QUIRK: a block that has an ID of the device gets no second one: 'nope', and the ID is set to 0.
+	// Another block does. The blocks are compared after copying, so a stack block passed twice gets
+	// two IDs. Not documented. Evidence: black-box observation on macOS 26.7.3 (tier 2), with heap,
+	// global and stack blocks. Test: tests/src/coreaudio_ioproc_block.c, "same block twice".
+	if (inBlock)
+	{
+		for (const auto& entry : m_proc)
+		{
+			if (entry.second.block != inBlock)
+				continue;
+			if (outIOProcID)
+				*outIOProcID = nullptr;
+			return kAudioHardwareIllegalOperationError;
+		}
+	}
 	
 	AudioDeviceIOProcID procId;
 	if (outIOProcID)
@@ -65,20 +82,29 @@ OSStatus AudioHardwareImpl::createIOProcID(AudioDeviceIOProc inProc, void* inCli
 	else
 		procId = inProc;
 
-	m_proc[procId] = std::make_pair(inProc, inClientData);
+	m_proc[procId] = { inProc, inClientData, std::move(inOwner), inBlock };
 	
 	return noErr;
 }
 
 OSStatus AudioHardwareImpl::destroyIOProcID(AudioDeviceIOProcID inIOProcID)
 {
-	std::lock_guard<std::mutex> guard(m_procMutex);
-	auto it = m_proc.find(inIOProcID);
-	
-	if (it == m_proc.end())
-		return paramErr;
-	
-	m_proc.erase(it);
+	// Released when this returns: a block outlives stop() and is not freed under the lock, as what
+	// it captured may call the HAL then.
+	std::shared_ptr<void> owner;
+	{
+		std::lock_guard<std::mutex> guard(m_procMutex);
+		auto it = m_proc.find(inIOProcID);
+		if (it == m_proc.end())
+			return wasIssued(inIOProcID) ? noErr : paramErr;
+		// The ID goes first, so that no Start can bring the stream back after stop().
+		owner = std::move(it->second.owner);
+		m_proc.erase(it);
+	}
+	// An IOProc is not called after its ID is gone. macOS waits for a running block to return; here
+	// the wait ends when the IO thread gives up on it.
+	// Not under the lock, stop() may wait for the IO thread.
+	stop(inIOProcID);
 	return noErr;
 }
 
@@ -88,17 +114,21 @@ OSStatus AudioHardwareImpl::start(AudioDeviceIOProcID inProcID,
 	AudioHardwareStream* stream;
 	std::lock_guard<std::mutex> guard(m_procMutex);
 	
-	if (m_streams.find(inProcID) != m_streams.end())
-		return paramErr;
-
 	auto it = m_proc.find(inProcID);
-	
-	if (it == m_proc.end())
+
+	// QUIRK: a destroyed ID is 'nope' to Start, while Stop and Destroy report success for it (see
+	// AudioDeviceStop()). Not documented. Evidence: black-box observation on macOS 26.7.3 (tier 2),
+	// plain and block IOProcs. Test: tests/src/coreaudio_stale_ioproc.c, "start after destroy".
+	if (it == m_proc.end() && wasIssued(inProcID))
+		return kAudioHardwareIllegalOperationError;
+	if (it == m_proc.end() || m_streams.count(inProcID))
 		return paramErr;
 	
-	stream = createStream(it->second.first, it->second.second);
+	stream = createStream(it->second.proc, it->second.clientData);
 	if (!stream)
 		return kAudioHardwareBadStreamError;
+	// The stream is deleted after its last callback has returned, which keeps a block alive until then.
+	stream->clientOwner = it->second.owner;
 	m_streams.emplace(std::make_pair(inProcID, std::unique_ptr<AudioHardwareStream>(stream)));
 	
 	// TODO: time
@@ -114,9 +144,10 @@ OSStatus AudioHardwareImpl::stop(AudioDeviceIOProcID inProcID)
 	
 	AudioHardwareStream* stream = it->second.release();
 	stream->stop();
+	m_streams.erase(it);
+	releaseClock(stream, m_streams.empty());
 
 	delete stream;
-	m_streams.erase(it);
 	return noErr;
 }
 
@@ -476,8 +507,60 @@ OSStatus AudioHardwareImpl::setBufferSize(uint32_t bufferSize)
 
 OSStatus AudioHardwareImpl::getCurrentTime(AudioTimeStamp* outTime)
 {
+	if (!outTime)
+		return kAudioHardwareBadPropertySizeError;
+
+	std::lock_guard<std::mutex> guard(m_timeMutex);
+	// Documented: kAudioHardwareNotRunningError while the device does not run. GUESS: it runs from its first IO
+	// cycle on.
+	if (!m_deviceRunning)
+		return kAudioHardwareNotRunningError;
+
+	// From the last IO cycle on the time advances with the host clock, for half a second at most, so that a
+	// stalled stream does not count on. It does not go back while one stream supplies it, although a new
+	// latency estimate can put a cycle before the time that was last returned.
+	const UInt64 now = AudioGetCurrentHostTime();
+	Float64 sampleTime = m_clockSampleTime;
+	if (now > m_clockHostTime)
+		sampleTime += std::min(AudioConvertHostTimeToNanos(now - m_clockHostTime) / 1e9, 0.5) * m_clockRate;
+	m_returnedSampleTime = sampleTime = std::max(sampleTime, m_returnedSampleTime);
+
 	std::memset(outTime, 0, sizeof(*outTime));
+	outTime->mSampleTime = sampleTime;
+	outTime->mHostTime = now;
+	outTime->mRateScalar = 1.0; // as in the time stamps of the IOProc
+	outTime->mFlags = AudioTimeStampFlags(kAudioTimeStampSampleTimeValid | kAudioTimeStampHostTimeValid
+		| kAudioTimeStampRateScalarValid);
 	return noErr;
+}
+
+void AudioHardwareImpl::reportTime(const AudioHardwareStream* stream, const AudioTimeStamp& now, Float64 sampleRate)
+{
+	std::lock_guard<std::mutex> guard(m_timeMutex);
+	if (!m_clockStream)
+	{
+		m_clockStream = stream;
+		m_returnedSampleTime = 0;
+	}
+	if (m_clockStream != stream)
+		return;
+	m_clockSampleTime = now.mSampleTime;
+	m_clockHostTime = now.mHostTime;
+	m_clockRate = sampleRate;
+	m_deviceRunning = true;
+}
+
+void AudioHardwareImpl::releaseClock(const AudioHardwareStream* stream, bool noneLeft)
+{
+	std::lock_guard<std::mutex> guard(m_timeMutex);
+	// The last time stays until another stream reports, as the device keeps running.
+	if (m_clockStream == stream)
+		m_clockStream = nullptr;
+	if (noneLeft)
+	{
+		m_clockStream = nullptr;
+		m_deviceRunning = false;
+	}
 }
 	
 OSStatus AudioHardwareImpl::translateTime(const AudioTimeStamp* inTime, AudioTimeStamp* outTime)

@@ -42,13 +42,13 @@ void AudioHardwareStreamPWInput::processBuffer(const darling_pw_buffer& buffer,
 			list.mBuffers[0].mDataByteSize = static_cast<UInt32>(bytes);
 			list.mBuffers[0].mData = static_cast<uint8_t*>(buffer.data) + used;
 
+			m_hw->reportTime(this, stamp.now, m_rate);
 			// A failing IOProc must not stop delivery of the captured audio.
 			m_callback(m_hw->id(), &stamp.now, &list, &stamp.io, nullptr, nullptr,
 				m_clientData);
 
 			used += bytes;
 			advanceFrames(frames);
-			m_hw->advanceSampleClock(frames);
 		}
 	}
 

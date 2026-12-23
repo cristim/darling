@@ -42,10 +42,8 @@ public:
 	OSStatus addPropertyListener(const AudioObjectPropertyAddress* address,
 		AudioObjectPropertyListenerProc listener, void* clientData) override;
 	OSStatus stop(AudioDeviceIOProcID procID) override;
-	OSStatus getCurrentTime(AudioTimeStamp* outTime) override;
 
 	void setLatencyFrames(uint32_t frames) { m_latencyFrames.store(frames); }
-	void advanceSampleClock(uint64_t frames) { m_sampleClock.fetch_add(frames); }
 	uint32_t nodeId() const { return m_nodeId; }
 
 protected:
@@ -96,7 +94,6 @@ private:
 	uint32_t m_rate = 0;
 	Float64 m_nominalRate = 0;
 	std::atomic<uint32_t> m_latencyFrames{0};
-	std::atomic<uint64_t> m_sampleClock{0};
 	std::atomic<Float32> m_volume{1.0f};
 	std::atomic<UInt32> m_mute{0};
 	std::mutex m_volumeMutex;

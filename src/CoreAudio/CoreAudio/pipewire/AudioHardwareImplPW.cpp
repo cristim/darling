@@ -616,13 +616,19 @@ bool AudioHardwareImplPW::ownsScope(UInt32 scope) const
 
 OSStatus AudioHardwareImplPW::stop(AudioDeviceIOProcID procID)
 {
-	std::lock_guard<std::mutex> lock(m_procMutex);
+	std::unique_lock<std::mutex> lock(m_procMutex);
 	auto it = m_streams.find(procID);
 	if (it == m_streams.end())
 		return kAudioHardwareNotRunningError;
 	AudioHardwareStream* stream = it->second.release();
 	m_streams.erase(it);
+	// Stopping waits for the IOProc, which may be waiting for this lock: not under it.
+	lock.unlock();
 	stream->stop();
+	// Both under the lock again: a Start in between must not lose the clock of its new stream.
+	lock.lock();
+	releaseClock(stream, m_streams.empty());
+	lock.unlock();
 
 	// An IOProc may stop its own stream from the pump thread. AudioHardwareStreamPW::stop()
 	// avoids joining the current thread, so the pump can still be unwinding here.
@@ -635,19 +641,6 @@ OSStatus AudioHardwareImplPW::stop(AudioDeviceIOProcID procID)
 	}).detach();
 
 	notifyPropertyChanged(kAudioDevicePropertyDeviceIsRunningSomewhere);
-	return kAudioHardwareNoError;
-}
-
-OSStatus AudioHardwareImplPW::getCurrentTime(AudioTimeStamp* outTime)
-{
-	if (!outTime)
-		return kAudioHardwareBadPropertySizeError;
-	std::memset(outTime, 0, sizeof(*outTime));
-	const uint64_t frames = m_sampleClock.load(std::memory_order_relaxed);
-	const Float64 rate = nominalSampleRate();
-	outTime->mSampleTime = rate > 0 ? double(frames) / rate : 0;
-	outTime->mHostTime = AudioGetCurrentHostTime();
-	outTime->mFlags = AudioTimeStampFlags(kAudioTimeStampSampleTimeValid | kAudioTimeStampHostTimeValid);
 	return kAudioHardwareNoError;
 }
 

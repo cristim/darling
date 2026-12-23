@@ -19,6 +19,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 
 #include <CoreAudio/AudioHardware.h>
 #include "AudioHardwareImpl.h"
+#include "AudioHardwareIOBlock.h"
 #include "pulse/AudioHardwareImplPA.h"
 #include "pulse/AudioHardwareImplPAOutput.h"
 #include "pulse/AudioHardwareImplPAInput.h"
@@ -549,6 +550,32 @@ OSStatus AudioDeviceCreateIOProcID(AudioObjectID inDevice,
 	return obj->createIOProcID(inProc, inClientData, outIOProcID);
 }
 
+#ifdef __BLOCKS__
+OSStatus AudioDeviceCreateIOProcIDWithBlock(AudioDeviceIOProcID* outIOProcID,
+		AudioObjectID inDevice, dispatch_queue_t inDispatchQueue,
+		AudioDeviceIOBlock inIOBlock)
+{
+	AudioHardwareImpl* obj = GetObject(inDevice);
+	if (!obj)
+	{
+		// QUIRK: an unknown device is '!dev' here, and the ID is set to 0. Not documented.
+		// Evidence: black-box observation on macOS 26.7.3 (tier 2), asked for kAudioObjectUnknown and
+		// for an unused ID.
+		// Test: tests/src/coreaudio_ioproc_block.c, "unknown device".
+		if (outIOProcID)
+			*outIOProcID = nullptr;
+		return kAudioHardwareBadDeviceError;
+	}
+	// GUESS: the error, and that outIOProcID is left as it was.
+	if (!outIOProcID || !inIOBlock)
+		return kAudioHardwareIllegalOperationError;
+
+	// The ID is a number of the device's own, as for a proc: never an address that can be called.
+	auto ioBlock = std::make_shared<AudioHardwareIOBlock>(inDispatchQueue, inIOBlock);
+	return obj->createIOProcID(AudioHardwareIOBlock::ioProc, ioBlock.get(), outIOProcID, ioBlock, ioBlock->block());
+}
+#endif
+
 OSStatus AudioDeviceAddIOProc(AudioDeviceID inDevice, AudioDeviceIOProc inProc, void *inClientData)
 {
 	AudioHardwareImpl* obj = GetObject(inDevice);
@@ -564,6 +591,9 @@ OSStatus AudioDeviceDestroyIOProcID(AudioObjectID inDevice,
 	if (!obj)
 		return kAudioHardwareBadObjectError;
 	
+	// QUIRK: destroying a destroyed ID succeeds. Not documented. Evidence: black-box observation on
+	// macOS 26.7.3 (tier 2), plain and block IOProcs. A NULL ID or one that was never handed out is
+	// still an error here. Test: tests/src/coreaudio_stale_ioproc.c, "destroy after destroy".
 	return obj->destroyIOProcID(inIOProcID);
 }
 
@@ -601,7 +631,15 @@ OSStatus AudioDeviceStop(AudioObjectID inDevice, AudioDeviceIOProcID inProcID)
 	if (!obj)
 		return kAudioHardwareBadObjectError;
 	
-	return obj->stop(inProcID);
+	const OSStatus status = obj->stop(inProcID);
+	// QUIRK: stopping an ID that is not running succeeds. Not documented. Evidence: black-box
+	// observation on macOS 26.7.3 (tier 2): plain IOProcs never started, stopped already or
+	// destroyed; block IOProcs destroyed, or stopped already by the block itself. A block never
+	// started was not measured and is treated alike. Test: tests/src/coreaudio_stale_ioproc.c,
+	// "stop without a running IOProc".
+	if (status == kAudioHardwareNotRunningError && obj->wasIssued(inProcID))
+		return kAudioHardwareNoError;
+	return status;
 }
 
 OSStatus AudioDeviceGetCurrentTime(AudioObjectID inDevice, AudioTimeStamp* outTime)
