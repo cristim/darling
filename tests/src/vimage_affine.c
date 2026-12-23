@@ -509,6 +509,83 @@ static void test_flips(void) {
     }
 }
 
+// ---- G-XM74 warp: a 16x13 ramp or impulse turned about the centres by 45 degrees, where |a| = |b|, and by 80, where
+// the axes are exchanged and a < 0, so that the lines are filtered from their right ends
+
+static void fill_probe(const vImage_Buffer *b, int type, int ramp) {
+    for (size_t y = 0; y < 13; y++)
+        for (size_t x = 0; x < 16; x++)
+            put(b, type, x, y, ramp ? x + 16 * y : x == 11 && y == 4 ? (type == U8 ? 255 : 1) : 0);
+}
+
+static void test_warp(void) {
+    static const double tie[6] = { 0.707106769, 0.707106769, -0.707106769, 0.707106769, 11.2393398, 0.946951687 };
+    static const double mirrored[6] = { 0.173648179, 0.98480773, -0.98480773, 0.173648179, 17.0120659, 1.49282479 };
+    static const uint64_t TIE[2] = { 0x234feff933fe8b0cull, 0xe506525e1e41853cull }; // impulse, ramp
+    static const size_t AT[8] = { 9, 33, 68, 150, 174, 267, 291, 315 };
+    static const float MIRRORED[8] = { -2.32245541f, 3.89426947f, -0.302806169f, 8.92441082f, 10.2211151f,
+        0.121866934f, -0.00664936425f, -0.0555010997f };
+    const uint8_t back8 = 0;
+    const float back = 0;
+    for (int ramp = 0; ramp < 2; ramp++) {
+        vImage_Buffer s = make(16, 13, 1, 0), d = make(24, 21, 1, PAD);
+        fill_probe(&s, U8, ramp);
+        vImage_Error error = call_Planar8(FLOAT_MATRIX, &s, &d, NULL, tie, &back8,
+                                          kvImageBackgroundColorFill | kvImageDoNotTile);
+        uint64_t h = hash(&d, PLANAR8);
+        CHECK(error == 0 && h == TIE[ramp], "tie %d: %ld %016llx", ramp, (long)error, (unsigned long long)h);
+        free(s.data);
+        free(d.data);
+    }
+    vImage_Buffer s = make(16, 13, 4, 0), d = make(24, 21, 4, PAD);
+    fill_probe(&s, F32, 1);
+    vImage_Error error = call_PlanarF(FLOAT_MATRIX, &s, &d, NULL, mirrored, &back,
+                                      kvImageBackgroundColorFill | kvImageDoNotTile);
+    CHECK(error == 0 && padding_kept(&d, 4), "mirrored: %ld", (long)error);
+    for (int k = 0; k < 8; k++) {
+        uint32_t bits = element(&d, F32, AT[k] % 24, AT[k] / 24);
+        CHECK(close_to(bits, MIRRORED[k]), "mirrored element %zu: %08x", AT[k], bits);
+    }
+    free(s.data);
+    free(d.data);
+}
+
+// ---- G-XM70 anan: a NaN in the middle of a 9x9 image. The identity copies the image, NaN and all; half a pixel
+// across spreads the NaN along its row only.
+
+static void test_nan(void) {
+    static const int F[] = { PLANARF, PLANAR16F };
+    static const double m[2][6] = { { 1, 0, 0, 1, 0, 0 }, { 1, 0, 0, 1, 0.5, 0 } };
+    for (int k = 0; k < 2; k++)
+        for (int i = 0; i < 2; i++) {
+            const int f = F[k], type = FN[f].type;
+            const uint32_t nan = type == F16 ? 0x7e00 : 0x7fc00000, exponent = type == F16 ? 0x7c00 : 0x7f800000;
+            vImage_Buffer s = make(9, 9, pixel_bytes(f), 0), d = make(9, 9, pixel_bytes(f), PAD);
+            for (size_t y = 0; y < 9; y++)
+                for (size_t x = 0; x < 9; x++) {
+                    const float value = (1 + x + 8 * y) / 64.0f;
+                    uint32_t bits;
+                    memcpy(&bits, &value, 4);
+                    if (type == F16)
+                        bits = (bits - (112u << 23)) >> 13; // exact for these values
+                    if (x == 4 && y == 4)
+                        bits = nan;
+                    memcpy((uint8_t *)s.data + y * s.rowBytes + x * SIZE[type], &bits, SIZE[type]);
+                }
+            vImage_Error error = FN[f].warp(FLOAT_MATRIX, &s, &d, NULL, m[i], TBACK[f],
+                                            kvImageBackgroundColorFill | kvImageDoNotTile);
+            CHECK(error == 0 && padding_kept(&d, pixel_bytes(f)), "%s nan %d: %ld", FN[f].name, i, (long)error);
+            for (size_t n = 0; n < 81; n++) {
+                const uint32_t bits = element(&d, type, n % 9, n / 9);
+                const int spread = i ? n >= 38 && n <= 43 : n == 40;
+                CHECK(((bits & exponent) == exponent) == spread && (i || bits == element(&s, type, n % 9, n / 9)),
+                      "%s nan %d element %zu: %08x", FN[f].name, i, n, bits);
+            }
+            free(s.data);
+            free(d.data);
+        }
+}
+
 // ---- errors, singular and non-finite matrices, flags, in place use
 
 static int untouched(const vImage_Buffer *b) {
@@ -552,6 +629,7 @@ static void test_errors(void) {
     static const double nan_a[6] = { NAN, 0, 0, 1, 0, 0 }, inf_tx[6] = { 1, 0, 0, 1, INFINITY, 0 };
     static const double huge_tx[6] = { 1, 0, 0, 1, 1e9, 0 }, inf_a[6] = { INFINITY, 0, 0, 1, 0, 0 };
     static const double huge_d[6] = { 1, 0, 0, 1e30, 0, 0 }, tiny_a[6] = { 1e-30, 0, 0, 1, 0, 0 };
+    static const double rank_one[6] = { 0.1, 0.3, 0.3, 0.9, 0, 0 };
     const vImage_Flags fill = kvImageBackgroundColorFill, edge = kvImageEdgeExtend;
     for (int f = 0; f < NFN; f++)
         for (int family = 0; family < (FN[f].type == F16 ? 2 : 3); family++) {
@@ -561,6 +639,9 @@ static void test_errors(void) {
             expect(__LINE__, f, family, id, 0, fill, 0, 1);
             expect(__LINE__, f, family, zero, 8, fill, 0, 1);
             expect(__LINE__, f, family, zero, 8, edge, kvImageInvalidParameter, 0);
+            // our choice: within float rounding of singular
+            expect(__LINE__, f, family, rank_one, 8, fill, 0, 1);
+            expect(__LINE__, f, family, rank_one, 8, edge, kvImageInvalidParameter, 0);
             expect(__LINE__, f, family, nan_a, 8, fill, kvImageInvalidParameter, 0);
             expect(__LINE__, f, family, nan_a, 8, edge, kvImageInvalidParameter, 0);
             expect(__LINE__, f, family, inf_tx, 8, fill, 0, 1);
@@ -580,7 +661,8 @@ static void test_errors(void) {
             CHECK(warp(family, &s, &empty, NULL, id, back, edge | 0x40000000) == 0 && untouched(&d), "empty");
             CHECK(warp(family, &none, &d, NULL, id, back, edge | 0x40000000) == kvImageNullPointerArgument, "no src");
             CHECK(warp(family, &s, &none, NULL, id, back, edge | 0x40000000) == kvImageNullPointerArgument, "no dst");
-            // our choice where macOS crashes
+            // Our choice where macOS crashes: NULL buffers and a NULL float matrix. A NULL D or CG matrix gives this
+            // error in macOS too (G-XM74 errs).
             CHECK(warp(family, NULL, &d, NULL, id, back, edge) == kvImageNullPointerArgument, "NULL source");
             CHECK(warp(family, &s, NULL, NULL, id, back, edge) == kvImageNullPointerArgument, "NULL destination");
             CHECK(warp(family, &s, &d, NULL, NULL, back, edge) == kvImageNullPointerArgument && untouched(&d),
@@ -616,6 +698,8 @@ int main(void) {
     test_edge();
     test_ties();
     test_flips();
+    test_warp();
+    test_nan();
     test_errors();
     test_in_place();
     if (g_failures) {

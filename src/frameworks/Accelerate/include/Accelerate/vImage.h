@@ -551,11 +551,13 @@ typedef struct vImage_AffineTransform_Double {
     double a, b, c, d;
     double tx, ty;
 } vImage_AffineTransform_Double;
-// The members of a CGAffineTransform, in its type.
-typedef struct vImage_CGAffineTransform {
-    CGFloat a, b, c, d;
-    CGFloat tx, ty;
-} vImage_CGAffineTransform;
+// The size of CGAffineTransform
+// (developer.apple.com/documentation/accelerate/vimage_cgaffinetransform and .../vimage_affinetransform_double).
+#ifdef __LP64__
+typedef vImage_AffineTransform_Double vImage_CGAffineTransform;
+#else
+typedef vImage_AffineTransform vImage_CGAffineTransform;
+#endif
 VIMAGE_PF vImage_Error vImageAffineWarpD_PlanarF(const vImage_Buffer *src, const vImage_Buffer *dest,
     void *tempBuffer, const vImage_AffineTransform_Double *transform, Pixel_F backColor, vImage_Flags flags);
 VIMAGE_PF vImage_Error vImageAffineWarpD_ARGBFFFF(const vImage_Buffer *src, const vImage_Buffer *dest,

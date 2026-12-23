@@ -29,7 +29,8 @@
 // float results in their last bits, as the float weights do (G-XM70: integer formats from 131x67 to 90x46 without
 // kvImageHighQualityResampling and from 97x61 to 41x89 with it; half formats at many sizes).
 // Not copied: across 1 and 2 channel float and half images a NaN or an infinity reaches more outputs in macOS, as if
-// it read one more tap, of weight 0; in place at the same size its CbCr16F and ARGB16F results differ.
+// it read one more tap, of weight 0; in place at the same size its CbCr16F and ARGB16F results differ. In the affine
+// warps at a vertical scale of .5 macOS spreads one over 3 more rows.
 
 #include <Accelerate/vImage.h>
 #include <float.h>
@@ -441,6 +442,21 @@ static vImage_Error fill_image(const vImage_Buffer *dest, const void *pixel, siz
     return kvImageNoError;
 }
 
+// resample() without a filter: output j of every line is a copy of the pixel at position[j], which is a whole number
+// of pixels in 1/phases.
+static void copy_resampled(PixelFormat format, unsigned phases, Lines src, size_t length, Lines dst,
+                           const int64_t *position, size_t count, size_t lines, const uint8_t *outside) {
+    for (size_t j = 0; j < count; ++j) {
+        const int64_t index = position[j] / (int64_t)phases;
+        const bool beyond = outside && (index < 0 || index >= (int64_t)length);
+        const int64_t nearest = index < 0 ? 0 : index >= (int64_t)length ? (int64_t)length - 1 : index;
+        for (size_t i = 0; i < lines; ++i)
+            memcpy(dst.data + (ptrdiff_t)i * dst.stride + (ptrdiff_t)j * dst.step,
+                   beyond ? outside : src.data + (ptrdiff_t)i * src.stride + (ptrdiff_t)nearest * src.step,
+                   format.bytes);
+    }
+}
+
 // The source as the warp reads it: the bottom left pixel and the way to the pixel on its right and above it.
 typedef struct {
     uint8_t *origin;
@@ -464,7 +480,12 @@ typedef struct {
 // scaled source; with kvImageEdgeExtend the second pass's outermost rows are repeated beyond that, or, if sy is 1,
 // beyond the source's own rows. The second pass rounds to the nearest phase, the third truncates, except for the
 // sheared columns of ARGB8888.
-// Only the rows the destination needs are computed, so the temporary images are bounded by the two images.
+// Two passes copy instead of filtering, which shows where a NaN or an infinity goes: the first at a scale of 1, and
+// the second at a scale of 1 without shear, by whole pixels, between equal widths. The widths are inferred: copying
+// between different ones too leaves fewer float results of G-XM70 and G-XM74 equal to macOS's in every bit.
+// Only the rows the destination needs are computed, at most those of the scaled source and its reach. Their number
+// grows with the matrix (|b / a| can exceed 1 after the exchange), not only with the two images; above 2^30 the
+// matrix is refused.
 static vImage_Error warp_passes(const Source *source, const vImage_Buffer *dest, const Passes *m,
                                 const uint8_t *background, bool edge, bool highQuality, PixelFormat format) {
     const bool fixed = format.type < SAMPLE_16F, flipped = m->sy < 0;
@@ -522,7 +543,10 @@ static vImage_Error warp_passes(const Source *source, const vImage_Buffer *dest,
     step_positions(&first, (int64_t)ceil(start * 4294967296.0), inverse, 0, (int64_t)top - 1 - high, rows, position);
     const Lines columns = { source->origin + (ptrdiff_t)(source->height - 1) * source->dy, -source->dy, source->dx };
     const Lines scaled = { between, (ptrdiff_t)betweenBytes, (ptrdiff_t)format.bytes };
-    resample(&first, format, columns, source->height, scaled, position, rows, source->width, outside);
+    if (scaleY == 1)
+        copy_resampled(format, first.phases, columns, source->height, scaled, position, rows, source->width, outside);
+    else
+        resample(&first, format, columns, source->height, scaled, position, rows, source->width, outside);
 
     // 2: along the rows, into the destination or, before a third pass, into another image of rows high to low.
     const double a = copysign((double)across, m->a);
@@ -538,11 +562,13 @@ static vImage_Error warp_passes(const Source *source, const vImage_Buffer *dest,
             row = row < low ? low : high;
         }
         const double y1 = sign * ((double)row + 0.5);
+        bool copied = fabs(m->a) == 1 && m->cp == 0 && source->width == dest->width;
         for (size_t x = 0; x < dest->width; ++x) {
             double u = ((double)x + 0.5 - m->cp * y1 - m->tx) / a - 0.5;
             if (a < 0) // the line is filtered from its right end
                 u = (double)(source->width - 1) - u;
             position[x] = phase_at(&second, u, 0.5);
+            copied = copied && !(position[x] & (int64_t)(second.phases - 1));
         }
         uint8_t *line = between + (size_t)(high - row) * betweenBytes;
         Lines from = { line, (ptrdiff_t)format.bytes, 0 };
@@ -551,7 +577,10 @@ static vImage_Error warp_passes(const Source *source, const vImage_Buffer *dest,
             from.step = -from.step;
         }
         const Lines to = { out, (ptrdiff_t)format.bytes, 0 };
-        resample(&second, format, from, source->width, to, position, dest->width, 1, outside);
+        if (copied)
+            copy_resampled(format, second.phases, from, source->width, to, position, dest->width, 1, outside);
+        else
+            resample(&second, format, from, source->width, to, position, dest->width, 1, outside);
     }
 
     // 3: down the columns again.
@@ -627,7 +656,9 @@ static vImage_Error warp_image(const vImage_Buffer *src, const vImage_Buffer *de
     passes.a = a;
     passes.bp = a != 0 ? b / a : 0;
     passes.sy = d - passes.bp * c;
-    if (a == 0 || passes.sy == 0)
+    // Not observed, our choice: a matrix within float rounding of having no inverse is taken to have none, so that
+    // one like {.1, .3, .3, .9} is not warped by its rounding error.
+    if (a == 0 || fabs(passes.sy) <= FLT_EPSILON * fabs(d))
         return edge ? kvImageInvalidParameter : fill_image(dest, background, format.bytes);
     // Our limits: the passes need scales above 0 as floats, and the first one positions that fit in 32.32.
     if (!(fabs(passes.sy) <= (double)MAX_SIDE && fabs(a) <= FLT_MAX && (float)passes.sy != 0 && (float)a != 0))
