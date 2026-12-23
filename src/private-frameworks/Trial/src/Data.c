@@ -100,15 +100,17 @@ const CFStringRef stub_s0002 __asm__("_TRICloudKitRecordExperimentNotification")
 const CFStringRef stub_s0003 __asm__("_TRICloudKitRecordRolloutNotification") = CFSTR("TRICloudKitRecordRolloutNotification");
 const CFStringRef stub_s0004 __asm__("_TRICloudKitServerEnvironmentKey") = CFSTR("TRICloudKitServerEnvironmentKey");
 const CFStringRef stub_s0005 __asm__("_kBundleIdentifierCa") = CFSTR("kBundleIdentifierCa");
-const CFStringRef stub_s0006 __asm__("_kRotationDateSecondsSinceReferenceDate") = CFSTR("kRotationDateSecondsSinceReferenceDate");
-const CFStringRef stub_s0007 __asm__("_kTRIAllocationStatusEntitlement") = CFSTR("kTRIAllocationStatusEntitlement");
-const CFStringRef stub_s0008 __asm__("_kTRIAllocationStatusNamespaceNameEntitlment") = CFSTR("kTRIAllocationStatusNamespaceNameEntitlment");
-const CFStringRef stub_s0009 __asm__("_kTRIBundleIdentifierTrialcontroller") = CFSTR("kTRIBundleIdentifierTrialcontroller");
-const CFStringRef stub_s0010 __asm__("_kTRIBundleIdentifierTriald") = CFSTR("kTRIBundleIdentifierTriald");
-const CFStringRef stub_s0011 __asm__("_kTRIBundleIdentifierTrialdSystem") = CFSTR("kTRIBundleIdentifierTrialdSystem");
-const CFStringRef stub_s0012 __asm__("_kTRIBundleIdentifierTrialtool") = CFSTR("kTRIBundleIdentifierTrialtool");
-const CFStringRef stub_s0013 __asm__("_kTRIDatavaultEntitlement") = CFSTR("kTRIDatavaultEntitlement");
-const CFStringRef stub_s0014 __asm__("_kTRISystemContextOverrideUserDefaultsKey") = CFSTR("kTRISystemContextOverrideUserDefaultsKey");
-const CFStringRef stub_s0015 __asm__("_kTRITrialClientEntitlement") = CFSTR("kTRITrialClientEntitlement");
+const CFStringRef stub_s0006 __asm__("_kTRIAllocationStatusEntitlement") = CFSTR("kTRIAllocationStatusEntitlement");
+const CFStringRef stub_s0007 __asm__("_kTRIAllocationStatusNamespaceNameEntitlment") = CFSTR("kTRIAllocationStatusNamespaceNameEntitlment");
+const CFStringRef stub_s0008 __asm__("_kTRIBundleIdentifierTrialcontroller") = CFSTR("kTRIBundleIdentifierTrialcontroller");
+const CFStringRef stub_s0009 __asm__("_kTRIBundleIdentifierTriald") = CFSTR("kTRIBundleIdentifierTriald");
+const CFStringRef stub_s0010 __asm__("_kTRIBundleIdentifierTrialdSystem") = CFSTR("kTRIBundleIdentifierTrialdSystem");
+const CFStringRef stub_s0011 __asm__("_kTRIBundleIdentifierTrialtool") = CFSTR("kTRIBundleIdentifierTrialtool");
+const CFStringRef stub_s0012 __asm__("_kTRIDatavaultEntitlement") = CFSTR("kTRIDatavaultEntitlement");
+const CFStringRef stub_s0013 __asm__("_kTRISystemContextOverrideUserDefaultsKey") = CFSTR("kTRISystemContextOverrideUserDefaultsKey");
+const CFStringRef stub_s0014 __asm__("_kTRITrialClientEntitlement") = CFSTR("kTRITrialClientEntitlement");
 const double stub_n0000 __asm__("_TrialVersionNumber") = 0;
 const unsigned char stub_v0000[] __asm__("_TrialVersionString") = "";
+// C tables, sizes and certificates: 64 zero bytes, so a size reads as 0. A client that expects a fixed length may
+// read past the end.
+unsigned char stub_z0000[64] __asm__("_kRotationDateSecondsSinceReferenceDate") __attribute__((aligned(16))) = {0};
