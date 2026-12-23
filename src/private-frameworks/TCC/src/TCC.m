@@ -186,9 +186,14 @@ void *TCCAccessPreflightWithAuditToken(void) {
     return NULL;
 }
 
-void *TCCAccessRequest(void) {
+// The shape is taken from the caller in IOKitUser (hidsystem.subproj/IOHIDLib.c), which waits for
+// the completion. There is no user to ask and nothing is refused, so every request is granted, as
+// TCCAccessPreflight() answers (0 is "granted" to that caller).
+// GUESS: the completion runs before the function returns.
+void TCCAccessRequest(CFStringRef service, CFDictionaryRef options, void (^completion)(Boolean granted)) {
     if (verbose) puts("STUB: TCCAccessRequest called");
-    return NULL;
+    if (completion)
+        completion(true);
 }
 
 void *TCCAccessRequestIndirect(void) {

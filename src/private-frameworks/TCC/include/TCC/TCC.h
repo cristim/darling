@@ -64,7 +64,7 @@ void *TCCAccessGetOverrides(void);
 void *TCCAccessOverride(void);
 void *TCCAccessPreflight(void);
 void *TCCAccessPreflightWithAuditToken(void);
-void *TCCAccessRequest(void);
+void TCCAccessRequest(CFStringRef service, CFDictionaryRef options, void (^completion)(Boolean granted));
 void *TCCAccessRequestIndirect(void);
 void *TCCAccessRequestIndirectWithOptions(void);
 void *TCCAccessReset(void);
