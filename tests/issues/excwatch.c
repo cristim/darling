@@ -4,6 +4,7 @@
 #include <mach/mach.h>
 #include <mach/mach_vm.h>
 #include <mach-o/dyld.h>
+#include <dlfcn.h>
 #include <pthread.h>
 #include <signal.h>
 #include <spawn.h>
@@ -48,6 +49,19 @@ static void region(const char *what, task_t task, uint64_t address) {
 			info.max_protection, start > address ? " (NOT MAPPED, next region)" : "");
 }
 
+extern const char *_dyld_image_path_containing_address(const void *);
+extern const void *dyld_image_header_containing_address(const void *);
+static void before(const char *what, task_t task, uint64_t address) {
+	unsigned int words[24];
+	mach_vm_size_t got = 0;
+	const char *path = _dyld_image_path_containing_address((void *)address);
+	printf("  %s in %s at %#llx\n", what, path ? path : "?", path ? address - (uint64_t)dyld_image_header_containing_address((void *)address) : 0);
+	if (mach_vm_read_overwrite(task, address - 80, sizeof words, (mach_vm_address_t)words, &got) != 0) return;
+	printf("  words from %s-80:", what);
+	for (unsigned i = 0; i < got / 4; i++) printf(" %08x", words[i]);
+	printf("\n");
+}
+
 static void bytes(task_t task, uint64_t address) {
 	unsigned char buffer[24];
 	mach_vm_size_t got = 0;
@@ -82,6 +96,8 @@ static void report(request_t *r) {
 		printf("  pc %#llx lr %#llx sp %#llx fp %#llx x0 %#llx x1 %#llx x2 %#llx x8 %#llx x16 %#llx\n", (uint64_t)s.__pc, (uint64_t)s.__lr,
 			(uint64_t)s.__sp, (uint64_t)s.__fp, s.__x[0], s.__x[1], s.__x[2], s.__x[8], s.__x[16]);
 		bytes(task, s.__pc);
+		before("pc", task, s.__pc);
+		before("lr", task, s.__lr);
 		region("pc", task, s.__pc);
 		region("lr", task, s.__lr);
 		region("sp", task, s.__sp);
@@ -179,7 +195,8 @@ int main(int argc, char **argv) {
 	} else if (strcmp(argv[1], "1691") == 0) {
 #if __arm64__
 		system("mkdir -p $HOME/exc1691; cd $HOME/exc1691; curl -fsSL -m 90 -o go.pkg https://dl.google.com/go/go1.20.14.darwin-arm64.pkg");
-		for (int i = 0; i < 3; i++)
+		dlopen("/System/Library/Frameworks/JavaScriptCore.framework/JavaScriptCore", RTLD_NOW); // names for the crash
+		for (int i = 0; i < 2; i++)
 			watch("cd $HOME/exc1691; exec installer -pkg go.pkg -target / >out.txt 2>&1");
 #endif
 	} else if (strcmp(argv[1], "759") == 0) {
