@@ -53,7 +53,9 @@ const CFStringRef stub_s0034 __asm__("_MSUPackageReferenceDictionaryRepIntegrity
 const CFStringRef stub_s0035 __asm__("_MSUPackageReferenceDictionaryRepIntegrityDataURLKey") = CFSTR("MSUPackageReferenceDictionaryRepIntegrityDataURLKey");
 const CFStringRef stub_s0036 __asm__("_MSUPackageReferenceDictionaryRepToCDigestChecksumKey") = CFSTR("MSUPackageReferenceDictionaryRepToCDigestChecksumKey");
 const CFStringRef stub_s0037 __asm__("_MSUProductManagerErrorDomain") = CFSTR("MSUProductManagerErrorDomain");
-const CFStringRef stub_s0038 __asm__("_kPinningPolicyMinAssetVersion") = CFSTR("kPinningPolicyMinAssetVersion");
-const CFStringRef stub_s0039 __asm__("_kPinningPolicyName") = CFSTR("kPinningPolicyName");
+const CFStringRef stub_s0038 __asm__("_kPinningPolicyName") = CFSTR("kPinningPolicyName");
 const double stub_n0000 __asm__("_MiniSoftwareUpdateVersionNumber") = 0;
 const unsigned char stub_v0000[] __asm__("_MiniSoftwareUpdateVersionString") = "";
+// C tables, sizes and certificates: 64 zero bytes, so a size reads as 0. A client that expects a fixed length may
+// read past the end.
+unsigned char stub_z0000[64] __asm__("_kPinningPolicyMinAssetVersion") __attribute__((aligned(16))) = {0};
