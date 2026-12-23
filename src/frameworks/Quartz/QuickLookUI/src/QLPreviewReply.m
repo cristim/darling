@@ -52,6 +52,9 @@
 @synthesize attachments = _attachments;
 @synthesize title = _title;
 
+- (NSString *)title { return _title; }
+- (NSDictionary *)attachments { return _attachments; }
+
 // probe: P3 (bare -init and +new): Darling gives them the defaults below and no block, so the host methods fail with
 // NSFeatureUnsupportedError; macOS may refuse them.
 - (instancetype)init
