@@ -1,0 +1,67 @@
+15.8.3
+x86_64
+utf8 bom                   enc 0x4 len 3: 0061 0062 00e9 0
+  url                      enc 0x4 len 3: 0061 0062 00e9 0
+  no encoding asked        enc 0x0 len 3: 0061 0062 00e9 0
+utf8 bom only              enc 0x4 len 0: 0
+  url                      enc 0x4 len 0: 0
+  no encoding asked        enc 0x0 len 0: 0
+utf16le bom                enc 0xa len 3: 0061 0062 00e9 0
+  url                      enc 0xa len 3: 0061 0062 00e9 0
+  no encoding asked        enc 0x0 len 3: 0061 0062 00e9 0
+utf16be bom                enc 0xa len 3: 0061 0062 00e9 0
+  url                      enc 0xa len 3: 0061 0062 00e9 0
+  no encoding asked        enc 0x0 len 3: 0061 0062 00e9 0
+utf16le bom, 1 char        enc 0xa len 1: 0061 0
+  url                      enc 0xa len 1: 0061 0
+  no encoding asked        enc 0x0 len 1: 0061 0
+utf16le bom only           enc 0xa len 0: 0
+  url                      enc 0xa len 0: 0
+  no encoding asked        enc 0x0 len 0: 0
+utf16be bom only           enc 0xa len 0: 0
+  url                      enc 0xa len 0: 0
+  no encoding asked        enc 0x0 len 0: 0
+utf32le bom                enc 0xa len 5: 0000 0061 0000 0062 0000 0
+  url                      enc 0xa len 5: 0000 0061 0000 0062 0000 0
+  no encoding asked        enc 0x0 len 5: 0000 0061 0000 0062 0000 0
+utf32be bom                enc 0xdead len 0: nil error 264
+  url                      enc 0xdead len 0: nil error 264
+  no encoding asked        enc 0x0 len 0: nil 0
+utf32le bom only           enc 0xa len 1: 0000 0
+  url                      enc 0xa len 1: 0000 0
+  no encoding asked        enc 0x0 len 1: 0000 0
+utf16le no bom             enc 0x4 len 26: 0054 0000 0068 0000 0069 0000 0
+  url                      enc 0x4 len 26: 0054 0000 0068 0000 0069 0000 0
+  no encoding asked        enc 0x0 len 26: 0054 0000 0068 0000 0069 0000 0
+utf16be no bom             enc 0x4 len 26: 0000 0054 0000 0068 0000 0069 0
+  url                      enc 0x4 len 26: 0000 0054 0000 0068 0000 0069 0
+  no encoding asked        enc 0x0 len 26: 0000 0054 0000 0068 0000 0069 0
+ascii                      enc 0x4 len 5: 0070 006c 0061 0069 006e 0
+  url                      enc 0x4 len 5: 0070 006c 0061 0069 006e 0
+  no encoding asked        enc 0x0 len 5: 0070 006c 0061 0069 006e 0
+utf8                       enc 0x4 len 4: 0063 0061 0066 00e9 0
+  url                      enc 0x4 len 4: 0063 0061 0066 00e9 0
+  no encoding asked        enc 0x0 len 4: 0063 0061 0066 00e9 0
+empty                      enc 0x4 len 0: 0
+  url                      enc 0x4 len 0: 0
+  no encoding asked        enc 0x0 len 0: 0
+json utf8 bom             (    1,    2) 0
+json utf16le bom          (    1) 0
+json utf16be bom          (    1) 0
+json utf32le bom          (null) 3840
+json utf32be bom          (    1) 0
+json utf16le              (    1) 0
+json utf16be              (    1) 0
+pb public.html ok 1 data {length = 3, bytes = 0x61c3a9}
+  pasteboard               enc 0x0 len 2: 0061 00e9 0
+  item                     enc 0x0 len 2: 0061 00e9 0
+pb public.utf8-plain-text ok 1 data {length = 3, bytes = 0x61c3a9}
+  pasteboard               enc 0x0 len 2: 0061 00e9 0
+  item                     enc 0x0 len 2: 0061 00e9 0
+pb public.utf16-plain-text ok 1 data {length = 3, bytes = 0x61c3a9}
+  pasteboard               enc 0x0 len 2: 0061 00e9 0
+  item                     enc 0x0 len 2: 0061 00e9 0
+pb org.example.text ok 1 data {length = 3, bytes = 0x61c3a9}
+  pasteboard               enc 0x0 len 2: 0061 00e9 0
+  item                     enc 0x0 len 2: 0061 00e9 0
+rc 0
