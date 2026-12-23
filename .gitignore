@@ -94,6 +94,7 @@ Module.symvers
 !/tests/stubgen-ingest.py
 !/tests/stubgen-check.py
 !/tests/darling-stubs-abort.c
+!/tests/darling-stubs-swift.c
 !/tests/uifoundation-typesetter-uifont.sh
 !/tests/install-bindir.sh
 
