@@ -43,6 +43,7 @@ jobs:
         ninja -n -d explain 2>&1 | head -40 | cut -c1-300 | tee -a ../build.log
         kill %1
         tail -3 ../build.log
+        exit $rc
     - name: Errors
       if: always()
       run: |
