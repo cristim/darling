@@ -41,7 +41,7 @@ target_link_libraries(test_features dtc_host)
 add_test(NAME libate_features COMMAND test_features)
 
 # The tests that need the bc7enc_rdo submodule (or -DLIBATE_BC7ENC_DIR=<a checkout of it>): the
-# encoder API, ASTC and BC through that API, and the BC1 to BC5 and BC7
+# encoder API, ASTC and BC through that API, BC encoding, and the BC1 to BC5 and BC7
 # decoders alone. The second build of the last leaves SSE2 out, so that an x86_64 host also runs the
 # code of bc7decomp that arm64 runs.
 set(LIBATE_BC7ENC_DIR ${LIBATE_DIR}/../external/darling-bc7enc_rdo
@@ -55,7 +55,7 @@ if (EXISTS ${LIBATE_BC7ENC_DIR}/bc7decomp.cpp)
 		${LIBATE_BC7ENC_DIR}/bc7enc.cpp ${LIBATE_BC7ENC_DIR}/rgbcx.cpp
 		${LIBATE_DIR}/src/core/encoder.c ${LIBATE_DIR}/src/core/formats.c
 		${LIBATE_DIR}/src/core/texel.c ${LIBATE_BC7ENC_DIR}/bc7decomp.cpp)
-	foreach(name encoder decode_astc decode_bc)
+	foreach(name encoder decode_astc decode_bc encode_bc)
 		add_executable(test_${name} test_${name}.c ${LIBATE_CORE})
 		target_include_directories(test_${name} PRIVATE ${LIBATE_DIR}/include ${LIBATE_DIR}/src
 			${LIBATE_BC7ENC_DIR})
@@ -63,6 +63,7 @@ if (EXISTS ${LIBATE_BC7ENC_DIR}/bc7decomp.cpp)
 		target_link_libraries(test_${name} dtc_host m)
 	endforeach()
 	add_test(NAME libate_encoder COMMAND test_encoder)
+	add_test(NAME libate_encode_bc COMMAND test_encode_bc ${CMAKE_CURRENT_SOURCE_DIR}/floors.tsv)
 	add_test(NAME libate_decode_astc COMMAND test_decode_astc ${LIBATE_DIR}/../libtexturecodec/tests)
 	add_test(NAME libate_decode_bc COMMAND test_decode_bc)
 
@@ -81,7 +82,7 @@ if (EXISTS ${LIBATE_BC7ENC_DIR}/bc7decomp.cpp)
 	add_test(NAME libate_decode_bc_vendor_portable COMMAND test_decode_bc_vendor_portable)
 else()
 	# fail in ctest rather than stop the configure of everything else
-	foreach(name encoder decode_astc decode_bc decode_bc_vendor)
+	foreach(name encoder decode_astc decode_bc encode_bc decode_bc_vendor)
 		add_test(NAME libate_${name}
 			COMMAND ${CMAKE_COMMAND} -E cat ${LIBATE_BC7ENC_DIR}/bc7decomp.cpp)
 	endforeach()
