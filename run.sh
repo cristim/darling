@@ -1,5 +1,8 @@
 #!/bin/bash
-set -u; uname -m; fail=0; E=ec_public_key_validation
+set -u; uname -m; fail=0;
+# cc_config.h knows arm64 only by the name Apple compilers define
+[ "$(uname -m)" = aarch64 ] && export CFLAGS=-D__arm64__=1
+ E=ec_public_key_validation
 git config --global url.https://github.com/darlinghq/ctest.insteadOf https://github.com/cristim/ctest
 git clone -q https://github.com/cristim/darling-corecrypto.git c && cd c && git checkout -q 883d3500e48754c3564099e9a743018ec449b118 && git submodule update -q --init || exit 1
 bt() { cmake -S . -B ../$1 -DENABLE_TESTS=ON -DCMAKE_C_COMPILER=clang > ../$1.cfg 2>&1 || { tail -30 ../$1.cfg; exit 1; }
