@@ -132,3 +132,63 @@ VDSP_MAXVI(vDSP_maxvi, float)
 VDSP_MAXVI(vDSP_maxviD, double)
 VDSP_MINVI(vDSP_minvi, float)
 VDSP_MINVI(vDSP_minviD, double)
+
+// The largest or smallest magnitude, the vi forms with its index. With N equal to zero C is 0 (maxmgvi) or
+// infinity (minmgv, minmgvi) and I is 0, as the pages state.
+// GUESS: as in vDSP_maxvi, I is the offset n * IA, the first of equal magnitudes wins and a NaN is skipped, so a
+// vector of only NaNs gives 0 (or infinity) and an I of 0.
+#define VDSP_MAXMGVI(NAME, T, ABS) \
+void NAME(const T* __A, vDSP_Stride __IA, T* __C, vDSP_Length* __I, vDSP_Length __N) \
+{ \
+	T best = 0; \
+	vDSP_Length bestIndex = 0; \
+	for (vDSP_Length n = 0; n < __N; n++) \
+	{ \
+		const T value = ABS(__A[(long) n * __IA]); \
+		if (value > best) \
+		{ \
+			best = value; \
+			bestIndex = (vDSP_Length) ((long) n * __IA); \
+		} \
+	} \
+	*__C = best; \
+	*__I = bestIndex; \
+}
+
+#define VDSP_MINMGV(NAME, T, ABS) \
+void NAME(const T* __A, vDSP_Stride __IA, T* __C, vDSP_Length __N) \
+{ \
+	T best = INFINITY; \
+	for (vDSP_Length n = 0; n < __N; n++) \
+	{ \
+		const T value = ABS(__A[(long) n * __IA]); \
+		if (value < best) \
+			best = value; \
+	} \
+	*__C = best; \
+}
+
+#define VDSP_MINMGVI(NAME, T, ABS) \
+void NAME(const T* __A, vDSP_Stride __IA, T* __C, vDSP_Length* __I, vDSP_Length __N) \
+{ \
+	T best = INFINITY; \
+	vDSP_Length bestIndex = 0; \
+	for (vDSP_Length n = 0; n < __N; n++) \
+	{ \
+		const T value = ABS(__A[(long) n * __IA]); \
+		if (value < best) \
+		{ \
+			best = value; \
+			bestIndex = (vDSP_Length) ((long) n * __IA); \
+		} \
+	} \
+	*__C = best; \
+	*__I = bestIndex; \
+}
+
+VDSP_MAXMGVI(vDSP_maxmgvi, float, fabsf)
+VDSP_MAXMGVI(vDSP_maxmgviD, double, fabs)
+VDSP_MINMGV(vDSP_minmgv, float, fabsf)
+VDSP_MINMGV(vDSP_minmgvD, double, fabs)
+VDSP_MINMGVI(vDSP_minmgvi, float, fabsf)
+VDSP_MINMGVI(vDSP_minmgviD, double, fabs)

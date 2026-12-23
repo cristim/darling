@@ -90,6 +90,7 @@ void vDSP_vsmaD(const double* __A, vDSP_Stride __IA, const double* __B, const do
 void vDSP_vsmsma(const float* __A, vDSP_Stride __IA, const float* __B, const float* __C, vDSP_Stride __IC, const float* __D, float* __E, vDSP_Stride __IE, vDSP_Length __N);
 void vDSP_vsmsmaD(const double* __A, vDSP_Stride __IA, const double* __B, const double* __C, vDSP_Stride __IC, const double* __D, double* __E, vDSP_Stride __IE, vDSP_Length __N);
 void vDSP_svesq(const float* __A, vDSP_Stride __IA, float* __C, vDSP_Length __N);
+void vDSP_svesqD(const double* __A, vDSP_Stride __IA, double* __C, vDSP_Length __N);
 void vDSP_vclip(const float* __A, vDSP_Stride __IA, const float* __B, const float* __C, float* __D, vDSP_Stride __ID, vDSP_Length __N);
 void vDSP_vclipD(const double* __A, vDSP_Stride __IA, const double* __B, const double* __C, double* __D, vDSP_Stride __ID, vDSP_Length __N);
 void vDSP_maxmgv(const float* __A, vDSP_Stride __IA, float* __C, vDSP_Length __N);
@@ -338,6 +339,20 @@ void vDSP_vswsum(const float* __A, vDSP_Stride __IA, float* __C, vDSP_Stride __I
 void vDSP_vswsumD(const double* __A, vDSP_Stride __IA, double* __C, vDSP_Stride __IC, vDSP_Length __N, vDSP_Length __P);
 void vDSP_vswmax(const float* __A, vDSP_Stride __IA, float* __C, vDSP_Stride __IC, vDSP_Length __N, vDSP_Length __WindowLength);
 void vDSP_vswmaxD(const double* __A, vDSP_Stride __IA, double* __C, vDSP_Stride __IC, vDSP_Length __N, vDSP_Length __WindowLength);
+void vDSP_maxmgvi(const float* __A, vDSP_Stride __IA, float* __C, vDSP_Length* __I, vDSP_Length __N);
+void vDSP_maxmgviD(const double* __A, vDSP_Stride __IA, double* __C, vDSP_Length* __I, vDSP_Length __N);
+void vDSP_minmgv(const float* __A, vDSP_Stride __IA, float* __C, vDSP_Length __N);
+void vDSP_minmgvD(const double* __A, vDSP_Stride __IA, double* __C, vDSP_Length __N);
+void vDSP_minmgvi(const float* __A, vDSP_Stride __IA, float* __C, vDSP_Length* __I, vDSP_Length __N);
+void vDSP_minmgviD(const double* __A, vDSP_Stride __IA, double* __C, vDSP_Length* __I, vDSP_Length __N);
+void vDSP_meamgv(const float* __A, vDSP_Stride __IA, float* __C, vDSP_Length __N);
+void vDSP_meamgvD(const double* __A, vDSP_Stride __IA, double* __C, vDSP_Length __N);
+void vDSP_sve_svesq(const float* __A, vDSP_Stride __IA, float* __Sum, float* __SumOfSquares, vDSP_Length __N);
+void vDSP_sve_svesqD(const double* __A, vDSP_Stride __IA, double* __Sum, double* __SumOfSquares, vDSP_Length __N);
+void vDSP_normalize(const float* __A, vDSP_Stride __IA, float* __C, vDSP_Stride __IC, float* __Mean, float* __StandardDeviation, vDSP_Length __N);
+void vDSP_normalizeD(const double* __A, vDSP_Stride __IA, double* __C, vDSP_Stride __IC, double* __Mean, double* __StandardDeviation, vDSP_Length __N);
+void vDSP_nzcros(const float* __A, vDSP_Stride __IA, vDSP_Length __B, vDSP_Length* __C, vDSP_Length* __D, vDSP_Length __N);
+void vDSP_nzcrosD(const double* __A, vDSP_Stride __IA, vDSP_Length __B, vDSP_Length* __C, vDSP_Length* __D, vDSP_Length __N);
 
 /*  BEGIN vDSP legacy names (mirrors Apple's vecLib/vDSP_translate.h) */
 /*

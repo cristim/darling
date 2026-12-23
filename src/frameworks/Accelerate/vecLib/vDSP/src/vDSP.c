@@ -789,18 +789,6 @@ void* vDSP_maxmgvD(void)
     return NULL;
 }
 
-void* vDSP_maxmgvi(void)
-{
-    if (verbose) puts("STUB: vDSP_maxmgvi called");
-    return NULL;
-}
-
-void* vDSP_maxmgviD(void)
-{
-    if (verbose) puts("STUB: vDSP_maxmgviD called");
-    return NULL;
-}
-
 /*
 void* vDSP_maxv(void)
 {
@@ -833,18 +821,6 @@ void* vDSP_maxviD(void)
 }
 */
 
-void* vDSP_meamgv(void)
-{
-    if (verbose) puts("STUB: vDSP_meamgv called");
-    return NULL;
-}
-
-void* vDSP_meamgvD(void)
-{
-    if (verbose) puts("STUB: vDSP_meamgvD called");
-    return NULL;
-}
-
 /*
 void* vDSP_meanv(void)
 {
@@ -876,30 +852,6 @@ void* vDSP_measqvD(void)
     return NULL;
 }
 */
-
-void* vDSP_minmgv(void)
-{
-    if (verbose) puts("STUB: vDSP_minmgv called");
-    return NULL;
-}
-
-void* vDSP_minmgvD(void)
-{
-    if (verbose) puts("STUB: vDSP_minmgvD called");
-    return NULL;
-}
-
-void* vDSP_minmgvi(void)
-{
-    if (verbose) puts("STUB: vDSP_minmgvi called");
-    return NULL;
-}
-
-void* vDSP_minmgviD(void)
-{
-    if (verbose) puts("STUB: vDSP_minmgviD called");
-    return NULL;
-}
 
 /*
 void* vDSP_minv(void)
@@ -960,30 +912,6 @@ void* vDSP_mvessqD(void)
     return NULL;
 }
 */
-
-void* vDSP_normalize(void)
-{
-    if (verbose) puts("STUB: vDSP_normalize called");
-    return NULL;
-}
-
-void* vDSP_normalizeD(void)
-{
-    if (verbose) puts("STUB: vDSP_normalizeD called");
-    return NULL;
-}
-
-void* vDSP_nzcros(void)
-{
-    if (verbose) puts("STUB: vDSP_nzcros called");
-    return NULL;
-}
-
-void* vDSP_nzcrosD(void)
-{
-    if (verbose) puts("STUB: vDSP_nzcrosD called");
-    return NULL;
-}
 
 void* vDSP_polar(void)
 {
@@ -1053,18 +981,6 @@ void* vDSP_sveD(void)
 }
 */
 
-void* vDSP_sve_svesq(void)
-{
-    if (verbose) puts("STUB: vDSP_sve_svesq called");
-    return NULL;
-}
-
-void* vDSP_sve_svesqD(void)
-{
-    if (verbose) puts("STUB: vDSP_sve_svesqD called");
-    return NULL;
-}
-
 /*
 void* vDSP_svemg(void)
 {
@@ -1088,12 +1004,6 @@ void* vDSP_svesq(void)
     return NULL;
 }
 */
-
-void* vDSP_svesqD(void)
-{
-    if (verbose) puts("STUB: vDSP_svesqD called");
-    return NULL;
-}
 
 /*
 void* vDSP_svs(void)

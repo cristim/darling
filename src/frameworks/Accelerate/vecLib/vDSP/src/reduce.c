@@ -75,6 +75,15 @@ void NAME(const T* __A, vDSP_Stride __IA, T* __C, vDSP_Length __N) \
 	*__C = sum / (T) __N; \
 }
 
+#define VDSP_MEAMGV(NAME, T, ABS) \
+void NAME(const T* __A, vDSP_Stride __IA, T* __C, vDSP_Length __N) \
+{ \
+	T sum = 0; \
+	for (vDSP_Length n = 0; n < __N; n++) \
+		sum += ABS(__A[(long) n * __IA]); \
+	*__C = sum / (T) __N; \
+}
+
 #define VDSP_MEASQV(NAME, T) \
 void NAME(const T* __A, vDSP_Stride __IA, T* __C, vDSP_Length __N) \
 { \
@@ -124,10 +133,93 @@ VDSP_MVESSQ(vDSP_mvessq, float, fabsf)
 VDSP_MVESSQ(vDSP_mvessqD, double, fabs)
 VDSP_MEANV(vDSP_meanv, float)
 VDSP_MEANV(vDSP_meanvD, double)
+VDSP_MEAMGV(vDSP_meamgv, float, fabsf)
+VDSP_MEAMGV(vDSP_meamgvD, double, fabs)
 VDSP_MEASQV(vDSP_measqv, float)
 VDSP_MEASQV(vDSP_measqvD, double)
 VDSP_RMSQV(vDSP_rmsqv, float, sqrtf)
 VDSP_RMSQV(vDSP_rmsqvD, double, sqrt)
+
+// The standard deviation divides by N, as the example on the vDSP_normalize page does: 1 to 5 gives the square
+// root of 2. A NULL C asks for the mean and deviation only.
+// C is fma(A, 1 / deviation, -(mean * (1 / deviation))): that gives the values printed on the pages, to the last bit.
+// GUESS: the plain formula is kept where it divides by zero, so a deviation of 0 makes C NaN, and N equal to zero
+// gives a NaN mean and deviation.
+#define VDSP_NORMALIZE(NAME, T, SQRT, FMA) \
+void NAME(const T* __A, vDSP_Stride __IA, T* __C, vDSP_Stride __IC, T* __Mean, T* __StandardDeviation, vDSP_Length __N) \
+{ \
+	T sum = 0; \
+	for (vDSP_Length n = 0; n < __N; n++) \
+		sum += __A[(long) n * __IA]; \
+	const T mean = sum / (T) __N; \
+	T squares = 0; \
+	for (vDSP_Length n = 0; n < __N; n++) \
+	{ \
+		const T delta = __A[(long) n * __IA] - mean; \
+		squares += delta * delta; \
+	} \
+	const T deviation = SQRT(squares / (T) __N); \
+	const T scale = 1 / deviation; \
+	const T offset = -(mean * scale); \
+	if (__C != NULL) \
+		for (vDSP_Length n = 0; n < __N; n++) \
+			__C[(long) n * __IC] = FMA(__A[(long) n * __IA], scale, offset); \
+	*__Mean = mean; \
+	*__StandardDeviation = deviation; \
+}
+
+// The pseudocode of the vDSP_nzcros page, where the sign is the sign bit. Its "n * I" is read as n * IA, the array
+// index that its text asks for.
+// GUESS: with a negative IA that index wraps, as in vDSP_maxvi.
+#define VDSP_NZCROS(NAME, T) \
+void NAME(const T* __A, vDSP_Stride __IA, vDSP_Length __B, vDSP_Length* __C, vDSP_Length* __D, vDSP_Length __N) \
+{ \
+	vDSP_Length found = 0, last = 0; \
+	for (vDSP_Length n = 1; n < __N; n++) \
+	{ \
+		if (!signbit(__A[(long) n * __IA]) != !signbit(__A[(long) (n - 1) * __IA]) && ++found == __B) \
+		{ \
+			last = (vDSP_Length) ((long) n * __IA); \
+			break; \
+		} \
+	} \
+	*__C = last; \
+	*__D = found; \
+}
+
+VDSP_NORMALIZE(vDSP_normalize, float, sqrtf, fmaf)
+VDSP_NORMALIZE(vDSP_normalizeD, double, sqrt, fma)
+VDSP_NZCROS(vDSP_nzcros, float)
+VDSP_NZCROS(vDSP_nzcrosD, double)
+
+void vDSP_svesqD(const double* __A, vDSP_Stride __IA, double* __C, vDSP_Length __N)
+{
+	double sum = 0;
+	for (vDSP_Length n = 0; n < __N; n++)
+		sum += __A[(long) n * __IA] * __A[(long) n * __IA];
+	*__C = sum;
+}
+
+// GUESS: the sums are those that vDSP_sve and vDSP_svesq return.
+void vDSP_sve_svesq(const float* __A, vDSP_Stride __IA, float* __Sum, float* __SumOfSquares, vDSP_Length __N)
+{
+	// Both are computed before either is written, in case an output points into A.
+	float sum, squares;
+	vDSP_sve(__A, __IA, &sum, __N);
+	vDSP_svesq(__A, __IA, &squares, __N);
+	*__Sum = sum;
+	*__SumOfSquares = squares;
+}
+
+void vDSP_sve_svesqD(const double* __A, vDSP_Stride __IA, double* __Sum, double* __SumOfSquares, vDSP_Length __N)
+{
+	// Both are computed before either is written, in case an output points into A.
+	double sum, squares;
+	vDSP_sveD(__A, __IA, &sum, __N);
+	vDSP_svesqD(__A, __IA, &squares, __N);
+	*__Sum = sum;
+	*__SumOfSquares = squares;
+}
 
 /* Bit-exact macOS ARM64 reductions & dot products (0 ULP) */
 
