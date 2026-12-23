@@ -1,35 +1,106 @@
-name: SwiftUI integration proof
-
-# Builds SwiftUI.framework from an integration branch of OpenSwiftUI that merges the open pull requests of one author, and keeps
-# what is needed to compile programs against it.
+name: ToolbarLabeledContentStyle proof
 
 on:
   push:
-    branches: ['ci-proof/swiftui-integration']
+    branches: ['ci-proof/toolbar-labeled-content']
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  mac-tests:
+    name: Mac TDD (ToolbarLabeledContentStyle)
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    env:
+      OPENSWIFTUI_WERROR: 0
+      OPENSWIFTUI_OPENATTRIBUTESHIMS_ATTRIBUTEGRAPH: 1
+      OPENSWIFTUI_COMPATIBILITY_TEST: 0
+      OPENSWIFTUI_SWIFT_LOG: 0
+      OPENSWIFTUI_SWIFT_CRYPTO: 0
+      OPENSWIFTUI_TARGET_RELEASE: 2024
+      OPENSWIFTUI_USE_LOCAL_DEPS: 1
+      OPENSWIFTUI_LINK_TESTING: 1
+      OS_ACTIVITY_DT_MODE: "YES"
+      NSUnbufferedIO: "YES"
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: cristim/darling-openswiftui
+          ref: fix/toolbar-labeled-content-style
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify HEAD and merge macOS compile fixes
+        run: |
+          git log -1 --format='%H %s'
+          git fetch -q https://github.com/cristim/darling-openswiftui.git fix/macos-core-without-appkit
+          git -c user.name=ci -c user.email=ci@example.com merge -q --no-edit 3c2d1454
+          git log -1 --format='%H %P'
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.6.app
+          sw_vers
+          xcodebuild -version
+          swift --version
+      - name: Set up build environment
+        run: |
+          Scripts/CI/darwin_setup_build.sh
+          for dep in OpenAttributeGraph OpenCoreGraphics OpenRenderBox OpenObservation DarwinPrivateFrameworks; do
+            test -f "../$dep/Package.swift" || { echo "::error::missing dependency $dep"; exit 1; }
+            echo "$dep $(git -C "../$dep" rev-parse HEAD)"
+          done
+      - name: Pre-fix test run (must fail without fix)
+        run: |
+          git checkout --detach 842200d8b346fb8809410de6aac3fcc7886826fb
+          git -c user.name=ci -c user.email=ci@example.com merge -q --no-edit 3c2d1454
+          git -c user.name=ci -c user.email=ci@example.com revert --no-edit 12393e67e31d3dd2c3ea8d0e1d56e69457a60a3b
+          swift build --build-tests
+          log="$RUNNER_TEMP/pre-fix-tests.log"
+          status=0
+          swift test --skip-build --filter OpenSwiftUITests.ToolbarLabeledContentStyleTests 2>&1 | tee "$log" || status=$?
+          echo "pre-fix exit=$status"
+          if [ "$status" -eq 0 ]; then
+            echo "::error::expected pre-fix tests to fail without ListStyle.swift fix"
+            exit 1
+          fi
+          grep -qE 'ToolbarLabeledContentStyle|failed after|Fatal error' "$log" || {
+            echo "::error::pre-fix failure did not mention ToolbarLabeledContentStyle or test failure"
+            exit 1
+          }
+      - name: Post-fix test run (must pass with fix)
+        run: |
+          git checkout --detach 842200d8b346fb8809410de6aac3fcc7886826fb
+          git -c user.name=ci -c user.email=ci@example.com merge -q --no-edit 3c2d1454
+          log="$RUNNER_TEMP/post-fix-tests.log"
+          status=0
+          swift test --filter OpenSwiftUITests.ToolbarLabeledContentStyleTests 2>&1 | tee "$log" || status=$?
+          passed=$(grep -cE 'Test [A-Za-z0-9_]+\(.*\).* passed after' "$log" || true)
+          echo "post-fix exit=$status passed=$passed"
+          if [ "$passed" -lt 5 ]; then
+            echo "::error::expected at least 5 passing tests, got $passed"
+            exit 1
+          fi
+          exit "$status"
+
   build-swiftui:
-    name: SwiftUI and the compile kit
+    name: SwiftUI (Font Book int + toolbar fix)
     runs-on: ubuntu-latest
     timeout-minutes: 340
     steps:
     - name: Checkout Darling
       uses: actions/checkout@v4
 
-    # The submodule URLs are relative, so a fork resolves them to its own, missing, repositories. Point
-    # them at darlinghq, where the pinned commits are (a no-op in darlinghq/darling itself).
-    # LFS objects of icu and swift are cached as in webkit.yaml.
     - name: Checkout submodules
       env:
         GIT_LFS_SKIP_SMUDGE: 1
       run: |
         git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
         git submodule update --init --recursive --depth 1 --jobs 8
-        # CoreTransferable needs newer Foundation headers than Darling pins: take the current masters of these three.
         while read -r name commit; do
           git -C "src/external/$name" fetch --depth 1 "https://github.com/darlinghq/darling-$name.git" "$commit"
           git -C "src/external/$name" checkout --detach "$commit"
@@ -39,12 +110,10 @@ jobs:
         corefoundation 699d4b7d02bd9d68f86c4359609db58e679d6477
         cocotron b48913e46528efa3c4368f90f23f2cb7f86acd70
         PINS
-        # PR #117 (FileDocument) needs NSFileWrapper's Swift name from darling-foundation#416.
         GIT_CONFIG_GLOBAL=/dev/null git -C src/external/foundation fetch --depth 2 https://github.com/cristim/darling-foundation.git caf7fac7b96ae93d9072bf8a5b923cbfe80b0d5b
         git -C src/external/foundation -c user.name=ci -c user.email=ci@example.com cherry-pick --no-commit caf7fac7b96ae93d9072bf8a5b923cbfe80b0d5b
-        # These commits are only in the forks or ahead of Darling's pin: fetch them without the rewrite above.
-        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/OpenSwiftUI fetch --depth 1 https://github.com/cristim/darling-openswiftui.git c2742cef31d1c6a90dd533698aba822c90640348
-        git -C src/external/OpenSwiftUI checkout --detach c2742cef31d1c6a90dd533698aba822c90640348
+        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/OpenSwiftUI fetch --depth 1 https://github.com/cristim/darling-openswiftui.git 95e99dd70057e41c718a0b507100ee7d98859cb1
+        git -C src/external/OpenSwiftUI checkout --detach 95e99dd70057e41c718a0b507100ee7d98859cb1
         GIT_CONFIG_GLOBAL=/dev/null git -C src/external/swift fetch --depth 1 https://github.com/darlinghq/darling-swift.git f71dff0c52beeab5ba940f4dbd494159192eff7c
         git -C src/external/swift checkout --detach f71dff0c52beeab5ba940f4dbd494159192eff7c
         git -C src/external/swift submodule update --init --recursive --depth 1
@@ -75,7 +144,6 @@ jobs:
         sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
         sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
 
-    # The runner image's Swift (/usr/local/bin/swiftc) is the toolchain the overlays need.
     - name: Configure
       run: |
         swiftc --version
@@ -86,6 +154,11 @@ jobs:
 
     - name: Build SwiftUI
       run: cmake --build build --target openswiftui
+
+    - name: Record the source
+      run: |
+        git -C src/external/OpenSwiftUI rev-parse HEAD > build/src/external/swift/SwiftUI.framework/commit
+        (cd build/src/external/swift && sha256sum SwiftUI.framework/Versions/A/SwiftUI)
 
     - name: Upload SwiftUI.framework and its module
       uses: actions/upload-artifact@v4
@@ -107,23 +180,3 @@ jobs:
           echo "$arch: $(wc -l < exports.txt) exports, wanted $(wc -l < want.txt), missing:"
           comm -13 exports.txt want.txt
         done
-
-    # What a program needs to compile against this SwiftUI: headers, module maps and modules, at the same paths.
-    - name: Pack the compile kit
-      if: always()
-      run: |
-        find Developer src basic-headers framework-include framework-private-include build \
-          \( -path '*/.git' -o -path build/program-cache -o -name '*x86_64*' \) -prune -o \
-          \( -type l -o -type f \( -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.def' -o -name '*.modulemap' \
-          -o -name '*.apinotes' -o -name '*.swiftmodule' -o -name '*.swiftinterface' -o -name '*.rsp' -o -name 'SDKSettings.*' \) \) -print0 > kit.list
-        tar --null -T kit.list -I 'zstd -10 -T0' -cf kit.tar.zst
-        ls -l kit.tar.zst
-
-    - name: Upload the compile kit
-      if: always()
-      uses: actions/upload-artifact@v4
-      with:
-        name: kit
-        retention-days: 7
-        compression-level: 0
-        path: kit.tar.zst
