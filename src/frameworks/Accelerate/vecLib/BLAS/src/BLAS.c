@@ -2159,18 +2159,6 @@ void* cblas_dgbmv(void)
     return NULL;
 }
 
-void* cblas_dgemv(void)
-{
-    if (verbose) puts("STUB: cblas_dgemv called");
-    return NULL;
-}
-
-void* cblas_dger(void)
-{
-    if (verbose) puts("STUB: cblas_dger called");
-    return NULL;
-}
-
 void* cblas_drotm(void)
 {
     if (verbose) puts("STUB: cblas_drotm called");
@@ -2336,12 +2324,6 @@ void* cblas_scnrm2(void)
 void* cblas_sgbmv(void)
 {
     if (verbose) puts("STUB: cblas_sgbmv called");
-    return NULL;
-}
-
-void* cblas_sger(void)
-{
-    if (verbose) puts("STUB: cblas_sger called");
     return NULL;
 }
 

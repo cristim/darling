@@ -88,6 +88,16 @@ float cblas_snrm2(const int N, const float *X, const int incX);
 void cblas_srot(const int N, float *X, const int incX, float *Y,
                 const int incY, const float c, const float s);
 void cblas_srotg(float *a, float *b, float *c, float *s);
+void cblas_dgemv(const enum CBLAS_ORDER Order, const enum CBLAS_TRANSPOSE TransA,
+                 const int M, const int N, const double alpha, const double *A,
+                 const int lda, const double *X, const int incX, const double beta,
+                 double *Y, const int incY);
+void cblas_dger(const enum CBLAS_ORDER Order, const int M, const int N,
+                const double alpha, const double *X, const int incX, const double *Y,
+                const int incY, double *A, const int lda);
+void cblas_sger(const enum CBLAS_ORDER Order, const int M, const int N,
+                const float alpha, const float *X, const int incX, const float *Y,
+                const int incY, float *A, const int lda);
 
 #ifdef __cplusplus
 }

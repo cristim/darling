@@ -149,100 +149,6 @@ static inline void blas_axpy_elem(float* dst, float alpha, double sum, float bet
 		*dst = (float)(scaled + (double)beta * (double)(*dst));
 }
 
-static void sgemv_core(enum CBLAS_ORDER Order, enum CBLAS_TRANSPOSE TransA,
-                       int M, int N, float alpha, const float* A, int lda,
-                       const float* X, int incX, float beta, float* Y, int incY)
-{
-	int expected_lda;
-	int lenX;
-	int lenY;
-	ptrdiff_t ix0;
-	ptrdiff_t iy0;
-
-	if (!blas_valid_order(Order))
-	{
-		blas_report_param_error("cblas_sgemv", "Order", (int)Order);
-		return;
-	}
-	if (!blas_valid_trans(TransA))
-	{
-		blas_report_param_error("cblas_sgemv", "TransA", (int)TransA);
-		return;
-	}
-	if (M < 0)
-	{
-		blas_report_param_error("cblas_sgemv", "M", M);
-		return;
-	}
-	if (N < 0)
-	{
-		blas_report_param_error("cblas_sgemv", "N", N);
-		return;
-	}
-	if (incX == 0)
-	{
-		blas_report_param_error("cblas_sgemv", "incX", incX);
-		return;
-	}
-	if (incY == 0)
-	{
-		blas_report_param_error("cblas_sgemv", "incY", incY);
-		return;
-	}
-	expected_lda = blas_max1(Order == CblasColMajor ? M : N);
-	if (lda < expected_lda)
-	{
-		blas_report_param_error("cblas_sgemv", "lda", lda);
-		return;
-	}
-
-	if (M == 0 || N == 0 || (alpha == 0.0f && beta == 1.0f))
-		return;
-
-	lenX = (TransA == CblasNoTrans) ? N : M;
-	lenY = (TransA == CblasNoTrans) ? M : N;
-	ix0 = blas_vec_start(lenX, incX);
-	iy0 = blas_vec_start(lenY, incY);
-
-	if (Y == NULL)
-	{
-		blas_report_null_error("cblas_sgemv", "Y");
-		return;
-	}
-
-	if (alpha == 0.0f)
-	{
-		for (int i = 0; i < lenY; i++)
-			blas_scale_elem(&Y[iy0 + (ptrdiff_t)i * incY], beta);
-		return;
-	}
-
-	if (A == NULL)
-	{
-		blas_report_null_error("cblas_sgemv", "A");
-		return;
-	}
-	if (X == NULL)
-	{
-		blas_report_null_error("cblas_sgemv", "X");
-		return;
-	}
-
-	for (int i = 0; i < lenY; i++)
-	{
-		double sum = 0.0;
-		for (int j = 0; j < lenX; j++)
-		{
-			float a_ij = (TransA == CblasNoTrans)
-				? blas_mat_get(Order, A, lda, i, j)
-				: blas_mat_get(Order, A, lda, j, i);
-			float x_j = X[ix0 + (ptrdiff_t)j * incX];
-			sum += (double)a_ij * (double)x_j;
-		}
-		blas_axpy_elem(&Y[iy0 + (ptrdiff_t)i * incY], alpha, sum, beta);
-	}
-}
-
 static void ssyrk_core(enum CBLAS_ORDER Order, enum CBLAS_UPLO Uplo,
                        enum CBLAS_TRANSPOSE Trans, int N, int K,
                        float alpha, const float* A, int lda,
@@ -343,27 +249,6 @@ static void ssyrk_core(enum CBLAS_ORDER Order, enum CBLAS_UPLO Uplo,
 	}
 }
 
-void cblas_sgemv(const enum CBLAS_ORDER Order, const enum CBLAS_TRANSPOSE TransA,
-                 const int M, const int N, const float alpha, const float* A,
-                 const int lda, const float* X, const int incX, const float beta,
-                 float* Y, const int incY)
-{
-	sgemv_core(Order, TransA, M, N, alpha, A, lda, X, incX, beta, Y, incY);
-}
-
-void cblas_sgemv_newlapack(const enum CBLAS_ORDER Order, const enum CBLAS_TRANSPOSE TransA,
-                           const int M, const int N, const float alpha, const float* A,
-                           const int lda, const float* X, const int incX, const float beta,
-                           float* Y, const int incY) BLAS_NEWLAPACK_ASM(cblas_sgemv);
-
-void cblas_sgemv_newlapack(const enum CBLAS_ORDER Order, const enum CBLAS_TRANSPOSE TransA,
-                           const int M, const int N, const float alpha, const float* A,
-                           const int lda, const float* X, const int incX, const float beta,
-                           float* Y, const int incY)
-{
-	sgemv_core(Order, TransA, M, N, alpha, A, lda, X, incX, beta, Y, incY);
-}
-
 void cblas_ssyrk(const enum CBLAS_ORDER Order, const enum CBLAS_UPLO Uplo,
                  const enum CBLAS_TRANSPOSE Trans, const int N, const int K,
                  const float alpha, const float* A, const int lda, const float beta,
@@ -389,6 +274,7 @@ void cblas_ssyrk_newlapack(const enum CBLAS_ORDER Order, const enum CBLAS_UPLO U
 #define BLAS_P s
 #include "cblas_gemm.h"
 #include "cblas_level1.h"
+#include "cblas_level23.h"
 #undef BLAS_REAL
 #undef BLAS_P
 
@@ -396,6 +282,7 @@ void cblas_ssyrk_newlapack(const enum CBLAS_ORDER Order, const enum CBLAS_UPLO U
 #define BLAS_P d
 #include "cblas_gemm.h"
 #include "cblas_level1.h"
+#include "cblas_level23.h"
 #undef BLAS_REAL
 #undef BLAS_P
 
