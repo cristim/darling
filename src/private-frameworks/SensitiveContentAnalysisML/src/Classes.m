@@ -139,3 +139,88 @@ STUBGEN_CLASS_IMPL(SCMLPerformanceResult)
 @interface SCMLTextSanitization : NSObject {
 }
 @end
+STUBGEN_CLASS_IMPL(SCMLTextSanitization)
+@interface SCMLTextSanitizationSignal : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(SCMLTextSanitizationSignal)
+@interface SCMLTextSanitizer : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(SCMLTextSanitizer)
+@interface SCMLTextSanitizerConfiguration : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(SCMLTextSanitizerConfiguration)
+@interface SCMLTextSanitizerRequest : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(SCMLTextSanitizerRequest)
+@interface SCMLVideoAnalysisConfiguration : SCMLAnalysisConfiguration {
+}
+@end
+STUBGEN_CLASS_IMPL(SCMLVideoAnalysisConfiguration)
+@interface SCMLVideoAnalysisResult : SCMLAnalysisResult {
+}
+@end
+STUBGEN_CLASS_IMPL(SCMLVideoAnalysisResult)
+@interface SCMLVideoAnalyzer : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(SCMLVideoAnalyzer)
+@interface SCMLVideoDecoder : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(SCMLVideoDecoder)
+@interface SCMLVideoFrame : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(SCMLVideoFrame)
+@interface SCMLVideoFrameProcessor : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(SCMLVideoFrameProcessor)
+@interface _TtC26SensitiveContentAnalysisML10SCMLLocale : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC26SensitiveContentAnalysisML10SCMLLocale)
+@interface _TtC26SensitiveContentAnalysisML14SCMLNormalizer : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC26SensitiveContentAnalysisML14SCMLNormalizer)
+@interface _TtC26SensitiveContentAnalysisML15SCMLPeopleCount : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC26SensitiveContentAnalysisML15SCMLPeopleCount)
+@interface _TtC26SensitiveContentAnalysisML16SCMLUserDefaults : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC26SensitiveContentAnalysisML16SCMLUserDefaults)
+@interface _TtC26SensitiveContentAnalysisML19SCMLSafetyGuardrail : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC26SensitiveContentAnalysisML19SCMLSafetyGuardrail)
+@interface _TtC26SensitiveContentAnalysisML20SCMLPersonAttributes : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC26SensitiveContentAnalysisML20SCMLPersonAttributes)
+@interface _TtC26SensitiveContentAnalysisML22SCMLPeopleDetectorImpl : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC26SensitiveContentAnalysisML22SCMLPeopleDetectorImpl)
+@interface _TtC26SensitiveContentAnalysisML25SCMLSafetyGuardrailResult : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC26SensitiveContentAnalysisML25SCMLSafetyGuardrailResult)
+@interface _TtC26SensitiveContentAnalysisML28SCMLPeopleDetectionAttribute : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC26SensitiveContentAnalysisML28SCMLPeopleDetectionAttribute)
+@interface _TtC26SensitiveContentAnalysisML28SCMLPeopleDetectorImplResult : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC26SensitiveContentAnalysisML28SCMLPeopleDetectorImplResult)
+@interface _TtC26SensitiveContentAnalysisML33SCMLCombinedImageSanitizerBackend : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC26SensitiveContentAnalysisML33SCMLCombinedImageSanitizerBackend)
