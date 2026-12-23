@@ -28,14 +28,19 @@ static float default_radius(vImage_Flags flags) {
 
 // The size of the filter object, or 0 if there can be none.
 static size_t filter_layout(float scale, float radius, Kernel *kernel) {
-    if (!isfinite(scale) || !isfinite(radius) || scale <= 0 || radius <= 0 || !layout_kernel(kernel, scale, radius, true))
+    if (!isfinite(scale) || !isfinite(radius) || scale <= 0 || radius <= 0)
+        return 0;
+    if (!layout_kernel(kernel, scale, radius, true))
         return 0;
     kernel->weights = NULL;
     const size_t row = kernel->count + kernel->taps, header = sizeof(struct vImageResamplingFilter);
-    return row > (SIZE_MAX - header) / sizeof(Weight) / kernel->phases ? 0 : header + row * kernel->phases * sizeof(Weight);
+    if (row > (SIZE_MAX - header) / sizeof(Weight) / kernel->phases)
+        return 0;
+    return header + row * kernel->phases * sizeof(Weight);
 }
 
-size_t vImageGetResamplingFilterSize(float scale, vImageResamplingKernel kernel, float kernelWidth, vImage_Flags flags) {
+size_t vImageGetResamplingFilterSize(float scale, vImageResamplingKernel kernel, float kernelWidth,
+                                     vImage_Flags flags) {
     Kernel layout;
     return filter_layout(scale, kernel ? kernelWidth : default_radius(flags), &layout);
 }
@@ -180,30 +185,4 @@ static vImage_Error shear(const vImage_Buffer *src, const vImage_Buffer *dest, s
     SHEAR(Horizontal, suffix, Real, name, Back, pixel, false, __VA_ARGS__) \
     SHEAR(Vertical, suffix, Real, name, Back, pixel, true, __VA_ARGS__)
 
-SHEARS(, float, PlanarF, Pixel_F, &backColor, SAMPLE_F, 1, 4)
-SHEARS(, float, ARGBFFFF, const Pixel_FFFF, backColor, SAMPLE_F, 4, 16)
-SHEARS(, float, Planar8, Pixel_8, &backColor, SAMPLE_8, 1, 1)
 SHEARS(, float, ARGB8888, const Pixel_8888, backColor, SAMPLE_8, 4, 4)
-SHEARS(, float, Planar16F, Pixel_16F, &backColor, SAMPLE_16F, 1, 2)
-SHEARS(, float, CbCr16F, const Pixel_16F16F, backColor, SAMPLE_16F, 2, 4)
-SHEARS(, float, ARGB16F, const Pixel_ARGB_16F, backColor, SAMPLE_16F, 4, 8)
-SHEARS(, float, CbCr16U, const Pixel_16U16U, backColor, SAMPLE_16U, 2, 4)
-SHEARS(, float, ARGB16U, const Pixel_ARGB_16U, backColor, SAMPLE_16U, 4, 8)
-SHEARS(, float, CbCr16S, const Pixel_16S16S, backColor, SAMPLE_16S, 2, 4)
-SHEARS(, float, ARGB16S, const Pixel_ARGB_16S, backColor, SAMPLE_16S, 4, 8)
-SHEARS(, float, Planar16U, Pixel_16U, &backColor, SAMPLE_16U, 1, 2)
-SHEARS(, float, Planar16S, Pixel_16S, &backColor, SAMPLE_16S, 1, 2)
-SHEARS(, float, CbCr8, const Pixel_88, backColor, SAMPLE_8, 2, 2)
-SHEARS(, float, XRGB2101010W, Pixel_32U, &backColor, SAMPLE_10, 3, 4)
-
-SHEARS(D, double, PlanarF, Pixel_F, &backColor, SAMPLE_F, 1, 4)
-SHEARS(D, double, ARGBFFFF, const Pixel_FFFF, backColor, SAMPLE_F, 4, 16)
-SHEARS(D, double, Planar8, Pixel_8, &backColor, SAMPLE_8, 1, 1)
-SHEARS(D, double, ARGB8888, const Pixel_8888, backColor, SAMPLE_8, 4, 4)
-SHEARS(D, double, Planar16F, Pixel_16F, &backColor, SAMPLE_16F, 1, 2)
-SHEARS(D, double, CbCr16F, const Pixel_16F16F, backColor, SAMPLE_16F, 2, 4)
-SHEARS(D, double, ARGB16F, const Pixel_ARGB_16F, backColor, SAMPLE_16F, 4, 8)
-SHEARS(D, double, CbCr16U, const Pixel_16U16U, backColor, SAMPLE_16U, 2, 4)
-SHEARS(D, double, ARGB16U, const Pixel_ARGB_16U, backColor, SAMPLE_16U, 4, 8)
-SHEARS(D, double, CbCr16S, const Pixel_16S16S, backColor, SAMPLE_16S, 2, 4)
-SHEARS(D, double, ARGB16S, const Pixel_ARGB_16S, backColor, SAMPLE_16S, 4, 8)
