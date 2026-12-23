@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Darling Developers
+
+#import <Foundation/Foundation.h>
+#import <darling-stub-forwarding.h>
+
+// Answers every message it does not implement with a zero result and reports it to libdarlingstubs.
+#define STUBGEN_CLASS_IMPL(name) \
