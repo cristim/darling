@@ -54,6 +54,11 @@ static OSStatus firstSample(CMSampleBufferRef sample, CMItemCount index, void *r
 }
 #endif
 
+static OSStatus ignoreSample(CMSampleBufferRef sample, CMItemCount index, void *refcon)
+{
+	return noErr;
+}
+
 static CMSampleBufferRef create(CMItemCount samples, CMItemCount timings, const CMSampleTimingInfo *timing,
 	CMItemCount sizeCount, const size_t *sizes)
 {
@@ -101,6 +106,8 @@ int main(void)
 	needed = -1;
 	EXPECT(CMSampleBufferGetSampleSizeArray(bare, 3, got, &needed)
 		== kCMSampleBufferError_BufferHasNoSampleSizes && needed == 0);
+
+	EXPECT(CMSampleBufferCallForEachSample(bare, ignoreSample, NULL) == kCMSampleBufferError_CannotSubdivide);
 
 	OSStatus status = -1;
 	EXPECT(!CMSampleBufferDataIsReady(a) && !CMSampleBufferHasDataFailed(a, NULL));

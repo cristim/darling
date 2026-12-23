@@ -1101,7 +1101,7 @@ OSStatus CMSampleBufferCallForEachSample(CMSampleBufferRef sbuf,
 	if (!CMSampleBufferIsValid(sbuf))
 		return kCMSampleBufferError_Invalidated;
 	if (sbuf->numSamples > 1 && sbuf->numSizes == 0)
-		return kCMSampleBufferError_BufferHasNoSampleSizes;
+		return kCMSampleBufferError_CannotSubdivide;
 	if (sbuf->numSamples <= 1)
 		return sbuf->numSamples == 1 ? callback(sbuf, 0, refcon) : noErr;
 	/* Measured on macOS 26.7.3 (25G342): several samples without timing are refused, after the check of
