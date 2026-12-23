@@ -34,7 +34,7 @@ static void ladder(NSString *locale, NSUInteger options, NSString *name, NSUnit 
                 double mid = (lo + hi) / 2;
                 if ([shownUnit(mid, unit) isEqual:last]) lo = mid; else hi = mid;
             }
-            [out appendFormat:@" <%.12g %@> %@", hi, unit.symbol, @"", shownUnit(hi, unit)];
+            [out appendFormat:@" <%.12g %@> %@", hi, unit.symbol, shownUnit(hi, unit)];
             if (![shownUnit(hi, unit) isEqual:now]) [out appendFormat:@" (..%@ at %g)", now, value];
         }
         last = now;
