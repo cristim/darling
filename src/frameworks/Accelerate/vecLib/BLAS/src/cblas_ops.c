@@ -28,6 +28,9 @@
 #include <stddef.h>
 #include <stdio.h>
 
+/* Type of the size, stride and leading dimension arguments. */
+#define BLAS_INT int
+
 #if defined(__APPLE__)
 #define BLAS_NEWLAPACK_ASM(sym) __asm__("_" #sym "$NEWLAPACK")
 #else
@@ -50,11 +53,11 @@
 
 /* GUESS: report and return; Apple's error handler is not implemented. */
 #define BLAS_CHECK(fn, cond, arg) \
-	do { if (!(cond)) { blas_report_param_error(fn, #arg, (int)(arg)); return; } } while (0)
+	do { if (!(cond)) { blas_report_param_error(fn, #arg, (long)(arg)); return; } } while (0)
 
-static void blas_report_param_error(const char* func, const char* param, int value)
+static void blas_report_param_error(const char* func, const char* param, long value)
 {
-	fprintf(stderr, "vecLib BLAS: %s invalid parameter %s (%d)\n", func, param, value);
+	fprintf(stderr, "vecLib BLAS: %s invalid parameter %s (%ld)\n", func, param, value);
 }
 
 static void blas_report_null_error(const char* func, const char* param)
@@ -62,7 +65,7 @@ static void blas_report_null_error(const char* func, const char* param)
 	fprintf(stderr, "vecLib BLAS: %s unexpected NULL pointer for %s\n", func, param);
 }
 
-static inline int blas_max1(int n)
+static inline BLAS_INT blas_max1(BLAS_INT n)
 {
 	return n > 1 ? n : 1;
 }
@@ -100,7 +103,7 @@ static inline int blas_unit_rows(enum CBLAS_ORDER order, enum CBLAS_TRANSPOSE tr
 
 /* op(X)(i, j) is X[i * rs + j * cs]. */
 static inline void blas_strides(enum CBLAS_ORDER order, enum CBLAS_TRANSPOSE trans,
-                                int ld, ptrdiff_t* rs, ptrdiff_t* cs)
+                                BLAS_INT ld, ptrdiff_t* rs, ptrdiff_t* cs)
 {
 	*rs = blas_unit_rows(order, trans) ? 1 : ld;
 	*cs = blas_unit_rows(order, trans) ? ld : 1;
@@ -117,7 +120,7 @@ static inline enum CBLAS_TRANSPOSE blas_trans_char(char c)
 	return (enum CBLAS_TRANSPOSE)0;
 }
 
-static inline ptrdiff_t blas_vec_start(int len, int inc)
+static inline ptrdiff_t blas_vec_start(BLAS_INT len, BLAS_INT inc)
 {
 	if (inc > 0)
 		return 0;
@@ -141,7 +144,7 @@ static inline ptrdiff_t blas_vec_start(int len, int inc)
 #undef BLAS_P
 
 /* Single-precision inputs, accumulated in double precision. */
-static double blas_dsdot(int N, const float* X, int incX, const float* Y, int incY)
+static double blas_dsdot(BLAS_INT N, const float* X, BLAS_INT incX, const float* Y, BLAS_INT incY)
 {
 	double sum = 0;
 
@@ -149,27 +152,27 @@ static double blas_dsdot(int N, const float* X, int incX, const float* Y, int in
 		return 0;
 	X += blas_vec_start(N, incX);
 	Y += blas_vec_start(N, incY);
-	for (int i = 0; i < N; i++)
+	for (BLAS_INT i = 0; i < N; i++)
 		sum += (double)X[(ptrdiff_t)i * incX] * (double)Y[(ptrdiff_t)i * incY];
 	return sum;
 }
 
-double cblas_dsdot(const int N, const float* X, const int incX, const float* Y, const int incY)
+double cblas_dsdot(const BLAS_INT N, const float* X, const BLAS_INT incX, const float* Y, const BLAS_INT incY)
 {
 	return blas_dsdot(N, X, incX, Y, incY);
 }
 
-float cblas_sdsdot(const int N, const float alpha, const float* X, const int incX,
-                   const float* Y, const int incY)
+float cblas_sdsdot(const BLAS_INT N, const float alpha, const float* X, const BLAS_INT incX,
+                   const float* Y, const BLAS_INT incY)
 {
 	return (float)((double)alpha + blas_dsdot(N, X, incX, Y, incY));
 }
 
 BLAS_ALIAS(double, cblas_dsdot, cblas_dsdot,
-           (const int N, const float* X, const int incX, const float* Y, const int incY),
+           (const BLAS_INT N, const float* X, const BLAS_INT incX, const float* Y, const BLAS_INT incY),
            (N, X, incX, Y, incY))
 
 BLAS_ALIAS(float, cblas_sdsdot, cblas_sdsdot,
-           (const int N, const float alpha, const float* X, const int incX,
-            const float* Y, const int incY),
+           (const BLAS_INT N, const float alpha, const float* X, const BLAS_INT incX,
+            const float* Y, const BLAS_INT incY),
            (N, alpha, X, incX, Y, incY))

@@ -20,8 +20,8 @@
 /* Level 1. Included once per precision by cblas_ops.c. A negative increment
  * walks the vector from its last element. */
 
-BLAS_REAL BLAS_CBLAS(dot)(const int N, const BLAS_REAL* X, const int incX,
-                          const BLAS_REAL* Y, const int incY)
+BLAS_REAL BLAS_CBLAS(dot)(const BLAS_INT N, const BLAS_REAL* X, const BLAS_INT incX,
+                          const BLAS_REAL* Y, const BLAS_INT incY)
 {
 	double sum = 0;
 
@@ -29,54 +29,54 @@ BLAS_REAL BLAS_CBLAS(dot)(const int N, const BLAS_REAL* X, const int incX,
 		return 0;
 	X += blas_vec_start(N, incX);
 	Y += blas_vec_start(N, incY);
-	for (int i = 0; i < N; i++)
+	for (BLAS_INT i = 0; i < N; i++)
 		sum += (double)X[(ptrdiff_t)i * incX] * (double)Y[(ptrdiff_t)i * incY];
 	return (BLAS_REAL)sum;
 }
 
 BLAS_ALIAS(BLAS_REAL, BLAS_CBLAS(dot), BLAS_CBLAS(dot),
-           (const int N, const BLAS_REAL* X, const int incX, const BLAS_REAL* Y, const int incY),
+           (const BLAS_INT N, const BLAS_REAL* X, const BLAS_INT incX, const BLAS_REAL* Y, const BLAS_INT incY),
            (N, X, incX, Y, incY))
 
-void BLAS_CBLAS(axpy)(const int N, const BLAS_REAL alpha, const BLAS_REAL* X,
-                      const int incX, BLAS_REAL* Y, const int incY)
+void BLAS_CBLAS(axpy)(const BLAS_INT N, const BLAS_REAL alpha, const BLAS_REAL* X,
+                      const BLAS_INT incX, BLAS_REAL* Y, const BLAS_INT incY)
 {
 	if (N <= 0 || alpha == 0)
 		return;
 	X += blas_vec_start(N, incX);
 	Y += blas_vec_start(N, incY);
-	for (int i = 0; i < N; i++)
+	for (BLAS_INT i = 0; i < N; i++)
 		Y[(ptrdiff_t)i * incY] += alpha * X[(ptrdiff_t)i * incX];
 }
 
 BLAS_ALIAS(void, BLAS_CBLAS(axpy), BLAS_CBLAS(axpy),
-           (const int N, const BLAS_REAL alpha, const BLAS_REAL* X, const int incX,
-            BLAS_REAL* Y, const int incY),
+           (const BLAS_INT N, const BLAS_REAL alpha, const BLAS_REAL* X, const BLAS_INT incX,
+            BLAS_REAL* Y, const BLAS_INT incY),
            (N, alpha, X, incX, Y, incY))
 
-void BLAS_CBLAS(copy)(const int N, const BLAS_REAL* X, const int incX,
-                      BLAS_REAL* Y, const int incY)
+void BLAS_CBLAS(copy)(const BLAS_INT N, const BLAS_REAL* X, const BLAS_INT incX,
+                      BLAS_REAL* Y, const BLAS_INT incY)
 {
 	if (N <= 0)
 		return;
 	X += blas_vec_start(N, incX);
 	Y += blas_vec_start(N, incY);
-	for (int i = 0; i < N; i++)
+	for (BLAS_INT i = 0; i < N; i++)
 		Y[(ptrdiff_t)i * incY] = X[(ptrdiff_t)i * incX];
 }
 
 BLAS_ALIAS(void, BLAS_CBLAS(copy), BLAS_CBLAS(copy),
-           (const int N, const BLAS_REAL* X, const int incX, BLAS_REAL* Y, const int incY),
+           (const BLAS_INT N, const BLAS_REAL* X, const BLAS_INT incX, BLAS_REAL* Y, const BLAS_INT incY),
            (N, X, incX, Y, incY))
 
-void BLAS_CBLAS(swap)(const int N, BLAS_REAL* X, const int incX,
-                      BLAS_REAL* Y, const int incY)
+void BLAS_CBLAS(swap)(const BLAS_INT N, BLAS_REAL* X, const BLAS_INT incX,
+                      BLAS_REAL* Y, const BLAS_INT incY)
 {
 	if (N <= 0)
 		return;
 	X += blas_vec_start(N, incX);
 	Y += blas_vec_start(N, incY);
-	for (int i = 0; i < N; i++)
+	for (BLAS_INT i = 0; i < N; i++)
 	{
 		const BLAS_REAL t = X[(ptrdiff_t)i * incX];
 		X[(ptrdiff_t)i * incX] = Y[(ptrdiff_t)i * incY];
@@ -85,32 +85,32 @@ void BLAS_CBLAS(swap)(const int N, BLAS_REAL* X, const int incX,
 }
 
 BLAS_ALIAS(void, BLAS_CBLAS(swap), BLAS_CBLAS(swap),
-           (const int N, BLAS_REAL* X, const int incX, BLAS_REAL* Y, const int incY),
+           (const BLAS_INT N, BLAS_REAL* X, const BLAS_INT incX, BLAS_REAL* Y, const BLAS_INT incY),
            (N, X, incX, Y, incY))
 
 /* Does nothing for incX <= 0, as the reference definition says. */
-void BLAS_CBLAS(scal)(const int N, const BLAS_REAL alpha, BLAS_REAL* X, const int incX)
+void BLAS_CBLAS(scal)(const BLAS_INT N, const BLAS_REAL alpha, BLAS_REAL* X, const BLAS_INT incX)
 {
 	if (N <= 0 || incX <= 0)
 		return;
-	for (int i = 0; i < N; i++)
+	for (BLAS_INT i = 0; i < N; i++)
 		X[(ptrdiff_t)i * incX] *= alpha;
 }
 
 BLAS_ALIAS(void, BLAS_CBLAS(scal), BLAS_CBLAS(scal),
-           (const int N, const BLAS_REAL alpha, BLAS_REAL* X, const int incX),
+           (const BLAS_INT N, const BLAS_REAL alpha, BLAS_REAL* X, const BLAS_INT incX),
            (N, alpha, X, incX))
 
 /* GUESS: the next three return 0 for incX <= 0, as the classic definition
  * does; newer reference nrm2 also takes a negative incX. */
 
-BLAS_REAL BLAS_CBLAS(nrm2)(const int N, const BLAS_REAL* X, const int incX)
+BLAS_REAL BLAS_CBLAS(nrm2)(const BLAS_INT N, const BLAS_REAL* X, const BLAS_INT incX)
 {
 	double max = 0, sum = 0;
 
 	if (N <= 0 || incX <= 0)
 		return 0;
-	for (int i = 0; i < N; i++)
+	for (BLAS_INT i = 0; i < N; i++)
 	{
 		const double a = fabs((double)X[(ptrdiff_t)i * incX]);
 		if (isnan(a))
@@ -121,7 +121,7 @@ BLAS_REAL BLAS_CBLAS(nrm2)(const int N, const BLAS_REAL* X, const int incX)
 	if (max == 0 || isinf(max))
 		return (BLAS_REAL)max;
 	/* Scaled by the largest element, so no square overflows or vanishes. */
-	for (int i = 0; i < N; i++)
+	for (BLAS_INT i = 0; i < N; i++)
 	{
 		const double r = (double)X[(ptrdiff_t)i * incX] / max;
 		sum += r * r;
@@ -130,33 +130,33 @@ BLAS_REAL BLAS_CBLAS(nrm2)(const int N, const BLAS_REAL* X, const int incX)
 }
 
 BLAS_ALIAS(BLAS_REAL, BLAS_CBLAS(nrm2), BLAS_CBLAS(nrm2),
-           (const int N, const BLAS_REAL* X, const int incX), (N, X, incX))
+           (const BLAS_INT N, const BLAS_REAL* X, const BLAS_INT incX), (N, X, incX))
 
-BLAS_REAL BLAS_CBLAS(asum)(const int N, const BLAS_REAL* X, const int incX)
+BLAS_REAL BLAS_CBLAS(asum)(const BLAS_INT N, const BLAS_REAL* X, const BLAS_INT incX)
 {
 	double sum = 0;
 
 	if (N <= 0 || incX <= 0)
 		return 0;
-	for (int i = 0; i < N; i++)
+	for (BLAS_INT i = 0; i < N; i++)
 		sum += fabs((double)X[(ptrdiff_t)i * incX]);
 	return (BLAS_REAL)sum;
 }
 
 BLAS_ALIAS(BLAS_REAL, BLAS_CBLAS(asum), BLAS_CBLAS(asum),
-           (const int N, const BLAS_REAL* X, const int incX), (N, X, incX))
+           (const BLAS_INT N, const BLAS_REAL* X, const BLAS_INT incX), (N, X, incX))
 
 /* Zero-based index of the first element of largest magnitude. GUESS: a NaN
  * never replaces the current maximum, as in the reference definition. */
-int BLAS_JOIN(BLAS_JOIN(cblas_i, BLAS_P), amax)(const int N, const BLAS_REAL* X, const int incX)
+BLAS_INT BLAS_JOIN(BLAS_JOIN(cblas_i, BLAS_P), amax)(const BLAS_INT N, const BLAS_REAL* X, const BLAS_INT incX)
 {
-	int best = 0;
+	BLAS_INT best = 0;
 	double max;
 
 	if (N <= 0 || incX <= 0)
 		return 0;
 	max = fabs((double)X[0]);
-	for (int i = 1; i < N; i++)
+	for (BLAS_INT i = 1; i < N; i++)
 	{
 		const double a = fabs((double)X[(ptrdiff_t)i * incX]);
 		if (a > max)
@@ -168,18 +168,18 @@ int BLAS_JOIN(BLAS_JOIN(cblas_i, BLAS_P), amax)(const int N, const BLAS_REAL* X,
 	return best;
 }
 
-BLAS_ALIAS(int, BLAS_JOIN(BLAS_JOIN(cblas_i, BLAS_P), amax),
+BLAS_ALIAS(BLAS_INT, BLAS_JOIN(BLAS_JOIN(cblas_i, BLAS_P), amax),
            BLAS_JOIN(BLAS_JOIN(cblas_i, BLAS_P), amax),
-           (const int N, const BLAS_REAL* X, const int incX), (N, X, incX))
+           (const BLAS_INT N, const BLAS_REAL* X, const BLAS_INT incX), (N, X, incX))
 
-void BLAS_CBLAS(rot)(const int N, BLAS_REAL* X, const int incX, BLAS_REAL* Y,
-                     const int incY, const BLAS_REAL c, const BLAS_REAL s)
+void BLAS_CBLAS(rot)(const BLAS_INT N, BLAS_REAL* X, const BLAS_INT incX, BLAS_REAL* Y,
+                     const BLAS_INT incY, const BLAS_REAL c, const BLAS_REAL s)
 {
 	if (N <= 0)
 		return;
 	X += blas_vec_start(N, incX);
 	Y += blas_vec_start(N, incY);
-	for (int i = 0; i < N; i++)
+	for (BLAS_INT i = 0; i < N; i++)
 	{
 		const BLAS_REAL x = X[(ptrdiff_t)i * incX], y = Y[(ptrdiff_t)i * incY];
 		X[(ptrdiff_t)i * incX] = c * x + s * y;
@@ -188,7 +188,7 @@ void BLAS_CBLAS(rot)(const int N, BLAS_REAL* X, const int incX, BLAS_REAL* Y,
 }
 
 BLAS_ALIAS(void, BLAS_CBLAS(rot), BLAS_CBLAS(rot),
-           (const int N, BLAS_REAL* X, const int incX, BLAS_REAL* Y, const int incY,
+           (const BLAS_INT N, BLAS_REAL* X, const BLAS_INT incX, BLAS_REAL* Y, const BLAS_INT incY,
             const BLAS_REAL c, const BLAS_REAL s),
            (N, X, incX, Y, incY, c, s))
 

@@ -20,15 +20,15 @@
 /* C = alpha op(A) op(B) + beta C. Included once per precision by cblas_ops.c. */
 
 void BLAS_CBLAS(gemm)(const enum CBLAS_ORDER Order, const enum CBLAS_TRANSPOSE TransA,
-                      const enum CBLAS_TRANSPOSE TransB, const int M, const int N,
-                      const int K, const BLAS_REAL alpha, const BLAS_REAL* A,
-                      const int lda, const BLAS_REAL* B, const int ldb,
-                      const BLAS_REAL beta, BLAS_REAL* C, const int ldc)
+                      const enum CBLAS_TRANSPOSE TransB, const BLAS_INT M, const BLAS_INT N,
+                      const BLAS_INT K, const BLAS_REAL alpha, const BLAS_REAL* A,
+                      const BLAS_INT lda, const BLAS_REAL* B, const BLAS_INT ldb,
+                      const BLAS_REAL beta, BLAS_REAL* C, const BLAS_INT ldc)
 {
 	const char* fn = BLAS_STR(BLAS_CBLAS(gemm));
 	const BLAS_REAL *a = A, *b = B;
 	ptrdiff_t ars, acs, brs, bcs;
-	int m = M, n = N;
+	BLAS_INT m = M, n = N;
 
 	BLAS_CHECK(fn, blas_valid_order(Order), Order);
 	BLAS_CHECK(fn, blas_valid_trans(TransA), TransA);
@@ -65,36 +65,36 @@ void BLAS_CBLAS(gemm)(const enum CBLAS_ORDER Order, const enum CBLAS_TRANSPOSE T
 	}
 
 	/* Not blocked: large matrices are limited by memory bandwidth. */
-	for (int j = 0; j < n; j++)
+	for (BLAS_INT j = 0; j < n; j++)
 	{
 		BLAS_REAL* cj = C + (ptrdiff_t)j * ldc;
 
 		if (beta == 0)
-			for (int i = 0; i < m; i++)
+			for (BLAS_INT i = 0; i < m; i++)
 				cj[i] = 0;
 		else if (beta != 1)
-			for (int i = 0; i < m; i++)
+			for (BLAS_INT i = 0; i < m; i++)
 				cj[i] *= beta;
 		if (alpha == 0 || K == 0)
 			continue;
 
 		if (ars == 1)
 		{
-			for (int p = 0; p < K; p++)
+			for (BLAS_INT p = 0; p < K; p++)
 			{
 				const BLAS_REAL t = alpha * b[p * brs + j * bcs];
 				const BLAS_REAL* ap = a + p * acs;
-				for (int i = 0; i < m; i++)
+				for (BLAS_INT i = 0; i < m; i++)
 					cj[i] += t * ap[i];
 			}
 		}
 		else
 		{
-			for (int i = 0; i < m; i++)
+			for (BLAS_INT i = 0; i < m; i++)
 			{
 				const BLAS_REAL* ai = a + i * ars;
 				double sum = 0;
-				for (int p = 0; p < K; p++)
+				for (BLAS_INT p = 0; p < K; p++)
 					sum += (double)ai[p * acs] * (double)b[p * brs + j * bcs];
 				cj[i] += (BLAS_REAL)((double)alpha * sum);
 			}
@@ -104,23 +104,23 @@ void BLAS_CBLAS(gemm)(const enum CBLAS_ORDER Order, const enum CBLAS_TRANSPOSE T
 
 BLAS_ALIAS(void, BLAS_CBLAS(gemm), BLAS_CBLAS(gemm),
            (const enum CBLAS_ORDER Order, const enum CBLAS_TRANSPOSE TransA,
-            const enum CBLAS_TRANSPOSE TransB, const int M, const int N, const int K,
-            const BLAS_REAL alpha, const BLAS_REAL* A, const int lda, const BLAS_REAL* B,
-            const int ldb, const BLAS_REAL beta, BLAS_REAL* C, const int ldc),
+            const enum CBLAS_TRANSPOSE TransB, const BLAS_INT M, const BLAS_INT N, const BLAS_INT K,
+            const BLAS_REAL alpha, const BLAS_REAL* A, const BLAS_INT lda, const BLAS_REAL* B,
+            const BLAS_INT ldb, const BLAS_REAL beta, BLAS_REAL* C, const BLAS_INT ldc),
            (Order, TransA, TransB, M, N, K, alpha, A, lda, B, ldb, beta, C, ldc))
 
-void BLAS_JOIN(BLAS_F77(gemm), _)(const char* transa, const char* transb, const int* m,
-                                  const int* n, const int* k, const BLAS_REAL* alpha,
-                                  const BLAS_REAL* a, const int* lda, const BLAS_REAL* b,
-                                  const int* ldb, const BLAS_REAL* beta, BLAS_REAL* c,
-                                  const int* ldc)
+void BLAS_JOIN(BLAS_F77(gemm), _)(const char* transa, const char* transb, const BLAS_INT* m,
+                                  const BLAS_INT* n, const BLAS_INT* k, const BLAS_REAL* alpha,
+                                  const BLAS_REAL* a, const BLAS_INT* lda, const BLAS_REAL* b,
+                                  const BLAS_INT* ldb, const BLAS_REAL* beta, BLAS_REAL* c,
+                                  const BLAS_INT* ldc)
 {
 	BLAS_CBLAS(gemm)(CblasColMajor, blas_trans_char(*transa), blas_trans_char(*transb),
 	                 *m, *n, *k, *alpha, a, *lda, b, *ldb, *beta, c, *ldc);
 }
 
 BLAS_ALIAS(void, BLAS_JOIN(BLAS_F77(gemm), _), BLAS_F77(gemm),
-           (const char* transa, const char* transb, const int* m, const int* n, const int* k,
-            const BLAS_REAL* alpha, const BLAS_REAL* a, const int* lda, const BLAS_REAL* b,
-            const int* ldb, const BLAS_REAL* beta, BLAS_REAL* c, const int* ldc),
+           (const char* transa, const char* transb, const BLAS_INT* m, const BLAS_INT* n, const BLAS_INT* k,
+            const BLAS_REAL* alpha, const BLAS_REAL* a, const BLAS_INT* lda, const BLAS_REAL* b,
+            const BLAS_INT* ldb, const BLAS_REAL* beta, BLAS_REAL* c, const BLAS_INT* ldc),
            (transa, transb, m, n, k, alpha, a, lda, b, ldb, beta, c, ldc))
