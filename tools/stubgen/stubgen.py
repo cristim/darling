@@ -134,6 +134,8 @@ def swift_argspecs(names, prior):
 def entry_slice(path, entry, targets):
     """None for an exports entry on every slice, else the one slice that has it. Only macos targets count; arm64e is
     not built, so it must go with arm64."""
+    if not any(t.endswith("-macos") for t in targets):
+        raise Fail("%s: the document has no macos target (%s)" % (path, targets))
     archs = {t[:-len("-macos")] for t in entry["targets"] if t.endswith("-macos")}
     have = archs & SLICES
     arm64e_differs = "arm64e-macos" in targets and ("arm64" in archs) != ("arm64e" in archs)
@@ -181,6 +183,7 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
     arch = {}  # full .tbd name of a symbol or class -> the only slice that has it
     kinds = {"func": [], "ptr": [], "string": [], "vnum": [], "vstr": [], "blob": []}
     weak, reexported, doubtful, classes, ivars, ld_dropped = [], [], [], [], {}, 0
+    ivar_slices = set()  # (class, the slice of the entry that lists one of its ivars)
     listed = {"missing": [], "no-region": [], "not-judged": []}
     for section in ("exports", "reexports"):
         for entry in doc.get(section, []):
@@ -190,8 +193,6 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
                 if entry.get(key):
                     raise Fail("%s: %s is not handled yet" % (tbd_path, key))
             only = entry_slice(tbd_path, entry, doc["targets"])
-            if only and entry.get("objc-ivars"):
-                raise Fail("%s: objc-ivars limited to %s are not handled yet" % (tbd_path, only))
             for sym in entry.get("symbols", []) + entry.get("weak-symbols", []):
                 if sym.startswith("$ld$"):
                     ld_dropped += 1
@@ -223,16 +224,18 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
             for iv in entry.get("objc-ivars", []):
                 c, _, v = iv.partition(".")
                 ivars.setdefault(c, []).append(v)
+                ivar_slices.add((c, only))
     seen = collections.Counter([s for names in kinds.values() for s in names] + [CLASS_PREFIX + c for c in classes])
     twice = sorted(s for s in arch if seen[s] > 1)
     if twice:
         raise Fail("%s: %s is listed twice and limited to one architecture" % (tbd_path, twice[0]))
-    limited = sorted(c for c in ivars if CLASS_PREFIX + c in arch)
-    if limited:
-        raise Fail("%s: ivars of a class limited to one architecture are not handled yet: %s" % (tbd_path, limited))
     own = set(classes)
     if set(ivars) - own:
         raise Fail("%s: ivars of classes not listed: %s" % (tbd_path, sorted(set(ivars) - own)))
+    # an ivar is emitted inside its class, under the class's guard
+    mismatched = sorted({c for c, only in ivar_slices if arch.get(CLASS_PREFIX + c) != only})
+    if mismatched:
+        raise Fail("%s: ivars limited differently from their class are not handled yet: %s" % (tbd_path, mismatched))
     class_rows, fallback = [], []
     for c in sorted(classes):
         sup = "NSObject"
@@ -345,6 +348,11 @@ def load_json(path):
             raise Fail("%s:%d: a %r line has %d fields" % (path, n, row[0], len(row)))
         j[key].append({"name": row[1], "superclass": row[2], "ivars": row[3]} if form == "class"
                       else row[1:] if form == "pair" else row[1])
+    named = {s for _, key, form in LINES if form == "name" for s in j[key]}
+    named.update(CLASS_PREFIX + c["name"] for c in j["classes"])
+    for name, only in j["arch_only"]:
+        if name not in named or only not in SLICES:
+            raise Fail("%s: the arch line %s %s names no symbol of the file or no known slice" % (path, name, only))
     return j
 
 
