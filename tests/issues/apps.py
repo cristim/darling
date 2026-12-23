@@ -13,7 +13,7 @@ import zipfile
 ARM = os.uname()[4] == 'arm64'
 # seconds for one whole run, a little below the limits in the test list
 BUDGET = {'759': 225, '930': 165, '956': 405, '1454': 245, '1491': 115, '1689': 240, '1690': 95, '1691': 425, '1769': 640,
-          '357': 700, '494': 290, '783': 200, '1350': 270, '1596': 270, '1682': 430, '1687': 270}
+          '357': 700, '494': 290, '783': 200, '1350': 270, '1596': 270, '1682': 430, '1687': 270, '1492': 270, '838': 200}
 running = []
 
 
@@ -519,6 +519,39 @@ def issue_1687():
     name, digest = (('arm64', 'fc6fac08d87f538517d44aca0c5e7a244b67c8c4cb589bf478363a7315fd5e0d') if ARM else
                     ('intel64', 'ec01530ce69d849dd057fba8876e68ac39bf279dc28de4e9c04e4aec11fc98db'))
     return gui('1687', 'https://get.videolan.org/vlc/3.0.23/macosx/vlc-3.0.23-%s.dmg' % name, digest, 'vlc.dmg', 'VLC')
+
+
+def issue_1492():
+    return gui('1492', 'https://github.com/MacDownApp/macdown/releases/download/v0.7.3/MacDown.app.zip',
+               '57a0568354ee7af694e825f19f9f03b9844c6301c70ea04fb324b6efdf7fdcd0', 'macdown.zip', 'MacDown')
+
+
+# Reported: open crashes, with an application (#838) and without arguments, or says that it is a stub (#834).
+def issue_838():
+    status, output = run(['/usr/bin/open'], 20)
+    if status is None or crashed(status):
+        return result('838', 'reproduced', 'open without arguments: status %s' % status)
+    error = fetch('https://github.com/subethaedit/SubEthaEdit/releases/download/SubEthaEdit-MacFull-5.2.4/'
+                  'SubEthaEdit-5.2.4.zip', '11f9cce3e33988a912f9c1df085ebd0d58b65fc856dc7806041b70bcd30c5043', 'app.zip', 90)
+    if error:
+        return result('838', 'cannot tell', error)
+    if run(['/usr/bin/unzip', '-qq', '-o', 'app.zip'], 60)[0] not in (0, 1) or not os.path.isdir('SubEthaEdit.app'):
+        return result('838', 'cannot tell', 'unzip failed')
+    # A copy that another check left running would be mistaken for this one.
+    if 'SubEthaEdit.app/Contents/MacOS' in run(['/bin/ps', '-axww', '-o', 'pid,command'], 20)[1]:
+        return result('838', 'cannot tell', 'SubEthaEdit runs already')
+    status, output = run(['/usr/bin/open', os.path.abspath('SubEthaEdit.app')], 30)
+    if status != 0:
+        return result('838', 'reproduced', 'open SubEthaEdit.app: status %s' % status)
+    if 'STUB' in output:
+        return result('838', 'reproduced', 'open says that it is a stub')
+    for _ in range(10):
+        time.sleep(2)
+        for line in run(['/bin/ps', '-axww', '-o', 'pid,command'], 20)[1].splitlines():
+            if 'SubEthaEdit.app/Contents/MacOS/SubEthaEdit' in line and line.split()[0].isdigit():
+                os.kill(int(line.split()[0]), signal.SIGKILL)
+                return result('838', 'not reproduced', 'open starts the application')
+    return result('838', 'reproduced', 'open succeeds but the application does not run')
 
 
 def main():
