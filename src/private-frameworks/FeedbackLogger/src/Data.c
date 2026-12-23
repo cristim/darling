@@ -10,9 +10,10 @@ void *stub_p0001 __asm__("_FLUploadImmediately") = NULL;
 void *stub_p0002 __asm__("_FL_LOG_SIGNPOSTS") = NULL;
 const CFStringRef stub_s0000 __asm__("_FLErrorDomain") = CFSTR("FLErrorDomain");
 const CFStringRef stub_s0001 __asm__("_FLUploadHeadersKey") = CFSTR("FLUploadHeadersKey");
-const CFStringRef stub_s0002 __asm__("_kMaxBatchContinuesDuration") = CFSTR("kMaxBatchContinuesDuration");
 const double stub_n0000 __asm__("_FeedbackLoggerVersionNumber") = 0;
 const unsigned char stub_v0000[] __asm__("_FeedbackLoggerVersionString") = "";
+// C tables, sizes and certificates: 64 zero bytes, so a size reads as 0. A client that expects a fixed length may
+// read past the end.
 // Swift data other than async function pointers: 64 zero bytes, so a reader of a small metadata header stays
 // inside the object. A real use of a Swift type still fails.
 unsigned char stub_z0000[64] __asm__("_$s14FeedbackLogger32Com_Apple_Ve_Common_BuildVariantO10productionyA2CmFWC") __attribute__((aligned(16))) = {0};
@@ -41,3 +42,4 @@ unsigned char stub_z0022[64] __asm__("_$s14FeedbackLogger45Com_Apple_Ve_Common_H
 unsigned char stub_z0023[64] __asm__("_$s14FeedbackLogger45Com_Apple_Ve_Common_Headers_IngestEnvironmentVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0024[64] __asm__("_$s14FeedbackLogger45Com_Apple_Ve_Common_Headers_IngestEnvironmentVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0025[64] __asm__("_$s14FeedbackLogger45Com_Apple_Ve_Common_Headers_IngestEnvironmentVs28CustomDebugStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0026[64] __asm__("_kMaxBatchContinuesDuration") __attribute__((aligned(16))) = {0};
