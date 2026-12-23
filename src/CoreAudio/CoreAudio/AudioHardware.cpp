@@ -19,6 +19,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 
 #include <CoreAudio/AudioHardware.h>
 #include "AudioHardwareImpl.h"
+#include "AudioHardwareIOBlock.h"
 #include "pulse/AudioHardwareImplPA.h"
 #include "pulse/AudioHardwareImplPAOutput.h"
 #include "pulse/AudioHardwareImplPAInput.h"
@@ -548,6 +549,32 @@ OSStatus AudioDeviceCreateIOProcID(AudioObjectID inDevice,
 	
 	return obj->createIOProcID(inProc, inClientData, outIOProcID);
 }
+
+#ifdef __BLOCKS__
+OSStatus AudioDeviceCreateIOProcIDWithBlock(AudioDeviceIOProcID* outIOProcID,
+		AudioObjectID inDevice, dispatch_queue_t inDispatchQueue,
+		AudioDeviceIOBlock inIOBlock)
+{
+	AudioHardwareImpl* obj = GetObject(inDevice);
+	if (!obj)
+	{
+		// QUIRK: an unknown device is '!dev' here, and the ID is set to 0. Not documented.
+		// Evidence: black-box observation on macOS 26.7.3 (tier 2), asked for kAudioObjectUnknown and
+		// for an unused ID.
+		// Test: tests/src/coreaudio_ioproc_block.c, "unknown device".
+		if (outIOProcID)
+			*outIOProcID = nullptr;
+		return kAudioHardwareBadDeviceError;
+	}
+	// GUESS: the error, and that outIOProcID is left as it was.
+	if (!outIOProcID || !inIOBlock)
+		return kAudioHardwareIllegalOperationError;
+
+	// The ID is a number of the device's own, as for a proc: never an address that can be called.
+	auto ioBlock = std::make_shared<AudioHardwareIOBlock>(inDispatchQueue, inIOBlock);
+	return obj->createIOProcID(AudioHardwareIOBlock::ioProc, ioBlock.get(), outIOProcID, ioBlock, ioBlock->block());
+}
+#endif
 
 OSStatus AudioDeviceAddIOProc(AudioDeviceID inDevice, AudioDeviceIOProc inProc, void *inClientData)
 {
