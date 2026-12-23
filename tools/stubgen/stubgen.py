@@ -36,9 +36,13 @@ TOP_KEYS = {"tbd-version", "targets", "uuids", "flags", "install-name", "current
             "reexports", "undefineds"}
 ENTRY_KEYS = {"targets", "symbols", "weak-symbols", "objc-classes", "objc-ivars", "objc-eh-types",
               "thread-local-symbols"}
-FRAMEWORK_RE = re.compile(r"^/System/Library/(Private)?Frameworks/(?:(\w+)\.framework/Versions/(\w+)/Frameworks/)?"
-                          r"(\w+)\.framework/Versions/(\w+)/\4$")
-DYLIB_RE = re.compile(r"^(/usr/lib)/(lib[\w.+-]+)\.dylib$")
+# add_framework's PARENT is a versioned parent (always A), PARENT_DIR covers a parent's unversioned Frameworks/
+FRAMEWORK_RE = re.compile(r"^/System/Library/(Private)?Frameworks/(?:(\w+)\.framework/(?:Versions/A/)?Frameworks/)?"
+                          r"(\w+)\.framework/Versions/(\w+)/\3$")
+DYLIB_RE = re.compile(r"^(?:/usr/lib/(?:updaters/)?"
+                      r"|/System/Library/Frameworks/\w+\.framework/Versions/A/Frameworks/\w+\.framework/Versions/A/Libraries/"
+                      r"|/System/Library/PrivateFrameworks/\w+\.framework/(?:Versions/A/Libraries/)?)"
+                      r"(lib[\w.+-]+)\.dylib$")
 # NSProxy is excluded: Darling's NSProxy methodSignatureForSelector: raises, which the class macro's [super ...] hits.
 SUPERCLASSES = ("NSObject",)
 # The 64-bit slices Darling builds (DARLING_SUPPORTED_ARCHS in cmake/architecture.cmake has no arm64e).
@@ -162,17 +166,17 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
     if m:
         if not m.group(1):
             raise Fail("%s: public frameworks are not handled yet" % install)
-        name = m.group(4)
-        info = {"kind": "framework", "parent": m.group(2), "framework_version": m.group(5)}
+        name = m.group(3)
+        info = {"kind": "framework", "parent": m.group(2), "framework_version": m.group(4)}
         reg = {"file": "src/private-frameworks/CMakeLists.txt", "line": "darling_add_unit(pfw-%s %s)" % (name, name)}
         out_dir = "src/private-frameworks/" + name
     elif d:
-        name = d.group(2)
+        name = d.group(1)
         info = {"kind": "dylib", "parent": None, "framework_version": None}
         reg = {"file": "src/CMakeLists.txt", "line": "darling_add_unit(%s %s)" % (name, name)}
         out_dir = "src/" + name
     else:
-        raise Fail("install-name %s is neither a private framework nor a /usr/lib dylib" % install)
+        raise Fail("install-name %s is neither a private framework nor a dylib in a known directory" % install)
 
     probe, by_name, judged = {}, {}, False
     if kinds_path:
@@ -183,6 +187,7 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
     arch = {}  # full .tbd name of a symbol or class -> the only slice that has it
     kinds = {"func": [], "ptr": [], "string": [], "vnum": [], "vstr": [], "blob": []}
     weak, reexported, doubtful, classes, ivars, ld_dropped = [], [], [], [], {}, 0
+    weak_cxx = set()
     ivar_slices = set()  # (class, the slice of the entry that lists one of its ivars)
     listed = {"missing": [], "no-region": [], "not-judged": []}
     for section in ("exports", "reexports"):
@@ -197,6 +202,11 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
                 if sym.startswith("$ld$"):
                     ld_dropped += 1
                     continue
+                # weak C++ is instantiations and inline RTTI: every user carries its own, and a placeholder's weak
+                # definition can replace the real one in other images through dyld's coalescing
+                if sym.startswith("__Z") and sym in entry.get("weak-symbols", []):
+                    weak_cxx.add(sym)
+                    continue
                 if sym.startswith("_OBJC_") or sym.startswith(".objc"):
                     raise Fail("%s: special symbol %s is not handled yet" % (tbd_path, sym))
                 kind, dbt = classify.classify(sym, name)
@@ -207,6 +217,9 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
                     listed[row["kind"]].append(sym)
                 elif row:
                     kind, dbt = classify.apply_probe_kind(kind, dbt, row["kind"])
+                    # a C++ object is larger than the pointer that other probed data gets
+                    if row["kind"].startswith("data-") and sym.startswith("__Z"):
+                        kind = "blob"
                 elif judged:
                     listed["not-judged"].append(sym)
                 kinds[kind].append(sym)
@@ -225,6 +238,12 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
                 c, _, v = iv.partition(".")
                 ivars.setdefault(c, []).append(v)
                 ivar_slices.add((c, only))
+    # a guard names the variable it guards, which the client writes to when it initializes it
+    for var in ["__Z" + s[len("__ZGV"):] for s in kinds["blob"] if s.startswith("__ZGV")]:
+        if var in kinds["func"]:
+            kinds["func"].remove(var)
+            kinds["blob"].append(var)
+            doubtful = [s for s in doubtful if s != var]
     seen = collections.Counter([s for names in kinds.values() for s in names] + [CLASS_PREFIX + c for c in classes])
     twice = sorted(s for s in arch if seen[s] > 1)
     if twice:
@@ -279,6 +298,7 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
         "stubgen": 1, "name": name, "install_name": install, "out_dir": out_dir, "register": reg, **info,
         "current_version": doc.get("current-version"), "compat_version": doc.get("compatibility-version"),
         "ld_directives_dropped": ld_dropped,
+        **({"weak_cxx_dropped": len(weak_cxx)} if weak_cxx else {}), "weak_cxx": sorted(weak_cxx),
         "functions": sorted(kinds["func"]), "pointers": sorted(kinds["ptr"]), "strings": sorted(kinds["string"]),
         "version_numbers": sorted(kinds["vnum"]), "version_strings": sorted(kinds["vstr"]),
         "zero_blobs": sorted(kinds["blob"]),
@@ -299,7 +319,7 @@ LINES = (("f", "functions", "name"), ("p", "pointers", "name"), ("s", "strings",
          ("n", "version_numbers", "name"), ("v", "version_strings", "name"), ("z", "zero_blobs", "name"),
          ("w", "weak", "name"),
          ("r", "reexported", "name"), ("d", "doubtful", "name"), ("a", "swift_argspecs", "pair"), ("c", "classes", "class"),
-         ("o", "arch_only", "pair"))
+         ("o", "arch_only", "pair"), ("x", "weak_cxx", "name"))
 
 
 def dump_json(j):
@@ -348,7 +368,19 @@ def load_json(path):
             raise Fail("%s:%d: a %r line has %d fields" % (path, n, row[0], len(row)))
         j[key].append({"name": row[1], "superclass": row[2], "ivars": row[3]} if form == "class"
                       else row[1:] if form == "pair" else row[1])
-    named = {s for _, key, form in LINES if form == "name" for s in j[key]}
+    dropped = j["weak_cxx"]
+    if not all(s.startswith("__Z") for s in dropped):
+        raise Fail("%s: an x line names something other than a C++ name" % path)
+    if len(set(dropped)) != len(dropped):
+        raise Fail("%s: a name has two x lines" % path)
+    if j.get("weak_cxx_dropped", 0) != len(dropped):
+        raise Fail("%s: weak_cxx_dropped differs from the number of x lines" % path)
+    # weak on one architecture and strong on the other is both dropped and emitted
+    both = set(dropped) - {name for name, _ in j["arch_only"]}
+    both &= {s for _, key, form in LINES if form == "name" and key != "weak_cxx" for s in j[key]}
+    if both:
+        raise Fail("%s: %s is dropped and also emitted" % (path, min(both)))
+    named = {s for _, key, form in LINES if form == "name" and key != "weak_cxx" for s in j[key]}
     named.update(CLASS_PREFIX + c["name"] for c in j["classes"])
     for name, only in j["arch_only"]:
         if name not in named or only not in SLICES:
@@ -375,6 +407,8 @@ def foreign_collisions(j, root, json_dir):
     name fails the CMake configure, and a second install path shadows the first at run time."""
     generated = {load_json(p)["out_dir"] for p in json_paths(json_dir)}
     out = []
+    # add_framework(PARENT X) makes X.framework/Frameworks a symlink, which cannot coexist with a real directory there
+    outer = re.search(r"/(\w+)\.framework/Frameworks/", j["install_name"])
     for dirpath, _, names in os.walk(os.path.join(root, "src")):
         rel = os.path.relpath(dirpath, root)
         if "CMakeLists.txt" not in names or rel in generated:
@@ -384,6 +418,8 @@ def foreign_collisions(j, root, json_dir):
             out.append("%s: target %s already defined in %s/CMakeLists.txt" % (j["name"], target_name(j), rel))
         if '"%s"' % j["install_name"] in text:
             out.append("%s: install name %s already used in %s/CMakeLists.txt" % (j["name"], j["install_name"], rel))
+        if outer and re.search(r'\bPARENT\s+"?%s\b' % outer[1], text):
+            out.append("%s: %s/CMakeLists.txt makes %s.framework/Frameworks a symlink" % (j["name"], rel, outer[1]))
     return out
 
 

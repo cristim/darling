@@ -131,6 +131,75 @@ def main():
     else:
         raise AssertionError("an unknown Swift kind passed")
 
+    # Itanium C++: the data special-names and a variable's nested name are blobs, thunks and functions stay functions
+    data = ["__ZTV1A", "__ZTT1A", "__ZTI1A", "__ZTS1A", "__ZTC1A0_1B", "__ZTAXtl1AEE", "__ZGVN1A1xE", "__ZGRN1A1rE_",
+            "__ZN1A1xE", "__ZNSt3__17nulloptE", "__ZN3Key4MaskE",
+            # template arguments, variable templates and ABI tags
+            "__ZN1AIiE1xE", "__ZN5boost6system6detail17system_cat_holderIvE8instanceE", "__Z2vtIiE", "__ZN2ns2vtIPKcEE",
+            "__ZN1AIN1B1CINS_1DELj4EEEJifEE1xE", "__ZN1AIFvRKS0_EA4_S_E1xE", "__ZNSt3__15ctypeIcE2idE",
+            "__ZN3Tag2tgB5cxx11E", "__Z3tagB5cxx11",
+            "__ZNSt3__112basic_stringIDsNS_11char_traitsIDsEENS_9allocatorIDsEEE4nposE"]
+    code = ["__ZThn8_N1A1fEv", "__ZTv0_n24_N1A1fEv", "__ZTch0_h8_N1A1fEv", "__ZTWN1A1tE", "__ZTHN1A1tE", "__ZN1A1fEv",
+            "__ZN1A1fENS_1BE", "__ZN1AC1Ev", "__ZNK1A1xE", "__ZN1A9xE", "__Z3fooi", "__Z1f1A", "__Z1fIiEvv",
+            "__ZN1A1fIiEEvv", "__ZN1AC1ENS_1BE", "__ZN1AcvNS_1BEEv", "__ZN1AplERKS_", "__ZNK1AcvN1B1CEEv",
+            "__ZN1AIiE1fB5cxx11Ev", "__ZplRK1AS1_",
+            "__ZN1AIZ1fvE1BE1gEv"]
+    for name in data:
+        assert classify.classify(name, "Synth") == ("blob", False), name
+    for name in code:
+        assert classify.classify(name, "Synth") == ("func", False), name
+    # not scanned (a local name, an expression, an enum literal as argument): a function, and listed if it can be a variable
+    for name in ("__ZZ1fvE1x", "__ZN1AIZ1fvE1BE1xE", "__ZN1AIXadL_Z1yEEE1xE", "__ZN1AILNS_1EE0EE1xE"):
+        assert classify.classify(name, "Synth") == ("func", True), name
+    # a guard makes its variable data, whatever the variable's own name shows
+    j = tbd_ingest(text=TBD.replace("_kSynthKey,", "__ZGVZ1fvE1x, __ZZ1fvE1x, __ZZ1fvE1y, __ZTI1A, __ZN1A1fEv,"))
+    assert j["zero_blobs"] == ["__ZGVZ1fvE1x", "__ZTI1A", "__ZZ1fvE1x"] and j["doubtful"] == ["__ZZ1fvE1y", "_kSynthFlag"], j
+    assert "__ZN1A1fEv" in j["functions"] and "__ZZ1fvE1y" in j["functions"], j
+    data = emit.generate(j)["src/private-frameworks/Synth/src/Data.c"]
+    assert "// C++ vtables" in data and "// Swift data" not in data, data
+    assert re.search(r'stub_z\d+\[64\] __asm__\("__ZTI1A"\)', data), data
+    # probed C++ data is a blob, not a pointer, so that the guard rule cannot leave it at 8 bytes
+    names = ["__ZGVZ1fvE1x", "__ZZ1fvE1x", "__ZZ1fvE1y"]
+    j = tbd_ingest(text=TBD.replace("_kSynthKey,", ", ".join(names) + ","),
+                   kinds=HEAD + "".join("Synth.dylib\t%s\tdata-rw\t\t\t\n" % n for n in names))
+    assert j["zero_blobs"] == names and j["pointers"] == [], j
+    # weak C++ names are dropped, listed and counted, also when one architecture has them; weak C and Swift are emitted
+    weak = """  - targets:         [ x86_64-macos ]
+    weak-symbols:    [ __ZTI1W, __ZN1W1fEv, _x86Weak, '_$s5Synth3FooVMn' ]
+"""
+    j = tbd_ingest(text=(TBD % weak).replace("_synthWeak", "_synthWeak, __ZTS1W"))
+    assert j["weak_cxx"] == ["__ZN1W1fEv", "__ZTI1W", "__ZTS1W"] and j["weak_cxx_dropped"] == 3, j
+    assert j["weak"] == ["_$s5Synth3FooVMn", "_synthWeak", "_x86Weak"] and '["x", "__ZTI1W"]' in stubgen.dump_json(j), j
+    out = [emit.presence_source(j), *emit.generate(j).values()]
+    assert not any("ZTI1W" in t or "ZTS1W" in t or "N1W1f" in t for t in out) and all(a != "__ZTI1W" for a, _ in j["arch_only"])
+    assert "weak_cxx_dropped" not in tbd_ingest()
+    both = """  - targets:         [ x86_64-macos ]
+    weak-symbols:    [ __ZTI1W ]
+  - targets:         [ arm64-macos ]
+    symbols:         [ __ZTI1W ]
+"""
+    j = tbd_ingest(text=TBD % both)
+    assert j["weak_cxx"] == j["zero_blobs"] == ["__ZTI1W"] and ["__ZTI1W", "arm64"] in j["arch_only"], j
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "Synth.jsonl")
+
+        def load(j):
+            open(path, "w").write(stubgen.dump_json(j))
+            return stubgen.load_json(path)
+
+        assert load(j)["weak_cxx"] == ["__ZTI1W"]
+        for want, bad in (("other than a C++", dict(j, weak_cxx=["_foo"])),
+                          ("two x lines", dict(j, weak_cxx=j["weak_cxx"] * 2, weak_cxx_dropped=2)),
+                          ("number of x lines", dict(j, weak_cxx_dropped=2)),
+                          ("also emitted", dict(j, arch_only=[])),
+                          ("names no symbol", dict(j, zero_blobs=[]))):
+            try:
+                load(bad)
+            except Fail as e:
+                assert want in str(e), e
+            else:
+                raise AssertionError("no failure for " + want)
+
     fails("thread-local-symbols", extra="    thread-local-symbols: [ _tls ]\n")
     fails("documents", text=TBD + "--- !tapi-tbd\ntbd-version: 4\n...\n")
     fails("unsupported YAML tag", text=TBD.replace("!tapi-tbd", "!tapi-tbd-v3"))
@@ -325,7 +394,53 @@ def main():
         assert not os.path.exists(os.path.join(d, stub["out_dir"])), "gen wrote files"
     check_values()
     check_arch()
+    check_nested()
     print("PASS")
+
+
+def check_nested():
+    """The nested install-name shapes, from ingest to the CMake that installs them; any other shape fails."""
+    default = "/System/Library/PrivateFrameworks/Synth.framework/Versions/A/Synth"
+    pfw, sl = "/System/Library/PrivateFrameworks/", "/System/Library/Frameworks/"
+    tool = os.path.join(root, "tools", "stubgen", "stubgen.py")
+    for install in ("/usr/lib/libSynth.dylib", "/usr/lib/updaters/libSynth.dylib",
+                    pfw + "P.framework/libSynth.dylib", pfw + "P.framework/Versions/A/Libraries/libSynth.dylib",
+                    sl + "P.framework/Versions/A/Frameworks/Q.framework/Versions/A/Libraries/libSynth.dylib"):
+        j = tbd_ingest(text=TBD.replace(default, install))
+        assert (j["kind"], j["name"], j["out_dir"]) == ("dylib", "libSynth", "src/libSynth"), j
+        text = emit.generate(j)["src/libSynth/CMakeLists.txt"]
+        assert 'set(DYLIB_INSTALL_NAME "%s")' % install in text, text
+        assert "install(TARGETS Synth DESTINATION libexec/darling%s)\n" % os.path.dirname(install) in text, text
+        assert 'dlopen("%s"' % install in emit.presence_source(j)
+    for install, line in ((pfw + "P.framework/Frameworks/Synth.framework/Versions/A/Synth",
+                           'PARENT_DIR "%sP.framework/Frameworks"' % pfw),
+                          (pfw + "P.framework/Versions/A/Frameworks/Synth.framework/Versions/A/Synth", 'PARENT "P"')):
+        j = tbd_ingest(text=TBD.replace(default, install))
+        text = emit.generate(j)["src/private-frameworks/Synth/CMakeLists.txt"]
+        assert "\tPRIVATE\n\t%s\n\tVERSION" % line in text, text
+    for install in ("/usr/lib/other/libSynth.dylib", "/usr/local/lib/libSynth.dylib",
+                    sl + "P.framework/libSynth.dylib", sl + "P.framework/Versions/A/Libraries/libSynth.dylib",
+                    pfw + "P.framework/Versions/B/Libraries/libSynth.dylib", pfw + "P.framework/Libraries/libSynth.dylib",
+                    pfw + "P.framework/Versions/B/Frameworks/Synth.framework/Versions/A/Synth",
+                    sl + "P.framework/Frameworks/Synth.framework/Versions/A/Synth"):
+        fails("public frameworks" if install.startswith(sl) and install.endswith("Synth") else "neither", text=TBD.replace(default, install))
+
+    # check covers a nested shape, and the guard sees the parent's Frameworks symlink that the unversioned one rules out
+    install = pfw + "P.framework/Frameworks/Synth.framework/Versions/A/Synth"
+    j = tbd_ingest(text=TBD.replace(default, install))
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, "src", "private-frameworks"))
+        open(os.path.join(d, "Synth.jsonl"), "w").write(stubgen.dump_json(j))
+        open(os.path.join(d, j["register"]["file"]), "w").write(j["register"]["line"] + "\n")
+        for cmd in (["gen", "Synth", "--allow-unpopulated"], ["check"]):
+            r = subprocess.run([sys.executable, "-I", tool, *cmd, "--root", d, "--json-dir", d], capture_output=True, text=True)
+            assert r.returncode == 0, r.stderr
+        assert stubgen.foreign_collisions(j, d, d) == []
+        os.makedirs(os.path.join(d, "src", "other"))
+        for text, hit in (('add_framework(K\n\tPARENT "P"\n)\n', True), ("add_framework(K PARENT P)\n", True),
+                          ('add_framework(K\n\tPARENT "Px"\n)\n', False)):
+            open(os.path.join(d, "src", "other", "CMakeLists.txt"), "w").write(text)
+            assert bool(stubgen.foreign_collisions(j, d, d)) == hit, text
 
 
 VALUES_TBD = TBD.replace("_kSynthKey,", "_kSynthKey, _SynthVersionNumber, _SynthVersionString,") % ""

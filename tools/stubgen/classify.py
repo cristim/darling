@@ -5,13 +5,45 @@
 Data read as a function reads code bytes as a pointer and a function emitted as data jumps into zeroes, so the
 default is a function and data needs a rule. classify() returns (kind, doubtful); doubtful names are listed in
 each PR body. kind: func, ptr (zero pointer-size data), string (self-named CFString), vnum (zero double),
-vstr (empty char array), blob (64 zero bytes of Swift data).
+vstr (empty char array), blob (64 zero bytes of Swift or C++ data).
 """
 import re
 
 from swiftkind import swift_kind
 from tbd import Fail
 
+
+# one token of a <type> in template arguments (Itanium C++ ABI 5.1.5); the scan gives up at anything else
+TEMPLATE_TOKEN = re.compile(r"[vwbcahstijlmxynofdegzPRKVOCGMr]|D[acdefhinpsu]|[Uu](?=\d)|L[a-z]n?\d+E"
+                            r"|S(?:[0-9A-Z]*_|[tabsiod])|A\d*_")
+
+
+def plain_variable(n):
+    """Whether n is a <name> with nothing after it, which makes it a variable: a function has at least one parameter
+    type there. None when the template arguments or the nested name cannot be scanned."""
+    head = re.match(r"_Z(N?)(?:St)?", n)
+    base = depth = len(head[1])
+    i, named = head.end(), False
+    while i < len(n):
+        if m := re.compile(r"(B?)(\d+)").match(n, i):
+            if not depth and named and not m[1]:
+                break  # an unnested name is over, this is a class parameter type
+            i, named = m.end() + int(m[2]), True
+        elif n[i] == "I" or depth > base and n[i] in "NJF":
+            depth, i = depth + 1, i + 1
+        elif depth and n[i] == "E":
+            depth, i = depth - 1, i + 1
+            if not depth:
+                break
+        elif depth > base:
+            if not (m := TEMPLATE_TOKEN.match(n, i)):
+                return None
+            i = m.end()
+        elif not depth:
+            break
+        else:  # operators, constructors, destructors and qualified members are functions
+            return False if re.compile(r"[a-z]|C[1-5I]|D[0-5]|[KVRO]").match(n, i) else None
+    return None if depth > base else not depth and i == len(n)
 
 
 def classify(name, framework):
@@ -24,6 +56,17 @@ def classify(name, framework):
         # async function pointer records are 8 bytes; other Swift data (descriptors, metadata, witness tables) is 64
         # zero bytes, so a reader of a small header stays inside the object. A real use of a Swift type still fails.
         return {"async_ptr": "ptr", "data": "blob"}.get(kind, "func"), False
+    if n.startswith("_Z"):
+        # Itanium C++ ABI 5.1.4: vtable, VTT, typeinfo, typeinfo name, guard variable and temporary are objects, as are
+        # the GNU construction vtable (TC) and template parameter object (TA). Thunks (Th, Tv, Tc) and the TLS wrapper
+        # and init (TW, TH) are code. A local static (_ZZ) without a guard cannot be told from a lambda's members here
+        if re.match(r"_Z(?:T[VTISCA]|GV|GR)", n):
+            return "blob", False
+        variable = plain_variable(n)
+        if variable:
+            return "blob", False
+        # a variable that could not be scanned ends with E
+        return "func", n.startswith("_ZZ") or variable is None and n.endswith("E")
     if re.match(r"(?:[a-z][a-z0-9_]*_log)$", n) or re.match(r"g[A-Z]", n):
         return "ptr", False
     # the <Framework>VersionNumber/<Framework>VersionString pair of a framework's version stamp; any other name that

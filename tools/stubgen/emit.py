@@ -41,6 +41,9 @@ def dependencies(j):
 
 def cmake_framework(j, sources, deps):
     parent = '\n\tPARENT "%s"' % j["parent"] if j["parent"] else ""
+    above = j["install_name"].split("/%s.framework/Versions/" % j["name"])[0]
+    if above.endswith(".framework/Frameworks"):
+        parent = '\n\tPARENT_DIR "%s"' % above
     return LICENSE_CMAKE + """project({n})
 
 set(DYLIB_COMPAT_VERSION "{compat}")
@@ -208,7 +211,10 @@ def generate(j):
         out += guarded(j, [(s, '%sconst unsigned char stub_v%04d[] __asm__("%s") = %s;%s\n' % (
             attr(s), k, s, c_string(values[s][0] if s in values else ""), cited(s)))
             for k, s in enumerate(j.get("version_strings", []))])
-        if j.get("zero_blobs"):
+        if any(s.startswith("__Z") for s in j.get("zero_blobs", [])):
+            out += "// C++ vtables, typeinfo, guard variables and static data: 64 zero bytes. A call through the first 6 virtual slots\n"
+            out += "// jumps to address 0 (later ones read past it), and RTTI that walks a zeroed typeinfo reads null pointers.\n"
+        if any(not s.startswith("__Z") for s in j.get("zero_blobs", [])):
             out += "// Swift data other than async function pointers: 64 zero bytes, so a reader of a small metadata header stays\n"
             out += "// inside the object. A real use of a Swift type still fails.\n"
         out += guarded(j, [(s, '%sunsigned char stub_z%04d[64] __asm__("%s") __attribute__((aligned(16))) = {0};\n'
