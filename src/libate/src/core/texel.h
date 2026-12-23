@@ -29,7 +29,8 @@ void ate_alpha_convert(float *rgba, size_t n, at_alpha_t from, at_alpha_t to, co
 
 /* Reads a texel region (flipped vertically when flip) into out, which holds padded.x * padded.y *
  * padded.z RGBA quadruples in block alpha cfg->block_alpha. padded must cover validSize; the
- * extra columns and rows replicate the last valid one. False for an empty region. */
+ * extra columns and rows replicate the last valid one. clamp_ldr also limits the input to [0, 1]
+ * (NaN becomes 0) before the alpha conversion. False for an empty region. */
 bool ate_texels_load(const struct ate_config *cfg, const at_texel_region_t *region, bool flip,
     at_size_t padded, bool clamp_ldr, float *out);
 

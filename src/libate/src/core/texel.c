@@ -229,6 +229,9 @@ bool ate_texels_load(const struct ate_config *cfg, const at_texel_region_t *r, b
 			}
 			uint32_t sy = flip ? v.y - 1 - y : y;
 			ate_texel_unpack(cfg->texel, (const uint8_t *)r->texels + z * slice + sy * row, v.x, o);
+			/* half floats leave the LDR range, which the conversion must not see */
+			for (size_t i = 0; clamp_ldr && i < (size_t)v.x * 4; i++)
+				o[i] = !(o[i] > 0) ? 0 : o[i] > 1 ? 1 : o[i];
 			ate_alpha_convert(o, v.x, cfg->texel_alpha, cfg->block_alpha, bg, clamp_ldr);
 			for (uint32_t x = v.x; x < padded.x; x++)
 				memcpy(o + (size_t)x * 4, o + (size_t)(v.x - 1) * 4, 4 * sizeof *o);

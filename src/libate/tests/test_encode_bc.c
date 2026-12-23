@@ -459,6 +459,33 @@ static void test_bc7_opaque(void)
 	}
 }
 
+/* ---- out of range input ---- */
+
+/* Texels are clamped to [0, 1] before the alpha conversion, so that a straight texel and its
+ * premultiplied form give the same block. */
+static void test_hdr_alpha_input(void)
+{
+	const float straight[4] = {4, 4, 4, 0.5f}, premultiplied[4] = {2, 2, 2, 0.5f};
+	const at_alpha_t block_alpha[] = {at_alpha_premultiplied, OPAQUE};
+	uint16_t a[4], b[4];
+
+	ate_texel_pack(at_texel_format_rgba16_float, straight, 1, a);
+	ate_texel_pack(at_texel_format_rgba16_float, premultiplied, 1, b);
+	for (int i = 0; i < 2; i++) {
+		struct at_encoder s = make(at_texel_format_rgba16_float, STRAIGHT, BC7, block_alpha[i]);
+		struct at_encoder p = make(at_texel_format_rgba16_float, at_alpha_premultiplied, BC7,
+		    block_alpha[i]);
+		uint8_t x[16], y[16], out[4];
+
+		float mse = compress(&s, a, 1, 1, x, 0, 0);
+		CHECK(mse >= 0 && mse < 1e-4f);
+		compress(&p, b, 1, 1, y, 0, 0);
+		CHECK(memcmp(x, y, 16) == 0);
+		decompress(BC7, block_alpha[i], x, 1, 1, RGBA8, out, 0);
+		CHECK(abs(out[0] - 128) <= 2);
+	}
+}
+
 /* ---- sRGB ---- */
 
 static double to_srgb(double v)
@@ -636,6 +663,7 @@ int main(int argc, char **argv)
 	test_bc1_cutout();
 	test_bc1_opaque();
 	test_bc7_opaque();
+	test_hdr_alpha_input();
 	test_srgb();
 	test_refusals();
 	test_threshold();
