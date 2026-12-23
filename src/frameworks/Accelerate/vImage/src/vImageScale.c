@@ -26,7 +26,7 @@
 //
 // Integer and half results equal macOS's on the cases the test pins. Elsewhere they can differ by a unit or two,
 // float results in their last bits, as the float weights do (G-XM70: integer formats from 131x67 to 90x46 without
-// kvImageHighQualityResampling and from 97x61 to 41x89 with it; half formats from 2x2).
+// kvImageHighQualityResampling and from 97x61 to 41x89 with it; half formats at many sizes).
 // Not copied: across 1 and 2 channel float and half images a NaN or an infinity reaches more outputs in macOS, as if
 // it read one more tap, of weight 0; in place at the same size its CbCr16F and ARGB16F results differ.
 
@@ -333,8 +333,8 @@ static vImage_Error scale_axis(PixelFormat format, Lines src, size_t length, Lin
 // kvImageGetTempBufferSize answers a size above 0, also without data. Then, in this order: an empty destination is
 // no error, an empty source is a size mismatch, then missing source data, then (half precision only, and only if the
 // size changes) a flag outside HALF_FLAGS, then missing destination data. The other formats refuse no flag, and
-// rowBytes is not checked. An axis that keeps its size is not filtered (seen with both sizes kept; no result tells
-// the two apart for one alone), except in place with both kept. 8-bit images are scaled down the columns first; the
+// rowBytes is not checked. An axis that keeps its size is not filtered (seen with both sizes kept, and
+// with one kept of length 1), except in place with both kept. 8-bit images are scaled down the columns first; the
 // others along the rows first if the image between the two passes is then the smaller one.
 static vImage_Error scale_image(const vImage_Buffer *src, const vImage_Buffer *dest, vImage_Flags flags,
                                 PixelFormat format) {
