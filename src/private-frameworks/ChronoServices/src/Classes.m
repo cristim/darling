@@ -554,3 +554,256 @@ STUBGEN_CLASS_IMPL(CHSWidgetEventServiceSpecification)
 @end
 STUBGEN_CLASS_IMPL(CHSWidgetExtension)
 @interface CHSWidgetExtensionContainer : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(CHSWidgetExtensionContainer)
+@interface CHSWidgetExtensionInfo : NSObject {
+	id _allowsMixedLocalizations;
+	id _availableLocalizations;
+	id _bundleIdentifier;
+	id _bundleURL;
+	id _containerBundleIdentifier;
+	id _containerURL;
+	id _controlConfigurations;
+	id _controlTemplates;
+	id _dataProtectionLevel;
+	id _descriptors;
+	id _disablesImplicitDiscovery;
+	id _effectiveContainerBundleIdentifier;
+	id _entitlements;
+	id _isDevelopmentExtension;
+	id _lastModifiedDate;
+	id _liveControlURLs;
+	id _livePlaceholderControlURLs;
+	id _nominatedContainerBundleIdentifiers;
+	id _placeholderURLs;
+	id _previewControlURLs;
+	id _sdkVersion;
+	id _snapshotURLs;
+	id _systemDataContainerURL;
+	id _timelineURLs;
+	id _version;
+	id _wantsLocation;
+	id _widgetConfigurations;
+}
+@end
+STUBGEN_CLASS_IMPL(CHSWidgetExtensionInfo)
+@interface CHSWidgetExtensionProvider : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(CHSWidgetExtensionProvider)
+@interface CHSWidgetExtensionProviderOptions : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(CHSWidgetExtensionProviderOptions)
+@interface CHSWidgetExtensionSet : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(CHSWidgetExtensionSet)
+@interface CHSWidgetExtensionsBox : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(CHSWidgetExtensionsBox)
+@interface CHSWidgetHost : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(CHSWidgetHost)
+@interface CHSWidgetIcon : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(CHSWidgetIcon)
+@interface CHSWidgetKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(CHSWidgetKey)
+@interface CHSWidgetKeysBox : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(CHSWidgetKeysBox)
+@interface CHSWidgetMargins : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(CHSWidgetMargins)
+@interface CHSWidgetMetrics : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(CHSWidgetMetrics)
+@interface CHSWidgetMetricsSpecification : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(CHSWidgetMetricsSpecification)
+@interface CHSWidgetRateLimit : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(CHSWidgetRateLimit)
+@interface CHSWidgetRateLimitPolicy : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(CHSWidgetRateLimitPolicy)
+@interface CHSWidgetRefreshStrategyFactory : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(CHSWidgetRefreshStrategyFactory)
+@interface CHSWidgetRelevance : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(CHSWidgetRelevance)
+@interface CHSWidgetRelevanceAttribute : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(CHSWidgetRelevanceAttribute)
+@interface CHSWidgetRelevanceGroupAttribute : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(CHSWidgetRelevanceGroupAttribute)
+@interface CHSWidgetRelevanceKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(CHSWidgetRelevanceKey)
+@interface CHSWidgetRelevanceProperties : NSObject {
+	id _relevanceFunction;
+}
+@end
+STUBGEN_CLASS_IMPL(CHSWidgetRelevanceProperties)
+@interface CHSWidgetRelevanceRelevantContextAttribute : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(CHSWidgetRelevanceRelevantContextAttribute)
+@interface CHSWidgetRelevanceService : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(CHSWidgetRelevanceService)
+@interface CHSWidgetRelevanceServiceEvent : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(CHSWidgetRelevanceServiceEvent)
+@interface CHSWidgetRenderScheme : NSObject {
+	id _backgroundViewPolicy;
+	id _renderingMode;
+	id _renderingModes;
+}
+@end
+STUBGEN_CLASS_IMPL(CHSWidgetRenderScheme)
+@interface CHSWidgetService : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(CHSWidgetService)
+@interface CHSWidgetTintParameters : NSObject {
+	id _accentedAlternateBackground;
+	id _accentedDesaturatedMode;
+	id _filterStyle;
+	id _fraction;
+	id _glassOptions;
+	id _primaryTintColor;
+	id _secondaryTintColor;
+}
+@end
+STUBGEN_CLASS_IMPL(CHSWidgetTintParameters)
+@interface _CHSControlConfigurationHost : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CHSControlConfigurationHost)
+@interface _CHSControlConfigurationReference : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CHSControlConfigurationReference)
+@interface _CHSDynamicColorCache : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CHSDynamicColorCache)
+@interface _CHSDynamicColorKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CHSDynamicColorKey)
+@interface _CHSExtensionIdentityBuf : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CHSExtensionIdentityBuf)
+@interface _CHSExtensionIdentityBufBuilder : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CHSExtensionIdentityBufBuilder)
+@interface _CHSExtensionIdentityBufChanges : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CHSExtensionIdentityBufChanges)
+@interface _CHSIntentReferenceBuf : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CHSIntentReferenceBuf)
+@interface _CHSIntentReferenceBufBuilder : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CHSIntentReferenceBufBuilder)
+@interface _CHSIntentReferenceBufChanges : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CHSIntentReferenceBufChanges)
+@interface _CHSRelevanceCacheBuf : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CHSRelevanceCacheBuf)
+@interface _CHSRelevanceCacheBufBuilder : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CHSRelevanceCacheBufBuilder)
+@interface _CHSRelevanceCacheBufChanges : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CHSRelevanceCacheBufChanges)
+@interface _CHSSimpleWidgetRefreshStrategy : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CHSSimpleWidgetRefreshStrategy)
+@interface _CHSWidgetConfigurationHost : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CHSWidgetConfigurationHost)
+@interface _CHSWidgetHostForConnection : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CHSWidgetHostForConnection)
+@interface _CHSWidgetRelevanceBuf : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CHSWidgetRelevanceBuf)
+@interface _CHSWidgetRelevanceBufBuilder : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CHSWidgetRelevanceBufBuilder)
+@interface _CHSWidgetRelevanceBufChanges : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CHSWidgetRelevanceBufChanges)
+@interface _CHSWidgetRelevancePropertiesBuf : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CHSWidgetRelevancePropertiesBuf)
+@interface _CHSWidgetRelevancePropertiesBufBuilder : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CHSWidgetRelevancePropertiesBufBuilder)
+@interface _CHSWidgetRelevancePropertiesBufChanges : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CHSWidgetRelevancePropertiesBufChanges)
+@interface _TtC14ChronoServices14ControlsClient : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC14ChronoServices14ControlsClient)
+@interface _TtC14ChronoServices16StateCaptureItem : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC14ChronoServices16StateCaptureItem)
+@interface _TtC14ChronoServices18AuditedFileManager : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC14ChronoServices18AuditedFileManager)
+@interface _TtC14ChronoServices19StateCaptureService : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC14ChronoServices19StateCaptureService)
+@interface _TtC14ChronoServices33CHSRemoteActivityLaunchController : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC14ChronoServices33CHSRemoteActivityLaunchController)
