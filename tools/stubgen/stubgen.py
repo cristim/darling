@@ -113,23 +113,31 @@ def read_values(path):
     return out
 
 
+def demangled(names):
+    """The swift-demangle line of each name; None without the tool on PATH."""
+    exe = shutil.which("swift-demangle")
+    if exe is None:
+        return None
+    out = subprocess.run([exe], input="\n".join(names) + "\n", capture_output=True, text=True, check=True).stdout
+    lines = out.splitlines()
+    if len(lines) != len(names):
+        raise Fail("swift-demangle printed %d lines for %d names" % (len(lines), len(names)))
+    return lines
+
+
 def swift_argspecs(names, prior):
     """[[name, argspec]] of the Swift functions. Argspecs come from swift-demangle's typed signatures; without it on
     PATH the committed json must already have one for every name (so ingest still works where the toolchain is not)."""
     if not names:
         return []
-    exe = shutil.which("swift-demangle")
-    if exe is None:
+    lines = demangled(names)
+    if lines is None:
         have = dict(prior)
         missing = [n for n in names if n not in have]
         if missing:
             raise Fail("swift-demangle is not on PATH and the committed json has no argspec for %d Swift names (%s)"
                        % (len(missing), missing[0]))
         return [[n, have[n]] for n in names]
-    out = subprocess.run([exe], input="\n".join(names) + "\n", capture_output=True, text=True, check=True).stdout
-    lines = out.splitlines()
-    if len(lines) != len(names):
-        raise Fail("swift-demangle printed %d lines for %d names" % (len(lines), len(names)))
     return [[n, swiftkind.argspec(d)] for n, d in zip(names, lines)]
 
 
@@ -369,7 +377,7 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
         "zero_blobs": sorted(kinds["blob"]), "thread_locals": sorted(kinds["tls"]),
         "swift_argspecs": swift_argspecs(swift, prior["swift_argspecs"] if prior else []),
         "weak": sorted(weak), "reexported": sorted(reexported), "doubtful": sorted(doubtful),
-        "probe": probe, "classes": class_rows, "eh_types": sorted(eh_types), "arch_only": sorted([s, a] for s, a in arch.items()),
+        "probe": probe, "classes": class_rows, "eh_types": sorted(eh_types), "aborting": [], "arch_only": sorted([s, a] for s, a in arch.items()),
         "values": {s: [v, src] for s, (_, v, src) in values.items()},
     }
 
@@ -385,7 +393,7 @@ LINES = (("f", "functions", "name"), ("p", "pointers", "name"), ("s", "strings",
          ("t", "thread_locals", "name"),
          ("w", "weak", "name"),
          ("r", "reexported", "name"), ("d", "doubtful", "name"), ("a", "swift_argspecs", "pair"), ("c", "classes", "class"),
-         ("e", "eh_types", "name"),
+         ("e", "eh_types", "name"), ("b", "aborting", "name"),
          ("o", "arch_only", "pair"), ("x", "weak_cxx", "name"))
 
 
@@ -452,6 +460,8 @@ def load_json(path):
     both &= {s for _, key, form in LINES if form == "name" and key != "weak_cxx" for s in j[key]}
     if both:
         raise Fail("%s: %s is dropped and also emitted" % (path, min(both)))
+    if set(j["aborting"]) - set(j["functions"]):
+        raise Fail("%s: a b line names something other than a function" % path)
     named = {s for _, key, form in LINES if form == "name" and key != "weak_cxx" for s in j[key]}
     named.update(CLASS_PREFIX + c["name"] for c in j["classes"])
     for name, only in j["arch_only"]:
@@ -518,6 +528,22 @@ def set_abort(j, asked, json_dir):
     if j["classes"]:
         raise Fail("%s: --abort-on-call covers functions only, and the library has classes" % j["name"])
     j["on_call"] = "abort"
+
+
+def pick_aborting(j, by_name, json_dir):
+    """The functions that classify.aborts() names abort in a new library. A committed json keeps its own list, unless
+    --abort-by-name asks for the rule."""
+    path = os.path.join(json_dir, j["name"] + ".jsonl")
+    if os.path.exists(path) and not by_name:
+        kept = set(load_json(path)["aborting"])
+        j["aborting"] = [f for f in j["functions"] if f in kept]
+        return
+    swift = [f for f in j["functions"] if f.startswith(("_$s", "_$S"))]
+    lines = demangled(swift) if swift else []
+    if lines is None:
+        raise Fail("swift-demangle is not on PATH, and the names of %d Swift functions decide whether they abort" % len(swift))
+    text = dict(zip(swift, lines))
+    j["aborting"] = [f for f in j["functions"] if classify.aborts(f, text.get(f))]
 
 
 def guard(j, root, json_dir, allow_unpopulated):
@@ -596,6 +622,8 @@ def main():
     p.add_argument("--allow-unpopulated", action="store_true")
     p.add_argument("--abort-on-call", action="store_true", help="for a library whose zero results would pass for "
                    "successes, such as a key store: its functions name themselves and abort")
+    p.add_argument("--abort-by-name", action="store_true", help="for a library that is already committed: let the "
+                   "functions abort whose names say verify, unlock and so on (the default for a new library)")
     p = sub.add_parser("gen")
     p.add_argument("name")
     p.add_argument("--root", default=REPO)
@@ -614,6 +642,8 @@ def main():
             j = ingest(a.tbd, a.kinds, a.json_dir, a.values)
             pick_target(j, a.root, a.json_dir)
             set_abort(j, a.abort_on_call, a.json_dir)
+            if not j.get("on_call"):
+                pick_aborting(j, a.abort_by_name, a.json_dir)
             guard(j, a.root, a.json_dir, a.allow_unpopulated)
             with open(os.path.join(a.json_dir, j["name"] + ".jsonl"), "w") as f:
                 f.write(dump_json(j))

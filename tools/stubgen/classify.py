@@ -46,6 +46,24 @@ def plain_variable(n):
     return None if depth > base else not depth and i == len(n)
 
 
+# a zero result of a function with one of these words in its name would read as a passed check or an opened lock
+ABORT_WORDS = {"verify", "unlock", "authenticate", "validate", "seal", "trust"}
+
+
+def aborts(name, demangled=None):
+    """Whether the function's own name has one of ABORT_WORDS as a whole word (not `invalidate` or `trusted`)."""
+    text = name
+    if demangled is not None:  # Swift: without the extension's module, the parameters and the result
+        text = re.split(r"\(| : | -> ", re.sub(r"\(extension in \w+\):", "", demangled))[0]
+    elif name.startswith("__Z"):  # Itanium C++: the identifiers, each after its length; L<type><digits> is a number
+        text, i = "", 0
+        while m := re.compile(r"(?<!L[a-z])(?<!L[a-z]n)(?<!\d)(\d+)(?=[A-Za-z_])").search(name, i):
+            i = m.end()
+            if int(m[1]) <= len(name) - i:
+                text, i = text + " " + name[i:i + int(m[1])], i + int(m[1])
+    return any(w.lower() in ABORT_WORDS for w in re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+", text))
+
+
 def classify(name, framework):
     """name is the full .tbd name, e.g. _kFooKey; framework is the product name of the library that exports it."""
     n = name[1:] if name.startswith("_") else name

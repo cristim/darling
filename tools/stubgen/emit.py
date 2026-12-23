@@ -202,14 +202,13 @@ def generate(j):
 
     funcs = j["functions"]
     spec = dict(j.get("swift_argspecs", []))
+    aborting = set(funcs if j.get("on_call") == "abort" else j.get("aborting", []))
     for i in range(0, len(funcs), FUNCS_PER_FILE):
         part = funcs[i:i + FUNCS_PER_FILE]
         fn = "src/Functions.c" if len(funcs) <= FUNCS_PER_FILE else "src/Functions%d.c" % (i // FUNCS_PER_FILE + 1)
-        if j.get("on_call") == "abort":
-            lines = ['%sDARLING_STUB_ABORT_FUNCTION(stub_f%04d, "%s")\n' % (attr(s), i + k, s) for k, s in enumerate(part)]
-        else:
-            lines = ['%sDARLING_STUB_FUNCTION(stub_f%04d, "%s", "%s")\n' % (attr(s), i + k, s, spec.get(s, ""))
-                     for k, s in enumerate(part)]
+        lines = [('%sDARLING_STUB_ABORT_FUNCTION(stub_f%04d, "%s")\n' % (attr(s), i + k, s)) if s in aborting else
+                 '%sDARLING_STUB_FUNCTION(stub_f%04d, "%s", "%s")\n' % (attr(s), i + k, s, spec.get(s, ""))
+                 for k, s in enumerate(part)]
         body = guarded(j, list(zip(part, lines)))
         files[base + "/" + fn] = LICENSE_C + "#include <darling-stubs.h>\n\n" + body
         sources.append(fn)

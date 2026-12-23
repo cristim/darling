@@ -546,6 +546,38 @@ def check_nested():
             j = stubgen.load_json(os.path.join(d, "Synth.jsonl"))
             source = emit.generate(j)["src/private-frameworks/Synth/src/Functions.c"]
             assert 'DARLING_STUB_ABORT_FUNCTION(stub_f0000, "' in source and "DARLING_STUB_FUNCTION" not in source, source
+    # functions whose own name has one of the words abort; other forms of the words do not count
+    for name, text, want in (("_XUnlockVolume", None, True), ("_verify_chain", None, True), ("_RSAVerify", None, True),
+                             ("_XInvalidateCache", None, False), ("_XIsTrusted", None, False), ("_XSealedCopy", None, False),
+                             ("__ZN1X6verifyEv", None, True), ("__ZN1X10invalidateEv", None, False),
+                             ("__ZN1XILm12EE6verifyEv", None, True), ("__ZN1XILm99999999999999999999EE6unlockEv", None, True),
+                             ("_$s1", "M.Lock.unlock() -> Swift.Bool", True), ("_$s1", "M.Lock.open(M.Trust) -> M.Trust", False),
+                             ("_$s1", "(extension in M):N.Key.validate(at: Swift.Int) -> ()", True),
+                             ("_$s1", "M.Key.owner.getter : M.Trust", False)):
+        assert classify.aborts(name, text) is want, (name, text)
+    # a new library follows that rule; a committed one keeps its list until --abort-by-name
+    with tempfile.TemporaryDirectory() as d:
+        path, committed = os.path.join(d, "Synth.tbd"), os.path.join(d, "Synth.jsonl")
+        open(path, "w").write(TBD.replace("[ _synthFunction,", "[ _synthFunction, _synthVerify,") % "")
+        def aborting(*flag):
+            r = subprocess.run([sys.executable, "-I", tool, "ingest", "--tbd", path, "--root", d, "--json-dir", d, *flag],
+                               capture_output=True, text=True)
+            assert r.returncode == 0, r.stderr
+            return stubgen.load_json(committed)["aborting"]
+        assert aborting() == ["_synthVerify"]
+        source = emit.generate(stubgen.load_json(committed))["src/private-frameworks/Synth/src/Functions.c"]
+        assert re.search(r'ABORT_FUNCTION\(stub_f\d+, "_synthVerify"\)', source) and source.count("ABORT") == 1, source
+        old = open(committed).read().replace('["b", "_synthVerify"]\n', "")
+        open(committed, "w").write(old)
+        assert aborting() == [] and open(committed).read() == old
+        assert aborting("--abort-by-name") == ["_synthVerify"] and aborting() == ["_synthVerify"]
+        open(committed, "a").write('["b", "_kSynthKey"]\n')
+        try:
+            stubgen.load_json(committed)
+        except Fail as e:
+            assert "other than a function" in str(e), e
+        else:
+            raise AssertionError("a b line for data passed")
     # a framework gets another target only when the other definition is not a framework
     with tempfile.TemporaryDirectory() as d:
         os.makedirs(os.path.join(d, "src", "other"))
