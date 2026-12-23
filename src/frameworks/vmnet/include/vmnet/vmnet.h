@@ -20,6 +20,7 @@
 #ifndef _VMNET_H_
 #define _VMNET_H_
 
+#include <Availability.h>
 #include <dispatch/dispatch.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -118,6 +119,9 @@ extern const char * const vmnet_nat66_prefix_length_key;
 extern const char * const vmnet_read_max_packets_key;
 // largest packet count for one vmnet_write
 extern const char * const vmnet_write_max_packets_key;
+
+// The names of the host interfaces that bridged mode can use, as an array of strings for the caller to release.
+XPC_RETURNS_RETAINED xpc_object_t vmnet_copy_shared_interface_list(void) API_AVAILABLE(macos(10.15));
 
 interface_ref vmnet_start_interface(xpc_object_t interface_desc, dispatch_queue_t queue,
 	vmnet_start_interface_completion_handler_t handler);

@@ -52,6 +52,12 @@ static struct vmnet_interface *vmnet_unavailable_interface(void)
 	return (struct vmnet_interface *) &placeholder;
 }
 
+xpc_object_t vmnet_copy_shared_interface_list(void)
+{
+	// Nothing can be bridged, so the list is empty; programs count and release it without looking for NULL.
+	return xpc_array_create(NULL, 0);
+}
+
 interface_ref vmnet_start_interface(xpc_object_t interface_desc, dispatch_queue_t queue,
                                     vmnet_start_interface_completion_handler_t handler)
 {
