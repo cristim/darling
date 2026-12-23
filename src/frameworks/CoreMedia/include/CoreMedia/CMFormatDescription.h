@@ -347,6 +347,14 @@ CM_EXPORT OSStatus CMVideoFormatDescriptionGetH264ParameterSetAtIndex(CMFormatDe
 	size_t parameterSetIndex, const uint8_t **parameterSetPointerOut, size_t *parameterSetSizeOut,
 	size_t *parameterSetCountOut, int *NALUnitHeaderLengthOut);
 
+CM_EXPORT OSStatus CMVideoFormatDescriptionCreateFromHEVCParameterSets(CFAllocatorRef allocator,
+	size_t parameterSetCount, const uint8_t *const *parameterSetPointers, const size_t *parameterSetSizes,
+	int NALUnitHeaderLength, CFDictionaryRef extensions,
+	CF_RETURNS_RETAINED CMFormatDescriptionRef *formatDescriptionOut);
+CM_EXPORT OSStatus CMVideoFormatDescriptionGetHEVCParameterSetAtIndex(CMFormatDescriptionRef videoDesc,
+	size_t parameterSetIndex, const uint8_t **parameterSetPointerOut, size_t *parameterSetSizeOut,
+	size_t *parameterSetCountOut, int *NALUnitHeaderLengthOut);
+
 CM_EXPORT OSStatus CMAudioFormatDescriptionCreate(CFAllocatorRef allocator, const AudioStreamBasicDescription *asbd,
 	size_t layoutSize, const AudioChannelLayout *layout, size_t magicCookieSize, const void *magicCookie,
 	CFDictionaryRef extensions, CF_RETURNS_RETAINED CMAudioFormatDescriptionRef *formatDescriptionOut);

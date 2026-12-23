@@ -25,6 +25,14 @@ static const uint8_t spsNothingLeft[] = { 0x67, 0x42, 0x00, 0x1f, 0xda, 0x25, 0x
 static const uint8_t pps[] = { 0x68, 0xce, 0x3c, 0x80 };
 static const uint8_t spsExtension[] = { 0x6d, 0xd0 }; // set 0, no auxiliary pictures
 
+// HEVC Main profile, level 3.1, one layer. The video parameter set is id 0; the sequence parameter set
+// is 1920x1088, 4:2:0, 8 bits, with a conformance window of 8 rows at the bottom: 1920x1080.
+static const uint8_t hevcVps[] = { 0x40, 0x01, 0x0c, 0x01, 0xff, 0xff, 0x01, 0x60, 0x00, 0x00, 0x03, 0x00, 0x90, 0x00, 0x00, 0x03,
+	0x00, 0x00, 0x03, 0x00, 0x5d, 0x97, 0x02, 0x40 };
+static const uint8_t hevcSps[] = { 0x42, 0x01, 0x01, 0x01, 0x60, 0x00, 0x00, 0x03, 0x00, 0x90, 0x00, 0x00, 0x03, 0x00, 0x00, 0x03,
+	0x00, 0x5d, 0xa0, 0x03, 0xc0, 0x80, 0x11, 0x07, 0xcb, 0x96, 0x5e, 0x49, 0x30, 0x82 };
+static const uint8_t hevcPps[] = { 0x44, 0x01, 0xc0, 0x71, 0x80, 0x12 };
+
 static OSStatus h264(const uint8_t *first, size_t firstSize, const uint8_t *second, size_t secondSize,
 	int nalLength, CMFormatDescriptionRef *out)
 {
@@ -133,10 +141,75 @@ static void testH264(void)
 #endif
 }
 
+static void testHEVC(void)
+{
+	// given as SPS, PPS, VPS; the record keeps them by type
+	const uint8_t *sets[] = { hevcSps, hevcPps, hevcVps };
+	const size_t sizes[] = { sizeof(hevcSps), sizeof(hevcPps), sizeof(hevcVps) };
+	CFStringRef key = CFSTR("com.example.extension"), value = CFSTR("kept");
+	CFDictionaryRef extensions = CFDictionaryCreate(NULL, (const void **)&key, (const void **)&value, 1,
+		&kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+	CMFormatDescriptionRef desc = NULL;
+	EXPECT(CMVideoFormatDescriptionCreateFromHEVCParameterSets(NULL, 3, sets, sizes, 4, extensions, &desc) == noErr);
+	CFRelease(extensions);
+	if (desc != NULL) {
+		CMVideoDimensions size = CMVideoFormatDescriptionGetDimensions(desc);
+		EXPECT(size.width == 1920 && size.height == 1080);
+		EXPECT(CMFormatDescriptionGetMediaSubType(desc) == kCMVideoCodecType_HEVC);
+		const uint8_t *set = NULL;
+		size_t length = 0, count = 0;
+		int header = 0;
+		EXPECT(CMVideoFormatDescriptionGetHEVCParameterSetAtIndex(desc, 0, &set, &length, &count, &header) == noErr);
+		EXPECT(count == 3 && header == 4);
+#ifdef DARLING
+		CFTypeRef kept = CMFormatDescriptionGetExtension(desc, CFSTR("com.example.extension"));
+		EXPECT(kept != NULL && CFEqual(kept, CFSTR("kept")));
+		EXPECT(length == sizeof(hevcVps) && set != NULL && memcmp(set, hevcVps, length) == 0);
+		EXPECT(CMVideoFormatDescriptionGetHEVCParameterSetAtIndex(desc, 1, &set, &length, NULL, NULL) == noErr);
+		EXPECT(length == sizeof(hevcSps) && set != NULL && memcmp(set, hevcSps, length) == 0);
+		EXPECT(CMVideoFormatDescriptionGetHEVCParameterSetAtIndex(desc, 3, &set, &length, NULL, NULL) != noErr);
+		// an avcC getter finds no record here
+		EXPECT(CMVideoFormatDescriptionGetH264ParameterSetAtIndex(desc, 0, &set, &length, NULL, NULL) != noErr);
+#endif
+		CFRelease(desc);
+	}
+	desc = NULL;
+	EXPECT(CMVideoFormatDescriptionCreateFromHEVCParameterSets(NULL, 2, sets + 1, sizes + 1, 4, NULL, &desc)
+		!= noErr); // no SPS
+	EXPECT(CMVideoFormatDescriptionCreateFromHEVCParameterSets(NULL, 3, sets, sizes, 0, NULL, &desc) != noErr);
+#ifdef DARLING
+	const uint8_t *mixed[] = { hevcSps, pps };
+	const size_t mixedSizes[] = { sizeof(hevcSps), sizeof(pps) };
+	EXPECT(CMVideoFormatDescriptionCreateFromHEVCParameterSets(NULL, 2, mixed, mixedSizes, 4, NULL, &desc) != noErr);
+
+	// dictionaries that do not retain their values: the description must keep what was in them
+	CFDataRef atom = CFDataCreate(NULL, (const uint8_t *)"abc", 3);
+	CFStringRef atomName = CFSTR("dvcC"), atomsKey = kCMFormatDescriptionExtension_SampleDescriptionExtensionAtoms;
+	CFDictionaryRef atoms = CFDictionaryCreate(NULL, (const void **)&atomName, (const void **)&atom, 1,
+		&kCFTypeDictionaryKeyCallBacks, NULL);
+	CFDictionaryRef borrowed = CFDictionaryCreate(NULL, (const void **)&atomsKey, (const void **)&atoms, 1,
+		&kCFTypeDictionaryKeyCallBacks, NULL);
+	desc = NULL;
+	EXPECT(CMVideoFormatDescriptionCreateFromHEVCParameterSets(NULL, 3, sets, sizes, 4, borrowed, &desc) == noErr);
+	EXPECT(CFGetRetainCount(atom) == 2); // the reference above and the description's
+	CFRelease(borrowed);
+	CFRelease(atoms);
+	CFRelease(atom);
+	if (desc != NULL) {
+		CFDictionaryRef kept = CMFormatDescriptionGetExtension(desc, atomsKey);
+		CFDataRef back = kept != NULL ? CFDictionaryGetValue(kept, atomName) : NULL;
+		EXPECT(back != NULL && CFDataGetLength(back) == 3 && memcmp(CFDataGetBytePtr(back), "abc", 3) == 0);
+		EXPECT(kept != NULL && CFDictionaryGetValue(kept, CFSTR("hvcC")) != NULL);
+		CFRelease(desc);
+	}
+#endif
+}
+
 int main(void)
 {
 	setvbuf(stdout, NULL, _IONBF, 0);
 	testH264();
+	testHEVC();
 	if (failures == 0)
 		printf("PASS\n");
 	return failures;

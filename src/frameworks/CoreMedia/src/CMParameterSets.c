@@ -18,7 +18,7 @@
 */
 
 /*
- * Video format descriptions made from parameter sets (ITU-T H.264), with the decoder configuration
+ * Video format descriptions made from parameter sets (ITU-T H.264 and H.265), with the decoder configuration
  * record of ISO/IEC 14496-15, and the getters that read the sets back out of that record.
  */
 
@@ -87,6 +87,9 @@ typedef struct {
 	uint32_t aspectWidth, aspectHeight;
 	bool hasVideoSignal, fullRange;
 	unsigned primaries, transfer, matrix;
+	/* HEVC only: general part of profile_tier_level, sub-layers */
+	uint8_t profileTierLevel[12];
+	unsigned layers, nested;
 } SequenceInfo;
 
 /* Cropping offsets are in units of unitX and unitY samples; something must remain of the picture. */
@@ -218,18 +221,56 @@ static bool readH264SPS(const uint8_t *nal, size_t size, SequenceInfo *info)
 	return !r.bad;
 }
 
+/* seq_parameter_set_rbsp of H.265 7.3.2.2, as far as the bit depths. The VUI comes after the scaling
+   lists and reference picture sets, and is not read. */
+static bool readHEVCSPS(const uint8_t *nal, size_t size, SequenceInfo *info)
+{
+	BitReader r = { nal + 2, size - 2 };
+	*info = (SequenceInfo){ .primaries = 2, .transfer = 2, .matrix = 2 };
+	readBits(&r, 4); /* video parameter set id */
+	unsigned extraLayers = readBits(&r, 3);
+	if (extraLayers > 6)
+		return false;
+	info->layers = extraLayers + 1;
+	info->nested = readBits(&r, 1);
+	for (unsigned i = 0; i < 12; i++)
+		info->profileTierLevel[i] = readBits(&r, 8);
+	bool profilePresent[6], levelPresent[6];
+	for (unsigned i = 0; i < extraLayers; i++) {
+		profilePresent[i] = readBits(&r, 1);
+		levelPresent[i] = readBits(&r, 1);
+	}
+	if (extraLayers > 0)
+		readBits(&r, 2 * (8 - extraLayers));
+	for (unsigned i = 0; i < extraLayers; i++) {
+		for (unsigned bytes = (profilePresent[i] ? 11 : 0) + (levelPresent[i] ? 1 : 0); bytes > 0; bytes--)
+			readBits(&r, 8);
+	}
+	readUE(&r, 15);
+	info->chromaFormat = readUE(&r, 3);
+	if (info->chromaFormat == 3)
+		readBits(&r, 1); /* separate colour planes: crop units are one sample either way */
+	uint32_t width = readUE(&r, UINT16_MAX);
+	uint32_t height = readUE(&r, UINT16_MAX);
+	readCropping(&r, width, height, info->chromaFormat == 1 || info->chromaFormat == 2 ? 2 : 1,
+		info->chromaFormat == 1 ? 2 : 1, info);
+	info->bitDepthLuma = readUE(&r, 7); /* hvcC has 3 bits for each */
+	info->bitDepthChroma = readUE(&r, 7);
+	return !r.bad;
+}
+
 static void appendByte(CFMutableDataRef data, unsigned value)
 {
 	uint8_t byte = value;
 	CFDataAppendBytes(data, &byte, 1);
 }
 
-/* Appends each set of the given NAL unit type, after its 16-bit length. */
+/* Appends each set whose first byte has this type under the mask, after its 16-bit length. */
 static void appendSets(CFMutableDataRef record, const uint8_t *const *sets, const size_t *sizes, size_t count,
-	unsigned type)
+	unsigned mask, unsigned type)
 {
 	for (size_t i = 0; i < count; i++) {
-		if ((sets[i][0] & 0x1f) != type)
+		if ((sets[i][0] & mask) != type)
 			continue;
 		appendByte(record, sizes[i] >> 8);
 		appendByte(record, sizes[i]);
@@ -237,14 +278,32 @@ static void appendSets(CFMutableDataRef record, const uint8_t *const *sets, cons
 	}
 }
 
+static void copyEntry(const void *key, const void *value, void *copy)
+{
+	CFDictionarySetValue(copy, key, value);
+}
+
+/* A copy that retains its entries and compares keys as CF objects, whatever callbacks the source
+   (which may be NULL) was made with. */
+static CFMutableDictionaryRef retainingCopy(CFDictionaryRef source)
+{
+	CFMutableDictionaryRef copy = CFDictionaryCreateMutable(NULL, 0, &kCFTypeDictionaryKeyCallBacks,
+		&kCFTypeDictionaryValueCallBacks);
+	if (copy != NULL && source != NULL)
+		CFDictionaryApplyFunction(source, copyEntry, copy);
+	return copy;
+}
+
 /* Makes the description, with the record as a sample description atom, where VideoToolbox and the
-   getters look for it. */
+   getters look for it. Keeps the other extensions and atoms. */
 static OSStatus createDescription(CFAllocatorRef allocator, CMVideoCodecType codec, CFStringRef atomName,
 	CFDataRef record, CMVideoDimensions dimensions, CFMutableDictionaryRef extensions,
 	CMFormatDescriptionRef *descriptionOut)
 {
-	CFMutableDictionaryRef atoms = CFDictionaryCreateMutable(NULL, 0, &kCFTypeDictionaryKeyCallBacks,
-		&kCFTypeDictionaryValueCallBacks);
+	CFDictionaryRef given = CFDictionaryGetValue(extensions, kCMFormatDescriptionExtension_SampleDescriptionExtensionAtoms);
+	if (given != NULL && CFGetTypeID(given) != CFDictionaryGetTypeID())
+		return kCMFormatDescriptionError_InvalidParameter;
+	CFMutableDictionaryRef atoms = retainingCopy(given);
 	if (atoms == NULL)
 		return kCMFormatDescriptionError_AllocationFailed;
 	CFDictionarySetValue(atoms, atomName, record);
@@ -348,15 +407,15 @@ OSStatus CMVideoFormatDescriptionCreateFromH264ParameterSets(CFAllocatorRef allo
 		CFDataAppendBytes(record, firstSPS + 1, 3); /* profile, constraints, level */
 		appendByte(record, 0xfc | (NALUnitHeaderLength - 1));
 		appendByte(record, 0xe0 | spsCount);
-		appendSets(record, parameterSetPointers, parameterSetSizes, parameterSetCount, 7);
+		appendSets(record, parameterSetPointers, parameterSetSizes, parameterSetCount, 0x1f, 7);
 		appendByte(record, ppsCount);
-		appendSets(record, parameterSetPointers, parameterSetSizes, parameterSetCount, 8);
+		appendSets(record, parameterSetPointers, parameterSetSizes, parameterSetCount, 0x1f, 8);
 		if (hasRecordExtension(first.profile)) {
 			appendByte(record, 0xfc | first.chromaFormat);
 			appendByte(record, 0xf8 | first.bitDepthLuma);
 			appendByte(record, 0xf8 | first.bitDepthChroma);
 			appendByte(record, extensionCount);
-			appendSets(record, parameterSetPointers, parameterSetSizes, parameterSetCount, 13);
+			appendSets(record, parameterSetPointers, parameterSetSizes, parameterSetCount, 0x1f, 13);
 		}
 		addVUIExtensions(extensions, &first);
 		status = createDescription(allocator, kCMVideoCodecType_H264, CFSTR("avcC"), record, first.dimensions,
@@ -366,6 +425,76 @@ OSStatus CMVideoFormatDescriptionCreateFromH264ParameterSets(CFAllocatorRef allo
 		CFRelease(record);
 	if (extensions != NULL)
 		CFRelease(extensions);
+	return status;
+}
+
+/* GUESS: the NAL unit types taken are the parameter sets (32 to 34) and SEI messages (39, 40); only
+   base layer units; a video parameter set is not required; the caller's extensions are kept, apart
+   from an hvcC atom, which is replaced. */
+OSStatus CMVideoFormatDescriptionCreateFromHEVCParameterSets(CFAllocatorRef allocator, size_t parameterSetCount,
+	const uint8_t *const *parameterSetPointers, const size_t *parameterSetSizes, int NALUnitHeaderLength,
+	CFDictionaryRef extensions, CMFormatDescriptionRef *formatDescriptionOut)
+{
+	static const unsigned types[] = { 32, 33, 34, 39, 40 }; /* the order of the record's arrays */
+	if (formatDescriptionOut == NULL)
+		return kCMFormatDescriptionError_InvalidParameter;
+	*formatDescriptionOut = NULL;
+	if (!validArguments(parameterSetCount, parameterSetPointers, parameterSetSizes, NALUnitHeaderLength)
+		|| (extensions != NULL && CFGetTypeID(extensions) != CFDictionaryGetTypeID()))
+		return kCMFormatDescriptionError_InvalidParameter;
+
+	SequenceInfo info, first;
+	size_t counts[5] = { 0 };
+	for (size_t i = 0; i < parameterSetCount; i++) {
+		const uint8_t *nal = parameterSetPointers[i];
+		size_t size = parameterSetSizes[i];
+		if (nal == NULL || size < 3 || size > UINT16_MAX || (nal[0] & 0x81) || (nal[1] >> 3))
+			return kCMFormatDescriptionError_InvalidParameter;
+		unsigned kind = 0;
+		while (kind < 5 && types[kind] != ((nal[0] >> 1) & 0x3fu))
+			kind++;
+		if (kind == 5)
+			return kCMFormatDescriptionError_InvalidParameter;
+		if (kind == 1) {
+			if (!readHEVCSPS(nal, size, &info))
+				return kCMFormatDescriptionError_InvalidParameter;
+			if (counts[1] == 0)
+				first = info;
+		}
+		counts[kind]++;
+	}
+	if (counts[1] == 0 || counts[2] == 0)
+		return kCMFormatDescriptionError_InvalidParameter;
+
+	CFMutableDataRef record = CFDataCreateMutable(NULL, 0);
+	CFMutableDictionaryRef all = retainingCopy(extensions);
+	OSStatus status = kCMFormatDescriptionError_AllocationFailed;
+	if (record != NULL && all != NULL) {
+		unsigned arrays = 0;
+		for (unsigned kind = 0; kind < 5; kind++)
+			arrays += counts[kind] > 0;
+		appendByte(record, 1);
+		CFDataAppendBytes(record, first.profileTierLevel, 12);
+		/* minimum spatial segmentation and parallelism type are unknown, the frame rate unspecified */
+		const uint8_t fields[] = { 0xf0, 0, 0xfc, 0xfc | first.chromaFormat, 0xf8 | first.bitDepthLuma,
+			0xf8 | first.bitDepthChroma, 0, 0,
+			(first.layers << 3) | (first.nested << 2) | (NALUnitHeaderLength - 1), arrays };
+		CFDataAppendBytes(record, fields, sizeof(fields));
+		for (unsigned kind = 0; kind < 5; kind++) {
+			if (counts[kind] == 0)
+				continue;
+			appendByte(record, (kind < 3 ? 0x80 : 0) | types[kind]); /* parameter set arrays are complete */
+			appendByte(record, counts[kind] >> 8);
+			appendByte(record, counts[kind]);
+			appendSets(record, parameterSetPointers, parameterSetSizes, parameterSetCount, 0x7e, types[kind] << 1);
+		}
+		status = createDescription(allocator, kCMVideoCodecType_HEVC, CFSTR("hvcC"), record, first.dimensions,
+			all, formatDescriptionOut);
+	}
+	if (record != NULL)
+		CFRelease(record);
+	if (all != NULL)
+		CFRelease(all);
 	return status;
 }
 
@@ -448,6 +577,31 @@ OSStatus CMVideoFormatDescriptionGetH264ParameterSetAtIndex(CMFormatDescriptionR
 		p += 4;
 		if (walkSets(&p, end, n, &extended))
 			search = extended;
+	}
+	return answerSearch(&search, nalLength, parameterSetPointerOut, parameterSetSizeOut, parameterSetCountOut,
+		NALUnitHeaderLengthOut);
+}
+
+/* The parameter sets of an hvcC atom, in the order of its arrays. */
+OSStatus CMVideoFormatDescriptionGetHEVCParameterSetAtIndex(CMFormatDescriptionRef videoDesc, size_t parameterSetIndex,
+	const uint8_t **parameterSetPointerOut, size_t *parameterSetSizeOut, size_t *parameterSetCountOut,
+	int *NALUnitHeaderLengthOut)
+{
+	CFDataRef hvcC = recordOfAtom(videoDesc, CFSTR("hvcC"));
+	if (hvcC == NULL || CFDataGetLength(hvcC) < 23)
+		return kCMFormatDescriptionError_InvalidParameter;
+	const uint8_t *p = CFDataGetBytePtr(hvcC), *end = p + CFDataGetLength(hvcC);
+	int nalLength = (p[21] & 3) + 1;
+	unsigned arrays = p[22];
+	SetSearch search = { parameterSetIndex };
+	p += 23;
+	for (unsigned i = 0; i < arrays; i++) {
+		if (end - p < 3)
+			return kCMFormatDescriptionError_InvalidParameter;
+		unsigned n = (p[1] << 8) | p[2];
+		p += 3;
+		if (!walkSets(&p, end, n, &search))
+			return kCMFormatDescriptionError_InvalidParameter;
 	}
 	return answerSearch(&search, nalLength, parameterSetPointerOut, parameterSetSizeOut, parameterSetCountOut,
 		NALUnitHeaderLengthOut);
