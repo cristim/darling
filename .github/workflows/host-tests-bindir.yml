@@ -1,0 +1,25 @@
+name: Host tests install bindir
+on:
+  push:
+    branches: [ci-proof/host-tests-bindir]
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: cristim/darling
+          ref: ci-proof/bindir-merge
+          path: darling
+          sparse-checkout: |
+            tests
+            tools
+            src/desktop-integration
+            src/startup
+          submodules: false
+      - run: sudo apt-get update -q && sudo apt-get install -y -q gcc cmake desktop-file-utils shared-mime-info
+      - run: bash run.sh
