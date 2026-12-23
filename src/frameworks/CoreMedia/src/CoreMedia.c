@@ -969,16 +969,6 @@ void* CMSampleBufferCopySampleBufferForRange(void) {
     return NULL;
 }
 
-void* CMSampleBufferCreateCopy(void) {
-    if (verbose) puts("STUB: CMSampleBufferCreateCopy called");
-    return NULL;
-}
-
-void* CMSampleBufferCreateCopyWithNewTiming(void) {
-    if (verbose) puts("STUB: CMSampleBufferCreateCopyWithNewTiming called");
-    return NULL;
-}
-
 void* CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(void) {
     if (verbose) puts("STUB: CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer called");
     return NULL;

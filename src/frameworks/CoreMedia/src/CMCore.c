@@ -846,6 +846,8 @@ struct opaqueCMSampleBuffer {
 	CMSampleBufferInvalidateCallback invalidateCallback;
 	uint64_t invalidateRefCon;
 	CMSampleBufferInvalidateHandler invalidateHandler;
+	/* The buffer this one was copied from before its data was ready. */
+	CMSampleBufferRef readinessSource;
 };
 
 static void sampleBufferFinalize(CFTypeRef cf)
@@ -863,6 +865,8 @@ static void sampleBufferFinalize(CFTypeRef cf)
 	free(sbuf->sizes);
 	if (sbuf->invalidateHandler != NULL)
 		Block_release(sbuf->invalidateHandler);
+	if (sbuf->readinessSource != NULL)
+		CFRelease(sbuf->readinessSource);
 	CMAttachmentStoreRelease(&sbuf->bearerAttachments);
 }
 
@@ -972,36 +976,62 @@ OSStatus CMSampleBufferCreateReadyWithImageBuffer(CFAllocatorRef allocator, CVIm
    buffer as they do for NULL, and invalidation releases none of the buffer's objects. */
 Boolean CMSampleBufferIsValid(CMSampleBufferRef sbuf) { return sbuf != NULL && sbuf->validity != kSampleBufferInvalid; }
 
+/* A copy made before its data was ready follows its original. "Measured (copies)": public calls made on
+   macOS 26.7.3 (25G342), https://github.com/cristim/darling/actions/runs/51327658278 */
+static Boolean isReady(CMSampleBufferRef sbuf)
+{
+	return sbuf->dataReady || (sbuf->readinessSource != NULL && isReady(sbuf->readinessSource));
+}
+
+/* Measured (copies): a copy that is not ready has the failure of its original, and
+   kCMSampleBufferError_DataCanceled once the original is invalidated.
+   "Measured (copies 2)": the same system, https://github.com/cristim/darling/actions/runs/51340712703 */
+static OSStatus failureOf(CMSampleBufferRef sbuf)
+{
+	if (sbuf->dataFailure != noErr)
+		return sbuf->dataFailure;
+	if (sbuf->readinessSource == NULL || isReady(sbuf))
+		return noErr;
+	OSStatus failure = failureOf(sbuf->readinessSource);
+	if (failure != noErr)
+		return failure;
+	return sbuf->readinessSource->validity == kSampleBufferInvalid ? kCMSampleBufferError_DataCanceled : noErr;
+}
+
 Boolean CMSampleBufferDataIsReady(CMSampleBufferRef sbuf)
 {
-	return CMSampleBufferIsValid(sbuf) && sbuf->dataReady;
+	return CMSampleBufferIsValid(sbuf) && isReady(sbuf);
 }
 
 /* Readiness cannot be undone, and a failed buffer does not become ready (measured). GUESS: the answer
-   is the recorded status; the measured one was also kCMSampleBufferError_DataFailed. */
+   is the recorded status; the measured one was also kCMSampleBufferError_DataFailed. Measured (copies
+   2): a copy whose original has failed or was invalidated is refused with that failure. */
 OSStatus CMSampleBufferSetDataReady(CMSampleBufferRef sbuf)
 {
 	if (sbuf == NULL)
 		return kCMSampleBufferError_RequiredParameterMissing;
 	if (!CMSampleBufferIsValid(sbuf))
 		return kCMSampleBufferError_Invalidated;
-	if (sbuf->dataFailure != noErr)
-		return sbuf->dataFailure;
+	OSStatus failure = failureOf(sbuf);
+	if (failure != noErr)
+		return failure;
 	sbuf->dataReady = true;
 	return noErr;
 }
 
 /* Measured: the first failure stays, a ready buffer cannot fail, and a status of noErr is recorded as
-   kCMSampleBufferError_DataFailed. GUESS: a later call answers the recorded status. */
+   kCMSampleBufferError_DataFailed. A later call on a failed buffer, or on a copy of a failed or
+   invalidated one, answers kCMSampleBufferError_DataFailed (measured (copies 2) for the copies). */
 OSStatus CMSampleBufferSetDataFailed(CMSampleBufferRef sbuf, OSStatus status)
 {
 	if (sbuf == NULL)
 		return kCMSampleBufferError_RequiredParameterMissing;
 	if (!CMSampleBufferIsValid(sbuf))
 		return kCMSampleBufferError_Invalidated;
-	if (sbuf->dataFailure != noErr)
-		return sbuf->dataFailure;
-	if (sbuf->dataReady)
+	if (failureOf(sbuf) != noErr)
+		return kCMSampleBufferError_DataFailed;
+	/* a copy can be ready through its original */
+	if (CMSampleBufferDataIsReady(sbuf))
 		return kCMSampleBufferError_AlreadyHasDataBuffer;
 	sbuf->dataFailure = status != noErr ? status : kCMSampleBufferError_DataFailed;
 	return noErr;
@@ -1010,10 +1040,11 @@ OSStatus CMSampleBufferSetDataFailed(CMSampleBufferRef sbuf, OSStatus status)
 /* Measured: the status is only written for a failed buffer. */
 Boolean CMSampleBufferHasDataFailed(CMSampleBufferRef sbuf, OSStatus *statusOut)
 {
-	if (!CMSampleBufferIsValid(sbuf) || sbuf->dataFailure == noErr)
+	OSStatus failure = CMSampleBufferIsValid(sbuf) ? failureOf(sbuf) : noErr;
+	if (failure == noErr)
 		return false;
 	if (statusOut != NULL)
-		*statusOut = sbuf->dataFailure;
+		*statusOut = failure;
 	return true;
 }
 
@@ -1024,11 +1055,12 @@ OSStatus CMSampleBufferMakeDataReady(CMSampleBufferRef sbuf)
 	struct opaqueCMSampleBuffer *mutable = (struct opaqueCMSampleBuffer *)sbuf;
 	if (!CMSampleBufferIsValid(sbuf))
 		return kCMSampleBufferError_Invalidated;
-	if (mutable->dataReady)
+	if (isReady(sbuf))
 		return noErr;
 	/* measured: the recorded failure is returned */
-	if (mutable->dataFailure != noErr)
-		return mutable->dataFailure;
+	OSStatus failure = failureOf(sbuf);
+	if (failure != noErr)
+		return failure;
 	if (mutable->makeDataReady == NULL)
 		return kCMSampleBufferError_BufferNotReady;
 	/* The callback may release the last reference of its caller. */
@@ -1274,6 +1306,88 @@ OSStatus CMSampleBufferInvalidate(CMSampleBufferRef sbuf)
 	sbuf->validity = kSampleBufferInvalid;
 	CFRelease(sbuf);
 	return noErr;
+}
+
+#pragma mark - Copies
+
+static OSStatus makeSourceReady(CMSampleBufferRef sbuf, void *source)
+{
+	return CMSampleBufferMakeDataReady((CMSampleBufferRef)source);
+}
+
+/* A shallow copy: data and format are shared, sizes and timing are its own. Invalidation callbacks stay
+   with the original, and so does its make ready callback: a copy of a buffer that is not ready asks the
+   original. All measured (copies). */
+static OSStatus copySampleBuffer(CFAllocatorRef allocator, CMSampleBufferRef sbuf, CMItemCount numTiming,
+	const CMSampleTimingInfo *timing, CMSampleBufferRef *sampleBufferOut)
+{
+	OSStatus status;
+	/* no samples take no entry at creation, but a copy keeps the one it is given */
+	Boolean timingOfNone = sbuf->numSamples == 0 && numTiming == 1;
+	struct opaqueCMSampleBuffer *copy = newSampleBuffer(allocator, sbuf->formatDescription, sbuf->numSamples,
+		timingOfNone ? 0 : numTiming, timing, sbuf->numSizes, sbuf->sizes, &status);
+	if (copy == NULL)
+		return status;
+	if (timingOfNone) {
+		copy->timing = copyBytes(timing, sizeof(*timing));
+		copy->numTiming = copy->timing ? 1 : 0;
+	}
+	copy->dataBuffer = sbuf->dataBuffer ? (CMBlockBufferRef)CFRetain(sbuf->dataBuffer) : NULL;
+	copy->imageBuffer = sbuf->imageBuffer ? (CVImageBufferRef)CFRetain(sbuf->imageBuffer) : NULL;
+	if (isReady(sbuf)) {
+		copy->dataReady = true;
+	} else {
+		copy->readinessSource = (CMSampleBufferRef)CFRetain(sbuf);
+		copy->makeDataReady = makeSourceReady;
+		copy->makeDataReadyRefcon = (void *)sbuf;
+	}
+	/* The documentation names the buffer attachments that propagate. Measured (copies): the per-sample
+	   ones are copied too, into an array and dictionaries of the copy's own. */
+	CMPropagateAttachments(sbuf, copy);
+	if (sbuf->attachments != NULL) {
+		copy->attachments = CFArrayCreateMutable(NULL, 0, &kCFTypeArrayCallBacks);
+		for (CFIndex i = 0; i < CFArrayGetCount(sbuf->attachments); i++) {
+			CFMutableDictionaryRef dict = CFDictionaryCreateMutableCopy(NULL, 0,
+				CFArrayGetValueAtIndex(sbuf->attachments, i));
+			CFArrayAppendValue(copy->attachments, dict);
+			CFRelease(dict);
+		}
+	}
+	*sampleBufferOut = copy;
+	return noErr;
+}
+
+/* QUIRK: an invalidated buffer can be copied, although the documentation of CMSampleBufferInvalidate
+   makes such a buffer unusable. Evidence: measured (copies 2), the copy is valid and ready, with the
+   timing and sizes of the original. Test: tests/src/coremedia_sample_buffer_copies.c. */
+static OSStatus canCopy(CMSampleBufferRef sbuf, CMSampleBufferRef *sampleBufferOut)
+{
+	if (sampleBufferOut == NULL)
+		return kCMSampleBufferError_RequiredParameterMissing;
+	*sampleBufferOut = NULL;
+	return sbuf == NULL ? kCMSampleBufferError_RequiredParameterMissing : noErr;
+}
+
+OSStatus CMSampleBufferCreateCopy(CFAllocatorRef allocator, CMSampleBufferRef sbuf,
+	CMSampleBufferRef *sampleBufferOut)
+{
+	OSStatus status = canCopy(sbuf, sampleBufferOut);
+	return status != noErr ? status
+		: copySampleBuffer(allocator, sbuf, sbuf->numTiming, sbuf->timing, sampleBufferOut);
+}
+
+/* Measured (copies): no entries give a copy without timing, a count without an array is refused, and
+   a buffer without samples takes one entry, which it keeps (measured (copies 2)). */
+OSStatus CMSampleBufferCreateCopyWithNewTiming(CFAllocatorRef allocator, CMSampleBufferRef originalSBuf,
+	CMItemCount numSampleTimingEntries, const CMSampleTimingInfo *sampleTimingArray,
+	CMSampleBufferRef *sampleBufferOut)
+{
+	OSStatus status = canCopy(originalSBuf, sampleBufferOut);
+	if (status != noErr)
+		return status;
+	if (numSampleTimingEntries > 0 && sampleTimingArray == NULL)
+		return kCMSampleBufferError_RequiredParameterMissing;
+	return copySampleBuffer(allocator, originalSBuf, numSampleTimingEntries, sampleTimingArray, sampleBufferOut);
 }
 
 #pragma mark - Clocks
