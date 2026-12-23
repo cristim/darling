@@ -42,7 +42,7 @@ STUBGEN_CLASS_IMPL(FTIDSMessage)
 }
 @end
 STUBGEN_CLASS_IMPL(FTMessageDelivery)
-@interface FTMessageDelivery_APS : NSObject {
+@interface FTMessageDelivery_APS : FTMessageDelivery {
 }
 @end
 STUBGEN_CLASS_IMPL(FTMessageDelivery_APS)
@@ -54,7 +54,7 @@ STUBGEN_CLASS_IMPL(FTMessageDelivery_APS)
 }
 @end
 STUBGEN_CLASS_IMPL(FTMessageDelivery_DualMode)
-@interface FTMessageDelivery_HTTP : NSObject {
+@interface FTMessageDelivery_HTTP : FTMessageDelivery {
 }
 @end
 STUBGEN_CLASS_IMPL(FTMessageDelivery_HTTP)
@@ -75,7 +75,7 @@ STUBGEN_CLASS_IMPL(FTNetworkSupport)
 }
 @end
 STUBGEN_CLASS_IMPL(FTPasswordManager)
-@interface FTProtobufMessage : NSObject {
+@interface FTProtobufMessage : FTIDSMessage {
 }
 @end
 STUBGEN_CLASS_IMPL(FTProtobufMessage)
@@ -99,11 +99,11 @@ STUBGEN_CLASS_IMPL(FTServerBag)
 }
 @end
 STUBGEN_CLASS_IMPL(FTServiceStatus)
-@interface FTShareChannelMessage : NSObject {
+@interface FTShareChannelMessage : FTIDSMessage {
 }
 @end
 STUBGEN_CLASS_IMPL(FTShareChannelMessage)
-@interface FTURLRequestMessage : NSObject {
+@interface FTURLRequestMessage : FTIDSMessage {
 }
 @end
 STUBGEN_CLASS_IMPL(FTURLRequestMessage)
@@ -115,7 +115,7 @@ STUBGEN_CLASS_IMPL(FTUserConfiguration)
 }
 @end
 STUBGEN_CLASS_IMPL(FTiMessageStatus)
-@interface IDSWebTunnelRequestMessage : NSObject {
+@interface IDSWebTunnelRequestMessage : FTIDSMessage {
 	id _disableIDSTranslation;
 	id _maximumResponseSize;
 	id _messageHeaders;

@@ -5,6 +5,8 @@
 #include <CoreFoundation/CoreFoundation.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
+void *stub_p0000 __asm__("_FTServiceStatusNotifyRegister") = NULL;
+void *stub_p0001 __asm__("_FTUserConfigurationSelectedSubscriptionLabelDidChange") = NULL;
 const CFStringRef stub_s0000 __asm__("_FTCTRegistrationStatusCanRegisterKey") = CFSTR("FTCTRegistrationStatusCanRegisterKey");
 const CFStringRef stub_s0001 __asm__("_FTCTRegistrationStatusChangedNotification") = CFSTR("FTCTRegistrationStatusChangedNotification");
 const CFStringRef stub_s0002 __asm__("_FTCTRegistrationStatusIMSIKey") = CFSTR("FTCTRegistrationStatusIMSIKey");
