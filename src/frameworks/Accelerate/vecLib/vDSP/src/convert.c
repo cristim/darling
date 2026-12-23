@@ -96,3 +96,55 @@ void NAME(const SPLIT* __A, vDSP_Stride __IA, const SPLIT* __B, vDSP_Stride __IB
 
 VDSP_ZVMUL(vDSP_zvmul, DSPSplitComplex, float, fmaf)
 VDSP_ZVMUL(vDSP_zvmulD, DSPDoubleSplitComplex, double, fma)
+
+// Integers to floating point. A value that the result cannot hold exactly is rounded as by a C conversion.
+#define VDSP_VFLT(NAME, I, T) \
+void NAME(const I* __A, vDSP_Stride __IA, T* __C, vDSP_Stride __IC, vDSP_Length __N) \
+{ \
+	for (vDSP_Length n = 0; n < __N; n++) \
+		__C[(long) n * __IC] = (T) __A[(long) n * __IA]; \
+}
+
+VDSP_VFLT(vDSP_vflt8, char, float)
+VDSP_VFLT(vDSP_vflt16, short, float)
+VDSP_VFLT(vDSP_vflt32, int, float)
+VDSP_VFLT(vDSP_vfltu8, unsigned char, float)
+VDSP_VFLT(vDSP_vfltu16, unsigned short, float)
+VDSP_VFLT(vDSP_vfltu32, unsigned int, float)
+VDSP_VFLT(vDSP_vflt8D, char, double)
+VDSP_VFLT(vDSP_vflt16D, short, double)
+VDSP_VFLT(vDSP_vflt32D, int, double)
+VDSP_VFLT(vDSP_vfltu8D, unsigned char, double)
+VDSP_VFLT(vDSP_vfltu16D, unsigned short, double)
+VDSP_VFLT(vDSP_vfltu32D, unsigned int, double)
+
+static int load_int24(const vDSP_int24* value)
+{
+	const int bits = value->bytes[0] | value->bytes[1] << 8 | value->bytes[2] << 16;
+	return (bits ^ 0x800000) - 0x800000;
+}
+
+static int load_uint24(const vDSP_uint24* value)
+{
+	return value->bytes[0] | value->bytes[1] << 8 | value->bytes[2] << 16;
+}
+
+// Every 24-bit value is exact in a float, so the scaled result is rounded once.
+#define VDSP_VFLT24(NAME, SCALED_NAME, I, LOAD) \
+void NAME(const I* __A, vDSP_Stride __IA, float* __C, vDSP_Stride __IC, vDSP_Length __N) \
+{ \
+	for (vDSP_Length n = 0; n < __N; n++) \
+		__C[(long) n * __IC] = LOAD(&__A[(long) n * __IA]); \
+} \
+\
+void SCALED_NAME(const I* __A, vDSP_Stride __IA, const float* __B, float* __C, vDSP_Stride __IC, vDSP_Length __N) \
+{ \
+	if (__N == 0) \
+		return; \
+	const float scale = *__B; \
+	for (vDSP_Length n = 0; n < __N; n++) \
+		__C[(long) n * __IC] = (float) LOAD(&__A[(long) n * __IA]) * scale; \
+}
+
+VDSP_VFLT24(vDSP_vflt24, vDSP_vfltsm24, vDSP_int24, load_int24)
+VDSP_VFLT24(vDSP_vfltu24, vDSP_vfltsmu24, vDSP_uint24, load_uint24)

@@ -277,6 +277,32 @@ void vDSP_zidotprD(const DSPDoubleSplitComplex* __A, vDSP_Stride __IA, const DSP
 void vDSP_zrdotpr(const DSPSplitComplex* __A, vDSP_Stride __IA, const float* __B, vDSP_Stride __IB, const DSPSplitComplex* __C, vDSP_Length __N);
 void vDSP_zrdotprD(const DSPDoubleSplitComplex* __A, vDSP_Stride __IA, const double* __B, vDSP_Stride __IB, const DSPDoubleSplitComplex* __C, vDSP_Length __N);
 
+// The bytes are in little-endian order.
+typedef struct vDSP_int24 {
+	unsigned char bytes[3];
+} vDSP_int24;
+
+typedef struct vDSP_uint24 {
+	unsigned char bytes[3];
+} vDSP_uint24;
+
+void vDSP_vflt8(const char* __A, vDSP_Stride __IA, float* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vflt16(const short* __A, vDSP_Stride __IA, float* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vflt32(const int* __A, vDSP_Stride __IA, float* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfltu8(const unsigned char* __A, vDSP_Stride __IA, float* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfltu16(const unsigned short* __A, vDSP_Stride __IA, float* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfltu32(const unsigned int* __A, vDSP_Stride __IA, float* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vflt8D(const char* __A, vDSP_Stride __IA, double* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vflt16D(const short* __A, vDSP_Stride __IA, double* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vflt32D(const int* __A, vDSP_Stride __IA, double* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfltu8D(const unsigned char* __A, vDSP_Stride __IA, double* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfltu16D(const unsigned short* __A, vDSP_Stride __IA, double* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfltu32D(const unsigned int* __A, vDSP_Stride __IA, double* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vflt24(const vDSP_int24* __A, vDSP_Stride __IA, float* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfltsm24(const vDSP_int24* __A, vDSP_Stride __IA, const float* __B, float* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfltu24(const vDSP_uint24* __A, vDSP_Stride __IA, float* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfltsmu24(const vDSP_uint24* __A, vDSP_Stride __IA, const float* __B, float* __C, vDSP_Stride __IC, vDSP_Length __N);
+
 /*  BEGIN vDSP legacy names (mirrors Apple's vecLib/vDSP_translate.h) */
 /*
 	The 32-bit-era names of the routines above.  In a 32-bit build, Apple's
