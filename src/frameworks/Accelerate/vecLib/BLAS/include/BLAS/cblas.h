@@ -76,6 +76,18 @@ void cblas_sscal(const int N, const float alpha, float *X,
                  const int incX);
 void cblas_sswap(const int N, float *X, const int incX,
                  float *Y, const int incY);
+double cblas_dasum(const int N, const double *X, const int incX);
+double cblas_dnrm2(const int N, const double *X, const int incX);
+void cblas_drot(const int N, double *X, const int incX, double *Y,
+                const int incY, const double c, const double s);
+void cblas_drotg(double *a, double *b, double *c, double *s);
+int cblas_idamax(const int N, const double *X, const int incX);
+int cblas_isamax(const int N, const float *X, const int incX);
+float cblas_sasum(const int N, const float *X, const int incX);
+float cblas_snrm2(const int N, const float *X, const int incX);
+void cblas_srot(const int N, float *X, const int incX, float *Y,
+                const int incY, const float c, const float s);
+void cblas_srotg(float *a, float *b, float *c, float *s);
 
 #ifdef __cplusplus
 }

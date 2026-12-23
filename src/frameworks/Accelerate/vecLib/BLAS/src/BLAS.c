@@ -2153,12 +2153,6 @@ void* cblas_ctrsv(void)
     return NULL;
 }
 
-void* cblas_dasum(void)
-{
-    if (verbose) puts("STUB: cblas_dasum called");
-    return NULL;
-}
-
 void* cblas_dgbmv(void)
 {
     if (verbose) puts("STUB: cblas_dgbmv called");
@@ -2174,24 +2168,6 @@ void* cblas_dgemv(void)
 void* cblas_dger(void)
 {
     if (verbose) puts("STUB: cblas_dger called");
-    return NULL;
-}
-
-void* cblas_dnrm2(void)
-{
-    if (verbose) puts("STUB: cblas_dnrm2 called");
-    return NULL;
-}
-
-void* cblas_drot(void)
-{
-    if (verbose) puts("STUB: cblas_drot called");
-    return NULL;
-}
-
-void* cblas_drotg(void)
-{
-    if (verbose) puts("STUB: cblas_drotg called");
     return NULL;
 }
 
@@ -2339,27 +2315,9 @@ void* cblas_icamax(void)
     return NULL;
 }
 
-void* cblas_idamax(void)
-{
-    if (verbose) puts("STUB: cblas_idamax called");
-    return NULL;
-}
-
-void* cblas_isamax(void)
-{
-    if (verbose) puts("STUB: cblas_isamax called");
-    return NULL;
-}
-
 void* cblas_izamax(void)
 {
     if (verbose) puts("STUB: cblas_izamax called");
-    return NULL;
-}
-
-void* cblas_sasum(void)
-{
-    if (verbose) puts("STUB: cblas_sasum called");
     return NULL;
 }
 
@@ -2384,24 +2342,6 @@ void* cblas_sgbmv(void)
 void* cblas_sger(void)
 {
     if (verbose) puts("STUB: cblas_sger called");
-    return NULL;
-}
-
-void* cblas_snrm2(void)
-{
-    if (verbose) puts("STUB: cblas_snrm2 called");
-    return NULL;
-}
-
-void* cblas_srot(void)
-{
-    if (verbose) puts("STUB: cblas_srot called");
-    return NULL;
-}
-
-void* cblas_srotg(void)
-{
-    if (verbose) puts("STUB: cblas_srotg called");
     return NULL;
 }
 

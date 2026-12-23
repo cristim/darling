@@ -24,6 +24,7 @@
 
 #include <BLAS/BLAS.h>
 
+#include <math.h>
 #include <stddef.h>
 #include <stdio.h>
 
