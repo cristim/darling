@@ -64,6 +64,8 @@ Conflicts: darling-gui, darling-gui-stubs
 Package: darling-cli-gui-common
 Architecture: all
 Depends: ${shlibs:Depends}, ${misc:Depends}, ${macho:Depends}, darling-system
+Breaks: darling-cli-devenv-gui-stubs-common (<< ${source:Version})
+Replaces: darling-cli-devenv-gui-stubs-common (<< ${source:Version})
 Recommends: ${machoOptional:Depends}
 Description: Darling CLI and GUI common components
  Components of Darling that are shared between the CLI and GUI components

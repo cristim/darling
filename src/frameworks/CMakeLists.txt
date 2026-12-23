@@ -43,6 +43,9 @@ if (COMPONENT_cli OR COMPONENT_dev_gui_common)
 	darling_add_unit(fw-vmnet vmnet)
 	darling_add_unit(fw-CoreDisplay CoreDisplay)
 
+	# for hdiutil
+	darling_add_unit(fw-DiskArbitration DiskArbitration)
+
 	# this is for Java (obviously)
 	darling_add_unit(fw-JavaVM JavaVM)
 	darling_add_unit(fw-JavaRuntimeSupport JavaRuntimeSupport)
@@ -82,7 +85,6 @@ if (COMPONENT_dev_gui_stubs_common)
 	darling_add_unit(fw-BackgroundAssets BackgroundAssets)
 	darling_add_unit(fw-Contacts Contacts)
 	darling_add_unit(fw-CoreMedia CoreMedia)
-	darling_add_unit(fw-DiskArbitration DiskArbitration)
 	darling_add_unit(fw-GLKit GLKit)
 	darling_add_unit(fw-LinkPresentation LinkPresentation)
 	darling_add_unit(fw-NaturalLanguage NaturalLanguage)
