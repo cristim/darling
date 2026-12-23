@@ -12,5 +12,5 @@ gcc -std=gnu11 -Wall -Wextra -D_GNU_SOURCE -Isrc/startup tests/launcher/mode.c s
 t mode-default /tmp/mode-default
 mkdir /tmp/di; printf 'cmake_minimum_required(VERSION 3.13)\nproject(di NONE)\ninclude(GNUInstallDirs)\nenable_testing()\nset(CMAKE_SOURCE_DIR %s)\nadd_subdirectory(%s/src/desktop-integration desktop)\n' "$PWD" "$PWD" > /tmp/di/CMakeLists.txt
 t di-configure cmake -S /tmp/di -B /tmp/di/build -DCMAKE_INSTALL_PREFIX=/usr/local
-t desktop ctest --test-dir /tmp/di/build --output-on-failure --no-tests=error
+t desktop python3 tests/darling-desktop.py src/desktop-integration/darling-desktop src/desktop-integration/org.darlinghq.Darling.xml /tmp/di/build/desktop/org.darlinghq.Darling.MachOBinary.desktop /tmp/di/build/desktop/org.darlinghq.Darling.AppBundle.desktop /usr/local/bin
 exit $rc
