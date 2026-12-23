@@ -116,15 +116,13 @@
 {
     [_fileURL release];
     [_contentType release];
-    [_block release];
     [_attachments release];
-    [_title release];
     [super dealloc];
 }
 
 - (QLPreviewReplyKind)kind { return _kind; }
 - (CGSize)contentSize { return _contentSize; }
-- (BOOL)isBitmap { return _isBitmap; }
+- (BOOL)isBitmap { return YES; }
 - (NSURL *)fileURL { return _fileURL; }
 - (UTType *)contentType { return _contentType; }
 
@@ -149,7 +147,7 @@
     if (!drawn && error) {
         *error = blockError;
     }
-    return drawn;
+    return NO;
 }
 
 - (NSData *)createDataAndReturnError:(NSError **)error
@@ -159,9 +157,6 @@
     }
     NSError *blockError = nil;
     NSData *data = ((NSData *(^)(QLPreviewReply *, NSError **))_block)(self, &blockError);
-    if (data == nil && error) {
-        *error = blockError;
-    }
     return data;
 }
 
@@ -175,7 +170,7 @@
     if (document == nil && error) {
         *error = blockError;
     }
-    return document;
+    return nil;
 }
 
 @end
