@@ -20,30 +20,6 @@
 #include <vDSP/vDSP.h>
 #include <math.h>
 
-void vDSP_maxmgv(const float *__A, vDSP_Stride __IA, float *__C, vDSP_Length __N)
-{
-	*__C = -INFINITY;
-
-	if (__N != 1)
-	{
-		#pragma clang loop vectorize(enable)
-		for (vDSP_Length i = 0; i < __N; i++)
-		{
-			if (*__C < fabsf(__A[i * __IA]))
-				*__C = fabsf(__A[i * __IA]);
-		}
-	}
-	else
-	{
-		#pragma clang loop vectorize(enable)
-		for (vDSP_Length i = 0; i < __N; i++)
-		{
-			if (*__C < fabsf(__A[i]))
-				*__C = fabsf(__A[i]);
-		}
-	}
-}
-
 // With N equal to zero the result is -infinity (maxv) or infinity (minv), and A is not read.
 // GUESS: a NaN element never compares greater (or less) than the best so far, so it is skipped and a vector
 // of only NaNs gives -infinity (or infinity). A negative stride walks backwards by the same formula. The
@@ -133,10 +109,10 @@ VDSP_MAXVI(vDSP_maxviD, double)
 VDSP_MINVI(vDSP_minvi, float)
 VDSP_MINVI(vDSP_minviD, double)
 
-// The largest or smallest magnitude, the vi forms with its index. With N equal to zero C is 0 (maxmgvi) or
-// infinity (minmgv, minmgvi) and I is 0, as the pages state.
+// The largest or smallest magnitude, the vi forms with its index. With N equal to zero C is 0 (maxmgv, maxmgvi)
+// or infinity (minmgv, minmgvi) and I is 0, as the pages state.
 // GUESS: as in vDSP_maxvi, I is the offset n * IA, the first of equal magnitudes wins and a NaN is skipped, so a
-// vector of only NaNs gives 0 (or infinity) and an I of 0.
+// vector of only NaNs gives 0 (or infinity) and an I of 0. vDSP_maxmgv gives -infinity for only NaNs.
 #define VDSP_MAXMGVI(NAME, T, ABS) \
 void NAME(const T* __A, vDSP_Stride __IA, T* __C, vDSP_Length* __I, vDSP_Length __N) \
 { \
@@ -153,6 +129,19 @@ void NAME(const T* __A, vDSP_Stride __IA, T* __C, vDSP_Length* __I, vDSP_Length 
 	} \
 	*__C = best; \
 	*__I = bestIndex; \
+}
+
+#define VDSP_MAXMGV(NAME, T, ABS) \
+void NAME(const T* __A, vDSP_Stride __IA, T* __C, vDSP_Length __N) \
+{ \
+	T best = __N == 0 ? 0 : -INFINITY; \
+	for (vDSP_Length n = 0; n < __N; n++) \
+	{ \
+		const T value = ABS(__A[(long) n * __IA]); \
+		if (value > best) \
+			best = value; \
+	} \
+	*__C = best; \
 }
 
 #define VDSP_MINMGV(NAME, T, ABS) \
@@ -186,6 +175,8 @@ void NAME(const T* __A, vDSP_Stride __IA, T* __C, vDSP_Length* __I, vDSP_Length 
 	*__I = bestIndex; \
 }
 
+VDSP_MAXMGV(vDSP_maxmgv, float, fabsf)
+VDSP_MAXMGV(vDSP_maxmgvD, double, fabs)
 VDSP_MAXMGVI(vDSP_maxmgvi, float, fabsf)
 VDSP_MAXMGVI(vDSP_maxmgviD, double, fabs)
 VDSP_MINMGV(vDSP_minmgv, float, fabsf)

@@ -783,12 +783,6 @@ void* vDSP_maxmgv(void)
 }
 */
 
-void* vDSP_maxmgvD(void)
-{
-    if (verbose) puts("STUB: vDSP_maxmgvD called");
-    return NULL;
-}
-
 /*
 void* vDSP_maxv(void)
 {
