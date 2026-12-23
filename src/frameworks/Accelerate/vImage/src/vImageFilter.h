@@ -46,6 +46,10 @@ typedef struct {
     Weight *weights;            // [phases][taps]
 } Kernel;
 
+// The flags that the functions for half formats take; they refuse the others.
+#define HALF_FLAGS (kvImageBackgroundColorFill | kvImageEdgeExtend | kvImageDoNotTile | kvImageHighQualityResampling | \
+    kvImageGetTempBufferSize | kvImagePrintDiagnosticsToConsole | kvImageUseFP16Accumulator)
+
 // Lines of pixels: `step` bytes from one pixel of a line to the next, `stride` from one line to the next; either
 // is negative for a line or an image read backwards.
 typedef struct {

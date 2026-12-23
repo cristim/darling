@@ -244,6 +244,12 @@ void resample(const Kernel *kernel, PixelFormat format, Lines src, size_t length
         const Weight *weights = kernel->weights + (size_t)phase * kernel->taps;
         for (size_t i = 0; i < lines; ++i) {
             const uint8_t *line = src.data + (ptrdiff_t)i * src.stride;
+            uint8_t *out = dst.data + (ptrdiff_t)i * dst.stride + (ptrdiff_t)j * dst.step;
+            if (first >= (int64_t)length || first + (int64_t)kernel->count <= 0) {
+                const size_t edge = first < 0 ? 0 : length - 1;
+                memcpy(out, outside ? outside : line + (ptrdiff_t)edge * src.step, format.bytes);
+                continue;
+            }
             int64_t fixedSum[4] = {0};
             float floatSum[4] = {0};
             for (size_t t = 0; t < kernel->taps; ++t) {
@@ -265,7 +271,6 @@ void resample(const Kernel *kernel, PixelFormat format, Lines src, size_t length
                         fixedSum[c] += (int64_t)weights[t].q * value[c];
                 }
             }
-            uint8_t *out = dst.data + (ptrdiff_t)i * dst.stride + (ptrdiff_t)j * dst.step;
             if (format.type >= SAMPLE_16F)
                 store_float(out, format, floatSum);
             else
@@ -338,9 +343,6 @@ static vImage_Error scale_axis(PixelFormat format, Lines src, size_t length, Lin
 
 // The flags macOS's half precision functions take when the size changes. kvImageUseFP16Accumulator is accepted and
 // ignored here, although it changes macOS's values.
-#define HALF_FLAGS (kvImageBackgroundColorFill | kvImageEdgeExtend | kvImageDoNotTile | kvImageHighQualityResampling | \
-    kvImageGetTempBufferSize | kvImagePrintDiagnosticsToConsole | kvImageUseFP16Accumulator)
-
 // QUIRK: macOS behaviour that the public vImage headers do not give, described in the comment below. Evidence:
 // black-box observation (tier 2) of Apple's vImage, loaded from the macOS shared cache in a Darling guest, arm64
 // only (guest probes G-XM70 and G-XM74). Tests of this file: tests/src/vimage_scale.c.
