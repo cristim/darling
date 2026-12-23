@@ -36,6 +36,11 @@ enum ate_block_result { ATE_BLOCK_OK, ATE_BLOCK_BAD, ATE_BLOCK_HDR };
 enum ate_block_result ate_decode_astc_block(const uint8_t *blk, const struct ate_block_info *b,
     bool srgb, bool wide, float *out, size_t stride);
 
+/* One block of any BCn format as float RGBA, rows `stride` floats apart, with the transfer function
+ * of srgb_linear_texels applied to R, G and B when srgb. */
+enum ate_block_result ate_decode_bc_block(const uint8_t *blk, at_block_format_t format, bool srgb,
+    float *out, size_t stride);
+
 /* One 4x4 block of BC1 (8 bytes), BC2 (16), BC3 (16), BC4 (8) or BC5 (16) as float RGBA, rows
  * `stride` floats apart, so that ate_texel_pack gives the 8-bit, 16-bit and half float texel
  * formats. No transfer function is applied; values keep the specification's full precision (GUESS

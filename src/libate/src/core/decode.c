@@ -18,7 +18,7 @@ static float srgb_to_linear(float c)
 	return (float)(v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4));
 }
 
-static enum ate_block_result decode_bc_block(const uint8_t *blk, at_block_format_t format, bool srgb,
+enum ate_block_result ate_decode_bc_block(const uint8_t *blk, at_block_format_t format, bool srgb,
     float *out, size_t stride)
 {
 	enum ate_block_result r = ATE_BLOCK_OK;
@@ -80,7 +80,7 @@ at_error_t ate_decode_blocks(const struct ate_config *cfg, const at_block_buffer
 					float *out = strip + (size_t)k * b->width * 4;
 					enum ate_block_result r = b->is_astc ?
 					    ate_decode_astc_block(one, b, srgb, wide, out, (size_t)w * 4) :
-					    decode_bc_block(one, cfg->block, srgb, out, (size_t)w * 4);
+					    ate_decode_bc_block(one, cfg->block, srgb, out, (size_t)w * 4);
 					hdr_seen |= r == ATE_BLOCK_HDR;
 					bad_seen |= r == ATE_BLOCK_BAD;
 				}

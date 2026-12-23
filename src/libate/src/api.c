@@ -78,10 +78,10 @@ long at_encoder_set_capabilities_mask(uint64_t first)
 	return 0;
 }
 
-static at_error_t fail(at_flags_t flags, at_error_t code, const char *why)
+static at_error_t fail(at_flags_t flags, const char *call, at_error_t code, const char *why)
 {
 	if (flags & at_flags_print_debug_info)
-		fprintf(stderr, "libate: decompress: %s\n", why);
+		fprintf(stderr, "libate: %s: %s\n", call, why);
 	return code;
 }
 
@@ -107,33 +107,50 @@ static bool layout_ok(uint32_t w, uint32_t h, uint32_t d, size_t unit, size_t ro
 	return !__builtin_mul_overflow(slice, (size_t)d, &total);
 }
 
-/* GUESS (Mac probe P4, P5, P9): the error codes of the checks below. Only the codes of the header
+/* The flags both directions accept. */
+#define COMMON_FLAGS (at_flags_skip_parameter_checking | at_flags_print_debug_info | \
+	at_flags_disable_multithreading | at_flags_skip_error_calculation | \
+	at_flags_flip_texel_region_vertically | at_flags_srgb_linear_texels)
+
+/* The checks of compress and decompress, which differ in the direction of the two buffers and in
+ * the flags they accept.
+ * GUESS (Mac probe P4, P5, P9): the error codes of the checks below. Only the codes of the header
  * text are certain; which check gives which is not stated. */
+static at_error_t check(const struct ate_config *cfg, const at_texel_region_t *texels,
+    const at_block_buffer_t *blocks, at_flags_t flags, at_flags_t allowed, const char *call)
+{
+	const struct ate_block_info *b = ate_block_info(cfg->block);
+	const struct ate_texel_info *t = ate_texel_info(cfg->texel);
+
+	if (!(flags & at_flags_skip_parameter_checking)) {
+		if (!blocks || !blocks->blocks || !texels || !texels->texels || !texels->validSize.x ||
+		    !texels->validSize.y || !texels->validSize.z)
+			return fail(flags, call, at_error_invalid_parameter, "missing buffer or empty region");
+		at_size_t v = texels->validSize, n = ate_block_counts(b, v);
+		if (!layout_ok(v.x, v.y, v.z, t->bytes_per_texel, texels->rowBytes, texels->sliceBytes) ||
+		    !layout_ok(n.x, n.y, n.z, b->bytes, blocks->rowBytes, blocks->sliceBytes))
+			return fail(flags, call, at_error_invalid_parameter, "strides too small or sizes too big");
+	}
+	/* the other direction's flags and unknown flags */
+	if (flags & ~allowed)
+		return fail(flags, call, at_error_invalid_flag, "flag not supported");
+	if ((flags & at_flags_srgb_linear_texels) && (b->is_hdr || b->is_signed))
+		return fail(flags, call, at_error_invalid_flag, "srgb_linear_texels with an HDR or signed format");
+	return at_error_success;
+}
+
 at_error_t at_encoder_decompress_texels(const at_encoder_t encoder, const at_block_buffer_t *src,
     const at_texel_region_t *dest, at_flags_t flags)
 {
 	const struct ate_config *cfg = &encoder->cfg;
 	const struct ate_block_info *b = ate_block_info(cfg->block);
-	const struct ate_texel_info *t = ate_texel_info(cfg->texel);
 
-	if (!(flags & at_flags_skip_parameter_checking)) {
-		if (!src || !src->blocks || !dest || !dest->texels || !dest->validSize.x ||
-		    !dest->validSize.y || !dest->validSize.z)
-			return fail(flags, at_error_invalid_parameter, "missing buffer or empty region");
-		at_size_t v = dest->validSize, n = ate_block_counts(b, v);
-		if (!layout_ok(v.x, v.y, v.z, t->bytes_per_texel, dest->rowBytes, dest->sliceBytes) ||
-		    !layout_ok(n.x, n.y, n.z, b->bytes, src->rowBytes, src->sliceBytes))
-			return fail(flags, at_error_invalid_parameter, "strides too small or sizes too big");
-	}
-	/* encode-only and unknown flags */
-	if (flags & ~(at_flags_t)(at_flags_skip_parameter_checking | at_flags_print_debug_info |
-	    at_flags_disable_multithreading | at_flags_skip_error_calculation |
-	    at_flags_flip_texel_region_vertically | at_flags_srgb_linear_texels))
-		return fail(flags, at_error_invalid_flag, "flag not supported for decoding");
-	if ((flags & at_flags_srgb_linear_texels) && (b->is_hdr || b->is_signed))
-		return fail(flags, at_error_invalid_flag, "srgb_linear_texels with an HDR or signed format");
-	if ((b->is_hdr || b->is_signed) && !t->is_float)
-		return fail(flags, at_error_operation_unsupported, "HDR or signed format needs a float texel format");
+	at_error_t e = check(cfg, dest, src, flags, COMMON_FLAGS, "decompress");
+	if (e != at_error_success)
+		return e;
+	if ((b->is_hdr || b->is_signed) && !ate_texel_info(cfg->texel)->is_float)
+		return fail(flags, "decompress", at_error_operation_unsupported,
+		    "HDR or signed format needs a float texel format");
 	return ate_decode_blocks(cfg, src, dest, flags & at_flags_flip_texel_region_vertically,
 	    flags & at_flags_srgb_linear_texels);
 }
