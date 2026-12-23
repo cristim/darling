@@ -40,8 +40,8 @@ jobs:
         cocotron b48913e46528efa3c4368f90f23f2cb7f86acd70
         PINS
         # These commits are only in the forks: fetch them without the rewrite above.
-        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/OpenSwiftUI fetch --depth 1 https://github.com/cristim/darling-openswiftui.git 67e0a06a4017eafc3f0c546344c5a1320aab3d56
-        git -C src/external/OpenSwiftUI checkout --detach 67e0a06a4017eafc3f0c546344c5a1320aab3d56
+        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/OpenSwiftUI fetch --depth 1 https://github.com/cristim/darling-openswiftui.git 4520dcf5194569e2bb9901344a798578d22f19c7
+        git -C src/external/OpenSwiftUI checkout --detach 4520dcf5194569e2bb9901344a798578d22f19c7
         GIT_CONFIG_GLOBAL=/dev/null git -C src/external/swift fetch --depth 1 https://github.com/cristim/darling-swift.git cd1a57dfd96b5183cb5efd954432a755ae20b3b3
         git -C src/external/swift checkout --detach cd1a57dfd96b5183cb5efd954432a755ae20b3b3
         git -C src/external/swift submodule update --init --recursive --depth 1
@@ -112,7 +112,7 @@ jobs:
         find Developer src basic-headers framework-include framework-private-include build \
           \( -path '*/.git' -o -path build/program-cache -o -name '*x86_64*' \) -prune -o \
           \( -type l -o -type f \( -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.def' -o -name '*.modulemap' \
-          -o -name '*.apinotes' -o -name '*.swiftmodule' -o -name '*.rsp' -o -name 'SDKSettings.*' \) \) -print0 > kit.list
+          -o -name '*.apinotes' -o -name '*.swiftmodule' -o -name '*.swiftinterface' -o -name '*.rsp' -o -name 'SDKSettings.*' \) \) -print0 > kit.list
         tar --null -T kit.list -I 'zstd -10 -T0' -cf kit.tar.zst
         ls -l kit.tar.zst
 
