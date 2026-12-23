@@ -52,6 +52,12 @@ jobs:
           - os: macos-26-intel
             ref: feat/date-picker
             filter: OpenSwiftUITests.DatePickerTests
+          - os: macos-26-intel
+            ref: feat/grid-cell-modifiers
+            filter: OpenSwiftUITests.GridCellModifierTests
+          - os: macos-26-intel
+            ref: feat/long-press-and-sequence
+            filter: OpenSwiftUICoreTests.LongPressAndSequenceGestureTests
     env:
       OPENSWIFTUI_WERROR: 0
       OPENSWIFTUI_OPENATTRIBUTESHIMS_ATTRIBUTEGRAPH: 1
@@ -78,7 +84,7 @@ jobs:
       - name: Merge the macOS compile fixes
         run: |
           git fetch -q https://github.com/cristim/darling-openswiftui.git fix/macos-core-without-appkit
-          git -c user.name=ci -c user.email=ci@example.com merge -q --no-edit 2c839ab9a7708c8aa2a069b1df6af1f915baca1a
+          git -c user.name=ci -c user.email=ci@example.com merge -q --no-edit 96e7b8ed1386e4ef8b8999c143fea7daa27134fb
           git log -1 --format='%H %P'
       - name: Select Xcode
         run: |
