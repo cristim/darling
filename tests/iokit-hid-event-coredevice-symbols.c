@@ -62,15 +62,15 @@ int main(void)
     }
 
     // IOHIDEventCreate, IOHIDEventSetEventFlags and IOHIDEventSetPhase work on a real event. Event type 6 is the
-    // scroll type (kIOHIDEventTypeScroll); 512 bytes is larger than any event data layout.
-    void *(*create_event)(CFAllocatorRef, CFIndex, uint32_t, uint64_t, uint32_t) =
-        (void *(*)(CFAllocatorRef, CFIndex, uint32_t, uint64_t, uint32_t))dlsym(library, "IOHIDEventCreate");
+    // scroll type (kIOHIDEventTypeScroll).
+    void *(*create_event)(CFAllocatorRef, uint32_t, uint64_t, uint32_t) =
+        (void *(*)(CFAllocatorRef, uint32_t, uint64_t, uint32_t))dlsym(library, "IOHIDEventCreate");
     void (*set_flags)(void *, uint32_t) = (void (*)(void *, uint32_t))dlsym(library, "IOHIDEventSetEventFlags");
     void (*set_phase)(void *, uint8_t) = (void (*)(void *, uint8_t))dlsym(library, "IOHIDEventSetPhase");
     uint32_t (*get_flags)(void *) = (uint32_t (*)(void *))dlsym(library, "IOHIDEventGetEventFlags");
     uint8_t (*get_phase)(void *) = (uint8_t (*)(void *))dlsym(library, "IOHIDEventGetPhase");
     uint32_t (*get_type)(void *) = (uint32_t (*)(void *))dlsym(library, "IOHIDEventGetType");
-    void *event = create_event ? create_event(kCFAllocatorDefault, 512, 6, 1234, 0) : NULL;
+    void *event = create_event ? create_event(kCFAllocatorDefault, 6, 1234, 0) : NULL;
     if (!event || !set_flags || !set_phase || !get_flags || !get_phase || !get_type) {
         fprintf(stderr, "FAIL: IOHIDEventCreate did not return an event\n");
         failures++;
