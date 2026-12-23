@@ -222,6 +222,11 @@ void vDSP_zvmagsD(const DSPDoubleSplitComplex* __A, vDSP_Stride __IA, double* __
 void vDSP_zvphas(const DSPSplitComplex* __A, vDSP_Stride __IA, float* __C, vDSP_Stride __IC, vDSP_Length __N);
 void vDSP_zvphasD(const DSPDoubleSplitComplex* __A, vDSP_Stride __IA, double* __C, vDSP_Stride __IC, vDSP_Length __N);
 
+void vDSP_mmul(const float* __A, vDSP_Stride __IA, const float* __B, vDSP_Stride __IB, float* __C, vDSP_Stride __IC, vDSP_Length __M, vDSP_Length __N, vDSP_Length __P);
+void vDSP_mtrans(const float* __A, vDSP_Stride __IA, float* __C, vDSP_Stride __IC, vDSP_Length __M, vDSP_Length __N);
+void vDSP_mmulD(const double* __A, vDSP_Stride __IA, const double* __B, vDSP_Stride __IB, double* __C, vDSP_Stride __IC, vDSP_Length __M, vDSP_Length __N, vDSP_Length __P);
+void vDSP_mtransD(const double* __A, vDSP_Stride __IA, double* __C, vDSP_Stride __IC, vDSP_Length __M, vDSP_Length __N);
+
 /*  BEGIN vDSP legacy names (mirrors Apple's vecLib/vDSP_translate.h) */
 /*
 	The 32-bit-era names of the routines above.  In a 32-bit build, Apple's
@@ -255,6 +260,10 @@ void ztoc(const DSPSplitComplex *__Z, vDSP_Stride __IZ, DSPComplex *__C, vDSP_St
 void zvmul(const DSPSplitComplex *__A, vDSP_Stride __IA, const DSPSplitComplex *__B, vDSP_Stride __IB, const DSPSplitComplex *__C, vDSP_Stride __IC, vDSP_Length __N, int __Conjugate);
 void vam(const float *__A, vDSP_Stride __IA, const float *__B, vDSP_Stride __IB, const float *__C, vDSP_Stride __IC, float *__D, vDSP_Stride __ID, vDSP_Length __N);
 void vamD(const double *__A, vDSP_Stride __IA, const double *__B, vDSP_Stride __IB, const double *__C, vDSP_Stride __IC, double *__D, vDSP_Stride __ID, vDSP_Length __N);
+void mmul(const float *__A, vDSP_Stride __IA, const float *__B, vDSP_Stride __IB, float *__C, vDSP_Stride __IC, vDSP_Length __M, vDSP_Length __N, vDSP_Length __P);
+void mtrans(const float *__A, vDSP_Stride __IA, float *__C, vDSP_Stride __IC, vDSP_Length __M, vDSP_Length __N);
+void mmulD(const double *__A, vDSP_Stride __IA, const double *__B, vDSP_Stride __IB, double *__C, vDSP_Stride __IC, vDSP_Length __M, vDSP_Length __N, vDSP_Length __P);
+void mtransD(const double *__A, vDSP_Stride __IA, double *__C, vDSP_Stride __IC, vDSP_Length __M, vDSP_Length __N);
 #endif /* __i386__ */
 /*  END vDSP legacy names */
 

@@ -963,30 +963,6 @@ void* vDSP_mmovD(void)
     return NULL;
 }
 
-void* vDSP_mmul(void)
-{
-    if (verbose) puts("STUB: vDSP_mmul called");
-    return NULL;
-}
-
-void* vDSP_mmulD(void)
-{
-    if (verbose) puts("STUB: vDSP_mmulD called");
-    return NULL;
-}
-
-void* vDSP_mtrans(void)
-{
-    if (verbose) puts("STUB: vDSP_mtrans called");
-    return NULL;
-}
-
-void* vDSP_mtransD(void)
-{
-    if (verbose) puts("STUB: vDSP_mtransD called");
-    return NULL;
-}
-
 /*
 void* vDSP_mvessq(void)
 {

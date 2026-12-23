@@ -537,32 +537,28 @@ void* imgfirD(void)
 	return NULL;
 }
 
-/*  vDSP_mmul - the vDSP_mmul is still a stub.  Stub, like its counterpart; forward to it once implemented. */
-void* mmul(void)
+/**  32-bit-era name of vDSP_mmul(). */
+void mmul(const float *__A, vDSP_Stride __IA, const float *__B, vDSP_Stride __IB, float *__C, vDSP_Stride __IC, vDSP_Length __M, vDSP_Length __N, vDSP_Length __P)
 {
-	if (verbose) puts("STUB: mmul called");
-	return NULL;
+	vDSP_mmul(__A, __IA, __B, __IB, __C, __IC, __M, __N, __P);
 }
 
-/*  vDSP_mmulD - the vDSP_mmulD is still a stub.  Stub, like its counterpart; forward to it once implemented. */
-void* mmulD(void)
+/**  32-bit-era name of vDSP_mmulD(). */
+void mmulD(const double *__A, vDSP_Stride __IA, const double *__B, vDSP_Stride __IB, double *__C, vDSP_Stride __IC, vDSP_Length __M, vDSP_Length __N, vDSP_Length __P)
 {
-	if (verbose) puts("STUB: mmulD called");
-	return NULL;
+	vDSP_mmulD(__A, __IA, __B, __IB, __C, __IC, __M, __N, __P);
 }
 
-/*  vDSP_mtrans - the vDSP_mtrans is still a stub.  Stub, like its counterpart; forward to it once implemented. */
-void* mtrans(void)
+/**  32-bit-era name of vDSP_mtrans(). */
+void mtrans(const float *__A, vDSP_Stride __IA, float *__C, vDSP_Stride __IC, vDSP_Length __M, vDSP_Length __N)
 {
-	if (verbose) puts("STUB: mtrans called");
-	return NULL;
+	vDSP_mtrans(__A, __IA, __C, __IC, __M, __N);
 }
 
-/*  vDSP_mtransD - the vDSP_mtransD is still a stub.  Stub, like its counterpart; forward to it once implemented. */
-void* mtransD(void)
+/**  32-bit-era name of vDSP_mtransD(). */
+void mtransD(const double *__A, vDSP_Stride __IA, double *__C, vDSP_Stride __IC, vDSP_Length __M, vDSP_Length __N)
 {
-	if (verbose) puts("STUB: mtransD called");
-	return NULL;
+	vDSP_mtransD(__A, __IA, __C, __IC, __M, __N);
 }
 
 /**  32-bit-era name of vDSP_vadd(); see Apple's vecLib/vDSP_translate.h. */

@@ -201,6 +201,50 @@ VDSP_VVVV(vDSP_vmmsbD, double, a * b - c * d)
 VDSP_VVVV(vDSP_vaam, float, (a + b) * (c + d))
 VDSP_VVVV(vDSP_vaamD, double, (a + b) * (c + d))
 
+// Matrices are stored row by row, and a stride is the distance between consecutive elements in that order.
+// C must not overlap an input: the pages call mmul out of place and say mtrans does not work in place.
+
+// C = A * B, with A of __M rows and __P columns, B of __P rows and __N columns, C of __M rows and __N columns.
+// GUESS: each sum starts at +0 and adds the products in the order of p, in the precision of the data, so macOS
+// can differ in the last bits, and __P equal to 0 fills C with zeros.
+#define VDSP_MMUL(NAME, T) \
+void NAME(const T* __A, vDSP_Stride __IA, const T* __B, vDSP_Stride __IB, T* __C, vDSP_Stride __IC, vDSP_Length __M, vDSP_Length __N, vDSP_Length __P) \
+{ \
+	for (vDSP_Length m = 0; m < __M; m++) \
+	{ \
+		T* const row = __C + (long) (m * __N) * __IC; \
+		for (vDSP_Length n = 0; n < __N; n++) \
+			row[(long) n * __IC] = 0; \
+		/* p outside n walks B along its rows; each sum still adds in the order of p */ \
+		for (vDSP_Length p = 0; p < __P; p++) \
+		{ \
+			const T a = __A[(long) (m * __P + p) * __IA]; \
+			const T* const b = __B + (long) (p * __N) * __IB; \
+			if (__IB == 1 && __IC == 1) /* a loop the compiler can vectorize */ \
+				for (vDSP_Length n = 0; n < __N; n++) \
+					row[n] += a * b[n]; \
+			else \
+				for (vDSP_Length n = 0; n < __N; n++) \
+					row[(long) n * __IC] += a * b[(long) n * __IB]; \
+		} \
+	} \
+}
+
+VDSP_MMUL(vDSP_mmul, float)
+VDSP_MMUL(vDSP_mmulD, double)
+
+// __M and __N are the rows and columns of the result C; A has __N rows and __M columns.
+#define VDSP_MTRANS(NAME, T) \
+void NAME(const T* __A, vDSP_Stride __IA, T* __C, vDSP_Stride __IC, vDSP_Length __M, vDSP_Length __N) \
+{ \
+	for (vDSP_Length m = 0; m < __M; m++) \
+		for (vDSP_Length n = 0; n < __N; n++) \
+			__C[(long) (m * __N + n) * __IC] = __A[(long) (n * __M + m) * __IA]; \
+}
+
+VDSP_MTRANS(vDSP_mtrans, float)
+VDSP_MTRANS(vDSP_mtransD, double)
+
 #define VDSP_VCLIP(NAME, T) \
 void NAME(const T* __A, vDSP_Stride __IA, const T* __B, const T* __C, T* __D, vDSP_Stride __ID, vDSP_Length __N) \
 { \
