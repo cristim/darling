@@ -3,8 +3,8 @@ static void show(const char *what, NSNumberFormatter *f) { printf("  %-22s zeroS
 int main(void) { @autoreleasepool {
     for (int b = 0; b < 3; b++) {
         NSNumberFormatterBehavior bs[] = {NSNumberFormatterBehaviorDefault, NSNumberFormatterBehavior10_0, NSNumberFormatterBehavior10_4};
-        printf("== behavior %d\n", (int) bs[b]);
-        NSNumberFormatter *(^make)(void) = ^{ NSNumberFormatter *f = [NSNumberFormatter new]; f.formatterBehavior = bs[b]; f.locale = [NSLocale localeWithLocaleIdentifier:@"en_US"]; return f; };
+        NSNumberFormatterBehavior bv = bs[b]; printf("== behavior %d\n", (int) bv);
+        NSNumberFormatter *(^make)(void) = ^{ NSNumberFormatter *f = [NSNumberFormatter new]; f.formatterBehavior = bv; f.locale = [NSLocale localeWithLocaleIdentifier:@"en_US"]; return f; };
         NSNumberFormatter *f = make(); f.format = @"0.00;none;(0.00)"; show("three", f);
         printf("  behavior now %d\n", (int) f.formatterBehavior);
         f.numberStyle = NSNumberFormatterDecimalStyle; show("then style", f);
