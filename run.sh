@@ -1,7 +1,7 @@
 #!/bin/bash
 cd cocotron; rc=0; t=tests/onyx2d-image-destination-no-encoder-host.sh; D=Onyx2D/O2ImageDestination.m
 bash $t && echo "ok after" || { echo "FAILED after"; rc=1; }
-git show HEAD~1:$D > /tmp/old.m; cp $D /tmp/new.m
+git show HEAD~2:$D > /tmp/old.m; cp $D /tmp/new.m
 try() { if out=$(timeout 60 bash $t 2>&1); then echo "FAILED $1 not caught"; rc=1; else echo "ok $1 caught: $(grep -m1 -E 'FAIL|ERROR|error' <<<"$out")"; fi; }
 cp /tmp/old.m $D; try before; cp /tmp/new.m $D
 mutate() { sed -i "$2" $D; cmp -s $D /tmp/new.m && { echo "FAILED $1 changed nothing"; rc=1; } || try "$1"; cp /tmp/new.m $D; }
