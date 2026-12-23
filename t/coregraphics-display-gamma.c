@@ -8,7 +8,8 @@
 //
 // The rows under DARLING state what Darling does, which loads no gamma ramp, and are built with -DDARLING=1 only.
 // The other rows state what macOS 26.7.3 printed on a virtual display
-// (https://github.com/cristim/darling/actions/runs/51370776872); a calibrated display has another ramp.
+// (https://github.com/cristim/darling/actions/runs/51370776872 and
+// https://github.com/cristim/darling/actions/runs/51424944108); a calibrated display has another ramp.
 #include <CoreGraphics/CoreGraphics.h>
 #include <math.h>
 #include <stdio.h>
@@ -21,17 +22,14 @@ static void expect(int ok, const char *what)
     failures += !ok;
 }
 
-// The red table's entries are spread evenly from 0 to 1. Under DARLING the other two tables are the same; what macOS
-// writes into them was not printed.
+// The entries of all three tables are spread evenly from 0 to 1.
 static int isRamp(const CGGammaValue *red, const CGGammaValue *green, const CGGammaValue *blue, uint32_t count)
 {
     for (uint32_t i = 0; i < count; i++) {
         if (!(fabsf(red[i] - (float) i / (count - 1)) < 1e-5f))
             return 0;
-#ifdef DARLING
         if (!(green[i] == red[i] && blue[i] == red[i]))
             return 0;
-#endif
     }
     return 1;
 }
@@ -56,9 +54,9 @@ int main(void)
 #else
     const CGError readResult = kCGErrorSuccess;
 #endif
-    CGGammaValue small[3][16];
-    const uint32_t rooms[] = {16, 2};
-    for (int r = 0; r < 2; r++) {
+    CGGammaValue small[3][100];
+    const uint32_t rooms[] = {100, 16, 2};
+    for (int r = 0; r < 3; r++) {
         uint32_t given = 0;
         CGError result = CGGetDisplayTransferByTable(display, rooms[r], small[0], small[1], small[2], &given);
         expect(result == readResult && given == rooms[r] && isRamp(small[0], small[1], small[2], given),
@@ -81,6 +79,11 @@ int main(void)
                kCGErrorIllegalArgument,
            "the formula of an unknown display");
 
+    expect(CGGetDisplayTransferByTable(display, 0, red, green, blue, &count) == kCGErrorIllegalArgument,
+           "no room for a table");
+    expect(CGGetDisplayTransferByTable(0xdeadbeef, 256, red, green, blue, &count) == kCGErrorIllegalArgument,
+           "reading an unknown display");
+
     error = CGSetDisplayTransferByTable(display, count, red, green, blue);
 #ifdef DARLING
     expect(error == kCGErrorNotImplemented, "setting a table says that it failed");
@@ -102,12 +105,8 @@ int main(void)
            "an exponent of 0");
     expect(CGSetDisplayTransferByFormula(display, 0, 1, 1, 1, 0, 1, 0, 1, 1) == kCGErrorIllegalArgument,
            "a minimum above the maximum");
-    expect(CGGetDisplayTransferByTable(display, 0, red, green, blue, &count) == kCGErrorIllegalArgument,
-           "no room for a table");
     expect(CGGetDisplayTransferByTable(display, 2, red, green, blue, NULL) == kCGErrorIllegalArgument,
            "no sample count");
-    expect(CGGetDisplayTransferByTable(0xdeadbeef, 2, red, green, blue, &count) == kCGErrorIllegalArgument,
-           "reading an unknown display");
     expect(CGSetDisplayTransferByTable(0xdeadbeef, 2, red, green, blue) == kCGErrorIllegalArgument,
            "setting an unknown display");
 

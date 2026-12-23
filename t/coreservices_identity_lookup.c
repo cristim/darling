@@ -2,10 +2,11 @@
 // (build it without -DDARLING=1 on macOS)
 // Looking up users and groups with Identity Services. root, wheel, admin,
 // nobody and the account that runs the test exist on macOS and in Darling. The
-// rows outside DARLING are what macOS 26.7.3 answers.
+// rows outside DARLING follow what macOS 26.7.3 answers.
 #include <CoreServices/CoreServices.h>
 #include <pwd.h>
 #include <stdio.h>
+#include <string.h>
 #include <unistd.h>
 
 static int failures;
@@ -98,10 +99,16 @@ int main(void)
 	found = byName(CFSTR("ROO"), kCSIdentityQueryStringBeginsWith, kCSIdentityClassUser);
 	CHECK(withID(found, 0) != NULL, "case of the start of a name");
 	release(found);
-	// Comparison method 3 has no public name. GUESS: it finds the names that
-	// contain the text, so root for "oot"; macOS only showed how many it found.
+	// Comparison method 3, which has no public name, finds the short names that
+	// contain the text.
 	found = byName(CFSTR("oot"), 3, kCSIdentityClassUser);
 	CHECK(withID(found, 0) != NULL, "method 3");
+	release(found);
+	found = byName(CFSTR("OOT"), 3, kCSIdentityClassUser);
+	CHECK(withID(found, 0) != NULL, "method 3 in upper case");
+	release(found);
+	found = byName(CFSTR("Administr"), 3, kCSIdentityClassUser);
+	CHECK(found && withID(found, 0) == NULL, "method 3 searched the full name");
 	release(found);
 	found = byName(CFSTR(""), kCSIdentityQueryStringEquals, kCSIdentityClassUser);
 	CHECK(found && CFArrayGetCount(found) == 0, "empty name");
@@ -142,13 +149,29 @@ int main(void)
 	CFStringRef myName = pw ? CFStringCreateWithCString(NULL, pw->pw_name, kCFStringEncodingUTF8) : NULL;
 	CHECK(me && myName && CFEqual(CSIdentityGetPosixName(me), myName), "POSIX name of the current user");
 	release(found);
-	// An ordinary account is found without the flag that includes hidden ones.
+	// Without the flag, only an account with an ID above 500 is found.
 	CSIdentityQueryRef own = CSIdentityQueryCreateForCurrentUser(NULL);
 	CHECK(CSIdentityQueryExecute(own, 0, NULL), "query for the current user");
 	found = CSIdentityQueryCopyResults(own);
-	CHECK(geteuid() < 500 || withID(found, geteuid()) != NULL, "current user hidden");
+	// A user with an ID up to 500, such as root, is hidden from this query too.
+	CHECK(found && (withID(found, geteuid()) != NULL) == (geteuid() > 500), "current user without the flag");
 	release(found);
 	CFRelease(own);
+	if (geteuid() > 500 && myName)
+		CHECK(countWithFlags(myName, kCSIdentityClassUser, 0) == 1, "own account is hidden");
+	// The full name of an ordinary account is not searched either.
+	if (pw && pw->pw_gecos && myName) {
+		CFStringRef full = CFStringCreateWithBytes(NULL, (const UInt8 *) pw->pw_gecos,
+			strcspn(pw->pw_gecos, ","), kCFStringEncodingUTF8, false);
+		if (full && CFStringGetLength(full) > 0
+				&& CFStringCompare(full, myName, kCFCompareCaseInsensitive) != kCFCompareEqualTo) {
+			found = byName(full, kCSIdentityQueryStringEquals, kCSIdentityClassUser);
+			CHECK(found && withID(found, geteuid()) == NULL, "own account found by full name");
+			release(found);
+		}
+		if (full)
+			CFRelease(full);
+	}
 
 	CFArrayRef wheelResults = byName(CFSTR("wheel"), kCSIdentityQueryStringEquals, kCSIdentityClassGroup);
 	CFArrayRef adminResults = byName(CFSTR("admin"), kCSIdentityQueryStringEquals, kCSIdentityClassGroup);
@@ -207,10 +230,10 @@ int main(void)
 	CHECK(CSIdentityQueryCreateForName(NULL, NULL, kCSIdentityQueryStringEquals, kCSIdentityClassUser,
 		CSGetLocalIdentityAuthority()) == NULL, "NULL name");
 
-	// Not measured on macOS. The programs that pass no flag still find their
-	// own account and the groups an administrator is in.
-	if (geteuid() >= 500 && myName)
-		CHECK(countWithFlags(myName, kCSIdentityClassUser, 0) == 1, "own account is hidden");
+	// Accounts Darling has: a service user (ID 282) and a service group.
+	CHECK(countWithFlags(CFSTR("_trustd"), kCSIdentityClassUser, 0) == 0, "a service user is not hidden");
+	CHECK(countWithFlags(CFSTR("_trustd"), kCSIdentityClassUser,
+		kCSIdentityQueryIncludeHiddenIdentities) == 1, "service user not found");
 	CHECK(countWithFlags(CFSTR("_appstore"), kCSIdentityClassGroup, 0) == 0, "a service group is not hidden");
 #endif
 	if (myName)
