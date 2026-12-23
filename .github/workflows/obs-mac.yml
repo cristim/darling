@@ -1,0 +1,23 @@
+name: Observation cases on macOS
+on:
+  push:
+    branches: [ci-proof/std-observation-mac]
+permissions:
+  contents: read
+jobs:
+  run:
+    name: Observation cases against the SwiftUI of macOS
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@v4
+    - name: Compile in Swift 5 and Swift 6 mode
+      run: |
+        swiftc --version
+        for v in 5 6; do swiftc -swift-version $v -target "$(uname -m)-apple-macos14.0" proof-programs/main.swift -o "std-observation-$v" 2> "log-$v" && echo "compile $v: ok" || { echo "compile $v: FAILED"; grep -E '^proof-programs.*error:' "log-$v"; }; done
+    - name: Run
+      run: |
+        ./std-observation-5 & p=$!
+        (sleep 180; kill $p 2>/dev/null) &
+        wait $p && r=0 || r=$?
+        echo "== failed cases: $r"; exit $r
