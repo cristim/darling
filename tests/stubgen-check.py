@@ -69,6 +69,9 @@ def reexport_check():
 
 
 def main():
+    # a zero result of a key store would read as success
+    for name in ("AppleKeyStore", "MobileKeyBag"):
+        assert stubgen.load_json(os.path.join(tool, name + ".jsonl")).get("on_call") == "abort", name
     r = check(root, tool)  # the committed frameworks, if any
     assert r.returncode == 0, r.stderr
     line = "darling_add_unit(pfw-Synth Synth)"

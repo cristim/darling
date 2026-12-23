@@ -300,8 +300,8 @@ const CFStringRef stub_s0041 __asm__("_kImg4DecodeShamRsa4kSha384IM4C") = CFSTR(
 const CFStringRef stub_s0042 __asm__("_oidEcPubKey") = CFSTR("oidEcPubKey");
 const double stub_n0000 __asm__("_OSPersonalizationVersionNumber") = 0;
 const unsigned char stub_v0000[] __asm__("_OSPersonalizationVersionString") = "";
-// Swift data other than async function pointers: 64 zero bytes, so a reader of a small metadata header stays
-// inside the object. A real use of a Swift type still fails.
+// C tables, sizes and certificates: 64 zero bytes, so a size reads as 0. A client that expects a fixed length may
+// read past the end.
 unsigned char stub_z0000[64] __asm__("_AVPSecureBootG2Rsa4kSha384IM4C") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0001[64] __asm__("_AVPSecureBootG2Rsa4kSha384IM4C_len") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0002[64] __asm__("_CryptexG1Rsa4kSha384IM4C") __attribute__((aligned(16))) = {0};

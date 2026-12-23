@@ -98,8 +98,12 @@ def classify(name, framework):
     if re.match(r"(?:[a-z][a-z0-9_]*_log)$", n) or re.match(r"g[A-Z]", n):
         return "ptr", False
     # libDER tables with their sizes, and embedded certificates: the probe finds them next to the code, so only the name tells
-    if re.fullmatch(r"DER\w*ItemSpecs|(?!k[A-Z]|Img4Decode)\w+(?:_CERTIFICATE(?:_SIZE)?|IM4C(?:_len)?)", n):
+    if re.fullmatch(r"DER\w*ItemSpecs|(?!k[A-Z]|Img4Decode)\w+(?:_CERTIFICATE(?:_[A-Z0-9]+)*|IM4C(?:_len)?)"
+                    r"|\w+_(?:pubkey|signature)_pad\d", n):
         return "blob", False
+    # Biome columns and stream identifiers, IDS property keys and service names: always data where the probe saw them
+    if re.fullmatch(r"BM(?!\w*(?:For[A-Z]|SQLColumn))\w+(?:Column|Identifier)|IDSVCProperty\w+|(?!k[A-Z])\w+MachServiceName", n):
+        return "ptr", False
     # the <Framework>VersionNumber/<Framework>VersionString pair of a framework's version stamp; any other name that
     # merely ends this way (AMSupportGetLibraryVersionString) is a function
     if re.fullmatch("(?:[A-Z]{2,3})?" + re.escape(framework) + r"Version(Number|String)", n):

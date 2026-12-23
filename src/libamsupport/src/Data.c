@@ -244,8 +244,8 @@ const CFStringRef stub_s0235 __asm__("_kImg4TagStr_vnum") = CFSTR("kImg4TagStr_v
 const CFStringRef stub_s0236 __asm__("_kImg4TagStr_vuid") = CFSTR("kImg4TagStr_vuid");
 const CFStringRef stub_s0237 __asm__("_kImg4TagStr_xsys") = CFSTR("kImg4TagStr_xsys");
 const CFStringRef stub_s0238 __asm__("_kImg4TagStr_xugs") = CFSTR("kImg4TagStr_xugs");
-// Swift data other than async function pointers: 64 zero bytes, so a reader of a small metadata header stays
-// inside the object. A real use of a Swift type still fails.
+// C tables, sizes and certificates: 64 zero bytes, so a size reads as 0. A client that expects a fixed length may
+// read past the end.
 unsigned char stub_z0000[64] __asm__("_DERImg4CompressionItemSpecs") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0001[64] __asm__("_DERImg4ItemSpecs") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0002[64] __asm__("_DERImg4ManifestItemSpecs") __attribute__((aligned(16))) = {0};

@@ -213,7 +213,7 @@ def main():
     assert j["zero_blobs"] == ["__ZGVZ1fvE1x", "__ZTI1A", "__ZZ1fvE1x"] and j["doubtful"] == ["__ZZ1fvE1y", "_kSynthFlag"], j
     assert "__ZN1A1fEv" in j["functions"] and "__ZZ1fvE1y" in j["functions"], j
     data = emit.generate(j)["src/private-frameworks/Synth/src/Data.c"]
-    assert "// C++ vtables" in data and "// Swift data" not in data, data
+    assert "// C++ vtables" in data and "// Swift data" not in data and "// C tables" not in data, data
     assert re.search(r'stub_z\d+\[64\] __asm__\("__ZTI1A"\)', data), data
     # probed C++ data is a blob, not a pointer, so that the guard rule cannot leave it at 8 bytes
     names = ["__ZGVZ1fvE1x", "__ZZ1fvE1x", "__ZZ1fvE1y"]
@@ -296,9 +296,14 @@ def main():
     for name in ("_DERAlgorithmIdItemSpecs", "_DERNumAlgorithmIdItemSpecs", "_SYNTH_ROOT_CA_CERTIFICATE",
                  "_SYNTH_ROOT_CA_CERTIFICATE_SIZE", "_SynthG1Rsa4kSha384IM4C", "_SynthG1Rsa4kSha384IM4C_len"):
         assert classify.classify(name, "Synth") == ("blob", False), name
-    for name in ("_DERDecodeItem", "_DERImg4DecodeCertificate", "_Img4DecodeSynthG1Rsa4kSha384IM4C", "_SynthCopyItemSpecs"):
+    for name in ("_SYNTH_ROOT_CA_CERTIFICATE_X1_SIZE", "_synth_pubkey_pad1"):
+        assert classify.classify(name, "Synth") == ("blob", False), name
+    for name in ("_BMSynthColumn", "_BMSynthIdentifier", "_IDSVCPropertySynth", "_SynthMachServiceName"):
+        assert classify.classify(name, "Synth") == ("ptr", False), name
+    for name in ("_BMSynthSQLColumn", "_BMSynthForStreamIdentifier", "_SynthGetIdentifier", "_DERDecodeItem", "_DERImg4DecodeCertificate", "_Img4DecodeSynthG1Rsa4kSha384IM4C", "_SynthCopyItemSpecs"):
         assert classify.classify(name, "Synth") == ("func", False), name
     assert classify.classify("_kImg4DecodeSynthG1Rsa4kSha384IM4C", "Synth") == ("string", True)
+    assert classify.classify("_kSynthMachServiceName", "Synth") == ("string", False)
     assert classify.classify("_SynthVersionString", "Synth") == ("vstr", False)
     assert classify.classify("_HIDVersionNumber", "HID") == ("vnum", False)
     assert classify.classify("_SWSystemWakeVersionString", "SystemWake") == ("vstr", False)
@@ -381,6 +386,8 @@ def main():
     j = tbd_ingest(kinds=tsv(rows), libs="Synth\t/x\tpartial:rows-not-run\t9\n")
     assert j["probe"]["state"] == "partial:rows-not-run" and j["pointers"] == ["_synthFunction"], j  # seen before the probe stopped
     assert j["probe"]["missing"] == [] and "_OBJC_CLASS_$_Lost" in j["probe"]["not_judged"], j  # a partial probe cannot tell that a name is missing
+    j = tbd_ingest(kinds=tsv([("Synth", "_synthWeak", "no-region", "", "", "")]), libs="Synth\t/x\tpartial:rows-not-run\t9\n")
+    assert j["probe"]["no_region"] == [], j
     j = tbd_ingest(kinds=tsv([]), libs="Synth\t/x\tpartial:rows-not-run\t9\n")
     assert j["functions"] == ["_synthFunction", "_synthWeak"] and j["probe"]["not_judged"] == [], j
     j = tbd_ingest(kinds=HEAD.replace("library\ttbd_name\tkind", "kind\ttbd_name\tlibrary")
