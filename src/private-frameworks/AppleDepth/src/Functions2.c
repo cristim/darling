@@ -163,3 +163,5 @@ DARLING_STUB_FUNCTION(stub_f0556, "__ZNK3jpc3JPC3runERKNS_12JpcInputDataEP47ADJa
 DARLING_STUB_FUNCTION(stub_f0557, "__ZNK3jpc6IFA_DB31getTelemetryNumOfUniqueTOFSpotsEv", "")
 DARLING_STUB_FUNCTION(stub_f0558, "__ZNK3jpc6IFA_DB35getTelemetryIRCamFOVCoveragePercentEv", "")
 DARLING_STUB_FUNCTION(stub_f0559, "__ZNK7Buckets13getBucketNameEf", "")
+DARLING_STUB_FUNCTION(stub_f0560, "__ZpLR11MatrixNxPtsILj1EdERK12SparseVector", "")
+DARLING_STUB_FUNCTION(stub_f0561, "_fmincon_spg", "")
