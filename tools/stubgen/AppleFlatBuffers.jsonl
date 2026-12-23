@@ -1,0 +1,11 @@
+{"stubgen": 1, "name": "AppleFlatBuffers", "install_name": "/System/Library/PrivateFrameworks/AppleFlatBuffers.framework/Versions/A/AppleFlatBuffers", "out_dir": "src/private-frameworks/AppleFlatBuffers", "register": {"file": "src/private-frameworks/CMakeLists.txt", "line": "darling_add_unit(pfw-AppleFlatBuffers AppleFlatBuffers)"}, "kind": "framework", "parent": null, "framework_version": "A", "current_version": "0", "compat_version": "0", "ld_directives_dropped": 0, "probe": {}}
+["f", "_AFBIsValidUTF8"]
+["f", "_AFBMisuseException"]
+["f", "_AFBUnicodeDecodeException"]
+["s", "_AFBErrorDomain"]
+["n", "_AppleFlatBuffersVersionNumber"]
+["v", "_AppleFlatBuffersVersionString"]
+["c", "AFBArray", "NSObject", []]
+["c", "AFBBufRef", "NSObject", []]
+["c", "AFBBufferBuilder", "NSObject", []]
+["c", "AFBDictionary", "NSObject", []]
