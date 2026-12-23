@@ -33,3 +33,39 @@ STUBGEN_CLASS_IMPL(RPLReplicatorControlClient)
 }
 @end
 STUBGEN_CLASS_IMPL(RPLReplicatorDevice)
+@interface _TtC18ReplicatorServices15MigrationServer : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC18ReplicatorServices15MigrationServer)
+@interface _TtC18ReplicatorServices18StateCaptureClient : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC18ReplicatorServices18StateCaptureClient)
+@interface _TtC18ReplicatorServices33ReplicatorControlClientObjcBridge : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC18ReplicatorServices33ReplicatorControlClientObjcBridge)
+@interface _TtC18ReplicatorServices36MigrationXPCServerResponseGetRecords : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC18ReplicatorServices36MigrationXPCServerResponseGetRecords)
+@interface _TtC18ReplicatorServices36ReplicationXPCServerParametersRecord : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC18ReplicatorServices36ReplicationXPCServerParametersRecord)
+@interface _TtC18ReplicatorServices38ReplicationXPCServerResponseGetRecords : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC18ReplicatorServices38ReplicationXPCServerResponseGetRecords)
+@interface _TtC18ReplicatorServices40ReplicationXPCServerParametersAddRecords : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC18ReplicatorServices40ReplicationXPCServerParametersAddRecords)
+@interface _TtC18ReplicatorServices41ReplicationXPCServerParametersRecordValue : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC18ReplicatorServices41ReplicationXPCServerParametersRecordValue)
+@interface _TtC18ReplicatorServices47ReplicationXPCServerParametersExtendedAttribute : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC18ReplicatorServices47ReplicationXPCServerParametersExtendedAttribute)
