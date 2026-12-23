@@ -484,6 +484,15 @@ static void test_hdr_alpha_input(void)
 		decompress(BC7, block_alpha[i], x, 1, 1, RGBA8, out, 0);
 		CHECK(abs(out[0] - 128) <= 2);
 	}
+
+	/* the background is clamped too: nothing of it is left outside [0, 1] to count as error */
+	const float background[3] = {2, -1, NAN}, clear[4] = {0, 0, 0, 0};
+	struct at_encoder e = make(at_texel_format_rgba16_float, STRAIGHT, BC7, OPAQUE);
+	uint8_t blk[16];
+	CHECK(ate_config_init(&e.cfg, at_texel_format_rgba16_float, STRAIGHT, BC7, OPAQUE, background));
+	ate_texel_pack(at_texel_format_rgba16_float, clear, 1, a);
+	float mse = compress(&e, a, 1, 1, blk, 0, 0);
+	CHECK(mse >= 0 && mse < 1e-4f);
 }
 
 /* ---- sRGB ---- */
