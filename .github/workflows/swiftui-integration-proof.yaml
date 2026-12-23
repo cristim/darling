@@ -74,7 +74,7 @@ jobs:
           swift build --build-tests
           log="$RUNNER_TEMP/pre-fix-tests.log"
           status=0
-          swift test --skip-build --filter OpenSwiftUITests.ToolbarLabeledContentStyleTests 2>&1 | tee "$log" || status=$?
+          swift test --skip-build --no-parallel --filter OpenSwiftUITests.ToolbarLabeledContentStyleTests 2>&1 | tee "$log" || status=$?
           echo "pre-fix exit=$status"
           if [ "$status" -eq 0 ]; then
             echo "::error::expected pre-fix tests to fail without ListStyle.swift fix"
@@ -90,11 +90,23 @@ jobs:
           swift build --build-tests
           log="$RUNNER_TEMP/post-fix-tests.log"
           status=0
-          swift test --skip-build --filter OpenSwiftUITests.ToolbarLabeledContentStyleTests 2>&1 | tee "$log" || status=$?
+          swift test --skip-build --no-parallel --filter OpenSwiftUITests.ToolbarLabeledContentStyleTests 2>&1 | tee "$log" || status=$?
           passed=$(grep -cE 'Test [A-Za-z0-9_]+\(.*\).* passed after' "$log" || true)
           echo "post-fix exit=$status passed=$passed"
           if [ "$passed" -lt 5 ]; then
             echo "::error::expected at least 5 passing tests, got $passed"
+            latest_ips=$(ls -t "$HOME/Library/Logs/DiagnosticReports"/swiftpm-testing-helper*.ips 2>/dev/null | head -n 1 || true)
+            if [ -n "$latest_ips" ]; then
+              echo "=== crash report: $latest_ips ==="
+              head -n 80 "$latest_ips"
+            fi
             exit 1
+          fi
+          if [ "$status" -ne 0 ]; then
+            latest_ips=$(ls -t "$HOME/Library/Logs/DiagnosticReports"/swiftpm-testing-helper*.ips 2>/dev/null | head -n 1 || true)
+            if [ -n "$latest_ips" ]; then
+              echo "=== crash report: $latest_ips ==="
+              head -n 80 "$latest_ips"
+            fi
           fi
           exit "$status"
