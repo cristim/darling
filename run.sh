@@ -1,19 +1,6 @@
 #!/bin/bash
-# vmmap from the outside, on a small program of ours; textutil with an unknown option
-sw_vers -productVersion; uname -m
-cat > v.c <<'C'
-#include <stdio.h>
-#include <stdlib.h>
-#include <unistd.h>
-#include <sys/mman.h>
-#include <fcntl.h>
-int main(void) { void *a = mmap(0, 65536, 3, MAP_ANON|MAP_PRIVATE, -1, 0); *(int*)a = 1; int f = open("v.c", O_RDONLY); void *b = mmap(0, 100, 1, MAP_PRIVATE, f, 0); void *c = mmap(0, 32768, 0, MAP_ANON|MAP_PRIVATE, -1, 0); void *d = mmap(0, 32768, 3, MAP_ANON|MAP_SHARED, -1, 0);
-void *e = mmap(0, 16384, 5, MAP_ANON|MAP_PRIVATE, -1, 0); printf("anon %p file %p none %p shared %p rx %p malloc %p main %p stack %p\n", a, b, c, d, e, malloc(99), main, &a); fflush(stdout); sleep(600); }
-C
-clang -w v.c -o v; ./v > addr & sleep 2; p=$!; cat addr
-r() { echo "\$ vmmap $*"; "${S[@]}" vmmap "$@" > o 2> e; echo "exit $?"; head -${N:-12} o | cut -c1-200; [ -s e ] && { echo err:; head -5 e | cut -c1-200; }; }
-S=(); N=4; r; r 999999; r -bogus $p; r nosuchname; S=(); N=400; r $p
-S=(sudo); N=30; r $p; N=60; r -interleaved $p -wide; N=25; r -wide $p; r -summary $p; r -v $p; r v
-N=400; r -interleaved $p | grep -E "$(tr ' ' '\n' < addr | grep 0x | sed 's/^0x//; s/....$//' | sort -u | paste -sd'|' -)"
-echo "== textutil"; printf 'x\n' > a.txt; textutil -convert txt -bogus -stdout a.txt; echo "exit $?"; textutil -bogus -convert txt -stdout a.txt; echo "exit $?"; textutil -convert txt -title; echo "exit $?"
-kill $p; exit 0
+sw_vers -productVersion; clang -w -fno-objc-arc probes/rtf.m -o t -framework AppKit -framework Foundation 2> e || { echo NOT COMPILED; grep -oE 'rtf\.m:[0-9]+:[0-9]+: error' e; }
+time perl -e 'alarm shift; exec @ARGV' 300 ./t | cat -v; echo "exit ${PIPESTATUS[0]}"
+echo '##### textutil test'; bash probes/textutil.sh
+printf 'x\n' > a.txt; for a in "-convert txt -bogus -stdout a.txt" "-bogus -convert txt -stdout a.txt" "-convert txt -title" "-convert txt -font Nosuchfont -stdout a.txt" "-convert rtf -font Nosuchfont -stdout a.txt" "-convert txt -encoding 437 -stdout a.txt" "-convert txt -encoding 4abc -stdout a.txt" "-info a.txt -output"; do echo "\$ $a"; textutil $a 2>&1 | head -4; echo "exit ${PIPESTATUS[0]}"; done
+cp test2.rtfd . 2>/dev/null; textutil -convert rtfd -output r.rtfd a.txt; ln -s r.rtfd l.rtfd; ln -s a.txt l.txt; for f in l.rtfd l.txt; do echo "\$ $f"; textutil -convert txt -stdout $f; echo "exit $?"; done; textutil -convert rtfd -output no/x.rtfd a.txt; echo "exit $?"; : > empty.txt; textutil -info empty.txt; textutil -convert txt -stdout empty.txt; echo "exit $?"
