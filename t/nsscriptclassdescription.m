@@ -103,18 +103,28 @@ static void testRejections(void)
     NSArray *cases = [NSArray arrayWithObjects:
         [NSArray arrayWithObject:@"AppleEventCode"],
         [NSArray arrayWithObjects:@"AppleEventCode", number, nil],
+#ifdef DARLING
+        // macOS 26.7.3 logs a complaint about these codes and returns an object; Darling answers nil.
         [NSArray arrayWithObjects:@"AppleEventCode", @"abc", nil],
         [NSArray arrayWithObjects:@"AppleEventCode", @"abcde", nil],
         [NSArray arrayWithObjects:@"AppleEventCode", @"abc\u4e00", nil],
+#endif
         [NSArray arrayWithObjects:@"Superclass", number, nil],
+#ifdef DARLING
+        // The same for this one.
         [NSArray arrayWithObjects:@"DefaultSubcontainerAttribute", number, nil],
+#endif
         [NSArray arrayWithObjects:@"Attributes", @"text", nil],
         [NSArray arrayWithObjects:@"ToOneRelationships", @"text", nil],
         [NSArray arrayWithObjects:@"ToManyRelationships", @"text", nil],
         [NSArray arrayWithObjects:@"SupportedCommands", @"text", nil],
+#ifdef DARLING
+        // macOS raises for an entry that is not a dictionary.
         [NSArray arrayWithObjects:@"Attributes", badEntry, nil],
         [NSArray arrayWithObjects:@"ToOneRelationships", badEntry, nil],
-        [NSArray arrayWithObjects:@"ToManyRelationships", badEntry, nil], nil];
+        [NSArray arrayWithObjects:@"ToManyRelationships", badEntry, nil],
+#endif
+        nil];
     for (NSArray *c in cases) {
         id value = [c count] > 1 ? [c objectAtIndex:1] : nil;
         CHECK(describe(@"CDRejected", @"CDBad", declarationWith([c objectAtIndex:0], value)) == nil,
@@ -143,9 +153,14 @@ static void testSuperclass(void)
     // The same name in two suites.
     NSScriptClassDescription *x = subclassOf(@"CDX", @"CDThing", nil);
     NSScriptClassDescription *y = subclassOf(@"CDY", @"CDThing", nil);
+#ifdef DARLING
+    // Darling's own choice, not measured on macOS.
     CHECK([subclassOf(@"CDX", @"CDNear", @"CDThing") superclassDescription] == x, @"own suite first");
     CHECK([subclassOf(@"CDZ", @"CDFar", @"CDThing") superclassDescription] == y, @"else the latest of any suite");
+#endif
     CHECK([subclassOf(@"CDY", @"CDQualified", @"CDX.CDThing") superclassDescription] == x, @"Suite.Class");
+#ifdef DARLING
+    // Darling's own choices, not measured on macOS.
     CHECK([subclassOf(@"CDX", @"CDMissing", @"CDNone.CDThing") superclassDescription] == nil,
           @"a qualified name is looked up in that suite only");
     CHECK([subclassOf(@"CDW", @"CDThing", @"CDThing") superclassDescription] == y,
@@ -157,6 +172,7 @@ static void testSuperclass(void)
     CHECK([first superclassDescription] == nil && [second superclassDescription] == nil, @"a two class cycle");
     CHECK([subclassOf(@"CDApp", @"CDBelowCycle", @"CDCycleA") superclassDescription] == first,
           @"a class below a cycle keeps its superclass");
+#endif
 }
 
 static void testOwnEntries(void)
@@ -167,7 +183,9 @@ static void testOwnEntries(void)
           @"defaultSubcontainerAttributeKey is not inherited");
     CHECK([base matchesAppleEventCode:'abcd'], @"matches its own code");
     CHECK(![base matchesAppleEventCode:'abce'], @"does not match another code");
+#ifdef DARLING
     CHECK(![base matchesAppleEventCode:0], @"code 0 matches nothing");
+#endif
 }
 
 static void testClassDescriptionForClass(void)
@@ -185,10 +203,13 @@ static void testClassDescriptionForClass(void)
           @"the first scriptable superclass");
     CHECK([NSScriptClassDescription classDescriptionForClass:[NSValue class]] == nil, @"no scriptable class");
 
+#ifdef DARLING
+    // Darling's own choice, not measured on macOS.
     [NSClassDescription registerClassDescription:base forClass:[CDBase class]];
     [NSClassDescription registerClassDescription:[[[NSClassDescription alloc] init] autorelease] forClass:[CDPlain class]];
     CHECK([NSScriptClassDescription classDescriptionForClass:[CDPlain class]] == base,
           @"a description that is not a script class description is passed over");
+#endif
 }
 
 static NSDictionary *property(NSString *type, NSString *code)
@@ -229,21 +250,27 @@ static void testTypedLookups(void)
     CHECK([base appleEventCodeForKey:@"one"] == 'cdOn' && [base appleEventCodeForKey:@"many"] == 'cdMa', @"codes");
     CHECK([[base keyWithAppleEventCode:'cdFl'] isEqual:@"flag"], @"the key of an attribute");
     CHECK([[base keyWithAppleEventCode:'cdMa'] isEqual:@"many"], @"the key of a to-many relationship");
+#ifdef DARLING
     CHECK([[base keyWithAppleEventCode:'cdSm'] isEqual:@"alpha"], @"one code: attributes first, keys in order");
+#endif
     CHECK([base typeForKey:@"none"] == nil && [base appleEventCodeForKey:@"none"] == 0, @"unknown key");
     CHECK([base keyWithAppleEventCode:'cdXX'] == nil, @"unknown code");
+#ifdef DARLING
     CHECK([base classDescriptionForKey:@"one"] == part, @"own suite first, without what follows <");
+#endif
     CHECK([base classDescriptionForKey:@"qualified"] == otherPart, @"Suite.Class");
     CHECK([base classDescriptionForKey:@"again"] == base, @"a key may have the class's own type");
     CHECK([base classDescriptionForKey:@"unknown"] == nil && [base classDescriptionForKey:@"none"] == nil,
           @"no class description");
 
+#ifdef DARLING
     NSScriptClassDescription *twice = withProperties(@"CDP", @"CDTwice", nil,
         [NSDictionary dictionaryWithObject:property(@"NSString", @"cdAt") forKey:@"both"], nil,
         [NSDictionary dictionaryWithObject:property(@"CDPart", @"cdTm") forKey:@"both"]);
     CHECK([[twice typeForKey:@"both"] isEqual:@"NSString"] && [twice appleEventCodeForKey:@"both"] == 'cdAt',
           @"a key in two sections counts as the attribute");
     CHECK([twice keyWithAppleEventCode:'cdTm'] == nil, @"the other entry's code is not found");
+#endif
 
     NSScriptClassDescription *sub = withProperties(@"CDQ", @"CDSubHolder", @"CDP.CDHolder",
         [NSDictionary dictionaryWithObject:property(@"NSDate", @"cdNw") forKey:@"hidden"], nil, nil);
@@ -252,11 +279,15 @@ static void testTypedLookups(void)
     CHECK([[sub typeForKey:@"hidden"] isEqual:@"NSDate"] && [sub appleEventCodeForKey:@"hidden"] == 'cdNw',
           @"a subclass entry hides the inherited one");
     CHECK([sub keyWithAppleEventCode:'cdOv'] == nil, @"the hidden code is gone");
+#ifdef DARLING
     CHECK([sub classDescriptionForKey:@"one"] == part, @"an inherited type is read in the declaring suite");
+#endif
 }
 
 static void testParsing(void)
 {
+#ifdef DARLING
+    // Wrong types and Darling's own choices, not measured on macOS.
     NSMutableString *type = [NSMutableString stringWithString:@"NSString"];
     NSMutableDictionary *entry = [NSMutableDictionary dictionaryWithObjectsAndKeys:type, @"Type", @"cdKp", @"AppleEventCode", nil];
     NSMutableDictionary *attributes = [NSMutableDictionary dictionaryWithObjectsAndKeys:entry, @"kept",
@@ -277,6 +308,7 @@ static void testParsing(void)
     CHECK([[d typeForKey:@"kept"] isEqual:@"NSString"] && [d appleEventCodeForKey:@"kept"] == 'cdKp',
           @"later changes of the entry have no effect");
     CHECK([d typeForKey:@"added"] == nil, @"nor do later entries");
+#endif
 }
 
 static NSDictionary *flagged(NSString *flag, id value)
@@ -288,6 +320,8 @@ static NSDictionary *flagged(NSString *flag, id value)
 
 static void testPredicates(void)
 {
+#ifdef DARLING
+    // Darling's own choices, not measured on macOS.
     NSDictionary *plain = property(@"NSString", @"cdPl");
     NSScriptClassDescription *base = withProperties(@"CDR", @"CDKeys", nil,
         [NSDictionary dictionaryWithObjectsAndKeys:plain, @"open", flagged(@"ReadOnly", @"YES"), @"locked",
@@ -335,6 +369,7 @@ static void testPredicates(void)
     CHECK(([[NSSet setWithArray:[sub toManyRelationshipKeys]]
               isEqual:[NSSet setWithObjects:@"many", @"anywhere", @"fixed", @"one", nil]]), @"to-many keys");
     CHECK([[base toOneRelationshipKeys] isEqual:[NSArray arrayWithObject:@"one"]], @"to-one keys");
+#endif
 }
 
 int main(void)

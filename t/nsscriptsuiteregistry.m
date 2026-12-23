@@ -4,6 +4,7 @@
 // Not tested: two threads registering one class at once, which cannot be made to interleave from outside.
 #import <Foundation/Foundation.h>
 #include <mach-o/dyld.h>
+#include <objc/runtime.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -204,11 +205,15 @@ static void testLoadSuite(void)
     NSScriptSuiteRegistry *shared = [NSScriptSuiteRegistry sharedScriptSuiteRegistry];
     NSScriptSuiteRegistry *own = [[[NSScriptSuiteRegistry alloc] init] autorelease];
     NSBundle *bundle = [NSBundle bundleForClass:[NSString class]];
-    NSDictionary *classes = [NSDictionary dictionaryWithObjectsAndKeys:
-        classEntry(@"srAp", @"SRNoSuite.AbstractThing"), @"SRApplication", classEntry(@"srDc", nil), @"SRDocument",
-        @"text", @"SRBroken", nil];
-    NSDictionary *synonyms = [NSDictionary dictionaryWithObjectsAndKeys:@"SRDocument", @"srSy", @"SRNowhere", @"srSz",
-        @"SRApplication", @"bad", [NSNumber numberWithInt:1], @"srSn", nil];
+    NSMutableDictionary *classes = [NSMutableDictionary dictionaryWithObjectsAndKeys:
+        classEntry(@"srAp", @"SRNoSuite.AbstractThing"), @"SRApplication", classEntry(@"srDc", nil), @"SRDocument", nil];
+    NSMutableDictionary *synonyms = [NSMutableDictionary dictionaryWithObject:@"SRDocument" forKey:@"srSy"];
+#ifdef DARLING
+    // macOS raises for values of the wrong type; Darling skips them.
+    [classes setObject:@"text" forKey:@"SRBroken"];
+    [synonyms addEntriesFromDictionary:[NSDictionary dictionaryWithObjectsAndKeys:@"SRNowhere", @"srSz",
+        @"SRApplication", @"bad", [NSNumber numberWithInt:1], @"srSn", nil]];
+#endif
     NSMutableDictionary *declaration = [NSMutableDictionary dictionaryWithDictionary:
         suite(@"Name", @"SRText", @"srTx", @"Classes", classes)];
     [declaration setObject:synonyms forKey:@"Synonyms"];
@@ -221,18 +226,25 @@ static void testLoadSuite(void)
     CHECK([own appleEventCodeForSuite:@"SRMissing"] == 0 && [own bundleForSuite:@"SRMissing"] == nil, @"no such suite");
     NSDictionary *loaded = [own classDescriptionsInSuite:@"SRText"];
     CHECK([loaded count] == 2, @"a bad class entry is skipped, the others are loaded");
+#ifdef DARLING
+    // Darling's own choice, not measured on macOS.
     CHECK([[shared classDescriptionsInSuite:@"SRText"] count] == 2, @"loading also registers with the shared registry");
+#endif
     NSScriptClassDescription *document = [loaded objectForKey:@"SRDocument"];
     CHECK([document matchesAppleEventCode:'srSy'] && [document matchesAppleEventCode:'srDc'], @"synonym and own code");
+#ifdef DARLING
     CHECK(![document matchesAppleEventCode:'srSz'] && ![document matchesAppleEventCode:'srSn'], @"unusable synonyms");
     CHECK([own classDescriptionWithAppleEventCode:'srSy'] == nil, @"lookup by code does not use synonyms");
     CHECK([[[[SRCoded alloc] init] autorelease] matchesAppleEventCode:'srOv'], @"a subclass matches its own code");
+#endif
 
     [own loadSuiteWithDictionary:suite(@"name", @"SRSecond", @"srTx", nil, nil) fromBundle:nil];
     CHECK([own appleEventCodeForSuite:@"SRSecond"] == 'srTx' && [own bundleForSuite:@"SRSecond"] == nil,
           @"a name under \"name\", no bundle");
     CHECK([[own classDescriptionsInSuite:@"SRSecond"] count] == 0 && [[own suiteNames] containsObject:@"SRSecond"],
           @"a suite without classes");
+#ifdef DARLING
+    // The rest is wrong types and Darling's own choices, not measured on macOS.
     CHECK([[own suiteForAppleEventCode:'srTx'] isEqual:@"SRText"], @"two suites with one code: the first");
 
     NSDictionary *more = [NSDictionary dictionaryWithObject:classEntry(@"srWn", nil) forKey:@"SRWindow"];
@@ -243,10 +255,8 @@ static void testLoadSuite(void)
 
     NSArray *before = [own suiteNames];
     NSNumber *number = [NSNumber numberWithInt:1];
-#ifdef DARLING
     [own loadSuiteWithDictionary:nil fromBundle:nil];
     [own loadSuiteWithDictionary:(NSDictionary *)@"text" fromBundle:bundle];
-#endif
     [own loadSuiteWithDictionary:suite(@"Name", nil, @"srNo", nil, nil) fromBundle:nil];
     [own loadSuiteWithDictionary:suite(@"Name", number, @"srNo", nil, nil) fromBundle:nil];
     [own loadSuiteWithDictionary:suite(@"Name", @"SRNoCode", nil, nil, nil) fromBundle:nil];
@@ -256,6 +266,7 @@ static void testLoadSuite(void)
     [own loadSuiteWithDictionary:suite(@"Name", @"SRBadSynonyms", @"srBs", @"Synonyms", [NSArray array]) fromBundle:nil];
     CHECK([own appleEventCodeForSuite:@"SRBadClasses"] == 'srBc' && [own appleEventCodeForSuite:@"SRBadSynonyms"] == 'srBs',
           @"wrongly typed classes or synonyms leave the suite");
+#endif
 }
 
 // Loading a suite makes its classes findable by class. Not measured on macOS.
@@ -268,11 +279,27 @@ static void testLoadedClassLookup(void)
     NSScriptClassDescription *loaded = [[own classDescriptionsInSuite:@"SRLoadedSuite"] objectForKey:@"SRLoaded"];
     CHECK(loaded != nil && [NSScriptClassDescription classDescriptionForClass:[SRLoaded class]] == loaded
           && [NSClassDescription classDescriptionForClass:[SRLoaded class]] == loaded, @"a loaded class is found by class");
+
+    classes = [NSDictionary dictionaryWithObject:classEntry(@"srLa", nil) forKey:@"SRLate"];
+    [own loadSuiteWithDictionary:suite(@"Name", @"SRLateSuite", @"srLt", @"Classes", classes) fromBundle:nil];
+    NSScriptClassDescription *late = [[own classDescriptionsInSuite:@"SRLateSuite"] objectForKey:@"SRLate"];
+    Class lateClass = objc_allocateClassPair([NSObject class], "SRLate", 0);
+    objc_registerClassPair(lateClass);
+    CHECK(late != nil && [NSScriptClassDescription classDescriptionForClass:lateClass] == late,
+          @"a class that appears after its suite was loaded");
+    NSScriptSuiteRegistry *shared = [[NSScriptSuiteRegistry sharedScriptSuiteRegistry] retain];
+    [NSScriptSuiteRegistry setSharedScriptSuiteRegistry:own];
+    CHECK([NSScriptClassDescription classDescriptionForClass:lateClass] == late,
+          @"and with the loading registry as the shared one");
+    [NSScriptSuiteRegistry setSharedScriptSuiteRegistry:shared];
+    [shared release];
 #endif
 }
 
 static void testSetShared(void)
 {
+#ifdef DARLING
+    // Darling's own reference counting, not measured on macOS.
     NSScriptSuiteRegistry *original = [[NSScriptSuiteRegistry sharedScriptSuiteRegistry] retain];
     SRRegistry *replacement = [[SRRegistry alloc] init];
     [NSScriptSuiteRegistry setSharedScriptSuiteRegistry:replacement];
@@ -283,6 +310,7 @@ static void testSetShared(void)
     [NSScriptSuiteRegistry setSharedScriptSuiteRegistry:original];
     CHECK(deallocatedRegistries == 1, @"the replaced registry is released");
     [original release];
+#endif
 }
 
 // Makes X.bundle or X.app under the directory, with an Info.plist and the given files in Resources.
@@ -301,16 +329,19 @@ static NSString *makeBundle(NSString *directory, NSString *name, NSDictionary *i
 static void testLoadSuitesFromBundle(NSString *directory)
 {
     NSDictionary *classes = [NSDictionary dictionaryWithObject:classEntry(@"srFi", nil) forKey:@"SRFiled"];
-    NSDictionary *files = [NSDictionary dictionaryWithObjectsAndKeys:
+    NSMutableDictionary *files = [NSMutableDictionary dictionaryWithObjectsAndKeys:
         suite(@"Name", @"SRFile", @"srFl", @"Classes", classes), @"Good.scriptSuite",
-        [NSArray arrayWithObject:@"x"], @"List.scriptSuite",
-        [@"{ not a property list" dataUsingEncoding:NSUTF8StringEncoding], @"Garbage.scriptSuite",
         suite(@"Name", @"SRNotASuiteFile", @"srNs", nil, nil), @"Other.plist",
         suite(@"Name", @"SRFile", @"srFl", @"Classes",
               [NSDictionary dictionaryWithObject:classEntry(@"srO2", nil) forKey:@"SRTwice"]), @"Order2.scriptSuite",
         suite(@"Name", @"SRFile", @"srFl", @"Classes",
               [NSDictionary dictionaryWithObject:classEntry(@"srO1", nil) forKey:@"SRTwice"]), @"Order1.scriptSuite",
         nil];
+#ifdef DARLING
+    // Files that hold no suite dictionary.
+    [files setObject:[NSArray arrayWithObject:@"x"] forKey:@"List.scriptSuite"];
+    [files setObject:[@"{ not a property list" dataUsingEncoding:NSUTF8StringEncoding] forKey:@"Garbage.scriptSuite"];
+#endif
     NSBundle *bundle = [NSBundle bundleWithPath:makeBundle(directory, @"Suites.bundle",
         [NSDictionary dictionaryWithObject:@"test.scriptsuites" forKey:@"CFBundleIdentifier"], files)];
     NSScriptSuiteRegistry *own = [[[NSScriptSuiteRegistry alloc] init] autorelease];
@@ -320,9 +351,11 @@ static void testLoadSuitesFromBundle(NSString *directory)
 #endif
     CHECK([own bundleForSuite:@"SRFile"] == bundle, @"with its bundle");
     CHECK([[own classDescriptionsInSuite:@"SRFile"] objectForKey:@"SRFiled"] != nil, @"and its classes");
-    // Can pass by luck: the directory may list the two files in this order anyway.
+#ifdef DARLING
+    // Darling's own order. Can pass by luck: the directory may list the two files in this order anyway.
     CHECK([[[own classDescriptionsInSuite:@"SRFile"] objectForKey:@"SRTwice"] appleEventCode] == 'srO2',
           @"files are loaded in path order");
+#endif
 }
 
 // The copy of this tool in the temporary application: 40 if the suite was loaded on the first use of the shared
@@ -418,6 +451,8 @@ static void testBundles(void)
 
     @try {
         testLoadSuitesFromBundle(directory);
+#ifdef DARLING
+        // When suites are loaded by themselves is Darling's own choice, not measured on macOS.
         NSDictionary *other = [NSDictionary dictionaryWithObject:classEntry(@"srOt", nil) forKey:@"SRModel"];
         makeBundle(directory, @"Other.bundle",
             [NSDictionary dictionaryWithObject:@"test.other" forKey:@"CFBundleIdentifier"],
@@ -428,6 +463,7 @@ static void testBundles(void)
         testAutomaticLoading(directory, executable, @"Plain.app", [NSDictionary dictionary], 41);
         testAutomaticLoading(directory, executable, @"Sdef.app", [NSDictionary dictionaryWithObjectsAndKeys:
             [NSNumber numberWithBool:YES], @"NSAppleScriptEnabled", @"A.sdef", @"OSAScriptingDefinition", nil], 41);
+#endif
     } @finally {
         // Only the directory made above.
         [[NSFileManager defaultManager] removeItemAtPath:directory error:NULL];
@@ -436,11 +472,14 @@ static void testBundles(void)
 
 static void testRootClass(void)
 {
+#ifdef DARLING
+    // Darling's own safety rule, not for macOS.
     NSScriptSuiteRegistry *shared = [NSScriptSuiteRegistry sharedScriptSuiteRegistry];
     NSDictionary *classes = [NSDictionary dictionaryWithObject:classEntry(@"srBr", nil) forKey:@"SRBare"];
     [shared loadSuiteWithDictionary:suite(@"Name", @"SRBareSuite", @"srBS", @"Classes", classes) fromBundle:nil];
     CHECK([[shared classDescriptionsInSuite:@"SRBareSuite"] objectForKey:@"SRBare"] != nil,
           @"a root class without -hash is kept out of NSClassDescription");
+#endif
 }
 
 int main(int argc, char **argv)
