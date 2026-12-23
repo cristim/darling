@@ -5,6 +5,9 @@
 #include <CoreFoundation/CoreFoundation.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
+void *stub_p0000 __asm__("_GSDocumentVersionsNameSpace") = NULL;
+void *stub_p0001 __asm__("_GSFileProviderConflictsNameSpace") = NULL;
+void *stub_p0002 __asm__("_GSUbiquitousConflictsNameSpace") = NULL;
 const CFStringRef stub_s0000 __asm__("_GSAdditionCreationConflictResolvedKey") = CFSTR("GSAdditionCreationConflictResolvedKey");
 const CFStringRef stub_s0001 __asm__("_GSAdditionCreationDisplayNameKey") = CFSTR("GSAdditionCreationDisplayNameKey");
 const CFStringRef stub_s0002 __asm__("_GSAdditionCreationKeepFileIDKey") = CFSTR("GSAdditionCreationKeepFileIDKey");
