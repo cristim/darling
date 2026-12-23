@@ -1,0 +1,87 @@
+/*
+ This file is part of Darling.
+
+ Copyright (C) 2026 Darling Developers
+
+ Darling is free software: you can redistribute it and/or modify
+ it under the terms of the GNU General Public License as published by
+ the Free Software Foundation, either version 3 of the License, or
+ (at your option) any later version.
+
+ Darling is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+
+ You should have received a copy of the GNU General Public License
+ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
+*/
+
+// The other forms of the FFT, all made from the in-place 1D ones so that they give the same results.
+#include <vDSP/vDSP.h>
+
+// Both setup structures begin with their log2n. Checked before anything is written.
+static int allows(const void* setup, vDSP_Length log2n)
+{
+	return setup && log2n <= *(const vDSP_Length*) setup;
+}
+
+// The temporary buffers go unused: the in-place transforms need no memory from the caller.
+#define DEFINE_FFT_COPIES(S, SPLIT, SETUP) \
+static void copy##S(const SPLIT* a, vDSP_Stride ia, const SPLIT* c, vDSP_Stride ic, vDSP_Length n) \
+{ \
+	for (vDSP_Length i = 0; i < n; i++) \
+	{ \
+		c->realp[(vDSP_Stride) i * ic] = a->realp[(vDSP_Stride) i * ia]; \
+		c->imagp[(vDSP_Stride) i * ic] = a->imagp[(vDSP_Stride) i * ia]; \
+	} \
+} \
+\
+void vDSP_fft_zop##S(SETUP setup, const SPLIT* a, vDSP_Stride ia, const SPLIT* c, vDSP_Stride ic, \
+                     vDSP_Length log2n, FFTDirection direction) \
+{ \
+	if (!a || !c || !allows(setup, log2n)) \
+		return; \
+	copy##S(a, ia, c, ic, (vDSP_Length) 1 << log2n); \
+	vDSP_fft_zip##S(setup, c, ic, log2n, direction); \
+} \
+\
+void vDSP_fft_zrop##S(SETUP setup, const SPLIT* a, vDSP_Stride ia, const SPLIT* c, vDSP_Stride ic, \
+                      vDSP_Length log2n, FFTDirection direction) \
+{ \
+	if (!a || !c || log2n == 0 || !allows(setup, log2n)) \
+		return; \
+	copy##S(a, ia, c, ic, (vDSP_Length) 1 << (log2n - 1)); \
+	vDSP_fft_zrip##S(setup, c, ic, log2n, direction); \
+} \
+\
+void vDSP_fft_zipt##S(SETUP setup, const SPLIT* c, vDSP_Stride ic, const SPLIT* buffer, \
+                      vDSP_Length log2n, FFTDirection direction) \
+{ \
+	(void) buffer; \
+	vDSP_fft_zip##S(setup, c, ic, log2n, direction); \
+} \
+\
+void vDSP_fft_zript##S(SETUP setup, const SPLIT* c, vDSP_Stride ic, const SPLIT* buffer, \
+                       vDSP_Length log2n, FFTDirection direction) \
+{ \
+	(void) buffer; \
+	vDSP_fft_zrip##S(setup, c, ic, log2n, direction); \
+} \
+\
+void vDSP_fft_zopt##S(SETUP setup, const SPLIT* a, vDSP_Stride ia, const SPLIT* c, vDSP_Stride ic, \
+                      const SPLIT* buffer, vDSP_Length log2n, FFTDirection direction) \
+{ \
+	(void) buffer; \
+	vDSP_fft_zop##S(setup, a, ia, c, ic, log2n, direction); \
+} \
+\
+void vDSP_fft_zropt##S(SETUP setup, const SPLIT* a, vDSP_Stride ia, const SPLIT* c, vDSP_Stride ic, \
+                       const SPLIT* buffer, vDSP_Length log2n, FFTDirection direction) \
+{ \
+	(void) buffer; \
+	vDSP_fft_zrop##S(setup, a, ia, c, ic, log2n, direction); \
+}
+
+DEFINE_FFT_COPIES(, DSPSplitComplex, FFTSetup)
+DEFINE_FFT_COPIES(D, DSPDoubleSplitComplex, FFTSetupD)
