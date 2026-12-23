@@ -19,7 +19,7 @@
 #endif
 
 /* No constructors, malloc or stdio: a stub can be hit from any thread, before main and after fork. Only with the log on,
- * a stub's first hit takes the loader's lock, to keep its image loaded for the exit dump.
+ * a stub's first hit takes the loader's lock and resets dlerror(), to keep its image loaded for the exit dump.
  * Accepted limits: a first hit inside a signal or atexit handler may miss the exit dump. Races that cost one line or one duplicate row, no spinning: a line is
  * dropped while another thread has the log OPENING (a fork then leaves the child off), and two threads claiming
  * ObjC slots for one key at once leave a duplicate row. A stderr pipe without a reader raises SIGPIPE, as it does for
@@ -186,9 +186,9 @@ static int mode(void)
 }
 
 /* A zero result can pass for success, so the first call of each stub says on stderr that nothing was done. */
-static void put_notice(line_t *l)
+static void put_notice(line_t *l, const char *result)
 {
-	put_s(l, " is a placeholder, returning 0\n", 31);
+	put_s(l, " is a placeholder, returning ", 29); put_s(l, result, 24); put_s(l, "\n", 1);
 	(void)!write(2, l->b, l->n);
 }
 
@@ -213,7 +213,7 @@ static void hit(darling_stub_t *stub, const void *caller, const long *gpr, const
 	if (n == 1) {
 		l.n = 0;
 		put_s(&l, "darling-stubs: ", 15); put_s(&l, stub->label, 300);
-		put_notice(&l);
+		put_notice(&l, stub->argspec[0] == 'M' ? "placeholder metadata" : "0");
 	}
 	if (m != MODE_LOG)
 		return;
@@ -283,7 +283,7 @@ static void objc_hit(const char *class_name, const char *selector, const void *r
 		l.n = 0;
 		put_s(&l, is_meta ? "darling-stubs: +[" : "darling-stubs: -[", 17); put_s(&l, class_name, 160);
 		put_s(&l, " ", 1); put_s(&l, selector, 160); put_s(&l, "]", 1);
-		put_notice(&l);
+		put_notice(&l, "0");
 	}
 	if (!slot && n == 1) {
 		static const char full[] = "darling-stubs: too many different placeholder messages, the next ones are not named\n";
