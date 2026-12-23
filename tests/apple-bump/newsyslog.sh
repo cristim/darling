@@ -7,6 +7,7 @@ fail() { echo "RESULT FAIL $*"; exit 1; }
 pass() { echo "RESULT PASS $*"; exit 0; }
 skip() { echo "RESULT SKIP $*"; exit 77; }
 need() { local f; for f; do [ -x "$f" ] || skip "no $f in the guest"; done; }
+W=$(mktemp -d /tmp/applebump.XXXXXX) && cd "$W" || fail "no work directory"
 need /usr/sbin/newsyslog
 f=0; while [ $f -lt 400 ]; do echo "line $f of a log that is large enough to be rotated"; f=$((f + 1)); done > big.log
 echo small > small.log
