@@ -1,4 +1,5 @@
 #!/bin/bash
 sw_vers
 cd probes
-for t in uttype cold cnew; do echo "##### $t"; swiftc $t.swift -o ../$t.bin 2>/dev/null || echo NOT COMPILED; ../$t.bin 2>/dev/null; echo "exit $?"; done
+clang -O1 -w wait.c -o ../wait.bin 2>/dev/null || echo NOT COMPILED
+../wait.bin 2>&1; echo "exit $?"
