@@ -343,6 +343,253 @@ static void test_one_texel_and_channels(void)
 	}
 }
 
+/* ---- BC1 alpha ---- */
+
+static void test_bc1_cutout(void)
+{
+	uint8_t image[8][8][4], out[8][8][4], blocks[4 * 8];
+
+	for (int ba = 0; ba < 3; ba++) {
+		if (ba == OPAQUE)
+			continue;
+		for (int y = 0; y < 8; y++)
+			for (int x = 0; x < 8; x++) {
+				int clear = (x * 3 + y * 5) % 7 < 3 || (x >= 4 && y >= 4); /* one whole block */
+				uint8_t *p = image[y][x];
+				p[0] = x < 4 ? 250 : 10;
+				p[1] = x < 4 ? 10 : 250;
+				p[2] = (uint8_t)((y < 4 ? 10 : 160) + (y & 1) * 90); /* two colours a block */
+				if (clear) /* must not pull the end points */
+					memset(p, 255, 3);
+				/* half alpha is the limit: 127 is out, 128 is in */
+				p[3] = clear ? (x & 1 ? 127 : 0) : (y & 1 ? 128 : 255);
+			}
+		struct at_encoder e = make(RGBA8, STRAIGHT, BC1, ba);
+		CHECK(compress(&e, image, 8, 8, blocks, 0, 0) >= 0);
+		decompress(BC1, ba, blocks, 8, 8, RGBA8, out, 0);
+		for (int y = 0; y < 8; y++)
+			for (int x = 0; x < 8; x++) {
+				const uint8_t *p = image[y][x], *q = out[y][x];
+				CHECK_EQ(q[3], p[3] < 128 ? 0 : 255);
+				/* premultiplied input carries the colour times alpha */
+				for (int c = 0; c < 3 && p[3] >= 128; c++) {
+					int want = ba == STRAIGHT ? p[c] : p[c] * p[3] / 255;
+					CHECK(abs(q[c] - want) <= 9);
+				}
+			}
+	}
+
+	/* three colours of one ramp: the two ends and their mean, all exact in 565 */
+	uint8_t ramp[4][4][4], got[4][4][4];
+	for (int y = 0; y < 4; y++)
+		for (int x = 0; x < 4; x++) {
+			uint8_t v = x == 0 ? 0 : x == 1 ? 255 : 128;
+			memcpy(ramp[y][x], (uint8_t[4]){v, v, v, x == 3 ? 0 : 255}, 4);
+		}
+	struct at_encoder e = make(RGBA8, STRAIGHT, BC1, STRAIGHT);
+	compress(&e, ramp, 4, 4, blocks, 0, 0);
+	decompress(BC1, STRAIGHT, blocks, 4, 4, RGBA8, got, 0);
+	for (int y = 0; y < 4; y++) {
+		CHECK(got[y][0][0] == 0 && got[y][1][0] == 255 && abs(got[y][2][0] - 128) <= 1);
+		CHECK_EQ(got[y][3][3], 0);
+	}
+}
+
+/* Opaque block alpha never gives transparent black, whatever the texels and the level. */
+static void test_bc1_opaque(void)
+{
+	enum { N = 128 };
+	static uint8_t image[N * N * 4], out[N * N * 4], blocks[N / 4 * N / 4 * 8];
+	struct at_encoder e = make(RGBA8, OPAQUE, BC1, OPAQUE);
+
+	noise(image, sizeof image, 4);
+	uint32_t state = 5;
+	for (size_t i = 0; i < sizeof image; i += 4) {
+		size_t block = (i / 4 / N / 4) * (N / 4) + i / 4 % N / 4;
+		if (block % 2) /* dark, near black and black blocks */
+			for (int c = 0; c < 3; c++)
+				image[i + c] = block % 4 == 1 ? image[i + c] % 6 : (uint8_t)(random_bits(&state) % 3 * 20);
+		if (block % 8 == 0) /* solid */
+			memset(image + i, (int)(block % 251), 3);
+	}
+	for (int level = 0; level < 2; level++) {
+		compress(&e, image, N, N, blocks, level ? 1.0f : 0, 0);
+		/* BC1 with alpha is what the decoder reads */
+		decompress(BC1, STRAIGHT, blocks, N, N, RGBA8, out, 0);
+		size_t clear = 0;
+		for (size_t i = 3; i < sizeof out; i += 4)
+			clear += out[i] != 255;
+		CHECK_EQ(clear, 0);
+	}
+}
+
+/* ---- sRGB ---- */
+
+static double to_srgb(double v)
+{
+	return v <= 0.0031308 ? v * 12.92 : 1.055 * pow(v, 1 / 2.4) - 0.055;
+}
+
+static void test_srgb(void)
+{
+	float in[4][4][4];
+	uint16_t half[4][4][4];
+	uint8_t blk[16], plain[16], stored[4][4][4];
+
+	/* dark linear values, where the transfer function matters most */
+	for (int y = 0; y < 4; y++)
+		for (int x = 0; x < 4; x++) {
+			float v = 0.01f + 0.01f * x;
+			in[y][x][0] = v;
+			in[y][x][1] = 2 * v;
+			in[y][x][2] = 3 * v;
+			in[y][x][3] = 1;
+		}
+	ate_texel_pack(at_texel_format_rgba16_float, &in[0][0][0], 16, half);
+	for (int f = 0; f < 4; f++) {
+		at_block_format_t b = formats[f];
+		struct at_encoder e = make(at_texel_format_rgba16_float, OPAQUE, b, OPAQUE);
+		float mse = compress(&e, half, 4, 4, blk, 0, at_flags_srgb_linear_texels);
+		CHECK(mse >= 0 && mse < 2e-4f);
+
+		uint16_t back[4][4][4];
+		float got[4][4][4];
+		decompress(b, OPAQUE, blk, 4, 4, at_texel_format_rgba16_float, back, at_flags_srgb_linear_texels);
+		ate_texel_unpack(at_texel_format_rgba16_float, back, 16, &got[0][0][0]);
+		unsigned channels = stored_channels(b, OPAQUE);
+		double sum = 0;
+		for (int i = 0; i < 16; i++)
+			for (unsigned c = 0; c < channels; c++) {
+				double d = got[i / 4][i % 4][c] - in[i / 4][i % 4][c];
+				sum += d * d;
+			}
+		CHECK(fabs(mse - sum / (16 * channels)) < 1e-6);
+
+		/* the block holds sRGB values */
+		decompress(b, OPAQUE, blk, 4, 4, RGBA8, stored, 0);
+		for (int x = 0; x < 4; x++)
+			CHECK(fabs(stored[0][x][0] / 255.0 - to_srgb(in[0][x][0])) < 0.05);
+		compress(&e, half, 4, 4, plain, 0, 0);
+		CHECK(memcmp(plain, blk, block_size(b)) != 0);
+	}
+
+	/* alpha is not converted */
+	for (int i = 0; i < 16; i++)
+		in[i / 4][i % 4][3] = 0.25f;
+	ate_texel_pack(at_texel_format_rgba16_float, &in[0][0][0], 16, half);
+	struct at_encoder e = make(at_texel_format_rgba16_float, STRAIGHT, BC7, STRAIGHT);
+	compress(&e, half, 4, 4, blk, 0, at_flags_srgb_linear_texels);
+	decompress(BC7, STRAIGHT, blk, 4, 4, RGBA8, stored, 0);
+	CHECK(abs(stored[0][0][3] - 64) <= 2);
+}
+
+/* ---- refusals and flags ---- */
+
+static void test_refusals(void)
+{
+	uint8_t tex[4 * 4 * 4] = {0}, blk[16];
+
+	for (at_block_format_t b = 1; b < at_block_format_count; b++) {
+		if (!ate_block_info(b))
+			continue;
+		struct at_encoder e = make(RGBA8, OPAQUE, b, OPAQUE);
+		float r = compress(&e, tex, 4, 4, blk, 0, 0);
+		if (b == BC1 || b == BC4 || b == BC5 || b == BC7)
+			CHECK(r >= 0);
+		else
+			CHECK(r == at_error_operation_unsupported);
+	}
+
+	struct at_encoder e = make(RGBA8, OPAQUE, BC7, OPAQUE);
+	for (int bit = 0; bit < 64; bit++)
+		CHECK_EQ(compress(&e, tex, 4, 4, blk, 0, (at_flags_t)1 << bit),
+		    bit <= 6 ? 0 : at_error_invalid_flag);
+
+	/* sRGB with a signed or HDR format is a bad flag before it is a missing encoder */
+	const at_block_format_t no_srgb[] = {at_block_format_bc4s, at_block_format_bc5s, at_block_format_bc6,
+		at_block_format_bc6u, at_block_format_astc_4x4_hdr};
+	for (int i = 0; i < 5; i++) {
+		struct at_encoder s = make(RGBA8, OPAQUE, no_srgb[i], OPAQUE);
+		CHECK_EQ(compress(&s, tex, 4, 4, blk, 0, at_flags_srgb_linear_texels), at_error_invalid_flag);
+	}
+
+	at_texel_region_t ok = {tex, {4, 4, 1}, 0, 0}, src;
+	at_block_buffer_t blocks = {blk, 0, 0}, none = {NULL, 0, 0}, narrow = {blk, 8, 0};
+	CHECK_EQ(at_encoder_compress_texels(&e, NULL, &blocks, 0, 0), at_error_invalid_parameter);
+	CHECK_EQ(at_encoder_compress_texels(&e, &ok, NULL, 0, 0), at_error_invalid_parameter);
+	CHECK_EQ(at_encoder_compress_texels(&e, &ok, &none, 0, 0), at_error_invalid_parameter);
+	CHECK_EQ(at_encoder_compress_texels(&e, &ok, &narrow, 0, 0), at_error_invalid_parameter);
+	src = ok;
+	src.texels = NULL;
+	CHECK_EQ(at_encoder_compress_texels(&e, &src, &blocks, 0, 0), at_error_invalid_parameter);
+	src = ok;
+	src.validSize.z = 0;
+	CHECK_EQ(at_encoder_compress_texels(&e, &src, &blocks, 0, 0), at_error_invalid_parameter);
+	src = ok;
+	src.rowBytes = 15;
+	CHECK_EQ(at_encoder_compress_texels(&e, &src, &blocks, 0, 0), at_error_invalid_parameter);
+
+	/* out of range and NaN texels are encoded as the nearest representable ones */
+	float wild[4] = {-3, 7, NAN, 1};
+	uint16_t half[4];
+	ate_texel_pack(at_texel_format_rgba16_float, wild, 1, half);
+	struct at_encoder h = make(at_texel_format_rgba16_float, OPAQUE, BC7, OPAQUE);
+	float mse = compress(&h, half, 1, 1, blk, 0, 0);
+	CHECK(mse >= 0 && mse < 1e-4f);
+}
+
+/* ---- effort and weights ---- */
+
+static void test_threshold(void)
+{
+	enum { N = 32, B = N / 4 };
+	static uint8_t image[N * N * 4], cheap[B * B * 16], best[B * B * 16], mixed[B * B * 16];
+	static uint16_t decoded[N * N * 4];
+
+	/* noise on a ramp, so that the levels differ */
+	noise(image, sizeof image, 6);
+	for (int i = 0; i < N * N * 4; i++)
+		image[i] = i % 4 == 3 ? 255 : (uint8_t)(image[i] / 4 + i / 4 % N * 6);
+
+	for (int f = 0; f < 4; f++) {
+		at_block_format_t b = formats[f];
+		size_t len = block_size(b);
+		struct at_encoder e = make(RGBA8, OPAQUE, b, OPAQUE);
+		double error[B * B], mean = 0;
+
+		float loose = compress(&e, image, N, N, cheap, 1.0f, 0);
+		float tight = compress(&e, image, N, N, best, 0, 0);
+		CHECK(loose > tight);
+		compress(&e, image, N, N, mixed, -1.0f, 0);
+		CHECK(memcmp(mixed, best, B * B * len) == 0);
+		compress(&e, image, N, N, mixed, NAN, 0);
+		CHECK(memcmp(mixed, best, B * B * len) == 0);
+
+		decompress(b, OPAQUE, cheap, N, N, at_texel_format_rgba16_unorm, decoded, 0);
+		for (int i = 0; i < B * B; i++) {
+			error[i] = mse_of(image, decoded, N, i % B * 4, i / B * 4, 4, 4, b, OPAQUE);
+			mean += error[i] / (B * B);
+		}
+		float limit = (float)mean;
+		compress(&e, image, N, N, mixed, limit, 0);
+		int kept = 0, replaced = 0;
+		for (int i = 0; i < B * B; i++) {
+			const uint8_t *want = error[i] <= limit ? cheap : best;
+			CHECK(memcmp(mixed + i * len, want + i * len, len) == 0);
+			kept += error[i] <= limit && memcmp(cheap + i * len, best + i * len, len) != 0;
+			replaced += error[i] > limit && memcmp(cheap + i * len, best + i * len, len) != 0;
+		}
+		CHECK(kept > 0 && replaced > 0);
+		CHECK(compress(&e, image, N, N, cheap, limit, at_flags_skip_error_calculation) == 0);
+		CHECK(memcmp(mixed, cheap, B * B * len) == 0);
+	}
+
+	struct at_encoder e = make(RGBA8, OPAQUE, BC7, OPAQUE);
+	compress(&e, image, N, N, best, 0, 0);
+	compress(&e, image, N, N, mixed, 0, at_flags_weight_channels_equally);
+	CHECK(memcmp(mixed, best, B * B * 16) != 0);
+}
+
 int main(int argc, char **argv)
 {
 	test_threads();
@@ -350,5 +597,10 @@ int main(int argc, char **argv)
 	test_flip_and_edges();
 	test_slices_and_strides();
 	test_one_texel_and_channels();
+	test_bc1_cutout();
+	test_bc1_opaque();
+	test_srgb();
+	test_refusals();
+	test_threshold();
 	CHECK_DONE();
 }
