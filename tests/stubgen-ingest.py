@@ -570,8 +570,9 @@ def check_arch():
             (ARM, targets("arm64"), "limited to targets"),
             (ARM, "[ arm64-maccatalyst, arm64e-maccatalyst ]", "limited to targets"),
             (ARM, "[ arm64-macos, arm64e-macos, arm64-ios ]", "limited to targets"),
-            ("[ ArmOnly ]", "[ ArmOnly ]\n    objc-ivars: [ ArmOnly.x ]", "objc-ivars limited to arm64"),
-            ("[ Base ]", "[ Base ]\n    objc-ivars: [ ArmOnly.x ]", "ivars of a class limited"),
+            ("[ ArmOnly ]", "[ ArmOnly ]\n    objc-ivars: [ Base.x ]", "ivars limited differently from their class"),
+            ("[ Base ]", "[ Base ]\n    objc-ivars: [ ArmOnly.x ]", "ivars limited differently from their class"),
+            ("_x86Weak ]", "_x86Weak ]\n    objc-ivars: [ ArmOnly.x ]", "ivars limited differently from their class"),
             ("_SynthVersionString ]", "_SynthVersionString, _gArm ]", "_gArm is listed twice"),
             ("_SynthVersionString ]", "_SynthVersionString, _gBoth ]", "_gBoth is listed twice")):
         assert old in plain, old
@@ -585,6 +586,32 @@ def check_arch():
         assert "Base has a superclass that only arm64 has" in str(e), e
     else:
         raise AssertionError("a superclass missing on one slice passed")
+
+    # ivars and a superclass limited like their class are inside its guard
+    j = tbd_ingest(text=plain.replace("[ ArmOnly ]", "[ ArmOnly, ArmSub ]\n    objc-ivars: [ ArmOnly.x ]"))
+    next(c for c in j["classes"] if c["name"] == "ArmSub")["superclass"] = "ArmOnly"
+    source = emit.generate(j)["src/private-frameworks/Synth/src/Classes.m"]
+    assert "@interface ArmSub : ArmOnly" in slice_of(source, "arm64") and "\tid x;" in slice_of(source, "arm64"), source
+    assert "ArmSub" not in slice_of(source, "x86_64") and "id x;" not in slice_of(source, "x86_64"), source
+    # a document for arm64 alone is limited as a whole, ivars included
+    alone = TBD.replace("x86_64-macos, arm64-macos", "arm64-macos")
+    j = tbd_ingest(text=alone.replace("objc-classes:", "objc-ivars:      [ Foo.x ]\n    objc-classes:"))
+    assert ["_OBJC_CLASS_$_Foo", "arm64"] in j["arch_only"], j["arch_only"]
+    assert next(c for c in j["classes"] if c["name"] == "Foo")["ivars"] == ["x"], j["classes"]
+    fails("the document has no macos target", text=TBD.replace("-macos", "-maccatalyst"))
+
+    # an arch line must name something in the file and a slice Darling builds
+    text = stubgen.dump_json(tbd_ingest(text=plain))
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "Synth.jsonl")
+        for line in ('["o", "_nope", "arm64"]', '["o", "_both", "arm64e"]', '["o", "Base", "arm64"]'):
+            open(path, "w").write(text + line + "\n")
+            try:
+                stubgen.load_json(path)
+            except Fail as e:
+                assert "names no symbol of the file or no known slice" in str(e), e
+            else:
+                raise AssertionError("loaded " + line)
 
 
 main()
