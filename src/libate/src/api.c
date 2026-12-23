@@ -134,8 +134,6 @@ at_error_t at_encoder_decompress_texels(const at_encoder_t encoder, const at_blo
 		return fail(flags, at_error_invalid_flag, "srgb_linear_texels with an HDR or signed format");
 	if ((b->is_hdr || b->is_signed) && !t->is_float)
 		return fail(flags, at_error_operation_unsupported, "HDR or signed format needs a float texel format");
-	if (!b->is_astc)
-		return fail(flags, at_error_operation_unsupported, "block format not implemented");
-	return ate_decode_astc(cfg, src, dest, flags & at_flags_flip_texel_region_vertically,
+	return ate_decode_blocks(cfg, src, dest, flags & at_flags_flip_texel_region_vertically,
 	    flags & at_flags_srgb_linear_texels);
 }

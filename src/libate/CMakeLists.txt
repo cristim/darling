@@ -13,6 +13,7 @@ set(LIBATE_BC7ENC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../external/darling-bc7enc_rdo
 add_darling_library(ate SHARED
 	src/api.c
 	src/object.m
+	src/core/decode.c
 	src/core/decode_astc.c
 	src/core/decode_bc6.c
 	src/core/decode_bc_extra.c

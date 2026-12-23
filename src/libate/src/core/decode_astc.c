@@ -6,9 +6,6 @@
 
 #include "texel.h"
 
-/* A strip of a block row is decoded and converted at most this many texels wide, so the buffer is
- * small and has no size to overflow whatever the image size. */
-#define STRIP_TEXELS 252
 #define MAX_BLOCK 12
 
 /* sRGB EOTF of the 8-bit values the ASTC sRGB operation mode produces (IEC 61966-2-1: c / 12.92
@@ -77,13 +74,11 @@ static float unorm16_to_float(uint16_t c)
 	return f;
 }
 
-enum block_result { BLOCK_OK, BLOCK_BAD, BLOCK_HDR };
-
 /* Decodes one block into bw x bh RGBA floats at out, rows `stride` floats apart. LDR blocks use
  * the 8-bit decoder for 8-bit texels, the sRGB mode plus the EOTF with the flag, and the 16-bit
  * one otherwise (GUESS G13); HDR blocks use the half float decoder. */
-static enum block_result decode_block(const uint8_t *blk, const struct ate_block_info *b, bool srgb,
-    bool wide, float *out, size_t stride)
+enum ate_block_result ate_decode_astc_block(const uint8_t *blk, const struct ate_block_info *b,
+    bool srgb, bool wide, float *out, size_t stride)
 {
 	uint8_t o8[MAX_BLOCK * MAX_BLOCK * 4];
 	uint16_t o16[MAX_BLOCK * MAX_BLOCK * 4];
@@ -101,7 +96,7 @@ static enum block_result decode_block(const uint8_t *blk, const struct ate_block
 	else
 		st = dtc_astc_decode_block(blk, b->width, b->height, mode, o8, &err);
 	if (st != DTC_OK)
-		return BLOCK_BAD;
+		return ATE_BLOCK_BAD;
 	for (uint32_t i = 0; i < n; i++) {
 		float *p = out + (i / b->width) * stride + (i % b->width) * 4;
 		for (uint32_t c = 0; c < 4; c++) {
@@ -111,52 +106,11 @@ static enum block_result decode_block(const uint8_t *blk, const struct ate_block
 		}
 	}
 	if (!err)
-		return BLOCK_OK;
+		return ATE_BLOCK_OK;
 	if (half)
-		return BLOCK_BAD;
+		return ATE_BLOCK_BAD;
 	/* an LDR decoder calls HDR data illegal: the HDR decoder tells the two apart */
 	err = 1;
 	st = dtc_astc_decode_block_hdr(blk, b->width, b->height, o16, &err);
-	return st == DTC_OK && !err ? BLOCK_HDR : BLOCK_BAD;
-}
-
-at_error_t ate_decode_astc(const struct ate_config *cfg, const at_block_buffer_t *src,
-    const at_texel_region_t *dest, bool flip, bool srgb)
-{
-	const struct ate_block_info *b = ate_block_info(cfg->block);
-	const struct ate_texel_info *t = ate_texel_info(cfg->texel);
-	at_size_t v = dest->validSize, n = ate_block_counts(b, v);
-	size_t srow = src->rowBytes ? src->rowBytes : (size_t)n.x * b->bytes;
-	size_t sslice = src->sliceBytes ? src->sliceBytes : srow * n.y;
-	size_t trow = dest->rowBytes ? dest->rowBytes : (size_t)v.x * t->bytes_per_texel;
-	size_t tslice = dest->sliceBytes ? dest->sliceBytes : trow * v.y;
-	bool wide = t->bytes_per_texel / t->channels > 1;
-	bool hdr_seen = false, bad_seen = false;
-	uint32_t per_strip = STRIP_TEXELS / b->width;
-	float strip[MAX_BLOCK * STRIP_TEXELS * 4];
-
-	for (uint32_t z = 0; z < n.z; z++)
-		for (uint32_t by = 0; by < n.y; by++)
-			for (uint32_t bx = 0; bx < n.x; bx += per_strip) {
-				uint32_t nb = n.x - bx < per_strip ? n.x - bx : per_strip;
-				uint32_t x0 = bx * b->width, y0 = by * b->height;
-				uint32_t w = nb * b->width, rows = v.y - y0 < b->height ? v.y - y0 : b->height;
-				const uint8_t *blk = (const uint8_t *)src->blocks + z * sslice + by * srow +
-				    (size_t)bx * b->bytes;
-				for (uint32_t k = 0; k < nb; k++) {
-					enum block_result r = decode_block(blk + (size_t)k * b->bytes, b, srgb, wide,
-					    strip + (size_t)k * b->width * 4, (size_t)w * 4);
-					hdr_seen |= r == BLOCK_HDR;
-					bad_seen |= r == BLOCK_BAD;
-				}
-				/* the strip is a region of its own: the rows of this block row, flipped
-				 * as a whole so that they land where the flipped image puts them */
-				at_texel_region_t sub = {
-					(uint8_t *)dest->texels + z * tslice + (flip ? v.y - y0 - rows : y0) * trow +
-					    (size_t)x0 * t->bytes_per_texel,
-					{v.x - x0 < w ? v.x - x0 : w, rows, 1}, trow, 0};
-				at_size_t padded = {w, b->height, 1};
-				ate_texels_store(cfg, &sub, flip, padded, !b->is_hdr, strip);
-			}
-	return hdr_seen ? at_error_hdr_block_format_required : bad_seen ? at_error_invalid_source_data : at_error_success;
+	return st == DTC_OK && !err ? ATE_BLOCK_HDR : ATE_BLOCK_BAD;
 }

@@ -529,12 +529,6 @@ static void test_errors(void)
 	CHECK_EQ(run(&e, blocks, 0, 0, tex, sz, 0, 0, at_flags_print_debug_info), 0);
 	/* skip_parameter_checking: valid input still decodes; the checks are off, not the decoder */
 	CHECK_EQ(run(&e, blocks, 0, 0, tex, sz, 0, 0, at_flags_skip_parameter_checking), 0);
-	/* the BC formats are not decoded yet */
-	for (at_block_format_t f = at_block_format_bc1; f <= at_block_format_bc7; f++) {
-		struct at_encoder bc;
-		make(&bc, at_texel_format_rgba8_unorm, at_alpha_not_premultiplied, f, at_alpha_not_premultiplied, NULL);
-		CHECK_EQ(run(&bc, blocks, 0, 0, tex, sz, 0, 0, 0), at_error_operation_unsupported);
-	}
 	free(blocks);
 	free(tex);
 }

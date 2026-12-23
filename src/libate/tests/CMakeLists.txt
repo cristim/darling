@@ -12,26 +12,11 @@ target_include_directories(test_formats PRIVATE ${LIBATE_DIR}/include)
 target_compile_options(test_formats PRIVATE -std=c11 -Wall -Wextra -Wpedantic)
 add_test(NAME libate_formats COMMAND test_formats ${LIBATE_METAL_HEADER})
 
-set(LIBATE_CORE ${LIBATE_DIR}/src/api.c ${LIBATE_DIR}/src/core/decode_astc.c ${LIBATE_DIR}/src/core/encoder.c
-	${LIBATE_DIR}/src/core/formats.c ${LIBATE_DIR}/src/core/texel.c)
-
-add_executable(test_encoder test_encoder.c ${LIBATE_CORE})
-target_include_directories(test_encoder PRIVATE ${LIBATE_DIR}/include ${LIBATE_DIR}/src)
-target_compile_options(test_encoder PRIVATE -std=c11 -Wall -Wextra -Wpedantic)
-target_link_libraries(test_encoder dtc_host m)
-add_test(NAME libate_encoder COMMAND test_encoder)
-
 add_executable(test_texel test_texel.c ${LIBATE_DIR}/src/core/texel.c ${LIBATE_DIR}/src/core/encoder.c ${LIBATE_DIR}/src/core/formats.c)
 target_include_directories(test_texel PRIVATE ${LIBATE_DIR}/include ${LIBATE_DIR}/src)
 target_compile_options(test_texel PRIVATE -std=c11 -Wall -Wextra -Wpedantic)
 target_link_libraries(test_texel m)
 add_test(NAME libate_texel COMMAND test_texel)
-
-add_executable(test_decode_astc test_decode_astc.c ${LIBATE_CORE})
-target_include_directories(test_decode_astc PRIVATE ${LIBATE_DIR}/include ${LIBATE_DIR}/src)
-target_compile_options(test_decode_astc PRIVATE -std=c11 -Wall -Wextra -Wpedantic)
-target_link_libraries(test_decode_astc dtc_host m)
-add_test(NAME libate_decode_astc COMMAND test_decode_astc ${LIBATE_DIR}/../libtexturecodec/tests)
 
 add_executable(test_decode_bc_extra test_decode_bc_extra.c ${LIBATE_DIR}/src/core/decode_bc_extra.c)
 target_include_directories(test_decode_bc_extra PRIVATE ${LIBATE_DIR}/include ${LIBATE_DIR}/src)
@@ -62,6 +47,22 @@ add_test(NAME libate_features COMMAND test_features)
 set(LIBATE_BC7ENC_DIR ${LIBATE_DIR}/../external/darling-bc7enc_rdo
 	CACHE PATH "checkout of bc7enc_rdo for the BC decoder tests")
 if (EXISTS ${LIBATE_BC7ENC_DIR}/bc7decomp.cpp)
+	# everything behind at_encoder_decompress_texels
+	set(LIBATE_CORE ${LIBATE_DIR}/src/api.c ${LIBATE_DIR}/src/core/decode.c
+		${LIBATE_DIR}/src/core/decode_astc.c ${LIBATE_DIR}/src/core/decode_bc6.c
+		${LIBATE_DIR}/src/core/decode_bc_extra.c ${LIBATE_DIR}/src/core/decode_bc_vendor.cpp
+		${LIBATE_DIR}/src/core/encoder.c ${LIBATE_DIR}/src/core/formats.c
+		${LIBATE_DIR}/src/core/texel.c ${LIBATE_BC7ENC_DIR}/bc7decomp.cpp)
+	foreach(name encoder decode_astc)
+		add_executable(test_${name} test_${name}.c ${LIBATE_CORE})
+		target_include_directories(test_${name} PRIVATE ${LIBATE_DIR}/include ${LIBATE_DIR}/src
+			${LIBATE_BC7ENC_DIR})
+		target_compile_options(test_${name} PRIVATE $<$<COMPILE_LANGUAGE:C>:-std=c11 -Wall -Wextra -Wpedantic>)
+		target_link_libraries(test_${name} dtc_host m)
+	endforeach()
+	add_test(NAME libate_encoder COMMAND test_encoder)
+	add_test(NAME libate_decode_astc COMMAND test_decode_astc ${LIBATE_DIR}/../libtexturecodec/tests)
+
 	foreach(name test_decode_bc_vendor test_decode_bc_vendor_portable)
 		add_executable(${name} test_decode_bc_vendor.c ${LIBATE_DIR}/src/core/decode_bc_vendor.cpp
 			${LIBATE_DIR}/src/core/decode_bc_extra.c
@@ -77,6 +78,8 @@ if (EXISTS ${LIBATE_BC7ENC_DIR}/bc7decomp.cpp)
 	add_test(NAME libate_decode_bc_vendor_portable COMMAND test_decode_bc_vendor_portable)
 else()
 	# fail in ctest rather than stop the configure of everything else
-	add_test(NAME libate_decode_bc_vendor
-		COMMAND ${CMAKE_COMMAND} -E cat ${LIBATE_BC7ENC_DIR}/bc7decomp.cpp)
+	foreach(name encoder decode_astc decode_bc_vendor)
+		add_test(NAME libate_${name}
+			COMMAND ${CMAKE_COMMAND} -E cat ${LIBATE_BC7ENC_DIR}/bc7decomp.cpp)
+	endforeach()
 endif()
