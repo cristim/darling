@@ -17,6 +17,7 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include <OSServices/CSIdentity.h>
 #include <OSServices/IconStorage.h>
 #include <OSServices/KeychainCore.h>
 #include <OSServices/OpenTransport.h>
