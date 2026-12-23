@@ -6,7 +6,7 @@
 DARLING_STUB_FUNCTION(stub_f0000, "_$s26DiagnosticExtensionsDaemon10AEAHandlerC7encrypt9sourceURL011destinationG0Sb10Foundation0G0V_AItFZ", "")
 DARLING_STUB_FUNCTION(stub_f0001, "_$s26DiagnosticExtensionsDaemon10AEAHandlerCACycfC", "")
 DARLING_STUB_FUNCTION(stub_f0002, "_$s26DiagnosticExtensionsDaemon10AEAHandlerCACycfc", "")
-DARLING_STUB_FUNCTION(stub_f0003, "_$s26DiagnosticExtensionsDaemon10AEAHandlerCMa", "")
+DARLING_STUB_SWIFT_TYPE(stub_f0003, "_$s26DiagnosticExtensionsDaemon10AEAHandlerCMa", DARLING_STUB_SWIFT_CLASS)
 DARLING_STUB_FUNCTION(stub_f0004, "_$s26DiagnosticExtensionsDaemon10AEAHandlerCfD", "")
 DARLING_STUB_FUNCTION(stub_f0005, "_AWDDEDBugSessionCreatedReadFrom", "")
 DARLING_STUB_FUNCTION(stub_f0006, "_AWDDEDBugSessionEndedReadFrom", "")
