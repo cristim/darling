@@ -170,7 +170,9 @@ int main(int argc, char **argv) {
 			watch("cd $HOME/exc1691; exec installer -pkg go.pkg -target / >out.txt 2>&1");
 #endif
 	} else if (strcmp(argv[1], "759") == 0) {
-		watch("mkdir -p $HOME/exc759; cd $HOME/exc759; for a in arm64 x86_64; do echo == $a; curl -fsSL -m 60 -o $a.dmg https://github.com/audacity/audacity/releases/download/Audacity-4.0.2/audacity-macOS-4.0.2-$a.dmg; ls -l $a.dmg; hdiutil imageinfo $a.dmg | head -40; hdiutil attach $a.dmg; echo status $?; mount | tail -3; ls -la /Volumes /Volumes/Audacity*; hdiutil detach /Volumes/Audacity-4.0.2; done");
+		watch("mkdir -p $HOME/exc759; cd $HOME/exc759; curl -fsSL -m 90 -o a.dmg https://github.com/audacity/audacity/releases/download/Audacity-4.0.2/audacity-macOS-4.0.2-arm64.dmg; ls -l a.dmg; "
+			"hdiutil attach a.dmg; echo status $?; ps ax | grep '[d]arling-dmg-mount'; ls -la /Volumes/Audacity-4.0.2; echo ls $?; sleep 1; ps ax | grep '[d]arling-dmg-mount'; "
+			"hdiutil detach /Volumes/Audacity-4.0.2; echo detach $?");
 	}
 	return 0;
 }
