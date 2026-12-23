@@ -34,6 +34,8 @@ extern uint64_t _FSEventsAllocateEventID(void) __attribute__((visibility("hidden
 {
 	NSArray<NSString*>* _pathsToWatch;
 	NSMutableArray* _roots;
+	// Resolved paths whose hierarchies report nothing; nil without FSEventStreamSetExclusionPaths.
+	NSArray<NSString*>* _exclusions;
 	NSMutableDictionary<NSNumber*, NSString*>* _wdMap;
 	NSMutableSet<NSNumber*>* _rootWds;
 	// Watches on directories above a root, kept for the events that change the path to it: for a root
@@ -79,6 +81,7 @@ extern uint64_t _FSEventsAllocateEventID(void) __attribute__((visibility("hidden
 					context:(FSEventStreamContext*)context
 					callback:(FSEventStreamCallback)callback;
 -(NSArray*)copyPathsToWatch;
+-(BOOL)setExclusionPaths:(NSArray*)paths;
 -(dev_t)deviceBeingWatched;
 
 -(void)setDispatchQueue:(dispatch_queue_t)queue;
