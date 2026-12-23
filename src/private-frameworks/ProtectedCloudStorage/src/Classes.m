@@ -53,15 +53,19 @@ STUBGEN_CLASS_IMPL(PCSAnalyticsReporterRTC)
 }
 @end
 STUBGEN_CLASS_IMPL(PCSCKKS)
-@interface PCSCKKSCreateIdentityOperation : NSObject {
+@interface PCSCKKSOperation : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(PCSCKKSOperation)
+@interface PCSCKKSCreateIdentityOperation : PCSCKKSOperation {
 }
 @end
 STUBGEN_CLASS_IMPL(PCSCKKSCreateIdentityOperation)
-@interface PCSCKKSEnsurePCSFieldsOperation : NSObject {
+@interface PCSCKKSEnsurePCSFieldsOperation : PCSCKKSOperation {
 }
 @end
 STUBGEN_CLASS_IMPL(PCSCKKSEnsurePCSFieldsOperation)
-@interface PCSCKKSFetchCurrentOperation : NSObject {
+@interface PCSCKKSFetchCurrentOperation : PCSCKKSOperation {
 }
 @end
 STUBGEN_CLASS_IMPL(PCSCKKSFetchCurrentOperation)
@@ -69,16 +73,12 @@ STUBGEN_CLASS_IMPL(PCSCKKSFetchCurrentOperation)
 }
 @end
 STUBGEN_CLASS_IMPL(PCSCKKSItemModifyContext)
-@interface PCSCKKSOperation : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(PCSCKKSOperation)
 @interface PCSCKKSPerServiceContext : NSObject {
 	id _rollAttributes;
 }
 @end
 STUBGEN_CLASS_IMPL(PCSCKKSPerServiceContext)
-@interface PCSCKKSSyncViewOperation : NSObject {
+@interface PCSCKKSSyncViewOperation : PCSCKKSOperation {
 }
 @end
 STUBGEN_CLASS_IMPL(PCSCKKSSyncViewOperation)

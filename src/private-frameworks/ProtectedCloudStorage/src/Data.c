@@ -5,6 +5,29 @@
 #include <CoreFoundation/CoreFoundation.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
+void *stub_p0000 __asm__("_PCSCKKSBulkIdentityCreationService") = NULL;
+void *stub_p0001 __asm__("_PCSCKKSItemContextTimeout") = NULL;
+void *stub_p0002 __asm__("_PCSEventGetRollEpoch") = NULL;
+void *stub_p0003 __asm__("_PCSEventIndividualKeyRoll") = NULL;
+void *stub_p0004 __asm__("_PCSEventInitiateKeyRolling") = NULL;
+void *stub_p0005 __asm__("_PCSEventItemAddedToOutgoingQueue") = NULL;
+void *stub_p0006 __asm__("_PCSEventKeyCreation") = NULL;
+void *stub_p0007 __asm__("_PCSEventKeyRollOperation") = NULL;
+void *stub_p0008 __asm__("_PCSEventKeyRollStateChange") = NULL;
+void *stub_p0009 __asm__("_PCSEventMBValidate") = NULL;
+void *stub_p0010 __asm__("_PCSEventMarkForKeyRolling") = NULL;
+void *stub_p0011 __asm__("_PCSEventMobileRestore") = NULL;
+void *stub_p0012 __asm__("_PCSEventPushNotificationReceived") = NULL;
+void *stub_p0013 __asm__("_PCSEventTestKeyRollStateChange") = NULL;
+void *stub_p0014 __asm__("_PCSEventWalrusRepairNotNeeded") = NULL;
+void *stub_p0015 __asm__("_PCSEventWalrusRepairPerformed") = NULL;
+void *stub_p0016 __asm__("_PCSMeasure") = NULL;
+void *stub_p0017 __asm__("_PCSUseSyncKeychain") = NULL;
+void *stub_p0018 __asm__("__PCSKeychainForwardTable") = NULL;
+void *stub_p0019 __asm__("__PCSMigrateToiCDPForwardTable") = NULL;
+void *stub_p0020 __asm__("__PCSMobileBackupOverride") = NULL;
+void *stub_p0021 __asm__("__PCSSecureBackupSymbols") = NULL;
+void *stub_p0022 __asm__("__PCSStingrayForwardTable") = NULL;
 const CFStringRef stub_s0000 __asm__("_PCSCKKSOperationErrorDomain") = CFSTR("PCSCKKSOperationErrorDomain");
 const CFStringRef stub_s0001 __asm__("_kPCSAccessibilityVOPronunciation") = CFSTR("kPCSAccessibilityVOPronunciation");
 const CFStringRef stub_s0002 __asm__("_kPCSAccessibilityVOPronunciation2") = CFSTR("kPCSAccessibilityVOPronunciation2");
