@@ -24,7 +24,6 @@ add_framework(IDSFoundation
 		src/Functions5.c
 		src/Functions6.c
 		src/Functions7.c
-		src/Functions8.c
 		src/Data.c
 		src/Classes.m
 
