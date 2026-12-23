@@ -89,7 +89,7 @@ STUBGEN_CLASS_IMPL(_CDInMemoryContext)
 }
 @end
 STUBGEN_CLASS_IMPL(_CDInMemoryUserContext)
-@interface _CDMDCSContextualPredicate : NSObject {
+@interface _CDMDCSContextualPredicate : _CDContextualPredicate {
 }
 @end
 STUBGEN_CLASS_IMPL(_CDMDCSContextualPredicate)
