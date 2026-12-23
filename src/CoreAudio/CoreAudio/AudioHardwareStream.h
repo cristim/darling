@@ -20,6 +20,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #ifndef AUDIOHARDWARESTREAM_H
 #define AUDIOHARDWARESTREAM_H
 #include <stdint.h>
+#include <memory>
 
 class AudioHardwareImpl;
 
@@ -31,6 +32,8 @@ public:
 
 	virtual void stop(/*void(^cbDone)()*/) = 0;
 	//void stop();
+	// Holds what the callback's client data lives in, when the HAL made it.
+	std::shared_ptr<void> clientOwner;
 protected:
 	AudioHardwareImpl* m_hw;
 	uint32_t m_bufferSize;

@@ -8,6 +8,7 @@ set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++17")
 set(coreaudio_sources
 	AudioHardware.cpp
     AudioHardwareImpl.cpp
+    AudioHardwareIOBlock.cpp
     AudioHardwareListenerRegistry.cpp
     AudioObjectListenerBlocks.cpp
     AudioHardwareTapping.m
@@ -71,7 +72,7 @@ endif ()
 if (DARLING_PPC)
 	set(cf_ppc_mirror_dir "${CMAKE_BINARY_DIR}/src/external/corefoundation/ppc-mirror")
 	set(coreaudio_ppc_sources ${coreaudio_sources})
-	list(FILTER coreaudio_ppc_sources EXCLUDE REGEX "AudioObjectListenerBlocks|AudioHardwareTapping|CATapDescription|pipewire/")
+	list(FILTER coreaudio_ppc_sources EXCLUDE REGEX "AudioHardwareIOBlock|AudioObjectListenerBlocks|AudioHardwareTapping|CATapDescription|pipewire/")
 	list(APPEND coreaudio_ppc_sources pulse/PAThreadMainLoop.cpp)
 	list(TRANSFORM coreaudio_ppc_sources PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/")
 	darling_ppc_library(CoreAudio
