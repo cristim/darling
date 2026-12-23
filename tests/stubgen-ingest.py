@@ -154,6 +154,8 @@ def main():
     assert classify.classify("_FOOCopyContextKey", "Foo") == ("func", True) and classify.classify("_FooSigningKey", "Foo") == ("string", False)
     assert classify.classify("_SMCopyEngineFileCopierErrorDomain", "Foo") == ("string", False)
     assert classify.classify("_GKSetMatchRequestRecipientsNotification", "Foo") == ("string", False)
+    assert classify.classify("_ioSetBoolPropertyWithNotification", "Foo") == ("func", False)
+    assert classify.classify("_FooDidPinPairWithDeviceNotification", "Foo") == ("string", False)
     # a verb anywhere in the name makes a function only before a key-kind noun, as a whole word
     for fn in ("_PCSDeleteBoundaryKey", "_PCSIdentityGetPublicKey", "_PCSFPUpdateZoneKey", "_CSFDEUnlockWithPrivateRecoveryKey",
                "_CSFDEStoreKey", "_PCSShareProtectionAddPCSKey", "_PCSIdentityCheckValidPublicKey"):
