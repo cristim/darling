@@ -10,7 +10,6 @@
 /* A strip of a block row is decoded and converted at most this many texels wide, so the buffer is
  * small and has no size to overflow whatever the image size. */
 #define STRIP_TEXELS 252
-#define MAX_BLOCK 12
 
 /* IEC 61966-2-1. BCn colours are not 8-bit values, so there is no table (GUESS G29). */
 static float srgb_to_linear(float c)
@@ -66,7 +65,7 @@ at_error_t ate_decode_blocks(const struct ate_config *cfg, const at_block_buffer
 	bool wide = t->bytes_per_texel / t->channels > 1;
 	bool hdr_seen = false, bad_seen = false;
 	uint32_t per_strip = STRIP_TEXELS / b->width;
-	float strip[MAX_BLOCK * STRIP_TEXELS * 4];
+	float strip[ATE_MAX_BLOCK_DIM * STRIP_TEXELS * 4];
 
 	for (uint32_t z = 0; z < n.z; z++)
 		for (uint32_t by = 0; by < n.y; by++)

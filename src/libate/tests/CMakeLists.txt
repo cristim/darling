@@ -40,10 +40,10 @@ target_compile_options(test_features PRIVATE -std=c11 -Wall -Wextra -Wpedantic)
 target_link_libraries(test_features dtc_host)
 add_test(NAME libate_features COMMAND test_features)
 
-# The BC1 to BC5 and BC7 decoders, BC7 over the bc7enc_rdo submodule (or
-# -DLIBATE_BC7ENC_DIR=<a checkout of it>). The
-# second build leaves SSE2 out, so that an x86_64 host also runs the code of bc7decomp that arm64
-# runs.
+# The tests that need the BC7 decoder of the bc7enc_rdo submodule (or -DLIBATE_BC7ENC_DIR=<a
+# checkout of it>): the encoder API, ASTC and BC through that API, and the BC1 to BC5 and BC7
+# decoders alone. The second build of the last leaves SSE2 out, so that an x86_64 host also runs the
+# code of bc7decomp that arm64 runs.
 set(LIBATE_BC7ENC_DIR ${LIBATE_DIR}/../external/darling-bc7enc_rdo
 	CACHE PATH "checkout of bc7enc_rdo for the BC decoder tests")
 if (EXISTS ${LIBATE_BC7ENC_DIR}/bc7decomp.cpp)

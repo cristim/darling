@@ -17,6 +17,9 @@ extern "C" {
 #define ATE_NOEXCEPT
 #endif
 
+/* the widest and highest block of any format: ASTC 12x12 */
+#define ATE_MAX_BLOCK_DIM 12
+
 /* Decodes the ASTC or BCn blocks of src into the region dest (validSize texels, whole blocks read,
  * the part beyond validSize dropped). The caller has validated the buffers and the combination of
  * block format, texel format and flags. Returns at_error_success,

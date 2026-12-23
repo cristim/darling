@@ -6,8 +6,6 @@
 
 #include "texel.h"
 
-#define MAX_BLOCK 12
-
 /* sRGB EOTF of the 8-bit values the ASTC sRGB operation mode produces (IEC 61966-2-1: c / 12.92
  * up to 0.04045, else ((c + 0.055) / 1.055)^2.4), rounded to float. A table because the domain is
  * 256 values and a table has no initialisation to race; the test recomputes it with powl. */
@@ -80,8 +78,8 @@ static float unorm16_to_float(uint16_t c)
 enum ate_block_result ate_decode_astc_block(const uint8_t *blk, const struct ate_block_info *b,
     bool srgb, bool wide, float *out, size_t stride)
 {
-	uint8_t o8[MAX_BLOCK * MAX_BLOCK * 4];
-	uint16_t o16[MAX_BLOCK * MAX_BLOCK * 4];
+	uint8_t o8[ATE_MAX_BLOCK_DIM * ATE_MAX_BLOCK_DIM * 4];
+	uint16_t o16[ATE_MAX_BLOCK_DIM * ATE_MAX_BLOCK_DIM * 4];
 	int err = 1;
 	/* DTC_COMPAT: ImageIO's reading of void-extent blocks (GUESS G14) */
 	int mode = DTC_COMPAT | (srgb ? DTC_SRGB : 0);
