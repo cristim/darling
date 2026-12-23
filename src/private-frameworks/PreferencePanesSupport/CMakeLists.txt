@@ -26,5 +26,4 @@ add_framework(PreferencePanesSupport
 		darlingstubs
 		objc
 		Foundation
-		CoreFoundation
 )
