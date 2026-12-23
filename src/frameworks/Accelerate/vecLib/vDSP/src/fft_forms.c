@@ -223,6 +223,75 @@ void vDSP_fft2d_zopt##S(SETUP setup, const SPLIT* a, vDSP_Stride ia0, vDSP_Strid
 	vDSP_fft2d_zop##S(setup, a, ia0, ia1, c, ic0, ic1, log2n0, log2n1, direction); \
 }
 
+// Real data: a row of 2^log2n0 values is half as many split complex elements, packed as vDSP_fft_zrip does.
+// Down the columns, element 0 (DC in realp, Nyquist in imagp) is real and packed the same way, alternating
+// real and imaginary parts from row to row; the other columns are complex.
+// GUESS: the columns a default stride multiplies are the split complex ones, half of 2^log2n0.
+#define DEFINE_FFT_2D_REAL(S, T, SPLIT, SETUP) \
+static void realColumn##S(SETUP setup, T* v, vDSP_Stride stride, vDSP_Length log2n, FFTDirection direction) \
+{ \
+	if (log2n == 0) \
+		return; \
+	const SPLIT column = { v, v + stride }; \
+	vDSP_fft_zrip##S(setup, &column, 2 * stride, log2n, direction); \
+	/* The rows already doubled the values, and the 2D forward scale is 2, not 4. */ \
+	if (direction == kFFTDirection_Forward) \
+		for (vDSP_Length r = 0; r < (vDSP_Length) 1 << log2n; r++) \
+			v[(vDSP_Stride) r * stride] *= (T) 0.5; \
+} \
+\
+void vDSP_fft2d_zrip##S(SETUP setup, const SPLIT* c, vDSP_Stride ic0, vDSP_Stride ic1, \
+                        vDSP_Length log2n0, vDSP_Length log2n1, FFTDirection direction) \
+{ \
+	if (!c || log2n0 == 0 || !allows(setup, log2n0) || !allows(setup, log2n1)) \
+		return; \
+	const vDSP_Length half = (vDSP_Length) 1 << (log2n0 - 1), rows = (vDSP_Length) 1 << log2n1; \
+	if (ic1 == 0) \
+		ic1 = ic0 * (vDSP_Stride) half; \
+	const SPLIT others = at##S(c, ic0); \
+	if (direction == kFFTDirection_Forward) \
+		vDSP_fftm_zrip##S(setup, c, ic0, ic1, log2n0, rows, direction); \
+	realColumn##S(setup, c->realp, ic1, log2n1, direction); \
+	realColumn##S(setup, c->imagp, ic1, log2n1, direction); \
+	vDSP_fftm_zip##S(setup, &others, ic1, ic0, log2n1, half - 1, direction); \
+	if (direction != kFFTDirection_Forward) \
+		vDSP_fftm_zrip##S(setup, c, ic0, ic1, log2n0, rows, direction); \
+} \
+\
+void vDSP_fft2d_zrop##S(SETUP setup, const SPLIT* a, vDSP_Stride ia0, vDSP_Stride ia1, \
+                        const SPLIT* c, vDSP_Stride ic0, vDSP_Stride ic1, \
+                        vDSP_Length log2n0, vDSP_Length log2n1, FFTDirection direction) \
+{ \
+	if (!a || !c || log2n0 == 0 || !allows(setup, log2n0) || !allows(setup, log2n1)) \
+		return; \
+	const vDSP_Length half = (vDSP_Length) 1 << (log2n0 - 1), rows = (vDSP_Length) 1 << log2n1; \
+	if (ia1 == 0) \
+		ia1 = ia0 * (vDSP_Stride) half; \
+	if (ic1 == 0) \
+		ic1 = ic0 * (vDSP_Stride) half; \
+	for (vDSP_Length r = 0; r < rows; r++) \
+	{ \
+		const SPLIT input = at##S(a, (vDSP_Stride) r * ia1), output = at##S(c, (vDSP_Stride) r * ic1); \
+		copy##S(&input, ia0, &output, ic0, half); \
+	} \
+	vDSP_fft2d_zrip##S(setup, c, ic0, ic1, log2n0, log2n1, direction); \
+} \
+\
+void vDSP_fft2d_zript##S(SETUP setup, const SPLIT* c, vDSP_Stride ic0, vDSP_Stride ic1, const SPLIT* buffer, \
+                         vDSP_Length log2n0, vDSP_Length log2n1, FFTDirection direction) \
+{ \
+	(void) buffer; \
+	vDSP_fft2d_zrip##S(setup, c, ic0, ic1, log2n0, log2n1, direction); \
+} \
+\
+void vDSP_fft2d_zropt##S(SETUP setup, const SPLIT* a, vDSP_Stride ia0, vDSP_Stride ia1, \
+                         const SPLIT* c, vDSP_Stride ic0, vDSP_Stride ic1, const SPLIT* buffer, \
+                         vDSP_Length log2n0, vDSP_Length log2n1, FFTDirection direction) \
+{ \
+	(void) buffer; \
+	vDSP_fft2d_zrop##S(setup, a, ia0, ia1, c, ic0, ic1, log2n0, log2n1, direction); \
+}
+
 DEFINE_FFT_COPIES(, DSPSplitComplex, FFTSetup)
 DEFINE_FFT_COPIES(D, DSPDoubleSplitComplex, FFTSetupD)
 DEFINE_FFT_MULTIPLE(, DSPSplitComplex, FFTSetup)
@@ -231,3 +300,5 @@ DEFINE_FFT_MULTIPLE_REAL(, DSPSplitComplex, FFTSetup)
 DEFINE_FFT_MULTIPLE_REAL(D, DSPDoubleSplitComplex, FFTSetupD)
 DEFINE_FFT_2D(, DSPSplitComplex, FFTSetup)
 DEFINE_FFT_2D(D, DSPDoubleSplitComplex, FFTSetupD)
+DEFINE_FFT_2D_REAL(, float, DSPSplitComplex, FFTSetup)
+DEFINE_FFT_2D_REAL(D, double, DSPDoubleSplitComplex, FFTSetupD)

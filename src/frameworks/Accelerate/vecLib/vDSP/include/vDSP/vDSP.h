@@ -461,6 +461,14 @@ void vDSP_fft2d_zipt(FFTSetup __Setup, const DSPSplitComplex* __C, vDSP_Stride _
 void vDSP_fft2d_ziptD(FFTSetupD __Setup, const DSPDoubleSplitComplex* __C, vDSP_Stride __IC0, vDSP_Stride __IC1, const DSPDoubleSplitComplex* __Buffer, vDSP_Length __Log2N0, vDSP_Length __Log2N1, FFTDirection __Direction);
 void vDSP_fft2d_zopt(FFTSetup __Setup, const DSPSplitComplex* __A, vDSP_Stride __IA0, vDSP_Stride __IA1, const DSPSplitComplex* __C, vDSP_Stride __IC0, vDSP_Stride __IC1, const DSPSplitComplex* __Buffer, vDSP_Length __Log2N0, vDSP_Length __Log2N1, FFTDirection __Direction);
 void vDSP_fft2d_zoptD(FFTSetupD __Setup, const DSPDoubleSplitComplex* __A, vDSP_Stride __IA0, vDSP_Stride __IA1, const DSPDoubleSplitComplex* __C, vDSP_Stride __IC0, vDSP_Stride __IC1, const DSPDoubleSplitComplex* __Buffer, vDSP_Length __Log2N0, vDSP_Length __Log2N1, FFTDirection __Direction);
+void vDSP_fft2d_zrip(FFTSetup __Setup, const DSPSplitComplex* __C, vDSP_Stride __IC0, vDSP_Stride __IC1, vDSP_Length __Log2N0, vDSP_Length __Log2N1, FFTDirection __Direction);
+void vDSP_fft2d_zripD(FFTSetupD __Setup, const DSPDoubleSplitComplex* __C, vDSP_Stride __IC0, vDSP_Stride __IC1, vDSP_Length __Log2N0, vDSP_Length __Log2N1, FFTDirection __flag);
+void vDSP_fft2d_zrop(FFTSetup __Setup, const DSPSplitComplex* __A, vDSP_Stride __IA0, vDSP_Stride __IA1, const DSPSplitComplex* __C, vDSP_Stride __IC0, vDSP_Stride __IC1, vDSP_Length __Log2N0, vDSP_Length __Log2N1, FFTDirection __Direction);
+void vDSP_fft2d_zropD(FFTSetupD __Setup, const DSPDoubleSplitComplex* __A, vDSP_Stride __IA0, vDSP_Stride __IA1, const DSPDoubleSplitComplex* __C, vDSP_Stride __IC0, vDSP_Stride __IC1, vDSP_Length __Log2N0, vDSP_Length __Log2N1, FFTDirection __Direction);
+void vDSP_fft2d_zript(FFTSetup __Setup, const DSPSplitComplex* __C, vDSP_Stride __IC0, vDSP_Stride __IC1, const DSPSplitComplex* __Buffer, vDSP_Length __Log2N0, vDSP_Length __Log2N1, FFTDirection __Direction);
+void vDSP_fft2d_zriptD(FFTSetupD __Setup, const DSPDoubleSplitComplex* __C, vDSP_Stride __IC0, vDSP_Stride __IC1, const DSPDoubleSplitComplex* __Buffer, vDSP_Length __Log2N0, vDSP_Length __Log2N1, FFTDirection __flag);
+void vDSP_fft2d_zropt(FFTSetup __Setup, const DSPSplitComplex* __A, vDSP_Stride __IA0, vDSP_Stride __IA1, const DSPSplitComplex* __C, vDSP_Stride __IC0, vDSP_Stride __IC1, const DSPSplitComplex* __Buffer, vDSP_Length __Log2N0, vDSP_Length __Log2N1, FFTDirection __Direction);
+void vDSP_fft2d_zroptD(FFTSetupD __Setup, const DSPDoubleSplitComplex* __A, vDSP_Stride __IA0, vDSP_Stride __IA1, const DSPDoubleSplitComplex* __C, vDSP_Stride __IC0, vDSP_Stride __IC1, const DSPDoubleSplitComplex* __Buffer, vDSP_Length __Log2N0, vDSP_Length __Log2N1, FFTDirection __Direction);
 
 /*  BEGIN vDSP legacy names (mirrors Apple's vecLib/vDSP_translate.h) */
 /*
@@ -562,6 +570,14 @@ void fft2d_zipt(FFTSetup __Setup, const DSPSplitComplex *__C, vDSP_Stride __IC1,
 void fft2d_ziptD(FFTSetupD __Setup, const DSPDoubleSplitComplex *__C, vDSP_Stride __IC0, vDSP_Stride __IC1, const DSPDoubleSplitComplex *__Buffer, vDSP_Length __Log2N0, vDSP_Length __Log2N1, FFTDirection __Direction);
 void fft2d_zopt(FFTSetup __Setup, const DSPSplitComplex *__A, vDSP_Stride __IA0, vDSP_Stride __IA1, const DSPSplitComplex *__C, vDSP_Stride __IC0, vDSP_Stride __IC1, const DSPSplitComplex *__Buffer, vDSP_Length __Log2N0, vDSP_Length __Log2N1, FFTDirection __Direction);
 void fft2d_zoptD(FFTSetupD __Setup, const DSPDoubleSplitComplex *__A, vDSP_Stride __IA0, vDSP_Stride __IA1, const DSPDoubleSplitComplex *__C, vDSP_Stride __IC0, vDSP_Stride __IC1, const DSPDoubleSplitComplex *__Buffer, vDSP_Length __Log2N0, vDSP_Length __Log2N1, FFTDirection __Direction);
+void fft2d_zrip(FFTSetup __Setup, const DSPSplitComplex *__C, vDSP_Stride __IC0, vDSP_Stride __IC1, vDSP_Length __Log2N0, vDSP_Length __Log2N1, FFTDirection __Direction);
+void fft2d_zripD(FFTSetupD __Setup, const DSPDoubleSplitComplex *__C, vDSP_Stride __IC0, vDSP_Stride __IC1, vDSP_Length __Log2N0, vDSP_Length __Log2N1, FFTDirection __flag);
+void fft2d_zrop(FFTSetup __Setup, const DSPSplitComplex *__A, vDSP_Stride __IA0, vDSP_Stride __IA1, const DSPSplitComplex *__C, vDSP_Stride __IC0, vDSP_Stride __IC1, vDSP_Length __Log2N0, vDSP_Length __Log2N1, FFTDirection __Direction);
+void fft2d_zropD(FFTSetupD __Setup, const DSPDoubleSplitComplex *__A, vDSP_Stride __IA0, vDSP_Stride __IA1, const DSPDoubleSplitComplex *__C, vDSP_Stride __IC0, vDSP_Stride __IC1, vDSP_Length __Log2N0, vDSP_Length __Log2N1, FFTDirection __Direction);
+void fft2d_zript(FFTSetup __Setup, const DSPSplitComplex *__C, vDSP_Stride __IC0, vDSP_Stride __IC1, const DSPSplitComplex *__Buffer, vDSP_Length __Log2N0, vDSP_Length __Log2N1, FFTDirection __Direction);
+void fft2d_zriptD(FFTSetupD __Setup, const DSPDoubleSplitComplex *__C, vDSP_Stride __IC0, vDSP_Stride __IC1, const DSPDoubleSplitComplex *__Buffer, vDSP_Length __Log2N0, vDSP_Length __Log2N1, FFTDirection __flag);
+void fft2d_zropt(FFTSetup __Setup, const DSPSplitComplex *__A, vDSP_Stride __IA0, vDSP_Stride __IA1, const DSPSplitComplex *__C, vDSP_Stride __IC0, vDSP_Stride __IC1, const DSPSplitComplex *__Buffer, vDSP_Length __Log2N0, vDSP_Length __Log2N1, FFTDirection __Direction);
+void fft2d_zroptD(FFTSetupD __Setup, const DSPDoubleSplitComplex *__A, vDSP_Stride __IA0, vDSP_Stride __IA1, const DSPDoubleSplitComplex *__C, vDSP_Stride __IC0, vDSP_Stride __IC1, const DSPDoubleSplitComplex *__Buffer, vDSP_Length __Log2N0, vDSP_Length __Log2N1, FFTDirection __Direction);
 #endif /* __i386__ */
 /*  END vDSP legacy names */
 

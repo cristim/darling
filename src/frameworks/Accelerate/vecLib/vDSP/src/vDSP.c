@@ -423,54 +423,6 @@ void* vDSP_f5x5D(void)
     return NULL;
 }
 
-void* vDSP_fft2d_zrip(void)
-{
-    if (verbose) puts("STUB: vDSP_fft2d_zrip called");
-    return NULL;
-}
-
-void* vDSP_fft2d_zripD(void)
-{
-    if (verbose) puts("STUB: vDSP_fft2d_zripD called");
-    return NULL;
-}
-
-void* vDSP_fft2d_zript(void)
-{
-    if (verbose) puts("STUB: vDSP_fft2d_zript called");
-    return NULL;
-}
-
-void* vDSP_fft2d_zriptD(void)
-{
-    if (verbose) puts("STUB: vDSP_fft2d_zriptD called");
-    return NULL;
-}
-
-void* vDSP_fft2d_zrop(void)
-{
-    if (verbose) puts("STUB: vDSP_fft2d_zrop called");
-    return NULL;
-}
-
-void* vDSP_fft2d_zropD(void)
-{
-    if (verbose) puts("STUB: vDSP_fft2d_zropD called");
-    return NULL;
-}
-
-void* vDSP_fft2d_zropt(void)
-{
-    if (verbose) puts("STUB: vDSP_fft2d_zropt called");
-    return NULL;
-}
-
-void* vDSP_fft2d_zroptD(void)
-{
-    if (verbose) puts("STUB: vDSP_fft2d_zroptD called");
-    return NULL;
-}
-
 void* vDSP_fft3_zop(void)
 {
     if (verbose) puts("STUB: vDSP_fft3_zop called");
