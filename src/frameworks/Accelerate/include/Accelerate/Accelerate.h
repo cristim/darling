@@ -23,5 +23,6 @@
 
 #include <Accelerate/vImage.h>
 #include <Accelerate/BNNS.h>
+#include <Accelerate/cblas.h>
 
 #endif
