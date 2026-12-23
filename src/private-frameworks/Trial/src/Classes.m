@@ -495,3 +495,85 @@ STUBGEN_CLASS_IMPL(TRIRolloutHistoryRecord)
 STUBGEN_CLASS_IMPL(TRIRolloutIdentifiers)
 @interface TRIStandardPaths : NSObject {
 }
+@end
+STUBGEN_CLASS_IMPL(TRIStandardPaths)
+@interface TRIStandardPathsGuardedData : NSObject {
+	id homeDirectoriesByUser;
+}
+@end
+STUBGEN_CLASS_IMPL(TRIStandardPathsGuardedData)
+@interface TRISubjectProvider : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRISubjectProvider)
+@interface TRISubjectProviderGuardedData : NSObject {
+	id nextRotationDate;
+	id subject;
+	id tempDeviceIds;
+}
+@end
+STUBGEN_CLASS_IMPL(TRISubjectProviderGuardedData)
+@interface TRISubjectRotationNotification : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRISubjectRotationNotification)
+@interface TRISysdiagnoseLogWriter : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRISysdiagnoseLogWriter)
+@interface TRISysdiagnoseOutputFormatter : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRISysdiagnoseOutputFormatter)
+@interface TRITrackingId : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRITrackingId)
+@interface TRITreatmentInfo : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRITreatmentInfo)
+@interface TRITriclientNamespaceMetadataRoot : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRITriclientNamespaceMetadataRoot)
+@interface TRITripersistedAllocationStatusRoot : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRITripersistedAllocationStatusRoot)
+@interface TRITripersistedEvaluationStatusRoot : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRITripersistedEvaluationStatusRoot)
+@interface TRITripersistedNamespaceStatusRoot : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRITripersistedNamespaceStatusRoot)
+@interface TRITripersistedNetworkBehaviorRoot : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRITripersistedNetworkBehaviorRoot)
+@interface TRITripurgeabilityLevelRoot : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRITripurgeabilityLevelRoot)
+@interface TRITypedFactorProvider : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRITypedFactorProvider)
+@interface TRIVersion : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIVersion)
+@interface TRIVersionedNamespace : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIVersionedNamespace)
+@interface TRIXPCNamespaceManagementClient : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIXPCNamespaceManagementClient)
+@interface TRIXPCUtils : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIXPCUtils)
