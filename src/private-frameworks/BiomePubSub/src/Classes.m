@@ -33,15 +33,23 @@ STUBGEN_CLASS_IMPL(BMBookmarkClasses)
 }
 @end
 STUBGEN_CLASS_IMPL(BMBookmarkNode)
-@interface BMBookmarkWrapper : NSObject {
+@interface BPSPublisher : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(BPSPublisher)
+@interface BMBookmarkWrapper : BPSPublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(BMBookmarkWrapper)
-@interface BMBookmarkablePublisher : NSObject {
+@interface BMBookmarkablePublisher : BPSPublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(BMBookmarkablePublisher)
-@interface BMBookmarkableSubscription : NSObject {
+@interface BPSSubscription : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(BPSSubscription)
+@interface BMBookmarkableSubscription : BPSSubscription {
 }
 @end
 STUBGEN_CLASS_IMPL(BMBookmarkableSubscription)
@@ -65,28 +73,28 @@ STUBGEN_CLASS_IMPL(BPSApproxPercentileDigestCentroid)
 }
 @end
 STUBGEN_CLASS_IMPL(BPSApproximateDistinctCount)
-@interface BPSBookmarkableArrayEnumerator : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(BPSBookmarkableArrayEnumerator)
 @interface BPSBookmarkableEnumerator : NSObject {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSBookmarkableEnumerator)
-@interface BPSBuffer : NSObject {
+@interface BPSBookmarkableArrayEnumerator : BPSBookmarkableEnumerator {
+}
+@end
+STUBGEN_CLASS_IMPL(BPSBookmarkableArrayEnumerator)
+@interface BPSBuffer : BMBookmarkablePublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSBuffer)
-@interface BPSBufferInner : NSObject {
+@interface BPSBufferInner : BMBookmarkableSubscription {
 	id _lock;
 }
 @end
 STUBGEN_CLASS_IMPL(BPSBufferInner)
-@interface BPSCollect : NSObject {
+@interface BPSCollect : BMBookmarkablePublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSCollect)
-@interface BPSCombineLatest : NSObject {
+@interface BPSCombineLatest : BPSPublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSCombineLatest)
@@ -94,7 +102,7 @@ STUBGEN_CLASS_IMPL(BPSCombineLatest)
 }
 @end
 STUBGEN_CLASS_IMPL(BPSCompletion)
-@interface BPSCorrelate : NSObject {
+@interface BPSCorrelate : BMBookmarkablePublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSCorrelate)
@@ -102,15 +110,19 @@ STUBGEN_CLASS_IMPL(BPSCorrelate)
 }
 @end
 STUBGEN_CLASS_IMPL(BPSCorrelateHandler)
-@interface BPSCorrelateOrderedMerge : NSObject {
+@interface BPSCorrelateOrderedMerge : BMBookmarkablePublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSCorrelateOrderedMerge)
-@interface BPSCorrelationProducer : NSObject {
+@interface BPSCorrelationProducer : BMBookmarkableSubscription {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSCorrelationProducer)
-@interface BPSCountWindow : NSObject {
+@interface BPSWindow : BPSSubscription {
+}
+@end
+STUBGEN_CLASS_IMPL(BPSWindow)
+@interface BPSCountWindow : BPSWindow {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSCountWindow)
@@ -122,15 +134,19 @@ STUBGEN_CLASS_IMPL(BPSCountWindowAssigner)
 }
 @end
 STUBGEN_CLASS_IMPL(BPSCountWindowMetadata)
-@interface BPSCountWindowState : NSObject {
+@interface BPSWindowState : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(BPSWindowState)
+@interface BPSCountWindowState : BPSWindowState {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSCountWindowState)
-@interface BPSDebounce : NSObject {
+@interface BPSDebounce : BPSPublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSDebounce)
-@interface BPSDirectAssocationCorrelateHandler : NSObject {
+@interface BPSDirectAssocationCorrelateHandler : BPSCorrelateHandler {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSDirectAssocationCorrelateHandler)
@@ -138,23 +154,23 @@ STUBGEN_CLASS_IMPL(BPSDirectAssocationCorrelateHandler)
 }
 @end
 STUBGEN_CLASS_IMPL(BPSDrivableSink)
-@interface BPSEmpty : NSObject {
+@interface BPSEmpty : BMBookmarkableSubscription {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSEmpty)
-@interface BPSFilter : NSObject {
+@interface BPSFilter : BMBookmarkablePublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSFilter)
-@interface BPSFilterProducer : NSObject {
+@interface BPSFilterProducer : BMBookmarkableSubscription {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSFilterProducer)
-@interface BPSFlatMap : NSObject {
+@interface BPSFlatMap : BMBookmarkablePublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSFlatMap)
-@interface BPSFuture : NSObject {
+@interface BPSFuture : BPSPublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSFuture)
@@ -166,7 +182,7 @@ STUBGEN_CLASS_IMPL(BPSFutureResult)
 }
 @end
 STUBGEN_CLASS_IMPL(BPSGroupedPublisher)
-@interface BPSHandleEvents : NSObject {
+@interface BPSHandleEvents : BMBookmarkablePublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSHandleEvents)
@@ -174,31 +190,31 @@ STUBGEN_CLASS_IMPL(BPSHandleEvents)
 }
 @end
 STUBGEN_CLASS_IMPL(BPSHistogram)
-@interface BPSLast : NSObject {
+@interface BPSLast : BMBookmarkablePublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSLast)
-@interface BPSMap : NSObject {
+@interface BPSMap : BMBookmarkablePublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSMap)
-@interface BPSMerge : NSObject {
+@interface BPSMerge : BMBookmarkablePublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSMerge)
-@interface BPSMergeMany : NSObject {
+@interface BPSMergeMany : BMBookmarkablePublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSMergeMany)
-@interface BPSMulticast : NSObject {
+@interface BPSMulticast : BMBookmarkablePublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSMulticast)
-@interface BPSMulticastDownstream : NSObject {
+@interface BPSMulticastDownstream : BMBookmarkablePublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSMulticastDownstream)
-@interface BPSOrderedMerge : NSObject {
+@interface BPSOrderedMerge : BMBookmarkablePublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSOrderedMerge)
@@ -221,35 +237,31 @@ STUBGEN_CLASS_IMPL(BPSPBApproxPercentileDigest)
 }
 @end
 STUBGEN_CLASS_IMPL(BPSPartialCompletion)
-@interface BPSPassThroughSubject : NSObject {
+@interface BPSPassThroughSubject : BMBookmarkablePublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSPassThroughSubject)
-@interface BPSPublisher : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(BPSPublisher)
-@interface BPSReduce : NSObject {
+@interface BPSReduce : BMBookmarkablePublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSReduce)
-@interface BPSReduceProducer : NSObject {
+@interface BPSReduceProducer : BMBookmarkableSubscription {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSReduceProducer)
-@interface BPSRemoveDuplicates : NSObject {
+@interface BPSRemoveDuplicates : BPSPublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSRemoveDuplicates)
-@interface BPSScan : NSObject {
+@interface BPSScan : BMBookmarkablePublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSScan)
-@interface BPSSequence : NSObject {
+@interface BPSSequence : BMBookmarkablePublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSSequence)
-@interface BPSSessionWindow : NSObject {
+@interface BPSSessionWindow : BPSWindow {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSSessionWindow)
@@ -257,7 +269,7 @@ STUBGEN_CLASS_IMPL(BPSSessionWindow)
 }
 @end
 STUBGEN_CLASS_IMPL(BPSSessionWindowAssigner)
-@interface BPSSessionWindowState : NSObject {
+@interface BPSSessionWindowState : BPSWindowState {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSSessionWindowState)
@@ -273,15 +285,11 @@ STUBGEN_CLASS_IMPL(BPSSlidingWindowAssigner)
 }
 @end
 STUBGEN_CLASS_IMPL(BPSSubscriberList)
-@interface BPSSubscription : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(BPSSubscription)
 @interface BPSSubscriptionStatus : NSObject {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSSubscriptionStatus)
-@interface BPSThrottle : NSObject {
+@interface BPSThrottle : BPSPublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSThrottle)
@@ -289,15 +297,15 @@ STUBGEN_CLASS_IMPL(BPSThrottle)
 }
 @end
 STUBGEN_CLASS_IMPL(BPSTimeWindowMetadata)
-@interface BPSTimeWindowProducer : NSObject {
+@interface BPSTimeWindowProducer : BPSWindow {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSTimeWindowProducer)
-@interface BPSTimeWindowState : NSObject {
+@interface BPSTimeWindowState : BPSWindowState {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSTimeWindowState)
-@interface BPSTimer : NSObject {
+@interface BPSTimer : BPSPublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSTimer)
@@ -309,15 +317,7 @@ STUBGEN_CLASS_IMPL(BPSTumblingWindowAssigner)
 }
 @end
 STUBGEN_CLASS_IMPL(BPSTuple)
-@interface BPSWindow : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(BPSWindow)
-@interface BPSWindowState : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(BPSWindowState)
-@interface BPSWindower : NSObject {
+@interface BPSWindower : BMBookmarkablePublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSWindower)
@@ -325,15 +325,15 @@ STUBGEN_CLASS_IMPL(BPSWindower)
 }
 @end
 STUBGEN_CLASS_IMPL(BPSWindowerInput)
-@interface BPSZip : NSObject {
+@interface BPSZip : BPSPublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSZip)
-@interface BPSZipMany : NSObject {
+@interface BPSZipMany : BPSPublisher {
 }
 @end
 STUBGEN_CLASS_IMPL(BPSZipMany)
-@interface _BPSAbstractCombineLatest : NSObject {
+@interface _BPSAbstractCombineLatest : BMBookmarkableSubscription {
 	id _downstreamLock;
 	id _lock;
 }
@@ -343,7 +343,7 @@ STUBGEN_CLASS_IMPL(_BPSAbstractCombineLatest)
 }
 @end
 STUBGEN_CLASS_IMPL(_BPSAbstractCombineLatestSide)
-@interface _BPSAbstractCorrelateOrderedMerge : NSObject {
+@interface _BPSAbstractCorrelateOrderedMerge : BMBookmarkableSubscription {
 	id _downstreamLock;
 	id _lock;
 }
@@ -353,7 +353,7 @@ STUBGEN_CLASS_IMPL(_BPSAbstractCorrelateOrderedMerge)
 }
 @end
 STUBGEN_CLASS_IMPL(_BPSAbstractCorrelateOrderedMergeSide)
-@interface _BPSAbstractOrderedMerge : NSObject {
+@interface _BPSAbstractOrderedMerge : BMBookmarkableSubscription {
 	id _downstreamLock;
 	id _lock;
 }
@@ -363,7 +363,7 @@ STUBGEN_CLASS_IMPL(_BPSAbstractOrderedMerge)
 }
 @end
 STUBGEN_CLASS_IMPL(_BPSAbstractOrderedMergeSide)
-@interface _BPSAbstractZip : NSObject {
+@interface _BPSAbstractZip : BPSSubscription {
 	id _downstreamLock;
 	id _lock;
 }
@@ -373,24 +373,24 @@ STUBGEN_CLASS_IMPL(_BPSAbstractZip)
 }
 @end
 STUBGEN_CLASS_IMPL(_BPSAbstractZipSide)
-@interface _BPSBookmarkedInner : NSObject {
+@interface _BPSBookmarkedInner : BMBookmarkableSubscription {
 	id _lock;
 }
 @end
 STUBGEN_CLASS_IMPL(_BPSBookmarkedInner)
-@interface _BPSCollectInner : NSObject {
+@interface _BPSCollectInner : BPSReduceProducer {
 }
 @end
 STUBGEN_CLASS_IMPL(_BPSCollectInner)
-@interface _BPSCombineLatest2Inner : NSObject {
+@interface _BPSCombineLatest2Inner : _BPSAbstractCombineLatest {
 }
 @end
 STUBGEN_CLASS_IMPL(_BPSCombineLatest2Inner)
-@interface _BPSCorrelateInner : NSObject {
+@interface _BPSCorrelateInner : BPSCorrelationProducer {
 }
 @end
 STUBGEN_CLASS_IMPL(_BPSCorrelateInner)
-@interface _BPSCorrelateOrderedMergeManyInner : NSObject {
+@interface _BPSCorrelateOrderedMergeManyInner : _BPSAbstractCorrelateOrderedMerge {
 }
 @end
 STUBGEN_CLASS_IMPL(_BPSCorrelateOrderedMergeManyInner)
@@ -398,11 +398,11 @@ STUBGEN_CLASS_IMPL(_BPSCorrelateOrderedMergeManyInner)
 }
 @end
 STUBGEN_CLASS_IMPL(_BPSDebounceInner)
-@interface _BPSFilterInner : NSObject {
+@interface _BPSFilterInner : BPSFilterProducer {
 }
 @end
 STUBGEN_CLASS_IMPL(_BPSFilterInner)
-@interface _BPSFlatMapOuter : NSObject {
+@interface _BPSFlatMapOuter : BMBookmarkableSubscription {
 	id _downstreamLock;
 	id _lock;
 	id _outerLock;
@@ -413,17 +413,17 @@ STUBGEN_CLASS_IMPL(_BPSFlatMapOuter)
 }
 @end
 STUBGEN_CLASS_IMPL(_BPSFlatMapSide)
-@interface _BPSHandleEventsInner : NSObject {
+@interface _BPSHandleEventsInner : BMBookmarkableSubscription {
 }
 @end
 STUBGEN_CLASS_IMPL(_BPSHandleEventsInner)
-@interface _BPSInnerConduit : NSObject {
+@interface _BPSInnerConduit : BMBookmarkableSubscription {
 	id _downstreamLock;
 	id _lock;
 }
 @end
 STUBGEN_CLASS_IMPL(_BPSInnerConduit)
-@interface _BPSInnerFutureConduit : NSObject {
+@interface _BPSInnerFutureConduit : BPSSubscription {
 	id _downstreamLock;
 	id _lock;
 }
@@ -437,7 +437,7 @@ STUBGEN_CLASS_IMPL(_BPSLastInnser)
 }
 @end
 STUBGEN_CLASS_IMPL(_BPSMapInner)
-@interface _BPSMerged : NSObject {
+@interface _BPSMerged : BMBookmarkableSubscription {
 	id _downstreamLock;
 	id _lock;
 }
@@ -447,19 +447,19 @@ STUBGEN_CLASS_IMPL(_BPSMerged)
 }
 @end
 STUBGEN_CLASS_IMPL(_BPSMergedSide)
-@interface _BPSMulticastInner : NSObject {
+@interface _BPSMulticastInner : BMBookmarkableSubscription {
 }
 @end
 STUBGEN_CLASS_IMPL(_BPSMulticastInner)
-@interface _BPSOrderedMergeManyInner : NSObject {
+@interface _BPSOrderedMergeManyInner : _BPSAbstractOrderedMerge {
 }
 @end
 STUBGEN_CLASS_IMPL(_BPSOrderedMergeManyInner)
-@interface _BPSReduceInner : NSObject {
+@interface _BPSReduceInner : BPSReduceProducer {
 }
 @end
 STUBGEN_CLASS_IMPL(_BPSReduceInner)
-@interface _BPSRemoveDuplicatesInner : NSObject {
+@interface _BPSRemoveDuplicatesInner : BPSFilterProducer {
 }
 @end
 STUBGEN_CLASS_IMPL(_BPSRemoveDuplicatesInner)
@@ -467,7 +467,7 @@ STUBGEN_CLASS_IMPL(_BPSRemoveDuplicatesInner)
 }
 @end
 STUBGEN_CLASS_IMPL(_BPSScanInner)
-@interface _BPSSequenceInner : NSObject {
+@interface _BPSSequenceInner : BMBookmarkableSubscription {
 	id _lock;
 }
 @end
@@ -480,19 +480,19 @@ STUBGEN_CLASS_IMPL(_BPSThrottleInner)
 }
 @end
 STUBGEN_CLASS_IMPL(_BPSTimerInner)
-@interface _BPSWindowerInner : NSObject {
+@interface _BPSWindowerInner : BMBookmarkableSubscription {
 }
 @end
 STUBGEN_CLASS_IMPL(_BPSWindowerInner)
-@interface _BPSWindowerSide : NSObject {
+@interface _BPSWindowerSide : BPSSubscription {
 }
 @end
 STUBGEN_CLASS_IMPL(_BPSWindowerSide)
-@interface _BPSZip2Inner : NSObject {
+@interface _BPSZip2Inner : _BPSAbstractZip {
 }
 @end
 STUBGEN_CLASS_IMPL(_BPSZip2Inner)
-@interface _BPSZipManyInner : NSObject {
+@interface _BPSZipManyInner : _BPSAbstractZip {
 }
 @end
 STUBGEN_CLASS_IMPL(_BPSZipManyInner)

@@ -25,7 +25,15 @@
 	} \
 	@end
 
-@interface BSMutableServiceInterface : NSObject {
+@interface BSServiceInterface : NSObject {
+	id _client;
+	id _clientWaitsForActivation;
+	id _identifier;
+	id _server;
+}
+@end
+STUBGEN_CLASS_IMPL(BSServiceInterface)
+@interface BSMutableServiceInterface : BSServiceInterface {
 }
 @end
 STUBGEN_CLASS_IMPL(BSMutableServiceInterface)
@@ -41,7 +49,11 @@ STUBGEN_CLASS_IMPL(BSRBSService)
 }
 @end
 STUBGEN_CLASS_IMPL(BSService)
-@interface BSServiceCompoundQueue : NSObject {
+@interface BSServiceQueue : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(BSServiceQueue)
+@interface BSServiceCompoundQueue : BSServiceQueue {
 }
 @end
 STUBGEN_CLASS_IMPL(BSServiceCompoundQueue)
@@ -73,7 +85,7 @@ STUBGEN_CLASS_IMPL(BSServiceConnectionListener)
 }
 @end
 STUBGEN_CLASS_IMPL(BSServiceConnectionListenerConfiguration)
-@interface BSServiceDispatchQueue : NSObject {
+@interface BSServiceDispatchQueue : BSServiceQueue {
 }
 @end
 STUBGEN_CLASS_IMPL(BSServiceDispatchQueue)
@@ -97,14 +109,6 @@ STUBGEN_CLASS_IMPL(BSServiceInitiatingConnection)
 }
 @end
 STUBGEN_CLASS_IMPL(BSServiceInitiatingConnectionMultiplexer)
-@interface BSServiceInterface : NSObject {
-	id _client;
-	id _clientWaitsForActivation;
-	id _identifier;
-	id _server;
-}
-@end
-STUBGEN_CLASS_IMPL(BSServiceInterface)
 @interface BSServiceListenerConnection : NSObject {
 }
 @end
@@ -113,7 +117,7 @@ STUBGEN_CLASS_IMPL(BSServiceListenerConnection)
 }
 @end
 STUBGEN_CLASS_IMPL(BSServiceListenerConnectionRevocationEvent)
-@interface BSServiceMainRunLoopQueue : NSObject {
+@interface BSServiceMainRunLoopQueue : BSServiceQueue {
 }
 @end
 STUBGEN_CLASS_IMPL(BSServiceMainRunLoopQueue)
@@ -125,11 +129,7 @@ STUBGEN_CLASS_IMPL(BSServiceManager)
 }
 @end
 STUBGEN_CLASS_IMPL(BSServiceQuality)
-@interface BSServiceQueue : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(BSServiceQueue)
-@interface BSServiceReplyFallbackQueue : NSObject {
+@interface BSServiceReplyFallbackQueue : BSServiceQueue {
 }
 @end
 STUBGEN_CLASS_IMPL(BSServiceReplyFallbackQueue)
@@ -153,14 +153,14 @@ STUBGEN_CLASS_IMPL(BSXPCServiceConnection)
 }
 @end
 STUBGEN_CLASS_IMPL(BSXPCServiceConnectionActivationMessage)
-@interface BSXPCServiceConnectionChildContext : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(BSXPCServiceConnectionChildContext)
 @interface BSXPCServiceConnectionContext : NSObject {
 }
 @end
 STUBGEN_CLASS_IMPL(BSXPCServiceConnectionContext)
+@interface BSXPCServiceConnectionChildContext : BSXPCServiceConnectionContext {
+}
+@end
+STUBGEN_CLASS_IMPL(BSXPCServiceConnectionChildContext)
 @interface BSXPCServiceConnectionEndpoint : NSObject {
 }
 @end
@@ -200,15 +200,15 @@ STUBGEN_CLASS_IMPL(BSXPCServiceConnectionPeer)
 }
 @end
 STUBGEN_CLASS_IMPL(BSXPCServiceConnectionProxy)
-@interface BSXPCServiceConnectionRootClientContext : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(BSXPCServiceConnectionRootClientContext)
-@interface BSXPCServiceConnectionRootContext : NSObject {
+@interface BSXPCServiceConnectionRootContext : BSXPCServiceConnectionContext {
 }
 @end
 STUBGEN_CLASS_IMPL(BSXPCServiceConnectionRootContext)
-@interface BSXPCServiceConnectionRootServerContext : NSObject {
+@interface BSXPCServiceConnectionRootClientContext : BSXPCServiceConnectionRootContext {
+}
+@end
+STUBGEN_CLASS_IMPL(BSXPCServiceConnectionRootClientContext)
+@interface BSXPCServiceConnectionRootServerContext : BSXPCServiceConnectionRootContext {
 }
 @end
 STUBGEN_CLASS_IMPL(BSXPCServiceConnectionRootServerContext)
