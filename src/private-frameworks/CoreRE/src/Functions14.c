@@ -361,7 +361,7 @@ DARLING_STUB_FUNCTION(stub_f5554, "_RERealityFilePrewarmShaderGraphMaterialsCach
 DARLING_STUB_FUNCTION(stub_f5555, "_RERealityFileTryCopyURLFromDescriptor", "")
 DARLING_STUB_FUNCTION(stub_f5556, "_RERealityFileUnmount", "")
 DARLING_STUB_FUNCTION(stub_f5557, "_RERealityFileUnmountAllRealityFiles", "")
-DARLING_STUB_FUNCTION(stub_f5558, "_RERealityFileVerifyIntegrityAtUrl", "")
+DARLING_STUB_ABORT_FUNCTION(stub_f5558, "_RERealityFileVerifyIntegrityAtUrl")
 DARLING_STUB_FUNCTION(stub_f5559, "_RERealityFileWriterAddRemappingCustomizationCallback", "")
 DARLING_STUB_FUNCTION(stub_f5560, "_RERealityFileWriterAddSceneRemappingCallback", "")
 DARLING_STUB_FUNCTION(stub_f5561, "_RERealityFileWriterCertifyFreeOfChangeSceneActions", "")
