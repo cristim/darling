@@ -26,6 +26,48 @@ def cls(name, sup, ivars=()):
     return {"name": name, "superclass": sup, "ivars": list(ivars)}
 
 
+def reexport_check():
+    """A re-exported library must be committed as the header says and registered, in any order."""
+    def lib(name, **extra):
+        return {"name": name, "kind": "dylib", "install_name": "/usr/lib/%s.dylib" % name, "out_dir": "src/" + name,
+                "register": {"file": "reg.txt", "line": "darling_add_unit(%s %s)" % (name, name)},
+                "current_version": "1", "compat_version": "1", "functions": ["_f"], "pointers": [], "strings": [],
+                "weak": [], "classes": [], **extra}
+
+    inner = lib("libInner")
+    good = [inner["install_name"], "Inner", "src/libInner"]
+    outer = lib("libOuter", reexport_libs=[good])
+    with tempfile.TemporaryDirectory() as d:
+        def put(j):
+            for rel, content in {**emit.generate(j), "json/%s.jsonl" % j["name"]: stubgen.dump_json(j)}.items():
+                os.makedirs(os.path.dirname(os.path.join(d, rel)), exist_ok=True)
+                open(os.path.join(d, rel), "w").write(content)
+
+        def result(want, *libs):
+            open(os.path.join(d, "reg.txt"), "w").write("".join(j["register"]["line"] + "\n" for j in libs))
+            r = check(d, os.path.join(d, "json"))
+            assert (r.returncode, want in r.stderr) == (1 if want else 0, True), (want, r.stderr)
+
+        put(inner)
+        put(outer)
+        result("", outer, inner)
+        result("libInner is not registered", outer)
+        for field, bad in ((1, "Other"), (2, "src/other")):
+            put(dict(outer, reexport_libs=[good[:field] + [bad] + good[field + 1:]]))
+            result("no committed json installs /usr/lib/libInner.dylib", outer, inner)
+        put(dict(outer, reexport_indirect=[["/x", "src/x"]]))
+        result("reexport_indirect differs", outer, inner)
+        for bad in ("abc", [["/x"]], [["/x", 1, "y"]]):
+            path = os.path.join(d, "json", "libOuter.jsonl")
+            open(path, "w").write(stubgen.dump_json(dict(outer, reexport_libs=bad)))
+            try:
+                stubgen.load_json(path)
+            except Fail as e:
+                assert "not a list of 3 strings" in str(e), e
+            else:
+                raise AssertionError(bad)
+
+
 def main():
     r = check(root, tool)  # the committed frameworks, if any
     assert r.returncode == 0, r.stderr
@@ -98,6 +140,8 @@ def main():
                 assert why == "canonical", why
         open(path, "w").write(good)
         assert check(d, os.path.join(d, "json")).returncode == 0
+
+    reexport_check()
 
     j["out_dir"] = "o"
     files = emit.generate(j)

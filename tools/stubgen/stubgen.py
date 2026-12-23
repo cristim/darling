@@ -81,8 +81,6 @@ def read_kinds(path, name):
     for r in rows:
         if r["kind"] not in PROBE_KINDS:
             raise Fail("%s: unknown kind %r for %s" % (path, r["kind"], r["tbd_name"]))
-        if r["kind"] == "thread-local":
-            raise Fail("%s: %s is thread-local; thread-local symbols are not handled yet" % (path, r["tbd_name"]))
     return state, header, rows
 
 
@@ -148,18 +146,63 @@ def entry_slice(path, entry, targets):
     return None if have == SLICES else have.pop()
 
 
+def indirect_reexports(libs, committed):
+    """[install name, out_dir] of what the re-exported libraries re-export in turn. ld64 gets the direct ones by path
+    and opens these by install name, so the outer library has to say where they are."""
+    direct = [lib[0] for lib in libs]
+    todo = list(direct)
+    for install in todo:
+        if install not in committed:
+            raise Fail("no committed json installs %s" % install)
+        todo += [lib[0] for lib in committed[install].get("reexport_libs", []) if lib[0] not in todo]
+    return [[install, committed[install]["out_dir"]] for install in sorted(todo[len(direct):])]
+
+
+def reexport_libs(tbd_path, docs, json_dir):
+    """[install name, CMake target, out_dir] of each library that the first document re-exports. The other documents
+    of the file describe re-exported libraries (direct or not), which have their own json: nothing of them is emitted."""
+    by_install = {d.get("install-name"): d for d in docs}
+    if len(by_install) != len(docs) or None in by_install:
+        raise Fail("%s: a document has no install-name of its own" % tbd_path)
+    reached = [docs[0]["install-name"]]
+    for install in reached:
+        for entry in by_install[install].get("reexported-libraries", []):
+            if set(entry) != {"targets", "libraries"}:
+                raise Fail("%s: unhandled reexported-libraries keys %s" % (tbd_path, sorted(entry)))
+            for lib in entry["libraries"]:
+                if lib not in by_install:
+                    raise Fail("%s: re-exported library %s has no document" % (tbd_path, lib))
+                if lib not in reached:
+                    reached.append(lib)
+    if set(by_install) - set(reached):
+        raise Fail("%s: nothing re-exports the document of %s" % (tbd_path, min(set(by_install) - set(reached))))
+    committed = {j["install_name"]: j for j in map(load_json, json_paths(json_dir))} if json_dir else {}
+    out = []
+    for entry in docs[0].get("reexported-libraries", []):
+        if entry_slice(tbd_path, entry, docs[0]["targets"]):
+            raise Fail("%s: a library re-exported on one architecture is not handled yet" % tbd_path)
+        for lib in entry["libraries"]:
+            if lib not in committed:
+                raise Fail("%s: no committed json installs %s; ingest it first" % (tbd_path, lib))
+            out.append([lib, target_name(committed[lib]), committed[lib]["out_dir"]])
+    return out, indirect_reexports(out, committed)
+
+
 def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
     docs = tbd.parse(open(tbd_path).read())
-    if len(docs) != 1:
-        raise Fail("%s: %d documents; multi-document dylibs are not handled yet" % (tbd_path, len(docs)))
+    if not docs or not all(isinstance(d, dict) for d in docs):
+        raise Fail("%s: an empty document, or none" % tbd_path)
+    own = os.path.basename(tbd_path).removesuffix(".tbd")
+    if os.path.basename(str(docs[0].get("install-name"))).removesuffix(".dylib") != own:
+        raise Fail("%s: the first document installs %s, not %s" % (tbd_path, docs[0].get("install-name"), own))
+    for d in docs:
+        if d.get("tbd-version") != "4":
+            raise Fail("%s: tbd-version %s, only 4 is read" % (tbd_path, d.get("tbd-version")))
     doc = docs[0]
-    if doc.get("tbd-version") != "4":
-        raise Fail("%s: tbd-version %s, only 4 is read" % (tbd_path, doc.get("tbd-version")))
     unknown = set(doc) - TOP_KEYS
     if unknown:
         raise Fail("%s: unhandled top-level keys %s" % (tbd_path, sorted(unknown)))
-    if doc.get("reexported-libraries"):
-        raise Fail("%s: reexported-libraries need a Darling target per library (plan N4); not handled yet" % tbd_path)
+    reexports, indirect = reexport_libs(tbd_path, docs, json_dir)
 
     install = doc["install-name"]
     m, d = FRAMEWORK_RE.match(install), DYLIB_RE.match(install)
@@ -185,19 +228,24 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
         judged = state == "complete"
         by_name = {r["tbd_name"]: r for r in rows}
     arch = {}  # full .tbd name of a symbol or class -> the only slice that has it
-    kinds = {"func": [], "ptr": [], "string": [], "vnum": [], "vstr": [], "blob": []}
+    kinds = {"func": [], "ptr": [], "string": [], "vnum": [], "vstr": [], "blob": [], "tls": []}
     weak, reexported, doubtful, classes, ivars, ld_dropped = [], [], [], [], {}, 0
+    eh_types = []
     weak_cxx = set()
-    ivar_slices = set()  # (class, the slice of the entry that lists one of its ivars)
+    part_slices = set()  # (class, the slice of the entry that lists one of its ivars or its EH type)
     listed = {"missing": [], "no-region": [], "not-judged": []}
     for section in ("exports", "reexports"):
         for entry in doc.get(section, []):
             if set(entry) - ENTRY_KEYS:
                 raise Fail("%s: unhandled %s keys %s" % (tbd_path, section, sorted(set(entry) - ENTRY_KEYS)))
-            for key in ("thread-local-symbols", "objc-eh-types"):
-                if entry.get(key):
-                    raise Fail("%s: %s is not handled yet" % (tbd_path, key))
             only = entry_slice(tbd_path, entry, doc["targets"])
+            # a client reads these through a TLV descriptor, so the name alone decides: no name rule or value applies
+            for sym in entry.get("thread-local-symbols", []):
+                kinds["tls"].append(sym)
+                if only:
+                    arch[sym] = only
+                if by_name.get(sym, {}).get("kind") in ("missing", "no-region"):
+                    listed[by_name[sym]["kind"]].append(sym)
             for sym in entry.get("symbols", []) + entry.get("weak-symbols", []):
                 if sym.startswith("$ld$"):
                     ld_dropped += 1
@@ -213,6 +261,8 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
                 if section == "reexports" and kind == "func":
                     kind = "ptr"
                 row = by_name.get(sym)
+                if row and row["kind"] == "thread-local":
+                    raise Fail("%s: %s is thread-local in --kinds but not in the .tbd" % (tbd_path, sym))
                 if row and row["kind"] in ("missing", "no-region"):
                     listed[row["kind"]].append(sym)
                 elif row:
@@ -237,7 +287,9 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
             for iv in entry.get("objc-ivars", []):
                 c, _, v = iv.partition(".")
                 ivars.setdefault(c, []).append(v)
-                ivar_slices.add((c, only))
+                part_slices.add((c, only))
+            eh_types += entry.get("objc-eh-types", [])
+            part_slices.update((c, only) for c in entry.get("objc-eh-types", []))
     # a guard names the variable it guards, which the client writes to when it initializes it
     for var in ["__Z" + s[len("__ZGV"):] for s in kinds["blob"] if s.startswith("__ZGV")]:
         if var in kinds["func"]:
@@ -245,16 +297,20 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
             kinds["blob"].append(var)
             doubtful = [s for s in doubtful if s != var]
     seen = collections.Counter([s for names in kinds.values() for s in names] + [CLASS_PREFIX + c for c in classes])
+    both = sorted(s for s in kinds["tls"] if seen[s] > 1)
+    if both:
+        raise Fail("%s: %s is thread-local and listed twice" % (tbd_path, both[0]))
     twice = sorted(s for s in arch if seen[s] > 1)
     if twice:
         raise Fail("%s: %s is listed twice and limited to one architecture" % (tbd_path, twice[0]))
     own = set(classes)
-    if set(ivars) - own:
-        raise Fail("%s: ivars of classes not listed: %s" % (tbd_path, sorted(set(ivars) - own)))
-    # an ivar is emitted inside its class, under the class's guard
-    mismatched = sorted({c for c, only in ivar_slices if arch.get(CLASS_PREFIX + c) != only})
+    if (set(ivars) | set(eh_types)) - own:
+        raise Fail("%s: ivars or EH types of classes not listed: %s" % (tbd_path, sorted((set(ivars) | set(eh_types)) - own)))
+    # an ivar or EH type is emitted with its class, under the class's guard
+    mismatched = sorted({c for c, only in part_slices if arch.get(CLASS_PREFIX + c) != only})
     if mismatched:
-        raise Fail("%s: ivars limited differently from their class are not handled yet: %s" % (tbd_path, mismatched))
+        raise Fail("%s: ivars limited differently from their class (or EH types) are not handled yet: %s"
+                   % (tbd_path, mismatched))
     class_rows, fallback = [], []
     for c in sorted(classes):
         sup = "NSObject"
@@ -297,14 +353,15 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
     return {
         "stubgen": 1, "name": name, "install_name": install, "out_dir": out_dir, "register": reg, **info,
         "current_version": doc.get("current-version"), "compat_version": doc.get("compatibility-version"),
-        "ld_directives_dropped": ld_dropped,
+        "ld_directives_dropped": ld_dropped, **({"reexport_libs": reexports} if reexports else {}),
+        **({"reexport_indirect": indirect} if indirect else {}),
         **({"weak_cxx_dropped": len(weak_cxx)} if weak_cxx else {}), "weak_cxx": sorted(weak_cxx),
         "functions": sorted(kinds["func"]), "pointers": sorted(kinds["ptr"]), "strings": sorted(kinds["string"]),
         "version_numbers": sorted(kinds["vnum"]), "version_strings": sorted(kinds["vstr"]),
-        "zero_blobs": sorted(kinds["blob"]),
+        "zero_blobs": sorted(kinds["blob"]), "thread_locals": sorted(kinds["tls"]),
         "swift_argspecs": swift_argspecs(swift, prior["swift_argspecs"] if prior else []),
         "weak": sorted(weak), "reexported": sorted(reexported), "doubtful": sorted(doubtful),
-        "probe": probe, "classes": class_rows, "arch_only": sorted([s, a] for s, a in arch.items()),
+        "probe": probe, "classes": class_rows, "eh_types": sorted(eh_types), "arch_only": sorted([s, a] for s, a in arch.items()),
         "values": {s: [v, src] for s, (_, v, src) in values.items()},
     }
 
@@ -317,8 +374,10 @@ TARGET_RE = re.compile(r"\b(?:add_darling_static_library|add_darling_library|add
 # json line tag -> (list key in the framework dict, form); the file is the header line, then these in this order
 LINES = (("f", "functions", "name"), ("p", "pointers", "name"), ("s", "strings", "name"),
          ("n", "version_numbers", "name"), ("v", "version_strings", "name"), ("z", "zero_blobs", "name"),
+         ("t", "thread_locals", "name"),
          ("w", "weak", "name"),
          ("r", "reexported", "name"), ("d", "doubtful", "name"), ("a", "swift_argspecs", "pair"), ("c", "classes", "class"),
+         ("e", "eh_types", "name"),
          ("o", "arch_only", "pair"), ("x", "weak_cxx", "name"))
 
 
@@ -355,6 +414,11 @@ def load_json(path):
     j = parse(1, lines[0])
     if not isinstance(j, dict) or "name" not in j:
         raise Fail("%s:1: not a stubgen header" % path)
+    for key, fields in (("reexport_libs", 3), ("reexport_indirect", 2)):
+        rows = j.get(key, [])
+        if not (isinstance(rows, list) and all(isinstance(r, list) and len(r) == fields
+                                               and all(isinstance(s, str) for s in r) for r in rows)):
+            raise Fail("%s:1: %s is not a list of %d strings each" % (path, key, fields))
     by_tag = {tag: (key, form) for tag, key, form in LINES}
     j.update({key: [] for _, key, _ in LINES}, values={})
     for n, line in enumerate(lines[1:], 2):
@@ -423,6 +487,19 @@ def foreign_collisions(j, root, json_dir):
     return out
 
 
+def pick_target(j, root, json_dir):
+    """A dylib whose default target name a hand-written CMakeLists.txt defines gets its full name as the target. A
+    committed json keeps what it has."""
+    path = os.path.join(json_dir, j["name"] + ".jsonl")
+    if os.path.exists(path):
+        kept = load_json(path).get("target")
+        if kept:
+            j["target"] = kept
+    elif j["kind"] == "dylib" and any("target %s already" % target_name(j) in p
+                                      for p in foreign_collisions(j, root, json_dir)):
+        j["target"] = j["name"]
+
+
 def guard(j, root, json_dir, allow_unpopulated):
     """Fails before anything is written when the framework would land on a tree stubgen does not own."""
     problems = foreign_collisions(j, root, json_dir)
@@ -437,8 +514,13 @@ def guard(j, root, json_dir, allow_unpopulated):
         raise Fail("; ".join(problems))
 
 
+def registered(root, reg):
+    return reg["line"] in [l.strip() for l in open(os.path.join(root, reg["file"])).read().splitlines()]
+
+
 def check(root, json_dir):
     problems = []
+    committed = {j["install_name"]: j for j in map(load_json, json_paths(json_dir))}
     pending = []
     for path in json_paths(json_dir):
         j = load_json(path)
@@ -447,14 +529,22 @@ def check(root, json_dir):
             continue
         reg = j["register"]
         # a framework lands in several commits (json chunks, sources, registration last); its line makes it checked
-        if reg["line"] not in [l.strip() for l in open(os.path.join(root, reg["file"])).read().splitlines()]:
+        if not registered(root, reg):
             # CMakeLists.txt is written last: once it exists the framework must be registered
             if os.path.exists(os.path.join(root, j["out_dir"], "CMakeLists.txt")):
                 problems.append("%s has %s/CMakeLists.txt but %s lacks '%s'" % (j["name"], j["out_dir"], reg["file"], reg["line"]))
             else:
                 pending.append(j["name"])
             continue
+        for lib, target, out_dir in j.get("reexport_libs", []):
+            dep = committed.get(lib)
+            if not dep or [target_name(dep), dep["out_dir"]] != [target, out_dir]:
+                problems.append("%s: no committed json installs %s as %s in %s" % (j["name"], lib, target, out_dir))
+            elif not registered(root, dep["register"]):
+                problems.append("%s: %s is not registered" % (j["name"], dep["name"]))
         try:
+            if j.get("reexport_indirect", []) != indirect_reexports(j.get("reexport_libs", []), committed):
+                problems.append("%s: reexport_indirect differs from the committed jsonl (ingest it again)" % j["name"])
             files = generate(j)
         except Fail as e:
             problems.append(str(e))
@@ -500,6 +590,7 @@ def main():
     try:
         if a.cmd == "ingest":
             j = ingest(a.tbd, a.kinds, a.json_dir, a.values)
+            pick_target(j, a.root, a.json_dir)
             guard(j, a.root, a.json_dir, a.allow_unpopulated)
             with open(os.path.join(a.json_dir, j["name"] + ".jsonl"), "w") as f:
                 f.write(dump_json(j))

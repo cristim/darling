@@ -39,6 +39,17 @@ def dependencies(j):
     return list(dict.fromkeys(deps))
 
 
+def cmake_reexports(j):
+    direct = "".join("reexport(%s %s ${CMAKE_CURRENT_BINARY_DIR}/%s/%s)\n" % (
+        target_name(j), target, os.path.relpath(out_dir, j["out_dir"]), os.path.basename(install))
+        for install, target, out_dir in j.get("reexport_libs", []))
+    # quoted as reexport() in cmake/use_ld64.cmake quotes its flag: the build path may hold a space
+    return direct + "".join('set_property(TARGET %s APPEND_STRING PROPERTY LINK_FLAGS '
+                            '" \\"-Wl,-dylib_file,%s:${CMAKE_BINARY_DIR}/%s/%s\\" ")\n'
+                            % (target_name(j), install, out_dir, os.path.basename(install))
+                            for install, out_dir in j.get("reexport_indirect", []))
+
+
 def cmake_framework(j, sources, deps):
     parent = '\n\tPARENT "%s"' % j["parent"] if j["parent"] else ""
     above = j["install_name"].split("/%s.framework/Versions/" % j["name"])[0]
@@ -66,16 +77,21 @@ add_framework({n}
 {deps}
 )
 """.format(n=j["name"], compat=padded(j["compat_version"]), cur=padded(j["current_version"]), v=j["framework_version"],
-           parent=parent, src="\n".join("\t\t" + s for s in sources), deps="\n".join("\t\t" + d for d in deps))
+           parent=parent, src="\n".join("\t\t" + s for s in sources),
+           deps="\n".join("\t\t" + d for d in deps)) + cmake_reexports(j)
 
 
 def target_name(j):
+    if "target" in j:
+        return j["target"]
     return j["name"][3:] if j["kind"] == "dylib" and j["name"].startswith("lib") else j["name"]
 
 
 def cmake_dylib(j, sources, deps):
     target = target_name(j)
     install_dir = os.path.dirname(j["install_name"])
+    # a target that is already named lib<x> must not get the prefix again
+    prefix = '\nset_target_properties(%s PROPERTIES PREFIX "")' % target if "target" in j else ""
     return LICENSE_CMAKE + """project({n})
 
 set(DYLIB_INSTALL_NAME "{inst}")
@@ -86,14 +102,14 @@ set(DYLIB_CURRENT_VERSION "{cur}")
 set(DARLING_LIB_64BIT_ONLY TRUE)
 add_darling_library({t} SHARED
 {src}
-)
+){prefix}
 set(DARLING_LIB_64BIT_ONLY FALSE)
 
 install(TARGETS {t} DESTINATION libexec/darling{dir})
 
 target_link_libraries({t} PRIVATE {deps})
 """.format(n=j["name"], inst=j["install_name"], compat=padded(j["compat_version"]), cur=padded(j["current_version"]),
-           t=target, src="\n".join("\t" + s for s in sources), dir=install_dir, deps=" ".join(deps))
+           t=target, prefix=prefix, src="\n".join("\t" + s for s in sources), dir=install_dir, deps=" ".join(deps)) + cmake_reexports(j)
 
 
 CLASS_MACRO = """#import <Foundation/Foundation.h>
@@ -152,6 +168,7 @@ def c_string(text):
 
 def classes_source(j):
     only = dict(j.get("arch_only", []))
+    eh = set(j.get("eh_types", []))
     rows = []
     for c in parents_first(j["classes"]):
         if c["superclass"] is None:
@@ -160,8 +177,8 @@ def classes_source(j):
         if sup and sup != only.get(CLASS_PREFIX + c["name"]):
             raise Fail("%s: %s has a superclass that only %s has" % (j["name"], c["name"], sup))
         iv = "".join("\tid %s;\n" % v for v in c["ivars"])
-        rows.append((CLASS_PREFIX + c["name"], "@interface %s : %s {\n%s}\n@end\nSTUBGEN_CLASS_IMPL(%s)\n"
-                     % (c["name"], c["superclass"], iv, c["name"])))
+        rows.append((CLASS_PREFIX + c["name"], "%s@interface %s : %s {\n%s}\n@end\nSTUBGEN_CLASS_IMPL(%s)\n"
+                     % ("__attribute__((objc_exception))\n" if c["name"] in eh else "", c["name"], c["superclass"], iv, c["name"])))
     return LICENSE_C + CLASS_MACRO + guarded(j, rows)
 
 
@@ -170,6 +187,9 @@ def generate(j):
     files, sources = {}, []
     base = j["out_dir"]
     weak = set(j["weak"])
+    lost = set(j.get("eh_types", [])) - {c["name"] for c in j["classes"]}
+    if lost:
+        raise Fail("%s: an EH type names no class of the file: %s" % (j["name"], sorted(lost)))
 
     def attr(sym):
         return "__attribute__((weak)) " if sym in weak else ""
@@ -189,7 +209,7 @@ def generate(j):
         files[base + "/" + fn] = LICENSE_C + "#include <darling-stubs.h>\n\n" + body
         sources.append(fn)
     if j["pointers"] or j["strings"] or j.get("version_numbers", []) or j.get("version_strings", []) \
-            or j.get("zero_blobs", []):
+            or j.get("zero_blobs", []) or j.get("thread_locals", []):
         out = LICENSE_C + "#include <stddef.h>\n"
         if j["strings"]:
             out += "#include <CoreFoundation/CoreFoundation.h>\n"
@@ -219,6 +239,9 @@ def generate(j):
             out += "// inside the object. A real use of a Swift type still fails.\n"
         out += guarded(j, [(s, '%sunsigned char stub_z%04d[64] __asm__("%s") __attribute__((aligned(16))) = {0};\n'
                             % (attr(s), k, s)) for k, s in enumerate(j.get("zero_blobs", []))])
+        # pointer-size per thread, which holds every scalar the listed names are
+        out += guarded(j, [(s, '%s__thread void *stub_t%04d __asm__("%s") = NULL;\n' % (attr(s), k, s))
+                           for k, s in enumerate(j.get("thread_locals", []))])
         files[base + "/src/Data.c"] = out
         sources.append("src/Data.c")
     if j["classes"]:
@@ -234,9 +257,11 @@ def generate(j):
 
 def presence_source(j):
     data = (j["pointers"] + j["strings"] + j.get("version_numbers", []) + j.get("version_strings", [])
-            + j.get("zero_blobs", []))
+            + j.get("zero_blobs", []) + j.get("thread_locals", []))
     syms = j["functions"] + data + [CLASS_PREFIX + c["name"] for c in j["classes"]]
-    names = guarded(j, [(s, '\t"%s",\n' % s[1:]) for s in syms])
+    # an EH type is under its class's guard
+    eh = [(CLASS_PREFIX + c, '\t"OBJC_EHTYPE_$_%s",\n' % c) for c in j.get("eh_types", [])]
+    names = guarded(j, [(s, '\t"%s",\n' % s[1:]) for s in syms] + eh)
     values = j.get("values", {})
     strs = guarded(j, [(s, '\t{ "%s", %s },\n' % (s[1:], c_string(values[s][0] if s in values else s[1:])))
                        for s in j["strings"]])
