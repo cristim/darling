@@ -16,7 +16,7 @@ name: PowerPC slice build
 
 on:
   push:
-    branches: [master]
+    branches: [master, 'ci-proof/appdb-apps2-2106-37-121']
   schedule:
   - cron: '37 2 * * *'
   workflow_dispatch:
@@ -65,7 +65,26 @@ jobs:
     - name: Checkout submodules
       env:
         GIT_LFS_SKIP_SMUDGE: 1
-      run: git submodule update --init --recursive --depth 1 --jobs 8
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/cristim/"
+        git submodule update --init --recursive --depth 1 --jobs 8
+        for sub in src/external/cocotron src/external/IOKitUser src/external/dyld; do
+          if [ "$(git -C "$sub" rev-parse --is-shallow-repository)" = "true" ]; then
+            git -C "$sub" fetch --unshallow
+          fi
+        done
+        git config --global --unset-all url."https://github.com/darlinghq/".insteadOf
+        for spec in \
+          "src/external/cocotron|https://github.com/cristim/darling-cocotron.git|feat/display-mode-list-depths|c3f02a0742f04629a6f8b3462987965efd1a5533" \
+          "src/external/IOKitUser|https://github.com/cristim/darling-iokituser.git|fix/ppc-pwr-mgt|b59ed9e0a1634806de3723693314a678481d6db7" \
+          "src/external/dyld|https://github.com/cristim/darling-dyld.git|fix/ppc-log-bare-throws|48866098f067b3be4d65c2571d981ba120a30f8c"; do
+          IFS='|' read -r sub url branch sha <<< "$spec"
+          git -C "$sub" fetch "$url" "$branch"
+          [ "$(git -C "$sub" rev-parse FETCH_HEAD)" = "$sha" ] || { echo "SHA mismatch for $sub"; exit 1; }
+          git -C "$sub" -c user.name="CI Test" -c user.email="ci@example.com" merge --no-edit "$sha"
+          echo "=== $sub merged ==="
+          git -C "$sub" log -3 --oneline
+        done
 
     - name: Identify LFS-backed submodule revisions
       id: lfs
