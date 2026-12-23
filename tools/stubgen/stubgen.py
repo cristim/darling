@@ -223,6 +223,12 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
             for iv in entry.get("objc-ivars", []):
                 c, _, v = iv.partition(".")
                 ivars.setdefault(c, []).append(v)
+    # a guard names the variable it guards, which the client writes to when it initializes it
+    for var in ["__Z" + s[len("__ZGV"):] for s in kinds["blob"] if s.startswith("__ZGV")]:
+        if var in kinds["func"]:
+            kinds["func"].remove(var)
+            kinds["blob"].append(var)
+            doubtful = [s for s in doubtful if s != var]
     seen = collections.Counter([s for names in kinds.values() for s in names] + [CLASS_PREFIX + c for c in classes])
     twice = sorted(s for s in arch if seen[s] > 1)
     if twice:

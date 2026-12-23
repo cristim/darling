@@ -208,7 +208,10 @@ def generate(j):
         out += guarded(j, [(s, '%sconst unsigned char stub_v%04d[] __asm__("%s") = %s;%s\n' % (
             attr(s), k, s, c_string(values[s][0] if s in values else ""), cited(s)))
             for k, s in enumerate(j.get("version_strings", []))])
-        if j.get("zero_blobs"):
+        if any(s.startswith("__Z") for s in j.get("zero_blobs", [])):
+            out += "// C++ vtables, typeinfo, guard variables and static data: 64 zero bytes. A virtual call through such a vtable\n"
+            out += "// jumps to address 0, and RTTI that walks such a typeinfo (dynamic_cast to a subclass) reads null pointers.\n"
+        if any(not s.startswith("__Z") for s in j.get("zero_blobs", [])):
             out += "// Swift data other than async function pointers: 64 zero bytes, so a reader of a small metadata header stays\n"
             out += "// inside the object. A real use of a Swift type still fails.\n"
         out += guarded(j, [(s, '%sunsigned char stub_z%04d[64] __asm__("%s") __attribute__((aligned(16))) = {0};\n'

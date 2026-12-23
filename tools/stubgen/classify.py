@@ -5,13 +5,22 @@
 Data read as a function reads code bytes as a pointer and a function emitted as data jumps into zeroes, so the
 default is a function and data needs a rule. classify() returns (kind, doubtful); doubtful names are listed in
 each PR body. kind: func, ptr (zero pointer-size data), string (self-named CFString), vnum (zero double),
-vstr (empty char array), blob (64 zero bytes of Swift data).
+vstr (empty char array), blob (64 zero bytes of Swift or C++ data).
 """
 import re
 
 from swiftkind import swift_kind
 from tbd import Fail
 
+
+def plain_variable(n):
+    """_ZN, optionally St, then only <length><identifier> pairs and E: no parameter types follow, so a variable."""
+    if not n.startswith("_ZN"):
+        return False
+    i = 5 if n.startswith("_ZNSt") else 3
+    while m := re.match(r"\d+", n[i:]):
+        i += m.end() + int(m[0])
+    return n[i:] == "E"
 
 
 def classify(name, framework):
@@ -24,6 +33,13 @@ def classify(name, framework):
         # async function pointer records are 8 bytes; other Swift data (descriptors, metadata, witness tables) is 64
         # zero bytes, so a reader of a small header stays inside the object. A real use of a Swift type still fails.
         return {"async_ptr": "ptr", "data": "blob"}.get(kind, "func"), False
+    if n.startswith("_Z"):
+        # Itanium C++ ABI 5.1.4: vtable, VTT, typeinfo, typeinfo name, guard variable and temporary are objects, as are
+        # the GNU construction vtable (TC) and template parameter object (TA). Thunks (Th, Tv, Tc) and the TLS wrapper
+        # and init (TW, TH) are code. A local static (_ZZ) without a guard cannot be told from a lambda's members here
+        if re.match(r"_Z(?:T[VTISCA]|GV|GR)", n) or plain_variable(n):
+            return "blob", False
+        return "func", n.startswith("_ZZ")
     if re.match(r"(?:[a-z][a-z0-9_]*_log)$", n) or re.match(r"g[A-Z]", n):
         return "ptr", False
     # the <Framework>VersionNumber/<Framework>VersionString pair of a framework's version stamp; any other name that

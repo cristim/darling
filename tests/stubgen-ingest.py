@@ -131,6 +131,23 @@ def main():
     else:
         raise AssertionError("an unknown Swift kind passed")
 
+    # Itanium C++: the data special-names and a variable's nested name are blobs, thunks and functions stay functions
+    data = ["__ZTV1A", "__ZTT1A", "__ZTI1A", "__ZTS1A", "__ZTC1A0_1B", "__ZTAXtl1AEE", "__ZGVN1A1xE", "__ZGRN1A1rE_",
+            "__ZN1A1xE", "__ZNSt3__17nulloptE", "__ZN3Key4MaskE"]
+    code = ["__ZThn8_N1A1fEv", "__ZTv0_n24_N1A1fEv", "__ZTch0_h8_N1A1fEv", "__ZTWN1A1tE", "__ZTHN1A1tE", "__ZN1A1fEv",
+            "__ZN1A1fENS_1BE", "__ZN1AC1Ev", "__ZNK1A1xE", "__ZN1AIiE1xE", "__ZN1A9xE", "__Z3fooi"]
+    for name in data:
+        assert classify.classify(name, "Synth") == ("blob", False), name
+    for name in code:
+        assert classify.classify(name, "Synth") == ("func", False), name
+    assert classify.classify("__ZZ1fvE1x", "Synth") == ("func", True)
+    # a guard makes its variable data, whatever the variable's own name shows
+    j = tbd_ingest(text=TBD.replace("_kSynthKey,", "__ZGVZ1fvE1x, __ZZ1fvE1x, __ZZ1fvE1y, __ZTI1A, __ZN1A1fEv,"))
+    assert j["zero_blobs"] == ["__ZGVZ1fvE1x", "__ZTI1A", "__ZZ1fvE1x"] and j["doubtful"] == ["__ZZ1fvE1y", "_kSynthFlag"], j
+    assert "__ZN1A1fEv" in j["functions"] and "__ZZ1fvE1y" in j["functions"], j
+    data = emit.generate(j)["src/private-frameworks/Synth/src/Data.c"]
+    assert "// C++ vtables" in data and "// Swift data" not in data and '__asm__("__ZTI1A")' in data, data
+
     fails("thread-local-symbols", extra="    thread-local-symbols: [ _tls ]\n")
     fails("documents", text=TBD + "--- !tapi-tbd\ntbd-version: 4\n...\n")
     fails("unsupported YAML tag", text=TBD.replace("!tapi-tbd", "!tapi-tbd-v3"))
