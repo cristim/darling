@@ -86,8 +86,14 @@ static void test_astc(void)
 	void_block(b, 0, 0x8001, 0x8000, 0x8000, 0xFFFF);
 	CHECK(run(ldr, b, 16, 4, 4), word(3, 4, 4, 4, 0, 0));
 	void_block(b, 0, 7, 7, 7, 0xFFFF);
-	b[1] = 0xF1;	/* cleared reserved bits: a colour as for decompress (G14) */
-	CHECK(run(ldr, b, 16, 4, 4), word(1, 4, 4, 4, 0, 0));
+	/* cleared reserved bits: the HDR decoder rejects the block, so it needs 3 channels (G24) */
+	b[1] = 0xF1;
+	CHECK(run(ldr, b, 16, 4, 4), word(3, 4, 4, 4, 0, 0));
+	CHECK(run(hdr, b, 16, 4, 4), word(3, 4, 4, 4, 0, 0));
+	/* the alpha that decompress reads from it (G14) is still reported */
+	void_block(b, 0, 0x25B6, 0x25B6, 0x25B6, 0xC5B8);
+	b[1] = 0xF1;
+	CHECK(run(ldr, b, 16, 4, 4), word(3, 4, 4, 4, 0, 1));
 	void_block(b, 0, 7, 7, 7, 0xFFFE);
 	CHECK(run(ldr, b, 16, 4, 4), word(1, 4, 4, 4, 0, 1));
 	/* an HDR block is reported under either block format; 0x3C00 is an opaque alpha */
@@ -234,7 +240,7 @@ static void test_null_and_formats(void)
 		size_t need = 0, out = 99;
 		if ((f >= 1 && f <= 14) || (f >= 17 && f <= 30)) {
 			const uint8_t *d = dim[(f - 1) % 16];
-			want = word(3, 4, d[0], d[1], f >= 17, 1);
+			want = word(3, 4, d[0], d[1], 1, 1);
 			need = 16u * ((24 + d[0] - 1) / d[0]) * ((24 + d[1] - 1) / d[1]);
 		} else if (f >= at_block_format_bc1 && f < at_block_format_count) {
 			const uint8_t *e = bc[f - at_block_format_bc1];
@@ -254,7 +260,7 @@ static void test_sizes_and_strides(void)
 {
 	const at_block_format_t fmt = at_block_format_astc_4x4_ldr;
 	const uint64_t grey = word(1, 4, 4, 4, 0, 0), colour = word(3, 4, 4, 4, 0, 0),
-	    guessed = word(3, 4, 4, 4, 0, 1);
+	    guessed = word(3, 4, 4, 4, 1, 1);
 	/* 2 x 2 blocks in 2 slices, rows 48 and slices 112 bytes apart: 112 + 48 + 32 bytes */
 	uint8_t *mem = malloc(192);
 	at_block_buffer_t buf = {mem, 48, 112};

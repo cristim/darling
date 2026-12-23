@@ -21,10 +21,11 @@ static uint64_t load_le(const uint8_t *p, unsigned n)
 	return v;
 }
 
-/* The answer without looking at any block. Signed formats leave [0, 1], so they count as HDR. */
+/* The answer without looking at any block. Signed formats leave [0, 1], so they count as HDR. An
+ * ASTC array may hold HDR blocks whichever of the two enums names it, so it does too. */
 static struct summary guess(at_block_format_t format, const struct ate_block_info *b)
 {
-	struct summary s = {3, true, b->is_hdr || b->is_signed};
+	struct summary s = {3, true, b->is_astc || b->is_hdr || b->is_signed};
 
 	if (format == at_block_format_bc4 || format == at_block_format_bc4s)
 		s.channels = 1;
@@ -44,16 +45,19 @@ static void scan_astc(const uint8_t *blk, const struct ate_block_info *b, unsign
 	uint16_t opaque = 0xFFFF;
 	int err = 1;
 
-	dtc_astc_decode_block16(blk, b->width, b->height, DTC_COMPAT, t, &err);
+	/* strict, so that a void extent block the HDR decoder rejects is rejected here too */
+	dtc_astc_decode_block16(blk, b->width, b->height, 0, t, &err);
 	if (err) {
 		/* HDR data or an illegal block: only the former decodes in HDR mode */
 		dtc_astc_decode_block_hdr(blk, b->width, b->height, t, &err);
-		if (err) {
+		if (!err) {
+			s->hdr = true;
+			opaque = 0x3C00;
+		} else {
+			/* decompress still reads some of these as a colour (G14): its alpha counts */
 			s->channels = 3;
-			return;
+			dtc_astc_decode_block16(blk, b->width, b->height, DTC_COMPAT, t, &err);
 		}
-		s->hdr = true;
-		opaque = 0x3C00;
 	}
 	for (unsigned y = 0; y < rows; y++)
 		for (unsigned x = 0; x < cols; x++) {
