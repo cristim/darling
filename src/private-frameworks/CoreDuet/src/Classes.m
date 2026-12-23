@@ -462,7 +462,11 @@ STUBGEN_CLASS_IMPL(_CDDeviceInfo)
 }
 @end
 STUBGEN_CLASS_IMPL(_CDEntitlementsUtilities)
-@interface _CDEntityMetadataKey : NSObject {
+@interface _CDPortraitMetadataKey : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDPortraitMetadataKey)
+@interface _CDEntityMetadataKey : _CDPortraitMetadataKey {
 }
 @end
 STUBGEN_CLASS_IMPL(_CDEntityMetadataKey)
@@ -634,14 +638,41 @@ STUBGEN_CLASS_IMPL(_CDMemoryUsageIntervalTracker)
 }
 @end
 STUBGEN_CLASS_IMPL(_CDMultiLevelRateLimiter)
-@interface _CDMutablePerfMetric : NSObject {
+@interface _CDPerfMetric : NSObject {
+	id _count;
+	id _errorCount;
+	id _lastElapsedTime;
+	id _lastResultCount;
+	id _lastUpdateTime;
+	id _lock;
+	id _maximumElapsedTime;
+	id _minimumElapsedTime;
+	id _totalElapsedTime;
+}
+@end
+STUBGEN_CLASS_IMPL(_CDPerfMetric)
+@interface _CDMutablePerfMetric : _CDPerfMetric {
 	id _eventStatsTimerCounter;
 	id _os_activity;
 	id _os_activity_scope_state;
 }
 @end
 STUBGEN_CLASS_IMPL(_CDMutablePerfMetric)
-@interface _CDMutableSizeMetric : NSObject {
+@interface _CDSizeMetric : NSObject {
+	id _count;
+	id _firstSize;
+	id _firstUpdate;
+	id _lastSize;
+	id _lastUpdate;
+	id _lock;
+	id _maximumSize;
+	id _minimumSize;
+	id _scale;
+	id _totalSizes;
+}
+@end
+STUBGEN_CLASS_IMPL(_CDSizeMetric)
+@interface _CDMutableSizeMetric : _CDSizeMetric {
 }
 @end
 STUBGEN_CLASS_IMPL(_CDMutableSizeMetric)
@@ -713,19 +744,6 @@ STUBGEN_CLASS_IMPL(_CDPeopleSuggesterContext)
 }
 @end
 STUBGEN_CLASS_IMPL(_CDPeopleSuggesterSettings)
-@interface _CDPerfMetric : NSObject {
-	id _count;
-	id _errorCount;
-	id _lastElapsedTime;
-	id _lastResultCount;
-	id _lastUpdateTime;
-	id _lock;
-	id _maximumElapsedTime;
-	id _minimumElapsedTime;
-	id _totalElapsedTime;
-}
-@end
-STUBGEN_CLASS_IMPL(_CDPerfMetric)
 @interface _CDPerfMetricFamily : NSObject {
 }
 @end
@@ -746,10 +764,6 @@ STUBGEN_CLASS_IMPL(_CDPersistedCoalescingTimer)
 }
 @end
 STUBGEN_CLASS_IMPL(_CDPersonLinkingDataCollectionTask)
-@interface _CDPortraitMetadataKey : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(_CDPortraitMetadataKey)
 @interface _CDPortraitStreams : NSObject {
 }
 @end
@@ -762,14 +776,14 @@ STUBGEN_CLASS_IMPL(_CDPrivacyPolicy)
 }
 @end
 STUBGEN_CLASS_IMPL(_CDQueryInteractionAdvisor)
-@interface _CDRateAndTotalLimiter : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(_CDRateAndTotalLimiter)
 @interface _CDRateLimiter : NSObject {
 }
 @end
 STUBGEN_CLASS_IMPL(_CDRateLimiter)
+@interface _CDRateAndTotalLimiter : _CDRateLimiter {
+}
+@end
+STUBGEN_CLASS_IMPL(_CDRateAndTotalLimiter)
 @interface _CDReceiverNotifier : NSObject {
 }
 @end
@@ -790,20 +804,6 @@ STUBGEN_CLASS_IMPL(_CDSharedMemoryKeyValueStore)
 }
 @end
 STUBGEN_CLASS_IMPL(_CDSiriLearningSettings)
-@interface _CDSizeMetric : NSObject {
-	id _count;
-	id _firstSize;
-	id _firstUpdate;
-	id _lastSize;
-	id _lastUpdate;
-	id _lock;
-	id _maximumSize;
-	id _minimumSize;
-	id _scale;
-	id _totalSizes;
-}
-@end
-STUBGEN_CLASS_IMPL(_CDSizeMetric)
 @interface _CDSizeMetricFamily : NSObject {
 }
 @end
@@ -880,7 +880,7 @@ STUBGEN_CLASS_IMPL(_CDSuggestedPerson)
 }
 @end
 STUBGEN_CLASS_IMPL(_CDTemporalInteractionAdvisor)
-@interface _CDTopicMetadataKey : NSObject {
+@interface _CDTopicMetadataKey : _CDPortraitMetadataKey {
 }
 @end
 STUBGEN_CLASS_IMPL(_CDTopicMetadataKey)
@@ -948,7 +948,11 @@ STUBGEN_CLASS_IMPL(_DKAnyIntegerCategory)
 }
 @end
 STUBGEN_CLASS_IMPL(_DKAnyStringIdentifier)
-@interface _DKAppActivityStreamTombstoneRequirement : NSObject {
+@interface _DKTombstoneRequirement : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKTombstoneRequirement)
+@interface _DKAppActivityStreamTombstoneRequirement : _DKTombstoneRequirement {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKAppActivityStreamTombstoneRequirement)
@@ -960,7 +964,7 @@ STUBGEN_CLASS_IMPL(_DKAppClipUsageMetadataKey)
 }
 @end
 STUBGEN_CLASS_IMPL(_DKAppInstallMetadataKey)
-@interface _DKAppIntentsStreamTombstoneRequirement : NSObject {
+@interface _DKAppIntentsStreamTombstoneRequirement : _DKTombstoneRequirement {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKAppIntentsStreamTombstoneRequirement)
@@ -968,7 +972,7 @@ STUBGEN_CLASS_IMPL(_DKAppIntentsStreamTombstoneRequirement)
 }
 @end
 STUBGEN_CLASS_IMPL(_DKAppMediaUsageMetadataKey)
-@interface _DKAppUsageTombstoneRequirement : NSObject {
+@interface _DKAppUsageTombstoneRequirement : _DKTombstoneRequirement {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKAppUsageTombstoneRequirement)
@@ -1048,7 +1052,11 @@ STUBGEN_CLASS_IMPL(_DKCalendarMetadataKey)
 }
 @end
 STUBGEN_CLASS_IMPL(_DKCallMetadataKey)
-@interface _DKCategory : NSObject {
+@interface _DKObject : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKObject)
+@interface _DKCategory : _DKObject {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKCategory)
@@ -1056,11 +1064,19 @@ STUBGEN_CLASS_IMPL(_DKCategory)
 }
 @end
 STUBGEN_CLASS_IMPL(_DKCategoryCache)
-@interface _DKCategoryMO : NSObject {
+@interface _DKObjectMO : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKObjectMO)
+@interface _DKCategoryMO : _DKObjectMO {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKCategoryMO)
-@interface _DKCategoryType : NSObject {
+@interface _DKObjectType : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKObjectType)
+@interface _DKCategoryType : _DKObjectType {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKCategoryType)
@@ -1156,7 +1172,7 @@ STUBGEN_CLASS_IMPL(_DKDiscoverabilityUsageMetadataKey)
 }
 @end
 STUBGEN_CLASS_IMPL(_DKDiskSubsystemIdentifier)
-@interface _DKEligibleForPredictionTombstoneRequirement : NSObject {
+@interface _DKEligibleForPredictionTombstoneRequirement : _DKTombstoneRequirement {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKEligibleForPredictionTombstoneRequirement)
@@ -1180,11 +1196,15 @@ STUBGEN_CLASS_IMPL(_DKEventCKConverter)
 }
 @end
 STUBGEN_CLASS_IMPL(_DKEventData)
-@interface _DKEventMO : NSObject {
+@interface _DKEventMO : _DKObjectMO {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKEventMO)
-@interface _DKEventQuery : NSObject {
+@interface _DKQuery : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKQuery)
+@interface _DKEventQuery : _DKQuery {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKEventQuery)
@@ -1256,7 +1276,7 @@ STUBGEN_CLASS_IMPL(_DKHistogram)
 }
 @end
 STUBGEN_CLASS_IMPL(_DKHistogramMO)
-@interface _DKHistogramQuery : NSObject {
+@interface _DKHistogramQuery : _DKQuery {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKHistogramQuery)
@@ -1276,15 +1296,15 @@ STUBGEN_CLASS_IMPL(_DKHomeKitHomeAppViewIdentifier)
 }
 @end
 STUBGEN_CLASS_IMPL(_DKHomeKitSceneIdentifier)
-@interface _DKIdentifier : NSObject {
+@interface _DKIdentifier : _DKObject {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKIdentifier)
-@interface _DKIdentifierMO : NSObject {
+@interface _DKIdentifierMO : _DKObjectMO {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKIdentifierMO)
-@interface _DKIdentifierType : NSObject {
+@interface _DKIdentifierType : _DKObjectType {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKIdentifierType)
@@ -1392,26 +1412,14 @@ STUBGEN_CLASS_IMPL(_DKNotificationUsageMetadataKey)
 }
 @end
 STUBGEN_CLASS_IMPL(_DKNowPlayingMetadataKey)
-@interface _DKObject : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(_DKObject)
 @interface _DKObjectFromMOCache : NSObject {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKObjectFromMOCache)
-@interface _DKObjectMO : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(_DKObjectMO)
 @interface _DKObjectMOConverter : NSObject {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKObjectMOConverter)
-@interface _DKObjectType : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(_DKObjectType)
 @interface _DKObserverEntry : NSObject {
 }
 @end
@@ -1507,35 +1515,43 @@ STUBGEN_CLASS_IMPL(_DKPRValueType)
 }
 @end
 STUBGEN_CLASS_IMPL(_DKPeopleSuggesterOutputForSiriNLMetadataKey)
-@interface _DKPerformSyncDownOperation : NSObject {
+@interface _DKSyncOperation : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKSyncOperation)
+@interface _DKSyncCompositeOperation : _DKSyncOperation {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKSyncCompositeOperation)
+@interface _DKPerformSyncDownOperation : _DKSyncCompositeOperation {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKPerformSyncDownOperation)
-@interface _DKPerformSyncDownPeerAdditionsOperation : NSObject {
+@interface _DKPerformSyncDownPeerAdditionsOperation : _DKSyncCompositeOperation {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKPerformSyncDownPeerAdditionsOperation)
-@interface _DKPerformSyncDownPeerDeletionsOperation : NSObject {
+@interface _DKPerformSyncDownPeerDeletionsOperation : _DKSyncCompositeOperation {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKPerformSyncDownPeerDeletionsOperation)
-@interface _DKPerformSyncDownPeerOperation : NSObject {
+@interface _DKPerformSyncDownPeerOperation : _DKSyncCompositeOperation {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKPerformSyncDownPeerOperation)
-@interface _DKPerformSyncUpChangeOperation : NSObject {
+@interface _DKPerformSyncUpChangeOperation : _DKSyncCompositeOperation {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKPerformSyncUpChangeOperation)
-@interface _DKPerformSyncUpHistoryAdditionsOperation : NSObject {
+@interface _DKPerformSyncUpHistoryAdditionsOperation : _DKSyncCompositeOperation {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKPerformSyncUpHistoryAdditionsOperation)
-@interface _DKPerformSyncUpHistoryDeletionsOperation : NSObject {
+@interface _DKPerformSyncUpHistoryDeletionsOperation : _DKSyncCompositeOperation {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKPerformSyncUpHistoryDeletionsOperation)
-@interface _DKPerformSyncUpHistoryOperation : NSObject {
+@interface _DKPerformSyncUpHistoryOperation : _DKSyncCompositeOperation {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKPerformSyncUpHistoryOperation)
@@ -1559,7 +1575,7 @@ STUBGEN_CLASS_IMPL(_DKPlatform)
 }
 @end
 STUBGEN_CLASS_IMPL(_DKPredicateValidator)
-@interface _DKPredictionQuery : NSObject {
+@interface _DKPredictionQuery : _DKEventQuery {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKPredictionQuery)
@@ -1591,22 +1607,18 @@ STUBGEN_CLASS_IMPL(_DKPrivacyPolicyEnforcer)
 }
 @end
 STUBGEN_CLASS_IMPL(_DKProtobufMetadata)
-@interface _DKQuantity : NSObject {
+@interface _DKQuantity : _DKObject {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKQuantity)
-@interface _DKQuantityMO : NSObject {
+@interface _DKQuantityMO : _DKObjectMO {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKQuantityMO)
-@interface _DKQuantityType : NSObject {
+@interface _DKQuantityType : _DKObjectType {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKQuantityType)
-@interface _DKQuery : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(_DKQuery)
 @interface _DKQueryOperation : NSObject {
 }
 @end
@@ -1675,7 +1687,11 @@ STUBGEN_CLASS_IMPL(_DKStarkMetadataKey)
 }
 @end
 STUBGEN_CLASS_IMPL(_DKStructuredMetadataMO)
-@interface _DKSync2Coordinator : NSObject {
+@interface _DKSyncContextObject : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKSyncContextObject)
+@interface _DKSync2Coordinator : _DKSyncContextObject {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKSync2Coordinator)
@@ -1699,11 +1715,11 @@ STUBGEN_CLASS_IMPL(_DKSync3Policy)
 }
 @end
 STUBGEN_CLASS_IMPL(_DKSync3TransportPolicy)
-@interface _DKSyncBlockCompositeOperation : NSObject {
+@interface _DKSyncBlockCompositeOperation : _DKSyncCompositeOperation {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKSyncBlockCompositeOperation)
-@interface _DKSyncBlockOperation : NSObject {
+@interface _DKSyncBlockOperation : _DKSyncOperation {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKSyncBlockOperation)
@@ -1715,18 +1731,10 @@ STUBGEN_CLASS_IMPL(_DKSyncChanges)
 }
 @end
 STUBGEN_CLASS_IMPL(_DKSyncCloudKitKnowledgeStorage)
-@interface _DKSyncCompositeOperation : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(_DKSyncCompositeOperation)
 @interface _DKSyncContext : NSObject {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKSyncContext)
-@interface _DKSyncContextObject : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(_DKSyncContextObject)
 @interface _DKSyncContextObjectFactory : NSObject {
 }
 @end
@@ -1759,10 +1767,6 @@ STUBGEN_CLASS_IMPL(_DKSyncLocalKnowledgeStorage)
 }
 @end
 STUBGEN_CLASS_IMPL(_DKSyncMetadataStorage)
-@interface _DKSyncOperation : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(_DKSyncOperation)
 @interface _DKSyncPeer : NSObject {
 }
 @end
@@ -1779,7 +1783,7 @@ STUBGEN_CLASS_IMPL(_DKSyncPeerMO)
 }
 @end
 STUBGEN_CLASS_IMPL(_DKSyncPeerObserver)
-@interface _DKSyncPeerStatusTracker : NSObject {
+@interface _DKSyncPeerStatusTracker : _DKSyncContextObject {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKSyncPeerStatusTracker)
@@ -1795,23 +1799,23 @@ STUBGEN_CLASS_IMPL(_DKSyncPowerlog)
 }
 @end
 STUBGEN_CLASS_IMPL(_DKSyncRapportCommonStorage)
-@interface _DKSyncRapportContextStorage : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(_DKSyncRapportContextStorage)
-@interface _DKSyncRapportKnowledgeStorage : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(_DKSyncRapportKnowledgeStorage)
 @interface _DKSyncRapportStorage : NSObject {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKSyncRapportStorage)
+@interface _DKSyncRapportContextStorage : _DKSyncRapportStorage {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKSyncRapportContextStorage)
+@interface _DKSyncRapportKnowledgeStorage : _DKSyncRapportStorage {
+}
+@end
+STUBGEN_CLASS_IMPL(_DKSyncRapportKnowledgeStorage)
 @interface _DKSyncSerializer : NSObject {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKSyncSerializer)
-@interface _DKSyncStreamsTombstoneRequirement : NSObject {
+@interface _DKSyncStreamsTombstoneRequirement : _DKTombstoneRequirement {
 }
 @end
 STUBGEN_CLASS_IMPL(_DKSyncStreamsTombstoneRequirement)
@@ -1867,10 +1871,6 @@ STUBGEN_CLASS_IMPL(_DKTombstoneNotifier)
 }
 @end
 STUBGEN_CLASS_IMPL(_DKTombstonePolicy)
-@interface _DKTombstoneRequirement : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(_DKTombstoneRequirement)
 @interface _DKTopicIdentifier : NSObject {
 }
 @end
