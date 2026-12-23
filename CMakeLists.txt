@@ -239,6 +239,10 @@ endif()
 set(DARLING_ARCHS "${_DARLING_ARCHS_DEFAULT}" CACHE STRING
 	"Architectures of the Mach-O slices to build, a list of i386, x86_64 and arm64")
 
+# TEST BRANCH ONLY: dyld-1378 has x86_64 alone so far
+set(DARLING_ARCHS x86_64 CACHE STRING "" FORCE)
+set(DARLING_DYLD4 ON CACHE BOOL "" FORCE)
+
 # TARGET_i386, TARGET_x86_64 and TARGET_ARM64 used to be the options that chose the slices. When
 # one is given (-DTARGET_ARM64=ON, or a build tree configured before DARLING_ARCHS), it adds that
 # slice to DARLING_ARCHS or removes it, and is then dropped from the cache: generate_architecture()
