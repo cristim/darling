@@ -23,6 +23,8 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include <CoreServices/MacTypes.h>
 #include <CoreServices/FileManager.h>
 #include <sys/types.h>
+#include <Availability.h>
+#include <CoreFoundation/CFURL.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -1049,6 +1051,9 @@ OSStatus FNUnsubscribe(FNSubscriptionRef subscription);
 OSStatus FNGetDirectoryForSubscription(FNSubscriptionRef subscription, FSRef* ref);
 FNSubscriptionUPP NewFNSubscriptionUPP(FNSubscriptionProcPtr userRoutine);
 void DisposeFNSubscriptionUPP(FNSubscriptionUPP userUPP);
+
+// The bytes that the system could free on the volume by itself.
+UInt64 CSDiskSpaceGetRecoveryEstimate(CFURLRef volumeURL) API_AVAILABLE(macos(10.7));
 
 
 
