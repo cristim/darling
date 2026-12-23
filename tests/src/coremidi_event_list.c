@@ -1,3 +1,4 @@
+// CFLAGS: -framework CoreMIDI
 // MIDIEventListInit/MIDIEventListAdd behaviour as observed on macOS 26.1 (probe P6): words with the
 // timestamp of the current packet join that packet, another timestamp opens a new one, wordCount 0
 // returns the passed-in packet unchanged, and NULL is returned when the bytes needed from the start
