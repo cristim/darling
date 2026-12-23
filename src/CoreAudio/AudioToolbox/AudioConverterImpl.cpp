@@ -18,6 +18,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 #include "AudioConverterImpl.h"
+#include "AACCookie.h"
 #include "PCMConverter.h"
 #include <CarbonCore/MacErrors.h>
 #include <algorithm>
@@ -166,6 +167,27 @@ static bool formatIsQDesign(AudioFormatID format)
 	return format == kAudioFormatQDesign || format == kAudioFormatQDesign2;
 }
 
+void unwrapAACCookie(const uint8_t*& data, size_t& size)
+{
+	const uint8_t* start = data;
+	size_t length = size;
+	if (length >= 4 && start[0] == 0 && start[1] == 0 && start[2] == 0 && start[3] == 0)
+	{
+		start += 4;
+		length -= 4;
+	}
+	if (length && start[0] == 0x03)
+	{
+		const uint8_t* info;
+		size_t infoSize;
+		if (findDecoderSpecificInfo(start, length, &info, &infoSize))
+		{
+			data = info;
+			size = infoSize;
+		}
+	}
+}
+
 // Reduces the magic cookie of a compressed format to the configuration its FFmpeg decoder takes.
 // AAC cookies are ES descriptors (optionally preceded by the version and flags of the esds box)
 // around the AudioSpecificConfig; FLAC cookies are the "fLaC" marker and metadata blocks around the
@@ -182,26 +204,8 @@ static void unwrapMagicCookie(AudioFormatID format, const uint8_t*& data, size_t
 		case kAudioFormatMPEG4AAC_ELD_V2:
 		case kAudioFormatMPEG4AAC_HE_V2:
 		case kAudioFormatMPEG4AAC_Spatial:
-		{
-			const uint8_t* start = data;
-			size_t length = size;
-			if (length >= 4 && start[0] == 0 && start[1] == 0 && start[2] == 0 && start[3] == 0)
-			{
-				start += 4;
-				length -= 4;
-			}
-			if (length && start[0] == 0x03)
-			{
-				const uint8_t* info;
-				size_t infoSize;
-				if (findDecoderSpecificInfo(start, length, &info, &infoSize))
-				{
-					data = info;
-					size = infoSize;
-				}
-			}
+			unwrapAACCookie(data, size);
 			break;
-		}
 		case kAudioFormatQDesign:
 		case kAudioFormatQDesign2:
 		{
