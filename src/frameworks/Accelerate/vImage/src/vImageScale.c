@@ -473,7 +473,7 @@ typedef struct {
 
 // QUIRK: macOS behaviour that the public vImage documentation does not give, described in the comment below.
 // Evidence: black-box observation (tier 2) of Apple's vImage, loaded from the macOS shared cache in a Darling guest,
-// arm64 only (guest probes G-XM70, G-XM73, G-XM74 and G-XM76). Tests of this file: tests/src/vimage_affine.c.
+// arm64 only (guest probes G-XM70 and G-XM73 to G-XM76). Tests of this file: tests/src/vimage_affine.c.
 // The warp is three passes of the Scale filter: a vertical scale by |sy| that is never translated, a horizontal
 // scale by |a| with the shear cp and the translation, and a vertical pass of scale 1 with the shear bp, the
 // translation typ and the flip. The third is left out if it has nothing to do and |sy| is 1. At another |sy| it runs
@@ -482,9 +482,8 @@ typedef struct {
 // reaches half its taps (in scaled pixels) beyond the scaled source; with kvImageEdgeExtend the second pass's
 // outermost rows are repeated beyond that, or, if sy is 1, beyond the source's own rows. The second pass rounds to
 // the nearest phase, the third truncates, except for the sheared columns of ARGB8888.
-// The second pass filters a line from its right end if a < 0, and if a sheared image is flipped as well, the other way
-// round: a filter with a tap more on one side shows it at phase 0 (G-XM76; without a shear, G-XM74). That bp and not
-// cp decides is inferred: no flipped case with only one of them reaches phase 0.
+// The second pass filters the lines in the order they lie in memory: rows from the left, columns, which are its lines
+// once the axes are exchanged, from the top. A filter with a tap more on one side shows it at phase 0.
 // Two passes copy instead of filtering, which shows where a NaN or an infinity goes: the first at a scale of 1, and
 // the second at a scale of 1 without shear, by whole pixels, between equal widths. The widths are inferred: copying
 // between different ones too leaves fewer float results of G-XM70 and G-XM74 equal to macOS's in every bit.
@@ -555,7 +554,7 @@ static vImage_Error warp_passes(const Source *source, const vImage_Buffer *dest,
 
     // 2: along the rows, into the destination or, before a third pass, into another image of rows high to low.
     const double a = copysign((double)across, m->a);
-    const bool backwards = (a < 0) != (flipped && m->bp != 0);
+    const bool backwards = source->dx < 0;
     const size_t count = third ? rows : dest->height;
     for (size_t r = 0; r < count; ++r) {
         int64_t row = third ? high - (int64_t)r : (int64_t)(dest->height - 1 - r);

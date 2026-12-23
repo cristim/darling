@@ -1,8 +1,8 @@
 // CFLAGS: -framework Accelerate
 // Copyright (C) 2026 Darling developers
 //
-// Tests of the vImageAffineWarp functions in vImageScale.c. The pinned results are Apple's, from guest probes G-XM70,
-// G-XM74 and G-XM76 (macOS vImage called in a Darling guest, arm64 only); the sources are generated as the probes generated
+// Tests of the vImageAffineWarp functions in vImageScale.c. The pinned results are Apple's, from guest probes G-XM70
+// and G-XM74 to G-XM76 (macOS vImage in a Darling guest, arm64 only); the sources are generated as the probes generated
 // them. Integer and half results are compared as FNV-1a hashes. Float results differ from Apple's in the last bits of
 // the filter weights, so samples are compared with a relative tolerance of 2e-6. Only the pinned cases are known to be
 // exact. Not from a probe: the checks named "our choice".
@@ -509,7 +509,7 @@ static void test_flips(void) {
 }
 
 // ---- G-XM74 warp: a 16x13 ramp or impulse turned about the centres by 45 degrees, where |a| = |b|, and by 80, where
-// the axes are exchanged and a < 0, so that the lines are filtered from their right ends
+// the axes are exchanged, so that the lines are filtered from their right ends
 
 static void fill_probe(const vImage_Buffer *b, int type, int ramp) {
     for (size_t y = 0; y < 13; y++)
@@ -549,16 +549,30 @@ static void test_warp(void) {
     free(d.data);
 }
 
-// ---- G-XM76 rotaff: 17x12 to 19x15, turned and flipped, and G-XM74 warp: a flip without a shear. The filter has a tap
-// more on one side here, so its phase 0 shows from which end the lines are filtered.
+// ---- G-XM76 rotaff, G-XM75 flips and G-XM74 warp (the ramp): matrices whose filter has a tap more on one side, so
+// that its phase 0 shows from which end the lines are filtered
 
-static const struct { double m[6]; vImage_Flags flags; uint64_t hash; } SHEARED_FLIPS[] = {
-    { { -0.801143587, -0.598472118, 0.598472118, -0.801143587, 12.7188883, 17.3938751 }, 0x4, 0x3c8ea2b5c8f03593ull },
-    { { -0.801143587, 0.598472118, -0.598472118, -0.801143587, 19.9005527, 7.21984863 }, 0x4, 0xf2be0255d0297719ull },
-    { { -0.801143587, -0.598472118, 0.598472118, -0.801143587, 12.7188883, 17.3938751 }, 0x24, 0x8c71ca7ae9a9fff1ull },
-    { { -0.801143587, -0.598472118, 0.598472118, -0.801143587, 12.7188883, 17.3938751 }, 0x28, 0xf0f3e347432a4cdaull },
+static const struct {
+    size_t srcWidth, srcHeight, width, height;
+    uint32_t seed;
+    double m[6];
+    vImage_Flags flags;
+    uint64_t hash;
+} DIRECTIONS[] = {
+    { 17, 12, 19, 15, 19, { -0.801143587, -0.598472118, 0.598472118, -0.801143587, 12.7188883, 17.3938751 },
+      0x4, 0x3c8ea2b5c8f03593ull },
+    { 17, 12, 19, 15, 19, { -0.801143587, 0.598472118, -0.598472118, -0.801143587, 19.9005527, 7.21984863 },
+      0x4, 0xf2be0255d0297719ull },
+    { 17, 12, 19, 15, 19, { -0.801143587, -0.598472118, 0.598472118, -0.801143587, 12.7188883, 17.3938751 },
+      0x24, 0x8c71ca7ae9a9fff1ull },
+    { 17, 12, 19, 15, 19, { -0.801143587, -0.598472118, 0.598472118, -0.801143587, 12.7188883, 17.3938751 },
+      0x28, 0xf0f3e347432a4cdaull },
+    { 67, 45, 71, 39, 11, { 0.8, -0.3, 0.3, -2, 2.25, 75.25 },
+      0x4, 0x499cb82e0650c88full },
+    { 67, 45, 71, 39, 11, { 0.8, -0.3, 0.3, -2, 2.25, 75.25 },
+      0x8, 0x3cafe695b91a43bcull },
 };
-static const struct { double m[6]; vImage_Flags flags; int ramp; size_t at[8]; float v[8]; } FLIPPED[] = {
+static const struct { double m[6]; vImage_Flags flags; int ramp; size_t at[8]; float v[8]; } FLOAT_DIRECTIONS[] = {
     { { 0.540302277, -0.841470957, 0.841470957, 0.540302277, -0.141395509, 11.4106894 }, 0x4, 0,
       { 44, 53, 63, 118, 137, 201, 211, 275 },
       { 0.452604979f, 0.139366493f, 0.275228918f, 0.705480039f,
@@ -578,19 +592,20 @@ static const struct { double m[6]; vImage_Flags flags; int ramp; size_t at[8]; f
 };
 
 static void test_direction(void) {
-    for (size_t i = 0; i < sizeof(SHEARED_FLIPS) / sizeof(SHEARED_FLIPS[0]); i++) {
-        vImage_Buffer s = make(17, 12, 1, 0), d = make(19, 15, 1, PAD);
-        fill_lcg(&s, U8, 1, 0, 19);
-        vImage_Error error = call_Planar8(FLOAT_MATRIX, &s, &d, NULL, SHEARED_FLIPS[i].m, TBACK8,
-                                          kvImageDoNotTile | SHEARED_FLIPS[i].flags);
+    for (size_t i = 0; i < sizeof(DIRECTIONS) / sizeof(DIRECTIONS[0]); i++) {
+        vImage_Buffer s = make(DIRECTIONS[i].srcWidth, DIRECTIONS[i].srcHeight, 1, 0);
+        vImage_Buffer d = make(DIRECTIONS[i].width, DIRECTIONS[i].height, 1, PAD);
+        fill_lcg(&s, U8, 1, 0, DIRECTIONS[i].seed);
+        vImage_Error error = call_Planar8(FLOAT_MATRIX, &s, &d, NULL, DIRECTIONS[i].m, TBACK8,
+                                          kvImageDoNotTile | DIRECTIONS[i].flags);
         uint64_t h = hash(&d, PLANAR8);
-        CHECK(error == 0 && h == SHEARED_FLIPS[i].hash, "sheared flip %zu: %ld %016llx", i, (long)error,
+        CHECK(error == 0 && h == DIRECTIONS[i].hash, "direction %zu: %ld %016llx", i, (long)error,
               (unsigned long long)h);
         free(s.data);
         free(d.data);
     }
-    for (size_t i = 0; i < sizeof(FLIPPED) / sizeof(FLIPPED[0]); i++) {
-        const int ramp = FLIPPED[i].ramp;
+    for (size_t i = 0; i < sizeof(FLOAT_DIRECTIONS) / sizeof(FLOAT_DIRECTIONS[0]); i++) {
+        const int ramp = FLOAT_DIRECTIONS[i].ramp;
         const size_t width = ramp ? 24 : 19;
         const float back = ramp ? 0 : BACKF[0];
         vImage_Buffer s = ramp ? make(16, 13, 4, 0) : make(17, 12, 4, 0), d = make(width, ramp ? 21 : 15, 4, PAD);
@@ -598,13 +613,13 @@ static void test_direction(void) {
             fill_probe(&s, F32, 1);
         else
             fill_lcg(&s, F32, 1, 0, 19);
-        vImage_Error error = call_PlanarF(FLOAT_MATRIX, &s, &d, NULL, FLIPPED[i].m, &back,
-                                          kvImageDoNotTile | FLIPPED[i].flags);
-        CHECK(error == 0 && padding_kept(&d, 4), "flipped %zu: %ld", i, (long)error);
+        vImage_Error error = call_PlanarF(FLOAT_MATRIX, &s, &d, NULL, FLOAT_DIRECTIONS[i].m, &back,
+                                          kvImageDoNotTile | FLOAT_DIRECTIONS[i].flags);
+        CHECK(error == 0 && padding_kept(&d, 4), "float direction %zu: %ld", i, (long)error);
         for (int k = 0; k < 8; k++) {
-            const size_t at = FLIPPED[i].at[k];
+            const size_t at = FLOAT_DIRECTIONS[i].at[k];
             uint32_t bits = element(&d, F32, at % width, at / width);
-            CHECK(close_to(bits, FLIPPED[i].v[k]), "flipped %zu, element %zu: %08x", i, at, bits);
+            CHECK(close_to(bits, FLOAT_DIRECTIONS[i].v[k]), "float direction %zu, element %zu: %08x", i, at, bits);
         }
         free(s.data);
         free(d.data);
