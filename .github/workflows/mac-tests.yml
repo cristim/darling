@@ -43,6 +43,15 @@ jobs:
           - os: macos-26-intel
             ref: feat/inline-picker-style
             filter: OpenSwiftUITests.AppKitInlinePickerStyleTests
+          - os: macos-26-intel
+            ref: feat/presentation-mode-and-sizing
+            filter: OpenSwiftUITests.AppKitPresentationTests
+          - os: macos-26-intel
+            ref: feat/vsplit-view
+            filter: OpenSwiftUITests.VSplitViewTests
+          - os: macos-26-intel
+            ref: feat/date-picker
+            filter: OpenSwiftUITests.DatePickerTests
     env:
       OPENSWIFTUI_WERROR: 0
       OPENSWIFTUI_OPENATTRIBUTESHIMS_ATTRIBUTEGRAPH: 1
@@ -69,7 +78,7 @@ jobs:
       - name: Merge the macOS compile fixes
         run: |
           git fetch -q https://github.com/cristim/darling-openswiftui.git fix/macos-core-without-appkit
-          git -c user.name=ci -c user.email=ci@example.com merge -q --no-edit 5fc7db959e71d130e394dc9e38c7919363c50c36
+          git -c user.name=ci -c user.email=ci@example.com merge -q --no-edit 2c839ab9a7708c8aa2a069b1df6af1f915baca1a
           git log -1 --format='%H %P'
       - name: Select Xcode
         run: |
