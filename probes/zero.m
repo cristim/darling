@@ -1,29 +1,21 @@
 #import <Foundation/Foundation.h>
-static void show(const char *what, NSNumberFormatter *f) {
-    printf("  %s: format=%s | zeroSymbol=%s | attributedStringForZero=%s | 0 -> %s | attr 0 -> %s\n", what, f.format.UTF8String, f.zeroSymbol.UTF8String,
-        f.attributedStringForZero.description.UTF8String, [f stringFromNumber:@0].UTF8String, [[f attributedStringForObjectValue:@0 withDefaultAttributes:@{}] description].UTF8String);
-}
-static void run(const char *name, NSNumberFormatterBehavior b, void (^set)(NSNumberFormatter *)) {
-    printf("== %s behavior %d\n", name, (int) b);
-    @try {
-        NSNumberFormatter *f = [[NSNumberFormatter alloc] init]; f.formatterBehavior = b; set(f); show("before", f);
-        NSData *d = [NSKeyedArchiver archivedDataWithRootObject:f];
-        NSDictionary *p = [NSPropertyListSerialization propertyListWithData:d options:0 format:NULL error:NULL]; NSArray *o = p[@"$objects"];
-        for (NSUInteger i = 0; i < o.count; i++) {
-            NSString *s = [[o[i] description] stringByReplacingOccurrencesOfString:@"\n" withString:@" "];
-            if ([s rangeOfString:@"#1"].length || [s rangeOfString:@"none"].length || [s rangeOfString:@"NSString"].length || [s rangeOfString:@"ero"].length || [s rangeOfString:@"0.0"].length) printf("  obj %d: %s\n", (int) i, s.UTF8String);
-        }
-        show("after", [NSKeyedUnarchiver unarchiveObjectWithData:d]);
-    } @catch (NSException *e) { printf("  raised %s\n", e.reason.UTF8String); }
-}
+static void show(const char *what, NSNumberFormatter *f) { printf("  %-22s zeroSymbol=%s | format=%s | 0 -> %s\n", what, f.zeroSymbol.UTF8String, f.format.UTF8String, [f stringFromNumber:@0].UTF8String); }
 int main(void) { @autoreleasepool {
-    NSNumberFormatterBehavior bs[] = {NSNumberFormatterBehavior10_0, NSNumberFormatterBehavior10_4};
-    for (int i = 0; i < 2; i++) {
-        run("quoted", bs[i], ^(NSNumberFormatter *f) { f.format = @"#,##0.00;'none';(#,##0.00)"; });
-        run("plain", bs[i], ^(NSNumberFormatter *f) { f.format = @"#,##0.00;none;(#,##0.00)"; });
-        run("digits", bs[i], ^(NSNumberFormatter *f) { f.format = @"#,##0.00;0.0;(#,##0.00)"; });
-        run("attributed", bs[i], ^(NSNumberFormatter *f) { f.attributedStringForZero = [[NSAttributedString alloc] initWithString:@"don't #1" attributes:@{@"Mark": @"x"}]; });
-        run("symbol", bs[i], ^(NSNumberFormatter *f) { f.zeroSymbol = @"don't #1"; });
-        run("both", bs[i], ^(NSNumberFormatter *f) { f.format = @"#,##0.00;none;(#,##0.00)"; f.zeroSymbol = @"sym"; });
+    for (int b = 0; b < 3; b++) {
+        NSNumberFormatterBehavior bs[] = {NSNumberFormatterBehaviorDefault, NSNumberFormatterBehavior10_0, NSNumberFormatterBehavior10_4};
+        printf("== behavior %d\n", (int) bs[b]);
+        NSNumberFormatter *(^make)(void) = ^{ NSNumberFormatter *f = [NSNumberFormatter new]; f.formatterBehavior = bs[b]; f.locale = [NSLocale localeWithLocaleIdentifier:@"en_US"]; return f; };
+        NSNumberFormatter *f = make(); f.format = @"0.00;none;(0.00)"; show("three", f);
+        printf("  behavior now %d\n", (int) f.formatterBehavior);
+        f.numberStyle = NSNumberFormatterDecimalStyle; show("then style", f);
+        f = make(); f.format = @"0.00;none;(0.00)"; f.format = @"0.00;-0.00"; show("then two", f);
+        f = make(); f.format = @"0.00;none;(0.00)"; f.format = @"0.00"; show("then one", f);
+        f = make(); f.zeroSymbol = @"zip"; f.format = @"0.00;-0.00"; show("symbol then two", f);
+        f = make(); f.zeroSymbol = @"zip"; f.format = @"0.00;none;-0.00"; show("symbol then three", f);
+        f = make(); f.zeroSymbol = @"zip"; f.numberStyle = NSNumberFormatterDecimalStyle; show("symbol then style", f);
+        f = make(); f.format = @"0.00;none;(0.00)"; f.zeroSymbol = nil; show("three then nil", f);
+        f = make(); f.format = @"0.00;;(0.00)"; show("empty zero", f);
+        f = make(); f.format = @"0.00;'a;b';(0.00)"; show("quoted semicolon", f);
+        f = make(); f.format = @"0.00;none;(0.00)"; f.positiveFormat = @"0.0"; show("then positiveFormat", f);
     }
 } return 0; }
