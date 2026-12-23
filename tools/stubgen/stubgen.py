@@ -368,7 +368,19 @@ def load_json(path):
             raise Fail("%s:%d: a %r line has %d fields" % (path, n, row[0], len(row)))
         j[key].append({"name": row[1], "superclass": row[2], "ivars": row[3]} if form == "class"
                       else row[1:] if form == "pair" else row[1])
-    named = {s for _, key, form in LINES if form == "name" for s in j[key]}
+    dropped = j["weak_cxx"]
+    if not all(s.startswith("__Z") for s in dropped):
+        raise Fail("%s: an x line names something other than a C++ name" % path)
+    if len(set(dropped)) != len(dropped):
+        raise Fail("%s: a name has two x lines" % path)
+    if j.get("weak_cxx_dropped", 0) != len(dropped):
+        raise Fail("%s: weak_cxx_dropped differs from the number of x lines" % path)
+    # weak on one architecture and strong on the other is both dropped and emitted
+    both = set(dropped) - {name for name, _ in j["arch_only"]}
+    both &= {s for _, key, form in LINES if form == "name" and key != "weak_cxx" for s in j[key]}
+    if both:
+        raise Fail("%s: %s is dropped and also emitted" % (path, min(both)))
+    named = {s for _, key, form in LINES if form == "name" and key != "weak_cxx" for s in j[key]}
     named.update(CLASS_PREFIX + c["name"] for c in j["classes"])
     for name, only in j["arch_only"]:
         if name not in named or only not in SLICES:

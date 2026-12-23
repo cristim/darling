@@ -137,11 +137,13 @@ def main():
             # template arguments, variable templates and ABI tags
             "__ZN1AIiE1xE", "__ZN5boost6system6detail17system_cat_holderIvE8instanceE", "__Z2vtIiE", "__ZN2ns2vtIPKcEE",
             "__ZN1AIN1B1CINS_1DELj4EEEJifEE1xE", "__ZN1AIFvRKS0_EA4_S_E1xE", "__ZNSt3__15ctypeIcE2idE",
-            "__ZN3Tag2tgB5cxx11E", "__Z3tagB5cxx11"]
+            "__ZN3Tag2tgB5cxx11E", "__Z3tagB5cxx11",
+            "__ZNSt3__112basic_stringIDsNS_11char_traitsIDsEENS_9allocatorIDsEEE4nposE"]
     code = ["__ZThn8_N1A1fEv", "__ZTv0_n24_N1A1fEv", "__ZTch0_h8_N1A1fEv", "__ZTWN1A1tE", "__ZTHN1A1tE", "__ZN1A1fEv",
             "__ZN1A1fENS_1BE", "__ZN1AC1Ev", "__ZNK1A1xE", "__ZN1A9xE", "__Z3fooi", "__Z1f1A", "__Z1fIiEvv",
             "__ZN1A1fIiEEvv", "__ZN1AC1ENS_1BE", "__ZN1AcvNS_1BEEv", "__ZN1AplERKS_", "__ZNK1AcvN1B1CEEv",
-            "__ZN1AIiE1fB5cxx11Ev", "__ZplRK1AS1_"]
+            "__ZN1AIiE1fB5cxx11Ev", "__ZplRK1AS1_",
+            "__ZN1AIZ1fvE1BE1gEv"]
     for name in data:
         assert classify.classify(name, "Synth") == ("blob", False), name
     for name in code:
@@ -171,6 +173,32 @@ def main():
     out = [emit.presence_source(j), *emit.generate(j).values()]
     assert not any("ZTI1W" in t or "ZTS1W" in t or "N1W1f" in t for t in out) and all(a != "__ZTI1W" for a, _ in j["arch_only"])
     assert "weak_cxx_dropped" not in tbd_ingest()
+    both = """  - targets:         [ x86_64-macos ]
+    weak-symbols:    [ __ZTI1W ]
+  - targets:         [ arm64-macos ]
+    symbols:         [ __ZTI1W ]
+"""
+    j = tbd_ingest(text=TBD % both)
+    assert j["weak_cxx"] == j["zero_blobs"] == ["__ZTI1W"] and ["__ZTI1W", "arm64"] in j["arch_only"], j
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "Synth.jsonl")
+
+        def load(j):
+            open(path, "w").write(stubgen.dump_json(j))
+            return stubgen.load_json(path)
+
+        assert load(j)["weak_cxx"] == ["__ZTI1W"]
+        for want, bad in (("other than a C++", dict(j, weak_cxx=["_foo"])),
+                          ("two x lines", dict(j, weak_cxx=j["weak_cxx"] * 2, weak_cxx_dropped=2)),
+                          ("number of x lines", dict(j, weak_cxx_dropped=2)),
+                          ("also emitted", dict(j, arch_only=[])),
+                          ("names no symbol", dict(j, zero_blobs=[]))):
+            try:
+                load(bad)
+            except Fail as e:
+                assert want in str(e), e
+            else:
+                raise AssertionError("no failure for " + want)
 
     fails("thread-local-symbols", extra="    thread-local-symbols: [ _tls ]\n")
     fails("documents", text=TBD + "--- !tapi-tbd\ntbd-version: 4\n...\n")

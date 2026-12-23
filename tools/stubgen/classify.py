@@ -15,13 +15,13 @@ from tbd import Fail
 
 # one token of a <type> in template arguments (Itanium C++ ABI 5.1.5); the scan gives up at anything else
 TEMPLATE_TOKEN = re.compile(r"[vwbcahstijlmxynofdegzPRKVOCGMr]|D[acdefhinpsu]|[Uu](?=\d)|L[a-z]n?\d+E"
-                            r"|S(?:[0-9A-Z]*_|[tabsiod])|T\d*_|A\d*_")
+                            r"|S(?:[0-9A-Z]*_|[tabsiod])|A\d*_")
 
 
 def plain_variable(n):
     """Whether n is a <name> with nothing after it, which makes it a variable: a function has at least one parameter
     type there. None when the template arguments or the nested name cannot be scanned."""
-    head = re.match(r"_Z(N?)(?:St|S[absiod])?(?:L(?=\d))?", n)
+    head = re.match(r"_Z(N?)(?:St)?", n)
     base = depth = len(head[1])
     i, named = head.end(), False
     while i < len(n):
