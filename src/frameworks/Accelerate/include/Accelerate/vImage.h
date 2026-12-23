@@ -108,7 +108,8 @@ enum {
     kvImagePrintDiagnosticsToConsole = 256,
     kvImageNoAllocate = 512,
     kvImageHDRContent = 1024,
-    kvImageDoNotClamp = 2048
+    kvImageDoNotClamp = 2048,
+    kvImageUseFP16Accumulator = 4096
 };
 
 typedef uint8_t Pixel_8;
@@ -416,6 +417,29 @@ VIMAGE_PF vImage_Error vImageMatrixMultiply_ARGB8888ToPlanar8(const vImage_Buffe
     const int16_t pre_bias[4], int32_t post_bias, vImage_Flags flags);
 VIMAGE_PF vImage_Error vImageMatrixMultiply_ARGBFFFFToPlanarF(const vImage_Buffer *src, const vImage_Buffer *dest,
     const float matrix[4], const float pre_bias[4], float post_bias,
+    vImage_Flags flags);
+
+// Multidimensional lookup tables (Transform.h)
+typedef struct vImage_MultidimensionalTableData *vImage_MultidimensionalTable;
+typedef enum {
+    kvImageMDTableHint_16Q12 = 1,
+    kvImageMDTableHint_Float = 2
+} vImageMDTableUsageHint;
+typedef enum {
+    kvImageNoInterpolation = 0,
+    kvImageFullInterpolation = 1,
+    kvImageHalfInterpolation = 2
+} vImage_InterpolationMethod;
+VIMAGE_PF vImage_MultidimensionalTable vImageMultidimensionalTable_Create(const uint16_t *tableData, uint32_t numSrcChannels,
+    uint32_t numDestChannels, const uint8_t table_entries_per_dimension[], vImageMDTableUsageHint hint, vImage_Flags flags,
+    vImage_Error *err);
+VIMAGE_PF vImage_Error vImageMultidimensionalTable_Retain(vImage_MultidimensionalTable table);
+VIMAGE_PF vImage_Error vImageMultidimensionalTable_Release(vImage_MultidimensionalTable table);
+VIMAGE_PF vImage_Error vImageMultiDimensionalInterpolatedLookupTable_PlanarF(const vImage_Buffer srcs[],
+    const vImage_Buffer dests[], void *tempBuffer, vImage_MultidimensionalTable table, vImage_InterpolationMethod method,
+    vImage_Flags flags);
+VIMAGE_PF vImage_Error vImageMultiDimensionalInterpolatedLookupTable_Planar16Q12(const vImage_Buffer srcs[],
+    const vImage_Buffer dests[], void *tempBuffer, vImage_MultidimensionalTable table, vImage_InterpolationMethod method,
     vImage_Flags flags);
 
 // Fills every pixel of dest with color (the four channel bytes in memory order).

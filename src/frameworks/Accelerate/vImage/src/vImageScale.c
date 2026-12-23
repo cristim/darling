@@ -19,10 +19,16 @@
 
 // QUIRK: macOS behaviour that the public vImage headers do not give, described in the comments below. Evidence:
 // black-box observation (tier 2) of Apple's vImage, loaded from the macOS shared cache in a Darling guest, arm64
-// only (guest probes G-XM73 and G-XM74). Tests of this file: tests/src/vimage_scale.c.
+// only (guest probes G-XM70, G-XM73 and G-XM74). Tests of this file: tests/src/vimage_scale.c.
 // The vImageScale functions of the SDK's vImage Geometry.h: one resampling pass per axis through a temporary image,
 // with a Lanczos filter (3 lobes, 5 with kvImageHighQualityResampling) and the edge pixels repeated outside.
 // The filter of vImageResampling.c is not used: its taps, phases and precision differ, and the shears depend on them.
+//
+// Integer and half results equal macOS's on the cases the test pins. Elsewhere they can differ by a unit or two,
+// float results in their last bits, as the float weights do (G-XM70: integer formats from 131x67 to 90x46 without
+// kvImageHighQualityResampling and from 97x61 to 41x89 with it; half formats from 2x2).
+// Not copied: across 1 and 2 channel float and half images a NaN or an infinity reaches more outputs in macOS, as if
+// it read one more tap, of weight 0; in place at the same size its CbCr16F and ARGB16F results differ.
 
 #include <Accelerate/vImage.h>
 #include <math.h>
@@ -62,10 +68,11 @@ typedef struct {
 
 // QUIRK: macOS behaviour that the public vImage headers do not give, described in the comment below. Evidence:
 // black-box observation (tier 2) of Apple's vImage, loaded from the macOS shared cache in a Darling guest, arm64
-// only (guest probes G-XM73 and G-XM74). Tests of this file: tests/src/vimage_scale.c.
+// only (guest probes G-XM70, G-XM73 and G-XM74). Tests of this file: tests/src/vimage_scale.c.
 // How the float weights of one phase become Q14 integers. The count of taps is rounded up to a multiple of 4, and
-// the added taps, of weight 0, take part and are applied like the others. The products are truncated after adding
-// a bias, searched so that the sum comes within 1 of 16384; the largest weight then takes the difference.
+// the added taps, of weight 0, take part and are applied like the others (seen in shear results, G-XM73 and G-XM74;
+// no scale result shows them). The products are truncated after adding a bias, searched so that the sum comes within
+// 1 of 16384; the largest weight then takes the difference.
 static void quantise(const float *weights, size_t count, Weight *out, size_t taps) {
     float bias = 0.5f, step = 0.25f;
     int64_t excess;
@@ -93,13 +100,16 @@ static void quantise(const float *weights, size_t count, Weight *out, size_t tap
 
 // QUIRK: macOS behaviour that the public vImage headers do not give, described in the comment below. Evidence:
 // black-box observation (tier 2) of Apple's vImage, loaded from the macOS shared cache in a Darling guest, arm64
-// only (guest probes G-XM73 and G-XM74). Tests of this file: tests/src/vimage_scale.c.
-// The default filter sampled at a scale: its count of taps and phases, and float arithmetic for the weights,
-// which are normalised to a sum of 1. Apple's float weights still differ from these in their last bits.
+// only (guest probes G-XM70, G-XM73 and G-XM74). Tests of this file: tests/src/vimage_scale.c.
+// The default filter sampled at a scale: its count of taps (rounded in double) and phases, and float arithmetic
+// for the weights, which are normalised to a sum of 1. Apple's float weights still differ from these in their last
+// bits.
 static bool build_kernel(Kernel *kernel, float scale, bool highQuality, bool fixed) {
     const float pi = (float)M_PI, radius = highQuality ? 5 : 3, narrow = fminf(scale, 1);
-    float width = floorf(2 * radius / narrow + 0.5f);
-    if (!(width <= 1 << 24)) // our limit, to bound the table: a reduction of about 1 to 3 million
+    const double width = floor(2.0 * radius / (double)narrow + 0.5);
+    // Our limit, to bound the table: a reduction of about 1 to 3 million. Well before it, from about 10000 to 1, the
+    // Q14 weights of the integer formats degenerate; macOS has not been observed there.
+    if (!(width <= 1 << 24))
         return false;
     size_t count = (size_t)width;
     unsigned phases = 1;
@@ -200,7 +210,7 @@ static inline void load_float(const uint8_t *pixel, PixelFormat format, float va
 
 // QUIRK: macOS behaviour that the public vImage headers do not give, described in the comment below. Evidence:
 // black-box observation (tier 2) of Apple's vImage, loaded from the macOS shared cache in a Darling guest, arm64
-// only (guest probe G-XM74). Tests of this file: tests/src/vimage_scale.c.
+// only (guest probes G-XM70 and G-XM74). Tests of this file: tests/src/vimage_scale.c.
 // Half precision images are rounded to half after every pass, not only at the end.
 static inline void store_float(uint8_t *pixel, PixelFormat format, const float value[4]) {
     if (format.type == SAMPLE_F) {
@@ -251,7 +261,7 @@ static void resample(const Kernel *kernel, PixelFormat format, Lines src, size_t
 
 // QUIRK: macOS behaviour that the public vImage headers do not give, described in the comment below. Evidence:
 // black-box observation (tier 2) of Apple's vImage, loaded from the macOS shared cache in a Darling guest, arm64
-// only (guest probes G-XM73 and G-XM74). Tests of this file: tests/src/vimage_scale.c.
+// only (guest probes G-XM70, G-XM73 and G-XM74). Tests of this file: tests/src/vimage_scale.c.
 // The source position of each output, in 1/phases of a source pixel, stepped in 32.32 fixed point. Across, it is
 // rounded to the nearest phase. Down, it is truncated, and the start is taken from the bottom of the image with the
 // translation computed in float, which decides the phase taken where a position falls exactly between two.
@@ -272,6 +282,17 @@ static void scale_positions(const Kernel *kernel, float scale, size_t source, si
     }
 }
 
+// An axis that keeps its size is not filtered. XRGB2101010W still loses its two top bits.
+static void copy_lines(PixelFormat format, Lines src, Lines dst, size_t count, size_t lines) {
+    for (size_t i = 0; i < lines; ++i)
+        for (size_t j = 0; j < count; ++j) {
+            uint8_t *out = dst.data + i * dst.stride + j * dst.step;
+            memcpy(out, src.data + i * src.stride + j * src.step, format.bytes);
+            if (format.type == SAMPLE_10)
+                out[3] &= 0x3f; // little endian
+        }
+}
+
 static Lines image_lines(void *data, size_t rowBytes, size_t pixelBytes, bool vertical) {
     Lines lines = { data, vertical ? rowBytes : pixelBytes, vertical ? pixelBytes : rowBytes };
     return lines;
@@ -279,7 +300,11 @@ static Lines image_lines(void *data, size_t rowBytes, size_t pixelBytes, bool ve
 
 // Resamples `lines` rows or columns from `length` pixels to `count`.
 static vImage_Error scale_axis(PixelFormat format, Lines src, size_t length, Lines dst, size_t count, size_t lines,
-                               bool vertical, bool highQuality) {
+                               bool vertical, bool highQuality, bool filterAlways) {
+    if (count == length && !filterAlways) {
+        copy_lines(format, src, dst, count, lines);
+        return kvImageNoError;
+    }
     const float scale = (float)count / (float)length;
     Kernel kernel;
     if (count > SIZE_MAX / sizeof(int64_t) || !build_kernel(&kernel, scale, highQuality, format.type < SAMPLE_16F))
@@ -297,29 +322,45 @@ static vImage_Error scale_axis(PixelFormat format, Lines src, size_t length, Lin
 // Larger sides are refused (our limit): the 32.32 positions would not fit in 64 bits.
 #define MAX_SIDE (1ul << 30)
 
+// The flags macOS's half precision functions take when the size changes. kvImageUseFP16Accumulator is accepted and
+// ignored here, although it changes macOS's values.
+#define HALF_FLAGS (kvImageBackgroundColorFill | kvImageEdgeExtend | kvImageDoNotTile | kvImageHighQualityResampling | \
+    kvImageGetTempBufferSize | kvImagePrintDiagnosticsToConsole | kvImageUseFP16Accumulator)
+
 // QUIRK: macOS behaviour that the public vImage headers do not give, described in the comment below. Evidence:
 // black-box observation (tier 2) of Apple's vImage, loaded from the macOS shared cache in a Darling guest, arm64
-// only (guest probe G-XM74). Tests of this file: tests/src/vimage_scale.c.
-// No flag is refused and rowBytes is not checked. An empty source is a size mismatch, an empty destination is not
-// an error, and kvImageGetTempBufferSize answers a size above 0. Both axes are always filtered, also one that
-// keeps its size. 8-bit images are scaled down the columns first; the others along the rows first if the image
-// between the two passes is then the smaller one.
+// only (guest probes G-XM70 and G-XM74). Tests of this file: tests/src/vimage_scale.c.
+// kvImageGetTempBufferSize answers a size above 0, also without data. Then, in this order: an empty destination is
+// no error, an empty source is a size mismatch, then missing source data, then (half precision only, and only if the
+// size changes) a flag outside HALF_FLAGS, then missing destination data. The other formats refuse no flag, and
+// rowBytes is not checked. An axis that keeps its size is not filtered (seen with both sizes kept; no result tells
+// the two apart for one alone), except in place with both kept. 8-bit images are scaled down the columns first; the
+// others along the rows first if the image between the two passes is then the smaller one.
 static vImage_Error scale_image(const vImage_Buffer *src, const vImage_Buffer *dest, vImage_Flags flags,
                                 PixelFormat format) {
-    if (!src || !dest) // Apple crashes on these and on NULL data
+    // Apple crashes on NULL buffers, and on NULL data if the size is unchanged.
+    if (!src || !dest)
         return kvImageNullPointerArgument;
+    // Not observed, our choice: the query comes before the checks of empty images and flags. The size is ours too:
+    // the caller's temp buffer is not used.
     if (flags & kvImageGetTempBufferSize)
-        return 1; // the caller's temp buffer is not used
-    if (!src->width || !src->height)
-        return kvImageBufferSizeMismatch;
+        return 1;
     if (!dest->width || !dest->height)
         return kvImageNoError;
-    if (!src->data || !dest->data)
+    if (!src->width || !src->height)
+        return kvImageBufferSizeMismatch;
+    if (!src->data)
+        return kvImageNullPointerArgument;
+    const bool sameSize = src->width == dest->width && src->height == dest->height;
+    if (format.type == SAMPLE_16F && !sameSize && (flags & ~(vImage_Flags)HALF_FLAGS))
+        return kvImageUnknownFlagsBit;
+    if (!dest->data)
         return kvImageNullPointerArgument;
     if (src->width > MAX_SIDE || src->height > MAX_SIDE || dest->width > MAX_SIDE || dest->height > MAX_SIDE)
         return kvImageInvalidParameter;
 
     const bool highQuality = flags & kvImageHighQualityResampling;
+    const bool inPlace = sameSize && src->data == dest->data; // macOS changes the data then
     const bool rowsFirst = format.type != SAMPLE_8 &&
         (uint64_t)dest->width * src->height < (uint64_t)src->width * dest->height;
     const size_t width = rowsFirst ? dest->width : src->width, height = rowsFirst ? src->height : dest->height;
@@ -334,12 +375,12 @@ static vImage_Error scale_image(const vImage_Buffer *src, const vImage_Buffer *d
     vImage_Error error = scale_axis(format,
         image_lines(src->data, src->rowBytes, format.bytes, !rowsFirst), rowsFirst ? src->width : src->height,
         image_lines(between, rowBytes, format.bytes, !rowsFirst), rowsFirst ? dest->width : dest->height,
-        rowsFirst ? height : width, !rowsFirst, highQuality);
+        rowsFirst ? height : width, !rowsFirst, highQuality, inPlace);
     if (!error)
         error = scale_axis(format,
             image_lines(between, rowBytes, format.bytes, rowsFirst), rowsFirst ? height : width,
             image_lines(dest->data, dest->rowBytes, format.bytes, rowsFirst), rowsFirst ? dest->height : dest->width,
-            rowsFirst ? width : height, rowsFirst, highQuality);
+            rowsFirst ? width : height, rowsFirst, highQuality, inPlace);
     free(between);
     return error;
 }
