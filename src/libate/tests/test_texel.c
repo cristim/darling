@@ -26,12 +26,12 @@ static void test_half(void)
 		double r = ref_half(h);
 		float f = ate_half_to_float((uint16_t)h);
 		if (isnan(r)) {
-			CHECK(isnan(f) && signbit(f) == !!(h & 0x8000));
+			CHECK(isnan(f) && !signbit(f) == !(h & 0x8000));
 			uint16_t back = ate_float_to_half(f);
 			CHECK((back & 0x7c00) == 0x7c00 && (back & 0x3ff) && (back & 0x8000) == (h & 0x8000));
 			continue;
 		}
-		CHECK(f == (float)r && signbit(f) == signbit(r));
+		CHECK(f == (float)r && !signbit(f) == !signbit(r));
 		CHECK_EQ(ate_float_to_half(f), h);
 	}
 	/* Ties and neighbours of every pair of adjacent positive halves; above the largest half the
