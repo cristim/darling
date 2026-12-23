@@ -1,8 +1,8 @@
 // CFLAGS: -framework Accelerate
 // Copyright (C) 2026 Darling developers
 //
-// Tests of the vImageAffineWarp functions in vImageScale.c. The pinned results are Apple's, from guest probes G-XM70
-// and G-XM74 (macOS vImage called in a Darling guest, arm64 only); the sources are generated as the probes generated
+// Tests of the vImageAffineWarp functions in vImageScale.c. The pinned results are Apple's, from guest probes G-XM70,
+// G-XM74 and G-XM76 (macOS vImage called in a Darling guest, arm64 only); the sources are generated as the probes generated
 // them. Integer and half results are compared as FNV-1a hashes. Float results differ from Apple's in the last bits of
 // the filter weights, so samples are compared with a relative tolerance of 2e-6. Only the pinned cases are known to be
 // exact. Not from a probe: the checks named "our choice".
@@ -196,8 +196,7 @@ static void test_data(void) {
 
 // ---- G-XM74 types: every entry, 13x11 to 14x12
 
-static void fill_lcg(const vImage_Buffer *b, int type, size_t channels, int special) {
-    uint32_t state = 7;
+static void fill_lcg(const vImage_Buffer *b, int type, size_t channels, int special, uint32_t state) {
     size_t perRow = b->width * channels;
     for (size_t y = 0; y < b->height; y++)
         for (size_t x = 0; x < perRow; x++) {
@@ -221,7 +220,7 @@ static const void *const TBACK[NFN] = { BACKF, BACKF, TBACK8, TBACK8, TBACK16U, 
 static void types_case(int f, int family, int hq, int special, vImage_Buffer *d) {
     vImage_Buffer s = make(13, 11, pixel_bytes(f), 0);
     *d = make(14, 12, pixel_bytes(f), PAD);
-    fill_lcg(&s, FN[f].type, FN[f].channels, special);
+    fill_lcg(&s, FN[f].type, FN[f].channels, special, 7);
     vImage_Error error = FN[f].warp(family, &s, d, NULL, TYPES_MATRIX, TBACK[f],
                                     kvImageDoNotTile | kvImageBackgroundColorFill |
                                     (hq ? kvImageHighQualityResampling : 0));
@@ -550,6 +549,68 @@ static void test_warp(void) {
     free(d.data);
 }
 
+// ---- G-XM76 rotaff: 17x12 to 19x15, turned and flipped, and G-XM74 warp: a flip without a shear. The filter has a tap
+// more on one side here, so its phase 0 shows from which end the lines are filtered.
+
+static const struct { double m[6]; vImage_Flags flags; uint64_t hash; } SHEARED_FLIPS[] = {
+    { { -0.801143587, -0.598472118, 0.598472118, -0.801143587, 12.7188883, 17.3938751 }, 0x4, 0x3c8ea2b5c8f03593ull },
+    { { -0.801143587, 0.598472118, -0.598472118, -0.801143587, 19.9005527, 7.21984863 }, 0x4, 0xf2be0255d0297719ull },
+    { { -0.801143587, -0.598472118, 0.598472118, -0.801143587, 12.7188883, 17.3938751 }, 0x24, 0x8c71ca7ae9a9fff1ull },
+    { { -0.801143587, -0.598472118, 0.598472118, -0.801143587, 12.7188883, 17.3938751 }, 0x28, 0xf0f3e347432a4cdaull },
+};
+static const struct { double m[6]; vImage_Flags flags; int ramp; size_t at[8]; float v[8]; } FLIPPED[] = {
+    { { 0.540302277, -0.841470957, 0.841470957, 0.540302277, -0.141395509, 11.4106894 }, 0x4, 0,
+      { 44, 53, 63, 118, 137, 201, 211, 275 },
+      { 0.452604979f, 0.139366493f, 0.275228918f, 0.705480039f,
+        0.421201229f, 0.38864845f, 0.132150128f, 0.528399289f } },
+    { { -0.801143587, -0.598472118, 0.598472118, -0.801143587, 12.7188883, 17.3938751 }, 0x4, 0,
+      { 117, 136, 159, 178, 201, 220, 254, 273 },
+      { 0.780304611f, 0.418643355f, 0.564383686f, 0.728083849f,
+        0.372432083f, 0.380449891f, 0.747427702f, 0.791853607f } },
+    { { -0.801143587, 0.598472118, -0.598472118, -0.801143587, 19.9005527, 7.21984863 }, 0x28, 0,
+      { 74, 108, 142, 169, 176, 203, 237, 271 },
+      { 0.713007033f, 0.00514459517f, 0.482411712f, 0.541991651f,
+        0.292592168f, 0.301834941f, 0.0696380511f, -0.0260550156f } },
+    { { 0.75, 0, 0, -1.25, 6, 18.625 }, 0x24, 1,
+      { 73, 94, 97, 118, 121, 142, 145, 166 },
+      { 0.102105819f, 0.0f, 0.0795583054f, 0.0f,
+        0.0764480084f, 0.0f, 0.0725087523f, 0.0f } },
+};
+
+static void test_direction(void) {
+    for (size_t i = 0; i < sizeof(SHEARED_FLIPS) / sizeof(SHEARED_FLIPS[0]); i++) {
+        vImage_Buffer s = make(17, 12, 1, 0), d = make(19, 15, 1, PAD);
+        fill_lcg(&s, U8, 1, 0, 19);
+        vImage_Error error = call_Planar8(FLOAT_MATRIX, &s, &d, NULL, SHEARED_FLIPS[i].m, TBACK8,
+                                          kvImageDoNotTile | SHEARED_FLIPS[i].flags);
+        uint64_t h = hash(&d, PLANAR8);
+        CHECK(error == 0 && h == SHEARED_FLIPS[i].hash, "sheared flip %zu: %ld %016llx", i, (long)error,
+              (unsigned long long)h);
+        free(s.data);
+        free(d.data);
+    }
+    for (size_t i = 0; i < sizeof(FLIPPED) / sizeof(FLIPPED[0]); i++) {
+        const int ramp = FLIPPED[i].ramp;
+        const size_t width = ramp ? 24 : 19;
+        const float back = ramp ? 0 : BACKF[0];
+        vImage_Buffer s = ramp ? make(16, 13, 4, 0) : make(17, 12, 4, 0), d = make(width, ramp ? 21 : 15, 4, PAD);
+        if (ramp)
+            fill_probe(&s, F32, 1);
+        else
+            fill_lcg(&s, F32, 1, 0, 19);
+        vImage_Error error = call_PlanarF(FLOAT_MATRIX, &s, &d, NULL, FLIPPED[i].m, &back,
+                                          kvImageDoNotTile | FLIPPED[i].flags);
+        CHECK(error == 0 && padding_kept(&d, 4), "flipped %zu: %ld", i, (long)error);
+        for (int k = 0; k < 8; k++) {
+            const size_t at = FLIPPED[i].at[k];
+            uint32_t bits = element(&d, F32, at % width, at / width);
+            CHECK(close_to(bits, FLIPPED[i].v[k]), "flipped %zu, element %zu: %08x", i, at, bits);
+        }
+        free(s.data);
+        free(d.data);
+    }
+}
+
 // ---- G-XM70 anan: a NaN in the middle of a 9x9 image. The identity copies the image, NaN and all; half a pixel
 // across spreads the NaN along its row only; a scale of .5 spreads it over columns 0 to 4 of rows 1 to 8.
 
@@ -613,7 +674,7 @@ static int filled(const vImage_Buffer *b, int f) {
 static void expect(int line, int f, int family, const double *m, size_t srcWidth, vImage_Flags flags,
                    vImage_Error error, int want) {
     vImage_Buffer s = make(8, 8, pixel_bytes(f), 0), d = make(8, 8, pixel_bytes(f), PAD);
-    fill_lcg(&s, FN[f].type, FN[f].channels, 0);
+    fill_lcg(&s, FN[f].type, FN[f].channels, 0, 7);
     s.width = srcWidth;
     vImage_Error got = FN[f].warp(family, &s, &d, NULL, m, TBACK[f], flags);
     int ok = want == 0 ? untouched(&d) : want == 1 ? filled(&d, f) :
@@ -681,7 +742,7 @@ static void test_in_place(void) {
     for (int f = 0; f < NFN; f++)
         for (int i = 0; i < 5; i++) {
             vImage_Buffer s = make(31, 17, pixel_bytes(f), PAD), d = make(31, 17, pixel_bytes(f), PAD);
-            fill_lcg(&s, FN[f].type, FN[f].channels, 0);
+            fill_lcg(&s, FN[f].type, FN[f].channels, 0, 7);
             const void *back = TBACK[f];
             const vImage_Flags flags = kvImageEdgeExtend | kvImageDoNotTile;
             vImage_Error apart = FN[f].warp(FLOAT_MATRIX, &s, &d, NULL, ADATA_MATRIX[i], back, flags);
@@ -699,6 +760,7 @@ int main(void) {
     test_ties();
     test_flips();
     test_warp();
+    test_direction();
     test_nan();
     test_errors();
     test_in_place();
