@@ -45,7 +45,8 @@ def main():
     t = threading.Thread(target=server.serve_forever)
     t.daemon = True
     t.start()
-    url = 'https://127.0.0.1:%d/' % server.server_port
+    # Python 2.7 does not match IP addresses against certificates
+    url = 'https://localhost:%d/' % server.server_port
     def fetch(context):
         opener = urllib2.build_opener(urllib2.ProxyHandler({}), urllib2.HTTPSHandler(context=context))
         return opener.open(url, timeout=20).read()
