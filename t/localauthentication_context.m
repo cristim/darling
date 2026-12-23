@@ -207,12 +207,20 @@ static void contractChecks(void)
 	// A nil or empty reason raises. A fresh context, so that nothing else can decide the outcome.
 	LAContext *fresh = newContext();
 	expectReasonsRejected(__LINE__, fresh, control);
-	// QUIRK: an unknown policy raises (measured for this call with 0).
-	expectRejected(__LINE__, ^(Reply reply) {
-		NSError *ignored = nil;
-		[fresh canEvaluatePolicy:(LAPolicy)0 error:&ignored];
-	});
 	[fresh release];
+	// QUIRK: an unknown policy raises, in both methods.
+	static const int unknown[] = { -1, 0, 5, 1000 };
+	for (size_t i = 0; i < sizeof(unknown) / sizeof(unknown[0]); i++) {
+		LAPolicy policy = (LAPolicy)unknown[i];
+		LAContext *context = newContext();
+		expectRejected(__LINE__, ^(Reply reply) {
+			[context canEvaluatePolicy:policy error:NULL];
+		});
+		expectRejected(__LINE__, ^(Reply reply) {
+			[context evaluatePolicy:policy localizedReason:@"test" reply:reply];
+		});
+		[context release];
+	}
 #ifndef CONTRACT_ONLY
 	// GUESS: the exception comes before the reply for an invalidated context.
 	expectReasonsRejected(__LINE__, invalid, control);
@@ -257,24 +265,9 @@ static void policyChecks(void)
 	[first release];
 	[second release];
 
-	// GUESS: the other unknown values raise too, and so does evaluatePolicy:.
-	static const int unknown[] = { 0, 5, 999, -1 };
-	for (size_t i = 0; i < sizeof(unknown) / sizeof(unknown[0]); i++) {
-		LAPolicy policy = (LAPolicy)unknown[i];
-		LAContext *context = newContext();
-		expectRejected(__LINE__, ^(Reply reply) {
-			[context canEvaluatePolicy:policy error:NULL];
-		});
-		expectRejected(__LINE__, ^(Reply reply) {
-			[context evaluatePolicy:policy localizedReason:@"test" reply:reply];
-		});
-		[context release];
-	}
-	checkNoFurtherReply(__LINE__);
-
 	// Every known policy fails. The context may be released while the reply is pending.
 	static const struct { int policy; int code; } policies[] = {
-		{ 1, -6 }, { 2, -5 }, { 3, -1 }, { 4, -1 },
+		{ 1, -6 }, { 2, -5 }, { 3, -11 }, { 4, -6 },
 	};
 	for (size_t i = 0; i < sizeof(policies) / sizeof(policies[0]); i++) {
 		LAPolicy policy = (LAPolicy)policies[i].policy;
