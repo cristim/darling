@@ -810,7 +810,13 @@ if (COMPONENT_cli OR COMPONENT_dev_gui_common)
 	set(CMAKE_INSTALL_DEFAULT_COMPONENT_NAME "cli_gui_common")
 
 	darling_add_unit(security external/SmartCardServices)
+	# pkg-config lists /usr/include for dbus-1 on some systems. CMake leaves it out of this directory's include paths
+	# with this, as the C library's headers there would come before the SDK's.
+	set(CMAKE_C_IMPLICIT_INCLUDE_DIRECTORIES /usr/include)
+	set(CMAKE_CXX_IMPLICIT_INCLUDE_DIRECTORIES /usr/include)
 	darling_add_unit(security external/security)
+	unset(CMAKE_C_IMPLICIT_INCLUDE_DIRECTORIES)
+	unset(CMAKE_CXX_IMPLICIT_INCLUDE_DIRECTORIES)
 	darling_add_unit(security external/SecurityTokend)
 endif()
 
