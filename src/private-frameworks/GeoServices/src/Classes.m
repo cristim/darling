@@ -105,7 +105,15 @@ STUBGEN_CLASS_IMPL(GEOARSessionThermalPressure)
 }
 @end
 STUBGEN_CLASS_IMPL(GEOAbAssignInfo)
-@interface GEOAbstractMapServiceTicket : NSObject {
+@interface GEOAbstractTicket : NSObject {
+	id _cachePolicy;
+	id _cancelled;
+	id _throttlerToken;
+	id _traits;
+}
+@end
+STUBGEN_CLASS_IMPL(GEOAbstractTicket)
+@interface GEOAbstractMapServiceTicket : GEOAbstractTicket {
 	id _browseCategories;
 	id _categorySearchResultSection;
 	id _chainResultSet;
@@ -145,21 +153,13 @@ STUBGEN_CLASS_IMPL(GEOAbAssignInfo)
 }
 @end
 STUBGEN_CLASS_IMPL(GEOAbstractMapServiceTicket)
-@interface GEOAbstractRequestResponseTicket : NSObject {
+@interface GEOAbstractRequestResponseTicket : GEOAbstractTicket {
 	id _request;
 	id _requestToken;
 	id _response;
 }
 @end
 STUBGEN_CLASS_IMPL(GEOAbstractRequestResponseTicket)
-@interface GEOAbstractTicket : NSObject {
-	id _cachePolicy;
-	id _cancelled;
-	id _throttlerToken;
-	id _traits;
-}
-@end
-STUBGEN_CLASS_IMPL(GEOAbstractTicket)
 @interface GEOAccoladeItem : NSObject {
 }
 @end
@@ -469,14 +469,14 @@ STUBGEN_CLASS_IMPL(GEOBaseMapItem)
 }
 @end
 STUBGEN_CLASS_IMPL(GEOBluePOIAOI)
-@interface GEOBluePOIAOIPolygon : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(GEOBluePOIAOIPolygon)
 @interface GEOBluePOIAOIRing : NSObject {
 }
 @end
 STUBGEN_CLASS_IMPL(GEOBluePOIAOIRing)
+@interface GEOBluePOIAOIPolygon : GEOBluePOIAOIRing {
+}
+@end
+STUBGEN_CLASS_IMPL(GEOBluePOIAOIPolygon)
 @interface GEOBookedTable : NSObject {
 }
 @end
@@ -522,7 +522,7 @@ STUBGEN_CLASS_IMPL(GEOBusinessOptions)
 }
 @end
 STUBGEN_CLASS_IMPL(GEOButtonItem)
-@interface GEOButtonItemGroup : NSObject {
+@interface GEOButtonItemGroup : GEOButtonItem {
 }
 @end
 STUBGEN_CLASS_IMPL(GEOButtonItemGroup)
@@ -650,7 +650,11 @@ STUBGEN_CLASS_IMPL(GEOClientRankingModel)
 }
 @end
 STUBGEN_CLASS_IMPL(GEOClientRankingModelFeature)
-@interface GEOClientRankingModelFeatureCompositeIdentifier : NSObject {
+@interface GEOClientRankingModelFeatureIdentifier : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(GEOClientRankingModelFeatureIdentifier)
+@interface GEOClientRankingModelFeatureCompositeIdentifier : GEOClientRankingModelFeatureIdentifier {
 }
 @end
 STUBGEN_CLASS_IMPL(GEOClientRankingModelFeatureCompositeIdentifier)
@@ -658,23 +662,19 @@ STUBGEN_CLASS_IMPL(GEOClientRankingModelFeatureCompositeIdentifier)
 }
 @end
 STUBGEN_CLASS_IMPL(GEOClientRankingModelFeatureFunction)
-@interface GEOClientRankingModelFeatureFunctionDiscrete : NSObject {
+@interface GEOClientRankingModelFeatureFunctionDiscrete : GEOClientRankingModelFeatureFunction {
 }
 @end
 STUBGEN_CLASS_IMPL(GEOClientRankingModelFeatureFunctionDiscrete)
-@interface GEOClientRankingModelFeatureFunctionLinear : NSObject {
+@interface GEOClientRankingModelFeatureFunctionLinear : GEOClientRankingModelFeatureFunction {
 }
 @end
 STUBGEN_CLASS_IMPL(GEOClientRankingModelFeatureFunctionLinear)
-@interface GEOClientRankingModelFeatureIdentifier : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(GEOClientRankingModelFeatureIdentifier)
-@interface GEOClientRankingModelFeatureSourceIdentifier : NSObject {
+@interface GEOClientRankingModelFeatureSourceIdentifier : GEOClientRankingModelFeatureIdentifier {
 }
 @end
 STUBGEN_CLASS_IMPL(GEOClientRankingModelFeatureSourceIdentifier)
-@interface GEOClientRankingModelFeatureTypeIdentifier : NSObject {
+@interface GEOClientRankingModelFeatureTypeIdentifier : GEOClientRankingModelFeatureIdentifier {
 }
 @end
 STUBGEN_CLASS_IMPL(GEOClientRankingModelFeatureTypeIdentifier)

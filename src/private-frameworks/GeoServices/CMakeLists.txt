@@ -31,8 +31,6 @@ add_framework(GeoServices
 		src/Functions12.c
 		src/Functions13.c
 		src/Functions14.c
-		src/Functions15.c
-		src/Functions16.c
 		src/Data.c
 		src/Classes.m
 
