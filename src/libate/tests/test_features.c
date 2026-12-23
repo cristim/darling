@@ -125,6 +125,82 @@ static void test_astc(void)
 	CHECK(run(at_block_format_astc_12x10_ldr, b, 16, 12, 10), word(3, 4, 12, 10, 0, 0));
 }
 
+/* An 8x8 block of luminance 10 whose alpha drops from 255 only where grid weights are set: grid
+ * column 3 or row 3, which texels below x = 5 (or y = 5) do not reach (spec 23.17). */
+static void test_astc_large_block(void)
+{
+	const at_block_format_t fmt = at_block_format_astc_8x8_ldr;
+	const uint64_t opaque = word(1, 4, 8, 8, 0, 0), alpha = word(1, 4, 8, 8, 0, 1);
+	uint8_t b[16];
+
+	astc_block_of(b, 4, (const uint8_t[]){10, 10, 255, 0}, 4);
+	for (unsigned k = 3; k < 16; k += 4)	/* weight k is at bits 126 - 2k and 127 - 2k */
+		put(b, 126 - 2 * k, 2, 3);
+	CHECK(run(fmt, b, 16, 8, 8), alpha);
+	CHECK(run(fmt, b, 16, 4, 8), opaque);
+	astc_block_of(b, 4, (const uint8_t[]){10, 10, 255, 0}, 4);
+	for (unsigned k = 12; k < 16; k++)
+		put(b, 126 - 2 * k, 2, 3);
+	CHECK(run(fmt, b, 16, 8, 8), alpha);
+	CHECK(run(fmt, b, 16, 8, 4), opaque);
+
+	/* an HDR alpha above 1.0 is not 1.0 either */
+	void_block(b, 1, 0x3C00, 0x3C00, 0x3C00, 0x4000);
+	CHECK(run(at_block_format_astc_4x4_hdr, b, 16, 4, 4), word(1, 4, 4, 4, 1, 1));
+}
+
+/* One BC1 block, all 16 texels of it using the same code. */
+static uint64_t bc1_of(uint16_t c0, uint16_t c1, unsigned code)
+{
+	uint8_t b[8] = {(uint8_t)c0, (uint8_t)(c0 >> 8), (uint8_t)c1, (uint8_t)(c1 >> 8)};
+
+	memset(b + 4, (int)(code * 0x55), 4);
+	return run(at_block_format_bc1, b, 8, 4, 4);
+}
+
+/* Codes 2 and 3, grey only as the interpolation of section 18 gives it: neither endpoint is. */
+static void test_bc1_interpolation(void)
+{
+	const uint64_t grey = word(1, 3, 4, 4, 0, 0), colour = word(3, 3, 4, 4, 0, 0);
+
+	/* c0 > c1: (2 c0 + c1) / 3 of (15, 31, 15) and (1, 1, 1) is (31, 63, 31) / 3 */
+	CHECK(bc1_of(0x7BEF, 0x0821, 2), grey);
+	CHECK(bc1_of(0x7BEF, 0x0821, 3), colour);
+	/* (c0 + 2 c1) / 3 of (29, 61, 29) and (1, 1, 1) is (31, 63, 31) / 3 */
+	CHECK(bc1_of(0xEFBD, 0x0821, 3), grey);
+	CHECK(bc1_of(0xEFBD, 0x0821, 2), colour);
+	/* c0 <= c1: (c0 + c1) / 2 of (15, 31, 15) and (16, 32, 16) is (31, 63, 31) / 2 */
+	CHECK(bc1_of(0x7BEF, 0x8410, 2), grey);
+	/* code 3 is black, not a mix of the endpoints */
+	CHECK(bc1_of(0x7BEF, 0x7BEF, 3), word(1, 3, 4, 4, 0, 1));
+	/* yellow: red and green agree, blue does not */
+	CHECK(bc1_of(0xFFE0, 0, 0), colour);
+}
+
+/* The features of a BC6H mode 3 block in which every texel has the first endpoint. */
+static uint64_t bc6_of(at_block_format_t fmt, unsigned r, unsigned g, unsigned blue)
+{
+	const unsigned e[3] = {r, g, blue};
+	uint8_t b[16] = {0};
+
+	put(b, 0, 5, 3);
+	for (int c = 0; c < 6; c++)
+		put(b, 5 + 10 * c, 10, e[c % 3]);
+	return run(fmt, b, 16, 4, 4);
+}
+
+static void test_bc6_channels(void)
+{
+	const uint64_t grey = word(1, 4, 4, 4, 1, 0), colour = word(3, 4, 4, 4, 1, 0);
+
+	CHECK(bc6_of(at_block_format_bc6u, 200, 100, 100), colour);
+	CHECK(bc6_of(at_block_format_bc6u, 100, 100, 200), colour);
+	/* signed, 512 and 513 are -512 and -511, which both unquantize to the lowest value
+	 * (section 20.2); unsigned they are two different values */
+	CHECK(bc6_of(at_block_format_bc6, 512, 513, 512), grey);
+	CHECK(bc6_of(at_block_format_bc6u, 512, 513, 512), colour);
+}
+
 static void test_bc(void)
 {
 	const at_block_format_t bc1 = at_block_format_bc1, bc2 = at_block_format_bc2,
@@ -313,6 +389,30 @@ static void test_sizes_and_strides(void)
 		CHECK(out, 0);
 	}
 
+	/* no texels need no bytes, whatever the strides say */
+	const at_size_t none[3] = {{0, 8, 1}, {8, 0, 1}, {8, 8, 0}};
+	for (int i = 0; i < 3; i++) {
+		at_block_buffer_t e = {packed, 48, 112};
+		out = 99;
+		CHECK(at_block_get_features(fmt, &e, none[i], 64, &out, 0).bits, guessed);
+		CHECK(out, 0);
+	}
+
+	/* a given row stride is used even where it is as small as one block: two rows of one BC1
+	 * block, 16 bytes apart, with a yellow block in the padding between them */
+	uint8_t gap[24] = {[8] = 0xE0, [9] = 0xFF};
+	at_block_buffer_t g = {gap, 16, 0};
+	const at_size_t tall = {4, 8, 1};
+	CHECK(at_block_get_features(at_block_format_bc1, &g, tall, 24, &out, 0).bits,
+	    word(1, 3, 4, 4, 0, 0));
+	CHECK(out, 24);
+	CHECK(g.rowBytes, 16);
+	CHECK(g.sliceBytes, 32);
+	gap[16] = 0xE0;
+	gap[17] = 0xFF;
+	CHECK(at_block_get_features(at_block_format_bc1, &g, tall, 24, &out, 0).bits,
+	    word(3, 3, 4, 4, 0, 0));
+
 	/* the part of the second block beyond validSize does not count, along x and along y */
 	uint8_t two[32];
 	astc_block_of(two, 4, (const uint8_t[]){10, 10, 255, 255}, 4);
@@ -358,7 +458,10 @@ static void test_random(void)
 int main(void)
 {
 	test_astc();
+	test_astc_large_block();
 	test_bc();
+	test_bc1_interpolation();
+	test_bc6_channels();
 	test_null_and_formats();
 	test_sizes_and_strides();
 	test_random();
