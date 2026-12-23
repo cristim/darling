@@ -2255,18 +2255,6 @@ void* cblas_dtrmv(void)
     return NULL;
 }
 
-void* cblas_dtrsm(void)
-{
-    if (verbose) puts("STUB: cblas_dtrsm called");
-    return NULL;
-}
-
-void* cblas_dtrsv(void)
-{
-    if (verbose) puts("STUB: cblas_dtrsv called");
-    return NULL;
-}
-
 void* cblas_dzasum(void)
 {
     if (verbose) puts("STUB: cblas_dzasum called");
@@ -2408,18 +2396,6 @@ void* cblas_strmm(void)
 void* cblas_strmv(void)
 {
     if (verbose) puts("STUB: cblas_strmv called");
-    return NULL;
-}
-
-void* cblas_strsm(void)
-{
-    if (verbose) puts("STUB: cblas_strsm called");
-    return NULL;
-}
-
-void* cblas_strsv(void)
-{
-    if (verbose) puts("STUB: cblas_strsv called");
     return NULL;
 }
 

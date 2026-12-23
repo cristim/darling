@@ -82,6 +82,11 @@ static inline int blas_valid_side(enum CBLAS_SIDE side)
 	return side == CblasLeft || side == CblasRight;
 }
 
+static inline int blas_valid_diag(enum CBLAS_DIAG diag)
+{
+	return diag == CblasNonUnit || diag == CblasUnit;
+}
+
 static inline int blas_valid_uplo(enum CBLAS_UPLO uplo)
 {
 	return uplo == CblasUpper || uplo == CblasLower;

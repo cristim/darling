@@ -226,3 +226,118 @@ BLAS_ALIAS(void, BLAS_CBLAS(symm), BLAS_CBLAS(symm),
             const BLAS_REAL* A, const int lda, const BLAS_REAL* B, const int ldb,
             const BLAS_REAL beta, BLAS_REAL* C, const int ldc),
            (Order, Side, Uplo, M, N, alpha, A, lda, B, ldb, beta, C, ldc))
+
+/* x = alpha T^-1 x for the triangular T(i, j) = A[i * rs + j * cs]. */
+static void BLAS_JOIN(blas_solve_, BLAS_P)(int n, const BLAS_REAL* A, ptrdiff_t rs,
+                                          ptrdiff_t cs, int lower, int unit,
+                                          BLAS_REAL alpha, BLAS_REAL* x, ptrdiff_t incx)
+{
+	for (int k = 0; k < n; k++)
+	{
+		const int i = lower ? k : n - 1 - k;
+		double sum = (double)alpha * x[i * incx];
+		for (int j = lower ? 0 : i + 1; j < (lower ? i : n); j++)
+			sum -= (double)A[i * rs + j * cs] * (double)x[j * incx];
+		if (!unit)
+			sum /= A[i * rs + i * cs];
+		x[i * incx] = (BLAS_REAL)sum;
+	}
+}
+
+void BLAS_CBLAS(trsv)(const enum CBLAS_ORDER Order, const enum CBLAS_UPLO Uplo,
+                      const enum CBLAS_TRANSPOSE TransA, const enum CBLAS_DIAG Diag,
+                      const int N, const BLAS_REAL* A, const int lda, BLAS_REAL* X,
+                      const int incX)
+{
+	const char* fn = BLAS_STR(BLAS_CBLAS(trsv));
+	ptrdiff_t rs, cs;
+
+	BLAS_CHECK(fn, blas_valid_order(Order), Order);
+	BLAS_CHECK(fn, blas_valid_uplo(Uplo), Uplo);
+	BLAS_CHECK(fn, blas_valid_trans(TransA), TransA);
+	BLAS_CHECK(fn, blas_valid_diag(Diag), Diag);
+	BLAS_CHECK(fn, N >= 0, N);
+	BLAS_CHECK(fn, lda >= blas_max1(N), lda);
+	BLAS_CHECK(fn, incX != 0, incX);
+
+	if (N == 0)
+		return;
+	if (A == NULL || X == NULL)
+	{
+		blas_report_null_error(fn, "A or X");
+		return;
+	}
+
+	blas_strides(Order, TransA, lda, &rs, &cs);
+	/* Transposing turns the stored triangle into the other one. */
+	BLAS_JOIN(blas_solve_, BLAS_P)(N, A, rs, cs, (Uplo == CblasLower) == (TransA == CblasNoTrans),
+	                              Diag == CblasUnit, 1, X + blas_vec_start(N, incX), incX);
+}
+
+BLAS_ALIAS(void, BLAS_CBLAS(trsv), BLAS_CBLAS(trsv),
+           (const enum CBLAS_ORDER Order, const enum CBLAS_UPLO Uplo,
+            const enum CBLAS_TRANSPOSE TransA, const enum CBLAS_DIAG Diag, const int N,
+            const BLAS_REAL* A, const int lda, BLAS_REAL* X, const int incX),
+           (Order, Uplo, TransA, Diag, N, A, lda, X, incX))
+
+/* op(A) X = alpha B (left) or X op(A) = alpha B (right); X replaces B. */
+void BLAS_CBLAS(trsm)(const enum CBLAS_ORDER Order, const enum CBLAS_SIDE Side,
+                      const enum CBLAS_UPLO Uplo, const enum CBLAS_TRANSPOSE TransA,
+                      const enum CBLAS_DIAG Diag, const int M, const int N,
+                      const BLAS_REAL alpha, const BLAS_REAL* A, const int lda,
+                      BLAS_REAL* B, const int ldb)
+{
+	const char* fn = BLAS_STR(BLAS_CBLAS(trsm));
+	const int left = Side == CblasLeft;
+	const int order_of_A = left ? M : N;
+	ptrdiff_t ars, acs, brs, bcs;
+	int lower;
+
+	BLAS_CHECK(fn, blas_valid_order(Order), Order);
+	BLAS_CHECK(fn, blas_valid_side(Side), Side);
+	BLAS_CHECK(fn, blas_valid_uplo(Uplo), Uplo);
+	BLAS_CHECK(fn, blas_valid_trans(TransA), TransA);
+	BLAS_CHECK(fn, blas_valid_diag(Diag), Diag);
+	BLAS_CHECK(fn, M >= 0, M);
+	BLAS_CHECK(fn, N >= 0, N);
+	BLAS_CHECK(fn, lda >= blas_max1(order_of_A), lda);
+	BLAS_CHECK(fn, ldb >= blas_max1(Order == CblasColMajor ? M : N), ldb);
+
+	if (M == 0 || N == 0)
+		return;
+	if (B == NULL || (alpha != 0 && A == NULL))
+	{
+		blas_report_null_error(fn, "A or B");
+		return;
+	}
+
+	blas_strides(Order, TransA, lda, &ars, &acs);
+	blas_strides(Order, CblasNoTrans, ldb, &brs, &bcs);
+	lower = (Uplo == CblasLower) == (TransA == CblasNoTrans);
+	if (alpha == 0)
+	{
+		for (int i = 0; i < M; i++)
+			for (int j = 0; j < N; j++)
+				B[i * brs + j * bcs] = 0;
+	}
+	else if (left)
+	{
+		for (int j = 0; j < N; j++)
+			BLAS_JOIN(blas_solve_, BLAS_P)(M, A, ars, acs, lower, Diag == CblasUnit, alpha,
+			                              B + j * bcs, brs);
+	}
+	else
+	{
+		/* Each row of X solves the transposed system. */
+		for (int i = 0; i < M; i++)
+			BLAS_JOIN(blas_solve_, BLAS_P)(N, A, acs, ars, !lower, Diag == CblasUnit, alpha,
+			                              B + i * brs, bcs);
+	}
+}
+
+BLAS_ALIAS(void, BLAS_CBLAS(trsm), BLAS_CBLAS(trsm),
+           (const enum CBLAS_ORDER Order, const enum CBLAS_SIDE Side,
+            const enum CBLAS_UPLO Uplo, const enum CBLAS_TRANSPOSE TransA,
+            const enum CBLAS_DIAG Diag, const int M, const int N, const BLAS_REAL alpha,
+            const BLAS_REAL* A, const int lda, BLAS_REAL* B, const int ldb),
+           (Order, Side, Uplo, TransA, Diag, M, N, alpha, A, lda, B, ldb))
