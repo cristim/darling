@@ -133,20 +133,34 @@ def main():
 
     # Itanium C++: the data special-names and a variable's nested name are blobs, thunks and functions stay functions
     data = ["__ZTV1A", "__ZTT1A", "__ZTI1A", "__ZTS1A", "__ZTC1A0_1B", "__ZTAXtl1AEE", "__ZGVN1A1xE", "__ZGRN1A1rE_",
-            "__ZN1A1xE", "__ZNSt3__17nulloptE", "__ZN3Key4MaskE"]
+            "__ZN1A1xE", "__ZNSt3__17nulloptE", "__ZN3Key4MaskE",
+            # template arguments, variable templates and ABI tags
+            "__ZN1AIiE1xE", "__ZN5boost6system6detail17system_cat_holderIvE8instanceE", "__Z2vtIiE", "__ZN2ns2vtIPKcEE",
+            "__ZN1AIN1B1CINS_1DELj4EEEJifEE1xE", "__ZN1AIFvRKS0_EA4_S_E1xE", "__ZNSt3__15ctypeIcE2idE",
+            "__ZN3Tag2tgB5cxx11E", "__Z3tagB5cxx11"]
     code = ["__ZThn8_N1A1fEv", "__ZTv0_n24_N1A1fEv", "__ZTch0_h8_N1A1fEv", "__ZTWN1A1tE", "__ZTHN1A1tE", "__ZN1A1fEv",
-            "__ZN1A1fENS_1BE", "__ZN1AC1Ev", "__ZNK1A1xE", "__ZN1AIiE1xE", "__ZN1A9xE", "__Z3fooi"]
+            "__ZN1A1fENS_1BE", "__ZN1AC1Ev", "__ZNK1A1xE", "__ZN1A9xE", "__Z3fooi", "__Z1f1A", "__Z1fIiEvv",
+            "__ZN1A1fIiEEvv", "__ZN1AC1ENS_1BE", "__ZN1AcvNS_1BEEv", "__ZN1AplERKS_", "__ZNK1AcvN1B1CEEv",
+            "__ZN1AIiE1fB5cxx11Ev", "__ZplRK1AS1_"]
     for name in data:
         assert classify.classify(name, "Synth") == ("blob", False), name
     for name in code:
         assert classify.classify(name, "Synth") == ("func", False), name
-    assert classify.classify("__ZZ1fvE1x", "Synth") == ("func", True)
+    # not scanned (a local name, an expression, an enum literal as argument): a function, and listed if it can be a variable
+    for name in ("__ZZ1fvE1x", "__ZN1AIZ1fvE1BE1xE", "__ZN1AIXadL_Z1yEEE1xE", "__ZN1AILNS_1EE0EE1xE"):
+        assert classify.classify(name, "Synth") == ("func", True), name
     # a guard makes its variable data, whatever the variable's own name shows
     j = tbd_ingest(text=TBD.replace("_kSynthKey,", "__ZGVZ1fvE1x, __ZZ1fvE1x, __ZZ1fvE1y, __ZTI1A, __ZN1A1fEv,"))
     assert j["zero_blobs"] == ["__ZGVZ1fvE1x", "__ZTI1A", "__ZZ1fvE1x"] and j["doubtful"] == ["__ZZ1fvE1y", "_kSynthFlag"], j
     assert "__ZN1A1fEv" in j["functions"] and "__ZZ1fvE1y" in j["functions"], j
     data = emit.generate(j)["src/private-frameworks/Synth/src/Data.c"]
-    assert "// C++ vtables" in data and "// Swift data" not in data and '__asm__("__ZTI1A")' in data, data
+    assert "// C++ vtables" in data and "// Swift data" not in data, data
+    assert re.search(r'stub_z\d+\[64\] __asm__\("__ZTI1A"\)', data), data
+    # probed C++ data is a blob, not a pointer, so that the guard rule cannot leave it at 8 bytes
+    names = ["__ZGVZ1fvE1x", "__ZZ1fvE1x", "__ZZ1fvE1y"]
+    j = tbd_ingest(text=TBD.replace("_kSynthKey,", ", ".join(names) + ","),
+                   kinds=HEAD + "".join("Synth.dylib\t%s\tdata-rw\t\t\t\n" % n for n in names))
+    assert j["zero_blobs"] == names and j["pointers"] == [], j
 
     fails("thread-local-symbols", extra="    thread-local-symbols: [ _tls ]\n")
     fails("documents", text=TBD + "--- !tapi-tbd\ntbd-version: 4\n...\n")

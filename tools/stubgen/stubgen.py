@@ -211,6 +211,9 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
                     listed[row["kind"]].append(sym)
                 elif row:
                     kind, dbt = classify.apply_probe_kind(kind, dbt, row["kind"])
+                    # a C++ object is larger than the pointer that other probed data gets
+                    if row["kind"].startswith("data-") and sym.startswith("__Z"):
+                        kind = "blob"
                 elif judged:
                     listed["not-judged"].append(sym)
                 kinds[kind].append(sym)
