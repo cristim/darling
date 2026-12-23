@@ -1,0 +1,28 @@
+name: CoreText font probes and tests
+on:
+  push:
+    branches: [ci-proof/mac-font-all]
+permissions: {}
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          set +e
+          sw_vers
+          for p in test names-test copies scope names; do
+            echo "##### $p"
+            clang -fno-objc-arc -Wno-everything $p.m -framework Foundation -framework CoreText -o $p || { echo "$p does not compile"; continue; }
+            parts=; [ $p = names ] && parts="1 2 3 4"
+            ./$p; echo "##### $p exit $?"
+            for i in $parts; do ./$p $i; echo "part $i exit $?"; done
+          done
+          echo "ALL PROBES RAN"
