@@ -690,3 +690,360 @@ STUBGEN_CLASS_IMPL(TRIPBTypeRoot)
 @interface TRIPBUInt32Array : NSObject {
 }
 @end
+STUBGEN_CLASS_IMPL(TRIPBUInt32Array)
+@interface TRIPBUInt32BoolDictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBUInt32BoolDictionary)
+@interface TRIPBUInt32DoubleDictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBUInt32DoubleDictionary)
+@interface TRIPBUInt32EnumDictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBUInt32EnumDictionary)
+@interface TRIPBUInt32FloatDictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBUInt32FloatDictionary)
+@interface TRIPBUInt32Int32Dictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBUInt32Int32Dictionary)
+@interface TRIPBUInt32Int64Dictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBUInt32Int64Dictionary)
+@interface TRIPBUInt32ObjectDictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBUInt32ObjectDictionary)
+@interface TRIPBUInt32UInt32Dictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBUInt32UInt32Dictionary)
+@interface TRIPBUInt32UInt64Dictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBUInt32UInt64Dictionary)
+@interface TRIPBUInt32Value : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBUInt32Value)
+@interface TRIPBUInt64Array : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBUInt64Array)
+@interface TRIPBUInt64BoolDictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBUInt64BoolDictionary)
+@interface TRIPBUInt64DoubleDictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBUInt64DoubleDictionary)
+@interface TRIPBUInt64EnumDictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBUInt64EnumDictionary)
+@interface TRIPBUInt64FloatDictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBUInt64FloatDictionary)
+@interface TRIPBUInt64Int32Dictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBUInt64Int32Dictionary)
+@interface TRIPBUInt64Int64Dictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBUInt64Int64Dictionary)
+@interface TRIPBUInt64ObjectDictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBUInt64ObjectDictionary)
+@interface TRIPBUInt64UInt32Dictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBUInt64UInt32Dictionary)
+@interface TRIPBUInt64UInt64Dictionary : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBUInt64UInt64Dictionary)
+@interface TRIPBUInt64Value : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBUInt64Value)
+@interface TRIPBUninterpretedOption : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBUninterpretedOption)
+@interface TRIPBUninterpretedOption_NamePart : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBUninterpretedOption_NamePart)
+@interface TRIPBUnknownField : NSObject {
+	id mutableFixed32List_;
+	id mutableFixed64List_;
+	id mutableGroupList_;
+	id mutableLengthDelimitedList_;
+	id mutableVarintList_;
+	id number_;
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBUnknownField)
+@interface TRIPBUnknownFieldSet : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBUnknownFieldSet)
+@interface TRIPBValue : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBValue)
+@interface TRIPBWrappersRoot : TRIPBRootObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPBWrappersRoot)
+@interface TRIPlanOutAssignmentLanguage : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPlanOutAssignmentLanguage)
+@interface TRIPlanOutAssignmentRoot : TRIPBRootObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPlanOutAssignmentRoot)
+@interface TRIPopulation : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPopulation)
+@interface TRIPredicate : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPredicate)
+@interface TRIPredicateExpression : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPredicateExpression)
+@interface TRIProject : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIProject)
+@interface TRIProvisionalFactorpackMetadata : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIProvisionalFactorpackMetadata)
+@interface TRIPushNotification : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIPushNotification)
+@interface TRIRolloutAssignment : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIRolloutAssignment)
+@interface TRIRolloutAssignmentLanguage : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIRolloutAssignmentLanguage)
+@interface TRIRolloutAssignmentLanguage_ExplicitBuckets : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIRolloutAssignmentLanguage_ExplicitBuckets)
+@interface TRIRolloutDeploymentPushNotification : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIRolloutDeploymentPushNotification)
+@interface TRISubject : NSObject {
+	id _deviceId;
+}
+@end
+STUBGEN_CLASS_IMPL(TRISubject)
+@interface TRISystemDimensions : NSObject {
+	id _aneVersion;
+	id _appleIntelligenceState;
+	id _carrierBundleIdentifier;
+	id _carrierCountryIsoCode;
+	id _deviceClass;
+	id _experimentOptOutStatus;
+	id _has;
+	id _isAutomatedTestDevice;
+	id _isBetaUser;
+	id _isInternalBuild;
+	id _osBuild;
+	id _targetedPopulation;
+	id _userKeyboardEnabledInputModeIdentifiers;
+	id _userSettingsBcp47DeviceLocale;
+	id _userSettingsLanguageCode;
+	id _userSettingsRegionCode;
+	id _versionTag;
+}
+@end
+STUBGEN_CLASS_IMPL(TRISystemDimensions)
+@interface TRITrialAssetPurgeFields : NSObject {
+	id _has;
+	id _purgeabilityLevel;
+}
+@end
+STUBGEN_CLASS_IMPL(TRITrialAssetPurgeFields)
+@interface TRITrialCloudKitContainerOriginFields : NSObject {
+	id _ckContainer;
+	id _ckEnvironment;
+	id _has;
+}
+@end
+STUBGEN_CLASS_IMPL(TRITrialCloudKitContainerOriginFields)
+@interface TRITrialDownloadSettingsFields : NSObject {
+	id _allowAnyNetworking;
+	id _allowBattery;
+	id _discretionaryBehavior;
+	id _has;
+}
+@end
+STUBGEN_CLASS_IMPL(TRITrialDownloadSettingsFields)
+@interface TRITrialDownloadStatusFields : NSObject {
+	id _has;
+	id _status;
+}
+@end
+STUBGEN_CLASS_IMPL(TRITrialDownloadStatusFields)
+@interface TRITrialExperimentFields : NSObject {
+	id _clientExperimentId;
+	id _clientTreatmentId;
+}
+@end
+STUBGEN_CLASS_IMPL(TRITrialExperimentFields)
+@interface TRITrialFactorFields : NSObject {
+	id _clientFactorPackId;
+	id _namespaceName;
+}
+@end
+STUBGEN_CLASS_IMPL(TRITrialFactorFields)
+@interface TRITrialMobileAssetOriginFields : NSObject {
+	id _has;
+	id _isMobileAsset;
+}
+@end
+STUBGEN_CLASS_IMPL(TRITrialMobileAssetOriginFields)
+@interface TRITrialOnDemandFactorFields : NSObject {
+	id _factorName;
+	id _namespaceName;
+}
+@end
+STUBGEN_CLASS_IMPL(TRITrialOnDemandFactorFields)
+@interface TRITrialRolloutFields : NSObject {
+	id _clientFactorPackSetId;
+	id _clientRampId;
+	id _clientRolloutId;
+	id _clientTargetingRuleGroupOrdinal;
+	id _has;
+}
+@end
+STUBGEN_CLASS_IMPL(TRITrialRolloutFields)
+@interface TRITrialSystemTelemetry : NSObject {
+	id _assetPurgeFields;
+	id _clientDeploymentEnv;
+	id _clientDeploymentId;
+	id _clientProjectId;
+	id _clientTeamId;
+	id _containerOriginFields;
+	id _downloadSettingsFields;
+	id _downloadStatusFields;
+	id _experimentFields;
+	id _factorFields;
+	id _has;
+	id _mobileAssetOriginFields;
+	id _onDemandFactorFields;
+	id _prevBcp47DeviceLocale;
+	id _prevCarrierBundleIdentifier;
+	id _prevCarrierCountryIsoCode;
+	id _prevExperimentOptOutStatus;
+	id _prevLanguageCode;
+	id _prevOsBuild;
+	id _prevRegionCode;
+	id _rolloutFields;
+	id _trialdTaskName;
+}
+@end
+STUBGEN_CLASS_IMPL(TRITrialSystemTelemetry)
+@interface TRITriassignmentRoot : TRIPBRootObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRITriassignmentRoot)
+@interface TRITriclientExperimentRoot : TRIPBRootObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRITriclientExperimentRoot)
+@interface TRITriclientFactorPackRoot : TRIPBRootObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRITriclientFactorPackRoot)
+@interface TRITriclientRolloutRoot : TRIPBRootObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRITriclientRolloutRoot)
+@interface TRITricloudKitEncryptionRoot : TRIPBRootObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRITricloudKitEncryptionRoot)
+@interface TRITricloudKitSupportRoot : TRIPBRootObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRITricloudKitSupportRoot)
+@interface TRITricounterfactualLoggingRoot : TRIPBRootObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRITricounterfactualLoggingRoot)
+@interface TRITrideploymentEnvironmentRoot : TRIPBRootObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRITrideploymentEnvironmentRoot)
+@interface TRITrifactorRoot : TRIPBRootObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRITrifactorRoot)
+@interface TRITrifactorTypesRoot : TRIPBRootObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRITrifactorTypesRoot)
+@interface TRITrinamespaceRoot : TRIPBRootObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRITrinamespaceRoot)
+@interface TRITriprojectIdRoot : TRIPBRootObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRITriprojectIdRoot)
+@interface TRITriprovisionalFactorPackMetadataRoot : TRIPBRootObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRITriprovisionalFactorPackMetadataRoot)
+@interface TRITripushNotificationRoot : TRIPBRootObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRITripushNotificationRoot)
+@interface TRIUIAssignment : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIUIAssignment)
+@interface TRIUIAssignmentLanguage : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIUIAssignmentLanguage)
+@interface TRIUIAssignment_ExplicitBuckets : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIUIAssignment_ExplicitBuckets)
+@interface TRIUiassignmentRoot : TRIPBRootObject {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIUiassignmentRoot)
+@interface TRIUserDimension : NSObject {
+	id _name;
+	id _value;
+}
+@end
+STUBGEN_CLASS_IMPL(TRIUserDimension)
+@interface TRIWKMS : TRIPBMessage {
+}
+@end
+STUBGEN_CLASS_IMPL(TRIWKMS)
