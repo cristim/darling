@@ -39,6 +39,12 @@ def dependencies(j):
     return list(dict.fromkeys(deps))
 
 
+def cmake_reexports(j):
+    return "".join("reexport(%s %s ${CMAKE_CURRENT_BINARY_DIR}/%s/%s)\n" % (
+        target_name(j), target, os.path.relpath(out_dir, j["out_dir"]), os.path.basename(install))
+        for install, target, out_dir in j.get("reexport_libs", []))
+
+
 def cmake_framework(j, sources, deps):
     parent = '\n\tPARENT "%s"' % j["parent"] if j["parent"] else ""
     above = j["install_name"].split("/%s.framework/Versions/" % j["name"])[0]
@@ -66,7 +72,8 @@ add_framework({n}
 {deps}
 )
 """.format(n=j["name"], compat=padded(j["compat_version"]), cur=padded(j["current_version"]), v=j["framework_version"],
-           parent=parent, src="\n".join("\t\t" + s for s in sources), deps="\n".join("\t\t" + d for d in deps))
+           parent=parent, src="\n".join("\t\t" + s for s in sources),
+           deps="\n".join("\t\t" + d for d in deps)) + cmake_reexports(j)
 
 
 def target_name(j):
@@ -93,7 +100,7 @@ install(TARGETS {t} DESTINATION libexec/darling{dir})
 
 target_link_libraries({t} PRIVATE {deps})
 """.format(n=j["name"], inst=j["install_name"], compat=padded(j["compat_version"]), cur=padded(j["current_version"]),
-           t=target, src="\n".join("\t" + s for s in sources), dir=install_dir, deps=" ".join(deps))
+           t=target, src="\n".join("\t" + s for s in sources), dir=install_dir, deps=" ".join(deps)) + cmake_reexports(j)
 
 
 CLASS_MACRO = """#import <Foundation/Foundation.h>

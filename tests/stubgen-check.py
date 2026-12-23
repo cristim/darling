@@ -26,6 +26,35 @@ def cls(name, sup, ivars=()):
     return {"name": name, "superclass": sup, "ivars": list(ivars)}
 
 
+def reexport_order():
+    """A re-exported library must be committed, and registered before the library that re-exports it."""
+    def lib(name, **extra):
+        return {"name": name, "kind": "dylib", "install_name": "/usr/lib/%s.dylib" % name, "out_dir": "src/" + name,
+                "register": {"file": "src/CMakeLists.txt", "line": "darling_add_unit(%s %s)" % (name, name)},
+                "current_version": "1", "compat_version": "1", "functions": ["_f"], "pointers": [], "strings": [],
+                "weak": [], "classes": [], **extra}
+
+    inner = lib("libInner")
+    line = "darling_add_unit(pfw-Outer Outer)"
+    outer = lib("Outer", kind="framework", parent=None, framework_version="A", out_dir="src/private-frameworks/Outer",
+                register={"file": "src/private-frameworks/CMakeLists.txt", "line": line},
+                reexport_libs=[[inner["install_name"], "Inner", "src/libInner"]])
+    with tempfile.TemporaryDirectory() as d:
+        for j in (inner, outer):
+            for rel, content in {**emit.generate(j), "json/%s.jsonl" % j["name"]: stubgen.dump_json(j)}.items():
+                os.makedirs(os.path.dirname(os.path.join(d, rel)), exist_ok=True)
+                open(os.path.join(d, rel), "w").write(content)
+        open(os.path.join(d, outer["register"]["file"]), "w").write(line + "\n")
+        first, second = inner["register"]["line"] + "\n", "add_subdirectory(private-frameworks)\n"
+        for text, ok in ((first + second, True), (second + first, False)):
+            open(os.path.join(d, "src", "CMakeLists.txt"), "w").write(text)
+            r = check(d, os.path.join(d, "json"))
+            assert (r.returncode == 0) == ok and ok != ("libInner must be registered before" in r.stderr), r.stderr
+        os.remove(os.path.join(d, "json", "libInner.jsonl"))
+        r = check(d, os.path.join(d, "json"))
+        assert r.returncode == 1 and "no committed json installs /usr/lib/libInner.dylib" in r.stderr, r.stderr
+
+
 def main():
     r = check(root, tool)  # the committed frameworks, if any
     assert r.returncode == 0, r.stderr
@@ -98,6 +127,8 @@ def main():
                 assert why == "canonical", why
         open(path, "w").write(good)
         assert check(d, os.path.join(d, "json")).returncode == 0
+
+    reexport_order()
 
     j["out_dir"] = "o"
     files = emit.generate(j)

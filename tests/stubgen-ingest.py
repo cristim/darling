@@ -87,6 +87,38 @@ def swift_ingest(demangler, json_dir=None, names=SWIFT, text=None):
             os.environ["PATH"] = saved
 
 
+def reexport_case():
+    """The first document is emitted and re-exports the committed library that installs at the listed path."""
+    both = "targets: [ x86_64-macos, arm64-macos ]"
+    inner = ("--- !tapi-tbd\ntbd-version: 4\n%s\ninstall-name: /usr/lib/libInner.dylib\n"
+             "exports:\n  - %s\n    symbols: [ _inner ]\n" % (both, both))
+    outer = (TBD % "").replace("exports:", "reexported-libraries:\n  - %s\n    libraries: [ /usr/lib/libInner.dylib ]\nexports:"
+                               % both)
+    with tempfile.TemporaryDirectory() as d:
+        def ingest(name, text):
+            path = os.path.join(d, name + ".tbd")
+            open(path, "w").write(text)
+            return stubgen.ingest(path, None, d)
+
+        def refused(want, text):
+            try:
+                ingest("Synth", text)
+            except Fail as e:
+                assert want in str(e), e
+            else:
+                raise AssertionError("no failure for " + want)
+
+        refused("no committed json installs /usr/lib/libInner.dylib", outer + inner)
+        dep = stubgen.dump_json(ingest("libInner", inner))
+        open(os.path.join(d, "libInner.jsonl"), "w").write(dep)
+        j = ingest("Synth", outer + inner)
+        assert j["reexport_libs"] == [["/usr/lib/libInner.dylib", "Inner", "src/libInner"]] and "_inner" not in j["functions"], j
+        cmake = emit.generate(j)["src/private-frameworks/Synth/CMakeLists.txt"]
+        assert "\nreexport(Synth Inner ${CMAKE_CURRENT_BINARY_DIR}/../../libInner/libInner.dylib)\n" in cmake, cmake
+        refused("has no document", outer)
+        refused("nothing re-exports the document of /usr/lib/libInner.dylib", (TBD % "") + inner)
+
+
 def main():
     j = tbd_ingest()
     assert j["current_version"] == "12.5" and j["compat_version"] == "1", j  # versions stay strings
@@ -201,9 +233,8 @@ def main():
                 raise AssertionError("no failure for " + want)
 
     fails("thread-local-symbols", extra="    thread-local-symbols: [ _tls ]\n")
-    fails("documents", text=TBD + "--- !tapi-tbd\ntbd-version: 4\n...\n")
     fails("unsupported YAML tag", text=TBD.replace("!tapi-tbd", "!tapi-tbd-v3"))
-    fails("reexported-libraries", text=TBD.replace("exports:", "reexported-libraries:\n  - libraries: [ /usr/lib/libz.dylib ]\nexports:"))
+    reexport_case()
     fails("tbd-version 3", text=TBD.replace("version:     4", "version:     3"))
 
     # <Framework>VersionNumber is a zero double, <Framework>VersionString an empty char array; a name merely ending
