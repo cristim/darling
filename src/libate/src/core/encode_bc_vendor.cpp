@@ -51,7 +51,8 @@ void ate_encode_bc_vendor(at_block_format_t format, const uint8_t rgba[64], bool
 		// An opaque block gets mode 1 (no alpha) or mode 6, where bc7enc picks the p-bits from
 		// R, G and B alone and may store alpha 254. A negative weight makes both places that
 		// pick them take p-bit 1, so that the alpha end points are 255, at about 1 dB on the
-		// smoothest test image. Blocks with alpha keep the free choice.
+		// smoothest test image. Without mode 1 (the fast level) solid black becomes (1, 1, 1).
+		// Blocks with alpha keep the free choice.
 		unsigned lowest = 255;
 		for (int i = 0; i < 16; i++)
 			lowest &= rgba[i * 4 + 3];
