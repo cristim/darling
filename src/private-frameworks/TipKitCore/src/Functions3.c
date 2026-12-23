@@ -7,7 +7,7 @@ DARLING_STUB_FUNCTION(stub_f0800, "_$sSa10TipKitCoreE12ArrayBuilderV15buildExpre
 DARLING_STUB_FUNCTION(stub_f0801, "_$sSa10TipKitCoreE12ArrayBuilderV15buildExpressionySayxGxFZ", "")
 DARLING_STUB_FUNCTION(stub_f0802, "_$sSa10TipKitCoreE12ArrayBuilderV15buildExpressionySayxGxSgFZ", "")
 DARLING_STUB_FUNCTION(stub_f0803, "_$sSa10TipKitCoreE12ArrayBuilderV7buildIfySayxGAESgFZ", "")
-DARLING_STUB_FUNCTION(stub_f0804, "_$sSa10TipKitCoreE12ArrayBuilderVMa", "")
+DARLING_STUB_SWIFT_TYPE(stub_f0804, "_$sSa10TipKitCoreE12ArrayBuilderVMa", DARLING_STUB_SWIFT_STRUCT)
 DARLING_STUB_FUNCTION(stub_f0805, "_$sSa10TipKitCoreE12asDictionarySDyqd__qd_0_Gyqd___qd_0_tRszSHRd__r0_lF", "")
 DARLING_STUB_FUNCTION(stub_f0806, "_$sSa10TipKitCoreE16removeDuplicates_SayxGSb_ACyXEtcSHRzlufC", "i")
 DARLING_STUB_FUNCTION(stub_f0807, "_$sSa10TipKitCoreE16removeDuplicates_SayxGSb_ACyXEtcSHRzlufcfA_", "")
