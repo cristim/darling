@@ -24,6 +24,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include <cstring>
 #include <cstddef>
 #include <CoreFoundation/CFRunLoop.h>
+#include <CoreAudio/HostTime.h>
 #include <CarbonCore/MacErrors.h>
 
 static const UInt32 kMinBufferFrames = 128, kMaxBufferFrames = 2048;
@@ -114,9 +115,10 @@ OSStatus AudioHardwareImpl::stop(AudioDeviceIOProcID inProcID)
 	
 	AudioHardwareStream* stream = it->second.release();
 	stream->stop();
+	m_streams.erase(it);
+	releaseClock(stream, m_streams.empty());
 
 	delete stream;
-	m_streams.erase(it);
 	return noErr;
 }
 
@@ -476,8 +478,60 @@ OSStatus AudioHardwareImpl::setBufferSize(uint32_t bufferSize)
 
 OSStatus AudioHardwareImpl::getCurrentTime(AudioTimeStamp* outTime)
 {
+	if (!outTime)
+		return kAudioHardwareBadPropertySizeError;
+
+	std::lock_guard<std::mutex> guard(m_timeMutex);
+	// Documented: kAudioHardwareNotRunningError while the device does not run. GUESS: it runs from its first IO
+	// cycle on.
+	if (!m_deviceRunning)
+		return kAudioHardwareNotRunningError;
+
+	// From the last IO cycle on the time advances with the host clock, for half a second at most, so that a
+	// stalled stream does not count on. It does not go back while one stream supplies it, although a new
+	// latency estimate can put a cycle before the time that was last returned.
+	const UInt64 now = AudioGetCurrentHostTime();
+	Float64 sampleTime = m_clockSampleTime;
+	if (now > m_clockHostTime)
+		sampleTime += std::min(AudioConvertHostTimeToNanos(now - m_clockHostTime) / 1e9, 0.5) * m_clockRate;
+	m_returnedSampleTime = sampleTime = std::max(sampleTime, m_returnedSampleTime);
+
 	std::memset(outTime, 0, sizeof(*outTime));
+	outTime->mSampleTime = sampleTime;
+	outTime->mHostTime = now;
+	outTime->mRateScalar = 1.0; // as in the time stamps of the IOProc
+	outTime->mFlags = AudioTimeStampFlags(kAudioTimeStampSampleTimeValid | kAudioTimeStampHostTimeValid
+		| kAudioTimeStampRateScalarValid);
 	return noErr;
+}
+
+void AudioHardwareImpl::reportTime(const AudioHardwareStream* stream, const AudioTimeStamp& now, Float64 sampleRate)
+{
+	std::lock_guard<std::mutex> guard(m_timeMutex);
+	if (!m_clockStream)
+	{
+		m_clockStream = stream;
+		m_returnedSampleTime = 0;
+	}
+	if (m_clockStream != stream)
+		return;
+	m_clockSampleTime = now.mSampleTime;
+	m_clockHostTime = now.mHostTime;
+	m_clockRate = sampleRate;
+	m_deviceRunning = true;
+}
+
+void AudioHardwareImpl::releaseClock(const AudioHardwareStream* stream, bool noneLeft)
+{
+	std::lock_guard<std::mutex> guard(m_timeMutex);
+	// The last time stays until another stream reports, as the device keeps running.
+	if (m_clockStream == stream)
+		m_clockStream = nullptr;
+	if (noneLeft)
+	{
+		m_clockStream = nullptr;
+		m_deviceRunning = false;
+	}
 }
 	
 OSStatus AudioHardwareImpl::translateTime(const AudioTimeStamp* inTime, AudioTimeStamp* outTime)

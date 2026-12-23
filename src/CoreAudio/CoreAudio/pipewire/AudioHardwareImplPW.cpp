@@ -623,6 +623,7 @@ OSStatus AudioHardwareImplPW::stop(AudioDeviceIOProcID procID)
 	AudioHardwareStream* stream = it->second.release();
 	m_streams.erase(it);
 	stream->stop();
+	releaseClock(stream, m_streams.empty());
 
 	// An IOProc may stop its own stream from the pump thread. AudioHardwareStreamPW::stop()
 	// avoids joining the current thread, so the pump can still be unwinding here.
@@ -635,19 +636,6 @@ OSStatus AudioHardwareImplPW::stop(AudioDeviceIOProcID procID)
 	}).detach();
 
 	notifyPropertyChanged(kAudioDevicePropertyDeviceIsRunningSomewhere);
-	return kAudioHardwareNoError;
-}
-
-OSStatus AudioHardwareImplPW::getCurrentTime(AudioTimeStamp* outTime)
-{
-	if (!outTime)
-		return kAudioHardwareBadPropertySizeError;
-	std::memset(outTime, 0, sizeof(*outTime));
-	const uint64_t frames = m_sampleClock.load(std::memory_order_relaxed);
-	const Float64 rate = nominalSampleRate();
-	outTime->mSampleTime = rate > 0 ? double(frames) / rate : 0;
-	outTime->mHostTime = AudioGetCurrentHostTime();
-	outTime->mFlags = AudioTimeStampFlags(kAudioTimeStampSampleTimeValid | kAudioTimeStampHostTimeValid);
 	return kAudioHardwareNoError;
 }
 

@@ -108,6 +108,7 @@ OSStatus AudioHardwareImplPA::stop(AudioDeviceIOProcID inProcID)
 		AudioHardwareStream* stream = it->second.release();
 		m_streams.erase(it);
 		stream->stop();
+		releaseClock(stream, m_streams.empty());
 
 		// An IOProc may stop itself. Keep its stream alive until the current
 		// PulseAudio callback has unwound on this serial queue.

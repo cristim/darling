@@ -98,6 +98,7 @@ bool AudioHardwareStreamPAOutput::renderBlock()
 	output.mHostTime = nowHost + AudioConvertNanosToHostTime(latencyNs);
 	output.mSampleTime = double(m_frames);
 
+	m_hw->reportTime(this, now, rate);
 	// Call the client for more data
 	OSStatus status = m_callback(m_hw->id(), &now, nullptr, nullptr, abl, &output, m_clientData);
 

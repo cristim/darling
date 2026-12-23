@@ -61,6 +61,13 @@ public:
 	virtual OSStatus stop(AudioDeviceIOProcID inProcID);
 	
 	virtual OSStatus getCurrentTime(AudioTimeStamp* outTime);
+
+	// The time line of the device is that of one of its running streams. A stream reports the time of each IO
+	// cycle before it calls its IOProc, and is released when it stops, with noneLeft when the device has no
+	// other stream: only then does the device stop running. The lock these take is never held across a call,
+	// so they can be used on any thread, also in an IOProc or while a stream is being joined.
+	void reportTime(const AudioHardwareStream* stream, const AudioTimeStamp& now, Float64 sampleRate);
+	void releaseClock(const AudioHardwareStream* stream, bool noneLeft);
 	
 	virtual OSStatus translateTime(const AudioTimeStamp* inTime,
 		AudioTimeStamp* outTime);
@@ -105,6 +112,12 @@ protected:
 	CFStringRef m_name = CFSTR("unknown"), m_uid = CFSTR("unknown"), m_manufacturer = CFSTR("unknown"), m_modelUid = CFSTR("unknown");
 	AudioStreamBasicDescription m_asbd = {};
 	AudioHardwareListenerRegistry m_listeners;
+private:
+	std::mutex m_timeMutex;
+	const AudioHardwareStream* m_clockStream = nullptr; // the next one to report takes over from none
+	bool m_deviceRunning = false; // from the first reported cycle until no stream is left
+	Float64 m_clockSampleTime = 0, m_clockRate = 0, m_returnedSampleTime = 0;
+	UInt64 m_clockHostTime = 0;
 };
 
 #endif /* AUDIOHARDWAREIMPL_H */

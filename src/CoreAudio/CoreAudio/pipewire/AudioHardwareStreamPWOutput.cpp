@@ -44,6 +44,7 @@ void AudioHardwareStreamPWOutput::processBuffer(const darling_pw_buffer& buffer,
 	list.mBuffers[0].mDataByteSize = static_cast<UInt32>(bytes);
 	list.mBuffers[0].mData = buffer.data;
 
+	m_hw->reportTime(this, stamp.now, m_rate);
 	const OSStatus status = m_callback(m_hw->id(), &stamp.now, nullptr, nullptr,
 		&list, &stamp.io, m_clientData);
 
@@ -62,6 +63,5 @@ void AudioHardwareStreamPWOutput::processBuffer(const darling_pw_buffer& buffer,
 	if (played)
 	{
 		advanceFrames(played);
-		m_hw->advanceSampleClock(played);
 	}
 }
