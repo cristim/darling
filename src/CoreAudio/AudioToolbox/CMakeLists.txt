@@ -42,7 +42,13 @@ set(audiotoolbox_sources
 	AUParameters.m
 	ATAudioTap.m
 	AudioUnitUtilities.cpp
+	AudioWorkInterval.c
 )
+
+# libdispatch's private workgroup headers are not in the SDK. Searched after every other directory, so that
+# nothing else in libdispatch's sources takes the place of an SDK header.
+set_source_files_properties(AudioWorkInterval.c
+	PROPERTIES COMPILE_FLAGS "-idirafter \"${CMAKE_SOURCE_DIR}/src/external/libdispatch\"")
 
 add_framework(AudioToolbox
 	FAT
@@ -83,13 +89,13 @@ set(AudioToolbox_BUILD ${CMAKE_CURRENT_BINARY_DIR}/AudioToolbox)
 reexport(AudioUnit AudioToolbox ${AudioToolbox_BUILD})
 
 
-# The ppc slice (opt-in, see cmake/darling_ppc.cmake). What takes a Block, and the parameter trees of AUAudioUnit (Mac
-# OS X 10.11), did not exist on PowerPC. The decoders and the container formats are those of the host FFmpeg libraries
-# (wrapped as libavcodec.dylib and the others, reached through the host bridge of the ppc programs).
+# The ppc slice (opt-in, see cmake/darling_ppc.cmake). What takes a Block or libdispatch, and the parameter trees of
+# AUAudioUnit (Mac OS X 10.11), did not exist on PowerPC. The decoders and the container formats are those of the host
+# FFmpeg libraries (wrapped as libavcodec.dylib and the others, reached through the host bridge of the ppc programs).
 if (DARLING_PPC)
 	set(cf_ppc_mirror_dir "${CMAKE_BINARY_DIR}/src/external/corefoundation/ppc-mirror")
 	set(audiotoolbox_ppc_sources ${audiotoolbox_sources})
-	list(FILTER audiotoolbox_ppc_sources EXCLUDE REGEX "AUParameters")
+	list(FILTER audiotoolbox_ppc_sources EXCLUDE REGEX "AUParameters|AudioWorkInterval")
 	list(TRANSFORM audiotoolbox_ppc_sources PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/")
 	# The GNU Objective-C++ compiler cannot parse the headers' os objects as Objective-C classes (@interface OS_xxx): its
 	# translation units see them as plain C types, as C++ ones do

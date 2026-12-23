@@ -16,6 +16,7 @@
 #include <AudioToolbox/AudioCodec.h>
 #include <AudioToolbox/AudioHardwareService.h>
 #include <AudioToolbox/AUParameters.h>
+#include <AudioToolbox/AudioWorkInterval.h>
 
 // CA helper classes expect this
 #include <CoreServices/FileManager.h>
