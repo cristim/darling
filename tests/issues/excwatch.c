@@ -112,6 +112,9 @@ static void *serve(void *unused) {
 	return unused;
 }
 
+#define MASK (EXC_MASK_BAD_ACCESS | EXC_MASK_BAD_INSTRUCTION | EXC_MASK_ARITHMETIC | EXC_MASK_BREAKPOINT)
+static int inherit;
+
 static int watch(const char *command) {
 	extern char **environ;
 	posix_spawnattr_t attributes;
@@ -121,8 +124,12 @@ static int watch(const char *command) {
 	seen = 0;
 	printf("$ %s\n", command);
 	posix_spawnattr_init(&attributes);
-	int e = posix_spawnattr_setexceptionports_np(&attributes, EXC_MASK_BAD_ACCESS | EXC_MASK_BAD_INSTRUCTION | EXC_MASK_ARITHMETIC | EXC_MASK_BREAKPOINT,
-		port, EXCEPTION_DEFAULT | MACH_EXCEPTION_CODES, THREAD_STATE_NONE);
+	int e = 0;
+	if (inherit) { // the child gets the ports of this task
+		kern_return_t kr = task_set_exception_ports(mach_task_self(), MASK, port, EXCEPTION_DEFAULT | MACH_EXCEPTION_CODES, THREAD_STATE_NONE);
+		if (kr != 0) printf("task_set_exception_ports: %d\n", kr);
+	} else
+		e = posix_spawnattr_setexceptionports_np(&attributes, MASK, port, EXCEPTION_DEFAULT | MACH_EXCEPTION_CODES, THREAD_STATE_NONE);
 	if (e == 0)
 		e = posix_spawn(&pid, argv[0], NULL, &attributes, argv, environ);
 	if (e != 0) {
@@ -147,6 +154,12 @@ int main(int argc, char **argv) {
 	mach_port_insert_right(mach_task_self(), port, port, MACH_MSG_TYPE_MAKE_SEND);
 	pthread_create(&thread, NULL, serve, NULL);
 	// shows that the watcher works at all
+	snprintf(control, sizeof control, "exec '%s' crash", self);
+	watch(control);
+	snprintf(control, sizeof control, "'%s' crash; echo child $?", self);
+	watch(control);
+	inherit = 1;
+	printf("exception ports inherited from here on\n");
 	snprintf(control, sizeof control, "exec '%s' crash", self);
 	watch(control);
 	snprintf(control, sizeof control, "'%s' crash; echo child $?", self);
