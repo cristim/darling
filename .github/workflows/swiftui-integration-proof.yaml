@@ -54,10 +54,22 @@ jobs:
             test -f "../$dep/Package.swift" || { echo "::error::missing dependency $dep"; exit 1; }
             echo "$dep $(git -C "../$dep" rev-parse HEAD)"
           done
+      - name: Work around baseline AppKitListTests.swift macOS compile error (#81)
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("Tests/OpenSwiftUITests/Integration/AppKitListTests.swift")
+          s = p.read_text()
+          old1 = "        #expect(try color(bitmap(of: host), x: 0, y: 105).alphaComponent == 0)\n"
+          new1 = "        let plainImage = try bitmap(of: host)\n        let plainAlpha = try color(plainImage, x: 0, y: 105).alphaComponent\n        #expect(plainAlpha == 0)\n"
+          old2 = "        #expect(try color(bitmap(of: host), x: 0, y: 105).alphaComponent > 0)\n"
+          new2 = "        let borderedImage = try bitmap(of: host)\n        let borderedAlpha = try color(borderedImage, x: 0, y: 105).alphaComponent\n        #expect(borderedAlpha > 0)\n"
+          assert old1 in s and old2 in s, "expected lines not found in AppKitListTests.swift"
+          p.write_text(s.replace(old1, new1, 1).replace(old2, new2, 1))
+          PY
+          git -c user.name=ci -c user.email=ci@example.com commit -qam "ci-only: bind AppKitListTests bitmap before #expect"
       - name: Pre-fix test run (must fail without fix)
         run: |
-          git checkout --detach 842200d8b346fb8809410de6aac3fcc7886826fb
-          git -c user.name=ci -c user.email=ci@example.com merge -q --no-edit 3c2d1454
           git -c user.name=ci -c user.email=ci@example.com revert --no-edit 12393e67e31d3dd2c3ea8d0e1d56e69457a60a3b
           swift build --build-tests
           log="$RUNNER_TEMP/pre-fix-tests.log"
@@ -74,11 +86,11 @@ jobs:
           }
       - name: Post-fix test run (must pass with fix)
         run: |
-          git checkout --detach 842200d8b346fb8809410de6aac3fcc7886826fb
-          git -c user.name=ci -c user.email=ci@example.com merge -q --no-edit 3c2d1454
+          git -c user.name=ci -c user.email=ci@example.com revert --no-edit HEAD
+          swift build --build-tests
           log="$RUNNER_TEMP/post-fix-tests.log"
           status=0
-          swift test --filter OpenSwiftUITests.ToolbarLabeledContentStyleTests 2>&1 | tee "$log" || status=$?
+          swift test --skip-build --filter OpenSwiftUITests.ToolbarLabeledContentStyleTests 2>&1 | tee "$log" || status=$?
           passed=$(grep -cE 'Test [A-Za-z0-9_]+\(.*\).* passed after' "$log" || true)
           echo "post-fix exit=$status passed=$passed"
           if [ "$passed" -lt 5 ]; then
@@ -86,97 +98,3 @@ jobs:
             exit 1
           fi
           exit "$status"
-
-  build-swiftui:
-    name: SwiftUI (Font Book int + toolbar fix)
-    runs-on: ubuntu-latest
-    timeout-minutes: 340
-    steps:
-    - name: Checkout Darling
-      uses: actions/checkout@v4
-
-    - name: Checkout submodules
-      env:
-        GIT_LFS_SKIP_SMUDGE: 1
-      run: |
-        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
-        git submodule update --init --recursive --depth 1 --jobs 8
-        while read -r name commit; do
-          git -C "src/external/$name" fetch --depth 1 "https://github.com/darlinghq/darling-$name.git" "$commit"
-          git -C "src/external/$name" checkout --detach "$commit"
-          git -C "src/external/$name" submodule update --init --recursive --depth 1
-        done <<'PINS'
-        foundation 9c07aa1ddf67716cf7d516f69f26860c6eb34607
-        corefoundation 699d4b7d02bd9d68f86c4359609db58e679d6477
-        cocotron b48913e46528efa3c4368f90f23f2cb7f86acd70
-        PINS
-        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/foundation fetch --depth 2 https://github.com/cristim/darling-foundation.git caf7fac7b96ae93d9072bf8a5b923cbfe80b0d5b
-        git -C src/external/foundation -c user.name=ci -c user.email=ci@example.com cherry-pick --no-commit caf7fac7b96ae93d9072bf8a5b923cbfe80b0d5b
-        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/OpenSwiftUI fetch --depth 1 https://github.com/cristim/darling-openswiftui.git 95e99dd70057e41c718a0b507100ee7d98859cb1
-        git -C src/external/OpenSwiftUI checkout --detach 95e99dd70057e41c718a0b507100ee7d98859cb1
-        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/swift fetch --depth 1 https://github.com/darlinghq/darling-swift.git f71dff0c52beeab5ba940f4dbd494159192eff7c
-        git -C src/external/swift checkout --detach f71dff0c52beeab5ba940f4dbd494159192eff7c
-        git -C src/external/swift submodule update --init --recursive --depth 1
-        test "$(git -C src/external/swift rev-parse HEAD)" = "f71dff0c52beeab5ba940f4dbd494159192eff7c"
-
-    - name: Identify LFS-backed submodule revisions
-      id: lfs
-      run: |
-        echo "icu=$(git rev-parse HEAD:src/external/icu)" >> "$GITHUB_OUTPUT"
-        echo "swift=f71dff0c52beeab5ba940f4dbd494159192eff7c" >> "$GITHUB_OUTPUT"
-
-    - name: Restore LFS objects
-      uses: actions/cache@v4
-      with:
-        path: |
-          .git/modules/src/external/icu/lfs
-          .git/modules/src/external/swift/lfs
-        key: lfs-${{ steps.lfs.outputs.icu }}-${{ steps.lfs.outputs.swift }}
-
-    - name: Materialise LFS files
-      run: |
-        git -C src/external/icu lfs pull
-        git -C src/external/swift lfs pull
-
-    - name: Install dependencies
-      run: |
-        sudo apt-get update && sudo apt-get install devscripts equivs debhelper ninja-build
-        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
-        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
-
-    - name: Configure
-      run: |
-        swiftc --version
-        cmake -S . -B build -G Ninja \
-          -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
-          -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON \
-          "-DDARLING_ARCHS=x86_64;arm64" -DDARLING_BUILD_OPENSWIFTUI=ON
-
-    - name: Build SwiftUI
-      run: cmake --build build --target openswiftui
-
-    - name: Record the source
-      run: |
-        git -C src/external/OpenSwiftUI rev-parse HEAD > build/src/external/swift/SwiftUI.framework/commit
-        (cd build/src/external/swift && sha256sum SwiftUI.framework/Versions/A/SwiftUI)
-
-    - name: Upload SwiftUI.framework and its module
-      uses: actions/upload-artifact@v4
-      with:
-        name: swiftui
-        retention-days: 7
-        path: |
-          build/src/external/swift/*.framework
-          build/src/external/swift/libswift*.dylib
-          build/swift-overlay-modules/*/SwiftUI.*
-
-    - name: Check the wanted exports
-      if: always()
-      run: |
-        nm=$(ls /usr/bin/llvm-nm* | head -n 1)
-        for arch in x86_64 arm64; do
-          "$nm" --arch=$arch -gU -j build/src/external/swift/SwiftUI.framework/Versions/A/SwiftUI | sed 's/^_//' | sort -u > exports.txt
-          sed 's/^_//' proof-programs/want.txt | sort -u > want.txt
-          echo "$arch: $(wc -l < exports.txt) exports, wanted $(wc -l < want.txt), missing:"
-          comm -13 exports.txt want.txt
-        done
