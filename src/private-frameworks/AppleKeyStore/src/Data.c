@@ -41,8 +41,8 @@ const CFStringRef stub_s0030 __asm__("_kAKSInfoRecoveryCountdown") = CFSTR("kAKS
 const CFStringRef stub_s0031 __asm__("_kAKSInfoShouldWipe") = CFSTR("kAKSInfoShouldWipe");
 const CFStringRef stub_s0032 __asm__("_kAKSInfoUid") = CFSTR("kAKSInfoUid");
 const CFStringRef stub_s0033 __asm__("_kAKSInfoUserUUID") = CFSTR("kAKSInfoUserUUID");
-const CFStringRef stub_s0034 __asm__("_kAKSSealedHashTagValue") = CFSTR("kAKSSealedHashTagValue");
-const CFStringRef stub_s0035 __asm__("_kAKSSealedHashTagVersion") = CFSTR("kAKSSealedHashTagVersion");
+// C tables, sizes and certificates: 64 zero bytes, so a size reads as 0. A client that expects a fixed length may
+// read past the end.
 // Swift data other than async function pointers: 64 zero bytes, so a reader of a small metadata header stays
 // inside the object. A real use of a Swift type still fails.
 unsigned char stub_z0000[64] __asm__("_$s13AppleKeyStore06AKSRefB0C10public_keySays5UInt8VGyKFTq") __attribute__((aligned(16))) = {0};
@@ -541,3 +541,5 @@ unsigned char stub_z0492[64] __asm__("_$sSryxG13AppleKeyStore10SourceDataABs5UIn
 unsigned char stub_z0493[64] __asm__("_$sSw13AppleKeyStore10SourceDataAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0494[64] __asm__("_$sSw13AppleKeyStore10SourceDataAAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0495[64] __asm__("_$ss5SliceVyxG13AppleKeyStore10SourceDataA2dERzs5UInt8V7ElementSTRtzSi5IndexSlRtzrlMc") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0496[64] __asm__("_kAKSSealedHashTagValue") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0497[64] __asm__("_kAKSSealedHashTagVersion") __attribute__((aligned(16))) = {0};
