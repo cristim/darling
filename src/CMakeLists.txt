@@ -350,6 +350,11 @@ if (NOT DARLING_BUILD_MACHO)
 endif()
 set(CMAKE_INSTALL_DEFAULT_COMPONENT_NAME "core")
 
+# pkg-config lists /usr/include for some packages. CMake drops it from the include paths of the Mach-O code with this, which
+# must not find the host's C library headers.
+set(CMAKE_C_IMPLICIT_INCLUDE_DIRECTORIES /usr/include)
+set(CMAKE_CXX_IMPLICIT_INCLUDE_DIRECTORIES /usr/include)
+
 include(${CMAKE_SOURCE_DIR}/cmake/darling_desktop.cmake)
 include(PipeWire)
 
