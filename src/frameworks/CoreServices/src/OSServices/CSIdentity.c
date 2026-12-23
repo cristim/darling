@@ -50,6 +50,7 @@ struct __CSIdentity {
 	gid_t primaryGroup;
 	char *cName;
 	CFStringRef posixName;
+	CFStringRef fullName;
 };
 
 struct __CSIdentityQuery {
@@ -69,6 +70,8 @@ static void identityFinalize(CFTypeRef cf)
 	free(identity->cName);
 	if (identity->posixName)
 		CFRelease(identity->posixName);
+	if (identity->fullName)
+		CFRelease(identity->fullName);
 }
 
 static void queryFinalize(CFTypeRef cf)
@@ -153,6 +156,23 @@ CSIdentityQueryRef CSIdentityQueryCreateForName(CFAllocatorRef allocator, CFStri
 	return query;
 }
 
+CSIdentityQueryRef CSIdentityQueryCreateForPosixID(CFAllocatorRef allocator, id_t posixID,
+	CSIdentityClass wantedClass, CSIdentityAuthorityRef authority)
+{
+	CSIdentityQueryRef query = createQuery(allocator, wantedClass, authority);
+	if (query != NULL)
+		query->posixID = posixID;
+	return query;
+}
+
+// GUESS: the current user is the one of the effective user ID, as for
+// CSCopyUserName(), so a process that gave up root is not answered as root.
+CSIdentityQueryRef CSIdentityQueryCreateForCurrentUser(CFAllocatorRef allocator)
+{
+	return CSIdentityQueryCreateForPosixID(allocator, geteuid(), kCSIdentityClassUser,
+		CSGetDefaultIdentityAuthority());
+}
+
 static Boolean nameMatches(CSIdentityQueryRef query, CFStringRef value)
 {
 	// QUIRK: short names match without regard to case (tests: "ROOT", "ROO").
@@ -198,6 +218,11 @@ static void appendRecord(CSIdentityQueryRef query, CFMutableArrayRef results, co
 	identity->primaryGroup = primaryGroup;
 	identity->cName = strdup(name);
 	identity->posixName = CFStringCreateWithCString(allocator, name, kCFStringEncodingUTF8);
+	// The full name is the first field of the comment, as in CSCopyUserName().
+	identity->fullName = fullName ? CFStringCreateWithBytes(allocator, (const UInt8 *) fullName,
+		strcspn(fullName, ","), kCFStringEncodingUTF8, false) : NULL;
+	if (identity->fullName == NULL)
+		identity->fullName = CFSTR("");
 
 	Boolean wanted = identity->cName != NULL && identity->posixName != NULL
 		&& (!filter || nameMatches(query, identity->posixName));
@@ -334,4 +359,34 @@ id_t CSIdentityGetPosixID(CSIdentityRef identity)
 CFStringRef CSIdentityGetPosixName(CSIdentityRef identity)
 {
 	return identity->posixName;
+}
+
+CFStringRef CSIdentityGetFullName(CSIdentityRef identity)
+{
+	return identity->fullName;
+}
+
+// A group is not a member of a group here. QUIRK: not even of itself, as seen
+// for wheel (test: "wheel is a member of itself").
+Boolean CSIdentityIsMemberOfGroup(CSIdentityRef identity, CSIdentityRef group)
+{
+	if (identity->identityClass != kCSIdentityClassUser || group->identityClass != kCSIdentityClassGroup)
+		return false;
+
+	for (int capacity = 64;; capacity *= 2) {
+		int *groups = malloc(capacity * sizeof(*groups));
+		int count = capacity;
+
+		if (groups == NULL)
+			return false;
+		int status = getgrouplist(identity->cName, (int) identity->primaryGroup, groups, &count);
+		if (status >= 0 || capacity >= 65536) {
+			Boolean member = false;
+			for (int i = 0; i < count && i < capacity; i++)
+				member = member || (gid_t) groups[i] == (gid_t) group->posixID;
+			free(groups);
+			return member;
+		}
+		free(groups);
+	}
 }

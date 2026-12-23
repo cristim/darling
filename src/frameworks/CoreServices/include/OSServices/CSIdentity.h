@@ -63,11 +63,16 @@ CSIdentityAuthorityRef CSGetLocalIdentityAuthority(void);
 CSIdentityQueryRef CSIdentityQueryCreateForName(CFAllocatorRef allocator, CFStringRef name,
 	CSIdentityQueryStringComparisonMethod comparisonMethod, CSIdentityClass identityClass,
 	CSIdentityAuthorityRef authority);
+CSIdentityQueryRef CSIdentityQueryCreateForPosixID(CFAllocatorRef allocator, id_t posixID,
+	CSIdentityClass identityClass, CSIdentityAuthorityRef authority);
+CSIdentityQueryRef CSIdentityQueryCreateForCurrentUser(CFAllocatorRef allocator);
 Boolean CSIdentityQueryExecute(CSIdentityQueryRef query, CSIdentityQueryFlags flags, CFErrorRef *error);
 CFArrayRef CSIdentityQueryCopyResults(CSIdentityQueryRef query);
 
 id_t CSIdentityGetPosixID(CSIdentityRef identity);
 CFStringRef CSIdentityGetPosixName(CSIdentityRef identity);
+CFStringRef CSIdentityGetFullName(CSIdentityRef identity);
+Boolean CSIdentityIsMemberOfGroup(CSIdentityRef identity, CSIdentityRef group);
 
 #ifdef __cplusplus
 }
