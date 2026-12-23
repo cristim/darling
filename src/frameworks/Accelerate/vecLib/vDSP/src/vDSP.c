@@ -345,18 +345,6 @@ void* vDSP_deq22D(void)
 }
 */
 
-void* vDSP_desamp(void)
-{
-    if (verbose) puts("STUB: vDSP_desamp called");
-    return NULL;
-}
-
-void* vDSP_desampD(void)
-{
-    if (verbose) puts("STUB: vDSP_desampD called");
-    return NULL;
-}
-
 /*
 void* vDSP_destroy_fftsetup(void)
 {
@@ -1947,30 +1935,6 @@ void* vDSP_vswapD(void)
     return NULL;
 }
 
-void* vDSP_vswmax(void)
-{
-    if (verbose) puts("STUB: vDSP_vswmax called");
-    return NULL;
-}
-
-void* vDSP_vswmaxD(void)
-{
-    if (verbose) puts("STUB: vDSP_vswmaxD called");
-    return NULL;
-}
-
-void* vDSP_vswsum(void)
-{
-    if (verbose) puts("STUB: vDSP_vswsum called");
-    return NULL;
-}
-
-void* vDSP_vswsumD(void)
-{
-    if (verbose) puts("STUB: vDSP_vswsumD called");
-    return NULL;
-}
-
 void* vDSP_vtabi(void)
 {
     if (verbose) puts("STUB: vDSP_vtabi called");
@@ -2152,18 +2116,6 @@ void* vDSP_zmsm(void)
 void* vDSP_zmsmD(void)
 {
     if (verbose) puts("STUB: vDSP_zmsmD called");
-    return NULL;
-}
-
-void* vDSP_zrdesamp(void)
-{
-    if (verbose) puts("STUB: vDSP_zrdesamp called");
-    return NULL;
-}
-
-void* vDSP_zrdesampD(void)
-{
-    if (verbose) puts("STUB: vDSP_zrdesampD called");
     return NULL;
 }
 

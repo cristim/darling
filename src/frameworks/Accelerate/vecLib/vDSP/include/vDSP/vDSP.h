@@ -330,6 +330,15 @@ void vDSP_vfixru32D(const double* __A, vDSP_Stride __IA, unsigned int* __C, vDSP
 void vDSP_vsmfix24(const float* __A, vDSP_Stride __IA, const float* __B, vDSP_int24* __C, vDSP_Stride __IC, vDSP_Length __N);
 void vDSP_vsmfixu24(const float* __A, vDSP_Stride __IA, const float* __B, vDSP_uint24* __C, vDSP_Stride __IC, vDSP_Length __N);
 
+void vDSP_desamp(const float* __A, vDSP_Stride __DF, const float* __F, float* __C, vDSP_Length __N, vDSP_Length __P);
+void vDSP_desampD(const double* __A, vDSP_Stride __DF, const double* __F, double* __C, vDSP_Length __N, vDSP_Length __P);
+void vDSP_zrdesamp(const DSPSplitComplex* __A, vDSP_Stride __DF, const float* __F, const DSPSplitComplex* __C, vDSP_Length __N, vDSP_Length __P);
+void vDSP_zrdesampD(const DSPDoubleSplitComplex* __A, vDSP_Stride __DF, const double* __F, const DSPDoubleSplitComplex* __C, vDSP_Length __N, vDSP_Length __P);
+void vDSP_vswsum(const float* __A, vDSP_Stride __IA, float* __C, vDSP_Stride __IC, vDSP_Length __N, vDSP_Length __P);
+void vDSP_vswsumD(const double* __A, vDSP_Stride __IA, double* __C, vDSP_Stride __IC, vDSP_Length __N, vDSP_Length __P);
+void vDSP_vswmax(const float* __A, vDSP_Stride __IA, float* __C, vDSP_Stride __IC, vDSP_Length __N, vDSP_Length __WindowLength);
+void vDSP_vswmaxD(const double* __A, vDSP_Stride __IA, double* __C, vDSP_Stride __IC, vDSP_Length __N, vDSP_Length __WindowLength);
+
 /*  BEGIN vDSP legacy names (mirrors Apple's vecLib/vDSP_translate.h) */
 /*
 	The 32-bit-era names of the routines above.  In a 32-bit build, Apple's
