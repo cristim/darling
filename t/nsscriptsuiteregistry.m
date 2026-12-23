@@ -1,3 +1,4 @@
+// CFLAGS: -framework Foundation -DDARLING=1
 // Guest test: NSScriptSuiteRegistry, public API only. Build without ARC. Cases that the public
 // documentation does not define expect the implementation's own conservative choice.
 // Not tested: two threads registering one class at once, which cannot be made to interleave from outside.
@@ -34,6 +35,11 @@ __attribute__((objc_root_class))
 + (void)initialize
 {
 }
+@end
+
+@interface SRLoaded : NSObject
+@end
+@implementation SRLoaded
 @end
 
 @interface SRUndescribed : NSObject
@@ -120,22 +126,28 @@ static void testRegistration(void)
     NSArray *names = [shared suiteNames];
     NSUInteger i = [names indexOfObject:@"SRFirst"], j = [names indexOfObject:@"SRSecond"];
     CHECK(i != NSNotFound && j != NSNotFound && i < j, @"suiteNames in first-seen order");
-    CHECK([NSClassDescription classDescriptionForClass:[SRModel class]] == a,
-          @"an existing class is registered with NSClassDescription");
+    CHECK([NSClassDescription classDescriptionForClass:[SRModel class]] == nil
+          && [NSScriptClassDescription classDescriptionForClass:[SRModel class]] == nil
+          && [shared classDescriptionWithAppleEventCode:'srA1'] == a, @"found by code, not by class");
 
     NSScriptClassDescription *a2 = describe(@"SRFirst", @"SRModel", @"srA2");
     CHECK([[shared classDescriptionsInSuite:@"SRFirst"] objectForKey:@"SRModel"] == a2, @"the later description replaces");
-    CHECK([NSClassDescription classDescriptionForClass:[SRModel class]] == a2, @"and replaces in NSClassDescription");
 
     NSScriptSuiteRegistry *own = [[[NSScriptSuiteRegistry alloc] init] autorelease];
+#ifdef DARLING
+    // On macOS a new registry is not empty.
     CHECK([own suiteNames] != nil && [[own suiteNames] count] == 0, @"a new registry has no suites");
+#endif
     [own registerClassDescription:a];
     CHECK([[own classDescriptionsInSuite:@"SRFirst"] objectForKey:@"SRModel"] == a, @"explicit registration");
     CHECK([[shared classDescriptionsInSuite:@"SRFirst"] objectForKey:@"SRModel"] == a2, @"registries are independent");
+#ifdef DARLING
+    // macOS raises for arguments of the wrong type; Darling ignores them.
     [own registerClassDescription:nil];
     [own registerClassDescription:(NSScriptClassDescription *)@"text"];
     [own registerClassDescription:[[[NSScriptClassDescription alloc] init] autorelease]];
     CHECK([[own suiteNames] isEqual:[NSArray arrayWithObject:@"SRFirst"]], @"unusable registrations are ignored");
+#endif
 }
 
 static NSScriptClassDescription *withSuperclass(NSString *name, NSString *code, NSString *superclassName)
@@ -231,8 +243,10 @@ static void testLoadSuite(void)
 
     NSArray *before = [own suiteNames];
     NSNumber *number = [NSNumber numberWithInt:1];
+#ifdef DARLING
     [own loadSuiteWithDictionary:nil fromBundle:nil];
     [own loadSuiteWithDictionary:(NSDictionary *)@"text" fromBundle:bundle];
+#endif
     [own loadSuiteWithDictionary:suite(@"Name", nil, @"srNo", nil, nil) fromBundle:nil];
     [own loadSuiteWithDictionary:suite(@"Name", number, @"srNo", nil, nil) fromBundle:nil];
     [own loadSuiteWithDictionary:suite(@"Name", @"SRNoCode", nil, nil, nil) fromBundle:nil];
@@ -242,6 +256,19 @@ static void testLoadSuite(void)
     [own loadSuiteWithDictionary:suite(@"Name", @"SRBadSynonyms", @"srBs", @"Synonyms", [NSArray array]) fromBundle:nil];
     CHECK([own appleEventCodeForSuite:@"SRBadClasses"] == 'srBc' && [own appleEventCodeForSuite:@"SRBadSynonyms"] == 'srBs',
           @"wrongly typed classes or synonyms leave the suite");
+}
+
+// Loading a suite makes its classes findable by class. Not measured on macOS.
+static void testLoadedClassLookup(void)
+{
+#ifdef DARLING
+    NSScriptSuiteRegistry *own = [[[NSScriptSuiteRegistry alloc] init] autorelease];
+    NSDictionary *classes = [NSDictionary dictionaryWithObject:classEntry(@"srLd", nil) forKey:@"SRLoaded"];
+    [own loadSuiteWithDictionary:suite(@"Name", @"SRLoadedSuite", @"srLS", @"Classes", classes) fromBundle:nil];
+    NSScriptClassDescription *loaded = [[own classDescriptionsInSuite:@"SRLoadedSuite"] objectForKey:@"SRLoaded"];
+    CHECK(loaded != nil && [NSScriptClassDescription classDescriptionForClass:[SRLoaded class]] == loaded
+          && [NSClassDescription classDescriptionForClass:[SRLoaded class]] == loaded, @"a loaded class is found by class");
+#endif
 }
 
 static void testSetShared(void)
@@ -288,7 +315,9 @@ static void testLoadSuitesFromBundle(NSString *directory)
         [NSDictionary dictionaryWithObject:@"test.scriptsuites" forKey:@"CFBundleIdentifier"], files)];
     NSScriptSuiteRegistry *own = [[[NSScriptSuiteRegistry alloc] init] autorelease];
     [own loadSuitesFromBundle:bundle];
+#ifdef DARLING
     CHECK([[own suiteNames] isEqual:[NSArray arrayWithObject:@"SRFile"]], @"only the readable suite file is loaded");
+#endif
     CHECK([own bundleForSuite:@"SRFile"] == bundle, @"with its bundle");
     CHECK([[own classDescriptionsInSuite:@"SRFile"] objectForKey:@"SRFiled"] != nil, @"and its classes");
     // Can pass by luck: the directory may list the two files in this order anyway.
@@ -407,9 +436,10 @@ static void testBundles(void)
 
 static void testRootClass(void)
 {
-    NSScriptClassDescription *bare = describe(@"SRBareSuite", @"SRBare", @"srBr");
     NSScriptSuiteRegistry *shared = [NSScriptSuiteRegistry sharedScriptSuiteRegistry];
-    CHECK([[shared classDescriptionsInSuite:@"SRBareSuite"] objectForKey:@"SRBare"] == bare,
+    NSDictionary *classes = [NSDictionary dictionaryWithObject:classEntry(@"srBr", nil) forKey:@"SRBare"];
+    [shared loadSuiteWithDictionary:suite(@"Name", @"SRBareSuite", @"srBS", @"Classes", classes) fromBundle:nil];
+    CHECK([[shared classDescriptionsInSuite:@"SRBareSuite"] objectForKey:@"SRBare"] != nil,
           @"a root class without -hash is kept out of NSClassDescription");
 }
 
@@ -422,6 +452,7 @@ int main(int argc, char **argv)
             testRegistration();
             testLookupByCode();
             testLoadSuite();
+            testLoadedClassLookup();
             testSetShared();
             testBundles();
             // Last: without the check for -hash it ends the process.

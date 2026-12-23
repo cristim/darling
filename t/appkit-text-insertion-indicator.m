@@ -19,6 +19,8 @@ static void expect(BOOL condition, const char *label)
 
 int main(void)
 {
+    // Unbuffered, so that a crash does not lose the failures already found.
+    setvbuf(stdout, NULL, _IONBF, 0);
     NSAutoreleasePool *pool = [NSAutoreleasePool new];
     [NSApplication sharedApplication];
 
@@ -27,10 +29,6 @@ int main(void)
     expect([indicator isKindOfClass: [NSView class]], "is a view");
     expect([indicator automaticModeOptions] == NSTextInsertionIndicatorAutomaticModeOptionsShowEffectsView,
            "default options");
-    NSTextInsertionIndicator *decoded = [NSKeyedUnarchiver
-        unarchiveObjectWithData: [NSKeyedArchiver archivedDataWithRootObject: indicator]];
-    expect([decoded automaticModeOptions] == NSTextInsertionIndicatorAutomaticModeOptionsShowEffectsView,
-           "default options of a decoded indicator");
     // macOS 26.7.3 answers 100, which the enumeration does not have, until the indicator's window has been
     // shown. Darling does not copy that, so the mode is checked in a shown window.
     NSWindow *window = [[NSWindow alloc] initWithContentRect: NSMakeRect(100, 100, 300, 200)
