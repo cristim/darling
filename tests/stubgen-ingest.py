@@ -534,6 +534,18 @@ def check_nested():
                            capture_output=True, text=True)
         assert r.returncode == 0, r.stderr
         assert stubgen.load_json(os.path.join(d, "libSynth.jsonl"))["target"] == "libSynth"
+    # a framework gets another target only when the other definition is not a framework
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, "src", "other"))
+        other = os.path.join(d, "src", "other", "CMakeLists.txt")
+        open(other, "w").write("add_darling_static_library(Synth\n)\n")
+        j = tbd_ingest()
+        stubgen.pick_target(j, d, d)
+        cmake = emit.generate(j)["src/private-frameworks/Synth/CMakeLists.txt"]
+        assert "add_framework(Synth\n" in cmake and "\tTARGET_NAME SynthFramework\n" in cmake, cmake
+        assert stubgen.foreign_collisions(j, d, d) == [], j
+        open(other, "w").write("add_framework(Synth\n)\n")
+        assert "framework Synth already built" in stubgen.foreign_collisions(j, d, d)[0], j
     for install, line in ((pfw + "P.framework/Frameworks/Synth.framework/Versions/A/Synth",
                            'PARENT_DIR "%sP.framework/Frameworks"' % pfw),
                           (pfw + "P.framework/Versions/A/Frameworks/Synth.framework/Versions/A/Synth", 'PARENT "P"')):
