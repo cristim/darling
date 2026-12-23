@@ -6,6 +6,19 @@
 #import <CoreServices/CoreServices.h>
 #include <dlfcn.h>
 #include <stdio.h>
+#include <time.h>
+#include <unistd.h>
+
+// The conformances come from the registry, which launchservicesd fills in the background after the start.
+static BOOL conforms(NSString *identifier, NSString *supertype, time_t deadline)
+{
+	while (!UTTypeConformsTo((CFStringRef) identifier, (CFStringRef) supertype)) {
+		if (time(NULL) >= deadline)
+			return NO;
+		usleep(200000);
+	}
+	return YES;
+}
 
 int main(void)
 {
@@ -21,6 +34,7 @@ int main(void)
 		{ "UTTypeLinkPresentationMetadata", @"com.apple.linkpresentation.metadata", @"public.data" },
 	};
 	int failures = 0;
+	time_t start = time(NULL);
 	@autoreleasepool {
 		if (!dlopen("/System/Library/Frameworks/UniformTypeIdentifiers.framework/UniformTypeIdentifiers", RTLD_NOW)) {
 			printf("FAIL: %s\n", dlerror());
@@ -31,12 +45,13 @@ int main(void)
 			id type = symbol ? *(id *) symbol : nil;
 			NSString *identifier = [type valueForKey: @"identifier"];
 			if (![identifier isEqualToString: types[i].identifier]
-			    || !UTTypeConformsTo((CFStringRef) identifier, (CFStringRef) types[i].supertype)) {
+			    || !conforms(identifier, types[i].supertype, start + 45)) {
 				printf("FAIL: %s is %s\n", types[i].name, identifier ? [identifier UTF8String] : "(nil)");
 				failures++;
 			}
 		}
 	}
+	printf("%ld s\n", (long) (time(NULL) - start));
 	if (failures == 0)
 		printf("PASS\n");
 	return failures != 0;
