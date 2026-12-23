@@ -16,6 +16,7 @@ add_darling_library(vDSP SHARED
 	src/complex.c
 	src/window.c
 	src/fft.c
+	src/fft_d.c
 	src/spectrum.c
 	src/clip.c
 	src/ramp.c

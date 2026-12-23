@@ -65,6 +65,7 @@ enum {
 };
 
 typedef struct OpaqueFFTSetup* FFTSetup;
+typedef struct OpaqueFFTSetupD* FFTSetupD;
 typedef struct vDSP_DFT_SetupStruct* vDSP_DFT_Setup;
 
 typedef enum vDSP_DFT_Direction {
@@ -420,6 +421,10 @@ void vDSP_vtmerg(const float* __A, vDSP_Stride __IA, const float* __B, vDSP_Stri
 void vDSP_vtmergD(const double* __A, vDSP_Stride __IA, const double* __B, vDSP_Stride __IB, double* __C, vDSP_Stride __IC, vDSP_Length __N);
 void vDSP_mmov(const float* __A, float* __C, vDSP_Length __M, vDSP_Length __N, vDSP_Length __TA, vDSP_Length __TC);
 void vDSP_mmovD(const double* __A, double* __C, vDSP_Length __M, vDSP_Length __N, vDSP_Length __TA, vDSP_Length __TC);
+FFTSetupD vDSP_create_fftsetupD(vDSP_Length __Log2n, FFTRadix __Radix);
+void vDSP_destroy_fftsetupD(FFTSetupD __setup);
+void vDSP_fft_zipD(FFTSetupD __Setup, const DSPDoubleSplitComplex* __C, vDSP_Stride __IC, vDSP_Length __Log2N, FFTDirection __Direction);
+void vDSP_fft_zripD(FFTSetupD __Setup, const DSPDoubleSplitComplex* __C, vDSP_Stride __IC, vDSP_Length __Log2N, FFTDirection __Direction);
 
 /*  BEGIN vDSP legacy names (mirrors Apple's vecLib/vDSP_translate.h) */
 /*
@@ -481,6 +486,10 @@ void zidotpr(const DSPSplitComplex *__A, vDSP_Stride __IA, const DSPSplitComplex
 void zidotprD(const DSPDoubleSplitComplex *__A, vDSP_Stride __IA, const DSPDoubleSplitComplex *__B, vDSP_Stride __IB, const DSPDoubleSplitComplex *__C, vDSP_Length __N);
 void zrdotpr(const DSPSplitComplex *__A, vDSP_Stride __IA, const float *__B, vDSP_Stride __IB, const DSPSplitComplex *__C, vDSP_Length __N);
 void zrdotprD(const DSPDoubleSplitComplex *__A, vDSP_Stride __IA, const double *__B, vDSP_Stride __IB, const DSPDoubleSplitComplex *__C, vDSP_Length __N);
+FFTSetupD create_fftsetupD(vDSP_Length __Log2n, FFTRadix __Radix);
+void destroy_fftsetupD(FFTSetupD __setup);
+void fft_zipD(FFTSetupD __Setup, const DSPDoubleSplitComplex *__C, vDSP_Stride __IC, vDSP_Length __Log2N, FFTDirection __Direction);
+void fft_zripD(FFTSetupD __Setup, const DSPDoubleSplitComplex *__C, vDSP_Stride __IC, vDSP_Length __Log2N, FFTDirection __Direction);
 #endif /* __i386__ */
 /*  END vDSP legacy names */
 

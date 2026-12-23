@@ -315,12 +315,6 @@ void* vDSP_create_fftsetup(void)
 }
 */
 
-void* vDSP_create_fftsetupD(void)
-{
-    if (verbose) puts("STUB: vDSP_create_fftsetupD called");
-    return NULL;
-}
-
 /*
 void* vDSP_ctoz(void)
 {
@@ -352,12 +346,6 @@ void* vDSP_destroy_fftsetup(void)
     return NULL;
 }
 */
-
-void* vDSP_destroy_fftsetupD(void)
-{
-    if (verbose) puts("STUB: vDSP_destroy_fftsetupD called");
-    return NULL;
-}
 
 /*
 void* vDSP_dotpr(void)
@@ -563,12 +551,6 @@ void* vDSP_fft_zip(void)
 }
 */
 
-void* vDSP_fft_zipD(void)
-{
-    if (verbose) puts("STUB: vDSP_fft_zipD called");
-    return NULL;
-}
-
 void* vDSP_fft_zipt(void)
 {
     if (verbose) puts("STUB: vDSP_fft_zipt called");
@@ -612,12 +594,6 @@ void* vDSP_fft_zrip(void)
     return NULL;
 }
 */
-
-void* vDSP_fft_zripD(void)
-{
-    if (verbose) puts("STUB: vDSP_fft_zripD called");
-    return NULL;
-}
 
 void* vDSP_fft_zript(void)
 {
