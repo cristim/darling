@@ -26,5 +26,4 @@ add_framework(CoreBrightness
 		darlingstubs
 		objc
 		Foundation
-		CoreFoundation
 )
