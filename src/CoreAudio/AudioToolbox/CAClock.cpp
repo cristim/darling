@@ -20,12 +20,13 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 // Clocks (CoreAudioClock.h) with internal synchronization.
 //
 // A clock is a position on a timeline, in seconds, that advances with the host clock while the
-// clock runs. GUESS: that is also so for the audio device and output unit timebases, whether or
-// not the device runs. The clock does not follow a device's sample clock, so a stopped device or unit
-// does not stop it; the device only gives the sample rate for kCAClockTimeFormat_Samples.
+// clock runs. An output unit clock does so although the unit is not started. GUESS: the same holds
+// for the audio device timebase. The clock does not follow a device's sample clock, the device only
+// gives the sample rate for kCAClockTimeFormat_Samples.
 //
-// The documentation names error codes (kCAClock_...) without their values, so bad arguments are
-// answered with kAudio_ParamError and what is not supported with kAudio_UnimplementedError.
+// "Measured" in a QUIRK comment means: public calls on a hosted Mac with macOS 26.7.3, the default
+// output device of a virtual machine where a device is involved. tests/src/audiotoolbox_clock.c
+// checks the measured answers.
 
 #include <AudioToolbox/CoreAudioClock.h>
 #include <AudioToolbox/AudioUnit.h>
@@ -43,19 +44,25 @@ struct OpaqueCAClock
 {
 	std::mutex lock;
 
-	UInt32 timebase = kCAClockTimebase_HostTime; // GUESS: the initial timebase
+	// QUIRK: the initial values are macOS's (measured; audiotoolbox_clock.c): host time, position 0,
+	// play rate 1, SMPTE format 30 fps, offset 0, and a name that is not NULL.
+	UInt32 timebase = kCAClockTimebase_HostTime;
 	AudioDeviceID device = kAudioObjectUnknown;
 	AudioUnit unit = nullptr;
-	CFStringRef name = nullptr;
+	CFStringRef name = CFSTR(""); // GUESS: the text of the initial name
 
 	bool running = false;
-	CAClockSeconds position = 0;      // while running, the position at anchorHostTime
+	CAClockSeconds position = 0;      // where a stopped clock is
 	CAClockSeconds startPosition = 0; // where the running clock started
-	UInt64 anchorHostTime = 0;
+	// The position anchorPosition belongs to the host time anchorHostTime.
+	CAClockSeconds anchorPosition = 0;
+	// QUIRK: before its first start, macOS gives a clock a host time with the top bit set, near the
+	// time of its creation (measured; no test row, what it means is unknown).
+	UInt64 anchorHostTime = AudioGetCurrentHostTime() | (UInt64(1) << 63);
 	UInt64 startHostTime = 0;
 	Float64 rate = 1.0;
 
-	CAClockSMPTEFormat smpteFormat = kSMPTETimeType30; // GUESS: the initial format
+	CAClockSMPTEFormat smpteFormat = kSMPTETimeType30;
 	CAClockSeconds smpteOffset = 0;
 
 	std::vector<std::pair<CAClockListenerProc, void*>> listeners;
@@ -65,15 +72,39 @@ struct OpaqueCAClock
 	{
 		if (!running)
 			return position;
-		return position + AudioConvertHostTimeToNanos(hostTime - anchorHostTime) / 1e9 * rate;
+		return anchorPosition + AudioConvertHostTimeToNanos(hostTime - anchorHostTime) / 1e9 * rate;
+	}
+
+	// The host time of a position. The lock is held.
+	UInt64 hostTimeAt(CAClockSeconds seconds) const
+	{
+		// The limit keeps the conversion to an integer defined.
+		const Float64 nanos = std::fmax(-1e18, std::fmin(1e18, (seconds - anchorPosition) / rate * 1e9));
+		const UInt64 ticks = AudioConvertNanosToHostTime(UInt64(std::fabs(nanos)));
+		return nanos < 0 ? anchorHostTime - ticks : anchorHostTime + ticks;
 	}
 };
 
 namespace
 {
 
-// GUESS: a new clock has the default tempo map of the documentation, a constant 120 bpm.
+// QUIRK: a new clock has a tempo of 120 bpm, as documented and measured (audiotoolbox_clock.c).
 const Float64 kBeatsPerSecond = 2.0;
+
+// QUIRK: the codes macOS answers with (measured; audiotoolbox_clock.c). The documentation names
+// kCAClock_... errors without values, and which name has which code was not measured.
+const OSStatus kSetTimeWhileRunning = -66805;
+const OSStatus kBadPlayRate = -66806;
+const OSStatus kBadSMPTEFormat = -66809;
+const OSStatus kNoTimebaseSource = -66810;
+const OSStatus kBadTimebase = -66811;
+const OSStatus kBadSyncMode = -66813; // also for the sync source of a clock with internal sync
+const OSStatus kUnknownProperty = -66816;
+const OSStatus kNoSuchListener = -1;
+
+// The sample rate of the host timebase. QUIRK: its samples are nanoseconds of the timeline
+// (measured at play rate 1; audiotoolbox_clock.c).
+const Float64 kHostSampleRate = 1e9;
 
 // Calls the listeners on the calling thread. The lock is not held, so a listener may use the clock.
 void notify(CAClockRef clock, CAClockMessage message)
@@ -89,28 +120,25 @@ void notify(CAClockRef clock, CAClockMessage message)
 
 struct SMPTERate
 {
-	Float64 framesPerSecond; // on the timeline
-	UInt32 count;            // frame numbers in a second of timecode
-	UInt32 drop;             // frame numbers left out each minute, but not each tenth one (SMPTE 12M)
+	UInt32 count; // frames in a second
+	UInt32 drop;  // frame numbers left out each minute, but not each tenth one (SMPTE 12M)
 };
 
+// QUIRK: every format counts its whole nominal number of frames in a second, so 29.97 and 59.94 do
+// not run slower than 30 and 60, and formats 8 and up are refused (measured: the label of 3600 s;
+// audiotoolbox_clock.c).
 bool smpteRate(CAClockSMPTEFormat format, SMPTERate& rate)
 {
 	switch (format)
 	{
-		case kSMPTETimeType24: rate = { 24, 24, 0 }; return true;
-		case kSMPTETimeType25: rate = { 25, 25, 0 }; return true;
-		// GUESS: the drop formats that are not named 29.97 or 59.94 run at exactly 30 and 60.
-		case kSMPTETimeType30Drop: rate = { 30, 30, 2 }; return true;
-		case kSMPTETimeType30: rate = { 30, 30, 0 }; return true;
-		case kSMPTETimeType2997: rate = { 30000 / 1001.0, 30, 0 }; return true;
-		case kSMPTETimeType2997Drop: rate = { 30000 / 1001.0, 30, 2 }; return true;
-		case kSMPTETimeType60: rate = { 60, 60, 0 }; return true;
-		case kSMPTETimeType5994: rate = { 60000 / 1001.0, 60, 0 }; return true;
-		case kSMPTETimeType60Drop: rate = { 60, 60, 4 }; return true;
-		case kSMPTETimeType5994Drop: rate = { 60000 / 1001.0, 60, 4 }; return true;
-		case kSMPTETimeType50: rate = { 50, 50, 0 }; return true;
-		case kSMPTETimeType2398: rate = { 24000 / 1001.0, 24, 0 }; return true;
+		case kSMPTETimeType24: rate = { 24, 0 }; return true;
+		case kSMPTETimeType25: rate = { 25, 0 }; return true;
+		case kSMPTETimeType30Drop:
+		case kSMPTETimeType2997Drop: rate = { 30, 2 }; return true;
+		case kSMPTETimeType30:
+		case kSMPTETimeType2997: rate = { 30, 0 }; return true;
+		case kSMPTETimeType60:
+		case kSMPTETimeType5994: rate = { 60, 0 }; return true;
 		default: return false;
 	}
 }
@@ -124,7 +152,7 @@ bool toSMPTE(Float64 seconds, CAClockSMPTEFormat format, UInt16 divisor, SMPTETi
 
 	const UInt64 perFrame = divisor ? divisor : 1;
 	// The added fraction keeps a time on a frame boundary from rounding down into the frame before.
-	const UInt64 units = UInt64(seconds * rate.framesPerSecond * perFrame + 1e-6);
+	const UInt64 units = UInt64(seconds * rate.count * perFrame + 1e-6);
 	UInt64 frame = units / perFrame;
 	if (rate.drop)
 	{
@@ -159,13 +187,18 @@ bool fromSMPTE(const SMPTETime& time, CAClockSMPTEFormat format, Float64& second
 	const SInt64 frame = (minutes * 60 + time.mSeconds) * rate.count + time.mFrames
 		- SInt64(rate.drop) * (minutes - minutes / 10);
 	const Float64 part = time.mSubframeDivisor > 0 ? Float64(time.mSubframes) / time.mSubframeDivisor : 0;
-	seconds = (frame + part) / rate.framesPerSecond;
+	seconds = (frame + part) / rate.count;
 	return true;
 }
 
-// The sample rate of the device of the timebase, or 0 when there is none.
+// The sample rate of the timebase, or 0 when it has no device.
+// GUESS: a device gives its nominal rate. macOS's output unit samples were about 44100 times the
+// position, on a device whose nominal rate was not read.
 Float64 sampleRate(UInt32 timebase, AudioDeviceID device, AudioUnit unit)
 {
+	if (timebase == kCAClockTimebase_HostTime)
+		return kHostSampleRate;
+
 	UInt32 size = sizeof(device);
 	if (timebase == kCAClockTimebase_AudioOutputUnit
 		&& (!unit || AudioUnitGetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0,
@@ -176,7 +209,7 @@ Float64 sampleRate(UInt32 timebase, AudioDeviceID device, AudioUnit unit)
 		kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMaster };
 	Float64 rate = 0;
 	size = sizeof(rate);
-	if (timebase == kCAClockTimebase_HostTime || device == kAudioObjectUnknown
+	if (device == kAudioObjectUnknown
 		|| AudioObjectGetPropertyData(device, &address, 0, nullptr, &size, &rate) != noErr)
 		return 0;
 	return rate;
@@ -190,9 +223,12 @@ OSStatus getTime(CAClockRef clock, bool start, CAClockTimeFormat format, CAClock
 
 	std::unique_lock<std::mutex> guard(clock->lock);
 	const UInt64 now = AudioGetCurrentHostTime();
-	// A stopped clock starts where it is: GUESS that stopping keeps the position.
+	// QUIRK: a stopped clock starts where it is, and that position has a host and a sample time too
+	// (measured; audiotoolbox_clock.c).
 	const CAClockSeconds seconds = start && clock->running ? clock->startPosition : clock->positionAt(now);
-	const UInt64 hostTime = start ? clock->startHostTime : now;
+	UInt64 hostTime = start ? clock->startHostTime : now;
+	if (!clock->running)
+		hostTime = clock->hostTimeAt(clock->position);
 
 	CAClockTime time;
 	std::memset(&time, 0, sizeof(time));
@@ -207,16 +243,12 @@ OSStatus getTime(CAClockRef clock, bool start, CAClockTimeFormat format, CAClock
 			time.time.beats = seconds * kBeatsPerSecond;
 			break;
 		case kCAClockTimeFormat_HostTime:
-			// GUESS: a stopped clock has no start on the host clock yet.
-			if (start && !clock->running)
-				return kAudio_ParamError;
 			time.time.hostTime = hostTime;
 			break;
 		case kCAClockTimeFormat_Samples:
 		{
-			// The documentation calls these arbitrary sample numbers at the rate of the device.
-			if (start && !clock->running)
-				return kAudio_ParamError;
+			// QUIRK: the position times the sample rate, not a count that runs on while the clock is
+			// stopped (measured at play rate 1; audiotoolbox_clock.c).
 			const UInt32 timebase = clock->timebase;
 			const AudioDeviceID device = clock->device;
 			const AudioUnit unit = clock->unit;
@@ -225,14 +257,15 @@ OSStatus getTime(CAClockRef clock, bool start, CAClockTimeFormat format, CAClock
 			const Float64 rate = sampleRate(timebase, device, unit);
 			if (rate <= 0)
 				return kAudio_ParamError;
-			time.time.samples = AudioConvertHostTimeToNanos(hostTime) / 1e9 * rate;
+			time.time.samples = seconds * rate;
 			break;
 		}
 		case kCAClockTimeFormat_SMPTESeconds:
 			time.time.seconds = seconds + clock->smpteOffset;
 			break;
 		case kCAClockTimeFormat_SMPTETime:
-			// 80 subframes, the usual number.
+			// GUESS: macOS answered -66814 to every read in this format, always with a SMPTETime of
+			// zeroes. It is not known what it wants, so the time is given, with 80 subframes.
 			if (!toSMPTE(seconds + clock->smpteOffset, clock->smpteFormat, 80, time.time.smpte))
 				return kAudio_ParamError;
 			break;
@@ -272,7 +305,11 @@ OSStatus propertyError(CAClockPropertyID property)
 {
 	switch (property)
 	{
+		case kCAClockProperty_TimebaseSource:
+			return kNoTimebaseSource;
 		case kCAClockProperty_SyncSource:
+			return kBadSyncMode;
+		// QUIRK: macOS answers these five (measured; no test row), Darling does not have them.
 		case kCAClockProperty_MIDIClockDestinations:
 		case kCAClockProperty_MTCDestinations:
 		case kCAClockProperty_MTCFreewheelTime:
@@ -280,15 +317,17 @@ OSStatus propertyError(CAClockPropertyID property)
 		case kCAClockProperty_MeterTrack:
 			return kAudio_UnimplementedError;
 		default:
-			return kAudio_ParamError;
+			return kUnknownProperty;
 	}
 }
 
 } // namespace
 
-OSStatus CAClockNew(UInt32 inReservedFlags, CAClockRef* outCAClock)
+OSStatus CAClockNew(UInt32, CAClockRef* outCAClock)
 {
-	if (inReservedFlags != 0 || !outCAClock)
+	// QUIRK: macOS accepts flags although they are reserved, and answers -50 to a NULL result
+	// pointer (measured; audiotoolbox_clock.c).
+	if (!outCAClock)
 		return kAudio_ParamError;
 	*outCAClock = new (std::nothrow) OpaqueCAClock;
 	return *outCAClock ? noErr : kAudio_MemFullError;
@@ -349,6 +388,8 @@ OSStatus CAClockGetProperty(CAClockRef inCAClock, CAClockPropertyID inPropertyID
 			? static_cast<const void*>(&inCAClock->unit) : static_cast<const void*>(&inCAClock->device);
 
 	std::memcpy(outPropertyData, value, size);
+	// QUIRK: macOS left a size of 256 as it was for the properties of a fixed size (measured). The
+	// size written is given here, as documented.
 	*ioPropertyDataSize = size;
 	return noErr;
 }
@@ -363,6 +404,8 @@ OSStatus CAClockSetProperty(CAClockRef inCAClock, CAClockPropertyID inPropertyID
 	const UInt32 size = propertySize(inCAClock, inPropertyID);
 	if (!size)
 		return propertyError(inPropertyID);
+	// QUIRK: macOS took a sync mode with a size of 2 (measured). Reading past the caller's buffer
+	// is not copied, so a wrong size is refused.
 	if (inPropertyDataSize != size)
 		return kAudio_ParamError;
 
@@ -372,7 +415,7 @@ OSStatus CAClockSetProperty(CAClockRef inCAClock, CAClockPropertyID inPropertyID
 		std::memcpy(&timebase, inPropertyData, size);
 		if (timebase != kCAClockTimebase_HostTime && timebase != kCAClockTimebase_AudioDevice
 			&& timebase != kCAClockTimebase_AudioOutputUnit)
-			return kAudio_ParamError;
+			return kBadTimebase;
 		// A source belongs to the timebase it was set for.
 		inCAClock->timebase = timebase;
 		inCAClock->device = kAudioObjectUnknown;
@@ -389,10 +432,12 @@ OSStatus CAClockSetProperty(CAClockRef inCAClock, CAClockPropertyID inPropertyID
 	{
 		UInt32 mode;
 		std::memcpy(&mode, inPropertyData, size);
+		// QUIRK: macOS takes MIDI clock sync (measured; no test row). Darling cannot follow it, and
+		// says so instead of leaving the clock unsynchronized.
 		if (mode == kCAClockSyncMode_MIDIClockTransport || mode == kCAClockSyncMode_MTCTransport)
 			return kAudio_UnimplementedError;
 		if (mode != kCAClockSyncMode_Internal)
-			return kAudio_ParamError;
+			return kBadSyncMode;
 	}
 	else if (inPropertyID == kCAClockProperty_SMPTEFormat)
 	{
@@ -400,7 +445,7 @@ OSStatus CAClockSetProperty(CAClockRef inCAClock, CAClockPropertyID inPropertyID
 		std::memcpy(&format, inPropertyData, size);
 		SMPTERate rate;
 		if (!smpteRate(format, rate))
-			return kAudio_ParamError;
+			return kBadSMPTEFormat;
 		inCAClock->smpteFormat = format;
 	}
 	else if (inPropertyID == kCAClockProperty_SMPTEOffset)
@@ -433,10 +478,12 @@ OSStatus CAClockStart(CAClockRef inCAClock)
 
 	{
 		std::lock_guard<std::mutex> guard(inCAClock->lock);
-		if (inCAClock->running)
-			return noErr; // GUESS: starting a running clock changes nothing
+		// QUIRK: starting a running clock puts it back at its start position, with a new start host
+		// time and another message (measured on macOS 26.7.3; audiotoolbox_clock.c).
+		if (!inCAClock->running)
+			inCAClock->startPosition = inCAClock->position;
+		inCAClock->anchorPosition = inCAClock->startPosition;
 		inCAClock->anchorHostTime = inCAClock->startHostTime = AudioGetCurrentHostTime();
-		inCAClock->startPosition = inCAClock->position;
 		inCAClock->running = true;
 	}
 	notify(inCAClock, kCAClockMessage_Started);
@@ -452,7 +499,9 @@ OSStatus CAClockStop(CAClockRef inCAClock)
 		std::lock_guard<std::mutex> guard(inCAClock->lock);
 		if (!inCAClock->running)
 			return noErr;
-		inCAClock->position = inCAClock->positionAt(AudioGetCurrentHostTime());
+		const UInt64 now = AudioGetCurrentHostTime();
+		inCAClock->position = inCAClock->anchorPosition = inCAClock->positionAt(now);
+		inCAClock->anchorHostTime = now;
 		inCAClock->running = false;
 	}
 	notify(inCAClock, kCAClockMessage_Stopped);
@@ -486,8 +535,11 @@ OSStatus CAClockSetCurrentTime(CAClockRef inCAClock, const CAClockTime* inTime)
 		default:
 			return kAudio_ParamError;
 	}
-	// Documented: only a stopped clock takes a new time.
-	if (!std::isfinite(seconds) || inCAClock->running)
+	// Documented: only a stopped clock takes a new time. QUIRK: a negative one is taken too
+	// (measured; audiotoolbox_clock.c).
+	if (inCAClock->running)
+		return kSetTimeWhileRunning;
+	if (!std::isfinite(seconds))
 		return kAudio_ParamError;
 	inCAClock->position = seconds;
 	guard.unlock();
@@ -510,6 +562,7 @@ OSStatus CAClockAddListener(CAClockRef inCAClock, CAClockListenerProc inListener
 	if (!inCAClock || !inListenerProc)
 		return kAudio_ParamError;
 
+	// QUIRK: a listener added twice is called twice (measured; audiotoolbox_clock.c).
 	std::lock_guard<std::mutex> guard(inCAClock->lock);
 	try
 	{
@@ -538,11 +591,11 @@ OSStatus CAClockRemoveListener(CAClockRef inCAClock, CAClockListenerProc inListe
 			return noErr;
 		}
 	}
-	return kAudio_ParamError;
+	return kNoSuchListener;
 }
 
 // Arming lets an external transport start the clock. With internal synchronization only the
-// listeners learn of it. GUESS: it succeeds on such a clock.
+// listeners learn of it. QUIRK: it succeeds on such a clock (measured; audiotoolbox_clock.c).
 OSStatus CAClockArm(CAClockRef inCAClock)
 {
 	if (!inCAClock)
@@ -560,6 +613,7 @@ OSStatus CAClockDisarm(CAClockRef inCAClock)
 }
 
 // The messages would drive a clock that follows MIDI clock or MTC, which is not supported.
+// QUIRK: macOS answers noErr after MIDI clock sync is set (measured; no test row).
 OSStatus CAClockParseMIDI(CAClockRef inCAClock, const MIDIPacketList* inMIDIPacketList)
 {
 	if (!inCAClock || !inMIDIPacketList)
@@ -569,15 +623,20 @@ OSStatus CAClockParseMIDI(CAClockRef inCAClock, const MIDIPacketList* inMIDIPack
 
 OSStatus CAClockSetPlayRate(CAClockRef inCAClock, Float64 inPlayRate)
 {
-	// GUESS: the rate must be above zero.
-	if (!inCAClock || !(inPlayRate > 0) || !std::isfinite(inPlayRate))
+	if (!inCAClock)
 		return kAudio_ParamError;
+	// QUIRK: 0 and negative rates are refused (measured; audiotoolbox_clock.c).
+	if (!(inPlayRate > 0) || !std::isfinite(inPlayRate))
+		return kBadPlayRate;
 
 	std::lock_guard<std::mutex> guard(inCAClock->lock);
 	// The new rate applies from here on.
-	const UInt64 now = AudioGetCurrentHostTime();
-	inCAClock->position = inCAClock->positionAt(now);
-	inCAClock->anchorHostTime = now;
+	if (inCAClock->running)
+	{
+		const UInt64 now = AudioGetCurrentHostTime();
+		inCAClock->anchorPosition = inCAClock->positionAt(now);
+		inCAClock->anchorHostTime = now;
+	}
 	inCAClock->rate = inPlayRate;
 	return noErr;
 }
@@ -597,7 +656,7 @@ OSStatus CAClockGetCurrentTempo(CAClockRef inCAClock, CAClockTempo* outTempo, CA
 	if (!inCAClock || !outTempo)
 		return kAudio_ParamError;
 
-	// The tempo of the timeline, without the play rate, as documented. GUESS: it last changed at beat 0.
+	// The tempo of the timeline, without the play rate, as documented. It last changed at beat 0.
 	*outTempo = kBeatsPerSecond * 60;
 	if (outTimestamp)
 	{
