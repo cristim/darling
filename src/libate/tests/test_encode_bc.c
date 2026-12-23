@@ -618,7 +618,7 @@ static void test_threshold(void)
 		at_block_format_t b = formats[f];
 		size_t len = block_size(b);
 		struct at_encoder e = make(RGBA8, OPAQUE, b, OPAQUE);
-		double error[B * B], mean = 0;
+		double error[B * B], slow[B * B], mean = 0;
 
 		float loose = compress(&e, image, N, N, cheap, 1.0f, 0);
 		float tight = compress(&e, image, N, N, best, 0, 0);
@@ -633,11 +633,21 @@ static void test_threshold(void)
 			error[i] = mse_of(image, decoded, N, i % B * 4, i / B * 4, 4, 4, b, OPAQUE);
 			mean += error[i] / (B * B);
 		}
+		decompress(b, OPAQUE, best, N, N, at_texel_format_rgba16_unorm, decoded, 0);
+		for (int i = 0; i < B * B; i++)
+			slow[i] = mse_of(image, decoded, N, i % B * 4, i / B * 4, 4, 4, b, OPAQUE);
+
+		/* a missed threshold never trades the fast block for a worse one */
+		compress(&e, image, N, N, mixed, 1e-30f, 0);
+		decompress(b, OPAQUE, mixed, N, N, at_texel_format_rgba16_unorm, decoded, 0);
+		for (int i = 0; i < B * B; i++)
+			CHECK(mse_of(image, decoded, N, i % B * 4, i / B * 4, 4, 4, b, OPAQUE) <= error[i]);
+
 		float limit = (float)mean;
 		compress(&e, image, N, N, mixed, limit, 0);
 		int kept = 0, replaced = 0;
 		for (int i = 0; i < B * B; i++) {
-			const uint8_t *want = error[i] <= limit ? cheap : best;
+			const uint8_t *want = error[i] <= limit || error[i] < slow[i] ? cheap : best;
 			CHECK(memcmp(mixed + i * len, want + i * len, len) == 0);
 			kept += error[i] <= limit && memcmp(cheap + i * len, best + i * len, len) != 0;
 			replaced += error[i] > limit && memcmp(cheap + i * len, best + i * len, len) != 0;

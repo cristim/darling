@@ -150,8 +150,14 @@ float ate_encode_blocks(const struct ate_config *cfg, const at_texel_region_t *s
 					continue;
 				double sum = block_error(blk, cfg->block, srgb, ref, w, h, channels);
 				if (cheap && !(sum / (w * h * channels) <= error_threshold)) {
-					ate_encode_bc_vendor(cfg->block, px, true, equal, blk);
-					sum = block_error(blk, cfg->block, srgb, ref, w, h, channels);
+					/* the best level may minimise another measure (BC7 perceptual) */
+					uint8_t slow[16];
+					ate_encode_bc_vendor(cfg->block, px, true, equal, slow);
+					double slow_sum = block_error(slow, cfg->block, srgb, ref, w, h, channels);
+					if (slow_sum <= sum) {
+						memcpy(blk, slow, b->bytes);
+						sum = slow_sum;
+					}
 				}
 				total += sum;
 			}
