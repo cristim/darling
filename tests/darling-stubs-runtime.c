@@ -22,12 +22,13 @@ DARLING_STUB_FUNCTION(stub_args, "_darling_test_args", "iiiiiiii")
 
 #define LOG_DIR_AWAY DARLING_STUBS_ROOT "/private/var/log/darling-stubs.away"
 #define ERR_FILE "darling-stubs-runtime.err"
+#define OWN_FILE "darling-stubs-runtime.own"
 
 // The log is named after the process, so it is named after this binary.
 static char log_path[512], log_text[1 << 20];
 static int failures;
 
-// The size at which a non-final line stops being written: LOG_CAP - LOG_RESERVE (stubs.c:27-28, 118).
+// The size at which a non-final line stops being written: LOG_CAP - LOG_RESERVE (see emit in stubs.c).
 #define CAP_LIMIT (256 * 1024 - 8 * 1024)
 
 static void check(int ok, const char *what)
@@ -126,6 +127,15 @@ static void child(const char *scenario)
 		close(2);
 		darling_stub_objc_hit("DarlingTestClass", "doIt:with:", &names, 0);
 		if (errno != 77) _exit(4);
+	} else if (!strcmp(scenario, "reuse")) {
+		// a program that closes all descriptors and opens its own file gets the log's old number back
+		struct stat sb;
+		stub_a(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+		for (int fd = 3; fd < 256; fd++) close(fd);
+		int own = open(OWN_FILE, O_CREAT | O_TRUNC | O_RDWR, 0600);
+		for (int fd = own; fd >= 0 && fd < 32; fd = dup(own)) ;
+		stub_a(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+		if (own < 0 || fstat(own, &sb) != 0 || sb.st_size != 0) _exit(5);
 	} else if (!strcmp(scenario, "objc")) {
 		for (int i = 0; i < 6; i++) darling_stub_objc_hit("DarlingTestClass", "doIt:with:", &names, i >= 4);
 	} else if (!strcmp(scenario, "cap") || !strcmp(scenario, "full")) {
@@ -137,7 +147,7 @@ static void child(const char *scenario)
 	} else if (!strcmp(scenario, "pad")) {
 		// Long ObjC lines come close to the limit, short ones leave a gap between a long line less one short line and
 		// a long line, and a last long line crosses it. The gap then exceeds the cap note (45 B plus the pid digits) and
-		// stays under 511, so the note is padded to the limit (stubs.c:123-127) on any host, not left short of it.
+		// stays under 511, so the note is padded to the limit (see emit in stubs.c) on any host, not left short of it.
 		int k = 0;
 		long size = 0, prev = 0, line, gap;
 		char pid[16];
@@ -214,6 +224,10 @@ int main(int argc, char **argv)
 
 	n = run(argv[0], "pad", "1", 0);
 	check(n == CAP_LIMIT && count(log_text, "cap reached") == 1, "a cap note over a wide gap is padded to exactly the limit");
+
+	run(argv[0], "reuse", "1", 0);
+	unlink(OWN_FILE);
+	check(count(log_text, "call label=_darling_test_a") == 1, "a reused log descriptor stops the log and leaves the program's file alone");
 
 	run(argv[0], "fork", "1", 0);
 	{
