@@ -660,32 +660,28 @@ void* zconvD(void)
 	return NULL;
 }
 
-/*  vDSP_zdotpr - the vDSP_zdotpr is still a stub.  Stub, like its counterpart; forward to it once implemented. */
-void* zdotpr(void)
+/**  32-bit-era name of vDSP_zdotpr(). */
+void zdotpr(const DSPSplitComplex *__A, vDSP_Stride __IA, const DSPSplitComplex *__B, vDSP_Stride __IB, const DSPSplitComplex *__C, vDSP_Length __N)
 {
-	if (verbose) puts("STUB: zdotpr called");
-	return NULL;
+	vDSP_zdotpr(__A, __IA, __B, __IB, __C, __N);
 }
 
-/*  vDSP_zdotprD - the vDSP_zdotprD is still a stub.  Stub, like its counterpart; forward to it once implemented. */
-void* zdotprD(void)
+/**  32-bit-era name of vDSP_zdotprD(). */
+void zdotprD(const DSPDoubleSplitComplex *__A, vDSP_Stride __IA, const DSPDoubleSplitComplex *__B, vDSP_Stride __IB, const DSPDoubleSplitComplex *__C, vDSP_Length __N)
 {
-	if (verbose) puts("STUB: zdotprD called");
-	return NULL;
+	vDSP_zdotprD(__A, __IA, __B, __IB, __C, __N);
 }
 
-/*  vDSP_zidotpr - the vDSP_zidotpr is still a stub.  Stub, like its counterpart; forward to it once implemented. */
-void* zidotpr(void)
+/**  32-bit-era name of vDSP_zidotpr(). */
+void zidotpr(const DSPSplitComplex *__A, vDSP_Stride __IA, const DSPSplitComplex *__B, vDSP_Stride __IB, const DSPSplitComplex *__C, vDSP_Length __N)
 {
-	if (verbose) puts("STUB: zidotpr called");
-	return NULL;
+	vDSP_zidotpr(__A, __IA, __B, __IB, __C, __N);
 }
 
-/*  vDSP_zidotprD - the vDSP_zidotprD is still a stub.  Stub, like its counterpart; forward to it once implemented. */
-void* zidotprD(void)
+/**  32-bit-era name of vDSP_zidotprD(). */
+void zidotprD(const DSPDoubleSplitComplex *__A, vDSP_Stride __IA, const DSPDoubleSplitComplex *__B, vDSP_Stride __IB, const DSPDoubleSplitComplex *__C, vDSP_Length __N)
 {
-	if (verbose) puts("STUB: zidotprD called");
-	return NULL;
+	vDSP_zidotprD(__A, __IA, __B, __IB, __C, __N);
 }
 
 /*  vDSP_zmma - the vDSP_zmma is still a stub.  Stub, like its counterpart; forward to it once implemented. */
@@ -744,18 +740,16 @@ void* zmsmD(void)
 	return NULL;
 }
 
-/*  vDSP_zrdotpr - the vDSP_zrdotpr is still a stub.  Stub, like its counterpart; forward to it once implemented. */
-void* zrdotpr(void)
+/**  32-bit-era name of vDSP_zrdotpr(). */
+void zrdotpr(const DSPSplitComplex *__A, vDSP_Stride __IA, const float *__B, vDSP_Stride __IB, const DSPSplitComplex *__C, vDSP_Length __N)
 {
-	if (verbose) puts("STUB: zrdotpr called");
-	return NULL;
+	vDSP_zrdotpr(__A, __IA, __B, __IB, __C, __N);
 }
 
-/*  vDSP_zrdotprD - the vDSP_zrdotprD is still a stub.  Stub, like its counterpart; forward to it once implemented. */
-void* zrdotprD(void)
+/**  32-bit-era name of vDSP_zrdotprD(). */
+void zrdotprD(const DSPDoubleSplitComplex *__A, vDSP_Stride __IA, const double *__B, vDSP_Stride __IB, const DSPDoubleSplitComplex *__C, vDSP_Length __N)
 {
-	if (verbose) puts("STUB: zrdotprD called");
-	return NULL;
+	vDSP_zrdotprD(__A, __IA, __B, __IB, __C, __N);
 }
 
 /**  32-bit-era name of vDSP_zrvadd(). */
@@ -818,18 +812,16 @@ void zvaddD(const DSPDoubleSplitComplex *__A, vDSP_Stride __IA, const DSPDoubleS
 	vDSP_zvaddD(__A, __IA, __B, __IB, __C, __IC, __N);
 }
 
-/*  vDSP_zvcma - the vDSP_zvcma is still a stub.  Stub, like its counterpart; forward to it once implemented. */
-void* zvcma(void)
+/**  32-bit-era name of vDSP_zvcma(). */
+void zvcma(const DSPSplitComplex *__A, vDSP_Stride __IA, const DSPSplitComplex *__B, vDSP_Stride __IB, const DSPSplitComplex *__C, vDSP_Stride __IC, const DSPSplitComplex *__D, vDSP_Stride __ID, vDSP_Length __N)
 {
-	if (verbose) puts("STUB: zvcma called");
-	return NULL;
+	vDSP_zvcma(__A, __IA, __B, __IB, __C, __IC, __D, __ID, __N);
 }
 
-/*  vDSP_zvcmaD - the vDSP_zvcmaD is still a stub.  Stub, like its counterpart; forward to it once implemented. */
-void* zvcmaD(void)
+/**  32-bit-era name of vDSP_zvcmaD(). */
+void zvcmaD(const DSPDoubleSplitComplex *__A, vDSP_Stride __IA, const DSPDoubleSplitComplex *__B, vDSP_Stride __IB, const DSPDoubleSplitComplex *__C, vDSP_Stride __IC, const DSPDoubleSplitComplex *__D, vDSP_Stride __ID, vDSP_Length __N)
 {
-	if (verbose) puts("STUB: zvcmaD called");
-	return NULL;
+	vDSP_zvcmaD(__A, __IA, __B, __IB, __C, __IC, __D, __ID, __N);
 }
 
 /**  32-bit-era name of vDSP_zvmul(); see Apple's vecLib/vDSP_translate.h. */

@@ -258,6 +258,24 @@ void vDSP_zvneg(const DSPSplitComplex* __A, vDSP_Stride __IA, const DSPSplitComp
 void vDSP_zvnegD(const DSPDoubleSplitComplex* __A, vDSP_Stride __IA, const DSPDoubleSplitComplex* __C, vDSP_Stride __IC, vDSP_Length __N);
 void vDSP_zvfill(const DSPSplitComplex* __A, const DSPSplitComplex* __C, vDSP_Stride __IC, vDSP_Length __N);
 void vDSP_zvfillD(const DSPDoubleSplitComplex* __A, const DSPDoubleSplitComplex* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_zvma(const DSPSplitComplex* __A, vDSP_Stride __IA, const DSPSplitComplex* __B, vDSP_Stride __IB, const DSPSplitComplex* __C, vDSP_Stride __IC, const DSPSplitComplex* __D, vDSP_Stride __ID, vDSP_Length __N);
+void vDSP_zvmaD(const DSPDoubleSplitComplex* __A, vDSP_Stride __IA, const DSPDoubleSplitComplex* __B, vDSP_Stride __IB, const DSPDoubleSplitComplex* __C, vDSP_Stride __IC, const DSPDoubleSplitComplex* __D, vDSP_Stride __ID, vDSP_Length __N);
+void vDSP_zvcma(const DSPSplitComplex* __A, vDSP_Stride __IA, const DSPSplitComplex* __B, vDSP_Stride __IB, const DSPSplitComplex* __C, vDSP_Stride __IC, const DSPSplitComplex* __D, vDSP_Stride __ID, vDSP_Length __N);
+void vDSP_zvcmaD(const DSPDoubleSplitComplex* __A, vDSP_Stride __IA, const DSPDoubleSplitComplex* __B, vDSP_Stride __IB, const DSPDoubleSplitComplex* __C, vDSP_Stride __IC, const DSPDoubleSplitComplex* __D, vDSP_Stride __ID, vDSP_Length __N);
+void vDSP_zvmmaa(const DSPSplitComplex* __A, vDSP_Stride __IA, const DSPSplitComplex* __B, vDSP_Stride __IB, const DSPSplitComplex* __C, vDSP_Stride __IC, const DSPSplitComplex* __D, vDSP_Stride __ID, const DSPSplitComplex* __E, vDSP_Stride __IE, const DSPSplitComplex* __F, vDSP_Stride __IF, vDSP_Length __N);
+void vDSP_zvmmaaD(const DSPDoubleSplitComplex* __A, vDSP_Stride __IA, const DSPDoubleSplitComplex* __B, vDSP_Stride __IB, const DSPDoubleSplitComplex* __C, vDSP_Stride __IC, const DSPDoubleSplitComplex* __D, vDSP_Stride __ID, const DSPDoubleSplitComplex* __E, vDSP_Stride __IE, const DSPDoubleSplitComplex* __F, vDSP_Stride __IF, vDSP_Length __N);
+void vDSP_zvzsml(const DSPSplitComplex* __A, vDSP_Stride __IA, const DSPSplitComplex* __B, const DSPSplitComplex* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_zvzsmlD(const DSPDoubleSplitComplex* __A, vDSP_Stride __IA, const DSPDoubleSplitComplex* __B, const DSPDoubleSplitComplex* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_zvsma(const DSPSplitComplex* __A, vDSP_Stride __IA, const DSPSplitComplex* __B, const DSPSplitComplex* __C, vDSP_Stride __IC, const DSPSplitComplex* __D, vDSP_Stride __ID, vDSP_Length __N);
+void vDSP_zvsmaD(const DSPDoubleSplitComplex* __A, vDSP_Stride __IA, const DSPDoubleSplitComplex* __B, const DSPDoubleSplitComplex* __C, vDSP_Stride __IC, const DSPDoubleSplitComplex* __D, vDSP_Stride __ID, vDSP_Length __N);
+void vDSP_zvmgsa(const DSPSplitComplex* __A, vDSP_Stride __IA, const float* __B, vDSP_Stride __IB, float* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_zvmgsaD(const DSPDoubleSplitComplex* __A, vDSP_Stride __IA, const double* __B, vDSP_Stride __IB, double* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_zdotpr(const DSPSplitComplex* __A, vDSP_Stride __IA, const DSPSplitComplex* __B, vDSP_Stride __IB, const DSPSplitComplex* __C, vDSP_Length __N);
+void vDSP_zdotprD(const DSPDoubleSplitComplex* __A, vDSP_Stride __IA, const DSPDoubleSplitComplex* __B, vDSP_Stride __IB, const DSPDoubleSplitComplex* __C, vDSP_Length __N);
+void vDSP_zidotpr(const DSPSplitComplex* __A, vDSP_Stride __IA, const DSPSplitComplex* __B, vDSP_Stride __IB, const DSPSplitComplex* __C, vDSP_Length __N);
+void vDSP_zidotprD(const DSPDoubleSplitComplex* __A, vDSP_Stride __IA, const DSPDoubleSplitComplex* __B, vDSP_Stride __IB, const DSPDoubleSplitComplex* __C, vDSP_Length __N);
+void vDSP_zrdotpr(const DSPSplitComplex* __A, vDSP_Stride __IA, const float* __B, vDSP_Stride __IB, const DSPSplitComplex* __C, vDSP_Length __N);
+void vDSP_zrdotprD(const DSPDoubleSplitComplex* __A, vDSP_Stride __IA, const double* __B, vDSP_Stride __IB, const DSPDoubleSplitComplex* __C, vDSP_Length __N);
 
 /*  BEGIN vDSP legacy names (mirrors Apple's vecLib/vDSP_translate.h) */
 /*
@@ -309,6 +327,14 @@ void zrvsub(const DSPSplitComplex *__A, vDSP_Stride __IA, const float *__B, vDSP
 void zrvsubD(const DSPDoubleSplitComplex *__A, vDSP_Stride __IA, const double *__B, vDSP_Stride __IB, const DSPDoubleSplitComplex *__C, vDSP_Stride __IC, vDSP_Length __N);
 void zrvmul(const DSPSplitComplex *__A, vDSP_Stride __IA, const float *__B, vDSP_Stride __IB, const DSPSplitComplex *__C, vDSP_Stride __IC, vDSP_Length __N);
 void zrvmulD(const DSPDoubleSplitComplex *__A, vDSP_Stride __IA, const double *__B, vDSP_Stride __IB, const DSPDoubleSplitComplex *__C, vDSP_Stride __IC, vDSP_Length __N);
+void zvcma(const DSPSplitComplex *__A, vDSP_Stride __IA, const DSPSplitComplex *__B, vDSP_Stride __IB, const DSPSplitComplex *__C, vDSP_Stride __IC, const DSPSplitComplex *__D, vDSP_Stride __ID, vDSP_Length __N);
+void zvcmaD(const DSPDoubleSplitComplex *__A, vDSP_Stride __IA, const DSPDoubleSplitComplex *__B, vDSP_Stride __IB, const DSPDoubleSplitComplex *__C, vDSP_Stride __IC, const DSPDoubleSplitComplex *__D, vDSP_Stride __ID, vDSP_Length __N);
+void zdotpr(const DSPSplitComplex *__A, vDSP_Stride __IA, const DSPSplitComplex *__B, vDSP_Stride __IB, const DSPSplitComplex *__C, vDSP_Length __N);
+void zdotprD(const DSPDoubleSplitComplex *__A, vDSP_Stride __IA, const DSPDoubleSplitComplex *__B, vDSP_Stride __IB, const DSPDoubleSplitComplex *__C, vDSP_Length __N);
+void zidotpr(const DSPSplitComplex *__A, vDSP_Stride __IA, const DSPSplitComplex *__B, vDSP_Stride __IB, const DSPSplitComplex *__C, vDSP_Length __N);
+void zidotprD(const DSPDoubleSplitComplex *__A, vDSP_Stride __IA, const DSPDoubleSplitComplex *__B, vDSP_Stride __IB, const DSPDoubleSplitComplex *__C, vDSP_Length __N);
+void zrdotpr(const DSPSplitComplex *__A, vDSP_Stride __IA, const float *__B, vDSP_Stride __IB, const DSPSplitComplex *__C, vDSP_Length __N);
+void zrdotprD(const DSPDoubleSplitComplex *__A, vDSP_Stride __IA, const double *__B, vDSP_Stride __IB, const DSPDoubleSplitComplex *__C, vDSP_Length __N);
 #endif /* __i386__ */
 /*  END vDSP legacy names */
 

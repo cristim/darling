@@ -133,3 +133,133 @@ void NAME(const SPLIT* __A, const SPLIT* __C, vDSP_Stride __IC, vDSP_Length __N)
 
 VDSP_ZVFILL(vDSP_zvfill, DSPSplitComplex, float)
 VDSP_ZVFILL(vDSP_zvfillD, DSPDoubleSplitComplex, double)
+
+// GUESS for the multiply-add routines and dot products below: every product and sum is rounded on its own, in the
+// order written (FP_CONTRACT is off above). The pages give formulas only, so macOS may fuse or reorder them.
+
+// D = A * B + C. RE and IM give the parts of the product from ar, ai, br and bi.
+#define VDSP_ZVMA(NAME, SPLIT, T, RE, IM) \
+void NAME(const SPLIT* __A, vDSP_Stride __IA, const SPLIT* __B, vDSP_Stride __IB, const SPLIT* __C, vDSP_Stride __IC, const SPLIT* __D, vDSP_Stride __ID, vDSP_Length __N) \
+{ \
+	for (vDSP_Length n = 0; n < __N; n++) \
+	{ \
+		const T ar = __A->realp[(long) n * __IA], ai = __A->imagp[(long) n * __IA]; \
+		const T br = __B->realp[(long) n * __IB], bi = __B->imagp[(long) n * __IB]; \
+		const T cr = __C->realp[(long) n * __IC], ci = __C->imagp[(long) n * __IC]; \
+		__D->realp[(long) n * __ID] = (RE) + cr; \
+		__D->imagp[(long) n * __ID] = (IM) + ci; \
+	} \
+}
+
+VDSP_ZVMA(vDSP_zvma, DSPSplitComplex, float, ar * br - ai * bi, ar * bi + ai * br)
+VDSP_ZVMA(vDSP_zvmaD, DSPDoubleSplitComplex, double, ar * br - ai * bi, ar * bi + ai * br)
+VDSP_ZVMA(vDSP_zvcma, DSPSplitComplex, float, ar * br + ai * bi, ar * bi - ai * br)
+VDSP_ZVMA(vDSP_zvcmaD, DSPDoubleSplitComplex, double, ar * br + ai * bi, ar * bi - ai * br)
+
+// F = A * B + C * D + E.
+#define VDSP_ZVMMAA(NAME, SPLIT, T) \
+void NAME(const SPLIT* __A, vDSP_Stride __IA, const SPLIT* __B, vDSP_Stride __IB, const SPLIT* __C, vDSP_Stride __IC, const SPLIT* __D, vDSP_Stride __ID, const SPLIT* __E, vDSP_Stride __IE, const SPLIT* __F, vDSP_Stride __IF, vDSP_Length __N) \
+{ \
+	for (vDSP_Length n = 0; n < __N; n++) \
+	{ \
+		const T ar = __A->realp[(long) n * __IA], ai = __A->imagp[(long) n * __IA]; \
+		const T br = __B->realp[(long) n * __IB], bi = __B->imagp[(long) n * __IB]; \
+		const T cr = __C->realp[(long) n * __IC], ci = __C->imagp[(long) n * __IC]; \
+		const T dr = __D->realp[(long) n * __ID], di = __D->imagp[(long) n * __ID]; \
+		const T er = __E->realp[(long) n * __IE], ei = __E->imagp[(long) n * __IE]; \
+		__F->realp[(long) n * __IF] = (ar * br - ai * bi) + (cr * dr - ci * di) + er; \
+		__F->imagp[(long) n * __IF] = (ar * bi + ai * br) + (cr * di + ci * dr) + ei; \
+	} \
+}
+
+VDSP_ZVMMAA(vDSP_zvmmaa, DSPSplitComplex, float)
+VDSP_ZVMMAA(vDSP_zvmmaaD, DSPDoubleSplitComplex, double)
+
+// C = A * B, with a complex scalar B.
+#define VDSP_ZVZSML(NAME, SPLIT, T) \
+void NAME(const SPLIT* __A, vDSP_Stride __IA, const SPLIT* __B, const SPLIT* __C, vDSP_Stride __IC, vDSP_Length __N) \
+{ \
+	if (__N == 0) \
+		return; \
+	const T br = __B->realp[0], bi = __B->imagp[0]; \
+	for (vDSP_Length n = 0; n < __N; n++) \
+	{ \
+		const T ar = __A->realp[(long) n * __IA], ai = __A->imagp[(long) n * __IA]; \
+		__C->realp[(long) n * __IC] = ar * br - ai * bi; \
+		__C->imagp[(long) n * __IC] = ar * bi + ai * br; \
+	} \
+}
+
+VDSP_ZVZSML(vDSP_zvzsml, DSPSplitComplex, float)
+VDSP_ZVZSML(vDSP_zvzsmlD, DSPDoubleSplitComplex, double)
+
+// D = A * B + C, with a complex scalar B.
+#define VDSP_ZVSMA(NAME, SPLIT, T) \
+void NAME(const SPLIT* __A, vDSP_Stride __IA, const SPLIT* __B, const SPLIT* __C, vDSP_Stride __IC, const SPLIT* __D, vDSP_Stride __ID, vDSP_Length __N) \
+{ \
+	if (__N == 0) \
+		return; \
+	const T br = __B->realp[0], bi = __B->imagp[0]; \
+	for (vDSP_Length n = 0; n < __N; n++) \
+	{ \
+		const T ar = __A->realp[(long) n * __IA], ai = __A->imagp[(long) n * __IA]; \
+		const T cr = __C->realp[(long) n * __IC], ci = __C->imagp[(long) n * __IC]; \
+		__D->realp[(long) n * __ID] = (ar * br - ai * bi) + cr; \
+		__D->imagp[(long) n * __ID] = (ar * bi + ai * br) + ci; \
+	} \
+}
+
+VDSP_ZVSMA(vDSP_zvsma, DSPSplitComplex, float)
+VDSP_ZVSMA(vDSP_zvsmaD, DSPDoubleSplitComplex, double)
+
+// C = |A| squared + B, with real B and C.
+#define VDSP_ZVMGSA(NAME, SPLIT, T) \
+void NAME(const SPLIT* __A, vDSP_Stride __IA, const T* __B, vDSP_Stride __IB, T* __C, vDSP_Stride __IC, vDSP_Length __N) \
+{ \
+	for (vDSP_Length n = 0; n < __N; n++) \
+	{ \
+		const T re = __A->realp[(long) n * __IA], im = __A->imagp[(long) n * __IA]; \
+		__C[(long) n * __IC] = re * re + im * im + __B[(long) n * __IB]; \
+	} \
+}
+
+VDSP_ZVMGSA(vDSP_zvmgsa, DSPSplitComplex, float)
+VDSP_ZVMGSA(vDSP_zvmgsaD, DSPDoubleSplitComplex, double)
+
+// Dot products write one complex element. Each sum starts at +0, so __N equal to 0 gives zero.
+#define VDSP_ZDOTPR(NAME, SPLIT, T, RE, IM) \
+void NAME(const SPLIT* __A, vDSP_Stride __IA, const SPLIT* __B, vDSP_Stride __IB, const SPLIT* __C, vDSP_Length __N) \
+{ \
+	T re = 0, im = 0; \
+	for (vDSP_Length n = 0; n < __N; n++) \
+	{ \
+		const T ar = __A->realp[(long) n * __IA], ai = __A->imagp[(long) n * __IA]; \
+		const T br = __B->realp[(long) n * __IB], bi = __B->imagp[(long) n * __IB]; \
+		re += (RE); \
+		im += (IM); \
+	} \
+	__C->realp[0] = re; \
+	__C->imagp[0] = im; \
+}
+
+VDSP_ZDOTPR(vDSP_zdotpr, DSPSplitComplex, float, ar * br - ai * bi, ar * bi + ai * br)
+VDSP_ZDOTPR(vDSP_zdotprD, DSPDoubleSplitComplex, double, ar * br - ai * bi, ar * bi + ai * br)
+VDSP_ZDOTPR(vDSP_zidotpr, DSPSplitComplex, float, ar * br + ai * bi, ar * bi - ai * br)
+VDSP_ZDOTPR(vDSP_zidotprD, DSPDoubleSplitComplex, double, ar * br + ai * bi, ar * bi - ai * br)
+
+#define VDSP_ZRDOTPR(NAME, SPLIT, T) \
+void NAME(const SPLIT* __A, vDSP_Stride __IA, const T* __B, vDSP_Stride __IB, const SPLIT* __C, vDSP_Length __N) \
+{ \
+	T re = 0, im = 0; \
+	for (vDSP_Length n = 0; n < __N; n++) \
+	{ \
+		const T b = __B[(long) n * __IB]; \
+		re += __A->realp[(long) n * __IA] * b; \
+		im += __A->imagp[(long) n * __IA] * b; \
+	} \
+	__C->realp[0] = re; \
+	__C->imagp[0] = im; \
+}
+
+VDSP_ZRDOTPR(vDSP_zrdotpr, DSPSplitComplex, float)
+VDSP_ZRDOTPR(vDSP_zrdotprD, DSPDoubleSplitComplex, double)
