@@ -519,7 +519,51 @@ def main():
     check_values()
     check_arch()
     check_nested()
+    check_folders()
     print("PASS")
+
+
+def check_folders():
+    """Public frameworks and the /usr/lib/swift and /usr/lib/usd dylibs."""
+    default = "/System/Library/PrivateFrameworks/Synth.framework/Versions/A/Synth"
+    public = "/System/Library/Frameworks/Synth.framework/Versions/A/Synth"
+    j = tbd_ingest(text=TBD.replace(default, public))
+    assert (j["kind"], j["out_dir"]) == ("framework", "src/frameworks/Synth"), j
+    assert j["register"] == {"file": "src/frameworks/CMakeLists.txt", "line": "darling_add_unit(fw-Synth Synth)"}, j
+    cmake = emit.generate(j)["src/frameworks/Synth/CMakeLists.txt"]
+    assert "add_framework(Synth\n\tCURRENT_VERSION\n\tVERSION" in cmake and "PRIVATE" not in cmake, cmake
+    assert 'dlopen("%s"' % public in emit.presence_source(j)
+    j = tbd_ingest()
+    assert j["register"]["file"] == "src/private-frameworks/CMakeLists.txt", j
+    assert j["register"]["line"] == "darling_add_unit(pfw-Synth Synth)", j
+    assert "\tCURRENT_VERSION\n\tPRIVATE\n\tVERSION" in emit.generate(j)["src/private-frameworks/Synth/CMakeLists.txt"]
+
+    for folder in ("swift", "usd"):
+        install = "/usr/lib/%s/libSynth.dylib" % folder
+        j = tbd_ingest(text=TBD.replace(default, install))
+        assert (j["kind"], j["out_dir"]) == ("dylib", "src/libSynth"), j
+        assert j["register"]["line"] == "darling_add_unit(libSynth libSynth)", j
+        cmake = emit.generate(j)["src/libSynth/CMakeLists.txt"]
+        assert "install(TARGETS Synth DESTINATION libexec/darling/usr/lib/%s)\n" % folder in cmake, cmake
+
+    # a hand-written Swift library is seen by its target swift<X> and by the path that it installs
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, "src", "other"))
+        other = os.path.join(d, "src", "other", "CMakeLists.txt")
+
+        def hits(install, args):
+            open(other, "w").write("add_darling_swift_library(Synth\n\t%s\n\tSOURCES a.swift\n)\n" % args)
+            j = tbd_ingest(text=TBD.replace(default, install))
+            stubgen.pick_target(j, d, d)
+            return j.get("target"), " ".join(stubgen.foreign_collisions(j, d, d))
+
+        swift = "/usr/lib/swift/libswiftSynth.dylib"
+        # ingest then takes the full name as the target, which leaves only the shared path
+        target, got = hits(swift, "")
+        assert target == "libswiftSynth" and "install name " + swift in got and "target" not in got, (target, got)
+        # a framework installs nothing under /usr/lib/swift, but still takes the target name
+        assert hits(swift, "FRAMEWORK") == ("libswiftSynth", "")
+        assert "framework Synth already built" in hits(public, "FRAMEWORK")[1]
 
 
 def check_nested():

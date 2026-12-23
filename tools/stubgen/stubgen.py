@@ -49,7 +49,7 @@ ENTRY_KEYS = {"targets", "symbols", "weak-symbols", "objc-classes", "objc-ivars"
 # add_framework's PARENT is a versioned parent (always A), PARENT_DIR covers a parent's unversioned Frameworks/
 FRAMEWORK_RE = re.compile(r"^/System/Library/(Private)?Frameworks/(?:(\w+)\.framework/(?:Versions/A/)?Frameworks/)?"
                           r"(\w+)\.framework/Versions/(\w+)/\3$")
-DYLIB_RE = re.compile(r"^(?:/usr/lib/(?:updaters/)?"
+DYLIB_RE = re.compile(r"^(?:/usr/lib/(?:(?:updaters|swift|usd)/)?"
                       r"|/System/Library/Frameworks/\w+\.framework/Versions/A/Frameworks/\w+\.framework/Versions/A/Libraries/"
                       r"|/System/Library/PrivateFrameworks/\w+\.framework/(?:Versions/A/Libraries/)?)"
                       r"(lib[\w.+-]+)\.dylib$")
@@ -227,19 +227,20 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
     install = doc["install-name"]
     m, d = FRAMEWORK_RE.match(install), DYLIB_RE.match(install)
     if m:
-        if not m.group(1):
-            raise Fail("%s: public frameworks are not handled yet" % install)
+        if m.group(2) and not m.group(1):
+            raise Fail("%s: public frameworks nested in another framework are not handled yet" % install)
         name = m.group(3)
         info = {"kind": "framework", "parent": m.group(2), "framework_version": m.group(4)}
-        reg = {"file": "src/private-frameworks/CMakeLists.txt", "line": "darling_add_unit(pfw-%s %s)" % (name, name)}
-        out_dir = "src/private-frameworks/" + name
+        tree, unit = ("src/private-frameworks", "pfw") if m.group(1) else ("src/frameworks", "fw")
+        reg = {"file": tree + "/CMakeLists.txt", "line": "darling_add_unit(%s-%s %s)" % (unit, name, name)}
+        out_dir = tree + "/" + name
     elif d:
         name = d.group(1)
         info = {"kind": "dylib", "parent": None, "framework_version": None}
         reg = {"file": "src/CMakeLists.txt", "line": "darling_add_unit(%s %s)" % (name, name)}
         out_dir = "src/" + name
     else:
-        raise Fail("install-name %s is neither a private framework nor a dylib in a known directory" % install)
+        raise Fail("install-name %s is neither a framework nor a dylib in a known directory" % install)
 
     probe, by_name, judged = {}, {}, False
     if kinds_path:
@@ -508,14 +509,19 @@ def foreign_collisions(j, root, json_dir):
         if "CMakeLists.txt" not in names or rel in generated:
             continue
         text = re.sub(r"#.*", "", open(os.path.join(dirpath, "CMakeLists.txt")).read())
-        if target_name(j) in TARGET_RE.findall(text):
+        # add_darling_swift_library(X) defines the target swiftX, and without a framework /usr/lib/swift/libswiftX.dylib
+        swift = re.findall(r"\badd_darling_swift_library\(\s*(\w+)([^)]*)", text)
+        if target_name(j) in TARGET_RE.findall(text) + ["swift" + module for module, _ in swift]:
             out.append("%s: target %s already defined in %s/CMakeLists.txt" % (j["name"], target_name(j), rel))
         # another target name does not help here: both would install the same framework
         elif j["kind"] == "framework" and re.search(
-                r"\b(?:(?:add|darling_ppc)_framework\(\s*%s\b|add_darling_swift_library\(\s*%s\s[^)]*\bPRIVATE_FRAMEWORK\b)"
+                r"\b(?:(?:add|darling_ppc)_framework\(\s*%s\b"
+                r"|add_darling_swift_library\(\s*%s\s[^)]*\b(?:PRIVATE_)?FRAMEWORK\b)"
                 % (j["name"], j["name"]), text):
             out.append("%s: framework %s already built in %s/CMakeLists.txt" % (j["name"], j["name"], rel))
-        if '"%s"' % j["install_name"] in text:
+        if '"%s"' % j["install_name"] in text or any(
+                j["install_name"] == "/usr/lib/swift/libswift%s.dylib" % module and not re.search(r"FRAMEWORK\b", args)
+                for module, args in swift):
             out.append("%s: install name %s already used in %s/CMakeLists.txt" % (j["name"], j["install_name"], rel))
         if outer and re.search(r'\bPARENT\s+"?%s\b' % outer[1], text):
             out.append("%s: %s/CMakeLists.txt makes %s.framework/Frameworks a symlink" % (j["name"], rel, outer[1]))

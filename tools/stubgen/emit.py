@@ -57,6 +57,7 @@ def cmake_framework(j, sources, deps):
     above = j["install_name"].split("/%s.framework/Versions/" % j["name"])[0]
     if above.endswith(".framework/Frameworks"):
         parent = '\n\tPARENT_DIR "%s"' % above
+    private = "" if j["install_name"].startswith("/System/Library/Frameworks/") else "\n\tPRIVATE"
     target = "\n\tTARGET_NAME %s" % j["target"] if "target" in j else ""
     return LICENSE_CMAKE + """project({n})
 
@@ -69,8 +70,7 @@ set(FRAMEWORK_VERSION "{v}")
 set(DARLING_LIB_64BIT_ONLY TRUE)
 
 add_framework({n}
-	CURRENT_VERSION
-	PRIVATE{parent}{target}
+	CURRENT_VERSION{private}{parent}{target}
 	VERSION ${{FRAMEWORK_VERSION}}
 
 	SOURCES
@@ -80,7 +80,7 @@ add_framework({n}
 {deps}
 )
 """.format(n=j["name"], note=CMAKE_NOTE, compat=padded(j["compat_version"]), cur=padded(j["current_version"]), v=j["framework_version"],
-           parent=parent, target=target, src="\n".join("\t\t" + s for s in sources),
+           private=private, parent=parent, target=target, src="\n".join("\t\t" + s for s in sources),
            deps="\n".join("\t\t" + d for d in deps)) + cmake_reexports(j)
 
 
