@@ -1,0 +1,19 @@
+name: CoreText font visibility probe
+on:
+  push:
+    branches: [ci-proof/mac-font-visible]
+permissions: {}
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: clang -fno-objc-arc -Wno-everything probe.m -framework Foundation -framework CoreText -o probe
+      - run: ./probe
