@@ -568,6 +568,29 @@ def check_folders():
         assert hits(swift, "FRAMEWORK") == ("libswiftSynth", "")
         assert "framework Synth already built" in hits(public, "FRAMEWORK")[1]
 
+    # an included .cmake file, a prebuilt dylib and the Darwin functions of darling-swift name libraries too
+    with tempfile.TemporaryDirectory() as d:
+        def put(rel, text):
+            os.makedirs(os.path.dirname(os.path.join(d, rel)), exist_ok=True)
+            open(os.path.join(d, rel), "w").write(text)
+
+        def found(install):
+            return " ".join(stubgen.foreign_collisions(tbd_ingest(text=TBD.replace(default, install)), d, d))
+
+        swift = "/usr/lib/swift/libswift%s.dylib"
+        put("src/other/overlays/x.cmake", "add_darling_swift_library(Synth\n\tFRAMEWORK\n)\n")
+        assert "src/other/overlays/x.cmake" in found(public), found(public)
+        assert found(swift % "Metal") == ""
+        put("src/external/swift/libswiftMetal.dylib", "")
+        assert "already used by src/external/swift/libswiftMetal.dylib" in found(swift % "Metal")
+        assert found("/usr/lib/libswiftMetal.dylib") == ""
+        put("src/other/CMakeLists.txt", "function(add_swift_darwin_reexport name target)\nendfunction()\n"
+            "add_swift_darwin_foundation(swift_Split${n} ${objects})\nadd_swift_darwin_reexport(swift_math x)\n")
+        for hit in ("_Split1", "_Split3", "_math"):
+            assert "already used in src/other/CMakeLists.txt" in found(swift % hit), hit
+        for miss in ("_Split", "_maths"):
+            assert found(swift % miss) == "", miss
+
 
 def check_catalyst():
     """An entry without a macos target is skipped and reported; one that also has macOS is kept."""
@@ -577,13 +600,15 @@ def check_catalyst():
     said = io.StringIO()
     with contextlib.redirect_stderr(said):
         j = tbd_ingest(text=doc.replace("...\n", extra % "arm64-maccatalyst"))
-    assert said.getvalue() == "stubgen: Synth: 3 names skipped, which no macos target has\n", said.getvalue()
+    assert said.getvalue() == "stubgen: Synth: 3 names of Mac Catalyst entries skipped\n", said.getvalue()
     assert j == tbd_ingest(text=doc), j
     said = io.StringIO()
     with contextlib.redirect_stderr(said):
         j = tbd_ingest(text=doc.replace("...\n", extra % "x86_64-macos, arm64-macos, arm64-maccatalyst"))
     assert "_catalystFunction" in j["functions"] and "_kCatalystKey" in j["strings"] and not said.getvalue(), j
     assert "Catalyst" in [c["name"] for c in j["classes"]], j
+    for other in ("arm64-ios", "arm64-driverkit", "arm64-macso", "arm64-maccatalyst, arm64-ios", ""):
+        fails("limited to targets", text=doc.replace("...\n", extra % other))
 
 
 def check_nested():

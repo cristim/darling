@@ -22,6 +22,7 @@ do not just return 0 again.
 """
 import argparse
 import collections
+import fnmatch
 import glob
 import json
 import math
@@ -260,9 +261,9 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
         for entry in doc.get(section, []):
             if set(entry) - ENTRY_KEYS:
                 raise Fail("%s: unhandled %s keys %s" % (tbd_path, section, sorted(set(entry) - ENTRY_KEYS)))
-            # a macOS process cannot use the names of an entry that only other platforms, such as Mac Catalyst, have
-            mac_entry, mac_doc = (any(t.endswith("-macos") for t in x["targets"]) for x in (entry, doc))
-            if mac_doc and not mac_entry:
+            # a macOS process cannot use the names that only Mac Catalyst has; a document without macOS still fails
+            if ({t.rpartition("-")[2] for t in entry["targets"]} == {"maccatalyst"}
+                    and any(t.endswith("-macos") for t in doc["targets"])):
                 skipped += sum(len(names) for key, names in entry.items() if key != "targets")
                 continue
             only = entry_slice(tbd_path, entry, doc["targets"])
@@ -324,7 +325,7 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
             eh_types += entry.get("objc-eh-types", [])
             part_slices.update((c, only) for c in entry.get("objc-eh-types", []))
     if skipped:
-        print("stubgen: %s: %d names skipped, which no macos target has" % (name, skipped), file=sys.stderr)
+        print("stubgen: %s: %d names of Mac Catalyst entries skipped" % (name, skipped), file=sys.stderr)
     # a guard names the variable it guards, which the client writes to when it initializes it
     for var in ["__Z" + s[len("__ZGV"):] for s in kinds["blob"] if s.startswith("__ZGV")]:
         if var in kinds["func"]:
@@ -512,27 +513,35 @@ def foreign_collisions(j, root, json_dir):
     out = []
     # add_framework(PARENT X) makes X.framework/Frameworks a symlink, which cannot coexist with a real directory there
     outer = re.search(r"/(\w+)\.framework/Frameworks/", j["install_name"])
+    # darling-swift installs its prebuilt dylibs by a glob, so no CMake file names them
+    prebuilt = "src/external/swift/" + os.path.basename(j["install_name"])
+    if j["install_name"].startswith("/usr/lib/swift/") and os.path.exists(os.path.join(root, prebuilt)):
+        out.append("%s: install name %s already used by %s" % (j["name"], j["install_name"], prebuilt))
     for dirpath, _, names in os.walk(os.path.join(root, "src")):
-        rel = os.path.relpath(dirpath, root)
-        if "CMakeLists.txt" not in names or rel in generated:
+        if os.path.relpath(dirpath, root) in generated:
             continue
-        text = re.sub(r"#.*", "", open(os.path.join(dirpath, "CMakeLists.txt")).read())
-        # add_darling_swift_library(X) defines the target swiftX, and without a framework /usr/lib/swift/libswiftX.dylib
-        swift = re.findall(r"\badd_darling_swift_library\(\s*(\w+)([^)]*)", text)
-        if target_name(j) in TARGET_RE.findall(text) + ["swift" + module for module, _ in swift]:
-            out.append("%s: target %s already defined in %s/CMakeLists.txt" % (j["name"], target_name(j), rel))
-        # another target name does not help here: both would install the same framework
-        elif j["kind"] == "framework" and re.search(
-                r"\b(?:(?:add|darling_ppc)_framework\(\s*%s\b"
-                r"|add_darling_swift_library\(\s*%s\s[^)]*\b(?:PRIVATE_)?FRAMEWORK\b)"
-                % (j["name"], j["name"]), text):
-            out.append("%s: framework %s already built in %s/CMakeLists.txt" % (j["name"], j["name"], rel))
-        if '"%s"' % j["install_name"] in text or any(
-                j["install_name"] == "/usr/lib/swift/libswift%s.dylib" % module and not re.search(r"FRAMEWORK\b", args)
-                for module, args in swift):
-            out.append("%s: install name %s already used in %s/CMakeLists.txt" % (j["name"], j["install_name"], rel))
-        if outer and re.search(r'\bPARENT\s+"?%s\b' % outer[1], text):
-            out.append("%s: %s/CMakeLists.txt makes %s.framework/Frameworks a symlink" % (j["name"], rel, outer[1]))
+        for cmake in sorted(n for n in names if n == "CMakeLists.txt" or n.endswith(".cmake")):
+            rel = os.path.relpath(os.path.join(dirpath, cmake), root)
+            text = re.sub(r"#.*", "", open(os.path.join(dirpath, cmake)).read())
+            # add_darling_swift_library(X) makes the target swiftX and, unless a framework, swift/libswiftX.dylib
+            swift = re.findall(r"\badd_darling_swift_library\(\s*(\w+)([^)]*)", text)
+            if target_name(j) in TARGET_RE.findall(text) + ["swift" + module for module, _ in swift]:
+                out.append("%s: target %s already defined in %s" % (j["name"], target_name(j), rel))
+            # another target name does not help here: both would install the same framework
+            elif j["kind"] == "framework" and re.search(
+                    r"\b(?:(?:add|darling_ppc)_framework\(\s*%s\b"
+                    r"|add_darling_swift_library\(\s*%s\s[^)]*\b(?:PRIVATE_)?FRAMEWORK\b)"
+                    % (j["name"], j["name"]), text):
+                out.append("%s: framework %s already built in %s" % (j["name"], j["name"], rel))
+            # a ${n} in a name that a function of darling-swift takes is a loop variable
+            made = ["swift/lib%s" % re.sub(r"\$\{\w+\}", "?*", n)
+                    for n in re.findall(r"\badd_swift_darwin_(?:foundation|reexport)\(\s*([\w${}]+)", text)]
+            made += ["swift/libswift" + module for module, args in swift if not re.search(r"FRAMEWORK\b", args)]
+            if '"%s"' % j["install_name"] in text or any(
+                    fnmatch.fnmatchcase(j["install_name"], "/usr/lib/%s.dylib" % n) for n in made):
+                out.append("%s: install name %s already used in %s" % (j["name"], j["install_name"], rel))
+            if outer and re.search(r'\bPARENT\s+"?%s\b' % outer[1], text):
+                out.append("%s: %s makes %s.framework/Frameworks a symlink" % (j["name"], rel, outer[1]))
     return out
 
 
