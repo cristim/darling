@@ -133,7 +133,11 @@ STUBGEN_CLASS_IMPL(_DASSubmissionRateLimiter)
 }
 @end
 STUBGEN_CLASS_IMPL(_DASSystemContext)
-@interface _DASWidgetBudget : NSObject {
+@interface _DASWidgetBudgetParameters : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_DASWidgetBudgetParameters)
+@interface _DASWidgetBudget : _DASWidgetBudgetParameters {
 }
 @end
 STUBGEN_CLASS_IMPL(_DASWidgetBudget)
@@ -141,15 +145,11 @@ STUBGEN_CLASS_IMPL(_DASWidgetBudget)
 }
 @end
 STUBGEN_CLASS_IMPL(_DASWidgetBudgetMigrationHelper)
-@interface _DASWidgetBudgetParameters : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(_DASWidgetBudgetParameters)
 @interface _DASWidgetInfo : NSObject {
 }
 @end
 STUBGEN_CLASS_IMPL(_DASWidgetInfo)
-@interface _DASWidgetRefresh : NSObject {
+@interface _DASWidgetRefresh : _DASWidgetInfo {
 }
 @end
 STUBGEN_CLASS_IMPL(_DASWidgetRefresh)
@@ -161,7 +161,7 @@ STUBGEN_CLASS_IMPL(_DASWidgetRefreshParameters)
 }
 @end
 STUBGEN_CLASS_IMPL(_DASWidgetRefreshScheduler)
-@interface _DASWidgetView : NSObject {
+@interface _DASWidgetView : _DASWidgetInfo {
 }
 @end
 STUBGEN_CLASS_IMPL(_DASWidgetView)
