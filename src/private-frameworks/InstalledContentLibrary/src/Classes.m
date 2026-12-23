@@ -148,3 +148,88 @@ STUBGEN_CLASS_IMPL(MIExtensionKitBundle)
 @interface MIFileManager : NSObject {
 }
 @end
+STUBGEN_CLASS_IMPL(MIFileManager)
+@interface MIFilesystemScanner : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(MIFilesystemScanner)
+@interface MIInstalledInfoGatherer : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(MIInstalledInfoGatherer)
+@interface MILaunchServicesDatabaseGatherer : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(MILaunchServicesDatabaseGatherer)
+@interface MILocation : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(MILocation)
+@interface MILocationSystemDefinedBase : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(MILocationSystemDefinedBase)
+@interface MILocationSystemDefinedCommon : MILocationSystemDefinedBase {
+}
+@end
+STUBGEN_CLASS_IMPL(MILocationSystemDefinedCommon)
+@interface MILocationUserDefined : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(MILocationUserDefined)
+@interface MILocationUserDefinedDirectory : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(MILocationUserDefinedDirectory)
+@interface MIMCMContainer : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(MIMCMContainer)
+@interface MIMachOImageSlice : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(MIMachOImageSlice)
+@interface MIPluginKitBundle : MIAppExtensionBundle {
+}
+@end
+STUBGEN_CLASS_IMPL(MIPluginKitBundle)
+@interface MIStagingLocation : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(MIStagingLocation)
+@interface MIStagingRootAbsolute : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(MIStagingRootAbsolute)
+@interface MIStagingRootVolumeUUID : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(MIStagingRootVolumeUUID)
+@interface MIStoreMetadata : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(MIStoreMetadata)
+@interface MIStoreMetadataDistributor : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(MIStoreMetadataDistributor)
+@interface MIStoreMetadataSubGenre : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(MIStoreMetadataSubGenre)
+@interface MITestManager : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(MITestManager)
+@interface MIUnwrappedBundleContainer : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(MIUnwrappedBundleContainer)
+@interface MIWrappedBundleContainer : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(MIWrappedBundleContainer)
+@interface MIWrappedBundleContainerToken : MIBundleContainerToken {
+}
+@end
+STUBGEN_CLASS_IMPL(MIWrappedBundleContainerToken)
