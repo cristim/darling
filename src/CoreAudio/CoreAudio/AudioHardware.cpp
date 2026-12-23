@@ -591,6 +591,9 @@ OSStatus AudioDeviceDestroyIOProcID(AudioObjectID inDevice,
 	if (!obj)
 		return kAudioHardwareBadObjectError;
 	
+	// QUIRK: destroying a destroyed ID succeeds. Not documented. Evidence: black-box observation on
+	// macOS 26.7.3 (tier 2), plain and block IOProcs. A NULL ID or one that was never handed out is
+	// still an error here. Test: tests/src/coreaudio_stale_ioproc.c, "destroy after destroy".
 	return obj->destroyIOProcID(inIOProcID);
 }
 
@@ -628,7 +631,15 @@ OSStatus AudioDeviceStop(AudioObjectID inDevice, AudioDeviceIOProcID inProcID)
 	if (!obj)
 		return kAudioHardwareBadObjectError;
 	
-	return obj->stop(inProcID);
+	const OSStatus status = obj->stop(inProcID);
+	// QUIRK: stopping an ID that is not running succeeds. Not documented. Evidence: black-box
+	// observation on macOS 26.7.3 (tier 2): plain IOProcs never started, stopped already or
+	// destroyed; block IOProcs destroyed, or stopped already by the block itself. A block never
+	// started was not measured and is treated alike. Test: tests/src/coreaudio_stale_ioproc.c,
+	// "stop without a running IOProc".
+	if (status == kAudioHardwareNotRunningError && obj->wasIssued(inProcID))
+		return kAudioHardwareNoError;
+	return status;
 }
 
 OSStatus AudioDeviceGetCurrentTime(AudioObjectID inDevice, AudioTimeStamp* outTime)

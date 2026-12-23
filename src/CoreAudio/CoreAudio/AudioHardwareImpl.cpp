@@ -96,7 +96,7 @@ OSStatus AudioHardwareImpl::destroyIOProcID(AudioDeviceIOProcID inIOProcID)
 		std::lock_guard<std::mutex> guard(m_procMutex);
 		auto it = m_proc.find(inIOProcID);
 		if (it == m_proc.end())
-			return paramErr;
+			return wasIssued(inIOProcID) ? noErr : paramErr;
 		// The ID goes first, so that no Start can bring the stream back after stop().
 		owner = std::move(it->second.owner);
 		m_proc.erase(it);
@@ -115,12 +115,14 @@ OSStatus AudioHardwareImpl::start(AudioDeviceIOProcID inProcID,
 	AudioHardwareStream* stream;
 	std::lock_guard<std::mutex> guard(m_procMutex);
 	
-	if (m_streams.find(inProcID) != m_streams.end())
-		return paramErr;
-
 	auto it = m_proc.find(inProcID);
-	
-	if (it == m_proc.end())
+
+	// QUIRK: a destroyed ID is 'nope' to Start, while Stop and Destroy report success for it (see
+	// AudioDeviceStop()). Not documented. Evidence: black-box observation on macOS 26.7.3 (tier 2),
+	// plain and block IOProcs. Test: tests/src/coreaudio_stale_ioproc.c, "start after destroy".
+	if (it == m_proc.end() && wasIssued(inProcID))
+		return kAudioHardwareIllegalOperationError;
+	if (it == m_proc.end() || m_streams.count(inProcID))
 		return paramErr;
 	
 	stream = createStream(it->second.proc, it->second.clientData);

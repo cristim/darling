@@ -21,6 +21,8 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #define AUDIOHARDWAREIMPL_H
 #include <CoreAudio/AudioHardware.h>
 #include <CoreFoundation/CFString.h>
+#include <atomic>
+#include <cstdint>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -59,6 +61,13 @@ public:
 		AudioDeviceIOProcID* outIOProcID, std::shared_ptr<void> inOwner = nullptr,
 		const void* inBlock = nullptr);
 	OSStatus destroyIOProcID(AudioDeviceIOProcID inIOProcID);
+	// Whether createIOProcID has handed out this ID, destroyed since or not. The IDs are numbers that
+	// are not used a second time, so a destroyed one can never mean a newer IOProc.
+	bool wasIssued(AudioDeviceIOProcID inIOProcID) const
+	{
+		const uintptr_t number = reinterpret_cast<uintptr_t>(inIOProcID);
+		return number > 0 && number < uintptr_t(m_nextProcId.load());
+	}
 	
 	virtual OSStatus start(AudioDeviceIOProcID inProcID,
 		AudioTimeStamp* ioRequestedStartTime, UInt32 inFlags);
@@ -115,7 +124,7 @@ protected:
 	};
 	std::mutex m_procMutex;
 	std::map<AudioDeviceIOProcID, IOProcEntry> m_proc;
-	int m_nextProcId = 1;
+	std::atomic<int> m_nextProcId{1};
 	
 	std::map<AudioDeviceIOProcID, std::unique_ptr<AudioHardwareStream>> m_streams;
 	uint32_t m_bufferSize = 8192;
