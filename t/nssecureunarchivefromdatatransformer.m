@@ -1,4 +1,4 @@
-// CFLAGS: -framework Foundation -DDARLING=1
+// CFLAGS: -framework Foundation
 // Copyright (C) 2026 Darling Team
 //
 // Guest test: NSSecureUnarchiveFromDataTransformer converts allowed classes both ways and refuses the rest.
@@ -96,10 +96,7 @@ int main(void)
     NSValueTransformer *arrays = [[[ArrayOnlyTransformer alloc] init] autorelease];
     NSData *string = [NSKeyedArchiver archivedDataWithRootObject:@"root" requiringSecureCoding:YES error:NULL];
     report("transformedValueClass is the only class", [[ArrayOnlyTransformer allowedTopLevelClasses] isEqual:[NSArray arrayWithObject:[NSArray class]]]);
-#ifdef DARLING
-    // macOS 26.7.3 returns the string.
-    report("plain string root refused", unreadable(arrays, string));
-#endif
+    report("plain string root is returned", [[arrays transformedValue:string] isEqual:@"root"]);
     NSArray *dates = [NSArray arrayWithObject:[NSDate dateWithTimeIntervalSince1970:0]];
     NSData *nested = [arrays reverseTransformedValue:dates];
     report("nested object of another class is encoded", [nested isKindOfClass:[NSData class]]);
