@@ -309,3 +309,10 @@ unsigned char stub_z0293[64] __asm__("_$s22ProactiveDaemonSupport9OSVariantOMn")
 unsigned char stub_z0294[64] __asm__("_$s22ProactiveDaemonSupport9OSVariantON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0295[64] __asm__("_$s24InitializationParameters22ProactiveDaemonSupport27ReferenceCountedCacheMemberPTl") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0296[64] __asm__("_$s25InitializationContextType22ProactiveDaemonSupport24XPCServiceServerInstancePTl") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0297[64] __asm__("_$s25InitializationContextType22ProactiveDaemonSupport37XPCServiceBidirectionalServerInstancePTl") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0298[64] __asm__("_$s6Server22ProactiveDaemonSupport010XPCServiceA0PTl") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0299[64] __asm__("_$s6Server22ProactiveDaemonSupport023XPCServiceBidirectionalA0PTl") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0300[64] __asm__("_$s7Service22ProactiveDaemonSupport0A18ConnectionProtocolPTl") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0301[64] __asm__("_$s7Service22ProactiveDaemonSupport16XPCServiceServerPTl") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0302[64] __asm__("_$s7Service22ProactiveDaemonSupport35InitializableFromExistingConnectionPTl") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0303[64] __asm__("_$s9Interface22ProactiveDaemonSupport10XPCServicePTl") __attribute__((aligned(16))) = {0};
