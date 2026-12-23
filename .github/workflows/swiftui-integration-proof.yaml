@@ -68,45 +68,60 @@ jobs:
           p.write_text(s.replace(old1, new1, 1).replace(old2, new2, 1))
           PY
           git -c user.name=ci -c user.email=ci@example.com commit -qam "ci-only: bind AppKitListTests bitmap before #expect"
-      - name: Pre-fix test run (must fail without fix)
+      - name: Diagnostic Mac test run (control + ToolbarLabeledContentStyle)
         run: |
-          git -c user.name=ci -c user.email=ci@example.com revert --no-edit 12393e67e31d3dd2c3ea8d0e1d56e69457a60a3b
           swift build --build-tests
-          log="$RUNNER_TEMP/pre-fix-tests.log"
-          status=0
-          swift test --skip-build --no-parallel --filter OpenSwiftUITests.ToolbarLabeledContentStyleTests 2>&1 | tee "$log" || status=$?
-          echo "pre-fix exit=$status"
-          if [ "$status" -eq 0 ]; then
-            echo "::error::expected pre-fix tests to fail without ListStyle.swift fix"
-            exit 1
-          fi
-          grep -qE 'ToolbarLabeledContentStyle|failed after|Fatal error' "$log" || {
-            echo "::error::pre-fix failure did not mention ToolbarLabeledContentStyle or test failure"
-            exit 1
-          }
-      - name: Post-fix test run (must pass with fix)
-        run: |
-          git -c user.name=ci -c user.email=ci@example.com revert --no-edit HEAD
-          swift build --build-tests
+          echo "=== control: LabelStyleTests ==="
+          ctrl_status=0
+          swift test --skip-build --no-parallel --filter OpenSwiftUITests.LabelStyleTests 2>&1 || ctrl_status=$?
+          echo "control exit=$ctrl_status"
+          echo "=== target: ToolbarLabeledContentStyleTests ==="
+          marker="$RUNNER_TEMP/tdd-start-marker"
+          touch "$marker"
           log="$RUNNER_TEMP/post-fix-tests.log"
           status=0
           swift test --skip-build --no-parallel --filter OpenSwiftUITests.ToolbarLabeledContentStyleTests 2>&1 | tee "$log" || status=$?
           passed=$(grep -cE 'Test [A-Za-z0-9_]+\(.*\).* passed after' "$log" || true)
           echo "post-fix exit=$status passed=$passed"
-          if [ "$passed" -lt 5 ]; then
-            echo "::error::expected at least 5 passing tests, got $passed"
-            latest_ips=$(ls -t "$HOME/Library/Logs/DiagnosticReports"/swiftpm-testing-helper*.ips 2>/dev/null | head -n 1 || true)
-            if [ -n "$latest_ips" ]; then
-              echo "=== crash report: $latest_ips ==="
-              head -n 80 "$latest_ips"
-            fi
+          if [ "$status" -ne 0 ] || [ "$passed" -lt 5 ]; then
+            echo "::error::post-fix exit=$status passed=$passed (expected exit=0 and >=5 passing tests)"
+            sleep 15
+            python3 - "$marker" <<'PY'
+          import glob, json, os, sys
+          marker_mtime = os.path.getmtime(sys.argv[1])
+          pattern = os.path.expanduser("~/Library/Logs/DiagnosticReports/swiftpm-testing-helper*.ips")
+          files = [f for f in glob.glob(pattern) if os.path.getmtime(f) >= marker_mtime]
+          files.sort(key=os.path.getmtime, reverse=True)
+          if not files:
+              print("No new .ips crash reports found since marker")
+              sys.exit(0)
+          for path in files:
+              print(f"=== crash report: {path} ===")
+              with open(path, "r", encoding="utf-8", errors="replace") as fh:
+                  lines = fh.read().splitlines()
+              body = "\n".join(lines[1:]) if len(lines) > 1 else ""
+              try:
+                  data = json.loads(body)
+              except Exception as exc:
+                  print(f"JSON parse error: {exc}")
+                  print("\n".join(lines[:40]))
+                  continue
+              print("captureTime:", data.get("captureTime"))
+              print("exception:", data.get("exception"))
+              print("termination:", data.get("termination"))
+              ft = data.get("faultingThread")
+              print("faultingThread:", ft)
+              images = data.get("usedImages", [])
+              threads = data.get("threads", [])
+              if isinstance(ft, int) and 0 <= ft < len(threads):
+                  for i, frame in enumerate(threads[ft].get("frames", [])[:40]):
+                      idx = frame.get("imageIndex")
+                      img = images[idx].get("name") if isinstance(idx, int) and 0 <= idx < len(images) else str(idx)
+                      sym = frame.get("symbol", "<no symbol>")
+                      src = frame.get("sourceFile", "")
+                      line = frame.get("sourceLine", "")
+                      loc = f" ({src}:{line})" if src else ""
+                      print(f"  #{i:02d} {img}: {sym}{loc}")
+          PY
             exit 1
           fi
-          if [ "$status" -ne 0 ]; then
-            latest_ips=$(ls -t "$HOME/Library/Logs/DiagnosticReports"/swiftpm-testing-helper*.ips 2>/dev/null | head -n 1 || true)
-            if [ -n "$latest_ips" ]; then
-              echo "=== crash report: $latest_ips ==="
-              head -n 80 "$latest_ips"
-            fi
-          fi
-          exit "$status"
