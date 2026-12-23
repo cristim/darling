@@ -330,13 +330,15 @@ static void test_one_texel_and_channels(void)
 		memcpy(in, (uint8_t[4]){200, 30, 90, 255}, 4);
 		float mse = compress(&e, in, 1, 1, blk, 0, 0);
 		CHECK(mse >= 0 && mse < 1e-4f);
-		decompress(formats[f], OPAQUE, blk, 1, 1, RGBA8, out, 0);
+		/* read with straight alpha: an opaque block alpha would hide the stored one */
+		decompress(formats[f], STRAIGHT, blk, 1, 1, RGBA8, out, 0);
 		CHECK(abs(out[0] - 200) <= 4);
 		if (formats[f] != BC4)
 			CHECK(abs(out[1] - 30) <= 4); /* red and green are not swapped */
 		if (formats[f] == BC1 || formats[f] == BC7)
 			CHECK(abs(out[2] - 90) <= 4);
-		CHECK_EQ(out[3], 255); /* also BC7's opaque alpha is exact */
+		if (formats[f] == BC7)
+			CHECK_EQ(out[3], 255);
 		free(in);
 		free(out);
 		free(blk);
@@ -420,6 +422,40 @@ static void test_bc1_opaque(void)
 		for (size_t i = 3; i < sizeof out; i += 4)
 			clear += out[i] != 255;
 		CHECK_EQ(clear, 0);
+	}
+}
+
+/* ---- BC7 opaque alpha ---- */
+
+/* Every texel of a block whose input is opaque decodes to alpha 255 exactly, at both levels. */
+static void test_bc7_opaque(void)
+{
+	enum { N = 32 };
+	static uint8_t image[N * N * 4], out[N * N * 4], blocks[N / 4 * N / 4 * 16];
+	static const uint8_t solid[][3] = {{0, 0, 0}, {100, 100, 100}, {200, 30, 90}, {255, 255, 255}};
+	struct at_encoder e = make(RGBA8, OPAQUE, BC7, OPAQUE);
+
+	for (int kind = 0; kind < 6; kind++) {
+		noise(image, sizeof image, 7);
+		for (int i = 0; i < N * N; i++) {
+			uint8_t *p = image + i * 4;
+			if (kind < 4)
+				memcpy(p, solid[kind], 3);
+			else if (kind == 4) {
+				p[0] = (uint8_t)(i % N * 3);
+				p[1] = (uint8_t)(i / N * 2);
+				p[2] = 40;
+			}
+			p[3] = 255;
+		}
+		for (int level = 0; level < 2; level++) {
+			compress(&e, image, N, N, blocks, level ? 1.0f : 0, 0);
+			decompress(BC7, STRAIGHT, blocks, N, N, RGBA8, out, 0);
+			size_t clear = 0;
+			for (size_t i = 3; i < sizeof out; i += 4)
+				clear += out[i] != 255;
+			CHECK_EQ(clear, 0);
+		}
 	}
 }
 
@@ -599,6 +635,7 @@ int main(int argc, char **argv)
 	test_one_texel_and_channels();
 	test_bc1_cutout();
 	test_bc1_opaque();
+	test_bc7_opaque();
 	test_srgb();
 	test_refusals();
 	test_threshold();
