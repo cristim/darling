@@ -34,6 +34,7 @@ void *stub_p0025 __asm__("_IDSServiceNameiMessageForBusiness") = NULL;
 void *stub_p0026 __asm__("_IDSServiceNameiMessageLite") = NULL;
 void *stub_p0027 __asm__("_IDSServiceNameiMessageLiteRelay") = NULL;
 void *stub_p0028 __asm__("_IDSSessionDirection") = NULL;
+void *stub_p0029 __asm__("_IDSXPCDaemonMachServiceName") = NULL;
 const CFStringRef stub_s0000 __asm__("_IDSActivityMonitorErrorDomain") = CFSTR("IDSActivityMonitorErrorDomain");
 const CFStringRef stub_s0001 __asm__("_IDSBatchIDQueryControllerErrorDomain") = CFSTR("IDSBatchIDQueryControllerErrorDomain");
 const CFStringRef stub_s0002 __asm__("_IDSDaemonConnectionLostNotification") = CFSTR("IDSDaemonConnectionLostNotification");
