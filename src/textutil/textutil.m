@@ -156,7 +156,7 @@ static NSAttributedString *readFile(NSString *path, const Options *options, cons
     NSAttributedString *text = nil;
     if (isDirectory) {
         if (format != NULL && [format->type isEqualToString: NSRTFDTextDocumentType]) {
-            NSFileWrapper *wrapper = [[[NSFileWrapper alloc] initWithURL: [NSURL fileURLWithPath: path] options: 0
+            NSFileWrapper *wrapper = [[[NSFileWrapper alloc] initWithURL: [NSURL fileURLWithPath: [path stringByResolvingSymlinksInPath]] options: 0
                                                                    error: &error] autorelease];
             if (wrapper != nil)
                 text = [[[NSAttributedString alloc] initWithRTFDFileWrapper: wrapper documentAttributes: NULL] autorelease];
