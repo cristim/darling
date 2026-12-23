@@ -250,6 +250,14 @@ void vDSP_zrvmul(const DSPSplitComplex* __A, vDSP_Stride __IA, const float* __B,
 void vDSP_zrvmulD(const DSPDoubleSplitComplex* __A, vDSP_Stride __IA, const double* __B, vDSP_Stride __IB, const DSPDoubleSplitComplex* __C, vDSP_Stride __IC, vDSP_Length __N);
 void vDSP_zrvdiv(const DSPSplitComplex* __A, vDSP_Stride __IA, const float* __B, vDSP_Stride __IB, const DSPSplitComplex* __C, vDSP_Stride __IC, vDSP_Length __N);
 void vDSP_zrvdivD(const DSPDoubleSplitComplex* __A, vDSP_Stride __IA, const double* __B, vDSP_Stride __IB, const DSPDoubleSplitComplex* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_zvconj(const DSPSplitComplex* __A, vDSP_Stride __IA, const DSPSplitComplex* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_zvconjD(const DSPDoubleSplitComplex* __A, vDSP_Stride __IA, const DSPDoubleSplitComplex* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_zvmov(const DSPSplitComplex* __A, vDSP_Stride __IA, const DSPSplitComplex* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_zvmovD(const DSPDoubleSplitComplex* __A, vDSP_Stride __IA, const DSPDoubleSplitComplex* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_zvneg(const DSPSplitComplex* __A, vDSP_Stride __IA, const DSPSplitComplex* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_zvnegD(const DSPDoubleSplitComplex* __A, vDSP_Stride __IA, const DSPDoubleSplitComplex* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_zvfill(const DSPSplitComplex* __A, const DSPSplitComplex* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_zvfillD(const DSPDoubleSplitComplex* __A, const DSPDoubleSplitComplex* __C, vDSP_Stride __IC, vDSP_Length __N);
 
 /*  BEGIN vDSP legacy names (mirrors Apple's vecLib/vDSP_translate.h) */
 /*

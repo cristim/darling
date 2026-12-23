@@ -2487,30 +2487,6 @@ void* vDSP_zvcmaD(void)
     return NULL;
 }
 
-void* vDSP_zvconj(void)
-{
-    if (verbose) puts("STUB: vDSP_zvconj called");
-    return NULL;
-}
-
-void* vDSP_zvconjD(void)
-{
-    if (verbose) puts("STUB: vDSP_zvconjD called");
-    return NULL;
-}
-
-void* vDSP_zvfill(void)
-{
-    if (verbose) puts("STUB: vDSP_zvfill called");
-    return NULL;
-}
-
-void* vDSP_zvfillD(void)
-{
-    if (verbose) puts("STUB: vDSP_zvfillD called");
-    return NULL;
-}
-
 void* vDSP_zvma(void)
 {
     if (verbose) puts("STUB: vDSP_zvma called");
@@ -2547,18 +2523,6 @@ void* vDSP_zvmmaaD(void)
     return NULL;
 }
 
-void* vDSP_zvmov(void)
-{
-    if (verbose) puts("STUB: vDSP_zvmov called");
-    return NULL;
-}
-
-void* vDSP_zvmovD(void)
-{
-    if (verbose) puts("STUB: vDSP_zvmovD called");
-    return NULL;
-}
-
 /*
 void* vDSP_zvmul(void)
 {
@@ -2566,18 +2530,6 @@ void* vDSP_zvmul(void)
     return NULL;
 }
 */
-
-void* vDSP_zvneg(void)
-{
-    if (verbose) puts("STUB: vDSP_zvneg called");
-    return NULL;
-}
-
-void* vDSP_zvnegD(void)
-{
-    if (verbose) puts("STUB: vDSP_zvnegD called");
-    return NULL;
-}
 
 void* vDSP_zvsma(void)
 {

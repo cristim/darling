@@ -98,3 +98,38 @@ VDSP_ZRV(vDSP_zrvmul, DSPSplitComplex, float, ar * b, ai * b)
 VDSP_ZRV(vDSP_zrvmulD, DSPDoubleSplitComplex, double, ar * b, ai * b)
 VDSP_ZRV(vDSP_zrvdiv, DSPSplitComplex, float, ar / b, ai / b)
 VDSP_ZRV(vDSP_zrvdivD, DSPDoubleSplitComplex, double, ar / b, ai / b)
+
+// C = f(A). RE and IM give the parts of C from re and im.
+#define VDSP_ZV(NAME, SPLIT, T, RE, IM) \
+void NAME(const SPLIT* __A, vDSP_Stride __IA, const SPLIT* __C, vDSP_Stride __IC, vDSP_Length __N) \
+{ \
+	for (vDSP_Length n = 0; n < __N; n++) \
+	{ \
+		const T re = __A->realp[(long) n * __IA], im = __A->imagp[(long) n * __IA]; \
+		__C->realp[(long) n * __IC] = (RE); \
+		__C->imagp[(long) n * __IC] = (IM); \
+	} \
+}
+
+VDSP_ZV(vDSP_zvconj, DSPSplitComplex, float, re, -im)
+VDSP_ZV(vDSP_zvconjD, DSPDoubleSplitComplex, double, re, -im)
+VDSP_ZV(vDSP_zvmov, DSPSplitComplex, float, re, im)
+VDSP_ZV(vDSP_zvmovD, DSPDoubleSplitComplex, double, re, im)
+VDSP_ZV(vDSP_zvneg, DSPSplitComplex, float, -re, -im)
+VDSP_ZV(vDSP_zvnegD, DSPDoubleSplitComplex, double, -re, -im)
+
+#define VDSP_ZVFILL(NAME, SPLIT, T) \
+void NAME(const SPLIT* __A, const SPLIT* __C, vDSP_Stride __IC, vDSP_Length __N) \
+{ \
+	if (__N == 0) \
+		return; \
+	const T re = __A->realp[0], im = __A->imagp[0]; \
+	for (vDSP_Length n = 0; n < __N; n++) \
+	{ \
+		__C->realp[(long) n * __IC] = re; \
+		__C->imagp[(long) n * __IC] = im; \
+	} \
+}
+
+VDSP_ZVFILL(vDSP_zvfill, DSPSplitComplex, float)
+VDSP_ZVFILL(vDSP_zvfillD, DSPDoubleSplitComplex, double)
