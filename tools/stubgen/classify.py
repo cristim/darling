@@ -86,8 +86,8 @@ def classify(name, framework):
     verb_key = False
     if kind == "string" and n.endswith("Key") and not re.match(r"k[A-Z]", n):
         # crypto-key vocabulary: extend per batch, and only with an assert in tests/stubgen-ingest.py for the name that needs it
-        verbs = "Copy|Create|Get|Delete|Add|Remove|Store|Unlock|Update|Check|Unwrap|Roll"
-        nouns = "Public|Private|Master|Zone|Boundary|Wrapped|Unwrapped|Wrapping|Recovery|PCS|PCSSP"
+        verbs = "Copy|Create|Get|Delete|Add|Remove|Store|Unlock|Update|Check|Unwrap|Roll|Decode|Put"
+        nouns = "Public|Private|Master|Zone|Boundary|Wrapped|Unwrapped|Wrapping|Recovery|PCS|PCSSP|Pub|Full|SysCfg"
         verb_key = bool(re.match(r"(?:[A-Z]{1,6})?(?:Copy|Create|Get|Set)[A-Z]", n)) or bool(
             re.fullmatch(r"[A-Z]{2,6}(?:%s)Key" % verbs, n)) or (
             bool(re.search(r"(?:%s)(?![a-z])" % verbs, n)) and bool(re.search(r"(?:%s)Key$" % nouns, n)))

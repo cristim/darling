@@ -232,7 +232,8 @@ def main():
                "_CSFDEStoreKey", "_PCSShareProtectionAddPCSKey", "_PCSIdentityCheckValidPublicKey"):
         assert classify.classify(fn, "Foo") == ("func", True), fn
     # one name per word that needs it: deleting any verb or noun from classify.py fails one of these
-    for fn in ("_PCSIdentityCopyExportedPrivateKey", "_PCSKeyCreateWithPCSSPKey", "_PCSFPRemoveMasterKey",
+    for fn in ("_DERImg4DecodeCertificatePropertiesAndPubKey", "_AMFDRDataLocalCreateFullKey", "_AMFDRDataPutForSysCfgKey",
+               "_PCSIdentityCopyExportedPrivateKey", "_PCSKeyCreateWithPCSSPKey", "_PCSFPRemoveMasterKey",
                "_PCSGuitarfishUnwrapKeysUsingWrappingKey", "_PCSFPRollMasterKey", "_PCSIdentityCopyWrappedKey",
                "_PCSServiceIdentityCopyUnwrappedKey"):
         assert classify.classify(fn, "Foo") == ("func", True), fn
