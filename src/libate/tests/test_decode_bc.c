@@ -245,6 +245,15 @@ static void test_srgb_precision(void)
 	make_plain(&e, at_texel_format_rgba16_unorm, at_block_format_bc1);
 	CHECK_EQ(run(&e, blk, 0, u, 4, 4, 0, at_flags_srgb_linear_texels), 0);
 	CHECK_EQ(u[0], 109);
+
+	/* both sides of the 0.04045 threshold, from BC4: (4 * 10 + 3 * 9) / 7 / 255 = 0.03754 is
+	 * linear, / 12.92 * 65535 = 190.39; 14 / 255 = 0.05490 is not, and gives 287.79 */
+	static const uint8_t low[8] = {10, 9, 4}, high[8] = {14, 14};
+	make_plain(&e, at_texel_format_rgba16_unorm, at_block_format_bc4);
+	CHECK_EQ(run(&e, low, 0, u, 4, 4, 0, at_flags_srgb_linear_texels), 0);
+	CHECK_EQ(u[0], 190);
+	CHECK_EQ(run(&e, high, 0, u, 4, 4, 0, at_flags_srgb_linear_texels), 0);
+	CHECK_EQ(u[0], 288);
 }
 
 /* G15: signed and HDR formats need a float texel format and refuse the sRGB flag (which is checked
@@ -375,6 +384,35 @@ static void test_region(at_block_format_t bf, at_texel_format_t tf)
 	free(tex);
 }
 
+/* Tight strides (all 0) with 8-byte blocks and 8-byte texels: two slices of 65 x 2 BC1 blocks, wider
+ * than one strip of the decoder. Block k has red (k mod 32) / 31 and blue (k / 32) / 31. */
+static void test_tight(void)
+{
+	enum { W = 260, H = 8, D = 2, BLOCKS = 65 * 2 * D };
+	uint8_t *blocks = calloc(BLOCKS, 8);
+	uint16_t *tex = malloc(W * H * D * 8);
+	struct at_encoder e;
+	for (unsigned k = 0; k < BLOCKS; k++) {
+		unsigned c = (k % 32) << 11 | k / 32;
+		blocks[8 * k] = blocks[8 * k + 2] = (uint8_t)c;
+		blocks[8 * k + 1] = blocks[8 * k + 3] = (uint8_t)(c >> 8);
+	}
+	make_plain(&e, at_texel_format_rgba16_unorm, at_block_format_bc1);
+	at_block_buffer_t src = {blocks, 0, 0};
+	at_texel_region_t dst = {tex, {W, H, D}, 0, 0};
+	CHECK_EQ(at_encoder_decompress_texels(&e, &src, &dst, 0), 0);
+	unsigned bad = 0;
+	for (unsigned i = 0; i < W * H * D; i++) {
+		unsigned x = i % W, y = i / W % H, z = i / (W * H), k = (z * 2 + y / 4) * 65 + x / 4;
+		unsigned want[4] = {(k % 32 * 65535 * 2 + 31) / 62, 0, (k / 32 * 65535 * 2 + 31) / 62, 65535};
+		for (int c = 0; c < 4; c++)
+			bad += tex[4 * i + c] != want[c];
+	}
+	CHECK_EQ(bad, 0);
+	free(blocks);
+	free(tex);
+}
+
 /* G20, G28: a reserved block gives -3 once the whole region is written, before or after a good one;
  * its texels are (0, 0, 0, 1) in BC6H and (0, 0, 0, 0) in BC7. */
 static void test_reserved(void)
@@ -421,6 +459,7 @@ int main(void)
 	test_alpha();
 	test_region(at_block_format_bc1, at_texel_format_rgba8_unorm);
 	test_region(at_block_format_bc6u, at_texel_format_rgba16_float);
+	test_tight();
 	test_reserved();
 	CHECK_DONE();
 }
