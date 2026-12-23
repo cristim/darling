@@ -652,6 +652,7 @@ if (COMPONENT_cli OR COMPONENT_dev_gui_common)
 	darling_add_unit(libTelephonyUtilDynamic libTelephonyUtilDynamic)
 	darling_add_unit(libReverseProxyDevice libReverseProxyDevice)
 	darling_add_unit(libFDR libFDR)
+	darling_add_unit(libamsupport libamsupport)
 	# Foundation links and re-exports CoreAutoLayout (the Auto Layout classes, a cocotron framework), so it is built with
 	# Foundation even when the GUI components are not
 	darling_add_unit(gui-cluster external/cocotron/CoreAutoLayout)
