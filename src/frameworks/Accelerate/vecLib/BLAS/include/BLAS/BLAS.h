@@ -382,7 +382,6 @@ void* cblas_daxpy(void);
 void* cblas_dcopy(void);
 void* cblas_ddot(void);
 void* cblas_dgbmv(void);
-void* cblas_dgemm(void);
 void* cblas_dgemv(void);
 void* cblas_dger(void);
 void* cblas_dnrm2(void);
@@ -426,7 +425,6 @@ void* cblas_scopy(void);
 void* cblas_sdot(void);
 void* cblas_sdsdot(void);
 void* cblas_sgbmv(void);
-void* cblas_sgemm(void);
 void* cblas_sger(void);
 void* cblas_snrm2(void);
 void* cblas_srot(void);
@@ -575,7 +573,10 @@ void* dgePack_B_NoTran(void);
 void* dgePack_B_Tran(void);
 void* dgeSetZero(void);
 void* dgemm(void);
-void* dgemm_(void);
+void dgemm_(const char *transa, const char *transb, const int *m, const int *n,
+            const int *k, const double *alpha, const double *a, const int *lda,
+            const double *b, const int *ldb, const double *beta, double *c,
+            const int *ldc);
 void* dgemv(void);
 void* dgemv_(void);
 void* dger(void);
@@ -693,7 +694,10 @@ void* sgePack_B_NoTran(void);
 void* sgePack_B_Tran(void);
 void* sgeSetZero(void);
 void* sgemm(void);
-void* sgemm_(void);
+void sgemm_(const char *transa, const char *transb, const int *m, const int *n,
+            const int *k, const float *alpha, const float *a, const int *lda,
+            const float *b, const int *ldb, const float *beta, float *c,
+            const int *ldc);
 void* sgemv(void);
 void* sgemv_(void);
 void* sger(void);

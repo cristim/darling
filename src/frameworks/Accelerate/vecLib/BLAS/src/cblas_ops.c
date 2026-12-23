@@ -18,9 +18,8 @@
  */
 
 /*
- * Clean-room CBLAS single-precision implementations for cblas_sgemv and
- * cblas_ssyrk, exporting both standard and $NEWLAPACK symbols per the
- * public Xcode 26.3 macOS SDK vecLib cblas_new.h and Netlib CBLAS spec.
+ * Written from the published BLAS definition: CBLAS implementations
+ * exporting both the standard and the $NEWLAPACK symbols.
  */
 
 #include <BLAS/BLAS.h>
@@ -33,6 +32,24 @@
 #else
 #define BLAS_NEWLAPACK_ASM(sym) __asm__(#sym "$NEWLAPACK")
 #endif
+
+/* Callers built with ACCELERATE_NEW_LAPACK import sym$NEWLAPACK. */
+#define BLAS_ALIAS(ret, fn, sym, params, args) BLAS_ALIAS_(ret, fn, sym, params, args)
+#define BLAS_ALIAS_(ret, fn, sym, params, args) \
+	ret fn##_newlapack params BLAS_NEWLAPACK_ASM(sym); \
+	ret fn##_newlapack params { return fn args; }
+
+/* Names for the files that are included once per precision. */
+#define BLAS_JOIN_(a, b) a##b
+#define BLAS_JOIN(a, b) BLAS_JOIN_(a, b)
+#define BLAS_CBLAS(op) BLAS_JOIN(BLAS_JOIN(cblas_, BLAS_P), op)
+#define BLAS_F77(op) BLAS_JOIN(BLAS_P, op)
+#define BLAS_STR_(x) #x
+#define BLAS_STR(x) BLAS_STR_(x)
+
+/* GUESS: report and return; Apple's error handler is not implemented. */
+#define BLAS_CHECK(fn, cond, arg) \
+	do { if (!(cond)) { blas_report_param_error(fn, #arg, (int)(arg)); return; } } while (0)
 
 static void blas_report_param_error(const char* func, const char* param, int value)
 {
@@ -62,6 +79,31 @@ static inline int blas_valid_trans(enum CBLAS_TRANSPOSE trans)
 static inline int blas_valid_uplo(enum CBLAS_UPLO uplo)
 {
 	return uplo == CblasUpper || uplo == CblasLower;
+}
+
+/* Whether consecutive rows of op(X) are adjacent in memory. */
+static inline int blas_unit_rows(enum CBLAS_ORDER order, enum CBLAS_TRANSPOSE trans)
+{
+	return (order == CblasColMajor) == (trans == CblasNoTrans);
+}
+
+/* op(X)(i, j) is X[i * rs + j * cs]. */
+static inline void blas_strides(enum CBLAS_ORDER order, enum CBLAS_TRANSPOSE trans,
+                                int ld, ptrdiff_t* rs, ptrdiff_t* cs)
+{
+	*rs = blas_unit_rows(order, trans) ? 1 : ld;
+	*cs = blas_unit_rows(order, trans) ? ld : 1;
+}
+
+static inline enum CBLAS_TRANSPOSE blas_trans_char(char c)
+{
+	if (c == 'N' || c == 'n')
+		return CblasNoTrans;
+	if (c == 'T' || c == 't')
+		return CblasTrans;
+	if (c == 'C' || c == 'c')
+		return CblasConjTrans;
+	return (enum CBLAS_TRANSPOSE)0;
 }
 
 static inline ptrdiff_t blas_vec_start(int len, int inc)
@@ -341,3 +383,15 @@ void cblas_ssyrk_newlapack(const enum CBLAS_ORDER Order, const enum CBLAS_UPLO U
 {
 	ssyrk_core(Order, Uplo, Trans, N, K, alpha, A, lda, beta, C, ldc);
 }
+
+#define BLAS_REAL float
+#define BLAS_P s
+#include "cblas_gemm.h"
+#undef BLAS_REAL
+#undef BLAS_P
+
+#define BLAS_REAL double
+#define BLAS_P d
+#include "cblas_gemm.h"
+#undef BLAS_REAL
+#undef BLAS_P
