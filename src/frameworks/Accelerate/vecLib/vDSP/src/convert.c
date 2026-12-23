@@ -20,6 +20,7 @@
 #pragma STDC FP_CONTRACT OFF
 
 #include <vDSP/vDSP.h>
+#include <limits.h>
 #include <math.h>
 #include <string.h>
 
@@ -148,3 +149,66 @@ void SCALED_NAME(const I* __A, vDSP_Stride __IA, const float* __B, float* __C, v
 
 VDSP_VFLT24(vDSP_vflt24, vDSP_vfltsm24, vDSP_int24, load_int24)
 VDSP_VFLT24(vDSP_vfltu24, vDSP_vfltsmu24, vDSP_uint24, load_uint24)
+
+// Floating point to integers. For a value that the integer cannot hold, Apple's pages of the 32-bit float routines
+// call the behaviour undefined and the others say nothing. GUESS: it becomes the nearest value that the integer
+// can hold, and a NaN becomes 0. PAST is one more than HIGH, which float cannot always hold.
+// GUESS: the "r" routines round halves to even, in every rounding mode.
+#define VDSP_VFIX(NAME, T, I, ROUND, LOW, HIGH, PAST) \
+void NAME(const T* __A, vDSP_Stride __IA, I* __C, vDSP_Stride __IC, vDSP_Length __N) \
+{ \
+	typedef I __attribute__((may_alias)) result; /* the output may replace the input */ \
+	result* const out = __C; \
+	for (vDSP_Length n = 0; n < __N; n++) \
+	{ \
+		const T x = ROUND(__A[(long) n * __IA]); \
+		out[(long) n * __IC] = x != x ? 0 : x <= (T) LOW ? LOW : x >= (T) PAST ? HIGH : (I) x; \
+	} \
+}
+
+VDSP_VFIX(vDSP_vfix8, float, char, , SCHAR_MIN, SCHAR_MAX, 0x1p7)
+VDSP_VFIX(vDSP_vfix16, float, short, , SHRT_MIN, SHRT_MAX, 0x1p15)
+VDSP_VFIX(vDSP_vfix32, float, int, , INT_MIN, INT_MAX, 0x1p31)
+VDSP_VFIX(vDSP_vfixu8, float, unsigned char, , 0, UCHAR_MAX, 0x1p8)
+VDSP_VFIX(vDSP_vfixu16, float, unsigned short, , 0, USHRT_MAX, 0x1p16)
+VDSP_VFIX(vDSP_vfixu32, float, unsigned int, , 0, UINT_MAX, 0x1p32)
+VDSP_VFIX(vDSP_vfixr8, float, char, roundevenf, SCHAR_MIN, SCHAR_MAX, 0x1p7)
+VDSP_VFIX(vDSP_vfixr16, float, short, roundevenf, SHRT_MIN, SHRT_MAX, 0x1p15)
+VDSP_VFIX(vDSP_vfixr32, float, int, roundevenf, INT_MIN, INT_MAX, 0x1p31)
+VDSP_VFIX(vDSP_vfixru8, float, unsigned char, roundevenf, 0, UCHAR_MAX, 0x1p8)
+VDSP_VFIX(vDSP_vfixru16, float, unsigned short, roundevenf, 0, USHRT_MAX, 0x1p16)
+VDSP_VFIX(vDSP_vfixru32, float, unsigned int, roundevenf, 0, UINT_MAX, 0x1p32)
+VDSP_VFIX(vDSP_vfix8D, double, char, , SCHAR_MIN, SCHAR_MAX, 0x1p7)
+VDSP_VFIX(vDSP_vfix16D, double, short, , SHRT_MIN, SHRT_MAX, 0x1p15)
+VDSP_VFIX(vDSP_vfix32D, double, int, , INT_MIN, INT_MAX, 0x1p31)
+VDSP_VFIX(vDSP_vfixu8D, double, unsigned char, , 0, UCHAR_MAX, 0x1p8)
+VDSP_VFIX(vDSP_vfixu16D, double, unsigned short, , 0, USHRT_MAX, 0x1p16)
+VDSP_VFIX(vDSP_vfixu32D, double, unsigned int, , 0, UINT_MAX, 0x1p32)
+VDSP_VFIX(vDSP_vfixr8D, double, char, roundeven, SCHAR_MIN, SCHAR_MAX, 0x1p7)
+VDSP_VFIX(vDSP_vfixr16D, double, short, roundeven, SHRT_MIN, SHRT_MAX, 0x1p15)
+VDSP_VFIX(vDSP_vfixr32D, double, int, roundeven, INT_MIN, INT_MAX, 0x1p31)
+VDSP_VFIX(vDSP_vfixru8D, double, unsigned char, roundeven, 0, UCHAR_MAX, 0x1p8)
+VDSP_VFIX(vDSP_vfixru16D, double, unsigned short, roundeven, 0, USHRT_MAX, 0x1p16)
+VDSP_VFIX(vDSP_vfixru32D, double, unsigned int, roundeven, 0, UINT_MAX, 0x1p32)
+
+// GUESS: both cut off the fraction. The page of the unsigned one speaks of signed values and of rounding to the
+// nearest, which its name does not suggest. Out of range as above.
+#define VDSP_VSMFIX24(NAME, I, LOW, HIGH) \
+void NAME(const float* __A, vDSP_Stride __IA, const float* __B, I* __C, vDSP_Stride __IC, vDSP_Length __N) \
+{ \
+	if (__N == 0) \
+		return; \
+	const float scale = *__B; \
+	for (vDSP_Length n = 0; n < __N; n++) \
+	{ \
+		const float x = __A[(long) n * __IA] * scale; \
+		const int value = x != x ? 0 : x <= LOW ? LOW : x >= HIGH ? HIGH : (int) x; \
+		I* const out = &__C[(long) n * __IC]; \
+		out->bytes[0] = value & 0xff; \
+		out->bytes[1] = value >> 8 & 0xff; \
+		out->bytes[2] = value >> 16 & 0xff; \
+	} \
+}
+
+VDSP_VSMFIX24(vDSP_vsmfix24, vDSP_int24, -0x800000, 0x7fffff)
+VDSP_VSMFIX24(vDSP_vsmfixu24, vDSP_uint24, 0, 0xffffff)

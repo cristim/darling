@@ -303,6 +303,33 @@ void vDSP_vfltsm24(const vDSP_int24* __A, vDSP_Stride __IA, const float* __B, fl
 void vDSP_vfltu24(const vDSP_uint24* __A, vDSP_Stride __IA, float* __C, vDSP_Stride __IC, vDSP_Length __N);
 void vDSP_vfltsmu24(const vDSP_uint24* __A, vDSP_Stride __IA, const float* __B, float* __C, vDSP_Stride __IC, vDSP_Length __N);
 
+void vDSP_vfix8(const float* __A, vDSP_Stride __IA, char* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfix16(const float* __A, vDSP_Stride __IA, short* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfix32(const float* __A, vDSP_Stride __IA, int* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfixu8(const float* __A, vDSP_Stride __IA, unsigned char* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfixu16(const float* __A, vDSP_Stride __IA, unsigned short* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfixu32(const float* __A, vDSP_Stride __IA, unsigned int* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfixr8(const float* __A, vDSP_Stride __IA, char* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfixr16(const float* __A, vDSP_Stride __IA, short* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfixr32(const float* __A, vDSP_Stride __IA, int* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfixru8(const float* __A, vDSP_Stride __IA, unsigned char* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfixru16(const float* __A, vDSP_Stride __IA, unsigned short* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfixru32(const float* __A, vDSP_Stride __IA, unsigned int* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfix8D(const double* __A, vDSP_Stride __IA, char* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfix16D(const double* __A, vDSP_Stride __IA, short* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfix32D(const double* __A, vDSP_Stride __IA, int* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfixu8D(const double* __A, vDSP_Stride __IA, unsigned char* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfixu16D(const double* __A, vDSP_Stride __IA, unsigned short* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfixu32D(const double* __A, vDSP_Stride __IA, unsigned int* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfixr8D(const double* __A, vDSP_Stride __IA, char* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfixr16D(const double* __A, vDSP_Stride __IA, short* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfixr32D(const double* __A, vDSP_Stride __IA, int* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfixru8D(const double* __A, vDSP_Stride __IA, unsigned char* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfixru16D(const double* __A, vDSP_Stride __IA, unsigned short* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vfixru32D(const double* __A, vDSP_Stride __IA, unsigned int* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vsmfix24(const float* __A, vDSP_Stride __IA, const float* __B, vDSP_int24* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vsmfixu24(const float* __A, vDSP_Stride __IA, const float* __B, vDSP_uint24* __C, vDSP_Stride __IC, vDSP_Length __N);
+
 /*  BEGIN vDSP legacy names (mirrors Apple's vecLib/vDSP_translate.h) */
 /*
 	The 32-bit-era names of the routines above.  In a 32-bit build, Apple's

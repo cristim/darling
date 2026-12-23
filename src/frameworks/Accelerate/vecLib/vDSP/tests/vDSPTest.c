@@ -1,5 +1,5 @@
 // Native test: compile with the vDSP sources it covers and run on the host.
-//   cc -O2 -I include tests/vDSPTest.c src/arith.c src/conv.c src/convert.c src/fft.c src/extrema.c src/reduce.c src/biquad.c src/biquadm.c -lm -o vDSPTest
+//   cc -O2 -D_GNU_SOURCE -I include tests/vDSPTest.c src/arith.c src/conv.c src/convert.c src/fft.c src/extrema.c src/reduce.c src/biquad.c src/biquadm.c -lm -o vDSPTest
 // Expected values follow the formulas in Apple's vDSP documentation.
 #include <vDSP/vDSP.h>
 #include <math.h>

@@ -10,7 +10,7 @@ vdsp = "#{root}/src/frameworks/Accelerate/vecLib/vDSP"
 Dir.mktmpdir('vdsp-sanitized-') do |dir|
   # every source of the library, so that a new file cannot be forgotten here
   srcs = Dir["#{vdsp}/src/*.c"].sort
-  flags = ['-O1', '-g', '-fsanitize=address,undefined', '-fno-sanitize-recover=undefined', '-w']
+  flags = ['-O1', '-g', '-fsanitize=address,undefined', '-fno-sanitize-recover=undefined', '-w', '-D_GNU_SOURCE'] # glibc declares roundeven only then
   out, st = Open3.capture2e('clang', *flags, "-I#{vdsp}/include", "#{vdsp}/tests/vDSPTest.c", *srcs, '-lm', '-o', "#{dir}/vDSPTest")
   unless st.success?
     probe = File.join(dir, 'probe.c')
