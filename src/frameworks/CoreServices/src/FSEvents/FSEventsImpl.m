@@ -47,6 +47,8 @@ static dispatch_queue_t g_fsEventsQueue = NULL;
 	ino_t ino;
 	// The directory above this one that is watched for entries appearing, while this one does not exist.
 	NSString* anchor;
+	// `path` without symbolic links, only set for a stream with exclusions.
+	NSString* resolved;
 }
 @end
 
@@ -56,9 +58,53 @@ static dispatch_queue_t g_fsEventsQueue = NULL;
 	[path release];
 	[reported release];
 	[anchor release];
+	[resolved release];
 	[super dealloc];
 }
 @end
+
+// QUIRK: one call takes at most 8 paths; 9 are refused. Not documented. Evidence: black-box observation on
+// macOS 26.7.3 (tier 2), https://github.com/cristim/darling/actions/runs/51340712703; Watchman's source
+// states the same limit. Test: tests/src/fsevents_exclusion_paths.c
+#define FSEVENTS_MAX_EXCLUSIONS 8
+
+// `path` made absolute and free of symbolic links, as far as it exists and its names are UTF-8.
+static NSString* resolvedPath(NSString* path)
+{
+	char resolved[PATH_MAX];
+
+	if (realpath([path UTF8String], resolved) != NULL)
+	{
+		NSString* string = [NSString stringWithUTF8String: resolved];
+		if (string != nil)
+			return string;
+	}
+
+	NSString* parent = [path stringByDeletingLastPathComponent];
+	if ([parent length] == 0)
+		parent = @".";
+	if ([parent isEqualToString: path])
+		return path;
+	return [resolvedPath(parent) stringByAppendingPathComponent: [path lastPathComponent]];
+}
+
+// `path` with the symbolic links above its last component resolved, so that a link is still itself.
+static NSString* resolvedParentPath(NSString* path)
+{
+	NSString* parent = [path stringByDeletingLastPathComponent];
+
+	if ([parent isEqualToString: path])
+		return path;
+	if ([parent length] == 0)
+		parent = @".";
+	return [resolvedPath(parent) stringByAppendingPathComponent: [path lastPathComponent]];
+}
+
+static BOOL isAtOrBelow(NSString* path, NSString* directory)
+{
+	NSString* prefix = [directory hasSuffix: @"/"] ? directory : [directory stringByAppendingString: @"/"];
+	return [path isEqualToString: directory] || [path hasPrefix: prefix];
+}
 
 // Neither the run loop source nor the dispatch source holds a reference
 // to the stream; otherwise the stream would own a source that owns the
@@ -219,6 +265,7 @@ static void closeFdHandler(void* context)
 	[_rootWds release];
 	[_chainWds release];
 	[_roots release];
+	[_exclusions release];
 	[_mountPath release];
 	free(_flagArray);
 	free(_idArray);
@@ -240,6 +287,112 @@ static void closeFdHandler(void* context)
 -(dev_t)deviceBeingWatched
 {
 	return _device;
+}
+
+// Whether the path, which is in the hierarchy of a root, is an excluded one or below one. No watch follows
+// a symbolic link below its root, so only the root's part of the path needs resolving.
+-(BOOL)_isExcluded:(NSString*)path
+{
+	if ([_exclusions count] == 0)
+		return NO;
+
+	FSEventsRoot* above = nil;
+	for (FSEventsRoot* root in _roots)
+	{
+		if (isAtOrBelow(path, root->path) && (above == nil || [root->path length] > [above->path length]))
+			above = root;
+	}
+	if (above != nil)
+	{
+		NSString* rest = [path substringFromIndex: [above->path length]];
+		path = [rest length] == 0 ? above->resolved : [above->resolved stringByAppendingPathComponent: rest];
+	}
+
+	for (NSString* excluded in _exclusions)
+	{
+		if (isAtOrBelow(path, excluded))
+			return YES;
+	}
+	return NO;
+}
+
+-(void)_resolveRoot:(FSEventsRoot*)root
+{
+	[root->resolved release];
+	root->resolved = [resolvedPath(root->path) retain];
+}
+
+// An exclusion covers everything below it and, for a symbolic link, what it leads to. NULL is refused;
+// macOS crashes there. GUESS: the link itself is excluded too; relative paths are resolved against the
+// current directory (the observation had the watched directory as that); a refused call changes nothing,
+// except one with an empty array; an invalidated stream refuses. On macOS, events of a path that had been
+// accepted came again after a call with 9 paths and one on the started stream were refused, and which of
+// the two removed the list is not known. On a stream on a device, paths are relative to the volume.
+// QUIRK: a later call replaces the list; an empty array removes it and yet returns false; a started stream
+// returns false; an element that is not a string is refused. Not documented. Evidence: black-box
+// observation on macOS 26.7.3 (tier 2), https://github.com/cristim/darling/actions/runs/51340712703.
+// Test: tests/src/fsevents_exclusion_paths.c
+-(BOOL)setExclusionPaths:(NSArray*)paths
+{
+	if (paths == nil || _running || __atomic_load_n(&_invalidated, __ATOMIC_ACQUIRE)
+		|| [paths count] > FSEVENTS_MAX_EXCLUSIONS)
+		return NO;
+
+	NSMutableArray* exclusions = [NSMutableArray arrayWithCapacity: 2 * [paths count]];
+	for (NSString* path in paths)
+	{
+		if (CFGetTypeID((CFTypeRef) path) != CFStringGetTypeID())
+			return NO;
+		if (_device == 0 && [path length] == 0)
+			continue;
+
+		NSString* actual = [self _pathUnderMount: path];
+		while ([actual length] > 1 && [actual hasSuffix: @"/"])
+			actual = [actual substringToIndex: [actual length] - 1];
+
+		// Both, for an excluded path that is itself a symbolic link: the link and what it leads to.
+		[exclusions addObject: resolvedParentPath(actual)];
+		[exclusions addObject: resolvedPath(actual)];
+	}
+
+	// The watches exist since the stream was created, and the read handler uses both.
+	dispatch_sync(g_fsEventsQueue, ^{
+		@autoreleasepool
+		{
+			const BOOL hadExclusions = [_exclusions count] > 0;
+			[_exclusions release];
+			_exclusions = [exclusions copy];
+			for (FSEventsRoot* root in _roots)
+				[self _resolveRoot: root];
+			[self _removeExcludedWatches];
+
+			// Watch again what an earlier call had excluded.
+			if (hadExclusions)
+			{
+				for (FSEventsRoot* root in _roots)
+				{
+					if (root->wd >= 0)
+						[self _watchSubdirectoriesOf: root->path reportContents: NO];
+				}
+			}
+		}
+	});
+	return [paths count] > 0;
+}
+
+// A watched root keeps its watch even when excluded: it is what tells that the root went away.
+-(void)_removeExcludedWatches
+{
+	for (NSNumber* wd in [_wdMap allKeys])
+	{
+		if ([_rootWds containsObject: wd] || ![self _isExcluded: [_wdMap objectForKey: wd]])
+			continue;
+
+		// A watch that is also on the way to a root stays, but no longer reports entries.
+		if (![_chainWds containsObject: wd])
+			inotify_rm_watch(_fd, [wd intValue]);
+		[_wdMap removeObjectForKey: wd];
+	}
 }
 
 // A path relative to the root of the volume, as a path in the file system tree.
@@ -518,8 +671,11 @@ static void closeFdHandler(void* context)
 	{
 		for (FSEventsRoot* root in _roots)
 		{
-			[self _queueEventForPath: root->path
-							flags: kFSEventStreamEventFlagMustScanSubDirs];
+			if (![self _isExcluded: root->path])
+			{
+				[self _queueEventForPath: root->path
+								flags: kFSEventStreamEventFlagMustScanSubDirs];
+			}
 		}
 	}
 
@@ -596,7 +752,7 @@ static void closeFdHandler(void* context)
 		for (NSNumber* rootWd in _rootWds)
 		{
 			NSString* rootPath = [_wdMap objectForKey: rootWd];
-			if (rootPath)
+			if (rootPath && ![self _isExcluded: rootPath])
 			{
 				[self _queueEventForPath: rootPath
 								flags: kFSEventStreamEventFlagMustScanSubDirs | kFSEventStreamEventFlagKernelDropped];
@@ -624,6 +780,10 @@ static void closeFdHandler(void* context)
 		return;
 
 	NSString* itemPath = (evt->len == 0) ? watchPath : [self _pathInDirectory: watchPath name: evt->name];
+
+	// Also without file events, where the event would carry the directory of the excluded item.
+	if ([self _isExcluded: itemPath])
+		return;
 
 	if (!(_flags & kFSEventStreamCreateFlagFileEvents))
 	{
@@ -733,6 +893,8 @@ static void closeFdHandler(void* context)
 	[_wdMap setObject: root->path
 			forKey: [NSNumber numberWithInt: wd]];
 	[_rootWds addObject: [NSNumber numberWithInt: wd]];
+	if (_exclusions != nil)
+		[self _resolveRoot: root];
 
 	const BOOL report = !initial;
 	if (report)
@@ -746,10 +908,13 @@ static void closeFdHandler(void* context)
 							flags: kFSEventStreamEventFlagRootChanged
 							eventID: 0];
 		}
-		[self _queueEventForPath: root->path
-						flags: (_flags & kFSEventStreamCreateFlagFileEvents)
-							? (kFSEventStreamEventFlagItemCreated
-								| (S_ISDIR(st.st_mode) ? kFSEventStreamEventFlagItemIsDir : kFSEventStreamEventFlagItemIsFile)) : 0];
+		if (![self _isExcluded: root->path])
+		{
+			[self _queueEventForPath: root->path
+							flags: (_flags & kFSEventStreamCreateFlagFileEvents)
+								? (kFSEventStreamEventFlagItemCreated
+									| (S_ISDIR(st.st_mode) ? kFSEventStreamEventFlagItemIsDir : kFSEventStreamEventFlagItemIsFile)) : 0];
+		}
 	}
 	[self _watchSubdirectoriesOf: root->path reportContents: report];
 	return YES;
@@ -926,6 +1091,9 @@ static void closeFdHandler(void* context)
 					continue;
 
 				NSString* path = [self _pathInDirectory: dir name: ent->d_name];
+				if ([self _isExcluded: path])
+					continue;
+
 				int type = ent->d_type;
 
 				if (type == DT_UNKNOWN && lstat([path UTF8String], &st) == 0)

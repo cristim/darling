@@ -38,12 +38,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 namespace
 {
 
-// From time (in beats) on, the sequence advances at beatsPerSecond.
-struct TempoPoint
-{
-	MusicTimeStamp time;
-	Float64 beatsPerSecond;
-};
+using musicimpl::TempoPoint;
 
 Float64 beatsPerSecond(Float64 tempo)
 {
@@ -124,23 +119,34 @@ Float64 musicimpl::secondsForBeats(const OpaqueMusicSequence* sequence, MusicTim
 	return seconds;
 }
 
-MusicTimeStamp musicimpl::beatsForSeconds(const OpaqueMusicSequence* sequence, Float64 seconds)
+musicimpl::BeatsLookup::BeatsLookup(const OpaqueMusicSequence* sequence) : map(tempoMap(sequence))
+{
+	Float64 end = 0, latest = -INFINITY;
+	for (size_t i = 0; i < map.size(); i++)
+	{
+		end += i + 1 < map.size() ? (map[i + 1].time - map[i].time) / map[i].beatsPerSecond : INFINITY;
+		latest = std::max(latest, end);
+		ends.push_back(end);
+		reach.push_back(latest);
+	}
+}
+
+MusicTimeStamp musicimpl::BeatsLookup::operator()(Float64 seconds) const
 {
 	if (std::isnan(seconds))
 		return seconds;
-	const std::vector<TempoPoint> map = tempoMap(sequence);
 	if (seconds < 0)
 		return seconds * map.front().beatsPerSecond;
 
-	Float64 remaining = seconds;
-	for (size_t i = 0; i < map.size(); i++)
-	{
-		const Float64 length = i + 1 < map.size() ? (map[i + 1].time - map[i].time) / map[i].beatsPerSecond : INFINITY;
-		if (remaining <= length)
-			return map[i].time + remaining * map[i].beatsPerSecond;
-		remaining -= length;
-	}
-	return 0;
+	const size_t i = std::lower_bound(reach.begin(), reach.end(), seconds) - reach.begin();
+	if (i == map.size())
+		return 0;
+	return map[i].time + (seconds - (i ? ends[i - 1] : 0)) * map[i].beatsPerSecond;
+}
+
+MusicTimeStamp musicimpl::beatsForSeconds(const OpaqueMusicSequence* sequence, Float64 seconds)
+{
+	return BeatsLookup(sequence)(seconds);
 }
 
 OSStatus MusicSequenceGetSecondsForBeats(MusicSequence inSequence, MusicTimeStamp inBeats, Float64* outSeconds)

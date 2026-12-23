@@ -116,6 +116,8 @@ extern CF_RETURNS_RETAINED CFArrayRef FSEventStreamCopyPathsBeingWatched(ConstFS
 
 extern FSEventStreamEventId FSEventStreamGetLatestEventId(ConstFSEventStreamRef streamRef);
 
+extern Boolean FSEventStreamSetExclusionPaths(FSEventStreamRef streamRef, CFArrayRef pathsToExclude);
+
 extern FSEventStreamEventId FSEventStreamFlushAsync(FSEventStreamRef streamRef);
 extern void FSEventStreamFlushSync(FSEventStreamRef streamRef);
 extern CF_RETURNS_RETAINED CFStringRef FSEventStreamCopyDescription(ConstFSEventStreamRef streamRef);

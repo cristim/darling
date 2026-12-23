@@ -26,6 +26,7 @@ set(audiotoolbox_sources
 	AudioCodec.cpp
 	AudioFileComponent.cpp
 	AudioFileFormatManager.cpp
+	AudioFileStream.cpp
 	ExtendedAudioFile.cpp
 	AudioFormat.cpp
 	MusicDevice.cpp
@@ -36,6 +37,7 @@ set(audiotoolbox_sources
 	MusicSequenceTime.cpp
 	MusicPlayer.cpp
 	MusicDestination.cpp
+	MusicSequenceFile.cpp
 	MusicEventIterator.cpp
 	AudioToolbox.cpp
 	AudioHardwareService.cpp
