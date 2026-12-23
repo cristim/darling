@@ -4,7 +4,7 @@
 // kAudioFormatProperty_FormatList and FirstPlayableFormatFromList. The cookies are AudioSpecificConfigs in ES
 // descriptors, written out by hand from ISO/IEC 14496-3 and 14496-1. What is expected outside of DARLING is what a
 // program of public calls printed on macOS 26.7.3 (25G342). Under DARLING are the one deliberate difference from that,
-// and what was not measured there: a buffer too small for the list, and hostile cookies.
+// and what was not measured there.
 #include <AudioToolbox/AudioToolbox.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -200,6 +200,31 @@ int main(void)
 	CHECK(AudioFormatGetProperty(kAudioFormatProperty_FirstPlayableFormatFromList, sizeof(list[0]) - 1, list, &size,
 		&index) == kAudioFormatUnsupportedDataFormatError);
 
+	// Room for one entry gets the first; less than that, or less than the stated size otherwise, is an error
+	const UInt32 psSize = descriptor(cookie, ps, sizeof(ps));
+	info = format_info(kAudioFormatMPEG4AAC, 0, 0, cookie, psSize);
+	size = sizeof(list[0]);
+	CHECK(AudioFormatGetProperty(kAudioFormatProperty_FormatList, sizeof(info), &info, &size, list) == noErr);
+	CHECK(size == sizeof(list[0]) && list[0].mASBD.mFormatID == kAudioFormatMPEG4AAC_HE_V2);
+	static const UInt32 rooms[] = { 0, 47, 96, 143, 144, 287 };
+	for (int i = 0; i < 6; i++)
+	{
+		size = rooms[i];
+		CHECK(AudioFormatGetProperty(kAudioFormatProperty_FormatList, sizeof(info), &info, &size, list)
+			== kAudioFormatBadPropertySizeError);
+		CHECK(size == rooms[i]);
+	}
+	size = STATED_SIZE;
+	CHECK(AudioFormatGetProperty(kAudioFormatProperty_FormatList, sizeof(info), &info, &size, list) == noErr);
+	CHECK(size == 3 * sizeof(list[0]));
+
+	// So is more room than the index of the first playable entry takes
+	UInt32 indices[4] = { 99, 99, 99, 99 };
+	size = sizeof(indices);
+	CHECK(AudioFormatGetProperty(kAudioFormatProperty_FirstPlayableFormatFromList, 3 * sizeof(list[0]), list, &size,
+		indices) == kAudioFormatBadPropertySizeError);
+	CHECK(size == sizeof(indices) && indices[0] == 99);
+
 	// The size of the list does not depend on the specifier, but there has to be one
 	CHECK(AudioFormatGetPropertyInfo(kAudioFormatProperty_FormatList, 4, &info, &size) == noErr);
 	CHECK(AudioFormatGetPropertyInfo(kAudioFormatProperty_FormatList, 0, NULL, &size)
@@ -209,14 +234,6 @@ int main(void)
 	// The difference: macOS refuses a bare AudioSpecificConfig, which AudioFile here hands out as the cookie
 	CHECK(format_list(format_info(kAudioFormatMPEG4AAC, 0, 0, lc, sizeof(lc)), list, &count) == noErr && count == 1);
 	CHECK(list[0].mASBD.mSampleRate == 44100);
-
-	// Not measured on macOS: the status and the size left when the buffer is too small for the list
-	const UInt32 psSize = descriptor(cookie, ps, sizeof(ps));
-	info = format_info(kAudioFormatMPEG4AAC, 0, 0, cookie, psSize);
-	size = sizeof(list[0]);
-	CHECK(AudioFormatGetProperty(kAudioFormatProperty_FormatList, sizeof(info), &info, &size, list)
-		== kAudioFormatBadPropertySizeError);
-	CHECK(size == sizeof(list[0]));
 
 	// Not tried on macOS: the version and flags of the esds box in front, the size asked for without a buffer, a
 	// descriptor longer than the cookie, and every length of a good cookie, each in a buffer of its own size

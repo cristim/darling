@@ -7,8 +7,9 @@
 
 // CGPDFStringCopyDate on the date format of ISO 32000-1 section 7.9.4, and CGPDFDocumentUnlockWithPassword.
 // The rows outside DARLING are what macOS 26.7.3 gives, also where neither that standard nor Apple's
-// documentation says; rows under DARLING are deliberately different there, were not measured, depend for all
-// that is known on the time zone of the Mac, or state what Darling cannot do. Darling builds need -DDARLING=1. The expected dates are seconds since 2001-01-01 00:00:00 UT.
+// documentation says; rows under DARLING are deliberately different there, were not measured, or state what
+// Darling cannot do. A date without a counted zone is UT on that Mac also with the system zone set to
+// America/New_York (measured for some of these forms, assumed for the others). Darling builds need -DDARLING=1. The expected dates are seconds since 2001-01-01 00:00:00 UT.
 // The encrypted document is that of coregraphics-pdf-encryption.c (user password "secret").
 // Exits non-zero on failure.
 
@@ -41,9 +42,7 @@ static const struct dateCase dates[] = {
     {"( D:2024)", 0, 0},
     {"(March 15, 2024)", 0, 0},
     {"<FEFF0044003A0032003000320034>", 0, 0},
-#ifdef DARLING
-    // No zone, or one that is ignored: UT here. The measured Mac printed these values too, but its time zone
-    // was not recorded, so they may be local times there.
+    // no zone, or one that is ignored
     {"(D:20240315132435)", 1, 732201875},
     {"(D:202403151324)", 1, 732201840},
     {"(D:2024031513)", 1, 732200400},
@@ -60,6 +59,7 @@ static const struct dateCase dates[] = {
     {"<443A323032340078>", 1, 725760000},
     {"(D:20240315Z)", 1, 732153600},
     {"(D:20240315+01'00')", 1, 732153600},
+    {"(D:2024031513+01'00')", 1, 732200400},
     {"(D:20240315132435z)", 1, 732201875},
     {"(D:20240315132435x)", 1, 732201875},
     {"(D:20240315132435.5)", 1, 732201875},
@@ -76,11 +76,30 @@ static const struct dateCase dates[] = {
     {"(D:2024031524)", 1, 732240000},
     {"(D:202403151360)", 1, 732204000},
     {"(D:20240315132460)", 1, 732201900},
-    // Julian dates, measured for these years
+    {"(D:20240715132435)", 1, 742742675},
+    {"(D:20240315132435+02'00x)", 1, 732201875},
+    {"(D:20240315132435+02x)", 1, 732201875},
+    {"(D:20240315132435+02'60')", 1, 732201875},
+    {"(D:20240315132435 +02'00')", 1, 732201875},
+    // HH' counts when no two digits follow
+    {"(D:20240315132435+02'x)", 1, 732194675},
+    {"(D:20240315132435+02'0)", 1, 732194675},
+    // far out of range
+    {"(D:20249901)", 1, 983404800},
+    {"(D:20240199)", 1, 734227200},
+    {"(D:2024019999)", 1, 734583600},
+    {"(D:202401019999)", 1, 726122340},
+    {"(D:20240101999999)", 1, 726122439},
+    {"(D:99999999)", 1, 252658483200.0},
+    // Julian before 1582-10-15: 4 October and 15 October are one day apart
     {"(D:15000101)", 1, -15809299200.0},
     {"(D:0001)", 1, -63114076800.0},
     {"(D:0000)", 1, -63145699200.0},
-    // macOS 26.7.3 ignores the zone in these: no closing apostrophe, or no seconds
+    {"(D:15821004000000Z)", 1, -13197686400.0},
+    {"(D:15821010000000Z)", 1, -13197168000.0},
+    {"(D:15821015000000Z)", 1, -13197600000.0},
+#ifdef DARLING
+    // macOS 26.7.3 ignores the zone in these: HH or HH'mm without the apostrophe, or no seconds
     {"(D:20240315152435+02'00)", 1, 732201875},
     {"(D:20240315152435+02)", 1, 732201875},
     {"(D:199812231952-08'00)", 1, -63835680}, // the example of the standard

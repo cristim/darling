@@ -5,7 +5,9 @@
 // "CoreAudioClock.h" says: the default tempo is 120 bpm, a new time is taken only when stopped, the
 // start time is where playback will start or has started, the SMPTE offset applies to SMPTE times,
 // and listeners learn of changes, possibly on another thread. Drop-frame labels are those of
-// SMPTE ST 12-1. The rows under DARLING pin choices the page leaves open. No audio device is needed.
+// SMPTE ST 12-1. What the page leaves open (error codes, frame rates, sample times, initial values)
+// is what a hosted Mac with macOS 26.7.3 answered. The rows under DARLING pin what was not measured
+// or what Darling does differently. No audio device is needed.
 #include <AudioToolbox/AudioToolbox.h>
 #include <CoreAudio/HostTime.h>
 #include <math.h>
@@ -78,7 +80,7 @@ static void checkRunning(CAClockRef clock)
 	const double later = current(clock, kCAClockTimeFormat_Seconds);
 	CHECK(later > 10.1 && later < 20);
 	CHECK(fabs(start(clock, kCAClockTimeFormat_Seconds) - 10) < 0.05);
-	CHECK(setSeconds(clock, 0) != noErr);
+	CHECK(setSeconds(clock, 0) == -66805);
 	CHECK(CAClockStop(clock) == noErr);
 }
 
@@ -95,23 +97,30 @@ static void checkSMPTE(CAClockRef clock)
 	CHECK(smpte.mSubframeDivisor == 80 && smpte.mType == kSMPTETimeType30);
 	CHECK(CAClockSMPTETimeToSeconds(clock, &smpte, &seconds) == noErr && fabs(seconds - 3661.5) < 1e-6);
 
+	// Every format counts its whole nominal rate: 29.97 is not slower than 30.
+	CHECK(set32(clock, kCAClockProperty_SMPTEFormat, kSMPTETimeType2997) == noErr);
+	CHECK(CAClockSecondsToSMPTETime(clock, 3600, 80, &smpte) == noErr);
+	CHECK(smpte.mHours == 1 && smpte.mMinutes == 0 && smpte.mSeconds == 0 && smpte.mFrames == 0);
 	CHECK(set32(clock, kCAClockProperty_SMPTEFormat, kSMPTETimeType2997Drop) == noErr);
-	CHECK(CAClockSecondsToSMPTETime(clock, 1800.5 * 1001 / 30000.0, 80, &smpte) == noErr);
+	CHECK(CAClockSecondsToSMPTETime(clock, 1800.5 / 30, 80, &smpte) == noErr);
 	CHECK(smpte.mMinutes == 1 && smpte.mSeconds == 0 && smpte.mFrames == 2);
-	CHECK(CAClockSecondsToSMPTETime(clock, 600.0, 80, &smpte) == noErr);
-	CHECK(smpte.mMinutes == 10 && smpte.mSeconds == 0 && smpte.mFrames == 0);
+	CHECK(CAClockSecondsToSMPTETime(clock, 3600, 80, &smpte) == noErr);
+	CHECK(smpte.mHours == 1 && smpte.mMinutes == 0 && smpte.mSeconds == 3 && smpte.mFrames == 18);
 	smpte.mSubframes = 0;
-	CHECK(CAClockSMPTETimeToSeconds(clock, &smpte, &seconds) == noErr);
-	CHECK(fabs(seconds - 17982 * 1001 / 30000.0) < 1e-6);
+	CHECK(CAClockSMPTETimeToSeconds(clock, &smpte, &seconds) == noErr && fabs(seconds - 3600) < 1e-6);
+	CHECK(set32(clock, kCAClockProperty_SMPTEFormat, 8) == -66809);
 
 	const CAClockSeconds offset = 3600;
 	CHECK(set32(clock, kCAClockProperty_SMPTEFormat, kSMPTETimeType30) == noErr);
 	CHECK(CAClockSetProperty(clock, kCAClockProperty_SMPTEOffset, sizeof(offset), &offset) == noErr);
 	CHECK(setSeconds(clock, 2) == noErr);
 	CHECK(fabs(start(clock, kCAClockTimeFormat_SMPTESeconds) - 3602) < 1e-6);
+#ifdef DARLING
+	// macOS answered -66814 to this call with a time of zeroes; what it wants is not known.
 	CAClockTime time = { 0 };
 	CHECK(CAClockGetStartTime(clock, kCAClockTimeFormat_SMPTETime, &time) == noErr);
 	CHECK(time.time.smpte.mHours == 1 && time.time.smpte.mSeconds == 2);
+#endif
 }
 
 // A clock on the default output unit, as a player sets one up. Skipped where there is no unit.
@@ -137,12 +146,76 @@ static void checkOutputUnit(void)
 	AudioUnit source = NULL;
 	CHECK(CAClockGetProperty(clock, kCAClockProperty_TimebaseSource, &size, &source) == noErr);
 	CHECK(source == unit && size == sizeof(AudioUnit));
-#ifdef DARLING
 	// The unit is not started: the clock advances all the same.
 	checkRunning(clock);
-#endif
 	CHECK(CAClockDispose(clock) == noErr);
 	AudioComponentInstanceDispose(unit);
+}
+
+// A clock of its own, so that the initial values are seen.
+static void checkNewClock(void)
+{
+	CAClockRef clock = NULL;
+	CAClockTime time = { 0 };
+	CHECK(CAClockNew(1, &clock) == noErr && clock); // reserved flags are accepted
+	if (!clock)
+		return;
+
+	CFStringRef name = NULL;
+	UInt32 size = sizeof(name), format = 0;
+	CHECK(CAClockGetProperty(clock, kCAClockProperty_Name, &size, &name) == noErr && name);
+	size = sizeof(format);
+	CHECK(CAClockGetProperty(clock, kCAClockProperty_SMPTEFormat, &size, &format) == noErr
+		&& format == kSMPTETimeType30);
+	CHECK(CAClockGetPropertyInfo(clock, kCAClockProperty_TimebaseSource, &size, NULL) == -66810);
+	CHECK(CAClockGetPropertyInfo(clock, kCAClockProperty_SyncSource, &size, NULL) == -66813);
+	CHECK(set32(clock, 'zzzz', 0) == -66816);
+	CHECK(set32(clock, kCAClockProperty_InternalTimebase, 'zzzz') == -66811);
+	CHECK(set32(clock, kCAClockProperty_SyncMode, 'zzzz') == -66813);
+	CHECK(CAClockSetPlayRate(clock, 0) == -66806 && CAClockSetPlayRate(clock, -1) == -66806);
+	CHECK(CAClockRemoveListener(clock, listener, &g_started) == -1);
+
+	// A listener added twice is called twice.
+	CHECK(CAClockAddListener(clock, listener, &g_started) == noErr);
+	CHECK(CAClockAddListener(clock, listener, &g_started) == noErr);
+	const int armed = g_armed, disarmed = g_disarmed;
+	CHECK(CAClockArm(clock) == noErr && CAClockDisarm(clock) == noErr);
+	usleep(100000);
+	CHECK(g_armed == armed + 2 && g_disarmed == disarmed + 2);
+
+	// Samples are the position times the sample rate, also while stopped: nanoseconds here.
+	CHECK(setSeconds(clock, 10) == noErr);
+	CHECK(CAClockGetStartTime(clock, kCAClockTimeFormat_Samples, &time) == noErr
+		&& fabs(time.time.samples - 1e10) < 1);
+	CHECK(setSeconds(clock, -1) == noErr);
+	CHECK(CAClockGetCurrentTime(clock, kCAClockTimeFormat_Samples, &time) == noErr
+		&& fabs(time.time.samples + 1e9) < 1);
+
+	// A stopped clock has one host time, that of its position.
+	CHECK(CAClockStart(clock) == noErr && CAClockStop(clock) == noErr);
+	CHECK(CAClockGetCurrentTime(clock, kCAClockTimeFormat_HostTime, &time) == noErr);
+	const UInt64 hostTime = time.time.hostTime;
+	usleep(50000);
+	CHECK(CAClockGetStartTime(clock, kCAClockTimeFormat_HostTime, &time) == noErr
+		&& time.time.hostTime == hostTime);
+
+	// Starting a running clock starts it again, from where it started the first time.
+	CHECK(setSeconds(clock, 10) == noErr);
+	const int started = g_started;
+	CHECK(CAClockStart(clock) == noErr);
+	usleep(500000);
+	CHECK(CAClockStart(clock) == noErr);
+	const double restarted = current(clock, kCAClockTimeFormat_Seconds);
+	CHECK(restarted >= 10 && restarted < 10.3);
+	CHECK(fabs(start(clock, kCAClockTimeFormat_Seconds) - 10) < 1e-6);
+	usleep(100000);
+	CHECK(g_started == started + 4); // two calls, two listeners
+	CHECK(CAClockStop(clock) == noErr);
+
+	CHECK(CAClockNew(0, NULL) == -50);
+	CHECK(CAClockStart(NULL) == -50);
+	CHECK(CAClockDispose(NULL) == -50);
+	CHECK(CAClockDispose(clock) == noErr);
 }
 
 #ifdef DARLING
@@ -162,25 +235,17 @@ static void checkDarling(CAClockRef clock)
 	usleep(50000);
 	CHECK(stopped > 5.05 && current(clock, kCAClockTimeFormat_Seconds) == stopped);
 	CHECK(start(clock, kCAClockTimeFormat_Seconds) == stopped);
-	CHECK(CAClockGetStartTime(clock, kCAClockTimeFormat_HostTime, &time) == kAudio_ParamError);
-	CHECK(CAClockGetCurrentTime(clock, kCAClockTimeFormat_Samples, &time) == kAudio_ParamError);
-
-	CHECK(CAClockSetPlayRate(clock, 0) == kAudio_ParamError);
+	CHECK(CAClockSetPlayRate(clock, 0) != noErr);
 	CHECK(CAClockGetPlayRate(clock, &rate) == noErr && rate == 2.0);
 
 	CHECK(set32(clock, kCAClockProperty_SyncMode, kCAClockSyncMode_MTCTransport) == kAudio_UnimplementedError);
 	CHECK(set32(clock, kCAClockProperty_SyncMode, kCAClockSyncMode_MIDIClockTransport) == kAudio_UnimplementedError);
 	CHECK(set32(clock, kCAClockProperty_MTCDestinations, 0) == kAudio_UnimplementedError);
-	CHECK(set32(clock, 0, 0) == kAudio_ParamError);
-	CHECK(set32(clock, kCAClockProperty_SMPTEFormat, 1000) == kAudio_ParamError);
 	UInt8 small = 0;
 	CHECK(CAClockSetProperty(clock, kCAClockProperty_SyncMode, 1, &small) == kAudio_ParamError);
 	MIDIPacketList packets = { 0 };
 	CHECK(CAClockParseMIDI(clock, &packets) == kAudio_UnimplementedError);
 
-	CHECK(CAClockNew(0, NULL) == kAudio_ParamError);
-	CHECK(CAClockStart(NULL) == kAudio_ParamError);
-	CHECK(CAClockDispose(NULL) == kAudio_ParamError);
 	CHECK(CAClockGetCurrentTime(clock, kCAClockTimeFormat_Seconds, NULL) == kAudio_ParamError);
 	CHECK(CAClockSetCurrentTime(clock, NULL) == kAudio_ParamError);
 }
@@ -202,11 +267,9 @@ int main(void)
 
 	checkRunning(clock);
 	CHECK(arrives(&g_timeSet) && arrives(&g_started) && arrives(&g_stopped));
-#ifdef DARLING
 	// Arming succeeds although nothing external can start this clock.
 	CHECK(CAClockArm(clock) == noErr && arrives(&g_armed));
 	CHECK(CAClockDisarm(clock) == noErr && arrives(&g_disarmed));
-#endif
 	CHECK(CAClockRemoveListener(clock, listener, &g_started) == noErr);
 	const int started = g_started;
 	CHECK(CAClockStart(clock) == noErr);
@@ -235,6 +298,7 @@ int main(void)
 	CHECK(CAClockStart(clock) == noErr);
 	CHECK(CAClockDispose(clock) == noErr);
 	checkOutputUnit();
+	checkNewClock();
 
 	printf("%s: %d failures\n", g_failures ? "FAILED" : "PASSED", g_failures);
 	return g_failures ? 1 : 0;

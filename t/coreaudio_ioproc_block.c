@@ -67,8 +67,12 @@ static void runOnDevice(AudioObjectID device, dispatch_queue_t queue)
 	AudioDeviceIOBlock block = silentBlock(queue);
 
 	CHECK(AudioDeviceCreateIOProcIDWithBlock(&first, device, queue, block) == noErr && first != NULL);
-	// Same block twice
-	CHECK(AudioDeviceCreateIOProcIDWithBlock(&second, device, queue, block) != noErr);
+	// Same block twice. The error and the cleared ID were observed without a queue.
+	second = (AudioDeviceIOProcID) 0x5a5a;
+	OSStatus again = AudioDeviceCreateIOProcIDWithBlock(&second, device, queue, block);
+	CHECK(again != noErr);
+	if (queue == NULL)
+		CHECK(again == kAudioHardwareIllegalOperationError && second == NULL);
 	if (first == NULL)
 		return;
 
@@ -79,14 +83,34 @@ static void runOnDevice(AudioObjectID device, dispatch_queue_t queue)
 	CHECK(!g_dirty);
 	CHECK(!g_offQueue);
 	CHECK(AudioDeviceDestroyIOProcID(device, first) == noErr);
-#ifdef DARLING
-	// The block can have an ID again, and another block one beside it.
-	CHECK(AudioDeviceCreateIOProcIDWithBlock(&first, device, queue, block) == noErr);
-	CHECK(AudioDeviceCreateIOProcIDWithBlock(&second, device, queue, silentBlock(queue)) == noErr);
+}
+
+// Without a queue, as observed: a block can have an ID again after Destroy, another block gets one
+// beside it, and a stack block passed twice is two blocks, as each call copies it.
+static void distinctBlocks(AudioObjectID device)
+{
+	AudioDeviceIOProcID first = NULL, second = NULL;
+	AudioDeviceIOBlock block = silentBlock(NULL), other = silentBlock(NULL);
+
+	CHECK(AudioDeviceCreateIOProcIDWithBlock(&first, device, NULL, block) == noErr);
+	CHECK(AudioDeviceDestroyIOProcID(device, first) == noErr);
+	CHECK(AudioDeviceCreateIOProcIDWithBlock(&first, device, NULL, block) == noErr);
+	CHECK(AudioDeviceCreateIOProcIDWithBlock(&second, device, NULL, other) == noErr);
 	CHECK(first != second);
 	CHECK(AudioDeviceDestroyIOProcID(device, first) == noErr);
 	CHECK(AudioDeviceDestroyIOProcID(device, second) == noErr);
-#endif
+
+	int captured = 0;
+	AudioDeviceIOBlock stack = ^(const AudioTimeStamp* now, const AudioBufferList* input,
+		const AudioTimeStamp* inputTime, AudioBufferList* output, const AudioTimeStamp* outputTime) {
+			(void) captured;
+		};
+	first = second = NULL;
+	CHECK(AudioDeviceCreateIOProcIDWithBlock(&first, device, NULL, stack) == noErr);
+	CHECK(AudioDeviceCreateIOProcIDWithBlock(&second, device, NULL, stack) == noErr);
+	CHECK(first != second);
+	CHECK(AudioDeviceDestroyIOProcID(device, first) == noErr);
+	CHECK(AudioDeviceDestroyIOProcID(device, second) == noErr);
 }
 
 // On a concurrent queue too, a call starts only after the one before it has returned.
@@ -130,6 +154,8 @@ static void releasedByDestroy(AudioObjectID device)
 	CHECK(AudioDeviceStart(device, proc) == noErr);
 	usleep(200000);
 	CHECK(AudioDeviceStop(device, proc) == noErr);
+	// Stop keeps the block, Destroy releases it.
+	CHECK(CFGetRetainCount(array) == 2);
 	CHECK(AudioDeviceDestroyIOProcID(device, proc) == noErr);
 	for (int i = 0; i < 100 && CFGetRetainCount(array) != 1; i++)
 		usleep(10000);
@@ -161,7 +187,7 @@ static void halCallFromRelease(void)
 {
 	CFArrayCallBacks callbacks = { 0, NULL, destroyOther, NULL, NULL };
 	CFMutableArrayRef array = CFArrayCreateMutable(NULL, 0, &callbacks);
-	CFArrayAppendValue(array, &g_freed);
+	CFArrayAppendValue(array, "one element, so that the release callback runs");
 	RetainedArray held = array;
 	__block OSStatus status = -1;
 	dispatch_semaphore_t done = dispatch_semaphore_create(0);
@@ -247,10 +273,6 @@ static void endFromBlock(AudioObjectID device, dispatch_queue_t queue, int destr
 	CHECK(g_ownCalls == 1);
 	if (!destroy)
 		CHECK(AudioDeviceDestroyIOProcID(device, g_proc) == noErr);
-#ifdef DARLING
-	else
-		CHECK(AudioDeviceDestroyIOProcID(device, g_proc) != noErr);
-#endif
 	dispatch_release(done);
 }
 
@@ -284,6 +306,7 @@ int main(void)
 
 		runOnDevice(device, NULL);
 		runOnDevice(device, queue);
+		distinctBlocks(device);
 		noOverlap(device);
 		releasedByDestroy(device);
 		endFromBlock(device, NULL, 0);
