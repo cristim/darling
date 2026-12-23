@@ -1,6 +1,5 @@
 // CFLAGS:
 // posix_spawnattr_setexceptionports_np() gives the new process the exception ports it names.
-#include <errno.h>
 #include <mach/mach.h>
 #include <pthread.h>
 #include <spawn.h>
@@ -49,7 +48,8 @@ static void set(posix_spawnattr_t *attr, exception_mask_t mask, mach_port_t port
 		expect(0, "posix_spawnattr_setexceptionports_np");
 }
 
-// Returns the error of posix_spawn(), and otherwise expects the crash to reach the given ports (none are named by -1).
+// Returns the error of posix_spawn(). Otherwise expects the crash to reach the given ports; with first < 0 the spawn has
+// to fail, and nothing else is checked.
 static int crash(const char *self, const char *mode, posix_spawnattr_t *attr, int first, int second, const char *name)
 {
 	char *args[] = { (char *)self, (char *)mode, NULL };
@@ -110,6 +110,7 @@ int main(int argc, char **argv)
 		return 2;
 	}
 
+	alarm(120); // a lost reply must not hang the test
 	posix_spawnattr_init(&attr);
 	set(&attr, EXC_MASK_BAD_ACCESS, ports[0]);
 	expect(crash(argv[0], "crash", &attr, 1, 0, "the crash reaches the port") == 0, "spawn with a port");
@@ -124,6 +125,7 @@ int main(int argc, char **argv)
 	expect(crash(argv[0], "crash", &attr, 0, 0, "another exception does not reach it") == 0, "spawn with another mask");
 
 	posix_spawnattr_init(&attr);
+	set(&attr, EXC_MASK_BREAKPOINT, ports[0]);
 	set(&attr, EXC_MASK_BAD_ACCESS, 0xdeadb0);
 	expect(crash(argv[0], "crash", &attr, -1, 0, NULL) != 0, "a name that is no right is an error");
 
@@ -147,7 +149,7 @@ int main(int argc, char **argv)
 
 	// Once this process gives up its own right, none is left: the dead processes and the failed spawns kept nothing.
 	for (int i = 0; i < 2; i++) {
-		expect(references(ports[i]) == 1, "the caller keeps its right");
+		expect(references(ports[i]) == 1 && has_send_rights(ports[i]), "the caller keeps its right");
 		mach_port_deallocate(mach_task_self(), ports[i]);
 		for (int n = 0; n < 50 && has_send_rights(ports[i]); n++)
 			usleep(100000);
