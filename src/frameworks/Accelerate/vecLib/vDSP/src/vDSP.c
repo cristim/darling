@@ -291,18 +291,6 @@ void* vDSP_biquadm_SetTargetsSingle(void)
 }
 */
 
-void* vDSP_blkman_window(void)
-{
-    if (verbose) puts("STUB: vDSP_blkman_window called");
-    return NULL;
-}
-
-void* vDSP_blkman_windowD(void)
-{
-    if (verbose) puts("STUB: vDSP_blkman_windowD called");
-    return NULL;
-}
-
 /*
 void* vDSP_conv(void)
 {
@@ -778,18 +766,6 @@ void* vDSP_fftm_zropt(void)
 void* vDSP_fftm_zroptD(void)
 {
     if (verbose) puts("STUB: vDSP_fftm_zroptD called");
-    return NULL;
-}
-
-void* vDSP_hamm_window(void)
-{
-    if (verbose) puts("STUB: vDSP_hamm_window called");
-    return NULL;
-}
-
-void* vDSP_hamm_windowD(void)
-{
-    if (verbose) puts("STUB: vDSP_hamm_windowD called");
     return NULL;
 }
 
@@ -2583,18 +2559,6 @@ void* vDSP_ztransD(void)
     return NULL;
 }
 
-void* vDSP_zvabs(void)
-{
-    if (verbose) puts("STUB: vDSP_zvabs called");
-    return NULL;
-}
-
-void* vDSP_zvabsD(void)
-{
-    if (verbose) puts("STUB: vDSP_zvabsD called");
-    return NULL;
-}
-
 void* vDSP_zvadd(void)
 {
     if (verbose) puts("STUB: vDSP_zvadd called");
@@ -2679,18 +2643,6 @@ void* vDSP_zvmaD(void)
     return NULL;
 }
 
-void* vDSP_zvmags(void)
-{
-    if (verbose) puts("STUB: vDSP_zvmags called");
-    return NULL;
-}
-
-void* vDSP_zvmagsD(void)
-{
-    if (verbose) puts("STUB: vDSP_zvmagsD called");
-    return NULL;
-}
-
 void* vDSP_zvmgsa(void)
 {
     if (verbose) puts("STUB: vDSP_zvmgsa called");
@@ -2750,18 +2702,6 @@ void* vDSP_zvneg(void)
 void* vDSP_zvnegD(void)
 {
     if (verbose) puts("STUB: vDSP_zvnegD called");
-    return NULL;
-}
-
-void* vDSP_zvphas(void)
-{
-    if (verbose) puts("STUB: vDSP_zvphas called");
-    return NULL;
-}
-
-void* vDSP_zvphasD(void)
-{
-    if (verbose) puts("STUB: vDSP_zvphasD called");
     return NULL;
 }
 

@@ -40,6 +40,11 @@ typedef struct DSPSplitComplex {
 	float* imagp;
 } DSPSplitComplex;
 
+typedef struct DSPDoubleSplitComplex {
+	double* realp;
+	double* imagp;
+} DSPDoubleSplitComplex;
+
 typedef int FFTDirection;
 typedef int FFTRadix;
 
@@ -205,6 +210,17 @@ void vDSP_vsmsa(const float* __A, vDSP_Stride __IA, const float* __B, const floa
 void vDSP_vsmsaD(const double* __A, vDSP_Stride __IA, const double* __B, const double* __C, double* __D, vDSP_Stride __ID, vDSP_Length __N);
 void vDSP_vsmsb(const float* __A, vDSP_Stride __IA, const float* __B, const float* __C, vDSP_Stride __IC, float* __D, vDSP_Stride __ID, vDSP_Length __N);
 void vDSP_vsmsbD(const double* __A, vDSP_Stride __IA, const double* __B, const double* __C, vDSP_Stride __IC, double* __D, vDSP_Stride __ID, vDSP_Length __N);
+
+void vDSP_blkman_window(float* __C, vDSP_Length __N, int __Flag);
+void vDSP_blkman_windowD(double* __C, vDSP_Length __N, int __Flag);
+void vDSP_hamm_window(float* __C, vDSP_Length __N, int __Flag);
+void vDSP_hamm_windowD(double* __C, vDSP_Length __N, int __Flag);
+void vDSP_zvabs(const DSPSplitComplex* __A, vDSP_Stride __IA, float* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_zvabsD(const DSPDoubleSplitComplex* __A, vDSP_Stride __IA, double* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_zvmags(const DSPSplitComplex* __A, vDSP_Stride __IA, float* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_zvmagsD(const DSPDoubleSplitComplex* __A, vDSP_Stride __IA, double* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_zvphas(const DSPSplitComplex* __A, vDSP_Stride __IA, float* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_zvphasD(const DSPDoubleSplitComplex* __A, vDSP_Stride __IA, double* __C, vDSP_Stride __IC, vDSP_Length __N);
 
 /*  BEGIN vDSP legacy names (mirrors Apple's vecLib/vDSP_translate.h) */
 /*
