@@ -1,0 +1,106 @@
+name: Internal Swift packages with async
+
+# Builds the three private frameworks of darling-swift feat/internal-swift-packages and compares their export names.
+
+on:
+  push:
+    branches: ['ci-proof/internal-swift-packages-async']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-packages:
+    name: Three frameworks and their export names
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+    - name: Checkout Darling
+      uses: actions/checkout@v4
+
+    # The submodule URLs are relative, so a fork resolves them to its own, missing, repositories. Point
+    # them at darlinghq, where the pinned commits are (a no-op in darlinghq/darling itself).
+    # LFS objects of icu and swift are cached as in webkit.yaml.
+    - name: Checkout submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
+        git submodule update --init --recursive --depth 1 --jobs 8
+        # Only in the fork: fetch it without the rewrite above.
+        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/swift fetch --depth 1 https://github.com/cristim/darling-swift.git 57269231098554cf476051c07532101c3a5cac57
+        git -C src/external/swift checkout --detach 57269231098554cf476051c07532101c3a5cac57
+        git -C src/external/swift submodule update --init --recursive --depth 1
+        test "$(git -C src/external/swift rev-parse HEAD)" = "57269231098554cf476051c07532101c3a5cac57"
+
+    - name: Identify LFS-backed submodule revisions
+      id: lfs
+      run: |
+        echo "icu=$(git rev-parse HEAD:src/external/icu)" >> "$GITHUB_OUTPUT"
+        echo "swift=57269231098554cf476051c07532101c3a5cac57" >> "$GITHUB_OUTPUT"
+
+    - name: Restore LFS objects
+      uses: actions/cache@v4
+      with:
+        path: |
+          .git/modules/src/external/icu/lfs
+          .git/modules/src/external/swift/lfs
+        key: lfs-${{ steps.lfs.outputs.icu }}-${{ steps.lfs.outputs.swift }}
+
+    - name: Materialise LFS files
+      run: |
+        git -C src/external/icu lfs pull
+        git -C src/external/swift lfs pull
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install devscripts equivs debhelper ninja-build
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+
+    # The runner image's Swift (/usr/local/bin/swiftc) is the toolchain the overlays need.
+    - name: Configure
+      run: |
+        swiftc --version
+        cmake -S . -B build -G Ninja \
+          -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON \
+          "-DDARLING_ARCHS=x86_64;arm64"
+
+    - name: Build the frameworks
+      run: cmake --build build --target swiftInternalSwiftProtobuf swiftSwiftASN1Internal swiftCollectionsInternal swiftAsyncAlgorithmsInternal
+
+    - name: Upload the frameworks and their modules
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: internal-swift-packages
+        retention-days: 7
+        path: |
+          build/src/external/swift/*Internal*.framework
+          build/swift-overlay-modules/*/*Internal*
+
+    # The name lists are on an older branch of the fork (names only).
+    - name: Compare the export names
+      if: always()
+      run: |
+        git clone -q --depth 1 --filter=blob:none --sparse --branch feat/oss-internal-swift-modules https://github.com/cristim/darling-swift.git names
+        git -C names sparse-checkout set overlays/InternalSwiftProtobuf overlays/SwiftASN1Internal overlays/CollectionsInternal
+        nm=$(ls /usr/bin/llvm-nm* | head -n 1); bad=0
+        for lib in InternalSwiftProtobuf SwiftASN1Internal CollectionsInternal; do
+          sort -u names/overlays/$lib/exports/names-*.txt | sed 's/^_//' | sort -u > want.txt
+          for arch in x86_64 arm64; do
+            "$nm" --arch=$arch -gU -j build/src/external/swift/$lib.framework/Versions/A/$lib | sed 's/^_//' | sort -u > have.txt
+            echo "$lib $arch: $(wc -l < have.txt) exports, wanted $(wc -l < want.txt), missing $(comm -13 have.txt want.txt | wc -l), extra $(comm -23 have.txt want.txt | wc -l)"
+            [ -s have.txt ] || bad=1
+            comm -13 have.txt want.txt | head -n 45; grep -cE '11_RopeModule|28InternalCollectionsUtilities' have.txt || true
+          done
+        done
+        curl -sSfL https://raw.githubusercontent.com/cristim/darling-swift/feb6abe7390f2f3355397d41997f139a8d8d16ed/overlays/tests/asyncalgorithmsinternal-exports.txt | sed 's/^_//' | sort -u > want.txt
+        for arch in x86_64 arm64; do
+          "$nm" --arch=$arch -gU -j build/src/external/swift/AsyncAlgorithmsInternal.framework/Versions/A/AsyncAlgorithmsInternal | sed 's/^_//' | sort -u > have.txt
+          echo "AsyncAlgorithmsInternal $arch: $(wc -l < have.txt) exports, wanted $(wc -l < want.txt), missing $(comm -13 have.txt want.txt | wc -l), extra $(comm -23 have.txt want.txt | wc -l)"
+          [ -s have.txt ] || bad=1; comm -13 have.txt want.txt | head -n 45
+        done
+        exit $bad
