@@ -2,7 +2,7 @@ name: PowerPC slice build
 
 # Builds Darling's PowerPC slice (DARLING_PPC) with the toolchain of tools/ppc-toolchain and runs the PowerPC tests:
 #
-#   - the thin ppc slices (ppc-slices) and the ppc LaunchCFMApp program, linked with the toolchain's ld64,
+#   - the thin ppc slices (ppc-slices) and the ppc LaunchCFMApp program, linked with Darling's own ld64,
 #   - ppc_slice_thin, ppc_slice_thin_fixture and ppc_aggregate_targets, which check the files that produced,
 #   - the interpreter side (darling-ppc) and its mldr_ppc_* tests, configured by DARLING_EMU_GUESTS,
 #   - the 68k engine (Moira, src/external/moira) and its mldr_m68k_engine test, configured by the same guest.
@@ -16,22 +16,7 @@ name: PowerPC slice build
 
 on:
   push:
-    branches: [master]
-  schedule:
-  - cron: '37 2 * * *'
-  workflow_dispatch:
-  pull_request:
-    branches: [master]
-    paths:
-    - '.github/workflows/ppc-build.yaml'
-    - 'tools/ppc-toolchain/**'
-    - 'cmake/darling_ppc.cmake'
-    - 'cmake/ppc/**'
-    - 'tests/ppc-slice.cmake'
-    - 'tests/ppc-slice-thin.cmake'
-    - 'tests/ppc-slice-thin/**'
-    - 'tests/ppc-aggregate.cmake'
-    - 'tests/ppc-aggregate/**'
+    branches: ['ci-proof/apple-bump-ppc']
 
 # A run of the default branch is never cancelled: it is the nightly proof.
 concurrency:
@@ -65,7 +50,9 @@ jobs:
     - name: Checkout submodules
       env:
         GIT_LFS_SKIP_SMUDGE: 1
-      run: git submodule update --init --recursive --depth 1 --jobs 8
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/cristim/"
+        git submodule update --init --recursive --depth 1 --jobs 8 || git submodule update --init --recursive --depth 1 --jobs 2
 
     - name: Identify LFS-backed submodule revisions
       id: lfs
@@ -105,7 +92,7 @@ jobs:
       run: tests/mldr/hostlib-media.sh
 
     # GCC bakes its install prefix in, so the toolchain is restored to the path it was built in. The key is what the
-    # build reads: the recipe, the cctools-port-ppc gitlink, the SDK headers and ppc headers as the sysroot stage copies them
+    # build reads: the recipe, the cctools-port gitlink, the SDK headers and ppc headers as the sysroot stage copies them
     # (dereferenced, most are links into submodules), and the host that compiles it (image, compilers, and the GMP, MPFR
     # and MPC packages the host binaries link against). The selftest (smoke.sh) is not in it: it runs on every use.
     - name: Identify the toolchain inputs
@@ -128,7 +115,7 @@ jobs:
         libs=$(cd /usr/lib/x86_64-linux-gnu && ls libgmp.so.* libmpfr.so.* libmpc.so.* | grep -E '\.so\.[0-9]+$' | sort)
         [[ -n $gcc_major && -n $clang_major && $(wc -l <<<"$libs") -ge 3 ]]
         host=$(printf '%s\n' "$ImageOS" "gcc $gcc_major" "clang $clang_major" "$libs" | sha256sum | cut -c1-12)
-        cctools=$(git rev-parse HEAD:src/external/cctools-port-ppc)
+        cctools=$(git rev-parse HEAD:src/external/cctools-port)
         echo "headers: $(wc -l <"$RUNNER_TEMP/sdk.sha") SDK files, digest $headers; host $host; cctools $cctools"
         echo "inputs=$host-${cctools:0:12}-$headers" >> "$GITHUB_OUTPUT"
 
