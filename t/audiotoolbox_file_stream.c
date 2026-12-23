@@ -35,7 +35,11 @@ static OSStatus get(AudioFileStreamID stream, AudioFileStreamPropertyID property
 static void on_property(void* user, AudioFileStreamID stream, AudioFileStreamPropertyID property, AudioFileStreamPropertyFlags* flags)
 {
 	struct result* r = user;
+#ifdef DARLING
+	CHECK(*flags & kAudioFileStreamPropertyFlag_PropertyIsCached);
+#else
 	(void) flags;
+#endif
 	if (property != kAudioFileStreamProperty_ReadyToProducePackets)
 		return;
 	r->ready++;
@@ -196,9 +200,19 @@ static void test_properties_and_seek(void)
 	// A discontinuity: half of the third frame, then the stream from the fifth on. No piece of the third comes out.
 	stream = open_stream(&r, kAudioFileMP3Type);
 	CHECK(feed(stream, data, 2 * kMP3Length + 200, 100) == noErr);
+	CHECK(r.packets >= 1 && r.packets <= 2 && packets_match(&r, 0, mp3_frame, 0));
+#ifdef DARLING
 	CHECK(r.packets == 2);
+#endif
 	r.packets = 0;
 	r.used = 0;
+	CHECK(AudioFileStreamParseBytes(stream, (UInt32) (size - 4 * kMP3Length), data + 4 * kMP3Length, kAudioFileStreamParseFlag_Discontinuity) == noErr);
+	CHECK(r.packets >= kFrames - 5 && packets_match(&r, 4, mp3_frame, 0));
+	CHECK(AudioFileStreamClose(stream) == noErr);
+
+	// The same before the first packet: the partial first frame must not be glued to what follows.
+	stream = open_stream(&r, kAudioFileMP3Type);
+	CHECK(feed(stream, data, 200, 200) == noErr);
 	CHECK(AudioFileStreamParseBytes(stream, (UInt32) (size - 4 * kMP3Length), data + 4 * kMP3Length, kAudioFileStreamParseFlag_Discontinuity) == noErr);
 	CHECK(r.packets >= kFrames - 5 && packets_match(&r, 4, mp3_frame, 0));
 	CHECK(AudioFileStreamClose(stream) == noErr);
@@ -280,8 +294,9 @@ static void test_hostile(void)
 	const unsigned char bad[][10] = {
 		{ 'I', 'D', '3', 4, 0, 0x10, 0x7f, 0x7f, 0x7f, 0x7f }, // a tag of 256 MB
 		{ 0xff, 0xf1, 0x50, 0x80, 0, 0x1f, 0xfc }, // an ADTS frame of no length
-		{ 0xff, 0xf0, 0x50, 0x83, 0xff, 0xff, 0xff }, // the longest one, with a CRC
-		{ 0xff, 0xfd, 0xe4, 0x00 }, // the longest MPEG 1 layer II frame
+		{ 0xff, 0xf0, 0x50, 0x83, 0xff, 0xff, 0xfc }, // the longest one, with a CRC
+		{ 0xff, 0xfd, 0xea, 0x00 }, // the longest MPEG 1 layer II frame, 1729 bytes
+		{ 0xff, 0xe5, 0xea, 0x00 }, // the longest frame of all MPEG audio: 2.5, layer II, 2881 bytes
 		{ 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff },
 	};
 	unsigned char* data = malloc(length);

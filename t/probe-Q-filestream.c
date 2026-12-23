@@ -27,6 +27,41 @@ static const char *cc(UInt32 v)
 	return o;
 }
 
+/* the values as the SDK has them, to compare with those Darling takes from the reference */
+static const struct { const char *name; UInt32 value; } constants[] = {
+	{ "kAudioFileStreamProperty_ReadyToProducePackets", (UInt32)kAudioFileStreamProperty_ReadyToProducePackets },
+	{ "kAudioFileStreamProperty_FileFormat", (UInt32)kAudioFileStreamProperty_FileFormat },
+	{ "kAudioFileStreamProperty_DataFormat", (UInt32)kAudioFileStreamProperty_DataFormat },
+	{ "kAudioFileStreamProperty_FormatList", (UInt32)kAudioFileStreamProperty_FormatList },
+	{ "kAudioFileStreamProperty_MagicCookieData", (UInt32)kAudioFileStreamProperty_MagicCookieData },
+	{ "kAudioFileStreamProperty_AudioDataByteCount", (UInt32)kAudioFileStreamProperty_AudioDataByteCount },
+	{ "kAudioFileStreamProperty_AudioDataPacketCount", (UInt32)kAudioFileStreamProperty_AudioDataPacketCount },
+	{ "kAudioFileStreamProperty_MaximumPacketSize", (UInt32)kAudioFileStreamProperty_MaximumPacketSize },
+	{ "kAudioFileStreamProperty_DataOffset", (UInt32)kAudioFileStreamProperty_DataOffset },
+	{ "kAudioFileStreamProperty_ChannelLayout", (UInt32)kAudioFileStreamProperty_ChannelLayout },
+	{ "kAudioFileStreamProperty_PacketToFrame", (UInt32)kAudioFileStreamProperty_PacketToFrame },
+	{ "kAudioFileStreamProperty_FrameToPacket", (UInt32)kAudioFileStreamProperty_FrameToPacket },
+	{ "kAudioFileStreamProperty_PacketTableInfo", (UInt32)kAudioFileStreamProperty_PacketTableInfo },
+	{ "kAudioFileStreamProperty_PacketSizeUpperBound", (UInt32)kAudioFileStreamProperty_PacketSizeUpperBound },
+	{ "kAudioFileStreamProperty_BitRate", (UInt32)kAudioFileStreamProperty_BitRate },
+	{ "kAudioFileStreamError_UnsupportedFileType", (UInt32)kAudioFileStreamError_UnsupportedFileType },
+	{ "kAudioFileStreamError_UnsupportedDataFormat", (UInt32)kAudioFileStreamError_UnsupportedDataFormat },
+	{ "kAudioFileStreamError_UnsupportedProperty", (UInt32)kAudioFileStreamError_UnsupportedProperty },
+	{ "kAudioFileStreamError_BadPropertySize", (UInt32)kAudioFileStreamError_BadPropertySize },
+	{ "kAudioFileStreamError_NotOptimized", (UInt32)kAudioFileStreamError_NotOptimized },
+	{ "kAudioFileStreamError_InvalidPacketOffset", (UInt32)kAudioFileStreamError_InvalidPacketOffset },
+	{ "kAudioFileStreamError_InvalidFile", (UInt32)kAudioFileStreamError_InvalidFile },
+	{ "kAudioFileStreamError_ValueUnknown", (UInt32)kAudioFileStreamError_ValueUnknown },
+	{ "kAudioFileStreamError_DataUnavailable", (UInt32)kAudioFileStreamError_DataUnavailable },
+	{ "kAudioFileStreamError_IllegalOperation", (UInt32)kAudioFileStreamError_IllegalOperation },
+	{ "kAudioFileStreamError_UnspecifiedError", (UInt32)kAudioFileStreamError_UnspecifiedError },
+	{ "kAudioFileStreamError_DiscontinuityCantRecover", (UInt32)kAudioFileStreamError_DiscontinuityCantRecover },
+	{ "kAudioFileStreamPropertyFlag_PropertyIsCached", (UInt32)kAudioFileStreamPropertyFlag_PropertyIsCached },
+	{ "kAudioFileStreamPropertyFlag_CacheProperty", (UInt32)kAudioFileStreamPropertyFlag_CacheProperty },
+	{ "kAudioFileStreamParseFlag_Discontinuity", (UInt32)kAudioFileStreamParseFlag_Discontinuity },
+	{ "kAudioFileStreamSeekFlag_OffsetIsEstimated", (UInt32)kAudioFileStreamSeekFlag_OffsetIsEstimated },
+};
+
 static const char *tag = "";
 static int action, quiet;
 static AudioFileStreamID current;
@@ -44,6 +79,8 @@ static void value(AudioFileStreamID s, AudioFileStreamPropertyID p, const char *
 			(unsigned)f->mBytesPerPacket, (unsigned)f->mFramesPerPacket, (unsigned)f->mBytesPerFrame, (unsigned)f->mChannelsPerFrame, (unsigned)f->mBitsPerChannel);
 	} else if (st == 0) {
 		for (UInt32 i = 0; i < got && i < 160; i++) printf(" %02x", b[i]);
+		/* an audio data format ID ('.mp3') or a file type ('MPG3')? */
+		if (p == kAudioFileStreamProperty_FileFormat && got == 4) { UInt32 v; memcpy(&v, b, 4); printf(" = '%s'", cc(v)); }
 	}
 	printf("\n");
 }
@@ -145,6 +182,9 @@ int main(void)
 	setvbuf(stdout, NULL, _IONBF, 0);
 	sigaltstack(&stack, NULL);
 	sigaction(SIGSEGV, &act, NULL); sigaction(SIGBUS, &act, NULL); sigaction(SIGABRT, &act, NULL); sigaction(SIGTRAP, &act, NULL);
+
+	for (size_t i = 0; i < sizeof(constants) / sizeof(constants[0]); i++)
+		printf("Q: constant %s = %s (%u)\n", constants[i].name, cc(constants[i].value), (unsigned)constants[i].value);
 
 	size_t cbrN = 0, vbrN = 0, taggedN = 310, xingN, aacN = 0;
 	for (int i = 0; i < 8; i++) cbrN += mp3(cbr + cbrN, i, 9);
