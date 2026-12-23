@@ -1,0 +1,89 @@
+name: FeatureFlags proof
+
+# CI proof branch only, not for upstream. Builds FeatureFlags.framework from master for arm64. Nothing runs in a guest.
+
+on:
+  push:
+    branches: [ci-proof/featureflags]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  featureflags:
+    name: FeatureFlags (arm64)
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - name: Checkout Darling
+      uses: actions/checkout@v4
+
+    # The submodule URLs are relative and most of this account's forks do not exist, so they are resolved against
+    # darlinghq.
+    - name: Checkout submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git remote set-url origin https://github.com/darlinghq/darling.git
+        git submodule init
+        git submodule update --init --depth 1 --jobs 8
+        # Nested relative URLs (indium, mslc under metal) resolve against the submodule's origin.
+        git -C src/external/swift remote set-url origin https://github.com/darlinghq/darling-swift.git
+        git submodule update --init --recursive --depth 1 --jobs 8
+
+    - name: Identify LFS-backed submodule revisions
+      id: lfs
+      run: |
+        echo "icu=$(git rev-parse HEAD:src/external/icu)" >> "$GITHUB_OUTPUT"
+        echo "swift=$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore LFS objects
+      uses: actions/cache@v4
+      with:
+        path: |
+          .git/modules/src/external/icu/lfs
+          .git/modules/src/external/swift/lfs
+        key: lfs-${{ steps.lfs.outputs.icu }}-${{ steps.lfs.outputs.swift }}
+
+    - name: Materialise LFS files
+      run: |
+        git -C src/external/icu lfs pull
+        git -C src/external/swift lfs pull
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install -y devscripts equivs debhelper ninja-build llvm file
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+
+    - name: Configure
+      run: |
+        mkdir -p logs
+        cmake -S . -B build -G Ninja -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON -DDARLING_ARCHS=arm64 -DDARLING_SKIP_EMPTY_SLICES=ON \
+          -DSWIFT_TOOLCHAIN_REQUIRED=ON -DDARLING_BUILD_OPENSWIFTUI=OFF 2>&1 | tee logs/configure.log
+
+    - name: Build
+      run: ninja -C build FeatureFlags 2>&1 | tee logs/build.log
+
+    - name: Collect and check
+      if: always()
+      run: |
+        export PATH="$(llvm-config --bindir):$PATH"
+        mkdir -p dist; cp logs/*.log dist/
+        git rev-parse HEAD^ > dist/commit
+        f=$(find build/src/private-frameworks/FeatureFlags -type f -name FeatureFlags | head -1); [ -n "$f" ]
+        cp "$f" dist/FeatureFlags; file "$f"; sha256sum dist/FeatureFlags | tee dist/SHA256
+        llvm-otool -L "$f"; llvm-nm -gU "$f" | tee dist/exports.txt
+
+    - name: Upload
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: featureflags
+        path: dist/
+        retention-days: 14
