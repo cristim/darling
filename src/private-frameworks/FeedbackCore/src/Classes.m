@@ -404,3 +404,20 @@ STUBGEN_CLASS_IMPL(_TtC12FeedbackCore17FBKTargetedSurvey)
 @interface _TtC12FeedbackCore19FBKMonogramProvider : NSObject {
 }
 @end
+STUBGEN_CLASS_IMPL(_TtC12FeedbackCore19FBKMonogramProvider)
+@interface _TtC12FeedbackCore23FBKAttachmentAnnotation : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC12FeedbackCore23FBKAttachmentAnnotation)
+@interface _TtC12FeedbackCore31FBKQuestionGroupDiffableSection : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC12FeedbackCore31FBKQuestionGroupDiffableSection)
+@interface _TtC12FeedbackCore37FBKDeviceDiagnosticsControllerCombine : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC12FeedbackCore37FBKDeviceDiagnosticsControllerCombine)
+@interface _TtC12FeedbackCore8FBKColor : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC12FeedbackCore8FBKColor)
