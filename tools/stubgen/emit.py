@@ -55,6 +55,7 @@ def cmake_framework(j, sources, deps):
     above = j["install_name"].split("/%s.framework/Versions/" % j["name"])[0]
     if above.endswith(".framework/Frameworks"):
         parent = '\n\tPARENT_DIR "%s"' % above
+    target = "\n\tTARGET_NAME %s" % j["target"] if "target" in j else ""
     return LICENSE_CMAKE + """project({n})
 
 set(DYLIB_COMPAT_VERSION "{compat}")
@@ -67,7 +68,7 @@ set(DARLING_LIB_64BIT_ONLY TRUE)
 
 add_framework({n}
 	CURRENT_VERSION
-	PRIVATE{parent}
+	PRIVATE{parent}{target}
 	VERSION ${{FRAMEWORK_VERSION}}
 
 	SOURCES
@@ -77,7 +78,7 @@ add_framework({n}
 {deps}
 )
 """.format(n=j["name"], compat=padded(j["compat_version"]), cur=padded(j["current_version"]), v=j["framework_version"],
-           parent=parent, src="\n".join("\t\t" + s for s in sources),
+           parent=parent, target=target, src="\n".join("\t\t" + s for s in sources),
            deps="\n".join("\t\t" + d for d in deps)) + cmake_reexports(j)
 
 

@@ -488,6 +488,9 @@ def foreign_collisions(j, root, json_dir):
         text = re.sub(r"#.*", "", open(os.path.join(dirpath, "CMakeLists.txt")).read())
         if target_name(j) in TARGET_RE.findall(text):
             out.append("%s: target %s already defined in %s/CMakeLists.txt" % (j["name"], target_name(j), rel))
+        # another target name does not help here: both would install the same framework
+        elif j["kind"] == "framework" and re.search(r"\b(?:add|darling_ppc)_framework\(\s*%s\b" % j["name"], text):
+            out.append("%s: framework %s already built in %s/CMakeLists.txt" % (j["name"], j["name"], rel))
         if '"%s"' % j["install_name"] in text:
             out.append("%s: install name %s already used in %s/CMakeLists.txt" % (j["name"], j["install_name"], rel))
         if outer and re.search(r'\bPARENT\s+"?%s\b' % outer[1], text):
@@ -496,16 +499,15 @@ def foreign_collisions(j, root, json_dir):
 
 
 def pick_target(j, root, json_dir):
-    """A dylib whose default target name a hand-written CMakeLists.txt defines gets its full name as the target. A
-    committed json keeps what it has."""
+    """A library whose default target name a hand-written CMakeLists.txt defines gets another one: a dylib its full
+    name, a framework <name>Framework. A committed json keeps what it has."""
     path = os.path.join(json_dir, j["name"] + ".jsonl")
     if os.path.exists(path):
         kept = load_json(path).get("target")
         if kept:
             j["target"] = kept
-    elif j["kind"] == "dylib" and any("target %s already" % target_name(j) in p
-                                      for p in foreign_collisions(j, root, json_dir)):
-        j["target"] = j["name"]
+    elif any("target %s already" % target_name(j) in p for p in foreign_collisions(j, root, json_dir)):
+        j["target"] = j["name"] if j["kind"] == "dylib" else j["name"] + "Framework"
 
 
 def guard(j, root, json_dir, allow_unpopulated):
