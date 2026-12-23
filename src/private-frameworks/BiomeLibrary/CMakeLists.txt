@@ -22,18 +22,6 @@ add_framework(BiomeLibrary
 		src/Functions3.c
 		src/Functions4.c
 		src/Functions5.c
-		src/Functions6.c
-		src/Functions7.c
-		src/Functions8.c
-		src/Functions9.c
-		src/Functions10.c
-		src/Functions11.c
-		src/Functions12.c
-		src/Functions13.c
-		src/Functions14.c
-		src/Functions15.c
-		src/Functions16.c
-		src/Functions17.c
 		src/Data.c
 		src/Classes.m
 
