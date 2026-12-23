@@ -77,8 +77,8 @@ def classify(name, framework):
     if re.match(r"k[A-Z]", n) or (re.search(r"(?:ErrorDomain|Notification|Key)$", n)
                                   and not re.search(r"(?:For|Add|Copy|Remove|Set)(?:Key|Domain)$", n)):
         kind = "string"
-    # a double-underscore name or one ending WithKey/FromKey is a function that merely ends in Key
-    if kind == "string" and (n.startswith("_") or re.search(r"(?:With|From)Key$", n)):
+    # a double-underscore name or one ending WithKey/FromKey/WithNotification is a function that merely ends that way
+    if kind == "string" and (n.startswith("_") or re.search(r"(?:(?:With|From)Key|WithNotification)$", n)):
         kind = "func"
     # a name ending Key is a function when a verb is the first word after a short uppercase prefix (AMFICopyFooSigningKey,
     # CSFDEStoreKey), or any whole CamelCase word before a key-kind noun (PCSIdentityGetPublicKey, PCSDeleteBoundaryKey).
