@@ -1,0 +1,66 @@
+name: Cross build proof
+
+# CI proof branch only, not for upstream: an arm64 build on x86_64 with a toolchain file (issue 1980).
+
+on: { push: { branches: ['ci-proof/cross-whole'] } }
+concurrency: { group: '${{ github.workflow }}-${{ github.ref }}', cancel-in-progress: true }
+
+env: { BASE: 066ccfe3889b7dfd5a4952504a4db9b3b12c2cda }
+
+jobs:
+  proof:
+    name: ${{ matrix.part }}
+    runs-on: ubuntu-24.04
+    container: debian:13
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix: { part: [whole] }
+    defaults: { run: { shell: 'bash {0}' } }
+    steps:
+    - name: Install git
+      run: apt-get update -qq && apt-get install -y -qq git git-lfs ca-certificates > /dev/null
+    - uses: actions/checkout@v4
+    - name: Install the arm64 build dependencies
+      run: |
+        dpkg --add-architecture arm64; apt-get update -qq
+        A="apt-get install -y --no-remove --no-install-recommends"
+        $A cmake ninja-build clang llvm bison flex pkgconf gperf unifdef ruby perl python3 python3-fonttools python3-yaml libwayland-bin wayland-protocols libcap2-bin file xz-utils bzip2 unzip zip zlib1g-dev libbz2-dev liblzma-dev libelf-dev m4 autoconf automake libtool gettext patch cpio bc rsync gawk \
+          g++ libssl-dev libxml2-dev libdbus-1-dev libbsd-dev libfreetype-dev linux-libc-dev > native.log 2>&1 || tail -20 native.log
+        $A g++-aarch64-linux-gnu libc6-dev:arm64 libstdc++-14-dev:arm64 linux-libc-dev:arm64 > cross.log 2>&1 || tail -20 cross.log
+        for p in libfuse-dev libudev-dev libcairo2-dev librsvg2-dev libgl1-mesa-dev libtiff-dev libfreetype-dev libelf-dev libxml2-dev libegl1-mesa-dev libglu1-mesa-dev libfontconfig1-dev libwayland-dev libxkbcommon-dev libbsd-dev libxrandr-dev libxi-dev libxcursor-dev libgif-dev libavcodec-dev libavformat-dev libswresample-dev libswscale-dev libavutil-dev libpulse-dev libdbus-1-dev libxkbfile-dev libssl-dev libedit-dev libcurl4-openssl-dev libcap-dev libvulkan-dev libgbm1 ocl-icd-libopencl1 libstdc++-14-dev; do
+          $A $p:arm64 > one.log 2>&1 || echo "NOT INSTALLED $p: $(grep -E '^E:|Depends|Conflicts' one.log | head -3 | tr '\n' ' ')"; done
+        clang --version | head -1; cmake --version | head -1
+    - name: Checkout submodules
+      env: { GIT_LFS_SKIP_SMUDGE: 1 }
+      run: |
+        git config --global --add safe.directory '*'
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
+        if [ ${{ matrix.part }} = whole ]; then git submodule update --init --recursive --depth 1 --jobs 8 -q; git -C src/external/icu lfs pull; git -C src/external/swift lfs pull
+        else git submodule update --init --depth 1 -q src/external/{darlingserver,cctools-port,bootstrap_cmds,dolphin-ppc,moira,multiversal}; fi
+        git -C src/external/darlingserver fetch -q --depth 1 https://github.com/cristim/darlingserver.git a4d0e122c946f4f301e82922d0e90b2d1ccc7d32 && git -C src/external/darlingserver checkout -q FETCH_HEAD; git -C src/external/darlingserver log -1 --format=%H
+        df -h . | tail -1
+    - name: Toolchain file of the report
+      run: |
+        cat > /tmp/arm64.cmake <<'T'
+        set(CMAKE_SYSTEM_NAME Linux)
+        set(CMAKE_SYSTEM_PROCESSOR aarch64)
+        set(CMAKE_C_COMPILER_TARGET aarch64-linux-gnu)
+        set(CMAKE_CXX_COMPILER_TARGET aarch64-linux-gnu)
+        set(CMAKE_ASM_COMPILER_TARGET aarch64-linux-gnu)
+        set(ENV{PKG_CONFIG_LIBDIR} "/usr/lib/aarch64-linux-gnu/pkgconfig:/usr/share/pkgconfig")
+        set(ENV{PKG_CONFIG_SYSROOT_DIR} "/")
+        T
+        cat /tmp/arm64.cmake
+    - name: Whole build
+      run: |
+        grep -v SYSROOT /tmp/arm64.cmake > /tmp/arm64-nosysroot.cmake
+        for v in arm64 arm64-nosysroot; do
+          cmake -S . -B b-$v -G Ninja -DCMAKE_BUILD_TYPE=Release -DCOMPONENTS=cli -DCMAKE_TOOLCHAIN_FILE=/tmp/$v.cmake > c-$v.log 2>&1; echo "RESULT $v configure=$?"
+          grep -E '^(PC_DBUS_INCLUDE_DIRS|PC_DBUS_CFLAGS|DARLING_CROSS_BUILD|FUSE_INCLUDE_DIRS)[:=]' b-$v/CMakeCache.txt
+          ninja -C b-$v -t commands secd | grep 'ckks/RateLimiter.m.o ' | tr ' ' '\n' | grep -nE '^-(I|isystem|idirafter|nostd|isysroot)|/usr/' | grep -v '/__w/' | head -20
+        done
+        s=0; ninja -C b-arm64-nosysroot -k 0 > n.log 2>&1 || s=$?; echo "RESULT ninja=$s"; tail -2 n.log | cut -c1-300; echo "failed steps: $(grep -c '^FAILED' n.log)"
+        grep '^FAILED' n.log | cut -c1-200 | head -30 || true
+        grep -A14 '^FAILED' n.log | grep -v '^FAILED' | cut -c1-600 | tail -60
+        file b-arm64-nosysroot/src/startup/darling b-arm64-nosysroot/src/startup/mldr/mldr | cut -c1-140; df -h . | tail -1; exit $s
