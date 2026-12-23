@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Darling Developers
+
+#include <darling-stubs.h>
+
+DARLING_STUB_FUNCTION(stub_f0000, "_NSMouseButtonClickBehavior", "")
+DARLING_STUB_FUNCTION(stub_f0001, "_NSSetMouseButtonClickBehavior", "")
+DARLING_STUB_FUNCTION(stub_f0002, "_NSSoundSettingsChangedNotificationName", "")
+DARLING_STUB_FUNCTION(stub_f0003, "_TrackPadCornerClickBehavior", "")
+DARLING_STUB_FUNCTION(stub_f0004, "_TrackPadEnableSecondaryClick", "")
+DARLING_STUB_FUNCTION(stub_f0005, "_TrackPadRotateGesture", "")
+DARLING_STUB_FUNCTION(stub_f0006, "_TrackpadFourFingerHorizSwipeGesture", "")
+DARLING_STUB_FUNCTION(stub_f0007, "_TrackpadFourFingerNavigationHorizSwipeGesture", "")
+DARLING_STUB_FUNCTION(stub_f0008, "_TrackpadFourFingerNavigationVertSwipeGesture", "")
+DARLING_STUB_FUNCTION(stub_f0009, "_TrackpadFourFingerVertSwipeGesture", "")
+DARLING_STUB_FUNCTION(stub_f0010, "_TrackpadPinchGesture", "")
+DARLING_STUB_FUNCTION(stub_f0011, "_TrackpadThreeFingerSwipeGesture", "")
+DARLING_STUB_FUNCTION(stub_f0012, "_createDictionaryForTrackpadPreferences", "")
+DARLING_STUB_FUNCTION(stub_f0013, "_createKeyForKeyboard", "")
+DARLING_STUB_FUNCTION(stub_f0014, "_doubleClickThresholdLevel", "")
+DARLING_STUB_FUNCTION(stub_f0015, "_getEVSHandle", "")
+DARLING_STUB_FUNCTION(stub_f0016, "_openIOConnection", "")
+DARLING_STUB_FUNCTION(stub_f0017, "_setDoubleClickThresholdLevel", "")
+DARLING_STUB_FUNCTION(stub_f0018, "_setIgnoreTrackWhileTypingBehavior", "")
+DARLING_STUB_FUNCTION(stub_f0019, "_setIgnoreTrackpadIfMousePresent", "")
+DARLING_STUB_FUNCTION(stub_f0020, "_setMultitouchTrackpadBehavior", "")
+DARLING_STUB_FUNCTION(stub_f0021, "_setTrackpadBehavior", "")
+DARLING_STUB_FUNCTION(stub_f0022, "_setTrackpadBehaviorExtended", "")
+DARLING_STUB_FUNCTION(stub_f0023, "_setTrackpadTapBehavior", "")
+DARLING_STUB_FUNCTION(stub_f0024, "_setXServeLockEnclosureState", "")
+DARLING_STUB_FUNCTION(stub_f0025, "_setXServeLockEnclosureStateForConnection", "")
