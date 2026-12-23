@@ -560,3 +560,6 @@
 [submodule "src/external/fluidsynth"]
 	path = src/external/fluidsynth
 	url = ../fluidsynth.git
+[submodule "src/external/darling-bc7enc_rdo"]
+	path = src/external/darling-bc7enc_rdo
+	url = https://github.com/cristim/darling-bc7enc_rdo.git
