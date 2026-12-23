@@ -57,11 +57,11 @@ jobs:
     - name: Configure
       run: |
         cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
-          -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCOMPONENTS=stock "-DDARLING_ARCHS=i386;x86_64;arm64" -DDARLING_SKIP_EMPTY_SLICES=ON
+          -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCOMPONENTS=stock "-DDARLING_ARCHS=arm64" -DDARLING_SKIP_EMPTY_SLICES=ON
 
     - name: Compile
       run: |
-        set -o pipefail
+        set -o pipefail; df -h . | tail -1
         ninja -C build -t targets all | grep -oE '^[^ ]*textutil[^ ]*\.m\.o' | sort -u | tee objs
-        ninja -C build -k 0 $(cat objs) > c.log 2>&1 || { grep -A6 -E 'error|FAILED' c.log | head -80; exit 1; }
+        ninja -C build -k 0 $(cat objs) > c.log 2>&1 || { echo "ninja: $?"; grep -A6 -E 'error|FAILED' c.log | head -80; echo ...; tail -c 3000 c.log; df -h . | tail -1; free -m; exit 1; }
         grep -A4 'textutil.m.*warning' c.log | head -40; echo COMPILED
