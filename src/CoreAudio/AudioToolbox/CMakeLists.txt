@@ -36,6 +36,7 @@ set(audiotoolbox_sources
 	MusicSequenceTime.cpp
 	MusicPlayer.cpp
 	MusicDestination.cpp
+	MusicSequenceFile.cpp
 	MusicEventIterator.cpp
 	AudioToolbox.cpp
 	AudioHardwareService.cpp
