@@ -1,0 +1,70 @@
+#ifndef _CORE_AUDIO_CLOCK_H
+#define _CORE_AUDIO_CLOCK_H
+
+// Clocks for audio and MIDI synchronization, and conversion between their time units.
+// https://developer.apple.com/documentation/audiotoolbox
+// Constants and semantics: Apple's "CoreAudioClock.h" reference page, archived at
+// https://web.archive.org/web/20090308105345/http://developer.apple.com/DOCUMENTATION/MusicAudio/Reference/CAAudioTooboxRef/CoreAudioClock/CompositePage.html
+
+#include <CoreFoundation/CoreFoundation.h>
+#include <CoreAudio/CoreAudioTypes.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct OpaqueCAClock *CAClockRef;
+
+typedef Float64 CAClockBeats;
+typedef Float64 CAClockTempo;
+typedef Float64 CAClockSamples;
+typedef Float64 CAClockSeconds;
+typedef SMPTETimeType CAClockSMPTEFormat;
+
+typedef CF_ENUM(UInt32, CAClockTimeFormat) {
+	kCAClockTimeFormat_HostTime = 'host',
+	kCAClockTimeFormat_Samples = 'samp',
+	kCAClockTimeFormat_Beats = 'beat',
+	kCAClockTimeFormat_Seconds = 'secs',
+	kCAClockTimeFormat_SMPTESeconds = 'smps',
+	kCAClockTimeFormat_SMPTETime = 'smpt'
+};
+
+typedef CF_ENUM(UInt32, CAClockMessage) {
+	kCAClockMessage_StartTimeSet = 'stim',
+	kCAClockMessage_Started = 'strt',
+	kCAClockMessage_Stopped = 'stop',
+	kCAClockMessage_Armed = 'armd',
+	kCAClockMessage_Disarmed = 'darm',
+	kCAClockMessage_PropertyChanged = 'pchg',
+	kCAClockMessage_WrongSMPTEFormat = '?smp'
+};
+
+typedef struct CAClockTime
+{
+	CAClockTimeFormat format;
+	UInt32 reserved;
+	union
+	{
+		UInt64 hostTime;
+		CAClockSamples samples;
+		CAClockBeats beats;
+		CAClockSeconds seconds;
+		SMPTETime smpte;
+	} time;
+} CAClockTime;
+
+extern OSStatus CAClockNew(UInt32 inReservedFlags, CAClockRef *outCAClock);
+extern OSStatus CAClockDispose(CAClockRef inCAClock);
+
+extern OSStatus CAClockStart(CAClockRef inCAClock);
+extern OSStatus CAClockStop(CAClockRef inCAClock);
+extern OSStatus CAClockSetCurrentTime(CAClockRef inCAClock, const CAClockTime *inTime);
+extern OSStatus CAClockGetCurrentTime(CAClockRef inCAClock, CAClockTimeFormat inTimeFormat, CAClockTime *outTime);
+extern OSStatus CAClockGetStartTime(CAClockRef inCAClock, CAClockTimeFormat inTimeFormat, CAClockTime *outTime);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif
