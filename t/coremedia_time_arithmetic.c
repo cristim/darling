@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Darling developers
 //
 // CMTimeMultiplyByFloat64, CMTimeMultiplyByRatio and the two range mappings. The expected values
-// follow Apple's documentation; what it leaves open is under DARLING. Prints PASS when everything
+// follow Apple's documentation and what macOS 26.7.3 answered
+// (https://github.com/cristim/darling/actions/runs/51299916754); the rest is under DARLING. Prints PASS when everything
 // holds; the exit code is the number of failed checks.
 #include <CoreMedia/CoreMedia.h>
 #include <math.h>
@@ -31,14 +32,11 @@ int main(void)
 {
 	setvbuf(stdout, NULL, _IONBF, 0);
 
-	// The timescale is doubled until it is at least 65536.
-	CMTime t = CMTimeMultiplyByFloat64(CMTimeMake(3, 1000), 0.5);
-	EXPECT(t.timescale == 128000 && t.value == 192 && !ROUNDED(t));
-	t = CMTimeMultiplyByFloat64(CMTimeMake(7, 90000), 3.0);
+	// An exact result keeps its timescale, another one is rounded to a billion per second.
+	CMTime t = CMTimeMultiplyByFloat64(CMTimeMake(7, 90000), 3.0);
 	EXPECT(t.timescale == 90000 && t.value == 21 && !ROUNDED(t));
-	// Rounding, half away from zero, sets the flag.
-	t = CMTimeMultiplyByFloat64(CMTimeMake(-3, 90000), 0.5);
-	EXPECT(t.timescale == 90000 && t.value == -2 && ROUNDED(t));
+	t = CMTimeMultiplyByFloat64(CMTimeMake(3, 90000), 0.5);
+	EXPECT(t.timescale == 1000000000 && t.value == 16667 && ROUNDED(t));
 	// A value that does not fit halves the timescale; at 1 it is infinite.
 	t = CMTimeMultiplyByFloat64(CMTimeMake(INT64_C(1) << 62, 90000), 4.0);
 	EXPECT(t.timescale < 90000 && t.timescale > 0 && CMTIME_IS_NUMERIC(t));
@@ -51,9 +49,23 @@ int main(void)
 	EXPECT(CMTIME_IS_INDEFINITE(CMTimeMultiplyByFloat64(kCMTimeIndefinite, 2.0)));
 	EXPECT(CMTIME_IS_NEGATIVE_INFINITY(CMTimeMultiplyByFloat64(kCMTimePositiveInfinity, -2.0)));
 	EXPECT(CMTIME_IS_POSITIVE_INFINITY(CMTimeMultiplyByFloat64(kCMTimeNegativeInfinity, -2.0)));
+	EXPECT(CMTIME_IS_NEGATIVE_INFINITY(CMTimeMultiplyByFloat64(kCMTimePositiveInfinity, NAN)));
+	EXPECT(CMTIME_IS_INVALID(CMTimeMultiplyByFloat64(CMTimeMake(1, 600), NAN)));
 
 	// The exact rational value is kept.
-	EXPECT(same(CMTimeMultiplyByRatio(CMTimeMake(10, 600), 3, 2), CMTimeMake(15, 600)));
+	t = CMTimeMultiplyByRatio(CMTimeMake(10, 600), 3, 2);
+	EXPECT(t.value == 30 && t.timescale == 1200);
+	// A negative timescale can only be set by hand.
+	t = CMTimeMake(1, 600);
+	t.timescale = -600;
+	t = CMTimeMultiplyByRatio(t, 1, 2);
+	EXPECT(t.value == -1 && t.timescale == 1200);
+	// The exact timescale does not fit: rounded at a billion per second.
+	t = CMTimeMultiplyByRatio(CMTimeMake(1, 1000000000), 1, 3);
+	EXPECT(t.value == 0 && t.timescale == 1000000000 && ROUNDED(t));
+	EXPECT(CMTIME_IS_INVALID(CMTimeMultiplyByRatio(CMTimeMake(0, 600), 1, 0)));
+	EXPECT(CMTIME_IS_NEGATIVE_INFINITY(CMTimeMultiplyByRatio(CMTimeMake(-1, 600), 1, 0)));
+	EXPECT(CMTIME_IS_INVALID(CMTimeMultiplyByRatio(kCMTimePositiveInfinity, 0, 1)));
 	t = CMTimeMultiplyByRatio(CMTimeMake(1, 600), 1, 7);
 	EXPECT(same(t, CMTimeMake(1, 4200)) && !ROUNDED(t));
 	// Exact, although the timescale times the divisor does not fit 32 bits.
@@ -81,22 +93,19 @@ int main(void)
 	CMTimeRange toOpen = CMTimeRangeMake(CMTimeMake(100, 1), kCMTimePositiveInfinity);
 	EXPECT(same(CMTimeMapTimeFromRangeToRange(CMTimeMake(13, 1), fromOpen, toOpen), CMTimeMake(103, 1)));
 	EXPECT(same(CMTimeMapDurationFromRangeToRange(CMTimeMake(3, 1), from, to), CMTimeMake(6, 1)));
-	// The end maps to the end, also where the ratio of the ranges is not exact.
+	// Apple's page promises the end of the target for the end of the source; macOS rounds.
 	CMTimeRange longFrom = CMTimeRangeMake(kCMTimeZero, CMTimeMake(10010000001LL, 1000000000));
 	CMTimeRange shortTo = CMTimeRangeMake(kCMTimeZero, CMTimeMake(20, 3));
-	EXPECT(same(CMTimeMapTimeFromRangeToRange(longFrom.duration, longFrom, shortTo), shortTo.duration));
+	t = CMTimeMapTimeFromRangeToRange(longFrom.duration, longFrom, shortTo);
+	EXPECT(t.value == 6666666667LL && t.timescale == 1000000000);
+	EXPECT(CMTIME_IS_INVALID(CMTimeMapDurationFromRangeToRange(CMTimeMake(3, 1), empty, to)));
 	EXPECT(CMTIME_IS_INVALID(CMTimeMapDurationFromRangeToRange(CMTimeMakeWithEpoch(3, 1, 1), from, to)));
 
 #ifdef DARLING
-	EXPECT(CMTIME_IS_INVALID(CMTimeMultiplyByFloat64(CMTimeMake(1, 600), NAN)));
-	EXPECT(CMTIME_IS_INVALID(CMTimeMultiplyByRatio(CMTimeMake(0, 600), 1, 0)));
-	EXPECT(CMTIME_IS_NEGATIVE_INFINITY(CMTimeMultiplyByRatio(CMTimeMake(-1, 600), 1, 0)));
-	EXPECT(CMTimeMultiplyByRatio(CMTimeMake(10, 600), 3, 2).timescale == 600);
-	EXPECT(CMTimeMultiplyByRatio(CMTimeMake(1, 600), 1, 7).timescale == 4200);
-	// The exact timescale is too large: the largest one is used, with rounding.
-	t = CMTimeMultiplyByRatio(CMTimeMake(1, 1000000000), 1, 3);
-	EXPECT(t.timescale == INT32_MAX && t.value == 1 && ROUNDED(t));
-	EXPECT(CMTIME_IS_INVALID(CMTimeMapDurationFromRangeToRange(CMTimeMake(3, 1), empty, to)));
+	t = CMTimeMultiplyByFloat64(CMTimeMake(3, 1000), 0.5);
+	EXPECT(t.timescale == 1000000000 && t.value == 1500000 && !ROUNDED(t));
+	t = CMTimeMultiplyByFloat64(CMTimeMake(-3, 90000), 0.5);
+	EXPECT(t.timescale == 1000000000 && t.value == -16667 && ROUNDED(t));
 #endif
 
 	if (failures == 0)
