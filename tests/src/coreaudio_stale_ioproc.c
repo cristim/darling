@@ -117,6 +117,17 @@ static void run(AudioObjectID device, int isBlock)
 	CHECK(AudioDeviceStop(device, newer) == noErr);
 	CHECK(AudioDeviceDestroyIOProcID(device, newer) == noErr);
 
+	// Destroying a running IOProc ends its calls.
+	procID = create(device, isBlock, &g_calls);
+	g_calls = 0;
+	CHECK(AudioDeviceStart(device, procID) == noErr);
+	CHECK(waitForCalls(&g_calls, 3));
+	CHECK(AudioDeviceDestroyIOProcID(device, procID) == noErr);
+	usleep(100000);
+	after = callsSoFar(&g_calls);
+	usleep(300000);
+	CHECK(callsSoFar(&g_calls) == after);
+
 	// Not measured: a NULL ID and one that was never handed out are errors, as before.
 	CHECK(AudioDeviceStop(device, NULL) == kAudioHardwareNotRunningError);
 	CHECK(AudioDeviceDestroyIOProcID(device, NULL) == kAudio_ParamError);

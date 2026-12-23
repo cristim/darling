@@ -89,7 +89,7 @@ OSStatus AudioHardwareImpl::createIOProcID(AudioDeviceIOProc inProc, void* inCli
 
 OSStatus AudioHardwareImpl::destroyIOProcID(AudioDeviceIOProcID inIOProcID)
 {
-	// Released when this returns: the block outlives stop() and is not freed under the lock, as what
+	// Released when this returns: a block outlives stop() and is not freed under the lock, as what
 	// it captured may call the HAL then.
 	std::shared_ptr<void> owner;
 	{
@@ -101,11 +101,10 @@ OSStatus AudioHardwareImpl::destroyIOProcID(AudioDeviceIOProcID inIOProcID)
 		owner = std::move(it->second.owner);
 		m_proc.erase(it);
 	}
-	// A block is not called after its ID is gone. macOS waits for a running one to return; here the
-	// wait ends when the IO thread gives up on it.
+	// An IOProc is not called after its ID is gone. macOS waits for a running block to return; here
+	// the wait ends when the IO thread gives up on it.
 	// Not under the lock, stop() may wait for the IO thread.
-	if (owner)
-		stop(inIOProcID);
+	stop(inIOProcID);
 	return noErr;
 }
 
