@@ -1,0 +1,21 @@
+name: Shutdown experiment
+on:
+  push:
+    branches: [ci-proof/host-tests-shutdown]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    container:
+      image: ubuntu:26.04
+      options: --privileged
+      volumes: [ "/mnt/prefix:/prefix" ]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash exp.sh

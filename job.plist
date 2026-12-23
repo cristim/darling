@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>Label</key><string>org.darlinghq.test.shutdown</string>
+<key>ProgramArguments</key><array><string>/bin/sh</string><string>-c</string>
+<string>trap 'echo TERM &gt;&gt; /private/var/tmp/job.log; sleep 1; echo saved &gt;&gt; /private/var/tmp/job.log; exit 0' TERM; echo started &gt;&gt; /private/var/tmp/job.log; while :; do sleep 1; done</string></array>
+<key>RunAtLoad</key><true/>
+</dict></plist>
