@@ -5,6 +5,16 @@
 #include <CoreFoundation/CoreFoundation.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
+void *stub_p0000 __asm__("_NSSoundSettingsChangedNotificationName") = NULL;
+void *stub_p0001 __asm__("_TrackPadCornerClickBehavior") = NULL;
+void *stub_p0002 __asm__("_TrackPadEnableSecondaryClick") = NULL;
+void *stub_p0003 __asm__("_TrackPadRotateGesture") = NULL;
+void *stub_p0004 __asm__("_TrackpadFourFingerHorizSwipeGesture") = NULL;
+void *stub_p0005 __asm__("_TrackpadFourFingerNavigationHorizSwipeGesture") = NULL;
+void *stub_p0006 __asm__("_TrackpadFourFingerNavigationVertSwipeGesture") = NULL;
+void *stub_p0007 __asm__("_TrackpadFourFingerVertSwipeGesture") = NULL;
+void *stub_p0008 __asm__("_TrackpadPinchGesture") = NULL;
+void *stub_p0009 __asm__("_TrackpadThreeFingerSwipeGesture") = NULL;
 const CFStringRef stub_s0000 __asm__("_DelayUntilRepeatKey") = CFSTR("DelayUntilRepeatKey");
 const CFStringRef stub_s0001 __asm__("_DoubleClickThresholdTimeKey") = CFSTR("DoubleClickThresholdTimeKey");
 const CFStringRef stub_s0002 __asm__("_FNStateKey") = CFSTR("FNStateKey");

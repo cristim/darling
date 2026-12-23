@@ -4,5 +4,7 @@
 #include <stddef.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
+void *stub_p0000 __asm__("_PRLikenessSnapshotOptionCircular") = NULL;
+void *stub_p0001 __asm__("_PRLikenessSnapshotOptionForceDecode") = NULL;
 const double stub_n0000 __asm__("_PersonaUIVersionNumber") = 0;
 const unsigned char stub_v0000[] __asm__("_PersonaUIVersionString") = "";

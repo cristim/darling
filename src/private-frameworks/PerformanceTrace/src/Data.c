@@ -5,6 +5,8 @@
 #include <CoreFoundation/CoreFoundation.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
+void *stub_p0000 __asm__("_PTTraceSessionInfoKey_EndingFGSceneIdentifiers") = NULL;
+void *stub_p0001 __asm__("_PTTraceSessionInfoKey_StartingFGSceneIdentifiers") = NULL;
 const CFStringRef stub_s0000 __asm__("_PTServicesPostStateDidChangeNotification") = CFSTR("PTServicesPostStateDidChangeNotification");
 const CFStringRef stub_s0001 __asm__("_kPTControlCenterModulePrefsDomainName") = CFSTR("kPTControlCenterModulePrefsDomainName");
 const CFStringRef stub_s0002 __asm__("_kPTControlCenterPrefsAvailableKeyName") = CFSTR("kPTControlCenterPrefsAvailableKeyName");

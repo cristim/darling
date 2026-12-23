@@ -31,7 +31,15 @@
 }
 @end
 STUBGEN_CLASS_IMPL(AccountsPrefFormatter)
-@interface BTPointingDevicePairController : NSObject {
+@interface InputDeviceController : NSObject {
+	id mEnableLogs;
+	id mHelpAnchorName;
+	id mLowBatteryHelpAnchorName;
+	id mLowBatteryWindow;
+}
+@end
+STUBGEN_CLASS_IMPL(InputDeviceController)
+@interface BTPointingDevicePairController : InputDeviceController {
 	id mBTAlertIconImage;
 	id mBTIsAvailable;
 	id mBTKeyboardList;
@@ -82,14 +90,6 @@ STUBGEN_CLASS_IMPL(IndicatorSecureTextField)
 }
 @end
 STUBGEN_CLASS_IMPL(IndicatorTextField)
-@interface InputDeviceController : NSObject {
-	id mEnableLogs;
-	id mHelpAnchorName;
-	id mLowBatteryHelpAnchorName;
-	id mLowBatteryWindow;
-}
-@end
-STUBGEN_CLASS_IMPL(InputDeviceController)
 @interface InputDeviceNibController : NSObject {
 	id mContentView;
 	id mController;
@@ -234,7 +234,7 @@ STUBGEN_CLASS_IMPL(PPGestureViewController)
 }
 @end
 STUBGEN_CLASS_IMPL(PPProgressSpecifier)
-@interface PPSGestureRow : NSObject {
+@interface PPSGestureRow : PPGestureRow {
 	id _prepareChoicePopupOnce;
 }
 @end
@@ -329,7 +329,7 @@ STUBGEN_CLASS_IMPL(PPSpecifierTableViewController)
 }
 @end
 STUBGEN_CLASS_IMPL(PPSpecifierViewController)
-@interface ValidSubrangeSlider : NSObject {
+@interface ValidSubrangeSlider : NSUpActionSlider {
 }
 @end
 STUBGEN_CLASS_IMPL(ValidSubrangeSlider)
