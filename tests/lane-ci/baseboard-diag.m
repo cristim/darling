@@ -1,4 +1,4 @@
-// CFLAGS: -fno-objc-arc -I src/private-frameworks/BaseBoard/include -framework Foundation -framework BaseBoard
+// CFLAGS: -fno-objc-arc -I src/private-frameworks/BaseBoard/include -F/System/Library/PrivateFrameworks -framework Foundation -framework BaseBoard
 // Copyright (C) 2026 Darling Developers
 //
 // Guest test: BSAuditToken (real class: secure coding, equality, copy) and the BSObjCProtocol stub,
