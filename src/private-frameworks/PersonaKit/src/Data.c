@@ -17,6 +17,8 @@ const CFStringRef stub_s0001 __asm__("_PRCachedSelfValuesDidChangeNotification")
 const CFStringRef stub_s0002 __asm__("_PROtherLikenessesDidChangeNotification") = CFSTR("PROtherLikenessesDidChangeNotification");
 const CFStringRef stub_s0003 __asm__("_PRPersonaErrorDomain") = CFSTR("PRPersonaErrorDomain");
 const CFStringRef stub_s0004 __asm__("_PRSelfLikenessesDidChangeNotification") = CFSTR("PRSelfLikenessesDidChangeNotification");
-const CFStringRef stub_s0005 __asm__("_kPRNilLikenessVersion") = CFSTR("kPRNilLikenessVersion");
 const double stub_n0000 __asm__("_PersonaKitVersionNumber") = 0;
 const unsigned char stub_v0000[] __asm__("_PersonaKitVersionString") = "";
+// C tables, sizes and certificates: 64 zero bytes, so a size reads as 0. A client that expects a fixed length may
+// read past the end.
+unsigned char stub_z0000[64] __asm__("_kPRNilLikenessVersion") __attribute__((aligned(16))) = {0};
