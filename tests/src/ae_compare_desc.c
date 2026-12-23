@@ -1,3 +1,4 @@
+// CFLAGS: -framework CoreServices
 // AECompareDesc and AESizeOfFlattenedDesc. The results of the comparisons are those of macOS 26.7.3.
 #include <CoreServices/CoreServices.h>
 #include <stdio.h>
