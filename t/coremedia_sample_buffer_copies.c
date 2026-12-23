@@ -50,12 +50,16 @@ static void testSourceFailure(Boolean invalidate)
 	EXPECT(CMSampleBufferIsValid(copy) && !CMSampleBufferDataIsReady(copy));
 	EXPECT(CMSampleBufferHasDataFailed(copy, &status) && status == expected);
 	EXPECT(CMSampleBufferMakeDataReady(copy) == expected);
-	// A buffer without samples takes one timing entry.
-	const CMSampleTimingInfo one = { CMTimeMake(1, 30), kCMTimeZero, kCMTimeInvalid };
+	EXPECT(CMSampleBufferSetDataReady(copy) == expected);
+	EXPECT(CMSampleBufferSetDataFailed(copy, -6) == kCMSampleBufferError_DataFailed);
+	// A buffer without samples takes one timing entry and keeps it.
+	const CMSampleTimingInfo one = { CMTimeMake(1, 30), CMTimeMake(1, 30), kCMTimeInvalid };
 	EXPECT(CMSampleBufferCreate(NULL, NULL, true, NULL, NULL, NULL, 0, 0, NULL, 0, NULL, &empty) == noErr);
 	EXPECT(CMSampleBufferCreateCopyWithNewTiming(NULL, empty, 1, &one, &none) == noErr);
-	if (none != NULL)
+	if (none != NULL) {
+		EXPECT(CMSampleBufferGetNumSamples(none) == 0 && CMSampleBufferGetPresentationTimeStamp(none).value == 1);
 		CFRelease(none);
+	}
 	if (empty != NULL)
 		CFRelease(empty);
 	CFRelease(copy);
@@ -127,10 +131,8 @@ static void testCopies(void)
 	// The copy asks the original for its data.
 	EXPECT(CMSampleBufferMakeDataReady(copy) == noErr && made == 1);
 	EXPECT(CMSampleBufferDataIsReady(a) && second != NULL && CMSampleBufferDataIsReady(second));
-#ifdef DARLING
 	// Ready through its original, so it can no longer fail.
 	EXPECT(CMSampleBufferSetDataFailed(second, -1) == kCMSampleBufferError_AlreadyHasDataBuffer);
-#endif
 	if (second != NULL)
 		CFRelease(second);
 
@@ -139,9 +141,7 @@ static void testCopies(void)
 	EXPECT(CMSampleBufferInvalidate(a) == noErr && invalidations == 1);
 	// An invalidated buffer can still be copied.
 	EXPECT(CMSampleBufferCreateCopy(NULL, a, &copy) == noErr && copy != NULL);
-#ifdef DARLING
 	EXPECT(CMSampleBufferIsValid(copy));
-#endif
 	if (copy != NULL)
 		CFRelease(copy);
 	EXPECT(CMSampleBufferCreateCopy(NULL, NULL, &copy) == kCMSampleBufferError_RequiredParameterMissing);
@@ -251,13 +251,11 @@ static void testAudioCreation(void)
 		kAudioFormatFlagIsFloat | kAudioFormatFlagIsPacked | kAudioFormatFlagIsNonInterleaved, 4, 1, 4, 2, 32, 0 };
 	CMAudioFormatDescriptionRef planarFormat = NULL;
 	EXPECT(CMAudioFormatDescriptionCreate(NULL, &planar, 0, NULL, 0, NULL, NULL, &planarFormat) == noErr);
-#ifdef DARLING
 	EXPECT(CMAudioSampleBufferCreateReadyWithPacketDescriptions(NULL, data, planarFormat, 3, start, NULL, &sbuf) == noErr);
 	if (sbuf != NULL) {
 		EXPECT(CMSampleBufferGetSampleSize(sbuf, 0) == 0);
 		CFRelease(sbuf);
 	}
-#endif
 	CFRelease(planarFormat);
 #ifdef DARLING
 	// 16 frames of the planar format would need 128 of the 64 bytes.
@@ -309,12 +307,19 @@ static void testBufferLists(void)
 	CMBlockBufferRef block = NULL;
 	EXPECT(CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(sbuf, &needed, NULL, 0, NULL, NULL, 0, NULL) == noErr);
 	EXPECT(needed == offsetof(AudioBufferList, mBuffers) + 2 * sizeof(AudioBuffer));
-#ifdef DARLING
 	// The size must be exact, and a failure leaves the block buffer variable alone.
 	for (size_t size = needed - 1; size <= needed + 1; size += 2)
 		EXPECT(CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(sbuf, NULL, &out.list, size, NULL, NULL, 0,
 			&block) == kCMSampleBufferError_ArrayTooSmall && block == NULL);
-#endif
+	// Without the flag the list points into the data, aligned or not.
+	EXPECT(CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(sbuf, NULL, &out.list, needed, NULL, NULL, 0,
+		&block) == noErr);
+	if (block != NULL) {
+		EXPECT(block == CMSampleBufferGetDataBuffer(sbuf));
+		EXPECT((char *)out.list.mBuffers[1].mData - (char *)out.list.mBuffers[0].mData == 12);
+		CFRelease(block);
+		block = NULL;
+	}
 	EXPECT(CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(sbuf, NULL, &out.list, needed, NULL, NULL,
 		kCMSampleBufferFlag_AudioBufferList_Assure16ByteAlignment, &block) == noErr);
 	EXPECT(kCMSampleBufferFlag_AudioBufferList_Assure16ByteAlignment == 1);
@@ -322,9 +327,7 @@ static void testBufferLists(void)
 		EXPECT(out.list.mNumberBuffers == 2 && out.list.mBuffers[1].mNumberChannels == 1);
 		EXPECT(out.list.mBuffers[1].mDataByteSize == 12 && ((float *)out.list.mBuffers[1].mData)[2] == 6);
 		EXPECT(((float *)out.list.mBuffers[0].mData)[0] == 1);
-#ifdef DARLING
 		EXPECT(((uintptr_t)out.list.mBuffers[0].mData & 15) == 0 && ((uintptr_t)out.list.mBuffers[1].mData & 15) == 0);
-#endif
 		CFRelease(block);
 	}
 
@@ -341,11 +344,15 @@ static void testBufferLists(void)
 		== kCMSampleBufferError_RequiredParameterMissing);
 	EXPECT(CMSampleBufferCopyPCMDataIntoAudioBufferList(sbuf, 0, 1, &out.list)
 		== kCMSampleBufferError_RequiredParameterMissing);
-	// One buffer for the two channels is accepted.
-	out.list.mNumberBuffers = 1;
-	EXPECT(CMSampleBufferCopyPCMDataIntoAudioBufferList(sbuf, 0, 2, &out.list) == noErr);
 #ifdef DARLING
-	EXPECT(a[0] == 1 && a[1] == 2);
+	// Fewer buffers than channels are refused; macOS answers noErr and writes nothing.
+	out.list.mNumberBuffers = 1;
+	EXPECT(CMSampleBufferCopyPCMDataIntoAudioBufferList(sbuf, 1, 2, &out.list)
+		== kCMSampleBufferError_RequiredParameterMissing);
+	out.list.mNumberBuffers = 0;
+	EXPECT(CMSampleBufferCopyPCMDataIntoAudioBufferList(sbuf, 0, 2, &out.list)
+		== kCMSampleBufferError_RequiredParameterMissing);
+	out.list.mNumberBuffers = 2;
 #endif
 	CMSampleBufferRef nothing = NULL;
 	EXPECT(CMSampleBufferCreate(NULL, NULL, true, NULL, NULL, format, 3, 1, &one, 0, NULL, &nothing) == noErr);
@@ -353,19 +360,28 @@ static void testBufferLists(void)
 		== kCMSampleBufferError_BufferNotReady);
 	if (nothing != NULL)
 		CFRelease(nothing);
-#ifdef DARLING
-	// A copy of a failed buffer takes no data either.
-	CMSampleBufferRef failed = NULL, copy = NULL;
+	// A failed buffer answers noErr and stays failed; a copy of it takes the data.
+	CMSampleBufferRef failed = NULL, copy = NULL, noSamples = NULL, noFormat = NULL;
 	EXPECT(CMSampleBufferCreate(NULL, NULL, false, NULL, NULL, format, 3, 1, &one, 0, NULL, &failed) == noErr);
 	EXPECT(CMSampleBufferCreateCopy(NULL, failed, &copy) == noErr);
 	EXPECT(CMSampleBufferSetDataFailed(failed, -5) == noErr);
-	EXPECT(CMSampleBufferSetDataBufferFromAudioBufferList(copy, NULL, NULL, 0, &in.list) == -5);
-	EXPECT(!CMSampleBufferDataIsReady(copy) && CMSampleBufferGetDataBuffer(copy) == NULL);
-	if (copy != NULL)
-		CFRelease(copy);
-	if (failed != NULL)
-		CFRelease(failed);
+	EXPECT(CMSampleBufferSetDataBufferFromAudioBufferList(failed, NULL, NULL, 0, &in.list) == noErr);
+	EXPECT(!CMSampleBufferDataIsReady(failed));
+	EXPECT(CMSampleBufferSetDataBufferFromAudioBufferList(copy, NULL, NULL, 0, &in.list) == noErr);
+	EXPECT(CMSampleBufferDataIsReady(copy));
+#ifdef DARLING
+	EXPECT(!CMSampleBufferHasDataFailed(copy, NULL) && CMSampleBufferSetDataReady(copy) == noErr);
 #endif
+	EXPECT(CMSampleBufferCreate(NULL, NULL, false, NULL, NULL, format, 0, 0, NULL, 0, NULL, &noSamples) == noErr);
+	EXPECT(CMSampleBufferSetDataBufferFromAudioBufferList(noSamples, NULL, NULL, 0, &in.list)
+		== kCMSampleBufferError_RequiredParameterMissing);
+	EXPECT(CMSampleBufferCreate(NULL, NULL, true, NULL, NULL, NULL, 3, 1, &one, 0, NULL, &noFormat) == noErr);
+	EXPECT(CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(noFormat, NULL, &out.list, needed, NULL, NULL,
+		0, &block) == kCMFormatDescriptionError_InvalidParameter);
+	CMSampleBufferRef made[4] = { failed, copy, noSamples, noFormat };
+	for (int i = 0; i < 4; i++)
+		if (made[i] != NULL)
+			CFRelease(made[i]);
 	CFRelease(sbuf);
 	CFRelease(format);
 }

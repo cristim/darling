@@ -9,4 +9,6 @@ for f in t/*; do
   if ! clang "$f" "${flags[@]}" -o "out/$n.bin" >/dev/null 2>&1; then echo "@@ $n NOT-COMPILED"; continue; fi
   perl -e 'alarm 60; exec @ARGV' "out/$n.bin" > "out/$n.txt" 2>&1 < /dev/null; echo "@@ $n rc=$?"; tail -c 30000 "out/$n.txt"; echo
 done
+# Last, because it may show a dialog and not return.
+p=probe-EA-eventaccess.c; [ -x "out/$p.bin" ] && { perl -e 'alarm 60; exec @ARGV' "out/$p.bin" request > "out/$p.request.txt" 2>&1 < /dev/null; echo "@@ $p request rc=$?"; cat "out/$p.request.txt"; }
 exit 0

@@ -2,7 +2,8 @@
 // Standard MIDI files and music sequences: MusicSequenceFileLoad, LoadData, Create and CreateData.
 //
 // The files are built here. Rows outside DARLING are what macOS 26.7.3 does, observed in
-// https://github.com/cristim/darling/actions/runs/51327658278.
+// https://github.com/cristim/darling/actions/runs/51327658278 and
+// https://github.com/cristim/darling/actions/runs/51340712703.
 // Under DARLING: what was not observed, and where Darling differs on purpose (a failed load leaves
 // the sequence as it was, and an SMPTE file gives its notes their times).
 #include <AudioToolbox/AudioToolbox.h>
@@ -175,6 +176,47 @@ static void testSong(void)
 	DisposeMusicSequence(again);
 }
 
+// What a file may hold besides its notes.
+static void testChunks(void)
+{
+	// A system exclusive event between a status and the data that runs on it, then junk.
+	static const UInt8 exclusive[] = {
+		'M', 'T', 'h', 'd', 0, 0, 0, 6, 0, 0, 0, 1, 0, 96,
+		'M', 'T', 'r', 'k', 0, 0, 0, 15, 0, 0x90, 60, 100, 0, 0xF0, 1, 0xF7, 96, 60, 0, 0, 0xFF, 0x2F, 0,
+		'j', 'u', 'n', 'k'
+	};
+	// Format 1: a track with a note, an empty one and one with only a tempo.
+	static const UInt8 later[] = {
+		'M', 'T', 'h', 'd', 0, 0, 0, 6, 0, 1, 0, 3, 0, 96,
+		'M', 'T', 'r', 'k', 0, 0, 0, 11, 0, 0x90, 60, 100, 96, 60, 0, 0, 0xFF, 0x2F, 0,
+		'M', 'T', 'r', 'k', 0, 0, 0, 4, 0, 0xFF, 0x2F, 0,
+		'M', 'T', 'r', 'k', 0, 0, 0, 11, 0, 0xFF, 0x51, 3, 7, 0xA1, 0x20, 0, 0xFF, 0x2F, 0
+	};
+	static const UInt8 none[] = { 'M', 'T', 'h', 'd', 0, 0, 0, 6, 0, 0, 0, 0, 0, 96 };
+	static const UInt8 three[] = {
+		'M', 'T', 'h', 'd', 0, 0, 0, 6, 0, 3, 0, 1, 0, 96, 'M', 'T', 'r', 'k', 0, 0, 0, 4, 0, 0xFF, 0x2F, 0
+	};
+	static char text[512];
+	MusicSequence sequence = NULL;
+
+	NewMusicSequence(&sequence);
+	CHECK(loadBytes(sequence, exclusive, sizeof(exclusive), 0) == noErr);
+	describeAll(sequence, text, sizeof(text));
+	CHECK(strstr(text, "0.0000 6: 0 60 100 0 1.0000\n") != NULL);
+	DisposeMusicSequence(sequence);
+
+	NewMusicSequence(&sequence);
+	CHECK(loadBytes(sequence, later, sizeof(later), 0) == noErr);
+	CHECK(trackCount(sequence) == 1);
+	DisposeMusicSequence(sequence);
+
+	NewMusicSequence(&sequence);
+	CHECK(loadBytes(sequence, none, sizeof(none), 0) == kAudioUnitErr_UnknownFileType);
+	CHECK(loadBytes(sequence, three, sizeof(three), 0) == kAudioUnitErr_UnknownFileType);
+	CHECK(trackCount(sequence) == 0);
+	DisposeMusicSequence(sequence);
+}
+
 static void testOtherForms(void)
 {
 	// Format 0 with two channels, and a marker.
@@ -245,16 +287,29 @@ static void testOtherForms(void)
 	CHECK(trackCount(sequence) == 1);
 	MusicSequenceType type = 0;
 	CHECK(MusicSequenceGetSequenceType(sequence, &type) == noErr && type == kMusicSequenceType_Seconds);
+	// Saved with resolution 0 or its own, it gets a time signature and a tempo.
+	static const UInt8 head[] = {
+		'M', 'T', 'h', 'd', 0, 0, 0, 6, 0, 1, 0, 2, 0xE7, 40,
+		'M', 'T', 'r', 'k', 0, 0, 0, 19,
+		0, 0xFF, 0x58, 4, 4, 2, 24, 8, 0, 0xFF, 0x51, 3, 7, 0xA1, 0x20, 0, 0xFF, 0x2F, 0
+	};
+	static const SInt16 asked[] = { 0, -6360 };
+	CFDataRef data = NULL;
+	for (int i = 0; i < 2; i++)
+	{
+		data = NULL;
+		CHECK(MusicSequenceFileCreateData(sequence, kMusicSequenceFile_MIDIType, 0, asked[i], &data) == noErr);
+		CHECK(data != NULL && CFDataGetLength(data) > (CFIndex) sizeof(head)
+			&& memcmp(CFDataGetBytePtr(data), head, sizeof(head)) == 0);
+		if (data != NULL && i == 0)
+			CFRelease(data);
+	}
 #ifdef DARLING
 	// The notes are placed through the tempo of 120 that holds without a tempo event; none is added.
 	static char text[512], reread[512];
 	describeAll(sequence, text, sizeof(text));
 	CHECK(strncmp(text, "track\n", 6) == 0);
 	CHECK(strstr(text, "2.0000 6: 0 60 100 0 1.0000\n") != NULL);
-	// A sequence of seconds is written with an SMPTE resolution, by default that of the tempo track.
-	CFDataRef data = NULL;
-	CHECK(MusicSequenceFileCreateData(sequence, kMusicSequenceFile_MIDIType, 0, 0, &data) == noErr);
-	CHECK(data != NULL && CFDataGetBytePtr(data)[12] == 0xE7 && CFDataGetBytePtr(data)[13] == 40);
 	if (data != NULL)
 	{
 		MusicSequence again = NULL;
@@ -264,9 +319,10 @@ static void testOtherForms(void)
 		const char* tracks = strstr(reread, "track\n"); // the file adds a time signature
 		CHECK(tracks != NULL && strcmp(text, tracks) == 0);
 		DisposeMusicSequence(again);
-		CFRelease(data);
 	}
 #endif
+	if (data != NULL)
+		CFRelease(data);
 	DisposeMusicSequence(sequence);
 
 	// The same note at 29 frames a second, which counts as 29.
@@ -297,7 +353,7 @@ static void damaged(int line, const UInt8* bytes, size_t size, int observed)
 	MusicSequence sequence = NULL;
 	NewMusicSequence(&sequence);
 	OSStatus status = loadBytes(sequence, copy, size, 0);
-	OSStatus expected = size < 4 || memcmp(bytes, "MThd", 4) != 0
+	OSStatus expected = size >= 4 && memcmp(bytes, "MThd", 4) != 0
 		? kAudioUnitErr_UnknownFileType : kAudioUnitErr_InvalidFile;
 #ifdef DARLING
 	observed = 1;
@@ -322,6 +378,7 @@ static void testHostile(void)
 	for (size_t size = 0; size < sizeof(kSong); size++)
 		damaged(__LINE__, kSong, size, 0);
 	REFUSED('R', 'I', 'F', 'F', 0, 0, 0, 6, 0, 0, 0, 1, 0, 96);
+	REFUSED('M', 'T', 'h');
 	DAMAGED('M', 'T', 'h', 'd', 0xFF, 0xFF, 0xFF, 0xFF, 0, 0, 0, 1, 0, 96);
 	DAMAGED('M', 'T', 'h', 'd', 0, 0, 0, 6, 0, 1, 0xFF, 0xFF, 0, 96); // 65535 tracks, none there
 	DAMAGED('M', 'T', 'h', 'd', 0, 0, 0, 6, 0, 0, 0, 1, 0, 0, 'M', 'T', 'r', 'k', 0, 0, 0, 0); // no ticks
@@ -405,10 +462,16 @@ static void testRules(void)
 	MusicSequenceGetTempoTrack(sequence, &tempo);
 	CHECK(MusicTrackGetProperty(tempo, kSequenceTrackProperty_TimeResolution, &resolution, &size) == noErr);
 	CHECK(resolution == 96); // that of the latest load
-#ifdef DARLING
+	DisposeMusicSequence(sequence);
+
+	// With a tempo event a sequence of beats does not become one of seconds.
+	NewMusicSequence(&sequence);
+	MusicSequenceGetTempoTrack(sequence, &tempo);
+	CHECK(MusicTrackNewExtendedTempoEvent(tempo, 0, 60) == noErr);
 	CHECK(loadBytes(sequence, smpte, sizeof(smpte), 0) == noErr);
-	CHECK(MusicSequenceGetSequenceType(sequence, &type) == noErr && type == kMusicSequenceType_Seconds);
-#endif
+	CHECK(MusicSequenceGetSequenceType(sequence, &type) == noErr && type == kMusicSequenceType_Beats);
+	CHECK(MusicTrackGetProperty(tempo, kSequenceTrackProperty_TimeResolution, &resolution, &size) == noErr);
+	CHECK(resolution == -6360);
 	DisposeMusicSequence(sequence);
 
 	// A sequence of seconds takes one tempo event.
@@ -428,12 +491,24 @@ static void testRules(void)
 		DisposeMusicSequence(sequence);
 	}
 
+	// A file with one tempo goes into an empty sequence of seconds or samples, which keeps its type.
+	static const UInt8 single[] = {
+		'M', 'T', 'h', 'd', 0, 0, 0, 6, 0, 1, 0, 2, 0, 48,
+		'M', 'T', 'r', 'k', 0, 0, 0, 11, 0, 0xFF, 0x51, 3, 7, 0xA1, 0x20, END,
+		'M', 'T', 'r', 'k', 0, 0, 0, 11, 0, 0x90, 60, 100, 96, 60, 0, END
+	};
+	static const MusicSequenceType kinds[] = { kMusicSequenceType_Seconds, kMusicSequenceType_Samples };
+	for (int i = 0; i < 2; i++)
+	{
+		NewMusicSequence(&sequence);
+		CHECK(MusicSequenceSetSequenceType(sequence, kinds[i]) == noErr);
+		CHECK(loadBytes(sequence, single, sizeof(single), 0) == noErr);
+		CHECK(MusicSequenceGetSequenceType(sequence, &type) == noErr && type == kinds[i]);
+		CHECK(trackCount(sequence) == 1);
+		DisposeMusicSequence(sequence);
+	}
+
 	NewMusicSequence(&sequence);
-#ifdef DARLING
-	CHECK(MusicSequenceSetSequenceType(sequence, kMusicSequenceType_Seconds) == noErr);
-	CHECK(loadBytes(sequence, kSong, sizeof(kSong), 0) == noErr);
-	CHECK(MusicSequenceGetSequenceType(sequence, &type) == noErr && type == kMusicSequenceType_Seconds);
-#endif
 	CFDataRef data = CFDataCreate(NULL, kSong, sizeof(kSong));
 	CHECK(MusicSequenceFileLoadData(sequence, data, kMusicSequenceFile_iMelodyType, 0) == kAudioUnitErr_InvalidFile);
 	CFRelease(data);
@@ -462,6 +537,31 @@ static void testWritten(void)
 		&& memcmp(CFDataGetBytePtr(data), expected, sizeof(expected)) == 0);
 	if (data != NULL)
 		CFRelease(data);
+	DisposeMusicSequence(sequence);
+
+	// A tempo track that has a tempo event gets no time signature. A type that does not exist is
+	// written as MIDI, and such a hint loads it.
+	static const UInt8 alone[] = {
+		'M', 'T', 'h', 'd', 0, 0, 0, 6, 0, 1, 0, 1, 0x01, 0xE0,
+		'M', 'T', 'r', 'k', 0, 0, 0, 11, 0, 0xFF, 0x51, 3, 0x0F, 0x42, 0x40, END
+	};
+	static const MusicSequenceFileTypeID types[] = { kMusicSequenceFile_MIDIType, 'none' };
+	MusicTrack tempo = NULL;
+	NewMusicSequence(&sequence);
+	MusicSequenceGetTempoTrack(sequence, &tempo);
+	CHECK(MusicTrackNewExtendedTempoEvent(tempo, 0, 60) == noErr);
+	for (int i = 0; i < 2; i++)
+	{
+		data = NULL;
+		CHECK(MusicSequenceFileCreateData(sequence, types[i], 0, 0, &data) == noErr);
+		CHECK(data != NULL && CFDataGetLength(data) == sizeof(alone)
+			&& memcmp(CFDataGetBytePtr(data), alone, sizeof(alone)) == 0);
+		if (data != NULL)
+			CFRelease(data);
+	}
+	data = CFDataCreate(NULL, alone, sizeof(alone));
+	CHECK(MusicSequenceFileLoadData(sequence, data, 'none', 0) == noErr);
+	CFRelease(data);
 	DisposeMusicSequence(sequence);
 }
 
@@ -539,11 +639,31 @@ static void testFiles(void)
 	for (SInt16 resolution = 0; resolution <= 480; resolution += 480)
 		CHECK(MusicSequenceFileCreateData(seconds, kMusicSequenceFile_MIDIType, 0, resolution, &data)
 			== kAudioToolboxErr_InvalidSequenceType);
-#ifdef DARLING
+	// With an SMPTE resolution it is saved, with its own tempo event and no time signature.
+	static const UInt8 ownTempo[] = {
+		'M', 'T', 'h', 'd', 0, 0, 0, 6, 0, 1, 0, 2, 0xE7, 40,
+		'M', 'T', 'r', 'k', 0, 0, 0, 11, 0, 0xFF, 0x51, 3, 0x0F, 0x42, 0x40, END
+	};
+	const MIDINoteMessage note = { 0, 60, 100, 0, 1 };
+	MusicTrack tempo = NULL, track = NULL;
+	MusicSequenceGetTempoTrack(seconds, &tempo);
+	CHECK(MusicTrackNewExtendedTempoEvent(tempo, 0, 60) == noErr);
+	CHECK(MusicSequenceNewTrack(seconds, &track) == noErr);
+	CHECK(MusicTrackNewMIDINoteEvent(track, 1, &note) == noErr);
+	data = NULL;
 	CHECK(MusicSequenceFileCreateData(seconds, kMusicSequenceFile_MIDIType, 0, -6360, &data) == noErr);
+	CHECK(data != NULL && CFDataGetLength(data) > (CFIndex) sizeof(ownTempo)
+		&& memcmp(CFDataGetBytePtr(data), ownTempo, sizeof(ownTempo)) == 0);
+#ifdef DARLING
+	// The note one second in; macOS writes delta times that read as negative ones.
+	static const UInt8 played[] = {
+		'M', 'T', 'r', 'k', 0, 0, 0, 14, 0x87, 0x68, 0x90, 60, 100, 0x87, 0x68, 0x80, 60, 0, END
+	};
+	CHECK(data != NULL && CFDataGetLength(data) == sizeof(ownTempo) + sizeof(played)
+		&& memcmp(CFDataGetBytePtr(data) + sizeof(ownTempo), played, sizeof(played)) == 0);
+#endif
 	if (data != NULL)
 		CFRelease(data);
-#endif
 	DisposeMusicSequence(seconds);
 	DisposeMusicSequence(song);
 	DisposeMusicSequence(again);
@@ -557,6 +677,7 @@ int main(void)
 	setvbuf(stdout, NULL, _IONBF, 0);
 	alarm(50);
 	testSong();
+	testChunks();
 	testOtherForms();
 	testHostile();
 	testRules();

@@ -2,9 +2,10 @@
 //
 // FSEventStreamSetExclusionPaths: nothing is reported at or below an excluded path, also not in
 // directories made later, while other paths, among them one whose name begins like the excluded
-// one, still report. With file events and without. One call takes 1 to 8 paths, as macOS 26.7.3
-// answered (https://github.com/cristim/darling/actions/runs/51327658278). The DARLING part states
-// Darling's own choices for what was not measured.
+// one, still report. With file events and without. The return values, the replacing and removing of
+// the list, symbolic links and missing paths are what macOS 26.7.3 answered
+// (https://github.com/cristim/darling/actions/runs/51340712703). The DARLING part states Darling's
+// own choices for what was not measured.
 #include <CoreServices/CoreServices.h>
 #include <dispatch/dispatch.h>
 #include <fcntl.h>
@@ -21,9 +22,13 @@
 static int g_failures;
 #define EXPECT(cond) do { if (!(cond)) { printf("FAIL %d: %s\n", __LINE__, #cond); g_failures++; } } while (0)
 
+// What events were seen: at or below skip, skipped, other and link, and at out/file.
+enum { SKIP = 1, SKIPPED = 2, OTHER = 4, LINK = 8, OUT_FILE = 16 };
+
 static char g_top[PATH_MAX];
 static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
-static int g_sawOther, g_sawPrefix, g_sawExcluded;
+static int g_seen;
+static dispatch_queue_t g_queue;
 
 static void on_alarm(int sig) { (void) sig; printf("FAIL: timed out\n"); _exit(2); }
 
@@ -68,13 +73,9 @@ static void callback(ConstFSEventStreamRef stream, void* info, size_t count, voi
 	pthread_mutex_lock(&g_lock);
 	for (size_t i = 0; i < count; i++)
 	{
-		if (is_in(paths[i], "skip"))
-		{
-			printf("event at an excluded path: %s\n", paths[i]);
-			g_sawExcluded = 1;
-		}
-		g_sawOther |= is_in(paths[i], "other");
-		g_sawPrefix |= is_in(paths[i], "skipped");
+		g_seen |= (is_in(paths[i], "skip") ? SKIP : 0) | (is_in(paths[i], "skipped") ? SKIPPED : 0)
+			| (is_in(paths[i], "other") ? OTHER : 0) | (is_in(paths[i], "link") ? LINK : 0)
+			| (is_in(paths[i], "out/file") ? OUT_FILE : 0);
 	}
 	pthread_mutex_unlock(&g_lock);
 }
@@ -89,14 +90,14 @@ static CFArrayRef path_array(const char* path, int count)
 	return array;
 }
 
-// Excludes `excluded` (a name in the tree) from a stream on a fresh tree and changes files.
-static void run(FSEventStreamCreateFlags createFlags, const char* excluded)
+// A stream, not yet started, on a fresh tree.
+static FSEventStreamRef new_stream(FSEventStreamCreateFlags createFlags)
 {
 	char template[] = "/tmp/fsevents-exclusion.XXXXXX";
 	if (!mkdtemp(template) || !realpath(template, g_top))
 	{
-		EXPECT(!"mkdtemp");
-		return;
+		printf("FAIL: mkdtemp\n");
+		exit(1);
 	}
 	make_dir("skip");
 	make_dir("skip/deep");
@@ -105,31 +106,75 @@ static void run(FSEventStreamCreateFlags createFlags, const char* excluded)
 	EXPECT(symlink("skip", in_top("link")) == 0);
 	// Keep the events of the setup out of the stream.
 	sleep(1);
-	g_sawOther = g_sawPrefix = g_sawExcluded = 0;
+	g_seen = 0;
 
 	CFArrayRef watched = path_array(g_top, 1);
 	FSEventStreamRef stream = FSEventStreamCreate(NULL, callback, NULL, watched,
 		kFSEventStreamEventIdSinceNow, 0.1, createFlags);
+	CFRelease(watched);
 	EXPECT(stream != NULL);
-	dispatch_queue_t queue = dispatch_queue_create("test", NULL);
-	FSEventStreamSetDispatchQueue(stream, queue);
+	g_queue = dispatch_queue_create("test", NULL);
+	FSEventStreamSetDispatchQueue(stream, g_queue);
+	return stream;
+}
+
+// Passes `path` `count` times.
+static Boolean exclude(FSEventStreamRef stream, const char* path, int count)
+{
+	CFArrayRef paths = path_array(path, count);
+	Boolean accepted = FSEventStreamSetExclusionPaths(stream, paths);
+	CFRelease(paths);
+	return accepted;
+}
+
+// Waits for the events of `wanted`, ends the stream and returns what was seen.
+static int finish(FSEventStreamRef stream, int wanted)
+{
+	int seen = 0;
+	for (int i = 0; i < 100 && (seen & wanted) != wanted; i++)
+	{
+		usleep(100000);
+		pthread_mutex_lock(&g_lock);
+		seen = g_seen;
+		pthread_mutex_unlock(&g_lock);
+	}
+	// Time for a late event of an excluded path.
+	sleep(1);
+	FSEventStreamStop(stream);
+	FSEventStreamInvalidate(stream);
+	FSEventStreamRelease(stream);
+	dispatch_sync(g_queue, ^{});
+	dispatch_release(g_queue);
+	EXPECT(chdir("/") == 0);
+	nftw(g_top, remove_entry, 16, FTW_DEPTH | FTW_PHYS);
+	return g_seen;
+}
+
+// Excludes `excluded`, a name for the skip directory, relative to the current directory or not.
+static void run(FSEventStreamCreateFlags createFlags, const char* excluded, int relative)
+{
+	FSEventStreamRef stream = new_stream(createFlags);
+	EXPECT(chdir(g_top) == 0);
 
 	// 8 of the same path are the most that one call takes.
-	CFArrayRef none = path_array(in_top("other"), 0), nine = path_array(in_top("other"), 9);
-	CFArrayRef exclusions = path_array(in_top(excluded), 8);
-	EXPECT(!FSEventStreamSetExclusionPaths(stream, none));
-	EXPECT(!FSEventStreamSetExclusionPaths(stream, nine));
-	EXPECT(FSEventStreamSetExclusionPaths(stream, exclusions));
-	CFRelease(none);
-	CFRelease(nine);
+	EXPECT(!exclude(stream, in_top("other"), 9));
+	int one = 1;
+	const void* number = CFNumberCreate(NULL, kCFNumberIntType, &one);
+	CFArrayRef numbers = CFArrayCreate(NULL, &number, 1, &kCFTypeArrayCallBacks);
+	EXPECT(!FSEventStreamSetExclusionPaths(stream, numbers));
+	CFRelease(numbers);
+	CFRelease(number);
+	EXPECT(exclude(stream, relative ? excluded : in_top(excluded), 8));
 #ifdef DARLING
-	// Refused, and the exclusion above stays.
+	// Refused, and the exclusion above stays. macOS crashes on the NULL array.
 	EXPECT(!FSEventStreamSetExclusionPaths(stream, NULL));
-	EXPECT(!FSEventStreamSetExclusionPaths(NULL, exclusions));
+	EXPECT(!FSEventStreamSetExclusionPaths(NULL, NULL));
 #endif
 	EXPECT(FSEventStreamStart(stream));
 #ifdef DARLING
-	EXPECT(!FSEventStreamSetExclusionPaths(stream, exclusions));
+	// A refused call on a started stream keeps the list.
+	EXPECT(!exclude(stream, in_top("other"), 1));
+	EXPECT(!exclude(stream, in_top("other"), 0));
 #endif
 
 	make_file("skip/file");
@@ -139,30 +184,71 @@ static void run(FSEventStreamCreateFlags createFlags, const char* excluded)
 	make_file("skipped/file");
 	make_file("other/file");
 
-	int seen = 0;
-	for (int i = 0; i < 100 && !seen; i++)
-	{
-		usleep(100000);
-		pthread_mutex_lock(&g_lock);
-		seen = g_sawOther && g_sawPrefix;
-		pthread_mutex_unlock(&g_lock);
-	}
-	// Time for a late event of an excluded path.
-	sleep(1);
-	FSEventStreamStop(stream);
-	FSEventStreamInvalidate(stream);
-	FSEventStreamRelease(stream);
-	dispatch_sync(queue, ^{});
-	dispatch_release(queue);
-
-	EXPECT(g_sawOther);
-	EXPECT(g_sawPrefix);
-	EXPECT(!g_sawExcluded);
-
-	CFRelease(exclusions);
-	CFRelease(watched);
-	nftw(g_top, remove_entry, 16, FTW_DEPTH | FTW_PHYS);
+	int seen = finish(stream, SKIPPED | OTHER);
+	EXPECT(seen & OTHER);
+	EXPECT(seen & SKIPPED);
+	EXPECT(!(seen & SKIP));
 }
+
+// A later call replaces the list: what was excluded before is watched again.
+static void replaced_list(void)
+{
+	FSEventStreamRef stream = new_stream(kFSEventStreamCreateFlagFileEvents);
+	EXPECT(exclude(stream, in_top("skip"), 1));
+	EXPECT(exclude(stream, in_top("other"), 1));
+	EXPECT(FSEventStreamStart(stream));
+	make_file("other/file");
+	make_file("skip/deep/file");
+	int seen = finish(stream, SKIP);
+	EXPECT(seen & SKIP);
+	EXPECT(!(seen & OTHER));
+}
+
+// An empty array removes the list, and so does a path that does not exist in place of it.
+static void removed_list(int missing)
+{
+	FSEventStreamRef stream = new_stream(kFSEventStreamCreateFlagFileEvents);
+	EXPECT(exclude(stream, in_top("skip"), 1));
+	if (missing)
+		EXPECT(exclude(stream, in_top("missing"), 1));
+	else
+		EXPECT(!exclude(stream, in_top("skip"), 0));
+	EXPECT(FSEventStreamStart(stream));
+	make_file("skip/deep/file");
+	EXPECT(finish(stream, SKIP) & SKIP);
+}
+
+#ifdef DARLING
+// A directory renamed out of an excluded one reports, also what changes in it afterwards.
+static void renamed_out(void)
+{
+	FSEventStreamRef stream = new_stream(kFSEventStreamCreateFlagFileEvents);
+	EXPECT(exclude(stream, in_top("skip"), 1));
+	EXPECT(FSEventStreamStart(stream));
+	char from[PATH_MAX];
+	snprintf(from, sizeof(from), "%s", in_top("skip/deep"));
+	EXPECT(rename(from, in_top("out")) == 0);
+	// Time for the watch of the new directory.
+	sleep(1);
+	make_file("out/file");
+	int seen = finish(stream, OUT_FILE);
+	EXPECT(seen & OUT_FILE);
+	EXPECT(!(seen & SKIP));
+}
+
+// An excluded symbolic link is itself silent too.
+static void excluded_link(void)
+{
+	FSEventStreamRef stream = new_stream(kFSEventStreamCreateFlagFileEvents);
+	EXPECT(exclude(stream, in_top("link"), 1));
+	EXPECT(FSEventStreamStart(stream));
+	EXPECT(unlink(in_top("link")) == 0);
+	make_file("other/file");
+	int seen = finish(stream, OTHER);
+	EXPECT(seen & OTHER);
+	EXPECT(!(seen & LINK));
+}
+#endif
 
 int main(void)
 {
@@ -170,12 +256,17 @@ int main(void)
 	signal(SIGALRM, on_alarm);
 	alarm(90);
 
-	run(kFSEventStreamCreateFlagNoDefer | kFSEventStreamCreateFlagFileEvents, "skip");
-	run(kFSEventStreamCreateFlagNoDefer, "skip");
+	run(kFSEventStreamCreateFlagNoDefer | kFSEventStreamCreateFlagFileEvents, "skip", 0);
+	run(kFSEventStreamCreateFlagNoDefer, "skip", 0);
+	run(kFSEventStreamCreateFlagFileEvents, "skip/", 0);
+	run(kFSEventStreamCreateFlagFileEvents, "skip", 1);
+	run(kFSEventStreamCreateFlagFileEvents, "link", 0);
+	replaced_list();
+	removed_list(0);
+	removed_list(1);
 #ifdef DARLING
-	// A trailing slash, and a symbolic link to the directory.
-	run(kFSEventStreamCreateFlagFileEvents, "skip/");
-	run(kFSEventStreamCreateFlagFileEvents, "link");
+	renamed_out();
+	excluded_link();
 #endif
 
 	printf(g_failures ? "FAILED\n" : "PASS\n");

@@ -71,6 +71,23 @@ static void finish(FSEventStreamRef s)
 	FSEventStreamRelease(s);
 }
 
+static CFArrayRef number_array(void)
+{
+	static int one = 1;
+	static const void* number;
+	number = CFNumberCreate(NULL, kCFNumberIntType, &one);
+	return CFArrayCreate(NULL, &number, 1, &kCFTypeArrayCallBacks);
+}
+
+// A scheduled stream, after the events of the previous case.
+static FSEventStreamRef begin(void)
+{
+	sleep(1);
+	FSEventStreamRef s = create();
+	FSEventStreamSetDispatchQueue(s, dispatch_get_global_queue(0, 0));
+	return s;
+}
+
 // One stream per case: set `first` (and `second`) before the start, then change files.
 static void run(const char* name, const char* first, const char* second)
 {
@@ -87,7 +104,7 @@ static void run(const char* name, const char* first, const char* second)
 int main(void)
 {
 	setvbuf(stdout, NULL, _IONBF, 0);
-	alarm(50);
+	alarm(90);
 	char template[] = "/tmp/probe-R.XXXXXX";
 	if (!mkdtemp(template) || !realpath(template, g_top))
 		return 1;
@@ -119,12 +136,59 @@ int main(void)
 	run("second call replaces?", in_top("a/b"), in_top("c"));
 	run("empty second call", in_top("a/b"), "");
 
+	// Which refused call removes the list: one stream each.
+	g_case = "a/b then 9 paths";
+	s = begin();
+	set(s, "a/b", strings(in_top("a/b"), 1));
+	set(s, "9 paths", strings(in_top("c"), 9));
+	FSEventStreamStart(s);
+	finish(s);
+
+	g_case = "started then c";
+	s = begin();
+	set(s, "a/b", strings(in_top("a/b"), 1));
+	FSEventStreamStart(s);
+	set(s, "c", strings(in_top("c"), 1));
+	finish(s);
+
+	g_case = "started then empty";
+	s = begin();
+	set(s, "a/b", strings(in_top("a/b"), 1));
+	FSEventStreamStart(s);
+	set(s, "empty array", strings("x", 0));
+	finish(s);
+
+	g_case = "a/b then CFNumber";
+	s = begin();
+	set(s, "a/b", strings(in_top("a/b"), 1));
+	set(s, "CFNumber", number_array());
+	FSEventStreamStart(s);
+	finish(s);
+
+	// The watched directory is g_top; only one of the two relative paths exists from the current one.
+	chdir(in_top("a"));
+	run("relative to the current directory a", "b", NULL);
+	chdir(in_top("c"));
+	run("relative to the watched directory, current c", "a/b", NULL);
+	chdir(g_top);
+
+	// Changes to a link itself, without and with an exclusion of it.
+	for (int excluded = 0; excluded < 2; excluded++)
+	{
+		g_case = excluded ? "link changed, excluded" : "link changed, no exclusion";
+		s = begin();
+		if (excluded)
+			set(s, "link", strings(in_top("link"), 1));
+		FSEventStreamStart(s);
+		unlink(in_top("link"));
+		symlink("a/b", in_top("link"));
+		finish(s);
+	}
+
 	// Last, as it may crash.
 	g_case = "number element";
-	int one = 1;
-	CFNumberRef number = CFNumberCreate(NULL, kCFNumberIntType, &one);
 	s = create();
-	set(s, "CFNumber", CFArrayCreate(NULL, (const void**) &number, 1, &kCFTypeArrayCallBacks));
+	set(s, "CFNumber", number_array());
 	printf("R: done, delete %s\n", g_top);
 
 	// A NULL array came next when the first run of this program crashed.

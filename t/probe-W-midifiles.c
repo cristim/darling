@@ -209,6 +209,12 @@ int main(void)
 	start(0, 1, 0xE7, 40);
 	TRACK(0x87, 0x68, 0x90, 60, 100, 0x83, 0x74, 60, 0, END);
 	into("smpte into one tempo", sequenceOf(kMusicSequenceType_Beats, 0, 1));
+	start(1, 2, 0xE7, 40);
+	TRACK(TEMPO, END);
+	TRACK(NOTE, END);
+	one("smpte with its own tempo", g_file, g_size, 0);
+	start(0, 1, 0xE7, 40);
+	TRACK(0x87, 0x68, 0x90, 60, 100, 0x83, 0x74, 60, 0, END);
 	MusicSequence loaded = NULL;
 	NewMusicSequence(&loaded);
 	load("smpte to save", loaded, g_file, g_size, kMusicSequenceFile_AnyType, 0);
