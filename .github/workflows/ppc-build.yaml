@@ -16,7 +16,7 @@ name: PowerPC slice build
 
 on:
   push:
-    branches: [master]
+    branches: [master, 'ci-proof/appdb-apps2-2106-merged']
   schedule:
   - cron: '37 2 * * *'
   workflow_dispatch:
@@ -65,7 +65,20 @@ jobs:
     - name: Checkout submodules
       env:
         GIT_LFS_SKIP_SMUDGE: 1
-      run: git submodule update --init --recursive --depth 1 --jobs 8
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/cristim/"
+        git submodule update --init --recursive --depth 1 --jobs 8
+        for sub in src/external/cocotron; do
+          if [ "$(git -C "$sub" rev-parse --is-shallow-repository)" = "true" ]; then
+            git -C "$sub" fetch --unshallow
+          fi
+        done
+        git config --global --unset-all url."https://github.com/darlinghq/".insteadOf
+        git -C src/external/cocotron fetch https://github.com/cristim/darling-cocotron.git feat/display-mode-list-depths
+        [ "$(git -C src/external/cocotron rev-parse FETCH_HEAD)" = "f2a6b8b7e3920bafc7caa12d6bc364eb95fc055e" ] || { echo "SHA mismatch for src/external/cocotron"; exit 1; }
+        git -C src/external/cocotron -c user.name="CI Test" -c user.email="ci@example.com" merge --no-edit f2a6b8b7e3920bafc7caa12d6bc364eb95fc055e
+        echo "=== src/external/cocotron merged ==="
+        git -C src/external/cocotron log -3 --oneline
 
     - name: Identify LFS-backed submodule revisions
       id: lfs
