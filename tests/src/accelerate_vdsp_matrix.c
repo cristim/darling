@@ -35,24 +35,29 @@ static void test_##S(void) \
 	mtrans(fa, 1, got, 1, 3, 2); \
 	check_##S("mtrans fixed", got, transposed, 6); \
 \
-	for (int i = 0; i < LEN; i++) { \
-		a[i] = i + 1; \
-		b[i] = 20 - i; \
-		got[i] = want[i] = -99; \
-	} \
-	for (int m = 0; m < M; m++) \
-		for (int n = 0; n < N; n++) { \
-			T sum = 0; \
-			for (int p = 0; p < P; p++) \
-				sum += a[(m * P + p) * IA] * b[(p * N + n) * IB]; \
-			want[(m * N + n) * IC] = sum; \
+	/* the last two pairs have a stride of 1 on one side only */ \
+	static const vDSP_Stride pairs[][2] = { { IB, IC }, { 1, IC }, { IB, 1 } }; \
+	for (int k = 0; k < 3; k++) { \
+		const vDSP_Stride ib = pairs[k][0], ic = pairs[k][1]; \
+		for (int i = 0; i < LEN; i++) { \
+			a[i] = i + 1; \
+			b[i] = 20 - i; \
+			got[i] = want[i] = -99; \
 		} \
-	mmul(a, IA, b, IB, got, IC, M, N, P); \
-	check_##S("mmul strided", got, want, LEN); \
-	/* no rows or no columns write nothing */ \
-	mmul(a, IA, b, IB, got, IC, 0, N, P); \
-	mmul(a, IA, b, IB, got, IC, M, 0, P); \
-	check_##S("mmul empty", got, want, LEN); \
+		for (int m = 0; m < M; m++) \
+			for (int n = 0; n < N; n++) { \
+				T sum = 0; \
+				for (int p = 0; p < P; p++) \
+					sum += a[(m * P + p) * IA] * b[(p * N + n) * ib]; \
+				want[(m * N + n) * ic] = sum; \
+			} \
+		mmul(a, IA, b, ib, got, ic, M, N, P); \
+		check_##S("mmul strided", got, want, LEN); \
+		/* no rows or no columns write nothing */ \
+		mmul(a, IA, b, ib, got, ic, 0, N, P); \
+		mmul(a, IA, b, ib, got, ic, M, 0, P); \
+		check_##S("mmul empty", got, want, LEN); \
+	} \
 \
 	for (int i = 0; i < LEN; i++) \
 		got[i] = want[i] = -99; \
