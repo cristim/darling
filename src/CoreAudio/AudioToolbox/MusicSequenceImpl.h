@@ -154,6 +154,27 @@ struct OpaqueMusicSequence
 namespace musicimpl
 {
 
+// From time (in beats) on, the sequence advances at beatsPerSecond.
+struct TempoPoint
+{
+	MusicTimeStamp time;
+	Float64 beatsPerSecond;
+};
+
+// beatsForSeconds for many times: the tempo map is read once and searched.
+class BeatsLookup
+{
+public:
+	explicit BeatsLookup(const OpaqueMusicSequence* sequence);
+	MusicTimeStamp operator()(Float64 seconds) const;
+
+private:
+	std::vector<TempoPoint> map;
+	// The seconds at which each tempo ends, and the latest of those up to it, which never falls
+	// back, even over a negative tempo.
+	std::vector<Float64> ends, reach;
+};
+
 inline std::mutex& lock()
 {
 	static std::mutex m;
