@@ -53,14 +53,14 @@ STUBGEN_CLASS_IMPL(SABootInfo)
 }
 @end
 STUBGEN_CLASS_IMPL(SACallTree)
-@interface SACallTreeFrame : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(SACallTreeFrame)
 @interface SACallTreeNode : NSObject {
 }
 @end
 STUBGEN_CLASS_IMPL(SACallTreeNode)
+@interface SACallTreeFrame : SACallTreeNode {
+}
+@end
+STUBGEN_CLASS_IMPL(SACallTreeFrame)
 @interface SADependencyGraphNode : NSObject {
 }
 @end
@@ -81,7 +81,7 @@ STUBGEN_CLASS_IMPL(SADispatchQueueState)
 }
 @end
 STUBGEN_CLASS_IMPL(SAExclave)
-@interface SAExecutableCallTree : NSObject {
+@interface SAExecutableCallTree : SACallTree {
 }
 @end
 STUBGEN_CLASS_IMPL(SAExecutableCallTree)
@@ -197,7 +197,7 @@ STUBGEN_CLASS_IMPL(SASymbol)
 }
 @end
 STUBGEN_CLASS_IMPL(SATask)
-@interface SATaskCallTree : NSObject {
+@interface SATaskCallTree : SACallTree {
 }
 @end
 STUBGEN_CLASS_IMPL(SATaskCallTree)
@@ -213,7 +213,7 @@ STUBGEN_CLASS_IMPL(SATaskThreadCallTrees)
 }
 @end
 STUBGEN_CLASS_IMPL(SAThread)
-@interface SAThreadCallTree : NSObject {
+@interface SAThreadCallTree : SACallTree {
 }
 @end
 STUBGEN_CLASS_IMPL(SAThreadCallTree)
@@ -229,11 +229,11 @@ STUBGEN_CLASS_IMPL(SATimeRange)
 }
 @end
 STUBGEN_CLASS_IMPL(SATimestamp)
-@interface SATurnstileInfo : NSObject {
+@interface SATurnstileInfo : SABlockingInfo {
 }
 @end
 STUBGEN_CLASS_IMPL(SATurnstileInfo)
-@interface SAWaitInfo : NSObject {
+@interface SAWaitInfo : SABlockingInfo {
 }
 @end
 STUBGEN_CLASS_IMPL(SAWaitInfo)

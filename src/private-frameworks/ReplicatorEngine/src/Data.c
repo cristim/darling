@@ -5,6 +5,7 @@
 #include <CoreFoundation/CoreFoundation.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
+void *stub_p0000 __asm__("_ReplicatorEngineLoggingSubsystem") = NULL;
 const CFStringRef stub_s0000 __asm__("_STRPCodingErrorDomain") = CFSTR("STRPCodingErrorDomain");
 const double stub_n0000 __asm__("_ReplicatorEngineVersionNumber") = 0;
 const unsigned char stub_v0000[] __asm__("_ReplicatorEngineVersionString") = "";

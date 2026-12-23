@@ -138,4 +138,3 @@ DARLING_STUB_FUNCTION(stub_f1331, "_$s18ReplicatorServices9SQLResultVyxSgs12Stat
 DARLING_STUB_FUNCTION(stub_f1332, "_$sSo19BSServiceConnectionC18ReplicatorServicesE19endpointedDefinedBy8instanceABSgxm_SSSgtcAC22XPCInterfaceDefinitionRzlufC", "")
 DARLING_STUB_FUNCTION(stub_f1333, "_$sSo27BSServiceConnectionEndpointC18ReplicatorServicesE10definition8instanceABSgxm_SSSgtcAC22XPCInterfaceDefinitionRzlufC", "")
 DARLING_STUB_FUNCTION(stub_f1334, "_$sSo38BSServiceConnectionListenerConfiguringP18ReplicatorServicesE9setDomainyyAC012XPCInterfaceH0VF", "")
-DARLING_STUB_FUNCTION(stub_f1335, "__FileDescriptorKey", "")

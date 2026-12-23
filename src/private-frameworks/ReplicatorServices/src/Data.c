@@ -4,6 +4,7 @@
 #include <stddef.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
+void *stub_p0000 __asm__("__FileDescriptorKey") = NULL;
 const double stub_n0000 __asm__("_ReplicatorServicesVersionNumber") = 0;
 const unsigned char stub_v0000[] __asm__("_ReplicatorServicesVersionString") = "";
 // Swift data other than async function pointers: 64 zero bytes, so a reader of a small metadata header stays
