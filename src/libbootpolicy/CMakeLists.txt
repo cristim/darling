@@ -11,6 +11,7 @@ set(DYLIB_CURRENT_VERSION "289.0.1")
 set(DARLING_LIB_64BIT_ONLY TRUE)
 add_darling_library(bootpolicy SHARED
 	src/Functions.c
+	src/Data.c
 )
 set(DARLING_LIB_64BIT_ONLY FALSE)
 

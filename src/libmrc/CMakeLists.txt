@@ -11,6 +11,7 @@ set(DYLIB_CURRENT_VERSION "1.0.0")
 set(DARLING_LIB_64BIT_ONLY TRUE)
 add_darling_library(mrc SHARED
 	src/Functions.c
+	src/Data.c
 )
 set(DARLING_LIB_64BIT_ONLY FALSE)
 
