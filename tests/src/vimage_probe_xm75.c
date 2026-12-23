@@ -216,15 +216,26 @@ static void nan_source(const vImage_Buffer *s, int t, int ch) {   // finite valu
 static const double NM[11][4] = {   // horizontal scale, vertical scale, tx, ty
     { 1, 1, 0, 0 }, { 1, 1, 0.5, 0 }, { 1, 1, 0, 0.5 }, { 1, 1, 0.5, 0.5 }, { 1, 0.5, 0, 0 }, { 0.5, 1, 0, 0 },
     { 0.5, 0.5, 0, 0 }, { 1, 2, 0, 0 }, { 2, 1, 0, 0 }, { 1, 0.7, 0, 0 }, { 0.7, 1, 0, 0 } };
+// A vertical scale that is not 1 goes without a translation, so that the last vertical pass has nothing left to do.
+// Two more cases: a double vertical scale that is 1 as a float, without and with a translation.
 static int g_nans(int i) {
     static const char *const F[] = { "f.F", "f.16F", "f.CbCr16F", "f.ARGB16F" };
-    if (i >= 4 * 11 * 2) return 0;
+    if (i >= 4 * 11 * 2 + 2) return 0;
+    if (i >= 88) {
+        vImage_Buffer s = mk(SMEM, 4, 17, 13), d = mk(DMEM, 4, 17, 13);
+        nan_source(&s, T_F32, 1);
+        double m[6] = { 1, 0, 0, 1 + 0x1p-30, 0, i == 88 ? 0 : 0.5 };
+        printf("XM75 nans #%d", i);
+        call("nans", i, fn_of("d.F"), &s, &d, m, kvImageBackgroundColorFill);
+        return 1;
+    }
     int f = fn_of(F[i / 22]), t = FN[f].t, ch = FN[f].ch;
     const double *n = NM[i / 2 % 11], w[4] = { n[0], 0, 0, n[1] };
-    vImage_Buffer s = mk(SMEM, EL[t] * ch, 17, 13), d = mk(DMEM, EL[t] * ch, 17, 13);
+    vImage_Buffer s = mk(SMEM, EL[t] * ch, 17, 13), d = mk(DMEM, EL[t] * ch, 17, n[1] == 2 ? 26 : 13);
     nan_source(&s, t, ch);
     double m[6];
     centred(w, 17, 13, 17, 13, n[2], n[3], m);
+    if (n[1] != 1) m[5] = 0;
     printf("XM75 nans #%d", i);
     call("nans", i, f, &s, &d, m, HQ(i & 1) | kvImageBackgroundColorFill);
     return 1;
