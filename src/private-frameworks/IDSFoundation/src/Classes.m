@@ -2598,3 +2598,198 @@ STUBGEN_CLASS_IMPL(IDSStunCandidate)
 	id _skeData;
 	id _softwareData;
 	id _state;
+	id _stateFlags;
+	id _statsIntervalInSeconds;
+	id _stunSentBytesToRequestID;
+	id _testOptions;
+	id _testRequestedErrorCode;
+	id _testRequestedMessageType;
+	id _testStartTime;
+	id _testSubOperation;
+	id _totalPacketsReceivedOnLink;
+	id _totalPacketsSentOnLink;
+	id _transactionIDToIdentifier;
+	id _triggeredCheckTime;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSStunCandidatePair)
+@interface IDSStunConnectionDataController : NSObject {
+	id _tokenToConnectionData;
+	id _tokenToDeliveryStatus;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSStunConnectionDataController)
+@interface IDSStunMessage : NSObject {
+	id _cryptorRef;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSStunMessage)
+@interface IDSStunRelayInterfaceInfoController : NSObject {
+	id _tokenToRelayInterfaceInfoDeliveryStatus;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSStunRelayInterfaceInfoController)
+@interface IDSSysdiagnoseLogCollector : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSSysdiagnoseLogCollector)
+@interface IDSTCPLink : NSObject {
+	id _addressFamily;
+	id _alternateDelegate;
+	id _cbuuid;
+	id _cellularInterfaceIndices;
+	id _conns;
+	id _counters;
+	id _delegate;
+	id _deviceUniqueID;
+	id _getPacketLength;
+	id _isSSL;
+	id _previousCounters;
+	id _previousReportTime;
+	id _state;
+	id _wifiAssistEnabled;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSTCPLink)
+@interface IDSTapToRadar : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSTapToRadar)
+@interface IDSTapToRadarContext : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSTapToRadarContext)
+@interface IDSTapToRadarRequest : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSTapToRadarRequest)
+@interface IDSTestableLinkWithScheduler : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSTestableLinkWithScheduler)
+@interface IDSToolKTSelfVerificationHealableErrors : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSToolKTSelfVerificationHealableErrors)
+@interface IDSToolObjCRequestHandler : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSToolObjCRequestHandler)
+@interface IDSToolSwiftBridge : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSToolSwiftBridge)
+@interface IDSTransactionQueue : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSTransactionQueue)
+@interface IDSTransportScoreCard : NSObject {
+	id alreadySelected;
+	id interfaceIndex;
+	id isIPv6;
+	id score;
+	id stunTransport;
+	id transportInterface;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSTransportScoreCard)
+@interface IDSUDPLink : NSObject {
+	id _addressFamily;
+	id _allowsLinkLocal;
+	id _alternateDelegate;
+	id _cbuuid;
+	id _cellularInterfaceIndices;
+	id _cellularPort;
+	id _cellularSocket;
+	id _delegate;
+	id _destinationAddress;
+	id _destinationAddressToDeviceIDMap;
+	id _deviceUniqueID;
+	id _hasFixedDestination;
+	id _hasTemporaryError;
+	id _isInvalidated;
+	id _lastDestinationReceived;
+	id _lastDestinationSent;
+	id _localAddress;
+	id _needToConnect;
+	id _port;
+	id _previousBytesReceived;
+	id _previousBytesSent;
+	id _previousPacketsReceived;
+	id _previousPacketsSent;
+	id _previousReportTime;
+	id _skipTransportThread;
+	id _socket;
+	id _state;
+	id _totalBytesReceived;
+	id _totalBytesSent;
+	id _totalPacketsReceived;
+	id _totalPacketsSent;
+	id _useDefaultInterfaceOnly;
+	id _wantsAWDL;
+	id _wantsCellular;
+	id _wantsWiFi;
+	id _wifiAssistEnabled;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSUDPLink)
+@interface IDSURI : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSURI)
+@interface IDSWRMLinkRecommendationMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSWRMLinkRecommendationMetric)
+@interface IDSWeakGLLinkConnector : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSWeakGLLinkConnector)
+@interface IDSWiFiSetupAttemptMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSWiFiSetupAttemptMetric)
+@interface IDSWiProxConnectionFailedMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSWiProxConnectionFailedMetric)
+@interface IDSWiProxConnectionSuccessMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSWiProxConnectionSuccessMetric)
+@interface IDSWiProxDidConnectToPeerMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSWiProxDidConnectToPeerMetric)
+@interface IDSWiProxDidDisconnectFromPeerMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSWiProxDidDisconnectFromPeerMetric)
+@interface IDSWiProxDidSendDataMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSWiProxDidSendDataMetric)
+@interface NWLinkConnection : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(NWLinkConnection)
+@interface PDSRegistrationAbandonedMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(PDSRegistrationAbandonedMetric)
+@interface _TtC13IDSFoundation17EventTracingField : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC13IDSFoundation17EventTracingField)
+@interface _TtC13IDSFoundation24_IDSLinksQualityMeasurer : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC13IDSFoundation24_IDSLinksQualityMeasurer)
+@interface _TtC13IDSFoundation29_IDSLinksQualityMeasurerDelta : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC13IDSFoundation29_IDSLinksQualityMeasurerDelta)
+@interface _TtC13IDSFoundation33_IDSLinksQualityMeasurerSyncToken : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC13IDSFoundation33_IDSLinksQualityMeasurerSyncToken)
