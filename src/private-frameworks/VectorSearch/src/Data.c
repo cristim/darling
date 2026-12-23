@@ -5,6 +5,7 @@
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
 void *stub_p0000 __asm__("_$s12VectorSearch21VSKSwiftClientWrapperC7rebuild8progress39checkCancellationIntervalInMilliseconds12shouldCancelySo10NSProgressC_s6UInt64VSbyctYaKFTjTu") = NULL;
+void *stub_p0001 __asm__("_VSKErrorDomainName") = NULL;
 const double stub_n0000 __asm__("_VectorSearchVersionNumber") = 0;
 const unsigned char stub_v0000[] __asm__("_VectorSearchVersionString") = "";
 // Swift data other than async function pointers: 64 zero bytes, so a reader of a small metadata header stays

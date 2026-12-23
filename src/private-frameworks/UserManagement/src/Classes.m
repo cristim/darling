@@ -29,7 +29,11 @@
 }
 @end
 STUBGEN_CLASS_IMPL(UMMobileKeyBag)
-@interface UMMutableUser : NSObject {
+@interface UMUser : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(UMUser)
+@interface UMMutableUser : UMUser {
 }
 @end
 STUBGEN_CLASS_IMPL(UMMutableUser)
@@ -37,10 +41,6 @@ STUBGEN_CLASS_IMPL(UMMutableUser)
 }
 @end
 STUBGEN_CLASS_IMPL(UMTask)
-@interface UMUser : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(UMUser)
 @interface UMUserManager : NSObject {
 }
 @end
@@ -61,7 +61,7 @@ STUBGEN_CLASS_IMPL(UMUserPersonaAttributes)
 }
 @end
 STUBGEN_CLASS_IMPL(UMUserPersonaContext)
-@interface UMUserSwitchBlockingTask : NSObject {
+@interface UMUserSwitchBlockingTask : UMTask {
 }
 @end
 STUBGEN_CLASS_IMPL(UMUserSwitchBlockingTask)
@@ -69,7 +69,7 @@ STUBGEN_CLASS_IMPL(UMUserSwitchBlockingTask)
 }
 @end
 STUBGEN_CLASS_IMPL(UMUserSwitchContext)
-@interface UMUserSyncTask : NSObject {
+@interface UMUserSyncTask : UMTask {
 }
 @end
 STUBGEN_CLASS_IMPL(UMUserSyncTask)

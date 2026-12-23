@@ -29,7 +29,7 @@
 }
 @end
 STUBGEN_CLASS_IMPL(UIAccessibilitySafeCategory)
-@interface _UIAccessibilitySwiftSafeCategory : NSObject {
+@interface _UIAccessibilitySwiftSafeCategory : UIAccessibilitySafeCategory {
 }
 @end
 STUBGEN_CLASS_IMPL(_UIAccessibilitySwiftSafeCategory)

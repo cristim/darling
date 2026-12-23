@@ -51,7 +51,7 @@ STUBGEN_CLASS_IMPL(TXRAssetCatalogConfig)
 }
 @end
 STUBGEN_CLASS_IMPL(TXRAssetCatalogFileAttributes)
-@interface TXRAssetCatalogMipFileAttributes : NSObject {
+@interface TXRAssetCatalogMipFileAttributes : TXRAssetCatalogFileAttributes {
 	id _face;
 	id _level;
 }
@@ -86,7 +86,7 @@ STUBGEN_CLASS_IMPL(TXRDefaultBufferAllocator)
 }
 @end
 STUBGEN_CLASS_IMPL(TXRImage)
-@interface TXRImageIndependent : NSObject {
+@interface TXRImageIndependent : TXRImage {
 }
 @end
 STUBGEN_CLASS_IMPL(TXRImageIndependent)

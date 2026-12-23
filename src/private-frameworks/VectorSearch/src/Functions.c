@@ -336,4 +336,3 @@ DARLING_STUB_FUNCTION(stub_f0326, "_$ss7Float16V12VectorSearchE12similarities7be
 DARLING_STUB_FUNCTION(stub_f0327, "_$ss7Float16V12VectorSearchE15weightedAverage08previousE09nextValue12learningRate10Foundation4DataVAJ_AJSftKFZ", "")
 DARLING_STUB_FUNCTION(stub_f0328, "_$ss7Float16V12VectorSearchE8numBytesSivgZ", "")
 #endif
-DARLING_STUB_FUNCTION(stub_f0329, "_VSKErrorDomainName", "")

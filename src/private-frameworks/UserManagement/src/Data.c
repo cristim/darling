@@ -5,6 +5,7 @@
 #include <CoreFoundation/CoreFoundation.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
+void *stub_p0000 __asm__("_UMErrorPasscodeBackOffInterval") = NULL;
 const CFStringRef stub_s0000 __asm__("_UMUserManagerErrorDomain") = CFSTR("UMUserManagerErrorDomain");
 const CFStringRef stub_s0001 __asm__("_kDebugErrorCausingLogoutKey") = CFSTR("kDebugErrorCausingLogoutKey");
 const CFStringRef stub_s0002 __asm__("_kErrorCausingLogoutKey") = CFSTR("kErrorCausingLogoutKey");
