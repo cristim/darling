@@ -255,6 +255,12 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
                 if sym.startswith("__Z") and sym in entry.get("weak-symbols", []):
                     weak_cxx.add(sym)
                     continue
+                lone = re.fullmatch(r"_OBJC_(?:META)?CLASS_\$_(\w+)", sym)
+                if lone:  # the class is emitted whole, so its other symbol is exported too
+                    classes.append(lone[1])
+                    if only:
+                        arch[CLASS_PREFIX + lone[1]] = only
+                    continue
                 if sym.startswith("_OBJC_") or sym.startswith(".objc"):
                     raise Fail("%s: special symbol %s is not handled yet" % (tbd_path, sym))
                 kind, dbt = classify.classify(sym, name)
@@ -304,6 +310,8 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
     if twice:
         raise Fail("%s: %s is listed twice and limited to one architecture" % (tbd_path, twice[0]))
     own = set(classes)
+    if len(own) != len(classes):
+        raise Fail("%s: classes listed twice: %s" % (tbd_path, sorted(c for c in own if classes.count(c) > 1)))
     if (set(ivars) | set(eh_types)) - own:
         raise Fail("%s: ivars or EH types of classes not listed: %s" % (tbd_path, sorted((set(ivars) | set(eh_types)) - own)))
     # an ivar or EH type is emitted with its class, under the class's guard

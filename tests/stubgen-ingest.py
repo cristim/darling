@@ -278,6 +278,12 @@ def main():
     assert '["e", "Foo"]' in stubgen.dump_json(j)
     fails("classes not listed", extra="    objc-eh-types: [ Nope ]\n")
     fails("thread-local and listed twice", extra="    thread-local-symbols: [ _synthFunction ]\n")
+    # a class or metaclass listed as a plain symbol is the whole class
+    for prefix in ("_OBJC_CLASS_$_", "_OBJC_METACLASS_$_"):
+        j = tbd_ingest(text=TBD.replace("[ _synthFunction,", "[ _synthFunction, '%sLone'," % prefix) % "")
+        assert {"name": "Lone", "superclass": "NSObject", "ivars": []} in j["classes"], j["classes"]
+    fails("classes listed twice", text=TBD.replace("[ _synthFunction,", "[ _synthFunction, '_OBJC_CLASS_$_Foo',"))
+    fails("special symbol", text=TBD.replace("[ _synthFunction,", "[ _synthFunction, '_OBJC_IVAR_$_Foo.x',"))
     fails("unsupported YAML tag", text=TBD.replace("!tapi-tbd", "!tapi-tbd-v3"))
     reexport_case()
     fails("tbd-version 3", text=TBD.replace("version:     4", "version:     3"))
