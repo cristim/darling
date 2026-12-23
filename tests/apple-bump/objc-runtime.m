@@ -15,8 +15,9 @@ extern id objc_loadWeakRetained(id *location);
 extern void objc_destroyWeak(id *location);
 
 static int failures;
-static const char *order[8];
-static int orderCount;
+// volatile, or the compiler runs the constructor at build time
+static const char *volatile order[8];
+static volatile int orderCount;
 
 static void expect(bool ok, const char *what)
 {
