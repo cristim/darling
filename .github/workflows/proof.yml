@@ -1,0 +1,62 @@
+name: Swift overlay proof
+'on':
+  push:
+    branches:
+    - ci-proof/uttype-overlay
+jobs:
+  overlay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+    - name: Checkout Darling
+      uses: actions/checkout@v4
+    - name: Checkout submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: 'git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
+
+        git submodule update --init --recursive --depth 1 --jobs 8
+
+        git -C src/external/swift fetch -q --depth 1 https://github.com/cristim/darling-swift.git 6f5f45e6199fa60667082df30b9e35aa7a3e3bee
+
+        git -C src/external/swift checkout -q FETCH_HEAD
+
+        git -C src/external/swift submodule update --init --recursive --depth 1 --jobs 8
+
+        git -C src/external/swift log -1 --format=''swift %H''
+
+        '
+    - name: Materialise LFS files
+      run: 'git -C src/external/icu lfs pull
+
+        git -C src/external/swift lfs pull
+
+        '
+    - name: Install dependencies
+      run: 'sudo apt-get update && sudo apt-get install devscripts equivs debhelper ninja-build
+
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+
+        '
+    - name: Configure
+      run: "swiftc --version\ncmake -S . -B build -G Ninja \\\n  -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \\\n  -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON \\\n  \"-DDARLING_ARCHS=x86_64;arm64\"\n"
+    - name: Build the overlay
+      run: 's=0; cmake --build build --target swiftUniformTypeIdentifiers > n.log 2>&1 || s=$?
+
+        echo "RESULT build=$s"; grep -nE ''error:|warning:.*UniformType|FAILED'' n.log | cut -c1-300 | head -40; tail -3 n.log | cut -c1-300
+
+        [ $s = 0 ] || exit $s
+
+        f=$(find build -name ''libswiftUniformTypeIdentifiers.dylib'' | head -1); file "$f"
+
+        for a in x86_64 arm64; do echo "== $a"; llvm-nm --arch=$a --defined-only "$f" | awk ''{print $3}'' | sed ''s/^_//'' | swift demangle | grep -E ''init\(from:|encode\(to:|static UniformTypeIdentifiers.UTType.(css|heics|exr|dng|ahap|geoJSON)'' | sort -u | head -20; done
+
+        mkdir dist; cp "$f" dist/
+
+        '
+    - uses: actions/upload-artifact@v4
+      with:
+        name: overlay
+        path: dist/
