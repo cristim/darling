@@ -248,6 +248,8 @@ void resample(const Kernel *kernel, PixelFormat format, Lines src, size_t length
             if (first >= (int64_t)length || first + (int64_t)kernel->count <= 0) {
                 const size_t edge = first < 0 ? 0 : length - 1;
                 memcpy(out, outside ? outside : line + (ptrdiff_t)edge * src.step, format.bytes);
+                if (format.type == SAMPLE_10)
+                    out[3] &= 0x3f; // as in store_fixed
                 continue;
             }
             int64_t fixedSum[4] = {0};

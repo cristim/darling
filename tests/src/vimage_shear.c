@@ -299,6 +299,20 @@ static void test_double(void) {
     free(s.data), free(a.data), free(b.data);
 }
 
+static void test_unused_bits(void) { // of XRGB2101010W: they come out clear, also where only the edge pixel is read
+    vImage_Buffer s = make(F32, 17, 13), d = make(F32, 15, 13);
+    memset(s.data, 0xff, s.height * s.rowBytes);
+    ResamplingFilter f = vImageNewResamplingFilter(1, kvImageNoFlags);
+    vImage_Error rc = vImageHorizontalShear_XRGB2101010W(&s, &d, 0, 0, 0.3f, 2, f, 0, EXTEND);
+    int wrong = 0;
+    for (size_t i = 0; i < 15 * 13; i++)
+        wrong += ((uint32_t *)d.data)[i] != 0x3fffffff;
+    CHECK(rc == kvImageNoError && !wrong, "%zd, %d wrong pixels", rc, wrong);
+    vImageDestroyResamplingFilter(f);
+    free(s.data);
+    free(d.data);
+}
+
 static vImage_Error shear_half(int vertical, const vImage_Buffer *s, const vImage_Buffer *d, size_t x, size_t y,
                                float translate, float slope, ResamplingFilter f, vImage_Flags flags) {
     return vertical ? vImageVerticalShear_Planar16F(s, d, x, y, translate, slope, f, 0x3000, flags)
@@ -347,6 +361,7 @@ int main(void) {
     test_positions();
     test_colour();
     test_double();
+    test_unused_bits();
     test_arguments();
     test_weights();
     test_float();

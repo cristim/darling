@@ -119,11 +119,11 @@ static void line_positions(const Kernel *kernel, double origin, double inverse, 
 // only (guest probes G-XM73 and G-XM76), and on macOS 26.7.3 (vImageRendererTest).
 // The translation counts from the left across and from the bottom down; the slope is applied at the centre of a line,
 // counted from the bottom or the left of the destination. A background is used without the fill flag, edge extension
-// goes before it. Positions are rounded to a phase of the filter across and for vertical ARGB8888, and cut off for the
-// other vertical shears. An offset past the source, or a source that is empty along the shear, gives the background;
-// too few source lines are an error. Row bytes, and a translation or slope that is not finite, are not refused.
-// The half formats refuse kvImageLeaveAlphaUnchanged and unknown flags, and do nothing for kvImageGetTempBufferSize;
-// the others ignore all three.
+// goes before it. Positions are rounded to a phase of the filter across and for vertical ARGB8888 with a slope, and
+// cut off for the other vertical shears. An offset past the source, or a source that is empty along the shear, gives
+// the background; too few source lines are an error. Row bytes, and a translation or slope that is not finite, are
+// not refused. The half formats refuse kvImageLeaveAlphaUnchanged and unknown flags, and do nothing for
+// kvImageGetTempBufferSize; the others ignore all three.
 static vImage_Error shear(const vImage_Buffer *src, const vImage_Buffer *dest, size_t offsetX, size_t offsetY,
                           double translate, double slope, ResamplingFilter filter, const void *background,
                           vImage_Flags flags, PixelFormat format, bool vertical) {
@@ -164,7 +164,8 @@ static vImage_Error shear(const vImage_Buffer *src, const vImage_Buffer *dest, s
         Lines to = image_lines(dest->data, dest->rowBytes, format.bytes, vertical);
         from.data += (ptrdiff_t)firstLine * from.stride;
         const uint8_t *outside = flags & kvImageEdgeExtend && length ? NULL : background ? background : clear;
-        const int64_t half = !vertical || (format.type == SAMPLE_8 && format.channels == 4) ? INT64_C(1) << 31 : 0;
+        const bool rounded = !vertical || (slope != 0 && format.type == SAMPLE_8 && format.channels == 4);
+        const int64_t half = rounded ? INT64_C(1) << 31 : 0;
         for (size_t i = 0; i < lines; ++i, from.data += from.stride, to.data += to.stride) {
             const double move = translate + slope * ((double)(vertical ? i : lines - 1 - i) + 0.5);
             const double origin = vertical ?

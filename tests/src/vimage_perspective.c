@@ -180,7 +180,8 @@ static void compare(const vImage_Buffer *d, int f, const Pin *pin, const char *w
     if (pin->hash)
         CHECK(hash(d, f) == pin->hash, "%s %zu: other pixels than macOS's", what, i);
     else
-        CHECK(fabs(sum(d, f) - pin->sum) <= elements(d, f) / 8.0, "%s %zu: sum %.0f, not %.0f", what, i, sum(d, f), pin->sum);
+        CHECK(fabs(sum(d, f) - pin->sum) <= elements(d, f) / 8.0,
+              "%s %zu: sum %.0f, not %.0f", what, i, sum(d, f), pin->sum);
 }
 
 // A ramp of 17x13 to 20x16 through every matrix: for each, nearest and linear with the background, then with edges.
