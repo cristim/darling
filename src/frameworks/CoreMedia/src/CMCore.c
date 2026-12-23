@@ -1390,6 +1390,138 @@ OSStatus CMSampleBufferCreateCopyWithNewTiming(CFAllocatorRef allocator, CMSampl
 	return copySampleBuffer(allocator, originalSBuf, numSampleTimingEntries, sampleTimingArray, sampleBufferOut);
 }
 
+#pragma mark - Audio sample buffers
+
+/* A block buffer that refers to the packets one after the other, which is how sample sizes describe
+   them here. */
+static OSStatus gatherPackets(CFAllocatorRef allocator, CMBlockBufferRef data, CMItemCount count,
+	const AudioStreamPacketDescription *packets, CMBlockBufferRef *blockOut)
+{
+	OSStatus status = CMBlockBufferCreateEmpty(allocator, 0, 0, blockOut);
+	for (CMItemCount i = 0; status == noErr && i < count; i++) {
+		/* a length of 0 would mean the rest of the data */
+		if (packets[i].mDataByteSize != 0)
+			status = CMBlockBufferAppendBufferReference(*blockOut, data, (size_t)packets[i].mStartOffset,
+				packets[i].mDataByteSize, 0);
+	}
+	return status;
+}
+
+/* Sizes and timing from the packet descriptions. One timing entry serves packets of a constant number of
+   frames, and one size entry packets without descriptions. PCM that is not interleaved has no sample
+   sizes, as the documentation of CMSampleBufferGetSampleSize says. Packets that do not follow one
+   another from the start of the data (gaps, as a parser that strips headers leaves, overlaps or another
+   order) are joined into a new block buffer.
+   "Measured (audio)": public calls made on macOS 26.7.3 (25G342),
+   https://github.com/cristim/darling/actions/runs/51327658278 . The errors below are the measured ones
+   except InvalidSampleData and InvalidMediaFormat (GUESS). Differs from macOS: it accepts packets and a
+   sample count that reach outside the data, which would be read there later, and gaps with no data to
+   gather, so these are refused. For packets that do not follow one another it keeps the caller's data
+   buffer and gives no sample sizes, and CMSampleBufferCallForEachSample then fails with
+   kCMSampleBufferError_CannotSubdivide (https://github.com/cristim/darling/actions/runs/51340712703).
+   Joined, with sizes, the packets keep their boundaries. */
+OSStatus CMAudioSampleBufferCreateWithPacketDescriptions(CFAllocatorRef allocator, CMBlockBufferRef dataBuffer,
+	Boolean dataReady, CMSampleBufferMakeDataReadyCallback makeDataReadyCallback, void *makeDataReadyRefcon,
+	CMFormatDescriptionRef formatDescription, CMItemCount numSamples, CMTime presentationTimeStamp,
+	const AudioStreamPacketDescription *packetDescriptions, CMSampleBufferRef *sampleBufferOut)
+{
+	if (sampleBufferOut == NULL)
+		return kCMSampleBufferError_RequiredParameterMissing;
+	*sampleBufferOut = NULL;
+	if (formatDescription == NULL || CMFormatDescriptionGetMediaType(formatDescription) != kCMMediaType_Audio)
+		return kCMSampleBufferError_RequiredParameterMissing;
+	const AudioStreamBasicDescription *asbd = CMAudioFormatDescriptionGetStreamBasicDescription(formatDescription);
+	if (asbd == NULL || !(asbd->mSampleRate >= 1 && asbd->mSampleRate < INT32_MAX))
+		return kCMSampleBufferError_InvalidMediaFormat;
+	if (numSamples <= 0)
+		return kCMSampleBufferError_InvalidEntryCount;
+	if (!CMTIME_IS_NUMERIC(presentationTimeStamp))
+		return kCMSampleBufferError_SampleTimingInfoInvalid;
+	if (dataBuffer == NULL && dataReady)
+		return kCMSampleBufferError_RequiredParameterMissing;
+	/* Without descriptions every packet has the same bytes and frames. */
+	if (packetDescriptions == NULL && (asbd->mBytesPerPacket == 0 || asbd->mFramesPerPacket == 0))
+		return kCMSampleBufferError_RequiredParameterMissing;
+	/* The bounds also keep the multiplications below from wrapping. */
+	if ((size_t)numSamples > SIZE_MAX / sizeof(CMSampleTimingInfo) || (uint64_t)numSamples > UINT32_MAX)
+		return kCMSampleBufferError_AllocationFailed;
+
+	/* measured (audio) with 44100.5, which gave 44100 */
+	int32_t timescale = (int32_t)asbd->mSampleRate;
+	/* Without descriptions the number of frames is not 0 here. */
+	CMItemCount numTiming = asbd->mFramesPerPacket == 0 ? numSamples : 1;
+	CMItemCount numSizes = packetDescriptions != NULL ? numSamples : 1;
+	UInt32 planes = 1;
+	if (packetDescriptions == NULL && asbd->mFormatID == kAudioFormatLinearPCM
+		&& (asbd->mFormatFlags & kAudioFormatFlagIsNonInterleaved) != 0)
+		planes = asbd->mChannelsPerFrame;
+	CMSampleTimingInfo *timing = malloc(numTiming * sizeof(*timing));
+	size_t *sizes = malloc(numSizes * sizeof(*sizes));
+	uint64_t total = 0;
+	OSStatus status = timing != NULL && sizes != NULL ? noErr : kCMSampleBufferError_AllocationFailed;
+	if (status == noErr) {
+		timing[0] = (CMSampleTimingInfo){ CMTimeMake(asbd->mFramesPerPacket, timescale), presentationTimeStamp,
+			kCMTimeInvalid };
+		if (packetDescriptions == NULL) {
+			sizes[0] = asbd->mBytesPerPacket;
+			total = (uint64_t)numSamples * asbd->mBytesPerPacket;
+			if (planes == 0 || total > UINT64_MAX / planes)
+				status = kCMSampleBufferError_InvalidSampleData;
+			else
+				total *= planes;
+		}
+	}
+	CMTime next = presentationTimeStamp;
+	size_t length = dataBuffer != NULL ? CMBlockBufferGetDataLength(dataBuffer) : 0;
+	Boolean gaps = false;
+	for (CMItemCount i = 0; status == noErr && packetDescriptions != NULL && i < numSamples; i++) {
+		const AudioStreamPacketDescription *packet = &packetDescriptions[i];
+		uint64_t offset = (uint64_t)packet->mStartOffset;
+		if (packet->mStartOffset < 0
+			|| (length != 0 && (offset > length || packet->mDataByteSize > length - offset))) {
+			status = kCMSampleBufferError_InvalidSampleData;
+			break;
+		}
+		gaps = gaps || offset != total;
+		sizes[i] = packet->mDataByteSize;
+		total += packet->mDataByteSize;
+		if (asbd->mFramesPerPacket == 0) {
+			timing[i] = (CMSampleTimingInfo){ CMTimeMake(packet->mVariableFramesInPacket, timescale), next,
+				kCMTimeInvalid };
+			next = CMTimeAdd(next, timing[i].duration);
+		}
+	}
+	/* A block buffer that has no data yet can be empty, but then it cannot be referred to. Without gaps,
+	   anything longer must hold every packet. */
+	if (status == noErr && (gaps ? length == 0 : dataBuffer != NULL && (dataReady || length != 0) && total > length))
+		status = kCMSampleBufferError_InvalidSampleData;
+	CMBlockBufferRef gathered = NULL;
+	if (status == noErr && gaps)
+		status = gatherPackets(allocator, dataBuffer, numSamples, packetDescriptions, &gathered);
+	if (status == noErr)
+		status = CMSampleBufferCreate(allocator, gaps ? gathered : dataBuffer, dataReady, makeDataReadyCallback,
+			makeDataReadyRefcon, formatDescription, numSamples, numTiming, timing, planes > 1 ? 0 : numSizes, sizes,
+			sampleBufferOut);
+	if (gathered != NULL)
+		CFRelease(gathered);
+	free(timing);
+	free(sizes);
+	return status;
+}
+
+OSStatus CMAudioSampleBufferCreateReadyWithPacketDescriptions(CFAllocatorRef allocator, CMBlockBufferRef dataBuffer,
+	CMFormatDescriptionRef formatDescription, CMItemCount numSamples, CMTime presentationTimeStamp,
+	const AudioStreamPacketDescription *packetDescriptions, CMSampleBufferRef *sampleBufferOut)
+{
+	if (dataBuffer == NULL) {
+		if (sampleBufferOut != NULL)
+			*sampleBufferOut = NULL;
+		return kCMSampleBufferError_RequiredParameterMissing;
+	}
+	return CMAudioSampleBufferCreateWithPacketDescriptions(allocator, dataBuffer, true, NULL, NULL,
+		formatDescription, numSamples, presentationTimeStamp, packetDescriptions, sampleBufferOut);
+}
+
 #pragma mark - Clocks
 
 /* The host time clock is the only clock: it reads mach_absolute_time and reports it with a large integer

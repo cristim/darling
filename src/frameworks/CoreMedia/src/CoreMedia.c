@@ -489,16 +489,6 @@ void* CMAudioFormatDescriptionGetRichestDecodableFormat(void) {
     return NULL;
 }
 
-void* CMAudioSampleBufferCreateReadyWithPacketDescriptions(void) {
-    if (verbose) puts("STUB: CMAudioSampleBufferCreateReadyWithPacketDescriptions called");
-    return NULL;
-}
-
-void* CMAudioSampleBufferCreateWithPacketDescriptions(void) {
-    if (verbose) puts("STUB: CMAudioSampleBufferCreateWithPacketDescriptions called");
-    return NULL;
-}
-
 void* CMBaseClassGetCFTypeID(void) {
     if (verbose) puts("STUB: CMBaseClassGetCFTypeID called");
     return NULL;

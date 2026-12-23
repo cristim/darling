@@ -149,10 +149,137 @@ static void testCopies(void)
 	testSourceFailure(true);
 }
 
+#ifdef DARLING
+static OSStatus takePacket(CMSampleBufferRef sample, CMItemCount index, void *refcon)
+{
+	char (*packets)[4] = refcon;
+	CMBlockBufferRef data = CMSampleBufferGetDataBuffer(sample);
+	EXPECT(CMBlockBufferGetDataLength(data) <= 3
+		&& CMBlockBufferCopyDataBytes(data, 0, CMBlockBufferGetDataLength(data), packets[index]) == noErr);
+	return noErr;
+}
+
+// Two packets behind two byte headers, and one packet of a variable number of frames.
+static void testGapsAndFrames(CMAudioFormatDescriptionRef aacFormat)
+{
+	static char stream[] = "##abc##de";
+	CMBlockBufferRef data = NULL;
+	EXPECT(CMBlockBufferCreateWithMemoryBlock(NULL, stream, 9, kCFAllocatorNull, NULL, 0, 9, 0, &data) == noErr);
+	const AudioStreamPacketDescription gapped[2] = { { 2, 0, 3 }, { 7, 0, 2 } }, one[1] = { { 0, 960, 2 } };
+	CMSampleBufferRef sbuf = NULL;
+	EXPECT(CMAudioSampleBufferCreateReadyWithPacketDescriptions(NULL, data, aacFormat, 2, kCMTimeZero, gapped, &sbuf)
+		== noErr);
+	if (sbuf != NULL) {
+		char packets[2][4] = { "", "" };
+		EXPECT(CMBlockBufferGetDataLength(CMSampleBufferGetDataBuffer(sbuf)) == 5);
+		EXPECT(CMSampleBufferCallForEachSample(sbuf, takePacket, packets) == noErr);
+		EXPECT(strcmp(packets[0], "abc") == 0 && strcmp(packets[1], "de") == 0);
+		CFRelease(sbuf);
+	}
+	const AudioStreamBasicDescription variable = { 48000, 'opus', 0, 0, 0, 0, 2, 0, 0 };
+	CMAudioFormatDescriptionRef format = NULL;
+	EXPECT(CMAudioFormatDescriptionCreate(NULL, &variable, 0, NULL, 0, NULL, NULL, &format) == noErr);
+	EXPECT(CMAudioSampleBufferCreateReadyWithPacketDescriptions(NULL, data, format, 1, kCMTimeZero, one, &sbuf) == noErr);
+	if (sbuf != NULL) {
+		EXPECT(CMTimeCompare(CMSampleBufferGetDuration(sbuf), CMTimeMake(960, 48000)) == 0);
+		CFRelease(sbuf);
+	}
+	CFRelease(format);
+	CFRelease(data);
+}
+#endif
+
+static void testAudioCreation(void)
+{
+	// 16 bit stereo PCM, and packets of 1024 frames of any size.
+	const AudioStreamBasicDescription pcm = { 48000, kAudioFormatLinearPCM,
+		kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked, 4, 1, 4, 2, 16, 0 };
+	const AudioStreamBasicDescription aac = { 48000, kAudioFormatMPEG4AAC, 0, 0, 1024, 0, 2, 0, 0 };
+	CMAudioFormatDescriptionRef pcmFormat = NULL, aacFormat = NULL;
+	EXPECT(CMAudioFormatDescriptionCreate(NULL, &pcm, 0, NULL, 0, NULL, NULL, &pcmFormat) == noErr);
+	EXPECT(CMAudioFormatDescriptionCreate(NULL, &aac, 0, NULL, 0, NULL, NULL, &aacFormat) == noErr);
+	static char bytes[64];
+	CMBlockBufferRef data = NULL;
+	EXPECT(CMBlockBufferCreateWithMemoryBlock(NULL, bytes, sizeof(bytes), kCFAllocatorNull, NULL, 0, sizeof(bytes),
+		0, &data) == noErr);
+	const CMTime start = CMTimeMake(96000, 48000);
+	CMSampleBufferRef sbuf = NULL;
+	CMSampleTimingInfo t = kCMTimingInfoInvalid;
+
+	EXPECT(CMAudioSampleBufferCreateReadyWithPacketDescriptions(NULL, data, pcmFormat, 16, start, NULL, &sbuf) == noErr);
+	if (sbuf != NULL) {
+		EXPECT(CMSampleBufferDataIsReady(sbuf) && CMSampleBufferGetNumSamples(sbuf) == 16);
+		EXPECT(CMSampleBufferGetSampleSize(sbuf, 15) == 4 && CMSampleBufferGetTotalSampleSize(sbuf) == 64);
+		EXPECT(CMSampleBufferGetSampleTimingInfo(sbuf, 2, &t) == noErr
+			&& CMTimeCompare(t.presentationTimeStamp, CMTimeMake(96002, 48000)) == 0);
+		CFRelease(sbuf);
+	}
+	// A fractional sample rate is cut off to give the timescale.
+	AudioStreamBasicDescription fractional = pcm;
+	fractional.mSampleRate = 44100.5;
+	CMAudioFormatDescriptionRef oddFormat = NULL;
+	EXPECT(CMAudioFormatDescriptionCreate(NULL, &fractional, 0, NULL, 0, NULL, NULL, &oddFormat) == noErr);
+	EXPECT(CMAudioSampleBufferCreateReadyWithPacketDescriptions(NULL, data, oddFormat, 16, start, NULL, &sbuf) == noErr);
+	if (sbuf != NULL) {
+		EXPECT(CMSampleBufferGetSampleTimingInfo(sbuf, 0, &t) == noErr && t.duration.timescale == 44100);
+		CFRelease(sbuf);
+	}
+	CFRelease(oddFormat);
+	const AudioStreamPacketDescription packets[2] = { { 0, 0, 10 }, { 10, 0, 20 } };
+	EXPECT(CMAudioSampleBufferCreateWithPacketDescriptions(NULL, data, true, NULL, NULL, aacFormat, 2, start,
+		packets, &sbuf) == noErr);
+	if (sbuf != NULL) {
+		EXPECT(CMSampleBufferGetSampleSize(sbuf, 0) == 10 && CMSampleBufferGetSampleSize(sbuf, 1) == 20);
+		EXPECT(CMSampleBufferGetSampleTimingInfo(sbuf, 1, &t) == noErr
+			&& CMTimeCompare(t.presentationTimeStamp, CMTimeMake(97024, 48000)) == 0);
+		CFRelease(sbuf);
+	}
+	EXPECT(CMAudioSampleBufferCreateReadyWithPacketDescriptions(NULL, data, pcmFormat, 0, start, NULL, &sbuf)
+		== kCMSampleBufferError_InvalidEntryCount);
+	EXPECT(CMAudioSampleBufferCreateReadyWithPacketDescriptions(NULL, data, pcmFormat, 16, kCMTimeInvalid, NULL, &sbuf)
+		== kCMSampleBufferError_SampleTimingInfoInvalid);
+	EXPECT(CMAudioSampleBufferCreateReadyWithPacketDescriptions(NULL, data, NULL, 16, start, NULL, &sbuf)
+		== kCMSampleBufferError_RequiredParameterMissing);
+	EXPECT(CMAudioSampleBufferCreateReadyWithPacketDescriptions(NULL, data, aacFormat, 1, start, NULL, &sbuf)
+		== kCMSampleBufferError_RequiredParameterMissing);
+	EXPECT(CMAudioSampleBufferCreateReadyWithPacketDescriptions(NULL, NULL, pcmFormat, 16, start, NULL, &sbuf)
+		== kCMSampleBufferError_RequiredParameterMissing);
+	// 3 frames of two channel float PCM, one channel after the other: 24 bytes and no sample sizes.
+	const AudioStreamBasicDescription planar = { 48000, kAudioFormatLinearPCM,
+		kAudioFormatFlagIsFloat | kAudioFormatFlagIsPacked | kAudioFormatFlagIsNonInterleaved, 4, 1, 4, 2, 32, 0 };
+	CMAudioFormatDescriptionRef planarFormat = NULL;
+	EXPECT(CMAudioFormatDescriptionCreate(NULL, &planar, 0, NULL, 0, NULL, NULL, &planarFormat) == noErr);
+	EXPECT(CMAudioSampleBufferCreateReadyWithPacketDescriptions(NULL, data, planarFormat, 3, start, NULL, &sbuf) == noErr);
+	if (sbuf != NULL) {
+		EXPECT(CMSampleBufferGetSampleSize(sbuf, 0) == 0);
+		CFRelease(sbuf);
+	}
+	CFRelease(planarFormat);
+#ifdef DARLING
+	// 16 frames of the planar format would need 128 of the 64 bytes.
+	EXPECT(CMAudioFormatDescriptionCreate(NULL, &planar, 0, NULL, 0, NULL, NULL, &planarFormat) == noErr);
+	EXPECT(CMAudioSampleBufferCreateReadyWithPacketDescriptions(NULL, data, planarFormat, 16, start, NULL, &sbuf)
+		== kCMSampleBufferError_InvalidSampleData);
+	CFRelease(planarFormat);
+	testGapsAndFrames(aacFormat);
+	const AudioStreamPacketDescription outside[1] = { { 0, 0, 65 } }, beyond[1] = { { 60, 0, 5 } };
+	EXPECT(CMAudioSampleBufferCreateReadyWithPacketDescriptions(NULL, data, aacFormat, 1, start, outside, &sbuf)
+		== kCMSampleBufferError_InvalidSampleData);
+	EXPECT(CMAudioSampleBufferCreateReadyWithPacketDescriptions(NULL, data, aacFormat, 1, start, beyond, &sbuf)
+		== kCMSampleBufferError_InvalidSampleData);
+	EXPECT(CMAudioSampleBufferCreateReadyWithPacketDescriptions(NULL, data, pcmFormat, 17, start, NULL, &sbuf)
+		== kCMSampleBufferError_InvalidSampleData);
+#endif
+	CFRelease(data);
+	CFRelease(pcmFormat);
+	CFRelease(aacFormat);
+}
+
 int main(void)
 {
 	setvbuf(stdout, NULL, _IONBF, 0);
 	testCopies();
+	testAudioCreation();
 	if (failures == 0)
 		printf("PASS\n");
 	return failures;

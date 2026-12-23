@@ -141,6 +141,15 @@ CM_EXPORT OSStatus CMSampleBufferCreateForImageBuffer(CFAllocatorRef allocator, 
 CM_EXPORT OSStatus CMSampleBufferCreateReadyWithImageBuffer(CFAllocatorRef allocator, CVImageBufferRef imageBuffer,
 	CMVideoFormatDescriptionRef formatDescription, const CMSampleTimingInfo *sampleTiming,
 	CF_RETURNS_RETAINED CMSampleBufferRef *sampleBufferOut);
+CM_EXPORT OSStatus CMAudioSampleBufferCreateWithPacketDescriptions(CFAllocatorRef allocator,
+	CMBlockBufferRef dataBuffer, Boolean dataReady, CMSampleBufferMakeDataReadyCallback makeDataReadyCallback,
+	void *makeDataReadyRefcon, CMFormatDescriptionRef formatDescription, CMItemCount numSamples,
+	CMTime presentationTimeStamp, const AudioStreamPacketDescription *packetDescriptions,
+	CF_RETURNS_RETAINED CMSampleBufferRef *sampleBufferOut);
+CM_EXPORT OSStatus CMAudioSampleBufferCreateReadyWithPacketDescriptions(CFAllocatorRef allocator,
+	CMBlockBufferRef dataBuffer, CMFormatDescriptionRef formatDescription, CMItemCount numSamples,
+	CMTime presentationTimeStamp, const AudioStreamPacketDescription *packetDescriptions,
+	CF_RETURNS_RETAINED CMSampleBufferRef *sampleBufferOut);
 CM_EXPORT OSStatus CMSampleBufferCreateCopy(CFAllocatorRef allocator, CMSampleBufferRef sbuf,
 	CF_RETURNS_RETAINED CMSampleBufferRef *sampleBufferOut);
 CM_EXPORT OSStatus CMSampleBufferCreateCopyWithNewTiming(CFAllocatorRef allocator, CMSampleBufferRef originalSBuf,

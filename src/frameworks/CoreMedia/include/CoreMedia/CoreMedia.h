@@ -67,8 +67,6 @@ void* CMAudioFormatDescriptionGetChannelCount(void);
 void* CMAudioFormatDescriptionGetFormatList(void);
 void* CMAudioFormatDescriptionGetMostCompatibleFormat(void);
 void* CMAudioFormatDescriptionGetRichestDecodableFormat(void);
-void* CMAudioSampleBufferCreateReadyWithPacketDescriptions(void);
-void* CMAudioSampleBufferCreateWithPacketDescriptions(void);
 void* CMBaseClassGetCFTypeID(void);
 void* CMBaseGetClassID(void);
 void* CMBaseObjectGetClassID(void);
