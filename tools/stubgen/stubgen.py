@@ -14,10 +14,10 @@ A placeholder function returns 0, except where a zero could read as a passed che
 has the word verify, unlock, authenticate, validate, seal or trust (classify.aborts). New libraries get this by
 default, committed ones only with ingest --abort-by-name; the json lists the functions as b lines. The rule reads
 names only, so it is wrong both ways:
-  - it also matches names that check nothing secret: neural network validation (ANECompiler), a stream called TrustKit
-    (IntelligencePlatformLibrary), "trust region" solvers (GraphComputeRT), getters (AMFDRDataCopyTrustObject);
+  - it also matches names that check nothing secret: neural network validation (ANECompiler), mutexes
+    (caulk::shared_semaphore_mutex::unlock), getters (AMFDRDataCopyTrustObject);
   - it misses other forms and words, such as amfi_interface_cdhash_in_trustcache, isTrusted or evaluate.
-Read the b lines of a new library before committing it. If a program stops in such a function, find the caller first;
+A type or module with such a name does not count. Read the b lines of a new library before committing it. If a program stops in such a function, find the caller first;
 do not just return 0 again.
 """
 import argparse
@@ -125,15 +125,15 @@ def read_values(path):
     return out
 
 
-def demangled(names):
-    """The swift-demangle line of each name; None without the tool on PATH."""
-    exe = shutil.which("swift-demangle")
+def demangled(names, tool="swift-demangle", *options):
+    """The line that a demangler prints for each name; None without the tool on PATH."""
+    exe = shutil.which(tool)
     if exe is None:
         return None
-    out = subprocess.run([exe], input="\n".join(names) + "\n", capture_output=True, text=True, check=True).stdout
+    out = subprocess.run([exe, *options], input="\n".join(names) + "\n", capture_output=True, text=True, check=True).stdout
     lines = out.splitlines()
     if len(lines) != len(names):
-        raise Fail("swift-demangle printed %d lines for %d names" % (len(lines), len(names)))
+        raise Fail("%s printed %d lines for %d names" % (tool, len(lines), len(names)))
     return lines
 
 
@@ -472,8 +472,8 @@ def load_json(path):
     both &= {s for _, key, form in LINES if form == "name" and key != "weak_cxx" for s in j[key]}
     if both:
         raise Fail("%s: %s is dropped and also emitted" % (path, min(both)))
-    if set(j["aborting"]) - set(j["functions"]):
-        raise Fail("%s: a b line names something other than a function" % path)
+    if set(j["aborting"]) - set(j["functions"]) or len(set(j["aborting"])) != len(j["aborting"]):
+        raise Fail("%s: a b line names something other than a function, or repeats" % path)
     named = {s for _, key, form in LINES if form == "name" and key != "weak_cxx" for s in j[key]}
     named.update(CLASS_PREFIX + c["name"] for c in j["classes"])
     for name, only in j["arch_only"]:
@@ -511,7 +511,9 @@ def foreign_collisions(j, root, json_dir):
         if target_name(j) in TARGET_RE.findall(text):
             out.append("%s: target %s already defined in %s/CMakeLists.txt" % (j["name"], target_name(j), rel))
         # another target name does not help here: both would install the same framework
-        elif j["kind"] == "framework" and re.search(r"\b(?:add|darling_ppc)_framework\(\s*%s\b" % j["name"], text):
+        elif j["kind"] == "framework" and re.search(
+                r"\b(?:(?:add|darling_ppc)_framework\(\s*%s\b|add_darling_swift_library\(\s*%s\s[^)]*\bPRIVATE_FRAMEWORK\b)"
+                % (j["name"], j["name"]), text):
             out.append("%s: framework %s already built in %s/CMakeLists.txt" % (j["name"], j["name"], rel))
         if '"%s"' % j["install_name"] in text:
             out.append("%s: install name %s already used in %s/CMakeLists.txt" % (j["name"], j["install_name"], rel))
@@ -544,18 +546,27 @@ def set_abort(j, asked, json_dir):
 
 def pick_aborting(j, by_name, json_dir):
     """The functions that classify.aborts() names abort in a new library. A committed json keeps its own list, unless
-    --abort-by-name asks for the rule."""
+    --abort-by-name asks for the rule. Every difference between the two is printed."""
     path = os.path.join(json_dir, j["name"] + ".jsonl")
-    if os.path.exists(path) and not by_name:
-        kept = set(load_json(path)["aborting"])
-        j["aborting"] = [f for f in j["functions"] if f in kept]
-        return
-    swift = [f for f in j["functions"] if f.startswith(("_$s", "_$S"))]
-    lines = demangled(swift) if swift else []
-    if lines is None:
-        raise Fail("swift-demangle is not on PATH, and the names of %d Swift functions decide whether they abort" % len(swift))
-    text = dict(zip(swift, lines))
-    j["aborting"] = [f for f in j["functions"] if classify.aborts(f, text.get(f))]
+    committed = os.path.exists(path)
+    kept = set(load_json(path)["aborting"]) if committed else set()
+    text = {}
+    for prefixes, tool in ((("_$s", "_$S"), ("swift-demangle",)), (("__Z",), ("c++filt", "-_", "-p"))):
+        names = [f for f in j["functions"] if f.startswith(prefixes)]
+        lines = demangled(names, *tool) if names else []
+        if lines is None:
+            why = "%s is not on PATH, and the names of %d functions decide whether they abort" % (tool[0], len(names))
+            if by_name or not committed:
+                raise Fail(why)
+            print("stubgen: %s: %s; the committed list stays" % (j["name"], why), file=sys.stderr)
+            lines = names
+        text.update(zip(names, lines))
+    ruled = {f for f in j["functions"] if classify.aborts(f, text.get(f))}
+    j["aborting"] = [f for f in j["functions"] if f in (ruled if by_name or not committed else kept)]
+    for what, names in (("return 0 although their names say they check something (see --abort-by-name)", ruled - set(j["aborting"])),
+                        ("no longer abort", kept - set(j["aborting"]))):
+        if names:
+            print("stubgen: %s: %d functions %s: %s" % (j["name"], len(names), what, " ".join(sorted(names)[:5])), file=sys.stderr)
 
 
 def guard(j, root, json_dir, allow_unpopulated):

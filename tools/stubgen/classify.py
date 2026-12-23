@@ -50,18 +50,27 @@ def plain_variable(n):
 ABORT_WORDS = {"verify", "unlock", "authenticate", "validate", "seal", "trust"}
 
 
+# swift-demangle's words for a function that only serves the one it names
+HELPER = re.compile(r"(?:type metadata|method lookup function|default argument \d+|property descriptor) ")
+ACCESSORS = {"getter", "setter", "modify", "read", "unsafeAddressor", "unsafeMutableAddressor"}
+
+
+def base_name(text):
+    """A demangled function's own name, without the types and modules around it, its parameters and its result."""
+    if HELPER.match(text):
+        return ""
+    text = re.sub(r"\((\w+) in \w+\)", r"\1", re.sub(r"\(extension in \w+\):|\(anonymous namespace\)", "", text))
+    while (shorter := re.sub(r"<[^<>]*>", "", text)) != text:
+        text = shorter
+    parts = re.split(r"\.|::| ", re.split(r"\(| : ", text)[0].rstrip())
+    return parts[-2] if len(parts) > 1 and parts[-1] in ACCESSORS else parts[-1]
+
+
 def aborts(name, demangled=None):
-    """Whether the function's own name has one of ABORT_WORDS as a whole word (not `invalidate` or `trusted`)."""
-    text = name
-    if demangled is not None:  # Swift: without the extension's module, the parameters and the result
-        text = re.split(r"\(| : | -> ", re.sub(r"\(extension in \w+\):", "", demangled))[0]
-    elif name.startswith("__Z"):  # Itanium C++: the identifiers, each after its length; L<type><digits> is a number
-        text, i = "", 0
-        while m := re.compile(r"(?<!L[a-z])(?<!L[a-z]n)(?<!\d)(\d+)(?=[A-Za-z_])").search(name, i):
-            i = m.end()
-            if int(m[1]) <= len(name) - i:
-                text, i = text + " " + name[i:i + int(m[1])], i + int(m[1])
-    return any(w.lower() in ABORT_WORDS for w in re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+", text))
+    """Whether the function's own name has one of ABORT_WORDS as a whole word (not `invalidate` or `trusted`). A Swift
+    or C++ name needs its demangled text."""
+    own = name if demangled is None else base_name(demangled)
+    return any(w.lower() in ABORT_WORDS for w in re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+", own))
 
 
 def classify(name, framework):

@@ -282,6 +282,8 @@ def main():
     for prefix in ("_OBJC_CLASS_$_", "_OBJC_METACLASS_$_"):
         j = tbd_ingest(text=TBD.replace("[ _synthFunction,", "[ _synthFunction, '%sLone'," % prefix) % "")
         assert {"name": "Lone", "superclass": "NSObject", "ivars": []} in j["classes"], j["classes"]
+    j = tbd_ingest(extra="  - targets: [ arm64-macos ]\n    symbols: [ '_OBJC_CLASS_$_Lone' ]\n")
+    assert ["_OBJC_CLASS_$_Lone", "arm64"] in j["arch_only"], j["arch_only"]
     fails("classes listed twice", text=TBD.replace("[ _synthFunction,", "[ _synthFunction, '_OBJC_CLASS_$_Foo',"))
     fails("special symbol", text=TBD.replace("[ _synthFunction,", "[ _synthFunction, '_OBJC_IVAR_$_Foo.x',"))
     fails("unsupported YAML tag", text=TBD.replace("!tapi-tbd", "!tapi-tbd-v3"))
@@ -544,18 +546,29 @@ def check_nested():
         bare = re.sub(r"    objc-classes:.*\n", "", TBD)
         path = os.path.join(d, "Synth.tbd")
         for text, flag, rc in ((bare, ["--abort-on-call"], 0), (bare, [], 0), (TBD, [], 2)):
-            open(path, "w").write(text % "")
+            open(path, "w").write(text.replace("[ _synthFunction,", "[ _synthFunction, _synthVerify,") % "")
             r = subprocess.run([sys.executable, "-I", tool, "ingest", "--tbd", path, "--root", d, "--json-dir", d, *flag],
                                capture_output=True, text=True)
             assert r.returncode == rc and (rc == 0 or "covers functions only" in r.stderr), r
             j = stubgen.load_json(os.path.join(d, "Synth.jsonl"))
+            assert j["aborting"] == [], j  # the whole library aborts, so no function is listed
             source = emit.generate(j)["src/private-frameworks/Synth/src/Functions.c"]
             assert 'DARLING_STUB_ABORT_FUNCTION(stub_f0000, "' in source and "DARLING_STUB_FUNCTION" not in source, source
     # functions whose own name has one of the words abort; other forms of the words do not count
     for name, text, want in (("_XUnlockVolume", None, True), ("_verify_chain", None, True), ("_RSAVerify", None, True),
                              ("_XInvalidateCache", None, False), ("_XIsTrusted", None, False), ("_XSealedCopy", None, False),
-                             ("__ZN1X6verifyEv", None, True), ("__ZN1X10invalidateEv", None, False),
-                             ("__ZN1XILm12EE6verifyEv", None, True), ("__ZN1XILm99999999999999999999EE6unlockEv", None, True),
+                             ("_XSealData", None, True), ("_X_VERIFY_KEY", None, True), ("_XAuthenticate", None, True), ("_XValidateKey", None, True),
+                             ("_XCopyTrust", None, True), ("__Z1", "X::verify", True), ("__Z1", "X::invalidate", False),
+                             ("__Z1", "A::K<(A::Mode)3>::verify", True), ("__Z1", "A::Trust::count", False),
+                             ("__Z1", "non-virtual thunk to A::V::verify(char const*, int)", True),
+                             ("__Z1", "A::create<A::Trust<int> >", False), ("__Z1", "X[abi:ne200000]::verify", True), ("__Z1", "X::verify[abi:ne200000]", True),
+                             ("_$s1", "M.f<A where A: M.P<() -> M.Trust>>(A) -> ()", False),
+                             ("__Z1", "(anonymous namespace)::verify", True), ("__Z1", "A::Trust::operator()", False),
+                             ("_$s1", "dispatch thunk of M.Lock.unlock() -> ()", True), ("_$s1", "M.Trust.count.getter : Swift.Int", False),
+                             ("_$s1", "M.Key.trust.getter : Swift.Bool", True), ("_$s1", "M.K.(verify in _0A)(Swift.Int) -> ()", True),
+                             ("_$s1", "type metadata accessor for M.Trust", False), ("_$s1", "static M.Trust.== infix(M.Trust, M.Trust) -> Swift.Bool", False),
+                             ("_$s1", "default argument 0 of M.K.verify(a: Swift.Int) -> ()", False),
+                             ("_$s1", "M.f<A where A: M.Trust>(A) -> ()", False), ("_$s1", "M.K.verify<A where A: M.P>(A) -> ()", True),
                              ("_$s1", "M.Lock.unlock() -> Swift.Bool", True), ("_$s1", "M.Lock.open(M.Trust) -> M.Trust", False),
                              ("_$s1", "(extension in M):N.Key.validate(at: Swift.Int) -> ()", True),
                              ("_$s1", "M.Key.owner.getter : M.Trust", False)):
@@ -564,10 +577,13 @@ def check_nested():
     with tempfile.TemporaryDirectory() as d:
         path, committed = os.path.join(d, "Synth.tbd"), os.path.join(d, "Synth.jsonl")
         open(path, "w").write(TBD.replace("[ _synthFunction,", "[ _synthFunction, _synthVerify,") % "")
+        said = ""
         def aborting(*flag):
+            nonlocal said
             r = subprocess.run([sys.executable, "-I", tool, "ingest", "--tbd", path, "--root", d, "--json-dir", d, *flag],
                                capture_output=True, text=True)
             assert r.returncode == 0, r.stderr
+            said = r.stderr
             return stubgen.load_json(committed)["aborting"]
         assert aborting() == ["_synthVerify"]
         source = emit.generate(stubgen.load_json(committed))["src/private-frameworks/Synth/src/Functions.c"]
@@ -575,14 +591,53 @@ def check_nested():
         old = open(committed).read().replace('["b", "_synthVerify"]\n', "")
         open(committed, "w").write(old)
         assert aborting() == [] and open(committed).read() == old
+        assert "1 functions return 0 although" in said and "_synthVerify" in said, said
         assert aborting("--abort-by-name") == ["_synthVerify"] and aborting() == ["_synthVerify"]
-        open(committed, "a").write('["b", "_kSynthKey"]\n')
+        assert "functions" not in said, said
+        # a b line that the rule would not set stays, and --abort-by-name says that it goes
+        open(committed, "a").write('["b", "_synthFunction"]\n')
+        assert aborting() == ["_synthFunction", "_synthVerify"]
+        assert aborting("--abort-by-name") == ["_synthVerify"] and "1 functions no longer abort: _synthFunction" in said, said
+        # a name that stops being a function leaves the list
+        probe = os.path.join(d, "k.tsv")
+        open(probe, "w").write(HEAD + "Synth\t_synthVerify\tdata-rw\t\t\t\n")
+        open(os.path.join(d, "k.libs.tsv"), "w").write(LIBS + "Synth\t/x\tcomplete\t9\n")
+        assert aborting("--kinds", probe) == [] and "no longer abort: _synthVerify" in said, said
+        assert aborting() == [] and aborting("--abort-by-name") == ["_synthVerify"]
+        open(committed, "a").write('["b", "_synthVerify"]\n')
+        try:
+            stubgen.load_json(committed)
+        except Fail as e:
+            assert "or repeats" in str(e), e
+        else:
+            raise AssertionError("a repeated b line passed")
+        aborting_text = open(committed).read().removesuffix('["b", "_synthVerify"]\n')
+        open(committed, "w").write(aborting_text + '["b", "_kSynthKey"]\n')
         try:
             stubgen.load_json(committed)
         except Fail as e:
             assert "other than a function" in str(e), e
         else:
             raise AssertionError("a b line for data passed")
+    # Swift and C++ names are judged by their demangled text, and without the tool a new library fails
+    j = {"name": "Synth", "functions": ["_$s1", "__Z2", "_x"], "aborting": []}
+    real = stubgen.demangled
+    try:
+        stubgen.demangled = lambda names, tool="swift-demangle", *o: {"_$s1": ["M.K.unlock() -> ()"], "__Z2": ["K::seal"]}[names[0]]
+        with tempfile.TemporaryDirectory() as d:
+            stubgen.pick_aborting(j, False, d)
+        assert j["aborting"] == ["_$s1", "__Z2"], j
+        for gone in ("swift-demangle", "c++filt"):
+            stubgen.demangled = lambda names, tool="swift-demangle", *o: None if tool == gone else names
+            with tempfile.TemporaryDirectory() as d:
+                try:
+                    stubgen.pick_aborting(j, False, d)
+                except Fail as e:
+                    assert gone + " is not on PATH" in str(e), e
+                else:
+                    raise AssertionError("no failure without " + gone)
+    finally:
+        stubgen.demangled = real
     # a framework gets another target only when the other definition is not a framework
     with tempfile.TemporaryDirectory() as d:
         os.makedirs(os.path.join(d, "src", "other"))
@@ -595,6 +650,8 @@ def check_nested():
         assert stubgen.foreign_collisions(j, d, d) == [], j
         open(other, "w").write("add_framework(Synth\n)\n")
         assert "framework Synth already built" in stubgen.foreign_collisions(j, d, d)[0], j
+        open(other, "w").write("add_darling_swift_library(Synth\n\tPRIVATE_FRAMEWORK\n\tSOURCES a.swift\n)\n")
+        assert "framework Synth already built" in " ".join(stubgen.foreign_collisions(j, d, d)), j
     for install, line in ((pfw + "P.framework/Frameworks/Synth.framework/Versions/A/Synth",
                            'PARENT_DIR "%sP.framework/Frameworks"' % pfw),
                           (pfw + "P.framework/Versions/A/Frameworks/Synth.framework/Versions/A/Synth", 'PARENT "P"')):
