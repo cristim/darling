@@ -363,4 +363,177 @@ OSStatus parse(const UInt8* data, size_t size, bool byChannel, File& file)
 	return noErr;
 }
 
+bool earlier(const MusicEvent& a, const MusicEvent& b)
+{
+	return musicimpl::timeBefore(a.time, b.time);
+}
+
+void setLength(OpaqueMusicTrack& track, MusicTimeStamp end)
+{
+	if (end > musicimpl::trackLength(&track))
+	{
+		track.hasLength = true;
+		track.length = end;
+	}
+}
+
+// Appends the tracks of the file to the sequence and merges its tempo map, as macOS does. Called
+// with the lock held.
+OSStatus addToSequence(OpaqueMusicSequence* sequence, File& file)
+{
+	const auto isTempo = [](const MusicEvent& e) { return e.type == kMusicEventType_ExtendedTempo; };
+	// Only a sequence of type beats holds more than one tempo event, as on macOS.
+	if (!file.smpte && sequence->type != kMusicSequenceType_Beats)
+	{
+		const std::vector<MusicEvent>& held = sequence->tempoTrack.events;
+		if (std::count_if(held.begin(), held.end(), isTempo)
+			+ std::count_if(file.tempo.begin(), file.tempo.end(), isTempo) > 1)
+			return kAudioUnitErr_InvalidFile;
+	}
+	// The events of an SMPTE file, timed in seconds, are placed through the tempo map of the
+	// sequence, to which no tempo is added. macOS adds none either, but gives such notes times
+	// below zero, which is not copied.
+	const musicimpl::BeatsLookup beatsAt(sequence);
+
+	std::vector<std::unique_ptr<OpaqueMusicTrack>> added;
+	for (FileTrack& from : file.tracks)
+	{
+		std::unique_ptr<OpaqueMusicTrack> track(new OpaqueMusicTrack);
+		track->sequence = sequence;
+		if (file.smpte)
+		{
+			for (MusicEvent& event : from.events)
+			{
+				const MusicTimeStamp start = beatsAt(event.time);
+				if (event.type == kMusicEventType_MIDINoteMessage)
+				{
+					MIDINoteMessage note;
+					std::memcpy(&note, event.data.data(), sizeof(note));
+					note.duration = static_cast<Float32>(beatsAt(event.time + note.duration) - start);
+					std::memcpy(event.data.data(), &note, sizeof(note));
+				}
+				event.time = start;
+			}
+			from.end = beatsAt(from.end);
+		}
+		// The channel tracks collect the events of several chunks.
+		std::stable_sort(from.events.begin(), from.events.end(), earlier);
+		track->events = std::move(from.events);
+		setLength(*track, from.end);
+		added.push_back(std::move(track));
+	}
+
+	std::vector<MusicEvent> tempo = sequence->tempoTrack.events;
+	for (MusicEvent& event : file.tempo)
+	{
+		if (file.smpte)
+			event.time = beatsAt(event.time);
+		tempo.push_back(std::move(event));
+	}
+	std::stable_sort(tempo.begin(), tempo.end(), earlier);
+	sequence->tracks.reserve(sequence->tracks.size() + added.size());
+
+	// Nothing below allocates, so the sequence takes all of the file or none of it.
+	sequence->tempoTrack.events.swap(tempo);
+	for (std::unique_ptr<OpaqueMusicTrack>& track : added)
+		sequence->tracks.push_back(std::move(track));
+	// As on macOS, every load sets the resolution, and an SMPTE file makes the sequence one of
+	// seconds unless it has a tempo event, with which MusicSequenceSetSequenceType refuses that too.
+	// GUESS: also when the tempo event comes from the file itself.
+	sequence->timeResolution = file.division;
+	const std::vector<MusicEvent>& merged = sequence->tempoTrack.events;
+	if (file.smpte && std::none_of(merged.begin(), merged.end(), isTempo))
+		sequence->type = kMusicSequenceType_Seconds;
+	return noErr;
+}
+
+OSStatus load(MusicSequence sequence, const UInt8* data, size_t size, MusicSequenceLoadFlags flags)
+{
+	if (size > kMaxFileSize)
+		return kAudioUnitErr_InvalidFile;
+	try
+	{
+		File file;
+		// A load that fails leaves the sequence as it was. macOS keeps what it read up to there.
+		const OSStatus status = parse(data, size, (flags & kMusicSequenceLoadSMF_ChannelsToTracks) != 0, file);
+		if (status != noErr)
+			return status;
+		std::lock_guard<std::mutex> guard(musicimpl::lock());
+		return addToSequence(sequence, file);
+	}
+	catch (const std::bad_alloc&)
+	{
+		return kAudio_MemFullError;
+	}
+}
+
+// MIDI is the one file type read here; iMelody is not. macOS answers an iMelody hint for a MIDI
+// file as for a damaged one, and takes any other hint.
+OSStatus checkHint(MusicSequenceFileTypeID type)
+{
+	return type == kMusicSequenceFile_iMelodyType ? kAudioUnitErr_InvalidFile : noErr;
+}
+
+}
+
+OSStatus MusicSequenceFileLoadData(MusicSequence inSequence, CFDataRef inData,
+	MusicSequenceFileTypeID inFileTypeHint, MusicSequenceLoadFlags inFlags)
+{
+	if (!inSequence || !inData)
+		return kAudio_ParamError;
+	const OSStatus hint = checkHint(inFileTypeHint);
+	if (hint != noErr)
+		return hint;
+	return load(inSequence, CFDataGetBytePtr(inData), static_cast<size_t>(CFDataGetLength(inData)), inFlags);
+}
+
+OSStatus MusicSequenceFileLoad(MusicSequence inSequence, CFURLRef inFileRef,
+	MusicSequenceFileTypeID inFileTypeHint, MusicSequenceLoadFlags inFlags)
+{
+	if (!inSequence || !inFileRef)
+		return kAudio_ParamError;
+	const OSStatus hint = checkHint(inFileTypeHint);
+	if (hint != noErr)
+		return hint;
+
+	char path[PATH_MAX];
+	if (!CFURLGetFileSystemRepresentation(inFileRef, true, reinterpret_cast<UInt8*>(path), sizeof(path)))
+		return kAudio_ParamError;
+	// Not blocking, so that a FIFO does not hang the open.
+	const int fd = open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+	if (fd < 0)
+		return errno == ENOENT ? -1 : kAudioFilePermissionsError; // -1 as on macOS
+
+	struct stat info;
+	OSStatus status = noErr;
+	std::vector<UInt8> data;
+	if (fstat(fd, &info) != 0 || !S_ISREG(info.st_mode) || info.st_size < 0
+		|| static_cast<UInt64>(info.st_size) > kMaxFileSize)
+		status = kAudioUnitErr_InvalidFile;
+	else
+	{
+		try
+		{
+			data.resize(static_cast<size_t>(info.st_size));
+		}
+		catch (const std::bad_alloc&)
+		{
+			status = kAudio_MemFullError;
+		}
+		size_t done = 0;
+		while (status == noErr && done < data.size())
+		{
+			const ssize_t got = read(fd, data.data() + done, data.size() - done);
+			if (got > 0)
+				done += static_cast<size_t>(got);
+			else if (got == 0)
+				data.resize(done);
+			else if (errno != EINTR)
+				status = ioErr;
+		}
+	}
+	close(fd);
+	if (status != noErr)
+		return status;
+	return load(inSequence, data.data(), data.size(), inFlags);
 }

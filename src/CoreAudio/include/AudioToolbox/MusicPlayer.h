@@ -303,6 +303,16 @@ MusicSequenceSetMIDIEndpoint(MusicSequence inSequence, MIDIEndpointRef inEndpoin
 extern OSStatus
 MusicSequenceSetUserCallback(MusicSequence inSequence, MusicSequenceUserCallback inCallback, void *inClientData);
 
+// Standard MIDI files. A load adds the tracks of the file to the sequence.
+
+extern OSStatus
+MusicSequenceFileLoad(MusicSequence inSequence, CFURLRef inFileRef, MusicSequenceFileTypeID inFileTypeHint,
+	MusicSequenceLoadFlags inFlags);
+
+extern OSStatus
+MusicSequenceFileLoadData(MusicSequence inSequence, CFDataRef inData, MusicSequenceFileTypeID inFileTypeHint,
+	MusicSequenceLoadFlags inFlags);
+
 // Music tracks
 
 extern OSStatus
