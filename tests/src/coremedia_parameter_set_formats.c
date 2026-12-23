@@ -52,6 +52,57 @@ static void expectSet(CMFormatDescriptionRef desc, size_t index, const uint8_t *
 	EXPECT(size == length && set != NULL && memcmp(set, bytes, length) == 0);
 }
 
+static CFDictionaryRef numbers(const CFStringRef *keys, const int *values, int count)
+{
+	CFNumberRef objects[4];
+	for (int i = 0; i < count; i++)
+		objects[i] = CFNumberCreate(NULL, kCFNumberIntType, &values[i]);
+	CFDictionaryRef dictionary = CFDictionaryCreate(NULL, (const void **)keys, (const void **)objects, count,
+		&kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+	for (int i = 0; i < count; i++)
+		CFRelease(objects[i]);
+	return dictionary;
+}
+
+static void testGeometry(void)
+{
+	const CFStringRef apertureKeys[] = { kCMFormatDescriptionKey_CleanApertureWidth,
+		kCMFormatDescriptionKey_CleanApertureHeight, kCMFormatDescriptionKey_CleanApertureHorizontalOffset,
+		kCMFormatDescriptionKey_CleanApertureVerticalOffset };
+	const CFStringRef ratioKeys[] = { kCMFormatDescriptionKey_PixelAspectRatioHorizontalSpacing,
+		kCMFormatDescriptionKey_PixelAspectRatioVerticalSpacing };
+	const int apertureValues[] = { 1440, 1040, 10, -4 }, ratioValues[] = { 4, 3 };
+	CFTypeRef values[] = { numbers(apertureKeys, apertureValues, 4), numbers(ratioKeys, ratioValues, 2) };
+	const CFStringRef keys[] = { kCMFormatDescriptionExtension_CleanAperture,
+		kCMFormatDescriptionExtension_PixelAspectRatio };
+	CFDictionaryRef extensions = CFDictionaryCreate(NULL, (const void **)keys, (const void **)values, 2,
+		&kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+	CMFormatDescriptionRef desc = NULL;
+	EXPECT(CMVideoFormatDescriptionCreate(NULL, kCMVideoCodecType_H264, 1920, 1080, extensions, &desc) == noErr);
+	CFRelease(extensions);
+	CFRelease(values[0]);
+	CFRelease(values[1]);
+	if (desc == NULL)
+		return;
+
+	CGSize size = CMVideoFormatDescriptionGetPresentationDimensions(desc, false, false);
+	EXPECT(size.width == 1920 && size.height == 1080);
+	size = CMVideoFormatDescriptionGetPresentationDimensions(desc, true, false);
+	EXPECT(size.width == 2560 && size.height == 1080);
+	size = CMVideoFormatDescriptionGetPresentationDimensions(desc, false, true);
+	EXPECT(size.width == 1440 && size.height == 1040);
+	size = CMVideoFormatDescriptionGetPresentationDimensions(desc, true, true);
+	EXPECT(size.width == 1920 && size.height == 1040);
+	CGRect top = CMVideoFormatDescriptionGetCleanAperture(desc, true);
+	EXPECT(top.size.width == 1440 && top.size.height == 1040);
+#ifdef DARLING
+	CGRect bottom = CMVideoFormatDescriptionGetCleanAperture(desc, false);
+	EXPECT(top.origin.x == 250 && top.origin.y == 16);
+	EXPECT(bottom.origin.x == 250 && bottom.origin.y == 24);
+#endif
+	CFRelease(desc);
+}
+
 #ifdef DARLING
 static int intValue(CFDictionaryRef dictionary, CFStringRef key)
 {
@@ -210,6 +261,7 @@ int main(void)
 	setvbuf(stdout, NULL, _IONBF, 0);
 	testH264();
 	testHEVC();
+	testGeometry();
 	if (failures == 0)
 		printf("PASS\n");
 	return failures;

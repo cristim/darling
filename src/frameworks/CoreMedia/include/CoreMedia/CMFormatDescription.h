@@ -22,6 +22,7 @@
 
 #include <CoreMedia/CMBase.h>
 #include <CoreAudio/CoreAudioTypes.h>
+#include <CoreGraphics/CGGeometry.h>
 #include <CoreVideo/CVImageBuffer.h>
 
 CF_IMPLICIT_BRIDGING_ENABLED
@@ -339,6 +340,10 @@ CM_EXPORT OSStatus CMVideoFormatDescriptionCreateForImageBuffer(CFAllocatorRef a
 	CF_RETURNS_RETAINED CMVideoFormatDescriptionRef *formatDescriptionOut);
 CM_EXPORT Boolean CMVideoFormatDescriptionMatchesImageBuffer(CMVideoFormatDescriptionRef desc, CVImageBufferRef imageBuffer);
 CM_EXPORT CMVideoDimensions CMVideoFormatDescriptionGetDimensions(CMVideoFormatDescriptionRef videoDesc);
+CM_EXPORT CGRect CMVideoFormatDescriptionGetCleanAperture(CMVideoFormatDescriptionRef videoDesc,
+	Boolean originIsAtTopLeft);
+CM_EXPORT CGSize CMVideoFormatDescriptionGetPresentationDimensions(CMVideoFormatDescriptionRef videoDesc,
+	Boolean usePixelAspectRatio, Boolean useCleanAperture);
 CM_EXPORT CMVideoCodecType CMVideoFormatDescriptionGetCodecType(CMVideoFormatDescriptionRef videoDesc);
 CM_EXPORT OSStatus CMVideoFormatDescriptionCreateFromH264ParameterSets(CFAllocatorRef allocator,
 	size_t parameterSetCount, const uint8_t *const *parameterSetPointers, const size_t *parameterSetSizes,

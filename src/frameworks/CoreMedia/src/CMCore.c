@@ -168,6 +168,62 @@ CMVideoDimensions CMVideoFormatDescriptionGetDimensions(CMVideoFormatDescription
 	return videoDesc->dimensions;
 }
 
+/* A number of an extension's dictionary. */
+static bool dictionaryNumber(CFDictionaryRef dictionary, CFStringRef key, double *out)
+{
+	CFTypeRef value = CFDictionaryGetValue(dictionary, key);
+	return value != NULL && CFGetTypeID(value) == CFNumberGetTypeID()
+		&& CFNumberGetValue(value, kCFNumberDoubleType, out);
+}
+
+static CFDictionaryRef extensionDictionary(CMFormatDescriptionRef desc, CFStringRef key)
+{
+	CFTypeRef value = CMFormatDescriptionGetExtension(desc, key);
+	return value != NULL && CFGetTypeID(value) == CFDictionaryGetTypeID() ? value : NULL;
+}
+
+/* The whole picture unless the clean aperture extension has all four of its numbers, as
+   CVImageBufferGetCleanRect does. The offsets move the aperture's center right and down, so towards
+   smaller y when the origin is at the bottom. Related evidence for the vertical direction:
+   tests/src/cvimagebuffer_clean_rect.c records CVImageBufferGetCleanRect on macOS 26.7.3 subtracting the
+   vertical offset from y, which is down with a bottom-left origin. GUESS: that this call does the same,
+   and a zero rectangle for no video description. */
+CGRect CMVideoFormatDescriptionGetCleanAperture(CMVideoFormatDescriptionRef videoDesc, Boolean originIsAtTopLeft)
+{
+	if (videoDesc == NULL || videoDesc->mediaType != kCMMediaType_Video)
+		return CGRectMake(0, 0, 0, 0);
+	double pictureWidth = videoDesc->dimensions.width, pictureHeight = videoDesc->dimensions.height;
+	CFDictionaryRef aperture = extensionDictionary(videoDesc, kCMFormatDescriptionExtension_CleanAperture);
+	double width, height, x, y;
+	if (aperture == NULL
+		|| !dictionaryNumber(aperture, kCMFormatDescriptionKey_CleanApertureWidth, &width)
+		|| !dictionaryNumber(aperture, kCMFormatDescriptionKey_CleanApertureHeight, &height)
+		|| !dictionaryNumber(aperture, kCMFormatDescriptionKey_CleanApertureHorizontalOffset, &x)
+		|| !dictionaryNumber(aperture, kCMFormatDescriptionKey_CleanApertureVerticalOffset, &y))
+		return CGRectMake(0, 0, pictureWidth, pictureHeight);
+	return CGRectMake((pictureWidth - width) / 2 + x,
+		(pictureHeight - height) / 2 + (originIsAtTopLeft ? y : -y), width, height);
+}
+
+/* The pixel aspect ratio scales the width only. */
+CGSize CMVideoFormatDescriptionGetPresentationDimensions(CMVideoFormatDescriptionRef videoDesc,
+	Boolean usePixelAspectRatio, Boolean useCleanAperture)
+{
+	if (videoDesc == NULL || videoDesc->mediaType != kCMMediaType_Video)
+		return CGSizeMake(0, 0);
+	CGSize size = CGSizeMake(videoDesc->dimensions.width, videoDesc->dimensions.height);
+	if (useCleanAperture)
+		size = CMVideoFormatDescriptionGetCleanAperture(videoDesc, true).size;
+	CFDictionaryRef ratio = extensionDictionary(videoDesc, kCMFormatDescriptionExtension_PixelAspectRatio);
+	double horizontal, vertical;
+	if (usePixelAspectRatio && ratio != NULL
+		&& dictionaryNumber(ratio, kCMFormatDescriptionKey_PixelAspectRatioHorizontalSpacing, &horizontal)
+		&& dictionaryNumber(ratio, kCMFormatDescriptionKey_PixelAspectRatioVerticalSpacing, &vertical)
+		&& horizontal > 0 && vertical > 0)
+		size.width = size.width * horizontal / vertical;
+	return size;
+}
+
 CMVideoCodecType CMVideoFormatDescriptionGetCodecType(CMVideoFormatDescriptionRef videoDesc)
 {
 	if (videoDesc == NULL)

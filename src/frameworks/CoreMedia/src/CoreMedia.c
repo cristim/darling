@@ -1444,18 +1444,8 @@ void* CMVideoFormatDescriptionCreateFromBigEndianImageDescriptionData(void) {
     return NULL;
 }
 
-void* CMVideoFormatDescriptionGetCleanAperture(void) {
-    if (verbose) puts("STUB: CMVideoFormatDescriptionGetCleanAperture called");
-    return NULL;
-}
-
 void* CMVideoFormatDescriptionGetExtensionKeysCommonWithImageBuffers(void) {
     if (verbose) puts("STUB: CMVideoFormatDescriptionGetExtensionKeysCommonWithImageBuffers called");
-    return NULL;
-}
-
-void* CMVideoFormatDescriptionGetPresentationDimensions(void) {
-    if (verbose) puts("STUB: CMVideoFormatDescriptionGetPresentationDimensions called");
     return NULL;
 }
 
