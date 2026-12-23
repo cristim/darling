@@ -5,5 +5,4 @@
 #include <CoreFoundation/CoreFoundation.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
-void *stub_p0000 __asm__("_multiverse_log") = NULL;
 const CFStringRef stub_s0000 __asm__("_MultibootErrorDomain") = CFSTR("MultibootErrorDomain");
