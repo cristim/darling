@@ -25,7 +25,7 @@ static void* load(const char* name, const char* suffix)
 }
 
 #define DEFINE_GER(T, P) \
-static void P##ger(const char* suffix) \
+static void P##ger_test(const char* suffix) \
 { \
 	void (*ger)(int, int, int, T, const T*, int, const T*, int, T*, int) = \
 		load("cblas_" #P "ger", suffix); \
@@ -93,8 +93,8 @@ int main(void)
 	static const char* const suffixes[] = { "", "$NEWLAPACK" };
 	for (int i = 0; i < 2; i++)
 	{
-		sger(suffixes[i]);
-		dger(suffixes[i]);
+		sger_test(suffixes[i]);
+		dger_test(suffixes[i]);
 		gemv(suffixes[i]);
 	}
 	printf("accelerate_blas_gemv: %s\n", failures ? "FAIL" : "OK");

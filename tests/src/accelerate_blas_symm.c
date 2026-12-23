@@ -26,7 +26,7 @@ static void* load(const char* name, const char* suffix)
 #define AT(order, i, j) ((order) == CblasRowMajor ? (i) * 3 + (j) : (i) + (j) * 3)
 
 #define DEFINE_SYMM(T, P) \
-static void P##symm(const char* suffix) \
+static void P##symm_test(const char* suffix) \
 { \
 	void (*fn)(int, int, int, int, int, T, const T*, int, const T*, int, T, T*, int) = \
 		load("cblas_" #P "symm", suffix); \
@@ -81,8 +81,8 @@ int main(void)
 	static const char* const suffixes[] = { "", "$NEWLAPACK" };
 	for (int i = 0; i < 2; i++)
 	{
-		ssymm(suffixes[i]);
-		dsymm(suffixes[i]);
+		ssymm_test(suffixes[i]);
+		dsymm_test(suffixes[i]);
 		syrk(suffixes[i]);
 	}
 	printf("accelerate_blas_symm: %s\n", failures ? "FAIL" : "OK");
