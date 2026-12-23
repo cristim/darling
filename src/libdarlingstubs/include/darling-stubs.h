@@ -50,4 +50,13 @@ void darling_stub_objc_forward(id receiver, SEL selector);
 		return 0; \
 	}
 
+/* For a library whose zero results would pass for real successes, such as a key store: names the function and aborts. */
+void darling_stub_abort(const char *label) __attribute__((noreturn));
+#define DARLING_STUB_ABORT_FUNCTION(function, symbol) \
+	void function(void) __asm__(symbol); \
+	void function(void) \
+	{ \
+		darling_stub_abort(symbol); \
+	}
+
 #endif

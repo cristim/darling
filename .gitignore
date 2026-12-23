@@ -93,6 +93,7 @@ Module.symvers
 !/tests/uninstall.sh
 !/tests/stubgen-ingest.py
 !/tests/stubgen-check.py
+!/tests/darling-stubs-abort.c
 !/tests/uifoundation-typesetter-uifont.sh
 !/tests/install-bindir.sh
 

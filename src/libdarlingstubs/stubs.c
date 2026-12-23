@@ -240,6 +240,17 @@ void darling_stub_hit(darling_stub_t *stub, const void *caller, const long *gpr,
 	emit(&l, 0);
 }
 
+void darling_stub_abort(const char *label)
+{
+	line_t l;
+
+	l.n = 0;
+	put_s(&l, "darling-stubs: ", 15); put_s(&l, label, 300);
+	put_s(&l, " is not implemented, and a result would be a false success: aborting\n", 80);
+	(void)!write(2, l.b, l.n);
+	abort();
+}
+
 void darling_stub_objc_hit(const char *class_name, const char *selector, const void *receiver, int is_meta)
 {
 	int m = mode();

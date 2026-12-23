@@ -510,6 +510,16 @@ def pick_target(j, root, json_dir):
         j["target"] = j["name"] if j["kind"] == "dylib" else j["name"] + "Framework"
 
 
+def set_abort(j, asked, json_dir):
+    """The functions of a library whose zero results would pass for successes abort. A committed json keeps that."""
+    path = os.path.join(json_dir, j["name"] + ".jsonl")
+    if not asked and not (os.path.exists(path) and load_json(path).get("on_call")):
+        return
+    if j["classes"]:
+        raise Fail("%s: --abort-on-call covers functions only, and the library has classes" % j["name"])
+    j["on_call"] = "abort"
+
+
 def guard(j, root, json_dir, allow_unpopulated):
     """Fails before anything is written when the framework would land on a tree stubgen does not own."""
     problems = foreign_collisions(j, root, json_dir)
@@ -584,6 +594,8 @@ def main():
     p.add_argument("--root", default=REPO)
     p.add_argument("--json-dir", default=HERE)
     p.add_argument("--allow-unpopulated", action="store_true")
+    p.add_argument("--abort-on-call", action="store_true", help="for a library whose zero results would pass for "
+                   "successes, such as a key store: its functions name themselves and abort")
     p = sub.add_parser("gen")
     p.add_argument("name")
     p.add_argument("--root", default=REPO)
@@ -601,6 +613,7 @@ def main():
         if a.cmd == "ingest":
             j = ingest(a.tbd, a.kinds, a.json_dir, a.values)
             pick_target(j, a.root, a.json_dir)
+            set_abort(j, a.abort_on_call, a.json_dir)
             guard(j, a.root, a.json_dir, a.allow_unpopulated)
             with open(os.path.join(a.json_dir, j["name"] + ".jsonl"), "w") as f:
                 f.write(dump_json(j))

@@ -534,6 +534,18 @@ def check_nested():
                            capture_output=True, text=True)
         assert r.returncode == 0, r.stderr
         assert stubgen.load_json(os.path.join(d, "libSynth.jsonl"))["target"] == "libSynth"
+    # a library ingested with --abort-on-call keeps it, and classes are refused
+    with tempfile.TemporaryDirectory() as d:
+        bare = re.sub(r"    objc-classes:.*\n", "", TBD)
+        path = os.path.join(d, "Synth.tbd")
+        for text, flag, rc in ((bare, ["--abort-on-call"], 0), (bare, [], 0), (TBD, [], 2)):
+            open(path, "w").write(text % "")
+            r = subprocess.run([sys.executable, "-I", tool, "ingest", "--tbd", path, "--root", d, "--json-dir", d, *flag],
+                               capture_output=True, text=True)
+            assert r.returncode == rc and (rc == 0 or "covers functions only" in r.stderr), r
+            j = stubgen.load_json(os.path.join(d, "Synth.jsonl"))
+            source = emit.generate(j)["src/private-frameworks/Synth/src/Functions.c"]
+            assert 'DARLING_STUB_ABORT_FUNCTION(stub_f0000, "' in source and "DARLING_STUB_FUNCTION" not in source, source
     # a framework gets another target only when the other definition is not a framework
     with tempfile.TemporaryDirectory() as d:
         os.makedirs(os.path.join(d, "src", "other"))

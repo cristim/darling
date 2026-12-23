@@ -205,8 +205,12 @@ def generate(j):
     for i in range(0, len(funcs), FUNCS_PER_FILE):
         part = funcs[i:i + FUNCS_PER_FILE]
         fn = "src/Functions.c" if len(funcs) <= FUNCS_PER_FILE else "src/Functions%d.c" % (i // FUNCS_PER_FILE + 1)
-        body = guarded(j, [(s, '%sDARLING_STUB_FUNCTION(stub_f%04d, "%s", "%s")\n' % (attr(s), i + k, s, spec.get(s, "")))
-                           for k, s in enumerate(part)])
+        if j.get("on_call") == "abort":
+            lines = ['%sDARLING_STUB_ABORT_FUNCTION(stub_f%04d, "%s")\n' % (attr(s), i + k, s) for k, s in enumerate(part)]
+        else:
+            lines = ['%sDARLING_STUB_FUNCTION(stub_f%04d, "%s", "%s")\n' % (attr(s), i + k, s, spec.get(s, ""))
+                     for k, s in enumerate(part)]
+        body = guarded(j, list(zip(part, lines)))
         files[base + "/" + fn] = LICENSE_C + "#include <darling-stubs.h>\n\n" + body
         sources.append(fn)
     if j["pointers"] or j["strings"] or j.get("version_numbers", []) or j.get("version_strings", []) \
