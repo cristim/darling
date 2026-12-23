@@ -1,0 +1,67 @@
+name: Textutil build
+
+# CI proof branch only, not for upstream. Builds the libraries of the next guest tests.
+
+on:
+  push:
+    branches: ['ci-proof/textutil']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  proof:
+    name: Build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Checkout submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
+        git submodule update --init --recursive --depth 1 --jobs 8
+        git config --global --unset-all url."https://github.com/darlinghq/".insteadOf
+
+    - name: Identify LFS-backed submodule revisions
+      id: lfs
+      run: |
+        echo "icu=$(git rev-parse HEAD:src/external/icu)" >> "$GITHUB_OUTPUT"
+        echo "swift=$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore LFS objects
+      uses: actions/cache@v4
+      with:
+        path: |
+          .git/modules/src/external/icu/lfs
+          .git/modules/src/external/swift/lfs
+        key: lfs-${{ steps.lfs.outputs.icu }}-${{ steps.lfs.outputs.swift }}
+
+    - name: Materialise LFS files
+      run: |
+        git -C src/external/icu lfs pull
+        git -C src/external/swift lfs pull
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install -y devscripts equivs debhelper ninja-build llvm
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+
+    - name: Configure
+      run: |
+        cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCOMPONENTS=stock "-DDARLING_ARCHS=i386;x86_64;arm64" -DDARLING_SKIP_EMPTY_SLICES=ON
+
+    - name: Compile
+      run: |
+        set -o pipefail
+        ninja -C build -t targets all | grep -oE '^[^ ]*textutil[^ ]*\.m\.o' | sort -u | tee objs
+        ninja -C build -k 0 $(cat objs) > c.log 2>&1 || { grep -A6 -E 'error|FAILED' c.log | head -80; exit 1; }
+        grep -A4 'textutil.m.*warning' c.log | head -40; echo COMPILED
