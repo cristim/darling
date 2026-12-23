@@ -3,7 +3,8 @@
  * Extraction with ARCHIVE_EXTRACT_SECURE_SYMLINKS must not write or change
  * anything outside the extraction directory through a symlink entry.
  * Build in the guest: cc test_darling_secure_symlinks.c -larchive
- * Run as root in a writable directory; exits 0 on success.
+ * Run in a writable directory, as root for the root directory case and as
+ * another user for the unreadable parents; exits 0 on success.
  */
 #include <sys/stat.h>
 #include <sys/xattr.h>
@@ -112,7 +113,7 @@ unreadable_parents(void)
 	(void)chmod("wx", 0755);
 }
 
-/* The parent of a path like "/file" is the root directory. */
+/* The root directory, as the first entry of cpio -pd /, and a file in it. */
 static void
 file_in_root(void)
 {
@@ -122,6 +123,8 @@ file_in_root(void)
 	snprintf(path, sizeof(path), "/secure_symlinks.%d", (int)getpid());
 	a = archive_write_disk_new();
 	archive_write_disk_set_options(a, ARCHIVE_EXTRACT_SECURE_SYMLINKS);
+	check(put(a, "/", AE_IFDIR, NULL, NULL, 0755, NULL, 0) == ARCHIVE_OK,
+	    "the root directory");
 	check(put(a, path, AE_IFREG, NULL, NULL, 0644, "data", 4) ==
 	    ARCHIVE_OK, "file in the root directory");
 	archive_write_free(a);
@@ -211,7 +214,8 @@ main(void)
 
 	deferred_fixups();
 	unreadable_parents();
-	file_in_root();
+	if (geteuid() == 0)
+		file_in_root();
 	quarantined_archive();
 
 	check(lstat("../outside/file", &st) != 0, "nothing created outside");
