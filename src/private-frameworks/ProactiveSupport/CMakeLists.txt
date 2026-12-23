@@ -26,5 +26,4 @@ add_framework(ProactiveSupport
 		darlingstubs
 		objc
 		Foundation
-		CoreFoundation
 )
