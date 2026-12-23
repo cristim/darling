@@ -10,33 +10,8 @@
 // crashes=M". v holds L characters: elements in fixed width hex, rows separated by '/'.
 #include <Accelerate/Accelerate.h>
 #include <math.h>
-// not in Darling yet; the groups that need them are left out
+// not in Darling yet; the group that needs them (quant) is left out
 #define vImageHorizontalShear_Planar16S(...) 1
-#define vImageAffineWarpCG_ARGB16S(...) 1
-#define vImageAffineWarpCG_ARGB16U(...) 1
-#define vImageAffineWarpCG_ARGB8888(...) 1
-#define vImageAffineWarpCG_ARGBFFFF(...) 1
-#define vImageAffineWarpCG_Planar8(...) 1
-#define vImageAffineWarpCG_PlanarF(...) 1
-#define vImageAffineWarpD_ARGB16F(...) 1
-#define vImageAffineWarpD_ARGB16S(...) 1
-#define vImageAffineWarpD_ARGB16U(...) 1
-#define vImageAffineWarpD_ARGB8888(...) 1
-#define vImageAffineWarpD_ARGBFFFF(...) 1
-#define vImageAffineWarpD_CbCr16F(...) 1
-#define vImageAffineWarpD_Planar16F(...) 1
-#define vImageAffineWarpD_Planar8(...) 1
-#define vImageAffineWarpD_PlanarF(...) 1
-#define vImageAffineWarp_ARGB16F(...) 1
-#define vImageAffineWarp_ARGB16S(...) 1
-#define vImageAffineWarp_ARGB16U(...) 1
-#define vImageAffineWarp_ARGB8888(...) 1
-#define vImageAffineWarp_ARGBFFFF(...) 1
-#define vImageAffineWarp_CbCr16F(...) 1
-#define vImageAffineWarp_Planar16F(...) 1
-#define vImageAffineWarp_Planar8(...) 1
-#define vImageAffineWarp_PlanarF(...) 1
-typedef struct { float a, b, c, d, tx, ty; } vImage_AffineTransform;
 #define vImageHorizontalShear_Planar8(...) 1
 #define vImageHorizontalShear_PlanarF(...) 1
 #include <stdint.h>
@@ -320,9 +295,9 @@ static const uint16_t BGH[4] = { 0x3000, 0x3400, 0x3600, 0x3800 };
         if (m) t = (type){ m[0], m[1], m[2], m[3], m[4], m[5] }; \
         const type *tp = m ? &t : NULL; \
         return call; }
-#define AF_(id, call) SC(id, 1)
-#define AD_(id, call) SC(id, 1)
-#define AC_(id, call) SC(id, 1)
+#define AF_(id, call) AW(id, vImage_AffineTransform, call)
+#define AD_(id, call) AW(id, vImage_AffineTransform_Double, call)
+#define AC_(id, call) AW(id, vImage_CGAffineTransform, call)
 AF_(f0, vImageAffineWarp_PlanarF(s, d, NULL, tp, BGF[0], fl))
 AF_(f1, vImageAffineWarp_ARGBFFFF(s, d, NULL, tp, BGF, fl))
 AF_(f2, vImageAffineWarp_Planar8(s, d, NULL, tp, BG8[0], fl))
@@ -581,8 +556,10 @@ static int g_conv(int i) {
 // ---- runner: the cases run in a child; after a crash or timeout a new child goes on with the next case ----
 typedef struct { const char *name; int (*fn)(int); int maxcrash; } Group;
 static const Group GROUPS[] = {
-    { "vtile", g_vtile, 30 }, { "passes", g_passes, 30 }, { "types", g_types, 40 }, { "fmt", g_fmt, 30 },
-    { "conv", g_conv, 30 }, { "vsweep", g_vsweep, 30 }, { "errs", g_errs, 200 },
+    { "vtile", g_vtile, 30 }, { "passes", g_passes, 30 }, { "types", g_types, 40 },
+    { "fmt", g_fmt, 30 }, { "conv", g_conv, 30 }, { "warp", g_warp, 60 }, { "edge", g_edge, 30 },
+    { "vsweep", g_vsweep, 30 }, { "dsweep", g_dsweep, 30 },
+    { "errs", g_errs, 200 },   // last: NULL and in-place calls may leave state behind
 };
 #define NGR ((int)(sizeof(GROUPS) / sizeof(GROUPS[0])))
 static volatile struct { int next, cases, cut; } *sh;
