@@ -148,7 +148,7 @@ STUBGEN_CLASS_IMPL(BMPersonaUtilities)
 }
 @end
 STUBGEN_CLASS_IMPL(BMProcess)
-@interface BMProcessCurrent : NSObject {
+@interface BMProcessCurrent : BMProcess {
 }
 @end
 STUBGEN_CLASS_IMPL(BMProcessCurrent)
@@ -192,7 +192,7 @@ STUBGEN_CLASS_IMPL(BMStoreDirectory)
 }
 @end
 STUBGEN_CLASS_IMPL(BMStreamMigrations)
-@interface BMVanillaContainer : NSObject {
+@interface BMVanillaContainer : BMResourceContainer {
 }
 @end
 STUBGEN_CLASS_IMPL(BMVanillaContainer)
@@ -224,7 +224,7 @@ STUBGEN_CLASS_IMPL(_BMAccessAssertionNotApplicable)
 }
 @end
 STUBGEN_CLASS_IMPL(_BMAccessTrackerGuardedData)
-@interface _BMDirectFileManager : NSObject {
+@interface _BMDirectFileManager : BMFileManager {
 }
 @end
 STUBGEN_CLASS_IMPL(_BMDirectFileManager)
@@ -248,7 +248,7 @@ STUBGEN_CLASS_IMPL(_BMXPCConnection)
 }
 @end
 STUBGEN_CLASS_IMPL(_BMXPCConnectionCacheKey)
-@interface _BMXPCFileManager : NSObject {
+@interface _BMXPCFileManager : BMFileManager {
 }
 @end
 STUBGEN_CLASS_IMPL(_BMXPCFileManager)
