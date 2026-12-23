@@ -61,6 +61,11 @@ CM_EXPORT const CMSampleTimingInfo kCMTimingInfoInvalid;
 
 typedef OSStatus (*CMSampleBufferMakeDataReadyCallback)(CMSampleBufferRef sbuf, void *makeDataReadyRefcon);
 
+typedef void (*CMSampleBufferInvalidateCallback)(CMSampleBufferRef sbuf, uint64_t invalidateRefCon);
+#if __BLOCKS__
+typedef void (^CMSampleBufferInvalidateHandler)(CMSampleBufferRef sbuf);
+#endif
+
 CM_EXPORT const CFStringRef kCMSampleAttachmentKey_NotSync;
 CM_EXPORT const CFStringRef kCMSampleAttachmentKey_PartialSync;
 CM_EXPORT const CFStringRef kCMSampleAttachmentKey_DisplayImmediately;
@@ -148,6 +153,17 @@ CM_EXPORT CFArrayRef CMSampleBufferGetSampleAttachmentsArray(CMSampleBufferRef s
 CM_EXPORT CMItemCount CMSampleBufferGetNumSamples(CMSampleBufferRef sbuf);
 CM_EXPORT OSStatus CMSampleBufferCallForEachSample(CMSampleBufferRef sbuf,
 	OSStatus (*callback)(CMSampleBufferRef sampleBuffer, CMItemCount index, void *refcon), void *refcon);
+CM_EXPORT Boolean CMSampleBufferIsValid(CMSampleBufferRef sbuf);
+CM_EXPORT OSStatus CMSampleBufferInvalidate(CMSampleBufferRef sbuf);
+CM_EXPORT OSStatus CMSampleBufferSetInvalidateCallback(CMSampleBufferRef sbuf,
+	CMSampleBufferInvalidateCallback invalidateCallback, uint64_t invalidateRefCon);
+#if __BLOCKS__
+CM_EXPORT OSStatus CMSampleBufferSetInvalidateHandler(CMSampleBufferRef sbuf,
+	CMSampleBufferInvalidateHandler invalidateHandler);
+#endif
+CM_EXPORT OSStatus CMSampleBufferSetDataReady(CMSampleBufferRef sbuf);
+CM_EXPORT OSStatus CMSampleBufferSetDataFailed(CMSampleBufferRef sbuf, OSStatus status);
+CM_EXPORT Boolean CMSampleBufferHasDataFailed(CMSampleBufferRef sbuf, OSStatus *statusOut);
 
 CF_IMPLICIT_BRIDGING_DISABLED
 
