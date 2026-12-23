@@ -1,0 +1,2 @@
+// CFLAGS: -Isrc/external/protobuf/protobuf/src -Dgoogle=wireless_diagnostics::google -x c++ src/external/protobuf/tests/protobuf_roundtrip.cc -x none /opt/darling/libexec/darling/System/Library/PrivateFrameworks/WirelessDiagnostics.framework/Versions/A/Libraries/libprotobuf.dylib /opt/darling/libexec/darling/System/Library/PrivateFrameworks/WirelessDiagnostics.framework/Versions/A/Libraries/libprotobuf-lite.dylib -lc++
+// Builds the C++ test of the protobuf libraries for the hosted guest test, which takes .c and .m only.
