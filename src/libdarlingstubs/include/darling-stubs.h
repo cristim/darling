@@ -51,13 +51,9 @@ void darling_stub_objc_forward(id receiver, SEL selector);
 		return 0; \
 	}
 
-/* A Swift type metadata accessor (a symbol that ends in Ma) returns MetadataResponse. A zero result would be read
- * through, so it returns minimal metadata that values can be allocated, copied and destroyed with; state 0 is
- * complete. The metadata is null without libswiftCore. */
-typedef struct {
-	const void *metadata;
-	size_t state;
-} darling_stub_metadata_t;
+/* A Swift type metadata accessor (symbol ending in Ma) returns MetadataResponse, state 0 is complete. A zero result would
+ * be read through, so it returns minimal metadata to allocate, copy and destroy values with. Null without libswiftCore. */
+typedef struct { const void *metadata; size_t state; } darling_stub_metadata_t;
 
 typedef enum { DARLING_STUB_SWIFT_CLASS, DARLING_STUB_SWIFT_STRUCT, DARLING_STUB_SWIFT_ENUM } darling_stub_swift_kind_t;
 
@@ -69,7 +65,7 @@ const void *darling_stub_swift_metadata(_Atomic(const void *) *cache, const char
 	darling_stub_metadata_t function(long a0, long a1, long a2, long a3, long a4, long a5, long a6, long a7, \
 	    double d0, double d1, double d2, double d3, double d4, double d5, double d6, double d7) \
 	{ \
-		static darling_stub_t stub = { .label = symbol, .argspec = "" }; \
+		static darling_stub_t stub = { .label = symbol, .argspec = "M" }; \
 		static _Atomic(const void *) cache; \
 		const long gpr[8] = { a0, a1, a2, a3, a4, a5, a6, a7 }; \
 		const double fpr[8] = { d0, d1, d2, d3, d4, d5, d6, d7 }; \
