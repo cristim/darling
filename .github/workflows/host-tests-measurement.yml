@@ -1,0 +1,17 @@
+name: Host tests measurement
+on:
+  push:
+    branches: [ci-proof/host-tests-measurement]
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {repository: cristim/darling-foundation, ref: ci-proof/measurement-natural, path: foundation}
+      - uses: actions/checkout@v4
+        with: {repository: darlinghq/darling-icu, path: icu, sparse-checkout: icuSources}
+      - run: bash run.sh
