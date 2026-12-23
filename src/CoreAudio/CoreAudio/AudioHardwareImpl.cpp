@@ -89,30 +89,23 @@ OSStatus AudioHardwareImpl::createIOProcID(AudioDeviceIOProc inProc, void* inCli
 
 OSStatus AudioHardwareImpl::destroyIOProcID(AudioDeviceIOProcID inIOProcID)
 {
-	bool isBlock;
+	// Released when this returns: the block outlives stop() and is not freed under the lock, as what
+	// it captured may call the HAL then.
+	std::shared_ptr<void> owner;
 	{
 		std::lock_guard<std::mutex> guard(m_procMutex);
 		auto it = m_proc.find(inIOProcID);
-
 		if (it == m_proc.end())
 			return paramErr;
-		isBlock = it->second.owner != nullptr;
+		// The ID goes first, so that no Start can bring the stream back after stop().
+		owner = std::move(it->second.owner);
+		m_proc.erase(it);
 	}
 	// A block is not called after its ID is gone. macOS waits for a running one to return; here the
 	// wait ends when the IO thread gives up on it.
 	// Not under the lock, stop() may wait for the IO thread.
-	if (isBlock)
+	if (owner)
 		stop(inIOProcID);
-
-	// Declared before the lock, so that the block is released after it: what the block captured
-	// may call the HAL when it is freed.
-	std::shared_ptr<void> owner;
-	std::lock_guard<std::mutex> guard(m_procMutex);
-	auto it = m_proc.find(inIOProcID);
-	if (it == m_proc.end())
-		return paramErr;
-	owner = std::move(it->second.owner);
-	m_proc.erase(it);
 	return noErr;
 }
 
