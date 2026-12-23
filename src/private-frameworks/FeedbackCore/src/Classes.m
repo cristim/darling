@@ -25,11 +25,15 @@
 	} \
 	@end
 
-@interface FBKAnnouncement : NSObject {
+@interface FBKManagedFeedbackObject : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(FBKManagedFeedbackObject)
+@interface FBKAnnouncement : FBKManagedFeedbackObject {
 }
 @end
 STUBGEN_CLASS_IMPL(FBKAnnouncement)
-@interface FBKAnswer : NSObject {
+@interface FBKAnswer : FBKManagedFeedbackObject {
 }
 @end
 STUBGEN_CLASS_IMPL(FBKAnswer)
@@ -37,7 +41,11 @@ STUBGEN_CLASS_IMPL(FBKAnswer)
 }
 @end
 STUBGEN_CLASS_IMPL(FBKAppListResolver)
-@interface FBKAppQuestionChoice : NSObject {
+@interface FBKQuestionChoice : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(FBKQuestionChoice)
+@interface FBKAppQuestionChoice : FBKQuestionChoice {
 }
 @end
 STUBGEN_CLASS_IMPL(FBKAppQuestionChoice)
@@ -65,11 +73,15 @@ STUBGEN_CLASS_IMPL(FBKAttachmentManager)
 }
 @end
 STUBGEN_CLASS_IMPL(FBKBoxedRequest)
-@interface FBKBugForm : NSObject {
+@interface FBKBugForm : FBKManagedFeedbackObject {
 }
 @end
 STUBGEN_CLASS_IMPL(FBKBugForm)
-@interface FBKBugFormStub : NSObject {
+@interface FBKManagedLocalIDObject : FBKManagedFeedbackObject {
+}
+@end
+STUBGEN_CLASS_IMPL(FBKManagedLocalIDObject)
+@interface FBKBugFormStub : FBKManagedLocalIDObject {
 }
 @end
 STUBGEN_CLASS_IMPL(FBKBugFormStub)
@@ -77,11 +89,15 @@ STUBGEN_CLASS_IMPL(FBKBugFormStub)
 }
 @end
 STUBGEN_CLASS_IMPL(FBKBugSession)
-@interface FBKConstants : NSObject {
+@interface FBKSharedConstants : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(FBKSharedConstants)
+@interface FBKConstants : FBKSharedConstants {
 }
 @end
 STUBGEN_CLASS_IMPL(FBKConstants)
-@interface FBKContentItem : NSObject {
+@interface FBKContentItem : FBKManagedFeedbackObject {
 }
 @end
 STUBGEN_CLASS_IMPL(FBKContentItem)
@@ -145,19 +161,19 @@ STUBGEN_CLASS_IMPL(FBKEnhancedLoggingPersistence)
 }
 @end
 STUBGEN_CLASS_IMPL(FBKEnhancedLoggingSessionInformation)
-@interface FBKFeedback : NSObject {
+@interface FBKFeedback : FBKManagedFeedbackObject {
 }
 @end
 STUBGEN_CLASS_IMPL(FBKFeedback)
-@interface FBKFeedbackFollowup : NSObject {
+@interface FBKFeedbackFollowup : FBKManagedFeedbackObject {
 }
 @end
 STUBGEN_CLASS_IMPL(FBKFeedbackFollowup)
-@interface FBKFeedbackFollowupResponse : NSObject {
+@interface FBKFeedbackFollowupResponse : FBKManagedFeedbackObject {
 }
 @end
 STUBGEN_CLASS_IMPL(FBKFeedbackFollowupResponse)
-@interface FBKFeedbackStatus : NSObject {
+@interface FBKFeedbackStatus : FBKManagedFeedbackObject {
 }
 @end
 STUBGEN_CLASS_IMPL(FBKFeedbackStatus)
@@ -169,7 +185,7 @@ STUBGEN_CLASS_IMPL(FBKFileCollector)
 }
 @end
 STUBGEN_CLASS_IMPL(FBKFileManager)
-@interface FBKFileMatcher : NSObject {
+@interface FBKFileMatcher : FBKManagedFeedbackObject {
 }
 @end
 STUBGEN_CLASS_IMPL(FBKFileMatcher)
@@ -177,19 +193,19 @@ STUBGEN_CLASS_IMPL(FBKFileMatcher)
 }
 @end
 STUBGEN_CLASS_IMPL(FBKFileMatcherHelper)
-@interface FBKFilePredicate : NSObject {
+@interface FBKFilePredicate : FBKManagedFeedbackObject {
 }
 @end
 STUBGEN_CLASS_IMPL(FBKFilePredicate)
-@interface FBKFilePredicateCondition : NSObject {
+@interface FBKFilePredicateCondition : FBKManagedFeedbackObject {
 }
 @end
 STUBGEN_CLASS_IMPL(FBKFilePredicateCondition)
-@interface FBKFilePromise : NSObject {
+@interface FBKFilePromise : FBKManagedFeedbackObject {
 }
 @end
 STUBGEN_CLASS_IMPL(FBKFilePromise)
-@interface FBKFilePromiseStub : NSObject {
+@interface FBKFilePromiseStub : FBKManagedFeedbackObject {
 }
 @end
 STUBGEN_CLASS_IMPL(FBKFilePromiseStub)
@@ -197,11 +213,11 @@ STUBGEN_CLASS_IMPL(FBKFilePromiseStub)
 }
 @end
 STUBGEN_CLASS_IMPL(FBKFilerToken)
-@interface FBKFormResponse : NSObject {
+@interface FBKFormResponse : FBKManagedFeedbackObject {
 }
 @end
 STUBGEN_CLASS_IMPL(FBKFormResponse)
-@interface FBKFormResponseStub : NSObject {
+@interface FBKFormResponseStub : FBKManagedFeedbackObject {
 }
 @end
 STUBGEN_CLASS_IMPL(FBKFormResponseStub)
@@ -241,14 +257,6 @@ STUBGEN_CLASS_IMPL(FBKLog)
 }
 @end
 STUBGEN_CLASS_IMPL(FBKLoginManager)
-@interface FBKManagedFeedbackObject : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(FBKManagedFeedbackObject)
-@interface FBKManagedLocalIDObject : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(FBKManagedLocalIDObject)
 @interface FBKMatcherPredicate : NSObject {
 }
 @end
@@ -257,19 +265,19 @@ STUBGEN_CLASS_IMPL(FBKMatcherPredicate)
 }
 @end
 STUBGEN_CLASS_IMPL(FBKMergePolicy)
-@interface FBKModalConfiguration : NSObject {
+@interface FBKModalConfiguration : FBKManagedFeedbackObject {
 }
 @end
 STUBGEN_CLASS_IMPL(FBKModalConfiguration)
-@interface FBKParticipant : NSObject {
+@interface FBKParticipant : FBKManagedFeedbackObject {
 }
 @end
 STUBGEN_CLASS_IMPL(FBKParticipant)
-@interface FBKPresubmissionConsent : NSObject {
+@interface FBKPresubmissionConsent : FBKManagedFeedbackObject {
 }
 @end
 STUBGEN_CLASS_IMPL(FBKPresubmissionConsent)
-@interface FBKQuestion : NSObject {
+@interface FBKQuestion : FBKManagedLocalIDObject {
 }
 @end
 STUBGEN_CLASS_IMPL(FBKQuestion)
@@ -277,10 +285,6 @@ STUBGEN_CLASS_IMPL(FBKQuestion)
 }
 @end
 STUBGEN_CLASS_IMPL(FBKQuestionAnswerPair)
-@interface FBKQuestionChoice : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(FBKQuestionChoice)
 @interface FBKQuestionDependencyGraph : NSObject {
 }
 @end
@@ -289,7 +293,7 @@ STUBGEN_CLASS_IMPL(FBKQuestionDependencyGraph)
 }
 @end
 STUBGEN_CLASS_IMPL(FBKQuestionDependencyNode)
-@interface FBKQuestionGroup : NSObject {
+@interface FBKQuestionGroup : FBKManagedFeedbackObject {
 }
 @end
 STUBGEN_CLASS_IMPL(FBKQuestionGroup)
@@ -317,11 +321,11 @@ STUBGEN_CLASS_IMPL(FBKRequestsLog)
 }
 @end
 STUBGEN_CLASS_IMPL(FBKResolver)
-@interface FBKResolverCurrentBuild : NSObject {
+@interface FBKResolverCurrentBuild : FBKResolver {
 }
 @end
 STUBGEN_CLASS_IMPL(FBKResolverCurrentBuild)
-@interface FBKResolverModelName : NSObject {
+@interface FBKResolverModelName : FBKResolver {
 }
 @end
 STUBGEN_CLASS_IMPL(FBKResolverModelName)
@@ -329,7 +333,7 @@ STUBGEN_CLASS_IMPL(FBKResolverModelName)
 }
 @end
 STUBGEN_CLASS_IMPL(FBKSearchIndex)
-@interface FBKSectionIdentifierGroup : NSObject {
+@interface FBKSectionIdentifierGroup : FBKDiffableSection {
 }
 @end
 STUBGEN_CLASS_IMPL(FBKSectionIdentifierGroup)
@@ -341,15 +345,11 @@ STUBGEN_CLASS_IMPL(FBKSecureUnarchiveFromDataTransformer)
 }
 @end
 STUBGEN_CLASS_IMPL(FBKSeedPortalAPI)
-@interface FBKSharedConstants : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(FBKSharedConstants)
 @interface FBKSubmissionTimer : NSObject {
 }
 @end
 STUBGEN_CLASS_IMPL(FBKSubmissionTimer)
-@interface FBKTeam : NSObject {
+@interface FBKTeam : FBKManagedFeedbackObject {
 }
 @end
 STUBGEN_CLASS_IMPL(FBKTeam)
@@ -377,7 +377,7 @@ STUBGEN_CLASS_IMPL(FBKUploadStatusManager)
 }
 @end
 STUBGEN_CLASS_IMPL(FBKUploadTask)
-@interface FBKUser : NSObject {
+@interface FBKUser : FBKManagedFeedbackObject {
 }
 @end
 STUBGEN_CLASS_IMPL(FBKUser)
@@ -409,7 +409,7 @@ STUBGEN_CLASS_IMPL(_TtC12FeedbackCore19FBKMonogramProvider)
 }
 @end
 STUBGEN_CLASS_IMPL(_TtC12FeedbackCore23FBKAttachmentAnnotation)
-@interface _TtC12FeedbackCore31FBKQuestionGroupDiffableSection : NSObject {
+@interface _TtC12FeedbackCore31FBKQuestionGroupDiffableSection : FBKDiffableSection {
 }
 @end
 STUBGEN_CLASS_IMPL(_TtC12FeedbackCore31FBKQuestionGroupDiffableSection)
