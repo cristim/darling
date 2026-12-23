@@ -40,17 +40,19 @@ target_compile_options(test_features PRIVATE -std=c11 -Wall -Wextra -Wpedantic)
 target_link_libraries(test_features dtc_host)
 add_test(NAME libate_features COMMAND test_features)
 
-# The tests that need the BC7 decoder of the bc7enc_rdo submodule (or -DLIBATE_BC7ENC_DIR=<a
-# checkout of it>): the encoder API, ASTC and BC through that API, and the BC1 to BC5 and BC7
+# The tests that need the bc7enc_rdo submodule (or -DLIBATE_BC7ENC_DIR=<a checkout of it>): the
+# encoder API, ASTC and BC through that API, and the BC1 to BC5 and BC7
 # decoders alone. The second build of the last leaves SSE2 out, so that an x86_64 host also runs the
 # code of bc7decomp that arm64 runs.
 set(LIBATE_BC7ENC_DIR ${LIBATE_DIR}/../external/darling-bc7enc_rdo
 	CACHE PATH "checkout of bc7enc_rdo for the BC decoder tests")
 if (EXISTS ${LIBATE_BC7ENC_DIR}/bc7decomp.cpp)
-	# everything behind at_encoder_decompress_texels
+	# everything behind at_encoder_compress_texels and at_encoder_decompress_texels
 	set(LIBATE_CORE ${LIBATE_DIR}/src/api.c ${LIBATE_DIR}/src/core/decode.c
 		${LIBATE_DIR}/src/core/decode_astc.c ${LIBATE_DIR}/src/core/decode_bc6.c
 		${LIBATE_DIR}/src/core/decode_bc_extra.c ${LIBATE_DIR}/src/core/decode_bc_vendor.cpp
+		${LIBATE_DIR}/src/core/encode.c ${LIBATE_DIR}/src/core/encode_bc_vendor.cpp
+		${LIBATE_BC7ENC_DIR}/bc7enc.cpp ${LIBATE_BC7ENC_DIR}/rgbcx.cpp
 		${LIBATE_DIR}/src/core/encoder.c ${LIBATE_DIR}/src/core/formats.c
 		${LIBATE_DIR}/src/core/texel.c ${LIBATE_BC7ENC_DIR}/bc7decomp.cpp)
 	foreach(name encoder decode_astc decode_bc)

@@ -4,6 +4,7 @@
 
 #include "AppleTextureEncoder.h"
 #include "core/decode.h"
+#include "core/encode.h"
 #include "encoder.h"
 
 at_size_t at_encoder_get_block_counts(at_encoder_t encoder, at_size_t imageSize)
@@ -153,4 +154,20 @@ at_error_t at_encoder_decompress_texels(const at_encoder_t encoder, const at_blo
 		    "HDR or signed format needs a float texel format");
 	return ate_decode_blocks(cfg, src, dest, flags & at_flags_flip_texel_region_vertically,
 	    flags & at_flags_srgb_linear_texels);
+}
+
+float at_encoder_compress_texels(const at_encoder_t encoder, const at_texel_region_t *src,
+    const at_block_buffer_t *dest, float errorThreshold, at_flags_t flags)
+{
+	const struct ate_config *cfg = &encoder->cfg;
+	const struct ate_block_info *b = ate_block_info(cfg->block);
+
+	at_error_t e = check(cfg, src, dest, flags, COMMON_FLAGS | at_flags_weight_channels_equally,
+	    "compress");
+	if (e != at_error_success)
+		return (float)e;
+	if (!b->encodable || b->is_astc)
+		return (float)fail(flags, "compress", at_error_operation_unsupported,
+		    "no encoder for this block format");
+	return ate_encode_blocks(cfg, src, dest, errorThreshold, flags);
 }
