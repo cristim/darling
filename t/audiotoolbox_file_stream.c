@@ -3,8 +3,9 @@
 //
 // AudioFileStream on MP3 and ADTS AAC streams that the test builds itself (valid headers, arbitrary payload):
 // whole, byte by byte and in odd pieces, after a tag or junk, over a discontinuity, after a seek, and on broken
-// input. What macOS does is not known for the checks under DARLING. Without -DDARLING=1 the test has not been run
-// on a Mac yet.
+// input. The checks outside DARLING follow what macOS 26.7.3 was seen to do:
+// https://github.com/cristim/darling/actions/runs/51327658278
+// Those under DARLING are Darling's own choices, or not known for macOS.
 #include <AudioToolbox/AudioToolbox.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -12,7 +13,10 @@
 
 static int g_failures = 0;
 
-#define CHECK(cond) do { if (!(cond)) { printf("FAIL %d: %s\n", __LINE__, #cond); g_failures++; } } while (0)
+static size_t g_piece, g_tag; // of the case that test_stream is at
+
+#define CHECK(cond) do { if (!(cond)) { printf("FAIL %d (piece %zu, tag %zu): %s\n", __LINE__, g_piece, g_tag, #cond); \
+	g_failures++; } } while (0)
 
 enum { kFrames = 8, kMP3Length = 417, kAACLength = 207 };
 
@@ -20,6 +24,7 @@ struct result {
 	unsigned char data[16384];
 	UInt32 sizes[64], packets;
 	size_t used;
+	SInt64 firstStart; // of the first packet in its data
 	AudioStreamBasicDescription format;
 	SInt64 dataOffset;
 	int ready;
@@ -35,11 +40,7 @@ static OSStatus get(AudioFileStreamID stream, AudioFileStreamPropertyID property
 static void on_property(void* user, AudioFileStreamID stream, AudioFileStreamPropertyID property, AudioFileStreamPropertyFlags* flags)
 {
 	struct result* r = user;
-#ifdef DARLING
-	CHECK(*flags & kAudioFileStreamPropertyFlag_PropertyIsCached);
-#else
-	(void) flags;
-#endif
+	CHECK(*flags == kAudioFileStreamPropertyFlag_PropertyIsCached);
 	if (property != kAudioFileStreamProperty_ReadyToProducePackets)
 		return;
 	r->ready++;
@@ -52,6 +53,8 @@ static void on_property(void* user, AudioFileStreamID stream, AudioFileStreamPro
 static void on_packets(void* user, UInt32 bytes, UInt32 count, const void* data, AudioStreamPacketDescription* desc)
 {
 	struct result* r = user;
+	if (!r->packets && count && desc)
+		r->firstStart = desc[0].mStartOffset;
 	for (UInt32 i = 0; i < count && desc; i++)
 	{
 		const UInt32 size = desc[i].mDataByteSize;
@@ -145,21 +148,35 @@ static void test_stream(AudioFileTypeID type, size_t (*frame)(unsigned char*, in
 	for (size_t i = 0; i < sizeof(pieces) / sizeof(pieces[0]); i++)
 	{
 		AudioFileStreamID stream = open_stream(&r, type);
+		g_piece = pieces[i];
+		g_tag = tag;
 		CHECK(feed(stream, data, size, pieces[i]) == noErr);
-		CHECK(r.ready == 1);
-		CHECK(r.format.mSampleRate == 44100);
-		CHECK(r.format.mFormatID == (aac ? kAudioFormatMPEG4AAC : kAudioFormatMPEGLayer3));
-		CHECK(r.format.mFramesPerPacket == (aac ? 1024 : 1152));
-		CHECK(r.format.mChannelsPerFrame == 2);
-		CHECK(r.dataOffset == (SInt64) tag);
-		CHECK(r.packets >= kFrames - 1 && packets_match(&r, 0, frame, header));
+#ifdef DARLING
+		const int lost = 0;
+#else
+		const int lost = tag >= pieces[i]; // inferred: macOS loses its place in a split tag
+#endif
+		if (!lost)
+		{
+			CHECK(r.ready == 1);
+			CHECK(r.format.mSampleRate == 44100);
+			CHECK(r.format.mFormatID == (aac ? kAudioFormatMPEG4AAC : kAudioFormatMPEGLayer3));
+			CHECK(r.format.mFramesPerPacket == (aac ? 1024 : 1152));
+			CHECK(r.format.mChannelsPerFrame == 2);
+			CHECK(r.dataOffset == (SInt64) tag);
+			// Byte by byte, macOS delivers only the first MP3 packet.
+			CHECK(r.packets >= (pieces[i] == 1 && !aac ? 1u : kFrames - 1u) && packets_match(&r, 0, frame, header));
+		}
+		if (pieces[i] == sizeof(data))
+			CHECK(r.firstStart == (SInt64) header);
 #ifdef DARLING
 		CHECK(r.packets == kFrames && r.used == kFrames * ((aac ? kAACLength : kMP3Length) - header));
 #endif
-		UInt32 cookie = 0;
-		if (aac)
-			CHECK(AudioFileStreamGetPropertyInfo(stream, kAudioFileStreamProperty_MagicCookieData, &cookie, NULL) == noErr && cookie > 0);
+		UInt32 unknown = 0;
+		if (aac && !lost)
+			CHECK(AudioFileStreamGetPropertyInfo(stream, kAudioFileStreamProperty_MagicCookieData, &unknown, NULL) == kAudioFileStreamError_ValueUnknown);
 		CHECK(AudioFileStreamClose(stream) == noErr);
+		g_piece = g_tag = 0;
 	}
 }
 
@@ -177,19 +194,25 @@ static void test_properties_and_seek(void)
 
 	AudioFileStreamID stream = open_stream(&r, kAudioFileMP3Type);
 	CHECK(get(stream, kAudioFileStreamProperty_ReadyToProducePackets, &value, sizeof(value)) == noErr && value == 0);
+	CHECK(AudioFileStreamGetPropertyInfo(stream, kAudioFileStreamProperty_FileFormat, &value, NULL) == noErr && value == 4);
+	CHECK(get(stream, kAudioFileStreamProperty_FileFormat, &value, sizeof(value)) == kAudioFileStreamError_DataUnavailable);
+	CHECK(AudioFileStreamGetPropertyInfo(stream, kAudioFileStreamProperty_DataFormat, &value, NULL) == kAudioFileStreamError_DataUnavailable);
 	CHECK(feed(stream, data, size, size) == noErr);
+	CHECK(AudioFileStreamGetPropertyInfo(stream, kAudioFileStreamProperty_FormatList, &value, NULL) == kAudioFileStreamError_ValueUnknown);
+	CHECK(AudioFileStreamGetPropertyInfo(stream, kAudioFileStreamProperty_AudioDataPacketCount, &value, NULL) == kAudioFileStreamError_ValueUnknown);
 	CHECK(get(stream, kAudioFileStreamProperty_ReadyToProducePackets, &value, sizeof(value)) == noErr && value == 1);
+	CHECK(get(stream, kAudioFileStreamProperty_PacketSizeUpperBound, &value, sizeof(value)) == kAudioFileStreamError_ValueUnknown);
 	CHECK(get(stream, kAudioFileStreamProperty_BitRate, &value, sizeof(value)) == noErr && value == 128000);
-	CHECK(get(stream, kAudioFileStreamProperty_DataFormat, &value, 1) != noErr);
-	CHECK(get(stream, 'zzzz', &value, sizeof(value)) != noErr);
-	CHECK(AudioFileStreamSetProperty(stream, kAudioFileStreamProperty_BitRate, sizeof(value), &value) != noErr);
+	unsigned char larger[64];
+	CHECK(get(stream, kAudioFileStreamProperty_DataFormat, larger, 1) == kAudioFileStreamError_BadPropertySize);
+	CHECK(get(stream, kAudioFileStreamProperty_DataFormat, larger, sizeof(larger)) == kAudioFileStreamError_BadPropertySize);
+	CHECK(get(stream, 'zzzz', &value, sizeof(value)) == kAudioFileStreamError_UnsupportedProperty);
+	CHECK(AudioFileStreamSetProperty(stream, kAudioFileStreamProperty_BitRate, sizeof(value), &value) == kAudioFileStreamError_UnsupportedProperty);
 
+	CHECK(AudioFileStreamSeek(stream, -1, &offset, &flags) == noErr && offset == -kMP3Length);
+	CHECK(AudioFileStreamSeek(stream, 100000, &offset, &flags) == noErr && offset == 100000 * kMP3Length);
 	CHECK(AudioFileStreamSeek(stream, 3, &offset, &flags) == noErr);
-	CHECK(offset > 2 * kMP3Length && offset < 4 * kMP3Length);
-#ifdef DARLING
 	CHECK(offset == 3 * kMP3Length && flags == kAudioFileStreamSeekFlag_OffsetIsEstimated);
-	CHECK(AudioFileStreamSeek(stream, -1, &offset, &flags) == kAudioFileStreamError_InvalidPacketOffset);
-#endif
 	r.packets = 0;
 	r.used = 0;
 	CHECK(AudioFileStreamParseBytes(stream, 500, data + 3 * kMP3Length, kAudioFileStreamParseFlag_Discontinuity) == noErr);
@@ -200,14 +223,11 @@ static void test_properties_and_seek(void)
 	// A discontinuity: half of the third frame, then the stream from the fifth on. No piece of the third comes out.
 	stream = open_stream(&r, kAudioFileMP3Type);
 	CHECK(feed(stream, data, 2 * kMP3Length + 200, 100) == noErr);
-	CHECK(r.packets >= 1 && r.packets <= 2 && packets_match(&r, 0, mp3_frame, 0));
-#ifdef DARLING
-	CHECK(r.packets == 2);
-#endif
+	CHECK(r.packets == 2 && packets_match(&r, 0, mp3_frame, 0));
 	r.packets = 0;
 	r.used = 0;
 	CHECK(AudioFileStreamParseBytes(stream, (UInt32) (size - 4 * kMP3Length), data + 4 * kMP3Length, kAudioFileStreamParseFlag_Discontinuity) == noErr);
-	CHECK(r.packets >= kFrames - 5 && packets_match(&r, 4, mp3_frame, 0));
+	CHECK(r.packets == kFrames - 4 && packets_match(&r, 4, mp3_frame, 0));
 	CHECK(AudioFileStreamClose(stream) == noErr);
 
 	// The same before the first packet: the partial first frame must not be glued to what follows.
@@ -223,24 +243,19 @@ static void test_darling_choices(void)
 {
 	static unsigned char data[8192];
 	static struct result r;
-	const unsigned char cookie[] = { 3, 25, 0, 0, 0, 4, 17, 0x40, 0x15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 2, 0x12, 0x10, 6, 1, 2 };
-	unsigned char got[64];
 	AudioFileStreamID stream = NULL;
-	UInt32 value = sizeof(got);
+	UInt32 value = 0;
 	AudioFileStreamSeekFlags flags = 0;
 	UInt64 count = 0;
 	SInt64 offset = 0;
 
 	CHECK(AudioFileStreamOpen(&r, on_property, on_packets, kAudioFileWAVEType, &stream) == kAudioFileStreamError_UnsupportedFileType);
 	CHECK(AudioFileStreamOpen(&r, on_property, on_packets, kAudioFileM4AType, &stream) == kAudioFileStreamError_UnsupportedFileType);
-	CHECK(AudioFileStreamOpen(&r, on_property, on_packets, 0, NULL) != noErr);
 
-	// One ADTS frame in one call is enough for the cookie, also under an MPEG audio hint.
+	// One ADTS frame in one call is enough, also under an MPEG audio hint.
 	adts_frame(data, 0);
 	stream = open_stream(&r, kAudioFileMP1Type);
 	CHECK(AudioFileStreamParseBytes(stream, kAACLength, data, 0) == noErr && r.packets == 1);
-	CHECK(AudioFileStreamGetProperty(stream, kAudioFileStreamProperty_MagicCookieData, &value, got) == noErr);
-	CHECK(value == sizeof(cookie) && memcmp(got, cookie, sizeof(cookie)) == 0);
 	CHECK(get(stream, kAudioFileStreamProperty_BitRate, &value, sizeof(value)) == kAudioFileStreamError_ValueUnknown);
 	CHECK(AudioFileStreamClose(stream) == noErr);
 
@@ -259,8 +274,8 @@ static void test_darling_choices(void)
 	CHECK(get(stream, kAudioFileStreamProperty_AudioDataPacketCount, &count, sizeof(count)) == noErr && count == kFrames);
 	CHECK(get(stream, kAudioFileStreamProperty_AudioDataByteCount, &count, sizeof(count)) == noErr && count == kFrames * kMP3Length);
 	CHECK(AudioFileStreamSeek(stream, 4, &offset, &flags) == noErr && offset == 9 * kMP3Length / 2 - kMP3Length);
-	CHECK(AudioFileStreamSeek(stream, kFrames, &offset, &flags) == kAudioFileStreamError_InvalidPacketOffset);
-	CHECK(AudioFileStreamSeek(stream, 0, &offset, &flags) == noErr && offset == 0 && flags == 0);
+	CHECK(AudioFileStreamSeek(stream, kFrames, &offset, &flags) == noErr && offset == kFrames * kMP3Length);
+	CHECK(AudioFileStreamSeek(stream, 0, &offset, &flags) == noErr && offset == 0 && flags == kAudioFileStreamSeekFlag_OffsetIsEstimated);
 	CHECK(AudioFileStreamClose(stream) == noErr);
 
 	// Junk in front; a partial last frame stays unreported.
@@ -286,7 +301,7 @@ static void test_darling_choices(void)
 }
 #endif
 
-// Broken input: no crash, and on Darling no endless search for a frame.
+// Broken input: no crash, and junk is skipped however much there is of it.
 static void test_hostile(void)
 {
 	static struct result r;
@@ -329,14 +344,17 @@ static void test_hostile(void)
 
 	memset(data, 0, length);
 	stream = open_stream(&r, kAudioFileMP3Type);
-	OSStatus status = feed(stream, data, length, 1000);
-#ifdef DARLING
-	CHECK(status == kAudioFileStreamError_InvalidFile);
-	CHECK(AudioFileStreamParseBytes(stream, 1, data, 0) == kAudioFileStreamError_InvalidFile);
-#else
-	(void) status;
-#endif
+	CHECK(feed(stream, data, length, 1000) == noErr);
+	size_t size = 0;
+	for (int i = 0; i < kFrames; i++)
+		size += mp3_frame(data + size, i);
+	CHECK(AudioFileStreamParseBytes(stream, (UInt32) size, data, 0) == noErr);
+	CHECK(r.packets >= kFrames - 1);
 	AudioFileStreamClose(stream);
+
+	CHECK(AudioFileStreamOpen(&r, on_property, on_packets, 0, NULL) == kAudio_ParamError);
+	CHECK(AudioFileStreamParseBytes(NULL, 1, data, 0) == kAudio_ParamError);
+	CHECK(AudioFileStreamClose(NULL) == kAudio_ParamError);
 	free(data);
 }
 

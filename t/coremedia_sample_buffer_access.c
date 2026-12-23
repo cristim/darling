@@ -93,8 +93,11 @@ int main(void)
 	EXPECT(CMSampleBufferGetSampleTimingInfoArray(b, 3, timing, &needed)
 		== kCMSampleBufferError_BufferHasNoSampleTimingInfo && needed == 0);
 	EXPECT(CMSampleBufferGetSampleTimingInfo(b, 3, timing) == kCMSampleBufferError_BufferHasNoSampleTimingInfo);
+#ifdef DARLING
+	// b has no data either; macOS answers another error for that.
 	EXPECT(CMSampleBufferCallForEachSample(b, ignoreSample, NULL)
 		== kCMSampleBufferError_BufferHasNoSampleTimingInfo);
+#endif
 	CMSampleBufferRef none = NULL;
 	EXPECT(CMSampleBufferCreate(NULL, NULL, true, NULL, NULL, NULL, 0, 1, &one, 1, &same, &none)
 		== kCMSampleBufferError_InvalidEntryCount);

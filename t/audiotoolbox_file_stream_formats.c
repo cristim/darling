@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Lubos Dolezel
 //
 // The kinds of MPEG audio and ADTS frames AudioFileStream takes, a VBRI frame, a changed configuration, the
-// discontinuity flag and the calls a packet callback may make. What macOS does is not known for the checks under
-// DARLING. Without -DDARLING=1 the test has not been run on a Mac yet.
+// discontinuity flag and the calls a packet callback may make. The checks outside DARLING pass on macOS 26.7.3 or
+// follow what was seen there: https://github.com/cristim/darling/actions/runs/51327658278
 #include <AudioToolbox/AudioToolbox.h>
 #include <stdio.h>
 #include <string.h>
@@ -101,15 +101,11 @@ static void test_rows(void)
 		CHECK(AudioFileStreamParseBytes(stream, (UInt32) size, data, 0) == noErr);
 		CHECK(r.format.mFormatID == row->format && r.format.mSampleRate == row->rate);
 		CHECK(r.format.mChannelsPerFrame == row->channels && r.format.mFramesPerPacket == row->samples);
+		UInt32 unknown = 0;
+		CHECK(AudioFileStreamGetPropertyInfo(stream, kAudioFileStreamProperty_ChannelLayout, &unknown, NULL) == kAudioFileStreamError_ValueUnknown);
+		CHECK(AudioFileStreamGetPropertyInfo(stream, kAudioFileStreamProperty_FormatList, &unknown, NULL) == kAudioFileStreamError_ValueUnknown);
 #ifdef DARLING
 		CHECK(r.packets == 8 && r.lastSize == row->length - row->headerLength);
-		AudioChannelLayout layout;
-		UInt32 layoutSize = sizeof(layout);
-		OSStatus status = AudioFileStreamGetProperty(stream, kAudioFileStreamProperty_ChannelLayout, &layoutSize, &layout);
-		if (row->channels == 6)
-			CHECK(status == noErr && layout.mChannelLayoutTag == kAudioChannelLayoutTag_MPEG_5_1_D);
-		else
-			CHECK(status == kAudioFileStreamError_ValueUnknown);
 #endif
 		CHECK(AudioFileStreamClose(stream) == noErr);
 	}
