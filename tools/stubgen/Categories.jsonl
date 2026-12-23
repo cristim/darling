@@ -1,6 +1,4 @@
 {"stubgen": 1, "name": "Categories", "install_name": "/System/Library/PrivateFrameworks/Categories.framework/Versions/A/Categories", "out_dir": "src/private-frameworks/Categories", "register": {"file": "src/private-frameworks/CMakeLists.txt", "line": "darling_add_unit(pfw-Categories Categories)"}, "kind": "framework", "parent": null, "framework_version": "A", "current_version": "49.2", "compat_version": null, "ld_directives_dropped": 0, "probe": {}}
-["f", "_CTCategoriesVersionNumber"]
-["f", "_CTCategoriesVersionString"]
 ["f", "_CTCategoryIdentifierCreativity"]
 ["f", "_CTCategoryIdentifierEducation"]
 ["f", "_CTCategoryIdentifierEntertainment"]
@@ -28,6 +26,8 @@
 ["s", "_CTCategoriesDidChangeNotification"]
 ["s", "_CTCategoriesVersionIdentifierKey"]
 ["s", "_CTErrorDomain"]
+["n", "_CTCategoriesVersionNumber"]
+["v", "_CTCategoriesVersionString"]
 ["c", "CTCategories", "NSObject", []]
 ["c", "CTCategory", "NSObject", []]
 ["c", "CTError", "NSObject", []]

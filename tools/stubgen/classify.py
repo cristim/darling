@@ -71,7 +71,7 @@ def classify(name, framework):
         return "ptr", False
     # the <Framework>VersionNumber/<Framework>VersionString pair of a framework's version stamp; any other name that
     # merely ends this way (AMSupportGetLibraryVersionString) is a function
-    if re.fullmatch(re.escape(framework) + r"Version(Number|String)", n):
+    if re.fullmatch("(?:[A-Z]{2,3})?" + re.escape(framework) + r"Version(Number|String)", n):
         return ("vnum" if n.endswith("Number") else "vstr"), False
     kind = "func"
     if re.match(r"k[A-Z]", n) or (re.search(r"(?:ErrorDomain|Notification|Key)$", n)
