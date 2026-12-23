@@ -1,0 +1,51 @@
+name: SwiftUI build with darling#4694
+# Builds SwiftUI from darlinghq/darling master, and from master merged with darling#4694.
+on:
+  push:
+    branches: ['ci-proof/iosurface-swiftui']
+permissions:
+  contents: read
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - { name: master, repo: darlinghq/darling, ref: 7e4832d03d769a63156e4772fcb8a744e1d46c41 }
+        - { name: master with 4694, repo: cristim/darling, ref: '' }
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        repository: ${{ matrix.repo }}
+        ref: ${{ matrix.ref || github.sha }}
+    - name: Checkout submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/cristim/"
+        git submodule update --init --recursive --depth 1 --jobs 8
+        git submodule status src/external/cocotron src/external/OpenSwiftUI src/external/swift src/external/foundation
+    - name: Materialise LFS files
+      run: |
+        git -C src/external/icu lfs pull
+        git -C src/external/swift lfs pull
+    - name: Install dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install devscripts equivs debhelper ninja-build
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+    - name: Configure
+      run: |
+        swiftc --version
+        cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DCOMPONENTS=stock \
+          -DDARLING_SWIFT_WMO=ON "-DDARLING_ARCHS=x86_64;arm64" -DDARLING_BUILD_OPENSWIFTUI=ON
+    - name: Build SwiftUI
+      run: |
+        set -o pipefail
+        cmake --build build --target openswiftui 2>&1 | tee build.txt | grep -v '^\[' | tail -200
+    - name: Errors
+      if: failure()
+      run: grep -n 'error:' build.txt | sort -u | head -30
