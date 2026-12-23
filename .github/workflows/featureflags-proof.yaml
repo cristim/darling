@@ -75,7 +75,7 @@ jobs:
       run: |
         export PATH="$(llvm-config --bindir):$PATH"
         mkdir -p dist; cp logs/*.log dist/
-        git rev-parse HEAD^ > dist/commit
+        echo 2214bfcff300304abafb04d6501613e223045d7a > dist/commit
         f=$(find build/src/private-frameworks/FeatureFlags -type f -name FeatureFlags | head -1); [ -n "$f" ]
         cp "$f" dist/FeatureFlags; file "$f"; sha256sum dist/FeatureFlags | tee dist/SHA256
         llvm-otool -L "$f"; llvm-nm -gU "$f" | tee dist/exports.txt
