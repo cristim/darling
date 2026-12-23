@@ -8607,6 +8607,7 @@
 ["c", "_TtC11GeoServices27GEODistanceStringFormatting", "NSObject", []]
 ["c", "_TtC11GeoServices28GEONavigationListenerDetails", "NSObject", []]
 ["c", "_TtC11GeoServices33GEONavigationListenerRemoteClient", "NSObject", []]
+["b", "_GEOConfig_validateEntitlementForKey"]
 ["o", "__ZNK3geo11MapEdgeRoad16findEdgesForNodeEP12GEOMapAccessNSt3__110shared_ptrINS_7MapNodeEEEaU13block_pointerFvNS4_INS_7MapEdgeEEEEU13block_pointerFvP13GEOMapRequestE", "x86_64"]
 ["o", "__ZNK3geo11MapEdgeRoad16findEdgesForNodeEP12GEOMapAccessNSt3__110shared_ptrINS_7MapNodeEEEbU13block_pointerFvNS4_INS_7MapEdgeEEEEU13block_pointerFvP13GEOMapRequestE", "arm64"]
 ["x", "__ZTIFddE"]
