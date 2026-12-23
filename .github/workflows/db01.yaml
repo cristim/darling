@@ -1,4 +1,4 @@
-name: "db01: pkgutil --expand on macOS"
+name: "db02: modes of pkgutil --expand on macOS"
 on:
   push:
     branches: [ci-proof/db01-pkgutil]
@@ -13,6 +13,6 @@ jobs:
         with:
           persist-credentials: false
       # the system bash, 3.2
-      - run: /bin/bash probe-db01.sh > db01.txt 2>&1; tail -1 db01.txt | grep -qx '=== done'
+      - run: /bin/bash probe-db02.sh > db02.txt 2>&1; tail -1 db02.txt | grep -qx '=== done'
       - if: always()
-        run: cat db01.txt
+        run: cat db02.txt
