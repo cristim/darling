@@ -466,6 +466,19 @@ def foreign_collisions(j, root, json_dir):
     return out
 
 
+def pick_target(j, root, json_dir):
+    """A dylib whose default target name a hand-written CMakeLists.txt defines gets its full name as the target. A
+    committed json keeps what it has."""
+    path = os.path.join(json_dir, j["name"] + ".jsonl")
+    if os.path.exists(path):
+        kept = load_json(path).get("target")
+        if kept:
+            j["target"] = kept
+    elif j["kind"] == "dylib" and any("target %s already" % target_name(j) in p
+                                      for p in foreign_collisions(j, root, json_dir)):
+        j["target"] = j["name"]
+
+
 def guard(j, root, json_dir, allow_unpopulated):
     """Fails before anything is written when the framework would land on a tree stubgen does not own."""
     problems = foreign_collisions(j, root, json_dir)
@@ -565,6 +578,7 @@ def main():
     try:
         if a.cmd == "ingest":
             j = ingest(a.tbd, a.kinds, a.json_dir, a.values)
+            pick_target(j, a.root, a.json_dir)
             guard(j, a.root, a.json_dir, a.allow_unpopulated)
             with open(os.path.join(a.json_dir, j["name"] + ".jsonl"), "w") as f:
                 f.write(dump_json(j))

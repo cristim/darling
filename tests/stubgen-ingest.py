@@ -453,6 +453,21 @@ def check_nested():
         assert 'set(DYLIB_INSTALL_NAME "%s")' % install in text, text
         assert "install(TARGETS Synth DESTINATION libexec/darling%s)\n" % os.path.dirname(install) in text, text
         assert 'dlopen("%s"' % install in emit.presence_source(j)
+
+    # a dylib whose default target a hand-written file defines is built under its full name; a committed one is kept
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, "src", "other"))
+        open(os.path.join(d, "src", "other", "CMakeLists.txt"), "w").write("add_framework(Synth)\n")
+        j = tbd_ingest(text=TBD.replace(default, "/usr/lib/libSynth.dylib"))
+        plain = dict(j)
+        stubgen.pick_target(j, d, d)
+        cmake = emit.generate(j)["src/libSynth/CMakeLists.txt"]
+        assert j["target"] == "libSynth" and stubgen.foreign_collisions(j, d, d) == [], j
+        assert 'add_darling_library(libSynth SHARED' in cmake and 'PROPERTIES PREFIX "")\n' in cmake, cmake
+        assert 'set(DYLIB_INSTALL_NAME "/usr/lib/libSynth.dylib")' in cmake, cmake
+        open(os.path.join(d, "libSynth.jsonl"), "w").write(stubgen.dump_json(plain))
+        stubgen.pick_target(plain, d, d)
+        assert "target" not in plain and "PREFIX" not in emit.generate(plain)["src/libSynth/CMakeLists.txt"], plain
     for install, line in ((pfw + "P.framework/Frameworks/Synth.framework/Versions/A/Synth",
                            'PARENT_DIR "%sP.framework/Frameworks"' % pfw),
                           (pfw + "P.framework/Versions/A/Frameworks/Synth.framework/Versions/A/Synth", 'PARENT "P"')):

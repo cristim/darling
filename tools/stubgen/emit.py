@@ -77,12 +77,16 @@ add_framework({n}
 
 
 def target_name(j):
+    if "target" in j:
+        return j["target"]
     return j["name"][3:] if j["kind"] == "dylib" and j["name"].startswith("lib") else j["name"]
 
 
 def cmake_dylib(j, sources, deps):
     target = target_name(j)
     install_dir = os.path.dirname(j["install_name"])
+    # a target that is already named lib<x> must not get the prefix again
+    prefix = '\nset_target_properties(%s PROPERTIES PREFIX "")' % target if "target" in j else ""
     return LICENSE_CMAKE + """project({n})
 
 set(DYLIB_INSTALL_NAME "{inst}")
@@ -93,14 +97,14 @@ set(DYLIB_CURRENT_VERSION "{cur}")
 set(DARLING_LIB_64BIT_ONLY TRUE)
 add_darling_library({t} SHARED
 {src}
-)
+){prefix}
 set(DARLING_LIB_64BIT_ONLY FALSE)
 
 install(TARGETS {t} DESTINATION libexec/darling{dir})
 
 target_link_libraries({t} PRIVATE {deps})
 """.format(n=j["name"], inst=j["install_name"], compat=padded(j["compat_version"]), cur=padded(j["current_version"]),
-           t=target, src="\n".join("\t" + s for s in sources), dir=install_dir, deps=" ".join(deps)) + cmake_reexports(j)
+           t=target, prefix=prefix, src="\n".join("\t" + s for s in sources), dir=install_dir, deps=" ".join(deps)) + cmake_reexports(j)
 
 
 CLASS_MACRO = """#import <Foundation/Foundation.h>
