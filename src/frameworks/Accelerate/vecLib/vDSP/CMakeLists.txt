@@ -13,6 +13,7 @@ add_darling_library(vDSP SHARED
 	src/biquad.c
 	src/biquadm.c
 	src/convert.c
+	src/complex.c
 	src/fft.c
 	src/spectrum.c
 	src/vDSP_legacy.c
