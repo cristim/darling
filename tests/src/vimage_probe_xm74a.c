@@ -47,7 +47,8 @@ static void put(const vImage_Buffer *b, int t, size_t x, size_t y, double v) {  
     uint8_t *p = (uint8_t *)b->data + y * b->rowBytes + x * EL[t];
     if (t == T_F32) { float f = (float)v; memcpy(p, &f, 4); }
     else if (t == T_U8) *p = (uint8_t)v;
-    else if (t == T_S16) { int16_t i = (int16_t)v; memcpy(p, &i, 2); }
+    // g_types passes its -32768 as unsigned; arm64, where macOS was probed, stores -1 for that
+    else if (t == T_S16) { int16_t i = v > 32767 ? -1 : (int16_t)v; memcpy(p, &i, 2); }
     else if (t == T_X10) { uint32_t u = (uint32_t)v; memcpy(p, &u, 4); }
     else { uint16_t u = (uint16_t)v; memcpy(p, &u, 2); }   // T_U16, and T_F16 given as raw bits
 }
