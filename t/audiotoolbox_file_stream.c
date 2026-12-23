@@ -352,7 +352,8 @@ static void test_hostile(void)
 	CHECK(r.packets >= kFrames - 1);
 	AudioFileStreamClose(stream);
 
-	CHECK(AudioFileStreamOpen(&r, on_property, on_packets, 0, NULL) == kAudio_ParamError);
+	AudioFileStreamID* nowhere = NULL; // a literal NULL warns: the parameter is nonnull
+	CHECK(AudioFileStreamOpen(&r, on_property, on_packets, 0, nowhere) == kAudio_ParamError);
 	CHECK(AudioFileStreamParseBytes(NULL, 1, data, 0) == kAudio_ParamError);
 	CHECK(AudioFileStreamClose(NULL) == kAudio_ParamError);
 	free(data);
