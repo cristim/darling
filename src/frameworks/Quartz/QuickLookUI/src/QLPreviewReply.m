@@ -64,7 +64,7 @@
 {
     if ((self = [super init])) {
         _kind = kind;
-        _block = [block copy];
+        _block = [block retain];
         // probe: P1. UTF-8 and the empty title are documented; the empty attachments are a GUESS.
         _stringEncoding = NSUTF8StringEncoding;
         _attachments = [@{} retain];
