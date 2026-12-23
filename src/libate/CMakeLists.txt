@@ -7,20 +7,26 @@ set(DYLIB_INSTALL_NAME "/usr/lib/libate.dylib")
 set(DYLIB_COMPAT_VERSION "1.0.0")
 set(DYLIB_CURRENT_VERSION "3.0.9")
 
+# bc7enc_rdo (MIT or public domain), a submodule; only its decoders are built.
+set(LIBATE_BC7ENC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../external/darling-bc7enc_rdo)
+
 add_darling_library(ate SHARED
 	src/api.c
 	src/object.m
 	src/core/decode_astc.c
 	src/core/decode_bc6.c
 	src/core/decode_bc_extra.c
+	src/core/decode_bc_vendor.cpp
 	src/core/encoder.c
 	src/core/features.c
 	src/core/formats.c
 	src/core/texel.c
+	${LIBATE_BC7ENC_DIR}/bc7decomp.cpp
+	${LIBATE_BC7ENC_DIR}/rgbcx.cpp
 )
-target_include_directories(ate PRIVATE include src)
+target_include_directories(ate PRIVATE include src ${LIBATE_BC7ENC_DIR})
 make_fat(ate)
-target_link_libraries(ate system objc darling_texturecodec)
+target_link_libraries(ate system objc cxx darling_texturecodec)
 
 # Only the entry points of the SDK libate.tbd are exported (not the OS_at_encoder class symbols or
 # the ate_* helpers); an entry that is not implemented yet has no line. tests/exports.sh checks it.
