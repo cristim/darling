@@ -36,9 +36,13 @@ TOP_KEYS = {"tbd-version", "targets", "uuids", "flags", "install-name", "current
             "reexports", "undefineds"}
 ENTRY_KEYS = {"targets", "symbols", "weak-symbols", "objc-classes", "objc-ivars", "objc-eh-types",
               "thread-local-symbols"}
-FRAMEWORK_RE = re.compile(r"^/System/Library/(Private)?Frameworks/(?:(\w+)\.framework/Versions/(\w+)/Frameworks/)?"
-                          r"(\w+)\.framework/Versions/(\w+)/\4$")
-DYLIB_RE = re.compile(r"^(/usr/lib)/(lib[\w.+-]+)\.dylib$")
+# add_framework's PARENT is a versioned parent (always A), PARENT_DIR covers a parent's unversioned Frameworks/
+FRAMEWORK_RE = re.compile(r"^/System/Library/(Private)?Frameworks/(?:(\w+)\.framework/(?:Versions/A/)?Frameworks/)?"
+                          r"(\w+)\.framework/Versions/(\w+)/\3$")
+DYLIB_RE = re.compile(r"^(?:/usr/lib/(?:updaters/)?"
+                      r"|/System/Library/Frameworks/\w+\.framework/Versions/A/Frameworks/\w+\.framework/Versions/A/Libraries/"
+                      r"|/System/Library/PrivateFrameworks/\w+\.framework/(?:Versions/A/Libraries/)?)"
+                      r"(lib[\w.+-]+)\.dylib$")
 # NSProxy is excluded: Darling's NSProxy methodSignatureForSelector: raises, which the class macro's [super ...] hits.
 SUPERCLASSES = ("NSObject",)
 # The 64-bit slices Darling builds (DARLING_SUPPORTED_ARCHS in cmake/architecture.cmake has no arm64e).
@@ -160,17 +164,17 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
     if m:
         if not m.group(1):
             raise Fail("%s: public frameworks are not handled yet" % install)
-        name = m.group(4)
-        info = {"kind": "framework", "parent": m.group(2), "framework_version": m.group(5)}
+        name = m.group(3)
+        info = {"kind": "framework", "parent": m.group(2), "framework_version": m.group(4)}
         reg = {"file": "src/private-frameworks/CMakeLists.txt", "line": "darling_add_unit(pfw-%s %s)" % (name, name)}
         out_dir = "src/private-frameworks/" + name
     elif d:
-        name = d.group(2)
+        name = d.group(1)
         info = {"kind": "dylib", "parent": None, "framework_version": None}
         reg = {"file": "src/CMakeLists.txt", "line": "darling_add_unit(%s %s)" % (name, name)}
         out_dir = "src/" + name
     else:
-        raise Fail("install-name %s is neither a private framework nor a /usr/lib dylib" % install)
+        raise Fail("install-name %s is neither a private framework nor a dylib in a known directory" % install)
 
     probe, by_name, judged = {}, {}, False
     if kinds_path:
@@ -373,6 +377,8 @@ def foreign_collisions(j, root, json_dir):
     name fails the CMake configure, and a second install path shadows the first at run time."""
     generated = {load_json(p)["out_dir"] for p in json_paths(json_dir)}
     out = []
+    # add_framework(PARENT X) makes X.framework/Frameworks a symlink, which cannot coexist with a real directory there
+    outer = re.search(r"/(\w+)\.framework/Frameworks/", j["install_name"])
     for dirpath, _, names in os.walk(os.path.join(root, "src")):
         rel = os.path.relpath(dirpath, root)
         if "CMakeLists.txt" not in names or rel in generated:
@@ -382,6 +388,8 @@ def foreign_collisions(j, root, json_dir):
             out.append("%s: target %s already defined in %s/CMakeLists.txt" % (j["name"], target_name(j), rel))
         if '"%s"' % j["install_name"] in text:
             out.append("%s: install name %s already used in %s/CMakeLists.txt" % (j["name"], j["install_name"], rel))
+        if outer and re.search(r'\bPARENT\s+"?%s\b' % outer[1], text):
+            out.append("%s: %s/CMakeLists.txt makes %s.framework/Frameworks a symlink" % (j["name"], rel, outer[1]))
     return out
 
 

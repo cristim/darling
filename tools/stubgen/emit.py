@@ -41,6 +41,9 @@ def dependencies(j):
 
 def cmake_framework(j, sources, deps):
     parent = '\n\tPARENT "%s"' % j["parent"] if j["parent"] else ""
+    above = j["install_name"].split("/%s.framework/Versions/" % j["name"])[0]
+    if above.endswith(".framework/Frameworks"):
+        parent = '\n\tPARENT_DIR "%s"' % above
     return LICENSE_CMAKE + """project({n})
 
 set(DYLIB_COMPAT_VERSION "{compat}")

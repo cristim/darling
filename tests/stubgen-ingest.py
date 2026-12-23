@@ -342,7 +342,53 @@ def main():
         assert not os.path.exists(os.path.join(d, stub["out_dir"])), "gen wrote files"
     check_values()
     check_arch()
+    check_nested()
     print("PASS")
+
+
+def check_nested():
+    """The nested install-name shapes, from ingest to the CMake that installs them; any other shape fails."""
+    default = "/System/Library/PrivateFrameworks/Synth.framework/Versions/A/Synth"
+    pfw, sl = "/System/Library/PrivateFrameworks/", "/System/Library/Frameworks/"
+    tool = os.path.join(root, "tools", "stubgen", "stubgen.py")
+    for install in ("/usr/lib/libSynth.dylib", "/usr/lib/updaters/libSynth.dylib",
+                    pfw + "P.framework/libSynth.dylib", pfw + "P.framework/Versions/A/Libraries/libSynth.dylib",
+                    sl + "P.framework/Versions/A/Frameworks/Q.framework/Versions/A/Libraries/libSynth.dylib"):
+        j = tbd_ingest(text=TBD.replace(default, install))
+        assert (j["kind"], j["name"], j["out_dir"]) == ("dylib", "libSynth", "src/libSynth"), j
+        text = emit.generate(j)["src/libSynth/CMakeLists.txt"]
+        assert 'set(DYLIB_INSTALL_NAME "%s")' % install in text, text
+        assert "install(TARGETS Synth DESTINATION libexec/darling%s)\n" % os.path.dirname(install) in text, text
+        assert 'dlopen("%s"' % install in emit.presence_source(j)
+    for install, line in ((pfw + "P.framework/Frameworks/Synth.framework/Versions/A/Synth",
+                           'PARENT_DIR "%sP.framework/Frameworks"' % pfw),
+                          (pfw + "P.framework/Versions/A/Frameworks/Synth.framework/Versions/A/Synth", 'PARENT "P"')):
+        j = tbd_ingest(text=TBD.replace(default, install))
+        text = emit.generate(j)["src/private-frameworks/Synth/CMakeLists.txt"]
+        assert "\tPRIVATE\n\t%s\n\tVERSION" % line in text, text
+    for install in ("/usr/lib/other/libSynth.dylib", "/usr/local/lib/libSynth.dylib",
+                    sl + "P.framework/libSynth.dylib", sl + "P.framework/Versions/A/Libraries/libSynth.dylib",
+                    pfw + "P.framework/Versions/B/Libraries/libSynth.dylib", pfw + "P.framework/Libraries/libSynth.dylib",
+                    pfw + "P.framework/Versions/B/Frameworks/Synth.framework/Versions/A/Synth",
+                    sl + "P.framework/Frameworks/Synth.framework/Versions/A/Synth"):
+        fails("public frameworks" if install.startswith(sl) and install.endswith("Synth") else "neither", text=TBD.replace(default, install))
+
+    # check covers a nested shape, and the guard sees the parent's Frameworks symlink that the unversioned one rules out
+    install = pfw + "P.framework/Frameworks/Synth.framework/Versions/A/Synth"
+    j = tbd_ingest(text=TBD.replace(default, install))
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, "src", "private-frameworks"))
+        open(os.path.join(d, "Synth.jsonl"), "w").write(stubgen.dump_json(j))
+        open(os.path.join(d, j["register"]["file"]), "w").write(j["register"]["line"] + "\n")
+        for cmd in (["gen", "Synth", "--allow-unpopulated"], ["check"]):
+            r = subprocess.run([sys.executable, "-I", tool, *cmd, "--root", d, "--json-dir", d], capture_output=True, text=True)
+            assert r.returncode == 0, r.stderr
+        assert stubgen.foreign_collisions(j, d, d) == []
+        os.makedirs(os.path.join(d, "src", "other"))
+        for text, hit in (('add_framework(K\n\tPARENT "P"\n)\n', True), ("add_framework(K PARENT P)\n", True),
+                          ('add_framework(K\n\tPARENT "Px"\n)\n', False)):
+            open(os.path.join(d, "src", "other", "CMakeLists.txt"), "w").write(text)
+            assert bool(stubgen.foreign_collisions(j, d, d)) == hit, text
 
 
 VALUES_TBD = TBD.replace("_kSynthKey,", "_kSynthKey, _SynthVersionNumber, _SynthVersionString,") % ""
