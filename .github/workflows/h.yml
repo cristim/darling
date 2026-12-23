@@ -1,0 +1,18 @@
+name: Host tests unregister URL
+on:
+  push:
+    branches: [ci-proof/host-tests-unregister-url]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -yq clang libobjc-13-dev > /dev/null
+      - run: bash run.sh
