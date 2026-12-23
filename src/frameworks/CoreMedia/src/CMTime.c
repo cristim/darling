@@ -475,6 +475,22 @@ static CMTime store_quotient(CMTime time, big_t n, uint32_t d1, uint32_t d2, int
 	return infinity(negative);
 }
 
+// Stores time * numerator / (divisor * 2^shift), where n is value * numerator: at
+// the time's timescale when that is exact, otherwise at a billion per second, or
+// at the time's own timescale if it is finer. Measured for timescales up to a
+// billion (see CMTimeMultiplyByFloat64); GUESS for finer ones, and for an exact
+// product of a multiplier that is not a whole number.
+static CMTime store_product(CMTime time, big_t n, uint32_t divisor, int shift, bool negative)
+{
+	int64_t unused;
+	bool cut;
+	big_round(n, divisor, 1, shift, false, &unused, &cut);
+	int32_t scale = cut && time.timescale < 1000000000 ? 1000000000 : time.timescale;
+	return store_quotient(time, n, (uint32_t) time.timescale, divisor, shift, scale, negative);
+}
+
+// "Measured": public calls made on macOS 26.7.3 (25G342),
+// https://github.com/cristim/darling/actions/runs/51299916754
 CMTime CMTimeMultiplyByFloat64(CMTime time, Float64 multiplier)
 {
 	time_class c = classify(time);
@@ -482,26 +498,21 @@ CMTime CMTimeMultiplyByFloat64(CMTime time, Float64 multiplier)
 		return kCMTimeInvalid;
 	if (c == kClassIndefinite)
 		return kCMTimeIndefinite;
-	// GUESS: a NaN multiplier gives an invalid time.
-	if (isnan(multiplier))
-		return kCMTimeInvalid;
-	// As in CMTimeMultiply, a zero multiplier counts as positive.
+	// Measured: zero counts as positive, and NaN flips positive infinity.
+	// GUESS: NaN flips negative infinity too.
 	if (c != kClassNumeric)
-		return infinity((c == kClassNegInf) != (multiplier < 0));
-	if (time.timescale <= 0)
+		return infinity((c == kClassNegInf) != !(multiplier >= 0));
+	// Measured: a NaN multiplier gives an invalid time, and so does an infinite
+	// one for a zero time.
+	if (isnan(multiplier) || time.timescale <= 0)
 		return kCMTimeInvalid;
 
 	bool negative = (time.value < 0) != (multiplier < 0);
-	// GUESS: an infinite multiplier gives an infinite time, or an invalid one
-	// for a zero time.
 	if (isinf(multiplier))
 		return time.value == 0 ? kCMTimeInvalid : infinity(negative);
 
-	int32_t scale = time.timescale;
-	while (scale < 65536)
-		scale *= 2;
-
-	// |multiplier| is mantissa * 2^exponent, so the product is exact.
+	// |multiplier| is mantissa * 2^exponent, so the product is exact. macOS
+	// rounds it to a double on the way (measured).
 	int exponent;
 	uint64_t mantissa = (uint64_t) ldexp(frexp(fabs(multiplier), &exponent), 53);
 	exponent -= 53;
@@ -513,7 +524,8 @@ CMTime CMTimeMultiplyByFloat64(CMTime time, Float64 multiplier)
 		if (n.w[3] || n.w[4])
 			return infinity(negative);
 	}
-	return store_quotient(time, n, (uint32_t) time.timescale, 1, exponent < 0 ? -exponent : 0, scale, negative);
+	// GUESS: whether the result is exact is judged on the exact product.
+	return store_product(time, n, 1, exponent < 0 ? -exponent : 0, negative);
 }
 
 CMTime CMTimeMultiplyByRatio(CMTime time, int32_t multiplier, int32_t divisor)
@@ -525,44 +537,58 @@ CMTime CMTimeMultiplyByRatio(CMTime time, int32_t multiplier, int32_t divisor)
 		return kCMTimeIndefinite;
 
 	bool signs_differ = (multiplier < 0) != (divisor < 0);
+	// Measured: an infinite time times zero is invalid.
 	if (c != kClassNumeric)
-		return infinity((c == kClassNegInf) != signs_differ);
-	if (time.timescale < 0)
-		return kCMTimeInvalid;
+		return multiplier == 0 ? kCMTimeInvalid : infinity((c == kClassNegInf) != signs_differ);
 
-	bool negative = (time.value < 0) != signs_differ;
-	// GUESS: the documentation's sentences about zero are read as: a zero
-	// denominator (timescale or divisor) gives infinity, or an invalid time
-	// when the numerator is zero too.
-	if (time.timescale == 0 || divisor == 0)
+	// Measured: a negative timescale moves its sign to the value.
+	bool negative = ((time.value < 0) != signs_differ) != (time.timescale < 0);
+	// Measured: a zero divisor gives infinity, or an invalid time when the
+	// numerator is zero too; a time with a zero timescale comes back unchanged
+	// (GUESS for a multiplier other than 1).
+	if (divisor == 0)
 		return time.value == 0 || multiplier == 0 ? kCMTimeInvalid : infinity(negative);
+	if (time.timescale == 0)
+		return time;
 
-	big_t n = {{ 1 }};
-	n = big_mul(big_mul(n, magnitude(time.value)), magnitude(multiplier));
-	uint32_t d = (uint32_t) magnitude(divisor);
-	big_t quotient = n;
-	uint32_t common = (uint32_t) gcd64(d, big_div(&quotient, d));
-	big_div(&n, common);
+	// Measured: only the ratio is reduced, and the timescale is multiplied by
+	// what is left of the divisor.
+	uint32_t m = (uint32_t) magnitude(multiplier), d = (uint32_t) magnitude(divisor);
+	uint32_t common = (uint32_t) gcd64(m, d);
+	m /= common;
 	d /= common;
+	big_t n = {{ 1 }};
+	n = big_mul(big_mul(n, magnitude(time.value)), m);
+	uint32_t timescale = (uint32_t) magnitude(time.timescale);
+	// Measured: a zero value keeps its timescale.
+	if (time.value == 0)
+		d = 1;
 
-	// GUESS: the timescale stays when the division is exact, and otherwise
-	// grows by what is left of the divisor, up to the largest one.
-	uint32_t timescale = (uint32_t) time.timescale;
 	uint64_t exact = (uint64_t) timescale * d;
 	if (exact > (uint64_t) kCMTimeMaxTimescale) {
-		// The value and the timescale may still share a factor.
+		// The value may still cancel enough of the new timescale.
+		big_t quotient = n;
+		common = (uint32_t) gcd64(d, big_div(&quotient, d));
+		big_div(&n, common);
+		d /= common;
 		quotient = n;
 		common = (uint32_t) gcd64(timescale, big_div(&quotient, timescale));
 		big_div(&n, common);
 		timescale /= common;
 		exact = (uint64_t) timescale * d;
 	}
-	int32_t scale = exact <= (uint64_t) kCMTimeMaxTimescale ? (int32_t) exact : (int32_t) kCMTimeMaxTimescale;
+	int32_t scale = (int32_t) exact;
+	if (exact > (uint64_t) kCMTimeMaxTimescale) {
+		// Measured with a timescale of a billion: that one is used, with
+		// rounding. GUESS: a coarser timescale becomes a billion too.
+		int64_t given = (int64_t) magnitude(time.timescale);
+		scale = given > 1000000000 ? (int32_t) (given > kCMTimeMaxTimescale ? kCMTimeMaxTimescale : given) : 1000000000;
+	}
 	return store_quotient(time, n, timescale, d, 0, scale, negative);
 }
 
 // A range that a time can be mapped from or to: not empty, and of a positive or
-// infinite duration. GUESS for the invalid and negative ones.
+// infinite duration (measured, as is that others give an invalid time).
 static bool can_map(CMTimeRange range)
 {
 	time_class c = classify(range.duration);
@@ -584,14 +610,15 @@ static CMTime scale_between_ranges(CMTime time, CMTimeRange fromRange, CMTimeRan
 	if (!can_map(fromRange) || !can_map(toRange))
 		return kCMTimeInvalid;
 
-	// Two infinite durations do not scale; GUESS: a single one is invalid.
+	// Two infinite durations do not scale; a single one is invalid (measured).
 	bool from_infinite = classify(fromRange.duration) == kClassPosInf;
 	bool to_infinite = classify(toRange.duration) == kClassPosInf;
 	if (from_infinite || to_infinite)
 		return from_infinite && to_infinite ? time : kCMTimeInvalid;
-	// The end of one range maps to the end of the other, whatever the rounding below.
-	if (CMTimeCompare(time, fromRange.duration) == 0)
-		return toRange.duration;
+	if (classify(time) != kClassNumeric)
+		return time;
+	if (time.timescale <= 0)
+		return kCMTimeInvalid;
 
 	uint64_t n1 = (uint64_t) toRange.duration.value, n2 = (uint64_t) fromRange.duration.timescale;
 	uint64_t d1 = (uint64_t) fromRange.duration.value, d2 = (uint64_t) toRange.duration.timescale;
@@ -599,8 +626,13 @@ static CMTime scale_between_ranges(CMTime time, CMTimeRange fromRange, CMTimeRan
 	cancel(&n1, &d2);
 	cancel(&n2, &d1);
 	cancel(&n2, &d2);
-	if (n1 <= (uint64_t) INT32_MAX / n2 && d1 <= (uint64_t) INT32_MAX / d2)
-		return CMTimeMultiplyByRatio(time, (int32_t) (n1 * n2), (int32_t) (d1 * d2));
+	// Measured: a result that is not exact is rounded to a billion per second, as by
+	// CMTimeMultiplyByFloat64. GUESS: an exact one keeps the timescale of the time.
+	if (n1 <= (uint64_t) INT32_MAX / n2 && d1 <= (uint64_t) INT32_MAX / d2) {
+		big_t n = {{ 1 }};
+		n = big_mul(big_mul(n, magnitude(time.value)), n1 * n2);
+		return store_product(time, n, (uint32_t) (d1 * d2), 0, time.value < 0);
+	}
 	// GUESS: a ratio too large for 32 bit integers is applied in floating point.
 	return CMTimeMultiplyByFloat64(time, ((double) n1 * n2) / ((double) d1 * d2));
 }
