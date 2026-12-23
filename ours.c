@@ -30,6 +30,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifndef PROC_PIDREGIONPATHINFO2
+#define PROC_PIDREGIONPATHINFO2 22
+#endif
+
 typedef struct {
     mach_vm_address_t start, end;
     char name[17];
@@ -122,9 +126,9 @@ static void readImage(mach_vm_address_t address)
             }
             if (name != NULL && pass == 0 && fileOffset == 0 && fileSize != 0)
                 slide = address - start;
-            // __PAGEZERO is at a fixed address
-            if (name != NULL && pass == 1)
-                addSegment(strncmp(name, SEG_PAGEZERO, 16) == 0 ? start : start + slide, size, name);
+            // nothing is mapped at __PAGEZERO, which does not slide
+            if (name != NULL && pass == 1 && strncmp(name, SEG_PAGEZERO, 16) != 0)
+                addSegment(start + slide, size, name);
             offset += command->cmdsize;
         }
     }
@@ -139,6 +143,8 @@ static void readStackPointers(void)
         return;
     for (mach_msg_type_number_t i = 0; i < count; i++) {
         mach_vm_address_t pointer = 0;
+        // Darling knows the registers of a stopped thread only
+        bool suspended = thread_suspend(threads[i]) == KERN_SUCCESS;
 #if defined(__arm64__)
         arm_thread_state64_t state;
         mach_msg_type_number_t size = ARM_THREAD_STATE64_COUNT;
@@ -150,6 +156,8 @@ static void readStackPointers(void)
         if (thread_get_state(threads[i], x86_THREAD_STATE, (thread_state_t)&state, &size) == KERN_SUCCESS)
             pointer = state.tsh.flavor == x86_THREAD_STATE64 ? state.uts.ts64.__rsp : state.uts.ts32.__esp;
 #endif
+        if (suspended)
+            thread_resume(threads[i]);
         if (pointer != 0) {
             stackPointers = grow(stackPointers, stackPointerCount, sizeof(*stackPointers));
             stackPointers[stackPointerCount++] = pointer;
@@ -172,14 +180,29 @@ static const char *typeOf(const Region *region)
     return region->path[0] != '\0' ? "mapped file" : "VM_ALLOCATE";
 }
 
-static bool nextRegion(pid_t pid, mach_vm_address_t address, Region *region)
+// The path of the file that is mapped at this address, or "". The addresses of the calls have to ascend.
+static const char *pathAt(pid_t pid, mach_vm_address_t address)
+{
+    // The kernel answers with the first file mapping that ends above the address, so one answer serves all the
+    // regions up to it.
+    static struct proc_regionwithpathinfo file;
+    static bool asked, none;
+    if (!none && (!asked || address >= file.prp_prinfo.pri_address + file.prp_prinfo.pri_size)) {
+        asked = true;
+        none = proc_pidinfo(pid, PROC_PIDREGIONPATHINFO2, address, &file, sizeof(file)) <= 0;
+    }
+    return none || address < file.prp_prinfo.pri_address ? "" : file.prp_vip.vip_path;
+}
+
+static kern_return_t nextRegion(pid_t pid, mach_vm_address_t address, Region *region)
 {
     vm_region_basic_info_data_64_t basic;
     mach_msg_type_number_t count = VM_REGION_BASIC_INFO_COUNT_64;
     mach_port_t object = MACH_PORT_NULL;
     mach_vm_size_t size = 0;
-    if (mach_vm_region(task, &address, &size, VM_REGION_BASIC_INFO_64, (vm_region_info_t)&basic, &count, &object) != KERN_SUCCESS)
-        return false;
+    kern_return_t result = mach_vm_region(task, &address, &size, VM_REGION_BASIC_INFO_64, (vm_region_info_t)&basic, &count, &object);
+    if (result != KERN_SUCCESS)
+        return result;
 
     memset(region, 0, sizeof(*region));
     region->start = address;
@@ -187,6 +210,7 @@ static bool nextRegion(pid_t pid, mach_vm_address_t address, Region *region)
     region->protection = basic.protection;
     region->maximum = basic.max_protection;
     region->shareMode = basic.shared ? SM_SHARED : SM_PRIVATE;
+    snprintf(region->path, sizeof(region->path), "%s", pathAt(pid, address));
 
     vm_region_top_info_data_t top;
     count = VM_REGION_TOP_INFO_COUNT;
@@ -195,13 +219,12 @@ static bool nextRegion(pid_t pid, mach_vm_address_t address, Region *region)
     if (mach_vm_region(task, &topAddress, &size, VM_REGION_TOP_INFO, (vm_region_info_t)&top, &count, &object) == KERN_SUCCESS
         && topAddress == address) {
         region->resident = (uint64_t)(top.private_pages_resident + top.shared_pages_resident) * vm_page_size;
-        region->dirty = (uint64_t)top.private_pages_resident * vm_page_size;
+        // pages of a file that only this process has mapped count as private, although they are clean
+        if (region->path[0] == '\0' || (region->protection & VM_PROT_WRITE))
+            region->dirty = (uint64_t)top.private_pages_resident * vm_page_size;
         region->shareMode = top.share_mode;
     }
-
-    int length = proc_regionfilename(pid, address, region->path, sizeof(region->path) - 1);
-    region->path[length > 0 ? length : 0] = '\0';
-    return true;
+    return KERN_SUCCESS;
 }
 
 static const char *shareModeName(unsigned char mode)
@@ -218,7 +241,7 @@ static const char *shareModeName(unsigned char mode)
     }
 }
 
-// a number of at most five characters, such as 4K, 9984K or 12.5M
+// such as 4K, 9984K or 12.5M
 static const char *sizeText(uint64_t bytes, char text[16])
 {
     double value = bytes / 1024.0;
@@ -227,7 +250,7 @@ static const char *sizeText(uint64_t bytes, char text[16])
         value /= 1024;
         unit++;
     }
-    snprintf(text, 16, *unit == 'K' || value >= 100 ? "%.0f%c" : "%.1f%c", value, *unit);
+    snprintf(text, 16, *unit == 'K' ? "%.0f%c" : "%.1f%c", value, *unit);
     return text;
 }
 
@@ -327,11 +350,18 @@ int main(int argc, char **argv)
     mach_vm_address_t address = 0;
     for (;;) {
         regions = grow(regions, count, sizeof(*regions));
-        if (!nextRegion(pid, address, &regions[count]))
+        result = nextRegion(pid, address, &regions[count]);
+        if (result != KERN_SUCCESS)
             break;
-        if (regions[count].path[0] != '\0' && (regions[count].protection & VM_PROT_READ))
+        // a loaded image, not one that is mapped to be read
+        if (regions[count].path[0] != '\0' && (regions[count].protection & VM_PROT_EXECUTE))
             readImage(regions[count].start);
         address = regions[count++].end;
+    }
+    // the end of the address space
+    if (result != KERN_INVALID_ADDRESS) {
+        fprintf(stderr, "vmmap: cannot read the regions of process %d (%s): %s\n", pid, name, mach_error_string(result));
+        return 1;
     }
     readStackPointers();
     for (size_t i = 0; i < count; i++)

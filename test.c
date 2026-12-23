@@ -2,7 +2,7 @@
  * Copyright (C) 2026 Lubos Dolezel
  *
  * vmmap lists the regions of another process: their protection, sharing, file and size.
- * On macOS it has to run as root.
+ * On macOS it has to run as root. An argument names another vmmap than /usr/bin/vmmap.
  */
 #include <fcntl.h>
 #include <limits.h>
@@ -54,8 +54,9 @@ static const char *lineOf(const char *output, const void *address)
     return "";
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
+    const char *tool = argc > 1 ? argv[1] : "/usr/bin/vmmap";
     char path[] = "/tmp/vmmap-test.XXXXXX", real[PATH_MAX];
     int fd = mkstemp(path);
     size_t page = getpagesize(), size = 16 * page;
@@ -66,6 +67,11 @@ int main(void)
     char *plain = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_ANON | MAP_PRIVATE, -1, 0);
     char *shared = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_ANON | MAP_SHARED, -1, 0);
     char *file = mmap(NULL, size, PROT_READ, MAP_PRIVATE, fd, 0);
+    if (plain == MAP_FAILED || shared == MAP_FAILED || file == MAP_FAILED) {
+        perror("mmap");
+        unlink(path);
+        return 1;
+    }
     // inaccessible on both sides, so that the region is not joined with another
     mprotect(plain, page, PROT_NONE);
     mprotect(plain + size - page, page, PROT_NONE);
@@ -79,9 +85,15 @@ int main(void)
             pause();
     }
 
-    char command[200];
+    if (child < 0) {
+        perror("fork");
+        unlink(path);
+        return 1;
+    }
+
+    char command[PATH_MAX + 100];
     int status;
-    snprintf(command, sizeof(command), "/usr/bin/vmmap -interleaved %d -wide 2>&1", child);
+    snprintf(command, sizeof(command), "%s -interleaved %d -wide 2>&1", tool, child);
     const char *output = run(command, &status);
     check(status == 0, "exit code");
     if (status != 0)
@@ -89,8 +101,9 @@ int main(void)
 
     const char *line = lineOf(output, plain + page);
     check(strstr(line, "rw-/") != NULL, "a private region is readable and writable");
+    check(*line != '\0' && strstr(line, "mapped file") == NULL && strchr(line, '/') == strrchr(line, '/'), "it has no file");
     char vsize[32];
-    snprintf(vsize, sizeof(vsize), "[%6zuK", 14 * page / 1024);
+    snprintf(vsize, sizeof(vsize), "%5zuK", 14 * page / 1024);
     check(strstr(line, vsize) != NULL, "its size");
     printf("  %s\n", line);
     line = lineOf(output, plain);
@@ -109,7 +122,7 @@ int main(void)
     check(strstr(line, "Stack") == line, "the stack");
     printf("  %s\n", line);
 
-    snprintf(command, sizeof(command), "/usr/bin/vmmap %d 2>&1", child);
+    snprintf(command, sizeof(command), "%s %d 2>&1", tool, child);
     output = run(command, &status);
     const char *readOnly = strstr(output, "==== Non-writable regions"), *writable = strstr(output, "==== Writable regions");
     check(readOnly && writable && readOnly < writable, "two lists without -interleaved");
@@ -117,8 +130,9 @@ int main(void)
 
     kill(child, SIGKILL);
     waitpid(child, NULL, 0);
-    run("/usr/bin/vmmap 99999999 2>&1", &status);
-    check(status != 0 && status != 127, "a process that does not exist");
+    snprintf(command, sizeof(command), "%s 99999999 2>&1", tool);
+    run(command, &status);
+    check(status > 0 && status != 127, "a process that does not exist");
     unlink(path);
     return failures != 0;
 }

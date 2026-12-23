@@ -19,5 +19,5 @@ echo "== textutil"; printf 'x\n' > a.txt; textutil -convert txt -bogus -stdout a
 echo "== ours"; clang -w ours.c -o ours && sudo ./ours -interleaved $p -wide | head -60 | cut -c1-200; sudo vmmap -interleaved $p -wide > a; sudo ./ours -interleaved $p -wide > b
 echo "== regions of the program, Apple then ours"; for f in a b; do grep -E "$(tr ' ' '\n' < addr | grep 0x | sed 's/^0x//; s/....$//' | sort -u | paste -sd'|' -)" $f | cut -c1-200; echo --; done
 echo "== test"; clang -w test.c -o t1 && sudo ./t1; echo "RESULT test with Apple's vmmap: exit $?"
-sed 's#/usr/bin/vmmap#./ours#g' test.c > t2.c; clang -w t2.c -o t2 && sudo ./t2; echo "RESULT test with ours: exit $?"
+sudo ./t1 ./ours; echo "RESULT test with ours: exit $?"
 kill $p; exit 0
