@@ -608,3 +608,129 @@ STUBGEN_CLASS_IMPL(ADPearlColorInFieldCalibrationPipelineParameters)
 STUBGEN_CLASS_IMPL(ADPearlColorInFieldCalibrationResult)
 @interface ADPearlColorInFieldCalibrationTelemetryData : NSObject {
 }
+@end
+STUBGEN_CLASS_IMPL(ADPearlColorInFieldCalibrationTelemetryData)
+@interface ADPearlColorInfieldCalibrationFlow : ADFlow {
+}
+@end
+STUBGEN_CLASS_IMPL(ADPearlColorInfieldCalibrationFlow)
+@interface ADRansacLine1DSolver : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADRansacLine1DSolver)
+@interface ADRansacLine2DSolver : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADRansacLine2DSolver)
+@interface ADRansacLineResult : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADRansacLineResult)
+@interface ADSignpostUtils : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADSignpostUtils)
+@interface ADStereoExecutor : ADExecutor {
+}
+@end
+STUBGEN_CLASS_IMPL(ADStereoExecutor)
+@interface ADStereoExecutorParameters : ADExecutorParameters {
+}
+@end
+STUBGEN_CLASS_IMPL(ADStereoExecutorParameters)
+@interface ADStereoPipeline : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADStereoPipeline)
+@interface ADStereoPipelineParameters : ADPipelineParameters {
+}
+@end
+STUBGEN_CLASS_IMPL(ADStereoPipelineParameters)
+@interface ADStereoV2Executor : ADExecutor {
+}
+@end
+STUBGEN_CLASS_IMPL(ADStereoV2Executor)
+@interface ADStereoV2ExecutorParameters : ADExecutorParameters {
+}
+@end
+STUBGEN_CLASS_IMPL(ADStereoV2ExecutorParameters)
+@interface ADStereoV2Pipeline : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADStereoV2Pipeline)
+@interface ADStereoV2PipelineParameters : ADPipelineParameters {
+}
+@end
+STUBGEN_CLASS_IMPL(ADStereoV2PipelineParameters)
+@interface ADTimeProfiler : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADTimeProfiler)
+@interface ADUserNotifier : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADUserNotifier)
+@interface ADUtils : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADUtils)
+@interface ADVisualDepthBuffer : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADVisualDepthBuffer)
+@interface ADVisualDepthExecutor : ADExecutor {
+}
+@end
+STUBGEN_CLASS_IMPL(ADVisualDepthExecutor)
+@interface ADVisualDepthExecutorParameters : ADExecutorParameters {
+}
+@end
+STUBGEN_CLASS_IMPL(ADVisualDepthExecutorParameters)
+@interface ADVisualDepthGeometry : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADVisualDepthGeometry)
+@interface ADVisualDepthKeyframeInput : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADVisualDepthKeyframeInput)
+@interface ADVisualDepthMeshChunk : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADVisualDepthMeshChunk)
+@interface ADVisualDepthMeshInput : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADVisualDepthMeshInput)
+@interface ADVisualDepthMetalDescriptor : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADVisualDepthMetalDescriptor)
+@interface ADVisualDepthOutput : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADVisualDepthOutput)
+@interface ADVisualDepthPipeline : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADVisualDepthPipeline)
+@interface ADVisualDepthPipelineParameters : ADPipelineParameters {
+}
+@end
+STUBGEN_CLASS_IMPL(ADVisualDepthPipelineParameters)
+@interface ADVisualLoggerHandler : ADLogManagerHandler {
+}
+@end
+STUBGEN_CLASS_IMPL(ADVisualLoggerHandler)
+@interface ADWorldToImageProjection : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADWorldToImageProjection)
+@interface AggregatedDataWrapper : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(AggregatedDataWrapper)
+@interface CVPixelBufferARCWrapper : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(CVPixelBufferARCWrapper)
