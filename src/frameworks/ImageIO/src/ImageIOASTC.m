@@ -156,9 +156,22 @@ static const uint8_t kMagic[4] = { 0x13, 0xAB, 0xA1, 0x5C };
 }
 
 - (void) parseIfNeeded {
-    if (!_decoded) {
-        _decoded = YES;
-        _image = [self newImage];
+    @synchronized (self) {
+        if (!_decoded) {
+            _decoded = YES;
+            _image = [self newImage];
+        }
+    }
+}
+
+// The next use decodes the file data again.
+- (void) removeCacheAtIndex: (NSUInteger) index {
+    if (index != 0)
+        return;
+    @synchronized (self) {
+        [_image release];
+        _image = nil;
+        _decoded = NO;
     }
 }
 
@@ -187,10 +200,13 @@ static const uint8_t kMagic[4] = { 0x13, 0xAB, 0xA1, 0x5C };
 - (O2Image *) createImageAtIndex: (NSUInteger) index
                          options: (CFDictionaryRef) options
 {
-    [self parseIfNeeded];
     if (index != 0)
         return nil;
-    return [_image retain];
+    // one lock, so that another thread cannot drop the image before it is retained
+    @synchronized (self) {
+        [self parseIfNeeded];
+        return [_image retain];
+    }
 }
 
 @end
