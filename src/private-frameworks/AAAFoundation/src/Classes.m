@@ -69,7 +69,7 @@ STUBGEN_CLASS_IMPL(AAFFuture)
 }
 @end
 STUBGEN_CLASS_IMPL(AAFImage)
-@interface AAFJsonSerializer : NSObject {
+@interface AAFJsonSerializer : AAFDefaultSerializer {
 }
 @end
 STUBGEN_CLASS_IMPL(AAFJsonSerializer)
@@ -89,7 +89,7 @@ STUBGEN_CLASS_IMPL(AAFKeychainItemDescriptor)
 }
 @end
 STUBGEN_CLASS_IMPL(AAFKeychainManager)
-@interface AAFPlistSerializer : NSObject {
+@interface AAFPlistSerializer : AAFDefaultSerializer {
 }
 @end
 STUBGEN_CLASS_IMPL(AAFPlistSerializer)

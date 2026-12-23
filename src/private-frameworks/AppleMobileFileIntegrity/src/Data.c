@@ -5,6 +5,21 @@
 #include <CoreFoundation/CoreFoundation.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
+void *stub_p0000 __asm__("_AMFIShowOverridePath") = NULL;
+void *stub_p0001 __asm__("_allowedInChroot") = NULL;
+void *stub_p0002 __asm__("_appSandboxEntitlements") = NULL;
+void *stub_p0003 __asm__("_developerModeEntitlements") = NULL;
+void *stub_p0004 __asm__("_entitlementsThatForceHardening") = NULL;
+void *stub_p0005 __asm__("_hardenedRuntimeEntitlements") = NULL;
+void *stub_p0006 __asm__("_hardenedRuntimeJITEntitlement") = NULL;
+void *stub_p0007 __asm__("_iCloudForceHardeningEntitlements") = NULL;
+void *stub_p0008 __asm__("_restrictionExemptEntitlements") = NULL;
+void *stub_p0009 __asm__("_softRestrictedEntitlements") = NULL;
+void *stub_p0010 __asm__("_systemExtensionEntitlements") = NULL;
+void *stub_p0011 __asm__("_systemExtensionEntitlementsThatAllowJit") = NULL;
+void *stub_p0012 __asm__("_tccForceHardeningEntitlements") = NULL;
+void *stub_p0013 __asm__("_unrestrictedEntitlements") = NULL;
+void *stub_p0014 __asm__("_unrestrictedWhenSIPisOff") = NULL;
 const CFStringRef stub_s0000 __asm__("_kAMFILockdownErrHasPasscode") = CFSTR("kAMFILockdownErrHasPasscode");
 const CFStringRef stub_s0001 __asm__("_kAMFILockdownErrKey") = CFSTR("kAMFILockdownErrKey");
 const CFStringRef stub_s0002 __asm__("_kAMFILockdownErrNotADict") = CFSTR("kAMFILockdownErrNotADict");

@@ -5,6 +5,17 @@
 #include <CoreFoundation/CoreFoundation.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
+void *stub_p0000 __asm__("_AIDAAccountPropertyAltDSID") = NULL;
+void *stub_p0001 __asm__("_AIDAAccountPropertyDSID") = NULL;
+void *stub_p0002 __asm__("_AIDAServiceTypeCloud") = NULL;
+void *stub_p0003 __asm__("_AIDAServiceTypeFaceTime") = NULL;
+void *stub_p0004 __asm__("_AIDAServiceTypeGameCenter") = NULL;
+void *stub_p0005 __asm__("_AIDAServiceTypeMessages") = NULL;
+void *stub_p0006 __asm__("_AIDAServiceTypeStore") = NULL;
+void *stub_p0007 __asm__("_AppleIDAuthenticationAppleIDSettingsTokenIdentifier") = NULL;
+void *stub_p0008 __asm__("_AppleIDAuthenticationPBTokenIdentifier") = NULL;
+void *stub_p0009 __asm__("_AppleIDAuthenticationiCloudFamilySettingsTokenIdentifier") = NULL;
+void *stub_p0010 __asm__("_AppleIDAuthenticationiCloudSettingsTokenIdentifier") = NULL;
 const CFStringRef stub_s0000 __asm__("_AIDACoderErrorKey") = CFSTR("AIDACoderErrorKey");
 const CFStringRef stub_s0001 __asm__("_AIDACoderSuccessKey") = CFSTR("AIDACoderSuccessKey");
 const CFStringRef stub_s0002 __asm__("_AIDACoderTypeKey") = CFSTR("AIDACoderTypeKey");

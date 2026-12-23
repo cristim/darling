@@ -4,5 +4,3 @@
 #include <darling-stubs.h>
 
 DARLING_STUB_FUNCTION(stub_f0000, "_AFBIsValidUTF8", "")
-DARLING_STUB_FUNCTION(stub_f0001, "_AFBMisuseException", "")
-DARLING_STUB_FUNCTION(stub_f0002, "_AFBUnicodeDecodeException", "")

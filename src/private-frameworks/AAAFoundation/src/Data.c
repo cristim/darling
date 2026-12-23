@@ -5,6 +5,44 @@
 #include <CoreFoundation/CoreFoundation.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
+void *stub_p0000 __asm__("_AAFDeviceInfoLocalSecretTypeNone") = NULL;
+void *stub_p0001 __asm__("_AAFDeviceInfoLocalSecretTypePasscode") = NULL;
+void *stub_p0002 __asm__("_AAFDeviceInfoLocalSecretTypePassword") = NULL;
+void *stub_p0003 __asm__("_AAFDeviceInfoLocalSecretTypeUnknown") = NULL;
+void *stub_p0004 __asm__("_AAFNumberofUnderlyingError") = NULL;
+void *stub_p0005 __asm__("_AAFRTCSessionInfoBatchEvent") = NULL;
+void *stub_p0006 __asm__("_AAFRTCSessionInfoClientVersion") = NULL;
+void *stub_p0007 __asm__("_AAFRTCSessionInfoSessionID") = NULL;
+void *stub_p0008 __asm__("_AAFRTCUserInfoServiceName") = NULL;
+void *stub_p0009 __asm__("_AFUtilitiesAppleIDBundleID") = NULL;
+void *stub_p0010 __asm__("_AFUtilitiesBatteryBundleID") = NULL;
+void *stub_p0011 __asm__("_AFUtilitiesFamilySharingBundleID") = NULL;
+void *stub_p0012 __asm__("_AFUtilitiesInternetAccountsBundleID") = NULL;
+void *stub_p0013 __asm__("_AFUtilitiesMailAppBundleIdentifier") = NULL;
+void *stub_p0014 __asm__("_AFUtilitiesNetworkBundleID") = NULL;
+void *stub_p0015 __asm__("_AFUtilitiesPhotosAppBundleIdentifier") = NULL;
+void *stub_p0016 __asm__("_AFUtilitiesScreenTimeBundleID") = NULL;
+void *stub_p0017 __asm__("_AFUtilitiesSecurityBundleID") = NULL;
+void *stub_p0018 __asm__("_AFUtilitiesSharingBundleID") = NULL;
+void *stub_p0019 __asm__("_AFUtilitiesSoftwareUpdateBundleIdentifier") = NULL;
+void *stub_p0020 __asm__("_AFUtilitiesStoreAppBundleIdentifier") = NULL;
+void *stub_p0021 __asm__("_AFUtilitiesSystemSettingsPath") = NULL;
+void *stub_p0022 __asm__("_AFUtilitiesUsersAndGroupsBundleID") = NULL;
+void *stub_p0023 __asm__("__AFTTRAutoDiagnosticsFullLogArchive") = NULL;
+void *stub_p0024 __asm__("__AFTTRAutoDiagnosticsKey") = NULL;
+void *stub_p0025 __asm__("__AFTTRAutoDiagnosticsPhone") = NULL;
+void *stub_p0026 __asm__("__AFTTRClassificationKey") = NULL;
+void *stub_p0027 __asm__("__AFTTRClassificationSeriousBug") = NULL;
+void *stub_p0028 __asm__("__AFTTRComponentIDKey") = NULL;
+void *stub_p0029 __asm__("__AFTTRComponentNameKey") = NULL;
+void *stub_p0030 __asm__("__AFTTRComponentVersionKey") = NULL;
+void *stub_p0031 __asm__("__AFTTRDescriptionKey") = NULL;
+void *stub_p0032 __asm__("__AFTTRHost") = NULL;
+void *stub_p0033 __asm__("__AFTTRKeywordsKey") = NULL;
+void *stub_p0034 __asm__("__AFTTRReproducibilityDidntTry") = NULL;
+void *stub_p0035 __asm__("__AFTTRReproducibilityKey") = NULL;
+void *stub_p0036 __asm__("__AFTTRScheme") = NULL;
+void *stub_p0037 __asm__("__AFTTRTitleKey") = NULL;
 const CFStringRef stub_s0000 __asm__("_AAFSerializationErrorDomain") = CFSTR("AAFSerializationErrorDomain");
 const CFStringRef stub_s0001 __asm__("_AAFTTRErrorDomain") = CFSTR("AAFTTRErrorDomain");
 const CFStringRef stub_s0002 __asm__("_kAAFClearFollowupEvent") = CFSTR("kAAFClearFollowupEvent");
