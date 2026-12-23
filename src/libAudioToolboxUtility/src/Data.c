@@ -4,11 +4,12 @@
 #include <stddef.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
-void *stub_p0000 __asm__("_gBogusAuditToken") = NULL;
-void *stub_p0001 __asm__("_gCAVectorUnitType") = NULL;
-void *stub_p0002 __asm__("_sReadCounter_BSD") = NULL;
+void *stub_p0000 __asm__("_gCAVectorUnitType") = NULL;
+void *stub_p0001 __asm__("_sReadCounter_BSD") = NULL;
 // C++ vtables, typeinfo, guard variables and static data: 64 zero bytes. A call through the first 6 virtual slots
 // jumps to address 0 (later ones read past it), and RTTI that walks a zeroed typeinfo reads null pointers.
+// C tables, sizes and certificates: 64 zero bytes, so a size reads as 0. A client that expects a fixed length may
+// read past the end.
 unsigned char stub_z0000[64] __asm__("__ZN12CAXException15sWarningHandlerE") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0001[64] __asm__("__ZN15OpaqueObjectMgr9sInstanceE") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0002[64] __asm__("__ZN16BaseOpaqueObject9sBaseRTTIE") __attribute__((aligned(16))) = {0};
@@ -44,3 +45,4 @@ unsigned char stub_z0031[64] __asm__("__ZTVN19SharableMemoryBlock14XPCServerToke
 unsigned char stub_z0032[64] __asm__("__ZTVN4swix10connectionE") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0033[64] __asm__("__ZTVN4swix12ipc_endpointE") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0034[64] __asm__("__ZTVN4swix13ipc_interfaceE") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0035[64] __asm__("_gBogusAuditToken") __attribute__((aligned(16))) = {0};
