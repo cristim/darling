@@ -18,6 +18,7 @@
 */
 
 #include <CoreMedia/CMTime.h>
+#include <CoreMedia/CMTimeRange.h>
 #include <CoreFoundation/CoreFoundation.h>
 #include <math.h>
 #include <stdbool.h>
@@ -397,6 +398,226 @@ CMTime CMTimeMultiply(CMTime time, int32_t multiplier)
 		return time;
 	}
 	return infinity((time.value < 0) != (multiplier < 0));
+}
+
+// A 160 bit unsigned number, least significant word first: enough for a 64 bit
+// value times a 53 bit mantissa times a timescale.
+typedef struct {
+	uint32_t w[5];
+} big_t;
+
+static big_t big_mul(big_t a, uint64_t b)
+{
+	uint32_t half[2] = { (uint32_t) b, (uint32_t) (b >> 32) };
+	big_t r = {{ 0 }};
+	for (int j = 0; j < 2; j++) {
+		uint64_t carry = 0;
+		for (int i = 0; i + j < 5; i++) {
+			uint64_t cur = (uint64_t) a.w[i] * half[j] + r.w[i + j] + carry;
+			r.w[i + j] = (uint32_t) cur;
+			carry = cur >> 32;
+		}
+	}
+	return r;
+}
+
+// Divides *n by d (d != 0) in place and returns the remainder.
+static uint32_t big_div(big_t* n, uint32_t d)
+{
+	uint64_t r = 0;
+	for (int i = 4; i >= 0; i--) {
+		uint64_t cur = (r << 32) | n->w[i];
+		n->w[i] = (uint32_t) (cur / d);
+		r = cur % d;
+	}
+	return (uint32_t) r;
+}
+
+// Computes n / (d1 * d2 * 2^shift), rounded half away from zero and negated if
+// asked, into *out. Returns false if the result does not fit in an int64.
+static bool big_round(big_t n, uint32_t d1, uint32_t d2, int shift, bool negative, int64_t* out, bool* inexact)
+{
+	uint32_t r1 = big_div(&n, d1);
+	uint64_t rem = (uint64_t) big_div(&n, d2) * d1 + r1;
+	bool bump = rem * 2 >= (uint64_t) d1 * d2;
+	*inexact = rem != 0;
+	for (int i = 0; i < shift; i++) {
+		// The last bit shifted out says whether half or more was cut off.
+		bump = big_div(&n, 2) != 0;
+		*inexact |= bump;
+	}
+	if (n.w[2] || n.w[3] || n.w[4])
+		return false;
+	uint64_t m = ((uint64_t) n.w[1] << 32) | n.w[0];
+	uint64_t limit = negative ? 0x8000000000000000ull : 0x7fffffffffffffffull;
+	if (m > limit || (bump && m == limit))
+		return false;
+	m += bump;
+	*out = (int64_t) (negative ? 0 - m : m);
+	return true;
+}
+
+// Stores n * scale / (d1 * d2 * 2^shift) in time, halving the timescale until
+// the value fits; the result is infinite if it does not fit with a timescale of 1.
+static CMTime store_quotient(CMTime time, big_t n, uint32_t d1, uint32_t d2, int shift, int32_t scale, bool negative)
+{
+	for (; scale >= 1; scale /= 2) {
+		int64_t v;
+		bool inexact;
+		if (!big_round(big_mul(n, (uint64_t) scale), d1, d2, shift, negative, &v, &inexact))
+			continue;
+		time.value = v;
+		time.timescale = scale;
+		if (inexact)
+			time.flags |= kCMTimeFlags_HasBeenRounded;
+		return time;
+	}
+	return infinity(negative);
+}
+
+CMTime CMTimeMultiplyByFloat64(CMTime time, Float64 multiplier)
+{
+	time_class c = classify(time);
+	if (c == kClassInvalid)
+		return kCMTimeInvalid;
+	if (c == kClassIndefinite)
+		return kCMTimeIndefinite;
+	// GUESS: a NaN multiplier gives an invalid time.
+	if (isnan(multiplier))
+		return kCMTimeInvalid;
+	// As in CMTimeMultiply, a zero multiplier counts as positive.
+	if (c != kClassNumeric)
+		return infinity((c == kClassNegInf) != (multiplier < 0));
+	if (time.timescale <= 0)
+		return kCMTimeInvalid;
+
+	bool negative = (time.value < 0) != (multiplier < 0);
+	// GUESS: an infinite multiplier gives an infinite time, or an invalid one
+	// for a zero time.
+	if (isinf(multiplier))
+		return time.value == 0 ? kCMTimeInvalid : infinity(negative);
+
+	int32_t scale = time.timescale;
+	while (scale < 65536)
+		scale *= 2;
+
+	// |multiplier| is mantissa * 2^exponent, so the product is exact.
+	int exponent;
+	uint64_t mantissa = (uint64_t) ldexp(frexp(fabs(multiplier), &exponent), 53);
+	exponent -= 53;
+	big_t n = {{ 1 }};
+	n = big_mul(big_mul(n, magnitude(time.value)), mantissa);
+	for (int i = 0; i < exponent; i++) {
+		n = big_mul(n, 2);
+		// Beyond 96 bits no timescale can hold the quotient.
+		if (n.w[3] || n.w[4])
+			return infinity(negative);
+	}
+	return store_quotient(time, n, (uint32_t) time.timescale, 1, exponent < 0 ? -exponent : 0, scale, negative);
+}
+
+CMTime CMTimeMultiplyByRatio(CMTime time, int32_t multiplier, int32_t divisor)
+{
+	time_class c = classify(time);
+	if (c == kClassInvalid)
+		return kCMTimeInvalid;
+	if (c == kClassIndefinite)
+		return kCMTimeIndefinite;
+
+	bool signs_differ = (multiplier < 0) != (divisor < 0);
+	if (c != kClassNumeric)
+		return infinity((c == kClassNegInf) != signs_differ);
+	if (time.timescale < 0)
+		return kCMTimeInvalid;
+
+	bool negative = (time.value < 0) != signs_differ;
+	// GUESS: the documentation's sentences about zero are read as: a zero
+	// denominator (timescale or divisor) gives infinity, or an invalid time
+	// when the numerator is zero too.
+	if (time.timescale == 0 || divisor == 0)
+		return time.value == 0 || multiplier == 0 ? kCMTimeInvalid : infinity(negative);
+
+	big_t n = {{ 1 }};
+	n = big_mul(big_mul(n, magnitude(time.value)), magnitude(multiplier));
+	uint32_t d = (uint32_t) magnitude(divisor);
+	big_t quotient = n;
+	uint32_t common = (uint32_t) gcd64(d, big_div(&quotient, d));
+	big_div(&n, common);
+	d /= common;
+
+	// GUESS: the timescale stays when the division is exact, and otherwise
+	// grows by what is left of the divisor, up to the largest one.
+	uint32_t timescale = (uint32_t) time.timescale;
+	uint64_t exact = (uint64_t) timescale * d;
+	if (exact > (uint64_t) kCMTimeMaxTimescale) {
+		// The value and the timescale may still share a factor.
+		quotient = n;
+		common = (uint32_t) gcd64(timescale, big_div(&quotient, timescale));
+		big_div(&n, common);
+		timescale /= common;
+		exact = (uint64_t) timescale * d;
+	}
+	int32_t scale = exact <= (uint64_t) kCMTimeMaxTimescale ? (int32_t) exact : (int32_t) kCMTimeMaxTimescale;
+	return store_quotient(time, n, timescale, d, 0, scale, negative);
+}
+
+// A range that a time can be mapped from or to: not empty, and of a positive or
+// infinite duration. GUESS for the invalid and negative ones.
+static bool can_map(CMTimeRange range)
+{
+	time_class c = classify(range.duration);
+	if (!(range.start.flags & kCMTimeFlags_Valid))
+		return false;
+	return c == kClassPosInf || (c == kClassNumeric && range.duration.value > 0 && range.duration.timescale > 0);
+}
+
+static void cancel(uint64_t* numerator, uint64_t* denominator)
+{
+	uint64_t g = gcd64(*numerator, *denominator);
+	*numerator /= g;
+	*denominator /= g;
+}
+
+// time * toRange.duration / fromRange.duration.
+static CMTime scale_between_ranges(CMTime time, CMTimeRange fromRange, CMTimeRange toRange)
+{
+	if (!can_map(fromRange) || !can_map(toRange))
+		return kCMTimeInvalid;
+
+	// Two infinite durations do not scale; GUESS: a single one is invalid.
+	bool from_infinite = classify(fromRange.duration) == kClassPosInf;
+	bool to_infinite = classify(toRange.duration) == kClassPosInf;
+	if (from_infinite || to_infinite)
+		return from_infinite && to_infinite ? time : kCMTimeInvalid;
+	// The end of one range maps to the end of the other, whatever the rounding below.
+	if (CMTimeCompare(time, fromRange.duration) == 0)
+		return toRange.duration;
+
+	uint64_t n1 = (uint64_t) toRange.duration.value, n2 = (uint64_t) fromRange.duration.timescale;
+	uint64_t d1 = (uint64_t) fromRange.duration.value, d2 = (uint64_t) toRange.duration.timescale;
+	cancel(&n1, &d1);
+	cancel(&n1, &d2);
+	cancel(&n2, &d1);
+	cancel(&n2, &d2);
+	if (n1 <= (uint64_t) INT32_MAX / n2 && d1 <= (uint64_t) INT32_MAX / d2)
+		return CMTimeMultiplyByRatio(time, (int32_t) (n1 * n2), (int32_t) (d1 * d2));
+	// GUESS: a ratio too large for 32 bit integers is applied in floating point.
+	return CMTimeMultiplyByFloat64(time, ((double) n1 * n2) / ((double) d1 * d2));
+}
+
+CMTime CMTimeMapTimeFromRangeToRange(CMTime t, CMTimeRange fromRange, CMTimeRange toRange)
+{
+	if (classify(t) == kClassInvalid || t.epoch != fromRange.start.epoch)
+		return kCMTimeInvalid;
+	CMTime offset = CMTimeSubtract(t, fromRange.start);
+	return CMTimeAdd(scale_between_ranges(offset, fromRange, toRange), toRange.start);
+}
+
+CMTime CMTimeMapDurationFromRangeToRange(CMTime dur, CMTimeRange fromRange, CMTimeRange toRange)
+{
+	if (classify(dur) == kClassInvalid || dur.epoch != 0)
+		return kCMTimeInvalid;
+	return scale_between_ranges(dur, fromRange, toRange);
 }
 
 // Orders times: negative infinity, numeric times (by epoch, then by value),

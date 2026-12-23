@@ -57,6 +57,10 @@ Boolean CMTimeRangeContainsTimeRange(CMTimeRange range, CMTimeRange otherRange) 
 
 CMTime CMTimeClampToRange(CMTime time, CMTimeRange range) CM_SWIFT_NAME(CMTimeClampToRange(_:range:));
 
+// Invalid for an empty range.
+CMTime CMTimeMapTimeFromRangeToRange(CMTime t, CMTimeRange fromRange, CMTimeRange toRange) CM_SWIFT_NAME(CMTimeMapTimeFromRangeToRange(_:fromRange:toRange:));
+CMTime CMTimeMapDurationFromRangeToRange(CMTime dur, CMTimeRange fromRange, CMTimeRange toRange) CM_SWIFT_NAME(CMTimeMapDurationFromRangeToRange(_:fromRange:toRange:));
+
 #ifdef __cplusplus
 }
 #endif
