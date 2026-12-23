@@ -1289,16 +1289,6 @@ void* CMTimeMakeFromCVBufferTimeDictionary(void) {
     return NULL;
 }
 
-void* CMTimeMapDurationFromRangeToRange(void) {
-    if (verbose) puts("STUB: CMTimeMapDurationFromRangeToRange called");
-    return NULL;
-}
-
-void* CMTimeMapTimeFromRangeToRange(void) {
-    if (verbose) puts("STUB: CMTimeMapTimeFromRangeToRange called");
-    return NULL;
-}
-
 void* CMTimeMappingCopyAsDictionary(void) {
     if (verbose) puts("STUB: CMTimeMappingCopyAsDictionary called");
     return NULL;
@@ -1316,16 +1306,6 @@ void* CMTimeMappingMakeFromDictionary(void) {
 
 void* CMTimeMappingShow(void) {
     if (verbose) puts("STUB: CMTimeMappingShow called");
-    return NULL;
-}
-
-void* CMTimeMultiplyByFloat64(void) {
-    if (verbose) puts("STUB: CMTimeMultiplyByFloat64 called");
-    return NULL;
-}
-
-void* CMTimeMultiplyByRatio(void) {
-    if (verbose) puts("STUB: CMTimeMultiplyByRatio called");
     return NULL;
 }
 

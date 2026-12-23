@@ -93,6 +93,8 @@ CMTime CMTimeAdd(CMTime addend1, CMTime addend2) CM_SWIFT_NAME(CMTimeAdd(_:_:));
 CMTime CMTimeSubtract(CMTime minuend, CMTime subtrahend) CM_SWIFT_NAME(CMTimeSubtract(_:_:));
 CMTime CMTimeMultiply(CMTime time, int32_t multiplier) CM_SWIFT_NAME(CMTimeMultiply(_:multiplier:));
 CMTime CMTimeConvertScale(CMTime time, int32_t newTimescale, CMTimeRoundingMethod method) CM_SWIFT_NAME(CMTimeConvertScale(_:timescale:method:));
+CMTime CMTimeMultiplyByFloat64(CMTime time, Float64 multiplier) CM_SWIFT_NAME(CMTimeMultiplyByFloat64(_:multiplier:));
+CMTime CMTimeMultiplyByRatio(CMTime time, int32_t multiplier, int32_t divisor) CM_SWIFT_NAME(CMTimeMultiplyByRatio(_:multiplier:divisor:));
 
 // NULL when the dictionary cannot be allocated. CMTimeMakeFromDictionary gives kCMTimeInvalid for a dictionary
 // that is not one, or that lacks a field.
