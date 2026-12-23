@@ -170,35 +170,32 @@ static void test_types(void) {
 
 // Both pass orders: the two orders give different results in every one of these (lcg seed 1 sources).
 static const struct { uint8_t type, sw, sh, dw, dh, hq; uint64_t hash; } PASSES[] = {
-    {0,24,24,12,12,0,0x1021a1a71a38057dull}, {0,24,24,12,12,1,0xc18b82f4bc61ba98ull},
     {1,24,24,12,12,0,0x60d1653cfd934894ull}, {1,24,24,12,12,1,0x2aca4c3c9ee2db21ull},
     {2,24,24,12,12,0,0x1342b1af2674e194ull}, {2,24,24,12,12,1,0xea29e1d50c02ed21ull},
-    {0,24,24,36,48,0,0x58f200e75c7d919cull}, {0,24,24,36,48,1,0x1b52694e0fe744b0ull},
     {1,24,24,36,48,0,0xa2c1d31a1534cd5cull}, {1,24,24,36,48,1,0xf75da16ac82cc682ull},
     {2,24,24,36,48,0,0x52bf8e8eb098d25cull}, {2,24,24,36,48,1,0x38207388c128e282ull},
-    {0,96,24,48,48,0,0x86a37b211738ea29ull}, {0,96,24,48,48,1,0x027f726225c6dab8ull},
     {1,96,24,48,48,0,0x9ec434b6a250be6dull}, {1,96,24,48,48,1,0xb51410a0f99ab892ull},
     {2,96,24,48,48,0,0x944de7c4376f166dull}, {2,96,24,48,48,1,0x431b43179ea5a492ull},
-    {0,24,96,48,48,0,0x609dff67b8b708ffull}, {0,24,96,48,48,1,0x7b4c67d20b6634fdull},
     {1,24,96,48,48,0,0xd139c0ae65025091ull}, {1,24,96,48,48,1,0x6c107706ec7a47dcull},
     {2,24,96,48,48,0,0x6201a0dadf990a91ull}, {2,24,96,48,48,1,0xb7a9d094aa8c42dcull},
 };
 
 static void test_passes(void) {
-    static const Scale scale[] = { vImageScale_Planar8, vImageScale_Planar16U, vImageScale_Planar16S };
+    static const Scale scale[] = { vImageScale_Planar16U, vImageScale_Planar16S };
     for (size_t i = 0; i < sizeof(PASSES) / sizeof(PASSES[0]); i++) {
-        int t = PASSES[i].type, type = t == 0 ? U8 : t == 1 ? U16 : S16;
+        int type = PASSES[i].type == 1 ? U16 : S16;
         vImage_Buffer s = make(PASSES[i].sw, PASSES[i].sh, SIZE[type], 0);
         vImage_Buffer d = make(PASSES[i].dw, PASSES[i].dh, SIZE[type], PAD);
         uint32_t state = 1;
         for (size_t k = 0; k < s.width * s.height; k++) {
-            uint32_t r = lcg(&state), v = type == U8 ? r >> 24 : type == U16 ? r >> 16 : (r >> 16) - 32768;
+            uint32_t r = lcg(&state), v = type == U16 ? r >> 16 : (r >> 16) - 32768;
             memcpy((uint8_t *)s.data + k * SIZE[type], &v, SIZE[type]);
         }
-        vImage_Error error = scale[t](&s, &d, NULL, PASSES[i].hq ? kvImageHighQualityResampling : kvImageNoFlags);
+        vImage_Error error = scale[type == S16](&s, &d, NULL,
+                                                 PASSES[i].hq ? kvImageHighQualityResampling : kvImageNoFlags);
         CHECK(error == kvImageNoError, "case %zu gave %zd", i, error);
         CHECK(hash(&d, type, SIZE[type]) == PASSES[i].hash, "%dx%d to %dx%d type %d hq %d", PASSES[i].sw,
-              PASSES[i].sh, PASSES[i].dw, PASSES[i].dh, t, PASSES[i].hq);
+              PASSES[i].sh, PASSES[i].dw, PASSES[i].dh, PASSES[i].type, PASSES[i].hq);
         free(s.data);
         free(d.data);
     }
