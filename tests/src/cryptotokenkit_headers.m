@@ -1,3 +1,4 @@
+// CFLAGS: -framework Foundation -framework CryptoTokenKit
 /*
  This file is part of Darling.
 
