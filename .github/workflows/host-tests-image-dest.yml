@@ -1,0 +1,16 @@
+name: Host tests image destination
+on:
+  push:
+    branches: [ci-proof/host-tests-image-dest]
+permissions:
+  contents: read
+jobs:
+  cocotron:
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: {repository: cristim/darling-cocotron, ref: fix/image-destination-unknown, path: cocotron, fetch-depth: 2}
+      - run: sudo apt-get update -q && sudo apt-get install -y -q clang gobjc
+      - run: bash run.sh
