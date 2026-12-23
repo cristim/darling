@@ -55,6 +55,7 @@ def shutdown():
         sys.exit("FAIL: shutdown")
 
 
+signal.signal(signal.SIGINT, signal.default_int_handler)  # not ignored, or the launcher would inherit that
 subprocess.run(["darling", "shutdown"], stderr=subprocess.DEVNULL)
 start(["saves"])
 shutdown()
