@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Host tests of libate, run with ctest. They are built with the build machine's compiler and need no
 # Darling build. The format table test reads Metal/MTLPixelFormat.h as text.
-project(libate-tests C)
+project(libate-tests C CXX)
 
 set(LIBATE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/..)
 set(LIBATE_METAL_HEADER ${LIBATE_DIR}/../external/metal/include/Metal/MTLPixelFormat.h
@@ -54,3 +54,30 @@ target_include_directories(test_features PRIVATE ${LIBATE_DIR}/include ${LIBATE_
 target_compile_options(test_features PRIVATE -std=c11 -Wall -Wextra -Wpedantic)
 target_link_libraries(test_features dtc_host)
 add_test(NAME libate_features COMMAND test_features)
+
+# The BC decoders over the bc7enc_rdo submodule (or -DLIBATE_BC7ENC_DIR=<a checkout of it>). The
+# second build leaves SSE2 out, so that an x86_64 host also runs the code of bc7decomp that arm64
+# runs.
+set(LIBATE_BC7ENC_DIR ${LIBATE_DIR}/../external/darling-bc7enc_rdo
+	CACHE PATH "checkout of bc7enc_rdo for the BC decoder tests")
+if (EXISTS ${LIBATE_BC7ENC_DIR}/rgbcx.cpp)
+	find_package(Threads REQUIRED)
+	foreach(name test_decode_bc_vendor test_decode_bc_vendor_portable)
+		add_executable(${name} test_decode_bc_vendor.c ${LIBATE_DIR}/src/core/decode_bc_vendor.cpp
+			${LIBATE_DIR}/src/core/texel.c ${LIBATE_DIR}/src/core/formats.c
+			${LIBATE_BC7ENC_DIR}/bc7decomp.cpp ${LIBATE_BC7ENC_DIR}/rgbcx.cpp)
+		target_include_directories(${name} PRIVATE ${LIBATE_DIR}/include ${LIBATE_DIR}/src
+			${LIBATE_BC7ENC_DIR})
+		target_compile_options(${name} PRIVATE -Wall -Wextra)
+		# count the calls of rgbcx::init
+		target_link_libraries(${name} Threads::Threads m
+			-Wl,--wrap=_ZN5rgbcx4initENS_15bc1_approx_modeE)
+	endforeach()
+	target_compile_options(test_decode_bc_vendor_portable PRIVATE -U__SSE2__)
+	add_test(NAME libate_decode_bc_vendor COMMAND test_decode_bc_vendor)
+	add_test(NAME libate_decode_bc_vendor_portable COMMAND test_decode_bc_vendor_portable)
+else()
+	# fail in ctest rather than stop the configure of everything else
+	add_test(NAME libate_decode_bc_vendor
+		COMMAND ${CMAKE_COMMAND} -E cat ${LIBATE_BC7ENC_DIR}/rgbcx.cpp)
+endif()
