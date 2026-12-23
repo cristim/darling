@@ -15,16 +15,21 @@ concurrency:
 
 jobs:
   tests:
-    name: Tests (${{ matrix.ref }})
-    runs-on: macos-26-intel
+    name: Tests (${{ matrix.ref }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
         include:
-          - ref: feat/editor-modifiers
+          - os: macos-26-intel
+            ref: feat/editor-modifiers
             filter: OpenSwiftUICoreTests.FlipForRTLEffectTests|OpenSwiftUITests.AppKit(AccessibilityModifierTests|ContentMarginsTests)
-          - ref: feat/preference-layer-modifiers
+          - os: macos-26-intel
+            ref: feat/preference-layer-modifiers
+            filter: OpenSwiftUITests.AppKitPreferenceLayerTests
+          - os: macos-26
+            ref: feat/preference-layer-modifiers
             filter: OpenSwiftUITests.AppKitPreferenceLayerTests
     env:
       OPENSWIFTUI_WERROR: 0
@@ -47,6 +52,13 @@ jobs:
           repository: cristim/darling-openswiftui
           ref: ${{ matrix.ref }}
           persist-credentials: false
+          fetch-depth: 0
+      # Master does not compile on macOS; this commit (darlinghq/OpenSwiftUI#116 plus three imports, part of #118) changes that.
+      - name: Merge the macOS compile fixes
+        run: |
+          git fetch -q https://github.com/darlinghq/OpenSwiftUI.git pull/118/head
+          git -c user.name=ci -c user.email=ci@example.com merge -q --no-edit ab84a35b83d3ae5e961d275aaffcd0431f29b444
+          git log -1 --format='%H %P'
       - name: Select Xcode
         run: |
           git log -1 --format='%H %s'
