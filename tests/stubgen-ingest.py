@@ -161,6 +161,16 @@ def main():
     j = tbd_ingest(text=TBD.replace("_kSynthKey,", ", ".join(names) + ","),
                    kinds=HEAD + "".join("Synth.dylib\t%s\tdata-rw\t\t\t\n" % n for n in names))
     assert j["zero_blobs"] == names and j["pointers"] == [], j
+    # weak C++ names are dropped, listed and counted, also when one architecture has them; weak C and Swift are emitted
+    weak = """  - targets:         [ x86_64-macos ]
+    weak-symbols:    [ __ZTI1W, __ZN1W1fEv, _x86Weak, '_$s5Synth3FooVMn' ]
+"""
+    j = tbd_ingest(text=(TBD % weak).replace("_synthWeak", "_synthWeak, __ZTS1W"))
+    assert j["weak_cxx"] == ["__ZN1W1fEv", "__ZTI1W", "__ZTS1W"] and j["weak_cxx_dropped"] == 3, j
+    assert j["weak"] == ["_$s5Synth3FooVMn", "_synthWeak", "_x86Weak"] and '["x", "__ZTI1W"]' in stubgen.dump_json(j), j
+    out = [emit.presence_source(j), *emit.generate(j).values()]
+    assert not any("ZTI1W" in t or "ZTS1W" in t or "N1W1f" in t for t in out) and all(a != "__ZTI1W" for a, _ in j["arch_only"])
+    assert "weak_cxx_dropped" not in tbd_ingest()
 
     fails("thread-local-symbols", extra="    thread-local-symbols: [ _tls ]\n")
     fails("documents", text=TBD + "--- !tapi-tbd\ntbd-version: 4\n...\n")

@@ -187,6 +187,7 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
     arch = {}  # full .tbd name of a symbol or class -> the only slice that has it
     kinds = {"func": [], "ptr": [], "string": [], "vnum": [], "vstr": [], "blob": []}
     weak, reexported, doubtful, classes, ivars, ld_dropped = [], [], [], [], {}, 0
+    weak_cxx = set()
     ivar_slices = set()  # (class, the slice of the entry that lists one of its ivars)
     listed = {"missing": [], "no-region": [], "not-judged": []}
     for section in ("exports", "reexports"):
@@ -200,6 +201,11 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
             for sym in entry.get("symbols", []) + entry.get("weak-symbols", []):
                 if sym.startswith("$ld$"):
                     ld_dropped += 1
+                    continue
+                # weak C++ is instantiations and inline RTTI: every user carries its own, and a placeholder's weak
+                # definition can replace the real one in other images through dyld's coalescing
+                if sym.startswith("__Z") and sym in entry.get("weak-symbols", []):
+                    weak_cxx.add(sym)
                     continue
                 if sym.startswith("_OBJC_") or sym.startswith(".objc"):
                     raise Fail("%s: special symbol %s is not handled yet" % (tbd_path, sym))
@@ -292,6 +298,7 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
         "stubgen": 1, "name": name, "install_name": install, "out_dir": out_dir, "register": reg, **info,
         "current_version": doc.get("current-version"), "compat_version": doc.get("compatibility-version"),
         "ld_directives_dropped": ld_dropped,
+        **({"weak_cxx_dropped": len(weak_cxx)} if weak_cxx else {}), "weak_cxx": sorted(weak_cxx),
         "functions": sorted(kinds["func"]), "pointers": sorted(kinds["ptr"]), "strings": sorted(kinds["string"]),
         "version_numbers": sorted(kinds["vnum"]), "version_strings": sorted(kinds["vstr"]),
         "zero_blobs": sorted(kinds["blob"]),
@@ -312,7 +319,7 @@ LINES = (("f", "functions", "name"), ("p", "pointers", "name"), ("s", "strings",
          ("n", "version_numbers", "name"), ("v", "version_strings", "name"), ("z", "zero_blobs", "name"),
          ("w", "weak", "name"),
          ("r", "reexported", "name"), ("d", "doubtful", "name"), ("a", "swift_argspecs", "pair"), ("c", "classes", "class"),
-         ("o", "arch_only", "pair"))
+         ("o", "arch_only", "pair"), ("x", "weak_cxx", "name"))
 
 
 def dump_json(j):
