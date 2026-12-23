@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Darling Developers
+
+#include <stddef.h>
+#include <CoreFoundation/CoreFoundation.h>
+
+// Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
+void *stub_p0000 __asm__("_$s14ChronoServices14ControlsClientC13sendPushToken3forySo18CHSControlIdentityC_tYaKFTu") = NULL;
+void *stub_p0001 __asm__("_$s14ChronoServices14ControlsClientC14sendPushUpdate3forySo18CHSControlIdentityC_tYaKFTu") = NULL;
+void *stub_p0002 __asm__("_$s14ChronoServices14ControlsClientC15setControlState7requesty10Foundation4DataV_tYaKFTjTu") = NULL;
+void *stub_p0003 __asm__("_$s14ChronoServices14ControlsClientC17controlDescriptor8matchingSo010CHSControlF0CSgSo0H8IdentityC_tYaKFTu") = NULL;
+void *stub_p0004 __asm__("_$s14ChronoServices14ControlsClientC19unsubscribeToPushes3forySo18CHSControlIdentityC_tYaKFTu") = NULL;
+void *stub_p0005 __asm__("_$s14ChronoServices14ControlsClientC20performControlAction7requesty10Foundation4DataV_tYaKFTjTu") = NULL;
+void *stub_p0006 __asm__("_$s14ChronoServices14ControlsClientC23fetchControlDescriptors28forExtensionBundleIdentifier13userInitiated6reasonSaySo20CHSControlDescriptorCGSS_SbSStYaKFTu") = NULL;
+void *stub_p0007 __asm__("_$s14ChronoServices14ControlsClientC30allControlConfigurationsByHostSDySSSo23CHSControlConfigurationCGyYaKFTu") = NULL;
+void *stub_p0008 __asm__("_$s14ChronoServices23ControlsClientInterfaceP13sendPushToken3forySo18CHSControlIdentityC_tYaKFTjTu") = NULL;
+void *stub_p0009 __asm__("_$s14ChronoServices23ControlsClientInterfaceP14sendPushUpdate3forySo18CHSControlIdentityC_tYaKFTjTu") = NULL;
+void *stub_p0010 __asm__("_$s14ChronoServices23ControlsClientInterfaceP15setControlState7requesty10Foundation4DataV_tYaKFTjTu") = NULL;
+void *stub_p0011 __asm__("_$s14ChronoServices23ControlsClientInterfaceP17controlDescriptor8matchingSo010CHSControlG0CSgSo0I8IdentityC_tYaKFTjTu") = NULL;
+void *stub_p0012 __asm__("_$s14ChronoServices23ControlsClientInterfaceP19unsubscribeToPushes3forySo18CHSControlIdentityC_tYaKFTjTu") = NULL;
+void *stub_p0013 __asm__("_$s14ChronoServices23ControlsClientInterfaceP20performControlAction7requesty10Foundation4DataV_tYaKFTjTu") = NULL;
+void *stub_p0014 __asm__("_$s14ChronoServices23ControlsClientInterfaceP23fetchControlDescriptors28forExtensionBundleIdentifier13userInitiated6reasonSaySo20CHSControlDescriptorCGSS_SbSStYaKFTjTu") = NULL;
+void *stub_p0015 __asm__("_$s14ChronoServices23ControlsClientInterfaceP30allControlConfigurationsByHostSDySSSo23CHSControlConfigurationCGyYaKFTjTu") = NULL;
+void *stub_p0016 __asm__("_$s14ChronoServices23WidgetAutomationServiceC15widgetSceneInfoSayAA0c15RendererSessionH0CGyYaKFTu") = NULL;
+void *stub_p0017 __asm__("_$sSo18CHSIntentReferenceC14ChronoServicesE9appIntentyxSgxmYa10AppIntents0gF0RzlFTu") = NULL;
+const CFStringRef stub_s0000 __asm__("_CHSChronodStartupNotification") = CFSTR("CHSChronodStartupNotification");
+const CFStringRef stub_s0001 __asm__("_CHSErrorDomain") = CFSTR("CHSErrorDomain");
+const CFStringRef stub_s0002 __asm__("_CHSWidgetVisibilityKey") = CFSTR("CHSWidgetVisibilityKey");
+const double stub_n0000 __asm__("_ChronoServicesVersionNumber") = 0;
+const unsigned char stub_v0000[] __asm__("_ChronoServicesVersionString") = "";
+// Swift data other than async function pointers: 64 zero bytes, so a reader of a small metadata header stays
+// inside the object. A real use of a Swift type still fails.
+unsigned char stub_z0000[64] __asm__("_$s10AppIntents0A6IntentP14ChronoServicesE10isLauncherSbvpZMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0001[64] __asm__("_$s10AppIntents0A6IntentP14ChronoServicesE15isCameraCaptureSbvpZMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0002[64] __asm__("_$s10AppIntents0A6IntentP14ChronoServicesE30descriptorStringTypeIdentifierSSvpZMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0003[64] __asm__("_$s10Foundation14DateComponentsV14ChronoServicesE10stableHashSivpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0004[64] __asm__("_$s10Foundation3URLV14ChronoServicesE22ExtendedAttributeErrorO12posixFailureyAFSS_SiAA10POSIXErrorVtcAFmFWC") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0005[64] __asm__("_$s10Foundation3URLV14ChronoServicesE22ExtendedAttributeErrorO16errorDescriptionSSSgvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0006[64] __asm__("_$s10Foundation3URLV14ChronoServicesE22ExtendedAttributeErrorO21attributeNameNotFoundyAFSScAFmFWC") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0007[64] __asm__("_$s10Foundation3URLV14ChronoServicesE22ExtendedAttributeErrorOAA09LocalizedG0ADMc") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0008[64] __asm__("_$s10Foundation3URLV14ChronoServicesE22ExtendedAttributeErrorOMn") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0009[64] __asm__("_$s10Foundation3URLV14ChronoServicesE22ExtendedAttributeErrorON") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0010[64] __asm__("_$s10Foundation3URLV14ChronoServicesE22ExtendedAttributeErrorOSQADMc") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0011[64] __asm__("_$s10Foundation3URLV14ChronoServicesE22ExtendedAttributeErrorOs0G0ADMc") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0012[64] __asm__("_$s11ImageSource14ChronoServices0A12IOPrimitivesPTl") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0013[64] __asm__("_$s14ChronoServices11DeviceClassO2tvyA2CmFWC") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0014[64] __asm__("_$s14ChronoServices11DeviceClassO3macyA2CmFWC") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0015[64] __asm__("_$s14ChronoServices11DeviceClassO4iPadyA2CmFWC") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0016[64] __asm__("_$s14ChronoServices11DeviceClassO5watchyA2CmFWC") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0017[64] __asm__("_$s14ChronoServices11DeviceClassO6iPhoneyA2CmFWC") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0018[64] __asm__("_$s14ChronoServices11DeviceClassO7unknownyA2CmFWC") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0019[64] __asm__("_$s14ChronoServices11DeviceClassO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0020[64] __asm__("_$s14ChronoServices11DeviceClassOMn") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0021[64] __asm__("_$s14ChronoServices11DeviceClassON") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0022[64] __asm__("_$s14ChronoServices11DeviceClassOSHAAMc") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0023[64] __asm__("_$s14ChronoServices11DeviceClassOSQAAMc") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0024[64] __asm__("_$s14ChronoServices11IconStoringMp") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0025[64] __asm__("_$s14ChronoServices11IconStoringP06ingestC03url4withy10Foundation3URLV_AA0C4InfoVtKFTq") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0026[64] __asm__("_$s14ChronoServices11IconStoringP11removeIcons3forySayAA20DeviceScopedIdentityVyAA15TypedIdentifierVyAA0L4TypeO6BundleO9ContainerOGGG_tKFTq") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0027[64] __asm__("_$s14ChronoServices11IconStoringP8addIcons3forySayAA0C4InfoVG_tKFTq") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0028[64] __asm__("_$s14ChronoServices11IconStoringTL") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0029[64] __asm__("_$s14ChronoServices11ImageFormatO02cgC18DestinationOptionsSDySo11CFStringRefaypGSgvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0030[64] __asm__("_$s14ChronoServices11ImageFormatO11ASTCOptionsV7defaultAEvpZMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0031[64] __asm__("_$s14ChronoServices11ImageFormatO11ASTCOptionsVMn") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0032[64] __asm__("_$s14ChronoServices11ImageFormatO11ASTCOptionsVN") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0033[64] __asm__("_$s14ChronoServices11ImageFormatO11isSupportedSbvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0034[64] __asm__("_$s14ChronoServices11ImageFormatO14typeIdentifierSSvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0035[64] __asm__("_$s14ChronoServices11ImageFormatO3pngyA2CmFWC") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0036[64] __asm__("_$s14ChronoServices11ImageFormatO4astcyA2C11ASTCOptionsVcACmFWC") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0037[64] __asm__("_$s14ChronoServices11ImageFormatO4heicyA2CmFWC") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0038[64] __asm__("_$s14ChronoServices11ImageFormatO4jpegyAC12CoreGraphics7CGFloatV_tcACmFWC") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0039[64] __asm__("_$s14ChronoServices11ImageFormatOMn") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0040[64] __asm__("_$s14ChronoServices11ImageFormatON") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0041[64] __asm__("_$s14ChronoServices11PreferencesC11debugLabelsSbvgTq") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0042[64] __asm__("_$s14ChronoServices11PreferencesC11debugLabelsSbvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0043[64] __asm__("_$s14ChronoServices11PreferencesC11descriptionSSvgTq") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0044[64] __asm__("_$s14ChronoServices11PreferencesC11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0045[64] __asm__("_$s14ChronoServices11PreferencesC12$debugLabels7Combine12AnyPublisherVySbs5NeverOGvgTq") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0046[64] __asm__("_$s14ChronoServices11PreferencesC12$debugLabels7Combine12AnyPublisherVySbs5NeverOGvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0047[64] __asm__("_$s14ChronoServices11PreferencesC12debugMarginsSbvgTq") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0048[64] __asm__("_$s14ChronoServices11PreferencesC12debugMarginsSbvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0049[64] __asm__("_$s14ChronoServices11PreferencesC12delayStartupSbvgTq") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0050[64] __asm__("_$s14ChronoServices11PreferencesC12delayStartupSbvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0051[64] __asm__("_$s14ChronoServices11PreferencesC12overrideDateSdSgvgTq") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0052[64] __asm__("_$s14ChronoServices11PreferencesC12overrideDateSdSgvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0053[64] __asm__("_$s14ChronoServices11PreferencesC13$debugMargins7Combine12AnyPublisherVySbs5NeverOGvgTq") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0054[64] __asm__("_$s14ChronoServices11PreferencesC13$debugMargins7Combine12AnyPublisherVySbs5NeverOGvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0055[64] __asm__("_$s14ChronoServices11PreferencesC13$delayStartup7Combine12AnyPublisherVySbs5NeverOGvgTq") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0056[64] __asm__("_$s14ChronoServices11PreferencesC13$delayStartup7Combine12AnyPublisherVySbs5NeverOGvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0057[64] __asm__("_$s14ChronoServices11PreferencesC13$overrideDate7Combine12AnyPublisherVySdSgs5NeverOGvgTq") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0058[64] __asm__("_$s14ChronoServices11PreferencesC13$overrideDate7Combine12AnyPublisherVySdSgs5NeverOGvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0059[64] __asm__("_$s14ChronoServices11PreferencesC13secondHandFPSSdSgvgTq") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0060[64] __asm__("_$s14ChronoServices11PreferencesC13secondHandFPSSdSgvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0061[64] __asm__("_$s14ChronoServices11PreferencesC14$secondHandFPS7Combine12AnyPublisherVySdSgs5NeverOGvgTq") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0062[64] __asm__("_$s14ChronoServices11PreferencesC14$secondHandFPS7Combine12AnyPublisherVySdSgs5NeverOGvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0063[64] __asm__("_$s14ChronoServices11PreferencesC14debugSceneMaskSbvgTq") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0064[64] __asm__("_$s14ChronoServices11PreferencesC14debugSceneMaskSbvpMV") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0065[64] __asm__("_$s14ChronoServices11PreferencesC14subduedOpacitySdvgTq") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0066[64] __asm__("_$s14ChronoServices11PreferencesC14subduedOpacitySdvpMV") __attribute__((aligned(16))) = {0};
