@@ -247,11 +247,180 @@ static void test_srgb_precision(void)
 	CHECK_EQ(u[0], 109);
 }
 
+/* G15: signed and HDR formats need a float texel format and refuse the sRGB flag (which is checked
+ * first); every other combination decodes. A refused call writes nothing. */
+static void test_combinations(void)
+{
+	uint8_t blk[16], tex[4 * 4 * 8];
+	bc7_block(blk);	/* legal in every format: as BC6H it is a mode 0 block */
+	for (at_block_format_t f = at_block_format_bc1; f <= at_block_format_bc7; f++) {
+		bool special = f == at_block_format_bc4s || f == at_block_format_bc5s ||
+		    f == at_block_format_bc6 || f == at_block_format_bc6u;
+		for (at_texel_format_t t = 1; t < at_texel_format_count; t++)
+			for (int srgb = 0; srgb < 2; srgb++) {
+				struct at_encoder e;
+				make_plain(&e, t, f);
+				at_error_t want = !special ? 0 : srgb ? at_error_invalid_flag :
+				    ate_texel_info(t)->is_float ? 0 : at_error_operation_unsupported;
+				memset(tex, 0xA5, sizeof tex);
+				at_error_t got = run(&e, blk, 0, tex, 4, 4, 0,
+				    srgb ? at_flags_srgb_linear_texels : 0);
+				CHECK_EQ(got, want);
+				if (got) {
+					bool touched = false;
+					for (size_t i = 0; i < sizeof tex; i++)
+						touched |= tex[i] != 0xA5;
+					CHECK(!touched);
+				}
+			}
+	}
+}
+
+/* BC1 red through every luma weight: 54, 18, then the thirds 42 and 30 */
+static void test_luma(void)
+{
+	static const uint8_t blk[8] = {COLOUR_F800_001F};
+	static const uint8_t want[4] = {54, 18, 42, 30};
+	struct at_encoder e;
+	uint8_t tex[16];
+	make_plain(&e, at_texel_format_l8_unorm, at_block_format_bc1);
+	CHECK_EQ(run(&e, blk, 0, tex, 4, 4, 0, 0), 0);
+	for (int i = 0; i < 16; i++)
+		CHECK_EQ(tex[i], want[i % 4]);
+}
+
+/* The BC2 block above: colours (0, 0, 1), (1, 0, 0), (1/3, 0, 2/3), (2/3, 0, 1/3) with alpha
+ * 0, 1/3, 2/3, 1, through the alpha kinds; the background is (0.2, 0.4, 0.6). */
+static void test_alpha(void)
+{
+	static const struct {
+		at_alpha_t block, texel;
+		uint8_t want[4][4];
+	} c[] = {
+		{at_alpha_not_premultiplied, at_alpha_opaque,
+		 {{51, 102, 153, 255}, {119, 68, 102, 255}, {74, 34, 164, 255}, {170, 0, 85, 255}}},
+		{at_alpha_not_premultiplied, at_alpha_premultiplied,
+		 {{0, 0, 0, 0}, {85, 0, 0, 85}, {57, 0, 113, 170}, {170, 0, 85, 255}}},
+		/* colour above alpha is clamped to it */
+		{at_alpha_premultiplied, at_alpha_premultiplied,
+		 {{0, 0, 0, 0}, {85, 0, 0, 85}, {85, 0, 170, 170}, {170, 0, 85, 255}}},
+		{at_alpha_opaque, at_alpha_not_premultiplied,
+		 {{0, 0, 255, 255}, {255, 0, 0, 255}, {85, 0, 170, 255}, {170, 0, 85, 255}}},
+	};
+	static const float bg[3] = {0.2f, 0.4f, 0.6f};
+	for (size_t k = 0; k < sizeof c / sizeof c[0]; k++) {
+		struct at_encoder e;
+		uint8_t tex[64];
+		make(&e, at_texel_format_rgba8_unorm, c[k].texel, at_block_format_bc2, c[k].block, bg);
+		CHECK_EQ(run(&e, columns[2].blk, 0, tex, 4, 4, 0, 0), 0);
+		for (int i = 0; i < 64; i++)
+			CHECK_EQ(tex[i], c[k].want[i / 4 % 4][i % 4]);
+	}
+}
+
+/* 2 x 2 blocks of one colour each (red, green, blue, white), a 6 x 7 region, padded block and texel
+ * rows: the output tells the block of every texel and the padding stays. */
+static void test_region(at_block_format_t bf, at_texel_format_t tf)
+{
+	static const bool colour[4][3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}, {1, 1, 1}};
+	static const uint16_t c565[4] = {0xF800, 0x07E0, 0x001F, 0xFFFF};
+	size_t len = ate_block_info(bf)->bytes, brow = 2 * len + 8, blen = brow + 2 * len;
+	size_t width = ate_texel_info(tf)->bytes_per_texel / 4, row = 6 * 4 * width, pad = row + 8;
+	size_t tlen = 6 * pad + row;
+	uint8_t *blocks = malloc(blen), *tex = malloc(tlen);
+	struct at_encoder e;
+	memset(blocks, 0xFF, blen);
+	for (int i = 0; i < 4; i++) {
+		uint8_t *b = blocks + (i / 2) * brow + (i % 2) * len;
+		if (bf == at_block_format_bc1) {
+			memset(b, 0, len);
+			b[0] = b[2] = (uint8_t)c565[i];
+			b[1] = b[3] = (uint8_t)(c565[i] >> 8);
+		} else {
+			unsigned v[3];
+			for (int c = 0; c < 3; c++)
+				v[c] = colour[i][c] ? 1023 : 0;
+			bc6_block(b, v, v, 0, 0, 0);
+		}
+	}
+	make_plain(&e, tf, bf);
+	for (int flip = 0; flip < 2; flip++) {
+		memset(tex, 0xA5, tlen);
+		CHECK_EQ(run(&e, blocks, brow, tex, 6, 7, pad,
+		    flip ? at_flags_flip_texel_region_vertically : 0), 0);
+		unsigned bad = 0;
+		for (size_t i = 0; i < tlen; i++) {
+			size_t y = i / pad, x = i % pad;
+			if (x >= row) {
+				bad += tex[i] != 0xA5;
+				continue;
+			}
+			size_t sy = flip ? 6 - y : y, c = x / width % 4;
+			bool on = c == 3 || colour[sy / 4 * 2 + x / (16 * width)][c];
+			unsigned got, want;
+			if (width == 1) {
+				got = tex[i];
+				want = on ? 255 : 0;
+			} else {
+				uint16_t h;
+				memcpy(&h, tex + (i & ~(size_t)1), 2);
+				got = h;
+				want = !on ? 0 : c == 3 ? H1 : 0x7BFF;
+			}
+			bad += got != want;
+		}
+		CHECK_EQ(bad, 0);
+	}
+	free(blocks);
+	free(tex);
+}
+
+/* G20, G28: a reserved block gives -3 once the whole region is written, before or after a good one;
+ * its texels are (0, 0, 0, 1) in BC6H and (0, 0, 0, 0) in BC7. */
+static void test_reserved(void)
+{
+	static const uint8_t modes[] = {0x13, 0x17, 0x1B, 0x1F, 0x00};
+	static const unsigned white[3] = {1023, 1023, 1023};
+	for (size_t m = 0; m < sizeof modes; m++) {
+		bool seven = modes[m] == 0;
+		for (int sg = 0; sg < (seven ? 1 : 2); sg++)
+			for (int at = 0; at < 2; at++) {
+				uint8_t blocks[32];
+				uint16_t tex[8 * 4 * 4];
+				struct at_encoder e;
+				uint8_t *bad = blocks + 16 * at, *good = blocks + 16 * !at;
+				memset(bad, 0xFF, 16);
+				bad[0] = seven ? 0 : (uint8_t)(0xE0 | modes[m]);
+				if (seven)
+					bc7_block(good);
+				else
+					bc6_block(good, white, white, 0, 0, 0);
+				make_plain(&e, at_texel_format_rgba16_float, seven ? at_block_format_bc7 :
+				    sg ? at_block_format_bc6 : at_block_format_bc6u);
+				memset(tex, 0xA5, sizeof tex);
+				CHECK_EQ(run(&e, blocks, 0, tex, 8, 4, 0, 0), at_error_invalid_source_data);
+				for (int y = 0; y < 4; y++) {
+					const uint16_t *b = tex + 32 * y + 16 * at, *g = tex + 32 * y + 16 * !at;
+					for (int i = 0; i < 16; i++)
+						CHECK_EQ(b[i], !seven && i % 4 == 3 ? H1 : 0);
+					/* texel 3 of the good block: index 0 */
+					CHECK_EQ(g[12], seven ? H1 : sg ? 0x8000 | 0x005D : 0x7BFF);
+				}
+			}
+	}
+}
+
 int main(void)
 {
 	test_column_blocks();
 	test_bc6();
 	test_bc7();
 	test_srgb_precision();
+	test_combinations();
+	test_luma();
+	test_alpha();
+	test_region(at_block_format_bc1, at_texel_format_rgba8_unorm);
+	test_region(at_block_format_bc6u, at_texel_format_rgba16_float);
+	test_reserved();
 	CHECK_DONE();
 }
