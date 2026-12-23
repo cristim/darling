@@ -577,18 +577,16 @@ void vaddD(const double *__A, vDSP_Stride __IA, const double *__B, vDSP_Stride _
 	vDSP_vaddD(__A, __IA, __B, __IB, __C, __IC, __N);
 }
 
-/*  vDSP_vam - the vDSP_vam is still a stub.  Stub, like its counterpart; forward to it once implemented. */
-void* vam(void)
+/**  32-bit-era name of vDSP_vam(). */
+void vam(const float *__A, vDSP_Stride __IA, const float *__B, vDSP_Stride __IB, const float *__C, vDSP_Stride __IC, float *__D, vDSP_Stride __ID, vDSP_Length __N)
 {
-	if (verbose) puts("STUB: vam called");
-	return NULL;
+	vDSP_vam(__A, __IA, __B, __IB, __C, __IC, __D, __ID, __N);
 }
 
-/*  vDSP_vamD - the vDSP_vamD is still a stub.  Stub, like its counterpart; forward to it once implemented. */
-void* vamD(void)
+/**  32-bit-era name of vDSP_vamD(). */
+void vamD(const double *__A, vDSP_Stride __IA, const double *__B, vDSP_Stride __IB, const double *__C, vDSP_Stride __IC, double *__D, vDSP_Stride __ID, vDSP_Length __N)
 {
-	if (verbose) puts("STUB: vamD called");
-	return NULL;
+	vDSP_vamD(__A, __IA, __B, __IB, __C, __IC, __D, __ID, __N);
 }
 
 /**  32-bit-era name of vDSP_vmul(); see Apple's vecLib/vDSP_translate.h. */

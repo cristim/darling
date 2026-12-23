@@ -111,6 +111,96 @@ void NAME(const T* __A, vDSP_Stride __IA, const T* __B, const T* __C, vDSP_Strid
 VDSP_VSMSMA(vDSP_vsmsma, float)
 VDSP_VSMSMA(vDSP_vsmsmaD, double)
 
+// The routines below read a scalar argument once, and not at all when __N is zero.
+// GUESS: the product and the sum or difference are rounded separately (FP_CONTRACT is off above); the pages give
+// the formulas only, so macOS may fuse them and differ in the last bit.
+// GUESS: a negative stride walks backwards from the pointer by the same index formula; the pages define a stride
+// only as the distance between elements.
+
+// D = (A * B) + C, with B and C scalars.
+#define VDSP_VSMSA(NAME, T) \
+void NAME(const T* __A, vDSP_Stride __IA, const T* __B, const T* __C, T* __D, vDSP_Stride __ID, vDSP_Length __N) \
+{ \
+	if (__N == 0) \
+		return; \
+	const T b = *__B, c = *__C; \
+	for (vDSP_Length n = 0; n < __N; n++) \
+		__D[(long) n * __ID] = __A[(long) n * __IA] * b + c; \
+}
+
+VDSP_VSMSA(vDSP_vsmsa, float)
+VDSP_VSMSA(vDSP_vsmsaD, double)
+
+// D = (A * B) - C, with B a scalar and C a vector.
+#define VDSP_VSMSB(NAME, T) \
+void NAME(const T* __A, vDSP_Stride __IA, const T* __B, const T* __C, vDSP_Stride __IC, T* __D, vDSP_Stride __ID, vDSP_Length __N) \
+{ \
+	if (__N == 0) \
+		return; \
+	const T b = *__B; \
+	for (vDSP_Length n = 0; n < __N; n++) \
+		__D[(long) n * __ID] = __A[(long) n * __IA] * b - __C[(long) n * __IC]; \
+}
+
+VDSP_VSMSB(vDSP_vsmsb, float)
+VDSP_VSMSB(vDSP_vsmsbD, double)
+
+// Two vectors and a scalar C.
+#define VDSP_VV_S(NAME, T, EXPR) \
+void NAME(const T* __A, vDSP_Stride __IA, const T* __B, vDSP_Stride __IB, const T* __C, T* __D, vDSP_Stride __ID, vDSP_Length __N) \
+{ \
+	if (__N == 0) \
+		return; \
+	const T c = *__C; \
+	for (vDSP_Length n = 0; n < __N; n++) \
+	{ \
+		const T a = __A[(long) n * __IA], b = __B[(long) n * __IB]; \
+		__D[(long) n * __ID] = (EXPR); \
+	} \
+}
+
+VDSP_VV_S(vDSP_vasm, float, (a + b) * c)
+VDSP_VV_S(vDSP_vasmD, double, (a + b) * c)
+VDSP_VV_S(vDSP_vsbsm, float, (a - b) * c)
+VDSP_VV_S(vDSP_vsbsmD, double, (a - b) * c)
+
+// Three vectors.
+#define VDSP_VVV(NAME, T, EXPR) \
+void NAME(const T* __A, vDSP_Stride __IA, const T* __B, vDSP_Stride __IB, const T* __C, vDSP_Stride __IC, T* __D, vDSP_Stride __ID, vDSP_Length __N) \
+{ \
+	for (vDSP_Length n = 0; n < __N; n++) \
+	{ \
+		const T a = __A[(long) n * __IA], b = __B[(long) n * __IB], c = __C[(long) n * __IC]; \
+		__D[(long) n * __ID] = (EXPR); \
+	} \
+}
+
+VDSP_VVV(vDSP_vam, float, (a + b) * c)
+VDSP_VVV(vDSP_vamD, double, (a + b) * c)
+VDSP_VVV(vDSP_vsbm, float, (a - b) * c)
+VDSP_VVV(vDSP_vsbmD, double, (a - b) * c)
+// GUESS: the vDSP_vmsb page's text subtracts the product from C, its formula is (A * B) - C. The formula is kept.
+VDSP_VVV(vDSP_vmsb, float, a * b - c)
+VDSP_VVV(vDSP_vmsbD, double, a * b - c)
+
+// Four vectors.
+#define VDSP_VVVV(NAME, T, EXPR) \
+void NAME(const T* __A, vDSP_Stride __IA, const T* __B, vDSP_Stride __IB, const T* __C, vDSP_Stride __IC, const T* __D, vDSP_Stride __ID, T* __E, vDSP_Stride __IE, vDSP_Length __N) \
+{ \
+	for (vDSP_Length n = 0; n < __N; n++) \
+	{ \
+		const T a = __A[(long) n * __IA], b = __B[(long) n * __IB], c = __C[(long) n * __IC], d = __D[(long) n * __ID]; \
+		__E[(long) n * __IE] = (EXPR); \
+	} \
+}
+
+VDSP_VVVV(vDSP_vmma, float, a * b + c * d)
+VDSP_VVVV(vDSP_vmmaD, double, a * b + c * d)
+VDSP_VVVV(vDSP_vmmsb, float, a * b - c * d)
+VDSP_VVVV(vDSP_vmmsbD, double, a * b - c * d)
+VDSP_VVVV(vDSP_vaam, float, (a + b) * (c + d))
+VDSP_VVVV(vDSP_vaamD, double, (a + b) * (c + d))
+
 #define VDSP_VCLIP(NAME, T) \
 void NAME(const T* __A, vDSP_Stride __IA, const T* __B, const T* __C, T* __D, vDSP_Stride __ID, vDSP_Length __N) \
 { \

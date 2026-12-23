@@ -185,6 +185,27 @@ void vDSP_vpythgD(const double* A, vDSP_Stride IA, const double* B, vDSP_Stride 
 void vDSP_vrampmul2(const float* __I0, const float* __I1, vDSP_Stride __IS, float* __Start, const float* __Step, float* __O0, float* __O1, vDSP_Stride __OS, vDSP_Length __N);
 void vDSP_vrampmuladd2(const float* __I0, const float* __I1, vDSP_Stride __IS, float* __Start, const float* __Step, float* __O0, float* __O1, vDSP_Stride __OS, vDSP_Length __N);
 
+void vDSP_vaam(const float* __A, vDSP_Stride __IA, const float* __B, vDSP_Stride __IB, const float* __C, vDSP_Stride __IC, const float* __D, vDSP_Stride __ID, float* __E, vDSP_Stride __IE, vDSP_Length __N);
+void vDSP_vaamD(const double* __A, vDSP_Stride __IA, const double* __B, vDSP_Stride __IB, const double* __C, vDSP_Stride __IC, const double* __D, vDSP_Stride __ID, double* __E, vDSP_Stride __IE, vDSP_Length __N);
+void vDSP_vam(const float* __A, vDSP_Stride __IA, const float* __B, vDSP_Stride __IB, const float* __C, vDSP_Stride __IC, float* __D, vDSP_Stride __ID, vDSP_Length __N);
+void vDSP_vamD(const double* __A, vDSP_Stride __IA, const double* __B, vDSP_Stride __IB, const double* __C, vDSP_Stride __IC, double* __D, vDSP_Stride __ID, vDSP_Length __N);
+void vDSP_vasm(const float* __A, vDSP_Stride __IA, const float* __B, vDSP_Stride __IB, const float* __C, float* __D, vDSP_Stride __ID, vDSP_Length __N);
+void vDSP_vasmD(const double* __A, vDSP_Stride __IA, const double* __B, vDSP_Stride __IB, const double* __C, double* __D, vDSP_Stride __ID, vDSP_Length __N);
+void vDSP_vmma(const float* __A, vDSP_Stride __IA, const float* __B, vDSP_Stride __IB, const float* __C, vDSP_Stride __IC, const float* __D, vDSP_Stride __ID, float* __E, vDSP_Stride __IE, vDSP_Length __N);
+void vDSP_vmmaD(const double* __A, vDSP_Stride __IA, const double* __B, vDSP_Stride __IB, const double* __C, vDSP_Stride __IC, const double* __D, vDSP_Stride __ID, double* __E, vDSP_Stride __IE, vDSP_Length __N);
+void vDSP_vmmsb(const float* __A, vDSP_Stride __IA, const float* __B, vDSP_Stride __IB, const float* __C, vDSP_Stride __IC, const float* __D, vDSP_Stride __ID, float* __E, vDSP_Stride __IE, vDSP_Length __N);
+void vDSP_vmmsbD(const double* __A, vDSP_Stride __IA, const double* __B, vDSP_Stride __IB, const double* __C, vDSP_Stride __IC, const double* __D, vDSP_Stride __ID, double* __E, vDSP_Stride __IE, vDSP_Length __N);
+void vDSP_vmsb(const float* __A, vDSP_Stride __IA, const float* __B, vDSP_Stride __IB, const float* __C, vDSP_Stride __IC, float* __D, vDSP_Stride __ID, vDSP_Length __N);
+void vDSP_vmsbD(const double* __A, vDSP_Stride __IA, const double* __B, vDSP_Stride __IB, const double* __C, vDSP_Stride __IC, double* __D, vDSP_Stride __ID, vDSP_Length __N);
+void vDSP_vsbm(const float* __A, vDSP_Stride __IA, const float* __B, vDSP_Stride __IB, const float* __C, vDSP_Stride __IC, float* __D, vDSP_Stride __ID, vDSP_Length __N);
+void vDSP_vsbmD(const double* __A, vDSP_Stride __IA, const double* __B, vDSP_Stride __IB, const double* __C, vDSP_Stride __IC, double* __D, vDSP_Stride __ID, vDSP_Length __N);
+void vDSP_vsbsm(const float* __A, vDSP_Stride __IA, const float* __B, vDSP_Stride __IB, const float* __C, float* __D, vDSP_Stride __ID, vDSP_Length __N);
+void vDSP_vsbsmD(const double* __A, vDSP_Stride __IA, const double* __B, vDSP_Stride __IB, const double* __C, double* __D, vDSP_Stride __ID, vDSP_Length __N);
+void vDSP_vsmsa(const float* __A, vDSP_Stride __IA, const float* __B, const float* __C, float* __D, vDSP_Stride __ID, vDSP_Length __N);
+void vDSP_vsmsaD(const double* __A, vDSP_Stride __IA, const double* __B, const double* __C, double* __D, vDSP_Stride __ID, vDSP_Length __N);
+void vDSP_vsmsb(const float* __A, vDSP_Stride __IA, const float* __B, const float* __C, vDSP_Stride __IC, float* __D, vDSP_Stride __ID, vDSP_Length __N);
+void vDSP_vsmsbD(const double* __A, vDSP_Stride __IA, const double* __B, const double* __C, vDSP_Stride __IC, double* __D, vDSP_Stride __ID, vDSP_Length __N);
+
 /*  BEGIN vDSP legacy names (mirrors Apple's vecLib/vDSP_translate.h) */
 /*
 	The 32-bit-era names of the routines above.  In a 32-bit build, Apple's
@@ -216,6 +237,8 @@ void vsub(const float *__B, vDSP_Stride __IB, const float *__A, vDSP_Stride __IA
 void vsubD(const double *__B, vDSP_Stride __IB, const double *__A, vDSP_Stride __IA, double *__C, vDSP_Stride __IC, vDSP_Length __N);
 void ztoc(const DSPSplitComplex *__Z, vDSP_Stride __IZ, DSPComplex *__C, vDSP_Stride __IC, vDSP_Length __N);
 void zvmul(const DSPSplitComplex *__A, vDSP_Stride __IA, const DSPSplitComplex *__B, vDSP_Stride __IB, const DSPSplitComplex *__C, vDSP_Stride __IC, vDSP_Length __N, int __Conjugate);
+void vam(const float *__A, vDSP_Stride __IA, const float *__B, vDSP_Stride __IB, const float *__C, vDSP_Stride __IC, float *__D, vDSP_Stride __ID, vDSP_Length __N);
+void vamD(const double *__A, vDSP_Stride __IA, const double *__B, vDSP_Stride __IB, const double *__C, vDSP_Stride __IC, double *__D, vDSP_Stride __ID, vDSP_Length __N);
 #endif /* __i386__ */
 /*  END vDSP legacy names */
 
