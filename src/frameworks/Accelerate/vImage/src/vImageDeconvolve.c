@@ -25,12 +25,13 @@
 // kernel and multiplies the estimate with it. A single kernel serves both times. The edge style applies to both
 // convolutions; only the first blur sees the source around the region. The 8-bit functions compute with floats from
 // 0 to 1, take a divisor of 0 for 1 and, whatever the colour passed, fill with 0. Without iterations the region is
-// copied.
+// copied. Not observed, our choice: kvImageLeaveAlphaUnchanged is accepted and has no effect.
 //
 // Not copied from Apple's library:
 // - with an offset, its float functions give other values from the second iteration on, and its 8-bit functions
 //   return kvImageBufferSizeMismatch, or without iterations copy the region at offset 0;
-// - no edge style, kernels of 0 rows and a second kernel of 0 rows are accepted; here they are errors;
+// - no edge style and a first kernel of 0 rows are accepted; here they are errors;
+// - in place, its float functions change other numbers of bytes; here the result is the same as out of place;
 // - NULL arguments that crash give kvImageNullPointerArgument.
 
 #include <Accelerate/vImage.h>

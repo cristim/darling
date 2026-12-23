@@ -38,6 +38,7 @@ typedef struct {
     vImage_Flags edge;
     size_t width, height;         // of the region
     int32_t divisor, divisor2;
+    vImagePixelCount x, y;        // of the region in the source
 } Case;
 
 static void fill(const Case *c, void *data, int bytes) {
@@ -76,15 +77,15 @@ static vImage_Error run(const Case *c, const void *in, void *out, void *temp, in
     flags |= c->edge | kvImageDoNotTile;
     if (bytes)
         return c->channels == 1 ?
-            vImageRichardsonLucyDeConvolve_Planar8(&s, &d, temp, 0, 0, taps[0], two, h, w, h2, w2, c->divisor,
-                                                   c->divisor2, back8[0], c->iterations, flags) :
-            vImageRichardsonLucyDeConvolve_ARGB8888(&s, &d, temp, 0, 0, taps[0], two, h, w, h2, w2, c->divisor,
-                                                    c->divisor2, back8, c->iterations, flags);
+            vImageRichardsonLucyDeConvolve_Planar8(&s, &d, temp, c->x, c->y, taps[0], two, h, w, h2, w2,
+                                                   c->divisor, c->divisor2, back8[0], c->iterations, flags) :
+            vImageRichardsonLucyDeConvolve_ARGB8888(&s, &d, temp, c->x, c->y, taps[0], two, h, w, h2, w2,
+                                                    c->divisor, c->divisor2, back8, c->iterations, flags);
     return c->channels == 1 ?
-        vImageRichardsonLucyDeConvolve_PlanarF(&s, &d, temp, 0, 0, tapsF[0], twoF, h, w, h2, w2, back[0],
-                                               c->iterations, flags) :
-        vImageRichardsonLucyDeConvolve_ARGBFFFF(&s, &d, temp, 0, 0, tapsF[0], twoF, h, w, h2, w2, back,
-                                                c->iterations, flags);
+        vImageRichardsonLucyDeConvolve_PlanarF(&s, &d, temp, c->x, c->y, tapsF[0], twoF, h, w, h2, w2,
+                                               back[0], c->iterations, flags) :
+        vImageRichardsonLucyDeConvolve_ARGBFFFF(&s, &d, temp, c->x, c->y, tapsF[0], twoF, h, w, h2, w2,
+                                                back, c->iterations, flags);
 }
 
 static const struct { Case c; uint64_t hash; } BYTES[] = {
@@ -160,6 +161,14 @@ static const struct { Case c; float value[4]; } FLOATS[] = {
       { 0.219300941f, 0.774724901f, 0.571138084f, 0.26335752f } },
     { { 1, 4, 0, 3, 0, EDGE, 17, 13, 16, 16 },
       { 0.398770183f, 0.775379837f, 0.557545483f, 0.428214133f } },
+    { { 1, 1, 1, 1, 0, CUT, 9, 7, 16, 16, 4, 3 },
+      { 0.255217463f, 0.959389746f, 0.847094536f, 1.10737658f } },
+    { { 1, 2, 1, 1, 0, FILL, 9, 7, 16, 16, 4, 3 },
+      { 0.180836171f, 1.02542102f, 0.831759334f, 0.851664782f } },
+    { { 1, 4, 1, 1, 0, EDGE, 9, 7, 16, 16, 4, 3 },
+      { 0.238635004f, 0.988210618f, 0.850752771f, 1.19225907f } },
+    { { 1, 4, 0, 1, 0, COPY, 9, 7, 16, 16, 4, 3 },
+      { 0.167044446f, 0.967383981f, 0.862017274f, 1.66882026f } },
     { { 1, 1, 1, 2, 0, FILL, 9, 7, 16, 16 },
       { 0.275719345f, 0.437536031f, 0.735296667f, 0.342276156f } },
     { { 1, 2, 1, 2, 0, EDGE, 9, 7, 16, 16 },
@@ -168,6 +177,14 @@ static const struct { Case c; float value[4]; } FLOATS[] = {
       { 0.431640625f, 0.392329127f, 0.716604114f, 0.537109375f } },
     { { 1, 4, 0, 2, 0, CUT, 9, 7, 16, 16 },
       { 0.41705206f, 0.515402079f, 0.755432963f, 0.520408273f } },
+    { { 1, 1, 1, 1, 0, EDGE, 9, 7, 16, 16, 8, 6 },
+      { 0.51027143f, 0.600441039f, 1.0414319f, 0.4433088f } },
+    { { 1, 2, 1, 1, 0, COPY, 9, 7, 16, 16, 8, 6 },
+      { 0.449592173f, 0.640433609f, 1.09170556f, 0.466796875f } },
+    { { 1, 4, 1, 1, 0, CUT, 9, 7, 16, 16, 8, 6 },
+      { 0.480937093f, 0.586583138f, 1.04804504f, 0.470601469f } },
+    { { 1, 4, 0, 1, 0, FILL, 9, 7, 16, 16, 8, 6 },
+      { 0.373843104f, 0.579289913f, 1.03816879f, 0.361226648f } },
     { { 4, 1, 1, 3, 0, COPY, 17, 13, 16, 16 },
       { 0.431640625f, 0.200479016f, 0.516013145f, 0.715820312f } },
     { { 4, 2, 1, 3, 0, CUT, 17, 13, 16, 16 },
@@ -176,6 +193,14 @@ static const struct { Case c; float value[4]; } FLOATS[] = {
       { 0.196628705f, 0.195815682f, 0.50794512f, 0.471958846f } },
     { { 4, 4, 0, 3, 0, EDGE, 17, 13, 16, 16 },
       { 0.380971193f, 0.197440758f, 0.550862074f, 0.748626649f } },
+    { { 4, 1, 1, 1, 0, CUT, 9, 7, 16, 16, 4, 3 },
+      { 0.416376978f, 0.428342432f, 0.661663413f, 0.680639863f } },
+    { { 4, 2, 1, 1, 0, FILL, 9, 7, 16, 16, 4, 3 },
+      { 0.330022573f, 0.397909433f, 0.662218213f, 0.640456975f } },
+    { { 4, 4, 1, 1, 0, EDGE, 9, 7, 16, 16, 4, 3 },
+      { 0.446476638f, 0.419607669f, 0.64127779f, 0.663794875f } },
+    { { 4, 4, 0, 1, 0, COPY, 9, 7, 16, 16, 4, 3 },
+      { 0.402532697f, 0.428926706f, 0.65861851f, 0.576901197f } },
     { { 4, 1, 1, 2, 0, FILL, 9, 7, 16, 16 },
       { 0.248885825f, 0.631100655f, 0.220897496f, 0.241076827f } },
     { { 4, 2, 1, 2, 0, EDGE, 9, 7, 16, 16 },
@@ -184,6 +209,14 @@ static const struct { Case c; float value[4]; } FLOATS[] = {
       { 0.431640625f, 0.605975866f, 0.209182039f, 0.408203125f } },
     { { 4, 4, 0, 2, 0, CUT, 9, 7, 16, 16 },
       { 0.393473655f, 0.607075572f, 0.216520444f, 0.34525314f } },
+    { { 4, 1, 1, 1, 0, EDGE, 9, 7, 16, 16, 8, 6 },
+      { 0.340422541f, 0.560946465f, 0.866474569f, 0.727062702f } },
+    { { 4, 2, 1, 1, 0, COPY, 9, 7, 16, 16, 8, 6 },
+      { 0.294855028f, 0.563934445f, 0.927130699f, 0.715820312f } },
+    { { 4, 4, 1, 1, 0, CUT, 9, 7, 16, 16, 8, 6 },
+      { 0.364581466f, 0.555944204f, 0.863082349f, 0.718682945f } },
+    { { 4, 4, 0, 1, 0, FILL, 9, 7, 16, 16, 8, 6 },
+      { 0.283151805f, 0.578199089f, 0.893880486f, 0.604075253f } },
     { { 1, 3, 1, 3, 1, EDGE, 17, 13, 16, 16 },
       { 0.0f, 0.46484375f, 0.84375f, 0.0f } },
     { { 1, 2, 1, 3, 4, EDGE, 17, 13, 16, 16 },
@@ -209,7 +242,7 @@ static void test_floats(void) { // four values along the diagonal of the region
     }
 }
 
-static void test_offset(void) { // Darling's rule: the first blur alone sees the pixels around the region
+static void test_copy_and_errors(void) { // no iterations: a copy of the region
     Case c = { 1, 1, 0, 0, 0, EDGE, WIDTH, HEIGHT, 16, 16 };
     static const float one[1] = { 1 };
     float in[HEIGHT * WIDTH], out[5 * 7];
@@ -248,7 +281,7 @@ static void test_temporary_buffer(void) { // also in place
 int main(void) {
     test_bytes();
     test_floats();
-    test_offset();
+    test_copy_and_errors();
     test_temporary_buffer();
     puts(g_failures ? "FAIL" : "PASS");
     return g_failures != 0;
