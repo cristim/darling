@@ -223,7 +223,7 @@ static void showInfo(NSString *path, NSAttributedString *text, const Format *for
 
     [string getLineStart: NULL end: &end contentsEnd: NULL forRange: NSMakeRange(0, 0)];
     printf("File:  %s\n  Type:  %s\n", [path UTF8String], format ? format->title : "unknown");
-    if (!fromStdin)
+    if (!fromStdin && size != NSNotFound)
         printf("  Size:  %lu bytes\n", (unsigned long) size);
     printf("  Length:  %lu characters\n", (unsigned long) [string length]);
     if (end < [string length])
@@ -336,7 +336,7 @@ int main(void) {
             @autoreleasepool {
                 BOOL isFirst = first; // even if it cannot be read
                 const Format *format = NULL;
-                NSUInteger size = 0;
+                NSUInteger size = NSNotFound; // stays so for a directory
                 first = NO;
                 NSAttributedString *text = readFile(path, &options, &format, &size);
 
