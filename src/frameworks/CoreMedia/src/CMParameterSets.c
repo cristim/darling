@@ -23,6 +23,7 @@
  */
 
 #include <CoreMedia/CoreMedia.h>
+#include <CoreVideo/CoreVideo.h>
 #include <stdbool.h>
 
 /* Reads an RBSP from a NAL unit's payload, skipping emulation prevention bytes. */
@@ -82,6 +83,10 @@ static int64_t readSE(BitReader *r)
 typedef struct {
 	unsigned profile, chromaFormat, bitDepthLuma, bitDepthChroma; /* bit depths less 8 */
 	CMVideoDimensions dimensions; /* cropped */
+	/* from the VUI; zero sizes and code points of 2 (unspecified) without one */
+	uint32_t aspectWidth, aspectHeight;
+	bool hasVideoSignal, fullRange;
+	unsigned primaries, transfer, matrix;
 } SequenceInfo;
 
 /* Cropping offsets are in units of unitX and unitY samples; something must remain of the picture. */
@@ -131,11 +136,41 @@ static bool hasRecordExtension(unsigned profile)
 	return profile == 100 || profile == 110 || profile == 122 || profile == 144;
 }
 
-/* seq_parameter_set_data of H.264 7.3.2.1.1, as far as the dimensions need. */
+/* The start of vui_parameters (H.264 E.1.1): sample aspect ratio and video signal type. */
+static void readVUI(BitReader *r, SequenceInfo *info)
+{
+	static const uint8_t ratios[][2] = { /* Table E-1, indices 1 to 16 */
+		{ 1, 1 }, { 12, 11 }, { 10, 11 }, { 16, 11 }, { 40, 33 }, { 24, 11 }, { 20, 11 }, { 32, 11 },
+		{ 80, 33 }, { 18, 11 }, { 15, 11 }, { 64, 33 }, { 160, 99 }, { 4, 3 }, { 3, 2 }, { 2, 1 } };
+	if (readBits(r, 1)) {
+		uint32_t index = readBits(r, 8);
+		if (index == 255) {
+			info->aspectWidth = readBits(r, 16);
+			info->aspectHeight = readBits(r, 16);
+		} else if (index >= 1 && index <= 16) {
+			info->aspectWidth = ratios[index - 1][0];
+			info->aspectHeight = ratios[index - 1][1];
+		}
+	}
+	if (readBits(r, 1)) /* overscan */
+		readBits(r, 1);
+	info->hasVideoSignal = readBits(r, 1);
+	if (info->hasVideoSignal) {
+		readBits(r, 3); /* video format */
+		info->fullRange = readBits(r, 1);
+		if (readBits(r, 1)) {
+			info->primaries = readBits(r, 8);
+			info->transfer = readBits(r, 8);
+			info->matrix = readBits(r, 8);
+		}
+	}
+}
+
+/* seq_parameter_set_data of H.264 7.3.2.1.1, as far as the dimensions and the VUI need. */
 static bool readH264SPS(const uint8_t *nal, size_t size, SequenceInfo *info)
 {
 	BitReader r = { nal + 1, size - 1 };
-	*info = (SequenceInfo){ .chromaFormat = 1 };
+	*info = (SequenceInfo){ .chromaFormat = 1, .primaries = 2, .transfer = 2, .matrix = 2 };
 	bool separatePlanes = false;
 	info->profile = readBits(&r, 8);
 	readBits(&r, 16); /* constraint flags and level */
@@ -178,6 +213,8 @@ static bool readH264SPS(const uint8_t *nal, size_t size, SequenceInfo *info)
 	unsigned unitX = chroma == 1 || chroma == 2 ? 2 : 1;
 	unsigned unitY = (chroma == 1 ? 2 : 1) * (2 - frameOnly);
 	readCropping(&r, width, height * (2 - frameOnly), unitX, unitY, info);
+	if (readBits(&r, 1))
+		readVUI(&r, info);
 	return !r.bad;
 }
 
@@ -215,6 +252,39 @@ static OSStatus createDescription(CFAllocatorRef allocator, CMVideoCodecType cod
 	CFRelease(atoms);
 	return CMVideoFormatDescriptionCreate(allocator, codec, dimensions.width, dimensions.height, extensions,
 		descriptionOut);
+}
+
+static void setIfNamed(CFMutableDictionaryRef dictionary, CFStringRef key, CFStringRef name)
+{
+	if (name != NULL)
+		CFDictionarySetValue(dictionary, key, name);
+}
+
+/* GUESS: which extensions macOS derives from the VUI. */
+static void addVUIExtensions(CFMutableDictionaryRef extensions, const SequenceInfo *info)
+{
+	if (info->aspectWidth > 0 && info->aspectHeight > 0) {
+		CFNumberRef numbers[] = { CFNumberCreate(NULL, kCFNumberSInt32Type, &info->aspectWidth),
+			CFNumberCreate(NULL, kCFNumberSInt32Type, &info->aspectHeight) };
+		CFStringRef keys[] = { kCMFormatDescriptionKey_PixelAspectRatioHorizontalSpacing,
+			kCMFormatDescriptionKey_PixelAspectRatioVerticalSpacing };
+		CFDictionaryRef ratio = CFDictionaryCreate(NULL, (const void **)keys, (const void **)numbers, 2,
+			&kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+		CFDictionarySetValue(extensions, kCMFormatDescriptionExtension_PixelAspectRatio, ratio);
+		CFRelease(ratio);
+		CFRelease(numbers[0]);
+		CFRelease(numbers[1]);
+	}
+	if (!info->hasVideoSignal)
+		return;
+	CFDictionarySetValue(extensions, kCMFormatDescriptionExtension_FullRangeVideo,
+		info->fullRange ? kCFBooleanTrue : kCFBooleanFalse);
+	setIfNamed(extensions, kCMFormatDescriptionExtension_ColorPrimaries,
+		CVColorPrimariesGetStringForIntegerCodePoint(info->primaries));
+	setIfNamed(extensions, kCMFormatDescriptionExtension_TransferFunction,
+		CVTransferFunctionGetStringForIntegerCodePoint(info->transfer));
+	setIfNamed(extensions, kCMFormatDescriptionExtension_YCbCrMatrix,
+		CVYCbCrMatrixGetStringForIntegerCodePoint(info->matrix));
 }
 
 static bool validArguments(size_t count, const uint8_t *const *sets, const size_t *sizes, int nalLength)
@@ -288,6 +358,7 @@ OSStatus CMVideoFormatDescriptionCreateFromH264ParameterSets(CFAllocatorRef allo
 			appendByte(record, extensionCount);
 			appendSets(record, parameterSetPointers, parameterSetSizes, parameterSetCount, 13);
 		}
+		addVUIExtensions(extensions, &first);
 		status = createDescription(allocator, kCMVideoCodecType_H264, CFSTR("avcC"), record, first.dimensions,
 			extensions, formatDescriptionOut);
 	}

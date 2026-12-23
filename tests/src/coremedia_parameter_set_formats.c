@@ -44,6 +44,17 @@ static void expectSet(CMFormatDescriptionRef desc, size_t index, const uint8_t *
 	EXPECT(size == length && set != NULL && memcmp(set, bytes, length) == 0);
 }
 
+#ifdef DARLING
+static int intValue(CFDictionaryRef dictionary, CFStringRef key)
+{
+	int value = -1;
+	CFNumberRef number = CFDictionaryGetValue(dictionary, key);
+	if (number != NULL)
+		CFNumberGetValue(number, kCFNumberIntType, &value);
+	return value;
+}
+#endif
+
 static void testH264(void)
 {
 	CMFormatDescriptionRef desc = NULL;
@@ -67,6 +78,15 @@ static void testH264(void)
 		EXPECT(size.width == 1920 && size.height == 1080);
 		expectSet(desc, 0, sps1080, sizeof(sps1080), 3, 2);
 		expectSet(desc, 2, spsExtension, sizeof(spsExtension), 3, 2);
+#ifdef DARLING
+		CFDictionaryRef ratio = CMFormatDescriptionGetExtension(desc, kCMFormatDescriptionExtension_PixelAspectRatio);
+		EXPECT(ratio != NULL && intValue(ratio, kCMFormatDescriptionKey_PixelAspectRatioHorizontalSpacing) == 4
+			&& intValue(ratio, kCMFormatDescriptionKey_PixelAspectRatioVerticalSpacing) == 3);
+		CFTypeRef primaries = CMFormatDescriptionGetExtension(desc, kCMFormatDescriptionExtension_ColorPrimaries);
+		EXPECT(primaries != NULL && CFEqual(primaries, kCMFormatDescriptionColorPrimaries_ITU_R_709_2));
+		EXPECT(CMFormatDescriptionGetExtension(desc, kCMFormatDescriptionExtension_FullRangeVideo)
+			== kCFBooleanFalse);
+#endif
 		CFRelease(desc);
 	}
 
@@ -89,6 +109,27 @@ static void testH264(void)
 	EXPECT(h264(sps720, 5, pps, sizeof(pps), 4, &desc) != noErr); // cut short
 	EXPECT(h264(spsNothingLeft, sizeof(spsNothingLeft), pps, sizeof(pps), 4, &desc) != noErr);
 	EXPECT(desc == NULL);
+	// a High profile record with other bytes after the picture set, without the reserved bits
+	static const uint8_t tailed[] = { 1, 0x64, 0, 0x28, 0xff, 0xe1, 0, 4, 0x67, 0x64, 0, 0x28, 1, 0, 2, 0x68, 0xce,
+		0, 0, 0, 1, 0, 0 };
+	CFDataRef record = CFDataCreate(NULL, tailed, sizeof(tailed));
+	CFStringRef atomName = CFSTR("avcC"), key = kCMFormatDescriptionExtension_SampleDescriptionExtensionAtoms;
+	CFDictionaryRef atoms = CFDictionaryCreate(NULL, (const void **)&atomName, (const void **)&record, 1,
+		&kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+	CFDictionaryRef extensions = CFDictionaryCreate(NULL, (const void **)&key, (const void **)&atoms, 1,
+		&kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+	CMFormatDescriptionRef tailDesc = NULL;
+	size_t count = 0;
+	EXPECT(CMVideoFormatDescriptionCreate(NULL, kCMVideoCodecType_H264, 64, 64, extensions, &tailDesc) == noErr);
+	EXPECT(CMVideoFormatDescriptionGetH264ParameterSetAtIndex(tailDesc, 0, NULL, NULL, &count, NULL) == noErr
+		&& count == 2);
+	if (tailDesc != NULL)
+		CFRelease(tailDesc);
+	CFRelease(extensions);
+	CFRelease(atoms);
+	CFRelease(record);
+	EXPECT(h264(sps720, sizeof(sps720), spsExtension, sizeof(spsExtension), 4, &desc)
+		== kCMFormatDescriptionError_InvalidParameter);
 #endif
 }
 
