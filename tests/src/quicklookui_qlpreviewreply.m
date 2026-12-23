@@ -37,9 +37,118 @@ static int g_failures = 0;
 }
 @end
 
+// The block captures a local of a frame that is gone when the block runs.
+static __attribute__((noinline)) QLPreviewReply *replyFromReturnedFrame(int value)
+{
+	volatile int captured = value;
+	int copy = captured;
+	return [[QLPreviewReply alloc] initWithDataOfContentType:[UTType typeWithIdentifier:@"public.data"] contentSize:CGSizeZero
+		dataCreationBlock:^NSData *(QLPreviewReply *reply, NSError **error) { return [NSData dataWithBytes:&copy length:sizeof(copy)]; }];
+}
+
+static __attribute__((noinline)) void overwriteStack(void)
+{
+	volatile unsigned char junk[4096];
+	for (size_t i = 0; i < sizeof(junk); i++) {
+		junk[i] = 0xAA;
+	}
+}
+
+static void checkBlocks(void)
+{
+	QLPreviewReply *late = replyFromReturnedFrame(0x1234);
+	overwriteStack();
+	NSData *lateData = [late createDataAndReturnError:NULL];
+	int lateValue = 0;
+	if ([lateData length] == sizeof(lateValue)) {
+		[lateData getBytes:&lateValue length:sizeof(lateValue)];
+	}
+	CHECK(lateValue == 0x1234);
+	[late release];
+
+	// A vector drawing that succeeds, in the context that the caller made.
+	unsigned char pixels[4 * 4 * 4] = {0};
+	CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+	CGContextRef bitmap = CGBitmapContextCreate(pixels, 4, 4, 8, 16, space, kCGImageAlphaPremultipliedLast);
+	CGColorSpaceRelease(space);
+	CHECK(bitmap != NULL);
+	__block CGContextRef drawnInto = NULL;
+	QLPreviewReply *vector = [[QLPreviewReply alloc] initWithContextSize:CGSizeMake(4, 4) isBitmap:NO
+		drawingBlock:^BOOL(CGContextRef context, QLPreviewReply *reply, NSError **error) {
+			drawnInto = context;
+			CGContextSetRGBFillColor(context, 1, 0, 0, 1);
+			CGContextFillRect(context, CGRectMake(0, 0, 4, 4));
+			return YES;
+		}];
+	CHECK(!vector.isBitmap);
+	CHECK([vector drawIntoContext:bitmap error:NULL]);
+	CHECK(drawnInto == bitmap);
+	CGContextFlush(bitmap);
+	CHECK(pixels[0] == 255 && pixels[1] == 0 && pixels[2] == 0 && pixels[3] == 255);
+	CGContextRelease(bitmap);
+	[vector release];
+
+	// The blocks write their error without a check, as they may: the caller here passes NULL first.
+	__block QLPreviewReply *dataSeen = nil, *pdfSeen = nil;
+	QLPreviewReply *failingData = [[QLPreviewReply alloc] initWithDataOfContentType:[UTType typeWithIdentifier:@"public.data"]
+		contentSize:CGSizeZero dataCreationBlock:^NSData *(QLPreviewReply *reply, NSError **error) {
+			dataSeen = reply;
+			*error = [NSError errorWithDomain:@"test" code:8 userInfo:nil];
+			return nil;
+		}];
+	NSError *error = nil;
+	CHECK([failingData createDataAndReturnError:NULL] == nil);
+	CHECK([failingData createDataAndReturnError:&error] == nil && error.code == 8);
+	CHECK(dataSeen == failingData);
+	[failingData release];
+
+	__block id document = nil;
+	QLPreviewReply *pdf = [[QLPreviewReply alloc] initForPDFWithPageSize:CGSizeMake(1, 1)
+		documentCreationBlock:^PDFDocument *(QLPreviewReply *reply, NSError **error) {
+			pdfSeen = reply;
+			if (document == nil) {
+				*error = [NSError errorWithDomain:@"test" code:9 userInfo:nil];
+			}
+			return document;
+		}];
+	error = nil;
+	CHECK([pdf createDocumentAndReturnError:&error] == nil && error.code == 9);
+	CHECK(pdfSeen == pdf);
+	// Any object will do: the reply only hands it on.
+	document = [[[NSObject alloc] init] autorelease];
+	CHECK((id)[pdf createDocumentAndReturnError:NULL] == document);
+	[pdf release];
+}
+
+// A reply that goes away frees its title, its attachments and what its block captured.
+static void checkRelease(void)
+{
+	BOOL titleFreed = NO, attachmentsFreed = NO, capturedFreed = NO;
+	@autoreleasepool {
+		Tracked *title = [[Tracked alloc] initWithFlag:&titleFreed];
+		Tracked *attachments = [[Tracked alloc] initWithFlag:&attachmentsFreed];
+		Tracked *captured = [[Tracked alloc] initWithFlag:&capturedFreed];
+		QLPreviewReply *reply = [[QLPreviewReply alloc] initWithContextSize:CGSizeZero isBitmap:YES
+			drawingBlock:^BOOL(CGContextRef context, QLPreviewReply *reply, NSError **error) { return captured != nil; }];
+		reply.title = (NSString *)(id)title;
+		reply.attachments = (NSDictionary *)(id)attachments;
+		[title release];
+		[attachments release];
+		[captured release];
+		CHECK(!titleFreed && !attachmentsFreed && !capturedFreed);
+		[reply release];
+	}
+	CHECK(titleFreed);
+	CHECK(attachmentsFreed);
+	CHECK(capturedFreed);
+}
+
 int main(void)
 {
 	@autoreleasepool {
+		checkBlocks();
+		checkRelease();
+
 		__block QLPreviewReply *seen = nil;
 		QLPreviewReply *drawing = [[[QLPreviewReply alloc] initWithContextSize:CGSizeMake(20, 10) isBitmap:YES
 			drawingBlock:^BOOL(CGContextRef context, QLPreviewReply *reply, NSError **error) {
