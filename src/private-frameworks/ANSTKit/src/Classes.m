@@ -236,3 +236,108 @@ STUBGEN_CLASS_IMPL(ANSTSkinToneEstimate)
 @interface ANSTSmileEstimate : NSObject {
 }
 @end
+STUBGEN_CLASS_IMPL(ANSTSmileEstimate)
+@interface ANSTTensorData : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ANSTTensorData)
+@interface ANSTTensorDescriptor : ANSTDescriptor {
+}
+@end
+STUBGEN_CLASS_IMPL(ANSTTensorDescriptor)
+@interface ANSTTensorSurface : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ANSTTensorSurface)
+@interface ANSTUtility : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ANSTUtility)
+@interface ANSTVMTrackerEspresso : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ANSTVMTrackerEspresso)
+@interface ANSTViSegHQInferenceConfiguration : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ANSTViSegHQInferenceConfiguration)
+@interface ANSTViSegHQInitialFrameInferenceDescriptor : ANSTInferenceDescriptor {
+}
+@end
+STUBGEN_CLASS_IMPL(ANSTViSegHQInitialFrameInferenceDescriptor)
+@interface ANSTViSegHQRegularFrameInferenceDescriptor : ANSTInferenceDescriptor {
+}
+@end
+STUBGEN_CLASS_IMPL(ANSTViSegHQRegularFrameInferenceDescriptor)
+@interface ANSTViSegHQUpdateFrameInferenceDescriptor : ANSTInferenceDescriptor {
+}
+@end
+STUBGEN_CLASS_IMPL(ANSTViSegHQUpdateFrameInferenceDescriptor)
+@interface ANSTViSegHQUpdateFramePostProcessor : ANSTInferencePostprocessor {
+}
+@end
+STUBGEN_CLASS_IMPL(ANSTViSegHQUpdateFramePostProcessor)
+@interface ANSTVideoCaptionAlgorithm : ANSTAlgorithm {
+}
+@end
+STUBGEN_CLASS_IMPL(ANSTVideoCaptionAlgorithm)
+@interface ANSTVideoCaptionAlgorithmCaptionState : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ANSTVideoCaptionAlgorithmCaptionState)
+@interface ANSTVideoCaptionAlgorithmConfiguration : ANSTConfiguration {
+}
+@end
+STUBGEN_CLASS_IMPL(ANSTVideoCaptionAlgorithmConfiguration)
+@interface ANSTVideoFeatureExtractor : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ANSTVideoFeatureExtractor)
+@interface ANSTVideoFeatureExtractorConfiguration : ANSTConfiguration {
+}
+@end
+STUBGEN_CLASS_IMPL(ANSTVideoFeatureExtractorConfiguration)
+@interface ANSTVideoFoundationModel : ANSTAlgorithm {
+}
+@end
+STUBGEN_CLASS_IMPL(ANSTVideoFoundationModel)
+@interface ANSTVideoFoundationModelConfiguration : ANSTConfiguration {
+}
+@end
+STUBGEN_CLASS_IMPL(ANSTVideoFoundationModelConfiguration)
+@interface ANSTVideoMaskRefineAlgorithm : ANSTAlgorithm {
+}
+@end
+STUBGEN_CLASS_IMPL(ANSTVideoMaskRefineAlgorithm)
+@interface ANSTVideoMaskRefineAlgorithmConfiguration : ANSTConfiguration {
+}
+@end
+STUBGEN_CLASS_IMPL(ANSTVideoMaskRefineAlgorithmConfiguration)
+@interface ANSTVideoMaskRefineAlgorithmResult : ANSTResult {
+}
+@end
+STUBGEN_CLASS_IMPL(ANSTVideoMaskRefineAlgorithmResult)
+@interface ANSTVideoMaskRefineAlgorithmV1 : ANSTVideoMaskRefineAlgorithm {
+}
+@end
+STUBGEN_CLASS_IMPL(ANSTVideoMaskRefineAlgorithmV1)
+@interface ANSTVideoMaskRefinerHQ : ANSTAlgorithm {
+}
+@end
+STUBGEN_CLASS_IMPL(ANSTVideoMaskRefinerHQ)
+@interface ANSTVideoMaskRefinerHQConfiguration : ANSTConfiguration {
+}
+@end
+STUBGEN_CLASS_IMPL(ANSTVideoMaskRefinerHQConfiguration)
+@interface _ANSTE5MLNetworkStateTensorTuple : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_ANSTE5MLNetworkStateTensorTuple)
+@interface _ANSTISPInferencePostprocessorV1 : ANSTISPInferencePostprocessor {
+}
+@end
+STUBGEN_CLASS_IMPL(_ANSTISPInferencePostprocessorV1)
+@interface _ANSTViSegHQUtility : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_ANSTViSegHQUtility)
