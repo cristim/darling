@@ -1,0 +1,55 @@
+name: OpenAttributeGraph proof
+
+# Builds libOpenAttributeGraph.dylib alone, with the commit under test in place of the pinned one.
+on:
+  push:
+    branches: [ci-proof/oag-counters]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+    - uses: actions/checkout@v4
+
+    # LFS files are fetched for the two submodules that need them; the URLs are relative, the pins are in darlinghq.
+    - name: Checkout submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
+        git submodule update --init --recursive --depth 1 --jobs 8
+        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/OpenAttributeGraph fetch --depth 1 https://github.com/cristim/OpenAttributeGraph.git 0b559b1480742ec4ce1f724aa12fb278d69b467f
+        git -C src/external/OpenAttributeGraph checkout --detach 0b559b1480742ec4ce1f724aa12fb278d69b467f
+        git -C src/external/icu lfs pull
+        git -C src/external/swift lfs pull
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install devscripts equivs debhelper ninja-build
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+
+    - name: Configure
+      run: |
+        cmake -S . -B build -G Ninja \
+          -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON \
+          "-DDARLING_ARCHS=x86_64;arm64" -DDARLING_BUILD_OPENSWIFTUI=ON
+
+    - name: Build
+      run: cmake --build build --target OpenSwiftUIAttributeGraph
+
+    - name: Collect
+      run: |
+        mkdir dist
+        cp -aL "$(find build -name libOpenAttributeGraph.dylib | head -n 1)" dist/
+        file dist/libOpenAttributeGraph.dylib | tee /dev/stderr | grep -q "universal binary with 2 architectures"
+        git -C src/external/OpenAttributeGraph rev-parse HEAD > dist/commit
+        (cd dist && sha256sum libOpenAttributeGraph.dylib | tee SHA256)
+
+    - uses: actions/upload-artifact@v4
+      with:
+        name: oag
+        retention-days: 7
+        path: dist/
