@@ -213,10 +213,11 @@ static int g_interp(int i) {   // which value is which method; what happens with
 static int g_slot(int i) {   // the identity with one of the nine floats changed: the order in memory, and what each does
     static const float D[2][3] = { { .25f, 1.5f, .01f }, { -.4f, -2.25f, -.02f } };
     if (i >= 36 + 16) return 0;
-    int zero = i >= 36, slot = zero ? 6 + (i & 1) : i % 9;   // zero: 1 - 2 * 0.5 is exactly 0 at the first pixel centre
+    int zero = i >= 36, slot = zero ? 6 + (i & 1) : i % 9;   // zero: see below
     Matrix m;
     if (!getwarp || matrix(0, &m, 0)) { printf("XM77 slot #%d rc=nomatrix rows=0\n", i); return 1; }
-    m.m[slot] += zero ? (i & 2 ? 2 : -2) : D[i / 9 % 2][slot < 4 || slot == 8 ? 0 : slot < 6 ? 1 : 2];
+    // a denominator of exactly 0: 1 - 2 * 0.5 at a pixel centre (slot 6), 1 - 1 at a whole coordinate (slot 7)
+    m.m[slot] += zero ? (i & 2 ? 1 : -1) * (slot == 6 ? 2 : 1) : D[i / 9 % 2][slot < 4 || slot == 8 ? 0 : slot < 6 ? 1 : 2];
     return one("slot", i, 1, 100 + slot, &m, method(zero ? (i - 36) / 8 : i / 18), (zero && i & 4 ? EXT : BGF) | DNT, 1, 17, 13, 17, 13);
 }
 static int g_geom(int i) {   // every regular pair with a ramp, both methods, background and edge extension
