@@ -67,6 +67,27 @@ const CFStringRef kCGImageAuxiliaryDataInfoDataDescription = CFSTR("kCGImageAuxi
 @interface _O2ImageSource : O2ImageSource
 @end
 
+@interface O2ImageSource (CGImageSource)
+// Drops the decoded data kept for one image. A source that keeps any overrides this.
+- (void) removeCacheAtIndex: (NSUInteger) index;
+@end
+
+// CGImageSourceRef is an O2ImageSource; give it CGImageSource's type ID for CFGetTypeID.
+@implementation O2ImageSource (CGImageSource)
+
+- (CFTypeID) _cfTypeID {
+    return CGImageSourceGetTypeID();
+}
+
+- (void) removeCacheAtIndex: (NSUInteger) index {
+}
+
+@end
+
+CFTypeID CGImageSourceGetTypeID(void) {
+    return (CFTypeID) [O2ImageSource self];
+}
+
 // The formats ImageIO decodes itself are tried before the Onyx2D decoders.
 static O2ImageSourceRef newImageSource(O2DataProviderRef provider, CFDictionaryRef options) {
 	if (provider == nil)
@@ -140,6 +161,10 @@ static O2ImageSourceRef newImageSourceWithData(CFDataRef data, CFDictionaryRef o
 
 - (O2ImageRef) createImageAtIndex: (NSUInteger) index options: (CFDictionaryRef) options {
     return _decoder != nil ? [_decoder createImageAtIndex: index options: options] : NULL;
+}
+
+- (void) removeCacheAtIndex: (NSUInteger) index {
+    [_decoder removeCacheAtIndex: index];
 }
 
 - (NSUInteger) primaryIndex {
@@ -316,6 +341,17 @@ CGImageRef CGImageSourceCreateThumbnailAtIndex(CGImageSourceRef self, size_t ind
     }
     O2ContextRelease(upright);
     return (CGImageRef)thumbnail;
+}
+
+// Apple declares this without saying what it does; by its name it frees memory, and the
+// image stays readable. Only the ASTC source keeps a decoded image that ImageIO can drop.
+// The PSD and ICNS decoders of Onyx2D keep theirs as long as the source lives, the other
+// decoders keep the file data or what they parsed from it, and there is no property or
+// thumbnail cache.
+// GUESS: a NULL source and an index out of range do nothing.
+void CGImageSourceRemoveCacheAtIndex(CGImageSourceRef isrc, size_t index)
+{
+    [(O2ImageSource *) isrc removeCacheAtIndex: index];
 }
 
 CFStringRef CGImageSourceGetType(CGImageSourceRef self)
