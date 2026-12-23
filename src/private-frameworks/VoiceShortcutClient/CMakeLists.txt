@@ -19,7 +19,6 @@ add_framework(VoiceShortcutClient
 	SOURCES
 		src/Functions1.c
 		src/Functions2.c
-		src/Functions3.c
 		src/Data.c
 		src/Classes.m
 
