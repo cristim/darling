@@ -20,12 +20,16 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 // Clocks (CoreAudioClock.h) with internal synchronization.
 //
 // A clock is a position on a timeline, in seconds, that advances with the host clock while the
-// clock runs.
+// clock runs. GUESS: that is also so for the audio device and output unit timebases, whether or
+// not the device runs. The clock does not follow a device's sample clock, so a stopped device or unit
+// does not stop it; the device only gives the sample rate for kCAClockTimeFormat_Samples.
 //
 // The documentation names error codes (kCAClock_...) without their values, so bad arguments are
 // answered with kAudio_ParamError and what is not supported with kAudio_UnimplementedError.
 
 #include <AudioToolbox/CoreAudioClock.h>
+#include <AudioToolbox/AudioUnit.h>
+#include <CoreAudio/AudioHardware.h>
 #include <CoreAudio/HostTime.h>
 #include <cmath>
 #include <cstring>
@@ -35,6 +39,11 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 struct OpaqueCAClock
 {
 	std::mutex lock;
+
+	UInt32 timebase = kCAClockTimebase_HostTime; // GUESS: the initial timebase
+	AudioDeviceID device = kAudioObjectUnknown;
+	AudioUnit unit = nullptr;
+	CFStringRef name = nullptr;
 
 	bool running = false;
 	CAClockSeconds position = 0;      // while running, the position at anchorHostTime
@@ -57,13 +66,32 @@ namespace
 // GUESS: a new clock has the default tempo map of the documentation, a constant 120 bpm.
 const Float64 kBeatsPerSecond = 2.0;
 
+// The sample rate of the device of the timebase, or 0 when there is none.
+Float64 sampleRate(UInt32 timebase, AudioDeviceID device, AudioUnit unit)
+{
+	UInt32 size = sizeof(device);
+	if (timebase == kCAClockTimebase_AudioOutputUnit
+		&& (!unit || AudioUnitGetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0,
+			&device, &size) != noErr))
+		return 0;
+
+	const AudioObjectPropertyAddress address = { kAudioDevicePropertyNominalSampleRate,
+		kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMaster };
+	Float64 rate = 0;
+	size = sizeof(rate);
+	if (timebase == kCAClockTimebase_HostTime || device == kAudioObjectUnknown
+		|| AudioObjectGetPropertyData(device, &address, 0, nullptr, &size, &rate) != noErr)
+		return 0;
+	return rate;
+}
+
 // The current position of the clock, or the position it starts or started at.
 OSStatus getTime(CAClockRef clock, bool start, CAClockTimeFormat format, CAClockTime* outTime)
 {
 	if (!clock || !outTime)
 		return kAudio_ParamError;
 
-	std::lock_guard<std::mutex> guard(clock->lock);
+	std::unique_lock<std::mutex> guard(clock->lock);
 	const UInt64 now = AudioGetCurrentHostTime();
 	// A stopped clock starts where it is: GUESS that stopping keeps the position.
 	const CAClockSeconds seconds = start && clock->running ? clock->startPosition : clock->positionAt(now);
@@ -87,12 +115,66 @@ OSStatus getTime(CAClockRef clock, bool start, CAClockTimeFormat format, CAClock
 				return kAudio_ParamError;
 			time.time.hostTime = hostTime;
 			break;
+		case kCAClockTimeFormat_Samples:
+		{
+			// The documentation calls these arbitrary sample numbers at the rate of the device.
+			if (start && !clock->running)
+				return kAudio_ParamError;
+			const UInt32 timebase = clock->timebase;
+			const AudioDeviceID device = clock->device;
+			const AudioUnit unit = clock->unit;
+			// The audio unit and the device have locks of their own.
+			guard.unlock();
+			const Float64 rate = sampleRate(timebase, device, unit);
+			if (rate <= 0)
+				return kAudio_ParamError;
+			time.time.samples = AudioConvertHostTimeToNanos(hostTime) / 1e9 * rate;
+			break;
+		}
 		default:
 			return kAudio_ParamError;
 	}
 
 	*outTime = time;
 	return noErr;
+}
+
+// The size of a supported property, 0 for any other.
+UInt32 propertySize(CAClockRef clock, CAClockPropertyID property)
+{
+	switch (property)
+	{
+		case kCAClockProperty_InternalTimebase:
+		case kCAClockProperty_SyncMode:
+			return sizeof(UInt32);
+		case kCAClockProperty_TimebaseSource:
+			if (clock->timebase == kCAClockTimebase_AudioOutputUnit)
+				return sizeof(AudioUnit);
+			return clock->timebase == kCAClockTimebase_AudioDevice ? sizeof(AudioDeviceID) : 0;
+		case kCAClockProperty_Name:
+			return sizeof(CFStringRef);
+		default:
+			return 0;
+	}
+}
+
+// The error for a property that propertySize() gives no size for.
+OSStatus propertyError(CAClockPropertyID property)
+{
+	switch (property)
+	{
+		case kCAClockProperty_SyncSource:
+		case kCAClockProperty_SMPTEFormat:
+		case kCAClockProperty_SMPTEOffset:
+		case kCAClockProperty_MIDIClockDestinations:
+		case kCAClockProperty_MTCDestinations:
+		case kCAClockProperty_MTCFreewheelTime:
+		case kCAClockProperty_TempoMap:
+		case kCAClockProperty_MeterTrack:
+			return kAudio_UnimplementedError;
+		default:
+			return kAudio_ParamError;
+	}
 }
 
 } // namespace
@@ -109,7 +191,108 @@ OSStatus CAClockDispose(CAClockRef inCAClock)
 {
 	if (!inCAClock)
 		return kAudio_ParamError;
+	if (inCAClock->name)
+		CFRelease(inCAClock->name);
 	delete inCAClock;
+	return noErr;
+}
+
+OSStatus CAClockGetPropertyInfo(CAClockRef inCAClock, CAClockPropertyID inPropertyID, UInt32* outSize,
+	Boolean* outWritable)
+{
+	if (!inCAClock)
+		return kAudio_ParamError;
+
+	std::lock_guard<std::mutex> guard(inCAClock->lock);
+	const UInt32 size = propertySize(inCAClock, inPropertyID);
+	if (!size)
+		return propertyError(inPropertyID);
+	if (outSize)
+		*outSize = size;
+	if (outWritable)
+		*outWritable = true;
+	return noErr;
+}
+
+OSStatus CAClockGetProperty(CAClockRef inCAClock, CAClockPropertyID inPropertyID, UInt32* ioPropertyDataSize,
+	void* outPropertyData)
+{
+	if (!inCAClock || !ioPropertyDataSize || !outPropertyData)
+		return kAudio_ParamError;
+
+	std::lock_guard<std::mutex> guard(inCAClock->lock);
+	const UInt32 size = propertySize(inCAClock, inPropertyID);
+	if (!size)
+		return propertyError(inPropertyID);
+	if (*ioPropertyDataSize < size)
+		return kAudio_ParamError;
+
+	const UInt32 internal = kCAClockSyncMode_Internal;
+	const void* value = &internal; // kCAClockProperty_SyncMode
+	if (inPropertyID == kCAClockProperty_InternalTimebase)
+		value = &inCAClock->timebase;
+	else if (inPropertyID == kCAClockProperty_Name)
+		value = &inCAClock->name; // not retained for the caller
+	else if (inPropertyID == kCAClockProperty_TimebaseSource)
+		value = inCAClock->timebase == kCAClockTimebase_AudioOutputUnit
+			? static_cast<const void*>(&inCAClock->unit) : static_cast<const void*>(&inCAClock->device);
+
+	std::memcpy(outPropertyData, value, size);
+	*ioPropertyDataSize = size;
+	return noErr;
+}
+
+OSStatus CAClockSetProperty(CAClockRef inCAClock, CAClockPropertyID inPropertyID, UInt32 inPropertyDataSize,
+	const void* inPropertyData)
+{
+	if (!inCAClock || !inPropertyData)
+		return kAudio_ParamError;
+
+	std::lock_guard<std::mutex> guard(inCAClock->lock);
+	const UInt32 size = propertySize(inCAClock, inPropertyID);
+	if (!size)
+		return propertyError(inPropertyID);
+	if (inPropertyDataSize != size)
+		return kAudio_ParamError;
+
+	if (inPropertyID == kCAClockProperty_InternalTimebase)
+	{
+		UInt32 timebase;
+		std::memcpy(&timebase, inPropertyData, size);
+		if (timebase != kCAClockTimebase_HostTime && timebase != kCAClockTimebase_AudioDevice
+			&& timebase != kCAClockTimebase_AudioOutputUnit)
+			return kAudio_ParamError;
+		// A source belongs to the timebase it was set for.
+		inCAClock->timebase = timebase;
+		inCAClock->device = kAudioObjectUnknown;
+		inCAClock->unit = nullptr;
+	}
+	else if (inPropertyID == kCAClockProperty_TimebaseSource)
+	{
+		if (inCAClock->timebase == kCAClockTimebase_AudioOutputUnit)
+			std::memcpy(&inCAClock->unit, inPropertyData, size);
+		else
+			std::memcpy(&inCAClock->device, inPropertyData, size);
+	}
+	else if (inPropertyID == kCAClockProperty_SyncMode)
+	{
+		UInt32 mode;
+		std::memcpy(&mode, inPropertyData, size);
+		if (mode == kCAClockSyncMode_MIDIClockTransport || mode == kCAClockSyncMode_MTCTransport)
+			return kAudio_UnimplementedError;
+		if (mode != kCAClockSyncMode_Internal)
+			return kAudio_ParamError;
+	}
+	else
+	{
+		CFStringRef name;
+		std::memcpy(&name, inPropertyData, size);
+		if (name)
+			CFRetain(name);
+		if (inCAClock->name)
+			CFRelease(inCAClock->name);
+		inCAClock->name = name;
+	}
 	return noErr;
 }
 

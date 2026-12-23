@@ -21,6 +21,33 @@ typedef Float64 CAClockSamples;
 typedef Float64 CAClockSeconds;
 typedef SMPTETimeType CAClockSMPTEFormat;
 
+typedef CF_ENUM(UInt32, CAClockPropertyID) {
+	kCAClockProperty_InternalTimebase = 'intb',
+	kCAClockProperty_TimebaseSource = 'itbs',
+	kCAClockProperty_SyncMode = 'synm',
+	kCAClockProperty_SyncSource = 'syns',
+	kCAClockProperty_SMPTEFormat = 'smpf',
+	kCAClockProperty_SMPTEOffset = 'smpo',
+	kCAClockProperty_MIDIClockDestinations = 'mbcd',
+	kCAClockProperty_MTCDestinations = 'mtcd',
+	kCAClockProperty_MTCFreewheelTime = 'mtfw',
+	kCAClockProperty_TempoMap = 'tmpo',
+	kCAClockProperty_MeterTrack = 'metr',
+	kCAClockProperty_Name = 'name'
+};
+
+typedef CF_ENUM(UInt32, CAClockTimebase) {
+	kCAClockTimebase_HostTime = 'host',
+	kCAClockTimebase_AudioDevice = 'audi',
+	kCAClockTimebase_AudioOutputUnit = 'auou'
+};
+
+typedef CF_ENUM(UInt32, CAClockSyncMode) {
+	kCAClockSyncMode_Internal = 'intr',
+	kCAClockSyncMode_MIDIClockTransport = 'mclk',
+	kCAClockSyncMode_MTCTransport = 'mmtc'
+};
+
 typedef CF_ENUM(UInt32, CAClockTimeFormat) {
 	kCAClockTimeFormat_HostTime = 'host',
 	kCAClockTimeFormat_Samples = 'samp',
@@ -56,6 +83,13 @@ typedef struct CAClockTime
 
 extern OSStatus CAClockNew(UInt32 inReservedFlags, CAClockRef *outCAClock);
 extern OSStatus CAClockDispose(CAClockRef inCAClock);
+
+extern OSStatus CAClockGetPropertyInfo(CAClockRef inCAClock, CAClockPropertyID inPropertyID, UInt32 *outSize,
+	Boolean *outWritable);
+extern OSStatus CAClockGetProperty(CAClockRef inCAClock, CAClockPropertyID inPropertyID, UInt32 *ioPropertyDataSize,
+	void *outPropertyData);
+extern OSStatus CAClockSetProperty(CAClockRef inCAClock, CAClockPropertyID inPropertyID, UInt32 inPropertyDataSize,
+	const void *inPropertyData);
 
 extern OSStatus CAClockStart(CAClockRef inCAClock);
 extern OSStatus CAClockStop(CAClockRef inCAClock);
