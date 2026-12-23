@@ -2,6 +2,7 @@
 #define CVPIXELBUFFER_H
 
 #include <sys/cdefs.h>
+#include <Availability.h>
 #include <CoreVideo/CVImageBuffer.h>
 #include <CoreVideo/CVReturn.h>
 
@@ -160,6 +161,9 @@ CV_EXPORT size_t CVPixelBufferGetDataSize(CVPixelBufferRef pixelBuffer);
 CV_EXPORT void* CV_NULLABLE CVPixelBufferGetBaseAddress(CVPixelBufferRef pixelBuffer);
 CV_EXPORT size_t CVPixelBufferGetPlaneCount(CVPixelBufferRef pixelBuffer);
 CV_EXPORT Boolean CVPixelBufferIsPlanar(CVPixelBufferRef pixelBuffer);
+// Each output may be NULL.
+CV_EXPORT void CVPixelBufferGetExtendedPixels(CVPixelBufferRef pixelBuffer, size_t* extraColumnsOnLeft,
+	size_t* extraColumnsOnRight, size_t* extraRowsOnTop, size_t* extraRowsOnBottom) API_AVAILABLE(macos(10.4), ios(4.0));
 CV_EXPORT void* CV_NULLABLE CVPixelBufferGetBaseAddressOfPlane(CVPixelBufferRef pixelBuffer, size_t planeIndex);
 CV_EXPORT size_t CVPixelBufferGetBytesPerRowOfPlane(CVPixelBufferRef pixelBuffer, size_t planeIndex);
 CV_EXPORT size_t CVPixelBufferGetWidthOfPlane(CVPixelBufferRef pixelBuffer, size_t planeIndex);
