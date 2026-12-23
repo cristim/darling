@@ -211,6 +211,8 @@ def main():
     assert classify.classify("_SynthVersionNumber", "Synth") == ("vnum", False)
     assert classify.classify("_SynthVersionString", "Synth") == ("vstr", False)
     assert classify.classify("_HIDVersionNumber", "HID") == ("vnum", False)
+    assert classify.classify("_SWSystemWakeVersionString", "SystemWake") == ("vstr", False)
+    assert classify.classify("_CHSUnknownSDKVersionString", "ChronoServices") == ("func", False)
     assert classify.classify("_AMSupportGetLibraryVersionString", "HID") == ("func", False)
     assert classify.classify("_AMSupportGetLibraryVersionString", "AMSupport") == ("func", False)
     assert classify.classify("_HIDVersionNumber", "Synth")[0] == "func"

@@ -1,6 +1,4 @@
 {"stubgen": 1, "name": "BoardServices", "install_name": "/System/Library/PrivateFrameworks/BoardServices.framework/Versions/A/BoardServices", "out_dir": "src/private-frameworks/BoardServices", "register": {"file": "src/private-frameworks/CMakeLists.txt", "line": "darling_add_unit(pfw-BoardServices BoardServices)"}, "kind": "framework", "parent": null, "framework_version": "A", "current_version": "0", "compat_version": null, "ld_directives_dropped": 0, "probe": {}}
-["f", "_BSBoardServicesVersionNumber"]
-["f", "_BSBoardServicesVersionString"]
 ["f", "_BSServiceBootstrapLog"]
 ["f", "_BSServiceConnectionEndpointTargetDescriptionForAnonymousDomain"]
 ["f", "_BSServiceConnectionEndpointTargetDescriptionForMachName"]
@@ -26,6 +24,8 @@
 ["s", "_BSServiceConnectionEndpointServiceKey"]
 ["s", "_BSServiceConnectionErrorDomain"]
 ["s", "_BSServiceMethodNameErrorKey"]
+["n", "_BSBoardServicesVersionNumber"]
+["v", "_BSBoardServicesVersionString"]
 ["c", "BSMutableServiceInterface", "NSObject", []]
 ["c", "BSNSXPCTransport", "NSObject", []]
 ["c", "BSRBSService", "NSObject", []]
