@@ -427,3 +427,6 @@ void *stub_p0417 __asm__("_readDefaultsWriteEnabled") = NULL;
 #ifdef __arm64__
 const double stub_n0000 __asm__("_ASEProcessingVersionNumber") = 0;
 #endif
+#ifdef __arm64__
+const unsigned char stub_v0000[] __asm__("_ASEProcessingVersionString") = "";
+#endif
