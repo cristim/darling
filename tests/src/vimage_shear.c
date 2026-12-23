@@ -1,11 +1,11 @@
 // CFLAGS: -framework Accelerate
 // Copyright (C) 2026 Darling developers
 //
-// Tests of the vImage shears in vImageResampling.c. The pinned results are Apple's, from guest probe G-XM73 (macOS
-// vImage called in a Darling guest, arm64 only); the sources are generated as the probe generated them. Results that
-// do not depend on the last bits of the filter weights are compared as hashes, the others with a relative tolerance
-// of 2e-6. A pin of 0 is a known difference: a few weights of the high quality filter at scale 2/3 are one unit of
-// 1/16384 off.
+// Tests of the vImage shears in vImageResampling.c. The pinned results are Apple's, from guest probes G-XM73 and
+// G-XM76 (macOS vImage called in a Darling guest, arm64 only); the sources are generated as the probes generated
+// them. Results that do not depend on the last bits of the filter weights are compared as hashes, the others with a
+// relative tolerance of 2e-6. A pin of 0 is a known difference: a few weights of the high quality filter at scale
+// 2/3 are one unit of 1/16384 off.
 #include <Accelerate/Accelerate.h>
 #include <math.h>
 #include <stdint.h>
@@ -231,8 +231,123 @@ static void test_float(void) {
     }
 }
 
+// ---- colour images of random pixels: slopes, translations and offsets, with a background and with edges
+
+static Pixel_8888 BACK = { 11, 22, 33, 44 };
+
+static vImage_Error shear_argb(int vertical, const vImage_Buffer *s, const vImage_Buffer *d, size_t x, size_t y,
+                               float translate, float slope, ResamplingFilter f, vImage_Flags flags) {
+    return vertical ? vImageVerticalShear_ARGB8888(s, d, x, y, translate, slope, f, BACK, flags)
+                    : vImageHorizontalShear_ARGB8888(s, d, x, y, translate, slope, f, BACK, flags);
+}
+
+static const struct { int x, y; float scale, slope, translate; vImage_Flags flags; } COLOUR[] = {
+    { 0, 0, 1, 0.25f, 0.3f, kvImageBackgroundColorFill }, { 0, 0, 1, 0.25f, 0.3f, kvImageEdgeExtend },
+    { 0, 0, 0.7f, -0.4f, 1.6f, kvImageBackgroundColorFill | kvImageHighQualityResampling },
+    { 0, 0, 1.4f, 0, -2.25f, kvImageEdgeExtend },
+    { 1, 0, 1, 0.3f, 0.3f, kvImageBackgroundColorFill }, { 0, 1, 1, 0.3f, 0.3f, kvImageBackgroundColorFill },
+    { 3, 2, 1, 0.3f, 0.3f, kvImageBackgroundColorFill }, { 5, 0, 1, 0.3f, 0.3f, kvImageBackgroundColorFill },
+    { 0, 4, 1, 0.3f, 0.3f, kvImageBackgroundColorFill }, { 6, 5, 1, 0.3f, 0.3f, kvImageBackgroundColorFill },
+};
+#define COLOURS (sizeof(COLOUR) / sizeof(COLOUR[0]))
+// [vertical][case]
+static const uint64_t PIXELS[2 * COLOURS] = {
+    0x1ac5099c047d2613, 0xa721f9a2298effb9, 0xff0981920ac4c21a, 0xe87841b2f0b44eb2,
+    0x743a48d80954123d, 0x978ee3a7344b7846, 0x522d563f42b98a89, 0x8436ac349ab13976,
+    0xba33700d1c81905b, 0x8473759f81fe87aa, 0xb8623ff37c4a560d, 0xee2c1370f65ddaab,
+    0x019a01478416b2f1, 0xdda732e3ad4d2592, 0xb859bcadefd00852, 0x6f92bff1057a7df9,
+    0xd898ae943c7cfc72, 0xfae6b5f49067ca37, 0x1a77a3cd85e96b57, 0xb1f793000ca98180
+};
+
+static void test_colour(void) {
+    vImage_Buffer s = make(F32, 17, 13);
+    uint32_t state = 19;
+    for (size_t i = 0; i < 17 * 13 * 4; i++) {
+        state = state * 1664525u + 1013904223u;
+        ((uint8_t *)s.data)[i] = (uint8_t)(state >> 24);
+    }
+    for (size_t i = 0; i < 2 * COLOURS; i++) {
+        const size_t c = i % COLOURS, vertical = i / COLOURS, small = c >= 4;
+        vImage_Buffer d = make(F32, small ? 9 : vertical ? 15 : 19, small ? 7 : vertical ? 16 : 11), bytes = d;
+        ResamplingFilter f = vImageNewResamplingFilter(COLOUR[c].scale, COLOUR[c].flags & kvImageHighQualityResampling);
+        vImage_Error rc = shear_argb((int)vertical, &s, &d, (size_t)COLOUR[c].x, (size_t)COLOUR[c].y,
+                                     COLOUR[c].translate, COLOUR[c].slope, f, COLOUR[c].flags | kvImageDoNotTile);
+        bytes.width *= 4;
+        uint64_t h = hash(HASH_START, &bytes, U8);
+        CHECK(rc == kvImageNoError && h == PIXELS[i], "case %zu, vertical %zu: %zd, %#llx", c, vertical, rc,
+              (unsigned long long)h);
+        vImageDestroyResamplingFilter(f);
+        free(d.data);
+    }
+    free(s.data);
+}
+
+// ---- the double forms, and arguments
+
+static void test_double(void) {
+    vImage_Buffer s = make(F32, 17, 13), a = make(F32, 9, 7), b = make(F32, 9, 7);
+    for (size_t i = 0; i < 17 * 13; i++)
+        ((float *)s.data)[i] = (float)(i * i % 101);
+    ResamplingFilter f = vImageNewResamplingFilter(1, kvImageNoFlags);
+    for (int vertical = 0; vertical < 2; vertical++) {
+        vImage_Error rc = shear(F32, vertical, &s, &a, 3, 0.25f, 0.25f, f, EXTEND);
+        vImage_Error rd = vertical ? vImageVerticalShearD_PlanarF(&s, &b, 0, 3, 0.25, 0.25, f, 0, EXTEND)
+                                   : vImageHorizontalShearD_PlanarF(&s, &b, 3, 0, 0.25, 0.25, f, 0, EXTEND);
+        CHECK(!rc && !rd && !memcmp(a.data, b.data, 9 * 7 * 4), "vertical %d: %zd %zd", vertical, rc, rd);
+    }
+    vImageDestroyResamplingFilter(f);
+    free(s.data), free(a.data), free(b.data);
+}
+
+static vImage_Error shear_half(int vertical, const vImage_Buffer *s, const vImage_Buffer *d, size_t x, size_t y,
+                               float translate, float slope, ResamplingFilter f, vImage_Flags flags) {
+    return vertical ? vImageVerticalShear_Planar16F(s, d, x, y, translate, slope, f, 0x3000, flags)
+                    : vImageHorizontalShear_Planar16F(s, d, x, y, translate, slope, f, 0x3000, flags);
+}
+
+static void test_arguments(void) {
+    const vImage_Flags fill = kvImageBackgroundColorFill | kvImageDoNotTile;
+    ResamplingFilter f = vImageNewResamplingFilter(1, kvImageNoFlags);
+    for (int i = 0; i < 4; i++) {
+        const int v = i & 1, half = i >> 1;
+        vImage_Error (*call)(int, const vImage_Buffer *, const vImage_Buffer *, size_t, size_t, float, float,
+                             ResamplingFilter, vImage_Flags) = half ? shear_half : shear_argb;
+        vImage_Buffer s = make(F32, 17, 13), d = make(F32, 15, 11); // 4 bytes a pixel hold either format
+        vImage_Buffer narrow = d, flat = d, noColumns = s, noRows = s;
+        narrow.width = flat.height = noColumns.width = noRows.height = 0;
+#define RC(expected, ...) do { \
+        vImage_Error rc = call(v, __VA_ARGS__); \
+        CHECK(rc == (expected), "vertical %d, half %d: %zd", v, half, rc); \
+    } while (0)
+        RC(kvImageNullPointerArgument, NULL, &d, 0, 0, 0, 0, f, fill);
+        RC(kvImageNullPointerArgument, &s, NULL, 0, 0, 0, 0, f, fill);
+        RC(kvImageInvalidParameter, &s, &d, 0, 0, 0, 0, NULL, fill);
+        RC(kvImageNoError, &s, &narrow, 0, 0, 0, 0, f, fill);
+        RC(kvImageNoError, &s, &flat, 0, 0, 0, 0, f, fill);
+        // a source empty along the shear is all background; across it, lines are missing
+        RC(v ? kvImageBufferSizeMismatch : kvImageNoError, &noColumns, &d, 0, 0, 0.3f, 0.25f, f, fill);
+        RC(v ? kvImageNoError : kvImageBufferSizeMismatch, &noRows, &d, 0, 0, 0.3f, 0.25f, f, fill);
+        RC(kvImageBufferSizeMismatch, &s, &d, v ? 3 : 0, v ? 0 : 3, 0.3f, 0.25f, f, fill);
+        RC(kvImageNoError, &s, &d, v ? 0 : 17, v ? 13 : 0, 0.3f, 0.25f, f, fill);
+        RC(kvImageNoError, &s, &d, 0, 0, NAN, 0.25f, f, fill);
+        RC(kvImageNoError, &s, &d, 0, 0, 0.3f, INFINITY, f, fill);
+        const vImage_Error unknown = half ? kvImageUnknownFlagsBit : kvImageNoError;
+        RC(unknown, &s, &d, 0, 0, 0.3f, 0.25f, f, fill | 0x40000000);
+        RC(unknown, &s, &d, 0, 0, 0.3f, 0.25f, f, fill | kvImageLeaveAlphaUnchanged);
+        memset(d.data, 0x5a, d.height * d.rowBytes);
+        RC(kvImageNoError, &s, &d, 0, 0, 0.3f, 0.25f, f, fill | kvImageGetTempBufferSize);
+        CHECK((((uint8_t *)d.data)[0] == 0x5a) == half, "vertical %d, half %d: the size query", v, half);
+        free(s.data);
+        free(d.data);
+    }
+    vImageDestroyResamplingFilter(f);
+}
+
 int main(void) {
     test_positions();
+    test_colour();
+    test_double();
+    test_arguments();
     test_weights();
     test_float();
     puts(g_failures ? "FAIL" : "PASS");
