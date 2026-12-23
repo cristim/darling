@@ -667,6 +667,7 @@ if (COMPONENT_cli OR COMPONENT_dev_gui_common)
 	darling_add_unit(libperfcheck libperfcheck)
 	darling_add_unit(libT200Updater libT200Updater)
 	darling_add_unit(libAppleTconUARPUpdater libAppleTconUARPUpdater)
+	darling_add_unit(libCGInterfaces libCGInterfaces)
 	# Foundation links and re-exports CoreAutoLayout (the Auto Layout classes, a cocotron framework), so it is built with
 	# Foundation even when the GUI components are not
 	darling_add_unit(gui-cluster external/cocotron/CoreAutoLayout)
