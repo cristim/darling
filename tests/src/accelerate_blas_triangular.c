@@ -51,11 +51,14 @@ static void P##fill(T* a, int order, int uplo, int diag) \
 \
 static void P##run(const char* suffix) \
 { \
-	void (*trsv)(int, int, int, int, int, const T*, int, T*, int) = \
+	void (*trsv)(enum CBLAS_ORDER, enum CBLAS_UPLO, \
+		enum CBLAS_TRANSPOSE, enum CBLAS_DIAG, int, const T*, int, T*, int) = \
 		load("cblas_" #P "trsv", suffix); \
-	void (*trsm)(int, int, int, int, int, int, int, T, const T*, int, T*, int) = \
+	void (*trsm)(enum CBLAS_ORDER, enum CBLAS_SIDE, enum CBLAS_UPLO, \
+		enum CBLAS_TRANSPOSE, enum CBLAS_DIAG, int, int, T, const T*, int, T*, int) = \
 		load("cblas_" #P "trsm", suffix); \
-	void (*trmm)(int, int, int, int, int, int, int, T, const T*, int, T*, int) = \
+	void (*trmm)(enum CBLAS_ORDER, enum CBLAS_SIDE, enum CBLAS_UPLO, \
+		enum CBLAS_TRANSPOSE, enum CBLAS_DIAG, int, int, T, const T*, int, T*, int) = \
 		load("cblas_" #P "trmm", suffix); \
 	if (!trsv || !trsm || !trmm) \
 		return; \

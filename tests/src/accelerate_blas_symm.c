@@ -28,7 +28,7 @@ static void* load(const char* name, const char* suffix)
 #define DEFINE_SYMM(T, P) \
 static void P##symm_test(const char* suffix) \
 { \
-	void (*fn)(int, int, int, int, int, T, const T*, int, const T*, int, T, T*, int) = \
+	void (*fn)(enum CBLAS_ORDER, enum CBLAS_SIDE, enum CBLAS_UPLO, int, int, T, const T*, int, const T*, int, T, T*, int) = \
 		load("cblas_" #P "symm", suffix); \
 	for (int order = CblasRowMajor; fn && order <= CblasColMajor; order++) \
 	for (int side = CblasLeft; side <= CblasRight; side++) \
@@ -57,7 +57,7 @@ DEFINE_SYMM(double, d)
 
 static void syrk(const char* suffix)
 {
-	void (*fn)(int, int, int, int, int, double, const double*, int, double, double*, int) =
+	void (*fn)(enum CBLAS_ORDER, enum CBLAS_UPLO, enum CBLAS_TRANSPOSE, int, int, double, const double*, int, double, double*, int) =
 		load("cblas_dsyrk", suffix);
 	for (int order = CblasRowMajor; fn && order <= CblasColMajor; order++)
 	for (int uplo = CblasUpper; uplo <= CblasLower; uplo++)

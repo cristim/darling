@@ -27,7 +27,7 @@ static void* load(const char* name, const char* suffix)
 #define DEFINE_GER(T, P) \
 static void P##ger_test(const char* suffix) \
 { \
-	void (*ger)(int, int, int, T, const T*, int, const T*, int, T*, int) = \
+	void (*ger)(enum CBLAS_ORDER, int, int, T, const T*, int, const T*, int, T*, int) = \
 		load("cblas_" #P "ger", suffix); \
 	const T x[] = { 1, 9, 2 }, y[] = { 5, 9, 9, 4, 9, 9, 3 }; /* (1 2), (3 4 5) */ \
 	for (int order = CblasRowMajor; ger && order <= CblasColMajor; order++) \
@@ -52,7 +52,7 @@ DEFINE_GER(double, d)
 
 static void gemv(const char* suffix)
 {
-	void (*fn)(int, int, int, int, double, const double*, int, const double*, int, double,
+	void (*fn)(enum CBLAS_ORDER, enum CBLAS_TRANSPOSE, int, int, double, const double*, int, const double*, int, double,
 		double*, int) = load("cblas_dgemv", suffix);
 	if (!fn)
 		return;
