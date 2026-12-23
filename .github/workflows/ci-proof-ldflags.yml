@@ -69,9 +69,12 @@ jobs:
     - name: Build with LDFLAGS, with and without the change
       run: |
         set -o pipefail
-        t="src/libm/all src/quarantine/all"
+        t="src/libm/all src/quarantine/all src/ditto/all"
         ninja -C build -k 0 $t src/external/cocotron/Onyx2D/all > a.log 2>&1 || { grep -E 'error|FAILED|unknown option' a.log | head -30; exit 1; }
-        echo "OK with the change"; grep -c -- '-Wl,--as-needed' build/build.ninja || true
+        echo "OK with the change"; for f in src/startup/darling src/ditto/ditto src/quarantine/libquarantine.dylib; do
+          echo "$f: $(ninja -C build -t commands $f | tail -1 | grep -c -- '--as-needed') link lines with --as-needed"
+        done
+        [ "$(ninja -C build -t commands src/startup/darling | tail -1 | grep -c -- --as-needed)" = 1 ]
         sed -i '/include(macho_linker_flags)/d' src/CMakeLists.txt
         cmake build > /dev/null
         if ninja -C build -k 0 $t > b.log 2>&1; then echo "UNEXPECTED: links without the change"; exit 1; fi

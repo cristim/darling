@@ -96,8 +96,21 @@ def check(calls, source, generator):
             sys.exit('[%s] %s was compiled without %r' % (generator, target, misc))
 
 
+def check_include(root):
+    """src/CMakeLists.txt drops LDFLAGS after the Linux programs and before the first Mach-O unit; the top level sets -pie."""
+    with open(os.path.join(root, 'src/CMakeLists.txt')) as f:
+        text = f.read()
+    places = [text.find(t) for t in ('\nif (NOT DARLING_BUILD_MACHO)', '\ninclude(macho_linker_flags)', '\ndarling_add_unit(')]
+    if -1 in places or places != sorted(places):
+        sys.exit('src/CMakeLists.txt does not include macho_linker_flags where the Mach-O part starts: %r' % places)
+    with open(os.path.join(root, 'CMakeLists.txt')) as f:
+        if 'set(_pie_flag "-pie")' not in f.read():
+            sys.exit('CMakeLists.txt does not set the _pie_flag that macho_linker_flags uses')
+
+
 def main():
     root = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '..'))
+    check_include(root)
     generators = ['Unix Makefiles'] + (['Ninja'] if shutil.which('ninja') else [])
     with tempfile.TemporaryDirectory(prefix='link paths ') as tmp:
         for i, generator in enumerate(generators):
