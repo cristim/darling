@@ -8,6 +8,7 @@ add_darling_library(BLAS SHARED
     src/BLAS.c
     src/cblas_ops.c
     src/cblas_ilp64.c
+    src/blas_threading.c
 )
 make_fat(BLAS)
 target_link_libraries(BLAS system)

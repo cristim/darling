@@ -23,6 +23,13 @@
 #ifndef _CBLAS_H_
 #define _CBLAS_H_
 
+#ifdef __APPLE__
+#include <Availability.h>
+#define _BLAS_THREADING_AVAILABLE __API_AVAILABLE(macos(15.0), ios(18.0), watchos(11.0), tvos(18.0))
+#else
+#define _BLAS_THREADING_AVAILABLE
+#endif
+
 #ifndef CBLAS_ENUM_DEFINED_H
 #define CBLAS_ENUM_DEFINED_H
 enum CBLAS_ORDER { CblasRowMajor = 101, CblasColMajor = 102 };
@@ -176,6 +183,16 @@ void cblas_strmm(const enum CBLAS_ORDER Order, const enum CBLAS_SIDE Side,
                  const enum CBLAS_DIAG Diag, const __LAPACK_int M, const __LAPACK_int N,
                  const float alpha, const float *A, const __LAPACK_int lda, float *B,
                  const __LAPACK_int ldb) _CBLAS_NAME(cblas_strmm);
+
+/* GUESS: these have one symbol each under every interface; Apple's pages name no
+ * $NEWLAPACK form. */
+enum BLAS_THREADING {
+	BLAS_THREADING_MULTI_THREADED = 0,
+	BLAS_THREADING_SINGLE_THREADED = 1,
+	BLAS_THREADING_MAX_OPTIONS = 2
+};
+int BLASSetThreading(const enum BLAS_THREADING threading) _BLAS_THREADING_AVAILABLE;
+enum BLAS_THREADING BLASGetThreading(void) _BLAS_THREADING_AVAILABLE;
 
 #ifdef __cplusplus
 }
