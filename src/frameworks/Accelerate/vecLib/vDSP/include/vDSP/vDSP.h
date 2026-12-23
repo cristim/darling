@@ -23,6 +23,10 @@
 
 #include <stdbool.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 typedef unsigned long vDSP_Length;
 typedef long vDSP_Stride;
 
@@ -188,9 +192,9 @@ void vDSP_vrampmuladd2(const float* __I0, const float* __I1, vDSP_Stride __IS, f
 	'#define vDSP_fft3_zop fft3_zop' and the like: the caller then imports the
 	un-prefixed name.  Apple's libvDSP therefore exports these 122 names in its
 	i386 slice (and only there), which is what a 32-bit macOS program binds
-	against; see src/vDSP_legacy.c.  Declared here for all architectures, defined
-	for i386 only.
+	against; see src/vDSP_legacy.c.
 */
+#ifdef __i386__
 void conv(const float *__A, vDSP_Stride __IA, const float *__F, vDSP_Stride __IF, float *__C, vDSP_Stride __IC, vDSP_Length __N, vDSP_Length __P);
 void convD(const double *__A, vDSP_Stride __IA, const double *__F, vDSP_Stride __IF, double *__C, vDSP_Stride __IC, vDSP_Length __N, vDSP_Length __P);
 FFTSetup create_fftsetup(vDSP_Length __Log2n, FFTRadix __Radix);
@@ -212,6 +216,11 @@ void vsub(const float *__B, vDSP_Stride __IB, const float *__A, vDSP_Stride __IA
 void vsubD(const double *__B, vDSP_Stride __IB, const double *__A, vDSP_Stride __IA, double *__C, vDSP_Stride __IC, vDSP_Length __N);
 void ztoc(const DSPSplitComplex *__Z, vDSP_Stride __IZ, DSPComplex *__C, vDSP_Stride __IC, vDSP_Length __N);
 void zvmul(const DSPSplitComplex *__A, vDSP_Stride __IA, const DSPSplitComplex *__B, vDSP_Stride __IB, const DSPSplitComplex *__C, vDSP_Stride __IC, vDSP_Length __N, int __Conjugate);
+#endif /* __i386__ */
 /*  END vDSP legacy names */
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif
