@@ -238,7 +238,8 @@ static vImage_Error warp(const vImage_Buffer *src, const vImage_Buffer *dest, co
     const Source source = { src, edge ? NULL : background, channels * (sample == SAMPLE_8 ? 1 : 2) };
     const bool linear = interpolation == kvImageInterpolationLinear;
     // QUIRK: see the top of the file. The half functions interpolate as if in this rounding mode: even between equal
-    // pixels, the result is then often one unit less. Only positive halves were observed.
+    // pixels, the result is then often one unit less. Only positive, finite halves were observed; here an infinite one
+    // makes its neighbours NaN.
     const int rounding = fegetround();
     if (linear && sample == SAMPLE_16F)
         fesetround(FE_TOWARDZERO);
