@@ -1,3 +1,4 @@
+// CFLAGS: -framework Foundation -framework CryptoTokenKit
 // CryptoTokenKit TKErrorDomain, the smart card slot classes and TKSmartCard.
 // The first part is what should hold on a Mac: the documented answers for a slot name that does not exist, and
 // the value of TKErrorDomain, which the documentation does not give. It is inferred, and a Mac run is meant to
