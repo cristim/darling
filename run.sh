@@ -1,5 +1,6 @@
 #!/bin/bash
 set -u; uname -m; fail=0; E=ec_public_key_validation
+git config --global url.https://github.com/darlinghq/ctest.insteadOf https://github.com/cristim/ctest
 git clone -q https://github.com/cristim/darling-corecrypto.git c && cd c && git checkout -q 883d3500e48754c3564099e9a743018ec449b118 && git submodule update -q --init || exit 1
 bt() { cmake -S . -B ../$1 -DENABLE_TESTS=ON -DCMAKE_C_COMPILER=clang > ../$1.cfg 2>&1 || { tail -30 ../$1.cfg; exit 1; }
   cmake --build ../$1 -j4 > ../$1.log 2>&1 || { grep -m20 -E 'error|undefined' ../$1.log; tail -5 ../$1.log; exit 1; }
