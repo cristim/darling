@@ -37,11 +37,19 @@ STUBGEN_CLASS_IMPL(INCAppProxy)
 }
 @end
 STUBGEN_CLASS_IMPL(INCCarPlayUtils)
-@interface INCChronoIntentProvider : NSObject {
+@interface INCWidgetIntentProvider : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(INCWidgetIntentProvider)
+@interface INCChronoIntentProvider : INCWidgetIntentProvider {
 }
 @end
 STUBGEN_CLASS_IMPL(INCChronoIntentProvider)
-@interface INCChronoOptions : NSObject {
+@interface INCWidgetOptions : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(INCWidgetOptions)
+@interface INCChronoOptions : INCWidgetOptions {
 }
 @end
 STUBGEN_CLASS_IMPL(INCChronoOptions)
@@ -97,7 +105,7 @@ STUBGEN_CLASS_IMPL(INCIntentDefaultValueProvider)
 }
 @end
 STUBGEN_CLASS_IMPL(INCIntentExecutionInfo)
-@interface INCIntentExecutionInfoResolver : NSObject {
+@interface INCIntentExecutionInfoResolver : INCExecutionInfoResolver {
 }
 @end
 STUBGEN_CLASS_IMPL(INCIntentExecutionInfoResolver)
@@ -109,11 +117,3 @@ STUBGEN_CLASS_IMPL(INCLocalExtensionRegistry)
 }
 @end
 STUBGEN_CLASS_IMPL(INCUserActivityExecutionInfo)
-@interface INCWidgetIntentProvider : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(INCWidgetIntentProvider)
-@interface INCWidgetOptions : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(INCWidgetOptions)

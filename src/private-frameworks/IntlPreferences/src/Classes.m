@@ -33,14 +33,14 @@ STUBGEN_CLASS_IMPL(IPAddInputSourceSheetController)
 }
 @end
 STUBGEN_CLASS_IMPL(IPAddLanguageSheetController)
-@interface IPDateFormat : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(IPDateFormat)
 @interface IPFormat : NSObject {
 }
 @end
 STUBGEN_CLASS_IMPL(IPFormat)
+@interface IPDateFormat : IPFormat {
+}
+@end
+STUBGEN_CLASS_IMPL(IPDateFormat)
 @interface IPInputSource : NSObject {
 }
 @end
@@ -61,14 +61,14 @@ STUBGEN_CLASS_IMPL(IPLanguage)
 }
 @end
 STUBGEN_CLASS_IMPL(IPLanguageCellView)
-@interface IPLanguageListGenerator : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(IPLanguageListGenerator)
 @interface IPLanguageListManager : NSObject {
 }
 @end
 STUBGEN_CLASS_IMPL(IPLanguageListManager)
+@interface IPLanguageListGenerator : IPLanguageListManager {
+}
+@end
+STUBGEN_CLASS_IMPL(IPLanguageListGenerator)
 @interface IPLanguageTextFieldCell : NSObject {
 }
 @end
@@ -93,35 +93,35 @@ STUBGEN_CLASS_IMPL(IPSettingsUtilities)
 }
 @end
 STUBGEN_CLASS_IMPL(IPSystemDefaultsManager)
-@interface IP_HK_MO_yue_Hant_migrator : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(IP_HK_MO_yue_Hant_migrator)
-@interface IP_Zawgyi_migrator : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(IP_Zawgyi_migrator)
-@interface IP_advancedSettings_migrator : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(IP_advancedSettings_migrator)
-@interface IP_emptyPreferences_migrator : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(IP_emptyPreferences_migrator)
-@interface IP_pa_Arab_to_pa_Aran_migrator : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(IP_pa_Arab_to_pa_Aran_migrator)
-@interface IP_scriptSelection_migrator : NSObject {
-}
-@end
-STUBGEN_CLASS_IMPL(IP_scriptSelection_migrator)
 @interface ISMigrator : NSObject {
 }
 @end
 STUBGEN_CLASS_IMPL(ISMigrator)
-@interface ISRootMigrator : NSObject {
+@interface IP_HK_MO_yue_Hant_migrator : ISMigrator {
+}
+@end
+STUBGEN_CLASS_IMPL(IP_HK_MO_yue_Hant_migrator)
+@interface IP_Zawgyi_migrator : ISMigrator {
+}
+@end
+STUBGEN_CLASS_IMPL(IP_Zawgyi_migrator)
+@interface IP_advancedSettings_migrator : ISMigrator {
+}
+@end
+STUBGEN_CLASS_IMPL(IP_advancedSettings_migrator)
+@interface IP_emptyPreferences_migrator : ISMigrator {
+}
+@end
+STUBGEN_CLASS_IMPL(IP_emptyPreferences_migrator)
+@interface IP_pa_Arab_to_pa_Aran_migrator : ISMigrator {
+}
+@end
+STUBGEN_CLASS_IMPL(IP_pa_Arab_to_pa_Aran_migrator)
+@interface IP_scriptSelection_migrator : ISMigrator {
+}
+@end
+STUBGEN_CLASS_IMPL(IP_scriptSelection_migrator)
+@interface ISRootMigrator : ISMigrator {
 }
 @end
 STUBGEN_CLASS_IMPL(ISRootMigrator)

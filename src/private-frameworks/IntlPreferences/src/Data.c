@@ -5,6 +5,16 @@
 #include <CoreFoundation/CoreFoundation.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
+void *stub_p0000 __asm__("_IPBackstopLanguage") = NULL;
+void *stub_p0001 __asm__("_IPBackstopLocale") = NULL;
+void *stub_p0002 __asm__("_IPBackstopRegion") = NULL;
+void *stub_p0003 __asm__("_IPCustomDateFormatStrings") = NULL;
+void *stub_p0004 __asm__("_IPFormatOptionCustom") = NULL;
+void *stub_p0005 __asm__("_IPFormatOptionLanguage") = NULL;
+void *stub_p0006 __asm__("_IPFormatOptionLocale") = NULL;
+void *stub_p0007 __asm__("_IPLanguageCodeUndefined") = NULL;
+void *stub_p0008 __asm__("_IPNumberFormatSampleNumber") = NULL;
+void *stub_p0009 __asm__("_NSPersonNameDefaultNamePreferencesDomain") = NULL;
 const CFStringRef stub_s0000 __asm__("_IPAllowToChangeEnablingStatePropertyKey") = CFSTR("IPAllowToChangeEnablingStatePropertyKey");
 const CFStringRef stub_s0001 __asm__("_IPBundleIDPropertyKey") = CFSTR("IPBundleIDPropertyKey");
 const CFStringRef stub_s0002 __asm__("_IPEnabledPropertyKey") = CFSTR("IPEnabledPropertyKey");
