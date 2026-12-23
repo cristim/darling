@@ -1,0 +1,11 @@
+{"stubgen": 1, "name": "AppleDeviceQuerySupport", "install_name": "/System/Library/PrivateFrameworks/AppleDeviceQuerySupport.framework/Versions/A/AppleDeviceQuerySupport", "out_dir": "src/private-frameworks/AppleDeviceQuerySupport", "register": {"file": "src/private-frameworks/CMakeLists.txt", "line": "darling_add_unit(pfw-AppleDeviceQuerySupport AppleDeviceQuerySupport)"}, "kind": "framework", "parent": null, "framework_version": "A", "current_version": null, "compat_version": null, "ld_directives_dropped": 0, "probe": {}}
+["f", "_ZhuGeBulkCopyPrivileges"]
+["f", "_ZhuGeBulkCopyValues"]
+["f", "_ZhuGeCopyPrivilege"]
+["f", "_ZhuGeCopyPrivilegeWithCFError"]
+["f", "_ZhuGeCopyPrivilegeWithError"]
+["f", "_ZhuGeCopyValue"]
+["f", "_ZhuGeCopyValueWithCFError"]
+["f", "_ZhuGeCopyValueWithError"]
+["f", "_ZhuGeIsKeyValid"]
+["f", "_ZhuGeSetLogHandler"]
