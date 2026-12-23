@@ -47,6 +47,11 @@ enum {
 	kCMSampleBufferError_DataCanceled = -16751,
 };
 
+/* The value macOS 26.7.3 has: https://github.com/cristim/darling/actions/runs/51327658278 */
+enum {
+	kCMSampleBufferFlag_AudioBufferList_Assure16ByteAlignment = (1 << 0),
+};
+
 typedef struct CF_BRIDGED_TYPE(id) opaqueCMSampleBuffer *CMSampleBufferRef;
 
 #pragma pack(push, 4)
@@ -60,6 +65,11 @@ typedef struct {
 CM_EXPORT const CMSampleTimingInfo kCMTimingInfoInvalid;
 
 typedef OSStatus (*CMSampleBufferMakeDataReadyCallback)(CMSampleBufferRef sbuf, void *makeDataReadyRefcon);
+
+typedef void (*CMSampleBufferInvalidateCallback)(CMSampleBufferRef sbuf, uint64_t invalidateRefCon);
+#if __BLOCKS__
+typedef void (^CMSampleBufferInvalidateHandler)(CMSampleBufferRef sbuf);
+#endif
 
 CM_EXPORT const CFStringRef kCMSampleAttachmentKey_NotSync;
 CM_EXPORT const CFStringRef kCMSampleAttachmentKey_PartialSync;
@@ -85,6 +95,29 @@ CM_EXPORT OSStatus CMSampleBufferCreateForImageBuffer(CFAllocatorRef allocator, 
 CM_EXPORT OSStatus CMSampleBufferCreateReadyWithImageBuffer(CFAllocatorRef allocator, CVImageBufferRef imageBuffer,
 	CMVideoFormatDescriptionRef formatDescription, const CMSampleTimingInfo *sampleTiming,
 	CF_RETURNS_RETAINED CMSampleBufferRef *sampleBufferOut);
+CM_EXPORT OSStatus CMAudioSampleBufferCreateWithPacketDescriptions(CFAllocatorRef allocator,
+	CMBlockBufferRef dataBuffer, Boolean dataReady, CMSampleBufferMakeDataReadyCallback makeDataReadyCallback,
+	void *makeDataReadyRefcon, CMFormatDescriptionRef formatDescription, CMItemCount numSamples,
+	CMTime presentationTimeStamp, const AudioStreamPacketDescription *packetDescriptions,
+	CF_RETURNS_RETAINED CMSampleBufferRef *sampleBufferOut);
+CM_EXPORT OSStatus CMAudioSampleBufferCreateReadyWithPacketDescriptions(CFAllocatorRef allocator,
+	CMBlockBufferRef dataBuffer, CMFormatDescriptionRef formatDescription, CMItemCount numSamples,
+	CMTime presentationTimeStamp, const AudioStreamPacketDescription *packetDescriptions,
+	CF_RETURNS_RETAINED CMSampleBufferRef *sampleBufferOut);
+CM_EXPORT OSStatus CMSampleBufferSetDataBufferFromAudioBufferList(CMSampleBufferRef sbuf,
+	CFAllocatorRef blockBufferStructureAllocator, CFAllocatorRef blockBufferBlockAllocator, uint32_t flags,
+	const AudioBufferList *bufferList);
+CM_EXPORT OSStatus CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(CMSampleBufferRef sbuf,
+	size_t *bufferListSizeNeededOut, AudioBufferList *bufferListOut, size_t bufferListSize,
+	CFAllocatorRef blockBufferStructureAllocator, CFAllocatorRef blockBufferBlockAllocator, uint32_t flags,
+	CF_RETURNS_RETAINED CMBlockBufferRef *blockBufferOut);
+CM_EXPORT OSStatus CMSampleBufferCopyPCMDataIntoAudioBufferList(CMSampleBufferRef sbuf, int32_t frameOffset,
+	int32_t numFrames, AudioBufferList *bufferList);
+CM_EXPORT OSStatus CMSampleBufferCreateCopy(CFAllocatorRef allocator, CMSampleBufferRef sbuf,
+	CF_RETURNS_RETAINED CMSampleBufferRef *sampleBufferOut);
+CM_EXPORT OSStatus CMSampleBufferCreateCopyWithNewTiming(CFAllocatorRef allocator, CMSampleBufferRef originalSBuf,
+	CMItemCount numSampleTimingEntries, const CMSampleTimingInfo *sampleTimingArray,
+	CF_RETURNS_RETAINED CMSampleBufferRef *sampleBufferOut);
 CM_EXPORT CVImageBufferRef CMSampleBufferGetImageBuffer(CMSampleBufferRef sbuf);
 CM_EXPORT Boolean CMSampleBufferDataIsReady(CMSampleBufferRef sbuf);
 CM_EXPORT OSStatus CMSampleBufferMakeDataReady(CMSampleBufferRef sbuf);
@@ -97,6 +130,25 @@ CM_EXPORT CFArrayRef CMSampleBufferGetSampleAttachmentsArray(CMSampleBufferRef s
 CM_EXPORT CMItemCount CMSampleBufferGetNumSamples(CMSampleBufferRef sbuf);
 CM_EXPORT OSStatus CMSampleBufferCallForEachSample(CMSampleBufferRef sbuf,
 	OSStatus (*callback)(CMSampleBufferRef sampleBuffer, CMItemCount index, void *refcon), void *refcon);
+CM_EXPORT OSStatus CMSampleBufferGetSampleTimingInfo(CMSampleBufferRef sbuf, CMItemIndex sampleIndex,
+	CMSampleTimingInfo *timingInfoOut);
+CM_EXPORT OSStatus CMSampleBufferGetSampleTimingInfoArray(CMSampleBufferRef sbuf, CMItemCount numSampleTimingEntries,
+	CMSampleTimingInfo *timingArrayOut, CMItemCount *timingArrayEntriesNeededOut);
+CM_EXPORT size_t CMSampleBufferGetSampleSize(CMSampleBufferRef sbuf, CMItemIndex sampleIndex);
+CM_EXPORT OSStatus CMSampleBufferGetSampleSizeArray(CMSampleBufferRef sbuf, CMItemCount sizeArrayEntries,
+	size_t *sizeArrayOut, CMItemCount *sizeArrayEntriesNeededOut);
+CM_EXPORT size_t CMSampleBufferGetTotalSampleSize(CMSampleBufferRef sbuf);
+CM_EXPORT Boolean CMSampleBufferIsValid(CMSampleBufferRef sbuf);
+CM_EXPORT OSStatus CMSampleBufferInvalidate(CMSampleBufferRef sbuf);
+CM_EXPORT OSStatus CMSampleBufferSetInvalidateCallback(CMSampleBufferRef sbuf,
+	CMSampleBufferInvalidateCallback invalidateCallback, uint64_t invalidateRefCon);
+#if __BLOCKS__
+CM_EXPORT OSStatus CMSampleBufferSetInvalidateHandler(CMSampleBufferRef sbuf,
+	CMSampleBufferInvalidateHandler invalidateHandler);
+#endif
+CM_EXPORT OSStatus CMSampleBufferSetDataReady(CMSampleBufferRef sbuf);
+CM_EXPORT OSStatus CMSampleBufferSetDataFailed(CMSampleBufferRef sbuf, OSStatus status);
+CM_EXPORT Boolean CMSampleBufferHasDataFailed(CMSampleBufferRef sbuf, OSStatus *statusOut);
 
 CF_IMPLICIT_BRIDGING_DISABLED
 

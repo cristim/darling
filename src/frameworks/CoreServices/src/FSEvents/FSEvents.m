@@ -95,6 +95,15 @@ CFArrayRef FSEventStreamCopyPathsBeingWatched(ConstFSEventStreamRef streamRef)
 	return (CFArrayRef) [impl copyPathsToWatch];
 }
 
+Boolean FSEventStreamSetExclusionPaths(FSEventStreamRef streamRef, CFArrayRef pathsToExclude)
+{
+	// The caller may have no autorelease pool.
+	@autoreleasepool
+	{
+		return [((FSEventsImpl*) streamRef) setExclusionPaths: (NSArray*)pathsToExclude];
+	}
+}
+
 FSEventStreamEventId FSEventStreamGetLatestEventId(ConstFSEventStreamRef streamRef)
 {
 	return [((FSEventsImpl*) streamRef) lastEventID];
