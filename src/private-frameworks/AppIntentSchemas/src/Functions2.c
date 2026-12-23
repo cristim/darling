@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Darling Developers
+
+#include <darling-stubs.h>
+
+DARLING_STUB_FUNCTION(stub_f0400, "_$s16AppIntentSchemas9ValueTypeO6encode2toys7Encoder_p_tKF", "")
+DARLING_STUB_FUNCTION(stub_f0401, "_$s16AppIntentSchemas9ValueTypeOMa", "")
