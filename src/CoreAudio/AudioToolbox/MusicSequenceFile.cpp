@@ -33,8 +33,12 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include <cerrno>
 #include <climits>
 #include <cstddef>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <fcntl.h>
+#include <initializer_list>
 #include <map>
 #include <new>
 #include <sys/stat.h>
@@ -474,6 +478,250 @@ OSStatus checkHint(MusicSequenceFileTypeID type)
 	return type == kMusicSequenceFile_iMelodyType ? kAudioUnitErr_InvalidFile : noErr;
 }
 
+// An event of a track chunk, without its delta time.
+struct Message
+{
+	UInt64 tick;
+	// 0 for the end of a note, which goes before whatever else is at its tick.
+	int order;
+	std::vector<UInt8> bytes;
+};
+
+void appendBig(std::vector<UInt8>& out, int count, UInt32 value)
+{
+	while (count-- > 0)
+		out.push_back(static_cast<UInt8>(value >> (8 * count)));
+}
+
+bool appendVariable(std::vector<UInt8>& out, UInt64 value)
+{
+	if (value > 0x0FFFFFFF)
+		return false;
+	for (int shift = 21; shift > 0; shift -= 7)
+	{
+		if (value >> shift)
+			out.push_back(static_cast<UInt8>(0x80 | ((value >> shift) & 0x7F)));
+	}
+	out.push_back(static_cast<UInt8>(value & 0x7F));
+	return true;
+}
+
+// A status byte (two bytes for a meta event), a length and the data.
+bool appendSized(std::vector<UInt8>& out, std::initializer_list<UInt8> status, const UInt8* data, size_t length)
+{
+	out.insert(out.end(), status);
+	if (!appendVariable(out, length))
+		return false;
+	out.insert(out.end(), data, data + length);
+	return true;
+}
+
+// Appends the chunk of one track. Only MIDI events are written: the tempo and meta events of the
+// tempo track, and the note, channel, raw data and meta events of the others. A file with an SMPTE
+// time base counts real time: its ticks are of a second. Its tempo events are written all the
+// same, as on macOS, though they time nothing. Called with the lock held.
+bool appendTrack(const OpaqueMusicSequence* sequence, const OpaqueMusicTrack& track, bool smpte,
+	Float64 ticksPerUnit, std::vector<UInt8>& out)
+{
+	const bool tempoTrack = &track == &sequence->tempoTrack;
+	bool valid = true;
+	auto tickOf = [&](MusicTimeStamp beats) -> UInt64 {
+		if (!(beats > 0))
+			return 0;
+		const Float64 ticks = (smpte ? musicimpl::secondsForBeats(sequence, beats) : beats) * ticksPerUnit;
+		// Far more than the delta times of a file can reach, and it also refuses infinity.
+		if (!(ticks < 1e15))
+		{
+			valid = false;
+			return 0;
+		}
+		return static_cast<UInt64>(llround(ticks));
+	};
+
+	std::vector<Message> messages;
+	// macOS gives an empty tempo track a time signature of 4/4 and a tempo of 120, and adds neither
+	// to one with a tempo event. GUESS: nor to one that holds only other events.
+	if (tempoTrack && track.events.empty())
+	{
+		messages.push_back({ 0, 1, { 0xFF, 0x58, 4, 4, 2, 24, 8 } });
+		messages.push_back({ 0, 1, { 0xFF, 0x51, 3, 0x07, 0xA1, 0x20 } });
+	}
+	for (const MusicEvent& event : track.events)
+	{
+		const UInt64 tick = tickOf(event.time);
+		const UInt8* data = event.data.data();
+		std::vector<UInt8> bytes;
+		if (event.type == kMusicEventType_Meta)
+		{
+			const size_t header = offsetof(MIDIMetaEvent, data);
+			// The end of the track is written below.
+			if (data[0] <= 0x7F && data[0] != 0x2F
+				&& !appendSized(bytes, { 0xFF, data[0] }, data + header, event.data.size() - header))
+				return false;
+		}
+		else if (event.type == kMusicEventType_ExtendedTempo)
+		{
+			ExtendedTempoEvent tempo;
+			std::memcpy(&tempo, data, sizeof(tempo));
+			if (tempoTrack && tempo.bpm > 0 && std::isfinite(tempo.bpm))
+			{
+				bytes = { 0xFF, 0x51, 3 };
+				appendBig(bytes, 3, static_cast<UInt32>(std::max(1.0, std::min(16777215.0, std::round(60e6 / tempo.bpm)))));
+			}
+		}
+		else if (tempoTrack)
+			continue;
+		else if (event.type == kMusicEventType_MIDIRawData)
+		{
+			const UInt8* message = data + offsetof(MIDIRawData, data);
+			const size_t length = event.data.size() - offsetof(MIDIRawData, data);
+			const bool exclusive = length > 0 && message[0] == 0xF0;
+			if (!appendSized(bytes, { static_cast<UInt8>(exclusive ? 0xF0 : 0xF7) },
+					message + (exclusive ? 1 : 0), length - (exclusive ? 1 : 0)))
+				return false;
+		}
+		else if (event.type == kMusicEventType_MIDIChannelMessage)
+		{
+			MIDIChannelMessage message;
+			std::memcpy(&message, data, sizeof(message));
+			if (message.status >= 0x80 && message.status < 0xF0)
+			{
+				bytes = { message.status, static_cast<UInt8>(message.data1 & 0x7F) };
+				if ((message.status & 0xE0) != 0xC0)
+					bytes.push_back(message.data2 & 0x7F);
+			}
+		}
+		else if (event.type == kMusicEventType_MIDINoteMessage)
+		{
+			MIDINoteMessage note;
+			std::memcpy(&note, data, sizeof(note));
+			const UInt64 end = tickOf(event.time + (note.duration > 0 ? note.duration : 0));
+			const UInt8 channel = note.channel & 0x0F;
+			const UInt8 pitch = note.note & 0x7F;
+			messages.push_back({ tick, 1,
+				{ static_cast<UInt8>(0x90 | channel), pitch, static_cast<UInt8>(note.velocity & 0x7F) } });
+			// The end of a note shorter than a tick stays behind its start.
+			// QUIRK: a note of velocity 0 is written as a note-on of velocity 0, which the file
+			// format reads as a note-off.
+			// Evidence: black-box observation on macOS 26.7.3 (run 51327658278), tier 2.
+			// Test: tests/src/audiotoolbox_midi_files.c, testWritten.
+			messages.push_back({ std::max(tick, end), end > tick ? 0 : 1,
+				{ static_cast<UInt8>(0x80 | channel), pitch, static_cast<UInt8>(note.releaseVelocity & 0x7F) } });
+		}
+		if (!bytes.empty())
+			messages.push_back({ tick, 1, std::move(bytes) });
+	}
+	std::stable_sort(messages.begin(), messages.end(), [](const Message& a, const Message& b) {
+		return a.tick != b.tick ? a.tick < b.tick : a.order < b.order;
+	});
+
+	UInt64 end = tickOf(musicimpl::trackLength(&track));
+	if (!messages.empty())
+		end = std::max(end, messages.back().tick);
+	messages.push_back({ end, 1, { 0xFF, 0x2F, 0 } });
+	if (!valid)
+		return false;
+
+	std::vector<UInt8> chunk;
+	UInt64 previous = 0;
+	for (const Message& message : messages)
+	{
+		if (!appendVariable(chunk, message.tick - previous))
+			return false;
+		previous = message.tick;
+		chunk.insert(chunk.end(), message.bytes.begin(), message.bytes.end());
+		if (chunk.size() > kMaxFileSize)
+			return false;
+	}
+	appendBig(out, 4, 'MTrk');
+	appendBig(out, 4, static_cast<UInt32>(chunk.size()));
+	out.insert(out.end(), chunk.begin(), chunk.end());
+	return out.size() <= kMaxFileSize;
+}
+
+// A format 1 file: the tempo track, then the other tracks of the sequence. Errors as on macOS.
+OSStatus serialize(MusicSequence sequence, MusicSequenceFileTypeID type, SInt16 resolution, std::vector<UInt8>& out)
+{
+	// QUIRK: iMelody, one of the documented file types, is not written.
+	// Evidence: black-box observation on macOS 26.7.3 (run 51327658278), tier 2.
+	// Test: tests/src/audiotoolbox_midi_files.c, testFiles.
+	if (type == kMusicSequenceFile_iMelodyType)
+		return unimpErr;
+	// QUIRK: a type that does not exist is written as MIDI.
+	// Evidence: black-box observation on macOS 26.7.3 (run 51340712703), tier 2.
+	// Test: tests/src/audiotoolbox_midi_files.c, testWritten.
+
+	std::lock_guard<std::mutex> guard(musicimpl::lock());
+	// As Apple's page on MusicSequenceFileCreate says, a sequence of seconds is saved with an SMPTE
+	// resolution, one of beats without, and one of samples not at all.
+	// QUIRK: a resolution of 0 takes that of the tempo track also for seconds, so one that counts
+	// ticks in a beat is refused, where that page says that 25 frames of 40 ticks are used.
+	// Evidence: black-box observation on macOS 26.7.3 (runs 51327658278 and 51340712703),
+	// tier 2: resolutions 0 and 480 are refused for a sequence of seconds made by hand.
+	// Test: tests/src/audiotoolbox_midi_files.c, testFiles.
+	const bool seconds = sequence->type == kMusicSequenceType_Seconds;
+	if (resolution == 0)
+		resolution = seconds || sequence->timeResolution > 0 ? sequence->timeResolution : 480;
+	// GUESS: a sequence of beats that has an SMPTE resolution counts 480 ticks a beat for 0.
+	// The ticks in a second for a sequence of seconds, in a beat otherwise.
+	const Float64 ticksPerUnit = seconds ? smpteTicksPerSecond(resolution) : resolution;
+	if (sequence->type == kMusicSequenceType_Samples || (resolution < 0) != seconds || !(ticksPerUnit > 0))
+		return kAudioToolboxErr_InvalidSequenceType;
+	if (sequence->tracks.size() >= 0xFFFF)
+		return kAudio_ParamError;
+
+	try
+	{
+		appendBig(out, 4, 'MThd');
+		appendBig(out, 4, 6);
+		appendBig(out, 2, 1);
+		appendBig(out, 2, static_cast<UInt32>(sequence->tracks.size() + 1));
+		appendBig(out, 2, static_cast<UInt16>(resolution));
+		bool fits = appendTrack(sequence, sequence->tempoTrack, seconds, ticksPerUnit, out);
+		for (const std::unique_ptr<OpaqueMusicTrack>& track : sequence->tracks)
+			fits = fits && appendTrack(sequence, *track, seconds, ticksPerUnit, out);
+		// Times or data that a file cannot hold, or more than Darling reads back.
+		return fits ? noErr : kAudio_ParamError;
+	}
+	catch (const std::bad_alloc&)
+	{
+		return kAudio_MemFullError;
+	}
+}
+
+// Writes all of the bytes and closes the file.
+bool writeAndClose(int fd, const std::vector<UInt8>& bytes)
+{
+	bool written = true;
+	for (size_t done = 0; written && done < bytes.size();)
+	{
+		const ssize_t put = write(fd, bytes.data() + done, bytes.size() - done);
+		if (put > 0)
+			done += static_cast<size_t>(put);
+		else
+			written = put < 0 && errno == EINTR;
+	}
+	return close(fd) == 0 && written;
+}
+
+// Replaces the file at path by one with the same permissions.
+OSStatus replaceFile(const char* path, mode_t mode, const std::vector<UInt8>& bytes)
+{
+	char temporary[PATH_MAX];
+	// path is absolute; the short name fits beside a file whose own name has the maximum length.
+	const int directory = static_cast<int>(strrchr(path, '/') - path);
+	if (snprintf(temporary, sizeof(temporary), "%.*s/.midi.XXXXXX", directory, path) >= static_cast<int>(sizeof(temporary)))
+		return kAudio_ParamError;
+	const int fd = mkstemp(temporary);
+	if (fd < 0)
+		return permErr;
+	bool done = fchmod(fd, mode & 0777) == 0;
+	done = writeAndClose(fd, bytes) && done && rename(temporary, path) == 0;
+	if (!done)
+		unlink(temporary);
+	return done ? noErr : ioErr;
+}
+
 }
 
 OSStatus MusicSequenceFileLoadData(MusicSequence inSequence, CFDataRef inData,
@@ -536,4 +784,54 @@ OSStatus MusicSequenceFileLoad(MusicSequence inSequence, CFURLRef inFileRef,
 	if (status != noErr)
 		return status;
 	return load(inSequence, data.data(), data.size(), inFlags);
+}
+
+OSStatus MusicSequenceFileCreateData(MusicSequence inSequence, MusicSequenceFileTypeID inFileType,
+	MusicSequenceFileFlags inFlags, SInt16 inResolution, CFDataRef* outData)
+{
+	if (!inSequence || !outData)
+		return kAudio_ParamError;
+
+	std::vector<UInt8> bytes;
+	const OSStatus status = serialize(inSequence, inFileType, inResolution, bytes);
+	if (status != noErr)
+		return status;
+	*outData = CFDataCreate(kCFAllocatorDefault, bytes.data(), static_cast<CFIndex>(bytes.size()));
+	return *outData ? noErr : kAudio_MemFullError;
+}
+
+OSStatus MusicSequenceFileCreate(MusicSequence inSequence, CFURLRef inFileRef, MusicSequenceFileTypeID inFileType,
+	MusicSequenceFileFlags inFlags, SInt16 inResolution)
+{
+	if (!inSequence || !inFileRef)
+		return kAudio_ParamError;
+
+	std::vector<UInt8> bytes;
+	const OSStatus status = serialize(inSequence, inFileType, inResolution, bytes);
+	if (status != noErr)
+		return status;
+
+	char path[PATH_MAX];
+	if (!CFURLGetFileSystemRepresentation(inFileRef, true, reinterpret_cast<UInt8*>(path), sizeof(path)))
+		return kAudio_ParamError;
+	// An existing file is replaced only with the flag, and then through a new file beside it, so
+	// that a failed write leaves it as it was.
+	const bool erase = (inFlags & kMusicSequenceFileFlags_EraseFile) != 0;
+	struct stat old;
+	if (erase && stat(path, &old) == 0)
+	{
+		// Through a symbolic link, the file it names is the one replaced.
+		char target[PATH_MAX];
+		if (!S_ISREG(old.st_mode) || access(path, W_OK) != 0 || !realpath(path, target))
+			return permErr;
+		return replaceFile(target, old.st_mode, bytes);
+	}
+	// With the flag, a symbolic link to a file that does not exist yet creates that file.
+	const int fd = open(path, O_WRONLY | O_CREAT | O_CLOEXEC | (erase ? O_TRUNC : O_EXCL), 0644);
+	if (fd < 0)
+		return errno == ENOENT ? kAudioFileFileNotFoundError : permErr;
+	if (writeAndClose(fd, bytes))
+		return noErr;
+	unlink(path);
+	return ioErr;
 }
