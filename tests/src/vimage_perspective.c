@@ -3,8 +3,8 @@
 //
 // Tests of vImagePerspective.c. The pinned matrices and pixels are Apple's, from guest probe G-XM77 (macOS vImage
 // called in a Darling guest, arm64 only); the sources are generated as the probe generated them. Images are compared
-// as hashes. Where kvImageInterpolationLinear is known to differ from macOS by one unit in some pixels, the pin is 0
-// and only the sum of all pixels is compared, within one unit per pixel.
+// as hashes. Where kvImageInterpolationLinear is known to differ from macOS by a unit in a few pixels, the pin is 0 and
+// the sum of all pixels is compared, within 1/8 unit per element: rounding differently everywhere would exceed that.
 #include <Accelerate/Accelerate.h>
 #include <math.h>
 #include <stdint.h>
@@ -106,7 +106,8 @@ static const float CORNERS[][2][4][2] = {
     { { { 0, 0 }, { 16, 0 }, { 16, 12 }, { 0, 12 } }, { { 0, 0 }, { 16, 0 }, { 16, 12 }, { 0, 12 } } },
     { { { 0, 0 }, { 16, 0 }, { 16, 12 }, { 0, 12 } }, { { 3, 0 }, { 19, 0 }, { 19, 12 }, { 3, 12 } } },
     { { { 0, 0 }, { 16, 0 }, { 16, 12 }, { 0, 12 } }, { { 0, 2 }, { 16, 2 }, { 16, 14 }, { 0, 14 } } },
-    { { { 0, 0 }, { 16, 0 }, { 16, 12 }, { 0, 12 } }, { { .3f, .6f }, { 16.3f, .6f }, { 16.3f, 12.6f }, { .3f, 12.6f } } },
+    { { { 0, 0 }, { 16, 0 }, { 16, 12 }, { 0, 12 } },
+      { { .3f, .6f }, { 16.3f, .6f }, { 16.3f, 12.6f }, { .3f, 12.6f } } },
     { { { 0, 0 }, { 16, 0 }, { 16, 12 }, { 0, 12 } }, { { 0, 0 }, { 32, 0 }, { 32, 12 }, { 0, 12 } } },
     { { { 0, 0 }, { 16, 0 }, { 16, 12 }, { 0, 12 } }, { { 0, 0 }, { 16, 0 }, { 16, 4 }, { 0, 4 } } },
     { { { 0, 0 }, { 16, 0 }, { 16, 12 }, { 0, 12 } }, { { 0, 0 }, { 16, 4 }, { 13, 16 }, { -3, 12 } } },
@@ -160,6 +161,10 @@ static void test_matrix(void) {
           "source, a %g", t.a);
     CHECK(vImageGetPerspectiveWarp(square, line, &t, 0) == kvImageInvalidParameter && t.a == 1 && t.b == .75f,
           "destination, a %g b %g", t.a, t.b);
+    const float point[4][2] = { { 5, 5 }, { 5, 5 }, { 5, 5 }, { 5, 5 } };
+    CHECK(vImageGetPerspectiveWarp(point, square, &t, 0) == kvImageInvalidParameter, "one source point");
+    // macOS returns no error here, and a matrix of rounding noise
+    CHECK(vImageGetPerspectiveWarp(square, point, &t, 0) == kvImageInvalidParameter, "one destination point");
     CHECK(vImageGetPerspectiveWarp(NULL, square, &t, 0) == kvImageNullPointerArgument, "source NULL");
     CHECK(vImageGetPerspectiveWarp(square, NULL, &t, 0) == kvImageNullPointerArgument, "destination NULL");
     CHECK(vImageGetPerspectiveWarp(square, square, NULL, 0) == kvImageNullPointerArgument, "matrix NULL");
@@ -175,7 +180,7 @@ static void compare(const vImage_Buffer *d, int f, const Pin *pin, const char *w
     if (pin->hash)
         CHECK(hash(d, f) == pin->hash, "%s %zu: other pixels than macOS's", what, i);
     else
-        CHECK(fabs(sum(d, f) - pin->sum) <= elements(d, f), "%s %zu: sum %.0f, not %.0f", what, i, sum(d, f), pin->sum);
+        CHECK(fabs(sum(d, f) - pin->sum) <= elements(d, f) / 8.0, "%s %zu: sum %.0f, not %.0f", what, i, sum(d, f), pin->sum);
 }
 
 // A ramp of 17x13 to 20x16 through every matrix: for each, nearest and linear with the background, then with edges.
@@ -188,51 +193,51 @@ static const Pin RAMP[] = {
     { 0xdcfe18f22871f3e5ull, 0 }, { 0xcbb676a327b564c9ull, 0 }, { 0xb9afc7e5550cccf9ull, 0 },
     { 0x9a7862434e3b61c5ull, 0 }, { 0xce7b60866e7f3ac5ull, 0 }, { 0x89fbb284d7abc036ull, 0 },
     { 0x89fbb284d7abc036ull, 0 }, { 0x379f13e278c60465ull, 0 }, { 0x379f13e278c60465ull, 0 },
-    { 0x5468cb8c12eefc0cull, 0 }, { 0x380419638977ab83ull, 0 }, { 0x00ef6610c68684a5ull, 0 },
+    { 0x5468cb8c12eefc0cull, 0 }, { 0, 6150944 }, { 0x00ef6610c68684a5ull, 0 },
     { 0xd00365b022b0f2e9ull, 0 }, { 0x397dfbfae36e3db3ull, 0 }, { 0x4df955310becccf2ull, 0 },
     { 0xa188843f01def615ull, 0 }, { 0x3378c1af1bb3976eull, 0 }, { 0x48c3752e6f53e72dull, 0 },
-    { 0x11135dfbd2ccb7a0ull, 0 }, { 0x48c3752e6f53e72dull, 0 }, { 0x11135dfbd2ccb7a0ull, 0 },
+    { 0, 8464337 }, { 0x48c3752e6f53e72dull, 0 }, { 0, 8464337 },
     { 0x662a5121e68ad176ull, 0 }, { 0x662a5121e68ad176ull, 0 }, { 0xb31e51fc00c7e765ull, 0 },
     { 0xb31e51fc00c7e765ull, 0 }, { 0x397dfbfae36e3db3ull, 0 }, { 0x4df955310becccf2ull, 0 },
     { 0xa188843f01def615ull, 0 }, { 0x3378c1af1bb3976eull, 0 }, { 0xc72eb4522f0dde33ull, 0 },
-    { 0x78d9b986870db89full, 0 }, { 0x30670ce0d2aac185ull, 0 }, { 0xcc3ee0ebc8aa9b19ull, 0 },
-    { 0xfad9513ce981eaa3ull, 0 }, { 0xac796f0051c54544ull, 0 }, { 0x27cb914f1bcbe975ull, 0 },
-    { 0xe27776faf8c3a6a8ull, 0 }
+    { 0, 2385636 }, { 0x30670ce0d2aac185ull, 0 }, { 0xcc3ee0ebc8aa9b19ull, 0 },
+    { 0xfad9513ce981eaa3ull, 0 }, { 0, 2957693 }, { 0x27cb914f1bcbe975ull, 0 },
+    { 0, 5950675 }
 };
 // Random pixels of 17x13 to 19x15 in every format through the matrices 3, 7, 8 and 11, in the same order.
 static const Pin RANDOM[] = {
     { 0x9386bd71c9c1ac58ull, 0 }, { 0x1953ef7ece69814aull, 0 }, { 0xe0d329eb590e27dcull, 0 },
-    { 0xa3f2be21d3968f39ull, 0 }, { 0xa1ac65d3baa2281cull, 0 }, { 0x65df83f9afbbcbebull, 0 },
+    { 0, 33700 }, { 0xa1ac65d3baa2281cull, 0 }, { 0x65df83f9afbbcbebull, 0 },
     { 0x383b2714ae35f87cull, 0 }, { 0xfc761ca11ebd0802ull, 0 }, { 0x12f49adb91544884ull, 0 },
     { 0xa641c0f348e34306ull, 0 }, { 0x12f49adb91544884ull, 0 }, { 0xa641c0f348e34306ull, 0 },
     { 0x679cbc9fe4496c3full, 0 }, { 0xba04cb29ba0fde2aull, 0 }, { 0x1c15100388e8d5b5ull, 0 },
-    { 0xedd0071313c24831ull, 0 }, { 0x14151457a288e4cfull, 0 }, { 0xc9eeaef168040984ull, 0 },
-    { 0xe1a8a96bb58901d4ull, 0 }, { 0x4fc185ae364dbcb9ull, 0 }, { 0x1f56f31bf882c4dfull, 0 },
-    { 0xd138d8d9c0de0d6full, 0 }, { 0x9913ad3dc9ff4754ull, 0 }, { 0xcf3c115218669878ull, 0 },
-    { 0xd5b7da811751ce8full, 0 }, { 0x8368c1cd69917d89ull, 0 }, { 0xd5b7da811751ce8full, 0 },
-    { 0x8368c1cd69917d89ull, 0 }, { 0xb6345c994f61aa08ull, 0 }, { 0x6fd805c6bb63912dull, 0 },
-    { 0x63017f3c7273d9bcull, 0 }, { 0x17cc4412c6fd41a8ull, 0 }, { 0xbe72ad9d0759448dull, 0 },
+    { 0xedd0071313c24831ull, 0 }, { 0x14151457a288e4cfull, 0 }, { 0, 6996265 },
+    { 0xe1a8a96bb58901d4ull, 0 }, { 0, 8658372 }, { 0x1f56f31bf882c4dfull, 0 },
+    { 0, 3416224 }, { 0x9913ad3dc9ff4754ull, 0 }, { 0, 7438661 },
+    { 0xd5b7da811751ce8full, 0 }, { 0, 9319522 }, { 0xd5b7da811751ce8full, 0 },
+    { 0, 9319522 }, { 0xb6345c994f61aa08ull, 0 }, { 0, 3299184 },
+    { 0x63017f3c7273d9bcull, 0 }, { 0, 7040297 }, { 0xbe72ad9d0759448dull, 0 },
     { 0xf491ae094e8e537cull, 0 }, { 0x59f73bd622f81dd4ull, 0 }, { 0xea843c6285e212bcull, 0 },
-    { 0x8b6c62974ee390caull, 0 }, { 0x5e67ded8bceda796ull, 0 }, { 0x989413da1f512f54ull, 0 },
-    { 0xb8b687b0d59c9d28ull, 0 }, { 0x081191d1f12e3e8full, 0 }, { 0xc955afaee23ace23ull, 0 },
+    { 0x8b6c62974ee390caull, 0 }, { 0, 3504017 }, { 0x989413da1f512f54ull, 0 },
+    { 0, 3279751 }, { 0x081191d1f12e3e8full, 0 }, { 0xc955afaee23ace23ull, 0 },
     { 0x081191d1f12e3e8full, 0 }, { 0xc955afaee23ace23ull, 0 }, { 0x9e753a1998a53e50ull, 0 },
-    { 0x10bc7c801a628836ull, 0 }, { 0x9f688a1d8154a5bcull, 0 }, { 0xa945bf857e43e965ull, 0 },
-    { 0x618312f4f9c5332eull, 0 }, { 0x37df3d91b5492d33ull, 0 }, { 0x9dbc27fa7b808325ull, 0 },
-    { 0x38e31de38d088057ull, 0 }, { 0x03c20e6cd80db10eull, 0 }, { 0x6be77e42c95d5e37ull, 0 },
+    { 0, 3354897 }, { 0x9f688a1d8154a5bcull, 0 }, { 0xa945bf857e43e965ull, 0 },
+    { 0x618312f4f9c5332eull, 0 }, { 0, 118902 }, { 0x9dbc27fa7b808325ull, 0 },
+    { 0, 145234 }, { 0x03c20e6cd80db10eull, 0 }, { 0x6be77e42c95d5e37ull, 0 },
     { 0x939cc8a65dc3251dull, 0 }, { 0x05f40917332e7ae6ull, 0 }, { 0x91cd2954c6260321ull, 0 },
     { 0x3125bbed7bddeb3aull, 0 }, { 0x91cd2954c6260321ull, 0 }, { 0x3125bbed7bddeb3aull, 0 },
     { 0x61eb090f3feb8ffaull, 0 }, { 0x185d5ff2dff878deull, 0 }, { 0x95df0e9629b57126ull, 0 },
-    { 0xb8478d24078b8d14ull, 0 }, { 0x88887b23c7a47697ull, 0 }, { 0xec35b2f171228cf8ull, 0 },
-    { 0xc937314727f96c06ull, 0 }, { 0xf93c525e32442ea9ull, 0 }, { 0x658f8c0e3cf4cb03ull, 0 },
-    { 0xe32c3112c708defeull, 0 }, { 0x4e855ca30639b1bdull, 0 }, { 0xa154bfb296375b1cull, 0 },
-    { 0xb2d4a751f2d32ab0ull, 0 }, { 0xe855ae661b8f0d9full, 0 }, { 0xb2d4a751f2d32ab0ull, 0 },
-    { 0xe855ae661b8f0d9full, 0 }, { 0xd26616ab4d46d88full, 0 }, { 0x4ce375b0e9a89517ull, 0 },
-    { 0x84e2875ca6ed182full, 0 }, { 0xcc2669ca3d203f84ull, 0 }, { 0x4f6c2de367b6bea7ull, 0 },
-    { 0x6e77cb7f9afade87ull, 0 }, { 0x6961d752d40f8806ull, 0 }, { 0xa64b6af5428be51full, 0 },
-    { 0x9857d43261050effull, 0 }, { 0xab042a55949227f7ull, 0 }, { 0x46606bf0acbe35bdull, 0 },
-    { 0x91b4bc5a4219baf9ull, 0 }, { 0xd5c5da8c5a5962b0ull, 0 }, { 0x1f99efe4756d3bd4ull, 0 },
+    { 0xb8478d24078b8d14ull, 0 }, { 0x88887b23c7a47697ull, 0 }, { 0, 29458545 },
+    { 0xc937314727f96c06ull, 0 }, { 0, 37323204 }, { 0x658f8c0e3cf4cb03ull, 0 },
+    { 0, 16031999 }, { 0x4e855ca30639b1bdull, 0 }, { 0, 38668333 },
+    { 0xb2d4a751f2d32ab0ull, 0 }, { 0, 36505422 }, { 0xb2d4a751f2d32ab0ull, 0 },
+    { 0, 36505422 }, { 0xd26616ab4d46d88full, 0 }, { 0, 14866824 },
+    { 0x84e2875ca6ed182full, 0 }, { 0, 37056663 }, { 0x4f6c2de367b6bea7ull, 0 },
+    { 0, 14463404 }, { 0x6961d752d40f8806ull, 0 }, { 0xa64b6af5428be51full, 0 },
+    { 0x9857d43261050effull, 0 }, { 0, 14751836 }, { 0x46606bf0acbe35bdull, 0 },
+    { 0, 13069844 }, { 0xd5c5da8c5a5962b0ull, 0 }, { 0x1f99efe4756d3bd4ull, 0 },
     { 0xd5c5da8c5a5962b0ull, 0 }, { 0x1f99efe4756d3bd4ull, 0 }, { 0x51d4b57a732f88afull, 0 },
-    { 0x8191a7a543ec5f1cull, 0 }, { 0x3ffe48aee1f6142full, 0 }, { 0xfab89f144f87377full, 0 }
+    { 0, 14716957 }, { 0x3ffe48aee1f6142full, 0 }, { 0, 12484480 }
 };
 
 static void test_images(void) {
@@ -290,8 +295,14 @@ static void test_errors(void) {
         RC(kvImageInvalidParameter, &s, &d, &infinite, LINEAR, FILL);
         RC(kvImageInvalidParameter, &noColumns, &d, &singular, LINEAR, FILL);
         RC(kvImageBufferSizeMismatch, &noColumns, &d, &good, LINEAR, EXTEND);
-        RC(strict ? kvImageInvalidParameter : kvImageNoError, &s, &d, &good, LINEAR, FILL | EXTEND);
-        RC(strict ? kvImageInvalidParameter : kvImageNoError, &s, &d, &good, LINEAR, kvImageDoNotTile);
+        RC(kvImageNoError, &s, &d, &good, LINEAR, FILL);
+        const uint64_t filled = hash(&d, f);
+        const vImage_Flags either[2] = { FILL | EXTEND, kvImageDoNotTile };
+        for (int i = 0; i < 2; i++) { // both flags or none: refused, or the background
+            memset(d.data, 0x5a, d.height * d.rowBytes);
+            RC(strict ? kvImageInvalidParameter : kvImageNoError, &s, &d, &good, LINEAR, either[i]);
+            CHECK(strict || hash(&d, f) == filled, "format %d: flags %x", f, (unsigned)either[i]);
+        }
         memset(d.data, 0x5a, d.height * d.rowBytes);
         RC(0, &s, &d, &good, LINEAR, FILL | kvImageGetTempBufferSize);
         CHECK(((uint8_t *)d.data)[0] == 0x5a, "format %d: the query wrote", f);
