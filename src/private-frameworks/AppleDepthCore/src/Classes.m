@@ -143,3 +143,66 @@ STUBGEN_CLASS_IMPL(ADJasperPointCloudFilterParamaters)
 @end
 STUBGEN_CLASS_IMPL(ADLayoutUtils)
 @interface ADMagnificationForRadiusLensDistortionModel : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADMagnificationForRadiusLensDistortionModel)
+@interface ADMillimeterRadiusPairsLensDistortionModel : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADMillimeterRadiusPairsLensDistortionModel)
+@interface ADModelBuilder : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADModelBuilder)
+@interface ADMutableCameraCalibration : ADCameraCalibration {
+}
+@end
+STUBGEN_CLASS_IMPL(ADMutableCameraCalibration)
+@interface ADMutableJasperPointCloud : ADJasperPointCloud {
+}
+@end
+STUBGEN_CLASS_IMPL(ADMutableJasperPointCloud)
+@interface ADNilDistortionModel : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADNilDistortionModel)
+@interface ADPointCloudAggregator : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADPointCloudAggregator)
+@interface ADPreferencesObserver : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADPreferencesObserver)
+@interface ADRefinedPolynomialsLensDistortionModel : ADDynamicPolynomialsLensDistortionModel {
+}
+@end
+STUBGEN_CLASS_IMPL(ADRefinedPolynomialsLensDistortionModel)
+@interface ADReprojection : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADReprojection)
+@interface ADStreamSync : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADStreamSync)
+@interface ADStreamSyncMatch : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADStreamSyncMatch)
+@interface ADStreamSyncTimestampedObject : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADStreamSyncTimestampedObject)
+@interface ADWarperMeshLensDistortionModel : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADWarperMeshLensDistortionModel)
+@interface ADXThetaDistortionModel : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ADXThetaDistortionModel)
+@interface UtilsForTests : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(UtilsForTests)
