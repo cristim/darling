@@ -24,8 +24,7 @@
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <CoreGraphics/CoreGraphics.h>
 
-// The macOS header imports all of <PDFKit/PDFKit.h>; Darling's umbrella header is not a clean module, so only the
-// document class, which the PDF initializer uses, is imported.
+// Only the class that the PDF initializer names: Darling's PDFKit umbrella header is not a clean module.
 #import <PDFKit/PDFDocument.h>
 
 NS_ASSUME_NONNULL_BEGIN
@@ -77,7 +76,7 @@ API_AVAILABLE(ios(15.0), macos(12.0)) API_UNAVAILABLE(watchos,tvos) __attribute_
                            isBitmap:(BOOL)isBitmap
                        drawingBlock:(BOOL (^)(CGContextRef context, QLPreviewReply *reply, NSError **error))drawingBlock;
 
-/// The preview is the file at fileURL (an image, PDF, HTML, XML, plain text, RTF, RTFD, movie or audio file).
+/// The preview is the file at fileURL, such as an image or a PDF.
 - (instancetype)initWithFileURL:(NSURL *)fileURL;
 
 /// The preview is the data that dataCreationBlock returns, of contentType; contentSize is the size to show it at

@@ -37,5 +37,4 @@ add_framework(QuickLookUI
 		objc
 		Foundation
 		AppKit
-		UniformTypeIdentifiers
 )

@@ -26,6 +26,7 @@
 - (instancetype)initWithData:(NSData *)data contentType:(UTType *)contentType
 {
     if ((self = [super init])) {
+        // GUESS: kept as it is, so a later change of mutable data shows. The documentation only says readonly.
         _data = [data retain];
         _contentType = [contentType retain];
     }
@@ -64,8 +65,7 @@
     if ((self = [super init])) {
         _kind = kind;
         _block = [block copy];
-        // probe: P1 (darling-swift overlays/QuickLookUI/PROBES.md). UTF-8 and the empty title are documented; the empty
-        // attachments are a GUESS.
+        // probe: P1. UTF-8 and the empty title are documented; the empty attachments are a GUESS.
         _stringEncoding = NSUTF8StringEncoding;
         _attachments = [@{} retain];
         _title = [@"" retain];
@@ -144,7 +144,12 @@
     if (![self requireKind:QLPreviewReplyKindDrawing error:error]) {
         return NO;
     }
-    return ((BOOL (^)(CGContextRef, QLPreviewReply *, NSError **))_block)(context, self, error);
+    NSError *blockError = nil;
+    BOOL drawn = ((BOOL (^)(CGContextRef, QLPreviewReply *, NSError **))_block)(context, self, &blockError);
+    if (!drawn && error) {
+        *error = blockError;
+    }
+    return drawn;
 }
 
 - (NSData *)createDataAndReturnError:(NSError **)error
@@ -152,7 +157,12 @@
     if (![self requireKind:QLPreviewReplyKindData error:error]) {
         return nil;
     }
-    return ((NSData *(^)(QLPreviewReply *, NSError **))_block)(self, error);
+    NSError *blockError = nil;
+    NSData *data = ((NSData *(^)(QLPreviewReply *, NSError **))_block)(self, &blockError);
+    if (data == nil && error) {
+        *error = blockError;
+    }
+    return data;
 }
 
 - (PDFDocument *)createDocumentAndReturnError:(NSError **)error
@@ -160,7 +170,12 @@
     if (![self requireKind:QLPreviewReplyKindPDF error:error]) {
         return nil;
     }
-    return ((PDFDocument *(^)(QLPreviewReply *, NSError **))_block)(self, error);
+    NSError *blockError = nil;
+    PDFDocument *document = ((PDFDocument *(^)(QLPreviewReply *, NSError **))_block)(self, &blockError);
+    if (document == nil && error) {
+        *error = blockError;
+    }
+    return document;
 }
 
 @end

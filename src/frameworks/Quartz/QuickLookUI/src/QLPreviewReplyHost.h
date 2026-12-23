@@ -17,9 +17,9 @@ You should have received a copy of the GNU General Public License
 along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-// Darling only, not installed: how a QLPreviewReply was made, and the blocks it stores. The part of the Quick Look host that
-// consumes a reply reads this; none of it is in the macOS header. The ObjC guest test imports this file; the Swift test
-// declares the same category in darling-swift overlays/tests/quicklookui_host.h.
+// Darling only, not installed: how a QLPreviewReply was made, and the blocks it stores. Only tests use it so far, as
+// Darling has no Quick Look host for preview extensions yet. The ObjC guest test imports this file; the Swift test declares
+// the same category in darling-swift overlays/tests/quicklookui_host.h.
 #ifndef _QUICKLOOKUI_QLPREVIEWREPLYHOST_H_
 #define _QUICKLOOKUI_QLPREVIEWREPLYHOST_H_
 
@@ -45,10 +45,11 @@ typedef NS_ENUM(NSInteger, QLPreviewReplyKind) {
 @property (readonly, nullable) UTType *contentType;
 
 /// Runs the block of the kind. They fail with NSCocoaErrorDomain NSFeatureUnsupportedError when the reply is of
-/// another kind, and with the block's own error otherwise.
-- (BOOL)drawIntoContext:(CGContextRef)context error:(NSError **)error;
-- (nullable NSData *)createDataAndReturnError:(NSError **)error;
-- (nullable PDFDocument *)createDocumentAndReturnError:(NSError **)error;
+/// another kind, and with the block's own error otherwise, which is nil when the block sets none. The block always gets
+/// a place for its error, also when error is NULL.
+- (BOOL)drawIntoContext:(CGContextRef)context error:(NSError * _Nullable * _Nullable)error;
+- (nullable NSData *)createDataAndReturnError:(NSError * _Nullable * _Nullable)error;
+- (nullable PDFDocument *)createDocumentAndReturnError:(NSError * _Nullable * _Nullable)error;
 
 @end
 
