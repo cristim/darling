@@ -1006,3 +1006,401 @@ STUBGEN_CLASS_IMPL(IDSMessagingCapabilities)
 @interface IDSMissingMessageMetric : NSObject {
 	id _additionalInfo;
 	id _guid;
+	id _reason;
+	id _service;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSMissingMessageMetric)
+@interface IDSNAT64PrefixWrapper : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSNAT64PrefixWrapper)
+@interface IDSNGMFullDeviceIdentity : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSNGMFullDeviceIdentity)
+@interface IDSNGMKeyRollingTicket : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSNGMKeyRollingTicket)
+@interface IDSNGMMessageHasher : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSNGMMessageHasher)
+@interface IDSNGMProtocolVersion : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSNGMProtocolVersion)
+@interface IDSNGMPublicDeviceIdentity : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSNGMPublicDeviceIdentity)
+@interface IDSNWConnectionInfo : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSNWConnectionInfo)
+@interface IDSNWLink : NSObject {
+	id _cellInterfaceName;
+	id _cellularListener;
+	id _cellularPort;
+	id _cellularPortList;
+	id _clientUUID;
+	id _connectedToQR;
+	id _disableP2P;
+	id _interfaceIndexToNAT64LocalAddress;
+	id _isDefaultPairedDevice;
+	id _isInvalidated;
+	id _listener;
+	id _lock;
+	id _nwtid;
+	id _port;
+	id _portToExtraListener;
+	id _queuedPeelOffs;
+	id _recentQRServerList;
+	id _rootConnections;
+	id _shouldFailConnectionsRandomly;
+	id _tokenToChildConnectionEvaluator;
+	id _tokenToNWLinkConnection;
+	id _tokenToPendingTCPNWLinkConnection;
+	id _tokenToPendingUDPNWLinkConnection;
+	id _transactionIDMismatchReported;
+	id _useDefaultInterfaceOnly;
+	id _wantsCellular;
+	id _wantsWiFi;
+	id _wifiAssistEnabled;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSNWLink)
+@interface IDSNWPathUtils : NSObject {
+	id _sessionIDToSlicingBitMask;
+	id _sessionIDToSlicingPathEvaluator;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSNWPathUtils)
+@interface IDSNWQPodParameters : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSNWQPodParameters)
+@interface IDSNonFTGL : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSNonFTGL)
+@interface IDSNoteMessageReceivedMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSNoteMessageReceivedMetric)
+@interface IDSOTRSessionNegotiationMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSOTRSessionNegotiationMetric)
+@interface IDSObjCPacketLog : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSObjCPacketLog)
+@interface IDSObjCPacketLogManager : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSObjCPacketLogManager)
+@interface IDSObjCPacketLogReader : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSObjCPacketLogReader)
+@interface IDSObjCPacketLogWriter : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSObjCPacketLogWriter)
+@interface IDSOffGridEntryMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSOffGridEntryMetric)
+@interface IDSOffTheGridModeMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSOffTheGridModeMetric)
+@interface IDSOpportunisticData : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSOpportunisticData)
+@interface IDSOpportunisticOptions : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSOpportunisticOptions)
+@interface IDSPNRMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSPNRMetric)
+@interface IDSPacketDeduplicator : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSPacketDeduplicator)
+@interface IDSPayloadInspector : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSPayloadInspector)
+@interface IDSPayloadVerificationContext : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSPayloadVerificationContext)
+@interface IDSPayloadVerificationResult : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSPayloadVerificationResult)
+@interface IDSPendingOfflineMessageResponse : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSPendingOfflineMessageResponse)
+@interface IDSPhoneNumberCredential : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSPhoneNumberCredential)
+@interface IDSPhoneNumberFetchResult : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSPhoneNumberFetchResult)
+@interface IDSPinnedIdentities : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSPinnedIdentities)
+@interface IDSPinnedIdentity : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSPinnedIdentity)
+@interface IDSPinnedIdentityMetadata : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSPinnedIdentityMetadata)
+@interface IDSPopupPrompt : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSPopupPrompt)
+@interface IDSProtobuf : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSProtobuf)
+@interface IDSPseudonym : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSPseudonym)
+@interface IDSPseudonymProperties : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSPseudonymProperties)
+@interface IDSPseudonymRequestProperties : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSPseudonymRequestProperties)
+@interface IDSPublicAccountIdentity : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSPublicAccountIdentity)
+@interface IDSPublicDeviceIdentity : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSPublicDeviceIdentity)
+@interface IDSPushHandler : NSObject {
+	id _cachedPushToken;
+	id _handlerMap;
+	id _ncHandler;
+	id _nonWakingTopicsCache;
+	id _opportunisticTopicsCache;
+	id _recursiveLock;
+	id _shouldWaitToSetTopics;
+	id _wakingTopicsCache;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSPushHandler)
+@interface IDSPushToken : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSPushToken)
+@interface IDSQRAllocationMetric : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRAllocationMetric)
+@interface IDSQRH3ChannelConfigChannelConfig : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRH3ChannelConfigChannelConfig)
+@interface IDSQRH3ChannelConfigRequest : NSObject {
+	id _configCounter;
+	id _overrideIdleTimeoutSeconds;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRH3ChannelConfigRequest)
+@interface IDSQRH3ChannelConfigResponse : NSObject {
+	id _effectiveConfigCounter;
+	id _effectiveIdleTimeoutSeconds;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRH3ChannelConfigResponse)
+@interface IDSQRParticipantStreams : NSObject {
+	id _anyParticipant;
+	id _anyStream;
+	id _participantID;
+	id _streamArray;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRParticipantStreams)
+@interface IDSQRProtoAllocBindAllocBind : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoAllocBindAllocBind)
+@interface IDSQRProtoAllocBindJoinInfo : NSObject {
+	id _clientContextBlob;
+	id _has;
+	id _participantId;
+	id _reason;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoAllocBindJoinInfo)
+@interface IDSQRProtoAllocBindRequest : NSObject {
+	id _accessToken;
+	id _allWildcardSubscription;
+	id _callModeInfo;
+	id _capabilities;
+	id _channelBindingInfo;
+	id _clientContextBlob;
+	id _clientHwVersion;
+	id _clientOsVersion;
+	id _fastPluginRequests;
+	id _has;
+	id _materials;
+	id _maxConcurrentStreams;
+	id _maxEmbeddedStatsResponseDelay;
+	id _publishedStreamIds;
+	id _quicConnectionInfos;
+	id _randomSalt;
+	id _reason;
+	id _serverBlob;
+	id _serviceId;
+	id _sessionExperiments;
+	id _staleLinks;
+	id _stateFlags;
+	id _subscribedStreams;
+	id _testOption;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoAllocBindRequest)
+@interface IDSQRProtoAllocBindResponse : NSObject {
+	id _ackedStaleLinkIds;
+	id _activeExperiments;
+	id _channelId;
+	id _channelSettings;
+	id _clientAddress;
+	id _generationCounter;
+	id _has;
+	id _isNewlyJoined;
+	id _joinedParticipants;
+	id _leftParticipants;
+	id _lightweightParticipantIdLists;
+	id _linkId;
+	id _materials;
+	id _participantType;
+	id _peerPublishedStreams;
+	id _peerSubscribedStreamIds;
+	id _quicConnectionInfos;
+	id _reportingDataBlob;
+	id _sessionStateCounter;
+	id _software;
+	id _updatedParticipants;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoAllocBindResponse)
+@interface IDSQRProtoAllocBindStaleLink : NSObject {
+	id _clientAddress;
+	id _has;
+	id _linkId;
+	id _serverAddress;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoAllocBindStaleLink)
+@interface IDSQRProtoAllocBindTestOption : NSObject {
+	id _experimentOverrides;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoAllocBindTestOption)
+@interface IDSQRProtoCallModeUpdateCallModeUpdate : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoCallModeUpdateCallModeUpdate)
+@interface IDSQRProtoCallModeUpdateInfo : NSObject {
+	id _facetimeMode;
+	id _modeGenCounter;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoCallModeUpdateInfo)
+@interface IDSQRProtoCallModeUpdateRequest : NSObject {
+	id _callModeInfo;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoCallModeUpdateRequest)
+@interface IDSQRProtoCallModeUpdateResponse : NSObject {
+	id _callModeInfo;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoCallModeUpdateResponse)
+@interface IDSQRProtoChannelExperiment : NSObject {
+	id _boolValue;
+	id _experimentId;
+	id _experimentName;
+	id _has;
+	id _int32Value;
+	id _stringValue;
+	id _testValue;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoChannelExperiment)
+@interface IDSQRProtoDiagnosticDiagnostic : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoDiagnosticDiagnostic)
+@interface IDSQRProtoDiagnosticIndication : NSObject {
+	id _failureSubtype;
+	id _failureSubtypeContext;
+	id _has;
+	id _packetsRecordDuration;
+	id _txnId;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoDiagnosticIndication)
+@interface IDSQRProtoErrorIndication : NSObject {
+	id _channelId;
+	id _clientAddress;
+	id _errorCode;
+	id _errorReason;
+	id _has;
+	id _txnId;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoErrorIndication)
+@interface IDSQRProtoExperimentOverride : NSObject {
+	id _experimentId;
+	id _experimentName;
+	id _has;
+	id _value;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoExperimentOverride)
+@interface IDSQRProtoGetMaterialGetMaterial : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoGetMaterialGetMaterial)
+@interface IDSQRProtoGetMaterialRequest : NSObject {
+	id _materialOwners;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoGetMaterialRequest)
+@interface IDSQRProtoGetMaterialResponse : NSObject {
+	id _materials;
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoGetMaterialResponse)
+@interface IDSQRProtoGoAwayGoAway : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(IDSQRProtoGoAwayGoAway)
+@interface IDSQRProtoGoAwayIndication : NSObject {
+	id _has;
+	id _reasonCode;
+	id _reasonString;
+	id _serverBlob;
