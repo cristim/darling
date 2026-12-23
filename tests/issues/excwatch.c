@@ -217,11 +217,29 @@ int main(int argc, char **argv) {
 	} else if (strcmp(argv[1], "930") == 0) {
 #if __x86_64__
 		system("mkdir -p $HOME/exc930; cd $HOME/exc930; curl -fsSL -m 40 -o s.tar.bz2 http://downloads.sourceforge.net/project/sbcl/sbcl/2.2.9/sbcl-2.2.9-x86-64-darwin-binary.tar.bz2 && tar xjf s.tar.bz2");
-		// The arguments of the run that crashed, watched and unwatched
-		const char *sbcl = "cd $HOME/exc930/sbcl-*; exec src/runtime/sbcl --core output/sbcl.core --no-sysinit --no-userinit --non-interactive --eval '(format t \"answer=~a~%\" (+ 40 2))' </dev/null";
-		for (int i = 0; i < 4; i++) {
-			watch(sbcl);
-			printf("unwatched: status %#x\n", system(sbcl));
+		// One difference at a time between the run that worked and the one that crashed
+#define SBCL "src/runtime/sbcl --core output/sbcl.core --no-sysinit --no-userinit --non-interactive --eval '(format t \"answer=~a~%\" (+ 40 2))'"
+#define PY(setup) "exec python2.7 -c 'import os,resource,signal; " setup "; os.execv(\"/bin/bash\", [\"bash\", \"run.sh\"])' <empty >out.txt 2>&1"
+		system("cd $HOME/exc930/sbcl-*; : >empty; cat >run.sh <<'E'\nexec " SBCL "\nE");
+		static const char *const ways[] = {
+			"exec " SBCL " </dev/null",
+			"exec " SBCL " <empty",
+			"exec " SBCL " </dev/null >out.txt 2>&1",
+			"exec " SBCL " <empty >out.txt 2>&1",
+			"trap '' PIPE; exec " SBCL " </dev/null",
+			"trap '' XFSZ; exec " SBCL " </dev/null",
+			"ulimit -f 8192; exec " SBCL " </dev/null",
+			"ulimit -f 8192; exec " SBCL " <empty >out.txt 2>&1",
+			PY("pass"), PY("os.setsid()"), PY("resource.setrlimit(resource.RLIMIT_FSIZE, (4 << 20, 4 << 20))"),
+			PY("os.setsid(); resource.setrlimit(resource.RLIMIT_FSIZE, (4 << 20, 4 << 20))"),
+		};
+		for (size_t i = 0; i < sizeof ways / sizeof ways[0]; i++) {
+			char command[1024];
+			snprintf(command, sizeof command, "cd $HOME/exc930/sbcl-*; %s", ways[i]);
+			printf("##### way %zu\n", i);
+			for (int n = 0; n < 2; n++)
+				watch(command);
+			system("cd $HOME/exc930/sbcl-*; tail -n 2 out.txt 2>/dev/null; rm -f out.txt");
 		}
 #endif
 	} else if (strcmp(argv[1], "1691") == 0) {
