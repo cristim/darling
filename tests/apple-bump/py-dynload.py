@@ -17,6 +17,8 @@ def main():
     d = [p for p in sys.path if p.endswith('lib-dynload')]
     assert d, 'no lib-dynload on sys.path'
     names = sorted(f[:-3] for f in os.listdir(d[0]) if f.endswith('.so'))
+    if '_sqlite3' in names and '_sqlite' in names:
+        names.remove('_sqlite')  # the nightly's misnamed file, which an overlay does not delete
     assert len(names) > 20, 'only %d modules in %s' % (len(names), d[0])
     bad = []
     for n in names:
