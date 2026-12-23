@@ -63,16 +63,19 @@ int main(void)
 	CHECK(same(&list, &turnedList) == 0);
 	CHECK(same(&list, &shortList) == 0);
 
-	AERecord record, turnedRecord, otherRecord, emptyRecord;
+	AERecord record, turnedRecord, otherRecord, otherValue, emptyRecord;
 	CHECK(AECreateList(NULL, 0, true, &record) == noErr);
 	CHECK(AEPutParamDesc(&record, 'aaaa', &a) == noErr && AEPutParamDesc(&record, 'bbbb', &list) == noErr);
 	CHECK(AECreateList(NULL, 0, true, &turnedRecord) == noErr);
 	CHECK(AEPutParamDesc(&turnedRecord, 'bbbb', &equalList) == noErr && AEPutParamDesc(&turnedRecord, 'aaaa', &b) == noErr);
 	CHECK(AECreateList(NULL, 0, true, &otherRecord) == noErr);
 	CHECK(AEPutParamDesc(&otherRecord, 'aaaa', &a) == noErr && AEPutParamDesc(&otherRecord, 'cccc', &list) == noErr);
+	CHECK(AECreateList(NULL, 0, true, &otherValue) == noErr);
+	CHECK(AEPutParamDesc(&otherValue, 'aaaa', &other) == noErr && AEPutParamDesc(&otherValue, 'bbbb', &list) == noErr);
 	CHECK(AECreateList(NULL, 0, true, &emptyRecord) == noErr);
 	CHECK(same(&record, &turnedRecord) == 1);
 	CHECK(same(&record, &otherRecord) == 0);
+	CHECK(same(&record, &otherValue) == 0);
 	CHECK(same(&record, &list) == 0);
 	CHECK(same(&emptyList, &emptyRecord) == 0);
 

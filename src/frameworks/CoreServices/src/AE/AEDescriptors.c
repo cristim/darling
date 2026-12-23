@@ -654,12 +654,25 @@ OSErr AEGetDescData(const AEDesc* desc, void* dataPtr, Size maximumSize)
 
 static Boolean sameDesc(const AEDesc* a, const AEDesc* b);
 
-static Boolean sameItems(AEItem* a, long countA, AEItem* b, long countB, Boolean ordered)
+// The item of b that a[index] is compared with where the order does not count: the one with the same key, and with as many
+// items of that key before it (an unflattened record can hold a key twice).
+static const AEItem* counterpart(const AEItem* a, long index, const AEItem* b, long countB)
+{
+	long earlier = 0;
+	for (long i = 0; i < index; i++)
+		earlier += a[i].key == a[index].key;
+	for (long i = 0; i < countB; i++)
+		if (b[i].key == a[index].key && earlier-- == 0)
+			return &b[i];
+	return NULL;
+}
+
+static Boolean sameItems(const AEItem* a, long countA, const AEItem* b, long countB, Boolean ordered)
 {
 	if (countA != countB)
 		return false;
 	for (long i = 0; i < countA; i++) {
-		const AEItem* other = ordered ? &b[i] : findItem(b, countB, a[i].key);
+		const AEItem* other = ordered ? &b[i] : counterpart(a, i, b, countB);
 		if (other == NULL || !sameDesc(&a[i].desc, &other->desc))
 			return false;
 	}
@@ -680,8 +693,9 @@ static Boolean sameDesc(const AEDesc* a, const AEDesc* b)
 		return false;
 	const uint8_t *bytesA = NULL, *bytesB = NULL;
 	Size sizeA = 0, sizeB = 0;
-	dataOf(a, &bytesA, &sizeA);
-	dataOf(b, &bytesB, &sizeB);
+	Boolean readableA = dataOf(a, &bytesA, &sizeA), readableB = dataOf(b, &bytesB, &sizeB);
+	if (!readableA && !readableB)
+		return a->dataHandle == b->dataHandle;
 	return sizeA == sizeB && (sizeA == 0 || memcmp(bytesA, bytesB, sizeA) == 0);
 }
 
