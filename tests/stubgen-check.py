@@ -176,6 +176,18 @@ def main():
     funcs = emit.generate(j)["o/src/Functions.c"]
     assert 'DARLING_STUB_FUNCTION(stub_f0001, "_w", "id")' in funcs and 'stub_f0000, "_a", "")' in funcs, funcs
 
+    # Swift metadata accessors return metadata where the header asks for it; imported and other names do not
+    names = ["_$s1x1CCMa", "_$s1x1SVMa", "_$s1x1EOMa", "_$sSo8NSStringCMa", "_$sSC3FooVMa", "_$s1x1PMa", "_$s1x1fCMaTm",
+             "_xCMa"]
+    typed = dict(j, functions=names, weak=["_$s1x1SVMa"], swift_argspecs=[])
+    assert "SWIFT_TYPE" not in emit.generate(typed)["o/src/Functions.c"]
+    funcs = emit.generate(dict(typed, swift_types=True))["o/src/Functions.c"]
+    assert [l for l in funcs.splitlines() if "SWIFT_TYPE" in l] == [
+        'DARLING_STUB_SWIFT_TYPE(stub_f0000, "_$s1x1CCMa", DARLING_STUB_SWIFT_CLASS)',
+        '__attribute__((weak)) DARLING_STUB_SWIFT_TYPE(stub_f0001, "_$s1x1SVMa", DARLING_STUB_SWIFT_STRUCT)',
+        'DARLING_STUB_SWIFT_TYPE(stub_f0002, "_$s1x1EOMa", DARLING_STUB_SWIFT_ENUM)'], funcs
+    assert funcs.count("DARLING_STUB_FUNCTION(") == len(names) - 3, funcs
+
     # a superclass of the same framework comes first, whatever the name order; the rest keeps its order
     j["classes"] = [cls("A", "C"), cls("B", "NSObject"), cls("C", "B", ["x"]), cls("D", "A")]
     src = emit.generate(j)["o/src/Classes.m"]

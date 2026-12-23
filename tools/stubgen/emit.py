@@ -4,6 +4,7 @@
 tools/darling-tier1-stub-gen:258-310; that script reads Mach-O and is not importable."""
 import itertools
 import os
+import re
 
 from tbd import Fail
 
@@ -13,6 +14,9 @@ LICENSE_CMAKE = "# SPDX-License-Identifier: GPL-3.0-only\n# Copyright (C) 2026 D
 CMAKE_NOTE = "# The names come from 64-bit SDK stubs, and the runtime they call is 64-bit only."
 FUNCS_PER_FILE = 400
 CLASS_PREFIX = "_OBJC_CLASS_$_"
+# metadata accessor of a class, struct or enum; So and SC are imported Objective-C and C types
+SWIFT_ACCESSOR = re.compile(r"_\$[sS](?!So|SC).*([COV])Ma")
+SWIFT_KINDS = {"C": "CLASS", "V": "STRUCT", "O": "ENUM"}
 
 
 def guarded(j, rows):
@@ -208,9 +212,16 @@ def generate(j):
     for i in range(0, len(funcs), FUNCS_PER_FILE):
         part = funcs[i:i + FUNCS_PER_FILE]
         fn = "src/Functions.c" if len(funcs) <= FUNCS_PER_FILE else "src/Functions%d.c" % (i // FUNCS_PER_FILE + 1)
-        lines = [('%sDARLING_STUB_ABORT_FUNCTION(stub_f%04d, "%s")\n' % (attr(s), i + k, s)) if s in aborting else
-                 '%sDARLING_STUB_FUNCTION(stub_f%04d, "%s", "%s")\n' % (attr(s), i + k, s, spec.get(s, ""))
-                 for k, s in enumerate(part)]
+        lines = []
+        for k, s in enumerate(part):
+            typed = j.get("swift_types") and SWIFT_ACCESSOR.fullmatch(s)
+            if s in aborting:
+                line = 'DARLING_STUB_ABORT_FUNCTION(stub_f%04d, "%s")\n' % (i + k, s)
+            elif typed:
+                line = 'DARLING_STUB_SWIFT_TYPE(stub_f%04d, "%s", DARLING_STUB_SWIFT_%s)\n' % (i + k, s, SWIFT_KINDS[typed[1]])
+            else:
+                line = 'DARLING_STUB_FUNCTION(stub_f%04d, "%s", "%s")\n' % (i + k, s, spec.get(s, ""))
+            lines.append(attr(s) + line)
         body = guarded(j, list(zip(part, lines)))
         files[base + "/" + fn] = LICENSE_C + "#include <darling-stubs.h>\n\n" + body
         sources.append(fn)

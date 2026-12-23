@@ -166,6 +166,12 @@ def main():
     text = stubgen.dump_json(j)
     assert '["z", "_$s5Synth3FooVMn"]' in text and '["a", "_$s5Synth1fyySi_SdtF", "id"]' in text, text
     assert swift_ingest(True, names="_synthFunction")["swift_argspecs"] == []
+    # a new library gets typed metadata accessors, a committed one keeps what its header says
+    assert j["swift_types"] is True and '"swift_types": true' in text, text
+    for committed, want in ((j, True), ({k: v for k, v in j.items() if k != "swift_types"}, None)):
+        with tempfile.TemporaryDirectory() as jd:
+            open(os.path.join(jd, "Synth.jsonl"), "w").write(stubgen.dump_json(committed))
+            assert swift_ingest(True, jd).get("swift_types") is want
     # without swift-demangle the committed json must already carry every argspec
     with tempfile.TemporaryDirectory() as jd:
         open(os.path.join(jd, "Synth.jsonl"), "w").write(stubgen.dump_json(j))
