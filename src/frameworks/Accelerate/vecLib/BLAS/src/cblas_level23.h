@@ -341,3 +341,75 @@ BLAS_ALIAS(void, BLAS_CBLAS(trsm), BLAS_CBLAS(trsm),
             const enum CBLAS_DIAG Diag, const int M, const int N, const BLAS_REAL alpha,
             const BLAS_REAL* A, const int lda, BLAS_REAL* B, const int ldb),
            (Order, Side, Uplo, TransA, Diag, M, N, alpha, A, lda, B, ldb))
+
+/* B = alpha op(A) B (left) or alpha B op(A) (right), A triangular. */
+void BLAS_CBLAS(trmm)(const enum CBLAS_ORDER Order, const enum CBLAS_SIDE Side,
+                      const enum CBLAS_UPLO Uplo, const enum CBLAS_TRANSPOSE TransA,
+                      const enum CBLAS_DIAG Diag, const int M, const int N,
+                      const BLAS_REAL alpha, const BLAS_REAL* A, const int lda,
+                      BLAS_REAL* B, const int ldb)
+{
+	const char* fn = BLAS_STR(BLAS_CBLAS(trmm));
+	const int left = Side == CblasLeft;
+	const int n = left ? M : N, vectors = left ? N : M;
+	ptrdiff_t rs, cs, brs, bcs, step, next;
+	int lower;
+
+	BLAS_CHECK(fn, blas_valid_order(Order), Order);
+	BLAS_CHECK(fn, blas_valid_side(Side), Side);
+	BLAS_CHECK(fn, blas_valid_uplo(Uplo), Uplo);
+	BLAS_CHECK(fn, blas_valid_trans(TransA), TransA);
+	BLAS_CHECK(fn, blas_valid_diag(Diag), Diag);
+	BLAS_CHECK(fn, M >= 0, M);
+	BLAS_CHECK(fn, N >= 0, N);
+	BLAS_CHECK(fn, lda >= blas_max1(n), lda);
+	BLAS_CHECK(fn, ldb >= blas_max1(Order == CblasColMajor ? M : N), ldb);
+
+	if (M == 0 || N == 0)
+		return;
+	if (B == NULL || (alpha != 0 && A == NULL))
+	{
+		blas_report_null_error(fn, "A or B");
+		return;
+	}
+
+	blas_strides(Order, TransA, lda, &rs, &cs);
+	blas_strides(Order, CblasNoTrans, ldb, &brs, &bcs);
+	lower = (Uplo == CblasLower) == (TransA == CblasNoTrans);
+	/* On the right, each row of B is multiplied by the transpose of op(A). */
+	if (!left)
+	{
+		const ptrdiff_t t = rs;
+		rs = cs;
+		cs = t;
+		lower = !lower;
+	}
+	step = left ? brs : bcs;
+	next = left ? bcs : brs;
+
+	for (int v = 0; v < vectors; v++)
+	{
+		BLAS_REAL* x = B + v * next;
+		/* Ordered so that x[j] is still the input when it is read. */
+		for (int k = 0; k < n; k++)
+		{
+			const int i = lower ? n - 1 - k : k;
+			double sum = 0;
+			if (alpha != 0)
+			{
+				sum = Diag == CblasUnit ? x[i * step] : (double)A[i * rs + i * cs] * x[i * step];
+				for (int j = lower ? 0 : i + 1; j < (lower ? i : n); j++)
+					sum += (double)A[i * rs + j * cs] * (double)x[j * step];
+				sum *= alpha;
+			}
+			x[i * step] = (BLAS_REAL)sum;
+		}
+	}
+}
+
+BLAS_ALIAS(void, BLAS_CBLAS(trmm), BLAS_CBLAS(trmm),
+           (const enum CBLAS_ORDER Order, const enum CBLAS_SIDE Side,
+            const enum CBLAS_UPLO Uplo, const enum CBLAS_TRANSPOSE TransA,
+            const enum CBLAS_DIAG Diag, const int M, const int N, const BLAS_REAL alpha,
+            const BLAS_REAL* A, const int lda, BLAS_REAL* B, const int ldb),
+           (Order, Side, Uplo, TransA, Diag, M, N, alpha, A, lda, B, ldb))

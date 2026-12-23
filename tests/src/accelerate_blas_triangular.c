@@ -1,7 +1,7 @@
 // CFLAGS: -framework Accelerate
-// CBLAS trsv and trsm under the plain and $NEWLAPACK names: the right-hand side
-// is built from a known solution. Diagonals are powers of two, so results are
-// exact. Unused parts of A hold NaN.
+// CBLAS trsv, trsm and trmm under the plain and $NEWLAPACK names. Solves start
+// from a known solution; diagonals are powers of two, so results are exact.
+// Unused parts of A hold NaN.
 #include <Accelerate/Accelerate.h>
 #include <dlfcn.h>
 #include <math.h>
@@ -55,7 +55,9 @@ static void P##run(const char* suffix) \
 		load("cblas_" #P "trsv", suffix); \
 	void (*trsm)(int, int, int, int, int, int, int, T, const T*, int, T*, int) = \
 		load("cblas_" #P "trsm", suffix); \
-	if (!trsv || !trsm) \
+	void (*trmm)(int, int, int, int, int, int, int, T, const T*, int, T*, int) = \
+		load("cblas_" #P "trmm", suffix); \
+	if (!trsv || !trsm || !trmm) \
 		return; \
 	for (int order = CblasRowMajor; order <= CblasColMajor; order++) \
 	for (int uplo = CblasUpper; uplo <= CblasLower; uplo++) \
@@ -95,6 +97,26 @@ static void P##run(const char* suffix) \
 				for (int j = 0; j < n; j++) \
 					check(b[AT(order, i, j)] == known[i][j], #P "trsm", suffix); \
 			check(b[15] == 99, #P "trsm padding", suffix); \
+\
+			/* B is now X, so 2 op(A) X or 2 X op(A) comes back. */ \
+			trmm(order, side, uplo, trans, diag, m, n, 2, a, 4, b, 4); \
+			for (int i = 0; i < m; i++) \
+				for (int j = 0; j < n; j++) \
+				{ \
+					T sum = 0; \
+					for (int k = 0; k < 3; k++) \
+						sum += side == CblasLeft ? tri(uplo, trans, diag, i, k) * known[k][j] \
+							: known[i][k] * tri(uplo, trans, diag, k, j); \
+					check(b[AT(order, i, j)] == 2 * sum, #P "trmm", suffix); \
+				} \
+			check(b[15] == 99, #P "trmm padding", suffix); \
+\
+			/* alpha 0 clears B without reading it or A. */ \
+			for (int i = 0; i < m; i++) \
+				for (int j = 0; j < n; j++) \
+					b[AT(order, i, j)] = NAN; \
+			trsm(order, side, uplo, trans, diag, m, n, 0, a, 4, b, 4); \
+			check(b[0] == 0 && b[AT(order, m - 1, n - 1)] == 0, #P "trsm alpha 0", suffix); \
 		} \
 	} \
 }
