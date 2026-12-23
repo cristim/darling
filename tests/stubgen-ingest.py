@@ -338,8 +338,12 @@ def main():
     for data in ("_FooGetterPublicKey", "_FooSettingPublicKey", "_FooStoragePublicKey", "_FooAddressPublicKey",
                  "_kFooDeletePublicKey", "_FooDeleteNotification", "_HMAddRoomRequestKey"):
         assert classify.classify(data, "Foo")[0] != "func", data
-    # executable memory doubts a string or pointer name only: read-only data is mapped with the code
-    for kind, doubt in (("string", True), ("ptr", True), ("vnum", False), ("vstr", False), ("blob", False), ("func", False)):
+    # no string pointer is in executable memory: k names are constants there, others functions
+    assert classify.apply_probe_kind("_kSynthSize", "string", False, "exec-mapped") == ("blob", True)
+    assert classify.apply_probe_kind("_SynthGetKey", "string", False, "exec-mapped") == ("func", True)
+    assert classify.apply_probe_kind("_kSynthSize", "string", False, "data-rw") == ("string", False)
+    # executable memory doubts a pointer name too: read-only data is mapped with the code
+    for kind, doubt in (("ptr", True), ("vnum", False), ("vstr", False), ("blob", False), ("func", False)):
         assert classify.apply_probe_kind("_x", kind, False, "exec-mapped") == (kind, doubt), kind
     # a Swift name is what its mangling says, an async pointer record included
     for name in ("_$s5Synth1fyySiYaFTu", "_$S5Synth1fyySiYaFTu"):
@@ -373,7 +377,7 @@ def main():
     r2 = rows[:1] + [("Synth", "_kSynthKey", "data-rw", "", "", ""), ("Synth", "_synthWeak", "missing", "", "", ""),
                      ("Synth", "_kSynthFlag", "exec-mapped", "", "", "")]
     j = tbd_ingest(kinds=tsv(r2))
-    assert j["doubtful"] == ["_kSynthFlag"] and j["probe"]["missing"] == ["_synthWeak"], j  # writable is normal for a string
+    assert j["doubtful"] == ["_kSynthFlag"] == j["zero_blobs"] and j["probe"]["missing"] == ["_synthWeak"], j  # writable is normal for a string
     # ingest passes the name on: a Swift async pointer record in executable memory gets no mark
     record = "_$s5Synth1fyySi_SdtFTu"
     j = tbd_ingest(kinds=tsv([("Synth", record, "exec-mapped", "", "", "")]), text=TBD.replace("_kSynthKey,", record + ","))

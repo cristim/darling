@@ -369,12 +369,12 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
     if values_path:
         values.update(read_values(values_path))
     for sym, (tag, _, _) in values.items():
-        if sym not in kinds[VALUE_KINDS[tag]]:
-            found = [k for k, names in kinds.items() if sym in names]
-            raise Fail("%s: value of kind %s for %s, which is %s" % (name, tag, sym, found[0] if found else "an unknown name"))
         probed = by_name.get(sym, {}).get("kind")
         if probed in ("exec-mapped", "missing", "no-region"):
             raise Fail("%s: %s has a value, but --kinds says %s" % (name, sym, probed))
+        if sym not in kinds[VALUE_KINDS[tag]]:
+            found = [k for k, names in kinds.items() if sym in names]
+            raise Fail("%s: value of kind %s for %s, which is %s" % (name, tag, sym, found[0] if found else "an unknown name"))
     # a probed value settles what the name rules doubted
     doubtful = [s for s in doubtful if s not in values]
     swift = [s for s in sorted(kinds["func"]) if s.startswith(("_$s", "_$S"))]
