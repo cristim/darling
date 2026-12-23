@@ -1,6 +1,7 @@
-// CFLAGS:
+// CFLAGS: -framework JavaScriptCore -framework CoreFoundation
 // Runs a program which crashes and prints every Mach exception it causes: the code, the registers, the
 // instruction bytes and the memory regions involved. Diagnostic only; it passes unless it cannot run.
+#include <JavaScriptCore/JavaScriptCore.h>
 #include <mach/mach.h>
 #include <mach/mach_vm.h>
 #include <mach-o/dyld.h>
@@ -49,13 +50,19 @@ static void region(const char *what, task_t task, uint64_t address) {
 			info.max_protection, start > address ? " (NOT MAPPED, next region)" : "");
 }
 
-extern const char *_dyld_image_path_containing_address(const void *);
-extern const void *dyld_image_header_containing_address(const void *);
+// Libraries of the shared cache are at the same address here.
+static void name(const char *what, uint64_t address) {
+	Dl_info d;
+	if (dladdr((void *)address, &d) && d.dli_fname)
+		printf("  %s %#llx %s+%#llx %s+%#llx\n", what, address, d.dli_fname, address - (uint64_t)d.dli_fbase,
+			d.dli_sname ? d.dli_sname : "?", d.dli_sname ? address - (uint64_t)d.dli_saddr : 0);
+	else
+		printf("  %s %#llx ?\n", what, address);
+}
 static void before(const char *what, task_t task, uint64_t address) {
 	unsigned int words[24];
 	mach_vm_size_t got = 0;
-	const char *path = _dyld_image_path_containing_address((void *)address);
-	printf("  %s in %s at %#llx\n", what, path ? path : "?", path ? address - (uint64_t)dyld_image_header_containing_address((void *)address) : 0);
+	name(what, address);
 	if (mach_vm_read_overwrite(task, address - 80, sizeof words, (mach_vm_address_t)words, &got) != 0) return;
 	printf("  words from %s-80:", what);
 	for (unsigned i = 0; i < got / 4; i++) printf(" %08x", words[i]);
@@ -101,6 +108,12 @@ static void report(request_t *r) {
 		region("pc", task, s.__pc);
 		region("lr", task, s.__lr);
 		region("sp", task, s.__sp);
+		uint64_t frame[2] = {s.__fp, 0};
+		for (int i = 0; i < 30 && frame[0] != 0; i++) {
+			mach_vm_size_t got = 0;
+			if (mach_vm_read_overwrite(task, frame[0], sizeof frame, (mach_vm_address_t)frame, &got) != 0) break;
+			name("called from", frame[1]);
+		}
 	}
 #endif
 	if (r->exception == EXC_BAD_ACCESS)
@@ -158,12 +171,27 @@ static int watch(const char *command) {
 	return status;
 }
 
+static void *eval(void *where) {
+	JSGlobalContextRef c = JSGlobalContextCreate(NULL);
+	fprintf(stderr, "%s: context %d\n", (char *)where, c != NULL);
+	JSStringRef script = JSStringCreateWithUTF8CString("var a = []; for (var i = 0; i < 2000; i++) a.push('x' + i); a.length");
+	JSValueRef v = JSEvaluateScript(c, script, NULL, NULL, 1, NULL);
+	fprintf(stderr, "%s: %g\n", (char *)where, v ? JSValueToNumber(c, v, NULL) : -1);
+	return NULL;
+}
+
 int main(int argc, char **argv) {
 	pthread_t thread;
 	char self[1024], control[1200];
 	uint32_t room = sizeof self;
 	if (argc > 1 && strcmp(argv[1], "crash") == 0)
 		return *(volatile int *)16;
+	if (argc > 1 && strcmp(argv[1], "script") == 0) {
+		eval("main thread");
+		pthread_create(&thread, NULL, eval, "new thread");
+		pthread_join(thread, NULL);
+		return 0;
+	}
 	_NSGetExecutablePath(self, &room);
 	setvbuf(stdout, NULL, _IONBF, 0);
 	mach_port_allocate(mach_task_self(), MACH_PORT_RIGHT_RECEIVE, &port);
@@ -182,7 +210,11 @@ int main(int argc, char **argv) {
 	watch(control);
 	if (argc < 2)
 		return 0;
-	if (strcmp(argv[1], "930") == 0) {
+	if (strcmp(argv[1], "jsc") == 0) {
+		snprintf(control, sizeof control, "exec '%s' script", self);
+		for (int i = 0; i < 3; i++)
+			watch(control);
+	} else if (strcmp(argv[1], "930") == 0) {
 #if __x86_64__
 		system("mkdir -p $HOME/exc930; cd $HOME/exc930; curl -fsSL -m 40 -o s.tar.bz2 http://downloads.sourceforge.net/project/sbcl/sbcl/2.2.9/sbcl-2.2.9-x86-64-darwin-binary.tar.bz2 && tar xjf s.tar.bz2");
 		// The arguments of the run that crashed, watched and unwatched
