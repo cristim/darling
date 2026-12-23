@@ -285,3 +285,62 @@ STUBGEN_CLASS_IMPL(PPSharingServiceHostExtensionContext)
 }
 @end
 STUBGEN_CLASS_IMPL(PPSharingServiceViewController)
+@interface PPSpecifier : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(PPSpecifier)
+@interface PPSpecifierExtension : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(PPSpecifierExtension)
+@interface PPSpecifierExtensionContext : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(PPSpecifierExtensionContext)
+@interface PPSpecifierExtensionHostManager : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(PPSpecifierExtensionHostManager)
+@interface PPSpecifierExtensionItem : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(PPSpecifierExtensionItem)
+@interface PPSpecifierExtensionManager : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(PPSpecifierExtensionManager)
+@interface PPSpecifierHostExtensionContext : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(PPSpecifierHostExtensionContext)
+@interface PPSpecifierScrollView : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(PPSpecifierScrollView)
+@interface PPSpecifierTableCellView : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(PPSpecifierTableCellView)
+@interface PPSpecifierTableViewController : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(PPSpecifierTableViewController)
+@interface PPSpecifierViewController : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(PPSpecifierViewController)
+@interface ValidSubrangeSlider : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(ValidSubrangeSlider)
+@interface ValidSubrangeSliderCell : NSObject {
+	id _maxValidValue;
+	id _minValidValue;
+	id _validRangeBarColor;
+}
+@end
+STUBGEN_CLASS_IMPL(ValidSubrangeSliderCell)
+@interface WallpaperUtils : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(WallpaperUtils)
