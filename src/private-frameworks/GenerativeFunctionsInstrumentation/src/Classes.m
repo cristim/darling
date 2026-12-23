@@ -14,3 +14,22 @@
 	- (void)forwardInvocation:(NSInvocation *)anInvocation \
 	{ \
 		DarlingStubForwardInvocationLogged(self, anInvocation); \
+	} \
+	+ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector \
+	{ \
+		return [super methodSignatureForSelector:aSelector] ?: DarlingStubMethodSignature(aSelector); \
+	} \
+	+ (void)forwardInvocation:(NSInvocation *)anInvocation \
+	{ \
+		DarlingStubForwardInvocationLogged(self, anInvocation); \
+	} \
+	@end
+
+@interface GFIRusageInfo : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(GFIRusageInfo)
+@interface GFIRusageUtility : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(GFIRusageUtility)
