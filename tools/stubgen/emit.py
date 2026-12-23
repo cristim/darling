@@ -2,6 +2,7 @@
 # Copyright (C) 2026 Darling Developers
 """Sources of a placeholder framework from its json. The CMake and header shape follows
 tools/darling-tier1-stub-gen:258-310; that script reads Mach-O and is not importable."""
+import itertools
 import os
 
 from tbd import Fail
@@ -9,6 +10,17 @@ from tbd import Fail
 LICENSE_C = "// SPDX-License-Identifier: GPL-3.0-only\n// Copyright (C) 2026 Darling Developers\n\n"
 LICENSE_CMAKE = "# SPDX-License-Identifier: GPL-3.0-only\n# Copyright (C) 2026 Darling Developers\n\n"
 FUNCS_PER_FILE = 400
+CLASS_PREFIX = "_OBJC_CLASS_$_"
+
+
+def guarded(j, rows):
+    """Joins the (full .tbd name, source text) rows; neighbours limited to the same architecture share one #ifdef."""
+    only = dict(j.get("arch_only", []))
+    out = []
+    for arch, run in itertools.groupby(rows, key=lambda r: only.get(r[0])):
+        text = "".join(t for _, t in run)
+        out.append("#ifdef __%s__\n%s#endif\n" % (arch, text) if arch else text)
+    return "".join(out)
 
 
 def padded(version):
@@ -136,13 +148,18 @@ def c_string(text):
 
 
 def classes_source(j):
-    out = LICENSE_C + CLASS_MACRO
+    only = dict(j.get("arch_only", []))
+    rows = []
     for c in parents_first(j["classes"]):
         if c["superclass"] is None:
             raise Fail("%s: root class %s is not emitted yet" % (j["name"], c["name"]))
+        sup = only.get(CLASS_PREFIX + c["superclass"])
+        if sup and sup != only.get(CLASS_PREFIX + c["name"]):
+            raise Fail("%s: %s has a superclass that only %s has" % (j["name"], c["name"], sup))
         iv = "".join("\tid %s;\n" % v for v in c["ivars"])
-        out += "@interface %s : %s {\n%s}\n@end\nSTUBGEN_CLASS_IMPL(%s)\n" % (c["name"], c["superclass"], iv, c["name"])
-    return out
+        rows.append((CLASS_PREFIX + c["name"], "@interface %s : %s {\n%s}\n@end\nSTUBGEN_CLASS_IMPL(%s)\n"
+                     % (c["name"], c["superclass"], iv, c["name"])))
+    return LICENSE_C + CLASS_MACRO + guarded(j, rows)
 
 
 def generate(j):
@@ -164,8 +181,8 @@ def generate(j):
     for i in range(0, len(funcs), FUNCS_PER_FILE):
         part = funcs[i:i + FUNCS_PER_FILE]
         fn = "src/Functions.c" if len(funcs) <= FUNCS_PER_FILE else "src/Functions%d.c" % (i // FUNCS_PER_FILE + 1)
-        body = "".join('%sDARLING_STUB_FUNCTION(stub_f%04d, "%s", "%s")\n' % (attr(s), i + k, s, spec.get(s, ""))
-                       for k, s in enumerate(part))
+        body = guarded(j, [(s, '%sDARLING_STUB_FUNCTION(stub_f%04d, "%s", "%s")\n' % (attr(s), i + k, s, spec.get(s, "")))
+                           for k, s in enumerate(part)])
         files[base + "/" + fn] = LICENSE_C + "#include <darling-stubs.h>\n\n" + body
         sources.append(fn)
     if j["pointers"] or j["strings"] or j.get("version_numbers", []) or j.get("version_strings", []) \
@@ -179,23 +196,23 @@ def generate(j):
             out += "// self-named strings), because the .tbd lists names only.\n"
         else:
             out += "// Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).\n"
-        for k, s in enumerate(j["pointers"]):
-            out += '%svoid *stub_p%04d __asm__("%s") = NULL;\n' % (attr(s), k, s)
-        for k, s in enumerate(j["strings"]):
-            out += '%sconst CFStringRef stub_s%04d __asm__("%s") = CFSTR(%s);%s\n' % (
-                attr(s), k, s, c_string(values[s][0] if s in values else s[1:]), cited(s))
+        out += guarded(j, [(s, '%svoid *stub_p%04d __asm__("%s") = NULL;\n' % (attr(s), k, s))
+                           for k, s in enumerate(j["pointers"])])
+        out += guarded(j, [(s, '%sconst CFStringRef stub_s%04d __asm__("%s") = CFSTR(%s);%s\n' % (
+            attr(s), k, s, c_string(values[s][0] if s in values else s[1:]), cited(s)))
+            for k, s in enumerate(j["strings"])])
         # <Name>VersionNumber is a double and <Name>VersionString a char array in the real libraries; zero and empty without a probed value
-        for k, s in enumerate(j.get("version_numbers", [])):
-            number = repr(float(values[s][0])) if s in values else "0"
-            out += '%sconst double stub_n%04d __asm__("%s") = %s;%s\n' % (attr(s), k, s, number, cited(s))
-        for k, s in enumerate(j.get("version_strings", [])):
-            text = c_string(values[s][0] if s in values else "")
-            out += '%sconst unsigned char stub_v%04d[] __asm__("%s") = %s;%s\n' % (attr(s), k, s, text, cited(s))
+        out += guarded(j, [(s, '%sconst double stub_n%04d __asm__("%s") = %s;%s\n' % (
+            attr(s), k, s, repr(float(values[s][0])) if s in values else "0", cited(s)))
+            for k, s in enumerate(j.get("version_numbers", []))])
+        out += guarded(j, [(s, '%sconst unsigned char stub_v%04d[] __asm__("%s") = %s;%s\n' % (
+            attr(s), k, s, c_string(values[s][0] if s in values else ""), cited(s)))
+            for k, s in enumerate(j.get("version_strings", []))])
         if j.get("zero_blobs"):
             out += "// Swift data other than async function pointers: 64 zero bytes, so a reader of a small metadata header stays\n"
             out += "// inside the object. A real use of a Swift type still fails.\n"
-        for k, s in enumerate(j.get("zero_blobs", [])):
-            out += '%sunsigned char stub_z%04d[64] __asm__("%s") __attribute__((aligned(16))) = {0};\n' % (attr(s), k, s)
+        out += guarded(j, [(s, '%sunsigned char stub_z%04d[64] __asm__("%s") __attribute__((aligned(16))) = {0};\n'
+                            % (attr(s), k, s)) for k, s in enumerate(j.get("zero_blobs", []))])
         files[base + "/src/Data.c"] = out
         sources.append("src/Data.c")
     if j["classes"]:
@@ -212,10 +229,11 @@ def generate(j):
 def presence_source(j):
     data = (j["pointers"] + j["strings"] + j.get("version_numbers", []) + j.get("version_strings", [])
             + j.get("zero_blobs", []))
-    syms = [s[1:] for s in j["functions"] + data] + ["OBJC_CLASS_$_" + c["name"] for c in j["classes"]]
-    names = "".join('\t"%s",\n' % s for s in syms)
+    syms = j["functions"] + data + [CLASS_PREFIX + c["name"] for c in j["classes"]]
+    names = guarded(j, [(s, '\t"%s",\n' % s[1:]) for s in syms])
     values = j.get("values", {})
-    strs = "".join('\t{ "%s", %s },\n' % (s[1:], c_string(values[s][0] if s in values else s[1:])) for s in j["strings"])
+    strs = guarded(j, [(s, '\t{ "%s", %s },\n' % (s[1:], c_string(values[s][0] if s in values else s[1:])))
+                       for s in j["strings"]])
     return LICENSE_C + """// Generated by `tools/stubgen/stubgen.py presence %(n)s`: dlsyms every name of %(n)s.
 // cc -o presence presence.c -framework CoreFoundation
 #include <CoreFoundation/CoreFoundation.h>

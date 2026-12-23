@@ -4,6 +4,7 @@
 """stubgen ingest: .tbd reading, symbol kinds, the G-17 kinds TSV and what must fail loudly. Exit 77 without PyYAML."""
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -42,7 +43,7 @@ LIBS = "# columns: library\tpath\tstate\tnames\n"
 def tbd_ingest(extra="", kinds=None, libs="Synth.dylib\t/x\tcomplete\t9\n", text=TBD):
     with tempfile.TemporaryDirectory() as d:
         path = os.path.join(d, "Synth.tbd")
-        open(path, "w").write(text % extra)
+        open(path, "w").write(text % extra if "%s" in text else text)
         if kinds:
             open(os.path.join(d, "k.tsv"), "w").write(kinds)
             if libs is not None:
@@ -70,7 +71,7 @@ done
 SWIFT = "_$s5Synth1fyySi_SdtF, _$s5Synth3FooVMn, _$s5Synth1fyySi_SdtFTu, _$s5Synth1fyySi_SdtFTQ0_"
 
 
-def swift_ingest(demangler, json_dir=None, names=SWIFT):
+def swift_ingest(demangler, json_dir=None, names=SWIFT, text=None):
     """ingest with PATH holding only a swift-demangle stub (or nothing)."""
     with tempfile.TemporaryDirectory() as bindir, tempfile.TemporaryDirectory() as d:
         if demangler:
@@ -78,7 +79,7 @@ def swift_ingest(demangler, json_dir=None, names=SWIFT):
             open(exe, "w").write(FAKE_DEMANGLE)
             os.chmod(exe, 0o755)
         path = os.path.join(d, "Synth.tbd")
-        open(path, "w").write((TBD % "").replace("_kSynthKey,", names + ","))
+        open(path, "w").write(text or (TBD % "").replace("_kSynthKey,", names + ","))
         saved, os.environ["PATH"] = os.environ["PATH"], bindir
         try:
             return stubgen.ingest(path, None, json_dir)
@@ -323,6 +324,7 @@ def main():
         assert r.returncode == 2 and "already defined" in r.stderr, r
         assert not os.path.exists(os.path.join(d, stub["out_dir"])), "gen wrote files"
     check_values()
+    check_arch()
     print("PASS")
 
 
@@ -419,6 +421,134 @@ def check_values():
         r = subprocess.run([sys.executable, "-I", os.path.join(root, "tools", "stubgen", "stubgen.py"), "ingest", "--tbd",
                             path, "--values", table, "--root", d, "--json-dir", d], capture_output=True, text=True)
         assert r.returncode == 0 and len(stubgen.load_json(os.path.join(d, "Synth.jsonl"))["values"]) == 3, r
+
+
+def targets(*archs):
+    return "[ %s ]" % ", ".join("%s-%s" % (a, p) for a in archs for p in ("macos", "maccatalyst"))
+
+
+ALL, ARM, X86 = targets("x86_64", "arm64", "arm64e"), targets("arm64", "arm64e"), targets("x86_64")
+ARCH_TBD = """--- !tapi-tbd
+tbd-version: 4
+targets: %s
+install-name: '/System/Library/PrivateFrameworks/Synth.framework/Versions/A/Synth'
+exports:
+  - targets: %s
+    symbols: [ _both, _kBothKey, _gBoth ]
+    objc-classes: [ Base ]
+  - targets: %s
+    symbols: [ _armFunction, _kArmKey, _gArm, _SynthVersionNumber, '_$s5Synth1fyySi_SdtF', '_$s5Synth3FooVMn' ]
+    objc-classes: [ ArmOnly ]
+  - targets: %s
+    symbols: [ _SynthVersionString ]
+    weak-symbols: [ _x86Weak ]
+...
+""" % (ALL, ALL, ARM, X86)
+
+
+def slice_of(text, arch):
+    """What the preprocessor keeps of guarded sources on one architecture."""
+    return re.sub(r"#ifdef __(\w+)__\n(.*?)#endif\n", lambda m: m[2] if m[1] == arch else "", text, flags=re.S)
+
+
+def check_arch():
+    """Entries limited to one architecture: recorded in the json, and every generated name is guarded."""
+    both = ["_both", "_kBothKey", "_gBoth", "_OBJC_CLASS_$_Base"]
+    arm = ["_armFunction", "_kArmKey", "_gArm", "_SynthVersionNumber", "_$s5Synth1fyySi_SdtF", "_$s5Synth3FooVMn",
+           "_OBJC_CLASS_$_ArmOnly"]
+    x86 = ["_SynthVersionString", "_x86Weak"]
+    j = swift_ingest(True, text=ARCH_TBD)
+    assert j["arch_only"] == sorted([[s, "arm64"] for s in arm] + [[s, "x86_64"] for s in x86]), j["arch_only"]
+    assert j["swift_argspecs"] == [["_$s5Synth1fyySi_SdtF", "id"]] and j["weak"] == ["_x86Weak"], j
+    with tempfile.TemporaryDirectory() as d:
+        open(os.path.join(d, "Synth.jsonl"), "w").write(stubgen.dump_json(j))
+        assert stubgen.load_json(os.path.join(d, "Synth.jsonl")) == j
+        assert '\n["o", "_armFunction", "arm64"]\n' in stubgen.dump_json(j)
+        assert swift_ingest(False, d, text=ARCH_TBD) == j  # the stored argspec serves a limited name too
+        table = os.path.join(d, "v.tsv")
+        open(table, "w").write(VALUES_HEAD + "G-1\t_SynthVersionNumber\tn\t2\n")
+        path = os.path.join(d, "Synth.tbd")
+        open(path, "w").write(ARCH_TBD.replace(" '_$s5Synth1fyySi_SdtF',", ""))
+        valued = stubgen.ingest(path, values_path=table)
+    data = emit.generate(valued)["src/private-frameworks/Synth/src/Data.c"]
+    assert "= 2.0; // G-1" in slice_of(data, "arm64") and "stub_n" not in slice_of(data, "x86_64"), data
+
+    files = emit.generate(j)
+    sources = "".join(v for k, v in files.items() if "/src/" in k)
+    presence = emit.presence_source(j)
+    for arch, want in (("arm64", both + arm), ("x86_64", both + x86)):
+        text = slice_of(sources, arch)
+        got = re.findall(r'__asm__\("([^"]+)"\)|DARLING_STUB_FUNCTION\(\w+, "([^"]+)"', text)
+        got = [a or b for a, b in got] + ["_OBJC_CLASS_$_" + c for c in re.findall(r"^@interface (\w+)", text, re.M)]
+        assert sorted(got) == sorted(want), (arch, got)
+        kept = slice_of(presence, arch)
+        expected = sorted(s[1:] for s in want)
+        assert sorted(re.findall(r'^\t"([^"]+)",$', kept, re.M)) == expected, (arch, kept)
+        assert re.findall(r'^\t\{ "([^"]+)"', kept, re.M) == (["kArmKey", "kBothKey"] if arch == "arm64" else ["kBothKey"]), kept
+
+    # a probe kind still applies to a limited name, which stays limited
+    j = tbd_ingest(text=ARCH_TBD.replace(" '_$s5Synth1fyySi_SdtF',", ""),
+                   kinds=HEAD + "Synth\t_armFunction\tdata-ro\t\t\t\n")
+    assert "_armFunction" in j["pointers"] and ["_armFunction", "arm64"] in j["arch_only"], j
+    # only macos targets count; a document without x86_64 has nothing for that slice; unlimited output has no guard
+    j = tbd_ingest(text=TBD.replace("targets:         [ x86_64-macos, arm64-macos ]\n    symbols",
+                                    "targets:         [ x86_64-macos, arm64-macos, arm64-maccatalyst ]\n    symbols")
+                   .replace("arm64-macos ]\ninstall", "arm64-macos, arm64-maccatalyst ]\ninstall"))
+    assert j["arch_only"] == [] and '["o"' not in stubgen.dump_json(j), j
+    assert "#ifdef" not in "".join(emit.generate(j).values()) + emit.presence_source(j)
+    j = tbd_ingest(text=TBD.replace("x86_64-macos", "arm64e-macos"))
+    assert {a for _, a in j["arch_only"]} == {"arm64"} and len(j["arch_only"]) == 10, j
+
+    plain = ARCH_TBD.replace(" '_$s5Synth1fyySi_SdtF',", "")
+    split = plain.replace(ARM, "[ arm64-macos, arm64e-macos, x86_64-maccatalyst ]")
+    assert tbd_ingest(text=split)["arch_only"] == tbd_ingest(text=plain)["arch_only"]
+    for old, new, why in (
+            (ARM, targets("arm64e"), "limited to targets"),
+            (ARM, targets("arm64"), "limited to targets"),
+            (ARM, "[ arm64-maccatalyst, arm64e-maccatalyst ]", "limited to targets"),
+            (ARM, "[ arm64-macos, arm64e-macos, arm64-ios ]", "limited to targets"),
+            ("[ ArmOnly ]", "[ ArmOnly ]\n    objc-ivars: [ Base.x ]", "ivars limited differently from their class"),
+            ("[ Base ]", "[ Base ]\n    objc-ivars: [ ArmOnly.x ]", "ivars limited differently from their class"),
+            ("_x86Weak ]", "_x86Weak ]\n    objc-ivars: [ ArmOnly.x ]", "ivars limited differently from their class"),
+            ("_SynthVersionString ]", "_SynthVersionString, _gArm ]", "_gArm is listed twice"),
+            ("_SynthVersionString ]", "_SynthVersionString, _gBoth ]", "_gBoth is listed twice")):
+        assert old in plain, old
+        fails(why, text=plain.replace(old, new, 1))
+    j = tbd_ingest(text=plain)
+    for c in j["classes"]:
+        c["superclass"] = "ArmOnly" if c["name"] == "Base" else "NSObject"
+    try:
+        emit.generate(j)
+    except Fail as e:
+        assert "Base has a superclass that only arm64 has" in str(e), e
+    else:
+        raise AssertionError("a superclass missing on one slice passed")
+
+    # ivars and a superclass limited like their class are inside its guard
+    j = tbd_ingest(text=plain.replace("[ ArmOnly ]", "[ ArmOnly, ArmSub ]\n    objc-ivars: [ ArmOnly.x ]"))
+    next(c for c in j["classes"] if c["name"] == "ArmSub")["superclass"] = "ArmOnly"
+    source = emit.generate(j)["src/private-frameworks/Synth/src/Classes.m"]
+    assert "@interface ArmSub : ArmOnly" in slice_of(source, "arm64") and "\tid x;" in slice_of(source, "arm64"), source
+    assert "ArmSub" not in slice_of(source, "x86_64") and "id x;" not in slice_of(source, "x86_64"), source
+    # a document for arm64 alone is limited as a whole, ivars included
+    alone = TBD.replace("x86_64-macos, arm64-macos", "arm64-macos")
+    j = tbd_ingest(text=alone.replace("objc-classes:", "objc-ivars:      [ Foo.x ]\n    objc-classes:"))
+    assert ["_OBJC_CLASS_$_Foo", "arm64"] in j["arch_only"], j["arch_only"]
+    assert next(c for c in j["classes"] if c["name"] == "Foo")["ivars"] == ["x"], j["classes"]
+    fails("the document has no macos target", text=TBD.replace("-macos", "-maccatalyst"))
+
+    # an arch line must name something in the file and a slice Darling builds
+    text = stubgen.dump_json(tbd_ingest(text=plain))
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "Synth.jsonl")
+        for line in ('["o", "_nope", "arm64"]', '["o", "_both", "arm64e"]', '["o", "Base", "arm64"]'):
+            open(path, "w").write(text + line + "\n")
+            try:
+                stubgen.load_json(path)
+            except Fail as e:
+                assert "names no symbol of the file or no known slice" in str(e), e
+            else:
+                raise AssertionError("loaded " + line)
 
 
 main()
