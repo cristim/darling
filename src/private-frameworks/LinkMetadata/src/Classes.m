@@ -524,3 +524,28 @@ STUBGEN_CLASS_IMPL(LNUIPluginModel)
 @interface LNUpdatableEntitySystemProtocolMetadata : NSObject {
 }
 @end
+STUBGEN_CLASS_IMPL(LNUpdatableEntitySystemProtocolMetadata)
+@interface LNValue : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(LNValue)
+@interface LNValueType : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(LNValueType)
+@interface LNVisibilityMetadata : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(LNVisibilityMetadata)
+@interface _TtC12LinkMetadata15FrameworkRecord : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC12LinkMetadata15FrameworkRecord)
+@interface _TtC12LinkMetadata18SchemaLocalization : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(_TtC12LinkMetadata18SchemaLocalization)
+@interface swift_DaemonRecord : NSObject {
+}
+@end
+STUBGEN_CLASS_IMPL(swift_DaemonRecord)
