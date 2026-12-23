@@ -406,6 +406,20 @@ void vDSP_vsort(float* __C, vDSP_Length __N, int __Order);
 void vDSP_vsortD(double* __C, vDSP_Length __N, int __Order);
 void vDSP_vsorti(const float* __C, vDSP_Length* __I, vDSP_Length* __Temporary, vDSP_Length __N, int __Order);
 void vDSP_vsortiD(const double* __C, vDSP_Length* __I, vDSP_Length* __Temporary, vDSP_Length __N, int __Order);
+void vDSP_vswap(float* __A, vDSP_Stride __IA, float* __B, vDSP_Stride __IB, vDSP_Length __N);
+void vDSP_vswapD(double* __A, vDSP_Stride __IA, double* __B, vDSP_Stride __IB, vDSP_Length __N);
+void vDSP_vgathr(const float* __A, const vDSP_Length* __B, vDSP_Stride __IB, float* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vgathrD(const double* __A, const vDSP_Length* __B, vDSP_Stride __IB, double* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vgathra(const float* const* __A, vDSP_Stride __IA, float* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vgathraD(const double* const* __A, vDSP_Stride __IA, double* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vindex(const float* __A, const float* __B, vDSP_Stride __IB, float* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vindexD(const double* __A, const double* __B, vDSP_Stride __IB, double* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vcmprs(const float* __A, vDSP_Stride __IA, const float* __B, vDSP_Stride __IB, float* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vcmprsD(const double* __A, vDSP_Stride __IA, const double* __B, vDSP_Stride __IB, double* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vtmerg(const float* __A, vDSP_Stride __IA, const float* __B, vDSP_Stride __IB, float* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vtmergD(const double* __A, vDSP_Stride __IA, const double* __B, vDSP_Stride __IB, double* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_mmov(const float* __A, float* __C, vDSP_Length __M, vDSP_Length __N, vDSP_Length __TA, vDSP_Length __TC);
+void vDSP_mmovD(const double* __A, double* __C, vDSP_Length __M, vDSP_Length __N, vDSP_Length __TA, vDSP_Length __TC);
 
 /*  BEGIN vDSP legacy names (mirrors Apple's vecLib/vDSP_translate.h) */
 /*

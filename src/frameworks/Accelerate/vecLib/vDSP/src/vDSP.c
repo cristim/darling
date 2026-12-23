@@ -879,18 +879,6 @@ void* vDSP_minviD(void)
 }
 */
 
-void* vDSP_mmov(void)
-{
-    if (verbose) puts("STUB: vDSP_mmov called");
-    return NULL;
-}
-
-void* vDSP_mmovD(void)
-{
-    if (verbose) puts("STUB: vDSP_mmovD called");
-    return NULL;
-}
-
 /*
 void* vDSP_mvessq(void)
 {
@@ -1067,18 +1055,6 @@ void* vDSP_vclrD(void)
 }
 */
 
-void* vDSP_vcmprs(void)
-{
-    if (verbose) puts("STUB: vDSP_vcmprs called");
-    return NULL;
-}
-
-void* vDSP_vcmprsD(void)
-{
-    if (verbose) puts("STUB: vDSP_vcmprsD called");
-    return NULL;
-}
-
 /*
 void* vDSP_vdbcon(void)
 {
@@ -1149,30 +1125,6 @@ void* vDSP_vfilli(void)
     return NULL;
 }
 
-void* vDSP_vgathr(void)
-{
-    if (verbose) puts("STUB: vDSP_vgathr called");
-    return NULL;
-}
-
-void* vDSP_vgathrD(void)
-{
-    if (verbose) puts("STUB: vDSP_vgathrD called");
-    return NULL;
-}
-
-void* vDSP_vgathra(void)
-{
-    if (verbose) puts("STUB: vDSP_vgathra called");
-    return NULL;
-}
-
-void* vDSP_vgathraD(void)
-{
-    if (verbose) puts("STUB: vDSP_vgathraD called");
-    return NULL;
-}
-
 /*
 void* vDSP_vgen(void)
 {
@@ -1180,18 +1132,6 @@ void* vDSP_vgen(void)
     return NULL;
 }
 */
-
-void* vDSP_vindex(void)
-{
-    if (verbose) puts("STUB: vDSP_vindex called");
-    return NULL;
-}
-
-void* vDSP_vindexD(void)
-{
-    if (verbose) puts("STUB: vDSP_vindexD called");
-    return NULL;
-}
 
 /*
 void* vDSP_vma(void)
@@ -1551,18 +1491,6 @@ void* vDSP_vsubD(void)
 }
 */
 
-void* vDSP_vswap(void)
-{
-    if (verbose) puts("STUB: vDSP_vswap called");
-    return NULL;
-}
-
-void* vDSP_vswapD(void)
-{
-    if (verbose) puts("STUB: vDSP_vswapD called");
-    return NULL;
-}
-
 void* vDSP_vtabi(void)
 {
     if (verbose) puts("STUB: vDSP_vtabi called");
@@ -1590,18 +1518,6 @@ void* vDSP_vthrD(void)
     return NULL;
 }
 */
-
-void* vDSP_vtmerg(void)
-{
-    if (verbose) puts("STUB: vDSP_vtmerg called");
-    return NULL;
-}
-
-void* vDSP_vtmergD(void)
-{
-    if (verbose) puts("STUB: vDSP_vtmergD called");
-    return NULL;
-}
 
 void* vDSP_wiener(void)
 {
