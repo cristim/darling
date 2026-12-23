@@ -1,11 +1,11 @@
-name: SwiftUI with the editor modifiers
+name: SwiftUI with batch-b4
 
 # Builds SwiftUI.framework from an integration branch of OpenSwiftUI that merges the open pull requests of one author, and keeps
 # what is needed to compile programs against it.
 
 on:
   push:
-    branches: ['ci-proof/editor-modifiers']
+    branches: ['ci-proof/batch-b4']
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -43,8 +43,8 @@ jobs:
         GIT_CONFIG_GLOBAL=/dev/null git -C src/external/foundation fetch --depth 2 https://github.com/cristim/darling-foundation.git caf7fac7b96ae93d9072bf8a5b923cbfe80b0d5b
         git -C src/external/foundation -c user.name=ci -c user.email=ci@example.com cherry-pick --no-commit caf7fac7b96ae93d9072bf8a5b923cbfe80b0d5b
         # These commits are only in the forks or ahead of Darling's pin: fetch them without the rewrite above.
-        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/OpenSwiftUI fetch --depth 1 https://github.com/cristim/darling-openswiftui.git f500424933cc1ba7cf119c8e21b319190b6245a6
-        git -C src/external/OpenSwiftUI checkout --detach f500424933cc1ba7cf119c8e21b319190b6245a6
+        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/OpenSwiftUI fetch --depth 1 https://github.com/cristim/darling-openswiftui.git 3cf1414c97e53d09b1c683fed724047de0652989
+        git -C src/external/OpenSwiftUI checkout --detach 3cf1414c97e53d09b1c683fed724047de0652989
         GIT_CONFIG_GLOBAL=/dev/null git -C src/external/swift fetch --depth 1 https://github.com/darlinghq/darling-swift.git f71dff0c52beeab5ba940f4dbd494159192eff7c
         git -C src/external/swift checkout --detach f71dff0c52beeab5ba940f4dbd494159192eff7c
         git -C src/external/swift submodule update --init --recursive --depth 1
