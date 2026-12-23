@@ -5,10 +5,10 @@
 
 DARLING_STUB_FUNCTION(stub_f0000, "_$s15BiomeFoundation14ManagedSettingV12wrappedValue5namedACSb_SStcfC", "is")
 DARLING_STUB_FUNCTION(stub_f0001, "_$s15BiomeFoundation14ManagedSettingV12wrappedValueSbvg", "")
-DARLING_STUB_FUNCTION(stub_f0002, "_$s15BiomeFoundation14ManagedSettingVMa", "")
+DARLING_STUB_SWIFT_TYPE(stub_f0002, "_$s15BiomeFoundation14ManagedSettingVMa", DARLING_STUB_SWIFT_STRUCT)
 DARLING_STUB_FUNCTION(stub_f0003, "_$s15BiomeFoundation20ManagedConfigurationCACycfC", "")
 DARLING_STUB_FUNCTION(stub_f0004, "_$s15BiomeFoundation20ManagedConfigurationCACycfc", "")
-DARLING_STUB_FUNCTION(stub_f0005, "_$s15BiomeFoundation20ManagedConfigurationCMa", "")
+DARLING_STUB_SWIFT_TYPE(stub_f0005, "_$s15BiomeFoundation20ManagedConfigurationCMa", DARLING_STUB_SWIFT_CLASS)
 DARLING_STUB_FUNCTION(stub_f0006, "_$s15BiomeFoundation20ManagedConfigurationCMu", "")
 DARLING_STUB_FUNCTION(stub_f0007, "_$s15BiomeFoundation20ManagedConfigurationCfD", "")
 DARLING_STUB_FUNCTION(stub_f0008, "_BMAccessModeFromEntitlementAccessModeString", "")
