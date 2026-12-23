@@ -523,6 +523,49 @@ CGRect CVImageBufferGetCleanRect(CVImageBufferRef imageBuffer)
 		(encoded.height - height) / 2 - verticalOffset, width, height);
 }
 
+// Declared in CVOpenGLESTexture.h, which does not go with the OpenGL headers of macOS.
+CFTypeID CVOpenGLESTextureGetTypeID(void);
+
+static CFDictionaryRef dictionaryAttachment(CVImageBufferRef imageBuffer, CFStringRef key)
+{
+	CFTypeRef attachment = CVBufferGetAttachment(imageBuffer, key, NULL);
+	return attachment && CFGetTypeID(attachment) == CFDictionaryGetTypeID() ? (CFDictionaryRef) attachment : NULL;
+}
+
+// The size in square pixels: the display dimensions, or else the clean rectangle with its width scaled by
+// the pixel aspect ratio, not rounded. GUESS: an attachment that is not a dictionary is ignored, and a value
+// that is not a number is a missing one.
+// QUIRK: a display dimensions dictionary is the answer as it is, also when zero or negative, and gives 0 x 0
+// when it is incomplete (observed without a height); an empty or negative clean rectangle is used; an
+// incomplete, zero or negative pixel aspect ratio is ignored. Not documented. Evidence: black-box observation
+// on macOS 26.7.3 (tier 2), https://github.com/cristim/darling/actions/runs/51327658278.
+// Test: tests/src/cvimagebuffer_display_size.c
+CGSize CVImageBufferGetDisplaySize(CVImageBufferRef imageBuffer)
+{
+	if (!imageBuffer)
+		return CGSizeZero;
+	// The types that are a struct __CVBuffer.
+	CFTypeID type = CFGetTypeID(imageBuffer);
+	if (type != CVPixelBufferGetTypeID() && type != CVOpenGLTextureGetTypeID() && type != CVOpenGLESTextureGetTypeID())
+		return CGSizeZero;
+
+	double width, height;
+	CFDictionaryRef display = dictionaryAttachment(imageBuffer, kCVImageBufferDisplayDimensionsKey);
+	if (display) {
+		if (!cleanApertureValue(display, kCVImageBufferDisplayWidthKey, &width) ||
+			!cleanApertureValue(display, kCVImageBufferDisplayHeightKey, &height))
+			return CGSizeZero;
+		return CGSizeMake(width, height);
+	}
+
+	CGSize size = CVImageBufferGetCleanRect(imageBuffer).size;
+	CFDictionaryRef aspect = dictionaryAttachment(imageBuffer, kCVImageBufferPixelAspectRatioKey);
+	if (aspect && cleanApertureValue(aspect, kCVImageBufferPixelAspectRatioHorizontalSpacingKey, &width) &&
+		cleanApertureValue(aspect, kCVImageBufferPixelAspectRatioVerticalSpacingKey, &height) && width > 0 && height > 0)
+		size.width = size.width * width / height;
+	return size;
+}
+
 // The first lock locks the IOSurface of an IOSurface-backed buffer, with the flags of that lock:
 // read-only access leaves the surface's seed alone, any other lock marks the contents as
 // modified when it ends. Nested locks only count, and the last unlock ends the surface lock
