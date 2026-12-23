@@ -53,12 +53,28 @@ void AudioHardwareImpl::show()
 }
 
 OSStatus AudioHardwareImpl::createIOProcID(AudioDeviceIOProc inProc, void* inClientData,
-		AudioDeviceIOProcID* outIOProcID)
+		AudioDeviceIOProcID* outIOProcID, std::shared_ptr<void> inOwner, const void* inBlock)
 {
 	std::lock_guard<std::mutex> guard(m_procMutex);
 	
 	if (!inProc)
 		return paramErr;
+
+	// QUIRK: a block that has an ID of the device gets no second one: 'nope', and the ID is set to 0.
+	// Another block does. The blocks are compared after copying, so a stack block passed twice gets
+	// two IDs. Not documented. Evidence: black-box observation on macOS 26.7.3 (tier 2), with heap,
+	// global and stack blocks. Test: tests/src/coreaudio_ioproc_block.c, "same block twice".
+	if (inBlock)
+	{
+		for (const auto& entry : m_proc)
+		{
+			if (entry.second.block != inBlock)
+				continue;
+			if (outIOProcID)
+				*outIOProcID = nullptr;
+			return kAudioHardwareIllegalOperationError;
+		}
+	}
 	
 	AudioDeviceIOProcID procId;
 	if (outIOProcID)
@@ -66,19 +82,36 @@ OSStatus AudioHardwareImpl::createIOProcID(AudioDeviceIOProc inProc, void* inCli
 	else
 		procId = inProc;
 
-	m_proc[procId] = std::make_pair(inProc, inClientData);
+	m_proc[procId] = { inProc, inClientData, std::move(inOwner), inBlock };
 	
 	return noErr;
 }
 
 OSStatus AudioHardwareImpl::destroyIOProcID(AudioDeviceIOProcID inIOProcID)
 {
+	bool isBlock;
+	{
+		std::lock_guard<std::mutex> guard(m_procMutex);
+		auto it = m_proc.find(inIOProcID);
+
+		if (it == m_proc.end())
+			return paramErr;
+		isBlock = it->second.owner != nullptr;
+	}
+	// A block is not called after its ID is gone. macOS waits for a running one to return; here the
+	// wait ends when the IO thread gives up on it.
+	// Not under the lock, stop() may wait for the IO thread.
+	if (isBlock)
+		stop(inIOProcID);
+
+	// Declared before the lock, so that the block is released after it: what the block captured
+	// may call the HAL when it is freed.
+	std::shared_ptr<void> owner;
 	std::lock_guard<std::mutex> guard(m_procMutex);
 	auto it = m_proc.find(inIOProcID);
-	
 	if (it == m_proc.end())
 		return paramErr;
-	
+	owner = std::move(it->second.owner);
 	m_proc.erase(it);
 	return noErr;
 }
@@ -97,9 +130,11 @@ OSStatus AudioHardwareImpl::start(AudioDeviceIOProcID inProcID,
 	if (it == m_proc.end())
 		return paramErr;
 	
-	stream = createStream(it->second.first, it->second.second);
+	stream = createStream(it->second.proc, it->second.clientData);
 	if (!stream)
 		return kAudioHardwareBadStreamError;
+	// The stream is deleted after its last callback has returned, which keeps a block alive until then.
+	stream->clientOwner = it->second.owner;
 	m_streams.emplace(std::make_pair(inProcID, std::unique_ptr<AudioHardwareStream>(stream)));
 	
 	// TODO: time

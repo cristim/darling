@@ -22,6 +22,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include <CoreAudio/AudioHardware.h>
 #include <CoreFoundation/CFString.h>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <vector>
 #include "AudioHardwareStream.h"
@@ -52,8 +53,11 @@ public:
 	virtual OSStatus removePropertyListener(const AudioObjectPropertyAddress* inAddress,
 		AudioObjectPropertyListenerProc inListener, void* inClientData);
 	
+	// For an IOBlock: inOwner is what inClientData lives in, and inBlock the block, which can
+	// have only one ID of a device at a time.
 	OSStatus createIOProcID(AudioDeviceIOProc inProc, void* inClientData,
-		AudioDeviceIOProcID* outIOProcID);
+		AudioDeviceIOProcID* outIOProcID, std::shared_ptr<void> inOwner = nullptr,
+		const void* inBlock = nullptr);
 	OSStatus destroyIOProcID(AudioDeviceIOProcID inIOProcID);
 	
 	virtual OSStatus start(AudioDeviceIOProcID inProcID,
@@ -102,8 +106,15 @@ protected:
 	virtual bool validateFormat(const AudioStreamBasicDescription* absd) const { return true; }
 protected:
 	AudioObjectID m_myId;
+	struct IOProcEntry
+	{
+		AudioDeviceIOProc proc;
+		void* clientData;
+		std::shared_ptr<void> owner;
+		const void* block;
+	};
 	std::mutex m_procMutex;
-	std::map<AudioDeviceIOProcID, std::pair<AudioDeviceIOProc, void*>> m_proc;
+	std::map<AudioDeviceIOProcID, IOProcEntry> m_proc;
 	int m_nextProcId = 1;
 	
 	std::map<AudioDeviceIOProcID, std::unique_ptr<AudioHardwareStream>> m_streams;
