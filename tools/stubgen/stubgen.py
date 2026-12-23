@@ -215,15 +215,14 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
     arch = {}  # full .tbd name of a symbol or class -> the only slice that has it
     kinds = {"func": [], "ptr": [], "string": [], "vnum": [], "vstr": [], "blob": [], "tls": []}
     weak, reexported, doubtful, classes, ivars, ld_dropped = [], [], [], [], {}, 0
+    eh_types = []
     weak_cxx = set()
-    ivar_slices = set()  # (class, the slice of the entry that lists one of its ivars)
+    part_slices = set()  # (class, the slice of the entry that lists one of its ivars or its EH type)
     listed = {"missing": [], "no-region": [], "not-judged": []}
     for section in ("exports", "reexports"):
         for entry in doc.get(section, []):
             if set(entry) - ENTRY_KEYS:
                 raise Fail("%s: unhandled %s keys %s" % (tbd_path, section, sorted(set(entry) - ENTRY_KEYS)))
-            if entry.get("objc-eh-types"):
-                raise Fail("%s: objc-eh-types is not handled yet" % tbd_path)
             only = entry_slice(tbd_path, entry, doc["targets"])
             # a client reads these through a TLV descriptor, so the name alone decides: no name rule or value applies
             for sym in entry.get("thread-local-symbols", []):
@@ -273,7 +272,9 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
             for iv in entry.get("objc-ivars", []):
                 c, _, v = iv.partition(".")
                 ivars.setdefault(c, []).append(v)
-                ivar_slices.add((c, only))
+                part_slices.add((c, only))
+            eh_types += entry.get("objc-eh-types", [])
+            part_slices.update((c, only) for c in entry.get("objc-eh-types", []))
     # a guard names the variable it guards, which the client writes to when it initializes it
     for var in ["__Z" + s[len("__ZGV"):] for s in kinds["blob"] if s.startswith("__ZGV")]:
         if var in kinds["func"]:
@@ -288,12 +289,13 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
     if twice:
         raise Fail("%s: %s is listed twice and limited to one architecture" % (tbd_path, twice[0]))
     own = set(classes)
-    if set(ivars) - own:
-        raise Fail("%s: ivars of classes not listed: %s" % (tbd_path, sorted(set(ivars) - own)))
-    # an ivar is emitted inside its class, under the class's guard
-    mismatched = sorted({c for c, only in ivar_slices if arch.get(CLASS_PREFIX + c) != only})
+    if (set(ivars) | set(eh_types)) - own:
+        raise Fail("%s: ivars or EH types of classes not listed: %s" % (tbd_path, sorted((set(ivars) | set(eh_types)) - own)))
+    # an ivar or EH type is emitted with its class, under the class's guard
+    mismatched = sorted({c for c, only in part_slices if arch.get(CLASS_PREFIX + c) != only})
     if mismatched:
-        raise Fail("%s: ivars limited differently from their class are not handled yet: %s" % (tbd_path, mismatched))
+        raise Fail("%s: ivars limited differently from their class (or EH types) are not handled yet: %s"
+                   % (tbd_path, mismatched))
     class_rows, fallback = [], []
     for c in sorted(classes):
         sup = "NSObject"
@@ -343,7 +345,7 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
         "zero_blobs": sorted(kinds["blob"]), "thread_locals": sorted(kinds["tls"]),
         "swift_argspecs": swift_argspecs(swift, prior["swift_argspecs"] if prior else []),
         "weak": sorted(weak), "reexported": sorted(reexported), "doubtful": sorted(doubtful),
-        "probe": probe, "classes": class_rows, "arch_only": sorted([s, a] for s, a in arch.items()),
+        "probe": probe, "classes": class_rows, "eh_types": sorted(eh_types), "arch_only": sorted([s, a] for s, a in arch.items()),
         "values": {s: [v, src] for s, (_, v, src) in values.items()},
     }
 
@@ -359,6 +361,7 @@ LINES = (("f", "functions", "name"), ("p", "pointers", "name"), ("s", "strings",
          ("t", "thread_locals", "name"),
          ("w", "weak", "name"),
          ("r", "reexported", "name"), ("d", "doubtful", "name"), ("a", "swift_argspecs", "pair"), ("c", "classes", "class"),
+         ("e", "eh_types", "name"),
          ("o", "arch_only", "pair"), ("x", "weak_cxx", "name"))
 
 

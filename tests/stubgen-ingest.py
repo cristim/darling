@@ -236,6 +236,12 @@ def main():
     assert j["thread_locals"] == ["_tls"] and "_tls" not in j["functions"] and '["t", "_tls"]' in stubgen.dump_json(j), j
     assert '__thread void *stub_t0000 __asm__("_tls") = NULL;' in emit.generate(j)["src/private-frameworks/Synth/src/Data.c"]
     assert '"tls",' in emit.presence_source(j)
+    j = tbd_ingest(extra="    objc-eh-types: [ Foo ]\n")
+    m = emit.generate(j)["src/private-frameworks/Synth/src/Classes.m"]
+    assert j["eh_types"] == ["Foo"] and "__attribute__((objc_exception))\n@interface Foo :" in m, m
+    assert m.count("objc_exception") == 1 and '"OBJC_EHTYPE_$_Foo",' in emit.presence_source(j)
+    assert '["e", "Foo"]' in stubgen.dump_json(j)
+    fails("classes not listed", extra="    objc-eh-types: [ Nope ]\n")
     fails("thread-local and listed twice", extra="    thread-local-symbols: [ _synthFunction ]\n")
     fails("unsupported YAML tag", text=TBD.replace("!tapi-tbd", "!tapi-tbd-v3"))
     reexport_case()

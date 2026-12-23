@@ -159,6 +159,9 @@ def c_string(text):
 
 def classes_source(j):
     only = dict(j.get("arch_only", []))
+    eh = set(j.get("eh_types", []))
+    if eh - {c["name"] for c in j["classes"]}:
+        raise Fail("%s: an EH type names no class of the file: %s" % (j["name"], sorted(eh)))
     rows = []
     for c in parents_first(j["classes"]):
         if c["superclass"] is None:
@@ -167,8 +170,8 @@ def classes_source(j):
         if sup and sup != only.get(CLASS_PREFIX + c["name"]):
             raise Fail("%s: %s has a superclass that only %s has" % (j["name"], c["name"], sup))
         iv = "".join("\tid %s;\n" % v for v in c["ivars"])
-        rows.append((CLASS_PREFIX + c["name"], "@interface %s : %s {\n%s}\n@end\nSTUBGEN_CLASS_IMPL(%s)\n"
-                     % (c["name"], c["superclass"], iv, c["name"])))
+        rows.append((CLASS_PREFIX + c["name"], "%s@interface %s : %s {\n%s}\n@end\nSTUBGEN_CLASS_IMPL(%s)\n"
+                     % ("__attribute__((objc_exception))\n" if c["name"] in eh else "", c["name"], c["superclass"], iv, c["name"])))
     return LICENSE_C + CLASS_MACRO + guarded(j, rows)
 
 
@@ -246,7 +249,9 @@ def presence_source(j):
     data = (j["pointers"] + j["strings"] + j.get("version_numbers", []) + j.get("version_strings", [])
             + j.get("zero_blobs", []) + j.get("thread_locals", []))
     syms = j["functions"] + data + [CLASS_PREFIX + c["name"] for c in j["classes"]]
-    names = guarded(j, [(s, '\t"%s",\n' % s[1:]) for s in syms])
+    # an EH type is under its class's guard
+    eh = [(CLASS_PREFIX + c, '\t"OBJC_EHTYPE_$_%s",\n' % c) for c in j.get("eh_types", [])]
+    names = guarded(j, [(s, '\t"%s",\n' % s[1:]) for s in syms] + eh)
     values = j.get("values", {})
     strs = guarded(j, [(s, '\t{ "%s", %s },\n' % (s[1:], c_string(values[s][0] if s in values else s[1:])))
                        for s in j["strings"]])
