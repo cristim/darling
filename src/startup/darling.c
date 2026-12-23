@@ -652,12 +652,21 @@ int main(int argc, char ** argv)
 						// PID reuse must not prolong the wait for this snapshot.
 						snprintf(path_buf, sizeof(path_buf), "/proc/%d", descendants[i]);
 						descendantFds[i] = open(path_buf, O_PATH | O_DIRECTORY | O_CLOEXEC);
-						if (descendantFds[i] < 0 && errno != ENOENT && errno != ESRCH)
+						if (descendantFds[i] >= 0)
+							continue;
+						if (errno == ENOENT || errno == ESRCH)
+							descendants[i] = 0; // gone already
+						else
 							snapshotComplete = false;
 					}
 				}
 			}
 		}
+
+		// Stopping halfway would leave a server without launchd, which nothing can use or replace.
+		signal(SIGINT, SIG_IGN);
+		signal(SIGTERM, SIG_IGN);
+		signal(SIGHUP, SIG_IGN);
 
 		// On SIGTERM launchd sends SIGTERM to its jobs, so that they can save their work, and exits
 		// when they are gone. A pid whose process has exited meanwhile is not signaled again.
@@ -668,7 +677,7 @@ int main(int argc, char ** argv)
 		{
 			bool hasHandle = descendantFds != NULL && descendantFds[i] >= 0;
 
-			if (descendants[i] != launchd_pid && (!hasHandle || faccessat(descendantFds[i], "stat", F_OK, 0) == 0))
+			if (descendants[i] > 0 && descendants[i] != launchd_pid && (!hasHandle || faccessat(descendantFds[i], "stat", F_OK, 0) == 0))
 				kill(descendants[i], SIGKILL);
 		}
 		free(descendants);

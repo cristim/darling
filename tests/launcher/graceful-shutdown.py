@@ -3,9 +3,10 @@
 #
 # Needs an installed Darling and a prefix that may be shut down (default ~/.darling, or the one named by DPREFIX).
 # `darling shutdown` lets launchd end its jobs: a job that takes a second to save its work on SIGTERM finishes, a job
-# that ignores SIGTERM is killed, and the container can be started again.
+# that ignores SIGTERM is killed, Ctrl-C does not interrupt it, and the container can be started again.
 import os
 import plistlib
+import signal
 import subprocess
 import sys
 import time
@@ -44,10 +45,13 @@ def start(names):
 
 def shutdown():
     begin = time.monotonic()
-    result = subprocess.run(["darling", "shutdown"], stdin=subprocess.DEVNULL, timeout=60)
+    process = subprocess.Popen(["darling", "shutdown"], stdin=subprocess.DEVNULL)
+    time.sleep(1)
+    process.send_signal(signal.SIGINT)  # must not leave the container half stopped
+    process.wait(timeout=60)
     took = time.monotonic() - begin
-    print("shutdown: exit status %d after %.1f s" % (result.returncode, took))
-    if result.returncode or took > 12:
+    print("shutdown: exit status %d after %.1f s" % (process.returncode, took))
+    if process.returncode or took > 12:
         sys.exit("FAIL: shutdown")
 
 
