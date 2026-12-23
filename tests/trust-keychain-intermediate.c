@@ -1,3 +1,4 @@
+// CFLAGS: -O1 -Wno-deprecated-declarations -framework Security -framework CoreFoundation
 // Copyright (C) 2026 Lubos Dolezel
 //
 // A trust evaluation of a user process finds intermediate certificates in the user's keychain search list: the
