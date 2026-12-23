@@ -26,5 +26,4 @@ add_framework(AudioAnalytics
 		darlingstubs
 		objc
 		Foundation
-		CoreFoundation
 )
