@@ -732,6 +732,7 @@ if (COMPONENT_gui)
 
 	# not currently used by anything we build
 	darling_add_unit(dbuskit external/dbuskit)
+	add_subdirectory(textutil)
 endif()
 
 if (COMPONENT_python)
