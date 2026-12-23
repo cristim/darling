@@ -949,18 +949,8 @@ void* CMSampleBufferCallBlockForEachSample(void) {
     return NULL;
 }
 
-void* CMSampleBufferCopyPCMDataIntoAudioBufferList(void) {
-    if (verbose) puts("STUB: CMSampleBufferCopyPCMDataIntoAudioBufferList called");
-    return NULL;
-}
-
 void* CMSampleBufferCopySampleBufferForRange(void) {
     if (verbose) puts("STUB: CMSampleBufferCopySampleBufferForRange called");
-    return NULL;
-}
-
-void* CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(void) {
-    if (verbose) puts("STUB: CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer called");
     return NULL;
 }
 
@@ -996,11 +986,6 @@ void* CMSampleBufferGetOutputSampleTimingInfoArray(void) {
 
 void* CMSampleBufferSetDataBuffer(void) {
     if (verbose) puts("STUB: CMSampleBufferSetDataBuffer called");
-    return NULL;
-}
-
-void* CMSampleBufferSetDataBufferFromAudioBufferList(void) {
-    if (verbose) puts("STUB: CMSampleBufferSetDataBufferFromAudioBufferList called");
     return NULL;
 }
 

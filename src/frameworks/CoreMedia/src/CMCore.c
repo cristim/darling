@@ -29,6 +29,7 @@
 #include <Block.h>
 #include <dispatch/dispatch.h>
 #include <mach/mach_time.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 #include <stdlib.h>
@@ -1520,6 +1521,200 @@ OSStatus CMAudioSampleBufferCreateReadyWithPacketDescriptions(CFAllocatorRef all
 	}
 	return CMAudioSampleBufferCreateWithPacketDescriptions(allocator, dataBuffer, true, NULL, NULL,
 		formatDescription, numSamples, presentationTimeStamp, packetDescriptions, sampleBufferOut);
+}
+
+#pragma mark - Audio buffer lists
+
+/* How the data of an audio sample buffer divides into the buffers of an AudioBufferList: one buffer, or
+   one per channel for PCM that is not interleaved, whose planes follow one another. bytesPerFrame is 0
+   for other than PCM. */
+struct audioPlanes {
+	UInt32 planes, channels, bytesPerFrame;
+};
+
+static Boolean audioPlanes(CMSampleBufferRef sbuf, struct audioPlanes *out)
+{
+	CMFormatDescriptionRef format = sbuf->formatDescription;
+	const AudioStreamBasicDescription *asbd = CMFormatDescriptionGetMediaType(format) == kCMMediaType_Audio
+		? CMAudioFormatDescriptionGetStreamBasicDescription(format) : NULL;
+	if (asbd == NULL || asbd->mChannelsPerFrame == 0)
+		return false;
+	Boolean pcm = asbd->mFormatID == kAudioFormatLinearPCM;
+	Boolean planar = pcm && (asbd->mFormatFlags & kAudioFormatFlagIsNonInterleaved) != 0;
+	out->planes = planar ? asbd->mChannelsPerFrame : 1;
+	out->channels = planar ? 1 : asbd->mChannelsPerFrame;
+	out->bytesPerFrame = pcm ? asbd->mBytesPerFrame : 0;
+	return !pcm || out->bytesPerFrame != 0;
+}
+
+/* The bytes of one plane, or 0 when there is no sample or the planes together do not fit in memory. */
+static size_t planeSize(CMSampleBufferRef sbuf, const struct audioPlanes *layout)
+{
+	size_t samples = (size_t)sbuf->numSamples;
+	return samples > SIZE_MAX / layout->bytesPerFrame / layout->planes ? 0 : samples * layout->bytesPerFrame;
+}
+
+/* The data is copied and the buffer is ready afterwards, without sample sizes for planar PCM. Every
+   buffer of the list must have exactly the bytes of the samples. A copy of a failed or invalidated
+   buffer takes data too and is ready; a failed buffer itself answers noErr and stays failed (GUESS: it
+   keeps the data). Measured (audio) and (copies 2); GUESS: the error for other than audio. PCM only. */
+OSStatus CMSampleBufferSetDataBufferFromAudioBufferList(CMSampleBufferRef sbuf,
+	CFAllocatorRef blockBufferStructureAllocator, CFAllocatorRef blockBufferBlockAllocator, uint32_t flags,
+	const AudioBufferList *bufferList)
+{
+	if (sbuf == NULL || bufferList == NULL)
+		return kCMSampleBufferError_RequiredParameterMissing;
+	if (!CMSampleBufferIsValid(sbuf))
+		return kCMSampleBufferError_Invalidated;
+	struct audioPlanes layout;
+	if (!audioPlanes(sbuf, &layout))
+		return kCMSampleBufferError_InvalidMediaTypeForOperation;
+	if (layout.bytesPerFrame == 0)
+		return kCMSampleBufferError_RequiredParameterMissing;
+	if (sbuf->dataBuffer != NULL)
+		return kCMSampleBufferError_AlreadyHasDataBuffer;
+	size_t plane = planeSize(sbuf, &layout);
+	if (plane == 0)
+		return kCMSampleBufferError_RequiredParameterMissing;
+	if (bufferList->mNumberBuffers != layout.planes)
+		return kCMSampleBufferError_RequiredParameterMissing;
+	for (UInt32 i = 0; i < layout.planes; i++) {
+		if (bufferList->mBuffers[i].mData == NULL || bufferList->mBuffers[i].mDataByteSize != plane)
+			return kCMSampleBufferError_RequiredParameterMissing;
+	}
+	size_t total = plane * layout.planes;
+	CMBlockBufferRef block = NULL;
+	OSStatus status = CMBlockBufferCreateWithMemoryBlock(blockBufferStructureAllocator, NULL, total,
+		blockBufferBlockAllocator, NULL, 0, total, kCMBlockBufferAssureMemoryNowFlag, &block);
+	for (UInt32 i = 0; status == noErr && i < layout.planes; i++)
+		status = CMBlockBufferReplaceDataBytes(bufferList->mBuffers[i].mData, block, i * plane, plane);
+	if (status != noErr) {
+		if (block != NULL)
+			CFRelease(block);
+		return status;
+	}
+	sbuf->dataBuffer = block;
+	sbuf->dataReady = sbuf->dataFailure == noErr;
+	return noErr;
+}
+
+/* The list points into the sample buffer's own data when that is contiguous, at whatever alignment,
+   and into an aligned copy otherwise. With the Assure16ByteAlignment flag an unaligned buffer is copied
+   too (measured (copies 2)). The output block buffer keeps whichever it is alive and is not written on
+   failure (measured (audio) and (copies 2)). Without a format the answer is the measured -12710, and
+   without a block buffer output RequiredParameterMissing (measured (copies 2)). GUESS: the errors not
+   reached by those calls.
+   QUIRK: a list larger than needed is refused as too small, although the documentation only names an
+   insufficient size. Evidence: measured (audio) and (copies 2), 8, 39, 41 and 72 bytes where 40 were
+   needed. Test: tests/src/coremedia_sample_buffer_copies.c. */
+OSStatus CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(CMSampleBufferRef sbuf,
+	size_t *bufferListSizeNeededOut, AudioBufferList *bufferListOut, size_t bufferListSize,
+	CFAllocatorRef blockBufferStructureAllocator, CFAllocatorRef blockBufferBlockAllocator, uint32_t flags,
+	CMBlockBufferRef *blockBufferOut)
+{
+	if (sbuf == NULL)
+		return kCMSampleBufferError_RequiredParameterMissing;
+	if (!CMSampleBufferIsValid(sbuf))
+		return kCMSampleBufferError_Invalidated;
+	if (sbuf->formatDescription == NULL)
+		return kCMFormatDescriptionError_InvalidParameter;
+	struct audioPlanes layout;
+	if (!audioPlanes(sbuf, &layout))
+		return kCMSampleBufferError_InvalidMediaTypeForOperation;
+	/* as wide as size_t, so that the bound means something on 32 bit and no compiler objects on 64 */
+	size_t planes = layout.planes;
+	if (planes > (SIZE_MAX - offsetof(AudioBufferList, mBuffers)) / sizeof(AudioBuffer))
+		return kCMSampleBufferError_InvalidMediaFormat;
+	size_t needed = offsetof(AudioBufferList, mBuffers) + planes * sizeof(AudioBuffer);
+	if (bufferListSizeNeededOut != NULL)
+		*bufferListSizeNeededOut = needed;
+	if (bufferListOut == NULL)
+		return noErr;
+	if (bufferListSize != needed)
+		return kCMSampleBufferError_ArrayTooSmall;
+	if (blockBufferOut == NULL)
+		return kCMSampleBufferError_RequiredParameterMissing;
+	if (!CMSampleBufferDataIsReady(sbuf) || sbuf->dataBuffer == NULL)
+		return kCMSampleBufferError_BufferNotReady;
+
+	size_t length = CMBlockBufferGetDataLength(sbuf->dataBuffer);
+	size_t plane = layout.bytesPerFrame != 0 ? planeSize(sbuf, &layout) : length;
+	/* A buffer's size is 32 bits, and the stride below must not wrap. */
+	if (plane == 0 || plane > UINT32_MAX - 15 || plane > length / layout.planes)
+		return kCMSampleBufferError_InvalidSampleData;
+	size_t total = plane * layout.planes, stride = plane, contiguous = 0;
+	char *data = NULL;
+	CMBlockBufferRef block = NULL;
+	if (CMBlockBufferGetDataPointer(sbuf->dataBuffer, 0, &contiguous, NULL, &data) == noErr && contiguous >= total
+		&& (!(flags & kCMSampleBufferFlag_AudioBufferList_Assure16ByteAlignment)
+			|| (((uintptr_t)data & 15) == 0 && (layout.planes == 1 || (plane & 15) == 0)))) {
+		block = (CMBlockBufferRef)CFRetain(sbuf->dataBuffer);
+	} else {
+		stride = (plane + 15) & ~(size_t)15;
+		if (layout.planes > SIZE_MAX / stride)
+			return kCMSampleBufferError_AllocationFailed;
+		size_t size = stride * layout.planes;
+		OSStatus status = CMBlockBufferCreateWithMemoryBlock(blockBufferStructureAllocator, NULL, size,
+			blockBufferBlockAllocator, NULL, 0, size, kCMBlockBufferAssureMemoryNowFlag, &block);
+		if (status == noErr)
+			status = CMBlockBufferGetDataPointer(block, 0, NULL, NULL, &data);
+		for (UInt32 i = 0; status == noErr && i < layout.planes; i++)
+			status = CMBlockBufferCopyDataBytes(sbuf->dataBuffer, i * plane, plane, data + i * stride);
+		if (status != noErr) {
+			if (block != NULL)
+				CFRelease(block);
+			return status;
+		}
+	}
+	bufferListOut->mNumberBuffers = layout.planes;
+	for (UInt32 i = 0; i < layout.planes; i++)
+		bufferListOut->mBuffers[i] = (AudioBuffer){ layout.channels, (UInt32)plane, data + i * stride };
+	*blockBufferOut = block;
+	return noErr;
+}
+
+/* Every buffer of the list must have exactly the bytes of the frames; their sizes are left as they are.
+   Measured (audio) and (copies 2). Differs from macOS: with no buffer, or one for two planes, it answers
+   noErr and the samples stayed zero, a silent loss, so fewer buffers than planes are refused. It also
+   answered noErr to a negative offset, seen only with such a one buffer list, which writes nothing; a
+   negative offset would read before the data and is refused.
+   QUIRK: a list with more buffers than planes is accepted, although the documentation asks for the same
+   number of channels. Evidence: measured (copies 2), three buffers for two planes, where only the status
+   noErr was seen; GUESS: the first ones are filled. Test: tests/src/coremedia_sample_buffer_copies.c. */
+OSStatus CMSampleBufferCopyPCMDataIntoAudioBufferList(CMSampleBufferRef sbuf, int32_t frameOffset,
+	int32_t numFrames, AudioBufferList *bufferList)
+{
+	if (sbuf == NULL || bufferList == NULL)
+		return kCMSampleBufferError_RequiredParameterMissing;
+	if (!CMSampleBufferIsValid(sbuf))
+		return kCMSampleBufferError_Invalidated;
+	struct audioPlanes layout;
+	if (!audioPlanes(sbuf, &layout))
+		return kCMSampleBufferError_InvalidMediaTypeForOperation;
+	if (layout.bytesPerFrame == 0)
+		return kCMSampleBufferError_InvalidSampleData;
+	if (!CMSampleBufferDataIsReady(sbuf) || sbuf->dataBuffer == NULL)
+		return kCMSampleBufferError_BufferNotReady;
+	if (frameOffset < 0 || numFrames < 0)
+		return kCMSampleBufferError_RequiredParameterMissing;
+	if (numFrames > sbuf->numSamples - frameOffset)
+		return kCMSampleBufferError_SampleIndexOutOfRange;
+	size_t plane = planeSize(sbuf, &layout);
+	if (plane == 0 || plane > CMBlockBufferGetDataLength(sbuf->dataBuffer) / layout.planes)
+		return kCMSampleBufferError_InvalidSampleData;
+	size_t skip = (size_t)frameOffset * layout.bytesPerFrame, size = (size_t)numFrames * layout.bytesPerFrame;
+	UInt32 count = bufferList->mNumberBuffers;
+	if (count < layout.planes)
+		return kCMSampleBufferError_RequiredParameterMissing;
+	count = layout.planes;
+	for (UInt32 i = 0; i < count; i++) {
+		if (bufferList->mBuffers[i].mData == NULL || bufferList->mBuffers[i].mDataByteSize != size)
+			return kCMSampleBufferError_RequiredParameterMissing;
+	}
+	OSStatus status = noErr;
+	for (UInt32 i = 0; status == noErr && size != 0 && i < count; i++)
+		status = CMBlockBufferCopyDataBytes(sbuf->dataBuffer, i * plane + skip, size, bufferList->mBuffers[i].mData);
+	return status;
 }
 
 #pragma mark - Clocks

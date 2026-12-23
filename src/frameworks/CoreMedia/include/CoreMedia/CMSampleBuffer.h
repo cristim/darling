@@ -47,6 +47,11 @@ enum {
 	kCMSampleBufferError_DataCanceled = -16751,
 };
 
+/* The value macOS 26.7.3 has: https://github.com/cristim/darling/actions/runs/51327658278 */
+enum {
+	kCMSampleBufferFlag_AudioBufferList_Assure16ByteAlignment = (1 << 0),
+};
+
 typedef struct CF_BRIDGED_TYPE(id) opaqueCMSampleBuffer *CMSampleBufferRef;
 
 #pragma pack(push, 4)
@@ -150,6 +155,15 @@ CM_EXPORT OSStatus CMAudioSampleBufferCreateReadyWithPacketDescriptions(CFAlloca
 	CMBlockBufferRef dataBuffer, CMFormatDescriptionRef formatDescription, CMItemCount numSamples,
 	CMTime presentationTimeStamp, const AudioStreamPacketDescription *packetDescriptions,
 	CF_RETURNS_RETAINED CMSampleBufferRef *sampleBufferOut);
+CM_EXPORT OSStatus CMSampleBufferSetDataBufferFromAudioBufferList(CMSampleBufferRef sbuf,
+	CFAllocatorRef blockBufferStructureAllocator, CFAllocatorRef blockBufferBlockAllocator, uint32_t flags,
+	const AudioBufferList *bufferList);
+CM_EXPORT OSStatus CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(CMSampleBufferRef sbuf,
+	size_t *bufferListSizeNeededOut, AudioBufferList *bufferListOut, size_t bufferListSize,
+	CFAllocatorRef blockBufferStructureAllocator, CFAllocatorRef blockBufferBlockAllocator, uint32_t flags,
+	CF_RETURNS_RETAINED CMBlockBufferRef *blockBufferOut);
+CM_EXPORT OSStatus CMSampleBufferCopyPCMDataIntoAudioBufferList(CMSampleBufferRef sbuf, int32_t frameOffset,
+	int32_t numFrames, AudioBufferList *bufferList);
 CM_EXPORT OSStatus CMSampleBufferCreateCopy(CFAllocatorRef allocator, CMSampleBufferRef sbuf,
 	CF_RETURNS_RETAINED CMSampleBufferRef *sampleBufferOut);
 CM_EXPORT OSStatus CMSampleBufferCreateCopyWithNewTiming(CFAllocatorRef allocator, CMSampleBufferRef originalSBuf,
