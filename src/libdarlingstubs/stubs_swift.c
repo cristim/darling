@@ -51,7 +51,7 @@ static void relative(int32_t *field, const void *target) { *field = (int32_t)((c
 
 /* The object leaks on purpose: nothing here knows what a method of the real class would have put into it. */
 static void keep_object(void) {}
-static unsigned first_case(void) { return 0; }
+static unsigned unknown_case(void) { return ~0u; }
 
 /* The Objective-C class of the same Swift type in the accessor's own library, which the metadata must descend from. */
 static Class paired_class(const void *in_image, const char *symbol)
@@ -73,6 +73,9 @@ static Class paired_class(const void *in_image, const char *symbol)
 			free(type);
 		}
 		free(names);
+		/* the class may be in another library that exports this type; objc4 takes the Module.Class form */
+		if (!found)
+			found = objc_getClass(want + strlen(ACCESSOR_OF));
 	}
 	free(want);
 	return found;
@@ -109,9 +112,9 @@ static const void *build(const void *in_image, const char *symbol, darling_stub_
 	relative(&d->name, b->name + sizeof(NAME_PREFIX) - 1);
 
 	if (kind == DARLING_STUB_SWIFT_ENUM) {
-		/* a switch over the enum calls getEnumTag, project and inject; every value is its first case */
+		/* a switch over the enum calls these; no value is a known case, as the case constants are zeros */
 		memcpy(b->enum_witnesses, witnesses, 88);
-		b->enum_witnesses[11] = (uintptr_t)first_case;
+		b->enum_witnesses[11] = (uintptr_t)unknown_case;
 		b->enum_witnesses[12] = b->enum_witnesses[13] = (uintptr_t)keep_object;
 		*(uint32_t *)&b->enum_witnesses[10] |= 0x200000; /* flags: HasEnumWitnesses */
 		witnesses = b->enum_witnesses;

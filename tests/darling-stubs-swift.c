@@ -71,6 +71,11 @@ int main(void)
 	id instance = [[paired alloc] init];
 	check([instance isKindOfClass:[Paired class]], "paired isKindOfClass");
 	[instance release];
+	Class other = objc_allocateClassPair([NSObject class], "DarlingTest.F", 0); // in no image
+	objc_registerClassPair(other);
+	static _Atomic(const void *) late;
+	Class far = (Class)darling_stub_swift_metadata(&late, "_$s11DarlingTest1FCMa", DARLING_STUB_SWIFT_CLASS);
+	check(far && class_getSuperclass(far) == other, "superclass from another image");
 
 	void *const accessors[] = { (void *)class_accessor, (void *)struct_accessor, (void *)enum_accessor };
 	const void *metadata[3];
@@ -124,7 +129,7 @@ int main(void)
 			SWIFTCALL unsigned (*tag)(const void *, const void *) = table[11];
 			SWIFTCALL void (*project)(void *, const void *) = table[12];
 			SWIFTCALL void (*inject)(void *, unsigned, const void *) = table[13];
-			check(tag(&to, metadata[i]) == 0, "getEnumTag");
+			check(tag(&to, metadata[i]) == ~0u, "getEnumTag");
 			project(&to, metadata[i]), inject(&to, 0, metadata[i]);
 		}
 	}
