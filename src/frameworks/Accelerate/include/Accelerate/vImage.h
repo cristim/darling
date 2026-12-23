@@ -1248,6 +1248,25 @@ VIMAGE_PF vImage_Error vImagePNGDecompressionFilter(const vImage_Buffer *buffer,
     vImagePixelCount scanlineCount, uint32_t bitsPerPixel, uint32_t filterMethodNumber, uint32_t filterType,
     vImage_Flags flags);
 
+// ---- Colour spaces from primaries, a white point and a transfer function (vImageColorSpace.c)
+typedef struct vImageRGBPrimaries {
+    float red_x, green_x, blue_x, white_x;
+    float red_y, green_y, blue_y, white_y;
+} vImageRGBPrimaries;
+typedef struct vImageWhitePoint {
+    float white_x, white_y;
+} vImageWhitePoint;
+// From linear to nonlinear: R' = c0 * pow(c1 * R + c2, gamma) + c3 for R >= cutoff, c4 * R + c5 below.
+typedef struct vImageTransferFunction {
+    CGFloat c0, c1, c2, c3, gamma, cutoff, c4, c5;
+} vImageTransferFunction;
+VIMAGE_PF CGColorSpaceRef vImageCreateRGBColorSpaceWithPrimariesAndTransferFunction(
+    const vImageRGBPrimaries *primaries, const vImageTransferFunction *tf, CGColorRenderingIntent intent,
+    vImage_Flags flags, vImage_Error *error);
+VIMAGE_PF CGColorSpaceRef vImageCreateMonochromeColorSpaceWithWhitePointAndTransferFunction(
+    const vImageWhitePoint *whitePoint, const vImageTransferFunction *tf, CGColorRenderingIntent intent,
+    vImage_Flags flags, vImage_Error *error);
+
 #ifdef __cplusplus
 }
 #endif
