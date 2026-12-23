@@ -58,6 +58,7 @@ SUPERCLASSES = ("NSObject",)
 # The 64-bit slices Darling builds (DARLING_SUPPORTED_ARCHS in cmake/architecture.cmake has no arm64e).
 SLICES = {"x86_64", "arm64"}
 PROBE_KINDS = ("data-ro", "data-rw", "exec-mapped", "class", "missing", "no-region", "thread-local")
+JUDGED_STATES = ("complete", "names")
 # --values kind letter (also the json line tag) -> classify kind
 VALUE_KINDS = {"n": "vnum", "v": "vstr", "s": "string"}
 
@@ -81,11 +82,12 @@ def probe_table(path):
 
 def read_kinds(path, name):
     """The guest-probe TSV (plan N7, probe G-17) and its <path minus .tsv>.libs.tsv: both must exist. Returns
-    (state of the library, header comments, rows of the library); rows only when the library is complete."""
+    (state of the library, header comments, rows of the library); rows only when the library is complete, or in state
+    `names`: every name except the classes has a row."""
     libs, _ = probe_table(os.path.splitext(path)[0] + ".libs.tsv")
     rows, header = probe_table(path)
     state = {r["library"].removesuffix(".dylib"): r["state"] for r in libs}.get(name, "absent")
-    if state != "complete":
+    if state not in JUDGED_STATES:
         return state, header, []
     rows = [r for r in rows if r["library"].removesuffix(".dylib") == name]
     for r in rows:
@@ -243,7 +245,7 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
     if kinds_path:
         state, header, rows = read_kinds(kinds_path, name)
         probe = {"state": state, "header": header}
-        judged = state == "complete"
+        judged = state in JUDGED_STATES
         by_name = {r["tbd_name"]: r for r in rows}
     arch = {}  # full .tbd name of a symbol or class -> the only slice that has it
     kinds = {"func": [], "ptr": [], "string": [], "vnum": [], "vstr": [], "blob": [], "tls": []}

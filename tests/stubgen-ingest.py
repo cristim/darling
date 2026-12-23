@@ -365,6 +365,11 @@ def main():
     record = "_$s5Synth1fyySi_SdtFTu"
     j = tbd_ingest(kinds=tsv([("Synth", record, "exec-mapped", "", "", "")]), text=TBD.replace("_kSynthKey,", record + ","))
     assert record in j["pointers"] and record not in j["doubtful"], j
+    # state `names`: the rows of the plain names count, and the classes without one stay NSObject and are listed
+    j = tbd_ingest(kinds=tsv([("Synth", "_synthFunction", "data-rw", "", "", "")]), libs="Synth\t/x\tnames\t9\n")
+    assert j["probe"]["state"] == "names" and "_synthFunction" in j["pointers"], j
+    assert {"_OBJC_CLASS_$_" + c["name"] for c in j["classes"]} <= set(j["probe"]["not_judged"]), j
+    assert {c["superclass"] for c in j["classes"]} == {"NSObject"}, j
     j = tbd_ingest(kinds=tsv(rows), libs="Synth\t/x\tpartial:rows-not-run\t9\n")
     assert j["probe"]["state"] == "partial:rows-not-run" and j["functions"] == ["_synthFunction", "_synthWeak"] and j["probe"]["not_judged"] == [], j
     j = tbd_ingest(kinds=HEAD.replace("library\ttbd_name\tkind", "kind\ttbd_name\tlibrary")
