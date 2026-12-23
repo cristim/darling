@@ -20,6 +20,7 @@ add_darling_library(vDSP SHARED
 	src/clip.c
 	src/ramp.c
 	src/integrate.c
+	src/sort.c
 	src/vDSP_legacy.c
 )
 # Audio code calls these on realtime threads.

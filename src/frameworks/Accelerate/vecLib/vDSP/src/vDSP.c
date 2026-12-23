@@ -923,18 +923,6 @@ void* vDSP_rmsqvD(void)
 }
 */
 
-void* vDSP_svdiv(void)
-{
-    if (verbose) puts("STUB: vDSP_svdiv called");
-    return NULL;
-}
-
-void* vDSP_svdivD(void)
-{
-    if (verbose) puts("STUB: vDSP_svdivD called");
-    return NULL;
-}
-
 /*
 void* vDSP_sve(void)
 {
@@ -1035,30 +1023,6 @@ void* vDSP_vaddi(void)
     return NULL;
 }
 
-void* vDSP_vaddsub(void)
-{
-    if (verbose) puts("STUB: vDSP_vaddsub called");
-    return NULL;
-}
-
-void* vDSP_vaddsubD(void)
-{
-    if (verbose) puts("STUB: vDSP_vaddsubD called");
-    return NULL;
-}
-
-void* vDSP_vasbm(void)
-{
-    if (verbose) puts("STUB: vDSP_vasbm called");
-    return NULL;
-}
-
-void* vDSP_vasbmD(void)
-{
-    if (verbose) puts("STUB: vDSP_vasbmD called");
-    return NULL;
-}
-
 void* vDSP_vavlin(void)
 {
     if (verbose) puts("STUB: vDSP_vavlin called");
@@ -1154,18 +1118,6 @@ void* vDSP_vdivi(void)
 void* vDSP_vdpsp(void)
 {
     if (verbose) puts("STUB: vDSP_vdpsp called");
-    return NULL;
-}
-
-void* vDSP_venvlp(void)
-{
-    if (verbose) puts("STUB: vDSP_venvlp called");
-    return NULL;
-}
-
-void* vDSP_venvlpD(void)
-{
-    if (verbose) puts("STUB: vDSP_venvlpD called");
     return NULL;
 }
 
@@ -1273,18 +1225,6 @@ void* vDSP_vmaxD(void)
 }
 */
 
-void* vDSP_vmaxmg(void)
-{
-    if (verbose) puts("STUB: vDSP_vmaxmg called");
-    return NULL;
-}
-
-void* vDSP_vmaxmgD(void)
-{
-    if (verbose) puts("STUB: vDSP_vmaxmgD called");
-    return NULL;
-}
-
 /*
 void* vDSP_vmin(void)
 {
@@ -1300,18 +1240,6 @@ void* vDSP_vminD(void)
     return NULL;
 }
 */
-
-void* vDSP_vminmg(void)
-{
-    if (verbose) puts("STUB: vDSP_vminmg called");
-    return NULL;
-}
-
-void* vDSP_vminmgD(void)
-{
-    if (verbose) puts("STUB: vDSP_vminmgD called");
-    return NULL;
-}
 
 /*
 void* vDSP_vmsa(void)
@@ -1515,18 +1443,6 @@ void* vDSP_vsaddi(void)
     return NULL;
 }
 
-void* vDSP_vsbsbm(void)
-{
-    if (verbose) puts("STUB: vDSP_vsbsbm called");
-    return NULL;
-}
-
-void* vDSP_vsbsbmD(void)
-{
-    if (verbose) puts("STUB: vDSP_vsbsbmD called");
-    return NULL;
-}
-
 /*
 void* vDSP_vsdiv(void)
 {
@@ -1596,30 +1512,6 @@ void* vDSP_vsmulD(void)
     return NULL;
 }
 */
-
-void* vDSP_vsort(void)
-{
-    if (verbose) puts("STUB: vDSP_vsort called");
-    return NULL;
-}
-
-void* vDSP_vsortD(void)
-{
-    if (verbose) puts("STUB: vDSP_vsortD called");
-    return NULL;
-}
-
-void* vDSP_vsorti(void)
-{
-    if (verbose) puts("STUB: vDSP_vsorti called");
-    return NULL;
-}
-
-void* vDSP_vsortiD(void)
-{
-    if (verbose) puts("STUB: vDSP_vsortiD called");
-    return NULL;
-}
 
 void* vDSP_vspdp(void)
 {

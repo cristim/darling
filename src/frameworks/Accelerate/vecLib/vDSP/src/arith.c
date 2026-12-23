@@ -1101,3 +1101,72 @@ void NAME(const T* A, vDSP_Stride IA, const T* B, vDSP_Stride IB, const T* C, vD
 
 DEFINE_VECTOR_POINT_DISTANCE(vDSP_vpythg, float, sqrtf)
 DEFINE_VECTOR_POINT_DISTANCE(vDSP_vpythgD, double, sqrt)
+
+// GUESS: a negative stride walks backwards by the same index formula.
+// Both inputs are read before either output is written.
+#define DEFINE_VADDSUB(NAME, T) \
+void NAME(const T* I0, vDSP_Stride I0S, const T* I1, vDSP_Stride I1S, T* O0, vDSP_Stride O0S, \
+          T* O1, vDSP_Stride O1S, vDSP_Length N) \
+{ \
+	for (vDSP_Length i = 0; i < N; ++i) { \
+		const T a = I0[(vDSP_Stride)i * I0S], b = I1[(vDSP_Stride)i * I1S]; \
+		O0[(vDSP_Stride)i * O0S] = b + a; \
+		O1[(vDSP_Stride)i * O1S] = b - a; \
+	} \
+}
+
+// E = VALUE of a, b, c and d, the elements of A, B, C and D.
+#define DEFINE_VFOUR(NAME, T, VALUE) \
+void NAME(const T* A, vDSP_Stride IA, const T* B, vDSP_Stride IB, const T* C, vDSP_Stride IC, \
+          const T* D, vDSP_Stride ID, T* E, vDSP_Stride IE, vDSP_Length N) \
+{ \
+	for (vDSP_Length i = 0; i < N; ++i) { \
+		const T a = A[(vDSP_Stride)i * IA], b = B[(vDSP_Stride)i * IB]; \
+		const T c = C[(vDSP_Stride)i * IC], d = D[(vDSP_Stride)i * ID]; \
+		E[(vDSP_Stride)i * IE] = VALUE; \
+	} \
+}
+
+#define DEFINE_SVDIV(NAME, T) \
+void NAME(const T* A, const T* B, vDSP_Stride IB, T* C, vDSP_Stride IC, vDSP_Length N) \
+{ \
+	const T scalar = *A; \
+	for (vDSP_Length i = 0; i < N; ++i) \
+		C[(vDSP_Stride)i * IC] = scalar / B[(vDSP_Stride)i * IB]; \
+}
+
+// The comparisons are those of the pages, which also decide what a NaN gives.
+#define DEFINE_VMAGNITUDE(NAME, T, VALUE, ABS) \
+void NAME(const T* A, vDSP_Stride IA, const T* B, vDSP_Stride IB, T* C, vDSP_Stride IC, vDSP_Length N) \
+{ \
+	for (vDSP_Length i = 0; i < N; ++i) { \
+		const T a = ABS(A[(vDSP_Stride)i * IA]), b = ABS(B[(vDSP_Stride)i * IB]); \
+		C[(vDSP_Stride)i * IC] = VALUE; \
+	} \
+}
+
+// D = C where C is above the high envelope A or below the low envelope B, else 0.
+#define DEFINE_VENVLP(NAME, T) \
+void NAME(const T* A, vDSP_Stride IA, const T* B, vDSP_Stride IB, const T* C, vDSP_Stride IC, \
+          T* D, vDSP_Stride ID, vDSP_Length N) \
+{ \
+	for (vDSP_Length i = 0; i < N; ++i) { \
+		const T c = C[(vDSP_Stride)i * IC]; \
+		D[(vDSP_Stride)i * ID] = (c > A[(vDSP_Stride)i * IA] || c < B[(vDSP_Stride)i * IB]) ? c : 0; \
+	} \
+}
+
+DEFINE_VADDSUB(vDSP_vaddsub, float)
+DEFINE_VADDSUB(vDSP_vaddsubD, double)
+DEFINE_VFOUR(vDSP_vasbm, float, (a + b) * (c - d))
+DEFINE_VFOUR(vDSP_vasbmD, double, (a + b) * (c - d))
+DEFINE_VFOUR(vDSP_vsbsbm, float, (b - a) * (d - c))
+DEFINE_VFOUR(vDSP_vsbsbmD, double, (b - a) * (d - c))
+DEFINE_SVDIV(vDSP_svdiv, float)
+DEFINE_SVDIV(vDSP_svdivD, double)
+DEFINE_VMAGNITUDE(vDSP_vmaxmg, float, b <= a ? a : b, fabsf)
+DEFINE_VMAGNITUDE(vDSP_vmaxmgD, double, b <= a ? a : b, fabs)
+DEFINE_VMAGNITUDE(vDSP_vminmg, float, a <= b ? a : b, fabsf)
+DEFINE_VMAGNITUDE(vDSP_vminmgD, double, a <= b ? a : b, fabs)
+DEFINE_VENVLP(vDSP_venvlp, float)
+DEFINE_VENVLP(vDSP_venvlpD, double)

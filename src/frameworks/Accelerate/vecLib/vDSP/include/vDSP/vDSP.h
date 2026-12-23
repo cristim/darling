@@ -388,6 +388,24 @@ void vDSP_polarD(const double* __A, vDSP_Stride __IA, double* __C, vDSP_Stride _
 void vDSP_rect(const float* __A, vDSP_Stride __IA, float* __C, vDSP_Stride __IC, vDSP_Length __N);
 void vDSP_rectD(const double* __A, vDSP_Stride __IA, double* __C, vDSP_Stride __IC, vDSP_Length __N);
 void vDSP_vpolyD(const double* __A, vDSP_Stride __IA, const double* __B, vDSP_Stride __IB, double* __C, vDSP_Stride __IC, vDSP_Length __N, vDSP_Length __P);
+void vDSP_vaddsub(const float* __I0, vDSP_Stride __I0S, const float* __I1, vDSP_Stride __I1S, float* __O0, vDSP_Stride __O0S, float* __O1, vDSP_Stride __O1S, vDSP_Length __N);
+void vDSP_vaddsubD(const double* __I0, vDSP_Stride __I0S, const double* __I1, vDSP_Stride __I1S, double* __O0, vDSP_Stride __O0S, double* __O1, vDSP_Stride __O1S, vDSP_Length __N);
+void vDSP_vasbm(const float* __A, vDSP_Stride __IA, const float* __B, vDSP_Stride __IB, const float* __C, vDSP_Stride __IC, const float* __D, vDSP_Stride __ID, float* __E, vDSP_Stride __IE, vDSP_Length __N);
+void vDSP_vasbmD(const double* __A, vDSP_Stride __IA, const double* __B, vDSP_Stride __IB, const double* __C, vDSP_Stride __IC, const double* __D, vDSP_Stride __ID, double* __E, vDSP_Stride __IE, vDSP_Length __N);
+void vDSP_vsbsbm(const float* __A, vDSP_Stride __IA, const float* __B, vDSP_Stride __IB, const float* __C, vDSP_Stride __IC, const float* __D, vDSP_Stride __ID, float* __E, vDSP_Stride __IE, vDSP_Length __N);
+void vDSP_vsbsbmD(const double* __A, vDSP_Stride __IA, const double* __B, vDSP_Stride __IB, const double* __C, vDSP_Stride __IC, const double* __D, vDSP_Stride __ID, double* __E, vDSP_Stride __IE, vDSP_Length __N);
+void vDSP_svdiv(const float* __A, const float* __B, vDSP_Stride __IB, float* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_svdivD(const double* __A, const double* __B, vDSP_Stride __IB, double* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vmaxmg(const float* __A, vDSP_Stride __IA, const float* __B, vDSP_Stride __IB, float* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vmaxmgD(const double* __A, vDSP_Stride __IA, const double* __B, vDSP_Stride __IB, double* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vminmg(const float* __A, vDSP_Stride __IA, const float* __B, vDSP_Stride __IB, float* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_vminmgD(const double* __A, vDSP_Stride __IA, const double* __B, vDSP_Stride __IB, double* __C, vDSP_Stride __IC, vDSP_Length __N);
+void vDSP_venvlp(const float* __A, vDSP_Stride __IA, const float* __B, vDSP_Stride __IB, const float* __C, vDSP_Stride __IC, float* __D, vDSP_Stride __ID, vDSP_Length __N);
+void vDSP_venvlpD(const double* __A, vDSP_Stride __IA, const double* __B, vDSP_Stride __IB, const double* __C, vDSP_Stride __IC, double* __D, vDSP_Stride __ID, vDSP_Length __N);
+void vDSP_vsort(float* __C, vDSP_Length __N, int __Order);
+void vDSP_vsortD(double* __C, vDSP_Length __N, int __Order);
+void vDSP_vsorti(const float* __C, vDSP_Length* __I, vDSP_Length* __Temporary, vDSP_Length __N, int __Order);
+void vDSP_vsortiD(const double* __C, vDSP_Length* __I, vDSP_Length* __Temporary, vDSP_Length __N, int __Order);
 
 /*  BEGIN vDSP legacy names (mirrors Apple's vecLib/vDSP_translate.h) */
 /*
