@@ -82,14 +82,14 @@ static int64_t readSE(BitReader *r)
 
 typedef struct {
 	unsigned profile, chromaFormat, bitDepthLuma, bitDepthChroma; /* bit depths less 8 */
-	unsigned id; /* H.264 seq_parameter_set_id */
 	CMVideoDimensions dimensions; /* cropped */
 	bool progressive;
 	/* from the VUI; zero sizes and code points of 2 (unspecified) without one */
 	uint32_t aspectWidth, aspectHeight;
-	bool hasVideoSignal, fullRange;
+	bool statesRange, fullRange;
 	unsigned primaries, transfer, matrix, chromaTop, chromaBottom; /* chroma_sample_loc_type */
-	/* HEVC only: general part of profile_tier_level, sub-layers */
+	/* HEVC only: whether the rest of the set could be read, general part of profile_tier_level, sub-layers */
+	bool described;
 	uint8_t profileTierLevel[12];
 	unsigned layers, nested;
 } SequenceInfo;
@@ -141,7 +141,7 @@ static bool hasRecordExtension(unsigned profile)
 	return profile == 100 || profile == 110 || profile == 122 || profile == 144;
 }
 
-/* The start of vui_parameters (H.264 E.1.1): sample aspect ratio, video signal type
+/* The start of vui_parameters (H.264 E.1.1, H.265 E.2.1): sample aspect ratio, video signal type
    and chroma sample locations. */
 static void readVUI(BitReader *r, SequenceInfo *info)
 {
@@ -160,8 +160,8 @@ static void readVUI(BitReader *r, SequenceInfo *info)
 	}
 	if (readBits(r, 1)) /* overscan */
 		readBits(r, 1);
-	info->hasVideoSignal = readBits(r, 1);
-	if (info->hasVideoSignal) {
+	info->statesRange = readBits(r, 1);
+	if (info->statesRange) {
 		readBits(r, 3); /* video format */
 		info->fullRange = readBits(r, 1);
 		if (readBits(r, 1)) {
@@ -184,7 +184,7 @@ static bool readH264SPS(const uint8_t *nal, size_t size, SequenceInfo *info)
 	bool separatePlanes = false;
 	info->profile = readBits(&r, 8);
 	readBits(&r, 16); /* constraint flags and level */
-	info->id = readUE(&r, 31);
+	readUE(&r, 31); /* seq_parameter_set_id */
 	if (hasChromaFields(info->profile)) {
 		info->chromaFormat = readUE(&r, 3);
 		if (info->chromaFormat == 3)
@@ -229,8 +229,115 @@ static bool readH264SPS(const uint8_t *nal, size_t size, SequenceInfo *info)
 	return !r.bad;
 }
 
-/* seq_parameter_set_rbsp of H.265 7.3.2.2, as far as the bit depths. The VUI comes after the scaling
-   lists and reference picture sets, and is not read. */
+/* scaling_list_data of H.265 7.3.4 */
+static void skipHEVCScalingLists(BitReader *r)
+{
+	for (unsigned sizeId = 0; sizeId < 4; sizeId++) {
+		for (unsigned matrix = 0; matrix < 6; matrix += sizeId == 3 ? 3 : 1) {
+			if (!readBits(r, 1)) {
+				readUE(r, 5); /* copied from another matrix */
+				continue;
+			}
+			/* a DC coefficient for the two larger sizes, then 16 or 64 differences */
+			for (unsigned i = (sizeId > 1 ? 1 : 0) + (sizeId == 0 ? 16 : 64); i > 0; i--)
+				readSE(r);
+		}
+	}
+}
+
+/* The picture order differences of a short-term reference picture set, in the order of H.265 7.4.8:
+   earlier pictures before later ones, each nearest first. */
+typedef struct {
+	unsigned count;
+	int32_t delta[32];
+} RefSet;
+
+static void addDelta(BitReader *r, RefSet *set, int32_t delta)
+{
+	if (set->count == 32) {
+		r->bad = true;
+		return;
+	}
+	unsigned at = set->count++;
+	while (at > 0 && (delta < 0 ? set->delta[at - 1] > 0 || set->delta[at - 1] < delta : set->delta[at - 1] > delta)) {
+		set->delta[at] = set->delta[at - 1];
+		at--;
+	}
+	set->delta[at] = delta;
+}
+
+/* st_ref_pic_set of H.265 7.3.7 in a sequence parameter set; set holds the one before, which a predicted
+   set is made from. */
+static void readRefSet(BitReader *r, bool first, RefSet *set)
+{
+	RefSet next = { 0 };
+	if (!first && readBits(r, 1)) {
+		bool negative = readBits(r, 1);
+		int32_t step = (int32_t)readUE(r, INT16_MAX) + 1;
+		if (negative)
+			step = -step;
+		/* one entry for each picture of the set before, and one for that set's own picture */
+		for (unsigned i = 0; i <= set->count && !r->bad; i++) {
+			if (!readBits(r, 1) && !readBits(r, 1)) /* used_by_curr_pic_flag, use_delta_flag */
+				continue;
+			int32_t delta = step + (i < set->count ? set->delta[i] : 0);
+			if (delta != 0)
+				addDelta(r, &next, delta);
+		}
+	} else {
+		uint32_t counts[2];
+		counts[0] = readUE(r, 16);
+		counts[1] = readUE(r, 16);
+		for (int later = 0; later < 2; later++) {
+			int32_t delta = 0;
+			for (uint32_t i = 0; i < counts[later] && !r->bad; i++) {
+				int32_t distance = (int32_t)readUE(r, INT16_MAX) + 1;
+				delta += later ? distance : -distance;
+				readBits(r, 1);
+				addDelta(r, &next, delta);
+			}
+		}
+	}
+	*set = next;
+}
+
+/* The rest of seq_parameter_set_rbsp, up to the part of the VUI that says whether pictures are fields. */
+static void readHEVCTail(BitReader *r, SequenceInfo *info)
+{
+	unsigned orderBits = readUE(r, 12) + 4;
+	for (unsigned i = readBits(r, 1) ? 0 : info->layers - 1; i < info->layers; i++) {
+		for (int j = 0; j < 3; j++)
+			readUE(r, UINT32_MAX); /* buffering, reordering, latency */
+	}
+	for (int i = 0; i < 6; i++)
+		readUE(r, UINT32_MAX); /* block sizes and transform depths */
+	if (readBits(r, 1) && readBits(r, 1)) /* scaling lists enabled, and present */
+		skipHEVCScalingLists(r);
+	readBits(r, 2); /* asymmetric partitions, sample adaptive offset */
+	if (readBits(r, 1)) { /* PCM */
+		readBits(r, 8);
+		readUE(r, UINT32_MAX);
+		readUE(r, UINT32_MAX);
+		readBits(r, 1);
+	}
+	RefSet set = { 0 };
+	uint32_t sets = readUE(r, 64);
+	for (uint32_t i = 0; i < sets && !r->bad; i++)
+		readRefSet(r, i == 0, &set);
+	if (readBits(r, 1)) { /* long-term reference pictures */
+		for (uint32_t n = readUE(r, 32); n > 0 && !r->bad; n--)
+			readBits(r, orderBits + 1);
+	}
+	readBits(r, 2); /* temporal motion vectors, intra smoothing */
+	if (readBits(r, 1)) {
+		readVUI(r, info);
+		readBits(r, 1); /* neutral chroma */
+		info->progressive = !readBits(r, 1); /* field_seq_flag */
+	}
+}
+
+/* seq_parameter_set_rbsp of H.265 7.3.2.2. The set is taken when it can be read as far as the bit depths;
+   what follows only adds extensions, all of which are left out if it cannot be read. */
 static bool readHEVCSPS(const uint8_t *nal, size_t size, SequenceInfo *info)
 {
 	BitReader r = { nal + 2, size - 2 };
@@ -264,6 +371,22 @@ static bool readHEVCSPS(const uint8_t *nal, size_t size, SequenceInfo *info)
 		info->chromaFormat == 1 ? 2 : 1, info);
 	info->bitDepthLuma = readUE(&r, 7); /* hvcC has 3 bits for each */
 	info->bitDepthChroma = readUE(&r, 7);
+	if (r.bad)
+		return false;
+	info->progressive = true;
+	readHEVCTail(&r, info);
+	info->statesRange = true; /* video range unless the VUI says otherwise */
+	info->described = !r.bad;
+	return true;
+}
+
+/* The general part of profile_tier_level in a video parameter set, after four bytes (H.265 7.3.2.1). */
+static bool readVPSProfile(const uint8_t *nal, size_t size, uint8_t profileTierLevel[12])
+{
+	BitReader r = { nal + 2, size - 2 };
+	readBits(&r, 32);
+	for (unsigned i = 0; i < 12; i++)
+		profileTierLevel[i] = readBits(&r, 8);
 	return !r.bad;
 }
 
@@ -334,9 +457,10 @@ static void addNumber(CFMutableDictionaryRef dictionary, CFStringRef key, int va
 	CFRelease(number);
 }
 
-/* The extensions macOS 26.7.3 adds for progressive 4:2:0 and 4:2:2 sets, and for a VUI with an aspect
-   ratio and colour. A key the caller gave is kept (GUESS). Also GUESS: nothing about fields for
-   interlaced video, no chroma location for other formats, and the locations a VUI names. */
+/* The extensions macOS 26.7.3 adds for progressive 4:2:0 and 4:2:2 sets and for a VUI with colour, and the
+   aspect ratio of an H.264 VUI. A key the caller gave is kept. GUESS: the aspect ratio of an HEVC VUI,
+   nothing about fields for interlaced video, no chroma location for other formats, and the locations a
+   VUI names. */
 static void addDerivedExtensions(CFMutableDictionaryRef extensions, const SequenceInfo *info)
 {
 	if (info->progressive)
@@ -363,7 +487,7 @@ static void addDerivedExtensions(CFMutableDictionaryRef extensions, const Sequen
 		CFRelease(numbers[0]);
 		CFRelease(numbers[1]);
 	}
-	if (!info->hasVideoSignal)
+	if (!info->statesRange)
 		return;
 	CFDictionaryAddValue(extensions, kCMFormatDescriptionExtension_FullRangeVideo,
 		info->fullRange ? kCFBooleanTrue : kCFBooleanFalse);
@@ -383,9 +507,8 @@ static bool validArguments(size_t count, const uint8_t *const *sets, const size_
 }
 
 /* As macOS 26.7.3: missing, empty, foreign or too few sets and other NAL lengths answer -12712
-   (kCMFormatDescriptionBridgeError_InvalidParameter); a set that cannot be parsed, two sequence
-   parameter sets with one id or a crop that leaves nothing answer -12710. macOS leaves the output alone
-   on failure; here it becomes NULL. GUESS: sets with different ids are taken. */
+   (kCMFormatDescriptionBridgeError_InvalidParameter); a set that cannot be parsed or a crop that leaves
+   nothing answer -12710. macOS leaves the output alone on failure; here it becomes NULL. */
 OSStatus CMVideoFormatDescriptionCreateFromH264ParameterSets(CFAllocatorRef allocator, size_t parameterSetCount,
 	const uint8_t *const *parameterSetPointers, const size_t *parameterSetSizes, int NALUnitHeaderLength,
 	CMFormatDescriptionRef *formatDescriptionOut)
@@ -396,11 +519,9 @@ OSStatus CMVideoFormatDescriptionCreateFromH264ParameterSets(CFAllocatorRef allo
 	if (!validArguments(parameterSetCount, parameterSetPointers, parameterSetSizes, NALUnitHeaderLength))
 		return kCMFormatDescriptionBridgeError_InvalidParameter;
 
-	SequenceInfo info, first;
-	const uint8_t *firstSPS = NULL;
+	SequenceInfo info;
+	const uint8_t *sps = NULL;
 	size_t spsCount = 0, ppsCount = 0, extensionCount = 0;
-	uint32_t ids = 0;
-	bool repeatedID = false;
 	for (size_t i = 0; i < parameterSetCount; i++) {
 		const uint8_t *nal = parameterSetPointers[i];
 		size_t size = parameterSetSizes[i];
@@ -412,12 +533,8 @@ OSStatus CMVideoFormatDescriptionCreateFromH264ParameterSets(CFAllocatorRef allo
 		case 7:
 			if (!readH264SPS(nal, size, &info))
 				return kCMFormatDescriptionError_InvalidParameter;
-			repeatedID |= (ids >> info.id) & 1;
-			ids |= (uint32_t)1 << info.id;
-			if (spsCount++ == 0) {
-				first = info;
-				firstSPS = nal;
-			}
+			spsCount++;
+			sps = nal;
 			break;
 		case 8:
 			ppsCount++;
@@ -433,9 +550,13 @@ OSStatus CMVideoFormatDescriptionCreateFromH264ParameterSets(CFAllocatorRef allo
 		return kCMFormatDescriptionBridgeError_InvalidParameter;
 	/* Without room of their own in the record, SPS extensions follow the SPS, as macOS stores them;
 	   that array counts in 5 bits, the others in 8. GUESS: the same for profiles other than baseline. */
-	bool extended = hasRecordExtension(first.profile);
+	bool extended = hasRecordExtension(info.profile);
 	size_t sequenceSets = spsCount + (extended ? 0 : extensionCount);
-	if (repeatedID || sequenceSets > 31 || ppsCount > 255 || extensionCount > 255)
+	/* QUIRK: a second sequence parameter set answers -12710, though Apple's page only asks for at least one.
+	   Black-box, macOS 26.7.3 (tier 2), with two different sets, of one id or two:
+	   https://github.com/cristim/darling/actions/runs/51327658278. GUESS: also when the two are alike.
+	   Test: two SPS rows in coremedia_parameter_set_formats.c */
+	if (spsCount > 1 || sequenceSets > 31 || ppsCount > 255 || extensionCount > 255)
 		return kCMFormatDescriptionError_InvalidParameter;
 
 	CFMutableDataRef record = CFDataCreateMutable(NULL, 0);
@@ -444,7 +565,7 @@ OSStatus CMVideoFormatDescriptionCreateFromH264ParameterSets(CFAllocatorRef allo
 	OSStatus status = kCMFormatDescriptionError_AllocationFailed;
 	if (record != NULL && extensions != NULL) {
 		appendByte(record, 1);
-		CFDataAppendBytes(record, firstSPS + 1, 3); /* profile, constraints, level */
+		CFDataAppendBytes(record, sps + 1, 3); /* profile, constraints, level */
 		appendByte(record, 0xfc | (NALUnitHeaderLength - 1));
 		appendByte(record, 0xe0 | sequenceSets);
 		appendSets(record, parameterSetPointers, parameterSetSizes, parameterSetCount, 0x1f, 7);
@@ -453,14 +574,14 @@ OSStatus CMVideoFormatDescriptionCreateFromH264ParameterSets(CFAllocatorRef allo
 		appendByte(record, ppsCount);
 		appendSets(record, parameterSetPointers, parameterSetSizes, parameterSetCount, 0x1f, 8);
 		if (extended) {
-			appendByte(record, 0xfc | first.chromaFormat);
-			appendByte(record, 0xf8 | first.bitDepthLuma);
-			appendByte(record, 0xf8 | first.bitDepthChroma);
+			appendByte(record, 0xfc | info.chromaFormat);
+			appendByte(record, 0xf8 | info.bitDepthLuma);
+			appendByte(record, 0xf8 | info.bitDepthChroma);
 			appendByte(record, extensionCount);
 			appendSets(record, parameterSetPointers, parameterSetSizes, parameterSetCount, 0x1f, 13);
 		}
-		addDerivedExtensions(extensions, &first);
-		status = createDescription(allocator, kCMVideoCodecType_H264, CFSTR("avcC"), record, first.dimensions,
+		addDerivedExtensions(extensions, &info);
+		status = createDescription(allocator, kCMVideoCodecType_H264, CFSTR("avcC"), record, info.dimensions,
 			extensions, formatDescriptionOut);
 	}
 	if (record != NULL)
@@ -470,13 +591,14 @@ OSStatus CMVideoFormatDescriptionCreateFromH264ParameterSets(CFAllocatorRef allo
 	return status;
 }
 
-/* As macOS 26.7.3: no video or picture parameter set is needed, SEI messages (39, 40) are kept, other
-   types answer -12712 and a missing sequence parameter set -12710. Unlike macOS, a caller's hvcC atom
+/* As macOS 26.7.3: SEI messages (39, 40) are kept, other types answer -12712 and a missing sequence
+   parameter set -12710; the profile comes from the video parameter set. Unlike macOS, a caller's hvcC atom
    is replaced, so that the record matches the sets, a wrongly typed atoms value is refused without an
-   exception, and the profile comes from the sequence parameter set even without a video one. GUESS:
-   only base layer units are taken. Of the extensions macOS derives only BitsPerComponent is made: the
-   VUI, which lies behind the reference picture sets, is not read, and could contradict a field count,
-   chroma location or video range. */
+   exception, and without a video parameter set the profile comes from the sequence parameter set, where
+   macOS writes zeros. GUESS: only base layer units are taken.
+   QUIRK: no video or picture parameter set is needed, though Apple's page asks for a picture parameter
+   set. Black-box, macOS 26.7.3 (tier 2): https://github.com/cristim/darling/actions/runs/51299916754.
+   Test: the accepted rows in coremedia_parameter_set_formats.c */
 OSStatus CMVideoFormatDescriptionCreateFromHEVCParameterSets(CFAllocatorRef allocator, size_t parameterSetCount,
 	const uint8_t *const *parameterSetPointers, const size_t *parameterSetSizes, int NALUnitHeaderLength,
 	CFDictionaryRef extensions, CMFormatDescriptionRef *formatDescriptionOut)
@@ -492,6 +614,8 @@ OSStatus CMVideoFormatDescriptionCreateFromHEVCParameterSets(CFAllocatorRef allo
 
 	SequenceInfo info, first;
 	size_t counts[5] = { 0 };
+	uint8_t videoProfile[12];
+	bool hasVideoProfile = false;
 	for (size_t i = 0; i < parameterSetCount; i++) {
 		const uint8_t *nal = parameterSetPointers[i];
 		size_t size = parameterSetSizes[i];
@@ -508,6 +632,9 @@ OSStatus CMVideoFormatDescriptionCreateFromHEVCParameterSets(CFAllocatorRef allo
 			return kCMFormatDescriptionError_InvalidParameter;
 		if ((nal[0] & 1) || (nal[1] >> 3)) /* layer id */
 			return kCMFormatDescriptionBridgeError_InvalidParameter;
+		/* GUESS: the first readable set counts, and without one the profile is that of the SPS */
+		if (kind == 0 && !hasVideoProfile)
+			hasVideoProfile = readVPSProfile(nal, size, videoProfile);
 		if (kind == 1) {
 			if (!readHEVCSPS(nal, size, &info))
 				return kCMFormatDescriptionError_InvalidParameter;
@@ -527,7 +654,7 @@ OSStatus CMVideoFormatDescriptionCreateFromHEVCParameterSets(CFAllocatorRef allo
 		for (unsigned kind = 0; kind < 5; kind++)
 			arrays += counts[kind] > 0;
 		appendByte(record, 1);
-		CFDataAppendBytes(record, first.profileTierLevel, 12);
+		CFDataAppendBytes(record, hasVideoProfile ? videoProfile : first.profileTierLevel, 12);
 		/* minimum spatial segmentation and parallelism type are unknown, the frame rate unspecified */
 		const uint8_t fields[] = { 0xf0, 0, 0xfc, 0xfc | first.chromaFormat, 0xf8 | first.bitDepthLuma,
 			0xf8 | first.bitDepthChroma, 0, 0,
@@ -541,8 +668,9 @@ OSStatus CMVideoFormatDescriptionCreateFromHEVCParameterSets(CFAllocatorRef allo
 			appendByte(record, counts[kind]);
 			appendSets(record, parameterSetPointers, parameterSetSizes, parameterSetCount, 0x7e, types[kind] << 1);
 		}
-		/* GUESS: also above 8 bits; only 8 was measured. */
 		addNumber(all, kCMFormatDescriptionExtension_BitsPerComponent, first.bitDepthLuma + 8);
+		if (first.described)
+			addDerivedExtensions(all, &first);
 		status = createDescription(allocator, kCMVideoCodecType_HEVC, CFSTR("hvcC"), record, first.dimensions,
 			all, formatDescriptionOut);
 	}

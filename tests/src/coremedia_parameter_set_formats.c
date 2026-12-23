@@ -5,6 +5,7 @@
 // with emulation prevention bytes where the syntax needs them.
 
 #include <CoreMedia/CoreMedia.h>
+#include <CoreVideo/CoreVideo.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -41,6 +42,23 @@ static const uint8_t spsCentered[] = { 0x67, 0x42, 0x00, 0x1f, 0xda, 0x01, 0x40,
 
 // sps720 has id 0; this is 640x480 with id 1.
 static const uint8_t spsSecond[] = { 0x67, 0x42, 0x00, 0x1f, 0x56, 0x80, 0xa0, 0x3d, 0x90 };
+static const uint8_t ppsSecond[] = { 0x68, 0x48, 0xe3, 0xc8 }; // set 1, for that one
+
+// hevcSps with a VUI that says full range and BT.709 primaries, transfer and matrix
+static const uint8_t hevcSpsVui[] = { 0x42, 0x01, 0x01, 0x01, 0x60, 0x00, 0x00, 0x03, 0x00, 0x90, 0x00, 0x00, 0x03, 0x00, 0x00, 0x03,
+	0x00, 0x5d, 0xa0, 0x03, 0xc0, 0x80, 0x11, 0x07, 0xcb, 0x96, 0x5e, 0x49, 0x30, 0x89, 0xb8, 0x08, 0x08, 0x08, 0x04 };
+// Main 10 profile, 10 bits, no VUI
+static const uint8_t hevcSpsMain10[] = { 0x42, 0x01, 0x01, 0x02, 0x20, 0x00, 0x00, 0x03, 0x00, 0x90, 0x00, 0x00, 0x03, 0x00, 0x00,
+	0x03, 0x00, 0x5d, 0xa0, 0x03, 0xc0, 0x80, 0x11, 0x07, 0xca, 0xd9, 0x65, 0xe4, 0x93, 0x08, 0x20 };
+#ifdef DARLING
+// hevcSps with everything that may stand before the VUI: scaling lists, PCM, three short-term reference
+// picture sets of which the second and third are predicted from the one before, and long-term pictures.
+// VUI: aspect ratio 14 (4:3), full range, primaries 9, transfer 16, matrix 9, chroma location 2 (top left).
+static const uint8_t hevcSpsFull[] = { 0x42, 0x01, 0x01, 0x01, 0x60, 0x00, 0x00, 0x03, 0x00, 0x90, 0x00, 0x00, 0x03, 0x00, 0x00,
+	0x03, 0x00, 0x5d, 0xa0, 0x03, 0xc0, 0x80, 0x11, 0x07, 0xcb, 0x96, 0x5e, 0x49, 0x3f, 0xff, 0xfe, 0xaa, 0xff, 0xff, 0xff, 0xff,
+	0xff, 0xff, 0xff, 0xff, 0xd5, 0x5f, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xfd, 0x55, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+	0xff, 0xff, 0xde, 0xef, 0x72, 0x35, 0xfd, 0xd7, 0xfd, 0x81, 0xc2, 0x5e, 0x1c, 0xdc, 0x24, 0x40, 0x26, 0xd8, 0x08 };
+#endif
 
 static OSStatus h264(const uint8_t *first, size_t firstSize, const uint8_t *second, size_t secondSize,
 	int nalLength, CMFormatDescriptionRef *out)
@@ -104,12 +122,37 @@ static void testGeometry(void)
 	EXPECT(size.width == 1920 && size.height == 1040);
 	CGRect top = CMVideoFormatDescriptionGetCleanAperture(desc, true);
 	EXPECT(top.size.width == 1440 && top.size.height == 1040);
-#ifdef DARLING
 	CGRect bottom = CMVideoFormatDescriptionGetCleanAperture(desc, false);
 	EXPECT(top.origin.x == 250 && top.origin.y == 16);
 	EXPECT(bottom.origin.x == 250 && bottom.origin.y == 24);
-#endif
 	CFRelease(desc);
+
+	// nothing for audio or no description
+	AudioStreamBasicDescription asbd = { 44100, 'lpcm', 0, 4, 1, 4, 2, 16, 0 };
+	CMAudioFormatDescriptionRef audio = NULL;
+	EXPECT(CMAudioFormatDescriptionCreate(NULL, &asbd, 0, NULL, 0, NULL, NULL, &audio) == noErr);
+	CMFormatDescriptionRef none[] = { audio, NULL };
+	for (int i = 0; i < 2; i++) {
+		top = CMVideoFormatDescriptionGetCleanAperture(none[i], true);
+		EXPECT(top.size.width == 0 && top.size.height == 0);
+		EXPECT(CMVideoFormatDescriptionGetPresentationDimensions(none[i], true, true).width == 0);
+	}
+	if (audio != NULL)
+		CFRelease(audio);
+}
+
+static void testArguments(void)
+{
+	const uint8_t *sets[] = { sps720, pps }, *holes[] = { sps720, NULL };
+	const size_t sizes[] = { sizeof(sps720), sizeof(pps) };
+	CMFormatDescriptionRef desc = NULL;
+	EXPECT(CMVideoFormatDescriptionCreateFromH264ParameterSets(NULL, 2, holes, sizes, 4, &desc) == missing);
+	EXPECT(CMVideoFormatDescriptionCreateFromH264ParameterSets(NULL, 2, NULL, sizes, 4, &desc) == missing);
+	EXPECT(CMVideoFormatDescriptionCreateFromH264ParameterSets(NULL, 2, sets, NULL, 4, &desc) == missing);
+	EXPECT(CMVideoFormatDescriptionCreateFromH264ParameterSets(NULL, 2, sets, sizes, 4, NULL) == unparsable);
+	EXPECT(CMVideoFormatDescriptionCreateFromHEVCParameterSets(NULL, 2, NULL, sizes, 4, NULL, &desc) == missing);
+	EXPECT(CMVideoFormatDescriptionGetH264ParameterSetAtIndex(NULL, 0, NULL, NULL, NULL, NULL) == unparsable);
+	EXPECT(CMVideoFormatDescriptionGetHEVCParameterSetAtIndex(NULL, 0, NULL, NULL, NULL, NULL) == unparsable);
 }
 
 static int intValue(CFDictionaryRef dictionary, CFStringRef key)
@@ -211,18 +254,11 @@ static void testH264(void)
 	const size_t twoSizes[] = { sizeof(sps720), sizeof(sps1080), sizeof(pps) };
 	EXPECT(CMVideoFormatDescriptionCreateFromH264ParameterSets(NULL, 3, two, twoSizes, 4, &desc) == unparsable);
 	EXPECT(desc == NULL);
+	// two sequence parameter sets are refused with different ids too
+	const uint8_t *both[] = { sps720, spsSecond, pps, ppsSecond };
+	const size_t bothSizes[] = { sizeof(sps720), sizeof(spsSecond), sizeof(pps), sizeof(ppsSecond) };
+	EXPECT(CMVideoFormatDescriptionCreateFromH264ParameterSets(NULL, 4, both, bothSizes, 4, &desc) == unparsable);
 #ifdef DARLING
-	// different ids are taken, and the first set gives the dimensions
-	const uint8_t *both[] = { sps720, spsSecond, pps };
-	const size_t bothSizes[] = { sizeof(sps720), sizeof(spsSecond), sizeof(pps) };
-	EXPECT(CMVideoFormatDescriptionCreateFromH264ParameterSets(NULL, 3, both, bothSizes, 4, &desc) == noErr);
-	if (desc != NULL) {
-		CMVideoDimensions size = CMVideoFormatDescriptionGetDimensions(desc);
-		EXPECT(size.width == 1280 && size.height == 720);
-		expectSet(desc, 1, spsSecond, sizeof(spsSecond), 3, 4);
-		CFRelease(desc);
-		desc = NULL;
-	}
 	EXPECT(h264(spsCentered, sizeof(spsCentered), pps, sizeof(pps), 4, &desc) == noErr);
 	if (desc != NULL) {
 		expectChroma(desc, kCMFormatDescriptionChromaLocation_Center);
@@ -250,6 +286,106 @@ static void testH264(void)
 #endif
 }
 
+static OSStatus hevc(const uint8_t *sps, size_t size, CFDictionaryRef extensions, CMFormatDescriptionRef *out)
+{
+	const uint8_t *sets[] = { hevcVps, sps, hevcPps };
+	const size_t sizes[] = { sizeof(hevcVps), size, sizeof(hevcPps) };
+	return CMVideoFormatDescriptionCreateFromHEVCParameterSets(NULL, 3, sets, sizes, 4, extensions, out);
+}
+
+static int depthOf(CMFormatDescriptionRef desc)
+{
+	int depth = -1;
+	CFNumberRef number = CMFormatDescriptionGetExtension(desc, kCMFormatDescriptionExtension_BitsPerComponent);
+	if (number != NULL)
+		CFNumberGetValue(number, kCFNumberIntType, &depth);
+	return depth;
+}
+
+// the second byte of the hvcC record holds the profile space, tier and profile
+static int profileByte(CMFormatDescriptionRef desc)
+{
+	CFDictionaryRef atoms = CMFormatDescriptionGetExtension(desc,
+		kCMFormatDescriptionExtension_SampleDescriptionExtensionAtoms);
+	CFDataRef record = atoms != NULL ? CFDictionaryGetValue(atoms, CFSTR("hvcC")) : NULL;
+	return record != NULL && CFDataGetLength(record) > 1 ? CFDataGetBytePtr(record)[1] : -1;
+}
+
+static void testHEVCExtensions(void)
+{
+	CMFormatDescriptionRef desc = NULL;
+	EXPECT(hevc(hevcSpsVui, sizeof(hevcSpsVui), NULL, &desc) == noErr);
+	if (desc != NULL) {
+		expectChroma(desc, kCMFormatDescriptionChromaLocation_Left);
+		EXPECT(CMFormatDescriptionGetExtension(desc, kCMFormatDescriptionExtension_FullRangeVideo)
+			== kCFBooleanTrue);
+		CFTypeRef primaries = CMFormatDescriptionGetExtension(desc, kCMFormatDescriptionExtension_ColorPrimaries);
+		EXPECT(primaries != NULL && CFEqual(primaries, kCMFormatDescriptionColorPrimaries_ITU_R_709_2));
+		EXPECT(CMFormatDescriptionGetExtension(desc, kCMFormatDescriptionExtension_TransferFunction) != NULL);
+		EXPECT(CMFormatDescriptionGetExtension(desc, kCMFormatDescriptionExtension_YCbCrMatrix) != NULL);
+		CFRelease(desc);
+		desc = NULL;
+	}
+
+	// 10 bits; the record's profile is the video parameter set's (Main), not this set's (Main 10)
+	EXPECT(hevc(hevcSpsMain10, sizeof(hevcSpsMain10), NULL, &desc) == noErr);
+	if (desc != NULL) {
+		EXPECT(depthOf(desc) == 10 && profileByte(desc) == 1);
+		EXPECT(CMFormatDescriptionGetExtension(desc, kCMFormatDescriptionExtension_FullRangeVideo)
+			== kCFBooleanFalse);
+		EXPECT(CMFormatDescriptionGetExtension(desc, kCMFormatDescriptionExtension_ColorPrimaries) == NULL);
+		CFRelease(desc);
+		desc = NULL;
+	}
+
+	const CFStringRef depthKey[] = { kCMFormatDescriptionExtension_BitsPerComponent };
+	const int twelve = 12;
+	CFDictionaryRef own = numbers(depthKey, &twelve, 1);
+	EXPECT(hevc(hevcSpsMain10, sizeof(hevcSpsMain10), own, &desc) == noErr);
+	CFRelease(own);
+	if (desc != NULL) {
+		EXPECT(depthOf(desc) == 12);
+		CFRelease(desc);
+		desc = NULL;
+	}
+
+#ifdef DARLING
+	// without a video parameter set the profile is the sequence parameter set's
+	const uint8_t *alone[] = { hevcSpsMain10, hevcPps };
+	const size_t aloneSizes[] = { sizeof(hevcSpsMain10), sizeof(hevcPps) };
+	EXPECT(CMVideoFormatDescriptionCreateFromHEVCParameterSets(NULL, 2, alone, aloneSizes, 4, NULL, &desc) == noErr);
+	if (desc != NULL) {
+		EXPECT(profileByte(desc) == 2);
+		CFRelease(desc);
+		desc = NULL;
+	}
+
+	EXPECT(hevc(hevcSpsFull, sizeof(hevcSpsFull), NULL, &desc) == noErr);
+	if (desc != NULL) {
+		expectChroma(desc, kCMFormatDescriptionChromaLocation_TopLeft);
+		EXPECT(CMFormatDescriptionGetExtension(desc, kCMFormatDescriptionExtension_FullRangeVideo)
+			== kCFBooleanTrue);
+		CFDictionaryRef ratio = CMFormatDescriptionGetExtension(desc, kCMFormatDescriptionExtension_PixelAspectRatio);
+		EXPECT(ratio != NULL && intValue(ratio, kCMFormatDescriptionKey_PixelAspectRatioHorizontalSpacing) == 4);
+		CFTypeRef transfer = CMFormatDescriptionGetExtension(desc, kCMFormatDescriptionExtension_TransferFunction);
+		EXPECT(transfer != NULL && CFEqual(transfer, kCVImageBufferTransferFunction_SMPTE_ST_2084_PQ));
+		CFRelease(desc);
+		desc = NULL;
+	}
+
+	// cut after the bit depths: taken, but nothing is said about what was not read
+	EXPECT(hevc(hevcSps, 26, NULL, &desc) == noErr);
+	if (desc != NULL) {
+		EXPECT(depthOf(desc) == 8);
+		EXPECT(CMFormatDescriptionGetExtension(desc, kCMFormatDescriptionExtension_FieldCount) == NULL);
+		EXPECT(CMFormatDescriptionGetExtension(desc, kCMFormatDescriptionExtension_FullRangeVideo) == NULL);
+		CFRelease(desc);
+		desc = NULL;
+	}
+	EXPECT(hevc(hevcSps, 24, NULL, &desc) == unparsable);
+#endif
+}
+
 static void testHEVC(void)
 {
 	// given as SPS, PPS, VPS; the record keeps them by type
@@ -270,19 +406,10 @@ static void testHEVC(void)
 		int header = 0;
 		EXPECT(CMVideoFormatDescriptionGetHEVCParameterSetAtIndex(desc, 0, &set, &length, &count, &header) == noErr);
 		EXPECT(count == 3 && header == 4);
-#ifdef DARLING
-		// the VUI is not read, so nothing that it could contradict is stated
-		const CFStringRef unread[] = { kCMFormatDescriptionExtension_FullRangeVideo,
-			kCMFormatDescriptionExtension_FieldCount, kCMFormatDescriptionExtension_ChromaLocationTopField,
-			kCMFormatDescriptionExtension_ChromaLocationBottomField };
-		for (int i = 0; i < 4; i++)
-			EXPECT(CMFormatDescriptionGetExtension(desc, unread[i]) == NULL);
-#else
 		// these parameter sets have no VUI
 		expectChroma(desc, kCMFormatDescriptionChromaLocation_Left);
 		EXPECT(CMFormatDescriptionGetExtension(desc, kCMFormatDescriptionExtension_FullRangeVideo)
 			== kCFBooleanFalse);
-#endif
 		CFTypeRef bits = CMFormatDescriptionGetExtension(desc, kCMFormatDescriptionExtension_BitsPerComponent);
 		int depth = 0;
 		EXPECT(bits != NULL && CFNumberGetValue(bits, kCFNumberIntType, &depth) && depth == 8);
@@ -392,7 +519,9 @@ int main(void)
 	setvbuf(stdout, NULL, _IONBF, 0);
 	testH264();
 	testHEVC();
+	testHEVCExtensions();
 	testGeometry();
+	testArguments();
 	if (failures == 0)
 		printf("PASS\n");
 	return failures;
