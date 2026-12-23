@@ -2159,24 +2159,6 @@ void* cblas_dasum(void)
     return NULL;
 }
 
-void* cblas_daxpy(void)
-{
-    if (verbose) puts("STUB: cblas_daxpy called");
-    return NULL;
-}
-
-void* cblas_dcopy(void)
-{
-    if (verbose) puts("STUB: cblas_dcopy called");
-    return NULL;
-}
-
-void* cblas_ddot(void)
-{
-    if (verbose) puts("STUB: cblas_ddot called");
-    return NULL;
-}
-
 void* cblas_dgbmv(void)
 {
     if (verbose) puts("STUB: cblas_dgbmv called");
@@ -2231,18 +2213,6 @@ void* cblas_dsbmv(void)
     return NULL;
 }
 
-void* cblas_dscal(void)
-{
-    if (verbose) puts("STUB: cblas_dscal called");
-    return NULL;
-}
-
-void* cblas_dsdot(void)
-{
-    if (verbose) puts("STUB: cblas_dsdot called");
-    return NULL;
-}
-
 void* cblas_dspmv(void)
 {
     if (verbose) puts("STUB: cblas_dspmv called");
@@ -2258,12 +2228,6 @@ void* cblas_dspr(void)
 void* cblas_dspr2(void)
 {
     if (verbose) puts("STUB: cblas_dspr2 called");
-    return NULL;
-}
-
-void* cblas_dswap(void)
-{
-    if (verbose) puts("STUB: cblas_dswap called");
     return NULL;
 }
 
@@ -2399,12 +2363,6 @@ void* cblas_sasum(void)
     return NULL;
 }
 
-void* cblas_saxpy(void)
-{
-    if (verbose) puts("STUB: cblas_saxpy called");
-    return NULL;
-}
-
 void* cblas_scasum(void)
 {
     if (verbose) puts("STUB: cblas_scasum called");
@@ -2414,24 +2372,6 @@ void* cblas_scasum(void)
 void* cblas_scnrm2(void)
 {
     if (verbose) puts("STUB: cblas_scnrm2 called");
-    return NULL;
-}
-
-void* cblas_scopy(void)
-{
-    if (verbose) puts("STUB: cblas_scopy called");
-    return NULL;
-}
-
-void* cblas_sdot(void)
-{
-    if (verbose) puts("STUB: cblas_sdot called");
-    return NULL;
-}
-
-void* cblas_sdsdot(void)
-{
-    if (verbose) puts("STUB: cblas_sdsdot called");
     return NULL;
 }
 
@@ -2483,12 +2423,6 @@ void* cblas_ssbmv(void)
     return NULL;
 }
 
-void* cblas_sscal(void)
-{
-    if (verbose) puts("STUB: cblas_sscal called");
-    return NULL;
-}
-
 void* cblas_sspmv(void)
 {
     if (verbose) puts("STUB: cblas_sspmv called");
@@ -2504,12 +2438,6 @@ void* cblas_sspr(void)
 void* cblas_sspr2(void)
 {
     if (verbose) puts("STUB: cblas_sspr2 called");
-    return NULL;
-}
-
-void* cblas_sswap(void)
-{
-    if (verbose) puts("STUB: cblas_sswap called");
     return NULL;
 }
 

@@ -387,11 +387,47 @@ void cblas_ssyrk_newlapack(const enum CBLAS_ORDER Order, const enum CBLAS_UPLO U
 #define BLAS_REAL float
 #define BLAS_P s
 #include "cblas_gemm.h"
+#include "cblas_level1.h"
 #undef BLAS_REAL
 #undef BLAS_P
 
 #define BLAS_REAL double
 #define BLAS_P d
 #include "cblas_gemm.h"
+#include "cblas_level1.h"
 #undef BLAS_REAL
 #undef BLAS_P
+
+/* Single-precision inputs, accumulated in double precision. */
+static double blas_dsdot(int N, const float* X, int incX, const float* Y, int incY)
+{
+	double sum = 0;
+
+	if (N <= 0)
+		return 0;
+	X += blas_vec_start(N, incX);
+	Y += blas_vec_start(N, incY);
+	for (int i = 0; i < N; i++)
+		sum += (double)X[(ptrdiff_t)i * incX] * (double)Y[(ptrdiff_t)i * incY];
+	return sum;
+}
+
+double cblas_dsdot(const int N, const float* X, const int incX, const float* Y, const int incY)
+{
+	return blas_dsdot(N, X, incX, Y, incY);
+}
+
+float cblas_sdsdot(const int N, const float alpha, const float* X, const int incX,
+                   const float* Y, const int incY)
+{
+	return (float)((double)alpha + blas_dsdot(N, X, incX, Y, incY));
+}
+
+BLAS_ALIAS(double, cblas_dsdot, cblas_dsdot,
+           (const int N, const float* X, const int incX, const float* Y, const int incY),
+           (N, X, incX, Y, incY))
+
+BLAS_ALIAS(float, cblas_sdsdot, cblas_sdsdot,
+           (const int N, const float alpha, const float* X, const int incX,
+            const float* Y, const int incY),
+           (N, alpha, X, incX, Y, incY))
