@@ -6,6 +6,9 @@
 #include <CoreFoundation/CoreFoundation.h>
 #include <stdio.h>
 
+// not in the public headers
+Boolean CFRunLoopSourceIsSignalled(CFRunLoopSourceRef source);
+
 static int failures;
 
 static void check(int ok, const char *what)
