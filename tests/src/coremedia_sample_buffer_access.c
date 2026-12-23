@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Darling developers
 //
 // Sample buffer sizes, timing, invalidation and data readiness. The expected values follow Apple's
-// documentation; what it leaves open is under DARLING. Prints PASS when everything holds; the exit
+// documentation and what macOS 26.7.3 answered
+// (https://github.com/cristim/darling/actions/runs/51299916754); the rest is under DARLING. Prints PASS when everything holds; the exit
 // code is the number of failed checks.
 #include <CoreMedia/CoreMedia.h>
 #include <stdio.h>
@@ -22,9 +23,10 @@ static void invalidated(CMSampleBufferRef sbuf, uint64_t refcon)
 {
 	EXPECT(refcon == 42);
 	invalidations++;
-#ifdef DARLING
 	EXPECT(CMSampleBufferIsValid(sbuf));
-	EXPECT(CMSampleBufferInvalidate(sbuf) == kCMSampleBufferError_Invalidated);
+#ifdef DARLING
+	// macOS runs the callback again here.
+	EXPECT(CMSampleBufferInvalidate(sbuf) == noErr);
 #endif
 }
 
@@ -41,14 +43,12 @@ static OSStatus invalidatesBuffer(CMSampleBufferRef sbuf, void *refcon)
 	return noErr;
 }
 
-// The first sample keeps the timescale given at creation; without timing there is none to give.
+// The first sample keeps the timescale given at creation.
 static OSStatus firstSample(CMSampleBufferRef sample, CMItemCount index, void *refcon)
 {
 	CMSampleTimingInfo t = kCMTimingInfoInvalid;
 	OSStatus status = CMSampleBufferGetSampleTimingInfo(sample, 0, &t);
-	if (refcon == NULL)
-		EXPECT(status == kCMSampleBufferError_BufferHasNoSampleTimingInfo);
-	else if (index == 0)
+	if (index == 0)
 		EXPECT(status == noErr && t.presentationTimeStamp.timescale == 600 && t.presentationTimeStamp.value == 100);
 	return noErr;
 }
@@ -92,6 +92,12 @@ int main(void)
 	needed = -1;
 	EXPECT(CMSampleBufferGetSampleTimingInfoArray(b, 3, timing, &needed)
 		== kCMSampleBufferError_BufferHasNoSampleTimingInfo && needed == 0);
+	EXPECT(CMSampleBufferGetSampleTimingInfo(b, 3, timing) == kCMSampleBufferError_BufferHasNoSampleTimingInfo);
+	EXPECT(CMSampleBufferCallForEachSample(b, ignoreSample, NULL)
+		== kCMSampleBufferError_BufferHasNoSampleTimingInfo);
+	CMSampleBufferRef none = NULL;
+	EXPECT(CMSampleBufferCreate(NULL, NULL, true, NULL, NULL, NULL, 0, 1, &one, 1, &same, &none)
+		== kCMSampleBufferError_InvalidEntryCount);
 
 	size_t got[3] = { 0, 0, 0 };
 	EXPECT(CMSampleBufferGetSampleSize(a, 1) == 6 && CMSampleBufferGetSampleSize(b, 2) == 4);
@@ -113,7 +119,7 @@ int main(void)
 	EXPECT(!CMSampleBufferDataIsReady(a) && !CMSampleBufferHasDataFailed(a, NULL));
 	EXPECT(CMSampleBufferSetDataReady(a) == noErr && CMSampleBufferDataIsReady(a));
 	// Readiness cannot be undone.
-	CMSampleBufferSetDataFailed(a, -1);
+	EXPECT(CMSampleBufferSetDataFailed(a, -1) == kCMSampleBufferError_AlreadyHasDataBuffer);
 	EXPECT(CMSampleBufferDataIsReady(a));
 #ifdef DARLING
 	EXPECT(CMSampleBufferSetDataReady(a) == noErr && CMSampleBufferMakeDataReady(a) == noErr);
@@ -121,13 +127,21 @@ int main(void)
 	EXPECT(CMSampleBufferSetDataFailed(b, -12345) == noErr);
 	EXPECT(CMSampleBufferHasDataFailed(b, &status) && status == -12345);
 	EXPECT(!CMSampleBufferDataIsReady(b));
+	// The first failure stays; noErr is recorded as a failure too.
+	CMSampleBufferSetDataFailed(b, -222);
+	status = -1;
+	EXPECT(CMSampleBufferHasDataFailed(b, &status) && status == -12345);
+	status = -1;
+	EXPECT(!CMSampleBufferHasDataFailed(bare, &status) && status == -1);
+	EXPECT(CMSampleBufferSetDataFailed(bare, noErr) == noErr);
+	EXPECT(CMSampleBufferHasDataFailed(bare, &status) && status == kCMSampleBufferError_DataFailed);
+	EXPECT(CMSampleBufferSetInvalidateCallback(bare, NULL, 0) == noErr);
 
 	EXPECT(CMSampleBufferIsValid(a) && !CMSampleBufferIsValid(NULL));
 	EXPECT(CMSampleBufferSetInvalidateCallback(a, invalidated, 42) == noErr);
-#ifdef DARLING
-	EXPECT(CMSampleBufferSetInvalidateCallback(a, invalidated, 42) != noErr);
-	EXPECT(CMSampleBufferSetInvalidateHandler(a, ^(CMSampleBufferRef s) { invalidations += 100; }) != noErr);
-#endif
+	EXPECT(CMSampleBufferSetInvalidateCallback(a, invalidated, 42) == kCMSampleBufferError_RequiredParameterMissing);
+	EXPECT(CMSampleBufferSetInvalidateHandler(a, ^(CMSampleBufferRef s) { invalidations += 100; })
+		== kCMSampleBufferError_RequiredParameterMissing);
 	EXPECT(CMSampleBufferInvalidate(a) == noErr && invalidations == 1);
 	EXPECT(!CMSampleBufferIsValid(a));
 	EXPECT(CMSampleBufferGetSampleTimingInfo(a, 0, timing) == kCMSampleBufferError_Invalidated);
@@ -145,7 +159,7 @@ int main(void)
 	}) == noErr);
 	EXPECT(CMSampleBufferInvalidate(owned) == noErr && invalidations == 101 && owned == NULL);
 
-	EXPECT(CMSampleBufferSetDataReady(b) == kCMSampleBufferError_DataFailed);
+	EXPECT(CMSampleBufferSetDataReady(b) == -12345);
 	EXPECT(CMSampleBufferMakeDataReady(b) == -12345);
 	CMSampleBufferRef c = create(1, 1, &one, 1, &same);
 	EXPECT(CMSampleBufferInvalidate(c) == noErr);
@@ -155,7 +169,7 @@ int main(void)
 	CFRelease(c);
 
 	CMSampleBufferMakeDataReadyCallback callbacks[2] = { failsData, invalidatesBuffer };
-	const OSStatus answers[2] = { kCMSampleBufferError_DataFailed, kCMSampleBufferError_Invalidated };
+	const OSStatus answers[2] = { -5, kCMSampleBufferError_Invalidated };
 	for (int i = 0; i < 2; i++) {
 		CMSampleBufferRef d = NULL;
 		EXPECT(CMSampleBufferCreate(NULL, NULL, false, callbacks[i], NULL, NULL, 1, 0, NULL, 0, NULL, &d) == noErr);
@@ -166,7 +180,7 @@ int main(void)
 	// A duration in another timescale than the timestamp, which adding to it would change.
 	const CMSampleTimingInfo mixed = { CMTimeMake(1, 1000), CMTimeMake(100, 600), kCMTimeInvalid };
 	CMSampleBufferRef timed = create(2, 1, &mixed, 1, &same), untimed = create(2, 0, NULL, 1, &same);
-	EXPECT(CMSampleBufferCallForEachSample(timed, firstSample, &failures) == noErr);
+	EXPECT(CMSampleBufferCallForEachSample(timed, firstSample, NULL) == noErr);
 	EXPECT(CMSampleBufferCallForEachSample(untimed, firstSample, NULL)
 		== kCMSampleBufferError_BufferHasNoSampleTimingInfo);
 	CFRelease(timed);

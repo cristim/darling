@@ -821,6 +821,8 @@ OSStatus CMBlockBufferReplaceDataBytes(const void *sourceBytes, CMBlockBufferRef
 
 #pragma mark - Sample buffers
 
+/* "Measured" for sample buffers: public calls made on macOS 26.7.3 (25G342),
+   https://github.com/cristim/darling/actions/runs/51299916754 */
 /* A buffer is invalidating while its invalidation callback runs, when it still answers as a valid one. */
 enum { kSampleBufferValid, kSampleBufferInvalidating, kSampleBufferInvalid };
 
@@ -873,6 +875,8 @@ static struct opaqueCMSampleBuffer *newSampleBuffer(CFAllocatorRef allocator, CM
 	CMItemCount numSampleSizeEntries, const size_t *sampleSizeArray, OSStatus *status)
 {
 	if (numSamples < 0 || numSampleTimingEntries < 0 || numSampleSizeEntries < 0
+		/* measured with one entry of each: no samples take no entries */
+		|| (numSamples == 0 && (numSampleTimingEntries > 0 || numSampleSizeEntries > 0))
 		|| (numSampleTimingEntries > 0 && sampleTimingArray == NULL) || (numSampleSizeEntries > 0 && sampleSizeArray == NULL)
 		|| (numSampleTimingEntries > 1 && numSampleTimingEntries != numSamples)
 		|| (numSampleSizeEntries > 1 && numSampleSizeEntries != numSamples)) {
@@ -964,9 +968,8 @@ OSStatus CMSampleBufferCreateReadyWithImageBuffer(CFAllocatorRef allocator, CVIm
 		sampleTiming, sampleBufferOut);
 }
 
-/* GUESS: the accessors that cannot return kCMSampleBufferError_Invalidated answer for an invalidated
-   buffer as they do for NULL. Invalidation releases none of the buffer's objects: that happens when the
-   buffer itself is released. */
+/* Measured: the accessors that cannot return kCMSampleBufferError_Invalidated answer for an invalidated
+   buffer as they do for NULL, and invalidation releases none of the buffer's objects. */
 Boolean CMSampleBufferIsValid(CMSampleBufferRef sbuf) { return sbuf != NULL && sbuf->validity != kSampleBufferInvalid; }
 
 Boolean CMSampleBufferDataIsReady(CMSampleBufferRef sbuf)
@@ -974,38 +977,44 @@ Boolean CMSampleBufferDataIsReady(CMSampleBufferRef sbuf)
 	return CMSampleBufferIsValid(sbuf) && sbuf->dataReady;
 }
 
-/* Readiness cannot be undone, not by a later failure either. GUESS: a buffer that failed before it was
-   ready does not become ready. */
+/* Readiness cannot be undone, and a failed buffer does not become ready (measured). GUESS: the answer
+   is the recorded status; the measured one was also kCMSampleBufferError_DataFailed. */
 OSStatus CMSampleBufferSetDataReady(CMSampleBufferRef sbuf)
 {
 	if (sbuf == NULL)
 		return kCMSampleBufferError_RequiredParameterMissing;
 	if (!CMSampleBufferIsValid(sbuf))
 		return kCMSampleBufferError_Invalidated;
-	if (!sbuf->dataReady && sbuf->dataFailure != noErr)
-		return kCMSampleBufferError_DataFailed;
+	if (sbuf->dataFailure != noErr)
+		return sbuf->dataFailure;
 	sbuf->dataReady = true;
 	return noErr;
 }
 
-/* GUESS: a status of noErr marks nothing. */
+/* Measured: the first failure stays, a ready buffer cannot fail, and a status of noErr is recorded as
+   kCMSampleBufferError_DataFailed. GUESS: a later call answers the recorded status. */
 OSStatus CMSampleBufferSetDataFailed(CMSampleBufferRef sbuf, OSStatus status)
 {
 	if (sbuf == NULL)
 		return kCMSampleBufferError_RequiredParameterMissing;
 	if (!CMSampleBufferIsValid(sbuf))
 		return kCMSampleBufferError_Invalidated;
-	if (status != noErr)
-		sbuf->dataFailure = status;
+	if (sbuf->dataFailure != noErr)
+		return sbuf->dataFailure;
+	if (sbuf->dataReady)
+		return kCMSampleBufferError_AlreadyHasDataBuffer;
+	sbuf->dataFailure = status != noErr ? status : kCMSampleBufferError_DataFailed;
 	return noErr;
 }
 
+/* Measured: the status is only written for a failed buffer. */
 Boolean CMSampleBufferHasDataFailed(CMSampleBufferRef sbuf, OSStatus *statusOut)
 {
-	OSStatus status = CMSampleBufferIsValid(sbuf) ? sbuf->dataFailure : noErr;
+	if (!CMSampleBufferIsValid(sbuf) || sbuf->dataFailure == noErr)
+		return false;
 	if (statusOut != NULL)
-		*statusOut = status;
-	return status != noErr;
+		*statusOut = sbuf->dataFailure;
+	return true;
 }
 
 OSStatus CMSampleBufferMakeDataReady(CMSampleBufferRef sbuf)
@@ -1017,7 +1026,7 @@ OSStatus CMSampleBufferMakeDataReady(CMSampleBufferRef sbuf)
 		return kCMSampleBufferError_Invalidated;
 	if (mutable->dataReady)
 		return noErr;
-	/* GUESS: the recorded failure is returned. */
+	/* measured: the recorded failure is returned */
 	if (mutable->dataFailure != noErr)
 		return mutable->dataFailure;
 	if (mutable->makeDataReady == NULL)
@@ -1025,7 +1034,8 @@ OSStatus CMSampleBufferMakeDataReady(CMSampleBufferRef sbuf)
 	/* The callback may release the last reference of its caller. */
 	CFRetain(sbuf);
 	OSStatus status = mutable->makeDataReady(sbuf, mutable->makeDataReadyRefcon);
-	/* The callback may have marked the data failed, or invalidated the buffer. */
+	/* The callback may have marked the data failed, or invalidated the buffer. Differs from macOS: it
+	   answers noErr then (measured), leaving the buffer unready. */
 	if (status == noErr)
 		status = CMSampleBufferSetDataReady(sbuf);
 	CFRelease(sbuf);
@@ -1144,16 +1154,17 @@ OSStatus CMSampleBufferGetSampleTimingInfo(CMSampleBufferRef sbuf, CMItemIndex s
 		return kCMSampleBufferError_RequiredParameterMissing;
 	if (!CMSampleBufferIsValid(sbuf))
 		return kCMSampleBufferError_Invalidated;
-	if (sampleIndex < 0 || sampleIndex >= sbuf->numSamples)
-		return kCMSampleBufferError_SampleIndexOutOfRange;
+	/* measured: missing timing is reported before a bad index */
 	if (sbuf->numTiming == 0)
 		return kCMSampleBufferError_BufferHasNoSampleTimingInfo;
+	if (sampleIndex < 0 || sampleIndex >= sbuf->numSamples)
+		return kCMSampleBufferError_SampleIndexOutOfRange;
 	*timingInfoOut = sampleTiming(sbuf, sampleIndex);
 	return noErr;
 }
 
 /* The stored entries, one for all samples or one each. A NULL array only asks for their number.
-   GUESS: a short array is left untouched. */
+   Measured: a short array is left untouched. */
 static OSStatus copyEntries(const void *entries, CMItemCount count, size_t entrySize, CMItemCount capacity,
 	void *arrayOut, CMItemCount *neededOut, OSStatus noEntries)
 {
@@ -1169,11 +1180,9 @@ static OSStatus copyEntries(const void *entries, CMItemCount count, size_t entry
 	return noErr;
 }
 
-/* GUESS: the number of entries needed is 0 when there is no buffer to ask. */
-static OSStatus cannotCopyEntries(CMSampleBufferRef sbuf, CMItemCount *neededOut)
+/* Measured: the number of entries needed is left as it was. */
+static OSStatus cannotCopyEntries(CMSampleBufferRef sbuf)
 {
-	if (neededOut != NULL)
-		*neededOut = 0;
 	return sbuf == NULL ? kCMSampleBufferError_RequiredParameterMissing : kCMSampleBufferError_Invalidated;
 }
 
@@ -1181,7 +1190,7 @@ OSStatus CMSampleBufferGetSampleTimingInfoArray(CMSampleBufferRef sbuf, CMItemCo
 	CMSampleTimingInfo *timingArrayOut, CMItemCount *timingArrayEntriesNeededOut)
 {
 	if (!CMSampleBufferIsValid(sbuf))
-		return cannotCopyEntries(sbuf, timingArrayEntriesNeededOut);
+		return cannotCopyEntries(sbuf);
 	return copyEntries(sbuf->timing, sbuf->numTiming, sizeof(*timingArrayOut), numSampleTimingEntries,
 		timingArrayOut, timingArrayEntriesNeededOut, kCMSampleBufferError_BufferHasNoSampleTimingInfo);
 }
@@ -1190,7 +1199,7 @@ OSStatus CMSampleBufferGetSampleSizeArray(CMSampleBufferRef sbuf, CMItemCount si
 	size_t *sizeArrayOut, CMItemCount *sizeArrayEntriesNeededOut)
 {
 	if (!CMSampleBufferIsValid(sbuf))
-		return cannotCopyEntries(sbuf, sizeArrayEntriesNeededOut);
+		return cannotCopyEntries(sbuf);
 	return copyEntries(sbuf->sizes, sbuf->numSizes, sizeof(*sizeArrayOut), sizeArrayEntries, sizeArrayOut,
 		sizeArrayEntriesNeededOut, kCMSampleBufferError_BufferHasNoSampleSizes);
 }
@@ -1210,23 +1219,22 @@ size_t CMSampleBufferGetTotalSampleSize(CMSampleBufferRef sbuf)
 	return total;
 }
 
-/* GUESS: the documentation allows one invalidation callback or handler, without saying which error a
-   second one gets, or one set on a buffer that is being invalidated. */
-static OSStatus canSetInvalidation(CMSampleBufferRef sbuf, Boolean missing)
+/* Measured: a second callback or handler is refused with this error, and NULL is accepted. GUESS: the
+   error when setting one while the buffer is being invalidated. */
+static OSStatus canSetInvalidation(CMSampleBufferRef sbuf)
 {
-	if (sbuf == NULL || missing)
+	if (sbuf == NULL)
 		return kCMSampleBufferError_RequiredParameterMissing;
 	if (sbuf->validity != kSampleBufferValid)
 		return kCMSampleBufferError_Invalidated;
-	Boolean set = sbuf->invalidateCallback != NULL;
-	set = set || sbuf->invalidateHandler != NULL;
-	return set ? kCMSampleBufferError_RequiredParameterMissing : noErr;
+	return sbuf->invalidateCallback != NULL || sbuf->invalidateHandler != NULL
+		? kCMSampleBufferError_RequiredParameterMissing : noErr;
 }
 
 OSStatus CMSampleBufferSetInvalidateCallback(CMSampleBufferRef sbuf,
 	CMSampleBufferInvalidateCallback invalidateCallback, uint64_t invalidateRefCon)
 {
-	OSStatus status = canSetInvalidation(sbuf, invalidateCallback == NULL);
+	OSStatus status = canSetInvalidation(sbuf);
 	if (status == noErr) {
 		sbuf->invalidateCallback = invalidateCallback;
 		sbuf->invalidateRefCon = invalidateRefCon;
@@ -1236,20 +1244,23 @@ OSStatus CMSampleBufferSetInvalidateCallback(CMSampleBufferRef sbuf,
 
 OSStatus CMSampleBufferSetInvalidateHandler(CMSampleBufferRef sbuf, CMSampleBufferInvalidateHandler invalidateHandler)
 {
-	OSStatus status = canSetInvalidation(sbuf, invalidateHandler == NULL);
+	OSStatus status = canSetInvalidation(sbuf);
 	if (status == noErr)
 		sbuf->invalidateHandler = Block_copy(invalidateHandler);
 	return status;
 }
 
 /* Only the first call runs the callback, also when it comes from several threads or from the callback
-   itself. GUESS: the buffer stays usable until the callback returns, and a later call fails. */
+   itself, which gets noErr as on macOS. Differs from macOS: it runs the callback again then (measured),
+   without end if the callback always invalidates. The buffer stays usable until the callback returns
+   (measured). */
 OSStatus CMSampleBufferInvalidate(CMSampleBufferRef sbuf)
 {
 	if (sbuf == NULL)
 		return kCMSampleBufferError_RequiredParameterMissing;
-	if (!__sync_bool_compare_and_swap(&sbuf->validity, kSampleBufferValid, kSampleBufferInvalidating))
-		return kCMSampleBufferError_Invalidated;
+	int was = __sync_val_compare_and_swap(&sbuf->validity, kSampleBufferValid, kSampleBufferInvalidating);
+	if (was != kSampleBufferValid)
+		return was == kSampleBufferInvalidating ? noErr : kCMSampleBufferError_Invalidated;
 	/* The callback may release the last reference of its caller. */
 	CFRetain(sbuf);
 	if (sbuf->invalidateCallback != NULL)
