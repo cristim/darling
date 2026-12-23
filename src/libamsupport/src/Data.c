@@ -244,3 +244,13 @@ const CFStringRef stub_s0235 __asm__("_kImg4TagStr_vnum") = CFSTR("kImg4TagStr_v
 const CFStringRef stub_s0236 __asm__("_kImg4TagStr_vuid") = CFSTR("kImg4TagStr_vuid");
 const CFStringRef stub_s0237 __asm__("_kImg4TagStr_xsys") = CFSTR("kImg4TagStr_xsys");
 const CFStringRef stub_s0238 __asm__("_kImg4TagStr_xugs") = CFSTR("kImg4TagStr_xugs");
+// Swift data other than async function pointers: 64 zero bytes, so a reader of a small metadata header stays
+// inside the object. A real use of a Swift type still fails.
+unsigned char stub_z0000[64] __asm__("_DERImg4CompressionItemSpecs") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0001[64] __asm__("_DERImg4ItemSpecs") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0002[64] __asm__("_DERImg4ManifestItemSpecs") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0003[64] __asm__("_DERImg4RestoreInfoItemSpecs") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0004[64] __asm__("_DERNumImg4CompressionItemSpecs") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0005[64] __asm__("_DERNumImg4ItemSpecs") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0006[64] __asm__("_DERNumImg4ManifestItemSpecs") __attribute__((aligned(16))) = {0};
+unsigned char stub_z0007[64] __asm__("_DERNumImg4RestoreInfoItemSpecs") __attribute__((aligned(16))) = {0};
