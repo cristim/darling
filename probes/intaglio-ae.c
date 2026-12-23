@@ -20,6 +20,6 @@ int main(void) {
     cmp("empty and null", &empty, &n); cmp("text", &odd, &odd); cmp("lists", &l, &l2); cmp("lists in another order", &l, &l3); cmp("list and record", &l, &r); cmp("records in another key order", &r, &r2);
     size("int", &a); size("null", &n); size("3 bytes of text", &odd); size("empty text", &empty); size("list", &l); size("record", &r);
     AEDescList e; AECreateList(NULL, 0, false, &e); size("empty list", &e); AERecord er; AECreateList(NULL, 0, true, &er); size("empty record", &er); cmp("empty list and empty record", &e, &er);
-    AppleEvent ev; ProcessSerialNumber psn = {0, kCurrentProcess}; AEAddressDesc to; AECreateDesc(typeProcessSerialNumber, &psn, sizeof psn, &to);
+    AppleEvent ev; ProcessSerialNumber psn = {0, 2}; AEAddressDesc to; AECreateDesc(typeProcessSerialNumber, &psn, sizeof psn, &to);
     AECreateAppleEvent('aevt', 'odoc', &to, kAutoGenerateReturnID, kAnyTransactionID, &ev); AEPutParamDesc(&ev, keyDirectObject, &l); size("event", &ev); cmp("event with itself", &ev, &ev);
     puts("NULL arguments:"); printf("size NULL: %ld\n", (long)AESizeOfFlattenedDesc(NULL)); puts("END"); return 0; }
