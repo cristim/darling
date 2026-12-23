@@ -98,6 +98,69 @@ static void test_bc1_exact(void)
 	check_texel(3, 0, RATIO(38, 93), RATIO(68, 189), RATIO(47, 93), 1.0f);
 }
 
+/* ---- the choice of mode ---- */
+
+/* RGB565 end points (r, g, b) over (31, 63, 31); the interpolations of the four colour mode are
+ * over (93, 189, 93) and the mean of the three colour mode over (62, 126, 62). */
+#define END(r, g, b) {RATIO(r, 31), RATIO(g, 63), RATIO(b, 31)}
+#define THIRD(r, g, b) {RATIO(r, 93), RATIO(g, 189), RATIO(b, 93)}
+#define HALF(r, g, b) {RATIO(r, 62), RATIO(g, 126), RATIO(b, 62)}
+#define BLACK {0.0f, 0.0f, 0.0f}
+
+/* Pairs that share a high byte, differ by 1 in both orders, and are equal. BC1 has three colours
+ * unless colour0 > colour1 and its code 3 is then transparent; BC3 always has four. Texel x has
+ * code x. 0x1234 = (2, 17, 20), 0x1235 = (2, 17, 21), 0x12F0 = (2, 23, 16), 0x1210 = (2, 16, 16),
+ * 0x1300 = (2, 24, 0), 0x12FF = (2, 23, 31). */
+static void test_mode_choice(void)
+{
+	static const struct {
+		uint16_t c0, c1;
+		float bc1[4][3], bc3[4][3];
+		float bc1_alpha3; /* BC1 alpha of code 3, 0 in the three colour mode */
+	} c[] = {
+		{0x1235, 0x1234,
+		    {END(2, 17, 21), END(2, 17, 20), THIRD(6, 51, 62), THIRD(6, 51, 61)},
+		    {END(2, 17, 21), END(2, 17, 20), THIRD(6, 51, 62), THIRD(6, 51, 61)}, 1.0f},
+		{0x1234, 0x1235,
+		    {END(2, 17, 20), END(2, 17, 21), HALF(4, 34, 41), BLACK},
+		    {END(2, 17, 20), END(2, 17, 21), THIRD(6, 51, 61), THIRD(6, 51, 62)}, 0.0f},
+		{0x12F0, 0x1210,
+		    {END(2, 23, 16), END(2, 16, 16), THIRD(6, 62, 48), THIRD(6, 55, 48)},
+		    {END(2, 23, 16), END(2, 16, 16), THIRD(6, 62, 48), THIRD(6, 55, 48)}, 1.0f},
+		{0x1210, 0x12F0,
+		    {END(2, 16, 16), END(2, 23, 16), HALF(4, 39, 32), BLACK},
+		    {END(2, 16, 16), END(2, 23, 16), THIRD(6, 55, 48), THIRD(6, 62, 48)}, 0.0f},
+		{0x1300, 0x12FF,
+		    {END(2, 24, 0), END(2, 23, 31), THIRD(6, 71, 31), THIRD(6, 70, 62)},
+		    {END(2, 24, 0), END(2, 23, 31), THIRD(6, 71, 31), THIRD(6, 70, 62)}, 1.0f},
+		{0x12FF, 0x1300,
+		    {END(2, 23, 31), END(2, 24, 0), HALF(4, 47, 31), BLACK},
+		    {END(2, 23, 31), END(2, 24, 0), THIRD(6, 70, 62), THIRD(6, 71, 31)}, 0.0f},
+		{0x1234, 0x1234,
+		    {END(2, 17, 20), END(2, 17, 20), END(2, 17, 20), BLACK},
+		    {END(2, 17, 20), END(2, 17, 20), END(2, 17, 20), END(2, 17, 20)}, 0.0f},
+	};
+	for (size_t n = 0; n < sizeof c / sizeof c[0]; n++) {
+		uint8_t b[16] = {0xFF, 0xFF}; /* BC3 alpha 1.0: codes 0 */
+		uint8_t *colour = b + 8;
+		colour[0] = (uint8_t)c[n].c0;
+		colour[1] = (uint8_t)(c[n].c0 >> 8);
+		colour[2] = (uint8_t)c[n].c1;
+		colour[3] = (uint8_t)(c[n].c1 >> 8);
+		memset(colour + 4, 0xE4, 4);
+		RUN(ate_decode_bc1_block, colour);
+		for (int i = 0; i < 16; i++) {
+			const float *k = c[n].bc1[i % 4];
+			check_texel(i % 4, i / 4, k[0], k[1], k[2], i % 4 == 3 ? c[n].bc1_alpha3 : 1.0f);
+		}
+		RUN(ate_decode_bc3_block, b);
+		for (int i = 0; i < 16; i++) {
+			const float *k = c[n].bc3[i % 4];
+			check_texel(i % 4, i / 4, k[0], k[1], k[2], 1.0f);
+		}
+	}
+}
+
 /* ---- BC3, BC4, BC5 ---- */
 
 /* An 8 byte alpha or red block: end points, then 16 three bit codes, texel 0 lowest. */
@@ -471,6 +534,7 @@ int main(void)
 	test_bc1_four_colours();
 	test_bc1_punch_through();
 	test_bc1_exact();
+	test_mode_choice();
 	test_bc3();
 	test_bc4();
 	test_bc5();
