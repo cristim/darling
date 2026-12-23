@@ -77,6 +77,11 @@ static inline int blas_valid_trans(enum CBLAS_TRANSPOSE trans)
 	return trans == CblasNoTrans || trans == CblasTrans || trans == CblasConjTrans;
 }
 
+static inline int blas_valid_side(enum CBLAS_SIDE side)
+{
+	return side == CblasLeft || side == CblasRight;
+}
+
 static inline int blas_valid_uplo(enum CBLAS_UPLO uplo)
 {
 	return uplo == CblasUpper || uplo == CblasLower;
@@ -112,162 +117,6 @@ static inline ptrdiff_t blas_vec_start(int len, int inc)
 	if (inc > 0)
 		return 0;
 	return (ptrdiff_t)(len - 1) * (-(ptrdiff_t)inc);
-}
-
-static inline float blas_mat_get(enum CBLAS_ORDER order, const float* mat,
-                                 int ld, int row, int col)
-{
-	if (order == CblasColMajor)
-		return mat[(ptrdiff_t)row + (ptrdiff_t)col * ld];
-	return mat[(ptrdiff_t)row * ld + (ptrdiff_t)col];
-}
-
-static inline float* blas_mat_ptr(enum CBLAS_ORDER order, float* mat,
-                                  int ld, int row, int col)
-{
-	if (order == CblasColMajor)
-		return &mat[(ptrdiff_t)row + (ptrdiff_t)col * ld];
-	return &mat[(ptrdiff_t)row * ld + (ptrdiff_t)col];
-}
-
-static inline void blas_scale_elem(float* dst, float beta)
-{
-	if (beta == 0.0f)
-		*dst = 0.0f;
-	else
-		*dst = (float)((double)beta * (double)(*dst));
-}
-
-static inline void blas_axpy_elem(float* dst, float alpha, double sum, float beta)
-{
-	double scaled = (double)alpha * sum;
-	if (beta == 0.0f)
-		*dst = (float)scaled;
-	else if (beta == 1.0f)
-		*dst = (float)(scaled + (double)(*dst));
-	else
-		*dst = (float)(scaled + (double)beta * (double)(*dst));
-}
-
-static void ssyrk_core(enum CBLAS_ORDER Order, enum CBLAS_UPLO Uplo,
-                       enum CBLAS_TRANSPOSE Trans, int N, int K,
-                       float alpha, const float* A, int lda,
-                       float beta, float* C, int ldc)
-{
-	int nrowA;
-	int expected_lda;
-	int expected_ldc;
-
-	if (!blas_valid_order(Order))
-	{
-		blas_report_param_error("cblas_ssyrk", "Order", (int)Order);
-		return;
-	}
-	if (!blas_valid_uplo(Uplo))
-	{
-		blas_report_param_error("cblas_ssyrk", "Uplo", (int)Uplo);
-		return;
-	}
-	if (!blas_valid_trans(Trans))
-	{
-		blas_report_param_error("cblas_ssyrk", "Trans", (int)Trans);
-		return;
-	}
-	if (N < 0)
-	{
-		blas_report_param_error("cblas_ssyrk", "N", N);
-		return;
-	}
-	if (K < 0)
-	{
-		blas_report_param_error("cblas_ssyrk", "K", K);
-		return;
-	}
-	if (Order == CblasColMajor)
-		nrowA = (Trans == CblasNoTrans) ? N : K;
-	else
-		nrowA = (Trans == CblasNoTrans) ? K : N;
-	expected_lda = blas_max1(nrowA);
-	if (lda < expected_lda)
-	{
-		blas_report_param_error("cblas_ssyrk", "lda", lda);
-		return;
-	}
-	expected_ldc = blas_max1(N);
-	if (ldc < expected_ldc)
-	{
-		blas_report_param_error("cblas_ssyrk", "ldc", ldc);
-		return;
-	}
-
-	if (N == 0 || ((alpha == 0.0f || K == 0) && beta == 1.0f))
-		return;
-
-	if (C == NULL)
-	{
-		blas_report_null_error("cblas_ssyrk", "C");
-		return;
-	}
-
-	if (alpha == 0.0f || K == 0)
-	{
-		for (int i = 0; i < N; i++)
-		{
-			int j_begin = (Uplo == CblasUpper) ? i : 0;
-			int j_end = (Uplo == CblasUpper) ? N : (i + 1);
-			for (int j = j_begin; j < j_end; j++)
-				blas_scale_elem(blas_mat_ptr(Order, C, ldc, i, j), beta);
-		}
-		return;
-	}
-
-	if (A == NULL)
-	{
-		blas_report_null_error("cblas_ssyrk", "A");
-		return;
-	}
-
-	for (int i = 0; i < N; i++)
-	{
-		int j_begin = (Uplo == CblasUpper) ? i : 0;
-		int j_end = (Uplo == CblasUpper) ? N : (i + 1);
-		for (int j = j_begin; j < j_end; j++)
-		{
-			double sum = 0.0;
-			for (int p = 0; p < K; p++)
-			{
-				float a_ip = (Trans == CblasNoTrans)
-					? blas_mat_get(Order, A, lda, i, p)
-					: blas_mat_get(Order, A, lda, p, i);
-				float a_jp = (Trans == CblasNoTrans)
-					? blas_mat_get(Order, A, lda, j, p)
-					: blas_mat_get(Order, A, lda, p, j);
-				sum += (double)a_ip * (double)a_jp;
-			}
-			blas_axpy_elem(blas_mat_ptr(Order, C, ldc, i, j), alpha, sum, beta);
-		}
-	}
-}
-
-void cblas_ssyrk(const enum CBLAS_ORDER Order, const enum CBLAS_UPLO Uplo,
-                 const enum CBLAS_TRANSPOSE Trans, const int N, const int K,
-                 const float alpha, const float* A, const int lda, const float beta,
-                 float* C, const int ldc)
-{
-	ssyrk_core(Order, Uplo, Trans, N, K, alpha, A, lda, beta, C, ldc);
-}
-
-void cblas_ssyrk_newlapack(const enum CBLAS_ORDER Order, const enum CBLAS_UPLO Uplo,
-                           const enum CBLAS_TRANSPOSE Trans, const int N, const int K,
-                           const float alpha, const float* A, const int lda, const float beta,
-                           float* C, const int ldc) BLAS_NEWLAPACK_ASM(cblas_ssyrk);
-
-void cblas_ssyrk_newlapack(const enum CBLAS_ORDER Order, const enum CBLAS_UPLO Uplo,
-                           const enum CBLAS_TRANSPOSE Trans, const int N, const int K,
-                           const float alpha, const float* A, const int lda, const float beta,
-                           float* C, const int ldc)
-{
-	ssyrk_core(Order, Uplo, Trans, N, K, alpha, A, lda, beta, C, ldc);
 }
 
 #define BLAS_REAL float

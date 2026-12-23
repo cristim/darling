@@ -114,3 +114,115 @@ BLAS_ALIAS(void, BLAS_CBLAS(ger), BLAS_CBLAS(ger),
             const BLAS_REAL* X, const int incX, const BLAS_REAL* Y, const int incY,
             BLAS_REAL* A, const int lda),
            (Order, M, N, alpha, X, incX, Y, incY, A, lda))
+
+/* C = alpha op(A) op(A)' + beta C, on one triangle of C. */
+void BLAS_CBLAS(syrk)(const enum CBLAS_ORDER Order, const enum CBLAS_UPLO Uplo,
+                      const enum CBLAS_TRANSPOSE Trans, const int N, const int K,
+                      const BLAS_REAL alpha, const BLAS_REAL* A, const int lda,
+                      const BLAS_REAL beta, BLAS_REAL* C, const int ldc)
+{
+	const char* fn = BLAS_STR(BLAS_CBLAS(syrk));
+	ptrdiff_t rs, cs, crs, ccs;
+
+	BLAS_CHECK(fn, blas_valid_order(Order), Order);
+	BLAS_CHECK(fn, blas_valid_uplo(Uplo), Uplo);
+	BLAS_CHECK(fn, blas_valid_trans(Trans), Trans);
+	BLAS_CHECK(fn, N >= 0, N);
+	BLAS_CHECK(fn, K >= 0, K);
+	BLAS_CHECK(fn, lda >= blas_max1(blas_unit_rows(Order, Trans) ? N : K), lda);
+	BLAS_CHECK(fn, ldc >= blas_max1(N), ldc);
+
+	if (N == 0 || ((alpha == 0 || K == 0) && beta == 1))
+		return;
+	if (C == NULL || (alpha != 0 && K != 0 && A == NULL))
+	{
+		blas_report_null_error(fn, "A or C");
+		return;
+	}
+
+	blas_strides(Order, Trans, lda, &rs, &cs);
+	blas_strides(Order, CblasNoTrans, ldc, &crs, &ccs);
+	for (int i = 0; i < N; i++)
+	{
+		const int end = Uplo == CblasUpper ? N : i + 1;
+		for (int j = Uplo == CblasUpper ? i : 0; j < end; j++)
+		{
+			double sum = 0;
+			if (alpha != 0)
+			{
+				for (int p = 0; p < K; p++)
+					sum += (double)A[i * rs + p * cs] * (double)A[j * rs + p * cs];
+				sum *= alpha;
+			}
+			BLAS_JOIN(blas_update_, BLAS_P)(&C[i * crs + j * ccs], sum, beta);
+		}
+	}
+}
+
+BLAS_ALIAS(void, BLAS_CBLAS(syrk), BLAS_CBLAS(syrk),
+           (const enum CBLAS_ORDER Order, const enum CBLAS_UPLO Uplo,
+            const enum CBLAS_TRANSPOSE Trans, const int N, const int K, const BLAS_REAL alpha,
+            const BLAS_REAL* A, const int lda, const BLAS_REAL beta, BLAS_REAL* C,
+            const int ldc),
+           (Order, Uplo, Trans, N, K, alpha, A, lda, beta, C, ldc))
+
+/* C = alpha A B + beta C (left) or alpha B A + beta C (right), A symmetric with
+ * only the Uplo triangle stored. */
+void BLAS_CBLAS(symm)(const enum CBLAS_ORDER Order, const enum CBLAS_SIDE Side,
+                      const enum CBLAS_UPLO Uplo, const int M, const int N,
+                      const BLAS_REAL alpha, const BLAS_REAL* A, const int lda,
+                      const BLAS_REAL* B, const int ldb, const BLAS_REAL beta,
+                      BLAS_REAL* C, const int ldc)
+{
+	const char* fn = BLAS_STR(BLAS_CBLAS(symm));
+	const int left = Side == CblasLeft;
+	const int order_of_A = left ? M : N;
+	ptrdiff_t ars, acs, brs, bcs, crs, ccs;
+
+	BLAS_CHECK(fn, blas_valid_order(Order), Order);
+	BLAS_CHECK(fn, blas_valid_side(Side), Side);
+	BLAS_CHECK(fn, blas_valid_uplo(Uplo), Uplo);
+	BLAS_CHECK(fn, M >= 0, M);
+	BLAS_CHECK(fn, N >= 0, N);
+	BLAS_CHECK(fn, lda >= blas_max1(order_of_A), lda);
+	BLAS_CHECK(fn, ldb >= blas_max1(Order == CblasColMajor ? M : N), ldb);
+	BLAS_CHECK(fn, ldc >= blas_max1(Order == CblasColMajor ? M : N), ldc);
+
+	if (M == 0 || N == 0 || (alpha == 0 && beta == 1))
+		return;
+	if (C == NULL || (alpha != 0 && (A == NULL || B == NULL)))
+	{
+		blas_report_null_error(fn, "A, B or C");
+		return;
+	}
+
+	blas_strides(Order, CblasNoTrans, lda, &ars, &acs);
+	blas_strides(Order, CblasNoTrans, ldb, &brs, &bcs);
+	blas_strides(Order, CblasNoTrans, ldc, &crs, &ccs);
+	for (int i = 0; i < M; i++)
+	{
+		for (int j = 0; j < N; j++)
+		{
+			double sum = 0;
+			if (alpha != 0)
+			{
+				for (int k = 0; k < order_of_A; k++)
+				{
+					const int r = left ? i : k, c = left ? k : j;
+					const int stored = Uplo == CblasUpper ? r <= c : r >= c;
+					const double a = A[(stored ? r : c) * ars + (stored ? c : r) * acs];
+					sum += a * (double)B[left ? k * brs + j * bcs : i * brs + k * bcs];
+				}
+				sum *= alpha;
+			}
+			BLAS_JOIN(blas_update_, BLAS_P)(&C[i * crs + j * ccs], sum, beta);
+		}
+	}
+}
+
+BLAS_ALIAS(void, BLAS_CBLAS(symm), BLAS_CBLAS(symm),
+           (const enum CBLAS_ORDER Order, const enum CBLAS_SIDE Side,
+            const enum CBLAS_UPLO Uplo, const int M, const int N, const BLAS_REAL alpha,
+            const BLAS_REAL* A, const int lda, const BLAS_REAL* B, const int ldb,
+            const BLAS_REAL beta, BLAS_REAL* C, const int ldc),
+           (Order, Side, Uplo, M, N, alpha, A, lda, B, ldb, beta, C, ldc))

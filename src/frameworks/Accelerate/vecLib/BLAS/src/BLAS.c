@@ -2195,12 +2195,6 @@ void* cblas_dspr2(void)
     return NULL;
 }
 
-void* cblas_dsymm(void)
-{
-    if (verbose) puts("STUB: cblas_dsymm called");
-    return NULL;
-}
-
 void* cblas_dsymv(void)
 {
     if (verbose) puts("STUB: cblas_dsymv called");
@@ -2222,12 +2216,6 @@ void* cblas_dsyr2(void)
 void* cblas_dsyr2k(void)
 {
     if (verbose) puts("STUB: cblas_dsyr2k called");
-    return NULL;
-}
-
-void* cblas_dsyrk(void)
-{
-    if (verbose) puts("STUB: cblas_dsyrk called");
     return NULL;
 }
 
@@ -2360,12 +2348,6 @@ void* cblas_sspr(void)
 void* cblas_sspr2(void)
 {
     if (verbose) puts("STUB: cblas_sspr2 called");
-    return NULL;
-}
-
-void* cblas_ssymm(void)
-{
-    if (verbose) puts("STUB: cblas_ssymm called");
     return NULL;
 }
 
