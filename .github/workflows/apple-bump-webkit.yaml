@@ -1,10 +1,12 @@
 name: Apple bump WebKit
 # darlinghq/darling#4690 merged with the current master: WebKit and everything it needs, three architectures, Release.
+# Then guest tests on the newest nightly, with master's WebKit (before) and with this one (after).
 on:
   push:
     branches: ['ci-proof/apple-bump-webkit']
 permissions:
   contents: read
+  actions: read
 jobs:
   webkit:
     runs-on: ubuntu-latest
@@ -35,7 +37,7 @@ jobs:
     - name: Configure
       run: |
         mkdir ../b && cd ../b
-        cmake -G Ninja "$GITHUB_WORKSPACE" -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DDEBIAN_PACKAGING=ON \
+        cmake -G Ninja "$GITHUB_WORKSPACE" -DCMAKE_INSTALL_PREFIX=/opt/darling -DCMAKE_INSTALL_MESSAGE=NEVER -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DDEBIAN_PACKAGING=ON \
           -DCOMPONENTS=stock,jsc,webkit,gui_stubs,cli_extra,cli_dev_gui_stubs -DCMAKE_BUILD_TYPE=Release -DDARLING_SWIFT_WMO=ON \
           "-DDARLING_ARCHS=i386;x86_64;arm64"
         ninja -n src/external/WebKit/darling/all | tail -1
@@ -49,6 +51,16 @@ jobs:
         echo "ninja exit $rc (124: out of time)" | tee -a ../build.log
         tail -3 ../build.log; ccache --show-stats
         exit $rc
+    - name: Package
+      run: |
+        DESTDIR="$PWD/../stage" cmake --install ../b/src/external/WebKit/darling
+        cd ../stage; find . -mindepth 1 -maxdepth 2; du -sh .
+        tar --owner=0 --group=0 -cJf "$GITHUB_WORKSPACE/overlay.tar.xz" opt
+    - uses: actions/upload-artifact@v4.1.0
+      with:
+        name: webkit-overlay
+        path: overlay.tar.xz
+        retention-days: 14
     - uses: actions/cache/save@v4
       if: always()
       with:
@@ -67,3 +79,101 @@ jobs:
       with:
         name: build-log
         path: build.log.xz
+
+  tests:
+    needs: webkit
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        path: mine
+        persist-credentials: false
+    - uses: actions/checkout@v4
+      with:
+        repository: cristim/darling-shared_github_actions
+        ref: 8a4ae4d8fb38ed482fe294373cca0972dbed2c5c
+        path: g
+        persist-credentials: false
+    - uses: actions/checkout@v4
+      with:
+        repository: darlinghq/darling-skills
+        ref: 78df3bc361e4d7d8f852fa197450295ac86090e6
+        path: skills
+        persist-credentials: false
+    - run: |
+        echo DISPLAY=1 > request
+        cp mine/tests/apple-bump/webkit/tests.txt tests
+        bash g/prepare.sh request request tests out
+        bash g/prepare.sh nightly out
+        bash g/prepare.sh source out darling
+        mkdir -p darling/tests/apple-bump && cp -R mine/tests/apple-bump/webkit darling/tests/apple-bump/
+        cp mine/tests/src/*webkit*.m darling/tests/src/
+        git -C darling/src/external/icu lfs pull
+        git -C darling/src/external/swift lfs pull
+    - run: bash g/build.sh out darling tests skills
+    - uses: actions/download-artifact@v4
+      with:
+        name: webkit-overlay
+        path: new
+    - name: Add the two builds of WebKit
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        xz -dc new/overlay.tar.xz > out/overlay.tar
+        echo "after: WebKit of darlinghq/darling#4690" >> out/shas
+        id=$(gh api 'repos/darlinghq/darling/actions/artifacts?name=webkit-debs&per_page=50' \
+          --jq '[.artifacts[] | select(.expired | not) | select(.workflow_run.head_branch == "master")][0] | "\(.id) \(.workflow_run.head_sha)"')
+        echo "before: WebKit of master, artifact $id" | tee -a out/shas
+        gh api "repos/darlinghq/darling/actions/artifacts/${id% *}/zip" > old.zip
+        mkdir old && cd old && unzip -q ../old.zip && dpkg-deb -x darling-webkit_*.deb x
+        mkdir -p y/opt && mv x/usr y/opt/darling && rm -rf y/opt/darling/share
+        tar -C y --owner=0 --group=0 -cf ../out/base.tar opt
+    - uses: actions/upload-artifact@v4
+      with:
+        name: build
+        path: out/
+        retention-days: 14
+
+  guest:
+    needs: tests
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - { cpu: x86_64, os: ubuntu-24.04 }
+        - { cpu: arm64, os: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.os }}
+    container:
+      image: ubuntu:26.04
+      options: --privileged
+      volumes: [ "/mnt/prefix:/prefix" ]
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        repository: cristim/darling-shared_github_actions
+        ref: 8a4ae4d8fb38ed482fe294373cca0972dbed2c5c
+        path: g
+        persist-credentials: false
+    - uses: actions/checkout@v4
+      with:
+        path: mine
+        persist-credentials: false
+    - uses: actions/download-artifact@v4
+      with:
+        name: build
+        path: build
+    - run: bash g/run.sh setup build
+    - run: tar -xf build/base.tar -C / --keep-directory-symlink --no-overwrite-dir
+    - run: bash g/run.sh all build mine/tests/apple-bump/webkit/tests.txt logs
+      timeout-minutes: 75
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: logs-${{ matrix.cpu }}
+        path: logs/
+        retention-days: 14
