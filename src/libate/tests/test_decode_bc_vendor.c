@@ -1,8 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* BC1, BC3, BC4, BC5 and BC7 blocks built by hand from the Khronos Data Format Specification 1.4
- * (sections 18, 19 and 20.1); no expected value comes from the decoder under test. CTest links
- * with --wrap so that the one-time set-up of rgbcx can be counted. */
-#include <pthread.h>
+ * (sections 18, 19 and 20.1); no expected value comes from the decoder under test. */
 #include <stdint.h>
 #include <string.h>
 
@@ -14,20 +12,6 @@
 #define U8(v) RATIO(v, 255)
 #define STRIDE 20 /* floats per row: wider than 4 texels, so a stride mix-up shows */
 #define SENTINEL (-7.0f)
-
-/* rgbcx::init(rgbcx::bc1_approx_mode), intercepted by the linker */
-#define RGBCX_INIT _ZN5rgbcx4initENS_15bc1_approx_modeE
-#define CAT2(a, b) a##b
-#define CAT(a, b) CAT2(a, b)
-void CAT(__real_, RGBCX_INIT)(int mode);
-void CAT(__wrap_, RGBCX_INIT)(int mode);
-static int init_calls;
-
-void CAT(__wrap_, RGBCX_INIT)(int mode)
-{
-	__atomic_add_fetch(&init_calls, 1, __ATOMIC_SEQ_CST);
-	CAT(__real_, RGBCX_INIT)(mode);
-}
 
 /* one row more than a block, to see writes past it */
 static float img[5 * STRIDE];
@@ -61,43 +45,6 @@ static void check_u8(int x, int y, int r, int g, int b, int a)
 
 #define RUN(fn, blk) do { clear(); fn(blk, img, STRIDE); check_padding(); } while (0)
 
-/* ---- first use ---- */
-
-#define THREADS 8
-
-/* BC1 block: colour0 red (0xF800), colour1 blue (0x001F), codes 0 1 2 3 in every row */
-static const uint8_t first_blk[8] = {0x00, 0xF8, 0x1F, 0x00, 0xE4, 0xE4, 0xE4, 0xE4};
-static pthread_barrier_t barrier;
-
-static void *first_use(void *arg)
-{
-	float *out = arg;
-	pthread_barrier_wait(&barrier);
-	ate_decode_bc1_block(first_blk, out, 16);
-	return NULL;
-}
-
-static void test_first_use(void)
-{
-	static float out[THREADS][64];
-	pthread_t t[THREADS];
-	CHECK_EQ(init_calls, 0);
-	CHECK(pthread_barrier_init(&barrier, NULL, THREADS) == 0);
-	for (int i = 0; i < THREADS; i++)
-		CHECK(pthread_create(&t[i], NULL, first_use, out[i]) == 0);
-	for (int i = 0; i < THREADS; i++)
-		CHECK(pthread_join(t[i], NULL) == 0);
-	pthread_barrier_destroy(&barrier);
-	CHECK_EQ(init_calls, 1);
-	/* code 2 = (2 c0 + c1) / 3 = (170, 0, 85); code 3 = (85, 0, 170) */
-	static const int r[4] = {255, 0, 170, 85};
-	for (int i = 0; i < THREADS; i++)
-		for (int k = 0; k < 16; k++) {
-			CHECK(out[i][4 * k] == U8(r[k % 4]));
-			CHECK(out[i][4 * k + 2] == U8(255 - r[k % 4]));
-		}
-}
-
 /* ---- BC1 ---- */
 
 /* Colour 0 = (31, 0, 0) = 0xF800 > colour 1 = (0, 0, 31) = 0x001F. Code bytes per row: 0xE4
@@ -106,15 +53,17 @@ static void test_bc1_four_colours(void)
 {
 	const uint8_t b[8] = {0x00, 0xF8, 0x1F, 0x00, 0xE4, 0x1B, 0x55, 0xAA};
 	static const int code[4][4] = {{0, 1, 2, 3}, {3, 2, 1, 0}, {1, 1, 1, 1}, {2, 2, 2, 2}};
-	static const int red[4] = {255, 0, 170, 85};
+	/* (31, 0, 0), (0, 0, 31), (62, 0, 31) / 93 and (31, 0, 62) / 93 */
+	static const float red[4] = {1.0f, 0.0f, RATIO(62, 93), RATIO(31, 93)};
+	static const float blue[4] = {0.0f, 1.0f, RATIO(31, 93), RATIO(62, 93)};
 	RUN(ate_decode_bc1_block, b);
 	for (int y = 0; y < 4; y++)
 		for (int x = 0; x < 4; x++)
-			check_u8(x, y, red[code[y][x]], 0, 255 - red[code[y][x]], 255);
+			check_texel(x, y, red[code[y][x]], 0.0f, blue[code[y][x]], 1.0f);
 }
 
 /* Colour 0 = (0, 0, 31) = 0x001F < colour 1 = (31, 63, 0) = 0xFFE0: three colours, code 2 the
- * mean (127.5, rounded down, GUESS G26) and code 3 transparent black. */
+ * mean (31 / 62, 63 / 126, 31 / 62) and code 3 transparent black. */
 static void test_bc1_punch_through(void)
 {
 	const uint8_t b[8] = {0x1F, 0x00, 0xE0, 0xFF, 0xE4, 0xE4, 0xE4, 0xE4};
@@ -122,7 +71,7 @@ static void test_bc1_punch_through(void)
 	for (int y = 0; y < 4; y++) {
 		check_u8(0, y, 0, 0, 255, 255);
 		check_u8(1, y, 255, 255, 0, 255);
-		check_u8(2, y, 127, 127, 127, 255);
+		check_texel(2, y, RATIO(31, 62), RATIO(63, 126), RATIO(31, 62), 1.0f);
 		check_u8(3, y, 0, 0, 0, 0);
 	}
 	/* equal colours are the three colour mode too */
@@ -133,22 +82,20 @@ static void test_bc1_punch_through(void)
 }
 
 /* The specification's figure 46: colour 0 = (29, 60, 1) = 0xEF81, colour 1 = (20, 2, 30) =
- * 0xA05E. Bit replication gives (239, 243, 8) and (165, 8, 247). Code 2 = (2 c0 + c1) / 3 =
- * (214.33, 164.67, 87.67), code 3 = (189.67, 86.33, 167.33), each rounded down (GUESS G26).
- * Colour 0 = (30, 50, 3) = 0xF643 and colour 1 = (4, 9, 22) = 0x2136 give (247, 203, 24) and
- * (33, 36, 181); code 2 = (175.67, 147.33, 76.33), code 3 = (104.33, 91.67, 128.67). */
-static void test_bc1_rounding(void)
+ * 0xA05E. Code 2 = (2 c0 + c1) / 3 and code 3 = (c0 + 2 c1) / 3, over 93, 189 and 93. Then the
+ * same with colour 0 = (30, 50, 3) = 0xF643 and colour 1 = (4, 9, 22) = 0x2136. */
+static void test_bc1_exact(void)
 {
 	const uint8_t b[8] = {0x81, 0xEF, 0x5E, 0xA0, 0xE4, 0xE4, 0xE4, 0xE4};
 	RUN(ate_decode_bc1_block, b);
-	check_u8(0, 0, 239, 243, 8, 255);
-	check_u8(1, 0, 165, 8, 247, 255);
-	check_u8(2, 0, 214, 164, 87, 255);
-	check_u8(3, 0, 189, 86, 167, 255);
+	check_texel(0, 0, RATIO(29, 31), RATIO(60, 63), RATIO(1, 31), 1.0f);
+	check_texel(1, 0, RATIO(20, 31), RATIO(2, 63), RATIO(30, 31), 1.0f);
+	check_texel(2, 0, RATIO(78, 93), RATIO(122, 189), RATIO(32, 93), 1.0f);
+	check_texel(3, 0, RATIO(69, 93), RATIO(64, 189), RATIO(61, 93), 1.0f);
 	const uint8_t c[8] = {0x43, 0xF6, 0x36, 0x21, 0xE4, 0xE4, 0xE4, 0xE4};
 	RUN(ate_decode_bc1_block, c);
-	check_u8(2, 0, 175, 147, 76, 255);
-	check_u8(3, 0, 104, 91, 128, 255);
+	check_texel(2, 0, RATIO(64, 93), RATIO(109, 189), RATIO(28, 93), 1.0f);
+	check_texel(3, 0, RATIO(38, 93), RATIO(68, 189), RATIO(47, 93), 1.0f);
 }
 
 /* ---- BC3, BC4, BC5 ---- */
@@ -249,15 +196,16 @@ static void test_texel_formats(void)
 	CHECK_EQ(u16[3], 65535);
 	CHECK_EQ(half[3], 0x3C00);
 
-	/* a unorm8 value widens to v * 257 */
+	/* BC1 is not cut to 8 bits either: 29 / 31 is 238.55 of 255 and 61306.94 of 65535, 60 / 63
+	 * is 242.86 of 255 and 62414.29 of 65535 */
 	const uint8_t c[8] = {0x81, 0xEF, 0x5E, 0xA0, 0, 0, 0, 0};
 	RUN(ate_decode_bc1_block, c);
 	ate_texel_pack(at_texel_format_rgba8_unorm, img, 1, u8);
 	ate_texel_pack(at_texel_format_rgba16_unorm, img, 1, u16);
 	CHECK_EQ(u8[0], 239);
 	CHECK_EQ(u8[1], 243);
-	CHECK_EQ(u16[0], 239 * 257);
-	CHECK_EQ(u16[1], 243 * 257);
+	CHECK_EQ(u16[0], 61307);
+	CHECK_EQ(u16[1], 62414);
 }
 
 /* ---- BC7 ---- */
@@ -520,10 +468,9 @@ static void test_bc7_reserved(void)
 
 int main(void)
 {
-	test_first_use(); /* must run first */
 	test_bc1_four_colours();
 	test_bc1_punch_through();
-	test_bc1_rounding();
+	test_bc1_exact();
 	test_bc3();
 	test_bc4();
 	test_bc5();
@@ -532,6 +479,5 @@ int main(void)
 	test_bc7_two_index_sets();
 	test_bc7_mode6();
 	test_bc7_reserved();
-	CHECK_EQ(init_calls, 1);
 	CHECK_DONE();
 }

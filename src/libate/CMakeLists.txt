@@ -7,7 +7,7 @@ set(DYLIB_INSTALL_NAME "/usr/lib/libate.dylib")
 set(DYLIB_COMPAT_VERSION "1.0.0")
 set(DYLIB_CURRENT_VERSION "3.0.9")
 
-# bc7enc_rdo (MIT or public domain), a submodule; only its decoders are built.
+# bc7enc_rdo (MIT or public domain), a submodule; only its BC7 decoder is built.
 set(LIBATE_BC7ENC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../external/darling-bc7enc_rdo)
 
 add_darling_library(ate SHARED
@@ -22,7 +22,6 @@ add_darling_library(ate SHARED
 	src/core/formats.c
 	src/core/texel.c
 	${LIBATE_BC7ENC_DIR}/bc7decomp.cpp
-	${LIBATE_BC7ENC_DIR}/rgbcx.cpp
 )
 target_include_directories(ate PRIVATE include src ${LIBATE_BC7ENC_DIR})
 make_fat(ate)
