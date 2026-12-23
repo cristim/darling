@@ -41,6 +41,9 @@ printf 'if (a) { b; } C:\\dir\n' > code.txt
 run -convert rtf code.txt
 run -convert txt -output code2.txt code.rtf
 check "braces, backslash and semicolon" "$(cat code.txt)" "$(cat code2.txt)"
+sed "s/Helvetica/No Such Font/" c.rtf > font.rtf
+out=$(env -u DISPLAY -u WAYLAND_DISPLAY textutil -convert txt -stdout font.rtf 2> /dev/null; echo "code $?")
+check "a missing font, without a display" "Plain bold end Next code 0" "$(echo ${out/code/ code})"
 run -convert rtfd c.rtf
 check "rtf to rtfd" "TXT.rtf" "$(ls c.rtfd)"
 run -convert txt -output fromd.txt c.rtfd

@@ -21,6 +21,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 // Output names, errors and exit codes follow the ones observed on macOS 26.7.3. Options that Darling's tool does not
 // have (such as -title) are an error here.
 #import <AppKit/AppKit.h>
+#import <CoreGraphics/CoreGraphicsPrivate.h>
 #include <stdio.h>
 
 typedef struct {
@@ -262,6 +263,9 @@ static void setCommand(enum Command *command, enum Command new) {
 
 int main(void) {
     @autoreleasepool {
+        // The RTF reader looks for a display to replace a missing font, and raises an exception without one.
+        CGSSetDenyWindowServerConnections(true);
+
         NSArray *arguments = [[NSProcessInfo processInfo] arguments];
         NSArray *withValue = [NSArray arrayWithObjects: @"-convert", @"-cat", @"-format", @"-inputencoding", @"-encoding",
             @"-output", @"-extension", @"-font", @"-fontsize", nil];
