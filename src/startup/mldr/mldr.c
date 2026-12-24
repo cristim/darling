@@ -410,8 +410,6 @@ int main(int argc, char** argv, char** envp)
 		exit(1);
 	}
 
-	__mldr_main_stack_top = (void*)mldr_load_results.stack_top;
-
 	start_thread(&mldr_load_results);
 
 	__builtin_unreachable();
@@ -1118,6 +1116,9 @@ static void setup_space(struct load_results* lr, bool is_64_bit) {
 #if DARLING_EMU_GUEST32
 	}
 #endif
+
+	// the end of the mapping, not the stack pointer the program starts with (setup_stack() moves lr->stack_top there)
+	__mldr_main_stack_top = (void*)lr->stack_top;
 
 	unset_special_env();
 
