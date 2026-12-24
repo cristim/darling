@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 
 #include <stddef.h>
+#include <darling-stubs.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
 void *stub_p0000 __asm__("_$s16PreviewsServices20MinimalRegistryEntryP14makeExecutable0G0QzyYaKFTjTu") = NULL;
@@ -20,7 +21,6 @@ unsigned char stub_z0005[64] __asm__("_$s16PreviewsServices0A17ServiceConnection
 unsigned char stub_z0006[64] __asm__("_$s16PreviewsServices0A17ServiceConnectionC0C0O7previewyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0007[64] __asm__("_$s16PreviewsServices0A17ServiceConnectionC0C0O8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0008[64] __asm__("_$s16PreviewsServices0A17ServiceConnectionC0C0O9agentPipeyA2EmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0009[64] __asm__("_$s16PreviewsServices0A17ServiceConnectionC0C0OMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0010[64] __asm__("_$s16PreviewsServices0A17ServiceConnectionC0C0ON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0011[64] __asm__("_$s16PreviewsServices0A17ServiceConnectionC0C0OSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0012[64] __asm__("_$s16PreviewsServices0A17ServiceConnectionC0C0OSQAAMc") __attribute__((aligned(16))) = {0};
@@ -28,15 +28,12 @@ unsigned char stub_z0013[64] __asm__("_$s16PreviewsServices0A17ServiceConnection
 unsigned char stub_z0014[64] __asm__("_$s16PreviewsServices0A17ServiceConnectionC10auditTokenSo07BSAuditF0CvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0015[64] __asm__("_$s16PreviewsServices0A17ServiceConnectionC19interruptionHandleryycSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0016[64] __asm__("_$s16PreviewsServices0A17ServiceConnectionC19invalidationHandleryycSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0017[64] __asm__("_$s16PreviewsServices0A17ServiceConnectionC8ListenerCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0018[64] __asm__("_$s16PreviewsServices0A17ServiceConnectionC8ListenerCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0019[64] __asm__("_$s16PreviewsServices0A17ServiceConnectionC8ListenerCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0020[64] __asm__("_$s16PreviewsServices0A17ServiceConnectionC9remotePids5Int32VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0021[64] __asm__("_$s16PreviewsServices0A17ServiceConnectionCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0022[64] __asm__("_$s16PreviewsServices0A17ServiceConnectionCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0023[64] __asm__("_$s16PreviewsServices0A17ServiceConnectionCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0024[64] __asm__("_$s16PreviewsServices0A17ServiceConnectionCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0025[64] __asm__("_$s16PreviewsServices0A22ServiceMessageReceiverMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0026[64] __asm__("_$s16PreviewsServices0A22ServiceMessageReceiverP7receive7message12replyHandlerySo14UVPropertyListC_yAHSg_s5Error_pSgtctFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0027[64] __asm__("_$s16PreviewsServices0A22ServiceMessageReceiverP7receive7messageySo14UVPropertyListC_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0028[64] __asm__("_$s16PreviewsServices0A22ServiceMessageReceiverTL") __attribute__((aligned(16))) = {0};
@@ -47,7 +44,6 @@ unsigned char stub_z0032[64] __asm__("_$s16PreviewsServices0A7ServiceO7VariantO1
 unsigned char stub_z0033[64] __asm__("_$s16PreviewsServices0A7ServiceO7VariantO3macyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0034[64] __asm__("_$s16PreviewsServices0A7ServiceO7VariantO7defaultyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0035[64] __asm__("_$s16PreviewsServices0A7ServiceO7VariantO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0036[64] __asm__("_$s16PreviewsServices0A7ServiceO7VariantOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0037[64] __asm__("_$s16PreviewsServices0A7ServiceO7VariantON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0038[64] __asm__("_$s16PreviewsServices0A7ServiceO7VariantOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0039[64] __asm__("_$s16PreviewsServices0A7ServiceO7VariantOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -56,15 +52,12 @@ unsigned char stub_z0041[64] __asm__("_$s16PreviewsServices0A7ServiceO7installyA
 unsigned char stub_z0042[64] __asm__("_$s16PreviewsServices0A7ServiceO7previewyA2C7VariantO_tcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0043[64] __asm__("_$s16PreviewsServices0A7ServiceO9agentPipeyA2C7VariantO_tcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0044[64] __asm__("_$s16PreviewsServices0A7ServiceO9shellPipeyA2C7VariantO_tcACmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0045[64] __asm__("_$s16PreviewsServices0A7ServiceOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0046[64] __asm__("_$s16PreviewsServices0A7ServiceON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0047[64] __asm__("_$s16PreviewsServices0A7ServiceOs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0048[64] __asm__("_$s16PreviewsServices13RegistryEntryMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0049[64] __asm__("_$s16PreviewsServices13RegistryEntryP10ExecutableAA07MinimalcD0P_AA0cE0Tn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0050[64] __asm__("_$s16PreviewsServices13RegistryEntryP20registryTypeRawValueSSvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0051[64] __asm__("_$s16PreviewsServices13RegistryEntryPAA07MinimalcD0Tb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0052[64] __asm__("_$s16PreviewsServices13RegistryEntryTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0053[64] __asm__("_$s16PreviewsServices18RegistryExecutableMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0054[64] __asm__("_$s16PreviewsServices18RegistryExecutableP12ControlEventAC_SETn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0055[64] __asm__("_$s16PreviewsServices18RegistryExecutableP12ControlEventAC_SeTn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0056[64] __asm__("_$s16PreviewsServices18RegistryExecutableP12RuntimeEventAC_SETn") __attribute__((aligned(16))) = {0};
@@ -75,7 +68,6 @@ unsigned char stub_z0060[64] __asm__("_$s16PreviewsServices18RegistryExecutableP
 unsigned char stub_z0061[64] __asm__("_$s16PreviewsServices18RegistryExecutableP8MetadataAC_SeTn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0062[64] __asm__("_$s16PreviewsServices18RegistryExecutableP8metadata8MetadataQzvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0063[64] __asm__("_$s16PreviewsServices18RegistryExecutableTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0064[64] __asm__("_$s16PreviewsServices20MinimalRegistryEntryMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0065[64] __asm__("_$s16PreviewsServices20MinimalRegistryEntryP14makeExecutable0G0QzyYaKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0066[64] __asm__("_$s16PreviewsServices20MinimalRegistryEntryP15typeDescriptionSSvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0067[64] __asm__("_$s16PreviewsServices20MinimalRegistryEntryP23scrapeRuntimeForEntriesSayxGyFZTq") __attribute__((aligned(16))) = {0};
@@ -86,5 +78,8 @@ unsigned char stub_z0071[64] __asm__("_$s16PreviewsServices20MinimalRegistryEntr
 unsigned char stub_z0072[64] __asm__("_$s16PreviewsServices20MinimalRegistryEntryTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0073[64] __asm__("_$s8Metadata16PreviewsServices18RegistryExecutablePTl") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0074[64] __asm__("_$sSo9OS_os_logC16PreviewsServicesE20UltravioletConstantsV9subsystemSSvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0075[64] __asm__("_$sSo9OS_os_logC16PreviewsServicesE20UltravioletConstantsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0076[64] __asm__("_$sSo9OS_os_logC16PreviewsServicesE20UltravioletConstantsVN") __attribute__((aligned(16))) = {0};
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16PreviewsServices0A22ServiceMessageReceiverMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16PreviewsServices13RegistryEntryMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16PreviewsServices18RegistryExecutableMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16PreviewsServices20MinimalRegistryEntryMp", 0x10043, "0")
