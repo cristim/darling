@@ -238,7 +238,7 @@ DARLING_STUB_SWIFT_TYPE(stub_f0631, "_$s15RuntimeInternal21RelativeDirectPointer
 DARLING_STUB_FUNCTION(stub_f0632, "_$s15RuntimeInternal21_withConformanceCache3for2doyAA18ProtocolDescriptorV_ySayypXpGXEtF", "")
 DARLING_STUB_FUNCTION(stub_f0633, "_$s15RuntimeInternal23AnyExistentialContainerV10deallocateyyF", "")
 DARLING_STUB_FUNCTION(stub_f0634, "_$s15RuntimeInternal23AnyExistentialContainerV11allocateBoxyyySvXEF", "")
-DARLING_STUB_FUNCTION(stub_f0635, "_$s15RuntimeInternal23AnyExistentialContainerV12projectValueyxxSvKXEKlF", "")
+DARLING_STUB_SWIFT_THROWS(stub_f0635, "_$s15RuntimeInternal23AnyExistentialContainerV12projectValueyxxSvKXEKlF", "")
 DARLING_STUB_FUNCTION(stub_f0636, "_$s15RuntimeInternal23AnyExistentialContainerV4typeACypXp_tcfC", "")
 DARLING_STUB_FUNCTION(stub_f0637, "_$s15RuntimeInternal23AnyExistentialContainerV7storageSi_S2it4data_AA8MetadataV8metadatatvM", "")
 DARLING_STUB_FUNCTION(stub_f0638, "_$s15RuntimeInternal23AnyExistentialContainerV7storageSi_S2it4data_AA8MetadataV8metadatatvg", "")
