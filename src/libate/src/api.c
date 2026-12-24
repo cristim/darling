@@ -166,7 +166,7 @@ float at_encoder_compress_texels(const at_encoder_t encoder, const at_texel_regi
 	    "compress");
 	if (e != at_error_success)
 		return (float)e;
-	if (!b->encodable || b->is_astc)
+	if (!b->encodable)
 		return (float)fail(flags, "compress", at_error_operation_unsupported,
 		    "no encoder for this block format");
 	return ate_encode_blocks(cfg, src, dest, errorThreshold, flags);

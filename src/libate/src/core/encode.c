@@ -8,6 +8,9 @@
 
 #include "texel.h"
 
+/* the largest block encoded: ASTC 8x8 */
+#define TEXELS 64
+
 /* IEC 61966-2-1, the inverse of what decoding applies */
 static float linear_to_srgb(float c)
 {
@@ -78,23 +81,40 @@ static void encode_bc1_cutout(const uint8_t px[64], unsigned transparent, uint8_
 
 /* The sum of squared differences between the block's decoded texels and ref, over the w x h valid
  * texels and the first `channels` channels. */
-static double block_error(const uint8_t *blk, at_block_format_t format, bool srgb, const float ref[64],
-    uint32_t w, uint32_t h, unsigned channels)
+static double block_error(const struct ate_config *cfg, const uint8_t *blk, bool srgb,
+    const float *ref, uint32_t w, uint32_t h, unsigned channels)
 {
-	float out[4 * 4 * 4];
+	const struct ate_block_info *b = ate_block_info(cfg->block);
+	size_t stride = (size_t)b->width * 4;
+	float out[TEXELS * 4];
 	double sum = 0;
 
-	ate_decode_bc_block(blk, format, srgb, out, 16);
+	if (b->is_astc)
+		ate_decode_astc_block(blk, b, srgb, true, out, stride);
+	else
+		ate_decode_bc_block(blk, cfg->block, srgb, out, stride);
 	for (uint32_t y = 0; y < h; y++)
 		for (uint32_t x = 0; x < w; x++)
 			for (unsigned c = 0; c < channels; c++) {
-				double e = (double)out[(y * 4 + x) * 4 + c] - ref[(y * 4 + x) * 4 + c];
+				double e = (double)out[y * stride + x * 4 + c] - ref[y * stride + x * 4 + c];
 				sum += e * e;
 			}
 	return sum;
 }
 
-/* GUESS G30 to G34, see GUESS.tsv. */
+/* One whole block of texels with the vendored encoder of the format. */
+static bool encode_vendor(const struct ate_config *cfg, const uint8_t *rgba, bool srgb, bool best,
+    bool equal_weights, uint8_t *blk)
+{
+	const struct ate_block_info *b = ate_block_info(cfg->block);
+
+	if (b->is_astc)
+		return ate_encode_astc_block(b->width, rgba, srgb, best, equal_weights, blk);
+	ate_encode_bc_vendor(cfg->block, rgba, best, equal_weights, blk);
+	return true;
+}
+
+/* GUESS G30 to G36, see GUESS.tsv. */
 float ate_encode_blocks(const struct ate_config *cfg, const at_texel_region_t *src,
     const at_block_buffer_t *dest, float error_threshold, at_flags_t flags)
 {
@@ -113,29 +133,30 @@ float ate_encode_blocks(const struct ate_config *cfg, const at_texel_region_t *s
 	/* the channels the format stores */
 	unsigned channels = cfg->block == at_block_format_bc4 ? 1 : cfg->block == at_block_format_bc5 ? 2 :
 	    has_alpha ? 4 : 3;
+	uint32_t bw = b->width, bh = b->height;
 	double total = 0;
 
 	for (uint32_t z = 0; z < n.z; z++)
 		for (uint32_t by = 0; by < n.y; by++)
 			for (uint32_t bx = 0; bx < n.x; bx++) {
-				uint32_t x0 = bx * 4, y0 = by * 4;
-				uint32_t w = v.x - x0 < 4 ? v.x - x0 : 4, h = v.y - y0 < 4 ? v.y - y0 : 4;
+				uint32_t x0 = bx * bw, y0 = by * bh;
+				uint32_t w = v.x - x0 < bw ? v.x - x0 : bw, h = v.y - y0 < bh ? v.y - y0 : bh;
 				/* the block is a region of its own, flipped as a whole like in decode.c */
 				at_texel_region_t sub = {
 					(uint8_t *)src->texels + z * tslice + (flip ? v.y - y0 - h : y0) * trow +
 					    (size_t)x0 * t->bytes_per_texel,
 					{w, h, 1}, trow, 0};
-				at_size_t whole = {4, 4, 1};
-				float ref[4 * 4 * 4], stored[4 * 4 * 4];
-				uint8_t px[4 * 4 * 4];
+				at_size_t whole = {bw, bh, 1};
+				float ref[TEXELS * 4], stored[TEXELS * 4];
+				uint8_t px[TEXELS * 4];
 				unsigned transparent = 0;
 
 				ate_texels_load(cfg, &sub, flip, whole, true, ref);
-				for (int i = 0; i < 4 * 4 * 4; i++) {
+				for (uint32_t i = 0; i < bw * bh * 4; i++) {
 					ref[i] = !(ref[i] > 0) ? 0 : ref[i] > 1 ? 1 : ref[i];
 					stored[i] = srgb && i % 4 < 3 ? linear_to_srgb(ref[i]) : ref[i];
 				}
-				ate_texel_pack(at_texel_format_rgba8_unorm, stored, 16, px);
+				ate_texel_pack(at_texel_format_rgba8_unorm, stored, bw * bh, px);
 				if (cfg->block == at_block_format_bc1 && has_alpha)
 					for (int i = 0; i < 16; i++)
 						transparent |= (unsigned)(ref[i * 4 + 3] < 0.5f) << i;
@@ -144,16 +165,17 @@ float ate_encode_blocks(const struct ate_config *cfg, const at_texel_region_t *s
 				bool cheap = !transparent && error_threshold > 0;
 				if (transparent)
 					encode_bc1_cutout(px, transparent, blk);
-				else
-					ate_encode_bc_vendor(cfg->block, px, !cheap, equal, blk);
+				else if (!encode_vendor(cfg, px, srgb, !cheap, equal, blk))
+					return (float)at_error_operation_unsupported;
 				if (!cheap && !measure)
 					continue;
-				double sum = block_error(blk, cfg->block, srgb, ref, w, h, channels);
+				double sum = block_error(cfg, blk, srgb, ref, w, h, channels);
 				if (cheap && !(sum / (w * h * channels) <= error_threshold)) {
-					/* the best level may minimise another measure (BC7 perceptual) */
+					/* the best level may minimise another measure (BC7 and ASTC: perceptual) */
 					uint8_t slow[16];
-					ate_encode_bc_vendor(cfg->block, px, true, equal, slow);
-					double slow_sum = block_error(slow, cfg->block, srgb, ref, w, h, channels);
+					if (!encode_vendor(cfg, px, srgb, true, equal, slow))
+						return (float)at_error_operation_unsupported;
+					double slow_sum = block_error(cfg, slow, srgb, ref, w, h, channels);
 					if (slow_sum <= sum) {
 						memcpy(blk, slow, b->bytes);
 						sum = slow_sum;

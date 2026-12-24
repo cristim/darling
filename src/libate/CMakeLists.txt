@@ -9,6 +9,7 @@ set(DYLIB_CURRENT_VERSION "3.0.9")
 
 # bc7enc_rdo (MIT or public domain), a submodule; rgbcx, bc7enc and bc7decomp are built.
 set(LIBATE_BC7ENC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../external/darling-bc7enc_rdo)
+include(astcenc.cmake)
 
 add_darling_library(ate SHARED
 	src/api.c
@@ -19,6 +20,7 @@ add_darling_library(ate SHARED
 	src/core/decode_bc_extra.c
 	src/core/decode_bc_vendor.cpp
 	src/core/encode.c
+	src/core/encode_astc.cpp
 	src/core/encode_bc_vendor.cpp
 	src/core/encoder.c
 	src/core/features.c
@@ -27,8 +29,9 @@ add_darling_library(ate SHARED
 	${LIBATE_BC7ENC_DIR}/bc7decomp.cpp
 	${LIBATE_BC7ENC_DIR}/bc7enc.cpp
 	${LIBATE_BC7ENC_DIR}/rgbcx.cpp
+	${LIBATE_ASTCENC_SOURCES}
 )
-target_include_directories(ate PRIVATE include src ${LIBATE_BC7ENC_DIR})
+target_include_directories(ate PRIVATE include src ${LIBATE_BC7ENC_DIR} ${LIBATE_ASTCENC_DIR}/Source)
 make_fat(ate)
 target_link_libraries(ate system objc cxx darling_texturecodec)
 

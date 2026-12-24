@@ -444,7 +444,7 @@ static void test_refusals(void)
 			continue;
 		struct at_encoder e = make(RGBA8, OPAQUE, b, OPAQUE);
 		float r = compress(&e, tex, 4, 4, blk, 0, 0);
-		if (b == BC1 || b == BC4 || b == BC5 || b == BC7)
+		if (ate_block_info(b)->encodable)
 			CHECK(r >= 0);
 		else
 			CHECK(r == at_error_operation_unsupported);
