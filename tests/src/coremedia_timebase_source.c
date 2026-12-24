@@ -151,6 +151,26 @@ int main(void)
 	CFRelease(child);
 	CFRelease(timebase);
 
+	// An audio clock: a clock of its own that reads the host time, usable as a source until it is invalidated.
+	CMClockRef audio = NULL;
+	CHECK(CMAudioClockCreate(NULL, NULL) == kCMClockError_MissingRequiredParameter);
+	CHECK(CMAudioClockCreate(NULL, &audio) == noErr && audio != NULL && audio != host);
+	CHECK(CFGetTypeID(audio) == CMClockGetTypeID());
+	CHECK(fabs(CMTimeGetSeconds(CMTimeSubtract(CMClockGetTime(audio), CMClockGetTime(host)))) < 0.01);
+	timebase = newTimebase(NULL);
+	CHECK(CMTimebaseSetRate(timebase, 1.0) == noErr);
+	CHECK(CMTimebaseSetSourceClock(timebase, audio) == noErr);
+	CHECK(CMTimebaseGetMasterClock(timebase) == audio && CMTimebaseGetUltimateMasterClock(timebase) == audio);
+	CMClockInvalidate(audio);
+	CHECK(!CMTIME_IS_VALID(CMClockGetTime(audio)));
+	CHECK(!CMTIME_IS_NUMERIC(CMTimebaseGetTime(timebase)));
+	CHECK(CMTimebaseSetSourceClock(timebase, host) == noErr && CMTIME_IS_NUMERIC(CMTimebaseGetTime(timebase)));
+	CHECK(CMTimebaseSetSourceClock(timebase, audio) == kCMTimebaseError_InvalidParameter);
+	CMClockInvalidate(host);
+	CHECK(CMTIME_IS_NUMERIC(CMClockGetTime(host)));
+	CFRelease(timebase);
+	CFRelease(audio);
+
 	if (!failures)
 		printf("PASS\n");
 	return failures;

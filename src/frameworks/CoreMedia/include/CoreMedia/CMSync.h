@@ -47,6 +47,9 @@ CM_EXPORT CFTypeID CMClockGetTypeID(void);
 // The singleton clock of the host time, which is mach_absolute_time. It is not retained for the caller.
 CM_EXPORT CMClockRef CMClockGetHostTimeClock(void);
 
+// A clock of the audio output, owned by the caller. Darling has no separate audio time, so it reads the host time.
+CM_EXPORT OSStatus CMAudioClockCreate(CFAllocatorRef allocator, CMClockRef *clockOut);
+
 CM_EXPORT CMTime CMClockGetTime(CMClockRef clock);
 
 // Returns the clock's time and the matching time of its reference clock, which for the host time clock is the
