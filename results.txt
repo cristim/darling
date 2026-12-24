@@ -1,0 +1,116 @@
+15.8.3
+Xcode 16.4
+start
+Thu Dec 24 04:59:20 UTC 2026
+ src/DLLibraryParser.m | 1 -
+ 1 file changed, 1 deletion(-)
+build nofeature 0
+** TEST BUILD SUCCEEDED **
+
+bundle /Users/runner/work/darling/darling/dd/Build/Products/Debug/darling-stub-gen-test.xctest
+RESULT nofeature 1
+    "_objc_release",
+    "_objc_retain",
+    "_objc_retainAutorelease",
+    "_objc_retainAutoreleasedReturnValue",
+    "_objc_setProperty_atomic",
+    "_objc_storeStrong",
+    "_objc_terminate"
+)
+Test Case '-[LibraryParserTest testUndefinedSymbolsNameTheirLibrary]' failed (0.687 seconds).
+Test Suite 'LibraryParserTest' failed at 2026-12-24 05:00:59.581.
+	 Executed 1 test, with 2 failures (0 unexpected) in 0.687 (0.687) seconds
+Test Suite 'darling-stub-gen-test.xctest' failed at 2026-12-24 05:00:59.581.
+	 Executed 1 test, with 2 failures (0 unexpected) in 0.687 (0.687) seconds
+Test Suite 'Selected tests' failed at 2026-12-24 05:00:59.581.
+	 Executed 1 test, with 2 failures (0 unexpected) in 0.687 (0.693) seconds
+	 Executed 1 test, with 2 failures (0 unexpected) in 0.687 (0.687) seconds
+	 Executed 1 test, with 2 failures (0 unexpected) in 0.687 (0.693) seconds
+/Users/runner/work/darling/darling/s/test/LibraryParserTest.m:39: error: -[LibraryParserTest testUndefinedSymbolsNameTheirLibrary] : (([parser.undefinedSymbols containsObject:@"_OBJC_CLASS_$_XCTestCase (from XCTest)"]) is true) failed - (
+/Users/runner/work/darling/darling/s/test/LibraryParserTest.m:40: error: -[LibraryParserTest testUndefinedSymbolsNameTheirLibrary] : (([parser.undefinedSymbols containsObject:@"_objc_msgSend (from libobjc.A.dylib)"]) is true) failed - (
+Test Case '-[LibraryParserTest testUndefinedSymbolsNameTheirLibrary]' failed (0.687 seconds).
+build nofix 0
+** TEST BUILD SUCCEEDED **
+
+bundle /Users/runner/work/darling/darling/dd/Build/Products/Debug/darling-stub-gen-test.xctest
+RESULT nofix 1
+Test Suite 'Selected tests' started at 2026-12-24 05:01:09.228.
+Test Suite 'darling-stub-gen-test.xctest' started at 2026-12-24 05:01:09.230.
+Test Suite 'LibraryParserTest' started at 2026-12-24 05:01:09.230.
+Test Case '-[LibraryParserTest testUndefinedSymbolsNameTheirLibrary]' started.
+/Users/runner/work/darling/darling/s/src/DLLibraryParser.m:107: error: -[LibraryParserTest testUndefinedSymbolsNameTheirLibrary] : *** -[__NSArrayM insertObject:atIndex:]: object cannot be nil (NSInvalidArgumentException)
+Test Case '-[LibraryParserTest testUndefinedSymbolsNameTheirLibrary]' failed (0.292 seconds).
+Test Suite 'LibraryParserTest' failed at 2026-12-24 05:01:09.522.
+	 Executed 1 test, with 1 failure (1 unexpected) in 0.292 (0.292) seconds
+Test Suite 'darling-stub-gen-test.xctest' failed at 2026-12-24 05:01:09.522.
+	 Executed 1 test, with 1 failure (1 unexpected) in 0.292 (0.292) seconds
+Test Suite 'Selected tests' failed at 2026-12-24 05:01:09.522.
+	 Executed 1 test, with 1 failure (1 unexpected) in 0.292 (0.294) seconds
+	 Executed 1 test, with 1 failure (1 unexpected) in 0.292 (0.292) seconds
+	 Executed 1 test, with 1 failure (1 unexpected) in 0.292 (0.294) seconds
+/Users/runner/work/darling/darling/s/src/DLLibraryParser.m:107: error: -[LibraryParserTest testUndefinedSymbolsNameTheirLibrary] : *** -[__NSArrayM insertObject:atIndex:]: object cannot be nil (NSInvalidArgumentException)
+Test Case '-[LibraryParserTest testUndefinedSymbolsNameTheirLibrary]' failed (0.292 seconds).
+build after 0
+** TEST BUILD SUCCEEDED **
+
+bundle /Users/runner/work/darling/darling/dd/Build/Products/Debug/darling-stub-gen-test.xctest
+RESULT after 0
+Test Suite 'Selected tests' started at 2026-12-24 05:01:15.999.
+Test Suite 'darling-stub-gen-test.xctest' started at 2026-12-24 05:01:16.001.
+Test Suite 'LibraryParserTest' started at 2026-12-24 05:01:16.001.
+Test Case '-[LibraryParserTest testUndefinedSymbolsNameTheirLibrary]' started.
+Test Case '-[LibraryParserTest testUndefinedSymbolsNameTheirLibrary]' passed (0.078 seconds).
+Test Suite 'LibraryParserTest' passed at 2026-12-24 05:01:16.080.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.078 (0.079) seconds
+Test Suite 'darling-stub-gen-test.xctest' passed at 2026-12-24 05:01:16.080.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.078 (0.079) seconds
+Test Suite 'Selected tests' passed at 2026-12-24 05:01:16.080.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.078 (0.081) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.078 (0.079) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.078 (0.081) seconds
+Test Case '-[LibraryParserTest testUndefinedSymbolsNameTheirLibrary]' passed (0.078 seconds).
+build afterobjc 0
+** TEST BUILD SUCCEEDED **
+
+bundle /Users/runner/work/darling/darling/dd/Build/Products/Debug/darling-stub-gen-test.xctest
+RESULT afterobjc 0
+Test Suite 'ObjectiveCSymbolTest' started at 2026-12-24 05:01:20.367.
+Test Case '-[ObjectiveCSymbolTest testInstanceMethodCategorySymbol]' started.
+Test Case '-[ObjectiveCSymbolTest testInstanceMethodCategorySymbol]' passed (0.001 seconds).
+Test Case '-[ObjectiveCSymbolTest testSymbol__OBJC__CATEGORY]' started.
+Test Case '-[ObjectiveCSymbolTest testSymbol__OBJC__CATEGORY]' passed (0.000 seconds).
+Test Case '-[ObjectiveCSymbolTest testSymbol__OBJC_PROTOCOL]' started.
+Test Case '-[ObjectiveCSymbolTest testSymbol__OBJC_PROTOCOL]' passed (0.000 seconds).
+Test Case '-[ObjectiveCSymbolTest testSymbol_OBJC_CLASS]' started.
+Test Case '-[ObjectiveCSymbolTest testSymbol_OBJC_CLASS]' passed (0.000 seconds).
+Test Suite 'ObjectiveCSymbolTest' passed at 2026-12-24 05:01:20.370.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'darling-stub-gen-test.xctest' passed at 2026-12-24 05:01:20.370.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+Test Suite 'Selected tests' passed at 2026-12-24 05:01:20.370.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.002 (0.005) seconds
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.002 (0.003) seconds
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.002 (0.005) seconds
+Test Case '-[ObjectiveCSymbolTest testInstanceMethodCategorySymbol]' passed (0.001 seconds).
+Test Case '-[ObjectiveCSymbolTest testSymbol__OBJC__CATEGORY]' passed (0.000 seconds).
+Test Case '-[ObjectiveCSymbolTest testSymbol__OBJC_PROTOCOL]' passed (0.000 seconds).
+Test Case '-[ObjectiveCSymbolTest testSymbol_OBJC_CLASS]' passed (0.000 seconds).
+build 0
+run 0
+_OBJC_CLASS_$_NSArray (from CoreFoundation)
+_OBJC_CLASS_$_NSObject (from libobjc.A.dylib)
+_OBJC_METACLASS_$_NSObject (from libobjc.A.dylib)
+__objc_empty_cache (from libobjc.A.dylib)
+_objc_msgSend (from libobjc.A.dylib)
+nm:
+                 (undefined) external _OBJC_CLASS_$_NSArray (from CoreFoundation)
+                 (undefined) external _OBJC_CLASS_$_NSObject (from libobjc)
+                 (undefined) external _OBJC_METACLASS_$_NSObject (from libobjc)
+                 (undefined) external __objc_empty_cache (from libobjc)
+                 (undefined) external _objc_msgSend (from libobjc)
+run 0
+_nowhere
+dyld_stub_binder (from libSystem.B.dylib)
+nm:
+                 (undefined) external _nowhere (dynamically looked up)
+                 (undefined) external dyld_stub_binder (from libSystem)
