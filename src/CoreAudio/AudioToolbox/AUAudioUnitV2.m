@@ -175,6 +175,8 @@ static AUParameterTree *AUV2ParameterTree(DarlingAUV2Context *context) {
 
 	AUParameterTree *tree = [AUParameterTree createTreeWithChildren: parameters];
 
+	[tree markAsVersion2Tree];
+
 	tree.implementorValueObserver = ^(AUParameter *parameter, AUValue value) {
 		AudioUnitSetParameter(context->unit, (AudioUnitParameterID) parameter.address, kAudioUnitScope_Global, 0, value, 0);
 	};

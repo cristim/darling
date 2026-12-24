@@ -25,6 +25,11 @@
 __attribute__((visibility("hidden"))) NSError *AUAudioUnitMakeError(OSStatus status);
 __attribute__((visibility("hidden"))) BOOL AUAudioUnitSetError(NSError **outError, OSStatus status);
 
+// Makes -parameterWithID:scope:element: work on a tree made from a version 2 unit.
+@interface AUParameterTree (Internal)
+- (void)markAsVersion2Tree;
+@end
+
 @interface AUAudioUnitBus (Internal)
 - (void)attachToAudioUnit:(AUAudioUnit *)owner busType:(AUAudioUnitBusType)busType index:(NSUInteger)index;
 // Stores a format without the checks of -setFormat:error:.
