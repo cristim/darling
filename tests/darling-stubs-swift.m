@@ -2,16 +2,20 @@
 // Copyright (C) 2026 Darling Developers
 // CFLAGS: -I src/libdarlingstubs/include -L/usr/lib/darling -ldarlingstubs -lobjc
 //
-// The metadata that DARLING_STUB_SWIFT_TYPE returns, used the way a Swift caller and the runtime use it.
+// The metadata that DARLING_STUB_SWIFT_TYPE returns, used the way a Swift caller and the runtime use it, and the
+// error that DARLING_STUB_SWIFT_THROWS throws, with self and the callee-saved registers kept (checked on arm64).
 // Guest: clang with the CFLAGS above, from the source root; needs /usr/lib/swift/libswiftCore.dylib.
 #include <darling-stubs.h>
 #include <dlfcn.h>
 #import <objc/NSObject.h>
 #include <objc/runtime.h>
+#include <objc/message.h>
 #include <pthread.h>
+#include <signal.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 DARLING_STUB_SWIFT_TYPE(class_accessor, "_$s11DarlingTest1CCMa", DARLING_STUB_SWIFT_CLASS)
@@ -39,11 +43,59 @@ static void check(int ok, const char *what) {
 // The accessors are C functions here: a call with another convention that the compiler can see becomes a trap.
 __attribute__((noinline)) static void *first_call(void *volatile accessor) { return (void *)((accessor_t)accessor)(0).metadata; }
 
+#define THROWER "_$s11DarlingTest1fyyKF"
+DARLING_STUB_SWIFT_THROWS(thrower, THROWER, "")
+typedef SWIFTCALL long (*thrower_t)(__attribute__((swift_context)) void *, __attribute__((swift_error_result)) void **);
+#define SEND(type, object, selector) ((type (*)(id, SEL))objc_msgSend)(object, sel_registerName(selector))
+
+static void *call_thrower(void) {
+	void *error = NULL;
+#ifdef __arm64__
+	register thrower_t x16 __asm__("x16") = (thrower_t)thrower;
+	register long x19 __asm__("x19") = 19, x20 __asm__("x20") = 20, x21 __asm__("x21") = 0, x22 __asm__("x22") = 22,
+	    x23 __asm__("x23") = 23, x24 __asm__("x24") = 24, x25 __asm__("x25") = 25, x26 __asm__("x26") = 26,
+	    x27 __asm__("x27") = 27, x28 __asm__("x28") = 28;
+	register double d8 __asm__("d8") = 8, d15 __asm__("d15") = 15;
+	__asm__ volatile("blr x16" : "+r"(x16), "+r"(x19), "+r"(x20), "+r"(x21), "+r"(x22), "+r"(x23), "+r"(x24),
+	    "+r"(x25), "+r"(x26), "+r"(x27), "+r"(x28), "+w"(d8), "+w"(d15) :: "x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7",
+	    "x8", "x9", "x10", "x11", "x12", "x13", "x14", "x15", "x17", "x30", "v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7",
+	    "v16", "v17", "v18", "v19", "v20", "v21", "v22", "v23", "v24", "v25", "v26", "v27", "v28", "v29", "v30", "v31",
+	    "cc", "memory");
+	check(x20 == 20, "self");
+	check(x19 == 19 && x22 == 22 && x23 == 23 && x24 == 24 && x25 == 25 && x26 == 26 && x27 == 27 && x28 == 28
+	    && d8 == 8 && d15 == 15, "callee-saved registers");
+	error = (void *)x21;
+#else
+	((thrower_t)thrower)(NULL, &error);
+#endif
+	return error;
+}
+
+static void throws_check(void) {
+	// without Foundation there is no error to throw, and a success would be a lie
+	int status = 0;
+	pid_t child = fork();
+	if (!child) {
+		call_thrower();
+		_exit(0);
+	}
+	waitpid(child, &status, 0);
+	check(WIFSIGNALED(status) && WTERMSIG(status) == SIGABRT, "abort without Foundation");
+	dlopen("/System/Library/Frameworks/Foundation.framework/Foundation", RTLD_NOW | RTLD_GLOBAL);
+	id error = (id)call_thrower();
+	check(error && !strcmp(SEND(const char *, SEND(id, error, "domain"), "UTF8String"), "DarlingStubs")
+	    && SEND(long, error, "code") == 78, "NSError domain and code");
+	check(error && !strcmp(SEND(const char *, SEND(id, error, "localizedDescription"), "UTF8String"), THROWER), "symbol");
+	SEND(void, error, "release"); // Swift releases an error box with objc_release
+}
+
 int main(void)
 {
 	static _Atomic(const void *) early, twin;
 	char said[2048] = "";
 	int fds[2], saved = dup(2);
+
+	throws_check(); // first, while Foundation is not loaded
 
 	// without libswiftCore there is no metadata, and the reason is printed once
 	pipe(fds);

@@ -186,9 +186,9 @@ static int mode(void)
 }
 
 /* A zero result can pass for success, so the first call of each stub says on stderr that nothing was done. */
-static void put_notice(line_t *l, const char *result)
+static void put_notice(line_t *l, const char *outcome)
 {
-	put_s(l, " is a placeholder, returning ", 29); put_s(l, result, 24); put_s(l, "\n", 1);
+	put_s(l, " is a placeholder, ", 19); put_s(l, outcome, 40); put_s(l, "\n", 1);
 	(void)!write(2, l->b, l->n);
 }
 
@@ -202,7 +202,7 @@ static int loggable(uint64_t n)
 	return n == 1;
 }
 
-static void hit(darling_stub_t *stub, const void *caller, const long *gpr, const double *fpr)
+static void hit(darling_stub_t *stub, const void *caller, const long *gpr, const double *fpr, const char *outcome)
 {
 	int m = mode();
 	line_t l;
@@ -213,7 +213,7 @@ static void hit(darling_stub_t *stub, const void *caller, const long *gpr, const
 	if (n == 1) {
 		l.n = 0;
 		put_s(&l, "darling-stubs: ", 15); put_s(&l, stub->label, 300);
-		put_notice(&l, stub->argspec[0] == 'M' ? "placeholder metadata" : "0");
+		put_notice(&l, outcome);
 	}
 	if (m != MODE_LOG)
 		return;
@@ -283,7 +283,7 @@ static void objc_hit(const char *class_name, const char *selector, const void *r
 		l.n = 0;
 		put_s(&l, is_meta ? "darling-stubs: +[" : "darling-stubs: -[", 17); put_s(&l, class_name, 160);
 		put_s(&l, " ", 1); put_s(&l, selector, 160); put_s(&l, "]", 1);
-		put_notice(&l, "0");
+		put_notice(&l, "returning 0");
 	}
 	if (!slot && n == 1) {
 		static const char full[] = "darling-stubs: too many different placeholder messages, the next ones are not named\n";
@@ -303,7 +303,14 @@ static void objc_hit(const char *class_name, const char *selector, const void *r
 void darling_stub_hit(darling_stub_t *stub, const void *caller, const long *gpr, const double *fpr)
 {
 	int saved = errno;
-	hit(stub, caller, gpr, fpr);
+	hit(stub, caller, gpr, fpr, stub->argspec[0] == 'M' ? "returning placeholder metadata" : "returning 0");
+	errno = saved;
+}
+
+void darling_stub_hit_throws(darling_stub_t *stub, const void *caller, const long *gpr, const double *fpr)
+{
+	int saved = errno;
+	hit(stub, caller, gpr, fpr, "throwing an NSError");
 	errno = saved;
 }
 

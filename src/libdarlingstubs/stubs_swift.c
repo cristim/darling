@@ -3,6 +3,8 @@
 
 #include <darling-stubs.h>
 #include <dlfcn.h>
+#include <errno.h>
+#include <objc/message.h>
 #include <objc/runtime.h>
 #include <pthread.h>
 #include <stdio.h>
@@ -174,4 +176,33 @@ const void *darling_stub_swift_metadata(_Atomic(const void *) *cache, const char
 		pthread_mutex_unlock(&lock);
 	}
 	return metadata == FAILED ? NULL : metadata;
+}
+
+/* objc-internal.h and objc-auto.h */
+extern void *objc_autoreleasePoolPush(void), objc_autoreleasePoolPop(void *), *objc_retain(void *);
+
+typedef void *(*send_t)(void *, SEL, ...);
+
+void *darling_stub_swift_error(const char *symbol)
+{
+	int saved = errno;
+	void *pool = objc_autoreleasePoolPush();
+	void *string = objc_getClass("NSString"), *class = objc_getClass("NSError"), *error = NULL;
+	send_t send = (send_t)objc_msgSend;
+	SEL utf8 = sel_registerName("stringWithUTF8String:");
+
+	if (class && string) {
+		void *info = send(objc_getClass("NSDictionary"), sel_registerName("dictionaryWithObject:forKey:"),
+		    send(string, utf8, symbol), send(string, utf8, "NSLocalizedDescription"));
+		/* 78 is ENOSYS */
+		error = objc_retain(((void *(*)(void *, SEL, void *, long, void *))objc_msgSend)(class,
+		    sel_registerName("errorWithDomain:code:userInfo:"), send(string, utf8, "DarlingStubs"), 78, info));
+	}
+	objc_autoreleasePoolPop(pool);
+	if (!error) {
+		dprintf(2, "darling-stubs: %s: cannot create the NSError to throw, is Foundation loaded? aborting\n", symbol);
+		abort();
+	}
+	errno = saved;
+	return error;
 }
