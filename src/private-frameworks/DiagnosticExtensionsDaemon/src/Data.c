@@ -130,6 +130,5 @@ const double stub_n0000 __asm__("_DiagnosticExtensionsDaemonVersionNumber") = 0;
 const unsigned char stub_v0000[] __asm__("_DiagnosticExtensionsDaemonVersionString") = "";
 // Swift data other than async function pointers: 64 zero bytes, so a reader of a small metadata header stays
 // inside the object. A real use of a Swift type still fails.
-unsigned char stub_z0000[64] __asm__("_$s26DiagnosticExtensionsDaemon10AEAHandlerCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0001[64] __asm__("_$s26DiagnosticExtensionsDaemon10AEAHandlerCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0002[64] __asm__("_$s26DiagnosticExtensionsDaemon10AEAHandlerCN") __attribute__((aligned(16))) = {0};
