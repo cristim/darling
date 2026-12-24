@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 project(libate)
 
-# Clean-room /usr/lib/libate.dylib (Apple Texture Encoder). The dylib is built for the tests only:
-# it has no install rule yet.
+# Clean-room /usr/lib/libate.dylib (Apple Texture Encoder).
 set(DYLIB_INSTALL_NAME "/usr/lib/libate.dylib")
 set(DYLIB_COMPAT_VERSION "1.0.0")
 set(DYLIB_CURRENT_VERSION "3.0.9")
@@ -40,6 +39,7 @@ target_link_libraries(ate system objc cxx darling_texturecodec)
 set_property(TARGET ate APPEND_STRING PROPERTY LINK_FLAGS
 	" -Wl,-exported_symbols_list,${CMAKE_CURRENT_SOURCE_DIR}/libate.exp")
 set_property(TARGET ate APPEND PROPERTY LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/libate.exp)
+install(TARGETS ate DESTINATION libexec/darling/usr/lib)
 
 # Native test of the object shell: run it in a guest with DYLD_LIBRARY_PATH naming a copy of the
 # built libate.dylib. Not installed, and built only when asked for.
