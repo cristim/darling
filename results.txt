@@ -1,0 +1,9 @@
+15.8.3
+x86_64
+build socket-semantics 0
+exit socket-semantics 1
+FAIL line 115: (getpeereid(udp, &uid, &gid)) == -1 && errno == (22) (errno 0)
+1 of 76 checks failed
+build write-eof 0
+exit write-eof 0
+0 failed
