@@ -16,8 +16,11 @@ jobs:
           for r in Heimdal MITKerberosShim perl; do
             git clone -q --depth 1 https://github.com/darlinghq/darling-$r.git b-$r > $r.log 2>&1; echo "RESULT $r before: exit $?, $(git -C b-$r status --porcelain 2>/dev/null | wc -l) files differ"; grep -E 'invalid path|fatal|error' $r.log | head -3
             git clone -q --depth 1 -b fix/windows-file-names https://github.com/cristim/darling-$r.git a-$r > $r.log 2>&1; echo "RESULT $r after: exit $?, $(git -C a-$r ls-files | wc -l) files, $(git -C a-$r status --porcelain | wc -l) files differ"; grep -vE '^ *$' $r.log | head -5
-          done; } | tee out.txt
+          done
+          cd a-perl; git status --porcelain; git diff | head -60 | cut -c1-200; git ls-files --eol $(git diff --name-only) | head -12; cd ..
+          git -c core.symlinks=true clone -q --depth 1 -b fix/windows-file-names -c core.symlinks=true https://github.com/cristim/darling-perl.git l-perl; echo "RESULT perl links: exit $?, $(git -C l-perl status --porcelain | wc -l) files differ"; git -C l-perl status --porcelain | head -12
+          } 2>&1 | tee out.txt
       - if: always()
         run: |
           mkdir r && cp out.txt r/results.txt && cd r && git init -q && git add . && git -c user.name=ci -c user.email=ci@example.invalid commit -qm result
-          git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-proof/result-windows-names-2
+          git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-proof/result-windows-names-3
