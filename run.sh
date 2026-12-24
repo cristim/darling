@@ -1,10 +1,8 @@
-sw_vers -productVersion; xcodebuild -version | head -1
-echo start; date
-exec 2>&1; git clone -q https://github.com/cristim/darling-stub-gen.git s && cd s && git checkout -q db83fa9188a4a71e052622e458ac88f5bd165dfa && git submodule -q update --init --recursive || { echo "clone failed $?"; exit 1; }
-lim() { perl -e 'alarm shift; exec @ARGV' "$@"; }
-t() { lim 400 xcodebuild build-for-testing -project darling-stub-gen.xcodeproj -scheme darling-stub-gen-test -derivedDataPath ../dd CODE_SIGN_IDENTITY=- MACOSX_DEPLOYMENT_TARGET=12.3 > ../$1.log 2>&1; echo "build $1 $?"; grep -E "error:" ../$1.log | cut -c1-260 | sort -u | head; tail -2 ../$1.log | cut -c1-200
-  x=$(find "$(cd .. && pwd)/dd/Build/Products" -name '*.xctest' | head -1); echo "bundle $x"; mkdir -p "$x/Contents/Frameworks"; cp -R "$(dirname "$x")/MachOKit.framework" "$x/Contents/Frameworks/"; lim 120 "$(xcrun -f xctest)" -XCTest $2 "$x" > ../$1.t 2>&1; echo "RESULT $1 $?"; tail -15 ../$1.t; grep -E "Test Case.*(passed|failed)|error:|Executed" ../$1.t | cut -c1-260 | sort -u | head -40; }
-sed -i '' '/stringByAppendingFormat:@" (from/d' src/DLLibraryParser.m; git diff --stat; t nofeature LibraryParserTest; git checkout -q HEAD~1 -- src; t nofix LibraryParserTest; git checkout -q HEAD -- src; t after LibraryParserTest; t afterobjc ObjectiveCSymbolTest
-lim 400 xcodebuild -project darling-stub-gen.xcodeproj -scheme darling-stub-gen -derivedDataPath ../dd CODE_SIGN_IDENTITY=- MACOSX_DEPLOYMENT_TARGET=12.3 > ../b.log 2>&1; echo "build $?"
-printf '#import <Foundation/Foundation.h>\n@interface A : NSObject\n@end\n@implementation A\n+ (id)x { return [NSArray array]; }\n@end\n' > a.m; clang -dynamiclib -framework Foundation a.m -o libA.dylib; p=$(find "$(cd .. && pwd)/dd/Build/Products" -type f -name darling-stub-gen | head -1); mkdir o; "$p" libA.dylib o; echo "run $?"; find o -name 'undefinied*' -exec cat {} +; echo "nm:"; nm -m libA.dylib | grep undefined
-printf 'extern int nowhere(void);\nint f(void) { return nowhere(); }\n' > d.c; clang -dynamiclib -undefined dynamic_lookup d.c -o libD.dylib; mkdir o2; "$p" libD.dylib o2; echo "run $?"; find o2 -name 'undefinied*' -exec cat {} +; echo "nm:"; nm -m libD.dylib | grep undefined
+sw_vers -productVersion; uname -m
+for t in socket-semantics write-eof; do
+  clang -w -o $t $t.c 2> /dev/null; echo "build $t $?"
+  ./$t > $t.log 2>&1 < /dev/null & p=$!
+  n=0; while kill -0 $p 2> /dev/null && [ $n -lt 60 ]; do sleep 1; n=$((n + 1)); done
+  if kill -0 $p 2> /dev/null; then sample $p 1 -file $t.sample > /dev/null 2>&1; pkill -9 -x $t; echo "$t: stopped after 60 s"; grep -A25 'Call graph' $t.sample | cut -c1-150; else wait $p; echo "exit $t $?"; fi
+  cat $t.log
+done
