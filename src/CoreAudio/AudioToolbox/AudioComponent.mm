@@ -34,9 +34,8 @@ AudioComponent AudioComponentRegister(const AudioComponentDescription *inDesc, C
 	if (!inDesc || !inName || !inFactory)
 		return nullptr;
 
-	// CFStringGetCStringPtr returns NULL for many strings.
-	std::vector<char> name(CFStringGetMaximumSizeForEncoding(CFStringGetLength(inName), kCFStringEncodingUTF8) + 1);
-	if (!CFStringGetCString(inName, name.data(), name.size(), kCFStringEncodingUTF8))
+	std::vector<char> name;
+	if (!copyString(inName, name))
 		return nullptr;
 	return AudioComponentManager::instance()->registerComponent(inDesc, name.data(), inVersion, inFactory);
 }
