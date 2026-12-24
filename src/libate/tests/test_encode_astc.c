@@ -2,6 +2,7 @@
 /* at_encoder_compress_texels for ASTC 4x4 and 8x8 LDR. Blocks are checked through
  * at_encoder_decompress_texels, whose decoder has its own known-answer tests. The argument is
  * floors.tsv, the PSNR floors of the smooth images. */
+#define _POSIX_C_SOURCE 200112L /* pthread_barrier_t */
 #include <pthread.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -111,12 +112,14 @@ static float encode_refused(void *blocks)
 	return compress(&e, noisy, SIDE, SIDE, blocks, 0, SRGB | at_flags_weight_channels_equally);
 }
 
+static pthread_barrier_t refused_start;
 static float refused_error[THREADS];
 static uint8_t refused_blocks[THREADS][SIDE / 4 * SIDE / 4 * 16];
 
 static void *refused_thread(void *arg)
 {
 	int i = *(const int *)arg;
+	pthread_barrier_wait(&refused_start);
 	refused_error[i] = encode_refused(refused_blocks[i]);
 	return NULL;
 }
@@ -135,6 +138,7 @@ static void test_failed_creation(void)
 	/* one context only: the other threads wait for it */
 	contexts_left = 1;
 	contexts_refused = 0;
+	CHECK_EQ(pthread_barrier_init(&refused_start, NULL, THREADS), 0);
 	for (int i = 0; i < THREADS; i++) {
 		number[i] = i;
 		CHECK_EQ(pthread_create(&thread[i], NULL, refused_thread, &number[i]), 0);
