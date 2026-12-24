@@ -218,10 +218,8 @@ unsigned char stub_z0004[64] __asm__("_$s19DifferentialPrivacy12PreambleShimC11S
 unsigned char stub_z0005[64] __asm__("_$s19DifferentialPrivacy12PreambleShimC11ShardResultC13scalingFactorSdvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0006[64] __asm__("_$s19DifferentialPrivacy12PreambleShimC11ShardResultC5nonce10Foundation4DataVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0007[64] __asm__("_$s19DifferentialPrivacy12PreambleShimC11ShardResultC9dimensionSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0008[64] __asm__("_$s19DifferentialPrivacy12PreambleShimC11ShardResultCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0009[64] __asm__("_$s19DifferentialPrivacy12PreambleShimC11ShardResultCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0010[64] __asm__("_$s19DifferentialPrivacy12PreambleShimC11ShardResultCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0011[64] __asm__("_$s19DifferentialPrivacy12PreambleShimCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0012[64] __asm__("_$s19DifferentialPrivacy12PreambleShimCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0013[64] __asm__("_$s19DifferentialPrivacy12PreambleShimCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0014[64] __asm__("_$s19DifferentialPrivacy18Prio3SumVectorShimC11ShardResultC11chunkLengthSivpMV") __attribute__((aligned(16))) = {0};
@@ -230,11 +228,9 @@ unsigned char stub_z0016[64] __asm__("_$s19DifferentialPrivacy18Prio3SumVectorSh
 unsigned char stub_z0017[64] __asm__("_$s19DifferentialPrivacy18Prio3SumVectorShimC11ShardResultC11publicShare11inputShares5nonce9dimension11chunkLengthAE10Foundation4DataV_SayAMGAMS2itcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0018[64] __asm__("_$s19DifferentialPrivacy18Prio3SumVectorShimC11ShardResultC5nonce10Foundation4DataVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0019[64] __asm__("_$s19DifferentialPrivacy18Prio3SumVectorShimC11ShardResultC9dimensionSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0020[64] __asm__("_$s19DifferentialPrivacy18Prio3SumVectorShimC11ShardResultCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0021[64] __asm__("_$s19DifferentialPrivacy18Prio3SumVectorShimC11ShardResultCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0022[64] __asm__("_$s19DifferentialPrivacy18Prio3SumVectorShimC11ShardResultCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0023[64] __asm__("_$s19DifferentialPrivacy18Prio3SumVectorShimC8VDAFTypeO8rawValues6UInt32VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0024[64] __asm__("_$s19DifferentialPrivacy18Prio3SumVectorShimC8VDAFTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0025[64] __asm__("_$s19DifferentialPrivacy18Prio3SumVectorShimC8VDAFTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0026[64] __asm__("_$s19DifferentialPrivacy18Prio3SumVectorShimC8VDAFTypeOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0027[64] __asm__("_$s19DifferentialPrivacy18Prio3SumVectorShimC8VDAFTypeOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -244,10 +240,8 @@ unsigned char stub_z0030[64] __asm__("_$s19DifferentialPrivacy18Prio3SumVectorSh
 unsigned char stub_z0031[64] __asm__("_$s19DifferentialPrivacy18Prio3SumVectorShimC9ParameterC8bitWidth16numOfAggregators0jK6Proofs8vdafTypeAESi_S2iAC8VDAFTypeOtcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0032[64] __asm__("_$s19DifferentialPrivacy18Prio3SumVectorShimC9ParameterC8bitWidthSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0033[64] __asm__("_$s19DifferentialPrivacy18Prio3SumVectorShimC9ParameterC8vdafTypeAC8VDAFTypeOvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0034[64] __asm__("_$s19DifferentialPrivacy18Prio3SumVectorShimC9ParameterCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0035[64] __asm__("_$s19DifferentialPrivacy18Prio3SumVectorShimC9ParameterCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0036[64] __asm__("_$s19DifferentialPrivacy18Prio3SumVectorShimC9ParameterCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0037[64] __asm__("_$s19DifferentialPrivacy18Prio3SumVectorShimCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0038[64] __asm__("_$s19DifferentialPrivacy18Prio3SumVectorShimCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0039[64] __asm__("_$s19DifferentialPrivacy18Prio3SumVectorShimCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0040[64] __asm__("_$s19DifferentialPrivacy23PreambleEngineParameterV11cohortSigmaSdvpMV") __attribute__((aligned(16))) = {0};
@@ -256,9 +250,7 @@ unsigned char stub_z0042[64] __asm__("_$s19DifferentialPrivacy23PreambleEnginePa
 unsigned char stub_z0043[64] __asm__("_$s19DifferentialPrivacy23PreambleEngineParameterV15noiseSigmaLocalSdvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0044[64] __asm__("_$s19DifferentialPrivacy23PreambleEngineParameterV9blockSizeSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0045[64] __asm__("_$s19DifferentialPrivacy23PreambleEngineParameterV9dimensionSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0046[64] __asm__("_$s19DifferentialPrivacy23PreambleEngineParameterVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0047[64] __asm__("_$s19DifferentialPrivacy23PreambleEngineParameterVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0048[64] __asm__("_$s19DifferentialPrivacy27AppleIntelligenceReportShimCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0049[64] __asm__("_$s19DifferentialPrivacy27AppleIntelligenceReportShimCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0050[64] __asm__("_$s19DifferentialPrivacy27AppleIntelligenceReportShimCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0051[64] __asm__("_$s19DifferentialPrivacy27_DPDediscoPrioPiRapporShareC03getdG010Foundation4DataVyFTq") __attribute__((aligned(16))) = {0};
@@ -266,7 +258,6 @@ unsigned char stub_z0052[64] __asm__("_$s19DifferentialPrivacy27_DPDediscoPrioPi
 unsigned char stub_z0053[64] __asm__("_$s19DifferentialPrivacy27_DPDediscoPrioPiRapporShareC04prioG022numberOfEncodedIndices02piF8OtherPhiAC10Foundation4DataV_s6UInt64VAItcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0054[64] __asm__("_$s19DifferentialPrivacy27_DPDediscoPrioPiRapporShareC25getNumberOfEncodedIndicess6UInt64VyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0055[64] __asm__("_$s19DifferentialPrivacy27_DPDediscoPrioPiRapporShareC9serialize10Foundation4DataVyKFTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0056[64] __asm__("_$s19DifferentialPrivacy27_DPDediscoPrioPiRapporShareCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0057[64] __asm__("_$s19DifferentialPrivacy27_DPDediscoPrioPiRapporShareCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0058[64] __asm__("_$s19DifferentialPrivacy27_DPDediscoPrioPiRapporShareCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0059[64] __asm__("_$s19DifferentialPrivacy8PINEShimC11ShardResultC11chunkLengths6UInt32VvpMV") __attribute__((aligned(16))) = {0};
@@ -278,11 +269,9 @@ unsigned char stub_z0064[64] __asm__("_$s19DifferentialPrivacy8PINEShimC11ShardR
 unsigned char stub_z0065[64] __asm__("_$s19DifferentialPrivacy8PINEShimC11ShardResultC23chunkLengthNormEqualitys6UInt32VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0066[64] __asm__("_$s19DifferentialPrivacy8PINEShimC11ShardResultC5nonce10Foundation4DataVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0067[64] __asm__("_$s19DifferentialPrivacy8PINEShimC11ShardResultC9dimensions6UInt32VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0068[64] __asm__("_$s19DifferentialPrivacy8PINEShimC11ShardResultCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0069[64] __asm__("_$s19DifferentialPrivacy8PINEShimC11ShardResultCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0070[64] __asm__("_$s19DifferentialPrivacy8PINEShimC11ShardResultCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0071[64] __asm__("_$s19DifferentialPrivacy8PINEShimC8PINETypeO8rawValues6UInt32VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0072[64] __asm__("_$s19DifferentialPrivacy8PINEShimC8PINETypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0073[64] __asm__("_$s19DifferentialPrivacy8PINEShimC8PINETypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0074[64] __asm__("_$s19DifferentialPrivacy8PINEShimC8PINETypeOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0075[64] __asm__("_$s19DifferentialPrivacy8PINEShimC8PINETypeOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -293,10 +282,8 @@ unsigned char stub_z0079[64] __asm__("_$s19DifferentialPrivacy8PINEShimC9Paramet
 unsigned char stub_z0080[64] __asm__("_$s19DifferentialPrivacy8PINEShimC9ParameterC18fractionalBitCountSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0081[64] __asm__("_$s19DifferentialPrivacy8PINEShimC9ParameterC20wraparoundCheckCountSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0082[64] __asm__("_$s19DifferentialPrivacy8PINEShimC9ParameterC8pineTypeAC8PINETypeOvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0083[64] __asm__("_$s19DifferentialPrivacy8PINEShimC9ParameterCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0084[64] __asm__("_$s19DifferentialPrivacy8PINEShimC9ParameterCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0085[64] __asm__("_$s19DifferentialPrivacy8PINEShimC9ParameterCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0086[64] __asm__("_$s19DifferentialPrivacy8PINEShimCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0087[64] __asm__("_$s19DifferentialPrivacy8PINEShimCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0088[64] __asm__("_$s19DifferentialPrivacy8PINEShimCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0089[64] __asm__("__kDPMaxRefillAmount") __attribute__((aligned(16))) = {0};
