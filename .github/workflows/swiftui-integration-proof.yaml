@@ -1,128 +1,16 @@
-name: Font Book b34 + ToolbarLabeledContentStyle proof
+name: Font Book b46 SwiftUI proof
 
 on:
   push:
-    branches: ['ci-proof/toolbar-labeled-content']
+    branches: ['ci-proof/fontbook-b46']
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  mac-tests:
-    name: Mac Tests (Toolbar + ScrollView + SF Symbols compile)
-    runs-on: macos-26-intel
-    timeout-minutes: 90
-    env:
-      OPENSWIFTUI_WERROR: 0
-      OPENSWIFTUI_OPENATTRIBUTESHIMS_ATTRIBUTEGRAPH: 1
-      OPENSWIFTUI_COMPATIBILITY_TEST: 0
-      OPENSWIFTUI_SWIFT_LOG: 0
-      OPENSWIFTUI_SWIFT_CRYPTO: 0
-      OPENSWIFTUI_TARGET_RELEASE: 2024
-      OPENSWIFTUI_USE_LOCAL_DEPS: 1
-      OPENSWIFTUI_LINK_TESTING: 1
-      OS_ACTIVITY_DT_MODE: "YES"
-      NSUnbufferedIO: "YES"
-      GH_TOKEN: ${{ github.token }}
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: cristim/darling-openswiftui
-          ref: fix/toolbar-labeled-content-style
-          persist-credentials: false
-          fetch-depth: 50
-      - name: Verify HEAD and merge fixes + macOS compile fixes
-        run: |
-          git log -1 --format='%H %s'
-          git fetch -q https://github.com/cristim/darling-openswiftui.git fix/macos-core-without-appkit fix/property-list-merge-leak fix/scroll-dynamic-content-size fix/system-symbol-appkit-fallback
-          git -c user.name=ci -c user.email=ci@example.com merge -q --no-edit 3c2d1454
-          git -c user.name=ci -c user.email=ci@example.com merge -q --no-edit 042848f1
-          git -c user.name=ci -c user.email=ci@example.com merge -q --no-edit 14ac3697
-          git -c user.name=ci -c user.email=ci@example.com merge -q --no-edit b4518179
-          git log -1 --format='%H %P'
-      - name: Select Xcode
-        run: |
-          sudo xcode-select -s /Applications/Xcode_26.6.app
-          sw_vers
-          xcodebuild -version
-          swift --version
-      - name: Set up build environment
-        run: |
-          Scripts/CI/darwin_setup_build.sh
-          for dep in OpenAttributeGraph OpenCoreGraphics OpenRenderBox OpenObservation DarwinPrivateFrameworks; do
-            test -f "../$dep/Package.swift" || { echo "::error::missing dependency $dep"; exit 1; }
-            echo "$dep $(git -C "../$dep" rev-parse HEAD)"
-          done
-      - name: Build and run Mac tests (control + Toolbar + ScrollView)
-        run: |
-          swift build --build-tests
-          echo "=== control: LabelStyleTests ==="
-          ctrl_status=0
-          swift test --skip-build --no-parallel --filter OpenSwiftUITests.LabelStyleTests 2>&1 || ctrl_status=$?
-          echo "control exit=$ctrl_status"
-          echo "=== target 1: ToolbarLabeledContentStyleTests ==="
-          marker="$RUNNER_TEMP/tdd-start-marker"
-          touch "$marker"
-          log="$RUNNER_TEMP/toolbar-tests.log"
-          t1_status=0
-          swift test --skip-build --no-parallel --filter OpenSwiftUITests.ToolbarLabeledContentStyleTests 2>&1 | tee "$log" || t1_status=$?
-          t1_passed=$(grep -cE 'Test [A-Za-z0-9_]+\(.*\).* passed after' "$log" || true)
-          echo "toolbar exit=$t1_status passed=$t1_passed"
-          echo "=== target 2: AppKitScrollViewTests growth + steady-state ==="
-          s_log="$RUNNER_TEMP/scroll-tests.log"
-          t2_status=0
-          swift test --skip-build --no-parallel --filter scrollViewGrowsWhenInnerStateExpandsFromEmpty --filter scrollViewDoesNotMarkViewportDirtyDuringOwnLayout 2>&1 | tee "$s_log" || t2_status=$?
-          t2_passed=$(grep -cE 'Test [A-Za-z0-9_]+\(.*\).* passed after' "$s_log" || true)
-          echo "scroll exit=$t2_status passed=$t2_passed"
-          if [ "$t1_status" -ne 0 ] || [ "$t1_passed" -lt 5 ] || [ "$t2_status" -ne 0 ] || [ "$t2_passed" -lt 2 ]; then
-            echo "::error::tests failed (toolbar exit=$t1_status passed=$t1_passed; scroll exit=$t2_status passed=$t2_passed)"
-            sleep 15
-            python3 - "$marker" <<'PY'
-          import glob, json, os, sys
-          marker_mtime = os.path.getmtime(sys.argv[1])
-          pattern = os.path.expanduser("~/Library/Logs/DiagnosticReports/swiftpm-testing-helper*.ips")
-          files = [f for f in glob.glob(pattern) if os.path.getmtime(f) >= marker_mtime]
-          files.sort(key=os.path.getmtime, reverse=True)
-          if not files:
-              print("No new .ips crash reports found since marker")
-              sys.exit(0)
-          for path in files:
-              print(f"=== crash report: {path} ===")
-              with open(path, "r", encoding="utf-8", errors="replace") as fh:
-                  lines = fh.read().splitlines()
-              body = "\n".join(lines[1:]) if len(lines) > 1 else ""
-              try:
-                  data = json.loads(body)
-              except Exception as exc:
-                  print(f"JSON parse error: {exc}")
-                  print("\n".join(lines[:40]))
-                  continue
-              print("captureTime:", data.get("captureTime"))
-              print("exception:", data.get("exception"))
-              print("termination:", data.get("termination"))
-              ft = data.get("faultingThread")
-              print("faultingThread:", ft)
-              images = data.get("usedImages", [])
-              threads = data.get("threads", [])
-              if isinstance(ft, int) and 0 <= ft < len(threads):
-                  for i, frame in enumerate(threads[ft].get("frames", [])[:40]):
-                      idx = frame.get("imageIndex")
-                      img = images[idx].get("name") if isinstance(idx, int) and 0 <= idx < len(images) else str(idx)
-                      sym = frame.get("symbol", "<no symbol>")
-                      src = frame.get("sourceFile", "")
-                      line = frame.get("sourceLine", "")
-                      loc = f" ({src}:{line})" if src else ""
-                      print(f"  #{i:02d} {img}: {sym}{loc}")
-          PY
-            exit 1
-          fi
-
   build-swiftui:
-    name: SwiftUI (Font Book b34 int)
+    name: SwiftUI (Font Book b46 int)
     runs-on: ubuntu-latest
     timeout-minutes: 340
     steps:
@@ -146,8 +34,8 @@ jobs:
         PINS
         GIT_CONFIG_GLOBAL=/dev/null git -C src/external/foundation fetch --depth 2 https://github.com/cristim/darling-foundation.git caf7fac7b96ae93d9072bf8a5b923cbfe80b0d5b
         git -C src/external/foundation -c user.name=ci -c user.email=ci@example.com cherry-pick --no-commit caf7fac7b96ae93d9072bf8a5b923cbfe80b0d5b
-        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/OpenSwiftUI fetch --depth 1 https://github.com/cristim/darling-openswiftui.git 7a60354e3e29f0cfd8280c694f1aa6fac770ab19
-        git -C src/external/OpenSwiftUI checkout --detach 7a60354e3e29f0cfd8280c694f1aa6fac770ab19
+        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/OpenSwiftUI fetch --depth 1 https://github.com/cristim/darling-openswiftui.git 8b2fc645ced4dcc00b3a0a2ec10dad08d3574fbb
+        git -C src/external/OpenSwiftUI checkout --detach 8b2fc645ced4dcc00b3a0a2ec10dad08d3574fbb
         GIT_CONFIG_GLOBAL=/dev/null git -C src/external/swift fetch --depth 1 https://github.com/darlinghq/darling-swift.git f71dff0c52beeab5ba940f4dbd494159192eff7c
         git -C src/external/swift checkout --detach f71dff0c52beeab5ba940f4dbd494159192eff7c
         git -C src/external/swift submodule update --init --recursive --depth 1
