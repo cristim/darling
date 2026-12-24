@@ -17,7 +17,7 @@ extern Class objc_initializeClassPair(Class superclass, const char *name, Class 
 #define INSTANCE_BYTES (16 + 240)
 #define FAILED ((const void *)1)
 
-/* A module context and a type context in it. Every pointer is relative to its own field. */
+/* A module context and, from flags on, a type context in it. Every pointer is relative to its own field. */
 typedef struct {
 	uint32_t module_flags;
 	int32_t module_parent, module_name;
@@ -122,7 +122,7 @@ static const void *build(const void *in_image, const char *symbol, darling_stub_
 	b->prefix[1] = (uintptr_t)witnesses;
 	if (!is_class) {
 		b->metadata[0] = kind == DARLING_STUB_SWIFT_STRUCT ? 0x200 : 0x201; /* MetadataKind */
-		b->metadata[1] = (uintptr_t)d;
+		b->metadata[1] = (uintptr_t)&d->flags;
 	} else {
 		Class cls = objc_initializeClassPair(superclass, b->name, (Class)b->metadata, (Class)b->metaclass);
 		if (!cls) {
@@ -141,7 +141,7 @@ static const void *build(const void *in_image, const char *symbol, darling_stub_
 		f->align_mask = 15;
 		f->class_size = sizeof(b->prefix) + sizeof(b->metadata);
 		f->class_address_point = sizeof(b->prefix);
-		f->description = d;
+		f->description = &d->flags;
 		/* FAST_IS_SWIFT_STABLE in objc4, SWIFT_CLASS_IS_SWIFT_MASK in Swift: the fields above are read only with it */
 		__atomic_fetch_or(&b->metadata[4], 2, __ATOMIC_RELEASE);
 		objc_registerClassPair(cls);
