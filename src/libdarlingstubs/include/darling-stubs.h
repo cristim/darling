@@ -73,10 +73,19 @@ const void *darling_stub_swift_metadata(_Atomic(const void *) *cache, const char
 		return (darling_stub_metadata_t){ darling_stub_swift_metadata(&cache, symbol, kind), 0 }; \
 	}
 
+/* Placeholder class metadata: the words before its address point and from it on. A subclass is sized by these. */
+#define DARLING_STUB_CLASS_PREFIX_WORDS 2
+#define DARLING_STUB_CLASS_METADATA_WORDS 512
+
 /* A Swift context descriptor, for the symbol "_" name: flags, parent, name, then for a type its access function (else 0)
  * and zeros, followed by its own module context. The fields are 32-bit self-relative references, which C cannot express.
- * access is "0" or "\"<symbol>\" - ."; a weak definition needs its own .weak_definition. */
-#define DARLING_STUB_SWIFT_DESCRIPTOR(name, flags, access) \
+ * access is "0" or "\"<symbol>\" - ."; a weak definition needs its own .weak_definition. A class also has its metadata
+ * bounds, at bytes 24 and 28. */
+#define DARLING_STUB_SWIFT_DESCRIPTOR(name, flags, access) DARLING_STUB_SWIFT_CONTEXT(name, flags, access, 0, 0)
+#define DARLING_STUB_SWIFT_CLASS_DESCRIPTOR(name, access) \
+	DARLING_STUB_SWIFT_CONTEXT(name, 0x50, access, DARLING_STUB_CLASS_PREFIX_WORDS, DARLING_STUB_CLASS_METADATA_WORDS)
+#define DARLING_STUB_STRING(x) #x
+#define DARLING_STUB_SWIFT_CONTEXT(name, flags, access, negative, positive) \
 	__asm__(".pushsection __TEXT,__const\n" \
 	    ".p2align 4\n" \
 	    ".globl \"_" name "\"\n" \
@@ -85,7 +94,8 @@ const void *darling_stub_swift_metadata(_Atomic(const void *) *cache, const char
 	    ".long 1f - .\n" \
 	    ".long 3f - .\n" \
 	    ".long " access "\n" \
-	    ".space 32\n" \
+	    ".long 0, 0, " DARLING_STUB_STRING(negative) ", " DARLING_STUB_STRING(positive) "\n" \
+	    ".space 16\n" \
 	    "1: .long 0x40, 0\n" /* kind module, unique */ \
 	    ".long 2f - .\n" \
 	    "2: .asciz \"DarlingStub\"\n" \
