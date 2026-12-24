@@ -71,9 +71,16 @@ static void *call_thrower(void) {
 	return error;
 }
 
+// in a child, so that the Foundation it loads (and what that brings in) is absent from the metadata checks
 static void throws_check(void) {
-	// without Foundation there is no error to throw, and a success would be a lie
 	int status = 0;
+	pid_t checks = fork();
+	if (checks) {
+		check(waitpid(checks, &status, 0) == checks && !status, "throwing placeholder");
+		return;
+	}
+	failures = 0;
+	// without Foundation there is no error to throw, and a success would be a lie
 	pid_t child = fork();
 	if (!child) {
 		call_thrower();
@@ -81,12 +88,13 @@ static void throws_check(void) {
 	}
 	waitpid(child, &status, 0);
 	check(WIFSIGNALED(status) && WTERMSIG(status) == SIGABRT, "abort without Foundation");
-	dlopen("/System/Library/Frameworks/Foundation.framework/Foundation", RTLD_NOW | RTLD_GLOBAL);
+	check(dlopen("/System/Library/Frameworks/Foundation.framework/Foundation", RTLD_NOW | RTLD_GLOBAL) != NULL, "Foundation");
 	id error = (id)call_thrower();
 	check(error && !strcmp(SEND(const char *, SEND(id, error, "domain"), "UTF8String"), "DarlingStubs")
 	    && SEND(long, error, "code") == 78, "NSError domain and code");
 	check(error && !strcmp(SEND(const char *, SEND(id, error, "localizedDescription"), "UTF8String"), THROWER), "symbol");
 	SEND(void, error, "release"); // Swift releases an error box with objc_release
+	_exit(!!failures);
 }
 
 int main(void)
@@ -95,7 +103,7 @@ int main(void)
 	char said[2048] = "";
 	int fds[2], saved = dup(2);
 
-	throws_check(); // first, while Foundation is not loaded
+	throws_check(); // first, while neither Foundation nor libswiftCore is loaded
 
 	// without libswiftCore there is no metadata, and the reason is printed once
 	pipe(fds);

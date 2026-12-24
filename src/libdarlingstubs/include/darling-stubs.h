@@ -76,7 +76,8 @@ const void *darling_stub_swift_metadata(_Atomic(const void *) *cache, const char
 /* A synchronous throwing Swift function: a zero result would read as success, so it sets the Swift error register (x21
  * on arm64, r12 on x86_64) instead. self (x20, r13) is declared because clang requires it before the error. */
 void darling_stub_hit_throws(darling_stub_t *stub, const void *caller, const long *gpr, const double *fpr);
-/* A retained NSError, which Swift takes as an Error box. Aborts if Foundation is not loaded. */
+/* A retained NSError, which Swift takes as an Error box. Aborts if Foundation is not loaded. Without the Foundation
+ * Swift overlay the NSError has no Error conformance, so swift_getErrorValue can fail. */
 void *darling_stub_swift_error(const char *symbol);
 
 #define DARLING_STUB_SWIFT_THROWS(function, symbol, spec) \
