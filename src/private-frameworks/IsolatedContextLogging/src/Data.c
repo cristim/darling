@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 
 #include <stddef.h>
+#include <darling-stubs.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
 const double stub_n0000 __asm__("_IsolatedContextLoggingVersionNumber") = 0;
@@ -9,14 +10,11 @@ const unsigned char stub_v0000[] __asm__("_IsolatedContextLoggingVersionString")
 // Swift data other than async function pointers: 64 zero bytes, so a reader of a small metadata header stays
 // inside the object. A real use of a Swift type still fails.
 unsigned char stub_z0000[64] __asm__("_$s10Foundation15ContiguousBytesP22IsolatedContextLoggingE18dataRepresentationAA4DataVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0001[64] __asm__("_$s22IsolatedContextLogging0abC5ErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0002[64] __asm__("_$s22IsolatedContextLogging0abC5ErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0003[64] __asm__("_$s22IsolatedContextLogging0abC5ErrorOs0D0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0004[64] __asm__("_$s22IsolatedContextLogging18KeychainManagementV14keychainLogger2os0G0VvpZ") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0005[64] __asm__("_$s22IsolatedContextLogging18KeychainManagementV14keychainLogger2os0G0VvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0006[64] __asm__("_$s22IsolatedContextLogging18KeychainManagementVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0007[64] __asm__("_$s22IsolatedContextLogging18KeychainManagementVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0008[64] __asm__("_$s22IsolatedContextLogging26GenericPasswordConvertibleMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0009[64] __asm__("_$s22IsolatedContextLogging26GenericPasswordConvertibleP17rawRepresentation10Foundation4DataVvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0010[64] __asm__("_$s22IsolatedContextLogging26GenericPasswordConvertibleP17rawRepresentationxqd___tKc10Foundation15ContiguousBytesRd__lufCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0011[64] __asm__("_$s22IsolatedContextLogging26GenericPasswordConvertiblePAAE11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
@@ -40,10 +38,10 @@ unsigned char stub_z0028[64] __asm__("_$s22IsolatedContextLogging8ICLoggerC9icl_
 unsigned char stub_z0029[64] __asm__("_$s22IsolatedContextLogging8ICLoggerC9icl_faultyySSFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0030[64] __asm__("_$s22IsolatedContextLogging8ICLoggerC9subsystem8categoryACSS_SStcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0031[64] __asm__("_$s22IsolatedContextLogging8ICLoggerC9subsystemSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0032[64] __asm__("_$s22IsolatedContextLogging8ICLoggerCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0033[64] __asm__("_$s22IsolatedContextLogging8ICLoggerCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0034[64] __asm__("_$s22IsolatedContextLogging8ICLoggerCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0035[64] __asm__("_$s9CryptoKit12SymmetricKeyV22IsolatedContextLogging26GenericPasswordConvertibleADMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0036[64] __asm__("_$s9CryptoKit12SymmetricKeyV22IsolatedContextLogging26GenericPasswordConvertibleADWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0037[64] __asm__("_$s9CryptoKit12SymmetricKeyV22IsolatedContextLoggingE17rawRepresentation10Foundation4DataVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0038[64] __asm__("_$s9CryptoKit12SymmetricKeyVs23CustomStringConvertible22IsolatedContextLoggingMc") __attribute__((aligned(16))) = {0};
+DARLING_STUB_SWIFT_DESCRIPTOR("$s22IsolatedContextLogging26GenericPasswordConvertibleMp", 0x10043, "0")

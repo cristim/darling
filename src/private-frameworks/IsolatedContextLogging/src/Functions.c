@@ -5,6 +5,7 @@
 
 DARLING_STUB_FUNCTION(stub_f0000, "_$s10Foundation15ContiguousBytesP22IsolatedContextLoggingE18dataRepresentationAA4DataVvg", "")
 DARLING_STUB_SWIFT_TYPE(stub_f0001, "_$s22IsolatedContextLogging0abC5ErrorOMa", DARLING_STUB_SWIFT_ENUM)
+DARLING_STUB_SWIFT_DESCRIPTOR("$s22IsolatedContextLogging0abC5ErrorOMn", 0x52, "\"_$s22IsolatedContextLogging0abC5ErrorOMa\" - .")
 DARLING_STUB_FUNCTION(stub_f0002, "_$s22IsolatedContextLogging18KeychainManagementV14keychainLogger2os0G0Vvau", "")
 DARLING_STUB_FUNCTION(stub_f0003, "_$s22IsolatedContextLogging18KeychainManagementV14keychainLogger2os0G0VvgZ", "")
 DARLING_STUB_SWIFT_THROWS(stub_f0004, "_$s22IsolatedContextLogging18KeychainManagementV7readKey7accountxSgSS_tKAA26GenericPasswordConvertibleRzlFZ", "s")
@@ -12,6 +13,7 @@ DARLING_STUB_SWIFT_THROWS(stub_f0005, "_$s22IsolatedContextLogging18KeychainMana
 DARLING_STUB_SWIFT_THROWS(stub_f0006, "_$s22IsolatedContextLogging18KeychainManagementV9deleteKey7accountySS_tKFZ", "s")
 DARLING_STUB_FUNCTION(stub_f0007, "_$s22IsolatedContextLogging18KeychainManagementVACycfC", "")
 DARLING_STUB_SWIFT_TYPE(stub_f0008, "_$s22IsolatedContextLogging18KeychainManagementVMa", DARLING_STUB_SWIFT_STRUCT)
+DARLING_STUB_SWIFT_DESCRIPTOR("$s22IsolatedContextLogging18KeychainManagementVMn", 0x51, "\"_$s22IsolatedContextLogging18KeychainManagementVMa\" - .")
 DARLING_STUB_FUNCTION(stub_f0009, "_$s22IsolatedContextLogging26GenericPasswordConvertibleP17rawRepresentation10Foundation4DataVvgTj", "")
 DARLING_STUB_SWIFT_THROWS(stub_f0010, "_$s22IsolatedContextLogging26GenericPasswordConvertibleP17rawRepresentationxqd___tKc10Foundation15ContiguousBytesRd__lufCTj", "")
 DARLING_STUB_FUNCTION(stub_f0011, "_$s22IsolatedContextLogging26GenericPasswordConvertiblePAAE11descriptionSSvg", "")
@@ -40,6 +42,7 @@ DARLING_STUB_FUNCTION(stub_f0033, "_$s22IsolatedContextLogging8ICLoggerC9subsyst
 DARLING_STUB_FUNCTION(stub_f0034, "_$s22IsolatedContextLogging8ICLoggerCACycfC", "")
 DARLING_STUB_FUNCTION(stub_f0035, "_$s22IsolatedContextLogging8ICLoggerCACycfc", "")
 DARLING_STUB_SWIFT_TYPE(stub_f0036, "_$s22IsolatedContextLogging8ICLoggerCMa", DARLING_STUB_SWIFT_CLASS)
+DARLING_STUB_SWIFT_CLASS_DESCRIPTOR("$s22IsolatedContextLogging8ICLoggerCMn", "\"_$s22IsolatedContextLogging8ICLoggerCMa\" - .")
 DARLING_STUB_FUNCTION(stub_f0037, "_$s22IsolatedContextLogging8ICLoggerCMu", "")
 DARLING_STUB_FUNCTION(stub_f0038, "_$s22IsolatedContextLogging8ICLoggerCfD", "")
 DARLING_STUB_FUNCTION(stub_f0039, "_$s9CryptoKit12SymmetricKeyV22IsolatedContextLoggingE17rawRepresentation10Foundation4DataVvg", "")
