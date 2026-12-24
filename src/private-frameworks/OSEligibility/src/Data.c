@@ -13,7 +13,6 @@ unsigned char stub_z0003[64] __asm__("_$s13OSEligibility0A11InputStatusO6notSety
 unsigned char stub_z0004[64] __asm__("_$s13OSEligibility0A11InputStatusO8eligibleyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0005[64] __asm__("_$s13OSEligibility0A11InputStatusO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0006[64] __asm__("_$s13OSEligibility0A11InputStatusO9noAccountyA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0007[64] __asm__("_$s13OSEligibility0A11InputStatusOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0008[64] __asm__("_$s13OSEligibility0A11InputStatusON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0009[64] __asm__("_$s13OSEligibility0A11InputStatusOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0010[64] __asm__("_$s13OSEligibility0A11InputStatusOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -22,7 +21,6 @@ unsigned char stub_z0012[64] __asm__("_$s13OSEligibility0A11InputStatusOSeAAMc")
 unsigned char stub_z0013[64] __asm__("_$s13OSEligibility0A12AnswerSourceO6forcedyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0014[64] __asm__("_$s13OSEligibility0A12AnswerSourceO8computedyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0015[64] __asm__("_$s13OSEligibility0A12AnswerSourceO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0016[64] __asm__("_$s13OSEligibility0A12AnswerSourceOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0017[64] __asm__("_$s13OSEligibility0A12AnswerSourceON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0018[64] __asm__("_$s13OSEligibility0A12AnswerSourceOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0019[64] __asm__("_$s13OSEligibility0A12AnswerSourceOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -30,7 +28,6 @@ unsigned char stub_z0020[64] __asm__("_$s13OSEligibility0A12AnswerSourceOSQAAMc"
 unsigned char stub_z0021[64] __asm__("_$s13OSEligibility0A12AnswerSourceOSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0022[64] __asm__("_$s13OSEligibility0A5ErrorO05posixB0yAC6System5ErrnoVcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0023[64] __asm__("_$s13OSEligibility0A5ErrorO13unknownAnsweryACSo23os_eligibility_answer_tacACmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0024[64] __asm__("_$s13OSEligibility0A5ErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0025[64] __asm__("_$s13OSEligibility0A5ErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0026[64] __asm__("_$s13OSEligibility0A5ErrorOs0B0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0027[64] __asm__("_$s13OSEligibility0A5InputO07bridgedB3KeySSvpMV") __attribute__((aligned(16))) = {0};
@@ -59,7 +56,6 @@ unsigned char stub_z0049[64] __asm__("_$s13OSEligibility0A5InputO6isTeenyA2CmFWC
 unsigned char stub_z0050[64] __asm__("_$s13OSEligibility0A5InputO7isChildyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0051[64] __asm__("_$s13OSEligibility0A5InputO9birthdateyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0052[64] __asm__("_$s13OSEligibility0A5InputO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0053[64] __asm__("_$s13OSEligibility0A5InputOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0054[64] __asm__("_$s13OSEligibility0A5InputON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0055[64] __asm__("_$s13OSEligibility0A5InputOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0056[64] __asm__("_$s13OSEligibility0A5InputOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -70,7 +66,6 @@ unsigned char stub_z0060[64] __asm__("_$s13OSEligibility0A6AnswerO15notYetAvaila
 unsigned char stub_z0061[64] __asm__("_$s13OSEligibility0A6AnswerO5maybeyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0062[64] __asm__("_$s13OSEligibility0A6AnswerO8eligibleyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0063[64] __asm__("_$s13OSEligibility0A6AnswerO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0064[64] __asm__("_$s13OSEligibility0A6AnswerOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0065[64] __asm__("_$s13OSEligibility0A6AnswerON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0066[64] __asm__("_$s13OSEligibility0A6AnswerOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0067[64] __asm__("_$s13OSEligibility0A6AnswerOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -235,7 +230,6 @@ unsigned char stub_z0225[64] __asm__("_$s13OSEligibility0A6DomainO9strontiumyA2C
 unsigned char stub_z0226[64] __asm__("_$s13OSEligibility0A6DomainO9telluriumyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0227[64] __asm__("_$s13OSEligibility0A6DomainO9ytterbiumyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0228[64] __asm__("_$s13OSEligibility0A6DomainO9zirconiumyA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0229[64] __asm__("_$s13OSEligibility0A6DomainOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0230[64] __asm__("_$s13OSEligibility0A6DomainON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0231[64] __asm__("_$s13OSEligibility0A6DomainOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0232[64] __asm__("_$s13OSEligibility0A6DomainOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -247,7 +241,6 @@ unsigned char stub_z0237[64] __asm__("_$s13OSEligibility0A6ResultV13statusByInpu
 unsigned char stub_z0238[64] __asm__("_$s13OSEligibility0A6ResultV6answerAA0A6AnswerOvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0239[64] __asm__("_$s13OSEligibility0A6ResultV6domainAA0A6DomainOvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0240[64] __asm__("_$s13OSEligibility0A6ResultV7contextShyAA0A7ContextOGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0241[64] __asm__("_$s13OSEligibility0A6ResultVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0242[64] __asm__("_$s13OSEligibility0A6ResultVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0243[64] __asm__("_$s13OSEligibility0A6ResultVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0244[64] __asm__("_$s13OSEligibility0A6ResultVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -263,7 +256,6 @@ unsigned char stub_z0253[64] __asm__("_$s13OSEligibility0A7ContextO16Entitlement
 unsigned char stub_z0254[64] __asm__("_$s13OSEligibility0A7ContextO16EntitlementValueO4boolyAESbcAEmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0255[64] __asm__("_$s13OSEligibility0A7ContextO16EntitlementValueO5arrayyAESayAEGcAEmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0256[64] __asm__("_$s13OSEligibility0A7ContextO16EntitlementValueO6stringyAESScAEmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0257[64] __asm__("_$s13OSEligibility0A7ContextO16EntitlementValueOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0258[64] __asm__("_$s13OSEligibility0A7ContextO16EntitlementValueON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0259[64] __asm__("_$s13OSEligibility0A7ContextO16EntitlementValueOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0260[64] __asm__("_$s13OSEligibility0A7ContextO16EntitlementValueOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -274,7 +266,6 @@ unsigned char stub_z0264[64] __asm__("_$s13OSEligibility0A7ContextO22marketplace
 unsigned char stub_z0265[64] __asm__("_$s13OSEligibility0A7ContextO23eligibleDeviceLanguagesyACSaySSGcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0266[64] __asm__("_$s13OSEligibility0A7ContextO7areaIDsyACSaySSGcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0267[64] __asm__("_$s13OSEligibility0A7ContextO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0268[64] __asm__("_$s13OSEligibility0A7ContextOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0269[64] __asm__("_$s13OSEligibility0A7ContextON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0270[64] __asm__("_$s13OSEligibility0A7ContextOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0271[64] __asm__("_$s13OSEligibility0A7ContextOSHAAMc") __attribute__((aligned(16))) = {0};
