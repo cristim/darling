@@ -4,9 +4,9 @@
 #include <darling-stubs.h>
 
 DARLING_STUB_FUNCTION(stub_f0400, "_$s14XPCDistributed9XPCSystemC7SessionC24RemoteInvocationResponseV24resultPropagationFailureAGy__xGSS_tcfC", "s")
-DARLING_STUB_FUNCTION(stub_f0401, "_$s14XPCDistributed9XPCSystemC7SessionC24RemoteInvocationResponseV4fromAGy__xGs7Decoder_p_tKcfC", "")
+DARLING_STUB_SWIFT_THROWS(stub_f0401, "_$s14XPCDistributed9XPCSystemC7SessionC24RemoteInvocationResponseV4fromAGy__xGs7Decoder_p_tKcfC", "")
 DARLING_STUB_FUNCTION(stub_f0402, "_$s14XPCDistributed9XPCSystemC7SessionC24RemoteInvocationResponseV5valuexvg", "")
-DARLING_STUB_FUNCTION(stub_f0403, "_$s14XPCDistributed9XPCSystemC7SessionC24RemoteInvocationResponseV6encode2toys7Encoder_p_tKF", "")
+DARLING_STUB_SWIFT_THROWS(stub_f0403, "_$s14XPCDistributed9XPCSystemC7SessionC24RemoteInvocationResponseV6encode2toys7Encoder_p_tKF", "")
 DARLING_STUB_FUNCTION(stub_f0404, "_$s14XPCDistributed9XPCSystemC7SessionC24RemoteInvocationResponseV6resultAGy__xGx_tcfC", "")
 DARLING_STUB_SWIFT_TYPE(stub_f0405, "_$s14XPCDistributed9XPCSystemC7SessionC24RemoteInvocationResponseVMa", DARLING_STUB_SWIFT_STRUCT)
 DARLING_STUB_FUNCTION(stub_f0406, "_$s14XPCDistributed9XPCSystemC7SessionC26handleReceivedNotificationyyAC9TransportC6PacketV7PayloadVF", "")
@@ -77,9 +77,9 @@ DARLING_STUB_FUNCTION(stub_f0470, "_$s14XPCDistributed9XPCSystemC9TransportC20ha
 DARLING_STUB_FUNCTION(stub_f0471, "_$s14XPCDistributed9XPCSystemC9TransportC5queueSo012OS_dispatch_D7_serialCvg", "")
 DARLING_STUB_FUNCTION(stub_f0472, "_$s14XPCDistributed9XPCSystemC9TransportC6PacketV7PayloadV10dictionary3XPC13XPCDictionaryVvg", "")
 DARLING_STUB_FUNCTION(stub_f0473, "_$s14XPCDistributed9XPCSystemC9TransportC6PacketV7PayloadV4fromAISg3XPC13XPCDictionaryV_tcfC", "")
-DARLING_STUB_FUNCTION(stub_f0474, "_$s14XPCDistributed9XPCSystemC9TransportC6PacketV7PayloadV6decode2as8userInfoxxm_SDys010CodingUserI3KeyVypGtKSeRzlF", "")
+DARLING_STUB_SWIFT_THROWS(stub_f0474, "_$s14XPCDistributed9XPCSystemC9TransportC6PacketV7PayloadV6decode2as8userInfoxxm_SDys010CodingUserI3KeyVypGtKSeRzlF", "")
 DARLING_STUB_FUNCTION(stub_f0475, "_$s14XPCDistributed9XPCSystemC9TransportC6PacketV7PayloadV6decode2as8userInfoxxm_SDys010CodingUserI3KeyVypGtKSeRzlFfA_", "")
-DARLING_STUB_FUNCTION(stub_f0476, "_$s14XPCDistributed9XPCSystemC9TransportC6PacketV7PayloadV8encoding8userInfoAIx_SDys010CodingUserH3KeyVypGtKcSERzlufC", "")
+DARLING_STUB_SWIFT_THROWS(stub_f0476, "_$s14XPCDistributed9XPCSystemC9TransportC6PacketV7PayloadV8encoding8userInfoAIx_SDys010CodingUserH3KeyVypGtKcSERzlufC", "")
 DARLING_STUB_SWIFT_TYPE(stub_f0477, "_$s14XPCDistributed9XPCSystemC9TransportC6PacketV7PayloadVMa", DARLING_STUB_SWIFT_STRUCT)
 DARLING_STUB_FUNCTION(stub_f0478, "_$s14XPCDistributed9XPCSystemC9TransportC6PacketV7payloadAG7PayloadVvg", "")
 DARLING_STUB_FUNCTION(stub_f0479, "_$s14XPCDistributed9XPCSystemC9TransportC6PacketV8rawValue3XPC13XPCDictionaryVvg", "")
