@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 
 #include <stddef.h>
+#include <darling-stubs.h>
 #include <CoreFoundation/CoreFoundation.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
@@ -99,7 +100,6 @@ const CFStringRef stub_s0011 __asm__("_kAXSSColorRecommendedContrastRatioMinimum
 unsigned char stub_z0000[64] __asm__("_$s26AccessibilitySharedSupport0A12ActionClientO14assistiveTouchyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0001[64] __asm__("_$s26AccessibilitySharedSupport0A12ActionClientO8unitTestyACSS_tcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0002[64] __asm__("_$s26AccessibilitySharedSupport0A12ActionClientO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0003[64] __asm__("_$s26AccessibilitySharedSupport0A12ActionClientOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0004[64] __asm__("_$s26AccessibilitySharedSupport0A12ActionClientON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0005[64] __asm__("_$s26AccessibilitySharedSupport0A12ActionClientOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0006[64] __asm__("_$s26AccessibilitySharedSupport0A12ActionClientOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -111,7 +111,6 @@ unsigned char stub_z0011[64] __asm__("_$s26AccessibilitySharedSupport0A12ActionS
 unsigned char stub_z0012[64] __asm__("_$s26AccessibilitySharedSupport0A12ActionSenderC15unownedExecutorScevpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0013[64] __asm__("_$s26AccessibilitySharedSupport0A12ActionSenderC6clientAcA0aD6ClientO_tcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0014[64] __asm__("_$s26AccessibilitySharedSupport0A12ActionSenderCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0015[64] __asm__("_$s26AccessibilitySharedSupport0A12ActionSenderCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0016[64] __asm__("_$s26AccessibilitySharedSupport0A12ActionSenderCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0017[64] __asm__("_$s26AccessibilitySharedSupport0A12ActionSenderCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0018[64] __asm__("_$s26AccessibilitySharedSupport0A12ActionSenderCScAAAMc") __attribute__((aligned(16))) = {0};
@@ -120,7 +119,6 @@ unsigned char stub_z0020[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceA
 unsigned char stub_z0021[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO0E6ButtonV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0022[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO0E6ButtonVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0023[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO0E6ButtonVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0024[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO0E6ButtonVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0025[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO0E6ButtonVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0026[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO0E6ButtonVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0027[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO0E6ButtonVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -129,7 +127,6 @@ unsigned char stub_z0029[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceA
 unsigned char stub_z0030[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO10HomeButtonV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0031[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO10HomeButtonVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0032[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO10HomeButtonVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0033[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO10HomeButtonVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0034[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO10HomeButtonVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0035[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO10HomeButtonVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0036[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO10HomeButtonVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -138,7 +135,6 @@ unsigned char stub_z0038[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceA
 unsigned char stub_z0039[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO10LockButtonV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0040[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO10LockButtonVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0041[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO10LockButtonVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0042[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO10LockButtonVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0043[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO10LockButtonVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0044[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO10LockButtonVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0045[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO10LockButtonVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -148,7 +144,6 @@ unsigned char stub_z0048[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceA
 unsigned char stub_z0049[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO10ScreenshotV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0050[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO10ScreenshotVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0051[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO10ScreenshotVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0052[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO10ScreenshotVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0053[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO10ScreenshotVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0054[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO10ScreenshotVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0055[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO10ScreenshotVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -157,7 +152,6 @@ unsigned char stub_z0057[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceA
 unsigned char stub_z0058[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO10VolumeDownV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0059[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO10VolumeDownVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0060[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO10VolumeDownVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0061[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO10VolumeDownVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0062[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO10VolumeDownVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0063[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO10VolumeDownVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0064[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO10VolumeDownVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -171,7 +165,6 @@ unsigned char stub_z0071[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceA
 unsigned char stub_z0072[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO11TripleClickV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0073[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO11TripleClickVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0074[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO11TripleClickVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0075[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO11TripleClickVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0076[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO11TripleClickVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0077[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO11TripleClickVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0078[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO11TripleClickVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -182,7 +175,6 @@ unsigned char stub_z0082[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceA
 unsigned char stub_z0083[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO16CrownPressButtonV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0084[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO16CrownPressButtonVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0085[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO16CrownPressButtonVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0086[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO16CrownPressButtonVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0087[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO16CrownPressButtonVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0088[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO16CrownPressButtonVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0089[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO16CrownPressButtonVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -191,7 +183,6 @@ unsigned char stub_z0091[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceA
 unsigned char stub_z0092[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO17CameraButtonPressV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0093[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO17CameraButtonPressVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0094[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO17CameraButtonPressVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0095[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO17CameraButtonPressVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0096[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO17CameraButtonPressVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0097[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO17CameraButtonPressVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0098[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO17CameraButtonPressVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -201,7 +192,6 @@ unsigned char stub_z0101[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceA
 unsigned char stub_z0102[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO18CrownTurnClockwiseV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0103[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO18CrownTurnClockwiseVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0104[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO18CrownTurnClockwiseVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0105[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO18CrownTurnClockwiseVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0106[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO18CrownTurnClockwiseVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0107[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO18CrownTurnClockwiseVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0108[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO18CrownTurnClockwiseVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -211,7 +201,6 @@ unsigned char stub_z0111[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceA
 unsigned char stub_z0112[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO22CameraButtonLightPressV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0113[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO22CameraButtonLightPressVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0114[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO22CameraButtonLightPressVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0115[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO22CameraButtonLightPressVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0116[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO22CameraButtonLightPressVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0117[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO22CameraButtonLightPressVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0118[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO22CameraButtonLightPressVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -221,7 +210,6 @@ unsigned char stub_z0121[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceA
 unsigned char stub_z0122[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO25CrownTurnCounterClockwiseV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0123[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO25CrownTurnCounterClockwiseVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0124[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO25CrownTurnCounterClockwiseVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0125[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO25CrownTurnCounterClockwiseVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0126[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO25CrownTurnCounterClockwiseVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0127[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO25CrownTurnCounterClockwiseVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0128[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO25CrownTurnCounterClockwiseVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -231,7 +219,6 @@ unsigned char stub_z0131[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceA
 unsigned char stub_z0132[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO28CameraButtonDoubleLightPressV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0133[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO28CameraButtonDoubleLightPressVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0134[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO28CameraButtonDoubleLightPressVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0135[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO28CameraButtonDoubleLightPressVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0136[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO28CameraButtonDoubleLightPressVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0137[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO28CameraButtonDoubleLightPressVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0138[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO28CameraButtonDoubleLightPressVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -242,7 +229,6 @@ unsigned char stub_z0142[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceA
 unsigned char stub_z0143[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO5ShakeV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0144[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO5ShakeVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0145[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO5ShakeVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0146[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO5ShakeVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0147[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO5ShakeVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0148[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO5ShakeVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0149[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO5ShakeVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -251,7 +237,6 @@ unsigned char stub_z0151[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceA
 unsigned char stub_z0152[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO5TorchV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0153[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO5TorchVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0154[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO5TorchVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0155[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO5TorchVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0156[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO5TorchVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0157[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO5TorchVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0158[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO5TorchVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -262,14 +247,12 @@ unsigned char stub_z0162[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceA
 unsigned char stub_z0163[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO8VolumeUpV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0164[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO8VolumeUpVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0165[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO8VolumeUpVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0166[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO8VolumeUpVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0167[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO8VolumeUpVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0168[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO8VolumeUpVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0169[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO8VolumeUpVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0170[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO8allCasesSayACGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0171[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO8volumeUpyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0172[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0173[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0174[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0175[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0176[64] __asm__("_$s26AccessibilitySharedSupport0A12DeviceActionOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -282,7 +265,6 @@ unsigned char stub_z0182[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemA
 unsigned char stub_z0183[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO10ToggleDockV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0184[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO10ToggleDockVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0185[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO10ToggleDockVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0186[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO10ToggleDockVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0187[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO10ToggleDockVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0188[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO10ToggleDockVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0189[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO10ToggleDockVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -291,7 +273,6 @@ unsigned char stub_z0191[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemA
 unsigned char stub_z0192[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO10TypeToSiriV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0193[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO10TypeToSiriVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0194[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO10TypeToSiriVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0195[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO10TypeToSiriVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0196[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO10TypeToSiriVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0197[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO10TypeToSiriVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0198[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO10TypeToSiriVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -303,7 +284,6 @@ unsigned char stub_z0203[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemA
 unsigned char stub_z0204[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO11AppSwitcherV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0205[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO11AppSwitcherVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0206[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO11AppSwitcherVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0207[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO11AppSwitcherVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0208[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO11AppSwitcherVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0209[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO11AppSwitcherVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0210[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO11AppSwitcherVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -312,7 +292,6 @@ unsigned char stub_z0212[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemA
 unsigned char stub_z0213[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO11ArmApplePayV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0214[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO11ArmApplePayVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0215[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO11ArmApplePayVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0216[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO11ArmApplePayVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0217[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO11ArmApplePayVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0218[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO11ArmApplePayVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0219[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO11ArmApplePayVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -321,7 +300,6 @@ unsigned char stub_z0221[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemA
 unsigned char stub_z0222[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO11FrontCameraV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0223[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO11FrontCameraVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0224[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO11FrontCameraVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0225[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO11FrontCameraVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0226[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO11FrontCameraVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0227[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO11FrontCameraVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0228[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO11FrontCameraVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -330,7 +308,6 @@ unsigned char stub_z0230[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemA
 unsigned char stub_z0231[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO11SysdiagnoseV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0232[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO11SysdiagnoseVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0233[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO11SysdiagnoseVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0234[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO11SysdiagnoseVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0235[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO11SysdiagnoseVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0236[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO11SysdiagnoseVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0237[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO11SysdiagnoseVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -344,7 +321,6 @@ unsigned char stub_z0244[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemA
 unsigned char stub_z0245[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO12ReachabilityV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0246[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO12ReachabilityVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0247[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO12ReachabilityVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0248[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO12ReachabilityVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0249[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO12ReachabilityVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0250[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO12ReachabilityVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0251[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO12ReachabilityVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -353,7 +329,6 @@ unsigned char stub_z0253[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemA
 unsigned char stub_z0254[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO12RebootDeviceV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0255[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO12RebootDeviceVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0256[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO12RebootDeviceVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0257[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO12RebootDeviceVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0258[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO12RebootDeviceVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0259[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO12RebootDeviceVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0260[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO12RebootDeviceVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -364,12 +339,10 @@ unsigned char stub_z0264[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemA
 unsigned char stub_z0265[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO13ControlCenterV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0266[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO13ControlCenterVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0267[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO13ControlCenterVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0268[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO13ControlCenterVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0269[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO13ControlCenterVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0270[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO13ControlCenterVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0271[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO13ControlCenterVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0272[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO13controlCenteryA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0273[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO15OrientationLockV13ResolvedStateMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0274[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO15OrientationLockV13ResolvedStateP02isF6LockedSbvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0275[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO15OrientationLockV13ResolvedStatePAA0ahI0Tb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0276[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO15OrientationLockV13ResolvedStateTL") __attribute__((aligned(16))) = {0};
@@ -379,7 +352,6 @@ unsigned char stub_z0279[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemA
 unsigned char stub_z0280[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO15OrientationLockV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0281[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO15OrientationLockVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0282[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO15OrientationLockVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0283[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO15OrientationLockVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0284[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO15OrientationLockVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0285[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO15OrientationLockVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0286[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO15OrientationLockVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -389,7 +361,6 @@ unsigned char stub_z0289[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemA
 unsigned char stub_z0290[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO18NotificationCenterV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0291[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO18NotificationCenterVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0292[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO18NotificationCenterVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0293[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO18NotificationCenterVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0294[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO18NotificationCenterVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0295[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO18NotificationCenterVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0296[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO18NotificationCenterVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -398,7 +369,6 @@ unsigned char stub_z0298[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemA
 unsigned char stub_z0299[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO18VisualIntelligenceV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0300[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO18VisualIntelligenceVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0301[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO18VisualIntelligenceVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0302[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO18VisualIntelligenceVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0303[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO18VisualIntelligenceVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0304[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO18VisualIntelligenceVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0305[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO18VisualIntelligenceVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -409,7 +379,6 @@ unsigned char stub_z0309[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemA
 unsigned char stub_z0310[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO3SOSV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0311[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO3SOSVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0312[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO3SOSVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0313[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO3SOSVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0314[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO3SOSVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0315[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO3SOSVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0316[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO3SOSVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -419,11 +388,9 @@ unsigned char stub_z0319[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemA
 unsigned char stub_z0320[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO4HomeV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0321[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO4HomeVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0322[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO4HomeVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0323[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO4HomeVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0324[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO4HomeVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0325[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO4HomeVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0326[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO4HomeVSQAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0327[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO4MuteV13ResolvedStateMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0328[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO4MuteV13ResolvedStateP7isMutedSbvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0329[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO4MuteV13ResolvedStatePAA0agH0Tb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0330[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO4MuteV13ResolvedStateTL") __attribute__((aligned(16))) = {0};
@@ -433,7 +400,6 @@ unsigned char stub_z0333[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemA
 unsigned char stub_z0334[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO4MuteV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0335[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO4MuteVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0336[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO4MuteVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0337[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO4MuteVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0338[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO4MuteVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0339[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO4MuteVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0340[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO4MuteVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -442,7 +408,6 @@ unsigned char stub_z0342[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemA
 unsigned char stub_z0343[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO4SiriV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0344[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO4SiriVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0345[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO4SiriVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0346[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO4SiriVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0347[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO4SiriVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0348[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO4SiriVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0349[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO4SiriVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -454,7 +419,6 @@ unsigned char stub_z0354[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemA
 unsigned char stub_z0355[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO6CameraV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0356[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO6CameraVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0357[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO6CameraVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0358[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO6CameraVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0359[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO6CameraVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0360[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO6CameraVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0361[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO6CameraVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -465,20 +429,17 @@ unsigned char stub_z0365[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemA
 unsigned char stub_z0366[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO9SpotlightV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0367[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO9SpotlightVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0368[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO9SpotlightVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0369[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO9SpotlightVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0370[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO9SpotlightVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0371[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO9SpotlightVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0372[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO9SpotlightVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0373[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0374[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionO9spotlightyA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0375[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0376[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0377[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0378[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0379[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0380[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionOSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0381[64] __asm__("_$s26AccessibilitySharedSupport0A12SystemActionOs12CaseIterableAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0382[64] __asm__("_$s26AccessibilitySharedSupport0A13ActionHandlerMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0383[64] __asm__("_$s26AccessibilitySharedSupport0A13ActionHandlerP012shouldFilterD0ySbAA0aD0OFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0384[64] __asm__("_$s26AccessibilitySharedSupport0A13ActionHandlerP012shouldRepostD0ySbAA0aD0OFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0385[64] __asm__("_$s26AccessibilitySharedSupport0A13ActionHandlerPScATb") __attribute__((aligned(16))) = {0};
@@ -488,11 +449,9 @@ unsigned char stub_z0388[64] __asm__("_$s26AccessibilitySharedSupport0A13ActionM
 unsigned char stub_z0389[64] __asm__("_$s26AccessibilitySharedSupport0A13ActionManagerC6senderAA0aD6SenderCvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0390[64] __asm__("_$s26AccessibilitySharedSupport0A13ActionManagerC8receiverAA0aD8ReceiverCvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0391[64] __asm__("_$s26AccessibilitySharedSupport0A13ActionManagerCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0392[64] __asm__("_$s26AccessibilitySharedSupport0A13ActionManagerCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0393[64] __asm__("_$s26AccessibilitySharedSupport0A13ActionManagerCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0394[64] __asm__("_$s26AccessibilitySharedSupport0A13ActionManagerCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0395[64] __asm__("_$s26AccessibilitySharedSupport0A13ActionManagerCScAAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0396[64] __asm__("_$s26AccessibilitySharedSupport0A13ActionMonitorMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0397[64] __asm__("_$s26AccessibilitySharedSupport0A13ActionMonitorP12actionFailed2by2to_yAA0aD6ClientO_AHSgAA0aD0OtFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0398[64] __asm__("_$s26AccessibilitySharedSupport0A13ActionMonitorP14actionReposted2by2to_yAA0aD6ClientO_AHSgAA0aD0OtFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0399[64] __asm__("_$s26AccessibilitySharedSupport0A13ActionMonitorP15actionCompleted2by2to_yAA0aD6ClientO_AHSgAA0aD0OtFTq") __attribute__((aligned(16))) = {0};
@@ -505,7 +464,6 @@ unsigned char stub_z0405[64] __asm__("_$s26AccessibilitySharedSupport0A13Feature
 unsigned char stub_z0406[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO0A6ReaderV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0407[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO0A6ReaderVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0408[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO0A6ReaderVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0409[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO0A6ReaderVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0410[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO0A6ReaderVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0411[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO0A6ReaderVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0412[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO0A6ReaderVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -514,7 +472,6 @@ unsigned char stub_z0414[64] __asm__("_$s26AccessibilitySharedSupport0A13Feature
 unsigned char stub_z0415[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO10LiveSpeechV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0416[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO10LiveSpeechVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0417[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO10LiveSpeechVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0418[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO10LiveSpeechVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0419[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO10LiveSpeechVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0420[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO10LiveSpeechVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0421[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO10LiveSpeechVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -523,7 +480,6 @@ unsigned char stub_z0423[64] __asm__("_$s26AccessibilitySharedSupport0A13Feature
 unsigned char stub_z0424[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO10MotionCuesV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0425[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO10MotionCuesVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0426[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO10MotionCuesVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0427[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO10MotionCuesVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0428[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO10MotionCuesVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0429[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO10MotionCuesVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0430[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO10MotionCuesVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -534,7 +490,6 @@ unsigned char stub_z0434[64] __asm__("_$s26AccessibilitySharedSupport0A13Feature
 unsigned char stub_z0435[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO11HapticMusicV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0436[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO11HapticMusicVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0437[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO11HapticMusicVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0438[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO11HapticMusicVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0439[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO11HapticMusicVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0440[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO11HapticMusicVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0441[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO11HapticMusicVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -543,7 +498,6 @@ unsigned char stub_z0443[64] __asm__("_$s26AccessibilitySharedSupport0A13Feature
 unsigned char stub_z0444[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO11SpeakScreenV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0445[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO11SpeakScreenVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0446[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO11SpeakScreenVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0447[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO11SpeakScreenVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0448[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO11SpeakScreenVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0449[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO11SpeakScreenVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0450[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO11SpeakScreenVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -554,7 +508,6 @@ unsigned char stub_z0454[64] __asm__("_$s26AccessibilitySharedSupport0A13Feature
 unsigned char stub_z0455[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO12ColorFiltersV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0456[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO12ColorFiltersVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0457[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO12ColorFiltersVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0458[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO12ColorFiltersVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0459[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO12ColorFiltersVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0460[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO12ColorFiltersVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0461[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO12ColorFiltersVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -563,7 +516,6 @@ unsigned char stub_z0463[64] __asm__("_$s26AccessibilitySharedSupport0A13Feature
 unsigned char stub_z0464[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO12LiveCaptionsV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0465[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO12LiveCaptionsVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0466[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO12LiveCaptionsVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0467[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO12LiveCaptionsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0468[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO12LiveCaptionsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0469[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO12LiveCaptionsVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0470[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO12LiveCaptionsVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -572,7 +524,6 @@ unsigned char stub_z0472[64] __asm__("_$s26AccessibilitySharedSupport0A13Feature
 unsigned char stub_z0473[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO12VoiceControlV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0474[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO12VoiceControlVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0475[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO12VoiceControlVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0476[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO12VoiceControlVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0477[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO12VoiceControlVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0478[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO12VoiceControlVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0479[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO12VoiceControlVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -584,7 +535,6 @@ unsigned char stub_z0484[64] __asm__("_$s26AccessibilitySharedSupport0A13Feature
 unsigned char stub_z0485[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO13SwitchControlV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0486[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO13SwitchControlVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0487[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO13SwitchControlVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0488[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO13SwitchControlVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0489[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO13SwitchControlVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0490[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO13SwitchControlVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0491[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO13SwitchControlVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -594,7 +544,6 @@ unsigned char stub_z0494[64] __asm__("_$s26AccessibilitySharedSupport0A13Feature
 unsigned char stub_z0495[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO14AssistiveTouchV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0496[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO14AssistiveTouchVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0497[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO14AssistiveTouchVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0498[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO14AssistiveTouchVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0499[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO14AssistiveTouchVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0500[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO14AssistiveTouchVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0501[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO14AssistiveTouchVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -603,7 +552,6 @@ unsigned char stub_z0503[64] __asm__("_$s26AccessibilitySharedSupport0A13Feature
 unsigned char stub_z0504[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO14ZoomControllerV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0505[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO14ZoomControllerVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0506[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO14ZoomControllerVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0507[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO14ZoomControllerVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0508[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO14ZoomControllerVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0509[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO14ZoomControllerVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0510[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO14ZoomControllerVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -614,7 +562,6 @@ unsigned char stub_z0514[64] __asm__("_$s26AccessibilitySharedSupport0A13Feature
 unsigned char stub_z0515[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO15AssistiveAccessV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0516[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO15AssistiveAccessVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0517[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO15AssistiveAccessVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0518[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO15AssistiveAccessVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0519[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO15AssistiveAccessVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0520[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO15AssistiveAccessVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0521[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO15AssistiveAccessVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -623,7 +570,6 @@ unsigned char stub_z0523[64] __asm__("_$s26AccessibilitySharedSupport0A13Feature
 unsigned char stub_z0524[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO15HoverTextTypingV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0525[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO15HoverTextTypingVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0526[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO15HoverTextTypingVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0527[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO15HoverTextTypingVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0528[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO15HoverTextTypingVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0529[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO15HoverTextTypingVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0530[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO15HoverTextTypingVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -632,7 +578,6 @@ unsigned char stub_z0532[64] __asm__("_$s26AccessibilitySharedSupport0A13Feature
 unsigned char stub_z0533[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO15VirtualTrackpadV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0534[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO15VirtualTrackpadVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0535[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO15VirtualTrackpadVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0536[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO15VirtualTrackpadVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0537[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO15VirtualTrackpadVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0538[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO15VirtualTrackpadVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0539[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO15VirtualTrackpadVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -644,7 +589,6 @@ unsigned char stub_z0544[64] __asm__("_$s26AccessibilitySharedSupport0A13Feature
 unsigned char stub_z0545[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO16BackgroundSoundsV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0546[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO16BackgroundSoundsVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0547[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO16BackgroundSoundsVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0548[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO16BackgroundSoundsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0549[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO16BackgroundSoundsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0550[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO16BackgroundSoundsVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0551[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO16BackgroundSoundsVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -654,7 +598,6 @@ unsigned char stub_z0554[64] __asm__("_$s26AccessibilitySharedSupport0A13Feature
 unsigned char stub_z0555[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO17CommandAndControlV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0556[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO17CommandAndControlVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0557[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO17CommandAndControlVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0558[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO17CommandAndControlVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0559[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO17CommandAndControlVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0560[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO17CommandAndControlVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0561[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO17CommandAndControlVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -663,7 +606,6 @@ unsigned char stub_z0563[64] __asm__("_$s26AccessibilitySharedSupport0A13Feature
 unsigned char stub_z0564[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO17DimFlashingLightsV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0565[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO17DimFlashingLightsVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0566[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO17DimFlashingLightsVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0567[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO17DimFlashingLightsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0568[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO17DimFlashingLightsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0569[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO17DimFlashingLightsVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0570[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO17DimFlashingLightsVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -671,7 +613,6 @@ unsigned char stub_z0571[64] __asm__("_$s26AccessibilitySharedSupport0A13Feature
 unsigned char stub_z0572[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO17SmartInvertColorsV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0573[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO17SmartInvertColorsVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0574[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO17SmartInvertColorsVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0575[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO17SmartInvertColorsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0576[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO17SmartInvertColorsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0577[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO17SmartInvertColorsVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0578[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO17SmartInvertColorsVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -680,7 +621,6 @@ unsigned char stub_z0580[64] __asm__("_$s26AccessibilitySharedSupport0A13Feature
 unsigned char stub_z0581[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO17WatchRemoteScreenV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0582[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO17WatchRemoteScreenVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0583[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO17WatchRemoteScreenVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0584[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO17WatchRemoteScreenVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0585[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO17WatchRemoteScreenVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0586[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO17WatchRemoteScreenVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0587[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO17WatchRemoteScreenVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -693,7 +633,6 @@ unsigned char stub_z0593[64] __asm__("_$s26AccessibilitySharedSupport0A13Feature
 unsigned char stub_z0594[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO18FullKeyboardAccessV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0595[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO18FullKeyboardAccessVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0596[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO18FullKeyboardAccessVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0597[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO18FullKeyboardAccessVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0598[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO18FullKeyboardAccessVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0599[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO18FullKeyboardAccessVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0600[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO18FullKeyboardAccessVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -702,7 +641,6 @@ unsigned char stub_z0602[64] __asm__("_$s26AccessibilitySharedSupport0A13Feature
 unsigned char stub_z0603[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO19ClassicInvertColorsV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0604[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO19ClassicInvertColorsVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0605[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO19ClassicInvertColorsVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0606[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO19ClassicInvertColorsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0607[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO19ClassicInvertColorsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0608[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO19ClassicInvertColorsVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0609[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO19ClassicInvertColorsVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -711,7 +649,6 @@ unsigned char stub_z0611[64] __asm__("_$s26AccessibilitySharedSupport0A13Feature
 unsigned char stub_z0612[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO19NearbyDeviceControlV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0613[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO19NearbyDeviceControlVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0614[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO19NearbyDeviceControlVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0615[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO19NearbyDeviceControlVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0616[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO19NearbyDeviceControlVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0617[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO19NearbyDeviceControlVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0618[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO19NearbyDeviceControlVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -723,7 +660,6 @@ unsigned char stub_z0623[64] __asm__("_$s26AccessibilitySharedSupport0A13Feature
 unsigned char stub_z0624[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO4ZoomV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0625[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO4ZoomVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0626[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO4ZoomVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0627[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO4ZoomVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0628[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO4ZoomVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0629[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO4ZoomVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0630[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO4ZoomVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -734,7 +670,6 @@ unsigned char stub_z0634[64] __asm__("_$s26AccessibilitySharedSupport0A13Feature
 unsigned char stub_z0635[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO9MagnifierV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0636[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO9MagnifierVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0637[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO9MagnifierVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0638[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO9MagnifierVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0639[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO9MagnifierVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0640[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO9MagnifierVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0641[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO9MagnifierVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -743,21 +678,18 @@ unsigned char stub_z0643[64] __asm__("_$s26AccessibilitySharedSupport0A13Feature
 unsigned char stub_z0644[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO9VoiceOverV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0645[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO9VoiceOverVAA0a8ResolvedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0646[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO9VoiceOverVAA0a8ResolvedE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0647[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO9VoiceOverVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0648[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO9VoiceOverVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0649[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO9VoiceOverVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0650[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO9VoiceOverVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0651[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0652[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO9magnifieryA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0653[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionO9voiceOveryA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0654[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0655[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0656[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0657[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0658[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0659[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionOSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0660[64] __asm__("_$s26AccessibilitySharedSupport0A13FeatureActionOs12CaseIterableAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0661[64] __asm__("_$s26AccessibilitySharedSupport0A13ResolvedStateMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0662[64] __asm__("_$s26AccessibilitySharedSupport0A14ActionReceiverC10setHandleryyAA0adG0_pFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0663[64] __asm__("_$s26AccessibilitySharedSupport0A14ActionReceiverC10setMonitoryyAA0adG0_pFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0664[64] __asm__("_$s26AccessibilitySharedSupport0A14ActionReceiverC15unownedExecutorScevpMV") __attribute__((aligned(16))) = {0};
@@ -771,11 +703,9 @@ unsigned char stub_z0671[64] __asm__("_$s26AccessibilitySharedSupport0A14ActionR
 unsigned char stub_z0672[64] __asm__("_$s26AccessibilitySharedSupport0A14ActionReceiverC7monitorAA0aD7Monitor_pSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0673[64] __asm__("_$s26AccessibilitySharedSupport0A14ActionReceiverC7monitorAA0aD7Monitor_pSgvsTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0674[64] __asm__("_$s26AccessibilitySharedSupport0A14ActionReceiverCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0675[64] __asm__("_$s26AccessibilitySharedSupport0A14ActionReceiverCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0676[64] __asm__("_$s26AccessibilitySharedSupport0A14ActionReceiverCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0677[64] __asm__("_$s26AccessibilitySharedSupport0A14ActionReceiverCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0678[64] __asm__("_$s26AccessibilitySharedSupport0A14ActionReceiverCScAAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0679[64] __asm__("_$s26AccessibilitySharedSupport0A14ResolvedActionMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0680[64] __asm__("_$s26AccessibilitySharedSupport0A14ResolvedActionP10identifierSSvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0681[64] __asm__("_$s26AccessibilitySharedSupport0A14ResolvedActionP15systemImageNameSSSgvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0682[64] __asm__("_$s26AccessibilitySharedSupport0A14ResolvedActionP27requiresDeviceSpecificImageSbvgTq") __attribute__((aligned(16))) = {0};
@@ -793,7 +723,6 @@ unsigned char stub_z0693[64] __asm__("_$s26AccessibilitySharedSupport0A14Resolve
 unsigned char stub_z0694[64] __asm__("_$s26AccessibilitySharedSupport0A14ResolvedActionPAAE8imageKeySSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0695[64] __asm__("_$s26AccessibilitySharedSupport0A14ResolvedActionPSHTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0696[64] __asm__("_$s26AccessibilitySharedSupport0A14ResolvedActionTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0697[64] __asm__("_$s26AccessibilitySharedSupport0A18ActionAsyncHandlerMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0698[64] __asm__("_$s26AccessibilitySharedSupport0A18ActionAsyncHandlerP08registerF03for_yAA0aD0O4TaskV_yyYactFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0699[64] __asm__("_$s26AccessibilitySharedSupport0A18ActionAsyncHandlerP16completionBlocksSDyAA0aD0O4TaskVyyYacGvMTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0700[64] __asm__("_$s26AccessibilitySharedSupport0A18ActionAsyncHandlerP16completionBlocksSDyAA0aD0O4TaskVyyYacGvgTq") __attribute__((aligned(16))) = {0};
@@ -804,9 +733,7 @@ unsigned char stub_z0704[64] __asm__("_$s26AccessibilitySharedSupport0A19ActionH
 unsigned char stub_z0705[64] __asm__("_$s26AccessibilitySharedSupport0A19ActionHandlerResultO13handlingAsyncyACSdSg_tcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0706[64] __asm__("_$s26AccessibilitySharedSupport0A19ActionHandlerResultO6failedyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0707[64] __asm__("_$s26AccessibilitySharedSupport0A19ActionHandlerResultO9completedyA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0708[64] __asm__("_$s26AccessibilitySharedSupport0A19ActionHandlerResultOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0709[64] __asm__("_$s26AccessibilitySharedSupport0A19ActionHandlerResultON") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0710[64] __asm__("_$s26AccessibilitySharedSupport0A19DeviceActionHandlerMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0711[64] __asm__("_$s26AccessibilitySharedSupport0A19DeviceActionHandlerP06handleE0_6isDownAA0aeF6ResultOAA0adE0O_SbtYaFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0712[64] __asm__("_$s26AccessibilitySharedSupport0A19DeviceActionHandlerP06handleE6ButtonAA0aeF6ResultOyYaFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0713[64] __asm__("_$s26AccessibilitySharedSupport0A19DeviceActionHandlerP07performE0_6isDownAA0aeF6ResultOAA0adE0O_SbtYaFTq") __attribute__((aligned(16))) = {0};
@@ -828,7 +755,6 @@ unsigned char stub_z0728[64] __asm__("_$s26AccessibilitySharedSupport0A19DeviceA
 unsigned char stub_z0729[64] __asm__("_$s26AccessibilitySharedSupport0A19DeviceActionHandlerPAAE11deviceStateAA0a8ResolvedH0_pSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0730[64] __asm__("_$s26AccessibilitySharedSupport0A19DeviceActionHandlerPScATb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0731[64] __asm__("_$s26AccessibilitySharedSupport0A19DeviceActionHandlerTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0732[64] __asm__("_$s26AccessibilitySharedSupport0A19SystemActionHandlerMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0733[64] __asm__("_$s26AccessibilitySharedSupport0A19SystemActionHandlerP06handleE0yAA0aeF6ResultOAA0adE0OYaFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0734[64] __asm__("_$s26AccessibilitySharedSupport0A19SystemActionHandlerP07performE0yAA0aeF6ResultOAA0adE0OYaFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0735[64] __asm__("_$s26AccessibilitySharedSupport0A19SystemActionHandlerP10handleHomeAA0aeF6ResultOyYaFTq") __attribute__((aligned(16))) = {0};
@@ -867,7 +793,6 @@ unsigned char stub_z0767[64] __asm__("_$s26AccessibilitySharedSupport0A20Assisti
 unsigned char stub_z0768[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO04MenuF0O8allCasesSayAEGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0769[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO04MenuF0O8gesturesyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0770[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO04MenuF0O9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0771[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO04MenuF0OMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0772[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO04MenuF0ON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0773[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO04MenuF0OSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0774[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO04MenuF0OSHAAMc") __attribute__((aligned(16))) = {0};
@@ -879,7 +804,6 @@ unsigned char stub_z0779[64] __asm__("_$s26AccessibilitySharedSupport0A20Assisti
 unsigned char stub_z0780[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO10CustomMenuV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0781[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO10CustomMenuVAA0a8ResolvedF0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0782[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO10CustomMenuVAA0a8ResolvedF0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0783[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO10CustomMenuVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0784[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO10CustomMenuVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0785[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO10CustomMenuVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0786[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO10CustomMenuVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -889,7 +813,6 @@ unsigned char stub_z0789[64] __asm__("_$s26AccessibilitySharedSupport0A20Assisti
 unsigned char stub_z0790[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO10DeviceMenuV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0791[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO10DeviceMenuVAA0a8ResolvedF0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0792[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO10DeviceMenuVAA0a8ResolvedF0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0793[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO10DeviceMenuVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0794[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO10DeviceMenuVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0795[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO10DeviceMenuVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0796[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO10DeviceMenuVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -898,7 +821,6 @@ unsigned char stub_z0798[64] __asm__("_$s26AccessibilitySharedSupport0A20Assisti
 unsigned char stub_z0799[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO10ScrollMenuV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0800[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO10ScrollMenuVAA0a8ResolvedF0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0801[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO10ScrollMenuVAA0a8ResolvedF0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0802[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO10ScrollMenuVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0803[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO10ScrollMenuVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0804[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO10ScrollMenuVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0805[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO10ScrollMenuVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -908,7 +830,6 @@ unsigned char stub_z0808[64] __asm__("_$s26AccessibilitySharedSupport0A20Assisti
 unsigned char stub_z0809[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO11OrientationO18portraitUpsideDownyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0810[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO11OrientationO8allCasesSayAEGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0811[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO11OrientationO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0812[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO11OrientationOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0813[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO11OrientationON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0814[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO11OrientationOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0815[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO11OrientationOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -921,7 +842,6 @@ unsigned char stub_z0821[64] __asm__("_$s26AccessibilitySharedSupport0A20Assisti
 unsigned char stub_z0822[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO11SideAppMenuV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0823[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO11SideAppMenuVAA0a8ResolvedF0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0824[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO11SideAppMenuVAA0a8ResolvedF0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0825[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO11SideAppMenuVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0826[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO11SideAppMenuVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0827[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO11SideAppMenuVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0828[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO11SideAppMenuVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -930,7 +850,6 @@ unsigned char stub_z0830[64] __asm__("_$s26AccessibilitySharedSupport0A20Assisti
 unsigned char stub_z0831[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO12GesturesMenuV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0832[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO12GesturesMenuVAA0a8ResolvedF0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0833[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO12GesturesMenuVAA0a8ResolvedF0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0834[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO12GesturesMenuVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0835[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO12GesturesMenuVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0836[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO12GesturesMenuVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0837[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO12GesturesMenuVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -941,7 +860,6 @@ unsigned char stub_z0841[64] __asm__("_$s26AccessibilitySharedSupport0A20Assisti
 unsigned char stub_z0842[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO12RotateScreenV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0843[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO12RotateScreenVAA0a8ResolvedF0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0844[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO12RotateScreenVAA0a8ResolvedF0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0845[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO12RotateScreenVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0846[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO12RotateScreenVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0847[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO12RotateScreenVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0848[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO12RotateScreenVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -954,7 +872,6 @@ unsigned char stub_z0854[64] __asm__("_$s26AccessibilitySharedSupport0A20Assisti
 unsigned char stub_z0855[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO15ScrollDirectionO6bottomyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0856[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO15ScrollDirectionO8allCasesSayAEGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0857[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO15ScrollDirectionO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0858[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO15ScrollDirectionOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0859[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO15ScrollDirectionON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0860[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO15ScrollDirectionOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0861[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO15ScrollDirectionOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -966,7 +883,6 @@ unsigned char stub_z0866[64] __asm__("_$s26AccessibilitySharedSupport0A20Assisti
 unsigned char stub_z0867[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO16RotateScreenMenuV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0868[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO16RotateScreenMenuVAA0a8ResolvedF0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0869[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO16RotateScreenMenuVAA0a8ResolvedF0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0870[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO16RotateScreenMenuVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0871[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO16RotateScreenMenuVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0872[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO16RotateScreenMenuVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0873[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO16RotateScreenMenuVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -975,7 +891,6 @@ unsigned char stub_z0875[64] __asm__("_$s26AccessibilitySharedSupport0A20Assisti
 unsigned char stub_z0876[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO16SecureIntentMenuV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0877[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO16SecureIntentMenuVAA0a8ResolvedF0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0878[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO16SecureIntentMenuVAA0a8ResolvedF0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0879[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO16SecureIntentMenuVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0880[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO16SecureIntentMenuVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0881[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO16SecureIntentMenuVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0882[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO16SecureIntentMenuVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -984,7 +899,6 @@ unsigned char stub_z0884[64] __asm__("_$s26AccessibilitySharedSupport0A20Assisti
 unsigned char stub_z0885[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO17SiriShortcutsMenuV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0886[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO17SiriShortcutsMenuVAA0a8ResolvedF0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0887[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO17SiriShortcutsMenuVAA0a8ResolvedF0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0888[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO17SiriShortcutsMenuVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0889[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO17SiriShortcutsMenuVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0890[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO17SiriShortcutsMenuVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0891[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO17SiriShortcutsMenuVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -993,7 +907,6 @@ unsigned char stub_z0893[64] __asm__("_$s26AccessibilitySharedSupport0A20Assisti
 unsigned char stub_z0894[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO27GesturesNumberOfFingersMenuV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0895[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO27GesturesNumberOfFingersMenuVAA0a8ResolvedF0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0896[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO27GesturesNumberOfFingersMenuVAA0a8ResolvedF0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0897[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO27GesturesNumberOfFingersMenuVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0898[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO27GesturesNumberOfFingersMenuVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0899[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO27GesturesNumberOfFingersMenuVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0900[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO27GesturesNumberOfFingersMenuVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -1002,7 +915,6 @@ unsigned char stub_z0902[64] __asm__("_$s26AccessibilitySharedSupport0A20Assisti
 unsigned char stub_z0903[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO4BackV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0904[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO4BackVAA0a8ResolvedF0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0905[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO4BackVAA0a8ResolvedF0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0906[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO4BackVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0907[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO4BackVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0908[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO4BackVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0909[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO4BackVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -1013,7 +925,6 @@ unsigned char stub_z0913[64] __asm__("_$s26AccessibilitySharedSupport0A20Assisti
 unsigned char stub_z0914[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO6ScrollV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0915[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO6ScrollVAA0a8ResolvedF0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0916[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO6ScrollVAA0a8ResolvedF0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0917[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO6ScrollVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0918[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO6ScrollVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0919[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO6ScrollVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0920[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO6ScrollVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -1023,7 +934,6 @@ unsigned char stub_z0923[64] __asm__("_$s26AccessibilitySharedSupport0A20Assisti
 unsigned char stub_z0924[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO8MoreMenuV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0925[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO8MoreMenuVAA0a8ResolvedF0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0926[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO8MoreMenuVAA0a8ResolvedF0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0927[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO8MoreMenuVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0928[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO8MoreMenuVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0929[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO8MoreMenuVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0930[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO8MoreMenuVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -1031,20 +941,17 @@ unsigned char stub_z0931[64] __asm__("_$s26AccessibilitySharedSupport0A20Assisti
 unsigned char stub_z0932[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO8OpenMenuV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0933[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO8OpenMenuVAA0a8ResolvedF0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0934[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO8OpenMenuVAA0a8ResolvedF0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0935[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO8OpenMenuVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0936[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO8OpenMenuVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0937[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO8OpenMenuVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0938[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO8OpenMenuVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0939[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO8allCasesSayACGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0940[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0941[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0942[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0943[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0944[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0945[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0946[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionOSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0947[64] __asm__("_$s26AccessibilitySharedSupport0A20AssistiveTouchActionOs12CaseIterableAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0948[64] __asm__("_$s26AccessibilitySharedSupport0A20FeatureActionHandlerMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0949[64] __asm__("_$s26AccessibilitySharedSupport0A20FeatureActionHandlerP012handleToggleA6ReaderAA0aeF6ResultOyYaFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0950[64] __asm__("_$s26AccessibilitySharedSupport0A20FeatureActionHandlerP06handleE0yAA0aeF6ResultOAA0adE0OYaFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0951[64] __asm__("_$s26AccessibilitySharedSupport0A20FeatureActionHandlerP07performE0yAA0aeF6ResultOAA0adE0OYaFTq") __attribute__((aligned(16))) = {0};
@@ -1076,11 +983,9 @@ unsigned char stub_z0976[64] __asm__("_$s26AccessibilitySharedSupport0A20Feature
 unsigned char stub_z0977[64] __asm__("_$s26AccessibilitySharedSupport0A20FeatureActionHandlerPAAE12featureStateAA0a8ResolvedH0_pSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0978[64] __asm__("_$s26AccessibilitySharedSupport0A20FeatureActionHandlerPScATb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0979[64] __asm__("_$s26AccessibilitySharedSupport0A20FeatureActionHandlerTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0980[64] __asm__("_$s26AccessibilitySharedSupport0A25SystemActionResolvedStateMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0981[64] __asm__("_$s26AccessibilitySharedSupport0A25SystemActionResolvedStatePAA0adE0O15OrientationLockV0fG0Tb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0982[64] __asm__("_$s26AccessibilitySharedSupport0A25SystemActionResolvedStatePAA0adE0O4MuteV0fG0Tb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0983[64] __asm__("_$s26AccessibilitySharedSupport0A25SystemActionResolvedStateTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0984[64] __asm__("_$s26AccessibilitySharedSupport0A27AssistiveTouchActionHandlerMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0985[64] __asm__("_$s26AccessibilitySharedSupport0A27AssistiveTouchActionHandlerP06handleF0yAA0afG6ResultOAA0adeF0OYaFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0986[64] __asm__("_$s26AccessibilitySharedSupport0A27AssistiveTouchActionHandlerP9menuStateAA0a8ResolvedI0_pSgvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0987[64] __asm__("_$s26AccessibilitySharedSupport0A27AssistiveTouchActionHandlerPAAE9menuStateAA0a8ResolvedI0_pSgvpMV") __attribute__((aligned(16))) = {0};
@@ -1095,7 +1000,6 @@ unsigned char stub_z0995[64] __asm__("_$s26AccessibilitySharedSupport0A6ActionO2
 unsigned char stub_z0996[64] __asm__("_$s26AccessibilitySharedSupport0A6ActionO4TaskV2idSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0997[64] __asm__("_$s26AccessibilitySharedSupport0A6ActionO4TaskV6actionACvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0998[64] __asm__("_$s26AccessibilitySharedSupport0A6ActionO4TaskV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0999[64] __asm__("_$s26AccessibilitySharedSupport0A6ActionO4TaskVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1000[64] __asm__("_$s26AccessibilitySharedSupport0A6ActionO4TaskVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1001[64] __asm__("_$s26AccessibilitySharedSupport0A6ActionO4TaskVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1002[64] __asm__("_$s26AccessibilitySharedSupport0A6ActionO4TaskVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -1107,7 +1011,6 @@ unsigned char stub_z1007[64] __asm__("_$s26AccessibilitySharedSupport0A6ActionO6
 unsigned char stub_z1008[64] __asm__("_$s26AccessibilitySharedSupport0A6ActionO6DomainO7featureyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1009[64] __asm__("_$s26AccessibilitySharedSupport0A6ActionO6DomainO8allCasesSayAEGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1010[64] __asm__("_$s26AccessibilitySharedSupport0A6ActionO6DomainO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1011[64] __asm__("_$s26AccessibilitySharedSupport0A6ActionO6DomainOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1012[64] __asm__("_$s26AccessibilitySharedSupport0A6ActionO6DomainON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1013[64] __asm__("_$s26AccessibilitySharedSupport0A6ActionO6DomainOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1014[64] __asm__("_$s26AccessibilitySharedSupport0A6ActionO6DomainOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -1117,7 +1020,6 @@ unsigned char stub_z1017[64] __asm__("_$s26AccessibilitySharedSupport0A6ActionO6
 unsigned char stub_z1018[64] __asm__("_$s26AccessibilitySharedSupport0A6ActionO6systemyAcA0a6SystemD0OcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1019[64] __asm__("_$s26AccessibilitySharedSupport0A6ActionO7featureyAcA0a7FeatureD0OcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1020[64] __asm__("_$s26AccessibilitySharedSupport0A6ActionO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1021[64] __asm__("_$s26AccessibilitySharedSupport0A6ActionOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1022[64] __asm__("_$s26AccessibilitySharedSupport0A6ActionON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1023[64] __asm__("_$s26AccessibilitySharedSupport0A6ActionOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1024[64] __asm__("_$s26AccessibilitySharedSupport0A6ActionOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -1128,16 +1030,13 @@ unsigned char stub_z1028[64] __asm__("_$s26AccessibilitySharedSupport10AXLLMErro
 unsigned char stub_z1029[64] __asm__("_$s26AccessibilitySharedSupport10AXLLMErrorO16errorDescriptionSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1030[64] __asm__("_$s26AccessibilitySharedSupport10AXLLMErrorO21unknownLLMModelBundleyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1031[64] __asm__("_$s26AccessibilitySharedSupport10AXLLMErrorO39generativeExperiencesSessionUnavailableyA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1032[64] __asm__("_$s26AccessibilitySharedSupport10AXLLMErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1033[64] __asm__("_$s26AccessibilitySharedSupport10AXLLMErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1034[64] __asm__("_$s26AccessibilitySharedSupport10AXLLMErrorOs5ErrorAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1035[64] __asm__("_$s26AccessibilitySharedSupport10AXLLMInputO5imageyAC9PromptKit15ChatMessageRoleO_10Foundation4DataVtcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1036[64] __asm__("_$s26AccessibilitySharedSupport10AXLLMInputO7contextyAC9PromptKit15ChatMessageRoleO_SStcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1037[64] __asm__("_$s26AccessibilitySharedSupport10AXLLMInputO8questionyAC9PromptKit15ChatMessageRoleO_SStcACmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1038[64] __asm__("_$s26AccessibilitySharedSupport10AXLLMInputOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1039[64] __asm__("_$s26AccessibilitySharedSupport10AXLLMInputON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1040[64] __asm__("_$s26AccessibilitySharedSupport10AXLLMModelO8rawValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1041[64] __asm__("_$s26AccessibilitySharedSupport10AXLLMModelOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1042[64] __asm__("_$s26AccessibilitySharedSupport10AXLLMModelON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1043[64] __asm__("_$s26AccessibilitySharedSupport10AXLLMModelOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1044[64] __asm__("_$s26AccessibilitySharedSupport10AXLLMModelOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -1153,7 +1052,6 @@ unsigned char stub_z1053[64] __asm__("_$s26AccessibilitySharedSupport10VOMapsIte
 unsigned char stub_z1054[64] __asm__("_$s26AccessibilitySharedSupport10VOMapsItemV8latitudeSdSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1055[64] __asm__("_$s26AccessibilitySharedSupport10VOMapsItemV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1056[64] __asm__("_$s26AccessibilitySharedSupport10VOMapsItemV9longitudeSdSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1057[64] __asm__("_$s26AccessibilitySharedSupport10VOMapsItemVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1058[64] __asm__("_$s26AccessibilitySharedSupport10VOMapsItemVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1059[64] __asm__("_$s26AccessibilitySharedSupport10VOMapsItemVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1060[64] __asm__("_$s26AccessibilitySharedSupport10VOMapsItemVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -1167,12 +1065,10 @@ unsigned char stub_z1067[64] __asm__("_$s26AccessibilitySharedSupport12AXLLMMana
 unsigned char stub_z1068[64] __asm__("_$s26AccessibilitySharedSupport12AXLLMManagerC3ask6inputsSSSayAA10AXLLMInputOG_tYaKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1069[64] __asm__("_$s26AccessibilitySharedSupport12AXLLMManagerCAA0D8ProtocolAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1070[64] __asm__("_$s26AccessibilitySharedSupport12AXLLMManagerCAA0D8ProtocolAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1071[64] __asm__("_$s26AccessibilitySharedSupport12AXLLMManagerCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1072[64] __asm__("_$s26AccessibilitySharedSupport12AXLLMManagerCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1073[64] __asm__("_$s26AccessibilitySharedSupport12AXLLMManagerCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1074[64] __asm__("_$s26AccessibilitySharedSupport13VOMapsManagerC12describeMaps8elementsSSSgSayAA0D4ItemVG_tYaFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1075[64] __asm__("_$s26AccessibilitySharedSupport13VOMapsManagerC14sharedInstanceACvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1076[64] __asm__("_$s26AccessibilitySharedSupport13VOMapsManagerCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1077[64] __asm__("_$s26AccessibilitySharedSupport13VOMapsManagerCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1078[64] __asm__("_$s26AccessibilitySharedSupport13VOMapsManagerCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1079[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC06SpeechE12SessionErrorO013couldNotStartF8AnalyzeryAEs0H0_pcAEmFWC") __attribute__((aligned(16))) = {0};
@@ -1190,13 +1086,11 @@ unsigned char stub_z1090[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechT
 unsigned char stub_z1091[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC06SpeechE12SessionErrorO24failedToStartAudioEngineyAEs0H0_pcAEmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1092[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC06SpeechE12SessionErrorO26notAuthorizedToRecordAudioyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1093[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC06SpeechE12SessionErrorO30failedToCreateConversionBufferyA2EmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1094[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC06SpeechE12SessionErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1095[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC06SpeechE12SessionErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1096[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC06SpeechE12SessionErrorOs0H0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1097[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC06SpeechE5ErrorO33transcriptionSessionNotInProgressyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1098[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC06SpeechE5ErrorO37transcriptionSessionAlreadyInProgressyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1099[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC06SpeechE5ErrorO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1100[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC06SpeechE5ErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1101[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC06SpeechE5ErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1102[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC06SpeechE5ErrorOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1103[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC06SpeechE5ErrorOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -1204,7 +1098,6 @@ unsigned char stub_z1104[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechT
 unsigned char stub_z1105[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC0E5StyleO06speechE0yA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1106[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC0E5StyleO09dictationE0yA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1107[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC0E5StyleO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1108[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC0E5StyleOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1109[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC0E5StyleON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1110[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC0E5StyleOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1111[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC0E5StyleOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -1217,11 +1110,9 @@ unsigned char stub_z1117[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechT
 unsigned char stub_z1118[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC11AudioBufferV8MetadataV3rmsSfvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1119[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC11AudioBufferV8MetadataV7endTime10Foundation4DateVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1120[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC11AudioBufferV8MetadataV9startTime10Foundation4DateVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1121[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC11AudioBufferV8MetadataVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1122[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC11AudioBufferV8MetadataVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1123[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC11AudioBufferV8MetadataVs12IdentifiableAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1124[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC11AudioBufferV8metadataAE8MetadataVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1125[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC11AudioBufferVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1126[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC11AudioBufferVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1127[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC11Observation10ObservableAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1128[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC18InputConfigurationV16transcriberStyleAC0eI0OvpMV") __attribute__((aligned(16))) = {0};
@@ -1231,14 +1122,12 @@ unsigned char stub_z1131[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechT
 unsigned char stub_z1132[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC18InputConfigurationV31emitsAudioBufferMetadataUpdatesSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1133[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC18InputConfigurationV34downloadTranscriptionModelIfNeededSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1134[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC18InputConfigurationV6locale10Foundation6LocaleVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1135[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC18InputConfigurationVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1136[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC18InputConfigurationVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1137[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC18TranscriptionStateO15preparingToStopyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1138[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC18TranscriptionStateO17preparingToRecordyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1139[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC18TranscriptionStateO7stoppedyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1140[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC18TranscriptionStateO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1141[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC18TranscriptionStateO9recordingyA2EmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1142[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC18TranscriptionStateOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1143[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC18TranscriptionStateON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1144[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC18TranscriptionStateOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1145[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC18TranscriptionStateOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -1247,7 +1136,6 @@ unsigned char stub_z1147[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechT
 unsigned char stub_z1148[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC5EventO06FinishF0O0G6ReasonO012programmaticG0yA2ImFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1149[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC5EventO06FinishF0O0G6ReasonO17automaticEndpointyA2ImFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1150[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC5EventO06FinishF0O0G6ReasonO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1151[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC5EventO06FinishF0O0G6ReasonOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1152[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC5EventO06FinishF0O0G6ReasonON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1153[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC5EventO06FinishF0O0G6ReasonOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1154[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC5EventO06FinishF0O0G6ReasonOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -1256,7 +1144,6 @@ unsigned char stub_z1156[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechT
 unsigned char stub_z1157[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC5EventO06FinishF0O16noTextRecognizedyA2G0G6ReasonO_tcAGmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1158[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC5EventO06FinishF0O5erroryAgC06SpeechE12SessionErrorOcAGmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1159[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC5EventO06FinishF0O9cancelledyA2GmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1160[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC5EventO06FinishF0OMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1161[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC5EventO06FinishF0ON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1162[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC5EventO06FinishF0Os23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1163[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC5EventO11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
@@ -1265,15 +1152,25 @@ unsigned char stub_z1165[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechT
 unsigned char stub_z1166[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC5EventO29didGenerateAudioFFTForBuffersyAESaySfG_tcAEmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1167[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC5EventO35didUpdateAudioBufferMetadataHistoryyAESayAC0iJ0V0K0VG_SftcAEmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1168[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC5EventO9didFinishyA2E0hF0OcAEmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1169[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC5EventOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1170[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC5EventON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1171[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberC5EventOs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1172[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1173[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1174[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1175[64] __asm__("_$s26AccessibilitySharedSupport19AXSpeechTranscriberCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1176[64] __asm__("_$s26AccessibilitySharedSupport20AXLLMManagerProtocolMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1177[64] __asm__("_$s26AccessibilitySharedSupport20AXLLMManagerProtocolP11isAvailableSbvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1178[64] __asm__("_$s26AccessibilitySharedSupport20AXLLMManagerProtocolP3ask6inputs15TokenGeneration0H6StreamVySSGSayAA10AXLLMInputOG_tKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1179[64] __asm__("_$s26AccessibilitySharedSupport20AXLLMManagerProtocolP3ask6inputsSSSayAA10AXLLMInputOG_tYaKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1180[64] __asm__("_$s26AccessibilitySharedSupport20AXLLMManagerProtocolTL") __attribute__((aligned(16))) = {0};
+DARLING_STUB_SWIFT_DESCRIPTOR("$s26AccessibilitySharedSupport0A12SystemActionO15OrientationLockV13ResolvedStateMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s26AccessibilitySharedSupport0A12SystemActionO4MuteV13ResolvedStateMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s26AccessibilitySharedSupport0A13ActionHandlerMp", 0x43, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s26AccessibilitySharedSupport0A13ActionMonitorMp", 0x43, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s26AccessibilitySharedSupport0A13ResolvedStateMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s26AccessibilitySharedSupport0A14ResolvedActionMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s26AccessibilitySharedSupport0A18ActionAsyncHandlerMp", 0x43, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s26AccessibilitySharedSupport0A19DeviceActionHandlerMp", 0x43, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s26AccessibilitySharedSupport0A19SystemActionHandlerMp", 0x43, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s26AccessibilitySharedSupport0A20FeatureActionHandlerMp", 0x43, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s26AccessibilitySharedSupport0A25SystemActionResolvedStateMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s26AccessibilitySharedSupport0A27AssistiveTouchActionHandlerMp", 0x43, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s26AccessibilitySharedSupport20AXLLMManagerProtocolMp", 0x10043, "0")
