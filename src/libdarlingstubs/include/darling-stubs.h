@@ -73,6 +73,58 @@ const void *darling_stub_swift_metadata(_Atomic(const void *) *cache, const char
 		return (darling_stub_metadata_t){ darling_stub_swift_metadata(&cache, symbol, kind), 0 }; \
 	}
 
+/* Placeholder class metadata: the words before its address point and from it on. A subclass is sized by these. */
+#define DARLING_STUB_CLASS_PREFIX_WORDS 2
+#define DARLING_STUB_CLASS_METADATA_WORDS 512
+
+/* A Swift context descriptor, for the symbol "_" name: flags, parent, name, then for a type its access function (else 0)
+ * and zeros, followed by its own module context. The fields are 32-bit self-relative references, which C cannot express.
+ * access is "0" or "\"<symbol>\" - ."; a weak definition needs its own .weak_definition. A class also has its metadata
+ * bounds, at bytes 24 and 28. */
+#define DARLING_STUB_SWIFT_DESCRIPTOR(name, flags, access) DARLING_STUB_SWIFT_CONTEXT(name, flags, access, 0, 0)
+#define DARLING_STUB_SWIFT_CLASS_DESCRIPTOR(name, access) \
+	DARLING_STUB_SWIFT_CONTEXT(name, 0x50, access, DARLING_STUB_CLASS_PREFIX_WORDS, DARLING_STUB_CLASS_METADATA_WORDS)
+#define DARLING_STUB_STRING(x) #x
+#define DARLING_STUB_SWIFT_CONTEXT(name, flags, access, negative, positive) \
+	__asm__(".pushsection __TEXT,__const\n" \
+	    ".p2align 4\n" \
+	    ".globl \"_" name "\"\n" \
+	    "\"_" name "\":\n" \
+	    ".long " #flags "\n" \
+	    ".long 1f - .\n" \
+	    ".long 3f - .\n" \
+	    ".long " access "\n" \
+	    ".long 0, 0, " DARLING_STUB_STRING(negative) ", " DARLING_STUB_STRING(positive) "\n" \
+	    ".space 16\n" \
+	    "1: .long 0x40, 0\n" /* kind module, unique */ \
+	    ".long 2f - .\n" \
+	    "2: .asciz \"DarlingStub\"\n" \
+	    "3: .asciz \"" name "\"\n" \
+	    ".popsection\n");
+
+/* A synchronous throwing Swift function: a zero result would read as success, so it sets the Swift error register (x21
+ * on arm64, r12 on x86_64) instead. self (x20, r13) is declared because clang requires it before the error. */
+void darling_stub_hit_throws(darling_stub_t *stub, const void *caller, const long *gpr, const double *fpr);
+/* A retained NSError, which Swift takes as an Error box. Aborts if Foundation is not loaded. Without the Foundation
+ * Swift overlay the NSError has no Error conformance, so swift_getErrorValue can fail. */
+void *darling_stub_swift_error(const char *symbol);
+
+#define DARLING_STUB_SWIFT_THROWS(function, symbol, spec) \
+	__attribute__((swiftcall)) long function(long a0, long a1, long a2, long a3, long a4, long a5, long a6, long a7, \
+	    double d0, double d1, double d2, double d3, double d4, double d5, double d6, double d7, \
+	    __attribute__((swift_context)) void *self, __attribute__((swift_error_result)) void **error) __asm__(symbol); \
+	__attribute__((swiftcall)) long function(long a0, long a1, long a2, long a3, long a4, long a5, long a6, long a7, \
+	    double d0, double d1, double d2, double d3, double d4, double d5, double d6, double d7, \
+	    __attribute__((swift_context)) void *self, __attribute__((swift_error_result)) void **error) \
+	{ \
+		static darling_stub_t stub = { .label = symbol, .argspec = spec }; \
+		const long gpr[8] = { a0, a1, a2, a3, a4, a5, a6, a7 }; \
+		const double fpr[8] = { d0, d1, d2, d3, d4, d5, d6, d7 }; \
+		darling_stub_hit_throws(&stub, __builtin_return_address(0), gpr, fpr); \
+		*error = darling_stub_swift_error(symbol); \
+		return 0; \
+	}
+
 /* For a library whose zero results would pass for real successes, such as a key store: names the function and aborts. */
 void darling_stub_abort(const char *label) __attribute__((noreturn));
 #define DARLING_STUB_ABORT_FUNCTION(function, symbol) \

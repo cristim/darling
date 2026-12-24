@@ -3,6 +3,8 @@
 
 #include <darling-stubs.h>
 #include <dlfcn.h>
+#include <errno.h>
+#include <objc/message.h>
 #include <objc/runtime.h>
 #include <pthread.h>
 #include <stdio.h>
@@ -17,13 +19,13 @@ extern Class objc_initializeClassPair(Class superclass, const char *name, Class 
 #define INSTANCE_BYTES (16 + 240)
 #define FAILED ((const void *)1)
 
-/* A module context and a type context in it. Every pointer is relative to its own field. */
+/* A module context and, from flags on, a type context in it. Every pointer is relative to its own field. */
 typedef struct {
 	uint32_t module_flags;
 	int32_t module_parent, module_name;
 	uint32_t flags;
 	int32_t parent, name, access_function, fields;
-	uint32_t kind_specific[7]; /* zero: no superclass, fields, payload cases or vtable */
+	uint32_t kind_specific[7]; /* zero but a class's metadata bounds: no superclass, fields, payload cases or vtable */
 	char module[12];
 } descriptor_t;
 
@@ -37,8 +39,9 @@ typedef struct {
 typedef struct block {
 	struct block *next;
 	uintptr_t enum_witnesses[14]; /* the 88 bytes without the enum entries, then the three of those */
-	uintptr_t prefix[2] __attribute__((aligned(16))); /* classes: destroy, value witnesses; else only the latter, in [1] */
-	uintptr_t metadata[512]; /* classes: header, then zero field offsets and vtable slots */
+	/* classes: destroy, value witnesses; else only the latter, in [1] */
+	uintptr_t prefix[DARLING_STUB_CLASS_PREFIX_WORDS] __attribute__((aligned(16)));
+	uintptr_t metadata[DARLING_STUB_CLASS_METADATA_WORDS]; /* classes: header, then zero field offsets and vtable slots */
 	uintptr_t metaclass[32]; /* OBJC_MAX_CLASS_SIZE */
 	descriptor_t descriptor;
 	char name[];
@@ -81,6 +84,29 @@ static Class paired_class(const void *in_image, const char *symbol)
 	return found;
 }
 
+/* The type descriptor that the accessor's own library exports (Mn for Ma), which its clients compare and subclass by. */
+static const uint32_t *exported_descriptor(const void *in_image, const char *type, uint32_t flags)
+{
+	Dl_info image, at;
+	const uint32_t *found = NULL;
+	char *name = strdup(type);
+
+	if (name && dladdr(in_image, &image)) {
+		void *handle = dlopen(image.dli_fname, RTLD_LAZY | RTLD_NOLOAD);
+		if (handle) {
+			name[strlen(name) - 1] = 'n';
+			found = dlsym(handle, name);
+			/* dlsym also searches what the image links to */
+			if (found && (!dladdr(found, &at) || at.dli_fbase != image.dli_fbase || *found != flags))
+				found = NULL;
+			if (!found) /* else the metadata, which stays for good, points into the image */
+				dlclose(handle);
+		}
+	}
+	free(name);
+	return found;
+}
+
 static const void *build(const void *in_image, const char *symbol, darling_stub_swift_kind_t kind, const char **why)
 {
 	const char *type = symbol[0] == '_' ? symbol + 1 : symbol;
@@ -110,6 +136,13 @@ static const void *build(const void *in_image, const char *symbol, darling_stub_
 	/* without a parent module the runtime's type name builder reads a null node */
 	relative(&d->parent, &d->module_flags);
 	relative(&d->name, b->name + sizeof(NAME_PREFIX) - 1);
+	if (is_class) {
+		d->kind_specific[1] = DARLING_STUB_CLASS_PREFIX_WORDS;
+		d->kind_specific[2] = DARLING_STUB_CLASS_METADATA_WORDS;
+	}
+	const uint32_t *description = exported_descriptor(in_image, type, d->flags);
+	if (!description)
+		description = &d->flags;
 
 	if (kind == DARLING_STUB_SWIFT_ENUM) {
 		/* a switch over the enum calls these; no value is a known case, as the case constants are zeros */
@@ -122,7 +155,7 @@ static const void *build(const void *in_image, const char *symbol, darling_stub_
 	b->prefix[1] = (uintptr_t)witnesses;
 	if (!is_class) {
 		b->metadata[0] = kind == DARLING_STUB_SWIFT_STRUCT ? 0x200 : 0x201; /* MetadataKind */
-		b->metadata[1] = (uintptr_t)d;
+		b->metadata[1] = (uintptr_t)description;
 	} else {
 		Class cls = objc_initializeClassPair(superclass, b->name, (Class)b->metadata, (Class)b->metaclass);
 		if (!cls) {
@@ -141,7 +174,7 @@ static const void *build(const void *in_image, const char *symbol, darling_stub_
 		f->align_mask = 15;
 		f->class_size = sizeof(b->prefix) + sizeof(b->metadata);
 		f->class_address_point = sizeof(b->prefix);
-		f->description = d;
+		f->description = description;
 		/* FAST_IS_SWIFT_STABLE in objc4, SWIFT_CLASS_IS_SWIFT_MASK in Swift: the fields above are read only with it */
 		__atomic_fetch_or(&b->metadata[4], 2, __ATOMIC_RELEASE);
 		objc_registerClassPair(cls);
@@ -174,4 +207,37 @@ const void *darling_stub_swift_metadata(_Atomic(const void *) *cache, const char
 		pthread_mutex_unlock(&lock);
 	}
 	return metadata == FAILED ? NULL : metadata;
+}
+
+/* objc-internal.h and objc-auto.h */
+extern void *objc_autoreleasePoolPush(void), objc_autoreleasePoolPop(void *), *objc_retain(void *);
+
+/* fixed arguments only: arm64 passes variadic ones on the stack, and the methods read them from registers */
+typedef void *(*send_string_t)(void *, SEL, const char *);
+typedef void *(*send_pair_t)(void *, SEL, void *, void *);
+typedef void *(*send_error_t)(void *, SEL, void *, long, void *);
+
+void *darling_stub_swift_error(const char *symbol)
+{
+	int saved = errno;
+	void *pool = objc_autoreleasePoolPush();
+	void *string = objc_getClass("NSString"), *class = objc_getClass("NSError"), *error = NULL;
+	send_string_t make = (send_string_t)objc_msgSend;
+	SEL utf8 = sel_registerName("stringWithUTF8String:");
+
+	if (class && string) {
+		void *info = ((send_pair_t)objc_msgSend)(objc_getClass("NSDictionary"),
+		    sel_registerName("dictionaryWithObject:forKey:"), make(string, utf8, symbol),
+		    make(string, utf8, "NSLocalizedDescription"));
+		/* 78 is ENOSYS */
+		error = objc_retain(((send_error_t)objc_msgSend)(class, sel_registerName("errorWithDomain:code:userInfo:"),
+		    make(string, utf8, "DarlingStubs"), 78, info));
+	}
+	objc_autoreleasePoolPop(pool);
+	if (!error) {
+		dprintf(2, "darling-stubs: %s: cannot create the NSError to throw, is Foundation loaded? aborting\n", symbol);
+		abort();
+	}
+	errno = saved;
+	return error;
 }
