@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 
 #include <stddef.h>
+#include <darling-stubs.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
 void *stub_p0000 __asm__("_$s26AppleIntelligenceReporting13EventReporterC04emitab8IntervalD09eventInfo_s6ResultOyxq_GAA0abD0O_AH_AA0abC8MetadataOSgtyYactYaAA0abC5ErrorOYKs8SendableRzAA0abL0R_r0_lFTu") = NULL;
@@ -9,7 +10,6 @@ void *stub_p0001 __asm__("_$s26AppleIntelligenceReporting13EventReporterC04emita
 void *stub_p0002 __asm__("_$s26AppleIntelligenceReporting13EventReporterC04emitab8IntervalD09eventInfo_xAA0abD0O_xyYaKXEtYaKlFTu") = NULL;
 // Swift data other than async function pointers: 64 zero bytes, so a reader of a small metadata header stays
 // inside the object. A real use of a Swift type still fails.
-unsigned char stub_z0000[64] __asm__("_$s26AppleIntelligenceReporting010BiomeEventC0Mp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0001[64] __asm__("_$s26AppleIntelligenceReporting010BiomeEventC0P4sendyyAA0abdE0OAA0abC5ErrorOYKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0002[64] __asm__("_$s26AppleIntelligenceReporting010BiomeEventC0P4users6UInt32VSgvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0003[64] __asm__("_$s26AppleIntelligenceReporting010BiomeEventC0P9timestamp10Foundation4DateVvgTq") __attribute__((aligned(16))) = {0};
@@ -41,7 +41,6 @@ unsigned char stub_z0028[64] __asm__("_$s26AppleIntelligenceReporting07GeneralaB
 unsigned char stub_z0029[64] __asm__("_$s26AppleIntelligenceReporting07GeneralaB5ErrorCAA0abE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0030[64] __asm__("_$s26AppleIntelligenceReporting07GeneralaB5ErrorCAA0abE0AAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0031[64] __asm__("_$s26AppleIntelligenceReporting07GeneralaB5ErrorCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0032[64] __asm__("_$s26AppleIntelligenceReporting07GeneralaB5ErrorCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0033[64] __asm__("_$s26AppleIntelligenceReporting07GeneralaB5ErrorCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0034[64] __asm__("_$s26AppleIntelligenceReporting07GeneralaB5ErrorCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0035[64] __asm__("_$s26AppleIntelligenceReporting07GeneralaB5ErrorCSEAAMc") __attribute__((aligned(16))) = {0};
@@ -55,7 +54,6 @@ unsigned char stub_z0042[64] __asm__("_$s26AppleIntelligenceReporting0aB10BiomeE
 unsigned char stub_z0043[64] __asm__("_$s26AppleIntelligenceReporting0aB10BiomeEventO14invocationStepyAC0B15PlatformLibrary0abc10InvocationG0VcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0044[64] __asm__("_$s26AppleIntelligenceReporting0aB10BiomeEventO20mobileAssetSecondaryyAC0B15PlatformLibrary06Mobileg15InstrumentationE0VcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0045[64] __asm__("_$s26AppleIntelligenceReporting0aB10BiomeEventO21unifiedAssetFrameworkyAC0B15PlatformLibrary0abc7UnifiedgH3LogVcACmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0046[64] __asm__("_$s26AppleIntelligenceReporting0aB10BiomeEventOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0047[64] __asm__("_$s26AppleIntelligenceReporting0aB10BiomeEventON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0048[64] __asm__("_$s26AppleIntelligenceReporting0aB10BiomeEventOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0049[64] __asm__("_$s26AppleIntelligenceReporting0aB13ErrorCategoryO06clientD0yA2CmFWC") __attribute__((aligned(16))) = {0};
@@ -82,7 +80,6 @@ unsigned char stub_z0069[64] __asm__("_$s26AppleIntelligenceReporting0aB13ErrorC
 unsigned char stub_z0070[64] __asm__("_$s26AppleIntelligenceReporting0aB13ErrorCategoryO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0071[64] __asm__("_$s26AppleIntelligenceReporting0aB13ErrorCategoryO9cancelledyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0072[64] __asm__("_$s26AppleIntelligenceReporting0aB13ErrorCategoryO9forbiddenyA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0073[64] __asm__("_$s26AppleIntelligenceReporting0aB13ErrorCategoryOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0074[64] __asm__("_$s26AppleIntelligenceReporting0aB13ErrorCategoryON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0075[64] __asm__("_$s26AppleIntelligenceReporting0aB13ErrorCategoryOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0076[64] __asm__("_$s26AppleIntelligenceReporting0aB13ErrorCategoryOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -119,7 +116,6 @@ unsigned char stub_z0106[64] __asm__("_$s26AppleIntelligenceReporting0aB14Infere
 unsigned char stub_z0107[64] __asm__("_$s26AppleIntelligenceReporting0aB14InferenceEventV6errorsSayAA07GeneralaB5ErrorCGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0108[64] __asm__("_$s26AppleIntelligenceReporting0aB14InferenceEventV8metadataAA0abC8MetadataOSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0109[64] __asm__("_$s26AppleIntelligenceReporting0aB14InferenceEventV9subsystemSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0110[64] __asm__("_$s26AppleIntelligenceReporting0aB14InferenceEventVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0111[64] __asm__("_$s26AppleIntelligenceReporting0aB14InferenceEventVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0112[64] __asm__("_$s26AppleIntelligenceReporting0aB14InferenceEventVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0113[64] __asm__("_$s26AppleIntelligenceReporting0aB14InferenceEventVSeAAMc") __attribute__((aligned(16))) = {0};
@@ -127,7 +123,6 @@ unsigned char stub_z0114[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetD
 unsigned char stub_z0115[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD14AtomicInstanceV02tochI00B15PlatformLibrary0abcgD3LogVADVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0116[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD14AtomicInstanceV06atomicI2IdSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0117[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD14AtomicInstanceV8assetSetAC0gddK0VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0118[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD14AtomicInstanceVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0119[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD14AtomicInstanceVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0120[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD14AtomicInstanceVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0121[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD14AtomicInstanceVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -136,7 +131,6 @@ unsigned char stub_z0123[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetD
 unsigned char stub_z0124[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD14SchedulerStateV16numJobsTriggeredSuvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0125[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD14SchedulerStateV8metadataAC0gD17OperationMetadataVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0126[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD14SchedulerStateV9assetSetsSayAC0gdD3SetVGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0127[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD14SchedulerStateVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0128[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD14SchedulerStateVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0129[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD14SchedulerStateVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0130[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD14SchedulerStateVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -144,7 +138,6 @@ unsigned char stub_z0131[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetD
 unsigned char stub_z0132[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD17OperationMetadataV02tochI00B15PlatformLibrary0abcgD3LogVADVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0133[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD17OperationMetadataV4codeSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0134[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD17OperationMetadataV4nameSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0135[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD17OperationMetadataVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0136[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD17OperationMetadataVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0137[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD17OperationMetadataVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0138[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD17OperationMetadataVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -153,7 +146,6 @@ unsigned char stub_z0140[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetD
 unsigned char stub_z0141[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD19AtomicInstanceStateV06atomicI0AC0gdhI0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0142[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD19AtomicInstanceStateV10assetCountSuvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0143[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD19AtomicInstanceStateV8metadataAC0gD17OperationMetadataVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0144[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD19AtomicInstanceStateVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0145[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD19AtomicInstanceStateVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0146[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD19AtomicInstanceStateVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0147[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD19AtomicInstanceStateVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -165,7 +157,6 @@ unsigned char stub_z0152[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetD
 unsigned char stub_z0153[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD21SetConfigurationStateV15fromPallasCountSuvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0154[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD21SetConfigurationStateV16clientDomainNameSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0155[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD21SetConfigurationStateV8metadataAC0gD17OperationMetadataVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0156[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD21SetConfigurationStateVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0157[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD21SetConfigurationStateVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0158[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD21SetConfigurationStateVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0159[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobileD21SetConfigurationStateVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -176,7 +167,6 @@ unsigned char stub_z0163[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetD
 unsigned char stub_z0164[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD11SecureStateV0H13OperationTypeO5mountyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0165[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD11SecureStateV0H13OperationTypeO7exclaveyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0166[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD11SecureStateV0H13OperationTypeO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0167[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD11SecureStateV0H13OperationTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0168[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD11SecureStateV0H13OperationTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0169[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD11SecureStateV0H13OperationTypeOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0170[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD11SecureStateV0H13OperationTypeOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -192,13 +182,11 @@ unsigned char stub_z0179[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetD
 unsigned char stub_z0180[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD11SecureStateV8MetadataV13failureReasonSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0181[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD11SecureStateV8MetadataV6resultSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0182[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD11SecureStateV8MetadataV7successSbvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0183[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD11SecureStateV8MetadataVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0184[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD11SecureStateV8MetadataVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0185[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD11SecureStateV8MetadataVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0186[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD11SecureStateV8MetadataVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0187[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD11SecureStateV8MetadataVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0188[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD11SecureStateV8metadataAC0gD17OperationMetadataVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0189[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD11SecureStateVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0190[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD11SecureStateVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0191[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD11SecureStateVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0192[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD11SecureStateVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -206,14 +194,12 @@ unsigned char stub_z0193[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetD
 unsigned char stub_z0194[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD11UpdateStateV02tocddhI00B15PlatformLibrary0abcgD3LogVADVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0195[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD11UpdateStateV13assetSelectorAC0gddK0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0196[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD11UpdateStateV8metadataAC0gD17OperationMetadataVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0197[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD11UpdateStateVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0198[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD11UpdateStateVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0199[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD11UpdateStateVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0200[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD11UpdateStateVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0201[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD11UpdateStateVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0202[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD3SetV02tocdH00B15PlatformLibrary0abcgD3LogVADVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0203[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD3SetV05assetH10IdentifierSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0204[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD3SetVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0205[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD3SetVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0206[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD3SetVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0207[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD3SetVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -231,14 +217,12 @@ unsigned char stub_z0218[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetD
 unsigned char stub_z0219[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD8JobStateV14DownloadResultV30expensiveNetworkAccessResponseSbSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0220[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD8JobStateV14DownloadResultV31constrainedNetworkAccessRequestSbSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0221[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD8JobStateV14DownloadResultV32constrainedNetworkAccessResponseSbSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0222[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD8JobStateV14DownloadResultVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0223[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD8JobStateV14DownloadResultVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0224[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD8JobStateV14DownloadResultVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0225[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD8JobStateV14DownloadResultVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0226[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD8JobStateV14DownloadResultVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0227[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD8JobStateV14downloadResultAE08DownloadK0VSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0228[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD8JobStateV8metadataAC0gD17OperationMetadataVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0229[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD8JobStateVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0230[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD8JobStateVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0231[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD8JobStateVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0232[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD8JobStateVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -247,7 +231,6 @@ unsigned char stub_z0234[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetD
 unsigned char stub_z0235[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD8SelectorV12assetVersionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0236[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD8SelectorV14assetSpecifierSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0237[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD8SelectorV9assetTypeSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0238[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD8SelectorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0239[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD8SelectorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0240[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD8SelectorVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0241[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV06MobiledD8SelectorVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -261,7 +244,6 @@ unsigned char stub_z0248[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetD
 unsigned char stub_z0249[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV0F4TypeO06mobiledD6UpdateyAeC06MobileddI5StateVcAEmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0250[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV0F4TypeO18availabilityChangeyAeC17AvailabilityStateVcAEmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0251[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV0F4TypeO24modelCatalogSubscriptionyAeC05ModeliJ5StateVcAEmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0252[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV0F4TypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0253[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV0F4TypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0254[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV0F4TypeOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0255[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV0F4TypeOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -273,7 +255,6 @@ unsigned char stub_z0260[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetD
 unsigned char stub_z0261[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusO10restrictedyA2G14RestrictedInfoVcAGmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0262[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusO11unavailableyA2G15UnavailableInfoVcAGmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0263[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusO14RestrictedInfoV0J7ReasonsV8rawValues5Int64VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0264[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusO14RestrictedInfoV0J7ReasonsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0265[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusO14RestrictedInfoV0J7ReasonsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0266[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusO14RestrictedInfoV0J7ReasonsVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0267[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusO14RestrictedInfoV0J7ReasonsVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -283,13 +264,11 @@ unsigned char stub_z0270[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetD
 unsigned char stub_z0271[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusO14RestrictedInfoV0J7ReasonsVs25ExpressibleByArrayLiteralAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0272[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusO14RestrictedInfoV0J7ReasonsVs9OptionSetAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0273[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusO14RestrictedInfoV7reasonsAI0J7ReasonsVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0274[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusO14RestrictedInfoVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0275[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusO14RestrictedInfoVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0276[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusO14RestrictedInfoVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0277[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusO14RestrictedInfoVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0278[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusO14RestrictedInfoVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0279[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusO15UnavailableInfoV0J7ReasonsV8rawValues5Int64VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0280[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusO15UnavailableInfoV0J7ReasonsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0281[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusO15UnavailableInfoV0J7ReasonsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0282[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusO15UnavailableInfoV0J7ReasonsVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0283[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusO15UnavailableInfoV0J7ReasonsVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -299,20 +278,17 @@ unsigned char stub_z0286[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetD
 unsigned char stub_z0287[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusO15UnavailableInfoV0J7ReasonsVs25ExpressibleByArrayLiteralAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0288[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusO15UnavailableInfoV0J7ReasonsVs9OptionSetAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0289[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusO15UnavailableInfoV7reasonsAI0J7ReasonsVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0290[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusO15UnavailableInfoVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0291[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusO15UnavailableInfoVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0292[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusO15UnavailableInfoVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0293[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusO15UnavailableInfoVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0294[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusO15UnavailableInfoVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0295[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusO7unknownyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0296[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusO9availableyA2GmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0297[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0298[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0299[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0300[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0301[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6StatusOSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0302[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateV6statusAE6StatusOvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0303[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0304[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0305[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0306[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV17AvailabilityStateVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -332,7 +308,6 @@ unsigned char stub_z0319[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetD
 unsigned char stub_z0320[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV20UAFSubscriptionStateV14DownloadStatusO0giJ8CompleteyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0321[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV20UAFSubscriptionStateV14DownloadStatusO0gijI7StalledyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0322[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV20UAFSubscriptionStateV14DownloadStatusO8rawValues6UInt32VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0323[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV20UAFSubscriptionStateV14DownloadStatusOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0324[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV20UAFSubscriptionStateV14DownloadStatusON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0325[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV20UAFSubscriptionStateV14DownloadStatusOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0326[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV20UAFSubscriptionStateV14DownloadStatusOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -345,7 +320,6 @@ unsigned char stub_z0332[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetD
 unsigned char stub_z0333[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV20UAFSubscriptionStateV18SubscriptionStatusO12unsubscribedyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0334[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV20UAFSubscriptionStateV18SubscriptionStatusO7unknownyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0335[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV20UAFSubscriptionStateV18SubscriptionStatusO8rawValues6UInt32VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0336[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV20UAFSubscriptionStateV18SubscriptionStatusOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0337[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV20UAFSubscriptionStateV18SubscriptionStatusON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0338[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV20UAFSubscriptionStateV18SubscriptionStatusOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0339[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV20UAFSubscriptionStateV18SubscriptionStatusOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -353,7 +327,6 @@ unsigned char stub_z0340[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetD
 unsigned char stub_z0341[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV20UAFSubscriptionStateV18SubscriptionStatusOSYAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0342[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV20UAFSubscriptionStateV18SubscriptionStatusOSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0343[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV20UAFSubscriptionStateV18subscriptionStatusAE012SubscriptionJ0OSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0344[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV20UAFSubscriptionStateVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0345[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV20UAFSubscriptionStateVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0346[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV20UAFSubscriptionStateVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0347[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV20UAFSubscriptionStateVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -362,7 +335,6 @@ unsigned char stub_z0349[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetD
 unsigned char stub_z0350[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV29ModelCatalogSubscriptionStateV0I6ActionO11unsubscribeyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0351[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV29ModelCatalogSubscriptionStateV0I6ActionO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0352[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV29ModelCatalogSubscriptionStateV0I6ActionO9subscribeyA2GmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0353[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV29ModelCatalogSubscriptionStateV0I6ActionOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0354[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV29ModelCatalogSubscriptionStateV0I6ActionON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0355[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV29ModelCatalogSubscriptionStateV0I6ActionOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0356[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV29ModelCatalogSubscriptionStateV0I6ActionOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -375,14 +347,12 @@ unsigned char stub_z0362[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetD
 unsigned char stub_z0363[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV29ModelCatalogSubscriptionStateV7TriggerO7unknownyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0364[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV29ModelCatalogSubscriptionStateV7TriggerO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0365[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV29ModelCatalogSubscriptionStateV7TriggerO9scheduledyA2GmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0366[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV29ModelCatalogSubscriptionStateV7TriggerOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0367[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV29ModelCatalogSubscriptionStateV7TriggerON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0368[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV29ModelCatalogSubscriptionStateV7TriggerOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0369[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV29ModelCatalogSubscriptionStateV7TriggerOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0370[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV29ModelCatalogSubscriptionStateV7TriggerOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0371[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV29ModelCatalogSubscriptionStateV7TriggerOSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0372[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV29ModelCatalogSubscriptionStateV7triggerAE7TriggerOvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0373[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV29ModelCatalogSubscriptionStateVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0374[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV29ModelCatalogSubscriptionStateVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0375[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV29ModelCatalogSubscriptionStateVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0376[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV29ModelCatalogSubscriptionStateVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -401,14 +371,12 @@ unsigned char stub_z0388[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetD
 unsigned char stub_z0389[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV9SubsystemO5buddyyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0390[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV9SubsystemO8settingsyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0391[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV9SubsystemO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0392[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV9SubsystemOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0393[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV9SubsystemON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0394[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV9SubsystemOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0395[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV9SubsystemOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0396[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV9SubsystemOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0397[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV9SubsystemOSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0398[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventV9subsystemAC9SubsystemOvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0399[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0400[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0401[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0402[64] __asm__("_$s26AppleIntelligenceReporting0aB18AssetDeliveryEventVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -419,12 +387,10 @@ unsigned char stub_z0406[64] __asm__("_$s26AppleIntelligenceReporting0aB5AssetV1
 unsigned char stub_z0407[64] __asm__("_$s26AppleIntelligenceReporting0aB5AssetV15assetIdentifierSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0408[64] __asm__("_$s26AppleIntelligenceReporting0aB5AssetV15internalVersionSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0409[64] __asm__("_$s26AppleIntelligenceReporting0aB5AssetV7versionSSSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0410[64] __asm__("_$s26AppleIntelligenceReporting0aB5AssetVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0411[64] __asm__("_$s26AppleIntelligenceReporting0aB5AssetVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0412[64] __asm__("_$s26AppleIntelligenceReporting0aB5AssetVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0413[64] __asm__("_$s26AppleIntelligenceReporting0aB5AssetVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0414[64] __asm__("_$s26AppleIntelligenceReporting0aB5AssetVSeAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0415[64] __asm__("_$s26AppleIntelligenceReporting0aB5ErrorMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0416[64] __asm__("_$s26AppleIntelligenceReporting0aB5ErrorP10Foundation09LocalizedD0Tb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0417[64] __asm__("_$s26AppleIntelligenceReporting0aB5ErrorP10Foundation13CustomNSErrorTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0418[64] __asm__("_$s26AppleIntelligenceReporting0aB5ErrorP14retryAfterDate10Foundation0G0VSgvgTq") __attribute__((aligned(16))) = {0};
@@ -454,7 +420,6 @@ unsigned char stub_z0441[64] __asm__("_$s26AppleIntelligenceReporting0aB5ErrorTL
 unsigned char stub_z0442[64] __asm__("_$s26AppleIntelligenceReporting0aB5EventO13assetDeliveryyAcA0ab5AssetfD0VcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0443[64] __asm__("_$s26AppleIntelligenceReporting0aB5EventO16minimalInferenceyAcA07MinimalfD0VcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0444[64] __asm__("_$s26AppleIntelligenceReporting0aB5EventO9inferenceyAcA0ab9InferenceD0VcACmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0445[64] __asm__("_$s26AppleIntelligenceReporting0aB5EventOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0446[64] __asm__("_$s26AppleIntelligenceReporting0aB5EventON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0447[64] __asm__("_$s26AppleIntelligenceReporting0aB5EventOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0448[64] __asm__("_$s26AppleIntelligenceReporting0aB5EventOSeAAMc") __attribute__((aligned(16))) = {0};
@@ -469,7 +434,6 @@ unsigned char stub_z0456[64] __asm__("_$s26AppleIntelligenceReporting0aB7UseCase
 unsigned char stub_z0457[64] __asm__("_$s26AppleIntelligenceReporting0aB7UseCaseV19internalCountryCodeSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0458[64] __asm__("_$s26AppleIntelligenceReporting0aB7UseCaseV4modes6UInt32VSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0459[64] __asm__("_$s26AppleIntelligenceReporting0aB7UseCaseV6localeSSSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0460[64] __asm__("_$s26AppleIntelligenceReporting0aB7UseCaseVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0461[64] __asm__("_$s26AppleIntelligenceReporting0aB7UseCaseVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0462[64] __asm__("_$s26AppleIntelligenceReporting0aB7UseCaseVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0463[64] __asm__("_$s26AppleIntelligenceReporting0aB7UseCaseVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -486,13 +450,11 @@ unsigned char stub_z0473[64] __asm__("_$s26AppleIntelligenceReporting0abC5ErrorO
 unsigned char stub_z0474[64] __asm__("_$s26AppleIntelligenceReporting0abC5ErrorO8categoryAA0abD8CategoryOvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0475[64] __asm__("_$s26AppleIntelligenceReporting0abC5ErrorOAA0abD0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0476[64] __asm__("_$s26AppleIntelligenceReporting0abC5ErrorOAA0abD0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0477[64] __asm__("_$s26AppleIntelligenceReporting0abC5ErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0478[64] __asm__("_$s26AppleIntelligenceReporting0abC5ErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0479[64] __asm__("_$s26AppleIntelligenceReporting0abC5ErrorOs0D0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0480[64] __asm__("_$s26AppleIntelligenceReporting0abC5ErrorOs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0481[64] __asm__("_$s26AppleIntelligenceReporting0abC8MetadataO11unspecifiedyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0482[64] __asm__("_$s26AppleIntelligenceReporting0abC8MetadataO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0483[64] __asm__("_$s26AppleIntelligenceReporting0abC8MetadataOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0484[64] __asm__("_$s26AppleIntelligenceReporting0abC8MetadataON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0485[64] __asm__("_$s26AppleIntelligenceReporting0abC8MetadataOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0486[64] __asm__("_$s26AppleIntelligenceReporting0abC8MetadataOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -503,7 +465,6 @@ unsigned char stub_z0490[64] __asm__("_$s26AppleIntelligenceReporting13EventRepo
 unsigned char stub_z0491[64] __asm__("_$s26AppleIntelligenceReporting13EventReporterC05biomedE9GeneratorAA05BiomedE10Generating_pvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0492[64] __asm__("_$s26AppleIntelligenceReporting13EventReporterC09userBiomeD9ReportersSDys6UInt32VAA0gdC0_pGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0493[64] __asm__("_$s26AppleIntelligenceReporting13EventReporterCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0494[64] __asm__("_$s26AppleIntelligenceReporting13EventReporterCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0495[64] __asm__("_$s26AppleIntelligenceReporting13EventReporterCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0496[64] __asm__("_$s26AppleIntelligenceReporting13EventReporterCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0497[64] __asm__("_$s26AppleIntelligenceReporting14UUIDIdentifierV10uuidStringSSvpMV") __attribute__((aligned(16))) = {0};
@@ -511,7 +472,6 @@ unsigned char stub_z0498[64] __asm__("_$s26AppleIntelligenceReporting14UUIDIdent
 unsigned char stub_z0499[64] __asm__("_$s26AppleIntelligenceReporting14UUIDIdentifierV12internalUUID10Foundation0F0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0500[64] __asm__("_$s26AppleIntelligenceReporting14UUIDIdentifierV4uuid10Foundation4UUIDVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0501[64] __asm__("_$s26AppleIntelligenceReporting14UUIDIdentifierV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0502[64] __asm__("_$s26AppleIntelligenceReporting14UUIDIdentifierVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0503[64] __asm__("_$s26AppleIntelligenceReporting14UUIDIdentifierVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0504[64] __asm__("_$s26AppleIntelligenceReporting14UUIDIdentifierVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0505[64] __asm__("_$s26AppleIntelligenceReporting14UUIDIdentifierVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -528,7 +488,6 @@ unsigned char stub_z0515[64] __asm__("_$s26AppleIntelligenceReporting18BiomeEven
 unsigned char stub_z0516[64] __asm__("_$s26AppleIntelligenceReporting18BiomeEventReporterC10lazySourceC6source0B15PlatformLibrary0H0_px6StreamRts_XPSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0517[64] __asm__("_$s26AppleIntelligenceReporting18BiomeEventReporterC10lazySourceC6source0B15PlatformLibrary0H0_px6StreamRts_XPSgvpWvd") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0518[64] __asm__("_$s26AppleIntelligenceReporting18BiomeEventReporterC10lazySourceC6source0B15PlatformLibrary0H0_px6StreamRts_XPSgvsTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0519[64] __asm__("_$s26AppleIntelligenceReporting18BiomeEventReporterC10lazySourceCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0520[64] __asm__("_$s26AppleIntelligenceReporting18BiomeEventReporterC10lazySourceCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0521[64] __asm__("_$s26AppleIntelligenceReporting18BiomeEventReporterC17mobileAssetSourceAC04lazyI0Cy_0B15PlatformLibrary0L0O7StreamsO0aB0O0C0O0H11DeliveryLogO06MobileH0OGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0522[64] __asm__("_$s26AppleIntelligenceReporting18BiomeEventReporterC17mobileAssetSourceAC04lazyI0Cy_0B15PlatformLibrary0L0O7StreamsO0aB0O0C0O0H11DeliveryLogO06MobileH0OGvpWvd") __attribute__((aligned(16))) = {0};
@@ -549,7 +508,6 @@ unsigned char stub_z0536[64] __asm__("_$s26AppleIntelligenceReporting18BiomeEven
 unsigned char stub_z0537[64] __asm__("_$s26AppleIntelligenceReporting18BiomeEventReporterCAA0deC0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0538[64] __asm__("_$s26AppleIntelligenceReporting18BiomeEventReporterCAA0deC0AAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0539[64] __asm__("_$s26AppleIntelligenceReporting18BiomeEventReporterCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0540[64] __asm__("_$s26AppleIntelligenceReporting18BiomeEventReporterCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0541[64] __asm__("_$s26AppleIntelligenceReporting18BiomeEventReporterCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0542[64] __asm__("_$s26AppleIntelligenceReporting18BiomeEventReporterCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0543[64] __asm__("_$s26AppleIntelligenceReporting21MinimalInferenceEventV14internalErrorsSayAA07GeneralaB5ErrorCGvpMV") __attribute__((aligned(16))) = {0};
@@ -560,7 +518,6 @@ unsigned char stub_z0547[64] __asm__("_$s26AppleIntelligenceReporting21MinimalIn
 unsigned char stub_z0548[64] __asm__("_$s26AppleIntelligenceReporting21MinimalInferenceEventV37internalModelManagerRequestIdentifier10Foundation4UUIDVSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0549[64] __asm__("_$s26AppleIntelligenceReporting21MinimalInferenceEventV6errorsSayAA07GeneralaB5ErrorCGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0550[64] __asm__("_$s26AppleIntelligenceReporting21MinimalInferenceEventV9subsystemSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0551[64] __asm__("_$s26AppleIntelligenceReporting21MinimalInferenceEventVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0552[64] __asm__("_$s26AppleIntelligenceReporting21MinimalInferenceEventVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0553[64] __asm__("_$s26AppleIntelligenceReporting21MinimalInferenceEventVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0554[64] __asm__("_$s26AppleIntelligenceReporting21MinimalInferenceEventVSeAAMc") __attribute__((aligned(16))) = {0};
@@ -568,10 +525,8 @@ unsigned char stub_z0555[64] __asm__("_$s26AppleIntelligenceReporting27BiomeEven
 unsigned char stub_z0556[64] __asm__("_$s26AppleIntelligenceReporting27BiomeEventReporterGeneratorCAA0deF10GeneratingAAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0557[64] __asm__("_$s26AppleIntelligenceReporting27BiomeEventReporterGeneratorCACycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0558[64] __asm__("_$s26AppleIntelligenceReporting27BiomeEventReporterGeneratorCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0559[64] __asm__("_$s26AppleIntelligenceReporting27BiomeEventReporterGeneratorCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0560[64] __asm__("_$s26AppleIntelligenceReporting27BiomeEventReporterGeneratorCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0561[64] __asm__("_$s26AppleIntelligenceReporting27BiomeEventReporterGeneratorCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0562[64] __asm__("_$s26AppleIntelligenceReporting28BiomeEventReporterGeneratingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0563[64] __asm__("_$s26AppleIntelligenceReporting28BiomeEventReporterGeneratingP06getNewdeF03forAA0deC0_ps6UInt32V_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0564[64] __asm__("_$s26AppleIntelligenceReporting28BiomeEventReporterGeneratingTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0565[64] __asm__("_$s26AppleIntelligenceReporting7LoggingO16testingSubsystemSSvpZ") __attribute__((aligned(16))) = {0};
@@ -582,5 +537,7 @@ unsigned char stub_z0569[64] __asm__("_$s26AppleIntelligenceReporting7LoggingO7t
 unsigned char stub_z0570[64] __asm__("_$s26AppleIntelligenceReporting7LoggingO7testing2os6LoggerVvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0571[64] __asm__("_$s26AppleIntelligenceReporting7LoggingO9subsystemSSvpZ") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0572[64] __asm__("_$s26AppleIntelligenceReporting7LoggingO9subsystemSSvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0573[64] __asm__("_$s26AppleIntelligenceReporting7LoggingOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0574[64] __asm__("_$s26AppleIntelligenceReporting7LoggingON") __attribute__((aligned(16))) = {0};
+DARLING_STUB_SWIFT_DESCRIPTOR("$s26AppleIntelligenceReporting010BiomeEventC0Mp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s26AppleIntelligenceReporting0aB5ErrorMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s26AppleIntelligenceReporting28BiomeEventReporterGeneratingMp", 0x10043, "0")
