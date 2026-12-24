@@ -309,11 +309,17 @@ static AudioComponentPlugInInterface *AUNoPlugIn(const AudioComponentDescription
 - (void) deallocateRenderResources {
 	atomic_store(&UNIT->allocated, false);
 	AUReleaseEvents(UNIT, EventReady);
-	[UNIT->removedObservers removeAllObjects];
+	@synchronized (_impl) {
+		[UNIT->removedObservers removeAllObjects];
+	}
 }
 
 - (BOOL) renderResourcesAllocated {
 	return atomic_load(&UNIT->allocated);
+}
+
+- (void) setRenderResourcesAllocated: (BOOL) flag {
+	atomic_store(&UNIT->allocated, flag);
 }
 
 - (void) reset {
@@ -413,7 +419,8 @@ static AudioComponentPlugInInterface *AUNoPlugIn(const AudioComponentDescription
 			if (UNIT->observerTokens[i] == token) {
 				id observer = (id) atomic_exchange(&UNIT->observers[i], NULL);
 
-				[UNIT->removedObservers addObject: observer];
+				if (atomic_load(&UNIT->allocated))
+					[UNIT->removedObservers addObject: observer];
 				[observer release];
 				UNIT->observerTokens[i] = 0;
 			}

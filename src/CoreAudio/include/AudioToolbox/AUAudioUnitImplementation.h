@@ -82,6 +82,10 @@ typedef OSStatus (^AUInternalRenderBlock)(AudioUnitRenderActionFlags *actionFlag
 
 @property (nonatomic, readonly) AUInternalRenderBlock internalRenderBlock;
 
+// A subclass that rejects a format after calling super's -allocateRenderResourcesAndReturnError:
+// resets this to NO.
+- (void)setRenderResourcesAllocated:(BOOL)flag;
+
 // Asked before a bus of the unit changes its format.
 - (BOOL)shouldChangeToFormat:(AVAudioFormat *)format forBus:(AUAudioUnitBus *)bus;
 
