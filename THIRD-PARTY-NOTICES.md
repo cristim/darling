@@ -48,8 +48,9 @@ that is part of this repository itself and not under the GNU GPL 3.0 is listed h
   (<https://github.com/ARM-software/astc-encoder>, licence Apache-2.0), run unmodified as a black box
   on synthetic inputs made by the scripts in `src/libtexturecodec/tools` (no third-party content): the
   `.astc` and `.rgba` files of `vectors` are its compression and decompression, and `vectors-random`
-  holds our own random blocks with the hash of its decompression. Its source code was not read and
-  none of its code or binary is in this repository. The URL of the release zip and the sha256 of the
+  holds our own random blocks with the hash of its decompression. The authors of the decoder in
+  `src/libtexturecodec` did not read its source code, and that library contains none of it; the encoder of
+  `src/libate` does use it (see below). The URL of the release zip and the sha256 of the
   zip and of the binary are in `src/libtexturecodec/PROVENANCE.md`.
 - Licence: no copyright holder or year is claimed for the files. Whether Apache-2.0 section 4
   requires the licence text of the tool to be shipped with output of this kind is an open question
@@ -57,6 +58,23 @@ that is part of this repository itself and not under the GNU GPL 3.0 is listed h
   copied here.
 - Use: test inputs of the ASTC decoder and of `tests/src/imageio_astc_source.c`; not linked into or
   installed with any Darling program.
+
+## astc-encoder, `src/external/darling-astc-encoder`
+
+- Source: <https://github.com/ARM-software/astc-encoder> release 5.7.1, with two changes for Darling, each marked in
+  the file: opaque end points stay opaque (`Source/astcenc_color_quantize.cpp`) and a child context keeps the dB
+  limit of its parent (`Source/astcenc_entry.cpp`).
+- Copyright 2011-2026 Arm Limited, and the holders named in single files.
+- Licence: Apache License 2.0 (`LICENSE.txt` in the submodule). The release has no `NOTICE` file.
+- Use: `src/libate` compiles the codec library into `/usr/lib/libate.dylib`, which compresses ASTC blocks with it. The
+  command line tool, the tests and the image readers in `Source/ThirdParty` are not built.
+
+## bc7enc_rdo, `src/external/darling-bc7enc_rdo`
+
+- Source: <https://github.com/richgel999/bc7enc_rdo>, unmodified. Copyright 2020-2021 Richard Geldreich, Jr.
+- Licence: MIT or public domain, as you choose; Darling uses it under the MIT licence (`LICENSE` in the submodule).
+- Use: `src/libate` compiles `bc7enc.cpp`, `rgbcx.cpp` and `bc7decomp.cpp` into `/usr/lib/libate.dylib` to compress BC1,
+  BC4, BC5 and BC7 blocks and to decompress BC7. `bc7e.ispc` (Apache License 2.0) and LodePNG, which have other terms, are not built.
 
 ## swift-crypto and what it vendors, `src/external/swift-crypto`
 

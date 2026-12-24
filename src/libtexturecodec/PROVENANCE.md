@@ -2,7 +2,9 @@
 
 This decoder is clean-room: it was written from specification text only. No source
 code of any ASTC decoder or encoder (astcenc, Mesa, any GitHub decoder) was read,
-copied, translated or paraphrased.
+copied, translated or paraphrased. `src/libate` compiles astc-encoder for its ASTC
+encoder; that code was written by others than the authors of this decoder, which does
+not use it.
 
 ## Specification sources (public)
 
