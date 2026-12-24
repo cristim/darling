@@ -26,6 +26,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include "AudioComponentManager.h"
 #include "AudioUnitUtilitiesInternal.h"
 #include <iostream>
+#include <vector>
 
 AudioComponent AudioComponentRegister(const AudioComponentDescription *inDesc, CFStringRef inName,
 	UInt32 inVersion, AudioComponentFactoryFunction inFactory)
@@ -33,8 +34,10 @@ AudioComponent AudioComponentRegister(const AudioComponentDescription *inDesc, C
 	if (!inDesc || !inName || !inFactory)
 		return nullptr;
 
-	const char* name = CFStringGetCStringPtr(inName, kCFStringEncodingUTF8);
-	return AudioComponentManager::instance()->registerComponent(inDesc, name, inVersion, inFactory);
+	std::vector<char> name;
+	if (!copyString(inName, name))
+		return nullptr;
+	return AudioComponentManager::instance()->registerComponent(inDesc, name.data(), inVersion, inFactory);
 }
 
 // iOS's I/O unit, RemoteIO, is the HAL output unit here: output on element 0, input on element 1
