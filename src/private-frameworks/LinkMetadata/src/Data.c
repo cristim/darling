@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 
 #include <stddef.h>
+#include <darling-stubs.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
 void *stub_p0000 __asm__("_LNActionConfigurationContextOriginIdentifier") = NULL;
@@ -168,7 +169,6 @@ unsigned char stub_z0004[64] __asm__("_$s12LinkMetadata014SystemProtocolB0V12Def
 unsigned char stub_z0005[64] __asm__("_$s12LinkMetadata014SystemProtocolB0V12DefaultValueO4boolyAESbcAEmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0006[64] __asm__("_$s12LinkMetadata014SystemProtocolB0V12DefaultValueO6doubleyAESdcAEmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0007[64] __asm__("_$s12LinkMetadata014SystemProtocolB0V12DefaultValueO6stringyAESScAEmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0008[64] __asm__("_$s12LinkMetadata014SystemProtocolB0V12DefaultValueOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0009[64] __asm__("_$s12LinkMetadata014SystemProtocolB0V12DefaultValueON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0010[64] __asm__("_$s12LinkMetadata014SystemProtocolB0V12DefaultValueOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0011[64] __asm__("_$s12LinkMetadata014SystemProtocolB0V12DefaultValueOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -176,7 +176,6 @@ unsigned char stub_z0012[64] __asm__("_$s12LinkMetadata014SystemProtocolB0V12pro
 unsigned char stub_z0013[64] __asm__("_$s12LinkMetadata014SystemProtocolB0V18requiredParametersSayAC9ParameterVGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0014[64] __asm__("_$s12LinkMetadata014SystemProtocolB0V19AppIntentFieldValueO04hashH0SivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0015[64] __asm__("_$s12LinkMetadata014SystemProtocolB0V19AppIntentFieldValueO05opensE7WhenRunyAESbcAEmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0016[64] __asm__("_$s12LinkMetadata014SystemProtocolB0V19AppIntentFieldValueOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0017[64] __asm__("_$s12LinkMetadata014SystemProtocolB0V19AppIntentFieldValueON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0018[64] __asm__("_$s12LinkMetadata014SystemProtocolB0V19AppIntentFieldValueOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0019[64] __asm__("_$s12LinkMetadata014SystemProtocolB0V19AppIntentFieldValueOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -184,22 +183,18 @@ unsigned char stub_z0020[64] __asm__("_$s12LinkMetadata014SystemProtocolB0V27ove
 unsigned char stub_z0021[64] __asm__("_$s12LinkMetadata014SystemProtocolB0V9ParameterV12defaultValueAC07DefaultG0OSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0022[64] __asm__("_$s12LinkMetadata014SystemProtocolB0V9ParameterV5labelSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0023[64] __asm__("_$s12LinkMetadata014SystemProtocolB0V9ParameterV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0024[64] __asm__("_$s12LinkMetadata014SystemProtocolB0V9ParameterVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0025[64] __asm__("_$s12LinkMetadata014SystemProtocolB0V9ParameterVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0026[64] __asm__("_$s12LinkMetadata014SystemProtocolB0V9ParameterVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0027[64] __asm__("_$s12LinkMetadata014SystemProtocolB0V9ParameterVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0028[64] __asm__("_$s12LinkMetadata014SystemProtocolB0V9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0029[64] __asm__("_$s12LinkMetadata014SystemProtocolB0VMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0030[64] __asm__("_$s12LinkMetadata014SystemProtocolB0VN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0031[64] __asm__("_$s12LinkMetadata014SystemProtocolB0VSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0032[64] __asm__("_$s12LinkMetadata014SystemProtocolB0VSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0033[64] __asm__("_$s12LinkMetadata020SystemEntityProtocolB0V06systemdE0So08LNSystemdE0CvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0034[64] __asm__("_$s12LinkMetadata020SystemEntityProtocolB0V9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0035[64] __asm__("_$s12LinkMetadata020SystemEntityProtocolB0VMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0036[64] __asm__("_$s12LinkMetadata020SystemEntityProtocolB0VN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0037[64] __asm__("_$s12LinkMetadata020SystemEntityProtocolB0VSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0038[64] __asm__("_$s12LinkMetadata020SystemEntityProtocolB0VSQAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0039[64] __asm__("_$s12LinkMetadata08PrebuiltB8ProviderMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0040[64] __asm__("_$s12LinkMetadata08PrebuiltB8ProviderP03getC4Enum4with6domainAA09AssistantcF0VSgSS_SStFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0041[64] __asm__("_$s12LinkMetadata08PrebuiltB8ProviderP03getC6Entity4with6domainAA09AssistantcF0VSgSS_SStFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0042[64] __asm__("_$s12LinkMetadata08PrebuiltB8ProviderP03getC6Intent4with6domainAA09AssistantcF0VSgSS_SStFTq") __attribute__((aligned(16))) = {0};
@@ -209,7 +204,6 @@ unsigned char stub_z0045[64] __asm__("_$s12LinkMetadata0B15LibraryProviderCAA08P
 unsigned char stub_z0046[64] __asm__("_$s12LinkMetadata0B15LibraryProviderCAA08PrebuiltbD0AAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0047[64] __asm__("_$s12LinkMetadata0B15LibraryProviderCACyKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0048[64] __asm__("_$s12LinkMetadata0B15LibraryProviderCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0049[64] __asm__("_$s12LinkMetadata0B15LibraryProviderCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0050[64] __asm__("_$s12LinkMetadata0B15LibraryProviderCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0051[64] __asm__("_$s12LinkMetadata0B15LibraryProviderCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0052[64] __asm__("_$s12LinkMetadata0B5ErrorO08decodingC0yACs0C0_pcACmFWC") __attribute__((aligned(16))) = {0};
@@ -225,7 +219,6 @@ unsigned char stub_z0061[64] __asm__("_$s12LinkMetadata0B5ErrorO17unableToParseJ
 unsigned char stub_z0062[64] __asm__("_$s12LinkMetadata0B5ErrorO23exceededMaximumFileSizeyACSicACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0063[64] __asm__("_$s12LinkMetadata0B5ErrorO26unableToReadFileAttributesyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0064[64] __asm__("_$s12LinkMetadata0B5ErrorO9errorCodeSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0065[64] __asm__("_$s12LinkMetadata0B5ErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0066[64] __asm__("_$s12LinkMetadata0B5ErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0067[64] __asm__("_$s12LinkMetadata0B5ErrorOs0C0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0068[64] __asm__("_$s12LinkMetadata12DaemonRecordC10enumeratedSayACGvpZMV") __attribute__((aligned(16))) = {0};
@@ -234,12 +227,10 @@ unsigned char stub_z0070[64] __asm__("_$s12LinkMetadata12DaemonRecordC14daemonFi
 unsigned char stub_z0071[64] __asm__("_$s12LinkMetadata12DaemonRecordC16bundleIdentifierSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0072[64] __asm__("_$s12LinkMetadata12DaemonRecordC25effectiveBundleIdentifierSo011LNEffectivefG0CvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0073[64] __asm__("_$s12LinkMetadata12DaemonRecordC27attributionBundleIdentifierSSSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0074[64] __asm__("_$s12LinkMetadata12DaemonRecordCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0075[64] __asm__("_$s12LinkMetadata12DaemonRecordCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0076[64] __asm__("_$s12LinkMetadata12DaemonRecordCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0077[64] __asm__("_$s12LinkMetadata12PrebuiltEnumV5casesSayAA0cD4CaseVGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0078[64] __asm__("_$s12LinkMetadata12PrebuiltEnumV9valueTypeSo022LNLinkEnumerationValueF0CvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0079[64] __asm__("_$s12LinkMetadata12PrebuiltEnumVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0080[64] __asm__("_$s12LinkMetadata12PrebuiltEnumVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0081[64] __asm__("_$s12LinkMetadata12PrebuiltTypeV07genericD5NamesSaySSGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0082[64] __asm__("_$s12LinkMetadata12PrebuiltTypeV12allowedRolesShyAC4RoleOGvpMV") __attribute__((aligned(16))) = {0};
@@ -250,14 +241,12 @@ unsigned char stub_z0086[64] __asm__("_$s12LinkMetadata12PrebuiltTypeV4RoleO21in
 unsigned char stub_z0087[64] __asm__("_$s12LinkMetadata12PrebuiltTypeV4RoleO22intentValueQueryResultyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0088[64] __asm__("_$s12LinkMetadata12PrebuiltTypeV4RoleO8allCasesSayAEGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0089[64] __asm__("_$s12LinkMetadata12PrebuiltTypeV4RoleO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0090[64] __asm__("_$s12LinkMetadata12PrebuiltTypeV4RoleOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0091[64] __asm__("_$s12LinkMetadata12PrebuiltTypeV4RoleON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0092[64] __asm__("_$s12LinkMetadata12PrebuiltTypeV4RoleOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0093[64] __asm__("_$s12LinkMetadata12PrebuiltTypeV4RoleOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0094[64] __asm__("_$s12LinkMetadata12PrebuiltTypeV4RoleOs12CaseIterableAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0095[64] __asm__("_$s12LinkMetadata12PrebuiltTypeV8typeNameSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0096[64] __asm__("_$s12LinkMetadata12PrebuiltTypeV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0097[64] __asm__("_$s12LinkMetadata12PrebuiltTypeVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0098[64] __asm__("_$s12LinkMetadata12PrebuiltTypeVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0099[64] __asm__("_$s12LinkMetadata12PrebuiltTypeVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0100[64] __asm__("_$s12LinkMetadata12PrebuiltTypeVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -272,44 +261,37 @@ unsigned char stub_z0108[64] __asm__("_$s12LinkMetadata15FrameworkRecordC20hostB
 unsigned char stub_z0109[64] __asm__("_$s12LinkMetadata15FrameworkRecordC23targetBundleIdentifiersSDyS2SGSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0110[64] __asm__("_$s12LinkMetadata15FrameworkRecordC25effectiveBundleIdentifierSo011LNEffectivefG0CvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0111[64] __asm__("_$s12LinkMetadata15FrameworkRecordC9bundleURL10Foundation0F0VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0112[64] __asm__("_$s12LinkMetadata15FrameworkRecordCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0113[64] __asm__("_$s12LinkMetadata15FrameworkRecordCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0114[64] __asm__("_$s12LinkMetadata15FrameworkRecordCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0115[64] __asm__("_$s12LinkMetadata15FrameworkRecordC_21ownerBundleIdentifier23appIntentsSupportedOnlyACSgSo8NSBundleC_SSSgSbtcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0116[64] __asm__("_$s12LinkMetadata16PrebuiltEnumCaseV8caseNameSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0117[64] __asm__("_$s12LinkMetadata16PrebuiltEnumCaseV9caseValueSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0118[64] __asm__("_$s12LinkMetadata16PrebuiltEnumCaseV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0119[64] __asm__("_$s12LinkMetadata16PrebuiltEnumCaseVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0120[64] __asm__("_$s12LinkMetadata16PrebuiltEnumCaseVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0121[64] __asm__("_$s12LinkMetadata16PrebuiltEnumCaseVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0122[64] __asm__("_$s12LinkMetadata16PrebuiltEnumCaseVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0123[64] __asm__("_$s12LinkMetadata18SchemaLocalizationC9bundleURL10Foundation0F0VSgvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0124[64] __asm__("_$s12LinkMetadata18SchemaLocalizationCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0125[64] __asm__("_$s12LinkMetadata18SchemaLocalizationCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0126[64] __asm__("_$s12LinkMetadata18SchemaLocalizationCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0127[64] __asm__("_$s12LinkMetadata19PrebuiltTypeSupportO012prebuiltEnumD7MappingSDyAA0cD0VAA0cG0VGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0128[64] __asm__("_$s12LinkMetadata19PrebuiltTypeSupportO013prebuiltValueD7MappingSDyAA0cD0VSo07LNValueD0CGvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0129[64] __asm__("_$s12LinkMetadata19PrebuiltTypeSupportOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0130[64] __asm__("_$s12LinkMetadata19PrebuiltTypeSupportON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0131[64] __asm__("_$s12LinkMetadata21AssistantPrebuiltEnumV10identifierAA0C16SchemaIdentifierVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0132[64] __asm__("_$s12LinkMetadata21AssistantPrebuiltEnumV10visibilityAA0cD10VisibilityOSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0133[64] __asm__("_$s12LinkMetadata21AssistantPrebuiltEnumV15conformanceTypeAA0cd11ConformanceG0OvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0134[64] __asm__("_$s12LinkMetadata21AssistantPrebuiltEnumV20requiredEntitlementsShySSGSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0135[64] __asm__("_$s12LinkMetadata21AssistantPrebuiltEnumV8metadataSo06LNEnumB0CvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0136[64] __asm__("_$s12LinkMetadata21AssistantPrebuiltEnumVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0137[64] __asm__("_$s12LinkMetadata21AssistantPrebuiltEnumVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0138[64] __asm__("_$s12LinkMetadata21AssistantPrebuiltEnumVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0139[64] __asm__("_$s12LinkMetadata21AssistantPrebuiltEnumVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0140[64] __asm__("_$s12LinkMetadata21SystemProtocolSupportO011singleLimitD5NamesShySSGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0141[64] __asm__("_$s12LinkMetadata21SystemProtocolSupportO06systemD7MappingSDySSAA0cdB0VGvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0142[64] __asm__("_$s12LinkMetadata21SystemProtocolSupportOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0143[64] __asm__("_$s12LinkMetadata21SystemProtocolSupportON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0144[64] __asm__("_$s12LinkMetadata22AssistantSchemaLibraryC5enumsSDyAA0cD10IdentifierVAA0C12PrebuiltEnumVGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0145[64] __asm__("_$s12LinkMetadata22AssistantSchemaLibraryC7intents8entities5enumsACSDyAA0cD10IdentifierVAA0C14PrebuiltIntentVG_SDyAhA0cJ6EntityVGSDyAhA0cJ4EnumVGtcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0146[64] __asm__("_$s12LinkMetadata22AssistantSchemaLibraryC7intentsSDyAA0cD10IdentifierVAA0C14PrebuiltIntentVGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0147[64] __asm__("_$s12LinkMetadata22AssistantSchemaLibraryC8entitiesSDyAA0cD10IdentifierVAA0C14PrebuiltEntityVGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0148[64] __asm__("_$s12LinkMetadata22AssistantSchemaLibraryCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0149[64] __asm__("_$s12LinkMetadata22AssistantSchemaLibraryCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0150[64] __asm__("_$s12LinkMetadata22AssistantSchemaLibraryCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0151[64] __asm__("_$s12LinkMetadata22AssistantSchemaLibraryCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0152[64] __asm__("_$s12LinkMetadata22AssistantSchemaVersionV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
@@ -320,7 +302,6 @@ unsigned char stub_z0156[64] __asm__("_$s12LinkMetadata22AssistantSchemaVersionV
 unsigned char stub_z0157[64] __asm__("_$s12LinkMetadata22AssistantSchemaVersionV5patchs6UInt64VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0158[64] __asm__("_$s12LinkMetadata22AssistantSchemaVersionV8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0159[64] __asm__("_$s12LinkMetadata22AssistantSchemaVersionV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0160[64] __asm__("_$s12LinkMetadata22AssistantSchemaVersionVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0161[64] __asm__("_$s12LinkMetadata22AssistantSchemaVersionVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0162[64] __asm__("_$s12LinkMetadata22AssistantSchemaVersionVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0163[64] __asm__("_$s12LinkMetadata22AssistantSchemaVersionVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -333,7 +314,6 @@ unsigned char stub_z0169[64] __asm__("_$s12LinkMetadata23AssistantPrebuiltEntity
 unsigned char stub_z0170[64] __asm__("_$s12LinkMetadata23AssistantPrebuiltEntityV15conformanceTypeAA0cd11ConformanceG0OvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0171[64] __asm__("_$s12LinkMetadata23AssistantPrebuiltEntityV20requiredEntitlementsShySSGSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0172[64] __asm__("_$s12LinkMetadata23AssistantPrebuiltEntityV8metadataSo08LNEntityB0CvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0173[64] __asm__("_$s12LinkMetadata23AssistantPrebuiltEntityVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0174[64] __asm__("_$s12LinkMetadata23AssistantPrebuiltEntityVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0175[64] __asm__("_$s12LinkMetadata23AssistantPrebuiltEntityVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0176[64] __asm__("_$s12LinkMetadata23AssistantPrebuiltEntityVSeAAMc") __attribute__((aligned(16))) = {0};
@@ -344,7 +324,6 @@ unsigned char stub_z0180[64] __asm__("_$s12LinkMetadata23AssistantPrebuiltIntent
 unsigned char stub_z0181[64] __asm__("_$s12LinkMetadata23AssistantPrebuiltIntentV17exampleUtterancesSDySSSayAA27LNExamplePhraseDescriptionsV7ElementVGGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0182[64] __asm__("_$s12LinkMetadata23AssistantPrebuiltIntentV20requiredEntitlementsShySSGSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0183[64] __asm__("_$s12LinkMetadata23AssistantPrebuiltIntentV8metadataSo08LNActionB0CvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0184[64] __asm__("_$s12LinkMetadata23AssistantPrebuiltIntentVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0185[64] __asm__("_$s12LinkMetadata23AssistantPrebuiltIntentVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0186[64] __asm__("_$s12LinkMetadata23AssistantPrebuiltIntentVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0187[64] __asm__("_$s12LinkMetadata23AssistantPrebuiltIntentVSeAAMc") __attribute__((aligned(16))) = {0};
@@ -354,7 +333,6 @@ unsigned char stub_z0190[64] __asm__("_$s12LinkMetadata24AssistantPrebuiltLibrar
 unsigned char stub_z0191[64] __asm__("_$s12LinkMetadata24AssistantPrebuiltLibraryC7intentsSDySSAA0cD6IntentVGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0192[64] __asm__("_$s12LinkMetadata24AssistantPrebuiltLibraryC8entitiesSDySSAA0cD6EntityVGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0193[64] __asm__("_$s12LinkMetadata24AssistantPrebuiltLibraryCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0194[64] __asm__("_$s12LinkMetadata24AssistantPrebuiltLibraryCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0195[64] __asm__("_$s12LinkMetadata24AssistantPrebuiltLibraryCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0196[64] __asm__("_$s12LinkMetadata24AssistantPrebuiltLibraryCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0197[64] __asm__("_$s12LinkMetadata24AssistantPrebuiltLibraryCSEAAMc") __attribute__((aligned(16))) = {0};
@@ -366,14 +344,12 @@ unsigned char stub_z0202[64] __asm__("_$s12LinkMetadata24AssistantPrebuiltMappin
 unsigned char stub_z0203[64] __asm__("_$s12LinkMetadata24AssistantPrebuiltMappingO32entityPropertiesByMacroArgumentsSDySSSaySSGGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0204[64] __asm__("_$s12LinkMetadata24AssistantPrebuiltMappingO32intentParametersByMacroArgumentsSDySSSaySSGGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0205[64] __asm__("_$s12LinkMetadata24AssistantPrebuiltMappingO42entityPropertyIndexingKeysByMacroArgumentsSDySSSDyS2SGGvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0206[64] __asm__("_$s12LinkMetadata24AssistantPrebuiltMappingOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0207[64] __asm__("_$s12LinkMetadata24AssistantPrebuiltMappingON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0208[64] __asm__("_$s12LinkMetadata25AssistantSchemaIdentifierV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0209[64] __asm__("_$s12LinkMetadata25AssistantSchemaIdentifierV4kindSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0210[64] __asm__("_$s12LinkMetadata25AssistantSchemaIdentifierV6domainSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0211[64] __asm__("_$s12LinkMetadata25AssistantSchemaIdentifierV7versionAA0cD7VersionVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0212[64] __asm__("_$s12LinkMetadata25AssistantSchemaIdentifierV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0213[64] __asm__("_$s12LinkMetadata25AssistantSchemaIdentifierVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0214[64] __asm__("_$s12LinkMetadata25AssistantSchemaIdentifierVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0215[64] __asm__("_$s12LinkMetadata25AssistantSchemaIdentifierVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0216[64] __asm__("_$s12LinkMetadata25AssistantSchemaIdentifierVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -385,14 +361,12 @@ unsigned char stub_z0221[64] __asm__("_$s12LinkMetadata27AssistantPrebuiltVisibi
 unsigned char stub_z0222[64] __asm__("_$s12LinkMetadata27AssistantPrebuiltVisibilityO6publicyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0223[64] __asm__("_$s12LinkMetadata27AssistantPrebuiltVisibilityO8internalyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0224[64] __asm__("_$s12LinkMetadata27AssistantPrebuiltVisibilityO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0225[64] __asm__("_$s12LinkMetadata27AssistantPrebuiltVisibilityOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0226[64] __asm__("_$s12LinkMetadata27AssistantPrebuiltVisibilityON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0227[64] __asm__("_$s12LinkMetadata27AssistantPrebuiltVisibilityOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0228[64] __asm__("_$s12LinkMetadata27AssistantPrebuiltVisibilityOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0229[64] __asm__("_$s12LinkMetadata27AssistantPrebuiltVisibilityOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0230[64] __asm__("_$s12LinkMetadata27AssistantPrebuiltVisibilityOSYAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0231[64] __asm__("_$s12LinkMetadata27AssistantPrebuiltVisibilityOSeAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0232[64] __asm__("_$s12LinkMetadata27AssistantSchemaVersionRangeVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0233[64] __asm__("_$s12LinkMetadata27AssistantSchemaVersionRangeVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0234[64] __asm__("_$s12LinkMetadata27LNExamplePhraseDescriptionsV06phraseE0SaySo0cD11DescriptionCGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0235[64] __asm__("_$s12LinkMetadata27LNExamplePhraseDescriptionsV7ElementV14phraseTemplateSSSgvpMV") __attribute__((aligned(16))) = {0};
@@ -401,21 +375,17 @@ unsigned char stub_z0237[64] __asm__("_$s12LinkMetadata27LNExamplePhraseDescript
 unsigned char stub_z0238[64] __asm__("_$s12LinkMetadata27LNExamplePhraseDescriptionsV7ElementV7phrasesSaySSGSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0239[64] __asm__("_$s12LinkMetadata27LNExamplePhraseDescriptionsV7ElementV8expectedSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0240[64] __asm__("_$s12LinkMetadata27LNExamplePhraseDescriptionsV7ElementV9parameterSSSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0241[64] __asm__("_$s12LinkMetadata27LNExamplePhraseDescriptionsV7ElementVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0242[64] __asm__("_$s12LinkMetadata27LNExamplePhraseDescriptionsV7ElementVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0243[64] __asm__("_$s12LinkMetadata27LNExamplePhraseDescriptionsV7ElementVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0244[64] __asm__("_$s12LinkMetadata27LNExamplePhraseDescriptionsV7ElementVSeAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0245[64] __asm__("_$s12LinkMetadata27LNExamplePhraseDescriptionsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0246[64] __asm__("_$s12LinkMetadata27LNExamplePhraseDescriptionsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0247[64] __asm__("_$s12LinkMetadata27LNExamplePhraseDescriptionsVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0248[64] __asm__("_$s12LinkMetadata27LNExamplePhraseDescriptionsVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0249[64] __asm__("_$s12LinkMetadata27SystemEntityProtocolSupportO06systemdE7MappingSDySSAA0cdeB0VGvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0250[64] __asm__("_$s12LinkMetadata27SystemEntityProtocolSupportOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0251[64] __asm__("_$s12LinkMetadata27SystemEntityProtocolSupportON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0252[64] __asm__("_$s12LinkMetadata32AssistantPrebuiltConformanceTypeO10toolDrivenyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0253[64] __asm__("_$s12LinkMetadata32AssistantPrebuiltConformanceTypeO8protocolyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0254[64] __asm__("_$s12LinkMetadata32AssistantPrebuiltConformanceTypeO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0255[64] __asm__("_$s12LinkMetadata32AssistantPrebuiltConformanceTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0256[64] __asm__("_$s12LinkMetadata32AssistantPrebuiltConformanceTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0257[64] __asm__("_$s12LinkMetadata32AssistantPrebuiltConformanceTypeOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0258[64] __asm__("_$s12LinkMetadata32AssistantPrebuiltConformanceTypeOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -423,7 +393,6 @@ unsigned char stub_z0259[64] __asm__("_$s12LinkMetadata32AssistantPrebuiltConfor
 unsigned char stub_z0260[64] __asm__("_$s12LinkMetadata32AssistantPrebuiltConformanceTypeOSYAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0261[64] __asm__("_$s12LinkMetadata32AssistantPrebuiltConformanceTypeOSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0262[64] __asm__("_$s12LinkMetadata33AssistantSuggestionPhraseProviderCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0263[64] __asm__("_$s12LinkMetadata33AssistantSuggestionPhraseProviderCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0264[64] __asm__("_$s12LinkMetadata33AssistantSuggestionPhraseProviderCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0265[64] __asm__("_$s12LinkMetadata33AssistantSuggestionPhraseProviderCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0266[64] __asm__("_$sSo12LNSideEffectVSE12LinkMetadataMc") __attribute__((aligned(16))) = {0};
@@ -444,7 +413,6 @@ unsigned char stub_z0280[64] __asm__("_$sSo14LNCodableValueC12LinkMetadataE4data
 unsigned char stub_z0281[64] __asm__("_$sSo14LNCodableValueC12LinkMetadataE4data10Foundation4DataVvpWvd") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0282[64] __asm__("_$sSo14LNColorVariantVSE12LinkMetadataMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0283[64] __asm__("_$sSo14LNColorVariantVSe12LinkMetadataMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0284[64] __asm__("_$sSo14LNEnumMetadataC04LinkB0E14CodableWrapperVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0285[64] __asm__("_$sSo14LNEnumMetadataC04LinkB0E14CodableWrapperVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0286[64] __asm__("_$sSo14LNEnumMetadataC04LinkB0E14CodableWrapperVSEACMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0287[64] __asm__("_$sSo14LNEnumMetadataC04LinkB0E14CodableWrapperVSeACMc") __attribute__((aligned(16))) = {0};
@@ -452,7 +420,6 @@ unsigned char stub_z0288[64] __asm__("_$sSo14LNEnumMetadataC04LinkB0E7wrapperAbC
 unsigned char stub_z0289[64] __asm__("_$sSo14LSBundleRecordC12LinkMetadataE19isAppIntentsEnabledSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0290[64] __asm__("_$sSo14LSBundleRecordC12LinkMetadataE22canOverrideAttributionSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0291[64] __asm__("_$sSo14LSBundleRecordC12LinkMetadataE25effectiveBundleIdentifierSo011LNEffectivefG0CSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0292[64] __asm__("_$sSo16LNActionMetadataC04LinkB0E14CodableWrapperVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0293[64] __asm__("_$sSo16LNActionMetadataC04LinkB0E14CodableWrapperVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0294[64] __asm__("_$sSo16LNActionMetadataC04LinkB0E14CodableWrapperVSEACMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0295[64] __asm__("_$sSo16LNActionMetadataC04LinkB0E14CodableWrapperVSeACMc") __attribute__((aligned(16))) = {0};
@@ -461,9 +428,7 @@ unsigned char stub_z0297[64] __asm__("_$sSo16LNActionMetadataC04LinkB0E37_iconSy
 unsigned char stub_z0298[64] __asm__("_$sSo16LNBundleMetadataC04LinkB0E19JSONEncodingContextV10sortedKeysSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0299[64] __asm__("_$sSo16LNBundleMetadataC04LinkB0E19JSONEncodingContextV13prettyPrintedSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0300[64] __asm__("_$sSo16LNBundleMetadataC04LinkB0E19JSONEncodingContextV24minimumDeploymentTargetsSDySo14LNPlatformNameaSSGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0301[64] __asm__("_$sSo16LNBundleMetadataC04LinkB0E19JSONEncodingContextVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0302[64] __asm__("_$sSo16LNBundleMetadataC04LinkB0E19JSONEncodingContextVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0303[64] __asm__("_$sSo16LNEntityMetadataC04LinkB0E14CodableWrapperVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0304[64] __asm__("_$sSo16LNEntityMetadataC04LinkB0E14CodableWrapperVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0305[64] __asm__("_$sSo16LNEntityMetadataC04LinkB0E14CodableWrapperVSEACMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0306[64] __asm__("_$sSo16LNEntityMetadataC04LinkB0E14CodableWrapperVSeACMc") __attribute__((aligned(16))) = {0};
@@ -484,7 +449,6 @@ unsigned char stub_z0320[64] __asm__("_$sSo19LNShortcutTileColorVSE12LinkMetadat
 unsigned char stub_z0321[64] __asm__("_$sSo19LNShortcutTileColorVSe12LinkMetadataMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0322[64] __asm__("_$sSo21LNContentTypeMetadataCSE04LinkC0Mc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0323[64] __asm__("_$sSo21LNContentTypeMetadataCSe04LinkC0Mc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0324[64] __asm__("_$sSo22LNIntentCollectionSizeC12LinkMetadataE14CodableWrapperVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0325[64] __asm__("_$sSo22LNIntentCollectionSizeC12LinkMetadataE14CodableWrapperVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0326[64] __asm__("_$sSo22LNIntentCollectionSizeC12LinkMetadataE14CodableWrapperVSEACMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0327[64] __asm__("_$sSo22LNIntentCollectionSizeC12LinkMetadataE14CodableWrapperVSeACMc") __attribute__((aligned(16))) = {0};
@@ -506,7 +470,6 @@ unsigned char stub_z0342[64] __asm__("_$sSo25LNActionPresentationStyleVSe12LinkM
 unsigned char stub_z0343[64] __asm__("_$sSo26LNSystemProtocolIdentifieraSE12LinkMetadataMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0344[64] __asm__("_$sSo26LNSystemProtocolIdentifieraSe12LinkMetadataMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0345[64] __asm__("_$sSo27LNAssistantSuggestionPhraseC12LinkMetadataE14CodableWrapperV06phraseE0So0abcE0CACEADVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0346[64] __asm__("_$sSo27LNAssistantSuggestionPhraseC12LinkMetadataE14CodableWrapperVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0347[64] __asm__("_$sSo27LNAssistantSuggestionPhraseC12LinkMetadataE14CodableWrapperVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0348[64] __asm__("_$sSo27LNAssistantSuggestionPhraseC12LinkMetadataE14CodableWrapperVSEACMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0349[64] __asm__("_$sSo27LNAssistantSuggestionPhraseC12LinkMetadataE14CodableWrapperVSeACMc") __attribute__((aligned(16))) = {0};
@@ -528,7 +491,6 @@ unsigned char stub_z0364[64] __asm__("_$sSo31LNFoundationValueTypeIdentifierVSE1
 unsigned char stub_z0365[64] __asm__("_$sSo31LNFoundationValueTypeIdentifierVSe12LinkMetadataMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0366[64] __asm__("_$sSo32LNSystemEntityProtocolIdentifieraSE12LinkMetadataMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0367[64] __asm__("_$sSo32LNSystemEntityProtocolIdentifieraSe12LinkMetadataMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0368[64] __asm__("_$sSo35LNAssistantSuggestionPhraseMetadataC04LinkD0E14CodableWrapperVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0369[64] __asm__("_$sSo35LNAssistantSuggestionPhraseMetadataC04LinkD0E14CodableWrapperVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0370[64] __asm__("_$sSo35LNAssistantSuggestionPhraseMetadataC04LinkD0E14CodableWrapperVSEACMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0371[64] __asm__("_$sSo35LNAssistantSuggestionPhraseMetadataC04LinkD0E14CodableWrapperVSeACMc") __attribute__((aligned(16))) = {0};
@@ -536,7 +498,6 @@ unsigned char stub_z0372[64] __asm__("_$sSo36LNAsyncSequenceValueTypeCapabilitie
 unsigned char stub_z0373[64] __asm__("_$sSo36LNAsyncSequenceValueTypeCapabilitiesVSe12LinkMetadataMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0374[64] __asm__("_$sSo37LNActionParameterMetadataCapabilitiesVSE04LinkC0Mc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0375[64] __asm__("_$sSo37LNActionParameterMetadataCapabilitiesVSe04LinkC0Mc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0376[64] __asm__("_$sSo44LNAssistantSuggestionPhraseParameterMetadataC04LinkE0E14CodableWrapperVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0377[64] __asm__("_$sSo44LNAssistantSuggestionPhraseParameterMetadataC04LinkE0E14CodableWrapperVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0378[64] __asm__("_$sSo44LNAssistantSuggestionPhraseParameterMetadataC04LinkE0E14CodableWrapperVSEACMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0379[64] __asm__("_$sSo44LNAssistantSuggestionPhraseParameterMetadataC04LinkE0E14CodableWrapperVSeACMc") __attribute__((aligned(16))) = {0};
@@ -550,3 +511,4 @@ unsigned char stub_z0386[64] __asm__("_$sSo48LNActionConfigurationConditionCompa
 unsigned char stub_z0387[64] __asm__("_$sSo48LNActionParameterMetadataInputConnectionBehaviorVSE04LinkC0Mc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0388[64] __asm__("_$sSo48LNActionParameterMetadataInputConnectionBehaviorVSe04LinkC0Mc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0389[64] __asm__("_$ss17CodingUserInfoKeyV12LinkMetadataE30includeLocalizedStringResourceABvpZMV") __attribute__((aligned(16))) = {0};
+DARLING_STUB_SWIFT_DESCRIPTOR("$s12LinkMetadata08PrebuiltB8ProviderMp", 0x10043, "0")
