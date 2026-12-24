@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 
 #include <stddef.h>
+#include <darling-stubs.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
 const double stub_n0000 __asm__("_AppIntentSchemasVersionNumber") = 0;
@@ -17,7 +18,6 @@ unsigned char stub_z0005[64] __asm__("_$s16AppIntentSchemas0B14SystemProtocolO6d
 unsigned char stub_z0006[64] __asm__("_$s16AppIntentSchemas0B14SystemProtocolO6searchyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0007[64] __asm__("_$s16AppIntentSchemas0B14SystemProtocolO6updateyAcA6Schema_pcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0008[64] __asm__("_$s16AppIntentSchemas0B14SystemProtocolO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0009[64] __asm__("_$s16AppIntentSchemas0B14SystemProtocolOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0010[64] __asm__("_$s16AppIntentSchemas0B14SystemProtocolON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0011[64] __asm__("_$s16AppIntentSchemas0B14SystemProtocolOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0012[64] __asm__("_$s16AppIntentSchemas0B14SystemProtocolOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -29,7 +29,6 @@ unsigned char stub_z0017[64] __asm__("_$s16AppIntentSchemas0B5ModesV18foreground
 unsigned char stub_z0018[64] __asm__("_$s16AppIntentSchemas0B5ModesV19foregroundImmediateACvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0019[64] __asm__("_$s16AppIntentSchemas0B5ModesV8rawValueSuvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0020[64] __asm__("_$s16AppIntentSchemas0B5ModesV9undefinedACvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0021[64] __asm__("_$s16AppIntentSchemas0B5ModesVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0022[64] __asm__("_$s16AppIntentSchemas0B5ModesVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0023[64] __asm__("_$s16AppIntentSchemas0B5ModesVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0024[64] __asm__("_$s16AppIntentSchemas0B5ModesVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -62,7 +61,6 @@ unsigned char stub_z0050[64] __asm__("_$s16AppIntentSchemas0B6SchemaV8_summaryAA
 unsigned char stub_z0051[64] __asm__("_$s16AppIntentSchemas0B6SchemaV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0052[64] __asm__("_$s16AppIntentSchemas0B6SchemaVAA0D0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0053[64] __asm__("_$s16AppIntentSchemas0B6SchemaVAA0D0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0054[64] __asm__("_$s16AppIntentSchemas0B6SchemaVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0055[64] __asm__("_$s16AppIntentSchemas0B6SchemaVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0056[64] __asm__("_$s16AppIntentSchemas0B6SchemaVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0057[64] __asm__("_$s16AppIntentSchemas0B6SchemaVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -83,12 +81,10 @@ unsigned char stub_z0071[64] __asm__("_$s16AppIntentSchemas0aB7DomainsC7domainsS
 unsigned char stub_z0072[64] __asm__("_$s16AppIntentSchemas0aB7DomainsC7domainsSayAA12DomainSchemaVGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0073[64] __asm__("_$s16AppIntentSchemas0aB7DomainsCACycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0074[64] __asm__("_$s16AppIntentSchemas0aB7DomainsCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0075[64] __asm__("_$s16AppIntentSchemas0aB7DomainsCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0076[64] __asm__("_$s16AppIntentSchemas0aB7DomainsCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0077[64] __asm__("_$s16AppIntentSchemas0aB7DomainsCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0078[64] __asm__("_$s16AppIntentSchemas10CaseSchemaV5_nameSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0079[64] __asm__("_$s16AppIntentSchemas10CaseSchemaV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0080[64] __asm__("_$s16AppIntentSchemas10CaseSchemaVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0081[64] __asm__("_$s16AppIntentSchemas10CaseSchemaVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0082[64] __asm__("_$s16AppIntentSchemas10CaseSchemaVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0083[64] __asm__("_$s16AppIntentSchemas10CaseSchemaVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -103,7 +99,6 @@ unsigned char stub_z0091[64] __asm__("_$s16AppIntentSchemas10EnumSchemaV10Coding
 unsigned char stub_z0092[64] __asm__("_$s16AppIntentSchemas10EnumSchemaV10CodingKeysO6_casesyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0093[64] __asm__("_$s16AppIntentSchemas10EnumSchemaV10CodingKeysO8intValueSiSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0094[64] __asm__("_$s16AppIntentSchemas10EnumSchemaV10CodingKeysO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0095[64] __asm__("_$s16AppIntentSchemas10EnumSchemaV10CodingKeysOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0096[64] __asm__("_$s16AppIntentSchemas10EnumSchemaV10CodingKeysON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0097[64] __asm__("_$s16AppIntentSchemas10EnumSchemaV10CodingKeysOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0098[64] __asm__("_$s16AppIntentSchemas10EnumSchemaV10CodingKeysOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -125,7 +120,6 @@ unsigned char stub_z0113[64] __asm__("_$s16AppIntentSchemas10EnumSchemaV6_casesS
 unsigned char stub_z0114[64] __asm__("_$s16AppIntentSchemas10EnumSchemaV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0115[64] __asm__("_$s16AppIntentSchemas10EnumSchemaVAA0E0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0116[64] __asm__("_$s16AppIntentSchemas10EnumSchemaVAA0E0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0117[64] __asm__("_$s16AppIntentSchemas10EnumSchemaVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0118[64] __asm__("_$s16AppIntentSchemas10EnumSchemaVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0119[64] __asm__("_$s16AppIntentSchemas10EnumSchemaVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0120[64] __asm__("_$s16AppIntentSchemas10EnumSchemaVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -137,7 +131,6 @@ unsigned char stub_z0125[64] __asm__("_$s16AppIntentSchemas10PersonModeO5emailyA
 unsigned char stub_z0126[64] __asm__("_$s16AppIntentSchemas10PersonModeO5phoneyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0127[64] __asm__("_$s16AppIntentSchemas10PersonModeO7contactyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0128[64] __asm__("_$s16AppIntentSchemas10PersonModeO8rawValueSuvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0129[64] __asm__("_$s16AppIntentSchemas10PersonModeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0130[64] __asm__("_$s16AppIntentSchemas10PersonModeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0131[64] __asm__("_$s16AppIntentSchemas10PersonModeOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0132[64] __asm__("_$s16AppIntentSchemas10PersonModeOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -146,18 +139,13 @@ unsigned char stub_z0134[64] __asm__("_$s16AppIntentSchemas10PersonModeOSYAAMc")
 unsigned char stub_z0135[64] __asm__("_$s16AppIntentSchemas10PersonModeOSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0136[64] __asm__("_$s16AppIntentSchemas10SwitchCaseV7summaryAA16ParameterSummary_pvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0137[64] __asm__("_$s16AppIntentSchemas10SwitchCaseV8elementsSayxGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0138[64] __asm__("_$s16AppIntentSchemas10SwitchCaseVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0139[64] __asm__("_$s16AppIntentSchemas10SwitchCaseVyxGSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0140[64] __asm__("_$s16AppIntentSchemas10SwitchCaseVyxGSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0141[64] __asm__("_$s16AppIntentSchemas10SwitchCaseVyxGSeAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0142[64] __asm__("_$s16AppIntentSchemas11CaseBuilderOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0143[64] __asm__("_$s16AppIntentSchemas11CaseBuilderON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0144[64] __asm__("_$s16AppIntentSchemas11DefaultCaseV7wrappedAA06SwitchE0VyxGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0145[64] __asm__("_$s16AppIntentSchemas11DefaultCaseVMn") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0146[64] __asm__("_$s16AppIntentSchemas11DomainGroupMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0147[64] __asm__("_$s16AppIntentSchemas11DomainGroupP5groupSayAA0D0_pGvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0148[64] __asm__("_$s16AppIntentSchemas11DomainGroupTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0149[64] __asm__("_$s16AppIntentSchemas11DomainTableMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0150[64] __asm__("_$s16AppIntentSchemas11DomainTableP14schemaNameToIDSDyS2SGvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0151[64] __asm__("_$s16AppIntentSchemas11DomainTableP6domainSSvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0152[64] __asm__("_$s16AppIntentSchemas11DomainTablePAAE14schemaNameToIDSDyS2SGvpZMV") __attribute__((aligned(16))) = {0};
@@ -167,7 +155,6 @@ unsigned char stub_z0155[64] __asm__("_$s16AppIntentSchemas11DomainTableTL") __a
 unsigned char stub_z0156[64] __asm__("_$s16AppIntentSchemas12DiscoverableV10constraintAA16SchemaConstraintVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0157[64] __asm__("_$s16AppIntentSchemas12DiscoverableVAA27SchemaConstraintConvertibleAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0158[64] __asm__("_$s16AppIntentSchemas12DiscoverableVAA27SchemaConstraintConvertibleAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0159[64] __asm__("_$s16AppIntentSchemas12DiscoverableVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0160[64] __asm__("_$s16AppIntentSchemas12DiscoverableVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0161[64] __asm__("_$s16AppIntentSchemas12DomainSchemaV10visibilityAA0D10VisibilityOvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0162[64] __asm__("_$s16AppIntentSchemas12DomainSchemaV12GRDBInternal11TableRecordAAMc") __attribute__((aligned(16))) = {0};
@@ -182,7 +169,6 @@ unsigned char stub_z0170[64] __asm__("_$s16AppIntentSchemas12DomainSchemaV6domai
 unsigned char stub_z0171[64] __asm__("_$s16AppIntentSchemas12DomainSchemaV7intentsSayAA0bE0VGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0172[64] __asm__("_$s16AppIntentSchemas12DomainSchemaV7schemasSayAA0E0_pGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0173[64] __asm__("_$s16AppIntentSchemas12DomainSchemaV8entitiesSayAA06EntityE0VGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0174[64] __asm__("_$s16AppIntentSchemas12DomainSchemaVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0175[64] __asm__("_$s16AppIntentSchemas12DomainSchemaVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0176[64] __asm__("_$s16AppIntentSchemas12DomainSchemaVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0177[64] __asm__("_$s16AppIntentSchemas12DomainSchemaVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -197,7 +183,6 @@ unsigned char stub_z0185[64] __asm__("_$s16AppIntentSchemas12EntitySchemaV10Codi
 unsigned char stub_z0186[64] __asm__("_$s16AppIntentSchemas12EntitySchemaV10CodingKeysO2idyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0187[64] __asm__("_$s16AppIntentSchemas12EntitySchemaV10CodingKeysO8intValueSiSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0188[64] __asm__("_$s16AppIntentSchemas12EntitySchemaV10CodingKeysO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0189[64] __asm__("_$s16AppIntentSchemas12EntitySchemaV10CodingKeysOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0190[64] __asm__("_$s16AppIntentSchemas12EntitySchemaV10CodingKeysON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0191[64] __asm__("_$s16AppIntentSchemas12EntitySchemaV10CodingKeysOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0192[64] __asm__("_$s16AppIntentSchemas12EntitySchemaV10CodingKeysOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -220,22 +205,17 @@ unsigned char stub_z0208[64] __asm__("_$s16AppIntentSchemas12EntitySchemaV2idSSv
 unsigned char stub_z0209[64] __asm__("_$s16AppIntentSchemas12EntitySchemaV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0210[64] __asm__("_$s16AppIntentSchemas12EntitySchemaVAA0E0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0211[64] __asm__("_$s16AppIntentSchemas12EntitySchemaVAA0E0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0212[64] __asm__("_$s16AppIntentSchemas12EntitySchemaVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0213[64] __asm__("_$s16AppIntentSchemas12EntitySchemaVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0214[64] __asm__("_$s16AppIntentSchemas12EntitySchemaVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0215[64] __asm__("_$s16AppIntentSchemas12EntitySchemaVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0216[64] __asm__("_$s16AppIntentSchemas12EntitySchemaVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0217[64] __asm__("_$s16AppIntentSchemas12EntitySchemaVSeAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0218[64] __asm__("_$s16AppIntentSchemas13DomainBuilderOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0219[64] __asm__("_$s16AppIntentSchemas13DomainBuilderON") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0220[64] __asm__("_$s16AppIntentSchemas13SchemaBuilderOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0221[64] __asm__("_$s16AppIntentSchemas13SchemaBuilderON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0222[64] __asm__("_$s16AppIntentSchemas13SummaryStringV06formatE0SSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0223[64] __asm__("_$s16AppIntentSchemas13SummaryStringV0E13InterpolationVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0224[64] __asm__("_$s16AppIntentSchemas13SummaryStringV0E13InterpolationVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0225[64] __asm__("_$s16AppIntentSchemas13SummaryStringV0E13InterpolationVs0eF8ProtocolAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0226[64] __asm__("_$s16AppIntentSchemas13SummaryStringV10parametersSayAA15ParameterSchemaVGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0227[64] __asm__("_$s16AppIntentSchemas13SummaryStringVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0228[64] __asm__("_$s16AppIntentSchemas13SummaryStringVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0229[64] __asm__("_$s16AppIntentSchemas13SummaryStringVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0230[64] __asm__("_$s16AppIntentSchemas13SummaryStringVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -256,12 +236,10 @@ unsigned char stub_z0244[64] __asm__("_$s16AppIntentSchemas14PropertySchemaV9Upd
 unsigned char stub_z0245[64] __asm__("_$s16AppIntentSchemas14PropertySchemaV9UpdatableO8readOnlyyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0246[64] __asm__("_$s16AppIntentSchemas14PropertySchemaV9UpdatableO8writableyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0247[64] __asm__("_$s16AppIntentSchemas14PropertySchemaV9UpdatableO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0248[64] __asm__("_$s16AppIntentSchemas14PropertySchemaV9UpdatableOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0249[64] __asm__("_$s16AppIntentSchemas14PropertySchemaV9UpdatableON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0250[64] __asm__("_$s16AppIntentSchemas14PropertySchemaV9UpdatableOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0251[64] __asm__("_$s16AppIntentSchemas14PropertySchemaV9UpdatableOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0252[64] __asm__("_$s16AppIntentSchemas14PropertySchemaV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0253[64] __asm__("_$s16AppIntentSchemas14PropertySchemaVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0254[64] __asm__("_$s16AppIntentSchemas14PropertySchemaVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0255[64] __asm__("_$s16AppIntentSchemas14PropertySchemaVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0256[64] __asm__("_$s16AppIntentSchemas14PropertySchemaVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -278,7 +256,6 @@ unsigned char stub_z0266[64] __asm__("_$s16AppIntentSchemas15EnumerationTypeO20m
 unsigned char stub_z0267[64] __asm__("_$s16AppIntentSchemas15EnumerationTypeO29navigateSequentiallyDirectionyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0268[64] __asm__("_$s16AppIntentSchemas15EnumerationTypeO8allCasesSayACGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0269[64] __asm__("_$s16AppIntentSchemas15EnumerationTypeO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0270[64] __asm__("_$s16AppIntentSchemas15EnumerationTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0271[64] __asm__("_$s16AppIntentSchemas15EnumerationTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0272[64] __asm__("_$s16AppIntentSchemas15EnumerationTypeOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0273[64] __asm__("_$s16AppIntentSchemas15EnumerationTypeOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -310,7 +287,6 @@ unsigned char stub_z0298[64] __asm__("_$s16AppIntentSchemas15MeasurementTypeO8du
 unsigned char stub_z0299[64] __asm__("_$s16AppIntentSchemas15MeasurementTypeO8pressureyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0300[64] __asm__("_$s16AppIntentSchemas15MeasurementTypeO8rawValueSuvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0301[64] __asm__("_$s16AppIntentSchemas15MeasurementTypeO9frequencyyA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0302[64] __asm__("_$s16AppIntentSchemas15MeasurementTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0303[64] __asm__("_$s16AppIntentSchemas15MeasurementTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0304[64] __asm__("_$s16AppIntentSchemas15MeasurementTypeOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0305[64] __asm__("_$s16AppIntentSchemas15MeasurementTypeOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -326,17 +302,14 @@ unsigned char stub_z0314[64] __asm__("_$s16AppIntentSchemas15ParameterSchemaV4na
 unsigned char stub_z0315[64] __asm__("_$s16AppIntentSchemas15ParameterSchemaV4typeAA9ValueTypeOvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0316[64] __asm__("_$s16AppIntentSchemas15ParameterSchemaV5titleSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0317[64] __asm__("_$s16AppIntentSchemas15ParameterSchemaV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0318[64] __asm__("_$s16AppIntentSchemas15ParameterSchemaVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0319[64] __asm__("_$s16AppIntentSchemas15ParameterSchemaVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0320[64] __asm__("_$s16AppIntentSchemas15ParameterSchemaVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0321[64] __asm__("_$s16AppIntentSchemas15ParameterSchemaVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0322[64] __asm__("_$s16AppIntentSchemas15ParameterSchemaVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0323[64] __asm__("_$s16AppIntentSchemas15ParameterSchemaVSeAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0324[64] __asm__("_$s16AppIntentSchemas15PropertyBuilderOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0325[64] __asm__("_$s16AppIntentSchemas15PropertyBuilderON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0326[64] __asm__("_$s16AppIntentSchemas15UtteranceSchemaV6phraseSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0327[64] __asm__("_$s16AppIntentSchemas15UtteranceSchemaV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0328[64] __asm__("_$s16AppIntentSchemas15UtteranceSchemaVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0329[64] __asm__("_$s16AppIntentSchemas15UtteranceSchemaVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0330[64] __asm__("_$s16AppIntentSchemas15UtteranceSchemaVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0331[64] __asm__("_$s16AppIntentSchemas15UtteranceSchemaVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -354,7 +327,6 @@ unsigned char stub_z0342[64] __asm__("_$s16AppIntentSchemas15VersionedSchemaV7Ve
 unsigned char stub_z0343[64] __asm__("_$s16AppIntentSchemas15VersionedSchemaV7VersionO2v2yA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0344[64] __asm__("_$s16AppIntentSchemas15VersionedSchemaV7VersionO2v3yA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0345[64] __asm__("_$s16AppIntentSchemas15VersionedSchemaV7VersionO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0346[64] __asm__("_$s16AppIntentSchemas15VersionedSchemaV7VersionOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0347[64] __asm__("_$s16AppIntentSchemas15VersionedSchemaV7VersionON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0348[64] __asm__("_$s16AppIntentSchemas15VersionedSchemaV7VersionOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0349[64] __asm__("_$s16AppIntentSchemas15VersionedSchemaV7VersionOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -365,7 +337,6 @@ unsigned char stub_z0353[64] __asm__("_$s16AppIntentSchemas15VersionedSchemaV8_s
 unsigned char stub_z0354[64] __asm__("_$s16AppIntentSchemas15VersionedSchemaV8_versionAC7VersionOvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0355[64] __asm__("_$s16AppIntentSchemas15VersionedSchemaVAA0E0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0356[64] __asm__("_$s16AppIntentSchemas15VersionedSchemaVAA0E0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0357[64] __asm__("_$s16AppIntentSchemas15VersionedSchemaVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0358[64] __asm__("_$s16AppIntentSchemas15VersionedSchemaVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0359[64] __asm__("_$s16AppIntentSchemas15VersionedSchemaVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0360[64] __asm__("_$s16AppIntentSchemas15VersionedSchemaVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -374,16 +345,13 @@ unsigned char stub_z0362[64] __asm__("_$s16AppIntentSchemas16DomainVisibilityO11
 unsigned char stub_z0363[64] __asm__("_$s16AppIntentSchemas16DomainVisibilityO6publicyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0364[64] __asm__("_$s16AppIntentSchemas16DomainVisibilityO8internalyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0365[64] __asm__("_$s16AppIntentSchemas16DomainVisibilityO8rawValueSuvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0366[64] __asm__("_$s16AppIntentSchemas16DomainVisibilityOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0367[64] __asm__("_$s16AppIntentSchemas16DomainVisibilityON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0368[64] __asm__("_$s16AppIntentSchemas16DomainVisibilityOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0369[64] __asm__("_$s16AppIntentSchemas16DomainVisibilityOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0370[64] __asm__("_$s16AppIntentSchemas16DomainVisibilityOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0371[64] __asm__("_$s16AppIntentSchemas16DomainVisibilityOSYAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0372[64] __asm__("_$s16AppIntentSchemas16DomainVisibilityOSeAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0373[64] __asm__("_$s16AppIntentSchemas16ParameterBuilderOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0374[64] __asm__("_$s16AppIntentSchemas16ParameterBuilderON") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0375[64] __asm__("_$s16AppIntentSchemas16ParameterSummaryMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0376[64] __asm__("_$s16AppIntentSchemas16ParameterSummaryP10parametersSayAA0D6SchemaVGvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0377[64] __asm__("_$s16AppIntentSchemas16ParameterSummaryPSETb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0378[64] __asm__("_$s16AppIntentSchemas16ParameterSummaryPSeTb") __attribute__((aligned(16))) = {0};
@@ -392,7 +360,6 @@ unsigned char stub_z0380[64] __asm__("_$s16AppIntentSchemas16SchemaConstraintV10
 unsigned char stub_z0381[64] __asm__("_$s16AppIntentSchemas16SchemaConstraintV11requirementSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0382[64] __asm__("_$s16AppIntentSchemas16SchemaConstraintV8BehaviorO14undiscoverableyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0383[64] __asm__("_$s16AppIntentSchemas16SchemaConstraintV8BehaviorO8disabledyAESS_tcAEmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0384[64] __asm__("_$s16AppIntentSchemas16SchemaConstraintV8BehaviorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0385[64] __asm__("_$s16AppIntentSchemas16SchemaConstraintV8BehaviorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0386[64] __asm__("_$s16AppIntentSchemas16SchemaConstraintV8BehaviorOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0387[64] __asm__("_$s16AppIntentSchemas16SchemaConstraintV8BehaviorOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -402,28 +369,23 @@ unsigned char stub_z0390[64] __asm__("_$s16AppIntentSchemas16SchemaConstraintV9h
 unsigned char stub_z0391[64] __asm__("_$s16AppIntentSchemas16SchemaConstraintV9otherwiseAC8BehaviorOvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0392[64] __asm__("_$s16AppIntentSchemas16SchemaConstraintVAA0dE11ConvertibleAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0393[64] __asm__("_$s16AppIntentSchemas16SchemaConstraintVAA0dE11ConvertibleAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0394[64] __asm__("_$s16AppIntentSchemas16SchemaConstraintVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0395[64] __asm__("_$s16AppIntentSchemas16SchemaConstraintVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0396[64] __asm__("_$s16AppIntentSchemas16SchemaConstraintVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0397[64] __asm__("_$s16AppIntentSchemas16SchemaConstraintVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0398[64] __asm__("_$s16AppIntentSchemas16SchemaConstraintVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0399[64] __asm__("_$s16AppIntentSchemas16SchemaConstraintVSeAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0400[64] __asm__("_$s16AppIntentSchemas16UtteranceBuilderOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0401[64] __asm__("_$s16AppIntentSchemas16UtteranceBuilderON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0402[64] __asm__("_$s16AppIntentSchemas16ValueDisplayNameO04hashD0SivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0403[64] __asm__("_$s16AppIntentSchemas16ValueDisplayNameO4boolyACSS_SStcACmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0404[64] __asm__("_$s16AppIntentSchemas16ValueDisplayNameOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0405[64] __asm__("_$s16AppIntentSchemas16ValueDisplayNameON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0406[64] __asm__("_$s16AppIntentSchemas16ValueDisplayNameOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0407[64] __asm__("_$s16AppIntentSchemas16ValueDisplayNameOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0408[64] __asm__("_$s16AppIntentSchemas16ValueDisplayNameOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0409[64] __asm__("_$s16AppIntentSchemas16ValueDisplayNameOSeAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0410[64] __asm__("_$s16AppIntentSchemas17SwitchCaseBuilderOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0411[64] __asm__("_$s16AppIntentSchemas20AuthenticationPolicyO4noneyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0412[64] __asm__("_$s16AppIntentSchemas20AuthenticationPolicyO5localyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0413[64] __asm__("_$s16AppIntentSchemas20AuthenticationPolicyO8rawValueSuvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0414[64] __asm__("_$s16AppIntentSchemas20AuthenticationPolicyO8requiredyA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0415[64] __asm__("_$s16AppIntentSchemas20AuthenticationPolicyOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0416[64] __asm__("_$s16AppIntentSchemas20AuthenticationPolicyON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0417[64] __asm__("_$s16AppIntentSchemas20AuthenticationPolicyOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0418[64] __asm__("_$s16AppIntentSchemas20AuthenticationPolicyOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -434,7 +396,6 @@ unsigned char stub_z0422[64] __asm__("_$s16AppIntentSchemas20EntitySystemProtoco
 unsigned char stub_z0423[64] __asm__("_$s16AppIntentSchemas20EntitySystemProtocolO16urlRepresentableyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0424[64] __asm__("_$s16AppIntentSchemas20EntitySystemProtocolO4fileyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0425[64] __asm__("_$s16AppIntentSchemas20EntitySystemProtocolO8rawValueSuvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0426[64] __asm__("_$s16AppIntentSchemas20EntitySystemProtocolOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0427[64] __asm__("_$s16AppIntentSchemas20EntitySystemProtocolON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0428[64] __asm__("_$s16AppIntentSchemas20EntitySystemProtocolOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0429[64] __asm__("_$s16AppIntentSchemas20EntitySystemProtocolOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -444,7 +405,6 @@ unsigned char stub_z0432[64] __asm__("_$s16AppIntentSchemas20EntitySystemProtoco
 unsigned char stub_z0433[64] __asm__("_$s16AppIntentSchemas21DomainConformanceTypeO10toolDrivenyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0434[64] __asm__("_$s16AppIntentSchemas21DomainConformanceTypeO8protocolyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0435[64] __asm__("_$s16AppIntentSchemas21DomainConformanceTypeO8rawValueSuvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0436[64] __asm__("_$s16AppIntentSchemas21DomainConformanceTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0437[64] __asm__("_$s16AppIntentSchemas21DomainConformanceTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0438[64] __asm__("_$s16AppIntentSchemas21DomainConformanceTypeOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0439[64] __asm__("_$s16AppIntentSchemas21DomainConformanceTypeOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -453,19 +413,16 @@ unsigned char stub_z0441[64] __asm__("_$s16AppIntentSchemas21DomainConformanceTy
 unsigned char stub_z0442[64] __asm__("_$s16AppIntentSchemas21DomainConformanceTypeOSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0443[64] __asm__("_$s16AppIntentSchemas23OneOfComparisonOperatorO03oneE0yA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0444[64] __asm__("_$s16AppIntentSchemas23OneOfComparisonOperatorO8rawValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0445[64] __asm__("_$s16AppIntentSchemas23OneOfComparisonOperatorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0446[64] __asm__("_$s16AppIntentSchemas23OneOfComparisonOperatorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0447[64] __asm__("_$s16AppIntentSchemas23OneOfComparisonOperatorOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0448[64] __asm__("_$s16AppIntentSchemas23OneOfComparisonOperatorOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0449[64] __asm__("_$s16AppIntentSchemas23OneOfComparisonOperatorOSYAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0450[64] __asm__("_$s16AppIntentSchemas23SchemaConstraintBuilderOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0451[64] __asm__("_$s16AppIntentSchemas23SchemaConstraintBuilderON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0452[64] __asm__("_$s16AppIntentSchemas24StringComparisonOperatorO14doesNotContainyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0453[64] __asm__("_$s16AppIntentSchemas24StringComparisonOperatorO8containsyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0454[64] __asm__("_$s16AppIntentSchemas24StringComparisonOperatorO8rawValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0455[64] __asm__("_$s16AppIntentSchemas24StringComparisonOperatorO9hasPrefixyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0456[64] __asm__("_$s16AppIntentSchemas24StringComparisonOperatorO9hasSuffixyA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0457[64] __asm__("_$s16AppIntentSchemas24StringComparisonOperatorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0458[64] __asm__("_$s16AppIntentSchemas24StringComparisonOperatorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0459[64] __asm__("_$s16AppIntentSchemas24StringComparisonOperatorOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0460[64] __asm__("_$s16AppIntentSchemas24StringComparisonOperatorOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -473,12 +430,10 @@ unsigned char stub_z0461[64] __asm__("_$s16AppIntentSchemas24StringComparisonOpe
 unsigned char stub_z0462[64] __asm__("_$s16AppIntentSchemas26HasValueComparisonOperatorO03rawE0SivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0463[64] __asm__("_$s16AppIntentSchemas26HasValueComparisonOperatorO05hasNoE0yA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0464[64] __asm__("_$s16AppIntentSchemas26HasValueComparisonOperatorO06hasAnyE0yA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0465[64] __asm__("_$s16AppIntentSchemas26HasValueComparisonOperatorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0466[64] __asm__("_$s16AppIntentSchemas26HasValueComparisonOperatorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0467[64] __asm__("_$s16AppIntentSchemas26HasValueComparisonOperatorOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0468[64] __asm__("_$s16AppIntentSchemas26HasValueComparisonOperatorOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0469[64] __asm__("_$s16AppIntentSchemas26HasValueComparisonOperatorOSYAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0470[64] __asm__("_$s16AppIntentSchemas27SchemaConstraintConvertibleMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0471[64] __asm__("_$s16AppIntentSchemas27SchemaConstraintConvertibleP10constraintAA0dE0VvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0472[64] __asm__("_$s16AppIntentSchemas27SchemaConstraintConvertibleTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0473[64] __asm__("_$s16AppIntentSchemas28ComparableComparisonOperatorO10notEqualToyA2CmFWC") __attribute__((aligned(16))) = {0};
@@ -488,13 +443,11 @@ unsigned char stub_z0476[64] __asm__("_$s16AppIntentSchemas28ComparableCompariso
 unsigned char stub_z0477[64] __asm__("_$s16AppIntentSchemas28ComparableComparisonOperatorO7equalToyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0478[64] __asm__("_$s16AppIntentSchemas28ComparableComparisonOperatorO8lessThanyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0479[64] __asm__("_$s16AppIntentSchemas28ComparableComparisonOperatorO8rawValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0480[64] __asm__("_$s16AppIntentSchemas28ComparableComparisonOperatorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0481[64] __asm__("_$s16AppIntentSchemas28ComparableComparisonOperatorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0482[64] __asm__("_$s16AppIntentSchemas28ComparableComparisonOperatorOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0483[64] __asm__("_$s16AppIntentSchemas28ComparableComparisonOperatorOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0484[64] __asm__("_$s16AppIntentSchemas28ComparableComparisonOperatorOSYAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0485[64] __asm__("_$s16AppIntentSchemas4CaseV7wrappedAA06SwitchD0VyxGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0486[64] __asm__("_$s16AppIntentSchemas4CaseVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0487[64] __asm__("_$s16AppIntentSchemas4WhenV10parametersSayAA15ParameterSchemaVGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0488[64] __asm__("_$s16AppIntentSchemas4WhenV18comparisonOperatorSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0489[64] __asm__("_$s16AppIntentSchemas4WhenV4whenAA16ParameterSummary_pvpMV") __attribute__((aligned(16))) = {0};
@@ -502,7 +455,6 @@ unsigned char stub_z0490[64] __asm__("_$s16AppIntentSchemas4WhenV5valueAA5ValueV
 unsigned char stub_z0491[64] __asm__("_$s16AppIntentSchemas4WhenV9otherwiseAA16ParameterSummary_pvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0492[64] __asm__("_$s16AppIntentSchemas4WhenVAA16ParameterSummaryAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0493[64] __asm__("_$s16AppIntentSchemas4WhenVAA16ParameterSummaryAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0494[64] __asm__("_$s16AppIntentSchemas4WhenVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0495[64] __asm__("_$s16AppIntentSchemas4WhenVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0496[64] __asm__("_$s16AppIntentSchemas4WhenVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0497[64] __asm__("_$s16AppIntentSchemas4WhenVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -510,19 +462,16 @@ unsigned char stub_z0498[64] __asm__("_$s16AppIntentSchemas4WhenVSeAAMc") __attr
 unsigned char stub_z0499[64] __asm__("_$s16AppIntentSchemas5ValueV04hashD0SivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0500[64] __asm__("_$s16AppIntentSchemas5ValueV4typeAA0D4TypeOvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0501[64] __asm__("_$s16AppIntentSchemas5ValueV5valueSe_SEpvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0502[64] __asm__("_$s16AppIntentSchemas5ValueVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0503[64] __asm__("_$s16AppIntentSchemas5ValueVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0504[64] __asm__("_$s16AppIntentSchemas5ValueVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0505[64] __asm__("_$s16AppIntentSchemas5ValueVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0506[64] __asm__("_$s16AppIntentSchemas5ValueVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0507[64] __asm__("_$s16AppIntentSchemas5ValueVSeAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0508[64] __asm__("_$s16AppIntentSchemas6DomainMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0509[64] __asm__("_$s16AppIntentSchemas6DomainP4bodyAA0D6SchemaVvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0510[64] __asm__("_$s16AppIntentSchemas6DomainPAAE5enumsSayAA10EnumSchemaVGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0511[64] __asm__("_$s16AppIntentSchemas6DomainPAAE7intentsSayAA0B6SchemaVGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0512[64] __asm__("_$s16AppIntentSchemas6DomainPAAE8entitiesSayAA12EntitySchemaVGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0513[64] __asm__("_$s16AppIntentSchemas6DomainTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0514[64] __asm__("_$s16AppIntentSchemas6SchemaMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0515[64] __asm__("_$s16AppIntentSchemas6SchemaP11_visibilityAA16DomainVisibilityOvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0516[64] __asm__("_$s16AppIntentSchemas6SchemaP2idSSvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0517[64] __asm__("_$s16AppIntentSchemas6SchemaTL") __attribute__((aligned(16))) = {0};
@@ -530,7 +479,6 @@ unsigned char stub_z0518[64] __asm__("_$s16AppIntentSchemas6SwitchV10parametersS
 unsigned char stub_z0519[64] __asm__("_$s16AppIntentSchemas6SwitchV5casesSayAA0D4CaseVyAA5ValueVGGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0520[64] __asm__("_$s16AppIntentSchemas6SwitchVAA16ParameterSummaryAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0521[64] __asm__("_$s16AppIntentSchemas6SwitchVAA16ParameterSummaryAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0522[64] __asm__("_$s16AppIntentSchemas6SwitchVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0523[64] __asm__("_$s16AppIntentSchemas6SwitchVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0524[64] __asm__("_$s16AppIntentSchemas6SwitchVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0525[64] __asm__("_$s16AppIntentSchemas6SwitchVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -538,21 +486,18 @@ unsigned char stub_z0526[64] __asm__("_$s16AppIntentSchemas6SwitchVSeAAMc") __at
 unsigned char stub_z0527[64] __asm__("_$s16AppIntentSchemas7EnabledV10constraintAA16SchemaConstraintVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0528[64] __asm__("_$s16AppIntentSchemas7EnabledVAA27SchemaConstraintConvertibleAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0529[64] __asm__("_$s16AppIntentSchemas7EnabledVAA27SchemaConstraintConvertibleAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0530[64] __asm__("_$s16AppIntentSchemas7EnabledVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0531[64] __asm__("_$s16AppIntentSchemas7EnabledVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0532[64] __asm__("_$s16AppIntentSchemas7SummaryV10parametersSayAA15ParameterSchemaVGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0533[64] __asm__("_$s16AppIntentSchemas7SummaryV13summaryStringAA0dF0VSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0534[64] __asm__("_$s16AppIntentSchemas7SummaryV15otherParametersSayAA15ParameterSchemaVGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0535[64] __asm__("_$s16AppIntentSchemas7SummaryVAA09ParameterD0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0536[64] __asm__("_$s16AppIntentSchemas7SummaryVAA09ParameterD0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0537[64] __asm__("_$s16AppIntentSchemas7SummaryVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0538[64] __asm__("_$s16AppIntentSchemas7SummaryVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0539[64] __asm__("_$s16AppIntentSchemas7SummaryVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0540[64] __asm__("_$s16AppIntentSchemas7SummaryVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0541[64] __asm__("_$s16AppIntentSchemas7SummaryVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0542[64] __asm__("_$s16AppIntentSchemas8DatabaseC3urlAC10Foundation3URLV_tKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0543[64] __asm__("_$s16AppIntentSchemas8DatabaseCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0544[64] __asm__("_$s16AppIntentSchemas8DatabaseCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0545[64] __asm__("_$s16AppIntentSchemas8DatabaseCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0546[64] __asm__("_$s16AppIntentSchemas8DatabaseCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0547[64] __asm__("_$s16AppIntentSchemas9ValueTypeO03appD0yA2CmFWC") __attribute__((aligned(16))) = {0};
@@ -586,9 +531,14 @@ unsigned char stub_z0574[64] __asm__("_$s16AppIntentSchemas9ValueTypeO6stringyAC
 unsigned char stub_z0575[64] __asm__("_$s16AppIntentSchemas9ValueTypeO8durationyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0576[64] __asm__("_$s16AppIntentSchemas9ValueTypeO8optionalyA2CcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0577[64] __asm__("_$s16AppIntentSchemas9ValueTypeO9placemarkyA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0578[64] __asm__("_$s16AppIntentSchemas9ValueTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0579[64] __asm__("_$s16AppIntentSchemas9ValueTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0580[64] __asm__("_$s16AppIntentSchemas9ValueTypeOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0581[64] __asm__("_$s16AppIntentSchemas9ValueTypeOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0582[64] __asm__("_$s16AppIntentSchemas9ValueTypeOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0583[64] __asm__("_$s16AppIntentSchemas9ValueTypeOSeAAMc") __attribute__((aligned(16))) = {0};
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16AppIntentSchemas11DomainGroupMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16AppIntentSchemas11DomainTableMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16AppIntentSchemas16ParameterSummaryMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16AppIntentSchemas27SchemaConstraintConvertibleMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16AppIntentSchemas6DomainMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16AppIntentSchemas6SchemaMp", 0x10043, "0")
