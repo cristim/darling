@@ -1,0 +1,91 @@
+name: AUAudioUnit proof
+
+# CI proof branch only, not for upstream. Builds AudioToolbox and the AUAudioUnit test program for x86_64 and arm64.
+
+on:
+  push:
+    branches: ['ci-proof/auaudiounit-1']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audiotoolbox:
+    name: AudioToolbox (x86_64 + arm64)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 300
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - name: Checkout Darling at the commit under test
+      uses: actions/checkout@v4
+      with:
+        ref: 090bb0f8c0410bf82b2ad0f950a2cac5ab08ea9a
+
+    - name: Checkout submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
+        git submodule update --init --recursive --depth 1 --jobs 8
+
+    - name: Identify LFS-backed submodule revisions
+      id: lfs
+      run: |
+        echo "icu=$(git rev-parse HEAD:src/external/icu)" >> "$GITHUB_OUTPUT"
+        echo "swift=$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore LFS objects
+      uses: actions/cache@v4
+      with:
+        path: |
+          .git/modules/src/external/icu/lfs
+          .git/modules/src/external/swift/lfs
+        key: lfs-${{ steps.lfs.outputs.icu }}-${{ steps.lfs.outputs.swift }}
+
+    - name: Materialise LFS files
+      run: |
+        git -C src/external/icu lfs pull
+        git -C src/external/swift lfs pull
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install -y devscripts equivs debhelper ninja-build llvm
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+
+    - name: Configure
+      run: |
+        cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DCOMPONENTS=stock -DDARLING_ARCHS="x86_64;arm64" -DDARLING_SKIP_EMPTY_SLICES=ON -DENABLE_TESTS=ON
+
+    - name: Build AudioToolbox and the test
+      run: |
+        cat >> src/CoreAudio/AudioToolbox/CMakeLists.txt <<'EOT'
+
+        add_darling_executable(auaudiounit_test ${CMAKE_SOURCE_DIR}/tests/src/auaudiounit.m)
+        target_link_libraries(auaudiounit_test AudioToolbox AVFAudio Foundation objc system)
+        EOT
+        cmake build > /dev/null
+        ninja -C build -k 0 AudioToolbox AudioUnit AVFAudio auaudiounit_test
+
+    - name: Exported classes
+      if: always()
+      run: |
+        LLVM=$(dirname "$(ls /usr/lib/llvm-*/bin/llvm-nm | tail -n 1)"); mkdir -p dist
+        at=$(find build/src/CoreAudio/AudioToolbox -type f -name AudioToolbox | head -n 1); test -n "$at" || { echo "no AudioToolbox"; exit 1; }
+        "$LLVM/llvm-lipo" -archs "$at"
+        for arch in x86_64 arm64; do echo "== $arch"; "$LLVM/llvm-nm" --arch=$arch -gU "$at" | grep -E 'OBJC_(META)?CLASS_._AUAudioUnit' || true; done
+        cp "$at" dist/; find build -type f -name auaudiounit_test -exec cp {} dist/ \;
+        find build/src/frameworks/AVFAudio -type f -name AVFAudio -exec cp {} dist/ \;
+        (cd dist && sha256sum *)
+
+    - name: Upload
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: auaudiounit
+        retention-days: 7
+        path: dist/
