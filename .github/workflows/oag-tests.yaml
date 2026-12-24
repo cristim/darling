@@ -1,0 +1,27 @@
+name: OpenAttributeGraph tests
+on:
+  push:
+    branches: ['ci-proof/oag-tests*']
+jobs:
+  test:
+    name: ${{ matrix.change }} (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        change: [changed-inputs, compare-values]
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    container: swift:6.3.3-jammy
+    timeout-minutes: 150
+    steps:
+    - uses: actions/checkout@v4
+    - name: Swift runtime headers
+      run: |
+        command -v python3 || { apt-get update -qq && apt-get install -y -qq python3; }
+        git clone -q https://github.com/OpenSwiftUIProject/swift-runtime-headers.git ${{ matrix.change }}/src/Checkouts/swift
+        git -C ${{ matrix.change }}/src/Checkouts/swift checkout -q 42c0a0f7b02cc040c5a537fc5c577ca9b884dff8
+    - name: Tests on the old sources, tests on the new ones, mutation probes
+      shell: bash
+      run: |
+        bash ${{ matrix.change }}/run.sh 2>&1 | tee result.txt
+        grep -q '^finished' result.txt

@@ -1,0 +1,259 @@
+//
+//  Graph.swift
+//  OpenAttributeGraph
+//
+//  Audited for 3.2.1
+//  Status: WIP
+
+public import OpenAttributeGraphCxx
+
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
+
+extension Graph {
+    public static func typeIndex(
+        ctx: GraphContext,
+        body: _AttributeBody.Type,
+        valueType: Metadata,
+        flags: _AttributeType.Flags,
+        update: @escaping AttributeUpdateBlock
+    ) -> Int {
+        let box = GraphRuleType(
+            bodyType: Metadata(body).rawValue,
+            valueType: valueType.rawValue,
+            flags: flags,
+            update: update
+        )
+        // Swift metadata pointers are aligned; bit zero identifies a retained rule type.
+        return Int(bitPattern: Unmanaged.passRetained(box).toOpaque()) | 1
+    }
+}
+
+private final class GraphRuleType {
+    let bodyType: UnsafePointer<_Metadata>
+    let valueType: UnsafePointer<_Metadata>
+    // The rule's type flags: `.mainThread` rules are evaluated through the graph's main thread handler.
+    let flags: _AttributeType.Flags
+    let update: AttributeUpdateBlock
+
+    init(
+        bodyType: UnsafePointer<_Metadata>,
+        valueType: UnsafePointer<_Metadata>,
+        flags: _AttributeType.Flags,
+        update: @escaping AttributeUpdateBlock
+    ) {
+        self.bodyType = bodyType
+        self.valueType = valueType
+        self.flags = flags
+        self.update = update
+    }
+}
+
+private func graphRuleType(_ index: Int) -> GraphRuleType {
+    Unmanaged<GraphRuleType>.fromOpaque(UnsafeRawPointer(bitPattern: index & ~1)!).takeUnretainedValue()
+}
+
+@_cdecl("OAGSwiftRuleValueMetadata")
+func OAGSwiftRuleValueMetadata(_ index: Int) -> UnsafeRawPointer {
+    UnsafeRawPointer(graphRuleType(index).valueType)
+}
+
+@_cdecl("OAGSwiftRuleBodyMetadata")
+func OAGSwiftRuleBodyMetadata(_ index: Int) -> UnsafeRawPointer {
+    UnsafeRawPointer(graphRuleType(index).bodyType)
+}
+
+@_cdecl("OAGSwiftUpdateRule")
+func OAGSwiftUpdateRule(_ index: Int, _ body: UnsafeMutableRawPointer, _ attribute: UInt32) {
+    let rule = graphRuleType(index)
+    let attribute = AnyAttribute(rawValue: attribute)
+    guard rule.flags.contains(.mainThread),
+          let handler = MainThreadHandler.current,
+          handler.graph === attribute.graph else {
+        rule.update()(body, attribute)
+        return
+    }
+    // The handler decides where the closure runs, possibly on another thread. The closure must see the same
+    // graph update and the same updating attribute as the rule would have seen here.
+    let update = Graph.clearUpdate()
+    handler.run {
+        let outerUpdate = Graph.clearUpdate()
+        Graph.setUpdate(update)
+        let outerAttribute = OAGGraphExchangeUpdatingAttribute(attribute)
+        defer {
+            _ = OAGGraphExchangeUpdatingAttribute(outerAttribute)
+            Graph.setUpdate(outerUpdate)
+        }
+        rule.update()(body, attribute)
+    }
+}
+
+/// The handler installed by `Graph.withMainThreadHandler(_:do:)` on the current thread.
+private final class MainThreadHandler {
+    let graph: Graph
+    let run: (() -> Void) -> Void
+
+    init(graph: Graph, run: @escaping (() -> Void) -> Void) {
+        self.graph = graph
+        self.run = run
+    }
+
+    private static let key: pthread_key_t = {
+        var key = pthread_key_t()
+        pthread_key_create(&key, nil)
+        return key
+    }()
+
+    static var current: MainThreadHandler? {
+        get {
+            pthread_getspecific(key).map { Unmanaged<MainThreadHandler>.fromOpaque($0).takeUnretainedValue() }
+        }
+        set {
+            pthread_setspecific(key, newValue.map { Unmanaged.passUnretained($0).toOpaque() })
+        }
+    }
+}
+
+@_silgen_name("OAGGraphExchangeUpdatingAttribute")
+private func OAGGraphExchangeUpdatingAttribute(_ attribute: AnyAttribute) -> AnyAttribute
+
+@_silgen_name("OAGGraphSetInvalidationCallback")
+private func OAGGraphSetInvalidationCallback(
+    graph: Graph,
+    _ callback: @escaping (AnyAttribute) -> Void
+)
+
+@_silgen_name("OAGGraphSetUpdateCallback")
+private func OAGGraphSetUpdateCallback(
+    graph: Graph,
+    _ callback: @escaping () -> Void
+)
+
+extension Graph {
+    public static func withoutUpdate<V>(_ body: () -> V) -> V {
+        let update = clearUpdate()
+        defer { setUpdate(update) }
+        return body()
+    }
+
+    public func withoutSubgraphInvalidation<V>(_ body: () -> V) -> V {
+        preconditionFailure("TODO")
+    }
+
+    public func withDeadline<V>(
+        _: UInt64,
+        _: () -> V
+    ) -> V {
+        preconditionFailure("TODO")
+    }
+
+    public func onInvalidation(_ callback: @escaping (AnyAttribute) -> Void) {
+        OAGGraphSetInvalidationCallback(graph: self, callback)
+    }
+
+    public func onUpdate(_ callback: @escaping () -> Void) {
+        OAGGraphSetUpdateCallback(graph: self, callback)
+    }
+
+    /// Runs `body` with `handler` installed on the current thread.
+    ///
+    /// While it is installed, every rule of this graph that is flagged `.mainThread` and evaluated on this thread
+    /// is passed to `handler` as a closure instead of being run directly. The handler runs the closure (typically
+    /// on the main thread, and before it returns).
+    public func withMainThreadHandler(_ handler: (() -> Void) -> Void, do body: () -> Void) {
+        withoutActuallyEscaping(handler) { handler in
+            let installed = MainThreadHandler(graph: self, run: handler)
+            let previous = MainThreadHandler.current
+            MainThreadHandler.current = installed
+            defer { MainThreadHandler.current = previous }
+            withExtendedLifetime(installed) { body() }
+        }
+    }
+}
+
+extension Graph {
+    @_transparent
+    public func startProfiling() {
+        __OAGGraphStartProfiling(self)
+    }
+
+    @_transparent
+    public func stopProfiling() {
+        __OAGGraphStopProfiling(self)
+    }
+
+    @_transparent
+    public func resetProfile() {
+        __OAGGraphResetProfile(self)
+    }
+
+    public static func startProfiling() {
+        __OAGGraphStartProfiling(nil)
+    }
+
+    public static func stopProfiling() {
+        __OAGGraphStopProfiling(nil)
+    }
+
+    public static func resetProfile() {
+        __OAGGraphResetProfile(nil)
+    }
+}
+
+extension Graph {
+    @_transparent
+    public var mainUpdates: Int { numericCast(counter(for: .mainThreadUpdates)) }
+}
+
+extension Graph {
+    // NOTE: Currently Swift does not support generic computed variable
+    @_silgen_name("OAGGraphGetOutputValue")
+    @inline(__always)
+    @inlinable
+    public static func outputValue<Value>() -> UnsafePointer<Value>?
+
+    @_silgen_name("OAGGraphSetOutputValue")
+    @inline(__always)
+    @inlinable
+    public static func setOutputValue<Value>(_ value: UnsafePointer<Value>)
+}
+
+extension Graph {
+    @_transparent
+    public static func anyInputsChanged(excluding excludedInputs: [AnyAttribute]) -> Bool {
+        return __OAGGraphAnyInputsChanged(excludedInputs, excludedInputs.count)
+    }
+}
+
+#if canImport(Darwin)
+import Foundation
+#endif
+
+extension Graph {
+    public func archiveJSON(name: String?) {
+        // Darling's Foundation overlay has no JSONSerialization and no NSDictionary bridging.
+        #if canImport(Darwin) && !OPENATTRIBUTEGRAPH_DARLING
+        let options: NSDictionary = [
+            DescriptionOption.format: "graph/dict",
+            DescriptionOption.includeValues: true,
+        ]
+        guard let description = Graph.description(self, options: options) as? [String: Any] else {
+            return
+        }
+        var name = name ?? "graph"
+        name.append(".ag-json")
+        let path = (NSTemporaryDirectory() as NSString).appendingPathComponent(name)
+        guard let data = try? JSONSerialization.data(withJSONObject: description, options: []) else {
+            return
+        }
+        let url = URL(fileURLWithPath: path)
+        do {
+            try data.write(to: url, options: [])
+            print("Wrote graph data to \"\(path)\".")
+        } catch {}
+        #endif
+    }
+}
