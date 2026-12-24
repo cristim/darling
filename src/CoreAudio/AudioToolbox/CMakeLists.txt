@@ -41,6 +41,7 @@ set(audiotoolbox_sources
 	AudioToolbox.cpp
 	AudioHardwareService.cpp
 	AUParameters.m
+	AUAudioUnit.m
 	AUAudioUnitBus.m
 	ATAudioTap.m
 	AudioUnitUtilities.cpp

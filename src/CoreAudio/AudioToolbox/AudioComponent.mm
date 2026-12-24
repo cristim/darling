@@ -33,7 +33,10 @@ AudioComponent AudioComponentRegister(const AudioComponentDescription *inDesc, C
 	if (!inDesc || !inName || !inFactory)
 		return nullptr;
 
-	const char* name = CFStringGetCStringPtr(inName, kCFStringEncodingUTF8);
+	// CFStringGetCStringPtr returns NULL for many strings.
+	char name[256];
+	if (!CFStringGetCString(inName, name, sizeof(name), kCFStringEncodingUTF8))
+		return nullptr;
 	return AudioComponentManager::instance()->registerComponent(inDesc, name, inVersion, inFactory);
 }
 
