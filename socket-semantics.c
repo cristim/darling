@@ -126,6 +126,7 @@ static void connected_datagram(void) {
   FAILS(sendto(fd, "x", 1, 0, (struct sockaddr *)&elsewhere, sizeof(elsewhere)), EISCONN);
   FAILS(sendto(fd, "x", 1, 0, (struct sockaddr *)&to, sizeof(to)), EISCONN);
   FAILS(sendmsg(fd, &message, 0), EISCONN);
+  FAILS(sendto(fd, "x", 1, 0, (struct sockaddr *)&to, 0), EINVAL);
   CHECK(send(fd, "x", 1, 0) == 1);
   CHECK(sendto(fd, "x", 1, 0, NULL, 0) == 1);
 
@@ -135,7 +136,7 @@ static void connected_datagram(void) {
 }
 
 static void shut_down_reading(int fds[2], int how) {
-  char data[10000] = "", buffer[16];
+  char data[6000] = "", buffer[16]; // less than a local socket holds
   int queued = -1;
   CHECK(write(fds[1], data, sizeof(data)) == sizeof(data));
   CHECK(recv(fds[0], buffer, sizeof(buffer), MSG_PEEK) == sizeof(buffer));

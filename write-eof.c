@@ -94,7 +94,7 @@ static void pipe_reader(const char *name, int flags) {
   CHECK(seen != -1 && !(seen & EV_EOF));
   close(fds[0]);
   seen = next(queue, &event);
-  CHECK(seen != -1 && (seen & EV_EOF) && !(seen & EV_ERROR) && event.fflags == 0);
+  CHECK(seen != -1 && (seen & EV_EOF) && !(seen & EV_ERROR) && event.fflags == 0 && event.data == 0);
   close(queue);
   close(fds[1]);
 }
