@@ -11,6 +11,7 @@ DARLING_STUB_FUNCTION(stub_f0004, "_$s15EmojiFoundation0A13CenteringDataV4font6e
 DARLING_STUB_SWIFT_THROWS(stub_f0005, "_$s15EmojiFoundation0A13CenteringDataV4fromACs7Decoder_p_tKcfC", "")
 DARLING_STUB_SWIFT_THROWS(stub_f0006, "_$s15EmojiFoundation0A13CenteringDataV6encode2toys7Encoder_p_tKF", "")
 DARLING_STUB_SWIFT_TYPE(stub_f0007, "_$s15EmojiFoundation0A13CenteringDataVMa", DARLING_STUB_SWIFT_STRUCT)
+DARLING_STUB_SWIFT_DESCRIPTOR("$s15EmojiFoundation0A13CenteringDataVMn", 0x51, "\"_$s15EmojiFoundation0A13CenteringDataVMa\" - .")
 DARLING_STUB_FUNCTION(stub_f0008, "_$s15EmojiFoundation24getTransformForCentering_2in9frameSize13contentsScale17isLowerLeftOriginSo08CGAffineD0VSo10CGImageRefa_So6CGRectVSo6CGSizeV12CoreGraphics7CGFloatVSbtF", "")
 DARLING_STUB_FUNCTION(stub_f0009, "_$s15EmojiFoundation24getTransformForCentering_9frameSize13contentsScale17isLowerLeftOriginSo08CGAffineD0VSo10CGImageRefa_So6CGSizeV12CoreGraphics7CGFloatVSbtF", "")
 DARLING_STUB_FUNCTION(stub_f0010, "_EMFGetDeviceRegionCode", "")

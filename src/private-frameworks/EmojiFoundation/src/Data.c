@@ -35,7 +35,6 @@ const unsigned char stub_v0000[] __asm__("_EmojiFoundationVersionString") = "";
 // read past the end.
 // Swift data other than async function pointers: 64 zero bytes, so a reader of a small metadata header stays
 // inside the object. A real use of a Swift type still fails.
-unsigned char stub_z0000[64] __asm__("_$s15EmojiFoundation0A13CenteringDataVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0001[64] __asm__("_$s15EmojiFoundation0A13CenteringDataVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0002[64] __asm__("_$s15EmojiFoundation0A13CenteringDataVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0003[64] __asm__("_$s15EmojiFoundation0A13CenteringDataVSeAAMc") __attribute__((aligned(16))) = {0};
