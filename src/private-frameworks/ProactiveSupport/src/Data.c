@@ -23,11 +23,9 @@ unsigned char stub_z0001[64] __asm__("_$s16ProactiveSupport14AsyncFIFOQueueC5asy
 unsigned char stub_z0002[64] __asm__("_$s16ProactiveSupport14AsyncFIFOQueueC6cancelyyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0003[64] __asm__("_$s16ProactiveSupport14AsyncFIFOQueueC8priorityACScPSg_tcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0004[64] __asm__("_$s16ProactiveSupport14AsyncFIFOQueueCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0005[64] __asm__("_$s16ProactiveSupport14AsyncFIFOQueueCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0006[64] __asm__("_$s16ProactiveSupport14AsyncFIFOQueueCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0007[64] __asm__("_$s16ProactiveSupport14AsyncFIFOQueueCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0008[64] __asm__("_$s16ProactiveSupport14AsyncFIFOQueueCScAAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0009[64] __asm__("_$s16ProactiveSupport4TrieVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0010[64] __asm__("_$s16ProactiveSupport4TrieVyq_SgSayxGcipMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0011[64] __asm__("_$s16ProactiveSupport4TrieVyxq_GSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0012[64] __asm__("_$s16ProactiveSupport4TrieVyxq_GSQAAMc") __attribute__((aligned(16))) = {0};
