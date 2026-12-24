@@ -24,7 +24,6 @@ unsigned char stub_z0004[64] __asm__("_$s14FeedbackLogger32Com_Apple_Ve_Common_B
 unsigned char stub_z0005[64] __asm__("_$s14FeedbackLogger32Com_Apple_Ve_Common_BuildVariantO5carryyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0006[64] __asm__("_$s14FeedbackLogger32Com_Apple_Ve_Common_BuildVariantO8allCasesSayACGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0007[64] __asm__("_$s14FeedbackLogger32Com_Apple_Ve_Common_BuildVariantO8rawValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0008[64] __asm__("_$s14FeedbackLogger32Com_Apple_Ve_Common_BuildVariantOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0009[64] __asm__("_$s14FeedbackLogger32Com_Apple_Ve_Common_BuildVariantON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0010[64] __asm__("_$s14FeedbackLogger32Com_Apple_Ve_Common_BuildVariantOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0011[64] __asm__("_$s14FeedbackLogger32Com_Apple_Ve_Common_BuildVariantOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -37,7 +36,6 @@ unsigned char stub_z0017[64] __asm__("_$s14FeedbackLogger45Com_Apple_Ve_Common_H
 unsigned char stub_z0018[64] __asm__("_$s14FeedbackLogger45Com_Apple_Ve_Common_Headers_IngestEnvironmentV21InternalSwiftProtobuf26_MessageImplementationBaseAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0019[64] __asm__("_$s14FeedbackLogger45Com_Apple_Ve_Common_Headers_IngestEnvironmentV21InternalSwiftProtobuf7MessageAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0020[64] __asm__("_$s14FeedbackLogger45Com_Apple_Ve_Common_Headers_IngestEnvironmentV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0021[64] __asm__("_$s14FeedbackLogger45Com_Apple_Ve_Common_Headers_IngestEnvironmentVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0022[64] __asm__("_$s14FeedbackLogger45Com_Apple_Ve_Common_Headers_IngestEnvironmentVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0023[64] __asm__("_$s14FeedbackLogger45Com_Apple_Ve_Common_Headers_IngestEnvironmentVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0024[64] __asm__("_$s14FeedbackLogger45Com_Apple_Ve_Common_Headers_IngestEnvironmentVSQAAMc") __attribute__((aligned(16))) = {0};
