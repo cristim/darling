@@ -17,7 +17,7 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-// AUAudioUnitBus and AUAudioUnitPreset (AUAudioUnit.h).
+// AUAudioUnitBus, AUAudioUnitBusArray and AUAudioUnitPreset (AUAudioUnit.h).
 
 #ifdef __OBJC2__
 
@@ -193,6 +193,175 @@ BOOL AUAudioUnitSetError(NSError **outError, OSStatus status) {
 
 - (void) setShouldAllocateBuffer: (BOOL) flag {
 	BUS->shouldAllocateBuffer = flag;
+}
+
+@end
+
+// A KVO registration that applies to every bus of an array.
+@interface AUAudioUnitBusObservation : NSObject {
+@public
+	NSObject *observer; // not retained, as in key-value observing
+	NSString *keyPath;
+	NSKeyValueObservingOptions options;
+	void *context;
+}
+@end
+
+@implementation AUAudioUnitBusObservation
+- (void) dealloc {
+	[keyPath release];
+	[super dealloc];
+}
+@end
+
+@interface AUAudioUnitBusArrayState : NSObject {
+@public
+	NSArray *busses;
+	NSMutableArray *observations;
+	AUAudioUnit *owner; // not retained
+	AUAudioUnitBusType busType;
+}
+@end
+
+@implementation AUAudioUnitBusArrayState
+- (void) dealloc {
+	[busses release];
+	[observations release];
+	[super dealloc];
+}
+@end
+
+#define ARRAY ((AUAudioUnitBusArrayState *) _impl)
+
+@implementation AUAudioUnitBusArray
+
+- (instancetype) initWithAudioUnit: (AUAudioUnit *) owner busType: (AUAudioUnitBusType) busType busses: (NSArray *) busArray {
+	self = [super init];
+	if (self) {
+		_impl = [[AUAudioUnitBusArrayState alloc] init];
+		ARRAY->owner = owner;
+		ARRAY->busType = busType;
+		ARRAY->busses = [[NSArray alloc] init];
+		ARRAY->observations = [[NSMutableArray alloc] init];
+		[self replaceBusses: busArray];
+	}
+	return self;
+}
+
+- (instancetype) initWithAudioUnit: (AUAudioUnit *) owner busType: (AUAudioUnitBusType) busType {
+	return [self initWithAudioUnit: owner busType: busType busses: [NSArray array]];
+}
+
+- (void) dealloc {
+	for (AUAudioUnitBusObservation *o in ARRAY->observations) {
+		for (AUAudioUnitBus *bus in ARRAY->busses)
+			[bus removeObserver: o->observer forKeyPath: o->keyPath context: o->context];
+	}
+	[self detachOwner];
+	[_impl release];
+	[super dealloc];
+}
+
+- (void) detachOwner {
+	ARRAY->owner = nil;
+	for (AUAudioUnitBus *bus in ARRAY->busses)
+		[bus attachToAudioUnit: nil busType: ARRAY->busType index: [bus index]];
+}
+
+- (void) replaceBusses: (NSArray *) busArray {
+	NSArray *old = ARRAY->busses;
+	NSArray *replacement = [busArray copy];
+
+	[self willChangeValueForKey: @"count"];
+	for (AUAudioUnitBusObservation *o in ARRAY->observations) {
+		for (AUAudioUnitBus *bus in old)
+			[bus removeObserver: o->observer forKeyPath: o->keyPath context: o->context];
+		for (AUAudioUnitBus *bus in replacement)
+			[bus addObserver: o->observer forKeyPath: o->keyPath options: o->options context: o->context];
+	}
+	for (AUAudioUnitBus *bus in old)
+		[bus attachToAudioUnit: nil busType: ARRAY->busType index: [bus index]];
+	for (NSUInteger i = 0; i < [replacement count]; i++)
+		[[replacement objectAtIndex: i] attachToAudioUnit: ARRAY->owner busType: ARRAY->busType index: i];
+	ARRAY->busses = replacement;
+	[old release];
+	[self didChangeValueForKey: @"count"];
+}
+
+- (NSUInteger) count {
+	return [ARRAY->busses count];
+}
+
+- (AUAudioUnitBus *) objectAtIndexedSubscript: (NSUInteger) index {
+	return [ARRAY->busses objectAtIndex: index];
+}
+
+- (NSUInteger) countByEnumeratingWithState: (NSFastEnumerationState *) state objects: (id __unsafe_unretained []) buffer count: (NSUInteger) length {
+	return [ARRAY->busses countByEnumeratingWithState: state objects: buffer count: length];
+}
+
+- (BOOL) isCountChangeable {
+	return NO;
+}
+
+// New busses take the format of the first one (GUESS).
+- (BOOL) setBusCount: (NSUInteger) count error: (NSError **) outError {
+	if (count == [self count])
+		return AUAudioUnitSetError(outError, noErr);
+	if (![self isCountChangeable])
+		return AUAudioUnitSetError(outError, kAudioUnitErr_PropertyNotWritable);
+	if ([ARRAY->owner renderResourcesAllocated])
+		return AUAudioUnitSetError(outError, kAudioUnitErr_Initialized);
+
+	NSMutableArray *busses = [NSMutableArray arrayWithArray: ARRAY->busses];
+
+	while ([busses count] > count)
+		[busses removeLastObject];
+	while ([busses count] < count) {
+		AUAudioUnitBus *first = [ARRAY->busses count] ? [ARRAY->busses objectAtIndex: 0] : nil;
+		AUAudioUnitBus *bus = [[AUAudioUnitBus alloc] initWithFormat: [first format] error: outError];
+
+		if (!bus)
+			return NO;
+		[busses addObject: bus];
+		[bus release];
+	}
+	[self replaceBusses: busses];
+	return AUAudioUnitSetError(outError, noErr);
+}
+
+- (void) addObserverToAllBusses: (NSObject *) observer forKeyPath: (NSString *) keyPath options: (NSKeyValueObservingOptions) options context: (void *) context {
+	AUAudioUnitBusObservation *o = [[AUAudioUnitBusObservation alloc] init];
+
+	o->observer = observer;
+	o->keyPath = [keyPath copy];
+	o->options = options;
+	o->context = context;
+	[ARRAY->observations addObject: o];
+	[o release];
+	for (AUAudioUnitBus *bus in ARRAY->busses)
+		[bus addObserver: observer forKeyPath: keyPath options: options context: context];
+}
+
+- (void) removeObserver: (NSObject *) observer fromAllBussesForKeyPath: (NSString *) keyPath context: (void *) context {
+	for (NSUInteger i = 0; i < [ARRAY->observations count]; i++) {
+		AUAudioUnitBusObservation *o = [ARRAY->observations objectAtIndex: i];
+
+		if (o->observer == observer && o->context == context && [o->keyPath isEqualToString: keyPath]) {
+			for (AUAudioUnitBus *bus in ARRAY->busses)
+				[bus removeObserver: observer forKeyPath: keyPath context: context];
+			[ARRAY->observations removeObjectAtIndex: i];
+			return;
+		}
+	}
+}
+
+- (AUAudioUnit *) ownerAudioUnit {
+	return ARRAY->owner;
+}
+
+- (AUAudioUnitBusType) busType {
+	return ARRAY->busType;
 }
 
 @end
