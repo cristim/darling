@@ -58,7 +58,7 @@ if (EXISTS ${LIBATE_BC7ENC_DIR}/bc7decomp.cpp AND EXISTS ${LIBATE_ASTCENC_DIR}/S
 		${LIBATE_BC7ENC_DIR}/bc7enc.cpp ${LIBATE_BC7ENC_DIR}/rgbcx.cpp
 		${LIBATE_DIR}/src/core/encoder.c ${LIBATE_DIR}/src/core/formats.c
 		${LIBATE_DIR}/src/core/texel.c ${LIBATE_BC7ENC_DIR}/bc7decomp.cpp)
-	foreach(name encoder decode_astc decode_bc encode_bc)
+	foreach(name encoder decode_astc decode_bc encode_bc encode_astc)
 		add_executable(test_${name} test_${name}.c ${LIBATE_CORE})
 		target_include_directories(test_${name} PRIVATE ${LIBATE_DIR}/include ${LIBATE_DIR}/src
 			${LIBATE_BC7ENC_DIR} ${LIBATE_ASTCENC_DIR}/Source)
@@ -67,6 +67,7 @@ if (EXISTS ${LIBATE_BC7ENC_DIR}/bc7decomp.cpp AND EXISTS ${LIBATE_ASTCENC_DIR}/S
 	endforeach()
 	add_test(NAME libate_encoder COMMAND test_encoder)
 	add_test(NAME libate_encode_bc COMMAND test_encode_bc ${CMAKE_CURRENT_SOURCE_DIR}/floors.tsv)
+	add_test(NAME libate_encode_astc COMMAND test_encode_astc ${CMAKE_CURRENT_SOURCE_DIR}/floors.tsv)
 	add_test(NAME libate_decode_astc COMMAND test_decode_astc ${LIBATE_DIR}/../libtexturecodec/tests)
 	add_test(NAME libate_decode_bc COMMAND test_decode_bc)
 
@@ -85,7 +86,7 @@ if (EXISTS ${LIBATE_BC7ENC_DIR}/bc7decomp.cpp AND EXISTS ${LIBATE_ASTCENC_DIR}/S
 	add_test(NAME libate_decode_bc_vendor_portable COMMAND test_decode_bc_vendor_portable)
 else()
 	# fail in ctest rather than stop the configure of everything else
-	foreach(name encoder decode_astc decode_bc encode_bc decode_bc_vendor)
+	foreach(name encoder decode_astc decode_bc encode_bc encode_astc decode_bc_vendor)
 		add_test(NAME libate_${name}
 			COMMAND ${CMAKE_COMMAND} -E cat ${LIBATE_BC7ENC_DIR}/bc7decomp.cpp
 				${LIBATE_ASTCENC_DIR}/Source/astcenc.h)
