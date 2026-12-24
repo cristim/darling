@@ -203,6 +203,8 @@ static AudioComponentPlugInInterface *AUNoPlugIn(const AudioComponentDescription
 		@synchronized (classes) {
 			[classes setObject: cls forKey: [NSValue valueWithPointer: component]];
 		}
+	} else {
+		NSLog(@"AUAudioUnit: could not register %@ as \"%@\"", cls, name);
 	}
 }
 
