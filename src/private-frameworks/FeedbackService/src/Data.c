@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 
 #include <stddef.h>
+#include <darling-stubs.h>
 #include <CoreFoundation/CoreFoundation.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
@@ -65,14 +66,12 @@ const double stub_n0000 __asm__("_FeedbackServiceVersionNumber") = 0;
 const unsigned char stub_v0000[] __asm__("_FeedbackServiceVersionString") = "";
 // Swift data other than async function pointers: 64 zero bytes, so a reader of a small metadata header stays
 // inside the object. A real use of a Swift type still fails.
-unsigned char stub_z0000[64] __asm__("_$s15FeedbackService011CentralizedA15DaemonInterfaceCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0001[64] __asm__("_$s15FeedbackService011CentralizedA15DaemonInterfaceCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0002[64] __asm__("_$s15FeedbackService011CentralizedA15DaemonInterfaceCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0003[64] __asm__("_$s15FeedbackService0A12FeatureErrorO011centralizedA8DisabledyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0004[64] __asm__("_$s15FeedbackService0A12FeatureErrorO11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0005[64] __asm__("_$s15FeedbackService0A12FeatureErrorO23batchEvaluationDisabledyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0006[64] __asm__("_$s15FeedbackService0A12FeatureErrorO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0007[64] __asm__("_$s15FeedbackService0A12FeatureErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0008[64] __asm__("_$s15FeedbackService0A12FeatureErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0009[64] __asm__("_$s15FeedbackService0A12FeatureErrorOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0010[64] __asm__("_$s15FeedbackService0A12FeatureErrorOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -84,14 +83,11 @@ unsigned char stub_z0015[64] __asm__("_$s15FeedbackService0A12FeatureFlagsO15Bat
 unsigned char stub_z0016[64] __asm__("_$s15FeedbackService0A12FeatureFlagsO6domains12StaticStringVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0017[64] __asm__("_$s15FeedbackService0A12FeatureFlagsO7features12StaticStringVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0018[64] __asm__("_$s15FeedbackService0A12FeatureFlagsO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0019[64] __asm__("_$s15FeedbackService0A12FeatureFlagsOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0020[64] __asm__("_$s15FeedbackService0A12FeatureFlagsON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0021[64] __asm__("_$s15FeedbackService0A12FeatureFlagsOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0022[64] __asm__("_$s15FeedbackService0A12FeatureFlagsOSQAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0023[64] __asm__("_$s15FeedbackService0A15DaemonInterfaceCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0024[64] __asm__("_$s15FeedbackService0A15DaemonInterfaceCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0025[64] __asm__("_$s15FeedbackService0A15DaemonInterfaceCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0026[64] __asm__("_$s15FeedbackService0A20DaemonAdminInterfaceCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0027[64] __asm__("_$s15FeedbackService0A20DaemonAdminInterfaceCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0028[64] __asm__("_$s15FeedbackService0A20DaemonAdminInterfaceCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0029[64] __asm__("_$s15FeedbackService10SeedPortalC13fetchFormItem10identifierAA0fG0VSgSS_tYaKFTq") __attribute__((aligned(16))) = {0};
@@ -101,15 +97,12 @@ unsigned char stub_z0032[64] __asm__("_$s15FeedbackService10SeedPortalC20loginWi
 unsigned char stub_z0033[64] __asm__("_$s15FeedbackService10SeedPortalC20unauthenticatedLoginAA4UserVyYaKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0034[64] __asm__("_$s15FeedbackService10SeedPortalC6sharedACvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0035[64] __asm__("_$s15FeedbackService10SeedPortalCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0036[64] __asm__("_$s15FeedbackService10SeedPortalCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0037[64] __asm__("_$s15FeedbackService10SeedPortalCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0038[64] __asm__("_$s15FeedbackService10SeedPortalCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0039[64] __asm__("_$s15FeedbackService10SeedPortalCScAAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0040[64] __asm__("_$s15FeedbackService11FBKSStringsC0aB16BundleIdentifierSSvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0041[64] __asm__("_$s15FeedbackService11FBKSStringsCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0042[64] __asm__("_$s15FeedbackService11FBKSStringsCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0043[64] __asm__("_$s15FeedbackService11FBKSStringsCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0044[64] __asm__("_$s15FeedbackService11JSONCodableMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0045[64] __asm__("_$s15FeedbackService11JSONCodableP6decode4fromx10Foundation4DataV_tKFZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0046[64] __asm__("_$s15FeedbackService11JSONCodableP6encode10Foundation4DataVyKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0047[64] __asm__("_$s15FeedbackService11JSONCodablePSETb") __attribute__((aligned(16))) = {0};
@@ -119,7 +112,6 @@ unsigned char stub_z0050[64] __asm__("_$s15FeedbackService12FBKSCampaignC4fromAC
 unsigned char stub_z0051[64] __asm__("_$s15FeedbackService12FBKSCampaignC5state9updatedAtAcA0C5StateO_10Foundation4DateVtcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0052[64] __asm__("_$s15FeedbackService12FBKSCampaignC5stateAA0C5StateOvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0053[64] __asm__("_$s15FeedbackService12FBKSCampaignC9updatedAt10Foundation4DateVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0054[64] __asm__("_$s15FeedbackService12FBKSCampaignCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0055[64] __asm__("_$s15FeedbackService12FBKSCampaignCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0056[64] __asm__("_$s15FeedbackService12FBKSCampaignCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0057[64] __asm__("_$s15FeedbackService12FBKSCampaignCSEAAMc") __attribute__((aligned(16))) = {0};
@@ -131,7 +123,6 @@ unsigned char stub_z0062[64] __asm__("_$s15FeedbackService12FBKSDonationC13Donat
 unsigned char stub_z0063[64] __asm__("_$s15FeedbackService12FBKSDonationC13DonationErrorO11unsupportedyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0064[64] __asm__("_$s15FeedbackService12FBKSDonationC13DonationErrorO8disabledyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0065[64] __asm__("_$s15FeedbackService12FBKSDonationC13DonationErrorO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0066[64] __asm__("_$s15FeedbackService12FBKSDonationC13DonationErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0067[64] __asm__("_$s15FeedbackService12FBKSDonationC13DonationErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0068[64] __asm__("_$s15FeedbackService12FBKSDonationC13DonationErrorOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0069[64] __asm__("_$s15FeedbackService12FBKSDonationC13DonationErrorOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -144,7 +135,6 @@ unsigned char stub_z0075[64] __asm__("_$s15FeedbackService12FBKSDonationC6donate
 unsigned char stub_z0076[64] __asm__("_$s15FeedbackService12FBKSDonationC6donate10donationID10Foundation4UUIDVAH_tYaKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0077[64] __asm__("_$s15FeedbackService12FBKSDonationC6donate10donationID_y10Foundation4UUIDV_ys6ResultOyAHs5Error_pGctFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0078[64] __asm__("_$s15FeedbackService12FBKSDonationC6donateyyys6ResultOy10Foundation4UUIDVs5Error_pGcFTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0079[64] __asm__("_$s15FeedbackService12FBKSDonationCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0080[64] __asm__("_$s15FeedbackService12FBKSDonationCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0081[64] __asm__("_$s15FeedbackService12FBKSDonationCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0082[64] __asm__("_$s15FeedbackService12FBKSFeedbackC14formIdentifier14submissionDate5build2idACSS_10Foundation0G0VSSSitcfCTq") __attribute__((aligned(16))) = {0};
@@ -153,26 +143,22 @@ unsigned char stub_z0084[64] __asm__("_$s15FeedbackService12FBKSFeedbackC14submi
 unsigned char stub_z0085[64] __asm__("_$s15FeedbackService12FBKSFeedbackC2idSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0086[64] __asm__("_$s15FeedbackService12FBKSFeedbackC4fromACs7Decoder_p_tKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0087[64] __asm__("_$s15FeedbackService12FBKSFeedbackC5buildSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0088[64] __asm__("_$s15FeedbackService12FBKSFeedbackCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0089[64] __asm__("_$s15FeedbackService12FBKSFeedbackCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0090[64] __asm__("_$s15FeedbackService12FBKSFeedbackCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0091[64] __asm__("_$s15FeedbackService12FBKSFeedbackCSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0092[64] __asm__("_$s15FeedbackService12FBKSFeedbackCSeAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0093[64] __asm__("_$s15FeedbackService12RACAnalyticsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0094[64] __asm__("_$s15FeedbackService12RACAnalyticsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0095[64] __asm__("_$s15FeedbackService13FBKSSInboxTatC10identifierSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0096[64] __asm__("_$s15FeedbackService13FBKSSInboxTatC12asJSONStringSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0097[64] __asm__("_$s15FeedbackService13FBKSSInboxTatC4fromACs7Decoder_p_tKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0098[64] __asm__("_$s15FeedbackService13FBKSSInboxTatC9dateAdded10Foundation4DateVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0099[64] __asm__("_$s15FeedbackService13FBKSSInboxTatCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0100[64] __asm__("_$s15FeedbackService13FBKSSInboxTatCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0101[64] __asm__("_$s15FeedbackService13FBKSSInboxTatCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0102[64] __asm__("_$s15FeedbackService13FBKSSInboxTatCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0103[64] __asm__("_$s15FeedbackService13FBKSSInboxTatCSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0104[64] __asm__("_$s15FeedbackService13FBKSSInboxTatCSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0105[64] __asm__("_$s15FeedbackService14FBKSEvaluationC12FormResponseV10feedbackIDSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0106[64] __asm__("_$s15FeedbackService14FBKSEvaluationC12FormResponseV7answersSDyAA8FBKSFormC8QuestionOSaySSGGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0107[64] __asm__("_$s15FeedbackService14FBKSEvaluationC12FormResponseVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0108[64] __asm__("_$s15FeedbackService14FBKSEvaluationC12FormResponseVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0109[64] __asm__("_$s15FeedbackService14FBKSEvaluationC12FormResponseVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0110[64] __asm__("_$s15FeedbackService14FBKSEvaluationC12FormResponseVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -181,7 +167,6 @@ unsigned char stub_z0112[64] __asm__("_$s15FeedbackService14FBKSEvaluationC12for
 unsigned char stub_z0113[64] __asm__("_$s15FeedbackService14FBKSEvaluationC15EvaluationErrorO10unexpectedyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0114[64] __asm__("_$s15FeedbackService14FBKSEvaluationC15EvaluationErrorO11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0115[64] __asm__("_$s15FeedbackService14FBKSEvaluationC15EvaluationErrorO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0116[64] __asm__("_$s15FeedbackService14FBKSEvaluationC15EvaluationErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0117[64] __asm__("_$s15FeedbackService14FBKSEvaluationC15EvaluationErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0118[64] __asm__("_$s15FeedbackService14FBKSEvaluationC15EvaluationErrorOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0119[64] __asm__("_$s15FeedbackService14FBKSEvaluationC15EvaluationErrorOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -203,7 +188,6 @@ unsigned char stub_z0134[64] __asm__("_$s15FeedbackService14FBKSEvaluationC6Acti
 unsigned char stub_z0135[64] __asm__("_$s15FeedbackService14FBKSEvaluationC6ActionO6CAEnumO8rawValueSo8NSNumberCvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0136[64] __asm__("_$s15FeedbackService14FBKSEvaluationC6ActionO6CAEnumO8thumbsUpyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0137[64] __asm__("_$s15FeedbackService14FBKSEvaluationC6ActionO6CAEnumO9presentedyA2GmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0138[64] __asm__("_$s15FeedbackService14FBKSEvaluationC6ActionO6CAEnumOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0139[64] __asm__("_$s15FeedbackService14FBKSEvaluationC6ActionO6CAEnumON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0140[64] __asm__("_$s15FeedbackService14FBKSEvaluationC6ActionO6CAEnumOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0141[64] __asm__("_$s15FeedbackService14FBKSEvaluationC6ActionO6CAEnumOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -212,7 +196,6 @@ unsigned char stub_z0143[64] __asm__("_$s15FeedbackService14FBKSEvaluationC6Acti
 unsigned char stub_z0144[64] __asm__("_$s15FeedbackService14FBKSEvaluationC6ActionO8allCasesSayAEGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0145[64] __asm__("_$s15FeedbackService14FBKSEvaluationC6ActionO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0146[64] __asm__("_$s15FeedbackService14FBKSEvaluationC6ActionO8thumbsUpyA2EmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0147[64] __asm__("_$s15FeedbackService14FBKSEvaluationC6ActionOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0148[64] __asm__("_$s15FeedbackService14FBKSEvaluationC6ActionON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0149[64] __asm__("_$s15FeedbackService14FBKSEvaluationC6ActionOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0150[64] __asm__("_$s15FeedbackService14FBKSEvaluationC6ActionOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -234,17 +217,14 @@ unsigned char stub_z0165[64] __asm__("_$s15FeedbackService14FBKSEvaluationC7Subj
 unsigned char stub_z0166[64] __asm__("_$s15FeedbackService14FBKSEvaluationC7SubjectO16RemoteEvaluationV7subjectAEvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0167[64] __asm__("_$s15FeedbackService14FBKSEvaluationC7SubjectO16RemoteEvaluationVAA11JSONCodableAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0168[64] __asm__("_$s15FeedbackService14FBKSEvaluationC7SubjectO16RemoteEvaluationVAA11JSONCodableAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0169[64] __asm__("_$s15FeedbackService14FBKSEvaluationC7SubjectO16RemoteEvaluationVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0170[64] __asm__("_$s15FeedbackService14FBKSEvaluationC7SubjectO16RemoteEvaluationVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0171[64] __asm__("_$s15FeedbackService14FBKSEvaluationC7SubjectO16RemoteEvaluationVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0172[64] __asm__("_$s15FeedbackService14FBKSEvaluationC7SubjectO16RemoteEvaluationVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0173[64] __asm__("_$s15FeedbackService14FBKSEvaluationC7SubjectO2idyAE10Foundation4UUIDVcAEmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0174[64] __asm__("_$s15FeedbackService14FBKSEvaluationC7SubjectO7FailureV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0175[64] __asm__("_$s15FeedbackService14FBKSEvaluationC7SubjectO7FailureVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0176[64] __asm__("_$s15FeedbackService14FBKSEvaluationC7SubjectO7FailureVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0177[64] __asm__("_$s15FeedbackService14FBKSEvaluationC7SubjectO7FailureVs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0178[64] __asm__("_$s15FeedbackService14FBKSEvaluationC7SubjectO7FailureVs5ErrorAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0179[64] __asm__("_$s15FeedbackService14FBKSEvaluationC7SubjectOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0180[64] __asm__("_$s15FeedbackService14FBKSEvaluationC7SubjectON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0181[64] __asm__("_$s15FeedbackService14FBKSEvaluationC7SubjectOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0182[64] __asm__("_$s15FeedbackService14FBKSEvaluationC7SubjectOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -252,7 +232,6 @@ unsigned char stub_z0183[64] __asm__("_$s15FeedbackService14FBKSEvaluationC7Subj
 unsigned char stub_z0184[64] __asm__("_$s15FeedbackService14FBKSEvaluationC7SubjectOs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0185[64] __asm__("_$s15FeedbackService14FBKSEvaluationC7subject6action12formResponseA2C7SubjectO_AC6ActionOAC04FormG0VSgtcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0186[64] __asm__("_$s15FeedbackService14FBKSEvaluationC7subjectAC7SubjectOvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0187[64] __asm__("_$s15FeedbackService14FBKSEvaluationCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0188[64] __asm__("_$s15FeedbackService14FBKSEvaluationCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0189[64] __asm__("_$s15FeedbackService14FBKSEvaluationCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0190[64] __asm__("_$s15FeedbackService14FBKSEvaluationCSEAAMc") __attribute__((aligned(16))) = {0};
@@ -341,7 +320,6 @@ unsigned char stub_z0272[64] __asm__("_$s15FeedbackService15FBKSInteractionC13Fe
 unsigned char stub_z0273[64] __asm__("_$s15FeedbackService15FBKSInteractionC13FeatureDomainO6CAEnumO8rawValueSo8NSNumberCvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0274[64] __asm__("_$s15FeedbackService15FBKSInteractionC13FeatureDomainO6CAEnumO9temporaryyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0275[64] __asm__("_$s15FeedbackService15FBKSInteractionC13FeatureDomainO6CAEnumO9xcodeChatyA2GmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0276[64] __asm__("_$s15FeedbackService15FBKSInteractionC13FeatureDomainO6CAEnumOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0277[64] __asm__("_$s15FeedbackService15FBKSInteractionC13FeatureDomainO6CAEnumON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0278[64] __asm__("_$s15FeedbackService15FBKSInteractionC13FeatureDomainO6CAEnumOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0279[64] __asm__("_$s15FeedbackService15FBKSInteractionC13FeatureDomainO6CAEnumOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -356,7 +334,6 @@ unsigned char stub_z0287[64] __asm__("_$s15FeedbackService15FBKSInteractionC13Fe
 unsigned char stub_z0288[64] __asm__("_$s15FeedbackService15FBKSInteractionC13FeatureDomainO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0289[64] __asm__("_$s15FeedbackService15FBKSInteractionC13FeatureDomainO9temporaryyAESS_tcAEmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0290[64] __asm__("_$s15FeedbackService15FBKSInteractionC13FeatureDomainO9xcodeChatyA2EmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0291[64] __asm__("_$s15FeedbackService15FBKSInteractionC13FeatureDomainOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0292[64] __asm__("_$s15FeedbackService15FBKSInteractionC13FeatureDomainON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0293[64] __asm__("_$s15FeedbackService15FBKSInteractionC13FeatureDomainOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0294[64] __asm__("_$s15FeedbackService15FBKSInteractionC13FeatureDomainOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -387,7 +364,6 @@ unsigned char stub_z0318[64] __asm__("_$s15FeedbackService15FBKSInteractionC15St
 unsigned char stub_z0319[64] __asm__("_$s15FeedbackService15FBKSInteractionC15StructuredValueO6doubleyAESdcAEmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0320[64] __asm__("_$s15FeedbackService15FBKSInteractionC15StructuredValueO6stringyAESScAEmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0321[64] __asm__("_$s15FeedbackService15FBKSInteractionC15StructuredValueO7integeryAESicAEmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0322[64] __asm__("_$s15FeedbackService15FBKSInteractionC15StructuredValueOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0323[64] __asm__("_$s15FeedbackService15FBKSInteractionC15StructuredValueON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0324[64] __asm__("_$s15FeedbackService15FBKSInteractionC15StructuredValueOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0325[64] __asm__("_$s15FeedbackService15FBKSInteractionC15StructuredValueOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -452,7 +428,6 @@ unsigned char stub_z0383[64] __asm__("_$s15FeedbackService15FBKSInteractionC16An
 unsigned char stub_z0384[64] __asm__("_$s15FeedbackService15FBKSInteractionC16AnnotatedContentV8IconTypeO6folderyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0385[64] __asm__("_$s15FeedbackService15FBKSInteractionC16AnnotatedContentV8IconTypeO9rewrittenyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0386[64] __asm__("_$s15FeedbackService15FBKSInteractionC16AnnotatedContentV8IconTypeO9temporaryyAGSS_tcAGmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0387[64] __asm__("_$s15FeedbackService15FBKSInteractionC16AnnotatedContentV8IconTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0388[64] __asm__("_$s15FeedbackService15FBKSInteractionC16AnnotatedContentV8IconTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0389[64] __asm__("_$s15FeedbackService15FBKSInteractionC16AnnotatedContentV8IconTypeOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0390[64] __asm__("_$s15FeedbackService15FBKSInteractionC16AnnotatedContentV8IconTypeOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -461,7 +436,6 @@ unsigned char stub_z0392[64] __asm__("_$s15FeedbackService15FBKSInteractionC16An
 unsigned char stub_z0393[64] __asm__("_$s15FeedbackService15FBKSInteractionC16AnnotatedContentV8fileNameSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0394[64] __asm__("_$s15FeedbackService15FBKSInteractionC16AnnotatedContentV8iconTypeAE04IconG0OSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0395[64] __asm__("_$s15FeedbackService15FBKSInteractionC16AnnotatedContentV9itemCountSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0396[64] __asm__("_$s15FeedbackService15FBKSInteractionC16AnnotatedContentVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0397[64] __asm__("_$s15FeedbackService15FBKSInteractionC16AnnotatedContentVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0398[64] __asm__("_$s15FeedbackService15FBKSInteractionC16AnnotatedContentVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0399[64] __asm__("_$s15FeedbackService15FBKSInteractionC16AnnotatedContentVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -469,7 +443,6 @@ unsigned char stub_z0400[64] __asm__("_$s15FeedbackService15FBKSInteractionC16An
 unsigned char stub_z0401[64] __asm__("_$s15FeedbackService15FBKSInteractionC16InteractionErrorO10unexpectedyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0402[64] __asm__("_$s15FeedbackService15FBKSInteractionC16InteractionErrorO11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0403[64] __asm__("_$s15FeedbackService15FBKSInteractionC16InteractionErrorO12debugMessageyAESScAEmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0404[64] __asm__("_$s15FeedbackService15FBKSInteractionC16InteractionErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0405[64] __asm__("_$s15FeedbackService15FBKSInteractionC16InteractionErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0406[64] __asm__("_$s15FeedbackService15FBKSInteractionC16InteractionErrorOs0E0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0407[64] __asm__("_$s15FeedbackService15FBKSInteractionC16InteractionErrorOs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
@@ -491,7 +464,6 @@ unsigned char stub_z0422[64] __asm__("_$s15FeedbackService15FBKSInteractionC18Ev
 unsigned char stub_z0423[64] __asm__("_$s15FeedbackService15FBKSInteractionC18EvaluationResponseO7unknownyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0424[64] __asm__("_$s15FeedbackService15FBKSInteractionC18EvaluationResponseO8thumbsUpyAeA14FBKSEvaluationC04FormE0VSgcAEmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0425[64] __asm__("_$s15FeedbackService15FBKSInteractionC18EvaluationResponseO9dismissedyA2EmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0426[64] __asm__("_$s15FeedbackService15FBKSInteractionC18EvaluationResponseOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0427[64] __asm__("_$s15FeedbackService15FBKSInteractionC18EvaluationResponseON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0428[64] __asm__("_$s15FeedbackService15FBKSInteractionC18EvaluationResponseOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0429[64] __asm__("_$s15FeedbackService15FBKSInteractionC18EvaluationResponseOSeAAMc") __attribute__((aligned(16))) = {0};
@@ -544,7 +516,6 @@ unsigned char stub_z0475[64] __asm__("_$s15FeedbackService15FBKSInteractionC7Con
 unsigned char stub_z0476[64] __asm__("_$s15FeedbackService15FBKSInteractionC7ContentO6CAEnumO7unknownyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0477[64] __asm__("_$s15FeedbackService15FBKSInteractionC7ContentO6CAEnumO8rawValueSo8NSNumberCvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0478[64] __asm__("_$s15FeedbackService15FBKSInteractionC7ContentO6CAEnumO9imageTextyA2GmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0479[64] __asm__("_$s15FeedbackService15FBKSInteractionC7ContentO6CAEnumOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0480[64] __asm__("_$s15FeedbackService15FBKSInteractionC7ContentO6CAEnumON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0481[64] __asm__("_$s15FeedbackService15FBKSInteractionC7ContentO6CAEnumOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0482[64] __asm__("_$s15FeedbackService15FBKSInteractionC7ContentO6CAEnumOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -553,7 +524,6 @@ unsigned char stub_z0484[64] __asm__("_$s15FeedbackService15FBKSInteractionC7Con
 unsigned char stub_z0485[64] __asm__("_$s15FeedbackService15FBKSInteractionC7ContentO8allCasesSayAEGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0486[64] __asm__("_$s15FeedbackService15FBKSInteractionC7ContentO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0487[64] __asm__("_$s15FeedbackService15FBKSInteractionC7ContentO9imageTextyAE10Foundation4DataV_SStcAEmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0488[64] __asm__("_$s15FeedbackService15FBKSInteractionC7ContentOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0489[64] __asm__("_$s15FeedbackService15FBKSInteractionC7ContentON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0490[64] __asm__("_$s15FeedbackService15FBKSInteractionC7ContentOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0491[64] __asm__("_$s15FeedbackService15FBKSInteractionC7ContentOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -570,13 +540,11 @@ unsigned char stub_z0501[64] __asm__("_$s15FeedbackService15FBKSInteractionC8eva
 unsigned char stub_z0502[64] __asm__("_$s15FeedbackService15FBKSInteractionC9logInputsyyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0503[64] __asm__("_$s15FeedbackService15FBKSInteractionC9presentedyyYaKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0504[64] __asm__("_$s15FeedbackService15FBKSInteractionC9presentedyyys5Error_pSgcFTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0505[64] __asm__("_$s15FeedbackService15FBKSInteractionCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0506[64] __asm__("_$s15FeedbackService15FBKSInteractionCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0507[64] __asm__("_$s15FeedbackService15FBKSInteractionCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0508[64] __asm__("_$s15FeedbackService15FBKSInteractionCSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0509[64] __asm__("_$s15FeedbackService15FBKSInteractionCSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0510[64] __asm__("_$s15FeedbackService15FBKSPromptStyleO8rawValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0511[64] __asm__("_$s15FeedbackService15FBKSPromptStyleOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0512[64] __asm__("_$s15FeedbackService15FBKSPromptStyleON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0513[64] __asm__("_$s15FeedbackService15FBKSPromptStyleOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0514[64] __asm__("_$s15FeedbackService15FBKSPromptStyleOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -584,7 +552,6 @@ unsigned char stub_z0515[64] __asm__("_$s15FeedbackService15FBKSPromptStyleOSQAA
 unsigned char stub_z0516[64] __asm__("_$s15FeedbackService15FBKSPromptStyleOSYAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0517[64] __asm__("_$s15FeedbackService15FBKSPromptStyleOSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0518[64] __asm__("_$s15FeedbackService16DaemonConnectionC6sharedACvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0519[64] __asm__("_$s15FeedbackService16DaemonConnectionCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0520[64] __asm__("_$s15FeedbackService16DaemonConnectionCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0521[64] __asm__("_$s15FeedbackService16DaemonConnectionCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0522[64] __asm__("_$s15FeedbackService17FBKSCampaignErrorC16errorDescriptionSSvpMV") __attribute__((aligned(16))) = {0};
@@ -593,14 +560,12 @@ unsigned char stub_z0524[64] __asm__("_$s15FeedbackService17FBKSCampaignErrorC4c
 unsigned char stub_z0525[64] __asm__("_$s15FeedbackService17FBKSCampaignErrorC4date10Foundation4DateVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0526[64] __asm__("_$s15FeedbackService17FBKSCampaignErrorC4fromACs7Decoder_p_tKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0527[64] __asm__("_$s15FeedbackService17FBKSCampaignErrorC6domainSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0528[64] __asm__("_$s15FeedbackService17FBKSCampaignErrorCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0529[64] __asm__("_$s15FeedbackService17FBKSCampaignErrorCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0530[64] __asm__("_$s15FeedbackService17FBKSCampaignErrorCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0531[64] __asm__("_$s15FeedbackService17FBKSCampaignErrorCSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0532[64] __asm__("_$s15FeedbackService17FBKSCampaignErrorCSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0533[64] __asm__("_$s15FeedbackService17FBKSCampaignStateO11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0534[64] __asm__("_$s15FeedbackService17FBKSCampaignStateO8rawValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0535[64] __asm__("_$s15FeedbackService17FBKSCampaignStateOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0536[64] __asm__("_$s15FeedbackService17FBKSCampaignStateON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0537[64] __asm__("_$s15FeedbackService17FBKSCampaignStateOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0538[64] __asm__("_$s15FeedbackService17FBKSCampaignStateOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -613,7 +578,6 @@ unsigned char stub_z0544[64] __asm__("_$s15FeedbackService17FBKSDraftLauncherC07
 unsigned char stub_z0545[64] __asm__("_$s15FeedbackService17FBKSDraftLauncherC12feedbackFormAcA8FBKSFormC_tcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0546[64] __asm__("_$s15FeedbackService17FBKSDraftLauncherC4formAA8FBKSFormCvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0547[64] __asm__("_$s15FeedbackService17FBKSDraftLauncherC4formAA8FBKSFormCvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0548[64] __asm__("_$s15FeedbackService17FBKSDraftLauncherCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0549[64] __asm__("_$s15FeedbackService17FBKSDraftLauncherCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0550[64] __asm__("_$s15FeedbackService17FBKSDraftLauncherCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0551[64] __asm__("_$s15FeedbackService17FBKSFeedbackCountC07declineD0SivpMV") __attribute__((aligned(16))) = {0};
@@ -623,7 +587,6 @@ unsigned char stub_z0554[64] __asm__("_$s15FeedbackService17FBKSFeedbackCountC15
 unsigned char stub_z0555[64] __asm__("_$s15FeedbackService17FBKSFeedbackCountC4fromACs7Decoder_p_tKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0556[64] __asm__("_$s15FeedbackService17FBKSFeedbackCountC6asJSON10Foundation4DataVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0557[64] __asm__("_$s15FeedbackService17FBKSFeedbackCountC6errorsSayAA17FBKSCampaignErrorCGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0558[64] __asm__("_$s15FeedbackService17FBKSFeedbackCountCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0559[64] __asm__("_$s15FeedbackService17FBKSFeedbackCountCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0560[64] __asm__("_$s15FeedbackService17FBKSFeedbackCountCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0561[64] __asm__("_$s15FeedbackService17FBKSFeedbackCountCSEAAMc") __attribute__((aligned(16))) = {0};
@@ -635,30 +598,24 @@ unsigned char stub_z0566[64] __asm__("_$s15FeedbackService17FBKSURLAnnotationV10
 unsigned char stub_z0567[64] __asm__("_$s15FeedbackService17FBKSURLAnnotationV10CodingKeysO5groupyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0568[64] __asm__("_$s15FeedbackService17FBKSURLAnnotationV10CodingKeysO8iconTypeyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0569[64] __asm__("_$s15FeedbackService17FBKSURLAnnotationV10CodingKeysO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0570[64] __asm__("_$s15FeedbackService17FBKSURLAnnotationV10CodingKeysOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0571[64] __asm__("_$s15FeedbackService17FBKSURLAnnotationV10CodingKeysON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0572[64] __asm__("_$s15FeedbackService17FBKSURLAnnotationV10CodingKeysOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0573[64] __asm__("_$s15FeedbackService17FBKSURLAnnotationV10CodingKeysOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0574[64] __asm__("_$s15FeedbackService17FBKSURLAnnotationV10CodingKeysOSYAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0575[64] __asm__("_$s15FeedbackService17FBKSURLAnnotationVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0576[64] __asm__("_$s15FeedbackService17FBKSURLAnnotationVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0577[64] __asm__("_$s15FeedbackService19CFBDaemonConnectionC12remoteObject12errorHandlerAA011CentralizedA14DaemonProtocol_pSgySo7NSErrorCSgc_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0578[64] __asm__("_$s15FeedbackService19CFBDaemonConnectionC6sharedACvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0579[64] __asm__("_$s15FeedbackService19CFBDaemonConnectionCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0580[64] __asm__("_$s15FeedbackService19CFBDaemonConnectionCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0581[64] __asm__("_$s15FeedbackService19CFBDaemonConnectionCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0582[64] __asm__("_$s15FeedbackService21FBKSSharedPersistenceC16fbaInboxFormTatsSayAA13FBKSSInboxTatCGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0583[64] __asm__("_$s15FeedbackService21FBKSSharedPersistenceCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0584[64] __asm__("_$s15FeedbackService21FBKSSharedPersistenceCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0585[64] __asm__("_$s15FeedbackService21FBKSSharedPersistenceCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0586[64] __asm__("_$s15FeedbackService21FBKSSharedPersistenceCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0587[64] __asm__("_$s15FeedbackService22FBKSExtendedAttributesVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0588[64] __asm__("_$s15FeedbackService22FBKSExtendedAttributesVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0589[64] __asm__("_$s15FeedbackService22FBKSRemoteAlertRequestO10evaluationyAcA0c10EvaluationE0VcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0590[64] __asm__("_$s15FeedbackService22FBKSRemoteAlertRequestO4formyAcA8FBKSFormCcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0591[64] __asm__("_$s15FeedbackService22FBKSRemoteAlertRequestOAA11JSONCodableAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0592[64] __asm__("_$s15FeedbackService22FBKSRemoteAlertRequestOAA11JSONCodableAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0593[64] __asm__("_$s15FeedbackService22FBKSRemoteAlertRequestOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0594[64] __asm__("_$s15FeedbackService22FBKSRemoteAlertRequestON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0595[64] __asm__("_$s15FeedbackService22FBKSRemoteAlertRequestOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0596[64] __asm__("_$s15FeedbackService22FBKSRemoteAlertRequestOSeAAMc") __attribute__((aligned(16))) = {0};
@@ -697,24 +654,20 @@ unsigned char stub_z0628[64] __asm__("_$s15FeedbackService23FBKSLaunchConfigurat
 unsigned char stub_z0629[64] __asm__("_$s15FeedbackService23FBKSLaunchConfigurationC4fromACs7Decoder_p_tKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0630[64] __asm__("_$s15FeedbackService23FBKSLaunchConfigurationC6asJSON10Foundation4DataVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0631[64] __asm__("_$s15FeedbackService23FBKSLaunchConfigurationC6encode2toys7Encoder_p_tKFTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0632[64] __asm__("_$s15FeedbackService23FBKSLaunchConfigurationCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0633[64] __asm__("_$s15FeedbackService23FBKSLaunchConfigurationCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0634[64] __asm__("_$s15FeedbackService23FBKSLaunchConfigurationCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0635[64] __asm__("_$s15FeedbackService23FBKSLaunchConfigurationCSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0636[64] __asm__("_$s15FeedbackService23FBKSLaunchConfigurationCSeAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0637[64] __asm__("_$s15FeedbackService24ReportAConcernObjCBridgeCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0638[64] __asm__("_$s15FeedbackService24ReportAConcernObjCBridgeCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0639[64] __asm__("_$s15FeedbackService24ReportAConcernObjCBridgeCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0640[64] __asm__("_$s15FeedbackService25FBKSRemoteEvaluationErrorO5erroryA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0641[64] __asm__("_$s15FeedbackService25FBKSRemoteEvaluationErrorO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0642[64] __asm__("_$s15FeedbackService25FBKSRemoteEvaluationErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0643[64] __asm__("_$s15FeedbackService25FBKSRemoteEvaluationErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0644[64] __asm__("_$s15FeedbackService25FBKSRemoteEvaluationErrorOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0645[64] __asm__("_$s15FeedbackService25FBKSRemoteEvaluationErrorOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0646[64] __asm__("_$s15FeedbackService25FBKSRemoteEvaluationErrorOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0647[64] __asm__("_$s15FeedbackService25FBKSRemoteEvaluationErrorOSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0648[64] __asm__("_$s15FeedbackService25FBKSRemoteEvaluationErrorOs0E0AAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0649[64] __asm__("_$s15FeedbackService26FBKSRemoteEvaluationClientVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0650[64] __asm__("_$s15FeedbackService26FBKSRemoteEvaluationClientVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0651[64] __asm__("_$s15FeedbackService27FBKSRemoteEvaluationRequestV04showA4FormSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0652[64] __asm__("_$s15FeedbackService27FBKSRemoteEvaluationRequestV11interactionAA15FBKSInteractionCvpMV") __attribute__((aligned(16))) = {0};
@@ -722,13 +675,11 @@ unsigned char stub_z0653[64] __asm__("_$s15FeedbackService27FBKSRemoteEvaluation
 unsigned char stub_z0654[64] __asm__("_$s15FeedbackService27FBKSRemoteEvaluationRequestV6actionAA14FBKSEvaluationC6ActionOvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0655[64] __asm__("_$s15FeedbackService27FBKSRemoteEvaluationRequestVAA11JSONCodableAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0656[64] __asm__("_$s15FeedbackService27FBKSRemoteEvaluationRequestVAA11JSONCodableAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0657[64] __asm__("_$s15FeedbackService27FBKSRemoteEvaluationRequestVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0658[64] __asm__("_$s15FeedbackService27FBKSRemoteEvaluationRequestVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0659[64] __asm__("_$s15FeedbackService27FBKSRemoteEvaluationRequestVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0660[64] __asm__("_$s15FeedbackService27FBKSRemoteEvaluationRequestVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0661[64] __asm__("_$s15FeedbackService28FBKSRemoteEvaluationResponseO7failureyAcA0cD5ErrorOcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0662[64] __asm__("_$s15FeedbackService28FBKSRemoteEvaluationResponseO7successyAcA14FBKSEvaluationCcACmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0663[64] __asm__("_$s15FeedbackService28FBKSRemoteEvaluationResponseOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0664[64] __asm__("_$s15FeedbackService28FBKSRemoteEvaluationResponseON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0665[64] __asm__("_$s15FeedbackService28FBKSRemoteEvaluationResponseOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0666[64] __asm__("_$s15FeedbackService28FBKSRemoteEvaluationResponseOSeAAMc") __attribute__((aligned(16))) = {0};
@@ -738,11 +689,9 @@ unsigned char stub_z0669[64] __asm__("_$s15FeedbackService4UserV17hasExpiredSess
 unsigned char stub_z0670[64] __asm__("_$s15FeedbackService4UserV17isUnauthenticatedSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0671[64] __asm__("_$s15FeedbackService4UserV17sessionExpiration10Foundation4DateVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0672[64] __asm__("_$s15FeedbackService4UserV2idSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0673[64] __asm__("_$s15FeedbackService4UserVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0674[64] __asm__("_$s15FeedbackService4UserVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0675[64] __asm__("_$s15FeedbackService4UserVs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0676[64] __asm__("_$s15FeedbackService7FailureV7messageSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0677[64] __asm__("_$s15FeedbackService7FailureVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0678[64] __asm__("_$s15FeedbackService7FailureVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0679[64] __asm__("_$s15FeedbackService7FailureVs5ErrorAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0680[64] __asm__("_$s15FeedbackService7StringsV0aB16BundleIdentifierSSvpZMV") __attribute__((aligned(16))) = {0};
@@ -751,7 +700,6 @@ unsigned char stub_z0682[64] __asm__("_$s15FeedbackService7StringsV12Notificatio
 unsigned char stub_z0683[64] __asm__("_$s15FeedbackService7StringsV12NotificationV21cfbCategoryIdentifierSSvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0684[64] __asm__("_$s15FeedbackService7StringsV12NotificationV22snoozeActionIdentifierSSvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0685[64] __asm__("_$s15FeedbackService7StringsV12NotificationV23declineActionIdentifierSSvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0686[64] __asm__("_$s15FeedbackService7StringsV12NotificationVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0687[64] __asm__("_$s15FeedbackService7StringsV12NotificationVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0688[64] __asm__("_$s15FeedbackService7StringsV18fbaGroupIdentifierSSvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0689[64] __asm__("_$s15FeedbackService7StringsV19fbaBundleIdentifierSSvpZMV") __attribute__((aligned(16))) = {0};
@@ -760,12 +708,10 @@ unsigned char stub_z0691[64] __asm__("_$s15FeedbackService7StringsV3XPCV011Centr
 unsigned char stub_z0692[64] __asm__("_$s15FeedbackService7StringsV3XPCV011CentralizedA0V11entitlementSSvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0693[64] __asm__("_$s15FeedbackService7StringsV3XPCV011CentralizedA0V19draftingEntitlementSSvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0694[64] __asm__("_$s15FeedbackService7StringsV3XPCV011CentralizedA0V27remoteEvaluationEntitlementSSvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0695[64] __asm__("_$s15FeedbackService7StringsV3XPCV011CentralizedA0VMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0696[64] __asm__("_$s15FeedbackService7StringsV3XPCV011CentralizedA0VN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0697[64] __asm__("_$s15FeedbackService7StringsV3XPCV04machB0SSvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0698[64] __asm__("_$s15FeedbackService7StringsV3XPCV16adminEntitlementSSvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0699[64] __asm__("_$s15FeedbackService7StringsV3XPCV17clientEntitlementSSvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0700[64] __asm__("_$s15FeedbackService7StringsV3XPCVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0701[64] __asm__("_$s15FeedbackService7StringsV3XPCVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0702[64] __asm__("_$s15FeedbackService7StringsV6DaemonV11errorDomainSSvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0703[64] __asm__("_$s15FeedbackService7StringsV6DaemonV11processNameSSvpZMV") __attribute__((aligned(16))) = {0};
@@ -775,9 +721,7 @@ unsigned char stub_z0706[64] __asm__("_$s15FeedbackService7StringsV6DaemonV16log
 unsigned char stub_z0707[64] __asm__("_$s15FeedbackService7StringsV6DaemonV21XPCActivityIdentifierSSvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0708[64] __asm__("_$s15FeedbackService7StringsV6DaemonV28CheckDonationsTaskIdentifierSSvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0709[64] __asm__("_$s15FeedbackService7StringsV6DaemonV31configurationUserDefaultsDomainSSvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0710[64] __asm__("_$s15FeedbackService7StringsV6DaemonVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0711[64] __asm__("_$s15FeedbackService7StringsV6DaemonVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0712[64] __asm__("_$s15FeedbackService7StringsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0713[64] __asm__("_$s15FeedbackService7StringsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0714[64] __asm__("_$s15FeedbackService8FBKSFormC10identifierACSS_tcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0715[64] __asm__("_$s15FeedbackService8FBKSFormC10identifierSSvgTq") __attribute__((aligned(16))) = {0};
@@ -785,7 +729,6 @@ unsigned char stub_z0716[64] __asm__("_$s15FeedbackService8FBKSFormC10identifier
 unsigned char stub_z0717[64] __asm__("_$s15FeedbackService8FBKSFormC12clearAnswersyyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0718[64] __asm__("_$s15FeedbackService8FBKSFormC20AuthenticationMethodO11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0719[64] __asm__("_$s15FeedbackService8FBKSFormC20AuthenticationMethodO8rawValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0720[64] __asm__("_$s15FeedbackService8FBKSFormC20AuthenticationMethodOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0721[64] __asm__("_$s15FeedbackService8FBKSFormC20AuthenticationMethodON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0722[64] __asm__("_$s15FeedbackService8FBKSFormC20AuthenticationMethodOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0723[64] __asm__("_$s15FeedbackService8FBKSFormC20AuthenticationMethodOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -814,14 +757,12 @@ unsigned char stub_z0745[64] __asm__("_$s15FeedbackService8FBKSFormC8QuestionO4a
 unsigned char stub_z0746[64] __asm__("_$s15FeedbackService8FBKSFormC8QuestionO5titleyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0747[64] __asm__("_$s15FeedbackService8FBKSFormC8QuestionO6customyAESScAEmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0748[64] __asm__("_$s15FeedbackService8FBKSFormC8QuestionO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0749[64] __asm__("_$s15FeedbackService8FBKSFormC8QuestionOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0750[64] __asm__("_$s15FeedbackService8FBKSFormC8QuestionON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0751[64] __asm__("_$s15FeedbackService8FBKSFormC8QuestionOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0752[64] __asm__("_$s15FeedbackService8FBKSFormC8QuestionOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0753[64] __asm__("_$s15FeedbackService8FBKSFormC8QuestionOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0754[64] __asm__("_$s15FeedbackService8FBKSFormC8QuestionOSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0755[64] __asm__("_$s15FeedbackService8FBKSFormC8QuestionOs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0756[64] __asm__("_$s15FeedbackService8FBKSFormCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0757[64] __asm__("_$s15FeedbackService8FBKSFormCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0758[64] __asm__("_$s15FeedbackService8FBKSFormCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0759[64] __asm__("_$s15FeedbackService8FBKSFormCSEAAMc") __attribute__((aligned(16))) = {0};
@@ -834,14 +775,12 @@ unsigned char stub_z0765[64] __asm__("_$s15FeedbackService8FormItemV4nameSSvpMV"
 unsigned char stub_z0766[64] __asm__("_$s15FeedbackService8FormItemV8isSurveySbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0767[64] __asm__("_$s15FeedbackService8FormItemV8platformSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0768[64] __asm__("_$s15FeedbackService8FormItemV9signatureSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0769[64] __asm__("_$s15FeedbackService8FormItemVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0770[64] __asm__("_$s15FeedbackService8FormItemVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0771[64] __asm__("_$s15FeedbackService8FormItemVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0772[64] __asm__("_$s15FeedbackService8FormItemVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0773[64] __asm__("_$s15FeedbackService8FormItemVs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0774[64] __asm__("_$s15FeedbackService9FBKSAdminVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0775[64] __asm__("_$s15FeedbackService9FBKSAdminVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0776[64] __asm__("_$s15FeedbackService9FBKSErrorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0777[64] __asm__("_$s15FeedbackService9FBKSErrorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0778[64] __asm__("_$sSo18FBKSPendingConsentC7Combine16ObservableObject15FeedbackServiceMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0779[64] __asm__("_$sSo18FBKSPendingConsentCs12Identifiable15FeedbackServiceMc") __attribute__((aligned(16))) = {0};
+DARLING_STUB_SWIFT_DESCRIPTOR("$s15FeedbackService11JSONCodableMp", 0x10043, "0")
