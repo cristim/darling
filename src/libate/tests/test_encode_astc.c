@@ -174,6 +174,32 @@ static void test_solid_and_opaque(void)
 		}
 }
 
+/* Large opaque noise reaches the rare endpoint codings: no texel may lose its alpha, though the
+ * returned error would not show it for an opaque block alpha. */
+static void test_opaque_noise(void)
+{
+	enum { N = 256 };
+	static uint8_t image[N * N * 4], out[N * N * 4], blocks[N / 4 * N / 4 * 16];
+
+	noise(image, sizeof image, 9);
+	for (int i = 0; i < N * N; i++)
+		image[i * 4 + 3] = 255;
+	for (int f = 0; f < 2; f++)
+		for (int level = 0; level < 2; level++)
+			for (int srgb = 0; srgb < 2; srgb++) {
+				struct at_encoder e = make(RGBA8, STRAIGHT, formats[f], STRAIGHT);
+				compress(&e, image, N, N, blocks, (float)level, srgb ? SRGB : 0);
+				decompress(formats[f], STRAIGHT, blocks, N, N, RGBA8, out, 0);
+				size_t clear = 0;
+				for (size_t i = 3; i < sizeof out; i += 4)
+					clear += out[i] != 255;
+				if (clear)
+					printf("opaque noise: %s level %d srgb %d: %zu texels below 255\n",
+					    format_name[f], level, srgb, clear);
+				CHECK_EQ(clear, 0);
+			}
+}
+
 /* Each pair of alpha types stores the texel the alpha conversion gives. */
 static void test_alpha_types(void)
 {
@@ -400,6 +426,7 @@ int main(int argc, char **argv)
 	test_floors(argc > 1 ? argv[1] : "floors.tsv");
 	test_channels();
 	test_solid_and_opaque();
+	test_opaque_noise();
 	test_alpha_types();
 	test_geometry();
 	test_srgb();
