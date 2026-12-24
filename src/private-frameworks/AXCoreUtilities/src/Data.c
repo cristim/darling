@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 
 #include <stddef.h>
+#include <darling-stubs.h>
 #include <CoreFoundation/CoreFoundation.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
@@ -199,12 +200,10 @@ unsigned char stub_z0013[64] __asm__("_$s15AXCoreUtilities0A13SettingsStoreC5val
 unsigned char stub_z0014[64] __asm__("_$s15AXCoreUtilities0A13SettingsStoreC7observe3key8onChangeyAA13AXSettingsKey_p_yyctFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0015[64] __asm__("_$s15AXCoreUtilities0A13SettingsStoreCAA010AXSettingsD0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0016[64] __asm__("_$s15AXCoreUtilities0A13SettingsStoreCAA010AXSettingsD0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0017[64] __asm__("_$s15AXCoreUtilities0A13SettingsStoreCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0018[64] __asm__("_$s15AXCoreUtilities0A13SettingsStoreCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0019[64] __asm__("_$s15AXCoreUtilities0A13SettingsStoreCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0020[64] __asm__("_$s15AXCoreUtilities10AXExecutorC5queueACSo012OS_dispatch_D7_serialC_tcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0021[64] __asm__("_$s15AXCoreUtilities10AXExecutorCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0022[64] __asm__("_$s15AXCoreUtilities10AXExecutorCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0023[64] __asm__("_$s15AXCoreUtilities10AXExecutorCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0024[64] __asm__("_$s15AXCoreUtilities10AXExecutorCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0025[64] __asm__("_$s15AXCoreUtilities10AXExecutorCScFAAMc") __attribute__((aligned(16))) = {0};
@@ -213,19 +212,16 @@ unsigned char stub_z0027[64] __asm__("_$s15AXCoreUtilities10AXExecutorCSchAAMc")
 unsigned char stub_z0028[64] __asm__("_$s15AXCoreUtilities10AXExecutorC_3qos10attributes20autoreleaseFrequency11targetQueueACSS_8Dispatch0J3QoSVSo24OS_dispatch_queue_serialCAHE10AttributesVSo0l1_m1_N0CAHE011AutoreleaseG0OAPSgtcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0029[64] __asm__("_$s15AXCoreUtilities11AXMigrationV7migrateySDySSs11AnyHashableVGAGKcvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0030[64] __asm__("_$s15AXCoreUtilities11AXMigrationV7versionSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0031[64] __asm__("_$s15AXCoreUtilities11AXMigrationVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0032[64] __asm__("_$s15AXCoreUtilities11AXMigrationVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0033[64] __asm__("_$s15AXCoreUtilities11VORotorItemV05RotorD0SSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0034[64] __asm__("_$s15AXCoreUtilities11VORotorItemV7EnabledSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0035[64] __asm__("_$s15AXCoreUtilities11VORotorItemV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0036[64] __asm__("_$s15AXCoreUtilities11VORotorItemVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0037[64] __asm__("_$s15AXCoreUtilities11VORotorItemVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0038[64] __asm__("_$s15AXCoreUtilities11VORotorItemVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0039[64] __asm__("_$s15AXCoreUtilities11VORotorItemVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0040[64] __asm__("_$s15AXCoreUtilities11VORotorItemVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0041[64] __asm__("_$s15AXCoreUtilities11VORotorItemVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0042[64] __asm__("_$s15AXCoreUtilities12AXAsyncTimerCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0043[64] __asm__("_$s15AXCoreUtilities12AXAsyncTimerCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0044[64] __asm__("_$s15AXCoreUtilities12AXAsyncTimerCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0045[64] __asm__("_$s15AXCoreUtilities12AXAsyncTimerCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0046[64] __asm__("_$s15AXCoreUtilities12AXAsyncTimerC_7repeats_ACSd_SbyyYaYbctcfCTq") __attribute__((aligned(16))) = {0};
@@ -233,16 +229,13 @@ unsigned char stub_z0047[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO10Simpl
 unsigned char stub_z0048[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO10SimpleTaskC6ResultV10returnCodeSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0049[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO10SimpleTaskC6ResultV11standardOutSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0050[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO10SimpleTaskC6ResultV13standardErrorSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0051[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO10SimpleTaskC6ResultVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0052[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO10SimpleTaskC6ResultVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0053[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO10SimpleTaskCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0054[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO10SimpleTaskCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0055[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO10SimpleTaskCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0056[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO12RuntimeErrorV10Foundation09LocalizedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0057[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO12RuntimeErrorV16debugDescriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0058[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO12RuntimeErrorV16errorDescriptionSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0059[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO12RuntimeErrorV7messageSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0060[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO12RuntimeErrorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0061[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO12RuntimeErrorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0062[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO12RuntimeErrorVs0E0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0063[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO12RuntimeErrorVs28CustomDebugStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
@@ -251,13 +244,11 @@ unsigned char stub_z0065[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO14Tooli
 unsigned char stub_z0066[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO14ToolingMessageV0E0O5erroryAGSScAGmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0067[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO14ToolingMessageV0E0O7defaultyAGSScAGmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0068[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO14ToolingMessageV0E0O7warningyAGSScAGmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0069[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO14ToolingMessageV0E0OMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0070[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO14ToolingMessageV0E0ON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0071[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO14ToolingMessageV0E0OSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0072[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO14ToolingMessageV0E0OSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0073[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO14ToolingMessageV7commandSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0074[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO14ToolingMessageV7messageAE0E0OSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0075[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO14ToolingMessageVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0076[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO14ToolingMessageVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0077[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO14ToolingMessageVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0078[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO14ToolingMessageVSeAAMc") __attribute__((aligned(16))) = {0};
@@ -267,7 +258,6 @@ unsigned char stub_z0081[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO15OnOff
 unsigned char stub_z0082[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO15OnOffFlagChoiceO8allCasesSayAEGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0083[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO15OnOffFlagChoiceO9boolValueSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0084[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO15OnOffFlagChoiceO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0085[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO15OnOffFlagChoiceOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0086[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO15OnOffFlagChoiceON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0087[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO15OnOffFlagChoiceOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0088[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO15OnOffFlagChoiceOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -277,7 +267,6 @@ unsigned char stub_z0091[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO15OnOrO
 unsigned char stub_z0092[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO15OnOrOffArgumentO3offyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0093[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO15OnOrOffArgumentO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0094[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO15OnOrOffArgumentO9boolValueSbvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0095[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO15OnOrOffArgumentOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0096[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO15OnOrOffArgumentON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0097[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO15OnOrOffArgumentOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0098[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO15OnOrOffArgumentOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -285,12 +274,10 @@ unsigned char stub_z0099[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO15OnOrO
 unsigned char stub_z0100[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO20TransmutationProcessV11environmentSDyS2SGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0101[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO20TransmutationProcessV13executableURL10Foundation0G0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0102[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO20TransmutationProcessV4argsSaySSGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0103[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO20TransmutationProcessVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0104[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO20TransmutationProcessVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0105[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO4PathV22ArgumentParserInternal013ExpressibleByE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0106[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO4PathV3url10Foundation3URLVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0107[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO4PathV4pathSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0108[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO4PathVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0109[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO4PathVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0110[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO6SystemC15standardInIsTTYSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0111[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO6SystemC16standardOutIsTTYSbvpMV") __attribute__((aligned(16))) = {0};
@@ -299,19 +286,15 @@ unsigned char stub_z0113[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO6System
 unsigned char stub_z0114[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO6SystemC21ReadlineSessionResultO25handlerSignaledShouldExityA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0115[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO6SystemC21ReadlineSessionResultO3eofyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0116[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO6SystemC21ReadlineSessionResultO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0117[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO6SystemC21ReadlineSessionResultOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0118[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO6SystemC21ReadlineSessionResultON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0119[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO6SystemC21ReadlineSessionResultOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0120[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO6SystemC21ReadlineSessionResultOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0121[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO6SystemC23axctlRunningInteractiveSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0122[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO6SystemC37communicateWithToolingMessageProtocolSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0123[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO6SystemCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0124[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO6SystemCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0125[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO6SystemCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0126[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportO6SystemCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0127[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0128[64] __asm__("_$s15AXCoreUtilities12AXCTLSupportON") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0129[64] __asm__("_$s15AXCoreUtilities12AXMigratableMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0130[64] __asm__("_$s15AXCoreUtilities12AXMigratableP10migrationsSayAA11AXMigrationVGvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0131[64] __asm__("_$s15AXCoreUtilities12AXMigratableP7typeKeySSvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0132[64] __asm__("_$s15AXCoreUtilities12AXMigratablePSETb") __attribute__((aligned(16))) = {0};
@@ -324,7 +307,6 @@ unsigned char stub_z0138[64] __asm__("_$s15AXCoreUtilities13AXCodingErrorO14mism
 unsigned char stub_z0139[64] __asm__("_$s15AXCoreUtilities13AXCodingErrorO15badArchivedDatayA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0140[64] __asm__("_$s15AXCoreUtilities13AXCodingErrorO17invalidMigrationsyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0141[64] __asm__("_$s15AXCoreUtilities13AXCodingErrorO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0142[64] __asm__("_$s15AXCoreUtilities13AXCodingErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0143[64] __asm__("_$s15AXCoreUtilities13AXCodingErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0144[64] __asm__("_$s15AXCoreUtilities13AXCodingErrorOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0145[64] __asm__("_$s15AXCoreUtilities13AXCodingErrorOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -335,19 +317,15 @@ unsigned char stub_z0149[64] __asm__("_$s15AXCoreUtilities13AXConcreteKeyV6trait
 unsigned char stub_z0150[64] __asm__("_$s15AXCoreUtilities13AXConcreteKeyV8objcModeAA18AXSettingsObjCModeOvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0151[64] __asm__("_$s15AXCoreUtilities13AXConcreteKeyVAA010AXSettingsD0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0152[64] __asm__("_$s15AXCoreUtilities13AXConcreteKeyVAA010AXSettingsD0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0153[64] __asm__("_$s15AXCoreUtilities13AXConcreteKeyVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0154[64] __asm__("_$s15AXCoreUtilities13AXConcreteKeyVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0155[64] __asm__("_$s15AXCoreUtilities13AXReflectableMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0156[64] __asm__("_$s15AXCoreUtilities13AXSerialQueueC15unownedExecutorScevpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0157[64] __asm__("_$s15AXCoreUtilities13AXSerialQueueC5asyncyyyyYaYbcFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0158[64] __asm__("_$s15AXCoreUtilities13AXSerialQueueC6cancelyyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0159[64] __asm__("_$s15AXCoreUtilities13AXSerialQueueCACycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0160[64] __asm__("_$s15AXCoreUtilities13AXSerialQueueCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0161[64] __asm__("_$s15AXCoreUtilities13AXSerialQueueCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0162[64] __asm__("_$s15AXCoreUtilities13AXSerialQueueCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0163[64] __asm__("_$s15AXCoreUtilities13AXSerialQueueCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0164[64] __asm__("_$s15AXCoreUtilities13AXSerialQueueCScAAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0165[64] __asm__("_$s15AXCoreUtilities13AXSettingsKeyMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0166[64] __asm__("_$s15AXCoreUtilities13AXSettingsKeyP05watchD0AA012AXPreferenceD4PairVSgvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0167[64] __asm__("_$s15AXCoreUtilities13AXSettingsKeyP3keySSvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0168[64] __asm__("_$s15AXCoreUtilities13AXSettingsKeyP6domainSSvgTq") __attribute__((aligned(16))) = {0};
@@ -362,7 +340,6 @@ unsigned char stub_z0176[64] __asm__("_$s15AXCoreUtilities13AXThreadLocalC12wrap
 unsigned char stub_z0177[64] __asm__("_$s15AXCoreUtilities13AXThreadLocalC14projectedValueACyxGvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0178[64] __asm__("_$s15AXCoreUtilities13AXThreadLocalC14projectedValueACyxGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0179[64] __asm__("_$s15AXCoreUtilities13AXThreadLocalC9withValue_9operationqd__x_qd__yctlFTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0180[64] __asm__("_$s15AXCoreUtilities13AXThreadLocalCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0181[64] __asm__("_$s15AXCoreUtilities13AXThreadLocalCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0182[64] __asm__("_$s15AXCoreUtilities14VoiceSelectionV10migrationsSayAA11AXMigrationVGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0183[64] __asm__("_$s15AXCoreUtilities14VoiceSelectionV13boundLanguage10Foundation6LocaleV0F4CodeVSgvpMV") __attribute__((aligned(16))) = {0};
@@ -376,7 +353,6 @@ unsigned char stub_z0190[64] __asm__("_$s15AXCoreUtilities14VoiceSelectionV7voic
 unsigned char stub_z0191[64] __asm__("_$s15AXCoreUtilities14VoiceSelectionV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0192[64] __asm__("_$s15AXCoreUtilities14VoiceSelectionVAA12AXMigratableAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0193[64] __asm__("_$s15AXCoreUtilities14VoiceSelectionVAA12AXMigratableAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0194[64] __asm__("_$s15AXCoreUtilities14VoiceSelectionVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0195[64] __asm__("_$s15AXCoreUtilities14VoiceSelectionVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0196[64] __asm__("_$s15AXCoreUtilities14VoiceSelectionVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0197[64] __asm__("_$s15AXCoreUtilities14VoiceSelectionVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -388,7 +364,6 @@ unsigned char stub_z0202[64] __asm__("_$s15AXCoreUtilities15AXBlockObserverC6sha
 unsigned char stub_z0203[64] __asm__("_$s15AXCoreUtilities15AXBlockObserverC7observe_8onChangeyycyyc_yyctFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0204[64] __asm__("_$s15AXCoreUtilities15AXBlockObserverCACycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0205[64] __asm__("_$s15AXCoreUtilities15AXBlockObserverCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0206[64] __asm__("_$s15AXCoreUtilities15AXBlockObserverCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0207[64] __asm__("_$s15AXCoreUtilities15AXBlockObserverCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0208[64] __asm__("_$s15AXCoreUtilities15AXBlockObserverCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0209[64] __asm__("_$s15AXCoreUtilities15AXBlockObserverCScAAAMc") __attribute__((aligned(16))) = {0};
@@ -412,17 +387,14 @@ unsigned char stub_z0226[64] __asm__("_$s15AXCoreUtilities15AXSettingRecordC6tra
 unsigned char stub_z0227[64] __asm__("_$s15AXCoreUtilities15AXSettingRecordC6traitsAA15AXSettingsTraitVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0228[64] __asm__("_$s15AXCoreUtilities15AXSettingRecordC8watchKeyAA012AXPreferenceF4PairVSgvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0229[64] __asm__("_$s15AXCoreUtilities15AXSettingRecordC8watchKeyAA012AXPreferenceF4PairVSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0230[64] __asm__("_$s15AXCoreUtilities15AXSettingRecordCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0231[64] __asm__("_$s15AXCoreUtilities15AXSettingRecordCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0232[64] __asm__("_$s15AXCoreUtilities15AXSettingRecordCyxG11Observation10ObservableAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0233[64] __asm__("_$s15AXCoreUtilities15AXSettingRecordCyxGAA0C8ProtocolAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0234[64] __asm__("_$s15AXCoreUtilities15AXSettingRecordCyxGAA13AXSettingsKeyAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0235[64] __asm__("_$s15AXCoreUtilities15AXSettingRecordCyxGAA13AXSettingsKeyAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0236[64] __asm__("_$s15AXCoreUtilities15AXSettingsGroupMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0237[64] __asm__("_$s15AXCoreUtilities15AXSettingsGroupP11Observation10ObservableTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0238[64] __asm__("_$s15AXCoreUtilities15AXSettingsGroupPAA18AXSelectorRoutableTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0239[64] __asm__("_$s15AXCoreUtilities15AXSettingsGroupTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0240[64] __asm__("_$s15AXCoreUtilities15AXSettingsStoreMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0241[64] __asm__("_$s15AXCoreUtilities15AXSettingsStoreP13stopObserving5tokeny10Foundation4UUIDV_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0242[64] __asm__("_$s15AXCoreUtilities15AXSettingsStoreP16observeWithToken3key8onChange10Foundation4UUIDVSgAA0C3Key_p_yyctFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0243[64] __asm__("_$s15AXCoreUtilities15AXSettingsStoreP3set5value6forKeyys11AnyHashableVSg_AA0cH0_ptFTq") __attribute__((aligned(16))) = {0};
@@ -434,7 +406,6 @@ unsigned char stub_z0248[64] __asm__("_$s15AXCoreUtilities15AXSettingsTraitV16ex
 unsigned char stub_z0249[64] __asm__("_$s15AXCoreUtilities15AXSettingsTraitV18includeInGuestPassACvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0250[64] __asm__("_$s15AXCoreUtilities15AXSettingsTraitV36ignoredInManagedAssetsRepresentationACvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0251[64] __asm__("_$s15AXCoreUtilities15AXSettingsTraitV8rawValues5Int64VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0252[64] __asm__("_$s15AXCoreUtilities15AXSettingsTraitVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0253[64] __asm__("_$s15AXCoreUtilities15AXSettingsTraitVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0254[64] __asm__("_$s15AXCoreUtilities15AXSettingsTraitVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0255[64] __asm__("_$s15AXCoreUtilities15AXSettingsTraitVSYAAMc") __attribute__((aligned(16))) = {0};
@@ -442,9 +413,7 @@ unsigned char stub_z0256[64] __asm__("_$s15AXCoreUtilities15AXSettingsTraitVs10S
 unsigned char stub_z0257[64] __asm__("_$s15AXCoreUtilities15AXSettingsTraitVs25ExpressibleByArrayLiteralAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0258[64] __asm__("_$s15AXCoreUtilities15AXSettingsTraitVs9OptionSetAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0259[64] __asm__("_$s15AXCoreUtilities17AXFetchableStreamV6streamScSyxGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0260[64] __asm__("_$s15AXCoreUtilities17AXFetchableStreamVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0261[64] __asm__("_$s15AXCoreUtilities17AXFetchableStreamVyxGSciAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0262[64] __asm__("_$s15AXCoreUtilities17AXSettingProtocolMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0263[64] __asm__("_$s15AXCoreUtilities17AXSettingProtocolP10attributesAA20AXSettingsAttributesVvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0264[64] __asm__("_$s15AXCoreUtilities17AXSettingProtocolP10purgeCacheyyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0265[64] __asm__("_$s15AXCoreUtilities17AXSettingProtocolP12encodedValues11AnyHashableVSgvMTq") __attribute__((aligned(16))) = {0};
@@ -456,7 +425,6 @@ unsigned char stub_z0270[64] __asm__("_$s15AXCoreUtilities17AXSettingProtocolPAA
 unsigned char stub_z0271[64] __asm__("_$s15AXCoreUtilities17AXSettingProtocolTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0272[64] __asm__("_$s15AXCoreUtilities17AXShuntedExecutorCACycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0273[64] __asm__("_$s15AXCoreUtilities17AXShuntedExecutorCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0274[64] __asm__("_$s15AXCoreUtilities17AXShuntedExecutorCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0275[64] __asm__("_$s15AXCoreUtilities17AXShuntedExecutorCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0276[64] __asm__("_$s15AXCoreUtilities17AXShuntedExecutorCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0277[64] __asm__("_$s15AXCoreUtilities17AXShuntedExecutorCScFAAMc") __attribute__((aligned(16))) = {0};
@@ -476,7 +444,6 @@ unsigned char stub_z0290[64] __asm__("_$s15AXCoreUtilities18AXMigratingDecoderC8
 unsigned char stub_z0291[64] __asm__("_$s15AXCoreUtilities18AXMigratingDecoderC9container7keyedBys22KeyedDecodingContainerVyxGxm_tKs9CodingKeyRzlFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0292[64] __asm__("_$s15AXCoreUtilities18AXMigratingDecoderCACycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0293[64] __asm__("_$s15AXCoreUtilities18AXMigratingDecoderCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0294[64] __asm__("_$s15AXCoreUtilities18AXMigratingDecoderCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0295[64] __asm__("_$s15AXCoreUtilities18AXMigratingDecoderCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0296[64] __asm__("_$s15AXCoreUtilities18AXMigratingDecoderCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0297[64] __asm__("_$s15AXCoreUtilities18AXMigratingDecoderCs0D0AAMc") __attribute__((aligned(16))) = {0};
@@ -494,11 +461,9 @@ unsigned char stub_z0308[64] __asm__("_$s15AXCoreUtilities18AXMigratingEncoderC8
 unsigned char stub_z0309[64] __asm__("_$s15AXCoreUtilities18AXMigratingEncoderC9container7keyedBys22KeyedEncodingContainerVyxGxm_ts9CodingKeyRzlFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0310[64] __asm__("_$s15AXCoreUtilities18AXMigratingEncoderCACycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0311[64] __asm__("_$s15AXCoreUtilities18AXMigratingEncoderCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0312[64] __asm__("_$s15AXCoreUtilities18AXMigratingEncoderCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0313[64] __asm__("_$s15AXCoreUtilities18AXMigratingEncoderCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0314[64] __asm__("_$s15AXCoreUtilities18AXMigratingEncoderCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0315[64] __asm__("_$s15AXCoreUtilities18AXMigratingEncoderCs0D0AAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0316[64] __asm__("_$s15AXCoreUtilities18AXSelectorRoutableMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0317[64] __asm__("_$s15AXCoreUtilities18AXSelectorRoutableP9selectorsShy10ObjectiveC8SelectorVGvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0318[64] __asm__("_$s15AXCoreUtilities18AXSelectorRoutablePAA13AXReflectableTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0319[64] __asm__("_$s15AXCoreUtilities18AXSelectorRoutablePAAE9selectorsShy10ObjectiveC8SelectorVGvpMV") __attribute__((aligned(16))) = {0};
@@ -506,21 +471,16 @@ unsigned char stub_z0320[64] __asm__("_$s15AXCoreUtilities18AXSelectorRoutableTL
 unsigned char stub_z0321[64] __asm__("_$s15AXCoreUtilities18AXSettingsObjCModeO4noneyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0322[64] __asm__("_$s15AXCoreUtilities18AXSettingsObjCModeO8readOnlyyACSScACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0323[64] __asm__("_$s15AXCoreUtilities18AXSettingsObjCModeO9readWriteyACSS_SSSgtcACmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0324[64] __asm__("_$s15AXCoreUtilities18AXSettingsObjCModeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0325[64] __asm__("_$s15AXCoreUtilities18AXSettingsObjCModeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0326[64] __asm__("_$s15AXCoreUtilities19AXPreferenceContextO5storeAA15AXSettingsStore_pvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0327[64] __asm__("_$s15AXCoreUtilities19AXPreferenceContextO6$storeAA13AXThreadLocalCyAA15AXSettingsStore_pGvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0328[64] __asm__("_$s15AXCoreUtilities19AXPreferenceContextOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0329[64] __asm__("_$s15AXCoreUtilities19AXPreferenceContextON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0330[64] __asm__("_$s15AXCoreUtilities19AXPreferenceKeyPairV3keySSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0331[64] __asm__("_$s15AXCoreUtilities19AXPreferenceKeyPairV6domainSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0332[64] __asm__("_$s15AXCoreUtilities19AXPreferenceKeyPairVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0333[64] __asm__("_$s15AXCoreUtilities19AXPreferenceKeyPairVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0334[64] __asm__("_$s15AXCoreUtilities20AXCTLCommandProtocolMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0335[64] __asm__("_$s15AXCoreUtilities20AXCTLCommandProtocolP22ArgumentParserInternal20AsyncParsableCommandTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0336[64] __asm__("_$s15AXCoreUtilities20AXCTLCommandProtocolP9axctl_runyyYaKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0337[64] __asm__("_$s15AXCoreUtilities20AXCTLCommandProtocolTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0338[64] __asm__("_$s15AXCoreUtilities20AXObservableSettingsMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0339[64] __asm__("_$s15AXCoreUtilities20AXObservableSettingsP11Observation10ObservableTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0340[64] __asm__("_$s15AXCoreUtilities20AXObservableSettingsP13defaultDomainSSvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0341[64] __asm__("_$s15AXCoreUtilities20AXObservableSettingsP5storeAA15AXSettingsStore_pvgTq") __attribute__((aligned(16))) = {0};
@@ -531,7 +491,6 @@ unsigned char stub_z0345[64] __asm__("_$s15AXCoreUtilities20AXObservableSettings
 unsigned char stub_z0346[64] __asm__("_$s15AXCoreUtilities20AXObservableSettingsTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0347[64] __asm__("_$s15AXCoreUtilities20AXSettingsAttributesV6traitsAA0C5TraitVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0348[64] __asm__("_$s15AXCoreUtilities20AXSettingsAttributesV8watchKeyAA012AXPreferenceF4PairVSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0349[64] __asm__("_$s15AXCoreUtilities20AXSettingsAttributesVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0350[64] __asm__("_$s15AXCoreUtilities20AXSettingsAttributesVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0351[64] __asm__("_$s15AXCoreUtilities21AXAsyncStreamSplitterC17initialValueBlockACyxGxyYacSg_tcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0352[64] __asm__("_$s15AXCoreUtilities21AXAsyncStreamSplitterC17initialValueBlockxyYacSgvMTq") __attribute__((aligned(16))) = {0};
@@ -540,13 +499,10 @@ unsigned char stub_z0354[64] __asm__("_$s15AXCoreUtilities21AXAsyncStreamSplitte
 unsigned char stub_z0355[64] __asm__("_$s15AXCoreUtilities21AXAsyncStreamSplitterC17initialValueBlockxyYacSgvsTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0356[64] __asm__("_$s15AXCoreUtilities21AXAsyncStreamSplitterC4send5eventyx_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0357[64] __asm__("_$s15AXCoreUtilities21AXAsyncStreamSplitterC9subscribeScSyxGyFTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0358[64] __asm__("_$s15AXCoreUtilities21AXAsyncStreamSplitterCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0359[64] __asm__("_$s15AXCoreUtilities21AXAsyncStreamSplitterCMo") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0360[64] __asm__("_$s15AXCoreUtilities21AXKeyedArchiverHelperMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0361[64] __asm__("_$s15AXCoreUtilities21AXKeyedArchiverHelperP13hashableValueSDySSs11AnyHashableVGvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0362[64] __asm__("_$s15AXCoreUtilities21AXKeyedArchiverHelperP19classNameForArchiveSSvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0363[64] __asm__("_$s15AXCoreUtilities21AXKeyedArchiverHelperTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0364[64] __asm__("_$s15AXCoreUtilities21AnyHashableMigratableMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0365[64] __asm__("_$s15AXCoreUtilities21AnyHashableMigratableP7migrate4froms0cD0V10Foundation4DataV_tKFZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0366[64] __asm__("_$s15AXCoreUtilities21AnyHashableMigratableTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0367[64] __asm__("_$s15AXCoreUtilities22AXLongLivedEventLoggerC8LogLevelO3logyA2EmFWC") __attribute__((aligned(16))) = {0};
@@ -555,14 +511,12 @@ unsigned char stub_z0369[64] __asm__("_$s15AXCoreUtilities22AXLongLivedEventLogg
 unsigned char stub_z0370[64] __asm__("_$s15AXCoreUtilities22AXLongLivedEventLoggerC8LogLevelO5erroryA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0371[64] __asm__("_$s15AXCoreUtilities22AXLongLivedEventLoggerC8LogLevelO7warningyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0372[64] __asm__("_$s15AXCoreUtilities22AXLongLivedEventLoggerC8LogLevelO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0373[64] __asm__("_$s15AXCoreUtilities22AXLongLivedEventLoggerC8LogLevelOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0374[64] __asm__("_$s15AXCoreUtilities22AXLongLivedEventLoggerC8LogLevelON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0375[64] __asm__("_$s15AXCoreUtilities22AXLongLivedEventLoggerC8LogLevelOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0376[64] __asm__("_$s15AXCoreUtilities22AXLongLivedEventLoggerC8LogLevelOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0377[64] __asm__("_$s15AXCoreUtilities22AXLongLivedEventLoggerC8LogLevelOSYAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0378[64] __asm__("_$s15AXCoreUtilities22AXLongLivedEventLoggerC9directory13logFilePrefixAC10Foundation3URLV_SStKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0379[64] __asm__("_$s15AXCoreUtilities22AXLongLivedEventLoggerCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0380[64] __asm__("_$s15AXCoreUtilities22AXLongLivedEventLoggerCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0381[64] __asm__("_$s15AXCoreUtilities22AXLongLivedEventLoggerCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0382[64] __asm__("_$s15AXCoreUtilities22AXLongLivedEventLoggerCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0383[64] __asm__("_$s15AXCoreUtilities22AXMainActorSerialQueueC15unownedExecutorScevpMV") __attribute__((aligned(16))) = {0};
@@ -570,11 +524,9 @@ unsigned char stub_z0384[64] __asm__("_$s15AXCoreUtilities22AXMainActorSerialQue
 unsigned char stub_z0385[64] __asm__("_$s15AXCoreUtilities22AXMainActorSerialQueueC6cancelyyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0386[64] __asm__("_$s15AXCoreUtilities22AXMainActorSerialQueueCACycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0387[64] __asm__("_$s15AXCoreUtilities22AXMainActorSerialQueueCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0388[64] __asm__("_$s15AXCoreUtilities22AXMainActorSerialQueueCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0389[64] __asm__("_$s15AXCoreUtilities22AXMainActorSerialQueueCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0390[64] __asm__("_$s15AXCoreUtilities22AXMainActorSerialQueueCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0391[64] __asm__("_$s15AXCoreUtilities22AXMainActorSerialQueueCScAAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0392[64] __asm__("_$s15AXCoreUtilities22AXSettingsAttributeKeyMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0393[64] __asm__("_$s15AXCoreUtilities22AXSettingsAttributeKeyP12defaultValue0G0QzvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0394[64] __asm__("_$s15AXCoreUtilities22AXSettingsAttributeKeyPSHTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0395[64] __asm__("_$s15AXCoreUtilities22AXSettingsAttributeKeyTL") __attribute__((aligned(16))) = {0};
@@ -587,7 +539,6 @@ unsigned char stub_z0401[64] __asm__("_$s15AXCoreUtilities22UserVoiceConfigurati
 unsigned char stub_z0402[64] __asm__("_$s15AXCoreUtilities22UserVoiceConfigurationV9selectionAA0D9SelectionVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0403[64] __asm__("_$s15AXCoreUtilities22UserVoiceConfigurationVAA12AXMigratableAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0404[64] __asm__("_$s15AXCoreUtilities22UserVoiceConfigurationVAA12AXMigratableAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0405[64] __asm__("_$s15AXCoreUtilities22UserVoiceConfigurationVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0406[64] __asm__("_$s15AXCoreUtilities22UserVoiceConfigurationVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0407[64] __asm__("_$s15AXCoreUtilities22UserVoiceConfigurationVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0408[64] __asm__("_$s15AXCoreUtilities22UserVoiceConfigurationVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -608,10 +559,8 @@ unsigned char stub_z0422[64] __asm__("_$s15AXCoreUtilities23AXInMemorySettingsSt
 unsigned char stub_z0423[64] __asm__("_$s15AXCoreUtilities23AXInMemorySettingsStoreCAA010AXSettingsF0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0424[64] __asm__("_$s15AXCoreUtilities23AXInMemorySettingsStoreCAA010AXSettingsF0AAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0425[64] __asm__("_$s15AXCoreUtilities23AXInMemorySettingsStoreCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0426[64] __asm__("_$s15AXCoreUtilities23AXInMemorySettingsStoreCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0427[64] __asm__("_$s15AXCoreUtilities23AXInMemorySettingsStoreCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0428[64] __asm__("_$s15AXCoreUtilities23AXInMemorySettingsStoreCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0429[64] __asm__("_$s15AXCoreUtilities23AXKeyedArchiveSourcableMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0430[64] __asm__("_$s15AXCoreUtilities23AXKeyedArchiveSourcableP0D6HelperAC_AA0c8ArchiverF0Tn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0431[64] __asm__("_$s15AXCoreUtilities23AXKeyedArchiveSourcablePAA21AnyHashableMigratableTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0432[64] __asm__("_$s15AXCoreUtilities23AXKeyedArchiveSourcableTL") __attribute__((aligned(16))) = {0};
@@ -621,7 +570,6 @@ unsigned char stub_z0435[64] __asm__("_$s15AXCoreUtilities24AudioEffectConfigura
 unsigned char stub_z0436[64] __asm__("_$s15AXCoreUtilities24AudioEffectConfigurationV6effectSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0437[64] __asm__("_$s15AXCoreUtilities24AudioEffectConfigurationV7enabledSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0438[64] __asm__("_$s15AXCoreUtilities24AudioEffectConfigurationV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0439[64] __asm__("_$s15AXCoreUtilities24AudioEffectConfigurationVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0440[64] __asm__("_$s15AXCoreUtilities24AudioEffectConfigurationVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0441[64] __asm__("_$s15AXCoreUtilities24AudioEffectConfigurationVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0442[64] __asm__("_$s15AXCoreUtilities24AudioEffectConfigurationVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -659,7 +607,6 @@ unsigned char stub_z0473[64] __asm__("_$s15AXCoreUtilities25AccessibilityFeature
 unsigned char stub_z0474[64] __asm__("_$s15AXCoreUtilities25AccessibilityFeatureFlagsO7features12StaticStringVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0475[64] __asm__("_$s15AXCoreUtilities25AccessibilityFeatureFlagsO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0476[64] __asm__("_$s15AXCoreUtilities25AccessibilityFeatureFlagsO9guestPassyA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0477[64] __asm__("_$s15AXCoreUtilities25AccessibilityFeatureFlagsOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0478[64] __asm__("_$s15AXCoreUtilities25AccessibilityFeatureFlagsON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0479[64] __asm__("_$s15AXCoreUtilities25AccessibilityFeatureFlagsOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0480[64] __asm__("_$s15AXCoreUtilities25AccessibilityFeatureFlagsOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -668,10 +615,8 @@ unsigned char stub_z0482[64] __asm__("_$s15AXCoreUtilities25SWEAXTextFileHandleR
 unsigned char stub_z0483[64] __asm__("_$s15AXCoreUtilities25SWEAXTextFileHandleReaderC5EventO14didReceiveDatayA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0484[64] __asm__("_$s15AXCoreUtilities25SWEAXTextFileHandleReaderC5EventO14didReceiveTextyAESScAEmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0485[64] __asm__("_$s15AXCoreUtilities25SWEAXTextFileHandleReaderC5EventO17didEncounterErroryAEs0J0_pcAEmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0486[64] __asm__("_$s15AXCoreUtilities25SWEAXTextFileHandleReaderC5EventOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0487[64] __asm__("_$s15AXCoreUtilities25SWEAXTextFileHandleReaderC5EventON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0488[64] __asm__("_$s15AXCoreUtilities25SWEAXTextFileHandleReaderCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0489[64] __asm__("_$s15AXCoreUtilities25SWEAXTextFileHandleReaderCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0490[64] __asm__("_$s15AXCoreUtilities25SWEAXTextFileHandleReaderCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0491[64] __asm__("_$s15AXCoreUtilities25SWEAXTextFileHandleReaderCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0492[64] __asm__("_$s15AXCoreUtilities25SWEAXTextFileHandleReaderCyACSo06NSFileE0CcfCTq") __attribute__((aligned(16))) = {0};
@@ -704,11 +649,9 @@ unsigned char stub_z0518[64] __asm__("_$s15AXCoreUtilities26AXMigratingUnKeyedDe
 unsigned char stub_z0519[64] __asm__("_$s15AXCoreUtilities26AXMigratingUnKeyedDecodingC7isAtEndSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0520[64] __asm__("_$s15AXCoreUtilities26AXMigratingUnKeyedDecodingC9decodeNilSbyKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0521[64] __asm__("_$s15AXCoreUtilities26AXMigratingUnKeyedDecodingCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0522[64] __asm__("_$s15AXCoreUtilities26AXMigratingUnKeyedDecodingCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0523[64] __asm__("_$s15AXCoreUtilities26AXMigratingUnKeyedDecodingCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0524[64] __asm__("_$s15AXCoreUtilities26AXMigratingUnKeyedDecodingCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0525[64] __asm__("_$s15AXCoreUtilities26AXMigratingUnKeyedDecodingCs07UnkeyedF9ContainerAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0526[64] __asm__("_$s15AXCoreUtilities26_AccessibilitySafeCategoryMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0527[64] __asm__("_$s15AXCoreUtilities26_AccessibilitySafeCategoryP24accessibilityValidations7managerySo19AXValidationManagerC_tFZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0528[64] __asm__("_$s15AXCoreUtilities26_AccessibilitySafeCategoryTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0529[64] __asm__("_$s15AXCoreUtilities35SWEAXStructuredDataFileHandleReaderC17messagePayloadEnd10Foundation0D0VvpZMV") __attribute__((aligned(16))) = {0};
@@ -717,14 +660,11 @@ unsigned char stub_z0531[64] __asm__("_$s15AXCoreUtilities35SWEAXStructuredDataF
 unsigned char stub_z0532[64] __asm__("_$s15AXCoreUtilities35SWEAXStructuredDataFileHandleReaderC5EventO015didReceiveEndOfE0yAEy_xGAGmSeRzSERzs8SendableRzlFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0533[64] __asm__("_$s15AXCoreUtilities35SWEAXStructuredDataFileHandleReaderC5EventO15didReceiveModelyAEy_xGxcAGmSeRzSERzs8SendableRzlFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0534[64] __asm__("_$s15AXCoreUtilities35SWEAXStructuredDataFileHandleReaderC5EventO17didEncounterErroryAEy_xGs0K0_pcAGmSeRzSERzs8SendableRzlFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0535[64] __asm__("_$s15AXCoreUtilities35SWEAXStructuredDataFileHandleReaderC5EventOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0536[64] __asm__("_$s15AXCoreUtilities35SWEAXStructuredDataFileHandleReaderCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0537[64] __asm__("_$s15AXCoreUtilities35SWEAXStructuredDataFileHandleReaderCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0538[64] __asm__("_$s15AXCoreUtilities35SWEAXStructuredDataFileHandleReaderCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0539[64] __asm__("_$s15AXCoreUtilities35SWEAXStructuredDataFileHandleReaderCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0540[64] __asm__("_$s15AXCoreUtilities35SWEAXStructuredDataFileHandleReaderCyACSo06NSFileF0CcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0541[64] __asm__("_$s15AXCoreUtilities35SWEAXStructuredDataFileHandleWriterCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0542[64] __asm__("_$s15AXCoreUtilities35SWEAXStructuredDataFileHandleWriterCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0543[64] __asm__("_$s15AXCoreUtilities35SWEAXStructuredDataFileHandleWriterCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0544[64] __asm__("_$s15AXCoreUtilities35SWEAXStructuredDataFileHandleWriterCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0545[64] __asm__("_$s15AXCoreUtilities35SWEAXStructuredDataFileHandleWriterCyACSo06NSFileF0CcfCTq") __attribute__((aligned(16))) = {0};
@@ -732,15 +672,11 @@ unsigned char stub_z0546[64] __asm__("_$s15AXCoreUtilities36AXCachedLocaleCharac
 unsigned char stub_z0547[64] __asm__("_$s15AXCoreUtilities36AXCachedLocaleCharacterSupportMatrixC8supports6stringSbSS_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0548[64] __asm__("_$s15AXCoreUtilities36AXCachedLocaleCharacterSupportMatrixC8supports9characterSbs7UnicodeO6ScalarV_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0549[64] __asm__("_$s15AXCoreUtilities36AXCachedLocaleCharacterSupportMatrixCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0550[64] __asm__("_$s15AXCoreUtilities36AXCachedLocaleCharacterSupportMatrixCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0551[64] __asm__("_$s15AXCoreUtilities36AXCachedLocaleCharacterSupportMatrixCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0552[64] __asm__("_$s15AXCoreUtilities36AXCachedLocaleCharacterSupportMatrixCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0553[64] __asm__("_$s15AXCoreUtilities41AXCTLCommandSupportingInteractiveProtocolMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0554[64] __asm__("_$s15AXCoreUtilities41AXCTLCommandSupportingInteractiveProtocolPAA0cF0Tb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0555[64] __asm__("_$s15AXCoreUtilities41AXCTLCommandSupportingInteractiveProtocolTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0556[64] __asm__("_$s15AXCoreUtilities5AXLogOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0557[64] __asm__("_$s15AXCoreUtilities5AXLogON") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0558[64] __asm__("_$s15AXCoreUtilities7AXActorMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0559[64] __asm__("_$s15AXCoreUtilities7AXActorP8executorAA10AXExecutorCvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0560[64] __asm__("_$s15AXCoreUtilities7AXActorPAAE15unownedExecutorScevpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0561[64] __asm__("_$s15AXCoreUtilities7AXActorPScATb") __attribute__((aligned(16))) = {0};
@@ -748,7 +684,6 @@ unsigned char stub_z0562[64] __asm__("_$s15AXCoreUtilities7AXActorTL") __attribu
 unsigned char stub_z0563[64] __asm__("_$s15AXCoreUtilities8SWEAXErrO14eofEncounteredyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0564[64] __asm__("_$s15AXCoreUtilities8SWEAXErrO26stringToDataEncodingFailedyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0565[64] __asm__("_$s15AXCoreUtilities8SWEAXErrO28structuredDataDecodingFailedyAC10Foundation0E0V_SSSgs5Error_pSgtcACmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0566[64] __asm__("_$s15AXCoreUtilities8SWEAXErrOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0567[64] __asm__("_$s15AXCoreUtilities8SWEAXErrON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0568[64] __asm__("_$s15AXCoreUtilities8SWEAXErrOs5ErrorAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0569[64] __asm__("_$s5Value15AXCoreUtilities17AXSettingProtocolPTl") __attribute__((aligned(16))) = {0};
@@ -841,3 +776,19 @@ unsigned char stub_z0655[64] __asm__("_$sSo46AXSVoiceOverBrailleUIBrailleNotesSo
 unsigned char stub_z0656[64] __asm__("_$sSo46AXSVoiceOverBrailleUIBrailleNotesSortDirectionVSe15AXCoreUtilitiesMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0657[64] __asm__("_$sSo9AXCDomainV15AXCoreUtilitiesE9suiteNameSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0658[64] __asm__("_$ss7UnicodeO6ScalarV15AXCoreUtilitiesE9axScriptsShy10Foundation6LocaleV6ScriptVGvpMV") __attribute__((aligned(16))) = {0};
+DARLING_STUB_SWIFT_DESCRIPTOR("$s15AXCoreUtilities12AXMigratableMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s15AXCoreUtilities13AXReflectableMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s15AXCoreUtilities13AXSettingsKeyMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s15AXCoreUtilities15AXSettingsGroupMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s15AXCoreUtilities15AXSettingsStoreMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s15AXCoreUtilities17AXSettingProtocolMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s15AXCoreUtilities18AXSelectorRoutableMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s15AXCoreUtilities20AXCTLCommandProtocolMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s15AXCoreUtilities20AXObservableSettingsMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s15AXCoreUtilities21AXKeyedArchiverHelperMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s15AXCoreUtilities21AnyHashableMigratableMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s15AXCoreUtilities22AXSettingsAttributeKeyMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s15AXCoreUtilities23AXKeyedArchiveSourcableMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s15AXCoreUtilities26_AccessibilitySafeCategoryMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s15AXCoreUtilities41AXCTLCommandSupportingInteractiveProtocolMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s15AXCoreUtilities7AXActorMp", 0x43, "0")
