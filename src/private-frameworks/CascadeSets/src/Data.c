@@ -56,18 +56,14 @@ const unsigned char stub_v0000[] __asm__("_CascadeSetsVersionString") = "";
 // Swift data other than async function pointers: 64 zero bytes, so a reader of a small metadata header stays
 // inside the object. A real use of a Swift type still fails.
 unsigned char stub_z0000[64] __asm__("_$s11CascadeSets14ScheduledTasksC14setBookkeepingACSo05CCSetF0_p_tcfCTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0001[64] __asm__("_$s11CascadeSets14ScheduledTasksCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0002[64] __asm__("_$s11CascadeSets14ScheduledTasksCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0003[64] __asm__("_$s11CascadeSets14ScheduledTasksCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0004[64] __asm__("_$s11CascadeSets17MaintenanceServerC5queue14setBookkeepingACSo012OS_dispatch_E0C_So05CCSetG0_ptcfCTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0005[64] __asm__("_$s11CascadeSets17MaintenanceServerCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0006[64] __asm__("_$s11CascadeSets17MaintenanceServerCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0007[64] __asm__("_$s11CascadeSets17MaintenanceServerCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0008[64] __asm__("_$s11CascadeSets18ScheduledTaskStateC10identifier14setBookkeepingACSS_So05CCSetH0_ptcfCTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0009[64] __asm__("_$s11CascadeSets18ScheduledTaskStateCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0010[64] __asm__("_$s11CascadeSets18ScheduledTaskStateCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0011[64] __asm__("_$s11CascadeSets18ScheduledTaskStateCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0012[64] __asm__("_$s11CascadeSets7LoggingO0A02os6LoggerVvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0013[64] __asm__("_$s11CascadeSets7LoggingO9subsystemSSvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0014[64] __asm__("_$s11CascadeSets7LoggingOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0015[64] __asm__("_$s11CascadeSets7LoggingON") __attribute__((aligned(16))) = {0};
