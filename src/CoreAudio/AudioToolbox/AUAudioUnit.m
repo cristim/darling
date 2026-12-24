@@ -27,13 +27,32 @@
 #import <dispatch/dispatch.h>
 #import <objc/runtime.h>
 #import <stdatomic.h>
+#import <stddef.h>
 
-// The state of a unit.
+#define EVENT_SLOTS 256
+#define OBSERVER_SLOTS 32
+
+enum { EventFree, EventWriting, EventReady, EventTaken };
+
+typedef struct {
+	atomic_int state;
+	uint64_t order;
+	AURenderEvent event;
+} AUEventSlot;
+
+// Everything a render block needs, so that it keeps no reference to the unit.
 @interface AUAudioUnitState : NSObject {
 @public
 	atomic_bool allocated;
 	AUAudioFrameCount renderFrames;
 	NSInteger outputBusCount;
+	AUEventSlot events[EVENT_SLOTS];
+	atomic_uint_fast64_t eventOrder;
+	_Atomic(void *) observers[OBSERVER_SLOTS];
+	NSInteger observerTokens[OBSERVER_SLOTS];
+	NSInteger lastToken;
+	// A render may still be calling a removed observer; released with the render resources.
+	NSMutableArray *removedObservers;
 
 	AudioComponentDescription description;
 	AudioComponent component;
@@ -54,6 +73,9 @@
 @implementation AUAudioUnitState
 
 - (void) dealloc {
+	for (int i = 0; i < OBSERVER_SLOTS; i++)
+		[(id) atomic_load(&observers[i]) release];
+	[removedObservers release];
 	[inputBusses release];
 	[outputBusses release];
 	[parameterTree release];
@@ -67,6 +89,80 @@
 @end
 
 #define UNIT ((AUAudioUnitState *) _impl)
+
+static void AUScheduleEvent(AUAudioUnitState *state, AUEventSampleTime time, AUAudioFrameCount ramp, AUParameterAddress address, AUValue value) {
+	for (int i = 0; i < EVENT_SLOTS; i++) {
+		AUEventSlot *slot = &state->events[i];
+		int expected = EventFree;
+
+		if (!atomic_compare_exchange_strong(&slot->state, &expected, EventWriting))
+			continue;
+		slot->order = atomic_fetch_add(&state->eventOrder, 1);
+		slot->event.parameter = (AUParameterEvent) {
+			.eventSampleTime = time,
+			.eventType = ramp ? AURenderEventParameterRamp : AURenderEventParameter,
+			.rampDurationSampleFrames = ramp,
+			.parameterAddress = address,
+			.value = value,
+		};
+		atomic_store(&slot->state, EventReady);
+		return;
+	}
+	// GUESS: an event that does not fit the queue is dropped; the render thread may be the caller.
+}
+
+static AUEventSlot *AUSlotOfEvent(AURenderEvent *event) {
+	return (AUEventSlot *) ((char *) event - offsetof(AUEventSlot, event));
+}
+
+// Links the events due before the end of this render cycle, ordered by time, then by scheduling order.
+static const AURenderEvent *AUTakeEvents(AUAudioUnitState *state, AUEventSampleTime start, AUAudioFrameCount frames) {
+	AURenderEvent *head = NULL;
+
+	for (int i = 0; i < EVENT_SLOTS; i++) {
+		AUEventSlot *slot = &state->events[i];
+		int expected = EventReady;
+
+		if (!atomic_compare_exchange_strong(&slot->state, &expected, EventTaken))
+			continue;
+
+		AUEventSampleTime time = slot->event.head.eventSampleTime;
+
+		// The 2^32 values from AUEventSampleTimeImmediate on are offsets into this cycle.
+		if (time < 0 && time >= AUEventSampleTimeImmediate)
+			slot->event.head.eventSampleTime = time = start + (time - AUEventSampleTimeImmediate);
+		if (time >= start + (AUEventSampleTime) frames) {
+			atomic_store(&slot->state, EventReady);
+			continue;
+		}
+
+		AURenderEvent **link = &head;
+
+		while (*link && ((*link)->head.eventSampleTime < time
+				|| ((*link)->head.eventSampleTime == time && AUSlotOfEvent(*link)->order < slot->order)))
+			link = &(*link)->head.next;
+		slot->event.head.next = *link;
+		*link = &slot->event;
+	}
+	return head;
+}
+
+static void AUReleaseEvents(AUAudioUnitState *state, int from) {
+	for (int i = 0; i < EVENT_SLOTS; i++) {
+		int expected = from;
+
+		atomic_compare_exchange_strong(&state->events[i].state, &expected, EventFree);
+	}
+}
+
+static void AUNotifyObservers(AUAudioUnitState *state, AudioUnitRenderActionFlags flags, const AudioTimeStamp *timestamp, AUAudioFrameCount frames, NSInteger bus) {
+	for (int i = 0; i < OBSERVER_SLOTS; i++) {
+		AURenderObserver observer = (AURenderObserver) atomic_load(&state->observers[i]);
+
+		if (observer)
+			observer(flags, timestamp, frames, bus);
+	}
+}
 
 // Version 3 components by AudioComponent; guarded by @synchronized of the dictionary.
 static NSMutableDictionary *AURegisteredClasses(void) {
@@ -126,6 +222,7 @@ static AudioComponentPlugInInterface *AUNoPlugIn(const AudioComponentDescription
 		UNIT->component = component;
 		UNIT->maximumFrames = 1156; // GUESS: the default of the version 2 units here
 		UNIT->renderQuality = 127; // GUESS: kRenderQuality_Max
+		UNIT->removedObservers = [[NSMutableArray alloc] init];
 		AUAudioUnitSetError(outError, noErr);
 	}
 	return self;
@@ -208,6 +305,8 @@ static AudioComponentPlugInInterface *AUNoPlugIn(const AudioComponentDescription
 
 - (void) deallocateRenderResources {
 	atomic_store(&UNIT->allocated, false);
+	AUReleaseEvents(UNIT, EventReady);
+	[UNIT->removedObservers removeAllObjects];
 }
 
 - (BOOL) renderResourcesAllocated {
@@ -215,6 +314,7 @@ static AudioComponentPlugInInterface *AUNoPlugIn(const AudioComponentDescription
 }
 
 - (void) reset {
+	AUReleaseEvents(UNIT, EventReady);
 }
 
 - (AUAudioUnitBusArray *) inputBusses {
@@ -242,6 +342,44 @@ static AudioComponentPlugInInterface *AUNoPlugIn(const AudioComponentDescription
 	return nil;
 }
 
+- (AURenderBlock) renderBlock {
+	AUAudioUnitState *state = UNIT;
+	AUInternalRenderBlock render = [self internalRenderBlock];
+	AURenderBlock block = ^OSStatus(AudioUnitRenderActionFlags *actionFlags, const AudioTimeStamp *timestamp, AUAudioFrameCount frames, NSInteger bus, AudioBufferList *data, AURenderPullInputBlock pullInput) {
+		AudioUnitRenderActionFlags flags = actionFlags ? *actionFlags : 0;
+
+		if (!render || !atomic_load(&state->allocated))
+			return kAudioUnitErr_Uninitialized;
+		if (frames > state->renderFrames)
+			return kAudioUnitErr_TooManyFramesToProcess;
+		if (bus < 0 || (state->outputBusCount && bus >= state->outputBusCount))
+			return kAudioUnitErr_InvalidElement;
+
+		const AURenderEvent *events = AUTakeEvents(state, (AUEventSampleTime) timestamp->mSampleTime, frames);
+
+		AUNotifyObservers(state, flags | kAudioUnitRenderAction_PreRender, timestamp, frames, bus);
+		OSStatus status = render(&flags, timestamp, frames, bus, data, events, pullInput);
+		AUReleaseEvents(state, EventTaken);
+		if (status != noErr)
+			flags |= kAudioUnitRenderAction_PostRenderError;
+		AUNotifyObservers(state, flags | kAudioUnitRenderAction_PostRender, timestamp, frames, bus);
+		if (actionFlags)
+			*actionFlags = flags;
+		return status;
+	};
+
+	return [[block copy] autorelease];
+}
+
+- (AUScheduleParameterBlock) scheduleParameterBlock {
+	AUAudioUnitState *state = UNIT;
+	AUScheduleParameterBlock block = ^(AUEventSampleTime time, AUAudioFrameCount ramp, AUParameterAddress address, AUValue value) {
+		AUScheduleEvent(state, time, ramp, address, value);
+	};
+
+	return [[block copy] autorelease];
+}
+
 - (AUAudioFrameCount) maximumFramesToRender {
 	return UNIT->maximumFrames;
 }
@@ -249,6 +387,35 @@ static AudioComponentPlugInInterface *AUNoPlugIn(const AudioComponentDescription
 - (void) setMaximumFramesToRender: (AUAudioFrameCount) frames {
 	if (!atomic_load(&UNIT->allocated))
 		UNIT->maximumFrames = frames;
+}
+
+// Returns 0, which names no observer, when all places are taken.
+- (NSInteger) tokenByAddingRenderObserver: (AURenderObserver) observer {
+	@synchronized (_impl) {
+		for (int i = 0; i < OBSERVER_SLOTS; i++) {
+			if (!UNIT->observerTokens[i]) {
+				UNIT->observerTokens[i] = ++UNIT->lastToken;
+				atomic_store(&UNIT->observers[i], (void *) [observer copy]);
+				return UNIT->observerTokens[i];
+			}
+		}
+	}
+	NSLog(@"AUAudioUnit: more than %d render observers", OBSERVER_SLOTS);
+	return 0;
+}
+
+- (void) removeRenderObserver: (NSInteger) token {
+	@synchronized (_impl) {
+		for (int i = 0; token && i < OBSERVER_SLOTS; i++) {
+			if (UNIT->observerTokens[i] == token) {
+				id observer = (id) atomic_exchange(&UNIT->observers[i], NULL);
+
+				[UNIT->removedObservers addObject: observer];
+				[observer release];
+				UNIT->observerTokens[i] = 0;
+			}
+		}
+	}
 }
 
 - (AUParameterTree *) parameterTree {
@@ -279,6 +446,53 @@ static AudioComponentPlugInInterface *AUNoPlugIn(const AudioComponentDescription
 
 - (NSInteger) virtualMIDICableCount {
 	return 0;
+}
+
+- (NSDictionary *) fullState {
+	AudioComponentDescription description = UNIT->description;
+	NSMutableData *data = [NSMutableData data];
+
+	for (AUParameter *parameter in [[self parameterTree] allParameters]) {
+		uint64_t address = [parameter address];
+		AUValue value = [parameter value];
+
+		[data appendBytes: &address length: sizeof(address)];
+		[data appendBytes: &value length: sizeof(value)];
+	}
+	// GUESS: "data" holds address and value pairs; its real layout is private.
+	return [NSDictionary dictionaryWithObjectsAndKeys:
+		[NSNumber numberWithUnsignedInt: description.componentType], @"type",
+		[NSNumber numberWithUnsignedInt: description.componentSubType], @"subtype",
+		[NSNumber numberWithUnsignedInt: description.componentManufacturer], @"manufacturer",
+		[NSNumber numberWithUnsignedInt: [self componentVersion]], @"version",
+		[[self currentPreset] name] ?: @"", @"name",
+		data, @"data", nil];
+}
+
+- (void) setFullState: (NSDictionary *) fullState {
+	NSData *data = [fullState objectForKey: @"data"];
+	const size_t entry = sizeof(uint64_t) + sizeof(AUValue);
+
+	if (![data isKindOfClass: [NSData class]])
+		return;
+	[self willChangeValueForKey: @"allParameterValues"];
+	for (size_t offset = 0; offset + entry <= [data length]; offset += entry) {
+		uint64_t address;
+		AUValue value;
+
+		[data getBytes: &address range: NSMakeRange(offset, sizeof(address))];
+		[data getBytes: &value range: NSMakeRange(offset + sizeof(address), sizeof(value))];
+		[[[self parameterTree] parameterWithAddress: address] setValue: value];
+	}
+	[self didChangeValueForKey: @"allParameterValues"];
+}
+
+- (NSDictionary *) fullStateForDocument {
+	return [self fullState];
+}
+
+- (void) setFullStateForDocument: (NSDictionary *) fullState {
+	[self setFullState: fullState];
 }
 
 - (NSArray *) factoryPresets {
