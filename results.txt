@@ -1,0 +1,12 @@
+15.8.3
+plain launch: willFinishLaunching [current event nil] | shouldOpenUntitledFile [current event aevt/oapp] | openUntitledFile [current event aevt/oapp] | didFinishLaunching default=1 [current event aevt/oapp]
+plain launch through a link: willFinishLaunching [current event nil] | shouldOpenUntitledFile [current event aevt/oapp] | openUntitledFile [current event aevt/oapp] | didFinishLaunching default=1 [current event aevt/oapp]
+plain launch: willFinishLaunching [current event nil] | shouldOpenUntitledFile [current event aevt/oapp] | openUntitledFile [current event aevt/oapp] | didFinishLaunching default=1 [current event aevt/oapp]
+plain launch through a link: willFinishLaunching [current event nil] | shouldOpenUntitledFile [current event aevt/oapp] | openUntitledFile [current event aevt/oapp] | didFinishLaunching default=1 [current event aevt/oapp]
+openURLs: LSRegisterURL=0
+openURLs: willFinishLaunching [current event nil] | openURLs 1 [current event aevt/odoc] | file one.dlgdocc | didFinishLaunching default=0 [current event nil]
+plain launch: willFinishLaunching [current event nil] | shouldOpenUntitledFile [current event aevt/oapp] | openUntitledFile [current event aevt/oapp] | didFinishLaunching default=1 [current event aevt/oapp]
+plain launch through a link: willFinishLaunching [current event nil] | shouldOpenUntitledFile [current event aevt/oapp] | openUntitledFile [current event aevt/oapp] | didFinishLaunching default=1 [current event aevt/oapp]
+openURLs direct launch with argv document:
+PASSED
+exit 0
