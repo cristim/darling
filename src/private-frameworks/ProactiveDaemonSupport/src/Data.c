@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 
 #include <stddef.h>
+#include <darling-stubs.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
 void *stub_p0000 __asm__("_$s22ProactiveDaemonSupport25ServiceConnectionProtocolP4callyqd__y0D0_9InterfaceQZ_yqd__Sg_s5Error_pSgtctXEYaKlFTjTu") = NULL;
@@ -23,9 +24,7 @@ unsigned char stub_z0007[64] __asm__("_$s19ConnectionErrorType22ProactiveDaemonS
 unsigned char stub_z0008[64] __asm__("_$s19InitializationError22ProactiveDaemonSupport27ReferenceCountedCacheMemberPTl") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0009[64] __asm__("_$s22ProactiveDaemonSupport05ErrorC0O015userInfoEncodedD3KeySSvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0010[64] __asm__("_$s22ProactiveDaemonSupport05ErrorC0O15userInfoTypeKeySSvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0011[64] __asm__("_$s22ProactiveDaemonSupport05ErrorC0OMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0012[64] __asm__("_$s22ProactiveDaemonSupport05ErrorC0ON") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0013[64] __asm__("_$s22ProactiveDaemonSupport0B0Mp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0014[64] __asm__("_$s22ProactiveDaemonSupport0B0P21enableSIGTERMHandlingSbvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0015[64] __asm__("_$s22ProactiveDaemonSupport0B0P21iOSSandboxProfileNameSSvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0016[64] __asm__("_$s22ProactiveDaemonSupport0B0P21mainThreadParkingModeAA04MainefG0OvgZTq") __attribute__((aligned(16))) = {0};
@@ -47,7 +46,6 @@ unsigned char stub_z0031[64] __asm__("_$s22ProactiveDaemonSupport10AuditTokenV23
 unsigned char stub_z0032[64] __asm__("_$s22ProactiveDaemonSupport10AuditTokenV24effectiveGroupIdentifiers6UInt32VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0033[64] __asm__("_$s22ProactiveDaemonSupport10AuditTokenV24processIdentifierVersions5Int32VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0034[64] __asm__("_$s22ProactiveDaemonSupport10AuditTokenV8rawValueSo13audit_token_tavpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0035[64] __asm__("_$s22ProactiveDaemonSupport10AuditTokenVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0036[64] __asm__("_$s22ProactiveDaemonSupport10AuditTokenVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0037[64] __asm__("_$s22ProactiveDaemonSupport10AuditTokenVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0038[64] __asm__("_$s22ProactiveDaemonSupport10AuditTokenVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -65,13 +63,11 @@ unsigned char stub_z0049[64] __asm__("_$s22ProactiveDaemonSupport10ExitReasonO31
 unsigned char stub_z0050[64] __asm__("_$s22ProactiveDaemonSupport10ExitReasonO31confstrUnsuffixedUserDirFailureyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0051[64] __asm__("_$s22ProactiveDaemonSupport10ExitReasonO7successyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0052[64] __asm__("_$s22ProactiveDaemonSupport10ExitReasonO8rawValues5Int32VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0053[64] __asm__("_$s22ProactiveDaemonSupport10ExitReasonOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0054[64] __asm__("_$s22ProactiveDaemonSupport10ExitReasonON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0055[64] __asm__("_$s22ProactiveDaemonSupport10ExitReasonOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0056[64] __asm__("_$s22ProactiveDaemonSupport10ExitReasonOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0057[64] __asm__("_$s22ProactiveDaemonSupport10ExitReasonOSYAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0058[64] __asm__("_$s22ProactiveDaemonSupport10ExitReasonOs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0059[64] __asm__("_$s22ProactiveDaemonSupport10XPCServiceMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0060[64] __asm__("_$s22ProactiveDaemonSupport10XPCServiceP11serviceNameSSvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0061[64] __asm__("_$s22ProactiveDaemonSupport10XPCServiceP15entitlementNameSSvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0062[64] __asm__("_$s22ProactiveDaemonSupport10XPCServiceP15selectorClassess13KeyValuePairsVy10ObjectiveC8SelectorV_SitShys11AnyHashableVGGvgZTq") __attribute__((aligned(16))) = {0};
@@ -80,24 +76,18 @@ unsigned char stub_z0064[64] __asm__("_$s22ProactiveDaemonSupport10XPCServiceP9c
 unsigned char stub_z0065[64] __asm__("_$s22ProactiveDaemonSupport10XPCServiceP9interfaceSo8ProtocolCvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0066[64] __asm__("_$s22ProactiveDaemonSupport10XPCServicePAAE15entitlementNameSSvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0067[64] __asm__("_$s22ProactiveDaemonSupport10XPCServiceTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0068[64] __asm__("_$s22ProactiveDaemonSupport12SendableLazyV5StateOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0069[64] __asm__("_$s22ProactiveDaemonSupport12SendableLazyV5state2os21OSAllocatedUnfairLockVyAC5StateOyx_GGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0070[64] __asm__("_$s22ProactiveDaemonSupport12SendableLazyVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0071[64] __asm__("_$s22ProactiveDaemonSupport13WeakReferenceV5innerxSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0072[64] __asm__("_$s22ProactiveDaemonSupport13WeakReferenceV6_inneryXlSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0073[64] __asm__("_$s22ProactiveDaemonSupport13WeakReferenceVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0074[64] __asm__("_$s22ProactiveDaemonSupport14CopyOnWriteBoxV01_G0C5innerxvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0075[64] __asm__("_$s22ProactiveDaemonSupport14CopyOnWriteBoxV01_G0CMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0076[64] __asm__("_$s22ProactiveDaemonSupport14CopyOnWriteBoxV01_G0CMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0077[64] __asm__("_$s22ProactiveDaemonSupport14CopyOnWriteBoxV01_G0CyAEyx_GxcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0078[64] __asm__("_$s22ProactiveDaemonSupport14CopyOnWriteBoxV12wrappedValuexvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0079[64] __asm__("_$s22ProactiveDaemonSupport14CopyOnWriteBoxV6_innerAC01_G0Cyx_GvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0080[64] __asm__("_$s22ProactiveDaemonSupport14CopyOnWriteBoxVAASHRzlE9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0081[64] __asm__("_$s22ProactiveDaemonSupport14CopyOnWriteBoxVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0082[64] __asm__("_$s22ProactiveDaemonSupport14CopyOnWriteBoxVyxGSHAASHRzlMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0083[64] __asm__("_$s22ProactiveDaemonSupport14CopyOnWriteBoxVyxGSQAASQRzlMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0084[64] __asm__("_$s22ProactiveDaemonSupport14NullParametersV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0085[64] __asm__("_$s22ProactiveDaemonSupport14NullParametersVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0086[64] __asm__("_$s22ProactiveDaemonSupport14NullParametersVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0087[64] __asm__("_$s22ProactiveDaemonSupport14NullParametersVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0088[64] __asm__("_$s22ProactiveDaemonSupport14NullParametersVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -106,7 +96,6 @@ unsigned char stub_z0090[64] __asm__("_$s22ProactiveDaemonSupport15ConnectionSta
 unsigned char stub_z0091[64] __asm__("_$s22ProactiveDaemonSupport15ConnectionStateO12unconfiguredyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0092[64] __asm__("_$s22ProactiveDaemonSupport15ConnectionStateO19unownedUnconfiguredyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0093[64] __asm__("_$s22ProactiveDaemonSupport15ConnectionStateO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0094[64] __asm__("_$s22ProactiveDaemonSupport15ConnectionStateOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0095[64] __asm__("_$s22ProactiveDaemonSupport15ConnectionStateON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0096[64] __asm__("_$s22ProactiveDaemonSupport15ConnectionStateOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0097[64] __asm__("_$s22ProactiveDaemonSupport15ConnectionStateOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -114,12 +103,10 @@ unsigned char stub_z0098[64] __asm__("_$s22ProactiveDaemonSupport15XPCServiceErr
 unsigned char stub_z0099[64] __asm__("_$s22ProactiveDaemonSupport15XPCServiceErrorO15failedToConnectyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0100[64] __asm__("_$s22ProactiveDaemonSupport15XPCServiceErrorO17invalidConnectionyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0101[64] __asm__("_$s22ProactiveDaemonSupport15XPCServiceErrorO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0102[64] __asm__("_$s22ProactiveDaemonSupport15XPCServiceErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0103[64] __asm__("_$s22ProactiveDaemonSupport15XPCServiceErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0104[64] __asm__("_$s22ProactiveDaemonSupport15XPCServiceErrorOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0105[64] __asm__("_$s22ProactiveDaemonSupport15XPCServiceErrorOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0106[64] __asm__("_$s22ProactiveDaemonSupport15XPCServiceErrorOs0E0AAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0107[64] __asm__("_$s22ProactiveDaemonSupport16XPCServiceServerMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0108[64] __asm__("_$s22ProactiveDaemonSupport16XPCServiceServerP0E0AC_AA0dE8InstanceTn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0109[64] __asm__("_$s22ProactiveDaemonSupport16XPCServiceServerP7ServiceAC_AA0D0Tn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0110[64] __asm__("_$s22ProactiveDaemonSupport16XPCServiceServerP8delegateSo21NSXPCListenerDelegate_pSgvMZTq") __attribute__((aligned(16))) = {0};
@@ -131,7 +118,6 @@ unsigned char stub_z0115[64] __asm__("_$s22ProactiveDaemonSupport16XPCServiceSer
 unsigned char stub_z0116[64] __asm__("_$s22ProactiveDaemonSupport16XPCServiceServerTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0117[64] __asm__("_$s22ProactiveDaemonSupport17InterprocessErrorV02nsE0So7NSErrorCvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0118[64] __asm__("_$s22ProactiveDaemonSupport17InterprocessErrorV5errors0E0_pvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0119[64] __asm__("_$s22ProactiveDaemonSupport17InterprocessErrorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0120[64] __asm__("_$s22ProactiveDaemonSupport17InterprocessErrorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0121[64] __asm__("_$s22ProactiveDaemonSupport17InterprocessErrorVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0122[64] __asm__("_$s22ProactiveDaemonSupport17InterprocessErrorVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -140,38 +126,30 @@ unsigned char stub_z0124[64] __asm__("_$s22ProactiveDaemonSupport17MachIdentityT
 unsigned char stub_z0125[64] __asm__("_$s22ProactiveDaemonSupport17MachIdentityTokenC09consumingF0ACs6UInt32V_tcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0126[64] __asm__("_$s22ProactiveDaemonSupport17MachIdentityTokenC9xpcObjectACSgSo03OS_G7_object_p_tcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0127[64] __asm__("_$s22ProactiveDaemonSupport17MachIdentityTokenCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0128[64] __asm__("_$s22ProactiveDaemonSupport17MachIdentityTokenCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0129[64] __asm__("_$s22ProactiveDaemonSupport17MachIdentityTokenCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0130[64] __asm__("_$s22ProactiveDaemonSupport17MachIdentityTokenCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0131[64] __asm__("_$s22ProactiveDaemonSupport18ConcurrentLRUCacheC9cacheSizeACyxq_GSi_tcfCTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0132[64] __asm__("_$s22ProactiveDaemonSupport18ConcurrentLRUCacheCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0133[64] __asm__("_$s22ProactiveDaemonSupport18ConcurrentLRUCacheCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0134[64] __asm__("_$s22ProactiveDaemonSupport21MainThreadParkingModeO08dispatchD0yA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0135[64] __asm__("_$s22ProactiveDaemonSupport21MainThreadParkingModeO7runLoopyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0136[64] __asm__("_$s22ProactiveDaemonSupport21MainThreadParkingModeO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0137[64] __asm__("_$s22ProactiveDaemonSupport21MainThreadParkingModeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0138[64] __asm__("_$s22ProactiveDaemonSupport21MainThreadParkingModeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0139[64] __asm__("_$s22ProactiveDaemonSupport21MainThreadParkingModeOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0140[64] __asm__("_$s22ProactiveDaemonSupport21MainThreadParkingModeOSQAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0141[64] __asm__("_$s22ProactiveDaemonSupport21ReferenceCountedCacheVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0142[64] __asm__("_$s22ProactiveDaemonSupport21ReferenceCountedCacheVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0143[64] __asm__("_$s22ProactiveDaemonSupport22MachIdentityTokenErrorV2krs5Int32VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0144[64] __asm__("_$s22ProactiveDaemonSupport22MachIdentityTokenErrorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0145[64] __asm__("_$s22ProactiveDaemonSupport22MachIdentityTokenErrorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0146[64] __asm__("_$s22ProactiveDaemonSupport22MachIdentityTokenErrorVs0G0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0147[64] __asm__("_$s22ProactiveDaemonSupport24CancellableOSTransactionC15ReleaseBehaviorO18releaseImmediatelyyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0148[64] __asm__("_$s22ProactiveDaemonSupport24CancellableOSTransactionC15ReleaseBehaviorO23releaseUponDeallocationyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0149[64] __asm__("_$s22ProactiveDaemonSupport24CancellableOSTransactionC15ReleaseBehaviorO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0150[64] __asm__("_$s22ProactiveDaemonSupport24CancellableOSTransactionC15ReleaseBehaviorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0151[64] __asm__("_$s22ProactiveDaemonSupport24CancellableOSTransactionC15ReleaseBehaviorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0152[64] __asm__("_$s22ProactiveDaemonSupport24CancellableOSTransactionC15ReleaseBehaviorOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0153[64] __asm__("_$s22ProactiveDaemonSupport24CancellableOSTransactionC15ReleaseBehaviorOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0154[64] __asm__("_$s22ProactiveDaemonSupport24CancellableOSTransactionCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0155[64] __asm__("_$s22ProactiveDaemonSupport24CancellableOSTransactionCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0156[64] __asm__("_$s22ProactiveDaemonSupport24CancellableOSTransactionCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0157[64] __asm__("_$s22ProactiveDaemonSupport24CancellableOSTransactionCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0158[64] __asm__("_$s22ProactiveDaemonSupport24CancellableOSTransactionC_9onSIGTERMACSS_AC15ReleaseBehaviorOyYbctcfCTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0159[64] __asm__("_$s22ProactiveDaemonSupport24XPCServiceServerInstanceMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0160[64] __asm__("_$s22ProactiveDaemonSupport24XPCServiceServerInstanceP10parameters10connectionxSgAA0deF10ParametersV_So15NSXPCConnectionCtcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0161[64] __asm__("_$s22ProactiveDaemonSupport24XPCServiceServerInstanceP12useRemoteXPCSbvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0162[64] __asm__("_$s22ProactiveDaemonSupport24XPCServiceServerInstanceP25InitializationContextTypeAC_AA0deH8ProtocolTn") __attribute__((aligned(16))) = {0};
@@ -183,7 +161,6 @@ unsigned char stub_z0167[64] __asm__("_$s22ProactiveDaemonSupport24XPCServiceSer
 unsigned char stub_z0168[64] __asm__("_$s22ProactiveDaemonSupport24XPCServiceServerInstancePAAE26serviceEntitlementRequiredSbvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0169[64] __asm__("_$s22ProactiveDaemonSupport24XPCServiceServerInstancePAAE46clientApplicationIdentifierEntitlementRequiredSbvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0170[64] __asm__("_$s22ProactiveDaemonSupport24XPCServiceServerInstanceTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0171[64] __asm__("_$s22ProactiveDaemonSupport25ServiceConnectionProtocolMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0172[64] __asm__("_$s22ProactiveDaemonSupport25ServiceConnectionProtocolP0D0AC_AA10XPCServiceTn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0173[64] __asm__("_$s22ProactiveDaemonSupport25ServiceConnectionProtocolP4callyqd__qd__0D0_9InterfaceQZXEKlFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0174[64] __asm__("_$s22ProactiveDaemonSupport25ServiceConnectionProtocolP4callyqd__y0D0_9InterfaceQZ_yqd__Sg_s5Error_pSgtctXEKlFTq") __attribute__((aligned(16))) = {0};
@@ -191,14 +168,11 @@ unsigned char stub_z0175[64] __asm__("_$s22ProactiveDaemonSupport25ServiceConnec
 unsigned char stub_z0176[64] __asm__("_$s22ProactiveDaemonSupport25ServiceConnectionProtocolTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0177[64] __asm__("_$s22ProactiveDaemonSupport26XPCServiceClientConnectionC13remoteService8delegateACyxGSo03OS_G8_serviceC_AA0deF8Delegate_ptcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0178[64] __asm__("_$s22ProactiveDaemonSupport26XPCServiceClientConnectionC8delegateACyxGAA0deF8Delegate_p_tcfCTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0179[64] __asm__("_$s22ProactiveDaemonSupport26XPCServiceClientConnectionCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0180[64] __asm__("_$s22ProactiveDaemonSupport26XPCServiceClientConnectionCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0181[64] __asm__("_$s22ProactiveDaemonSupport26XPCServiceClientConnectionCyxGAA07ServiceF8ProtocolAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0182[64] __asm__("_$s22ProactiveDaemonSupport26XPCServiceFrameworkGlobalsO16xpcObjectLogging2os6LoggerVSgvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0183[64] __asm__("_$s22ProactiveDaemonSupport26XPCServiceFrameworkGlobalsO22globalConnectionPolicySbSo15NSXPCConnectionC_AA0D0_pXptcSgvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0184[64] __asm__("_$s22ProactiveDaemonSupport26XPCServiceFrameworkGlobalsOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0185[64] __asm__("_$s22ProactiveDaemonSupport26XPCServiceFrameworkGlobalsON") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0186[64] __asm__("_$s22ProactiveDaemonSupport27ReferenceCountedCacheMemberMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0187[64] __asm__("_$s22ProactiveDaemonSupport27ReferenceCountedCacheMemberP10parametersx24InitializationParametersQz_t0I5ErrorQzYKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0188[64] __asm__("_$s22ProactiveDaemonSupport27ReferenceCountedCacheMemberP12PrewarmErrorAC_s0I0Tn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0189[64] __asm__("_$s22ProactiveDaemonSupport27ReferenceCountedCacheMemberP19InitializationErrorAC_s0I0Tn") __attribute__((aligned(16))) = {0};
@@ -207,9 +181,7 @@ unsigned char stub_z0191[64] __asm__("_$s22ProactiveDaemonSupport27ReferenceCoun
 unsigned char stub_z0192[64] __asm__("_$s22ProactiveDaemonSupport27ReferenceCountedCacheMemberTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0193[64] __asm__("_$s22ProactiveDaemonSupport27XPCServiceServerNullContextVAA0deG8ProtocolAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0194[64] __asm__("_$s22ProactiveDaemonSupport27XPCServiceServerNullContextVAA0deG8ProtocolAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0195[64] __asm__("_$s22ProactiveDaemonSupport27XPCServiceServerNullContextVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0196[64] __asm__("_$s22ProactiveDaemonSupport27XPCServiceServerNullContextVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0197[64] __asm__("_$s22ProactiveDaemonSupport29XPCServiceBidirectionalServerMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0198[64] __asm__("_$s22ProactiveDaemonSupport29XPCServiceBidirectionalServerP0F0AC_AA0deF8InstanceTn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0199[64] __asm__("_$s22ProactiveDaemonSupport29XPCServiceBidirectionalServerP13ClientServiceAC_AA0D0Tn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0200[64] __asm__("_$s22ProactiveDaemonSupport29XPCServiceBidirectionalServerP8delegateSo21NSXPCListenerDelegate_pSgvMZTq") __attribute__((aligned(16))) = {0};
@@ -219,7 +191,6 @@ unsigned char stub_z0203[64] __asm__("_$s22ProactiveDaemonSupport29XPCServiceBid
 unsigned char stub_z0204[64] __asm__("_$s22ProactiveDaemonSupport29XPCServiceBidirectionalServerP8listenerSo13NSXPCListenerCSgvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0205[64] __asm__("_$s22ProactiveDaemonSupport29XPCServiceBidirectionalServerP8listenerSo13NSXPCListenerCSgvsZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0206[64] __asm__("_$s22ProactiveDaemonSupport29XPCServiceBidirectionalServerTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0207[64] __asm__("_$s22ProactiveDaemonSupport30ReferenceCountedCacheCallbacksMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0208[64] __asm__("_$s22ProactiveDaemonSupport30ReferenceCountedCacheCallbacksP11cacheMissed12instanceType10parametersyqd__m_24InitializationParametersQyd__tAA0deF6MemberRd__lFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0209[64] __asm__("_$s22ProactiveDaemonSupport30ReferenceCountedCacheCallbacksP20instancePrewarmEnded0H4Type10parametersyqd__m_24InitializationParametersQyd__tAA0deF6MemberRd__lFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0210[64] __asm__("_$s22ProactiveDaemonSupport30ReferenceCountedCacheCallbacksP20instanceSustainEnded0H4Type10parameters8durationyqd__m_24InitializationParametersQyd__s8DurationVtAA0deF6MemberRd__lFTq") __attribute__((aligned(16))) = {0};
@@ -230,10 +201,8 @@ unsigned char stub_z0214[64] __asm__("_$s22ProactiveDaemonSupport30ReferenceCoun
 unsigned char stub_z0215[64] __asm__("_$s22ProactiveDaemonSupport30ReferenceCountedCacheCallbacksP29instanceInitializationStarted0H4Type10parametersyqd__m_0I10ParametersQyd__tAA0deF6MemberRd__lFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0216[64] __asm__("_$s22ProactiveDaemonSupport30ReferenceCountedCacheCallbacksP8cacheHit12instanceType10parametersyqd__m_24InitializationParametersQyd__tAA0deF6MemberRd__lFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0217[64] __asm__("_$s22ProactiveDaemonSupport30ReferenceCountedCacheCallbacksTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0218[64] __asm__("_$s22ProactiveDaemonSupport31XPCServiceServerContextProtocolMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0219[64] __asm__("_$s22ProactiveDaemonSupport31XPCServiceServerContextProtocolPxycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0220[64] __asm__("_$s22ProactiveDaemonSupport31XPCServiceServerContextProtocolTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0221[64] __asm__("_$s22ProactiveDaemonSupport34XPCServiceClientConnectionDelegateMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0222[64] __asm__("_$s22ProactiveDaemonSupport34XPCServiceClientConnectionDelegateP03xpcF14WasInterruptedyyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0223[64] __asm__("_$s22ProactiveDaemonSupport34XPCServiceClientConnectionDelegateP03xpcF14WasInvalidatedyyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0224[64] __asm__("_$s22ProactiveDaemonSupport34XPCServiceClientConnectionDelegateP03xpcF9IsAllowedyyKFTq") __attribute__((aligned(16))) = {0};
@@ -243,13 +212,10 @@ unsigned char stub_z0227[64] __asm__("_$s22ProactiveDaemonSupport34XPCServiceCli
 unsigned char stub_z0228[64] __asm__("_$s22ProactiveDaemonSupport34XPCServiceClientConnectionDelegateTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0229[64] __asm__("_$s22ProactiveDaemonSupport34XPCServiceServerInstanceParametersV27clientApplicationIdentifierSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0230[64] __asm__("_$s22ProactiveDaemonSupport34XPCServiceServerInstanceParametersV7contextAA0dE15ContextProtocol_pvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0231[64] __asm__("_$s22ProactiveDaemonSupport34XPCServiceServerInstanceParametersVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0232[64] __asm__("_$s22ProactiveDaemonSupport34XPCServiceServerInstanceParametersVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0233[64] __asm__("_$s22ProactiveDaemonSupport35InitializableFromExistingConnectionMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0234[64] __asm__("_$s22ProactiveDaemonSupport35InitializableFromExistingConnectionP08existingG011localObjectxSo15NSXPCConnectionC_7Service_9InterfaceQZtKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0235[64] __asm__("_$s22ProactiveDaemonSupport35InitializableFromExistingConnectionP7ServiceAC_AA10XPCServiceTn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0236[64] __asm__("_$s22ProactiveDaemonSupport35InitializableFromExistingConnectionTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0237[64] __asm__("_$s22ProactiveDaemonSupport37XPCServiceBidirectionalServerInstanceMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0238[64] __asm__("_$s22ProactiveDaemonSupport37XPCServiceBidirectionalServerInstanceP10parameters10connectionxSgAA0defG10ParametersV_So15NSXPCConnectionCtcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0239[64] __asm__("_$s22ProactiveDaemonSupport37XPCServiceBidirectionalServerInstanceP11ClientProxyAC_AA35InitializableFromExistingConnectionTn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0240[64] __asm__("_$s22ProactiveDaemonSupport37XPCServiceBidirectionalServerInstanceP11clientProxy06ClientI0QzSgvMTq") __attribute__((aligned(16))) = {0};
@@ -265,7 +231,6 @@ unsigned char stub_z0249[64] __asm__("_$s22ProactiveDaemonSupport37XPCServiceBid
 unsigned char stub_z0250[64] __asm__("_$s22ProactiveDaemonSupport37XPCServiceBidirectionalServerInstancePAAE26serviceEntitlementRequiredSbvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0251[64] __asm__("_$s22ProactiveDaemonSupport37XPCServiceBidirectionalServerInstancePAAE46clientApplicationIdentifierEntitlementRequiredSbvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0252[64] __asm__("_$s22ProactiveDaemonSupport37XPCServiceBidirectionalServerInstanceTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0253[64] __asm__("_$s22ProactiveDaemonSupport38BidirectionalServiceConnectionProtocolMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0254[64] __asm__("_$s22ProactiveDaemonSupport38BidirectionalServiceConnectionProtocolP010getCurrentF5StateAA0fJ0OyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0255[64] __asm__("_$s22ProactiveDaemonSupport38BidirectionalServiceConnectionProtocolP05LocalE0AC_AA10XPCServiceTn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0256[64] __asm__("_$s22ProactiveDaemonSupport38BidirectionalServiceConnectionProtocolP06RemoteE0AC_AA10XPCServiceTn") __attribute__((aligned(16))) = {0};
@@ -276,17 +241,13 @@ unsigned char stub_z0260[64] __asm__("_$s22ProactiveDaemonSupport38Bidirectional
 unsigned char stub_z0261[64] __asm__("_$s22ProactiveDaemonSupport39BidirectionalXPCServiceClientConnectionC08existingG011localObject8delegateACyxq_GSo15NSXPCConnectionC_9InterfaceQzAA0defG8Delegate_ptKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0262[64] __asm__("_$s22ProactiveDaemonSupport39BidirectionalXPCServiceClientConnectionC11localObject8delegateACyxq_G9InterfaceQz_AA0defG8Delegate_ptKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0263[64] __asm__("_$s22ProactiveDaemonSupport39BidirectionalXPCServiceClientConnectionC13remoteService11localObject8delegateACyxq_GSo03OS_H8_serviceC_9InterfaceQzAA0defG8Delegate_ptKcfCTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0264[64] __asm__("_$s22ProactiveDaemonSupport39BidirectionalXPCServiceClientConnectionCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0265[64] __asm__("_$s22ProactiveDaemonSupport39BidirectionalXPCServiceClientConnectionCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0266[64] __asm__("_$s22ProactiveDaemonSupport39BidirectionalXPCServiceClientConnectionCyxq_GAA0d7ServiceG8ProtocolAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0267[64] __asm__("_$s22ProactiveDaemonSupport40XPCServiceBidirectionalServerNullContextVAA0defH8ProtocolAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0268[64] __asm__("_$s22ProactiveDaemonSupport40XPCServiceBidirectionalServerNullContextVAA0defH8ProtocolAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0269[64] __asm__("_$s22ProactiveDaemonSupport40XPCServiceBidirectionalServerNullContextVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0270[64] __asm__("_$s22ProactiveDaemonSupport40XPCServiceBidirectionalServerNullContextVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0271[64] __asm__("_$s22ProactiveDaemonSupport44XPCServiceBidirectionalServerContextProtocolMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0272[64] __asm__("_$s22ProactiveDaemonSupport44XPCServiceBidirectionalServerContextProtocolPxycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0273[64] __asm__("_$s22ProactiveDaemonSupport44XPCServiceBidirectionalServerContextProtocolTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0274[64] __asm__("_$s22ProactiveDaemonSupport47BidirectionalXPCServiceClientConnectionDelegateMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0275[64] __asm__("_$s22ProactiveDaemonSupport47BidirectionalXPCServiceClientConnectionDelegateP03xpcdG14WasInterruptedyyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0276[64] __asm__("_$s22ProactiveDaemonSupport47BidirectionalXPCServiceClientConnectionDelegateP03xpcdG14WasInvalidatedyyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0277[64] __asm__("_$s22ProactiveDaemonSupport47BidirectionalXPCServiceClientConnectionDelegateP03xpcdG9IsAllowedyyKFTq") __attribute__((aligned(16))) = {0};
@@ -296,16 +257,12 @@ unsigned char stub_z0280[64] __asm__("_$s22ProactiveDaemonSupport47Bidirectional
 unsigned char stub_z0281[64] __asm__("_$s22ProactiveDaemonSupport47BidirectionalXPCServiceClientConnectionDelegateTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0282[64] __asm__("_$s22ProactiveDaemonSupport47XPCServiceBidirectionalServerInstanceParametersV27clientApplicationIdentifierSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0283[64] __asm__("_$s22ProactiveDaemonSupport47XPCServiceBidirectionalServerInstanceParametersV7contextAA0deF15ContextProtocol_pvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0284[64] __asm__("_$s22ProactiveDaemonSupport47XPCServiceBidirectionalServerInstanceParametersVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0285[64] __asm__("_$s22ProactiveDaemonSupport47XPCServiceBidirectionalServerInstanceParametersVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0286[64] __asm__("_$s22ProactiveDaemonSupport4ExitOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0287[64] __asm__("_$s22ProactiveDaemonSupport4ExitON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0288[64] __asm__("_$s22ProactiveDaemonSupport8WatchdogC4name8duration6loggerACSS_8Dispatch0H12TimeIntervalO2os6LoggerVtcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0289[64] __asm__("_$s22ProactiveDaemonSupport8WatchdogCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0290[64] __asm__("_$s22ProactiveDaemonSupport8WatchdogCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0291[64] __asm__("_$s22ProactiveDaemonSupport8WatchdogCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0292[64] __asm__("_$s22ProactiveDaemonSupport8WatchdogCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0293[64] __asm__("_$s22ProactiveDaemonSupport9OSVariantOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0294[64] __asm__("_$s22ProactiveDaemonSupport9OSVariantON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0295[64] __asm__("_$s24InitializationParameters22ProactiveDaemonSupport27ReferenceCountedCacheMemberPTl") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0296[64] __asm__("_$s25InitializationContextType22ProactiveDaemonSupport24XPCServiceServerInstancePTl") __attribute__((aligned(16))) = {0};
@@ -316,3 +273,18 @@ unsigned char stub_z0300[64] __asm__("_$s7Service22ProactiveDaemonSupport0A18Con
 unsigned char stub_z0301[64] __asm__("_$s7Service22ProactiveDaemonSupport16XPCServiceServerPTl") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0302[64] __asm__("_$s7Service22ProactiveDaemonSupport35InitializableFromExistingConnectionPTl") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0303[64] __asm__("_$s9Interface22ProactiveDaemonSupport10XPCServicePTl") __attribute__((aligned(16))) = {0};
+DARLING_STUB_SWIFT_DESCRIPTOR("$s22ProactiveDaemonSupport0B0Mp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s22ProactiveDaemonSupport10XPCServiceMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s22ProactiveDaemonSupport16XPCServiceServerMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s22ProactiveDaemonSupport24XPCServiceServerInstanceMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s22ProactiveDaemonSupport25ServiceConnectionProtocolMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s22ProactiveDaemonSupport27ReferenceCountedCacheMemberMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s22ProactiveDaemonSupport29XPCServiceBidirectionalServerMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s22ProactiveDaemonSupport30ReferenceCountedCacheCallbacksMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s22ProactiveDaemonSupport31XPCServiceServerContextProtocolMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s22ProactiveDaemonSupport34XPCServiceClientConnectionDelegateMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s22ProactiveDaemonSupport35InitializableFromExistingConnectionMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s22ProactiveDaemonSupport37XPCServiceBidirectionalServerInstanceMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s22ProactiveDaemonSupport38BidirectionalServiceConnectionProtocolMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s22ProactiveDaemonSupport44XPCServiceBidirectionalServerContextProtocolMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s22ProactiveDaemonSupport47BidirectionalXPCServiceClientConnectionDelegateMp", 0x10043, "0")
