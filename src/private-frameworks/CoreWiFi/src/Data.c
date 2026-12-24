@@ -289,12 +289,10 @@ const CFStringRef stub_s0259 __asm__("_kWiFiInfoDeviceMACAddressKey") = CFSTR("k
 // inside the object. A real use of a Swift type still fails.
 unsigned char stub_z0000[64] __asm__("_$s8CoreWiFi20WINetworkSharingUtilCACycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0001[64] __asm__("_$s8CoreWiFi20WINetworkSharingUtilCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0002[64] __asm__("_$s8CoreWiFi20WINetworkSharingUtilCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0003[64] __asm__("_$s8CoreWiFi20WINetworkSharingUtilCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0004[64] __asm__("_$s8CoreWiFi21WINetworkSharingErrorO10Foundation09LocalizedF0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0005[64] __asm__("_$s8CoreWiFi21WINetworkSharingErrorO16errorDescriptionSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0006[64] __asm__("_$s8CoreWiFi21WINetworkSharingErrorO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0007[64] __asm__("_$s8CoreWiFi21WINetworkSharingErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0008[64] __asm__("_$s8CoreWiFi21WINetworkSharingErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0009[64] __asm__("_$s8CoreWiFi21WINetworkSharingErrorOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0010[64] __asm__("_$s8CoreWiFi21WINetworkSharingErrorOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -309,7 +307,6 @@ unsigned char stub_z0018[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC12N
 unsigned char stub_z0019[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC12NetworkEventV8networksSayAC0G0VGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0020[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC12NetworkEventV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0021[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC12NetworkEventV9timestamp10Foundation4DateVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0022[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC12NetworkEventVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0023[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC12NetworkEventVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0024[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC12NetworkEventVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0025[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC12NetworkEventVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -319,7 +316,6 @@ unsigned char stub_z0028[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC12N
 unsigned char stub_z0029[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC12NetworkEventVs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0030[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkV11CredentialsO11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0031[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkV11CredentialsO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0032[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkV11CredentialsOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0033[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkV11CredentialsON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0034[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkV11CredentialsOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0035[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkV11CredentialsOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -332,7 +328,6 @@ unsigned char stub_z0041[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7Ne
 unsigned char stub_z0042[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkV12lastModified10Foundation4DateVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0043[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkV14SecurityPolicyO8allCasesSayAGGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0044[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkV14SecurityPolicyO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0045[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkV14SecurityPolicyOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0046[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkV14SecurityPolicyON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0047[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkV14SecurityPolicyOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0048[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkV14SecurityPolicyOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -344,7 +339,6 @@ unsigned char stub_z0053[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7Ne
 unsigned char stub_z0054[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkV18CaptivePortalLoginV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0055[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkV18CaptivePortalLoginV21userEnteredFormValuesSDyS2SGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0056[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkV18CaptivePortalLoginV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0057[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkV18CaptivePortalLoginVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0058[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkV18CaptivePortalLoginVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0059[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkV18CaptivePortalLoginVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0060[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkV18CaptivePortalLoginVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -353,7 +347,6 @@ unsigned char stub_z0062[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7Ne
 unsigned char stub_z0063[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkV18CaptivePortalLoginVs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0064[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkV18captivePortalLoginAE07CaptiveiJ0VSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0065[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkV2IDV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0066[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkV2IDVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0067[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkV2IDVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0068[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkV2IDVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0069[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkV2IDVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -362,7 +355,6 @@ unsigned char stub_z0071[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7Ne
 unsigned char stub_z0072[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkV2idAE2IDVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0073[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkV4ssidAA6WISSIDVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0074[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0075[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0076[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0077[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0078[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -372,22 +364,18 @@ unsigned char stub_z0081[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7Ne
 unsigned char stub_z0082[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderC7NetworkVs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0083[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderCACycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0084[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0085[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0086[64] __asm__("_$s8CoreWiFi24WINetworkSharingProviderCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0087[64] __asm__("_$s8CoreWiFi26WINetworkSharingControllerC18AuthorizationStateO8allCasesSayAEGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0088[64] __asm__("_$s8CoreWiFi26WINetworkSharingControllerC18AuthorizationStateO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0089[64] __asm__("_$s8CoreWiFi26WINetworkSharingControllerC18AuthorizationStateOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0090[64] __asm__("_$s8CoreWiFi26WINetworkSharingControllerC18AuthorizationStateON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0091[64] __asm__("_$s8CoreWiFi26WINetworkSharingControllerC18AuthorizationStateOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0092[64] __asm__("_$s8CoreWiFi26WINetworkSharingControllerC18AuthorizationStateOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0093[64] __asm__("_$s8CoreWiFi26WINetworkSharingControllerC18AuthorizationStateOs12CaseIterableAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0094[64] __asm__("_$s8CoreWiFi26WINetworkSharingControllerCACycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0095[64] __asm__("_$s8CoreWiFi26WINetworkSharingControllerCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0096[64] __asm__("_$s8CoreWiFi26WINetworkSharingControllerCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0097[64] __asm__("_$s8CoreWiFi26WINetworkSharingControllerCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0098[64] __asm__("_$s8CoreWiFi31WINetworkSharingAskToShareStateO8allCasesSayACGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0099[64] __asm__("_$s8CoreWiFi31WINetworkSharingAskToShareStateO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0100[64] __asm__("_$s8CoreWiFi31WINetworkSharingAskToShareStateOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0101[64] __asm__("_$s8CoreWiFi31WINetworkSharingAskToShareStateON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0102[64] __asm__("_$s8CoreWiFi31WINetworkSharingAskToShareStateOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0103[64] __asm__("_$s8CoreWiFi31WINetworkSharingAskToShareStateOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -395,7 +383,6 @@ unsigned char stub_z0104[64] __asm__("_$s8CoreWiFi31WINetworkSharingAskToShareSt
 unsigned char stub_z0105[64] __asm__("_$s8CoreWiFi6WISSIDV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0106[64] __asm__("_$s8CoreWiFi6WISSIDV4data10Foundation4DataVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0107[64] __asm__("_$s8CoreWiFi6WISSIDV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0108[64] __asm__("_$s8CoreWiFi6WISSIDVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0109[64] __asm__("_$s8CoreWiFi6WISSIDVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0110[64] __asm__("_$s8CoreWiFi6WISSIDVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0111[64] __asm__("_$s8CoreWiFi6WISSIDVSHAAMc") __attribute__((aligned(16))) = {0};
