@@ -1,4 +1,2 @@
-top=$PWD
-for p in vm mr mi mb; do
-  echo "######## $p"; mkdir -p w-$p; cp ours.c test.c textutil.sh pb.m wb.m rb.m $p.sh w-$p/; (cd w-$p && bash $p.sh)
-done
+sw_vers -productVersion; uname -m
+clang -w -o facts facts.c 2> /dev/null; echo "build $?"; perl -e 'alarm 200; exec @ARGV' ./facts 2>&1; echo "exit $?"
