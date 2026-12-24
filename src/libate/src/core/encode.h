@@ -29,8 +29,9 @@ void ate_encode_bc_vendor(at_block_format_t format, const uint8_t rgba[64], bool
     bool equal_weights, uint8_t *block) ATE_NOEXCEPT;
 
 /* One ASTC LDR block of dim x dim (4 or 8) RGBA8 texels in row order, which are sRGB values when
- * srgb; best selects the slow level. False when no encoder context can be made. Safe to call from
- * any thread. */
+ * srgb; best selects the slow level. False when no encoder context can be made: that covers the
+ * large buffers astcenc reports as missing, while its small allocations use throwing new in code
+ * built without exceptions and abort. Safe to call from any thread. */
 bool ate_encode_astc_block(uint32_t dim, const uint8_t *rgba, bool srgb, bool best,
     bool equal_weights, uint8_t block[16]) ATE_NOEXCEPT;
 

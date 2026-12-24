@@ -65,6 +65,8 @@ if (EXISTS ${LIBATE_BC7ENC_DIR}/bc7decomp.cpp AND EXISTS ${LIBATE_ASTCENC_DIR}/S
 		target_compile_options(test_${name} PRIVATE $<$<COMPILE_LANGUAGE:C>:-std=c11 -Wall -Wextra -Wpedantic>)
 		target_link_libraries(test_${name} dtc_host m)
 	endforeach()
+	# the test injects failures of context creation
+	target_link_options(test_encode_astc PRIVATE -Wl,--wrap=astcenc_context_alloc)
 	add_test(NAME libate_encoder COMMAND test_encoder)
 	add_test(NAME libate_encode_bc COMMAND test_encode_bc ${CMAKE_CURRENT_SOURCE_DIR}/floors.tsv)
 	add_test(NAME libate_encode_astc COMMAND test_encode_astc ${CMAKE_CURRENT_SOURCE_DIR}/floors.tsv)

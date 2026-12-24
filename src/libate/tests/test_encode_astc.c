@@ -4,7 +4,9 @@
  * floors.tsv, the PSNR floors of the smooth images. */
 #include <pthread.h>
 #include <stdlib.h>
+#include <unistd.h>
 
+#include "astcenc.h"
 #include "encode_check.h"
 
 #define ASTC4 at_block_format_astc_4x4_ldr
@@ -71,6 +73,104 @@ static void test_threads(void)
 			CHECK(memcmp(extra[i], alone, sizeof alone) == 0);
 		}
 	}
+}
+
+/* ---- contexts: failed creation, and children that share the tables of the first ---- */
+
+/* The link wraps astcenc_context_alloc: contexts_left more creations succeed, a negative number
+ * any. libate creates contexts under its lock. */
+static int contexts_left = -1, contexts_refused;
+
+enum astcenc_error __real_astcenc_context_alloc(const struct astcenc_config *config,
+    unsigned int thread_count, struct astcenc_context **context,
+    const struct astcenc_context *parent);
+enum astcenc_error __wrap_astcenc_context_alloc(const struct astcenc_config *config,
+    unsigned int thread_count, struct astcenc_context **context,
+    const struct astcenc_context *parent);
+
+enum astcenc_error __wrap_astcenc_context_alloc(const struct astcenc_config *config,
+    unsigned int thread_count, struct astcenc_context **context,
+    const struct astcenc_context *parent)
+{
+	if (!contexts_left) {
+		contexts_refused++;
+		return ASTCENC_ERR_OUT_OF_MEM;
+	}
+	if (contexts_left > 0)
+		contexts_left--;
+	return __real_astcenc_context_alloc(config, thread_count, context, parent);
+}
+
+static uint8_t noisy[SIDE * SIDE * 4];
+
+/* a configuration no other thread test uses, so that its pool starts empty */
+static float encode_refused(void *blocks)
+{
+	struct at_encoder e = {0};
+	ate_config_init(&e.cfg, RGBA8, OPAQUE, ASTC4, OPAQUE, NULL);
+	return compress(&e, noisy, SIDE, SIDE, blocks, 0, SRGB | at_flags_weight_channels_equally);
+}
+
+static float refused_error[THREADS];
+static uint8_t refused_blocks[THREADS][SIDE / 4 * SIDE / 4 * 16];
+
+static void *refused_thread(void *arg)
+{
+	int i = *(const int *)arg;
+	refused_error[i] = encode_refused(refused_blocks[i]);
+	return NULL;
+}
+
+static void test_failed_creation(void)
+{
+	static uint8_t alone[sizeof refused_blocks[0]];
+	pthread_t thread[THREADS];
+	int number[THREADS];
+
+	noise(noisy, sizeof noisy, 8);
+	/* no context at all: an error */
+	contexts_left = 0;
+	CHECK(encode_refused(alone) == at_error_operation_unsupported);
+
+	/* one context only: the other threads wait for it */
+	contexts_left = 1;
+	contexts_refused = 0;
+	for (int i = 0; i < THREADS; i++) {
+		number[i] = i;
+		CHECK_EQ(pthread_create(&thread[i], NULL, refused_thread, &number[i]), 0);
+	}
+	for (int i = 0; i < THREADS; i++)
+		pthread_join(thread[i], NULL);
+	CHECK(contexts_refused > 0 || sysconf(_SC_NPROCESSORS_ONLN) == 1);
+	float error = encode_refused(alone);
+	CHECK(error >= 0);
+	for (int i = 0; i < THREADS; i++) {
+		CHECK(refused_error[i] == error);
+		CHECK(memcmp(refused_blocks[i], alone, sizeof alone) == 0);
+	}
+	contexts_left = -1;
+}
+
+/* libate relies on a child encoding like its root (our fix in the submodule) */
+static void test_child_context(void)
+{
+	static uint8_t image[SIDE * SIDE * 4], blocks[2][SIDE / 4 * SIDE / 4 * 16];
+	void *slice = image;
+	struct astcenc_image in = {SIDE, SIDE, 1, ASTCENC_TYPE_U8, &slice};
+	const struct astcenc_swizzle swizzle = {ASTCENC_SWZ_R, ASTCENC_SWZ_G, ASTCENC_SWZ_B,
+	    ASTCENC_SWZ_A};
+	struct astcenc_config config;
+	struct astcenc_context *context[2] = {NULL, NULL};
+
+	draw(GRADIENT, image);
+	CHECK_EQ(astcenc_config_init(ASTCENC_PRF_LDR, 4, 4, 1, ASTCENC_PRE_FAST, 0, &config), 0);
+	CHECK_EQ(astcenc_context_alloc(&config, 1, &context[0], NULL), 0);
+	CHECK_EQ(astcenc_context_alloc(NULL, 1, &context[1], context[0]), 0);
+	for (int i = 0; i < 2; i++)
+		CHECK_EQ(astcenc_compress_image(context[i], &in, &swizzle, blocks[i], sizeof blocks[i], 0), 0);
+	CHECK(memcmp(blocks[0], blocks[1], sizeof blocks[0]) == 0);
+	astcenc_context_free(context[1]);
+	astcenc_context_free(context[0]);
 }
 
 /* ---- PSNR floors and the returned error ---- */
@@ -423,6 +523,8 @@ static void test_formats_and_flags(void)
 int main(int argc, char **argv)
 {
 	test_threads();
+	test_failed_creation();
+	test_child_context();
 	test_floors(argc > 1 ? argv[1] : "floors.tsv");
 	test_channels();
 	test_solid_and_opaque();
