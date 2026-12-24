@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 
 #include <stddef.h>
+#include <darling-stubs.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
 const double stub_n0000 __asm__("_RuntimeInternalVersionNumber") = 0;
@@ -13,7 +14,6 @@ unsigned char stub_z0001[64] __asm__("_$s15RuntimeInternal10BufferViewV10startIn
 unsigned char stub_z0002[64] __asm__("_$s15RuntimeInternal10BufferViewV5countSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0003[64] __asm__("_$s15RuntimeInternal10BufferViewV5startSVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0004[64] __asm__("_$s15RuntimeInternal10BufferViewV8endIndexSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0005[64] __asm__("_$s15RuntimeInternal10BufferViewVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0006[64] __asm__("_$s15RuntimeInternal10BufferViewVyxGSKAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0007[64] __asm__("_$s15RuntimeInternal10BufferViewVyxGSTAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0008[64] __asm__("_$s15RuntimeInternal10BufferViewVyxGSkAAMc") __attribute__((aligned(16))) = {0};
@@ -24,7 +24,6 @@ unsigned char stub_z0012[64] __asm__("_$s15RuntimeInternal10HeapObjectV4typeAA8M
 unsigned char stub_z0013[64] __asm__("_$s15RuntimeInternal10HeapObjectV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0014[64] __asm__("_$s15RuntimeInternal10HeapObjectVAA12PublicLayoutAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0015[64] __asm__("_$s15RuntimeInternal10HeapObjectVAA12PublicLayoutAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0016[64] __asm__("_$s15RuntimeInternal10HeapObjectVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0017[64] __asm__("_$s15RuntimeInternal10HeapObjectVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0018[64] __asm__("_$s15RuntimeInternal10HeapObjectVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0019[64] __asm__("_$s15RuntimeInternal10HeapObjectVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -36,17 +35,14 @@ unsigned char stub_z0024[64] __asm__("_$s15RuntimeInternal12EnumMetadataV4typeAA
 unsigned char stub_z0025[64] __asm__("_$s15RuntimeInternal12EnumMetadataV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0026[64] __asm__("_$s15RuntimeInternal12EnumMetadataVAA12PublicLayoutAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0027[64] __asm__("_$s15RuntimeInternal12EnumMetadataVAA12PublicLayoutAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0028[64] __asm__("_$s15RuntimeInternal12EnumMetadataVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0029[64] __asm__("_$s15RuntimeInternal12EnumMetadataVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0030[64] __asm__("_$s15RuntimeInternal12EnumMetadataVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0031[64] __asm__("_$s15RuntimeInternal12EnumMetadataVSQAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0032[64] __asm__("_$s15RuntimeInternal12PublicLayoutMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0033[64] __asm__("_$s15RuntimeInternal12PublicLayoutP3ptrSVvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0034[64] __asm__("_$s15RuntimeInternal12PublicLayoutPAAE6layout0D0QzvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0035[64] __asm__("_$s15RuntimeInternal12PublicLayoutPAAE8trailingSVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0036[64] __asm__("_$s15RuntimeInternal12PublicLayoutPyxSVcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0037[64] __asm__("_$s15RuntimeInternal12PublicLayoutTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0038[64] __asm__("_$s15RuntimeInternal12SignedLayoutMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0039[64] __asm__("_$s15RuntimeInternal12SignedLayoutP13discriminators6UInt64VvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0040[64] __asm__("_$s15RuntimeInternal12SignedLayoutP3ptrSVvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0041[64] __asm__("_$s15RuntimeInternal12SignedLayoutPAAE6layout0D0QzvpMV") __attribute__((aligned(16))) = {0};
@@ -64,7 +60,6 @@ unsigned char stub_z0052[64] __asm__("_$s15RuntimeInternal12TypeMetadataV8metada
 unsigned char stub_z0053[64] __asm__("_$s15RuntimeInternal12TypeMetadataV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0054[64] __asm__("_$s15RuntimeInternal12TypeMetadataVAA12PublicLayoutAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0055[64] __asm__("_$s15RuntimeInternal12TypeMetadataVAA12PublicLayoutAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0056[64] __asm__("_$s15RuntimeInternal12TypeMetadataVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0057[64] __asm__("_$s15RuntimeInternal12TypeMetadataVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0058[64] __asm__("_$s15RuntimeInternal12TypeMetadataVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0059[64] __asm__("_$s15RuntimeInternal12TypeMetadataVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -73,7 +68,6 @@ unsigned char stub_z0061[64] __asm__("_$s15RuntimeInternal12WitnessTableV3ptrSVv
 unsigned char stub_z0062[64] __asm__("_$s15RuntimeInternal12WitnessTableV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0063[64] __asm__("_$s15RuntimeInternal12WitnessTableVAA12PublicLayoutAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0064[64] __asm__("_$s15RuntimeInternal12WitnessTableVAA12PublicLayoutAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0065[64] __asm__("_$s15RuntimeInternal12WitnessTableVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0066[64] __asm__("_$s15RuntimeInternal12WitnessTableVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0067[64] __asm__("_$s15RuntimeInternal12WitnessTableVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0068[64] __asm__("_$s15RuntimeInternal12WitnessTableVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -87,7 +81,6 @@ unsigned char stub_z0075[64] __asm__("_$s15RuntimeInternal13ClassMetadataV4typeA
 unsigned char stub_z0076[64] __asm__("_$s15RuntimeInternal13ClassMetadataV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0077[64] __asm__("_$s15RuntimeInternal13ClassMetadataVAA12PublicLayoutAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0078[64] __asm__("_$s15RuntimeInternal13ClassMetadataVAA12PublicLayoutAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0079[64] __asm__("_$s15RuntimeInternal13ClassMetadataVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0080[64] __asm__("_$s15RuntimeInternal13ClassMetadataVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0081[64] __asm__("_$s15RuntimeInternal13ClassMetadataVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0082[64] __asm__("_$s15RuntimeInternal13ClassMetadataVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -95,11 +88,9 @@ unsigned char stub_z0083[64] __asm__("_$s15RuntimeInternal13TupleMetadataV8Eleme
 unsigned char stub_z0084[64] __asm__("_$s15RuntimeInternal13TupleMetadataV8ElementsV7ElementV5labelSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0085[64] __asm__("_$s15RuntimeInternal13TupleMetadataV8ElementsV7ElementV6offsetSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0086[64] __asm__("_$s15RuntimeInternal13TupleMetadataV8ElementsV7ElementV8metadataAA0D0VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0087[64] __asm__("_$s15RuntimeInternal13TupleMetadataV8ElementsV7ElementVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0088[64] __asm__("_$s15RuntimeInternal13TupleMetadataV8ElementsV7ElementVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0089[64] __asm__("_$s15RuntimeInternal13TupleMetadataV8ElementsV8endIndexSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0090[64] __asm__("_$s15RuntimeInternal13TupleMetadataV8ElementsV8metadataACvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0091[64] __asm__("_$s15RuntimeInternal13TupleMetadataV8ElementsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0092[64] __asm__("_$s15RuntimeInternal13TupleMetadataV8ElementsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0093[64] __asm__("_$s15RuntimeInternal13TupleMetadataV8ElementsVSKAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0094[64] __asm__("_$s15RuntimeInternal13TupleMetadataV8ElementsVSTAAMc") __attribute__((aligned(16))) = {0};
@@ -108,7 +99,6 @@ unsigned char stub_z0096[64] __asm__("_$s15RuntimeInternal13TupleMetadataV8Eleme
 unsigned char stub_z0097[64] __asm__("_$s15RuntimeInternal13TupleMetadataV8ElementsVyAE7ElementVSicipMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0098[64] __asm__("_$s15RuntimeInternal13TupleMetadataV8elementsAC8ElementsVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0099[64] __asm__("_$s15RuntimeInternal13TupleMetadataV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0100[64] __asm__("_$s15RuntimeInternal13TupleMetadataVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0101[64] __asm__("_$s15RuntimeInternal13TupleMetadataVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0102[64] __asm__("_$s15RuntimeInternal13TupleMetadataVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0103[64] __asm__("_$s15RuntimeInternal13TupleMetadataVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -120,14 +110,12 @@ unsigned char stub_z0108[64] __asm__("_$s15RuntimeInternal13TypeReferenceV4KindV
 unsigned char stub_z0109[64] __asm__("_$s15RuntimeInternal13TypeReferenceV4KindV18indirectDescriptorAEvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0110[64] __asm__("_$s15RuntimeInternal13TypeReferenceV4KindV5values5UInt8VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0111[64] __asm__("_$s15RuntimeInternal13TypeReferenceV4KindV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0112[64] __asm__("_$s15RuntimeInternal13TypeReferenceV4KindVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0113[64] __asm__("_$s15RuntimeInternal13TypeReferenceV4KindVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0114[64] __asm__("_$s15RuntimeInternal13TypeReferenceV4KindVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0115[64] __asm__("_$s15RuntimeInternal13TypeReferenceV4KindVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0116[64] __asm__("_$s15RuntimeInternal13TypeReferenceV4KindVs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0117[64] __asm__("_$s15RuntimeInternal13TypeReferenceVAA12PublicLayoutAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0118[64] __asm__("_$s15RuntimeInternal13TypeReferenceVAA12PublicLayoutAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0119[64] __asm__("_$s15RuntimeInternal13TypeReferenceVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0120[64] __asm__("_$s15RuntimeInternal13TypeReferenceVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0121[64] __asm__("_$s15RuntimeInternal14EnumDescriptorV13numberOfCasesSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0122[64] __asm__("_$s15RuntimeInternal14EnumDescriptorV16genericSignatureAA07GenericF0VSgvpMV") __attribute__((aligned(16))) = {0};
@@ -139,7 +127,6 @@ unsigned char stub_z0127[64] __asm__("_$s15RuntimeInternal14EnumDescriptorV4type
 unsigned char stub_z0128[64] __asm__("_$s15RuntimeInternal14EnumDescriptorV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0129[64] __asm__("_$s15RuntimeInternal14EnumDescriptorVAA12PublicLayoutAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0130[64] __asm__("_$s15RuntimeInternal14EnumDescriptorVAA12PublicLayoutAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0131[64] __asm__("_$s15RuntimeInternal14EnumDescriptorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0132[64] __asm__("_$s15RuntimeInternal14EnumDescriptorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0133[64] __asm__("_$s15RuntimeInternal14EnumDescriptorVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0134[64] __asm__("_$s15RuntimeInternal14EnumDescriptorVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -151,7 +138,6 @@ unsigned char stub_z0139[64] __asm__("_$s15RuntimeInternal14StructMetadataV4type
 unsigned char stub_z0140[64] __asm__("_$s15RuntimeInternal14StructMetadataV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0141[64] __asm__("_$s15RuntimeInternal14StructMetadataVAA12PublicLayoutAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0142[64] __asm__("_$s15RuntimeInternal14StructMetadataVAA12PublicLayoutAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0143[64] __asm__("_$s15RuntimeInternal14StructMetadataVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0144[64] __asm__("_$s15RuntimeInternal14StructMetadataVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0145[64] __asm__("_$s15RuntimeInternal14StructMetadataVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0146[64] __asm__("_$s15RuntimeInternal14StructMetadataVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -182,7 +168,6 @@ unsigned char stub_z0170[64] __asm__("_$s15RuntimeInternal14TypeDescriptorV5Flag
 unsigned char stub_z0171[64] __asm__("_$s15RuntimeInternal14TypeDescriptorV5FlagsV42classResilientSuperclassReferenceKindShifts6UInt16VvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0172[64] __asm__("_$s15RuntimeInternal14TypeDescriptorV5FlagsV42hasCanonicalMetadataPrespecializationsMasks6UInt16VvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0173[64] __asm__("_$s15RuntimeInternal14TypeDescriptorV5FlagsV5values6UInt16VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0174[64] __asm__("_$s15RuntimeInternal14TypeDescriptorV5FlagsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0175[64] __asm__("_$s15RuntimeInternal14TypeDescriptorV5FlagsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0176[64] __asm__("_$s15RuntimeInternal14TypeDescriptorV5flagsAC5FlagsVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0177[64] __asm__("_$s15RuntimeInternal14TypeDescriptorV6fieldsAA05FieldD0VvpMV") __attribute__((aligned(16))) = {0};
@@ -190,7 +175,6 @@ unsigned char stub_z0178[64] __asm__("_$s15RuntimeInternal14TypeDescriptorV8acce
 unsigned char stub_z0179[64] __asm__("_$s15RuntimeInternal14TypeDescriptorV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0180[64] __asm__("_$s15RuntimeInternal14TypeDescriptorVAA12PublicLayoutAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0181[64] __asm__("_$s15RuntimeInternal14TypeDescriptorVAA12PublicLayoutAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0182[64] __asm__("_$s15RuntimeInternal14TypeDescriptorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0183[64] __asm__("_$s15RuntimeInternal14TypeDescriptorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0184[64] __asm__("_$s15RuntimeInternal14TypeDescriptorVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0185[64] __asm__("_$s15RuntimeInternal14TypeDescriptorVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -206,7 +190,6 @@ unsigned char stub_z0194[64] __asm__("_$s15RuntimeInternal15ClassDescriptorV4typ
 unsigned char stub_z0195[64] __asm__("_$s15RuntimeInternal15ClassDescriptorV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0196[64] __asm__("_$s15RuntimeInternal15ClassDescriptorVAA12PublicLayoutAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0197[64] __asm__("_$s15RuntimeInternal15ClassDescriptorVAA12PublicLayoutAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0198[64] __asm__("_$s15RuntimeInternal15ClassDescriptorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0199[64] __asm__("_$s15RuntimeInternal15ClassDescriptorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0200[64] __asm__("_$s15RuntimeInternal15ClassDescriptorVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0201[64] __asm__("_$s15RuntimeInternal15ClassDescriptorVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -220,19 +203,16 @@ unsigned char stub_z0208[64] __asm__("_$s15RuntimeInternal15FieldDescriptorV7Ele
 unsigned char stub_z0209[64] __asm__("_$s15RuntimeInternal15FieldDescriptorV7ElementV5FlagsV5isVarSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0210[64] __asm__("_$s15RuntimeInternal15FieldDescriptorV7ElementV5FlagsV5values6UInt32VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0211[64] __asm__("_$s15RuntimeInternal15FieldDescriptorV7ElementV5FlagsV9isVarMasks6UInt32VvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0212[64] __asm__("_$s15RuntimeInternal15FieldDescriptorV7ElementV5FlagsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0213[64] __asm__("_$s15RuntimeInternal15FieldDescriptorV7ElementV5FlagsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0214[64] __asm__("_$s15RuntimeInternal15FieldDescriptorV7ElementV5flagsAE5FlagsVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0215[64] __asm__("_$s15RuntimeInternal15FieldDescriptorV7ElementV7typeRefAA20MangledTypeReferenceVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0216[64] __asm__("_$s15RuntimeInternal15FieldDescriptorV7ElementVAA12PublicLayoutAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0217[64] __asm__("_$s15RuntimeInternal15FieldDescriptorV7ElementVAA12PublicLayoutAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0218[64] __asm__("_$s15RuntimeInternal15FieldDescriptorV7ElementVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0219[64] __asm__("_$s15RuntimeInternal15FieldDescriptorV7ElementVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0220[64] __asm__("_$s15RuntimeInternal15FieldDescriptorV8endIndexSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0221[64] __asm__("_$s15RuntimeInternal15FieldDescriptorV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0222[64] __asm__("_$s15RuntimeInternal15FieldDescriptorVAA12PublicLayoutAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0223[64] __asm__("_$s15RuntimeInternal15FieldDescriptorVAA12PublicLayoutAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0224[64] __asm__("_$s15RuntimeInternal15FieldDescriptorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0225[64] __asm__("_$s15RuntimeInternal15FieldDescriptorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0226[64] __asm__("_$s15RuntimeInternal15FieldDescriptorVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0227[64] __asm__("_$s15RuntimeInternal15FieldDescriptorVSKAAMc") __attribute__((aligned(16))) = {0};
@@ -241,7 +221,6 @@ unsigned char stub_z0229[64] __asm__("_$s15RuntimeInternal15FieldDescriptorVSTAA
 unsigned char stub_z0230[64] __asm__("_$s15RuntimeInternal15FieldDescriptorVSkAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0231[64] __asm__("_$s15RuntimeInternal15FieldDescriptorVSlAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0232[64] __asm__("_$s15RuntimeInternal15FieldDescriptorVyAC7ElementVSicipMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0233[64] __asm__("_$s15RuntimeInternal15RelativePointerMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0234[64] __asm__("_$s15RuntimeInternal15RelativePointerP6offsets5Int32VvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0235[64] __asm__("_$s15RuntimeInternal15RelativePointerP7address4fromS2V_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0236[64] __asm__("_$s15RuntimeInternal15RelativePointerP7pointee4from7PointeeQzSgSV_tFTq") __attribute__((aligned(16))) = {0};
@@ -252,7 +231,6 @@ unsigned char stub_z0240[64] __asm__("_$s15RuntimeInternal15SpecialProtocolV4non
 unsigned char stub_z0241[64] __asm__("_$s15RuntimeInternal15SpecialProtocolV5errorACvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0242[64] __asm__("_$s15RuntimeInternal15SpecialProtocolV5values5UInt8VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0243[64] __asm__("_$s15RuntimeInternal15SpecialProtocolV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0244[64] __asm__("_$s15RuntimeInternal15SpecialProtocolVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0245[64] __asm__("_$s15RuntimeInternal15SpecialProtocolVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0246[64] __asm__("_$s15RuntimeInternal15SpecialProtocolVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0247[64] __asm__("_$s15RuntimeInternal15SpecialProtocolVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -265,7 +243,6 @@ unsigned char stub_z0253[64] __asm__("_$s15RuntimeInternal16FunctionMetadataV10C
 unsigned char stub_z0254[64] __asm__("_$s15RuntimeInternal16FunctionMetadataV10ConventionV5blockAEvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0255[64] __asm__("_$s15RuntimeInternal16FunctionMetadataV10ConventionV5swiftAEvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0256[64] __asm__("_$s15RuntimeInternal16FunctionMetadataV10ConventionV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0257[64] __asm__("_$s15RuntimeInternal16FunctionMetadataV10ConventionVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0258[64] __asm__("_$s15RuntimeInternal16FunctionMetadataV10ConventionVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0259[64] __asm__("_$s15RuntimeInternal16FunctionMetadataV10ConventionVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0260[64] __asm__("_$s15RuntimeInternal16FunctionMetadataV10ConventionVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -284,7 +261,6 @@ unsigned char stub_z0272[64] __asm__("_$s15RuntimeInternal16FunctionMetadataV18D
 unsigned char stub_z0273[64] __asm__("_$s15RuntimeInternal16FunctionMetadataV18DifferentiableKindV7forwardAEvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0274[64] __asm__("_$s15RuntimeInternal16FunctionMetadataV18DifferentiableKindV7reverseAEvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0275[64] __asm__("_$s15RuntimeInternal16FunctionMetadataV18DifferentiableKindV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0276[64] __asm__("_$s15RuntimeInternal16FunctionMetadataV18DifferentiableKindVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0277[64] __asm__("_$s15RuntimeInternal16FunctionMetadataV18DifferentiableKindVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0278[64] __asm__("_$s15RuntimeInternal16FunctionMetadataV18DifferentiableKindVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0279[64] __asm__("_$s15RuntimeInternal16FunctionMetadataV18DifferentiableKindVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -293,7 +269,6 @@ unsigned char stub_z0281[64] __asm__("_$s15RuntimeInternal16FunctionMetadataV18d
 unsigned char stub_z0282[64] __asm__("_$s15RuntimeInternal16FunctionMetadataV6throwsSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0283[64] __asm__("_$s15RuntimeInternal16FunctionMetadataV7isAsyncSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0284[64] __asm__("_$s15RuntimeInternal16FunctionMetadataV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0285[64] __asm__("_$s15RuntimeInternal16FunctionMetadataVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0286[64] __asm__("_$s15RuntimeInternal16FunctionMetadataVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0287[64] __asm__("_$s15RuntimeInternal16FunctionMetadataVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0288[64] __asm__("_$s15RuntimeInternal16FunctionMetadataVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -301,7 +276,6 @@ unsigned char stub_z0289[64] __asm__("_$s15RuntimeInternal16GenericSignatureV10L
 unsigned char stub_z0290[64] __asm__("_$s15RuntimeInternal16GenericSignatureV10LayoutKindV5classAEvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0291[64] __asm__("_$s15RuntimeInternal16GenericSignatureV10LayoutKindV5values6UInt32VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0292[64] __asm__("_$s15RuntimeInternal16GenericSignatureV10LayoutKindV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0293[64] __asm__("_$s15RuntimeInternal16GenericSignatureV10LayoutKindVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0294[64] __asm__("_$s15RuntimeInternal16GenericSignatureV10LayoutKindVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0295[64] __asm__("_$s15RuntimeInternal16GenericSignatureV10LayoutKindVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0296[64] __asm__("_$s15RuntimeInternal16GenericSignatureV10LayoutKindVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -312,7 +286,6 @@ unsigned char stub_z0300[64] __asm__("_$s15RuntimeInternal16GenericSignatureV12r
 unsigned char stub_z0301[64] __asm__("_$s15RuntimeInternal16GenericSignatureV15PackShapeHeaderV08numberOfF7ClassesSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0302[64] __asm__("_$s15RuntimeInternal16GenericSignatureV15PackShapeHeaderV13numberOfPacksSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0303[64] __asm__("_$s15RuntimeInternal16GenericSignatureV15PackShapeHeaderV7storages6UInt16V13numberOfPacks_AH0jkF7ClassestvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0304[64] __asm__("_$s15RuntimeInternal16GenericSignatureV15PackShapeHeaderVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0305[64] __asm__("_$s15RuntimeInternal16GenericSignatureV15PackShapeHeaderVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0306[64] __asm__("_$s15RuntimeInternal16GenericSignatureV15packShapeHeaderAC04PackfG0VSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0307[64] __asm__("_$s15RuntimeInternal16GenericSignatureV15packShapesStartSVvpMV") __attribute__((aligned(16))) = {0};
@@ -324,7 +297,6 @@ unsigned char stub_z0312[64] __asm__("_$s15RuntimeInternal16GenericSignatureV19P
 unsigned char stub_z0313[64] __asm__("_$s15RuntimeInternal16GenericSignatureV19PackShapeDescriptorV4KindV5values6UInt16VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0314[64] __asm__("_$s15RuntimeInternal16GenericSignatureV19PackShapeDescriptorV4KindV8metadataAGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0315[64] __asm__("_$s15RuntimeInternal16GenericSignatureV19PackShapeDescriptorV4KindV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0316[64] __asm__("_$s15RuntimeInternal16GenericSignatureV19PackShapeDescriptorV4KindVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0317[64] __asm__("_$s15RuntimeInternal16GenericSignatureV19PackShapeDescriptorV4KindVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0318[64] __asm__("_$s15RuntimeInternal16GenericSignatureV19PackShapeDescriptorV4KindVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0319[64] __asm__("_$s15RuntimeInternal16GenericSignatureV19PackShapeDescriptorV4KindVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -332,7 +304,6 @@ unsigned char stub_z0320[64] __asm__("_$s15RuntimeInternal16GenericSignatureV19P
 unsigned char stub_z0321[64] __asm__("_$s15RuntimeInternal16GenericSignatureV19PackShapeDescriptorV4kindAE4KindVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0322[64] __asm__("_$s15RuntimeInternal16GenericSignatureV19PackShapeDescriptorV5indexSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0323[64] __asm__("_$s15RuntimeInternal16GenericSignatureV19PackShapeDescriptorV7storageAE4KindV4kind_s6UInt16V5indexAK10shapeClassAK6unusedtvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0324[64] __asm__("_$s15RuntimeInternal16GenericSignatureV19PackShapeDescriptorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0325[64] __asm__("_$s15RuntimeInternal16GenericSignatureV19PackShapeDescriptorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0326[64] __asm__("_$s15RuntimeInternal16GenericSignatureV19ParameterDescriptorV14hasKeyArgumentSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0327[64] __asm__("_$s15RuntimeInternal16GenericSignatureV19ParameterDescriptorV18hasKeyArgumentMasks5UInt8VvpZMV") __attribute__((aligned(16))) = {0};
@@ -341,7 +312,6 @@ unsigned char stub_z0329[64] __asm__("_$s15RuntimeInternal16GenericSignatureV19P
 unsigned char stub_z0330[64] __asm__("_$s15RuntimeInternal16GenericSignatureV19ParameterDescriptorV4KindV4typeAGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0331[64] __asm__("_$s15RuntimeInternal16GenericSignatureV19ParameterDescriptorV4KindV5values5UInt8VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0332[64] __asm__("_$s15RuntimeInternal16GenericSignatureV19ParameterDescriptorV4KindV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0333[64] __asm__("_$s15RuntimeInternal16GenericSignatureV19ParameterDescriptorV4KindVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0334[64] __asm__("_$s15RuntimeInternal16GenericSignatureV19ParameterDescriptorV4KindVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0335[64] __asm__("_$s15RuntimeInternal16GenericSignatureV19ParameterDescriptorV4KindVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0336[64] __asm__("_$s15RuntimeInternal16GenericSignatureV19ParameterDescriptorV4KindVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -349,7 +319,6 @@ unsigned char stub_z0337[64] __asm__("_$s15RuntimeInternal16GenericSignatureV19P
 unsigned char stub_z0338[64] __asm__("_$s15RuntimeInternal16GenericSignatureV19ParameterDescriptorV4kindAE4KindVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0339[64] __asm__("_$s15RuntimeInternal16GenericSignatureV19ParameterDescriptorV5values5UInt8VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0340[64] __asm__("_$s15RuntimeInternal16GenericSignatureV19ParameterDescriptorV8kindMasks5UInt8VvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0341[64] __asm__("_$s15RuntimeInternal16GenericSignatureV19ParameterDescriptorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0342[64] __asm__("_$s15RuntimeInternal16GenericSignatureV19ParameterDescriptorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0343[64] __asm__("_$s15RuntimeInternal16GenericSignatureV20numberOfKeyArgumentsSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0344[64] __asm__("_$s15RuntimeInternal16GenericSignatureV20numberOfRequirementsSivpMV") __attribute__((aligned(16))) = {0};
@@ -364,7 +333,6 @@ unsigned char stub_z0352[64] __asm__("_$s15RuntimeInternal16GenericSignatureV21R
 unsigned char stub_z0353[64] __asm__("_$s15RuntimeInternal16GenericSignatureV21RequirementDescriptorV4KindV8sameTypeAGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0354[64] __asm__("_$s15RuntimeInternal16GenericSignatureV21RequirementDescriptorV4KindV9baseClassAGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0355[64] __asm__("_$s15RuntimeInternal16GenericSignatureV21RequirementDescriptorV4KindV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0356[64] __asm__("_$s15RuntimeInternal16GenericSignatureV21RequirementDescriptorV4KindVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0357[64] __asm__("_$s15RuntimeInternal16GenericSignatureV21RequirementDescriptorV4KindVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0358[64] __asm__("_$s15RuntimeInternal16GenericSignatureV21RequirementDescriptorV4KindVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0359[64] __asm__("_$s15RuntimeInternal16GenericSignatureV21RequirementDescriptorV4KindVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -376,7 +344,6 @@ unsigned char stub_z0364[64] __asm__("_$s15RuntimeInternal16GenericSignatureV21R
 unsigned char stub_z0365[64] __asm__("_$s15RuntimeInternal16GenericSignatureV21RequirementDescriptorV5FlagsV4kindAE4KindVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0366[64] __asm__("_$s15RuntimeInternal16GenericSignatureV21RequirementDescriptorV5FlagsV5values6UInt32VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0367[64] __asm__("_$s15RuntimeInternal16GenericSignatureV21RequirementDescriptorV5FlagsV8kindMasks6UInt32VvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0368[64] __asm__("_$s15RuntimeInternal16GenericSignatureV21RequirementDescriptorV5FlagsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0369[64] __asm__("_$s15RuntimeInternal16GenericSignatureV21RequirementDescriptorV5FlagsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0370[64] __asm__("_$s15RuntimeInternal16GenericSignatureV21RequirementDescriptorV5flagsAE5FlagsVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0371[64] __asm__("_$s15RuntimeInternal16GenericSignatureV21RequirementDescriptorV8protocolAA08ProtocolF0VvpMV") __attribute__((aligned(16))) = {0};
@@ -385,22 +352,18 @@ unsigned char stub_z0373[64] __asm__("_$s15RuntimeInternal16GenericSignatureV21R
 unsigned char stub_z0374[64] __asm__("_$s15RuntimeInternal16GenericSignatureV21RequirementDescriptorV9parameterAA20MangledTypeReferenceVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0375[64] __asm__("_$s15RuntimeInternal16GenericSignatureV21RequirementDescriptorVAA12PublicLayoutAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0376[64] __asm__("_$s15RuntimeInternal16GenericSignatureV21RequirementDescriptorVAA12PublicLayoutAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0377[64] __asm__("_$s15RuntimeInternal16GenericSignatureV21RequirementDescriptorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0378[64] __asm__("_$s15RuntimeInternal16GenericSignatureV21RequirementDescriptorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0379[64] __asm__("_$s15RuntimeInternal16GenericSignatureV3ptrSVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0380[64] __asm__("_$s15RuntimeInternal16GenericSignatureV5FlagsV12hasTypePacksSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0381[64] __asm__("_$s15RuntimeInternal16GenericSignatureV5FlagsV16hasTypePacksMasks6UInt16VvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0382[64] __asm__("_$s15RuntimeInternal16GenericSignatureV5FlagsV5values6UInt16VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0383[64] __asm__("_$s15RuntimeInternal16GenericSignatureV5FlagsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0384[64] __asm__("_$s15RuntimeInternal16GenericSignatureV5FlagsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0385[64] __asm__("_$s15RuntimeInternal16GenericSignatureV5flagsAC5FlagsVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0386[64] __asm__("_$s15RuntimeInternal16GenericSignatureVAA12PublicLayoutAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0387[64] __asm__("_$s15RuntimeInternal16GenericSignatureVAA12PublicLayoutAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0388[64] __asm__("_$s15RuntimeInternal16GenericSignatureVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0389[64] __asm__("_$s15RuntimeInternal16GenericSignatureVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0390[64] __asm__("_$s15RuntimeInternal16MetatypeMetadataV08instanceD0AA0D0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0391[64] __asm__("_$s15RuntimeInternal16MetatypeMetadataV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0392[64] __asm__("_$s15RuntimeInternal16MetatypeMetadataVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0393[64] __asm__("_$s15RuntimeInternal16MetatypeMetadataVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0394[64] __asm__("_$s15RuntimeInternal16MetatypeMetadataVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0395[64] __asm__("_$s15RuntimeInternal16MetatypeMetadataVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -410,7 +373,6 @@ unsigned char stub_z0398[64] __asm__("_$s15RuntimeInternal16ModuleDescriptorV4na
 unsigned char stub_z0399[64] __asm__("_$s15RuntimeInternal16ModuleDescriptorV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0400[64] __asm__("_$s15RuntimeInternal16ModuleDescriptorVAA12PublicLayoutAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0401[64] __asm__("_$s15RuntimeInternal16ModuleDescriptorVAA12PublicLayoutAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0402[64] __asm__("_$s15RuntimeInternal16ModuleDescriptorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0403[64] __asm__("_$s15RuntimeInternal16ModuleDescriptorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0404[64] __asm__("_$s15RuntimeInternal16ModuleDescriptorVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0405[64] __asm__("_$s15RuntimeInternal16ModuleDescriptorVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -420,7 +382,6 @@ unsigned char stub_z0408[64] __asm__("_$s15RuntimeInternal16OpaqueDescriptorV4ba
 unsigned char stub_z0409[64] __asm__("_$s15RuntimeInternal16OpaqueDescriptorV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0410[64] __asm__("_$s15RuntimeInternal16OpaqueDescriptorVAA12PublicLayoutAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0411[64] __asm__("_$s15RuntimeInternal16OpaqueDescriptorVAA12PublicLayoutAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0412[64] __asm__("_$s15RuntimeInternal16OpaqueDescriptorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0413[64] __asm__("_$s15RuntimeInternal16OpaqueDescriptorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0414[64] __asm__("_$s15RuntimeInternal16OpaqueDescriptorVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0415[64] __asm__("_$s15RuntimeInternal16OpaqueDescriptorVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -433,7 +394,6 @@ unsigned char stub_z0421[64] __asm__("_$s15RuntimeInternal16StructDescriptorV4ty
 unsigned char stub_z0422[64] __asm__("_$s15RuntimeInternal16StructDescriptorV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0423[64] __asm__("_$s15RuntimeInternal16StructDescriptorVAA12PublicLayoutAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0424[64] __asm__("_$s15RuntimeInternal16StructDescriptorVAA12PublicLayoutAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0425[64] __asm__("_$s15RuntimeInternal16StructDescriptorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0426[64] __asm__("_$s15RuntimeInternal16StructDescriptorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0427[64] __asm__("_$s15RuntimeInternal16StructDescriptorVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0428[64] __asm__("_$s15RuntimeInternal16StructDescriptorVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -451,7 +411,6 @@ unsigned char stub_z0439[64] __asm__("_$s15RuntimeInternal17ContextDescriptorV4K
 unsigned char stub_z0440[64] __asm__("_$s15RuntimeInternal17ContextDescriptorV4KindV9anonymousAEvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0441[64] __asm__("_$s15RuntimeInternal17ContextDescriptorV4KindV9extensionAEvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0442[64] __asm__("_$s15RuntimeInternal17ContextDescriptorV4KindV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0443[64] __asm__("_$s15RuntimeInternal17ContextDescriptorV4KindVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0444[64] __asm__("_$s15RuntimeInternal17ContextDescriptorV4KindVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0445[64] __asm__("_$s15RuntimeInternal17ContextDescriptorV4KindVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0446[64] __asm__("_$s15RuntimeInternal17ContextDescriptorV4KindVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -471,7 +430,6 @@ unsigned char stub_z0459[64] __asm__("_$s15RuntimeInternal17ContextDescriptorV5F
 unsigned char stub_z0460[64] __asm__("_$s15RuntimeInternal17ContextDescriptorV5FlagsV8isUniqueSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0461[64] __asm__("_$s15RuntimeInternal17ContextDescriptorV5FlagsV8kindMasks6UInt32VvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0462[64] __asm__("_$s15RuntimeInternal17ContextDescriptorV5FlagsV9isGenericSbvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0463[64] __asm__("_$s15RuntimeInternal17ContextDescriptorV5FlagsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0464[64] __asm__("_$s15RuntimeInternal17ContextDescriptorV5FlagsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0465[64] __asm__("_$s15RuntimeInternal17ContextDescriptorV5classAA05ClassD0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0466[64] __asm__("_$s15RuntimeInternal17ContextDescriptorV5flagsAC5FlagsVvpMV") __attribute__((aligned(16))) = {0};
@@ -484,7 +442,6 @@ unsigned char stub_z0472[64] __asm__("_$s15RuntimeInternal17ContextDescriptorV9e
 unsigned char stub_z0473[64] __asm__("_$s15RuntimeInternal17ContextDescriptorV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0474[64] __asm__("_$s15RuntimeInternal17ContextDescriptorVAA12PublicLayoutAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0475[64] __asm__("_$s15RuntimeInternal17ContextDescriptorVAA12PublicLayoutAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0476[64] __asm__("_$s15RuntimeInternal17ContextDescriptorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0477[64] __asm__("_$s15RuntimeInternal17ContextDescriptorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0478[64] __asm__("_$s15RuntimeInternal17ContextDescriptorVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0479[64] __asm__("_$s15RuntimeInternal17ContextDescriptorVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -509,13 +466,11 @@ unsigned char stub_z0497[64] __asm__("_$s15RuntimeInternal17ValueWitnessTableV5F
 unsigned char stub_z0498[64] __asm__("_$s15RuntimeInternal17ValueWitnessTableV5FlagsV5isPODSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0499[64] __asm__("_$s15RuntimeInternal17ValueWitnessTableV5FlagsV5values6UInt32VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0500[64] __asm__("_$s15RuntimeInternal17ValueWitnessTableV5FlagsV9alignmentSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0501[64] __asm__("_$s15RuntimeInternal17ValueWitnessTableV5FlagsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0502[64] __asm__("_$s15RuntimeInternal17ValueWitnessTableV5FlagsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0503[64] __asm__("_$s15RuntimeInternal17ValueWitnessTableV5flagsAC5FlagsVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0504[64] __asm__("_$s15RuntimeInternal17ValueWitnessTableV6strideSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0505[64] __asm__("_$s15RuntimeInternal17ValueWitnessTableVAA12SignedLayoutAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0506[64] __asm__("_$s15RuntimeInternal17ValueWitnessTableVAA12SignedLayoutAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0507[64] __asm__("_$s15RuntimeInternal17ValueWitnessTableVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0508[64] __asm__("_$s15RuntimeInternal17ValueWitnessTableVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0509[64] __asm__("_$s15RuntimeInternal17ValueWitnessTableVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0510[64] __asm__("_$s15RuntimeInternal17ValueWitnessTableVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -523,7 +478,6 @@ unsigned char stub_z0511[64] __asm__("_$s15RuntimeInternal18IndirectBufferViewV1
 unsigned char stub_z0512[64] __asm__("_$s15RuntimeInternal18IndirectBufferViewV5countSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0513[64] __asm__("_$s15RuntimeInternal18IndirectBufferViewV5startSVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0514[64] __asm__("_$s15RuntimeInternal18IndirectBufferViewV8endIndexSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0515[64] __asm__("_$s15RuntimeInternal18IndirectBufferViewVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0516[64] __asm__("_$s15RuntimeInternal18IndirectBufferViewVyxGSKAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0517[64] __asm__("_$s15RuntimeInternal18IndirectBufferViewVyxGSTAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0518[64] __asm__("_$s15RuntimeInternal18IndirectBufferViewVyxGSkAAMc") __attribute__((aligned(16))) = {0};
@@ -543,13 +497,11 @@ unsigned char stub_z0531[64] __asm__("_$s15RuntimeInternal18ProtocolDescriptorV5
 unsigned char stub_z0532[64] __asm__("_$s15RuntimeInternal18ProtocolDescriptorV5FlagsV18isClassConstrainedSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0533[64] __asm__("_$s15RuntimeInternal18ProtocolDescriptorV5FlagsV22hasClassConstraintMasks6UInt16VvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0534[64] __asm__("_$s15RuntimeInternal18ProtocolDescriptorV5FlagsV5values6UInt16VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0535[64] __asm__("_$s15RuntimeInternal18ProtocolDescriptorV5FlagsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0536[64] __asm__("_$s15RuntimeInternal18ProtocolDescriptorV5FlagsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0537[64] __asm__("_$s15RuntimeInternal18ProtocolDescriptorV5flagsAC5FlagsVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0538[64] __asm__("_$s15RuntimeInternal18ProtocolDescriptorV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0539[64] __asm__("_$s15RuntimeInternal18ProtocolDescriptorVAA12PublicLayoutAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0540[64] __asm__("_$s15RuntimeInternal18ProtocolDescriptorVAA12PublicLayoutAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0541[64] __asm__("_$s15RuntimeInternal18ProtocolDescriptorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0542[64] __asm__("_$s15RuntimeInternal18ProtocolDescriptorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0543[64] __asm__("_$s15RuntimeInternal18ProtocolDescriptorVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0544[64] __asm__("_$s15RuntimeInternal18ProtocolDescriptorVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -560,7 +512,6 @@ unsigned char stub_z0548[64] __asm__("_$s15RuntimeInternal18ReferenceOwnershipV6
 unsigned char stub_z0549[64] __asm__("_$s15RuntimeInternal18ReferenceOwnershipV7unownedACvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0550[64] __asm__("_$s15RuntimeInternal18ReferenceOwnershipV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0551[64] __asm__("_$s15RuntimeInternal18ReferenceOwnershipV9unmanagedACvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0552[64] __asm__("_$s15RuntimeInternal18ReferenceOwnershipVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0553[64] __asm__("_$s15RuntimeInternal18ReferenceOwnershipVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0554[64] __asm__("_$s15RuntimeInternal18ReferenceOwnershipVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0555[64] __asm__("_$s15RuntimeInternal18ReferenceOwnershipVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -572,12 +523,10 @@ unsigned char stub_z0560[64] __asm__("_$s15RuntimeInternal19AnonymousDescriptorV
 unsigned char stub_z0561[64] __asm__("_$s15RuntimeInternal19AnonymousDescriptorV5FlagsV14hasMangledNameSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0562[64] __asm__("_$s15RuntimeInternal19AnonymousDescriptorV5FlagsV18hasMangledNameMasks6UInt16VvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0563[64] __asm__("_$s15RuntimeInternal19AnonymousDescriptorV5FlagsV5values6UInt16VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0564[64] __asm__("_$s15RuntimeInternal19AnonymousDescriptorV5FlagsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0565[64] __asm__("_$s15RuntimeInternal19AnonymousDescriptorV5FlagsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0566[64] __asm__("_$s15RuntimeInternal19AnonymousDescriptorV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0567[64] __asm__("_$s15RuntimeInternal19AnonymousDescriptorVAA12PublicLayoutAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0568[64] __asm__("_$s15RuntimeInternal19AnonymousDescriptorVAA12PublicLayoutAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0569[64] __asm__("_$s15RuntimeInternal19AnonymousDescriptorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0570[64] __asm__("_$s15RuntimeInternal19AnonymousDescriptorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0571[64] __asm__("_$s15RuntimeInternal19AnonymousDescriptorVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0572[64] __asm__("_$s15RuntimeInternal19AnonymousDescriptorVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -585,7 +534,6 @@ unsigned char stub_z0573[64] __asm__("_$s15RuntimeInternal19ExistentialMetadataV
 unsigned char stub_z0574[64] __asm__("_$s15RuntimeInternal19ExistentialMetadataV18isClassConstrainedSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0575[64] __asm__("_$s15RuntimeInternal19ExistentialMetadataV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0576[64] __asm__("_$s15RuntimeInternal19ExistentialMetadataV9protocolsAA10BufferViewVyAA18ProtocolDescriptorVGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0577[64] __asm__("_$s15RuntimeInternal19ExistentialMetadataVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0578[64] __asm__("_$s15RuntimeInternal19ExistentialMetadataVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0579[64] __asm__("_$s15RuntimeInternal19ExistentialMetadataVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0580[64] __asm__("_$s15RuntimeInternal19ExistentialMetadataVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -596,7 +544,6 @@ unsigned char stub_z0584[64] __asm__("_$s15RuntimeInternal19ExtensionDescriptorV
 unsigned char stub_z0585[64] __asm__("_$s15RuntimeInternal19ExtensionDescriptorV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0586[64] __asm__("_$s15RuntimeInternal19ExtensionDescriptorVAA12PublicLayoutAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0587[64] __asm__("_$s15RuntimeInternal19ExtensionDescriptorVAA12PublicLayoutAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0588[64] __asm__("_$s15RuntimeInternal19ExtensionDescriptorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0589[64] __asm__("_$s15RuntimeInternal19ExtensionDescriptorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0590[64] __asm__("_$s15RuntimeInternal19ExtensionDescriptorVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0591[64] __asm__("_$s15RuntimeInternal19ExtensionDescriptorVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -613,7 +560,6 @@ unsigned char stub_z0601[64] __asm__("_$s15RuntimeInternal19ProtocolRequirementV
 unsigned char stub_z0602[64] __asm__("_$s15RuntimeInternal19ProtocolRequirementV4KindV6methodAEvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0603[64] __asm__("_$s15RuntimeInternal19ProtocolRequirementV4KindV6setterAEvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0604[64] __asm__("_$s15RuntimeInternal19ProtocolRequirementV4KindV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0605[64] __asm__("_$s15RuntimeInternal19ProtocolRequirementV4KindVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0606[64] __asm__("_$s15RuntimeInternal19ProtocolRequirementV4KindVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0607[64] __asm__("_$s15RuntimeInternal19ProtocolRequirementV4KindVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0608[64] __asm__("_$s15RuntimeInternal19ProtocolRequirementV4KindVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -627,20 +573,17 @@ unsigned char stub_z0615[64] __asm__("_$s15RuntimeInternal19ProtocolRequirementV
 unsigned char stub_z0616[64] __asm__("_$s15RuntimeInternal19ProtocolRequirementV5FlagsV5values6UInt32VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0617[64] __asm__("_$s15RuntimeInternal19ProtocolRequirementV5FlagsV7isAsyncSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0618[64] __asm__("_$s15RuntimeInternal19ProtocolRequirementV5FlagsV8kindMasks6UInt32VvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0619[64] __asm__("_$s15RuntimeInternal19ProtocolRequirementV5FlagsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0620[64] __asm__("_$s15RuntimeInternal19ProtocolRequirementV5FlagsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0621[64] __asm__("_$s15RuntimeInternal19ProtocolRequirementV5flagsAC5FlagsVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0622[64] __asm__("_$s15RuntimeInternal19ProtocolRequirementV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0623[64] __asm__("_$s15RuntimeInternal19ProtocolRequirementVAA12PublicLayoutAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0624[64] __asm__("_$s15RuntimeInternal19ProtocolRequirementVAA12PublicLayoutAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0625[64] __asm__("_$s15RuntimeInternal19ProtocolRequirementVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0626[64] __asm__("_$s15RuntimeInternal19ProtocolRequirementVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0627[64] __asm__("_$s15RuntimeInternal19ProtocolRequirementVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0628[64] __asm__("_$s15RuntimeInternal19ProtocolRequirementVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0629[64] __asm__("_$s15RuntimeInternal20ExistentialContainerV12witnessTableAA07WitnessF0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0630[64] __asm__("_$s15RuntimeInternal20ExistentialContainerV4baseAA03AnycD0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0631[64] __asm__("_$s15RuntimeInternal20ExistentialContainerV7storageAA03AnycD0V4base_AA12WitnessTableV07witnessI0tvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0632[64] __asm__("_$s15RuntimeInternal20ExistentialContainerVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0633[64] __asm__("_$s15RuntimeInternal20ExistentialContainerVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0634[64] __asm__("_$s15RuntimeInternal20ForeignClassMetadataV10descriptorAA0D10DescriptorVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0635[64] __asm__("_$s15RuntimeInternal20ForeignClassMetadataV10superclassAA0E0VSgvpMV") __attribute__((aligned(16))) = {0};
@@ -648,14 +591,12 @@ unsigned char stub_z0636[64] __asm__("_$s15RuntimeInternal20ForeignClassMetadata
 unsigned char stub_z0637[64] __asm__("_$s15RuntimeInternal20ForeignClassMetadataV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0638[64] __asm__("_$s15RuntimeInternal20ForeignClassMetadataVAA12PublicLayoutAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0639[64] __asm__("_$s15RuntimeInternal20ForeignClassMetadataVAA12PublicLayoutAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0640[64] __asm__("_$s15RuntimeInternal20ForeignClassMetadataVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0641[64] __asm__("_$s15RuntimeInternal20ForeignClassMetadataVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0642[64] __asm__("_$s15RuntimeInternal20ForeignClassMetadataVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0643[64] __asm__("_$s15RuntimeInternal20ForeignClassMetadataVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0644[64] __asm__("_$s15RuntimeInternal20MangledTypeReferenceV20standardSubstitutionypXpSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0645[64] __asm__("_$s15RuntimeInternal20MangledTypeReferenceV3ptrSVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0646[64] __asm__("_$s15RuntimeInternal20MangledTypeReferenceV6lengthSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0647[64] __asm__("_$s15RuntimeInternal20MangledTypeReferenceVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0648[64] __asm__("_$s15RuntimeInternal20MangledTypeReferenceVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0649[64] __asm__("_$s15RuntimeInternal21ConformanceDescriptorV10descriptorAA07ContextD0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0650[64] __asm__("_$s15RuntimeInternal21ConformanceDescriptorV3ptrSVvpMV") __attribute__((aligned(16))) = {0};
@@ -674,14 +615,12 @@ unsigned char stub_z0662[64] __asm__("_$s15RuntimeInternal21ConformanceDescripto
 unsigned char stub_z0663[64] __asm__("_$s15RuntimeInternal21ConformanceDescriptorV5FlagsV35numberOfConditionalRequirementsMasks6UInt32VvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0664[64] __asm__("_$s15RuntimeInternal21ConformanceDescriptorV5FlagsV36numberOfConditionalRequirementsShifts6UInt32VvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0665[64] __asm__("_$s15RuntimeInternal21ConformanceDescriptorV5FlagsV5values6UInt32VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0666[64] __asm__("_$s15RuntimeInternal21ConformanceDescriptorV5FlagsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0667[64] __asm__("_$s15RuntimeInternal21ConformanceDescriptorV5FlagsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0668[64] __asm__("_$s15RuntimeInternal21ConformanceDescriptorV5flagsAC5FlagsVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0669[64] __asm__("_$s15RuntimeInternal21ConformanceDescriptorV8protocolAA08ProtocolD0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0670[64] __asm__("_$s15RuntimeInternal21ConformanceDescriptorV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0671[64] __asm__("_$s15RuntimeInternal21ConformanceDescriptorVAA12PublicLayoutAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0672[64] __asm__("_$s15RuntimeInternal21ConformanceDescriptorVAA12PublicLayoutAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0673[64] __asm__("_$s15RuntimeInternal21ConformanceDescriptorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0674[64] __asm__("_$s15RuntimeInternal21ConformanceDescriptorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0675[64] __asm__("_$s15RuntimeInternal21ConformanceDescriptorVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0676[64] __asm__("_$s15RuntimeInternal21ConformanceDescriptorVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -691,19 +630,15 @@ unsigned char stub_z0679[64] __asm__("_$s15RuntimeInternal21EnumValueWitnessTabl
 unsigned char stub_z0680[64] __asm__("_$s15RuntimeInternal21EnumValueWitnessTableV4baseAA0deF0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0681[64] __asm__("_$s15RuntimeInternal21EnumValueWitnessTableVAA12SignedLayoutAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0682[64] __asm__("_$s15RuntimeInternal21EnumValueWitnessTableVAA12SignedLayoutAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0683[64] __asm__("_$s15RuntimeInternal21EnumValueWitnessTableVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0684[64] __asm__("_$s15RuntimeInternal21EnumValueWitnessTableVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0685[64] __asm__("_$s15RuntimeInternal21EnumValueWitnessTableVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0686[64] __asm__("_$s15RuntimeInternal21EnumValueWitnessTableVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0687[64] __asm__("_$s15RuntimeInternal21RelativeDirectPointerV6offsets5Int32VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0688[64] __asm__("_$s15RuntimeInternal21RelativeDirectPointerVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0689[64] __asm__("_$s15RuntimeInternal21RelativeDirectPointerVyxGAA0cE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0690[64] __asm__("_$s15RuntimeInternal23AnyExistentialContainerV7storageSi_S2it4data_AA8MetadataV8metadatatvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0691[64] __asm__("_$s15RuntimeInternal23AnyExistentialContainerV8metadataAA8MetadataVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0692[64] __asm__("_$s15RuntimeInternal23AnyExistentialContainerVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0693[64] __asm__("_$s15RuntimeInternal23AnyExistentialContainerVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0694[64] __asm__("_$s15RuntimeInternal23RelativeIndirectPointerV6offsets5Int32VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0695[64] __asm__("_$s15RuntimeInternal23RelativeIndirectPointerVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0696[64] __asm__("_$s15RuntimeInternal23RelativeIndirectPointerVyxGAA0cE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0697[64] __asm__("_$s15RuntimeInternal24ExtendedExistentialShapeV11SpecialKindV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0698[64] __asm__("_$s15RuntimeInternal24ExtendedExistentialShapeV11SpecialKindV14explicitLayoutAEvpZMV") __attribute__((aligned(16))) = {0};
@@ -712,7 +647,6 @@ unsigned char stub_z0700[64] __asm__("_$s15RuntimeInternal24ExtendedExistentialS
 unsigned char stub_z0701[64] __asm__("_$s15RuntimeInternal24ExtendedExistentialShapeV11SpecialKindV5values5UInt8VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0702[64] __asm__("_$s15RuntimeInternal24ExtendedExistentialShapeV11SpecialKindV8metatypeAEvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0703[64] __asm__("_$s15RuntimeInternal24ExtendedExistentialShapeV11SpecialKindV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0704[64] __asm__("_$s15RuntimeInternal24ExtendedExistentialShapeV11SpecialKindVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0705[64] __asm__("_$s15RuntimeInternal24ExtendedExistentialShapeV11SpecialKindVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0706[64] __asm__("_$s15RuntimeInternal24ExtendedExistentialShapeV11SpecialKindVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0707[64] __asm__("_$s15RuntimeInternal24ExtendedExistentialShapeV11SpecialKindVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -732,13 +666,11 @@ unsigned char stub_z0720[64] __asm__("_$s15RuntimeInternal24ExtendedExistentialS
 unsigned char stub_z0721[64] __asm__("_$s15RuntimeInternal24ExtendedExistentialShapeV5FlagsV45hasImplicitRequirementSignatureParametersMasks6UInt32VvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0722[64] __asm__("_$s15RuntimeInternal24ExtendedExistentialShapeV5FlagsV48hasImplicitGeneralizationSignatureParametersMasks6UInt32VvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0723[64] __asm__("_$s15RuntimeInternal24ExtendedExistentialShapeV5FlagsV5values6UInt32VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0724[64] __asm__("_$s15RuntimeInternal24ExtendedExistentialShapeV5FlagsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0725[64] __asm__("_$s15RuntimeInternal24ExtendedExistentialShapeV5FlagsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0726[64] __asm__("_$s15RuntimeInternal24ExtendedExistentialShapeV5flagsAC5FlagsVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0727[64] __asm__("_$s15RuntimeInternal24ExtendedExistentialShapeV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0728[64] __asm__("_$s15RuntimeInternal24ExtendedExistentialShapeVAA12PublicLayoutAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0729[64] __asm__("_$s15RuntimeInternal24ExtendedExistentialShapeVAA12PublicLayoutAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0730[64] __asm__("_$s15RuntimeInternal24ExtendedExistentialShapeVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0731[64] __asm__("_$s15RuntimeInternal24ExtendedExistentialShapeVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0732[64] __asm__("_$s15RuntimeInternal24ExtendedExistentialShapeVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0733[64] __asm__("_$s15RuntimeInternal24ExtendedExistentialShapeVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -748,27 +680,23 @@ unsigned char stub_z0736[64] __asm__("_$s15RuntimeInternal26MetadataInitializati
 unsigned char stub_z0737[64] __asm__("_$s15RuntimeInternal26MetadataInitializationKindV6singleACvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0738[64] __asm__("_$s15RuntimeInternal26MetadataInitializationKindV7foreignACvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0739[64] __asm__("_$s15RuntimeInternal26MetadataInitializationKindV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0740[64] __asm__("_$s15RuntimeInternal26MetadataInitializationKindVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0741[64] __asm__("_$s15RuntimeInternal26MetadataInitializationKindVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0742[64] __asm__("_$s15RuntimeInternal26MetadataInitializationKindVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0743[64] __asm__("_$s15RuntimeInternal26MetadataInitializationKindVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0744[64] __asm__("_$s15RuntimeInternal26MetadataInitializationKindVs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0745[64] __asm__("_$s15RuntimeInternal27ExtendedExistentialMetadataV5shapeAA0cD5ShapeVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0746[64] __asm__("_$s15RuntimeInternal27ExtendedExistentialMetadataV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0747[64] __asm__("_$s15RuntimeInternal27ExtendedExistentialMetadataVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0748[64] __asm__("_$s15RuntimeInternal27ExtendedExistentialMetadataVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0749[64] __asm__("_$s15RuntimeInternal27ExtendedExistentialMetadataVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0750[64] __asm__("_$s15RuntimeInternal27ExtendedExistentialMetadataVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0751[64] __asm__("_$s15RuntimeInternal27RelativeIndirectablePointerV10isIndirectSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0752[64] __asm__("_$s15RuntimeInternal27RelativeIndirectablePointerV6offsets5Int32VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0753[64] __asm__("_$s15RuntimeInternal27RelativeIndirectablePointerVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0754[64] __asm__("_$s15RuntimeInternal27RelativeIndirectablePointerVyxGAA0cE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0755[64] __asm__("_$s15RuntimeInternal28ForeignReferenceTypeMetadataV10descriptorAA15ClassDescriptorVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0756[64] __asm__("_$s15RuntimeInternal28ForeignReferenceTypeMetadataV3ptrSVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0757[64] __asm__("_$s15RuntimeInternal28ForeignReferenceTypeMetadataV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0758[64] __asm__("_$s15RuntimeInternal28ForeignReferenceTypeMetadataVAA12PublicLayoutAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0759[64] __asm__("_$s15RuntimeInternal28ForeignReferenceTypeMetadataVAA12PublicLayoutAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0760[64] __asm__("_$s15RuntimeInternal28ForeignReferenceTypeMetadataVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0761[64] __asm__("_$s15RuntimeInternal28ForeignReferenceTypeMetadataVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0762[64] __asm__("_$s15RuntimeInternal28ForeignReferenceTypeMetadataVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0763[64] __asm__("_$s15RuntimeInternal28ForeignReferenceTypeMetadataVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -776,7 +704,6 @@ unsigned char stub_z0764[64] __asm__("_$s15RuntimeInternal28RelativeDirectPointe
 unsigned char stub_z0765[64] __asm__("_$s15RuntimeInternal28RelativeDirectPointerIntPairV4boolSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0766[64] __asm__("_$s15RuntimeInternal28RelativeDirectPointerIntPairV6offsets5Int32VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0767[64] __asm__("_$s15RuntimeInternal28RelativeDirectPointerIntPairV7intMaskSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0768[64] __asm__("_$s15RuntimeInternal28RelativeDirectPointerIntPairVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0769[64] __asm__("_$s15RuntimeInternal28RelativeDirectPointerIntPairVyxq_GAA0cE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0770[64] __asm__("_$s15RuntimeInternal34RelativeIndirectablePointerIntPairV10isIndirectSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0771[64] __asm__("_$s15RuntimeInternal34RelativeIndirectablePointerIntPairV10unresolvedSivpMV") __attribute__((aligned(16))) = {0};
@@ -784,12 +711,10 @@ unsigned char stub_z0772[64] __asm__("_$s15RuntimeInternal34RelativeIndirectable
 unsigned char stub_z0773[64] __asm__("_$s15RuntimeInternal34RelativeIndirectablePointerIntPairV4boolSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0774[64] __asm__("_$s15RuntimeInternal34RelativeIndirectablePointerIntPairV6offsets5Int32VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0775[64] __asm__("_$s15RuntimeInternal34RelativeIndirectablePointerIntPairV7intMaskSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0776[64] __asm__("_$s15RuntimeInternal34RelativeIndirectablePointerIntPairVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0777[64] __asm__("_$s15RuntimeInternal34RelativeIndirectablePointerIntPairVyxq_GAA0cE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0778[64] __asm__("_$s15RuntimeInternal7BoxPairV6bufferSvvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0779[64] __asm__("_$s15RuntimeInternal7BoxPairV6objectAA10HeapObjectVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0780[64] __asm__("_$s15RuntimeInternal7BoxPairV7storageAA10HeapObjectV6object_Sv6buffertvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0781[64] __asm__("_$s15RuntimeInternal7BoxPairVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0782[64] __asm__("_$s15RuntimeInternal7BoxPairVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0783[64] __asm__("_$s15RuntimeInternal7PtrAuthO20SpecialDiscriminatorO026initializeBufferWithCopyOfH0s6UInt64VvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0784[64] __asm__("_$s15RuntimeInternal7PtrAuthO20SpecialDiscriminatorO10getEnumTags6UInt64VvpZMV") __attribute__((aligned(16))) = {0};
@@ -809,21 +734,17 @@ unsigned char stub_z0797[64] __asm__("_$s15RuntimeInternal7PtrAuthO20SpecialDisc
 unsigned char stub_z0798[64] __asm__("_$s15RuntimeInternal7PtrAuthO20SpecialDiscriminatorO37nonUniqueExtendedExistentialTypeShapes6UInt64VvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0799[64] __asm__("_$s15RuntimeInternal7PtrAuthO20SpecialDiscriminatorO7destroys6UInt64VvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0800[64] __asm__("_$s15RuntimeInternal7PtrAuthO20SpecialDiscriminatorO7objcIsas6UInt64VvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0801[64] __asm__("_$s15RuntimeInternal7PtrAuthO20SpecialDiscriminatorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0802[64] __asm__("_$s15RuntimeInternal7PtrAuthO20SpecialDiscriminatorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0803[64] __asm__("_$s15RuntimeInternal7PtrAuthO3KeyO20processDependentCodes5Int32VvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0804[64] __asm__("_$s15RuntimeInternal7PtrAuthO3KeyO20processDependentDatas5Int32VvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0805[64] __asm__("_$s15RuntimeInternal7PtrAuthO3KeyO22processIndependentCodes5Int32VvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0806[64] __asm__("_$s15RuntimeInternal7PtrAuthO3KeyO22processIndependentDatas5Int32VvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0807[64] __asm__("_$s15RuntimeInternal7PtrAuthO3KeyOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0808[64] __asm__("_$s15RuntimeInternal7PtrAuthO3KeyON") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0809[64] __asm__("_$s15RuntimeInternal7PtrAuthOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0810[64] __asm__("_$s15RuntimeInternal7PtrAuthON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0811[64] __asm__("_$s15RuntimeInternal8MetadataV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0812[64] __asm__("_$s15RuntimeInternal8MetadataV11existentialAA011ExistentialC0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0813[64] __asm__("_$s15RuntimeInternal8MetadataV12foreignClassAA07ForeigneC0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0814[64] __asm__("_$s15RuntimeInternal8MetadataV14AccessFunctionV3ptrSVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0815[64] __asm__("_$s15RuntimeInternal8MetadataV14AccessFunctionVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0816[64] __asm__("_$s15RuntimeInternal8MetadataV14AccessFunctionVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0817[64] __asm__("_$s15RuntimeInternal8MetadataV17valueWitnessTableAA05ValueeF0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0818[64] __asm__("_$s15RuntimeInternal8MetadataV19extendedExistentialAA08ExtendedeC0VvpMV") __attribute__((aligned(16))) = {0};
@@ -854,7 +775,6 @@ unsigned char stub_z0842[64] __asm__("_$s15RuntimeInternal8MetadataV4KindV8optio
 unsigned char stub_z0843[64] __asm__("_$s15RuntimeInternal8MetadataV4KindV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0844[64] __asm__("_$s15RuntimeInternal8MetadataV4KindV9isNonHeapSivpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0845[64] __asm__("_$s15RuntimeInternal8MetadataV4KindV9isNonTypeSivpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0846[64] __asm__("_$s15RuntimeInternal8MetadataV4KindVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0847[64] __asm__("_$s15RuntimeInternal8MetadataV4KindVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0848[64] __asm__("_$s15RuntimeInternal8MetadataV4KindVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0849[64] __asm__("_$s15RuntimeInternal8MetadataV4KindVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -867,7 +787,6 @@ unsigned char stub_z0855[64] __asm__("_$s15RuntimeInternal8MetadataV5StateV21non
 unsigned char stub_z0856[64] __asm__("_$s15RuntimeInternal8MetadataV5StateV5valueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0857[64] __asm__("_$s15RuntimeInternal8MetadataV5StateV8abstractAEvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0858[64] __asm__("_$s15RuntimeInternal8MetadataV5StateV8completeAEvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0859[64] __asm__("_$s15RuntimeInternal8MetadataV5StateVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0860[64] __asm__("_$s15RuntimeInternal8MetadataV5StateVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0861[64] __asm__("_$s15RuntimeInternal8MetadataV5classAA05ClassC0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0862[64] __asm__("_$s15RuntimeInternal8MetadataV5tupleAA05TupleC0VvpMV") __attribute__((aligned(16))) = {0};
@@ -875,17 +794,14 @@ unsigned char stub_z0863[64] __asm__("_$s15RuntimeInternal8MetadataV6structAA06S
 unsigned char stub_z0864[64] __asm__("_$s15RuntimeInternal8MetadataV7RequestV17isNonBlockingMaskSivpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0865[64] __asm__("_$s15RuntimeInternal8MetadataV7RequestV5valueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0866[64] __asm__("_$s15RuntimeInternal8MetadataV7RequestV8completeAEvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0867[64] __asm__("_$s15RuntimeInternal8MetadataV7RequestVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0868[64] __asm__("_$s15RuntimeInternal8MetadataV7RequestVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0869[64] __asm__("_$s15RuntimeInternal8MetadataV8ResponseV8metadataACvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0870[64] __asm__("_$s15RuntimeInternal8MetadataV8ResponseVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0871[64] __asm__("_$s15RuntimeInternal8MetadataV8ResponseVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0872[64] __asm__("_$s15RuntimeInternal8MetadataV8functionAA08FunctionC0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0873[64] __asm__("_$s15RuntimeInternal8MetadataV8metatypeAA08MetatypeC0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0874[64] __asm__("_$s15RuntimeInternal8MetadataV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0875[64] __asm__("_$s15RuntimeInternal8MetadataVAA12PublicLayoutAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0876[64] __asm__("_$s15RuntimeInternal8MetadataVAA12PublicLayoutAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0877[64] __asm__("_$s15RuntimeInternal8MetadataVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0878[64] __asm__("_$s15RuntimeInternal8MetadataVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0879[64] __asm__("_$s15RuntimeInternal8MetadataVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0880[64] __asm__("_$s15RuntimeInternal8MetadataVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -918,3 +834,6 @@ unsigned char stub_z0906[64] __asm__("_$sSV15RuntimeInternalE7mutableSvvpMV") __
 unsigned char stub_z0907[64] __asm__("_$sSp15RuntimeInternalE3rawSvvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0908[64] __asm__("_$ss17FixedWidthIntegerP15RuntimeInternalE10rawPointerSVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0909[64] __asm__("_$ss17FixedWidthIntegerP15RuntimeInternalE18optionalRawPointerSVSgvpMV") __attribute__((aligned(16))) = {0};
+DARLING_STUB_SWIFT_DESCRIPTOR("$s15RuntimeInternal12PublicLayoutMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s15RuntimeInternal12SignedLayoutMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s15RuntimeInternal15RelativePointerMp", 0x10043, "0")
