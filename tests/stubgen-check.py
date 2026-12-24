@@ -195,6 +195,7 @@ def main():
                 "_$s1x1fyyxKlF", "_$s1x1f1gyyyKXE_tKF", "_$s1x1SV1fSayxGyKSkRd__7ElementQyd__AHRSlF",
                 "_$s1x0A11MaintenanceV05ratedB0yyKF",
                 "_$s1x10_verifySHAyyKF", "_$s1x7_loadCAyS2iKF", "_$s1x1SV1g_ACyxGqd___qd__yKXEtKcSHRd__lufC", "_$s1x1fyySi_A3_tKF",
+                "_$s1x2q6yyx_q_q0_q1_q2_q3_tKr4_lF",
                 "_$s10Foundation4DataV4VDAFE3xoryA2CKF", "_$s12PoirotSQLite0B9StatementV7executeyyKF",
                 "_$s9PromptKit0A0V9ComponentV5ValueO10CustomDataV5value4typexxm_tKAA0acdeF11ConvertibleRzlF",
                 "_$s8Dendrite19SegmentedDataRegionV4from5tupleACx_q_q0_q1_t_tKAA0C13RepresentableRzAaFR_AaFR0_AaFR1_r2_lFZ"]

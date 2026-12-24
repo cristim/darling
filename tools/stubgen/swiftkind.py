@@ -143,10 +143,10 @@ def argspec(demangled):
 
 
 # What may hold a K that is not the throws marker: substitutions (AK, SK) and identifiers. S after R is a requirement.
-# Indices (A3_, r2_) are taken too, so that any other number is the length of an identifier, which
+# Indices (A3_, q3_, qd_3_, r2_) are taken too, so that any other number is the length of an identifier, which
 # may begin with _ or a digit (lib/Demangling/Demangler.cpp, demangleIdentifier).
 _SUBSTITUTION = re.compile(
-    r'A(?:\d*[a-z])*\d*[A-Z]|(?<!R)S\d*[A-Za-z]|[Ar][1-9]\d*_')
+    r'A(?:\d*[a-z])*\d*[A-Z]|(?<!R)S\d*[A-Za-z]|(?:[Aqr]|Q[A-Za-z]|R[a-z]?|d_)[1-9]\d*_')
 _LENGTH = re.compile(r'[1-9]\d*')
 # K (not YK typed, XK autoclosure or YaK async) ends the function's own signature: only a generic signature and the
 # entity suffix follow; an initializer's function type closes with c first. Accessors do not mangle their effects.

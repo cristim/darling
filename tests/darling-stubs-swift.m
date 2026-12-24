@@ -76,7 +76,7 @@ static void throws_check(void) {
 	int status = 0;
 	pid_t checks = fork();
 	if (checks) {
-		check(waitpid(checks, &status, 0) == checks && !status, "throwing placeholder");
+		check(checks > 0 && waitpid(checks, &status, 0) == checks && !status, "throwing placeholder");
 		return;
 	}
 	failures = 0;
