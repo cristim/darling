@@ -161,6 +161,7 @@ typedef NS_ENUM(NSInteger, AUAudioUnitBusType) {
 @property (nonatomic, readonly, assign) AUAudioUnit *ownerAudioUnit;
 @property (nonatomic, copy, nullable) NSArray<NSNumber *> *supportedChannelCounts;
 @property (nonatomic) AUAudioChannelCount maximumChannelCount;
+@property (nonatomic, copy, nullable) NSArray<NSNumber *> *supportedChannelLayoutTags;
 @property (nonatomic) NSTimeInterval contextPresentationLatency;
 
 @end

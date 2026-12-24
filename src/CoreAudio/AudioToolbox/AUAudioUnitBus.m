@@ -44,6 +44,7 @@ BOOL AUAudioUnitSetError(NSError **outError, OSStatus status) {
 	AVAudioFormat *format;
 	NSString *name;
 	NSArray *supportedChannelCounts;
+	NSArray *supportedChannelLayoutTags;
 	id owner; // zeroing weak: a host may keep the bus longer than the unit
 	AUAudioUnitBusType busType;
 	NSUInteger index;
@@ -60,6 +61,7 @@ BOOL AUAudioUnitSetError(NSError **outError, OSStatus status) {
 	[(id) format release];
 	[name release];
 	[supportedChannelCounts release];
+	[supportedChannelLayoutTags release];
 	[super dealloc];
 }
 @end
@@ -172,6 +174,17 @@ BOOL AUAudioUnitSetError(NSError **outError, OSStatus status) {
 
 	[BUS->supportedChannelCounts release];
 	BUS->supportedChannelCounts = copy;
+}
+
+- (NSArray *) supportedChannelLayoutTags {
+	return BUS->supportedChannelLayoutTags;
+}
+
+- (void) setSupportedChannelLayoutTags: (NSArray *) tags {
+	NSArray *copy = [tags copy];
+
+	[BUS->supportedChannelLayoutTags release];
+	BUS->supportedChannelLayoutTags = copy;
 }
 
 - (AUAudioChannelCount) maximumChannelCount {
