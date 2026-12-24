@@ -34,9 +34,3 @@ __attribute__((visibility("hidden"))) BOOL AUAudioUnitSetError(NSError **outErro
 @interface AUAudioUnitBusArray (Internal)
 - (void)detachOwner;
 @end
-
-// The unit AUAudioUnit makes for a version 2 component.
-__attribute__((visibility("hidden")))
-@interface DarlingAUAudioUnitV2 : AUAudioUnit
-- (instancetype)initWithComponent:(AudioComponent)component description:(AudioComponentDescription)description error:(NSError **)outError;
-@end

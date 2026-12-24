@@ -130,6 +130,14 @@ typedef NS_ENUM(NSInteger, AUAudioUnitBusType) {
 
 @end
 
+// A version 2 audio unit as an AUAudioUnit. A subclass initializes with the
+// description of a version 2 component.
+@interface AUAudioUnitV2Bridge : AUAudioUnit
+
+@property (nonatomic, readonly) AudioUnit audioUnit;
+
+@end
+
 // One input or output of an audio unit.
 @interface AUAudioUnitBus : NSObject {
 @private

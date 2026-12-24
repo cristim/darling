@@ -215,7 +215,7 @@ static AudioComponentPlugInInterface *AUNoPlugIn(const AudioComponentDescription
 			AUAudioUnitSetError(outError, -3000); // invalidComponentID
 			return nil;
 		}
-		return (id) [[DarlingAUAudioUnitV2 alloc] initWithComponent: component description: description error: outError];
+		return (id) [[AUAudioUnitV2Bridge alloc] initWithComponentDescription: description options: options error: outError];
 	}
 
 	self = [super init];

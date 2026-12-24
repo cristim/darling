@@ -209,7 +209,7 @@ static void AUV2ApplyEvents(AudioUnit unit, const AURenderEvent *event, AUEventS
 	}
 }
 
-@implementation DarlingAUAudioUnitV2 {
+@implementation AUAudioUnitV2Bridge {
 	DarlingAUV2Context *_context;
 	AUAudioUnitBusArray *_inputs;
 	AUAudioUnitBusArray *_outputs;
@@ -233,18 +233,18 @@ static void AUV2ApplyEvents(AudioUnit unit, const AURenderEvent *event, AUEventS
 	return [[AUAudioUnitBusArray alloc] initWithAudioUnit: self busType: type busses: busses];
 }
 
-- (instancetype) initWithComponent: (AudioComponent) component description: (AudioComponentDescription) description error: (NSError **) outError {
+- (instancetype) initWithComponentDescription: (AudioComponentDescription) description options: (AudioComponentInstantiationOptions) options error: (NSError **) outError {
+	self = [super initWithComponentDescription: description options: options error: outError];
+	if (!self)
+		return nil;
+
 	AudioUnit unit = NULL;
-	OSStatus status = AudioComponentInstanceNew(component, &unit);
+	// -3000 is invalidComponentID.
+	OSStatus status = [super component] ? AudioComponentInstanceNew([super component], &unit) : -3000;
 
 	if (status != noErr) {
 		AUAudioUnitSetError(outError, status);
 		[self release];
-		return nil;
-	}
-	self = [super initWithComponentDescription: description options: 0 error: outError];
-	if (!self) {
-		AudioComponentInstanceDispose(unit);
 		return nil;
 	}
 	_context = [[DarlingAUV2Context alloc] init];
@@ -263,6 +263,10 @@ static void AUV2ApplyEvents(AudioUnit unit, const AURenderEvent *event, AUEventS
 	[_outputs release];
 	[_context release];
 	[super dealloc];
+}
+
+- (AudioUnit) audioUnit {
+	return _context->unit;
 }
 
 - (AUAudioUnitBusArray *) inputBusses {
