@@ -193,10 +193,15 @@ def main():
     # synchronous untyped throws: the function's own K, not that of a closure, a typed or async one, or inside a name
     throwing = ["_$s1x1fyyKF", "_$s1x1CCACyKcfC", "_$s1x1CCACyKcfc", "_$s1x1CC1f1aSiSS_tKFZ", "_$s1x1CC1fyyKFTj",
                 "_$s1x1fyyxKlF", "_$s1x1f1gyyyKXE_tKF", "_$s1x1SV1fSayxGyKSkRd__7ElementQyd__AHRSlF",
-                "_$s1x0A11MaintenanceV05ratedB0yyKF"]
+                "_$s1x0A11MaintenanceV05ratedB0yyKF",
+                "_$s1x10_verifySHAyyKF", "_$s1x7_loadCAyS2iKF", "_$s1x1SV1g_ACyxGqd___qd__yKXEtKcSHRd__lufC", "_$s1x1fyySi_A3_tKF",
+                "_$s10Foundation4DataV4VDAFE3xoryA2CKF", "_$s12PoirotSQLite0B9StatementV7executeyyKF",
+                "_$s9PromptKit0A0V9ComponentV5ValueO10CustomDataV5value4typexxm_tKAA0acdeF11ConvertibleRzlF",
+                "_$s8Dendrite19SegmentedDataRegionV4from5tupleACx_q_q0_q1_t_tKAA0C13RepresentableRzAaFR_AaFR0_AaFR1_r2_lFZ"]
     other = ["_$s1x1fyyF", "_$s1x1fyyyKcF", "_$s1x1fyyKcyF", "_$s1x1fyyyKXEF", "_$s1x1CCyACyyKccfC", "_$s1x1CCACyxGyxKctcs8SendableRzlufC", "_$s1x1fyyYaKF",
              "_$s1x1fyyYaYbKF", "_$s1x1fyys5NeverOYKF", "_$s1x1fSiAKF", "_$s1x1fyySKF", "_$s1x1fySi1KVF",
              "_$s1x1f1gyxyKXE_t7ElementRtzlF", "_$s1x1CC1pyyKcvg", "_$s1x1CCACyKcfCTq", "_$s1x0A11MaintenanceV05ratedK0yyF",
+             "_$s1x5_isOKyyxlF", "_$s1x1fyySiyXKF",
              "__Z1KF"]
     assert [n for n in throwing + other if swiftkind.throws(n)] == throwing, [n for n in throwing + other if swiftkind.throws(n)]
     thrown = dict(j, functions=["_$s1x1fyyKF", "_$s1x1fyyF"], weak=[], swift_argspecs=[["_$s1x1fyyKF", "i"]], classes=[])

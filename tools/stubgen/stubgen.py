@@ -22,8 +22,8 @@ do not just return 0 again.
 
 With "swift_types": true in the header of a json (ingest sets it for a new library), a Swift metadata accessor of a
 class, struct or enum returns minimal metadata instead. With "swift_throws": true (also set by ingest), a
-synchronous throwing Swift function throws an NSError instead of returning 0. To switch a committed library, add
-the key and run gen.
+synchronous throwing Swift function throws an NSError instead of returning 0; `get throws` accessors do not mangle
+it and still return 0. To switch a committed library, add the key and run gen.
 """
 import argparse
 import collections

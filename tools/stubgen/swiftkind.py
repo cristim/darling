@@ -143,8 +143,11 @@ def argspec(demangled):
 
 
 # What may hold a K that is not the throws marker: substitutions (AK, SK) and identifiers. S after R is a requirement.
-_SUBSTITUTION = re.compile(r'A(?:\d*[a-z])*\d*[A-Z]|(?<!R)S(?:c[A-Za-z]|\d*[A-Za-z])')
-_LENGTH = re.compile(r'[1-9]\d*(?![\d_])')  # before _ it is an index
+# Indices (A3_, r2_) are taken too, so that any other number is the length of an identifier, which
+# may begin with _ or a digit (lib/Demangling/Demangler.cpp, demangleIdentifier).
+_SUBSTITUTION = re.compile(
+    r'A(?:\d*[a-z])*\d*[A-Z]|(?<!R)S\d*[A-Za-z]|[Ar][1-9]\d*_')
+_LENGTH = re.compile(r'[1-9]\d*')
 # K (not YK typed, XK autoclosure or YaK async) ends the function's own signature: only a generic signature and the
 # entity suffix follow; an initializer's function type closes with c first. Accessors do not mangle their effects.
 _THROWS = re.compile(r'(?<![YX])(?<!Ya)(?<!YaYb)K(?:(?:(?![cX])[^c]*l)?FZ?|c(?:[^c]*lu)?f[Cc])(?:Tj)?$')
@@ -162,10 +165,10 @@ def _mask(symbol):
             i = length.end() + int(length[0])
         elif symbol[i] == '0' and symbol[i + 1:i + 2].isalnum():
             # word substitutions: letters (the last one upper case) between literal pieces, a final 0 or piece
-            i, more = i + 1, True
+            i += 1
             while True:
-                letters = re.compile('[a-z]*[A-Z]?' if more else '').match(symbol, i)[0]
-                i, more = i + len(letters), more and not letters[-1:].isupper()
+                letters = re.compile('[a-z]*[A-Z]?').match(symbol, i)[0]
+                i, more = i + len(letters), not letters[-1:].isupper()
                 length = _LENGTH.match(symbol, i)
                 if not length:
                     i += symbol[i:i + 1] == '0'
