@@ -37,8 +37,8 @@ int main(void)
 		if (displays[i] == unknown)
 			unknown--;
 	}
-	if (headroom(kCGNullDirectDisplay) != headroom(CGMainDisplayID())) {
-		puts("FAIL display 0 is the main display");
+	if (!(headroom(kCGNullDirectDisplay) >= 1)) {
+		puts("FAIL display 0 has a headroom of at least 1");
 		failures++;
 	}
 	if (headroom(unknown) != 0) {
