@@ -6,7 +6,7 @@ permissions:
   contents: write
 jobs:
   probes:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -15,4 +15,4 @@ jobs:
         run: |
           mkdir r && cp results.txt r && cd r && git init -q && git add results.txt
           git -c user.name=ci -c user.email=ci@example.invalid commit -qm "ci-proof: result of run ${{ github.run_id }}"
-          git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-proof/result-stubgen-4
+          git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-proof/result-all-4
