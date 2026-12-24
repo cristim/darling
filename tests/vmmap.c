@@ -1,3 +1,4 @@
+// CFLAGS: -w
 /*
  * Copyright (C) 2026 Lubos Dolezel
  *
