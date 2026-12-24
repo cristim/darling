@@ -1,0 +1,37 @@
+git version 2.56.1.windows.2
+D:             ntfs 157284348 3116400 154167948   2% /d
+true
+RESULT Heimdal before: exit 128, 3398 files differ
+error: invalid path 'tests/db/mit-krb5kdc/k5.LKDC:SHA1.58FCE36DBDBD86AE701093B4B1D79ADD0705D00B'
+fatal: unable to checkout working tree
+RESULT Heimdal after: exit 0, 3398 files, 0 files differ
+RESULT MITKerberosShim before: exit 128, 248 files differ
+error: invalid path 'test/test-authen::krb5.pl'
+fatal: unable to checkout working tree
+RESULT MITKerberosShim after: exit 0, 248 files, 0 files differ
+RESULT perl before: exit 128, 29242 files differ
+error: invalid path 'DSTROOT/usr/share/man/man3/App::Cpan.3pm'
+fatal: unable to checkout working tree
+RESULT perl after: exit 0, 29242 files, 0 files differ
+i/lf    w/crlf  attr/                 	.gitignore
+i/lf    w/crlf  attr/                 	5.18/.gitignore
+i/lf    w/crlf  attr/                 	5.18/CMakeLists.txt
+i/lf    w/crlf  attr/                 	5.18/GNUmakefile
+i/lf    w/crlf  attr/                 	5.18/Makefile
+i/lf    w/crlf  attr/                 	5.18/extract.sh
+i/lf    w/crlf  attr/                 	5.18/fix/CORE-config.h.diff
+i/lf    w/crlf  attr/                 	5.18/fix/CVE-2013-7422.diff
+i/lf    w/crlf  attr/                 	5.18/fix/CVE-2016-2381.diff
+i/lf    w/crlf  attr/                 	5.18/fix/CVE-2018-12015.diff
+i/lf    w/crlf  attr/                 	5.18/fix/CVE-2018-18311.diff
+i/lf    w/crlf  attr/                 	5.18/fix/CVE-2018-18313.diff
+RESULT perl links: exit 0, 9 files differ
+ M DSTROOT/usr/share/man/man3/B%3A%3AConcise.3pm
+ M DSTROOT/usr/share/man/man3/B%3A%3ADebug.3pm
+ M DSTROOT/usr/share/man/man3/B%3A%3ADeparse.3pm
+ M DSTROOT/usr/share/man/man3/B%3A%3ALint%3A%3ADebug.3pm
+ M DSTROOT/usr/share/man/man3/B%3A%3ALint.3pm
+ M DSTROOT/usr/share/man/man3/B%3A%3AOp_private.3pm
+ M DSTROOT/usr/share/man/man3/B%3A%3AShowlex.3pm
+ M DSTROOT/usr/share/man/man3/B%3A%3ATerse.3pm
+ M DSTROOT/usr/share/man/man3/B%3A%3AXref.3pm
