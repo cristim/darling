@@ -673,6 +673,7 @@ if (COMPONENT_cli OR COMPONENT_dev_gui_common)
 	darling_add_unit(libAWDSupportFramework libAWDSupportFramework)
 	darling_add_unit(libTLE libTLE)
 	darling_add_unit(libAudioDSPCore libAudioDSPCore)
+	darling_add_unit(libusd_ms libusd_ms)
 	# Foundation links and re-exports CoreAutoLayout (the Auto Layout classes, a cocotron framework), so it is built with
 	# Foundation even when the GUI components are not
 	darling_add_unit(gui-cluster external/cocotron/CoreAutoLayout)
