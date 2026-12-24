@@ -412,13 +412,17 @@ static OSStatus send_documents_event(pid_t pid, CFArrayRef urls, Boolean print, 
 	status = AECreateList(NULL, 0, false, &list);
 	for (CFIndex i = 0; status == noErr && i < CFArrayGetCount(urls); i++)
 	{
-		CFStringRef string = CFURLGetString(CFArrayGetValueAtIndex(urls, i));
+		/* the receiver does not know the base of a relative URL */
+		CFURLRef url = CFURLCopyAbsoluteURL(CFArrayGetValueAtIndex(urls, i));
+		CFStringRef string = url != NULL ? CFURLGetString(url) : NULL;
 		char stack[1024];
 		char *utf8 = stack;
 		CFIndex length = string != NULL ? CFStringGetMaximumSizeForEncoding(CFStringGetLength(string), kCFStringEncodingUTF8) + 1 : 0;
 
 		if (length == 0)
 		{
+			if (url != NULL)
+				CFRelease(url);
 			status = paramErr;
 			break;
 		}
@@ -432,6 +436,7 @@ static OSStatus send_documents_event(pid_t pid, CFArrayRef urls, Boolean print, 
 			status = AEPutPtr(&list, 0, typeFileURL, utf8, strlen(utf8));
 		if (utf8 != stack)
 			free(utf8);
+		CFRelease(url);
 	}
 	if (status == noErr)
 		status = AEPutParamDesc(&event, keyDirectObject, &list);

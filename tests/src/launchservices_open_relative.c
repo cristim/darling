@@ -1,8 +1,8 @@
+// CFLAGS: -framework CoreServices
 // Copyright (C) 2026 Darling Team
 //
 // An application named by a relative URL starts, as with "open App.app": launchd, which starts it, runs in another
 // directory. The bundle's program is a script that leaves a file next to the bundle.
-// CFLAGS: -framework CoreServices
 #include <CoreServices/CoreServices.h>
 #include <stdio.h>
 #include <stdlib.h>
