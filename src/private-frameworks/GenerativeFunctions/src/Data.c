@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 
 #include <stddef.h>
+#include <darling-stubs.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
 void *stub_p0000 __asm__("_$s19GenerativeFunctions0A15ResultDecodableP12promptOutputxSS_tYaKcfCTjTu") = NULL;
@@ -92,34 +93,26 @@ void *stub_p0084 __asm__("_$s9PromptKit012ChatMessagesA0V19GenerativeFunctionsE2
 void *stub_p0085 __asm__("_$s9PromptKit012ChatMessagesA0V19GenerativeFunctionsE6render4withAA03RawA0Vx_tYaK0eF10Foundation0C32LanguageModelProvidingRenderableRzlFTu") = NULL;
 // Swift data other than async function pointers: 64 zero bytes, so a reader of a small metadata header stays
 // inside the object. A real use of a Swift type still fails.
-unsigned char stub_z0000[64] __asm__("_$s19GenerativeFunctions01_A19FunctionExtractableMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0001[64] __asm__("_$s19GenerativeFunctions01_A19FunctionExtractableP10syntaxTreeSSvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0002[64] __asm__("_$s19GenerativeFunctions01_A19FunctionExtractableP2idSSvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0003[64] __asm__("_$s19GenerativeFunctions01_A19FunctionExtractableTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0004[64] __asm__("_$s19GenerativeFunctions01_A23FunctionOverrideHelpersOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0005[64] __asm__("_$s19GenerativeFunctions01_A23FunctionOverrideHelpersON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0006[64] __asm__("_$s19GenerativeFunctions01_A26FunctionInternals_MetadataV18functionIdentifier0aB10Foundation0cG0VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0007[64] __asm__("_$s19GenerativeFunctions01_A26FunctionInternals_MetadataVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0008[64] __asm__("_$s19GenerativeFunctions01_A26FunctionInternals_MetadataVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0009[64] __asm__("_$s19GenerativeFunctions01_A45FunctionOverridableInternals_CompletionPromptV6prompt0G3Kit0fG0VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0010[64] __asm__("_$s19GenerativeFunctions01_A45FunctionOverridableInternals_CompletionPromptVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0011[64] __asm__("_$s19GenerativeFunctions01_A45FunctionOverridableInternals_CompletionPromptVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0012[64] __asm__("_$s19GenerativeFunctions01_A45FunctionOverridableInternals_CompletionPromptVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0013[64] __asm__("_$s19GenerativeFunctions01_A45FunctionOverridableInternals_CompletionPromptVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0014[64] __asm__("_$s19GenerativeFunctions01_A47FunctionOverridableInternals_ChatMessagesPromptV6prompt0H3Kit0fgH0VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0015[64] __asm__("_$s19GenerativeFunctions01_A47FunctionOverridableInternals_ChatMessagesPromptVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0016[64] __asm__("_$s19GenerativeFunctions01_A47FunctionOverridableInternals_ChatMessagesPromptVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0017[64] __asm__("_$s19GenerativeFunctions01_A47FunctionOverridableInternals_ChatMessagesPromptVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0018[64] __asm__("_$s19GenerativeFunctions01_A47FunctionOverridableInternals_ChatMessagesPromptVSeAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0019[64] __asm__("_$s19GenerativeFunctions0A15ResultDecodableMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0020[64] __asm__("_$s19GenerativeFunctions0A15ResultDecodableP12promptOutputxSS_tYaKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0021[64] __asm__("_$s19GenerativeFunctions0A15ResultDecodableTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0022[64] __asm__("_$s19GenerativeFunctions0A21ConfigurationRunnableV5modelq_vpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0023[64] __asm__("_$s19GenerativeFunctions0A21ConfigurationRunnableVAA9PromptKit0aC8ProtocolRzq0_Rsz0E4TypeAdEPQzRs0_rlE6promptxvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0024[64] __asm__("_$s19GenerativeFunctions0A21ConfigurationRunnableVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0025[64] __asm__("_$s19GenerativeFunctions12StreamSignalO05endOfC0yACyxGAEmlFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0026[64] __asm__("_$s19GenerativeFunctions12StreamSignalO5valueyACyxGxcAEmlFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0027[64] __asm__("_$s19GenerativeFunctions12StreamSignalOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0028[64] __asm__("_$s19GenerativeFunctions15JsonStreamEventO010arrayFieldD3EndyAC10Foundation4UUIDV_tcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0029[64] __asm__("_$s19GenerativeFunctions15JsonStreamEventO010arrayFieldD5StartyAC10Foundation4UUIDV_tcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0030[64] __asm__("_$s19GenerativeFunctions15JsonStreamEventO011objectFieldD3EndyAC10Foundation4UUIDV_tcACmFWC") __attribute__((aligned(16))) = {0};
@@ -129,19 +122,16 @@ unsigned char stub_z0033[64] __asm__("_$s19GenerativeFunctions15JsonStreamEventO
 unsigned char stub_z0034[64] __asm__("_$s19GenerativeFunctions15JsonStreamEventO11objectStartyAC10Foundation4UUIDV_AA0cD5FieldVtcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0035[64] __asm__("_$s19GenerativeFunctions15JsonStreamEventO8arrayEndyAC10Foundation4UUIDV_AgA0cD5FieldVtcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0036[64] __asm__("_$s19GenerativeFunctions15JsonStreamEventO9objectEndyAC10Foundation4UUIDV_AA0cD5FieldVtcACmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0037[64] __asm__("_$s19GenerativeFunctions15JsonStreamEventOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0038[64] __asm__("_$s19GenerativeFunctions15JsonStreamEventON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0039[64] __asm__("_$s19GenerativeFunctions15JsonStreamEventOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0040[64] __asm__("_$s19GenerativeFunctions15JsonStreamFieldV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0041[64] __asm__("_$s19GenerativeFunctions15JsonStreamFieldV4nameSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0042[64] __asm__("_$s19GenerativeFunctions15JsonStreamFieldV4rootACvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0043[64] __asm__("_$s19GenerativeFunctions15JsonStreamFieldV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0044[64] __asm__("_$s19GenerativeFunctions15JsonStreamFieldVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0045[64] __asm__("_$s19GenerativeFunctions15JsonStreamFieldVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0046[64] __asm__("_$s19GenerativeFunctions15JsonStreamFieldVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0047[64] __asm__("_$s19GenerativeFunctions15JsonStreamFieldVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0048[64] __asm__("_$s19GenerativeFunctions15JsonStreamFieldVs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0049[64] __asm__("_$s19GenerativeFunctions16_StreamSanitizerMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0050[64] __asm__("_$s19GenerativeFunctions16_StreamSanitizerP9_sanitizeyAA18JsonValueContainerOAFYaKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0051[64] __asm__("_$s19GenerativeFunctions16_StreamSanitizerTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0052[64] __asm__("_$s19GenerativeFunctions18JsonValueContainerO4nullyA2CmFWC") __attribute__((aligned(16))) = {0};
@@ -149,14 +139,12 @@ unsigned char stub_z0053[64] __asm__("_$s19GenerativeFunctions18JsonValueContain
 unsigned char stub_z0054[64] __asm__("_$s19GenerativeFunctions18JsonValueContainerO6stringyACSScACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0055[64] __asm__("_$s19GenerativeFunctions18JsonValueContainerO7booleanyACSbcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0056[64] __asm__("_$s19GenerativeFunctions18JsonValueContainerO7integeryACSicACmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0057[64] __asm__("_$s19GenerativeFunctions18JsonValueContainerOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0058[64] __asm__("_$s19GenerativeFunctions18JsonValueContainerON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0059[64] __asm__("_$s19GenerativeFunctions18JsonValueContainerOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0060[64] __asm__("_$s19GenerativeFunctions19JsonFieldValueEventV14isArrayElementSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0061[64] __asm__("_$s19GenerativeFunctions19JsonFieldValueEventV5fieldAA0c6StreamD0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0062[64] __asm__("_$s19GenerativeFunctions19JsonFieldValueEventV5valueAA0cE9ContainerOvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0063[64] __asm__("_$s19GenerativeFunctions19JsonFieldValueEventV8objectID10Foundation4UUIDVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0064[64] __asm__("_$s19GenerativeFunctions19JsonFieldValueEventVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0065[64] __asm__("_$s19GenerativeFunctions19JsonFieldValueEventVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0066[64] __asm__("_$s19GenerativeFunctions19JsonFieldValueEventVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0067[64] __asm__("_$s19GenerativeFunctions19JsonObjectFieldTypeO4nullyA2CmFWC") __attribute__((aligned(16))) = {0};
@@ -166,16 +154,13 @@ unsigned char stub_z0070[64] __asm__("_$s19GenerativeFunctions19JsonObjectFieldT
 unsigned char stub_z0071[64] __asm__("_$s19GenerativeFunctions19JsonObjectFieldTypeO7booleanyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0072[64] __asm__("_$s19GenerativeFunctions19JsonObjectFieldTypeO7integeryA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0073[64] __asm__("_$s19GenerativeFunctions19JsonObjectFieldTypeO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0074[64] __asm__("_$s19GenerativeFunctions19JsonObjectFieldTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0075[64] __asm__("_$s19GenerativeFunctions19JsonObjectFieldTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0076[64] __asm__("_$s19GenerativeFunctions19JsonObjectFieldTypeOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0077[64] __asm__("_$s19GenerativeFunctions19JsonObjectFieldTypeOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0078[64] __asm__("_$s19GenerativeFunctions20JsonStreamDescriptorV6fieldsSDyAA0cD5FieldVACGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0079[64] __asm__("_$s19GenerativeFunctions20JsonStreamDescriptorV9fieldTypeAA0c11ObjectFieldG0OvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0080[64] __asm__("_$s19GenerativeFunctions20JsonStreamDescriptorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0081[64] __asm__("_$s19GenerativeFunctions20JsonStreamDescriptorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0082[64] __asm__("_$s19GenerativeFunctions20JsonStreamDescriptorVSQAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0083[64] __asm__("_$s19GenerativeFunctions20TokenStreamProcessorMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0084[64] __asm__("_$s19GenerativeFunctions20TokenStreamProcessorP13stopStreamingyyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0085[64] __asm__("_$s19GenerativeFunctions20TokenStreamProcessorP14startStreamingyyScSySSGKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0086[64] __asm__("_$s19GenerativeFunctions20TokenStreamProcessorP14startStreamingyyScsySSs5Error_pGKFTq") __attribute__((aligned(16))) = {0};
@@ -186,52 +171,38 @@ unsigned char stub_z0090[64] __asm__("_$s19GenerativeFunctions24JsonObjectFieldC
 unsigned char stub_z0091[64] __asm__("_$s19GenerativeFunctions24JsonObjectFieldContainerO12objectStartsyAC10Foundation4UUIDVcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0092[64] __asm__("_$s19GenerativeFunctions24JsonObjectFieldContainerO5fieldyAcA0c5ValueF0OcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0093[64] __asm__("_$s19GenerativeFunctions24JsonObjectFieldContainerO9arrayEndsyA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0094[64] __asm__("_$s19GenerativeFunctions24JsonObjectFieldContainerOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0095[64] __asm__("_$s19GenerativeFunctions24JsonObjectFieldContainerON") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0096[64] __asm__("_$s19GenerativeFunctions24PromptRunResultDecodableMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0097[64] __asm__("_$s19GenerativeFunctions24PromptRunResultDecodableP12promptOutputxSS_tYaKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0098[64] __asm__("_$s19GenerativeFunctions24PromptRunResultDecodableTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0099[64] __asm__("_$s19GenerativeFunctions25CompletionPromptRunConfigO15TypedStreamableV20completionParameters0c12StringStreamJ0QzvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0100[64] __asm__("_$s19GenerativeFunctions25CompletionPromptRunConfigO15TypedStreamableV5modelxvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0101[64] __asm__("_$s19GenerativeFunctions25CompletionPromptRunConfigO15TypedStreamableV6prompt0D3Kit0cD0VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0102[64] __asm__("_$s19GenerativeFunctions25CompletionPromptRunConfigO15TypedStreamableVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0103[64] __asm__("_$s19GenerativeFunctions25CompletionPromptRunConfigO17UntypedStreamableV20completionParametersxvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0104[64] __asm__("_$s19GenerativeFunctions25CompletionPromptRunConfigO17UntypedStreamableV5model0aB10Foundation0c22LanguageModelProvidingH0_px0C22StringStreamParametersRts_XPvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0105[64] __asm__("_$s19GenerativeFunctions25CompletionPromptRunConfigO17UntypedStreamableV6prompt0D3Kit0cD0VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0106[64] __asm__("_$s19GenerativeFunctions25CompletionPromptRunConfigO17UntypedStreamableVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0107[64] __asm__("_$s19GenerativeFunctions25CompletionPromptRunConfigO5TypedV20completionParameters0c6StringI0QzvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0108[64] __asm__("_$s19GenerativeFunctions25CompletionPromptRunConfigO5TypedV5modelxvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0109[64] __asm__("_$s19GenerativeFunctions25CompletionPromptRunConfigO5TypedV6prompt0D3Kit0cD0VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0110[64] __asm__("_$s19GenerativeFunctions25CompletionPromptRunConfigO5TypedVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0111[64] __asm__("_$s19GenerativeFunctions25CompletionPromptRunConfigO7UntypedV20completionParametersxvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0112[64] __asm__("_$s19GenerativeFunctions25CompletionPromptRunConfigO7UntypedV5model0aB10Foundation0C22LanguageModelProviding_px0C16StringParametersRts_XPvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0113[64] __asm__("_$s19GenerativeFunctions25CompletionPromptRunConfigO7UntypedV6prompt0D3Kit0cD0VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0114[64] __asm__("_$s19GenerativeFunctions25CompletionPromptRunConfigO7UntypedVMn") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0115[64] __asm__("_$s19GenerativeFunctions25CompletionPromptRunConfigOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0116[64] __asm__("_$s19GenerativeFunctions25CompletionPromptRunConfigON") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0117[64] __asm__("_$s19GenerativeFunctions26TokenStreamProcessorCloserVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0118[64] __asm__("_$s19GenerativeFunctions26TokenStreamProcessorCloserVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0119[64] __asm__("_$s19GenerativeFunctions27ChatMessagesPromptRunConfigO15TypedStreamableV14chatParameters0c12StringStreamK0QzvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0120[64] __asm__("_$s19GenerativeFunctions27ChatMessagesPromptRunConfigO15TypedStreamableV5modelxvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0121[64] __asm__("_$s19GenerativeFunctions27ChatMessagesPromptRunConfigO15TypedStreamableV6prompt0E3Kit0cdE0VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0122[64] __asm__("_$s19GenerativeFunctions27ChatMessagesPromptRunConfigO15TypedStreamableVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0123[64] __asm__("_$s19GenerativeFunctions27ChatMessagesPromptRunConfigO17UntypedStreamableV14chatParametersxvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0124[64] __asm__("_$s19GenerativeFunctions27ChatMessagesPromptRunConfigO17UntypedStreamableV5model0aB10Foundation0c22LanguageModelProvidingI0_px0C22StringStreamParametersRts_XPvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0125[64] __asm__("_$s19GenerativeFunctions27ChatMessagesPromptRunConfigO17UntypedStreamableV6prompt0E3Kit0cdE0VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0126[64] __asm__("_$s19GenerativeFunctions27ChatMessagesPromptRunConfigO17UntypedStreamableVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0127[64] __asm__("_$s19GenerativeFunctions27ChatMessagesPromptRunConfigO5TypedV14chatParameters0c6StringJ0QzvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0128[64] __asm__("_$s19GenerativeFunctions27ChatMessagesPromptRunConfigO5TypedV5modelxvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0129[64] __asm__("_$s19GenerativeFunctions27ChatMessagesPromptRunConfigO5TypedV6prompt0E3Kit0cdE0VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0130[64] __asm__("_$s19GenerativeFunctions27ChatMessagesPromptRunConfigO5TypedVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0131[64] __asm__("_$s19GenerativeFunctions27ChatMessagesPromptRunConfigO7UntypedV14chatParametersxvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0132[64] __asm__("_$s19GenerativeFunctions27ChatMessagesPromptRunConfigO7UntypedV5model0aB10Foundation0C22LanguageModelProviding_px0C16StringParametersRts_XPvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0133[64] __asm__("_$s19GenerativeFunctions27ChatMessagesPromptRunConfigO7UntypedV6prompt0E3Kit0cdE0VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0134[64] __asm__("_$s19GenerativeFunctions27ChatMessagesPromptRunConfigO7UntypedVMn") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0135[64] __asm__("_$s19GenerativeFunctions27ChatMessagesPromptRunConfigOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0136[64] __asm__("_$s19GenerativeFunctions27ChatMessagesPromptRunConfigON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0137[64] __asm__("_$s19GenerativeFunctions34ChatOneShotGenerableResponseOutputV14additionalInfo0cdefg10AdditionalJ0Qy_vpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0138[64] __asm__("_$s19GenerativeFunctions34ChatOneShotGenerableResponseOutputV8response0aB10Foundation0c7MessageG0VyxGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0139[64] __asm__("_$s19GenerativeFunctions34ChatOneShotGenerableResponseOutputVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0140[64] __asm__("_$s19GenerativeFunctions35StreamingObjectTokenStreamProcessorC04stopC0yyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0141[64] __asm__("_$s19GenerativeFunctions35StreamingObjectTokenStreamProcessorC05startC0yyScSySSGKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0142[64] __asm__("_$s19GenerativeFunctions35StreamingObjectTokenStreamProcessorC05startC0yyScsySSs5Error_pGKFTq") __attribute__((aligned(16))) = {0};
@@ -240,15 +211,12 @@ unsigned char stub_z0144[64] __asm__("_$s19GenerativeFunctions35StreamingObjectT
 unsigned char stub_z0145[64] __asm__("_$s19GenerativeFunctions35StreamingObjectTokenStreamProcessorCAA0efG0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0146[64] __asm__("_$s19GenerativeFunctions35StreamingObjectTokenStreamProcessorCAA0efG0AAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0147[64] __asm__("_$s19GenerativeFunctions35StreamingObjectTokenStreamProcessorCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0148[64] __asm__("_$s19GenerativeFunctions35StreamingObjectTokenStreamProcessorCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0149[64] __asm__("_$s19GenerativeFunctions35StreamingObjectTokenStreamProcessorCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0150[64] __asm__("_$s19GenerativeFunctions35StreamingObjectTokenStreamProcessorCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0151[64] __asm__("_$s19GenerativeFunctions35StreamingObjectTokenStreamProcessorCyAcA01_F9Sanitizer_pSgcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0152[64] __asm__("_$s19GenerativeFunctions40CompletionOneShotGenerableResponseOutputV14additionalInfo0cdefg10AdditionalJ0Qy_vpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0153[64] __asm__("_$s19GenerativeFunctions40CompletionOneShotGenerableResponseOutputV8response0aB10Foundation0cG0VyxGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0154[64] __asm__("_$s19GenerativeFunctions40CompletionOneShotGenerableResponseOutputVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0155[64] __asm__("_$s19GenerativeFunctions8JsonNullV6sharedACvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0156[64] __asm__("_$s19GenerativeFunctions8JsonNullVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0157[64] __asm__("_$s19GenerativeFunctions8JsonNullVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0158[64] __asm__("_$s19GenerativeFunctions9JsonTokenO10startArrayyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0159[64] __asm__("_$s19GenerativeFunctions9JsonTokenO11startObjectyA2CmFWC") __attribute__((aligned(16))) = {0};
@@ -264,6 +232,10 @@ unsigned char stub_z0168[64] __asm__("_$s19GenerativeFunctions9JsonTokenO8endArr
 unsigned char stub_z0169[64] __asm__("_$s19GenerativeFunctions9JsonTokenO9endObjectyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0170[64] __asm__("_$s19GenerativeFunctions9JsonTokenO9fieldNameyACSScACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0171[64] __asm__("_$s19GenerativeFunctions9JsonTokenO9nullValueyA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0172[64] __asm__("_$s19GenerativeFunctions9JsonTokenOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0173[64] __asm__("_$s19GenerativeFunctions9JsonTokenON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0174[64] __asm__("_$s19GenerativeFunctions9JsonTokenOSQAAMc") __attribute__((aligned(16))) = {0};
+DARLING_STUB_SWIFT_DESCRIPTOR("$s19GenerativeFunctions01_A19FunctionExtractableMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s19GenerativeFunctions0A15ResultDecodableMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s19GenerativeFunctions16_StreamSanitizerMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s19GenerativeFunctions20TokenStreamProcessorMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s19GenerativeFunctions24PromptRunResultDecodableMp", 0x10043, "0")
