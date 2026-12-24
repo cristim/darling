@@ -349,6 +349,7 @@ def main():
     # no pointer is in executable memory: k and g names are constants there, others functions
     assert classify.apply_probe_kind("_kSynthSize", "string", False, "exec-mapped") == ("blob", True)
     assert classify.apply_probe_kind("_gSynthToken", "ptr", False, "exec-mapped") == ("blob", True)
+    assert classify.apply_probe_kind("__kSynthMax", "func", False, "exec-mapped") == ("blob", True)
     for name, kind in (("_SynthGetKey", "string"), ("_weak_kSynthKey", "string"), ("_kernelSynthKey", "string"),
                        ("_get_synth_log", "ptr")):
         assert classify.apply_probe_kind(name, kind, False, "exec-mapped") == ("func", True), name

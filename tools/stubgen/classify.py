@@ -141,6 +141,8 @@ def apply_probe_kind(name, kind, doubtful, probe):
     never clears `doubtful`."""
     if probe in ("data-ro", "data-rw") and kind == "func":
         return "ptr", doubtful
+    if probe == "exec-mapped" and re.match(r"__k[A-Z]", name):  # the name rules take every __ name for a function
+        return "blob", True
     if probe == "exec-mapped" and kind in ("string", "ptr") and not name.startswith(("_$s", "_$S")):
         return "blob" if re.match(r"_[gk][A-Z]", name) else "func", True
     return kind, doubtful
