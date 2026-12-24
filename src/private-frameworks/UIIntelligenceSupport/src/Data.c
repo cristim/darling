@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 
 #include <stddef.h>
+#include <darling-stubs.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
 void *stub_p0000 __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV7process_7optionsAA0cD0VAC5InputV_AC7OptionsVtYaKFZTu") = NULL;
@@ -21,33 +22,27 @@ unsigned char stub_z0000[64] __asm__("_$s10Foundation15AttributeScopesO21UIIntel
 unsigned char stub_z0001[64] __asm__("_$s10Foundation22AttributeDynamicLookupO21UIIntelligenceSupportE13dynamicMemberxs7KeyPathCyAD19IntelligenceElementV4TextV10AttributesVxG_tcAA016AttributedStringI0RzluipMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0002[64] __asm__("_$s1T21UIIntelligenceSupport19IntelligenceElementV13AsyncLoadablePTl") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0003[64] __asm__("_$s21UIIntelligenceSupport012IntelligenceB17AgentXPCConstantsV11machServiceSSvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0004[64] __asm__("_$s21UIIntelligenceSupport012IntelligenceB17AgentXPCConstantsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0005[64] __asm__("_$s21UIIntelligenceSupport012IntelligenceB17AgentXPCConstantsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0006[64] __asm__("_$s21UIIntelligenceSupport012IntelligenceB18AgentXPCConnectionCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0007[64] __asm__("_$s21UIIntelligenceSupport012IntelligenceB18AgentXPCConnectionCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0008[64] __asm__("_$s21UIIntelligenceSupport012IntelligenceB18AgentXPCConnectionCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0009[64] __asm__("_$s21UIIntelligenceSupport012IntelligenceB18AgentXPCConnectionCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0010[64] __asm__("_$s21UIIntelligenceSupport0A16ElementCollectorC12visitedViewsSo11NSHashTableCyyXlGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0011[64] __asm__("_$s21UIIntelligenceSupport0A16ElementCollectorC7contextAA29IntelligenceCollectionContext_pvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0012[64] __asm__("_$s21UIIntelligenceSupport0A16ElementCollectorC7contextAcA29IntelligenceCollectionContext_p_tcfCTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0013[64] __asm__("_$s21UIIntelligenceSupport0A16ElementCollectorCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0014[64] __asm__("_$s21UIIntelligenceSupport0A16ElementCollectorCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0015[64] __asm__("_$s21UIIntelligenceSupport0A16ElementCollectorCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0016[64] __asm__("_$s21UIIntelligenceSupport0A30CollectionRemoteContextWrapperC06remoteE0AA20IntelligenceFragmentV0dE0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0017[64] __asm__("_$s21UIIntelligenceSupport0A30CollectionRemoteContextWrapperC06remoteE0AcA20IntelligenceFragmentV0dE0V_tcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0018[64] __asm__("_$s21UIIntelligenceSupport0A30CollectionRemoteContextWrapperC20supportsSecureCodingSbvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0019[64] __asm__("_$s21UIIntelligenceSupport0A30CollectionRemoteContextWrapperC5coderACSgSo7NSCoderC_tcfCTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0020[64] __asm__("_$s21UIIntelligenceSupport0A30CollectionRemoteContextWrapperCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0021[64] __asm__("_$s21UIIntelligenceSupport0A30CollectionRemoteContextWrapperCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0022[64] __asm__("_$s21UIIntelligenceSupport0A30CollectionRemoteContextWrapperCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0023[64] __asm__("_$s21UIIntelligenceSupport15XPCAgentMessageO16RequestFragmentsV7requestAA022IntelligenceCollectionE0VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0024[64] __asm__("_$s21UIIntelligenceSupport15XPCAgentMessageO16RequestFragmentsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0025[64] __asm__("_$s21UIIntelligenceSupport15XPCAgentMessageO16RequestFragmentsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0026[64] __asm__("_$s21UIIntelligenceSupport15XPCAgentMessageO16RequestFragmentsVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0027[64] __asm__("_$s21UIIntelligenceSupport15XPCAgentMessageO16RequestFragmentsVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0028[64] __asm__("_$s21UIIntelligenceSupport15XPCAgentMessageO16requestFragmentsyA2C07RequestF0VcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0029[64] __asm__("_$s21UIIntelligenceSupport15XPCAgentMessageO26agentConnectionEstablishedyACs5Int32VcACmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0030[64] __asm__("_$s21UIIntelligenceSupport15XPCAgentMessageOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0031[64] __asm__("_$s21UIIntelligenceSupport15XPCAgentMessageON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0032[64] __asm__("_$s21UIIntelligenceSupport15XPCAgentMessageOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0033[64] __asm__("_$s21UIIntelligenceSupport15XPCAgentMessageOSeAAMc") __attribute__((aligned(16))) = {0};
@@ -57,7 +52,6 @@ unsigned char stub_z0036[64] __asm__("_$s21UIIntelligenceSupport16IntelligenceFi
 unsigned char stub_z0037[64] __asm__("_$s21UIIntelligenceSupport16IntelligenceFileC10AttributesV16modificationDate10Foundation0G0VSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0038[64] __asm__("_$s21UIIntelligenceSupport16IntelligenceFileC10AttributesV8fileSizeSiSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0039[64] __asm__("_$s21UIIntelligenceSupport16IntelligenceFileC10AttributesV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0040[64] __asm__("_$s21UIIntelligenceSupport16IntelligenceFileC10AttributesVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0041[64] __asm__("_$s21UIIntelligenceSupport16IntelligenceFileC10AttributesVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0042[64] __asm__("_$s21UIIntelligenceSupport16IntelligenceFileC10AttributesVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0043[64] __asm__("_$s21UIIntelligenceSupport16IntelligenceFileC10AttributesVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -70,7 +64,6 @@ unsigned char stub_z0049[64] __asm__("_$s21UIIntelligenceSupport16IntelligenceFi
 unsigned char stub_z0050[64] __asm__("_$s21UIIntelligenceSupport16IntelligenceFileC20SandboxExtensionTypeO10anyProcessyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0051[64] __asm__("_$s21UIIntelligenceSupport16IntelligenceFileC20SandboxExtensionTypeO13singleProcessyAESo13audit_token_tacAEmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0052[64] __asm__("_$s21UIIntelligenceSupport16IntelligenceFileC20SandboxExtensionTypeO4noneyA2EmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0053[64] __asm__("_$s21UIIntelligenceSupport16IntelligenceFileC20SandboxExtensionTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0054[64] __asm__("_$s21UIIntelligenceSupport16IntelligenceFileC20SandboxExtensionTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0055[64] __asm__("_$s21UIIntelligenceSupport16IntelligenceFileC20SandboxExtensionTypeOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0056[64] __asm__("_$s21UIIntelligenceSupport16IntelligenceFileC4data10Foundation4DataVvpMV") __attribute__((aligned(16))) = {0};
@@ -82,7 +75,6 @@ unsigned char stub_z0061[64] __asm__("_$s21UIIntelligenceSupport16IntelligenceFi
 unsigned char stub_z0062[64] __asm__("_$s21UIIntelligenceSupport16IntelligenceFileC7fileURL4name10attributes19automaticallyDelete20sandboxExtensionTypeAC10Foundation0F0V_SSSgAC10AttributesVSbAC07SandboxlM0OtKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0063[64] __asm__("_$s21UIIntelligenceSupport16IntelligenceFileC9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0064[64] __asm__("_$s21UIIntelligenceSupport16IntelligenceFileCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0065[64] __asm__("_$s21UIIntelligenceSupport16IntelligenceFileCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0066[64] __asm__("_$s21UIIntelligenceSupport16IntelligenceFileCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0067[64] __asm__("_$s21UIIntelligenceSupport16IntelligenceFileCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0068[64] __asm__("_$s21UIIntelligenceSupport16IntelligenceFileCSEAAMc") __attribute__((aligned(16))) = {0};
@@ -95,12 +87,10 @@ unsigned char stub_z0074[64] __asm__("_$s21UIIntelligenceSupport16XPCClientMessa
 unsigned char stub_z0075[64] __asm__("_$s21UIIntelligenceSupport16XPCClientMessageO17TransferFragmentsV13signpostState2os018OSSignpostIntervalH0CvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0076[64] __asm__("_$s21UIIntelligenceSupport16XPCClientMessageO17TransferFragmentsV27timedOutAsyncTasksByRequestSDyAA0L2IDVSaySSGGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0077[64] __asm__("_$s21UIIntelligenceSupport16XPCClientMessageO17TransferFragmentsV9fragmentsSayAA20IntelligenceFragmentVGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0078[64] __asm__("_$s21UIIntelligenceSupport16XPCClientMessageO17TransferFragmentsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0079[64] __asm__("_$s21UIIntelligenceSupport16XPCClientMessageO17TransferFragmentsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0080[64] __asm__("_$s21UIIntelligenceSupport16XPCClientMessageO17TransferFragmentsVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0081[64] __asm__("_$s21UIIntelligenceSupport16XPCClientMessageO17TransferFragmentsVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0082[64] __asm__("_$s21UIIntelligenceSupport16XPCClientMessageO17transferFragmentsyA2C08TransferF0VcACmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0083[64] __asm__("_$s21UIIntelligenceSupport16XPCClientMessageOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0084[64] __asm__("_$s21UIIntelligenceSupport16XPCClientMessageON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0085[64] __asm__("_$s21UIIntelligenceSupport16XPCClientMessageOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0086[64] __asm__("_$s21UIIntelligenceSupport16XPCClientMessageOSeAAMc") __attribute__((aligned(16))) = {0};
@@ -112,7 +102,6 @@ unsigned char stub_z0091[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceIm
 unsigned char stub_z0092[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceImageV14RepresentationV15SizeConstraintsV30longestDimensionMaxPixelLengthSiSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0093[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceImageV14RepresentationV15SizeConstraintsV31shortestDimensionMaxPixelLengthSiSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0094[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceImageV14RepresentationV15SizeConstraintsV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0095[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceImageV14RepresentationV15SizeConstraintsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0096[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceImageV14RepresentationV15SizeConstraintsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0097[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceImageV14RepresentationV15SizeConstraintsVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0098[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceImageV14RepresentationV15SizeConstraintsVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -127,7 +116,6 @@ unsigned char stub_z0106[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceIm
 unsigned char stub_z0107[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceImageV14RepresentationV3dpiSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0108[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceImageV14RepresentationV4hintSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0109[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceImageV14RepresentationV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0110[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceImageV14RepresentationVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0111[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceImageV14RepresentationVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0112[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceImageV14RepresentationVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0113[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceImageV14RepresentationVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -135,14 +123,12 @@ unsigned char stub_z0114[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceIm
 unsigned char stub_z0115[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceImageV14RepresentationVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0116[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceImageV14RepresentationVs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0117[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceImageV15ProviderContextV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0118[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceImageV15ProviderContextVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0119[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceImageV15ProviderContextVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0120[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceImageV15ProviderContextVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0121[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceImageV15ProviderContextVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0122[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceImageV15representationsShyAC14RepresentationVGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0123[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceImageV20sourceFileAttributesAA0cF0C0G0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0124[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceImageV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0125[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceImageVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0126[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceImageVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0127[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceImageVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0128[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceImageVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -151,7 +137,6 @@ unsigned char stub_z0130[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceIm
 unsigned char stub_z0131[64] __asm__("_$s21UIIntelligenceSupport17IntelligenceImageVs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0132[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandV10IdentifierV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0133[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandV10IdentifierV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0134[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandV10IdentifierVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0135[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandV10IdentifierVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0136[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandV10IdentifierVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0137[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandV10IdentifierVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -173,7 +158,6 @@ unsigned char stub_z0152[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCo
 unsigned char stub_z0153[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandV16KeyboardShortcutV12ModifierKeysV7controlAGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0154[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandV16KeyboardShortcutV12ModifierKeysV8capsLockAGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0155[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandV16KeyboardShortcutV12ModifierKeysV8rawValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0156[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandV16KeyboardShortcutV12ModifierKeysVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0157[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandV16KeyboardShortcutV12ModifierKeysVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0158[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandV16KeyboardShortcutV12ModifierKeysVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0159[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandV16KeyboardShortcutV12ModifierKeysVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -204,7 +188,6 @@ unsigned char stub_z0183[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCo
 unsigned char stub_z0184[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandV16KeyboardShortcutV13KeyEquivalentO9downArrowyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0185[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandV16KeyboardShortcutV13KeyEquivalentO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0186[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandV16KeyboardShortcutV13KeyEquivalentO9leftArrowyA2GmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0187[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandV16KeyboardShortcutV13KeyEquivalentOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0188[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandV16KeyboardShortcutV13KeyEquivalentON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0189[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandV16KeyboardShortcutV13KeyEquivalentOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0190[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandV16KeyboardShortcutV13KeyEquivalentOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -214,7 +197,6 @@ unsigned char stub_z0193[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCo
 unsigned char stub_z0194[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandV16KeyboardShortcutV13keyEquivalentAE03KeyH0OvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0195[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandV16KeyboardShortcutV16shortDescriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0196[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandV16KeyboardShortcutV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0197[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandV16KeyboardShortcutVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0198[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandV16KeyboardShortcutVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0199[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandV16KeyboardShortcutVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0200[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandV16KeyboardShortcutVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -226,7 +208,6 @@ unsigned char stub_z0205[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCo
 unsigned char stub_z0206[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandV5titleSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0207[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0208[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandV9menuGroupSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0209[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0210[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0211[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0212[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceCommandVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -239,7 +220,6 @@ unsigned char stub_z0218[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0219[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10CollectionV6LayoutO11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0220[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10CollectionV6LayoutO5mixedyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0221[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10CollectionV6LayoutO7uniformyAgC7SectionVAFOcAGmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0222[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10CollectionV6LayoutOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0223[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10CollectionV6LayoutON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0224[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10CollectionV6LayoutOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0225[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10CollectionV6LayoutOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -247,7 +227,6 @@ unsigned char stub_z0226[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0227[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10CollectionV6LayoutOs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0228[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10CollectionV6layoutAE6LayoutOvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0229[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10CollectionV8sectionsSayACGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0230[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10CollectionVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0231[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10CollectionVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0232[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10CollectionVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0233[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10CollectionVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -260,7 +239,6 @@ unsigned char stub_z0239[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0240[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10EdgeInsetsV5right12CoreGraphics7CGFloatVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0241[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10EdgeInsetsV6bottom12CoreGraphics7CGFloatVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0242[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10EdgeInsetsV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0243[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10EdgeInsetsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0244[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10EdgeInsetsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0245[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10EdgeInsetsVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0246[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10EdgeInsetsVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -273,7 +251,6 @@ unsigned char stub_z0252[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0253[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10ImageMediaV16sourceAttributesAA0C4FileC0H0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0254[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10ImageMediaV4nameSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0255[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10ImageMediaV5imageAA0cE0VSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0256[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10ImageMediaVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0257[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10ImageMediaVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0258[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10ImageMediaVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0259[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10ImageMediaVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -285,7 +262,6 @@ unsigned char stub_z0264[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0265[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10ScrollableV13contentInsetsAC04EdgeG0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0266[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10ScrollableV13contentOffsetSo7CGPointVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0267[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10ScrollableV14scrollableAxesAC4AxisVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0268[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10ScrollableVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0269[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10ScrollableVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0270[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10ScrollableVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0271[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV10ScrollableVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -297,13 +273,11 @@ unsigned char stub_z0276[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0277[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV11subelementsSayACGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0278[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV12AsyncContentC11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0279[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV12AsyncContentCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0280[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV12AsyncContentCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0281[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV12AsyncContentCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0282[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV12AsyncContentCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0283[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV12AsyncContentCSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0284[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV12AsyncContentCs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0285[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV12userActivityAA0c4UserF0VSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0286[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV13AsyncLoadableMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0287[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV13AsyncLoadableP10loadFailedyyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0288[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV13AsyncLoadableP10loadFailedyys5Error_pFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0289[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV13AsyncLoadableP13loadCompletedyy1TQzFTq") __attribute__((aligned(16))) = {0};
@@ -313,14 +287,12 @@ unsigned char stub_z0292[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0293[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV13LoadableValueV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0294[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV13LoadableValueV17isFinishedLoadingSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0295[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV13LoadableValueV5valuexvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0296[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV13LoadableValueVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0297[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV13LoadableValueVy_xGSEAASeRzSERzrlMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0298[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV13LoadableValueVy_xGSQAASQRzrlMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0299[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV13LoadableValueVy_xGSeAASeRzSERzrlMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0300[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV13RemoteProcessV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0301[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV13RemoteProcessV11processInfoAA0cfH0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0302[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV13RemoteProcessV13remoteContextAA0C8FragmentV0eH0VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0303[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV13RemoteProcessVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0304[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV13RemoteProcessVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0305[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV13RemoteProcessVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0306[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV13RemoteProcessVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -331,7 +303,6 @@ unsigned char stub_z0310[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0311[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV14CollectionItemV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0312[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV14CollectionItemV11globalIndexSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0313[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV14CollectionItemV9indexPath10Foundation05IndexH0VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0314[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV14CollectionItemVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0315[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV14CollectionItemVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0316[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV14CollectionItemVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0317[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV14CollectionItemVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -346,7 +317,6 @@ unsigned char stub_z0325[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0326[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV14ScrollPositionV17horizontalMinimum12CoreGraphics7CGFloatVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0327[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV14ScrollPositionV23verticalCurrentFractionSdvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0328[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV14ScrollPositionV25horizontalCurrentFractionSdvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0329[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV14ScrollPositionVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0330[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV14ScrollPositionVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0331[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV14ScrollPositionVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0332[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV14ScrollPositionVs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
@@ -354,7 +324,6 @@ unsigned char stub_z0333[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0334[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV14scrollPositionAC06ScrollF0VSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0335[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV15CustomAppEntityV10isSelectedSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0336[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV15CustomAppEntityV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0337[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV15CustomAppEntityVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0338[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV15CustomAppEntityVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0339[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV15CustomAppEntityVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0340[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV15CustomAppEntityVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -369,14 +338,12 @@ unsigned char stub_z0348[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0349[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV16TraversalContextV6screenAC7element_AC6ScreenV7contenttSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0350[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV16TraversalContextV6windowAC7element_AC6WindowV7contenttSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0351[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV16TraversalContextV9ancestorsSayACGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0352[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV16TraversalContextVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0353[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV16TraversalContextVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0354[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV17ControlEnablementO11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0355[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV17ControlEnablementO7enabledyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0356[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV17ControlEnablementO7unknownyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0357[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV17ControlEnablementO8disabledyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0358[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV17ControlEnablementO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0359[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV17ControlEnablementOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0360[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV17ControlEnablementON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0361[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV17ControlEnablementOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0362[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV17ControlEnablementOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -396,7 +363,6 @@ unsigned char stub_z0375[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0376[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV19NavigationSplitPaneV0G0O8allCasesSayAGGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0377[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV19NavigationSplitPaneV0G0O9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0378[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV19NavigationSplitPaneV0G0O9inspectoryA2GmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0379[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV19NavigationSplitPaneV0G0OMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0380[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV19NavigationSplitPaneV0G0ON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0381[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV19NavigationSplitPaneV0G0OSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0382[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV19NavigationSplitPaneV0G0OSHAAMc") __attribute__((aligned(16))) = {0};
@@ -407,7 +373,6 @@ unsigned char stub_z0386[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0387[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV19NavigationSplitPaneV0G0Os25LosslessStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0388[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV19NavigationSplitPaneV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0389[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV19NavigationSplitPaneV12visiblePanesShyAE0G0OGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0390[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV19NavigationSplitPaneVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0391[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV19NavigationSplitPaneVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0392[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV19NavigationSplitPaneVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0393[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV19NavigationSplitPaneVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -429,7 +394,6 @@ unsigned char stub_z0408[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0409[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4AxisV4bothAEvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0410[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4AxisV8rawValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0411[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4AxisV8verticalAEvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0412[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4AxisVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0413[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4AxisVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0414[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4AxisVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0415[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4AxisVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -449,17 +413,14 @@ unsigned char stub_z0428[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0429[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV10AttributesV17FontSizeAttributeV10Foundation28DecodableAttributedStringKeyAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0430[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV10AttributesV17FontSizeAttributeV10Foundation28EncodableAttributedStringKeyAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0431[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV10AttributesV17FontSizeAttributeV4nameSSvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0432[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV10AttributesV17FontSizeAttributeVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0433[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV10AttributesV17FontSizeAttributeVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0434[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV10AttributesV17SelectedAttributeV10Foundation19AttributedStringKeyAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0435[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV10AttributesV17SelectedAttributeV10Foundation28DecodableAttributedStringKeyAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0436[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV10AttributesV17SelectedAttributeV10Foundation28EncodableAttributedStringKeyAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0437[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV10AttributesV17SelectedAttributeV4nameSSvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0438[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV10AttributesV17SelectedAttributeVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0439[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV10AttributesV17SelectedAttributeVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0440[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV10AttributesV20intelligenceFontSizeAG0hI9AttributeVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0441[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV10AttributesV20intelligenceSelectedAG0H9AttributeVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0442[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV10AttributesVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0443[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV10AttributesVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0444[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV10selectionsSaySSGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0445[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
@@ -474,7 +435,6 @@ unsigned char stub_z0453[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0454[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV8EditableV6promptSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0455[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV8EditableV8isSecureSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0456[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV8EditableV9isFocusedSbvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0457[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV8EditableVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0458[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV8EditableVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0459[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV8EditableVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0460[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV8EditableVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -485,14 +445,12 @@ unsigned char stub_z0464[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0465[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV9LineLimitO13multipleLinesyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0466[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV9LineLimitO7unknownyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0467[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV9LineLimitO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0468[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV9LineLimitOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0469[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV9LineLimitON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0470[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV9LineLimitOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0471[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV9LineLimitOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0472[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV9LineLimitOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0473[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV9LineLimitOSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0474[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextV9lineLimitAE04LineG0OvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0475[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0476[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0477[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0478[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV4TextVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -503,7 +461,6 @@ unsigned char stub_z0482[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0483[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV5ImageV15textDescriptionSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0484[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV5ImageV4nameSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0485[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV5ImageV5imageAA0cE0VSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0486[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV5ImageVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0487[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV5ImageVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0488[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV5ImageVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0489[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV5ImageVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -517,14 +474,12 @@ unsigned char stub_z0496[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0497[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV5TableV6ColumnV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0498[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV5TableV6ColumnV5indexSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0499[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV5TableV6ColumnV6headerACSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0500[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV5TableV6ColumnVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0501[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV5TableV6ColumnVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0502[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV5TableV6ColumnVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0503[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV5TableV6ColumnVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0504[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV5TableV6ColumnVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0505[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV5TableV6ColumnVs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0506[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV5TableV7columnsSayAE6ColumnVGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0507[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV5TableVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0508[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV5TableVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0509[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV5TableVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0510[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV5TableVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -538,7 +493,6 @@ unsigned char stub_z0517[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0518[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ButtonV4RoleO6normalyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0519[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ButtonV4RoleO7primaryyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0520[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ButtonV4RoleO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0521[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ButtonV4RoleOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0522[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ButtonV4RoleON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0523[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ButtonV4RoleOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0524[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ButtonV4RoleOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -548,7 +502,6 @@ unsigned char stub_z0527[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0528[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ButtonV4roleAE4RoleOvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0529[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ButtonV5imageACSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0530[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ButtonV5titleACSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0531[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ButtonVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0532[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ButtonVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0533[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ButtonVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0534[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ButtonVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -558,7 +511,6 @@ unsigned char stub_z0537[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0538[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ScreenV11DisplayTypeO7carPlayyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0539[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ScreenV11DisplayTypeO7unknownyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0540[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ScreenV11DisplayTypeO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0541[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ScreenV11DisplayTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0542[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ScreenV11DisplayTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0543[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ScreenV11DisplayTypeOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0544[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ScreenV11DisplayTypeOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -571,7 +523,6 @@ unsigned char stub_z0550[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0551[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ScreenV14ConnectionTypeO8embeddedyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0552[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ScreenV14ConnectionTypeO8externalyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0553[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ScreenV14ConnectionTypeO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0554[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ScreenV14ConnectionTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0555[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ScreenV14ConnectionTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0556[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ScreenV14ConnectionTypeOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0557[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ScreenV14ConnectionTypeOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -583,7 +534,6 @@ unsigned char stub_z0562[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0563[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ScreenV25encodedFBSDisplayIdentity10Foundation4DataVSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0564[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ScreenV4typeAE11DisplayTypeOvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0565[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ScreenV5scale12CoreGraphics7CGFloatVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0566[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ScreenVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0567[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ScreenVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0568[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ScreenVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0569[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6ScreenVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -601,7 +551,6 @@ unsigned char stub_z0580[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0581[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6WindowV25windowContentGeneratedPDFAC13LoadableValueVy_AC8DocumentVSgGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0582[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6WindowV30loadableAppCurrentUserActivityAC13LoadableValueVy_AA0ciJ0VSgGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0583[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6WindowV8isActiveSbvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0584[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6WindowVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0585[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6WindowVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0586[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6WindowVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0587[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV6WindowVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -629,7 +578,6 @@ unsigned char stub_z0608[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0609[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV7ContentO8documentyAeC8DocumentVcAEmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0610[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV7ContentO8tableRowyAeC05TableG0VcAEmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0611[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV7ContentO9tableCellyAeC05TableG0VcAEmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0612[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV7ContentOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0613[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV7ContentON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0614[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV7ContentOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0615[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV7ContentOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -643,7 +591,6 @@ unsigned char stub_z0622[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0623[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV7SectionV6LayoutO4listyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0624[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV7SectionV6LayoutO6customyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0625[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV7SectionV6LayoutO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0626[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV7SectionV6LayoutOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0627[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV7SectionV6LayoutON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0628[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV7SectionV6LayoutOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0629[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV7SectionV6LayoutOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -653,7 +600,6 @@ unsigned char stub_z0632[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0633[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV7SectionV6footerACSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0634[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV7SectionV6headerACSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0635[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV7SectionV6layoutAE6LayoutOvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0636[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV7SectionVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0637[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV7SectionVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0638[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV7SectionVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0639[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV7SectionVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -664,7 +610,6 @@ unsigned char stub_z0643[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0644[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV8DocumentV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0645[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV8DocumentV14PaginationInfoV10totalPagesSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0646[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV8DocumentV14PaginationInfoV12visiblePagesSnySiGSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0647[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV8DocumentV14PaginationInfoVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0648[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV8DocumentV14PaginationInfoVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0649[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV8DocumentV14PaginationInfoVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0650[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV8DocumentV14PaginationInfoVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -674,7 +619,6 @@ unsigned char stub_z0653[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0654[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV8DocumentV27isWindowContentGeneratedPDFSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0655[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV8DocumentV4fileAA0C4FileCSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0656[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV8DocumentV4nameSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0657[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV8DocumentVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0658[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV8DocumentVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0659[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV8DocumentVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0660[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV8DocumentVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -684,7 +628,6 @@ unsigned char stub_z0663[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0664[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV8TableRowV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0665[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV8TableRowV5cellsSayACGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0666[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV8TableRowV5indexSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0667[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV8TableRowVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0668[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV8TableRowVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0669[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV8TableRowVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0670[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV8TableRowVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -694,13 +637,11 @@ unsigned char stub_z0673[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceEl
 unsigned char stub_z0674[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV9TableCellV11columnIndexSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0675[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV9TableCellV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0676[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV9TableCellV8rowIndexSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0677[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV9TableCellVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0678[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV9TableCellVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0679[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV9TableCellVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0680[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV9TableCellVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0681[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV9TableCellVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0682[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementV9TableCellVs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0683[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0684[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0685[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0686[64] __asm__("_$s21UIIntelligenceSupport19IntelligenceElementVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -712,7 +653,6 @@ unsigned char stub_z0691[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFr
 unsigned char stub_z0692[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFragmentV12LocalContextV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0693[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFragmentV12LocalContextVAA0c10CollectionF0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0694[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFragmentV12LocalContextVAA0c10CollectionF0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0695[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFragmentV12LocalContextVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0696[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFragmentV12LocalContextVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0697[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFragmentV12LocalContextVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0698[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFragmentV12LocalContextVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -724,7 +664,6 @@ unsigned char stub_z0703[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFr
 unsigned char stub_z0704[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFragmentV13RemoteContextV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0705[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFragmentV13RemoteContextVAA0c10CollectionF0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0706[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFragmentV13RemoteContextVAA0c10CollectionF0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0707[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFragmentV13RemoteContextVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0708[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFragmentV13RemoteContextVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0709[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFragmentV13RemoteContextVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0710[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFragmentV13RemoteContextVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -735,7 +674,6 @@ unsigned char stub_z0714[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFr
 unsigned char stub_z0715[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFragmentV8RemoteIDV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0716[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFragmentV8RemoteIDV17remoteDescriptionSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0717[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFragmentV8RemoteIDV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0718[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFragmentV8RemoteIDVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0719[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFragmentV8RemoteIDVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0720[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFragmentV8RemoteIDVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0721[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFragmentV8RemoteIDVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -747,7 +685,6 @@ unsigned char stub_z0726[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFr
 unsigned char stub_z0727[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFragmentV8elementsSayAA0C7ElementVGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0728[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFragmentV8remoteIDAC06RemoteF0VSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0729[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFragmentV9requestIDAA07RequestF0VSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0730[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFragmentVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0731[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFragmentVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0732[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFragmentVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0733[64] __asm__("_$s21UIIntelligenceSupport20IntelligenceFragmentVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -762,7 +699,6 @@ unsigned char stub_z0741[64] __asm__("_$s21UIIntelligenceSupport23IntelligencePr
 unsigned char stub_z0742[64] __asm__("_$s21UIIntelligenceSupport23IntelligenceProcessInfoV3pids5Int32VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0743[64] __asm__("_$s21UIIntelligenceSupport23IntelligenceProcessInfoV6isSiriSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0744[64] __asm__("_$s21UIIntelligenceSupport23IntelligenceProcessInfoV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0745[64] __asm__("_$s21UIIntelligenceSupport23IntelligenceProcessInfoVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0746[64] __asm__("_$s21UIIntelligenceSupport23IntelligenceProcessInfoVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0747[64] __asm__("_$s21UIIntelligenceSupport23IntelligenceProcessInfoVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0748[64] __asm__("_$s21UIIntelligenceSupport23IntelligenceProcessInfoVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -773,7 +709,6 @@ unsigned char stub_z0752[64] __asm__("_$s21UIIntelligenceSupport24IntelligenceUs
 unsigned char stub_z0753[64] __asm__("_$s21UIIntelligenceSupport24IntelligenceUserActivityV10identifier10Foundation4UUIDVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0754[64] __asm__("_$s21UIIntelligenceSupport24IntelligenceUserActivityV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0755[64] __asm__("_$s21UIIntelligenceSupport24IntelligenceUserActivityV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0756[64] __asm__("_$s21UIIntelligenceSupport24IntelligenceUserActivityVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0757[64] __asm__("_$s21UIIntelligenceSupport24IntelligenceUserActivityVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0758[64] __asm__("_$s21UIIntelligenceSupport24IntelligenceUserActivityVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0759[64] __asm__("_$s21UIIntelligenceSupport24IntelligenceUserActivityVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -785,7 +720,6 @@ unsigned char stub_z0764[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceDa
 unsigned char stub_z0765[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceDataSourceItemO07outlineF0yACSi_ypSgtcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0766[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceDataSourceItemO8tableRowyACSi_tcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0767[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceDataSourceItemO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0768[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceDataSourceItemOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0769[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceDataSourceItemON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0770[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceDataSourceItemOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0771[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceDataSourceItemOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -799,13 +733,11 @@ unsigned char stub_z0778[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceIm
 unsigned char stub_z0779[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV0D15ProcessingErrorO16processingFailedyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0780[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV0D15ProcessingErrorO26failedToGenerateOutputFileyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0781[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV0D15ProcessingErrorO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0782[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV0D15ProcessingErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0783[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV0D15ProcessingErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0784[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV0D15ProcessingErrorOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0785[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV0D15ProcessingErrorOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0786[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV0D15ProcessingErrorOs0G0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0787[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV5InputV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0788[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV5InputVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0789[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV5InputVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0790[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV5InputVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0791[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV5InputVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -813,26 +745,21 @@ unsigned char stub_z0792[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceIm
 unsigned char stub_z0793[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV7OptionsV20OutputFilePropertiesV11StorageTypeO09temporaryH0yA2ImFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0794[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV7OptionsV20OutputFilePropertiesV11StorageTypeO12inMemoryDatayA2ImFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0795[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV7OptionsV20OutputFilePropertiesV11StorageTypeO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0796[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV7OptionsV20OutputFilePropertiesV11StorageTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0797[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV7OptionsV20OutputFilePropertiesV11StorageTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0798[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV7OptionsV20OutputFilePropertiesV11StorageTypeOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0799[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV7OptionsV20OutputFilePropertiesV11StorageTypeOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0800[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV7OptionsV20OutputFilePropertiesV11storageTypeAG07StorageK0OvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0801[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV7OptionsV20OutputFilePropertiesV20sandboxExtensionTypeAA0cH0C07SandboxkL0OvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0802[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV7OptionsV20OutputFilePropertiesVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0803[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV7OptionsV20OutputFilePropertiesVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0804[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV7OptionsV20OutputFilePropertiesVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0805[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV7OptionsV20imageRepresentationsShyAA0cD0V14RepresentationVGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0806[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV7OptionsV20outputFilePropertiesAE06OutputhI0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0807[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV7OptionsV20sourceFileAttributesAA0cH0C0I0VSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0808[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV7OptionsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0809[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV7OptionsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0810[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorV7OptionsVSQAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0811[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0812[64] __asm__("_$s21UIIntelligenceSupport26IntelligenceImageProcessorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0813[64] __asm__("_$s21UIIntelligenceSupport28IntelligenceInteractionTokenV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0814[64] __asm__("_$s21UIIntelligenceSupport28IntelligenceInteractionTokenV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0815[64] __asm__("_$s21UIIntelligenceSupport28IntelligenceInteractionTokenVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0816[64] __asm__("_$s21UIIntelligenceSupport28IntelligenceInteractionTokenVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0817[64] __asm__("_$s21UIIntelligenceSupport28IntelligenceInteractionTokenVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0818[64] __asm__("_$s21UIIntelligenceSupport28IntelligenceInteractionTokenVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -842,11 +769,9 @@ unsigned char stub_z0821[64] __asm__("_$s21UIIntelligenceSupport28IntelligenceIn
 unsigned char stub_z0822[64] __asm__("_$s21UIIntelligenceSupport28IntelligenceLocalizedStringsO5imageSSvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0823[64] __asm__("_$s21UIIntelligenceSupport28IntelligenceLocalizedStringsO8documentSSvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0824[64] __asm__("_$s21UIIntelligenceSupport28IntelligenceLocalizedStringsO8snapshotSSvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0825[64] __asm__("_$s21UIIntelligenceSupport28IntelligenceLocalizedStringsOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0826[64] __asm__("_$s21UIIntelligenceSupport28IntelligenceLocalizedStringsON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0827[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceAppIntentsPayloadV16debugDescriptionSaySSGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0828[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceAppIntentsPayloadV4data10Foundation4DataVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0829[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceAppIntentsPayloadVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0830[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceAppIntentsPayloadVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0831[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceAppIntentsPayloadVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0832[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceAppIntentsPayloadVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -858,7 +783,6 @@ unsigned char stub_z0837[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceAp
 unsigned char stub_z0838[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceAppIntentsRequestV27DisplayRepresentationOptionO8completeyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0839[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceAppIntentsRequestV27DisplayRepresentationOptionO8excludedyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0840[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceAppIntentsRequestV27DisplayRepresentationOptionO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0841[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceAppIntentsRequestV27DisplayRepresentationOptionOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0842[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceAppIntentsRequestV27DisplayRepresentationOptionON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0843[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceAppIntentsRequestV27DisplayRepresentationOptionOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0844[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceAppIntentsRequestV27DisplayRepresentationOptionOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -866,14 +790,12 @@ unsigned char stub_z0845[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceAp
 unsigned char stub_z0846[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceAppIntentsRequestV27DisplayRepresentationOptionOSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0847[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceAppIntentsRequestV8deadline8Dispatch0H4TimeVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0848[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceAppIntentsRequestV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0849[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceAppIntentsRequestVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0850[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceAppIntentsRequestVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0851[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceAppIntentsRequestVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0852[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceAppIntentsRequestVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0853[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceAppIntentsRequestVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0854[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceAppIntentsRequestVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0855[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceAppIntentsRequestVs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0856[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionContextMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0857[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionContextP012createRemoteE011descriptionAA0C8FragmentV0gE0VSS_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0858[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionContextP012createRemoteE020boundingBoxTransform11descriptionAA0C8FragmentV0gE0VSo08CGAffineJ0V_SStFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0859[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionContextP012createRemoteE020boundingBoxTransformAA0C8FragmentV0gE0VSo08CGAffineJ0V_tFTq") __attribute__((aligned(16))) = {0};
@@ -885,7 +807,6 @@ unsigned char stub_z0864[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCo
 unsigned char stub_z0865[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV012UserActivityD6OptionO3allyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0866[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV012UserActivityD6OptionO4noneyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0867[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV012UserActivityD6OptionO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0868[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV012UserActivityD6OptionOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0869[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV012UserActivityD6OptionON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0870[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV012UserActivityD6OptionOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0871[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV012UserActivityD6OptionOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -896,7 +817,6 @@ unsigned char stub_z0875[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCo
 unsigned char stub_z0876[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV07ContentD6OptionO24collectedAsTemporaryFileyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0877[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV07ContentD6OptionO9collectedyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0878[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV07ContentD6OptionO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0879[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV07ContentD6OptionOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0880[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV07ContentD6OptionON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0881[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV07ContentD6OptionOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0882[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV07ContentD6OptionOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -907,7 +827,6 @@ unsigned char stub_z0886[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCo
 unsigned char stub_z0887[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV11TextOptionsV06StringG0V13maximumLengthSiSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0888[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV11TextOptionsV06StringG0V14trimWhitespaceSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0889[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV11TextOptionsV06StringG0V9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0890[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV11TextOptionsV06StringG0VMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0891[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV11TextOptionsV06StringG0VN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0892[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV11TextOptionsV06StringG0VSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0893[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV11TextOptionsV06StringG0VSHAAMc") __attribute__((aligned(16))) = {0};
@@ -918,7 +837,6 @@ unsigned char stub_z0897[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCo
 unsigned char stub_z0898[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV11TextOptionsV08selectedfG0AE06StringG0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0899[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV11TextOptionsV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0900[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV11TextOptionsV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0901[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV11TextOptionsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0902[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV11TextOptionsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0903[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV11TextOptionsVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0904[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV11TextOptionsVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -953,13 +871,11 @@ unsigned char stub_z0932[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCo
 unsigned char stub_z0933[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV13DefaultValuesV32includeOffscreenSelectedElementsSbvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0934[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV13DefaultValuesV33snapshotsIgnoreDisableUpdateMasksSbvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0935[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV13DefaultValuesV35windowContentGeneratedPDFCollectionAC06WindowijK6OptionOvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0936[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV13DefaultValuesVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0937[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV13DefaultValuesVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0938[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV14CommandOptionsV15includeUntitledSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0939[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV14CommandOptionsV17cachedIfAvailableSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0940[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV14CommandOptionsV21includeNonPerformableSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0941[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV14CommandOptionsV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0942[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV14CommandOptionsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0943[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV14CommandOptionsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0944[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV14CommandOptionsVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0945[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV14CommandOptionsVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -998,7 +914,6 @@ unsigned char stub_z0977[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCo
 unsigned char stub_z0978[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV41WindowContentGeneratedPDFCollectionOptionO8disabledyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0979[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV41WindowContentGeneratedPDFCollectionOptionO9automaticyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0980[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV41WindowContentGeneratedPDFCollectionOptionO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0981[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV41WindowContentGeneratedPDFCollectionOptionOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0982[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV41WindowContentGeneratedPDFCollectionOptionON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0983[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV41WindowContentGeneratedPDFCollectionOptionOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0984[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV41WindowContentGeneratedPDFCollectionOptionOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -1010,13 +925,11 @@ unsigned char stub_z0989[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCo
 unsigned char stub_z0990[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0991[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV9requestIDAA0eG0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0992[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestV9startTime8Dispatch0hG0VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0993[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0994[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0995[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0996[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0997[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0998[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceCollectionRequestVSeAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0999[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceElementCollectingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1000[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceElementCollectingP15collectFragment9collectoryAA0cG9CollectorC_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1001[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceElementCollectingTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1002[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceFragmentCollectorC09collectedD0AA0cD0VvpMV") __attribute__((aligned(16))) = {0};
@@ -1027,24 +940,20 @@ unsigned char stub_z1006[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceFr
 unsigned char stub_z1007[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceFragmentCollectorC7requestAcA0C17CollectionRequestV_tcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1008[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceFragmentCollectorC9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1009[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceFragmentCollectorCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1010[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceFragmentCollectorCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1011[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceFragmentCollectorCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1012[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceFragmentCollectorCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1013[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceFragmentCollectorCSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1014[64] __asm__("_$s21UIIntelligenceSupport29IntelligenceFragmentCollectorCSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1015[64] __asm__("_$s21UIIntelligenceSupport29XPCRelaunchNotificationPosterCACycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1016[64] __asm__("_$s21UIIntelligenceSupport29XPCRelaunchNotificationPosterCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1017[64] __asm__("_$s21UIIntelligenceSupport29XPCRelaunchNotificationPosterCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1018[64] __asm__("_$s21UIIntelligenceSupport29XPCRelaunchNotificationPosterCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1019[64] __asm__("_$s21UIIntelligenceSupport29XPCRelaunchNotificationPosterCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1020[64] __asm__("_$s21UIIntelligenceSupport30IntelligenceCollectionListenerC13shouldCollectSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1021[64] __asm__("_$s21UIIntelligenceSupport30IntelligenceCollectionListenerC6sharedACvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1022[64] __asm__("_$s21UIIntelligenceSupport30IntelligenceCollectionListenerC8observerAA0C17ElementCollecting_pSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1023[64] __asm__("_$s21UIIntelligenceSupport30IntelligenceCollectionListenerCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1024[64] __asm__("_$s21UIIntelligenceSupport30IntelligenceCollectionListenerCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1025[64] __asm__("_$s21UIIntelligenceSupport30IntelligenceCollectionListenerCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1026[64] __asm__("_$s21UIIntelligenceSupport30IntelligenceCollectionListenerCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1027[64] __asm__("_$s21UIIntelligenceSupport31IntelligenceSubelementProvidingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1028[64] __asm__("_$s21UIIntelligenceSupport31IntelligenceSubelementProvidingP23intelligenceSubelements2in6boundsSayAA0C7ElementVGSo6CGRectV_AKtFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1029[64] __asm__("_$s21UIIntelligenceSupport31IntelligenceSubelementProvidingP23intelligenceSubelements3for2in6boundsSayAA0C7ElementVGAA0C17CollectionRequestV_So6CGRectVANtFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1030[64] __asm__("_$s21UIIntelligenceSupport31IntelligenceSubelementProvidingP23intelligenceSubelementsSayAA0C7ElementVGyFTq") __attribute__((aligned(16))) = {0};
@@ -1054,24 +963,20 @@ unsigned char stub_z1033[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceCo
 unsigned char stub_z1034[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceCollectionCoordinatorC9AsyncTaskV2idSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1035[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceCollectionCoordinatorC9AsyncTaskV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1036[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceCollectionCoordinatorC9AsyncTaskV9requestIDAA07RequestI0VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1037[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceCollectionCoordinatorC9AsyncTaskVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1038[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceCollectionCoordinatorC9AsyncTaskVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1039[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceCollectionCoordinatorC9AsyncTaskVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1040[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceCollectionCoordinatorC9AsyncTaskVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1041[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceCollectionCoordinatorC9AsyncTaskVs12IdentifiableAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1042[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceCollectionCoordinatorCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1043[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceCollectionCoordinatorCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1044[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceCollectionCoordinatorCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1045[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceCollectionCoordinatorCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1046[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceDataSourceItemRequestV14requestedItemsSayAA0cdeF0OGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1047[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceDataSourceItemRequestV21visibleRequestedItemsSayAA0cdeF0OGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1048[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceDataSourceItemRequestV22selectedRequestedItemsSayAA0cdeF0OGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1049[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceDataSourceItemRequestVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1050[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceDataSourceItemRequestVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1051[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceDataSourceItemRequestVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1052[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetV011ContextListdF0V5itemsSayAE0gH4ItemVGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1053[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetV011ContextListdF0V9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1054[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetV011ContextListdF0VMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1055[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetV011ContextListdF0VN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1056[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetV011ContextListdF0VSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1057[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetV011ContextListdF0VSHAAMc") __attribute__((aligned(16))) = {0};
@@ -1080,7 +985,6 @@ unsigned char stub_z1059[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSn
 unsigned char stub_z1060[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetV05LayerdF0V7layerIDs6UInt64VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1061[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetV05LayerdF0V9contextIDs6UInt32VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1062[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetV05LayerdF0V9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1063[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetV05LayerdF0VMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1064[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetV05LayerdF0VN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1065[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetV05LayerdF0VSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1066[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetV05LayerdF0VSHAAMc") __attribute__((aligned(16))) = {0};
@@ -1089,7 +993,6 @@ unsigned char stub_z1068[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSn
 unsigned char stub_z1069[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetV15ContextListItemV9contextIDs6UInt32VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1070[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetV15ContextListItemV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1071[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetV15ContextListItemV9transformSo13CATransform3DVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1072[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetV15ContextListItemVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1073[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetV15ContextListItemVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1074[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetV15ContextListItemVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1075[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetV15ContextListItemVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -1100,7 +1003,6 @@ unsigned char stub_z1079[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSn
 unsigned char stub_z1080[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetV7StorageO5layeryAgE05LayerdF0VcAGmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1081[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetV7StorageO6screenyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1082[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetV7StorageO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1083[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetV7StorageOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1084[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetV7StorageON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1085[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetV7StorageOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1086[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetV7StorageOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -1108,7 +1010,6 @@ unsigned char stub_z1087[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSn
 unsigned char stub_z1088[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetV7StorageOSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1089[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetV8_storageAE7StorageOvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1090[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1091[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1092[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1093[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1094[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV0D6TargetVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -1124,13 +1025,11 @@ unsigned char stub_z1103[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSn
 unsigned char stub_z1104[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV9contextIDs6UInt32VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1105[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1106[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationV9transformSo13CATransform3DVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1107[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1108[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1109[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1110[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1111[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1112[64] __asm__("_$s21UIIntelligenceSupport33IntelligenceSnapshotConfigurationVSeAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1113[64] __asm__("_$s21UIIntelligenceSupport38IntelligenceAppIntentsPayloadProvidingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1114[64] __asm__("_$s21UIIntelligenceSupport38IntelligenceAppIntentsPayloadProvidingP012intelligencedeF010Foundation4DataVSgyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1115[64] __asm__("_$s21UIIntelligenceSupport38IntelligenceAppIntentsPayloadProvidingP012intelligencedeF16DebugDescriptionSaySSGyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1116[64] __asm__("_$s21UIIntelligenceSupport38IntelligenceAppIntentsPayloadProvidingP017intelligenceFetchdeF07request011synchronousF0AA0cdeF0VSgAA0cdE7RequestV_AItYaKFTq") __attribute__((aligned(16))) = {0};
@@ -1141,9 +1040,7 @@ unsigned char stub_z1120[64] __asm__("_$s21UIIntelligenceSupport44IntelligenceAp
 unsigned char stub_z1121[64] __asm__("_$s21UIIntelligenceSupport44IntelligenceAppIntentsDataSourceFetchContextV11itemRequestAA0cfg4ItemK0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1122[64] __asm__("_$s21UIIntelligenceSupport44IntelligenceAppIntentsDataSourceFetchContextV19synchronousPayloadsSDyAA0cfG4ItemOAA0cdE7PayloadVGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1123[64] __asm__("_$s21UIIntelligenceSupport44IntelligenceAppIntentsDataSourceFetchContextV8providerAA0cdefG16PayloadProviding_pvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1124[64] __asm__("_$s21UIIntelligenceSupport44IntelligenceAppIntentsDataSourceFetchContextVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1125[64] __asm__("_$s21UIIntelligenceSupport44IntelligenceAppIntentsDataSourceFetchContextVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1126[64] __asm__("_$s21UIIntelligenceSupport48IntelligenceAppIntentsDataSourcePayloadProvidingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1127[64] __asm__("_$s21UIIntelligenceSupport48IntelligenceAppIntentsDataSourcePayloadProvidingP012intelligencedE8Payloads3for7requestSDyAA0cfG4ItemOAA0cdeH0VGAA0cfgN7RequestV_AA0cdeO0VtFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1128[64] __asm__("_$s21UIIntelligenceSupport48IntelligenceAppIntentsDataSourcePayloadProvidingP017intelligenceFetchdE8Payloads3for7request011synchronousL0SDyAA0cfG4ItemOAA0cdeH0VGAA0cfgP7RequestV_AA0cdeQ0VALtYaKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1129[64] __asm__("_$s21UIIntelligenceSupport48IntelligenceAppIntentsDataSourcePayloadProvidingP017intelligenceFetchdE8Payloads3for7requestSDyAA0cfG4ItemOAA0cdeH0VGAA0cfgO7RequestV_AA0cdeP0VtYaKFTq") __attribute__((aligned(16))) = {0};
@@ -1153,7 +1050,6 @@ unsigned char stub_z1132[64] __asm__("_$s21UIIntelligenceSupport9RequestIDV11des
 unsigned char stub_z1133[64] __asm__("_$s21UIIntelligenceSupport9RequestIDV16debugDescriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1134[64] __asm__("_$s21UIIntelligenceSupport9RequestIDV8rawValues6UInt64VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1135[64] __asm__("_$s21UIIntelligenceSupport9RequestIDV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1136[64] __asm__("_$s21UIIntelligenceSupport9RequestIDVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1137[64] __asm__("_$s21UIIntelligenceSupport9RequestIDVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1138[64] __asm__("_$s21UIIntelligenceSupport9RequestIDVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1139[64] __asm__("_$s21UIIntelligenceSupport9RequestIDVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -1166,3 +1062,9 @@ unsigned char stub_z1145[64] __asm__("_$s8Dispatch0A12TimeIntervalO21UIIntellige
 unsigned char stub_z1146[64] __asm__("_$s8Dispatch0A12TimeIntervalO21UIIntelligenceSupportE23millisecondsDescriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1147[64] __asm__("_$s8Dispatch0A12TimeIntervalO21UIIntelligenceSupportE7secondsSdSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1148[64] __asm__("_$sSa21UIIntelligenceSupportAA19IntelligenceElementVRszlE26nearestAncestorProcessInfoAA0cgH0VSgvpMV") __attribute__((aligned(16))) = {0};
+DARLING_STUB_SWIFT_DESCRIPTOR("$s21UIIntelligenceSupport19IntelligenceElementV13AsyncLoadableMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s21UIIntelligenceSupport29IntelligenceCollectionContextMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s21UIIntelligenceSupport29IntelligenceElementCollectingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s21UIIntelligenceSupport31IntelligenceSubelementProvidingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s21UIIntelligenceSupport38IntelligenceAppIntentsPayloadProvidingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s21UIIntelligenceSupport48IntelligenceAppIntentsDataSourcePayloadProvidingMp", 0x10043, "0")
