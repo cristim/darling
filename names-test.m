@@ -1,6 +1,7 @@
 // CFLAGS: -framework CoreText -framework Foundation
 // CTFontDescriptorCopyName gives the names of the font of a descriptor, CTFontCopyStringForGlyph the character of a
-// glyph (empty for glyph 0 and for a glyph the font does not have).
+// glyph (empty for glyph 0 and for a glyph the font does not have). macOS 15.8.3 and 26.7.3 gave these answers, 26.7.3
+// also those for NULL.
 #import <CoreText/CoreText.h>
 #import <Foundation/Foundation.h>
 #include <stdio.h>
@@ -21,7 +22,12 @@ static void expect(const char *what, CFStringRef got, NSString *wanted)
 int main(void)
 {
     @autoreleasepool {
-        CTFontRef font = CTFontCreateWithName(CFSTR("Helvetica-Bold"), 12, NULL);
+        // another font may stand in for Helvetica-Bold: ask for that one by its own name
+        CTFontRef asked = CTFontCreateWithName(CFSTR("Helvetica-Bold"), 12, NULL);
+        CFStringRef postScriptName = CTFontCopyPostScriptName(asked);
+        CTFontRef font = CTFontCreateWithName(postScriptName, 12, NULL);
+        CFRelease(postScriptName);
+        CFRelease(asked);
         CTFontDescriptorRef descriptor = CTFontCopyFontDescriptor(font);
         CFStringRef keys[] = {kCTFontFamilyNameKey, kCTFontFullNameKey, kCTFontPostScriptNameKey, kCTFontSubFamilyNameKey};
         for (int i = 0; i < 4; i++) {
@@ -33,6 +39,10 @@ int main(void)
             expect([(NSString *)keys[i] UTF8String], CTFontDescriptorCopyName(descriptor, keys[i]), name);
         }
         expect("an attribute instead of a name key", CTFontDescriptorCopyName(descriptor, kCTFontNameAttribute), nil);
+
+        expect("a NULL descriptor", CTFontDescriptorCopyName(NULL, kCTFontFamilyNameKey), nil);
+        expect("a NULL key", CTFontDescriptorCopyName(descriptor, NULL), nil);
+        expect("a glyph of a NULL font", CTFontCopyStringForGlyph(NULL, 1), @"");
 
         const UniChar characters[] = {'A', 'b', ' ', 0xe9};
         CGGlyph glyphs[4];

@@ -18,11 +18,9 @@ jobs:
       - run: |
           set +e
           sw_vers
-          for p in test names-test copies scope names; do
+          for p in visible-test names-test extra; do
             echo "##### $p"
             clang -fno-objc-arc -Wno-everything $p.m -framework Foundation -framework CoreText -o $p || { echo "$p does not compile"; continue; }
-            parts=; [ $p = names ] && parts="1 2 3 4"
             ./$p; echo "##### $p exit $?"
-            for i in $parts; do ./$p $i; echo "part $i exit $?"; done
           done
           echo "ALL PROBES RAN"
