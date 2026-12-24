@@ -1,0 +1,135 @@
+name: Media, math and Metal proof
+
+# CI proof branch only, not for upstream. Builds CoreMedia, Accelerate, libsystem_m, Metal, AudioToolbox and their test programs for x86_64 and arm64.
+
+on:
+  push:
+    branches: ['ci-proof/media-metal-2']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  media:
+    name: Media, math and Metal (x86_64 + arm64)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 300
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - name: Checkout Darling at the commit under test
+      uses: actions/checkout@v4
+      with:
+        ref: ${{ github.sha }}
+
+    - name: Checkout submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
+        git submodule update --init --recursive --depth 1 --jobs 8
+
+    - name: Metal at the commit under test
+      run: |
+        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/metal fetch --depth 1 https://github.com/cristim/darling-metal.git e9d6b40ffe3f60949e2944fd25856a49cee3fdca
+        git -C src/external/metal checkout -q FETCH_HEAD
+        test "$(git -C src/external/metal rev-parse HEAD)" = e9d6b40ffe3f60949e2944fd25856a49cee3fdca
+        git -C src/external/metal submodule update --init --recursive --depth 1
+
+    - name: Identify LFS-backed submodule revisions
+      id: lfs
+      run: |
+        echo "icu=$(git rev-parse HEAD:src/external/icu)" >> "$GITHUB_OUTPUT"
+        echo "swift=$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore LFS objects
+      uses: actions/cache@v4
+      with:
+        path: |
+          .git/modules/src/external/icu/lfs
+          .git/modules/src/external/swift/lfs
+        key: lfs-${{ steps.lfs.outputs.icu }}-${{ steps.lfs.outputs.swift }}
+
+    - name: Materialise LFS files
+      run: |
+        git -C src/external/icu lfs pull
+        git -C src/external/swift lfs pull
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install -y devscripts equivs debhelper ninja-build llvm
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+
+    - name: Configure
+      run: |
+        cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DCOMPONENTS=stock -DDARLING_ARCHS="x86_64;arm64" -DDARLING_SKIP_EMPTY_SLICES=ON -DENABLE_TESTS=ON
+
+    - name: Build the libraries and the tests
+      run: |
+        cat >> src/frameworks/CoreMedia/CMakeLists.txt <<'EOT'
+
+        add_darling_executable(coremedia_timebase_source ${CMAKE_SOURCE_DIR}/tests/src/coremedia_timebase_source.c)
+        target_link_libraries(coremedia_timebase_source CoreMedia CoreFoundation Foundation objc system)
+        foreach(t libm_tanpi simd_explog simd_orient)
+          add_darling_executable(${t} ${CMAKE_SOURCE_DIR}/tests/src/${t}.c)
+          target_link_libraries(${t} system)
+        endforeach()
+        add_darling_executable(vdsp_test ${CMAKE_SOURCE_DIR}/src/frameworks/Accelerate/vecLib/vDSP/tests/vDSPTest.c)
+        target_include_directories(vdsp_test PRIVATE ${CMAKE_SOURCE_DIR}/src/frameworks/Accelerate/vecLib/vDSP/include)
+        target_link_libraries(vdsp_test vDSP system)
+        add_darling_executable(function_stitching ${CMAKE_SOURCE_DIR}/src/external/metal/test/guest/function_stitching.m)
+        target_link_libraries(function_stitching Metal Foundation objc system)
+        foreach(t mtl4_argument_table_descriptor mtl4_render_pass_descriptor)
+          add_darling_executable(${t} ${CMAKE_SOURCE_DIR}/src/external/metal/test/guest/${t}.m)
+          target_link_libraries(${t} Metal Foundation objc system)
+        endforeach()
+        foreach(t mps_image_add mps_image_tent mps_image_area_max mps_image_gaussian_pyramid mps_image_guided_filter mps_image_scale mps_image_gaussian_blur)
+          add_darling_executable(${t} ${CMAKE_SOURCE_DIR}/src/external/metal/test/guest/${t}.m)
+          target_link_libraries(${t} MetalPerformanceShaders Metal Foundation objc system)
+        endforeach()
+        EOT
+        cat >> src/libate/CMakeLists.txt <<'EOT'
+
+        add_darling_executable(ate_roundtrip ${CMAKE_SOURCE_DIR}/tests/src/ate_roundtrip.c)
+        target_include_directories(ate_roundtrip PRIVATE include)
+        target_link_libraries(ate_roundtrip ate system)
+        EOT
+        cat >> src/CoreAudio/AudioToolbox/CMakeLists.txt <<'EOT'
+
+        add_darling_executable(auaudiounit_test ${CMAKE_SOURCE_DIR}/tests/src/auaudiounit.m)
+        target_link_libraries(auaudiounit_test AudioToolbox AVFAudio Foundation objc system)
+        add_darling_executable(audio_component_names ${CMAKE_SOURCE_DIR}/tests/src/audio_component_names.c)
+        target_link_libraries(audio_component_names AudioToolbox CoreFoundation system)
+        EOT
+        cmake build > /dev/null
+        ninja -C build -k 0 CoreMedia Accelerate vDSP system_m system Metal MetalPerformanceShaders AudioToolbox AudioUnit AVFAudio CoreAudioComponent ate ate_roundtrip coremedia_timebase_source libm_tanpi simd_explog simd_orient vdsp_test function_stitching mtl4_argument_table_descriptor mtl4_render_pass_descriptor mps_image_add mps_image_tent mps_image_area_max mps_image_gaussian_pyramid mps_image_guided_filter mps_image_scale mps_image_gaussian_blur auaudiounit_test audio_component_names
+
+    - name: Exported names
+      if: always()
+      run: |
+        LLVM=$(dirname "$(ls /usr/lib/llvm-*/bin/llvm-nm | tail -n 1)"); mkdir -p dist
+        for n in CoreMedia Metal MetalPerformanceShaders AVFAudio AudioToolbox vDSP libvDSP.dylib libsystem_m.dylib libate.dylib ate_roundtrip coremedia_timebase_source libm_tanpi simd_explog simd_orient vdsp_test function_stitching mtl4_argument_table_descriptor mtl4_render_pass_descriptor mps_image_add mps_image_tent mps_image_area_max mps_image_gaussian_pyramid mps_image_guided_filter mps_image_scale mps_image_gaussian_blur auaudiounit_test audio_component_names; do
+          f=$(find build/src -type f -name "$n" | head -n 1); if [ -n "$f" ]; then cp "$f" dist/; else echo "not built: $n"; fi
+        done
+        missing=0
+        want() { for arch in x86_64 arm64; do for s in "${@:2}"; do "$LLVM/llvm-nm" --arch=$arch -gU "dist/$1" | grep -E " _?$s\$" > /dev/null || { echo "MISSING $1 $arch $s"; missing=1; }; done; done; }
+        want CoreMedia _CMTimebaseSetSourceClock _CMTimebaseSetSourceTimebase _CMAudioClockCreate
+        want libsystem_m.dylib ___tanpi __simd_exp_f4 __simd_log_f4 __simd_orient_pd2 __simd_orient_pf2 __simd_orient_vd2 __simd_orient_vf2
+        want libate.dylib _at_encoder_create _at_encoder_set_capabilities_mask
+        want Metal '_OBJC_CLASS_[$]_MTLStitchedLibraryDescriptor' '_OBJC_CLASS_[$]_MTLFunctionStitchingGraph' '_OBJC_CLASS_[$]_MTLVisibleFunctionTableDescriptor' '_OBJC_CLASS_[$]_MTL4ArgumentTableDescriptor' '_OBJC_CLASS_[$]_MTL4RenderPassDescriptor'
+        want MetalPerformanceShaders '_OBJC_CLASS_[$]_MPSImageAdd' '_OBJC_CLASS_[$]_MPSImageTent' '_OBJC_CLASS_[$]_MPSImageAreaMax' '_OBJC_CLASS_[$]_MPSImageGaussianPyramid' '_OBJC_CLASS_[$]_MPSImageGuidedFilter' '_OBJC_CLASS_[$]_MPSImageBox'
+        want AudioToolbox '_OBJC_CLASS_[$]_AUAudioUnit' '_OBJC_CLASS_[$]_AUAudioUnitBus' '_OBJC_CLASS_[$]_AUAudioUnitBusArray' '_OBJC_CLASS_[$]_AUAudioUnitPreset' '_OBJC_CLASS_[$]_AUAudioUnitV2Bridge'
+        c=$(find build/src/CoreAudio/CoreAudioComponent -type f -name CoreAudio | head -n 1); mkdir -p dist/component; cp "$c" src/CoreAudio/CoreAudioComponent/Info.plist dist/component/ || missing=1
+        (cd dist && find . -type f -exec sha256sum {} +); exit $missing
+
+    - name: Upload
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: media-metal
+        retention-days: 7
+        path: dist/
