@@ -1,0 +1,15 @@
+git version 2.56.1.windows.2
+D:             ntfs 157284348 3116404 154167944   2% /d
+true
+RESULT Heimdal before: exit 128, 3398 files differ
+error: invalid path 'tests/db/mit-krb5kdc/k5.LKDC:SHA1.58FCE36DBDBD86AE701093B4B1D79ADD0705D00B'
+fatal: unable to checkout working tree
+RESULT Heimdal after: exit 0, 3398 files, 0 files differ
+RESULT MITKerberosShim before: exit 128, 248 files differ
+error: invalid path 'test/test-authen::krb5.pl'
+fatal: unable to checkout working tree
+RESULT MITKerberosShim after: exit 0, 248 files, 0 files differ
+RESULT perl before: exit 128, 29242 files differ
+error: invalid path 'DSTROOT/usr/share/man/man3/App::Cpan.3pm'
+fatal: unable to checkout working tree
+RESULT perl after: exit 0, 29242 files, 9 files differ
