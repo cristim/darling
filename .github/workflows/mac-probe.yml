@@ -23,4 +23,5 @@ jobs:
           for c in control_double control_float control_void main zero none cid-main; do
             for s in A B; do ./probe $c $s; r=$?; [ $r = 0 ] || echo "$c set=$s exit $r"; done
           done
+          echo "== repository test"; clang -Wall skylight_display_headroom.c -framework CoreGraphics -o t && ./t; echo "test exit $?"
           echo "ALL PROBES RAN"
