@@ -43,7 +43,7 @@ DARLING_STUB_FUNCTION(stub_f0836, "_$s26AccessibilitySharedSupport19AXSpeechTran
 DARLING_STUB_FUNCTION(stub_f0837, "_$s26AccessibilitySharedSupport19AXSpeechTranscriberCfD", "")
 DARLING_STUB_FUNCTION(stub_f0838, "_$s26AccessibilitySharedSupport19AXSpeechTranscriberCfd", "")
 DARLING_STUB_FUNCTION(stub_f0839, "_$s26AccessibilitySharedSupport20AXLLMManagerProtocolP11isAvailableSbvgTj", "")
-DARLING_STUB_FUNCTION(stub_f0840, "_$s26AccessibilitySharedSupport20AXLLMManagerProtocolP3ask6inputs15TokenGeneration0H6StreamVySSGSayAA10AXLLMInputOG_tKFTj", "i")
+DARLING_STUB_SWIFT_THROWS(stub_f0840, "_$s26AccessibilitySharedSupport20AXLLMManagerProtocolP3ask6inputs15TokenGeneration0H6StreamVySSGSayAA10AXLLMInputOG_tKFTj", "i")
 DARLING_STUB_FUNCTION(stub_f0841, "_$s26AccessibilitySharedSupport20AXLLMManagerProtocolP3ask6inputsSSSayAA10AXLLMInputOG_tYaKFTj", "")
 DARLING_STUB_FUNCTION(stub_f0842, "_$sSo17AXSSRemoteDesktopC26AccessibilitySharedSupportEABycfC", "")
 DARLING_STUB_FUNCTION(stub_f0843, "_$sSo17AXSSRemoteDesktopC26AccessibilitySharedSupportEABycfc", "")
