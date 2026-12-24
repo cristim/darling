@@ -1,0 +1,99 @@
+name: SwiftUI on AttributeGraph.framework
+
+on:
+  push:
+    branches: ['ci-proof/attributegraph*']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Same gate as actions.yaml and webkit.yaml.
+  build-swiftui:
+    name: Build SwiftUI.framework (x86_64, arm64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+    - name: Checkout Darling
+      uses: actions/checkout@v4
+
+    # The submodule URLs are relative, so a fork resolves them to its own, missing, repositories. Point
+    # them at darlinghq, where the pinned commits are (a no-op in darlinghq/darling itself).
+    # LFS objects of icu and swift are cached as in webkit.yaml.
+    - name: Checkout submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
+        git submodule update --init --recursive --depth 1 --jobs 8
+        # darling-swift's branch is only in the fork: fetch it without the rewrite above.
+        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/swift fetch --depth 1 https://github.com/cristim/darling-swift.git 07270939e0954c6c9a60a35bfea2348950235a81
+        git -C src/external/swift checkout --detach 07270939e0954c6c9a60a35bfea2348950235a81
+        git -C src/external/swift submodule update --init --recursive --depth 1
+        # The same for the reworked graph.
+        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/OpenAttributeGraph fetch --depth 1 https://github.com/cristim/darling-openattributegraph.git 8fdefe5c1573e16642273c0844952aff251b993b
+        git -C src/external/OpenAttributeGraph checkout --detach 8fdefe5c1573e16642273c0844952aff251b993b
+
+    - name: Identify LFS-backed submodule revisions
+      id: lfs
+      run: |
+        echo "icu=$(git rev-parse HEAD:src/external/icu)" >> "$GITHUB_OUTPUT"
+        echo "swift=$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore LFS objects
+      uses: actions/cache@v4
+      with:
+        path: |
+          .git/modules/src/external/icu/lfs
+          .git/modules/src/external/swift/lfs
+        key: lfs-${{ steps.lfs.outputs.icu }}-${{ steps.lfs.outputs.swift }}
+
+    - name: Materialise LFS files
+      run: |
+        git -C src/external/icu lfs pull
+        git -C src/external/swift lfs pull
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install devscripts equivs debhelper ninja-build
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+
+    # The runner image's Swift (/usr/local/bin/swiftc) is the toolchain the overlays need.
+    - name: Configure
+      run: |
+        swiftc --version
+        cmake -S . -B build -G Ninja \
+          -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON \
+          "-DDARLING_ARCHS=x86_64;arm64" -DDARLING_BUILD_OPENSWIFTUI=ON
+
+    - name: Build SwiftUI
+      run: cmake --build build --target openswiftui
+
+    - name: Exported names
+      if: always()
+      run: |
+        nm=$(ls /usr/bin/llvm-nm* | head -n 1); mkdir -p dist
+        ls -lR build/src/external/swift/AttributeGraph* | head -30 || true
+        ag=$(find build/src/external/swift -type f -name AttributeGraph | head -n 1)
+        test -n "$ag" || { echo "no AttributeGraph"; exit 1; }
+        file "$ag"
+        for arch in x86_64 arm64; do
+          "$nm" --arch=$arch -gU "$ag" > dist/ag-$arch.nm
+          "$nm" --arch=$arch -gU build/src/external/swift/SwiftUI.framework/Versions/A/SwiftUI > dist/swiftui-$arch.nm
+          echo "$arch: AttributeGraph $(wc -l < dist/ag-$arch.nm) names, with Open or OAG: $(grep -cE 'OpenAttributeGraph|OAG' dist/ag-$arch.nm)"
+          echo "$arch: SwiftUI $(wc -l < dist/swiftui-$arch.nm) names, with 14AttributeGraph: $(grep -c 14AttributeGraph dist/swiftui-$arch.nm), with OpenAttributeGraph: $(grep -c OpenAttributeGraph dist/swiftui-$arch.nm)"
+        done
+        cp "$ag" dist/AttributeGraph
+        cp -a build/src/external/swift/SwiftUI.framework dist/
+        (cd dist && sha256sum AttributeGraph SwiftUI.framework/Versions/A/SwiftUI)
+
+    - name: Upload
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: attributegraph
+        retention-days: 7
+        path: dist/
