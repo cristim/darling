@@ -1,2 +1,2 @@
 sw_vers -productVersion
-clang -w -framework Cocoa -framework CoreServices -o t t.m && ./t | grep -vE "^(pid|willF|didF|openF|file)"; echo "exit ${PIPESTATUS[0]}"
+clang -w -o p p.c && perl -e "alarm 20; exec @ARGV" ./p; echo "exit $?"
