@@ -1,0 +1,7 @@
+15.8.3
+x86_64
+build socket-semantics 0
+exit socket-semantics 142
+build write-eof 0
+0 failed
+exit write-eof 0
