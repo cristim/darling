@@ -1,16 +1,16 @@
-name: CoreText font probes and tests
+name: Display headroom probe
 on:
   push:
-    branches: [ci-proof/mac-font-all]
+    branches: [ci-proof/mac-headroom]
 permissions: {}
 jobs:
   probe:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-15-intel, macos-26]
+        os: [macos-15, macos-26]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -18,9 +18,9 @@ jobs:
       - run: |
           set +e
           sw_vers
-          for p in visible-test names-test extra; do
-            echo "##### $p"
-            clang -fno-objc-arc -Wno-everything $p.m -framework Foundation -framework CoreText -o $p || { echo "$p does not compile"; continue; }
-            ./$p; echo "##### $p exit $?"
+          clang -fno-objc-arc -Wno-everything -O1 probe.m -framework AppKit -framework CoreGraphics -o probe || exit 1
+          ./probe screens
+          for c in control_double control_float control_void main zero none cid-main; do
+            for s in A B; do ./probe $c $s; r=$?; [ $r = 0 ] || echo "$c set=$s exit $r"; done
           done
           echo "ALL PROBES RAN"
