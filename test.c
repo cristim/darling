@@ -89,10 +89,17 @@ int main(int argc, char **argv)
     mprotect(plain + size - page, page, PROT_NONE);
     memset(plain + page, 1, 2 * page);
 
+    int written[2];
+    if (pipe(written) != 0) {
+        perror("pipe");
+        unlink(path);
+        return 1;
+    }
     fflush(stdout);
     child = fork();
     if (child == 0) {
         plain[page] = 2;
+        write(written[1], "x", 1);
         for (;;)
             pause();
     }
@@ -105,6 +112,10 @@ int main(int argc, char **argv)
 
     signal(SIGALRM, onAlarm);
     alarm(90);
+    close(written[1]);
+    char byte;
+    if (read(written[0], &byte, 1) != 1)
+        printf("the child ended early\n");
     char command[PATH_MAX + 100];
     int status;
     snprintf(command, sizeof(command), "%s -interleaved %d -wide 2>&1", tool, child);
@@ -119,6 +130,9 @@ int main(int argc, char **argv)
     char vsize[32];
     snprintf(vsize, sizeof(vsize), "%5zuK", 14 * page / 1024);
     check(strstr(line, vsize) != NULL, "its size");
+    const char *sizes = strchr(line, '[');
+    double resident = 0, dirty = 0;
+    check(sizes && sscanf(sizes, "[ %*lf%*c %lf%*c %lf%*c", &resident, &dirty) == 2 && resident > 0 && dirty > 0, "its resident and dirty memory");
     printf("  %s\n", line);
     line = lineOf(output, plain);
     check(strstr(line, "---/") != NULL, "an inaccessible region");
