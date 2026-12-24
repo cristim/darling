@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 
 #include <stddef.h>
+#include <darling-stubs.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
 void *stub_p0000 __asm__("_$s15EnhancedLogging7SessionC15startCollecting4from7optionsySayAA12TargetDeviceVG_AC14CollectOptionsVtYaKFTu") = NULL;
@@ -12,7 +13,6 @@ void *stub_p0002 __asm__("_$s15EnhancedLogging7SessionC30startCollectingFromLoca
 unsigned char stub_z0000[64] __asm__("_$s15EnhancedLogging11MachServiceO16bugSessionStatusyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0001[64] __asm__("_$s15EnhancedLogging11MachServiceO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0002[64] __asm__("_$s15EnhancedLogging11MachServiceO9clientAppyA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0003[64] __asm__("_$s15EnhancedLogging11MachServiceOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0004[64] __asm__("_$s15EnhancedLogging11MachServiceON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0005[64] __asm__("_$s15EnhancedLogging11MachServiceOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0006[64] __asm__("_$s15EnhancedLogging11MachServiceOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -20,7 +20,6 @@ unsigned char stub_z0007[64] __asm__("_$s15EnhancedLogging11MachServiceOSYAAMc")
 unsigned char stub_z0008[64] __asm__("_$s15EnhancedLogging12FileProgressV10totalBytess5Int64VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0009[64] __asm__("_$s15EnhancedLogging12FileProgressV14completedBytess5Int64VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0010[64] __asm__("_$s15EnhancedLogging12FileProgressV24dictionaryRepresentationSDySSs5Int64VGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0011[64] __asm__("_$s15EnhancedLogging12FileProgressVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0012[64] __asm__("_$s15EnhancedLogging12FileProgressVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0013[64] __asm__("_$s15EnhancedLogging12SessionErrorO02noC0yA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0014[64] __asm__("_$s15EnhancedLogging12SessionErrorO05noBugC0yA2CmFWC") __attribute__((aligned(16))) = {0};
@@ -31,7 +30,6 @@ unsigned char stub_z0018[64] __asm__("_$s15EnhancedLogging12SessionErrorO19insuf
 unsigned char stub_z0019[64] __asm__("_$s15EnhancedLogging12SessionErrorO23deviceDiscoveryTimedOutyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0020[64] __asm__("_$s15EnhancedLogging12SessionErrorO35failedToScheduleDiagnosticExtensionyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0021[64] __asm__("_$s15EnhancedLogging12SessionErrorO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0022[64] __asm__("_$s15EnhancedLogging12SessionErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0023[64] __asm__("_$s15EnhancedLogging12SessionErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0024[64] __asm__("_$s15EnhancedLogging12SessionErrorOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0025[64] __asm__("_$s15EnhancedLogging12SessionErrorOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -45,7 +43,6 @@ unsigned char stub_z0032[64] __asm__("_$s15EnhancedLogging12TargetDeviceV0D4Type
 unsigned char stub_z0033[64] __asm__("_$s15EnhancedLogging12TargetDeviceV0D4TypeO7realityyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0034[64] __asm__("_$s15EnhancedLogging12TargetDeviceV0D4TypeO7unknownyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0035[64] __asm__("_$s15EnhancedLogging12TargetDeviceV0D4TypeO8rawValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0036[64] __asm__("_$s15EnhancedLogging12TargetDeviceV0D4TypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0037[64] __asm__("_$s15EnhancedLogging12TargetDeviceV0D4TypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0038[64] __asm__("_$s15EnhancedLogging12TargetDeviceV0D4TypeOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0039[64] __asm__("_$s15EnhancedLogging12TargetDeviceV0D4TypeOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -67,7 +64,6 @@ unsigned char stub_z0054[64] __asm__("_$s15EnhancedLogging12TargetDeviceV6Status
 unsigned char stub_z0055[64] __asm__("_$s15EnhancedLogging12TargetDeviceV6StatusO5readyyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0056[64] __asm__("_$s15EnhancedLogging12TargetDeviceV6StatusO7waitingyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0057[64] __asm__("_$s15EnhancedLogging12TargetDeviceV6StatusO8rawValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0058[64] __asm__("_$s15EnhancedLogging12TargetDeviceV6StatusOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0059[64] __asm__("_$s15EnhancedLogging12TargetDeviceV6StatusON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0060[64] __asm__("_$s15EnhancedLogging12TargetDeviceV6StatusOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0061[64] __asm__("_$s15EnhancedLogging12TargetDeviceV6StatusOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -75,14 +71,12 @@ unsigned char stub_z0062[64] __asm__("_$s15EnhancedLogging12TargetDeviceV6Status
 unsigned char stub_z0063[64] __asm__("_$s15EnhancedLogging12TargetDeviceV6statusAC6StatusOvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0064[64] __asm__("_$s15EnhancedLogging12TargetDeviceV7isLocalSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0065[64] __asm__("_$s15EnhancedLogging12TargetDeviceV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0066[64] __asm__("_$s15EnhancedLogging12TargetDeviceVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0067[64] __asm__("_$s15EnhancedLogging12TargetDeviceVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0068[64] __asm__("_$s15EnhancedLogging12TargetDeviceVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0069[64] __asm__("_$s15EnhancedLogging12TargetDeviceVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0070[64] __asm__("_$s15EnhancedLogging12TargetDeviceVs12IdentifiableAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0071[64] __asm__("_$s15EnhancedLogging13SessionStatusO16debugDescriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0072[64] __asm__("_$s15EnhancedLogging13SessionStatusO8rawValueSuvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0073[64] __asm__("_$s15EnhancedLogging13SessionStatusOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0074[64] __asm__("_$s15EnhancedLogging13SessionStatusON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0075[64] __asm__("_$s15EnhancedLogging13SessionStatusOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0076[64] __asm__("_$s15EnhancedLogging13SessionStatusOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -92,10 +86,8 @@ unsigned char stub_z0079[64] __asm__("_$s15EnhancedLogging14SessionManagerC07cur
 unsigned char stub_z0080[64] __asm__("_$s15EnhancedLogging14SessionManagerC8delegateAA0cD8Delegate_pSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0081[64] __asm__("_$s15EnhancedLogging14SessionManagerCACycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0082[64] __asm__("_$s15EnhancedLogging14SessionManagerCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0083[64] __asm__("_$s15EnhancedLogging14SessionManagerCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0084[64] __asm__("_$s15EnhancedLogging14SessionManagerCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0085[64] __asm__("_$s15EnhancedLogging14SessionManagerCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0086[64] __asm__("_$s15EnhancedLogging15SessionDelegateMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0087[64] __asm__("_$s15EnhancedLogging15SessionDelegateP7session_15didEndWithErroryAA0C0C_s0I0_pSgtFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0088[64] __asm__("_$s15EnhancedLogging15SessionDelegateP7session_15didUpdateStatusyAA0C0C_AA0cH0OtFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0089[64] __asm__("_$s15EnhancedLogging15SessionDelegateP7session_27didUpdateCollectionProgressyAA0C0C_10Foundation4DateVtFTq") __attribute__((aligned(16))) = {0};
@@ -104,7 +96,6 @@ unsigned char stub_z0091[64] __asm__("_$s15EnhancedLogging17EnrollConsentItemV14
 unsigned char stub_z0092[64] __asm__("_$s15EnhancedLogging17EnrollConsentItemV23sensitiveInformationKeySSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0093[64] __asm__("_$s15EnhancedLogging17EnrollConsentItemV24dictionaryRepresentationSDyS2SGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0094[64] __asm__("_$s15EnhancedLogging17EnrollConsentItemV8titleKeySSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0095[64] __asm__("_$s15EnhancedLogging17EnrollConsentItemVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0096[64] __asm__("_$s15EnhancedLogging17EnrollConsentItemVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0097[64] __asm__("_$s15EnhancedLogging17UploadConsentItemV16modificationDate10Foundation0G0VSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0098[64] __asm__("_$s15EnhancedLogging17UploadConsentItemV24dictionaryRepresentationSDySSypGvpMV") __attribute__((aligned(16))) = {0};
@@ -112,17 +103,14 @@ unsigned char stub_z0099[64] __asm__("_$s15EnhancedLogging17UploadConsentItemV2i
 unsigned char stub_z0100[64] __asm__("_$s15EnhancedLogging17UploadConsentItemV5filesSay10Foundation3URLVGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0101[64] __asm__("_$s15EnhancedLogging17UploadConsentItemV7rootURL10Foundation0G0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0102[64] __asm__("_$s15EnhancedLogging17UploadConsentItemV8titleKeySSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0103[64] __asm__("_$s15EnhancedLogging17UploadConsentItemVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0104[64] __asm__("_$s15EnhancedLogging17UploadConsentItemVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0105[64] __asm__("_$s15EnhancedLogging17UploadConsentItemVs12IdentifiableAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0106[64] __asm__("_$s15EnhancedLogging22SessionManagerDelegateMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0107[64] __asm__("_$s15EnhancedLogging22SessionManagerDelegateP07sessionD0_0F5EndedyAA0cD0C_SStFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0108[64] __asm__("_$s15EnhancedLogging22SessionManagerDelegateP07sessionD0_0F7CreatedyAA0cD0C_SStFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0109[64] __asm__("_$s15EnhancedLogging22SessionManagerDelegateTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0110[64] __asm__("_$s15EnhancedLogging7SessionC020isDeferredCollectionC0SbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0111[64] __asm__("_$s15EnhancedLogging7SessionC13UploadOptionsV13allowCellularAEvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0112[64] __asm__("_$s15EnhancedLogging7SessionC13UploadOptionsV8rawValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0113[64] __asm__("_$s15EnhancedLogging7SessionC13UploadOptionsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0114[64] __asm__("_$s15EnhancedLogging7SessionC13UploadOptionsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0115[64] __asm__("_$s15EnhancedLogging7SessionC13UploadOptionsVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0116[64] __asm__("_$s15EnhancedLogging7SessionC13UploadOptionsVSYAAMc") __attribute__((aligned(16))) = {0};
@@ -133,7 +121,6 @@ unsigned char stub_z0120[64] __asm__("_$s15EnhancedLogging7SessionC13totalProgre
 unsigned char stub_z0121[64] __asm__("_$s15EnhancedLogging7SessionC14CollectOptionsV13allowCellularAEvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0122[64] __asm__("_$s15EnhancedLogging7SessionC14CollectOptionsV6uploadAEvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0123[64] __asm__("_$s15EnhancedLogging7SessionC14CollectOptionsV8rawValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0124[64] __asm__("_$s15EnhancedLogging7SessionC14CollectOptionsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0125[64] __asm__("_$s15EnhancedLogging7SessionC14CollectOptionsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0126[64] __asm__("_$s15EnhancedLogging7SessionC14CollectOptionsVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0127[64] __asm__("_$s15EnhancedLogging7SessionC14CollectOptionsVSYAAMc") __attribute__((aligned(16))) = {0};
@@ -155,6 +142,7 @@ unsigned char stub_z0142[64] __asm__("_$s15EnhancedLogging7SessionC2idSSvpMV") _
 unsigned char stub_z0143[64] __asm__("_$s15EnhancedLogging7SessionC6statusAA0C6StatusOvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0144[64] __asm__("_$s15EnhancedLogging7SessionC8delegateAA0C8Delegate_pSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0145[64] __asm__("_$s15EnhancedLogging7SessionCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0146[64] __asm__("_$s15EnhancedLogging7SessionCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0147[64] __asm__("_$s15EnhancedLogging7SessionCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0148[64] __asm__("_$s15EnhancedLogging7SessionCN") __attribute__((aligned(16))) = {0};
+DARLING_STUB_SWIFT_DESCRIPTOR("$s15EnhancedLogging15SessionDelegateMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s15EnhancedLogging22SessionManagerDelegateMp", 0x10043, "0")
