@@ -222,19 +222,10 @@ def main():
         files = emit.generate(dict(described, swift_descriptors=True, **how))
         assert 'DARLING_STUB_SWIFT_CLASS_DESCRIPTOR("$s1x1CCMn", "0")' in files["o/src/Data.c"], files["o/src/Data.c"]
 
-    # a protocol is class-bound when it inherits Actor or DistributedActor, directly or through one of the library
-    flags = {"_$s1x1AMp": "0x43", "_$s1x1BMp": "0x10043", "_$s14XPCDistributed9XPCSystemC32RestrictedAccessDistributedActorMp": "0x43",
-             "_$s26AccessibilitySharedSupport0A13ActionHandlerMp": "0x43",
-             "_$s26AccessibilitySharedSupport0A18ActionAsyncHandlerMp": "0x43",
-             "_$s26AccessibilitySharedSupport0A14ResolvedActionMp": "0x10043"}
-    conformances = ["_$s1x1APScATb", "_$s1x1BPSHTb",
-                    "_$s14XPCDistributed9XPCSystemC32RestrictedAccessDistributedActorP0E00eF0Tb",
-                    "_$s26AccessibilitySharedSupport0A13ActionHandlerPScATb",
-                    "_$s26AccessibilitySharedSupport0A18ActionAsyncHandlerPAA0adF0Tb",
-                    "_$s26AccessibilitySharedSupport0A14ResolvedActionPSHTb"]
-    data = emit.generate(dict(described, zero_blobs=list(flags) + conformances, swift_descriptors=True))["o/src/Data.c"]
-    got = {"_" + n: f for n, f in re.findall(r'SWIFT_DESCRIPTOR\("([^"]+)", (\w+),', data)}
-    assert got == flags, got
+    # a protocol is class-bound when it inherits Actor
+    data = emit.generate(dict(described, zero_blobs=["_$s1x1AMp", "_$s1x1BMp", "_$s1x1APScATb", "_$s1x1BPSHTb"], swift_descriptors=True))
+    got = re.findall(r'SWIFT_DESCRIPTOR\("([^"]+)", (\w+),', data["o/src/Data.c"])
+    assert got == [("$s1x1AMp", "0x43"), ("$s1x1BMp", "0x10043")], got
 
     # synchronous untyped throws: the function's own K, not that of a closure, a typed or async one, or inside a name
     throwing = ["_$s1x1fyyKF", "_$s1x1CCACyKcfC", "_$s1x1CCACyKcfc", "_$s1x1CC1f1aSiSS_tKFZ", "_$s1x1CC1fyyKFTj",

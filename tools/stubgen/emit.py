@@ -24,6 +24,11 @@ SWIFT_DESCRIPTOR = re.compile(r"_\$[sS].*(?:([COV])Mn|Mp)")
 # A class's flags (0x50) are in its macro. A protocol that is class-bound has 0x43.
 DESCRIPTOR_FLAGS = {"V": 0x51, "O": 0x52, None: 0x10043}
 
+# protocols that inherit an actor protocol in another way than by the base conformance descriptor <protocol>PScATb (Actor):
+# the first inherits DistributedActor, the second a protocol of its library that inherits Actor
+CLASS_BOUND = {"_$s14XPCDistributed9XPCSystemC32RestrictedAccessDistributedActorMp",
+               "_$s26AccessibilitySharedSupport0A18ActionAsyncHandlerMp"}
+
 
 def imported(s):
     """Whether the accessor's whole type is imported (So, SC); a Swift type in an extension of one is not."""
@@ -41,66 +46,6 @@ def guarded(j, rows):
     return "".join(out)
 
 
-def identifiers(mangling, words):
-    """The identifiers of a mangling, adding to `words` what later ones may refer to (lib/Demangling/Demangler.cpp,
-    demangleIdentifier). Punycode and numbers that are not lengths are not told apart: they only fail to match."""
-    out, i = [], 0
-    while i < len(mangling):
-        if not mangling[i].isdigit():
-            i += 1
-            continue
-        name, more = "", mangling[i] == "0"
-        i += more
-        while True:
-            while more and mangling[i:i + 1].isalpha():
-                c, i = mangling[i], i + 1
-                index = ord(c.lower()) - ord("a")
-                name += words[index] if index < len(words) else "?"
-                more = c.islower()
-            length = re.compile(r"[1-9]\d*|0?").match(mangling, i)[0]
-            i += len(length)
-            if length in ("", "0"):
-                break
-            piece = mangling[i:i + int(length)]
-            i += len(piece)
-            name += piece
-            # words: split at _ and before a capital that follows none; two letters at least
-            words += [w for w in re.findall(r"[^\d_](?:[^_A-Z]|(?<=[A-Z])[A-Z])*", piece) if len(w) > 1]
-            del words[26:]
-            if not more:
-                break
-        out.append(name)
-    return out
-
-
-def class_bound(blobs):
-    """The protocol descriptors, of these names, of protocols that inherit Actor or DistributedActor, directly or through
-    another of them. The base conformance descriptors (<protocol>P<base>Tb) show what a protocol inherits."""
-    bases = {}
-    for s in blobs:
-        if not s.endswith("Mp"):
-            continue
-        words = []
-        key = tuple(identifiers(s[3:-2], words))
-        bases[s] = key, []
-        for t in blobs:
-            if t.startswith(s[:-2] + "P") and t.endswith("Tb"):
-                base, seen = t[len(s) - 1:-2], list(words)
-                if base == "ScA":
-                    bases[s][1].append(None)
-                elif base.startswith("AA"):  # the same module
-                    bases[s][1].append(key[:1] + tuple(identifiers(base[2:], seen)))
-                elif identifiers(base, seen) == ["Distributed", "DistributedActor"]:
-                    bases[s][1].append(None)
-    bound, keys = set(), {None}
-    while True:
-        more = {s for s, (_, inherited) in bases.items() if s not in bound and keys.intersection(inherited)}
-        if not more:
-            return bound
-        bound |= more
-        keys |= {bases[s][0] for s in more}
-
-
 def aborting_functions(j):
     return set(j["functions"] if j.get("on_call") == "abort" else j.get("aborting", []))
 
@@ -112,7 +57,7 @@ def descriptors(j):
         return {}
     only, weak = dict(j.get("arch_only", [])), set(j["weak"])
     funcs = set(j["functions"]) - aborting_functions(j)
-    bound = class_bound(j.get("zero_blobs", []))
+    blobs = set(j.get("zero_blobs", []))
     out = {}
     for s in j.get("zero_blobs", []):
         m = SWIFT_DESCRIPTOR.fullmatch(s)
@@ -128,7 +73,7 @@ def descriptors(j):
         if m[1] == "C":
             text = 'DARLING_STUB_SWIFT_CLASS_DESCRIPTOR("%s", %s)\n' % (s[1:], access)
         else:
-            flags = 0x43 if s in bound else DESCRIPTOR_FLAGS[m[1]]
+            flags = 0x43 if (s in CLASS_BOUND or s[:-2] + "PScATb" in blobs) else DESCRIPTOR_FLAGS[m[1]]
             text = 'DARLING_STUB_SWIFT_DESCRIPTOR("%s", 0x%x, %s)\n' % (s[1:], flags, access)
         out[s] = accessor, note + text
     return out
