@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 
 #include <stddef.h>
+#include <darling-stubs.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
 // Swift data other than async function pointers: 64 zero bytes, so a reader of a small metadata header stays
@@ -29,7 +30,6 @@ unsigned char stub_z0019[64] __asm__("_$s12PoirotSQLite0B10ColumnTypeO6uint64yA2
 unsigned char stub_z0020[64] __asm__("_$s12PoirotSQLite0B10ColumnTypeO8allCasesSayACGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0021[64] __asm__("_$s12PoirotSQLite0B10ColumnTypeO8datetimeyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0022[64] __asm__("_$s12PoirotSQLite0B10ColumnTypeO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0023[64] __asm__("_$s12PoirotSQLite0B10ColumnTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0024[64] __asm__("_$s12PoirotSQLite0B10ColumnTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0025[64] __asm__("_$s12PoirotSQLite0B10ColumnTypeOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0026[64] __asm__("_$s12PoirotSQLite0B10ColumnTypeOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -39,36 +39,28 @@ unsigned char stub_z0029[64] __asm__("_$s12PoirotSQLite0B10DestructorV4noneACvpZ
 unsigned char stub_z0030[64] __asm__("_$s12PoirotSQLite0B10DestructorV5blockyySvSgXCvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0031[64] __asm__("_$s12PoirotSQLite0B10DestructorV6sqliteACvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0032[64] __asm__("_$s12PoirotSQLite0B10DestructorV9transientACvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0033[64] __asm__("_$s12PoirotSQLite0B10DestructorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0034[64] __asm__("_$s12PoirotSQLite0B10DestructorVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0035[64] __asm__("_$s12PoirotSQLite0B10UnsafeTypeMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0036[64] __asm__("_$s12PoirotSQLite0B10UnsafeTypeP4with6columnxSgAA0B3RowV_SitKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0037[64] __asm__("_$s12PoirotSQLite0B10UnsafeTypePAA0bD0Tb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0038[64] __asm__("_$s12PoirotSQLite0B10UnsafeTypePAAE11sqlNullableSbvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0039[64] __asm__("_$s12PoirotSQLite0B10UnsafeTypeTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0040[64] __asm__("_$s12PoirotSQLite0B11ConstructorV6sqliteV5blockySvSgs5Int32VYbcvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0041[64] __asm__("_$s12PoirotSQLite0B11ConstructorV6sqliteVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0042[64] __asm__("_$s12PoirotSQLite0B11ConstructorV6sqliteVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0043[64] __asm__("_$s12PoirotSQLite0B11ConstructorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0044[64] __asm__("_$s12PoirotSQLite0B11ConstructorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0045[64] __asm__("_$s12PoirotSQLite0B11SyntaxErrorV10sqlMessageSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0046[64] __asm__("_$s12PoirotSQLite0B11SyntaxErrorV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0047[64] __asm__("_$s12PoirotSQLite0B11SyntaxErrorV4InfoV10lineNumberSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0048[64] __asm__("_$s12PoirotSQLite0B11SyntaxErrorV4InfoV10lineOffsetSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0049[64] __asm__("_$s12PoirotSQLite0B11SyntaxErrorV4InfoV4lineSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0050[64] __asm__("_$s12PoirotSQLite0B11SyntaxErrorV4InfoVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0051[64] __asm__("_$s12PoirotSQLite0B11SyntaxErrorV4InfoVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0052[64] __asm__("_$s12PoirotSQLite0B11SyntaxErrorV5querySSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0053[64] __asm__("_$s12PoirotSQLite0B11SyntaxErrorV9errorCodeSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0054[64] __asm__("_$s12PoirotSQLite0B11SyntaxErrorV9errorInfoAC0F0VSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0055[64] __asm__("_$s12PoirotSQLite0B11SyntaxErrorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0056[64] __asm__("_$s12PoirotSQLite0B11SyntaxErrorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0057[64] __asm__("_$s12PoirotSQLite0B11SyntaxErrorVs0D0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0058[64] __asm__("_$s12PoirotSQLite0B11SyntaxErrorVs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0059[64] __asm__("_$s12PoirotSQLite0B14TableUDFConfigMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0060[64] __asm__("_$s12PoirotSQLite0B14TableUDFConfigP12ColumnSchemaAC_AA09UDFColumnF0Tn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0061[64] __asm__("_$s12PoirotSQLite0B14TableUDFConfigTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0062[64] __asm__("_$s12PoirotSQLite0B15DatabaseManagerMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0063[64] __asm__("_$s12PoirotSQLite0B15DatabaseManagerP10willCreate8databaseyAA0bC0C_tKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0064[64] __asm__("_$s12PoirotSQLite0B15DatabaseManagerP14currentVersionSivgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0065[64] __asm__("_$s12PoirotSQLite0B15DatabaseManagerP16validatedVersion2ofSiAA0bC0C_tKFTq") __attribute__((aligned(16))) = {0};
@@ -78,10 +70,8 @@ unsigned char stub_z0068[64] __asm__("_$s12PoirotSQLite0B15DatabaseManagerP26wil
 unsigned char stub_z0069[64] __asm__("_$s12PoirotSQLite0B15DatabaseManagerP34customTableCreationStatementString3forSSSgSS_tKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0070[64] __asm__("_$s12PoirotSQLite0B15DatabaseManagerP6tablesSayAA0B16TableDescriptionVGvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0071[64] __asm__("_$s12PoirotSQLite0B15DatabaseManagerTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0072[64] __asm__("_$s12PoirotSQLite0B15NamesValidatingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0073[64] __asm__("_$s12PoirotSQLite0B15NamesValidatingP28ensureValidSQLNameCharactersyyKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0074[64] __asm__("_$s12PoirotSQLite0B15NamesValidatingTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0075[64] __asm__("_$s12PoirotSQLite0B16ColumnDescribingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0076[64] __asm__("_$s12PoirotSQLite0B16ColumnDescribingP10columnNameSSvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0077[64] __asm__("_$s12PoirotSQLite0B16ColumnDescribingP10columnTypeAA0bF0_pXpvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0078[64] __asm__("_$s12PoirotSQLite0B16ColumnDescribingP7isValidySbAA0B4Type_pKFTq") __attribute__((aligned(16))) = {0};
@@ -91,32 +81,24 @@ unsigned char stub_z0081[64] __asm__("_$s12PoirotSQLite0B16ColumnDescribingPAAs1
 unsigned char stub_z0082[64] __asm__("_$s12PoirotSQLite0B16ColumnDescribingPAAs12CaseIterableRzSYRzSayxG8AllCasessADPRtzSS8RawValueSYRtzrlE6schemaAA0B6SchemaVyxGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0083[64] __asm__("_$s12PoirotSQLite0B16ColumnDescribingPSQTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0084[64] __asm__("_$s12PoirotSQLite0B16ColumnDescribingTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0085[64] __asm__("_$s12PoirotSQLite0B16CompoundSafeTypeMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0086[64] __asm__("_$s12PoirotSQLite0B16CompoundSafeTypeP4withxAA0B3RowV_tKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0087[64] __asm__("_$s12PoirotSQLite0B16CompoundSafeTypeTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0088[64] __asm__("_$s12PoirotSQLite0B16SchemaDescribingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0089[64] __asm__("_$s12PoirotSQLite0B16SchemaDescribingP7columnsSayAA0b6ColumnD0_pGvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0090[64] __asm__("_$s12PoirotSQLite0B16SchemaDescribingPAA0B15NamesValidatingTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0091[64] __asm__("_$s12PoirotSQLite0B16SchemaDescribingTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0092[64] __asm__("_$s12PoirotSQLite0B16TableDescriptionV4nameSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0093[64] __asm__("_$s12PoirotSQLite0B16TableDescriptionV6schemaAA0B16SchemaDescribing_pvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0094[64] __asm__("_$s12PoirotSQLite0B16TableDescriptionVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0095[64] __asm__("_$s12PoirotSQLite0B16TableDescriptionVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0096[64] __asm__("_$s12PoirotSQLite0B17DatabaseInspectorMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0097[64] __asm__("_$s12PoirotSQLite0B17DatabaseInspectorP28tableCreationStatementString3forS2S_tKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0098[64] __asm__("_$s12PoirotSQLite0B17DatabaseInspectorP6tablesSayAA0B16TableDescriptionVGvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0099[64] __asm__("_$s12PoirotSQLite0B17DatabaseInspectorP7onError12missingTableySS_tKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0100[64] __asm__("_$s12PoirotSQLite0B17DatabaseInspectorP7onError5table17withInvalidSchemaySS_SStKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0101[64] __asm__("_$s12PoirotSQLite0B17DatabaseInspectorTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0102[64] __asm__("_$s12PoirotSQLite0B18CompoundUnsafeTypeMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0103[64] __asm__("_$s12PoirotSQLite0B18CompoundUnsafeTypeP4withxSgAA0B3RowV_tKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0104[64] __asm__("_$s12PoirotSQLite0B18CompoundUnsafeTypeTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0105[64] __asm__("_$s12PoirotSQLite0B3RowVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0106[64] __asm__("_$s12PoirotSQLite0B3RowVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0107[64] __asm__("_$s12PoirotSQLite0B3UDFMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0108[64] __asm__("_$s12PoirotSQLite0B3UDFP8register_8databaseySS_AA0B8DatabaseCtKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0109[64] __asm__("_$s12PoirotSQLite0B3UDFTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0110[64] __asm__("_$s12PoirotSQLite0B4TypeMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0111[64] __asm__("_$s12PoirotSQLite0B4TypeP010getSQLDataC0AA0b4DataC0OyKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0112[64] __asm__("_$s12PoirotSQLite0B4TypeP09sqlColumnC0AA0beC0OvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0113[64] __asm__("_$s12PoirotSQLite0B4TypeP11sqlNullableSbvgZTq") __attribute__((aligned(16))) = {0};
@@ -132,7 +114,6 @@ unsigned char stub_z0122[64] __asm__("_$s12PoirotSQLite0B4VTabC10ConnectionC5tab
 unsigned char stub_z0123[64] __asm__("_$s12PoirotSQLite0B4VTabC10ConnectionC9bestIndexys5Int32VSo18sqlite3_index_infoVzFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0124[64] __asm__("_$s12PoirotSQLite0B4VTabC10ConnectionC9tableNameSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0125[64] __asm__("_$s12PoirotSQLite0B4VTabC10ConnectionCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0126[64] __asm__("_$s12PoirotSQLite0B4VTabC10ConnectionCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0127[64] __asm__("_$s12PoirotSQLite0B4VTabC10ConnectionCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0128[64] __asm__("_$s12PoirotSQLite0B4VTabC10ConnectionCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0129[64] __asm__("_$s12PoirotSQLite0B4VTabC10ConnectionC_4argc4argvAeC_s5Int32VSPySPys4Int8VGSgGtKcfCTq") __attribute__((aligned(16))) = {0};
@@ -143,7 +124,6 @@ unsigned char stub_z0133[64] __asm__("_$s12PoirotSQLite0B4VTabC5StyleO13eponymou
 unsigned char stub_z0134[64] __asm__("_$s12PoirotSQLite0B4VTabC5StyleO6moduleyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0135[64] __asm__("_$s12PoirotSQLite0B4VTabC5StyleO9eponymousyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0136[64] __asm__("_$s12PoirotSQLite0B4VTabC5StyleO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0137[64] __asm__("_$s12PoirotSQLite0B4VTabC5StyleOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0138[64] __asm__("_$s12PoirotSQLite0B4VTabC5StyleON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0139[64] __asm__("_$s12PoirotSQLite0B4VTabC5StyleOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0140[64] __asm__("_$s12PoirotSQLite0B4VTabC5StyleOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -156,14 +136,12 @@ unsigned char stub_z0146[64] __asm__("_$s12PoirotSQLite0B4VTabC6CursorC6filter6i
 unsigned char stub_z0147[64] __asm__("_$s12PoirotSQLite0B4VTabC6CursorC8rowCounts5Int64VyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0148[64] __asm__("_$s12PoirotSQLite0B4VTabC6CursorC8setValue9forColumn2ons5Int32VAJ_AA0B7ContextVtKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0149[64] __asm__("_$s12PoirotSQLite0B4VTabC6CursorCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0150[64] __asm__("_$s12PoirotSQLite0B4VTabC6CursorCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0151[64] __asm__("_$s12PoirotSQLite0B4VTabC6CursorCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0152[64] __asm__("_$s12PoirotSQLite0B4VTabC6CursorCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0153[64] __asm__("_$s12PoirotSQLite0B4VTabC6CursorCyAeC10ConnectionCKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0154[64] __asm__("_$s12PoirotSQLite0B4VTabC7versions5Int32VyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0155[64] __asm__("_$s12PoirotSQLite0B4VTabC8register_8databaseySS_AA0B8DatabaseCtKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0156[64] __asm__("_$s12PoirotSQLite0B4VTabCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0157[64] __asm__("_$s12PoirotSQLite0B4VTabCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0158[64] __asm__("_$s12PoirotSQLite0B4VTabCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0159[64] __asm__("_$s12PoirotSQLite0B4VTabCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0160[64] __asm__("_$s12PoirotSQLite0B5ErrorO010unexpectedC0yACSScACmFWC") __attribute__((aligned(16))) = {0};
@@ -187,18 +165,15 @@ unsigned char stub_z0177[64] __asm__("_$s12PoirotSQLite0B5ErrorO25attemptToDowng
 unsigned char stub_z0178[64] __asm__("_$s12PoirotSQLite0B5ErrorO25bindingParameterIsMissingyACSScACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0179[64] __asm__("_$s12PoirotSQLite0B5ErrorO27insufficientNumberOfResultsyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0180[64] __asm__("_$s12PoirotSQLite0B5ErrorO30unexpectedlyFinalizedStatementyA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0181[64] __asm__("_$s12PoirotSQLite0B5ErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0182[64] __asm__("_$s12PoirotSQLite0B5ErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0183[64] __asm__("_$s12PoirotSQLite0B5ErrorOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0184[64] __asm__("_$s12PoirotSQLite0B5ErrorOs0C0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0185[64] __asm__("_$s12PoirotSQLite0B6SchemaV7columnsSayAA0B16ColumnDescribing_pGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0186[64] __asm__("_$s12PoirotSQLite0B6SchemaVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0187[64] __asm__("_$s12PoirotSQLite0B6SchemaVyxGAA0B15NamesValidatingAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0188[64] __asm__("_$s12PoirotSQLite0B6SchemaVyxGAA0B15NamesValidatingAAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0189[64] __asm__("_$s12PoirotSQLite0B6SchemaVyxGAA0bC10DescribingAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0190[64] __asm__("_$s12PoirotSQLite0B6SchemaVyxGAA0bC10DescribingAAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0191[64] __asm__("_$s12PoirotSQLite0B7ContextV7contexts13OpaquePointerVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0192[64] __asm__("_$s12PoirotSQLite0B7ContextVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0193[64] __asm__("_$s12PoirotSQLite0B7ContextVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0194[64] __asm__("_$s12PoirotSQLite0B8ArgumentV15isFloatingPointSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0195[64] __asm__("_$s12PoirotSQLite0B8ArgumentV4types5Int32VvpMV") __attribute__((aligned(16))) = {0};
@@ -208,9 +183,7 @@ unsigned char stub_z0198[64] __asm__("_$s12PoirotSQLite0B8ArgumentV6isTextSbvpMV
 unsigned char stub_z0199[64] __asm__("_$s12PoirotSQLite0B8ArgumentV7subtypes6UInt32VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0200[64] __asm__("_$s12PoirotSQLite0B8ArgumentV8arguments13OpaquePointerVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0201[64] __asm__("_$s12PoirotSQLite0B8ArgumentV9isIntegerSbvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0202[64] __asm__("_$s12PoirotSQLite0B8ArgumentVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0203[64] __asm__("_$s12PoirotSQLite0B8ArgumentVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0204[64] __asm__("_$s12PoirotSQLite0B8BindableMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0205[64] __asm__("_$s12PoirotSQLite0B8BindableP4bind2to2atyAA0B9StatementV_SitKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0206[64] __asm__("_$s12PoirotSQLite0B8BindableTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0207[64] __asm__("_$s12PoirotSQLite0B8DataTypeO013defaultNativeD0AA0bD0_pXpSgvpMV") __attribute__((aligned(16))) = {0};
@@ -220,7 +193,6 @@ unsigned char stub_z0210[64] __asm__("_$s12PoirotSQLite0B8DataTypeO4textyA2CmFWC
 unsigned char stub_z0211[64] __asm__("_$s12PoirotSQLite0B8DataTypeO5floatyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0212[64] __asm__("_$s12PoirotSQLite0B8DataTypeO7integeryA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0213[64] __asm__("_$s12PoirotSQLite0B8DataTypeO8rawValues5Int32VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0214[64] __asm__("_$s12PoirotSQLite0B8DataTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0215[64] __asm__("_$s12PoirotSQLite0B8DataTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0216[64] __asm__("_$s12PoirotSQLite0B8DataTypeOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0217[64] __asm__("_$s12PoirotSQLite0B8DataTypeOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -230,7 +202,6 @@ unsigned char stub_z0220[64] __asm__("_$s12PoirotSQLite0B8DatabaseC11transaction
 unsigned char stub_z0221[64] __asm__("_$s12PoirotSQLite0B8DatabaseC15sqlErrorMessageSSSgyKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0222[64] __asm__("_$s12PoirotSQLite0B8DatabaseC16TransactionErrorO11recoverableyAESScAEmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0223[64] __asm__("_$s12PoirotSQLite0B8DatabaseC16TransactionErrorO5fatalyAESScAEmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0224[64] __asm__("_$s12PoirotSQLite0B8DatabaseC16TransactionErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0225[64] __asm__("_$s12PoirotSQLite0B8DatabaseC16TransactionErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0226[64] __asm__("_$s12PoirotSQLite0B8DatabaseC16TransactionErrorOs0E0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0227[64] __asm__("_$s12PoirotSQLite0B8DatabaseC16detachConnections13OpaquePointerVSgyFTq") __attribute__((aligned(16))) = {0};
@@ -244,36 +215,28 @@ unsigned char stub_z0234[64] __asm__("_$s12PoirotSQLite0B8DatabaseC9statement4wi
 unsigned char stub_z0235[64] __asm__("_$s12PoirotSQLite0B8DatabaseC9statement4with8reusable11syntaxCheck10verboseLogAA0B9StatementVSS_S3btKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0236[64] __asm__("_$s12PoirotSQLite0B8DatabaseCACyKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0237[64] __asm__("_$s12PoirotSQLite0B8DatabaseCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0238[64] __asm__("_$s12PoirotSQLite0B8DatabaseCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0239[64] __asm__("_$s12PoirotSQLite0B8DatabaseCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0240[64] __asm__("_$s12PoirotSQLite0B8DatabaseCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0241[64] __asm__("_$s12PoirotSQLite0B8DatabaseC_8readOnly22requiresAuthenticationAC10Foundation3URLV_S2btKcfCTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0242[64] __asm__("_$s12PoirotSQLite0B8SafeTypeMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0243[64] __asm__("_$s12PoirotSQLite0B8SafeTypeP4with6columnxAA0B3RowV_SitKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0244[64] __asm__("_$s12PoirotSQLite0B8SafeTypePAA0bD0Tb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0245[64] __asm__("_$s12PoirotSQLite0B8SafeTypePAAE11sqlNullableSbvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0246[64] __asm__("_$s12PoirotSQLite0B8SafeTypeTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0247[64] __asm__("_$s12PoirotSQLite0B8TableUDFC10BaseCursorCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0248[64] __asm__("_$s12PoirotSQLite0B8TableUDFC10BaseCursorCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0249[64] __asm__("_$s12PoirotSQLite0B8TableUDFC14BaseConnectionC03setC6SchemayySay06ColumnH0QzGFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0250[64] __asm__("_$s12PoirotSQLite0B8TableUDFC14BaseConnectionC10allColumnsSay12ColumnSchemaQzGvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0251[64] __asm__("_$s12PoirotSQLite0B8TableUDFC14BaseConnectionC10allColumnsSay12ColumnSchemaQzGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0252[64] __asm__("_$s12PoirotSQLite0B8TableUDFC14BaseConnectionC16configureColumnsyyKFTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0253[64] __asm__("_$s12PoirotSQLite0B8TableUDFC14BaseConnectionCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0254[64] __asm__("_$s12PoirotSQLite0B8TableUDFC14BaseConnectionCMo") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0255[64] __asm__("_$s12PoirotSQLite0B8TableUDFC34CaseIterableColumnSchemaConnectionCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0256[64] __asm__("_$s12PoirotSQLite0B8TableUDFC34CaseIterableColumnSchemaConnectionCMo") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0257[64] __asm__("_$s12PoirotSQLite0B8TableUDFCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0258[64] __asm__("_$s12PoirotSQLite0B8TableUDFCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0259[64] __asm__("_$s12PoirotSQLite0B8TableUDFCyxGAA0bD0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0260[64] __asm__("_$s12PoirotSQLite0B8TableUDFCyxGAA0bD0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0261[64] __asm__("_$s12PoirotSQLite0B9Integer32Mp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0262[64] __asm__("_$s12PoirotSQLite0B9Integer32PAA0B8SafeTypeTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0263[64] __asm__("_$s12PoirotSQLite0B9Integer32PAASURzrlE13sqlColumnTypeAA0beF0OvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0264[64] __asm__("_$s12PoirotSQLite0B9Integer32PAASZRzrlE13sqlColumnTypeAA0beF0OvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0265[64] __asm__("_$s12PoirotSQLite0B9Integer32Ps17FixedWidthIntegerTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0266[64] __asm__("_$s12PoirotSQLite0B9Integer32TL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0267[64] __asm__("_$s12PoirotSQLite0B9Integer64Mp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0268[64] __asm__("_$s12PoirotSQLite0B9Integer64PAA0B8SafeTypeTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0269[64] __asm__("_$s12PoirotSQLite0B9Integer64PAAE21associatedSQLDataTypeAA0b4DataF0OvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0270[64] __asm__("_$s12PoirotSQLite0B9Integer64PAASURzrlE13sqlColumnTypeAA0beF0OvpZMV") __attribute__((aligned(16))) = {0};
@@ -295,11 +258,9 @@ unsigned char stub_z0285[64] __asm__("_$s12PoirotSQLite0B9ScalarUDFCAA0bD0AAMc")
 unsigned char stub_z0286[64] __asm__("_$s12PoirotSQLite0B9ScalarUDFCAA0bD0AAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0287[64] __asm__("_$s12PoirotSQLite0B9ScalarUDFCACycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0288[64] __asm__("_$s12PoirotSQLite0B9ScalarUDFCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0289[64] __asm__("_$s12PoirotSQLite0B9ScalarUDFCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0290[64] __asm__("_$s12PoirotSQLite0B9ScalarUDFCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0291[64] __asm__("_$s12PoirotSQLite0B9ScalarUDFCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0292[64] __asm__("_$s12PoirotSQLite0B9StatementV10paramCountSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0293[64] __asm__("_$s12PoirotSQLite0B9StatementVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0294[64] __asm__("_$s12PoirotSQLite0B9StatementVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0295[64] __asm__("_$s12PoirotSQLite0B9UndefinedV11sqlNullableSbvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0296[64] __asm__("_$s12PoirotSQLite0B9UndefinedV13sqlColumnTypeAA0beF0OvpZMV") __attribute__((aligned(16))) = {0};
@@ -308,17 +269,14 @@ unsigned char stub_z0298[64] __asm__("_$s12PoirotSQLite0B9UndefinedVAA0B4TypeAAM
 unsigned char stub_z0299[64] __asm__("_$s12PoirotSQLite0B9UndefinedVAA0B4TypeAAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0300[64] __asm__("_$s12PoirotSQLite0B9UndefinedVAA0B8BindableAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0301[64] __asm__("_$s12PoirotSQLite0B9UndefinedVAA0B8BindableAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0302[64] __asm__("_$s12PoirotSQLite0B9UndefinedVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0303[64] __asm__("_$s12PoirotSQLite0B9UndefinedVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0304[64] __asm__("_$s12PoirotSQLite0B9UndefinedVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0305[64] __asm__("_$s12PoirotSQLite0B9UndefinedVSQAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0306[64] __asm__("_$s12PoirotSQLite15UDFColumnSchemaMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0307[64] __asm__("_$s12PoirotSQLite15UDFColumnSchemaP6hiddenSbvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0308[64] __asm__("_$s12PoirotSQLite15UDFColumnSchemaPAA0B16ColumnDescribingTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0309[64] __asm__("_$s12PoirotSQLite15UDFColumnSchemaPAAE7visibleSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0310[64] __asm__("_$s12PoirotSQLite15UDFColumnSchemaPAASYRzSS8RawValueSYRtzrlE10columnNameSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0311[64] __asm__("_$s12PoirotSQLite15UDFColumnSchemaTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0312[64] __asm__("_$s12PoirotSQLite27UDFCaseIterableColumnSchemaMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0313[64] __asm__("_$s12PoirotSQLite27UDFCaseIterableColumnSchemaPAA09UDFColumnF0Tb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0314[64] __asm__("_$s12PoirotSQLite27UDFCaseIterableColumnSchemaPAAE10allVisibleSayxGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0315[64] __asm__("_$s12PoirotSQLite27UDFCaseIterableColumnSchemaPAAE9allHiddenSayxGvpZMV") __attribute__((aligned(16))) = {0};
@@ -442,3 +400,20 @@ unsigned char stub_z0432[64] __asm__("_$ss6UInt64V12PoirotSQLite0C9Integer64ACMc
 unsigned char stub_z0433[64] __asm__("_$ss6UInt64V12PoirotSQLite0C9Integer64ACWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0434[64] __asm__("_$sxSg12PoirotSQLite0B4TypeA2bCRzlMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0435[64] __asm__("_$sxSg12PoirotSQLite0B8BindableA2bCRzlMc") __attribute__((aligned(16))) = {0};
+DARLING_STUB_SWIFT_DESCRIPTOR("$s12PoirotSQLite0B10UnsafeTypeMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s12PoirotSQLite0B14TableUDFConfigMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s12PoirotSQLite0B15DatabaseManagerMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s12PoirotSQLite0B15NamesValidatingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s12PoirotSQLite0B16ColumnDescribingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s12PoirotSQLite0B16CompoundSafeTypeMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s12PoirotSQLite0B16SchemaDescribingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s12PoirotSQLite0B17DatabaseInspectorMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s12PoirotSQLite0B18CompoundUnsafeTypeMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s12PoirotSQLite0B3UDFMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s12PoirotSQLite0B4TypeMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s12PoirotSQLite0B8BindableMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s12PoirotSQLite0B8SafeTypeMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s12PoirotSQLite0B9Integer32Mp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s12PoirotSQLite0B9Integer64Mp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s12PoirotSQLite15UDFColumnSchemaMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s12PoirotSQLite27UDFCaseIterableColumnSchemaMp", 0x10043, "0")
