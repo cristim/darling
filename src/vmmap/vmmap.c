@@ -205,8 +205,8 @@ static const char *pathAt(pid_t pid, mach_vm_address_t address)
             memset(&file, 0, sizeof(file));
             return "";
         }
-        // Linux's name for shared memory without a file
-        if (strcmp(file.prp_vip.vip_path, "/dev/zero (deleted)") == 0)
+        // Linux's names for shared memory without a file
+        if (strcmp(file.prp_vip.vip_path, "/dev/zero (deleted)") == 0 || strncmp(file.prp_vip.vip_path, "/memfd:", 7) == 0)
             file.prp_vip.vip_path[0] = '\0';
     }
     return none || address < file.prp_prinfo.pri_address ? "" : file.prp_vip.vip_path;
@@ -346,7 +346,7 @@ int main(int argc, char **argv)
         }
     }
     if (process == NULL) {
-        fprintf(stderr, "usage: vmmap [-interleaved] [-wide] <pid | process name>\n");
+        fprintf(stderr, "usage: vmmap [-interleaved] [-w | -wide] <pid | process name>\n");
         return failure;
     }
 
