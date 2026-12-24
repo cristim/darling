@@ -26,8 +26,10 @@ DARLING_STUB_SWIFT_TYPE(paired_accessor, "_$s11DarlingTest1DCMa", DARLING_STUB_S
 
 DARLING_STUB_SWIFT_DESCRIPTOR("$s11DarlingTest1PMp", 0x10043, "0")
 DARLING_STUB_SWIFT_DESCRIPTOR("$s11DarlingTest1SVMn", 0x51, "\"_$s11DarlingTest1SVMa\" - .")
+DARLING_STUB_SWIFT_CLASS_DESCRIPTOR("$s11DarlingTest1CCMn", "\"_$s11DarlingTest1CCMa\" - .")
 extern const char protocol_descriptor[] __asm__("_$s11DarlingTest1PMp");
 extern const char struct_type_descriptor[] __asm__("_$s11DarlingTest1SVMn");
+extern const char class_type_descriptor[] __asm__("_$s11DarlingTest1CCMn");
 
 __attribute__((objc_runtime_name("_TtC11DarlingTest1D")))
 @interface Paired : NSObject
@@ -211,6 +213,13 @@ int main(void)
 		}
 	}
 
+	/* the metadata names the exported descriptor, and the built one where none is exported (the enum) */
+	check(((const void *const *)metadata[0])[8] == class_type_descriptor, "class description");
+	check(((const void *const *)metadata[1])[1] == struct_type_descriptor, "struct description");
+	const uint32_t *bounds = (const uint32_t *)class_type_descriptor + 6;
+	check(bounds[0] == 2 && bounds[1] == 512, "class metadata bounds");
+	check(strstr(type_name(metadata[1], true).data, "DarlingStub.$s11DarlingTest1SVMn") != NULL, "struct name");
+
 	lookup_t lookup = (lookup_t)dlsym(core, "swift_getTypeByMangledNameInContext");
 	check(lookup != NULL, "swift_getTypeByMangledNameInContext");
 	if (lookup) {
@@ -218,6 +227,7 @@ int main(void)
 		const uintptr_t *any = resolve(lookup, protocol_descriptor, "_p");
 		/* 3 words of inline buffer, the type and one witness table; value witness 8 is the size */
 		check(any && ((const uintptr_t *)any[-1])[8] == 40, "size of any P");
+		check(any && strstr(type_name(any, true).data, "DarlingStub.$s11DarlingTest1PMp"), "name of any P");
 	}
 
 	puts(failures ? "FAIL" : "PASS");
