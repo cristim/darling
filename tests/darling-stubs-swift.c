@@ -36,7 +36,8 @@ static void check(int ok, const char *what) {
 		fprintf(stderr, "FAIL: %s\n", what);
 }
 
-static void *first_call(void *accessor) { return (void *)((accessor_t)accessor)(0).metadata; }
+// The accessors are C functions here: a call with another convention that the compiler can see becomes a trap.
+__attribute__((noinline)) static void *first_call(void *volatile accessor) { return (void *)((accessor_t)accessor)(0).metadata; }
 
 int main(void)
 {
@@ -77,7 +78,7 @@ int main(void)
 	Class far = (Class)darling_stub_swift_metadata(&late, "_$s11DarlingTest1FCMa", DARLING_STUB_SWIFT_CLASS);
 	check(far && class_getSuperclass(far) == other, "superclass from another image");
 
-	void *const accessors[] = { (void *)class_accessor, (void *)struct_accessor, (void *)enum_accessor };
+	void *volatile accessors[] = { (void *)class_accessor, (void *)struct_accessor, (void *)enum_accessor };
 	const void *metadata[3];
 	for (int i = 0; i < 3; i++) {
 		// the first calls race, so that one build has to win
