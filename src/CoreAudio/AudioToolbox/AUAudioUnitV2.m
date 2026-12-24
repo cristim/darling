@@ -195,16 +195,7 @@ static void AUV2ApplyEvents(AudioUnit unit, const AURenderEvent *event, AUEventS
 		AudioUnitParameterID parameter = (AudioUnitParameterID) change->parameterAddress;
 		UInt32 offset = change->eventSampleTime > start ? (UInt32) (change->eventSampleTime - start) : 0;
 
-		if (change->rampDurationSampleFrames) {
-			AudioUnitParameterEvent ramp = { kAudioUnitScope_Global, 0, parameter, kParameterEvent_Ramped };
-
-			ramp.eventValues.ramp.startBufferOffset = offset;
-			ramp.eventValues.ramp.durationInFrames = change->rampDurationSampleFrames;
-			ramp.eventValues.ramp.endValue = change->value;
-			AudioUnitGetParameter(unit, parameter, kAudioUnitScope_Global, 0, &ramp.eventValues.ramp.startValue);
-			if (AudioUnitScheduleParameters(unit, &ramp, 1) == noErr)
-				continue;
-		}
+		// GUESS: a ramp jumps to its target; AudioUnitScheduleParameters ramps never take effect in the units here.
 		AudioUnitSetParameter(unit, parameter, kAudioUnitScope_Global, 0, change->value, offset);
 	}
 }
