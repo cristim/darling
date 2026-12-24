@@ -132,4 +132,66 @@ static double to_srgb(double v)
 	return v <= 0.0031308 ? v * 12.92 : 1.055 * pow(v, 1 / 2.4) - 0.055;
 }
 
+/* noise on a ramp, opaque, n x n, so that the effort levels differ */
+static void noise_ramp(uint8_t *image, int n)
+{
+	noise(image, (size_t)n * n * 4, 6);
+	for (int i = 0; i < n * n * 4; i++)
+		image[i] = i % 4 == 3 ? 255 : (uint8_t)(image[i] / 4 + i / 4 % n * 6);
+}
+
+/* errorThreshold picks the level per block: 0, negative and NaN the slow one, and above 0 the fast
+ * block stays when its error is at or below the threshold or below the slow block's. */
+static void check_threshold(at_block_format_t b)
+{
+	enum { N = 32, MAX_B = N / 4 * (N / 4) };
+	static uint8_t image[N * N * 4], cheap[MAX_B * 16], best[MAX_B * 16], mixed[MAX_B * 16];
+	static uint16_t decoded[N * N * 4];
+	uint32_t dim = ate_block_info(b)->width;
+	int across = (int)(N / dim), blocks = across * across;
+	size_t len = block_size(b), all = blocks * len;
+	struct at_encoder e = make(RGBA8, OPAQUE, b, OPAQUE);
+	double error[MAX_B], slow[MAX_B], mean = 0;
+
+	noise_ramp(image, N);
+	float loose = compress(&e, image, N, N, cheap, 1.0f, 0);
+	float tight = compress(&e, image, N, N, best, 0, 0);
+	CHECK(loose > tight);
+	compress(&e, image, N, N, mixed, -1.0f, 0);
+	CHECK(memcmp(mixed, best, all) == 0);
+	compress(&e, image, N, N, mixed, NAN, 0);
+	CHECK(memcmp(mixed, best, all) == 0);
+
+#define BLOCK_ERROR(i) \
+	mse_of(image, decoded, N, (i) % across * dim, (i) / across * dim, dim, dim, b, OPAQUE)
+	decompress(b, OPAQUE, cheap, N, N, at_texel_format_rgba16_unorm, decoded, 0);
+	for (int i = 0; i < blocks; i++) {
+		error[i] = BLOCK_ERROR(i);
+		mean += error[i] / blocks;
+	}
+	decompress(b, OPAQUE, best, N, N, at_texel_format_rgba16_unorm, decoded, 0);
+	for (int i = 0; i < blocks; i++)
+		slow[i] = BLOCK_ERROR(i);
+
+	/* a missed threshold never trades the fast block for a worse one */
+	compress(&e, image, N, N, mixed, 1e-30f, 0);
+	decompress(b, OPAQUE, mixed, N, N, at_texel_format_rgba16_unorm, decoded, 0);
+	for (int i = 0; i < blocks; i++)
+		CHECK(BLOCK_ERROR(i) <= error[i]);
+#undef BLOCK_ERROR
+
+	float limit = (float)mean;
+	compress(&e, image, N, N, mixed, limit, 0);
+	int kept = 0, replaced = 0;
+	for (int i = 0; i < blocks; i++) {
+		const uint8_t *want = error[i] <= limit || error[i] < slow[i] ? cheap : best;
+		CHECK(memcmp(mixed + i * len, want + i * len, len) == 0);
+		kept += error[i] <= limit && memcmp(cheap + i * len, best + i * len, len) != 0;
+		replaced += error[i] > limit && memcmp(cheap + i * len, best + i * len, len) != 0;
+	}
+	CHECK(kept > 0 && replaced > 0);
+	CHECK(compress(&e, image, N, N, cheap, limit, at_flags_skip_error_calculation) == 0);
+	CHECK(memcmp(mixed, cheap, all) == 0);
+}
+
 #endif
