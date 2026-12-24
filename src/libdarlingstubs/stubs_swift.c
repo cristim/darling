@@ -99,7 +99,8 @@ static const uint32_t *exported_descriptor(const void *in_image, const char *typ
 			/* dlsym also searches what the image links to */
 			if (found && (!dladdr(found, &at) || at.dli_fbase != image.dli_fbase || *found != flags))
 				found = NULL;
-			dlclose(handle);
+			if (!found) /* else the metadata, which stays for good, points into the image */
+				dlclose(handle);
 		}
 	}
 	free(name);
