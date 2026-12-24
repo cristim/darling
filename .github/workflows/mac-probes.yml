@@ -13,6 +13,6 @@ jobs:
       - run: bash run.sh | tee results.txt
       - if: always()
         run: |
-          mkdir r && cp results.txt  r && cd r && git init -q && git add .
+          mkdir r && { cp results.txt suites-*.tar.xz r || true; } && cd r && git init -q && git add .
           git -c user.name=ci -c user.email=ci@example.invalid commit -qm "ci-proof: result of run ${{ github.run_id }}"
-          git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-proof/result-kqueue-suites
+          git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/ci-proof/result-kqueue-suites-2
