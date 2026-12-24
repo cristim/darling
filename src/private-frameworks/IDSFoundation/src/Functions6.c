@@ -3,7 +3,7 @@
 
 #include <darling-stubs.h>
 
-DARLING_STUB_FUNCTION(stub_f2000, "_$sSo36IDSLinksQualityReportSyncTokenObjectC13IDSFoundationE6create8withJSONAB10Foundation4DataV_tKFZ", "")
+DARLING_STUB_SWIFT_THROWS(stub_f2000, "_$sSo36IDSLinksQualityReportSyncTokenObjectC13IDSFoundationE6create8withJSONAB10Foundation4DataV_tKFZ", "")
 DARLING_STUB_FUNCTION(stub_f2001, "_$sSo36IDSLinksQualityReportSyncTokenObjectC13IDSFoundationEABycfC", "")
 DARLING_STUB_FUNCTION(stub_f2002, "_$sSo36IDSLinksQualityReportSyncTokenObjectC13IDSFoundationEABycfc", "")
 DARLING_STUB_FUNCTION(stub_f2003, "_$sSo36IDSLinksQualityReportSyncTokenObjectCMa", "")
