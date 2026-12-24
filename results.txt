@@ -1,0 +1,79 @@
+15.8.3
+Xcode 16.4
+start
+Thu Dec 24 04:34:05 UTC 2026
+build before 0
+** TEST BUILD SUCCEEDED **
+
+bundle /Users/runner/work/darling/darling/dd/Build/Products/Debug/darling-stub-gen-test.xctest
+RESULT before 142
+Test Case '-[ObjectiveCSymbolTest testInstanceMethodCategorySymbol]' started.
+Test Case '-[ObjectiveCSymbolTest testInstanceMethodCategorySymbol]' passed (0.000 seconds).
+Test Case '-[ObjectiveCSymbolTest testSymbol__OBJC__CATEGORY]' started.
+Test Case '-[ObjectiveCSymbolTest testSymbol__OBJC__CATEGORY]' passed (0.000 seconds).
+Test Case '-[ObjectiveCSymbolTest testSymbol__OBJC_PROTOCOL]' started.
+Test Case '-[ObjectiveCSymbolTest testSymbol__OBJC_PROTOCOL]' passed (0.000 seconds).
+Test Case '-[ObjectiveCSymbolTest testSymbol_OBJC_CLASS]' started.
+Test Case '-[ObjectiveCSymbolTest testSymbol_OBJC_CLASS]' passed (0.000 seconds).
+Test Suite 'ObjectiveCSymbolTest' passed at 2026-12-24 04:35:48.884.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'SwiftSymbolTest' started at 2026-12-24 04:35:48.885.
+Test Case '-[SwiftSymbolTest testDemanageFunctionNoArgumentsSymbol]' started.
+2026-12-24 04:35:48.886 xctest[3739:13593] SwiftFrameworkTest
+2026-12-24 04:35:48.886 xctest[3739:13593] SwiftFrameworkTest
+run.sh: line 4:  3739 Alarm clock: 14         perl -e 'alarm shift; exec @ARGV' "$@"
+	 Executed 1 test, with 1 failure (1 unexpected) in 0.659 (0.660) seconds
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+/Users/runner/work/darling/darling/s/src/DLLibraryParser.m:107: error: -[LibraryParserTest testUndefinedSymbolsNameTheirLibrary] : *** -[__NSArrayM insertObject:atIndex:]: object cannot be nil (NSInvalidArgumentException)
+Test Case '-[LibraryParserTest testUndefinedSymbolsNameTheirLibrary]' failed (0.659 seconds).
+Test Case '-[ObjectiveCSymbolTest testInstanceMethodCategorySymbol]' passed (0.000 seconds).
+Test Case '-[ObjectiveCSymbolTest testSymbol__OBJC__CATEGORY]' passed (0.000 seconds).
+Test Case '-[ObjectiveCSymbolTest testSymbol__OBJC_PROTOCOL]' passed (0.000 seconds).
+Test Case '-[ObjectiveCSymbolTest testSymbol_OBJC_CLASS]' passed (0.000 seconds).
+build after 0
+** TEST BUILD SUCCEEDED **
+
+bundle /Users/runner/work/darling/darling/dd/Build/Products/Debug/darling-stub-gen-test.xctest
+RESULT after 142
+Test Case '-[ObjectiveCSymbolTest testInstanceMethodCategorySymbol]' started.
+Test Case '-[ObjectiveCSymbolTest testInstanceMethodCategorySymbol]' passed (0.000 seconds).
+Test Case '-[ObjectiveCSymbolTest testSymbol__OBJC__CATEGORY]' started.
+Test Case '-[ObjectiveCSymbolTest testSymbol__OBJC__CATEGORY]' passed (0.000 seconds).
+Test Case '-[ObjectiveCSymbolTest testSymbol__OBJC_PROTOCOL]' started.
+Test Case '-[ObjectiveCSymbolTest testSymbol__OBJC_PROTOCOL]' passed (0.000 seconds).
+Test Case '-[ObjectiveCSymbolTest testSymbol_OBJC_CLASS]' started.
+Test Case '-[ObjectiveCSymbolTest testSymbol_OBJC_CLASS]' passed (0.000 seconds).
+Test Suite 'ObjectiveCSymbolTest' passed at 2026-12-24 04:38:06.684.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+Test Suite 'SwiftSymbolTest' started at 2026-12-24 04:38:06.684.
+Test Case '-[SwiftSymbolTest testDemanageFunctionNoArgumentsSymbol]' started.
+2026-12-24 04:38:06.685 xctest[6649:21299] SwiftFrameworkTest
+2026-12-24 04:38:06.685 xctest[6649:21299] SwiftFrameworkTest
+run.sh: line 4:  6649 Alarm clock: 14         perl -e 'alarm shift; exec @ARGV' "$@"
+	 Executed 1 test, with 1 failure (1 unexpected) in 0.437 (0.437) seconds
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.002) seconds
+/Users/runner/work/darling/darling/s/src/DLLibraryParser.m:107: error: -[LibraryParserTest testUndefinedSymbolsNameTheirLibrary] : *** -[__NSArrayM insertObject:atIndex:]: object cannot be nil (NSInvalidArgumentException)
+Test Case '-[LibraryParserTest testUndefinedSymbolsNameTheirLibrary]' failed (0.437 seconds).
+Test Case '-[ObjectiveCSymbolTest testInstanceMethodCategorySymbol]' passed (0.000 seconds).
+Test Case '-[ObjectiveCSymbolTest testSymbol__OBJC__CATEGORY]' passed (0.000 seconds).
+Test Case '-[ObjectiveCSymbolTest testSymbol__OBJC_PROTOCOL]' passed (0.000 seconds).
+Test Case '-[ObjectiveCSymbolTest testSymbol_OBJC_CLASS]' passed (0.000 seconds).
+build 0
+run 0
+_OBJC_CLASS_$_NSArray (from CoreFoundation)
+_OBJC_CLASS_$_NSObject (from libobjc.A.dylib)
+_OBJC_METACLASS_$_NSObject (from libobjc.A.dylib)
+__objc_empty_cache (from libobjc.A.dylib)
+_objc_msgSend (from libobjc.A.dylib)
+nm:
+                 (undefined) external _OBJC_CLASS_$_NSArray (from CoreFoundation)
+                 (undefined) external _OBJC_CLASS_$_NSObject (from libobjc)
+                 (undefined) external _OBJC_METACLASS_$_NSObject (from libobjc)
+                 (undefined) external __objc_empty_cache (from libobjc)
+                 (undefined) external _objc_msgSend (from libobjc)
+run 0
+_nowhere
+dyld_stub_binder (from libSystem.B.dylib)
+nm:
+                 (undefined) external _nowhere (dynamically looked up)
+                 (undefined) external dyld_stub_binder (from libSystem)
