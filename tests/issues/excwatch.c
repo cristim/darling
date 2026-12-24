@@ -3,7 +3,9 @@
 // instruction bytes and the memory regions involved. Diagnostic only; it passes unless it cannot run.
 #include <mach/mach.h>
 #include <mach/mach_vm.h>
+#include <dlfcn.h>
 #include <mach-o/dyld.h>
+#include <mach-o/dyld_images.h>
 #include <pthread.h>
 #include <signal.h>
 #include <spawn.h>
@@ -59,6 +61,56 @@ static void bytes(task_t task, uint64_t address) {
 	printf("\n");
 }
 
+static int peek(task_t task, uint64_t address, void *to, size_t size) {
+	mach_vm_size_t got = 0;
+	return mach_vm_read_overwrite(task, address, size, (mach_vm_address_t)to, &got) == 0 && got == size;
+}
+
+// Library, offset and nearest exported function of an address in the watched program. The function comes from this
+// process's own copy of the same library.
+static void name(const char *what, task_t task, uint64_t address) {
+	struct task_dyld_info where;
+	mach_msg_type_number_t count = TASK_DYLD_INFO_COUNT;
+	struct dyld_all_image_infos all;
+	uint64_t base = 0, path = 0;
+	char file[1024] = "?";
+	if (task_info(task, TASK_DYLD_INFO, (task_info_t)&where, &count) != 0 ||
+			!peek(task, where.all_image_info_addr, &all, sizeof all))
+		return;
+	for (uint32_t i = 0; i < all.infoArrayCount; i++) {
+		struct dyld_image_info image;
+		if (!peek(task, (uint64_t)(all.infoArray + i), &image, sizeof image))
+			break;
+		if ((uint64_t)image.imageLoadAddress <= address && (uint64_t)image.imageLoadAddress > base)
+			base = (uint64_t)image.imageLoadAddress, path = (uint64_t)image.imageFilePath;
+	}
+	if (base == 0)
+		return;
+	for (size_t i = 0; i < sizeof file - 1 && peek(task, path + i, file + i, 1) && file[i]; i++)
+		file[i + 1] = 0;
+	printf("  %s %#llx: %s + %#llx", what, address, file, address - base);
+	if (dlopen(file, RTLD_LAZY | RTLD_LOCAL))
+		for (uint32_t i = 0; i < _dyld_image_count(); i++) {
+			Dl_info info;
+			uint64_t here = (uint64_t)_dyld_get_image_header(i) + (address - base);
+			if (strcmp(_dyld_get_image_name(i), file) == 0 && dladdr((void *)here, &info) && info.dli_sname)
+				printf(" (%s + %#llx)", info.dli_sname, here - (uint64_t)info.dli_saddr);
+		}
+	printf("\n");
+	fflush(stdout);
+}
+
+static void callers(task_t task, uint64_t frame) {
+	uint64_t next[2];
+	for (int i = 0; i < 24 && frame && peek(task, frame, next, sizeof next); i++) {
+		if (next[1])
+			name("from", task, next[1]);
+		if (next[0] <= frame)
+			break;
+		frame = next[0];
+	}
+}
+
 static void report(request_t *r) {
 	thread_t thread = r->thread.name;
 	task_t task = r->task.name;
@@ -74,6 +126,10 @@ static void report(request_t *r) {
 		bytes(task, s.__rip);
 		region("rip", task, s.__rip);
 		region("rsp", task, s.__rsp);
+		if (seen <= 3) {
+			name("rip", task, s.__rip);
+			callers(task, s.__rbp);
+		}
 	}
 #elif __arm64__
 	arm_thread_state64_t s;
@@ -85,6 +141,11 @@ static void report(request_t *r) {
 		region("pc", task, s.__pc);
 		region("lr", task, s.__lr);
 		region("sp", task, s.__sp);
+		if (seen <= 3) {
+			name("pc", task, s.__pc);
+			name("lr", task, s.__lr);
+			callers(task, s.__fp);
+		}
 	}
 #endif
 	if (r->exception == EXC_BAD_ACCESS)

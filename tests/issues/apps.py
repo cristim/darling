@@ -541,13 +541,14 @@ class Screen(object):
         return shown
 
 
-def gui(issue, url, digest, name, app, without_window='cannot tell', limit=90):
+def gui(issue, url, digest, name, app, without_window='cannot tell', limit=90,
+        folder='.app/Contents/MacOS', wait=90, extra=None):
     """Starts an application with a display: does it show a window? without_window is the verdict when it runs without one."""
     try:
         screen = Screen()
     except (KeyError, IndexError, EnvironmentError, struct.error) as error:
         return result(issue, 'cannot tell', 'no X server: %r' % error)
-    error = fetch(url, digest, name, 90)
+    error = fetch(url, digest, name, wait)
     if error:
         return result(issue, 'cannot tell', error)
     place = '.'
@@ -559,7 +560,7 @@ def gui(issue, url, digest, name, app, without_window='cannot tell', limit=90):
         place = mounts[-1]
     elif run(['/usr/bin/unzip', '-qq', '-o', name], 60)[0] not in (0, 1):
         return result(issue, 'cannot tell', 'unzip failed')
-    found = [root for root, _, files in os.walk(place) if root.endswith('.app/Contents/MacOS') and app in files]
+    found = [root for root, _, files in os.walk(place) if root.endswith(folder) and app in files]
     if not found:
         return result(issue, 'cannot tell', 'no executable ' + app)
     run(['/usr/bin/file', os.path.join(found[0], app)], 20)
@@ -575,7 +576,8 @@ def gui(issue, url, digest, name, app, without_window='cannot tell', limit=90):
             return True
         return False
 
-    status, output = run(['./' + app], limit, cwd=found[0], env=dict(os.environ, STUB_VERBOSE='1'), fsize=256 << 20, until=looked)
+    environment = dict(os.environ, STUB_VERBOSE='1', **(extra(found[0]) if extra else {}))
+    status, output = run(['./' + app], limit, cwd=found[0], env=environment, fsize=256 << 20, until=looked)
     notes = [line.strip()[:300] for line in output.splitlines()
              if 'uncaught exception' in line or 'unrecognized selector' in line] + missing(output)
     for note in notes[:5]:
@@ -611,8 +613,14 @@ def issue_1596():
 
 
 def issue_783():
-    return gui('783', 'https://github.com/HinTak/Font-Validator/raw/master/MacUI/build/FontValidator0.1-7.zip',
-               'cf0e5a42bb690a9d39114de66615110ea0c16606c54c4cce2d67ac1e6ef77879', 'fontvalidator.zip', 'FontValidator')
+    # A 32-bit Mono program with Carbon windows; its start script sets these variables. The first start builds a font cache.
+    def variables(folder):
+        top = os.path.dirname(folder)
+        return {'DYLD_FALLBACK_LIBRARY_PATH': top + '/.Darwin-Fallback/:/usr/lib', 'DYLD_LIBRARY_PATH': top + '/.Darwin/',
+                'MONO_PATH': top + '/.mono_path/', 'GTK2_RC_FILES': top + '/.gtkconfig/gtkrc'}
+    return gui('783', 'https://downloads.sourceforge.net/project/hp-pxl-jetready/Microsoft%20Font%20Validator/FontVal-2.0.0-py.dmg',
+               '55951a6075d1c13905d670437ef1193d3d721b09de9c9a52e7d708cf20711620', 'fontval.dmg', 'FontVal', limit=200,
+               folder='/.bin', wait=450, extra=variables)
 
 
 def issue_1687():

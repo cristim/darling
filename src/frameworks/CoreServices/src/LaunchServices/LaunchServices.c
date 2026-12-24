@@ -1171,6 +1171,11 @@ static OSStatus launch_application_pid(CFURLRef appPath, const struct launch_par
 	if (_LSIsClassicApplicationURL(appPath))
 		return launch_classic_pid(appPath, params, outPid);
 
+	/* launchd does not share the caller's working directory */
+	appPath = CFURLCopyAbsoluteURL(appPath);
+	if (appPath == NULL)
+		return coreFoundationUnknownErr;
+
 	/* Read info.plist, find path to main executable */
 	get_main_executable_info(appPath, &executable, &bundleName, &infoPlist);
 	if (executable == NULL)
@@ -1287,6 +1292,7 @@ static OSStatus launch_application_pid(CFURLRef appPath, const struct launch_par
 	status = noErr;
 
 cleanup:
+	CFRelease(appPath);
 	if (name)
 		free(name);
 	if (exec)

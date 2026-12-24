@@ -215,11 +215,13 @@ ipc_listen_callback(void *obj __attribute__((unused)), struct kevent *kev)
 			return;
 		}
 
+#ifndef DARLING // this launchd serves every user of the container (see job_mig_send_signal)
 		if (euid != geteuid()) {
 			launchd_syslog(LOG_NOTICE | LOG_CONSOLE, "*** launchd[%d] failed to euid check on incoming caller (%d != %d)", getpid(), euid, geteuid());
 			(void)runtime_close(cfd);
 			return;
 		}
+#endif
 	}
 
 	ipc_open(cfd, NULL);
