@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 
 #include <stddef.h>
+#include <darling-stubs.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
 // Swift data other than async function pointers: 64 zero bytes, so a reader of a small metadata header stays
@@ -12,7 +13,6 @@ unsigned char stub_z0002[64] __asm__("_$s10Foundation4DataV10PoirotUDFsE10column
 unsigned char stub_z0003[64] __asm__("_$s10Foundation4DateV10PoirotUDFs011SupportedByD0ADMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0004[64] __asm__("_$s10Foundation4DateV10PoirotUDFs011SupportedByD0ADWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0005[64] __asm__("_$s10Foundation4DateV10PoirotUDFsE10columnTypeAD06ColumnF0OvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0006[64] __asm__("_$s10PoirotUDFs011SupportedByB0Mp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0007[64] __asm__("_$s10PoirotUDFs011SupportedByB0P10asAnyValuey0A11Schematizer0fG0OSgAE11SchemaStoreVKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0008[64] __asm__("_$s10PoirotUDFs011SupportedByB0P10columnTypeAA06ColumnF0OvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0009[64] __asm__("_$s10PoirotUDFs011SupportedByB0TL") __attribute__((aligned(16))) = {0};
@@ -28,7 +28,6 @@ unsigned char stub_z0018[64] __asm__("_$s10PoirotUDFs10ColumnTypeO6uint64yA2CmFW
 unsigned char stub_z0019[64] __asm__("_$s10PoirotUDFs10ColumnTypeO7messageyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0020[64] __asm__("_$s10PoirotUDFs10ColumnTypeO8datetimeyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0021[64] __asm__("_$s10PoirotUDFs10ColumnTypeO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0022[64] __asm__("_$s10PoirotUDFs10ColumnTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0023[64] __asm__("_$s10PoirotUDFs10ColumnTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0024[64] __asm__("_$s10PoirotUDFs10ColumnTypeOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0025[64] __asm__("_$s10PoirotUDFs10ColumnTypeOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -48,23 +47,18 @@ unsigned char stub_z0038[64] __asm__("_$s10PoirotUDFs10UDFContextC8register12str
 unsigned char stub_z0039[64] __asm__("_$s10PoirotUDFs10UDFContextC8register6schemay0A11Schematizer14SchemaManifestV_tKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0040[64] __asm__("_$s10PoirotUDFs10UDFContextCACyKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0041[64] __asm__("_$s10PoirotUDFs10UDFContextCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0042[64] __asm__("_$s10PoirotUDFs10UDFContextCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0043[64] __asm__("_$s10PoirotUDFs10UDFContextCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0044[64] __asm__("_$s10PoirotUDFs10UDFContextCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0045[64] __asm__("_$s10PoirotUDFs13StreamElementV4data10Foundation4DataVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0046[64] __asm__("_$s10PoirotUDFs13StreamElementV9timestampSdvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0047[64] __asm__("_$s10PoirotUDFs13StreamElementVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0048[64] __asm__("_$s10PoirotUDFs13StreamElementVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0049[64] __asm__("_$s10PoirotUDFs15SchemaProvidingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0050[64] __asm__("_$s10PoirotUDFs15SchemaProvidingP14schemaManifest0A11Schematizer0cF0VSgvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0051[64] __asm__("_$s10PoirotUDFs15SchemaProvidingP9configure04withC5Storey0A11Schematizer0cG0V_tKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0052[64] __asm__("_$s10PoirotUDFs15SchemaProvidingP9configure11withContextyAA10UDFContextC_tKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0053[64] __asm__("_$s10PoirotUDFs15SchemaProvidingPAAE14schemaManifest0A11Schematizer0cF0VSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0054[64] __asm__("_$s10PoirotUDFs15SchemaProvidingTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0055[64] __asm__("_$s10PoirotUDFs16FieldToColumnMapV6columnAA0E0VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0056[64] __asm__("_$s10PoirotUDFs16FieldToColumnMapVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0057[64] __asm__("_$s10PoirotUDFs16FieldToColumnMapVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0058[64] __asm__("_$s10PoirotUDFs17StreamEnumeratingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0059[64] __asm__("_$s10PoirotUDFs17StreamEnumeratingP12setTimeRange_8reversedySNySdG_SbtFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0060[64] __asm__("_$s10PoirotUDFs17StreamEnumeratingP14currentElementAA0cF0VSgvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0061[64] __asm__("_$s10PoirotUDFs17StreamEnumeratingP16startEnumerationyyKFTq") __attribute__((aligned(16))) = {0};
@@ -84,17 +78,13 @@ unsigned char stub_z0074[64] __asm__("_$s10PoirotUDFs17UDFSchemaProviderC9config
 unsigned char stub_z0075[64] __asm__("_$s10PoirotUDFs17UDFSchemaProviderCAA15SchemaProvidingAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0076[64] __asm__("_$s10PoirotUDFs17UDFSchemaProviderCAA15SchemaProvidingAAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0077[64] __asm__("_$s10PoirotUDFs17UDFSchemaProviderCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0078[64] __asm__("_$s10PoirotUDFs17UDFSchemaProviderCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0079[64] __asm__("_$s10PoirotUDFs17UDFSchemaProviderCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0080[64] __asm__("_$s10PoirotUDFs17UDFSchemaProviderCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0081[64] __asm__("_$s10PoirotUDFs19SerializableMessageMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0082[64] __asm__("_$s10PoirotUDFs19SerializableMessageP18makeSerializedData10Foundation0G0VyKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0083[64] __asm__("_$s10PoirotUDFs19SerializableMessageTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0084[64] __asm__("_$s10PoirotUDFs20ColumnsMappedMessageMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0085[64] __asm__("_$s10PoirotUDFs20ColumnsMappedMessageP08fieldsToC3MapSayAA05Fieldg6ColumnH0VGvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0086[64] __asm__("_$s10PoirotUDFs20ColumnsMappedMessageP0A11Schematizer0E20ManifestConstructingTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0087[64] __asm__("_$s10PoirotUDFs20ColumnsMappedMessageTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0088[64] __asm__("_$s10PoirotUDFs20StreamTableProvidingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0089[64] __asm__("_$s10PoirotUDFs20StreamTableProvidingP14makeEnumeratorAA0C11Enumerating_pyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0090[64] __asm__("_$s10PoirotUDFs20StreamTableProvidingP14schemaProviderAA0c6SchemaE0_pvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0091[64] __asm__("_$s10PoirotUDFs20StreamTableProvidingP17singleElementCostSdSgvgTq") __attribute__((aligned(16))) = {0};
@@ -102,8 +92,6 @@ unsigned char stub_z0092[64] __asm__("_$s10PoirotUDFs20StreamTableProvidingP21es
 unsigned char stub_z0093[64] __asm__("_$s10PoirotUDFs20StreamTableProvidingP28supportsTimestampConstraintsSbvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0094[64] __asm__("_$s10PoirotUDFs20StreamTableProvidingTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0095[64] __asm__("_$s10PoirotUDFs21FinalFieldToColumnMapV6columnAA0F0VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0096[64] __asm__("_$s10PoirotUDFs21FinalFieldToColumnMapVMn") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0097[64] __asm__("_$s10PoirotUDFs21StreamSchemaProvidingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0098[64] __asm__("_$s10PoirotUDFs21StreamSchemaProvidingP7columnsSayAA6ColumnVGvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0099[64] __asm__("_$s10PoirotUDFs21StreamSchemaProvidingP8getValue14forColumnIndex13streamElement0A11Schematizer03AnyG0OSgSi_AA0cL0VtKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0100[64] __asm__("_$s10PoirotUDFs21StreamSchemaProvidingPAA0dE0Tb") __attribute__((aligned(16))) = {0};
@@ -115,15 +103,12 @@ unsigned char stub_z0105[64] __asm__("_$s10PoirotUDFs24BaseStreamSchemaProviderC
 unsigned char stub_z0106[64] __asm__("_$s10PoirotUDFs24BaseStreamSchemaProviderCAA0dE9ProvidingAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0107[64] __asm__("_$s10PoirotUDFs24BaseStreamSchemaProviderCAA0dE9ProvidingAAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0108[64] __asm__("_$s10PoirotUDFs24BaseStreamSchemaProviderCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0109[64] __asm__("_$s10PoirotUDFs24BaseStreamSchemaProviderCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0110[64] __asm__("_$s10PoirotUDFs24BaseStreamSchemaProviderCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0111[64] __asm__("_$s10PoirotUDFs24BaseStreamSchemaProviderCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0112[64] __asm__("_$s10PoirotUDFs25FinalColumnsMappedMessageMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0113[64] __asm__("_$s10PoirotUDFs25FinalColumnsMappedMessageP08fieldsToD3MapSayAA0c5Fieldh6ColumnI0VyxGGvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0114[64] __asm__("_$s10PoirotUDFs25FinalColumnsMappedMessageP0A11Schematizer0F20ManifestConstructingTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0115[64] __asm__("_$s10PoirotUDFs25FinalColumnsMappedMessageTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0116[64] __asm__("_$s10PoirotUDFs27DefaultStreamSchemaProviderCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0117[64] __asm__("_$s10PoirotUDFs27DefaultStreamSchemaProviderCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0118[64] __asm__("_$s10PoirotUDFs27DefaultStreamSchemaProviderCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0119[64] __asm__("_$s10PoirotUDFs27DefaultStreamSchemaProviderCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0120[64] __asm__("_$s10PoirotUDFs6ColumnV0A6SQLite0D15NamesValidatingAAMc") __attribute__((aligned(16))) = {0};
@@ -134,7 +119,6 @@ unsigned char stub_z0124[64] __asm__("_$s10PoirotUDFs6ColumnV10columnType0A6SQLi
 unsigned char stub_z0125[64] __asm__("_$s10PoirotUDFs6ColumnV4nameSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0126[64] __asm__("_$s10PoirotUDFs6ColumnV4typeAA0C4TypeOvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0127[64] __asm__("_$s10PoirotUDFs6ColumnV6hiddenSbvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0128[64] __asm__("_$s10PoirotUDFs6ColumnVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0129[64] __asm__("_$s10PoirotUDFs6ColumnVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0130[64] __asm__("_$s10PoirotUDFs6ColumnVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0131[64] __asm__("_$s10PoirotUDFs6ColumnVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -175,3 +159,11 @@ unsigned char stub_z0165[64] __asm__("_$ss6UInt64V10PoirotUDFs011SupportedByC0AC
 unsigned char stub_z0166[64] __asm__("_$ss6UInt64V10PoirotUDFs011SupportedByC0ACWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0167[64] __asm__("_$ss6UInt64V10PoirotUDFsE10columnTypeAC06ColumnE0OvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0168[64] __asm__("_$sxSg10PoirotUDFs011SupportedByB0A2bCRzlMc") __attribute__((aligned(16))) = {0};
+DARLING_STUB_SWIFT_DESCRIPTOR("$s10PoirotUDFs011SupportedByB0Mp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s10PoirotUDFs15SchemaProvidingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s10PoirotUDFs17StreamEnumeratingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s10PoirotUDFs19SerializableMessageMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s10PoirotUDFs20ColumnsMappedMessageMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s10PoirotUDFs20StreamTableProvidingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s10PoirotUDFs21StreamSchemaProvidingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s10PoirotUDFs25FinalColumnsMappedMessageMp", 0x10043, "0")
