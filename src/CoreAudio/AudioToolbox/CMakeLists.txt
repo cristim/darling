@@ -43,6 +43,7 @@ set(audiotoolbox_sources
 	AUParameters.m
 	AUAudioUnit.m
 	AUAudioUnitBus.m
+	AUAudioUnitV2.m
 	ATAudioTap.m
 	AudioUnitUtilities.cpp
 )

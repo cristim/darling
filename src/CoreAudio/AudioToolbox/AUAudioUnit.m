@@ -19,7 +19,7 @@
 
 // AUAudioUnit for units implemented by a subclass in this process
 // (AUAudioUnit.h, AUAudioUnitImplementation.h). Version 2 components are
-// not handled here.
+// bridged in AUAudioUnitV2.m.
 
 #ifdef __OBJC2__
 
@@ -211,8 +211,11 @@ static AudioComponentPlugInInterface *AUNoPlugIn(const AudioComponentDescription
 		[self release];
 		if (registered)
 			return [[registered alloc] initWithComponentDescription: description options: options error: outError];
-		AUAudioUnitSetError(outError, -3000); // invalidComponentID
-		return nil;
+		if (!component) {
+			AUAudioUnitSetError(outError, -3000); // invalidComponentID
+			return nil;
+		}
+		return (id) [[DarlingAUAudioUnitV2 alloc] initWithComponent: component description: description error: outError];
 	}
 
 	self = [super init];
