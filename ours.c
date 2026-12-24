@@ -206,7 +206,7 @@ static const char *pathAt(pid_t pid, mach_vm_address_t address)
             return "";
         }
         // Linux's names for shared memory without a file
-        if (strcmp(file.prp_vip.vip_path, "/dev/zero (deleted)") == 0 || strncmp(file.prp_vip.vip_path, "/memfd:", 7) == 0)
+        if (strcmp(file.prp_vip.vip_path, "/dev/zero (deleted)") == 0 || strstr(file.prp_vip.vip_path, "/memfd:") != NULL)
             file.prp_vip.vip_path[0] = '\0';
     }
     return none || address < file.prp_prinfo.pri_address ? "" : file.prp_vip.vip_path;
