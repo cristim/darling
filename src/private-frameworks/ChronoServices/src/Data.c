@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 
 #include <stddef.h>
+#include <darling-stubs.h>
 #include <CoreFoundation/CoreFoundation.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
@@ -52,7 +53,6 @@ unsigned char stub_z0004[64] __asm__("_$s10Foundation3URLV14ChronoServicesE22Ext
 unsigned char stub_z0005[64] __asm__("_$s10Foundation3URLV14ChronoServicesE22ExtendedAttributeErrorO16errorDescriptionSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0006[64] __asm__("_$s10Foundation3URLV14ChronoServicesE22ExtendedAttributeErrorO21attributeNameNotFoundyAFSScAFmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0007[64] __asm__("_$s10Foundation3URLV14ChronoServicesE22ExtendedAttributeErrorOAA09LocalizedG0ADMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0008[64] __asm__("_$s10Foundation3URLV14ChronoServicesE22ExtendedAttributeErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0009[64] __asm__("_$s10Foundation3URLV14ChronoServicesE22ExtendedAttributeErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0010[64] __asm__("_$s10Foundation3URLV14ChronoServicesE22ExtendedAttributeErrorOSQADMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0011[64] __asm__("_$s10Foundation3URLV14ChronoServicesE22ExtendedAttributeErrorOs0G0ADMc") __attribute__((aligned(16))) = {0};
@@ -64,18 +64,15 @@ unsigned char stub_z0016[64] __asm__("_$s14ChronoServices11DeviceClassO5watchyA2
 unsigned char stub_z0017[64] __asm__("_$s14ChronoServices11DeviceClassO6iPhoneyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0018[64] __asm__("_$s14ChronoServices11DeviceClassO7unknownyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0019[64] __asm__("_$s14ChronoServices11DeviceClassO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0020[64] __asm__("_$s14ChronoServices11DeviceClassOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0021[64] __asm__("_$s14ChronoServices11DeviceClassON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0022[64] __asm__("_$s14ChronoServices11DeviceClassOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0023[64] __asm__("_$s14ChronoServices11DeviceClassOSQAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0024[64] __asm__("_$s14ChronoServices11IconStoringMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0025[64] __asm__("_$s14ChronoServices11IconStoringP06ingestC03url4withy10Foundation3URLV_AA0C4InfoVtKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0026[64] __asm__("_$s14ChronoServices11IconStoringP11removeIcons3forySayAA20DeviceScopedIdentityVyAA15TypedIdentifierVyAA0L4TypeO6BundleO9ContainerOGGG_tKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0027[64] __asm__("_$s14ChronoServices11IconStoringP8addIcons3forySayAA0C4InfoVG_tKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0028[64] __asm__("_$s14ChronoServices11IconStoringTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0029[64] __asm__("_$s14ChronoServices11ImageFormatO02cgC18DestinationOptionsSDySo11CFStringRefaypGSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0030[64] __asm__("_$s14ChronoServices11ImageFormatO11ASTCOptionsV7defaultAEvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0031[64] __asm__("_$s14ChronoServices11ImageFormatO11ASTCOptionsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0032[64] __asm__("_$s14ChronoServices11ImageFormatO11ASTCOptionsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0033[64] __asm__("_$s14ChronoServices11ImageFormatO11isSupportedSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0034[64] __asm__("_$s14ChronoServices11ImageFormatO14typeIdentifierSSvpMV") __attribute__((aligned(16))) = {0};
@@ -83,7 +80,6 @@ unsigned char stub_z0035[64] __asm__("_$s14ChronoServices11ImageFormatO3pngyA2Cm
 unsigned char stub_z0036[64] __asm__("_$s14ChronoServices11ImageFormatO4astcyA2C11ASTCOptionsVcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0037[64] __asm__("_$s14ChronoServices11ImageFormatO4heicyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0038[64] __asm__("_$s14ChronoServices11ImageFormatO4jpegyAC12CoreGraphics7CGFloatV_tcACmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0039[64] __asm__("_$s14ChronoServices11ImageFormatOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0040[64] __asm__("_$s14ChronoServices11ImageFormatON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0041[64] __asm__("_$s14ChronoServices11PreferencesC11debugLabelsSbvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0042[64] __asm__("_$s14ChronoServices11PreferencesC11debugLabelsSbvpMV") __attribute__((aligned(16))) = {0};
@@ -294,7 +290,6 @@ unsigned char stub_z0246[64] __asm__("_$s14ChronoServices11PreferencesC8glassM44
 unsigned char stub_z0247[64] __asm__("_$s14ChronoServices11PreferencesC9$glassM447Combine12AnyPublisherVySfs5NeverOGvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0248[64] __asm__("_$s14ChronoServices11PreferencesC9$glassM447Combine12AnyPublisherVySfs5NeverOGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0249[64] __asm__("_$s14ChronoServices11PreferencesCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0250[64] __asm__("_$s14ChronoServices11PreferencesCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0251[64] __asm__("_$s14ChronoServices11PreferencesCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0252[64] __asm__("_$s14ChronoServices11PreferencesCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0253[64] __asm__("_$s14ChronoServices11PreferencesCs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
@@ -308,12 +303,9 @@ unsigned char stub_z0260[64] __asm__("_$s14ChronoServices11UserDefaultC14project
 unsigned char stub_z0261[64] __asm__("_$s14ChronoServices11UserDefaultC14projectedValue7Combine12AnyPublisherVyxs5NeverOGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0262[64] __asm__("_$s14ChronoServices11UserDefaultC23AppleInternalOnlyOptionO2noyAEyx_GAGmSQRzlFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0263[64] __asm__("_$s14ChronoServices11UserDefaultC23AppleInternalOnlyOptionO3yesyAEyx_Gx_tcAGmSQRzlFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0264[64] __asm__("_$s14ChronoServices11UserDefaultC23AppleInternalOnlyOptionOMn") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0265[64] __asm__("_$s14ChronoServices11UserDefaultCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0266[64] __asm__("_$s14ChronoServices11UserDefaultCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0267[64] __asm__("_$s14ChronoServices11UserDefaultCyxGs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0268[64] __asm__("_$s14ChronoServices12PrimitiveBoxV7wrappedxvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0269[64] __asm__("_$s14ChronoServices12PrimitiveBoxVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0270[64] __asm__("_$s14ChronoServices12PrimitiveBoxVyxGSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0271[64] __asm__("_$s14ChronoServices12PrimitiveBoxVyxGSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0272[64] __asm__("_$s14ChronoServices12TaskPriorityO11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
@@ -323,7 +315,6 @@ unsigned char stub_z0275[64] __asm__("_$s14ChronoServices12TaskPriorityO23foregr
 unsigned char stub_z0276[64] __asm__("_$s14ChronoServices12TaskPriorityO25foregroundUserInteractiveyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0277[64] __asm__("_$s14ChronoServices12TaskPriorityO3allSayACGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0278[64] __asm__("_$s14ChronoServices12TaskPriorityO8rawValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0279[64] __asm__("_$s14ChronoServices12TaskPriorityOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0280[64] __asm__("_$s14ChronoServices12TaskPriorityON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0281[64] __asm__("_$s14ChronoServices12TaskPriorityOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0282[64] __asm__("_$s14ChronoServices12TaskPriorityOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -334,7 +325,6 @@ unsigned char stub_z0286[64] __asm__("_$s14ChronoServices12TaskPriorityOs23Custo
 unsigned char stub_z0287[64] __asm__("_$s14ChronoServices12_ControlHostV10identifierSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0288[64] __asm__("_$s14ChronoServices12_ControlHostV13configurationSo23CHSControlConfigurationCSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0289[64] __asm__("_$s14ChronoServices12_ControlHostV15activationStateAA017CHSHostActivationF0OvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0290[64] __asm__("_$s14ChronoServices12_ControlHostVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0291[64] __asm__("_$s14ChronoServices12_ControlHostVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0292[64] __asm__("_$s14ChronoServices14ControlsClientC04liveC18DidChangePublisher7Combine03AnyH0VySaySo18CHSControlIdentityCGs5NeverOGvMTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0293[64] __asm__("_$s14ChronoServices14ControlsClientC04liveC18DidChangePublisher7Combine03AnyH0VySaySo18CHSControlIdentityCGs5NeverOGvgTq") __attribute__((aligned(16))) = {0};
@@ -353,10 +343,8 @@ unsigned char stub_z0305[64] __asm__("_$s14ChronoServices14ControlsClientC32hand
 unsigned char stub_z0306[64] __asm__("_$s14ChronoServices14ControlsClientC32handleSystemEnvironmentDidChangey10Foundation4DataVcSgvsTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0307[64] __asm__("_$s14ChronoServices14ControlsClientCAA0cD9InterfaceAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0308[64] __asm__("_$s14ChronoServices14ControlsClientCAA0cD9InterfaceAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0309[64] __asm__("_$s14ChronoServices14ControlsClientCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0310[64] __asm__("_$s14ChronoServices14ControlsClientCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0311[64] __asm__("_$s14ChronoServices14ControlsClientCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0312[64] __asm__("_$s14ChronoServices14IconRetrievingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0313[64] __asm__("_$s14ChronoServices14IconRetrievingP06widgetC03for10completionyAA20DeviceScopedIdentityVyAA15TypedIdentifierVyAA0L4TypeO6BundleO9ContainerOGG_ySo09CHSWidgetC0CctFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0314[64] __asm__("_$s14ChronoServices14IconRetrievingP10iconExists3forSbAA20DeviceScopedIdentityVyAA15TypedIdentifierVyAA0L4TypeO6BundleO9ContainerOGG_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0315[64] __asm__("_$s14ChronoServices14IconRetrievingP11iconVersion3forSSSgAA20DeviceScopedIdentityVyAA15TypedIdentifierVyAA0L4TypeO6BundleO9ContainerOGG_tFTq") __attribute__((aligned(16))) = {0};
@@ -365,15 +353,10 @@ unsigned char stub_z0317[64] __asm__("_$s14ChronoServices14IconRetrievingP19icon
 unsigned char stub_z0318[64] __asm__("_$s14ChronoServices14IconRetrievingP4icon3for10completionyAA20DeviceScopedIdentityVyAA15TypedIdentifierVyAA0L4TypeO6BundleO9ContainerOGG_ySo10CGImageRefactFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0319[64] __asm__("_$s14ChronoServices14IconRetrievingP7iconURL3for10Foundation0F0VSgAA20DeviceScopedIdentityVyAA15TypedIdentifierVyAA0M4TypeO6BundleO9ContainerOGG_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0320[64] __asm__("_$s14ChronoServices14IconRetrievingTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0321[64] __asm__("_$s14ChronoServices14IdentifierTypeO10WidgetHostOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0322[64] __asm__("_$s14ChronoServices14IdentifierTypeO10WidgetHostON") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0323[64] __asm__("_$s14ChronoServices14IdentifierTypeO6BundleO9ContainerOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0324[64] __asm__("_$s14ChronoServices14IdentifierTypeO6BundleO9ContainerON") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0325[64] __asm__("_$s14ChronoServices14IdentifierTypeO6BundleO9ExtensionOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0326[64] __asm__("_$s14ChronoServices14IdentifierTypeO6BundleO9ExtensionON") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0327[64] __asm__("_$s14ChronoServices14IdentifierTypeO6BundleOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0328[64] __asm__("_$s14ChronoServices14IdentifierTypeO6BundleON") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0329[64] __asm__("_$s14ChronoServices14IdentifierTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0330[64] __asm__("_$s14ChronoServices14IdentifierTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0331[64] __asm__("_$s14ChronoServices14RelevanceCacheC10relevancesSaySo09CHSWidgetC10PropertiesCGvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0332[64] __asm__("_$s14ChronoServices14RelevanceCacheC10relevancesSaySo09CHSWidgetC10PropertiesCGvpMV") __attribute__((aligned(16))) = {0};
@@ -396,11 +379,9 @@ unsigned char stub_z0348[64] __asm__("_$s14ChronoServices14RelevanceCacheC8locat
 unsigned char stub_z0349[64] __asm__("_$s14ChronoServices14RelevanceCacheC8locationSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0350[64] __asm__("_$s14ChronoServices14RelevanceCacheC8locationSSvsTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0351[64] __asm__("_$s14ChronoServices14RelevanceCacheCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0352[64] __asm__("_$s14ChronoServices14RelevanceCacheCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0353[64] __asm__("_$s14ChronoServices14RelevanceCacheCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0354[64] __asm__("_$s14ChronoServices14RelevanceCacheCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0355[64] __asm__("_$s14ChronoServices14RelevanceCacheCyACSSKcfCTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0356[64] __asm__("_$s14ChronoServices14StateCapturingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0357[64] __asm__("_$s14ChronoServices14StateCapturingP07captureC0SSyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0358[64] __asm__("_$s14ChronoServices14StateCapturingP17stateCaptureTitleSSvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0359[64] __asm__("_$s14ChronoServices14StateCapturingTL") __attribute__((aligned(16))) = {0};
@@ -410,7 +391,6 @@ unsigned char stub_z0362[64] __asm__("_$s14ChronoServices15CHSControlStateC5valu
 unsigned char stub_z0363[64] __asm__("_$s14ChronoServices15CHSControlStateC5valueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0364[64] __asm__("_$s14ChronoServices15CHSControlStateC9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0365[64] __asm__("_$s14ChronoServices15CHSControlStateCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0366[64] __asm__("_$s14ChronoServices15CHSControlStateCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0367[64] __asm__("_$s14ChronoServices15CHSControlStateCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0368[64] __asm__("_$s14ChronoServices15CHSControlStateCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0369[64] __asm__("_$s14ChronoServices15CHSControlStateCSEAAMc") __attribute__((aligned(16))) = {0};
@@ -423,14 +403,12 @@ unsigned char stub_z0375[64] __asm__("_$s14ChronoServices15CHSFrozenIntentV6inte
 unsigned char stub_z0376[64] __asm__("_$s14ChronoServices15CHSFrozenIntentV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0377[64] __asm__("_$s14ChronoServices15CHSFrozenIntentVAA16CHSIntentFactoryAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0378[64] __asm__("_$s14ChronoServices15CHSFrozenIntentVAA16CHSIntentFactoryAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0379[64] __asm__("_$s14ChronoServices15CHSFrozenIntentVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0380[64] __asm__("_$s14ChronoServices15CHSFrozenIntentVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0381[64] __asm__("_$s14ChronoServices15CHSFrozenIntentVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0382[64] __asm__("_$s14ChronoServices15CHSFrozenIntentVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0383[64] __asm__("_$s14ChronoServices15KeybagLockStateO0D6PolicyO7defaultyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0384[64] __asm__("_$s14ChronoServices15KeybagLockStateO0D6PolicyO8rawValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0385[64] __asm__("_$s14ChronoServices15KeybagLockStateO0D6PolicyO9authenticyA2EmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0386[64] __asm__("_$s14ChronoServices15KeybagLockStateO0D6PolicyOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0387[64] __asm__("_$s14ChronoServices15KeybagLockStateO0D6PolicyON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0388[64] __asm__("_$s14ChronoServices15KeybagLockStateO0D6PolicyOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0389[64] __asm__("_$s14ChronoServices15KeybagLockStateO0D6PolicyOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -446,14 +424,12 @@ unsigned char stub_z0398[64] __asm__("_$s14ChronoServices15KeybagLockStateO7unkn
 unsigned char stub_z0399[64] __asm__("_$s14ChronoServices15KeybagLockStateO8disabledyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0400[64] __asm__("_$s14ChronoServices15KeybagLockStateO8unlockedyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0401[64] __asm__("_$s14ChronoServices15KeybagLockStateO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0402[64] __asm__("_$s14ChronoServices15KeybagLockStateOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0403[64] __asm__("_$s14ChronoServices15KeybagLockStateON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0404[64] __asm__("_$s14ChronoServices15KeybagLockStateOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0405[64] __asm__("_$s14ChronoServices15KeybagLockStateOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0406[64] __asm__("_$s14ChronoServices15KeybagLockStateOs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0407[64] __asm__("_$s14ChronoServices15TypedIdentifierV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0408[64] __asm__("_$s14ChronoServices15TypedIdentifierV8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0409[64] __asm__("_$s14ChronoServices15TypedIdentifierVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0410[64] __asm__("_$s14ChronoServices15TypedIdentifierVyxGAA24RawRepresentableIdentityAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0411[64] __asm__("_$s14ChronoServices15TypedIdentifierVyxGSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0412[64] __asm__("_$s14ChronoServices15TypedIdentifierVyxGSHAAMc") __attribute__((aligned(16))) = {0};
@@ -466,13 +442,11 @@ unsigned char stub_z0418[64] __asm__("_$s14ChronoServices15TypedIdentifierVyxGs2
 unsigned char stub_z0419[64] __asm__("_$s14ChronoServices15TypedIdentifierVyxGs32ExpressibleByStringInterpolationAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0420[64] __asm__("_$s14ChronoServices15TypedIdentifierVyxGs33ExpressibleByUnicodeScalarLiteralAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0421[64] __asm__("_$s14ChronoServices15TypedIdentifierVyxGs43ExpressibleByExtendedGraphemeClusterLiteralAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0422[64] __asm__("_$s14ChronoServices16CHSIntentFactoryMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0423[64] __asm__("_$s14ChronoServices16CHSIntentFactoryP6intentSo8INIntentCvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0424[64] __asm__("_$s14ChronoServices16CHSIntentFactoryTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0425[64] __asm__("_$s14ChronoServices16DeviceIdentifierO11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0426[64] __asm__("_$s14ChronoServices16DeviceIdentifierO8isRemoteSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0427[64] __asm__("_$s14ChronoServices16DeviceIdentifierO8rawValueSSSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0428[64] __asm__("_$s14ChronoServices16DeviceIdentifierOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0429[64] __asm__("_$s14ChronoServices16DeviceIdentifierON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0430[64] __asm__("_$s14ChronoServices16DeviceIdentifierOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0431[64] __asm__("_$s14ChronoServices16DeviceIdentifierOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -480,7 +454,6 @@ unsigned char stub_z0432[64] __asm__("_$s14ChronoServices16DeviceIdentifierOSQAA
 unsigned char stub_z0433[64] __asm__("_$s14ChronoServices16DeviceIdentifierOSYAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0434[64] __asm__("_$s14ChronoServices16DeviceIdentifierOSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0435[64] __asm__("_$s14ChronoServices16DeviceIdentifierOs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0436[64] __asm__("_$s14ChronoServices16PlatformProviderMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0437[64] __asm__("_$s14ChronoServices16PlatformProviderP11deviceClassAA06DeviceF0OvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0438[64] __asm__("_$s14ChronoServices16PlatformProviderTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0439[64] __asm__("_$s14ChronoServices16SandboxExtensionC11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
@@ -488,7 +461,6 @@ unsigned char stub_z0440[64] __asm__("_$s14ChronoServices16SandboxExtensionC4fro
 unsigned char stub_z0441[64] __asm__("_$s14ChronoServices16SandboxExtensionC5tokenACSS_tcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0442[64] __asm__("_$s14ChronoServices16SandboxExtensionC5tokenSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0443[64] __asm__("_$s14ChronoServices16SandboxExtensionCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0444[64] __asm__("_$s14ChronoServices16SandboxExtensionCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0445[64] __asm__("_$s14ChronoServices16SandboxExtensionCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0446[64] __asm__("_$s14ChronoServices16SandboxExtensionCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0447[64] __asm__("_$s14ChronoServices16SandboxExtensionCSEAAMc") __attribute__((aligned(16))) = {0};
@@ -500,7 +472,6 @@ unsigned char stub_z0452[64] __asm__("_$s14ChronoServices16StateCaptureItemC14ca
 unsigned char stub_z0453[64] __asm__("_$s14ChronoServices16StateCaptureItemC14captureHandlerypycvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0454[64] __asm__("_$s14ChronoServices16StateCaptureItemC14captureHandlerypycvsTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0455[64] __asm__("_$s14ChronoServices16StateCaptureItemC5titleSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0456[64] __asm__("_$s14ChronoServices16StateCaptureItemCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0457[64] __asm__("_$s14ChronoServices16StateCaptureItemCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0458[64] __asm__("_$s14ChronoServices16StateCaptureItemCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0459[64] __asm__("_$s14ChronoServices17ControlSessionKeyC10identifier8identityACSS_So26CHSControlInstanceIdentityCtcfCTq") __attribute__((aligned(16))) = {0};
@@ -523,7 +494,6 @@ unsigned char stub_z0475[64] __asm__("_$s14ChronoServices17ControlSessionKeyC8id
 unsigned char stub_z0476[64] __asm__("_$s14ChronoServices17ControlSessionKeyC9hashValueSivgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0477[64] __asm__("_$s14ChronoServices17ControlSessionKeyC9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0478[64] __asm__("_$s14ChronoServices17ControlSessionKeyCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0479[64] __asm__("_$s14ChronoServices17ControlSessionKeyCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0480[64] __asm__("_$s14ChronoServices17ControlSessionKeyCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0481[64] __asm__("_$s14ChronoServices17ControlSessionKeyCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0482[64] __asm__("_$s14ChronoServices17ControlSessionKeyCSEAAMc") __attribute__((aligned(16))) = {0};
@@ -531,7 +501,6 @@ unsigned char stub_z0483[64] __asm__("_$s14ChronoServices17ControlSessionKeyCSHA
 unsigned char stub_z0484[64] __asm__("_$s14ChronoServices17ControlSessionKeyCSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0485[64] __asm__("_$s14ChronoServices17ControlSessionKeyCSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0486[64] __asm__("_$s14ChronoServices17ControlSessionKeyCs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0487[64] __asm__("_$s14ChronoServices17ImageIOPrimitivesMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0488[64] __asm__("_$s14ChronoServices17ImageIOPrimitivesP03addC0_2to7optionsySo10CGImageRefa_0C11DestinationQzSDySo08CFStringI0aypGSgtFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0489[64] __asm__("_$s14ChronoServices17ImageIOPrimitivesP03getC05index4fromSo10CGImageRefaSgSi_0C6SourceQztFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0490[64] __asm__("_$s14ChronoServices17ImageIOPrimitivesP04makeC11Destination2at14typeIdentifier14numberOfImages0cF0Qz10Foundation3URLV_SSSitKFTq") __attribute__((aligned(16))) = {0};
@@ -545,10 +514,8 @@ unsigned char stub_z0497[64] __asm__("_$s14ChronoServices18AuditedFileManagerC18
 unsigned char stub_z0498[64] __asm__("_$s14ChronoServices18AuditedFileManagerC21deleteAllCreatedPathsyyKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0499[64] __asm__("_$s14ChronoServices18AuditedFileManagerC28recursivelyEnumeratedParents2ofSaySSG10Foundation3URLV_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0500[64] __asm__("_$s14ChronoServices18AuditedFileManagerC5resetyyFTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0501[64] __asm__("_$s14ChronoServices18AuditedFileManagerCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0502[64] __asm__("_$s14ChronoServices18AuditedFileManagerCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0503[64] __asm__("_$s14ChronoServices18AuditedFileManagerCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0504[64] __asm__("_$s14ChronoServices18FileManagerFactoryMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0505[64] __asm__("_$s14ChronoServices18FileManagerFactoryP04makecD0AA0cD10Primitives_pyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0506[64] __asm__("_$s14ChronoServices18FileManagerFactoryP07defaultcD0AA0cD10Primitives_pvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0507[64] __asm__("_$s14ChronoServices18FileManagerFactoryTL") __attribute__((aligned(16))) = {0};
@@ -557,12 +524,10 @@ unsigned char stub_z0509[64] __asm__("_$s14ChronoServices19IconSourcePredicateO3
 unsigned char stub_z0510[64] __asm__("_$s14ChronoServices19IconSourcePredicateO5localyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0511[64] __asm__("_$s14ChronoServices19IconSourcePredicateO6remoteyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0512[64] __asm__("_$s14ChronoServices19IconSourcePredicateO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0513[64] __asm__("_$s14ChronoServices19IconSourcePredicateOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0514[64] __asm__("_$s14ChronoServices19IconSourcePredicateON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0515[64] __asm__("_$s14ChronoServices19IconSourcePredicateOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0516[64] __asm__("_$s14ChronoServices19IconSourcePredicateOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0517[64] __asm__("_$s14ChronoServices19IconSourcePredicateOs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0518[64] __asm__("_$s14ChronoServices19KeybagStateProviderMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0519[64] __asm__("_$s14ChronoServices19KeybagStateProviderP04lockD0AA0c4LockD0OvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0520[64] __asm__("_$s14ChronoServices19KeybagStateProviderP04lockD9Publisher7Combine03AnyG0VyAA0c4LockD0Os5NeverOGvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0521[64] __asm__("_$s14ChronoServices19KeybagStateProviderP14hasPasscodeSetSbvgTq") __attribute__((aligned(16))) = {0};
@@ -575,7 +540,6 @@ unsigned char stub_z0527[64] __asm__("_$s14ChronoServices19RelevanceCacheEntryO3
 unsigned char stub_z0528[64] __asm__("_$s14ChronoServices19RelevanceCacheEntryO5valueSo09CHSWidgetC10PropertiesCSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0529[64] __asm__("_$s14ChronoServices19RelevanceCacheEntryO6updateyACSo09CHSWidgetC10PropertiesCcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0530[64] __asm__("_$s14ChronoServices19RelevanceCacheEntryO8deletionyACSo09CHSWidgetC3KeyCcACmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0531[64] __asm__("_$s14ChronoServices19RelevanceCacheEntryOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0532[64] __asm__("_$s14ChronoServices19RelevanceCacheEntryON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0533[64] __asm__("_$s14ChronoServices19RelevanceCacheErrorO013invalidWidgetC0yA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0534[64] __asm__("_$s14ChronoServices19RelevanceCacheErrorO14invalidContextyA2CmFWC") __attribute__((aligned(16))) = {0};
@@ -584,7 +548,6 @@ unsigned char stub_z0536[64] __asm__("_$s14ChronoServices19RelevanceCacheErrorO1
 unsigned char stub_z0537[64] __asm__("_$s14ChronoServices19RelevanceCacheErrorO18failedVerificationyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0538[64] __asm__("_$s14ChronoServices19RelevanceCacheErrorO19errorEncodingIntentyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0539[64] __asm__("_$s14ChronoServices19RelevanceCacheErrorO30transactionModifiedAfterCommityA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0540[64] __asm__("_$s14ChronoServices19RelevanceCacheErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0541[64] __asm__("_$s14ChronoServices19RelevanceCacheErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0542[64] __asm__("_$s14ChronoServices19RelevanceCacheErrorOs0E0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0543[64] __asm__("_$s14ChronoServices19RelevanceCacheErrorOs28CustomDebugStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
@@ -602,10 +565,8 @@ unsigned char stub_z0554[64] __asm__("_$s14ChronoServices19StateCaptureServiceC7
 unsigned char stub_z0555[64] __asm__("_$s14ChronoServices19StateCaptureServiceC8withLockyxxyKXEKlFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0556[64] __asm__("_$s14ChronoServices19StateCaptureServiceCAA0cD8ManagingAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0557[64] __asm__("_$s14ChronoServices19StateCaptureServiceCAA0cD8ManagingAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0558[64] __asm__("_$s14ChronoServices19StateCaptureServiceCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0559[64] __asm__("_$s14ChronoServices19StateCaptureServiceCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0560[64] __asm__("_$s14ChronoServices19StateCaptureServiceCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0561[64] __asm__("_$s14ChronoServices20ControlIconGeneratorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0562[64] __asm__("_$s14ChronoServices20ControlIconGeneratorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0563[64] __asm__("_$s14ChronoServices20DeviceScopedIdentityV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0564[64] __asm__("_$s14ChronoServices20DeviceScopedIdentityV2idxvpMV") __attribute__((aligned(16))) = {0};
@@ -616,7 +577,6 @@ unsigned char stub_z0568[64] __asm__("_$s14ChronoServices20DeviceScopedIdentityV
 unsigned char stub_z0569[64] __asm__("_$s14ChronoServices20DeviceScopedIdentityVA2A15TypedIdentifierVyAA0G4TypeO10WidgetHostOGRszrlE08powerlogjE0SSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0570[64] __asm__("_$s14ChronoServices20DeviceScopedIdentityVA2A15TypedIdentifierVyAA0G4TypeO6BundleO9ContainerOGRszrlE09containeriG0ALvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0571[64] __asm__("_$s14ChronoServices20DeviceScopedIdentityVA2A15TypedIdentifierVyAA0G4TypeO6BundleO9ExtensionOGRszrlE09extensioniG0ALvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0572[64] __asm__("_$s14ChronoServices20DeviceScopedIdentityVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0573[64] __asm__("_$s14ChronoServices20DeviceScopedIdentityVyxGSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0574[64] __asm__("_$s14ChronoServices20DeviceScopedIdentityVyxGSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0575[64] __asm__("_$s14ChronoServices20DeviceScopedIdentityVyxGSQAAMc") __attribute__((aligned(16))) = {0};
@@ -628,7 +588,6 @@ unsigned char stub_z0580[64] __asm__("_$s14ChronoServices20DeviceScopedIdentityV
 unsigned char stub_z0581[64] __asm__("_$s14ChronoServices20DeviceScopedIdentityVyxGs32ExpressibleByStringInterpolationAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0582[64] __asm__("_$s14ChronoServices20DeviceScopedIdentityVyxGs33ExpressibleByUnicodeScalarLiteralAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0583[64] __asm__("_$s14ChronoServices20DeviceScopedIdentityVyxGs43ExpressibleByExtendedGraphemeClusterLiteralAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0584[64] __asm__("_$s14ChronoServices20StateCaptureManagingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0585[64] __asm__("_$s14ChronoServices20StateCaptureManagingP011addItemWithcD6OnMain_4withyAA0C9Capturing_p_SStFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0586[64] __asm__("_$s14ChronoServices20StateCaptureManagingP10removeItem4withySS_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0587[64] __asm__("_$s14ChronoServices20StateCaptureManagingP11identifiersShySSGvgTq") __attribute__((aligned(16))) = {0};
@@ -643,7 +602,6 @@ unsigned char stub_z0595[64] __asm__("_$s14ChronoServices20StateCaptureManagingP
 unsigned char stub_z0596[64] __asm__("_$s14ChronoServices20StateCaptureManagingTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0597[64] __asm__("_$s14ChronoServices21ControlsClientFactoryC6sharedAA0cD9Interface_pvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0598[64] __asm__("_$s14ChronoServices21ControlsClientFactoryCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0599[64] __asm__("_$s14ChronoServices21ControlsClientFactoryCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0600[64] __asm__("_$s14ChronoServices21ControlsClientFactoryCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0601[64] __asm__("_$s14ChronoServices21ControlsClientFactoryCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0602[64] __asm__("_$s14ChronoServices21ControlsXPCDefinitionV11serviceNameSSvpZMV") __attribute__((aligned(16))) = {0};
@@ -653,9 +611,7 @@ unsigned char stub_z0605[64] __asm__("_$s14ChronoServices21ControlsXPCDefinition
 unsigned char stub_z0606[64] __asm__("_$s14ChronoServices21ControlsXPCDefinitionV18serviceEntitlementSSvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0607[64] __asm__("_$s14ChronoServices21ControlsXPCDefinitionV3qosSo16BSServiceQualityCvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0608[64] __asm__("_$s14ChronoServices21ControlsXPCDefinitionV6domainSSvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0609[64] __asm__("_$s14ChronoServices21ControlsXPCDefinitionVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0610[64] __asm__("_$s14ChronoServices21ControlsXPCDefinitionVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0611[64] __asm__("_$s14ChronoServices21FileManagerPrimitivesMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0612[64] __asm__("_$s14ChronoServices21FileManagerPrimitivesP10fileExists6atPath11isDirectorySbSS_Spy10ObjectiveC8ObjCBoolVGSgtFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0613[64] __asm__("_$s14ChronoServices21FileManagerPrimitivesP10fileExists6atPathSbSS_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0614[64] __asm__("_$s14ChronoServices21FileManagerPrimitivesP10removeItem2aty10Foundation3URLV_tKFTq") __attribute__((aligned(16))) = {0};
@@ -676,7 +632,6 @@ unsigned char stub_z0628[64] __asm__("_$s14ChronoServices22CHSHostActivationStat
 unsigned char stub_z0629[64] __asm__("_$s14ChronoServices22CHSHostActivationStateO11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0630[64] __asm__("_$s14ChronoServices22CHSHostActivationStateO8rawValues6UInt64VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0631[64] __asm__("_$s14ChronoServices22CHSHostActivationStateO9activatedyA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0632[64] __asm__("_$s14ChronoServices22CHSHostActivationStateOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0633[64] __asm__("_$s14ChronoServices22CHSHostActivationStateON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0634[64] __asm__("_$s14ChronoServices22CHSHostActivationStateOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0635[64] __asm__("_$s14ChronoServices22CHSHostActivationStateOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -684,7 +639,6 @@ unsigned char stub_z0636[64] __asm__("_$s14ChronoServices22CHSHostActivationStat
 unsigned char stub_z0637[64] __asm__("_$s14ChronoServices22CHSHostActivationStateOSYAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0638[64] __asm__("_$s14ChronoServices22CHSHostActivationStateOSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0639[64] __asm__("_$s14ChronoServices22CHSHostActivationStateOs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0640[64] __asm__("_$s14ChronoServices23ControlsClientInterfaceMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0641[64] __asm__("_$s14ChronoServices23ControlsClientInterfaceP04liveC18DidChangePublisher7Combine03AnyI0VySaySo18CHSControlIdentityCGs5NeverOGvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0642[64] __asm__("_$s14ChronoServices23ControlsClientInterfaceP06reloadC012forExtension4kind6reasonySS_SSSgSStFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0643[64] __asm__("_$s14ChronoServices23ControlsClientInterfaceP07previewC18DidChangePublisher7Combine03AnyI0VySaySo18CHSControlIdentityCGs5NeverOGvgTq") __attribute__((aligned(16))) = {0};
@@ -711,19 +665,15 @@ unsigned char stub_z0663[64] __asm__("_$s14ChronoServices23DefaultPlatformProvid
 unsigned char stub_z0664[64] __asm__("_$s14ChronoServices23DefaultPlatformProviderCAA0dE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0665[64] __asm__("_$s14ChronoServices23DefaultPlatformProviderCAA0dE0AAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0666[64] __asm__("_$s14ChronoServices23DefaultPlatformProviderCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0667[64] __asm__("_$s14ChronoServices23DefaultPlatformProviderCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0668[64] __asm__("_$s14ChronoServices23DefaultPlatformProviderCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0669[64] __asm__("_$s14ChronoServices23DefaultPlatformProviderCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0670[64] __asm__("_$s14ChronoServices23StateHierarchyCapturingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0671[64] __asm__("_$s14ChronoServices23StateHierarchyCapturingP07captureD0SayAA0cE0_pGyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0672[64] __asm__("_$s14ChronoServices23StateHierarchyCapturingPAA0cE0Tb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0673[64] __asm__("_$s14ChronoServices23StateHierarchyCapturingTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0674[64] __asm__("_$s14ChronoServices23WidgetAutomationServiceCACycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0675[64] __asm__("_$s14ChronoServices23WidgetAutomationServiceCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0676[64] __asm__("_$s14ChronoServices23WidgetAutomationServiceCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0677[64] __asm__("_$s14ChronoServices23WidgetAutomationServiceCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0678[64] __asm__("_$s14ChronoServices23WidgetAutomationServiceCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0679[64] __asm__("_$s14ChronoServices24ControlsDidChangeXPCDataVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0680[64] __asm__("_$s14ChronoServices24ControlsDidChangeXPCDataVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0681[64] __asm__("_$s14ChronoServices24ControlsDidChangeXPCDataVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0682[64] __asm__("_$s14ChronoServices24ControlsDidChangeXPCDataVSeAAMc") __attribute__((aligned(16))) = {0};
@@ -744,22 +694,17 @@ unsigned char stub_z0696[64] __asm__("_$s14ChronoServices24FixedKeybagStateProvi
 unsigned char stub_z0697[64] __asm__("_$s14ChronoServices24FixedKeybagStateProviderCAA0deF0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0698[64] __asm__("_$s14ChronoServices24FixedKeybagStateProviderCAA0deF0AAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0699[64] __asm__("_$s14ChronoServices24FixedKeybagStateProviderCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0700[64] __asm__("_$s14ChronoServices24FixedKeybagStateProviderCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0701[64] __asm__("_$s14ChronoServices24FixedKeybagStateProviderCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0702[64] __asm__("_$s14ChronoServices24FixedKeybagStateProviderCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0703[64] __asm__("_$s14ChronoServices24RawRepresentableIdentityMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0704[64] __asm__("_$s14ChronoServices24RawRepresentableIdentityP8rawValuex0cG0Qz_tcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0705[64] __asm__("_$s14ChronoServices24RawRepresentableIdentityPSYTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0706[64] __asm__("_$s14ChronoServices24RawRepresentableIdentityTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0707[64] __asm__("_$s14ChronoServices25ConcreteImageIOPrimitivesC0D11DestinationVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0708[64] __asm__("_$s14ChronoServices25ConcreteImageIOPrimitivesC0D11DestinationVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0709[64] __asm__("_$s14ChronoServices25ConcreteImageIOPrimitivesC0D6SourceVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0710[64] __asm__("_$s14ChronoServices25ConcreteImageIOPrimitivesC0D6SourceVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0711[64] __asm__("_$s14ChronoServices25ConcreteImageIOPrimitivesC0D7IOErrorO012unableToMakeD11DestinationyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0712[64] __asm__("_$s14ChronoServices25ConcreteImageIOPrimitivesC0D7IOErrorO012unableToMakeD6SourceyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0713[64] __asm__("_$s14ChronoServices25ConcreteImageIOPrimitivesC0D7IOErrorO016unableToFinalizeD11DestinationyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0714[64] __asm__("_$s14ChronoServices25ConcreteImageIOPrimitivesC0D7IOErrorO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0715[64] __asm__("_$s14ChronoServices25ConcreteImageIOPrimitivesC0D7IOErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0716[64] __asm__("_$s14ChronoServices25ConcreteImageIOPrimitivesC0D7IOErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0717[64] __asm__("_$s14ChronoServices25ConcreteImageIOPrimitivesC0D7IOErrorOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0718[64] __asm__("_$s14ChronoServices25ConcreteImageIOPrimitivesC0D7IOErrorOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -768,17 +713,14 @@ unsigned char stub_z0720[64] __asm__("_$s14ChronoServices25ConcreteImageIOPrimit
 unsigned char stub_z0721[64] __asm__("_$s14ChronoServices25ConcreteImageIOPrimitivesCAA0dE0AAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0722[64] __asm__("_$s14ChronoServices25ConcreteImageIOPrimitivesCACycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0723[64] __asm__("_$s14ChronoServices25ConcreteImageIOPrimitivesCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0724[64] __asm__("_$s14ChronoServices25ConcreteImageIOPrimitivesCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0725[64] __asm__("_$s14ChronoServices25ConcreteImageIOPrimitivesCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0726[64] __asm__("_$s14ChronoServices25ConcreteImageIOPrimitivesCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0727[64] __asm__("_$s14ChronoServices25RelevanceCacheTransactionC3add3wrpySo09CHSWidgetC10PropertiesC_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0728[64] __asm__("_$s14ChronoServices25RelevanceCacheTransactionC6commityyKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0729[64] __asm__("_$s14ChronoServices25RelevanceCacheTransactionC6remove3keyySo09CHSWidgetC3KeyC_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0730[64] __asm__("_$s14ChronoServices25RelevanceCacheTransactionCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0731[64] __asm__("_$s14ChronoServices25RelevanceCacheTransactionCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0732[64] __asm__("_$s14ChronoServices25RelevanceCacheTransactionCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0733[64] __asm__("_$s14ChronoServices25RelevanceCacheTransactionCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0734[64] __asm__("_$s14ChronoServices25StateCaptureInvalidatableMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0735[64] __asm__("_$s14ChronoServices25StateCaptureInvalidatableP10invalidateyyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0736[64] __asm__("_$s14ChronoServices25StateCaptureInvalidatableTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0737[64] __asm__("_$s14ChronoServices25WidgetRendererSessionInfoC12isForegroundSbvpMV") __attribute__((aligned(16))) = {0};
@@ -789,7 +731,6 @@ unsigned char stub_z0741[64] __asm__("_$s14ChronoServices25WidgetRendererSession
 unsigned char stub_z0742[64] __asm__("_$s14ChronoServices25WidgetRendererSessionInfoC6encode2toys7Encoder_p_tKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0743[64] __asm__("_$s14ChronoServices25WidgetRendererSessionInfoC6widgetSo9CHSWidgetCvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0744[64] __asm__("_$s14ChronoServices25WidgetRendererSessionInfoCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0745[64] __asm__("_$s14ChronoServices25WidgetRendererSessionInfoCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0746[64] __asm__("_$s14ChronoServices25WidgetRendererSessionInfoCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0747[64] __asm__("_$s14ChronoServices25WidgetRendererSessionInfoCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0748[64] __asm__("_$s14ChronoServices25WidgetRendererSessionInfoCSEAAMc") __attribute__((aligned(16))) = {0};
@@ -800,22 +741,18 @@ unsigned char stub_z0752[64] __asm__("_$s14ChronoServices26ConcreteFileManagerFa
 unsigned char stub_z0753[64] __asm__("_$s14ChronoServices26ConcreteFileManagerFactoryCAA0deF0AAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0754[64] __asm__("_$s14ChronoServices26ConcreteFileManagerFactoryCACycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0755[64] __asm__("_$s14ChronoServices26ConcreteFileManagerFactoryCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0756[64] __asm__("_$s14ChronoServices26ConcreteFileManagerFactoryCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0757[64] __asm__("_$s14ChronoServices26ConcreteFileManagerFactoryCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0758[64] __asm__("_$s14ChronoServices26ConcreteFileManagerFactoryCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0759[64] __asm__("_$s14ChronoServices26KeybagStateProviderFactoryCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0760[64] __asm__("_$s14ChronoServices26KeybagStateProviderFactoryCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0761[64] __asm__("_$s14ChronoServices26KeybagStateProviderFactoryCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0762[64] __asm__("_$s14ChronoServices26KeybagStateProviderFactoryCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0763[64] __asm__("_$s14ChronoServices29ConcreteFileManagerPrimitivesC04fileE0ACSo06NSFileE0C_tcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0764[64] __asm__("_$s14ChronoServices29ConcreteFileManagerPrimitivesCAA0deF0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0765[64] __asm__("_$s14ChronoServices29ConcreteFileManagerPrimitivesCAA0deF0AAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0766[64] __asm__("_$s14ChronoServices29ConcreteFileManagerPrimitivesCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0767[64] __asm__("_$s14ChronoServices29ConcreteFileManagerPrimitivesCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0768[64] __asm__("_$s14ChronoServices29ConcreteFileManagerPrimitivesCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0769[64] __asm__("_$s14ChronoServices29ConcreteFileManagerPrimitivesCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0770[64] __asm__("_$s14ChronoServices31FileManagerExtendedAttributeKeyV8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0771[64] __asm__("_$s14ChronoServices31FileManagerExtendedAttributeKeyVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0772[64] __asm__("_$s14ChronoServices31FileManagerExtendedAttributeKeyVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0773[64] __asm__("_$s14ChronoServices31FileManagerExtendedAttributeKeyVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0774[64] __asm__("_$s14ChronoServices31FileManagerExtendedAttributeKeyVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -827,13 +764,11 @@ unsigned char stub_z0779[64] __asm__("_$s14ChronoServices31InteractionAuthentica
 unsigned char stub_z0780[64] __asm__("_$s14ChronoServices31InteractionAuthenticationPolicyO08requiresD14IfKeybagLockedyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0781[64] __asm__("_$s14ChronoServices31InteractionAuthenticationPolicyO13alwaysAllowedyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0782[64] __asm__("_$s14ChronoServices31InteractionAuthenticationPolicyO8rawValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0783[64] __asm__("_$s14ChronoServices31InteractionAuthenticationPolicyOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0784[64] __asm__("_$s14ChronoServices31InteractionAuthenticationPolicyON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0785[64] __asm__("_$s14ChronoServices31InteractionAuthenticationPolicyOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0786[64] __asm__("_$s14ChronoServices31InteractionAuthenticationPolicyOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0787[64] __asm__("_$s14ChronoServices31InteractionAuthenticationPolicyOSYAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0788[64] __asm__("_$s14ChronoServices33CHSRemoteActivityLaunchControllerC23launchAppOnRemoteDevice_4with3urlySS_SS10Foundation3URLVSgtFTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0789[64] __asm__("_$s14ChronoServices33CHSRemoteActivityLaunchControllerCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0790[64] __asm__("_$s14ChronoServices33CHSRemoteActivityLaunchControllerCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0791[64] __asm__("_$s14ChronoServices33CHSRemoteActivityLaunchControllerCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0792[64] __asm__("_$s14ChronoServices33ControlSessionSubscriptionRequestC10sessionKey8priority10visibility20environmentModifiersAcA0cdH0C_AA12TaskPriorityOSo20CHSControlVisibilityV10Foundation4DataVSgtcfCTq") __attribute__((aligned(16))) = {0};
@@ -853,7 +788,6 @@ unsigned char stub_z0805[64] __asm__("_$s14ChronoServices33ControlSessionSubscri
 unsigned char stub_z0806[64] __asm__("_$s14ChronoServices33ControlSessionSubscriptionRequestC8priorityAA12TaskPriorityOvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0807[64] __asm__("_$s14ChronoServices33ControlSessionSubscriptionRequestC8priorityAA12TaskPriorityOvsTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0808[64] __asm__("_$s14ChronoServices33ControlSessionSubscriptionRequestCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0809[64] __asm__("_$s14ChronoServices33ControlSessionSubscriptionRequestCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0810[64] __asm__("_$s14ChronoServices33ControlSessionSubscriptionRequestCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0811[64] __asm__("_$s14ChronoServices33ControlSessionSubscriptionRequestCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0812[64] __asm__("_$s14ChronoServices33ControlSessionSubscriptionRequestCSEAAMc") __attribute__((aligned(16))) = {0};
@@ -866,7 +800,6 @@ unsigned char stub_z0818[64] __asm__("_$s14ChronoServices34ControlSessionSubscri
 unsigned char stub_z0819[64] __asm__("_$s14ChronoServices34ControlSessionSubscriptionResponseC4fromACs7Decoder_p_tKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0820[64] __asm__("_$s14ChronoServices34ControlSessionSubscriptionResponseC6encode2toys7Encoder_p_tKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0821[64] __asm__("_$s14ChronoServices34ControlSessionSubscriptionResponseCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0822[64] __asm__("_$s14ChronoServices34ControlSessionSubscriptionResponseCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0823[64] __asm__("_$s14ChronoServices34ControlSessionSubscriptionResponseCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0824[64] __asm__("_$s14ChronoServices34ControlSessionSubscriptionResponseCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0825[64] __asm__("_$s14ChronoServices34ControlSessionSubscriptionResponseCSEAAMc") __attribute__((aligned(16))) = {0};
@@ -876,7 +809,6 @@ unsigned char stub_z0828[64] __asm__("_$s14ChronoServices5TokenV5countSivpMV") _
 unsigned char stub_z0829[64] __asm__("_$s14ChronoServices5TokenV6markers7UnicodeO6ScalarVvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0830[64] __asm__("_$s14ChronoServices5TokenV8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0831[64] __asm__("_$s14ChronoServices5TokenV9separatorSSvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0832[64] __asm__("_$s14ChronoServices5TokenVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0833[64] __asm__("_$s14ChronoServices5TokenVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0834[64] __asm__("_$s14ChronoServices5TokenVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0835[64] __asm__("_$s14ChronoServices5TokenVSYAAMc") __attribute__((aligned(16))) = {0};
@@ -890,7 +822,6 @@ unsigned char stub_z0842[64] __asm__("_$s14ChronoServices8HostTypeO11description
 unsigned char stub_z0843[64] __asm__("_$s14ChronoServices8HostTypeO6widgetyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0844[64] __asm__("_$s14ChronoServices8HostTypeO7controlyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0845[64] __asm__("_$s14ChronoServices8HostTypeO8rawValueSuvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0846[64] __asm__("_$s14ChronoServices8HostTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0847[64] __asm__("_$s14ChronoServices8HostTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0848[64] __asm__("_$s14ChronoServices8HostTypeOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0849[64] __asm__("_$s14ChronoServices8HostTypeOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -900,7 +831,6 @@ unsigned char stub_z0852[64] __asm__("_$s14ChronoServices8IconInfoV11description
 unsigned char stub_z0853[64] __asm__("_$s14ChronoServices8IconInfoV17containerIdentityAA012DeviceScopedF0VyAA15TypedIdentifierVyAA0J4TypeO6BundleO9ContainerOGGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0854[64] __asm__("_$s14ChronoServices8IconInfoV7versionSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0855[64] __asm__("_$s14ChronoServices8IconInfoV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0856[64] __asm__("_$s14ChronoServices8IconInfoVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0857[64] __asm__("_$s14ChronoServices8IconInfoVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0858[64] __asm__("_$s14ChronoServices8IconInfoVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0859[64] __asm__("_$s14ChronoServices8IconInfoVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -908,7 +838,6 @@ unsigned char stub_z0860[64] __asm__("_$s14ChronoServices8IconInfoVs23CustomStri
 unsigned char stub_z0861[64] __asm__("_$s14ChronoServices9CacheFileV10relevancesSl_pAA09RelevanceC5EntryO7ElementSlRts_XPvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0862[64] __asm__("_$s14ChronoServices9CacheFileV4sizeSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0863[64] __asm__("_$s14ChronoServices9CacheFileV8filenameSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0864[64] __asm__("_$s14ChronoServices9CacheFileVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0865[64] __asm__("_$s14ChronoServices9CacheFileVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0866[64] __asm__("_$s14ChronoServices9IconStoreC18fileManagerFactory17imageIOPrimitives14iconsFolderURLAcA04FilefG0_p_AA05ImageI0_p10Foundation0L0VtcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0867[64] __asm__("_$s14ChronoServices9IconStoreCAA0C10RetrievingAAMc") __attribute__((aligned(16))) = {0};
@@ -916,7 +845,6 @@ unsigned char stub_z0868[64] __asm__("_$s14ChronoServices9IconStoreCAA0C10Retrie
 unsigned char stub_z0869[64] __asm__("_$s14ChronoServices9IconStoreCAA0C7StoringAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0870[64] __asm__("_$s14ChronoServices9IconStoreCAA0C7StoringAAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0871[64] __asm__("_$s14ChronoServices9IconStoreCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0872[64] __asm__("_$s14ChronoServices9IconStoreCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0873[64] __asm__("_$s14ChronoServices9IconStoreCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0874[64] __asm__("_$s14ChronoServices9IconStoreCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0875[64] __asm__("_$s16EyeCandyGraphics13CGSConnectionV12versionedPid0aB4Core09VersionedF0VvpMV") __attribute__((aligned(16))) = {0};
@@ -929,7 +857,6 @@ unsigned char stub_z0881[64] __asm__("_$s16EyeCandyGraphics13CGSConnectionV4main
 unsigned char stub_z0882[64] __asm__("_$s16EyeCandyGraphics13CGSConnectionV4nullACvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0883[64] __asm__("_$s16EyeCandyGraphics13CGSConnectionV4ports6UInt32VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0884[64] __asm__("_$s16EyeCandyGraphics13CGSConnectionV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0885[64] __asm__("_$s16EyeCandyGraphics13CGSConnectionVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0886[64] __asm__("_$s16EyeCandyGraphics13CGSConnectionVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0887[64] __asm__("_$s16EyeCandyGraphics13CGSConnectionVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0888[64] __asm__("_$s16EyeCandyGraphics13CGSConnectionVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -975,7 +902,6 @@ unsigned char stub_z0927[64] __asm__("_$s16EyeCandyGraphics15SystemEventMaskV7ge
 unsigned char stub_z0928[64] __asm__("_$s16EyeCandyGraphics15SystemEventMaskV7keyDownACvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0929[64] __asm__("_$s16EyeCandyGraphics15SystemEventMaskV7suspendACvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0930[64] __asm__("_$s16EyeCandyGraphics15SystemEventMaskV8rawValues6UInt32VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0931[64] __asm__("_$s16EyeCandyGraphics15SystemEventMaskVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0932[64] __asm__("_$s16EyeCandyGraphics15SystemEventMaskVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0933[64] __asm__("_$s16EyeCandyGraphics15SystemEventMaskVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0934[64] __asm__("_$s16EyeCandyGraphics15SystemEventMaskVSYAAMc") __attribute__((aligned(16))) = {0};
@@ -998,7 +924,6 @@ unsigned char stub_z0950[64] __asm__("_$s16EyeCandyGraphics9CGDisplayV6boundsSo6
 unsigned char stub_z0951[64] __asm__("_$s16EyeCandyGraphics9CGDisplayV8isMirrorSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0952[64] __asm__("_$s16EyeCandyGraphics9CGDisplayV8vblDeltaSdvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0953[64] __asm__("_$s16EyeCandyGraphics9CGDisplayV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0954[64] __asm__("_$s16EyeCandyGraphics9CGDisplayVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0955[64] __asm__("_$s16EyeCandyGraphics9CGDisplayVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0956[64] __asm__("_$s16EyeCandyGraphics9CGDisplayVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0957[64] __asm__("_$s16EyeCandyGraphics9CGDisplayVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -1139,7 +1064,6 @@ unsigned char stub_z1091[64] __asm__("_$sSo6CGRectV16EyeCandyGraphicsE9Dimension
 unsigned char stub_z1092[64] __asm__("_$sSo6CGRectV16EyeCandyGraphicsE9DimensionO1yyAE04CoreD07CGFloatVcAEmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1093[64] __asm__("_$sSo6CGRectV16EyeCandyGraphicsE9DimensionO5widthyAE04CoreD07CGFloatVcAEmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1094[64] __asm__("_$sSo6CGRectV16EyeCandyGraphicsE9DimensionO6heightyAE04CoreD07CGFloatVcAEmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1095[64] __asm__("_$sSo6CGRectV16EyeCandyGraphicsE9DimensionOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1096[64] __asm__("_$sSo6CGRectV16EyeCandyGraphicsE9DimensionON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1097[64] __asm__("_$sSo6CGSizeV16EyeCandyGraphicsE3maxABvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1098[64] __asm__("_$sSo7CGErrorV10Foundation15_BridgedNSError16EyeCandyGraphicsMc") __attribute__((aligned(16))) = {0};
@@ -1147,3 +1071,17 @@ unsigned char stub_z1099[64] __asm__("_$sSo7CGErrorV10Foundation26_ObjectiveCBri
 unsigned char stub_z1100[64] __asm__("_$sSo7CGErrorV16EyeCandyGraphicsE14_nsErrorDomainSSvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1101[64] __asm__("_$sSo7CGErrorVs5Error16EyeCandyGraphicsMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1102[64] __asm__("_$sSo7CGPointV16EyeCandyGraphicsE8absPointABvpMV") __attribute__((aligned(16))) = {0};
+DARLING_STUB_SWIFT_DESCRIPTOR("$s14ChronoServices11IconStoringMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s14ChronoServices14IconRetrievingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s14ChronoServices14StateCapturingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s14ChronoServices16CHSIntentFactoryMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s14ChronoServices16PlatformProviderMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s14ChronoServices17ImageIOPrimitivesMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s14ChronoServices18FileManagerFactoryMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s14ChronoServices19KeybagStateProviderMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s14ChronoServices20StateCaptureManagingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s14ChronoServices21FileManagerPrimitivesMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s14ChronoServices23ControlsClientInterfaceMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s14ChronoServices23StateHierarchyCapturingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s14ChronoServices24RawRepresentableIdentityMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s14ChronoServices25StateCaptureInvalidatableMp", 0x10043, "0")
