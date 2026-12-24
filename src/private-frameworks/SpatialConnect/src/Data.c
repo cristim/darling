@@ -21,13 +21,11 @@ unsigned char stub_z0008[64] __asm__("_$sSo19sc_foveation_data_tas23CustomString
 unsigned char stub_z0009[64] __asm__("_$sSo23OS_sc_foveation_serviceC14SpatialConnectE23StereoWarpConfigurationV12commandQueueSo010MTLCommandK0_pvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0010[64] __asm__("_$sSo23OS_sc_foveation_serviceC14SpatialConnectE23StereoWarpConfigurationV12sourceLayoutSo0B14_view_layout_tavpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0011[64] __asm__("_$sSo23OS_sc_foveation_serviceC14SpatialConnectE23StereoWarpConfigurationV30sourceRasterizationRateMapDataSo9MTLBuffer_pSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0012[64] __asm__("_$sSo23OS_sc_foveation_serviceC14SpatialConnectE23StereoWarpConfigurationVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0013[64] __asm__("_$sSo23OS_sc_foveation_serviceC14SpatialConnectE23StereoWarpConfigurationVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0014[64] __asm__("_$sSo23OS_sc_foveation_serviceC14SpatialConnectE25StereoUnwarpConfigurationV12commandQueueSo010MTLCommandK0_pvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0015[64] __asm__("_$sSo23OS_sc_foveation_serviceC14SpatialConnectE25StereoUnwarpConfigurationV12targetLayoutSo0B14_view_layout_tavpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0016[64] __asm__("_$sSo23OS_sc_foveation_serviceC14SpatialConnectE25StereoUnwarpConfigurationV26sourceRasterizationRateMapSo016MTLRasterizationlM0_pSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0017[64] __asm__("_$sSo23OS_sc_foveation_serviceC14SpatialConnectE25StereoUnwarpConfigurationV26targetRasterizationRateMapSo016MTLRasterizationlM0_pSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0018[64] __asm__("_$sSo23OS_sc_foveation_serviceC14SpatialConnectE25StereoUnwarpConfigurationVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0019[64] __asm__("_$sSo23OS_sc_foveation_serviceC14SpatialConnectE25StereoUnwarpConfigurationVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0020[64] __asm__("_$sSo27sc_foveation_data_version_taSE14SpatialConnectMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0021[64] __asm__("_$sSo27sc_foveation_data_version_taSe14SpatialConnectMc") __attribute__((aligned(16))) = {0};
