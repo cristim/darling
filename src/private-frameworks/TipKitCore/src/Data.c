@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 
 #include <stddef.h>
+#include <darling-stubs.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
 void *stub_p0000 __asm__("_$s10TipKitCore0C5EventC15deleteDonationsyyYaKFTu") = NULL;
@@ -49,7 +50,6 @@ unsigned char stub_z0017[64] __asm__("_$s10TipKitCore0A10UsageStateO7maxViewyA2C
 unsigned char stub_z0018[64] __asm__("_$s10TipKitCore0A10UsageStateO8eligibleyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0019[64] __asm__("_$s10TipKitCore0A10UsageStateO8rawValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0020[64] __asm__("_$s10TipKitCore0A10UsageStateO9hintShownyA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0021[64] __asm__("_$s10TipKitCore0A10UsageStateOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0022[64] __asm__("_$s10TipKitCore0A10UsageStateON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0023[64] __asm__("_$s10TipKitCore0A10UsageStateOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0024[64] __asm__("_$s10TipKitCore0A10UsageStateOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -59,7 +59,6 @@ unsigned char stub_z0027[64] __asm__("_$s10TipKitCore0A11DisplayTypeO015discover
 unsigned char stub_z0028[64] __asm__("_$s10TipKitCore0A11DisplayTypeO04fullA0yA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0029[64] __asm__("_$s10TipKitCore0A11DisplayTypeO04miniA0yA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0030[64] __asm__("_$s10TipKitCore0A11DisplayTypeO8rawValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0031[64] __asm__("_$s10TipKitCore0A11DisplayTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0032[64] __asm__("_$s10TipKitCore0A11DisplayTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0033[64] __asm__("_$s10TipKitCore0A11DisplayTypeOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0034[64] __asm__("_$s10TipKitCore0A11DisplayTypeOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -77,7 +76,6 @@ unsigned char stub_z0045[64] __asm__("_$s10TipKitCore0C10RuleRecordC9SwiftData15
 unsigned char stub_z0046[64] __asm__("_$s10TipKitCore0C10RuleRecordC9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0047[64] __asm__("_$s10TipKitCore0C10RuleRecordC9predicateAA0cD0C9PredicateCSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0048[64] __asm__("_$s10TipKitCore0C10RuleRecordCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0049[64] __asm__("_$s10TipKitCore0C10RuleRecordCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0050[64] __asm__("_$s10TipKitCore0C10RuleRecordCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0051[64] __asm__("_$s10TipKitCore0C10RuleRecordCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0052[64] __asm__("_$s10TipKitCore0C10RuleRecordCSHAAMc") __attribute__((aligned(16))) = {0};
@@ -97,19 +95,16 @@ unsigned char stub_z0065[64] __asm__("_$s10TipKitCore0C11EventRecordC9SwiftData1
 unsigned char stub_z0066[64] __asm__("_$s10TipKitCore0C11EventRecordC9donationsSayAA0c8DonationE0CGSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0067[64] __asm__("_$s10TipKitCore0C11EventRecordC9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0068[64] __asm__("_$s10TipKitCore0C11EventRecordCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0069[64] __asm__("_$s10TipKitCore0C11EventRecordCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0070[64] __asm__("_$s10TipKitCore0C11EventRecordCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0071[64] __asm__("_$s10TipKitCore0C11EventRecordCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0072[64] __asm__("_$s10TipKitCore0C11EventRecordCSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0073[64] __asm__("_$s10TipKitCore0C11EventRecordCSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0074[64] __asm__("_$s10TipKitCore0C11EventRecordCs12IdentifiableAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0075[64] __asm__("_$s10TipKitCore0C11EventRecordCs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0076[64] __asm__("_$s10TipKitCore0C11RuleSubjectMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0077[64] __asm__("_$s10TipKitCore0C11RuleSubjectP2idSSvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0078[64] __asm__("_$s10TipKitCore0C11RuleSubjectP8categoryAA0cD0C8CategoryOvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0079[64] __asm__("_$s10TipKitCore0C11RuleSubjectPs12IdentifiableTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0080[64] __asm__("_$s10TipKitCore0C11RuleSubjectTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0081[64] __asm__("_$s10TipKitCore0C12RuleProtocolMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0082[64] __asm__("_$s10TipKitCore0C12RuleProtocolP2idSSvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0083[64] __asm__("_$s10TipKitCore0C12RuleProtocolP7optionsAA0cD0C7OptionsVvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0084[64] __asm__("_$s10TipKitCore0C12RuleProtocolP7subjectAA0cD7Subject_pvgTq") __attribute__((aligned(16))) = {0};
@@ -118,7 +113,6 @@ unsigned char stub_z0086[64] __asm__("_$s10TipKitCore0C12RuleProtocolP9predicate
 unsigned char stub_z0087[64] __asm__("_$s10TipKitCore0C12RuleProtocolPSQTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0088[64] __asm__("_$s10TipKitCore0C12RuleProtocolPs12IdentifiableTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0089[64] __asm__("_$s10TipKitCore0C12RuleProtocolTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0090[64] __asm__("_$s10TipKitCore0C13EventProtocolMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0091[64] __asm__("_$s10TipKitCore0C13EventProtocolP7optionsAA0cD0C7OptionsVvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0092[64] __asm__("_$s10TipKitCore0C13EventProtocolPAA0C11RuleSubjectTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0093[64] __asm__("_$s10TipKitCore0C13EventProtocolPAAE8categoryAA0C4RuleC8CategoryOvpZMV") __attribute__((aligned(16))) = {0};
@@ -135,7 +129,6 @@ unsigned char stub_z0103[64] __asm__("_$s10TipKitCore0C14DonationRecordC5eventAA
 unsigned char stub_z0104[64] __asm__("_$s10TipKitCore0C14DonationRecordC9SwiftData15PersistentModelAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0105[64] __asm__("_$s10TipKitCore0C14DonationRecordC9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0106[64] __asm__("_$s10TipKitCore0C14DonationRecordCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0107[64] __asm__("_$s10TipKitCore0C14DonationRecordCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0108[64] __asm__("_$s10TipKitCore0C14DonationRecordCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0109[64] __asm__("_$s10TipKitCore0C14DonationRecordCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0110[64] __asm__("_$s10TipKitCore0C14DonationRecordCSHAAMc") __attribute__((aligned(16))) = {0};
@@ -156,14 +149,12 @@ unsigned char stub_z0124[64] __asm__("_$s10TipKitCore0C15ParameterRecordC9hashVa
 unsigned char stub_z0125[64] __asm__("_$s10TipKitCore0C15ParameterRecordC9valueData10Foundation0G0VSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0126[64] __asm__("_$s10TipKitCore0C15ParameterRecordC9valueTypeSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0127[64] __asm__("_$s10TipKitCore0C15ParameterRecordCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0128[64] __asm__("_$s10TipKitCore0C15ParameterRecordCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0129[64] __asm__("_$s10TipKitCore0C15ParameterRecordCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0130[64] __asm__("_$s10TipKitCore0C15ParameterRecordCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0131[64] __asm__("_$s10TipKitCore0C15ParameterRecordCSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0132[64] __asm__("_$s10TipKitCore0C15ParameterRecordCSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0133[64] __asm__("_$s10TipKitCore0C15ParameterRecordCs12IdentifiableAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0134[64] __asm__("_$s10TipKitCore0C15ParameterRecordCs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0135[64] __asm__("_$s10TipKitCore0C17ParameterProtocolMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0136[64] __asm__("_$s10TipKitCore0C17ParameterProtocolP11isTransientSbvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0137[64] __asm__("_$s10TipKitCore0C17ParameterProtocolP12wrapperValue0G0QzvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0138[64] __asm__("_$s10TipKitCore0C17ParameterProtocolP18updateWrapperValue4withy10Foundation4DataVSg_tFTq") __attribute__((aligned(16))) = {0};
@@ -177,12 +168,10 @@ unsigned char stub_z0145[64] __asm__("_$s10TipKitCore0C17ParameterProtocolPs23Cu
 unsigned char stub_z0146[64] __asm__("_$s10TipKitCore0C17ParameterProtocolTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0147[64] __asm__("_$s10TipKitCore0C4RuleC2idSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0148[64] __asm__("_$s10TipKitCore0C4RuleC6StatusO8rawValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0149[64] __asm__("_$s10TipKitCore0C4RuleC6StatusOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0150[64] __asm__("_$s10TipKitCore0C4RuleC6StatusON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0151[64] __asm__("_$s10TipKitCore0C4RuleC6StatusOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0152[64] __asm__("_$s10TipKitCore0C4RuleC6StatusOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0153[64] __asm__("_$s10TipKitCore0C4RuleC6StatusOSYAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0154[64] __asm__("_$s10TipKitCore0C4RuleC7OptionsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0155[64] __asm__("_$s10TipKitCore0C4RuleC7OptionsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0156[64] __asm__("_$s10TipKitCore0C4RuleC7OptionsVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0157[64] __asm__("_$s10TipKitCore0C4RuleC7OptionsVSeAAMc") __attribute__((aligned(16))) = {0};
@@ -194,7 +183,6 @@ unsigned char stub_z0162[64] __asm__("_$s10TipKitCore0C4RuleC8CategoryO7unknowny
 unsigned char stub_z0163[64] __asm__("_$s10TipKitCore0C4RuleC8CategoryO8compoundyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0164[64] __asm__("_$s10TipKitCore0C4RuleC8CategoryO8rawValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0165[64] __asm__("_$s10TipKitCore0C4RuleC8CategoryO9parameteryA2EmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0166[64] __asm__("_$s10TipKitCore0C4RuleC8CategoryOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0167[64] __asm__("_$s10TipKitCore0C4RuleC8CategoryON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0168[64] __asm__("_$s10TipKitCore0C4RuleC8CategoryOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0169[64] __asm__("_$s10TipKitCore0C4RuleC8CategoryOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -207,13 +195,11 @@ unsigned char stub_z0175[64] __asm__("_$s10TipKitCore0C4RuleC8SubrulesV5rulesSay
 unsigned char stub_z0176[64] __asm__("_$s10TipKitCore0C4RuleC8SubrulesV8categoryAC8CategoryOvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0177[64] __asm__("_$s10TipKitCore0C4RuleC8SubrulesVAA0cD7SubjectAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0178[64] __asm__("_$s10TipKitCore0C4RuleC8SubrulesVAA0cD7SubjectAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0179[64] __asm__("_$s10TipKitCore0C4RuleC8SubrulesVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0180[64] __asm__("_$s10TipKitCore0C4RuleC8SubrulesVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0181[64] __asm__("_$s10TipKitCore0C4RuleC8SubrulesVs12IdentifiableAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0182[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC12SubpredicateO11afterUpdateyAGs8DurationV_tcAGmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0183[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC12SubpredicateO2idSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0184[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC12SubpredicateO6maxAgeyAGs8DurationV_tcAGmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0185[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC12SubpredicateOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0186[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC12SubpredicateON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0187[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC12SubpredicateOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0188[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC12SubpredicateOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -224,7 +210,6 @@ unsigned char stub_z0192[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC2id13pre
 unsigned char stub_z0193[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC2idSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0194[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC4fromAEs7Decoder_p_tKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0195[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC5QueryV2idSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0196[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC5QueryVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0197[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC5QueryVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0198[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC5QueryVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0199[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC5QueryVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -236,13 +221,11 @@ unsigned char stub_z0204[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC8Argumen
 unsigned char stub_z0205[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC8ArgumentO17CommonKeyPathKindO17collectionIsEmptyyA2ImFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0206[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC8ArgumentO17CommonKeyPathKindO27bidirectionalCollectionLastyA2ImFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0207[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC8ArgumentO17CommonKeyPathKindO7unknownyAISScAImFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0208[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC8ArgumentO17CommonKeyPathKindOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0209[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC8ArgumentO17CommonKeyPathKindON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0210[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC8ArgumentO2idSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0211[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC8ArgumentO4nameSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0212[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC8ArgumentO4noneyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0213[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC8ArgumentO5countyAGSS_tcAGmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0214[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC8ArgumentOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0215[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC8ArgumentON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0216[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC8ArgumentOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0217[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC8ArgumentOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -263,7 +246,6 @@ unsigned char stub_z0231[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC8Operato
 unsigned char stub_z0232[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC8OperatorO8notEqualyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0233[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC8OperatorO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0234[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC8OperatorO9predicateyA2GmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0235[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC8OperatorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0236[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC8OperatorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0237[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC8OperatorOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0238[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC8OperatorOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -273,14 +255,12 @@ unsigned char stub_z0241[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC8Operato
 unsigned char stub_z0242[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC8argument9operation5value7queries13subpredicatesA2E8ArgumentO_AE8OperatorOypSgSayAE5QueryVGSgSayAE12SubpredicateOGSgtcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0243[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC8argumentAE8ArgumentOvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0244[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateC9operationAE8OperatorOvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0245[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0246[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0247[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0248[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateCSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0249[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateCSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0250[64] __asm__("_$s10TipKitCore0C4RuleC9PredicateCs12IdentifiableAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0251[64] __asm__("_$s10TipKitCore0C4RuleCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0252[64] __asm__("_$s10TipKitCore0C4RuleCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0253[64] __asm__("_$s10TipKitCore0C4RuleCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0254[64] __asm__("_$s10TipKitCore0C4RuleCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0255[64] __asm__("_$s10TipKitCore0C4RuleCs12IdentifiableAAMc") __attribute__((aligned(16))) = {0};
@@ -291,20 +271,17 @@ unsigned char stub_z0259[64] __asm__("_$s10TipKitCore0C5EventC6eventsSDySSACGvpZ
 unsigned char stub_z0260[64] __asm__("_$s10TipKitCore0C5EventC7OptionsV14maxDonationAgeSdSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0261[64] __asm__("_$s10TipKitCore0C5EventC7OptionsV16maxDonationCountSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0262[64] __asm__("_$s10TipKitCore0C5EventC7OptionsV9isDefaultSbvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0263[64] __asm__("_$s10TipKitCore0C5EventC7OptionsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0264[64] __asm__("_$s10TipKitCore0C5EventC7OptionsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0265[64] __asm__("_$s10TipKitCore0C5EventC7OptionsVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0266[64] __asm__("_$s10TipKitCore0C5EventC7OptionsVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0267[64] __asm__("_$s10TipKitCore0C5EventC7OptionsVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0268[64] __asm__("_$s10TipKitCore0C5EventCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0269[64] __asm__("_$s10TipKitCore0C5EventCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0270[64] __asm__("_$s10TipKitCore0C5EventCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0271[64] __asm__("_$s10TipKitCore0C5EventCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0272[64] __asm__("_$s10TipKitCore0C5EventC_9datastoreAcA0cD8Protocol_p_AA17MiniTipsDatastoreCtcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0273[64] __asm__("_$s10TipKitCore0C5EventCs12IdentifiableAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0274[64] __asm__("_$s10TipKitCore0C8DonationV12donationInfoSDySSs8Sendable_pGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0275[64] __asm__("_$s10TipKitCore0C8DonationV4date10Foundation4DateVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0276[64] __asm__("_$s10TipKitCore0C8DonationVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0277[64] __asm__("_$s10TipKitCore0C8DonationVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0278[64] __asm__("_$s10TipKitCore0C9ParameterC10parametersSDySSACGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0279[64] __asm__("_$s10TipKitCore0C9ParameterC16modelIdentifiersSDySS9SwiftData20PersistentIdentifierVGvpZMV") __attribute__((aligned(16))) = {0};
@@ -312,7 +289,6 @@ unsigned char stub_z0280[64] __asm__("_$s10TipKitCore0C9ParameterC2idSSvpMV") __
 unsigned char stub_z0281[64] __asm__("_$s10TipKitCore0C9ParameterC9hasLoadedSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0282[64] __asm__("_$s10TipKitCore0C9ParameterC9parameterAA0cD8Protocol_pvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0283[64] __asm__("_$s10TipKitCore0C9ParameterCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0284[64] __asm__("_$s10TipKitCore0C9ParameterCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0285[64] __asm__("_$s10TipKitCore0C9ParameterCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0286[64] __asm__("_$s10TipKitCore0C9ParameterCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0287[64] __asm__("_$s10TipKitCore0C9ParameterC_9datastoreAcA0cD8Protocol_p_AA17MiniTipsDatastoreCtcfCTq") __attribute__((aligned(16))) = {0};
@@ -323,7 +299,6 @@ unsigned char stub_z0291[64] __asm__("_$s10TipKitCore0cA0C11descriptionSSvpMV") 
 unsigned char stub_z0292[64] __asm__("_$s10TipKitCore0cA0C11isPresentedSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0293[64] __asm__("_$s10TipKitCore0cA0C12RecordStatusO10isEligibleSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0294[64] __asm__("_$s10TipKitCore0cA0C12RecordStatusO8rawValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0295[64] __asm__("_$s10TipKitCore0cA0C12RecordStatusOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0296[64] __asm__("_$s10TipKitCore0cA0C12RecordStatusON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0297[64] __asm__("_$s10TipKitCore0cA0C12RecordStatusOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0298[64] __asm__("_$s10TipKitCore0cA0C12RecordStatusOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -337,7 +312,6 @@ unsigned char stub_z0305[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextV11
 unsigned char stub_z0306[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextV11ContentTypeO6symbolyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0307[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextV11ContentTypeO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0308[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextV11ContentTypeO9paragraphyA2GmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0309[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextV11ContentTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0310[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextV11ContentTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0311[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextV11ContentTypeOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0312[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextV11ContentTypeOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -347,7 +321,6 @@ unsigned char stub_z0315[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextV11
 unsigned char stub_z0316[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextV4MarkV0F4TypeO11accentColoryA2ImFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0317[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextV4MarkV0F4TypeO4linkyA2ImFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0318[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextV4MarkV0F4TypeO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0319[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextV4MarkV0F4TypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0320[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextV4MarkV0F4TypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0321[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextV4MarkV0F4TypeOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0322[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextV4MarkV0F4TypeOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -356,7 +329,6 @@ unsigned char stub_z0324[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextV4M
 unsigned char stub_z0325[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextV4MarkV0F4TypeOSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0326[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextV4MarkV4typeAG0F4TypeOSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0327[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextV4MarkV5attrsAC0D7ContentC10AttributesVSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0328[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextV4MarkVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0329[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextV4MarkVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0330[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextV4MarkVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0331[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextV4MarkVSeAAMc") __attribute__((aligned(16))) = {0};
@@ -364,12 +336,10 @@ unsigned char stub_z0332[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextV4t
 unsigned char stub_z0333[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextV4typeAE11ContentTypeOvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0334[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextV5attrsAC0D7ContentC10AttributesVSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0335[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextV5marksSayAE4MarkVGSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0336[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0337[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0338[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0339[64] __asm__("_$s10TipKitCore0cA0C17ConstellationTextVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0340[64] __asm__("_$s10TipKitCore0cA0C17PresentationStyleO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0341[64] __asm__("_$s10TipKitCore0cA0C17PresentationStyleOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0342[64] __asm__("_$s10TipKitCore0cA0C17PresentationStyleON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0343[64] __asm__("_$s10TipKitCore0cA0C17PresentationStyleOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0344[64] __asm__("_$s10TipKitCore0cA0C17PresentationStyleOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -377,7 +347,6 @@ unsigned char stub_z0345[64] __asm__("_$s10TipKitCore0cA0C17presentationStyleAC0
 unsigned char stub_z0346[64] __asm__("_$s10TipKitCore0cA0C18ConstellationAssetV0E4TypeO5imageyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0347[64] __asm__("_$s10TipKitCore0cA0C18ConstellationAssetV0E4TypeO6symbolyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0348[64] __asm__("_$s10TipKitCore0cA0C18ConstellationAssetV0E4TypeO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0349[64] __asm__("_$s10TipKitCore0cA0C18ConstellationAssetV0E4TypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0350[64] __asm__("_$s10TipKitCore0cA0C18ConstellationAssetV0E4TypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0351[64] __asm__("_$s10TipKitCore0cA0C18ConstellationAssetV0E4TypeOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0352[64] __asm__("_$s10TipKitCore0cA0C18ConstellationAssetV0E4TypeOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -386,12 +355,10 @@ unsigned char stub_z0354[64] __asm__("_$s10TipKitCore0cA0C18ConstellationAssetV0
 unsigned char stub_z0355[64] __asm__("_$s10TipKitCore0cA0C18ConstellationAssetV0E4TypeOSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0356[64] __asm__("_$s10TipKitCore0cA0C18ConstellationAssetV4nameSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0357[64] __asm__("_$s10TipKitCore0cA0C18ConstellationAssetV4typeAE0E4TypeOvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0358[64] __asm__("_$s10TipKitCore0cA0C18ConstellationAssetVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0359[64] __asm__("_$s10TipKitCore0cA0C18ConstellationAssetVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0360[64] __asm__("_$s10TipKitCore0cA0C18ConstellationAssetVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0361[64] __asm__("_$s10TipKitCore0cA0C18ConstellationAssetVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0362[64] __asm__("_$s10TipKitCore0cA0C18InvalidationReasonO8rawValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0363[64] __asm__("_$s10TipKitCore0cA0C18InvalidationReasonOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0364[64] __asm__("_$s10TipKitCore0cA0C18InvalidationReasonON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0365[64] __asm__("_$s10TipKitCore0cA0C18InvalidationReasonOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0366[64] __asm__("_$s10TipKitCore0cA0C18InvalidationReasonOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -403,7 +370,6 @@ unsigned char stub_z0371[64] __asm__("_$s10TipKitCore0cA0C19ConstellationActionV
 unsigned char stub_z0372[64] __asm__("_$s10TipKitCore0cA0C19ConstellationActionV4textSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0373[64] __asm__("_$s10TipKitCore0cA0C19ConstellationActionV4typeSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0374[64] __asm__("_$s10TipKitCore0cA0C19ConstellationActionV5attrsAC0D7ContentC10AttributesVSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0375[64] __asm__("_$s10TipKitCore0cA0C19ConstellationActionVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0376[64] __asm__("_$s10TipKitCore0cA0C19ConstellationActionVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0377[64] __asm__("_$s10TipKitCore0cA0C19ConstellationActionVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0378[64] __asm__("_$s10TipKitCore0cA0C19ConstellationActionVSeAAMc") __attribute__((aligned(16))) = {0};
@@ -415,7 +381,6 @@ unsigned char stub_z0383[64] __asm__("_$s10TipKitCore0cA0C20ConstellationContent
 unsigned char stub_z0384[64] __asm__("_$s10TipKitCore0cA0C20ConstellationContentC10AttributesV5colorSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0385[64] __asm__("_$s10TipKitCore0cA0C20ConstellationContentC10AttributesV5glyphSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0386[64] __asm__("_$s10TipKitCore0cA0C20ConstellationContentC10AttributesV8stringIdSSSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0387[64] __asm__("_$s10TipKitCore0cA0C20ConstellationContentC10AttributesVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0388[64] __asm__("_$s10TipKitCore0cA0C20ConstellationContentC10AttributesVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0389[64] __asm__("_$s10TipKitCore0cA0C20ConstellationContentC10AttributesVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0390[64] __asm__("_$s10TipKitCore0cA0C20ConstellationContentC10AttributesVSeAAMc") __attribute__((aligned(16))) = {0};
@@ -436,7 +401,6 @@ unsigned char stub_z0404[64] __asm__("_$s10TipKitCore0cA0C20ConstellationContent
 unsigned char stub_z0405[64] __asm__("_$s10TipKitCore0cA0C20ConstellationContentC5ColorO09secondaryF0yA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0406[64] __asm__("_$s10TipKitCore0cA0C20ConstellationContentC5ColorO09systemRedF0yA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0407[64] __asm__("_$s10TipKitCore0cA0C20ConstellationContentC5ColorO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0408[64] __asm__("_$s10TipKitCore0cA0C20ConstellationContentC5ColorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0409[64] __asm__("_$s10TipKitCore0cA0C20ConstellationContentC5ColorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0410[64] __asm__("_$s10TipKitCore0cA0C20ConstellationContentC5ColorOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0411[64] __asm__("_$s10TipKitCore0cA0C20ConstellationContentC5ColorOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -445,7 +409,6 @@ unsigned char stub_z0413[64] __asm__("_$s10TipKitCore0cA0C20ConstellationContent
 unsigned char stub_z0414[64] __asm__("_$s10TipKitCore0cA0C20ConstellationContentC5titleSayAC0D4TextVGSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0415[64] __asm__("_$s10TipKitCore0cA0C20ConstellationContentC7actionsSayAC0D6ActionVGSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0416[64] __asm__("_$s10TipKitCore0cA0C20ConstellationContentC7messageSayAC0D4TextVGSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0417[64] __asm__("_$s10TipKitCore0cA0C20ConstellationContentCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0418[64] __asm__("_$s10TipKitCore0cA0C20ConstellationContentCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0419[64] __asm__("_$s10TipKitCore0cA0C20ConstellationContentCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0420[64] __asm__("_$s10TipKitCore0cA0C20ConstellationContentCSEAAMc") __attribute__((aligned(16))) = {0};
@@ -460,7 +423,6 @@ unsigned char stub_z0428[64] __asm__("_$s10TipKitCore0cA0C6StatusV11isAvailableS
 unsigned char stub_z0429[64] __asm__("_$s10TipKitCore0cA0C6StatusV13isInvalidatedSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0430[64] __asm__("_$s10TipKitCore0cA0C6StatusV18invalidationReasonAC012InvalidationF0OSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0431[64] __asm__("_$s10TipKitCore0cA0C6StatusV9isUnknownSbvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0432[64] __asm__("_$s10TipKitCore0cA0C6StatusVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0433[64] __asm__("_$s10TipKitCore0cA0C6StatusVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0434[64] __asm__("_$s10TipKitCore0cA0C6StatusVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0435[64] __asm__("_$s10TipKitCore0cA0C6StatusVs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
@@ -477,14 +439,12 @@ unsigned char stub_z0445[64] __asm__("_$s10TipKitCore0cA0C7OptionsV18maxDisplayD
 unsigned char stub_z0446[64] __asm__("_$s10TipKitCore0cA0C7OptionsV19hasRandomIdentifierSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0447[64] __asm__("_$s10TipKitCore0cA0C7OptionsV23ignoresDisplayFrequencySbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0448[64] __asm__("_$s10TipKitCore0cA0C7OptionsV8bundleIDSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0449[64] __asm__("_$s10TipKitCore0cA0C7OptionsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0450[64] __asm__("_$s10TipKitCore0cA0C7OptionsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0451[64] __asm__("_$s10TipKitCore0cA0C7OptionsVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0452[64] __asm__("_$s10TipKitCore0cA0C7OptionsVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0453[64] __asm__("_$s10TipKitCore0cA0C7optionsAC7OptionsVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0454[64] __asm__("_$s10TipKitCore0cA0C8isHiddenSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0455[64] __asm__("_$s10TipKitCore0cA0CMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0456[64] __asm__("_$s10TipKitCore0cA0CMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0457[64] __asm__("_$s10TipKitCore0cA0CMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0458[64] __asm__("_$s10TipKitCore0cA0CN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0459[64] __asm__("_$s10TipKitCore0cA0Cs12IdentifiableAAMc") __attribute__((aligned(16))) = {0};
@@ -506,14 +466,12 @@ unsigned char stub_z0474[64] __asm__("_$s10TipKitCore0cA6RecordC7contentAA0cA0C2
 unsigned char stub_z0475[64] __asm__("_$s10TipKitCore0cA6RecordC9SwiftData15PersistentModelAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0476[64] __asm__("_$s10TipKitCore0cA6RecordC9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0477[64] __asm__("_$s10TipKitCore0cA6RecordCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0478[64] __asm__("_$s10TipKitCore0cA6RecordCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0479[64] __asm__("_$s10TipKitCore0cA6RecordCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0480[64] __asm__("_$s10TipKitCore0cA6RecordCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0481[64] __asm__("_$s10TipKitCore0cA6RecordCSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0482[64] __asm__("_$s10TipKitCore0cA6RecordCSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0483[64] __asm__("_$s10TipKitCore0cA6RecordCs12IdentifiableAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0484[64] __asm__("_$s10TipKitCore0cA6RecordCs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0485[64] __asm__("_$s10TipKitCore0cA8ProtocolMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0486[64] __asm__("_$s10TipKitCore0cA8ProtocolP2idSSvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0487[64] __asm__("_$s10TipKitCore0cA8ProtocolP4typeypXpvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0488[64] __asm__("_$s10TipKitCore0cA8ProtocolP5rulesSayAA0c4RuleD0_pGvgTq") __attribute__((aligned(16))) = {0};
@@ -527,7 +485,6 @@ unsigned char stub_z0495[64] __asm__("_$s10TipKitCore0cA8ProtocolPs23CustomStrin
 unsigned char stub_z0496[64] __asm__("_$s10TipKitCore0cA8ProtocolTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0497[64] __asm__("_$s10TipKitCore13AppleInternalV12wrappedValuexvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0498[64] __asm__("_$s10TipKitCore13AppleInternalV5valuexvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0499[64] __asm__("_$s10TipKitCore13AppleInternalVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0500[64] __asm__("_$s10TipKitCore13ConfigurationV04usesC9AnalyticsSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0501[64] __asm__("_$s10TipKitCore13ConfigurationV11hideAllTipsSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0502[64] __asm__("_$s10TipKitCore13ConfigurationV11hideTipsSetShySSGvpMV") __attribute__((aligned(16))) = {0};
@@ -542,44 +499,32 @@ unsigned char stub_z0510[64] __asm__("_$s10TipKitCore13ConfigurationV24bundleIde
 unsigned char stub_z0511[64] __asm__("_$s10TipKitCore13ConfigurationV24displayFrequencyDurations0G0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0512[64] __asm__("_$s10TipKitCore13ConfigurationV25usesAppleDisplayFrequencySbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0513[64] __asm__("_$s10TipKitCore13ConfigurationV31usesCachesDirectoryForDatastoreSbvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0514[64] __asm__("_$s10TipKitCore13ConfigurationVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0515[64] __asm__("_$s10TipKitCore13ConfigurationVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0516[64] __asm__("_$s10TipKitCore13DeviceProfileC0E7ContentVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0517[64] __asm__("_$s10TipKitCore13DeviceProfileC0E7ContentVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0518[64] __asm__("_$s10TipKitCore13DeviceProfileC0E7ContentVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0519[64] __asm__("_$s10TipKitCore13DeviceProfileC0E7ContentVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0520[64] __asm__("_$s10TipKitCore13DeviceProfileC0E7ContentVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0521[64] __asm__("_$s10TipKitCore13DeviceProfileC13dynamicMemberxs7KeyPathCyAC0E7ContentVxG_tcluipMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0522[64] __asm__("_$s10TipKitCore13DeviceProfileCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0523[64] __asm__("_$s10TipKitCore13DeviceProfileCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0524[64] __asm__("_$s10TipKitCore13DeviceProfileCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0525[64] __asm__("_$s10TipKitCore13DeviceProfileCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0526[64] __asm__("_$s10TipKitCore13MemoryAddressV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0527[64] __asm__("_$s10TipKitCore13MemoryAddressV11pointerSizeSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0528[64] __asm__("_$s10TipKitCore13MemoryAddressV8intValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0529[64] __asm__("_$s10TipKitCore13MemoryAddressVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0530[64] __asm__("_$s10TipKitCore13MemoryAddressVyxGs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0531[64] __asm__("_$s10TipKitCore13WeakReferenceV5valuexSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0532[64] __asm__("_$s10TipKitCore13WeakReferenceVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0533[64] __asm__("_$s10TipKitCore14DatastoreActorC15unownedExecutorScevpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0534[64] __asm__("_$s10TipKitCore14DatastoreActorC6sharedACvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0535[64] __asm__("_$s10TipKitCore14DatastoreActorCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0536[64] __asm__("_$s10TipKitCore14DatastoreActorCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0537[64] __asm__("_$s10TipKitCore14DatastoreActorCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0538[64] __asm__("_$s10TipKitCore14DatastoreActorCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0539[64] __asm__("_$s10TipKitCore14DatastoreActorCScAAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0540[64] __asm__("_$s10TipKitCore14DatastoreActorCs06GlobalE0AAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0541[64] __asm__("_$s10TipKitCore14PredicateCoderOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0542[64] __asm__("_$s10TipKitCore14PredicateCoderON") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0543[64] __asm__("_$s10TipKitCore15DictionaryCoderOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0544[64] __asm__("_$s10TipKitCore15DictionaryCoderON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0545[64] __asm__("_$s10TipKitCore15SendableKeyPathV15underlyingValues0eF0Cyxq_GvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0546[64] __asm__("_$s10TipKitCore15SendableKeyPathVMn") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0547[64] __asm__("_$s10TipKitCore17DictionaryDecoderOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0548[64] __asm__("_$s10TipKitCore17DictionaryDecoderON") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0549[64] __asm__("_$s10TipKitCore17DictionaryEncoderOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0550[64] __asm__("_$s10TipKitCore17DictionaryEncoderON") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0551[64] __asm__("_$s10TipKitCore17KeyPathAccessibleMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0552[64] __asm__("_$s10TipKitCore17MiniTipsDatastoreC0F5QueueC11saveChangesyyYaKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0553[64] __asm__("_$s10TipKitCore17MiniTipsDatastoreC0F5QueueC15unownedExecutorScevpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0554[64] __asm__("_$s10TipKitCore17MiniTipsDatastoreC0F5QueueC7addTaskyxx9SwiftData12ModelContextCYaYbKcYaKs8SendableRzlFTq") __attribute__((aligned(16))) = {0};
@@ -588,7 +533,6 @@ unsigned char stub_z0556[64] __asm__("_$s10TipKitCore17MiniTipsDatastoreC0F5Queu
 unsigned char stub_z0557[64] __asm__("_$s10TipKitCore17MiniTipsDatastoreC0F5QueueC7addTaskyyy9SwiftData12ModelContextCYaYbcFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0558[64] __asm__("_$s10TipKitCore17MiniTipsDatastoreC0F5QueueC7barrieryyYaFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0559[64] __asm__("_$s10TipKitCore17MiniTipsDatastoreC0F5QueueCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0560[64] __asm__("_$s10TipKitCore17MiniTipsDatastoreC0F5QueueCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0561[64] __asm__("_$s10TipKitCore17MiniTipsDatastoreC0F5QueueCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0562[64] __asm__("_$s10TipKitCore17MiniTipsDatastoreC0F5QueueCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0563[64] __asm__("_$s10TipKitCore17MiniTipsDatastoreC0F5QueueCScAAAMc") __attribute__((aligned(16))) = {0};
@@ -601,22 +545,18 @@ unsigned char stub_z0569[64] __asm__("_$s10TipKitCore17MiniTipsDatastoreC5queueA
 unsigned char stub_z0570[64] __asm__("_$s10TipKitCore17MiniTipsDatastoreC6authorSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0571[64] __asm__("_$s10TipKitCore17MiniTipsDatastoreC8bundleIDSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0572[64] __asm__("_$s10TipKitCore17MiniTipsDatastoreCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0573[64] __asm__("_$s10TipKitCore17MiniTipsDatastoreCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0574[64] __asm__("_$s10TipKitCore17MiniTipsDatastoreCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0575[64] __asm__("_$s10TipKitCore17MiniTipsDatastoreCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0576[64] __asm__("_$s10TipKitCore17MiniTipsDatastoreCs12IdentifiableAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0577[64] __asm__("_$s10TipKitCore17MiniTipsDatastoreCs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0578[64] __asm__("_$s10TipKitCore20TipsdUbiquitousStoreCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0579[64] __asm__("_$s10TipKitCore20TipsdUbiquitousStoreCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0580[64] __asm__("_$s10TipKitCore20TipsdUbiquitousStoreCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0581[64] __asm__("_$s10TipKitCore20TipsdUbiquitousStoreCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0582[64] __asm__("_$s10TipKitCore21ConstellationIngestorC15unownedExecutorScevpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0583[64] __asm__("_$s10TipKitCore21ConstellationIngestorCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0584[64] __asm__("_$s10TipKitCore21ConstellationIngestorCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0585[64] __asm__("_$s10TipKitCore21ConstellationIngestorCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0586[64] __asm__("_$s10TipKitCore21ConstellationIngestorCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0587[64] __asm__("_$s10TipKitCore21ConstellationIngestorCScAAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0588[64] __asm__("_$s10TipKitCore6loggerVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0589[64] __asm__("_$s10TipKitCore6loggerVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0590[64] __asm__("_$s10TipKitCore8PlatformV10isInternalSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0591[64] __asm__("_$s10TipKitCore8PlatformV11isDebuggingSbvpMV") __attribute__((aligned(16))) = {0};
@@ -632,7 +572,6 @@ unsigned char stub_z0600[64] __asm__("_$s10TipKitCore8PlatformV6DeviceO6visionyA
 unsigned char stub_z0601[64] __asm__("_$s10TipKitCore8PlatformV6DeviceO7homepodyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0602[64] __asm__("_$s10TipKitCore8PlatformV6DeviceO7unknownyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0603[64] __asm__("_$s10TipKitCore8PlatformV6DeviceO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0604[64] __asm__("_$s10TipKitCore8PlatformV6DeviceOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0605[64] __asm__("_$s10TipKitCore8PlatformV6DeviceON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0606[64] __asm__("_$s10TipKitCore8PlatformV6DeviceOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0607[64] __asm__("_$s10TipKitCore8PlatformV6DeviceOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -643,17 +582,14 @@ unsigned char stub_z0611[64] __asm__("_$s10TipKitCore8PlatformV6SystemO5macOSyA2
 unsigned char stub_z0612[64] __asm__("_$s10TipKitCore8PlatformV6SystemO7watchOSyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0613[64] __asm__("_$s10TipKitCore8PlatformV6SystemO8visionOSyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0614[64] __asm__("_$s10TipKitCore8PlatformV6SystemO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0615[64] __asm__("_$s10TipKitCore8PlatformV6SystemOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0616[64] __asm__("_$s10TipKitCore8PlatformV6SystemON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0617[64] __asm__("_$s10TipKitCore8PlatformV6SystemOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0618[64] __asm__("_$s10TipKitCore8PlatformV6SystemOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0619[64] __asm__("_$s10TipKitCore8PlatformV6deviceAC6DeviceOvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0620[64] __asm__("_$s10TipKitCore8PlatformVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0621[64] __asm__("_$s10TipKitCore8PlatformVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0622[64] __asm__("_$s10TipKitCore9TipsErrorV10Foundation09LocalizedE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0623[64] __asm__("_$s10TipKitCore9TipsErrorV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0624[64] __asm__("_$s10TipKitCore9TipsErrorV16errorDescriptionSSSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0625[64] __asm__("_$s10TipKitCore9TipsErrorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0626[64] __asm__("_$s10TipKitCore9TipsErrorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0627[64] __asm__("_$s10TipKitCore9TipsErrorVs0E0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0628[64] __asm__("_$s10TipKitCore9TipsErrorVs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
@@ -668,7 +604,6 @@ unsigned char stub_z0636[64] __asm__("_$sSD10TipKitCoreE3keyypSgs10AnyKeyPathCSg
 unsigned char stub_z0637[64] __asm__("_$sSD10TipKitCoreE3keyypSgxSg_tcipMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0638[64] __asm__("_$sSS10TipKitCoreE16bundleIdentifierSSvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0639[64] __asm__("_$sSS10TipKitCoreE5emptySSvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0640[64] __asm__("_$sSa10TipKitCoreE12ArrayBuilderVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0641[64] __asm__("_$sSb10TipKitCoreE11isDebuggingSbvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0642[64] __asm__("_$sSb10TipKitCoreE11isSimulatorSbvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0643[64] __asm__("_$sSb10TipKitCoreE16isInternalDeviceSbvpZMV") __attribute__((aligned(16))) = {0};
@@ -696,3 +631,9 @@ unsigned char stub_z0664[64] __asm__("_$ss8DurationV10TipKitCoreE12timeIntervalS
 unsigned char stub_z0665[64] __asm__("_$ss8DurationV10TipKitCoreE22systemDisplayFrequencyABvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0666[64] __asm__("_$ss8DurationV10TipKitCoreE7secondsSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0667[64] __asm__("_$ss9OptionSetP10TipKitCore7ElementQzRszs17FixedWidthInteger8RawValueRpzrlE10componentsSayxGvpMV") __attribute__((aligned(16))) = {0};
+DARLING_STUB_SWIFT_DESCRIPTOR("$s10TipKitCore0C11RuleSubjectMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s10TipKitCore0C12RuleProtocolMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s10TipKitCore0C13EventProtocolMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s10TipKitCore0C17ParameterProtocolMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s10TipKitCore0cA8ProtocolMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s10TipKitCore17KeyPathAccessibleMp", 0x10043, "0")
