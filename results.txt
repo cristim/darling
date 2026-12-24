@@ -1,0 +1,466 @@
+15.8.3
+x86_64
+build 0
+== tcp, level
+ shutdown read with 5 bytes waiting
+  events idle                           WRITE data=-7 fflags=0;
+  events 5 bytes                        WRITE data=-7 fflags=0;
+  shutdown(SHUT_RD)                            0
+  events after                          WRITE data=-7 fflags=0; READ+EOF data=0 fflags=0;
+  FIONREAD 0
+  poll 0x11
+  read                                         0
+  read                                         0
+  recv MSG_PEEK                                0
+  peer write                                   -1 (Broken pipe)
+  events peer wrote                     WRITE+EOF data=146988 fflags=0; READ+EOF data=0 fflags=0;
+  FIONREAD 0
+  read                                         0
+  peer write 2                                 -1 (Broken pipe)
+  write                                        -1 (Broken pipe)
+  peer read                                    -1 (Connection reset by peer)
+  shutdown(SHUT_RD) again                      -1 (Socket is not connected)
+ shutdown read, nothing waiting
+  events idle                           WRITE data=-7 fflags=0;
+  shutdown(SHUT_RD)                            0
+  events after                          WRITE data=-7 fflags=0; READ+EOF data=0 fflags=0;
+  events again                          WRITE data=-7 fflags=0; READ+EOF data=0 fflags=0;
+  poll 0x11
+  read                                         0
+ shutdown write
+  events idle                           WRITE data=-7 fflags=0;
+  shutdown(SHUT_WR)                            0
+  events after                          WRITE+EOF data=146988 fflags=0;
+  events again                          WRITE+EOF data=146988 fflags=0;
+  poll 0x10
+  write                                        -1 (Broken pipe)
+  peer read                                    -1 (Resource temporarily unavailable)
+  peer write                                   3
+  events peer wrote                     WRITE+EOF data=146988 fflags=0; READ data=3 fflags=0;
+  read                                         3
+ shutdown both, 5 bytes waiting
+  events idle                           WRITE data=-7 fflags=0;
+  events 5 bytes                        WRITE data=-7 fflags=0; READ data=5 fflags=0;
+  shutdown(SHUT_RDWR)                          0
+  events after                          WRITE+EOF data=146988 fflags=0; READ+EOF data=0 fflags=0;
+  events again                          WRITE+EOF data=146988 fflags=0; READ+EOF data=0 fflags=0;
+  poll 0x11
+  read                                         0
+ peer shuts down its write side
+  events idle                           WRITE data=-7 fflags=0;
+  events after                          WRITE data=-7 fflags=0; READ+EOF data=0 fflags=0;
+  events again                          WRITE data=-7 fflags=0; READ+EOF data=0 fflags=0;
+  poll 0x11
+  write                                        1
+ peer closes
+  events idle                           WRITE data=-7 fflags=0;
+  events after                          WRITE data=-7 fflags=0; READ+EOF data=0 fflags=0;
+  events again                          WRITE data=-7 fflags=0; READ+EOF data=0 fflags=0;
+  poll 0x11
+  write                                        1
+  events after a write                  WRITE+EOF data=146987 fflags=54; READ+EOF data=0 fflags=54;
+  write                                        -1 (Broken pipe)
+ peer closes with unread data (reset on tcp)
+  events idle                           WRITE data=-7 fflags=0;
+  events wrote                          WRITE data=-7 fflags=0;
+  events after                          WRITE+EOF data=146988 fflags=54; READ+EOF data=0 fflags=54;
+  events again                          WRITE+EOF data=146988 fflags=54; READ+EOF data=0 fflags=54;
+  poll 0x11
+  read                                         -1 (Connection reset by peer)
+ peer writes, then reads
+  events idle                           WRITE data=-7 fflags=0;
+  events 5 bytes                        WRITE data=-7 fflags=0; READ data=5 fflags=0;
+  events 5 more                         WRITE data=-7 fflags=0; READ data=10 fflags=0;
+  read                                         10
+  events read                           WRITE data=-7 fflags=0;
+  write                                        1
+  events wrote                          WRITE data=-7 fflags=0;
+  peer read                                    -1 (Resource temporarily unavailable)
+  events peer read                      WRITE data=-7 fflags=0;
+== tcp, EV_CLEAR
+ shutdown read with 5 bytes waiting
+  events idle                           WRITE data=-7 fflags=0;
+  events 5 bytes                        READ data=5 fflags=0;
+  shutdown(SHUT_RD)                            0
+  events after                          READ+EOF data=0 fflags=0;
+  FIONREAD 0
+  poll 0x11
+  read                                         0
+  read                                         0
+  recv MSG_PEEK                                0
+  peer write                                   5
+  events peer wrote                     WRITE+EOF data=146988 fflags=0; READ+EOF data=0 fflags=0;
+  FIONREAD 0
+  read                                         0
+  peer write 2                                 -1 (Broken pipe)
+  write                                        -1 (Broken pipe)
+  peer read                                    -1 (Connection reset by peer)
+  shutdown(SHUT_RD) again                      -1 (Socket is not connected)
+ shutdown read, nothing waiting
+  events idle                           WRITE data=-7 fflags=0;
+  shutdown(SHUT_RD)                            0
+  events after                          READ+EOF data=0 fflags=0;
+  events again                          none
+  poll 0x11
+  read                                         0
+ shutdown write
+  events idle                           WRITE data=-7 fflags=0;
+  shutdown(SHUT_WR)                            0
+  events after                          WRITE+EOF data=146988 fflags=0;
+  events again                          WRITE+EOF data=146988 fflags=0;
+  poll 0x10
+  write                                        -1 (Broken pipe)
+  peer read                                    0
+  peer write                                   3
+  events peer wrote                     READ data=3 fflags=0;
+  read                                         3
+ shutdown both, 5 bytes waiting
+  events idle                           WRITE data=-7 fflags=0;
+  events 5 bytes                        READ data=5 fflags=0;
+  shutdown(SHUT_RDWR)                          0
+  events after                          READ+EOF data=0 fflags=0; WRITE+EOF data=146988 fflags=0;
+  events again                          WRITE+EOF data=146988 fflags=0; READ+EOF data=0 fflags=0;
+  poll 0x11
+  read                                         0
+ peer shuts down its write side
+  events idle                           WRITE data=-7 fflags=0;
+  events after                          READ+EOF data=0 fflags=0;
+  events again                          none
+  poll 0x11
+  write                                        1
+ peer closes
+  events idle                           WRITE data=-7 fflags=0;
+  events after                          READ+EOF data=0 fflags=0;
+  events again                          none
+  poll 0x11
+  write                                        1
+  events after a write                  WRITE+EOF data=146987 fflags=54; READ+EOF data=0 fflags=54;
+  write                                        -1 (Broken pipe)
+ peer closes with unread data (reset on tcp)
+  events idle                           WRITE data=-7 fflags=0;
+  events wrote                          WRITE data=-7 fflags=0;
+  events after                          WRITE+EOF data=146988 fflags=54; READ+EOF data=0 fflags=54;
+  events again                          none
+  poll 0x11
+  read                                         -1 (Connection reset by peer)
+ peer writes, then reads
+  events idle                           WRITE data=-7 fflags=0;
+  events 5 bytes                        READ data=5 fflags=0;
+  events 5 more                         READ data=10 fflags=0;
+  read                                         10
+  events read                           none
+  write                                        1
+  events wrote                          WRITE data=-7 fflags=0;
+  peer read                                    1
+  events peer read                      none
+== unix stream, level
+ shutdown read with 5 bytes waiting
+  events idle                           WRITE data=-7 fflags=0;
+  events 5 bytes                        WRITE data=-7 fflags=0; READ data=5 fflags=0;
+  shutdown(SHUT_RD)                            0
+  events after                          WRITE data=-7 fflags=0; READ+EOF data=0 fflags=0;
+  FIONREAD 0
+  poll 0x11
+  read                                         0
+  read                                         0
+  recv MSG_PEEK                                0
+  peer write                                   5
+  events peer wrote                     WRITE data=-7 fflags=0; READ+EOF data=0 fflags=0;
+  FIONREAD 0
+  read                                         0
+  peer write 2                                 5
+  write                                        1
+  peer read                                    1
+  shutdown(SHUT_RD) again                      -1 (Socket is not connected)
+ shutdown read, nothing waiting
+  events idle                           WRITE data=-7 fflags=0;
+  shutdown(SHUT_RD)                            0
+  events after                          WRITE data=-7 fflags=0; READ+EOF data=0 fflags=0;
+  events again                          WRITE data=-7 fflags=0; READ+EOF data=0 fflags=0;
+  poll 0x11
+  read                                         0
+ shutdown write
+  events idle                           WRITE data=-7 fflags=0;
+  shutdown(SHUT_WR)                            0
+  events after                          WRITE+EOF data=8192 fflags=0;
+  events again                          WRITE+EOF data=8192 fflags=0;
+  poll 0x10
+  write                                        -1 (Broken pipe)
+  peer read                                    0
+  peer write                                   3
+  events peer wrote                     WRITE+EOF data=8192 fflags=0; READ data=3 fflags=0;
+  read                                         3
+ shutdown both, 5 bytes waiting
+  events idle                           WRITE data=-7 fflags=0;
+  events 5 bytes                        WRITE data=-7 fflags=0; READ data=5 fflags=0;
+  shutdown(SHUT_RDWR)                          0
+  events after                          WRITE+EOF data=8192 fflags=0; READ+EOF data=0 fflags=0;
+  events again                          WRITE+EOF data=8192 fflags=0; READ+EOF data=0 fflags=0;
+  poll 0x11
+  read                                         0
+ peer shuts down its write side
+  events idle                           WRITE data=-7 fflags=0;
+  events after                          WRITE data=-7 fflags=0; READ+EOF data=0 fflags=0;
+  events again                          WRITE data=-7 fflags=0; READ+EOF data=0 fflags=0;
+  poll 0x11
+  write                                        1
+ peer closes
+  events idle                           WRITE data=-7 fflags=0;
+  events after                          WRITE+EOF data=8192 fflags=0; READ+EOF data=0 fflags=0;
+  events again                          WRITE+EOF data=8192 fflags=0; READ+EOF data=0 fflags=0;
+  poll 0x11
+  write                                        -1 (Broken pipe)
+  events after a write                  WRITE+EOF data=8192 fflags=0; READ+EOF data=0 fflags=0;
+  write                                        -1 (Broken pipe)
+ peer closes with unread data (reset on tcp)
+  events idle                           WRITE data=-7 fflags=0;
+  events wrote                          WRITE data=-7 fflags=0;
+  events after                          WRITE+EOF data=8187 fflags=0; READ+EOF data=0 fflags=0;
+  events again                          WRITE+EOF data=8187 fflags=0; READ+EOF data=0 fflags=0;
+  poll 0x11
+  read                                         0
+ peer writes, then reads
+  events idle                           WRITE data=-7 fflags=0;
+  events 5 bytes                        WRITE data=-7 fflags=0; READ data=5 fflags=0;
+  events 5 more                         WRITE data=-7 fflags=0; READ data=10 fflags=0;
+  read                                         10
+  events read                           WRITE data=-7 fflags=0;
+  write                                        1
+  events wrote                          WRITE data=-7 fflags=0;
+  peer read                                    1
+  events peer read                      WRITE data=-7 fflags=0;
+== unix stream, EV_CLEAR
+ shutdown read with 5 bytes waiting
+  events idle                           WRITE data=-7 fflags=0;
+  events 5 bytes                        READ data=5 fflags=0;
+  shutdown(SHUT_RD)                            0
+  events after                          READ+EOF data=0 fflags=0;
+  FIONREAD 0
+  poll 0x11
+  read                                         0
+  read                                         0
+  recv MSG_PEEK                                0
+  peer write                                   5
+  events peer wrote                     none
+  FIONREAD 0
+  read                                         0
+  peer write 2                                 5
+  write                                        1
+  peer read                                    1
+  shutdown(SHUT_RD) again                      -1 (Socket is not connected)
+ shutdown read, nothing waiting
+  events idle                           WRITE data=-7 fflags=0;
+  shutdown(SHUT_RD)                            0
+  events after                          READ+EOF data=0 fflags=0;
+  events again                          none
+  poll 0x11
+  read                                         0
+ shutdown write
+  events idle                           WRITE data=-7 fflags=0;
+  shutdown(SHUT_WR)                            0
+  events after                          WRITE+EOF data=8192 fflags=0;
+  events again                          none
+  poll 0x10
+  write                                        -1 (Broken pipe)
+  peer read                                    0
+  peer write                                   3
+  events peer wrote                     READ data=3 fflags=0;
+  read                                         3
+ shutdown both, 5 bytes waiting
+  events idle                           WRITE data=-7 fflags=0;
+  events 5 bytes                        READ data=5 fflags=0;
+  shutdown(SHUT_RDWR)                          0
+  events after                          READ+EOF data=0 fflags=0; WRITE+EOF data=8192 fflags=0;
+  events again                          none
+  poll 0x11
+  read                                         0
+ peer shuts down its write side
+  events idle                           WRITE data=-7 fflags=0;
+  events after                          READ+EOF data=0 fflags=0;
+  events again                          none
+  poll 0x11
+  write                                        1
+ peer closes
+  events idle                           WRITE data=-7 fflags=0;
+  events after                          WRITE+EOF data=8192 fflags=0; READ+EOF data=0 fflags=0;
+  events again                          none
+  poll 0x11
+  write                                        -1 (Broken pipe)
+  events after a write                  none
+  write                                        -1 (Broken pipe)
+ peer closes with unread data (reset on tcp)
+  events idle                           WRITE data=-7 fflags=0;
+  events wrote                          none
+  events after                          WRITE+EOF data=8187 fflags=0; READ+EOF data=0 fflags=0;
+  events again                          none
+  poll 0x11
+  read                                         0
+ peer writes, then reads
+  events idle                           WRITE data=-7 fflags=0;
+  events 5 bytes                        READ data=5 fflags=0;
+  events 5 more                         READ data=10 fflags=0;
+  read                                         10
+  events read                           none
+  write                                        1
+  events wrote                          none
+  peer read                                    1
+  events peer read                      WRITE data=-7 fflags=0;
+== pipe, level
+  events idle                           WRITE data=-7 fflags=0;
+  events reader closed                  WRITE+EOF data=0 fflags=0;
+  events again                          WRITE+EOF data=0 fflags=0;
+  poll 0x11
+  write                                        -1 (Broken pipe)
+  events idle                           none
+  events 3 bytes, writer closed         READ+EOF data=3 fflags=0;
+  events again                          READ+EOF data=3 fflags=0;
+  read                                         3
+  events read                           READ+EOF data=0 fflags=0;
+== pipe, EV_CLEAR
+  events idle                           WRITE data=-7 fflags=0;
+  events reader closed                  WRITE+EOF data=0 fflags=0;
+  events again                          none
+  poll 0x11
+  write                                        -1 (Broken pipe)
+  events idle                           none
+  events 3 bytes, writer closed         READ+EOF data=3 fflags=0;
+  events again                          none
+  read                                         3
+  events read                           READ+EOF data=0 fflags=0;
+== datagram, family 2
+  not connected: sendto                        1
+  not connected: send                          -1 (Destination address required)
+  connect                                      0
+  sendto another address                       -1 (Socket is already connected)
+  sendmsg another address                      -1 (Socket is already connected)
+  sendto the same address                      -1 (Socket is already connected)
+  sendto NULL, length                          1
+  sendto address, length 0                     -1 (Invalid argument)
+  sendmsg address, length 0                    -1 (Invalid argument)
+  send                                         1
+  sendto, bad buffer                           -1 (Bad address)
+  connect AF_UNSPEC                            -1 (Address family not supported by protocol fa
+  sendto another address                       1
+  connect twice: first                         0
+  connect twice: second                        0
+  tcp sendto with an address                   1
+  unix stream sendto with an address           1
+== datagram, family 30
+  not connected: sendto                        1
+  not connected: send                          -1 (Destination address required)
+  connect                                      0
+  sendto another address                       -1 (Socket is already connected)
+  sendmsg another address                      -1 (Socket is already connected)
+  sendto the same address                      -1 (Socket is already connected)
+  sendto NULL, length                          1
+  sendto address, length 0                     -1 (Invalid argument)
+  sendmsg address, length 0                    -1 (Invalid argument)
+  send                                         1
+  sendto, bad buffer                           -1 (Bad address)
+  connect AF_UNSPEC                            -1 (Invalid argument)
+  sendto another address                       1
+  connect twice: first                         0
+  connect twice: second                        0
+  tcp sendto with an address                   1
+  unix stream sendto with an address           1
+== datagram, family 1
+  not connected: sendto                        1
+  not connected: send                          -1 (Destination address required)
+  connect                                      0
+  sendto another address                       -1 (Socket is already connected)
+  sendmsg another address                      -1 (Socket is already connected)
+  sendto the same address                      -1 (Socket is already connected)
+  sendto NULL, length                          1
+  sendto address, length 0                     -1 (Invalid argument)
+  sendmsg address, length 0                    -1 (Invalid argument)
+  send                                         1
+  sendto, bad buffer                           -1 (Bad address)
+  connect AF_UNSPEC                            -1 (No such file or directory)
+  sendto another address                       1
+  connect twice: first                         0
+  connect twice: second                        0
+  tcp sendto with an address                   1
+  unix stream sendto with an address           1
+== credentials: stream pair
+  getpeereid 0 uid own gid own
+  LOCAL_PEERCRED   size 76  0 len 76 first 0
+    version 0 uid own ngroups > 0 first group own sizeof 76
+  LOCAL_PEERCRED   size 8   0 len 8 first 0
+  LOCAL_PEERPID    size 4   0 len 4 first own pid
+  LOCAL_PEERPID    size 2   0 len 2 first other
+  LOCAL_PEERPID    size 16  0 len 4 first own pid
+  LOCAL_PEEREPID   size 4   0 len 4 first own pid
+  LOCAL_PEERUUID   size 16  0 len 16 first other
+  LOCAL_PEERTOKEN  size 32  0 len 32 first own uid
+== credentials: stream pair, peer closed
+  getpeereid 0 uid own gid own
+  LOCAL_PEERCRED   size 76  0 len 76 first 0
+    version 0 uid own ngroups > 0 first group own sizeof 76
+  LOCAL_PEERCRED   size 8   0 len 8 first 0
+  LOCAL_PEERPID    size 4   -1 (Socket is not connected) len 4 first untouched
+  LOCAL_PEERPID    size 2   -1 (Socket is not connected) len 2 first untouched
+  LOCAL_PEERPID    size 16  -1 (Socket is not connected) len 16 first untouched
+  LOCAL_PEEREPID   size 4   -1 (Socket is not connected) len 4 first untouched
+  LOCAL_PEERUUID   size 16  -1 (Socket is not connected) len 16 first untouched
+  LOCAL_PEERTOKEN  size 32  -1 (Socket is not connected) len 32 first untouched
+== credentials: datagram pair
+  getpeereid -1 (Invalid argument) uid untouched gid untouched
+  LOCAL_PEERCRED   size 76  -1 (Invalid argument) len 76 first untouched
+  LOCAL_PEERCRED   size 8   -1 (Invalid argument) len 8 first untouched
+  LOCAL_PEERPID    size 4   0 len 4 first own pid
+  LOCAL_PEERPID    size 2   0 len 2 first other
+  LOCAL_PEERPID    size 16  0 len 4 first own pid
+  LOCAL_PEEREPID   size 4   0 len 4 first own pid
+  LOCAL_PEERUUID   size 16  0 len 16 first other
+  LOCAL_PEERTOKEN  size 32  0 len 32 first own uid
+== credentials: unconnected stream
+  getpeereid -1 (Socket is not connected) uid untouched gid untouched
+  LOCAL_PEERCRED   size 76  -1 (Socket is not connected) len 76 first untouched
+  LOCAL_PEERCRED   size 8   -1 (Socket is not connected) len 8 first untouched
+  LOCAL_PEERPID    size 4   -1 (Socket is not connected) len 4 first untouched
+  LOCAL_PEERPID    size 2   -1 (Socket is not connected) len 2 first untouched
+  LOCAL_PEERPID    size 16  -1 (Socket is not connected) len 16 first untouched
+  LOCAL_PEEREPID   size 4   -1 (Socket is not connected) len 4 first untouched
+  LOCAL_PEERUUID   size 16  -1 (Socket is not connected) len 16 first untouched
+  LOCAL_PEERTOKEN  size 32  -1 (Socket is not connected) len 32 first untouched
+== credentials: tcp
+  getpeereid -1 (Invalid argument) uid untouched gid untouched
+  LOCAL_PEERCRED   size 76  0 len 0 first untouched
+  LOCAL_PEERCRED   size 8   0 len 0 first untouched
+  LOCAL_PEERPID    size 4   -1 (Protocol not available) len 4 first untouched
+  LOCAL_PEERPID    size 2   -1 (Protocol not available) len 2 first untouched
+  LOCAL_PEERPID    size 16  -1 (Protocol not available) len 16 first untouched
+  LOCAL_PEEREPID   size 4   0 len 4 first 0
+  LOCAL_PEERUUID   size 16  0 len 4 first other
+  LOCAL_PEERTOKEN  size 32  0 len 4 first 0
+== credentials: listening
+  getpeereid -1 (Socket is not connected) uid untouched gid untouched
+  LOCAL_PEERCRED   size 76  -1 (Socket is not connected) len 76 first untouched
+  LOCAL_PEERCRED   size 8   -1 (Socket is not connected) len 8 first untouched
+  LOCAL_PEERPID    size 4   -1 (Socket is not connected) len 4 first untouched
+  LOCAL_PEERPID    size 2   -1 (Socket is not connected) len 2 first untouched
+  LOCAL_PEERPID    size 16  -1 (Socket is not connected) len 16 first untouched
+  LOCAL_PEEREPID   size 4   -1 (Socket is not connected) len 4 first untouched
+  LOCAL_PEERUUID   size 16  -1 (Socket is not connected) len 16 first untouched
+  LOCAL_PEERTOKEN  size 32  -1 (Socket is not connected) len 32 first untouched
+== credentials: client, forked child of the server
+  getpeereid 0 uid own gid own
+  LOCAL_PEERCRED   size 76  0 len 76 first 0
+    version 0 uid own ngroups > 0 first group own sizeof 76
+  LOCAL_PEERCRED   size 8   0 len 8 first 0
+  LOCAL_PEERPID    size 4   0 len 4 first parent pid
+  LOCAL_PEERPID    size 2   0 len 2 first other
+  LOCAL_PEERPID    size 16  0 len 4 first parent pid
+  LOCAL_PEEREPID   size 4   0 len 4 first parent pid
+  LOCAL_PEERUUID   size 16  0 len 16 first other
+  LOCAL_PEERTOKEN  size 32  0 len 32 first own uid
+== server sees the client's pid: yes
+== SIGINFO
+  default: exits 3
+  handler gets 29
+  blocked: handler 0 pending 1
+  in the mask 1
+  unblocked: handler 29
+  ignored: handler 0
+  EVFILT_SIGNAL 0 ident -1
+exit 0
