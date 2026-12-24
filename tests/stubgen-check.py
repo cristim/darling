@@ -190,6 +190,32 @@ def main():
         'DARLING_STUB_SWIFT_TYPE(stub_f0008, "_$sSo3FooC1xE1SVMa", DARLING_STUB_SWIFT_STRUCT)'], funcs
     assert funcs.count("DARLING_STUB_FUNCTION(") == len(names) - 4, funcs
 
+    # descriptors where the header asks for them; imported and other names stay zero data
+    blobs = ["_$s1x1PMp", "_$s1x1CCMn", "_$s1x1SVMn", "_$s1x1EOMn", "_$s1x1GVMn", "_$sSo9NSCopyingMp", "_$sSo3FooVMn",
+             "_$sSo3FooC1xE1SVMn", "_$s1x1CCMm", "__ZTV1x"]
+    described = dict(j, zero_blobs=blobs, functions=["_$s1x1CCMa", "_$s1x1SVMa", "_$s1x1EOMa", "_$s1x1PMa"],
+                     weak=["_$s1x1SVMn"], swift_argspecs=[], classes=[], arch_only=[["_$s1x1EOMa", "arm64"]])
+    plain = emit.generate(described)["o/src/Data.c"]
+    assert "DESCRIPTOR" not in plain and "darling-stubs.h" not in plain, plain
+    files = emit.generate(dict(described, swift_descriptors=True))
+
+    def lines(name):
+        return [l for l in files[name].splitlines() if "DESCRIPTOR" in l or "weak_definition" in l]
+
+    # beside the accessor where there is one: x86_64 Mach-O cannot subtract from an undefined symbol
+    assert lines("o/src/Functions.c") == [
+        'DARLING_STUB_SWIFT_DESCRIPTOR("$s1x1CCMn", 0x50, "\\"_$s1x1CCMa\\" - .")',
+        '__asm__(".weak_definition \\"_$s1x1SVMn\\"");',
+        'DARLING_STUB_SWIFT_DESCRIPTOR("$s1x1SVMn", 0x51, "\\"_$s1x1SVMa\\" - .")'], files["o/src/Functions.c"]
+    data = files["o/src/Data.c"]
+    assert lines("o/src/Data.c") == [
+        'DARLING_STUB_SWIFT_DESCRIPTOR("$s1x1PMp", 0x10043, "0")',
+        'DARLING_STUB_SWIFT_DESCRIPTOR("$s1x1EOMn", 0x52, "0")',  # its accessor is arm64 only
+        'DARLING_STUB_SWIFT_DESCRIPTOR("$s1x1GVMn", 0x51, "0")',  # no accessor
+        'DARLING_STUB_SWIFT_DESCRIPTOR("$sSo3FooC1xE1SVMn", 0x51, "0")'], data
+    assert "#include <darling-stubs.h>" in data, data
+    assert [b for b in blobs if '__asm__("%s")' % b in data] == ["_$sSo9NSCopyingMp", "_$sSo3FooVMn", "_$s1x1CCMm", "__ZTV1x"], data
+
     # synchronous untyped throws: the function's own K, not that of a closure, a typed or async one, or inside a name
     throwing = ["_$s1x1fyyKF", "_$s1x1CCACyKcfC", "_$s1x1CCACyKcfc", "_$s1x1CC1f1aSiSS_tKFZ", "_$s1x1CC1fyyKFTj",
                 "_$s1x1fyyxKlF", "_$s1x1f1gyyyKXE_tKF", "_$s1x1SV1fSayxGyKSkRd__7ElementQyd__AHRSlF",

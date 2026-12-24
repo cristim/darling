@@ -18,12 +18,16 @@ CLASS_PREFIX = "_OBJC_CLASS_$_"
 # metadata accessor of a class, struct or enum
 SWIFT_ACCESSOR = re.compile(r"_\$[sS].*([COV])Ma")
 SWIFT_KINDS = {"C": "CLASS", "V": "STRUCT", "O": "ENUM"}
+# nominal type descriptor of a class, struct or enum, or protocol descriptor
+SWIFT_DESCRIPTOR = re.compile(r"_\$[sS].*(?:([COV])Mn|Mp)")
+# ContextDescriptorFlags: unique (0x40) and the kind; a protocol's bit 16 says that any type may conform, not only classes
+DESCRIPTOR_FLAGS = {"C": 0x50, "V": 0x51, "O": 0x52, None: 0x10043}
 
 
 def imported(s):
     """Whether the accessor's whole type is imported (So, SC); a Swift type in an extension of one is not."""
     m = re.match(r"_\$[sS](?:So|SC)(\d+)", s)
-    return bool(m and re.fullmatch(r"(?:Le)?[COV]Ma", s[m.end() + int(m[1]):]))
+    return bool(m and re.fullmatch(r"(?:Le)?(?:[COV]M[an]|Mp)", s[m.end() + int(m[1]):]))
 
 
 def guarded(j, rows):
@@ -34,6 +38,28 @@ def guarded(j, rows):
         text = "".join(t for _, t in run)
         out.append("#ifdef __%s__\n%s#endif\n" % (arch, text) if arch else text)
     return "".join(out)
+
+
+def descriptors(j):
+    """{symbol: (accessor or None, source)} of the zero blobs that are emitted as Swift context descriptors instead.
+    One with an accessor belongs in the accessor's file: x86_64 Mach-O cannot subtract from an undefined symbol."""
+    if not j.get("swift_descriptors"):
+        return {}
+    only, funcs, weak = dict(j.get("arch_only", [])), set(j["functions"]), set(j["weak"])
+    out = {}
+    for s in j.get("zero_blobs", []):
+        m = SWIFT_DESCRIPTOR.fullmatch(s)
+        if not m or imported(s):
+            continue
+        accessor, access = s[:-1] + "a", '"0"'
+        # an accessor that one architecture lacks would not link there
+        if m[1] and accessor in funcs and only.get(accessor) in (None, only.get(s)):
+            access = '"\\"%s\\" - ."' % accessor
+        else:
+            accessor = None
+        note = '__asm__(".weak_definition \\"%s\\"");\n' % s if s in weak else ""
+        out[s] = accessor, '%sDARLING_STUB_SWIFT_DESCRIPTOR("%s", 0x%x, %s)\n' % (note, s[1:], DESCRIPTOR_FLAGS[m[1]], access)
+    return out
 
 
 def padded(version):
@@ -216,6 +242,8 @@ def generate(j):
     funcs = j["functions"]
     spec = dict(j.get("swift_argspecs", []))
     aborting = set(funcs if j.get("on_call") == "abort" else j.get("aborting", []))
+    described = descriptors(j)
+    typed_by = {accessor: (s, text) for s, (accessor, text) in described.items() if accessor}
     for i in range(0, len(funcs), FUNCS_PER_FILE):
         part = funcs[i:i + FUNCS_PER_FILE]
         fn = "src/Functions.c" if len(funcs) <= FUNCS_PER_FILE else "src/Functions%d.c" % (i // FUNCS_PER_FILE + 1)
@@ -230,12 +258,21 @@ def generate(j):
                 macro = "SWIFT_THROWS" if j.get("swift_throws") and swiftkind.throws(s) else "FUNCTION"
                 line = 'DARLING_STUB_%s(stub_f%04d, "%s", "%s")\n' % (macro, i + k, s, spec.get(s, ""))
             lines.append(attr(s) + line)
-        body = guarded(j, list(zip(part, lines)))
+        rows = []
+        for s, line in zip(part, lines):
+            rows.append((s, line))
+            if s in typed_by:
+                rows.append(typed_by[s])
+        body = guarded(j, rows)
         files[base + "/" + fn] = LICENSE_C + "#include <darling-stubs.h>\n\n" + body
         sources.append(fn)
+    zeros = [s for s in j.get("zero_blobs", []) if s not in described]
+    untyped = [(s, text) for s, (accessor, text) in described.items() if not accessor]
     if j["pointers"] or j["strings"] or j.get("version_numbers", []) or j.get("version_strings", []) \
-            or j.get("zero_blobs", []) or j.get("thread_locals", []):
+            or zeros or untyped or j.get("thread_locals", []):
         out = LICENSE_C + "#include <stddef.h>\n"
+        if untyped:
+            out += "#include <darling-stubs.h>\n"
         if j["strings"]:
             out += "#include <CoreFoundation/CoreFoundation.h>\n"
         out += "\n"
@@ -256,17 +293,18 @@ def generate(j):
         out += guarded(j, [(s, '%sconst unsigned char stub_v%04d[] __asm__("%s") = %s;%s\n' % (
             attr(s), k, s, c_string(values[s][0] if s in values else ""), cited(s)))
             for k, s in enumerate(j.get("version_strings", []))])
-        if any(s.startswith("__Z") for s in j.get("zero_blobs", [])):
+        if any(s.startswith("__Z") for s in zeros):
             out += "// C++ vtables, typeinfo, guard variables and static data: 64 zero bytes. A call through the first 6 virtual slots\n"
             out += "// jumps to address 0 (later ones read past it), and RTTI that walks a zeroed typeinfo reads null pointers.\n"
-        if any(not s.startswith(("__Z", "_$s", "_$S")) for s in j.get("zero_blobs", [])):
+        if any(not s.startswith(("__Z", "_$s", "_$S")) for s in zeros):
             out += "// C tables, sizes and certificates: 64 zero bytes, so a size reads as 0. A client that expects a fixed length may\n"
             out += "// read past the end.\n"
-        if any(s.startswith(("_$s", "_$S")) for s in j.get("zero_blobs", [])):
+        if any(s.startswith(("_$s", "_$S")) for s in zeros):
             out += "// Swift data other than async function pointers: 64 zero bytes, so a reader of a small metadata header stays\n"
             out += "// inside the object. A real use of a Swift type still fails.\n"
         out += guarded(j, [(s, '%sunsigned char stub_z%04d[64] __asm__("%s") __attribute__((aligned(16))) = {0};\n'
-                            % (attr(s), k, s)) for k, s in enumerate(j.get("zero_blobs", []))])
+                            % (attr(s), k, s)) for k, s in enumerate(j.get("zero_blobs", [])) if s not in described])
+        out += guarded(j, untyped)
         # pointer-size per thread, which holds every scalar the listed names are
         out += guarded(j, [(s, '%s__thread void *stub_t%04d __asm__("%s") = NULL;\n' % (attr(s), k, s))
                            for k, s in enumerate(j.get("thread_locals", []))])
