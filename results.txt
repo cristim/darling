@@ -1,0 +1,16 @@
+15.8.3
+Xcode 16.4
+RESULT before 65
+** TEST FAILED **
+clang: error: SDK does not contain 'libarclite' at the path '/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/arc/libarclite_macosx.a'; try increasing the minimum deployment target
+RESULT after 65
+** TEST FAILED **
+clang: error: SDK does not contain 'libarclite' at the path '/Applications/Xcode_16.4.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/arc/libarclite_macosx.a'; try increasing the minimum deployment target
+build 65
+run 127
+nm:
+                 (undefined) external _OBJC_CLASS_$_NSArray (from CoreFoundation)
+                 (undefined) external _OBJC_CLASS_$_NSObject (from libobjc)
+                 (undefined) external _OBJC_METACLASS_$_NSObject (from libobjc)
+                 (undefined) external __objc_empty_cache (from libobjc)
+                 (undefined) external _objc_msgSend (from libobjc)
