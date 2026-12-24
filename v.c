@@ -11,6 +11,7 @@
 #include <OpenGL/glext.h>
 #include <pthread.h>
 #include <stdio.h>
+#include <string.h>
 
 static int failures;
 #define CHECK(what, ok) do { int good = (ok); printf("%s %s\n", good ? "ok  " : "FAIL", what); failures += !good; } while (0)
@@ -61,10 +62,14 @@ static GLint integer(GLenum name) {
 	return value;
 }
 
-static GLint attribute(GLenum name) {
+static GLint attribute_of(GLuint index, GLenum name) {
 	GLint value = -1;
-	glGetVertexAttribiv(0, name, &value);
+	glGetVertexAttribiv(index, name, &value);
 	return value;
+}
+
+static GLint attribute(GLenum name) {
+	return attribute_of(0, name);
 }
 
 // Draws with the array object only when it has an index buffer: without one the draw would read address 0.
@@ -88,6 +93,49 @@ static void draw_both(const char *first, const char *second) {
 	CHECK(first, draw(objects[0]) && only(1));
 	glClear(GL_COLOR_BUFFER_BIT);
 	CHECK(second, draw(objects[1]) && only(0));
+}
+
+// Every property of an array comes back after another object was bound, and binding leaves the rest alone.
+static void properties(void) {
+	static const GLbyte memory[64];
+	const char *extensions = (const char *)glGetString(GL_EXTENSIONS);
+	int integers = strstr(extensions, "GL_EXT_gpu_shader4") != NULL, divisors = strstr(extensions, "GL_ARB_instanced_arrays") != NULL;
+	GLuint object;
+	GLvoid *pointer = NULL, *coordinates = NULL;
+	glGenVertexArraysAPPLE(1, &object);
+	glBindVertexArrayAPPLE(object);
+	glBindBuffer(GL_ARRAY_BUFFER, 0);
+	glVertexAttribPointer(2, 3, GL_BYTE, GL_TRUE, 8, memory + 4);
+	glEnableVertexAttribArray(2);
+	glBindBuffer(GL_ARRAY_BUFFER, buffers[0]);
+	if (integers)
+		glVertexAttribIPointerEXT(3, 2, GL_SHORT, 12, (GLvoid *)4);
+	if (divisors)
+		glVertexAttribDivisorARB(3, 5);
+	glBindBuffer(GL_ARRAY_BUFFER, 0);
+	glClientActiveTexture(GL_TEXTURE1);
+	glTexCoordPointer(2, GL_FLOAT, 16, memory + 8);
+	glBindBuffer(GL_ARRAY_BUFFER, buffers[2]);
+	glBindVertexArrayAPPLE(0);
+	CHECK("binding keeps the array buffer", integer(GL_ARRAY_BUFFER_BINDING) == (GLint)buffers[2]);
+	CHECK("binding keeps the client texture unit", integer(GL_CLIENT_ACTIVE_TEXTURE) == GL_TEXTURE1);
+	CHECK("the attribute is not in the default object", attribute_of(2, GL_VERTEX_ATTRIB_ARRAY_ENABLED) == 0);
+	glBindVertexArrayAPPLE(object);
+	glGetVertexAttribPointerv(2, GL_VERTEX_ATTRIB_ARRAY_POINTER, &pointer);
+	CHECK("an attribute in client memory comes back", pointer == memory + 4 && attribute_of(2, GL_VERTEX_ATTRIB_ARRAY_ENABLED) == 1 &&
+		attribute_of(2, GL_VERTEX_ATTRIB_ARRAY_BUFFER_BINDING) == 0 && attribute_of(2, GL_VERTEX_ATTRIB_ARRAY_SIZE) == 3 &&
+		attribute_of(2, GL_VERTEX_ATTRIB_ARRAY_TYPE) == GL_BYTE && attribute_of(2, GL_VERTEX_ATTRIB_ARRAY_STRIDE) == 8 &&
+		attribute_of(2, GL_VERTEX_ATTRIB_ARRAY_NORMALIZED) == 1);
+	if (integers)
+		CHECK("an integer attribute comes back", attribute_of(3, GL_VERTEX_ATTRIB_ARRAY_INTEGER_EXT) == 1 &&
+			attribute_of(3, GL_VERTEX_ATTRIB_ARRAY_BUFFER_BINDING) == (GLint)buffers[0]);
+	if (divisors)
+		CHECK("a divisor comes back", attribute_of(3, GL_VERTEX_ATTRIB_ARRAY_DIVISOR_ARB) == 5);
+	glGetPointerv(GL_TEXTURE_COORD_ARRAY_POINTER, &coordinates);
+	CHECK("texture coordinates come back", coordinates == memory + 8 && integer(GL_TEXTURE_COORD_ARRAY_STRIDE) == 16);
+	glClientActiveTexture(GL_TEXTURE0);
+	glDeleteVertexArraysAPPLE(1, &object);
+	glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
 
 static void *other_thread(void *unused) {
@@ -133,6 +181,7 @@ int main(void) {
 	CHECK("the default object has no attribute array", attribute(GL_VERTEX_ATTRIB_ARRAY_ENABLED) == 0);
 	draw_both("the first object draws its own attributes", "the second object draws its own attributes");
 
+	properties();
 	glGenVertexArraysAPPLE(1, &fresh);
 	glBindVertexArrayAPPLE(fresh);
 	CHECK("a new object has no element array buffer", integer(GL_ELEMENT_ARRAY_BUFFER_BINDING) == 0);
