@@ -23,6 +23,7 @@
 #ifdef __OBJC2__
 
 #import "AUAudioUnitInternal.h"
+#import <AudioToolbox/MusicDevice.h>
 #import <dlfcn.h>
 #import <stdlib.h>
 #import <string.h>
@@ -188,12 +189,18 @@ static AUParameterTree *AUV2ParameterTree(DarlingAUV2Context *context) {
 
 static void AUV2ApplyEvents(AudioUnit unit, const AURenderEvent *event, AUEventSampleTime start) {
 	for (; event; event = event->head.next) {
+		UInt32 offset = event->head.eventSampleTime > start ? (UInt32) (event->head.eventSampleTime - start) : 0;
+
+		if (event->head.eventType == AURenderEventMIDI) {
+			// The unused data bytes are zero; version 2 units have no cables.
+			MusicDeviceMIDIEvent(unit, event->MIDI.data[0], event->MIDI.data[1], event->MIDI.data[2], offset);
+			continue;
+		}
 		if (event->head.eventType != AURenderEventParameter && event->head.eventType != AURenderEventParameterRamp)
 			continue;
 
 		const AUParameterEvent *change = &event->parameter;
 		AudioUnitParameterID parameter = (AudioUnitParameterID) change->parameterAddress;
-		UInt32 offset = change->eventSampleTime > start ? (UInt32) (change->eventSampleTime - start) : 0;
 
 		// GUESS: a ramp jumps to its target; AudioUnitScheduleParameters ramps never take effect in the units here.
 		AudioUnitSetParameter(unit, parameter, kAudioUnitScope_Global, 0, change->value, offset);

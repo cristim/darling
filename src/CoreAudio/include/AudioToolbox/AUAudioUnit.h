@@ -43,6 +43,9 @@ typedef void (^AURenderObserver)(AudioUnitRenderActionFlags actionFlags, const A
 
 typedef void (^AUScheduleParameterBlock)(AUEventSampleTime eventSampleTime, AUAudioFrameCount rampDurationSampleFrames, AUParameterAddress parameterAddress, AUValue value);
 
+// A MIDI message of one to three bytes.
+typedef void (^AUScheduleMIDIEventBlock)(AUEventSampleTime eventSampleTime, uint8_t cable, NSInteger length, const uint8_t *midiBytes);
+
 typedef OSStatus (^AURenderPullInputBlock)(AudioUnitRenderActionFlags *actionFlags, const AudioTimeStamp *timestamp, AUAudioFrameCount frameCount, NSInteger inputBusNumber, AudioBufferList *inputData);
 
 typedef OSStatus (^AURenderBlock)(AudioUnitRenderActionFlags *actionFlags, const AudioTimeStamp *timestamp, AUAudioFrameCount frameCount, NSInteger outputBusNumber, AudioBufferList *outputData, AURenderPullInputBlock _Nullable pullInputBlock);
@@ -95,6 +98,8 @@ typedef NS_ENUM(NSInteger, AUAudioUnitBusType) {
 @property (nonatomic, readonly) AURenderBlock renderBlock;
 // Queues parameter changes for the next render; safe on the render thread.
 @property (nonatomic, readonly) AUScheduleParameterBlock scheduleParameterBlock;
+// Queues MIDI messages like the above; nil unless the unit is a music device, music effect or MIDI processor.
+@property (nonatomic, readonly, nullable) AUScheduleMIDIEventBlock scheduleMIDIEventBlock;
 // Ignored while render resources are allocated.
 @property (nonatomic) AUAudioFrameCount maximumFramesToRender;
 

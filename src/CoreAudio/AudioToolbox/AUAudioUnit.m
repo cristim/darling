@@ -28,6 +28,7 @@
 #import <objc/runtime.h>
 #import <stdatomic.h>
 #import <stddef.h>
+#import <string.h>
 
 #define EVENT_SLOTS 256
 #define OBSERVER_SLOTS 32
@@ -90,7 +91,8 @@ typedef struct {
 
 #define UNIT ((AUAudioUnitState *) _impl)
 
-static void AUScheduleEvent(AUAudioUnitState *state, AUEventSampleTime time, AUAudioFrameCount ramp, AUParameterAddress address, AUValue value) {
+// A place for the caller to fill and then mark EventReady, or NULL.
+static AUEventSlot *AUClaimSlot(AUAudioUnitState *state) {
 	for (int i = 0; i < EVENT_SLOTS; i++) {
 		AUEventSlot *slot = &state->events[i];
 		int expected = EventFree;
@@ -98,17 +100,25 @@ static void AUScheduleEvent(AUAudioUnitState *state, AUEventSampleTime time, AUA
 		if (!atomic_compare_exchange_strong(&slot->state, &expected, EventWriting))
 			continue;
 		slot->order = atomic_fetch_add(&state->eventOrder, 1);
-		slot->event.parameter = (AUParameterEvent) {
-			.eventSampleTime = time,
-			.eventType = ramp ? AURenderEventParameterRamp : AURenderEventParameter,
-			.rampDurationSampleFrames = ramp,
-			.parameterAddress = address,
-			.value = value,
-		};
-		atomic_store(&slot->state, EventReady);
-		return;
+		return slot;
 	}
 	// GUESS: an event that does not fit the queue is dropped; the render thread may be the caller.
+	return NULL;
+}
+
+static void AUScheduleEvent(AUAudioUnitState *state, AUEventSampleTime time, AUAudioFrameCount ramp, AUParameterAddress address, AUValue value) {
+	AUEventSlot *slot = AUClaimSlot(state);
+
+	if (!slot)
+		return;
+	slot->event.parameter = (AUParameterEvent) {
+		.eventSampleTime = time,
+		.eventType = ramp ? AURenderEventParameterRamp : AURenderEventParameter,
+		.rampDurationSampleFrames = ramp,
+		.parameterAddress = address,
+		.value = value,
+	};
+	atomic_store(&slot->state, EventReady);
 }
 
 static AUEventSlot *AUSlotOfEvent(AURenderEvent *event) {
@@ -384,6 +394,34 @@ static AudioComponentPlugInInterface *AUNoPlugIn(const AudioComponentDescription
 	AUAudioUnitState *state = UNIT;
 	AUScheduleParameterBlock block = ^(AUEventSampleTime time, AUAudioFrameCount ramp, AUParameterAddress address, AUValue value) {
 		AUScheduleEvent(state, time, ramp, address, value);
+	};
+
+	return [[block copy] autorelease];
+}
+
+- (AUScheduleMIDIEventBlock) scheduleMIDIEventBlock {
+	AUAudioUnitState *state = UNIT;
+
+	if (![self isMusicDeviceOrEffect] && state->description.componentType != kAudioUnitType_MIDIProcessor)
+		return nil;
+
+	AUScheduleMIDIEventBlock block = ^(AUEventSampleTime time, uint8_t cable, NSInteger length, const uint8_t *bytes) {
+		// GUESS: longer messages (system exclusive) do not fit an event and are dropped.
+		if (length < 1 || length > 3)
+			return;
+
+		AUEventSlot *slot = AUClaimSlot(state);
+
+		if (!slot)
+			return;
+		slot->event.MIDI = (AUMIDIEvent) {
+			.eventSampleTime = time,
+			.eventType = AURenderEventMIDI,
+			.length = length,
+			.cable = cable,
+		};
+		memcpy(slot->event.MIDI.data, bytes, length);
+		atomic_store(&slot->state, EventReady);
 	};
 
 	return [[block copy] autorelease];
