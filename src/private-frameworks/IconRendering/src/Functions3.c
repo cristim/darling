@@ -5,9 +5,9 @@
 
 DARLING_STUB_FUNCTION(stub_f0800, "_$sSo22CUINamedIconLayerStackC0B9RenderingE010renderableB02atAC0B0VSo6CGSizeV_tF", "")
 DARLING_STUB_FUNCTION(stub_f0801, "_$sSo22CUINamedIconLayerStackC0B9RenderingE012renderLegacyB02at13configuration5idiomSo10CGImageRefaSgSo6CGSizeV_AC19GlobalConfigurationVAC12ICRIconIdiomOSgtF", "")
-DARLING_STUB_FUNCTION(stub_f0802, "_$sSo22CUINamedIconLayerStackC0B9RenderingE04makeB0AC0B0VyKF", "")
+DARLING_STUB_SWIFT_THROWS(stub_f0802, "_$sSo22CUINamedIconLayerStackC0B9RenderingE04makeB0AC0B0VyKF", "")
 DARLING_STUB_FUNCTION(stub_f0803, "_$sSo22CUINamedIconLayerStackC0B9RenderingE6render2at13configuration5idiomSo10CGImageRefaSgSo6CGSizeV_AC19GlobalConfigurationVAC12ICRIconIdiomOSgtF", "")
-DARLING_STUB_FUNCTION(stub_f0804, "_$sSo22CUINamedIconLayerStackC0B9RenderingE8finalize2at5scale10Foundation4DataVSgSo6CGSizeV_12CoreGraphics7CGFloatVtKF", "")
+DARLING_STUB_SWIFT_THROWS(stub_f0804, "_$sSo22CUINamedIconLayerStackC0B9RenderingE8finalize2at5scale10Foundation4DataVSgSo6CGSizeV_12CoreGraphics7CGFloatVtKF", "")
 DARLING_STUB_FUNCTION(stub_f0805, "_$sSo22ICRGlobalConfigurationC13IconRenderingEABycfC", "")
 DARLING_STUB_FUNCTION(stub_f0806, "_$sSo22ICRGlobalConfigurationC13IconRenderingEABycfc", "")
 DARLING_STUB_FUNCTION(stub_f0807, "_$sSo22ICRGlobalConfigurationCMa", "")
