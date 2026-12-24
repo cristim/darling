@@ -644,6 +644,29 @@ static pthread_cond_t g_bindingCond = PTHREAD_COND_INITIALIZER;
 
 struct cgl_profile_strings;
 
+// The state an array object of GL_APPLE_vertex_array_object records (see override_glBindVertexArrayAPPLE).
+#define APPLE_VAO_UNITS 8
+#define APPLE_VAO_ATTRIBUTES 16
+
+struct apple_array {
+    GLboolean enabled;
+    GLint size, type, stride, buffer;
+    GLvoid *pointer;
+};
+
+struct apple_attribute {
+    struct apple_array array;
+    GLint normalized, integer, divisor;
+};
+
+struct apple_vao {
+    GLuint name;
+    int bound;                    // the object was bound once: only then does it exist for glIsVertexArrayAPPLE
+    struct apple_array vertex, normal, color, texcoord[APPLE_VAO_UNITS];
+    struct apple_attribute attribute[APPLE_VAO_ATTRIBUTES];
+    GLint elementBuffer;
+};
+
 struct _CGLContextObject {
     // The first four members are the public layout (see CGLContext.h): code
     // built with CGLMacro.h reads rend and calls through disp.
@@ -750,6 +773,9 @@ struct _CGLContextObject {
     // thread writes them, under the context's lock.
     unsigned lock_depth;
     pthread_t lock_owner;
+    // The array object bound with glBindVertexArrayAPPLE, and what object 0 recorded when another one was bound.
+    GLuint apple_vao_bound;
+    struct apple_vao apple_vao_default;
 };
 
 _Static_assert(offsetof(struct _CGLContextObject, rend) == offsetof(struct _CGLContextObjectPublic, rend) &&
@@ -2461,6 +2487,7 @@ static CGLError createContext(CGLPixelFormatObj pixelFormat, CGLContextObj share
     context->release_wanted = 0;
     context->binding_thread_is_main = 0;
     context->lock_depth = 0;
+    context->apple_vao_bound = 0;
     atomic_init(&context->dmabuf_import, 0);
     context->gpu_copy = 0;
     context->software_renderer = 0;
@@ -3639,6 +3666,13 @@ void override_glGetIntegerv(GLenum pname, GLint *params) {
         // that no version knows, which raises it.
         if (strings) {
             host_glGetIntegerv(0, params);
+            return;
+        }
+    }
+    if (pname == 0x85B5 /* GL_VERTEX_ARRAY_BINDING_APPLE */) {
+        CGLContextObj context = CGLGetCurrentContext();
+        if (context && context->apple_vao_bound) {
+            *params = (GLint) context->apple_vao_bound;
             return;
         }
     }
@@ -5408,36 +5442,20 @@ void override_glDeleteTextures(GLsizei n, const GLuint *textures) {
 // one, drivers do not take the arrays from client memory, which is what applications of that time set (a draw
 // call reads address 0). The array objects are therefore kept here: binding one makes the fixed-function client
 // arrays of the context (vertex, normal, colour and the texture coordinates of each unit, with their enables,
-// formats, pointers and buffers, and the element array buffer) those it recorded, after recording the ones of the
-// object that was bound.
+// formats, pointers and buffers), its generic vertex attributes and the element array buffer those it recorded,
+// after recording the ones of the object that was bound. What is bound belongs to the context: applications bind an
+// object on one thread and draw on another.
 // Evidence: black-box observation on macOS 10.14.4 (tier 2), probe of two array objects that record client memory
-// arrays, each drawing its own; a name exists for glIsVertexArrayAPPLE after its first bind. Test: tests/src/opengl_apple_vertex_array_object.c
-#define APPLE_VAO_UNITS 8
-
-struct apple_array {
-    GLboolean enabled;
-    GLint size, type, stride, buffer;
-    GLvoid *pointer;
-};
-
-struct apple_vao {
-    GLuint name;
-    int recorded;                 // the arrays were captured at least once; before that the object has none
-    int bound;                    // the object was bound once: only then does it exist for glIsVertexArrayAPPLE
-    struct apple_array vertex, normal, color, texcoord[APPLE_VAO_UNITS];
-    GLint elementBuffer;
-};
-
+// arrays, each drawing its own; a name exists for glIsVertexArrayAPPLE after its first bind. Tests:
+// tests/src/opengl_apple_vertex_array_object.c, tests/src/opengl_apple_vertex_array_attributes.c
 static pthread_mutex_t g_appleVaoMutex = PTHREAD_MUTEX_INITIALIZER;
 static struct apple_vao **g_appleVaos;
 static size_t g_appleVaoCount, g_appleVaoCapacity;
 static GLuint g_appleVaoNext = 1;
-static __thread GLuint t_appleVaoBound;
-static struct apple_vao g_defaultAppleVao;
 
-static struct apple_vao *appleVaoOf(GLuint name) {
+static struct apple_vao *appleVaoOf(CGLContextObj context, GLuint name) {
     if (name == 0)
-        return &g_defaultAppleVao;
+        return &context->apple_vao_default;
     for (size_t i = 0; i < g_appleVaoCount; i++) {
         if (g_appleVaos[i]->name == name)
             return g_appleVaos[i];
@@ -5464,8 +5482,79 @@ static GLint appleVaoUnits(void) {
     return units < 1 ? 1 : units > APPLE_VAO_UNITS ? APPLE_VAO_UNITS : units;
 }
 
+static GLint appleVaoAttributes(void) {
+    GLint count = 0;
+    glGetIntegerv(0x8869 /* GL_MAX_VERTEX_ATTRIBS */, &count);
+    return count > APPLE_VAO_ATTRIBUTES ? APPLE_VAO_ATTRIBUTES : count;
+}
+
+// Integer attributes and divisors are part of OpenGL 3.3; asking an older host for them raises an error.
+static int hostHasAttributeExtras(void) {
+    const char *version = (const char *) host_glGetString(GL_VERSION);
+    int major = 0, minor = 0;
+    return version && sscanf(version, "%d.%d", &major, &minor) == 2 && (major > 3 || (major == 3 && minor >= 3));
+}
+
+static void captureAttribute(struct apple_attribute *a, GLuint index, int extras) {
+    GLint enabled = 0;
+    memset(a, 0, sizeof(*a));
+    glGetVertexAttribiv(index, 0x8622 /* GL_VERTEX_ATTRIB_ARRAY_ENABLED */, &enabled);
+    a->array.enabled = enabled != 0;
+    glGetVertexAttribiv(index, 0x8623 /* GL_VERTEX_ATTRIB_ARRAY_SIZE */, &a->array.size);
+    glGetVertexAttribiv(index, 0x8624 /* GL_VERTEX_ATTRIB_ARRAY_STRIDE */, &a->array.stride);
+    glGetVertexAttribiv(index, 0x8625 /* GL_VERTEX_ATTRIB_ARRAY_TYPE */, &a->array.type);
+    glGetVertexAttribiv(index, 0x886A /* GL_VERTEX_ATTRIB_ARRAY_NORMALIZED */, &a->normalized);
+    glGetVertexAttribiv(index, 0x889F /* GL_VERTEX_ATTRIB_ARRAY_BUFFER_BINDING */, &a->array.buffer);
+    if (extras) {
+        glGetVertexAttribiv(index, 0x88FD /* GL_VERTEX_ATTRIB_ARRAY_INTEGER */, &a->integer);
+        glGetVertexAttribiv(index, 0x88FE /* GL_VERTEX_ATTRIB_ARRAY_DIVISOR */, &a->divisor);
+    }
+    glGetVertexAttribPointerv(index, 0x8645 /* GL_VERTEX_ATTRIB_ARRAY_POINTER */, &a->array.pointer);
+}
+
+static int sameArray(const struct apple_array *a, const struct apple_array *b) {
+    return a->enabled == b->enabled && a->size == b->size && a->type == b->type && a->stride == b->stride &&
+           a->buffer == b->buffer && a->pointer == b->pointer;
+}
+
+static void replayAttribute(const struct apple_attribute *a, const struct apple_attribute *live, GLuint index, int extras) {
+    if (live && sameArray(&a->array, &live->array) && a->normalized == live->normalized && a->integer == live->integer &&
+        a->divisor == live->divisor)
+        return;
+    glBindBuffer(0x8892 /* GL_ARRAY_BUFFER */, (GLuint) a->array.buffer);
+    if (a->integer)
+        glVertexAttribIPointerEXT(index, a->array.size, (GLenum) a->array.type, a->array.stride, a->array.pointer);
+    else
+        glVertexAttribPointer(index, a->array.size, (GLenum) a->array.type, (GLboolean) a->normalized,
+                              a->array.stride, a->array.pointer);
+#ifndef __ppc__ // Mac OS X 10.5 does not export it
+    if (extras)
+        glVertexAttribDivisorARB(index, (GLuint) a->divisor);
+#endif
+    if (a->array.enabled)
+        glEnableVertexAttribArray(index);
+    else
+        glDisableVertexAttribArray(index);
+}
+
+// A new object has no arrays: all are disabled, with the initial format and no buffer.
+static void initAppleArray(struct apple_array *a) {
+    a->size = 4;
+    a->type = GL_FLOAT;
+}
+
+static void initAppleVao(struct apple_vao *vao) {
+    initAppleArray(&vao->vertex);
+    initAppleArray(&vao->normal);
+    initAppleArray(&vao->color);
+    for (int u = 0; u < APPLE_VAO_UNITS; u++)
+        initAppleArray(&vao->texcoord[u]);
+    for (int i = 0; i < APPLE_VAO_ATTRIBUTES; i++)
+        initAppleArray(&vao->attribute[i].array);
+}
+
 static void captureAppleVao(struct apple_vao *vao) {
-    GLint client = 0, units = appleVaoUnits();
+    GLint client = 0, units = appleVaoUnits(), attributes = appleVaoAttributes(), extras = hostHasAttributeExtras();
     glGetIntegerv(0x84E1 /* GL_CLIENT_ACTIVE_TEXTURE */, &client);
     captureArray(&vao->vertex, 0x8074, 0x807A, 0x807B, 0x807C, 0x808E, 0x8896);
     captureArray(&vao->normal, 0x8075, 0, 0x807E, 0x807F, 0x808F, 0x8897);
@@ -5475,19 +5564,20 @@ static void captureAppleVao(struct apple_vao *vao) {
         captureArray(&vao->texcoord[u], 0x8078, 0x8088, 0x8089, 0x808A, 0x8092, 0x889A);
     }
     glClientActiveTexture(client ? (GLenum) client : 0x84C0);
+    for (GLint i = 0; i < attributes; i++)
+        captureAttribute(&vao->attribute[i], (GLuint) i, extras);
     glGetIntegerv(0x8895 /* GL_ELEMENT_ARRAY_BUFFER_BINDING */, &vao->elementBuffer);
-    vao->recorded = 1;
 }
 
-static void replayArray(const struct apple_array *a, GLenum cap, int kind) {
+static void replayArray(const struct apple_array *a, const struct apple_array *live, GLenum cap, int kind) {
+    if (live && sameArray(a, live))
+        return;
     glBindBuffer(0x8892 /* GL_ARRAY_BUFFER */, (GLuint) a->buffer);
-    if (a->enabled || a->pointer || a->buffer) {
-        switch (kind) {
-        case 0: glVertexPointer(a->size ? a->size : 4, (GLenum) a->type, a->stride, a->pointer); break;
-        case 1: glNormalPointer((GLenum) a->type, a->stride, a->pointer); break;
-        case 2: glColorPointer(a->size ? a->size : 4, (GLenum) a->type, a->stride, a->pointer); break;
-        default: glTexCoordPointer(a->size ? a->size : 4, (GLenum) a->type, a->stride, a->pointer); break;
-        }
+    switch (kind) {
+    case 0: glVertexPointer(a->size, (GLenum) a->type, a->stride, a->pointer); break;
+    case 1: glNormalPointer((GLenum) a->type, a->stride, a->pointer); break;
+    case 2: glColorPointer(a->size, (GLenum) a->type, a->stride, a->pointer); break;
+    default: glTexCoordPointer(a->size, (GLenum) a->type, a->stride, a->pointer); break;
     }
     if (a->enabled)
         glEnableClientState(cap);
@@ -5495,29 +5585,22 @@ static void replayArray(const struct apple_array *a, GLenum cap, int kind) {
         glDisableClientState(cap);
 }
 
-static void replayAppleVao(const struct apple_vao *vao) {
-    GLint client = 0, units = appleVaoUnits(), buffer = 0;
+// live, if not NULL, holds the current state; what vao has the same is left alone.
+static void replayAppleVao(const struct apple_vao *vao, const struct apple_vao *live) {
+    GLint client = 0, units = appleVaoUnits(), attributes = appleVaoAttributes(), buffer = 0;
+    int extras = hostHasAttributeExtras();
     glGetIntegerv(0x84E1, &client);
     glGetIntegerv(0x8894 /* GL_ARRAY_BUFFER_BINDING */, &buffer);
-    if (!vao->recorded) {
-        // a new object has no arrays
-        glDisableClientState(0x8074);
-        glDisableClientState(0x8075);
-        glDisableClientState(0x8076);
-        for (GLint u = 0; u < units; u++) {
-            glClientActiveTexture(0x84C0 + u);
-            glDisableClientState(0x8078);
-        }
-    } else {
-        replayArray(&vao->vertex, 0x8074, 0);
-        replayArray(&vao->normal, 0x8075, 1);
-        replayArray(&vao->color, 0x8076, 2);
-        for (GLint u = 0; u < units; u++) {
-            glClientActiveTexture(0x84C0 + u);
-            replayArray(&vao->texcoord[u], 0x8078, 3);
-        }
-        glBindBuffer(0x8893 /* GL_ELEMENT_ARRAY_BUFFER */, (GLuint) vao->elementBuffer);
+    replayArray(&vao->vertex, live ? &live->vertex : NULL, 0x8074, 0);
+    replayArray(&vao->normal, live ? &live->normal : NULL, 0x8075, 1);
+    replayArray(&vao->color, live ? &live->color : NULL, 0x8076, 2);
+    for (GLint u = 0; u < units; u++) {
+        glClientActiveTexture(0x84C0 + u);
+        replayArray(&vao->texcoord[u], live ? &live->texcoord[u] : NULL, 0x8078, 3);
     }
+    for (GLint i = 0; i < attributes; i++)
+        replayAttribute(&vao->attribute[i], live ? &live->attribute[i] : NULL, (GLuint) i, extras);
+    glBindBuffer(0x8893 /* GL_ELEMENT_ARRAY_BUFFER */, (GLuint) vao->elementBuffer);
     glClientActiveTexture(client ? (GLenum) client : 0x84C0);
     glBindBuffer(0x8892, (GLuint) buffer);
 }
@@ -5535,6 +5618,7 @@ void override_glGenVertexArraysAPPLE(GLsizei n, GLuint *arrays) {
             continue;
         }
         g_appleVaos = grown;
+        initAppleVao(vao);
         vao->name = g_appleVaoNext++;
         g_appleVaos[g_appleVaoCount++] = vao;
         arrays[i] = vao->name;
@@ -5543,32 +5627,38 @@ void override_glGenVertexArraysAPPLE(GLsizei n, GLuint *arrays) {
 }
 
 void override_glBindVertexArrayAPPLE(GLuint array) {
+    CGLContextObj context = CGLGetCurrentContext();
+    if (!context)
+        return;
     pthread_mutex_lock(&g_appleVaoMutex);
-    struct apple_vao *next = appleVaoOf(array);
+    struct apple_vao *next = appleVaoOf(context, array);
     if (!next) {
         pthread_mutex_unlock(&g_appleVaoMutex);
         return;
     }
     next->bound = 1;
-    if (array != t_appleVaoBound) {
-        struct apple_vao *previous = appleVaoOf(t_appleVaoBound);
+    if (array != context->apple_vao_bound) {
+        struct apple_vao *previous = appleVaoOf(context, context->apple_vao_bound);
         if (previous)
             captureAppleVao(previous);
-        replayAppleVao(next);
-        t_appleVaoBound = array;
+        replayAppleVao(next, previous);
+        context->apple_vao_bound = array;
     }
     pthread_mutex_unlock(&g_appleVaoMutex);
 }
 
 void override_glDeleteVertexArraysAPPLE(GLsizei n, const GLuint *arrays) {
-    if (n <= 0 || !arrays)
+    CGLContextObj context = CGLGetCurrentContext();
+    if (n <= 0 || !arrays || !context)
         return;
     pthread_mutex_lock(&g_appleVaoMutex);
     for (GLsizei i = 0; i < n; i++) {
         for (size_t k = 0; k < g_appleVaoCount; k++) {
             if (g_appleVaos[k]->name == arrays[i] && arrays[i] != 0) {
-                if (t_appleVaoBound == arrays[i])
-                    t_appleVaoBound = 0;
+                if (context->apple_vao_bound == arrays[i]) {
+                    replayAppleVao(&context->apple_vao_default, NULL);
+                    context->apple_vao_bound = 0;
+                }
                 free(g_appleVaos[k]);
                 g_appleVaos[k] = g_appleVaos[--g_appleVaoCount];
                 break;
@@ -5580,8 +5670,11 @@ void override_glDeleteVertexArraysAPPLE(GLsizei n, const GLuint *arrays) {
 
 GLboolean override_glIsVertexArrayAPPLE(GLuint array) {
     pthread_mutex_lock(&g_appleVaoMutex);
-    struct apple_vao *vao = array != 0 ? appleVaoOf(array) : NULL;
-    GLboolean is = vao != NULL && vao->bound;
+    GLboolean is = GL_FALSE;
+    for (size_t i = 0; i < g_appleVaoCount; i++) {
+        if (g_appleVaos[i]->name == array)
+            is = g_appleVaos[i]->bound != 0;
+    }
     pthread_mutex_unlock(&g_appleVaoMutex);
     return is;
 }
