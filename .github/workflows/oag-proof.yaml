@@ -1,0 +1,54 @@
+name: OpenAttributeGraph proof
+
+# Builds libOpenAttributeGraph.dylib alone, with the commit under test in place of the pinned one.
+on:
+  push:
+    branches: [ci-proof/oag-fontbook-1]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+    - uses: actions/checkout@v4
+
+    # LFS files are fetched for the two submodules that need them; the URLs are relative, the pins are in darlinghq.
+    - name: Checkout submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
+        git submodule update --init --recursive --depth 1 --jobs 8
+        git -C src/external/OpenAttributeGraph apply "$PWD/proof-programs/oag.patch"
+        git -C src/external/icu lfs pull
+        git -C src/external/swift lfs pull
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install devscripts equivs debhelper ninja-build
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+
+    - name: Configure
+      run: |
+        cmake -S . -B build -G Ninja \
+          -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON \
+          "-DDARLING_ARCHS=x86_64;arm64" -DDARLING_BUILD_OPENSWIFTUI=ON
+
+    - name: Build
+      run: cmake --build build --target OpenSwiftUIAttributeGraph
+
+    - name: Collect
+      run: |
+        mkdir dist
+        cp -aL "$(find build -name libOpenAttributeGraph.dylib | head -n 1)" dist/
+        file dist/libOpenAttributeGraph.dylib | tee /dev/stderr | grep -q "universal binary with 2 architectures"
+        echo fb2836a61bdbcadd360b4edc207fb90637b3cf14 > dist/commit
+        (cd dist && sha256sum libOpenAttributeGraph.dylib | tee SHA256)
+
+    - uses: actions/upload-artifact@v4
+      with:
+        name: oag
+        retention-days: 7
+        path: dist/

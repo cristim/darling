@@ -1,0 +1,952 @@
+diff --git a/Sources/OpenAttributeGraph/Attribute/Attribute/Attribute.swift b/Sources/OpenAttributeGraph/Attribute/Attribute/Attribute.swift
+index da9b6ec..ecb6d12 100644
+--- a/Sources/OpenAttributeGraph/Attribute/Attribute/Attribute.swift
++++ b/Sources/OpenAttributeGraph/Attribute/Attribute/Attribute.swift
+@@ -81,7 +81,7 @@ public struct Attribute<Value> {
+     ///
+     /// - Parameter value: The initial value for the attribute
+     public init(value: Value) {
+-        self = withUnsafePointer(to: value) { valuePointer in
++        self = withValuePointer(to: value) { valuePointer in
+             withUnsafePointer(to: External<Value>()) { bodyPointer in
+                 Attribute(body: bodyPointer, value: valuePointer, flags: .external) {
+                     External<Value>._update
+diff --git a/Sources/OpenAttributeGraph/Graph/Graph.swift b/Sources/OpenAttributeGraph/Graph/Graph.swift
+index 353e4a7..9cac486 100644
+--- a/Sources/OpenAttributeGraph/Graph/Graph.swift
++++ b/Sources/OpenAttributeGraph/Graph/Graph.swift
+@@ -66,6 +66,11 @@ func OAGSwiftRuleBodyMetadata(_ index: Int) -> UnsafeRawPointer {
+     UnsafeRawPointer(graphRuleType(index).bodyType)
+ }
+ 
++@_cdecl("OAGSwiftRuleFlags")
++func OAGSwiftRuleFlags(_ index: Int) -> UInt32 {
++    graphRuleType(index).flags.rawValue
++}
++
+ @_cdecl("OAGSwiftUpdateRule")
+ func OAGSwiftUpdateRule(_ index: Int, _ body: UnsafeMutableRawPointer, _ attribute: UInt32) {
+     let rule = graphRuleType(index)
+diff --git a/Sources/OpenAttributeGraph/Runtime/ValuePointer.swift b/Sources/OpenAttributeGraph/Runtime/ValuePointer.swift
+new file mode 100644
+index 0000000..d0fa6eb
+--- /dev/null
++++ b/Sources/OpenAttributeGraph/Runtime/ValuePointer.swift
+@@ -0,0 +1,12 @@
++//
++//  ValuePointer.swift
++//  OpenAttributeGraph
++
++/// `withUnsafePointer(to:_:)` for a pointer that is optional on the other side, where null means "none". The address
++/// that `withUnsafePointer` gives for a type without data, such as `Void`, is arbitrary and can be null.
++func withValuePointer<Value, Result>(to value: Value, _ body: (UnsafePointer<Value>) -> Result) -> Result {
++    guard MemoryLayout<Value>.size == 0 else {
++        return withUnsafePointer(to: value, body)
++    }
++    return body(UnsafePointer(bitPattern: MemoryLayout<Value>.alignment)!)
++}
+diff --git a/Sources/OpenAttributeGraphCxx/Attribute/OAGAttribute.cpp b/Sources/OpenAttributeGraphCxx/Attribute/OAGAttribute.cpp
+index 59b2472..273ec55 100644
+--- a/Sources/OpenAttributeGraphCxx/Attribute/OAGAttribute.cpp
++++ b/Sources/OpenAttributeGraphCxx/Attribute/OAGAttribute.cpp
+@@ -18,6 +18,7 @@ const OAGAttribute OAGAttributeNil = OAGAttribute(OAG::AttributeID::Kind::Null);
+ 
+ extern "C" const void *OAGSwiftRuleValueMetadata(long index);
+ extern "C" const void *OAGSwiftRuleBodyMetadata(long index);
++extern "C" uint32_t OAGSwiftRuleFlags(long index);
+ extern "C" void OAGSwiftUpdateRule(long index, void *body, OAGAttribute attribute);
+ 
+ namespace {
+@@ -48,8 +49,25 @@ bool OAGGraphCurrentAttributeWasModified(void) {
+ namespace {
+ struct ObservedGeneration {
+     OAGAttribute owner;
+-    uint64_t generation;
++    // What the owner read: the attribute itself, or one with an offset or an indirect one that leads to it.
++    OAGAttribute readAs;
+     ObservedGeneration *next;
++    // The generation of the input when the owner last read it, the update of that read, and the generation the
++    // owner had read before that update.
++    uint64_t generation = 0;
++    uint64_t update = 0;
++    uint64_t previousGeneration = 0;
++
++    // Called once the owner has seen `current` in `ownerUpdate`. Every read in one update gets the same answer:
++    // changed since the owner's earlier updates.
++    bool observe(uint64_t current, uint64_t ownerUpdate) {
++        if (update != ownerUpdate) {
++            update = ownerUpdate;
++            previousGeneration = generation;
++        }
++        generation = current;
++        return previousGeneration != current;
++    }
+ };
+ 
+ struct StoredAttribute {
+@@ -77,11 +95,14 @@ struct StoredAttribute {
+     // The flags set with OAGGraphSetFlags (SwiftUI marks attributes as transactional, removable, ...).
+     uint8_t flags = 0;
+     // The rule ran since the attribute was created or its value was last invalidated, whether or not it produced a
+-    // value (a rule with an empty value type never does). Together with needsEvaluation it tells a subgraph update
+-    // which flagged attributes still have to run.
++    // value. Together with needsEvaluation it tells a subgraph update which flagged attributes still have to run.
+     bool evaluated = false;
+     // The subgraph of the attribute was invalidated: the attribute no longer takes part in subgraph updates.
+     bool subgraphInvalid = false;
++    // Holds a value set from outside. Its body, if it does anything, runs only without a value or after an invalidation.
++    bool external = false;
++    // Number of the latest evaluation of the rule, the running one while it is updating.
++    uint64_t update = 0;
+     // What OAGGraphGetAttributeInfo hands out; created on first use and kept for the life of the attribute.
+     OAGAttributeType *typeInfo = nullptr;
+ };
+@@ -89,6 +110,7 @@ struct StoredAttribute {
+ pthread_mutex_t attributeLock = PTHREAD_MUTEX_INITIALIZER;
+ StoredAttribute *attributes = nullptr;
+ uint32_t nextAttributeID = 4;
++uint64_t updateCount = 0;
+ 
+ StoredAttribute *findAttribute(OAGAttribute id) {
+     for (auto *entry = attributes; entry != nullptr; entry = entry->next) {
+@@ -126,13 +148,13 @@ TakenValue take_value_locked(StoredAttribute *entry) {
+ }
+ 
+ // Called with attributeLock held.
+-ObservedGeneration *findOrAddObserver(StoredAttribute *input, OAGAttribute owner) {
++ObservedGeneration *findOrAddObserver(StoredAttribute *input, OAGAttribute owner, OAGAttribute readAs) {
+     auto **cursor = &input->observers;
+-    while (*cursor != nullptr && (*cursor)->owner != owner) {
++    while (*cursor != nullptr && ((*cursor)->owner != owner || (*cursor)->readAs != readAs)) {
+         cursor = &(*cursor)->next;
+     }
+     if (*cursor == nullptr) {
+-        *cursor = new ObservedGeneration{owner, 0, nullptr};
++        *cursor = new ObservedGeneration{owner, readAs, nullptr};
+     }
+     return *cursor;
+ }
+@@ -158,6 +180,21 @@ void invalidateObservers(StoredAttribute *source) {
+     }
+ }
+ 
++// Called with attributeLock held. A rule gives up its value and produces a new one on the next read. An external
++// attribute may have nothing to produce one, so it keeps its value and counts as changed.
++TakenValue invalidate_value_locked(StoredAttribute *entry) {
++    TakenValue taken;
++    if (entry->ruleIndex != 0 && !entry->external) {
++        taken = take_value_locked(entry);
++        entry->evaluated = false;
++    } else {
++        ++entry->generation;
++        entry->needsEvaluation = entry->external;
++    }
++    invalidateObservers(entry);
++    return taken;
++}
++
+ OAGAttribute create_offset_attribute(OAGAttribute attribute, uint64_t offset, std::optional<uint64_t> size,
+                                      OAGAttribute defaultSource = OAGAttributeNil) {
+     pthread_mutex_lock(&attributeLock);
+@@ -260,7 +297,7 @@ void OAGGraphAddInput(OAGAttribute attribute1, OAGAttribute attribute2, OAGInput
+     pthread_mutex_lock(&attributeLock);
+     auto *input = findAttribute(attribute2);
+     if (input != nullptr && findAttribute(attribute1) != nullptr) {
+-        findOrAddObserver(input, attribute1);
++        findOrAddObserver(input, attribute1, attribute2);
+     }
+     pthread_mutex_unlock(&attributeLock);
+ }
+@@ -303,9 +340,7 @@ void OAGGraphMutateAttribute(OAGAttribute attribute,
+     function(context, entry->body);
+     if (invalidating) {
+         pthread_mutex_lock(&attributeLock);
+-        TakenValue taken = take_value_locked(entry);
+-        entry->evaluated = false;
+-        invalidateObservers(entry);
++        TakenValue taken = invalidate_value_locked(entry);
+         const OAGGraphRef graph = entry->graph;
+         pthread_mutex_unlock(&attributeLock);
+         taken.destroy();
+@@ -349,6 +384,15 @@ void OAGGraphSetIndirectAttribute(OAGAttribute attribute1, OAGAttribute attribut
+     pthread_mutex_unlock(&attributeLock);
+ }
+ 
++namespace {
++// Swift's address of a value without data, such as Void or a rule without stored properties, is arbitrary and can be
++// null. Where the Swift side always passes a value, null therefore stands for such a one.
++const void *address_of_value(const void *value, const OAG::swift::metadata *type) {
++    if (value != nullptr || type == nullptr || type->getValueWitnesses()->getSize() != 0) return value;
++    return reinterpret_cast<const void *>(static_cast<uintptr_t>(type->getValueWitnesses()->getAlignment()));
++}
++}
++
+ OAGAttribute OAGGraphCreateAttribute(long index, const void *body, const void * value) {
+     const bool isRule = (index & 1) != 0;
+     auto *type = reinterpret_cast<const OAG::swift::metadata *>(
+@@ -367,8 +411,11 @@ OAGAttribute OAGGraphCreateAttribute(long index, const void *body, const void *
+     }
+     void *bodyStorage = nullptr;
+     const OAG::swift::metadata *bodyType = nullptr;
+-    if (isRule && body != nullptr) {
++    if (isRule) {
+         bodyType = reinterpret_cast<const OAG::swift::metadata *>(OAGSwiftRuleBodyMetadata(index));
++        body = address_of_value(body, bodyType);
++    }
++    if (body != nullptr && bodyType != nullptr) {
+         const auto *bodyWitnesses = bodyType->getValueWitnesses();
+         const size_t bodyAlignment = std::max<size_t>(bodyWitnesses->getAlignment(), sizeof(void *));
+         const size_t bodySize = std::max<size_t>(bodyWitnesses->getStride(), 1);
+@@ -384,6 +431,7 @@ OAGAttribute OAGGraphCreateAttribute(long index, const void *body, const void *
+                                       bodyStorage, bodyType, false, isRule && bodyStorage != nullptr,
+                                       OAGAttributeNil, OAGAttributeNil, 0,
+                                       value != nullptr ? 1u : 0u, nullptr, subgraph, graph, nullptr};
++    entry->external = isRule && (OAGSwiftRuleFlags(index) & OAGAttributeTypeFlagsExternal) != 0;
+     pthread_mutex_lock(&attributeLock);
+     entry->id = nextAttributeID;
+     nextAttributeID += 4;
+@@ -393,7 +441,9 @@ OAGAttribute OAGGraphCreateAttribute(long index, const void *body, const void *
+     return entry->id;
+ }
+ 
+-const OAGValue OAGGraphGetValue(OAGAttribute attribute, OAGValueOptions options, OAGTypeID type) {
++namespace {
++// Reads `attribute` for the rule being updated and records it as its input `readAs`; nil only brings it up to date.
++OAGValue get_value(OAGAttribute attribute, OAGAttribute readAs, OAGValueOptions options, OAGTypeID type) {
+     pthread_mutex_lock(&attributeLock);
+     auto *entry = findAttribute(attribute);
+     // An indirect attribute with a dependency (OAGGraphSetIndirectDependency, as AnyGesture and AnyView set) is read
+@@ -404,7 +454,7 @@ const OAGValue OAGGraphGetValue(OAGAttribute attribute, OAGValueOptions options,
+         auto *dependencyEntry = findAttribute(dependency);
+         const OAGTypeID dependencyType = dependencyEntry != nullptr ? reinterpret_cast<OAGTypeID>(dependencyEntry->type) : nullptr;
+         pthread_mutex_unlock(&attributeLock);
+-        OAGGraphGetValue(dependency, options, dependencyType);
++        get_value(dependency, readAs, options, dependencyType);
+         pthread_mutex_lock(&attributeLock);
+         entry = findAttribute(attribute);
+     }
+@@ -414,7 +464,7 @@ const OAGValue OAGGraphGetValue(OAGAttribute attribute, OAGValueOptions options,
+         auto *parentEntry = findAttribute(parent);
+         const OAGTypeID parentType = parentEntry != nullptr ? reinterpret_cast<OAGTypeID>(parentEntry->type) : nullptr;
+         pthread_mutex_unlock(&attributeLock);
+-        const OAGValue base = OAGGraphGetValue(parent, options, parentType);
++        const OAGValue base = get_value(parent, readAs, options, parentType);
+         return {base.value != nullptr ? static_cast<const char *>(base.value) + offset : nullptr, base.flags};
+     }
+     const bool needsUpdate = entry != nullptr && (!entry->hasValue || entry->needsEvaluation) &&
+@@ -422,6 +472,7 @@ const OAGValue OAGGraphGetValue(OAGAttribute attribute, OAGValueOptions options,
+     const bool wasStale = needsUpdate && entry->hasValue;
+     if (needsUpdate) {
+         entry->updating = true;
++        entry->update = ++updateCount;
+         entry->needsEvaluation = false;
+     }
+     pthread_mutex_unlock(&attributeLock);
+@@ -449,18 +500,23 @@ const OAGValue OAGGraphGetValue(OAGAttribute attribute, OAGValueOptions options,
+          requestedType->getValueWitnesses()->getStride() <= entry->type->getValueWitnesses()->getStride());
+     const void *value = compatibleType ? entry->storage : nullptr;
+     OAGChangedValueFlags flags = static_cast<OAGChangedValueFlags>(0);
+-    if (value != nullptr && updatingAttribute != OAGAttributeNil && updatingAttribute != attribute) {
+-        ObservedGeneration *observer = findOrAddObserver(entry, updatingAttribute);
+-        if (observer->generation != entry->generation) {
+-            observer->generation = entry->generation;
++    if (value != nullptr && readAs != OAGAttributeNil && updatingAttribute != attribute) {
++        if (auto *owner = findAttribute(updatingAttribute); owner != nullptr &&
++            findOrAddObserver(entry, updatingAttribute, readAs)->observe(entry->generation, owner->update)) {
+             flags = OAGChangedValueFlagsChanged;
+         }
+     }
+     pthread_mutex_unlock(&attributeLock);
+     return OAGValue { value, flags };
+ }
++}
++
++const OAGValue OAGGraphGetValue(OAGAttribute attribute, OAGValueOptions options, OAGTypeID type) {
++    return get_value(attribute, attribute, options, type);
++}
+ 
+ bool OAGGraphSetValue(OAGAttribute attribute, const void *value, OAGTypeID type) {
++    value = address_of_value(value, reinterpret_cast<const OAG::swift::metadata *>(type));
+     pthread_mutex_lock(&attributeLock);
+     auto *entry = findAttribute(attribute);
+     const OAGAttribute parent = entry != nullptr ? entry->parent : OAGAttributeNil;
+@@ -556,9 +612,7 @@ void OAGGraphInvalidateValue(OAGAttribute attribute) {
+         pthread_mutex_unlock(&attributeLock);
+         return;
+     }
+-    TakenValue taken = take_value_locked(entry);
+-    entry->evaluated = false;
+-    invalidateObservers(entry);
++    TakenValue taken = invalidate_value_locked(entry);
+     const OAGGraphRef graph = entry->graph;
+     pthread_mutex_unlock(&attributeLock);
+     taken.destroy();
+@@ -615,3 +669,31 @@ void OAGGraphWithUpdate(
+     // TODO
+     callback(context);
+ }
++
++// The inputs are all the rule ever read and those of OAGGraphAddInput: a rule whose inputs did not change may skip its
++// reads, and still has to hear of the next change. An input it gave up therefore reports each change once.
++bool OAGGraphAnyInputsChanged(const OAGAttribute *excluded_inputs, size_t count) {
++    pthread_mutex_lock(&attributeLock);
++    auto *owner = findAttribute(updatingAttribute);
++    std::vector<std::pair<StoredAttribute *, ObservedGeneration *>> inputs;
++    for (auto *entry = owner != nullptr ? attributes : nullptr; entry != nullptr; entry = entry->next) {
++        if (entry->subgraphInvalid) continue;
++        for (auto *observer = entry->observers; observer != nullptr; observer = observer->next) {
++            if (observer->owner != owner->id) continue;
++            if (std::find(excluded_inputs, excluded_inputs + count, observer->readAs) != excluded_inputs + count) continue;
++            inputs.emplace_back(entry, observer);
++        }
++    }
++    pthread_mutex_unlock(&attributeLock);
++    // Entries and observers are never freed. A stale input is brought up to date first, without counting as read.
++    for (const auto &[entry, observer] : inputs) {
++        get_value(entry->id, OAGAttributeNil, 0, reinterpret_cast<OAGTypeID>(entry->type));
++    }
++    bool changed = false;
++    pthread_mutex_lock(&attributeLock);
++    for (const auto &[entry, observer] : inputs) {
++        changed |= observer->observe(entry->generation, owner->update);
++    }
++    pthread_mutex_unlock(&attributeLock);
++    return changed;
++}
+diff --git a/Sources/OpenAttributeGraphCxx/Graph/OAGGraph.cpp b/Sources/OpenAttributeGraphCxx/Graph/OAGGraph.cpp
+index afa2c29..ef5ddb4 100644
+--- a/Sources/OpenAttributeGraphCxx/Graph/OAGGraph.cpp
++++ b/Sources/OpenAttributeGraphCxx/Graph/OAGGraph.cpp
+@@ -205,11 +205,6 @@ void OAGGraphSetNeedsUpdate(OAGGraphRef graph) {
+     // graph->context->set_needs_update();
+ }
+ 
+-bool OAGGraphAnyInputsChanged(const OAGAttribute *excluded_inputs, size_t count) {
+-    // TODO
+-    return false;
+-}
+-
+ bool OAGGraphBeginDeferringSubgraphInvalidation(OAGGraphRef graph) {
+     // TODO
+     return false;
+diff --git a/Sources/OpenAttributeGraphCxx/include/OpenAttributeGraphCxx/Graph/Graph.hpp b/Sources/OpenAttributeGraphCxx/include/OpenAttributeGraphCxx/Graph/Graph.hpp
+index c8f6ee2..a740ff3 100644
+--- a/Sources/OpenAttributeGraphCxx/include/OpenAttributeGraphCxx/Graph/Graph.hpp
++++ b/Sources/OpenAttributeGraphCxx/include/OpenAttributeGraphCxx/Graph/Graph.hpp
+@@ -90,15 +90,15 @@ public:
+     #endif
+ private:
+     static pthread_key_t _current_update_key;
+-    uint64_t _counter_4;
+-    uint32_t _counter_8;
+-    uint64_t _counter_0;
+-    bool _counter_9;
+-    uint64_t _counter_5;
+-    uint64_t _counter_1;
+-    uint64_t _counter_2;
+-    uint64_t _counter_10;
+-    uint64_t _counter_3;
++    uint64_t _counter_4 = 0;
++    uint32_t _counter_8 = 0;
++    uint64_t _counter_0 = 0;
++    bool _counter_9 = false;
++    uint64_t _counter_5 = 0;
++    uint64_t _counter_1 = 0;
++    uint64_t _counter_2 = 0;
++    uint64_t _counter_10 = 0;
++    uint64_t _counter_3 = 0;
+ public:
+     #if OAG_OBJC_FOUNDATION
+     static CFTypeRef description(const Graph * _Nullable graph, NSDictionary* dic);
+diff --git a/Tests/OpenAttributeGraphCxxTests/Graph/GraphTests.swift b/Tests/OpenAttributeGraphCxxTests/Graph/GraphTests.swift
+new file mode 100644
+index 0000000..19de48b
+--- /dev/null
++++ b/Tests/OpenAttributeGraphCxxTests/Graph/GraphTests.swift
+@@ -0,0 +1,41 @@
++//
++//  GraphTests.swift
++//  OpenAttributeGraphCxxTests
++
++import OpenAttributeGraphCxx_Private.Graph
++import Testing
++
++#if canImport(Darwin)
++import Darwin
++#elseif canImport(Glibc)
++import Glibc
++#elseif canImport(Musl)
++import Musl
++#endif
++
++struct GraphTests {
++    /// Leaves freed blocks of the size of a graph filled with ones, which the next graphs then reuse.
++    private func dirtyHeap() {
++        let size = MemoryLayout<OAG.Graph>.size
++        let blocks = (0 ..< 64).map { _ in malloc(size)! }
++        for block in blocks {
++            memset(block, 0xFF, size)
++        }
++        for block in blocks {
++            free(block)
++        }
++    }
++
++    @Test
++    func countersOfANewGraphAreZero() {
++        let queries: [Graph.CounterQueryType] = [
++            .nodes, .transactions, .updates, .changes, .contextID, .graphID,
++            .contextNeedsUpdate, .needsUpdate, .mainThreadUpdates,
++        ]
++        for _ in 0 ..< 16 {
++            dirtyHeap()
++            let graph = Graph()
++            #expect(queries.map { graph.counter(for: $0) } == queries.map { _ in 0 })
++        }
++    }
++}
+diff --git a/Tests/OpenAttributeGraphShimsTests/ChangedInputTests.swift b/Tests/OpenAttributeGraphShimsTests/ChangedInputTests.swift
+new file mode 100644
+index 0000000..345d7e3
+--- /dev/null
++++ b/Tests/OpenAttributeGraphShimsTests/ChangedInputTests.swift
+@@ -0,0 +1,469 @@
++//
++//  ChangedInputTests.swift
++//  OpenAttributeGraphShimsTests
++
++import Foundation
++import OpenAttributeGraphShims
++import Testing
++
++private final class Log {
++    var changes: [[Bool]] = []
++    var anyChanged: [Bool] = []
++    var readsInput = true
++    var runs = 0
++}
++
++private struct TwoReadsRule: StatefulRule {
++    typealias Value = Int
++
++    @Attribute var source: Int
++    let other: Attribute<Int>
++    let log: Log
++
++    mutating func updateValue() {
++        log.changes.append([$source.changedValue().changed, $source.changedValue().changed])
++        value = source + other.value
++    }
++}
++
++private struct NestedReadRule: StatefulRule {
++    typealias Value = Int
++
++    @Attribute var source: Int
++    let inner: Attribute<Int>
++    let log: Log
++
++    mutating func updateValue() {
++        let first = $source.changedValue().changed
++        _ = inner.value
++        log.changes.append([first, $source.changedValue().changed])
++        value = source
++    }
++}
++
++private struct SignalRule: StatefulRule {
++    typealias Value = Int
++
++    let signal: Attribute<Void>
++    let other: Attribute<Int>
++    let log: Log
++
++    mutating func updateValue() {
++        log.changes.append([signal.changedValue().changed])
++        value = other.value
++    }
++}
++
++private struct AnyInputRule: StatefulRule {
++    typealias Value = Int
++
++    let included: Attribute<Int>
++    let excluded: Attribute<Int>
++    let trigger: Attribute<Int>
++    let log: Log
++
++    mutating func updateValue() {
++        log.anyChanged.append(Graph.anyInputsChanged(excluding: [excluded.identifier, trigger.identifier]))
++        value = trigger.value + excluded.value + included.value
++    }
++}
++
++/// Reads `input` only while `log.readsInput` is set.
++private struct SometimesReadingRule: StatefulRule {
++    typealias Value = Int
++
++    let input: Attribute<Int>
++    let trigger: Attribute<Int>
++    let log: Log
++
++    mutating func updateValue() {
++        log.anyChanged.append(Graph.anyInputsChanged(excluding: [trigger.identifier]))
++        value = trigger.value + (log.readsInput ? input.value : 0)
++    }
++}
++
++private struct SkippingRule: StatefulRule {
++    typealias Value = Int
++
++    let input: Attribute<Int>
++    let trigger: Attribute<Int>
++
++    mutating func updateValue() {
++        _ = trigger.value
++        if !hasValue || Graph.anyInputsChanged(excluding: [trigger.identifier]) {
++            value = input.value
++        }
++    }
++}
++
++private struct MixedReadsRule: StatefulRule {
++    typealias Value = Int
++
++    let input: Attribute<Int>
++    let trigger: Attribute<Int>
++    let log: Log
++
++    private var anyChanged: Bool { Graph.anyInputsChanged(excluding: [trigger.identifier]) }
++
++    mutating func updateValue() {
++        log.changes.append([anyChanged, input.changedValue().changed, anyChanged])
++        value = trigger.value
++    }
++}
++
++private struct MainThreadRule: StatefulRule {
++    typealias Value = Int
++
++    static var flags: Flags { .mainThread }
++
++    let source: Attribute<Int>
++    let other: Attribute<Int>
++    let log: Log
++
++    mutating func updateValue() {
++        log.changes.append([source.changedValue().changed, source.changedValue().changed])
++        value = other.value
++    }
++}
++
++private struct CountingRule: Rule {
++    typealias Value = Int
++
++    let source: Attribute<Int>
++    let log: Log
++
++    var value: Int {
++        log.runs += 1
++        return source.value
++    }
++}
++
++/// An external attribute that produces its own value.
++private struct CountingBody: _AttributeBody {
++    let log: Log
++
++    static func _update(_ body: UnsafeMutableRawPointer, attribute _: AnyAttribute) {
++        let log = body.assumingMemoryBound(to: CountingBody.self).pointee.log
++        log.runs += 1
++        withUnsafePointer(to: log.runs) { Graph.setOutputValue($0) }
++    }
++}
++
++// The thread drops its reference before withoutActuallyEscaping checks that none is left.
++private func runOnAnotherThread(_ run: () -> Void) {
++    withoutActuallyEscaping(run) { run in
++        var body: (() -> Void)? = run
++        let finished = DispatchSemaphore(value: 0)
++        Thread {
++            body?()
++            body = nil
++            finished.signal()
++        }.start()
++        finished.wait()
++    }
++}
++
++private struct DoubleRule: Rule {
++    typealias Value = Int
++
++    let source: Attribute<Int>
++
++    var value: Int { source.value * 2 }
++}
++
++private struct Pair {
++    var first: Int
++    var second: Int
++}
++
++@MainActor
++@Suite(.enabled(if: attributeGraphVendor == .oag))
++struct ChangedInputTests {
++    private func withSubgraph(_ body: () -> Void) {
++        withGraph { _, _ in body() }
++    }
++
++    private func withGraph(_ body: (Graph, Subgraph) -> Void) {
++        let graph = Graph()
++        let subgraph = Subgraph(graph: graph)
++        subgraph.apply { body(graph, subgraph) }
++    }
++
++    @Test
++    func everyReadInOneUpdateSaysTheSame() {
++        withSubgraph {
++            let log = Log()
++            let source = Attribute(value: 1)
++            let other = Attribute(value: 0)
++            let rule = Attribute(TwoReadsRule(source: source, other: other, log: log))
++            _ = rule.value
++            source.value = 2
++            _ = rule.value
++            other.value = 1
++            _ = rule.value
++            #expect(log.changes == [[true, true], [true, true], [false, false]])
++        }
++    }
++
++    @Test
++    func anotherRuleRunInBetweenDoesNotChangeTheAnswer() {
++        withSubgraph {
++            let log = Log()
++            let source = Attribute(value: 1)
++            let inner = Attribute(DoubleRule(source: source))
++            let rule = Attribute(NestedReadRule(source: source, inner: inner, log: log))
++            _ = rule.value
++            source.value = 2
++            _ = rule.value
++            #expect(log.changes == [[true, true], [true, true]])
++        }
++    }
++
++    @Test
++    func invalidatedSignalCountsAsChangedOnce() {
++        withSubgraph {
++            let log = Log()
++            let signal = Attribute(value: ())
++            let other = Attribute(value: 0)
++            let rule = Attribute(SignalRule(signal: signal, other: other, log: log))
++            _ = rule.value
++            other.value = 1
++            _ = rule.value
++            signal.invalidateValue()
++            _ = rule.value
++            other.value = 2
++            _ = rule.value
++            #expect(log.changes == [[true], [false], [true], [false]])
++        }
++    }
++
++    @Test
++    func invalidatedExternalAttributeKeepsItsValue() {
++        withSubgraph {
++            let source = Attribute(value: 7)
++            source.invalidateValue()
++            #expect(source.identifier.hasValue)
++            #expect(source.value == 7)
++        }
++    }
++
++    @Test
++    func anyInputsChangedLeavesOutTheExcludedOnes() {
++        withSubgraph {
++            let log = Log()
++            let included = Attribute(value: 1)
++            let excluded = Attribute(value: 1)
++            let trigger = Attribute(value: 1)
++            let rule = Attribute(AnyInputRule(included: included, excluded: excluded, trigger: trigger, log: log))
++            _ = rule.value
++            log.anyChanged = []
++            trigger.value = 2
++            _ = rule.value
++            excluded.value = 2
++            _ = rule.value
++            included.value = 2
++            #expect(rule.value == 6)
++            trigger.value = 3
++            _ = rule.value
++            #expect(log.anyChanged == [false, false, true, false])
++        }
++    }
++
++    @Test
++    func anyInputsChangedSeesAChangeBehindAnotherRule() {
++        withSubgraph {
++            let log = Log()
++            let source = Attribute(value: 1)
++            let constant = Attribute(value: 0)
++            let rule = Attribute(AnyInputRule(included: Attribute(DoubleRule(source: source)), excluded: constant,
++                                              trigger: constant, log: log))
++            _ = rule.value
++            source.value = 2
++            #expect(rule.value == 4)
++            #expect(log.anyChanged.last == true)
++        }
++    }
++
++    @Test
++    func anyInputsChangedLeavesOutAnOffsetAttribute() {
++        withSubgraph {
++            let log = Log()
++            let pair = Attribute(value: Pair(first: 1, second: 2))
++            let included = Attribute(value: 0)
++            let second = pair[offset: { .of(&$0.second) }]
++            let rule = Attribute(AnyInputRule(included: included, excluded: second, trigger: second, log: log))
++            _ = rule.value
++            pair.value = Pair(first: 1, second: 5)
++            #expect(rule.value == 10)
++            #expect(log.anyChanged.last == false)
++        }
++    }
++
++    @Test
++    func anyInputsChangedSeesTheSiblingOfAnExcludedOffset() {
++        withSubgraph {
++            let log = Log()
++            let pair = Attribute(value: Pair(first: 1, second: 2))
++            let first = pair[offset: { .of(&$0.first) }]
++            let second = pair[offset: { .of(&$0.second) }]
++            let rule = Attribute(AnyInputRule(included: second, excluded: first, trigger: first, log: log))
++            _ = rule.value
++            pair.value = Pair(first: 1, second: 5)
++            #expect(rule.value == 7)
++            #expect(log.anyChanged.last == true)
++        }
++    }
++
++    @Test
++    func anyInputsChangedLeavesOutAnIndirectAttributeAndItsDependency() {
++        withSubgraph {
++            let log = Log()
++            let constant = Attribute(value: 0)
++            let dependencySource = Attribute(value: 0)
++            let indirect = IndirectAttribute(source: Attribute(value: 1))
++            indirect.identifier.indirectDependency = Attribute(DoubleRule(source: dependencySource)).identifier
++            let excluded = Attribute<Int>(identifier: indirect.identifier)
++            let rule = Attribute(AnyInputRule(included: constant, excluded: excluded, trigger: excluded, log: log))
++            _ = rule.value
++            dependencySource.value = 1
++            _ = rule.value
++            #expect(log.anyChanged.count == 2)
++            #expect(log.anyChanged.last == false)
++        }
++    }
++
++    // What a preference transform does: it reads its inputs only when one of them changed.
++    @Test
++    func anyInputsChangedSeesAChangeAfterAnUpdateThatSkippedTheInput() {
++        withSubgraph {
++            let input = Attribute(value: 1)
++            let trigger = Attribute(value: 1)
++            let rule = Attribute(SkippingRule(input: input, trigger: trigger))
++            #expect(rule.value == 1)
++            for value in 2 ... 3 {
++                trigger.value = value
++                _ = rule.value
++            }
++            input.value = 5
++            #expect(rule.value == 5)
++        }
++    }
++
++    @Test
++    func anyInputsChangedReportsAChangeOfAnAbandonedInputOnce() {
++        withSubgraph {
++            let log = Log()
++            let input = Attribute(value: 1)
++            let trigger = Attribute(value: 1)
++            let rule = Attribute(SometimesReadingRule(input: input, trigger: trigger, log: log))
++            _ = rule.value
++            log.readsInput = false
++            input.value = 2
++            _ = rule.value
++            trigger.value = 2
++            _ = rule.value
++            #expect(log.anyChanged.suffix(2) == [true, false])
++        }
++    }
++
++    @Test
++    func anyInputsChangedAgreesWithReadsBeforeAndAfterIt() {
++        withSubgraph {
++            let log = Log()
++            let input = Attribute(value: 1)
++            let trigger = Attribute(value: 1)
++            let rule = Attribute(MixedReadsRule(input: input, trigger: trigger, log: log))
++            _ = rule.value
++            input.value = 2
++            _ = rule.value
++            trigger.value = 2
++            _ = rule.value
++            #expect(log.changes.suffix(2) == [[true, true, true], [false, false, false]])
++        }
++    }
++
++    @Test
++    func anyInputsChangedDoesNotRunARuleOfAnInvalidatedSubgraph() {
++        withGraph { graph, subgraph in
++            let log = Log()
++            let inputLog = Log()
++            let source = Attribute(value: 1)
++            let trigger = Attribute(value: 1)
++            let child = Subgraph(graph: graph)
++            subgraph.addChild(child)
++            var input = source
++            child.apply { input = Attribute(CountingRule(source: source, log: inputLog)) }
++            let rule = Attribute(SometimesReadingRule(input: input, trigger: trigger, log: log))
++            _ = rule.value
++            child.invalidate()
++            log.readsInput = false
++            source.value = 2
++            trigger.value = 2
++            _ = rule.value
++            #expect(inputLog.runs == 1)
++            #expect(log.anyChanged.last == false)
++        }
++    }
++
++    @Test
++    func anyInputsChangedSeesAnAddedSignalOnce() {
++        withSubgraph {
++            let log = Log()
++            let signal = Attribute(type: Void.self)
++            let trigger = Attribute(value: 1)
++            let rule = Attribute(SometimesReadingRule(input: Attribute(value: 1), trigger: trigger, log: log))
++            rule.addInput(signal, token: 0)
++            _ = rule.value
++            signal.invalidateValue()
++            _ = rule.value
++            trigger.value = 2
++            _ = rule.value
++            #expect(log.anyChanged.suffix(2) == [true, false])
++        }
++    }
++
++    @Test
++    func readsOnAnotherThreadCountForTheSameUpdate() {
++        withGraph { graph, _ in
++            let log = Log()
++            let source = Attribute(value: 1)
++            let other = Attribute(value: 1)
++            let rule = Attribute(MainThreadRule(source: source, other: other, log: log))
++            func update() {
++                graph.withMainThreadHandler(runOnAnotherThread) { _ = rule.value }
++            }
++            update()
++            other.value = 2
++            update()
++            source.value = 2
++            update()
++            #expect(log.changes == [[true, true], [false, false], [true, true]])
++        }
++    }
++
++    @Test
++    func invalidatedExternalAttributeRunsItsBodyAgain() {
++        withSubgraph {
++            let log = Log()
++            let attribute: Attribute<Int> = withUnsafePointer(to: CountingBody(log: log)) { body in
++                Attribute(body: body, value: nil, flags: .external) { CountingBody._update }
++            }
++            #expect(attribute.value == 1)
++            attribute.invalidateValue()
++            #expect(attribute.value == 2)
++        }
++    }
++
++    @Test
++    func mutatingAnExternalBodyKeepsTheValueAndCountsAsChanged() {
++        withSubgraph {
++            let log = Log()
++            let source = Attribute(value: 7)
++            let rule = Attribute(TwoReadsRule(source: source, other: Attribute(value: 0), log: log))
++            _ = rule.value
++            source.mutateBody(as: External<Int>.self, invalidating: true) { _ in }
++            #expect(rule.value == 7)
++            #expect(log.changes.last == [true, true])
++        }
++    }
++}
+diff --git a/Tests/OpenAttributeGraphShimsTests/EmptyValueTests.swift b/Tests/OpenAttributeGraphShimsTests/EmptyValueTests.swift
+new file mode 100644
+index 0000000..98d8a12
+--- /dev/null
++++ b/Tests/OpenAttributeGraphShimsTests/EmptyValueTests.swift
+@@ -0,0 +1,64 @@
++//
++//  EmptyValueTests.swift
++//  OpenAttributeGraphShimsTests
++
++import OpenAttributeGraphShims
++import Testing
++
++private struct EmptyRule: Rule {
++    typealias Value = Void
++
++    var value: Void {}
++}
++
++private struct EmptyStatefulRule: StatefulRule {
++    typealias Value = Void
++
++    mutating func updateValue() { value = () }
++}
++
++/// Sets its output as OpenSwiftUI does for a view's body, with the address Swift gives.
++private struct EmptyOutputRule: StatefulRule {
++    typealias Value = Void
++
++    mutating func updateValue() {
++        withUnsafePointer(to: ()) { Graph.setOutputValue($0) }
++    }
++}
++
++/// A type without data has no address of its own, and the graph takes a null pointer as "no value".
++@MainActor
++@Suite(.enabled(if: attributeGraphVendor == .oag))
++struct EmptyValueTests {
++    private func count(_ makeAttribute: () -> Attribute<Void>) -> Int {
++        // A subgraph does not keep its graph alive.
++        let graph = Graph()
++        return withExtendedLifetime(graph) {
++            Subgraph(graph: graph).apply {
++                (0 ..< 100).filter { _ in
++                    let attribute = makeAttribute()
++                    _ = attribute.changedValue()
++                    return attribute.hasValue
++                }.count
++            }
++        }
++    }
++
++    @Test
++    func anEmptyValueIsAValue() {
++        #expect(count { Attribute(value: ()) } == 100)
++        #expect(count { Attribute(type: Void.self) } == 0)
++        #expect(count {
++            let attribute = Attribute(type: Void.self)
++            _ = attribute.setValue(())
++            return attribute
++        } == 100)
++    }
++
++    @Test
++    func aRuleWithoutDataProducesItsEmptyValue() {
++        #expect(count { Attribute(EmptyRule()) } == 100)
++        #expect(count { Attribute(EmptyStatefulRule()) } == 100)
++        #expect(count { Attribute(EmptyOutputRule()) } == 100)
++    }
++}
