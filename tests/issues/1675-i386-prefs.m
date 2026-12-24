@@ -8,6 +8,8 @@
 #include <string.h>
 #include <sys/wait.h>
 extern char **environ;
+// The header calls CFCopyHomeDirectoryURL unavailable on macOS, but CoreFoundation exports it.
+extern CFURLRef copyHomeDirectoryURL(void) __asm__("_CFCopyHomeDirectoryURL");
 static const char *steps[] = { "CFPreferencesCopyAppValue", "preferredLanguages", "standardUserDefaults", "sharedApplication", "NSHomeDirectory", "home URL used 1000 times" };
 static int step(int n)
 {
@@ -22,7 +24,7 @@ static int step(int n)
 			for (int i = 0; i < 1000; i++) {
 				@autoreleasepool {
 					CFPreferencesAppSynchronize(kCFPreferencesCurrentApplication);
-					CFURLRef home = CFCopyHomeDirectoryURL(), abs = home ? CFURLCopyAbsoluteURL(home) : NULL;
+					CFURLRef home = copyHomeDirectoryURL(), abs = home ? CFURLCopyAbsoluteURL(home) : NULL;
 					if (!abs) return 3;
 					CFRelease(abs); CFRelease(home);
 				}
