@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 
 #include <stddef.h>
+#include <darling-stubs.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
 const double stub_n0000 __asm__("_SiriInstrumentationVersionNumber") = 0;
@@ -15,7 +16,6 @@ unsigned char stub_z0003[64] __asm__("_$s19SiriInstrumentation12DisjointSetsC3ad
 unsigned char stub_z0004[64] __asm__("_$s19SiriInstrumentation12DisjointSetsC3allSayShyxGGvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0005[64] __asm__("_$s19SiriInstrumentation12DisjointSetsC3allSayShyxGGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0006[64] __asm__("_$s19SiriInstrumentation12DisjointSetsCACyxGycfCTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0007[64] __asm__("_$s19SiriInstrumentation12DisjointSetsCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0008[64] __asm__("_$s19SiriInstrumentation12DisjointSetsCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0009[64] __asm__("_$s19SiriInstrumentation12OrderedEventC010orderedAnyD7WrapperSo08SISchemacfD0CvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0010[64] __asm__("_$s19SiriInstrumentation12OrderedEventC010orderedAnyD7WrapperSo08SISchemacfD0CvpMV") __attribute__((aligned(16))) = {0};
@@ -47,7 +47,6 @@ unsigned char stub_z0035[64] __asm__("_$s19SiriInstrumentation12OrderedEventC9cl
 unsigned char stub_z0036[64] __asm__("_$s19SiriInstrumentation12OrderedEventC9clusterIdAA19ComponentIdentifierCSgvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0037[64] __asm__("_$s19SiriInstrumentation12OrderedEventC9clusterIdAA19ComponentIdentifierCSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0038[64] __asm__("_$s19SiriInstrumentation12OrderedEventC9clusterIdAA19ComponentIdentifierCSgvsTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0039[64] __asm__("_$s19SiriInstrumentation12OrderedEventCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0040[64] __asm__("_$s19SiriInstrumentation12OrderedEventCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0041[64] __asm__("_$s19SiriInstrumentation12OrderedEventCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0042[64] __asm__("_$s19SiriInstrumentation12OrderedEventCSEAAMc") __attribute__((aligned(16))) = {0};
@@ -56,11 +55,9 @@ unsigned char stub_z0044[64] __asm__("_$s19SiriInstrumentation12OrderedEventCSeA
 unsigned char stub_z0045[64] __asm__("_$s19SiriInstrumentation12OrderedEventCs12IdentifiableAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0046[64] __asm__("_$s19SiriInstrumentation14EnvelopeResultO11notIncludedyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0047[64] __asm__("_$s19SiriInstrumentation14EnvelopeResultO8includedyACSo16SISchemaAnyEventCSg_s6UInt32VtcACmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0048[64] __asm__("_$s19SiriInstrumentation14EnvelopeResultOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0049[64] __asm__("_$s19SiriInstrumentation14EnvelopeResultON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0050[64] __asm__("_$s19SiriInstrumentation14SessionBuilderV10notSampledSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0051[64] __asm__("_$s19SiriInstrumentation14SessionBuilderV5countSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0052[64] __asm__("_$s19SiriInstrumentation14SessionBuilderVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0053[64] __asm__("_$s19SiriInstrumentation14SessionBuilderVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0054[64] __asm__("_$s19SiriInstrumentation16LogicalTimestampC15clockIdentifier10Foundation4UUIDVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0055[64] __asm__("_$s19SiriInstrumentation16LogicalTimestampC15clockIdentifier20nanosecondsSinceBootAC10Foundation4UUIDV_s6UInt64VtcfCTq") __attribute__((aligned(16))) = {0};
@@ -68,7 +65,6 @@ unsigned char stub_z0056[64] __asm__("_$s19SiriInstrumentation16LogicalTimestamp
 unsigned char stub_z0057[64] __asm__("_$s19SiriInstrumentation16LogicalTimestampC4fromACs7Decoder_p_tKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0058[64] __asm__("_$s19SiriInstrumentation16LogicalTimestampC8Dendrite12ProtoCodableAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0059[64] __asm__("_$s19SiriInstrumentation16LogicalTimestampC8Dendrite17DataRepresentableAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0060[64] __asm__("_$s19SiriInstrumentation16LogicalTimestampCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0061[64] __asm__("_$s19SiriInstrumentation16LogicalTimestampCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0062[64] __asm__("_$s19SiriInstrumentation16LogicalTimestampCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0063[64] __asm__("_$s19SiriInstrumentation16LogicalTimestampCSEAAMc") __attribute__((aligned(16))) = {0};
@@ -84,7 +80,6 @@ unsigned char stub_z0072[64] __asm__("_$s19SiriInstrumentation19ComponentIdentif
 unsigned char stub_z0073[64] __asm__("_$s19SiriInstrumentation19ComponentIdentifierC4uuid10Foundation4UUIDVvsTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0074[64] __asm__("_$s19SiriInstrumentation19ComponentIdentifierC5write2toySo12PBDataWriterC_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0075[64] __asm__("_$s19SiriInstrumentation19ComponentIdentifierC6encode2toys7Encoder_p_tKFTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0076[64] __asm__("_$s19SiriInstrumentation19ComponentIdentifierCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0077[64] __asm__("_$s19SiriInstrumentation19ComponentIdentifierCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0078[64] __asm__("_$s19SiriInstrumentation19ComponentIdentifierCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0079[64] __asm__("_$s19SiriInstrumentation19ComponentIdentifierCSEAAMc") __attribute__((aligned(16))) = {0};
@@ -93,7 +88,6 @@ unsigned char stub_z0081[64] __asm__("_$s19SiriInstrumentation19StoragePolicyRea
 unsigned char stub_z0082[64] __asm__("_$s19SiriInstrumentation19StoragePolicyRealmsV3allACvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0083[64] __asm__("_$s19SiriInstrumentation19StoragePolicyRealmsV8rawValues5UInt8VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0084[64] __asm__("_$s19SiriInstrumentation19StoragePolicyRealmsV9offDeviceACvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0085[64] __asm__("_$s19SiriInstrumentation19StoragePolicyRealmsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0086[64] __asm__("_$s19SiriInstrumentation19StoragePolicyRealmsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0087[64] __asm__("_$s19SiriInstrumentation19StoragePolicyRealmsVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0088[64] __asm__("_$s19SiriInstrumentation19StoragePolicyRealmsVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -102,37 +96,29 @@ unsigned char stub_z0090[64] __asm__("_$s19SiriInstrumentation19StoragePolicyRea
 unsigned char stub_z0091[64] __asm__("_$s19SiriInstrumentation19StoragePolicyRealmsVs25ExpressibleByArrayLiteralAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0092[64] __asm__("_$s19SiriInstrumentation19StoragePolicyRealmsVs9OptionSetAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0093[64] __asm__("_$s19SiriInstrumentation21ConnectedComponentIdsCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0094[64] __asm__("_$s19SiriInstrumentation21ConnectedComponentIdsCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0095[64] __asm__("_$s19SiriInstrumentation21ConnectedComponentIdsCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0096[64] __asm__("_$s19SiriInstrumentation21ConnectedComponentIdsCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0097[64] __asm__("_$s19SiriInstrumentation22ComponentIdJoinMessageMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0098[64] __asm__("_$s19SiriInstrumentation22ComponentIdJoinMessageP09componentD5EdgesSayAA5GraphV4EdgeVyAA0C10IdentifierC_GGSgyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0099[64] __asm__("_$s19SiriInstrumentation22ComponentIdJoinMessageTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0100[64] __asm__("_$s19SiriInstrumentation22ExtractableIdentifiersMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0101[64] __asm__("_$s19SiriInstrumentation22ExtractableIdentifiersP09componentD0SayAA19ComponentIdentifierCGvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0102[64] __asm__("_$s19SiriInstrumentation22ExtractableIdentifiersTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0103[64] __asm__("_$s19SiriInstrumentation22GroupedMessagesBuilderC10packageAllSaySo09GRPSchemacD11ClientEventCGyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0104[64] __asm__("_$s19SiriInstrumentation22GroupedMessagesBuilderC3addyyAA12OrderedEventCFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0105[64] __asm__("_$s19SiriInstrumentation22GroupedMessagesBuilderCACycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0106[64] __asm__("_$s19SiriInstrumentation22GroupedMessagesBuilderCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0107[64] __asm__("_$s19SiriInstrumentation22GroupedMessagesBuilderCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0108[64] __asm__("_$s19SiriInstrumentation22GroupedMessagesBuilderCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0109[64] __asm__("_$s19SiriInstrumentation22GroupedMessagesBuilderCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0110[64] __asm__("_$s19SiriInstrumentation23PrivacySensitiveMessageMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0111[64] __asm__("_$s19SiriInstrumentation23PrivacySensitiveMessageP13applyPolicies19sensitiveConditionsSbShySo30SISchemaDeviceSensitivityStateVG_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0112[64] __asm__("_$s19SiriInstrumentation23PrivacySensitiveMessageP18affectedFieldPaths19sensitiveConditionsSaySays6UInt32VGGShySo30SISchemaDeviceSensitivityStateVG_tFZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0113[64] __asm__("_$s19SiriInstrumentation23PrivacySensitiveMessageTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0114[64] __asm__("_$s19SiriInstrumentation24StorageSyndicationFilterV27divergentPolicyForOffDeviceSbvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0115[64] __asm__("_$s19SiriInstrumentation24StorageSyndicationFilterVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0116[64] __asm__("_$s19SiriInstrumentation24StorageSyndicationFilterVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0117[64] __asm__("_$s19SiriInstrumentation26MessageContainsTier1FieldsMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0118[64] __asm__("_$s19SiriInstrumentation26MessageContainsTier1FieldsP015applyPoliciesToeF019sensitiveConditionsSbShySo30SISchemaDeviceSensitivityStateVG_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0119[64] __asm__("_$s19SiriInstrumentation26MessageContainsTier1FieldsP06deleteeF0yyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0120[64] __asm__("_$s19SiriInstrumentation26MessageContainsTier1FieldsP13tier1KvcPathsSaySSGvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0121[64] __asm__("_$s19SiriInstrumentation26MessageContainsTier1FieldsP15tier1FieldPathsSaySays6UInt32VGGvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0122[64] __asm__("_$s19SiriInstrumentation26MessageContainsTier1FieldsPAA016PrivacySensitiveC0Tb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0123[64] __asm__("_$s19SiriInstrumentation26MessageContainsTier1FieldsTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0124[64] __asm__("_$s19SiriInstrumentation30MessageContainsSensitiveFieldsMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0125[64] __asm__("_$s19SiriInstrumentation30MessageContainsSensitiveFieldsP015applyPoliciesToeF019sensitiveConditionsSbShySo30SISchemaDeviceSensitivityStateVG_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0126[64] __asm__("_$s19SiriInstrumentation30MessageContainsSensitiveFieldsP06deleteE5Field7tagPathSbSays6UInt32VG_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0127[64] __asm__("_$s19SiriInstrumentation30MessageContainsSensitiveFieldsP17sensitiveKvcPathsSDySSShySo30SISchemaDeviceSensitivityStateVGGvgZTq") __attribute__((aligned(16))) = {0};
@@ -142,9 +128,7 @@ unsigned char stub_z0130[64] __asm__("_$s19SiriInstrumentation30MessageContainsS
 unsigned char stub_z0131[64] __asm__("_$s19SiriInstrumentation5GraphV4EdgeV13bidirectionalSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0132[64] __asm__("_$s19SiriInstrumentation5GraphV4EdgeV2toxvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0133[64] __asm__("_$s19SiriInstrumentation5GraphV4EdgeV4fromxvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0134[64] __asm__("_$s19SiriInstrumentation5GraphV4EdgeVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0135[64] __asm__("_$s19SiriInstrumentation5GraphV8verticesShyxGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0136[64] __asm__("_$s19SiriInstrumentation5GraphVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0137[64] __asm__("_$sST19SiriInstrumentationSo30SISchemaDeviceSensitivityStateV7ElementRtzrlE25shouldSuppressAllMessagesSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0138[64] __asm__("_$sSo013EXPSiriSchemaA11ClientEventC19SiriInstrumentation23PrivacySensitiveMessageACMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0139[64] __asm__("_$sSo013EXPSiriSchemaA11ClientEventC19SiriInstrumentation23PrivacySensitiveMessageACWP") __attribute__((aligned(16))) = {0};
@@ -2184,3 +2168,8 @@ unsigned char stub_z2172[64] __asm__("_$sSo69IFTSchemaIFTActionConfirmationSyste
 unsigned char stub_z2173[64] __asm__("_$sSo69IFTSchemaIFTActionConfirmationSystemStyleGenerativeAIEnablementSourceVs23CustomStringConvertible19SiriInstrumentationMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z2174[64] __asm__("_$sSo73POMMESSchemaPOMMESKnowledgeFallbackTurnOffAlwaysPromptConfirmationOutcomeV19SiriInstrumentationE11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z2175[64] __asm__("_$sSo73POMMESSchemaPOMMESKnowledgeFallbackTurnOffAlwaysPromptConfirmationOutcomeVs23CustomStringConvertible19SiriInstrumentationMc") __attribute__((aligned(16))) = {0};
+DARLING_STUB_SWIFT_DESCRIPTOR("$s19SiriInstrumentation22ComponentIdJoinMessageMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s19SiriInstrumentation22ExtractableIdentifiersMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s19SiriInstrumentation23PrivacySensitiveMessageMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s19SiriInstrumentation26MessageContainsTier1FieldsMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s19SiriInstrumentation30MessageContainsSensitiveFieldsMp", 0x10043, "0")
