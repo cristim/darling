@@ -40,6 +40,10 @@ set_property(TARGET ate APPEND_STRING PROPERTY LINK_FLAGS
 	" -Wl,-exported_symbols_list,${CMAKE_CURRENT_SOURCE_DIR}/libate.exp")
 set_property(TARGET ate APPEND PROPERTY LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/libate.exp)
 install(TARGETS ate DESTINATION libexec/darling/usr/lib)
+install(FILES ${LIBATE_ASTCENC_DIR}/LICENSE.txt
+	DESTINATION libexec/darling/usr/share/licenses/darling-libate RENAME LICENSE-astc-encoder)
+install(FILES ${LIBATE_BC7ENC_DIR}/LICENSE
+	DESTINATION libexec/darling/usr/share/licenses/darling-libate RENAME LICENSE-bc7enc_rdo)
 
 # Native test of the object shell: run it in a guest with DYLD_LIBRARY_PATH naming a copy of the
 # built libate.dylib. Not installed, and built only when asked for.
