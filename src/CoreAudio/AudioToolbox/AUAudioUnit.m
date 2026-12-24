@@ -261,8 +261,6 @@ static AudioComponentPlugInInterface *AUNoPlugIn(const AudioComponentDescription
 - (void) dealloc {
 	if (_impl) {
 		atomic_store(&UNIT->allocated, false);
-		[UNIT->inputBusses detachOwner];
-		[UNIT->outputBusses detachOwner];
 		[_impl release];
 	}
 	[super dealloc];

@@ -255,8 +255,6 @@ static void AUV2ApplyEvents(AudioUnit unit, const AURenderEvent *event, AUEventS
 }
 
 - (void) dealloc {
-	[_inputs detachOwner];
-	[_outputs detachOwner];
 	[_inputs release];
 	[_outputs release];
 	[_context release];

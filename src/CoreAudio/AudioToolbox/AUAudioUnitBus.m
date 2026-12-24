@@ -22,6 +22,7 @@
 #ifdef __OBJC2__
 
 #import "AUAudioUnitInternal.h"
+#import <objc/objc-internal.h>
 
 // The one message sent to an AVAudioFormat here.
 @interface NSObject (AUAudioUnitFormat)
@@ -43,7 +44,7 @@ BOOL AUAudioUnitSetError(NSError **outError, OSStatus status) {
 	AVAudioFormat *format;
 	NSString *name;
 	NSArray *supportedChannelCounts;
-	AUAudioUnit *owner; // not retained; the unit owns its busses
+	id owner; // zeroing weak: a host may keep the bus longer than the unit
 	AUAudioUnitBusType busType;
 	NSUInteger index;
 	AUAudioChannelCount maximumChannelCount;
@@ -55,6 +56,7 @@ BOOL AUAudioUnitSetError(NSError **outError, OSStatus status) {
 
 @implementation AUAudioUnitBusState
 - (void) dealloc {
+	objc_destroyWeak(&owner);
 	[(id) format release];
 	[name release];
 	[supportedChannelCounts release];
@@ -95,7 +97,7 @@ BOOL AUAudioUnitSetError(NSError **outError, OSStatus status) {
 }
 
 - (void) attachToAudioUnit: (AUAudioUnit *) owner busType: (AUAudioUnitBusType) busType index: (NSUInteger) index {
-	BUS->owner = owner;
+	objc_storeWeakOrNil(&BUS->owner, owner);
 	BUS->busType = busType;
 	BUS->index = index;
 }
@@ -120,9 +122,11 @@ BOOL AUAudioUnitSetError(NSError **outError, OSStatus status) {
 		supported = [BUS->supportedChannelCounts containsObject: [NSNumber numberWithUnsignedInt: channels]];
 	if (!supported)
 		return AUAudioUnitSetError(outError, kAudioUnitErr_FormatNotSupported);
-	if ([BUS->owner renderResourcesAllocated])
+	AUAudioUnit *owner = [self ownerAudioUnit];
+
+	if ([owner renderResourcesAllocated])
 		return AUAudioUnitSetError(outError, kAudioUnitErr_Initialized);
-	if (BUS->owner && ![BUS->owner shouldChangeToFormat: format forBus: self])
+	if (owner && ![owner shouldChangeToFormat: format forBus: self])
 		return AUAudioUnitSetError(outError, kAudioUnitErr_FormatNotSupported);
 	[self storeFormat: format];
 	return AUAudioUnitSetError(outError, noErr);
@@ -156,7 +160,7 @@ BOOL AUAudioUnitSetError(NSError **outError, OSStatus status) {
 }
 
 - (AUAudioUnit *) ownerAudioUnit {
-	return BUS->owner;
+	return objc_loadWeak(&BUS->owner);
 }
 
 - (NSArray *) supportedChannelCounts {
@@ -218,13 +222,14 @@ BOOL AUAudioUnitSetError(NSError **outError, OSStatus status) {
 @public
 	NSArray *busses;
 	NSMutableArray *observations;
-	AUAudioUnit *owner; // not retained
+	id owner; // zeroing weak: a host may keep the array longer than the unit
 	AUAudioUnitBusType busType;
 }
 @end
 
 @implementation AUAudioUnitBusArrayState
 - (void) dealloc {
+	objc_destroyWeak(&owner);
 	[busses release];
 	[observations release];
 	[super dealloc];
@@ -239,7 +244,7 @@ BOOL AUAudioUnitSetError(NSError **outError, OSStatus status) {
 	self = [super init];
 	if (self) {
 		_impl = [[AUAudioUnitBusArrayState alloc] init];
-		ARRAY->owner = owner;
+		objc_storeWeakOrNil(&ARRAY->owner, owner);
 		ARRAY->busType = busType;
 		ARRAY->busses = [[NSArray alloc] init];
 		ARRAY->observations = [[NSMutableArray alloc] init];
@@ -257,15 +262,8 @@ BOOL AUAudioUnitSetError(NSError **outError, OSStatus status) {
 		for (AUAudioUnitBus *bus in ARRAY->busses)
 			[bus removeObserver: o->observer forKeyPath: o->keyPath context: o->context];
 	}
-	[self detachOwner];
 	[_impl release];
 	[super dealloc];
-}
-
-- (void) detachOwner {
-	ARRAY->owner = nil;
-	for (AUAudioUnitBus *bus in ARRAY->busses)
-		[bus attachToAudioUnit: nil busType: ARRAY->busType index: [bus index]];
 }
 
 - (void) replaceBusses: (NSArray *) busArray {
@@ -282,7 +280,7 @@ BOOL AUAudioUnitSetError(NSError **outError, OSStatus status) {
 	for (AUAudioUnitBus *bus in old)
 		[bus attachToAudioUnit: nil busType: ARRAY->busType index: [bus index]];
 	for (NSUInteger i = 0; i < [replacement count]; i++)
-		[[replacement objectAtIndex: i] attachToAudioUnit: ARRAY->owner busType: ARRAY->busType index: i];
+		[[replacement objectAtIndex: i] attachToAudioUnit: [self ownerAudioUnit] busType: ARRAY->busType index: i];
 	ARRAY->busses = replacement;
 	[old release];
 	[self didChangeValueForKey: @"count"];
@@ -310,7 +308,7 @@ BOOL AUAudioUnitSetError(NSError **outError, OSStatus status) {
 		return AUAudioUnitSetError(outError, noErr);
 	if (![self isCountChangeable])
 		return AUAudioUnitSetError(outError, kAudioUnitErr_PropertyNotWritable);
-	if ([ARRAY->owner renderResourcesAllocated])
+	if ([[self ownerAudioUnit] renderResourcesAllocated])
 		return AUAudioUnitSetError(outError, kAudioUnitErr_Initialized);
 
 	NSMutableArray *busses = [NSMutableArray arrayWithArray: ARRAY->busses];
@@ -357,7 +355,7 @@ BOOL AUAudioUnitSetError(NSError **outError, OSStatus status) {
 }
 
 - (AUAudioUnit *) ownerAudioUnit {
-	return ARRAY->owner;
+	return objc_loadWeak(&ARRAY->owner);
 }
 
 - (AUAudioUnitBusType) busType {

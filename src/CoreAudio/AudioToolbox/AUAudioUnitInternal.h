@@ -31,6 +31,3 @@ __attribute__((visibility("hidden"))) BOOL AUAudioUnitSetError(NSError **outErro
 - (void)storeFormat:(AVAudioFormat *)format;
 @end
 
-@interface AUAudioUnitBusArray (Internal)
-- (void)detachOwner;
-@end
