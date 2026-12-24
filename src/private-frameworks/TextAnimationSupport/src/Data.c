@@ -11,7 +11,6 @@ unsigned char stub_z0001[64] __asm__("_$s20TextAnimationSupport16AODProgressProx
 unsigned char stub_z0002[64] __asm__("_$s20TextAnimationSupport16AODProgressProxyC8progressSdSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0003[64] __asm__("_$s20TextAnimationSupport16AODProgressProxyCACycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0004[64] __asm__("_$s20TextAnimationSupport16AODProgressProxyCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0005[64] __asm__("_$s20TextAnimationSupport16AODProgressProxyCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0006[64] __asm__("_$s20TextAnimationSupport16AODProgressProxyCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0007[64] __asm__("_$s20TextAnimationSupport16AODProgressProxyCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0008[64] __asm__("_$s7SwiftUI4TextV0C16AnimationSupportE23textGlassWipeTransition9alignmentQrAA19HorizontalAlignmentV_tFQOMQ") __attribute__((aligned(16))) = {0};
