@@ -181,22 +181,26 @@ const void *darling_stub_swift_metadata(_Atomic(const void *) *cache, const char
 /* objc-internal.h and objc-auto.h */
 extern void *objc_autoreleasePoolPush(void), objc_autoreleasePoolPop(void *), *objc_retain(void *);
 
-typedef void *(*send_t)(void *, SEL, ...);
+/* fixed arguments only: arm64 passes variadic ones on the stack, and the methods read them from registers */
+typedef void *(*send_string_t)(void *, SEL, const char *);
+typedef void *(*send_pair_t)(void *, SEL, void *, void *);
+typedef void *(*send_error_t)(void *, SEL, void *, long, void *);
 
 void *darling_stub_swift_error(const char *symbol)
 {
 	int saved = errno;
 	void *pool = objc_autoreleasePoolPush();
 	void *string = objc_getClass("NSString"), *class = objc_getClass("NSError"), *error = NULL;
-	send_t send = (send_t)objc_msgSend;
+	send_string_t make = (send_string_t)objc_msgSend;
 	SEL utf8 = sel_registerName("stringWithUTF8String:");
 
 	if (class && string) {
-		void *info = send(objc_getClass("NSDictionary"), sel_registerName("dictionaryWithObject:forKey:"),
-		    send(string, utf8, symbol), send(string, utf8, "NSLocalizedDescription"));
+		void *info = ((send_pair_t)objc_msgSend)(objc_getClass("NSDictionary"),
+		    sel_registerName("dictionaryWithObject:forKey:"), make(string, utf8, symbol),
+		    make(string, utf8, "NSLocalizedDescription"));
 		/* 78 is ENOSYS */
-		error = objc_retain(((void *(*)(void *, SEL, void *, long, void *))objc_msgSend)(class,
-		    sel_registerName("errorWithDomain:code:userInfo:"), send(string, utf8, "DarlingStubs"), 78, info));
+		error = objc_retain(((send_error_t)objc_msgSend)(class, sel_registerName("errorWithDomain:code:userInfo:"),
+		    make(string, utf8, "DarlingStubs"), 78, info));
 	}
 	objc_autoreleasePoolPop(pool);
 	if (!error) {
