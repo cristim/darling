@@ -198,6 +198,202 @@ static void test_alpha_types(void)
 			}
 }
 
+/* ---- geometry: edges, flip, slices, strides, guard bytes ---- */
+
+#define W 11
+#define H 10
+#define SLICES 3
+#define TROW (W * 4 + 12)
+#define TSLICE (TROW * H + 20)
+#define GUARD 64
+
+static void test_geometry(void)
+{
+	static uint8_t image[SLICES][H][W][4], flipped[H][W][4], padded[16][16][4];
+
+	noise(&image[0][0][0][0], sizeof image, 3);
+	for (size_t i = 3; i < sizeof image; i += 4) /* opaque, as the encoder is told */
+		(&image[0][0][0][0])[i] = 255;
+	for (int f = 0; f < 2; f++) {
+		struct at_encoder e = make(RGBA8, OPAQUE, formats[f], OPAQUE);
+		uint32_t dim = ate_block_info(formats[f])->width;
+		uint32_t bx = (W + dim - 1) / dim, by = (H + dim - 1) / dim;
+		size_t row = bx * 16, len = by * row;
+		size_t brow = row + 16, bslice = brow * by + 32;
+		/* exactly the bytes the layouts need, with guards around the blocks */
+		size_t tlen = TSLICE * (SLICES - 1) + TROW * (H - 1) + W * 4;
+		size_t blen = bslice * (SLICES - 1) + brow * (by - 1) + row;
+		uint8_t *tex = malloc(tlen), *wide = malloc(blen + 2 * GUARD), *tight = malloc(SLICES * len);
+		uint8_t one[SLICES][9 * 16], other[9 * 16];
+		float each = 0;
+
+		memset(tex, 0x5A, tlen);
+		memset(wide, 0xA5, blen + 2 * GUARD);
+		for (int z = 0; z < SLICES; z++) {
+			for (int y = 0; y < H; y++)
+				memcpy(tex + z * TSLICE + y * TROW, image[z][y], W * 4);
+			each += compress(&e, image[z], W, H, one[z], 0, 0);
+		}
+
+		at_texel_region_t region = {tex, {W, H, SLICES}, TROW, TSLICE};
+		at_block_buffer_t blocks = {wide + GUARD, brow, bslice}, packed = {tight, 0, 0};
+		float got = at_encoder_compress_texels(&e, &region, &blocks, 0, 0);
+		CHECK(fabsf(got - each / SLICES) < 1e-6f);
+		at_texel_region_t whole = {image, {W, H, SLICES}, 0, 0};
+		CHECK(at_encoder_compress_texels(&e, &whole, &packed, 0, 0) == got);
+		size_t stray = 0;
+		for (size_t i = 0; i < blen + 2 * GUARD; i++) {
+			size_t at = i - GUARD;
+			if (i < GUARD || at >= blen || at % bslice >= brow * by || at % bslice % brow >= row)
+				stray += wide[i] != 0xA5;
+		}
+		CHECK_EQ(stray, 0);
+		for (int z = 0; z < SLICES; z++) {
+			for (uint32_t y = 0; y < by; y++)
+				CHECK(memcmp(wide + GUARD + z * bslice + y * brow, one[z] + y * row, row) == 0);
+			CHECK(memcmp(tight + z * len, one[z], len) == 0);
+		}
+
+		/* flip */
+		for (int y = 0; y < H; y++)
+			memcpy(flipped[y], image[0][H - 1 - y], sizeof flipped[y]);
+		float plain = compress(&e, flipped, W, H, other, 0, 0);
+		CHECK(compress(&e, image[0], W, H, one[0], 0, at_flags_flip_texel_region_vertically) == plain);
+		CHECK(memcmp(one[0], other, len) == 0);
+
+		/* the replicated texels are encoded but not counted in the error */
+		for (uint32_t y = 0; y < by * dim; y++)
+			for (uint32_t x = 0; x < bx * dim; x++)
+				memcpy((uint8_t *)padded + (y * bx * dim + x) * 4,
+				    image[0][y < H ? y : H - 1][x < W ? x : W - 1], 4);
+		float cut = compress(&e, image[0], W, H, one[0], 0, 0);
+		float full = compress(&e, padded, bx * dim, by * dim, other, 0, 0);
+		CHECK(memcmp(one[0], other, len) == 0);
+		CHECK(cut > 0 && cut != full);
+		uint16_t decoded[H][W][4];
+		decompress(formats[f], OPAQUE, one[0], W, H, RGBA16, decoded, 0);
+		CHECK(fabs(cut - mse_of(&image[0][0][0][0], &decoded[0][0][0], W, 0, 0, W, H, formats[f],
+		    OPAQUE)) < 1e-6);
+
+		/* an empty region: refused, and with no checks nothing is written and no 0 / 0 */
+		for (int axis = 0; axis < 3; axis++) {
+			at_texel_region_t none = {tex, {4, 4, 1}, 0, 0};
+			(&none.validSize.x)[axis] = 0;
+			memset(tight, 0xA5, 16);
+			CHECK(at_encoder_compress_texels(&e, &none, &packed, 0, 0) == at_error_invalid_parameter);
+			CHECK(at_encoder_compress_texels(&e, &none, &packed, 0,
+			    at_flags_skip_parameter_checking) == 0);
+			CHECK(tight[0] == 0xA5 && tight[15] == 0xA5);
+		}
+		free(tex);
+		free(wide);
+		free(tight);
+	}
+}
+
+/* ---- sRGB ---- */
+
+static void test_srgb(void)
+{
+	float in[8][8][4], got[8][8][4];
+	uint16_t half[8][8][4], back[8][8][4];
+	uint8_t blk[64], plain[64], stored[8][8][4];
+
+	/* dark linear values, where the transfer function matters most */
+	for (int y = 0; y < 8; y++)
+		for (int x = 0; x < 8; x++) {
+			float v = 0.01f + 0.005f * x;
+			in[y][x][0] = v;
+			in[y][x][1] = 2 * v;
+			in[y][x][2] = 3 * v;
+			in[y][x][3] = 0.25f;
+		}
+	ate_texel_pack(at_texel_format_rgba16_float, &in[0][0][0], 64, half);
+	for (int f = 0; f < 2; f++) {
+		at_block_format_t b = formats[f];
+		size_t len = f ? 16 : 64;
+		struct at_encoder e = make(at_texel_format_rgba16_float, STRAIGHT, b, STRAIGHT);
+		float mse = compress(&e, half, 8, 8, blk, 0, SRGB);
+		CHECK(mse >= 0 && mse < 2e-4f);
+
+		decompress(b, STRAIGHT, blk, 8, 8, at_texel_format_rgba16_float, back, SRGB);
+		ate_texel_unpack(at_texel_format_rgba16_float, back, 64, &got[0][0][0]);
+		double sum = 0;
+		for (int i = 0; i < 64 * 4; i++) {
+			double d = (&got[0][0][0])[i] - (&in[0][0][0])[i];
+			sum += d * d;
+		}
+		CHECK(fabs(mse - sum / (64 * 4)) < 1e-6);
+
+		/* the block holds sRGB values, and alpha as it is */
+		decompress(b, STRAIGHT, blk, 8, 8, RGBA8, stored, 0);
+		for (int x = 0; x < 8; x++)
+			CHECK(fabs(stored[0][x][0] / 255.0 - to_srgb(in[0][x][0])) < 0.05);
+		CHECK(abs(stored[0][0][3] - 64) <= 2);
+		compress(&e, half, 8, 8, plain, 0, 0);
+		CHECK(memcmp(plain, blk, len) != 0);
+	}
+
+	/* Under the flag the blocks are made for the sRGB decode mode, not merely from sRGB values:
+	 * the same stored bytes give other blocks without it. */
+	static uint8_t bytes[32 * 32 * 4], with[64 * 16], without[64 * 16];
+	static float linear[32 * 32 * 4];
+	static uint16_t wide[32 * 32 * 4];
+	noise_ramp(bytes, 32);
+	for (int i = 0; i < 32 * 32 * 4; i++) {
+		double s = bytes[i] / 255.0;
+		linear[i] = (float)(i % 4 == 3 ? s : s <= 0.04045 ? s / 12.92 : pow((s + 0.055) / 1.055, 2.4));
+	}
+	ate_texel_pack(at_texel_format_rgba16_float, linear, 32 * 32, wide);
+	for (int f = 0; f < 2; f++) {
+		struct at_encoder s = make(at_texel_format_rgba16_float, OPAQUE, formats[f], OPAQUE);
+		struct at_encoder u = make(RGBA8, OPAQUE, formats[f], OPAQUE);
+		compress(&s, wide, 32, 32, with, 0, SRGB);
+		compress(&u, bytes, 32, 32, without, 0, 0);
+		CHECK(memcmp(with, without, f ? 16 * 16 : 64 * 16) != 0);
+	}
+}
+
+/* ---- formats, flags and effort ---- */
+
+static void test_formats_and_flags(void)
+{
+	uint8_t tex[4 * 4 * 8] = {0}, blk[16];
+
+	for (at_block_format_t b = 1; b < at_block_format_bc1; b++) {
+		if (!ate_block_info(b))
+			continue;
+		struct at_encoder e = make(RGBA8, OPAQUE, b, OPAQUE);
+		memset(blk, 0xA5, sizeof blk);
+		float r = compress(&e, tex, 4, 4, blk, 0, 0);
+		if (b == ASTC4 || b == ASTC8) {
+			CHECK(r == 0);
+		} else {
+			CHECK(r == at_error_operation_unsupported);
+			CHECK(blk[0] == 0xA5 && blk[15] == 0xA5);
+		}
+	}
+	for (int f = 0; f < 2; f++)
+		for (at_texel_format_t t = 1; t < at_texel_format_count; t++) {
+			struct at_encoder e = make(t, OPAQUE, formats[f], OPAQUE);
+			CHECK(compress(&e, tex, 4, 4, blk, 0, 0) == 0);
+		}
+
+	/* weight_channels_equally changes the blocks, and skipping the error does not */
+	static uint8_t image[32 * 32 * 4], best[64 * 16], mixed[64 * 16];
+	noise_ramp(image, 32);
+	for (int f = 0; f < 2; f++) {
+		struct at_encoder e = make(RGBA8, OPAQUE, formats[f], OPAQUE);
+		size_t len = f ? 16 * 16 : 64 * 16;
+		compress(&e, image, 32, 32, best, 0, 0);
+		CHECK(compress(&e, image, 32, 32, mixed, 0, at_flags_skip_error_calculation) == 0);
+		CHECK(memcmp(mixed, best, len) == 0);
+		compress(&e, image, 32, 32, mixed, 0, at_flags_weight_channels_equally);
+		CHECK(memcmp(mixed, best, len) != 0);
+		check_threshold(formats[f]);
+	}
+}
+
 int main(int argc, char **argv)
 {
 	test_threads();
@@ -205,5 +401,8 @@ int main(int argc, char **argv)
 	test_channels();
 	test_solid_and_opaque();
 	test_alpha_types();
+	test_geometry();
+	test_srgb();
+	test_formats_and_flags();
 	CHECK_DONE();
 }
