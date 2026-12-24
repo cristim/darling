@@ -1,0 +1,45 @@
+15.8.3
+x86_64
+build 0
+PASS: exit code
+PASS: a private region is readable and writable
+PASS: it has no file
+PASS: its size
+PASS: its resident and dirty memory
+  VM_ALLOCATE                 103262000-103270000    [   56K     4K     4K     0K] rw-/rwx SM=COW  
+PASS: an inaccessible region
+  VM_ALLOCATE                 103261000-103262000    [    4K     0K     0K     0K] ---/rwx SM=NUL  
+PASS: a shared region without a file
+  VM_ALLOCATE                 103271000-103281000    [   64K     0K     0K     0K] rw-/rwx SM=ALI  
+PASS: a mapped file and its path
+  mapped file                 103281000-103291000    [   64K     0K     0K     0K] r--/rwx SM=COW          /private/tmp/vmmap-test.1R2dX4
+PASS: the program's code
+  __TEXT                      102e3a000-102e3c000    [    8K     8K     0K     0K] r-x/r-x SM=COW          /Users/runner/work/darling/darling/t1
+PASS: the stack
+  Stack                    7ff7bc8c6000-7ff7bd0c6000 [ 8192K     8K     8K     0K] rw-/rwx SM=COW          thread 0
+PASS: two lists without -interleaved
+PASS: each region is in the right one
+PASS: a stopped process
+PASS: a process that does not exist
+RESULT Apple's vmmap: exit 0
+PASS: exit code
+PASS: a private region is readable and writable
+PASS: it has no file
+PASS: its size
+PASS: its resident and dirty memory
+  VM_ALLOCATE                 10de1d000-10de2b000    [   56K    12K     4K     0K] rw-/rwx SM=COW          
+PASS: an inaccessible region
+  VM_ALLOCATE                 10de1c000-10de1d000    [    4K     0K     0K     0K] ---/rwx SM=NUL          
+PASS: a shared region without a file
+  VM_ALLOCATE                 10de2c000-10de3c000    [   64K     0K     0K     0K] rw-/rwx SM=SHM          
+PASS: a mapped file and its path
+  mapped file                 10de3c000-10de4c000    [   64K     0K     0K     0K] r--/rwx SM=COW          /private/tmp/vmmap-test.nXEQI6
+PASS: the program's code
+  __TEXT                      10d9f5000-10d9f7000    [    8K     8K     0K     0K] r-x/r-x SM=COW          /Users/runner/work/darling/darling/t1
+PASS: the stack
+  Stack                    7ff7b1d0b000-7ff7b250b000 [ 8192K    32K     4K     0K] rw-/rwx SM=COW          
+PASS: two lists without -interleaved
+PASS: each region is in the right one
+PASS: a stopped process
+PASS: a process that does not exist
+RESULT ours: exit 0
