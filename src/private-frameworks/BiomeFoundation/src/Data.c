@@ -90,8 +90,6 @@ const unsigned char stub_v0000[] __asm__("_BiomeFoundationVersionString") = "";
 // Swift data other than async function pointers: 64 zero bytes, so a reader of a small metadata header stays
 // inside the object. A real use of a Swift type still fails.
 unsigned char stub_z0000[64] __asm__("_$s15BiomeFoundation14ManagedSettingV12wrappedValueSbvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0001[64] __asm__("_$s15BiomeFoundation14ManagedSettingVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0002[64] __asm__("_$s15BiomeFoundation14ManagedSettingVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0003[64] __asm__("_$s15BiomeFoundation20ManagedConfigurationCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0004[64] __asm__("_$s15BiomeFoundation20ManagedConfigurationCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0005[64] __asm__("_$s15BiomeFoundation20ManagedConfigurationCN") __attribute__((aligned(16))) = {0};
