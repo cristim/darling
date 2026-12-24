@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 project(libate)
 
-# Clean-room /usr/lib/libate.dylib (Apple Texture Encoder). The dylib is built for the tests only
-# until every export is implemented: it has no install rule yet.
+# Clean-room /usr/lib/libate.dylib (Apple Texture Encoder). The dylib is built for the tests only:
+# it has no install rule yet.
 set(DYLIB_INSTALL_NAME "/usr/lib/libate.dylib")
 set(DYLIB_COMPAT_VERSION "1.0.0")
 set(DYLIB_CURRENT_VERSION "3.0.9")
@@ -36,7 +36,7 @@ make_fat(ate)
 target_link_libraries(ate system objc cxx darling_texturecodec)
 
 # Only the entry points of the SDK libate.tbd are exported (not the OS_at_encoder class symbols or
-# the ate_* helpers); an entry that is not implemented yet has no line. tests/exports.sh checks it.
+# the ate_* helpers). tests/exports.sh checks it.
 set_property(TARGET ate APPEND_STRING PROPERTY LINK_FLAGS
 	" -Wl,-exported_symbols_list,${CMAKE_CURRENT_SOURCE_DIR}/libate.exp")
 set_property(TARGET ate APPEND PROPERTY LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/libate.exp)

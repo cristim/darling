@@ -5,8 +5,7 @@
 #   TBD      an SDK .tbd file; the names are the "symbols:" lists inside its "exports:" blocks
 #   -n NAME  one or more expected names given directly (leading underscore included)
 # Prints "extra" (exported by us, not expected) and "missing" (expected, not exported) with their
-# counts. Exits 1 when anything is extra, 2 on bad input or when nothing could be read. Missing
-# names are reported only: the dylib grows task by task and must have none at the end.
+# counts. Exits 1 when anything is extra or missing, 2 on bad input or when nothing could be read.
 set -eu
 export LC_ALL=C
 [ $# -ge 2 ] || { echo "usage: $0 DYLIB (TBD | -n NAME...)" >&2; exit 2; }
@@ -40,4 +39,4 @@ comm -13 "$work/want" "$work/have" >"$work/extra"
 comm -23 "$work/want" "$work/have" >"$work/missing"
 echo "extra: $(wc -l <"$work/extra" | tr -d ' ')"; cat "$work/extra"
 echo "missing: $(wc -l <"$work/missing" | tr -d ' ')"; cat "$work/missing"
-[ ! -s "$work/extra" ]
+[ ! -s "$work/extra" ] && [ ! -s "$work/missing" ]
