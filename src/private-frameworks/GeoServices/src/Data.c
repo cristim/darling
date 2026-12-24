@@ -922,26 +922,21 @@ const CFStringRef stub_s0103 __asm__("_kGEOResetPrivacyWarningsNotification") = 
 // Swift data other than async function pointers: 64 zero bytes, so a reader of a small metadata header stays
 // inside the object. A real use of a Swift type still fails.
 unsigned char stub_z0000[64] __asm__("_$s11GeoServices10GeoidModelC13getUndulation8latitude9longitudeSfSd_SdtFTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0001[64] __asm__("_$s11GeoServices10GeoidModelCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0002[64] __asm__("_$s11GeoServices10GeoidModelCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0003[64] __asm__("_$s11GeoServices10GeoidModelCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0004[64] __asm__("_$s11GeoServices19GEOCategoryTaxonomyO8allCasesSayACGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0005[64] __asm__("_$s11GeoServices19GEOCategoryTaxonomyO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0006[64] __asm__("_$s11GeoServices19GEOCategoryTaxonomyOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0007[64] __asm__("_$s11GeoServices19GEOCategoryTaxonomyON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0008[64] __asm__("_$s11GeoServices19GEOCategoryTaxonomyOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0009[64] __asm__("_$s11GeoServices19GEOCategoryTaxonomyOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0010[64] __asm__("_$s11GeoServices19GEOCategoryTaxonomyOSYAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0011[64] __asm__("_$s11GeoServices19GEOCategoryTaxonomyOs12CaseIterableAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0012[64] __asm__("_$s11GeoServices25GEOCategoryTaxonomyMapperCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0013[64] __asm__("_$s11GeoServices25GEOCategoryTaxonomyMapperCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0014[64] __asm__("_$s11GeoServices25GEOCategoryTaxonomyMapperCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0015[64] __asm__("_$s11GeoServices27GEODistanceStringFormattingC6ResultC15roundedDistance10Foundation11MeasurementVySo12NSUnitLengthCGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0016[64] __asm__("_$s11GeoServices27GEODistanceStringFormattingC6ResultC6stringSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0017[64] __asm__("_$s11GeoServices27GEODistanceStringFormattingC6ResultCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0018[64] __asm__("_$s11GeoServices27GEODistanceStringFormattingC6ResultCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0019[64] __asm__("_$s11GeoServices27GEODistanceStringFormattingC6ResultCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0020[64] __asm__("_$s11GeoServices27GEODistanceStringFormattingCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0021[64] __asm__("_$s11GeoServices27GEODistanceStringFormattingCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0022[64] __asm__("_$s11GeoServices27GEODistanceStringFormattingCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0023[64] __asm__("_$s11GeoServices28GEONavigationListenerDetailsC12lastLocationSo11GEOLocationCSgvMTq") __attribute__((aligned(16))) = {0};
@@ -1009,7 +1004,6 @@ unsigned char stub_z0084[64] __asm__("_$s11GeoServices28GEONavigationListenerDet
 unsigned char stub_z0085[64] __asm__("_$s11GeoServices28GEONavigationListenerDetailsC9stepIndexSivgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0086[64] __asm__("_$s11GeoServices28GEONavigationListenerDetailsC9stepIndexSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0087[64] __asm__("_$s11GeoServices28GEONavigationListenerDetailsC9stepIndexSivsTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0088[64] __asm__("_$s11GeoServices28GEONavigationListenerDetailsCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0089[64] __asm__("_$s11GeoServices28GEONavigationListenerDetailsCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0090[64] __asm__("_$s11GeoServices28GEONavigationListenerDetailsCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0091[64] __asm__("_$s11GeoServices33GEONavigationListenerRemoteClientC10connection7detailsACSo15NSXPCConnectionC_AA0cD7DetailsCtcfCTq") __attribute__((aligned(16))) = {0};
@@ -1024,7 +1018,6 @@ unsigned char stub_z0099[64] __asm__("_$s11GeoServices33GEONavigationListenerRem
 unsigned char stub_z0100[64] __asm__("_$s11GeoServices33GEONavigationListenerRemoteClientC19invalidationHandleryACcSgvsTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0101[64] __asm__("_$s11GeoServices33GEONavigationListenerRemoteClientC5closeyyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0102[64] __asm__("_$s11GeoServices33GEONavigationListenerRemoteClientC6resumeyyFTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0103[64] __asm__("_$s11GeoServices33GEONavigationListenerRemoteClientCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0104[64] __asm__("_$s11GeoServices33GEONavigationListenerRemoteClientCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0105[64] __asm__("_$s11GeoServices33GEONavigationListenerRemoteClientCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0106[64] __asm__("_$sSo13GEORegionTypeV11GeoServicesE11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
@@ -1044,13 +1037,11 @@ unsigned char stub_z0119[64] __asm__("_$sSo23GEOLocationCoordinate3Da11GeoServic
 unsigned char stub_z0120[64] __asm__("_$sSo23GEORegionStoreSortOrderV11GeoServicesE11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0121[64] __asm__("_$sSo23GEORegionStoreSortOrderVs23CustomStringConvertible11GeoServicesMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0122[64] __asm__("_$sSo26GEOExperimentConfigurationC11GeoServicesE8bucketIDs6UInt32VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0123[64] __asm__("_$sSo26GEOPolylineCoordinateRangeV11GeoServicesE0B8IteratorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0124[64] __asm__("_$sSo26GEOPolylineCoordinateRangeV11GeoServicesE0B8IteratorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0125[64] __asm__("_$sSo26GEOPolylineCoordinateRangeV11GeoServicesE0B8IteratorVSTACMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0126[64] __asm__("_$sSo26GEOPolylineCoordinateRangeV11GeoServicesE0B8IteratorVStACMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0127[64] __asm__("_$sSo26GEOPolylineCoordinateRangeV11GeoServicesE11coordinatesAbCE0B8IteratorVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0128[64] __asm__("_$sSo26GEOPolylineCoordinateRangeV11GeoServicesE11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0129[64] __asm__("_$sSo26GEOPolylineCoordinateRangeV11GeoServicesE15SegmentIteratorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0130[64] __asm__("_$sSo26GEOPolylineCoordinateRangeV11GeoServicesE15SegmentIteratorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0131[64] __asm__("_$sSo26GEOPolylineCoordinateRangeV11GeoServicesE15SegmentIteratorVSTACMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0132[64] __asm__("_$sSo26GEOPolylineCoordinateRangeV11GeoServicesE15SegmentIteratorVStACMc") __attribute__((aligned(16))) = {0};
