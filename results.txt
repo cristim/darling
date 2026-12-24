@@ -1,0 +1,41 @@
+15.8.3
+Xcode 16.4
+start
+Thu Dec 24 04:08:37 UTC 2026
+build before 0
+** TEST BUILD SUCCEEDED **
+
+bundle /Users/runner/work/darling/darling/dd/Build/Products/Debug/darling-stub-gen-test.xctest
+RESULT before 83
+The bundle “darling-stub-gen-test” couldn’t be loaded. Try reinstalling the bundle.
+(dlopen(/Users/runner/work/darling/darling/dd/Build/Products/Debug/darling-stub-gen-test.xctest/Contents/MacOS/darling-stub-gen-test, 0x0109): Library not loaded: @rpath/MachOKit.framework/Versions/A/MachOKit
+  Referenced from: <35DDFB5E-0D92-361C-9623-F798EFF04953> /Users/runner/work/darling/darling/dd/Build/Products/Debug/darling-stub-gen-test.xctest/Contents/MacOS/darling-stub-gen-test
+  Reason: tried: '/Users/runner/work/darling/darling/dd/Build/Products/Debug/darling-stub-gen-test.xctest/Contents/MacOS/../Frameworks/MachOKit.framework/Versions/A/MachOKit' (no such file), '/Users/runner/work/darling/darling/dd/Build/Products/Debug/darling-stub-gen-test.xctest/Contents/MacOS/../Frameworks/MachOKit.framework/Versions/A/MachOKit' (no such file), '/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks/MachOKit.framework/Versions/A/MachOKit' (no such file), '/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Privat<…>)
+build after 0
+** TEST BUILD SUCCEEDED **
+
+bundle /Users/runner/work/darling/darling/dd/Build/Products/Debug/darling-stub-gen-test.xctest
+RESULT after 83
+The bundle “darling-stub-gen-test” couldn’t be loaded. Try reinstalling the bundle.
+(dlopen(/Users/runner/work/darling/darling/dd/Build/Products/Debug/darling-stub-gen-test.xctest/Contents/MacOS/darling-stub-gen-test, 0x0109): Library not loaded: @rpath/MachOKit.framework/Versions/A/MachOKit
+  Referenced from: <743CD5D1-FDD3-308A-B5D0-4C681AE2B385> /Users/runner/work/darling/darling/dd/Build/Products/Debug/darling-stub-gen-test.xctest/Contents/MacOS/darling-stub-gen-test
+  Reason: tried: '/Users/runner/work/darling/darling/dd/Build/Products/Debug/darling-stub-gen-test.xctest/Contents/MacOS/../Frameworks/MachOKit.framework/Versions/A/MachOKit' (no such file), '/Users/runner/work/darling/darling/dd/Build/Products/Debug/darling-stub-gen-test.xctest/Contents/MacOS/../Frameworks/MachOKit.framework/Versions/A/MachOKit' (no such file), '/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Frameworks/MachOKit.framework/Versions/A/MachOKit' (no such file), '/Applications/Xcode_16.4.app/Contents/Developer/Platforms/MacOSX.platform/Developer/Library/Privat<…>)
+build 0
+run 0
+_OBJC_CLASS_$_NSArray (from CoreFoundation)
+_OBJC_CLASS_$_NSObject (from libobjc.A.dylib)
+_OBJC_METACLASS_$_NSObject (from libobjc.A.dylib)
+__objc_empty_cache (from libobjc.A.dylib)
+_objc_msgSend (from libobjc.A.dylib)
+nm:
+                 (undefined) external _OBJC_CLASS_$_NSArray (from CoreFoundation)
+                 (undefined) external _OBJC_CLASS_$_NSObject (from libobjc)
+                 (undefined) external _OBJC_METACLASS_$_NSObject (from libobjc)
+                 (undefined) external __objc_empty_cache (from libobjc)
+                 (undefined) external _objc_msgSend (from libobjc)
+run 0
+_nowhere
+dyld_stub_binder (from libSystem.B.dylib)
+nm:
+                 (undefined) external _nowhere (dynamically looked up)
+                 (undefined) external dyld_stub_binder (from libSystem)
