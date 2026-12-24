@@ -1,0 +1,757 @@
+######## vm
+15.8.3
+x86_64
+anon 0x100094000 file 0x1000a4000 none 0x1000a5000 shared 0x1000ad000 rx 0x1000b5000 malloc 0x600002be8000 main 0x10006f470 stack 0x7ff7bfe8ef98
+$ vmmap 
+exit 255
+err:
+[invalid usage]: no process specified
+
+vmmap: Gives you an indication of the VM used by a process
+
+Usage: vmmap [-sortBySize] [-wide] [-pages] [-interleaved] [-submap] [-allSplitLibs] [-noCoalesce] [-summary] [-stacks] [-forkCorpse] <pid | partial-process-name | memory-graph-file> [<address>]
+$ vmmap 999999
+exit 255
+err:
+vmmap[1195]: vmmap cannot examine process 999999 (with name like '999999') because it no longer appears to be running.
+vmmap[1195]: [fatal] mach port for process 0 not valid
+$ vmmap -bogus 1181
+exit 255
+err:
+[invalid usage]: unrecognized option '-bogus'
+
+vmmap: Gives you an indication of the VM used by a process
+
+Usage: vmmap [-sortBySize] [-wide] [-pages] [-interleaved] [-submap] [-allSplitLibs] [-noCoalesce] [-summary] [-stacks] [-forkCorpse] <pid | partial-process-name | memory-graph-file> [<address>]
+$ vmmap nosuchname
+exit 255
+err:
+vmmap[1240]: vmmap cannot find any existing process you have access to which has a name like 'nosuchname'; try running with `sudo`.
+vmmap[1240]: [fatal] mach port for process 0 not valid
+$ vmmap 1181
+exit 0
+Process:         v [1181]
+Path:            /Users/USER/*/v
+Load Address:    0x10006f000
+Identifier:      v
+Version:         0
+Code Type:       X86-64
+Platform:        macOS
+Parent Process:  bash [1164]
+Target Type:     live task
+
+Date/Time:       2026-12-24 02:29:27.350 +0000
+Launch Time:     2026-12-24 02:29:22.753 +0000
+OS Version:      macOS 15.8.3 (24H241)
+Report Version:  7
+Analysis Tool:   /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/vmmap
+Analysis Tool Version:  Xcode 16.4 (16F6)
+
+Physical footprint:         352K
+Physical footprint (peak):  364K
+Idle exit:                  untracked
+----
+
+Virtual Memory Map of process 1181 (v)
+Output report format:  2.4  -- 64-bit process
+VM page size:  4096 bytes
+Collected with PhysFootprint mode enabled
+
+==== Non-writable regions for process 1181
+REGION TYPE                    START - END         [ VSIZE  RSDNT  DIRTY   SWAP] PRT/MAX SHRMOD PURGE    REGION DETAIL
+__TEXT                      10006f000-100070000    [    4K     4K     0K     0K] r-x/r-x SM=COW          /Users/runner/work/darling/darling/w-vm/v
+__DATA_CONST                100070000-100071000    [    4K     4K     4K     0K] r--/rw- SM=COW          /Users/runner/work/darling/darling/w-vm/v
+__LINKEDIT                  100071000-100072000    [    4K     4K     0K     0K] r--/r-- SM=COW          /Users/runner/work/darling/darling/w-vm/v
+shared memory               100074000-10007a000    [   24K    20K    20K     0K] r--/r-- SM=SHM  
+MALLOC metadata             10007a000-10007b000    [    4K     4K     4K     0K] r--/rwx SM=SHM          MallocHelperZone_0x10007a000 zone structure
+MALLOC guard page           10007f000-100080000    [    4K     0K     0K     0K] ---/rwx SM=SHM  
+MALLOC guard page           100084000-100085000    [    4K     0K     0K     0K] ---/rwx SM=SHM  
+MALLOC guard page           100085000-100086000    [    4K     0K     0K     0K] ---/rwx SM=SHM  
+MALLOC guard page           10008a000-10008b000    [    4K     0K     0K     0K] ---/rwx SM=SHM  
+MALLOC metadata             10008b000-10008c000    [    4K     4K     4K     0K] r--/rwx SM=PRV  
+MALLOC metadata             10008c000-10008d000    [    4K     4K     4K     0K] r--/rwx SM=SHM          DefaultMallocZone_0x10008c000 zone structure
+mapped file                 1000a4000-1000a5000    [    4K     0K     0K     0K] r--/rwx SM=COW          /Users/runner/work/darling/darling/w-vm/v.c
+VM_ALLOCATE                 1000a5000-1000ad000    [   32K     0K     0K     0K] ---/rwx SM=NUL  
+VM_ALLOCATE (reserved)      1000b5000-1000b9000    [   16K     0K     0K     0K] r-x/rwx SM=NUL          reserved VM address space (unallocated)
+STACK GUARD              7ff7bbe91000-7ff7bf691000 [ 56.0M     0K     0K     0K] ---/rwx SM=NUL          stack guard for thread 0
+__TEXT                   7ff805995000-7ff8059db000 [  280K   280K     0K     0K] r-x/r-x SM=COW          /usr/lib/libobjc.A.dylib
+__TEXT                   7ff8059db000-7ff805a76000 [  620K   588K     0K     0K] r-x/r-x SM=COW          /usr/lib/dyld
+__TEXT                   7ff805a76000-7ff805a7a000 [   16K    16K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libsystem_blocks.dylib
+__TEXT                   7ff805a7a000-7ff805ac1000 [  284K   268K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libxpc.dylib
+__TEXT                   7ff805ac1000-7ff805adc000 [  108K   108K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libsystem_trace.dylib
+__TEXT                   7ff805adc000-7ff805b8f000 [  716K   716K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libcorecrypto.dylib
+__TEXT                   7ff805b8f000-7ff805bda000 [  300K   300K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libsystem_malloc.dylib
+__TEXT                   7ff805bda000-7ff805c22000 [  288K   272K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libdispatch.dylib
+__TEXT                   7ff805c22000-7ff805c25000 [   12K    12K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libsystem_featureflags.dylib
+__TEXT                   7ff805c25000-7ff805cae000 [  548K   548K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libsystem_c.dylib
+__TEXT                   7ff805cae000-7ff805d2d000 [  508K   428K     0K     0K] r-x/r-x SM=COW          /usr/lib/libc++.1.dylib
+__TEXT                   7ff805d2d000-7ff805d44000 [   92K    92K     0K     0K] r-x/r-x SM=COW          /usr/lib/libc++abi.dylib
+__TEXT                   7ff805d44000-7ff805d81000 [  244K   228K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libsystem_kernel.dylib
+__TEXT                   7ff805d81000-7ff805d8d000 [   48K    48K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libsystem_pthread.dylib
+__TEXT                   7ff805d8d000-7ff805dbc000 [  188K   172K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libdyld.dylib
+__TEXT                   7ff805dbc000-7ff805dc6000 [   40K    40K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libsystem_platform.dylib
+__TEXT                   7ff805dc6000-7ff805df5000 [  188K   188K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libsystem_info.dylib
+__TEXT                   7ff8093f3000-7ff8093fe000 [   44K    44K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libsystem_darwin.dylib
+__TEXT                   7ff80982d000-7ff80983f000 [   72K    72K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libsystem_notify.dylib
+__TEXT                   7ff80b92f000-7ff80b949000 [  104K   104K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libsystem_networkextension.dylib
+__TEXT                   7ff80b9bf000-7ff80b9d7000 [   96K    96K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libsystem_asl.dylib
+__TEXT                   7ff80d772000-7ff80d77a000 [   32K    32K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libsystem_symptoms.dylib
+__TEXT                   7ff8111ad000-7ff8111dc000 [  188K   172K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libsystem_containermanager.dylib
+__TEXT                   7ff812460000-7ff812464000 [   16K    16K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libsystem_configuration.dylib
+__TEXT                   7ff812464000-7ff81246b000 [   28K    28K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libsystem_sandbox.dylib
+__TEXT                   7ff813597000-7ff81359a000 [   12K    12K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libquarantine.dylib
+__TEXT                   7ff813e2d000-7ff813e34000 [   28K    28K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libsystem_coreservices.dylib
+__TEXT                   7ff8141f8000-7ff814266000 [  440K   344K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libsystem_m.dylib
+__TEXT                   7ff814267000-7ff81426b000 [   16K    16K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libmacho.dylib
+__TEXT                   7ff814282000-7ff81428f000 [   52K    52K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libcommonCrypto.dylib
+__TEXT                   7ff81428f000-7ff814298000 [   36K    36K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libunwind.dylib
+__TEXT                   7ff8142a0000-7ff8142ac000 [   48K    48K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libcopyfile.dylib
+__TEXT                   7ff8142ac000-7ff8142b4000 [   32K    32K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libcompiler_rt.dylib
+__TEXT                   7ff8142b4000-7ff8142b9000 [   20K    20K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libsystem_collections.dylib
+__TEXT                   7ff8142b9000-7ff8142bc000 [   12K    12K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libsystem_secinit.dylib
+__TEXT                   7ff8142bc000-7ff8142bf000 [   12K    12K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libremovefile.dylib
+__TEXT                   7ff8142bf000-7ff8142c0000 [    4K     4K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libkeymgr.dylib
+__TEXT                   7ff8142c0000-7ff8142c9000 [   36K    36K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libsystem_dnssd.dylib
+__TEXT                   7ff8142c9000-7ff8142cf000 [   24K    24K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libcache.dylib
+__TEXT                   7ff8142cf000-7ff8142d1000 [    8K     8K     0K     0K] r-x/r-x SM=COW          /usr/lib/libSystem.B.dylib
+__OBJC_RO                7ff825332768-7ff82908ae88 [ 61.3M  53.2M     0K     0K] r-x/r-x SM=COW          /usr/lib/libobjc.A.dylib
+__DATA_CONST             7ff843f0c270-7ff843f0dcf8 [    7K     7K     0K     0K] r--/rw- SM=COW          /usr/lib/libobjc.A.dylib
+__DATA_CONST             7ff843f0dd00-7ff843f144f0 [   26K    22K     0K     0K] r--/rw- SM=COW          /usr/lib/dyld
+__DATA_CONST             7ff843f144f0-7ff843f14a30 [  1344   1344     0K     0K] r--/rw- SM=COW          /usr/lib/system/libsystem_blocks.dylib
+__DATA_CONST             7ff843f14a30-7ff843f1ae50 [   25K    25K     0K     0K] r--/rw- SM=COW          /usr/lib/system/libxpc.dylib
+__DATA_CONST             7ff843f1ae50-7ff843f1c598 [    6K     6K     0K     0K] r--/rw- SM=COW          /usr/lib/system/libsystem_trace.dylib
+__DATA_CONST             7ff843f1c5a0-7ff843f1f790 [   12K    12K     0K     0K] r--/rw- SM=COW          /usr/lib/system/libcorecrypto.dylib
+__DATA_CONST             7ff843f1f790-7ff843f20970 [    4K     4K     0K     0K] r--/rw- SM=COW          /usr/lib/system/libsystem_malloc.dylib
+__DATA_CONST             7ff843f20980-7ff843f34d08 [   81K    57K     0K     0K] r--/rw- SM=COW          /usr/lib/system/libdispatch.dylib
+__DATA_CONST             7ff843f34d08-7ff843f34ec8 [   448    448     0K     0K] r--/rw- SM=COW          /usr/lib/system/libsystem_featureflags.dylib
+__DATA_CONST             7ff843f34ed0-7ff843f370b0 [    8K     8K     0K     0K] r--/rw- SM=COW          /usr/lib/system/libsystem_c.dylib
+__DATA_CONST             7ff843f370b0-7ff843f3c248 [   20K    16K     0K     0K] r--/rw- SM=COW          /usr/lib/libc++.1.dylib
+__DATA_CONST             7ff843f3c250-7ff843f3fe00 [   15K    11K     0K     0K] r--/rw- SM=COW          /usr/lib/libc++abi.dylib
+__DATA_CONST             7ff843f3fe00-7ff843f42308 [    9K     9K     0K     0K] r--/rw- SM=COW          /usr/lib/system/libsystem_kernel.dylib
+__DATA_CONST             7ff843f42308-7ff843f42560 [   600    600     0K     0K] r--/rw- SM=COW          /usr/lib/system/libsystem_pthread.dylib
+__DATA_CONST             7ff843f42560-7ff843f45768 [   13K     9K     0K     0K] r--/rw- SM=COW          /usr/lib/system/libdyld.dylib
+__DATA_CONST             7ff843f45768-7ff843f459a0 [   568    568     0K     0K] r--/rw- SM=COW          /usr/lib/system/libsystem_platform.dylib
+__DATA_CONST             7ff843f459a0-7ff843f47548 [    7K     7K     0K     0K] r--/rw- SM=COW          /usr/lib/system/libsystem_info.dylib
+__DATA_CONST             7ff844508e00-7ff84450bbf0 [   11K     4K     0K     0K] r--/rw- SM=COW          /usr/lib/system/libsystem_darwin.dylib
+__DATA_CONST             7ff844540ae0-7ff844541168 [  1672   1672     0K     0K] r--/rw- SM=COW          /usr/lib/system/libsystem_notify.dylib
+__DATA_CONST             7ff8448809b0-7ff844881cc8 [    5K     5K     0K     0K] r--/rw- SM=COW          /usr/lib/system/libsystem_networkextension.dylib
+__DATA_CONST             7ff8448ed8e8-7ff8448ee758 [  3696   3696     0K     0K] r--/rw- SM=COW          /usr/lib/system/libsystem_asl.dylib
+__DATA_CONST             7ff844a9e8e0-7ff844a9ed48 [  1128   1128     0K     0K] r--/rw- SM=COW          /usr/lib/system/libsystem_symptoms.dylib
+__DATA_CONST             7ff844f72a60-7ff844f75078 [   10K    10K     0K     0K] r--/rw- SM=COW          /usr/lib/system/libsystem_containermanager.dylib
+__DATA_CONST             7ff84516ebd8-7ff84516f0d8 [  1280   1280     0K     0K] r--/rw- SM=COW          /usr/lib/system/libsystem_configuration.dylib
+__DATA_CONST             7ff84516f0e0-7ff84516f440 [   864    864     0K     0K] r--/rw- SM=COW          /usr/lib/system/libsystem_sandbox.dylib
+__DATA_CONST             7ff8451ec250-7ff8451ec3a8 [   344    344     0K     0K] r--/rw- SM=COW          /usr/lib/system/libquarantine.dylib
+__DATA_CONST             7ff84534fdd0-7ff845350a40 [  3184   2624     0K     0K] r--/rw- SM=COW          /usr/lib/system/libsystem_coreservices.dylib
+__DATA_CONST             7ff8453dfae0-7ff8453dfb08 [    40     40     0K     0K] r--/rw- SM=COW          /usr/lib/system/libsystem_m.dylib
+__DATA_CONST             7ff8453dfbd0-7ff8453e0390 [  1984   1984     0K     0K] r--/rw- SM=COW          /usr/lib/system/libmacho.dylib
+__DATA_CONST             7ff8453e04e0-7ff8453e1ab0 [    5K     5K     0K     0K] r--/rw- SM=COW          /usr/lib/system/libcommonCrypto.dylib
+__DATA_CONST             7ff8453e1ab0-7ff8453e1ce8 [   568    568     0K     0K] r--/rw- SM=COW          /usr/lib/system/libunwind.dylib
+__DATA_CONST             7ff8453e2080-7ff8453e28a8 [  2088   2088     0K     0K] r--/rw- SM=COW          /usr/lib/system/libcopyfile.dylib
+__DATA_CONST             7ff8453e28a8-7ff8453e2928 [   128    128     0K     0K] r--/rw- SM=COW          /usr/lib/system/libcompiler_rt.dylib
+__DATA_CONST             7ff8453e2928-7ff8453e2a80 [   344    344     0K     0K] r--/rw- SM=COW          /usr/lib/system/libsystem_collections.dylib
+__DATA_CONST             7ff8453e2a80-7ff8453e2e10 [   912    912     0K     0K] r--/rw- SM=COW          /usr/lib/system/libsystem_secinit.dylib
+__DATA_CONST             7ff8453e2e10-7ff8453e2fa8 [   408    408     0K     0K] r--/rw- SM=COW          /usr/lib/system/libremovefile.dylib
+__DATA_CONST             7ff8453e2fa8-7ff8453e3018 [   112    112     0K     0K] r--/rw- SM=COW          /usr/lib/system/libkeymgr.dylib
+__DATA_CONST             7ff8453e3018-7ff8453e3280 [   616    616     0K     0K] r--/rw- SM=COW          /usr/lib/system/libsystem_dnssd.dylib
+__DATA_CONST             7ff8453e3280-7ff8453e3418 [   408    408     0K     0K] r--/rw- SM=COW          /usr/lib/system/libcache.dylib
+__DATA_CONST             7ff8453e3418-7ff8453e37c8 [   944    944     0K     0K] r--/rw- SM=COW          /usr/lib/libSystem.B.dylib
+__TPRO_CONST             7ff847523000-7ff847523008 [     8      8      8     0K] r--/rw- SM=COW          /usr/lib/system/libdyld.dylib
+__TPRO_CONST             7ff847523008-7ff847523010 [     8      8      8     0K] r--/rw- SM=COW          /usr/lib/dyld
+unused __TEXT            7ff847523010-7ff847524000 [  4080   4080   4080     0K] r--/rw- SM=COW          on dirty page  unused system shared lib __DATA
+__LINKEDIT               7ff883eb3000-7ff88e01b000 [161.4M  12.7M     0K     0K] r--/r-- SM=COW          dyld shared cache combined __LINKEDIT
+__TEXT                   7ffd13b9c000-7ffd13ba4000 [   32K    32K     0K     0K] r-x/r-x SM=COW          /usr/lib/libRosetta.dylib
+__TEXT                   7ffd15144000-7ffd15149000 [   20K    20K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libsystem_darwindirectory.dylib
+__TEXT                   7ffd15149000-7ffd15151000 [   32K    32K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libsystem_eligibility.dylib
+__TEXT                   7ffd15151000-7ffd15157000 [   24K    24K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libsystem_sanitizers.dylib
+__DATA_CONST             7ffd45a122a0-7ffd45a12630 [   912    912     0K     0K] r--/rw- SM=COW          /usr/lib/libRosetta.dylib
+__DATA_CONST             7ffd45b5f260-7ffd45b5f738 [  1240   1240     0K     0K] r--/rw- SM=COW          /usr/lib/system/libsystem_darwindirectory.dylib
+__DATA_CONST             7ffd45b5f738-7ffd45b5fd68 [  1584   1584     0K     0K] r--/rw- SM=COW          /usr/lib/system/libsystem_eligibility.dylib
+__DATA_CONST             7ffd45b5fd68-7ffd45b5ffa0 [   568    568     0K     0K] r--/rw- SM=COW          /usr/lib/system/libsystem_sanitizers.dylib
+unused __TEXT            7ffe8f737000-7ffe8f738000 [    4K     4K     4K     0K] r--/r-- SM=COW          on dirty page  unused system shared lib __DATA
+unused __TEXT            7ffe8f738000-7ffe8f739000 [    4K     4K     4K     0K] r--/r-- SM=COW          on dirty page  unused system shared lib __DATA
+unused __TEXT            7ffe8f739000-7ffe8f73a000 [    4K     4K     4K     0K] r--/r-- SM=COW          on dirty page  unused system shared lib __DATA
+unused __TEXT            7ffe8f73a000-7ffe8f73b000 [    4K     4K     4K     0K] r--/r-- SM=COW          on dirty page  unused system shared lib __DATA
+shared memory            7fffffe00000-7fffffe01000 [    4K     0K     0K     0K] r--/r-- SM=SHM  
+shared memory            7fffffed5000-7fffffed6000 [    4K     0K     0K     0K] r-x/r-x SM=SHM  
+
+==== Writable regions for process 1181
+REGION TYPE                    START - END         [ VSIZE  RSDNT  DIRTY   SWAP] PRT/MAX SHRMOD PURGE    REGION DETAIL
+Kernel Alloc Once           100072000-100074000    [    8K     4K     4K     0K] rw-/rwx SM=PRV  
+MALLOC metadata             10007b000-10007f000    [   16K     4K     4K     0K] rw-/rwx SM=SHM  
+MALLOC metadata             100080000-100084000    [   16K    12K    12K     0K] rw-/rwx SM=SHM  
+MALLOC metadata             100086000-10008a000    [   16K    12K    12K     0K] rw-/rwx SM=SHM  
+MALLOC metadata             10008d000-100094000    [   28K    12K    12K     0K] rw-/rwx SM=SHM  
+VM_ALLOCATE                 100094000-1000a4000    [   64K     4K     4K     0K] rw-/rwx SM=PRV  
+VM_ALLOCATE (reserved)      1000ad000-1000b5000    [   32K     0K     0K     0K] rw-/rwx SM=NUL          reserved VM address space (unallocated)
+MALLOC_NANO              600000000000-600020000000 [512.0M    40K    40K     0K] rw-/rwx SM=PRV          DefaultMallocZone_0x10008c000
+MALLOC_TINY              7f94c8700000-7f94c8800000 [ 1024K    12K    12K     0K] rw-/rwx SM=PRV          MallocHelperZone_0x10007a000
+MALLOC_SMALL             7f94c8800000-7f94c9000000 [ 8192K     8K     8K     0K] rw-/rwx SM=PRV          MallocHelperZone_0x10007a000
+Stack                    7ff7bf691000-7ff7bfe91000 [ 8192K    36K    36K     0K] rw-/rwx SM=PRV          thread 0
+__OBJC_RW                7ff847527000-7ff847600000 [  868K   864K     4K     0K] rw-/rwx SM=COW          /usr/lib/libobjc.A.dylib
+__OBJC_RW                7ff847600000-7ff84777e140 [ 1528K  1012K    320     0K] rw-/rwx SM=COW          /usr/lib/libobjc.A.dylib
+__DATA_DIRTY             7ff84777e140-7ff847780fb8 [   12K    12K    12K     0K] rw-/rwx SM=COW          /usr/lib/libobjc.A.dylib
+unused __DATA            7ff847780fb8-7ff847780fc0 [     8      8      8     0K] rw-/rwx SM=COW          on dirty page  unused system shared lib __DATA
+__DATA_DIRTY             7ff847780fc0-7ff847782ae0 [    7K     7K     7K     0K] rw-/rwx SM=COW          /usr/lib/dyld
+__DATA_DIRTY             7ff847782ae0-7ff847782cd8 [   504    504    504     0K] rw-/rwx SM=COW          /usr/lib/system/libsystem_blocks.dylib
+__DATA_DIRTY             7ff847782cd8-7ff847783800 [  2856   2856   2856     0K] rw-/rwx SM=COW          /usr/lib/system/libxpc.dylib
+__DATA_DIRTY             7ff847783800-7ff847783c80 [  1152   1152   1152     0K] rw-/rwx SM=COW          /usr/lib/system/libsystem_trace.dylib
+__DATA_DIRTY             7ff847783c80-7ff847783d58 [   216    216    216     0K] rw-/rwx SM=COW          /usr/lib/system/libcorecrypto.dylib
+unused __DATA            7ff847783d58-7ff847783d60 [     8      8      8     0K] rw-/rwx SM=COW          on dirty page  unused system shared lib __DATA
+__DATA_DIRTY             7ff847783d60-7ff847783f70 [   528    528    528     0K] rw-/rwx SM=COW          /usr/lib/system/libsystem_malloc.dylib
+unused __DATA            7ff847783f70-7ff847783f80 [    16     16     16     0K] rw-/rwx SM=COW          on dirty page  unused system shared lib __DATA
+__DATA_DIRTY             7ff847783f80-7ff8477879d0 [   15K    15K    11K     0K] rw-/rwx SM=COW          /usr/lib/system/libdispatch.dylib
+__DATA_DIRTY             7ff8477879d0-7ff8477879e0 [    16     16     16     0K] rw-/rwx SM=COW          /usr/lib/system/libsystem_featureflags.dylib
+__DATA_DIRTY             7ff8477879e0-7ff84778a5a8 [   11K    11K    11K     0K] rw-/rwx SM=COW          /usr/lib/system/libsystem_c.dylib
+unused __DATA            7ff84778a5a8-7ff84778a5b0 [     8      8      8     0K] rw-/rwx SM=COW          on dirty page  unused system shared lib __DATA
+__DATA_DIRTY             7ff84778a5b0-7ff84778b870 [    5K     5K     5K     0K] rw-/rwx SM=COW          /usr/lib/libc++.1.dylib
+__DATA_DIRTY             7ff84778b870-7ff84778b8c0 [    80     80     80     0K] rw-/rwx SM=COW          /usr/lib/libc++abi.dylib
+__DATA_DIRTY             7ff84778b8c0-7ff84778bfbc [  1788   1788   1788     0K] rw-/rwx SM=COW          /usr/lib/system/libsystem_kernel.dylib
+unused __DATA            7ff84778bfbc-7ff84778bfc0 [     4      4      4     0K] rw-/rwx SM=COW          on dirty page  unused system shared lib __DATA
+__DATA_DIRTY             7ff84778bfc0-7ff84778d870 [    6K     6K     6K     0K] rw-/rwx SM=COW          /usr/lib/system/libsystem_pthread.dylib
+__DATA_DIRTY             7ff84778d870-7ff84778d890 [    32     32     32     0K] rw-/rwx SM=COW          /usr/lib/system/libdyld.dylib
+__DATA_DIRTY             7ff84778d890-7ff84778d914 [   132    132    132     0K] rw-/rwx SM=COW          /usr/lib/system/libsystem_platform.dylib
+unused __DATA            7ff84778d914-7ff84778d920 [    12     12     12     0K] rw-/rwx SM=COW          on dirty page  unused system shared lib __DATA
+__DATA_DIRTY             7ff84778d920-7ff84778dbf0 [   720    720    720     0K] rw-/rwx SM=COW          /usr/lib/system/libsystem_info.dylib
+unused __DATA            7ff84778dbf0-7ff84778e000 [  1040   1040   1040     0K] rw-/rwx SM=COW          on dirty page  unused system shared lib __DATA
+unused __DATA            7ff8477a1000-7ff8477a16c0 [  1728   1728   1728     0K] rw-/rwx SM=COW          on dirty page  unused system shared lib __DATA
+__DATA_DIRTY             7ff8477a16c0-7ff8477a16f0 [    48     48     48     0K] rw-/rwx SM=COW          /usr/lib/system/libsystem_darwin.dylib
+unused __DATA            7ff8477a16f0-7ff8477a2000 [  2320   2320   2320     0K] rw-/rwx SM=COW          on dirty page  unused system shared lib __DATA
+__DATA_DIRTY             7ff8477a47d0-7ff8477a47d8 [     8      8     0K     0K] rw-/rwx SM=COW          /usr/lib/system/libsystem_notify.dylib
+__DATA_DIRTY             7ff8477ce6b0-7ff8477ce711 [    97     97     0K     0K] rw-/rwx SM=COW          /usr/lib/system/libsystem_networkextension.dylib
+__DATA_DIRTY             7ff8477d0050-7ff8477d01c4 [   372    372     0K     0K] rw-/rwx SM=COW          /usr/lib/system/libsystem_asl.dylib
+__DATA_DIRTY             7ff8477dae10-7ff8477dae20 [    16     16     0K     0K] rw-/rwx SM=COW          /usr/lib/system/libsystem_symptoms.dylib
+__DATA_DIRTY             7ff847810420-7ff8478104e0 [   192    192     0K     0K] rw-/rwx SM=COW          /usr/lib/system/libsystem_m.dylib
+__DATA                   7ff847952000-7ff8479566c0 [   18K    14K    14K     0K] rw-/rwx SM=COW          /usr/lib/libobjc.A.dylib
+__DATA                   7ff8479566c0-7ff8479794f0 [  140K   128K    48K     0K] rw-/rwx SM=COW          /usr/lib/dyld
+__DATA                   7ff8479794f0-7ff847979520 [    48     48     48     0K] rw-/rwx SM=COW          /usr/lib/system/libsystem_blocks.dylib
+__DATA                   7ff847979520-7ff84797a1c8 [  3240   3240   3240     0K] rw-/rwx SM=COW          /usr/lib/system/libxpc.dylib
+unused __DATA            7ff84797a1c8-7ff84797a1d0 [     8      8      8     0K] rw-/rwx SM=COW          on dirty page  unused system shared lib __DATA
+__DATA                   7ff84797a1d0-7ff84797a5c0 [  1008   1008   1008     0K] rw-/rwx SM=COW          /usr/lib/system/libsystem_trace.dylib
+__DATA                   7ff84797a5c0-7ff847982650 [   32K    24K    11K     0K] rw-/rwx SM=COW          /usr/lib/system/libcorecrypto.dylib
+__DATA                   7ff847983000-7ff84798a280 [   29K     9K     5K     0K] rw-/rwx SM=COW          /usr/lib/system/libsystem_malloc.dylib
+__DATA                   7ff84798a280-7ff84798b568 [    5K     5K   3456     0K] rw-/rwx SM=COW          /usr/lib/system/libdispatch.dylib
+__DATA                   7ff84798b570-7ff84798b5a1 [    49     49     0K     0K] rw-/rwx SM=COW          /usr/lib/system/libsystem_featureflags.dylib
+__DATA                   7ff84798b5b0-7ff84798d8f8 [    9K     9K   2296     0K] rw-/rwx SM=COW          /usr/lib/system/libsystem_c.dylib
+unused __DATA            7ff84798d8f8-7ff84798d900 [     8      8      8     0K] rw-/rwx SM=COW          on dirty page  unused system shared lib __DATA
+__DATA                   7ff84798d900-7ff847993440 [   23K    11K   2880     0K] rw-/rwx SM=COW          /usr/lib/libc++.1.dylib
+__DATA                   7ff847993440-7ff847993788 [   840    840    840     0K] rw-/rwx SM=COW          /usr/lib/libc++abi.dylib
+unused __DATA            7ff847993788-7ff847993790 [     8      8      8     0K] rw-/rwx SM=COW          on dirty page  unused system shared lib __DATA
+__DATA                   7ff847993790-7ff847993a30 [   672    672    672     0K] rw-/rwx SM=COW          /usr/lib/system/libsystem_kernel.dylib
+__DATA                   7ff847993a30-7ff847993aa6 [   118    118    118     0K] rw-/rwx SM=COW          /usr/lib/system/libsystem_pthread.dylib
+unused __DATA            7ff847993aa6-7ff847993ab0 [    10     10     10     0K] rw-/rwx SM=COW          on dirty page  unused system shared lib __DATA
+__DATA                   7ff847993ab0-7ff847994ce8 [    5K     5K     5K     0K] rw-/rwx SM=COW          /usr/lib/system/libdyld.dylib
+__DATA                   7ff847994ce8-7ff847994d28 [    64     64     64     0K] rw-/rwx SM=COW          /usr/lib/system/libsystem_platform.dylib
+unused __DATA            7ff847994d28-7ff847994d30 [     8      8      8     0K] rw-/rwx SM=COW          on dirty page  unused system shared lib __DATA
+__DATA                   7ff847994d30-7ff847995c78 [  3912   3912    720     0K] rw-/rwx SM=COW          /usr/lib/system/libsystem_info.dylib
+__DATA                   7ff847a9ec38-7ff847a9ec48 [    16     16     0K     0K] rw-/rw- SM=COW          /usr/lib/system/libsystem_darwin.dylib
+__DATA                   7ff847aa7aa0-7ff847aa7b30 [   144    144     0K     0K] rw-/rw- SM=COW          /usr/lib/system/libsystem_notify.dylib
+__DATA                   7ff847b482c0-7ff847b489e1 [  1825   1825     0K     0K] rw-/rw- SM=COW          /usr/lib/system/libsystem_networkextension.dylib
+__DATA                   7ff847b48f40-7ff847b49050 [   272    272     0K     0K] rw-/rw- SM=COW          /usr/lib/system/libsystem_asl.dylib
+__DATA                   7ff847b919f8-7ff847b91a38 [    64     64     0K     0K] rw-/rw- SM=COW          /usr/lib/system/libsystem_symptoms.dylib
+__DATA                   7ff847cbe070-7ff847cbe9d8 [  2408   2408     0K     0K] rw-/rw- SM=COW          /usr/lib/system/libsystem_containermanager.dylib
+__DATA                   7ff847d34660-7ff847d34721 [   193    193     0K     0K] rw-/rw- SM=COW          /usr/lib/system/libsystem_configuration.dylib
+__DATA                   7ff847d34730-7ff847d34778 [    72     72     0K     0K] rw-/rw- SM=COW          /usr/lib/system/libsystem_sandbox.dylib
+__DATA                   7ff847d4aae8-7ff847d4aaf8 [    16     16     0K     0K] rw-/rw- SM=COW          /usr/lib/system/libquarantine.dylib
+__DATA                   7ff847d55560-7ff847d55628 [   200    200     0K     0K] rw-/rw- SM=COW          /usr/lib/system/libsystem_coreservices.dylib
+__DATA                   7ff847d6564c-7ff847d65650 [     4      4     0K     0K] rw-/rw- SM=COW          /usr/lib/system/libsystem_m.dylib
+__DATA                   7ff847d65778-7ff847d65798 [    32     32     0K     0K] rw-/rw- SM=COW          /usr/lib/system/libcommonCrypto.dylib
+__DATA                   7ff847d657a0-7ff847d661a1 [  2561   2144     0K     0K] rw-/rw- SM=COW          /usr/lib/system/libunwind.dylib
+__DATA                   7ff847d67208-7ff847d67218 [    16     0K     0K     0K] rw-/rw- SM=COW          /usr/lib/system/libcopyfile.dylib
+__DATA                   7ff847d67220-7ff847d68220 [    4K    544     0K     0K] rw-/rw- SM=COW          /usr/lib/system/libcompiler_rt.dylib
+__DATA                   7ff847d68220-7ff847d68260 [    64     64     0K     0K] rw-/rw- SM=COW          /usr/lib/system/libsystem_secinit.dylib
+__DATA                   7ff847d68260-7ff847d68290 [    48     48     0K     0K] rw-/rw- SM=COW          /usr/lib/system/libsystem_dnssd.dylib
+__DATA                   7ff847d68290-7ff847d682a0 [    16     16     0K     0K] rw-/rw- SM=COW          /usr/lib/libSystem.B.dylib
+__DATA                   7ffd47945eb0-7ffd47946f08 [    4K     0K     0K     0K] rw-/rw- SM=COW          /usr/lib/libRosetta.dylib
+__DATA                   7ffd47b1eb38-7ffd47b1eb78 [    64     64     0K     0K] rw-/rw- SM=COW          /usr/lib/system/libsystem_darwindirectory.dylib
+__DATA                   7ffd47b1eb78-7ffd47b1eb88 [    16     16     0K     0K] rw-/rw- SM=COW          /usr/lib/system/libsystem_eligibility.dylib
+__DATA                   7ffd47b1eb88-7ffd47b1f0f8 [  1392   1144     0K     0K] rw-/rw- SM=COW          /usr/lib/system/libsystem_sanitizers.dylib
+
+==== Legend
+SM=sharing mode:  
+	COW=copy_on_write PRV=private NUL=empty ALI=aliased 
+	SHM=shared ZER=zero_filled S/A=shared_alias
+PURGE=purgeable mode:  
+	V=volatile N=nonvolatile E=empty   otherwise is unpurgeable
+
+==== Summary for process 1181
+ReadOnly portion of Libraries: Total=167.2M resident=18.2M(11%) swapped_out_or_unallocated=149.0M(89%)
+Writable regions: Total=529.2M written=104K(0%) resident=144K(0%) swapped_out=0K(0%) unallocated=529.0M(100%)
+
+                                VIRTUAL RESIDENT    DIRTY  SWAPPED VOLATILE   NONVOL    EMPTY   REGION 
+REGION TYPE                        SIZE     SIZE     SIZE     SIZE     SIZE     SIZE     SIZE    COUNT (non-coalesced) 
+===========                     ======= ========    =====  ======= ========   ======    =====  ======= 
+Kernel Alloc Once                    8K       4K       4K       0K       0K       0K       0K        1 
+MALLOC guard page                   16K       0K       0K       0K       0K       0K       0K        4 
+MALLOC metadata                     88K      52K      52K       0K       0K       0K       0K        7 
+MALLOC_NANO                      512.0M      40K      40K       0K       0K       0K       0K        1         see MALLOC ZONE table below
+MALLOC_SMALL                      8192K       8K       8K       0K       0K       0K       0K        1         see MALLOC ZONE table below
+MALLOC_TINY                       1024K      12K      12K       0K       0K       0K       0K        1         see MALLOC ZONE table below
+STACK GUARD                       56.0M       0K       0K       0K       0K       0K       0K        1 
+Stack                             8192K      36K      36K       0K       0K       0K       0K        1 
+VM_ALLOCATE                         96K       4K       4K       0K       0K       0K       0K        2 
+VM_ALLOCATE (reserved)              48K       0K       0K       0K       0K       0K       0K        2         reserved VM address space (unallocated)
+__DATA                             286K     222K      96K       0K       0K       0K       0K       39 
+__DATA_CONST                       296K     248K       4K       0K       0K       0K       0K       45 
+__DATA_DIRTY                        63K      63K      59K       0K       0K       0K       0K       23 
+__LINKEDIT                       161.4M    12.7M       0K       0K       0K       0K       0K        2 
+__OBJC_RO                         61.3M    53.2M       0K       0K       0K       0K       0K        1 
+__OBJC_RW                         2396K    1876K       4K       0K       0K       0K       0K        2 
+__TEXT                            5952K    5664K       0K       0K       0K       0K       0K       45 
+__TPRO_CONST                         16       16       16       0K       0K       0K       0K        2 
+mapped file                          4K       0K       0K       0K       0K       0K       0K        1 
+shared memory                       32K      20K      20K       0K       0K       0K       0K        3 
+unused but dirty shlib __DATA       25K      25K      25K       0K       0K       0K       0K       19 
+===========                     ======= ========    =====  ======= ========   ======    =====  ======= 
+TOTAL                            816.8M    74.0M     364K       0K       0K       0K       0K      203 
+TOTAL, minus reserved VM space   816.8M    74.0M     364K       0K       0K       0K       0K      203 
+
+                                 VIRTUAL   RESIDENT      DIRTY    SWAPPED ALLOCATION      BYTES DIRTY+SWAP          REGION
+MALLOC ZONE                         SIZE       SIZE       SIZE       SIZE      COUNT  ALLOCATED  FRAG SIZE  % FRAG   COUNT
+===========                      =======  =========  =========  =========  =========  =========  =========  ======  ======
+DefaultMallocZone_0x10008c000     512.0M        40K        40K         0K        174         6K        34K     85%       1
+MallocHelperZone_0x10007a000       9216K        20K        20K         0K          8         7K        13K     67%       2
+===========                      =======  =========  =========  =========  =========  =========  =========  ======  ======
+TOTAL                             521.0M        60K        60K         0K        182        13K        47K     79%       3
+
+$ vmmap 1181
+exit 0
+Process:         v [1181]
+Path:            /Users/USER/*/v
+Load Address:    0x10006f000
+Identifier:      v
+Version:         0
+Code Type:       X86-64
+Platform:        macOS
+Parent Process:  bash [1164]
+Target Type:     live task
+
+Date/Time:       2026-12-24 02:29:30.701 +0000
+Launch Time:     2026-12-24 02:29:22.753 +0000
+OS Version:      macOS 15.8.3 (24H241)
+Report Version:  7
+Analysis Tool:   /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/vmmap
+Analysis Tool Version:  Xcode 16.4 (16F6)
+
+Physical footprint:         352K
+Physical footprint (peak):  364K
+Idle exit:                  untracked
+----
+
+Virtual Memory Map of process 1181 (v)
+Output report format:  2.4  -- 64-bit process
+VM page size:  4096 bytes
+Collected with PhysFootprint mode enabled
+
+==== Non-writable regions for process 1181
+REGION TYPE                    START - END         [ VSIZE  RSDNT  DIRTY   SWAP] PRT/MAX SHRMOD PURGE    REGION DETAIL
+__TEXT                      10006f000-100070000    [    4K     4K     0K     0K] r-x/r-x SM=COW          /Users/runner/work/darling/darling/w-vm/v
+$ vmmap -interleaved 1181 -wide
+exit 0
+Process:         v [1181]
+Path:            /Users/USER/*/v
+Load Address:    0x10006f000
+Identifier:      v
+Version:         0
+Code Type:       X86-64
+Platform:        macOS
+Parent Process:  bash [1164]
+Target Type:     live task
+
+Date/Time:       2026-12-24 02:29:33.942 +0000
+Launch Time:     2026-12-24 02:29:22.753 +0000
+OS Version:      macOS 15.8.3 (24H241)
+Report Version:  7
+Analysis Tool:   /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/vmmap
+Analysis Tool Version:  Xcode 16.4 (16F6)
+
+Physical footprint:         352K
+Physical footprint (peak):  364K
+Idle exit:                  untracked
+----
+
+Virtual Memory Map of process 1181 (v)
+Output report format:  2.4  -- 64-bit process
+VM page size:  4096 bytes
+Collected with PhysFootprint mode enabled
+
+==== regions for process 1181  (non-writable and writable regions are interleaved)
+REGION TYPE                    START - END         [ VSIZE  RSDNT  DIRTY   SWAP] PRT/MAX SHRMOD PURGE    REGION DETAIL
+__TEXT                      10006f000-100070000    [    4K     4K     0K     0K] r-x/r-x SM=COW          /Users/runner/work/darling/darling/w-vm/v
+__DATA_CONST                100070000-100071000    [    4K     4K     4K     0K] r--/rw- SM=COW          /Users/runner/work/darling/darling/w-vm/v
+__LINKEDIT                  100071000-100072000    [    4K     4K     0K     0K] r--/r-- SM=COW          /Users/runner/work/darling/darling/w-vm/v
+Kernel Alloc Once           100072000-100074000    [    8K     4K     4K     0K] rw-/rwx SM=PRV  
+shared memory               100074000-10007a000    [   24K    20K    20K     0K] r--/r-- SM=SHM  
+MALLOC metadata             10007a000-10007b000    [    4K     4K     4K     0K] r--/rwx SM=SHM          MallocHelperZone_0x10007a000 zone structure
+MALLOC metadata             10007b000-10007f000    [   16K     4K     4K     0K] rw-/rwx SM=SHM  
+MALLOC guard page           10007f000-100080000    [    4K     0K     0K     0K] ---/rwx SM=SHM  
+MALLOC metadata             100080000-100084000    [   16K    12K    12K     0K] rw-/rwx SM=SHM  
+MALLOC guard page           100084000-100085000    [    4K     0K     0K     0K] ---/rwx SM=SHM  
+MALLOC guard page           100085000-100086000    [    4K     0K     0K     0K] ---/rwx SM=SHM  
+MALLOC metadata             100086000-10008a000    [   16K    12K    12K     0K] rw-/rwx SM=SHM  
+MALLOC guard page           10008a000-10008b000    [    4K     0K     0K     0K] ---/rwx SM=SHM  
+MALLOC metadata             10008b000-10008c000    [    4K     4K     4K     0K] r--/rwx SM=PRV  
+MALLOC metadata             10008c000-10008d000    [    4K     4K     4K     0K] r--/rwx SM=SHM          DefaultMallocZone_0x10008c000 zone structure
+MALLOC metadata             10008d000-100094000    [   28K    12K    12K     0K] rw-/rwx SM=SHM  
+VM_ALLOCATE                 100094000-1000a4000    [   64K     4K     4K     0K] rw-/rwx SM=PRV  
+mapped file                 1000a4000-1000a5000    [    4K     0K     0K     0K] r--/rwx SM=COW          /Users/runner/work/darling/darling/w-vm/v.c
+VM_ALLOCATE                 1000a5000-1000ad000    [   32K     0K     0K     0K] ---/rwx SM=NUL  
+VM_ALLOCATE (reserved)      1000ad000-1000b5000    [   32K     0K     0K     0K] rw-/rwx SM=NUL          reserved VM address space (unallocated)
+VM_ALLOCATE (reserved)      1000b5000-1000b9000    [   16K     0K     0K     0K] r-x/rwx SM=NUL          reserved VM address space (unallocated)
+MALLOC_NANO              600000000000-600020000000 [512.0M    40K    40K     0K] rw-/rwx SM=PRV          DefaultMallocZone_0x10008c000
+MALLOC_TINY              7f94c8700000-7f94c8800000 [ 1024K    12K    12K     0K] rw-/rwx SM=PRV          MallocHelperZone_0x10007a000
+MALLOC_SMALL             7f94c8800000-7f94c9000000 [ 8192K     8K     8K     0K] rw-/rwx SM=PRV          MallocHelperZone_0x10007a000
+STACK GUARD              7ff7bbe91000-7ff7bf691000 [ 56.0M     0K     0K     0K] ---/rwx SM=NUL          stack guard for thread 0
+Stack                    7ff7bf691000-7ff7bfe91000 [ 8192K    36K    36K     0K] rw-/rwx SM=PRV          thread 0
+__TEXT                   7ff805995000-7ff8059db000 [  280K   280K     0K     0K] r-x/r-x SM=COW          /usr/lib/libobjc.A.dylib
+__TEXT                   7ff8059db000-7ff805a76000 [  620K   588K     0K     0K] r-x/r-x SM=COW          /usr/lib/dyld
+__TEXT                   7ff805a76000-7ff805a7a000 [   16K    16K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libsystem_blocks.dylib
+__TEXT                   7ff805a7a000-7ff805ac1000 [  284K   268K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libxpc.dylib
+__TEXT                   7ff805ac1000-7ff805adc000 [  108K   108K     0K     0K] r-x/r-x SM=COW          /usr/lib/system/libsystem_trace.dylib
+$ vmmap -wide 1181
+exit 0
+Process:         v [1181]
+Path:            /Users/USER/*/v
+Load Address:    0x10006f000
+Identifier:      v
+Version:         0
+Code Type:       X86-64
+Platform:        macOS
+Parent Process:  bash [1164]
+Target Type:     live task
+
+Date/Time:       2026-12-24 02:29:36.491 +0000
+Launch Time:     2026-12-24 02:29:22.753 +0000
+OS Version:      macOS 15.8.3 (24H241)
+Report Version:  7
+Analysis Tool:   /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/vmmap
+Analysis Tool Version:  Xcode 16.4 (16F6)
+
+Physical footprint:         352K
+Physical footprint (peak):  364K
+Idle exit:                  untracked
+----
+
+Virtual Memory Map of process 1181 (v)
+Output report format:  2.4  -- 64-bit process
+VM page size:  4096 bytes
+$ vmmap -summary 1181
+exit 0
+Process:         v [1181]
+Path:            /Users/USER/*/v
+Load Address:    0x10006f000
+Identifier:      v
+Version:         0
+Code Type:       X86-64
+Platform:        macOS
+Parent Process:  bash [1164]
+Target Type:     live task
+
+Date/Time:       2026-12-24 02:29:38.436 +0000
+Launch Time:     2026-12-24 02:29:22.753 +0000
+OS Version:      macOS 15.8.3 (24H241)
+Report Version:  7
+Analysis Tool:   /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/vmmap
+Analysis Tool Version:  Xcode 16.4 (16F6)
+
+Physical footprint:         352K
+Physical footprint (peak):  364K
+Idle exit:                  untracked
+----
+
+ReadOnly portion of Libraries: Total=167.2M resident=18.2M(11%) swapped_out_or_unallocated=149.0M(89%)
+Writable regions: Total=529.2M written=104K(0%) resident=144K(0%) swapped_out=0K(0%) unallocated=529.0M(100%)
+
+$ vmmap -v 1181
+exit 0
+Process:         v [1181]
+Path:            /Users/USER/*/v
+Load Address:    0x10006f000
+Identifier:      v
+Version:         0
+Code Type:       X86-64
+Platform:        macOS
+Parent Process:  bash [1164]
+Target Type:     live task
+
+Date/Time:       2026-12-24 02:29:40.229 +0000
+Launch Time:     2026-12-24 02:29:22.753 +0000
+OS Version:      macOS 15.8.3 (24H241)
+Report Version:  7
+Analysis Tool:   /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/vmmap
+Analysis Tool Version:  Xcode 16.4 (16F6)
+
+Physical footprint:         352K
+Physical footprint (peak):  364K
+Idle exit:                  untracked
+----
+
+Virtual Memory Map of process 1181 (v)
+Output report format:  2.4  -- 64-bit process
+VM page size:  4096 bytes
+$ vmmap v
+exit 0
+Process:         v [1181]
+Path:            /Users/USER/*/v
+Load Address:    0x10006f000
+Identifier:      v
+Version:         0
+Code Type:       X86-64
+Platform:        macOS
+Parent Process:  bash [1164]
+Target Type:     live task
+
+Date/Time:       2026-12-24 02:29:42.469 +0000
+Launch Time:     2026-12-24 02:29:22.753 +0000
+OS Version:      macOS 15.8.3 (24H241)
+Report Version:  7
+Analysis Tool:   /Applications/Xcode_16.4.app/Contents/Developer/usr/bin/vmmap
+Analysis Tool Version:  Xcode 16.4 (16F6)
+
+Physical footprint:         352K
+Physical footprint (peak):  364K
+Idle exit:                  untracked
+----
+
+Virtual Memory Map of process 1181 (v)
+Output report format:  2.4  -- 64-bit process
+VM page size:  4096 bytes
+Load Address:    0x10006f000
+__TEXT                      10006f000-100070000    [    4K     4K     0K     0K] r-x/r-x SM=COW          /Users/runner/work/darling/darling/w-vm/v
+MALLOC metadata             10008d000-100094000    [   28K    12K    12K     0K] rw-/rwx SM=SHM  
+VM_ALLOCATE                 100094000-1000a4000    [   64K     4K     4K     0K] rw-/rwx SM=PRV  
+mapped file                 1000a4000-1000a5000    [    4K     0K     0K     0K] r--/rwx SM=COW          /Users/runner/work/darling/darling/w-vm/v.c
+VM_ALLOCATE                 1000a5000-1000ad000    [   32K     0K     0K     0K] ---/rwx SM=NUL  
+VM_ALLOCATE (reserved)      1000ad000-1000b5000    [   32K     0K     0K     0K] rw-/rwx SM=NUL          reserved VM address space (unallocated)
+VM_ALLOCATE (reserved)      1000b5000-1000b9000    [   16K     0K     0K     0K] r-x/rwx SM=NUL          reserved VM address space (unallocated)
+== textutil
+exit 0
+exit 0
+exit 1
+== ours
+Process:         v [1181]
+Path:            /Users/runner/work/darling/darling/w-vm/v
+
+==== regions for process 1181  (non-writable and writable regions are interleaved)
+REGION TYPE                    START - END         [ VSIZE  RSDNT  DIRTY   SWAP] PRT/MAX SHRMOD PURGE    REGION DETAIL
+__TEXT                      10006f000-100070000    [    4K     4K     0K     0K] r-x/r-x SM=COW          /Users/runner/work/darling/darling/w-vm/v
+__DATA_CONST                100070000-100071000    [    4K     8K     0K     0K] r--/rw- SM=COW          /Users/runner/work/darling/darling/w-vm/v
+__LINKEDIT                  100071000-100072000    [    4K     4K     0K     0K] r--/r-- SM=COW          /Users/runner/work/darling/darling/w-vm/v
+VM_ALLOCATE                 100072000-100074000    [    8K     4K     4K     0K] rw-/rwx SM=PRV          
+VM_ALLOCATE                 100074000-10007a000    [   24K    24K     0K     0K] r--/r-- SM=SHM          
+VM_ALLOCATE                 10007a000-10007b000    [    4K     4K     0K     0K] r--/rwx SM=SHM          
+VM_ALLOCATE                 10007b000-10007f000    [   16K     8K     0K     0K] rw-/rwx SM=SHM          
+VM_ALLOCATE                 10007f000-100080000    [    4K     4K     0K     0K] ---/rwx SM=SHM          
+VM_ALLOCATE                 100080000-100084000    [   16K    12K     0K     0K] rw-/rwx SM=SHM          
+VM_ALLOCATE                 100084000-100085000    [    4K     4K     0K     0K] ---/rwx SM=SHM          
+VM_ALLOCATE                 100085000-100086000    [    4K     4K     0K     0K] ---/rwx SM=SHM          
+VM_ALLOCATE                 100086000-10008a000    [   16K    12K     0K     0K] rw-/rwx SM=SHM          
+VM_ALLOCATE                 10008a000-10008b000    [    4K     4K     0K     0K] ---/rwx SM=SHM          
+VM_ALLOCATE                 10008b000-10008c000    [    4K     4K     4K     0K] r--/rwx SM=PRV          
+VM_ALLOCATE                 10008c000-10008d000    [    4K     4K     0K     0K] r--/rwx SM=SHM          
+VM_ALLOCATE                 10008d000-100094000    [   28K    28K     0K     0K] rw-/rwx SM=SHM          
+VM_ALLOCATE                 100094000-1000a4000    [   64K     4K     4K     0K] rw-/rwx SM=PRV          
+mapped file                 1000a4000-1000a5000    [    4K     4K     0K     0K] r--/rwx SM=COW          /Users/runner/work/darling/darling/w-vm/v.c
+VM_ALLOCATE                 1000a5000-1000ad000    [   32K     0K     0K     0K] ---/rwx SM=NUL          
+VM_ALLOCATE                 1000ad000-1000b5000    [   32K     0K     0K     0K] rw-/rwx SM=NUL          
+VM_ALLOCATE                 1000b5000-1000b9000    [   16K     0K     0K     0K] r-x/rwx SM=NUL          
+VM_ALLOCATE              600000000000-600020000000 [512.0M    52K    52K     0K] rw-/rwx SM=PRV          
+VM_ALLOCATE              7f94c8700000-7f94c8800000 [ 1024K    12K    12K     0K] rw-/rwx SM=PRV          
+VM_ALLOCATE              7f94c8800000-7f94c9000000 [ 8192K     8K     8K     0K] rw-/rwx SM=PRV          
+VM_ALLOCATE              7ff7bbe91000-7ff7bf691000 [ 56.0M     0K     0K     0K] ---/rwx SM=NUL          
+Stack                    7ff7bf691000-7ff7bfe91000 [ 8192K    36K    36K     0K] rw-/rwx SM=PRV          
+VM_ALLOCATE              7ff800000000-7ff840000000 [1024.0M     0K     0K     0K] r--/rwx SM=NUL          
+VM_ALLOCATE              7ff840000000-7ff847523000 [117.1M     0K     0K     0K] r--/rwx SM=NUL          
+VM_ALLOCATE              7ff847523000-7ff847527000 [   16K    20K     4K     0K] r--/rw- SM=COW          
+VM_ALLOCATE              7ff847527000-7ff847600000 [  868K   872K     4K     0K] rw-/rwx SM=COW          
+VM_ALLOCATE              7ff847600000-7ff847800000 [ 2048K  2112K    64K     0K] rw-/rwx SM=COW          
+VM_ALLOCATE              7ff847800000-7ff847a00000 [ 2048K  2144K    96K     0K] rw-/rwx SM=COW          
+VM_ALLOCATE              7ff847a00000-7ff880000000 [902.0M     0K     0K     0K] r--/rwx SM=NUL          
+VM_ALLOCATE              7ff880000000-7ffffe000000 [ 30.0G     0K     0K     0K] r--/rwx SM=NUL          
+VM_ALLOCATE              7fffffe00000-7fffffe01000 [    4K     0K     0K     0K] r--/r-- SM=NUL          
+VM_ALLOCATE              7fffffed5000-7fffffed6000 [    4K     0K     0K     0K] r-x/r-x SM=NUL          
+
+== regions of the program, Apple then ours
+Load Address:    0x10006f000
+__TEXT                      10006f000-100070000    [    4K     4K     0K     0K] r-x/r-x SM=COW          /Users/runner/work/darling/darling/w-vm/v
+MALLOC metadata             10008d000-100094000    [   28K    12K    12K     0K] rw-/rwx SM=SHM  
+VM_ALLOCATE                 100094000-1000a4000    [   64K     4K     4K     0K] rw-/rwx SM=PRV  
+mapped file                 1000a4000-1000a5000    [    4K     0K     0K     0K] r--/rwx SM=COW          /Users/runner/work/darling/darling/w-vm/v.c
+VM_ALLOCATE                 1000a5000-1000ad000    [   32K     0K     0K     0K] ---/rwx SM=NUL  
+VM_ALLOCATE (reserved)      1000ad000-1000b5000    [   32K     0K     0K     0K] rw-/rwx SM=NUL          reserved VM address space (unallocated)
+VM_ALLOCATE (reserved)      1000b5000-1000b9000    [   16K     0K     0K     0K] r-x/rwx SM=NUL          reserved VM address space (unallocated)
+--
+__TEXT                      10006f000-100070000    [    4K     4K     0K     0K] r-x/r-x SM=COW          /Users/runner/work/darling/darling/w-vm/v
+VM_ALLOCATE                 10008d000-100094000    [   28K    28K     0K     0K] rw-/rwx SM=SHM          
+VM_ALLOCATE                 100094000-1000a4000    [   64K     4K     4K     0K] rw-/rwx SM=PRV          
+mapped file                 1000a4000-1000a5000    [    4K     4K     0K     0K] r--/rwx SM=COW          /Users/runner/work/darling/darling/w-vm/v.c
+VM_ALLOCATE                 1000a5000-1000ad000    [   32K     0K     0K     0K] ---/rwx SM=NUL          
+VM_ALLOCATE                 1000ad000-1000b5000    [   32K     0K     0K     0K] rw-/rwx SM=NUL          
+VM_ALLOCATE                 1000b5000-1000b9000    [   16K     0K     0K     0K] r-x/rwx SM=NUL          
+--
+== test
+PASS: exit code
+PASS: a private region is readable and writable
+PASS: it has no file
+PASS: its size
+  VM_ALLOCATE                 10fb69000-10fb77000    [   56K     4K     4K     0K] rw-/rwx SM=COW  
+PASS: an inaccessible region
+  VM_ALLOCATE                 10fb68000-10fb69000    [    4K     0K     0K     0K] ---/rwx SM=NUL  
+PASS: a shared region without a file
+  VM_ALLOCATE                 10fb78000-10fb88000    [   64K     0K     0K     0K] rw-/rwx SM=ALI  
+PASS: a mapped file and its path
+  mapped file                 10fb88000-10fb98000    [   64K     0K     0K     0K] r--/rwx SM=COW          /private/tmp/vmmap-test.XELJvm
+PASS: the program's code
+  __TEXT                      10f741000-10f743000    [    8K     8K     0K     0K] r-x/r-x SM=COW          /Users/runner/work/darling/darling/w-vm/t1
+PASS: the stack
+  Stack                    7ff7affbf000-7ff7b07bf000 [ 8192K     8K     8K     0K] rw-/rwx SM=COW          thread 0
+PASS: two lists without -interleaved
+PASS: each region is in the right one
+PASS: a stopped process
+PASS: a process that does not exist
+RESULT test with Apple's vmmap: exit 0
+PASS: exit code
+PASS: a private region is readable and writable
+PASS: it has no file
+PASS: its size
+  VM_ALLOCATE                 1029f2000-102a00000    [   56K    12K     4K     0K] rw-/rwx SM=COW          
+PASS: an inaccessible region
+  VM_ALLOCATE                 1029f1000-1029f2000    [    4K     0K     0K     0K] ---/rwx SM=NUL          
+PASS: a shared region without a file
+  VM_ALLOCATE                 102a01000-102a11000    [   64K     0K     0K     0K] rw-/rwx SM=SHM          
+PASS: a mapped file and its path
+  mapped file                 102a11000-102a21000    [   64K     0K     0K     0K] r--/rwx SM=COW          /private/tmp/vmmap-test.RFBa8V
+PASS: the program's code
+  __TEXT                      1025ca000-1025cc000    [    8K     8K     0K     0K] r-x/r-x SM=COW          /Users/runner/work/darling/darling/w-vm/t1
+PASS: the stack
+  Stack                    7ff7bd136000-7ff7bd936000 [ 8192K    32K     4K     0K] rw-/rwx SM=COW          
+PASS: two lists without -interleaved
+PASS: each region is in the right one
+PASS: a stopped process
+PASS: a process that does not exist
+RESULT test with ours: exit 0
+######## mr
+15.8.3
+PASS: rtf to txt
+PASS: RTF without an extension
+PASS: html to standard output
+PASS: txt to rtf
+PASS: txt to rtf and back
+PASS: braces, backslash and semicolon
+PASS: a missing font, without a display
+PASS: rtf to rtfd
+PASS: rtfd to txt
+PASS: UTF-16 with a byte order mark
+PASS: -output is for the first file
+PASS: -extension
+PASS: -cat
+PASS: format in upper case, --
+PASS: -encoding
+PASS: UTF-16 output has a byte order mark
+PASS: -inputencoding
+PASS: -stdin
+PASS: -info
+PASS: -info, an empty file
+PASS: -encoding with a number
+PASS: no command
+PASS: a missing file
+PASS: a missing first file takes -output
+PASS: a folder
+PASS: a missing output folder
+PASS: a missing file with -cat
+PASS: no files
+PASS: unknown format
+PASS: unknown encoding
+PASS: a character the encoding lacks
+PASS: two commands
+PASS: rtfd to standard output
+PASSED
+PASS: public.html: {length = 3, bytes = 0x61c3a9}, item aé
+PASS: public.utf8-plain-text: {length = 3, bytes = 0x61c3a9}, item aé
+PASS: public.utf16-plain-text: {length = 3, bytes = 0x61c3a9}, item aé
+PASS: org.example.text: {length = 3, bytes = 0x61c3a9}, item aé
+pb exit 0
+$ -help
+exit 0,       47 lines out,        0 lines err
+textutil: [command_option] [other_options] file...
+$ -help -convert txt -stdout a.txt
+exit 1,        0 lines out,        1 lines err
+Multiple commands specified.
+$ -convert txt -help -stdout a.txt
+exit 1,        0 lines out,        1 lines err
+Multiple commands specified.
+$ -convert txt -stdout a.txt -help
+exit 1,        0 lines out,        1 lines err
+Multiple commands specified.
+$ -convert txt -stdout missing.txt a.txt
+exit 0,        0 lines out,        1 lines err
+Error reading missing.txt.  The file doesn’t exist.
+TXT.rtf
+x
+link 0
+######## mi
+15.8.3
+TXT.rtf
+File:  r.rtfd
+  Type:  rich text with graphics format (RTFD)
+  Size:  96 bytes
+  Length:  2 characters
+  Contents:  x
+
+exit 0
+File:  stdin
+  Type:  plain text
+  Length:  4 characters
+  Contents:  abc
+
+exit 0
+exit 0
+a.txt
+mi.sh
+ours.c
+pb.m
+r.rtfd
+rb.m
+test.c
+textutil.sh
+wb.m
+######## mb
+15.8.3
+PASS: UTF-16: {length = 6, bytes = 0xfffe6100e900}
+PASS: UTF-32: {length = 12, bytes = 0xfffe000061000000e9000000}
+PASS: UTF-16, lossy: {length = 6, bytes = 0xfffe6100e900}
+PASS: UTF-16LE: {length = 4, bytes = 0x6100e900}
+PASS: UTF-16BE: {length = 4, bytes = 0x006100e9}
+PASS: UTF-32LE: {length = 8, bytes = 0x61000000e9000000}
+PASS: UTF-32BE: {length = 8, bytes = 0x00000061000000e9}
+PASS: UTF-8: {length = 3, bytes = 0x61c3a9}
+PASS: byte count of UTF-16: 4
+PASS: byte count of UTF-32: 8
+PASS: the mark is not part of the text that is read back: 1
+PASS: UTF-16 file: {length = 6, bytes = 0xfffe6100e900}
+wb exit 0
+PASS: UTF-8
+PASS:   its URL, no encoding asked
+PASS: UTF-16LE
+PASS:   its URL, no encoding asked
+PASS: UTF-16BE
+PASS:   its URL, no encoding asked
+PASS: UTF-16LE, one character
+PASS:   its URL, no encoding asked
+PASS: UTF-16LE, only the mark
+PASS:   its URL, no encoding asked
+PASS: UTF-8, only the mark
+PASS:   its URL, no encoding asked
+FAIL: UTF-32LE: encoding 0xa, 3 characters: 0000 0061 0000
+FAIL:   its URL, no encoding asked: encoding 0x0, 3 characters: 0000 0061 0000
+FAIL: UTF-32BE: encoding 0x0, 0 characters:
+FAIL:   its URL, no encoding asked: encoding 0x0, 0 characters:
+PASS: no mark
+PASS:   its URL, no encoding asked
+PASS: JSON in UTF-8
+PASS: JSON in UTF-16LE
+PASS: JSON in UTF-16BE
+PASS: JSON in invalid UTF-16 gives an error
+rb exit 1
+empty 0xa: {length = 2, bytes = 0xfffe}
+empty 0x8c000100: {length = 4, bytes = 0xfffe0000}
+empty 0x4: {length = 0, bytes = 0x}
