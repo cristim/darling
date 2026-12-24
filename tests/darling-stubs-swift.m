@@ -3,7 +3,8 @@
 // CFLAGS: -I src/libdarlingstubs/include -L/usr/lib/darling -ldarlingstubs -lobjc
 //
 // The metadata that DARLING_STUB_SWIFT_TYPE returns, used the way a Swift caller and the runtime use it, and the
-// error that DARLING_STUB_SWIFT_THROWS throws, with self and the callee-saved registers kept (checked on arm64).
+// error that DARLING_STUB_SWIFT_THROWS throws, with self and the callee-saved registers kept (checked on arm64). Also
+// the descriptors of DARLING_STUB_SWIFT_DESCRIPTOR, resolved by the runtime through symbolic references.
 // Guest: clang with the CFLAGS above, from the source root; needs /usr/lib/swift/libswiftCore.dylib.
 #include <darling-stubs.h>
 #include <dlfcn.h>
@@ -23,6 +24,11 @@ DARLING_STUB_SWIFT_TYPE(struct_accessor, "_$s11DarlingTest1SVMa", DARLING_STUB_S
 DARLING_STUB_SWIFT_TYPE(enum_accessor, "_$s11DarlingTest1EOMa", DARLING_STUB_SWIFT_ENUM)
 DARLING_STUB_SWIFT_TYPE(paired_accessor, "_$s11DarlingTest1DCMa", DARLING_STUB_SWIFT_CLASS)
 
+DARLING_STUB_SWIFT_DESCRIPTOR("$s11DarlingTest1PMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s11DarlingTest1SVMn", 0x51, "\"_$s11DarlingTest1SVMa\" - .")
+extern const char protocol_descriptor[] __asm__("_$s11DarlingTest1PMp");
+extern const char struct_type_descriptor[] __asm__("_$s11DarlingTest1SVMn");
+
 __attribute__((objc_runtime_name("_TtC11DarlingTest1D")))
 @interface Paired : NSObject
 @end
@@ -32,6 +38,7 @@ __attribute__((objc_runtime_name("_TtC11DarlingTest1D")))
 #define SWIFTCALL __attribute__((swiftcall))
 typedef SWIFTCALL darling_stub_metadata_t (*accessor_t)(long request);
 typedef struct { const char *data; size_t length; } type_name_t;
+typedef SWIFTCALL const void *(*lookup_t)(const char *name, size_t length, const void *context, const void *const *args);
 
 static int failures;
 
@@ -42,6 +49,15 @@ static void check(int ok, const char *what) {
 
 // The accessors are C functions here: a call with another convention that the compiler can see becomes a trap.
 __attribute__((noinline)) static void *first_call(void *volatile accessor) { return (void *)((accessor_t)accessor)(0).metadata; }
+
+/* The type that a mangled name of a symbolic reference to a descriptor, then suffix, stands for. */
+static const void *resolve(lookup_t lookup, const void *descriptor, const char *suffix) {
+	static char name[8] = { 1 }; // 1: direct reference to a context. Static, to be within 32 bits of it
+	int32_t offset = (int32_t)((const char *)descriptor - (name + 1));
+	memcpy(name + 1, &offset, sizeof(offset));
+	strcpy(name + 5, suffix);
+	return lookup(name, 5 + strlen(suffix), NULL, NULL);
+}
 
 #define THROWER "_$s11DarlingTest1fyyKF"
 DARLING_STUB_SWIFT_THROWS(thrower, THROWER, "")
@@ -193,6 +209,15 @@ int main(void)
 			check(tag(&to, metadata[i]) == ~0u, "getEnumTag");
 			project(&to, metadata[i]), inject(&to, 0, metadata[i]);
 		}
+	}
+
+	lookup_t lookup = (lookup_t)dlsym(core, "swift_getTypeByMangledNameInContext");
+	check(lookup != NULL, "swift_getTypeByMangledNameInContext");
+	if (lookup) {
+		check(resolve(lookup, struct_type_descriptor, "") == metadata[1], "symbolic reference to a struct");
+		const uintptr_t *any = resolve(lookup, protocol_descriptor, "_p");
+		/* 3 words of inline buffer, the type and one witness table; value witness 8 is the size */
+		check(any && ((const uintptr_t *)any[-1])[8] == 40, "size of any P");
 	}
 
 	puts(failures ? "FAIL" : "PASS");
