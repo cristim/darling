@@ -19,17 +19,17 @@
 
 // Convolutions with a separable kernel (SDK: Convolution.h): one kernel along the rows, one down the columns.
 //
-// Compared with Apple's images: PlanarF with kvImageTruncateKernel, equal but for the last bits. The other formats and
-// edge styles follow the documentation; in particular where the bias is added, how integers are rounded and what
-// kvImageCopyInPlace stores in Planar8to16U are not observed.
+// Compared with Apple's images (guest probes G-XM55 and G-XM80) in all formats and edge styles: the integer formats and
+// Planar16F are equal. PlanarF differs by at most 128 units in the last place in the images that the probes printed in
+// full; near zero it can be more.
 //
 // Not copied from Apple's library:
 // - a NULL kernelY passes its checks; here it is an error, as a NULL kernelX is in both;
 // - a NULL src or dest crashes; here it gives kvImageNullPointerArgument;
 // - offsets that wrap around are accepted; here they are errors;
-// - kvImageTruncateKernel together with another edge style passes the checks of Planar8, Planar16F, Planar16U and
-//   Planar8to16U; here it is an error, as in PlanarF;
-// - in place, PlanarF results differ from the out-of-place ones; here they are the same.
+// - kvImageUseFP16Accumulator changes some Planar16F results; here it has no effect;
+// - in place, results differ from the out-of-place ones; here they are the same;
+// - with kvImageGetTempBufferSize, all but ARGB8888 write the image; here none does, as documented.
 
 #include <Accelerate/vImage.h>
 #include <math.h>
@@ -110,8 +110,9 @@ static float truncation(Kernel kernel, int64_t first, int64_t end) {
 
 // QUIRK: macOS behaviour that the public documentation does not give, described in the comment below. Evidence:
 // black-box observation (tier 2) of Apple's vImage, loaded from the macOS shared cache in a Darling guest, arm64
-// only (guest probe G-XM55). Tests of this file: tests/src/vimage_sepconvolve.c.
-// The order of the checks, but for the differences listed at the top. ARGB8888 does not know kvImageTruncateKernel.
+// only (guest probes G-XM55, G-XM80 and G-XM83). Tests of this file: tests/src/vimage_sepconvolve.c.
+// The order of the checks, but for the differences listed at the top. ARGB8888 does not know kvImageTruncateKernel; it
+// accepts kvImageLeaveAlphaUnchanged but convolves the alpha channel all the same.
 static vImage_Error check(const Convolution *c) {
     const vImage_Buffer *src = c->src, *dest = c->dest;
     if (!src->data || !dest->data || !c->across.taps || !c->down.taps)
@@ -221,8 +222,8 @@ static vImage_Error convolve(Convolution c) {
                 truncation(c.across, halfWidth - x, halfWidth - x + (int64_t)c.src->width) * c.scale : c.scale;
             for (size_t channel = 0; channel < channels; channel++) {
                 const size_t i = column * channels + channel;
-                if (copied || (channel == 0 && channels == 4 && (c.flags & kvImageLeaveAlphaUnchanged))) {
-                    store(out, c.to, i, load(center, c.from, i));
+                if (copied) {
+                    store(out, c.to, i, load(center, c.from, i) * c.scale); // without the bias, as on macOS (G-XM83)
                     continue;
                 }
                 float sum = 0;
@@ -272,7 +273,7 @@ vImage_Error vImageSepConvolve_Planar8to16U(PARAMETERS, float scale, float bias,
 vImage_Error vImageSepConvolve_ARGB8888(PARAMETERS, float bias, const Pixel_8888 backgroundColor,
                                         vImage_Flags flags) {
     Convolution c = { COMMON, .scale = 1, .from = SAMPLE_8, .to = SAMPLE_8, .channels = 4 };
-    // Not observed, our choice: no colour is black, as in the other convolutions.
+    // Our choice: no colour is black, as in the other convolutions.
     for (int i = 0; backgroundColor && i < 4; i++)
         c.background[i] = backgroundColor[i];
     return convolve(c);

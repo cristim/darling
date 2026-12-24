@@ -157,19 +157,18 @@ static double expected(int kind, const vImage_Buffer *s, long x, long y, int cha
             long u = x + j - across / 2, v = y + i - down / 2;
             const int outside = u < 0 || u >= width || v < 0 || v >= height;
             if (outside && (flags & kvImageCopyInPlace))
-                return get(s, from, x * channels + channel, y);
+                return get(s, from, x * channels + channel, y) * (kind == P8TO16U ? SCALE : 1);
             u = u < 0 ? 0 : u >= width ? width - 1 : u;
             v = v < 0 ? 0 : v >= height ? height - 1 : v;
             sum += (double)kx[j] * ky[i] * (outside && (flags & kvImageBackgroundColorFill) ? COLOUR[channel] :
                                             get(s, from, u * channels + channel, v));
         }
-    if (channel == 0 && channels == 4 && (flags & kvImageLeaveAlphaUnchanged))
-        return get(s, from, x * channels, y);
     sum = sum * (kind == P8TO16U ? SCALE : 1) + bias;
     const double top = to == U8 ? 255 : to == U16 ? 65535 : INFINITY;
     return to == F16 || to == F32 ? sum : sum < 0 ? 0 : sum > top ? top : sum;
 }
 
+// macOS ignores kvImageLeaveAlphaUnchanged (guest probe G-XM80), so expected() does not know it.
 static void test_definition(void) {
     static const float kx[7] = { 1, -2, 3, 1, 0, 2, -1 }, ky[7] = { 2, 1, -1, 3, 1, -2, 1 };
     static const struct { size_t width, height, x, y; uint32_t across, down; } AREA[] = {
@@ -205,6 +204,50 @@ static void test_definition(void) {
             }
         free(s.data);
     }
+}
+
+// What macOS copies in Planar8to16U (guest probe G-XM83): the pixels times the scale, rounded, without the bias.
+static void test_copied_scale(void) {
+    static const float kx[3] = { 0, 2, 0 }, ky[3] = { 0, 3, 0 };
+    static const uint8_t in[9] = { 0, 1, 2, 5, 133, 7, 128, 200, 255 };
+    static const struct { float scale, bias; uint16_t out[9]; } CASES[] = {
+        { 1, 10, { 0, 1, 2, 5, 808, 7, 128, 200, 255 } },
+        { 0.5f, 0.5f, { 0, 1, 1, 3, 400, 4, 64, 100, 128 } },
+        { 100.3f, 10, { 0, 100, 201, 502, 65535, 702, 12838, 20060, 25577 } },
+        { 300, -300, { 0, 300, 600, 1500, 65535, 2100, 38400, 60000, 65535 } },
+        { -1, 10, { 0 } },
+    };
+    for (size_t i = 0; i < sizeof(CASES) / sizeof(CASES[0]); i++) {
+        uint16_t out[9];
+        const vImage_Buffer s = { (void *)in, 3, 3, 3 }, d = { out, 3, 3, 6 };
+        const vImage_Error error = vImageSepConvolve_Planar8to16U(&s, &d, NULL, 0, 0, kx, 3, ky, 3, CASES[i].scale,
+                                                                  CASES[i].bias, 0, kvImageCopyInPlace);
+        CHECK(error == kvImageNoError, "copied, scale %g: %ld", CASES[i].scale, (long)error);
+        for (int k = 0; k < 9; k++)
+            CHECK(out[k] == CASES[i].out[k], "copied, scale %g, pixel %d: %u, not %u", CASES[i].scale, k, out[k],
+                  CASES[i].out[k]);
+    }
+}
+
+// Halves are rounded up. NaN gives 0 and no background colour is black: our choices.
+static void test_values(void) {
+    static const float half[1] = { 0.5f }, one[1] = { 1 }, nan[1] = { NAN }, side[3] = { 1, 0, 1 };
+    static const uint8_t in[4] = { 1, 3, 5, 6 }, rounded[4] = { 1, 2, 3, 3 }, black[4] = { 0, 0, 0, 0 };
+    uint8_t out[4];
+    uint16_t wide[4] = { 7, 7, 7, 7 };
+    const vImage_Buffer s = { (void *)in, 1, 4, 4 }, d = { out, 1, 4, 4 }, w = { wide, 1, 4, 8 };
+    const vImage_Buffer color = { (void *)in, 1, 1, 4 }, colorResult = { out, 1, 1, 4 };
+
+    vImageSepConvolve_Planar8(&s, &d, NULL, 0, 0, half, 1, one, 1, 0, 0, kvImageEdgeExtend);
+    CHECK(!memcmp(out, rounded, 4), "rounding: %u %u %u %u", out[0], out[1], out[2], out[3]);
+    vImageSepConvolve_Planar8(&s, &d, NULL, 0, 0, nan, 1, one, 1, 0, 0, kvImageEdgeExtend);
+    CHECK(!memcmp(out, black, 4), "NaN in 8 bits: %u", out[0]);
+    vImageSepConvolve_Planar8to16U(&s, &w, NULL, 0, 0, nan, 1, one, 1, 1, 0, 0, kvImageEdgeExtend);
+    CHECK(!wide[0] && !wide[3], "NaN in 16 bits: %u", wide[0]);
+    memset(out, FILL, 4);
+    vImage_Error error = vImageSepConvolve_ARGB8888(&color, &colorResult, NULL, 0, 0, side, 3, one, 1, 0, NULL,
+                                                    kvImageBackgroundColorFill);
+    CHECK(error == kvImageNoError && !memcmp(out, black, 4), "no background colour: %ld, %u", (long)error, out[0]);
 }
 
 // Our choice: the source and the destination may overlap. shift: rows between them.
@@ -311,6 +354,8 @@ static void test_errors(void) {
 int main(void) {
     test_apple();
     test_definition();
+    test_copied_scale();
+    test_values();
     test_overlap();
     test_constant();
     test_errors();
