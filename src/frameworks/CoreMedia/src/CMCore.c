@@ -1067,13 +1067,14 @@ OSStatus CMSampleBufferCallForEachSample(CMSampleBufferRef sbuf,
 
 #pragma mark - Clocks
 
-/* The host time clock is the only clock: it reads mach_absolute_time and reports it with a large integer
-   timescale. GUESS: the documentation gives nanoseconds only as an example ("e.g."), without saying which
+/* All clocks read the host time, mach_absolute_time, and report it with a large integer timescale: the host time
+   clock, and the audio clocks, as Darling has no separate time of an audio device to follow. GUESS: the documentation gives nanoseconds only as an example ("e.g."), without saying which
    timescale it is; one billion is that example. */
 #define kHostClockTimeScale 1000000000
 
 struct OpaqueCMClock {
 	CFRuntimeBase base;
+	Boolean invalidated;
 };
 
 CM_CLASS(CMClock_, "CMClock")
@@ -1086,6 +1087,14 @@ CMClockRef CMClockGetHostTimeClock(void)
 	static dispatch_once_t once;
 	dispatch_once(&once, ^{ hostClock = CM_NEW(CMClockRef, CMClock_, kCFAllocatorSystemDefault); });
 	return hostClock;
+}
+
+OSStatus CMAudioClockCreate(CFAllocatorRef allocator, CMClockRef *clockOut)
+{
+	if (clockOut == NULL)
+		return kCMClockError_MissingRequiredParameter;
+	*clockOut = CM_NEW(CMClockRef, CMClock_, allocator);
+	return *clockOut != NULL ? noErr : kCMClockError_AllocationFailed;
 }
 
 static Boolean hostTimebase(mach_timebase_info_data_t *info)
@@ -1178,7 +1187,7 @@ uint64_t CMClockConvertHostTimeToSystemUnits(CMTime hostTime)
 CMTime CMClockGetTime(CMClockRef clock)
 {
 	/* GUESS: the documentation does not say what a NULL or foreign clock gives; an invalid time. */
-	if (clock == NULL || CFGetTypeID(clock) != CMClock_GetTypeID())
+	if (clock == NULL || CFGetTypeID(clock) != CMClock_GetTypeID() || clock->invalidated)
 		return kCMTimeInvalid;
 	return CMClockMakeHostTimeFromSystemUnits(mach_absolute_time());
 }
@@ -1190,7 +1199,8 @@ OSStatus CMClockGetAnchorTime(CMClockRef clock, CMTime *clockTimeOut, CMTime *re
 	   and a NULL output is simply not written. */
 	if (clock == NULL)
 		return kCMClockError_MissingRequiredParameter;
-	if (CFGetTypeID(clock) != CMClock_GetTypeID())
+	/* GUESS: the documentation does not say what an invalidated clock gives here. */
+	if (CFGetTypeID(clock) != CMClock_GetTypeID() || clock->invalidated)
 		return kCMClockError_InvalidParameter;
 	CMTime now = CMClockMakeHostTimeFromSystemUnits(mach_absolute_time());
 	if (!CMTIME_IS_VALID(now))
@@ -1206,12 +1216,15 @@ OSStatus CMClockGetAnchorTime(CMClockRef clock, CMTime *clockTimeOut, CMTime *re
 
 Boolean CMClockMightDrift(CMClockRef clock, CMClockRef otherClock)
 {
-	/* QUIRK: true whenever the two arguments are not the same object, whatever they are (a CFString passed
-	   as the second clock gives true), false for the same object. The host time clock is the only clock, so
-	   it never drifts against itself. Evidence: black-box observation on macOS 26.7.3 and 10.14.4, tier 2
+	/* All clocks read the host time, so no two of them drift (GUESS for audio clocks: a real one follows its
+	   device). QUIRK: true for any other two arguments that are not the same object (a CFString passed as
+	   the second clock gives true), false for the same object. Evidence: black-box observation on macOS 26.7.3 and 10.14.4, tier 2
 	   (a clock against itself 0, against another object 1, NULL against NULL 0; NULL against a clock crashes
 	   there and is true here). Test: tests/src/coremedia_clock_invalidate.c, clock_might_drift_other_object. */
-	return clock != otherClock;
+	if (clock == otherClock)
+		return false;
+	return clock == NULL || otherClock == NULL || CFGetTypeID(clock) != CMClock_GetTypeID()
+		|| CFGetTypeID(otherClock) != CMClock_GetTypeID();
 }
 
 void CMClockInvalidate(CMClockRef clock)
@@ -1219,9 +1232,10 @@ void CMClockInvalidate(CMClockRef clock)
 	/* The documentation says that invalidating makes a clock fail from then on, and that only the owner of a
 	   clock should do it. The host time clock is a singleton with no client owner, and macOS crashes when it
 	   is invalidated (observed on 26.7.3 and 10.14.4), so there is no behaviour to follow; the call is ignored
-	   here, because every timebase in the process depends on that clock. NULL and other objects are ignored on
-	   macOS too. */
-	(void)clock;
+	   for it, because every timebase in the process can depend on that clock. NULL and other objects are
+	   ignored on macOS too. */
+	if (clock != NULL && clock != CMClockGetHostTimeClock() && CFGetTypeID(clock) == CMClock_GetTypeID())
+		clock->invalidated = true;
 }
 
 #pragma mark - Attachment bearers

@@ -118,3 +118,31 @@ struct __double2 __sincospi_stret(double v)
 	}
 	return sincospi_reduced(v);
 }
+
+// tan(pi*v), with the special values of C23 F.10.1.6. The reduction is that of
+// sincospi_reduced, to a period of 2 so that the sign of a zero or a pole is known.
+double __tanpi(double v)
+{
+	if (isnan(v) || isinf(v))
+		return v - v;
+	double r = remainder(v, 2.0);
+	double a = fabs(r);
+	double sign = (r < 0) ? -1.0 : 1.0;
+
+	// Zeros: +0 for a positive even or negative odd v, -0 for the others
+	if (a == 0.0)
+		return copysign(0.0, v);
+	if (a == 1.0)
+		return -copysign(0.0, v);
+	// Poles; the division raises FE_DIVBYZERO
+	if (a == 0.5)
+		return sign / 0.0;
+	if (a > 0.5) {
+		a = 1.0 - a;
+		sign = -sign;
+	}
+	if (a == 0.25)
+		return sign;
+	// 0.5 - a is exact; only the product with pi is rounded
+	return sign * (a < 0.25 ? tan(a * M_PI) : 1.0 / tan((0.5 - a) * M_PI));
+}

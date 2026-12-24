@@ -47,6 +47,9 @@ CM_EXPORT CFTypeID CMClockGetTypeID(void);
 // The singleton clock of the host time, which is mach_absolute_time. It is not retained for the caller.
 CM_EXPORT CMClockRef CMClockGetHostTimeClock(void);
 
+// A clock of the audio output, owned by the caller. Darling has no separate audio time, so it reads the host time.
+CM_EXPORT OSStatus CMAudioClockCreate(CFAllocatorRef allocator, CMClockRef *clockOut);
+
 CM_EXPORT CMTime CMClockGetTime(CMClockRef clock);
 
 // Returns the clock's time and the matching time of its reference clock, which for the host time clock is the
@@ -103,6 +106,12 @@ CM_EXPORT CMClockRef CMTimebaseCopySourceClock(CMTimebaseRef timebase);
 CM_EXPORT CMClockOrTimebaseRef CMTimebaseCopySource(CMTimebaseRef timebase);
 CM_EXPORT CMClockRef CMTimebaseCopyUltimateSourceClock(CMTimebaseRef timebase);
 
+// Change the source without moving the timebase or changing its rate. A source that derives from the timebase is refused.
+CM_EXPORT OSStatus CMTimebaseSetSourceClock(CMTimebaseRef timebase, CMClockRef newSourceClock);
+CM_EXPORT OSStatus CMTimebaseSetSourceTimebase(CMTimebaseRef timebase, CMTimebaseRef newSourceTimebase);
+CM_EXPORT OSStatus CMTimebaseSetMasterClock(CMTimebaseRef timebase, CMClockRef newMasterClock);
+CM_EXPORT OSStatus CMTimebaseSetMasterTimebase(CMTimebaseRef timebase, CMTimebaseRef newMasterTimebase);
+
 // The time of a clock or of a timebase, whichever the object is.
 CM_EXPORT CMTime CMSyncGetTime(CMClockOrTimebaseRef clockOrTimebase);
 
@@ -145,6 +154,8 @@ CM_EXPORT Boolean CMSyncMightDrift(CMClockOrTimebaseRef clockOrTimebase1, CMCloc
 CM_EXPORT const CFStringRef kCMTimebaseNotificationKey_EventTime API_AVAILABLE(macos(10.9));
 CM_EXPORT const CFStringRef kCMTimebaseNotification_EffectiveRateChanged API_AVAILABLE(macos(10.8));
 CM_EXPORT const CFStringRef kCMTimebaseNotification_TimeJumped API_AVAILABLE(macos(10.8));
+CM_EXPORT const CFStringRef kCMTimebaseNotification_SourceDidChange API_AVAILABLE(macos(14.0));
+CM_EXPORT const CFStringRef kCMTimebaseNotification_MasterDidChange API_AVAILABLE(macos(10.8));
 
 CF_IMPLICIT_BRIDGING_DISABLED
 
