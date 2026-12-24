@@ -17,18 +17,83 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-// The parts of the audio unit implementer interface that concern parameter
-// trees: factory methods and the implementor hooks on the nodes. The
-// AUAudioUnit subclassing interface is not provided.
+// The audio unit implementer interface: subclassing AUAudioUnit, and the
+// factory methods and implementor hooks of parameter trees.
 
 #ifndef AudioToolbox_AUAudioUnitImplementation_h
 #define AudioToolbox_AUAudioUnitImplementation_h
 
 #ifdef __OBJC2__
 
-#import <AudioToolbox/AUParameters.h>
+#import <AudioToolbox/AUAudioUnit.h>
 
 NS_ASSUME_NONNULL_BEGIN
+
+typedef NS_ENUM(uint8_t, AURenderEventType) {
+	AURenderEventParameter = 1,
+	AURenderEventParameterRamp = 2,
+	AURenderEventMIDI = 8,
+	AURenderEventMIDISysEx = 9
+};
+
+union AURenderEvent;
+
+typedef struct AURenderEventHeader {
+	union AURenderEvent *_Nullable next;
+	AUEventSampleTime eventSampleTime;
+	AURenderEventType eventType;
+	uint8_t reserved;
+} AURenderEventHeader;
+
+typedef struct AUParameterEvent {
+	union AURenderEvent *_Nullable next;
+	AUEventSampleTime eventSampleTime;
+	AURenderEventType eventType;
+	uint8_t reserved[3];
+	AUAudioFrameCount rampDurationSampleFrames;
+	AUParameterAddress parameterAddress;
+	AUValue value;
+} AUParameterEvent;
+
+typedef struct AUMIDIEvent {
+	union AURenderEvent *_Nullable next;
+	AUEventSampleTime eventSampleTime;
+	AURenderEventType eventType;
+	uint8_t reserved;
+	uint16_t length;
+	uint8_t cable;
+	uint8_t data[3];
+} AUMIDIEvent;
+
+typedef union AURenderEvent {
+	AURenderEventHeader head;
+	AUParameterEvent parameter;
+	AUMIDIEvent MIDI;
+} AURenderEvent;
+
+// The rendering a subclass provides. It must not block or allocate.
+typedef OSStatus (^AUInternalRenderBlock)(AudioUnitRenderActionFlags *actionFlags, const AudioTimeStamp *timestamp, AUAudioFrameCount frameCount, NSInteger outputBusNumber, AudioBufferList *outputData, const AURenderEvent *_Nullable realtimeEventListHead, AURenderPullInputBlock _Nullable pullInputBlock);
+
+@interface AUAudioUnit (AUAudioUnitImplementation)
+
+// Makes the subclass findable as an audio component and instantiable through AUAudioUnit.
+// AudioComponentInstanceNew does not work on such a component.
++ (void)registerSubclass:(Class)cls asComponentDescription:(AudioComponentDescription)componentDescription name:(NSString *)name version:(uint32_t)version;
+
+@property (nonatomic, readonly) AUInternalRenderBlock internalRenderBlock;
+
+// Asked before a bus of the unit changes its format.
+- (BOOL)shouldChangeToFormat:(AVAudioFormat *)format forBus:(AUAudioUnitBus *)bus;
+
+@end
+
+@interface AUAudioUnitBus (AUAudioUnitImplementation)
+@property (nonatomic) BOOL shouldAllocateBuffer;
+@end
+
+@interface AUAudioUnitBusArray (AUAudioUnitImplementation)
+- (void)replaceBusses:(NSArray<AUAudioUnitBus *> *)busArray;
+@end
 
 // Factory methods for parameters, groups and trees. In non-ARC code they
 // return autoreleased objects.
