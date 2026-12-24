@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 
 #include <stddef.h>
+#include <darling-stubs.h>
 #include <CoreFoundation/CoreFoundation.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
@@ -103,10 +104,8 @@ const double stub_n0000 __asm__("_SensitiveContentAnalysisMLVersionNumber") = 0;
 const unsigned char stub_v0000[] __asm__("_SensitiveContentAnalysisMLVersionString") = "";
 // Swift data other than async function pointers: 64 zero bytes, so a reader of a small metadata header stays
 // inside the object. A real use of a Swift type still fails.
-unsigned char stub_z0000[64] __asm__("_$s26SensitiveContentAnalysisML10SCMLLocaleCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0001[64] __asm__("_$s26SensitiveContentAnalysisML10SCMLLocaleCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0002[64] __asm__("_$s26SensitiveContentAnalysisML10SCMLLocaleCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0003[64] __asm__("_$s26SensitiveContentAnalysisML11CausedErrorMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0004[64] __asm__("_$s26SensitiveContentAnalysisML11CausedErrorP10Foundation09LocalizedF0Tb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0005[64] __asm__("_$s26SensitiveContentAnalysisML11CausedErrorP10Foundation13CustomNSErrorTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0006[64] __asm__("_$s26SensitiveContentAnalysisML11CausedErrorP5causes0F0_pvgTq") __attribute__((aligned(16))) = {0};
@@ -122,7 +121,6 @@ unsigned char stub_z0015[64] __asm__("_$s26SensitiveContentAnalysisML11CausedErr
 unsigned char stub_z0016[64] __asm__("_$s26SensitiveContentAnalysisML11CausedErrorTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0017[64] __asm__("_$s26SensitiveContentAnalysisML11PublicErrorV13TextSanitizerO0g7TooLongF4InfoV14utf16WordCountSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0018[64] __asm__("_$s26SensitiveContentAnalysisML11PublicErrorV13TextSanitizerO0g7TooLongF4InfoV21utf16WordCountMaximumSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0019[64] __asm__("_$s26SensitiveContentAnalysisML11PublicErrorV13TextSanitizerO0g7TooLongF4InfoVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0020[64] __asm__("_$s26SensitiveContentAnalysisML11PublicErrorV13TextSanitizerO0g7TooLongF4InfoVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0021[64] __asm__("_$s26SensitiveContentAnalysisML11PublicErrorV13TextSanitizerO0g7TooLongF4InfoVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0022[64] __asm__("_$s26SensitiveContentAnalysisML11PublicErrorV13TextSanitizerO0g7TooLongF4InfoVSeAAMc") __attribute__((aligned(16))) = {0};
@@ -133,16 +131,13 @@ unsigned char stub_z0026[64] __asm__("_$s26SensitiveContentAnalysisML11PublicErr
 unsigned char stub_z0027[64] __asm__("_$s26SensitiveContentAnalysisML11PublicErrorV13TextSanitizerO9errorCodeSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0028[64] __asm__("_$s26SensitiveContentAnalysisML11PublicErrorV13TextSanitizerOAA06SimpleF0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0029[64] __asm__("_$s26SensitiveContentAnalysisML11PublicErrorV13TextSanitizerOAA06SimpleF0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0030[64] __asm__("_$s26SensitiveContentAnalysisML11PublicErrorV13TextSanitizerOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0031[64] __asm__("_$s26SensitiveContentAnalysisML11PublicErrorV13TextSanitizerON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0032[64] __asm__("_$s26SensitiveContentAnalysisML11PublicErrorV13TextSanitizerOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0033[64] __asm__("_$s26SensitiveContentAnalysisML11PublicErrorV13TextSanitizerOSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0034[64] __asm__("_$s26SensitiveContentAnalysisML11PublicErrorV13TextSanitizerOs0F0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0035[64] __asm__("_$s26SensitiveContentAnalysisML11PublicErrorV13TextSanitizerOs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0036[64] __asm__("_$s26SensitiveContentAnalysisML11PublicErrorV13TextSanitizerOs28CustomDebugStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0037[64] __asm__("_$s26SensitiveContentAnalysisML11PublicErrorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0038[64] __asm__("_$s26SensitiveContentAnalysisML11PublicErrorVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0039[64] __asm__("_$s26SensitiveContentAnalysisML11SimpleErrorMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0040[64] __asm__("_$s26SensitiveContentAnalysisML11SimpleErrorP10Foundation09LocalizedF0Tb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0041[64] __asm__("_$s26SensitiveContentAnalysisML11SimpleErrorP10Foundation13CustomNSErrorTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0042[64] __asm__("_$s26SensitiveContentAnalysisML11SimpleErrorPAAE11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
@@ -171,7 +166,6 @@ unsigned char stub_z0064[64] __asm__("_$s26SensitiveContentAnalysisML12FeatureFl
 unsigned char stub_z0065[64] __asm__("_$s26SensitiveContentAnalysisML12FeatureFlagsO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0066[64] __asm__("_$s26SensitiveContentAnalysisML12FeatureFlagsO9isEnabledSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0067[64] __asm__("_$s26SensitiveContentAnalysisML12FeatureFlagsOAB0eF3KeyAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0068[64] __asm__("_$s26SensitiveContentAnalysisML12FeatureFlagsOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0069[64] __asm__("_$s26SensitiveContentAnalysisML12FeatureFlagsON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0070[64] __asm__("_$s26SensitiveContentAnalysisML12FeatureFlagsOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0071[64] __asm__("_$s26SensitiveContentAnalysisML12FeatureFlagsOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -179,14 +173,11 @@ unsigned char stub_z0072[64] __asm__("_$s26SensitiveContentAnalysisML12TerseEnco
 unsigned char stub_z0073[64] __asm__("_$s26SensitiveContentAnalysisML12TerseEncoderV13TypeNameStyleO14fullyQualifiedyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0074[64] __asm__("_$s26SensitiveContentAnalysisML12TerseEncoderV13TypeNameStyleO5terseyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0075[64] __asm__("_$s26SensitiveContentAnalysisML12TerseEncoderV13TypeNameStyleO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0076[64] __asm__("_$s26SensitiveContentAnalysisML12TerseEncoderV13TypeNameStyleOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0077[64] __asm__("_$s26SensitiveContentAnalysisML12TerseEncoderV13TypeNameStyleON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0078[64] __asm__("_$s26SensitiveContentAnalysisML12TerseEncoderV13TypeNameStyleOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0079[64] __asm__("_$s26SensitiveContentAnalysisML12TerseEncoderV13TypeNameStyleOSQAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0080[64] __asm__("_$s26SensitiveContentAnalysisML12TerseEncoderVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0081[64] __asm__("_$s26SensitiveContentAnalysisML12TerseEncoderVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0082[64] __asm__("_$s26SensitiveContentAnalysisML12TextSplitterCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0083[64] __asm__("_$s26SensitiveContentAnalysisML12TextSplitterCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0084[64] __asm__("_$s26SensitiveContentAnalysisML12TextSplitterCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0085[64] __asm__("_$s26SensitiveContentAnalysisML12TextSplitterCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0086[64] __asm__("_$s26SensitiveContentAnalysisML13PeopleCounterC29modelManagerServicesUseCaseID6locale10onBehalfOfACSS_10Foundation6LocaleVSiSgtKcfCTq") __attribute__((aligned(16))) = {0};
@@ -196,18 +187,15 @@ unsigned char stub_z0089[64] __asm__("_$s26SensitiveContentAnalysisML13PeopleCou
 unsigned char stub_z0090[64] __asm__("_$s26SensitiveContentAnalysisML13PeopleCounterC5CountV5ValueO3oneyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0091[64] __asm__("_$s26SensitiveContentAnalysisML13PeopleCounterC5CountV5ValueO4zeroyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0092[64] __asm__("_$s26SensitiveContentAnalysisML13PeopleCounterC5CountV5ValueO8multipleyA2GmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0093[64] __asm__("_$s26SensitiveContentAnalysisML13PeopleCounterC5CountV5ValueOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0094[64] __asm__("_$s26SensitiveContentAnalysisML13PeopleCounterC5CountV5ValueON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0095[64] __asm__("_$s26SensitiveContentAnalysisML13PeopleCounterC5CountV5ValueOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0096[64] __asm__("_$s26SensitiveContentAnalysisML13PeopleCounterC5CountV5ValueOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0097[64] __asm__("_$s26SensitiveContentAnalysisML13PeopleCounterC5CountV5ValueOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0098[64] __asm__("_$s26SensitiveContentAnalysisML13PeopleCounterC5CountV5ValueOSYAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0099[64] __asm__("_$s26SensitiveContentAnalysisML13PeopleCounterC5CountV5valueAE5ValueOvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0100[64] __asm__("_$s26SensitiveContentAnalysisML13PeopleCounterC5CountVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0101[64] __asm__("_$s26SensitiveContentAnalysisML13PeopleCounterC5CountVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0102[64] __asm__("_$s26SensitiveContentAnalysisML13PeopleCounterC5CountVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0103[64] __asm__("_$s26SensitiveContentAnalysisML13PeopleCounterCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0104[64] __asm__("_$s26SensitiveContentAnalysisML13PeopleCounterCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0105[64] __asm__("_$s26SensitiveContentAnalysisML13PeopleCounterCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0106[64] __asm__("_$s26SensitiveContentAnalysisML13PeopleCounterCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0107[64] __asm__("_$s26SensitiveContentAnalysisML14PromptRewriterC0E5StyleO10reducedPHRyA2EmFWC") __attribute__((aligned(16))) = {0};
@@ -218,7 +206,6 @@ unsigned char stub_z0111[64] __asm__("_$s26SensitiveContentAnalysisML14PromptRew
 unsigned char stub_z0112[64] __asm__("_$s26SensitiveContentAnalysisML14PromptRewriterC0E5StyleO7varietyyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0113[64] __asm__("_$s26SensitiveContentAnalysisML14PromptRewriterC0E5StyleO8allCasesSayAEGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0114[64] __asm__("_$s26SensitiveContentAnalysisML14PromptRewriterC0E5StyleO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0115[64] __asm__("_$s26SensitiveContentAnalysisML14PromptRewriterC0E5StyleOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0116[64] __asm__("_$s26SensitiveContentAnalysisML14PromptRewriterC0E5StyleON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0117[64] __asm__("_$s26SensitiveContentAnalysisML14PromptRewriterC0E5StyleOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0118[64] __asm__("_$s26SensitiveContentAnalysisML14PromptRewriterC0E5StyleOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -229,73 +216,59 @@ unsigned char stub_z0122[64] __asm__("_$s26SensitiveContentAnalysisML14PromptRew
 unsigned char stub_z0123[64] __asm__("_$s26SensitiveContentAnalysisML14PromptRewriterC29modelManagerServicesUseCaseID10onBehalfOfACSS_SiSgtKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0124[64] __asm__("_$s26SensitiveContentAnalysisML14PromptRewriterC29modelManagerServicesUseCaseID6locale10onBehalfOfACSS_10Foundation6LocaleVSiSgtKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0125[64] __asm__("_$s26SensitiveContentAnalysisML14PromptRewriterCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0126[64] __asm__("_$s26SensitiveContentAnalysisML14PromptRewriterCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0127[64] __asm__("_$s26SensitiveContentAnalysisML14PromptRewriterCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0128[64] __asm__("_$s26SensitiveContentAnalysisML14PromptRewriterCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0129[64] __asm__("_$s26SensitiveContentAnalysisML14SCMLNormalizerCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0130[64] __asm__("_$s26SensitiveContentAnalysisML14SCMLNormalizerCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0131[64] __asm__("_$s26SensitiveContentAnalysisML14SCMLNormalizerCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0132[64] __asm__("_$s26SensitiveContentAnalysisML15SCMLPeopleCountCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0133[64] __asm__("_$s26SensitiveContentAnalysisML15SCMLPeopleCountCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0134[64] __asm__("_$s26SensitiveContentAnalysisML15SCMLPeopleCountCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0135[64] __asm__("_$s26SensitiveContentAnalysisML16AssetLockWrapperMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0136[64] __asm__("_$s26SensitiveContentAnalysisML16AssetLockWrapperP4lockyyKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0137[64] __asm__("_$s26SensitiveContentAnalysisML16AssetLockWrapperP6unlockyyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0138[64] __asm__("_$s26SensitiveContentAnalysisML16AssetLockWrapperTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0139[64] __asm__("_$s26SensitiveContentAnalysisML16SCMLUserDefaultsCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0140[64] __asm__("_$s26SensitiveContentAnalysisML16SCMLUserDefaultsCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0141[64] __asm__("_$s26SensitiveContentAnalysisML16SCMLUserDefaultsCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0142[64] __asm__("_$s26SensitiveContentAnalysisML16SmileyClassifierC29modelManagerServicesUseCaseID6locale10onBehalfOfACSS_10Foundation6LocaleVSiSgtKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0143[64] __asm__("_$s26SensitiveContentAnalysisML16SmileyClassifierC6ResultV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0144[64] __asm__("_$s26SensitiveContentAnalysisML16SmileyClassifierC6ResultV14ClassificationO6smileyyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0145[64] __asm__("_$s26SensitiveContentAnalysisML16SmileyClassifierC6ResultV14ClassificationO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0146[64] __asm__("_$s26SensitiveContentAnalysisML16SmileyClassifierC6ResultV14ClassificationOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0147[64] __asm__("_$s26SensitiveContentAnalysisML16SmileyClassifierC6ResultV14ClassificationON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0148[64] __asm__("_$s26SensitiveContentAnalysisML16SmileyClassifierC6ResultV14ClassificationOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0149[64] __asm__("_$s26SensitiveContentAnalysisML16SmileyClassifierC6ResultV14ClassificationOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0150[64] __asm__("_$s26SensitiveContentAnalysisML16SmileyClassifierC6ResultV14ClassificationOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0151[64] __asm__("_$s26SensitiveContentAnalysisML16SmileyClassifierC6ResultV14ClassificationOSYAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0152[64] __asm__("_$s26SensitiveContentAnalysisML16SmileyClassifierC6ResultV15classificationsShyAE14ClassificationOGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0153[64] __asm__("_$s26SensitiveContentAnalysisML16SmileyClassifierC6ResultVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0154[64] __asm__("_$s26SensitiveContentAnalysisML16SmileyClassifierC6ResultVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0155[64] __asm__("_$s26SensitiveContentAnalysisML16SmileyClassifierC6ResultVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0156[64] __asm__("_$s26SensitiveContentAnalysisML16SmileyClassifierC6ResultVs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0157[64] __asm__("_$s26SensitiveContentAnalysisML16SmileyClassifierCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0158[64] __asm__("_$s26SensitiveContentAnalysisML16SmileyClassifierCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0159[64] __asm__("_$s26SensitiveContentAnalysisML16SmileyClassifierCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0160[64] __asm__("_$s26SensitiveContentAnalysisML16SmileyClassifierCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0161[64] __asm__("_$s26SensitiveContentAnalysisML19BackgroundEstimatorC10EstimationV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0162[64] __asm__("_$s26SensitiveContentAnalysisML19BackgroundEstimatorC10EstimationV14ClassificationO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0163[64] __asm__("_$s26SensitiveContentAnalysisML19BackgroundEstimatorC10EstimationV14ClassificationO9landscapeyA2GmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0164[64] __asm__("_$s26SensitiveContentAnalysisML19BackgroundEstimatorC10EstimationV14ClassificationOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0165[64] __asm__("_$s26SensitiveContentAnalysisML19BackgroundEstimatorC10EstimationV14ClassificationON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0166[64] __asm__("_$s26SensitiveContentAnalysisML19BackgroundEstimatorC10EstimationV14ClassificationOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0167[64] __asm__("_$s26SensitiveContentAnalysisML19BackgroundEstimatorC10EstimationV14ClassificationOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0168[64] __asm__("_$s26SensitiveContentAnalysisML19BackgroundEstimatorC10EstimationV14ClassificationOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0169[64] __asm__("_$s26SensitiveContentAnalysisML19BackgroundEstimatorC10EstimationV14ClassificationOSYAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0170[64] __asm__("_$s26SensitiveContentAnalysisML19BackgroundEstimatorC10EstimationV15classificationsShyAE14ClassificationOGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0171[64] __asm__("_$s26SensitiveContentAnalysisML19BackgroundEstimatorC10EstimationVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0172[64] __asm__("_$s26SensitiveContentAnalysisML19BackgroundEstimatorC10EstimationVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0173[64] __asm__("_$s26SensitiveContentAnalysisML19BackgroundEstimatorC10EstimationVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0174[64] __asm__("_$s26SensitiveContentAnalysisML19BackgroundEstimatorC10EstimationVs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0175[64] __asm__("_$s26SensitiveContentAnalysisML19BackgroundEstimatorC29modelManagerServicesUseCaseID6locale10onBehalfOfACSS_10Foundation6LocaleVSiSgtKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0176[64] __asm__("_$s26SensitiveContentAnalysisML19BackgroundEstimatorCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0177[64] __asm__("_$s26SensitiveContentAnalysisML19BackgroundEstimatorCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0178[64] __asm__("_$s26SensitiveContentAnalysisML19BackgroundEstimatorCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0179[64] __asm__("_$s26SensitiveContentAnalysisML19BackgroundEstimatorCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0180[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerC11SignalValueV4safeSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0181[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerC11SignalValueV5scoreSfSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0182[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerC11SignalValueV9sensitiveSbvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0183[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerC11SignalValueVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0184[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerC11SignalValueVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0185[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerC13ConfigurationVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0186[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerC13ConfigurationVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0187[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerC13configurationA2C13ConfigurationV_tKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0188[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerC16SignalIdentifierO4goreyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0189[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerC16SignalIdentifierO8allCasesSayAEGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0190[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerC16SignalIdentifierO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0191[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerC16SignalIdentifierO8violenceyA2EmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0192[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerC16SignalIdentifierOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0193[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerC16SignalIdentifierON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0194[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerC16SignalIdentifierOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0195[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerC16SignalIdentifierOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -304,20 +277,16 @@ unsigned char stub_z0197[64] __asm__("_$s26SensitiveContentAnalysisML19Multimoda
 unsigned char stub_z0198[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerC7RequestV6OriginO5inputyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0199[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerC7RequestV6OriginO6outputyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0200[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerC7RequestV6OriginO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0201[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerC7RequestV6OriginOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0202[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerC7RequestV6OriginON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0203[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerC7RequestV6OriginOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0204[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerC7RequestV6OriginOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0205[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerC7RequestV6OriginOSYAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0206[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerC7RequestVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0207[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerC7RequestVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0208[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerC8ResponseV4safeSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0209[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerC8ResponseV7signalsSDyAC16SignalIdentifierOAC0I5ValueVGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0210[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerC8ResponseV9sensitiveSbvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0211[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerC8ResponseVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0212[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerC8ResponseVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0213[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0214[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0215[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0216[64] __asm__("_$s26SensitiveContentAnalysisML19MultimodalSanitizerCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0217[64] __asm__("_$s26SensitiveContentAnalysisML19SCMLSafetyGuardrailC15maxOutputTokensSivpZMV") __attribute__((aligned(16))) = {0};
@@ -325,11 +294,9 @@ unsigned char stub_z0218[64] __asm__("_$s26SensitiveContentAnalysisML19SCMLSafet
 unsigned char stub_z0219[64] __asm__("_$s26SensitiveContentAnalysisML19SCMLSafetyGuardrailC7backend10onBehalfOf29modelManagerServicesUseCaseIDACSo25SCMLTextSanitizerBackendsV_SiSStKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0220[64] __asm__("_$s26SensitiveContentAnalysisML19SCMLSafetyGuardrailC7predict4textAA0eF6ResultCSS_tYaKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0221[64] __asm__("_$s26SensitiveContentAnalysisML19SCMLSafetyGuardrailC8bundleIDSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0222[64] __asm__("_$s26SensitiveContentAnalysisML19SCMLSafetyGuardrailCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0223[64] __asm__("_$s26SensitiveContentAnalysisML19SCMLSafetyGuardrailCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0224[64] __asm__("_$s26SensitiveContentAnalysisML19SCMLSafetyGuardrailCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0225[64] __asm__("_$s26SensitiveContentAnalysisML20CoherentLoadedAssetsC9resources04loadG011lockFactoryACyxGSaySSG_xyYbKcAA016AssetLockWrapperK0_ptKcfCTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0226[64] __asm__("_$s26SensitiveContentAnalysisML20CoherentLoadedAssetsCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0227[64] __asm__("_$s26SensitiveContentAnalysisML20CoherentLoadedAssetsCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0228[64] __asm__("_$s26SensitiveContentAnalysisML20SCMLPersonAttributesC12hasEthnicitySbvMTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0229[64] __asm__("_$s26SensitiveContentAnalysisML20SCMLPersonAttributesC12hasEthnicitySbvgTq") __attribute__((aligned(16))) = {0};
@@ -368,19 +335,15 @@ unsigned char stub_z0261[64] __asm__("_$s26SensitiveContentAnalysisML20SCMLPerso
 unsigned char stub_z0262[64] __asm__("_$s26SensitiveContentAnalysisML20SCMLPersonAttributesC9hasGenderSbvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0263[64] __asm__("_$s26SensitiveContentAnalysisML20SCMLPersonAttributesC9hasGenderSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0264[64] __asm__("_$s26SensitiveContentAnalysisML20SCMLPersonAttributesC9hasGenderSbvsTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0265[64] __asm__("_$s26SensitiveContentAnalysisML20SCMLPersonAttributesCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0266[64] __asm__("_$s26SensitiveContentAnalysisML20SCMLPersonAttributesCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0267[64] __asm__("_$s26SensitiveContentAnalysisML20SCMLPersonAttributesCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0268[64] __asm__("_$s26SensitiveContentAnalysisML22SCMLPeopleDetectorImplC10onBehalfOf29modelManagerServicesUseCaseID6localeACSi_SS10Foundation6LocaleVtKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0269[64] __asm__("_$s26SensitiveContentAnalysisML22SCMLPeopleDetectorImplC23allowImplicitDetectionsSbvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0270[64] __asm__("_$s26SensitiveContentAnalysisML22SCMLPeopleDetectorImplC7predict4textAA0efG6ResultCSS_tYaKFTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0271[64] __asm__("_$s26SensitiveContentAnalysisML22SCMLPeopleDetectorImplCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0272[64] __asm__("_$s26SensitiveContentAnalysisML22SCMLPeopleDetectorImplCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0273[64] __asm__("_$s26SensitiveContentAnalysisML22SCMLPeopleDetectorImplCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0274[64] __asm__("_$s26SensitiveContentAnalysisML23AssetLockWrapperFactoryMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0275[64] __asm__("_$s26SensitiveContentAnalysisML23AssetLockWrapperFactoryP6create9resourcesAA0efG0_pSaySSG_tKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0276[64] __asm__("_$s26SensitiveContentAnalysisML23AssetLockWrapperFactoryTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0277[64] __asm__("_$s26SensitiveContentAnalysisML23CausedErrorWithArgumentMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0278[64] __asm__("_$s26SensitiveContentAnalysisML23CausedErrorWithArgumentP0H0AC_SETn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0279[64] __asm__("_$s26SensitiveContentAnalysisML23CausedErrorWithArgumentP0H0AC_SeTn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0280[64] __asm__("_$s26SensitiveContentAnalysisML23CausedErrorWithArgumentP10Foundation09LocalizedF0Tb") __attribute__((aligned(16))) = {0};
@@ -400,14 +363,12 @@ unsigned char stub_z0293[64] __asm__("_$s26SensitiveContentAnalysisML23CausedErr
 unsigned char stub_z0294[64] __asm__("_$s26SensitiveContentAnalysisML25SCMLSafetyGuardrailResultC4safeSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0295[64] __asm__("_$s26SensitiveContentAnalysisML25SCMLSafetyGuardrailResultC6labelsSaySSGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0296[64] __asm__("_$s26SensitiveContentAnalysisML25SCMLSafetyGuardrailResultC6resultACSS_tcfCTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0297[64] __asm__("_$s26SensitiveContentAnalysisML25SCMLSafetyGuardrailResultCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0298[64] __asm__("_$s26SensitiveContentAnalysisML25SCMLSafetyGuardrailResultCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0299[64] __asm__("_$s26SensitiveContentAnalysisML25SCMLSafetyGuardrailResultCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0300[64] __asm__("_$s26SensitiveContentAnalysisML25StandaloneBinarySemaphoreC15unownedExecutorScevpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0301[64] __asm__("_$s26SensitiveContentAnalysisML25StandaloneBinarySemaphoreC8withLock5blockxxyYaKXE_tYaKlFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0302[64] __asm__("_$s26SensitiveContentAnalysisML25StandaloneBinarySemaphoreCACycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0303[64] __asm__("_$s26SensitiveContentAnalysisML25StandaloneBinarySemaphoreCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0304[64] __asm__("_$s26SensitiveContentAnalysisML25StandaloneBinarySemaphoreCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0305[64] __asm__("_$s26SensitiveContentAnalysisML25StandaloneBinarySemaphoreCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0306[64] __asm__("_$s26SensitiveContentAnalysisML25StandaloneBinarySemaphoreCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0307[64] __asm__("_$s26SensitiveContentAnalysisML25StandaloneBinarySemaphoreCScAAAMc") __attribute__((aligned(16))) = {0};
@@ -420,7 +381,6 @@ unsigned char stub_z0313[64] __asm__("_$s26SensitiveContentAnalysisML28SCMLPeopl
 unsigned char stub_z0314[64] __asm__("_$s26SensitiveContentAnalysisML28SCMLPeopleDetectionAttributeC6genderSo0eF6GenderVvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0315[64] __asm__("_$s26SensitiveContentAnalysisML28SCMLPeopleDetectionAttributeC6genderSo0eF6GenderVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0316[64] __asm__("_$s26SensitiveContentAnalysisML28SCMLPeopleDetectionAttributeC6genderSo0eF6GenderVvsTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0317[64] __asm__("_$s26SensitiveContentAnalysisML28SCMLPeopleDetectionAttributeCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0318[64] __asm__("_$s26SensitiveContentAnalysisML28SCMLPeopleDetectionAttributeCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0319[64] __asm__("_$s26SensitiveContentAnalysisML28SCMLPeopleDetectionAttributeCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0320[64] __asm__("_$s26SensitiveContentAnalysisML28SCMLPeopleDetectionAttributeCSLAAMc") __attribute__((aligned(16))) = {0};
@@ -429,18 +389,14 @@ unsigned char stub_z0322[64] __asm__("_$s26SensitiveContentAnalysisML28SCMLPeopl
 unsigned char stub_z0323[64] __asm__("_$s26SensitiveContentAnalysisML28SCMLPeopleDetectorImplResultC6peopleSDySSAA20SCMLPersonAttributesCGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0324[64] __asm__("_$s26SensitiveContentAnalysisML28SCMLPeopleDetectorImplResultC6peopleSDySSAA20SCMLPersonAttributesCGvsTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0325[64] __asm__("_$s26SensitiveContentAnalysisML28SCMLPeopleDetectorImplResultC6result4textACSS_SStKcfCTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0326[64] __asm__("_$s26SensitiveContentAnalysisML28SCMLPeopleDetectorImplResultCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0327[64] __asm__("_$s26SensitiveContentAnalysisML28SCMLPeopleDetectorImplResultCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0328[64] __asm__("_$s26SensitiveContentAnalysisML28SCMLPeopleDetectorImplResultCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0329[64] __asm__("_$s26SensitiveContentAnalysisML28TextImageAlignmentCalculatorV6ResultV5scoreSfvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0330[64] __asm__("_$s26SensitiveContentAnalysisML28TextImageAlignmentCalculatorV6ResultV9isAlignedSbvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0331[64] __asm__("_$s26SensitiveContentAnalysisML28TextImageAlignmentCalculatorV6ResultVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0332[64] __asm__("_$s26SensitiveContentAnalysisML28TextImageAlignmentCalculatorV6ResultVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0333[64] __asm__("_$s26SensitiveContentAnalysisML28TextImageAlignmentCalculatorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0334[64] __asm__("_$s26SensitiveContentAnalysisML28TextImageAlignmentCalculatorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0335[64] __asm__("_$s26SensitiveContentAnalysisML33SCMLCombinedImageSanitizerBackendC13configurationACSo09SCMLImageG13ConfigurationC_tKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0336[64] __asm__("_$s26SensitiveContentAnalysisML33SCMLCombinedImageSanitizerBackendC8sanitize7request6output8backendsySo09SCMLImageG7RequestC_So0M12SanitizationCSo0mG8BackendsVtYaKFTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0337[64] __asm__("_$s26SensitiveContentAnalysisML33SCMLCombinedImageSanitizerBackendCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0338[64] __asm__("_$s26SensitiveContentAnalysisML33SCMLCombinedImageSanitizerBackendCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0339[64] __asm__("_$s26SensitiveContentAnalysisML33SCMLCombinedImageSanitizerBackendCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0340[64] __asm__("_$s26SensitiveContentAnalysisML8AFMModelC18representativeTask29modelManagerServicesUseCaseID10onBehalfOf6localeA2C0G0O_SSSiSg10Foundation6LocaleVSgtKcfCTq") __attribute__((aligned(16))) = {0};
@@ -450,7 +406,6 @@ unsigned char stub_z0343[64] __asm__("_$s26SensitiveContentAnalysisML8AFMModelC4
 unsigned char stub_z0344[64] __asm__("_$s26SensitiveContentAnalysisML8AFMModelC4TaskO11AfmPlusModeO4noneyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0345[64] __asm__("_$s26SensitiveContentAnalysisML8AFMModelC4TaskO11AfmPlusModeO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0346[64] __asm__("_$s26SensitiveContentAnalysisML8AFMModelC4TaskO11AfmPlusModeO8standardyA2GmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0347[64] __asm__("_$s26SensitiveContentAnalysisML8AFMModelC4TaskO11AfmPlusModeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0348[64] __asm__("_$s26SensitiveContentAnalysisML8AFMModelC4TaskO11AfmPlusModeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0349[64] __asm__("_$s26SensitiveContentAnalysisML8AFMModelC4TaskO11AfmPlusModeOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0350[64] __asm__("_$s26SensitiveContentAnalysisML8AFMModelC4TaskO11AfmPlusModeOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -473,7 +428,6 @@ unsigned char stub_z0366[64] __asm__("_$s26SensitiveContentAnalysisML8AFMModelC4
 unsigned char stub_z0367[64] __asm__("_$s26SensitiveContentAnalysisML8AFMModelC4TaskO8bundleID12ModelCatalog24ResourceBundleIdentifierVyAG20AssetBackedLLMBundleVGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0368[64] __asm__("_$s26SensitiveContentAnalysisML8AFMModelC4TaskO8miscJSONyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0369[64] __asm__("_$s26SensitiveContentAnalysisML8AFMModelC4TaskO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0370[64] __asm__("_$s26SensitiveContentAnalysisML8AFMModelC4TaskOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0371[64] __asm__("_$s26SensitiveContentAnalysisML8AFMModelC4TaskON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0372[64] __asm__("_$s26SensitiveContentAnalysisML8AFMModelC4TaskOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0373[64] __asm__("_$s26SensitiveContentAnalysisML8AFMModelC4TaskOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -482,7 +436,6 @@ unsigned char stub_z0375[64] __asm__("_$s26SensitiveContentAnalysisML8AFMModelC4
 unsigned char stub_z0376[64] __asm__("_$s26SensitiveContentAnalysisML8AFMModelC4TaskOSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0377[64] __asm__("_$s26SensitiveContentAnalysisML8AFMModelC4TaskOs12CaseIterableAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0378[64] __asm__("_$s26SensitiveContentAnalysisML8AFMModelCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0379[64] __asm__("_$s26SensitiveContentAnalysisML8AFMModelCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0380[64] __asm__("_$s26SensitiveContentAnalysisML8AFMModelCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0381[64] __asm__("_$s26SensitiveContentAnalysisML8AFMModelCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0382[64] __asm__("_$s26SensitiveContentAnalysisML9ConditionC10hasWaiters9isolationSbScA_pSgYi_tFTq") __attribute__((aligned(16))) = {0};
@@ -491,12 +444,10 @@ unsigned char stub_z0384[64] __asm__("_$s26SensitiveContentAnalysisML9ConditionC
 unsigned char stub_z0385[64] __asm__("_$s26SensitiveContentAnalysisML9ConditionC9broadcast9isolationSbScA_pSgYi_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0386[64] __asm__("_$s26SensitiveContentAnalysisML9ConditionCACycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0387[64] __asm__("_$s26SensitiveContentAnalysisML9ConditionCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0388[64] __asm__("_$s26SensitiveContentAnalysisML9ConditionCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0389[64] __asm__("_$s26SensitiveContentAnalysisML9ConditionCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0390[64] __asm__("_$s26SensitiveContentAnalysisML9ConditionCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0391[64] __asm__("_$s26SensitiveContentAnalysisML9SCMLAssetV20admPeopleGroundingIDSSvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0392[64] __asm__("_$s26SensitiveContentAnalysisML9SCMLAssetV8safetyIDSSvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0393[64] __asm__("_$s26SensitiveContentAnalysisML9SCMLAssetVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0394[64] __asm__("_$s26SensitiveContentAnalysisML9SCMLAssetVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0395[64] __asm__("_$s8Argument26SensitiveContentAnalysisML015CausedErrorWithA0PTl") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0396[64] __asm__("_$sSo11CVBufferRefa26SensitiveContentAnalysisMLE11bytesPerRowSivpMV") __attribute__((aligned(16))) = {0};
@@ -505,3 +456,8 @@ unsigned char stub_z0398[64] __asm__("_$sSo11CVBufferRefa26SensitiveContentAnaly
 unsigned char stub_z0399[64] __asm__("_$sSo11CVBufferRefa26SensitiveContentAnalysisMLE6heightSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0400[64] __asm__("_$sSo11CVBufferRefa26SensitiveContentAnalysisMLE7surfaceSo9IOSurfaceCvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0401[64] __asm__("_$sSo21SCMLImageSanitizationC26SensitiveContentAnalysisMLE11peopleCountAC13PeopleCounterC0H0VSgvpMV") __attribute__((aligned(16))) = {0};
+DARLING_STUB_SWIFT_DESCRIPTOR("$s26SensitiveContentAnalysisML11CausedErrorMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s26SensitiveContentAnalysisML11SimpleErrorMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s26SensitiveContentAnalysisML16AssetLockWrapperMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s26SensitiveContentAnalysisML23AssetLockWrapperFactoryMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s26SensitiveContentAnalysisML23CausedErrorWithArgumentMp", 0x10043, "0")
