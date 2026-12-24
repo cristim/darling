@@ -6,6 +6,7 @@ import itertools
 import os
 import re
 
+import swiftkind
 from tbd import Fail
 
 LICENSE_C = "// SPDX-License-Identifier: GPL-3.0-only\n// Copyright (C) 2026 Darling Developers\n\n"
@@ -226,7 +227,8 @@ def generate(j):
             elif typed:
                 line = 'DARLING_STUB_SWIFT_TYPE(stub_f%04d, "%s", DARLING_STUB_SWIFT_%s)\n' % (i + k, s, SWIFT_KINDS[typed[1]])
             else:
-                line = 'DARLING_STUB_FUNCTION(stub_f%04d, "%s", "%s")\n' % (i + k, s, spec.get(s, ""))
+                macro = "SWIFT_THROWS" if j.get("swift_throws") and swiftkind.throws(s) else "FUNCTION"
+                line = 'DARLING_STUB_%s(stub_f%04d, "%s", "%s")\n' % (macro, i + k, s, spec.get(s, ""))
             lines.append(attr(s) + line)
         body = guarded(j, list(zip(part, lines)))
         files[base + "/" + fn] = LICENSE_C + "#include <darling-stubs.h>\n\n" + body

@@ -14,6 +14,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, tool)
 import emit  # noqa: E402
 import stubgen  # noqa: E402
+import swiftkind  # noqa: E402
 from tbd import Fail  # noqa: E402
 
 
@@ -188,6 +189,22 @@ def main():
         'DARLING_STUB_SWIFT_TYPE(stub_f0002, "_$s1x1EOMa", DARLING_STUB_SWIFT_ENUM)',
         'DARLING_STUB_SWIFT_TYPE(stub_f0008, "_$sSo3FooC1xE1SVMa", DARLING_STUB_SWIFT_STRUCT)'], funcs
     assert funcs.count("DARLING_STUB_FUNCTION(") == len(names) - 4, funcs
+
+    # synchronous untyped throws: the function's own K, not that of a closure, a typed or async one, or inside a name
+    throwing = ["_$s1x1fyyKF", "_$s1x1CCACyKcfC", "_$s1x1CCACyKcfc", "_$s1x1CC1f1aSiSS_tKFZ", "_$s1x1CC1fyyKFTj",
+                "_$s1x1fyyxKlF", "_$s1x1f1gyyyKXE_tKF", "_$s1x1SV1fSayxGyKSkRd__7ElementQyd__AHRSlF",
+                "_$s1x0A11MaintenanceV05ratedB0yyKF"]
+    other = ["_$s1x1fyyF", "_$s1x1fyyyKcF", "_$s1x1fyyKcyF", "_$s1x1fyyyKXEF", "_$s1x1CCyACyyKccfC", "_$s1x1CCACyxGyxKctcs8SendableRzlufC", "_$s1x1fyyYaKF",
+             "_$s1x1fyyYaYbKF", "_$s1x1fyys5NeverOYKF", "_$s1x1fSiAKF", "_$s1x1fyySKF", "_$s1x1fySi1KVF",
+             "_$s1x1f1gyxyKXE_t7ElementRtzlF", "_$s1x1CC1pyyKcvg", "_$s1x1CCACyKcfCTq", "_$s1x0A11MaintenanceV05ratedK0yyF",
+             "__Z1KF"]
+    assert [n for n in throwing + other if swiftkind.throws(n)] == throwing, [n for n in throwing + other if swiftkind.throws(n)]
+    thrown = dict(j, functions=["_$s1x1fyyKF", "_$s1x1fyyF"], weak=[], swift_argspecs=[["_$s1x1fyyKF", "i"]], classes=[])
+    assert "SWIFT_THROWS" not in emit.generate(thrown)["o/src/Functions.c"]
+    funcs = emit.generate(dict(thrown, swift_throws=True))["o/src/Functions.c"]
+    assert 'DARLING_STUB_SWIFT_THROWS(stub_f0000, "_$s1x1fyyKF", "i")' in funcs, funcs
+    assert 'DARLING_STUB_FUNCTION(stub_f0001, "_$s1x1fyyF", "")' in funcs, funcs
+    assert "SWIFT_THROWS" not in emit.generate(dict(thrown, swift_throws=True, on_call="abort"))["o/src/Functions.c"]
 
     # a superclass of the same framework comes first, whatever the name order; the rest keeps its order
     j["classes"] = [cls("A", "C"), cls("B", "NSObject"), cls("C", "B", ["x"]), cls("D", "A")]

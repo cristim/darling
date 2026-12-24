@@ -140,3 +140,44 @@ def argspec(demangled):
             break
         spec += letter
     return spec
+
+
+# What may hold a K that is not the throws marker: substitutions (AK, SK) and identifiers. S after R is a requirement.
+_SUBSTITUTION = re.compile(r'A(?:\d*[a-z])*\d*[A-Z]|(?<!R)S(?:c[A-Za-z]|\d*[A-Za-z])')
+_LENGTH = re.compile(r'[1-9]\d*(?![\d_])')  # before _ it is an index
+# K (not YK typed, XK autoclosure or YaK async) ends the function's own signature: only a generic signature and the
+# entity suffix follow; an initializer's function type closes with c first. Accessors do not mangle their effects.
+_THROWS = re.compile(r'(?<![YX])(?<!Ya)(?<!YaYb)K(?:(?:(?![cX])[^c]*l)?FZ?|c(?:[^c]*lu)?f[Cc])(?:Tj)?$')
+
+
+def _mask(symbol):
+    """The symbol with each substitution and identifier replaced by a dot."""
+    out, i = '', 0
+    while i < len(symbol):
+        found, length = _SUBSTITUTION.match(symbol, i), _LENGTH.match(symbol, i)
+        out += '.' if found or length or symbol[i] == '0' else symbol[i]
+        if found:
+            i = found.end()
+        elif length:
+            i = length.end() + int(length[0])
+        elif symbol[i] == '0' and symbol[i + 1:i + 2].isalnum():
+            # word substitutions: letters (the last one upper case) between literal pieces, a final 0 or piece
+            i, more = i + 1, True
+            while True:
+                letters = re.compile('[a-z]*[A-Z]?' if more else '').match(symbol, i)[0]
+                i, more = i + len(letters), more and not letters[-1:].isupper()
+                length = _LENGTH.match(symbol, i)
+                if not length:
+                    i += symbol[i:i + 1] == '0'
+                    break
+                i = length.end() + int(length[0])
+                if not more:
+                    break
+        else:
+            i += 1
+    return out
+
+
+def throws(symbol):
+    """Whether the symbol is a synchronous Swift function whose own type has an untyped throws."""
+    return symbol.startswith(('_$s', '_$S')) and bool(_THROWS.search(_mask(symbol)))

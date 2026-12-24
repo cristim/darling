@@ -21,7 +21,9 @@ A type or module with such a name does not count. Read the b lines of a new libr
 do not just return 0 again.
 
 With "swift_types": true in the header of a json (ingest sets it for a new library), a Swift metadata accessor of a
-class, struct or enum returns minimal metadata instead. To switch a committed library, add the key and run gen.
+class, struct or enum returns minimal metadata instead. With "swift_throws": true (also set by ingest), a
+synchronous throwing Swift function throws an NSError instead of returning 0. To switch a committed library, add
+the key and run gen.
 """
 import argparse
 import collections
@@ -395,8 +397,8 @@ def ingest(tbd_path, kinds_path=None, json_dir=None, values_path=None):
         "stubgen": 1, "name": name, "install_name": install, "out_dir": out_dir, "register": reg, **info,
         "current_version": doc.get("current-version"), "compat_version": doc.get("compatibility-version"),
         "ld_directives_dropped": ld_dropped,
-        # a committed json without the key keeps its accessors as plain stubs until the key is added to it
-        **({"swift_types": True} if prior is None or prior.get("swift_types") else {}),
+        # a committed json without one of these keys keeps plain stubs there until the key is added to it
+        **{key: True for key in ("swift_types", "swift_throws") if prior is None or prior.get(key)},
         **({"reexport_libs": reexports} if reexports else {}),
         **({"reexport_indirect": indirect} if indirect else {}),
         **({"weak_cxx_dropped": len(weak_cxx)} if weak_cxx else {}), "weak_cxx": sorted(weak_cxx),
