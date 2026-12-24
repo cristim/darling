@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 
 #include <stddef.h>
+#include <darling-stubs.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
 // C++ vtables, typeinfo, guard variables and static data: 64 zero bytes. A call through the first 6 virtual slots
@@ -16,54 +17,41 @@ unsigned char stub_z0004[64] __asm__("_$s11ElementType8swiftUsd17_VtArray_Sequen
 unsigned char stub_z0005[64] __asm__("_$s14const_iterator8swiftUsd17_OpenUSD_SequencePTl") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0006[64] __asm__("_$s7Element8swiftUsd18_VtArray_EquatablePTl") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0007[64] __asm__("_$s7Element8swiftUsd20_StdVector_EquatablePTl") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0008[64] __asm__("_$s8swiftUsd022_VtArray_ExpressibleByD7LiteralMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0009[64] __asm__("_$s8swiftUsd022_VtArray_ExpressibleByD7LiteralPs0efdG0Tb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0010[64] __asm__("_$s8swiftUsd022_VtArray_ExpressibleByD7LiteralTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0011[64] __asm__("_$s8swiftUsd16_VtArrayProtocolMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0012[64] __asm__("_$s8swiftUsd16_VtArrayProtocolPAA01_cD10_EquatableTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0013[64] __asm__("_$s8swiftUsd16_VtArrayProtocolPAA01_cD24_CustomStringConvertibleTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0014[64] __asm__("_$s8swiftUsd16_VtArrayProtocolPAA01_cD9_SequenceTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0015[64] __asm__("_$s8swiftUsd16_VtArrayProtocolTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0016[64] __asm__("_$s8swiftUsd17_OpenUSD_IteratorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0017[64] __asm__("_$s8swiftUsd17_OpenUSD_IteratorVyxGStAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0018[64] __asm__("_$s8swiftUsd17_OpenUSD_SequenceMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0019[64] __asm__("_$s8swiftUsd17_OpenUSD_SequenceP14const_iteratorAC_AA01_cd1_e1_f1_G0Tn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0020[64] __asm__("_$s8swiftUsd17_OpenUSD_SequencePSTTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0021[64] __asm__("_$s8swiftUsd17_OpenUSD_SequenceTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0022[64] __asm__("_$s8swiftUsd17_VtArray_SequenceMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0023[64] __asm__("_$s8swiftUsd17_VtArray_SequencePSTTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0024[64] __asm__("_$s8swiftUsd17_VtArray_SequenceTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0025[64] __asm__("_$s8swiftUsd18_StdVectorProtocolMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0026[64] __asm__("_$s8swiftUsd18_StdVectorProtocolPAA01_cD10_EquatableTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0027[64] __asm__("_$s8swiftUsd18_StdVectorProtocolPAA01_cD24_CustomStringConvertibleTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0028[64] __asm__("_$s8swiftUsd18_StdVectorProtocolPAA01_cD26_ExpressibleByArrayLiteralTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0029[64] __asm__("_$s8swiftUsd18_StdVectorProtocolTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0030[64] __asm__("_$s8swiftUsd18_VtArray_EquatableMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0031[64] __asm__("_$s8swiftUsd18_VtArray_EquatableP7ElementAC_SQTn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0032[64] __asm__("_$s8swiftUsd18_VtArray_EquatablePSQTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0033[64] __asm__("_$s8swiftUsd18_VtArray_EquatableTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0034[64] __asm__("_$s8swiftUsd20_StdVector_EquatableMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0035[64] __asm__("_$s8swiftUsd20_StdVector_EquatableP7ElementAC_SQTn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0036[64] __asm__("_$s8swiftUsd20_StdVector_EquatablePSQTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0037[64] __asm__("_$s8swiftUsd20_StdVector_EquatableTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0038[64] __asm__("_$s8swiftUsd26_VtArray_Sequence_IteratorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0039[64] __asm__("_$s8swiftUsd26_VtArray_Sequence_IteratorVyxGStAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0040[64] __asm__("_$s8swiftUsd32_OpenUSD_Sequence_const_iteratorMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0041[64] __asm__("_$s8swiftUsd32_OpenUSD_Sequence_const_iteratorPSQTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0042[64] __asm__("_$s8swiftUsd32_OpenUSD_Sequence_const_iteratorTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0043[64] __asm__("_$s8swiftUsd32_VtArray_CustomStringConvertibleMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0044[64] __asm__("_$s8swiftUsd32_VtArray_CustomStringConvertibleP7ElementST_s0efG0Tn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0045[64] __asm__("_$s8swiftUsd32_VtArray_CustomStringConvertiblePAAE11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0046[64] __asm__("_$s8swiftUsd32_VtArray_CustomStringConvertiblePSTTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0047[64] __asm__("_$s8swiftUsd32_VtArray_CustomStringConvertiblePs0efG0Tb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0048[64] __asm__("_$s8swiftUsd32_VtArray_CustomStringConvertibleTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0049[64] __asm__("_$s8swiftUsd34_StdVector_CustomStringConvertibleMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0050[64] __asm__("_$s8swiftUsd34_StdVector_CustomStringConvertibleP7ElementST_s0efG0Tn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0051[64] __asm__("_$s8swiftUsd34_StdVector_CustomStringConvertiblePAAE11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0052[64] __asm__("_$s8swiftUsd34_StdVector_CustomStringConvertiblePSTTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0053[64] __asm__("_$s8swiftUsd34_StdVector_CustomStringConvertiblePs0efG0Tb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0054[64] __asm__("_$s8swiftUsd34_StdVector_CustomStringConvertibleTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0055[64] __asm__("_$s8swiftUsd36_StdVector_ExpressibleByArrayLiteralMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0056[64] __asm__("_$s8swiftUsd36_StdVector_ExpressibleByArrayLiteralPs0efgH0Tb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0057[64] __asm__("_$s8swiftUsd36_StdVector_ExpressibleByArrayLiteralTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0058[64] __asm__("_$sSo019pxrInternal__aapl__A10Reserved__O00107VtArraystd__1basic_stringCCharstd__1char_traitsCCharstd__1allocatorCChar_krDAEawaAJfxaDidwdvdFBiuaAayImzaaaV8swiftUsd16_VtArrayProtocolAEMc") __attribute__((aligned(16))) = {0};
@@ -3145,12 +3133,9 @@ unsigned char stub_z3133[64] __asm__("_$sSo7OverlayO27UsdPrimRangeIteratorWrappe
 unsigned char stub_z3134[64] __asm__("_$sSo7OverlayO31SdfSubLayerProxyIteratorWrapperVSt8swiftUsdMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z3135[64] __asm__("_$sSo7OverlayO32SdfNameOrderProxyIteratorWrapperVSt8swiftUsdMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z3136[64] __asm__("_$sSo7OverlayO8swiftUsdE0C25PrimRangeIteratedSequenceV8IteratorV4ViewV11isPostVisitSbvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z3137[64] __asm__("_$sSo7OverlayO8swiftUsdE0C25PrimRangeIteratedSequenceV8IteratorV4ViewVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z3138[64] __asm__("_$sSo7OverlayO8swiftUsdE0C25PrimRangeIteratedSequenceV8IteratorV4ViewVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z3139[64] __asm__("_$sSo7OverlayO8swiftUsdE0C25PrimRangeIteratedSequenceV8IteratorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z3140[64] __asm__("_$sSo7OverlayO8swiftUsdE0C25PrimRangeIteratedSequenceV8IteratorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z3141[64] __asm__("_$sSo7OverlayO8swiftUsdE0C25PrimRangeIteratedSequenceV8IteratorVStACMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z3142[64] __asm__("_$sSo7OverlayO8swiftUsdE0C25PrimRangeIteratedSequenceVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z3143[64] __asm__("_$sSo7OverlayO8swiftUsdE0C25PrimRangeIteratedSequenceVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z3144[64] __asm__("_$sSo7OverlayO8swiftUsdE0C25PrimRangeIteratedSequenceVSTACMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z3145[64] __asm__("__ZN10OpenSubdiv8__aapl__3Sdc6Crease16SHARPNESS_SMOOTHE") __attribute__((aligned(16))) = {0};
@@ -9569,3 +9554,14 @@ unsigned char stub_z9557[64] __asm__("__ZTVN7Alembic15AbcCoreAbstract3v1222Compo
 unsigned char stub_z9558[64] __asm__("__ZTVN7Alembic15AbcCoreAbstract3v1222CompoundPropertyWriterE") __attribute__((aligned(16))) = {0};
 unsigned char stub_z9559[64] __asm__("__ZTVN7Alembic3Abc3v127IObjectE") __attribute__((aligned(16))) = {0};
 unsigned char stub_z9560[64] __asm__("__ZTVN7Alembic3Abc3v127OObjectE") __attribute__((aligned(16))) = {0};
+DARLING_STUB_SWIFT_DESCRIPTOR("$s8swiftUsd022_VtArray_ExpressibleByD7LiteralMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s8swiftUsd16_VtArrayProtocolMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s8swiftUsd17_OpenUSD_SequenceMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s8swiftUsd17_VtArray_SequenceMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s8swiftUsd18_StdVectorProtocolMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s8swiftUsd18_VtArray_EquatableMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s8swiftUsd20_StdVector_EquatableMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s8swiftUsd32_OpenUSD_Sequence_const_iteratorMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s8swiftUsd32_VtArray_CustomStringConvertibleMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s8swiftUsd34_StdVector_CustomStringConvertibleMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s8swiftUsd36_StdVector_ExpressibleByArrayLiteralMp", 0x10043, "0")
