@@ -39,6 +39,7 @@ BOOL AUAudioUnitSetError(NSError **outError, OSStatus status) {
 	return status == noErr;
 }
 
+__attribute__((visibility("hidden")))
 @interface AUAudioUnitBusState : NSObject {
 @public
 	AVAudioFormat *format;
@@ -215,6 +216,7 @@ BOOL AUAudioUnitSetError(NSError **outError, OSStatus status) {
 @end
 
 // A KVO registration that applies to every bus of an array.
+__attribute__((visibility("hidden")))
 @interface AUAudioUnitBusObservation : NSObject {
 @public
 	NSObject *observer; // not retained, as in key-value observing
@@ -231,6 +233,7 @@ BOOL AUAudioUnitSetError(NSError **outError, OSStatus status) {
 }
 @end
 
+__attribute__((visibility("hidden")))
 @interface AUAudioUnitBusArrayState : NSObject {
 @public
 	NSArray *busses;

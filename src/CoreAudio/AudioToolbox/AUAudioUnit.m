@@ -42,6 +42,7 @@ typedef struct {
 } AUEventSlot;
 
 // Everything a render block needs, so that it keeps no reference to the unit.
+__attribute__((visibility("hidden")))
 @interface AUAudioUnitState : NSObject {
 @public
 	atomic_bool allocated;
