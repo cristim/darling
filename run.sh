@@ -6,3 +6,4 @@ for t in socket-semantics write-eof; do
   if kill -0 $p 2> /dev/null; then sample $p 1 -file $t.sample > /dev/null 2>&1; pkill -9 -x $t; echo "$t: stopped after 60 s"; grep -A25 'Call graph' $t.sample | cut -c1-150; else wait $p; echo "exit $t $?"; fi
   cat $t.log
 done
+clang -w -o peereid peereid.c && ./peereid
