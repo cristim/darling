@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 
 #include <stddef.h>
+#include <darling-stubs.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
 void *stub_p0000 __asm__("_$s28ProactiveSummarizationClient024ModelInputContentBuilderC0C05modelE13AndOutputKind15forNotification8bundleId21isShowingStackSummaryAA0deijK0OSS_SSSbtYaFTjTu") = NULL;
@@ -31,19 +32,16 @@ unsigned char stub_z0006[64] __asm__("_$s28ProactiveSummarizationClient024ModelI
 unsigned char stub_z0007[64] __asm__("_$s28ProactiveSummarizationClient024ModelInputContentBuilderC0C05modeleF07forMail7optionsAA0dfE0VyAA0J6EntityVGSS_AA0dfE14RequestOptionsVSgtYaFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0008[64] __asm__("_$s28ProactiveSummarizationClient024ModelInputContentBuilderC0CACycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0009[64] __asm__("_$s28ProactiveSummarizationClient024ModelInputContentBuilderC0CMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0010[64] __asm__("_$s28ProactiveSummarizationClient024ModelInputContentBuilderC0CMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0011[64] __asm__("_$s28ProactiveSummarizationClient024ModelInputContentBuilderC0CMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0012[64] __asm__("_$s28ProactiveSummarizationClient024ModelInputContentBuilderC0CN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0013[64] __asm__("_$s28ProactiveSummarizationClient0B13ResponseErrorV11errorDomainSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0014[64] __asm__("_$s28ProactiveSummarizationClient0B13ResponseErrorV12errorMessageSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0015[64] __asm__("_$s28ProactiveSummarizationClient0B13ResponseErrorV9errorCodeSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0016[64] __asm__("_$s28ProactiveSummarizationClient0B13ResponseErrorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0017[64] __asm__("_$s28ProactiveSummarizationClient0B13ResponseErrorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0018[64] __asm__("_$s28ProactiveSummarizationClient0B13ResponseErrorVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0019[64] __asm__("_$s28ProactiveSummarizationClient0B13ResponseErrorVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0020[64] __asm__("_$s28ProactiveSummarizationClient0B14PipelineResultO5erroryACSScACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0021[64] __asm__("_$s28ProactiveSummarizationClient0B14PipelineResultO7successyAcA0bD8ResponseO_tcACmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0022[64] __asm__("_$s28ProactiveSummarizationClient0B14PipelineResultOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0023[64] __asm__("_$s28ProactiveSummarizationClient0B14PipelineResultON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0024[64] __asm__("_$s28ProactiveSummarizationClient0B14PipelineResultOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0025[64] __asm__("_$s28ProactiveSummarizationClient0B14PipelineResultOSeAAMc") __attribute__((aligned(16))) = {0};
@@ -52,7 +50,6 @@ unsigned char stub_z0027[64] __asm__("_$s28ProactiveSummarizationClient0B15Pipel
 unsigned char stub_z0028[64] __asm__("_$s28ProactiveSummarizationClient0B15PipelineRequestO17bundleIdRedactionyACSaySSGcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0029[64] __asm__("_$s28ProactiveSummarizationClient0B15PipelineRequestO17modelInputContentyAcA05ModelghE0VcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0030[64] __asm__("_$s28ProactiveSummarizationClient0B15PipelineRequestO8feedbackyAcA08FeedbackE0VcACmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0031[64] __asm__("_$s28ProactiveSummarizationClient0B15PipelineRequestOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0032[64] __asm__("_$s28ProactiveSummarizationClient0B15PipelineRequestON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0033[64] __asm__("_$s28ProactiveSummarizationClient0B15PipelineRequestOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0034[64] __asm__("_$s28ProactiveSummarizationClient0B15PipelineRequestOSeAAMc") __attribute__((aligned(16))) = {0};
@@ -61,7 +58,6 @@ unsigned char stub_z0036[64] __asm__("_$s28ProactiveSummarizationClient0B16Pipel
 unsigned char stub_z0037[64] __asm__("_$s28ProactiveSummarizationClient0B16PipelineResponseO17bundleIdRedactionyACSaySSGcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0038[64] __asm__("_$s28ProactiveSummarizationClient0B16PipelineResponseO17modelInputContentyAcA05ModelghE0VcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0039[64] __asm__("_$s28ProactiveSummarizationClient0B16PipelineResponseO8feedbackyAcA08FeedbackE0VcACmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0040[64] __asm__("_$s28ProactiveSummarizationClient0B16PipelineResponseOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0041[64] __asm__("_$s28ProactiveSummarizationClient0B16PipelineResponseON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0042[64] __asm__("_$s28ProactiveSummarizationClient0B16PipelineResponseOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0043[64] __asm__("_$s28ProactiveSummarizationClient0B16PipelineResponseOSeAAMc") __attribute__((aligned(16))) = {0};
@@ -72,7 +68,6 @@ unsigned char stub_z0047[64] __asm__("_$s28ProactiveSummarizationClient0B6Status
 unsigned char stub_z0048[64] __asm__("_$s28ProactiveSummarizationClient0B6StatusO8rawValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0049[64] __asm__("_$s28ProactiveSummarizationClient0B6StatusO9succeededyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0050[64] __asm__("_$s28ProactiveSummarizationClient0B6StatusO9throttledyA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0051[64] __asm__("_$s28ProactiveSummarizationClient0B6StatusOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0052[64] __asm__("_$s28ProactiveSummarizationClient0B6StatusON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0053[64] __asm__("_$s28ProactiveSummarizationClient0B6StatusOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0054[64] __asm__("_$s28ProactiveSummarizationClient0B6StatusOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -82,33 +77,28 @@ unsigned char stub_z0057[64] __asm__("_$s28ProactiveSummarizationClient0B6Status
 unsigned char stub_z0058[64] __asm__("_$s28ProactiveSummarizationClient0B7OptionsV15isUserInitiatedSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0059[64] __asm__("_$s28ProactiveSummarizationClient0B7OptionsV22requestedSummaryStylesAA0fG0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0060[64] __asm__("_$s28ProactiveSummarizationClient0B7OptionsV23useExternalIntelligenceSbvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0061[64] __asm__("_$s28ProactiveSummarizationClient0B7OptionsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0062[64] __asm__("_$s28ProactiveSummarizationClient0B7OptionsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0063[64] __asm__("_$s28ProactiveSummarizationClient0B7OptionsVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0064[64] __asm__("_$s28ProactiveSummarizationClient0B7OptionsVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0065[64] __asm__("_$s28ProactiveSummarizationClient0B7RequestV5itemsSayAA16SummarizableItemVGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0066[64] __asm__("_$s28ProactiveSummarizationClient0B7RequestV7optionsAA0B7OptionsVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0067[64] __asm__("_$s28ProactiveSummarizationClient0B7RequestVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0068[64] __asm__("_$s28ProactiveSummarizationClient0B7RequestVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0069[64] __asm__("_$s28ProactiveSummarizationClient0B7RequestVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0070[64] __asm__("_$s28ProactiveSummarizationClient0B7RequestVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0071[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV010MailThreadD0V20summarizationRequestAA0bH0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0072[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV010MailThreadD0V21summarizationResponseAA0bH0VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0073[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV010MailThreadD0VMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0074[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV010MailThreadD0VN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0075[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV010MailThreadD0VSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0076[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV010MailThreadD0VSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0077[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV12PresentationV2UIO10tapToRadaryA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0078[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV12PresentationV2UIO21feedbackFrameworkFormyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0079[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV12PresentationV2UIO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0080[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV12PresentationV2UIOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0081[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV12PresentationV2UION") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0082[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV12PresentationV2UIOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0083[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV12PresentationV2UIOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0084[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV12PresentationV2UIOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0085[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV12PresentationV2UIOSYAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0086[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV12PresentationV2UIOSeAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0087[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV12PresentationVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0088[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV12PresentationVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0089[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV12PresentationVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0090[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV12PresentationVSeAAMc") __attribute__((aligned(16))) = {0};
@@ -118,7 +108,6 @@ unsigned char stub_z0093[64] __asm__("_$s28ProactiveSummarizationClient0B8Feedba
 unsigned char stub_z0094[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV6UIKindO17notificationStackyAESS_tcAEmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0095[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV6UIKindO4mailyAESS_tcAEmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0096[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV6UIKindO7messageyAESS_tcAEmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0097[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV6UIKindOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0098[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV6UIKindON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0099[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV6UIKindOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0100[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV6UIKindOSeAAMc") __attribute__((aligned(16))) = {0};
@@ -127,7 +116,6 @@ unsigned char stub_z0102[64] __asm__("_$s28ProactiveSummarizationClient0B8Feedba
 unsigned char stub_z0103[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV7FeatureO7summaryyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0104[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV7FeatureO8rawValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0105[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV7FeatureO9highlightyA2EmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0106[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV7FeatureOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0107[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV7FeatureON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0108[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV7FeatureOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0109[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV7FeatureOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -139,7 +127,6 @@ unsigned char stub_z0114[64] __asm__("_$s28ProactiveSummarizationClient0B8Feedba
 unsigned char stub_z0115[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV9SentimentO13reportConcernyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0116[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV9SentimentO8rawValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0117[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV9SentimentO8thumbsUpyA2EmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0118[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV9SentimentOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0119[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV9SentimentON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0120[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV9SentimentOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0121[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV9SentimentOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -147,7 +134,6 @@ unsigned char stub_z0122[64] __asm__("_$s28ProactiveSummarizationClient0B8Feedba
 unsigned char stub_z0123[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV9SentimentOSYAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0124[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV9SentimentOSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0125[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackV9sentimentAC9SentimentOvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0126[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0127[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0128[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0129[64] __asm__("_$s28ProactiveSummarizationClient0B8FeedbackVSeAAMc") __attribute__((aligned(16))) = {0};
@@ -159,7 +145,6 @@ unsigned char stub_z0134[64] __asm__("_$s28ProactiveSummarizationClient0B8Respon
 unsigned char stub_z0135[64] __asm__("_$s28ProactiveSummarizationClient0B8ResponseV5errorAA0bD5ErrorVSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0136[64] __asm__("_$s28ProactiveSummarizationClient0B8ResponseV6isSafeSbSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0137[64] __asm__("_$s28ProactiveSummarizationClient0B8ResponseV6statusAA0B6StatusOvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0138[64] __asm__("_$s28ProactiveSummarizationClient0B8ResponseVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0139[64] __asm__("_$s28ProactiveSummarizationClient0B8ResponseVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0140[64] __asm__("_$s28ProactiveSummarizationClient0B8ResponseVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0141[64] __asm__("_$s28ProactiveSummarizationClient0B8ResponseVSeAAMc") __attribute__((aligned(16))) = {0};
@@ -174,20 +159,17 @@ unsigned char stub_z0149[64] __asm__("_$s28ProactiveSummarizationClient0b8Feedba
 unsigned char stub_z0150[64] __asm__("_$s28ProactiveSummarizationClient0b8FeedbackC0C4send013summarizationD0yAA0bD0V_tYaFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0151[64] __asm__("_$s28ProactiveSummarizationClient0b8FeedbackC0C6sharedACvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0152[64] __asm__("_$s28ProactiveSummarizationClient0b8FeedbackC0CMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0153[64] __asm__("_$s28ProactiveSummarizationClient0b8FeedbackC0CMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0154[64] __asm__("_$s28ProactiveSummarizationClient0b8FeedbackC0CMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0155[64] __asm__("_$s28ProactiveSummarizationClient0b8FeedbackC0CN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0156[64] __asm__("_$s28ProactiveSummarizationClient0b8PipelineC0C15unownedExecutorScevpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0157[64] __asm__("_$s28ProactiveSummarizationClient0b8PipelineC0CACycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0158[64] __asm__("_$s28ProactiveSummarizationClient0b8PipelineC0CMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0159[64] __asm__("_$s28ProactiveSummarizationClient0b8PipelineC0CMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0160[64] __asm__("_$s28ProactiveSummarizationClient0b8PipelineC0CMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0161[64] __asm__("_$s28ProactiveSummarizationClient0b8PipelineC0CN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0162[64] __asm__("_$s28ProactiveSummarizationClient0b8PipelineC0CScAAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0163[64] __asm__("_$s28ProactiveSummarizationClient0b8PipelineC5ErrorO010programmerE0yACSScACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0164[64] __asm__("_$s28ProactiveSummarizationClient0b8PipelineC5ErrorO21couldNotCreateSessionyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0165[64] __asm__("_$s28ProactiveSummarizationClient0b8PipelineC5ErrorO5erroryACSScACmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0166[64] __asm__("_$s28ProactiveSummarizationClient0b8PipelineC5ErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0167[64] __asm__("_$s28ProactiveSummarizationClient0b8PipelineC5ErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0168[64] __asm__("_$s28ProactiveSummarizationClient0b8PipelineC5ErrorOs0E0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0169[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityV0D13ThreadMessageV11attachmentsSayAA0E10AttachmentVGvpMV") __attribute__((aligned(16))) = {0};
@@ -198,7 +180,6 @@ unsigned char stub_z0173[64] __asm__("_$s28ProactiveSummarizationClient10MailEnt
 unsigned char stub_z0174[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityV0D13ThreadMessageV6isReadSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0175[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityV0D13ThreadMessageV7subjectSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0176[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityV0D13ThreadMessageV8uniqueIdSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0177[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityV0D13ThreadMessageVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0178[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityV0D13ThreadMessageVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0179[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityV0D13ThreadMessageVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0180[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityV0D13ThreadMessageVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -212,7 +193,6 @@ unsigned char stub_z0187[64] __asm__("_$s28ProactiveSummarizationClient10MailEnt
 unsigned char stub_z0188[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityV10CategoriesV8personalAEvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0189[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityV10CategoriesV8rawValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0190[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityV10CategoriesV9promotionAEvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0191[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityV10CategoriesVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0192[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityV10CategoriesVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0193[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityV10CategoriesVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0194[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityV10CategoriesVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -251,7 +231,6 @@ unsigned char stub_z0226[64] __asm__("_$s28ProactiveSummarizationClient10MailEnt
 unsigned char stub_z0227[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityV4BodyO4kindSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0228[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityV4BodyO4textSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0229[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityV4BodyO9truncatedyAESScAEmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0230[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityV4BodyOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0231[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityV4BodyON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0232[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityV4BodyOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0233[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityV4BodyOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -264,7 +243,6 @@ unsigned char stub_z0239[64] __asm__("_$s28ProactiveSummarizationClient10MailEnt
 unsigned char stub_z0240[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityV6ThreadO12messageCountSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0241[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityV6ThreadO13quotedRegionsSayAA12QuotedRegionVGSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0242[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityV6ThreadO13quotedRegionsyAESayAA12QuotedRegionVGcAEmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0243[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityV6ThreadOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0244[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityV6ThreadON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0245[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityV6ThreadOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0246[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityV6ThreadOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -283,7 +261,6 @@ unsigned char stub_z0258[64] __asm__("_$s28ProactiveSummarizationClient10MailEnt
 unsigned char stub_z0259[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityVAA013CommunicationE0AAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0260[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityVAA09SpotlightE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0261[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityVAA09SpotlightE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0262[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0263[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0264[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0265[64] __asm__("_$s28ProactiveSummarizationClient10MailEntityVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -299,7 +276,6 @@ unsigned char stub_z0274[64] __asm__("_$s28ProactiveSummarizationClient11Tapback
 unsigned char stub_z0275[64] __asm__("_$s28ProactiveSummarizationClient11TapbackTypeO8emphasisyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0276[64] __asm__("_$s28ProactiveSummarizationClient11TapbackTypeO8questionyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0277[64] __asm__("_$s28ProactiveSummarizationClient11TapbackTypeO8rawValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0278[64] __asm__("_$s28ProactiveSummarizationClient11TapbackTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0279[64] __asm__("_$s28ProactiveSummarizationClient11TapbackTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0280[64] __asm__("_$s28ProactiveSummarizationClient11TapbackTypeOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0281[64] __asm__("_$s28ProactiveSummarizationClient11TapbackTypeOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -307,7 +283,6 @@ unsigned char stub_z0282[64] __asm__("_$s28ProactiveSummarizationClient11Tapback
 unsigned char stub_z0283[64] __asm__("_$s28ProactiveSummarizationClient11TapbackTypeOSYAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0284[64] __asm__("_$s28ProactiveSummarizationClient11TapbackTypeOSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0285[64] __asm__("_$s28ProactiveSummarizationClient12CodableErrorV5errorSo7NSErrorCvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0286[64] __asm__("_$s28ProactiveSummarizationClient12CodableErrorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0287[64] __asm__("_$s28ProactiveSummarizationClient12CodableErrorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0288[64] __asm__("_$s28ProactiveSummarizationClient12CodableErrorVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0289[64] __asm__("_$s28ProactiveSummarizationClient12CodableErrorVSeAAMc") __attribute__((aligned(16))) = {0};
@@ -316,7 +291,6 @@ unsigned char stub_z0291[64] __asm__("_$s28ProactiveSummarizationClient12EntityH
 unsigned char stub_z0292[64] __asm__("_$s28ProactiveSummarizationClient12EntityHandleV4isMeSbSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0293[64] __asm__("_$s28ProactiveSummarizationClient12EntityHandleV4nameSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0294[64] __asm__("_$s28ProactiveSummarizationClient12EntityHandleV6handleSSSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0295[64] __asm__("_$s28ProactiveSummarizationClient12EntityHandleVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0296[64] __asm__("_$s28ProactiveSummarizationClient12EntityHandleVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0297[64] __asm__("_$s28ProactiveSummarizationClient12EntityHandleVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0298[64] __asm__("_$s28ProactiveSummarizationClient12EntityHandleVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -326,7 +300,6 @@ unsigned char stub_z0301[64] __asm__("_$s28ProactiveSummarizationClient12QuotedR
 unsigned char stub_z0302[64] __asm__("_$s28ProactiveSummarizationClient12QuotedRegionV11parsedEmailSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0303[64] __asm__("_$s28ProactiveSummarizationClient12QuotedRegionV11textContentSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0304[64] __asm__("_$s28ProactiveSummarizationClient12QuotedRegionV15attributionLineSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0305[64] __asm__("_$s28ProactiveSummarizationClient12QuotedRegionVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0306[64] __asm__("_$s28ProactiveSummarizationClient12QuotedRegionVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0307[64] __asm__("_$s28ProactiveSummarizationClient12QuotedRegionVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0308[64] __asm__("_$s28ProactiveSummarizationClient12QuotedRegionVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -348,7 +321,6 @@ unsigned char stub_z0323[64] __asm__("_$s28ProactiveSummarizationClient13Message
 unsigned char stub_z0324[64] __asm__("_$s28ProactiveSummarizationClient13MessageEntityV0D6EffectO8rawValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0325[64] __asm__("_$s28ProactiveSummarizationClient13MessageEntityV0D6EffectO9fireworksyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0326[64] __asm__("_$s28ProactiveSummarizationClient13MessageEntityV0D6EffectO9spotlightyA2EmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0327[64] __asm__("_$s28ProactiveSummarizationClient13MessageEntityV0D6EffectOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0328[64] __asm__("_$s28ProactiveSummarizationClient13MessageEntityV0D6EffectON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0329[64] __asm__("_$s28ProactiveSummarizationClient13MessageEntityV0D6EffectOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0330[64] __asm__("_$s28ProactiveSummarizationClient13MessageEntityV0D6EffectOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -391,7 +363,6 @@ unsigned char stub_z0366[64] __asm__("_$s28ProactiveSummarizationClient13Message
 unsigned char stub_z0367[64] __asm__("_$s28ProactiveSummarizationClient13MessageEntityVAA013CommunicationE0AAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0368[64] __asm__("_$s28ProactiveSummarizationClient13MessageEntityVAA09SpotlightE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0369[64] __asm__("_$s28ProactiveSummarizationClient13MessageEntityVAA09SpotlightE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0370[64] __asm__("_$s28ProactiveSummarizationClient13MessageEntityVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0371[64] __asm__("_$s28ProactiveSummarizationClient13MessageEntityVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0372[64] __asm__("_$s28ProactiveSummarizationClient13MessageEntityVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0373[64] __asm__("_$s28ProactiveSummarizationClient13MessageEntityVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -400,7 +371,6 @@ unsigned char stub_z0375[64] __asm__("_$s28ProactiveSummarizationClient13Summary
 unsigned char stub_z0376[64] __asm__("_$s28ProactiveSummarizationClient13SummaryStylesV7topLineACvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0377[64] __asm__("_$s28ProactiveSummarizationClient13SummaryStylesV8rawValueSuvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0378[64] __asm__("_$s28ProactiveSummarizationClient13SummaryStylesV8synopsisACvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0379[64] __asm__("_$s28ProactiveSummarizationClient13SummaryStylesVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0380[64] __asm__("_$s28ProactiveSummarizationClient13SummaryStylesVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0381[64] __asm__("_$s28ProactiveSummarizationClient13SummaryStylesVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0382[64] __asm__("_$s28ProactiveSummarizationClient13SummaryStylesVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -416,7 +386,6 @@ unsigned char stub_z0391[64] __asm__("_$s28ProactiveSummarizationClient13Urgency
 unsigned char stub_z0392[64] __asm__("_$s28ProactiveSummarizationClient13UrgencyStatusO8rawValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0393[64] __asm__("_$s28ProactiveSummarizationClient13UrgencyStatusO9succeededyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0394[64] __asm__("_$s28ProactiveSummarizationClient13UrgencyStatusO9throttledyA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0395[64] __asm__("_$s28ProactiveSummarizationClient13UrgencyStatusOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0396[64] __asm__("_$s28ProactiveSummarizationClient13UrgencyStatusON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0397[64] __asm__("_$s28ProactiveSummarizationClient13UrgencyStatusOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0398[64] __asm__("_$s28ProactiveSummarizationClient13UrgencyStatusOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -425,25 +394,21 @@ unsigned char stub_z0400[64] __asm__("_$s28ProactiveSummarizationClient13Urgency
 unsigned char stub_z0401[64] __asm__("_$s28ProactiveSummarizationClient13UrgencyStatusOSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0402[64] __asm__("_$s28ProactiveSummarizationClient15FeedbackRequestV013summarizationD0AA0bD0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0403[64] __asm__("_$s28ProactiveSummarizationClient15FeedbackRequestV21modelInputContentKindAA05ModelghI0OvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0404[64] __asm__("_$s28ProactiveSummarizationClient15FeedbackRequestVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0405[64] __asm__("_$s28ProactiveSummarizationClient15FeedbackRequestVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0406[64] __asm__("_$s28ProactiveSummarizationClient15FeedbackRequestVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0407[64] __asm__("_$s28ProactiveSummarizationClient15FeedbackRequestVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0408[64] __asm__("_$s28ProactiveSummarizationClient15ResolvedTapbackV4typeAA0E4TypeOvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0409[64] __asm__("_$s28ProactiveSummarizationClient15ResolvedTapbackV6senderAA12EntityHandleVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0410[64] __asm__("_$s28ProactiveSummarizationClient15ResolvedTapbackVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0411[64] __asm__("_$s28ProactiveSummarizationClient15ResolvedTapbackVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0412[64] __asm__("_$s28ProactiveSummarizationClient15ResolvedTapbackVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0413[64] __asm__("_$s28ProactiveSummarizationClient15ResolvedTapbackVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0414[64] __asm__("_$s28ProactiveSummarizationClient15ResolvedTapbackVSeAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0415[64] __asm__("_$s28ProactiveSummarizationClient15SpotlightEntityMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0416[64] __asm__("_$s28ProactiveSummarizationClient15SpotlightEntityP16donatingBundleIdSSSgvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0417[64] __asm__("_$s28ProactiveSummarizationClient15SpotlightEntityP8domainIdSSSgvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0418[64] __asm__("_$s28ProactiveSummarizationClient15SpotlightEntityP8uniqueIdSSvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0419[64] __asm__("_$s28ProactiveSummarizationClient15SpotlightEntityPSETb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0420[64] __asm__("_$s28ProactiveSummarizationClient15SpotlightEntityPSeTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0421[64] __asm__("_$s28ProactiveSummarizationClient15SpotlightEntityTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0422[64] __asm__("_$s28ProactiveSummarizationClient16AttachmentEntityMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0423[64] __asm__("_$s28ProactiveSummarizationClient16AttachmentEntityP11attachmentsSayAA0eD0VGvMTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0424[64] __asm__("_$s28ProactiveSummarizationClient16AttachmentEntityP11attachmentsSayAA0eD0VGvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0425[64] __asm__("_$s28ProactiveSummarizationClient16AttachmentEntityP11attachmentsSayAA0eD0VGvsTq") __attribute__((aligned(16))) = {0};
@@ -454,12 +419,10 @@ unsigned char stub_z0429[64] __asm__("_$s28ProactiveSummarizationClient16EntityA
 unsigned char stub_z0430[64] __asm__("_$s28ProactiveSummarizationClient16EntityAttachmentV4pathSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0431[64] __asm__("_$s28ProactiveSummarizationClient16EntityAttachmentV4typeSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0432[64] __asm__("_$s28ProactiveSummarizationClient16EntityAttachmentV8filenameSSSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0433[64] __asm__("_$s28ProactiveSummarizationClient16EntityAttachmentVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0434[64] __asm__("_$s28ProactiveSummarizationClient16EntityAttachmentVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0435[64] __asm__("_$s28ProactiveSummarizationClient16EntityAttachmentVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0436[64] __asm__("_$s28ProactiveSummarizationClient16EntityAttachmentVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0437[64] __asm__("_$s28ProactiveSummarizationClient16EntityAttachmentVSeAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0438[64] __asm__("_$s28ProactiveSummarizationClient16FeedbackResponseVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0439[64] __asm__("_$s28ProactiveSummarizationClient16FeedbackResponseVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0440[64] __asm__("_$s28ProactiveSummarizationClient16FeedbackResponseVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0441[64] __asm__("_$s28ProactiveSummarizationClient16FeedbackResponseVSeAAMc") __attribute__((aligned(16))) = {0};
@@ -472,7 +435,6 @@ unsigned char stub_z0447[64] __asm__("_$s28ProactiveSummarizationClient16Summari
 unsigned char stub_z0448[64] __asm__("_$s28ProactiveSummarizationClient16SummarizableItemV6isReadSbSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0449[64] __asm__("_$s28ProactiveSummarizationClient16SummarizableItemV6senderAA12EntityHandleVSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0450[64] __asm__("_$s28ProactiveSummarizationClient16SummarizableItemV7subjectSSSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0451[64] __asm__("_$s28ProactiveSummarizationClient16SummarizableItemVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0452[64] __asm__("_$s28ProactiveSummarizationClient16SummarizableItemVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0453[64] __asm__("_$s28ProactiveSummarizationClient16SummarizableItemVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0454[64] __asm__("_$s28ProactiveSummarizationClient16SummarizableItemVSeAAMc") __attribute__((aligned(16))) = {0};
@@ -483,7 +445,6 @@ unsigned char stub_z0458[64] __asm__("_$s28ProactiveSummarizationClient17ModelCo
 unsigned char stub_z0459[64] __asm__("_$s28ProactiveSummarizationClient17ModelContentInputV12EntityStatusO0gE6SourceO8messagesyAGyx__GAImAA09SpotlightG0RzlFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0460[64] __asm__("_$s28ProactiveSummarizationClient17ModelContentInputV12EntityStatusO0gE6SourceO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0461[64] __asm__("_$s28ProactiveSummarizationClient17ModelContentInputV12EntityStatusO0gE6SourceO9spotlightyAGyx__GAImAA09SpotlightG0RzlFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0462[64] __asm__("_$s28ProactiveSummarizationClient17ModelContentInputV12EntityStatusO0gE6SourceOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0463[64] __asm__("_$s28ProactiveSummarizationClient17ModelContentInputV12EntityStatusO0gE6SourceOyx__GSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0464[64] __asm__("_$s28ProactiveSummarizationClient17ModelContentInputV12EntityStatusO0gE6SourceOyx__GSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0465[64] __asm__("_$s28ProactiveSummarizationClient17ModelContentInputV12EntityStatusO0gE6SourceOyx__GSQAAMc") __attribute__((aligned(16))) = {0};
@@ -491,7 +452,6 @@ unsigned char stub_z0466[64] __asm__("_$s28ProactiveSummarizationClient17ModelCo
 unsigned char stub_z0467[64] __asm__("_$s28ProactiveSummarizationClient17ModelContentInputV12EntityStatusO22entityConversionFailedyAEyx_GSS_tcAGmAA09SpotlightG0RzlFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0468[64] __asm__("_$s28ProactiveSummarizationClient17ModelContentInputV12EntityStatusO5foundyAEyx_Gx_AE0gE6SourceOyx__GtcAGmAA09SpotlightG0RzlFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0469[64] __asm__("_$s28ProactiveSummarizationClient17ModelContentInputV12EntityStatusO8notFoundyAEyx_GSS_tcAGmAA09SpotlightG0RzlFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0470[64] __asm__("_$s28ProactiveSummarizationClient17ModelContentInputV12EntityStatusOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0471[64] __asm__("_$s28ProactiveSummarizationClient17ModelContentInputV12EntityStatusOyx_GSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0472[64] __asm__("_$s28ProactiveSummarizationClient17ModelContentInputV12EntityStatusOyx_GSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0473[64] __asm__("_$s28ProactiveSummarizationClient17ModelContentInputV13urgencyStatusAA07UrgencyH0OvpMV") __attribute__((aligned(16))) = {0};
@@ -508,7 +468,6 @@ unsigned char stub_z0483[64] __asm__("_$s28ProactiveSummarizationClient17ModelCo
 unsigned char stub_z0484[64] __asm__("_$s28ProactiveSummarizationClient17ModelContentInputV6StatusO17statusNotRelevantyAEyx_GAGmAA15SpotlightEntityRzlFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0485[64] __asm__("_$s28ProactiveSummarizationClient17ModelContentInputV6StatusO5erroryAEyx_GSScAGmAA15SpotlightEntityRzlFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0486[64] __asm__("_$s28ProactiveSummarizationClient17ModelContentInputV6StatusO7successyAEyx_GAGmAA15SpotlightEntityRzlFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0487[64] __asm__("_$s28ProactiveSummarizationClient17ModelContentInputV6StatusOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0488[64] __asm__("_$s28ProactiveSummarizationClient17ModelContentInputV6StatusOyx_GSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0489[64] __asm__("_$s28ProactiveSummarizationClient17ModelContentInputV6StatusOyx_GSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0490[64] __asm__("_$s28ProactiveSummarizationClient17ModelContentInputV6statusAC6StatusOyx_GvpMV") __attribute__((aligned(16))) = {0};
@@ -517,7 +476,6 @@ unsigned char stub_z0492[64] __asm__("_$s28ProactiveSummarizationClient17ModelCo
 unsigned char stub_z0493[64] __asm__("_$s28ProactiveSummarizationClient17ModelContentInputV8entitiesSayxSgGSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0494[64] __asm__("_$s28ProactiveSummarizationClient17ModelContentInputV8isUrgentSbSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0495[64] __asm__("_$s28ProactiveSummarizationClient17ModelContentInputV8synopsis10Foundation16AttributedStringVSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0496[64] __asm__("_$s28ProactiveSummarizationClient17ModelContentInputVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0497[64] __asm__("_$s28ProactiveSummarizationClient17ModelContentInputVyxGSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0498[64] __asm__("_$s28ProactiveSummarizationClient17ModelContentInputVyxGSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0499[64] __asm__("_$s28ProactiveSummarizationClient18NotificationEntityV015isCommunicationD0SbSgvpMV") __attribute__((aligned(16))) = {0};
@@ -543,12 +501,10 @@ unsigned char stub_z0518[64] __asm__("_$s28ProactiveSummarizationClient18Notific
 unsigned char stub_z0519[64] __asm__("_$s28ProactiveSummarizationClient18NotificationEntityVAA010AttachmentE0AAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0520[64] __asm__("_$s28ProactiveSummarizationClient18NotificationEntityVAA09SpotlightE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0521[64] __asm__("_$s28ProactiveSummarizationClient18NotificationEntityVAA09SpotlightE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0522[64] __asm__("_$s28ProactiveSummarizationClient18NotificationEntityVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0523[64] __asm__("_$s28ProactiveSummarizationClient18NotificationEntityVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0524[64] __asm__("_$s28ProactiveSummarizationClient18NotificationEntityVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0525[64] __asm__("_$s28ProactiveSummarizationClient18NotificationEntityVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0526[64] __asm__("_$s28ProactiveSummarizationClient18NotificationEntityVSeAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0527[64] __asm__("_$s28ProactiveSummarizationClient19CommunicationEntityMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0528[64] __asm__("_$s28ProactiveSummarizationClient19CommunicationEntityP12senderHandleAA0eG0VvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0529[64] __asm__("_$s28ProactiveSummarizationClient19CommunicationEntityP14accountHandlesSaySSGSgvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0530[64] __asm__("_$s28ProactiveSummarizationClient19CommunicationEntityP16recipientHandlesSayAA0E6HandleVGvgTq") __attribute__((aligned(16))) = {0};
@@ -561,7 +517,6 @@ unsigned char stub_z0536[64] __asm__("_$s28ProactiveSummarizationClient21AudioTr
 unsigned char stub_z0537[64] __asm__("_$s28ProactiveSummarizationClient21AudioTranscriptEntityV8uniqueIdSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0538[64] __asm__("_$s28ProactiveSummarizationClient21AudioTranscriptEntityVAA09SpotlightF0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0539[64] __asm__("_$s28ProactiveSummarizationClient21AudioTranscriptEntityVAA09SpotlightF0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0540[64] __asm__("_$s28ProactiveSummarizationClient21AudioTranscriptEntityVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0541[64] __asm__("_$s28ProactiveSummarizationClient21AudioTranscriptEntityVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0542[64] __asm__("_$s28ProactiveSummarizationClient21AudioTranscriptEntityVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0543[64] __asm__("_$s28ProactiveSummarizationClient21AudioTranscriptEntityVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -570,7 +525,6 @@ unsigned char stub_z0545[64] __asm__("_$s28ProactiveSummarizationClient21ModelIn
 unsigned char stub_z0546[64] __asm__("_$s28ProactiveSummarizationClient21ModelInputContentKindO12notificationyAcA0dfE0VyAA18NotificationEntityVGcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0547[64] __asm__("_$s28ProactiveSummarizationClient21ModelInputContentKindO4mailyAcA0dfE0VyAA10MailEntityVGcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0548[64] __asm__("_$s28ProactiveSummarizationClient21ModelInputContentKindO7messageyAcA0dfE0VyAA13MessageEntityVGcACmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0549[64] __asm__("_$s28ProactiveSummarizationClient21ModelInputContentKindOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0550[64] __asm__("_$s28ProactiveSummarizationClient21ModelInputContentKindON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0551[64] __asm__("_$s28ProactiveSummarizationClient21ModelInputContentKindOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0552[64] __asm__("_$s28ProactiveSummarizationClient21ModelInputContentKindOSeAAMc") __attribute__((aligned(16))) = {0};
@@ -578,19 +532,16 @@ unsigned char stub_z0553[64] __asm__("_$s28ProactiveSummarizationClient23ModelIn
 unsigned char stub_z0554[64] __asm__("_$s28ProactiveSummarizationClient23ModelInputAndOutputKindO0C0O4mailyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0555[64] __asm__("_$s28ProactiveSummarizationClient23ModelInputAndOutputKindO0C0O8messagesyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0556[64] __asm__("_$s28ProactiveSummarizationClient23ModelInputAndOutputKindO0C0O9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0557[64] __asm__("_$s28ProactiveSummarizationClient23ModelInputAndOutputKindO0C0OMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0558[64] __asm__("_$s28ProactiveSummarizationClient23ModelInputAndOutputKindO0C0ON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0559[64] __asm__("_$s28ProactiveSummarizationClient23ModelInputAndOutputKindO0C0OSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0560[64] __asm__("_$s28ProactiveSummarizationClient23ModelInputAndOutputKindO0C0OSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0561[64] __asm__("_$s28ProactiveSummarizationClient23ModelInputAndOutputKindO12notificationyAcA0d7ContentE0VyAA18NotificationEntityVGcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0562[64] __asm__("_$s28ProactiveSummarizationClient23ModelInputAndOutputKindO16AnnotatedContentV8original15FeedbackService15FBKSInteractionCADVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0563[64] __asm__("_$s28ProactiveSummarizationClient23ModelInputAndOutputKindO16AnnotatedContentV9generated15FeedbackService15FBKSInteractionCADVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0564[64] __asm__("_$s28ProactiveSummarizationClient23ModelInputAndOutputKindO16AnnotatedContentVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0565[64] __asm__("_$s28ProactiveSummarizationClient23ModelInputAndOutputKindO16AnnotatedContentVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0566[64] __asm__("_$s28ProactiveSummarizationClient23ModelInputAndOutputKindO4mailyAcA0d7ContentE0VyAA10MailEntityVGcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0567[64] __asm__("_$s28ProactiveSummarizationClient23ModelInputAndOutputKindO7messageyAcA0d7ContentE0VyAA13MessageEntityVGcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0568[64] __asm__("_$s28ProactiveSummarizationClient23ModelInputAndOutputKindO8isUrgentSbSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0569[64] __asm__("_$s28ProactiveSummarizationClient23ModelInputAndOutputKindOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0570[64] __asm__("_$s28ProactiveSummarizationClient23ModelInputAndOutputKindON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0571[64] __asm__("_$s28ProactiveSummarizationClient23ModelInputAndOutputKindOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0572[64] __asm__("_$s28ProactiveSummarizationClient23ModelInputAndOutputKindOSeAAMc") __attribute__((aligned(16))) = {0};
@@ -604,7 +555,6 @@ unsigned char stub_z0579[64] __asm__("_$s28ProactiveSummarizationClient23Notific
 unsigned char stub_z0580[64] __asm__("_$s28ProactiveSummarizationClient23NotificationStackEntityV9sectionIdSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0581[64] __asm__("_$s28ProactiveSummarizationClient23NotificationStackEntityVAA09SpotlightF0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0582[64] __asm__("_$s28ProactiveSummarizationClient23NotificationStackEntityVAA09SpotlightF0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0583[64] __asm__("_$s28ProactiveSummarizationClient23NotificationStackEntityVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0584[64] __asm__("_$s28ProactiveSummarizationClient23NotificationStackEntityVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0585[64] __asm__("_$s28ProactiveSummarizationClient23NotificationStackEntityVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0586[64] __asm__("_$s28ProactiveSummarizationClient23NotificationStackEntityVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -616,7 +566,6 @@ unsigned char stub_z0591[64] __asm__("_$s28ProactiveSummarizationClient23Priorit
 unsigned char stub_z0592[64] __asm__("_$s28ProactiveSummarizationClient23PriorityFeedbackRequestV5titleSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0593[64] __asm__("_$s28ProactiveSummarizationClient23PriorityFeedbackRequestV8bundleIdSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0594[64] __asm__("_$s28ProactiveSummarizationClient23PriorityFeedbackRequestV8subtitleSSSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0595[64] __asm__("_$s28ProactiveSummarizationClient23PriorityFeedbackRequestVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0596[64] __asm__("_$s28ProactiveSummarizationClient23PriorityFeedbackRequestVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0597[64] __asm__("_$s28ProactiveSummarizationClient23PriorityFeedbackRequestVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0598[64] __asm__("_$s28ProactiveSummarizationClient23PriorityFeedbackRequestVSeAAMc") __attribute__((aligned(16))) = {0};
@@ -625,7 +574,6 @@ unsigned char stub_z0600[64] __asm__("_$s28ProactiveSummarizationClient24ModelIn
 unsigned char stub_z0601[64] __asm__("_$s28ProactiveSummarizationClient24ModelInputContentFeatureO13summarizationyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0602[64] __asm__("_$s28ProactiveSummarizationClient24ModelInputContentFeatureO3allyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0603[64] __asm__("_$s28ProactiveSummarizationClient24ModelInputContentFeatureO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0604[64] __asm__("_$s28ProactiveSummarizationClient24ModelInputContentFeatureOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0605[64] __asm__("_$s28ProactiveSummarizationClient24ModelInputContentFeatureON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0606[64] __asm__("_$s28ProactiveSummarizationClient24ModelInputContentFeatureOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0607[64] __asm__("_$s28ProactiveSummarizationClient24ModelInputContentFeatureOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -635,29 +583,24 @@ unsigned char stub_z0610[64] __asm__("_$s28ProactiveSummarizationClient24ModelIn
 unsigned char stub_z0611[64] __asm__("_$s28ProactiveSummarizationClient24ModelInputContentRequestV4KindO17notificationStackyAESS_tcAEmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0612[64] __asm__("_$s28ProactiveSummarizationClient24ModelInputContentRequestV4KindO4mailyAESS_tcAEmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0613[64] __asm__("_$s28ProactiveSummarizationClient24ModelInputContentRequestV4KindO7messageyAESS_tcAEmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0614[64] __asm__("_$s28ProactiveSummarizationClient24ModelInputContentRequestV4KindOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0615[64] __asm__("_$s28ProactiveSummarizationClient24ModelInputContentRequestV4KindON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0616[64] __asm__("_$s28ProactiveSummarizationClient24ModelInputContentRequestV4KindOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0617[64] __asm__("_$s28ProactiveSummarizationClient24ModelInputContentRequestV4KindOSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0618[64] __asm__("_$s28ProactiveSummarizationClient24ModelInputContentRequestV4kindAC4KindOvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0619[64] __asm__("_$s28ProactiveSummarizationClient24ModelInputContentRequestV7optionsAA0dfeG7OptionsVSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0620[64] __asm__("_$s28ProactiveSummarizationClient24ModelInputContentRequestVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0621[64] __asm__("_$s28ProactiveSummarizationClient24ModelInputContentRequestVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0622[64] __asm__("_$s28ProactiveSummarizationClient24ModelInputContentRequestVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0623[64] __asm__("_$s28ProactiveSummarizationClient24ModelInputContentRequestVSeAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0624[64] __asm__("_$s28ProactiveSummarizationClient24PriorityFeedbackResponseVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0625[64] __asm__("_$s28ProactiveSummarizationClient24PriorityFeedbackResponseVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0626[64] __asm__("_$s28ProactiveSummarizationClient24PriorityFeedbackResponseVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0627[64] __asm__("_$s28ProactiveSummarizationClient24PriorityFeedbackResponseVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0628[64] __asm__("_$s28ProactiveSummarizationClient25ModelInputContentResponseV4KindO12notificationyAeA0dfE0VyAA18NotificationEntityVGcAEmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0629[64] __asm__("_$s28ProactiveSummarizationClient25ModelInputContentResponseV4KindO4mailyAeA0dfE0VyAA10MailEntityVGcAEmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0630[64] __asm__("_$s28ProactiveSummarizationClient25ModelInputContentResponseV4KindO7messageyAeA0dfE0VyAA13MessageEntityVGcAEmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0631[64] __asm__("_$s28ProactiveSummarizationClient25ModelInputContentResponseV4KindOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0632[64] __asm__("_$s28ProactiveSummarizationClient25ModelInputContentResponseV4KindON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0633[64] __asm__("_$s28ProactiveSummarizationClient25ModelInputContentResponseV4KindOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0634[64] __asm__("_$s28ProactiveSummarizationClient25ModelInputContentResponseV4KindOSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0635[64] __asm__("_$s28ProactiveSummarizationClient25ModelInputContentResponseV4kindAC4KindOvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0636[64] __asm__("_$s28ProactiveSummarizationClient25ModelInputContentResponseVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0637[64] __asm__("_$s28ProactiveSummarizationClient25ModelInputContentResponseVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0638[64] __asm__("_$s28ProactiveSummarizationClient25ModelInputContentResponseVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0639[64] __asm__("_$s28ProactiveSummarizationClient25ModelInputContentResponseVSeAAMc") __attribute__((aligned(16))) = {0};
@@ -666,7 +609,6 @@ unsigned char stub_z0641[64] __asm__("_$s28ProactiveSummarizationClient27Priorit
 unsigned char stub_z0642[64] __asm__("_$s28ProactiveSummarizationClient27PriorityFeedbackRequestTypeO8thumbsUpyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0643[64] __asm__("_$s28ProactiveSummarizationClient27PriorityFeedbackRequestTypeO9fileRadaryA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0644[64] __asm__("_$s28ProactiveSummarizationClient27PriorityFeedbackRequestTypeO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0645[64] __asm__("_$s28ProactiveSummarizationClient27PriorityFeedbackRequestTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0646[64] __asm__("_$s28ProactiveSummarizationClient27PriorityFeedbackRequestTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0647[64] __asm__("_$s28ProactiveSummarizationClient27PriorityFeedbackRequestTypeOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0648[64] __asm__("_$s28ProactiveSummarizationClient27PriorityFeedbackRequestTypeOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -679,7 +621,6 @@ unsigned char stub_z0654[64] __asm__("_$s28ProactiveSummarizationClient31ModelCo
 unsigned char stub_z0655[64] __asm__("_$s28ProactiveSummarizationClient31ModelContentInputRequestOptionsV012NotificationE4TypeO013messageSingleI0yA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0656[64] __asm__("_$s28ProactiveSummarizationClient31ModelContentInputRequestOptionsV012NotificationE4TypeO09mailStackI0yA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0657[64] __asm__("_$s28ProactiveSummarizationClient31ModelContentInputRequestOptionsV012NotificationE4TypeO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0658[64] __asm__("_$s28ProactiveSummarizationClient31ModelContentInputRequestOptionsV012NotificationE4TypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0659[64] __asm__("_$s28ProactiveSummarizationClient31ModelContentInputRequestOptionsV012NotificationE4TypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0660[64] __asm__("_$s28ProactiveSummarizationClient31ModelContentInputRequestOptionsV012NotificationE4TypeOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0661[64] __asm__("_$s28ProactiveSummarizationClient31ModelContentInputRequestOptionsV012NotificationE4TypeOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -689,7 +630,6 @@ unsigned char stub_z0664[64] __asm__("_$s28ProactiveSummarizationClient31ModelCo
 unsigned char stub_z0665[64] __asm__("_$s28ProactiveSummarizationClient31ModelContentInputRequestOptionsV16NotificationTypeO05stackI0yA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0666[64] __asm__("_$s28ProactiveSummarizationClient31ModelContentInputRequestOptionsV16NotificationTypeO06singleI0yA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0667[64] __asm__("_$s28ProactiveSummarizationClient31ModelContentInputRequestOptionsV16NotificationTypeO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0668[64] __asm__("_$s28ProactiveSummarizationClient31ModelContentInputRequestOptionsV16NotificationTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0669[64] __asm__("_$s28ProactiveSummarizationClient31ModelContentInputRequestOptionsV16NotificationTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0670[64] __asm__("_$s28ProactiveSummarizationClient31ModelContentInputRequestOptionsV16NotificationTypeOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0671[64] __asm__("_$s28ProactiveSummarizationClient31ModelContentInputRequestOptionsV16NotificationTypeOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -700,12 +640,10 @@ unsigned char stub_z0675[64] __asm__("_$s28ProactiveSummarizationClient31ModelCo
 unsigned char stub_z0676[64] __asm__("_$s28ProactiveSummarizationClient31ModelContentInputRequestOptionsV22NotificationAppBundlesO4mailyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0677[64] __asm__("_$s28ProactiveSummarizationClient31ModelContentInputRequestOptionsV22NotificationAppBundlesO8messagesyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0678[64] __asm__("_$s28ProactiveSummarizationClient31ModelContentInputRequestOptionsV22NotificationAppBundlesO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0679[64] __asm__("_$s28ProactiveSummarizationClient31ModelContentInputRequestOptionsV22NotificationAppBundlesOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0680[64] __asm__("_$s28ProactiveSummarizationClient31ModelContentInputRequestOptionsV22NotificationAppBundlesON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0681[64] __asm__("_$s28ProactiveSummarizationClient31ModelContentInputRequestOptionsV22NotificationAppBundlesOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0682[64] __asm__("_$s28ProactiveSummarizationClient31ModelContentInputRequestOptionsV22NotificationAppBundlesOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0683[64] __asm__("_$s28ProactiveSummarizationClient31ModelContentInputRequestOptionsV22NotificationAppBundlesOSYAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0684[64] __asm__("_$s28ProactiveSummarizationClient31ModelContentInputRequestOptionsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0685[64] __asm__("_$s28ProactiveSummarizationClient31ModelContentInputRequestOptionsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0686[64] __asm__("_$s28ProactiveSummarizationClient31ModelContentInputRequestOptionsVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0687[64] __asm__("_$s28ProactiveSummarizationClient31ModelContentInputRequestOptionsVSeAAMc") __attribute__((aligned(16))) = {0};
@@ -713,8 +651,10 @@ unsigned char stub_z0688[64] __asm__("_$s28ProactiveSummarizationClient32Generic
 unsigned char stub_z0689[64] __asm__("_$s28ProactiveSummarizationClient32GenericModelInputAndOutputResultV11inputStringSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0690[64] __asm__("_$s28ProactiveSummarizationClient32GenericModelInputAndOutputResultV12outputStringSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0691[64] __asm__("_$s28ProactiveSummarizationClient32GenericModelInputAndOutputResultV8isUrgentSbSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0692[64] __asm__("_$s28ProactiveSummarizationClient32GenericModelInputAndOutputResultVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0693[64] __asm__("_$s28ProactiveSummarizationClient32GenericModelInputAndOutputResultVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0694[64] __asm__("_$sSS28ProactiveSummarizationClientE10nilIfEmptySSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0695[64] __asm__("_$sSo20NSFileProtectionTypeaSE28ProactiveSummarizationClientMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0696[64] __asm__("_$sSo20NSFileProtectionTypeaSe28ProactiveSummarizationClientMc") __attribute__((aligned(16))) = {0};
+DARLING_STUB_SWIFT_DESCRIPTOR("$s28ProactiveSummarizationClient15SpotlightEntityMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s28ProactiveSummarizationClient16AttachmentEntityMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s28ProactiveSummarizationClient19CommunicationEntityMp", 0x10043, "0")
