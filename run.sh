@@ -1,9 +1,3 @@
-sw_vers -productVersion; uname -m
-for t in socket-semantics write-eof; do
-  clang -w -o $t $t.c 2> /dev/null; echo "build $t $?"
-  ./$t > $t.log 2>&1 < /dev/null & p=$!
-  n=0; while kill -0 $p 2> /dev/null && [ $n -lt 60 ]; do sleep 1; n=$((n + 1)); done
-  if kill -0 $p 2> /dev/null; then sample $p 1 -file $t.sample > /dev/null 2>&1; pkill -9 -x $t; echo "$t: stopped after 60 s"; grep -A25 'Call graph' $t.sample | cut -c1-150; else wait $p; echo "exit $t $?"; fi
-  cat $t.log
-done
-clang -w -o peereid peereid.c && ./peereid
+sw_vers -productVersion
+clang -Wall -framework CoreServices -o t t.c && ./t; echo "exit $?"
+mkdir -p d && cd d && mkdir -p A.app/Contents/MacOS && printf "#!/bin/sh\necho ran > \"\${0%%/A.app/*}/ran\"\n" > A.app/Contents/MacOS/A && chmod 755 A.app/Contents/MacOS/A && printf "<plist version=\"1.0\"><dict><key>CFBundleExecutable</key><string>A</string><key>CFBundleIdentifier</key><string>org.darlinghq.test.a</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>" > A.app/Contents/Info.plist; open A.app; echo "open $?"; sleep 5; ls
