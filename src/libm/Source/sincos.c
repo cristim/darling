@@ -136,7 +136,7 @@ double __tanpi(double v)
 		return -copysign(0.0, v);
 	// Poles; the division raises FE_DIVBYZERO
 	if (a == 0.5)
-		return sign / (a - 0.5);
+		return sign / 0.0;
 	if (a > 0.5) {
 		a = 1.0 - a;
 		sign = -sign;

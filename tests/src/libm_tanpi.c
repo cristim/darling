@@ -90,6 +90,10 @@ int main(void)
 	same(-1.5, INFINITY);
 	same(2.5, INFINITY);
 	same(4503599627370495.5, -INFINITY);
+	fesetround(FE_DOWNWARD);
+	same(0.5, INFINITY);
+	same(-0.5, -INFINITY);
+	fesetround(FE_TONEAREST);
 
 	feclearexcept(FE_ALL_EXCEPT);
 	if (!isnan(__tanpi(INFINITY)) || !fetestexcept(FE_INVALID) || !isnan(__tanpi(-INFINITY)) || !isnan(__tanpi(NAN))) {
