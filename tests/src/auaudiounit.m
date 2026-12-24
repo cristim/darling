@@ -2,9 +2,10 @@
  * AUAudioUnit, AUAudioUnitBus and AUAudioUnitBusArray (AudioToolbox, macOS 10.11+).
  *
  * A registered subclass is found as a component, instantiated and rendered with
- * scheduled parameter changes; bus format errors; and version 2 units (generic
- * output, dynamics processor) through AUAudioUnit. Exit status is 0 when every
- * check passed. Links AudioToolbox, AVFAudio and Foundation.
+ * scheduled parameter changes and MIDI events; busses, observers and state; and
+ * version 2 units (generic output, dynamics processor) through AUAudioUnit and
+ * AUAudioUnitV2Bridge. Exit status is 0 when every check passed. Links
+ * AudioToolbox, AVFAudio and Foundation.
  *
  * Copyright (C) 2026 Lubos Dolezel
  */
@@ -28,6 +29,9 @@ enum { N = 64 };
 @interface GainUnit : AUAudioUnit {
 	AUAudioUnitBusArray *_in, *_out;
 	float _gain;
+@public
+	BOOL _rejectFormat;
+	AUMIDIEvent _midi; // the last one rendered
 }
 @end
 
@@ -45,6 +49,9 @@ enum { N = 64 };
 		_in = [[AUAudioUnitBusArray alloc] initWithAudioUnit:self busType:AUAudioUnitBusTypeInput busses:@[in]];
 		_out = [[AUAudioUnitBusArray alloc] initWithAudioUnit:self busType:AUAudioUnitBusTypeOutput busses:@[out]];
 		_gain = 1;
+		self.parameterTree = [AUParameterTree createTreeWithChildren:@[[AUParameterTree createParameterWithIdentifier:@"gain"
+			name:@"Gain" address:0 min:0 max:1000 unit:kAudioUnitParameterUnit_LinearGain unitName:nil flags:0
+			valueStrings:nil dependentParameters:nil]]];
 	}
 	return self;
 }
@@ -56,12 +63,22 @@ enum { N = 64 };
 	[super dealloc];
 }
 
+- (BOOL)allocateRenderResourcesAndReturnError:(NSError **)error
+{
+	if (![super allocateRenderResourcesAndReturnError:error])
+		return NO;
+	if (_rejectFormat)
+		[self setRenderResourcesAllocated:NO];
+	return !_rejectFormat;
+}
+
 - (AUAudioUnitBusArray *)inputBusses { return _in; }
 - (AUAudioUnitBusArray *)outputBusses { return _out; }
 
 - (AUInternalRenderBlock)internalRenderBlock
 {
 	float *gain = &_gain;
+	AUMIDIEvent *midi = &_midi;
 
 	return [[^OSStatus(AudioUnitRenderActionFlags *flags, const AudioTimeStamp *ts, AUAudioFrameCount frames,
 		NSInteger bus, AudioBufferList *data, const AURenderEvent *event, AURenderPullInputBlock pull) {
@@ -70,7 +87,10 @@ enum { N = 64 };
 
 		for (AUAudioFrameCount i = 0; status == noErr && i < frames; i++) {
 			while (event && event->head.eventSampleTime <= (AUEventSampleTime) ts->mSampleTime + i) {
-				*gain = event->parameter.value;
+				if (event->head.eventType == AURenderEventMIDI)
+					*midi = event->MIDI;
+				else
+					*gain = event->parameter.value;
 				event = event->head.next;
 			}
 			samples[i] *= *gain;
@@ -98,6 +118,119 @@ static OSStatus renderOnce(AURenderBlock render, AURenderPullInputBlock pull, do
 		buffer->mData = i ? right : left;
 	}
 	return render(&flags, &ts, frames, 0, &buffers.list, pull);
+}
+
+// A version 2 unit wrapped by a subclass.
+@interface BridgeUnit : AUAudioUnitV2Bridge
+@end
+@implementation BridgeUnit
+@end
+
+static BOOL canaryDeallocated;
+
+@interface Canary : NSObject
+@end
+@implementation Canary
+- (void)dealloc
+{
+	canaryDeallocated = YES;
+	[super dealloc];
+}
+@end
+
+@interface Watcher : NSObject {
+@public
+	int changes;
+}
+@end
+@implementation Watcher
+- (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary *)change context:(void *)context
+{
+	changes++;
+}
+@end
+
+static void testBusses(AudioComponentDescription d)
+{
+	AUAudioUnitBusArray *kept = nil;
+	AUAudioUnitBus *keptBus = nil;
+
+	@autoreleasepool {
+		AUAudioUnit *unit = [[AUAudioUnit alloc] initWithComponentDescription:d options:0 error:NULL];
+		Watcher *watcher = [[[Watcher alloc] init] autorelease];
+		AUAudioUnitBus *old = [[unit.inputBusses[0] retain] autorelease];
+		AUAudioUnitBus *a = [[[AUAudioUnitBus alloc] initWithFormat:old.format error:NULL] autorelease];
+		AUAudioUnitBus *b = [[[AUAudioUnitBus alloc] initWithFormat:old.format error:NULL] autorelease];
+
+		kept = [unit.inputBusses retain];
+		[kept addObserverToAllBusses:watcher forKeyPath:@"enabled" options:0 context:NULL];
+		[kept replaceBusses:@[a, b]];
+		old.enabled = NO;
+		a.enabled = NO;
+		b.enabled = NO;
+		CHECK(watcher->changes == 2 && old.ownerAudioUnit == nil);
+		NSUInteger seen = 0;
+		for (AUAudioUnitBus *bus in kept)
+			CHECK(bus.index == seen++ && bus.ownerAudioUnit == unit);
+		CHECK(seen == 2);
+		[kept removeObserver:watcher fromAllBussesForKeyPath:@"enabled" context:NULL];
+
+		a.supportedChannelLayoutTags = @[@1];
+		CHECK([a.supportedChannelLayoutTags isEqual:@[@1]]);
+		keptBus = [a retain];
+		[unit release];
+	}
+	// The host holds these longer than the unit.
+	CHECK(kept.ownerAudioUnit == nil && keptBus.ownerAudioUnit == nil);
+	[kept release];
+	[keptBus release];
+}
+
+static void testState(AudioComponentDescription d)
+{
+	AUAudioUnit *unit = [[[AUAudioUnit alloc] initWithComponentDescription:d options:0 error:NULL] autorelease];
+	AUParameter *gain = [unit.parameterTree parameterWithAddress:0];
+
+	gain.value = 3;
+	NSDictionary *state = unit.fullState;
+	gain.value = 5;
+	unit.fullState = state;
+	CHECK(gain.value == 3);
+
+	NSMutableDictionary *other = [[state mutableCopy] autorelease];
+	other[@"subtype"] = @1;
+	gain.value = 5;
+	unit.fullState = other;
+	CHECK(gain.value == 5);
+}
+
+static void testMIDI(AURenderPullInputBlock pull)
+{
+	AudioComponentDescription d = { kAudioUnitType_MusicDevice, 'gain', 'Drlg', 0, 0 };
+	[AUAudioUnit registerSubclass:[GainUnit class] asComponentDescription:d name:@"Darling: Test Instrument" version:1];
+	GainUnit *unit = [[[GainUnit alloc] initWithComponentDescription:d options:0 error:NULL] autorelease];
+	const uint8_t note[] = { 0x90, 60, 100 };
+	float samples[N];
+
+	unit.maximumFramesToRender = N;
+	CHECK([unit allocateRenderResourcesAndReturnError:NULL]);
+	unit.scheduleMIDIEventBlock(8, 1, sizeof(note), note);
+	CHECK(renderOnce(unit.renderBlock, pull, 0, N, samples, NULL) == noErr);
+	CHECK(unit->_midi.eventSampleTime == 8 && unit->_midi.cable == 1 && unit->_midi.length == 3);
+	CHECK(memcmp(unit->_midi.data, note, sizeof(note)) == 0);
+	unit.scheduleMIDIEventBlock(AUEventSampleTimeImmediate + 5, 0, sizeof(note), note);
+	CHECK(renderOnce(unit.renderBlock, pull, N, N, samples, NULL) == noErr);
+	CHECK(unit->_midi.eventSampleTime == N + 5);
+}
+
+static void testLongName(void)
+{
+	AudioComponentDescription d = { kAudioUnitType_Effect, 'long', 'Drlg', 0, 0 };
+	NSString *name = [@"Darling: " stringByPaddingToLength:300 withString:@"n" startingAtIndex:0];
+
+	[AUAudioUnit registerSubclass:[GainUnit class] asComponentDescription:d name:name version:1];
+	AUAudioUnit *unit = [[[AUAudioUnit alloc] initWithComponentDescription:d options:0 error:NULL] autorelease];
+	CHECK([unit.componentName isEqualToString:name]);
 }
 
 static void testSubclass(AURenderPullInputBlock pull)
@@ -158,8 +291,30 @@ static void testSubclass(AURenderPullInputBlock pull)
 	[unit removeRenderObserver:token];
 	CHECK(renderOnce(render, pull, 2 * N, N, samples, NULL) == noErr && before == 2);
 
+	// More changes than the queue holds; the ones that fit are applied.
+	for (int i = 0; i < 1000; i++)
+		unit.scheduleParameterBlock(AUEventSampleTimeImmediate, 0, 0, i);
+	CHECK(renderOnce(render, pull, 3 * N, N, samples, NULL) == noErr && samples[0] == 255);
+
 	[unit deallocateRenderResources];
 	CHECK(renderOnce(render, pull, 0, N, samples, NULL) == kAudioUnitErr_Uninitialized);
+	CHECK(unit.scheduleMIDIEventBlock == nil);
+
+	Canary *canary = [[Canary alloc] init];
+	token = [unit tokenByAddingRenderObserver:^(AudioUnitRenderActionFlags flags, const AudioTimeStamp *ts, AUAudioFrameCount frames, NSInteger bus) {
+		[canary description];
+	}];
+	[canary release];
+	CHECK(!canaryDeallocated);
+	[unit removeRenderObserver:token];
+	CHECK(canaryDeallocated);
+
+	((GainUnit *) unit)->_rejectFormat = YES;
+	CHECK(![unit allocateRenderResourcesAndReturnError:NULL] && !unit.renderResourcesAllocated);
+	CHECK(renderOnce(render, pull, 0, N, samples, NULL) == kAudioUnitErr_Uninitialized);
+
+	testBusses(d);
+	testState(d);
 }
 
 static void testVersion2(AURenderPullInputBlock pull)
@@ -189,6 +344,20 @@ static void testVersion2(AURenderPullInputBlock pull)
 	threshold.value = 0;
 	unit.fullState = state;
 	CHECK(threshold.value == -20);
+	CHECK([unit.parameterTree parameterWithID:kDynamicsProcessorParam_Threshold scope:kAudioUnitScope_Global element:0] == threshold);
+	CHECK(unit.scheduleMIDIEventBlock == nil);
+
+	CHECK([unit isKindOfClass:[AUAudioUnitV2Bridge class]]);
+	AudioUnit v2 = ((AUAudioUnitV2Bridge *) unit).audioUnit;
+	AudioUnitParameterValue value = 0;
+	CHECK([unit allocateRenderResourcesAndReturnError:&error]);
+	unit.scheduleParameterBlock(AUEventSampleTimeImmediate, N / 2, kDynamicsProcessorParam_Threshold, -30);
+	CHECK(renderOnce(unit.renderBlock, pull, 0, N, left, right) == noErr);
+	CHECK(AudioUnitGetParameter(v2, kDynamicsProcessorParam_Threshold, kAudioUnitScope_Global, 0, &value) == noErr && value == -30);
+
+	BridgeUnit *bridge = [[[BridgeUnit alloc] initWithComponentDescription:dynamics options:0 error:&error] autorelease];
+	CHECK([bridge isMemberOfClass:[BridgeUnit class]] && bridge.audioUnit != NULL);
+	CHECK(bridge.parameterTree.allParameters.count == 7);
 }
 
 int main(void)
@@ -206,6 +375,8 @@ int main(void)
 		};
 
 		testSubclass(pull);
+		testMIDI(pull);
+		testLongName();
 		testVersion2(pull);
 	}
 	printf("%s\n", failures ? "FAILED" : "ALL PASSED");
