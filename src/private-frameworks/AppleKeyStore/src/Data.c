@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 
 #include <stddef.h>
+#include <darling-stubs.h>
 #include <CoreFoundation/CoreFoundation.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
@@ -74,7 +75,6 @@ unsigned char stub_z0025[64] __asm__("_$s13AppleKeyStore06AKSRefB0C8validateyyKF
 unsigned char stub_z0026[64] __asm__("_$s13AppleKeyStore06AKSRefB0C9key_classAA11AKSKeyClassOyKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0027[64] __asm__("_$s13AppleKeyStore06AKSRefB0C9serializeSays5UInt8VGyKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0028[64] __asm__("_$s13AppleKeyStore06AKSRefB0CMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0029[64] __asm__("_$s13AppleKeyStore06AKSRefB0CMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0030[64] __asm__("_$s13AppleKeyStore06AKSRefB0CMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0031[64] __asm__("_$s13AppleKeyStore06AKSRefB0CN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0032[64] __asm__("_$s13AppleKeyStore06AKSRefB4TypeO10curve25519yA2CmFWC") __attribute__((aligned(16))) = {0};
@@ -91,7 +91,6 @@ unsigned char stub_z0042[64] __asm__("_$s13AppleKeyStore06AKSRefB4TypeO7pkaP384y
 unsigned char stub_z0043[64] __asm__("_$s13AppleKeyStore06AKSRefB4TypeO8kyber768yA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0044[64] __asm__("_$s13AppleKeyStore06AKSRefB4TypeO8rawValues5Int64VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0045[64] __asm__("_$s13AppleKeyStore06AKSRefB4TypeO9kyber1024yA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0046[64] __asm__("_$s13AppleKeyStore06AKSRefB4TypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0047[64] __asm__("_$s13AppleKeyStore06AKSRefB4TypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0048[64] __asm__("_$s13AppleKeyStore06AKSRefB4TypeOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0049[64] __asm__("_$s13AppleKeyStore06AKSRefB4TypeOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -124,7 +123,6 @@ unsigned char stub_z0075[64] __asm__("_$s13AppleKeyStore06AKSRefB5ParamO9acmHand
 unsigned char stub_z0076[64] __asm__("_$s13AppleKeyStore06AKSRefB5ParamO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0077[64] __asm__("_$s13AppleKeyStore06AKSRefB5ParamO9rawOutputyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0078[64] __asm__("_$s13AppleKeyStore06AKSRefB5ParamO9testFlagsyA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0079[64] __asm__("_$s13AppleKeyStore06AKSRefB5ParamOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0080[64] __asm__("_$s13AppleKeyStore06AKSRefB5ParamON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0081[64] __asm__("_$s13AppleKeyStore06AKSRefB5ParamOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0082[64] __asm__("_$s13AppleKeyStore06AKSRefB5ParamOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -137,7 +135,6 @@ unsigned char stub_z0088[64] __asm__("_$s13AppleKeyStore06AKSRefB6ParamsC8set_da
 unsigned char stub_z0089[64] __asm__("_$s13AppleKeyStore06AKSRefB6ParamsC9serializeSays5UInt8VGyKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0090[64] __asm__("_$s13AppleKeyStore06AKSRefB6ParamsCACycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0091[64] __asm__("_$s13AppleKeyStore06AKSRefB6ParamsCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0092[64] __asm__("_$s13AppleKeyStore06AKSRefB6ParamsCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0093[64] __asm__("_$s13AppleKeyStore06AKSRefB6ParamsCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0094[64] __asm__("_$s13AppleKeyStore06AKSRefB6ParamsCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0095[64] __asm__("_$s13AppleKeyStore06AKSRefB7OptionsV06systemB0ACvpZMV") __attribute__((aligned(16))) = {0};
@@ -158,14 +155,12 @@ unsigned char stub_z0109[64] __asm__("_$s13AppleKeyStore06AKSRefB7OptionsV7osBou
 unsigned char stub_z0110[64] __asm__("_$s13AppleKeyStore06AKSRefB7OptionsV8rawValues6UInt64VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0111[64] __asm__("_$s13AppleKeyStore06AKSRefB7OptionsV8sealDataACvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0112[64] __asm__("_$s13AppleKeyStore06AKSRefB7OptionsV9anonymousACvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0113[64] __asm__("_$s13AppleKeyStore06AKSRefB7OptionsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0114[64] __asm__("_$s13AppleKeyStore06AKSRefB7OptionsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0115[64] __asm__("_$s13AppleKeyStore06AKSRefB7OptionsVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0116[64] __asm__("_$s13AppleKeyStore06AKSRefB7OptionsVSYAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0117[64] __asm__("_$s13AppleKeyStore06AKSRefB7OptionsVs10SetAlgebraAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0118[64] __asm__("_$s13AppleKeyStore06AKSRefB7OptionsVs25ExpressibleByArrayLiteralAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0119[64] __asm__("_$s13AppleKeyStore06AKSRefB7OptionsVs9OptionSetAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0120[64] __asm__("_$s13AppleKeyStore06AKSRefB9KemOutputVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0121[64] __asm__("_$s13AppleKeyStore06AKSRefB9KemOutputVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0122[64] __asm__("_$s13AppleKeyStore09AKSSystemB10GenerationO11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0123[64] __asm__("_$s13AppleKeyStore09AKSSystemB10GenerationO4noneyA2CmFWC") __attribute__((aligned(16))) = {0};
@@ -173,7 +168,6 @@ unsigned char stub_z0124[64] __asm__("_$s13AppleKeyStore09AKSSystemB10Generation
 unsigned char stub_z0125[64] __asm__("_$s13AppleKeyStore09AKSSystemB10GenerationO8proposedyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0126[64] __asm__("_$s13AppleKeyStore09AKSSystemB10GenerationO8rawValues5Int64VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0127[64] __asm__("_$s13AppleKeyStore09AKSSystemB10GenerationO9committedyA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0128[64] __asm__("_$s13AppleKeyStore09AKSSystemB10GenerationOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0129[64] __asm__("_$s13AppleKeyStore09AKSSystemB10GenerationON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0130[64] __asm__("_$s13AppleKeyStore09AKSSystemB10GenerationOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0131[64] __asm__("_$s13AppleKeyStore09AKSSystemB10GenerationOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -198,7 +192,6 @@ unsigned char stub_z0149[64] __asm__("_$s13AppleKeyStore09AKSSystemB4TypeO4sdaky
 unsigned char stub_z0150[64] __asm__("_$s13AppleKeyStore09AKSSystemB4TypeO5havenyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0151[64] __asm__("_$s13AppleKeyStore09AKSSystemB4TypeO8allCasesSayACGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0152[64] __asm__("_$s13AppleKeyStore09AKSSystemB4TypeO8rawValues5Int64VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0153[64] __asm__("_$s13AppleKeyStore09AKSSystemB4TypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0154[64] __asm__("_$s13AppleKeyStore09AKSSystemB4TypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0155[64] __asm__("_$s13AppleKeyStore09AKSSystemB4TypeOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0156[64] __asm__("_$s13AppleKeyStore09AKSSystemB4TypeOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -210,13 +203,11 @@ unsigned char stub_z0161[64] __asm__("_$s13AppleKeyStore09AKSSystemB9OperationO1
 unsigned char stub_z0162[64] __asm__("_$s13AppleKeyStore09AKSSystemB9OperationO4bumpyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0163[64] __asm__("_$s13AppleKeyStore09AKSSystemB9OperationO6commityA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0164[64] __asm__("_$s13AppleKeyStore09AKSSystemB9OperationO8rawValues5Int64VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0165[64] __asm__("_$s13AppleKeyStore09AKSSystemB9OperationOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0166[64] __asm__("_$s13AppleKeyStore09AKSSystemB9OperationON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0167[64] __asm__("_$s13AppleKeyStore09AKSSystemB9OperationOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0168[64] __asm__("_$s13AppleKeyStore09AKSSystemB9OperationOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0169[64] __asm__("_$s13AppleKeyStore09AKSSystemB9OperationOSYAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0170[64] __asm__("_$s13AppleKeyStore09AKSSystemB9OperationOs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0171[64] __asm__("_$s13AppleKeyStore10SourceDataMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0172[64] __asm__("_$s13AppleKeyStore10SourceDataP23withInsecureUnsafeBytesyqd__qd__SWXERi_d__lFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0173[64] __asm__("_$s13AppleKeyStore10SourceDataP5countSivgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0174[64] __asm__("_$s13AppleKeyStore10SourceDataTL") __attribute__((aligned(16))) = {0};
@@ -235,7 +226,6 @@ unsigned char stub_z0186[64] __asm__("_$s13AppleKeyStore11AKSIdentityV5StateV04L
 unsigned char stub_z0187[64] __asm__("_$s13AppleKeyStore11AKSIdentityV5StateV04LockE0O8rawValues6UInt32VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0188[64] __asm__("_$s13AppleKeyStore11AKSIdentityV5StateV04LockE0O8unlockedyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0189[64] __asm__("_$s13AppleKeyStore11AKSIdentityV5StateV04LockE0O9undefinedyA2GmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0190[64] __asm__("_$s13AppleKeyStore11AKSIdentityV5StateV04LockE0OMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0191[64] __asm__("_$s13AppleKeyStore11AKSIdentityV5StateV04LockE0ON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0192[64] __asm__("_$s13AppleKeyStore11AKSIdentityV5StateV04LockE0OSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0193[64] __asm__("_$s13AppleKeyStore11AKSIdentityV5StateV04LockE0OSHAAMc") __attribute__((aligned(16))) = {0};
@@ -258,7 +248,6 @@ unsigned char stub_z0209[64] __asm__("_$s13AppleKeyStore11AKSIdentityV5StateV04M
 unsigned char stub_z0210[64] __asm__("_$s13AppleKeyStore11AKSIdentityV5StateV04MoreE0V51recoveryPasscodeServiceFailedUnlockedAttemptsCachedAGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0211[64] __asm__("_$s13AppleKeyStore11AKSIdentityV5StateV04MoreE0V8rawValues6UInt32VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0212[64] __asm__("_$s13AppleKeyStore11AKSIdentityV5StateV04MoreE0V9cxExpiredAGvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0213[64] __asm__("_$s13AppleKeyStore11AKSIdentityV5StateV04MoreE0VMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0214[64] __asm__("_$s13AppleKeyStore11AKSIdentityV5StateV04MoreE0VN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0215[64] __asm__("_$s13AppleKeyStore11AKSIdentityV5StateV04MoreE0VSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0216[64] __asm__("_$s13AppleKeyStore11AKSIdentityV5StateV04MoreE0VSQAAMc") __attribute__((aligned(16))) = {0};
@@ -313,7 +302,6 @@ unsigned char stub_z0264[64] __asm__("_$s13AppleKeyStore11AKSIdentityV5StateVADV
 unsigned char stub_z0265[64] __asm__("_$s13AppleKeyStore11AKSIdentityV5StateVADV9artLoadedAFvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0266[64] __asm__("_$s13AppleKeyStore11AKSIdentityV5StateVADV9mesaTokenAFvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0267[64] __asm__("_$s13AppleKeyStore11AKSIdentityV5StateVADV9seHealthyAFvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0268[64] __asm__("_$s13AppleKeyStore11AKSIdentityV5StateVADVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0269[64] __asm__("_$s13AppleKeyStore11AKSIdentityV5StateVADVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0270[64] __asm__("_$s13AppleKeyStore11AKSIdentityV5StateVADVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0271[64] __asm__("_$s13AppleKeyStore11AKSIdentityV5StateVADVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -322,7 +310,6 @@ unsigned char stub_z0273[64] __asm__("_$s13AppleKeyStore11AKSIdentityV5StateVADV
 unsigned char stub_z0274[64] __asm__("_$s13AppleKeyStore11AKSIdentityV5StateVADVs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0275[64] __asm__("_$s13AppleKeyStore11AKSIdentityV5StateVADVs25ExpressibleByArrayLiteralAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0276[64] __asm__("_$s13AppleKeyStore11AKSIdentityV5StateVADVs9OptionSetAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0277[64] __asm__("_$s13AppleKeyStore11AKSIdentityV5StateVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0278[64] __asm__("_$s13AppleKeyStore11AKSIdentityV5StateVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0279[64] __asm__("_$s13AppleKeyStore11AKSIdentityV5StateVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0280[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigV11bindKEKToKBSays5UInt8VGSgvpMV") __attribute__((aligned(16))) = {0};
@@ -335,7 +322,6 @@ unsigned char stub_z0286[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigV12
 unsigned char stub_z0287[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigV12RecoveryBlobV5StateV24passcodeServiceProtectedAIvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0288[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigV12RecoveryBlobV5StateV8rawValues6UInt32VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0289[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigV12RecoveryBlobV5StateV9automaticAIvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0290[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigV12RecoveryBlobV5StateVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0291[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigV12RecoveryBlobV5StateVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0292[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigV12RecoveryBlobV5StateVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0293[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigV12RecoveryBlobV5StateVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -348,7 +334,6 @@ unsigned char stub_z0299[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigV12
 unsigned char stub_z0300[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigV12RecoveryBlobV6PSSlots5UInt8VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0301[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigV12RecoveryBlobV7versions5UInt8VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0302[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigV12RecoveryBlobV8rawValues6UInt64VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0303[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigV12RecoveryBlobVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0304[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigV12RecoveryBlobVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0305[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigV12RecoveryBlobVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0306[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigV12backOffDelaySiSgvpMV") __attribute__((aligned(16))) = {0};
@@ -379,7 +364,6 @@ unsigned char stub_z0330[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigV7O
 unsigned char stub_z0331[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigV7OptionsV20onenessAutomaticModeAGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0332[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigV7OptionsV23inactivityRebootEnabledAGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0333[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigV7OptionsV8rawValues6UInt64VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0334[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigV7OptionsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0335[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigV7OptionsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0336[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigV7OptionsVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0337[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigV7OptionsVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -390,7 +374,6 @@ unsigned char stub_z0341[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigV7O
 unsigned char stub_z0342[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigV7optionsAE7OptionsVSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0343[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigV8userUUIDAA7AKSUUIDVSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0344[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigV9groupUUIDAA7AKSUUIDVSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0345[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0346[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0347[64] __asm__("_$s13AppleKeyStore11AKSIdentityV6ConfigVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0348[64] __asm__("_$s13AppleKeyStore11AKSIdentityV7MementoV14failedAttemptss6UInt32VSgvpMV") __attribute__((aligned(16))) = {0};
@@ -409,7 +392,6 @@ unsigned char stub_z0360[64] __asm__("_$s13AppleKeyStore11AKSIdentityV7MementoV5
 unsigned char stub_z0361[64] __asm__("_$s13AppleKeyStore11AKSIdentityV7MementoV5StateV8rawValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0362[64] __asm__("_$s13AppleKeyStore11AKSIdentityV7MementoV5StateV9tombstoneAGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0363[64] __asm__("_$s13AppleKeyStore11AKSIdentityV7MementoV5StateV9undefinedAGvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0364[64] __asm__("_$s13AppleKeyStore11AKSIdentityV7MementoV5StateVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0365[64] __asm__("_$s13AppleKeyStore11AKSIdentityV7MementoV5StateVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0366[64] __asm__("_$s13AppleKeyStore11AKSIdentityV7MementoV5StateVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0367[64] __asm__("_$s13AppleKeyStore11AKSIdentityV7MementoV5StateVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -420,10 +402,8 @@ unsigned char stub_z0371[64] __asm__("_$s13AppleKeyStore11AKSIdentityV7MementoV5
 unsigned char stub_z0372[64] __asm__("_$s13AppleKeyStore11AKSIdentityV7MementoV5StateVs9OptionSetAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0373[64] __asm__("_$s13AppleKeyStore11AKSIdentityV7MementoV5stateAE5StateVSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0374[64] __asm__("_$s13AppleKeyStore11AKSIdentityV7MementoV6SESlotSiSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0375[64] __asm__("_$s13AppleKeyStore11AKSIdentityV7MementoVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0376[64] __asm__("_$s13AppleKeyStore11AKSIdentityV7MementoVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0377[64] __asm__("_$s13AppleKeyStore11AKSIdentityV7MementoVSEAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0378[64] __asm__("_$s13AppleKeyStore11AKSIdentityVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0379[64] __asm__("_$s13AppleKeyStore11AKSIdentityVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0380[64] __asm__("_$s13AppleKeyStore11AKSKeyClassO11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0381[64] __asm__("_$s13AppleKeyStore11AKSKeyClassO1ayA2CmFWC") __attribute__((aligned(16))) = {0};
@@ -448,7 +428,6 @@ unsigned char stub_z0399[64] __asm__("_$s13AppleKeyStore11AKSKeyClassO4akpuyA2Cm
 unsigned char stub_z0400[64] __asm__("_$s13AppleKeyStore11AKSKeyClassO4cxkuyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0401[64] __asm__("_$s13AppleKeyStore11AKSKeyClassO4noneyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0402[64] __asm__("_$s13AppleKeyStore11AKSKeyClassO8rawValues5Int64VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0403[64] __asm__("_$s13AppleKeyStore11AKSKeyClassOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0404[64] __asm__("_$s13AppleKeyStore11AKSKeyClassON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0405[64] __asm__("_$s13AppleKeyStore11AKSKeyClassOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0406[64] __asm__("_$s13AppleKeyStore11AKSKeyClassOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -456,17 +435,14 @@ unsigned char stub_z0407[64] __asm__("_$s13AppleKeyStore11AKSKeyClassOSYAAMc") _
 unsigned char stub_z0408[64] __asm__("_$s13AppleKeyStore11AKSKeyClassOs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0409[64] __asm__("_$s13AppleKeyStore18SensitiveRawBufferVAA10SourceDataAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0410[64] __asm__("_$s13AppleKeyStore18SensitiveRawBufferVAA10SourceDataAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0411[64] __asm__("_$s13AppleKeyStore18SensitiveRawBufferVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0412[64] __asm__("_$s13AppleKeyStore18SensitiveRawBufferVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0413[64] __asm__("_$s13AppleKeyStore6SharedCAARi_zrlEyACyxGxcfCTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0414[64] __asm__("_$s13AppleKeyStore6SharedCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0415[64] __asm__("_$s13AppleKeyStore6SharedCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0416[64] __asm__("_$s13AppleKeyStore7AKSUUIDV17SwiftASN1Internal12DERParseableAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0417[64] __asm__("_$s13AppleKeyStore7AKSUUIDV17SwiftASN1Internal15DERSerializableAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0418[64] __asm__("_$s13AppleKeyStore7AKSUUIDV17SwiftASN1Internal21DERImplicitlyTaggableAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0419[64] __asm__("_$s13AppleKeyStore7AKSUUIDV17defaultIdentifier17SwiftASN1Internal0hF0VvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0420[64] __asm__("_$s13AppleKeyStore7AKSUUIDV5bytesSays5UInt8VGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0421[64] __asm__("_$s13AppleKeyStore7AKSUUIDVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0422[64] __asm__("_$s13AppleKeyStore7AKSUUIDVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0423[64] __asm__("_$s13AppleKeyStore7AKSUUIDVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0424[64] __asm__("_$s13AppleKeyStore7AKSUUIDVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -510,7 +486,6 @@ unsigned char stub_z0461[64] __asm__("_$s13AppleKeyStore8AKSErrorO9hashValueSivp
 unsigned char stub_z0462[64] __asm__("_$s13AppleKeyStore8AKSErrorO9ipcDecodeyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0463[64] __asm__("_$s13AppleKeyStore8AKSErrorO9smdkErroryA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0464[64] __asm__("_$s13AppleKeyStore8AKSErrorO9xartErroryA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0465[64] __asm__("_$s13AppleKeyStore8AKSErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0466[64] __asm__("_$s13AppleKeyStore8AKSErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0467[64] __asm__("_$s13AppleKeyStore8AKSErrorOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0468[64] __asm__("_$s13AppleKeyStore8AKSErrorOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -524,7 +499,6 @@ unsigned char stub_z0475[64] __asm__("_$s13AppleKeyStore9AKSHandleV7sessionACvpZ
 unsigned char stub_z0476[64] __asm__("_$s13AppleKeyStore9AKSHandleV8rawValues5Int32VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0477[64] __asm__("_$s13AppleKeyStore9AKSHandleV8uuidOnlyACvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0478[64] __asm__("_$s13AppleKeyStore9AKSHandleV9macosRootACvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0479[64] __asm__("_$s13AppleKeyStore9AKSHandleVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0480[64] __asm__("_$s13AppleKeyStore9AKSHandleVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0481[64] __asm__("_$s13AppleKeyStore9AKSHandleVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0482[64] __asm__("_$s13AppleKeyStore9AKSHandleVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -543,3 +517,30 @@ unsigned char stub_z0494[64] __asm__("_$sSw13AppleKeyStore10SourceDataAAWP") __a
 unsigned char stub_z0495[64] __asm__("_$ss5SliceVyxG13AppleKeyStore10SourceDataA2dERzs5UInt8V7ElementSTRtzSi5IndexSlRtzrlMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0496[64] __asm__("_kAKSSealedHashTagValue") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0497[64] __asm__("_kAKSSealedHashTagVersion") __attribute__((aligned(16))) = {0};
+DARLING_STUB_SWIFT_CLASS_DESCRIPTOR("$s13AppleKeyStore06AKSRefB0CMn", "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s13AppleKeyStore06AKSRefB4TypeOMn", 0x52, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s13AppleKeyStore06AKSRefB5ParamOMn", 0x52, "0")
+DARLING_STUB_SWIFT_CLASS_DESCRIPTOR("$s13AppleKeyStore06AKSRefB6ParamsCMn", "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s13AppleKeyStore06AKSRefB7OptionsVMn", 0x51, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s13AppleKeyStore06AKSRefB9KemOutputVMn", 0x51, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s13AppleKeyStore09AKSSystemB10GenerationOMn", 0x52, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s13AppleKeyStore09AKSSystemB4TypeOMn", 0x52, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s13AppleKeyStore09AKSSystemB9OperationOMn", 0x52, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s13AppleKeyStore10SourceDataMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s13AppleKeyStore11AKSIdentityV5StateV04LockE0OMn", 0x52, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s13AppleKeyStore11AKSIdentityV5StateV04MoreE0VMn", 0x51, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s13AppleKeyStore11AKSIdentityV5StateVADVMn", 0x51, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s13AppleKeyStore11AKSIdentityV5StateVMn", 0x51, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s13AppleKeyStore11AKSIdentityV6ConfigV12RecoveryBlobV5StateVMn", 0x51, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s13AppleKeyStore11AKSIdentityV6ConfigV12RecoveryBlobVMn", 0x51, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s13AppleKeyStore11AKSIdentityV6ConfigV7OptionsVMn", 0x51, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s13AppleKeyStore11AKSIdentityV6ConfigVMn", 0x51, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s13AppleKeyStore11AKSIdentityV7MementoV5StateVMn", 0x51, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s13AppleKeyStore11AKSIdentityV7MementoVMn", 0x51, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s13AppleKeyStore11AKSIdentityVMn", 0x51, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s13AppleKeyStore11AKSKeyClassOMn", 0x52, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s13AppleKeyStore18SensitiveRawBufferVMn", 0x51, "0")
+DARLING_STUB_SWIFT_CLASS_DESCRIPTOR("$s13AppleKeyStore6SharedCMn", "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s13AppleKeyStore7AKSUUIDVMn", 0x51, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s13AppleKeyStore8AKSErrorOMn", 0x52, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s13AppleKeyStore9AKSHandleVMn", 0x51, "0")
