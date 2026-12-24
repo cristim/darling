@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Darling Developers
-// CFLAGS: -x objective-c -I src/libdarlingstubs/include -L/usr/lib/darling -ldarlingstubs -lobjc
+// CFLAGS: -I src/libdarlingstubs/include -L/usr/lib/darling -ldarlingstubs -lobjc
 //
 // The metadata that DARLING_STUB_SWIFT_TYPE returns, used the way a Swift caller and the runtime use it.
 // Guest: clang with the CFLAGS above, from the source root; needs /usr/lib/swift/libswiftCore.dylib.
