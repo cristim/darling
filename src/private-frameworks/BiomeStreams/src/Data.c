@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 
 #include <stddef.h>
+#include <darling-stubs.h>
 #include <CoreFoundation/CoreFoundation.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
@@ -326,16 +327,13 @@ const unsigned char stub_v0000[] __asm__("_BiomeStreamsVersionString") = "";
 // Swift data other than async function pointers: 64 zero bytes, so a reader of a small metadata header stays
 // inside the object. A real use of a Swift type still fails.
 unsigned char stub_z0000[64] __asm__("_$s12BiomeStreams0B0O11StoreStreamV5innerSo07BMStoreD0CyxGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0001[64] __asm__("_$s12BiomeStreams0B0O11StoreStreamVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0002[64] __asm__("_$s12BiomeStreams0B0O11StoreStreamVy_xGAA012IdentifiableD0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0003[64] __asm__("_$s12BiomeStreams0B0O11StoreStreamVy_xGAA012IdentifiableD0AAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0004[64] __asm__("_$s12BiomeStreams0B0O11StoreStreamVy_xGAA030TimeBasedBookmarkablePublisherD0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0005[64] __asm__("_$s12BiomeStreams0B0O11StoreStreamVy_xGAA06SourceD0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0006[64] __asm__("_$s12BiomeStreams0B0O11StoreStreamVy_xGAA09ReadWriteD0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0007[64] __asm__("_$s12BiomeStreams0B0O11StoreStreamVy_xGAA0cD8ProtocolAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0008[64] __asm__("_$s12BiomeStreams0B0OMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0009[64] __asm__("_$s12BiomeStreams0B0ON") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0010[64] __asm__("_$s12BiomeStreams11LibraryBaseMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0011[64] __asm__("_$s12BiomeStreams11LibraryBaseP06streamD03forSo08BMStreamD0CSgSS_tFZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0012[64] __asm__("_$s12BiomeStreams11LibraryBaseP09sqlViewToA13StreamMappingSDySSSaySSGGvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0013[64] __asm__("_$s12BiomeStreams11LibraryBaseP11streamBasesST_pSo08BMStreamD0C7ElementRts_XPvgZTq") __attribute__((aligned(16))) = {0};
@@ -354,24 +352,18 @@ unsigned char stub_z0025[64] __asm__("_$s12BiomeStreams11LibraryBasePAAE11stream
 unsigned char stub_z0026[64] __asm__("_$s12BiomeStreams11LibraryBasePAAE13dataArtifactsST_pAA0C8ArtifactO04DataG0_pXp7ElementRts_XPvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0027[64] __asm__("_$s12BiomeStreams11LibraryBasePAAE16orderedDataflowsSayAA8DataflowVGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0028[64] __asm__("_$s12BiomeStreams11LibraryBaseTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0029[64] __asm__("_$s12BiomeStreams11SQLDatabaseVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0030[64] __asm__("_$s12BiomeStreams11SQLDatabaseVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0031[64] __asm__("_$s12BiomeStreams12DataResourceMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0032[64] __asm__("_$s12BiomeStreams12DataResourceP10identifierSSvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0033[64] __asm__("_$s12BiomeStreams12DataResourceP15protectionClassAA0c10ProtectionF0OvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0034[64] __asm__("_$s12BiomeStreams12DataResourceP4uuid10Foundation4UUIDVvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0035[64] __asm__("_$s12BiomeStreams12DataResourceP6domainAA6DomainOvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0036[64] __asm__("_$s12BiomeStreams12DataResourceTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0037[64] __asm__("_$s12BiomeStreams12SQLResultSetVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0038[64] __asm__("_$s12BiomeStreams12SQLResultSetVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0039[64] __asm__("_$s12BiomeStreams12SourceStreamMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0040[64] __asm__("_$s12BiomeStreams12SourceStreamP6sourceSo8BMSourceCy5EventQzGyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0041[64] __asm__("_$s12BiomeStreams12SourceStreamPAA012IdentifiableD0Tb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0042[64] __asm__("_$s12BiomeStreams12SourceStreamTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0043[64] __asm__("_$s12BiomeStreams14UnifiedLibraryO7libraryAA0D4Base_pXpvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0044[64] __asm__("_$s12BiomeStreams14UnifiedLibraryOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0045[64] __asm__("_$s12BiomeStreams14UnifiedLibraryON") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0046[64] __asm__("_$s12BiomeStreams15LibraryArtifactO04DataD0Mp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0047[64] __asm__("_$s12BiomeStreams15LibraryArtifactO04DataD0P10identifierSSvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0048[64] __asm__("_$s12BiomeStreams15LibraryArtifactO04DataD0P12resourceTypeAC08ResourceG0OvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0049[64] __asm__("_$s12BiomeStreams15LibraryArtifactO04DataD0P8metadataAC5TableVvgZTq") __attribute__((aligned(16))) = {0};
@@ -379,7 +371,6 @@ unsigned char stub_z0050[64] __asm__("_$s12BiomeStreams15LibraryArtifactO04DataD
 unsigned char stub_z0051[64] __asm__("_$s12BiomeStreams15LibraryArtifactO11EnumerationV11descriptionSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0052[64] __asm__("_$s12BiomeStreams15LibraryArtifactO11EnumerationV13allowedValuesSayAC0E5ValueVGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0053[64] __asm__("_$s12BiomeStreams15LibraryArtifactO11EnumerationV4nameSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0054[64] __asm__("_$s12BiomeStreams15LibraryArtifactO11EnumerationVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0055[64] __asm__("_$s12BiomeStreams15LibraryArtifactO11EnumerationVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0056[64] __asm__("_$s12BiomeStreams15LibraryArtifactO11EnumerationVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0057[64] __asm__("_$s12BiomeStreams15LibraryArtifactO11SQLDataTypeO09bmsqlDataF0So09BMSQLDataF0VvpMV") __attribute__((aligned(16))) = {0};
@@ -391,7 +382,6 @@ unsigned char stub_z0062[64] __asm__("_$s12BiomeStreams15LibraryArtifactO11SQLDa
 unsigned char stub_z0063[64] __asm__("_$s12BiomeStreams15LibraryArtifactO11SQLDataTypeO6stringyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0064[64] __asm__("_$s12BiomeStreams15LibraryArtifactO11SQLDataTypeO7integeryA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0065[64] __asm__("_$s12BiomeStreams15LibraryArtifactO11SQLDataTypeO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0066[64] __asm__("_$s12BiomeStreams15LibraryArtifactO11SQLDataTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0067[64] __asm__("_$s12BiomeStreams15LibraryArtifactO11SQLDataTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0068[64] __asm__("_$s12BiomeStreams15LibraryArtifactO11SQLDataTypeOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0069[64] __asm__("_$s12BiomeStreams15LibraryArtifactO11SQLDataTypeOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -403,13 +393,11 @@ unsigned char stub_z0074[64] __asm__("_$s12BiomeStreams15LibraryArtifactO12Resou
 unsigned char stub_z0075[64] __asm__("_$s12BiomeStreams15LibraryArtifactO12ResourceTypeO7unknownyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0076[64] __asm__("_$s12BiomeStreams15LibraryArtifactO12ResourceTypeO8databaseyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0077[64] __asm__("_$s12BiomeStreams15LibraryArtifactO12ResourceTypeO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0078[64] __asm__("_$s12BiomeStreams15LibraryArtifactO12ResourceTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0079[64] __asm__("_$s12BiomeStreams15LibraryArtifactO12ResourceTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0080[64] __asm__("_$s12BiomeStreams15LibraryArtifactO12ResourceTypeOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0081[64] __asm__("_$s12BiomeStreams15LibraryArtifactO12ResourceTypeOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0082[64] __asm__("_$s12BiomeStreams15LibraryArtifactO16EnumerationValueV11descriptionSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0083[64] __asm__("_$s12BiomeStreams15LibraryArtifactO16EnumerationValueV4nameSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0084[64] __asm__("_$s12BiomeStreams15LibraryArtifactO16EnumerationValueVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0085[64] __asm__("_$s12BiomeStreams15LibraryArtifactO16EnumerationValueVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0086[64] __asm__("_$s12BiomeStreams15LibraryArtifactO16EnumerationValueVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0087[64] __asm__("_$s12BiomeStreams15LibraryArtifactO18RepresentationTypeO11enumerationyA2EmFWC") __attribute__((aligned(16))) = {0};
@@ -435,7 +423,6 @@ unsigned char stub_z0106[64] __asm__("_$s12BiomeStreams15LibraryArtifactO18Repre
 unsigned char stub_z0107[64] __asm__("_$s12BiomeStreams15LibraryArtifactO18RepresentationTypeO7booleanyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0108[64] __asm__("_$s12BiomeStreams15LibraryArtifactO18RepresentationTypeO8allCasesSayAEGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0109[64] __asm__("_$s12BiomeStreams15LibraryArtifactO18RepresentationTypeO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0110[64] __asm__("_$s12BiomeStreams15LibraryArtifactO18RepresentationTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0111[64] __asm__("_$s12BiomeStreams15LibraryArtifactO18RepresentationTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0112[64] __asm__("_$s12BiomeStreams15LibraryArtifactO18RepresentationTypeOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0113[64] __asm__("_$s12BiomeStreams15LibraryArtifactO18RepresentationTypeOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -444,7 +431,6 @@ unsigned char stub_z0115[64] __asm__("_$s12BiomeStreams15LibraryArtifactO5TableV
 unsigned char stub_z0116[64] __asm__("_$s12BiomeStreams15LibraryArtifactO5TableV11descriptionSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0117[64] __asm__("_$s12BiomeStreams15LibraryArtifactO5TableV4nameSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0118[64] __asm__("_$s12BiomeStreams15LibraryArtifactO5TableV7columnsSayAC6ColumnVGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0119[64] __asm__("_$s12BiomeStreams15LibraryArtifactO5TableVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0120[64] __asm__("_$s12BiomeStreams15LibraryArtifactO5TableVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0121[64] __asm__("_$s12BiomeStreams15LibraryArtifactO5TableVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0122[64] __asm__("_$s12BiomeStreams15LibraryArtifactO6ColumnV10objectTypeAC5TableVSgvpMV") __attribute__((aligned(16))) = {0};
@@ -458,7 +444,6 @@ unsigned char stub_z0129[64] __asm__("_$s12BiomeStreams15LibraryArtifactO6Column
 unsigned char stub_z0130[64] __asm__("_$s12BiomeStreams15LibraryArtifactO6ColumnV8nullableSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0131[64] __asm__("_$s12BiomeStreams15LibraryArtifactO6ColumnV8repeatedSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0132[64] __asm__("_$s12BiomeStreams15LibraryArtifactO6ColumnV9predicateAC9PredicateOSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0133[64] __asm__("_$s12BiomeStreams15LibraryArtifactO6ColumnVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0134[64] __asm__("_$s12BiomeStreams15LibraryArtifactO6ColumnVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0135[64] __asm__("_$s12BiomeStreams15LibraryArtifactO6ColumnVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0136[64] __asm__("_$s12BiomeStreams15LibraryArtifactO9PredicateO10identifieryA2EmFWC") __attribute__((aligned(16))) = {0};
@@ -471,18 +456,14 @@ unsigned char stub_z0142[64] __asm__("_$s12BiomeStreams15LibraryArtifactO9Predic
 unsigned char stub_z0143[64] __asm__("_$s12BiomeStreams15LibraryArtifactO9PredicateO8employeryA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0144[64] __asm__("_$s12BiomeStreams15LibraryArtifactO9PredicateO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0145[64] __asm__("_$s12BiomeStreams15LibraryArtifactO9PredicateO9publisheryA2EmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0146[64] __asm__("_$s12BiomeStreams15LibraryArtifactO9PredicateOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0147[64] __asm__("_$s12BiomeStreams15LibraryArtifactO9PredicateON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0148[64] __asm__("_$s12BiomeStreams15LibraryArtifactO9PredicateOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0149[64] __asm__("_$s12BiomeStreams15LibraryArtifactO9PredicateOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0150[64] __asm__("_$s12BiomeStreams15LibraryArtifactO9PredicateOs12CaseIterableAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0151[64] __asm__("_$s12BiomeStreams15LibraryArtifactOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0152[64] __asm__("_$s12BiomeStreams15LibraryArtifactON") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0153[64] __asm__("_$s12BiomeStreams15ReadWriteStreamMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0154[64] __asm__("_$s12BiomeStreams15ReadWriteStreamPAA030TimeBasedBookmarkablePublisherE0Tb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0155[64] __asm__("_$s12BiomeStreams15ReadWriteStreamPAA06SourceE0Tb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0156[64] __asm__("_$s12BiomeStreams15ReadWriteStreamTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0157[64] __asm__("_$s12BiomeStreams16DatabaseResourceMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0158[64] __asm__("_$s12BiomeStreams16DatabaseResourceP03sqlC07useCaseSo13BMSQLDatabaseCSS_tKFZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0159[64] __asm__("_$s12BiomeStreams16DatabaseResourceP08databaseD5Token7useCaseAA0cdF0VSS_tKFZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0160[64] __asm__("_$s12BiomeStreams16DatabaseResourceP4view3forAA24IntelligencePlatformView_pXpSgSS_tFZTq") __attribute__((aligned(16))) = {0};
@@ -495,11 +476,9 @@ unsigned char stub_z0166[64] __asm__("_$s12BiomeStreams16SQLDatabaseErrorO11desc
 unsigned char stub_z0167[64] __asm__("_$s12BiomeStreams16SQLDatabaseErrorO15failedToExecuteyACSS_SStcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0168[64] __asm__("_$s12BiomeStreams16SQLDatabaseErrorO20failedToOpenDatabaseyACSS_tcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0169[64] __asm__("_$s12BiomeStreams16SQLDatabaseErrorO24failedToPrepareStatementyACSS_SStcACmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0170[64] __asm__("_$s12BiomeStreams16SQLDatabaseErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0171[64] __asm__("_$s12BiomeStreams16SQLDatabaseErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0172[64] __asm__("_$s12BiomeStreams16SQLDatabaseErrorOs0D0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0173[64] __asm__("_$s12BiomeStreams16SQLDatabaseErrorOs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0174[64] __asm__("_$s12BiomeStreams18IdentifiableStreamMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0175[64] __asm__("_$s12BiomeStreams18IdentifiableStreamP10identifierSSvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0176[64] __asm__("_$s12BiomeStreams18IdentifiableStreamTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0177[64] __asm__("_$s12BiomeStreams19DataProtectionClassO1AyA2CmFWC") __attribute__((aligned(16))) = {0};
@@ -510,36 +489,28 @@ unsigned char stub_z0181[64] __asm__("_$s12BiomeStreams19DataProtectionClassO1Fy
 unsigned char stub_z0182[64] __asm__("_$s12BiomeStreams19DataProtectionClassO2BAyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0183[64] __asm__("_$s12BiomeStreams19DataProtectionClassO2CXyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0184[64] __asm__("_$s12BiomeStreams19DataProtectionClassO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0185[64] __asm__("_$s12BiomeStreams19DataProtectionClassOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0186[64] __asm__("_$s12BiomeStreams19DataProtectionClassON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0187[64] __asm__("_$s12BiomeStreams19DataProtectionClassOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0188[64] __asm__("_$s12BiomeStreams19DataProtectionClassOSQAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0189[64] __asm__("_$s12BiomeStreams19StoreStreamProtocolMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0190[64] __asm__("_$s12BiomeStreams19StoreStreamProtocolP5inner019ObjectiveCReadWriteD4TypeQzvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0191[64] __asm__("_$s12BiomeStreams19StoreStreamProtocolPAA09ReadWriteD0Tb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0192[64] __asm__("_$s12BiomeStreams19StoreStreamProtocolPAAE10identifierSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0193[64] __asm__("_$s12BiomeStreams19StoreStreamProtocolTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0194[64] __asm__("_$s12BiomeStreams21BMDatabaseInitializerCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0195[64] __asm__("_$s12BiomeStreams21BMDatabaseInitializerCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0196[64] __asm__("_$s12BiomeStreams21BMDatabaseInitializerCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0197[64] __asm__("_$s12BiomeStreams21DatabaseResourceTokenV3url10Foundation3URLVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0198[64] __asm__("_$s12BiomeStreams21DatabaseResourceTokenVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0199[64] __asm__("_$s12BiomeStreams21DatabaseResourceTokenVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0200[64] __asm__("_$s12BiomeStreams22IncrementalViewManagerCACycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0201[64] __asm__("_$s12BiomeStreams22IncrementalViewManagerCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0202[64] __asm__("_$s12BiomeStreams22IncrementalViewManagerCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0203[64] __asm__("_$s12BiomeStreams22IncrementalViewManagerCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0204[64] __asm__("_$s12BiomeStreams22IncrementalViewManagerCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0205[64] __asm__("_$s12BiomeStreams23BMPoirotSchematizerShimCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0206[64] __asm__("_$s12BiomeStreams23BMPoirotSchematizerShimCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0207[64] __asm__("_$s12BiomeStreams23BMPoirotSchematizerShimCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0208[64] __asm__("_$s12BiomeStreams23UpdatedObjectDiffConfigV15diffTableMaxAgeSdvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0209[64] __asm__("_$s12BiomeStreams23UpdatedObjectDiffConfigV16identifierColumnSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0210[64] __asm__("_$s12BiomeStreams23UpdatedObjectDiffConfigV22updatedTimestampColumnSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0211[64] __asm__("_$s12BiomeStreams23UpdatedObjectDiffConfigV9tableNameSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0212[64] __asm__("_$s12BiomeStreams23UpdatedObjectDiffConfigVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0213[64] __asm__("_$s12BiomeStreams23UpdatedObjectDiffConfigVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0214[64] __asm__("_$s12BiomeStreams24IntelligencePlatformViewMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0215[64] __asm__("_$s12BiomeStreams24IntelligencePlatformViewP10configHashSSvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0216[64] __asm__("_$s12BiomeStreams24IntelligencePlatformViewP10legacyNameSSvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0217[64] __asm__("_$s12BiomeStreams24IntelligencePlatformViewP23updatedObjectDiffConfigAA07UpdatedghI0VSgvgZTq") __attribute__((aligned(16))) = {0};
@@ -555,17 +526,14 @@ unsigned char stub_z0226[64] __asm__("_$s12BiomeStreams24IntelligencePlatformVie
 unsigned char stub_z0227[64] __asm__("_$s12BiomeStreams24IntelligencePlatformViewPAAE23updatedObjectDiffConfigAA07UpdatedghI0VSgvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0228[64] __asm__("_$s12BiomeStreams24IntelligencePlatformViewPAAE8metadataAA15LibraryArtifactO5TableVvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0229[64] __asm__("_$s12BiomeStreams24IntelligencePlatformViewTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0230[64] __asm__("_$s12BiomeStreams26ConfigurationBasedResourceMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0231[64] __asm__("_$s12BiomeStreams26ConfigurationBasedResourceP13configurationSDySSypGvgZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0232[64] __asm__("_$s12BiomeStreams26ConfigurationBasedResourceTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0233[64] __asm__("_$s12BiomeStreams36TimeBasedBookmarkablePublisherStreamMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0234[64] __asm__("_$s12BiomeStreams36TimeBasedBookmarkablePublisherStreamP9publisher4with0A6PubSub0eF0Vy0F5EventQzGSd_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0235[64] __asm__("_$s12BiomeStreams36TimeBasedBookmarkablePublisherStreamPAA012IdentifiableG0Tb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0236[64] __asm__("_$s12BiomeStreams36TimeBasedBookmarkablePublisherStreamTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0237[64] __asm__("_$s12BiomeStreams6DomainO4useryA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0238[64] __asm__("_$s12BiomeStreams6DomainO6systemyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0239[64] __asm__("_$s12BiomeStreams6DomainO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0240[64] __asm__("_$s12BiomeStreams6DomainOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0241[64] __asm__("_$s12BiomeStreams6DomainON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0242[64] __asm__("_$s12BiomeStreams6DomainOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0243[64] __asm__("_$s12BiomeStreams6DomainOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -585,7 +553,6 @@ unsigned char stub_z0256[64] __asm__("_$s12BiomeStreams7LoggingO7library2os6Logg
 unsigned char stub_z0257[64] __asm__("_$s12BiomeStreams7LoggingO7metrics2os6LoggerVvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0258[64] __asm__("_$s12BiomeStreams7LoggingO7privacy2os6LoggerVvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0259[64] __asm__("_$s12BiomeStreams7LoggingO7storage2os6LoggerVvpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0260[64] __asm__("_$s12BiomeStreams7LoggingOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0261[64] __asm__("_$s12BiomeStreams7LoggingON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0262[64] __asm__("_$s12BiomeStreams8DataflowV10legacyNameSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0263[64] __asm__("_$s12BiomeStreams8DataflowV10legacyTypeSSvpMV") __attribute__((aligned(16))) = {0};
@@ -596,7 +563,6 @@ unsigned char stub_z0267[64] __asm__("_$s12BiomeStreams8DataflowV17legacyCreateT
 unsigned char stub_z0268[64] __asm__("_$s12BiomeStreams8DataflowV17legacyFeatureFlagSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0269[64] __asm__("_$s12BiomeStreams8DataflowV18legacyDependenciesSaySSGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0270[64] __asm__("_$s12BiomeStreams8DataflowV9legacySQLSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0271[64] __asm__("_$s12BiomeStreams8DataflowVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0272[64] __asm__("_$s12BiomeStreams8DataflowVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0273[64] __asm__("_$s14BiomeSQLParser0B5ErrorO11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0274[64] __asm__("_$s14BiomeSQLParser0B5ErrorO12unknownTableyACSScACmFWC") __attribute__((aligned(16))) = {0};
@@ -610,13 +576,11 @@ unsigned char stub_z0281[64] __asm__("_$s14BiomeSQLParser0B5ErrorO29havingClause
 unsigned char stub_z0282[64] __asm__("_$s14BiomeSQLParser0B5ErrorO30havingClauseNestedAggregationsyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0283[64] __asm__("_$s14BiomeSQLParser0B5ErrorO33whereCannotHaveAggregateFunctionsyACSS_tcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0284[64] __asm__("_$s14BiomeSQLParser0B5ErrorO35groupByCannotHaveAggregateFunctionsyACSS_tcACmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0285[64] __asm__("_$s14BiomeSQLParser0B5ErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0286[64] __asm__("_$s14BiomeSQLParser0B5ErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0287[64] __asm__("_$s14BiomeSQLParser0B5ErrorOs0C0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0288[64] __asm__("_$s14BiomeSQLParser0B5ErrorOs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0289[64] __asm__("_$s14BiomeSQLParser10FromClauseV18jsonEachExpressionAA13SQLExpressionVSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0290[64] __asm__("_$s14BiomeSQLParser10FromClauseV7schemasSayAA6SchemaVGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0291[64] __asm__("_$s14BiomeSQLParser10FromClauseVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0292[64] __asm__("_$s14BiomeSQLParser10FromClauseVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0293[64] __asm__("_$s14BiomeSQLParser10FromClauseVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0294[64] __asm__("_$s14BiomeSQLParser10SelectCoreV4fromAA10FromClauseVvpMV") __attribute__((aligned(16))) = {0};
@@ -624,13 +588,11 @@ unsigned char stub_z0295[64] __asm__("_$s14BiomeSQLParser10SelectCoreV5whereAA13
 unsigned char stub_z0296[64] __asm__("_$s14BiomeSQLParser10SelectCoreV6havingAA13SQLExpressionVSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0297[64] __asm__("_$s14BiomeSQLParser10SelectCoreV6selectSayAA12ResultColumnVGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0298[64] __asm__("_$s14BiomeSQLParser10SelectCoreV7groupBySayAA13SQLExpressionVGSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0299[64] __asm__("_$s14BiomeSQLParser10SelectCoreVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0300[64] __asm__("_$s14BiomeSQLParser10SelectCoreVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0301[64] __asm__("_$s14BiomeSQLParser10SelectCoreVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0302[64] __asm__("_$s14BiomeSQLParser11LogicalPlanV13documentationSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0303[64] __asm__("_$s14BiomeSQLParser11LogicalPlanV3sqlSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0304[64] __asm__("_$s14BiomeSQLParser11LogicalPlanV4planAA0cD4TypeOvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0305[64] __asm__("_$s14BiomeSQLParser11LogicalPlanVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0306[64] __asm__("_$s14BiomeSQLParser11LogicalPlanVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0307[64] __asm__("_$s14BiomeSQLParser11LogicalPlanVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0308[64] __asm__("_$s14BiomeSQLParser11SQLDataTypeO4datayA2CmFWC") __attribute__((aligned(16))) = {0};
@@ -642,7 +604,6 @@ unsigned char stub_z0313[64] __asm__("_$s14BiomeSQLParser11SQLDataTypeO6doubleyA
 unsigned char stub_z0314[64] __asm__("_$s14BiomeSQLParser11SQLDataTypeO6stringyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0315[64] __asm__("_$s14BiomeSQLParser11SQLDataTypeO7integeryA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0316[64] __asm__("_$s14BiomeSQLParser11SQLDataTypeO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0317[64] __asm__("_$s14BiomeSQLParser11SQLDataTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0318[64] __asm__("_$s14BiomeSQLParser11SQLDataTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0319[64] __asm__("_$s14BiomeSQLParser11SQLDataTypeOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0320[64] __asm__("_$s14BiomeSQLParser11SQLDataTypeOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -749,7 +710,6 @@ unsigned char stub_z0420[64] __asm__("_$s14BiomeSQLParser11SQLFunctionO9nth_valu
 unsigned char stub_z0421[64] __asm__("_$s14BiomeSQLParser11SQLFunctionO9rtreenodeyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0422[64] __asm__("_$s14BiomeSQLParser11SQLFunctionO9substringyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0423[64] __asm__("_$s14BiomeSQLParser11SQLFunctionO9uuid_blobyA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0424[64] __asm__("_$s14BiomeSQLParser11SQLFunctionOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0425[64] __asm__("_$s14BiomeSQLParser11SQLFunctionON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0426[64] __asm__("_$s14BiomeSQLParser11SQLFunctionOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0427[64] __asm__("_$s14BiomeSQLParser11SQLFunctionOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -759,7 +719,6 @@ unsigned char stub_z0430[64] __asm__("_$s14BiomeSQLParser12ResultColumnV10expres
 unsigned char stub_z0431[64] __asm__("_$s14BiomeSQLParser12ResultColumnV13documentationSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0432[64] __asm__("_$s14BiomeSQLParser12ResultColumnV4nameSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0433[64] __asm__("_$s14BiomeSQLParser12ResultColumnV5aliasSSSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0434[64] __asm__("_$s14BiomeSQLParser12ResultColumnVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0435[64] __asm__("_$s14BiomeSQLParser12ResultColumnVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0436[64] __asm__("_$s14BiomeSQLParser12ResultColumnVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0437[64] __asm__("_$s14BiomeSQLParser13SQLExpressionV10returnTypeAA07SQLDataE0OvpMV") __attribute__((aligned(16))) = {0};
@@ -768,12 +727,10 @@ unsigned char stub_z0439[64] __asm__("_$s14BiomeSQLParser13SQLExpressionV20aggre
 unsigned char stub_z0440[64] __asm__("_$s14BiomeSQLParser13SQLExpressionV3sqlSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0441[64] __asm__("_$s14BiomeSQLParser13SQLExpressionV8bindingsSayAA7BindingVGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0442[64] __asm__("_$s14BiomeSQLParser13SQLExpressionV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0443[64] __asm__("_$s14BiomeSQLParser13SQLExpressionVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0444[64] __asm__("_$s14BiomeSQLParser13SQLExpressionVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0445[64] __asm__("_$s14BiomeSQLParser13SQLExpressionVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0446[64] __asm__("_$s14BiomeSQLParser13SQLExpressionVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0447[64] __asm__("_$s14BiomeSQLParser13SQLExpressionVSQAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0448[64] __asm__("_$s14BiomeSQLParser14SQLParseResultVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0449[64] __asm__("_$s14BiomeSQLParser14SQLParseResultVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0450[64] __asm__("_$s14BiomeSQLParser14SQLRawDataTypeO4BLOByA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0451[64] __asm__("_$s14BiomeSQLParser14SQLRawDataTypeO4NULLyA2CmFWC") __attribute__((aligned(16))) = {0};
@@ -781,23 +738,19 @@ unsigned char stub_z0452[64] __asm__("_$s14BiomeSQLParser14SQLRawDataTypeO4REALy
 unsigned char stub_z0453[64] __asm__("_$s14BiomeSQLParser14SQLRawDataTypeO4TEXTyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0454[64] __asm__("_$s14BiomeSQLParser14SQLRawDataTypeO7INTEGERyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0455[64] __asm__("_$s14BiomeSQLParser14SQLRawDataTypeO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0456[64] __asm__("_$s14BiomeSQLParser14SQLRawDataTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0457[64] __asm__("_$s14BiomeSQLParser14SQLRawDataTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0458[64] __asm__("_$s14BiomeSQLParser14SQLRawDataTypeOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0459[64] __asm__("_$s14BiomeSQLParser14SQLRawDataTypeOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0460[64] __asm__("_$s14BiomeSQLParser14SQLRawDataTypeOSYAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0461[64] __asm__("_$s14BiomeSQLParser15DatabaseCatalogVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0462[64] __asm__("_$s14BiomeSQLParser15DatabaseCatalogVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0463[64] __asm__("_$s14BiomeSQLParser15DatabaseCatalogVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0464[64] __asm__("_$s14BiomeSQLParser15DatabaseCatalogVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0465[64] __asm__("_$s14BiomeSQLParser15LogicalPlanTypeO10selectCoreyAcA06SelectG0VcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0466[64] __asm__("_$s14BiomeSQLParser15LogicalPlanTypeO16materializedViewyAcA012MaterializedG0VcACmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0467[64] __asm__("_$s14BiomeSQLParser15LogicalPlanTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0468[64] __asm__("_$s14BiomeSQLParser15LogicalPlanTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0469[64] __asm__("_$s14BiomeSQLParser15LogicalPlanTypeOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0470[64] __asm__("_$s14BiomeSQLParser16MaterializedViewV4nameSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0471[64] __asm__("_$s14BiomeSQLParser16MaterializedViewV6selectAA10SelectCoreVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0472[64] __asm__("_$s14BiomeSQLParser16MaterializedViewVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0473[64] __asm__("_$s14BiomeSQLParser16MaterializedViewVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0474[64] __asm__("_$s14BiomeSQLParser16MaterializedViewVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0475[64] __asm__("_$s14BiomeSQLParser19AggregationFunctionV0C4TypeO10COUNT_STARyA2EmFWC") __attribute__((aligned(16))) = {0};
@@ -808,19 +761,16 @@ unsigned char stub_z0479[64] __asm__("_$s14BiomeSQLParser19AggregationFunctionV0
 unsigned char stub_z0480[64] __asm__("_$s14BiomeSQLParser19AggregationFunctionV0C4TypeO3SUMyAeA13SQLExpressionV_tcAEmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0481[64] __asm__("_$s14BiomeSQLParser19AggregationFunctionV0C4TypeO5COUNTyAeA13SQLExpressionV_tcAEmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0482[64] __asm__("_$s14BiomeSQLParser19AggregationFunctionV0C4TypeO5TOTALyAeA13SQLExpressionV_tcAEmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0483[64] __asm__("_$s14BiomeSQLParser19AggregationFunctionV0C4TypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0484[64] __asm__("_$s14BiomeSQLParser19AggregationFunctionV0C4TypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0485[64] __asm__("_$s14BiomeSQLParser19AggregationFunctionV0C4TypeOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0486[64] __asm__("_$s14BiomeSQLParser19AggregationFunctionV0C4TypeOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0487[64] __asm__("_$s14BiomeSQLParser19AggregationFunctionV10returnTypeAA07SQLDataF0OvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0488[64] __asm__("_$s14BiomeSQLParser19AggregationFunctionV15aggregationTypeAC0cF0OvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0489[64] __asm__("_$s14BiomeSQLParser19AggregationFunctionVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0490[64] __asm__("_$s14BiomeSQLParser19AggregationFunctionVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0491[64] __asm__("_$s14BiomeSQLParser19AggregationFunctionVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0492[64] __asm__("_$s14BiomeSQLParser19AggregationFunctionVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0493[64] __asm__("_$s14BiomeSQLParser6SchemaV7columnsSDySSAA11SQLDataTypeOGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0494[64] __asm__("_$s14BiomeSQLParser6SchemaV9tableNameSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0495[64] __asm__("_$s14BiomeSQLParser6SchemaVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0496[64] __asm__("_$s14BiomeSQLParser6SchemaVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0497[64] __asm__("_$s14BiomeSQLParser6SchemaVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0498[64] __asm__("_$s14BiomeSQLParser6SchemaVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -828,7 +778,6 @@ unsigned char stub_z0499[64] __asm__("_$s14BiomeSQLParser6SchemaVSeAAMc") __attr
 unsigned char stub_z0500[64] __asm__("_$s14BiomeSQLParser7BindingV4nameSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0501[64] __asm__("_$s14BiomeSQLParser7BindingV8dataTypeAA07SQLDataE0OvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0502[64] __asm__("_$s14BiomeSQLParser7BindingV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0503[64] __asm__("_$s14BiomeSQLParser7BindingVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0504[64] __asm__("_$s14BiomeSQLParser7BindingVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0505[64] __asm__("_$s14BiomeSQLParser7BindingVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0506[64] __asm__("_$s14BiomeSQLParser7BindingVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -836,6 +785,17 @@ unsigned char stub_z0507[64] __asm__("_$s14BiomeSQLParser7BindingVSQAAMc") __att
 unsigned char stub_z0508[64] __asm__("_$s14PublisherEvent12BiomeStreams021TimeBasedBookmarkableA6StreamPTl") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0509[64] __asm__("_$s29ObjectiveCReadWriteStreamType12BiomeStreams05StoreD8ProtocolPTl") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0510[64] __asm__("_$s5Event12BiomeStreams12SourceStreamPTl") __attribute__((aligned(16))) = {0};
+DARLING_STUB_SWIFT_DESCRIPTOR("$s12BiomeStreams11LibraryBaseMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s12BiomeStreams12DataResourceMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s12BiomeStreams12SourceStreamMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s12BiomeStreams15LibraryArtifactO04DataD0Mp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s12BiomeStreams15ReadWriteStreamMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s12BiomeStreams16DatabaseResourceMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s12BiomeStreams18IdentifiableStreamMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s12BiomeStreams19StoreStreamProtocolMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s12BiomeStreams24IntelligencePlatformViewMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s12BiomeStreams26ConfigurationBasedResourceMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s12BiomeStreams36TimeBasedBookmarkablePublisherStreamMp", 0x10043, "0")
 __thread void *stub_t0000 __asm__("_ClientAuthInProgress") = NULL;
 __thread void *stub_t0001 __asm__("_CritSectionCount") = NULL;
 __thread void *stub_t0002 __asm__("_CurrentMemoryContext") = NULL;
