@@ -8,7 +8,6 @@
 // read past the end.
 // Swift data other than async function pointers: 64 zero bytes, so a reader of a small metadata header stays
 // inside the object. A real use of a Swift type still fails.
-unsigned char stub_z0000[64] __asm__("_$s14AudioAnalytics0aB12TestReporterCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0001[64] __asm__("_$s14AudioAnalytics0aB12TestReporterCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0002[64] __asm__("_$s14AudioAnalytics0aB12TestReporterCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0003[64] __asm__("_$sSo14AudioEventTypeV0A9AnalyticsE11descriptionSSvpMV") __attribute__((aligned(16))) = {0};

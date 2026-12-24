@@ -12,6 +12,7 @@ DARLING_STUB_FUNCTION(stub_f0005, "_$s14AudioAnalytics0aB12TestReporterC10report
 DARLING_STUB_FUNCTION(stub_f0006, "_$s14AudioAnalytics0aB12TestReporterC9sessionID11serviceTypeACSgs6UInt32V_So0a7ServiceH0VtcfC", "i")
 DARLING_STUB_FUNCTION(stub_f0007, "_$s14AudioAnalytics0aB12TestReporterC9sessionID11serviceTypeACSgs6UInt32V_So0a7ServiceH0Vtcfc", "i")
 DARLING_STUB_SWIFT_TYPE(stub_f0008, "_$s14AudioAnalytics0aB12TestReporterCMa", DARLING_STUB_SWIFT_CLASS)
+DARLING_STUB_SWIFT_CLASS_DESCRIPTOR("$s14AudioAnalytics0aB12TestReporterCMn", "\"_$s14AudioAnalytics0aB12TestReporterCMa\" - .")
 DARLING_STUB_FUNCTION(stub_f0009, "_$s14AudioAnalytics0aB12TestReporterCfD", "")
 DARLING_STUB_FUNCTION(stub_f0010, "_$s14AudioAnalytics0aB13StartReporteryys5Int64VF", "i")
 DARLING_STUB_FUNCTION(stub_f0011, "_$s14AudioAnalytics0aB14CreateReporters5Int64VyF", "")
