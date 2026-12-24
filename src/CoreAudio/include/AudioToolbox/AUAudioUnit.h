@@ -43,7 +43,7 @@ typedef void (^AURenderObserver)(AudioUnitRenderActionFlags actionFlags, const A
 
 typedef void (^AUScheduleParameterBlock)(AUEventSampleTime eventSampleTime, AUAudioFrameCount rampDurationSampleFrames, AUParameterAddress parameterAddress, AUValue value);
 
-// A MIDI message of one to three bytes.
+// One or more complete MIDI messages, each with its status byte; system exclusive comes alone.
 typedef void (^AUScheduleMIDIEventBlock)(AUEventSampleTime eventSampleTime, uint8_t cable, NSInteger length, const uint8_t *midiBytes);
 
 typedef OSStatus (^AURenderPullInputBlock)(AudioUnitRenderActionFlags *actionFlags, const AudioTimeStamp *timestamp, AUAudioFrameCount frameCount, NSInteger inputBusNumber, AudioBufferList *inputData);

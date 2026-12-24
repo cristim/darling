@@ -31,7 +31,7 @@ enum { N = 64 };
 	float _gain;
 @public
 	BOOL _rejectFormat;
-	AUMIDIEvent _midi; // the last one rendered
+	AUMIDIEvent _midi[2]; // the last two rendered, the newest last
 }
 @end
 
@@ -78,7 +78,7 @@ enum { N = 64 };
 - (AUInternalRenderBlock)internalRenderBlock
 {
 	float *gain = &_gain;
-	AUMIDIEvent *midi = &_midi;
+	AUMIDIEvent *midi = _midi;
 
 	return [[^OSStatus(AudioUnitRenderActionFlags *flags, const AudioTimeStamp *ts, AUAudioFrameCount frames,
 		NSInteger bus, AudioBufferList *data, const AURenderEvent *event, AURenderPullInputBlock pull) {
@@ -88,7 +88,10 @@ enum { N = 64 };
 		for (AUAudioFrameCount i = 0; status == noErr && i < frames; i++) {
 			while (event && event->head.eventSampleTime <= (AUEventSampleTime) ts->mSampleTime + i) {
 				if (event->head.eventType == AURenderEventMIDI)
-					*midi = event->MIDI;
+				{
+					midi[0] = midi[1];
+					midi[1] = event->MIDI;
+				}
 				else
 					*gain = event->parameter.value;
 				event = event->head.next;
@@ -227,11 +230,17 @@ static void testMIDI(AURenderPullInputBlock pull)
 	CHECK([unit allocateRenderResourcesAndReturnError:NULL]);
 	unit.scheduleMIDIEventBlock(8, 1, sizeof(note), note);
 	CHECK(renderOnce(unit.renderBlock, pull, 0, N, samples, NULL) == noErr);
-	CHECK(unit->_midi.eventSampleTime == 8 && unit->_midi.cable == 1 && unit->_midi.length == 3);
-	CHECK(memcmp(unit->_midi.data, note, sizeof(note)) == 0);
+	CHECK(unit->_midi[1].eventSampleTime == 8 && unit->_midi[1].cable == 1 && unit->_midi[1].length == 3);
+	CHECK(memcmp(unit->_midi[1].data, note, sizeof(note)) == 0);
 	unit.scheduleMIDIEventBlock(AUEventSampleTimeImmediate + 5, 0, sizeof(note), note);
 	CHECK(renderOnce(unit.renderBlock, pull, N, N, samples, NULL) == noErr);
-	CHECK(unit->_midi.eventSampleTime == N + 5);
+	CHECK(unit->_midi[1].eventSampleTime == N + 5);
+
+	const uint8_t notes[] = { 0x90, 62, 90, 0x90, 64, 80 };
+	unit.scheduleMIDIEventBlock(2 * N, 0, sizeof(notes), notes);
+	CHECK(renderOnce(unit.renderBlock, pull, 2 * N, N, samples, NULL) == noErr);
+	CHECK(unit->_midi[0].length == 3 && unit->_midi[0].data[1] == 62);
+	CHECK(unit->_midi[1].length == 3 && unit->_midi[1].data[1] == 64);
 }
 
 static void testLongName(void)

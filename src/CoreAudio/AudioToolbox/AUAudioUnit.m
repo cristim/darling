@@ -125,6 +125,45 @@ static AUEventSlot *AUSlotOfEvent(AURenderEvent *event) {
 	return (AUEventSlot *) ((char *) event - offsetof(AUEventSlot, event));
 }
 
+// 0 for a data byte and for system exclusive, which are not queued.
+static NSInteger AUMIDIMessageLength(uint8_t status) {
+	if (status < 0x80 || status == 0xf0 || status == 0xf7)
+		return 0;
+	if (status < 0xf0)
+		return (status & 0xe0) == 0xc0 ? 2 : 3;
+	if (status == 0xf2)
+		return 3;
+	return status == 0xf1 || status == 0xf3 ? 2 : 1;
+}
+
+// One event for each message; stops at what is no complete message.
+static void AUScheduleMIDI(AUAudioUnitState *state, AUEventSampleTime time, uint8_t cable, NSInteger length, const uint8_t *bytes) {
+	NSInteger count;
+
+	for (NSInteger offset = 0; offset < length; offset += count) {
+		count = AUMIDIMessageLength(bytes[offset]);
+		if (!count || count > length - offset)
+			return;
+		for (NSInteger i = 1; i < count; i++) {
+			if (bytes[offset + i] & 0x80)
+				return;
+		}
+
+		AUEventSlot *slot = AUClaimSlot(state);
+
+		if (!slot)
+			return;
+		slot->event.MIDI = (AUMIDIEvent) {
+			.eventSampleTime = time,
+			.eventType = AURenderEventMIDI,
+			.length = count,
+			.cable = cable,
+		};
+		memcpy(slot->event.MIDI.data, bytes + offset, count);
+		atomic_store(&slot->state, EventReady);
+	}
+}
+
 // Links the events due before the end of this render cycle, ordered by time, then by scheduling order.
 static const AURenderEvent *AUTakeEvents(AUAudioUnitState *state, AUEventSampleTime start, AUAudioFrameCount frames) {
 	AURenderEvent *head = NULL;
@@ -406,22 +445,8 @@ static AudioComponentPlugInInterface *AUNoPlugIn(const AudioComponentDescription
 		return nil;
 
 	AUScheduleMIDIEventBlock block = ^(AUEventSampleTime time, uint8_t cable, NSInteger length, const uint8_t *bytes) {
-		// GUESS: longer messages (system exclusive) do not fit an event and are dropped.
-		if (length < 1 || length > 3)
-			return;
-
-		AUEventSlot *slot = AUClaimSlot(state);
-
-		if (!slot)
-			return;
-		slot->event.MIDI = (AUMIDIEvent) {
-			.eventSampleTime = time,
-			.eventType = AURenderEventMIDI,
-			.length = length,
-			.cable = cable,
-		};
-		memcpy(slot->event.MIDI.data, bytes, length);
-		atomic_store(&slot->state, EventReady);
+		// GUESS: system exclusive does not fit the three data bytes of an event and is dropped.
+		AUScheduleMIDI(state, time, cable, length, bytes);
 	};
 
 	return [[block copy] autorelease];
