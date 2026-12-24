@@ -521,7 +521,13 @@ static AudioComponentPlugInInterface *AUNoPlugIn(const AudioComponentDescription
 	NSData *data = [fullState objectForKey: @"data"];
 	const size_t entry = sizeof(uint64_t) + sizeof(AUValue);
 
-	if (![data isKindOfClass: [NSData class]])
+	AudioComponentDescription description = UNIT->description;
+
+	// The state of another unit is ignored.
+	if (![data isKindOfClass: [NSData class]]
+			|| ![[fullState objectForKey: @"type"] isEqual: [NSNumber numberWithUnsignedInt: description.componentType]]
+			|| ![[fullState objectForKey: @"subtype"] isEqual: [NSNumber numberWithUnsignedInt: description.componentSubType]]
+			|| ![[fullState objectForKey: @"manufacturer"] isEqual: [NSNumber numberWithUnsignedInt: description.componentManufacturer]])
 		return;
 	[self willChangeValueForKey: @"allParameterValues"];
 	for (size_t offset = 0; offset + entry <= [data length]; offset += entry) {
