@@ -35,4 +35,3 @@ __attribute__((visibility("hidden"))) BOOL AUAudioUnitSetError(NSError **outErro
 // Stores a format without the checks of -setFormat:error:.
 - (void)storeFormat:(AVAudioFormat *)format;
 @end
-

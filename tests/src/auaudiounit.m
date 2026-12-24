@@ -121,9 +121,20 @@ static OSStatus renderOnce(AURenderBlock render, AURenderPullInputBlock pull, do
 }
 
 // A version 2 unit wrapped by a subclass.
-@interface BridgeUnit : AUAudioUnitV2Bridge
+@interface BridgeUnit : AUAudioUnitV2Bridge {
+@public
+	BOOL _rejectFormat;
+}
 @end
 @implementation BridgeUnit
+- (BOOL)allocateRenderResourcesAndReturnError:(NSError **)error
+{
+	if (![super allocateRenderResourcesAndReturnError:error])
+		return NO;
+	if (_rejectFormat)
+		[self setRenderResourcesAllocated:NO];
+	return !_rejectFormat;
+}
 @end
 
 static BOOL canaryDeallocated;
@@ -358,6 +369,17 @@ static void testVersion2(AURenderPullInputBlock pull)
 	BridgeUnit *bridge = [[[BridgeUnit alloc] initWithComponentDescription:dynamics options:0 error:&error] autorelease];
 	CHECK([bridge isMemberOfClass:[BridgeUnit class]] && bridge.audioUnit != NULL);
 	CHECK(bridge.parameterTree.allParameters.count == 7);
+
+	bridge->_rejectFormat = YES;
+	CHECK(![bridge allocateRenderResourcesAndReturnError:&error] && !bridge.renderResourcesAllocated);
+	[bridge deallocateRenderResources];
+	AVAudioFormat *format = [[[AVAudioFormat alloc] initStandardFormatWithSampleRate:48000 channels:2] autorelease];
+	CHECK([bridge.inputBusses[0] setFormat:format error:&error]);
+	CHECK([bridge.outputBusses[0] setFormat:format error:&error]);
+	bridge->_rejectFormat = NO;
+	CHECK([bridge allocateRenderResourcesAndReturnError:&error]);
+	CHECK(renderOnce(bridge.renderBlock, pull, 0, N, left, right) == noErr);
+	[bridge deallocateRenderResources];
 }
 
 int main(void)

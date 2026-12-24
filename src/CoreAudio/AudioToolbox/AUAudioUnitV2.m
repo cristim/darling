@@ -299,6 +299,15 @@ static void AUV2ApplyEvents(AudioUnit unit, const AURenderEvent *event, AUEventS
 		AudioUnitUninitialize(_context->unit);
 }
 
+// A subclass rejects a format after super's allocate, which initialized the unit.
+- (void) setRenderResourcesAllocated: (BOOL) flag {
+	BOOL allocated = [self renderResourcesAllocated];
+
+	[super setRenderResourcesAllocated: flag];
+	if (allocated && !flag)
+		AudioUnitUninitialize(_context->unit);
+}
+
 - (void) reset {
 	[super reset];
 	AudioUnitReset(_context->unit, kAudioUnitScope_Global, 0);
