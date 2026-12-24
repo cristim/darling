@@ -38,10 +38,11 @@ jobs:
       - name: Verify HEAD and merge fixes + macOS compile fixes
         run: |
           git log -1 --format='%H %s'
-          git fetch -q https://github.com/cristim/darling-openswiftui.git fix/macos-core-without-appkit fix/scroll-dynamic-content-size fix/system-symbol-appkit-fallback
+          git fetch -q https://github.com/cristim/darling-openswiftui.git fix/macos-core-without-appkit fix/property-list-merge-leak fix/scroll-dynamic-content-size fix/system-symbol-appkit-fallback
           git -c user.name=ci -c user.email=ci@example.com merge -q --no-edit 3c2d1454
+          git -c user.name=ci -c user.email=ci@example.com merge -q --no-edit 042848f1
           git -c user.name=ci -c user.email=ci@example.com merge -q --no-edit 14ac3697
-          git -c user.name=ci -c user.email=ci@example.com merge -q --no-edit 0451b4d0
+          git -c user.name=ci -c user.email=ci@example.com merge -q --no-edit b4518179
           git log -1 --format='%H %P'
       - name: Select Xcode
         run: |
@@ -56,20 +57,6 @@ jobs:
             test -f "../$dep/Package.swift" || { echo "::error::missing dependency $dep"; exit 1; }
             echo "$dep $(git -C "../$dep" rev-parse HEAD)"
           done
-      - name: Work around baseline AppKitListTests.swift macOS compile error (#81)
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("Tests/OpenSwiftUITests/Integration/AppKitListTests.swift")
-          s = p.read_text()
-          old1 = "        #expect(try color(bitmap(of: host), x: 0, y: 105).alphaComponent == 0)\n"
-          new1 = "        let plainImage = try bitmap(of: host)\n        let plainAlpha = try color(plainImage, x: 0, y: 105).alphaComponent\n        #expect(plainAlpha == 0)\n"
-          old2 = "        #expect(try color(bitmap(of: host), x: 0, y: 105).alphaComponent > 0)\n"
-          new2 = "        let borderedImage = try bitmap(of: host)\n        let borderedAlpha = try color(borderedImage, x: 0, y: 105).alphaComponent\n        #expect(borderedAlpha > 0)\n"
-          assert old1 in s and old2 in s, "expected lines not found in AppKitListTests.swift"
-          p.write_text(s.replace(old1, new1, 1).replace(old2, new2, 1))
-          PY
-          git -c user.name=ci -c user.email=ci@example.com commit -qam "ci-only: bind AppKitListTests bitmap before #expect"
       - name: Build and run Mac tests (control + Toolbar + ScrollView)
         run: |
           swift build --build-tests
@@ -159,8 +146,8 @@ jobs:
         PINS
         GIT_CONFIG_GLOBAL=/dev/null git -C src/external/foundation fetch --depth 2 https://github.com/cristim/darling-foundation.git caf7fac7b96ae93d9072bf8a5b923cbfe80b0d5b
         git -C src/external/foundation -c user.name=ci -c user.email=ci@example.com cherry-pick --no-commit caf7fac7b96ae93d9072bf8a5b923cbfe80b0d5b
-        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/OpenSwiftUI fetch --depth 1 https://github.com/cristim/darling-openswiftui.git 336f9dd81bcbc1d18ee08e997acb20c616f0d1c9
-        git -C src/external/OpenSwiftUI checkout --detach 336f9dd81bcbc1d18ee08e997acb20c616f0d1c9
+        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/OpenSwiftUI fetch --depth 1 https://github.com/cristim/darling-openswiftui.git 7a60354e3e29f0cfd8280c694f1aa6fac770ab19
+        git -C src/external/OpenSwiftUI checkout --detach 7a60354e3e29f0cfd8280c694f1aa6fac770ab19
         GIT_CONFIG_GLOBAL=/dev/null git -C src/external/swift fetch --depth 1 https://github.com/darlinghq/darling-swift.git f71dff0c52beeab5ba940f4dbd494159192eff7c
         git -C src/external/swift checkout --detach f71dff0c52beeab5ba940f4dbd494159192eff7c
         git -C src/external/swift submodule update --init --recursive --depth 1
