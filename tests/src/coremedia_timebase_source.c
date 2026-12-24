@@ -161,6 +161,8 @@ int main(void)
 	CHECK(CMTimebaseSetRate(timebase, 1.0) == noErr);
 	CHECK(CMTimebaseSetSourceClock(timebase, audio) == noErr);
 	CHECK(CMTimebaseGetMasterClock(timebase) == audio && CMTimebaseGetUltimateMasterClock(timebase) == audio);
+	CHECK(!CMClockMightDrift(audio, host) && !CMClockMightDrift(host, audio));
+	CHECK(!CMSyncMightDrift(audio, host) && !CMSyncMightDrift(timebase, host));
 	CMClockInvalidate(audio);
 	CHECK(!CMTIME_IS_VALID(CMClockGetTime(audio)));
 	CHECK(!CMTIME_IS_NUMERIC(CMTimebaseGetTime(timebase)));

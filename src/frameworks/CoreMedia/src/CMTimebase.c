@@ -829,8 +829,8 @@ CMTime CMSyncConvertTime(CMTime time, CMClockOrTimebaseRef fromClockOrTimebase, 
 		return kCMTimeInvalid;
 	if (fromClockOrTimebase == toClockOrTimebase)
 		return time;
-	/* The only clock is the host time clock, so the two always have a common master and the conversion is made
-	   purely from the rates and anchors, through the time of that clock. */
+	/* Every clock reads the host time, so the two always have a common root and the conversion is made purely
+	   from the rates and anchors, through that time. */
 	CMTime rootTime = rootTimeAtTime(fromClockOrTimebase, time);
 	return CMTIME_IS_NUMERIC(rootTime) ? timeAtRootTime(toClockOrTimebase, rootTime) : kCMTimeInvalid;
 }
@@ -900,8 +900,8 @@ OSStatus CMSyncGetRelativeRateAndAnchorTime(CMClockOrTimebaseRef ofClockOrTimeba
 
 Boolean CMSyncMightDrift(CMClockOrTimebaseRef clockOrTimebase1, CMClockOrTimebaseRef clockOrTimebase2)
 {
-	/* Two timebases can drift when the clocks at their roots can. The host time clock is the only clock, so
-	   they never can. QUIRK: NULL for either argument gives true. Evidence: black-box observation on macOS
+	/* Two timebases can drift when the clocks at their roots can. All clocks read the host time, so they
+	   never can. QUIRK: NULL for either argument gives true. Evidence: black-box observation on macOS
 	   26.7.3 and 10.14.4, tier 2 (CMSyncMightDrift(NULL, timebase) and (NULL, NULL) are 1, timebases against
 	   each other and the clock 0). Test: tests/src/coremedia_sync.c, "CMSyncMightDrift with NULL". */
 	return clockOrTimebase1 == NULL || clockOrTimebase2 == NULL;

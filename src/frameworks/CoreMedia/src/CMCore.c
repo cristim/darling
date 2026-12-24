@@ -1216,12 +1216,15 @@ OSStatus CMClockGetAnchorTime(CMClockRef clock, CMTime *clockTimeOut, CMTime *re
 
 Boolean CMClockMightDrift(CMClockRef clock, CMClockRef otherClock)
 {
-	/* QUIRK: true whenever the two arguments are not the same object, whatever they are (a CFString passed
-	   as the second clock gives true), false for the same object. The host time clock is the only clock, so
-	   it never drifts against itself. Evidence: black-box observation on macOS 26.7.3 and 10.14.4, tier 2
+	/* All clocks read the host time, so no two of them drift (GUESS for audio clocks: a real one follows its
+	   device). QUIRK: true for any other two arguments that are not the same object (a CFString passed as
+	   the second clock gives true), false for the same object. Evidence: black-box observation on macOS 26.7.3 and 10.14.4, tier 2
 	   (a clock against itself 0, against another object 1, NULL against NULL 0; NULL against a clock crashes
 	   there and is true here). Test: tests/src/coremedia_clock_invalidate.c, clock_might_drift_other_object. */
-	return clock != otherClock;
+	if (clock == otherClock)
+		return false;
+	return clock == NULL || otherClock == NULL || CFGetTypeID(clock) != CMClock_GetTypeID()
+		|| CFGetTypeID(otherClock) != CMClock_GetTypeID();
 }
 
 void CMClockInvalidate(CMClockRef clock)
