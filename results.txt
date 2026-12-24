@@ -1,0 +1,33 @@
+15.8.3
+Xcode 16.4
+start
+Thu Dec 24 03:53:22 UTC 2026
+build before 0
+** TEST BUILD SUCCEEDED **
+
+bundle ../dd/Build/Products/Debug/darling-stub-gen-test.xctest
+RESULT before 83
+build after 0
+** TEST BUILD SUCCEEDED **
+
+bundle ../dd/Build/Products/Debug/darling-stub-gen-test.xctest
+RESULT after 83
+build 0
+run 0
+_OBJC_CLASS_$_NSArray (from CoreFoundation)
+_OBJC_CLASS_$_NSObject (from libobjc.A.dylib)
+_OBJC_METACLASS_$_NSObject (from libobjc.A.dylib)
+__objc_empty_cache (from libobjc.A.dylib)
+_objc_msgSend (from libobjc.A.dylib)
+nm:
+                 (undefined) external _OBJC_CLASS_$_NSArray (from CoreFoundation)
+                 (undefined) external _OBJC_CLASS_$_NSObject (from libobjc)
+                 (undefined) external _OBJC_METACLASS_$_NSObject (from libobjc)
+                 (undefined) external __objc_empty_cache (from libobjc)
+                 (undefined) external _objc_msgSend (from libobjc)
+run 0
+_nowhere
+dyld_stub_binder (from libSystem.B.dylib)
+nm:
+                 (undefined) external _nowhere (dynamically looked up)
+                 (undefined) external dyld_stub_binder (from libSystem)
