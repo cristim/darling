@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 
 #include <stddef.h>
+#include <darling-stubs.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
 void *stub_p0000 __asm__("_$s12VectorSearch21VSKSwiftClientWrapperC7rebuild8progress39checkCancellationIntervalInMilliseconds12shouldCancelySo10NSProgressC_s6UInt64VSbyctYaKFTjTu") = NULL;
@@ -14,10 +15,8 @@ const unsigned char stub_v0000[] __asm__("_VectorSearchVersionString") = "";
 unsigned char stub_z0000[64] __asm__("_$s12VectorSearch03AnyA0O7float16yAcA0A0Cys7Float16VGcACmFWC") __attribute__((aligned(16))) = {0};
 #endif
 unsigned char stub_z0001[64] __asm__("_$s12VectorSearch03AnyA0O7float32yAcA0A0CySfGcACmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0002[64] __asm__("_$s12VectorSearch03AnyA0OMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0003[64] __asm__("_$s12VectorSearch03AnyA0ON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0004[64] __asm__("_$s12VectorSearch0A0CACyxGycfCTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0005[64] __asm__("_$s12VectorSearch0A0CMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0006[64] __asm__("_$s12VectorSearch0A0CMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0007[64] __asm__("_$s12VectorSearch0A13DatabaseErrorO013uninitializedC0yACSS_tcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0008[64] __asm__("_$s12VectorSearch0A13DatabaseErrorO013unrecoverableD0yACSS_tcACmFWC") __attribute__((aligned(16))) = {0};
@@ -39,7 +38,6 @@ unsigned char stub_z0023[64] __asm__("_$s12VectorSearch0A13DatabaseErrorO17readC
 unsigned char stub_z0024[64] __asm__("_$s12VectorSearch0A13DatabaseErrorO19readOnlyModeFailureyACSS_tcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0025[64] __asm__("_$s12VectorSearch0A13DatabaseErrorO26identifierRetrievalFailureyACSS_tcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0026[64] __asm__("_$s12VectorSearch0A13DatabaseErrorO27invalidAveragePartitionSizeyACSi_tcACmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0027[64] __asm__("_$s12VectorSearch0A13DatabaseErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0028[64] __asm__("_$s12VectorSearch0A13DatabaseErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0029[64] __asm__("_$s12VectorSearch0A13DatabaseErrorOs0D0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0030[64] __asm__("_$s12VectorSearch0A13DatabaseErrorOs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
@@ -82,7 +80,6 @@ unsigned char stub_z0066[64] __asm__("_$s12VectorSearch0A14DatabaseClientC9getAs
 unsigned char stub_z0067[64] __asm__("_$s12VectorSearch0A14DatabaseClientC9getAssets11identifiers16attributeFilters10pagination7orderBySayAA5AssetVGSays5Int64VGSg_SayAA0aC6FilterVGSi5limit_Si6offsettSgSayAA0aC9AttributeV0H0_Sb9ascendingtGtKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0068[64] __asm__("_$s12VectorSearch0A14DatabaseClientC9getAssets11identifiers16attributeFilters10paginationSayAA5AssetVGSays5Int64VGSg_SayAA0aC6FilterVGSi5limit_Si6offsettSgtKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0069[64] __asm__("_$s12VectorSearch0A14DatabaseClientCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0070[64] __asm__("_$s12VectorSearch0A14DatabaseClientCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0071[64] __asm__("_$s12VectorSearch0A14DatabaseClientCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0072[64] __asm__("_$s12VectorSearch0A14DatabaseClientCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0073[64] __asm__("_$s12VectorSearch0A14DatabaseConfigV11batchFactorSivpMV") __attribute__((aligned(16))) = {0};
@@ -103,13 +100,11 @@ unsigned char stub_z0087[64] __asm__("_$s12VectorSearch0A14DatabaseConfigV8readO
 unsigned char stub_z0088[64] __asm__("_$s12VectorSearch0A14DatabaseConfigV9batchSizeSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0089[64] __asm__("_$s12VectorSearch0A14DatabaseConfigV9dimensionSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0090[64] __asm__("_$s12VectorSearch0A14DatabaseConfigV9enableFTSSbvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0091[64] __asm__("_$s12VectorSearch0A14DatabaseConfigVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0092[64] __asm__("_$s12VectorSearch0A14DatabaseConfigVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0093[64] __asm__("_$s12VectorSearch0A14DatabaseConfigVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0094[64] __asm__("_$s12VectorSearch0A14DatabaseFilterV18disjunctiveFiltersSayAA0aC8OperatorO_AA0C5ValueOSgtGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0095[64] __asm__("_$s12VectorSearch0A14DatabaseFilterV9attributeAA0aC9AttributeVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0096[64] __asm__("_$s12VectorSearch0A14DatabaseFilterV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0097[64] __asm__("_$s12VectorSearch0A14DatabaseFilterVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0098[64] __asm__("_$s12VectorSearch0A14DatabaseFilterVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0099[64] __asm__("_$s12VectorSearch0A14DatabaseFilterVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0100[64] __asm__("_$s12VectorSearch0A14DatabaseFilterVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -118,7 +113,6 @@ unsigned char stub_z0102[64] __asm__("_$s12VectorSearch0A14DatabaseMetricO2L2yA2
 unsigned char stub_z0103[64] __asm__("_$s12VectorSearch0A14DatabaseMetricO3dotyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0104[64] __asm__("_$s12VectorSearch0A14DatabaseMetricO6cosineyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0105[64] __asm__("_$s12VectorSearch0A14DatabaseMetricO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0106[64] __asm__("_$s12VectorSearch0A14DatabaseMetricOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0107[64] __asm__("_$s12VectorSearch0A14DatabaseMetricON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0108[64] __asm__("_$s12VectorSearch0A14DatabaseMetricOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0109[64] __asm__("_$s12VectorSearch0A14DatabaseMetricOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -132,7 +126,6 @@ unsigned char stub_z0116[64] __asm__("_$s12VectorSearch0A14DatabaseResultV16stri
 unsigned char stub_z0117[64] __asm__("_$s12VectorSearch0A14DatabaseResultV5valueSdvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0118[64] __asm__("_$s12VectorSearch0A14DatabaseResultV6metricAA0aC6MetricOvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0119[64] __asm__("_$s12VectorSearch0A14DatabaseResultV7payload10Foundation4DataVSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0120[64] __asm__("_$s12VectorSearch0A14DatabaseResultVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0121[64] __asm__("_$s12VectorSearch0A14DatabaseResultVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0122[64] __asm__("_$s12VectorSearch0A14DatabaseResultVSQAAMc") __attribute__((aligned(16))) = {0};
 #ifdef __arm64__
@@ -140,7 +133,6 @@ unsigned char stub_z0123[64] __asm__("_$s12VectorSearch0A16DatabaseDataTypeO7flo
 #endif
 unsigned char stub_z0124[64] __asm__("_$s12VectorSearch0A16DatabaseDataTypeO7float32yA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0125[64] __asm__("_$s12VectorSearch0A16DatabaseDataTypeO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0126[64] __asm__("_$s12VectorSearch0A16DatabaseDataTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0127[64] __asm__("_$s12VectorSearch0A16DatabaseDataTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0128[64] __asm__("_$s12VectorSearch0A16DatabaseDataTypeOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0129[64] __asm__("_$s12VectorSearch0A16DatabaseDataTypeOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -157,14 +149,12 @@ unsigned char stub_z0139[64] __asm__("_$s12VectorSearch0A16DatabaseOperatorO7equ
 unsigned char stub_z0140[64] __asm__("_$s12VectorSearch0A16DatabaseOperatorO8lessThanyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0141[64] __asm__("_$s12VectorSearch0A16DatabaseOperatorO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0142[64] __asm__("_$s12VectorSearch0A16DatabaseOperatorO9isNotNullyA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0143[64] __asm__("_$s12VectorSearch0A16DatabaseOperatorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0144[64] __asm__("_$s12VectorSearch0A16DatabaseOperatorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0145[64] __asm__("_$s12VectorSearch0A16DatabaseOperatorOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0146[64] __asm__("_$s12VectorSearch0A16DatabaseOperatorOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0147[64] __asm__("_$s12VectorSearch0A17DatabaseAttributeV10columnTypeAA06ColumnF0OvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0148[64] __asm__("_$s12VectorSearch0A17DatabaseAttributeV4nameSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0149[64] __asm__("_$s12VectorSearch0A17DatabaseAttributeV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0150[64] __asm__("_$s12VectorSearch0A17DatabaseAttributeVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0151[64] __asm__("_$s12VectorSearch0A17DatabaseAttributeVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0152[64] __asm__("_$s12VectorSearch0A17DatabaseAttributeVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0153[64] __asm__("_$s12VectorSearch0A17DatabaseAttributeVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -176,13 +166,11 @@ unsigned char stub_z0158[64] __asm__("_$s12VectorSearch0A18DatabaseStatisticsV20
 unsigned char stub_z0159[64] __asm__("_$s12VectorSearch0A18DatabaseStatisticsV20maximumPartitionSizes5Int64VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0160[64] __asm__("_$s12VectorSearch0A18DatabaseStatisticsV20minimumPartitionSizes5Int64VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0161[64] __asm__("_$s12VectorSearch0A18DatabaseStatisticsV28proposedAveragePartitionSizeSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0162[64] __asm__("_$s12VectorSearch0A18DatabaseStatisticsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0163[64] __asm__("_$s12VectorSearch0A18DatabaseStatisticsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0164[64] __asm__("_$s12VectorSearch0aB16SimilarityMetricO3dotyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0165[64] __asm__("_$s12VectorSearch0aB16SimilarityMetricO6cosineyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0166[64] __asm__("_$s12VectorSearch0aB16SimilarityMetricO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0167[64] __asm__("_$s12VectorSearch0aB16SimilarityMetricO9euclideanyA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0168[64] __asm__("_$s12VectorSearch0aB16SimilarityMetricOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0169[64] __asm__("_$s12VectorSearch0aB16SimilarityMetricON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0170[64] __asm__("_$s12VectorSearch0aB16SimilarityMetricOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0171[64] __asm__("_$s12VectorSearch0aB16SimilarityMetricOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -193,7 +181,6 @@ unsigned char stub_z0175[64] __asm__("_$s12VectorSearch10ColumnTypeO6doubleyACSd
 unsigned char stub_z0176[64] __asm__("_$s12VectorSearch10ColumnTypeO6stringyACSSSg_tcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0177[64] __asm__("_$s12VectorSearch10ColumnTypeO7integeryACs5Int64VSg_tcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0178[64] __asm__("_$s12VectorSearch10ColumnTypeO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0179[64] __asm__("_$s12VectorSearch10ColumnTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0180[64] __asm__("_$s12VectorSearch10ColumnTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0181[64] __asm__("_$s12VectorSearch10ColumnTypeOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0182[64] __asm__("_$s12VectorSearch10ColumnTypeOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -209,7 +196,6 @@ unsigned char stub_z0191[64] __asm__("_$s12VectorSearch10IndexErrorO19notSnapsho
 unsigned char stub_z0192[64] __asm__("_$s12VectorSearch10IndexErrorO20invalidEmbeddingSizeyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0193[64] __asm__("_$s12VectorSearch10IndexErrorO24closestPartitionNotFoundyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0194[64] __asm__("_$s12VectorSearch10IndexErrorO24failedToPrepareStatementyACSS_tcACmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0195[64] __asm__("_$s12VectorSearch10IndexErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0196[64] __asm__("_$s12VectorSearch10IndexErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0197[64] __asm__("_$s12VectorSearch10IndexErrorOs0D0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0198[64] __asm__("_$s12VectorSearch13DatabaseValueO04dataD0yAC10Foundation4DataVcACmFWC") __attribute__((aligned(16))) = {0};
@@ -219,7 +205,6 @@ unsigned char stub_z0201[64] __asm__("_$s12VectorSearch13DatabaseValueO06doubleD
 unsigned char stub_z0202[64] __asm__("_$s12VectorSearch13DatabaseValueO06stringD0yACSScACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0203[64] __asm__("_$s12VectorSearch13DatabaseValueO07integerD0yACs5Int64VcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0204[64] __asm__("_$s12VectorSearch13DatabaseValueO21tokenizedStringValuesyACSaySSGcACmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0205[64] __asm__("_$s12VectorSearch13DatabaseValueOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0206[64] __asm__("_$s12VectorSearch13DatabaseValueON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0207[64] __asm__("_$s12VectorSearch13DatabaseValueOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0208[64] __asm__("_$s12VectorSearch13DatabaseValueOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -227,29 +212,23 @@ unsigned char stub_z0209[64] __asm__("_$s12VectorSearch15SimilarityOrderO10compa
 unsigned char stub_z0210[64] __asm__("_$s12VectorSearch15SimilarityOrderO5loweryA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0211[64] __asm__("_$s12VectorSearch15SimilarityOrderO6higheryA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0212[64] __asm__("_$s12VectorSearch15SimilarityOrderO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0213[64] __asm__("_$s12VectorSearch15SimilarityOrderOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0214[64] __asm__("_$s12VectorSearch15SimilarityOrderON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0215[64] __asm__("_$s12VectorSearch15SimilarityOrderOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0216[64] __asm__("_$s12VectorSearch15SimilarityOrderOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0217[64] __asm__("_$s12VectorSearch15VSKAssetWrapperC10identifier7vectors10attributes03perA9Attribute7payloadACSS_Say10Foundation4DataVGSDySo12VSKAttributeCSo16VSKDatabaseValueCGSgSayAQGSgAKSgtcfCTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0218[64] __asm__("_$s12VectorSearch15VSKAssetWrapperCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0219[64] __asm__("_$s12VectorSearch15VSKAssetWrapperCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0220[64] __asm__("_$s12VectorSearch15VSKAssetWrapperCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0221[64] __asm__("_$s12VectorSearch16IndexObservationVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0222[64] __asm__("_$s12VectorSearch16IndexObservationVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0223[64] __asm__("_$s12VectorSearch16VSKConfigWrapperC13baseDirectory14distanceMetric20filterableAttributes9dimension14includePayload14numberOfProbes20averagePartitionSize05batchS00T6Factor44tradeOffParameterBetweenClusteringAndBalance9enableFTS8dataType27maxIndexConstructionBatches8readOnly22pretokenizationEnabled13prefixIndices23perConnectionPeakMemory13clientVersionAC10Foundation3URLVSg_So9VSKMetricVSaySo12VSKAttributeCGSiSbS4iSfSbSo11VSKDataTypeVSo8NSNumberCSgS2bSaySiGA7_SStKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0224[64] __asm__("_$s12VectorSearch16VSKConfigWrapperC13baseDirectory14distanceMetric20filterableAttributes9dimension20averagePartitionSize05batchN00O6Factor44tradeOffParameterBetweenClusteringAndBalance9enableFTS8dataType27maxIndexConstructionBatches8readOnly22pretokenizationEnabled13prefixIndices23perConnectionPeakMemory13clientVersionAC10Foundation3URLVSg_So9VSKMetricVSaySo12VSKAttributeCGS4iSfSbSo11VSKDataTypeVSo8NSNumberCSgS2bSaySiGA5_SStKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0225[64] __asm__("_$s12VectorSearch16VSKConfigWrapperC13baseDirectory14includePayload14numberOfProbes8readOnly23perConnectionPeakMemoryAC10Foundation3URLVSg_SbSiSbSo8NSNumberCSgtKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0226[64] __asm__("_$s12VectorSearch16VSKConfigWrapperC13baseDirectory8readOnly23perConnectionPeakMemoryAC10Foundation3URLVSg_SbSo8NSNumberCSgtKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0227[64] __asm__("_$s12VectorSearch16VSKConfigWrapperC16getClientVersionSSyFTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0228[64] __asm__("_$s12VectorSearch16VSKConfigWrapperCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0229[64] __asm__("_$s12VectorSearch16VSKConfigWrapperCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0230[64] __asm__("_$s12VectorSearch16VSKConfigWrapperCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0231[64] __asm__("_$s12VectorSearch16VSKFilterWrapperC9attribute18disjunctiveFiltersACSo12VSKAttributeC_SaySo20VSKDisjunctiveFilterCGtcfCTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0232[64] __asm__("_$s12VectorSearch16VSKFilterWrapperCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0233[64] __asm__("_$s12VectorSearch16VSKFilterWrapperCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0234[64] __asm__("_$s12VectorSearch16VSKFilterWrapperCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0235[64] __asm__("_$s12VectorSearch17IndexableDataTypeMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0236[64] __asm__("_$s12VectorSearch17IndexableDataTypeP12similarities7between7against10dimensions16similarityMetric9workspaceSaySfG10Foundation0D0V_AMSiAA0a8DatabaseK0OSv_SitSgztFZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0237[64] __asm__("_$s12VectorSearch17IndexableDataTypeP13embeddingSize9dimensionS2i_tFZTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0238[64] __asm__("_$s12VectorSearch17IndexableDataTypeP15weightedAverage08previousG09nextValue12learningRate10Foundation0D0VAJ_AJSftKFZTq") __attribute__((aligned(16))) = {0};
@@ -258,13 +237,11 @@ unsigned char stub_z0240[64] __asm__("_$s12VectorSearch17IndexableDataTypeTL") _
 unsigned char stub_z0241[64] __asm__("_$s12VectorSearch19VSKAttributeWrapperC13getColumnTypeSo09VSKColumnG0CyKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0242[64] __asm__("_$s12VectorSearch19VSKAttributeWrapperC4name10columnTypeACSS_So09VSKColumnG0CtcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0243[64] __asm__("_$s12VectorSearch19VSKAttributeWrapperC7getNameSo8NSStringCyFTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0244[64] __asm__("_$s12VectorSearch19VSKAttributeWrapperCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0245[64] __asm__("_$s12VectorSearch19VSKAttributeWrapperCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0246[64] __asm__("_$s12VectorSearch19VSKAttributeWrapperCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0247[64] __asm__("_$s12VectorSearch20VSKColumnTypeWrapperC18doubleDefaultValueACSo8NSNumberCSg_tcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0248[64] __asm__("_$s12VectorSearch20VSKColumnTypeWrapperC18stringDefaultValueACSSSg_tcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0249[64] __asm__("_$s12VectorSearch20VSKColumnTypeWrapperC19integerDefaultValueACSo8NSNumberCSg_tcfCTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0250[64] __asm__("_$s12VectorSearch20VSKColumnTypeWrapperCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0251[64] __asm__("_$s12VectorSearch20VSKColumnTypeWrapperCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0252[64] __asm__("_$s12VectorSearch20VSKColumnTypeWrapperCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0253[64] __asm__("_$s12VectorSearch21VSKSwiftClientWrapperC13getStatisticsSo13VSKStatisticsCyKFTq") __attribute__((aligned(16))) = {0};
@@ -293,12 +270,10 @@ unsigned char stub_z0275[64] __asm__("_$s12VectorSearch21VSKSwiftClientWrapperC7
 unsigned char stub_z0276[64] __asm__("_$s12VectorSearch21VSKSwiftClientWrapperC8cooldownyyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0277[64] __asm__("_$s12VectorSearch21VSKSwiftClientWrapperC9deleteAllyyKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0278[64] __asm__("_$s12VectorSearch21VSKSwiftClientWrapperC9getAssets11identifiers16attributeFilters10pagination14includeVectorsSaySo8VSKAssetCGSays5Int64VGSg_SaySo9VSKFilterCGSo13VSKPaginationCSgSbtKFTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0279[64] __asm__("_$s12VectorSearch21VSKSwiftClientWrapperCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0280[64] __asm__("_$s12VectorSearch21VSKSwiftClientWrapperCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0281[64] __asm__("_$s12VectorSearch21VSKSwiftClientWrapperCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0282[64] __asm__("_$s12VectorSearch22SQLExpressionEvaluatorC2at10isReadOnly25statementRegistryCapacityAC10Foundation3URLVSg_SbSitKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0283[64] __asm__("_$s12VectorSearch22SQLExpressionEvaluatorCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0284[64] __asm__("_$s12VectorSearch22SQLExpressionEvaluatorCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0285[64] __asm__("_$s12VectorSearch22SQLExpressionEvaluatorCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0286[64] __asm__("_$s12VectorSearch22SQLExpressionEvaluatorCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0287[64] __asm__("_$s12VectorSearch23VSKDatabaseValueWrapperC04dataD0AC10Foundation4DataV_tcfCTq") __attribute__((aligned(16))) = {0};
@@ -310,7 +285,6 @@ unsigned char stub_z0292[64] __asm__("_$s12VectorSearch23VSKDatabaseValueWrapper
 unsigned char stub_z0293[64] __asm__("_$s12VectorSearch23VSKDatabaseValueWrapperC09getDoubleD0So8NSNumberCSgyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0294[64] __asm__("_$s12VectorSearch23VSKDatabaseValueWrapperC09getStringD0SSSgyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0295[64] __asm__("_$s12VectorSearch23VSKDatabaseValueWrapperC21tokenizedStringValuesACSaySSG_tcfCTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0296[64] __asm__("_$s12VectorSearch23VSKDatabaseValueWrapperCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0297[64] __asm__("_$s12VectorSearch23VSKDatabaseValueWrapperCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0298[64] __asm__("_$s12VectorSearch23VSKDatabaseValueWrapperCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0299[64] __asm__("_$s12VectorSearch5AssetV03perA9AttributeSaySDyAA0a8DatabaseE0VAA0F5ValueOGGSgvpMV") __attribute__((aligned(16))) = {0};
@@ -320,7 +294,6 @@ unsigned char stub_z0302[64] __asm__("_$s12VectorSearch5AssetV15assetIdentifierS
 unsigned char stub_z0303[64] __asm__("_$s12VectorSearch5AssetV16stringIdentifierSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0304[64] __asm__("_$s12VectorSearch5AssetV7payload10Foundation4DataVSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0305[64] __asm__("_$s12VectorSearch5AssetV7vectorsSay10Foundation4DataVGvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0306[64] __asm__("_$s12VectorSearch5AssetVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0307[64] __asm__("_$s12VectorSearch5AssetVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0308[64] __asm__("_$s12VectorSearch5AssetVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0309[64] __asm__("_$sSf12VectorSearch17IndexableDataTypeAAMc") __attribute__((aligned(16))) = {0};
@@ -329,3 +302,4 @@ unsigned char stub_z0310[64] __asm__("_$sSf12VectorSearch17IndexableDataTypeAAWP
 unsigned char stub_z0311[64] __asm__("_$ss7Float16V12VectorSearch17IndexableDataTypeACMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0312[64] __asm__("_$ss7Float16V12VectorSearch17IndexableDataTypeACWP") __attribute__((aligned(16))) = {0};
 #endif
+DARLING_STUB_SWIFT_DESCRIPTOR("$s12VectorSearch17IndexableDataTypeMp", 0x10043, "0")
