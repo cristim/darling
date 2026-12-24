@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 
 #include <stddef.h>
+#include <darling-stubs.h>
 #include <CoreFoundation/CoreFoundation.h>
 
 // Zero data and self-named strings: the .tbd lists names only, so values are guesses (see the PR body).
@@ -15,7 +16,6 @@ unsigned char stub_z0000[64] __asm__("_$s10Foundation3URLV16ReplicatorEngineE22E
 unsigned char stub_z0001[64] __asm__("_$s10Foundation3URLV16ReplicatorEngineE22ExtendedAttributeErrorO16errorDescriptionSSSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0002[64] __asm__("_$s10Foundation3URLV16ReplicatorEngineE22ExtendedAttributeErrorO21attributeNameNotFoundyAFSScAFmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0003[64] __asm__("_$s10Foundation3URLV16ReplicatorEngineE22ExtendedAttributeErrorOAA09LocalizedG0ADMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0004[64] __asm__("_$s10Foundation3URLV16ReplicatorEngineE22ExtendedAttributeErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0005[64] __asm__("_$s10Foundation3URLV16ReplicatorEngineE22ExtendedAttributeErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0006[64] __asm__("_$s10Foundation3URLV16ReplicatorEngineE22ExtendedAttributeErrorOSQADMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0007[64] __asm__("_$s10Foundation3URLV16ReplicatorEngineE22ExtendedAttributeErrorOs0G0ADMc") __attribute__((aligned(16))) = {0};
@@ -38,13 +38,11 @@ unsigned char stub_z0023[64] __asm__("_$s16ReplicatorEngine0A0C30forgottenRelati
 unsigned char stub_z0024[64] __asm__("_$s16ReplicatorEngine0A0C5startyyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0025[64] __asm__("_$s16ReplicatorEngine0A0C7SessionV14remoteDeviceIDSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0026[64] __asm__("_$s16ReplicatorEngine0A0C7SessionV2id10Foundation4UUIDVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0027[64] __asm__("_$s16ReplicatorEngine0A0C7SessionVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0028[64] __asm__("_$s16ReplicatorEngine0A0C7SessionVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0029[64] __asm__("_$s16ReplicatorEngine0A0C7SessionVs12IdentifiableAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0030[64] __asm__("_$s16ReplicatorEngine0A0C9ConstantsO15protocolVersionAA08ProtocolE0VvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0031[64] __asm__("_$s16ReplicatorEngine0A0C9ConstantsO34defaultReconciliationQueryingDelaySivpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0032[64] __asm__("_$s16ReplicatorEngine0A0C9ConstantsO37defaultReconciliationQueryingAttemptsSivpZMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0033[64] __asm__("_$s16ReplicatorEngine0A0C9ConstantsOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0034[64] __asm__("_$s16ReplicatorEngine0A0C9ConstantsON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0035[64] __asm__("_$s16ReplicatorEngine0A0C9allowListShy10Foundation4UUIDVGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0036[64] __asm__("_$s16ReplicatorEngine0A0C9isEnabledSbvMTq") __attribute__((aligned(16))) = {0};
@@ -66,11 +64,9 @@ unsigned char stub_z0051[64] __asm__("_$s16ReplicatorEngine0A0CAA28PairingRelati
 unsigned char stub_z0052[64] __asm__("_$s16ReplicatorEngine0A0CAA32StuckPairedRelationshipRepairingAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0053[64] __asm__("_$s16ReplicatorEngine0A0CAA32StuckPairedRelationshipRepairingAAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0054[64] __asm__("_$s16ReplicatorEngine0A0CMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0055[64] __asm__("_$s16ReplicatorEngine0A0CMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0056[64] __asm__("_$s16ReplicatorEngine0A0CMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0057[64] __asm__("_$s16ReplicatorEngine0A0CN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0058[64] __asm__("_$s16ReplicatorEngine0A0Cs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0059[64] __asm__("_$s16ReplicatorEngine0A10DataSourceMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0060[64] __asm__("_$s16ReplicatorEngine0A10DataSourceP15protocolVersionAA08ProtocolF0VvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0061[64] __asm__("_$s16ReplicatorEngine0A10DataSourceP17publicationMethodAA011PublicationF0OvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0062[64] __asm__("_$s16ReplicatorEngine0A10DataSourceP18replicatorDidFetch6record4fromyAA6RecordV_AA19PairingRelationshipVtFTq") __attribute__((aligned(16))) = {0};
@@ -80,7 +76,6 @@ unsigned char stub_z0065[64] __asm__("_$s16ReplicatorEngine0A10DataSourceP22vali
 unsigned char stub_z0066[64] __asm__("_$s16ReplicatorEngine0A10DataSourceP7sizeFor8recordIDSi_SitAA6RecordV0H0C_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0067[64] __asm__("_$s16ReplicatorEngine0A10DataSourceP8valueFor8recordID3for25remoteZoneProtocolVersionAA22PrioritizedRecordValueVSgAA0O0V0H0C_AA19PairingRelationshipVAA0lM0VtFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0068[64] __asm__("_$s16ReplicatorEngine0A10DataSourceTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0069[64] __asm__("_$s16ReplicatorEngine0A10RetryTimerMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0070[64] __asm__("_$s16ReplicatorEngine0A10RetryTimerP5resetyyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0071[64] __asm__("_$s16ReplicatorEngine0A10RetryTimerP5start5queue7handlerySo012OS_dispatch_F0C_ySbctFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0072[64] __asm__("_$s16ReplicatorEngine0A10RetryTimerP6cancelyyFTq") __attribute__((aligned(16))) = {0};
@@ -88,7 +83,6 @@ unsigned char stub_z0073[64] __asm__("_$s16ReplicatorEngine0A10RetryTimerTL") __
 unsigned char stub_z0074[64] __asm__("_$s16ReplicatorEngine0A11CodingErrorO15decodingFailureyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0075[64] __asm__("_$s16ReplicatorEngine0A11CodingErrorO15encodingFailureyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0076[64] __asm__("_$s16ReplicatorEngine0A11CodingErrorO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0077[64] __asm__("_$s16ReplicatorEngine0A11CodingErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0078[64] __asm__("_$s16ReplicatorEngine0A11CodingErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0079[64] __asm__("_$s16ReplicatorEngine0A11CodingErrorOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0080[64] __asm__("_$s16ReplicatorEngine0A11CodingErrorOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -102,7 +96,6 @@ unsigned char stub_z0087[64] __asm__("_$s16ReplicatorEngine0A5ErrorO20nanoregist
 unsigned char stub_z0088[64] __asm__("_$s16ReplicatorEngine0A5ErrorO26unknownPairingRelationshipyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0089[64] __asm__("_$s16ReplicatorEngine0A5ErrorO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0090[64] __asm__("_$s16ReplicatorEngine0A5ErrorO9idsFailedyA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0091[64] __asm__("_$s16ReplicatorEngine0A5ErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0092[64] __asm__("_$s16ReplicatorEngine0A5ErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0093[64] __asm__("_$s16ReplicatorEngine0A5ErrorOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0094[64] __asm__("_$s16ReplicatorEngine0A5ErrorOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -113,7 +106,6 @@ unsigned char stub_z0098[64] __asm__("_$s16ReplicatorEngine10BasicTimerCAA0D8Pro
 unsigned char stub_z0099[64] __asm__("_$s16ReplicatorEngine10BasicTimerCAA0D8ProtocolAAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0100[64] __asm__("_$s16ReplicatorEngine10BasicTimerCACycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0101[64] __asm__("_$s16ReplicatorEngine10BasicTimerCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0102[64] __asm__("_$s16ReplicatorEngine10BasicTimerCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0103[64] __asm__("_$s16ReplicatorEngine10BasicTimerCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0104[64] __asm__("_$s16ReplicatorEngine10BasicTimerCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0105[64] __asm__("_$s16ReplicatorEngine10DeviceTypeO11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
@@ -125,7 +117,6 @@ unsigned char stub_z0110[64] __asm__("_$s16ReplicatorEngine10DeviceTypeO5phoneyA
 unsigned char stub_z0111[64] __asm__("_$s16ReplicatorEngine10DeviceTypeO5watchyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0112[64] __asm__("_$s16ReplicatorEngine10DeviceTypeO7unknownyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0113[64] __asm__("_$s16ReplicatorEngine10DeviceTypeO8rawValues5Int64VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0114[64] __asm__("_$s16ReplicatorEngine10DeviceTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0115[64] __asm__("_$s16ReplicatorEngine10DeviceTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0116[64] __asm__("_$s16ReplicatorEngine10DeviceTypeOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0117[64] __asm__("_$s16ReplicatorEngine10DeviceTypeOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -133,7 +124,6 @@ unsigned char stub_z0118[64] __asm__("_$s16ReplicatorEngine10DeviceTypeOSQAAMc")
 unsigned char stub_z0119[64] __asm__("_$s16ReplicatorEngine10DeviceTypeOSYAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0120[64] __asm__("_$s16ReplicatorEngine10DeviceTypeOSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0121[64] __asm__("_$s16ReplicatorEngine10DeviceTypeOs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0122[64] __asm__("_$s16ReplicatorEngine10OPACKCoderCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0123[64] __asm__("_$s16ReplicatorEngine10OPACKCoderCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0124[64] __asm__("_$s16ReplicatorEngine10OPACKCoderCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0125[64] __asm__("_$s16ReplicatorEngine10RecordStubV10expiration10Foundation4DateVSgvpMV") __attribute__((aligned(16))) = {0};
@@ -141,7 +131,6 @@ unsigned char stub_z0126[64] __asm__("_$s16ReplicatorEngine10RecordStubV15client
 unsigned char stub_z0127[64] __asm__("_$s16ReplicatorEngine10RecordStubV7optionsAA0C8MetadataC7OptionsVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0128[64] __asm__("_$s16ReplicatorEngine10RecordStubV7version10Foundation4UUIDVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0129[64] __asm__("_$s16ReplicatorEngine10RecordStubV8recordIDAA0C0V0F0CvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0130[64] __asm__("_$s16ReplicatorEngine10RecordStubVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0131[64] __asm__("_$s16ReplicatorEngine10RecordStubVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0132[64] __asm__("_$s16ReplicatorEngine11MessageTypeV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0133[64] __asm__("_$s16ReplicatorEngine11MessageTypeV15protocolVersionAA08ProtocolF0VvpMV") __attribute__((aligned(16))) = {0};
@@ -149,7 +138,6 @@ unsigned char stub_z0134[64] __asm__("_$s16ReplicatorEngine11MessageTypeV2IDV06c
 unsigned char stub_z0135[64] __asm__("_$s16ReplicatorEngine11MessageTypeV2IDV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0136[64] __asm__("_$s16ReplicatorEngine11MessageTypeV2IDV2idSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0137[64] __asm__("_$s16ReplicatorEngine11MessageTypeV2IDV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0138[64] __asm__("_$s16ReplicatorEngine11MessageTypeV2IDVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0139[64] __asm__("_$s16ReplicatorEngine11MessageTypeV2IDVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0140[64] __asm__("_$s16ReplicatorEngine11MessageTypeV2IDVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0141[64] __asm__("_$s16ReplicatorEngine11MessageTypeV2IDVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -159,7 +147,6 @@ unsigned char stub_z0144[64] __asm__("_$s16ReplicatorEngine11MessageTypeV2IDVs12
 unsigned char stub_z0145[64] __asm__("_$s16ReplicatorEngine11MessageTypeV2IDVs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0146[64] __asm__("_$s16ReplicatorEngine11MessageTypeV2idAC2IDVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0147[64] __asm__("_$s16ReplicatorEngine11MessageTypeV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0148[64] __asm__("_$s16ReplicatorEngine11MessageTypeVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0149[64] __asm__("_$s16ReplicatorEngine11MessageTypeVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0150[64] __asm__("_$s16ReplicatorEngine11MessageTypeVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0151[64] __asm__("_$s16ReplicatorEngine11MessageTypeVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -172,10 +159,8 @@ unsigned char stub_z0157[64] __asm__("_$s16ReplicatorEngine11PowerLoggerCAA0C7Lo
 unsigned char stub_z0158[64] __asm__("_$s16ReplicatorEngine11PowerLoggerCAA0C7LoggingAAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0159[64] __asm__("_$s16ReplicatorEngine11PowerLoggerCACycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0160[64] __asm__("_$s16ReplicatorEngine11PowerLoggerCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0161[64] __asm__("_$s16ReplicatorEngine11PowerLoggerCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0162[64] __asm__("_$s16ReplicatorEngine11PowerLoggerCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0163[64] __asm__("_$s16ReplicatorEngine11PowerLoggerCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0164[64] __asm__("_$s16ReplicatorEngine11ReplicatingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0165[64] __asm__("_$s16ReplicatorEngine11ReplicatingP10deviceTypeAA06DeviceE0OvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0166[64] __asm__("_$s16ReplicatorEngine11ReplicatingP12captureState10identifierSDySSypGSS_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0167[64] __asm__("_$s16ReplicatorEngine11ReplicatingP15clientDefinedID3forSSSgAA6RecordV0F0C_tFTq") __attribute__((aligned(16))) = {0};
@@ -198,7 +183,6 @@ unsigned char stub_z0183[64] __asm__("_$s16ReplicatorEngine11ReplicatingTL") __a
 unsigned char stub_z0184[64] __asm__("_$s16ReplicatorEngine11ZoneVersionO11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0185[64] __asm__("_$s16ReplicatorEngine11ZoneVersionO4hashyAC10Foundation4UUIDVcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0186[64] __asm__("_$s16ReplicatorEngine11ZoneVersionO5emptyyA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0187[64] __asm__("_$s16ReplicatorEngine11ZoneVersionOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0188[64] __asm__("_$s16ReplicatorEngine11ZoneVersionON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0189[64] __asm__("_$s16ReplicatorEngine11ZoneVersionOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0190[64] __asm__("_$s16ReplicatorEngine11ZoneVersionOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -211,7 +195,6 @@ unsigned char stub_z0196[64] __asm__("_$s16ReplicatorEngine12PairedDeviceV0cD5Cl
 unsigned char stub_z0197[64] __asm__("_$s16ReplicatorEngine12PairedDeviceV0cD5ClassO5watchyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0198[64] __asm__("_$s16ReplicatorEngine12PairedDeviceV0cD5ClassO7invalidyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0199[64] __asm__("_$s16ReplicatorEngine12PairedDeviceV0cD5ClassO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0200[64] __asm__("_$s16ReplicatorEngine12PairedDeviceV0cD5ClassOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0201[64] __asm__("_$s16ReplicatorEngine12PairedDeviceV0cD5ClassON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0202[64] __asm__("_$s16ReplicatorEngine12PairedDeviceV0cD5ClassOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0203[64] __asm__("_$s16ReplicatorEngine12PairedDeviceV0cD5ClassOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -220,14 +203,11 @@ unsigned char stub_z0205[64] __asm__("_$s16ReplicatorEngine12PairedDeviceV10iden
 unsigned char stub_z0206[64] __asm__("_$s16ReplicatorEngine12PairedDeviceV11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0207[64] __asm__("_$s16ReplicatorEngine12PairedDeviceV11deviceClassAC0cdF0OvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0208[64] __asm__("_$s16ReplicatorEngine12PairedDeviceV4nameSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0209[64] __asm__("_$s16ReplicatorEngine12PairedDeviceVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0210[64] __asm__("_$s16ReplicatorEngine12PairedDeviceVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0211[64] __asm__("_$s16ReplicatorEngine12PairedDeviceVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0212[64] __asm__("_$s16ReplicatorEngine12PairedDeviceVs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0213[64] __asm__("_$s16ReplicatorEngine12PowerLoggingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0214[64] __asm__("_$s16ReplicatorEngine12PowerLoggingP3logyyAA0C3LogO15RecordSyncEventVFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0215[64] __asm__("_$s16ReplicatorEngine12PowerLoggingTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0216[64] __asm__("_$s16ReplicatorEngine13HandshakeTaskMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0217[64] __asm__("_$s16ReplicatorEngine13HandshakeTaskP12creationDate10Foundation0F0VvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0218[64] __asm__("_$s16ReplicatorEngine13HandshakeTaskP19handshakeDescriptor8schedule7handlerxAA0cF0V_AA19ReplicationScheduleOyyctcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0219[64] __asm__("_$s16ReplicatorEngine13HandshakeTaskP19handshakeDescriptorAA0cF0VvgTq") __attribute__((aligned(16))) = {0};
@@ -235,7 +215,6 @@ unsigned char stub_z0220[64] __asm__("_$s16ReplicatorEngine13HandshakeTaskP5star
 unsigned char stub_z0221[64] __asm__("_$s16ReplicatorEngine13HandshakeTaskP6cancelyyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0222[64] __asm__("_$s16ReplicatorEngine13HandshakeTaskP8scheduleAA19ReplicationScheduleOvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0223[64] __asm__("_$s16ReplicatorEngine13HandshakeTaskTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0224[64] __asm__("_$s16ReplicatorEngine13IDSDependencyMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0225[64] __asm__("_$s16ReplicatorEngine13IDSDependencyP10allDevicesSayAA0C6DeviceVGvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0226[64] __asm__("_$s16ReplicatorEngine13IDSDependencyP13localDeviceIDSSSgvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0227[64] __asm__("_$s16ReplicatorEngine13IDSDependencyP14devicesChanged7Combine12AnyPublisherVyyts5NeverOGvgTq") __attribute__((aligned(16))) = {0};
@@ -267,11 +246,9 @@ unsigned char stub_z0252[64] __asm__("_$s16ReplicatorEngine13MetadataStoreCAA16A
 unsigned char stub_z0253[64] __asm__("_$s16ReplicatorEngine13MetadataStoreCAA26PairingRelationshipReadingAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0254[64] __asm__("_$s16ReplicatorEngine13MetadataStoreCAA26PairingRelationshipReadingAAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0255[64] __asm__("_$s16ReplicatorEngine13MetadataStoreCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0256[64] __asm__("_$s16ReplicatorEngine13MetadataStoreCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0257[64] __asm__("_$s16ReplicatorEngine13MetadataStoreCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0258[64] __asm__("_$s16ReplicatorEngine13MetadataStoreCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0259[64] __asm__("_$s16ReplicatorEngine13MetadataStoreCs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0260[64] __asm__("_$s16ReplicatorEngine13SyncServicingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0261[64] __asm__("_$s16ReplicatorEngine13SyncServicingP13localDeviceIDSSSgvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0262[64] __asm__("_$s16ReplicatorEngine13SyncServicingP16sendWithResponse7message3url19fileCompressionType12remoteDevice8priority7options10completionyAA7MessageV_10Foundation3URLVSgAA04FilekL0OAA0N10DescriptorVAA0R8PriorityOAA0R11SendOptionsVys6ResultOyAA08Incomingc7ServiceR0Vs5Error_pGctFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0263[64] __asm__("_$s16ReplicatorEngine13SyncServicingP18fetchLocalDeviceID10completionyySSSgc_tFTq") __attribute__((aligned(16))) = {0};
@@ -283,11 +260,9 @@ unsigned char stub_z0268[64] __asm__("_$s16ReplicatorEngine13SyncServicingP4send
 unsigned char stub_z0269[64] __asm__("_$s16ReplicatorEngine13SyncServicingP6resumeyyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0270[64] __asm__("_$s16ReplicatorEngine13SyncServicingPAA0C22ServiceDeviceProvidingTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0271[64] __asm__("_$s16ReplicatorEngine13SyncServicingTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0272[64] __asm__("_$s16ReplicatorEngine13TimerProtocolMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0273[64] __asm__("_$s16ReplicatorEngine13TimerProtocolP5start8duration5queue7handlerySd_So012OS_dispatch_G0CyyctFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0274[64] __asm__("_$s16ReplicatorEngine13TimerProtocolP6cancelyyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0275[64] __asm__("_$s16ReplicatorEngine13TimerProtocolTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0276[64] __asm__("_$s16ReplicatorEngine13UniformHasherVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0277[64] __asm__("_$s16ReplicatorEngine13UniformHasherVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0278[64] __asm__("_$s16ReplicatorEngine14RecordMetadataC10CodingKeysO10expirationyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0279[64] __asm__("_$s16ReplicatorEngine14RecordMetadataC10CodingKeysO11destinationyA2EmFWC") __attribute__((aligned(16))) = {0};
@@ -298,7 +273,6 @@ unsigned char stub_z0283[64] __asm__("_$s16ReplicatorEngine14RecordMetadataC10Co
 unsigned char stub_z0284[64] __asm__("_$s16ReplicatorEngine14RecordMetadataC10CodingKeysO7versionyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0285[64] __asm__("_$s16ReplicatorEngine14RecordMetadataC10CodingKeysO8intValueSiSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0286[64] __asm__("_$s16ReplicatorEngine14RecordMetadataC10CodingKeysO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0287[64] __asm__("_$s16ReplicatorEngine14RecordMetadataC10CodingKeysOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0288[64] __asm__("_$s16ReplicatorEngine14RecordMetadataC10CodingKeysON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0289[64] __asm__("_$s16ReplicatorEngine14RecordMetadataC10CodingKeysOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0290[64] __asm__("_$s16ReplicatorEngine14RecordMetadataC10CodingKeysOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -315,7 +289,6 @@ unsigned char stub_z0300[64] __asm__("_$s16ReplicatorEngine14RecordMetadataC2idA
 unsigned char stub_z0301[64] __asm__("_$s16ReplicatorEngine14RecordMetadataC4fromACs7Decoder_p_tKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0302[64] __asm__("_$s16ReplicatorEngine14RecordMetadataC7OptionsV32deleteOnOriginatorUnavailabilityAEvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0303[64] __asm__("_$s16ReplicatorEngine14RecordMetadataC7OptionsV8rawValues6UInt64VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0304[64] __asm__("_$s16ReplicatorEngine14RecordMetadataC7OptionsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0305[64] __asm__("_$s16ReplicatorEngine14RecordMetadataC7OptionsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0306[64] __asm__("_$s16ReplicatorEngine14RecordMetadataC7OptionsVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0307[64] __asm__("_$s16ReplicatorEngine14RecordMetadataC7OptionsVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -329,7 +302,6 @@ unsigned char stub_z0314[64] __asm__("_$s16ReplicatorEngine14RecordMetadataC7opt
 unsigned char stub_z0315[64] __asm__("_$s16ReplicatorEngine14RecordMetadataC7version10Foundation4UUIDVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0316[64] __asm__("_$s16ReplicatorEngine14RecordMetadataC9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0317[64] __asm__("_$s16ReplicatorEngine14RecordMetadataCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0318[64] __asm__("_$s16ReplicatorEngine14RecordMetadataCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0319[64] __asm__("_$s16ReplicatorEngine14RecordMetadataCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0320[64] __asm__("_$s16ReplicatorEngine14RecordMetadataCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0321[64] __asm__("_$s16ReplicatorEngine14RecordMetadataCSEAAMc") __attribute__((aligned(16))) = {0};
@@ -349,12 +321,10 @@ unsigned char stub_z0334[64] __asm__("_$s16ReplicatorEngine14SessionManagerC0C0V
 unsigned char stub_z0335[64] __asm__("_$s16ReplicatorEngine14SessionManagerC0C0V5StateO11handshakingyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0336[64] __asm__("_$s16ReplicatorEngine14SessionManagerC0C0V5StateO7syncingyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0337[64] __asm__("_$s16ReplicatorEngine14SessionManagerC0C0V5StateO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0338[64] __asm__("_$s16ReplicatorEngine14SessionManagerC0C0V5StateOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0339[64] __asm__("_$s16ReplicatorEngine14SessionManagerC0C0V5StateON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0340[64] __asm__("_$s16ReplicatorEngine14SessionManagerC0C0V5StateOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0341[64] __asm__("_$s16ReplicatorEngine14SessionManagerC0C0V5StateOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0342[64] __asm__("_$s16ReplicatorEngine14SessionManagerC0C0V5stateAE5StateOvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0343[64] __asm__("_$s16ReplicatorEngine14SessionManagerC0C0VMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0344[64] __asm__("_$s16ReplicatorEngine14SessionManagerC0C0VN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0345[64] __asm__("_$s16ReplicatorEngine14SessionManagerC0C0VSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0346[64] __asm__("_$s16ReplicatorEngine14SessionManagerC0C0Vs12IdentifiableAAMc") __attribute__((aligned(16))) = {0};
@@ -366,7 +336,6 @@ unsigned char stub_z0351[64] __asm__("_$s16ReplicatorEngine14SessionManagerC23se
 unsigned char stub_z0352[64] __asm__("_$s16ReplicatorEngine14SessionManagerC7session03forC2IDAC0C0VSg10Foundation4UUIDV_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0353[64] __asm__("_$s16ReplicatorEngine14SessionManagerC7session17forRemoteDeviceIDAC0C0VSgSS_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0354[64] __asm__("_$s16ReplicatorEngine14SessionManagerCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0355[64] __asm__("_$s16ReplicatorEngine14SessionManagerCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0356[64] __asm__("_$s16ReplicatorEngine14SessionManagerCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0357[64] __asm__("_$s16ReplicatorEngine14SessionManagerCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0358[64] __asm__("_$s16ReplicatorEngine15MessagePriorityO3lowyA2CmFWC") __attribute__((aligned(16))) = {0};
@@ -374,7 +343,6 @@ unsigned char stub_z0359[64] __asm__("_$s16ReplicatorEngine15MessagePriorityO4hi
 unsigned char stub_z0360[64] __asm__("_$s16ReplicatorEngine15MessagePriorityO6mediumyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0361[64] __asm__("_$s16ReplicatorEngine15MessagePriorityO8allCasesSayACGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0362[64] __asm__("_$s16ReplicatorEngine15MessagePriorityO8rawValues6UInt32VvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0363[64] __asm__("_$s16ReplicatorEngine15MessagePriorityOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0364[64] __asm__("_$s16ReplicatorEngine15MessagePriorityON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0365[64] __asm__("_$s16ReplicatorEngine15MessagePriorityOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0366[64] __asm__("_$s16ReplicatorEngine15MessagePriorityOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -382,7 +350,6 @@ unsigned char stub_z0367[64] __asm__("_$s16ReplicatorEngine15MessagePriorityOSQA
 unsigned char stub_z0368[64] __asm__("_$s16ReplicatorEngine15MessagePriorityOSYAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0369[64] __asm__("_$s16ReplicatorEngine15MessagePriorityOSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0370[64] __asm__("_$s16ReplicatorEngine15MessagePriorityOs12CaseIterableAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0371[64] __asm__("_$s16ReplicatorEngine15MetadataStoringMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0372[64] __asm__("_$s16ReplicatorEngine15MetadataStoringP11zoneVersion3for19pairingRelationshipAA04ZoneF0OAA0J0C2IDC_AA07PairingI0VSgtFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0373[64] __asm__("_$s16ReplicatorEngine15MetadataStoringP12zoneVersions3forSDyAA4ZoneC2IDCAA0H7VersionOGAA19PairingRelationshipV_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0374[64] __asm__("_$s16ReplicatorEngine15MetadataStoringPAA0C10PersistingTb") __attribute__((aligned(16))) = {0};
@@ -393,14 +360,12 @@ unsigned char stub_z0378[64] __asm__("_$s16ReplicatorEngine15ProtocolVersionV40s
 unsigned char stub_z0379[64] __asm__("_$s16ReplicatorEngine15ProtocolVersionV7currents6UInt64VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0380[64] __asm__("_$s16ReplicatorEngine15ProtocolVersionV7minimums6UInt64VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0381[64] __asm__("_$s16ReplicatorEngine15ProtocolVersionV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0382[64] __asm__("_$s16ReplicatorEngine15ProtocolVersionVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0383[64] __asm__("_$s16ReplicatorEngine15ProtocolVersionVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0384[64] __asm__("_$s16ReplicatorEngine15ProtocolVersionVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0385[64] __asm__("_$s16ReplicatorEngine15ProtocolVersionVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0386[64] __asm__("_$s16ReplicatorEngine15ProtocolVersionVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0387[64] __asm__("_$s16ReplicatorEngine15ProtocolVersionVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0388[64] __asm__("_$s16ReplicatorEngine15ProtocolVersionVs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0389[64] __asm__("_$s16ReplicatorEngine16AllowListStoringMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0390[64] __asm__("_$s16ReplicatorEngine16AllowListStoringP09blockedBycD02IDSbSS_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0391[64] __asm__("_$s16ReplicatorEngine16AllowListStoringTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0392[64] __asm__("_$s16ReplicatorEngine16DeviceDescriptorV05localC4NameSSvpZMV") __attribute__((aligned(16))) = {0};
@@ -424,7 +389,6 @@ unsigned char stub_z0409[64] __asm__("_$s16ReplicatorEngine16DeviceDescriptorV4n
 unsigned char stub_z0410[64] __asm__("_$s16ReplicatorEngine16DeviceDescriptorV5zonesSDyAA4ZoneC2IDCAFGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0411[64] __asm__("_$s16ReplicatorEngine16DeviceDescriptorV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0412[64] __asm__("_$s16ReplicatorEngine16DeviceDescriptorV9personaIDSSSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0413[64] __asm__("_$s16ReplicatorEngine16DeviceDescriptorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0414[64] __asm__("_$s16ReplicatorEngine16DeviceDescriptorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0415[64] __asm__("_$s16ReplicatorEngine16DeviceDescriptorVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0416[64] __asm__("_$s16ReplicatorEngine16DeviceDescriptorVSHAAMc") __attribute__((aligned(16))) = {0};
@@ -432,7 +396,6 @@ unsigned char stub_z0417[64] __asm__("_$s16ReplicatorEngine16DeviceDescriptorVSQ
 unsigned char stub_z0418[64] __asm__("_$s16ReplicatorEngine16DeviceDescriptorVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0419[64] __asm__("_$s16ReplicatorEngine16DeviceDescriptorVs12IdentifiableAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0420[64] __asm__("_$s16ReplicatorEngine16LinearRetryTimerCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0421[64] __asm__("_$s16ReplicatorEngine16LinearRetryTimerCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0422[64] __asm__("_$s16ReplicatorEngine16LinearRetryTimerCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0423[64] __asm__("_$s16ReplicatorEngine16LinearRetryTimerCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0424[64] __asm__("_$s16ReplicatorEngine16ScreenDescriptorV04mainC0ACSgvpZMV") __attribute__((aligned(16))) = {0};
@@ -442,26 +405,21 @@ unsigned char stub_z0427[64] __asm__("_$s16ReplicatorEngine16ScreenDescriptorV4s
 unsigned char stub_z0428[64] __asm__("_$s16ReplicatorEngine16ScreenDescriptorV5scale12CoreGraphics7CGFloatVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0429[64] __asm__("_$s16ReplicatorEngine16ScreenDescriptorV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0430[64] __asm__("_$s16ReplicatorEngine16ScreenDescriptorV9pointSizeSo6CGSizeVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0431[64] __asm__("_$s16ReplicatorEngine16ScreenDescriptorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0432[64] __asm__("_$s16ReplicatorEngine16ScreenDescriptorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0433[64] __asm__("_$s16ReplicatorEngine16ScreenDescriptorVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0434[64] __asm__("_$s16ReplicatorEngine16ScreenDescriptorVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0435[64] __asm__("_$s16ReplicatorEngine16ScreenDescriptorVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0436[64] __asm__("_$s16ReplicatorEngine16ScreenDescriptorVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0437[64] __asm__("_$s16ReplicatorEngine16ScreenDescriptorVs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0438[64] __asm__("_$s16ReplicatorEngine16SuspensionPolicyMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0439[64] __asm__("_$s16ReplicatorEngine16SuspensionPolicyP10unpairDate3for26hasRecordsFromRemoteDevice10Foundation0F0VSgAA19PairingRelationshipV_SbtFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0440[64] __asm__("_$s16ReplicatorEngine16SuspensionPolicyP11discardDate3for26hasRecordsFromRemoteDevice10Foundation0F0VSgAA19PairingRelationshipV_SbtFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0441[64] __asm__("_$s16ReplicatorEngine16SuspensionPolicyTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0442[64] __asm__("_$s16ReplicatorEngine16VersionedDecoderMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0443[64] __asm__("_$s16ReplicatorEngine16VersionedDecoderP7versions6UInt64VSgvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0444[64] __asm__("_$s16ReplicatorEngine16VersionedDecoderPs0D0Tb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0445[64] __asm__("_$s16ReplicatorEngine16VersionedDecoderTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0446[64] __asm__("_$s16ReplicatorEngine16VersionedEncoderMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0447[64] __asm__("_$s16ReplicatorEngine16VersionedEncoderP7versions6UInt64VSgvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0448[64] __asm__("_$s16ReplicatorEngine16VersionedEncoderPs0D0Tb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0449[64] __asm__("_$s16ReplicatorEngine16VersionedEncoderTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0450[64] __asm__("_$s16ReplicatorEngine17AllowListManagingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0451[64] __asm__("_$s16ReplicatorEngine17AllowListManagingP02iscD7EnabledSbvMTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0452[64] __asm__("_$s16ReplicatorEngine17AllowListManagingP02iscD7EnabledSbvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0453[64] __asm__("_$s16ReplicatorEngine17AllowListManagingP02iscD7EnabledSbvsTq") __attribute__((aligned(16))) = {0};
@@ -484,7 +442,6 @@ unsigned char stub_z0469[64] __asm__("_$s16ReplicatorEngine17IDSZoneAdvertiserC9
 unsigned char stub_z0470[64] __asm__("_$s16ReplicatorEngine17IDSZoneAdvertiserCAA22ZoneVersionAdvertisingAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0471[64] __asm__("_$s16ReplicatorEngine17IDSZoneAdvertiserCAA22ZoneVersionAdvertisingAAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0472[64] __asm__("_$s16ReplicatorEngine17IDSZoneAdvertiserCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0473[64] __asm__("_$s16ReplicatorEngine17IDSZoneAdvertiserCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0474[64] __asm__("_$s16ReplicatorEngine17IDSZoneAdvertiserCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0475[64] __asm__("_$s16ReplicatorEngine17IDSZoneAdvertiserCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0476[64] __asm__("_$s16ReplicatorEngine17PersonaIntroducerC14personaMonitor11syncService10replicatorAcA0C10Monitoring_pSg_AA13SyncServicing_pAA27PairingRelationshipManaging_AA11ReplicatingptcfCTq") __attribute__((aligned(16))) = {0};
@@ -492,10 +449,8 @@ unsigned char stub_z0477[64] __asm__("_$s16ReplicatorEngine17PersonaIntroducerC5
 unsigned char stub_z0478[64] __asm__("_$s16ReplicatorEngine17PersonaIntroducerCAA19SyncServiceDelegateAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0479[64] __asm__("_$s16ReplicatorEngine17PersonaIntroducerCAA19SyncServiceDelegateAAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0480[64] __asm__("_$s16ReplicatorEngine17PersonaIntroducerCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0481[64] __asm__("_$s16ReplicatorEngine17PersonaIntroducerCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0482[64] __asm__("_$s16ReplicatorEngine17PersonaIntroducerCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0483[64] __asm__("_$s16ReplicatorEngine17PersonaIntroducerCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0484[64] __asm__("_$s16ReplicatorEngine17PersonaMonitoringMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0485[64] __asm__("_$s16ReplicatorEngine17PersonaMonitoringP14eventPublisher7Combine03AnyF0VyAA0C12MonitorEventOs5NeverOGvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0486[64] __asm__("_$s16ReplicatorEngine17PersonaMonitoringP7monitoryyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0487[64] __asm__("_$s16ReplicatorEngine17PersonaMonitoringP9personaID3forSSSgSS_tFTq") __attribute__((aligned(16))) = {0};
@@ -503,20 +458,17 @@ unsigned char stub_z0488[64] __asm__("_$s16ReplicatorEngine17PersonaMonitoringTL
 unsigned char stub_z0489[64] __asm__("_$s16ReplicatorEngine17PublicationMethodO9advertiseyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0490[64] __asm__("_$s16ReplicatorEngine17PublicationMethodO9handshakeyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0491[64] __asm__("_$s16ReplicatorEngine17PublicationMethodO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0492[64] __asm__("_$s16ReplicatorEngine17PublicationMethodOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0493[64] __asm__("_$s16ReplicatorEngine17PublicationMethodON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0494[64] __asm__("_$s16ReplicatorEngine17PublicationMethodOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0495[64] __asm__("_$s16ReplicatorEngine17PublicationMethodOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0496[64] __asm__("_$s16ReplicatorEngine17RecordDestinationO10collectionyACSay10Foundation4UUIDVGcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0497[64] __asm__("_$s16ReplicatorEngine17RecordDestinationO3allyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0498[64] __asm__("_$s16ReplicatorEngine17RecordDestinationO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0499[64] __asm__("_$s16ReplicatorEngine17RecordDestinationOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0500[64] __asm__("_$s16ReplicatorEngine17RecordDestinationON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0501[64] __asm__("_$s16ReplicatorEngine17RecordDestinationOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0502[64] __asm__("_$s16ReplicatorEngine17RecordDestinationOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0503[64] __asm__("_$s16ReplicatorEngine17RecordDestinationOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0504[64] __asm__("_$s16ReplicatorEngine17RecordDestinationOSeAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0505[64] __asm__("_$s16ReplicatorEngine17ReplicationPolicyMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0506[64] __asm__("_$s16ReplicatorEngine17ReplicationPolicyP9allowSync10replicator8recordID19pairingRelationshipSbqd___AA6RecordV0I0CAA07PairingK0VtAA11ReplicatingRd__lFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0507[64] __asm__("_$s16ReplicatorEngine17ReplicationPolicyTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0508[64] __asm__("_$s16ReplicatorEngine18HandshakeSchedulerC18handshakePublisher7Combine03AnyF0VyAA0cD5EventVs5NeverOGvMTq") __attribute__((aligned(16))) = {0};
@@ -524,13 +476,10 @@ unsigned char stub_z0509[64] __asm__("_$s16ReplicatorEngine18HandshakeSchedulerC
 unsigned char stub_z0510[64] __asm__("_$s16ReplicatorEngine18HandshakeSchedulerC18handshakePublisher7Combine03AnyF0VyAA0cD5EventVs5NeverOGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0511[64] __asm__("_$s16ReplicatorEngine18HandshakeSchedulerC18handshakePublisher7Combine03AnyF0VyAA0cD5EventVs5NeverOGvsTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0512[64] __asm__("_$s16ReplicatorEngine18HandshakeSchedulerC22firstLockStateProviderACyxq_q0_GAA05FirstfG9Providing_p_tcfCTq") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0513[64] __asm__("_$s16ReplicatorEngine18HandshakeSchedulerCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0514[64] __asm__("_$s16ReplicatorEngine18HandshakeSchedulerCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0515[64] __asm__("_$s16ReplicatorEngine18HandshakeSchedulerCyxq_q0_GAA0C10SchedulingAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0516[64] __asm__("_$s16ReplicatorEngine18HandshakeSchedulerCyxq_q0_GAA0C10SchedulingAAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0517[64] __asm__("_$s16ReplicatorEngine18MessageSendOptionsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0518[64] __asm__("_$s16ReplicatorEngine18MessageSendOptionsVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0519[64] __asm__("_$s16ReplicatorEngine18MetadataPersistingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0520[64] __asm__("_$s16ReplicatorEngine18MetadataPersistingP06recordC0SDyAA6RecordV2IDCAA0fC0CGvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0521[64] __asm__("_$s16ReplicatorEngine18MetadataPersistingP13localDeviceIDSSSgvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0522[64] __asm__("_$s16ReplicatorEngine18MetadataPersistingP15clientDefinedID3forSSSgAA6RecordV0G0C_tFTq") __attribute__((aligned(16))) = {0};
@@ -542,7 +491,6 @@ unsigned char stub_z0527[64] __asm__("_$s16ReplicatorEngine18MetadataPersistingP
 unsigned char stub_z0528[64] __asm__("_$s16ReplicatorEngine18MetadataPersistingP9isEnabledSbvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0529[64] __asm__("_$s16ReplicatorEngine18MetadataPersistingTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0530[64] __asm__("_$s16ReplicatorEngine18SyncServiceFactoryO04makecD013configurationQrAA0cD13ConfigurationV_tFZQOMQ") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0531[64] __asm__("_$s16ReplicatorEngine18SyncServiceFactoryOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0532[64] __asm__("_$s16ReplicatorEngine18SyncServiceFactoryON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0533[64] __asm__("_$s16ReplicatorEngine18TimedHandshakeTaskC12creationDate10Foundation0G0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0534[64] __asm__("_$s16ReplicatorEngine18TimedHandshakeTaskC19handshakeDescriptor8schedule7handlerAcA0dG0V_AA19ReplicationScheduleOyyctcfCTq") __attribute__((aligned(16))) = {0};
@@ -551,10 +499,8 @@ unsigned char stub_z0536[64] __asm__("_$s16ReplicatorEngine18TimedHandshakeTaskC
 unsigned char stub_z0537[64] __asm__("_$s16ReplicatorEngine18TimedHandshakeTaskCAA0dE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0538[64] __asm__("_$s16ReplicatorEngine18TimedHandshakeTaskCAA0dE0AAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0539[64] __asm__("_$s16ReplicatorEngine18TimedHandshakeTaskCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0540[64] __asm__("_$s16ReplicatorEngine18TimedHandshakeTaskCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0541[64] __asm__("_$s16ReplicatorEngine18TimedHandshakeTaskCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0542[64] __asm__("_$s16ReplicatorEngine18TimedHandshakeTaskCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0543[64] __asm__("_$s16ReplicatorEngine18ZoneVersionStoringMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0544[64] __asm__("_$s16ReplicatorEngine18ZoneVersionStoringP04zoneD014relationshipID0fH010Foundation4UUIDVSgAI_AA0C0C0H0CtFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0545[64] __asm__("_$s16ReplicatorEngine18ZoneVersionStoringP12zoneVersionsSDy10Foundation4UUIDVSDyAA0C0C2IDCAGGGvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0546[64] __asm__("_$s16ReplicatorEngine18ZoneVersionStoringP6remove14relationshipIDy10Foundation4UUIDV_tFTq") __attribute__((aligned(16))) = {0};
@@ -565,7 +511,6 @@ unsigned char stub_z0550[64] __asm__("_$s16ReplicatorEngine18ZoneVersionStoringT
 unsigned char stub_z0551[64] __asm__("_$s16ReplicatorEngine19FileCompressionTypeO4noneyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0552[64] __asm__("_$s16ReplicatorEngine19FileCompressionTypeO9automaticyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0553[64] __asm__("_$s16ReplicatorEngine19FileCompressionTypeO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0554[64] __asm__("_$s16ReplicatorEngine19FileCompressionTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0555[64] __asm__("_$s16ReplicatorEngine19FileCompressionTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0556[64] __asm__("_$s16ReplicatorEngine19FileCompressionTypeOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0557[64] __asm__("_$s16ReplicatorEngine19FileCompressionTypeOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -574,20 +519,16 @@ unsigned char stub_z0559[64] __asm__("_$s16ReplicatorEngine19HandshakeDescriptor
 unsigned char stub_z0560[64] __asm__("_$s16ReplicatorEngine19HandshakeDescriptorV15protocolVersionAA08ProtocolF0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0561[64] __asm__("_$s16ReplicatorEngine19HandshakeDescriptorV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0562[64] __asm__("_$s16ReplicatorEngine19HandshakeDescriptorV9personaIDSSSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0563[64] __asm__("_$s16ReplicatorEngine19HandshakeDescriptorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0564[64] __asm__("_$s16ReplicatorEngine19HandshakeDescriptorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0565[64] __asm__("_$s16ReplicatorEngine19HandshakeDescriptorVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0566[64] __asm__("_$s16ReplicatorEngine19HandshakeDescriptorVSQAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0567[64] __asm__("_$s16ReplicatorEngine19HandshakeSchedulingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0568[64] __asm__("_$s16ReplicatorEngine19HandshakeSchedulingP08completeC04withyAA0C10DescriptorV_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0569[64] __asm__("_$s16ReplicatorEngine19HandshakeSchedulingP08scheduleC04with0E0yAA0C10DescriptorV_AA19ReplicationScheduleOtFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0570[64] __asm__("_$s16ReplicatorEngine19HandshakeSchedulingP18handshakePublisher7Combine03AnyF0VyAA0C14SchedulerEventVs5NeverOGvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0571[64] __asm__("_$s16ReplicatorEngine19HandshakeSchedulingTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0572[64] __asm__("_$s16ReplicatorEngine19IDSDependencyDeviceV2idSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0573[64] __asm__("_$s16ReplicatorEngine19IDSDependencyDeviceVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0574[64] __asm__("_$s16ReplicatorEngine19IDSDependencyDeviceVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0575[64] __asm__("_$s16ReplicatorEngine19IDSDependencyDeviceVs12IdentifiableAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0576[64] __asm__("_$s16ReplicatorEngine19MessageTypeManagingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0577[64] __asm__("_$s16ReplicatorEngine19MessageTypeManagingP3set12messageTypesySayAA0cD0VG_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0578[64] __asm__("_$s16ReplicatorEngine19MessageTypeManagingTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0579[64] __asm__("_$s16ReplicatorEngine19PairingRelationshipV07initialC4Date10Foundation0F0VvpMV") __attribute__((aligned(16))) = {0};
@@ -603,7 +544,6 @@ unsigned char stub_z0588[64] __asm__("_$s16ReplicatorEngine19PairingRelationship
 unsigned char stub_z0589[64] __asm__("_$s16ReplicatorEngine19PairingRelationshipV5StateO8inactiveyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0590[64] __asm__("_$s16ReplicatorEngine19PairingRelationshipV5StateO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0591[64] __asm__("_$s16ReplicatorEngine19PairingRelationshipV5StateO9migratingyAESS_tcAEmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0592[64] __asm__("_$s16ReplicatorEngine19PairingRelationshipV5StateOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0593[64] __asm__("_$s16ReplicatorEngine19PairingRelationshipV5StateON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0594[64] __asm__("_$s16ReplicatorEngine19PairingRelationshipV5StateOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0595[64] __asm__("_$s16ReplicatorEngine19PairingRelationshipV5StateOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -613,7 +553,6 @@ unsigned char stub_z0598[64] __asm__("_$s16ReplicatorEngine19PairingRelationship
 unsigned char stub_z0599[64] __asm__("_$s16ReplicatorEngine19PairingRelationshipV5stateAC5StateOvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0600[64] __asm__("_$s16ReplicatorEngine19PairingRelationshipV8isPairedSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0601[64] __asm__("_$s16ReplicatorEngine19PairingRelationshipV9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0602[64] __asm__("_$s16ReplicatorEngine19PairingRelationshipVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0603[64] __asm__("_$s16ReplicatorEngine19PairingRelationshipVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0604[64] __asm__("_$s16ReplicatorEngine19PairingRelationshipVSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0605[64] __asm__("_$s16ReplicatorEngine19PairingRelationshipVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -622,18 +561,15 @@ unsigned char stub_z0607[64] __asm__("_$s16ReplicatorEngine19PairingRelationship
 unsigned char stub_z0608[64] __asm__("_$s16ReplicatorEngine19PersonaMonitorEventO06DeviceE0V0E4TypeO11unavailableyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0609[64] __asm__("_$s16ReplicatorEngine19PersonaMonitorEventO06DeviceE0V0E4TypeO9availableyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0610[64] __asm__("_$s16ReplicatorEngine19PersonaMonitorEventO06DeviceE0V0E4TypeO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0611[64] __asm__("_$s16ReplicatorEngine19PersonaMonitorEventO06DeviceE0V0E4TypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0612[64] __asm__("_$s16ReplicatorEngine19PersonaMonitorEventO06DeviceE0V0E4TypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0613[64] __asm__("_$s16ReplicatorEngine19PersonaMonitorEventO06DeviceE0V0E4TypeOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0614[64] __asm__("_$s16ReplicatorEngine19PersonaMonitorEventO06DeviceE0V0E4TypeOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0615[64] __asm__("_$s16ReplicatorEngine19PersonaMonitorEventO06DeviceE0V8deviceIDSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0616[64] __asm__("_$s16ReplicatorEngine19PersonaMonitorEventO06DeviceE0V9eventTypeAE0eH0OvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0617[64] __asm__("_$s16ReplicatorEngine19PersonaMonitorEventO06DeviceE0V9personaIDSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0618[64] __asm__("_$s16ReplicatorEngine19PersonaMonitorEventO06DeviceE0VMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0619[64] __asm__("_$s16ReplicatorEngine19PersonaMonitorEventO06DeviceE0VN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0620[64] __asm__("_$s16ReplicatorEngine19PersonaMonitorEventO6deviceyA2C06DeviceE0VcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0621[64] __asm__("_$s16ReplicatorEngine19PersonaMonitorEventO8personasyACSaySSGcACmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0622[64] __asm__("_$s16ReplicatorEngine19PersonaMonitorEventOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0623[64] __asm__("_$s16ReplicatorEngine19PersonaMonitorEventON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0624[64] __asm__("_$s16ReplicatorEngine19ReplicationScheduleO11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0625[64] __asm__("_$s16ReplicatorEngine19ReplicationScheduleO13opportunisticACvpZMV") __attribute__((aligned(16))) = {0};
@@ -642,12 +578,10 @@ unsigned char stub_z0627[64] __asm__("_$s16ReplicatorEngine19ReplicationSchedule
 unsigned char stub_z0628[64] __asm__("_$s16ReplicatorEngine19ReplicationScheduleO7delayedyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0629[64] __asm__("_$s16ReplicatorEngine19ReplicationScheduleO9immediateACvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0630[64] __asm__("_$s16ReplicatorEngine19ReplicationScheduleO9immediateyACSi_tcACmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0631[64] __asm__("_$s16ReplicatorEngine19ReplicationScheduleOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0632[64] __asm__("_$s16ReplicatorEngine19ReplicationScheduleON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0633[64] __asm__("_$s16ReplicatorEngine19ReplicationScheduleOSLAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0634[64] __asm__("_$s16ReplicatorEngine19ReplicationScheduleOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0635[64] __asm__("_$s16ReplicatorEngine19ReplicationScheduleOs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0636[64] __asm__("_$s16ReplicatorEngine19SyncServiceDelegateMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0637[64] __asm__("_$s16ReplicatorEngine19SyncServiceDelegateP04syncD0_17didReceiveMessage3urlyAA0C9Servicing_p_AA0I0V10Foundation3URLVtFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0638[64] __asm__("_$s16ReplicatorEngine19SyncServiceDelegateP04syncD0_17didReceiveMessageyAA0C9Servicing_p_AA0I0VtFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0639[64] __asm__("_$s16ReplicatorEngine19SyncServiceDelegateP04syncD0_25availableDevicesDidChangeyAA0C9Servicing_p_SaySSGtFTq") __attribute__((aligned(16))) = {0};
@@ -668,16 +602,13 @@ unsigned char stub_z0653[64] __asm__("_$s16ReplicatorEngine20MuxingZoneAdvertise
 unsigned char stub_z0654[64] __asm__("_$s16ReplicatorEngine20MuxingZoneAdvertiserCAA0D18VersionAdvertisingAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0655[64] __asm__("_$s16ReplicatorEngine20MuxingZoneAdvertiserCAA0D18VersionAdvertisingAAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0656[64] __asm__("_$s16ReplicatorEngine20MuxingZoneAdvertiserCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0657[64] __asm__("_$s16ReplicatorEngine20MuxingZoneAdvertiserCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0658[64] __asm__("_$s16ReplicatorEngine20MuxingZoneAdvertiserCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0659[64] __asm__("_$s16ReplicatorEngine20MuxingZoneAdvertiserCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0660[64] __asm__("_$s16ReplicatorEngine20NetworkBrowsingEventV0E4TypeO5addedyAEyx_GAGmlFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0661[64] __asm__("_$s16ReplicatorEngine20NetworkBrowsingEventV0E4TypeO7removedyAEyx_GAGmlFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0662[64] __asm__("_$s16ReplicatorEngine20NetworkBrowsingEventV0E4TypeO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0663[64] __asm__("_$s16ReplicatorEngine20NetworkBrowsingEventV0E4TypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0664[64] __asm__("_$s16ReplicatorEngine20NetworkBrowsingEventV0E4TypeOyx_GSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0665[64] __asm__("_$s16ReplicatorEngine20NetworkBrowsingEventV0E4TypeOyx_GSQAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0666[64] __asm__("_$s16ReplicatorEngine20NetworkBrowsingEventVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0667[64] __asm__("_$s16ReplicatorEngine21MetadataInMemoryStoreC06recordC0SDyAA6RecordV2IDCAA0hC0CGvMTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0668[64] __asm__("_$s16ReplicatorEngine21MetadataInMemoryStoreC06recordC0SDyAA6RecordV2IDCAA0hC0CGvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0669[64] __asm__("_$s16ReplicatorEngine21MetadataInMemoryStoreC06recordC0SDyAA6RecordV2IDCAA0hC0CGvpMV") __attribute__((aligned(16))) = {0};
@@ -729,14 +660,12 @@ unsigned char stub_z0714[64] __asm__("_$s16ReplicatorEngine21MetadataInMemorySto
 unsigned char stub_z0715[64] __asm__("_$s16ReplicatorEngine21MetadataInMemoryStoreCAA0C10PersistingAAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0716[64] __asm__("_$s16ReplicatorEngine21MetadataInMemoryStoreCACycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0717[64] __asm__("_$s16ReplicatorEngine21MetadataInMemoryStoreCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0718[64] __asm__("_$s16ReplicatorEngine21MetadataInMemoryStoreCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0719[64] __asm__("_$s16ReplicatorEngine21MetadataInMemoryStoreCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0720[64] __asm__("_$s16ReplicatorEngine21MetadataInMemoryStoreCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0721[64] __asm__("_$s16ReplicatorEngine21PinnedIdentityManagerC22firstLockStateProviderAcA05FirstgH9Providing_p_tcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0722[64] __asm__("_$s16ReplicatorEngine21PinnedIdentityManagerCAA0cD8ManagingAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0723[64] __asm__("_$s16ReplicatorEngine21PinnedIdentityManagerCAA0cD8ManagingAAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0724[64] __asm__("_$s16ReplicatorEngine21PinnedIdentityManagerCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0725[64] __asm__("_$s16ReplicatorEngine21PinnedIdentityManagerCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0726[64] __asm__("_$s16ReplicatorEngine21PinnedIdentityManagerCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0727[64] __asm__("_$s16ReplicatorEngine21PinnedIdentityManagerCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0728[64] __asm__("_$s16ReplicatorEngine22CallbackZoneAdvertiserC16hasAdvertisement3forSbSS_tFTq") __attribute__((aligned(16))) = {0};
@@ -756,7 +685,6 @@ unsigned char stub_z0741[64] __asm__("_$s16ReplicatorEngine22CallbackZoneAdverti
 unsigned char stub_z0742[64] __asm__("_$s16ReplicatorEngine22CallbackZoneAdvertiserCAA0D18VersionAdvertisingAAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0743[64] __asm__("_$s16ReplicatorEngine22CallbackZoneAdvertiserCACycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0744[64] __asm__("_$s16ReplicatorEngine22CallbackZoneAdvertiserCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0745[64] __asm__("_$s16ReplicatorEngine22CallbackZoneAdvertiserCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0746[64] __asm__("_$s16ReplicatorEngine22CallbackZoneAdvertiserCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0747[64] __asm__("_$s16ReplicatorEngine22CallbackZoneAdvertiserCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0748[64] __asm__("_$s16ReplicatorEngine22CustomizableRetryTimerC10maxRetries013intervalUntilD0ACSi_SdtcfCTq") __attribute__((aligned(16))) = {0};
@@ -768,30 +696,23 @@ unsigned char stub_z0753[64] __asm__("_$s16ReplicatorEngine22CustomizableRetryTi
 unsigned char stub_z0754[64] __asm__("_$s16ReplicatorEngine22CustomizableRetryTimerCAA0adE0AAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0755[64] __asm__("_$s16ReplicatorEngine22CustomizableRetryTimerCACycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0756[64] __asm__("_$s16ReplicatorEngine22CustomizableRetryTimerCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0757[64] __asm__("_$s16ReplicatorEngine22CustomizableRetryTimerCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0758[64] __asm__("_$s16ReplicatorEngine22CustomizableRetryTimerCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0759[64] __asm__("_$s16ReplicatorEngine22CustomizableRetryTimerCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0760[64] __asm__("_$s16ReplicatorEngine22IncomingNetworkMessageVMn") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0761[64] __asm__("_$s16ReplicatorEngine22MutableMetadataStoringMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0762[64] __asm__("_$s16ReplicatorEngine22MutableMetadataStoringPAA0cD10PersistingTb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0763[64] __asm__("_$s16ReplicatorEngine22MutableMetadataStoringPAA0dE0Tb") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0764[64] __asm__("_$s16ReplicatorEngine22MutableMetadataStoringTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0765[64] __asm__("_$s16ReplicatorEngine22PinnedIdentityManagingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0766[64] __asm__("_$s16ReplicatorEngine22PinnedIdentityManagingP03setD4Blob4bloby10Foundation4DataV_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0767[64] __asm__("_$s16ReplicatorEngine22PinnedIdentityManagingP05fetchD4Blob10completionyy10Foundation4DataVSgc_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0768[64] __asm__("_$s16ReplicatorEngine22PinnedIdentityManagingTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0769[64] __asm__("_$s16ReplicatorEngine22PrioritizedRecordValueV5valueAA0D0V0E0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0770[64] __asm__("_$s16ReplicatorEngine22PrioritizedRecordValueV8priorityAA15MessagePriorityOvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0771[64] __asm__("_$s16ReplicatorEngine22PrioritizedRecordValueVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0772[64] __asm__("_$s16ReplicatorEngine22PrioritizedRecordValueVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0773[64] __asm__("_$s16ReplicatorEngine22RecordValidationResultO07invalidC2IDyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0774[64] __asm__("_$s16ReplicatorEngine22RecordValidationResultO07invalidC4DatayA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0775[64] __asm__("_$s16ReplicatorEngine22RecordValidationResultO17missingDataSourceyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0776[64] __asm__("_$s16ReplicatorEngine22RecordValidationResultO19illegalDestinationsyACSay10Foundation4UUIDVGcACmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0777[64] __asm__("_$s16ReplicatorEngine22RecordValidationResultO5validyA2CmFWC") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0778[64] __asm__("_$s16ReplicatorEngine22RecordValidationResultOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0779[64] __asm__("_$s16ReplicatorEngine22RecordValidationResultON") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0780[64] __asm__("_$s16ReplicatorEngine22ZoneVersionAdvertisingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0781[64] __asm__("_$s16ReplicatorEngine22ZoneVersionAdvertisingP04zoneD9Publisher7Combine03AnyG0VyAA0cD13AdvertisementVs5NeverOGvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0782[64] __asm__("_$s16ReplicatorEngine22ZoneVersionAdvertisingP16hasAdvertisement3forSbSS_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0783[64] __asm__("_$s16ReplicatorEngine22ZoneVersionAdvertisingP9advertiseyyAA0cD13AdvertisementVFTq") __attribute__((aligned(16))) = {0};
@@ -804,15 +725,12 @@ unsigned char stub_z0789[64] __asm__("_$s16ReplicatorEngine23DefaultSuspensionPo
 unsigned char stub_z0790[64] __asm__("_$s16ReplicatorEngine23DefaultSuspensionPolicyV22defaultDiscardIntervalSdvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0791[64] __asm__("_$s16ReplicatorEngine23DefaultSuspensionPolicyVAA0dE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0792[64] __asm__("_$s16ReplicatorEngine23DefaultSuspensionPolicyVAA0dE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0793[64] __asm__("_$s16ReplicatorEngine23DefaultSuspensionPolicyVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0794[64] __asm__("_$s16ReplicatorEngine23DefaultSuspensionPolicyVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0795[64] __asm__("_$s16ReplicatorEngine23FirstLockStateProvidingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0796[64] __asm__("_$s16ReplicatorEngine23FirstLockStateProvidingP20hasUnlockedSinceBootSbvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0797[64] __asm__("_$s16ReplicatorEngine23FirstLockStateProvidingP29hasUnlockedSinceBootPublisher7Combine03AnyK0VySbs5NeverOGvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0798[64] __asm__("_$s16ReplicatorEngine23FirstLockStateProvidingTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0799[64] __asm__("_$s16ReplicatorEngine23HandshakeSchedulerEventV19handshakeDescriptorAA0cG0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0800[64] __asm__("_$s16ReplicatorEngine23HandshakeSchedulerEventV8scheduleAA19ReplicationScheduleOvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0801[64] __asm__("_$s16ReplicatorEngine23HandshakeSchedulerEventVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0802[64] __asm__("_$s16ReplicatorEngine23HandshakeSchedulerEventVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0803[64] __asm__("_$s16ReplicatorEngine23HandshakeZoneAdvertiserC16hasAdvertisement3forSbSS_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0804[64] __asm__("_$s16ReplicatorEngine23HandshakeZoneAdvertiserC18handshakeScheduler25pairingRelationshipReader17remoteDeviceTypesAcA0C10Scheduling_p_AA07PairingI7Reading_pSayAA0L4TypeOGtcfCTq") __attribute__((aligned(16))) = {0};
@@ -829,22 +747,18 @@ unsigned char stub_z0814[64] __asm__("_$s16ReplicatorEngine23HandshakeZoneAdvert
 unsigned char stub_z0815[64] __asm__("_$s16ReplicatorEngine23HandshakeZoneAdvertiserCAA0D18VersionAdvertisingAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0816[64] __asm__("_$s16ReplicatorEngine23HandshakeZoneAdvertiserCAA0D18VersionAdvertisingAAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0817[64] __asm__("_$s16ReplicatorEngine23HandshakeZoneAdvertiserCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0818[64] __asm__("_$s16ReplicatorEngine23HandshakeZoneAdvertiserCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0819[64] __asm__("_$s16ReplicatorEngine23HandshakeZoneAdvertiserCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0820[64] __asm__("_$s16ReplicatorEngine23HandshakeZoneAdvertiserCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0821[64] __asm__("_$s16ReplicatorEngine23MetadataRecordPredicateVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0822[64] __asm__("_$s16ReplicatorEngine23MetadataRecordPredicateVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0823[64] __asm__("_$s16ReplicatorEngine23PropertyListTypeDecoderC6decode_4fromxxm_yptKSeRzlFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0824[64] __asm__("_$s16ReplicatorEngine23PropertyListTypeDecoderC7versionACs6UInt64VSg_tcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0825[64] __asm__("_$s16ReplicatorEngine23PropertyListTypeDecoderCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0826[64] __asm__("_$s16ReplicatorEngine23PropertyListTypeDecoderCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0827[64] __asm__("_$s16ReplicatorEngine23PropertyListTypeDecoderCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0828[64] __asm__("_$s16ReplicatorEngine23PropertyListTypeDecoderCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0829[64] __asm__("_$s16ReplicatorEngine23PropertyListTypeEncoderC6encodeyyXlSE_pKFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0830[64] __asm__("_$s16ReplicatorEngine23PropertyListTypeEncoderC7versionACs6UInt64VSg_tcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0831[64] __asm__("_$s16ReplicatorEngine23PropertyListTypeEncoderC7versions6UInt64VSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0832[64] __asm__("_$s16ReplicatorEngine23PropertyListTypeEncoderCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0833[64] __asm__("_$s16ReplicatorEngine23PropertyListTypeEncoderCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0834[64] __asm__("_$s16ReplicatorEngine23PropertyListTypeEncoderCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0835[64] __asm__("_$s16ReplicatorEngine23PropertyListTypeEncoderCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0836[64] __asm__("_$s16ReplicatorEngine23StatusKitZoneAdvertiserC16hasAdvertisement3forSbSS_tFTq") __attribute__((aligned(16))) = {0};
@@ -860,17 +774,14 @@ unsigned char stub_z0845[64] __asm__("_$s16ReplicatorEngine23StatusKitZoneAdvert
 unsigned char stub_z0846[64] __asm__("_$s16ReplicatorEngine23StatusKitZoneAdvertiserCAA0E18VersionAdvertisingAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0847[64] __asm__("_$s16ReplicatorEngine23StatusKitZoneAdvertiserCAA0E18VersionAdvertisingAAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0848[64] __asm__("_$s16ReplicatorEngine23StatusKitZoneAdvertiserCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0849[64] __asm__("_$s16ReplicatorEngine23StatusKitZoneAdvertiserCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0850[64] __asm__("_$s16ReplicatorEngine23StatusKitZoneAdvertiserCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0851[64] __asm__("_$s16ReplicatorEngine23StatusKitZoneAdvertiserCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0852[64] __asm__("_$s16ReplicatorEngine24SyncServiceConfigurationVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0853[64] __asm__("_$s16ReplicatorEngine24SyncServiceConfigurationVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0854[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertisementV10CodingKeysO11stringValueSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0855[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertisementV10CodingKeysO12remoteDeviceyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0856[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertisementV10CodingKeysO12zoneVersionsyA2EmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0857[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertisementV10CodingKeysO8intValueSiSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0858[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertisementV10CodingKeysO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0859[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertisementV10CodingKeysOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0860[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertisementV10CodingKeysON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0861[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertisementV10CodingKeysOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0862[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertisementV10CodingKeysOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -899,7 +810,6 @@ unsigned char stub_z0884[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertis
 unsigned char stub_z0885[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertisementV16DeviceDescriptorV10CodingKeysO8intValueSiSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0886[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertisementV16DeviceDescriptorV10CodingKeysO8isSourceyA2GmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0887[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertisementV16DeviceDescriptorV10CodingKeysO8rawValueSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0888[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertisementV16DeviceDescriptorV10CodingKeysOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0889[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertisementV16DeviceDescriptorV10CodingKeysON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0890[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertisementV16DeviceDescriptorV10CodingKeysOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0891[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertisementV16DeviceDescriptorV10CodingKeysOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -919,14 +829,12 @@ unsigned char stub_z0904[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertis
 unsigned char stub_z0905[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertisementV16DeviceDescriptorV5zonesSDyAA0C0C2IDCAHGvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0906[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertisementV16DeviceDescriptorV8isSourceSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0907[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertisementV16DeviceDescriptorV9personaIDSSSgvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0908[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertisementV16DeviceDescriptorVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0909[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertisementV16DeviceDescriptorVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0910[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertisementV16DeviceDescriptorVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0911[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertisementV16DeviceDescriptorVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0912[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertisementV16DeviceDescriptorVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0913[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertisementV16DeviceDescriptorVs12IdentifiableAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0914[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertisementV16DeviceDescriptorVs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0915[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertisementVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0916[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertisementVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0917[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertisementVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0918[64] __asm__("_$s16ReplicatorEngine24ZoneVersionAdvertisementVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -944,13 +852,10 @@ unsigned char stub_z0929[64] __asm__("_$s16ReplicatorEngine24ZoneVersionInMemory
 unsigned char stub_z0930[64] __asm__("_$s16ReplicatorEngine24ZoneVersionInMemoryStoreCAA0cD7StoringAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0931[64] __asm__("_$s16ReplicatorEngine24ZoneVersionInMemoryStoreCAA0cD7StoringAAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0932[64] __asm__("_$s16ReplicatorEngine24ZoneVersionInMemoryStoreCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0933[64] __asm__("_$s16ReplicatorEngine24ZoneVersionInMemoryStoreCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0934[64] __asm__("_$s16ReplicatorEngine24ZoneVersionInMemoryStoreCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0935[64] __asm__("_$s16ReplicatorEngine24ZoneVersionInMemoryStoreCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0936[64] __asm__("_$s16ReplicatorEngine25ActiveWatchIDSIDProvidingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0937[64] __asm__("_$s16ReplicatorEngine25ActiveWatchIDSIDProvidingP03getcD25IDSDeviceUniqueIDOverride13callBackQueue10completionySo17OS_dispatch_queueC_ys6ResultOySSSgAA0A5ErrorOGctFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0938[64] __asm__("_$s16ReplicatorEngine25ActiveWatchIDSIDProvidingTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0939[64] __asm__("_$s16ReplicatorEngine25MutableMetadataPersistingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0940[64] __asm__("_$s16ReplicatorEngine25MutableMetadataPersistingP13localDeviceIDSSSgvMTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0941[64] __asm__("_$s16ReplicatorEngine25MutableMetadataPersistingP13localDeviceIDSSSgvsTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0942[64] __asm__("_$s16ReplicatorEngine25MutableMetadataPersistingP16allowListEnabledSbvMTq") __attribute__((aligned(16))) = {0};
@@ -971,7 +876,6 @@ unsigned char stub_z0956[64] __asm__("_$s16ReplicatorEngine25MutableMetadataPers
 unsigned char stub_z0957[64] __asm__("_$s16ReplicatorEngine25MutableMetadataPersistingTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0958[64] __asm__("_$s16ReplicatorEngine25PairingRelationshipFilterV23compatibleRelationshipsACvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0959[64] __asm__("_$s16ReplicatorEngine25PairingRelationshipFilterV8rawValueSuvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0960[64] __asm__("_$s16ReplicatorEngine25PairingRelationshipFilterVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0961[64] __asm__("_$s16ReplicatorEngine25PairingRelationshipFilterVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0962[64] __asm__("_$s16ReplicatorEngine25PairingRelationshipFilterVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0963[64] __asm__("_$s16ReplicatorEngine25PairingRelationshipFilterVSYAAMc") __attribute__((aligned(16))) = {0};
@@ -981,23 +885,17 @@ unsigned char stub_z0966[64] __asm__("_$s16ReplicatorEngine25PairingRelationship
 unsigned char stub_z0967[64] __asm__("_$s16ReplicatorEngine26IncomingSyncServiceMessageV3url10Foundation3URLVSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0968[64] __asm__("_$s16ReplicatorEngine26IncomingSyncServiceMessageV7messageAA0F0VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0969[64] __asm__("_$s16ReplicatorEngine26IncomingSyncServiceMessageV8deviceIDSSvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0970[64] __asm__("_$s16ReplicatorEngine26IncomingSyncServiceMessageVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0971[64] __asm__("_$s16ReplicatorEngine26IncomingSyncServiceMessageVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0972[64] __asm__("_$s16ReplicatorEngine26MismatchedRecordIDResolverVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0973[64] __asm__("_$s16ReplicatorEngine26MismatchedRecordIDResolverVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0974[64] __asm__("_$s16ReplicatorEngine26PairingRelationshipReadingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0975[64] __asm__("_$s16ReplicatorEngine26PairingRelationshipReadingP20pairingRelationshipsSDy10Foundation4UUIDVAA0cD0VGvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0976[64] __asm__("_$s16ReplicatorEngine26PairingRelationshipReadingTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0977[64] __asm__("_$s16ReplicatorEngine26SyncServiceDeviceProvidingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0978[64] __asm__("_$s16ReplicatorEngine26SyncServiceDeviceProvidingP9deviceIDsSaySSGvgTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0979[64] __asm__("_$s16ReplicatorEngine26SyncServiceDeviceProvidingTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0980[64] __asm__("_$s16ReplicatorEngine27ActiveWatchPairingEnforcingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0981[64] __asm__("_$s16ReplicatorEngine27ActiveWatchPairingEnforcingP011enforceOnlycD6Paired05watchE13Relationships10completionySayAA0E12RelationshipVG_yycSgtFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0982[64] __asm__("_$s16ReplicatorEngine27ActiveWatchPairingEnforcingP014stopMonitoringc6PairedD6DeviceyyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0983[64] __asm__("_$s16ReplicatorEngine27ActiveWatchPairingEnforcingP015beginMonitoringc6PairedD6Device06activeiD12StateChangedySayAA0E12RelationshipVGyc_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0984[64] __asm__("_$s16ReplicatorEngine27ActiveWatchPairingEnforcingP26pairingRelationshipManager06activeD13IDSIDProviderxAA0eH8Managing_p_AA0cD14IDSIDProviding_ptcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0985[64] __asm__("_$s16ReplicatorEngine27ActiveWatchPairingEnforcingTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0986[64] __asm__("_$s16ReplicatorEngine27PairingRelationshipManagingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0987[64] __asm__("_$s16ReplicatorEngine27PairingRelationshipManagingP06removecD014remoteDeviceIDySS_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0988[64] __asm__("_$s16ReplicatorEngine27PairingRelationshipManagingP10deactivate14remoteDeviceIDySS_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0989[64] __asm__("_$s16ReplicatorEngine27PairingRelationshipManagingP22readvertiseIfNecessaryyyFTq") __attribute__((aligned(16))) = {0};
@@ -1007,20 +905,16 @@ unsigned char stub_z0992[64] __asm__("_$s16ReplicatorEngine27PairingRelationship
 unsigned char stub_z0993[64] __asm__("_$s16ReplicatorEngine27PairingRelationshipManagingTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0994[64] __asm__("_$s16ReplicatorEngine27UnfilteredReplicationPolicyVAA0dE0AAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0995[64] __asm__("_$s16ReplicatorEngine27UnfilteredReplicationPolicyVAA0dE0AAWP") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0996[64] __asm__("_$s16ReplicatorEngine27UnfilteredReplicationPolicyVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0997[64] __asm__("_$s16ReplicatorEngine27UnfilteredReplicationPolicyVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z0998[64] __asm__("_$s16ReplicatorEngine28ExponentialBackoffRetryTimerCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z0999[64] __asm__("_$s16ReplicatorEngine28ExponentialBackoffRetryTimerCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1000[64] __asm__("_$s16ReplicatorEngine28ExponentialBackoffRetryTimerCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1001[64] __asm__("_$s16ReplicatorEngine28ExponentialBackoffRetryTimerCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1002[64] __asm__("_$s16ReplicatorEngine28PairedRelationshipReconcilerC11syncService10queryCount0H5DelayAcA13SyncServicing_p_S2itcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1003[64] __asm__("_$s16ReplicatorEngine28PairedRelationshipReconcilerCAA0cD11ReconcilingAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1004[64] __asm__("_$s16ReplicatorEngine28PairedRelationshipReconcilerCAA0cD11ReconcilingAAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1005[64] __asm__("_$s16ReplicatorEngine28PairedRelationshipReconcilerCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1006[64] __asm__("_$s16ReplicatorEngine28PairedRelationshipReconcilerCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1007[64] __asm__("_$s16ReplicatorEngine28PairedRelationshipReconcilerCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1008[64] __asm__("_$s16ReplicatorEngine28PairedRelationshipReconcilerCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1009[64] __asm__("_$s16ReplicatorEngine28PairingRelationshipProvidingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1010[64] __asm__("_$s16ReplicatorEngine28PairingRelationshipProvidingP07pairingD014relationshipIDAA0cD0VSg10Foundation4UUIDV_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1011[64] __asm__("_$s16ReplicatorEngine28PairingRelationshipProvidingP07pairingD014remoteDeviceIDAA0cD0VSgSS_tFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1012[64] __asm__("_$s16ReplicatorEngine28PairingRelationshipProvidingP07pairingD9Publisher7Combine03AnyG0VySDy10Foundation4UUIDVAA0cD0VGs5NeverOGvgTq") __attribute__((aligned(16))) = {0};
@@ -1032,22 +926,18 @@ unsigned char stub_z1017[64] __asm__("_$s16ReplicatorEngine28PairingRelationship
 unsigned char stub_z1018[64] __asm__("_$s16ReplicatorEngine29NetworkMessagingCriticalErrorO14networkFailureyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1019[64] __asm__("_$s16ReplicatorEngine29NetworkMessagingCriticalErrorO14stoppingServeryA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1020[64] __asm__("_$s16ReplicatorEngine29NetworkMessagingCriticalErrorO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1021[64] __asm__("_$s16ReplicatorEngine29NetworkMessagingCriticalErrorOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1022[64] __asm__("_$s16ReplicatorEngine29NetworkMessagingCriticalErrorON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1023[64] __asm__("_$s16ReplicatorEngine29NetworkMessagingCriticalErrorOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1024[64] __asm__("_$s16ReplicatorEngine29NetworkMessagingCriticalErrorOSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1025[64] __asm__("_$s16ReplicatorEngine29NetworkMessagingCriticalErrorOs0F0AAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1026[64] __asm__("_$s16ReplicatorEngine29PairedRelationshipReconcilingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1027[64] __asm__("_$s16ReplicatorEngine29PairedRelationshipReconcilingP6filter20pairingRelationships10completionySayAA07PairingD0VG_ys6ResultOyAA010ReconciledcH0Vs5Error_pGctFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1028[64] __asm__("_$s16ReplicatorEngine29PairedRelationshipReconcilingTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1029[64] __asm__("_$s16ReplicatorEngine29ReconciledPairedRelationshipsVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1030[64] __asm__("_$s16ReplicatorEngine29ReconciledPairedRelationshipsVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1031[64] __asm__("_$s16ReplicatorEngine30NetworkMessagingConnectionTypeO09supportedE5TypesSayACGvpZMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1032[64] __asm__("_$s16ReplicatorEngine30NetworkMessagingConnectionTypeO11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1033[64] __asm__("_$s16ReplicatorEngine30NetworkMessagingConnectionTypeO8standardyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1034[64] __asm__("_$s16ReplicatorEngine30NetworkMessagingConnectionTypeO8terminusyA2CmFWC") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1035[64] __asm__("_$s16ReplicatorEngine30NetworkMessagingConnectionTypeO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1036[64] __asm__("_$s16ReplicatorEngine30NetworkMessagingConnectionTypeOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1037[64] __asm__("_$s16ReplicatorEngine30NetworkMessagingConnectionTypeON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1038[64] __asm__("_$s16ReplicatorEngine30NetworkMessagingConnectionTypeOSHAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1039[64] __asm__("_$s16ReplicatorEngine30NetworkMessagingConnectionTypeOSQAAMc") __attribute__((aligned(16))) = {0};
@@ -1055,20 +945,16 @@ unsigned char stub_z1040[64] __asm__("_$s16ReplicatorEngine30NetworkMessagingCon
 unsigned char stub_z1041[64] __asm__("_$s16ReplicatorEngine32AuthKitPairingRelationshipFilterCAA06PairedF11ReconcilingAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1042[64] __asm__("_$s16ReplicatorEngine32AuthKitPairingRelationshipFilterCAA06PairedF11ReconcilingAAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1043[64] __asm__("_$s16ReplicatorEngine32AuthKitPairingRelationshipFilterCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1044[64] __asm__("_$s16ReplicatorEngine32AuthKitPairingRelationshipFilterCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1045[64] __asm__("_$s16ReplicatorEngine32AuthKitPairingRelationshipFilterCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1046[64] __asm__("_$s16ReplicatorEngine32AuthKitPairingRelationshipFilterCN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1047[64] __asm__("_$s16ReplicatorEngine32StuckPairedRelationshipRepairingMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1048[64] __asm__("_$s16ReplicatorEngine32StuckPairedRelationshipRepairingP05retryC14RemotePairingsyyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1049[64] __asm__("_$s16ReplicatorEngine32StuckPairedRelationshipRepairingTL") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1050[64] __asm__("_$s16ReplicatorEngine33KnownPairingRelationshipFilteringMp") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1051[64] __asm__("_$s16ReplicatorEngine33KnownPairingRelationshipFilteringP06filtercD13Relationships4from10completionySayAA0dE0VG_ys6ResultOyAIs5Error_pGctFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1052[64] __asm__("_$s16ReplicatorEngine33KnownPairingRelationshipFilteringTL") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1053[64] __asm__("_$s16ReplicatorEngine33UnifyingPairingRelationshipFilterC7filtersACSayAA05KnowndE9Filtering_pG_tcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1054[64] __asm__("_$s16ReplicatorEngine33UnifyingPairingRelationshipFilterCAA05KnowndE9FilteringAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1055[64] __asm__("_$s16ReplicatorEngine33UnifyingPairingRelationshipFilterCAA05KnowndE9FilteringAAWP") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1056[64] __asm__("_$s16ReplicatorEngine33UnifyingPairingRelationshipFilterCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1057[64] __asm__("_$s16ReplicatorEngine33UnifyingPairingRelationshipFilterCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1058[64] __asm__("_$s16ReplicatorEngine33UnifyingPairingRelationshipFilterCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1059[64] __asm__("_$s16ReplicatorEngine33UnifyingPairingRelationshipFilterCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1060[64] __asm__("_$s16ReplicatorEngine4ZoneC11descriptionSSvpMV") __attribute__((aligned(16))) = {0};
@@ -1080,7 +966,6 @@ unsigned char stub_z1065[64] __asm__("_$s16ReplicatorEngine4ZoneC2IDC2idSSvpMV")
 unsigned char stub_z1066[64] __asm__("_$s16ReplicatorEngine4ZoneC2IDC4fromAEs7Decoder_p_tKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1067[64] __asm__("_$s16ReplicatorEngine4ZoneC2IDC9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1068[64] __asm__("_$s16ReplicatorEngine4ZoneC2IDCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1069[64] __asm__("_$s16ReplicatorEngine4ZoneC2IDCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1070[64] __asm__("_$s16ReplicatorEngine4ZoneC2IDCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1071[64] __asm__("_$s16ReplicatorEngine4ZoneC2IDCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1072[64] __asm__("_$s16ReplicatorEngine4ZoneC2IDCSEAAMc") __attribute__((aligned(16))) = {0};
@@ -1094,7 +979,6 @@ unsigned char stub_z1079[64] __asm__("_$s16ReplicatorEngine4ZoneC2idAC2IDCvpMV")
 unsigned char stub_z1080[64] __asm__("_$s16ReplicatorEngine4ZoneC4fromACs7Decoder_p_tKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1081[64] __asm__("_$s16ReplicatorEngine4ZoneC9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1082[64] __asm__("_$s16ReplicatorEngine4ZoneCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1083[64] __asm__("_$s16ReplicatorEngine4ZoneCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1084[64] __asm__("_$s16ReplicatorEngine4ZoneCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1085[64] __asm__("_$s16ReplicatorEngine4ZoneCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1086[64] __asm__("_$s16ReplicatorEngine4ZoneCSEAAMc") __attribute__((aligned(16))) = {0};
@@ -1110,7 +994,6 @@ unsigned char stub_z1095[64] __asm__("_$s16ReplicatorEngine6RecordV2IDC11descrip
 unsigned char stub_z1096[64] __asm__("_$s16ReplicatorEngine6RecordV2IDC14zoneIdentifierAA4ZoneCADCvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1097[64] __asm__("_$s16ReplicatorEngine6RecordV2IDC4fromAEs7Decoder_p_tKcfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1098[64] __asm__("_$s16ReplicatorEngine6RecordV2IDC9OwnershipO9hashValueSivpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1099[64] __asm__("_$s16ReplicatorEngine6RecordV2IDC9OwnershipOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1100[64] __asm__("_$s16ReplicatorEngine6RecordV2IDC9OwnershipON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1101[64] __asm__("_$s16ReplicatorEngine6RecordV2IDC9OwnershipOSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1102[64] __asm__("_$s16ReplicatorEngine6RecordV2IDC9OwnershipOSHAAMc") __attribute__((aligned(16))) = {0};
@@ -1119,7 +1002,6 @@ unsigned char stub_z1104[64] __asm__("_$s16ReplicatorEngine6RecordV2IDC9Ownershi
 unsigned char stub_z1105[64] __asm__("_$s16ReplicatorEngine6RecordV2IDC9hashValueSivpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1106[64] __asm__("_$s16ReplicatorEngine6RecordV2IDC9ownershipAE9OwnershipOvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1107[64] __asm__("_$s16ReplicatorEngine6RecordV2IDCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1108[64] __asm__("_$s16ReplicatorEngine6RecordV2IDCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1109[64] __asm__("_$s16ReplicatorEngine6RecordV2IDCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1110[64] __asm__("_$s16ReplicatorEngine6RecordV2IDCN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1111[64] __asm__("_$s16ReplicatorEngine6RecordV2IDCSEAAMc") __attribute__((aligned(16))) = {0};
@@ -1131,14 +1013,12 @@ unsigned char stub_z1116[64] __asm__("_$s16ReplicatorEngine6RecordV2idAC2IDCvpMV
 unsigned char stub_z1117[64] __asm__("_$s16ReplicatorEngine6RecordV5ValueV15protocolVersions6UInt64VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1118[64] __asm__("_$s16ReplicatorEngine6RecordV5ValueV3url10Foundation3URLVSgvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1119[64] __asm__("_$s16ReplicatorEngine6RecordV5ValueV4data10Foundation4DataVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1120[64] __asm__("_$s16ReplicatorEngine6RecordV5ValueVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1121[64] __asm__("_$s16ReplicatorEngine6RecordV5ValueVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1122[64] __asm__("_$s16ReplicatorEngine6RecordV5ValueVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1123[64] __asm__("_$s16ReplicatorEngine6RecordV5ValueVSQAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1124[64] __asm__("_$s16ReplicatorEngine6RecordV5ValueVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1125[64] __asm__("_$s16ReplicatorEngine6RecordV5valueAC5ValueVvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1126[64] __asm__("_$s16ReplicatorEngine6RecordV8metadataAA0C8MetadataCvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1127[64] __asm__("_$s16ReplicatorEngine6RecordVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1128[64] __asm__("_$s16ReplicatorEngine6RecordVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1129[64] __asm__("_$s16ReplicatorEngine6RecordVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1130[64] __asm__("_$s16ReplicatorEngine6RecordVSQAAMc") __attribute__((aligned(16))) = {0};
@@ -1152,15 +1032,12 @@ unsigned char stub_z1137[64] __asm__("_$s16ReplicatorEngine7MessageV12responseTo
 unsigned char stub_z1138[64] __asm__("_$s16ReplicatorEngine7MessageV14senderDeviceIDSSvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1139[64] __asm__("_$s16ReplicatorEngine7MessageV15protocolVersions6UInt64VvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1140[64] __asm__("_$s16ReplicatorEngine7MessageV2id10Foundation4UUIDVvpMV") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1141[64] __asm__("_$s16ReplicatorEngine7MessageVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1142[64] __asm__("_$s16ReplicatorEngine7MessageVN") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1143[64] __asm__("_$s16ReplicatorEngine7MessageVSEAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1144[64] __asm__("_$s16ReplicatorEngine7MessageVSeAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1145[64] __asm__("_$s16ReplicatorEngine7MessageVs12IdentifiableAAMc") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1146[64] __asm__("_$s16ReplicatorEngine7MessageVs23CustomStringConvertibleAAMc") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1147[64] __asm__("_$s16ReplicatorEngine8PowerLogO15RecordSyncEventVMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1148[64] __asm__("_$s16ReplicatorEngine8PowerLogO15RecordSyncEventVN") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1149[64] __asm__("_$s16ReplicatorEngine8PowerLogOMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1150[64] __asm__("_$s16ReplicatorEngine8PowerLogON") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1151[64] __asm__("_$s16ReplicatorEngine8WatchdogC6cancelyyFTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1152[64] __asm__("_$s16ReplicatorEngine8WatchdogC7execute6within12failureQueue6action0F7HandlerySd_So17OS_dispatch_queueCyACXEyACctFTq") __attribute__((aligned(16))) = {0};
@@ -1169,6 +1046,40 @@ unsigned char stub_z1154[64] __asm__("_$s16ReplicatorEngine8WatchdogC9isExpiredS
 unsigned char stub_z1155[64] __asm__("_$s16ReplicatorEngine8WatchdogC9isExpiredSbvpMV") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1156[64] __asm__("_$s16ReplicatorEngine8WatchdogCACycfCTq") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1157[64] __asm__("_$s16ReplicatorEngine8WatchdogCMm") __attribute__((aligned(16))) = {0};
-unsigned char stub_z1158[64] __asm__("_$s16ReplicatorEngine8WatchdogCMn") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1159[64] __asm__("_$s16ReplicatorEngine8WatchdogCMo") __attribute__((aligned(16))) = {0};
 unsigned char stub_z1160[64] __asm__("_$s16ReplicatorEngine8WatchdogCN") __attribute__((aligned(16))) = {0};
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine0A10DataSourceMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine0A10RetryTimerMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine11ReplicatingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine12PowerLoggingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine13HandshakeTaskMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine13IDSDependencyMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine13SyncServicingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine13TimerProtocolMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine15MetadataStoringMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine16AllowListStoringMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine16SuspensionPolicyMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine16VersionedDecoderMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine16VersionedEncoderMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine17AllowListManagingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine17PersonaMonitoringMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine17ReplicationPolicyMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine18MetadataPersistingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine18ZoneVersionStoringMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine19HandshakeSchedulingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine19MessageTypeManagingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine19SyncServiceDelegateMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine22MutableMetadataStoringMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine22PinnedIdentityManagingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine22ZoneVersionAdvertisingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine23FirstLockStateProvidingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine25ActiveWatchIDSIDProvidingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine25MutableMetadataPersistingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine26PairingRelationshipReadingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine26SyncServiceDeviceProvidingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine27ActiveWatchPairingEnforcingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine27PairingRelationshipManagingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine28PairingRelationshipProvidingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine29PairedRelationshipReconcilingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine32StuckPairedRelationshipRepairingMp", 0x10043, "0")
+DARLING_STUB_SWIFT_DESCRIPTOR("$s16ReplicatorEngine33KnownPairingRelationshipFilteringMp", 0x10043, "0")
