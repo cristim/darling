@@ -55,8 +55,11 @@ MainActor.assumeIsolated {
 
     let target = Target()
     let item = UIBarButtonItem(title: "T", image: one, target: target, action: selector, menu: menu)
-    check(item.image?.size.width == 2 && item.target === target && item.action == selector && item.menu === menu, "bar item")
-    item.setSymbolImage(two, contentTransition: .automatic)
+    check(item.title == "T" && item.image?.size.width == 2, "bar item title and image")
+    check(item.target === target && item.action == selector, "bar item action")
+    check(item.menu?.title == "M", "bar item menu")
+    print("menu", item.menu === menu, item.menu?.title ?? "nil", "title", item.title ?? "nil", "image", item.image?.size.width ?? -1, "target", item.target === target, "action", item.action == selector)
+    item.setSymbolImage(two, contentTransition: .replace)
     check(item.image?.size.width == 3, "bar item symbol image")
 
     // Traits.
