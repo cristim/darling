@@ -26,6 +26,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 static int failures;
 #define CHECK(condition) do { if (!(condition)) { printf("FAIL line %d: %s\n", __LINE__, #condition); failures++; } } while (0)
@@ -59,6 +60,49 @@ static CGFloat tableRadius(NSInteger idiom)
 	return CALL(CGFloat, "_UITableViewDefaultSectionCornerRadiusForTraitCollection", (id), traits);
 }
 
+enum { PIXELS = 4 };
+typedef struct { uint32_t pixels[PIXELS]; } Row;
+
+/* Fills translucent and opaque colours with a translucent one, by operation or by blend mode. */
+static Row fill(int operation, int mode)
+{
+	Row row = {{0xff3060c0, 0x80402010, 0xc0109030, 0x40302040}};
+	CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+	CGContextRef context = CGBitmapContextCreate(row.pixels, PIXELS, 1, 8, sizeof(row), space, kCGImageAlphaPremultipliedLast);
+	CGRect rect = CGRectMake(0, 0, PIXELS, 1);
+	CGContextSetRGBFillColor(context, 0.8, 0.3, 0.55, 0.6);
+	if (operation >= 0) {
+		CALL(void, "UIGraphicsPushContext", (CGContextRef), context);
+		CALL(void, "UIRectFillUsingOperation", (CGRect, int), rect, operation);
+		CALL(void, "UIGraphicsPopContext", (void));
+	} else {
+		CGContextSetBlendMode(context, (CGBlendMode)mode);
+		CGContextFillRect(context, rect);
+	}
+	CGContextRelease(context);
+	CGColorSpaceRelease(space);
+	return row;
+}
+
+/* Each operation is one blend mode.  A mode with the same result as another proves nothing, so those are printed. */
+static void checkFillOperations(void)
+{
+	static const int modes[] = {16, 17, 0, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
+	                            13, 14, 15, 0};
+	for (int operation = 0; operation < (int)(sizeof(modes) / sizeof(modes[0])); operation++) {
+		Row got = fill(operation, 0), expected = fill(-1, modes[operation]);
+		if (memcmp(&got, &expected, sizeof(got)) != 0) {
+			printf("FAIL: operation %d is not blend mode %d\n", operation, modes[operation]);
+			failures++;
+		}
+		for (int other = 0; other < 28; other++) {
+			Row same = fill(-1, other);
+			if (other != modes[operation] && memcmp(&got, &same, sizeof(got)) == 0)
+				printf("operation %d also matches blend mode %d\n", operation, other);
+		}
+	}
+}
+
 int main(void)
 {
 	@autoreleasepool {
@@ -69,9 +113,9 @@ int main(void)
 		CHECK(*(const CGFloat *)find("_UISheetCornerRadius") == 8);
 		CHECK(*(const CGFloat *)find("_UICollectionListLayoutUnavailable") == -1000);
 
-		/* YES on macOS 26; NO in Darling, which does not draw that design. */
-		printf("_UISolariumEnabled is %d\n", CALL(BOOL, "_UISolariumEnabled", (void)));
-		CHECK(CALL(BOOL, "_UIEnhancedMainMenuEnabled", (void)));
+		/* YES on macOS 26; NO in Darling, which does not have these features. */
+		printf("_UISolariumEnabled is %d, _UIEnhancedMainMenuEnabled is %d\n", CALL(BOOL, "_UISolariumEnabled", (void)),
+			CALL(BOOL, "_UIEnhancedMainMenuEnabled", (void)));
 		CHECK(!CALL(BOOL, "_UIApplicationIsExtension", (void)));
 		CHECK(!CALL(BOOL, "_UIAccessibilityFullKeyboardAccessEnabled", (void)));
 		CHECK(CALL(float, "UIAnimationDragCoefficient", (void)) == 1);
@@ -102,30 +146,7 @@ int main(void)
 		CHECK(tableRadius(0) == 26 && tableRadius(1) == 26 && tableRadius(3) == 10 && tableRadius(6) == 16);
 		CHECK(NEAR(tableRadius(5), 15.5844));
 
-		/* Half-transparent red over opaque blue, for each operation. */
-		static const uint32_t expected[] = {
-			0x00000000, 0x80000080, 0xff7f0080, 0x80000080, 0x00000000, 0xff7f0080, 0xffff0000, 0x80800000, 0x7f7f0000,
-			0x80800000, 0x7f7f0000, 0xff7f0000, 0xffff0080, 0xff7f0000, 0xffff0080, 0xffff0000, 0xff7f0000, 0xffff0080,
-		};
-		uint32_t pixel = 0;
-		CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
-		CGContextRef context = CGBitmapContextCreate(&pixel, 1, 1, 8, 4, space, kCGImageAlphaPremultipliedLast);
-		CGContextSetRGBFillColor(context, 1, 0, 0, 0.5);
-		CALL(void, "UIGraphicsPushContext", (CGContextRef), context);
-		for (int i = 0; i < (int)(sizeof(expected) / sizeof(expected[0])); i++) {
-			pixel = 0xffff0000;
-			CALL(void, "UIRectFillUsingOperation", (CGRect, int), CGRectMake(0, 0, 1, 1), i);
-			for (int shift = 0; shift < 32; shift += 8) {
-				if (abs((int)(pixel >> shift & 0xff) - (int)(expected[i] >> shift & 0xff)) > 1) {
-					printf("FAIL: operation %d gives %08x, not %08x\n", i, pixel, expected[i]);
-					failures++;
-					break;
-				}
-			}
-		}
-		CALL(void, "UIGraphicsPopContext", (void));
-		CGContextRelease(context);
-		CGColorSpaceRelease(space);
+		checkFillOperations();
 	}
 	printf(failures == 0 ? "PASS\n" : "%d checks failed\n", failures);
 	return failures != 0;
