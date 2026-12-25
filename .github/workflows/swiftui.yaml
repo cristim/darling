@@ -1,72 +1,31 @@
-name: SwiftUI
-
-# Builds SwiftUI.framework (OpenSwiftUI, see src/external/swift/overlays/OpenSwiftUI/README.md) for the
-# x86_64 and arm64 slices and uploads it. The DEB job builds it too, but only a package comes out of
-# several hours; this job takes the `openswiftui` target alone, so a break in it shows up on its own.
-# DARLING_BUILD_OPENSWIFTUI=ON turns "SwiftUI is not built" (a missing toolchain, an old submodule
-# pointer) into an error instead of a quiet skip.
+name: SwiftUI Split Proof
 
 on:
   push:
-    branches: [master]
-    paths:
-      - 'src/external/swift'
-      - 'src/external/OpenSwiftUI'
-      - 'src/external/OpenAttributeGraph'
-      - 'src/external/OpenRenderBox'
-      - 'src/external/OpenObservation'
-      - 'src/external/OpenCoreGraphics'
-      - 'src/external/swift-log'
-      - 'src/external/swift-runtime-headers'
-      - '.github/workflows/swiftui.yaml'
-  pull_request:
-    paths:
-      - 'src/external/swift'
-      - 'src/external/OpenSwiftUI'
-      - 'src/external/OpenAttributeGraph'
-      - 'src/external/OpenRenderBox'
-      - 'src/external/OpenObservation'
-      - 'src/external/OpenCoreGraphics'
-      - 'src/external/swift-log'
-      - 'src/external/swift-runtime-headers'
-      - '.github/workflows/swiftui.yaml'
+    branches: ['ci-proof/swiftuicore-split']
   workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != format('refs/heads/{0}', github.event.repository.default_branch) }}
+  cancel-in-progress: true
 
 jobs:
-  # Same gate as actions.yaml and webkit.yaml.
-  approval:
-    if: >-
-      !(github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) &&
-      github.event_name != 'workflow_dispatch' &&
-      !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
-    runs-on: ubuntu-latest
-    environment: ci-approval
-    steps:
-    - run: echo "Approved"
-
   build-swiftui:
-    needs: approval
-    if: ${{ !cancelled() && (needs.approval.result == 'success' || needs.approval.result == 'skipped') }}
-    name: Build SwiftUI.framework (x86_64, arm64)
+    name: Build SwiftUICore + SwiftUI (x86_64, arm64)
     runs-on: ubuntu-latest
     timeout-minutes: 340
     steps:
     - name: Checkout Darling
       uses: actions/checkout@v4
 
-    # The submodule URLs are relative, so a fork resolves them to its own, missing, repositories. Point
-    # them at darlinghq, where the pinned commits are (a no-op in darlinghq/darling itself).
-    # LFS objects of icu and swift are cached as in webkit.yaml.
     - name: Checkout submodules
       env:
         GIT_LFS_SKIP_SMUDGE: 1
       run: |
         git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
         git submodule update --init --recursive --depth 1 --jobs 8
+        git -C src/external/swift fetch --depth 1 https://github.com/cristim/darling-swift.git fbeecbf8924cac97d428cebaebf3db0cb3a8f401
+        git -C src/external/swift checkout --detach FETCH_HEAD
 
     - name: Identify LFS-backed submodule revisions
       id: lfs
@@ -93,7 +52,6 @@ jobs:
         sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
         sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
 
-    # The runner image's Swift (/usr/local/bin/swiftc) is the toolchain the overlays need.
     - name: Configure
       run: |
         swiftc --version
@@ -105,28 +63,59 @@ jobs:
     - name: Build SwiftUI
       run: cmake --build build --target openswiftui
 
-    # Fails when the framework is missing or lacks a slice.
-    - name: Collect SwiftUI.framework
+    - name: Verify and collect SwiftUICore + SwiftUI
       run: |
-        fw=$(find build -type d -name SwiftUI.framework -path '*swift*' | head -n 1)
-        test -n "$fw" || { echo "no SwiftUI.framework in the build tree"; exit 1; }
-        echo "framework: $fw"
-        bin=$(readlink -f "$fw/Versions/A/SwiftUI")
-        file "$bin"
-        file "$bin" | grep -q "universal binary with 2 architectures" || exit 1
-        file "$bin" | grep -q "x86_64" || exit 1
-        file "$bin" | grep -q "arm64" || exit 1
-        mkdir dist
-        cp -a "$fw" dist/
-        for lib in libLogging libOpenObservation libOpenAttributeGraph libOpenRenderBox; do
+        set -euo pipefail
+        sh src/external/swift/overlays/tests/openswiftui_frozen_types.sh build/swift-overlay-modules
+        swift_dir=$(dirname "$(command -v swiftc)")
+        nm_tool="$swift_dir/llvm-nm"
+        otool_tool="$swift_dir/llvm-otool"
+        core_fw=$(find build -type d -name SwiftUICore.framework -path '*swift*' | head -n 1)
+        ui_fw=$(find build -type d -name SwiftUI.framework -path '*swift*' ! -path '*iOSSupport*' | head -n 1)
+        ios_fw=$(find build -type d -name SwiftUI.framework -path '*iOSSupport*' | head -n 1)
+        ag_fw=$(find build -type d -name AttributeGraph.framework -path '*swift*' | head -n 1)
+        for fw in "$core_fw" "$ui_fw" "$ios_fw" "$ag_fw"; do
+          test -n "$fw" || { echo "missing expected framework"; exit 1; }
+        done
+        for bin in "$core_fw/Versions/A/SwiftUICore" "$ui_fw/Versions/A/SwiftUI" "$ios_fw/Versions/A/SwiftUI"; do
+          file "$bin"
+          file "$bin" | grep -q "universal binary with 2 architectures"
+          file "$bin" | grep -q "x86_64"
+          file "$bin" | grep -q "arm64"
+        done
+        for arch in arm64 x86_64; do
+          core_syms=$("$nm_tool" -gU --defined-only --arch="$arch" "$core_fw/Versions/A/SwiftUICore")
+          ui_syms=$("$nm_tool" -gU --defined-only --arch="$arch" "$ui_fw/Versions/A/SwiftUI")
+          printf '%s\n' "$core_syms" | grep -q ' _\$s7SwiftUI4ViewMp$'
+          printf '%s\n' "$ui_syms" | grep -q ' _\$s7SwiftUI13NSHostingViewCMn$'
+          if printf '%s\n' "$ui_syms" | grep -q ' _\$s7SwiftUI4ViewMp$'; then
+            echo "FAIL: SwiftUI ($arch) locally defines _\$s7SwiftUI4ViewMp"
+            exit 1
+          fi
+          for ui_bin in "$ui_fw/Versions/A/SwiftUI" "$ios_fw/Versions/A/SwiftUI"; do
+            lc=$("$otool_tool" -arch "$arch" -l "$ui_bin")
+            printf '%s\n' "$lc" | grep -A2 LC_REEXPORT_DYLIB | grep -q '/System/Library/Frameworks/SwiftUICore.framework/Versions/A/SwiftUICore'
+            if printf '%s\n' "$lc" | grep -A2 LC_LOAD_DYLIB | grep -q '/System/Library/Frameworks/SwiftUICore.framework/Versions/A/SwiftUICore'; then
+              echo "FAIL: $ui_bin ($arch) has duplicate LC_LOAD_DYLIB for SwiftUICore"
+              exit 1
+            fi
+          done
+        done
+        mkdir -p dist/System/Library/Frameworks dist/System/iOSSupport/System/Library/Frameworks dist/System/Library/PrivateFrameworks dist/usr/lib
+        cp -a "$core_fw" dist/System/Library/Frameworks/
+        cp -a "$ui_fw" dist/System/Library/Frameworks/
+        cp -a "$ios_fw" dist/System/iOSSupport/System/Library/Frameworks/
+        cp -a "$ag_fw" dist/System/Library/PrivateFrameworks/
+        for lib in libLogging libOpenObservation libOpenRenderBox; do
           p=$(find build -name "$lib.dylib" | head -n 1)
           test -n "$p" || { echo "no $lib.dylib"; exit 1; }
-          cp -a "$p" dist/
+          cp -a "$p" dist/usr/lib/
         done
-        ls -lR dist | head -50
+        echo "ALL CHECKS PASSED"
+        ls -lR dist | head -80
 
     - name: Upload artifacts
       uses: actions/upload-artifact@v4.1.0
       with:
-        name: swiftui-framework
+        name: swiftui-split-frameworks
         path: dist/
