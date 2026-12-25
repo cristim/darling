@@ -1,33 +1,16 @@
-name: TabularData tests
+name: TabularData tests on macOS
 on:
   push:
-    branches: [ci-proof/tabulardata-mac]
+    branches: [ci-proof/tabulardata-values]
 permissions:
   contents: read
-defaults:
-  run:
-    shell: bash
 jobs:
-  ours:
-    name: Overlay on Linux
-    runs-on: ubuntu-latest
-    container: swift:6.2
-    timeout-minutes: 15
-    steps:
-    - uses: actions/checkout@v4
-    - run: |
-        set -e; cd td; export TZ=UTC LANG=C.UTF-8; mkdir -p tmp
-        swiftc -static -emit-library -emit-module -module-name Combine -parse-as-library -swift-version 5 -enable-library-evolution Combine.swift -o libCombine.a
-        swiftc -O -static -emit-library -emit-module -module-name TabularData -parse-as-library -swift-version 5 -wmo -enable-library-evolution -I . TabularData/*.swift -o libTabularData.a
-        for t in core csv json ops; do swiftc -swift-version 5 -I . tests/tabulardata_$t.swift libTabularData.a libCombine.a -o t_$t & done; wait
-        set +e; bad=0; for t in core csv json ops; do timeout 100 ./t_$t tmp 2>&1 | tail -20; r=${PIPESTATUS[0]}; echo "linux $t rc=$r"; [ $r = 0 ] || bad=1; done; exit $bad
-  apple:
-    name: Apple's framework
+  run:
+    name: Tests
     runs-on: macos-26-intel
     timeout-minutes: 15
     steps:
     - uses: actions/checkout@v4
     - run: |
-        set +e; export TZ=UTC; cd td; mkdir -p s
-        for t in core csv json ops; do swiftc -swift-version 5 -o t_$t tests/tabulardata_$t.swift 2>&1 | grep error: & done; wait
-        bad=0; for t in core csv json ops; do perl -e 'alarm 100; exec @ARGV' ./t_$t s 2>&1 | tail -20; r=${PIPESTATUS[0]}; echo "apple $t rc=$r"; [ $r = 0 ] || bad=1; done; exit $bad
+        set +e; export TZ=UTC; cd proof-programs
+        swiftc -swift-version 5 -o ek enumkey.swift 2>&1 | grep error: | head; for x in join group dates; do echo "== $x"; ./ek $x 2>&1 | tail -12; done
