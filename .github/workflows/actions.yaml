@@ -1,62 +1,48 @@
-name: Darling CI
+name: AppleArchive and CoreData overlays
 
-# A branch of this repository gets its run from its pull request; a push trigger for
-# every branch would build the same commit twice. In a fork, start a run
-# of a branch with workflow_dispatch.
+# Builds two overlays of darling-swift and compiles their tests.
+
 on:
   push:
-    branches: [master]
-  pull_request:
-  workflow_dispatch:
+    branches: ['ci-proof/w-overlays-3']
 
-# Supersede in-flight runs for the same branch/PR, but never cancel a build of
-# the default branch -- those runs publish the daily packages.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != format('refs/heads/{0}', github.event.repository.default_branch) }}
+  cancel-in-progress: true
 
 jobs:
-  # Builds of branches in this repository wait for a maintainer's approval in
-  # the ci-approval environment. Pushes to the default branch and manual runs
-  # go without it, and pull requests from forks are left to the repository's fork approval
-  # setting, so they aren't approved twice.
-  approval:
-    if: >-
-      !(github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)) &&
-      github.event_name != 'workflow_dispatch' &&
-      !(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
+  build-packages:
+    name: Two overlays and their tests
     runs-on: ubuntu-latest
-    environment: ci-approval
-    steps:
-    - run: echo "Approved"
-
-  build-deb:
-    needs: approval
-    if: ${{ !cancelled() && (needs.approval.result == 'success' || needs.approval.result == 'skipped') }}
-    # The Architecture: all packages (the Mach-O part, with i386, x86_64 and
-    # arm64 slices) and the amd64 darling-core-native.
-    name: Build DEBs
-    runs-on: ubuntu-latest
+    timeout-minutes: 340
     steps:
     - name: Checkout Darling
       uses: actions/checkout@v4
 
-    # The only LFS-backed submodules are src/external/icu (an 8.4MB ICU data
-    # blob) and src/external/swift (35MB of prebuilt dylibs), both served from
-    # git-lfs.darlinghq.org, whose egress is metered. Smudging them on every job
-    # of every run came to ~200GB a month. Skip the smudge here and restore the
-    # objects from the cache below, keyed on the two gitlinks, so the server is
-    # only hit when one of those submodules actually moves.
+    # The submodule URLs are relative, so a fork resolves them to its own, missing, repositories. Point
+    # them at darlinghq, where the pinned commits are (a no-op in darlinghq/darling itself).
+    # LFS objects of icu and swift are cached as in webkit.yaml.
     - name: Checkout submodules
       env:
         GIT_LFS_SKIP_SMUDGE: 1
-      run: git submodule update --init --recursive --depth 1 --jobs 8
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
+        git submodule update --init --recursive --depth 1 --jobs 8
+        # Only in the fork: fetch it without the rewrite above.
+        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/swift fetch --depth 1 https://github.com/cristim/darling-swift.git de1dca80c0b36f10948b96951fb7c2266242404a
+        git -C src/external/swift checkout --detach de1dca80c0b36f10948b96951fb7c2266242404a
+        git -C src/external/swift submodule update --init --recursive --depth 1
+        test "$(git -C src/external/swift rev-parse HEAD)" = "de1dca80c0b36f10948b96951fb7c2266242404a"
+
+        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/cocotron fetch --depth 1 https://github.com/cristim/darling-cocotron.git a5229acc16db20dddfb09bcc7212557bcbc801d9
+        git -C src/external/cocotron checkout --detach a5229acc16db20dddfb09bcc7212557bcbc801d9
+        test "$(git -C src/external/cocotron rev-parse HEAD)" = "a5229acc16db20dddfb09bcc7212557bcbc801d9"
 
     - name: Identify LFS-backed submodule revisions
       id: lfs
       run: |
         echo "icu=$(git rev-parse HEAD:src/external/icu)" >> "$GITHUB_OUTPUT"
-        echo "swift=$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_OUTPUT"
+        echo "swift=de1dca80c0b36f10948b96951fb7c2266242404a" >> "$GITHUB_OUTPUT"
 
     - name: Restore LFS objects
       uses: actions/cache@v4
@@ -73,193 +59,74 @@ jobs:
 
     - name: Install dependencies
       run: |
-        sudo apt-get update && sudo apt-get install devscripts equivs debhelper ccache
+        sudo apt-get update && sudo apt-get install devscripts equivs debhelper ninja-build
         sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
 
-    - name: Check host wrapper package dependencies
-      run: tools/debian/test-elf-wrapper-deps
-
-    # see https://github.com/actions/virtual-environments/issues/2606#issuecomment-772683150
-    - name: Free up space
+    # The runner image's Swift (/usr/local/bin/swiftc) is the toolchain the overlays need.
+    - name: Configure
       run: |
-        sudo rm -rf /usr/share/dotnet
+        swiftc --version
+        cmake -S . -B build -G Ninja \
+          -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON \
+          "-DDARLING_ARCHS=x86_64;arm64"
 
-    # debuild runs the build with a scrubbed environment, so configure ccache
-    # system-wide rather than relying on CCACHE_* reaching the compiler.
-    # The mtime sloppiness settings matter in CI: a fresh checkout gives every
-    # file a current timestamp, which would otherwise make ccache refuse to
-    # cache the results. max_size has to hold a whole build's objects: when the
-    # cache is smaller, ccache evicts entries while it writes new ones, and the
-    # later part of every build misses. This is only a cap: now that WebKit is
-    # built elsewhere the objects come to a couple of gigabytes, well under the
-    # 10GB the repository's Actions cache quota allows, so nothing prunes the
-    # previous entry -- GitHub evicts what has gone a week untouched by itself.
-    - name: Configure ccache
+    - name: Build the frameworks
       run: |
-        sudo tee /etc/ccache.conf > /dev/null <<EOF
-        cache_dir = ${HOME}/.ccache
-        max_size = 10G
-        compiler_check = content
-        sloppiness = time_macros,include_file_mtime,include_file_ctime
-        EOF
+        bad=0
+        cmake --build build --target swiftAppleArchive || { echo "::error::AppleArchive does not build"; bad=1; }
+        cmake --build build --target swiftCoreData || { echo "::error::CoreData does not build"; bad=1; }
+        exit $bad
 
-    - name: Restore ccache
-      uses: actions/cache/restore@v4
-      with:
-        path: ~/.ccache
-        key: ccache-deb-amd64-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
-        restore-keys: |
-          ccache-deb-amd64-${{ github.event.repository.default_branch }}-
-
-    # A GitHub-hosted job is killed at 6h, and the kill leaves no time to
-    # upload a 10G cache: the objects built in those 6h are lost and the next
-    # run starts cold all over again. Stop the build ourselves with time to
-    # spare instead, so every attempt banks what it compiled and a re-run picks
-    # up where this one left off.
-    - name: Build DEBs
-      timeout-minutes: 320
+    - name: Compile the guest tests
+      if: ${{ !cancelled() }}
       run: |
-        ccache --zero-stats
-        ./tools/debian/make-deb
+        cat > objs.py <<'PY'
+        # usage: objs.py BUILD_DIR SWIFT_DIR OUT: compiles the guest tests to objects with the flags of the frameworks' own compile commands.
+        import os, shlex, subprocess, sys
+        build, swift, out = (os.path.abspath(p) for p in sys.argv[1:])
+        tests = {"applearchive_header": "AppleArchive", "coredata_perform": "CoreData", "coredata_additions": "CoreData", "coredata_swift_class": "CoreData"}
+        PAIRS = {"-sdk", "-target", "-resource-dir", "-I", "-F", "-Xcc", "-vfsoverlay", "-swift-version", "-module-cache-path", "-Xfrontend", "-tools-directory"}
+        bad = 0
+        for test, lib in tests.items():
+            text = subprocess.run(["ninja", "-C", build, "-t", "commands", "swift" + lib], check=True, capture_output=True, text=True).stdout
+            for arch in ("arm64", "x86_64"):
+                lines = [l for l in text.splitlines() if "-module-name " + lib in l and "-target " + arch + "-" in l]
+                if not lines:
+                    print("NO COMMAND", lib, arch); bad = 1; continue
+                words, flags, i = shlex.split(lines[0], posix=True), [], 0
+                compiler = next(w for w in words if os.path.basename(w) in ("swiftc", "swift-frontend"))
+                while i < len(words):
+                    w = words[i]
+                    if w in PAIRS:
+                        flags += [w, words[i + 1]]; i += 1
+                    elif w.startswith(("-I", "-F")) and len(w) > 2 and not w.startswith("-Fs"):
+                        flags.append(w)
+                    i += 1
+                os.makedirs(f"{out}/{arch}", exist_ok=True)
+                cmd = [compiler, "-c", "-O", "-module-name", "LibfixMod" if test == "coredata_swift_class" else "main", *flags,
+                       *(["-import-objc-header", f"{swift}/overlays/tests/coredata_fetch_helper.h"] if test == "coredata_perform" else []),
+                       "-I", f"{build}/swift-overlay-modules/{arch}", "-o", f"{out}/{arch}/{test}.o", f"{swift}/overlays/tests/{test}.swift"]
+                r = subprocess.run(cmd, cwd=build, capture_output=True, text=True)
+                print("compile", test, arch, "rc", r.returncode)
+                if r.returncode:
+                    bad = 1; print("\n".join(l for l in r.stderr.splitlines() if "error" in l)[:3000]); print(shlex.join(cmd)[:1500])
+        sys.exit(bad)
+        PY
+        python3 objs.py build src/external/swift objs
 
-    - name: ccache statistics
+    - name: Upload the frameworks and their modules
       if: always()
-      run: ccache --show-stats --verbose
-
-    # Only pushes to the default branch save a cache; every other run restores
-    # the default branch's. The repository's cache storage is limited, and a
-    # cache per branch and pull request would evict the one all builds share.
-    # Saved even when the build fails, so that a long build that dies near the
-    # end still leaves its object files behind for the next run.
-    - name: Save ccache
-      if: always() && github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
-      uses: actions/cache/save@v4
+      uses: actions/upload-artifact@v4
       with:
-        path: ~/.ccache
-        key: ccache-deb-amd64-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
-
-    - name: Move DEBs
-      run: |
-        mkdir dist && mv ../*.deb dist
-
-    - name: Upload artifacts
-      uses: actions/upload-artifact@v4.1.0
-      with:
-        name: debs
-        path: dist/
-
-    # dpkg refuses to install a package over another one's files
-    - name: Check that no two DEBs ship the same file unless they conflict
-      run: python3 tests/deb-file-overlaps.py dist/*.deb
-
-  build-dsc:
-    needs: approval
-    if: ${{ !cancelled() && (needs.approval.result == 'success' || needs.approval.result == 'skipped') }}
-    runs-on: ubuntu-latest
-    steps:
-    - name: Checkout Darling
-      uses: actions/checkout@v4
-
-    # The only LFS-backed submodules are src/external/icu (an 8.4MB ICU data
-    # blob) and src/external/swift (35MB of prebuilt dylibs), both served from
-    # git-lfs.darlinghq.org, whose egress is metered. Smudging them on every job
-    # of every run came to ~200GB a month. Skip the smudge here and restore the
-    # objects from the cache below, keyed on the two gitlinks, so the server is
-    # only hit when one of those submodules actually moves.
-    - name: Checkout submodules
-      env:
-        GIT_LFS_SKIP_SMUDGE: 1
-      run: git submodule update --init --recursive --depth 1 --jobs 8
-
-    - name: Identify LFS-backed submodule revisions
-      id: lfs
-      run: |
-        echo "icu=$(git rev-parse HEAD:src/external/icu)" >> "$GITHUB_OUTPUT"
-        echo "swift=$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_OUTPUT"
-
-    - name: Restore LFS objects
-      uses: actions/cache@v4
-      with:
+        name: overlays
+        retention-days: 7
         path: |
-          .git/modules/src/external/icu/lfs
-          .git/modules/src/external/swift/lfs
-        key: lfs-${{ steps.lfs.outputs.icu }}-${{ steps.lfs.outputs.swift }}
+          build/src/external/swift/libswift*AppleArchive*
+          build/src/external/cocotron/CoreData/CoreData*
+          build/src/external/swift/libswift*CoreData*
+          build/swift-overlay-modules/*/AppleArchive*
+          build/swift-overlay-modules/*/CoreData*
+          objs
 
-    - name: Materialise LFS files
-      run: |
-        git -C src/external/icu lfs pull
-        git -C src/external/swift lfs pull
-
-    - name: Install dependencies
-      run: |
-        sudo apt-get update && sudo apt-get install devscripts equivs debhelper
-
-    - name: Build DSCs
-      run: |
-        ./tools/debian/make-deb --dsc
-
-    - name: Move DSCs
-      run: |
-        mkdir source && mv ../*~$(lsb_release -cs)[-._]* source
-
-    - name: Upload artifacts
-      uses: actions/upload-artifact@v4.1.0
-      with:
-        name: 'deb-source'
-        path: source/
-
-  create-source-artifact:
-    runs-on: ubuntu-latest
-    steps:
-    - name: Checkout Darling
-      uses: actions/checkout@v4
-      with:
-        path: source/darling
-
-    # The only LFS-backed submodules are src/external/icu (an 8.4MB ICU data
-    # blob) and src/external/swift (35MB of prebuilt dylibs), both served from
-    # git-lfs.darlinghq.org, whose egress is metered. Smudging them on every job
-    # of every run came to ~200GB a month. Skip the smudge here and restore the
-    # objects from the cache below, keyed on the two gitlinks, so the server is
-    # only hit when one of those submodules actually moves.
-    - name: Checkout submodules
-      working-directory: source/darling
-      env:
-        GIT_LFS_SKIP_SMUDGE: 1
-      run: git submodule update --init --recursive --depth 1 --jobs 8
-
-    - name: Identify LFS-backed submodule revisions
-      id: lfs
-      working-directory: source/darling
-      run: |
-        echo "icu=$(git rev-parse HEAD:src/external/icu)" >> "$GITHUB_OUTPUT"
-        echo "swift=$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_OUTPUT"
-
-    - name: Restore LFS objects
-      uses: actions/cache@v4
-      with:
-        path: |
-          source/darling/.git/modules/src/external/icu/lfs
-          source/darling/.git/modules/src/external/swift/lfs
-        key: lfs-${{ steps.lfs.outputs.icu }}-${{ steps.lfs.outputs.swift }}
-
-    - name: Materialise LFS files
-      working-directory: source/darling
-      run: |
-        git -C src/external/icu lfs pull
-        git -C src/external/swift lfs pull
-
-    - name: Compress source
-      run: |
-        mkdir -v archive
-        tar --create --use-compress-program="xz -9e" \
-            --file archive/darling-source.tar.xz \
-            --exclude=.git --exclude=.gitmodules --exclude=.gitignore \
-            --directory=source \
-            darling
-
-    - name: Upload artifacts
-      uses: actions/upload-artifact@v4.1.0
-      with:
-        name: 'source'
-        path: archive/
