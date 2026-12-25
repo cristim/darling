@@ -46,7 +46,10 @@ jobs:
       run: |
         cd ../b; ccache --zero-stats
         while sleep 300; do date; tail -1 ../build.log | cut -c1-200; df -h / | tail -1; done &
-        rc=0; timeout -s INT 305m ninja -k 0 src/external/WebKit/darling/all > ../build.log 2>&1 || rc=$?
+        # Metal links IOKit, and SwiftUI both, without a dependency that says so
+        : > ../build.log
+        for t in swiftIOKit swiftMetal; do timeout -s INT 40m ninja $t >> ../build.log 2>&1 || tail -5 ../build.log; done
+        rc=0; timeout -s INT 250m ninja -k 0 src/external/WebKit/darling/all >> ../build.log 2>&1 || rc=$?
         kill %1
         echo "ninja exit $rc (124: out of time)" | tee -a ../build.log
         tail -3 ../build.log; ccache --show-stats
