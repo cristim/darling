@@ -13,5 +13,5 @@ jobs:
     - uses: actions/checkout@v4
     - run: |
         set +e; export TZ=UTC; cd proof-programs
-        for t in tabulardata_core tabulardata_csv tabulardata_json tabulardata_ops; do (swiftc -swift-version 5 -o $t $t.swift > $t.err 2>&1; echo $? > $t.rc) & done; wait
-        mkdir -p s; for t in tabulardata_core tabulardata_csv tabulardata_json tabulardata_ops; do [ "$(cat $t.rc)" = 0 ] || { echo "$t COMPILE FAILED"; grep error: $t.err | head; continue; }; perl -e 'alarm 100; exec @ARGV' ./$t s 2>&1 | tail -30; echo "$t rc=${PIPESTATUS[0]}"; done
+        swiftc -swift-version 5 -o vals vals.swift 2>&1 | grep error: | head -20
+        for x in a b c d e f g h; do echo "== $x"; perl -e 'alarm 30; exec @ARGV' ./vals $x 2>&1 | tail -70; done
