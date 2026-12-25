@@ -4,7 +4,7 @@ name: AppleArchive and CoreData overlays
 
 on:
   push:
-    branches: ['ci-proof/w-overlays-2']
+    branches: ['ci-proof/w-overlays-4']
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -29,20 +29,20 @@ jobs:
         git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
         git submodule update --init --recursive --depth 1 --jobs 8
         # Only in the fork: fetch it without the rewrite above.
-        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/swift fetch --depth 1 https://github.com/cristim/darling-swift.git de1dca80c0b36f10948b96951fb7c2266242404a
-        git -C src/external/swift checkout --detach de1dca80c0b36f10948b96951fb7c2266242404a
+        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/swift fetch --depth 1 https://github.com/cristim/darling-swift.git 38844d516d572837ce411a1ef9e5cf5033a23155
+        git -C src/external/swift checkout --detach 38844d516d572837ce411a1ef9e5cf5033a23155
         git -C src/external/swift submodule update --init --recursive --depth 1
-        test "$(git -C src/external/swift rev-parse HEAD)" = "de1dca80c0b36f10948b96951fb7c2266242404a"
+        test "$(git -C src/external/swift rev-parse HEAD)" = "38844d516d572837ce411a1ef9e5cf5033a23155"
 
-        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/cocotron fetch --depth 1 https://github.com/cristim/darling-cocotron.git 1edd68b5a573c80f33e911010f67c33c58e50f6a
-        git -C src/external/cocotron checkout --detach 1edd68b5a573c80f33e911010f67c33c58e50f6a
-        test "$(git -C src/external/cocotron rev-parse HEAD)" = "1edd68b5a573c80f33e911010f67c33c58e50f6a"
+        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/cocotron fetch --depth 1 https://github.com/cristim/darling-cocotron.git dbc018cee815f5e4f7a05284de1c572f6bd94e25
+        git -C src/external/cocotron checkout --detach dbc018cee815f5e4f7a05284de1c572f6bd94e25
+        test "$(git -C src/external/cocotron rev-parse HEAD)" = "dbc018cee815f5e4f7a05284de1c572f6bd94e25"
 
     - name: Identify LFS-backed submodule revisions
       id: lfs
       run: |
         echo "icu=$(git rev-parse HEAD:src/external/icu)" >> "$GITHUB_OUTPUT"
-        echo "swift=de1dca80c0b36f10948b96951fb7c2266242404a" >> "$GITHUB_OUTPUT"
+        echo "swift=38844d516d572837ce411a1ef9e5cf5033a23155" >> "$GITHUB_OUTPUT"
 
     - name: Restore LFS objects
       uses: actions/cache@v4
