@@ -48,8 +48,8 @@ MainActor.assumeIsolated {
     // The search text shows up in a search configuration only.
     var state = UIContentUnavailableConfigurationState(traitCollection: UITraitCollection(userInterfaceStyle: .dark))
     state.searchText = "zebra"
-    state["key"] = 5
-    check(state.traitCollection.userInterfaceStyle == .dark && state["key"] == 5, "state")
+    state[UIConfigurationStateCustomKey("key")] = 5
+    check(state.traitCollection.userInterfaceStyle == .dark && state[UIConfigurationStateCustomKey("key")] == 5, "state")
     let updated = search.updated(for: state)
     check(((updated.text ?? "") + (updated.secondaryText ?? "")).contains("zebra"), "search text")
     check(empty.updated(for: state).text == "Nothing here", "text of an empty configuration")
