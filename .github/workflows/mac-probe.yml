@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15-intel, macos-26]
+        os: [macos-15-intel, macos-26, macos-26-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -29,3 +29,10 @@ jobs:
             -framework CoreGraphics -o probe || exit 1
           codesign -s - probe
           ./probe
+          echo "== text formatting"
+          grep -rhoE 'UITextFormattingViewControllerComponentSize[A-Za-z]+' $I/System/Library/Frameworks/UIKit.framework/Headers | sort -u
+          b() { clang $1 -fobjc-arc -Wno-everything -target $(uname -m)-apple-ios18.0-macabi -isysroot $SDK \
+            -iframework $I/System/Library/Frameworks -L$I/usr/lib formatting.m -framework UIKit -framework Foundation -o formatting; }
+          b -DNEW || b
+          codesign -s - formatting
+          ./formatting
