@@ -1,0 +1,15 @@
+name: Values read through a GeometryProxy on macOS
+on:
+  push:
+    branches: [ci-proof/geometry-lend-mac]
+permissions:
+  contents: read
+jobs:
+  run:
+    name: Values
+    runs-on: macos-26-intel
+    timeout-minutes: 8
+    steps:
+    - uses: actions/checkout@v4
+    - run: |
+        set +e; sw_vers; cd proof-programs; swiftc -O -swift-version 5 -o lend main.swift 2>&1 | grep error: ; perl -e 'alarm 60; exec @ARGV' ./lend; echo "rc=$?"
