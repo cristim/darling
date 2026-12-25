@@ -1,0 +1,22 @@
+name: Tagged buffers on macOS
+on:
+  push:
+    branches: [ci-proof/cm-tags-mac-3]
+permissions:
+  contents: read
+jobs:
+  run:
+    name: Tag constants and behaviour
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@v4
+    - run: |
+        sw_vers
+        xcrun --show-sdk-version
+        for m in main.m; do clang -fobjc-arc -Wno-unguarded-availability-new -o probe proof-programs/$m -framework Foundation -framework CoreMedia -framework CoreVideo; done
+        for c in constants remainder mixed zeros text; do echo "== $c"; ./probe $c 2>&1 || echo "rc=$?"; done
