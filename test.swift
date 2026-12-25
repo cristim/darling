@@ -77,7 +77,7 @@ MainActor.assumeIsolated {
     check(color.isDisjoint(with: ["UITraitDisplayScale", "UITraitLayoutDirection", "UITraitHorizontalSizeClass"]), "other traits")
 
     // Scenes. There is none without an application, so the registration is only compiled.
-    func register(_ scene: UIWindowScene) {
+    @MainActor func register(_ scene: UIWindowScene) {
         let one = scene.registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (_: UIWindowScene, _) in }
         scene.unregisterForTraitChanges(one)
         scene.registerForTraitChanges([UITraitUserInterfaceStyle.self], target: target, action: selector)
