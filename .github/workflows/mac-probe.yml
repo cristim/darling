@@ -14,7 +14,7 @@ jobs:
       - run: |
           set +e
           sw_vers
-          SDK=$(xcrun --show-sdk-path); I=$SDK/System/iOSSupport; H=$I/System/Library/Frameworks/UIKit.framework/Headers
+          SDK=$(xcrun --show-sdk-path); I=$SDK/System/iOSSupport; H=$I/System/Library/Frameworks/UIKit.framework/Headers/
           cc() { clang -Wno-everything -target $(uname -m)-apple-ios18.0-macabi -isysroot $SDK \
             -iframework $I/System/Library/Frameworks -L$I/usr/lib "$@" -framework Foundation -framework CoreGraphics; }
           echo "== the Darling test"
@@ -23,3 +23,8 @@ jobs:
           grep -A12 'ENUM.*ComponentSize' $H/UITextFormattingViewControllerComponent.h | grep -oE 'UITextFormattingViewControllerComponentSize[A-Za-z]*( *= *[0-9]+)?'
           cc -fobjc-arc formatting.m -framework UIKit -o f && codesign -s - f || exit 1
           grep -rhoE 'const UITextFormattingViewController[A-Za-z]+' $H | sed 's/const //' | sort -u | ./f
+          echo "== declared in public headers"
+          sed -n 's/.*"\(.*\)".*/\1/p' names.h | while read c; do
+            grep -rnoE "@(interface|class) +$c( *:[^{]*|;)" $H $SDK/System/Library/Frameworks/AppKit.framework/Headers/ | sed "s#$SDK##" | head -2
+          done
+          echo "== control"; grep -rlE '@interface UILabel ' $H | wc -l
