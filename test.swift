@@ -1,24 +1,69 @@
+// Copyright (C) 2026 Lubos Dolezel
+//
+// Swift names of UIKit that Books and Shelf use: pointer regions, custom configuration states, reordering handlers, color
+// literals and image resources. The expectations hold on macOS 26.7.3 (Mac Catalyst), except those of corner masking, which
+// is not in the public API and runs on Darling only. Needs a display.
+
 import DeveloperToolsSupport
+import Foundation
 import UIKit
-setvbuf(stdout, nil, _IONBF, 0)
-struct Key: Hashable { let n: Int }
-MainActor.assumeIsolated {
-    if let f = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "$sSo31UITabBarControllerSidebarLayoutV5UIKitE13_insetOverlapABvgZ") {
-        print("insetOverlap", unsafeBitCast(f, to: (@convention(c) () -> Int).self)())
-    } else { print("insetOverlap not found") }
-    print("layouts", UITabBarController.Sidebar.Layout.automatic.rawValue, UITabBarController.Sidebar.Layout.overlap.rawValue, UITabBarController.Sidebar.Layout.tile.rawValue)
-    let r = CGRect(x: 1, y: 2, width: 3, height: 4)
-    let a = UIPointerRegion(rect: r), b = UIPointerRegion(rect: r, identifier: 5), c = UIPointerRegion(rect: r, identifier: Key(n: 1))
-    print("region", a.rect, a.identifier as Any, b.identifier as Any, c.identifier as Any, b.identifier == AnyHashable(5), c.identifier == AnyHashable(Key(n: 1)), UIPointerRegion(rect: r, identifier: "x").identifier == AnyHashable("x"))
-    print("equal", b == UIPointerRegion(rect: r, identifier: 5), b == a, b.hash == UIPointerRegion(rect: r, identifier: 5).hash, b == UIPointerRegion(rect: .zero, identifier: 5), c == UIPointerRegion(rect: r, identifier: Key(n: 1)))
-    print("copy", (b.copy() as! UIPointerRegion) === b, (b.copy() as! UIPointerRegion) == b)
-    let color = #colorLiteral(red: 0.25, green: 0.5, blue: 0.75, alpha: 0.5)
-    print("color", type(of: color), color, color == UIColor(red: 0.25, green: 0.5, blue: 0.75, alpha: 0.5))
-    let k = UIConfigurationStateCustomKey("k"); var s = UICellConfigurationState(traitCollection: UITraitCollection()); s[k] = 3
-    print("key", s[k] as Any, k.rawValue, type(of: k)); s[k] = nil; print("key nil", s[k] as Any)
-    let v = UIView(); print("corner", v.cornerConfiguration, v.layer.cornerRadius); v.frame = CGRect(x: 0, y: 0, width: 40, height: 20)
-    v.cornerConfiguration = .corners(radius: 7); print("corner 7", v.cornerConfiguration, v.layer.cornerRadius, v.layer.masksToBounds)
-    v.cornerConfiguration = .capsule(); print("capsule", v.cornerConfiguration, v.layer.cornerRadius, v.layer.masksToBounds, v.clipsToBounds)
-    print("PASS (missing image next)")
-    let image = UIImage(resource: ImageResource(name: "missing", bundle: .main)); print("missing image", image, image.size)
+
+var failures = 0
+
+func check(_ condition: Bool, _ what: String, _ line: Int = #line) {
+    if !condition {
+        print("FAIL line \(line): \(what)")
+        failures += 1
+    }
 }
+
+struct Key: Hashable { let id: Int }
+
+MainActor.assumeIsolated {
+    let rect = CGRect(x: 1, y: 2, width: 3, height: 4)
+    let plain = UIPointerRegion(rect: rect), region = UIPointerRegion(rect: rect, identifier: 5)
+    check(plain.rect == rect && plain.identifier == nil, "region without identifier")
+    check(region.identifier == AnyHashable(5), "number")
+    check(UIPointerRegion(rect: rect, identifier: "x").identifier == AnyHashable("x"), "string")
+    check(UIPointerRegion(rect: rect, identifier: Key(id: 1)).identifier == AnyHashable(Key(id: 1)), "structure")
+    check(region == UIPointerRegion(rect: rect, identifier: 5) && region != plain, "equal regions")
+    check(region.hash == UIPointerRegion(rect: rect, identifier: 5).hash, "equal hashes")
+    check(region != UIPointerRegion(rect: .zero, identifier: 5), "other rectangle")
+    check(plain == UIPointerRegion(rect: rect), "equal regions without identifier")
+    region.latchingAxes = .vertical
+    let copy = region.copy() as! UIPointerRegion
+    check(copy == region && copy !== region && copy.latchingAxes == .vertical, "copied region")
+
+    let key = UIConfigurationStateCustomKey("key")
+    func custom<S: UIConfigurationState>(_ type: S.Type) {
+        var state = S(traitCollection: UITraitCollection())
+        check(state[key] == nil, "no custom state")
+        state[key] = 3
+        check(state[key] == AnyHashable(3) && state[UIConfigurationStateCustomKey("other")] == nil, "custom state")
+        state[key] = nil
+        check(state[key] == nil, "removed custom state")
+    }
+    custom(UICellConfigurationState.self)
+    custom(UIViewConfigurationState.self)
+
+    let view = UICollectionView(frame: rect, collectionViewLayout: UICollectionViewFlowLayout())
+    let source = UICollectionViewDiffableDataSource<Int, Int>(collectionView: view) { _, _, _ in nil }
+    source.reorderingHandlers.canReorderItem = { $0 == 1 }
+    check(source.reorderingHandlers.canReorderItem?(1) == true && source.reorderingHandlers.didReorder == nil, "handlers")
+
+    let color = #colorLiteral(red: 0.25, green: 0.5, blue: 0.75, alpha: 0.5)
+    check(color == UIColor(red: 0.25, green: 0.5, blue: 0.75, alpha: 0.5), "color literal")
+
+    // A bundle with one image of 3 x 2 pixels.
+    let bundle = NSTemporaryDirectory() + "uikit_swift_books.\(getpid()).bundle"
+    try! FileManager.default.createDirectory(atPath: bundle, withIntermediateDirectories: true)
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    let image = UIGraphicsImageRenderer(size: CGSize(width: 3, height: 2), format: format).image { _ in }
+    try! image.pngData()!.write(to: URL(fileURLWithPath: bundle + "/pix.png"))
+    check(UIImage(resource: ImageResource(name: "pix", bundle: Bundle(path: bundle)!)).size == CGSize(width: 3, height: 2), "image")
+    try? FileManager.default.removeItem(atPath: bundle)
+}
+
+print(failures == 0 ? "PASS" : "\(failures) checks failed")
+exit(failures == 0 ? 0 : 1)
