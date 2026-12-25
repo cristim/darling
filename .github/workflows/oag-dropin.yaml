@@ -1,0 +1,51 @@
+name: OpenAttributeGraph drop-in tests
+on:
+  push:
+    branches: ['ci-proof/p-oag-dropin*']
+permissions:
+  contents: read
+jobs:
+  test:
+    name: ${{ matrix.v }}
+    strategy:
+      fail-fast: false
+      matrix:
+        v: [debug, release-arm64, release-x86, repeat, asan, before]
+    runs-on: ${{ matrix.v == 'release-arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    container:
+      image: swift:6.3.3-jammy
+      options: --cap-add=SYS_PTRACE --security-opt seccomp=unconfined
+    timeout-minutes: 60
+    env:
+      OPENATTRIBUTEGRAPH_WERROR: 1
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        repository: cristim/darling-openattributegraph
+        ref: 15a6e9db3a5af97de86fc1c5d052a8d873e699e2
+        submodules: true
+        fetch-depth: 0
+    - name: Test
+      shell: bash
+      run: |
+        command -v python3 >/dev/null || { apt-get update -qq && apt-get install -y -qq python3; }
+        o=(-c debug); n=1
+        case ${{ matrix.v }} in
+          release-*) o=(-c release);;
+          repeat) n=10;;
+          asan) o=(-c debug --sanitize=address); export ASAN_OPTIONS=detect_leaks=0;;
+        esac
+        if [ ${{ matrix.v }} = before ]; then
+          git config --global --add safe.directory "$PWD"
+          git checkout -q 91f0f1e815b84fadf6ef38b54491d30a1581dadf -- Sources
+          export ASAN_OPTIONS=detect_leaks=0; OPENATTRIBUTEGRAPH_WERROR=0 swift build --build-tests --sanitize=address || { echo "BUILD FAILED before"; exit 1; }
+          for t in aSubgraphOfAReleasedGraphStaysUsable anAttributeMadeWhileItsGraphIsReleasedDoesNotPointAtIt theGraphOfASubgraphOfAReleasedGraphIsRefused aNewSourceEndsTheDependenciesOfTheOldOne aDependencyOfTheOldSourceStaysIfItIsStillReachedOrWasRead aRuleIsNoInputOfItself; do
+            if timeout 120 swift test --skip-build --sanitize=address --filter "$t" > /tmp/o 2>&1; then v=PASSES; else v=FAILS; fi
+            echo "BEFORE $t $v: $(grep -aE 'recorded an issue|reading destroyed|Test run with|signal code|AddressSanitizer:' /tmp/o | head -2 | tr '\n' ' ')"
+          done
+          exit 0
+        fi
+        swift build --build-tests "${o[@]}" || { echo "BUILD FAILED ${{ matrix.v }}"; exit 1; }
+        bad=0
+        for i in $(seq $n); do echo "ROUND $i"; swift test --skip-build "${o[@]}" || { bad=$((bad+1)); echo "ROUND $i FAILED"; }; done
+        echo "ROUNDS $n FAILED $bad"; [ $bad = 0 ]
