@@ -1,3 +1,4 @@
+// CFLAGS: -framework AudioToolbox -framework AudioUnit -framework CoreAudio -framework CoreFoundation -framework Foundation
 // Copyright (C) 2026 Lubos Dolezel
 //
 // AudioComponentFindNext() returns the newest version of a component first

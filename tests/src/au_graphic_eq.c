@@ -1,3 +1,4 @@
+// CFLAGS: -framework AudioToolbox -framework AudioUnit -framework CoreAudio -framework CoreFoundation -framework Foundation
 // Copyright (C) 2026 Lubos Dolezel
 //
 // The graphic equalizer effect unit (kAudioUnitType_Effect,
