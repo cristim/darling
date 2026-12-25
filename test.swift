@@ -15,10 +15,19 @@ nonisolated(unsafe) let star = UIImage(systemName: "star")
 nonisolated(unsafe) let other = UIImage(systemName: "circle")!
 print("== images")
 let plain = UIGraphicsImageRenderer(size: CGSize(width: 5, height: 5)).image { _ in }
-MainActor.assumeIsolated {
-for place in ["no window", "hidden window", "window"] {
-var w: UIWindow?
-if place != "no window" { print("== make \(place)"); w = UIWindow(frame: CGRect(x: 0, y: 0, width: 100, height: 100)); if place == "window" { w?.isHidden = false }; print("made") }
+
+final class App: UIResponder, UIApplicationDelegate {
+    func application(_ a: UIApplication, didFinishLaunchingWithOptions o: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        print("== launched, scenes \(a.connectedScenes.count)")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { self.go() }
+        return true
+    }
+    func go() {
+        let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene
+        print("== scene \(scene != nil) state \(scene?.activationState.rawValue ?? -9)")
+        let window = scene.map { UIWindow(windowScene: $0) } ?? UIWindow(frame: CGRect(x: 0, y: 0, width: 300, height: 300))
+        window.rootViewController = UIViewController(); window.makeKeyAndVisible(); let w: UIWindow? = window, place = "window"
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 1))
     run("\(place) bounce", window: w, image: star) { v in v.addSymbolEffect(.bounce, completion: done("bounce", v)) }
     run("\(place) bounce not animated", window: w, image: star) { v in v.addSymbolEffect(.bounce, animated: false, completion: done("bounce", v)) }
     run("\(place) pulse once", window: w, image: star) { v in v.addSymbolEffect(.pulse, options: .nonRepeating, completion: done("pulse", v)) }
@@ -30,6 +39,8 @@ if place != "no window" { print("== make \(place)"); w = UIWindow(frame: CGRect(
     run("\(place) replace", window: w, image: star) { v in v.setSymbolImage(other, contentTransition: .replace, completion: done("replace", v)); print("  image at once: \(v.image === other)") }
     run("\(place) bounce without symbol", window: w, image: plain) { v in v.addSymbolEffect(.bounce, completion: done("bounce", v)) }
     run("\(place) bounce without image", window: w, image: nil) { v in v.addSymbolEffect(.bounce, completion: done("bounce", v)) }
+        print("PASS"); exit(0)
+    }
 }
-}
-print("PASS")
+DispatchQueue.global().asyncAfter(deadline: .now() + 90) { print("TIMEOUT"); exit(3) }
+_ = UIApplicationMain(CommandLine.argc, CommandLine.unsafeArgv, nil, NSStringFromClass(App.self))
