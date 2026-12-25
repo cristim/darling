@@ -21,7 +21,7 @@ func check(_ condition: Bool, _ what: String, _ line: Int = #line) {
     }
 }
 
-func slider(_ limits: ClosedRange<Float> = 0...1, _ track: Track?) -> UISlider {
+func slider(_ limits: ClosedRange<Float>, _ track: Track?) -> UISlider {
     let slider = UISlider(frame: CGRect(x: 0, y: 0, width: 200, height: 30))
     slider.minimumValue = limits.lowerBound
     slider.maximumValue = limits.upperBound
@@ -29,7 +29,7 @@ func slider(_ limits: ClosedRange<Float> = 0...1, _ track: Track?) -> UISlider {
     return slider
 }
 
-func values(_ limits: ClosedRange<Float> = 0...1, _ track: Track, _ set: [Float], _ expected: [Float], _ line: Int = #line) {
+func values(_ limits: ClosedRange<Float>, _ track: Track, _ set: [Float], _ expected: [Float], _ line: Int = #line) {
     let slider = slider(limits, track)
     let result = set.map { value -> Float in
         slider.value = value
