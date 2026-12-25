@@ -2,7 +2,7 @@ name: mac-probe
 on: {push: {branches: [ci-proof/mac-uikit-gaps]}}
 jobs:
   low-hints:
-    strategy: {fail-fast: false, matrix: {os: [macos-26, macos-15]}}
+    strategy: {fail-fast: false, matrix: {os: [macos-26, macos-26-intel]}}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
