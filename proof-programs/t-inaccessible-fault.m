@@ -14,6 +14,7 @@
 static int failures, asked;
 static int answer; // what the context answers: -1 the base class's answer, else this
 static NSString *askedKey;
+static BOOL peek; // whether the context reads the fault while it is asked about it
 #define CHECK(...) do { if (!(__VA_ARGS__)) { printf("FAIL line %d: %s\n", __LINE__, #__VA_ARGS__); failures++; } } while (0)
 
 @interface Context : NSManagedObjectContext
@@ -27,6 +28,12 @@ static NSString *askedKey;
     askedKey = [property name];
     CHECK(base == [self shouldDeleteInaccessibleFaults]);
     CHECK([fault isFault] && [[fault objectID] isEqual: objectID]);
+    if (peek && asked < 3) {
+        @try {
+            [fault valueForKey: @"one"];
+        } @catch (NSException *exception) {
+        }
+    }
     return answer < 0 ? base : answer;
 }
 @end
@@ -278,6 +285,146 @@ static void measured(void) {
     }
 }
 
+// A read inside the context's method. Not measured on macOS: there only the outcome is checked.
+static void asking(void) {
+    NSManagedObjectID *gone = goneItem();
+    Context *context = newContext();
+    NSManagedObject *item = [context objectWithID: gone];
+
+    asked = 0;
+    answer = -1;
+    peek = YES;
+    CHECK([item valueForKey: @"title"] == nil && [item isDeleted]);
+    peek = NO;
+    if ([[NSFileManager defaultManager] fileExistsAtPath: @"/Volumes/SystemRoot"])
+        CHECK(asked == 1);
+    else
+        printf("OPEN asked %d times with a read inside\n", asked);
+}
+
+// What becomes of b when its store, its context or its deletion is taken away, or app code saw it first.
+typedef enum { StoreRemoved, Reset, ParentHasIt, ObserverSave, ObserverMerge, Rollback, Undo, UndoDelete, Refresh } Event;
+
+static BOOL fetches(NSManagedObjectContext *context, NSManagedObject *item) {
+    NSFetchRequest *request = [NSFetchRequest fetchRequestWithEntityName: @"Item"];
+    return [[context executeFetchRequest: request error: NULL] containsObject: item];
+}
+
+static void deleteElsewhere(NSManagedObjectID *gone) {
+    Context *other = newContext();
+    [other deleteObject: [other objectWithID: gone]];
+    CHECK([other save: NULL]);
+}
+
+static void later(NSManagedObjectModel *model, Event event, BOOL handle) {
+    int before = failures;
+    coordinator = [[[NSPersistentStoreCoordinator alloc] initWithManagedObjectModel: model] autorelease];
+    NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent: [[NSProcessInfo processInfo] globallyUniqueString]];
+    CHECK([coordinator addPersistentStoreWithType: NSSQLiteStoreType configuration: nil
+            URL: [NSURL fileURLWithPath: path] options: nil error: NULL] != nil);
+    Context *context = newContext();
+    NSManagedObject *a = add(context, @"a"), *b = add(context, @"b"), *d = add(context, @"d");
+    [a setValue: b forKey: @"one"];
+    CHECK([context save: NULL]);
+    NSManagedObjectID *gone = [b objectID];
+    [context setShouldDeleteInaccessibleFaults: handle];
+    [context refreshObject: b mergeChanges: NO];
+    asked = 0;
+    answer = -1;
+    NSError *error = nil;
+
+    if (event == StoreRemoved) {
+        CHECK([coordinator removePersistentStore: [[coordinator persistentStores] lastObject] error: NULL]);
+        CHECK([b isFault] && [b managedObjectContext] == nil && [context objectRegisteredForID: gone] == nil);
+        CHECK([b valueForKey: @"title"] == nil && [b isFault] && asked == 0);
+    } else if (event == Reset) {
+        [[b retain] autorelease];
+        [context reset];
+        CHECK([b isFault] && [b managedObjectContext] == nil);
+        deleteElsewhere(gone);
+        CHECK([b valueForKey: @"title"] == nil && [b isFault] && asked == 0);
+        CHECK([context save: NULL] && [context save: NULL]);
+    } else if (event == ParentHasIt) {
+        [b setValue: @"x" forKey: @"title"];
+        Context *child = [[[Context alloc] initWithConcurrencyType: NSMainQueueConcurrencyType] autorelease];
+        [child setParentContext: context];
+        [child setShouldDeleteInaccessibleFaults: handle];
+        NSManagedObject *seen = [child objectWithID: gone];
+        deleteElsewhere(gone);
+        CHECK([[seen valueForKey: @"title"] isEqual: @"x"]);
+        CHECK(![seen isFault] && ![seen isDeleted] && ![child hasChanges] && asked == 0);
+        CHECK([child save: NULL]);
+        CHECK([[b valueForKey: @"title"] isEqual: @"x"] && ![b isDeleted] && [[context updatedObjects] count] == 1);
+        CHECK(![context save: &error] && [error code] == NSManagedObjectMergeError);
+    } else if (event == ObserverSave || event == ObserverMerge) {
+        __block int seen = 0;
+        id reader = [[NSNotificationCenter defaultCenter]
+                addObserverForName: event == ObserverMerge ? NSManagedObjectContextObjectsDidChangeNotification
+                                                           : NSManagedObjectContextDidSaveNotification
+                            object: context queue: nil usingBlock: ^(NSNotification *note) {
+            seen++;
+            CHECK([[b valueForKey: @"title"] isEqual: @"b"] && ![b isFault]);
+        }];
+        if (event == ObserverMerge) {
+            Context *other = newContext();
+            id merger = [[NSNotificationCenter defaultCenter] addObserverForName: NSManagedObjectContextDidSaveNotification
+                    object: other queue: nil usingBlock: ^(NSNotification *note) {
+                [context mergeChangesFromContextDidSaveNotification: note];
+            }];
+            [[other objectWithID: [d objectID]] setValue: @"theirs" forKey: @"title"];
+            CHECK([other save: NULL]);
+            [[NSNotificationCenter defaultCenter] removeObserver: merger];
+        } else {
+            [d setValue: @"mine" forKey: @"title"];
+            CHECK([context save: NULL]);
+        }
+        CHECK(seen > 0 && ![b isFault]);
+        deleteElsewhere(gone);
+        CHECK([[b valueForKey: @"title"] isEqual: @"b"] && ![b isFault] && ![b isDeleted] && asked == 0);
+        CHECK([context save: NULL]);
+        [[NSNotificationCenter defaultCenter] removeObserver: reader];
+    } else {
+        NSUndoManager *undo = [[[NSUndoManager alloc] init] autorelease];
+        [undo setGroupsByEvent: NO];
+        [context setUndoManager: undo];
+        [context processPendingChanges];
+        deleteElsewhere(gone);
+        [undo beginUndoGrouping];
+        if (event == UndoDelete)
+            [context deleteObject: b];
+        else
+            CHECK([b valueForKey: @"title"] == nil);
+        [context processPendingChanges];
+        [undo endUndoGrouping];
+        CHECK([b isDeleted] && [undo canUndo]);
+        if (event == Rollback)
+            [context rollback];
+        else if (event == Refresh)
+            [context refreshObject: b mergeChanges: NO];
+        else
+            [context undo];
+        int askedBefore = asked;
+        CHECK([b isFault] == (event == Refresh) && ![b isDeleted]);
+        if (event == Refresh) {
+            CHECK([context existingObjectWithID: gone error: &error] == nil);
+            CHECK([error code] == NSManagedObjectReferentialIntegrityError);
+        } else
+            CHECK([context existingObjectWithID: gone error: NULL] == b);
+        CHECK(!fetches(context, b));
+        CHECK([b valueForKey: @"title"] == nil);
+        CHECK(asked == askedBefore + (event == Refresh) && [b isDeleted] == (event == Refresh));
+        CHECK([context save: NULL]);
+        if (event == Refresh)
+            CHECK([b isFault] && [b managedObjectContext] == nil && [context objectRegisteredForID: gone] == nil);
+        else
+            CHECK(![b isFault] && ![b isDeleted] && [context objectRegisteredForID: gone] == b);
+        CHECK([[newContext() executeFetchRequest: [NSFetchRequest fetchRequestWithEntityName: @"Item"] error: NULL] count] == 2);
+    }
+    if (failures != before)
+        printf("  event %d, handle %d\n", event, handle);
+    unlink([path fileSystemRepresentation]);
+}
+
 int main(void) {
     alarm(60);
     @autoreleasepool {
@@ -318,11 +465,17 @@ int main(void) {
                 refused(first, YES, NO);
             }
             quiet();
+            asking();
             if ([type isEqual: NSSQLiteStoreType])
                 measured();
             if (failures)
                 printf("  with %s\n", [type UTF8String]);
             unlink([path fileSystemRepresentation]);
+        }
+        for (Event event = StoreRemoved; event <= Refresh; event++) {
+            later(model, event, YES);
+            if (event <= ObserverMerge || event == UndoDelete)
+                later(model, event, NO);
         }
     }
     puts(failures ? "FAIL" : "PASS");
