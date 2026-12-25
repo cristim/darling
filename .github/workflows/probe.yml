@@ -4,6 +4,9 @@ on:
     branches: [ci-proof/tabulardata-mac]
 permissions:
   contents: read
+defaults:
+  run:
+    shell: bash
 jobs:
   ours:
     name: Overlay on Linux
