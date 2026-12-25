@@ -1,27 +1,111 @@
+// Copyright (C) 2026 Lubos Dolezel
+//
+// Small parts of UIKit's Swift API: menu elements, bar button items, trait comparison and registration, scene
+// activation requests, spring animations and the paragraph style attribute. The expectations hold on macOS 26.7.3
+// (Mac Catalyst). Creates views, so it needs a display.
+
 import Foundation
+import Symbols
 import UIKit
-let fw = "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/iOSSupport/System/Library/Frameworks/UIKit.framework"
-let keys = ["UIApplicationMain", "UITabBarControllerSidebarLayout", "systemTraitsAffectingColorAppearance", "changedTraits", "springDuration", "preferredElementSize", "selectedImage", "setSymbolImage", "UISceneSessionActivationRequest", "ParagraphStyleAttribute", "activateSceneSession", "target: Swift.AnyObject?, action", "UITraitBridgedEnvironmentKey", "UICornerConfiguration", "TrackConfiguration", "addSymbolEffect"]
-let base = FileManager.default
-var seen = Set<String>()
-for dir in ["/Modules/UIKit.swiftmodule", "/Headers"] {
-    for f in ((try? base.contentsOfDirectory(atPath: fw + dir)) ?? []).sorted() where f == "x86_64-apple-ios-macabi.swiftinterface" || f.hasPrefix("UITab") {
-        let lines = ((try? String(contentsOfFile: fw + dir + "/" + f, encoding: .utf8)) ?? "").components(separatedBy: "\n")
-        for (i, l) in lines.enumerated() where keys.contains(where: { l.contains($0) }) && seen.insert(l).inserted {
-            if l.contains("struct UISceneSessionActivationRequest") || l.contains("struct TrackConfiguration") || l.contains("NS_ENUM") || l.contains("ParagraphStyleAttribute :") { print(lines[max(0, i - 1)...min(i + 16, lines.count - 1)].joined(separator: "\n").prefix(1500)) }
-            else { print(f.prefix(6), i, l.trimmingCharacters(in: .whitespaces).prefix(420)) }
-        }
+
+var failures = 0
+
+func check(_ condition: Bool, _ what: String) {
+    if !condition {
+        print("FAIL \(what)")
+        failures += 1
     }
 }
-MainActor.assumeIsolated {
-    print("color traits", UITraitCollection.systemTraitsAffectingColorAppearance.map { "\($0)" })
-    print("image traits", UITraitCollection.systemTraitsAffectingImageLookup.map { "\($0)" })
-    let dark = UITraitCollection(userInterfaceStyle: .dark), none = UITraitCollection()
-    let both = UITraitCollection { $0.userInterfaceStyle = .dark; $0.displayScale = 3; $0.horizontalSizeClass = .compact }
-    print("changed", dark.changedTraits(from: none).map { "\($0)" }, dark.changedTraits(from: dark).map { "\($0)" }, both.changedTraits(from: dark).map { "\($0)" }, dark.changedTraits(from: nil).map { "\($0)" }, none.changedTraits(from: nil).map { "\($0)" })
-    let a = UIAction(title: "T", subtitle: "S", image: nil, selectedImage: UIImage(systemName: "star"), identifier: nil, discoverabilityTitle: "D", attributes: .destructive, state: .on) { _ in }
-    print("action", a.subtitle ?? "nil", a.selectedImage != nil, a.discoverabilityTitle ?? "nil", a.attributes == .destructive, a.state == .on)
-    let m = UIMenu(title: "T", subtitle: "S", image: nil, identifier: nil, options: .displayInline, preferredElementSize: .small, children: [a])
-    print("menu", m.subtitle ?? "nil", m.preferredElementSize == .small, UIMenu().preferredElementSize.rawValue, m.identifier.rawValue.hasPrefix("com.apple"))
-    print("paragraph", AttributeScopes.UIKitAttributes.ParagraphStyleAttribute.name, AttributeScopes.UIKitAttributes.FontAttribute.name, AttributeScopes.UIKitAttributes.ForegroundColorAttribute.name)
+
+final class Target: NSObject {
+    @objc func act() {}
 }
+
+struct Custom: UITraitDefinition {
+    static let defaultValue = 0
+}
+
+MainActor.assumeIsolated {
+    // The older form of the entry point.
+    let main: (Int32, UnsafeMutablePointer<UnsafeMutablePointer<Int8>>?, String?, String?) -> Int32 = UIApplicationMain
+    check(type(of: main) == type(of: main), "entry point")
+
+    let one = UIGraphicsImageRenderer(size: CGSize(width: 2, height: 2)).image { _ in }
+    let two = UIGraphicsImageRenderer(size: CGSize(width: 3, height: 3)).image { _ in }
+    let action = UIAction(title: "T", subtitle: "S", image: one, selectedImage: two, identifier: UIAction.Identifier("id"),
+                          discoverabilityTitle: "D", attributes: .destructive, state: .on) { _ in }
+    check(action.title == "T" && action.subtitle == "S" && action.discoverabilityTitle == "D", "action texts")
+    check(action.image?.size.width == 2 && action.selectedImage?.size.width == 3, "action images")
+    check(action.identifier.rawValue == "id" && action.attributes == .destructive && action.state == .on, "action state")
+    let copy = action.copy() as! UIAction
+    check(copy.subtitle == "S" && copy.selectedImage?.size.width == 3, "copied action")
+    check(UIAction(title: "A", subtitle: "B") { _ in }.subtitle == "B", "action with a subtitle")
+
+    let selector = #selector(Target.act)
+    let command = UICommand(title: "T", subtitle: "S", image: one, selectedImage: two, action: selector, propertyList: "P",
+                            alternates: [], discoverabilityTitle: "D", attributes: .disabled, state: .mixed)
+    check(command.title == "T" && command.subtitle == "S" && command.selectedImage?.size.width == 3, "command")
+    check(command.action == selector && command.propertyList as? String == "P" && command.state == .mixed, "command state")
+
+    let menu = UIMenu(title: "M", subtitle: "S", image: one, identifier: UIMenu.Identifier("m"), options: .displayInline,
+                      preferredElementSize: .small, children: [action, command])
+    check(menu.title == "M" && menu.subtitle == "S" && menu.preferredElementSize == .small, "menu")
+    check(menu.children.count == 2 && menu.options == .displayInline && menu.identifier.rawValue == "m", "menu content")
+    check(UIMenu().preferredElementSize == .automatic, "menu default size")
+
+    let target = Target()
+    let item = UIBarButtonItem(title: "T", image: one, target: target, action: selector, menu: menu)
+    check(item.image?.size.width == 2 && item.target === target && item.action == selector && item.menu === menu, "bar item")
+    item.setSymbolImage(two, contentTransition: .automatic)
+    check(item.image?.size.width == 3, "bar item symbol image")
+
+    // Traits.
+    func names(_ traits: [UITrait]) -> Set<String> { return Set(traits.map { "\($0)" }) }
+    let none = UITraitCollection(), dark = UITraitCollection(userInterfaceStyle: .dark)
+    let more = UITraitCollection(traitsFrom: [dark, UITraitCollection(displayScale: 3), UITraitCollection(horizontalSizeClass: .compact)])
+    check(names(dark.changedTraits(from: none)) == ["UITraitUserInterfaceStyle"], "one changed trait")
+    check(names(none.changedTraits(from: dark)) == ["UITraitUserInterfaceStyle"], "one removed trait")
+    check(names(more.changedTraits(from: dark)) == ["UITraitDisplayScale", "UITraitHorizontalSizeClass"], "two changed traits")
+    check(dark.changedTraits(from: dark).isEmpty && none.changedTraits(from: nil).isEmpty, "no changed traits")
+    check(names(dark.changedTraits(from: nil)) == ["UITraitUserInterfaceStyle"], "changed from nothing")
+    let custom = none.replacing(Custom.self, value: 5)
+    check(names(custom.changedTraits(from: none)) == ["Custom"], "changed custom trait")
+    check(custom.changedTraits(from: none.replacing(Custom.self, value: 5)).isEmpty, "same custom trait")
+    let color = names(UITraitCollection.systemTraitsAffectingColorAppearance)
+    check(color.isSuperset(of: ["UITraitUserInterfaceIdiom", "UITraitUserInterfaceStyle", "UITraitDisplayGamut",
+                                "UITraitAccessibilityContrast", "UITraitUserInterfaceLevel", "UITraitActiveAppearance"]), "color traits")
+    check(color.isDisjoint(with: ["UITraitDisplayScale", "UITraitLayoutDirection", "UITraitHorizontalSizeClass"]), "other traits")
+
+    // Scenes. There is none without an application, so the registration is only compiled.
+    func register(_ scene: UIWindowScene) {
+        let one = scene.registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (_: UIWindowScene, _) in }
+        scene.unregisterForTraitChanges(one)
+        scene.registerForTraitChanges([UITraitUserInterfaceStyle.self], target: target, action: selector)
+    }
+    let activity = NSUserActivity(activityType: "org.example.test")
+    var request = UISceneSessionActivationRequest(userActivity: activity)
+    check(request.role == .windowApplication && request.session == nil && request.userActivity === activity, "scene request")
+    let same = request
+    check(same == request && same.hashValue == request.hashValue && request.options == nil, "equal scene requests")
+    request.userActivity = nil
+    check(same != request, "changed scene request")
+
+    // Animations call the block at once.
+    let view = UIView(frame: .zero)
+    var called = false
+    UIView.animate(springDuration: 0.1, bounce: 0.2, initialSpringVelocity: 0, delay: 0, options: [], animations: {
+        called = true
+        view.alpha = 0.5
+    }, completion: { _ in })
+    check(called && view.alpha == 0.5, "spring animation")
+
+    let style = NSMutableParagraphStyle()
+    style.alignment = .center
+    var text = AttributedString("text")
+    text.uiKit.paragraphStyle = style
+    let attributes = NSAttributedString(text).attributes(at: 0, effectiveRange: nil)
+    check((attributes[.paragraphStyle] as? NSParagraphStyle)?.alignment == .center, "paragraph style")
+}
+
+print(failures == 0 ? "PASS" : "\(failures) checks failed")
+exit(failures == 0 ? 0 : 1)
