@@ -1,12 +1,12 @@
-name: Decimal archive on macOS
+name: CoreData undo tests on macOS
 on:
   push:
-    branches: [ci-proof/decimal-archive-mac]
+    branches: [ci-proof/coredata-undo-mac]
 permissions:
   contents: read
 jobs:
   run:
-    name: Decimal probe
+    name: Undo tests
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -18,5 +18,4 @@ jobs:
       with: { sparse-checkout: proof-programs }
     - run: |
         sw_vers
-        clang -fno-objc-arc -o probe proof-programs/decimal.m -framework Foundation
-        ./probe
+        for t in proof-programs/*.m; do n=$(basename $t .m); echo "== $n"; clang -fno-objc-arc -w -o $n $t -framework Foundation -framework CoreData || { echo "$n COMPILE FAILED"; continue; }; ./$n; echo "$n rc=$?"; done
