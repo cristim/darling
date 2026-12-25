@@ -1,0 +1,16 @@
+name: Window tabbing on macOS
+on:
+  push:
+    branches: [ci-proof/window-tabs-mac]
+permissions:
+  contents: read
+jobs:
+  run:
+    name: Values
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+    - uses: actions/checkout@v4
+    - run: |
+        set +e; sw_vers; cd proof-programs
+        for t in tabs-06-visibility tabs-07-merge tabs-08-bar tabs-09-tabinfo tabsvc-17-toolbar; do echo "##### $t"; clang -O2 -w -fobjc-arc -framework AppKit -o $t.out $t.m || continue; perl -e 'alarm 90; exec @ARGV' ./$t.out 2>&1; echo "PROBE $t rc=$?"; done
