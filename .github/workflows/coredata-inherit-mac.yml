@@ -1,0 +1,22 @@
+name: CoreData entity inheritance on macOS
+on:
+  push:
+    branches: [ci-proof/coredata-inherit-mac]
+permissions:
+  contents: read
+jobs:
+  run:
+    name: Inheritance probe
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    timeout-minutes: 15
+    steps:
+    - uses: actions/checkout@v4
+    - run: |
+        sw_vers
+        xcrun --show-sdk-version
+        clang -fno-objc-arc -o probe proof-programs/probe.m -framework CoreData -framework Foundation
+        for s in 1 2 3Parent 3Child 3Loose 4 5s 5x 6; do echo "== $s"; ./probe $s 2>&1 || echo "rc=$?"; done
