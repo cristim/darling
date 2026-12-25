@@ -13,4 +13,5 @@ jobs:
     - uses: actions/checkout@v4
     - run: |
         set +e; sw_vers; cd proof-programs
-        for t in inaccessible-fault fetch-request-expression batch-requests; do clang -w -fno-objc-arc -o t-$t t-$t.m -framework Foundation -framework CoreData && ./t-$t 2>&1 | tail -15; echo "TEST $t rc=${PIPESTATUS[0]}"; done
+        clang -w -fno-objc-arc -o fx5 fx5.m -framework Foundation -framework CoreData || exit 1
+        for m in ins insproc insfetch insread rep reprefr repid; do echo "== $m"; ./fx5 $m 2>/dev/null; echo "rc=$?"; done
