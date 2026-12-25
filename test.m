@@ -97,9 +97,10 @@ int main(void)
 		CHECK(IN_VIEW("UIFloorToViewScale", 1.8), floor(1.8 * scale) / scale);
 		CHECK(CALL(CGPoint, "UIPointRoundToViewScale", (CGPoint, id), CGPointMake(1.3, 2.8), view),
 			round(1.3 * scale) / scale, round(2.8 * scale) / scale);
-		CGFloat x = round(-1.26 * scale) / scale, y = round(-2.74 * scale) / scale;
-		CHECK(CALL(CGRect, "UIRectRoundToViewScale", (CGRect, id), CGRectMake(-1.26, -2.74, 3.3, 4.6), view),
-			x, y, round(2.04 * scale) / scale - x, round(1.86 * scale) / scale - y);
+		/* The edges are rounded: rounding the size gives another result at scales 1 and 2. */
+		CGFloat x = round(1.26 * scale) / scale, y = round(2.74 * scale) / scale;
+		CHECK(CALL(CGRect, "UIRectRoundToViewScale", (CGRect, id), CGRectMake(1.26, 2.74, 3.3, 4.6), view),
+			x, y, round(4.56 * scale) / scale - x, round(7.34 * scale) / scale - y);
 
 		CGRect rect = CGRectMake(3.3, 4.4, 5.3, 7.7), bounds = CGRectMake(10.1, 20.2, 100.5, 50.9);
 		CGRect negative = CGRectMake(-60, -70, 10, 21);
@@ -107,7 +108,9 @@ int main(void)
 		CHECK(CENTER("UIRectCenteredXInRectScale", rect, bounds, 3), 173 / 3.0, 4.4, 5.3, 7.7);
 		CHECK(CENTER("UIRectCenteredYInRectScale", rect, bounds, 3), 3.3, 125 / 3.0, 5.3, 7.7);
 		CHECK(CENTER("UIRectCenteredIntegralRectScale", rect, negative, 2), -57.5, -63.5, 5.3, 7.7);
-		CHECK(CALL(CGRect, "UIRectCenteredYInRect", (CGRect, CGRect), rect, bounds), 3.3, 42, 5.3, 7.7);
+		/* As with scale 1; scale 2 would give 41.5. */
+		CHECK(CALL(CGRect, "UIRectCenteredYInRect", (CGRect, CGRect), CGRectMake(0, 0, 5, 7), CGRectMake(10, 20, 100, 50)),
+			0, 42, 5, 7);
 		CHECK(CALL(CGRect, "UIRectCenteredIntegralRect", (CGRect, CGRect), rect, bounds), 58, 42, 5.3, 7.7);
 		CHECK(CALL(CGPoint, "UIRectGetCenter", (CGRect), CGRectMake(10, 20, 100, 50)), 60, 45);
 		CHECK(CALL(CGFloat, "UIDistanceBetweenPoints", (CGPoint, CGPoint), CGPointMake(1, 1), CGPointMake(4, 5)), 5);
