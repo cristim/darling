@@ -28,6 +28,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 static int failures;
 #define CHECK(condition) do { if (!(condition)) { printf("FAIL line %d: %s\n", __LINE__, #condition); failures++; } } while (0)
@@ -127,6 +128,7 @@ static CGFloat topInset(UIEdges insets)
 	id saved;
 	NSError *error;
 	void *context;
+	BOOL onMainThread;
 }
 @end
 
@@ -136,6 +138,7 @@ static CGFloat topInset(UIEdges insets)
 	saved = data;
 	error = anError;
 	context = info;
+	onMainThread = [NSThread isMainThread];
 }
 @end
 
@@ -149,31 +152,48 @@ static NSArray *pictures(void)
 	return found;
 }
 
-/* On Darling only: macOS would add the image to the user's photos. */
+/* Saves data and checks the completion.  An extension means that it is an image. */
+static void checkSave(NSString *base64, NSString *extension)
+{
+	NSData *data = base64 != nil ? [[NSData alloc] initWithBase64EncodedString:base64 options:0] : nil;
+	NSArray *before = pictures();
+	Target *target = [[Target alloc] init];
+	int info;
+	CALL(void, "UIImageDataWriteToSavedPhotosAlbum", (id, id, SEL, void *), data, target,
+		@selector(data:didFinishSavingWithError:contextInfo:), &info);
+	CHECK(target->context == NULL);
+	NSDate *limit = [NSDate dateWithTimeIntervalSinceNow:10];
+	while (target->context == NULL && [limit timeIntervalSinceNow] > 0)
+		[[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+	CHECK(target->context == &info && target->saved == data && target->onMainThread);
+	CHECK((target->error == nil) == (extension != nil));
+	NSMutableArray *added = [[pictures() mutableCopy] autorelease];
+	[added removeObjectsInArray:before];
+	int found = 0;
+	for (NSString *path in added) {
+		if (data == nil || ![[NSData dataWithContentsOfFile:path] isEqual:data])
+			continue;
+		found++;
+		CHECK([[path pathExtension] isEqualToString:extension]);
+		[[NSFileManager defaultManager] removeItemAtPath:path error:NULL];
+	}
+	CHECK(found == (extension != nil));
+}
+
+/* On Darling only: macOS would add the images to the user's photos. */
 static void checkSavingImageData(void)
 {
-	NSData *gif = [[NSData alloc] initWithBase64EncodedString:@"R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
-	                                                  options:0];
-	const char *save = "UIImageDataWriteToSavedPhotosAlbum";
-	SEL selector = @selector(data:didFinishSavingWithError:contextInfo:);
-	int info;
-	Target *good = [[Target alloc] init], *bad = [[Target alloc] init];
-	NSArray *before = pictures();
-	CALL(void, save, (id, id, SEL, void *), gif, good, selector, &info);
-	CHECK(good->context == NULL);
-	CALL(void, save, (id, id, SEL, void *), [@"no image" dataUsingEncoding:NSUTF8StringEncoding], bad, selector, &info);
-	CALL(void, save, (id, id, SEL, void *), nil, nil, NULL, NULL);
-	NSDate *limit = [NSDate dateWithTimeIntervalSinceNow:10];
-	while ((good->context == NULL || bad->context == NULL) && [limit timeIntervalSinceNow] > 0)
-		[[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
-	CHECK(good->context == &info && good->error == nil && good->saved == gif);
-	CHECK(bad->context == &info && bad->error != nil);
-	NSMutableArray *added = [pictures() mutableCopy];
-	[added removeObjectsInArray:before];
-	CHECK([added count] == 1 && [[[added firstObject] pathExtension] isEqualToString:@"gif"]
-		&& [[NSData dataWithContentsOfFile:[added firstObject]] isEqual:gif]);
-	if ([added count] == 1)
-		[[NSFileManager defaultManager] removeItemAtPath:[added firstObject] error:NULL];
+	if (access("/Volumes/SystemRoot", F_OK) != 0) {
+		printf("not Darling: saving image data is not tested\n");
+		return;
+	}
+	checkSave(@"R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", @"gif");
+	checkSave(@"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mP4z8AAAAMBAQD3A0FDAAAAAElFTkSuQmCC",
+		@"png");
+	checkSave(@"bm8gaW1hZ2U=", nil);
+	checkSave(@"", nil);
+	checkSave(nil, nil);
+	CALL(void, "UIImageDataWriteToSavedPhotosAlbum", (id, id, SEL, void *), nil, nil, NULL, NULL);
 }
 
 int main(void)
@@ -225,8 +245,7 @@ int main(void)
 		CHECK(topInset((UIEdges){0, 7, 34, 5}) == 20 && topInset((UIEdges){47, 0, 0, 0}) == 67);
 		CHECK(CALL(id, "_UICreateScreenUIImage", (void)) == nil);
 		CALL(void, "UIKeyboardForceOrderOutAutomaticAnimated", (BOOL), NO);
-		if (NSClassFromString(@"DarlingUIMutableTraits") != Nil)
-			checkSavingImageData();
+		checkSavingImageData();
 	}
 	printf(failures == 0 ? "PASS\n" : "%d checks failed\n", failures);
 	return failures != 0;
