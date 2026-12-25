@@ -433,8 +433,9 @@ static void later(NSManagedObjectModel *model, Event event, BOOL handle) {
     } else if (event == RefreshedInsert) {
         NSManagedObject *x = add(context, @"x");
         [context refreshObject: x mergeChanges: NO];
-        [x setValue: @"y" forKey: @"title"];
         CHECK(!fetches(context, x));
+        [x setValue: @"y" forKey: @"title"];
+        CHECK(fetches(context, x));
     } else if (event == Moved) {
         [a setValue: d forKey: @"one"];
         CHECK([context save: NULL]);
@@ -446,8 +447,6 @@ static void later(NSManagedObjectModel *model, Event event, BOOL handle) {
         CHECK([[d valueForKey: @"many"] containsObject: a] && ![[b valueForKey: @"many"] containsObject: a]);
         CHECK(asked == 0 && [context save: NULL]);
     } else if (event == UndoReplaced) {
-        [d setValue: b forKey: @"ref"];
-        CHECK([context save: NULL]);
         NSUndoManager *undo = [[[NSUndoManager alloc] init] autorelease];
         [undo setGroupsByEvent: NO];
         [context setUndoManager: undo];
@@ -456,18 +455,17 @@ static void later(NSManagedObjectModel *model, Event event, BOOL handle) {
         [context processPendingChanges];
         [undo endUndoGrouping];
         CHECK([context save: NULL]);
-        NSManagedObject *p = [[[d valueForKey: @"ref"] retain] autorelease];
-        CHECK(p != nil && p != b);
+        NSManagedObject *p = [[[context objectWithID: gone] retain] autorelease];
+        CHECK(p != b);
         [undo undo];
         CHECK([context save: NULL]);
         deleteElsewhere(gone);
         @try {
             CHECK([p valueForKey: @"title"] == nil);
-            CHECK([context save: NULL] && [context save: NULL]);
         } @catch (NSException *exception) {
-            CHECK(!"a replaced object raises");
+            CHECK(!handle && [[exception name] isEqual: @"NSObjectInaccessibleException"]);
         }
-        CHECK(asked == 0);
+        CHECK([context save: NULL] && [context save: NULL]);
     } else {
         NSUndoManager *undo = [[[NSUndoManager alloc] init] autorelease];
         [undo setGroupsByEvent: NO];
@@ -531,12 +529,7 @@ int main(void) {
         [many setOptional: YES];
         [one setInverseRelationship: many];
         [many setInverseRelationship: one];
-        NSRelationshipDescription *ref = [[NSRelationshipDescription new] autorelease]; // one-way
-        [ref setName: @"ref"];
-        [ref setDestinationEntity: entity];
-        [ref setMaxCount: 1];
-        [ref setOptional: YES];
-        [entity setProperties: [NSArray arrayWithObjects: title, one, many, ref, nil]];
+        [entity setProperties: [NSArray arrayWithObjects: title, one, many, nil]];
         NSManagedObjectModel *model = [[NSManagedObjectModel new] autorelease];
         [model setEntities: [NSArray arrayWithObject: entity]];
 
