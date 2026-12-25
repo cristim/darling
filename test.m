@@ -78,6 +78,10 @@ int main(void)
 			}
 		}
 
+		if (!class(@"Component") || !class(@"ComponentGroup") || !class(@"Configuration")) {
+			printf("FAIL: the classes are missing\n");
+			return 1;
+		}
 		id small = component(@"FontSize", 2);
 		CHECK([[small valueForKey:@"componentKey"] isEqual:key(@"FontSize")]);
 		CHECK([[small valueForKey:@"preferredSize"] integerValue] == 2);
