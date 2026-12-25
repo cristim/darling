@@ -24,7 +24,7 @@ jobs:
       run: |
         git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
         git submodule update --init --recursive --depth 1 --jobs 8
-        git -C src/external/swift fetch --depth 1 https://github.com/cristim/darling-swift.git fbeecbf8924cac97d428cebaebf3db0cb3a8f401
+        git -C src/external/swift fetch --depth 1 https://github.com/cristim/darling-swift.git 2873fd7e38b76d2a592fb5d570779a7ff244bcd8
         git -C src/external/swift checkout --detach FETCH_HEAD
 
     - name: Identify LFS-backed submodule revisions
