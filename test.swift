@@ -13,10 +13,12 @@ var clock = Date()
 }
 nonisolated(unsafe) let star = UIImage(systemName: "star")
 nonisolated(unsafe) let other = UIImage(systemName: "circle")!
+print("== images")
 let plain = UIGraphicsImageRenderer(size: CGSize(width: 5, height: 5)).image { _ in }
-let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 100, height: 100)); window.isHidden = false
 MainActor.assumeIsolated {
-for (place, w) in [("no window", nil), ("window", window)] as [(String, UIWindow?)] {
+for place in ["no window", "hidden window", "window"] {
+var w: UIWindow?
+if place != "no window" { print("== make \(place)"); w = UIWindow(frame: CGRect(x: 0, y: 0, width: 100, height: 100)); if place == "window" { w?.isHidden = false }; print("made") }
     run("\(place) bounce", window: w, image: star) { v in v.addSymbolEffect(.bounce, completion: done("bounce", v)) }
     run("\(place) bounce not animated", window: w, image: star) { v in v.addSymbolEffect(.bounce, animated: false, completion: done("bounce", v)) }
     run("\(place) pulse once", window: w, image: star) { v in v.addSymbolEffect(.pulse, options: .nonRepeating, completion: done("pulse", v)) }
