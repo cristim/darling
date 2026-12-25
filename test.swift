@@ -49,7 +49,7 @@ MainActor.assumeIsolated {
     var state = UIContentUnavailableConfigurationState(traitCollection: UITraitCollection(userInterfaceStyle: .dark))
     state.searchText = "zebra"
     state[UIConfigurationStateCustomKey("key")] = 5
-    check(state.traitCollection.userInterfaceStyle == .dark && state[UIConfigurationStateCustomKey("key")] == 5, "state")
+    check(state.traitCollection.userInterfaceStyle == .dark && state[UIConfigurationStateCustomKey("key")] == AnyHashable(5), "state")
     let updated = search.updated(for: state)
     check(((updated.text ?? "") + (updated.secondaryText ?? "")).contains("zebra"), "search text")
     check(empty.updated(for: state).text == "Nothing here", "text of an empty configuration")
