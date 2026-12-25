@@ -1,0 +1,46 @@
+name: OpenAttributeGraph tests
+on:
+  push:
+    branches: ['ci-proof/oag-values*']
+jobs:
+  test:
+    name: ${{ matrix.v }}
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        v: [fixed, release, never-equal, no-generation, part-stale, no-updating, old-runtime]
+    runs-on: ${{ matrix.v == 'release' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    container: swift:6.3.3-jammy
+    timeout-minutes: 45
+    env:
+      OPENATTRIBUTEGRAPH_WERROR: 1
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        repository: cristim/darling-openattributegraph
+        ref: 0f076a139f2a248d89c1dd006f5a1e2fd703d77c
+        submodules: true
+    - name: Test
+      shell: bash
+      run: |
+        command -v python3 >/dev/null || { apt-get update -qq && apt-get install -y -qq python3; }
+        cat > /tmp/p.py <<'P'
+        import sys
+        A='Sources/OpenAttributeGraphCxx/Attribute/OAGAttribute.cpp'; C='Sources/OpenAttributeGraphCxx/Comparison/OAGComparison.cpp'
+        probes={
+         'never-equal':(A,'return OAGCompareValues(lhs, rhs, type, OAGComparisonOptionsComparisonModeEquatableAlways);','return false;'),
+         'no-generation':(A,' && owner->generation == generation)',')'),
+         'part-stale':(A,'    ++owner->generation;\n    invalidateObservers(owner);\n    pthread_mutex_unlock(&attributeLock);\n    replaced.destroy();','    if (!isPart) { ++owner->generation; invalidateObservers(owner); }\n    pthread_mutex_unlock(&attributeLock);\n    replaced.destroy();'),
+         'no-updating':(A,'owner->hasValue && !owner->updating','owner->hasValue'),
+         'old-runtime':(C,'&swift_conformsToProtocolWithExecutionContext == nullptr','true'),
+        }
+        v=sys.argv[1]
+        if v in probes:
+            f,a,b=probes[v]; s=open(f).read(); assert s.count(a)==1, 'text not found'; open(f,'w').write(s.replace(a,b))
+        P
+        python3 /tmp/p.py ${{ matrix.v }}
+        case ${{ matrix.v }} in never-equal|no-*|part-stale) export OPENATTRIBUTEGRAPH_WERROR=0;; esac
+        M=debug; [ ${{ matrix.v }} = release ] && M=release
+        swift build --build-tests -c $M || { echo "BUILD FAILED ${{ matrix.v }}"; exit 1; }
+        swift test --skip-build -c $M
