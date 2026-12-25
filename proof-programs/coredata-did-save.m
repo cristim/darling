@@ -3,7 +3,7 @@
 //
 // What -[NSManagedObject didSave] sees and may do, measured on macOS 26.7.3: it goes to inserted, updated and
 // deleted objects before the did-save notification, when the context has no more changes; an inserted object still
-// says that it is inserted. Saving another context of the same coordinator, saving again and inserting work in it.
+// says that it is inserted. An object that was inserted and deleted again gets none and is not in the notification. Saving another context of the same coordinator, saving again and inserting work in it.
 // Prints PASS when everything holds.
 
 #import <CoreData/CoreData.h>
@@ -80,6 +80,7 @@ static void run(NSManagedObjectModel *model, NSString *name, NSString *type, BOO
     [kept setValue: @"changed" forKey: @"title"];
     [context deleteObject: gone];
     add(context, @"added");
+    [context deleteObject: add(context, @"never saved")];
     BOOL raised = NO;
     @try {
         CHECK([context save: NULL]);
@@ -120,7 +121,10 @@ int main(void) {
         [model setEntities: [NSArray arrayWithObject: entity]];
 
         [[NSNotificationCenter defaultCenter] addObserverForName: NSManagedObjectContextDidSaveNotification object: nil
-                queue: nil usingBlock: ^(NSNotification *note) { notes++; }];
+                queue: nil usingBlock: ^(NSNotification *note) {
+            notes++;
+            CHECK([[[note userInfo] objectForKey: NSDeletedObjectsKey] count] <= 1);
+        }];
         for (NSString *name in [NSArray arrayWithObjects: @"none", @"insert", @"again", @"other", @"raise", nil])
             for (NSString *type in [NSArray arrayWithObjects: NSSQLiteStoreType, NSInMemoryStoreType, nil])
                 for (int child = 0; child < 2; child++)
