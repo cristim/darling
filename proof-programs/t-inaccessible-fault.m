@@ -303,7 +303,8 @@ static void asking(void) {
 }
 
 // What becomes of b when its store, its context or its deletion is taken away, or app code saw it first.
-typedef enum { StoreRemoved, Reset, ParentHasIt, ObserverSave, ObserverMerge, Rollback, Undo, UndoDelete, Refresh } Event;
+typedef enum { StoreRemoved, Reset, ParentHasIt, ObserverSave, ObserverMerge, Rollback, Undo, UndoDelete, Refresh,
+               Relate, DeleteOwner, DeleteUsedOwner, RemovedUsed } Event;
 
 static BOOL fetches(NSManagedObjectContext *context, NSManagedObject *item) {
     NSFetchRequest *request = [NSFetchRequest fetchRequestWithEntityName: @"Item"];
@@ -383,6 +384,51 @@ static void later(NSManagedObjectModel *model, Event event, BOOL handle) {
         CHECK([[b valueForKey: @"title"] isEqual: @"b"] && ![b isFault] && ![b isDeleted] && asked == 0);
         CHECK([context save: NULL]);
         [[NSNotificationCenter defaultCenter] removeObserver: reader];
+    } else if (event == Relate) {
+        [context refreshAllObjects];
+        NSManagedObject *x = add(context, @"x");
+        [x setValue: b forKey: @"one"];
+        CHECK([context save: NULL]);
+        [context refreshAllObjects];
+        deleteElsewhere(gone);
+        // a is read now, with no b any more, so nobody is asked
+        [a setValue: d forKey: @"one"];
+        CHECK(asked == 0 && [b isFault] && ![b isDeleted]);
+        @try {
+            NSUInteger count = [[b valueForKey: @"many"] count];
+            CHECK(handle && count == 0);
+        } @catch (NSException *exception) {
+            CHECK(!handle && [[exception name] isEqual: @"NSObjectInaccessibleException"]);
+        }
+        CHECK(asked == 1 && [askedKey isEqual: @"many"]);
+        CHECK([x valueForKey: @"one"] == nil);
+        CHECK([context save: NULL]);
+    } else if (event == DeleteOwner || event == DeleteUsedOwner) {
+        if (event == DeleteOwner)
+            [context refreshAllObjects];
+        deleteElsewhere(gone);
+        [context deleteObject: a];
+        [context processPendingChanges];
+        CHECK([a isDeleted] && asked == 0);
+        if (event == DeleteUsedOwner)
+            CHECK(![context save: &error] && [error code] == NSManagedObjectMergeError && asked == 0);
+        else {
+            CHECK([context save: NULL] && asked == 0 && [b isFault] && ![b isDeleted]);
+            @try {
+                id value = [b valueForKey: @"title"];
+                CHECK(handle && value == nil);
+            } @catch (NSException *exception) {
+                CHECK(!handle && [[exception name] isEqual: @"NSObjectInaccessibleException"]);
+            }
+            CHECK(asked == 1 && [askedKey isEqual: @"title"]);
+        }
+    } else if (event == RemovedUsed) {
+        CHECK([[b valueForKey: @"title"] isEqual: @"b"]);
+        [d setValue: @"dirty" forKey: @"title"];
+        CHECK([coordinator removePersistentStore: [[coordinator persistentStores] lastObject] error: NULL]);
+        CHECK([b isFault] && [b managedObjectContext] == nil && [context objectRegisteredForID: gone] == nil);
+        CHECK([b valueForKey: @"title"] == nil && asked == 0);
+        CHECK([d managedObjectContext] == nil && [d isFault] && [d valueForKey: @"title"] == nil);
     } else {
         NSUndoManager *undo = [[[NSUndoManager alloc] init] autorelease];
         [undo setGroupsByEvent: NO];
@@ -472,9 +518,9 @@ int main(void) {
                 printf("  with %s\n", [type UTF8String]);
             unlink([path fileSystemRepresentation]);
         }
-        for (Event event = StoreRemoved; event <= Refresh; event++) {
+        for (Event event = StoreRemoved; event <= RemovedUsed; event++) {
             later(model, event, YES);
-            if (event <= ObserverMerge || event == UndoDelete)
+            if (event <= ObserverMerge || event == UndoDelete || event >= Relate)
                 later(model, event, NO);
         }
     }
