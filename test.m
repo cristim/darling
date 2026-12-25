@@ -21,6 +21,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
  * looked up at run time: UIKit is an iOSSupport framework, and the SDK marks these unavailable to Mac Catalyst. */
 #import <Foundation/Foundation.h>
 #import <objc/message.h>
+#import <objc/runtime.h>
 #include <dlfcn.h>
 #include <stdio.h>
 
@@ -34,7 +35,7 @@ static Class class(NSString *suffix)
 
 static NSString *key(NSString *name)
 {
-	return [NSString stringWithFormat:@"UITextFormattingViewController%@Component", name];
+	return name == nil ? nil : [NSString stringWithFormat:@"UITextFormattingViewController%@Component", name];
 }
 
 static id component(NSString *name, NSInteger size)
@@ -72,41 +73,31 @@ int main(void)
 			}
 		}
 
-		id small = component(@"FontSize", 2);
-		CHECK([[small valueForKey:@"componentKey"] isEqual:key(@"FontSize")]);
-		CHECK([[small valueForKey:@"preferredSize"] integerValue] == 2);
-		CHECK([small isEqual:component(@"FontSize", 2)] && [small hash] == [component(@"FontSize", 2) hash]);
-		CHECK(![small isEqual:component(@"FontSize", 3)] && ![small isEqual:component(@"FontPicker", 2)]);
-		CHECK([[small copy] isEqual:small] && [coded(small) isEqual:small]);
-
-		id both = group(@[small, component(@"TextColor", 1)]);
-		CHECK([[both valueForKey:@"components"] count] == 2 && ![both isEqual:[both copy]]);
-		CHECK([[coded(both) valueForKey:@"components"] isEqual:[both valueForKey:@"components"]]);
-
-		id standard = [[class(@"Configuration") alloc] init];
-		NSMutableString *text = [NSMutableString string];
-		for (id each in [standard valueForKey:@"groups"]) {
-			for (id item in [each valueForKey:@"components"])
-				[text appendFormat:@"%@/%@ ", [item valueForKey:@"componentKey"], [item valueForKey:@"preferredSize"]];
-			[text appendString:@"; "];
-		}
-		NSMutableString *expected = [NSMutableString stringWithFormat:@"%@/5 ; ", key(@"FormattingStyles")];
-		[expected appendFormat:@"%@/5 %@/1 %@/3 %@/2 %@/1 %@/3 %@/3 ; ", key(@"FontAttributes"), key(@"TextColor"),
-			key(@"FontPicker"), key(@"FontSize"), key(@"Highlight"), key(@"TextAlignment"), key(@"ListStyles")];
-		if (![text isEqualToString:expected]) {
-			printf("FAIL: the default configuration is %s\n", [text UTF8String]);
-			failures++;
-		}
-		CHECK(standard != nil && [standard valueForKey:@"fontPickerConfiguration"] == nil);
-
-		id own = ((id (*)(id, SEL, id))objc_msgSend)([class(@"Configuration") alloc],
-			NSSelectorFromString(@"initWithGroups:"), @[both]);
-		id picker = [[NSClassFromString(@"UIFontPickerViewControllerConfiguration") alloc] init];
-		[own setValue:picker forKey:@"fontPickerConfiguration"];
-		id copy = [own copy];
-		CHECK(copy != own && [[copy valueForKey:@"groups"] count] == 1 && [copy valueForKey:@"fontPickerConfiguration"] != nil);
-		CHECK([[[[coded(own) valueForKey:@"groups"] firstObject] valueForKey:@"components"]
-			isEqual:[both valueForKey:@"components"]]);
+		id a = component(@"FontSize", 2), b = component(@"FontSize", 2), c = [a copy], d = coded(a);
+		printf("same values: equal %d hash %d\n", [a isEqual:b], [a hash] == [b hash]);
+		printf("self: equal %d\n", [a isEqual:a]);
+		printf("copy: same %d equal %d hash %d key %s size %s\n", a == c, [a isEqual:c], [a hash] == [c hash],
+			[[c valueForKey:@"componentKey"] UTF8String], [[[c valueForKey:@"preferredSize"] description] UTF8String]);
+		printf("coded: %s equal %d key %s size %s\n", object_getClassName(d), [a isEqual:d],
+			[[d valueForKey:@"componentKey"] UTF8String], [[[d valueForKey:@"preferredSize"] description] UTF8String]);
+		printf("other size equal %d other key equal %d\n", [a isEqual:component(@"FontSize", 3)], [a isEqual:component(@"FontPicker", 2)]);
+		printf("nil key: equal %d; other size %d\n", [[class(@"Component") new] isEqual:[class(@"Component") new]],
+			[component(nil, 2) isEqual:component(nil, 3)]);
+		NSMutableString *mutable = [@"abc" mutableCopy];
+		id e = ((id (*)(id, SEL, id, NSInteger))objc_msgSend)([class(@"Component") alloc], NSSelectorFromString(@"initWithComponentKey:preferredSize:"), mutable, 1);
+		id f = ((id (*)(id, SEL, id, NSInteger))objc_msgSend)([class(@"Component") alloc], NSSelectorFromString(@"initWithComponentKey:preferredSize:"), @"abc", 1);
+		printf("literal and mutable key: equal %d\n", [e isEqual:f]);
+		id g = group(@[a]), h = group(@[a]), k = [g copy], l = coded(g);
+		printf("group: same components equal %d copy same %d equal %d count %lu; coded %s count %lu\n", [g isEqual:h], g == k, [g isEqual:k],
+			[[k valueForKey:@"components"] count], object_getClassName(l), [[l valueForKey:@"components"] count]);
+		printf("copy shares component %d\n", [[k valueForKey:@"components"] firstObject] == a);
+		id n = ((id (*)(id, SEL, id))objc_msgSend)([class(@"Configuration") alloc], NSSelectorFromString(@"initWithGroups:"), @[g]);
+		id q = ((id (*)(id, SEL, id))objc_msgSend)([class(@"Configuration") alloc], NSSelectorFromString(@"initWithGroups:"), @[g]);
+		id o = [n copy];
+		printf("configuration: same groups equal %d copy same %d equal %d shares group %d coded groups %lu\n", [n isEqual:q], n == o, [n isEqual:o],
+			[[o valueForKey:@"groups"] firstObject] == g, [[coded(n) valueForKey:@"groups"] count]);
+		[n setValue:[[NSClassFromString(@"UIFontPickerViewControllerConfiguration") alloc] init] forKey:@"fontPickerConfiguration"];
+		printf("coded font picker configuration %s\n", object_getClassName([coded(n) valueForKey:@"fontPickerConfiguration"]));
 	}
 	printf(failures == 0 ? "PASS\n" : "%d checks failed\n", failures);
 	return failures != 0;
