@@ -167,7 +167,7 @@ static void checkSave(NSString *base64, NSString *extension)
 		[[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
 	CHECK(target->context == &info && target->saved == data && target->onMainThread);
 	CHECK((target->error == nil) == (extension != nil));
-	NSMutableArray *added = [[pictures() mutableCopy] autorelease];
+	NSMutableArray *added = [pictures() mutableCopy];
 	[added removeObjectsInArray:before];
 	int found = 0;
 	for (NSString *path in added) {
