@@ -19,7 +19,7 @@ jobs:
     - uses: actions/checkout@v4
       with:
         repository: cristim/darling-openattributegraph
-        ref: 7be0e96c276880fc4a1ef8d221df2fdb7066a19a
+        ref: f56aa5695314c42198c647e028a61644b92d6f8e
         submodules: true
     - name: Test
       shell: bash
