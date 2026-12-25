@@ -1,0 +1,31 @@
+name: UIKit class probe
+on:
+  push:
+    branches: [ci-proof/mac-uikit-gaps]
+permissions: {}
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          set +e
+          sw_vers
+          SDK=$(xcrun --show-sdk-path); I=$SDK/System/iOSSupport
+          echo "SDK $(xcrun --show-sdk-version)"
+          echo "== declared in public headers"
+          sed -n 's/.*"\(.*\)".*/\1/p' names.h | while read c; do
+            grep -rhoE "@interface $c *:[^{]*" $I/System/Library/Frameworks/UIKit.framework/Headers | head -1
+          done
+          clang -fobjc-arc -Wno-everything -target $(uname -m)-apple-ios17.0-macabi -isysroot $SDK \
+            -iframework $I/System/Library/Frameworks -L$I/usr/lib probe.m -framework UIKit -framework Foundation \
+            -framework CoreGraphics -o probe || exit 1
+          codesign -s - probe
+          ./probe
