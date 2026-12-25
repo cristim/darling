@@ -1,92 +1,87 @@
-// The settings of symbol effects and their options: which are equal, and which effects can be used for what.
-// The expectations hold on macOS 26.7.3.
+// Copyright (C) 2026 Lubos Dolezel
+//
+// The track configuration of a slider: ticks, the enabled range and the values the slider takes. Also the alignment
+// rectangle of a zoom transition. The expectations hold on macOS 26.7.3 (Mac Catalyst). Needs a display.
+//
+// Build (guest binary, against a configured build tree): swiftc with -F <SDK>/System/iOSSupport/System/Library/Frameworks
+// -I <build>/swift-overlay-modules/<arch> and -I <build>/swift-overlay-modules/iOSSupport/<arch> (UIKit), linked with
+// -framework UIKit.
 
-import Darwin
-import Symbols
+import Foundation
+import UIKit
 
-var fail = 0
-func check(_ name: String, _ ok: Bool) {
-	if !ok { fail += 1; print("FAIL \(name)") }
+typealias Track = UISlider.TrackConfiguration
+
+var failures = 0
+
+func check(_ condition: Bool, _ what: String, _ line: Int = #line) {
+    if !condition {
+        print("FAIL line \(line): \(what)")
+        failures += 1
+    }
 }
 
-// Each group lists the choices of one setting. The last choice wins, and the order of settings does not count.
-func settings<T: SymbolEffect>(_ base: T, _ groups: [(T) -> T]...) {
-	let name = String(describing: T.self)
-	check("\(name) equals itself", base == base && base.configuration == base.configuration)
-	var distinct: Set<T> = [base]
-	var configurations: Set<SymbolEffectConfiguration> = [base.configuration]
-	var expected = 1
-	for (index, group) in groups.enumerated() {
-		for choice in group {
-			distinct.insert(choice(base))
-			configurations.insert(choice(base).configuration)
-			for earlier in group { check("\(name): the last choice wins", choice(earlier(base)) == choice(base)) }
-		}
-		expected += group.count
-		for other in groups[(index + 1)...] {
-			for a in group {
-				for b in other {
-					check("\(name): the order does not count", b(a(base)) == a(b(base)))
-					distinct.insert(a(b(base)))
-					configurations.insert(a(b(base)).configuration)
-				}
-			}
-			expected += group.count * other.count
-		}
-	}
-	check("\(name): \(distinct.count) values, expected \(expected)", distinct.count == expected)
-	check("\(name): \(configurations.count) configurations", configurations.count == expected)
+func slider(_ limits: ClosedRange<Float>, _ track: Track?) -> UISlider {
+    let slider = UISlider(frame: CGRect(x: 0, y: 0, width: 200, height: 30))
+    slider.minimumValue = limits.lowerBound
+    slider.maximumValue = limits.upperBound
+    // On macOS, setting nil resets the value.
+    if let track { slider.trackConfiguration = track }
+    return slider
 }
 
-settings(.pulse as PulseSymbolEffect, [\.byLayer, \.wholeSymbol])
-settings(.bounce as BounceSymbolEffect, [\.up, \.down], [\.byLayer, \.wholeSymbol])
-settings(.variableColor as VariableColorSymbolEffect, [\.reversing, \.nonReversing], [\.cumulative, \.iterative],
-	[\.hideInactiveLayers, \.dimInactiveLayers])
-settings(.scale as ScaleSymbolEffect, [\.up, \.down], [\.byLayer, \.wholeSymbol])
-settings(.appear as AppearSymbolEffect, [\.up, \.down], [\.byLayer, \.wholeSymbol])
-settings(.disappear as DisappearSymbolEffect, [\.up, \.down], [\.byLayer, \.wholeSymbol])
-settings(.replace as ReplaceSymbolEffect, [\.downUp, \.upUp, \.offUp], [\.byLayer, \.wholeSymbol])
-settings(.automatic as AutomaticSymbolEffect)
-settings(.wiggle as WiggleSymbolEffect, [\.clockwise, \.counterClockwise, \.left, \.right, \.up, \.down, \.forward, \.backward,
-	{ $0.custom(angle: 30) }, { $0.custom(angle: 60) }], [\.byLayer, \.wholeSymbol])
-settings(.rotate as RotateSymbolEffect, [\.clockwise, \.counterClockwise], [\.byLayer, \.wholeSymbol])
-settings(.breathe as BreatheSymbolEffect, [\.pulse, \.plain], [\.byLayer, \.wholeSymbol])
-settings(.drawOn as DrawOnSymbolEffect, [\.byLayer, \.wholeSymbol, \.individually])
-settings(.drawOff as DrawOffSymbolEffect, [\.byLayer, \.wholeSymbol, \.individually], [\.reversed, \.nonReversed])
+func values(_ limits: ClosedRange<Float>, _ track: Track, _ set: [Float], _ expected: [Float], _ line: Int = #line) {
+    let slider = slider(limits, track)
+    let result = set.map { value -> Float in
+        slider.value = value
+        return slider.value
+    }
+    check(zip(result, expected).allSatisfy { abs($0 - $1) < 0.0001 }, "\(result), expected \(expected)", line)
+}
 
-let replace = ReplaceSymbolEffect.replace
-check("static variants", ReplaceSymbolEffect.downUp == replace.downUp && ReplaceSymbolEffect.upUp == replace.upUp
-	&& ReplaceSymbolEffect.offUp == replace.offUp)
-check("magic: the receiver does not count", replace.downUp.magic(fallback: replace) == replace.magic(fallback: replace))
-check("magic: the fallback counts", replace.magic(fallback: replace.downUp) != replace.magic(fallback: replace))
-check("different effects differ", PulseSymbolEffect.pulse.configuration != BounceSymbolEffect.bounce.configuration)
+check([0, 1, 2, 3].map { Track(numberOfTicks: $0).ticks.map(\.position) } == [[], [0.5], [0, 1], [0, 0.5, 1]], "tick positions")
 
-// Values in one line are equal, values in different lines are not.
-let options: [[SymbolEffectOptions]] = [
-	[.default, .speed(1), .speed(2).speed(1), .repeat(nil), .repeating.repeat(nil)],
-	[.speed(2)],
-	[.repeat(0)],
-	[.repeat(1), .nonRepeating, .repeating.nonRepeating],
-	[.repeat(2), .repeat(.periodic(2))],
-	[.repeating, .nonRepeating.repeating, .repeat(.periodic), .repeat(.periodic())],
-	[.repeat(.periodic(delay: 1))],
-	[.repeat(.periodic(2, delay: 1))],
-	[.repeat(.continuous)],
-	[.speed(2).repeating, .repeating.speed(2)],
-]
-for line in options { check("equal options", Set(line).count == 1) }
-check("different options", Set(options.joined()).count == options.count)
+let plain = Track(numberOfTicks: 5)
+check(plain.allowsTickValuesOnly && plain.neutralValue == 0 && plain.enabledRange == 0...1, "defaults")
+check(plain == Track(numberOfTicks: 5) && plain != Track(numberOfTicks: 4), "equality")
+check(Track.Tick(position: 0.5, title: "a") != Track.Tick(position: 0.5, title: "b"), "tick equality")
 
-// Checked by the compiler.
-func discrete(_: some SymbolEffect & DiscreteSymbolEffect) {}
-func indefinite(_: some SymbolEffect & IndefiniteSymbolEffect) {}
-func transition(_: some SymbolEffect & TransitionSymbolEffect) {}
-func contentTransition(_: some SymbolEffect & ContentTransitionSymbolEffect) {}
-discrete(.bounce); discrete(.pulse); discrete(.variableColor); discrete(.wiggle); discrete(.rotate); discrete(.breathe)
-indefinite(.bounce); indefinite(.pulse); indefinite(.variableColor); indefinite(.scale); indefinite(.appear)
-indefinite(.disappear); indefinite(.wiggle); indefinite(.rotate); indefinite(.breathe); indefinite(.drawOn); indefinite(.drawOff)
-transition(.appear); transition(.disappear); transition(.automatic); transition(.drawOn); transition(.drawOff)
-contentTransition(.replace); contentTransition(.automatic); contentTransition(.replace.magic(fallback: .replace))
+var full = Track(allowsTickValuesOnly: true, neutralValue: 0.3, enabledRange: 0.2...0.8,
+                 ticks: [.init(position: 0, title: "low"), .init(position: 0.5), .init(position: 1)])
+check(slider(0...1, nil).trackConfiguration == nil, "no configuration")
+check(slider(0...1, full).trackConfiguration == full, "round trip")
 
-print(fail == 0 ? "PASS" : "\(fail) checks failed")
-exit(fail == 0 ? 0 : 1)
+// The nearest tick, the lower one halfway between two.
+values(0...10, plain, [1.2, 1.25, 1.3, 3.75, 6, 9, 10], [0, 0, 2.5, 2.5, 5, 10, 10])
+values(0...1, Track(ticks: [.init(position: 0.9), .init(position: 0.1), .init(position: 0.4)]), [0.2, 0.3, 0.7, 1], [0.1, 0.4, 0.9, 0.9])
+values(0...1, Track(numberOfTicks: 0), [0.3, 1], [0.3, 1])
+// A value that does not change is not moved to a tick.
+values(0...1, Track(numberOfTicks: 1), [0, 0.3, 1], [0, 0.5, 0.5])
+
+// The range limits a value from above only, after the ticks.
+values(0...1, full, [0.6, 0.95, 0.05], [0.5, 0.8, 0])
+full.allowsTickValuesOnly = false
+values(0...1, full, [0.61, 0.95, 0.1], [0.61, 0.8, 0.1])
+values(10...20, full, [11, 15, 19], [11, 15, 18])
+
+let early = slider(0...1, nil)
+early.value = 0.9
+early.trackConfiguration = full
+check(abs(early.value - 0.8) < 0.0001, "a configuration limits the value")
+early.value = 0.6
+early.trackConfiguration = plain
+check(abs(early.value - 0.6) < 0.0001, "a configuration does not move the value to a tick")
+early.trackConfiguration = nil
+check(early.trackConfiguration == nil, "cleared")
+
+let zoom = UIViewController.Transition.ZoomOptions()
+zoom.alignmentRectProvider = { _ in nil }
+// A context made by hand: only the way back and forth through Objective-C matters here.
+typealias Context = UIViewController.Transition.ZoomOptions.AlignmentRectContext
+let context = class_createInstance(Context.self, 0) as! Context
+check(zoom.alignmentRectProvider?(context)?.isNull == true, "provider without a rectangle")
+zoom.alignmentRectProvider = { _ in CGRect(x: 1, y: 2, width: 3, height: 4) }
+check(zoom.alignmentRectProvider?(context) == CGRect(x: 1, y: 2, width: 3, height: 4), "provider with a rectangle")
+
+print(failures == 0 ? "PASS" : "\(failures) checks failed")
+exit(failures == 0 ? 0 : 1)
