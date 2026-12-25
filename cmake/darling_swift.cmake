@@ -237,12 +237,13 @@ function(_darling_swift_compile name out_var)
 		# frontend takes that option as it is and refuses -Xfrontend.
 		set(frontend_flags ${C_COMMON})
 		list(REMOVE_ITEM frontend_flags -Xfrontend)
+		string(REGEX REPLACE "\\.swiftmodule$" ".abi.json" _abi_json "${C_MODULE}")
 		_darling_swift_depfile("${C_OBJECT}.d" "${C_OBJECT}" "${C_OBJECT}.swiftdeps.d")
 		add_custom_command(
-			OUTPUT "${C_OBJECT}" "${C_MODULE}"
+			OUTPUT "${C_OBJECT}" "${C_MODULE}" "${_abi_json}"
 			COMMAND "${SWIFT_COMPILER}" -frontend -c ${C_SOURCES} ${frontend_flags}
 				-plugin-path "${SWIFT_TOOLCHAIN_USR}/lib/swift/host/plugins"
-				-emit-module-path "${C_MODULE}" -o "${C_OBJECT}"
+				-emit-module-path "${C_MODULE}" -emit-abi-descriptor-path "${_abi_json}" -o "${C_OBJECT}"
 				-emit-dependencies-path "${C_OBJECT}.swiftdeps.d" -track-system-dependencies
 			${_darling_swift_depfile_command}
 			${_darling_swift_depfile_args}

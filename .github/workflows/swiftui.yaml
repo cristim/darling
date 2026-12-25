@@ -24,7 +24,7 @@ jobs:
       run: |
         git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
         git submodule update --init --recursive --depth 1 --jobs 8
-        git -C src/external/swift fetch --depth 1 https://github.com/cristim/darling-swift.git 92ae60e94499ef4ed9a88392b9030a1959d09b15
+        git -C src/external/swift fetch --depth 1 https://github.com/cristim/darling-swift.git 49bd9fffb98fe11f17b91755a932f2127b8902b6
         git -C src/external/swift checkout --detach FETCH_HEAD
 
     - name: Identify LFS-backed submodule revisions
@@ -63,13 +63,9 @@ jobs:
     - name: Build SwiftUI
       run: cmake --build build --target openswiftui
 
-    - name: Verify and collect SwiftUICore + SwiftUI
+    - name: Collect SwiftUICore + SwiftUI
       run: |
         set -euo pipefail
-        sh src/external/swift/overlays/tests/openswiftui_frozen_types.sh build/swift-overlay-modules
-        swift_dir=$(dirname "$(command -v swiftc)")
-        nm_tool="$swift_dir/llvm-nm"
-        otool_tool="$swift_dir/llvm-otool"
         core_fw=build/src/external/swift/SwiftUICore.framework
         ui_fw=build/src/external/swift/SwiftUI.framework
         ios_bin=build/src/external/swift/iOSSupport/SwiftUI
@@ -80,24 +76,6 @@ jobs:
           file "$bin" | grep -q "universal binary with 2 architectures"
           file "$bin" | grep -q "x86_64"
           file "$bin" | grep -q "arm64"
-        done
-        for arch in arm64 x86_64; do
-          core_syms=$("$nm_tool" -gU --defined-only --arch="$arch" "$core_fw/Versions/A/SwiftUICore")
-          ui_syms=$("$nm_tool" -gU --defined-only --arch="$arch" "$ui_fw/Versions/A/SwiftUI")
-          printf '%s\n' "$core_syms" | grep -q ' _\$s7SwiftUI4ViewMp$'
-          printf '%s\n' "$ui_syms" | grep -q ' _\$s7SwiftUI13NSHostingViewCMn$'
-          if printf '%s\n' "$ui_syms" | grep -q ' _\$s7SwiftUI4ViewMp$'; then
-            echo "FAIL: SwiftUI ($arch) locally defines _\$s7SwiftUI4ViewMp"
-            exit 1
-          fi
-          for ui_bin in "$ui_fw/Versions/A/SwiftUI" "$ios_bin"; do
-            lc=$("$otool_tool" -arch "$arch" -l "$ui_bin")
-            printf '%s\n' "$lc" | grep -A2 LC_REEXPORT_DYLIB | grep -q '/System/Library/Frameworks/SwiftUICore.framework/Versions/A/SwiftUICore'
-            if printf '%s\n' "$lc" | grep -A2 LC_LOAD_DYLIB | grep -q '/System/Library/Frameworks/SwiftUICore.framework/Versions/A/SwiftUICore'; then
-              echo "FAIL: $ui_bin ($arch) has duplicate LC_LOAD_DYLIB for SwiftUICore"
-              exit 1
-            fi
-          done
         done
         mkdir -p dist/System/Library/Frameworks dist/System/iOSSupport/System/Library/Frameworks/SwiftUI.framework/Versions/A dist/System/Library/PrivateFrameworks/AttributeGraph.framework/Versions/A dist/usr/lib
         cp -a "$core_fw" dist/System/Library/Frameworks/
@@ -117,7 +95,6 @@ jobs:
           test -f "$p" || { echo "no $p"; exit 1; }
           cp -a "$p" dist/usr/lib/
         done
-        echo "ALL CHECKS PASSED"
         ls -lR dist | head -80
 
     - name: Upload artifacts
@@ -125,3 +102,38 @@ jobs:
       with:
         name: swiftui-split-frameworks
         path: dist/
+
+    - name: Verify frozen types, exports, and LC_REEXPORT_DYLIB
+      run: |
+        set -euo pipefail
+        sh src/external/swift/overlays/tests/openswiftui_frozen_types.sh build/swift-overlay-modules
+        swift_dir=$(dirname "$(command -v swiftc)")
+        nm_tool="$swift_dir/llvm-nm"
+        otool_tool="$swift_dir/llvm-otool"
+        core_bin=build/src/external/swift/SwiftUICore.framework/Versions/A/SwiftUICore
+        ui_bin=build/src/external/swift/SwiftUI.framework/Versions/A/SwiftUI
+        ios_bin=build/src/external/swift/iOSSupport/SwiftUI
+        for arch in arm64 x86_64; do
+          core_syms=$("$nm_tool" -gU --defined-only --arch="$arch" "$core_bin")
+          ui_syms=$("$nm_tool" -gU --defined-only --arch="$arch" "$ui_bin")
+          printf '%s\n' "$core_syms" | grep -q ' _\$s7SwiftUI4ViewMp$'
+          printf '%s\n' "$ui_syms" | grep -q ' _\$s7SwiftUI13NSHostingViewCMn$'
+          if printf '%s\n' "$ui_syms" | grep -q ' _\$s7SwiftUI4ViewMp$'; then
+            echo "FAIL: SwiftUI ($arch) locally defines _\$s7SwiftUI4ViewMp"
+            exit 1
+          fi
+          printf '%s\n' "$ui_syms" | grep -q 'OpenSwiftUIGlue'
+          if printf '%s\n' "$core_syms" | grep -q 'OpenSwiftUIGlue'; then
+            echo "FAIL: SwiftUICore ($arch) exports OpenSwiftUIGlue"
+            exit 1
+          fi
+          for target_bin in "$ui_bin" "$ios_bin"; do
+            lc=$("$otool_tool" -arch "$arch" -l "$target_bin")
+            printf '%s\n' "$lc" | grep -A2 LC_REEXPORT_DYLIB | grep -q '/System/Library/Frameworks/SwiftUICore.framework/Versions/A/SwiftUICore'
+            if printf '%s\n' "$lc" | grep -A2 LC_LOAD_DYLIB | grep -q '/System/Library/Frameworks/SwiftUICore.framework/Versions/A/SwiftUICore'; then
+              echo "FAIL: $target_bin ($arch) has duplicate LC_LOAD_DYLIB for SwiftUICore"
+              exit 1
+            fi
+          done
+        done
+        echo "ALL CHECKS PASSED"
