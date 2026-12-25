@@ -16,10 +16,6 @@ jobs:
           sw_vers
           swiftc -suppress-warnings -target $(uname -m)-apple-ios26.0-macabi -sdk $SDK \
             -Fsystem $I/System/Library/Frameworks -I $I/usr/lib/swift -L$I/usr/lib -L$I/usr/lib/swift test.swift -o facts
-          A=Probe.app/Contents; mkdir -p $A/MacOS; mv facts $A/MacOS/facts
-          plutil -create xml1 $A/Info.plist
-          for kv in CFBundleIdentifier=org.darlinghq.probe CFBundleExecutable=facts CFBundlePackageType=APPL CFBundleName=Probe LSMinimumSystemVersion=26.0; do plutil -insert ${kv%%=*} -string ${kv#*=} $A/Info.plist; done
-          plutil -insert UIDeviceFamily -json '[2]' $A/Info.plist
-          codesign -s - Probe.app
+          codesign -s - facts
           echo "== test"
-          $A/MacOS/facts; echo "test exit $?"
+          ./facts; echo "test exit $?"
