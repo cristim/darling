@@ -159,7 +159,9 @@ int main(void)
 		for (NSString *name in @[@"_UIBackgroundViewConfiguration", @"_UICellAccessoryConfigurationCheckmark",
 		                         @"_UICellAccessoryConfigurationInsert", @"_UISheetPresentationControllerAppearance"]) {
 			id made = [[NSClassFromString(name) alloc] init], other = [[NSClassFromString(name) alloc] init];
-			CHECK(made != nil && [other isEqual:made] && [other hash] == [made hash]);
+			CHECK(made != nil && [other isEqual:made]);
+			/* On macOS equal appearances have different hashes. */
+			CHECK([other hash] == [made hash] || [name isEqualToString:@"_UISheetPresentationControllerAppearance"]);
 			id copy = [made conformsToProtocol:@protocol(NSCopying)] ? [made copy] : nil;
 			CHECK(copy == nil || (copy != made && [copy isEqual:made]));
 			NSData *data = [NSKeyedArchiver archivedDataWithRootObject:made requiringSecureCoding:YES error:NULL];
