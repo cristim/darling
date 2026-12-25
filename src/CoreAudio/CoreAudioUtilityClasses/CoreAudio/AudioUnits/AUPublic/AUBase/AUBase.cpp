@@ -2052,6 +2052,39 @@ OSStatus			AUBase::SaveState(		CFPropertyListRef * outData)
 
 //_____________________________________________________________________________
 //
+static bool HasTypeOrIsAbsent(CFDictionaryRef dict, CFStringRef key, CFTypeID type)
+{
+	CFTypeRef value = CFDictionaryGetValue(dict, key);
+	return value == NULL || CFGetTypeID(value) == type;
+}
+
+static void CheckElementName(const void *element, const void *name, void *valid)
+{
+	if (CFGetTypeID(element) != CFStringGetTypeID() || CFGetTypeID(name) != CFStringGetTypeID())
+		*static_cast<bool *>(valid) = false;
+}
+
+static void CheckScopeElementNames(const void *scope, const void *names, void *valid)
+{
+	if (CFGetTypeID(names) == CFDictionaryGetTypeID())
+		CFDictionaryApplyFunction(static_cast<CFDictionaryRef>(names), CheckElementName, valid);
+	else
+		*static_cast<bool *>(valid) = false;
+}
+
+// Element names are a dictionary for each scope, from element number to name.
+static bool AreElementNamesOrAbsent(CFDictionaryRef dict, CFStringRef key)
+{
+	if (!HasTypeOrIsAbsent(dict, key, CFDictionaryGetTypeID()))
+		return false;
+
+	bool valid = true;
+	CFTypeRef scopes = CFDictionaryGetValue(dict, key);
+	if (scopes != NULL)
+		CFDictionaryApplyFunction(static_cast<CFDictionaryRef>(scopes), CheckScopeElementNames, &valid);
+	return valid;
+}
+
 OSStatus			AUBase::RestoreState(	CFPropertyListRef	plist)
 {
 	if (CFGetTypeID(plist) != CFDictionaryGetTypeID()) return kAudioUnitErr_InvalidPropertyValue;
@@ -2065,6 +2098,18 @@ OSStatus			AUBase::RestoreState(	CFPropertyListRef	plist)
 	if (CFDictionaryContainsKey (dict, kPartString))
 		return kAudioUnitErr_InvalidPropertyValue;
 		
+	// A state comes from a file or a host: check the types of what is used.
+	if (!HasTypeOrIsAbsent(dict, kVersionString, CFNumberGetTypeID())
+		|| !HasTypeOrIsAbsent(dict, kTypeString, CFNumberGetTypeID())
+		|| !HasTypeOrIsAbsent(dict, kSubtypeString, CFNumberGetTypeID())
+		|| !HasTypeOrIsAbsent(dict, kManufacturerString, CFNumberGetTypeID())
+		|| !HasTypeOrIsAbsent(dict, kDataString, CFDataGetTypeID())
+		|| !HasTypeOrIsAbsent(dict, kNameString, CFStringGetTypeID())
+		|| !HasTypeOrIsAbsent(dict, kRenderQualityString, CFNumberGetTypeID())
+		|| !HasTypeOrIsAbsent(dict, kCPULoadString, CFNumberGetTypeID())
+		|| !AreElementNamesOrAbsent(dict, kElementNameString))
+		return kAudioUnitErr_InvalidPropertyValue;
+
 // first step -> check the saved version in the data ref
 // at this point we're only dealing with version==0
 	CFNumberRef cfnum = reinterpret_cast<CFNumberRef>(CFDictionaryGetValue (dict, kVersionString));
