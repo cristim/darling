@@ -88,7 +88,7 @@ MainActor.assumeIsolated {
     let object = (NSClassFromString("UIButtonConfiguration") as! NSObject.Type)
         .perform(NSSelectorFromString("filledButtonConfiguration")).takeUnretainedValue() as! NSObject
     object.setValue("Made there", forKey: "title")
-    object.setValue(5, forKey: "cornerStyle")
+    object.setValue(4, forKey: "cornerStyle")
     let foreign = (NSClassFromString("UIContentUnavailableConfiguration") as! NSObject.Type)
         .perform(NSSelectorFromString("loadingConfiguration")).takeUnretainedValue() as! NSObject
     foreign.setValue(object, forKey: "button")
