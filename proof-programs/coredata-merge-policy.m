@@ -263,7 +263,7 @@ static int checkConflicts(NSString *storeType, NSString *path) {
         calls = [NSMutableString string];
         CHECK(conflictingSave([[[LoggingPolicy alloc] init] autorelease], PAIR(@"theirs", @""), PAIR(@"mine", @""), &result, &error));
         CHECK([result isEqual:@"mine,note0"]);
-        CHECK([calls isEqual:@"optimistic conflicts "]);
+        CHECK([calls isEqual:@"conflicts optimistic "]);
         printf("OPEN methods a save calls on a subclass: %s\n", [calls UTF8String]);
         if (onDarling()) {
             CHECK(!conflictingSave([[[EmptyPolicy alloc] init] autorelease], PAIR(@"theirs", @""), PAIR(@"mine", @""), &result, &error));

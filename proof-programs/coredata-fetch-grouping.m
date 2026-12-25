@@ -90,9 +90,9 @@ static void printExecute(NSFetchRequest *request, const char *where) {
     }
 }
 
-static NSString *raisedByExecute(NSFetchRequest *request) {
+static NSString *raisedByCount(NSManagedObjectContext *context, NSFetchRequest *request) {
     @try {
-        [request execute:NULL];
+        [context countForFetchRequest:request error:NULL];
     } @catch (NSException *exception) {
         return [exception name];
     }
@@ -194,7 +194,7 @@ static int checkStore(NSString *storeType, NSString *path) {
         [grouped setPropertiesToFetch:[NSArray arrayWithObjects:@"city", aggregate(@"total", @"sum:", @"amount"), nil]];
         [grouped setHavingPredicate:[NSPredicate predicateWithFormat:@"$total > 10"]];
         [grouped setShouldRefreshRefetchedObjects:YES];
-        CHECK([context countForFetchRequest:grouped error:NULL] == 2);
+        CHECK([raisedByCount(context, grouped) isEqual:NSInvalidArgumentException]);
         NSFetchRequest *decoded = [NSKeyedUnarchiver unarchiveObjectWithData:[NSKeyedArchiver archivedDataWithRootObject:grouped]];
         CHECK([[decoded propertiesToGroupBy] count] == 1 && [decoded havingPredicate] != nil);
         CHECK([decoded shouldRefreshRefetchedObjects]);
@@ -238,13 +238,18 @@ static int checkStore(NSString *storeType, NSString *path) {
         name = [exception name];
     }
     CHECK([name isEqual:NSInvalidArgumentException]);
-    [request setPropertiesToFetch:nil];
-    rows = [context executeFetchRequest:request error:NULL];
-    printf("OPEN grouping without propertiesToFetch: %lu rows\n", (unsigned long)[rows count]);
-    NSError *error = nil;
-    [request setResultType:NSManagedObjectResultType];
-    rows = [context executeFetchRequest:request error:&error];
-    printf("OPEN grouping managed object results: %s, code %ld\n", rows ? "fetches" : "fails", (long)[error code]);
+    // nothing to fetch, or results that are not dictionaries
+    for (int objects = 0; objects < 2; objects++) {
+        [request setPropertiesToFetch:objects ? [NSArray arrayWithObject:@"city"] : nil];
+        [request setResultType:objects ? NSManagedObjectResultType : NSDictionaryResultType];
+        name = nil;
+        @try {
+            [context executeFetchRequest:request error:NULL];
+        } @catch (NSException *exception) {
+            name = [exception name];
+        }
+        CHECK([name isEqual:NSInvalidArgumentException]);
+    }
     }
 
     END_PART
@@ -299,8 +304,9 @@ static int checkStore(NSString *storeType, NSString *path) {
     });
     dispatch_semaphore_wait(done, DISPATCH_TIME_FOREVER);
     dispatch_release(done);
-    if (onDarling())
-        CHECK(raisedByExecute(all) != nil);
+    NSError *outside = nil;
+    CHECK([all execute:&outside] == nil);
+    CHECK([[outside domain] isEqual:NSCocoaErrorDomain] && [outside code] == 134060);
     END_PART
 
     [[NSFileManager defaultManager] removeItemAtPath:path error:nil];
