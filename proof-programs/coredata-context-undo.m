@@ -1,4 +1,3 @@
-// CFLAGS: -framework Foundation -framework CoreData
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
 // NSManagedObjectContext undo and redo, from the documented contract:

@@ -1,4 +1,3 @@
-// CFLAGS: -framework Foundation -framework CoreData
 // Regression test for +[NSManagedObjectModel mergedModelFromBundles:] (.momd and .mom)
 // and +[NSManagedObjectModel modelByMergingModels:] (entity/property deep copy and
 // graph remapping). Matches black-box observation on macOS 26.1.

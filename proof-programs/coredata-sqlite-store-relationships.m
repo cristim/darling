@@ -1,4 +1,3 @@
-// CFLAGS: -framework Foundation -framework CoreData
 /*
  * Copyright (C) 2026 Lubos Dolezel
  *
