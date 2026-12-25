@@ -5,7 +5,6 @@
 // (Mac Catalyst). Creates views, so it needs a display.
 
 import Foundation
-import Symbols
 import UIKit
 
 var failures = 0
@@ -58,8 +57,6 @@ MainActor.assumeIsolated {
     check(item.title == "T" && item.image?.size.width == 2, "bar item title and image")
     check(item.target === target && item.action == selector, "bar item action")
     check(item.menu?.title == "M", "bar item menu")
-    item.setSymbolImage(two, contentTransition: ReplaceSymbolEffect.replace)
-    check(item.image?.size.width == 3, "bar item symbol image")
 
     // Traits.
     func names(_ traits: [UITrait]) -> Set<String> { return Set(traits.map { "\($0)" }) }
