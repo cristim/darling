@@ -12,7 +12,7 @@ int main(int argc, char **argv) { @autoreleasepool {
     } else if (!strcmp(t, "screen")) {
         void *p = ((void *(*)(void))sym("_UICreateScreenUIImage"))();
         id o = (__bridge id)p; printf("%s", o ? object_getClassName(o) : "nil");
-        if ([o isKindOfClass:UIImage.class]) printf(" size %s scale %g screen %s", NSStringFromCGSize([o size]).UTF8String, [o scale], NSStringFromCGRect(UIScreen.mainScreen.bounds).UTF8String);
+        if ([o isKindOfClass:UIImage.class]) printf(" size %s scale %g screen %s", NSStringFromCGSize([(UIImage *)o size]).UTF8String, [(UIImage *)o scale], NSStringFromCGRect(UIScreen.mainScreen.bounds).UTF8String);
         if (p) printf(" retain count %ld", (long)CFGetRetainCount(p)); printf("\n");
     } else if (!strcmp(t, "form-none")) {
         CGSize s = ((CGSize(*)(void))sym("_UISheetFormSize"))(); printf("%s\n", NSStringFromCGSize(s).UTF8String);
