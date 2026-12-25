@@ -7,7 +7,7 @@ permissions:
 jobs:
   run:
     name: Probes
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 10
     steps:
     - uses: actions/checkout@v4
