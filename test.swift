@@ -26,8 +26,12 @@ MainActor.assumeIsolated {
         var seen: [String] = []
         body(view) { name in
             { context in
-                check(Thread.isMainThread && context.sender === view, "\(name): thread and sender")
-                seen.append("\(name) \(context.isFinished) \(type(of: context.effect))")
+                check(Thread.isMainThread, "\(name): thread")
+                MainActor.assumeIsolated {
+                    let isSender = context.sender === view, isFinished = context.isFinished, effect = context.effect
+                    check(isSender, "\(name): sender")
+                    seen.append("\(name) \(isFinished) \(type(of: effect))")
+                }
             }
         }
         check(seen.isEmpty, "called before the caller returned")
