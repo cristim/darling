@@ -97,6 +97,32 @@ MainActor.assumeIsolated {
     check(read?.button.title == "Made there" && read?.button.cornerStyle == .capsule, "a button made in Objective-C")
     check(read?.text != nil && read != empty, "a configuration made in Objective-C")
 
+    // Changes made in Objective-C to an object that came from Swift.
+    view.configuration = empty
+    let bridged = view.value(forKey: "configuration") as! NSObject
+    let bridgedButton = (bridged.value(forKey: "button") as! NSObject).copy() as! NSObject
+    bridgedButton.setValue("Changed button", forKey: "title")
+    bridged.setValue("Changed", forKey: "text")
+    bridged.setValue(bridgedButton, forKey: "button")
+    view.setValue(bridged, forKey: "configuration")
+    let changed = view.configuration as? UIContentUnavailableConfiguration
+    check(changed?.text == "Changed" && changed?.button.title == "Changed button", "changes made in Objective-C")
+
+    // The style's fill follows the state; the application's own color stays.
+    func fill(_ configuration: UIButton.Configuration, _ button: UIButton) -> UIColor? {
+        return configuration.updated(for: button).background.backgroundColor
+    }
+    let pressed = UIButton(type: .system)
+    var own = UIButton.Configuration.filled()
+    let normal = fill(own, pressed)
+    let once = own.updated(for: pressed)
+    pressed.isEnabled = false
+    check(fill(once, pressed) != normal, "disabled fill")
+    pressed.isEnabled = true
+    check(fill(once.updated(for: pressed), pressed) == normal, "enabled fill again")
+    own.background.backgroundColor = .blue
+    check(fill(own, pressed) == .blue, "own fill")
+
     let actions = ["a", "a", "b"].map { UIAction(title: "", identifier: UIAction.Identifier($0)) { _ in } }
     check(actions[0] == actions[1] && actions[0] != actions[2], "actions compare by identifier")
     var stripped = loading
@@ -122,7 +148,7 @@ MainActor.assumeIsolated {
     controller.setNeedsUpdateContentUnavailableConfiguration()
     controller.view.layoutIfNeeded()
     RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.2))
-    print("updates without a window: \(controller.states.count)")
+    check(!controller.states.isEmpty, "the update method is called")
 }
 
 print(failures == 0 ? "PASS" : "\(failures) checks failed")
