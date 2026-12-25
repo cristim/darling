@@ -20,5 +20,5 @@ jobs:
           echo "== test"
           set +e
           ./facts; one=$?; echo "swift exit $one"
-          clang -fobjc-arc -target $(uname -m)-apple-ios26.0-macabi -isysroot $SDK -iframework $I/System/Library/Frameworks -L$I/usr/lib -framework UIKit -framework Foundation -framework CoreGraphics defaults.m -o defaults && ./defaults; two=$?; echo "objc exit $two"
+          clang -w -fobjc-arc -target $(uname -m)-apple-ios26.0-macabi -isysroot $SDK -iframework $I/System/Library/Frameworks -L$I/usr/lib -framework UIKit -framework Foundation -framework CoreGraphics defaults.m -o defaults && ./defaults; two=$?; echo "objc exit $two"
           echo "test exit $((one + two))"

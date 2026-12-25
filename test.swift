@@ -55,7 +55,8 @@ MainActor.assumeIsolated {
     constants(UITraitToolbarItemPresentationSize.self, "ToolbarItemPresentationSize")
 
     // Each trait can be set, and is unspecified again after its default is set.
-    func resets<T: UITraitDefinition>(_ trait: T.Type, _ value: T.Value, _ line: Int = #line) {
+    func resets<T: UITraitDefinition>(_ trait: T.Type, _ value: T.Value, _ line: Int = #line)
+        where T.Value: RawRepresentable, T.Value.RawValue == Int {
         let changed = none.replacing(trait, value: value)
         check(names(changed.changedTraits(from: none)) == ["\(trait)"], "\(trait) set", line)
         check(changed.replacing(trait, value: T.defaultValue) == none, "\(trait) reset", line)
@@ -67,11 +68,13 @@ MainActor.assumeIsolated {
     resets(UITraitHorizontalSizeClass.self, .compact)
     resets(UITraitVerticalSizeClass.self, .compact)
     resets(UITraitDisplayGamut.self, .P3)
-    resets(UITraitDisplayScale.self, 2)
     resets(UITraitAccessibilityContrast.self, .high)
     resets(UITraitUserInterfaceLevel.self, .elevated)
     resets(UITraitActiveAppearance.self, .active)
     resets(UITraitLayoutDirection.self, .rightToLeft)
+    let scaled = none.replacing(UITraitDisplayScale.self, value: 2)
+    check(names(scaled.changedTraits(from: none)) == ["UITraitDisplayScale"], "scale set")
+    check(scaled.replacing(UITraitDisplayScale.self, value: 0) == none, "scale reset")
 }
 
 print(failures == 0 ? "PASS" : "\(failures) checks failed")
