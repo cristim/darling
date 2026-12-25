@@ -13,15 +13,10 @@ jobs:
           persist-credentials: false
       - run: |
           SDK=$(xcrun --show-sdk-path); I=$SDK/System/iOSSupport
-          F=$(ls $I/System/Library/Frameworks/UIKit.framework/Modules/UIKit.swiftmodule/x86_64*.swiftinterface | head -1)
-          echo "== declarations"
-          grep -n -B2 -A3 'SymbolEffect(\|setSymbolImage(\|SymbolEffectCompletion' $F | head -170
-          grep -n -A32 'struct UIShape \|struct UIShape:\|protocol UIHoverEffect\|struct UIHover[A-Za-z]*Effect' $F | head -130
-          grep -n -A14 'extension UIHoverStyle\|extension UIHoverEffect\|extension UIKit.UIHoverEffect' $F | head -80
-          grep -n -A14 'extension UIViewController.Transition.ZoomOptions\|extension UISymbolContentTransition' $F | head -50
           sw_vers
-          swiftc -suppress-warnings -target $(uname -m)-apple-ios26.0-macabi -sdk $SDK \
-            -Fsystem $I/System/Library/Frameworks -I $I/usr/lib/swift -L$I/usr/lib -L$I/usr/lib/swift test.swift -o facts
-          codesign -s - facts
-          echo "== test"
-          ./facts; echo "test exit $?"
+          for t in test effects; do
+            echo "== test $t"
+            swiftc -suppress-warnings -target $(uname -m)-apple-ios26.0-macabi -sdk $SDK \
+              -Fsystem $I/System/Library/Frameworks -I $I/usr/lib/swift -L$I/usr/lib -L$I/usr/lib/swift $t.swift -o $t.out && codesign -s - $t.out || continue
+            perl -e 'alarm 40; exec @ARGV' ./$t.out < /dev/null; echo "test exit $?"
+          done
