@@ -1,24 +1,16 @@
 import Foundation
 import UIKit
-func show(_ n: String, _ c: UIContentUnavailableConfiguration) {
-    print("\(n): text=\(c.text ?? "nil") | attributed=\(c.attributedText?.string ?? "nil") | secondary=\(c.secondaryText ?? "nil") | secondaryAttributed=\(c.secondaryAttributedText?.string ?? "nil") image=\(c.image != nil)")
-}
 MainActor.assumeIsolated {
-    let search = UIContentUnavailableConfiguration.search()
-    show("search", search)
-    for text in [nil, "", "zebra", " a b "] as [String?] {
-        var state = UIContentUnavailableConfigurationState(traitCollection: UITraitCollection())
-        state.searchText = text
-        show("updated \(text ?? "nil")", search.updated(for: state))
-        var own = search; own.text = "Own"; show("  own text", own.updated(for: state))
-        own = search; own.secondaryText = "Own"; show("  own secondary", own.updated(for: state))
-        show("  loading", UIContentUnavailableConfiguration.loading().updated(for: state))
-        let view = UIContentUnavailableView(configuration: search.updated(for: state))
-        view.frame = CGRect(x: 0, y: 0, width: 400, height: 400); view.layoutIfNeeded()
-        func labels(_ v: UIView) -> [String] { return v.subviews.flatMap { (($0 as? UILabel)?.text).map { [$0] } ?? labels($0) } }
-        print("  shown: \(labels(view))")
+    var state = UIContentUnavailableConfigurationState(traitCollection: UITraitCollection()); state.searchText = "zebra"
+    func p(_ n: String, _ c: UIContentUnavailableConfiguration) {
+        let i = c.imageProperties, t = i.tintColor
+        print("\(n): text=\(c.text.map { "'\($0)'" } ?? "nil") secondary=\(c.secondaryText.map { "'\($0)'" } ?? "nil")")
+        print("  tint nil \(t == nil) label \(t == .label) secondary \(t == .secondaryLabel) tertiary \(t == .tertiaryLabel) corner \(i.cornerRadius) max \(i.maximumSize) invert \(i.accessibilityIgnoresInvertColors)")
+        print("  symbol equal pointSize48 \(i.preferredSymbolConfiguration == UIImage.SymbolConfiguration(pointSize: 48)) \(i.preferredSymbolConfiguration.map { String(describing: $0).prefix(170) } ?? "nil")")
+        for x in [c.textProperties, c.secondaryTextProperties] { print("  fit \(x.adjustsFontSizeToFitWidth) scale \(x.minimumScaleFactor) tighten \(x.allowsDefaultTighteningForTruncation) break \(x.lineBreakMode.rawValue) lines \(x.numberOfLines)") }
     }
-    for (n, c) in [("empty", UIContentUnavailableConfiguration.empty()), ("loading", .loading()), ("search", search)] {
-        print("\(n): font \(c.textProperties.font.pointSize) \(c.textProperties.font.fontName) secondary \(c.secondaryTextProperties.font.pointSize) color \(c.textProperties.color == .label) \(c.textProperties.color == .secondaryLabel) \(c.secondaryTextProperties.color == .secondaryLabel) margins \(c.directionalLayoutMargins) paddings \(c.imageToTextPadding) \(c.textToSecondaryTextPadding) \(c.textToButtonPadding) \(c.buttonToSecondaryButtonPadding) axes \(c.axesPreservingSuperviewLayoutMargins.rawValue) lines \(c.textProperties.numberOfLines) \(c.secondaryTextProperties.numberOfLines) break \(c.textProperties.lineBreakMode.rawValue) tint \(String(describing: c.imageProperties.tintColor)) symbol \(String(describing: c.imageProperties.preferredSymbolConfiguration))")
-    }
+    p("empty", .empty()); p("loading", .loading()); p("search", .search())
+    p("loading updated without text", UIContentUnavailableConfiguration.loading().updated(for: UIContentUnavailableConfigurationState(traitCollection: UITraitCollection())))
+    p("loading updated", UIContentUnavailableConfiguration.loading().updated(for: state))
+    print("equal after update: \(UIContentUnavailableConfiguration.loading() == UIContentUnavailableConfiguration.loading().updated(for: state)) \(UIContentUnavailableConfiguration.search() == UIContentUnavailableConfiguration.search().updated(for: state))")
 }
