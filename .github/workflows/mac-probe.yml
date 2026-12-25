@@ -14,8 +14,19 @@ jobs:
       - run: |
           SDK=$(xcrun --show-sdk-path); I=$SDK/System/iOSSupport
           sw_vers
-          swiftc -suppress-warnings -target $(uname -m)-apple-ios26.0-macabi -sdk $SDK \
+          swiftc -suppress-warnings -target $(uname -m)-apple-ios18.0-macabi -sdk $SDK \
             -Fsystem $I/System/Library/Frameworks -I $I/usr/lib/swift -L$I/usr/lib -L$I/usr/lib/swift test.swift -o facts
           codesign -s - facts
           echo "== test"
           ./facts; echo "test exit $?"
+      - run: |
+          SDK=$(xcrun --show-sdk-path); I=$SDK/System/iOSSupport/System/Library
+          F=$(ls $I/Frameworks/UIKit.framework/Modules/UIKit.swiftmodule/x86_64*macabi.swiftinterface | head -1)
+          echo "== decl"
+          for p in 'struct _UICornerMaskingConfiguration' 'struct UICornerConfiguration' 'struct UICornerRadius' 'extension UITabSidebarItem' 'extension UIPointerRegion' 'struct UITraitForceTouchCapability' 'struct UITraitLegibilityWeight' 'struct UITraitToolbarItemPresentationSize' 'protocol UIConfigurationState' 'struct ReorderingHandlers' 'extension UITabBarControllerSidebarLayout'; do
+            echo "-- $p"; awk -v p="$p" 'index($0,p) && !on {on=1} on {print NR": "$0} on && /^}/ {on=0}' "$F" | head -60
+          done
+          echo "-- lines"; grep -nE '_colorLiteralRed|resource: DeveloperTools|cornerMaskingConfiguration|cornerConfiguration|reorderingHandlers|_presentationSemanticContext|_insetOverlap|legibilityWeight|forceTouchCapability|toolbarItemPresentationSize' "$F" | cut -c1-300
+          echo "-- headers"; cd $I/Frameworks/UIKit.framework/Headers 2>/dev/null || cd $SDK/System/iOSSupport/System/Library/Frameworks/UIKit.framework/Headers
+          sed -n '/@interface UITabSidebarItem /,/^@end/p' UITabSidebarItem.h; sed -n '/@interface UIPointerRegion /,/^@end/p' UIPointerRegion.h
+          grep -rnE 'UIForceTouchCapability|UILegibilityWeight|ToolbarItemPresentationSize' *.h | cut -c1-260 | head -40
