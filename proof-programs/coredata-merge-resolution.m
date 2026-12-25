@@ -691,11 +691,61 @@ static void unreadableStore(void) {
     CHECK([stored(child, @"name") isEqual:@"renamed"]);
 }
 
+// Another save of the row lands after the policy resolved and before the resolving save writes.
+static NSManagedObject *lateChild;
+static int lateWrites, resolutions;
+
+@interface LateWriter : NSMergePolicy
+@end
+@implementation LateWriter
+- (BOOL) resolveConflicts:(NSArray *)list error:(NSError **)error {
+    BOOL resolved = [super resolveConflicts:list error:error];
+    resolutions++;
+    if (lateWrites > 0) {
+        lateWrites--;
+        [lateChild setValue:[NSString stringWithFormat:@"late%d", resolutions] forKey:@"note"];
+        CHECK([[lateChild managedObjectContext] save:NULL]);
+    }
+    return resolved;
+}
+@end
+
+// Resolved again, and refused only when the row keeps changing. Darling only: the other save runs inside the policy.
+static void writtenWhileResolving(void) {
+    if (![[NSFileManager defaultManager] fileExistsAtPath:@"/Volumes/SystemRoot"])
+        return;
+    int writes[] = {1, 100};
+    for (int i = 0; i < 2; i++) {
+        makeFamily(50 + i);
+        NSManagedObjectContext *mine = contextWith(NSErrorMergePolicyType), *theirs = contextWith(NSErrorMergePolicyType);
+        [mine setMergePolicy:[[[LateWriter alloc] initWithMergeType:NSMergeByPropertyObjectTrumpMergePolicyType] autorelease]];
+        NSManagedObject *myChild = seenBy(mine, child);
+        lateChild = seenBy(theirs, child);
+        [myChild setValue:@"mine" forKey:@"name"];
+        [lateChild setValue:@"first" forKey:@"note"];
+        CHECK([theirs save:NULL]);
+        lateWrites = writes[i];
+        resolutions = 0;
+        NSError *error = nil;
+        BOOL saved = [mine save:&error];
+        if (writes[i] == 1) {
+            CHECK(saved && resolutions == 2);
+            CHECK([stored(child, @"name") isEqual:@"mine"]);
+            CHECK([stored(child, @"note") isEqual:@"late1"]);
+        } else {
+            CHECK(!saved && [error code] == NSManagedObjectMergeError && resolutions == 3);
+            CHECK([stored(child, @"name") isEqual:@"child"]);
+            CHECK([mine hasChanges]);
+        }
+    }
+}
+
 int main(void) {
     @autoreleasepool {
         setvbuf(stdout, NULL, _IONBF, 0);
         void (*parts[])(void) = {undoAfterResolution, movedOnBothSides, deletedAgainstChange, referenceToDeleted, toManyMemberByMember,
-                                 endsOfDifferentAge, oneToOneMoved, reloadedEndsAgree, openSequences, manyMembers, unreadableStore};
+                                 endsOfDifferentAge, oneToOneMoved, reloadedEndsAgree, openSequences, manyMembers, unreadableStore,
+                                 writtenWhileResolving};
         for (size_t i = 0; i < sizeof(parts) / sizeof(*parts); i++) {
             @try {
                 parts[i]();
