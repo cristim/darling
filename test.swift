@@ -96,7 +96,8 @@ MainActor.assumeIsolated {
     // The Objective-C method.
     let compare = NSSelectorFromString("changedTraitsFromTraitCollection:")
     func count(_ traits: UITraitCollection, _ other: UITraitCollection?) -> Int? {
-        return (traits.perform(compare, with: other).takeUnretainedValue() as? NSSet)?.count
+        let changed: AnyObject = traits.perform(compare, with: other).takeUnretainedValue()
+        return (changed as? NSSet)?.count
     }
     check(count(none, nil) == 0 && count(dark, nil) == 1 && count(more, dark) == 2, "changed traits in Objective-C")
     let custom = none.replacing(Custom.self, value: 5)
