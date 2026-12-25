@@ -1,6 +1,7 @@
-// CFLAGS: -fno-objc-arc -fblocks -w -Isrc/external/objc4/test -O1 -lobjc
+// CFLAGS: -fno-objc-arc -fblocks -w -Isrc/external/objc4/test -O1 -lobjc -Wl,-bind_at_load
 // Apple's retain-release-helpers.m, with the functions that make the calls kept out of line: their
 // inline assembly doesn't declare that the call changes x30, where clang kept the caller's loop counter.
+// Bound at load: the lazy binder keeps only x0 to x9, which dyld on master no longer uses on arm64 (darling-dyld 52340ae).
 #if __arm64__
 #include <stdlib.h>
 __attribute__((constructor)) static void verbose(void) { setenv("VERBOSE", "2", 1); }
