@@ -1,0 +1,32 @@
+name: OpenAttributeGraph macOS tests
+on:
+  push:
+    branches: ['ci-proof/p-oag-mac*']
+permissions:
+  contents: read
+jobs:
+  mac:
+    name: all
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        repository: cristim/darling-openattributegraph
+        fetch-depth: 0
+        submodules: true
+    - name: Test
+      shell: bash
+      run: |
+        export DEVELOPER_DIR=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer
+        swift --version 2>&1 | head -1; bad=0
+        for x in upstream=5e8744fa03eb110cdc0f1769e7a8164fe9166e5b type-information-v2=0e6dff12b68c66ba8df8b4bdeb32c176f47fba6e stale-indirect-readers-v3=a282bcdf134392a14e72dc7c2012c8c71b439588 subgraph-observers-v2=f35a7178047210de085061aaae3df81b404a4ea1; do
+          n=${x%%=*}; git checkout -qf ${x#*=}; git submodule update -q --init
+          for c in debug release; do
+            swift build --build-tests -c $c --scratch-path .b-$c > /tmp/b 2>&1 || { grep -E ' error:' /tmp/b | sort -u | head -15; echo "MAC $n $c BUILD FAILED"; bad=1; continue; }
+            if swift test --skip-build -c $c --scratch-path .b-$c > /tmp/t 2>&1; then v=PASSES; else v=FAILS; bad=1; fi
+            grep -aE 'recorded an issue|signal code|Fatal error' /tmp/t | head -15
+            echo "MAC $n $c $v: $(grep -a 'Test run with' /tmp/t | tail -1)"
+          done
+        done
+        [ $bad = 0 ]
