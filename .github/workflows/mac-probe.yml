@@ -14,9 +14,8 @@ jobs:
       - run: |
           SDK=$(xcrun --show-sdk-path); I=$SDK/System/iOSSupport
           sw_vers
-          for t in test effects; do
-            echo "== test $t"
-            swiftc -suppress-warnings -target $(uname -m)-apple-ios26.0-macabi -sdk $SDK \
-              -Fsystem $I/System/Library/Frameworks -I $I/usr/lib/swift -L$I/usr/lib -L$I/usr/lib/swift $t.swift -o $t.out && codesign -s - $t.out || continue
-            r=0; perl -e 'alarm 40; exec @ARGV' ./$t.out < /dev/null || r=$?; echo "test exit $r"
-          done
+          swiftc -suppress-warnings -target $(uname -m)-apple-ios26.0-macabi -sdk $SDK \
+            -Fsystem $I/System/Library/Frameworks -I $I/usr/lib/swift -L$I/usr/lib -L$I/usr/lib/swift test.swift -o facts
+          codesign -s - facts
+          echo "== test"
+          ./facts; echo "test exit $?"
