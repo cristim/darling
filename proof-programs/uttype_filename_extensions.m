@@ -1,4 +1,5 @@
-// Type declarations and filename extensions, as measured on macOS 26.7.3 (black-box).
+// Type declarations and filename extensions. The names are as measured on macOS 26.7.3 (black-box). Markdown's
+// identifier, tags and MIME type and the parents of source code and UTF-8 TSV are inferred, not measured.
 #import <Foundation/Foundation.h>
 #import <CoreServices/CoreServices.h>
 #include <dlfcn.h>
@@ -103,6 +104,9 @@ static void checkNames(void)
 	}
 	id folderType = sendType(typeClass, @selector(typeWithIdentifier:), @"public.folder");
 	CHECK([[sendNameAndType(folder, urlComponent, @"Foo", folderType) absoluteString] hasSuffix: @"Foo/"]);
+	// Its own extension comes before those of its supertypes public.xml and com.apple.property-list.
+	id xmlList = sendType(typeClass, @selector(typeWithIdentifier:), @"com.apple.xml-property-list");
+	CHECK([sendType(@"Info", extension, xmlList) isEqualToString: @"Info.plist"]);
 }
 
 int main(void)

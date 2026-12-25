@@ -186,5 +186,9 @@ for (identifier, plain, marked) in extended {
 }
 check(UTType.utf8PlainText.preferredFilenameExtension == nil, "guard: utf8PlainText has no preferred extension of its own")
 
+// Its own extension comes before those of its supertypes public.xml and com.apple.property-list.
+let xmlList = UTType("com.apple.xml-property-list")
+check(xmlList.map { ("Info" as NSString).appendingPathExtension(for: $0) } == "Info.plist", "XML property list extension")
+
 print("failures=\(failures)")
 exit(failures == 0 ? 0 : 1)
