@@ -1,0 +1,126 @@
+name: AppleArchive and CoreData overlays
+
+# Builds two overlays of darling-swift and compiles their tests.
+
+on:
+  push:
+    branches: ['ci-proof/w-overlays']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-packages:
+    name: Two overlays and their tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+    - name: Checkout Darling
+      uses: actions/checkout@v4
+
+    # The submodule URLs are relative, so a fork resolves them to its own, missing, repositories. Point
+    # them at darlinghq, where the pinned commits are (a no-op in darlinghq/darling itself).
+    # LFS objects of icu and swift are cached as in webkit.yaml.
+    - name: Checkout submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
+        git submodule update --init --recursive --depth 1 --jobs 8
+        # Only in the fork: fetch it without the rewrite above.
+        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/swift fetch --depth 1 https://github.com/cristim/darling-swift.git de1dca80c0b36f10948b96951fb7c2266242404a
+        git -C src/external/swift checkout --detach de1dca80c0b36f10948b96951fb7c2266242404a
+        git -C src/external/swift submodule update --init --recursive --depth 1
+        test "$(git -C src/external/swift rev-parse HEAD)" = "de1dca80c0b36f10948b96951fb7c2266242404a"
+
+    - name: Identify LFS-backed submodule revisions
+      id: lfs
+      run: |
+        echo "icu=$(git rev-parse HEAD:src/external/icu)" >> "$GITHUB_OUTPUT"
+        echo "swift=de1dca80c0b36f10948b96951fb7c2266242404a" >> "$GITHUB_OUTPUT"
+
+    - name: Restore LFS objects
+      uses: actions/cache@v4
+      with:
+        path: |
+          .git/modules/src/external/icu/lfs
+          .git/modules/src/external/swift/lfs
+        key: lfs-${{ steps.lfs.outputs.icu }}-${{ steps.lfs.outputs.swift }}
+
+    - name: Materialise LFS files
+      run: |
+        git -C src/external/icu lfs pull
+        git -C src/external/swift lfs pull
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install devscripts equivs debhelper ninja-build
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+
+    # The runner image's Swift (/usr/local/bin/swiftc) is the toolchain the overlays need.
+    - name: Configure
+      run: |
+        swiftc --version
+        cmake -S . -B build -G Ninja \
+          -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON \
+          "-DDARLING_ARCHS=x86_64;arm64"
+
+    - name: Build the frameworks
+      run: |
+        bad=0
+        cmake --build build --target swiftAppleArchive || { echo "::error::AppleArchive does not build"; bad=1; }
+        cmake --build build --target swiftCoreData || { echo "::error::CoreData does not build"; bad=1; }
+        exit $bad
+
+    - name: Compile the guest tests
+      if: ${{ !cancelled() }}
+      run: |
+        cat > objs.py <<'PY'
+        # usage: objs.py BUILD_DIR SWIFT_DIR OUT: compiles the guest tests to objects with the flags of the frameworks' own compile commands.
+        import os, shlex, subprocess, sys
+        build, swift, out = (os.path.abspath(p) for p in sys.argv[1:])
+        tests = {"applearchive_header": "AppleArchive", "coredata_perform": "CoreData", "coredata_additions": "CoreData", "coredata_swift_class": "CoreData"}
+        PAIRS = {"-sdk", "-target", "-resource-dir", "-I", "-F", "-Xcc", "-vfsoverlay", "-swift-version", "-module-cache-path", "-Xfrontend", "-tools-directory"}
+        bad = 0
+        for test, lib in tests.items():
+            text = subprocess.run(["ninja", "-C", build, "-t", "commands", "swift" + lib], check=True, capture_output=True, text=True).stdout
+            for arch in ("arm64", "x86_64"):
+                lines = [l for l in text.splitlines() if "-module-name " + lib in l and "-target " + arch + "-" in l]
+                if not lines:
+                    print("NO COMMAND", lib, arch); bad = 1; continue
+                words, flags, i = shlex.split(lines[0], posix=True), [], 0
+                compiler = next(w for w in words if os.path.basename(w) in ("swiftc", "swift-frontend"))
+                while i < len(words):
+                    w = words[i]
+                    if w in PAIRS:
+                        flags += [w, words[i + 1]]; i += 1
+                    elif w.startswith(("-I", "-F")) and len(w) > 2 and not w.startswith("-Fs"):
+                        flags.append(w)
+                    i += 1
+                os.makedirs(f"{out}/{arch}", exist_ok=True)
+                cmd = [compiler, "-c", "-O", "-module-name", "main", *flags,
+                       "-I", f"{build}/swift-overlay-modules/{arch}", "-o", f"{out}/{arch}/{test}.o", f"{swift}/overlays/tests/{test}.swift"]
+                r = subprocess.run(cmd, cwd=build, capture_output=True, text=True)
+                print("compile", test, arch, "rc", r.returncode)
+                if r.returncode:
+                    bad = 1; print("\n".join(l for l in r.stderr.splitlines() if "error" in l)[:3000]); print(shlex.join(cmd)[:1500])
+        sys.exit(bad)
+        PY
+        python3 objs.py build src/external/swift objs
+
+    - name: Upload the frameworks and their modules
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: overlays
+        retention-days: 7
+        path: |
+          build/src/external/swift/libswift*AppleArchive*
+          build/src/external/swift/libswift*CoreData*
+          build/swift-overlay-modules/*/AppleArchive*
+          build/swift-overlay-modules/*/CoreData*
+          objs
+
