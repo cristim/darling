@@ -1,7 +1,7 @@
-name: CoreData expressions and faults on macOS
+name: JSON commas on macOS
 on:
   push:
-    branches: [ci-proof/coredata-fault-mac]
+    branches: [ci-proof/json-commas-mac]
 permissions:
   contents: read
 jobs:
@@ -12,6 +12,4 @@ jobs:
     steps:
     - uses: actions/checkout@v4
     - run: |
-        set +e; sw_vers; cd proof-programs
-        clang -w -fno-objc-arc -o fx fx.m -framework Foundation -framework CoreData || exit 1
-        for m in "expr" "on" "off" "no" "offyes" "set" "rel" "on mem" "off mem"; do echo "== $m"; ./fx $m 2>/dev/null; echo "rc=$?"; done
+        sw_vers; clang -w -o jc proof-programs/jc.m -framework Foundation && ./jc
