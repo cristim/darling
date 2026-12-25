@@ -1,7 +1,11 @@
 // Finds the step at which showing a window hangs on a hosted Mac. steps <variant>
 #import "tabs-common.h"
+#include <time.h>
+static double t0; static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec / 1e9; }
+#undef OUT
+#define OUT(...) do { printf("%6.2f ", now() - t0); printf(__VA_ARGS__); printf("\n"); fflush(stdout); } while (0)
 int main(int argc, char **argv) { @autoreleasepool {
-    const char *v = argv[1];
+    const char *v = argv[1]; t0 = now();
 #define HAS(c) (strchr(v, c) != NULL)
     [NSApplication sharedApplication];
     [NSApp setActivationPolicy:HAS('r') ? NSApplicationActivationPolicyRegular : NSApplicationActivationPolicyAccessory];

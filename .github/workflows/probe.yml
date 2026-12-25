@@ -8,12 +8,13 @@ jobs:
   run:
     name: Values
     runs-on: macos-26-intel
-    timeout-minutes: 8
+    timeout-minutes: 14
     steps:
     - uses: actions/checkout@v4
     - run: |
         set +e; sw_vers; cd proof-programs
         clang -O2 -w -fobjc-arc -framework AppKit -o steps steps.m
-        V="zi zis zs is s z i zish zin zins zirf zirfs zif zifs"
-        for v in $V; do (perl -e 'alarm 25; exec @ARGV' ./steps $v > o.$v 2>&1; echo "rc=$?" >> o.$v) & done; wait
-        for v in $V; do echo "VARIANT $v: $(tail -2 o.$v | tr '\n' ' ')"; done
+        perl -e 'alarm 240; exec @ARGV' ./steps zis > o.first 2>&1; echo "rc=$?" >> o.first
+        perl -e 'alarm 150; exec @ARGV' ./steps zis > o.second 2>&1; echo "rc=$?" >> o.second
+        perl -e 'alarm 150; exec @ARGV' ./steps zish > o.hidden 2>&1; echo "rc=$?" >> o.hidden
+        for f in first second hidden; do sed "s/^/LINE $f /" o.$f; done
