@@ -1,3 +1,4 @@
+// CFLAGS: -framework AudioToolbox -framework AudioUnit -framework CoreAudio -framework CoreFoundation -framework Foundation
 /*
  * AUParameterTree, AUParameterGroup and AUParameter (AudioToolbox, macOS 10.11+).
  *
