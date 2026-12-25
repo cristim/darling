@@ -304,7 +304,8 @@ static void asking(void) {
 
 // What becomes of b when its store, its context or its deletion is taken away, or app code saw it first.
 typedef enum { StoreRemoved, Reset, ParentHasIt, ObserverSave, ObserverMerge, Rollback, Undo, UndoDelete, Refresh,
-               Relate, DeleteOwner, DeleteUsedOwner, RemovedUsed } Event;
+               Relate, DeleteOwner, DeleteUsedOwner, RemovedUsed,
+               RefreshedInsert, Moved, UndoReplaced } Event;
 
 static BOOL fetches(NSManagedObjectContext *context, NSManagedObject *item) {
     NSFetchRequest *request = [NSFetchRequest fetchRequestWithEntityName: @"Item"];
@@ -429,6 +430,44 @@ static void later(NSManagedObjectModel *model, Event event, BOOL handle) {
         CHECK([b isFault] && [b managedObjectContext] == nil && [context objectRegisteredForID: gone] == nil);
         CHECK([b valueForKey: @"title"] == nil && asked == 0);
         CHECK([d managedObjectContext] == nil && [d isFault] && [d valueForKey: @"title"] == nil);
+    } else if (event == RefreshedInsert) {
+        NSManagedObject *x = add(context, @"x");
+        [context refreshObject: x mergeChanges: NO];
+        [x setValue: @"y" forKey: @"title"];
+        CHECK(!fetches(context, x));
+    } else if (event == Moved) {
+        [a setValue: d forKey: @"one"];
+        CHECK([context save: NULL]);
+        [context refreshAllObjects];
+        Context *other = newContext();
+        [[other objectWithID: [a objectID]] setValue: [other objectWithID: gone] forKey: @"one"];
+        CHECK([other save: NULL]);
+        [a setValue: d forKey: @"one"];
+        CHECK([[d valueForKey: @"many"] containsObject: a] && ![[b valueForKey: @"many"] containsObject: a]);
+        CHECK(asked == 0 && [context save: NULL]);
+    } else if (event == UndoReplaced) {
+        [d setValue: b forKey: @"ref"];
+        CHECK([context save: NULL]);
+        NSUndoManager *undo = [[[NSUndoManager alloc] init] autorelease];
+        [undo setGroupsByEvent: NO];
+        [context setUndoManager: undo];
+        [undo beginUndoGrouping];
+        [context deleteObject: b];
+        [context processPendingChanges];
+        [undo endUndoGrouping];
+        CHECK([context save: NULL]);
+        NSManagedObject *p = [[[d valueForKey: @"ref"] retain] autorelease];
+        CHECK(p != nil && p != b);
+        [undo undo];
+        CHECK([context save: NULL]);
+        deleteElsewhere(gone);
+        @try {
+            CHECK([p valueForKey: @"title"] == nil);
+            CHECK([context save: NULL] && [context save: NULL]);
+        } @catch (NSException *exception) {
+            CHECK(!"a replaced object raises");
+        }
+        CHECK(asked == 0);
     } else {
         NSUndoManager *undo = [[[NSUndoManager alloc] init] autorelease];
         [undo setGroupsByEvent: NO];
@@ -492,7 +531,12 @@ int main(void) {
         [many setOptional: YES];
         [one setInverseRelationship: many];
         [many setInverseRelationship: one];
-        [entity setProperties: [NSArray arrayWithObjects: title, one, many, nil]];
+        NSRelationshipDescription *ref = [[NSRelationshipDescription new] autorelease]; // one-way
+        [ref setName: @"ref"];
+        [ref setDestinationEntity: entity];
+        [ref setMaxCount: 1];
+        [ref setOptional: YES];
+        [entity setProperties: [NSArray arrayWithObjects: title, one, many, ref, nil]];
         NSManagedObjectModel *model = [[NSManagedObjectModel new] autorelease];
         [model setEntities: [NSArray arrayWithObject: entity]];
 
@@ -518,7 +562,7 @@ int main(void) {
                 printf("  with %s\n", [type UTF8String]);
             unlink([path fileSystemRepresentation]);
         }
-        for (Event event = StoreRemoved; event <= RemovedUsed; event++) {
+        for (Event event = StoreRemoved; event <= UndoReplaced; event++) {
             later(model, event, YES);
             if (event <= ObserverMerge || event == UndoDelete || event >= Relate)
                 later(model, event, NO);
