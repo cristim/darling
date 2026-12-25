@@ -1,7 +1,7 @@
 name: CoreData inherited property edits on macOS
 on:
   push:
-    branches: [ci-proof/coredata-inherit-mac-2]
+    branches: [ci-proof/coredata-inherit-mac-3]
 permissions:
   contents: read
 jobs:
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-26]
+        os: [macos-15-intel, macos-26-intel]
     timeout-minutes: 15
     steps:
     - uses: actions/checkout@v4
