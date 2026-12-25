@@ -18,5 +18,5 @@ jobs:
           codesign -s - facts
           echo "== test"
           set +e
-          for x in names screen form-none form-default form-large form-huge inset-none inset-traits keyboard; do ./facts $x 2>&1 | cut -c1-300 | head -12; echo "   exit ${PIPESTATUS[0]}"; done
+          for x in form form-traits inset; do ./facts $x 2>&1 | cut -c1-300 | head -12; echo "   exit ${PIPESTATUS[0]}"; done
           echo "test exit 0"
