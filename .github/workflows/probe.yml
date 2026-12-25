@@ -1,7 +1,7 @@
-name: CoreData didSave on macOS
+name: CoreData expressions and faults on macOS
 on:
   push:
-    branches: [ci-proof/coredata-didsave-mac]
+    branches: [ci-proof/coredata-fault-mac]
 permissions:
   contents: read
 jobs:
@@ -13,5 +13,5 @@ jobs:
     - uses: actions/checkout@v4
     - run: |
         set +e; sw_vers; cd proof-programs
-        clang -w -fno-objc-arc -o t coredata-did-save.m -framework Foundation -framework CoreData || exit 1
-        ./t 2>&1 | tail -30; echo "t rc=${PIPESTATUS[0]}"
+        clang -w -fno-objc-arc -o fx fx.m -framework Foundation -framework CoreData || exit 1
+        for m in "expr" "on" "off" "no" "offyes" "set" "rel" "on mem" "off mem"; do echo "== $m"; ./fx $m 2>/dev/null; echo "rc=$?"; done
