@@ -14,9 +14,8 @@ jobs:
       - run: |
           SDK=$(xcrun --show-sdk-path); I=$SDK/System/iOSSupport
           sw_vers
-          clang -Wno-everything -target $(uname -m)-apple-ios18.0-macabi -isysroot $SDK \
-            -iframework $I/System/Library/Frameworks -L$I/usr/lib test.m -framework Foundation \
-            -framework CoreGraphics -o facts
+          swiftc -suppress-warnings -target $(uname -m)-apple-ios18.0-macabi -sdk $SDK \
+            -Fsystem $I/System/Library/Frameworks -I $I/usr/lib/swift -L$I/usr/lib -L$I/usr/lib/swift test.swift -o facts
           codesign -s - facts
           echo "== test"
           ./facts; echo "test exit $?"
