@@ -1,0 +1,22 @@
+name: Decimal archive on macOS
+on:
+  push:
+    branches: [ci-proof/decimal-archive-mac]
+permissions:
+  contents: read
+jobs:
+  run:
+    name: Decimal probe
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-26-intel]
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@v4
+      with: { sparse-checkout: proof-programs }
+    - run: |
+        sw_vers
+        clang -fno-objc-arc -o probe proof-programs/decimal.m -framework Foundation
+        ./probe
