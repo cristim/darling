@@ -1,0 +1,19 @@
+name: CoreTransferable probes on macOS
+on:
+  push:
+    branches: [ci-proof/coretransferable-mac]
+permissions:
+  contents: read
+jobs:
+  run:
+    name: Probes
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@v4
+    - run: |
+        sw_vers; swiftc --version
+        set +e
+        swiftc -O -o types proof-programs/types.swift 2>&1 | grep error: ; ./types
+        swiftc -O -swift-version 5 -parse-as-library -o ct proof-programs/ct.swift 2>&1 | grep error: ; perl -e 'alarm 60; exec @ARGV' ./ct; echo "rc=$?"
+        exit 0
