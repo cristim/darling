@@ -12,4 +12,4 @@ jobs:
     steps:
     - uses: actions/checkout@v4
     - run: |
-        sw_vers; clang -w -o jc proof-programs/jc.m -framework Foundation && ./jc
+        sw_vers; clang -w -o jc proof-programs/jc.m -framework Foundation && ./jc > /dev/null; clang -w -o t proof-programs/json-trailing-comma.m -framework Foundation && ./t; echo "rc=$?"
