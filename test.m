@@ -140,7 +140,7 @@ int main(void)
 		CHECK_VALUE("_UICollectionViewListLayoutSectionAutomaticDimension", CGFloat, CGFLOAT_MAX);
 		CHECK_VALUE("UIImageSymbolSizeMedium", NSInteger, 2);
 		CHECK_VALUE("UINavigationItemSearchBarPlacementInlineCenterPreferred", NSInteger, 3);
-		CHECK_VALUE("UITableViewDefaultRowHeight", float, 44);
+		CHECK_VALUE("UITableViewDefaultRowHeight", float, 52);
 		CHECK_VALUE("UIEdgeInsetsNull", CGFloat, INFINITY, INFINITY, INFINITY, INFINITY);
 		CHECK_VALUE("_UICollectionViewListSectionSeparatorInsetHidden", CGFloat, 0, -1000, 0, -1000);
 		CHECK_VALUE("UIRectCornerRadiiZero", CGFloat, 0, 0, 0, 0);
