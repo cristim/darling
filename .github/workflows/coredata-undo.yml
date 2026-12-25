@@ -19,5 +19,5 @@ jobs:
     - run: |
         sw_vers
         set +e
-        for t in proof-programs/*.m; do n=$(basename $t .m); echo "== $n"; clang -fno-objc-arc -w -o $n $t -framework Foundation -framework CoreData -lsqlite3 > $n.err 2>&1 || { echo "$n COMPILE FAILED: $(grep -m2 error: $n.err)"; continue; }; perl -e 'alarm 60; exec @ARGV' ./$n > $n.out 2>&1; r=$?; head -c 6000 $n.out; echo; echo "$n rc=$r"; done
+        for t in proof-programs/*.m; do n=$(basename $t .m); echo "== $n"; clang -fno-objc-arc -w -o $n $t -framework CoreData -framework Foundation -lsqlite3 > $n.err 2>&1 || { echo "$n COMPILE FAILED: $(grep -m2 error: $n.err)"; continue; }; perl -e 'alarm 60; exec @ARGV' ./$n > $n.out 2>&1; r=$?; head -c 60000 $n.out; echo; echo "$n rc=$r"; done
         exit 0
