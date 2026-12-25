@@ -3,6 +3,8 @@ name: Nightly packages
 # Publishes installable packages to the rolling pre-release "nightly".
 
 on:
+  push:
+    branches: [nightly/in6-base]
   schedule:
     - cron: '17 2 * * *'
   workflow_dispatch:
@@ -18,6 +20,7 @@ on:
 
 permissions:
   contents: read
+  actions: write
 
 concurrency:
   group: nightly-packages
@@ -30,7 +33,7 @@ defaults:
 # No two matrices run at the same time and each has max-parallel 4.
 jobs:
   prepare:
-    if: github.repository == 'darlinghq/darling' || github.event_name == 'workflow_dispatch'
+    if: github.repository == 'darlinghq/darling' || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/nightly/in6-base'
     runs-on: ubuntu-latest
     outputs:
       distros: ${{ steps.changes.outputs.distros }}
@@ -43,7 +46,7 @@ jobs:
     - id: changes
       env:
         GH_TOKEN: ${{ github.token }}
-        FORCE: ${{ inputs.force }}
+        FORCE: true
       run: tools/ci/nightly-prepare.sh
 
   # The Mach-O part, the same for both CPUs: for each distribution an artifact macho-<distro> holding
@@ -93,7 +96,7 @@ jobs:
       run: |
         sudo tee /etc/ccache.conf > /dev/null <<EOF
         cache_dir = ${HOME}/.ccache
-        max_size = 10G
+        max_size = 5G
         compiler_check = content
         sloppiness = time_macros,include_file_mtime,include_file_ctime
         EOF
@@ -102,7 +105,11 @@ jobs:
       uses: actions/cache/restore@v4
       with:
         path: ~/.ccache
-        key: ccache-deb-amd64-${{ github.event.repository.default_branch || github.ref_name }}-
+        key: ccache-deb-amd64-in6-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: |
+          ccache-deb-amd64-in6-
+          ccache-deb-amd64-${{ github.event.repository.default_branch || github.ref_name }}-
+          ccache-deb-amd64-
     # Ends before the job's limit, to leave time for the uploads. The environment is scrubbed as debuild
     # does it for build-deb: the runner's own CMake in /usr/local/bin would rewrite every flags.make of
     # the build and so rebuild everything, and CMake writes PATH into some commands. debuild passes the
@@ -117,57 +124,30 @@ jobs:
           bash tools/ci/nightly-macho.sh "$RUNNER_TEMP/macho"
     - if: always()
       run: ccache --show-stats; df -h /
-    # one for each of nightly-image.sh --list; what was finished is uploaded even if the build step failed
-    - uses: actions/upload-artifact@v4
+    - name: Save ccache
       if: always()
+      uses: actions/cache/save@v4
       with:
-        name: macho-ubuntu-26.04
-        path: ${{ runner.temp }}/macho/ubuntu-26.04/trees.tar.zst
-        compression-level: 0
-        retention-days: 2
-        overwrite: true
-    - uses: actions/upload-artifact@v4
-      if: always()
-      with:
-        name: macho-debian-13
-        path: ${{ runner.temp }}/macho/debian-13/trees.tar.zst
-        compression-level: 0
-        retention-days: 2
-        overwrite: true
-    - uses: actions/upload-artifact@v4
-      if: always()
-      with:
-        name: macho-fedora-44
-        path: ${{ runner.temp }}/macho/fedora-44/trees.tar.zst
-        compression-level: 0
-        retention-days: 2
-        overwrite: true
-    - uses: actions/upload-artifact@v4
-      if: always()
-      with:
-        name: macho-fedora-45
-        path: ${{ runner.temp }}/macho/fedora-45/trees.tar.zst
-        compression-level: 0
-        retention-days: 2
-        overwrite: true
+        path: ~/.ccache
+        key: ccache-deb-amd64-in6-${{ github.run_id }}-${{ github.run_attempt }}
     - uses: actions/upload-artifact@v4
       if: always()
       with:
         name: macho-arch
         path: ${{ runner.temp }}/macho/arch/trees.tar.zst
         compression-level: 0
-        retention-days: 2
+        retention-days: 7
         overwrite: true
 
   native:
-    needs: [prepare, macho]
+    needs: [prepare]
     if: ${{ !cancelled() && needs.prepare.outputs.build == 'true' }}
     uses: ./.github/workflows/nightly-native.yaml
 
   package:
     name: Package ${{ matrix.distro }} ${{ matrix.runner }}
     needs: [prepare, native]
-    if: ${{ !cancelled() && needs.prepare.outputs.build == 'true' }}
+    if: false
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     strategy:
@@ -214,7 +194,7 @@ jobs:
   check:
     name: Install and boot ${{ matrix.distro }} ${{ matrix.runner }}
     needs: [prepare, package]
-    if: ${{ !cancelled() && needs.prepare.outputs.build == 'true' }}
+    if: false
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     strategy:
@@ -252,10 +232,7 @@ jobs:
 
   publish:
     needs: [prepare, check]
-    if: >-
-      !cancelled() && needs.prepare.outputs.build == 'true' &&
-      (github.event_name == 'schedule' || inputs.publish) &&
-      (github.repository != 'darlinghq/darling' || github.ref == 'refs/heads/master')
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

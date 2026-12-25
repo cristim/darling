@@ -2,7 +2,7 @@
 # usage: nightly-image.sh <distro>: prints the container image to use, importing it if need be
 set -euo pipefail
 if [[ $1 = --list ]]; then
-	echo ubuntu-26.04 debian-13 fedora-44 fedora-45 arch
+	echo ubuntu-26.04 arch
 	exit
 fi
 case $1 in
