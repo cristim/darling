@@ -1,0 +1,18 @@
+name: Tagged buffers on macOS
+on:
+  push:
+    branches: [ci-proof/cm-tags-mac-2]
+permissions:
+  contents: read
+jobs:
+  run:
+    name: Tag behaviour of macOS
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+    - uses: actions/checkout@v4
+    - name: Build and run
+      run: |
+        sw_vers
+        clang -Wall -Wno-unused-function -o probe proof-programs/main.c -framework CoreFoundation -framework CoreVideo
+        for c in $(./probe); do echo "== $c"; ./probe "$c" 2>&1 & p=$!; (sleep 20; kill -9 $p 2>/dev/null) & wait $p && r=0 || r=$?; echo "end $c rc=$r"; done
