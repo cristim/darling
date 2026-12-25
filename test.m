@@ -41,7 +41,7 @@ static void *find(const char *name)
 	return address;
 }
 
-static void check(int line, const CGFloat *got, const CGFloat *expected, int count)
+static void compare(int line, const CGFloat *got, const CGFloat *expected, int count)
 {
 	for (int i = 0; i < count; i++) {
 		if (!(fabs(got[i] - expected[i]) < 1e-9)) {
@@ -57,7 +57,7 @@ static void check(int line, const CGFloat *got, const CGFloat *expected, int cou
 		__typeof__(call) got = call; \
 		const CGFloat expected[] = {__VA_ARGS__}; \
 		_Static_assert(sizeof(got) == sizeof(expected), "one number per field"); \
-		check(__LINE__, (const CGFloat *)&got, expected, sizeof(expected) / sizeof(CGFloat)); \
+		compare(__LINE__, (const CGFloat *)&got, expected, sizeof(expected) / sizeof(CGFloat)); \
 	} while (0)
 
 #define ROUND(v, s) CALL(CGFloat, "UIRoundToScale", (CGFloat, CGFloat), v, s)
