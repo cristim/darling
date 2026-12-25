@@ -1,0 +1,17 @@
+name: CoreData class to entity on macOS
+on:
+  push:
+    branches: [ci-proof/coredata-entity-mac]
+permissions:
+  contents: read
+jobs:
+  run:
+    name: Values
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@v4
+    - run: |
+        set +e; sw_vers; cd proof-programs
+        clang -w -fno-objc-arc -o ent ent.m -framework Foundation -framework CoreData || exit 1
+        for x in a b c d e f; do echo "== $x"; perl -e 'alarm 40; exec @ARGV' ./ent $x 2>&1; echo "$x rc=$?"; done
