@@ -28,6 +28,20 @@ struct Pair: Equatable {
     var value = 0
 }
 
+struct Opaque {
+    var value = 0
+}
+
+final class Object {}
+
+struct CustomOpaque: UITraitDefinition {
+    static let defaultValue = Opaque()
+}
+
+struct CustomObject: UITraitDefinition {
+    static let defaultValue: Object? = nil
+}
+
 struct CustomPair: UITraitDefinition {
     static let defaultValue = Pair()
 }
@@ -83,6 +97,13 @@ MainActor.assumeIsolated {
     let pair = none.replacing(CustomPair.self, value: Pair(value: 1))
     check(pair.changedTraits(from: none.replacing(CustomPair.self, value: Pair(value: 1))).isEmpty, "same pair trait")
     check(names(pair.changedTraits(from: none)) == ["CustomPair"], "changed pair trait")
+    let opaque = none.replacing(CustomOpaque.self, value: Opaque(value: 1))
+    check(opaque.changedTraits(from: opaque).isEmpty, "same collection")
+    check(names(opaque.changedTraits(from: none.replacing(CustomOpaque.self, value: Opaque(value: 1)))) == ["CustomOpaque"],
+          "values that cannot be compared")
+    let object = Object(), holder = none.replacing(CustomObject.self, value: object)
+    check(holder.changedTraits(from: none.replacing(CustomObject.self, value: object)).isEmpty, "same object")
+    check(names(holder.changedTraits(from: none.replacing(CustomObject.self, value: Object()))) == ["CustomObject"], "other object")
     let color = names(UITraitCollection.systemTraitsAffectingColorAppearance)
     check(color.isSuperset(of: ["UITraitUserInterfaceIdiom", "UITraitUserInterfaceStyle", "UITraitDisplayGamut",
                                 "UITraitAccessibilityContrast", "UITraitUserInterfaceLevel", "UITraitActiveAppearance"]), "color traits")
