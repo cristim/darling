@@ -17,7 +17,7 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
-/* The private UIKit classes that Apple's applications subclass or extend: they exist, have the superclasses and show
+/* The private UIKit classes that Apple's applications import: they exist, have the superclasses and show
  * the behaviour that macOS 26.7.3 has.  Needs no window server. */
 #import <UIKit/UIKit.h>
 #import <objc/message.h>
@@ -41,6 +41,43 @@ static const char *const chains[] = {
 	"UITableViewCellLayoutManager NSObject",
 	"UIContentSizeCategoryPreference NSObject",
 	"UIOpenURLAction UISOpenURLAction BSAction NSObject",
+	"UIApplicationRotationFollowingController UIViewController",
+	"_UIBackdropView UIView",
+	"_UIBackdropViewSettings NSObject",
+	"_UIBackgroundExtensionView UIBackgroundExtensionView UIView",
+	"_UIBackgroundViewConfiguration NSObject",
+	"_UIBlurThroughEffect _UICoreUIEffect UIBlurEffect UIVisualEffect NSObject",
+	"_UICellAccessoryConfigurationCheckmark _UICellAccessoryConfiguration NSObject",
+	"_UICellAccessoryConfigurationCustomView _UICellAccessoryConfiguration NSObject",
+	"_UICellAccessoryConfigurationInsert _UICellAccessoryConfiguration NSObject",
+	"_UICellAccessoryConfigurationOutlineDisclosure _UICellAccessoryConfiguration NSObject",
+	"_UICollectionViewListLayoutSection NSCollectionLayoutSection NSObject",
+	"_UICollectionViewListLayoutSectionConfiguration NSObject",
+	"_UIContextualMenuGestureRecognizer UIGestureRecognizer NSObject",
+	"UICustomViewMenuElement UIMenuElement NSObject",
+	"UIFocusRingManager NSObject",
+	"_UIGrabber UIControl UIView",
+	"_UIImageSymbolConfiguration UIImageSymbolConfiguration UIImageConfiguration NSObject",
+	"UIKeyboard UIView",
+	"_UIPageCurl NSObject",
+	"_UIScrollPocketCollectorInteraction NSObject",
+	"_UIScrollPocketContainerInteraction NSObject",
+	"_UIScrollPocketInteraction NSObject",
+	"UIScrollTestParameters NSObject",
+	"_UIScrollViewScrollIndicator UIView",
+	"_UISearchSuggestionItemGroup NSObject",
+	"_UISheetDetent UISheetPresentationControllerDetent NSObject",
+	"_UISheetPresentationControllerAppearance NSObject",
+	"_UISliderFluidConfiguration NSObject",
+	"_UITabElementGroup _UITabElement",
+	"UITextEffectsWindow UIAutoRotatingWindow UIApplicationRotationFollowingWindow UIWindow UIView",
+	"UITextTapRecognizer UITapGestureRecognizer UIGestureRecognizer NSObject",
+	"_UITraitGlassElevationLevel NSObject",
+	"UITransitionView UIView",
+	"_UIViewControllerOneToOneTransitionContext _UIViewControllerTransitionContext NSObject",
+	"_UIViewControllerTransition NSObject",
+	"_UIViewGlass NSObject",
+	"UIWKTextInteractionAssistant UITextInteractionAssistant NSObject",
 };
 
 /* What an application's own subclass needs at load time: the superclass, by name, and a working realization. */
@@ -110,6 +147,36 @@ int main(void)
 		CHECK(raises(NSInvalidArgumentException, ^{
 			(void)[[NSClassFromString(@"_UIFormSheetPresentationController") alloc] init];
 		}));
+
+		CHECK(![view(@"_UIBackdropView") isUserInteractionEnabled] && ![view(@"_UIBackdropView") isOpaque]);
+		CHECK(CGSizeEqualToSize([view(@"_UIGrabber") intrinsicContentSize], CGSizeMake(36, 5)));
+		CHECK(CGSizeEqualToSize([view(@"_UIGrabber") sizeThatFits:CGSizeMake(10, 2)], CGSizeMake(36, 5)));
+		CHECK([view(@"_UIGrabber") clipsToBounds] && [view(@"UITransitionView") clipsToBounds]);
+		CHECK(CGSizeEqualToSize([view(@"UIKeyboard") intrinsicContentSize], CGSizeMake(100, 50)));
+		CHECK(![view(@"UIKeyboard") isOpaque]);
+		CHECK(view(@"_UIBackgroundExtensionView") != nil && view(@"_UIScrollViewScrollIndicator") != nil);
+
+		for (NSString *name in @[@"_UIBackgroundViewConfiguration", @"_UICellAccessoryConfigurationCheckmark",
+		                         @"_UICellAccessoryConfigurationInsert"]) {
+			id made = [[NSClassFromString(name) alloc] init], copy = [made copy];
+			CHECK(made != nil && copy != made && [copy isEqual:made] && [copy hash] == [made hash]);
+			NSData *data = [NSKeyedArchiver archivedDataWithRootObject:made requiringSecureCoding:YES error:NULL];
+			CHECK(data != nil && [[NSKeyedUnarchiver unarchivedObjectOfClass:[made class] fromData:data error:NULL] isEqual:made]);
+		}
+		CHECK(![[[NSClassFromString(@"_UICellAccessoryConfigurationInsert") alloc] init]
+			isEqual:[[NSClassFromString(@"_UICellAccessoryConfigurationCheckmark") alloc] init]]);
+		for (NSString *name in @[@"_UICollectionViewListLayoutSectionConfiguration", @"UIScrollTestParameters",
+		                         @"_UISliderFluidConfiguration", @"_UIViewControllerTransition"]) {
+			id made = [[NSClassFromString(name) alloc] init], copy = [made copy];
+			CHECK(copy != nil && copy != made && ![copy isEqual:made]);
+		}
+		id effect = [[NSClassFromString(@"_UIBlurThroughEffect") alloc] init];
+		CHECK(effect != nil && [effect copy] == effect);
+		Class trait = NSClassFromString(@"_UITraitGlassElevationLevel");
+		CHECK([trait conformsToProtocol:@protocol(UITraitDefinition)] && [trait defaultValue] == -1);
+		CHECK([[trait identifier] isEqual:@"_UITraitGlassElevationLevel"] && [[trait name] isEqual:@"GlassElevationLevel"]);
+		CHECK([NSClassFromString(@"_UIScrollPocketInteraction") conformsToProtocol:@protocol(UIInteraction)]);
+		CHECK([[NSClassFromString(@"_UIScrollPocketCollectorInteraction") alloc] init] != nil);
 
 		/* A method that Darling does not have must not look as if it worked. */
 		SEL unknown = NSSelectorFromString(@"darlingUnknownMethod");
