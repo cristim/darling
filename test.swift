@@ -72,7 +72,7 @@ MainActor.assumeIsolated {
     let style = UIHoverStyle(effect: .lift, shape: .circle)
     check(style.effect is UIHoverLiftEffect && style.shape == .circle, "lift")
     check(UIHoverStyle(effect: CustomEffect()).effect is UIHoverLiftEffect, "custom effect")
-    let copied = UIHoverLiftEffect()._makeBridgedEffect().copy() as! NSObject
+    let copied = UIHoverLiftEffect()._makeBridgedEffect().copy(with: nil) as! NSObject
     check(copied.isEqual(UIHoverLiftEffect()._makeBridgedEffect()), "copied effect")
     let shaped = UIHoverStyle(shape: .capsule)
     check(shaped.shape == .capsule && shaped.effect is UIHoverAutomaticEffect, "shape only")
