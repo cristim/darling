@@ -21,6 +21,7 @@ add_framework(QuickTime
         src/QuickTime.c
         src/qt_time_records.c
         src/qt_timeline.c
+        src/qt_timebase.c
         src/qt_edits.c
         src/QTGraphicsImporter.c
         src/ImageCompression.c
@@ -55,6 +56,7 @@ if (DARLING_PPC)
 		SOURCES
 			"${CMAKE_CURRENT_SOURCE_DIR}/src/QuickTime.c"
 			"${CMAKE_CURRENT_SOURCE_DIR}/src/qt_timeline.c"
+			"${CMAKE_CURRENT_SOURCE_DIR}/src/qt_timebase.c"
 			"${CMAKE_CURRENT_SOURCE_DIR}/src/qt_edits.c"
 			"${CMAKE_CURRENT_SOURCE_DIR}/src/QTGraphicsImporter.c"
 			"${CMAKE_CURRENT_SOURCE_DIR}/src/ImageCompression.c"
@@ -99,6 +101,7 @@ if(ENABLE_TESTS AND "i386" IN_LIST DARLING_ARCHS)
             quicktime_track_edits_public
             quicktime_movie_box
             quicktime_time_records
+            quicktime_time_base
             quicktime_resource_movie
             quicktime_movie_controller
             quicktime_movie_video
@@ -120,13 +123,16 @@ if(ENABLE_TESTS AND "i386" IN_LIST DARLING_ARCHS)
             WORKING_DIRECTORY "${qt_test_dir}")
     endforeach()
 
+    # The scripts below run the guest program themselves; like the other tests
+    # they must use this build's launcher, not the one on PATH.
     # Plays a movie with a music track; silent here (see the script).
     add_quicktime_i386_executable(quicktime_music
         "${CMAKE_SOURCE_DIR}/tests/src/quicktime_music.c")
     target_link_libraries(quicktime_music QuickTime CarbonCore)
     target_include_directories(quicktime_music PRIVATE include)
     add_test(NAME quicktime_music
-        COMMAND "${CMAKE_SOURCE_DIR}/tests/quicktime/check_music.sh"
+        COMMAND ${CMAKE_COMMAND} -E env "DARLING=$<TARGET_FILE:darling>"
+            "${CMAKE_SOURCE_DIR}/tests/quicktime/check_music.sh"
             $<TARGET_FILE:quicktime_music> "${CMAKE_CURRENT_BINARY_DIR}/quicktime_music-data")
     set_tests_properties(quicktime_music PROPERTIES TIMEOUT 120)
 
@@ -136,7 +142,8 @@ if(ENABLE_TESTS AND "i386" IN_LIST DARLING_ARCHS)
     target_link_libraries(quicktime_sound QuickTime CarbonCore)
     target_include_directories(quicktime_sound PRIVATE include)
     add_test(NAME quicktime_sound
-        COMMAND "${CMAKE_SOURCE_DIR}/tests/quicktime/check_sound.sh"
+        COMMAND ${CMAKE_COMMAND} -E env "DARLING=$<TARGET_FILE:darling>"
+            "${CMAKE_SOURCE_DIR}/tests/quicktime/check_sound.sh"
             $<TARGET_FILE:quicktime_sound> "${CMAKE_CURRENT_BINARY_DIR}/quicktime_sound-data")
     set_tests_properties(quicktime_sound PROPERTIES TIMEOUT 120)
 

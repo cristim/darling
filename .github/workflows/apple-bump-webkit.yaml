@@ -1,6 +1,6 @@
 name: Apple bump WebKit
 # darlinghq/darling#4690 merged with the current master: WebKit and everything it needs, three architectures, Release.
-# Built in run 51529009735; this runs the guest tests on the newest nightly, with master's WebKit (before) and with this one (after).
+# Then guest tests on the newest nightly, with master's WebKit (before) and with this one (after).
 on:
   push:
     branches: ['ci-proof/apple-bump-webkit']
@@ -8,7 +8,80 @@ permissions:
   contents: read
   actions: read
 jobs:
+  webkit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    steps:
+    - uses: actions/checkout@v4
+    - name: Checkout submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/cristim/"
+        git submodule update --init --recursive --depth 1 --jobs 8 || git submodule update --init --recursive --depth 1 --jobs 2
+    - name: LFS files
+      run: |
+        git -C src/external/icu lfs pull
+        git -C src/external/swift lfs pull
+    - name: Dependencies
+      run: |
+        sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+        sudo apt-get update && sudo apt-get install devscripts equivs debhelper ninja-build ccache
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        printf 'cache_dir = %s/.ccache\nmax_size = 9G\ncompiler_check = content\nsloppiness = time_macros,include_file_mtime,include_file_ctime\n' "$HOME" | sudo tee /etc/ccache.conf
+    - uses: actions/cache/restore@v4
+      with:
+        path: ~/.ccache
+        key: apple-bump-webkit-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: apple-bump-webkit-
+    - name: Configure
+      run: |
+        mkdir ../b && cd ../b
+        cmake -G Ninja "$GITHUB_WORKSPACE" -DCMAKE_INSTALL_PREFIX=/opt/darling -DCMAKE_INSTALL_MESSAGE=NEVER -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DDEBIAN_PACKAGING=ON \
+          -DCOMPONENTS=stock,jsc,webkit,gui_stubs,cli_extra,cli_dev_gui_stubs -DCMAKE_BUILD_TYPE=Release -DDARLING_SWIFT_WMO=ON \
+          "-DDARLING_ARCHS=i386;x86_64;arm64"
+        ninja -n src/external/WebKit/darling/all | tail -1
+    # stops early enough to save the cache; the next run goes on from there
+    - name: Build WebKit
+      run: |
+        cd ../b; ccache --zero-stats
+        while sleep 300; do date; tail -1 ../build.log | cut -c1-200; df -h / | tail -1; done &
+        rc=0; timeout -s INT 305m ninja -k 0 src/external/WebKit/darling/all > ../build.log 2>&1 || rc=$?
+        kill %1
+        echo "ninja exit $rc (124: out of time)" | tee -a ../build.log
+        tail -3 ../build.log; ccache --show-stats
+        exit $rc
+    - name: Package
+      run: |
+        DESTDIR="$PWD/../stage" cmake --install ../b/src/external/WebKit/darling
+        cd ../stage; find . -mindepth 1 -maxdepth 2; du -sh .
+        tar --owner=0 --group=0 -cJf "$GITHUB_WORKSPACE/overlay.tar.xz" opt
+    - uses: actions/upload-artifact@v4.1.0
+      with:
+        name: webkit-overlay
+        path: overlay.tar.xz
+        retention-days: 14
+    - uses: actions/cache/save@v4
+      if: always()
+      with:
+        path: ~/.ccache
+        key: apple-bump-webkit-${{ github.run_id }}-${{ github.run_attempt }}
+    - name: Errors
+      if: always()
+      run: |
+        cd ..
+        grep -c '^FAILED: ' build.log || true
+        grep -E '^FAILED: ' build.log | cut -c1-200 | head -400
+        grep -E '( error: |undefined reference|undefined symbol|Undefined symbols|^  "_|not found for architecture|CMake Error)' build.log | sort | uniq -c | sort -rn | cut -c1-300 | head -400
+        xz -T0 build.log && mv build.log.xz "$GITHUB_WORKSPACE/"
+    - uses: actions/upload-artifact@v4.1.0
+      if: always()
+      with:
+        name: build-log
+        path: build.log.xz
+
   tests:
+    needs: webkit
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -43,16 +116,15 @@ jobs:
       with:
         name: webkit-overlay
         path: new
-        run-id: 51529009735
-        github-token: ${{ github.token }}
     - name: Add the two builds of WebKit
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
         xz -dc new/overlay.tar.xz > out/overlay.tar
         echo "after: WebKit of darlinghq/darling#4690" >> out/shas
-        id='17611863665 5fc5c1b6e9'
-        echo "before: WebKit without the update, artifact and commit $id" | tee -a out/shas
+        id=$(gh api 'repos/darlinghq/darling/actions/artifacts?name=webkit-debs&per_page=50' \
+          --jq '[.artifacts[] | select(.expired | not) | select(.workflow_run.head_branch == "master")][0] | "\(.id) \(.workflow_run.head_sha)"')
+        echo "before: WebKit of master, artifact $id" | tee -a out/shas
         gh api "repos/darlinghq/darling/actions/artifacts/${id% *}/zip" > old.zip
         mkdir old && cd old && unzip -q ../old.zip && dpkg-deb -x darling-webkit_*.deb x
         mkdir -p y/opt && mv x/usr y/opt/darling && rm -rf y/opt/darling/share

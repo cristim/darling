@@ -36,6 +36,7 @@
 #include "qt_music_player.h"
 #include "qt_sound_player.h"
 #include "qt_video.h"
+#include "qt_timebase.h"
 
 static int verbose = 0;
 
@@ -103,6 +104,7 @@ struct MovieStorage {
     Rect box;                /* where the video is drawn in the port */
     struct qt_video *drawn_video;
     size_t drawn_sample;
+    TimeBase time_base;      /* made when it is first asked for */
 #endif
     struct MovieStorage *next;
 };
@@ -181,6 +183,8 @@ static void free_tracks(struct MovieTrackStorage **tracks, SInt32 count)
 static void movie_free(struct MovieStorage *storage)
 {
 #if !__LP64__
+    if (storage->time_base)
+        qt_timebase_dispose(storage->time_base);
     qt_music_free(storage->music);
     qt_sound_free(storage->sound);
     free_tracks(storage->tracks,storage->track_count);
@@ -948,6 +952,23 @@ static void music_prepare(struct MovieStorage *storage)
 #endif
 }
 
+/* Open the audio output for the sampled sound before the movie's time starts
+ * to move: opening it takes a while (connecting to the sound server, longer
+ * on a busy or unreachable one), which would otherwise pass as movie time. */
+static void sound_prepare(struct MovieStorage *storage)
+{
+#if !__LP64__
+    if (!storage->active)
+        return;
+    if (!storage->sound)
+        storage->sound = movie_sound(storage);
+    if (storage->sound)
+        qt_sound_prepare(storage->sound);
+#else
+    (void)storage;
+#endif
+}
+
 /* Tell the music what the movie's time does; called after every change of
  * the rate, time, volume or active state. An inactive movie is not serviced,
  * so it makes no sound. */
@@ -984,6 +1005,8 @@ void StartMovie(Movie theMovie)
         return;
     if (storage->value.timeline.preferred_rate > 0)
         music_prepare(storage);
+    if (storage->value.timeline.preferred_rate != 0)
+        sound_prepare(storage);
     qt_timeline_set_rate(&storage->value.timeline,
                          storage->value.timeline.preferred_rate, playback_clock());
     music_sync(storage);
@@ -1012,15 +1035,37 @@ static void movie_draw(struct MovieStorage *storage, Boolean force)
 
 /* A movie is serviced by the clock alone, so there is no work to hand out in
  * slices: the time budget is ignored. A NULL movie services every movie. */
+static int movie_listed(const struct MovieStorage *storage)
+{
+    const struct MovieStorage *s;
+    for (s = movie_list; s; s = s->next)
+        if (s == storage)
+            return 1;
+    return 0;
+}
+
+/* The callbacks of the movie's time base whose events happened. A callback
+ * may dispose of the movie. */
+static void movie_callbacks(struct MovieStorage *storage)
+{
+#if !__LP64__
+    if (storage->time_base)
+        qt_timebase_service(storage->time_base);
+#else
+    (void)storage;
+#endif
+}
+
 void MoviesTask(Movie theMovie, long maxMilliSecToUse)
 {
-    struct MovieStorage *storage;
+    struct MovieStorage *storage, *next;
     (void)maxMilliSecToUse;
     if (theMovie) {
         storage = movie_lookup(theMovie);
         if (storage) {
             playback_sync(storage);
             movie_draw(storage, false);
+            movie_callbacks(storage);
         }
         return;
     }
@@ -1028,9 +1073,14 @@ void MoviesTask(Movie theMovie, long maxMilliSecToUse)
         movies_error = movieToolboxUninitialized;
         return;
     }
-    for (storage = movie_list; storage; storage = storage->next) {
+    for (storage = movie_list; storage; storage = next) {
+        next = storage->next;
         playback_sync(storage);
         movie_draw(storage, false);
+        movie_callbacks(storage);
+        /* A callback may have disposed of the movies after this one. */
+        if (next && !movie_listed(next))
+            break;
     }
     movies_error = noErr;
 }
@@ -1062,6 +1112,8 @@ void SetMovieRate(Movie theMovie, Fixed rate)
         return;
     if (rate > 0)
         music_prepare(storage);
+    if (rate != 0)
+        sound_prepare(storage);
     qt_timeline_set_rate(&storage->value.timeline, rate, playback_clock());
     music_sync(storage);
     movies_error = noErr;
@@ -2174,11 +2226,13 @@ void* CallComponentExecuteWiredAction(void)
     return NULL;
 }
 
+#if __LP64__
 void* CallMeWhen(void)
 {
     if (verbose) puts("STUB: CallMeWhen called");
     return NULL;
 }
+#endif
 
 void* CallQTProgressProc(void)
 {
@@ -2198,11 +2252,13 @@ void* CanQuickTimeOpenFile(void)
     return NULL;
 }
 
+#if __LP64__
 void* CancelCallBack(void)
 {
     if (verbose) puts("STUB: CancelCallBack called");
     return NULL;
 }
+#endif
 
 void* CapsLockDown(void)
 {
@@ -3909,11 +3965,13 @@ void* DisposeCGNotificationUPP(void)
     return NULL;
 }
 
+#if __LP64__
 void* DisposeCallBack(void)
 {
     if (verbose) puts("STUB: DisposeCallBack called");
     return NULL;
 }
+#endif
 
 void* DisposeCancelledDataUPP(void)
 {
@@ -4286,11 +4344,13 @@ void* DisposeQTBandwidthNotificationUPP(void)
     return NULL;
 }
 
+#if __LP64__
 void* DisposeQTCallBackUPP(void)
 {
     if (verbose) puts("STUB: DisposeQTCallBackUPP called");
     return NULL;
 }
+#endif
 
 void* DisposeQTComponentPropertyListenerFilterUPP(void)
 {
@@ -5191,17 +5251,21 @@ void* GetCSequencePrevBuffer(void)
     return NULL;
 }
 
+#if __LP64__
 void* GetCallBackTimeBase(void)
 {
     if (verbose) puts("STUB: GetCallBackTimeBase called");
     return NULL;
 }
+#endif
 
+#if __LP64__
 void* GetCallBackType(void)
 {
     if (verbose) puts("STUB: GetCallBackType called");
     return NULL;
 }
+#endif
 
 void* GetCodecInfo(void)
 {
@@ -6307,25 +6371,71 @@ void* GetMovieThreadAttachState(void)
     return NULL;
 }
 
+void qt_movies_set_error(OSErr error)
+{
+    movies_error = error;
+}
+
+#if !__LP64__
+static void movie_timebase_sync(void *owner)
+{
+    playback_sync(owner);
+}
+
+static TimeBase movie_timebase(struct MovieStorage *storage)
+{
+    if (!storage->time_base)
+        storage->time_base = qt_timebase_new(&storage->value.timeline,
+                                             movie_timebase_sync, storage);
+    return storage->time_base;
+}
+
+/* The time base of a movie is made when it is first asked for and lasts as
+ * long as the movie. */
+TimeBase GetMovieTimeBase(Movie theMovie)
+{
+    struct MovieStorage *storage = movie_lookup(theMovie);
+    TimeBase tb;
+    if (!storage)
+        return NULL;
+    tb = movie_timebase(storage);
+    movies_error = tb ? noErr : memFullErr;
+    return tb;
+}
+#else
+void* GetMovieTimeBase(void)
+{
+    if (verbose) puts("STUB: GetMovieTimeBase called");
+    return NULL;
+}
+#endif
+
+/* The record, when given, receives the time in the movie's time scale,
+ * relative to the movie's time base. */
 TimeValue GetMovieTime(Movie theMovie, TimeRecord *currentTime)
 {
     struct MovieStorage *storage = movie_lookup(theMovie);
     if (!storage)
         return 0;
     playback_sync(storage);
-    /* Time bases are not implemented, so no TimeRecord can be filled. */
     if (currentTime) {
+#if !__LP64__
+        TimeBase tb = movie_timebase(storage);
+        if (!tb) {
+            movies_error = memFullErr;
+            return 0;
+        }
+        currentTime->value.hi = 0;
+        currentTime->value.lo = (UInt32)storage->value.timeline.position;
+        currentTime->scale = storage->value.timeline.scale;
+        currentTime->base = tb;
+#else
         movies_error = unimpErr;
         return 0;
+#endif
     }
     movies_error = noErr;
     return storage->value.timeline.position;
-}
-
-void* GetMovieTimeBase(void)
-{
-    if (verbose) puts("STUB: GetMovieTimeBase called");
-    return NULL;
 }
 
 TimeScale GetMovieTimeScale(Movie theMovie)
@@ -6616,11 +6726,13 @@ void* GetTimeBasePrerollRate(void)
     return NULL;
 }
 
+#if __LP64__
 void* GetTimeBaseRate(void)
 {
     if (verbose) puts("STUB: GetTimeBaseRate called");
     return NULL;
 }
+#endif
 
 void* GetTimeBaseRateChangeStatus(void)
 {
@@ -6652,11 +6764,13 @@ void* GetTimeBaseThreadAttachState(void)
     return NULL;
 }
 
+#if __LP64__
 void* GetTimeBaseTime(void)
 {
     if (verbose) puts("STUB: GetTimeBaseTime called");
     return NULL;
 }
+#endif
 
 void* GetTimeBaseTimesForLastChange(void)
 {
@@ -10238,11 +10352,13 @@ void* InvokeQTBandwidthNotificationUPP(void)
     return NULL;
 }
 
+#if __LP64__
 void* InvokeQTCallBackUPP(void)
 {
     if (verbose) puts("STUB: InvokeQTCallBackUPP called");
     return NULL;
 }
+#endif
 
 void* InvokeQTComponentPropertyListenerFilterUPP(void)
 {
@@ -14759,11 +14875,13 @@ void* NewCGNotificationUPP(void)
     return NULL;
 }
 
+#if __LP64__
 void* NewCallBack(void)
 {
     if (verbose) puts("STUB: NewCallBack called");
     return NULL;
 }
+#endif
 
 void* NewCancelledDataUPP(void)
 {
@@ -15517,11 +15635,13 @@ void* NewQTBandwidthNotificationUPP(void)
     return NULL;
 }
 
+#if __LP64__
 void* NewQTCallBackUPP(void)
 {
     if (verbose) puts("STUB: NewQTCallBackUPP called");
     return NULL;
 }
+#endif
 
 void* NewQTComponentPropertyListenerFilterUPP(void)
 {
