@@ -1,29 +1,52 @@
 import UIKit
+import Symbols
 setvbuf(stdout, nil, _IONBF, 0)
-MainActor.assumeIsolated {
-let r = CGRect(x: 10, y: 20, width: 100, height: 60)
-struct Probe: UIShapeProvider {
-    let body: (UIShape.ResolutionContext) -> UIShape.Resolved
-    func resolve(in context: UIShape.ResolutionContext) -> UIShape.Resolved { body(context) }
+var clock = Date()
+@MainActor func done(_ name: String, _ view: UIImageView) -> UISymbolEffectCompletion {
+    return { c in print("  \(name): after \(String(format: "%.1f", Date().timeIntervalSince(clock))) s finished \(c.isFinished) sender \((c.sender as AnyObject) === view) effect \(type(of: c.effect)) main \(Thread.isMainThread)") }
 }
-let insets = UIEdgeInsets(top: 1, left: 2, bottom: 3, right: 4)
-let shapes: [(String, UIShape)] = [("rect", .rect), ("capsule", .capsule), ("circle", .circle), ("rounded", .rect(cornerRadius: 5)), ("rounded circular", .rect(cornerRadius: 5, cornerCurve: .circular)), ("rounded some", .rect(cornerRadius: 5, maskedCorners: [.topLeft])), ("fixed", .fixedRect(r)), ("fixed rounded", .fixedRect(r, cornerRadius: 7)), ("path", .path(UIBezierPath(ovalIn: r))), ("inset", UIShape.rect.inset(by: 3)), ("insets", UIShape.capsule.inset(by: insets))]
-print("== equality")
-for (n, s) in shapes { print(n, shapes.filter { $0.1 == s }.map(\.0), "description \(s)") }
-print("again", UIShape.rect == .rect, UIShape.rect(cornerRadius: 5) == .rect(cornerRadius: 5), UIShape.rect(cornerRadius: 5) == .rect(cornerRadius: 6), UIShape.rect.inset(by: 3) == UIShape.rect.inset(by: 3), UIShape.rect.inset(by: 3) == UIShape.rect.inset(by: UIEdgeInsets(top: 3, left: 3, bottom: 3, right: 3)), UIShape.rect.inset(by: 0) == .rect, UIShape(UIShape.circle) == .circle)
-let path = UIBezierPath(ovalIn: r); print("paths", UIShape.path(path) == .path(path), UIShape.path(path) == .path(UIBezierPath(ovalIn: r)))
-print("== style")
-let style = UIHoverStyle(); print("default", String(describing: style.shape), style.effect, style.isEnabled)
-for (n, e) in [("highlight", .highlight as any UIHoverEffect), ("lift", UIHoverLiftEffect() as any UIHoverEffect), ("automatic", UIHoverAutomaticEffect() as any UIHoverEffect)] {
-    let s = UIHoverStyle(effect: e, shape: .circle); print(n, s.effect, type(of: s.effect), s.shape == .circle, s.isEnabled)
+@MainActor func run(_ title: String, window: UIWindow?, image: UIImage?, seconds: Double = 2.5, _ body: (UIImageView) -> Void) {
+    print("== \(title)")
+    let view = UIImageView(image: image); view.frame = CGRect(x: 0, y: 0, width: 50, height: 50)
+    window?.addSubview(view); clock = Date(); body(view); print("  returned")
+    RunLoop.main.run(until: Date(timeIntervalSinceNow: seconds)); print("  image is new: \(view.image === other)"); view.removeFromSuperview()
 }
-let shaped = UIHoverStyle(shape: .capsule); print("shape only", shaped.effect, shaped.shape == .capsule)
-shaped.shape = nil; print("shape removed", shaped.shape == nil); shaped.shape = .rect; print("shape set", shaped.shape == .rect)
-shaped.effect = .lift; print("effect set", shaped.effect)
-print("copy equal", (shaped.copy() as? UIHoverStyle) == shaped, UIHoverStyle() == UIHoverStyle(), UIHoverStyle(effect: .lift, shape: .rect) == UIHoverStyle(effect: .lift, shape: .rect))
-let auto = UIHoverStyle.automatic(); print("automatic style", auto.effect, auto.shape == nil)
-let v = UIView(); print("view style", v.hoverStyle == nil); v.hoverStyle = shaped; print("view style kept", v.hoverStyle == shaped, v.hoverStyle === shaped)
-let pointer = UIHoverStyle(effect: UIPointerEffect.lift(UITargetedPreviewStub.make()), shape: nil); print("pointer", type(of: pointer.effect))
-print("PASS")
+nonisolated(unsafe) let star = UIImage(systemName: "star")
+nonisolated(unsafe) let other = UIImage(systemName: "circle")!
+print("== images")
+let plain = UIGraphicsImageRenderer(size: CGSize(width: 5, height: 5)).image { _ in }
+
+final class App: UIResponder, UIApplicationDelegate {
+    func application(_ a: UIApplication, didFinishLaunchingWithOptions o: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        print("== launched, scenes \(a.connectedScenes.count)")
+        Timer.scheduledTimer(withTimeInterval: 2, repeats: false) { _ in MainActor.assumeIsolated { self.go() } }
+        return true
+    }
+    func go() {
+        let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene
+        print("== scene \(scene != nil) state \(scene?.activationState.rawValue ?? -9)")
+        let window = scene.map { UIWindow(windowScene: $0) } ?? UIWindow(frame: CGRect(x: 0, y: 0, width: 300, height: 300))
+        window.rootViewController = UIViewController(); window.makeKeyAndVisible(); let w: UIWindow? = window, place = "window"
+        DispatchQueue.main.async { print("== main queue works") }
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 1))
+    run("\(place) bounce", window: w, image: star) { v in v.addSymbolEffect(.bounce, completion: done("bounce", v)) }
+    run("\(place) bounce not animated", window: w, image: star) { v in v.addSymbolEffect(.bounce, animated: false, completion: done("bounce", v)) }
+    run("\(place) pulse once", window: w, image: star) { v in v.addSymbolEffect(.pulse, options: .nonRepeating, completion: done("pulse", v)) }
+    run("\(place) pulse, removed", window: w, image: star) { v in v.addSymbolEffect(.pulse, completion: done("pulse", v)); v.removeSymbolEffect(ofType: .pulse, completion: done("remove", v)) }
+    run("\(place) pulse twice", window: w, image: star) { v in v.addSymbolEffect(.pulse, completion: done("first", v)); v.addSymbolEffect(.pulse, completion: done("second", v)) }
+    run("\(place) scale, remove all", window: w, image: star) { v in v.addSymbolEffect(.scale.up, completion: done("scale", v)); v.removeAllSymbolEffects() }
+    run("\(place) disappear not animated", window: w, image: star) { v in v.addSymbolEffect(.disappear, animated: false, completion: done("disappear", v)) }
+    run("\(place) remove without effect", window: w, image: star) { v in v.removeSymbolEffect(ofType: .scale, completion: done("remove", v)) }
+    run("\(place) replace", window: w, image: star) { v in v.setSymbolImage(other, contentTransition: .replace, completion: done("replace", v)); print("  image at once: \(v.image === other)") }
+    run("\(place) bounce without symbol", window: w, image: plain) { v in v.addSymbolEffect(.bounce, completion: done("bounce", v)) }
+    run("\(place) bounce without image", window: w, image: nil) { v in v.addSymbolEffect(.bounce, completion: done("bounce", v)) }
+    run("window bounce repeat 2", window: w, image: star, seconds: 5) { v in v.addSymbolEffect(.bounce, options: .repeat(2), completion: done("bounce", v)) }
+    run("window scale animated", window: w, image: star) { v in v.addSymbolEffect(.scale.up, completion: done("scale", v)) }
+    run("window appear after disappear", window: w, image: star) { v in v.addSymbolEffect(.disappear, animated: false); v.addSymbolEffect(.appear, completion: done("appear", v)) }
+    run("window view removed", window: w, image: star) { v in v.addSymbolEffect(.pulse, completion: done("pulse", v)); v.removeFromSuperview() }
+    run("window image replaced", window: w, image: star) { v in v.addSymbolEffect(.pulse, completion: done("pulse", v)); v.image = other }
+        print("PASS"); exit(0)
+    }
 }
-enum UITargetedPreviewStub { @MainActor static func make() -> UITargetedPreview { let v = UIView(frame: CGRect(x: 0, y: 0, width: 5, height: 5)); return UITargetedPreview(view: v, parameters: UIPreviewParameters(), target: UIPreviewTarget(container: UIView(), center: .zero)) } }
+DispatchQueue.global().asyncAfter(deadline: .now() + 90) { print("TIMEOUT"); exit(3) }
+_ = UIApplicationMain(CommandLine.argc, CommandLine.unsafeArgv, nil, NSStringFromClass(App.self))
