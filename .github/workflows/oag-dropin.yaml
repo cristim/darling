@@ -1,0 +1,40 @@
+name: OpenAttributeGraph drop-in tests
+on:
+  push:
+    branches: ['ci-proof/p-oag-dropin*']
+permissions:
+  contents: read
+jobs:
+  test:
+    name: ${{ matrix.v }}
+    strategy:
+      fail-fast: false
+      matrix:
+        v: [debug, release-arm64, repeat, asan]
+    runs-on: ${{ matrix.v == 'release-arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    container:
+      image: swift:6.3.3-jammy
+      options: --cap-add=SYS_PTRACE --security-opt seccomp=unconfined
+    timeout-minutes: 60
+    env:
+      OPENATTRIBUTEGRAPH_WERROR: 1
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        repository: cristim/darling-openattributegraph
+        ref: edb9690c6b605495d67df9bb26034c652a48cec6
+        submodules: true
+    - name: Test
+      shell: bash
+      run: |
+        command -v python3 >/dev/null || { apt-get update -qq && apt-get install -y -qq python3; }
+        o=(-c debug); n=1
+        case ${{ matrix.v }} in
+          release-arm64) o=(-c release);;
+          repeat) n=10;;
+          asan) o=(-c debug --sanitize=address); export ASAN_OPTIONS=detect_leaks=0;;
+        esac
+        swift build --build-tests "${o[@]}" || { echo "BUILD FAILED ${{ matrix.v }}"; exit 1; }
+        bad=0
+        for i in $(seq $n); do echo "ROUND $i"; swift test --skip-build "${o[@]}" || { bad=$((bad+1)); echo "ROUND $i FAILED"; }; done
+        echo "ROUNDS $n FAILED $bad"; [ $bad = 0 ]
