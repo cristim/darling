@@ -1,20 +1,92 @@
-import UIKit
-setvbuf(stdout, nil, _IONBF, 0)
-typealias T = UISlider.TrackConfiguration
-let ticks: [T.Tick] = [.init(position: 0, title: "low"), .init(position: 0.5), .init(position: 1)]
-let bare = T(allowsTickValuesOnly: false, enabledRange: 0.2...0.8, numberOfTicks: 0), three = T(allowsTickValuesOnly: false, neutralValue: 0.3, enabledRange: 0.2...0.8, ticks: ticks), only = T(neutralValue: 0.3, enabledRange: 0.2...0.8, ticks: ticks)
-func run(_ name: String, limits: Bool, clear: Bool, _ t: T, _ start: Float) {
-    let s = UISlider(frame: CGRect(x: 0, y: 0, width: 200, height: 30))
-    if limits { s.minimumValue = 0; s.maximumValue = 1 }
-    if clear { s.trackConfiguration = nil }
-    s.value = start; let a = s.value; s.trackConfiguration = t; let b = s.value; s.value = start; let c = s.value; s.trackConfiguration = only; let d = s.value; s.trackConfiguration = nil
-    print("\(name): start \(a) configured \(b) set again \(c) other configuration \(d) cleared \(s.value)")
+// The settings of symbol effects and their options: which are equal, and which effects can be used for what.
+// The expectations hold on macOS 26.7.3.
+
+import Darwin
+import Symbols
+
+var fail = 0
+func check(_ name: String, _ ok: Bool) {
+	if !ok { fail += 1; print("FAIL \(name)") }
 }
-for start in [Float(0.9), 0.6, 0.1] { for (n, t) in [("bare", bare), ("three", three), ("only", only)] { for l in [false, true] { for c in [false, true] { run("\(n) \(start) limits \(l) clear \(c)", limits: l, clear: c, t, start) } } } }
-let o = UIViewController.Transition.ZoomOptions()
-typealias Context = UIViewController.Transition.ZoomOptions.AlignmentRectContext
-let context = class_createInstance(Context.self, 0) as! Context
-o.alignmentRectProvider = { _ in nil }; print("nil provider:", String(describing: o.alignmentRectProvider?(context)))
-o.alignmentRectProvider = { _ in CGRect(x: 1, y: 2, width: 3, height: 4) }; print("rect provider:", String(describing: o.alignmentRectProvider?(context)))
-o.alignmentRectProvider = nil; print("removed:", o.alignmentRectProvider == nil)
-print("PASS")
+
+// Each group lists the choices of one setting. The last choice wins, and the order of settings does not count.
+func settings<T: SymbolEffect>(_ base: T, _ groups: [(T) -> T]...) {
+	let name = String(describing: T.self)
+	check("\(name) equals itself", base == base && base.configuration == base.configuration)
+	var distinct: Set<T> = [base]
+	var configurations: Set<SymbolEffectConfiguration> = [base.configuration]
+	var expected = 1
+	for (index, group) in groups.enumerated() {
+		for choice in group {
+			distinct.insert(choice(base))
+			configurations.insert(choice(base).configuration)
+			for earlier in group { check("\(name): the last choice wins", choice(earlier(base)) == choice(base)) }
+		}
+		expected += group.count
+		for other in groups[(index + 1)...] {
+			for a in group {
+				for b in other {
+					check("\(name): the order does not count", b(a(base)) == a(b(base)))
+					distinct.insert(a(b(base)))
+					configurations.insert(a(b(base)).configuration)
+				}
+			}
+			expected += group.count * other.count
+		}
+	}
+	check("\(name): \(distinct.count) values, expected \(expected)", distinct.count == expected)
+	check("\(name): \(configurations.count) configurations", configurations.count == expected)
+}
+
+settings(.pulse as PulseSymbolEffect, [\.byLayer, \.wholeSymbol])
+settings(.bounce as BounceSymbolEffect, [\.up, \.down], [\.byLayer, \.wholeSymbol])
+settings(.variableColor as VariableColorSymbolEffect, [\.reversing, \.nonReversing], [\.cumulative, \.iterative],
+	[\.hideInactiveLayers, \.dimInactiveLayers])
+settings(.scale as ScaleSymbolEffect, [\.up, \.down], [\.byLayer, \.wholeSymbol])
+settings(.appear as AppearSymbolEffect, [\.up, \.down], [\.byLayer, \.wholeSymbol])
+settings(.disappear as DisappearSymbolEffect, [\.up, \.down], [\.byLayer, \.wholeSymbol])
+settings(.replace as ReplaceSymbolEffect, [\.downUp, \.upUp, \.offUp], [\.byLayer, \.wholeSymbol])
+settings(.automatic as AutomaticSymbolEffect)
+settings(.wiggle as WiggleSymbolEffect, [\.clockwise, \.counterClockwise, \.left, \.right, \.up, \.down, \.forward, \.backward,
+	{ $0.custom(angle: 30) }, { $0.custom(angle: 60) }], [\.byLayer, \.wholeSymbol])
+settings(.rotate as RotateSymbolEffect, [\.clockwise, \.counterClockwise], [\.byLayer, \.wholeSymbol])
+settings(.breathe as BreatheSymbolEffect, [\.pulse, \.plain], [\.byLayer, \.wholeSymbol])
+settings(.drawOn as DrawOnSymbolEffect, [\.byLayer, \.wholeSymbol, \.individually])
+settings(.drawOff as DrawOffSymbolEffect, [\.byLayer, \.wholeSymbol, \.individually], [\.reversed, \.nonReversed])
+
+let replace = ReplaceSymbolEffect.replace
+check("static variants", ReplaceSymbolEffect.downUp == replace.downUp && ReplaceSymbolEffect.upUp == replace.upUp
+	&& ReplaceSymbolEffect.offUp == replace.offUp)
+check("magic: the receiver does not count", replace.downUp.magic(fallback: replace) == replace.magic(fallback: replace))
+check("magic: the fallback counts", replace.magic(fallback: replace.downUp) != replace.magic(fallback: replace))
+check("different effects differ", PulseSymbolEffect.pulse.configuration != BounceSymbolEffect.bounce.configuration)
+
+// Values in one line are equal, values in different lines are not.
+let options: [[SymbolEffectOptions]] = [
+	[.default, .speed(1), .speed(2).speed(1), .repeat(nil), .repeating.repeat(nil)],
+	[.speed(2)],
+	[.repeat(0)],
+	[.repeat(1), .nonRepeating, .repeating.nonRepeating],
+	[.repeat(2), .repeat(.periodic(2))],
+	[.repeating, .nonRepeating.repeating, .repeat(.periodic), .repeat(.periodic())],
+	[.repeat(.periodic(delay: 1))],
+	[.repeat(.periodic(2, delay: 1))],
+	[.repeat(.continuous)],
+	[.speed(2).repeating, .repeating.speed(2)],
+]
+for line in options { check("equal options", Set(line).count == 1) }
+check("different options", Set(options.joined()).count == options.count)
+
+// Checked by the compiler.
+func discrete(_: some SymbolEffect & DiscreteSymbolEffect) {}
+func indefinite(_: some SymbolEffect & IndefiniteSymbolEffect) {}
+func transition(_: some SymbolEffect & TransitionSymbolEffect) {}
+func contentTransition(_: some SymbolEffect & ContentTransitionSymbolEffect) {}
+discrete(.bounce); discrete(.pulse); discrete(.variableColor); discrete(.wiggle); discrete(.rotate); discrete(.breathe)
+indefinite(.bounce); indefinite(.pulse); indefinite(.variableColor); indefinite(.scale); indefinite(.appear)
+indefinite(.disappear); indefinite(.wiggle); indefinite(.rotate); indefinite(.breathe); indefinite(.drawOn); indefinite(.drawOff)
+transition(.appear); transition(.disappear); transition(.automatic); transition(.drawOn); transition(.drawOff)
+contentTransition(.replace); contentTransition(.automatic); contentTransition(.replace.magic(fallback: .replace))
+
+print(fail == 0 ? "PASS" : "\(fail) checks failed")
+exit(fail == 0 ? 0 : 1)
