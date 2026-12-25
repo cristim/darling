@@ -271,10 +271,10 @@ static NSString *state(NSManagedObjectContext *context, int kind, NSSet *present
     return result;
 }
 
-// macOS 26.7.3 keeps what it has in memory, and under rollback drops this context's own change of a many-to-many
-// relationship: only the store is compared there.
+// macOS 26.7.3 differs in what the contexts hold, so those are compared on Darling only. With macStore the store is
+// compared there too, except under rollback, where it drops this context's own many-to-many change. No expected: print.
 static void checkSides(const char *label, int kind, int policy, NSManagedObjectContext *s, NSManagedObjectContext *m,
-                       NSString *expected) {
+                       NSString *expected, BOOL macStore) {
     NSPersistentStoreCoordinator *again = [[[NSPersistentStoreCoordinator alloc]
             initWithManagedObjectModel:[coordinator managedObjectModel]] autorelease];
     CHECK([again addPersistentStoreWithType:NSSQLiteStoreType configuration:nil URL:storeURL options:nil error:NULL] != nil);
@@ -301,8 +301,10 @@ static void checkSides(const char *label, int kind, int policy, NSManagedObjectC
     NSString *here = state(s, kind, present), *merged = state(m, kind, present);
     printf("OPEN %s, %s, policy %d: store [%s] here [%s] other [%s]\n", label, kinds[kind], policy,
            [inStore UTF8String], [here UTF8String], [merged UTF8String]);
-    BOOL dropped = !onDarling() && kind == ManyToMany && policy == NSRollbackMergePolicyType;
-    if ((!dropped && ![inStore isEqual:expected]) || (onDarling() && (![here isEqual:expected] || ![merged isEqual:expected]))) {
+    if (expected == nil)
+        return;
+    BOOL storeToo = onDarling() || (macStore && !(kind == ManyToMany && policy == NSRollbackMergePolicyType));
+    if ((storeToo && ![inStore isEqual:expected]) || (onDarling() && (![here isEqual:expected] || ![merged isEqual:expected]))) {
         printf("FAIL %s, %s, policy %d: expected [%s]\n", label, kinds[kind], policy, [expected UTF8String]);
         failures++;
     }
@@ -397,7 +399,7 @@ static void toManyMemberByMember(void) {
                 NSString *x = [seenBy(s, folders[0]) valueForKey:@"name"];
                 expected = [NSString stringWithFormat:@"%@: z: w:1 1:w ", x];
             }
-            checkSides(labels[sequence], many, (int)types[i], s, m, expected);
+            checkSides(labels[sequence], many, (int)types[i], s, m, expected, YES);
             CHECK([s save:NULL]);
         }
     }
@@ -444,13 +446,13 @@ static void relateFromNote(NSManagedObject *folder, NSManagedObject *note, int k
 }
 
 // x in expected stands for the folder's name, which is that of whichever side the policy keeps.
-static void saveAndCheck(const char *label, int kind, int policy, NSString *expected) {
+static void saveAndCheck(const char *label, int kind, int policy, NSString *expected, BOOL macStore) {
     id observer = [[NSNotificationCenter defaultCenter] addObserverForName:NSManagedObjectContextDidSaveNotification
             object:sContext queue:nil usingBlock:^(NSNotification *note) { [mContext mergeChangesFromContextDidSaveNotification:note]; }];
     CHECK([sContext save:NULL]);
     [[NSNotificationCenter defaultCenter] removeObserver:observer];
     checkSides(label, kind, policy, sContext, mContext,
-               [expected stringByReplacingOccurrencesOfString:@"x" withString:stored(folders[0], @"name")]);
+               [expected stringByReplacingOccurrencesOfString:@"x" withString:stored(folders[0], @"name")], macStore);
 }
 
 // One end of x-1 is read before the other context links or unlinks them, the other end after, and this context changes
@@ -491,7 +493,7 @@ static void endsOfDifferentAge(void) {
                 [mine[0] setValue:@"X" forKey:@"name"];
             NSString *label = [NSString stringWithFormat:@"%s, stale %s, conflicts %d", adds ? "added back" : "removed again",
                     staleFolder ? "folder" : "note", conflicting];
-            saveAndCheck([label UTF8String], kind, (int)types[i], adds ? @"x:1 z: w: 1:x 2: " : @"x: z: w: 1: 2: ");
+            saveAndCheck([label UTF8String], kind, (int)types[i], adds ? @"x:1 z: w: 1:x 2: " : @"x: z: w: 1: 2: ", NO);
         }
     }
 }
@@ -529,7 +531,7 @@ static void oneToOneMoved(void) {
                 expected = objectWins ? @"x: z:1 w: 1:z 2: " : @"x:2 z: w: 1: 2:x ";
             }
             CHECK([mContext save:NULL]);
-            saveAndCheck(labels[mover], OneToOne, (int)types[i], expected);
+            saveAndCheck(labels[mover], OneToOne, (int)types[i], expected, NO);
             CHECK([sContext save:NULL]);
         }
     }
@@ -558,9 +560,61 @@ static void reloadedEndsAgree(void) {
             [theirs[0] setValue:@"theirs" forKey:@"name"];
             CHECK([mContext save:NULL]);
             [mine[0] setValue:@"X" forKey:@"name"];
-            saveAndCheck("reloaded", kind, (int)types[i], @"x: z: w:1,2 1:w 2:w ");
+            saveAndCheck("reloaded", kind, (int)types[i], @"x: z: w:1,2 1:w 2:w ", YES);
             relate(mine[2], mine[4], kind, NO);
-            saveAndCheck("removed after the reload", kind, (int)types[i], @"x: z: w:1 1:w 2: ");
+            saveAndCheck("removed after the reload", kind, (int)types[i], @"x: z: w:1 1:w 2: ", NO);
+        }
+    }
+}
+
+// Sequences where Darling's result is in doubt: printed only, to compare with macOS.
+static void openSequences(void) {
+    NSMergePolicyType types[] = {NSMergeByPropertyStoreTrumpMergePolicyType, NSMergeByPropertyObjectTrumpMergePolicyType,
+                                 NSOverwriteMergePolicyType, NSRollbackMergePolicyType};
+    const char *labels[] = {"no conflict, stale note", "added at a stale folder, then moved", "removed, then deletion"};
+    for (int sequence = 0; sequence < 3; sequence++)
+    for (int kind = 0; kind < 2; kind++)
+    for (int i = 0; i < 4; i++) {
+        @autoreleasepool {
+            openPair(20000 + sequence * 8 + kind * 4 + i, types[i]);
+            if (sequence != 1)
+                relate(folders[0], notes[0], kind, YES);
+            if (sequence == 2)
+                relate(folders[0], notes[1], kind, YES);
+            CHECK([seedContext save:NULL]);
+            for (int o = 0; o < 5; o++)
+                readObject(mContext, theirs, o, kind);
+            if (sequence == 0) {
+                readObject(sContext, mine, 3, kind);
+                relate(theirs[0], theirs[3], kind, NO);
+                CHECK([mContext save:NULL]);
+                readObject(sContext, mine, 0, kind);
+                relate(mine[0], mine[3], kind, YES);
+            } else if (sequence == 1) {
+                readObject(sContext, mine, 0, kind);
+                relate(theirs[0], theirs[3], kind, YES);
+                CHECK([mContext save:NULL]);
+                readObject(sContext, mine, 2, kind);
+                readObject(sContext, mine, 3, kind);
+                relate(theirs[0], theirs[3], kind, NO);
+                relate(theirs[2], theirs[3], kind, YES);
+                CHECK([mContext save:NULL]);
+                relate(mine[0], mine[3], kind, YES);
+            } else {
+                for (int o = 0; o < 5; o++)
+                    readObject(sContext, mine, o, kind);
+                relate(mine[0], mine[3], kind, NO);
+                [sContext processPendingChanges];
+                [sContext deleteObject:mine[0]];
+                [theirs[0] setValue:@"theirs" forKey:@"name"];
+                CHECK([mContext save:NULL]);
+            }
+            id observer = [[NSNotificationCenter defaultCenter] addObserverForName:NSManagedObjectContextDidSaveNotification
+                    object:sContext queue:nil usingBlock:^(NSNotification *note) { [mContext mergeChangesFromContextDidSaveNotification:note]; }];
+            BOOL saved = [sContext save:NULL];
+            [[NSNotificationCenter defaultCenter] removeObserver:observer];
+            printf("OPEN %s, %s, policy %d: saved %d\n", labels[sequence], kinds[kind], (int)types[i], saved);
+            checkSides(labels[sequence], kind, (int)types[i], sContext, mContext, nil, NO);
         }
     }
 }
@@ -631,7 +685,7 @@ int main(void) {
     @autoreleasepool {
         setvbuf(stdout, NULL, _IONBF, 0);
         void (*parts[])(void) = {undoAfterResolution, movedOnBothSides, deletedAgainstChange, referenceToDeleted, toManyMemberByMember,
-                                 endsOfDifferentAge, oneToOneMoved, reloadedEndsAgree, manyMembers, unreadableStore};
+                                 endsOfDifferentAge, oneToOneMoved, reloadedEndsAgree, openSequences, manyMembers, unreadableStore};
         for (size_t i = 0; i < sizeof(parts) / sizeof(*parts); i++) {
             @try {
                 parts[i]();

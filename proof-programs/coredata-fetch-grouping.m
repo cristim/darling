@@ -207,7 +207,8 @@ static int checkStore(NSString *storeType, NSString *path) {
     END_PART
 
     BEGIN_PART
-    // an aggregate alone is one row
+    // an aggregate alone is one row; macOS raises for one in its in-memory store
+    if (groups) {
     request = sales();
     [request setResultType:NSDictionaryResultType];
     NSExpressionDescription *mean = aggregate(@"mean", @"average:", @"amount");
@@ -224,6 +225,7 @@ static int checkStore(NSString *storeType, NSString *path) {
         printf("OPEN count over no rows: %s %s\n", [NSStringFromClass([counted class]) UTF8String], [[counted description] UTF8String]);
     } @catch (NSException *exception) {
         printf("OPEN count over no rows raises %s, %s\n", [[exception name] UTF8String], [[exception reason] UTF8String]);
+    }
     }
 
     END_PART
