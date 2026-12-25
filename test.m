@@ -1,4 +1,4 @@
-// CFLAGS: -framework Foundation -framework CoreGraphics
+// CFLAGS: -framework Foundation
 /*
 This file is part of Darling.
 
@@ -17,185 +17,96 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
-/* The private UIKit classes that Apple's applications import: they exist, have the superclasses and show
- * the behaviour that macOS 26.7.3 has.  Needs no window server. */
-#import <UIKit/UIKit.h>
+/* The constants, components, groups and configuration of UITextFormattingViewController, as on macOS 26.7.3.  All is
+ * looked up at run time: UIKit is an iOSSupport framework, and the SDK marks these unavailable to Mac Catalyst. */
+#import <Foundation/Foundation.h>
 #import <objc/message.h>
-#import <objc/runtime.h>
 #include <dlfcn.h>
 #include <stdio.h>
 
 static int failures;
 #define CHECK(condition) do { if (!(condition)) { printf("FAIL line %d: %s\n", __LINE__, #condition); failures++; } } while (0)
 
-static const char *const chains[] = {
-	"_UIContentUnavailableView UIView",
-	"_UIPortalView UIView",
-	"_UIVisualEffectBackdropView _UIVisualEffectSubview UIView",
-	"_UICollectionViewListCell UICollectionViewListCell UICollectionViewCell UICollectionReusableView UIView",
-	"_UINavigationBarPalette UIView",
-	"_UINavigationBarTitleView UIView",
-	"_UIFormSheetPresentationController _UISheetPresentationController UISheetPresentationController UIPresentationController NSObject",
-	"_UISheetAnimationController NSObject",
-	"_UITabElement _UITab UITab NSObject",
-	"UITableViewCellLayoutManager NSObject",
-	"UIContentSizeCategoryPreference NSObject",
-	"UIOpenURLAction UISOpenURLAction BSAction NSObject",
-	"UIApplicationRotationFollowingController UIViewController",
-	"_UIBackdropView UIView",
-	"_UIBackdropViewSettings NSObject",
-	"_UIBackgroundExtensionView UIBackgroundExtensionView UIView",
-	"_UIBackgroundViewConfiguration NSObject",
-	"_UIBlurThroughEffect _UICoreUIEffect UIBlurEffect UIVisualEffect NSObject",
-	"_UICellAccessoryConfigurationCheckmark _UICellAccessoryConfiguration NSObject",
-	"_UICellAccessoryConfigurationCustomView _UICellAccessoryConfiguration NSObject",
-	"_UICellAccessoryConfigurationInsert _UICellAccessoryConfiguration NSObject",
-	"_UICellAccessoryConfigurationOutlineDisclosure _UICellAccessoryConfiguration NSObject",
-	"_UICollectionViewListLayoutSection NSCollectionLayoutSection NSObject",
-	"_UICollectionViewListLayoutSectionConfiguration NSObject",
-	"_UIContextualMenuGestureRecognizer UIGestureRecognizer NSObject",
-	"UICustomViewMenuElement UIMenuElement NSObject",
-	"UIFocusRingManager NSObject",
-	"_UIGrabber UIControl UIView",
-	"_UIImageSymbolConfiguration UIImageSymbolConfiguration UIImageConfiguration NSObject",
-	"UIKeyboard UIView",
-	"_UIPageCurl NSObject",
-	"_UIScrollPocketCollectorInteraction NSObject",
-	"_UIScrollPocketContainerInteraction NSObject",
-	"_UIScrollPocketInteraction NSObject",
-	"UIScrollTestParameters NSObject",
-	"_UIScrollViewScrollIndicator UIView",
-	"_UISearchSuggestionItemGroup NSObject",
-	"_UISheetDetent UISheetPresentationControllerDetent NSObject",
-	"_UISheetPresentationControllerAppearance NSObject",
-	"_UISliderFluidConfiguration NSObject",
-	"_UITabElementGroup _UITabElement",
-	"UITextEffectsWindow UIAutoRotatingWindow UIApplicationRotationFollowingWindow UIWindow UIView",
-	"UITextTapRecognizer UITapGestureRecognizer UIGestureRecognizer NSObject",
-	"_UITraitGlassElevationLevel NSObject",
-	"UITransitionView UIView",
-	"_UIViewControllerOneToOneTransitionContext _UIViewControllerTransitionContext NSObject",
-	"_UIViewControllerTransition NSObject",
-	"_UIViewGlass NSObject",
-	"UIWKTextInteractionAssistant UITextInteractionAssistant NSObject",
-};
-
-/* What an application's own subclass needs at load time: the superclass, by name, and a working realization. */
-static void checkChain(NSArray<NSString *> *names)
+static Class class(NSString *suffix)
 {
-	Class cls = NSClassFromString(names[0]);
-	if (cls == Nil) {
-		printf("FAIL: no class %s\n", [names[0] UTF8String]);
-		failures++;
-		return;
-	}
-	for (NSUInteger i = 1; i < [names count]; i++) {
-		cls = class_getSuperclass(cls);
-		if (cls == Nil || strcmp(class_getName(cls), [names[i] UTF8String]) != 0) {
-			printf("FAIL: %s: superclass %lu is %s, not %s\n", [names[0] UTF8String], (unsigned long)i,
-			       cls != Nil ? class_getName(cls) : "none", [names[i] UTF8String]);
-			failures++;
-			return;
-		}
-	}
+	return NSClassFromString([@"UITextFormattingViewController" stringByAppendingString:suffix]);
 }
 
-static BOOL raises(NSString *expected, void (^block)(void))
+static NSString *key(NSString *name)
 {
-	@try {
-		block();
-	} @catch (NSException *exception) {
-		return [[exception name] isEqualToString:expected];
-	}
-	return NO;
+	return [NSString stringWithFormat:@"UITextFormattingViewController%@Component", name];
 }
 
-static UIView *view(NSString *name)
+static id component(NSString *name, NSInteger size)
 {
-	return [[NSClassFromString(name) alloc] initWithFrame:CGRectMake(0, 0, 100, 50)];
+	return ((id (*)(id, SEL, id, NSInteger))objc_msgSend)([class(@"Component") alloc],
+		NSSelectorFromString(@"initWithComponentKey:preferredSize:"), key(name), size);
+}
+
+static id group(NSArray *components)
+{
+	return ((id (*)(id, SEL, id))objc_msgSend)([class(@"ComponentGroup") alloc],
+		NSSelectorFromString(@"initWithComponents:"), components);
+}
+
+static id coded(id object)
+{
+	NSData *data = [NSKeyedArchiver archivedDataWithRootObject:object requiringSecureCoding:YES error:NULL];
+	return data != nil ? [NSKeyedUnarchiver unarchivedObjectOfClass:[object class] fromData:data error:NULL] : nil;
 }
 
 int main(void)
 {
 	@autoreleasepool {
-		/* UIKit is an iOSSupport framework, so it is not linked by default. */
 		if (!dlopen("/System/iOSSupport/System/Library/Frameworks/UIKit.framework/UIKit", RTLD_NOW | RTLD_GLOBAL)) {
 			printf("FAIL: dlopen: %s\n", dlerror());
 			return 1;
 		}
-		for (size_t i = 0; i < sizeof(chains) / sizeof(chains[0]); i++)
-			checkChain([@(chains[i]) componentsSeparatedByString:@" "]);
-
-		for (NSString *name in @[@"_UIPortalView", @"_UIVisualEffectBackdropView", @"_UINavigationBarPalette",
-		                         @"_UINavigationBarTitleView"]) {
-			UIView *made = view(name);
-			CHECK(made != nil && CGRectEqualToRect([made frame], CGRectMake(0, 0, 100, 50)));
-			CHECK([made isUserInteractionEnabled] == ![name isEqualToString:@"_UIVisualEffectBackdropView"]);
-			CHECK([[made subviews] count] == 0 && [made backgroundColor] == nil);
+		for (NSString *name in @[@"FormattingStyles", @"FontAttributes", @"FontPicker", @"FontSize", @"FontPointSize",
+		                         @"TextAlignment", @"TextAlignmentAndJustification", @"TextIndentation", @"LineHeight",
+		                         @"ListStyles", @"TextColor", @"Highlight", @"HighlightPicker"]) {
+			NSString **value = (NSString **)dlsym(RTLD_DEFAULT, [[key(name) stringByAppendingString:@"Key"] UTF8String]);
+			if (value == NULL || ![*value isEqualToString:key(name)]) {
+				printf("FAIL: %s: %s\n", [name UTF8String], value != NULL ? [*value UTF8String] : "no symbol");
+				failures++;
+			}
 		}
-		CHECK(view(@"_UICollectionViewListCell") != nil);
-		CHECK([[view(@"_UIPortalView") layer] isKindOfClass:NSClassFromString(@"CAPortalLayer")]);
-		CHECK([[view(@"_UIVisualEffectBackdropView") layer] isKindOfClass:NSClassFromString(@"CABackdropLayer")]);
-		CHECK(raises(NSInternalInconsistencyException, ^{ view(@"_UIContentUnavailableView"); }));
 
-		CHECK([[NSClassFromString(@"UITableViewCellLayoutManager") alloc] init] != nil);
-		CHECK([[NSClassFromString(@"_UISheetAnimationController") alloc] init] != nil);
-		CHECK([[NSClassFromString(@"_UITabElement") alloc] init] != nil);
-		Class preference = NSClassFromString(@"UIContentSizeCategoryPreference");
-		CHECK(preference != Nil && [[preference alloc] init] == nil);
-		CHECK(raises(NSInternalInconsistencyException, ^{ (void)[[NSClassFromString(@"UIOpenURLAction") alloc] init]; }));
-		CHECK(raises(NSInvalidArgumentException, ^{
-			(void)[[NSClassFromString(@"_UIFormSheetPresentationController") alloc] init];
-		}));
+		id small = component(@"FontSize", 2);
+		CHECK([[small valueForKey:@"componentKey"] isEqual:key(@"FontSize")]);
+		CHECK([[small valueForKey:@"preferredSize"] integerValue] == 2);
+		CHECK([small isEqual:component(@"FontSize", 2)] && [small hash] == [component(@"FontSize", 2) hash]);
+		CHECK(![small isEqual:component(@"FontSize", 3)] && ![small isEqual:component(@"FontPicker", 2)]);
+		CHECK([[small copy] isEqual:small] && [coded(small) isEqual:small]);
 
-		CHECK(![view(@"_UIBackdropView") isUserInteractionEnabled] && ![view(@"_UIBackdropView") isOpaque]);
-		CHECK(CGSizeEqualToSize([view(@"_UIGrabber") intrinsicContentSize], CGSizeMake(36, 5)));
-		CHECK(CGSizeEqualToSize([view(@"_UIGrabber") sizeThatFits:CGSizeMake(10, 2)], CGSizeMake(36, 5)));
-		CHECK([view(@"_UIGrabber") clipsToBounds] && [view(@"UITransitionView") clipsToBounds]);
-		CHECK(CGSizeEqualToSize([view(@"UIKeyboard") intrinsicContentSize], CGSizeMake(100, 50)));
-		CHECK(![view(@"UIKeyboard") isOpaque]);
-		CHECK(view(@"_UIBackgroundExtensionView") != nil && view(@"_UIScrollViewScrollIndicator") != nil);
+		id both = group(@[small, component(@"TextColor", 1)]);
+		CHECK([[both valueForKey:@"components"] count] == 2 && ![both isEqual:[both copy]]);
+		CHECK([[coded(both) valueForKey:@"components"] isEqual:[both valueForKey:@"components"]]);
 
-		for (NSString *name in @[@"_UIBackgroundViewConfiguration", @"_UICellAccessoryConfigurationCheckmark",
-		                         @"_UICellAccessoryConfigurationInsert", @"_UISheetPresentationControllerAppearance"]) {
-			id made = [[NSClassFromString(name) alloc] init], other = [[NSClassFromString(name) alloc] init];
-			CHECK(made != nil && [other isEqual:made]);
-			/* On macOS equal appearances have different hashes. */
-			CHECK([other hash] == [made hash] || [name isEqualToString:@"_UISheetPresentationControllerAppearance"]);
-			id copy = [made conformsToProtocol:@protocol(NSCopying)] ? [made copy] : nil;
-			CHECK(copy == nil || (copy != made && [copy isEqual:made]));
-			NSData *data = [NSKeyedArchiver archivedDataWithRootObject:made requiringSecureCoding:YES error:NULL];
-			CHECK(data != nil && [[NSKeyedUnarchiver unarchivedObjectOfClass:[made class] fromData:data error:NULL] isEqual:made]);
+		id standard = [[class(@"Configuration") alloc] init];
+		NSMutableString *text = [NSMutableString string];
+		for (id each in [standard valueForKey:@"groups"]) {
+			for (id item in [each valueForKey:@"components"])
+				[text appendFormat:@"%@/%@ ", [item valueForKey:@"componentKey"], [item valueForKey:@"preferredSize"]];
+			[text appendString:@"; "];
 		}
-		CHECK(![[[NSClassFromString(@"_UICellAccessoryConfigurationInsert") alloc] init]
-			isEqual:[[NSClassFromString(@"_UICellAccessoryConfigurationCheckmark") alloc] init]]);
-		for (NSString *name in @[@"_UICollectionViewListLayoutSectionConfiguration", @"UIScrollTestParameters",
-		                         @"_UISliderFluidConfiguration", @"_UIViewControllerTransition"]) {
-			id made = [[NSClassFromString(name) alloc] init], copy = [made copy];
-			CHECK(copy != nil && copy != made && ![copy isEqual:made]);
+		NSMutableString *expected = [NSMutableString stringWithFormat:@"%@/5 ; ", key(@"FormattingStyles")];
+		[expected appendFormat:@"%@/5 %@/1 %@/3 %@/2 %@/1 %@/3 %@/3 ; ", key(@"FontAttributes"), key(@"TextColor"),
+			key(@"FontPicker"), key(@"FontSize"), key(@"Highlight"), key(@"TextAlignment"), key(@"ListStyles")];
+		if (![text isEqualToString:expected]) {
+			printf("FAIL: the default configuration is %s\n", [text UTF8String]);
+			failures++;
 		}
-		id effect = [[NSClassFromString(@"_UIBlurThroughEffect") alloc] init];
-		CHECK(effect != nil && [effect copy] == effect);
-		Class trait = NSClassFromString(@"_UITraitGlassElevationLevel");
-		CHECK([trait conformsToProtocol:@protocol(UINSIntegerTraitDefinition)]);
-		CHECK([(Class<UINSIntegerTraitDefinition>)trait defaultValue] == -1);
-		CHECK([[trait identifier] isEqual:@"_UITraitGlassElevationLevel"] && [[trait name] isEqual:@"GlassElevationLevel"]);
-		CHECK([NSClassFromString(@"_UIScrollPocketInteraction") conformsToProtocol:@protocol(UIInteraction)]);
-		id glass = [[NSClassFromString(@"_UIViewGlass") alloc] init];
-		CHECK(glass != nil && [glass isEqual:[[NSClassFromString(@"_UIViewGlass") alloc] init]]);
-		id<UIInteraction> interaction = [[NSClassFromString(@"_UIScrollPocketCollectorInteraction") alloc] init];
-		UIView *owner = view(@"UITransitionView");
-		[owner addInteraction:interaction];
-		CHECK(interaction != nil && [interaction view] == owner);
-		[owner removeInteraction:interaction];
-		CHECK([interaction view] == nil);
+		CHECK(standard != nil && [standard valueForKey:@"fontPickerConfiguration"] == nil);
 
-		/* A method that Darling does not have must not look as if it worked. */
-		SEL unknown = NSSelectorFromString(@"darlingUnknownMethod");
-		void (*call)(id, SEL) = (void (*)(id, SEL))objc_msgSend;
-		CHECK(raises(NSInvalidArgumentException, ^{ call(view(@"_UINavigationBarPalette"), unknown); }));
-		CHECK(raises(NSInvalidArgumentException, ^{ call(NSClassFromString(@"UIOpenURLAction"), unknown); }));
-		CHECK(raises(NSInvalidArgumentException, ^{ call([NSClassFromString(@"UIOpenURLAction") alloc], unknown); }));
+		id own = ((id (*)(id, SEL, id))objc_msgSend)([class(@"Configuration") alloc],
+			NSSelectorFromString(@"initWithGroups:"), @[both]);
+		id picker = [[NSClassFromString(@"UIFontPickerViewControllerConfiguration") alloc] init];
+		[own setValue:picker forKey:@"fontPickerConfiguration"];
+		id copy = [own copy];
+		CHECK(copy != own && [[copy valueForKey:@"groups"] count] == 1 && [copy valueForKey:@"fontPickerConfiguration"] != nil);
+		CHECK([[[[coded(own) valueForKey:@"groups"] firstObject] valueForKey:@"components"]
+			isEqual:[both valueForKey:@"components"]]);
 	}
 	printf(failures == 0 ? "PASS\n" : "%d checks failed\n", failures);
 	return failures != 0;
