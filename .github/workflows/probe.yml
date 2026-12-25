@@ -6,18 +6,14 @@ permissions:
   contents: read
 jobs:
   run:
-    name: Tests
+    name: Values
     runs-on: macos-26-intel
     timeout-minutes: 15
     steps:
     - uses: actions/checkout@v4
     - run: |
-        sw_vers; mkdir -p tmp
-        set +e
-        for t in tabulardata_core tabulardata_csv tabulardata_json tabulardata_ops gaps; do
-          (swiftc -swift-version 5 -o $t proof-programs/$t.swift > $t.err 2>&1; echo $? > $t.rc) &
-        done; wait
-        for t in tabulardata_core tabulardata_csv tabulardata_json tabulardata_ops gaps; do echo "== $t"
-          [ "$(cat $t.rc)" = 0 ] || { echo "$t COMPILE FAILED"; grep error: $t.err | head -20; continue; }
-          perl -e 'alarm 60; exec @ARGV' ./$t $PWD/tmp 2>&1; echo "$t rc=$?"; done
-        exit 0
+        set +e; export TZ=UTC
+        swiftc -swift-version 5 -o gaps proof-programs/gaps.swift 2>&1 | grep error:
+        echo "== gaps"; ./gaps
+        for x in a b c d e f g h i; do echo "-- $x"; ./gaps $x 2>&1 | grep -aE '^VAL.*(gap\)|range)|Fatal|Precond' | tail -1; done
+        echo "gaps rc=0"

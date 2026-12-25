@@ -11,9 +11,20 @@ let e = g["n"]; p("erased indices", Array(e.indices)); p("erased start/end/count
 let t = g[n]; p("typed offset 2", t.index(t.startIndex, offsetBy: 2)); p("typed distance", t.distance(from: t.startIndex, to: t.endIndex)); p("typed map", t.map { $0 ?? -1 }); p("typed first/last", (t.first ?? nil, t.last ?? nil)); p("typed sum", t.sum()); p("typed prefix", Array(t.prefix(2).indices)); p("typed filter", Array(t.filter { ($0 ?? 0) < 3 }.indices))
 p("rows reversed", g.rows.reversed().map(\.index)); p("rows distance", g.rows.distance(from: g.rows.startIndex, to: g.rows.endIndex)); p("rows offset 1", g.rows.index(g.rows.startIndex, offsetBy: 1)); p("rows before end", g.rows.index(before: g.rows.endIndex))
 p("sorted", g.sorted(on: n)); p("grouped keys", g.grouped(by: k).map { ($0.key ?? "nil", Array($0.group.rows.indices)) }); p("counts", g.grouped(by: k).counts(order: .descending)); p("joined", g.joined(f, on: "k").rows.count)
-p("summary rows", g.summary(of: "n")); p("prefix of gap", Array(g.prefix(2).rows.indices)); p("suffix of gap", Array(g.suffix(2).rows.indices)); p("slice eq", g == f.filter(on: n) { [4,2,1].contains($0 ?? 0) }); p("range 1..<4 of gap", Array(g[1..<4].rows.indices))
+p("summary rows", g.summary(of: "n")); p("prefix of gap", Array(g.prefix(2).rows.indices)); p("suffix of gap", Array(g.suffix(2).rows.indices)); p("slice eq", g == f.filter(on: n) { [4,2,1].contains($0 ?? 0) })
 for s in 0..<4 { let r = f.randomSplit(by: 0.4, seed: s); p("split \(s)", (Array(r.0.rows.indices), Array(r.1.rows.indices))) }
 p("empty filter", f.filter(on: n) { _ in false }); let z = f.filter(on: n) { _ in false }; p("empty start/end", (z.rows.startIndex, z.rows.endIndex))
-var m = f; m[g.rows.startIndex..<g.rows.endIndex].rows[1]["n"] = 77; p("write through range", m[n].map { $0 ?? -1 })
-p("erased contiguous element 3", e[3]); p("typed element 3", t[3]); p("rows element 3", g.rows[3]["n"])
-p("typed element 2 (gap)", t[2])
+var rt = DataFrame(); rt.append(column: Column(name: "n", contents: [1, nil])); rt.append(column: Column(name: "s", contents: ["q", "z"])); rt.append(column: Column(name: "d", contents: [Date(timeIntervalSince1970: 0), nil]))
+let rb = try DataFrame(jsonData: try rt.jsonRepresentation()); p("roundtrip", rb.columns.map { ($0.name, $0.wrappedElementType, $0.missingCount) }); p("roundtrip equal", rb == rt)
+var one = JSONWritingOptions(); one.sortKeys = true; p("nil column", String(decoding: try rt.jsonRepresentation(options: one), as: UTF8.self))
+p("rows element 3", g.rows[3]["n"]); p("typed element 3", t[3]); p("erased element 3", e[3])
+let which = CommandLine.arguments.last ?? ""
+if which == "a" { p("typed element 2 (gap)", t[2]) }
+if which == "b" { p("erased element 2 (gap)", e[2]) }
+if which == "c" { p("rows element 2 (gap)", g.rows[2]["n"]) }
+if which == "d" { p("range 1..<3 of gap", Array(g[1..<3].rows.indices)) }
+if which == "e" { p("range 0..<2 of gap", Array(g[0..<2].rows.indices)) }
+if which == "f" { p("range 1..<4 of plain slice", Array(f[1..<5][1..<4].rows.indices)) }
+if which == "g" { p("range 0..<2 of plain slice", Array(f[1..<5][0..<2].rows.indices)) }
+if which == "h" { p("typed range 1..<4 of gap", Array(t[1..<4].indices)) }
+if which == "i" { var m = f; m[1..<4].rows[1]["n"] = 77; p("write through range", m[n].map { $0 ?? -1 }) }
