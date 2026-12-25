@@ -30,21 +30,37 @@ struct Half: UIShapeProvider {
     }
 }
 
+// Resolves another provider's shape and insets the result.
+struct InsetHalf: UIShapeProvider {
+    func resolve(in context: Context) -> Resolved { return UIShape(Half(id: 1)).resolve(in: context).inset(by: 5) }
+}
+
+struct CustomEffect: UIHoverEffect {
+    func _resolve(in context: _UIHoverEffectResolutionContext) -> _UIResolvedHoverEffect {
+        return UIHoverLiftEffect()._resolve(in: context)
+    }
+    func _makeBridgedEffect() -> any __UIHoverEffect { return UIHoverLiftEffect()._makeBridgedEffect() }
+}
+
 let frame = CGRect(x: 10, y: 20, width: 100, height: 60)
 
-func oval() -> UIBezierPath { return UIBezierPath(ovalIn: frame) }
+func oval(_ rect: CGRect = frame) -> UIBezierPath { return UIBezierPath(ovalIn: rect) }
 
 MainActor.assumeIsolated {
     // Two sets of the same shapes: each equals only its counterpart.
     func shapes() -> [UIShape] {
         return [.rect, .capsule, .circle, .rect(cornerRadius: 5), .rect(cornerRadius: 6),
                 .rect(cornerRadius: 5, cornerCurve: .circular), .rect(cornerRadius: 5, maskedCorners: .topLeft),
-                .fixedRect(frame), .fixedRect(frame, cornerRadius: 7), .path(oval()), UIShape.rect.inset(by: 3),
+                .fixedRect(frame), .fixedRect(frame.offsetBy(dx: 1, dy: 0)), .fixedRect(frame, cornerRadius: 7),
+                .path(oval()), .path(oval(frame.insetBy(dx: 1, dy: 1))), UIShape.rect.inset(by: 3),
+                UIShape.rect(cornerRadius: 5).inset(by: 3), UIShape.rect(cornerRadius: 5, cornerCurve: .circular).inset(by: 3),
+                UIShape.rect(cornerRadius: 5, maskedCorners: .topLeft).inset(by: 3),
                 UIShape.capsule.inset(by: 3), UIShape(Half(id: 1)), UIShape(Half(id: 2)), UIShape(UIShape.circle)]
     }
     let first = shapes(), second = shapes()
     for (i, a) in first.enumerated() {
         for (j, b) in second.enumerated() { check((a == b) == (i == j), "\(a) and \(b)") }
+        check(UIHoverStyle(shape: a).hash == UIHoverStyle(shape: second[i]).hash, "hash of \(a)")
     }
     check(UIShape.rect.inset(by: 3) == UIShape.rect.inset(by: UIEdgeInsets(top: 3, left: 3, bottom: 3, right: 3)), "insets")
     check("\(UIShape.rect) \(UIShape.capsule) \(UIShape.circle)" == "UIShape.rect UIShape.capsule UIShape.circle", "descriptions")
@@ -55,11 +71,17 @@ MainActor.assumeIsolated {
     check(UIHoverStyle(effect: .highlight).effect is UIHoverHighlightEffect, "highlight")
     let style = UIHoverStyle(effect: .lift, shape: .circle)
     check(style.effect is UIHoverLiftEffect && style.shape == .circle, "lift")
+    check(UIHoverStyle(effect: CustomEffect()).effect is UIHoverLiftEffect, "custom effect")
+    let copied = UIHoverLiftEffect()._makeBridgedEffect().copy() as! NSObject
+    check(copied.isEqual(UIHoverLiftEffect()._makeBridgedEffect()), "copied effect")
     let shaped = UIHoverStyle(shape: .capsule)
     check(shaped.shape == .capsule && shaped.effect is UIHoverAutomaticEffect, "shape only")
     check(style == UIHoverStyle(effect: .lift, shape: .circle) && plain == UIHoverStyle(), "equal styles")
     check(style != UIHoverStyle(effect: .lift, shape: .rect), "other shape")
     check(style != UIHoverStyle(effect: .highlight, shape: .circle), "other effect")
+    let disabled = UIHoverStyle()
+    disabled.isEnabled = false
+    check(disabled != plain && disabled.copy() as? UIHoverStyle == disabled, "disabled style")
     let view = UIView()
     check(view.hoverStyle == nil, "no style")
     view.hoverStyle = style
@@ -81,6 +103,7 @@ MainActor.assumeIsolated {
         check(bounds(.circle) == CGRect(x: 30, y: 20, width: 60, height: 60), "resolved circle")
         check(bounds(UIShape.capsule.inset(by: 5)) == CGRect(x: 15, y: 25, width: 90, height: 50), "resolved insets")
         check(bounds(UIShape(Half(id: 1))) == CGRect(x: 10, y: 20, width: 50, height: 60), "resolved by a provider")
+        check(bounds(UIShape(InsetHalf())) == CGRect(x: 15, y: 25, width: 40, height: 50), "resolved, then inset")
         check(bounds(UIShape(UIShape.circle)) == bounds(.circle), "resolved by a shape")
     }
 }
