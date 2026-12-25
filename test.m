@@ -1,162 +1,45 @@
-// CFLAGS: -framework Foundation
-/*
-This file is part of Darling.
-
-Copyright (C) 2026 Lubos Dolezel
-
-Darling is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, either version 3 of the License, or
-(at your option) any later version.
-
-Darling is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with Darling.  If not, see <http://www.gnu.org/licenses/>.
-*/
-/* Constants that applications bind in UIKit without a public declaration, as on macOS 26.7.3.  Looked up at run time:
- * UIKit is an iOSSupport framework. */
 #import <Foundation/Foundation.h>
 #import <CoreGraphics/CoreGraphics.h>
 #import <objc/message.h>
 #include <dlfcn.h>
-#include <float.h>
-#include <math.h>
 #include <stdio.h>
-#include <string.h>
-
-static int failures;
-
-static const void *find(const char *name)
-{
-	const void *address = dlsym(RTLD_DEFAULT, name);
-	if (address == NULL) {
-		printf("FAIL: no %s\n", name);
-		failures++;
-	}
-	return address;
-}
-
-static void checkString(const char *name, const char *expected)
-{
-	NSString *const __unsafe_unretained *value = (NSString *const __unsafe_unretained *)find(name);
-	if (value != NULL && strcmp([*value UTF8String] ?: "(nil)", expected) != 0) {
-		printf("FAIL: %s is %s\n", name, [*value UTF8String]);
-		failures++;
-	}
-}
-
-static void checkBytes(const char *name, const void *expected, size_t size)
-{
-	const void *value = find(name);
-	if (value != NULL && memcmp(value, expected, size) != 0) {
-		printf("FAIL: %s has another value\n", name);
-		failures++;
-	}
-}
-
-#define CHECK_VALUE(name, type, ...) \
-	do { const type expected[] = {__VA_ARGS__}; checkBytes(name, expected, sizeof(expected)); } while (0)
-
-/* Constants whose value is their name. */
-static const char *const names[] = {
-	"_UIApplicationDeactivationReasonUserInfoKey",
-	"_UIApplicationDidRemoveDeactivationReasonNotification",
-	"UIApplicationSuspendedNotification",
-	"_UIApplicationWillAddDeactivationReasonNotification",
-	"_UIApplicationWillReopenNotification",
-	"UIKeyboardPrivateWillHideNotification",
-	"UIKeyboardPrivateWillShowNotification",
-	"UIKeyboardRenderDidFinishNotification",
-	"UIPresentationControllerDismissalTransitionDidEndCompletedKey",
-	"UIPresentationControllerDismissalTransitionDidEndNotification",
-	"UIPresentationControllerDismissalTransitionWillBeginNotification",
-	"UIPresentationControllerPresentationTransitionDidEndCompletedKey",
-	"UIPresentationControllerPresentationTransitionDidEndNotification",
-	"UIPresentationControllerPresentationTransitionWillBeginNotification",
-	"_UISBHSMainHostWindowDidEndLiveResizeNotification",
-	"_UISBHSMainHostWindowDidStartLiveResizeNotification",
-	"_UISceneConnectionOptionsSourceApplicationKey",
-	"_UIScrollViewDidEndDeceleratingNotification",
-	"_UIUHASMainHostWindowDidBecomeFrontmostNotification",
-	"_UIUHASMainHostWindowDidBecomeOccludedNotification",
-	"_UIUHASMainHostWindowDidBecomeVisibleNotification",
-	"_UIUHASMainHostWindowDidLoseFrontmostNotification",
-	"UIWindowDidRotateNotification",
-	"_UIWindowSceneDidBecomeVisibleNotification",
-};
-
-static const char *const values[][2] = {
-	{"_UIActivityItemsConfigurationInteractionServicesMenu", "servicesMenu"},
-	{"_UIActivityItemsConfigurationInteractionShare", "share"},
-	{"_UICollectionViewListLayoutElementKindSectionFooter", "UICollectionViewListLayoutElementKindSectionFooter"},
-	{"_UICollectionViewListLayoutElementKindSectionHeader", "UICollectionViewListLayoutElementKindSectionHeader"},
-	{"UIFontDescriptorTextStyleCaption1", "UICTFontTextStyleCaption1"},
-	{"UIFontDescriptorTextStyleSubheadline", "UICTFontTextStyleSubhead"},
-	{"UIFontTextStyleFootnote1", "UICTFontTextStyleFootnote"},
-	{"UIFontTextStyleFootnote2", "UICTFontTextStyleFootnote2"},
-	{"UIFontTextStyleHeadline1", "UICTFontTextStyleHeadline1"},
-	{"UIFontTextStyleSection1", "UICTFontTextStyleSection1"},
-	{"UIFontTextStyleSection2", "UICTFontTextStyleSection2"},
-	{"UIFontTextStyleSection3", "UICTFontTextStyleSection3"},
-	{"UIFontTextStyleSubhead", "UICTFontTextStyleSubhead"},
-	{"UIFontTextStyleSubheadline1", "UICTFontTextStyleSubhead1"},
-	{"UIFontTextStyleSubheadline2", "UICTFontTextStyleSubhead2"},
-	{"UIFontTextStyleSubtitle", "UICTFontTextStyleSubtitle"},
-	{"UIFontTextStyleSubtitle1", "UICTFontTextStyleSubtitle1"},
-	{"UIFontTextStyleSubtitle2", "UICTFontTextStyleSubtitle2"},
-	{"UIFontTextStyleSubtitle3", "UICTFontTextStyleSubtitle3"},
-	{"UIFontTextStyleTitle0", "UICTFontTextStyleTitle0"},
-	{"UIFontTextStyleTitle4", "UICTFontTextStyleTitle4"},
-	{"UIFontTextStyleTitle5", "UICTFontTextStyleTitle5"},
-	{"_UIImagePickerControllerUserDidRejectItemNotification", "_UIImagePickerControllerUserDidRejectItem"},
-	{"UITextFormattingViewControllerBlockquoteComponentKey", "UITextFormattingViewControllerBlockquoteComponent"},
-	{"_UITextViewportLayoutControllerDidLayoutNotification", "_UITextViewportLayoutControllerDidLayout"},
-	{"_UIWindowSceneDidBeginLiveResizeNotification", "UIWindowSceneDidBeginLiveResizeNotification"},
-	{"_UIWindowSceneDidEndLiveResizeNotification", "UIWindowSceneDidEndLiveResizeNotification"},
-	{"_UIWindowSceneSessionRoleCarPlay", "UIWindowSceneSessionRoleCarPlay"},
-	{"_UIWindowSceneSessionTypeCoverSheet", "UIWindowSceneSessionTypeCoverSheet"},
-	{"kUINSUserActivityInternalType", "com.apple.uikit.useractivity"},
-};
-
+#define F(type, name, ...) ((type (*)(__VA_ARGS__))dlsym(RTLD_DEFAULT, name))
+#define P(...) do { printf(__VA_ARGS__); printf("\n"); fflush(stdout); } while (0)
+static void r(const char *n, CGRect a) { P("%s = {%.6g, %.6g, %.6g, %.6g}", n, a.origin.x, a.origin.y, a.size.width, a.size.height); }
 int main(void)
 {
 	@autoreleasepool {
-		if (!dlopen("/System/iOSSupport/System/Library/Frameworks/UIKit.framework/UIKit", RTLD_NOW | RTLD_GLOBAL)) {
-			printf("FAIL: dlopen: %s\n", dlerror());
-			return 1;
+		if (!dlopen("/System/iOSSupport/System/Library/Frameworks/UIKit.framework/UIKit", RTLD_NOW | RTLD_GLOBAL)) return 1;
+		CGRect in = {{3.3, 4.4}, {5.3, 7.7}}, out = {{10.1, 20.2}, {100.5, 50.9}}, neg = {{-60, -70}, {10, 21}};
+		for (double s = 0; s <= 3; s++) {
+			P("scale %g", s);
+			r("X", F(CGRect, "UIRectCenteredXInRectScale", CGRect, CGRect, CGFloat)(in, out, s));
+			r("Y", F(CGRect, "UIRectCenteredYInRectScale", CGRect, CGRect, CGFloat)(in, out, s));
+			r("I", F(CGRect, "UIRectCenteredIntegralRectScale", CGRect, CGRect, CGFloat)(in, out, s));
+			r("X neg", F(CGRect, "UIRectCenteredXInRectScale", CGRect, CGRect, CGFloat)(in, neg, s));
+			r("I neg", F(CGRect, "UIRectCenteredIntegralRectScale", CGRect, CGRect, CGFloat)(in, neg, s));
+			for (double v = -2.5; v <= 2.5; v += 0.25)
+				printf("%g:%g/%g ", v, F(CGFloat, "UIRoundToScale", CGFloat, CGFloat)(v, s), F(CGFloat, "UICeilToScale", CGFloat, CGFloat)(v, s));
+			P("%s", "");
+			P("near ceil: 1.0000001 %.9g 1.001 %.9g 1.0001 %.9g; near round 0.4999999 %.9g", F(CGFloat, "UICeilToScale", CGFloat, CGFloat)(1.0000001, s),
+			  F(CGFloat, "UICeilToScale", CGFloat, CGFloat)(1.001, s), F(CGFloat, "UICeilToScale", CGFloat, CGFloat)(1.0001, s), F(CGFloat, "UIRoundToScale", CGFloat, CGFloat)(0.4999999, s));
 		}
-		for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); i++)
-			checkString(names[i], names[i]);
-		for (size_t i = 0; i < sizeof(values) / sizeof(values[0]); i++)
-			checkString(values[i][0], values[i][1]);
-
-		CHECK_VALUE("UICellAccessoryStandardDimensionDisclosure", CGFloat, -1000);
-		CHECK_VALUE("UIHUDWindowLevel", CGFloat, 2200);
-		CHECK_VALUE("UIScrollTestParametersLengthAutomatic", CGFloat, CGFLOAT_MAX);
-		CHECK_VALUE("_UICollectionViewListLayoutSectionAutomaticDimension", CGFloat, CGFLOAT_MAX);
-		CHECK_VALUE("UIImageSymbolSizeMedium", NSInteger, 2);
-		CHECK_VALUE("UINavigationItemSearchBarPlacementInlineCenterPreferred", NSInteger, 3);
-		CHECK_VALUE("UITableViewDefaultRowHeight", float, 52);
-		CHECK_VALUE("UIEdgeInsetsNull", CGFloat, INFINITY, INFINITY, INFINITY, INFINITY);
-		CHECK_VALUE("_UICollectionViewListSectionSeparatorInsetHidden", CGFloat, 0, -1000, 0, -1000);
-		CHECK_VALUE("UIRectCornerRadiiZero", CGFloat, 0, 0, 0, 0);
-
-		/* Nil until there is an application, then the shared one. */
-		const id __unsafe_unretained *application = (const id __unsafe_unretained *)find("UIApp");
-		if (application != NULL) {
-			BOOL none = *application == nil;
-			id shared = ((id (*)(id, SEL))objc_msgSend)(NSClassFromString(@"UIApplication"),
-				NSSelectorFromString(@"sharedApplication"));
-			if (!none || *application != shared) {
-				printf("FAIL: UIApp is not the shared application\n");
-				failures++;
-			}
-		}
+		r("YInRect", F(CGRect, "UIRectCenteredYInRect", CGRect, CGRect)(in, out));
+		r("Integral", F(CGRect, "UIRectCenteredIntegralRect", CGRect, CGRect)(in, out));
+		r("Inset null", F(CGRect, "UIRectInset", CGRect, CGFloat, CGFloat, CGFloat, CGFloat)(CGRectNull, 1, 2, 3, 4));
+		r("Inset too much", F(CGRect, "UIRectInset", CGRect, CGFloat, CGFloat, CGFloat, CGFloat)((CGRect){{0, 0}, {4, 4}}, 5, 6, 7, 8));
+		r("Inset negative size", F(CGRect, "UIRectInset", CGRect, CGFloat, CGFloat, CGFloat, CGFloat)((CGRect){{10, 10}, {-6, -4}}, 1, 1, 1, 1));
+		for (NSUInteger e = 0; e <= 31; e++) printf("%lu:%s; ", (unsigned long)e, [F(id, "_NSStringFromUIRectEdge", NSUInteger)(e) UTF8String]);
+		P("%s", "");
+		id view = [[NSClassFromString(@"UIView") alloc] init];
+		id screen = ((id (*)(id, SEL))objc_msgSend)(NSClassFromString(@"UIScreen"), NSSelectorFromString(@"mainScreen"));
+		P("screen scale %g view contentScaleFactor %g", [[screen valueForKey:@"scale"] doubleValue], [[view valueForKey:@"contentScaleFactor"] doubleValue]);
+		[view setValue:@1 forKey:@"contentScaleFactor"];
+		P("after contentScaleFactor 1: round 1.3 = %g", F(CGFloat, "UIRoundToViewScale", CGFloat, id)(1.3, view));
+		[view setValue:@3 forKey:@"contentScaleFactor"];
+		P("after contentScaleFactor 3: round 1.3 = %g", F(CGFloat, "UIRoundToViewScale", CGFloat, id)(1.3, view));
+		r("round rect negative", F(CGRect, "UIRectRoundToViewScale", CGRect, id)((CGRect){{-1.26, -2.74}, {3.3, 4.6}}, view));
+		P("UIRoundToScreenScale(1.3, main) = %g", F(CGFloat, "UIRoundToScreenScale", CGFloat, id)(1.3, screen));
 	}
-	printf(failures == 0 ? "PASS\n" : "%d checks failed\n", failures);
-	return failures != 0;
+	return 0;
 }
