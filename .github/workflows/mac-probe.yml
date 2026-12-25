@@ -1,21 +1,13 @@
-name: UIKit class probe
-on:
-  push:
-    branches: [ci-proof/mac-uikit-gaps]
-permissions: {}
+name: mac-probe
+on: {push: {branches: [ci-proof/mac-uikit-gaps]}}
 jobs:
-  probe:
-    runs-on: macos-26-intel
-    timeout-minutes: 15
+  low-hints:
+    strategy: {fail-fast: false, matrix: {os: [macos-26, macos-15]}}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
       - run: |
-          SDK=$(xcrun --show-sdk-path); I=$SDK/System/iOSSupport
-          sw_vers
-          swiftc -suppress-warnings -target $(uname -m)-apple-ios26.0-macabi -sdk $SDK \
-            -Fsystem $I/System/Library/Frameworks -I $I/usr/lib/swift -L$I/usr/lib -L$I/usr/lib/swift test.swift -o facts
-          codesign -s - facts
-          echo "== test"
-          ./facts; echo "test exit $?"
+          sw_vers; uname -m
+          clang -Wall -Wextra -Werror -o low mmap-low-hints.c
+          for i in $(seq 1 20); do ./low || exit 1; done
