@@ -1,0 +1,33 @@
+name: Comm page test
+on:
+  push:
+    branches: ['ci-proof/apple-bump-commpage-layout']
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/checkout@v4
+      with:
+        repository: cristim/darling-xnu
+        ref: 9b4df84c4aa9501cd5430912ea596438540fc995
+        path: xnu-new
+    - uses: actions/checkout@v4
+      with:
+        repository: darlinghq/darling-xnu
+        ref: main
+        path: xnu-old
+    - run: sudo apt-get update && sudo apt-get install -y clang
+    - name: Passes with the new headers
+      run: tests/mldr/run-commpage-layout-test.sh xnu-new
+    - name: Fails with main's headers
+      if: always()
+      run: |
+        if tests/mldr/run-commpage-layout-test.sh xnu-old; then echo "passed, but should fail"; exit 1; fi
