@@ -173,7 +173,8 @@ int main(void)
 		id effect = [[NSClassFromString(@"_UIBlurThroughEffect") alloc] init];
 		CHECK(effect != nil && [effect copy] == effect);
 		Class trait = NSClassFromString(@"_UITraitGlassElevationLevel");
-		CHECK([trait conformsToProtocol:@protocol(UITraitDefinition)] && [trait defaultValue] == -1);
+		CHECK([trait conformsToProtocol:@protocol(UINSIntegerTraitDefinition)]);
+		CHECK([(Class<UINSIntegerTraitDefinition>)trait defaultValue] == -1);
 		CHECK([[trait identifier] isEqual:@"_UITraitGlassElevationLevel"] && [[trait name] isEqual:@"GlassElevationLevel"]);
 		CHECK([NSClassFromString(@"_UIScrollPocketInteraction") conformsToProtocol:@protocol(UIInteraction)]);
 		CHECK([[NSClassFromString(@"_UIScrollPocketCollectorInteraction") alloc] init] != nil);
