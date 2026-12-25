@@ -1,0 +1,32 @@
+name: OpenAttributeGraph macOS tests
+on:
+  push:
+    branches: ['ci-proof/p-oag-mac*']
+permissions:
+  contents: read
+jobs:
+  mac:
+    name: ${{ matrix.b.n }}
+    strategy:
+      fail-fast: false
+      matrix:
+        b: [{n: upstream, c: 5e8744fa03eb110cdc0f1769e7a8164fe9166e5b}, {n: type-information-v2, c: 0e6dff12b68c66ba8df8b4bdeb32c176f47fba6e}, {n: stale-indirect-readers-v3, c: 03f59687442bf536f3cc068e81898472d71f0dfc}, {n: subgraph-observers-v2, c: f35a7178047210de085061aaae3df81b404a4ea1}, {n: small-missing-calls-v2, c: ad18d10323df93f55404bbc150e41e7a615a823d}]
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        repository: cristim/darling-openattributegraph
+        ref: ${{ matrix.b.c }}
+        submodules: true
+    - name: Test
+      shell: bash
+      run: |
+        ls -d /Applications/Xcode_*.app
+        export DEVELOPER_DIR=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer
+        swift --version 2>&1 | head -2; bad=0
+        for c in debug release; do
+          swift build --build-tests -c $c > /tmp/b 2>&1 || { grep -E ' error:' /tmp/b | sort -u | head -15; echo "BUILD FAILED mac $c"; bad=1; continue; }
+          swift test --skip-build -c $c || { bad=1; echo "TESTS FAILED mac $c"; }
+        done
+        echo "ROUNDS mac FAILED $bad"; [ $bad = 0 ]
