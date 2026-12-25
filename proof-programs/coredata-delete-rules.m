@@ -46,7 +46,8 @@ static int awakes;
         [self setValue: @"saving" forKey: @"saved"];
 }
 - (BOOL) validateForInsert: (NSError **) error {
-    [bystander setValue: @"seen" forKey: @"label"];
+    if (![[bystander valueForKey: @"label"] isEqual: @"seen"])   // setting the same value again is a change too
+        [bystander setValue: @"seen" forKey: @"label"];
     return [super validateForInsert: error];
 }
 - (BOOL) validateForDelete: (NSError **) error {
@@ -213,6 +214,21 @@ int main(void) {
         CHECK(awakes == 1 && [loose managedObjectContext] == context && [[loose valueForKey: @"born"] isEqual: @"awake"]);
         [context insertObject: loose];
         CHECK(awakes == 2);
+
+        // undo and redo of the insertion send no awakeFromInsert
+        NSUndoManager *undo = [[[NSUndoManager alloc] init] autorelease];
+        [undo setGroupsByEvent: NO];
+        [context processPendingChanges];
+        [context setUndoManager: undo];
+        NSManagedObject *again = [[[NSManagedObject alloc] initWithEntity: stampedEntity insertIntoManagedObjectContext: nil] autorelease];
+        [undo beginUndoGrouping];
+        [context insertObject: again];
+        [context processPendingChanges];
+        [undo endUndoGrouping];
+        CHECK(awakes == 3);
+        [context undo];
+        [context redo];
+        CHECK(awakes == 3 && [[context insertedObjects] containsObject: again]);
 
         // a batch delete is not stopped by a deny rule; it needs a SQLite store
         NSURL *url = [NSURL fileURLWithPath: [NSTemporaryDirectory() stringByAppendingPathComponent:
