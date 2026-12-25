@@ -13,6 +13,11 @@ jobs:
           persist-credentials: false
       - run: |
           SDK=$(xcrun --show-sdk-path); I=$SDK/System/iOSSupport
+          F=$(ls $I/System/Library/Frameworks/UIKit.framework/Modules/UIKit.swiftmodule/x86_64*.swiftinterface | head -1)
+          echo "== declarations"
+          grep -n -A45 'struct TrackConfiguration' $F | head -70
+          grep -n -B3 -A2 'trackConfiguration\|alignmentRectProvider\|func addSymbolEffect<' $F | head -90
+          grep -rn -A12 'interface UISliderTrackConfiguration\|interface UISliderTick' $I/System/Library/Frameworks/UIKit.framework/Headers/ | cut -d- -f2- | head -40
           sw_vers
           swiftc -suppress-warnings -target $(uname -m)-apple-ios18.0-macabi -sdk $SDK \
             -Fsystem $I/System/Library/Frameworks -I $I/usr/lib/swift -L$I/usr/lib -L$I/usr/lib/swift test.swift -o facts
