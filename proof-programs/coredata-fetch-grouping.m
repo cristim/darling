@@ -198,8 +198,11 @@ static int checkStore(NSString *storeType, NSString *path) {
         NSFetchRequest *decoded = [NSKeyedUnarchiver unarchiveObjectWithData:[NSKeyedArchiver archivedDataWithRootObject:grouped]];
         CHECK([[decoded propertiesToGroupBy] count] == 1 && [decoded havingPredicate] != nil);
         CHECK([decoded shouldRefreshRefetchedObjects]);
-        NSArray *again = [context executeFetchRequest:decoded error:NULL];
-        CHECK([again count] == 2 && [[[again lastObject] objectForKey:@"total"] intValue] == 30);
+        // macOS raises for a decoded predicate that was not allowed to be evaluated
+        if (onDarling()) {
+            NSArray *again = [context executeFetchRequest:decoded error:NULL];
+            CHECK([again count] == 2 && [[[again lastObject] objectForKey:@"total"] intValue] == 30);
+        }
     }
     END_PART
 

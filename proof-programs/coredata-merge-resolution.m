@@ -69,8 +69,20 @@ static void openStore(int number) {
     [linked setInverseRelationship:links];
     [linked setDeleteRule:NSNullifyDeleteRule];
     [linked setOptional:YES];
-    [folder setProperties:[NSArray arrayWithObjects:string(@"name"), items, links, nil]];
-    [note setProperties:[NSArray arrayWithObjects:string(@"name"), string(@"note"), owner, linked, nil]];
+    NSRelationshipDescription *main = [[[NSRelationshipDescription alloc] init] autorelease];
+    NSRelationshipDescription *mainOf = [[[NSRelationshipDescription alloc] init] autorelease];
+    [main setName:@"main"];
+    [main setDestinationEntity:note];
+    [main setInverseRelationship:mainOf];
+    [main setMaxCount:1];
+    [main setOptional:YES];
+    [mainOf setName:@"mainOf"];
+    [mainOf setDestinationEntity:folder];
+    [mainOf setInverseRelationship:main];
+    [mainOf setMaxCount:1];
+    [mainOf setOptional:YES];
+    [folder setProperties:[NSArray arrayWithObjects:string(@"name"), items, links, main, nil]];
+    [note setProperties:[NSArray arrayWithObjects:string(@"name"), string(@"note"), owner, linked, mainOf, nil]];
     NSManagedObjectModel *model = [[[NSManagedObjectModel alloc] init] autorelease];
     [model setEntities:[NSArray arrayWithObjects:folder, note, nil]];
     storeURL = [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:
@@ -236,21 +248,32 @@ static NSString *namesIn(NSManagedObjectContext *context, id related) {
     return [[names sortedArrayUsingSelector:@selector(compare:)] componentsJoinedByString:@","];
 }
 
+// The relationship of a kind, from a folder or from a note.
+enum { OneToMany, ManyToMany, OneToOne };
+static const char *kinds[] = {"one-to-many", "many-to-many", "one-to-one"};
+
+static NSString *keyOf(int kind, BOOL folder) {
+    NSString *keys[3][2] = {{@"owner", @"items"}, {@"linked", @"links"}, {@"mainOf", @"main"}};
+    return keys[kind][folder];
+}
+
 // Both sides of the relationship as a context has them, of the objects the store has.
-static NSString *state(NSManagedObjectContext *context, BOOL many, NSSet *present) {
+static NSString *state(NSManagedObjectContext *context, int kind, NSSet *present) {
     NSMutableString *result = [NSMutableString string];
     for (int i = 0; i < 6; i++) {
         NSManagedObject *object = i < 3 ? folders[i] : notes[i - 3];
         if (object == nil || ![present containsObject:[object objectID]])
             continue;
         NSManagedObject *here = [context objectWithID:[object objectID]];
-        NSString *key = i < 3 ? (many ? @"links" : @"items") : (many ? @"linked" : @"owner");
+        NSString *key = keyOf(kind, i < 3);
         [result appendFormat:@"%@:%@ ", [here valueForKey:@"name"], namesIn(context, [here valueForKey:key])];
     }
     return result;
 }
 
-static void checkSides(const char *label, BOOL many, int policy, NSManagedObjectContext *s, NSManagedObjectContext *m,
+// macOS 26.7.3 keeps what it has in memory, and under rollback drops this context's own change of a many-to-many
+// relationship: only the store is compared there.
+static void checkSides(const char *label, int kind, int policy, NSManagedObjectContext *s, NSManagedObjectContext *m,
                        NSString *expected) {
     NSPersistentStoreCoordinator *again = [[[NSPersistentStoreCoordinator alloc]
             initWithManagedObjectModel:[coordinator managedObjectModel]] autorelease];
@@ -272,14 +295,15 @@ static void checkSides(const char *label, BOOL many, int policy, NSManagedObject
         if (there == nil)
             continue;
         [present addObject:[object objectID]];
-        NSString *key = i < 3 ? (many ? @"links" : @"items") : (many ? @"linked" : @"owner");
+        NSString *key = keyOf(kind, i < 3);
         [inStore appendFormat:@"%@:%@ ", [there valueForKey:@"name"], namesIn(reader, [there valueForKey:key])];
     }
-    NSString *here = state(s, many, present), *merged = state(m, many, present);
-    printf("OPEN %s, %s, policy %d: store [%s] here [%s] other [%s]\n", label, many ? "many-to-many" : "one-to-many", policy,
+    NSString *here = state(s, kind, present), *merged = state(m, kind, present);
+    printf("OPEN %s, %s, policy %d: store [%s] here [%s] other [%s]\n", label, kinds[kind], policy,
            [inStore UTF8String], [here UTF8String], [merged UTF8String]);
-    if (![inStore isEqual:expected] || ![here isEqual:expected] || ![merged isEqual:expected]) {
-        printf("FAIL %s, %s, policy %d: expected [%s]\n", label, many ? "many-to-many" : "one-to-many", policy, [expected UTF8String]);
+    BOOL dropped = !onDarling() && kind == ManyToMany && policy == NSRollbackMergePolicyType;
+    if ((!dropped && ![inStore isEqual:expected]) || (onDarling() && (![here isEqual:expected] || ![merged isEqual:expected]))) {
+        printf("FAIL %s, %s, policy %d: expected [%s]\n", label, kinds[kind], policy, [expected UTF8String]);
         failures++;
     }
 }
@@ -379,6 +403,209 @@ static void toManyMemberByMember(void) {
     }
 }
 
+static void relate(NSManagedObject *folder, NSManagedObject *note, int kind, BOOL related) {
+    if (kind == OneToOne)
+        [folder setValue:related ? note : nil forKey:@"main"];
+    else if (related)
+        add(folder, note, kind == ManyToMany);
+    else
+        take(folder, note, kind == ManyToMany);
+}
+
+static NSManagedObjectContext *seedContext, *sContext, *mContext;
+static NSManagedObject *mine[6], *theirs[6];
+
+// Folders x, z, w and notes 1, 2, not related yet; the two contexts have read nothing.
+static void openPair(int number, int policy) {
+    openStore(number);
+    seedContext = contextWith(NSErrorMergePolicyType);
+    NSString *names[] = {@"x", @"z", @"w"};
+    for (int i = 0; i < 3; i++) {
+        folders[i] = insert(seedContext, @"Folder", names[i]);
+        notes[i] = i < 2 ? insert(seedContext, @"Note", i ? @"2" : @"1") : nil;
+    }
+    sContext = contextWith(policy);
+    mContext = contextWith(NSErrorMergePolicyType);
+}
+
+static void readObject(NSManagedObjectContext *context, NSManagedObject **seen, int index, int kind) {
+    seen[index] = seenBy(context, index < 3 ? folders[index] : notes[index - 3]);
+    namesIn(context, [seen[index] valueForKey:keyOf(kind, index < 3)]);
+}
+
+// The same from the note's end.
+static void relateFromNote(NSManagedObject *folder, NSManagedObject *note, int kind, BOOL related) {
+    if (kind != ManyToMany)
+        [note setValue:related ? folder : nil forKey:keyOf(kind, NO)];
+    else if (related)
+        [[note mutableSetValueForKey:@"linked"] addObject:folder];
+    else
+        [[note mutableSetValueForKey:@"linked"] removeObject:folder];
+}
+
+// x in expected stands for the folder's name, which is that of whichever side the policy keeps.
+static void saveAndCheck(const char *label, int kind, int policy, NSString *expected) {
+    id observer = [[NSNotificationCenter defaultCenter] addObserverForName:NSManagedObjectContextDidSaveNotification
+            object:sContext queue:nil usingBlock:^(NSNotification *note) { [mContext mergeChangesFromContextDidSaveNotification:note]; }];
+    CHECK([sContext save:NULL]);
+    [[NSNotificationCenter defaultCenter] removeObserver:observer];
+    checkSides(label, kind, policy, sContext, mContext,
+               [expected stringByReplacingOccurrencesOfString:@"x" withString:stored(folders[0], @"name")]);
+}
+
+// One end of x-1 is read before the other context links or unlinks them, the other end after, and this context changes
+// them back at that end. The note, the folder or both are in conflict.
+static void endsOfDifferentAge(void) {
+    NSMergePolicyType types[] = {NSMergeByPropertyStoreTrumpMergePolicyType, NSMergeByPropertyObjectTrumpMergePolicyType,
+                                 NSOverwriteMergePolicyType, NSRollbackMergePolicyType};
+    for (int kind = 0; kind < 3; kind++)
+    for (int adds = 0; adds < 2; adds++)
+    for (int staleFolder = 0; staleFolder < 2; staleFolder++)
+    for (int conflicting = 1; conflicting < 4; conflicting++)
+    for (int i = 0; i < 4; i++) {
+        @autoreleasepool {
+            openPair(1000 + kind * 100 + adds * 48 + staleFolder * 24 + conflicting * 4 + i, types[i]);
+            if (adds)
+                relate(folders[0], notes[0], kind, YES);
+            CHECK([seedContext save:NULL]);
+            int stale = staleFolder ? 0 : 3, fresh = 3 - stale;
+            for (int o = 0; o < 6; o++)
+                if (o != 5)
+                    readObject(mContext, theirs, o, kind);
+            readObject(sContext, mine, stale, kind);
+            relate(theirs[0], theirs[3], kind, !adds);
+            CHECK([mContext save:NULL]);
+            readObject(sContext, mine, fresh, kind);
+            // bit 0 puts the note in conflict, bit 1 the folder
+            for (int end = 0; end < 2; end++)
+                if (conflicting & (1 << end))
+                    [theirs[end ? 0 : 3] setValue:@"theirs" forKey:end ? @"name" : @"note"];
+            CHECK([mContext save:NULL]);
+            if (staleFolder)
+                relateFromNote(mine[0], mine[3], kind, adds);
+            else
+                relate(mine[0], mine[3], kind, adds);
+            if (conflicting & 1)
+                [mine[3] setValue:@"mine" forKey:@"note"];
+            if (conflicting & 2)
+                [mine[0] setValue:@"X" forKey:@"name"];
+            NSString *label = [NSString stringWithFormat:@"%s, stale %s, conflicts %d", adds ? "added back" : "removed again",
+                    staleFolder ? "folder" : "note", conflicting];
+            saveAndCheck([label UTF8String], kind, (int)types[i], adds ? @"x:1 z: w: 1:x 2: " : @"x: z: w: 1: 2: ");
+        }
+    }
+}
+
+// a one-to-one relationship x-1 moved to x-2 by the other context, by this one, or to x-2 and z-1 by both
+static void oneToOneMoved(void) {
+    NSMergePolicyType types[] = {NSMergeByPropertyStoreTrumpMergePolicyType, NSMergeByPropertyObjectTrumpMergePolicyType,
+                                 NSOverwriteMergePolicyType, NSRollbackMergePolicyType};
+    const char *labels[] = {"moved there", "moved here", "moved on both"};
+    for (int mover = 0; mover < 3; mover++)
+    for (int i = 0; i < 4; i++) {
+        @autoreleasepool {
+            openPair(2000 + mover * 4 + i, types[i]);
+            relate(folders[0], notes[0], OneToOne, YES);
+            CHECK([seedContext save:NULL]);
+            for (int o = 0; o < 5; o++) {
+                readObject(sContext, mine, o, OneToOne);
+                readObject(mContext, theirs, o, OneToOne);
+            }
+            BOOL objectWins = types[i] == NSMergeByPropertyObjectTrumpMergePolicyType || types[i] == NSOverwriteMergePolicyType;
+            NSString *expected;
+            if (mover == 0) {
+                relate(theirs[0], theirs[4], OneToOne, YES);
+                [mine[3] setValue:@"mine" forKey:@"note"];
+                [mine[4] setValue:@"mine" forKey:@"note"];
+                expected = @"x:2 z: w: 1: 2:x ";
+            } else if (mover == 1) {
+                relate(mine[0], mine[4], OneToOne, YES);
+                [theirs[0] setValue:@"theirs" forKey:@"name"];
+                [theirs[3] setValue:@"theirs" forKey:@"note"];
+                expected = @"x:2 z: w: 1: 2:x ";
+            } else {
+                relate(theirs[0], theirs[4], OneToOne, YES);
+                relate(mine[1], mine[3], OneToOne, YES);
+                expected = objectWins ? @"x: z:1 w: 1:z 2: " : @"x:2 z: w: 1: 2:x ";
+            }
+            CHECK([mContext save:NULL]);
+            saveAndCheck(labels[mover], OneToOne, (int)types[i], expected);
+            CHECK([sContext save:NULL]);
+        }
+    }
+}
+
+// The merge reloads w, which the other context gave notes 1 and 2: note 2 and its folder z are reloaded with it, so
+// that taking note 2 out of w here reaches both ends.
+static void reloadedEndsAgree(void) {
+    NSMergePolicyType types[] = {NSMergeByPropertyStoreTrumpMergePolicyType, NSMergeByPropertyObjectTrumpMergePolicyType,
+                                 NSOverwriteMergePolicyType, NSRollbackMergePolicyType};
+    for (int kind = 0; kind < 2; kind++)
+    for (int i = 0; i < 4; i++) {
+        @autoreleasepool {
+            openPair(3000 + kind * 4 + i, types[i]);
+            relate(folders[0], notes[0], kind, YES);
+            relate(folders[1], notes[1], kind, YES);
+            CHECK([seedContext save:NULL]);
+            for (int o = 0; o < 5; o++) {
+                readObject(sContext, mine, o, kind);
+                readObject(mContext, theirs, o, kind);
+            }
+            for (int note = 3; note < 5; note++) {
+                relate(theirs[note - 3], theirs[note], kind, NO);
+                relate(theirs[2], theirs[note], kind, YES);
+            }
+            [theirs[0] setValue:@"theirs" forKey:@"name"];
+            CHECK([mContext save:NULL]);
+            [mine[0] setValue:@"X" forKey:@"name"];
+            saveAndCheck("reloaded", kind, (int)types[i], @"x: z: w:1,2 1:w 2:w ");
+            relate(mine[2], mine[4], kind, NO);
+            saveAndCheck("removed after the reload", kind, (int)types[i], @"x: z: w:1 1:w 2: ");
+        }
+    }
+}
+
+// Time to settle a rename conflict of a folder with that many notes.
+static double renameConflict(int count, NSMergePolicyType type) {
+    openStore(4000 + count + (int)type);
+    NSManagedObjectContext *seed = contextWith(NSErrorMergePolicyType);
+    NSManagedObject *folder = insert(seed, @"Folder", @"x");
+    // set once: each single addition would copy the set
+    NSMutableSet *members = [NSMutableSet set];
+    for (int i = 0; i < count; i++)
+        [members addObject:insert(seed, @"Note", @"n")];
+    [folder setValue:members forKey:@"items"];
+    CHECK([seed save:NULL]);
+    NSManagedObjectContext *s = contextWith(type), *m = contextWith(NSErrorMergePolicyType);
+    NSManagedObject *here = seenBy(s, folder);
+    CHECK([[here valueForKey:@"items"] count] == (NSUInteger)count);
+    [seenBy(m, folder) setValue:@"theirs" forKey:@"name"];
+    CHECK([m save:NULL]);
+    [here setValue:@"mine" forKey:@"name"];
+    NSDate *start = [NSDate date];
+    CHECK([s save:NULL]);
+    double seconds = -[start timeIntervalSinceNow];
+    CHECK(storedCount(folder) == (NSUInteger)count);
+    printf("OPEN rename conflict, policy %d, %d members: %.3f s\n", (int)type, count, seconds);
+    return seconds;
+}
+
+static void manyMembers(void) {
+    NSMergePolicyType types[] = {NSMergeByPropertyStoreTrumpMergePolicyType, NSRollbackMergePolicyType};
+    for (int i = 0; i < 2; i++) {
+        double few, many;
+        @autoreleasepool {
+            few = renameConflict(1000, types[i]);
+        }
+        @autoreleasepool {
+            many = renameConflict(10000, types[i]);
+        }
+        // ten times the members: a quadratic merge takes a hundred times as long
+        if (onDarling())
+            CHECK(many < 40 * few + 1);
+    }
+}
+
 // A store that cannot be read is no deleted row: the save fails and the change stays. Darling only.
 static void unreadableStore(void) {
     if (![[NSFileManager defaultManager] fileExistsAtPath:@"/Volumes/SystemRoot"])
@@ -404,7 +631,7 @@ int main(void) {
     @autoreleasepool {
         setvbuf(stdout, NULL, _IONBF, 0);
         void (*parts[])(void) = {undoAfterResolution, movedOnBothSides, deletedAgainstChange, referenceToDeleted, toManyMemberByMember,
-                               unreadableStore};
+                                 endsOfDifferentAge, oneToOneMoved, reloadedEndsAgree, manyMembers, unreadableStore};
         for (size_t i = 0; i < sizeof(parts) / sizeof(*parts); i++) {
             @try {
                 parts[i]();
