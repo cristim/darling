@@ -16,7 +16,7 @@ int main(int argc, char **argv)
 		char line[256];
 		while (fgets(line, sizeof line, stdin)) {
 			line[strcspn(line, "\n")] = 0;
-			NSString *const *p = dlsym(RTLD_DEFAULT, line);
+			NSString *const __unsafe_unretained *p = (NSString *const __unsafe_unretained *)dlsym(RTLD_DEFAULT, line);
 			printf("%s = %s\n", line, p ? [*p description].UTF8String : "MISSING");
 		}
 		id c = [NSClassFromString(@"UITextFormattingViewControllerConfiguration") new];
