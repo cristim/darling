@@ -9,5 +9,5 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           sw_vers; uname -m
-          clang -Wall -Wextra -Werror -o low mmap-low-hints.c
+          clang -Wall -Wextra -Werror -o low mmap-low-hints.c; clang -Wall -Wextra -Werror -o reuse mmap-range-reuse.c; ./reuse
           for i in $(seq 1 20); do ./low || exit 1; done
