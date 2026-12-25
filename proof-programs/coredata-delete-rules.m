@@ -229,6 +229,17 @@ int main(void) {
         [context undo];
         [context redo];
         CHECK(awakes == 3 && [[context insertedObjects] containsObject: again]);
+        // nor does the undo of a saved deletion, which keeps the values the object had
+        [again setValue: @"later" forKey: @"born"];
+        CHECK([context save: &error]);
+        [undo removeAllActions];
+        [undo beginUndoGrouping];
+        [context deleteObject: again];
+        [context processPendingChanges];
+        [undo endUndoGrouping];
+        CHECK([context save: &error]);
+        [context undo];
+        CHECK(awakes == 3 && [[again valueForKey: @"born"] isEqual: @"later"]);
 
         // a batch delete is not stopped by a deny rule; it needs a SQLite store
         NSURL *url = [NSURL fileURLWithPath: [NSTemporaryDirectory() stringByAppendingPathComponent:
@@ -242,7 +253,10 @@ int main(void) {
         NSBatchDeleteRequest *batch = [[[NSBatchDeleteRequest alloc] initWithFetchRequest:
                 [NSFetchRequest fetchRequestWithEntityName: @"Owner"]] autorelease];
         error = nil;
-        CHECK([context executeRequest: batch error: &error] != nil);
+        id result = [context executeRequest: batch error: &error];
+        CHECK(result != nil);
+        if (result == nil)   // macOS 26.7.3 refuses it: why is to be seen
+            NSLog(@"batch delete: %@ %ld %@", [error domain], (long) [error code], [error userInfo]);
         // counted in a new context: this one still has the owner it registered
         NSManagedObjectContext *fresh = [[[NSManagedObjectContext alloc] init] autorelease];
         [fresh setPersistentStoreCoordinator: [context persistentStoreCoordinator]];
