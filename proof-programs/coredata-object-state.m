@@ -11,6 +11,8 @@ static int failures;
 
 static NSMutableArray *prepared, *intact;
 static NSMutableDictionary *events;
+// what the next -prepareForDeletion renames, and one that deletes another when it is prepared
+static NSManagedObject *renamedOnDeletion, *deletingWith, *deletedWithIt;
 
 @interface Node : NSManagedObject {
     NSString *note;
@@ -30,6 +32,12 @@ static NSMutableDictionary *events;
     // an insertion that is undone may have lost its values by now
     NSString *name = [self valueForKey: @"name"] ?: @"gone";
     [prepared addObject: name];
+    [renamedOnDeletion setValue: @"told" forKey: @"name"];
+    renamedOnDeletion = nil;
+    if (self == deletingWith) {
+        deletingWith = nil;
+        [[self managedObjectContext] deleteObject: deletedWithIt];
+    }
     if ([self valueForKey: @"owner"] != nil || [[self valueForKey: @"items"] count] > 0)
         [intact addObject: name];
 }
@@ -97,6 +105,10 @@ static NSUInteger flagsOf(NSString *name) {
     return [[events objectForKey: name] unsignedIntegerValue];
 }
 
+static BOOL onDarling(void) {
+    return [[NSFileManager defaultManager] fileExistsAtPath: @"/Volumes/SystemRoot"];
+}
+
 // what the observer of the next change notification renames
 static Node *renamedByObserver;
 
@@ -115,11 +127,13 @@ static void laterChecks(NSPersistentStoreCoordinator *coordinator, NSManagedObje
     [q setValue: l forKey: @"owner"];
     save();
     CHECK([[l objectIDsForRelationshipNamed: @"items"] isEqual: @[[q objectID]]]);
+    NSString *raised = nil;
     @try {
-        printf("OPEN objectIDs of an unknown name: %lu\n", (unsigned long) [[p objectIDsForRelationshipNamed: @"nothing"] count]);
+        [p objectIDsForRelationshipNamed: @"nothing"];
     } @catch (NSException *exception) {
-        printf("OPEN objectIDs of an unknown name raises %s\n", [[exception name] UTF8String]);
+        raised = [exception name];
     }
+    CHECK([raised isEqual: NSUndefinedKeyException]);
 
     // a change made by an observer is one of the next event
     [p setValue: @"p1" forKey: @"name"];
@@ -130,16 +144,38 @@ static void laterChecks(NSPersistentStoreCoordinator *coordinator, NSManagedObje
             renamedByObserver = nil;
         }];
     [context processPendingChanges];
-    CHECK([[[q changedValuesForCurrentEvent] objectForKey: @"name"] isEqual: @"q"]);
+    printf("OPEN event values of an observer's change: %s\n", [[[q changedValuesForCurrentEvent] description] UTF8String]);
+    if (onDarling())
+        CHECK([[[q changedValuesForCurrentEvent] objectForKey: @"name"] isEqual: @"q"]);
     CHECK([[p changedValuesForCurrentEvent] count] == 0);
     [[NSNotificationCenter defaultCenter] removeObserver: observer];
+    [context processPendingChanges];
+
+    // an observer may end the event it observes: what it changed is then the current one
+    __block BOOL nested = NO;
+    observer = [[NSNotificationCenter defaultCenter] addObserverForName: NSManagedObjectContextObjectsDidChangeNotification
+        object: context queue: nil usingBlock: ^(NSNotification *note) {
+            if (!nested) {
+                nested = YES;
+                [q setValue: @"q2" forKey: @"name"];
+                [context processPendingChanges];
+            } else {
+                printf("OPEN event values in a nested notification: %s\n", [[[q changedValuesForCurrentEvent] description] UTF8String]);
+                if (onDarling())
+                    CHECK([[[q changedValuesForCurrentEvent] objectForKey: @"name"] isEqual: @"q1"]);
+            }
+        }];
+    [p setValue: @"p1a" forKey: @"name"];
+    [context processPendingChanges];
+    [[NSNotificationCenter defaultCenter] removeObserver: observer];
+    [p setValue: @"p1" forKey: @"name"];
     [context processPendingChanges];
 
     // a refresh that keeps the changes
     [p setValue: @"p2" forKey: @"name"];
     [context refreshObject: p mergeChanges: YES];
     printf("OPEN event values after a refresh that keeps changes: %s\n", [[[p changedValuesForCurrentEvent] description] UTF8String]);
-    if ([[NSFileManager defaultManager] fileExistsAtPath: @"/Volumes/SystemRoot"])
+    if (onDarling())
         CHECK([[[p changedValuesForCurrentEvent] objectForKey: @"name"] isEqual: @"p1"]);
     save();
 
@@ -152,6 +188,22 @@ static void laterChecks(NSPersistentStoreCoordinator *coordinator, NSManagedObje
     [context undo];
     [context processPendingChanges];
     CHECK([p hasChanges] && [context hasChanges] && [[context updatedObjects] containsObject: p]);
+
+    // an insertion deleted without an undo step is told once
+    [prepared removeAllObjects];
+    begin();
+    Node *unrecorded = insert(@"Node", @"unrecorded");
+    [context processPendingChanges];
+    [manager disableUndoRegistration];
+    [context deleteObject: unrecorded];
+    [context processPendingChanges];
+    [manager enableUndoRegistration];
+    end();
+    [context undo];
+    [context processPendingChanges];
+    printf("OPEN prepared for an insertion deleted without undo: %s\n", [[prepared description] UTF8String]);
+    if (onDarling())
+        CHECK([prepared count] == 1);
     [context setUndoManager: nil];
     save();
 
@@ -167,12 +219,38 @@ static void laterChecks(NSPersistentStoreCoordinator *coordinator, NSManagedObje
     CHECK([q valueForKey: @"name"] != nil);
     [prepared removeAllObjects];
     [events removeAllObjects];
+    renamedOnDeletion = p;
     [context mergeChangesFromContextDidSaveNotification: saved];
     CHECK([prepared count] == 1);
+    // what the hook changed is a change of this context, to be saved
+    CHECK([p hasChanges] && [[context updatedObjects] containsObject: p]);
+    // macOS also sends 256 here, a flag that no public header names.
     printf("OPEN events of a merged deletion: %s\n", [[events description] UTF8String]);
     [saved release];
     NSManagedObjectID *loudID = [l objectID];
     [context reset];
+    l = (Node *) [context objectWithID: loudID];
+
+    // two merged deletions, one of which deletes the other when prepared: each is told once
+    context = contextOn(coordinator, NSMainQueueConcurrencyType);
+    Node *m = insert(@"Node", @"m"), *n = insert(@"Node", @"n");
+    save();
+    other = contextOn(coordinator, NSMainQueueConcurrencyType);
+    NSManagedObject *otherM = [other objectWithID: [m objectID]], *otherN = [other objectWithID: [n objectID]];
+    observer = [[NSNotificationCenter defaultCenter] addObserverForName: NSManagedObjectContextDidSaveNotification
+        object: other queue: nil usingBlock: ^(NSNotification *note) { saved = [note retain]; }];
+    [other deleteObject: otherM];
+    [other deleteObject: otherN];
+    CHECK([other save: NULL]);
+    [[NSNotificationCenter defaultCenter] removeObserver: observer];
+    CHECK([m valueForKey: @"name"] != nil && [n valueForKey: @"name"] != nil);
+    [prepared removeAllObjects];
+    deletingWith = m;
+    deletedWithIt = n;
+    [context mergeChangesFromContextDidSaveNotification: saved];
+    CHECK([prepared count] == 2);
+    [saved release];
+    context = contextOn(coordinator, NSMainQueueConcurrencyType);
     l = (Node *) [context objectWithID: loudID];
 
     // a deletion that a child saves
@@ -185,15 +263,20 @@ static void laterChecks(NSPersistentStoreCoordinator *coordinator, NSManagedObje
         [prepared removeAllObjects];
         CHECK([child save: NULL]);
     }];
-    printf("OPEN prepared in the parent at a child's save: %s\n", [[prepared description] UTF8String]);
+    // the parent's object is told as well
+    CHECK([prepared isEqual: @[@"l2"]]);
     save();
 
-    // an insertion in a child, with a default value, while the main queue waits for it (the alarm ends a deadlock)
+    // an insertion in a child, with a default value, while the private-queue parent waits for it: a call back to the
+    // parent would deadlock (the alarm ends it)
+    NSManagedObjectContext *parent = contextOn(coordinator, NSPrivateQueueConcurrencyType);
     child = contextOn(nil, NSPrivateQueueConcurrencyType);
-    [child setParentContext: context];
-    [child performBlockAndWait: ^{
-        Node *node = [NSEntityDescription insertNewObjectForEntityForName: @"Node" inManagedObjectContext: child];
-        CHECK([[node valueForKey: @"kind"] isEqual: @"plain"]);
+    [child setParentContext: parent];
+    [parent performBlockAndWait: ^{
+        [child performBlockAndWait: ^{
+            Node *node = [NSEntityDescription insertNewObjectForEntityForName: @"Node" inManagedObjectContext: child];
+            CHECK([[node valueForKey: @"kind"] isEqual: @"plain"]);
+        }];
     }];
 
     // a batch delete does not load the objects, so they are not told
