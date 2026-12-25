@@ -69,6 +69,7 @@ static void run(NSManagedObjectModel *model, NSString *name, NSString *type, BOO
     NSManagedObjectContext *context = child ? contextOf(nil, root) : root;
 
     mode = @"";
+    seen = nil; // the last run's is gone
     NSManagedObject *kept = add(context, @"kept"), *gone = add(context, @"gone");
     CHECK([context save: NULL]);
 
