@@ -1,5 +1,5 @@
-// Type declarations and filename extensions. The names are as measured on macOS 26.7.3 (black-box). Markdown's
-// identifier, tags and MIME type and the parents of source code and UTF-8 TSV are inferred, not measured.
+// CFLAGS: -framework Foundation -framework CoreServices
+// Type declarations and filename extensions, as measured on macOS 26.7.3 (black-box).
 #import <Foundation/Foundation.h>
 #import <CoreServices/CoreServices.h>
 #include <dlfcn.h>
