@@ -9,7 +9,7 @@ MainActor.assumeIsolated {
     print("layouts", UITabBarController.Sidebar.Layout.automatic.rawValue, UITabBarController.Sidebar.Layout.overlap.rawValue, UITabBarController.Sidebar.Layout.tile.rawValue)
     let r = CGRect(x: 1, y: 2, width: 3, height: 4)
     let a = UIPointerRegion(rect: r), b = UIPointerRegion(rect: r, identifier: 5), c = UIPointerRegion(rect: r, identifier: Key(n: 1))
-    print("region", a.rect, a.identifier as Any, b.identifier as Any, c.identifier as Any, b.identifier == 5, c.identifier == AnyHashable(Key(n: 1)), UIPointerRegion(rect: r, identifier: "x").identifier == "x")
+    print("region", a.rect, a.identifier as Any, b.identifier as Any, c.identifier as Any, b.identifier == AnyHashable(5), c.identifier == AnyHashable(Key(n: 1)), UIPointerRegion(rect: r, identifier: "x").identifier == AnyHashable("x"))
     print("equal", b == UIPointerRegion(rect: r, identifier: 5), b == a, b.hash == UIPointerRegion(rect: r, identifier: 5).hash, b == UIPointerRegion(rect: .zero, identifier: 5), c == UIPointerRegion(rect: r, identifier: Key(n: 1)))
     print("copy", (b.copy() as! UIPointerRegion) === b, (b.copy() as! UIPointerRegion) == b)
     let color = #colorLiteral(red: 0.25, green: 0.5, blue: 0.75, alpha: 0.5)
