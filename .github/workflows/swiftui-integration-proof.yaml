@@ -1,8 +1,8 @@
-name: Font Book b46 SwiftUI proof
+name: Font Book b48 SwiftUI proof
 
 on:
   push:
-    branches: ['ci-proof/fontbook-b46']
+    branches: ['ci-proof/fontbook-b48']
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -10,7 +10,7 @@ concurrency:
 
 jobs:
   build-swiftui:
-    name: SwiftUI (Font Book b46 int)
+    name: SwiftUI (Font Book b48)
     runs-on: ubuntu-latest
     timeout-minutes: 340
     steps:
@@ -34,8 +34,8 @@ jobs:
         PINS
         GIT_CONFIG_GLOBAL=/dev/null git -C src/external/foundation fetch --depth 2 https://github.com/cristim/darling-foundation.git caf7fac7b96ae93d9072bf8a5b923cbfe80b0d5b
         git -C src/external/foundation -c user.name=ci -c user.email=ci@example.com cherry-pick --no-commit caf7fac7b96ae93d9072bf8a5b923cbfe80b0d5b
-        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/OpenSwiftUI fetch --depth 1 https://github.com/cristim/darling-openswiftui.git 8b2fc645ced4dcc00b3a0a2ec10dad08d3574fbb
-        git -C src/external/OpenSwiftUI checkout --detach 8b2fc645ced4dcc00b3a0a2ec10dad08d3574fbb
+        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/OpenSwiftUI fetch --depth 1 https://github.com/cristim/darling-openswiftui.git 4bd893f85e623b70f0bede03b016c5f5331c4b1b
+        git -C src/external/OpenSwiftUI checkout --detach 4bd893f85e623b70f0bede03b016c5f5331c4b1b
         GIT_CONFIG_GLOBAL=/dev/null git -C src/external/swift fetch --depth 1 https://github.com/darlinghq/darling-swift.git f71dff0c52beeab5ba940f4dbd494159192eff7c
         git -C src/external/swift checkout --detach f71dff0c52beeab5ba940f4dbd494159192eff7c
         git -C src/external/swift submodule update --init --recursive --depth 1
