@@ -167,8 +167,8 @@ extension FilledColumn: Sendable where Base: Sendable, Base.WrappedElement: Send
 
 extension FilledColumn where Base.WrappedElement: Comparable {
 	// The default counts too, also when no element is missing, measured on macOS 26.
-	public func min() -> FilledColumn<Base>.Element? { isEmpty ? nil : Swift.min(defaultValue, base.min() ?? defaultValue) }
-	public func max() -> FilledColumn<Base>.Element? { isEmpty ? nil : Swift.max(defaultValue, base.max() ?? defaultValue) }
+	public func min() -> FilledColumn<Base>.Element? { isEmpty ? nil : Swift.min(defaultValue, base.lazy.compactMap { $0 }.min() ?? defaultValue) }
+	public func max() -> FilledColumn<Base>.Element? { isEmpty ? nil : Swift.max(defaultValue, base.lazy.compactMap { $0 }.max() ?? defaultValue) }
 	public func argmin() -> Base.Index? { indices.min { self[$0] < self[$1] } }
 	public func argmax() -> FilledColumn<Base>.Index? {
 		var best: Base.Index?
