@@ -108,20 +108,24 @@ MainActor.assumeIsolated {
     let changed = view.configuration as? UIContentUnavailableConfiguration
     check(changed?.text == "Changed" && changed?.button.title == "Changed button", "changes made in Objective-C")
 
-    // The style's fill follows the state; the application's own color stays.
-    func fill(_ configuration: UIButton.Configuration, _ button: UIButton) -> UIColor? {
-        return configuration.updated(for: button).background.backgroundColor
+    // The style's fill follows the state, also when an updated configuration is updated again.
+    // The application's own color stays.
+    let button = UIButton(type: .system)
+    func updated(_ configuration: NSObject) -> NSObject {
+        return configuration.perform(NSSelectorFromString("updatedConfigurationForButton:"), with: button)
+            .takeUnretainedValue() as! NSObject
     }
-    let pressed = UIButton(type: .system)
-    var own = UIButton.Configuration.filled()
-    let normal = fill(own, pressed)
-    let once = own.updated(for: pressed)
-    pressed.isEnabled = false
-    check(fill(once, pressed) != normal, "disabled fill")
-    pressed.isEnabled = true
-    check(fill(once.updated(for: pressed), pressed) == normal, "enabled fill again")
-    own.background.backgroundColor = .blue
-    check(fill(own, pressed) == .blue, "own fill")
+    func fill(_ configuration: NSObject) -> UIColor? {
+        return configuration.value(forKeyPath: "background.backgroundColor") as? UIColor
+    }
+    let enabled = updated(object)
+    button.isEnabled = false
+    let disabled = updated(enabled)
+    check(fill(enabled) != nil && fill(disabled) != fill(enabled), "disabled fill")
+    button.isEnabled = true
+    check(fill(updated(disabled)) == fill(enabled), "enabled fill again")
+    object.setValue(UIColor.blue, forKeyPath: "background.backgroundColor")
+    check(fill(updated(object)) == .blue, "own fill")
 
     let actions = ["a", "a", "b"].map { UIAction(title: "", identifier: UIAction.Identifier($0)) { _ in } }
     check(actions[0] == actions[1] && actions[0] != actions[2], "actions compare by identifier")
