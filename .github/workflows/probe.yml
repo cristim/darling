@@ -14,6 +14,5 @@ jobs:
     - run: |
         sw_vers; swiftc --version
         set +e
-        swiftc -O -o types proof-programs/types.swift 2>&1 | grep error: ; ./types
-        swiftc -O -swift-version 5 -parse-as-library -o ct proof-programs/ct.swift 2>&1 | grep error: ; perl -e 'alarm 60; exec @ARGV' ./ct; echo "rc=$?"
+        swiftc -O -swift-version 5 -o url proof-programs/url.swift 2>&1 | grep error: ; ./url
         exit 0
