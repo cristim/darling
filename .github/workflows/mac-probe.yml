@@ -19,7 +19,7 @@ jobs:
           grep -n -B3 -A2 'trackConfiguration\|alignmentRectProvider\|func addSymbolEffect<' $F | head -90
           grep -rn -A12 'interface UISliderTrackConfiguration\|interface UISliderTick' $I/System/Library/Frameworks/UIKit.framework/Headers/ | cut -d- -f2- | head -40
           sw_vers
-          swiftc -suppress-warnings -target $(uname -m)-apple-ios18.0-macabi -sdk $SDK \
+          swiftc -suppress-warnings -target $(uname -m)-apple-ios26.0-macabi -sdk $SDK \
             -Fsystem $I/System/Library/Frameworks -I $I/usr/lib/swift -L$I/usr/lib -L$I/usr/lib/swift test.swift -o facts
           codesign -s - facts
           echo "== test"
