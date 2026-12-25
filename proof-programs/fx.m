@@ -43,7 +43,7 @@ int main(int argc, char **argv) { @autoreleasepool {
             TRY("function", @"-"); TRY("operand", [x operand]); TRY("keyPath", [x keyPath]);
             NSFetchRequest *q = [NSFetchRequest fetchRequestWithEntityName: @"Item"]; q.sortDescriptors = f.sortDescriptors;
             q.predicate = k ? [NSComparisonPredicate predicateWithLeftExpression: [NSExpression expressionForKeyPath: @"n"] rightExpression: x modifier: 0 type: NSEqualToPredicateOperatorType options: 0] : [NSComparisonPredicate predicateWithLeftExpression: [NSExpression expressionForEvaluatedObject] rightExpression: x modifier: 0 type: NSInPredicateOperatorType options: 0];
-            TRY("predicate", [q.predicate predicateFormat]); TRY("in memory", [[[@[a, b, d] filteredArrayUsingPredicate: q.predicate] valueForKey: @"t"] componentsJoinedByString: @","]);
+            TRY("predicate", [q.predicate predicateFormat]); TRY("in memory", ([[[@[a, b, d] filteredArrayUsingPredicate: q.predicate] valueForKey: @"t"] componentsJoinedByString: @","]));
             TRY("fetch", [[[c executeFetchRequest: q error: &err] valueForKey: @"t"] componentsJoinedByString: @","]);
         }
         TRY("not a request", cls([[NSFetchRequestExpression expressionForFetch: [NSExpression expressionForConstantValue: @"x"] context: ce countOnly: NO] expressionValueWithObject: nil context: nil]));
