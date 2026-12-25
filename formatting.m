@@ -1,48 +1,38 @@
-// Prints the public constants and the default configuration of UITextFormattingViewController.
+// Prints the public constants and the default configuration of UITextFormattingViewController, found at run time
+// because the SDK marks them unavailable to Mac Catalyst; and the superclasses of UIKit's backdrop layer.
 #import <UIKit/UIKit.h>
+#import <objc/message.h>
+#import <objc/runtime.h>
+#include <dlfcn.h>
 #include <stdio.h>
-#define K(n) printf("%s = \"%s\"\n", #n, [UITextFormattingViewController##n UTF8String])
-int main(void)
+#define get(o, s, T) ((T (*)(id, SEL))objc_msgSend)(o, sel_registerName(s))
+int main(int argc, char **argv)
 {
 	setvbuf(stdout, NULL, _IONBF, 0);
 	@autoreleasepool {
-		K(FontAttributesComponentKey); K(FontPickerComponentKey); K(FontSizeComponentKey);
-		K(FormattingStylesComponentKey); K(HighlightComponentKey); K(HighlightPickerComponentKey);
-		K(ListStylesComponentKey); K(TextAlignmentComponentKey); K(TextAlignmentAndJustificationComponentKey);
-		K(TextColorComponentKey); K(TextIndentationComponentKey); K(LineHeightComponentKey);
-#ifdef NEW
-		K(FontPointSizeComponentKey);
-#endif
-		printf("sizes automatic %ld mini %ld small %ld regular %ld large %ld extra large %ld\n",
-			(long)UITextFormattingViewControllerComponentSizeAutomatic, (long)UITextFormattingViewControllerComponentSizeMini,
-			(long)UITextFormattingViewControllerComponentSizeSmall, (long)UITextFormattingViewControllerComponentSizeRegular,
-			(long)UITextFormattingViewControllerComponentSizeLarge, (long)UITextFormattingViewControllerComponentSizeExtraLarge);
-		UITextFormattingViewControllerConfiguration *c = [UITextFormattingViewControllerConfiguration new];
-		for (UITextFormattingViewControllerComponentGroup *g in c.groups) {
+		for (Class c = objc_getClass("UICABackdropLayer"); c; c = class_getSuperclass(c))
+			printf("%s ", class_getName(c));
+		printf("\n");
+		char line[256];
+		while (fgets(line, sizeof line, stdin)) {
+			line[strcspn(line, "\n")] = 0;
+			NSString *const *p = dlsym(RTLD_DEFAULT, line);
+			printf("%s = %s\n", line, p ? [*p description].UTF8String : "MISSING");
+		}
+		id c = [NSClassFromString(@"UITextFormattingViewControllerConfiguration") new];
+		for (id g in get(c, "groups", NSArray *)) {
 			printf("group");
-			for (UITextFormattingViewControllerComponent *e in g.components)
-				printf(" %s/%ld", e.componentKey.UTF8String, (long)e.preferredSize);
+			for (id e in get(g, "components", NSArray *))
+				printf(" %s/%ld", get(e, "componentKey", NSString *).UTF8String, (long)get(e, "preferredSize", NSInteger));
 			printf("\n");
 		}
-		printf("styles %s font picker %s\n", c.formattingStyles.description.UTF8String ?: "nil",
-			c.fontPickerConfiguration.description.UTF8String ? "set" : "nil");
-		UITextFormattingViewControllerComponent *a = [[UITextFormattingViewControllerComponent alloc]
-			initWithComponentKey:UITextFormattingViewControllerFontSizeComponentKey
-			preferredSize:UITextFormattingViewControllerComponentSizeSmall], *b = [[UITextFormattingViewControllerComponent alloc]
-			initWithComponentKey:UITextFormattingViewControllerFontSizeComponentKey
-			preferredSize:UITextFormattingViewControllerComponentSizeSmall];
-		printf("component equal %d copy same %d\n", [a isEqual:b], [a copy] == a);
-		UITextFormattingViewControllerComponentGroup *g = [[UITextFormattingViewControllerComponentGroup alloc] initWithComponents:@[a]],
-			*h = [[UITextFormattingViewControllerComponentGroup alloc] initWithComponents:@[b]];
-		printf("group equal %d copy same %d\n", [g isEqual:h], [g copy] == g);
-		UITextFormattingViewControllerConfiguration *x = [[UITextFormattingViewControllerConfiguration alloc] initWithGroups:@[g]],
-			*y = [x copy];
-		printf("configuration equal-to-copy %d copy same %d\n", [x isEqual:y], x == y);
-		for (id o in @[a, g, x]) {
-			NSError *err = nil;
-			NSData *d = [NSKeyedArchiver archivedDataWithRootObject:o requiringSecureCoding:YES error:&err];
-			id r = d ? [NSKeyedUnarchiver unarchivedObjectOfClass:[o class] fromData:d error:&err] : nil;
-			printf("%s archives %d round trip equal %d\n", object_getClassName(o), d != nil, [r isEqual:o]);
+		printf("font picker configuration %s\n", get(c, "fontPickerConfiguration", id) ? "set" : "nil");
+		for (NSString *n in @[@"Component", @"ComponentGroup", @"Configuration"]) {
+			Class k = NSClassFromString([@"UITextFormattingViewController" stringByAppendingString:n]);
+			id o = [k new], d = [NSKeyedArchiver archivedDataWithRootObject:o requiringSecureCoding:YES error:NULL];
+			id r = d ? [NSKeyedUnarchiver unarchivedObjectOfClass:k fromData:d error:NULL] : nil;
+			printf("%s copy same %d equal %d archives %d round trip equal %d\n", class_getName(k), [o copy] == o,
+				[[o copy] isEqual:o], d != nil, [r isEqual:o]);
 		}
 	}
 	return 0;

@@ -5,11 +5,7 @@ on:
 permissions: {}
 jobs:
   probe:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15-intel, macos-26, macos-26-intel]
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-26-intel
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -18,21 +14,12 @@ jobs:
       - run: |
           set +e
           sw_vers
-          SDK=$(xcrun --show-sdk-path); I=$SDK/System/iOSSupport
-          echo "SDK $(xcrun --show-sdk-version)"
-          echo "== declared in public headers"
-          sed -n 's/.*"\(.*\)".*/\1/p' names.h | while read c; do
-            grep -rhoE "@interface $c *:[^{]*" $I/System/Library/Frameworks/UIKit.framework/Headers | head -1
-          done
-          clang -fobjc-arc -Wno-everything -target $(uname -m)-apple-ios17.0-macabi -isysroot $SDK \
-            -iframework $I/System/Library/Frameworks -L$I/usr/lib probe.m -framework UIKit -framework Foundation \
-            -framework CoreGraphics -o probe || exit 1
-          codesign -s - probe
-          ./probe
+          SDK=$(xcrun --show-sdk-path); I=$SDK/System/iOSSupport; H=$I/System/Library/Frameworks/UIKit.framework/Headers
+          cc() { clang -Wno-everything -target $(uname -m)-apple-ios18.0-macabi -isysroot $SDK \
+            -iframework $I/System/Library/Frameworks -L$I/usr/lib "$@" -framework Foundation -framework CoreGraphics; }
+          echo "== the Darling test"
+          cc test.m -o t && codesign -s - t && ./t; echo "test exit $?"
           echo "== text formatting"
-          grep -rhoE 'UITextFormattingViewControllerComponentSize[A-Za-z]+' $I/System/Library/Frameworks/UIKit.framework/Headers | sort -u
-          b() { clang $1 -fobjc-arc -Wno-everything -target $(uname -m)-apple-ios18.0-macabi -isysroot $SDK \
-            -iframework $I/System/Library/Frameworks -L$I/usr/lib formatting.m -framework UIKit -framework Foundation -o formatting; }
-          b -DNEW || b
-          codesign -s - formatting
-          ./formatting
+          grep -A12 'ENUM.*ComponentSize' $H/UITextFormattingViewControllerComponent.h | grep -oE 'UITextFormattingViewControllerComponentSize[A-Za-z]*( *= *[0-9]+)?'
+          cc -fobjc-arc formatting.m -framework UIKit -o f && codesign -s - f || exit 1
+          grep -rhoE 'const UITextFormattingViewController[A-Za-z]+' $H | sed 's/const //' | sort -u | ./f
