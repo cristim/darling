@@ -58,8 +58,7 @@ MainActor.assumeIsolated {
     check(item.title == "T" && item.image?.size.width == 2, "bar item title and image")
     check(item.target === target && item.action == selector, "bar item action")
     check(item.menu?.title == "M", "bar item menu")
-    print("menu", item.menu === menu, item.menu?.title ?? "nil", "title", item.title ?? "nil", "image", item.image?.size.width ?? -1, "target", item.target === target, "action", item.action == selector)
-    item.setSymbolImage(two, contentTransition: .replace)
+    item.setSymbolImage(two, contentTransition: ReplaceSymbolEffect.replace)
     check(item.image?.size.width == 3, "bar item symbol image")
 
     // Traits.
