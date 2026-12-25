@@ -3,7 +3,8 @@
 //
 // The first use of a fault whose row is gone, measured on macOS 26.7.3: the context is asked
 // -shouldHandleInaccessibleFault:forObjectID:triggeredByProperty:. YES deletes the object and empties it, NO makes
-// this and every later use raise NSObjectInaccessibleException.
+// this and every later use raise NSObjectInaccessibleException. A fault is an object not used since it was fetched,
+// made by -objectWithID: or refreshed: the row may go after that.
 // Prints PASS when everything holds.
 
 #import <CoreData/CoreData.h>
@@ -139,6 +140,144 @@ static void quiet(void) {
     CHECK(asked == 0 && ![context hasChanges]);
 }
 
+// How the context comes to hold b before another context deletes its row.
+typedef enum { Refreshed, Merged, RefreshedTwice, FetchedAgain, Fetched, WithID, Child, ChildNew, Used } Origin;
+// What is done with b then.
+typedef enum { Read, Delete, Will, Primitive, Inverse } Action;
+
+static NSManagedObject *add(NSManagedObjectContext *context, NSString *name) {
+    NSManagedObject *item = [NSEntityDescription insertNewObjectForEntityForName: @"Item" inManagedObjectContext: context];
+    [item setValue: name forKey: @"title"];
+    return item;
+}
+
+static void after(Origin origin, Action action, BOOL handle) {
+    int before = failures;
+    Context *context = newContext(), *other = newContext();
+    Context *used = context;
+    NSManagedObject *a = add(context, @"a"), *b = add(context, @"b"), *d = add(context, @"d");
+    [a setValue: b forKey: @"one"];
+    CHECK([context save: NULL]);
+    NSManagedObjectID *gone = [b objectID];
+
+    if (origin == Child || origin == ChildNew) {
+        used = [[[Context alloc] initWithConcurrencyType: NSMainQueueConcurrencyType] autorelease];
+        [used setParentContext: context];
+        b = [used objectWithID: gone];
+        if (origin == Child)
+            [used refreshObject: b mergeChanges: NO];
+        [context refreshAllObjects];
+    } else if (origin == Fetched) {
+        used = newContext();
+        NSFetchRequest *request = [NSFetchRequest fetchRequestWithEntityName: @"Item"];
+        [request setPredicate: [NSPredicate predicateWithFormat: @"title == %@", @"b"]];
+        b = [[used executeFetchRequest: request error: NULL] lastObject];
+        CHECK([b isFault]);
+    } else if (origin == WithID) {
+        used = newContext();
+        b = [used objectWithID: gone];
+        CHECK([b isFault]);
+    } else if (origin == Used) {
+        CHECK([[b valueForKey: @"title"] isEqual: @"b"] && ![b isFault]);
+    } else {
+        [context refreshObject: b mergeChanges: origin == Merged];
+        CHECK([b isFault]);
+    }
+    [used setShouldDeleteInaccessibleFaults: handle];
+    asked = 0;
+    answer = -1;
+    askedKey = @"not asked";
+    [other deleteObject: [other objectWithID: gone]];
+    CHECK([other save: NULL]);
+
+    if (origin == RefreshedTwice)
+        [used refreshObject: b mergeChanges: YES];
+    if (origin == FetchedAgain) {
+        NSFetchRequest *all = [NSFetchRequest fetchRequestWithEntityName: @"Item"];
+        CHECK(![[used executeFetchRequest: all error: NULL] containsObject: b]);
+    }
+    CHECK(asked == 0 && ![used hasChanges]);
+
+    BOOL deleted = handle && origin != Used; // whether b ends up deleted
+    if (action == Delete) {
+        [used deleteObject: b];
+        deleted = YES;
+        CHECK(![b isFault] && [b isDeleted] && [b valueForKey: @"title"] == nil && asked == 0);
+    } else if (action == Will && handle) {
+        [b willChangeValueForKey: @"title"];
+        CHECK(asked == 1 && [askedKey isEqual: @"title"] && [b isDeleted]);
+        [b setPrimitiveValue: @"y" forKey: @"title"];
+        [b didChangeValueForKey: @"title"];
+        CHECK([[b valueForKey: @"title"] isEqual: @"y"]);
+    } else if (action == Will) {
+        CHECK(raises(^{ [b willChangeValueForKey: @"title"]; }));
+        [b setPrimitiveValue: @"y" forKey: @"title"];
+        [b didChangeValueForKey: @"title"];
+        CHECK([[b valueForKey: @"title"] isEqual: @"y"]);
+        CHECK(asked == 1 && [b isFault] && ![b isDeleted] && ![used hasChanges]);
+    } else if (action == Primitive && handle) {
+        CHECK([b primitiveValueForKey: @"title"] == nil);
+        CHECK(asked == 1 && [askedKey isEqual: @"title"] && ![b isFault] && [b isDeleted]);
+    } else if (action == Primitive) {
+        CHECK(raises(^{ [b primitiveValueForKey: @"title"]; }));
+        CHECK(raises(^{ [b valueForKey: @"title"]; }));
+        CHECK(asked == 2 && [b isFault] && ![b isDeleted] && ![used hasChanges]);
+    } else if (action == Inverse) {
+        [used setStalenessInterval: 0];
+        if (handle) {
+            [a setValue: d forKey: @"one"];
+            [d setValue: b forKey: @"one"];
+            CHECK(asked == 1 && [b isDeleted] && [b valueForKey: @"title"] == nil);
+        } else {
+            CHECK(raises(^{ [a setValue: d forKey: @"one"]; }));
+            CHECK(raises(^{ [d setValue: b forKey: @"one"]; }));
+            CHECK(raises(^{ [b valueForKey: @"title"]; }));
+            CHECK(asked == 3 && [b isFault] && ![b isDeleted] && [used hasChanges]);
+        }
+    } else if (origin == Used) {
+        CHECK([[b valueForKey: @"title"] isEqual: @"b"] && asked == 0 && ![b isDeleted]);
+    } else if (handle) {
+        CHECK([b valueForKey: @"title"] == nil);
+        CHECK(asked == 1 && [askedKey isEqual: @"title"] && ![b isFault] && [b isDeleted]);
+        CHECK([used hasChanges] && [[used deletedObjects] containsObject: b]);
+    } else {
+        @try {
+            [b valueForKey: @"title"];
+            CHECK(!"the read raised");
+        } @catch (NSException *exception) {
+            NSError *underlying = [[exception userInfo] objectForKey: NSUnderlyingErrorKey];
+            CHECK([[exception name] isEqual: @"NSObjectInaccessibleException"]);
+            CHECK([[exception userInfo] objectForKey: NSAffectedObjectsErrorKey] != nil);
+            CHECK(origin == Child ? underlying == nil : [underlying code] == NSManagedObjectReferentialIntegrityError);
+        }
+        CHECK(asked == 1 && [b isFault] && ![b isDeleted] && ![used hasChanges]);
+    }
+
+    NSError *error = nil;
+    BOOL saved = [used save: &error];
+    if (action == Inverse) {
+        CHECK(!saved && [error code] == NSManagedObjectMergeError);
+    } else {
+        CHECK(saved);
+        if (deleted)
+            CHECK([b isFault] && ![b isDeleted] && [b managedObjectContext] == nil);
+        else
+            CHECK([b isFault] == (origin != Used) && [b managedObjectContext] == used);
+    }
+    if (failures != before)
+        printf("  origin %d, action %d, handle %d\n", origin, action, handle);
+}
+
+static void measured(void) {
+    for (int handle = 0; handle < 2; handle++) {
+        for (Origin origin = Refreshed; origin <= Used; origin++)
+            if (origin != ChildNew || handle)
+                after(origin, Read, handle);
+        for (Action action = Delete; action <= Inverse; action++)
+            after(Refreshed, action, handle);
+    }
+}
+
 int main(void) {
     alarm(60);
     @autoreleasepool {
@@ -179,6 +318,8 @@ int main(void) {
                 refused(first, YES, NO);
             }
             quiet();
+            if ([type isEqual: NSSQLiteStoreType])
+                measured();
             if (failures)
                 printf("  with %s\n", [type UTF8String]);
             unlink([path fileSystemRepresentation]);
