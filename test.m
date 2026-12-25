@@ -157,9 +157,11 @@ int main(void)
 		CHECK(view(@"_UIBackgroundExtensionView") != nil && view(@"_UIScrollViewScrollIndicator") != nil);
 
 		for (NSString *name in @[@"_UIBackgroundViewConfiguration", @"_UICellAccessoryConfigurationCheckmark",
-		                         @"_UICellAccessoryConfigurationInsert"]) {
-			id made = [[NSClassFromString(name) alloc] init], copy = [made copy];
-			CHECK(made != nil && copy != made && [copy isEqual:made] && [copy hash] == [made hash]);
+		                         @"_UICellAccessoryConfigurationInsert", @"_UISheetPresentationControllerAppearance"]) {
+			id made = [[NSClassFromString(name) alloc] init], other = [[NSClassFromString(name) alloc] init];
+			CHECK(made != nil && [other isEqual:made] && [other hash] == [made hash]);
+			id copy = [made conformsToProtocol:@protocol(NSCopying)] ? [made copy] : nil;
+			CHECK(copy == nil || (copy != made && [copy isEqual:made]));
 			NSData *data = [NSKeyedArchiver archivedDataWithRootObject:made requiringSecureCoding:YES error:NULL];
 			CHECK(data != nil && [[NSKeyedUnarchiver unarchivedObjectOfClass:[made class] fromData:data error:NULL] isEqual:made]);
 		}
@@ -177,7 +179,14 @@ int main(void)
 		CHECK([(Class<UINSIntegerTraitDefinition>)trait defaultValue] == -1);
 		CHECK([[trait identifier] isEqual:@"_UITraitGlassElevationLevel"] && [[trait name] isEqual:@"GlassElevationLevel"]);
 		CHECK([NSClassFromString(@"_UIScrollPocketInteraction") conformsToProtocol:@protocol(UIInteraction)]);
-		CHECK([[NSClassFromString(@"_UIScrollPocketCollectorInteraction") alloc] init] != nil);
+		id glass = [[NSClassFromString(@"_UIViewGlass") alloc] init];
+		CHECK(glass != nil && [glass isEqual:[[NSClassFromString(@"_UIViewGlass") alloc] init]]);
+		id<UIInteraction> interaction = [[NSClassFromString(@"_UIScrollPocketCollectorInteraction") alloc] init];
+		UIView *owner = view(@"UITransitionView");
+		[owner addInteraction:interaction];
+		CHECK(interaction != nil && [interaction view] == owner);
+		[owner removeInteraction:interaction];
+		CHECK([interaction view] == nil);
 
 		/* A method that Darling does not have must not look as if it worked. */
 		SEL unknown = NSSelectorFromString(@"darlingUnknownMethod");
