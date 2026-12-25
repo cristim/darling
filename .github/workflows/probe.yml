@@ -13,6 +13,6 @@ jobs:
     - uses: actions/checkout@v4
     - run: |
         set +e; sw_vers; S=$(xcrun --show-sdk-path); cd proof-programs
-        for t in tidy_roundtrip2 cmp2; do clang -w -I$S/usr/include/tidy -o $t $t.c -ltidy 2>&1 | grep -E 'error|Undefined|symbol' | head; done
-        ./tidy_roundtrip2; echo "roundtrip rc=$?"
+        for t in tidy_roundtrip2 cmp2; do clang -w -I$S/usr/include/tidy -o $t $t.c $S/usr/lib/libtidy.tbd 2>&1 | grep -E 'error|Undefined|symbol' | head; done
+        otool -L cmp2 | tail -n +2; ls -la /usr/local/lib/libtidy* 2>/dev/null; ./tidy_roundtrip2; echo "roundtrip rc=$?"
         echo "== CMP"; bash cases.sh cmp2; echo "== CMPEND"
