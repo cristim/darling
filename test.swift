@@ -1,32 +1,89 @@
+// Copyright (C) 2026 Lubos Dolezel
+//
+// UIShape and hover styles in Swift: which shapes are equal, and what a style keeps. The expectations hold on macOS
+// 26.7.3 (Mac Catalyst). The part that resolves shapes needs a context that programs cannot make, so it runs on Darling
+// only. Needs a display.
+//
+// Build (guest binary, against a configured build tree): swiftc with -F <SDK>/System/iOSSupport/System/Library/Frameworks
+// -I <build>/swift-overlay-modules/<arch> and -I <build>/swift-overlay-modules/iOSSupport/<arch> (UIKit), linked with
+// -framework UIKit.
+
+import Foundation
 import UIKit
-setvbuf(stdout, nil, _IONBF, 0)
+
+var failures = 0
+
+func check(_ condition: Bool, _ what: String, _ line: Int = #line) {
+    if !condition {
+        print("FAIL line \(line): \(what)")
+        failures += 1
+    }
+}
+
+// The left half of the content.
+struct Half: UIShapeProvider {
+    let id: Int
+
+    func resolve(in context: Context) -> Resolved {
+        let half = context.contentShape.boundingRect.width / 2
+        return context.contentShape.inset(by: UIEdgeInsets(top: 0, left: 0, bottom: 0, right: half))
+    }
+}
+
+let frame = CGRect(x: 10, y: 20, width: 100, height: 60)
+
+func oval() -> UIBezierPath { return UIBezierPath(ovalIn: frame) }
+
 MainActor.assumeIsolated {
-let r = CGRect(x: 10, y: 20, width: 100, height: 60)
-let insets = UIEdgeInsets(top: 1, left: 2, bottom: 3, right: 4)
-let shapes: [(String, UIShape)] = [("rect", .rect), ("capsule", .capsule), ("circle", .circle), ("rounded", .rect(cornerRadius: 5)), ("rounded circular", .rect(cornerRadius: 5, cornerCurve: .circular)), ("rounded some", .rect(cornerRadius: 5, maskedCorners: [.topLeft])), ("fixed", .fixedRect(r)), ("fixed rounded", .fixedRect(r, cornerRadius: 7)), ("path", .path(UIBezierPath(ovalIn: r))), ("inset", UIShape.rect.inset(by: 3)), ("insets", UIShape.capsule.inset(by: insets))]
-print("== equality")
-for (n, s) in shapes { print(n, shapes.filter { $0.1 == s }.map(\.0), "description \(s)") }
-print("again", UIShape.rect == .rect, UIShape.rect(cornerRadius: 5) == .rect(cornerRadius: 5), UIShape.rect(cornerRadius: 5) == .rect(cornerRadius: 6), UIShape.rect.inset(by: 3) == UIShape.rect.inset(by: 3), UIShape.rect.inset(by: 3) == UIShape.rect.inset(by: UIEdgeInsets(top: 3, left: 3, bottom: 3, right: 3)), UIShape.rect.inset(by: 0) == .rect, UIShape(UIShape.circle) == .circle)
-let path = UIBezierPath(ovalIn: r); print("paths", UIShape.path(path) == .path(path), UIShape.path(path) == .path(UIBezierPath(ovalIn: r)))
-print("== paths")
-// The kept shape resolves when a pointer or hover style is used; reach it through the Objective-C class.
-func call(_ o: NSObject, _ s: String, _ a: Any? = nil) -> NSObject? { let q = NSSelectorFromString(s); return o.responds(to: q) ? o.perform(q, with: a)?.takeUnretainedValue() as? NSObject : nil }
-let kept = UIHoverStyle(effect: .lift, shape: .capsule)
-print("objc shape class", call(kept, "shape").map { NSStringFromClass(type(of: $0)) } ?? "nil", "effect class", call(kept, "effect").map { NSStringFromClass(type(of: $0)) } ?? "nil")
-struct Same: UIShapeProvider { let n: Int; func resolve(in context: Context) -> Resolved { UIShape.rect.resolve(in: context) } }
-print("providers", UIShape(Same(n: 1)) == UIShape(Same(n: 1)), UIShape(Same(n: 1)) == UIShape(Same(n: 2)), "\(UIShape(Same(n: 1)))")
-print("debug", String(reflecting: UIShape.rect(cornerRadius: 5)), UICornerCurve.automatic, UICornerCurve.circular, UICornerCurve.continuous)
-print("== style")
-let style = UIHoverStyle(); print("default", String(describing: style.shape), style.effect, style.isEnabled)
-for (n, e) in [("highlight", .highlight as any UIHoverEffect), ("lift", UIHoverLiftEffect() as any UIHoverEffect), ("automatic", UIHoverAutomaticEffect() as any UIHoverEffect)] {
-    let s = UIHoverStyle(effect: e, shape: .circle); print(n, s.effect, type(of: s.effect), s.shape == .circle, s.isEnabled)
+    // Two sets of the same shapes: each equals only its counterpart.
+    func shapes() -> [UIShape] {
+        return [.rect, .capsule, .circle, .rect(cornerRadius: 5), .rect(cornerRadius: 6),
+                .rect(cornerRadius: 5, cornerCurve: .circular), .rect(cornerRadius: 5, maskedCorners: .topLeft),
+                .fixedRect(frame), .fixedRect(frame, cornerRadius: 7), .path(oval()), UIShape.rect.inset(by: 3),
+                UIShape.capsule.inset(by: 3), UIShape(Half(id: 1)), UIShape(Half(id: 2)), UIShape(UIShape.circle)]
+    }
+    let first = shapes(), second = shapes()
+    for (i, a) in first.enumerated() {
+        for (j, b) in second.enumerated() { check((a == b) == (i == j), "\(a) and \(b)") }
+    }
+    check(UIShape.rect.inset(by: 3) == UIShape.rect.inset(by: UIEdgeInsets(top: 3, left: 3, bottom: 3, right: 3)), "insets")
+    check("\(UIShape.rect) \(UIShape.capsule) \(UIShape.circle)" == "UIShape.rect UIShape.capsule UIShape.circle", "descriptions")
+    check([UICornerCurve.automatic, .circular, .continuous].map { "\($0)" } == ["automatic", "circular", "continuous"], "curves")
+
+    let plain = UIHoverStyle()
+    check(plain.effect is UIHoverAutomaticEffect && plain.shape == nil && plain.isEnabled, "default style")
+    check(UIHoverStyle(effect: .highlight).effect is UIHoverHighlightEffect, "highlight")
+    let style = UIHoverStyle(effect: .lift, shape: .circle)
+    check(style.effect is UIHoverLiftEffect && style.shape == .circle, "lift")
+    let shaped = UIHoverStyle(shape: .capsule)
+    check(shaped.shape == .capsule && shaped.effect is UIHoverAutomaticEffect, "shape only")
+    check(style == UIHoverStyle(effect: .lift, shape: .circle) && plain == UIHoverStyle(), "equal styles")
+    check(style != UIHoverStyle(effect: .lift, shape: .rect), "other shape")
+    check(style != UIHoverStyle(effect: .highlight, shape: .circle), "other effect")
+    let view = UIView()
+    check(view.hoverStyle == nil, "no style")
+    view.hoverStyle = style
+    check(view.hoverStyle == style && view.hoverStyle !== style, "the view copies its style")
+    style.shape = nil
+    style.effect = .automatic
+    check(style == plain && view.hoverStyle?.shape == .circle, "changed style")
+
+    // On Darling only.
+    let make = NSSelectorFromString("darlingContextWithContentShape:"), resolve = NSSelectorFromString("resolvedShapeInContext:")
+    if let maker = NSClassFromString("UIShapeResolutionContext") as AnyObject?, maker.responds(to: make) {
+        func resolved(_ shape: UIShape, _ context: AnyObject?) -> NSObject {
+            let object = UIHoverStyle(shape: shape).value(forKey: "shape") as! NSObject
+            return object.perform(resolve, with: context).takeUnretainedValue() as! NSObject
+        }
+        let context = maker.perform(make, with: resolved(.fixedRect(frame), nil)).takeUnretainedValue()
+        func bounds(_ shape: UIShape) -> CGRect { return resolved(shape, context).value(forKey: "boundingRect") as! CGRect }
+        check(bounds(.rect) == frame && bounds(.path(oval())) == frame, "resolved to the content")
+        check(bounds(.circle) == CGRect(x: 30, y: 20, width: 60, height: 60), "resolved circle")
+        check(bounds(UIShape.capsule.inset(by: 5)) == CGRect(x: 15, y: 25, width: 90, height: 50), "resolved insets")
+        check(bounds(UIShape(Half(id: 1))) == CGRect(x: 10, y: 20, width: 50, height: 60), "resolved by a provider")
+        check(bounds(UIShape(UIShape.circle)) == bounds(.circle), "resolved by a shape")
+    }
 }
-let shaped = UIHoverStyle(shape: .capsule); print("shape only", shaped.effect, shaped.shape == .capsule)
-shaped.shape = nil; print("shape removed", shaped.shape == nil); shaped.shape = .rect; print("shape set", shaped.shape == .rect)
-shaped.effect = .lift; print("effect set", shaped.effect)
-print("copy equal", (shaped.copy() as? UIHoverStyle) == shaped, UIHoverStyle() == UIHoverStyle(), UIHoverStyle(effect: .lift, shape: .rect) == UIHoverStyle(effect: .lift, shape: .rect))
-let v = UIView(); print("view style", v.hoverStyle == nil); v.hoverStyle = shaped; print("view style kept", v.hoverStyle == shaped, v.hoverStyle === shaped)
-let pointer = UIHoverStyle(effect: UIPointerEffect.lift(UITargetedPreviewStub.make()), shape: nil); print("pointer", type(of: pointer.effect))
-print("PASS")
-}
-enum UITargetedPreviewStub { @MainActor static func make() -> UITargetedPreview { let v = UIView(frame: CGRect(x: 0, y: 0, width: 5, height: 5)); return UITargetedPreview(view: v, parameters: UIPreviewParameters(), target: UIPreviewTarget(container: UIView(), center: .zero)) } }
+
+print(failures == 0 ? "PASS" : "\(failures) checks failed")
+exit(failures == 0 ? 0 : 1)
