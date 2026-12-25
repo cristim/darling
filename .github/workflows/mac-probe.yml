@@ -1,0 +1,18 @@
+name: CoreText font notification probe
+on:
+  push:
+    branches: [ci-proof/mac-font-notify]
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          set +e
+          sw_vers
+          clang -fno-objc-arc -Wno-everything notify.m -framework AppKit -framework CoreText -o notify || exit 1
+          ./notify
