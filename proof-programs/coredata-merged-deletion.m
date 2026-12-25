@@ -259,6 +259,8 @@ static void reinserted(NSString *type, BOOL ownDeletion) {
     [first undo];
     saveAndMerge(first, second);
     BOOL deleted = [theirs isDeleted];
+    // a store without versions cannot tell the new row from the one deleted here, so a deletion of its own stays
+    BOOL back = !ownDeletion || [type isEqual: NSSQLiteStoreType];
     [theirChild setValue: @"changed" forKey: @"name"];
     BOOL saved = save(second, "save after a deletion that was undone");
     NSPersistentStoreCoordinator *reading = coordinator;
@@ -274,10 +276,10 @@ static void reinserted(NSString *type, BOOL ownDeletion) {
            [type UTF8String], ownDeletion, deleted, saved,
            [[[[rows valueForKey: @"name"] componentsJoinedByString: @","] description] UTF8String], [owned UTF8String]);
     if ([[NSFileManager defaultManager] fileExistsAtPath: @"/Volumes/SystemRoot"]) {
-        CHECK(!deleted);
+        CHECK(deleted == !back);
         CHECK(saved);
-        CHECK([[rows valueForKey: @"name"] isEqual: (@[@"changed", @"gone"])]);
-        CHECK([owned isEqual: @"gone"]);
+        CHECK([[rows valueForKey: @"name"] isEqual: back ? (@[@"changed", @"gone"]) : (@[@"changed"])]);
+        CHECK(back ? [owned isEqual: @"gone"] : owned == nil);
     }
     [[NSFileManager defaultManager] removeItemAtURL: url error: NULL];
 }
@@ -313,6 +315,132 @@ static void failedSave(void) {
     CHECK(save(context, "save after the failed ones"));
     CHECK([storedNames(coordinator, NSXMLStoreType, url) isEqual: (@[@"doomed", @"good", @"kept"])]);
     [files removeItemAtURL: url error: NULL];
+}
+
+// this context moves the child away from the object (to another one, or to none) and has not saved that when the
+// object is deleted and undone elsewhere: its change wins on both sides
+static void movedAway(NSString *type, BOOL toAnother) {
+    NSURL *url = [NSURL fileURLWithPath: [NSTemporaryDirectory() stringByAppendingPathComponent:
+        [NSString stringWithFormat: @"cd-moved-away-%d-%@-%d", getpid(), type, toAnother]]];
+    [[NSFileManager defaultManager] removeItemAtURL: url error: NULL];
+    NSPersistentStoreCoordinator *coordinator = [[[NSPersistentStoreCoordinator alloc] initWithManagedObjectModel: familyModel()] autorelease];
+    CHECK([coordinator addPersistentStoreWithType: type configuration: nil URL: url options: nil error: NULL] != nil);
+    NSManagedObjectContext *first = contextOn(coordinator), *second = contextOn(coordinator);
+    NSManagedObject *gone = insert(first, @"gone"), *child = insert(first, @"child"), *other = insert(first, @"other");
+    [child setValue: gone forKey: @"owner"];
+    CHECK(save(first, "setup"));
+    NSManagedObject *theirs = [second objectWithID: [gone objectID]], *theirChild = [second objectWithID: [child objectID]],
+        *theirOther = [second objectWithID: [other objectID]];
+    CHECK([[theirs valueForKey: @"items"] count] == 1);
+    [theirChild setValue: toAnother ? theirOther : nil forKey: @"owner"];
+    [first setUndoManager: [[[NSUndoManager alloc] init] autorelease]];
+    [first deleteObject: gone];
+    saveAndMerge(first, second);
+    [first undo];
+    saveAndMerge(first, second);
+    CHECK(![theirs isDeleted]);
+    CHECK([[theirs valueForKey: @"items"] count] == 0);
+    CHECK([theirChild valueForKey: @"owner"] == (toAnother ? theirOther : nil));
+    CHECK(save(second, "save of a change made before a deletion that was undone"));
+    NSPersistentStoreCoordinator *reading = coordinator;
+    if (![type isEqual: NSInMemoryStoreType]) {
+        reading = [[[NSPersistentStoreCoordinator alloc] initWithManagedObjectModel: familyModel()] autorelease];
+        CHECK([reading addPersistentStoreWithType: type configuration: nil URL: url options: nil error: NULL] != nil);
+    }
+    NSFetchRequest *request = [NSFetchRequest fetchRequestWithEntityName: @"Note"];
+    [request setSortDescriptors: @[[NSSortDescriptor sortDescriptorWithKey: @"name" ascending: YES]]];
+    NSArray *rows = [contextOn(reading) executeFetchRequest: request error: NULL];
+    CHECK([[rows valueForKey: @"name"] isEqual: (@[@"child", @"gone", @"other"])]);
+    if ([rows count] == 3) {
+        CHECK([[rows objectAtIndex: 0] valueForKey: @"owner"] == (toAnother ? [rows objectAtIndex: 2] : nil));
+        CHECK([[[rows objectAtIndex: 1] valueForKey: @"items"] count] == 0);
+        CHECK([[[rows objectAtIndex: 2] valueForKey: @"items"] count] == (toAnother ? 1 : 0));
+    }
+    [[NSFileManager defaultManager] removeItemAtURL: url error: NULL];
+}
+
+// the other context's insertion is merged only after this one has read the object and deleted it: the deletion stays
+static void lateMerge(NSString *type) {
+    NSURL *url = [NSURL fileURLWithPath: [NSTemporaryDirectory() stringByAppendingPathComponent:
+        [NSString stringWithFormat: @"cd-late-merge-%d-%@", getpid(), type]]];
+    [[NSFileManager defaultManager] removeItemAtURL: url error: NULL];
+    NSPersistentStoreCoordinator *coordinator = coordinatorFor(type, url);
+    NSManagedObjectContext *first = contextOn(coordinator), *second = contextOn(coordinator);
+    NSManagedObject *made = insert(first, @"new");
+    __block NSNotification *queued = nil;
+    id observer = [[NSNotificationCenter defaultCenter] addObserverForName: NSManagedObjectContextDidSaveNotification
+        object: first queue: nil usingBlock: ^(NSNotification *note) { queued = [note retain]; }];
+    CHECK(save(first, "insert"));
+    [[NSNotificationCenter defaultCenter] removeObserver: observer];
+    NSManagedObject *seen = [second objectWithID: [made objectID]];
+    CHECK([[seen valueForKey: @"name"] isEqual: @"new"]);
+    [second deleteObject: seen];
+    [second mergeChangesFromContextDidSaveNotification: [queued autorelease]];
+    CHECK([seen isDeleted]);
+    CHECK(save(second, "delete after a late merge"));
+    CHECK([storedNames(coordinator, type, url) count] == 0);
+    [[NSFileManager defaultManager] removeItemAtURL: url error: NULL];
+}
+
+// a model with one entity for a SQLite store and one for an XML store, on new or existing files
+static NSPersistentStoreCoordinator *mixedStores(NSURL *sqlite, NSURL *xml) {
+    NSManagedObjectModel *m = model();
+    NSEntityDescription *note = [[m entities] firstObject], *log = [[[model() entities] firstObject] copy];
+    [log setName: @"Log"];
+    [m setEntities: @[note, [log autorelease]]];
+    [m setEntities: @[log] forConfiguration: @"S"];
+    [m setEntities: @[note] forConfiguration: @"X"];
+    NSPersistentStoreCoordinator *made = [[[NSPersistentStoreCoordinator alloc] initWithManagedObjectModel: m] autorelease];
+    CHECK([made addPersistentStoreWithType: NSSQLiteStoreType configuration: @"S" URL: sqlite options: nil error: NULL] != nil);
+    CHECK([made addPersistentStoreWithType: NSXMLStoreType configuration: @"X" URL: xml options: nil error: NULL] != nil);
+    return made;
+}
+
+static NSArray *namesOf(NSString *entity, NSPersistentStoreCoordinator *coordinator) {
+    NSFetchRequest *request = [NSFetchRequest fetchRequestWithEntityName: entity];
+    [request setSortDescriptors: @[[NSSortDescriptor sortDescriptorWithKey: @"name" ascending: YES]]];
+    return [[contextOn(coordinator) executeFetchRequest: request error: NULL] valueForKey: @"name"];
+}
+
+static NSManagedObject *named(NSManagedObjectContext *context, NSString *entity, NSString *name) {
+    NSManagedObject *made = [NSEntityDescription insertNewObjectForEntityForName: entity inManagedObjectContext: context];
+    [made setValue: name forKey: @"name"];
+    return made;
+}
+
+// a save that one of the two stores refuses writes neither, so that it can be tried again
+static void bothOrNeither(void) {
+    NSString *base = [NSTemporaryDirectory() stringByAppendingPathComponent:
+        [NSString stringWithFormat: @"cd-mixed-%d", getpid()]];
+    NSURL *sqlite = [NSURL fileURLWithPath: [base stringByAppendingString: @".sqlite"]],
+        *xml = [NSURL fileURLWithPath: [base stringByAppendingString: @".xml"]];
+    NSFileManager *files = [NSFileManager defaultManager];
+    [files removeItemAtURL: sqlite error: NULL];
+    [files removeItemAtURL: xml error: NULL];
+    NSPersistentStoreCoordinator *coordinator = mixedStores(sqlite, xml);
+    NSManagedObjectContext *context = contextOn(coordinator), *other = contextOn(coordinator);
+    named(context, @"Note", @"n1");
+    NSManagedObject *entry = named(context, @"Log", @"l1");
+    CHECK(save(context, "setup"));
+    CHECK([files removeItemAtURL: xml error: NULL]);
+    CHECK([files createDirectoryAtPath: [xml path] withIntermediateDirectories: NO attributes: nil error: NULL]);
+    named(context, @"Note", @"n2");
+    named(context, @"Log", @"l2");
+    CHECK(!save(context, NULL));
+    CHECK([files removeItemAtURL: xml error: NULL]);
+    CHECK(save(context, "the same save again"));
+    NSPersistentStoreCoordinator *reading = mixedStores(sqlite, xml);
+    CHECK([namesOf(@"Note", reading) isEqual: (@[@"n1", @"n2"])]);
+    CHECK([namesOf(@"Log", reading) isEqual: (@[@"l1", @"l2"])]);
+    // now the SQLite store refuses
+    [[other objectWithID: [entry objectID]] setValue: @"theirs" forKey: @"name"];
+    CHECK(save(other, "their change"));
+    [entry setValue: @"mine" forKey: @"name"];
+    named(context, @"Note", @"n3");
+    CHECK(!save(context, NULL));
+    CHECK([namesOf(@"Note", mixedStores(sqlite, xml)) isEqual: (@[@"n1", @"n2"])]);
+    [files removeItemAtURL: sqlite error: NULL];
+    [files removeItemAtURL: xml error: NULL];
 }
 
 // an update of what another context deleted and saved, without a merge: the error policy refuses it in every store;
@@ -352,6 +480,7 @@ int main(void) {
         throughAChild(NO);
         threeLevels();
         failedSave();
+        bothOrNeither();
         for (NSString *type in @[NSSQLiteStoreType, NSXMLStoreType, NSInMemoryStoreType]) {
             takeBack(@"rollback", type);
             takeBack(@"refresh", type);
@@ -360,6 +489,9 @@ int main(void) {
             updateOfDeleted(type, YES);
             reinserted(type, NO);
             reinserted(type, YES);
+            lateMerge(type);
+            movedAway(type, YES);
+            movedAway(type, NO);
         }
     }
     printf(failures == 0 ? "PASS\n" : "FAIL\n");
