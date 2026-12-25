@@ -10,9 +10,9 @@ let odd = f.filter(on: ColumnID("age", Int.self)) { ($0 ?? 0) == 20 || ($0 ?? 0)
 p("gap rows indices", Array(odd.rows.indices)); p("gap start/end/count", (odd.rows.startIndex, odd.rows.endIndex, odd.rows.count)); p("gap names", odd.rows.map { $0["name"] as? String ?? "nil" }); p("gap column indices", Array(odd["age", Int.self].indices)); p("gap materialized", Array(DataFrame(odd).rows.indices))
 p("gap column values", odd["age", Int.self].map { $0 ?? -1 }); p("gap index after 1", odd.rows.index(after: 1))
 p("suffix indices", Array(f.suffix(1).rows.indices)); p("suffix2 indices", Array(f.suffix(2).rows.indices)); p("prefix indices", Array(f.prefix(2).rows.indices)); p("range slice indices", Array(f[1..<3].rows.indices)); p("range slice column indices", Array(f[1..<3]["age", Int.self].indices))
-p("slice of slice", Array(f[1..<4].prefix(2).rows.indices)); p("sorted indices", Array(f.sorted(on: "age", Int.self, order: .descending).rows.indices)); p("grouped", f.grouped(by: "name").first.map { Array($0.group.rows.indices) })
+p("slice of slice", Array(f[1..<4].prefix(2).rows.indices)); p("sorted indices", Array(f.sorted(on: "age", Int.self, order: .descending).rows.indices)); p("grouped", f.grouped(by: ColumnID("name", String.self)).map { Array($0.group.rows.indices) })
 let sp = f.randomSplit(by: 0.5, seed: 1); p("split", (Array(sp.0.rows.indices), Array(sp.1.rows.indices)))
-var lit: DataFrame = ["x": [1,2,3], "y": ["p",nil,"r"]]; p("literal order", lit.columns.map(\.name)); var fs = lit[1..<3]; let last = fs.rows[2]; fs.rows[1] = last; p("slice write base", fs.base["x"].map { $0 ?? "nil" }); p("slice write slice", fs["x"].map { $0 ?? "nil" })
+var lit: DataFrame = ["x": [1,2,3], "y": ["p",nil,"r"]]; p("literal order", lit.columns.map(\.name)); 
 p("description of slice", ad)
 func csvErr(_ d: Data, rows: Range<Int>? = nil) { do { let r = try DataFrame(csvData: d, rows: rows); print("VAL csv no error =>", r.shape, r.columns.map { ($0.name, $0.wrappedElementType, $0.map { $0 ?? "nil" }) }) } catch { print("VAL csv error =>", type(of: error), error, "|", String(reflecting: error)) } }
 csvErr(Data("a\n1\n".utf8), rows: 0..<5); csvErr(Data("a\n1\n2\n".utf8), rows: 1..<9); csvErr(Data("a\n1\n".utf8), rows: 3..<5); csvErr(Data("a\n1\n".utf8), rows: 1..<1); csvErr(Data("a\n1\n".utf8), rows: 0..<2)
@@ -31,3 +31,4 @@ var r = DataFrame(); r.append(column: Column(name: "id", contents: [2,3])); r.ap
 for k in [JoinKind.inner, .left, .right, .full] { p("join \(k)", l.joined(r, on: "id", kind: k)) }
 var r2 = DataFrame(); r2.append(column: Column(name: "id", contents: [2,3])); r2.append(column: Column(name: "w", contents: [1.5,2.5])); p("join no collision", l.joined(r2, on: "id", kind: .inner).columns.map(\.name))
 p("anycolumn", l["only"]); p("column", Column(name: "n", contents: [1,nil,3])); p("columnslice", l["v", Int.self][0..<1]); p("anycolumnslice", l[0..<1]["v"])
+var fs = lit[1..<3]; let last = fs.rows[2]; fs.rows[1] = last; p("slice write base", fs.base["x"].map { $0 ?? "nil" }); p("slice write slice", fs["x"].map { $0 ?? "nil" })
