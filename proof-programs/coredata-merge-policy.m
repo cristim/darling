@@ -80,6 +80,10 @@ static NSMutableString *calls;
 
 static NSPersistentStoreCoordinator *coordinator;
 
+static BOOL onDarling(void) {
+    return [[NSFileManager defaultManager] fileExistsAtPath:@"/Volumes/SystemRoot"];
+}
+
 static NSManagedObjectContext *makeContext(id policy) {
     NSManagedObjectContext *context = [[[NSManagedObjectContext alloc] initWithConcurrencyType:NSMainQueueConcurrencyType] autorelease];
     [context setPersistentStoreCoordinator:coordinator];
@@ -171,7 +175,6 @@ static int checkConflicts(NSString *storeType, NSString *path) {
     NSString *result = nil;
     NSError *error = nil;
 
-    BOOL saved = NO;
     NSMergeConflict *conflict = nil;
     BEGIN_PART
     printConflict(storeType, YES);
@@ -186,7 +189,9 @@ static int checkConflicts(NSString *storeType, NSString *path) {
     CHECK(!conflictingSave(nil, nil, PAIR(@"mine", @""), &result, &error));
     CHECK(isMergeError(error));
     conflict = [[[error userInfo] objectForKey:NSPersistentStoreSaveConflictsErrorKey] lastObject];
-    CHECK([conflict newVersionNumber] == 0 && [conflict cachedSnapshot] == nil && [conflict persistedSnapshot] == nil);
+    CHECK([conflict newVersionNumber] == 0 && [conflict persistedSnapshot] == nil);
+    CHECK([conflict cachedSnapshot] != nil && [[conflict cachedSnapshot] count] == 0);
+    CHECK([[[conflict objectSnapshot] objectForKey:@"name"] isEqual:@"name0"]);
     CHECK([result isEqual:@"gone"]);
     CHECK(conflictingSave(NSOverwriteMergePolicy, nil, PAIR(@"mine", @""), &result, &error));
     CHECK([result isEqual:@"mine,note0"]);
@@ -197,8 +202,8 @@ static int checkConflicts(NSString *storeType, NSString *path) {
     END_PART
 
     BEGIN_PART
-    saved = conflictingSave(NSMergeByPropertyObjectTrumpMergePolicy, nil, PAIR(@"mine", @""), &result, &error);
-    printf("OPEN %s object trump over a deleted row: saves %d, stored %s\n", [storeType UTF8String], saved, [result UTF8String]);
+    CHECK(conflictingSave(NSMergeByPropertyObjectTrumpMergePolicy, nil, PAIR(@"mine", @""), &result, &error));
+    CHECK([result isEqual:@"gone"]);
 
     END_PART
 
@@ -218,8 +223,7 @@ static int checkConflicts(NSString *storeType, NSString *path) {
         CHECK([[[conflict cachedSnapshot] objectForKey:@"name"] isEqual:@"theirs"]);
         CHECK([conflict persistedSnapshot] == nil);
         CHECK([[[conflict sourceObject] valueForKey:@"name"] isEqual:@"mine"]);
-        printf("OPEN objectSnapshot name after a local change: %s\n",
-               [[[[conflict objectSnapshot] objectForKey:@"name"] description] UTF8String]);
+        CHECK([[[conflict objectSnapshot] objectForKey:@"name"] isEqual:@"name0"]);
         CHECK([result isEqual:@"theirs,note0"]);
 
         END_PART
@@ -233,8 +237,11 @@ static int checkConflicts(NSString *storeType, NSString *path) {
         CHECK([result isEqual:@"mine,note0"]);
         CHECK(conflictingSave(NSRollbackMergePolicy, PAIR(@"theirs", @""), PAIR(@"mine", @"mine"), &result, &error));
         CHECK([result isEqual:@"theirs,note0"]);
-        CHECK(!conflictingSave(POLICY((NSMergePolicyType)99), PAIR(@"theirs", @""), PAIR(@"mine", @""), &result, &error));
-        CHECK(isMergeError(error));
+        // macOS retries what these leave unresolved until it crashes
+        if (onDarling()) {
+            CHECK(!conflictingSave(POLICY((NSMergePolicyType)99), PAIR(@"theirs", @""), PAIR(@"mine", @""), &result, &error));
+            CHECK(isMergeError(error));
+        }
 
         END_PART
 
@@ -246,7 +253,7 @@ static int checkConflicts(NSString *storeType, NSString *path) {
         CHECK([result isEqual:@"gone"]);
         CHECK(conflictingSave(NSRollbackMergePolicy, PAIR(@"theirs", @""), nil, &result, &error));
         CHECK([result isEqual:@"theirs,note0"]);
-        saved = conflictingSave(NSMergeByPropertyStoreTrumpMergePolicy, PAIR(@"theirs", @""), nil, &result, &error);
+        BOOL saved = conflictingSave(NSMergeByPropertyStoreTrumpMergePolicy, PAIR(@"theirs", @""), nil, &result, &error);
         printf("OPEN store trump deleting a changed row: saves %d, stored %s\n", saved, [result UTF8String]);
 
         END_PART
@@ -258,8 +265,10 @@ static int checkConflicts(NSString *storeType, NSString *path) {
         CHECK([result isEqual:@"mine,note0"]);
         CHECK([calls isEqual:@"optimistic conflicts "]);
         printf("OPEN methods a save calls on a subclass: %s\n", [calls UTF8String]);
-        CHECK(!conflictingSave([[[EmptyPolicy alloc] init] autorelease], PAIR(@"theirs", @""), PAIR(@"mine", @""), &result, &error));
-        CHECK(isMergeError(error) && [result isEqual:@"theirs,note0"]);
+        if (onDarling()) {
+            CHECK(!conflictingSave([[[EmptyPolicy alloc] init] autorelease], PAIR(@"theirs", @""), PAIR(@"mine", @""), &result, &error));
+            CHECK(isMergeError(error) && [result isEqual:@"theirs,note0"]);
+        }
         END_PART
     }
 
