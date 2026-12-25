@@ -6,12 +6,16 @@ permissions: {}
 jobs:
   probe:
     runs-on: macos-26-intel
-    timeout-minutes: 6
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - run: |
-          sw_vers; swiftc -target $(uname -m)-apple-macosx26.0 test.swift -framework Symbols -o facts
+          SDK=$(xcrun --show-sdk-path); I=$SDK/System/iOSSupport
+          sw_vers
+          swiftc -suppress-warnings -target $(uname -m)-apple-ios26.0-macabi -sdk $SDK \
+            -Fsystem $I/System/Library/Frameworks -I $I/usr/lib/swift -L$I/usr/lib -L$I/usr/lib/swift test.swift -o facts
+          codesign -s - facts
           echo "== test"
           ./facts; echo "test exit $?"
