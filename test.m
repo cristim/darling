@@ -1,73 +1,132 @@
+// CFLAGS: -framework Foundation -framework CoreGraphics
+/*
+This file is part of Darling.
+
+Copyright (C) 2026 Lubos Dolezel
+
+Darling is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Darling is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with Darling.  If not, see <http://www.gnu.org/licenses/>.
+*/
+/* Functions and constants that applications bind in UIKit without a public declaration, as on macOS 26.7.3.  Looked up
+ * at run time: UIKit is an iOSSupport framework. */
 #import <Foundation/Foundation.h>
 #import <CoreGraphics/CoreGraphics.h>
 #import <objc/message.h>
 #include <dlfcn.h>
-#include <mach-o/getsect.h>
-#include <mach-o/dyld.h>
-#include <spawn.h>
-#include <stdlib.h>
+#include <math.h>
 #include <stdio.h>
-#include <sys/wait.h>
-#include <unistd.h>
-extern char **environ;
-#define F(type, name, ...) ((type (*)(__VA_ARGS__))dlsym(RTLD_DEFAULT, name))
-#define P(...) do { printf(__VA_ARGS__); printf("\n"); fflush(stdout); } while (0)
-#define CASE(text) if (n++ == which && (printf("%s: ", text), fflush(stdout), 1))
-static const char *where(const char *name)
+#include <stdlib.h>
+
+static int failures;
+#define CHECK(condition) do { if (!(condition)) { printf("FAIL line %d: %s\n", __LINE__, #condition); failures++; } } while (0)
+
+static void *find(const char *name)
 {
-	const uint8_t *p = dlsym(RTLD_DEFAULT, name); Dl_info i;
-	if (!p) return "absent";
-	if (!dladdr(p, &i)) return "?";
-	const char *s[] = {"__text", "__const", "__cstring", "__literal8", "__literal16"};
-	for (int k = 0; k < 5; k++) { unsigned long size; const uint8_t *b = getsectiondata(i.dli_fbase, "__TEXT", s[k], &size); if (b && p >= b && p < b + size) return s[k]; }
-	return "other";
+	void *address = dlsym(RTLD_DEFAULT, name);
+	if (address == NULL) {
+		printf("FAIL: no %s\n", name);
+		exit(1);
+	}
+	return address;
 }
-static const char *str(id o) { return o ? [[o description] UTF8String] : "nil"; }
-static int run(int which)
+
+#define CALL(type, name, types, ...) (((type (*) types)find(name))(__VA_ARGS__))
+#define NEAR(a, b) (fabs((a) - (b)) < 1e-4)
+
+static NSString *language(NSString *mode) { return CALL(NSString *, "UIKeyboardInputModeGetBaseLanguage", (id), mode); }
+
+static BOOL fits(CGSize size, CGSize target, CGFloat scale)
 {
-	int n = 0;
-	id view = [[NSClassFromString(@"UIView") alloc] init], TC = NSClassFromString(@"UITraitCollection");
-	id (*tc)(id, SEL, NSInteger) = (void *)objc_msgSend; SEL idiom = NSSelectorFromString(@"traitCollectionWithUserInterfaceIdiom:");
-	NSString *L = @"UICTContentSizeCategoryL", *XS = @"UICTContentSizeCategoryXS", *AX = @"UICTContentSizeCategoryAccessibilityM";
-	CASE("sections") { for (NSString *s in @[@"_UISheetCornerRadius", @"_UISheetMinimumTopInset", @"_UISheetFormSize", @"UIKeyboardForceOrderOutAutomaticAnimated", @"UIInterfaceGetContentDisabledAlpha", @"_UICollectionListLayoutUnavailable", @"UISystemRootDirectory", @"_UISolariumEnabled"]) printf("%s %s; ", [s UTF8String], where([s UTF8String])); P(""); return 1; }
-	CASE("constants") { const double *r = dlsym(RTLD_DEFAULT, "_UISheetCornerRadius"); const NSInteger *u = dlsym(RTLD_DEFAULT, "_UICollectionListLayoutUnavailable"); P("%s %g; %s %ld", where("_UISheetCornerRadius"), *r, where("_UICollectionListLayoutUnavailable"), (long)*u); return 1; }
-	CASE("form size of views 300x400, 700x500, 1000x800, 1400x1000, 2000x1500, 0x0") { CGSize (*f)(id) = dlsym(RTLD_DEFAULT, "_UISheetFormSize"); CGSize v[] = {{300, 400}, {700, 500}, {1000, 800}, {1400, 1000}, {2000, 1500}, {0, 0}};
-		for (int k = 0; k < 6; k++) { id w = ((id (*)(id, SEL, CGRect))objc_msgSend)([NSClassFromString(@"UIView") alloc], NSSelectorFromString(@"initWithFrame:"), (CGRect){{0, 0}, v[k]}); CGSize s = f(w); printf("%gx%g ", s.width, s.height); } P(""); return 1; }
-	CASE("form size nil") { CGSize s = F(CGSize, "_UISheetFormSize", id)(nil); P("%g %g", s.width, s.height); return 1; }
-	CASE("aspect fit") { CGAffineTransform (*f)(CGSize, CGSize) = dlsym(RTLD_DEFAULT, "_UIScaleTransformForAspectFitOfSizeInTargetSize"); CGSize q[][2] = {{{10, 20}, {0, 100}}, {{10, 20}, {100, 0}}, {{10, 20}, {1, 1}}, {{10, 20}, {0.05, 0.05}}, {{100, 100}, {0, 0}}, {{1000, 1000}, {1, 1}}, {{0, 0}, {10, 10}}, {{0, 20}, {10, 10}}, {{0.01, 0.01}, {10, 10}}, {{10, 20}, {-5, -5}}, {{1, 1}, {5000, 5000}}};
-		for (int k = 0; k < 11; k++) { CGAffineTransform m = f(q[k][0], q[k][1]); printf("%g/%g ", m.a, m.d); } P(""); return 1; }
-	CASE("compare all") { NSInteger (*f)(id, id) = dlsym(RTLD_DEFAULT, "_UIContentSizeCategoryCompareToContentSizeCategory"); P("AX L %ld; L nil %ld; nil nil %ld; bogus L %ld; L bogus %ld; bogus bogus2 %ld; unspecified L %ld; L unspecified %ld", (long)f(AX, L), (long)f(L, nil), (long)f(nil, nil), (long)f(@"x", L), (long)f(L, @"x"), (long)f(@"x", @"y"), (long)f(@"_UICTContentSizeCategoryUnspecified", L), (long)f(L, @"_UICTContentSizeCategoryUnspecified")); return 1; }
-	CASE("public compare, same arguments") { NSInteger (*f)(id, id) = dlsym(RTLD_DEFAULT, "UIContentSizeCategoryCompareToCategory"); P("L XS %ld; XS L %ld; L L %ld", (long)f(L, XS), (long)f(XS, L), (long)f(L, L)); return 1; }
-	CASE("corner radius: unspecified, tv, carplay, vision") { CGFloat (*f)(id) = dlsym(RTLD_DEFAULT, "_UITableViewDefaultSectionCornerRadiusForTraitCollection"); P("%g %g %g %g", f([TC new]), f(tc(TC, idiom, 2)), f(tc(TC, idiom, 3)), f(tc(TC, idiom, 6))); return 1; }
-	CASE("disabled alpha with idioms") { CGFloat (*f)(NSInteger) = dlsym(RTLD_DEFAULT, "UIInterfaceGetContentDisabledAlpha"); for (int k = 0; k < 7; k++) printf("%g ", f(k)); P(""); return 1; }
-	CASE("top inset again") { P("%g %g", F(CGFloat, "_UISheetMinimumTopInset", id)(view), F(CGFloat, "_UISheetMinimumTopInset", id)(tc(TC, idiom, 1))); return 1; }
-	CASE("base language odd") { id (*f)(id) = dlsym(RTLD_DEFAULT, "UIKeyboardInputModeGetBaseLanguage"); for (id s in @[@"", @"zh-Hant", @"sr_Latn", @"yue_Hant-Cangjie", @"dictation", @"EN_us"]) printf("'%s' ", str(f(s))); P(""); return 1; }
-	CASE("fill operations a") {
-		CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB(); uint32_t px[4] = {0};
-		CGContextRef c = CGBitmapContextCreate(px, 2, 2, 8, 8, space, kCGImageAlphaPremultipliedLast);
-		F(void, "UIGraphicsPushContext", CGContextRef)(c); CGContextSetRGBFillColor(c, 1, 0, 0, 0.5);
-		for (int m = 14; m < 32; m++) { px[0] = 0xffff0000; F(void, "UIRectFillUsingOperation", CGRect, int)(CGRectMake(0, 0, 2, 2), m); printf("%d:%08x ", m, px[0]); } P(""); return 1; }
-	CASE("fill blend modes") {
-		CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB(); uint32_t px[4] = {0};
-		CGContextRef c = CGBitmapContextCreate(px, 2, 2, 8, 8, space, kCGImageAlphaPremultipliedLast);
-		CGContextSetRGBFillColor(c, 1, 0, 0, 0.5);
-		for (int m = 0; m < 28; m++) { px[0] = 0xffff0000; CGContextSetBlendMode(c, m); CGContextFillRect(c, CGRectMake(0, 0, 2, 2)); printf("%d:%08x ", m, px[0]); } P(""); return 1; }
-	return 0;
+	CGAffineTransform t = CALL(CGAffineTransform, "_UIScaleTransformForAspectFitOfSizeInTargetSize", (CGSize, CGSize),
+		size, target);
+	return NEAR(t.a, scale) && NEAR(t.d, scale) && t.b == 0 && t.c == 0 && t.tx == 0 && t.ty == 0;
 }
-int main(int argc, char **argv)
+
+static CGFloat tableRadius(NSInteger idiom)
+{
+	id traits = ((id (*)(id, SEL, NSInteger))objc_msgSend)(NSClassFromString(@"UITraitCollection"),
+		NSSelectorFromString(@"traitCollectionWithUserInterfaceIdiom:"), idiom);
+	return CALL(CGFloat, "_UITableViewDefaultSectionCornerRadiusForTraitCollection", (id), traits);
+}
+
+int main(void)
 {
 	@autoreleasepool {
-		if (argc > 1) {
-			if (!dlopen("/System/iOSSupport/System/Library/Frameworks/UIKit.framework/UIKit", RTLD_NOW | RTLD_GLOBAL)) return 1;
-			return run(atoi(argv[1])) ? 0 : 3;
+		if (!dlopen("/System/iOSSupport/System/Library/Frameworks/UIKit.framework/UIKit", RTLD_NOW | RTLD_GLOBAL)) {
+			printf("FAIL: dlopen: %s\n", dlerror());
+			return 1;
 		}
-		for (int k = 0; k < 40; k++) {
-			char number[8]; snprintf(number, sizeof(number), "%d", k); char *args[] = {argv[0], number, NULL}; pid_t pid; int status = 0;
-			if (posix_spawn(&pid, argv[0], NULL, NULL, args, environ)) return 2;
-			waitpid(pid, &status, 0);
-			if (WIFSIGNALED(status)) P("  -> signal %d", WTERMSIG(status));
-			else if (WEXITSTATUS(status) == 3) break;
+		CHECK(*(const CGFloat *)find("_UISheetCornerRadius") == 8);
+		CHECK(*(const CGFloat *)find("_UICollectionListLayoutUnavailable") == -1000);
+
+		/* YES on macOS 26; NO in Darling, which does not draw that design. */
+		printf("_UISolariumEnabled is %d\n", CALL(BOOL, "_UISolariumEnabled", (void)));
+		CHECK(CALL(BOOL, "_UIEnhancedMainMenuEnabled", (void)));
+		CHECK(!CALL(BOOL, "_UIApplicationIsExtension", (void)));
+		CHECK(!CALL(BOOL, "_UIAccessibilityFullKeyboardAccessEnabled", (void)));
+		CHECK(CALL(float, "UIAnimationDragCoefficient", (void)) == 1);
+		CHECK(CALL(CGFloat, "UIInterfaceGetContentDisabledAlpha", (void)) == 0.4);
+		id root = CALL(id, "UISystemRootDirectory", (void));
+		CHECK([root isKindOfClass:[NSString class]] && [root isEqual:@"/"]);
+		CHECK(CALL(id, "UIITunesStoreResolvedURLForHTTPURL", (id), [NSURL URLWithString:@"https://example.com/a"]) == nil);
+
+		NSString *large = @"UICTContentSizeCategoryL", *small = @"UICTContentSizeCategoryXS";
+		NSString *accessibility = @"UICTContentSizeCategoryAccessibilityM";
+		const char *compare = "_UIContentSizeCategoryCompareToContentSizeCategory";
+		CHECK(CALL(NSInteger, compare, (id, id), large, small) == 1);
+		CHECK(CALL(NSInteger, compare, (id, id), large, accessibility) == -1);
+		CHECK(CALL(NSInteger, compare, (id, id), large, large) == 0);
+		CHECK(CALL(BOOL, "_UIContentSizeCategoryIsAccessibilityContentSizeCategory", (id), accessibility));
+		CHECK(!CALL(BOOL, "_UIContentSizeCategoryIsAccessibilityContentSizeCategory", (id), large));
+
+		CHECK([language(@"en_US@sw=QWERTY;hw=US") isEqualToString:@"en"]);
+		CHECK([language(@"zh-Hant") isEqualToString:@"zh"] && [language(@"emoji@sw=Emoji") isEqualToString:@"emoji"]);
+		CHECK([language(@"EN_us") isEqualToString:@"en"] && language(@"") == nil && language(nil) == nil);
+
+		CHECK(fits(CGSizeMake(10, 20), CGSizeMake(200, 50), 2.5));
+		CHECK(fits(CGSizeMake(1, 1), CGSizeMake(5000, 5000), 5000));
+		CHECK(fits(CGSizeMake(10, 20), CGSizeMake(0, 100), 0.01));
+		CHECK(fits(CGSizeMake(0, 20), CGSizeMake(10, 10), 1));
+
+		/* Phone, pad, CarPlay, Mac, Vision. */
+		CHECK(tableRadius(0) == 26 && tableRadius(1) == 26 && tableRadius(3) == 10 && tableRadius(6) == 16);
+		CHECK(NEAR(tableRadius(5), 15.5844));
+
+		/* Half-transparent red over opaque blue, for each operation. */
+		static const uint32_t expected[] = {
+			0x00000000, 0x80000080, 0xff7f0080, 0x80000080, 0x00000000, 0xff7f0080, 0xffff0000, 0x80800000, 0x7f7f0000,
+			0x80800000, 0x7f7f0000, 0xff7f0000, 0xffff0080, 0xff7f0000, 0xffff0080, 0xffff0000, 0xff7f0000, 0xffff0080,
+		};
+		uint32_t pixel = 0;
+		CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+		CGContextRef context = CGBitmapContextCreate(&pixel, 1, 1, 8, 4, space, kCGImageAlphaPremultipliedLast);
+		CGContextSetRGBFillColor(context, 1, 0, 0, 0.5);
+		CALL(void, "UIGraphicsPushContext", (CGContextRef), context);
+		for (int i = 0; i < (int)(sizeof(expected) / sizeof(expected[0])); i++) {
+			pixel = 0xffff0000;
+			CALL(void, "UIRectFillUsingOperation", (CGRect, int), CGRectMake(0, 0, 1, 1), i);
+			for (int shift = 0; shift < 32; shift += 8) {
+				if (abs((int)(pixel >> shift & 0xff) - (int)(expected[i] >> shift & 0xff)) > 1) {
+					printf("FAIL: operation %d gives %08x, not %08x\n", i, pixel, expected[i]);
+					failures++;
+					break;
+				}
+			}
 		}
+		CALL(void, "UIGraphicsPopContext", (void));
+		CGContextRelease(context);
+		CGColorSpaceRelease(space);
 	}
-	return 0;
+	printf(failures == 0 ? "PASS\n" : "%d checks failed\n", failures);
+	return failures != 0;
 }
