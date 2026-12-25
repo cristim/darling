@@ -493,7 +493,10 @@ static void endsOfDifferentAge(void) {
                 [mine[0] setValue:@"X" forKey:@"name"];
             NSString *label = [NSString stringWithFormat:@"%s, stale %s, conflicts %d", adds ? "added back" : "removed again",
                     staleFolder ? "folder" : "note", conflicting];
-            saveAndCheck([label UTF8String], kind, (int)types[i], adds ? @"x:1 z: w: 1:x 2: " : @"x: z: w: 1: 2: ", NO);
+            // the other end already listed what is added back
+            BOOL linked = adds && (types[i] == NSOverwriteMergePolicyType
+                                   || (kind == ManyToMany && types[i] != NSRollbackMergePolicyType));
+            saveAndCheck([label UTF8String], kind, (int)types[i], linked ? @"x:1 z: w: 1:x 2: " : @"x: z: w: 1: 2: ", NO);
         }
     }
 }
@@ -567,7 +570,7 @@ static void reloadedEndsAgree(void) {
     }
 }
 
-// Sequences where Darling's result is in doubt: printed only, to compare with macOS.
+// The second is checked against what macOS stores; the others are printed only, to compare with it.
 static void openSequences(void) {
     NSMergePolicyType types[] = {NSMergeByPropertyStoreTrumpMergePolicyType, NSMergeByPropertyObjectTrumpMergePolicyType,
                                  NSOverwriteMergePolicyType, NSRollbackMergePolicyType};
@@ -614,7 +617,14 @@ static void openSequences(void) {
             BOOL saved = [sContext save:NULL];
             [[NSNotificationCenter defaultCenter] removeObserver:observer];
             printf("OPEN %s, %s, policy %d: saved %d\n", labels[sequence], kinds[kind], (int)types[i], saved);
-            checkSides(labels[sequence], kind, (int)types[i], sContext, mContext, nil, NO);
+            NSString *expected = nil;
+            if (sequence == 1) {
+                BOOL linked = types[i] == NSOverwriteMergePolicyType
+                        || (kind == ManyToMany && types[i] != NSRollbackMergePolicyType);
+                expected = !linked ? @"x: z: w:1 1:w 2: " : kind == ManyToMany ? @"x:1 z: w:1 1:w,x 2: " : @"x:1 z: w: 1:x 2: ";
+                CHECK(saved);
+            }
+            checkSides(labels[sequence], kind, (int)types[i], sContext, mContext, expected, YES);
         }
     }
 }
