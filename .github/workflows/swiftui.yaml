@@ -24,7 +24,7 @@ jobs:
       run: |
         git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
         git submodule update --init --recursive --depth 1 --jobs 8
-        git -C src/external/swift fetch --depth 1 https://github.com/cristim/darling-swift.git 2873fd7e38b76d2a592fb5d570779a7ff244bcd8
+        git -C src/external/swift fetch --depth 1 https://github.com/cristim/darling-swift.git c364f3eb22bd5e2d7e8048a6185fb99fdab4f0ab
         git -C src/external/swift checkout --detach FETCH_HEAD
 
     - name: Identify LFS-backed submodule revisions
@@ -70,14 +70,12 @@ jobs:
         swift_dir=$(dirname "$(command -v swiftc)")
         nm_tool="$swift_dir/llvm-nm"
         otool_tool="$swift_dir/llvm-otool"
-        core_fw=$(find build -type d -name SwiftUICore.framework -path '*swift*' | head -n 1)
-        ui_fw=$(find build -type d -name SwiftUI.framework -path '*swift*' ! -path '*iOSSupport*' | head -n 1)
-        ios_fw=$(find build -type d -name SwiftUI.framework -path '*iOSSupport*' | head -n 1)
-        ag_fw=$(find build -type d -name AttributeGraph.framework -path '*swift*' | head -n 1)
-        for fw in "$core_fw" "$ui_fw" "$ios_fw" "$ag_fw"; do
-          test -n "$fw" || { echo "missing expected framework"; exit 1; }
-        done
-        for bin in "$core_fw/Versions/A/SwiftUICore" "$ui_fw/Versions/A/SwiftUI" "$ios_fw/Versions/A/SwiftUI"; do
+        core_fw=build/src/external/swift/SwiftUICore.framework
+        ui_fw=build/src/external/swift/SwiftUI.framework
+        ios_bin=build/src/external/swift/iOSSupport/SwiftUI
+        ag_bin=build/src/external/swift/AttributeGraph
+        for bin in "$core_fw/Versions/A/SwiftUICore" "$ui_fw/Versions/A/SwiftUI" "$ios_bin" "$ag_bin"; do
+          test -f "$bin" || { echo "missing expected binary: $bin"; exit 1; }
           file "$bin"
           file "$bin" | grep -q "universal binary with 2 architectures"
           file "$bin" | grep -q "x86_64"
@@ -92,7 +90,7 @@ jobs:
             echo "FAIL: SwiftUI ($arch) locally defines _\$s7SwiftUI4ViewMp"
             exit 1
           fi
-          for ui_bin in "$ui_fw/Versions/A/SwiftUI" "$ios_fw/Versions/A/SwiftUI"; do
+          for ui_bin in "$ui_fw/Versions/A/SwiftUI" "$ios_bin"; do
             lc=$("$otool_tool" -arch "$arch" -l "$ui_bin")
             printf '%s\n' "$lc" | grep -A2 LC_REEXPORT_DYLIB | grep -q '/System/Library/Frameworks/SwiftUICore.framework/Versions/A/SwiftUICore'
             if printf '%s\n' "$lc" | grep -A2 LC_LOAD_DYLIB | grep -q '/System/Library/Frameworks/SwiftUICore.framework/Versions/A/SwiftUICore'; then
@@ -101,14 +99,22 @@ jobs:
             fi
           done
         done
-        mkdir -p dist/System/Library/Frameworks dist/System/iOSSupport/System/Library/Frameworks dist/System/Library/PrivateFrameworks dist/usr/lib
+        mkdir -p dist/System/Library/Frameworks dist/System/iOSSupport/System/Library/Frameworks/SwiftUI.framework/Versions/A dist/System/Library/PrivateFrameworks/AttributeGraph.framework/Versions/A dist/usr/lib
         cp -a "$core_fw" dist/System/Library/Frameworks/
+        ln -sfn A dist/System/Library/Frameworks/SwiftUICore.framework/Versions/Current
+        ln -sfn Versions/Current/SwiftUICore dist/System/Library/Frameworks/SwiftUICore.framework/SwiftUICore
         cp -a "$ui_fw" dist/System/Library/Frameworks/
-        cp -a "$ios_fw" dist/System/iOSSupport/System/Library/Frameworks/
-        cp -a "$ag_fw" dist/System/Library/PrivateFrameworks/
+        ln -sfn A dist/System/Library/Frameworks/SwiftUI.framework/Versions/Current
+        ln -sfn Versions/Current/SwiftUI dist/System/Library/Frameworks/SwiftUI.framework/SwiftUI
+        cp -a "$ios_bin" dist/System/iOSSupport/System/Library/Frameworks/SwiftUI.framework/Versions/A/SwiftUI
+        ln -sfn A dist/System/iOSSupport/System/Library/Frameworks/SwiftUI.framework/Versions/Current
+        ln -sfn Versions/Current/SwiftUI dist/System/iOSSupport/System/Library/Frameworks/SwiftUI.framework/SwiftUI
+        cp -a "$ag_bin" dist/System/Library/PrivateFrameworks/AttributeGraph.framework/Versions/A/AttributeGraph
+        ln -sfn A dist/System/Library/PrivateFrameworks/AttributeGraph.framework/Versions/Current
+        ln -sfn Versions/Current/AttributeGraph dist/System/Library/PrivateFrameworks/AttributeGraph.framework/AttributeGraph
         for lib in libLogging libOpenObservation libOpenRenderBox; do
-          p=$(find build -name "$lib.dylib" | head -n 1)
-          test -n "$p" || { echo "no $lib.dylib"; exit 1; }
+          p="build/src/external/swift/$lib.dylib"
+          test -f "$p" || { echo "no $p"; exit 1; }
           cp -a "$p" dist/usr/lib/
         done
         echo "ALL CHECKS PASSED"
