@@ -144,6 +144,10 @@ static const CGFloat refreshHeight = 44;
 - (BOOL)isDragging { return _dragging || (_decelerating && _flicked); }
 - (BOOL)isDecelerating { return _decelerating; }
 - (BOOL)isZooming { return _zooming; }
+- (BOOL)isScrollAnimating { return _animation != nil && !_decelerating; }
+- (BOOL)_isAnimatingScroll { return [self isScrollAnimating]; }
+/* NO on macOS 26.7.3 even while the view scrolls. */
+- (BOOL)_isAnimatingScrollTest { return NO; }
 
 - (UIEdgeInsets)scrollIndicatorInsets { return _verticalScrollIndicatorInsets; }
 

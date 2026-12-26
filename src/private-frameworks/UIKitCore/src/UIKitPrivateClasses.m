@@ -362,7 +362,15 @@ DEFINE_CLASS(UIWKTextInteractionAssistant, UITextInteractionAssistant)
 
 DEFINE_INTERACTION(_UIScrollPocketCollectorInteraction)
 DEFINE_INTERACTION(_UIScrollPocketContainerInteraction, NO_INIT)
-DEFINE_INTERACTION(_UIScrollPocketInteraction, NO_INIT)
+// News makes one with this initializer. Test: tests/src/uikit_private_methods.m
+DEFINE_INTERACTION(_UIScrollPocketInteraction, NO_INIT
+	- (instancetype)initWithScrollView:(UIScrollView *)scrollView edge:(UIRectEdge)edge style:(NSInteger)style { return [super init]; })
+
+@implementation UIViewController (PrivateBars)
+- (UINavigationBar *)_hostingNavigationBar { return nil; }
+/* On macOS 26.7.3 it does not load a plain controller's view and moves nothing, not even a tab bar that is out of place. */
+- (void)_updateTabBarLayout {}
+@end
 
 #pragma mark - Other classes
 
