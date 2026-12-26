@@ -1,13 +1,14 @@
 import Foundation
-func size<T>(_: T.Type) -> Int { MemoryLayout<T>.size }
 setvbuf(stdout, nil, _IONBF, 0)
 let base = "/System/iOSSupport/System/Library/PrivateFrameworks/"
 for f in ["PromotedContent", "PromotedContentUI"] { print("P \(f) loaded \(dlopen("\(base)\(f).framework/\(f)", RTLD_NOW) != nil)") }
-let names = ["17PromotedContentUI": ["ModalAdDelegate", "MetricsViewReadyDelegate", "MetricsViewImpressionDelegate", "InteractionPresentationDelegate"], "15PromotedContent": ["DiagnosticMetricsHelping", "MediaMetricsHelping", "PromotableVideoRepresentation"]]
-// Known answers first: a class-only protocol takes 16 bytes, another one 40.
-protocol Free {}; protocol Bound: AnyObject {}
-print("P control: free \(MemoryLayout<any Free>.size), class-only \(MemoryLayout<any Bound>.size)")
-for (module, protocols) in names.sorted(by: { $0.key < $1.key }) { for p in protocols {
-    guard let t = _typeByName("\(module)\(p.utf8.count)\(p)_p") else { print("P \(p): not found"); continue }
-    print("P \(t): \(_openExistential(t, do: size)) bytes")
-} }
+public protocol Free {}; public protocol Bound: AnyObject {}
+// Swift's ABI: a context descriptor starts with its flags; bit 16 of a protocol's is 0 when only classes conform.
+func show(_ name: String, _ symbol: String) {
+    guard let d = dlsym(UnsafeMutableRawPointer(bitPattern: -2), symbol) else { print("P \(name): no descriptor"); return }
+    let flags = d.load(as: UInt32.self); print("P \(name): kind \(flags & 31), \(flags >> 16 & 1 == 0 ? "class-only" : "any type"), requirements \(d.load(fromByteOffset: 16, as: UInt32.self))")
+}
+show("control Free", "$s1t4FreeMp"); show("control Bound", "$s1t5BoundMp")
+let ui = "$s17PromotedContentUI", pc = "$s15PromotedContent"
+for n in ["ModalAdDelegate", "MetricsViewReadyDelegate", "MetricsViewImpressionDelegate", "InteractionPresentationDelegate"] { show(n, "\(ui)\(n.utf8.count)\(n)Mp") }
+for n in ["DiagnosticMetricsHelping", "MediaMetricsHelping", "PromotableVideoRepresentation"] { show(n, "\(pc)\(n.utf8.count)\(n)Mp") }
