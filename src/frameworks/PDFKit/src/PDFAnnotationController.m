@@ -24,8 +24,10 @@
 #include <dlfcn.h>
 
 // None of this is in the public headers. Observed on macOS 26.7.3: -[PDFDocument akController] is nil until
-// +[PDFView EnableAnnotationKit] was called and a view was given the document; from then on it is the same
-// AKController, also after the view gave the document up, and its currentPageIndex follows the view.
+// +[PDFView EnableAnnotationKit] was called and a view was given the document. It is then the same AKController a
+// second later, and the document still has one after the view gave it up
+// (https://github.com/cristim/darling/actions/runs/51979310697). Its currentPageIndex follows the view
+// (https://github.com/cristim/darling/actions/runs/51984602547).
 // Test: tests/src/annotationkit_controller.m
 
 static BOOL sAnnotationKitEnabled;
@@ -66,8 +68,11 @@ static Class controllerClass(void)
 // Makes the document's controller if it has none, and tells it the pages and the page shown.
 - (void)_darlingSyncAnnotationController
 {
+	// first, so that a subclass gets no call of -document it would not get otherwise
+	if (!sAnnotationKitEnabled)
+		return;
 	PDFDocument *document = [self document];
-	if (!sAnnotationKitEnabled || document == nil)
+	if (document == nil)
 		return;
 	id controller = objc_getAssociatedObject(document, &sControllerKey);
 	if (controller == nil) {
