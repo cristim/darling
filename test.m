@@ -1,74 +1,109 @@
-// What the public API of INObject and INObjectResolutionResult does on macOS.
+// Guest test: INObject and INObjectResolutionResult behave as they do on macOS 26, also for subclasses like the ones
+// Xcode generates for the custom types of an intent (News has such classes, so it needs both to start).
 #import <Foundation/Foundation.h>
 #import <Intents/Intents.h>
 #include <stdio.h>
-#define P(e) do { @try { printf("%-90s %s\n", #e, [[NSString stringWithFormat:@"%@", (e)] UTF8String]); } @catch (NSException *x) { printf("%-90s THROWS %s: %s\n", #e, x.name.UTF8String, x.reason.UTF8String); } } while (0)
-#define B(e) P(@((BOOL)(e)))
+
+static int failures;
+#define EXPECT(...) do { BOOL ok = (__VA_ARGS__); printf("%s line %d: %s\n", ok ? "PASS" : "FAIL", __LINE__, #__VA_ARGS__); failures += !ok; } while (0)
+
 @interface Topic : INObject
 @property (copy) NSString *extra;
 @end
 @implementation Topic
 + (BOOL)supportsSecureCoding { return YES; }
 @end
+
 @interface TopicResult : INObjectResolutionResult
 @end
 @implementation TopicResult
 @end
-static id coded(id o, Class c) {
-    NSError *e = nil; NSData *d = [NSKeyedArchiver archivedDataWithRootObject:o requiringSecureCoding:YES error:&e];
-    if (!d) { printf("archive error %s\n", e.description.UTF8String); return nil; }
-    id r = [NSKeyedUnarchiver unarchivedObjectOfClass:c fromData:d error:&e];
-    if (!r) printf("unarchive error %s\n", e.description.UTF8String);
-    return r;
+
+static id coded(id object, Class class)
+{
+    NSError *error = nil;
+    NSData *data = [NSKeyedArchiver archivedDataWithRootObject:object requiringSecureCoding:YES error:&error];
+    id result = data ? [NSKeyedUnarchiver unarchivedObjectOfClass:class fromData:data error:&error] : nil;
+    if (!result)
+        printf("coding failed: %s\n", error.description.UTF8String);
+    return result;
 }
-int main(void) { @autoreleasepool {
-    INImage *img = [INImage imageNamed:@"pic"];
-    INObject *o = [[INObject alloc] initWithIdentifier:@"id" displayString:@"Name" pronunciationHint:@"neim"];
-    INObject *same = [[INObject alloc] initWithIdentifier:@"id" displayString:@"Name" pronunciationHint:@"neim"];
-    INObject *two = [[INObject alloc] initWithIdentifier:@"id" displayString:@"Name"];
-    INObject *sub = [[INObject alloc] initWithIdentifier:@"id" displayString:@"Name" subtitleString:@"Sub" displayImage:img];
-    INObject *full = [[INObject alloc] initWithIdentifier:@"id" displayString:@"Name" pronunciationHint:@"neim" subtitleString:@"Sub" displayImage:img];
-    P(o.identifier); P(o.displayString); P(o.pronunciationHint); P(o.subtitleString); P(o.displayImage); P(o.alternativeSpeakableMatches);
-    P(two.pronunciationHint); P(sub.pronunciationHint); P(sub.subtitleString); B(sub.displayImage == img); B([sub.displayImage isEqual:img]); P(full.pronunciationHint); P(full.subtitleString);
-    P(o.spokenPhrase); P(o.vocabularyIdentifier); P(two.vocabularyIdentifier); P([(id<INSpeakable>)o alternativeSpeakableMatches]);
-    B([INObject conformsToProtocol:@protocol(INSpeakable)]); B([INObject conformsToProtocol:@protocol(NSCopying)]); B([INObject conformsToProtocol:@protocol(NSSecureCoding)]); B([INObject supportsSecureCoding]);
-    B([o isEqual:same]); B(o.hash == same.hash); B([o isEqual:two]); B([o isEqual:full]); B([o isEqual:@"id"]); B([o isEqual:nil]);
-    for (NSString *f in @[@"identifier", @"display", @"hint"]) {
-        INObject *x = [[INObject alloc] initWithIdentifier:[f isEqual:@"identifier"] ? @"x" : @"id" displayString:[f isEqual:@"display"] ? @"x" : @"Name" pronunciationHint:[f isEqual:@"hint"] ? @"x" : @"neim"];
-        printf("differs in %s: equal %d\n", f.UTF8String, [o isEqual:x]);
+
+static INObject *object(NSString *identifier, NSString *name, NSString *hint)
+{
+    return [[INObject alloc] initWithIdentifier:identifier displayString:name pronunciationHint:hint];
+}
+
+int main(void)
+{
+    @autoreleasepool {
+        INImage *image = [INImage imageNamed:@"pic"];
+        INSpeakableString *alternative = [[INSpeakableString alloc] initWithSpokenPhrase:@"alt"];
+        INObject *o = object(@"id", @"Name", @"neim");
+        EXPECT([o.identifier isEqual:@"id"] && [o.displayString isEqual:@"Name"] && [o.pronunciationHint isEqual:@"neim"]);
+        EXPECT(!o.subtitleString && !o.displayImage && !o.alternativeSpeakableMatches);
+        EXPECT([o.spokenPhrase isEqual:@"Name"] && [o.vocabularyIdentifier isEqual:@"id"]);
+        EXPECT([INObject conformsToProtocol:@protocol(INSpeakable)] && [INObject conformsToProtocol:@protocol(NSSecureCoding)]);
+        EXPECT([INSpeakableString conformsToProtocol:@protocol(INSpeakable)] && !alternative.alternativeSpeakableMatches);
+        EXPECT(![[INObject alloc] initWithIdentifier:@"id" displayString:@"Name"].pronunciationHint);
+        INObject *sub = [[INObject alloc] initWithIdentifier:@"id" displayString:@"Name" subtitleString:@"Sub" displayImage:image];
+        EXPECT([sub.subtitleString isEqual:@"Sub"] && sub.displayImage == image && !sub.pronunciationHint);
+        INObject *full = [[INObject alloc] initWithIdentifier:@"id" displayString:@"Name" pronunciationHint:@"neim" subtitleString:@"Sub" displayImage:image];
+        EXPECT([full.subtitleString isEqual:@"Sub"] && full.displayImage == image && [full.pronunciationHint isEqual:@"neim"]);
+
+        // equality covers everything but the alternative matches; the hash only what cannot change
+        INObject *same = object(@"id", @"Name", @"neim");
+        EXPECT([o isEqual:same] && o.hash == same.hash);
+        EXPECT(![o isEqual:object(@"x", @"Name", @"neim")] && ![o isEqual:object(@"id", @"x", @"neim")] && ![o isEqual:object(@"id", @"Name", @"x")]);
+        EXPECT(![o isEqual:object(@"id", @"Name", nil)] && ![o isEqual:@"id"] && ![o isEqual:nil]);
+        same.subtitleString = @"Sub";
+        EXPECT(![o isEqual:same] && o.hash == same.hash);
+        same.subtitleString = nil;
+        same.displayImage = image;
+        EXPECT(![o isEqual:same]);
+        same.displayImage = nil;
+        same.alternativeSpeakableMatches = @[alternative];
+        EXPECT([o isEqual:same] && [same.alternativeSpeakableMatches.firstObject.spokenPhrase isEqual:@"alt"]);
+        EXPECT([image isEqual:[INImage imageNamed:@"pic"]] && ![image isEqual:[INImage imageNamed:@"other"]]);
+
+        // the strings and the array are copied, the object is not
+        NSMutableString *text = [@"text" mutableCopy];
+        INObject *kept = object(text, text, text);
+        kept.subtitleString = text;
+        [text appendString:@"!"];
+        EXPECT([kept.identifier isEqual:@"text"] && [kept.displayString isEqual:@"text"] && [kept.pronunciationHint isEqual:@"text"] && [kept.subtitleString isEqual:@"text"]);
+        NSMutableArray *matches = [@[alternative] mutableCopy];
+        kept.alternativeSpeakableMatches = matches;
+        [matches removeAllObjects];
+        EXPECT(kept.alternativeSpeakableMatches.count == 1);
+        EXPECT([full copy] == full);
+
+        full.alternativeSpeakableMatches = @[alternative];
+        INObject *decoded = coded(full, [INObject class]);
+        EXPECT(decoded != full && [decoded isEqual:full]);
+        EXPECT([decoded.displayImage isEqual:image] && [decoded.alternativeSpeakableMatches.firstObject.spokenPhrase isEqual:@"alt"]);
+        INObject *bare = [[INObject alloc] initWithIdentifier:nil displayString:@""];
+        EXPECT(!bare.identifier && !bare.vocabularyIdentifier && [coded(bare, [INObject class]) isEqual:bare]);
+
+        Topic *topic = [[Topic alloc] initWithIdentifier:@"id" displayString:@"Name" pronunciationHint:@"neim"];
+        topic.extra = @"e";
+        EXPECT([topic class] == [Topic class] && [[topic copy] extra] == topic.extra);
+        EXPECT([topic isEqual:o] && [o isEqual:topic]);
+        Topic *decodedTopic = coded(topic, [Topic class]);
+        EXPECT([decodedTopic class] == [Topic class] && [decodedTopic isEqual:topic] && !decodedTopic.extra);
+
+        EXPECT([INObjectResolutionResult superclass] == [INIntentResolutionResult class]);
+        INObjectResolutionResult *success = [INObjectResolutionResult successWithResolvedObject:o];
+        EXPECT([success class] == [INObjectResolutionResult class] && ![success isEqual:[INObjectResolutionResult successWithResolvedObject:o]]);
+        EXPECT([[TopicResult successWithResolvedObject:topic] class] == [TopicResult class]);
+        EXPECT([[TopicResult disambiguationWithObjectsToDisambiguate:@[topic]] class] == [TopicResult class]);
+        EXPECT([[TopicResult confirmationRequiredWithObjectToConfirm:topic] class] == [TopicResult class]);
+        EXPECT([[TopicResult needsValue] class] == [TopicResult class] && [[TopicResult unsupported] class] == [TopicResult class]);
+        EXPECT([INObjectResolutionResult confirmationRequiredWithObjectToConfirm:nil] != nil);
+        EXPECT([INObjectResolutionResult disambiguationWithObjectsToDisambiguate:@[]] == nil);
+        INObject *none = nil;
+        EXPECT([INObjectResolutionResult successWithResolvedObject:none] == nil);
+        printf("%d failures\n", failures);
     }
-    INObject *m = [[INObject alloc] initWithIdentifier:@"id" displayString:@"Name" pronunciationHint:@"neim"];
-    m.subtitleString = @"Sub"; B([o isEqual:m]); B(o.hash == m.hash); m.subtitleString = nil; m.displayImage = img; B([o isEqual:m]); m.displayImage = nil; B([o isEqual:m]);
-    m.alternativeSpeakableMatches = @[[[INSpeakableString alloc] initWithSpokenPhrase:@"alt"]]; B([o isEqual:m]); P(m.alternativeSpeakableMatches.firstObject.spokenPhrase);
-    m.alternativeSpeakableMatches = @[]; P(m.alternativeSpeakableMatches); B([o isEqual:m]);
-    // mutable strings: copied or retained?
-    NSMutableString *s = [@"mut" mutableCopy]; INObject *k = [[INObject alloc] initWithIdentifier:s displayString:s pronunciationHint:s]; k.subtitleString = s; [s appendString:@"!"];
-    P(k.identifier); P(k.displayString); P(k.pronunciationHint); P(k.subtitleString);
-    NSMutableArray *a = [@[[[INSpeakableString alloc] initWithSpokenPhrase:@"a"]] mutableCopy]; k.alternativeSpeakableMatches = a; [a removeAllObjects]; P(@(k.alternativeSpeakableMatches.count));
-    full.alternativeSpeakableMatches = @[[[INSpeakableString alloc] initWithSpokenPhrase:@"alt"]];
-    INObject *c = [full copy]; B(c == full); P(c.class); B([c isEqual:full]); P(c.identifier); P(c.displayString); P(c.pronunciationHint); P(c.subtitleString); B(c.displayImage == full.displayImage); B(c.displayImage != nil); P(@(c.alternativeSpeakableMatches.count));
-    c.subtitleString = @"other"; P(full.subtitleString);
-    INObject *d = coded(full, INObject.class); B([d isEqual:full]); P(d.identifier); P(d.displayString); P(d.pronunciationHint); P(d.subtitleString); B(d.displayImage != nil); B([d.displayImage isEqual:img]); P(d.alternativeSpeakableMatches.firstObject.spokenPhrase);
-    INObject *n = [[INObject alloc] initWithIdentifier:nil displayString:@"" pronunciationHint:nil]; P(n.identifier); P(n.displayString); P(n.spokenPhrase); P(n.vocabularyIdentifier); INObject *dn = coded(n, INObject.class); P(dn.identifier); P(dn.displayString); B([dn isEqual:n]);
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wnonnull"
-    P([[INObject alloc] initWithIdentifier:@"id" displayString:nil].displayString);
-#pragma clang diagnostic pop
-    // subclasses, as Xcode generates for the custom types of an intent definition
-    Topic *t = [[Topic alloc] initWithIdentifier:@"t" displayString:@"Topic"]; t.extra = @"e"; t.subtitleString = @"Sub";
-    P(t.class); Topic *tc = [t copy]; P(tc.class); P(tc.identifier); P(tc.subtitleString); P(tc.extra); Topic *td = coded(t, Topic.class); P(td.class); P(td.identifier); P(td.displayString); P(td.extra);
-    INObject *plain = [[INObject alloc] initWithIdentifier:@"t" displayString:@"Topic"]; plain.subtitleString = @"Sub"; B([t isEqual:plain]); B([plain isEqual:t]); B([t isEqual:tc]);
-    B([[INSpeakableString alloc] initWithSpokenPhrase:@"a"].hash == [[INSpeakableString alloc] initWithSpokenPhrase:@"a"].hash); B([[[INSpeakableString alloc] initWithSpokenPhrase:@"a"] isEqual:[[INSpeakableString alloc] initWithSpokenPhrase:@"a"]]); B([[INImage imageNamed:@"p"] isEqual:[INImage imageNamed:@"p"]]); B([[INImage imageNamed:@"p"] isEqual:[INImage imageNamed:@"q"]]);
-    // results
-    INObjectResolutionResult *r1 = [INObjectResolutionResult successWithResolvedObject:o], *r2 = [INObjectResolutionResult successWithResolvedObject:same], *r3 = [INObjectResolutionResult confirmationRequiredWithObjectToConfirm:o], *r4 = [INObjectResolutionResult disambiguationWithObjectsToDisambiguate:@[o, full]];
-    P(r1.class); P(r3.class); P(r4.class); P([INObjectResolutionResult needsValue].class); P([INObjectResolutionResult notRequired].class); P([INObjectResolutionResult unsupported].class);
-    B([r1 isEqual:r2]); B(r1.hash == r2.hash); B([r1 isEqual:r3]); B([r1 isEqual:[INObjectResolutionResult successWithResolvedObject:two]]); B([[INObjectResolutionResult needsValue] isEqual:[INObjectResolutionResult needsValue]]); B([[INObjectResolutionResult needsValue] isEqual:[INObjectResolutionResult notRequired]]);
-    P([INObjectResolutionResult confirmationRequiredWithObjectToConfirm:nil].class); P([INObjectResolutionResult disambiguationWithObjectsToDisambiguate:@[]].class);
-    P([TopicResult successWithResolvedObject:t].class); P([TopicResult confirmationRequiredWithObjectToConfirm:t].class); P([TopicResult disambiguationWithObjectsToDisambiguate:@[t]].class); P([TopicResult needsValue].class); P([TopicResult unsupported].class);
-    P(INObjectResolutionResult.superclass); P(INObject.superclass);
-    P(full.description); P(r1.description); P(r4.description);
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wnonnull"
-    P([INObjectResolutionResult successWithResolvedObject:nil].class);
-#pragma clang diagnostic pop
-} return 0; }
+    return failures ? 1 : 0;
+}
