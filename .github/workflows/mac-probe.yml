@@ -11,4 +11,6 @@ jobs:
         persist-credentials: false
     - run: |
         sw_vers
-        rc=0; for t in uikit_private_classes; do mkdir -p $t.app/Contents/MacOS; cp Info.plist $t.app/Contents/; clang -target $(uname -m)-apple-ios18.0-macabi -isysroot $(xcrun --show-sdk-path) -iframework $(xcrun --show-sdk-path)/System/iOSSupport/System/Library/Frameworks -fobjc-arc -framework Foundation -framework UIKit -framework CoreGraphics -framework QuartzCore $t.m -o $t.app/Contents/MacOS/t && codesign -s - -f $t.app && echo "P run $t" && perl -e "alarm 60; exec @ARGV" $t.app/Contents/MacOS/t || rc=1; done; exit $rc
+        mkdir -p T.app/Contents/MacOS; cp Info.plist T.app/Contents/; X=$(xcrun --show-sdk-path)
+        for a in x86_64 arm64; do swiftc -parse-as-library -target $a-apple-ios18.0-macabi -sdk $X -Fsystem $X/System/iOSSupport/System/Library/Frameworks -I $X/System/iOSSupport/usr/lib/swift -L $X/System/iOSSupport/usr/lib/swift -c probe.swift -o p-$a.o; nm -u p-$a.o | grep -E 'Hosting|SafeAreaRegions' | sed "s/^ */P $a /"; nm -u p-$a.o | grep -E 'Hosting' | xcrun swift-demangle | sed "s/^ */P /"; done
+        swiftc -parse-as-library -target $(uname -m)-apple-ios18.0-macabi -sdk $X -Fsystem $X/System/iOSSupport/System/Library/Frameworks -I $X/System/iOSSupport/usr/lib/swift -L $X/System/iOSSupport/usr/lib/swift probe.swift -o T.app/Contents/MacOS/t && codesign -s - -f T.app && perl -e 'alarm 60; exec @ARGV' T.app/Contents/MacOS/t
