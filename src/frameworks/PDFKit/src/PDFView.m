@@ -42,6 +42,8 @@ NSNotificationName const PDFViewSelectionChangedNotification = @"PDFViewSelectio
 // macOS; nothing here posts it yet.
 // Test: tests/src/pdfkit_constants.m
 NSNotificationName const PDFViewVisiblePagesChangedNotification = @"PDFViewVisiblePagesChanged";
+// Exported string observed via dlsym on Apple PDFKit. Test: tests/src/pdfkit_preview_constants.m
+NSNotificationName const PDFViewAnnotationsDidChangeNotification = @"PDFViewAnnotationsDidChange";
 
 @implementation PDFView
 
