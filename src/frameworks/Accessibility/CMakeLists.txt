@@ -34,7 +34,7 @@ target_include_directories(Accessibility_obj PRIVATE include)
 if (SWIFT_TOOLCHAIN_FOUND AND BUILD_TARGET_64BIT)
     set(DARLING_SWIFT_STDLIB_MODULES "${DARLING_SWIFT_SOURCE_DIR}/stdlib-modules")
     add_darling_swift_object(Accessibility
-        SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/AccessibilitySettings.swift"
+        SOURCES src/AccessibilityAttributes.swift src/AccessibilityNotification.swift src/AccessibilitySettings.swift
         MODULES Foundation
         FLAGS -enable-library-evolution -module-link-name Accessibility -import-underlying-module)
     list(GET DARLING_ARCHS_64BIT 0 first_arch)
@@ -50,3 +50,17 @@ if (SWIFT_TOOLCHAIN_FOUND AND BUILD_TARGET_64BIT)
             "${DARLING_SWIFT_SOURCE_DIR}/libswiftCore.dylib" swiftFoundation)
     endforeach()
 endif()
+
+# CI branch only: the test programs.
+if (SWIFT_TOOLCHAIN_FOUND AND BUILD_TARGET_64BIT)
+    add_darling_swift_object(acc_attributes PROGRAM SOURCES tests/accessibility_attributes.swift MODULES Foundation Accessibility)
+    add_darling_swift_object(acc_announcement PROGRAM SOURCES tests/accessibility_announcement.swift MODULES Foundation Accessibility)
+    add_darling_executable(accessibility_attributes ${acc_attributes_OBJECT})
+    add_darling_executable(accessibility_announcement ${acc_announcement_OBJECT} tests/accessibility_announcement_receiver.m)
+    foreach (test accessibility_attributes accessibility_announcement)
+        set_target_properties(${test} PROPERTIES LINKER_LANGUAGE C)
+        set_property(TARGET ${test} APPEND_STRING PROPERTY LINK_FLAGS
+            " -mmacosx-version-min=${DARLING_SWIFT_DEPLOYMENT_TARGET} \"-Wl,-L,${CMAKE_BINARY_DIR}/src/external/swift\" \"-Wl,-L,${DARLING_SWIFT_SOURCE_DIR}\"")
+        target_link_libraries(${test} Accessibility Foundation objc "${DARLING_SWIFT_SOURCE_DIR}/libswiftCore.dylib" swiftFoundation)
+    endforeach ()
+endif ()
