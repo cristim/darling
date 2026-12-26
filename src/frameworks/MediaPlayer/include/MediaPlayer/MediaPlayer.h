@@ -384,6 +384,105 @@ typedef NS_ENUM(NSInteger, MPMediaLibraryAuthorizationStatus) {
 - (void) getPlaylistWithUUID: (NSUUID *) uuid creationMetadata: (nullable MPMediaPlaylistCreationMetadata *) creationMetadata completionHandler: (void (^)(MPMediaPlaylist *_Nullable playlist, NSError *_Nullable error)) completionHandler;
 @end
 
+typedef NS_ENUM(NSInteger, MPMusicPlaybackState) {
+    MPMusicPlaybackStateStopped,
+    MPMusicPlaybackStatePlaying,
+    MPMusicPlaybackStatePaused,
+    MPMusicPlaybackStateInterrupted,
+    MPMusicPlaybackStateSeekingForward,
+    MPMusicPlaybackStateSeekingBackward
+};
+
+typedef NS_ENUM(NSInteger, MPMusicRepeatMode) {
+    MPMusicRepeatModeDefault,
+    MPMusicRepeatModeNone,
+    MPMusicRepeatModeOne,
+    MPMusicRepeatModeAll
+};
+
+typedef NS_ENUM(NSInteger, MPMusicShuffleMode) {
+    MPMusicShuffleModeDefault,
+    MPMusicShuffleModeOff,
+    MPMusicShuffleModeSongs,
+    MPMusicShuffleModeAlbums
+};
+
+@protocol MPMediaPlayback
+- (void) prepareToPlay;
+@property(readonly) BOOL isPreparedToPlay;
+- (void) play;
+- (void) pause;
+- (void) stop;
+@property NSTimeInterval currentPlaybackTime;
+@property float currentPlaybackRate;
+- (void) beginSeekingForward;
+- (void) beginSeekingBackward;
+- (void) endSeeking;
+@end
+
+@interface MPMusicPlayerQueueDescriptor : NSObject <NSSecureCoding>
+@end
+
+@interface MPMusicPlayerStoreQueueDescriptor : MPMusicPlayerQueueDescriptor {
+    NSArray *_storeIDs;
+    NSString *_startItemID;
+    NSMutableDictionary *_startTimes;
+    NSMutableDictionary *_endTimes;
+}
+- (instancetype) initWithStoreIDs: (nullable NSArray<NSString *> *) storeIDs;
+@property(copy, nullable) NSArray<NSString *> *storeIDs;
+@property(copy, nullable) NSString *startItemID;
+- (void) setStartTime: (NSTimeInterval) startTime forItemWithStoreID: (NSString *) storeID;
+- (void) setEndTime: (NSTimeInterval) endTime forItemWithStoreID: (NSString *) storeID;
+@end
+
+@protocol MPSystemMusicPlayerController <NSObject>
+- (void) openToPlayQueueDescriptor: (MPMusicPlayerQueueDescriptor *) queueDescriptor;
+@end
+
+@class MPMediaItemCollection, MPMusicPlayerApplicationController;
+
+@interface MPMusicPlayerController : NSObject <MPMediaPlayback> {
+    MPMusicRepeatMode _repeatMode;
+    MPMusicShuffleMode _shuffleMode;
+}
+@property(class, readonly) MPMusicPlayerController *applicationMusicPlayer;
+@property(class, readonly) MPMusicPlayerApplicationController *applicationQueuePlayer;
+@property(class, readonly) MPMusicPlayerController<MPSystemMusicPlayerController> *systemMusicPlayer;
+@property(class, readonly) MPMusicPlayerController *iPodMusicPlayer;
+@property(readonly) MPMusicPlaybackState playbackState;
+@property MPMusicRepeatMode repeatMode;
+@property MPMusicShuffleMode shuffleMode;
+@property float volume;
+@property(copy, nullable) MPMediaItem *nowPlayingItem;
+@property(readonly) NSUInteger indexOfNowPlayingItem;
+- (void) setQueueWithQuery: (MPMediaQuery *) query;
+- (void) setQueueWithItemCollection: (MPMediaItemCollection *) itemCollection;
+- (void) setQueueWithStoreIDs: (NSArray<NSString *> *) storeIDs;
+- (void) setQueueWithDescriptor: (MPMusicPlayerQueueDescriptor *) descriptor;
+- (void) prependQueueDescriptor: (MPMusicPlayerQueueDescriptor *) descriptor;
+- (void) appendQueueDescriptor: (MPMusicPlayerQueueDescriptor *) descriptor;
+- (void) prepareToPlayWithCompletionHandler: (void (^)(NSError *_Nullable error)) completionHandler;
+- (void) skipToNextItem;
+- (void) skipToBeginning;
+- (void) skipToPreviousItem;
+- (void) beginGeneratingPlaybackNotifications;
+- (void) endGeneratingPlaybackNotifications;
+@end
+
+@interface MPMusicPlayerControllerQueue : NSObject
+@property(readonly, copy) NSArray<MPMediaItem *> *items;
+@end
+
+@interface MPMusicPlayerControllerMutableQueue : MPMusicPlayerControllerQueue
+- (void) insertQueueDescriptor: (MPMusicPlayerQueueDescriptor *) queueDescriptor afterItem: (nullable MPMediaItem *) item;
+- (void) removeItem: (MPMediaItem *) item;
+@end
+
+@interface MPMusicPlayerApplicationController : MPMusicPlayerController
+- (void) performQueueTransaction: (void (^)(MPMusicPlayerControllerMutableQueue *queue)) queueTransaction completionHandler: (void (^)(MPMusicPlayerControllerQueue *queue, NSError *_Nullable error)) completionHandler;
+@end
+
 NS_ASSUME_NONNULL_END
 
 #endif
