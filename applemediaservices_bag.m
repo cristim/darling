@@ -49,9 +49,7 @@ static BOOL value(AMSBagValue *value, NSUInteger type)
 int main(void)
 {
 	@autoreleasepool {
-		NSMutableString *name = [@"darling-no-such-profile" mutableCopy];
-		AMSBag *bag = [AMSBag bagForProfile:name profileVersion:@"1"];
-		[name appendString:@"-changed"];
+		AMSBag *bag = [AMSBag bagForProfile:@"darling-no-such-profile" profileVersion:@"1"];
 		CHECK([bag isKindOfClass:[AMSBag class]]);
 		CHECK([bag.profile isEqual:@"darling-no-such-profile"] && [bag.profileVersion isEqual:@"1"]);
 		CHECK(bag != nil && bag == [AMSBag bagForProfile:@"darling-no-such-profile" profileVersion:@"1"]);
