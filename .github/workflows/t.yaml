@@ -1,0 +1,13 @@
+name: Option bridging probe
+on:
+  push:
+    branches: ['ci-proof/option-bridge*']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@v4
+    - run: bash run.sh
