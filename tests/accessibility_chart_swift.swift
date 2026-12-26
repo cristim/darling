@@ -38,6 +38,8 @@ let titled = AXNumericDataAxisDescriptor(attributedTitle: NSAttributedString(str
                                          gridlinePositions: []) { _ in "high" }
 check(titled.title == "height" && titled.attributedTitle.string == "height" && titled.range == 1...1, "an attributed axis title")
 check(titled.gridlinePositions.isEmpty && titled.valueDescriptionProvider(1) == "high", "no grid lines")
+titled.setValue(nil, forKey: "gridlinePositions")
+check(titled.gridlinePositions.isEmpty, "no grid lines in the Objective-C object")
 
 // Charts
 let places = AXCategoricalDataAxisDescriptor(title: "place", categoryOrder: ["north", "south"])
