@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Darling Developers
 
-// Covers the QUIRK in src/frameworks/PaperKit/src/PaperViewController.swift: everything that exists gets a
-// child that fills the view, a missing file gets none, and a second call adds a child. The expected values were measured on macOS 26.7.3.
+// Covers the QUIRK in src/frameworks/PaperKit/src/PaperViewController.swift: everything that exists gets a child that fills
+// the view, a missing file gets none, and a second call adds a child. The expected values were measured on macOS 26.7.3.
 
 import AppKit
 import PaperKit
@@ -14,6 +14,9 @@ func check(_ condition: Bool, _ what: String) {
 	if !condition { failures += 1 }
 }
 
+func wait() { RunLoop.main.run(until: Date().addingTimeInterval(1)) }
+
+_ = NSApplication.shared // PaperKit of macOS crashes without it when it shows a picture
 let folder = FileManager.default.temporaryDirectory.appendingPathComponent("paperkit_view-\(getpid())")
 try! FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 let picture = folder.appendingPathComponent("a.png"), text = folder.appendingPathComponent("a.txt"), document = folder.appendingPathComponent("a.pdf")
@@ -36,16 +39,19 @@ for (name, url, count) in [("missing file", folder.appendingPathComponent("none"
 		let fresh = PaperViewController(nibName: nil, bundle: nil)
 		fresh.view.setFrameSize(NSSize(width: 400, height: 300))
 		fresh.display(url, readOnly: readOnly)
-		RunLoop.main.run(until: Date().addingTimeInterval(1))
+		wait()
 		check(fresh.children.count == count && fresh.view.subviews.count == count, "\(name), readOnly \(readOnly): \(count) child")
 		if count == 1 { check(fresh.view.subviews.first?.frame == fresh.view.bounds, "\(name): the child fills the view") }
 	}
 }
 controller.display(picture, readOnly: true)
+wait()
 let first = controller.children.first
 controller.display(text, readOnly: true)
+wait()
 check(controller.children.count == 2 && controller.children.first === first, "a second call adds a child")
 controller.display(folder.appendingPathComponent("none"), readOnly: true)
+wait()
 check(controller.children.count == 2, "a missing file changes nothing")
 try? FileManager.default.removeItem(at: folder)
 print(failures == 0 ? "PASS: paperkit_view" : "FAIL: \(failures) checks")
