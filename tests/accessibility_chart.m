@@ -59,8 +59,8 @@ static void test_data_points(void)
     // The unused half
     CHECK(x.number == 0);
     CHECK(y.category == nil);
-    AXDataPointValue *copy = [[y copy] autorelease];
-    CHECK(copy.number == 4.5 && copy.category == nil);
+    AXDataPointValue *valueCopy = [[y copy] autorelease];
+    CHECK(valueCopy.number == 4.5 && valueCopy.category == nil);
 
     AXDataPoint *point = [[[AXDataPoint alloc] initWithX:x y:y] autorelease];
     CHECK(point.additionalValues == nil);
