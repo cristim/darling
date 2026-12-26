@@ -18,16 +18,18 @@ static int failures;
 @interface AppDelegate : UIResponder <UIApplicationDelegate>
 @end
 @implementation AppDelegate
-- (void)check:(UIApplication *)application
+/* Runs before the first window is drawn. */
+- (void)sceneWillConnect:(NSNotification *)notification
 {
 	UIImage *symbol = [UIImage _systemImageNamed:@"star"];
 	CHECK(symbol != nil && symbol.isSymbolImage);
 	CHECK(CGSizeEqualToSize(symbol.size, [UIImage systemImageNamed:@"star"].size));
-	CHECK([UIImage _systemImageNamed:@"news"].isSymbolImage && [UIImage systemImageNamed:@"news"] == nil);
+	for (NSString *name in @[ @"news", @"newsplus", @"newsplus.fill" ])
+		CHECK([UIImage _systemImageNamed:name].isSymbolImage && [UIImage systemImageNamed:name] == nil);
 	CHECK([UIImage _systemImageNamed:@"no.such.symbol.name"] == nil);
 	CHECK([UIImage _systemImageNamed:@""] == nil && [UIImage _systemImageNamed:nil] == nil);
 
-	UIWindowScene *scene = (UIWindowScene *)application.connectedScenes.anyObject;
+	UIWindowScene *scene = notification.object;
 	UIStatusBarManager *manager = scene.statusBarManager;
 	CHECK(manager != nil && scene.statusBarManager == manager);
 	CHECK(manager.debugMenuHandler == nil);
@@ -42,9 +44,9 @@ static int failures;
 	exit(failures != 0);
 }
 
-- (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)options
+- (BOOL)application:(UIApplication *)application willFinishLaunchingWithOptions:(NSDictionary *)options
 {
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{ [self check:application]; });
+	[NSNotificationCenter.defaultCenter addObserver:self selector:@selector(sceneWillConnect:) name:UISceneWillConnectNotification object:nil];
 	return YES;
 }
 @end
