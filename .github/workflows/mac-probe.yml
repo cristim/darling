@@ -16,5 +16,5 @@ jobs:
           persist-credentials: false
       - run: |
           sw_vers
-          xcrun clang -O2 -Wno-deprecated-declarations p22.c -framework CoreFoundation -framework OpenGL -framework Metal -o probe
-          ./probe || echo "LAST exit $?"; for a in s g; do ./probe $a | tail -n 1; echo "NULL $a: ${PIPESTATUS[0]}"; done
+          xcrun clang -O2 -Wall -Wno-deprecated-declarations test.c -framework OpenGL -o probe
+          ./probe; echo "LAST exit $?"
