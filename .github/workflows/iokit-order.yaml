@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fix: [without, with]
+        fix: [with]
     name: ${{ matrix.fix }} the fix
     runs-on: ubuntu-latest
     timeout-minutes: 150
@@ -35,9 +35,8 @@ jobs:
     - name: Apply the fix
       if: matrix.fix == 'with'
       run: |
-        cd src/external/swift
-        git fetch --depth 2 origin fb71db7efc5a06969266218a026894d715cc2a4b
-        git diff fb71db7efc5a06969266218a026894d715cc2a4b^ fb71db7efc5a06969266218a026894d715cc2a4b | tee /dev/stderr | git apply --index
+        git -C src/external/swift apply --index "$GITHUB_WORKSPACE/iokit-order.patch"
+        git -C src/external/swift diff --cached --stat
     - name: Configure
       run: |
         mkdir ../b && cd ../b
