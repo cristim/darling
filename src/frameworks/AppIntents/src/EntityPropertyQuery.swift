@@ -64,7 +64,8 @@ public struct EntityQuerySortingOptions<Entity> where Entity: AppEntity {
 @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 public struct EntityQuerySort<Entity> where Entity: AppEntity {
     /// The order of the results.
-    // GUESS: the order of the cases, which is part of a frozen type's layout.
+    // Recorded: the order of the cases, which is part of a frozen type's layout. It is not documented; ascending is 0
+    // and descending is 1 in a test compiled with Apple's SDK (macOS 26.7.3).
     @frozen
     public enum Ordering: Hashable, Sendable {
         /// The smallest first.
@@ -81,7 +82,8 @@ public struct EntityQuerySort<Entity> where Entity: AppEntity {
 }
 
 /// How the comparisons of a query are combined.
-// GUESS: the order of the cases, which is part of a frozen type's layout.
+// Recorded: the order of the cases, which is part of a frozen type's layout. It is not documented; and is 0 and or is 1
+// in a test compiled with Apple's SDK (macOS 26.7.3).
 @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 @frozen
 public enum EntityQueryComparatorMode: Hashable, Sendable {

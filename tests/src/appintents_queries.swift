@@ -73,12 +73,13 @@ check(description(NoteQuery()) == nil, "no description (the default is not docum
 check(EntityQueryComparatorMode.and != .or, "modes")
 check(EntityQuerySort<Note>.Ordering.ascending != .descending, "orders")
 // Both types are frozen, so applications contain the numbers, which the documentation does not give. The compiler takes
-// them from the module: to check them, the test has to be compiled on a Mac, not only run there.
+// them from the module: to check them, the test has to be compiled on a Mac, not only run there. That was done with
+// macOS 26.7.3 and Swift 6.3.3, and it passed.
 typealias Ordering = EntityQuerySort<Note>.Ordering
-check(unsafeBitCast(EntityQueryComparatorMode.and, to: UInt8.self) == 0, "number of .and (not documented)")
-check(unsafeBitCast(EntityQueryComparatorMode.or, to: UInt8.self) == 1, "number of .or (not documented)")
-check(unsafeBitCast(Ordering.ascending, to: UInt8.self) == 0, "number of .ascending (not documented)")
-check(unsafeBitCast(Ordering.descending, to: UInt8.self) == 1, "number of .descending (not documented)")
+check(unsafeBitCast(EntityQueryComparatorMode.and, to: UInt8.self) == 0, "number of .and")
+check(unsafeBitCast(EntityQueryComparatorMode.or, to: UInt8.self) == 1, "number of .or")
+check(unsafeBitCast(Ordering.ascending, to: UInt8.self) == 0, "number of .ascending")
+check(unsafeBitCast(Ordering.descending, to: UInt8.self) == 1, "number of .descending")
 
 let sem = DispatchSemaphore(value: 0)
 Task {
