@@ -24,7 +24,19 @@
 #import <Foundation/Foundation.h>
 #import <MapKit/MKGeometry.h>
 #import <MapKit/MKMapConfiguration.h>
+#import <MapKit/MKPointOfInterestCategory.h>
+#import <MapKit/MKPointOfInterestFilter.h>
+#import <MapKit/MKStandardMapConfiguration.h>
+#import <MapKit/MKHybridMapConfiguration.h>
+#import <MapKit/MKImageryMapConfiguration.h>
 #import <MapKit/MKLookAroundViewController.h>
+#import <MapKit/MKFeatureVisibility.h>
+#import <MapKit/MKMarkerAnnotationView.h>
+#import <MapKit/MKPitchControl.h>
+#import <MapKit/MKIconStyle.h>
+#import <MapKit/MKMapFeatureAnnotation.h>
+#import <MapKit/MKZoomControl.h>
+#import <MapKit/MKCompassButton.h>
 
 #import <MapKit/CAAnimationDelegate.h>
 #import <MapKit/CALayerDelegate.h>
@@ -310,6 +322,7 @@
 #import <MapKit/_MKMapItemUserRatingSnippetReview.h>
 #import <MapKit/_MKMapItemUserRatingSnippetTip.h>
 #import <MapKit/MKMapItem.h>
+#import <MapKit/MKLocalPointsOfInterestRequest.h>
 #import <MapKit/MKMapView.h>
 #import <MapKit/_MKAnnotationDragGestureRecognizer.h>
 #import <MapKit/_MKMapViewSuspendedEffectsToken.h>
@@ -388,6 +401,11 @@
 #import <MapKit/MKMultiPoint.h>
 #import <MapKit/MKAttributeUtils.h>
 #import <MapKit/MKPolygon.h>
+#import <MapKit/MKMultiPolygon.h>
+#import <MapKit/MKMultiPolyline.h>
+#import <MapKit/MKGeoJSONObject.h>
+#import <MapKit/MKGeoJSONDecoder.h>
+#import <MapKit/MKGeoJSONFeature.h>
 #import <MapKit/MKWalletMerchantLookupRequest.h>
 #import <MapKit/MKWalletMerchantStylingInfo.h>
 #import <MapKit/MKWalletMerchantResponse.h>
@@ -670,5 +688,7 @@ void* mt_log_maps_shared_to(void);
 void* mt_log_maps_usemapkitmap(void);
 void* mt_log_usedirections(void);
 void* mt_signature_for_map_type(void);
+
+FOUNDATION_EXPORT NSString *MKErrorDomain;
 
 #endif

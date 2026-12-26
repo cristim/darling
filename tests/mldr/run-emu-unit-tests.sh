@@ -94,7 +94,7 @@ covered_ctest+=(mldr_rpc_arch)
 
 # ARM64 TSD and CPU number instruction scanner/rewriter and Mach-O segment loader
 run_test mldr_tsd_rewrite_test "$cc" "${mldr_cflags[@]}" "$root/tests/mldr/tsd_rewrite.c" "$root/src/startup/mldr/tsd_rewrite.c"
-run_test mldr_segment_mapping_test "$cc" "${mldr_cflags[@]}" "$root/tests/mldr/segment_mapping.c" "$root/src/startup/mldr/exec_policy.c" "$root/src/startup/mldr/tsd_rewrite.c"
+run_test mldr_segment_mapping_test "$cc" "${mldr_cflags[@]}" "$root/tests/mldr/segment_mapping.c" "$root/src/startup/mldr/exec_policy.c" "$root/src/startup/mldr/tsd_rewrite.c" "$root/src/startup/mldr/dylinker_path.c" "$root/src/startup/mldr/fat_slice.c"
 covered_ctest+=(mldr_tsd_rewrite mldr_segment_mapping)
 
 # the emulator backend bridge: the dlsym bridge and callback thunks, and the shim search order
@@ -138,6 +138,32 @@ run_test mldr_emu_hostlib32_indeterminate_ptr_test "$cc" "${mldr_cflags[@]}" "$r
 	"$emu_dir/emu_guest_alloc32.c" "$emu_dir/emu_hostobj32.c" "$emu_dir/emu_x11_layout.c" \
 	"$emu_dir/emu_aapcs64_invoke.S" "${hostlib_srcs[@]}" "${lowheap_ldflags[@]}" -ldl -lm
 covered_ctest+=(mldr_emu_hostlib32_indeterminate_ptr)
+
+# a string of a file that a host library has mapped above 4 GiB, with the host heap below it
+run_test mldr_emu_hostlib32_mapped_string_test "$cc" "${mldr_cflags[@]}" "$root/tests/mldr/emu_hostlib32_mapped_string.c" \
+	"$emu_dir/emu_x11_thunks.c" "$emu_dir/emu_dlsym32.c" "$emu_dir/emu_dlsym32_sigs.c" "$emu_dir/emu_dlsym32_gl_sigs.c" \
+	"$emu_dir/emu_guest_alloc32.c" "$emu_dir/emu_hostobj32.c" "$emu_dir/emu_x11_layout.c" \
+	"$emu_dir/emu_aapcs64_invoke.S" "${hostlib_srcs[@]}" "${lowheap_ldflags[@]}" -ldl -lm
+covered_ctest+=(mldr_emu_hostlib32_mapped_string)
+
+# Wayland and xkbcommon opaque handles above 4 GiB with lowheap32 disabled
+if "$cc" "${mldr_cflags[@]}" -shared -DMOCK_WL_LIB=1 -o "$out/libmldr_mock_wl.so" "$root/tests/mldr/emu_hostlib32_wayland_handles.c" > "$out/mldr_mock_wl.log" 2>&1; then
+	run_test mldr_emu_hostlib32_wayland_handles_test "$cc" "${mldr_cflags[@]}" "$root/tests/mldr/emu_hostlib32_wayland_handles.c" \
+		"$emu_dir/emu_x11_thunks.c" "$emu_dir/emu_dlsym32.c" "$emu_dir/emu_dlsym32_sigs.c" "$emu_dir/emu_dlsym32_gl_sigs.c" \
+		"$emu_dir/emu_guest_alloc32.c" "$emu_dir/emu_hostobj32.c" "$emu_dir/emu_x11_layout.c" \
+		"$emu_dir/emu_aapcs64_invoke.S" "${hostlib_srcs[@]}" "${lowheap_ldflags[@]}" \
+		"-Wl,-rpath,$out" "$out/libmldr_mock_wl.so" -ldl -lm
+else
+	cat "$out/mldr_mock_wl.log"
+	guard_fail "mldr_mock_wl (build)"
+fi
+covered_ctest+=(mldr_emu_hostlib32_wayland_handles)
+# XIQueryDevice polymorphic XIAnyClassInfo* and EMU_HL_F_SAME host-heap pointers above 4 GiB with lowheap32 disabled
+run_test mldr_emu_hostlib32_xi_classes_test "$cc" "${mldr_cflags[@]}" "$root/tests/mldr/emu_hostlib32_xi_classes.c" \
+	"$emu_dir/emu_x11_thunks.c" "$emu_dir/emu_dlsym32.c" "$emu_dir/emu_dlsym32_sigs.c" "$emu_dir/emu_dlsym32_gl_sigs.c" \
+	"$emu_dir/emu_guest_alloc32.c" "$emu_dir/emu_hostobj32.c" "$emu_dir/emu_x11_layout.c" \
+	"$emu_dir/emu_aapcs64_invoke.S" "${hostlib_srcs[@]}" "${lowheap_ldflags[@]}" -ldl -lm
+covered_ctest+=(mldr_emu_hostlib32_xi_classes)
 
 # the host functions of the signature table a big-endian guest may call (string arguments) and may not (other pointers)
 run_test mldr_emu_dlsym32_string_args_test "$cc" "${mldr_cflags[@]}" "$root/tests/mldr/emu_dlsym32_string_args.c" \
@@ -203,6 +229,7 @@ mkdir -p "$out/include"
 printf '#define SYSTEM_ROOT "/Volumes/SystemRoot"\n' > "$out/include/darling-config.h"
 run_test mldr_i386_loader_test "$cc" "${mldr_cflags[@]}" "-I$out/include" "-I$root/tests/mldr" \
 	"$root/tests/mldr/i386_loader.c" "$root/src/startup/mldr/exec_policy.c" "$root/src/startup/mldr/commpage.c" \
+	"$root/src/startup/mldr/dylinker_path.c" "$root/src/startup/mldr/fat_slice.c" \
 	"$emu_dir/emu_space32.c" "$emu_dir/emu_guest_alloc32.c" "$emu_dir/emu_elfcalls32.c" "$emu_dir/emu_hostobj32.c" \
 	"$root/src/startup/mldr/macho_swap.c" "$emu_dir/ppc/emu_ppc_commpage.c"
 covered_ctest+=(mldr_i386_loader)
@@ -350,16 +377,32 @@ else
 fi
 
 # the guest programs through a built shim (mldr_emu_guest in the WITH_FEXCORE block of CMake; needs a 4 KiB-page host).
-# A SKIP (exit 77: no 4 KiB pages, no lld) counts as passed here, as in ctest; the last line of its log says which.
+# A SKIP (exit 77) names its reason in the last line of the log. Whoever sets EMU_REQUIRE_GUEST=1 wants it to fail.
 if [ -n "${EMU_BACKEND_LIB:-}" ]; then
 	echo "== mldr_emu_guest"
 	"$root/tests/mldr/run-emu-guest-tests.sh" "$EMU_BACKEND_LIB" > "$out/mldr_emu_guest.log" 2>&1
 	case $? in
-	0 | 77) passed=$((passed + 1)); tail -3 "$out/mldr_emu_guest.log" ;;
+	0) passed=$((passed + 1)); tail -3 "$out/mldr_emu_guest.log" ;;
+	77)
+		tail -1 "$out/mldr_emu_guest.log"
+		if [ "${EMU_REQUIRE_GUEST:-}" = 1 ]; then failed+=(mldr_emu_guest); else skipped=$((skipped + 1)); fi
+		;;
 	*) cat "$out/mldr_emu_guest.log"; echo "FAIL mldr_emu_guest"; failed+=(mldr_emu_guest) ;;
 	esac
 else
 	echo "== mldr_emu_guest: skipped (set EMU_BACKEND_LIB to a built libdarling-fexcore.so to run it)"
+	if [ "${EMU_REQUIRE_GUEST:-}" = 1 ]; then failed+=(mldr_emu_guest); fi
+fi
+
+# the pty forwarding of the launcher (needs python3 and a pty)
+echo "== launcher_shell_loop_test"
+if timeout -k 10 300 python3 "$root/tests/launcher/shell-loop.py" "$root/src/startup/darling.c" --cc "$cc" \
+	> "$out/launcher_shell_loop.log" 2>&1; then
+	passed=$((passed + 1))
+else
+	cat "$out/launcher_shell_loop.log"
+	echo "FAIL launcher_shell_loop_test"
+	failed+=(launcher_shell_loop_test)
 fi
 
 # the validation of tests/mldr/build-fexcore-shim.py (needs python3, not FEX)
@@ -399,6 +442,10 @@ launcher_test prefix_state prefix-state.c
 launcher_test profile_prefix profile-prefix.c
 launcher_test marker marker.c launcher-marker.c
 launcher_test status status.c launcher-status.c launcher-mode.c
+mkdir -p "$out/include"
+sh "$root/tests/launcher/extract-fallback.sh" "$root/src/startup/darling.c" "$out/include/fallback.inc"
+run_test launcher_fallback_test "$cc" "${cflags[@]}" "-I$out/include" "$root/tests/launcher/fallback.c" "$root/src/startup/launcher-mode.c"
+covered+=(tests/launcher/fallback.c)
 
 # launcher-path.c includes darling-config.h, which CMake's configure_file makes from
 # src/include/darling-config.h.in; fill in the same values the package build does (prefix /usr)
@@ -419,12 +466,12 @@ registered_launcher=$(grep -o 'tests/launcher/[A-Za-z0-9_-]*\.c' "$launcher_cmak
 # one to a line; anything else is reported. POSIX awk only (gawk --posix).
 not_run_here=(
 	# host tests this script has no build recipe for yet
-	mldr_socket_bitmap mldr_native_fork mldr_image_protection mldr_interpreter_path mldr_fat_slice mldr_exec_target
-	mldr_emu_external mldr_apple_vector mldr_stack_strings mldr_commpage mldr_macho_swap mldr_exec_policy
+	mldr_socket_bitmap mldr_native_fork mldr_image_protection mldr_interpreter_path mldr_dylinker_path mldr_fat_slice mldr_exec_target
+	mldr_emu_external mldr_apple_vector mldr_stack_strings mldr_commpage mldr_write_watch mldr_macho_swap mldr_exec_policy
 	# needs two probe libraries built beside it
 	mldr_dlopen_host
-	# compiles mldr.c, which needs submodule and generated headers
-	mldr_layout_retry
+	# need submodule and generated headers
+	mldr_layout_retry mldr_special_env
 	# x86_64 hosts only
 	mldr_cpu_caps_x86 mldr_emu_compat32 mldr_emu_compat32_no_fsgsbase
 	# need a built mldr or FEXCore shim

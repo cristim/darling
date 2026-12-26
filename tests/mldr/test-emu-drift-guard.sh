@@ -26,7 +26,7 @@ chmod +x "$scratch/bin/fake-cc" "$scratch/bin/uname"
 # fresh NAME: a scratch tree laid out like the repository
 fresh() {
 	t=$scratch/$1
-	mkdir -p "$t/tests/mldr" "$t/src/startup/mldr" "$t/src/include"
+	mkdir -p "$t/tests/mldr" "$t/tests/launcher" "$t/src/startup/mldr" "$t/src/include"
 	cp "$root/tests/mldr/run-emu-unit-tests.sh" "$t/tests/mldr/"
 	cp "$root/src/startup/CMakeLists.txt" "$t/src/startup/"
 	cp "$root/src/startup/mldr/CMakeLists.txt" "$t/src/startup/mldr/"
@@ -35,12 +35,15 @@ fresh() {
 		printf '#!/bin/sh\nexit 0\n' > "$t/tests/mldr/$helper"
 		chmod +x "$t/tests/mldr/$helper"
 	done
+	printf 'import sys\nsys.exit(0)\n' > "$t/tests/launcher/shell-loop.py"
+	printf '#!/bin/sh\nexit 0\n' > "$t/tests/launcher/extract-fallback.sh"
+	chmod +x "$t/tests/launcher/extract-fallback.sh"
 }
 
 # check NAME STATUS MESSAGE: runs the scratch copy of NAME and compares
 check() {
 	local out status
-	out=$(env -u DOLPHIN_PPC_DIR -u FEXCORE_SOURCE_DIR -u EMU_BACKEND_LIB PATH="$scratch/bin:$PATH" \
+	out=$(env -u DOLPHIN_PPC_DIR -u FEXCORE_SOURCE_DIR -u EMU_BACKEND_LIB -u EMU_REQUIRE_GUEST PATH="$scratch/bin:$PATH" \
 		CC="$scratch/bin/fake-cc" CXX="$scratch/bin/fake-cc" "$scratch/$1/tests/mldr/run-emu-unit-tests.sh" 2>&1)
 	status=$?
 	if [ "$status" = "$2" ] && grep -qF -- "$3" <<< "$out"; then

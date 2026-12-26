@@ -20,7 +20,6 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 
 #include <LaunchServices/LaunchServices.h>
 #include <CarbonCore/MacErrors.h>
-#include "LSHostOpen.h"
 #include "LSClassic.h"
 #include <errno.h>
 #include <stdio.h>
@@ -278,6 +277,16 @@ static NSString* roleSQLArray(LSRolesMask inRoleMask)
 	return str;
 }
 
+static NSString* extensionFilterSQL(NSString* extension)
+{
+	NSString* escaped = escape(extension);
+	return [NSString stringWithFormat:@" and AD.id IN (SELECT AE.doc FROM app_doc_extension AE WHERE AE.extension = '%@'"
+		@" UNION ALL SELECT AU.doc FROM uti_tag UT CROSS JOIN uti ON uti.id = UT.uti"
+		@" CROSS JOIN app_doc_uti AU ON AU.uti COLLATE NOCASE = uti.type_identifier"
+		@" WHERE UT.tag = 'public.filename-extension' AND UT.value='%@')",
+		escaped, escaped];
+}
+
 OSStatus
 LSGetApplicationForInfo(
   OSType inType,
@@ -306,11 +315,7 @@ LSGetApplicationForInfo(
 
 		if (inExtension != NULL)
 		{
-			NSString* escaped = escape((NSString*) inExtension);
-			query = [query stringByAppendingFormat:@" and (EXISTS (SELECT * FROM app_doc_extension AE WHERE AE.doc=AD.id AND AE.extension = '%@')"
-							@" OR "
-					@"EXISTS (SELECT * FROM app_doc_uti AU JOIN uti ON uti.type_identifier = AU.uti JOIN uti_tag UT ON UT.uti=uti.id WHERE AU.doc=AD.id AND UT.tag = 'public.filename-extension' AND UT.value='%@'))",
-					escaped, escaped];
+			query = [query stringByAppendingString:extensionFilterSQL((NSString*) inExtension)];
 		}
 		
 		if (inType != kLSUnknownType)
@@ -347,6 +352,8 @@ LSGetApplicationForInfo(
 	return retval;
 }
 
+static CFURLRef copyChosenApplicationForContentType(CFStringRef inContentType, LSRolesMask inRole);
+
 CFURLRef LSCopyDefaultApplicationURLForContentType(CFStringRef inContentType, LSRolesMask inRoleMask, CFErrorRef  _Nullable *outError)
 {
 	__block CFURLRef retval;
@@ -358,6 +365,11 @@ CFURLRef LSCopyDefaultApplicationURLForContentType(CFStringRef inContentType, LS
 			*outError = CFErrorCreate(NULL, kCFErrorDomainOSStatus, fnfErr, NULL);
 		return NULL;
 	}
+
+	// The application the user chose for the type comes before the ones the applications declare
+	CFURLRef chosen = inContentType != NULL ? copyChosenApplicationForContentType(inContentType, inRoleMask) : NULL;
+	if (chosen != NULL)
+		return chosen;
 
 	LS_IN_DATABASE(dq, db) {
 		NSString* query = @"select path, AD.rank from bundle INNER JOIN app_doc AD on AD.bundle=bundle.id LEFT JOIN app_doc_uti AU on AU.doc=AD.id WHERE bundle.package_type='APPL' AND uti=?";
@@ -428,12 +440,12 @@ CFURLRef LSCopyDefaultApplicationURLForURL(CFURLRef inURL, LSRolesMask inRoleMas
 // applications first: a database kept from an earlier version registers a newly shipped one after the user's.
 // Tested by tests/launchservices-folder-handler.py.
 static NSString* const kDirectoryTypeHandlerQuery = @"select path, bundle.bundle_id, AD.rank from bundle INNER JOIN app_doc AD on AD.bundle=bundle.id"
-	@" where bundle.package_type='APPL' and ("
-	@"EXISTS (SELECT * FROM app_doc_uti AU WHERE AU.doc=AD.id AND AU.uti = ? COLLATE NOCASE)"
-	@" OR EXISTS (SELECT * FROM app_doc_ostype AO JOIN uti_tag UT ON UT.tag = 'com.apple.ostype' AND UT.value = AO.ostype"
-	@" JOIN uti ON uti.id = UT.uti WHERE AO.doc=AD.id AND uti.type_identifier = ?)"
-	@" OR EXISTS (SELECT * FROM app_doc_extension AE JOIN uti_tag UT ON UT.tag = 'public.filename-extension'"
-	@" AND UT.value = AE.extension JOIN uti ON uti.id = UT.uti WHERE AE.doc=AD.id AND uti.type_identifier = ?))%@"
+	@" where bundle.package_type='APPL' and AD.id IN ("
+	@"SELECT AU.doc FROM app_doc_uti AU WHERE AU.uti = ? COLLATE NOCASE"
+	@" UNION ALL SELECT AO.doc FROM uti CROSS JOIN uti_tag UT ON UT.uti = uti.id AND UT.tag = 'com.apple.ostype'"
+	@" CROSS JOIN app_doc_ostype AO ON AO.ostype COLLATE NOCASE = UT.value WHERE uti.type_identifier = ?"
+	@" UNION ALL SELECT AE.doc FROM uti CROSS JOIN uti_tag UT ON UT.uti = uti.id AND UT.tag = 'public.filename-extension'"
+	@" CROSS JOIN app_doc_extension AE ON AE.extension COLLATE NOCASE = UT.value WHERE uti.type_identifier = ?)%@"
 	@" order by case when substr(bundle.path, 1, 8) = '/System/'"
 	@" or bundle.bundle_id LIKE 'com.apple.%%' or bundle.bundle_id LIKE 'org.darlinghq.%%' then 0 else 1 end asc,"
 	@" case when AD.rank='Owner' then 1 when AD.rank='Default' then 2 when AD.rank='Alternate' then 3"
@@ -469,12 +481,6 @@ static NSString* copyApplicationForDirectoryType(NSString* type, LSRolesMask inR
 
 OSStatus LSGetApplicationForURL(CFURLRef inURL, LSRolesMask inRoleMask, FSRef *outAppRef, CFURLRef *outAppURL)
 {
-	/* Web and mail links are opened by the host desktop, not by an application
-	   in the prefix, so there is none to report. An extension lookup would map
-	   https://x/a.html to a Mac application. */
-	if (_LSIsHostOpenURL(inURL))
-		return kLSApplicationNotFoundErr;
-
 	// A URL with a scheme other than file is opened by the application registered for the scheme.
 	CFStringRef scheme = inURL != NULL ? CFURLCopyScheme(inURL) : NULL;
 
@@ -549,6 +555,24 @@ OSStatus LSGetApplicationForURL(CFURLRef inURL, LSRolesMask inRoleMask, FSRef *o
 		}
 		if (UTTypeConformsTo((CFStringRef) type, kUTTypeFolder))
 			return kLSApplicationNotFoundErr;
+	}
+
+	// The application the user chose for the file's type (LSSetDefaultRoleHandlerForContentType, which Finder's Get
+	// Info sets) comes before the ones the applications declare
+	NSString* fileType = nil;
+	if ([url isFileURL] && !typedDirectory && [url getResourceValue: &fileType forKey: NSURLTypeIdentifierKey error: NULL] && fileType != nil)
+	{
+		CFURLRef chosen = copyChosenApplicationForContentType((CFStringRef) fileType, inRoleMask);
+		if (chosen != NULL)
+		{
+			if (outAppRef)
+				CFURLGetFSRef(chosen, (struct FSRef*) outAppRef);
+			if (outAppURL)
+				*outAppURL = chosen;
+			else
+				CFRelease(chosen);
+			return noErr;
+		}
 	}
 
 	NSString* extension = [url pathExtension];
@@ -835,6 +859,35 @@ static CFStringRef copyDeclaredRoleHandler(CFStringRef inContentType, LSRolesMas
 		}
 		[rs close];
 	} LS_END_DATABASE;
+	return found;
+}
+
+// The application of the handler the user chose for the type (not the one an application declares), if it is still
+// there: nil if none was chosen
+static CFURLRef copyChosenApplicationForContentType(CFStringRef inContentType, LSRolesMask inRole)
+{
+	CFStringRef roleKeys[5];
+	CFIndex count = roleKeysForMask(inRole, roleKeys);
+	roleKeys[count++] = kLSHandlerRoleAllKey;
+
+	CFStringRef handler = copyUserHandler(kLSHandlerContentTypeKey, inContentType, roleKeys, count);
+	if (handler == NULL)
+		return NULL;
+
+	CFArrayRef applications = LSCopyApplicationURLsForBundleIdentifier(handler, NULL);
+	CFURLRef found = NULL;
+	for (CFIndex i = 0; applications != NULL && i < CFArrayGetCount(applications) && found == NULL; i++)
+	{
+		CFURLRef candidate = CFArrayGetValueAtIndex(applications, i);
+		char path[PATH_MAX];
+
+		// Registrations of bundles that were removed stay in the database; skip them
+		if (CFURLGetFileSystemRepresentation(candidate, true, (UInt8 *) path, sizeof(path)) && access(path, F_OK) == 0)
+			found = (CFURLRef) CFRetain(candidate);
+	}
+	if (applications != NULL)
+		CFRelease(applications);
+	CFRelease(handler);
 	return found;
 }
 
@@ -1218,12 +1271,8 @@ static CFArrayRef copyApplicationsForFileExtension(NSString* extension, LSRolesM
 		return NULL;
 
 	LS_IN_DATABASE(dq, db) {
-		NSString* escaped = escape(extension);
-		NSString* query = [NSString stringWithFormat:@"select path, AD.rank from bundle INNER JOIN app_doc AD on AD.bundle=bundle.id where bundle.package_type='APPL'"
-			@" and (EXISTS (SELECT * FROM app_doc_extension AE WHERE AE.doc=AD.id AND AE.extension = '%@')"
-			@" OR "
-			@"EXISTS (SELECT * FROM app_doc_uti AU JOIN uti ON uti.type_identifier = AU.uti JOIN uti_tag UT ON UT.uti=uti.id WHERE AU.doc=AD.id AND UT.tag = 'public.filename-extension' AND UT.value='%@'))",
-			escaped, escaped];
+		NSString* query = [@"select path, AD.rank from bundle INNER JOIN app_doc AD on AD.bundle=bundle.id where bundle.package_type='APPL'"
+			stringByAppendingString:extensionFilterSQL(extension)];
 
 		if (inRoleMask != kLSRolesAll)
 			query = [query stringByAppendingFormat:@" and AD.role IN (%@)", roleSQLArray(inRoleMask)];
