@@ -49,7 +49,11 @@ static void regions(void)
 	CHECK(![region containsCoordinate:CLLocationCoordinate2DMake(1.00092, 2)] && ![region containsCoordinate:CLLocationCoordinate2DMake(9, 9)]);
 	CHECK([[region description] isEqual:@"CLCircularRegion (identifier:'r', center:<+1.00000000,+2.00000000>, radius:100.00m)"]);
 	CLRegion *old = [[[CLRegion alloc] initCircularRegionWithCenter:CLLocationCoordinate2DMake(1, 2) radius:7 identifier:@"r"] autorelease];
-	CHECK([old isKindOfClass:[CLCircularRegion class]] && ((CLCircularRegion *)old).radius == 7);
+	CHECK([old isKindOfClass:[CLCircularRegion class]] && old.radius == 7 && old.center.latitude == 1 && [old containsCoordinate:old.center]);
+	CLRegion *bare = [[[CLRegion alloc] init] autorelease], *bareCircle = [[[CLCircularRegion alloc] init] autorelease];
+	CHECK(bare.identifier == nil && !bare.notifyOnEntry && bare.radius == 0 && [bare containsCoordinate:CLLocationCoordinate2DMake(0, 0)]);
+	CHECK([[bare description] isEqual:@"CLRegion (identifier:'(null)')"] && [[bare copy] autorelease] == nil);
+	CHECK(bareCircle != nil && !bareCircle.notifyOnExit && [[bareCircle copy] autorelease] == nil && coded(bareCircle) == nil);
 }
 
 static BOOL samePlacemark(CLPlacemark *a, CLPlacemark *b)
