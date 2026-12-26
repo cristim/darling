@@ -16,6 +16,7 @@ if (COMPONENT_cli OR COMPONENT_dev_gui_common)
 	darling_add_unit(pfw-login login)
 	darling_add_unit(pfw-MobileAsset MobileAsset)
 	darling_add_unit(pfw-ProtocolBuffer ProtocolBuffer)
+	darling_add_unit(pfw-SiriKitInvocation SiriKitInvocation)
 	darling_add_unit(pfw-TrustedPeers TrustedPeers)
 
 	darling_add_unit(pfw-DisplayServices DisplayServices)
