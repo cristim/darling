@@ -11,8 +11,5 @@ jobs:
         persist-credentials: false
     - run: |
         sw_vers
-        SDK=$(xcrun --show-sdk-path); A=P.app/Contents; mkdir -p $A/MacOS
-        printf '<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>org.example.p</string><key>CFBundleExecutable</key><string>p</string><key>CFBundlePackageType</key><string>APPL</string><key>LSMinimumSystemVersion</key><string>12.0</string><key>UIDeviceFamily</key><array><integer>6</integer></array></dict></plist>' > $A/Info.plist
-        clang -target $(uname -m)-apple-ios18.0-macabi -isysroot $SDK -iframework $SDK/System/iOSSupport/System/Library/Frameworks -fobjc-arc -framework Foundation -framework UIKit -framework CoreGraphics visible.m -o $A/MacOS/p
-        codesign -s - -f P.app
-        perl -e 'alarm 60; exec @ARGV' P.app/Contents/MacOS/p || echo "P exit $?"
+        clang -target $(uname -m)-apple-ios18.0-macabi -isysroot $(xcrun --show-sdk-path) -iframework $(xcrun --show-sdk-path)/System/iOSSupport/System/Library/Frameworks -fobjc-arc -framework Foundation -framework UIKit -framework CoreGraphics uikit_nested_collection_view.m -o t
+        perl -e 'alarm 60; exec @ARGV' ./t || true
