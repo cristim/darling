@@ -15,6 +15,13 @@ func check(_ condition: Bool, _ label: String) {
 	if !condition { failures += 1 }
 }
 
+// Darling's CoreGraphics module has no Swift initializers for these; the C functions return owned objects.
+@_silgen_name("CGBitmapContextCreate")
+func createContext(_ data: UnsafeMutableRawPointer?, _ width: Int, _ height: Int, _ bitsPerComponent: Int, _ bytesPerRow: Int,
+	_ space: CGColorSpace, _ bitmapInfo: UInt32) -> CGContext
+@_silgen_name("CGBitmapContextCreateImage")
+func createImage(_ context: CGContext) -> CGImage
+
 final class Messenger: PaperKitLiveStreamMessenger {
 	let messages: AsyncStream<Data>
 	private let continuation: AsyncStream<Data>.Continuation
@@ -32,11 +39,12 @@ final class Messenger: PaperKitLiveStreamMessenger {
 final class Participants: ParticipantDetailsDataSource {
 	var localParticipantID: String { "me" }
 	func name(for participantID: String) -> String { "Name of \(participantID)" }
-	func color(for participantID: String) -> CGColor { CGColor(gray: 0.25, alpha: 1) }
+	func color(for participantID: String) -> CGColor {
+		CGColor(colorSpace: CGColorSpaceCreateDeviceGray(), components: [0.25, 1])!
+	}
 	func avatarImage(for participantID: String, size: CGSize) async -> CGImage {
 		await Task.yield()
-		return CGContext(data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8, bytesPerRow: 0,
-			space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)!.makeImage()!
+		return createImage(createContext(nil, Int(size.width), Int(size.height), 8, 0, CGColorSpaceCreateDeviceGray(), 0))
 	}
 	func participantIsPresent(_ participantID: String) -> Bool { participantID == "me" }
 }
