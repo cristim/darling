@@ -32,15 +32,23 @@
     static PHCloudIdentifier *notFound;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
-        notFound = [[self alloc] initWithStringValue: @""];
+        notFound = [[PHCloudIdentifier alloc] init];
+        notFound->_stringValue = @"::";
     });
     return notFound;
 }
 
+// QUIRK: the string has three parts separated by colons. With an empty first or second part there is no identifier,
+// and a string of two parts gets an empty third one. Undocumented; macOS 26.7.3, tests/src/photosui_project.m.
 - (instancetype)initWithStringValue:(NSString *)stringValue
 {
+    NSArray<NSString *> *parts = [stringValue componentsSeparatedByString: @":"];
+    if ([parts count] < 2 || [[parts objectAtIndex: 0] length] == 0 || [[parts objectAtIndex: 1] length] == 0) {
+        [self release];
+        return nil;
+    }
     if ((self = [super init]))
-        _stringValue = [stringValue copy];
+        _stringValue = [parts count] == 2 ? [[stringValue stringByAppendingString: @":"] retain] : [stringValue copy];
     return self;
 }
 

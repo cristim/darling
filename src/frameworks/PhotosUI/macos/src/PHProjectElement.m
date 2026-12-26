@@ -47,6 +47,11 @@
 
 @implementation PHProjectAssetElement
 
++ (BOOL)supportsSecureCoding
+{
+    return YES;
+}
+
 - (instancetype)initWithCoder:(NSCoder *)coder
 {
     if ((self = [super initWithCoder:coder])) {
@@ -57,6 +62,7 @@
                                                    forKey:@"regionsOfInterest"];
         _horizontallyFlipped = [coder decodeBoolForKey:@"horizontallyFlipped"];
         _verticallyFlipped = [coder decodeBoolForKey:@"verticallyFlipped"];
+        // QUIRK: does not decode without this value. macOS 26.7.3, tests/src/photosui_project.m.
         if (_cloudAssetIdentifier == nil)
             return nil;
     }
@@ -78,12 +84,18 @@
 
 @implementation PHProjectTextElement
 
++ (BOOL)supportsSecureCoding
+{
+    return YES;
+}
+
 - (instancetype)initWithCoder:(NSCoder *)coder
 {
     if ((self = [super initWithCoder:coder])) {
         _text = [coder decodeObjectOfClass:NSString.class forKey:@"text"];
         _attributedText = [coder decodeObjectOfClass:NSAttributedString.class forKey:@"attributedText"];
         _textElementType = [coder decodeIntegerForKey:@"textElementType"];
+        // QUIRK: does not decode without this value. macOS 26.7.3, tests/src/photosui_project.m.
         if (_text == nil)
             return nil;
     }
@@ -102,13 +114,19 @@
 
 @implementation PHProjectJournalEntryElement
 
++ (BOOL)supportsSecureCoding
+{
+    return YES;
+}
+
 - (instancetype)initWithCoder:(NSCoder *)coder
 {
     if ((self = [super initWithCoder:coder])) {
         _date = [coder decodeObjectOfClass:NSDate.class forKey:@"date"];
         _assetElement = [coder decodeObjectOfClass:PHProjectAssetElement.class forKey:@"assetElement"];
         _textElement = [coder decodeObjectOfClass:PHProjectTextElement.class forKey:@"textElement"];
-        // An entry has a date and something to show for it.
+        // QUIRK: an entry needs its date and an asset or a text, though both are documented as optional.
+        // macOS 26.7.3, tests/src/photosui_project.m.
         if (_date == nil || (_assetElement == nil && _textElement == nil))
             return nil;
     }
@@ -126,6 +144,11 @@
 @end
 
 @implementation PHProjectMapElement
+
++ (BOOL)supportsSecureCoding
+{
+    return YES;
+}
 
 - (instancetype)initWithCoder:(NSCoder *)coder
 {

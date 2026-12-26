@@ -68,6 +68,7 @@ static NSSet *ArrayOf(Class itemClass)
         _sectionContents = [coder decodeObjectOfClasses:ArrayOf(PHProjectSectionContent.class) forKey:@"sectionContents"];
         _sectionType = [coder decodeIntegerForKey:@"sectionType"];
         _title = [coder decodeObjectOfClass:NSString.class forKey:@"title"];
+        // QUIRK: does not decode without this value. macOS 26.7.3, tests/src/photosui_project.m.
         if (_sectionContents == nil)
             return nil;
     }

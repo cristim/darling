@@ -32,7 +32,7 @@ FOUNDATION_EXPORT PHProjectCategory const PHProjectCategoryPrints API_AVAILABLE(
 FOUNDATION_EXPORT PHProjectCategory const PHProjectCategorySlideshow API_AVAILABLE(macos(10.14));
 FOUNDATION_EXPORT PHProjectCategory const PHProjectCategoryWallDecor API_AVAILABLE(macos(10.14));
 FOUNDATION_EXPORT PHProjectCategory const PHProjectCategoryOther API_AVAILABLE(macos(10.14));
-FOUNDATION_EXPORT PHProjectCategory const PHProjectCategoryUndefined API_AVAILABLE(macos(10.14));
+FOUNDATION_EXPORT PHProjectCategory const PHProjectCategoryUndefined API_AVAILABLE(macos(10.14.2));
 
 API_AVAILABLE(macos(10.13))
 @interface PHProjectTypeDescription : NSObject <NSSecureCoding>

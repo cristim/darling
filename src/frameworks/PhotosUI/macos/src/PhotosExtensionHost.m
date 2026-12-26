@@ -22,6 +22,7 @@
 
 // The host side of Photos extensions. These classes are private on macOS and stubs here: extensions are not
 // started, so a controller has an empty view, and a method that is not implemented is logged and returns 0.
+// On macOS the controllers derive from NSRemoteViewController, which shows the view of another process.
 
 NSString *const PUErrorDomain = @"com.apple.PhotosUI";
 NSString *const PUProjectExtensionPointIdentifier = @"com.apple.photo-project";
@@ -95,8 +96,10 @@ FORWARD_TO_STUB
     return [super init];
 }
 
+// The contents are not known, so nothing is archived.
 - (void)encodeWithCoder:(NSCoder *)coder
 {
+    NSLog(@"Stub called: %@ in %@", NSStringFromSelector(_cmd), self.class);
 }
 
 FORWARD_TO_STUB

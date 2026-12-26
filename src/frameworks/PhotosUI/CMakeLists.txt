@@ -1,5 +1,13 @@
 project(PhotosUI)
 
+# Both frameworks have the same name and share one link in framework-include. The iOSSupport one, generated last, has
+# it; the macOS one names its headers itself.
+remove_sdk_framework(PhotosUI)
+generate_sdk_framework(PhotosUI
+    VERSION A
+    HEADER "macos/include/PhotosUI"
+)
+
 remove_sdk_framework(PhotosUI IOSSUPPORT)
 
 set(DYLIB_COMPAT_VERSION "1.0.0")
@@ -67,11 +75,6 @@ endif()
 # The macOS framework of the same name, which Mac applications link. It is not the UIKit one above.
 set(DYLIB_COMPAT_VERSION "1.0.0")
 set(DYLIB_CURRENT_VERSION "1.0.0")
-remove_sdk_framework(PhotosUI)
-generate_sdk_framework(PhotosUI
-    VERSION A
-    HEADER "macos/include/PhotosUI"
-)
 set(photosui_macos_sources
     macos/src/PHProjectElement.m
     macos/src/PHProjectInfo.m
