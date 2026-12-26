@@ -16,8 +16,11 @@ extern "C" {
 void *malloc(size_t);
 void free(void *);
 void *realloc(void *, size_t);
+void *reallocf(void *, size_t);
 void *calloc(size_t, size_t);
 int posix_memalign(void **, size_t, size_t);
+void *aligned_alloc(size_t, size_t);
+void *valloc(size_t);
 int abs(int);
 long labs(long);
 long long llabs(long long);
@@ -43,6 +46,7 @@ void exit(int) __attribute__((__noreturn__));
 void abort(void) __attribute__((__noreturn__));
 unsigned int arc4random(void);
 int rand(void);
+int rand_r(unsigned int *);
 #ifdef __cplusplus
 }
 #endif

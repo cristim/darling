@@ -223,3 +223,12 @@ int rand(void)
 	return (int)(((next ^ 1ULL) >> 33) & 0x7fffffffULL);
 }
 
+int rand_r(unsigned int *ctx)
+{
+	unsigned int val = *ctx;
+	if (val == 0) val = 123459876u;
+	uint64_t x = ((uint64_t)val * 16807ULL) % 0x7fffffffULL;
+	*ctx = (unsigned int)x;
+	return (int)x;
+}
+
