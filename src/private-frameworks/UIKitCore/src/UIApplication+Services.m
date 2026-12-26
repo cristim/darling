@@ -109,7 +109,7 @@ static void onMain(dispatch_block_t block)
 		return;
 	UIApplicationServicesState *services = state(self);
 	@synchronized(services) {
-		[services.startedTests addObject:name];
+		[services.startedTests addObject:[name copy]];
 	}
 }
 
