@@ -1,0 +1,20 @@
+name: pencilkit second probe
+on: push
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: api
+        run: sw_vers; bash probe/api/run.sh
+      - name: values
+        if: always()
+        run: |
+          swiftc probe/more.swift -o more
+          for a in reed limits steps mask zerodistance zerostep zerotime minus; do echo "=== $a"; perl -e 'alarm 20; exec @ARGV' ./more $a 2>&1 || echo "exit $?"; done
