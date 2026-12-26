@@ -1,0 +1,14 @@
+name: NSError probe
+on: push
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - run: |
+        sw_vers
+        clang -target $(uname -m)-apple-ios18.0-macabi -isysroot $(xcrun --show-sdk-path) -iframework $(xcrun --show-sdk-path)/System/iOSSupport/System/Library/Frameworks -fobjc-arc -framework Foundation -framework UIKit probe.m -o t && for a in "" "-LaunchTest one" "-launchTest two" "-UILaunchTestName three" "--launchTestName four" "-_launchTestName five"; do perl -e 'alarm 25; exec @ARGV' ./t $a || true; done
