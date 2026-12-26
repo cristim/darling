@@ -25,6 +25,14 @@ static BOOL accepts(NSPredicate *predicate)
 	return raised(^id { return [AVAssetVariantQualifier assetVariantQualifierWithPredicate:predicate]; }) == nil;
 }
 
+static BOOL asksAudio(NSPredicate *predicate, NSString *function, NSPredicateOperatorType type, NSNumber *value)
+{
+	NSComparisonPredicate *comparison = (NSComparisonPredicate *)predicate;
+	NSExpression *left = comparison.leftExpression;
+	return accepts(predicate) && comparison.predicateOperatorType == type && [comparison.rightExpression.constantValue isEqual:value] && [left.function isEqual:function]
+		&& [left.operand.keyPath isEqual:@"audioAttributes"] && left.arguments.count == 1 && [[left.arguments[0] variable] isEqual:@"audioMediaSelection"];
+}
+
 @interface Delegate : NSObject <AVAssetDownloadDelegate> {
 @public
 	NSMutableArray *errors;
@@ -67,12 +75,11 @@ static void qualifiers(void)
 	CHECK(!accepts([NSPredicate predicateWithBlock:^BOOL(id object, NSDictionary *bindings) { return YES; }]) && !accepts(nil));
 	CHECK([raised(^id { return [AVAssetVariantQualifier assetVariantQualifierWithVariant:nil]; }) isEqual:NSInvalidArgumentException]);
 
-	NSPredicate *channels = [AVAssetVariantQualifier predicateForChannelCount:2 mediaSelectionOption:nil operatorType:NSGreaterThanPredicateOperatorType];
-	CHECK([channels.predicateFormat isEqual:@"FUNCTION(audioAttributes, \"channelCountForMediaOption:\" , $audioMediaSelection) > 2"] && accepts(channels));
-	NSPredicate *binaural = [AVAssetVariantQualifier predicateForBinauralAudio:YES mediaSelectionOption:nil];
-	CHECK([binaural.predicateFormat isEqual:@"FUNCTION(audioAttributes, \"isBinauralMediaOption:\" , $audioMediaSelection) == 1"] && accepts(binaural));
-	NSPredicate *rate = [AVAssetVariantQualifier predicateForAudioSampleRate:44100 mediaSelectionOption:nil operatorType:NSEqualToPredicateOperatorType];
-	CHECK([rate.predicateFormat isEqual:@"FUNCTION(audioAttributes, \"sampleRateForMediaOption:\" , $audioMediaSelection) == 44100"] && accepts(rate));
+	CHECK(asksAudio([AVAssetVariantQualifier predicateForChannelCount:2 mediaSelectionOption:nil operatorType:NSGreaterThanPredicateOperatorType], @"channelCountForMediaOption:", NSGreaterThanPredicateOperatorType, @2));
+	CHECK(asksAudio([AVAssetVariantQualifier predicateForAudioSampleRate:44100 mediaSelectionOption:nil operatorType:NSEqualToPredicateOperatorType], @"sampleRateForMediaOption:", NSEqualToPredicateOperatorType, @44100));
+	CHECK(asksAudio([AVAssetVariantQualifier predicateForBinauralAudio:YES mediaSelectionOption:nil], @"isBinauralMediaOption:", NSEqualToPredicateOperatorType, @1));
+	CHECK(asksAudio([AVAssetVariantQualifier predicateForImmersiveAudio:NO mediaSelectionOption:nil], @"isImmersiveMediaOption:", NSEqualToPredicateOperatorType, @0));
+	CHECK(asksAudio([AVAssetVariantQualifier predicateForDownmixAudio:YES mediaSelectionOption:nil], @"isDownmixMediaOption:", NSEqualToPredicateOperatorType, @1));
 	NSPredicate *width = [AVAssetVariantQualifier predicateForPresentationWidth:640 operatorType:NSGreaterThanPredicateOperatorType];
 	CHECK([width.predicateFormat isEqual:@"videoAttributes.presentationWidth > 640"] && accepts(width));
 	NSPredicate *height = [AVAssetVariantQualifier predicateForPresentationHeight:480 operatorType:NSLessThanPredicateOperatorType];
@@ -128,6 +135,7 @@ static void downloads(void)
 		CHECK(task.state == NSURLSessionTaskStateRunning && task.error == nil);
 	[session invalidateAndCancel];
 	spin(^BOOL { return delegate->invalid; }, 10);
+	CHECK([raised(^id { return [session assetDownloadTaskWithURLAsset:asset assetTitle:@"t" assetArtworkData:nil options:nil]; }) isEqual:NSGenericException]);
 	CHECK(delegate->invalid && delegate->errors.count == 2 && task.state == NSURLSessionTaskStateCompleted);
 }
 
