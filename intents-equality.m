@@ -43,7 +43,7 @@ int main(void)
 		CHECK(different(F(@"x", @"n", @"public.data"), F(@"x", @"n", @"public.text")));
 		NSURL *hosts = [NSURL fileURLWithPath:@"/etc/hosts"];
 		INFile *file = [INFile fileWithFileURL:hosts filename:@"n" typeIdentifier:@"public.data"];
-		CHECK(equal(file, [INFile fileWithFileURL:hosts filename:@"n" typeIdentifier:@"public.data"]));
+		CHECK(equal(file, [INFile fileWithFileURL:hosts filename:@"n" typeIdentifier:@"public.data"]) && equal(file, [file copy]));
 		CHECK(different(file, [INFile fileWithFileURL:[NSURL fileURLWithPath:@"/etc/shells"] filename:@"n" typeIdentifier:@"public.data"]));
 		CHECK(different(file, [INFile fileWithData:[NSData dataWithContentsOfURL:hosts] filename:@"n" typeIdentifier:@"public.data"]));
 		printf("%d failures\n", failures);
