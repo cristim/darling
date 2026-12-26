@@ -234,6 +234,36 @@ int main(void)
 		DisposeHandle(copy);
 	}
 
+	// RgnToHandle and HandleToRgn: the classic region data, big-endian
+	{
+		static const unsigned char ell[] = {0,36, 0,0, 0,0, 0,20, 0,20, 0,0, 0,0, 0,20, 0x7F,0xFF, 0,10, 0,10, 0,20, 0x7F,0xFF,
+			0,20, 0,0, 0,10, 0x7F,0xFF, 0x7F,0xFF};
+		Handle flat = NewHandle(0), kept = NewHandle(sizeof ell);
+		SetRectRgn(a, 0, 0, 20, 20);
+		SetRectRgn(c, 10, 10, 20, 20);
+		DiffRgn(a, c, d);
+		RgnToHandle(d, flat);
+		check("RgnToHandle of an L shape", GetHandleSize(flat) == sizeof ell && memcmp(*flat, ell, sizeof ell) == 0);
+		memcpy(*kept, ell, sizeof ell);
+		HandleToRgn(kept, a);
+		check("HandleToRgn of an L shape, source unchanged", EqualRgn(a, d) && memcmp(*kept, ell, sizeof ell) == 0);
+		SetRectRgn(c, 1, 2, 30, 40);
+		RgnToHandle(c, flat);
+		HandleToRgn(flat, a);
+		check("round trip of a rectangle", GetHandleSize(flat) == 10 && EqualRgn(a, c));
+		SetEmptyRgn(c);
+		RgnToHandle(c, flat);
+		SetRectRgn(a, 0, 0, 5, 5);
+		HandleToRgn(flat, a);
+		check("round trip of an empty region", GetHandleSize(flat) == 10 && EmptyRgn(a));
+		(*kept)[1] += 2;
+		SetRectRgn(a, 0, 0, 5, 5);
+		HandleToRgn(kept, a);
+		check("HandleToRgn of a size past the handle", EmptyRgn(a));
+		DisposeHandle(flat);
+		DisposeHandle(kept);
+	}
+
 	DisposeRgn(a);
 	DisposeRgn(c);
 	DisposeRgn(d);
