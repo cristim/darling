@@ -75,7 +75,7 @@ defaults and the host libSystem are the D0 reference (stdout, stderr and exit st
   buffered; `exit` flushes after the `atexit` handlers, `_exit` and `abort` do not (same as the platform). `fflush(NULL)` walks only streams opened with `fopen`/`fdopen` plus the three standard streams.
 - **malloc (one lock for the whole heap since stage 6) never coalesces or splits and never returns small blocks to the system**: a freed block goes back to its size class (quarter-octave
   classes up to 128 KiB), blocks over 128 KiB are mapped and unmapped directly. Fragmentation across classes is possible. `free` of a block that is already free or of a
-  pointer malloc did not return aborts with a message; there is no `posix_memalign`, `aligned_alloc`, `memalign`, `valloc`, `reallocf` or `malloc_zone_*`.
+  pointer malloc did not return aborts with a message; there is no `memalign` or `malloc_zone_*`.
   `realloc(p, 0)` returns a minimum block and frees `p` (the platform's behaviour).
 - **No signals**: `abort` is `kill(getpid(), SIGABRT)` then `_exit(134)`; `setjmp` does not save the signal mask (`sigsetjmp` is the same code).
   `__stack_chk_fail` writes a line and aborts.

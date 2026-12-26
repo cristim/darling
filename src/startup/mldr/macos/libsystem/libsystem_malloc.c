@@ -7,6 +7,7 @@ typedef long long off_t;
 extern void *mmap(void *, size_t, int, int, int, off_t);
 extern int munmap(void *, size_t);
 extern int *__error(void);
+extern unsigned long vm_page_size;
 extern long write(int, const void *, size_t);
 extern void abort(void);
 extern void *memcpy(void *, const void *, size_t);
@@ -184,3 +185,40 @@ int posix_memalign(void **memptr, size_t alignment, size_t size)
 }
 
 int malloc_engaged_nano(void) { return 0; }
+
+void *aligned_alloc(size_t alignment, size_t size)
+{
+	if (alignment < sizeof(void *) || (alignment & (alignment - 1)) != 0 || (size & (alignment - 1)) != 0) {
+		*__error() = 22;
+		return 0;
+	}
+	void *p = 0;
+	int err = posix_memalign(&p, alignment, size);
+	if (err) {
+		*__error() = err;
+		return 0;
+	}
+	return p;
+}
+
+void *valloc(size_t size)
+{
+	void *p = 0;
+	int err = posix_memalign(&p, vm_page_size, size);
+	if (err) {
+		*__error() = err;
+		return 0;
+	}
+	return p;
+}
+
+void *reallocf(void *p, size_t n)
+{
+	void *q = realloc(p, n);
+	if (!q && p) {
+		int saved_errno = *__error();
+		free(p);
+		*__error() = saved_errno;
+	}
+	return q;
+}
