@@ -3,6 +3,7 @@
 // CGRectIntersectsRect: rectangles that touch, empty ones, ones with a negative size, and the null and infinite rectangles.
 // The values were observed on macOS 26.7.3. Prints OK, or the failures with a non-zero exit status.
 #include <CoreGraphics/CoreGraphics.h>
+#include <math.h>
 #include <stdio.h>
 
 static int failures;
@@ -36,6 +37,13 @@ int main(void) {
     CHECK(r, CGRectMake(120, 120, -50, -50), true);
     CHECK(r, CGRectMake(150, 0, -50, 100), false);
     CHECK(CGRectMake(100, 100, -100, -100), CGRectMake(10, 10, 5, 5), true);
+
+    // infinite sizes, and values that are not numbers
+    CHECK(r, CGRectMake(50, 50, INFINITY, INFINITY), true);
+    CHECK(r, CGRectMake(150, 0, INFINITY, INFINITY), false);
+    CHECK(r, CGRectMake(-INFINITY, -INFINITY, INFINITY, INFINITY), true);
+    CHECK(r, CGRectMake(NAN, 0, 5, 5), true);
+    CHECK(r, CGRectMake(10, 10, NAN, 5), true);
 
     CHECK(r, CGRectNull, false);
     CHECK(CGRectNull, CGRectNull, false);
