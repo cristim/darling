@@ -1,0 +1,17 @@
+# PhotosFormats.framework provenance
+
+There is no public documentation. The names come from the import records of applications that use the framework.
+Superclasses and constants were read with the public Objective-C runtime and `dlsym` on macOS 26.7.3 (x86_64, hosted
+runner): [run 52010685224](https://github.com/cristim/darling/actions/runs/52010685224).
+
+| Fact | Status |
+|---|---|
+| Names of the classes and constants | from the imported names, measured |
+| Names of the superclasses `PFAssetAdjustments`, `PFImageMetadataChangePolicy`, `PFMetadataBuilder`, which no program was seen to import | measured |
+| Superclasses of these three | unknown, `NSObject` here |
+| Superclass of each imported class, text of each string constant | measured |
+| Methods of the classes | unknown, they are stubs that log every message that `NSObject` does not have |
+| Results of the four other functions | measured for the inputs of `tests/src/photosformats_functions.m` ([run 52015790157](https://github.com/cristim/darling/actions/runs/52015790157), [run 52017909311](https://github.com/cristim/darling/actions/runs/52017909311)), the rules between them are inferred |
+| Arguments of the four `PFVideoAVCFObjectBuilder` functions | unknown, they log the call and return NULL |
+| Other names of the framework | missing |
+| Dylib versions `1.0.0`, 64-bit only | guess |
