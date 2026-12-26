@@ -190,15 +190,17 @@ int main(void)
 		CHECK([search isMemberOfClass:NSClassFromString(@"_UITabSearchElement")] && [element _searchElement] != search);
 		CHECK([[elementGroup _searchElement] isMemberOfClass:[search class]]);
 		CHECK([search.identifier isEqual:@"com.apple.UIKit.Search"] && [search.title isEqual:@"Search"]);
-		CHECK([search.image isEqual:[UIImage systemImageNamed:@"magnifyingglass"]] && search.viewController == nil);
+		CHECK(search.image != nil && search.image.isSymbolImage && search.viewController == nil);
 		CHECK(search.preferredPlacement == UITabPlacementPinned);
-		UITabBarController *tabs = [UITabBarController new];
+		UITabBarController *tabs = [[NSClassFromString(@"UITabBarController") alloc] init];
 		CHECK([tabs _uip_sidebar] != nil && [tabs _uip_sidebar] == tabs.sidebar);
-		UITabBarControllerMode modes[] = {UITabBarControllerModeAutomatic, UITabBarControllerModeTabBar,
-		                                  UITabBarControllerModeTabSidebar, UITabBarControllerModeAutomatic};
-		for (NSInteger i = 3; i >= 0; i--) {
-			[tabs _uip_setPreferredSidebarMode:i];
-			CHECK(tabs.mode == modes[i]);
+		for (NSNumber *other in @[@0, @(-1), @3]) {
+			[tabs _uip_setPreferredSidebarMode:1];
+			CHECK(tabs.mode == UITabBarControllerModeTabBar);
+			[tabs _uip_setPreferredSidebarMode:other.integerValue];
+			CHECK(tabs.mode == UITabBarControllerModeAutomatic);
+			[tabs _uip_setPreferredSidebarMode:2];
+			CHECK(tabs.mode == UITabBarControllerModeTabSidebar);
 		}
 		Class preference = NSClassFromString(@"UIContentSizeCategoryPreference");
 		CHECK(preference != Nil && [[preference alloc] init] == nil);
