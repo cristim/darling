@@ -18,11 +18,19 @@ jobs:
       - run: sw_vers; swiftc --version
       - name: our names
         run: |
-          swiftc -emit-library -enable-library-evolution -module-name PaperKit probe/PaperKit.swift -o ours.dylib
-          nm -gU ours.dylib | awk '{print $NF}' | sort > ours.txt
+          swiftc -parse-as-library -emit-library -enable-library-evolution -emit-module -module-name PaperKit -Xlinker -install_name -Xlinker /System/Library/Frameworks/PaperKit.framework/Versions/A/PaperKit probe/PaperKit.swift -o libPaperKit.dylib
+          nm -gU libPaperKit.dylib | awk '{print $NF}' | sort > ours.txt
           echo "missing:"; LC_ALL=C sort probe/wanted.txt | LC_ALL=C comm -23 - <(LC_ALL=C sort ours.txt)
           echo "end of missing"
       - if: always()
         run: swiftc probe/existentials.swift -o existentials && ./existentials
       - if: always()
         run: clang -fobjc-arc -framework Foundation probe/classes.m -o classes && ./classes
+      - name: our client against Apple's PaperKit, then against ours
+        if: always()
+        run: |
+          mkdir -p mod && cp probe/paperkit_protocols.swift mod/main.swift
+          swiftc -I . -L . -lPaperKit mod/main.swift -o client
+          ./client; echo "exit $?"
+          install_name_tool -change /System/Library/Frameworks/PaperKit.framework/Versions/A/PaperKit "$PWD/libPaperKit.dylib" client
+          codesign -f -s - client; ./client; echo "exit $?"
