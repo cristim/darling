@@ -13,7 +13,7 @@ int main(void)
 	@autoreleasepool {
 		const char *strings[][2] = { { FW("QuartzCore"), "kCAAnimationRelative" }, { FW("QuartzCore"), "kCAFilterPageCurl" }, { FW("CoreText"), "kCTFontAllowCellularDownloadAttribute" }, { FW("CoreText"), "kCTFontMarketingNameKey" },
 			{ FW("UserNotifications"), "UNNotificationAttachmentOptionsHiddenFromDefaultExpandedViewKey" }, { FW("Vision"), "VNComputeStageMain" }, { FW("CoreBluetooth"), "CBManagerNeedsRestrictedStateOperation" } };
-		for (size_t i = 0; i < 7; i++) { void *h = dlopen(strings[i][0], RTLD_LAZY); void **s = h ? dlsym(h, strings[i][1]) : NULL; P(@"%s %@", strings[i][1], s ? [NSString stringWithFormat:@"= %@ (%@)", *(__unsafe_unretained id *)s, [*(__unsafe_unretained id *)s class]] : @"missing"); }
+		for (size_t i = 0; i < 7; i++) { void *h = dlopen(strings[i][0], RTLD_LAZY); void *s = h ? dlsym(h, strings[i][1]) : NULL; P(@"%s %@", strings[i][1], s ? [NSString stringWithFormat:@"= %@ (%@)", *(__unsafe_unretained id *)s, [*(__unsafe_unretained id *)s class]] : @"missing"); }
 		const char **x = dlsym(RTLD_DEFAULT, "XPC_ACTIVITY_PREVENT_DEVICE_SLEEP"); P(@"XPC_ACTIVITY_PREVENT_DEVICE_SLEEP = %s", x ? *x : "missing");
 		CTFontRef f = CTFontCreateWithName(CFSTR("Helvetica"), 12, NULL); CFStringRef *k = dlsym(RTLD_DEFAULT, "kCTFontMarketingNameKey"); if (k) P(@"Helvetica marketing name %@, full name %@", CTFontCopyName(f, *k), CTFontCopyName(f, kCTFontFullNameKey));
 		CTFontDescriptorRef d = CTFontDescriptorCreateWithNameAndSize(CFSTR("Helvetica"), 12); const void *l[] = { d }; CFArrayRef a = CFArrayCreate(NULL, l, 1, &kCFTypeArrayCallBacks);
