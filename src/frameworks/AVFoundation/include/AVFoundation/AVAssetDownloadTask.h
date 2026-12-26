@@ -27,6 +27,25 @@ NS_ASSUME_NONNULL_BEGIN
 @class AVAggregateAssetDownloadTask, AVAssetDownloadContentConfiguration, AVAssetDownloadTask, AVAssetDownloadURLSession, AVAssetVariant;
 @class AVAssetVariantQualifier, AVMediaSelection, AVURLAsset;
 
+API_AVAILABLE(macos(10.15))
+@interface AVAssetDownloadTask : NSURLSessionTask {
+    AVAssetDownloadURLSession *_session;
+    AVURLAsset *_asset;
+    NSDictionary *_options;
+    NSUInteger _identifier;
+    NSURLSessionTaskState _state;
+    NSError *_error;
+    NSString *_description;
+    float _priority;
+    id <NSURLSessionTaskDelegate> _delegate;
+}
++ (instancetype)new NS_UNAVAILABLE;
+- (instancetype)init NS_UNAVAILABLE;
+@property (nonatomic, readonly) AVURLAsset *URLAsset;
+@property (nonatomic, readonly, nullable) NSDictionary<NSString *, id> *options;
+@property (nonatomic, readonly, nullable) NSArray<NSValue *> *loadedTimeRanges;
+@end
+
 API_AVAILABLE(macos(12.0))
 @interface AVAssetDownloadConfiguration : NSObject {
     AVURLAsset *_asset;
@@ -65,6 +84,23 @@ API_AVAILABLE(macos(12.0))
 - (void)URLSession:(NSURLSession *)session aggregateAssetDownloadTask:(AVAggregateAssetDownloadTask *)aggregateAssetDownloadTask willDownloadToURL:(NSURL *)location;
 - (void)URLSession:(NSURLSession *)session aggregateAssetDownloadTask:(AVAggregateAssetDownloadTask *)aggregateAssetDownloadTask didCompleteForMediaSelection:(AVMediaSelection *)mediaSelection;
 - (void)URLSession:(NSURLSession *)session aggregateAssetDownloadTask:(AVAggregateAssetDownloadTask *)aggregateAssetDownloadTask didLoadTimeRange:(CMTimeRange)timeRange totalTimeRangesLoaded:(NSArray<NSValue *> *)loadedTimeRanges timeRangeExpectedToLoad:(CMTimeRange)timeRangeExpectedToLoad forMediaSelection:(AVMediaSelection *)mediaSelection;
+@end
+
+// The tasks of other kinds that a session can make raise an exception here.
+API_AVAILABLE(macos(10.15))
+@interface AVAssetDownloadURLSession : NSURLSession {
+    NSURLSessionConfiguration *_configuration;
+    id <NSURLSessionDelegate> _delegate;
+    NSOperationQueue *_delegateQueue;
+    NSString *_sessionDescription;
+    NSMutableArray *_tasks;
+    NSUInteger _lastIdentifier;
+    BOOL _invalid;
+}
++ (AVAssetDownloadURLSession *)sessionWithConfiguration:(NSURLSessionConfiguration *)configuration assetDownloadDelegate:(nullable id <AVAssetDownloadDelegate>)delegate delegateQueue:(nullable NSOperationQueue *)delegateQueue;
+- (nullable AVAssetDownloadTask *)assetDownloadTaskWithURLAsset:(AVURLAsset *)URLAsset assetTitle:(NSString *)title assetArtworkData:(nullable NSData *)artworkData options:(nullable NSDictionary<NSString *, id> *)options;
+- (AVAssetDownloadTask *)assetDownloadTaskWithConfiguration:(AVAssetDownloadConfiguration *)downloadConfiguration;
+- (nullable AVAggregateAssetDownloadTask *)aggregateAssetDownloadTaskWithURLAsset:(AVURLAsset *)URLAsset mediaSelections:(NSArray<AVMediaSelection *> *)mediaSelections assetTitle:(NSString *)title assetArtworkData:(nullable NSData *)artworkData options:(nullable NSDictionary<NSString *, id> *)options;
 @end
 
 NS_ASSUME_NONNULL_END
