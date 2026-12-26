@@ -382,7 +382,7 @@ static BOOL FinderSameApplication(NSURL *a, NSURL *b)
     return value;
 }
 
-// A resource or bundle string may contain line breaks or need wrapping; show up to three lines and give them room.
+// A resource or bundle string may contain line breaks or need wrapping; show up to six lines and give them room.
 - (NSTextField *)addTextRow:(NSString *)row label:(NSString *)label value:(NSString *)text at:(CGFloat *)y in:(NSView *)content
 {
     const CGFloat margin = 16, labelWidth = 84;
@@ -400,12 +400,12 @@ static BOOL FinderSameApplication(NSURL *a, NSURL *b)
         lines = explicitLines;
     if (lines < 1)
         lines = 1;
-    if (lines > 3)
-        lines = 3;
+    if (lines > 6)
+        lines = 6;
     CGFloat rowHeight = MAX(20, lines * lineHeight + 4);
     *y -= rowHeight;
     [content addSubview:FinderInfoText(label, NSMakeRect(margin, *y + rowHeight - 20, labelWidth, 16), NSTextAlignmentRight)];
-    NSTextField *value = FinderInfoText(text, NSMakeRect(margin + labelWidth + 6, *y, valueWidth, rowHeight), NSTextAlignmentLeft);
+    NSTextField *value = FinderInfoText(text, NSMakeRect(margin + labelWidth + 6, *y, valueWidth, rowHeight - 4), NSTextAlignmentLeft);
     value.lineBreakMode = NSLineBreakByWordWrapping;
     [[value cell] setWraps:YES];
     [[value cell] setScrollable:NO];
