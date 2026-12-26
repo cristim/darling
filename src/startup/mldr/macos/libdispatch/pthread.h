@@ -13,6 +13,13 @@ pthread_mach_thread_np(uintptr_t t)
 {
 	return pthread_mach_thread_np((pthread_t)t);
 }
+extern "C" pthread_key_t _dispatch_mach_special_reply_key(void);
+#else
+extern pthread_key_t _dispatch_mach_special_reply_key(void);
+#endif
+
+#ifndef __TSD_MACH_SPECIAL_REPLY
+#define __TSD_MACH_SPECIAL_REPLY _dispatch_mach_special_reply_key()
 #endif
 
 #endif
