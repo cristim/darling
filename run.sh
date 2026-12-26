@@ -3,7 +3,7 @@
 # test that does not compile, only the error lines (no notes: those can quote the SDK's declarations).
 cd "$(dirname "$0")" || exit 1; sw_vers; swiftc --version 2>&1 | head -1; mkdir -p out; bad=0
 for t in tests/appintents_*.swift; do n=$(basename "$t" .swift); echo "== $n"
-  if ! swiftc -swift-version 5 -target arm64-apple-macosx26.0 -o "out/$n" "$t" 2> "out/$n.txt"; then
+  if ! swiftc -swift-version 5 -target "$(uname -m)-apple-macosx26.0" -o "out/$n" "$t" 2> "out/$n.txt"; then
     echo "DOES NOT COMPILE"; grep -E '^[^ ]+\.swift:[0-9]+:[0-9]+: error:' "out/$n.txt" | sort -u | head -20; bad=1; continue; fi
   "out/$n" > "out/$n.out" 2>&1 & p=$!
   for _ in $(seq 60); do kill -0 $p 2>/dev/null || break; sleep 1; done
