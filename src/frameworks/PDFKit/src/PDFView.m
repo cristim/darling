@@ -57,6 +57,13 @@ static NSSize rotatedBoxSize(CGRect boxRect, NSInteger rot)
         : NSMakeSize(boxRect.size.width, boxRect.size.height);
 }
 
+static NSRect standardizeCorners(NSPoint a, NSPoint b)
+{
+    CGFloat minX = fmin(a.x, b.x), minY = fmin(a.y, b.y);
+    return NSMakeRect(minX, minY, fabs(b.x - a.x), fabs(b.y - a.y));
+}
+
+@implementation PDFView
 
 - (void)_initDefaults
 {
@@ -301,6 +308,235 @@ static NSSize rotatedBoxSize(CGRect boxRect, NSInteger rot)
         return;
     _autoScales = NO;
     [self _applyScale:scaleFactor];
+}
+
+- (CGFloat)minScaleFactor { return _minScaleFactor; }
+
+- (void)setMinScaleFactor:(CGFloat)minScaleFactor
+{
+    if (!isfinite(minScaleFactor) || minScaleFactor <= 0.0)
+        return;
+    _minScaleFactor = minScaleFactor;
+    if (_maxScaleFactor < _minScaleFactor)
+        _maxScaleFactor = _minScaleFactor;
+    if (_autoScales)
+        [self _updateAutoScale];
+    else
+        [self _applyScale:_scaleFactor];
+}
+
+- (CGFloat)maxScaleFactor { return _maxScaleFactor; }
+
+- (void)setMaxScaleFactor:(CGFloat)maxScaleFactor
+{
+    if (!isfinite(maxScaleFactor) || maxScaleFactor <= 0.0)
+        return;
+    _maxScaleFactor = maxScaleFactor;
+    if (_minScaleFactor > _maxScaleFactor)
+        _minScaleFactor = _maxScaleFactor;
+    if (_autoScales)
+        [self _updateAutoScale];
+    else
+        [self _applyScale:_scaleFactor];
+}
+
+- (CGFloat)scaleFactorForSizeToFit
+{
+    if (_currentPage == nil)
+        return 1.0;
+    NSSize pageSize = rotatedBoxSize([_currentPage boundsForBox:_displayBox], pageRotation90(_currentPage));
+    NSRect bounds = [self bounds];
+    if (!isfinite(pageSize.width) || !isfinite(pageSize.height) ||
+        !isfinite(bounds.size.width) || !isfinite(bounds.size.height) ||
+        pageSize.width <= 0.0 || pageSize.height <= 0.0 ||
+        bounds.size.width <= 0.0 || bounds.size.height <= 0.0)
+        return 1.0;
+    return fmin(bounds.size.width / pageSize.width, bounds.size.height / pageSize.height);
+}
+
+- (NSColor *)backgroundColor { return _backgroundColor; }
+
+- (void)setBackgroundColor:(NSColor *)backgroundColor
+{
+    if (backgroundColor == _backgroundColor)
+        return;
+    NSColor *next = [backgroundColor retain];
+    [_backgroundColor release];
+    _backgroundColor = next;
+    [self setNeedsDisplay:YES];
+}
+
+- (PDFSelection *)currentSelection { return _currentSelection; }
+
+- (void)setCurrentSelection:(PDFSelection *)currentSelection
+{
+    if (currentSelection == _currentSelection)
+        return;
+    PDFSelection *next = [currentSelection retain];
+    [_currentSelection release];
+    _currentSelection = next;
+    [self _postNotification:PDFViewSelectionChangedNotification];
+}
+
+- (void)goToPage:(PDFPage *)page
+{
+    if (page == nil || _document == nil || [_document indexForPage:page] == NSNotFound || page == _currentPage)
+        return;
+    PDFPage *next = [page retain];
+    [_currentPage release];
+    _currentPage = next;
+    [self _updateAutoScale];
+    [self setNeedsDisplay:YES];
+    [self _postNotification:PDFViewPageChangedNotification];
+    if (_currentPage == next)
+        [self _postNotification:PDFViewVisiblePagesChangedNotification];
+}
+
+- (void)goToDestination:(PDFDestination *)destination
+{
+    if ([destination page] != nil)
+        [self goToPage:[destination page]];
+}
+
+- (NSUInteger)_currentPageIndex
+{
+    return (_document != nil && _currentPage != nil) ? [_document indexForPage:_currentPage] : NSNotFound;
+}
+
+- (BOOL)canGoToFirstPage { NSUInteger i = [self _currentPageIndex]; return i != NSNotFound && i != 0; }
+- (BOOL)canGoToLastPage { NSUInteger i = [self _currentPageIndex], c = [_document pageCount]; return i != NSNotFound && c > 0 && i != c - 1; }
+- (BOOL)canGoToPreviousPage { NSUInteger i = [self _currentPageIndex]; return i != NSNotFound && i > 0; }
+- (BOOL)canGoToNextPage { NSUInteger i = [self _currentPageIndex], c = [_document pageCount]; return i != NSNotFound && i + 1 < c; }
+
+- (void)goToFirstPage:(id)sender { (void)sender; if ([_document pageCount] > 0) [self goToPage:[_document pageAtIndex:0]]; }
+- (void)goToLastPage:(id)sender { (void)sender; NSUInteger c = [_document pageCount]; if (c > 0) [self goToPage:[_document pageAtIndex:c - 1]]; }
+- (void)goToPreviousPage:(id)sender { (void)sender; if ([self canGoToPreviousPage]) [self goToPage:[_document pageAtIndex:[self _currentPageIndex] - 1]]; }
+- (void)goToNextPage:(id)sender { (void)sender; if ([self canGoToNextPage]) [self goToPage:[_document pageAtIndex:[self _currentPageIndex] + 1]]; }
+
+- (BOOL)canZoomIn { return _scaleFactor < _maxScaleFactor - 1e-6; }
+- (BOOL)canZoomOut { return _scaleFactor > _minScaleFactor + 1e-6; }
+- (void)zoomIn:(id)sender
+{
+    (void)sender;
+    if (![self canZoomIn])
+        return;
+    _autoScales = NO;
+    CGFloat next = (_scaleFactor > _maxScaleFactor / 1.5) ? _maxScaleFactor : (_scaleFactor * 1.5);
+    [self _applyScale:next];
+}
+- (void)zoomOut:(id)sender
+{
+    (void)sender;
+    if (![self canZoomOut])
+        return;
+    _autoScales = NO;
+    [self _applyScale:_scaleFactor / 1.5];
+}
+
+- (void)setFrameSize:(NSSize)newSize
+{
+    [super setFrameSize:newSize];
+    if (_autoScales)
+        [self _updateAutoScale];
+}
+
+- (void)layoutDocumentView
+{
+    [self _updateAutoScale];
+    [self setNeedsDisplay:YES];
+}
+
+- (NSSize)rowSizeForPage:(PDFPage *)page
+{
+    if (page == nil)
+        return NSZeroSize;
+    NSSize s = rotatedBoxSize([page boundsForBox:_displayBox], pageRotation90(page));
+    return NSMakeSize(s.width * _scaleFactor, s.height * _scaleFactor);
+}
+
+- (void)drawPage:(PDFPage *)page toContext:(CGContextRef)context
+{
+    if (page != nil && context != NULL)
+        [page drawWithBox:_displayBox toContext:context];
+}
+
+- (void)drawRect:(NSRect)dirtyRect
+{
+    (void)dirtyRect;
+    [(_backgroundColor ?: [NSColor grayColor]) setFill];
+    NSRectFill([self bounds]);
+    CGContextRef ctx = [[NSGraphicsContext currentContext] CGContext];
+    if (_currentPage == nil || ctx == NULL)
+        return;
+    CGRect pageCGRect = NSRectToCGRect([self _pageRectInView:_currentPage]);
+    CGContextSaveGState(ctx);
+    CGContextClipToRect(ctx, pageCGRect);
+    CGContextSetRGBFillColor(ctx, 1.0, 1.0, 1.0, 1.0);
+    CGContextFillRect(ctx, pageCGRect);
+    CGContextTranslateCTM(ctx, pageCGRect.origin.x, pageCGRect.origin.y);
+    CGContextScaleCTM(ctx, _scaleFactor, _scaleFactor);
+    [self drawPage:_currentPage toContext:ctx];
+    CGContextRestoreGState(ctx);
+}
+
+- (NSPoint)convertPoint:(NSPoint)point toPage:(PDFPage *)page
+{
+    if (page == nil || _scaleFactor <= 0.0)
+        return NSZeroPoint;
+    NSRect pageRect = [self _pageRectInView:page];
+    CGRect boxRect = [page boundsForBox:_displayBox];
+    CGFloat vx = (point.x - pageRect.origin.x) / _scaleFactor;
+    CGFloat vy = (point.y - pageRect.origin.y) / _scaleFactor;
+    CGFloat dx = vx, dy = vy;
+    switch (pageRotation90(page)) {
+        case 90:  dx = boxRect.size.width - vy;  dy = vx; break;
+        case 180: dx = boxRect.size.width - vx;  dy = boxRect.size.height - vy; break;
+        case 270: dx = vy;                       dy = boxRect.size.height - vx; break;
+        default: break;
+    }
+    return NSMakePoint(boxRect.origin.x + dx, boxRect.origin.y + dy);
+}
+
+- (NSPoint)convertPoint:(NSPoint)point fromPage:(PDFPage *)page
+{
+    if (page == nil)
+        return NSZeroPoint;
+    NSRect pageRect = [self _pageRectInView:page];
+    CGRect boxRect = [page boundsForBox:_displayBox];
+    CGFloat dx = point.x - boxRect.origin.x;
+    CGFloat dy = point.y - boxRect.origin.y;
+    CGFloat vx = dx, vy = dy;
+    switch (pageRotation90(page)) {
+        case 90:  vx = dy;                       vy = boxRect.size.width - dx; break;
+        case 180: vx = boxRect.size.width - dx;  vy = boxRect.size.height - dy; break;
+        case 270: vx = boxRect.size.height - dy; vy = dx; break;
+        default: break;
+    }
+    return NSMakePoint(pageRect.origin.x + vx * _scaleFactor,
+                       pageRect.origin.y + vy * _scaleFactor);
+}
+
+- (NSRect)convertRect:(NSRect)rect toPage:(PDFPage *)page
+{
+    if (page == nil)
+        return NSZeroRect;
+    return standardizeCorners([self convertPoint:rect.origin toPage:page],
+                              [self convertPoint:NSMakePoint(NSMaxX(rect), NSMaxY(rect)) toPage:page]);
+}
+
+- (NSRect)convertRect:(NSRect)rect fromPage:(PDFPage *)page
+{
+    if (page == nil)
+        return NSZeroRect;
+    return standardizeCorners([self convertPoint:rect.origin fromPage:page],
+                              [self convertPoint:NSMakePoint(NSMaxX(rect), NSMaxY(rect)) fromPage:page]);
+}
+
+- (PDFPage *)pageForPoint:(NSPoint)point nearest:(BOOL)nearest
+{
+    if (_currentPage == nil)
+        return nil;
+    return (nearest || NSPointInRect(point, [self _pageRectInView:_currentPage])) ? _currentPage : nil;
 }
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
