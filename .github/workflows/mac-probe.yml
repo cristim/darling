@@ -1,0 +1,17 @@
+name: Intents object probe
+on:
+  push:
+    branches: [ci-proof/mac-inobject]
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sw_vers
+          xcrun clang -fobjc-arc -Wall -mmacosx-version-min=12.0 test.m -framework Foundation -framework Intents -o facts
+          ./facts; echo "probe exit $?"
