@@ -1,0 +1,20 @@
+name: CALayer invalidation probe
+on:
+  push:
+    branches: [ci-proof/calayer-setneedsdisplay-mac]
+permissions: {}
+concurrency:
+  group: calayer-setneedsdisplay-mac
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sw_vers
+          xcrun clang -fobjc-arc -Wall probe.m -framework Foundation -framework QuartzCore -framework CoreGraphics -o probe
+          ./probe || echo "exit code $?"
