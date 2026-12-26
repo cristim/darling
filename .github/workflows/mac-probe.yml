@@ -1,0 +1,20 @@
+name: nextDrawable off the main thread
+on:
+  push:
+    branches: [ci-proof/metal-render-thread-mac]
+permissions: {}
+concurrency:
+  group: metal-render-thread-mac
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sw_vers
+          xcrun clang -fno-objc-arc -Wno-deprecated-declarations probe.m -framework Cocoa -framework Metal -framework QuartzCore -o probe
+          ./probe; echo "LAST exit $?"
