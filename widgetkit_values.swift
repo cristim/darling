@@ -1,7 +1,9 @@
 // The WidgetKit values and calls that applications import besides WidgetCenter: the raw values of WidgetFamily, the
 // rendering modes, the ControlCenter reload requests and the C names of the user info keys.
-// Uses only API of the macOS SDK. Passes on a Mac (macOS 26, no controls installed) as a macOS program and as a Mac
-// Catalyst program: swiftc [-target <arch>-apple-ios26.0-macabi and the iOSSupport search paths] widgetkit_values.swift
+// Uses only API of the macOS SDK, so that it also builds on a Mac (macOS 26, no controls installed):
+//   swiftc widgetkit_values.swift
+// and for Mac Catalyst with -target <arch>-apple-ios26.0-macabi and the iOSSupport search paths. Darling's Swift modules
+// are for macOS only: define TEST_AS_CATALYST for a program that is marked as Mac Catalyst after it is linked.
 
 import Darwin
 import WidgetKit
@@ -15,7 +17,7 @@ func check(_ condition: Bool, _ message: String) {
     }
 }
 
-#if targetEnvironment(macCatalyst)
+#if targetEnvironment(macCatalyst) || TEST_AS_CATALYST
 let accessories = [6: "accessoryCircular", 7: "accessoryRectangular", 8: "accessoryInline"]
 #else
 let accessories: [Int: String] = [:]
