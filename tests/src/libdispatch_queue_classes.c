@@ -1,3 +1,4 @@
+// CFLAGS: -Wall
 /*
  * Copyright (C) 2026 Lubos Dolezel
  *
