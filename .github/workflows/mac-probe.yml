@@ -17,6 +17,9 @@ jobs:
       - run: |
           sw_vers
           SDK=$(xcrun --show-sdk-path)
-          xcrun clang -fobjc-arc -target x86_64-apple-ios17.0-macabi -isysroot "$SDK" -iframework "$SDK/System/iOSSupport/System/Library/Frameworks" intents_media.m -framework Foundation -framework Intents -o probe
-          codesign -s - -f probe
-          perl -e 'alarm 60; exec @ARGV' ./probe
+          for p in restaurants rides; do
+            echo "### $p"
+            xcrun clang -ferror-limit=0 -fobjc-arc -target x86_64-apple-ios17.0-macabi -isysroot "$SDK" -iframework "$SDK/System/iOSSupport/System/Library/Frameworks" $p.m -framework Foundation -framework CoreLocation -framework Intents -o $p || continue
+            codesign -s - -f $p
+            perl -e 'alarm 60; exec @ARGV' ./$p || echo "exit code $?"
+          done
