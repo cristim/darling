@@ -949,6 +949,11 @@ if (TARGET AccountsUI AND DARLING_ARCHS_64BIT)
 	endforeach()
 endif()
 
+# The Mac Catalyst ContactsUI is 64-bit only
+if (TARGET ContactsUI_iOSSupport)
+	darling_guest_test(contactsui_catalyst_names ARCHS x86_64)
+endif()
+
 # VisionKitCore minimal stub (LP64-only)
 if (TARGET VisionKitCore AND DARLING_ARCHS_64BIT)
 	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
@@ -1151,12 +1156,15 @@ endforeach()
 
 # CoreVideo, Contacts, Intents, CloudKit, ProtocolBuffer, Vision and QuickLookUI
 darling_guest_test(contacts_constants LIBRARIES Contacts)
+darling_guest_test(contacts_private_symbols LIBRARIES Contacts)
 darling_guest_test(intents-object ARC ARCHS x86_64 LIBRARIES Intents)
 if (TARGET Intents)
 	darling_guest_test(intents_home_timer_classes ARC ARCHS x86_64 LIBRARIES Intents)
 endif()
+darling_guest_test(cloudkit_private_symbols LIBRARIES CloudKit)
 darling_guest_test(cloudkit_record_kvc ARC LIBRARIES CloudKit)
 darling_guest_test(cloudkit_expression_value ARC LIBRARIES CloudKit)
+darling_guest_test(cloudkit_create_guid ARC LIBRARIES CloudKit)
 darling_guest_test(cloudkit_container_init_options ARC LIBRARIES CloudKit)
 darling_guest_test(protocolbuffer_reader ARC)
 darling_guest_test(vision_track_legacy_facecore LIBRARIES Vision CoreGraphics)
@@ -1309,7 +1317,7 @@ darling_guest_test(pdfkit_page_image_options LIBRARIES PDFKit)
 # Classes and constants that the tests look up with dlopen
 foreach (entry IN ITEMS Accounts:accounts-extra-constants AuthKit:authkit-symbols
 		DataDetectors:datadetectors-constants DataDetectorsCore:datadetectorscore-constants
-		LinkPresentation:linkpresentation-classes
+		LinkPresentation:linkpresentation-classes ContactsUI:contactsui-stub-classes
 		Accessibility:accessibility-technology-constants CoreSpotlight:corespotlight-extra-symbols)
 	string(REPLACE ":" ";" entry ${entry})
 	list(GET entry 0 framework)
@@ -1329,6 +1337,7 @@ foreach (entry IN ITEMS Accounts:accounts-extra-constants AuthKit:authkit-symbol
 		endif()
 	endforeach()
 endforeach()
+darling_guest_test(contactsui_launch_notification LIBRARIES ContactsUI)
 darling_guest_test(coreimage_generators LIBRARIES CoreImage CoreGraphics)
 # these include headers of private frameworks
 foreach (name IN ITEMS ConfigurationProfiles:configurationprofiles_constants SkyLight:skylight_plugin_power
@@ -1363,4 +1372,7 @@ endforeach()
 darling_guest_test(iohid_service_ancestry DISPLAY LIBRARIES Carbon IOKit CoreFoundation)
 if ("i386" IN_LIST DARLING_ARCHS)
 	darling_guest_test(drawsprocket_context DISPLAY ARCHS i386 LIBRARIES DrawSprocket Carbon)
+endif()
+if ("i386" IN_LIST DARLING_ARCHS)
+	darling_guest_test(sound_manager_info ARCHS i386 LIBRARIES Carbon CoreFoundation)
 endif()
