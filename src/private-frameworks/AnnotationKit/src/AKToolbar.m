@@ -114,7 +114,8 @@ static NSView *buttonView(const AKButton *spec)
 	NSView *view = [[[NSView alloc] initWithFrame:NSMakeRect(0, 0, width + kArrowWidth, kHeight)] autorelease];
 	[view setHidden:spec->hidden];
 
-	// A first button without target or action lies under the one that works. Its job is unknown; it is not drawn.
+	// A first button without target or action lies under the one that works. Its job is unknown.
+	// GUESS: it is transparent.
 	NSButton *under = [[[NSButton alloc] initWithFrame:mainFrame] autorelease];
 	[under setTitle:@"Button"];
 	[under setTransparent:YES];
@@ -125,6 +126,7 @@ static NSView *buttonView(const AKButton *spec)
 	NSControl *control;
 	if (spec->plainControl) {
 		control = [[[NSControl alloc] initWithFrame:mainFrame] autorelease];
+		// GUESS: what draws and tracks the plain control; its cell was not recorded.
 		NSButtonCell *cell = [[[NSButtonCell alloc] initTextCell:spec->title] autorelease];
 		[cell setButtonType:NSMomentaryPushInButton];
 		[cell setBezelStyle:NSRoundedBezelStyle];
