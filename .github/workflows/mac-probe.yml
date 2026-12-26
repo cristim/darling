@@ -11,4 +11,4 @@ jobs:
         persist-credentials: false
     - run: |
         sw_vers
-        clang -fobjc-arc -w -framework Foundation tests/nsxpc-custom-transport.m -o t && ./t
+        clang -fobjc-arc -w -framework Foundation tests/nsxpc-custom-transport.m -o t && ./t; clang -fobjc-arc -w -framework Foundation extra.m -o e && ./e

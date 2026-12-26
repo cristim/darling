@@ -225,7 +225,11 @@ int main(void)
 		CHECK([ask(client, NO) isEqual:@"error 4097"] && [ask(client, YES) isEqual:@"error 4097"]);
 		near->_failure = (id)XPC_ERROR_CONNECTION_INVALID;
 		CHECK([ask(client, NO) isEqual:@"error 4099"] && [ask(client, YES) isEqual:@"error 4099"]);
-		[near logged:@"request request-sync request request-sync"];
+		near->_failure = xpc_dictionary_create(NULL, NULL, 0); // no answer in it
+		CHECK([ask(client, NO) isEqual:@"error 4101"] && [ask(client, YES) isEqual:@"error 4101"]);
+		near->_failure = nil;
+		CHECK([near logged:@"request request-sync request request-sync request request-sync"]); // and no cancel
+		CHECK([ask(client, NO) isEqual:@"q!"] && [near logged:@"request"]);
 
 		__block BOOL ran = NO;
 		[client scheduleSendBarrierBlock:^{ ran = YES; }];
