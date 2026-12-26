@@ -269,6 +269,18 @@ static NSRect standardizeCorners(NSPoint a, NSPoint b)
         [self _layoutPageView];
 }
 
+// In a layer-backed tree the document view draws into its own layer, so it has to hear of the area too. It asks its
+// opaque ancestor to repaint what is behind it, which can be this view: the flag ends that.
+- (void)setNeedsDisplayInRect:(NSRect)rect
+{
+    [super setNeedsDisplayInRect:rect];
+    if (_invalidatingDocumentView || [_documentView superview] != self)
+        return;
+    _invalidatingDocumentView = YES;
+    [_documentView setNeedsDisplayInRect:[_documentView convertRect:rect fromView:self]];
+    _invalidatingDocumentView = NO;
+}
+
 - (PDFDocument *)document { return _document; }
 
 - (void)setDocument:(PDFDocument *)document

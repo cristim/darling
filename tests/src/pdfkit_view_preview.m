@@ -52,6 +52,32 @@ static NSData *twoPagePDF(void)
     return [text dataUsingEncoding:NSASCIIStringEncoding];
 }
 
+// An opaque subclass is asked to repaint what is behind its document view.
+@interface OpaquePDFView : PDFView
+@end
+@implementation OpaquePDFView
+- (BOOL)isOpaque
+{
+    return YES;
+}
+@end
+
+// Displays the view once: drawPage:toContext: runs once, red and white are pixels of the page, the corner is background.
+static void checkPixels(CountingPDFView *view, NSInteger redX, NSInteger redY, NSInteger whiteX, NSInteger whiteY)
+{
+    NSBitmapImageRep *bitmap = [view bitmapImageRepForCachingDisplayInRect:[view bounds]];
+    view->drawCalls = 0;
+    [view cacheDisplayInRect:[view bounds] toBitmapImageRep:bitmap];
+    CHECK(view->drawCalls == 1);
+    CHECK([bitmap pixelsWide] == 400 && [bitmap pixelsHigh] == 500);
+    NSColor *red = [[bitmap colorAtX:redX y:redY] colorUsingColorSpaceName:NSDeviceRGBColorSpace];
+    NSColor *white = [[bitmap colorAtX:whiteX y:whiteY] colorUsingColorSpaceName:NSDeviceRGBColorSpace];
+    NSColor *corner = [[bitmap colorAtX:2 y:2] colorUsingColorSpaceName:NSDeviceRGBColorSpace];
+    CHECK([red redComponent] > 0.9 && [red greenComponent] < 0.1);
+    CHECK([white redComponent] > 0.9 && [white greenComponent] > 0.9);
+    CHECK([corner redComponent] < 0.1);
+}
+
 static void checkFactors(PDFView *view)
 {
     CHECK_NEAR([view autoScaleFactorForPageWithSize:NSMakeSize(200, 300)], 2.0);
@@ -107,23 +133,31 @@ int main(void)
         NSView *pageView = [fresh documentView];
         CHECK([pageView isKindOfClass:NSClassFromString(@"PDFDocumentView")]);
         CHECK(pageView == [fresh documentView] && [pageView isDescendantOf:fresh]);
-        // Darling only, down to the hit tests: one page, centred in the view.
+        // Darling only, from here down to the point in the page (inPage): one page, centred in the view.
         CHECK_NEAR([pageView frame].size.width, 208);
         CHECK_NEAR([pageView frame].origin.x, 96);
 
         // The page is drawn once per display, by drawPage:toContext:, on the background.
         [fresh setBackgroundColor:[NSColor blackColor]];
-        NSBitmapImageRep *bitmap = [fresh bitmapImageRepForCachingDisplayInRect:[fresh bounds]];
-        fresh->drawCalls = 0;
-        [fresh cacheDisplayInRect:[fresh bounds] toBitmapImageRep:bitmap];
-        CHECK(fresh->drawCalls == 1);
-        CHECK([bitmap pixelsWide] == 400 && [bitmap pixelsHigh] == 500);
-        NSColor *red = [[bitmap colorAtX:150 y:325] colorUsingColorSpaceName:NSDeviceRGBColorSpace];
-        NSColor *white = [[bitmap colorAtX:250 y:175] colorUsingColorSpaceName:NSDeviceRGBColorSpace];
-        NSColor *corner = [[bitmap colorAtX:2 y:2] colorUsingColorSpaceName:NSDeviceRGBColorSpace];
-        CHECK([red redComponent] > 0.9 && [red greenComponent] < 0.1);
-        CHECK([white redComponent] > 0.9 && [white greenComponent] > 0.9);
-        CHECK([corner redComponent] < 0.1);
+        checkPixels(fresh, 150, 325, 250, 175);
+
+        // At scale 1.5 the page reaches pixels that were background at scale 1, also with a moved bounds origin.
+        [fresh setScaleFactor:1.5];
+        checkPixels(fresh, 60, 465, 340, 40);
+        [fresh setBoundsOrigin:NSMakePoint(10, 20)];
+        checkPixels(fresh, 60, 465, 340, 40);
+        [fresh setBoundsOrigin:NSZeroPoint];
+        [fresh setScaleFactor:1.0];
+
+        // An area of the view that needs display is one of the document view too.
+        [pageView setNeedsDisplay:NO];
+        [fresh setNeedsDisplayInRect:[fresh bounds]];
+        CHECK([pageView needsDisplay]);
+        OpaquePDFView *opaque = [[[OpaquePDFView alloc] initWithFrame:NSMakeRect(0, 0, 400, 500)] autorelease];
+        [opaque setDocument:document];
+        [opaque setNeedsDisplayInRect:NSMakeRect(100, 100, 10, 10)];
+        [[opaque documentView] setNeedsDisplayInRect:NSMakeRect(0, 0, 10, 10)];
+        [opaque setNeedsDisplay:YES];
 
         // The page follows the bounds.
         [fresh setBoundsOrigin:NSMakePoint(10, 20)];

@@ -74,6 +74,7 @@ typedef NS_ENUM(NSInteger, PDFDisplayMode) {
     PDFSelection *_currentSelection;
     NSEdgeInsets _documentMargins;
     PDFDocumentView *_documentView;
+    BOOL _invalidatingDocumentView;
     PDFViewLayout *_viewLayout;
     BOOL _enableTileUpdates;
     BOOL _enableSwipeGestures;
