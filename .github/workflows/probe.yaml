@@ -1,0 +1,21 @@
+name: pb-unicode-and-order-deferred-v3
+on: push
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sw_vers
+          uname -m
+          ulimit -c 0
+          echo "=== file_manager_unicode ==="
+          clang -w file_manager_unicode.c -framework CoreFoundation -framework CoreServices -o fm_uni
+          ./fm_uni || echo "FM_RC=$?"
+          echo "=== appkit-window-order-deferred-display ==="
+          clang -fno-objc-arc -Wall -Wextra -Werror appkit-window-order-deferred-display.m -framework AppKit -framework Foundation -o order_test
+          perl -e 'alarm 30; exec @ARGV' ./order_test || echo "ORDER_RC=$?"
