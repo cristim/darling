@@ -26,9 +26,12 @@ guest() { # out source [extra clang flags]: no platform header or library is rea
 		-L"$LS" -lSystem "$@" "$src" -o "$out"
 	sign "$out"
 }
+ref_build() { # out source: the same probe against the platform's own libSystem, the reference
+	clang -arch arm64 -O1 -Wall -Wno-unused-value -Wno-format-truncation "$2" -o "$1"; sign "$1"
+}
 for p in wcsort printf_conf malloc_stress libc_misc tty_probe strerr_probe; do
 	guest "$R/app/$p" "$HERE/libc/$p.c"
-	clang -arch arm64 -O1 -Wall -Wno-unused-value -Wno-format-truncation "$HERE/libc/$p.c" -o "$D/ref/$p"; sign "$D/ref/$p"
+	ref_build "$D/ref/$p" "$HERE/libc/$p.c"
 done
 # the guests name only our libSystem, and the platform headers were not used
 for p in wcsort printf_conf malloc_stress libc_misc tty_probe strerr_probe; do
@@ -45,7 +48,7 @@ run_ours() { # root prog args...
 }
 run_ref() { # prog args...
 	local prog="$1"; shift; rc=0
-	(cd "$D/work" && limit env -i LIBC_T=abc LIBC_E= ${XENV[@]+"${XENV[@]}"} "$D/ref/$prog" "$@" < /dev/null > "$D/ref.out" 2> "$D/ref.err") || rc=$?
+	(cd "$D/work" && limit env -i LIBC_T=abc LIBC_E= ${XENV[@]+"${XENV[@]}"} "${REFDIR:-$D/ref}/$prog" "$@" < /dev/null > "$D/ref.out" 2> "$D/ref.err") || rc=$?
 	echo "$rc" > "$D/ref.rc"
 }
 XENV=()
@@ -53,6 +56,11 @@ die() { echo "FAIL: $*"; exit 1; }
 same() { # root label prog args...: ours and the host reference agree on stdout, stderr and exit status
 	local root="$1" label="$2" prog="$3"; shift 3
 	run_ours "$root" "$prog" "$@"; run_ref "$prog" "$@"
+	# a probe that reports FAIL (or the self-checking ones exiting nonzero) on either side is a broken probe or host, not a match
+	if grep -q '^FAIL' "$D/ref.out" "$D/ref.err"; then echo "FAIL: $label: the host run itself reports FAIL (harness error)"; grep -h '^FAIL' "$D/ref.out" "$D/ref.err" | head -5; return 1; fi
+	if grep -q '^FAIL' "$D/ours.out" "$D/ours.err"; then echo "FAIL: $label: our run reports FAIL"; grep -h '^FAIL' "$D/ours.out" "$D/ours.err" | head -5; return 1; fi
+	case "$prog" in malloc_stress|strerr_probe) [ "$(cat "$D/ref.rc")" = 0 ] || { echo "FAIL: $label: the host run exits $(cat "$D/ref.rc") (harness error)"; return 1; }
+		[ "$(cat "$D/ours.rc")" = 0 ] || { echo "FAIL: $label: our run exits $(cat "$D/ours.rc")"; return 1; } ;; esac
 	for k in out err rc; do
 		cmp -s "$D/ours.$k" "$D/ref.$k" || { echo "FAIL: $label differs on $k"; diff "$D/ref.$k" "$D/ours.$k" | head -10; return 1; }
 	done
@@ -168,6 +176,19 @@ mutate() { # name where file sed-expression: where is ours (this repo's libsyste
 	echo "ok: mutation '$name' is caught ($(head -1 "$M.log" | cut -c1-90))"
 }
 check_all "$R" > /dev/null && check_ours "$R" > /dev/null || die "the unmutated suite fails"
+mutate realloc_too_small ours libsystem_malloc.c 's/^\tvoid \*q = malloc(n);$/\tvoid *q = malloc(n \/ 2 + 1);/'
+# caught only by the malloc stress row's own errno checks, which the host-side FAILs used to mask
+mutate calloc_overflow_no_errno ours libsystem_malloc.c 's/if (__builtin_mul_overflow(n, m, \&total)) { \*__error() = 12; return 0; }/if (__builtin_mul_overflow(n, m, \&total)) { return 0; }/'
+# a FAIL printed by the probe itself, on the host and on ours alike, must still turn the row red
+PF="$D/mut/$RUN/probe_fail"; mkdir -p "$PF/root/app" "$PF/ref"
+sed 's/^\tfree(NULL);$/\tCHECK(0, "planted");/' "$HERE/libc/malloc_stress.c" > "$PF/malloc_stress.c"
+cmp -s "$PF/malloc_stress.c" "$HERE/libc/malloc_stress.c" && die "the probe_fail mutation changed nothing"
+guest "$PF/root/app/malloc_stress" "$PF/malloc_stress.c"
+ref_build "$PF/ref/malloc_stress" "$PF/malloc_stress.c"
+pfr="$(cd "$PF/root" && pwd -P)"; mkdir -p "$pfr/usr/lib"; cp "$R/usr/lib/libSystem.B.dylib" "$pfr/usr/lib/"
+if REFDIR="$PF/ref" same "$pfr" "malloc stress (planted FAIL on both sides)" malloc_stress > "$PF.log" 2>&1; then die "a FAIL printed on both sides passed the row"; fi
+grep -q "host run itself reports FAIL" "$PF.log" || die "the planted FAIL was not rejected as a host harness error: $(head -2 "$PF.log")"
+echo "ok: a FAIL line printed by the probe on both sides is rejected ($(head -1 "$PF.log" | cut -c1-90))"
 mutate qsort_direction musl src/stdlib/qsort.c 's/if(cmp(lf, rt, arg) >= 0) {/if(cmp(lf, rt, arg) <= 0) {/'
 mutate strtol_overflow musl src/internal/intscan.c 's/if (y>=lim) {/if (y>lim) {/'
 mutate printf_left_pad musl src/stdio/vfprintf.c 's/if (fl \& (LEFT_ADJ | ZERO_PAD) || l >= w) return;/if (fl \& (ZERO_PAD) || l >= w) return;/'
