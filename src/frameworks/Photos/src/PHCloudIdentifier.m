@@ -22,6 +22,73 @@
 
 @implementation PHCloudIdentifier
 
++ (BOOL)supportsSecureCoding
+{
+    return YES;
+}
+
++ (PHCloudIdentifier *)notFoundIdentifier
+{
+    static PHCloudIdentifier *notFound;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        notFound = [[PHCloudIdentifier alloc] init];
+        notFound->_stringValue = @"::";
+    });
+    return notFound;
+}
+
+// QUIRK: the string has three parts separated by colons. With an empty first or second part there is no identifier,
+// and a string of two parts gets an empty third one. Undocumented; macOS 26.7.3, tests/src/photosui_project.m.
+- (instancetype)initWithStringValue:(NSString *)stringValue
+{
+    NSArray<NSString *> *parts = [stringValue componentsSeparatedByString: @":"];
+    if ([parts count] < 2 || [[parts objectAtIndex: 0] length] == 0 || [[parts objectAtIndex: 1] length] == 0) {
+        [self release];
+        return nil;
+    }
+    if ((self = [super init]))
+        _stringValue = [parts count] == 2 ? [[stringValue stringByAppendingString: @":"] retain] : [stringValue copy];
+    return self;
+}
+
+- (instancetype)initWithCoder:(NSCoder *)coder
+{
+    return [self initWithStringValue: [coder decodeObjectOfClass: [NSString class] forKey: @"stringValue"]];
+}
+
+- (void)encodeWithCoder:(NSCoder *)coder
+{
+    [coder encodeObject: _stringValue forKey: @"stringValue"];
+}
+
+- (id)copyWithZone:(NSZone *)zone
+{
+    return [self retain];
+}
+
+- (void)dealloc
+{
+    [_stringValue release];
+    [super dealloc];
+}
+
+- (NSString *)stringValue
+{
+    return _stringValue;
+}
+
+- (BOOL)isEqual:(id)object
+{
+    return object == self || ([object isKindOfClass: [PHCloudIdentifier class]]
+        && [[object stringValue] isEqual: _stringValue]);
+}
+
+- (NSUInteger)hash
+{
+    return [_stringValue hash];
+}
+
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
     return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
