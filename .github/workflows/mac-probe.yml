@@ -1,0 +1,14 @@
+name: NSError probe
+on: push
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - run: |
+        sw_vers
+        mkdir -p T.app/Contents/MacOS; cp Info.plist T.app/Contents/; clang -target $(uname -m)-apple-ios18.0-macabi -isysroot $(xcrun --show-sdk-path) -iframework $(xcrun --show-sdk-path)/System/iOSSupport/System/Library/Frameworks -fobjc-arc -framework Foundation -framework UIKit probe.m -o T.app/Contents/MacOS/t && codesign -s - -f T.app && perl -e 'alarm 60; exec @ARGV' T.app/Contents/MacOS/t
