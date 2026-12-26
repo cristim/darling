@@ -9,7 +9,7 @@
 
 static int failures;
 
-static void check(NSString *name, NSString *expected, id (^make)(void)) {
+static void expect(NSString *name, NSString *expected, id (^make)(void)) {
     NSString *format = nil;
     @try {
         format = [make() description];
@@ -38,26 +38,26 @@ int main(void) {
         for (NSString *name in operators) {
             NSString *op = operators[name], *plain = [NSString stringWithFormat:@"a %@ b", op];
             NSExpression *inner = function(name, @[a, b]);
-            check(name, plain, ^id { return inner; });
-            check(name, [NSString stringWithFormat:@"(%@) %@ 2", plain, op], ^id { return function(name, @[inner, two]); });
-            check(name, [NSString stringWithFormat:@"2 %@ (%@)", op, plain], ^id { return function(name, @[two, inner]); });
+            expect(name, plain, ^id { return inner; });
+            expect(name, [NSString stringWithFormat:@"(%@) %@ 2", plain, op], ^id { return function(name, @[inner, two]); });
+            expect(name, [NSString stringWithFormat:@"2 %@ (%@)", op, plain], ^id { return function(name, @[two, inner]); });
         }
 
         NSExpression *sum = function(@"add:to:", @[a, two]);
-        check(@"not", @"~a", ^id { return function(@"onesComplement:", @[a]); });
-        check(@"not", @"~~a", ^id { return function(@"onesComplement:", @[function(@"onesComplement:", @[a])]); });
-        check(@"not", @"(~a + 2)", ^id { return function(@"onesComplement:", @[sum]); });
-        check(@"abs", @"abs:(a)", ^id { return function(@"abs:", @[a]); });
-        check(@"abs", @"abs:(a + 2)", ^id { return function(@"abs:", @[sum]); });
-        check(@"sqrt", @"sqrt:(a)", ^id { return function(@"sqrt:", @[a]); });
-        check(@"modulus", @"modulus:by:(a, b)", ^id { return function(@"modulus:by:", @[a, b]); });
+        expect(@"not", @"~a", ^id { return function(@"onesComplement:", @[a]); });
+        expect(@"not", @"~~a", ^id { return function(@"onesComplement:", @[function(@"onesComplement:", @[a])]); });
+        expect(@"not", @"(~a + 2)", ^id { return function(@"onesComplement:", @[sum]); });
+        expect(@"abs", @"abs:(a)", ^id { return function(@"abs:", @[a]); });
+        expect(@"abs", @"abs:(a + 2)", ^id { return function(@"abs:", @[sum]); });
+        expect(@"sqrt", @"sqrt:(a)", ^id { return function(@"sqrt:", @[a]); });
+        expect(@"modulus", @"modulus:by:(a, b)", ^id { return function(@"modulus:by:", @[a, b]); });
 
         // A function of an object.
         NSDictionary *calls = @{@"FUNCTION(a, \"f:\")": @[], @"FUNCTION(a, \"f:\" , $v)": @[variable], @"FUNCTION(a, \"f:\" , \"s\")": @[text],
                                 @"FUNCTION(a, \"f:\" , $v, 2)": @[variable, two], @"FUNCTION(a, \"f:\" , a + 2)": @[sum]};
         for (NSString *format in calls)
-            check(@"call", format, ^id { return [NSExpression expressionForFunction:a selectorName:@"f:" arguments:calls[format]]; });
-        check(@"call", @"FUNCTION(FUNCTION(a, \"f\"), \"g:\" , 2)", ^id {
+            expect(@"call", format, ^id { return [NSExpression expressionForFunction:a selectorName:@"f:" arguments:calls[format]]; });
+        expect(@"call", @"FUNCTION(FUNCTION(a, \"f\"), \"g:\" , 2)", ^id {
             return [NSExpression expressionForFunction:[NSExpression expressionForFunction:a selectorName:@"f" arguments:@[]] selectorName:@"g:" arguments:@[two]];
         });
 
@@ -65,7 +65,7 @@ int main(void) {
                                  @"a[0] == 1": @"a[0] == 1", @"a[FIRST] == 1": @"a[FIRST] == 1", @"(a + b)[1] == 1": @"(a + b)[1] == 1",
                                  @"abs(a) == 1": @"abs:(a) == 1", @"now() == 1": @"now() == 1", @"a.b.c + 1 == 1": @"a.b.c + 1 == 1"};
         for (NSString *format in parsed)
-            check(format, parsed[format], ^id { return [NSPredicate predicateWithFormat:format]; });
+            expect(format, parsed[format], ^id { return [NSPredicate predicateWithFormat:format]; });
     }
     printf(failures ? "FAIL (%d)\n" : "PASS\n", failures);
     return failures != 0;
