@@ -80,6 +80,7 @@ static void test_items(void) {
     CHECK([t selectedTabViewItemIndex] == 0);
     [t setSelectedTabViewItemIndex: 1];
     [t setSelectedTabViewItemIndex: 0];
+    CHECK([[toolbar selectedItemIdentifier] isEqual: @"a"]);
 
     // Changes of the tabs reach the same toolbar.
     [a setLabel: @"A2"];
@@ -147,6 +148,9 @@ static void test_no_tabs(void) {
     addTab(t, @"B", @"x");
     // Tabs with the same identifier share an item.
     CHECK([[[window toolbar] items] count] == 1);
+    // Darling only: the toolbar grew from nothing to the height of its items.
+    if ([[window toolbar] respondsToSelector: @selector(visibleHeight)])
+        CHECK([[[window toolbar] valueForKey: @"visibleHeight"] doubleValue] >= 40);
     [window release];
     [t release];
 
@@ -192,6 +196,53 @@ static void test_subclass(void) {
     [t release];
 }
 
+// A subclass that changes the item it gets from super, and the tab on the way.
+@interface RenamedTabs : NSTabViewController
+@end
+@implementation RenamedTabs
+- (NSToolbarItem *) toolbar: (NSToolbar *) toolbar itemForItemIdentifier: (NSString *) identifier willBeInsertedIntoToolbar: (BOOL) flag {
+    for (NSTabViewItem *tab in [self tabViewItems])
+        [tab setToolTip: @"from the subclass"];
+    NSToolbarItem *item = [super toolbar: toolbar itemForItemIdentifier: identifier willBeInsertedIntoToolbar: flag];
+    [item setLabel: @"renamed"];
+    return item;
+}
+@end
+
+static void test_changed_items(void) {
+    NSTabViewController *t = makeController([RenamedTabs class]);
+    NSTabViewItem *a = addTab(t, @"A", @"a");
+    addTab(t, @"B", @"b");
+    NSWindow *window = makeWindow();
+    [window setContentViewController: t];
+    CHECK([[[[window toolbar] items] valueForKey: @"label"] isEqual: (@[@"renamed", @"renamed"])]);
+    [t setSelectedTabViewItemIndex: 1];
+    CHECK([[[[[window toolbar] items] objectAtIndex: 0] label] isEqual: @"renamed"]);
+    // A tab that comes back.
+    [[a retain] autorelease];
+    [t removeTabViewItem: a];
+    [t insertTabViewItem: a atIndex: 0];
+    CHECK([identifiersOf(window) isEqual: @"a,b"]);
+    click(window, 0);
+    CHECK([t selectedTabViewItemIndex] == 0);
+    [window release];
+    [t release];
+}
+
+// A delegate of another class, gone before the tab view leaves its window.
+static void test_freed_delegate(void) {
+    NSWindow *window = makeWindow();
+    NSTabView *tabView = [[[NSTabView alloc] initWithFrame: NSMakeRect(0, 0, 100, 100)] autorelease];
+    @autoreleasepool {
+        NSObject<NSTabViewDelegate> *delegate = (id) [[NSObject alloc] init];
+        [tabView setDelegate: delegate];
+        [delegate release];
+    }
+    [[window contentView] addSubview: tabView];
+    [tabView removeFromSuperview];
+    [window release];
+}
+
 int main(void) {
     @autoreleasepool {
         [NSApplication sharedApplication];
@@ -199,6 +250,8 @@ int main(void) {
         test_window_changes();
         test_no_tabs();
         test_subclass();
+        test_changed_items();
+        test_freed_delegate();
     }
     if (failures) { fprintf(stderr, "%d failure(s)\n", failures); return 1; }
     printf("PASS\n");
