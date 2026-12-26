@@ -103,10 +103,6 @@ public protocol EntityQuery: DynamicOptionsProvider, PersistentlyIdentifiable, S
 
 @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension EntityQuery {
-    /// The type's name.
-    // GUESS: the documentation shows queries that do not give an identifier, but not the default they get.
-    public static var persistentIdentifier: String { String(describing: Self.self) }
-
     /// No entities.
     // GUESS (the three defaults): a query that does not answer itself suggests nothing, offers what it suggests, and
     // shows the entities it finds.

@@ -76,7 +76,7 @@ public protocol AppValue: PersistentlyIdentifiable, TypeDisplayRepresentable, _I
 }
 
 @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
-extension AppValue {
+extension PersistentlyIdentifiable {
     /// The type's name.
     // GUESS: the documentation shows types that do not give an identifier, but not the default they get.
     public static var persistentIdentifier: String { String(describing: Self.self) }
