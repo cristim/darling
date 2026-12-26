@@ -1,0 +1,16 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/mac-shadowtest']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          xcrun clang -Wno-everything coregraphics-style-create-shadow.c -framework CoreGraphics -o t && codesign -s - -f t && perl -e 'alarm 60; exec @ARGV' ./t || echo "exit code $?"
