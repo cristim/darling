@@ -1,3 +1,4 @@
+// CFLAGS: -fobjc-arc -framework Foundation -framework Intents
 // Guest test: INObject and INObjectResolutionResult behave as they do on macOS 26, also for subclasses like the ones
 // Xcode generates for the custom types of an intent (News has such classes, so it needs both to start).
 #import <Foundation/Foundation.h>
@@ -12,6 +13,32 @@ static int failures;
 @end
 @implementation Topic
 + (BOOL)supportsSecureCoding { return YES; }
+@end
+
+// overrides the designated initializer: every other one has to go through it
+@interface Counted : INObject
+@property int calls;
+@end
+@implementation Counted
+- (instancetype)initWithIdentifier:(NSString *)identifier displayString:(NSString *)displayString pronunciationHint:(NSString *)pronunciationHint
+{
+    if ((self = [super initWithIdentifier:identifier displayString:displayString pronunciationHint:pronunciationHint]))
+        self.calls++;
+    return self;
+}
+@end
+
+// overrides the longest one with a call of the designated one, which must not come back here
+@interface Longest : INObject
+@property int calls;
+@end
+@implementation Longest
+- (instancetype)initWithIdentifier:(NSString *)identifier displayString:(NSString *)displayString pronunciationHint:(NSString *)pronunciationHint subtitleString:(NSString *)subtitleString displayImage:(INImage *)displayImage
+{
+    if ((self = [self initWithIdentifier:identifier displayString:displayString pronunciationHint:pronunciationHint]))
+        self.calls++;
+    return self;
+}
 @end
 
 @interface TopicResult : INObjectResolutionResult
@@ -91,6 +118,12 @@ int main(void)
         EXPECT([topic isEqual:o] && [o isEqual:topic]);
         Topic *decodedTopic = coded(topic, [Topic class]);
         EXPECT([decodedTopic class] == [Topic class] && [decodedTopic isEqual:topic] && !decodedTopic.extra);
+
+        EXPECT([[Counted alloc] initWithIdentifier:@"id" displayString:@"Name"].calls == 1);
+        EXPECT([[Counted alloc] initWithIdentifier:@"id" displayString:@"Name" subtitleString:@"Sub" displayImage:image].calls == 1);
+        EXPECT([[Counted alloc] initWithIdentifier:@"id" displayString:@"Name" pronunciationHint:nil subtitleString:@"Sub" displayImage:image].calls == 1);
+        EXPECT([[Longest alloc] initWithIdentifier:@"id" displayString:@"Name" pronunciationHint:nil subtitleString:@"Sub" displayImage:image].calls == 1);
+        EXPECT([[Longest alloc] initWithIdentifier:@"id" displayString:@"Name" pronunciationHint:nil].calls == 0);
 
         EXPECT([INObjectResolutionResult superclass] == [INIntentResolutionResult class]);
         INObjectResolutionResult *success = [INObjectResolutionResult successWithResolvedObject:o];
