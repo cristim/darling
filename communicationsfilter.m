@@ -53,10 +53,19 @@ static const struct { const char *string, *country; } strings[] = {
 	{ "+", NULL },
 	{ "a1", NULL },
 	{ "1@b", NULL },
+	{ "12@34", NULL },
 	{ "abc 123", NULL },
 	{ "+44 FLOWERS", NULL },
 	{ "555-FLOWERS", NULL },
 	{ "4155552671x12", NULL },
+};
+
+static const struct { const char *a, *b; BOOL equal; } pairs[] = {
+	{ "someone@example.com", "nobody@example.com", NO },
+	{ "someone@example.com", "SomeOne@Example.com", NO },
+	{ "+14155552671", "+14155552672", NO },
+	{ "+14155552671", "+1 (415) 555-2671", YES },
+	{ "+14155552671", "+442079460958", NO },
 };
 
 int main(void)
@@ -75,7 +84,8 @@ int main(void)
 	}
 	expect([*updated isEqualToString:@"CMFSyncAgentBlockListUpdated"], "CMFSyncAgentBlockListUpdated is %s", [*updated UTF8String]);
 
-	NSString *home = [[[NSLocale currentLocale] objectForKey:NSLocaleCountryCode] lowercaseString] ?: @"us";
+	NSString *home = [[[NSLocale currentLocale] objectForKey:NSLocaleCountryCode] lowercaseString];
+	if (![[NSLocale ISOCountryCodes] containsObject:[home uppercaseString]]) home = @"us";
 	expect(!fromString(NULL), "no string gives no item");
 	for (size_t i = 0; i < sizeof(strings) / sizeof(strings[0]); i++) {
 		NSString *string = [NSString stringWithUTF8String:strings[i].string];
@@ -89,6 +99,14 @@ int main(void)
 	checkItem("email address that is a number", fromEmail(CFSTR("4155552671")), nil);
 	checkItem("us number", fromPhone(createNumber(NULL, CFSTR("4155552671"), CFSTR("us"))), @"us");
 	checkItem("gb number", fromPhone(createNumber(NULL, CFSTR("02079460958"), CFSTR("gb"))), @"gb");
+	for (size_t i = 0; i < sizeof(pairs) / sizeof(pairs[0]); i++) {
+		CFTypeRef a = fromString((CFStringRef)[NSString stringWithUTF8String:pairs[i].a]), b = fromString((CFStringRef)[NSString stringWithUTF8String:pairs[i].b]);
+		expect(a && b && !CFEqual(a, b) == !pairs[i].equal, "\"%s\" and \"%s\" should %sbe equal", pairs[i].a, pairs[i].b, pairs[i].equal ? "" : "not ");
+	}
+	NSMutableString *address = [NSMutableString stringWithString:@"someone@example.com"];
+	CFTypeRef item = fromEmail((CFStringRef)address);
+	[address appendString:@".invalid"];
+	expect(CFEqual(item, fromEmail(CFSTR("someone@example.com"))), "an item keeps its address when the string changes");
 	expect(!CFEqual(fromEmail(NULL), fromEmail(NULL)), "items without an address are not equal");
 	expect(!CFEqual(fromEmail(CFSTR("4155552671")), fromString(CFSTR("4155552671"))), "an email address is no phone number");
 	puts(failures ? "FAILED" : "PASS");
