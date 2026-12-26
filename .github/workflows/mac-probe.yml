@@ -12,12 +12,13 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          sw_vers
+          set +e; sw_vers
           xcrun clang -fobjc-arc -Wall nslocale-global-languages.m -framework Cocoa -o languages
           ./languages; L=$?; defaults read -g AppleLanguages
           SDK=$(xcrun --show-sdk-path); A=T.app/Contents; mkdir -p $A/MacOS
-          printf '<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>org.example.t</string><key>CFBundleExecutable</key><string>t</string><key>CFBundlePackageType</key><string>APPL</string><key>UIDeviceFamily</key><array><integer>2</integer></array></dict></plist>' > $A/Info.plist
+          printf '<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>org.example.t</string><key>CFBundleExecutable</key><string>t</string><key>LSMinimumSystemVersion</key><string>12.0</string><key>CFBundlePackageType</key><string>APPL</string><key>UIDeviceFamily</key><array><integer>2</integer></array></dict></plist>' > $A/Info.plist
           xcrun clang -fobjc-arc -Wall -target x86_64-apple-ios16.0-macabi -isysroot $SDK -iframework $SDK/System/iOSSupport/System/Library/Frameworks uikit_mac_idiom_setting.m -framework UIKit -framework Foundation -o $A/MacOS/t
           codesign -s - -f T.app
-          for i in 1 2 3; do $A/MacOS/t; U=$?; echo "launch $i exit $U"; [ $U = 139 ] || break; sleep 3; done
+          for i in 1 2 3 4 5; do rm -f out.txt; open -W -n --stdout $PWD/out.txt --stderr $PWD/err.txt T.app; echo "launch $i open exit $?"; cat out.txt; grep -q "failures$" out.txt && break; sleep 3; done
+          grep -q "^0 failures" out.txt; U=$?
           echo "languages $L uikit $U"; [ $L = 0 ] && [ $U = 0 ]
