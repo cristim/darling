@@ -1,4 +1,4 @@
-name: paperkit view probe
+name: paperkit view tests
 on: push
 permissions:
   contents: read
@@ -8,11 +8,14 @@ concurrency:
 jobs:
   probe:
     runs-on: macos-26-intel
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: |
+      - name: the test with the PaperKit of macOS, then with ours
+        run: |
           sw_vers; cd probe; A=/System/Library/Frameworks/PaperKit.framework/Versions/A/PaperKit
-          swiftc -swift-version 5 -parse-as-library -emit-library -enable-library-evolution -emit-module -module-name PaperKit -Xlinker -install_name -Xlinker $A lib/PaperKit.swift -o libPaperKit.dylib
-          swiftc -swift-version 5 -I . -L . -lPaperKit m/main.swift -o show
-      - run: probe/show
+          swiftc -swift-version 5 -parse-as-library -emit-library -enable-library-evolution -emit-module -module-name PaperKit -Xlinker -install_name -Xlinker $A ours/*.swift -o libPaperKit.dylib
+          swiftc -swift-version 5 -I . -L . -lPaperKit -Xlinker -headerpad_max_install_names paperkit_view.swift -o client
+          r=0; ./client || r=$?; echo "Apple: exit $r"
+          install_name_tool -change $A "$PWD/libPaperKit.dylib" client; codesign -f -s - client
+          q=0; ./client || q=$?; echo "ours: exit $q"; [ $r$q = 00 ]
