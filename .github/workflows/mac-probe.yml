@@ -1,0 +1,16 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/mac-prefcont2']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          xcrun clang -fobjc-arc -Wno-everything p.m -framework Foundation -o t && codesign -s - -f t && for k in 2 5 3 4 6 7 8 0; do perl -e 'alarm 40; exec @ARGV' ./t $k || echo "exit code $? case $k"; done
