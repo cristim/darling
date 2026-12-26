@@ -93,6 +93,52 @@ foreach (entry IN ITEMS
 	endforeach()
 endforeach()
 
+# AppKit, Foundation, CoreFoundation, system call, darlingserver and libxpc guest tests from those submodules. The third
+# field lists frameworks; a DISPLAY test is skipped without an X11 or Wayland display.
+foreach (entry IN ITEMS
+		"appkit_control_click_context_menu|cocotron/tests/appkit-control-click-context-menu.m|AppKit|DISPLAY,ARC"
+		"appkit_focus_stack|cocotron/tests/appkit-focus-stack.m|AppKit|"
+		"appkit_pasteboard_api|cocotron/tests/appkit-pasteboard-api.m|AppKit,CoreFoundation|"
+		"appkit_popup_item_targets|cocotron/tests/appkit-popup-item-targets.m|AppKit|"
+		"appkit_textfield_cell_interior|cocotron/tests/appkit-textfield-cell-interior.m|AppKit|DISPLAY"
+		"appkit_window_saved_frame_menu|cocotron/tests/appkit-window-saved-frame-menu.m|AppKit|DISPLAY"
+		"foundation_nsxpc_reply_leak|foundation/tests/nsxpc-reply-leak.m||"
+		"cfurl_bookmark_alias_record|corefoundation/tests/cfurl-bookmark-alias-record.m|CoreFoundation,CoreServices|"
+		"exception_identity_protected|darlingserver/tests/exception-identity-protected.c||X86_64"
+		"proc_pidpathinfo|xnu/darling/tests/proc-pidpathinfo.c||"
+		"xpc_dictionary_dropped_reply|libxpc/test/dictionary-dropped-reply.c||"
+		"xpc_dictionary_remove_value|libxpc/test/dictionary-remove-value.c||"
+		"xpc_string_wire|libxpc/test/string-wire.c||")
+	string(REPLACE "|" ";" entry "${entry};")
+	list(GET entry 0 name)
+	list(GET entry 1 source)
+	list(GET entry 2 frameworks)
+	list(GET entry 3 options)
+	string(REPLACE "," ";" frameworks "${frameworks}")
+	set(runner ${DARLING_TEST_RUNNER})
+	if (options MATCHES DISPLAY)
+		set(runner sh ${CMAKE_CURRENT_SOURCE_DIR}/with-display.sh ${DARLING_TEST_RUNNER})
+	endif()
+	set(archs x86_64 i386)
+	# The test knows the thread states of x86_64 and arm64 only.
+	if (options MATCHES X86_64)
+		set(archs x86_64)
+	endif()
+	foreach (arch IN LISTS archs)
+		if (NOT "${arch}" IN_LIST DARLING_ARCHS)
+			continue()
+		endif()
+		set(target ${name}_${arch})
+		add_darling_executable(${target} ARCHS ${arch} SOURCES "${CMAKE_SOURCE_DIR}/src/external/${source}")
+		target_link_libraries(${target} system objc Foundation ${frameworks})
+		if (options MATCHES ARC)
+			target_compile_options(${target} PRIVATE -fobjc-arc)
+		endif()
+		add_test(NAME ${target} COMMAND ${runner} $<TARGET_FILE:${target}>)
+		set_tests_properties(${target} PROPERTIES TIMEOUT 240 SKIP_RETURN_CODE 77)
+	endforeach()
+endforeach()
+
 # libm: the functions behind the simd round()
 foreach (arch IN ITEMS x86_64 i386 arm64)
 	if (NOT "${arch}" IN_LIST DARLING_ARCHS)
