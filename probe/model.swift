@@ -1,0 +1,74 @@
+// Black-box measurements of PencilKit's documented data model on macOS.
+import AppKit
+import PencilKit
+
+setvbuf(stdout, nil, _IONBF, 0)
+func f(_ v: CGFloat) -> String { String(format: "%.4f", Double(v)) }
+func f(_ r: CGRect) -> String { r.isNull ? "null" : r.isInfinite ? "infinite" : "(\(f(r.minX)) \(f(r.minY)) \(f(r.width)) \(f(r.height)))" }
+func f(_ p: PKStrokePoint) -> String {
+	"loc(\(f(p.location.x)) \(f(p.location.y))) t\(f(p.timeOffset)) size(\(f(p.size.width)) \(f(p.size.height))) op\(f(p.opacity)) force\(f(p.force)) az\(f(p.azimuth)) alt\(f(p.altitude))"
+}
+func point(_ x: CGFloat, _ y: CGFloat, _ t: Double, _ s: CGFloat = 4, _ a: CGFloat = 1, _ force: CGFloat = 1) -> PKStrokePoint {
+	PKStrokePoint(location: CGPoint(x: x, y: y), timeOffset: t, size: CGSize(width: s, height: s), opacity: a, force: force, azimuth: 0.5, altitude: 1)
+}
+let date = Date(timeIntervalSinceReferenceDate: 1000)
+let inks: [PKInkingTool.InkType] = [.pen, .pencil, .marker, .monoline, .fountainPen, .watercolor, .crayon]
+
+print("== constants")
+print("type identifier", PKAppleDrawingTypeIdentifier)
+for t in inks { print(t, t.rawValue, "default", f(t.defaultWidth), "valid", f(t.validWidthRange.lowerBound), f(t.validWidthRange.upperBound)) }
+print("reed", PKInkingTool.InkType(rawValue: "com.apple.ink.reed").map { "\($0)" } ?? "nil", "unknown", PKInkingTool.InkType(rawValue: "x").map { "\($0)" } ?? "nil")
+print("sizes InkType", MemoryLayout<PKInkingTool.InkType>.size, "PKStroke", MemoryLayout<PKStroke>.size, "PKDrawing", MemoryLayout<PKDrawing>.size, "PKInk", MemoryLayout<PKInk>.size, "PKStrokePath", MemoryLayout<PKStrokePath>.size, "PKStrokePoint", MemoryLayout<PKStrokePoint>.size)
+
+print("== point")
+print(f(point(1.23456, -7.5, 0.25, 3.3, 0.4, 0.7)))
+print(f(point(1, 2, 0, 0, 2, 9)), "|", f(point(1, 2, -1, -3, -1, -1)))
+
+print("== path")
+for n in [0, 1, 2, 3, 4, 6] {
+	let pts = (0..<n).map { i in point(CGFloat(i * i) * 10, CGFloat(i % 2) * 30, Double(i) * 0.1, 4 + CGFloat(i), 1 - CGFloat(i) * 0.1) }
+	let path = PKStrokePath(controlPoints: pts, creationDate: date)
+	print("n", n, "count", path.count, "date", path.creationDate.timeIntervalSinceReferenceDate)
+	guard n > 0 else { continue }
+	for u in stride(from: CGFloat(0), through: CGFloat(n - 1), by: 0.5) { print("  at", f(u), f(path.interpolatedPoint(at: u))) }
+	print("  offset distance 5:", f(path.parametricValue(0, offsetBy: .distance(5))), "time .05:", f(path.parametricValue(0, offsetBy: .time(0.05))), "step .3:", f(path.parametricValue(0, offsetBy: .parametricStep(0.3))))
+	print("  by distance 20:", path.interpolatedPoints(by: .distance(20)).map { "\(f($0.location.x)),\(f($0.location.y))" }.joined(separator: " "))
+}
+
+print("== stroke bounds")
+let line = [point(10, 10, 0, 6), point(40, 20, 0.1, 6), point(80, 10, 0.2, 6), point(120, 50, 0.3, 6)]
+for t in inks {
+	let s = PKStroke(ink: PKInk(t, color: .black), path: PKStrokePath(controlPoints: line, creationDate: date))
+	print(t, "render", f(s.renderBounds), "ink", s.ink.inkType, "mask", s.mask == nil, "masked", s.maskedPathRanges.map { "\(f($0.lowerBound))...\(f($0.upperBound))" })
+}
+for w in [CGFloat(1), 2, 10, 40] {
+	let s = PKStroke(ink: PKInk(.pen, color: .red), path: PKStrokePath(controlPoints: [point(0, 0, 0, w), point(100, 0, 1, w)], creationDate: date))
+	print("pen width", f(w), f(s.renderBounds))
+}
+let turned = PKStroke(ink: PKInk(.pen, color: .red), path: PKStrokePath(controlPoints: line, creationDate: date), transform: CGAffineTransform(scaleX: 2, y: 3).translatedBy(x: 5, y: 7))
+print("transformed stroke", f(turned.renderBounds), turned.transform)
+
+print("== drawing")
+print("empty", f(PKDrawing().bounds), PKDrawing().strokes.count, PKDrawing().dataRepresentation().count)
+var drawing = PKDrawing(strokes: [PKStroke(ink: PKInk(.pen, color: .red), path: PKStrokePath(controlPoints: line, creationDate: date)), turned])
+print("bounds", f(drawing.bounds), "content version", drawing.requiredContentVersion.rawValue)
+let copy = drawing
+drawing.transform(using: CGAffineTransform(translationX: 100, y: 0))
+print("moved", f(drawing.bounds), "strokes' transforms", drawing.strokes.map { "\($0.transform)" }, "copy unchanged", f(copy.bounds))
+print("equal to itself", copy == copy, "moved equal", copy == drawing)
+let data = copy.dataRepresentation()
+print("data", data.count, "same twice", data == copy.dataRepresentation())
+for (name, d) in [("round trip", data), ("empty data", Data()), ("garbage", Data([1, 2, 3, 4, 5, 6, 7, 8])), ("truncated", data.prefix(data.count / 2)), ("empty drawing", PKDrawing().dataRepresentation())] {
+	do {
+		let back = try PKDrawing(data: d)
+		print(name, "strokes", back.strokes.count, f(back.bounds), "equal", back == copy)
+		if let s = back.strokes.first { for p in s.path { print("  ", f(p)) }; print("  ", s.ink.inkType, s.ink.color, s.path.creationDate.timeIntervalSinceReferenceDate, s.transform) }
+	} catch let e as NSError { print(name, "error", e.domain, e.code) }
+}
+print("json type", (try? JSONEncoder().encode(copy)).map { String(decoding: $0.prefix(60), as: UTF8.self) } ?? "none")
+
+print("== Objective-C")
+for name in ["PKDrawing", "PKStroke", "PKStrokePath", "PKStrokePoint", "PKInk", "PKInkingTool", "PKImageRenderer", "PKToolPicker", "PKScribbleInteraction"] {
+	guard let c = NSClassFromString(name) else { print(name, "missing"); continue }
+	print(name, "superclass", c.superclass().map { NSStringFromClass($0) } ?? "nil", "copying", c is NSCopying.Type, "mutable copying", c is NSMutableCopying.Type, "secure coding", c is NSSecureCoding.Type)
+}
