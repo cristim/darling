@@ -19,3 +19,5 @@ jobs:
           SDK=$(xcrun --show-sdk-path)
           xcrun clang -fobjc-arc -Wno-deprecated-declarations small.m -framework Foundation -framework QuartzCore -framework CoreText -framework SystemConfiguration -o u
           codesign -s - -f u; perl -e 'alarm 60; exec @ARGV' ./u || echo "SML exit code $?"
+          xcrun clang -fobjc-arc prec.m -framework Foundation -o v
+          codesign -s - -f v; perl -e 'alarm 60; exec @ARGV' ./v || echo "PRC exit code $?"
