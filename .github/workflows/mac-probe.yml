@@ -14,3 +14,4 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           xcrun clang -fobjc-arc -Wno-everything p.m -framework Foundation -o t && codesign -s - -f t && for k in 2 5 3 4 6 7 8 0; do perl -e 'alarm 40; exec @ARGV' ./t $k || echo "exit code $? case $k"; done
+          xcrun clang -fobjc-arc -Wno-everything preferences-container.m -Wl,-undefined,dynamic_lookup -framework Foundation -o c && codesign -s - -f c && echo RUN test && perl -e 'alarm 90; exec @ARGV' ./c || echo "exit code $? test"
