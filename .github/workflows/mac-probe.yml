@@ -11,4 +11,5 @@ jobs:
         persist-credentials: false
     - run: |
         sw_vers
-        clang object-kind-functions.m -framework Foundation -o t && perl -e 'alarm 60; exec @ARGV' ./t
+        clang ckvalues.m -framework Foundation -framework CloudKit -framework CoreLocation -o t
+        for i in 0 1 2 3 4 5 6; do perl -e 'alarm 60; exec @ARGV' ./t $i || echo "P part $i ended with $?"; done
