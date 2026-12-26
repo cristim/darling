@@ -65,6 +65,21 @@ int main(void)
         CHECK([[document documentAttributes][PDFDocumentTitleAttribute] isEqual: @"Secret Title"]);
         CHECK([document allowsCopying]);
         CHECK([document allowsPrinting]);
+        // A view that was given the document while it was locked shows its pages once it is unlocked.
+        PDFDocument *other = [[PDFDocument alloc] initWithData: data];
+        PDFView *view = [[PDFView alloc] initWithFrame: NSMakeRect(0, 0, 200, 200)];
+        [view setDocument: other];
+        __block int pageChanges = 0;
+        [[NSNotificationCenter defaultCenter] addObserverForName: PDFViewPageChangedNotification object: view queue: nil
+            usingBlock: ^(NSNotification *note) { pageChanges++; }];
+        CHECK([other unlockWithPassword: @"user"]);
+        CHECK(pageChanges == 1);
+        CHECK([view currentPage] == [other pageAtIndex: 0]);
+        CHECK([[view currentPage] document] == other);
+        [view setDocument: nil];
+        [view release];
+        [other release];
+
         // An unlocked document stays unlocked.
         CHECK([document unlockWithPassword: @"wrong"]);
         CHECK(![document isLocked]);

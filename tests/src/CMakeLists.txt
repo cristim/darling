@@ -609,7 +609,7 @@ foreach (name IN ITEMS
 	uikit_appservices_layout_guides uikit_appservices_pasteboard uikit_appservices_restoration
 	uikit_autolayout_constraints uikit_bar_item_appearance uikit_bitmap_context uikit_button_titles
 	uikit_compositional_repeating uikit_constant_values uikit_content_size_adjusting uikit_control_target_action
-	uikit_controllers_animation uikit_controllers_bars_edges uikit_controllers_bars_items
+	uikit_controller_initializers uikit_controllers_animation uikit_controllers_bars_edges uikit_controllers_bars_items
 	uikit_controllers_bars_presentation uikit_controllers_bars_tabs uikit_controllers_bars_viewcontroller
 	uikit_controllers_containers uikit_controllers_presentation uikit_controls_text_images uikit_coverage_classes
 	uikit_coverage_constants uikit_coverage_legacy uikit_coverage_members uikit_device
@@ -1312,6 +1312,9 @@ foreach (name IN ITEMS nsxpc-custom-transport nsstring-resolve-symlinks-cache)
 	endforeach()
 endforeach()
 darling_guest_test(iohid_service_ancestry DISPLAY LIBRARIES Carbon IOKit CoreFoundation)
+if ("i386" IN_LIST DARLING_ARCHS)
+	darling_guest_test(drawsprocket_context DISPLAY ARCHS i386 LIBRARIES DrawSprocket Carbon)
+endif()
 if ("i386" IN_LIST DARLING_ARCHS)
 	darling_guest_test(sound_manager_info ARCHS i386 LIBRARIES Carbon CoreFoundation)
 endif()
