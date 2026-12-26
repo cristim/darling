@@ -1,0 +1,62 @@
+name: ci-proof ppc thread state server
+
+# darlingserver 3bc9e7fe26 without and with the ppc thread state change, for a guest run.
+on:
+  push:
+    branches: [ci-proof/ppc-thread-state-server]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  server:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 40
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        path: darling
+        persist-credentials: false
+
+    - name: Get the submodules of the Linux part
+      working-directory: darling
+      run: |
+        git remote set-url origin https://github.com/darlinghq/darling.git
+        git submodule update --init --depth 1 -- \
+          src/external/{darlingserver,bootstrap_cmds,cctools-port,cctools,xnu,architecture,libpthread}
+        cd src/external/darlingserver
+        git fetch --depth 1 https://github.com/darlinghq/darlingserver.git 3bc9e7fe2667b28e74426a14631d3a005a618362
+        git checkout -q FETCH_HEAD
+
+    # as in nightly-native.yaml
+    - name: Import the Arch Linux ARM image
+      env:
+        KEY: 68B3537F39A313B3E574D06777193F152BDBE6A6 # Arch Linux ARM Build System
+        TARBALL: ArchLinuxARM-aarch64-latest.tar.gz
+      run: |
+        cd "$RUNNER_TEMP"
+        export GNUPGHOME=$PWD/gnupg
+        mkdir -m700 gnupg
+        for f in "$TARBALL" "$TARBALL.sig"; do curl -fsSL --retry 3 -O "http://os.archlinuxarm.org/os/$f"; done
+        gpg --batch --keyserver hkps://keyserver.ubuntu.com --recv-keys "$KEY"
+        gpg --batch --status-fd 1 --verify "$TARBALL.sig" "$TARBALL" | tee status
+        grep -Eq "^\[GNUPG:\] VALIDSIG .*$KEY" status
+        docker import "$TARBALL" alarm
+
+    - name: Build
+      run: docker run --rm -v "$PWD:/w" alarm bash /w/darling/ci-proof/build.sh
+
+    - uses: actions/upload-artifact@v4
+      with:
+        name: servers
+        path: out/
+        if-no-files-found: error
+        retention-days: 7
