@@ -75,7 +75,7 @@ int main(void)
 		expect("larger scroll view", view, @"1-8");
 		view.frame = CGRectMake(0, 1100, 100, 0);
 		outer.contentOffset = CGPointMake(0, 1100);
-		expect("no height", view, @"none");
+		expect("no height", view, @"0-0");
 		view.frame = CGRectMake(0, 1100, 100, 5000);
 		[view _setShouldDeriveVisibleBoundsFromContainingScrollView:NO];
 		expect("off again", view, @"0-99");
