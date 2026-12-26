@@ -1,0 +1,12 @@
+name: PBDataReader probe
+on: push
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@v4
+    - run: |
+        sw_vers
+        clang -fobjc-arc -framework Foundation probe.m -o probe && ./probe
