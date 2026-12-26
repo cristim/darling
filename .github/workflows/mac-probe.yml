@@ -11,5 +11,5 @@ jobs:
         persist-credentials: false
     - run: |
         sw_vers
-        clang -isysroot $(xcrun --show-sdk-path) -framework CoreGraphics rects.c -o t
+        clang -isysroot $(xcrun --show-sdk-path) -framework CoreGraphics coregraphics-rect-intersects.c -o t
         perl -e 'alarm 240; exec @ARGV' ./t || true
