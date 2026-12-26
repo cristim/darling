@@ -81,7 +81,11 @@ static void models(void)
 	full.image = [INImage imageNamed:@"image"];
 	CHECK(kept(card) && kept(full) && ![card isEqual:full] && [[coded(full) subtitle] isEqual:@"subtitle"] && [[coded(full) image] isEqual:full.image]);
 
-	INRelevantShortcut *relevant = [[INRelevantShortcut alloc] initWithShortcut:[[INShortcut alloc] initWithUserActivity:[[NSUserActivity alloc] initWithActivityType:@"type"]]];
+	INPlayMediaIntent *play = [[INPlayMediaIntent alloc] initWithMediaItems:nil mediaContainer:[[INMediaItem alloc] initWithIdentifier:@"id" title:@"title" type:INMediaItemTypeSong artwork:nil]
+		playShuffled:nil playbackRepeatMode:INPlaybackRepeatModeNone resumePlayback:nil];
+	INShortcut *shortcut = [[INShortcut alloc] initWithIntent:play];
+	CHECK(shortcut != nil);
+	INRelevantShortcut *relevant = [[INRelevantShortcut alloc] initWithShortcut:shortcut];
 	CHECK(relevant.watchTemplate == nil);
 	relevant.watchTemplate = full;
 	CHECK([relevant.watchTemplate isEqual:full] && [[[relevant copy] watchTemplate] isEqual:full] && [[coded(relevant) watchTemplate] isEqual:full]);
