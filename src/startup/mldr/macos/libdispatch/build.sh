@@ -95,6 +95,9 @@ SRCS=(
 	src/transform.c
 	src/voucher.c
 )
+if [ "$HAVE_MACH" = 1 ]; then
+	SRCS+=(src/mach.c)
+fi
 
 BLOCKS_SRCS=(
 	src/BlocksRuntime/runtime.c
@@ -174,17 +177,6 @@ if ! clang -arch arm64 -mmacosx-version-min=11.0 -O2 -fPIC -DNDEBUG -Wall -Wextr
 	exit 1
 fi
 OBJS+=("$OBJ/glue.o")
-
-if [ "$HAVE_MACH" = 1 ]; then
-	if ! clang -arch arm64 -mmacosx-version-min=11.0 -O2 -fPIC -DNDEBUG -Wall -Wextra -Werror -std=gnu11 \
-		-nostdinc -I "$HERE" "${SYSINC[@]}" \
-		-MD -MF "$OBJ/mach_stub.d" -c "$HERE/mach_stub.c" -o "$OBJ/mach_stub.o" 2> "$OBJ/mach_stub.err"; then
-		echo "FAIL compile mach_stub.c:" >&2
-		cat "$OBJ/mach_stub.err" >&2
-		exit 1
-	fi
-	OBJS+=("$OBJ/mach_stub.o")
-fi
 
 # Verify zero .sdk/ or outside-tree header leaks in -MD.
 python3 -I - "$OBJ" "$SDK" "$HERE" "$LD" "$LS/libc/include" "$RES" "$LIBCXX_HERE" "$CXX_EXT/libcxx/include" "$CXX_EXT/libcxxabi/include" "$OBJ" <<'PY'
@@ -272,6 +264,9 @@ forbidden = {
     "_mach_make_memory_entry_64",
     "_mach_vm_allocate",
     "_mach_vm_deallocate",
+    "_thread_get_special_reply_port",
+    "_thread_destruct_special_reply_port",
+    "__dispatch_mach_special_reply_key",
     "___udivti3",
 }
 leaked = sorted(forbidden.intersection(exports))
@@ -288,6 +283,8 @@ expected_mach_imports = {
     "_mach_make_memory_entry_64",
     "_mach_vm_allocate",
     "_mach_vm_deallocate",
+    "_thread_get_special_reply_port",
+    "_thread_destruct_special_reply_port",
 }
 if have_mach == "1":
     missing_mach = sorted(expected_mach_imports.difference(imports))
