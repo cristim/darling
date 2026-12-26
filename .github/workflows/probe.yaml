@@ -1,0 +1,15 @@
+name: probe
+on: push
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sw_vers
+          swiftc -swift-version 5 -target x86_64-apple-macosx26.0 probe.swift -o t
+          perl -e 'alarm 60; exec @ARGV' ./t
