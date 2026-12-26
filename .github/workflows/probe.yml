@@ -1,0 +1,22 @@
+name: paperkit catalyst probe
+on: push
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: probe
+        shell: bash {0}
+        run: |
+          sw_vers; cd probe; SDK=$(xcrun --show-sdk-path)
+          for f in document data draw controller toolbar; do
+            echo "=== $f"; mkdir -p $f.d; cp $f.swift $f.d/main.swift
+            swiftc -target x86_64-apple-ios26.0-macabi -sdk "$SDK" -F "$SDK/System/iOSSupport/System/Library/Frameworks" -I "$SDK/System/iOSSupport/usr/lib/swift" -L "$SDK/System/iOSSupport/usr/lib/swift" $f.d/main.swift -o $f.bin 2>&1 | grep -E 'error' | head -20
+            [ -x $f.bin ] && { perl -e 'alarm 60; exec @ARGV' ./$f.bin 2>&1 | cut -c1-600; echo "exit ${PIPESTATUS[0]}"; }
+          done; true
