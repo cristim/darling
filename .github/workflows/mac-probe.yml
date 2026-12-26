@@ -18,10 +18,10 @@ jobs:
           sw_vers
           SDK=$(xcrun --show-sdk-path)
           H="$SDK/System/Library/Frameworks/Intents.framework/Headers"
-          for h in CLPlacemark+IntentsAdditions INRequestRideIntentResponse; do
+          for h in INRelevantShortcut; do
             echo "## $h"; grep -hE '^(- |\+ |@property|@interface|  +(IN[A-Za-z]+Code|[a-zA-Z]+:))' "$H/$h.h" || true
           done
-          for p in intents_restaurants; do
+          for p in regions; do
             echo "### $p"
             xcrun clang -ferror-limit=0 -fobjc-arc -target x86_64-apple-ios17.0-macabi -isysroot "$SDK" -iframework "$SDK/System/iOSSupport/System/Library/Frameworks" $p.m -framework Foundation -framework Contacts -framework MapKit -framework CoreLocation -framework Intents -o $p || continue
             codesign -s - -f $p
