@@ -1,0 +1,44 @@
+diff --git a/darling/tests/sdk-header-consumers.c b/darling/tests/sdk-header-consumers.c
+index ed4f5baac..20b21c276 100644
+--- a/darling/tests/sdk-header-consumers.c
++++ b/darling/tests/sdk-header-consumers.c
+@@ -71,6 +71,11 @@ _Static_assert(__DARWIN_ONLY_UNIX_CONFORMANCE == 1, "64-bit macOS is UNIX03-only
+ _Static_assert(sizeof(STR(__DARWIN_SUF_UNIX03)) == 1, "unexpected __DARWIN_SUF_UNIX03");
+ #endif
+ 
++#if defined(__arm64__) || defined(__aarch64__)
++// macOS's user address space, not the 36 bits of iOS.
++_Static_assert(MACH_VM_MAX_ADDRESS == 0x7FFFFE000000ULL, "MACH_VM_MAX_ADDRESS");
++#endif
++
+ // The machine/ dispatchers routed to the right architecture.
+ _Static_assert(sizeof(__darwin_size_t) == sizeof(void*), "__darwin_size_t");
+ _Static_assert(sizeof(kern_return_t) == 4, "kern_return_t");
+diff --git a/darling/tests/sdk-header-consumers.md b/darling/tests/sdk-header-consumers.md
+index f2b67514c..c435c8f68 100644
+--- a/darling/tests/sdk-header-consumers.md
++++ b/darling/tests/sdk-header-consumers.md
+@@ -17,6 +17,8 @@ done
+ Every target compiles without errors. It checks that:
+ - `sys/cdefs.h` applies the macOS conformance settings when no platform
+   macro is given, so 64-bit code gets no `$UNIX2003` symbol suffixes;
++- `mach/arm/vm_param.h` gives arm64 programs macOS's `MACH_VM_MAX_ADDRESS`,
++  not the lower one of iOS;
+ - `os/trace.h` and `os/trace_base.h` declare `__dso_handle` with the same
+   type;
+ - `stdatomic.h` provides the C11 atomics when it defers to Clang's header;
+diff --git a/osfmk/mach/arm/vm_param.h b/osfmk/mach/arm/vm_param.h
+index 0ffbb9b6b..d25072045 100644
+--- a/osfmk/mach/arm/vm_param.h
++++ b/osfmk/mach/arm/vm_param.h
+@@ -167,7 +167,9 @@ extern int PAGE_SHIFT_CONST;
+ 
+ /* system-wide values */
+ #define MACH_VM_MIN_ADDRESS_RAW 0x0ULL
+-#if defined(PLATFORM_MacOSX) || defined(PLATFORM_DriverKit)
++/* DARLING: code built against the SDK doesn't pass -DPLATFORM_<name>; it runs on macOS, where addresses
++ * go beyond the iOS limit below. WebKit packs pointers into the bits that this value needs. */
++#if defined(PLATFORM_MacOSX) || defined(PLATFORM_DriverKit) || !defined(KERNEL)
+ #define MACH_VM_MAX_ADDRESS_RAW 0x00007FFFFE000000ULL
+ #else
+ #define MACH_VM_MAX_ADDRESS_RAW 0x0000000FC0000000ULL

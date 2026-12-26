@@ -19,6 +19,8 @@ jobs:
       run: |
         git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/cristim/"
         git submodule update --init --recursive --depth 1 --jobs 8 || git submodule update --init --recursive --depth 1 --jobs 2
+    - name: macOS address limit for arm64
+      run: git -C src/external/xnu apply --include='osfmk/*' "$PWD/tests/apple-bump/vm-max.patch" && git -C src/external/xnu diff
     - name: LFS files
       run: |
         git -C src/external/icu lfs pull
@@ -119,19 +121,17 @@ jobs:
       with:
         name: webkit-overlay
         path: new
+    - uses: actions/download-artifact@v4
+      with:
+        name: webkit-overlay
+        path: old
+        run-id: 51812214893 # the same sources without the patch
+        github-token: ${{ github.token }}
     - name: Add the two builds of WebKit
-      env:
-        GH_TOKEN: ${{ github.token }}
       run: |
         xz -dc new/overlay.tar.xz > out/overlay.tar
-        echo "after: WebKit of darlinghq/darling#4690" >> out/shas
-        id=$(gh api 'repos/darlinghq/darling/actions/artifacts?name=webkit-debs&per_page=50' \
-          --jq '[.artifacts[] | select(.expired | not) | select(.workflow_run.head_branch == "master")][0] | "\(.id) \(.workflow_run.head_sha)"')
-        echo "before: WebKit of master, artifact $id" | tee -a out/shas
-        gh api "repos/darlinghq/darling/actions/artifacts/${id% *}/zip" > old.zip
-        mkdir old && cd old && unzip -q ../old.zip && dpkg-deb -x darling-webkit_*.deb x
-        mkdir -p y/opt && mv x/usr y/opt/darling && rm -rf y/opt/darling/share
-        tar -C y --owner=0 --group=0 -cf ../out/base.tar opt
+        xz -dc old/overlay.tar.xz > out/base.tar
+        echo "both arms: WebKit of darlinghq/darling#4690; after: built with macOS's MACH_VM_MAX_ADDRESS on arm64" >> out/shas
     - uses: actions/upload-artifact@v4
       with:
         name: build
