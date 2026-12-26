@@ -1,4 +1,4 @@
-name: PaperViewController probe
+name: PaperViewController display probe
 on: push
 permissions:
   contents: read
@@ -11,4 +11,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: sw_vers; swiftc probe/view.swift -o view && ./view
+      - run: |
+          sw_vers; cd probe; swiftc -swift-version 5 -parse-as-library -emit-library -enable-library-evolution -emit-module -module-name PaperKit -Xlinker -install_name -Xlinker /System/Library/Frameworks/PaperKit.framework/Versions/A/PaperKit PaperKit.swift -o libPaperKit.dylib
+          nm -gU libPaperKit.dylib | grep -cE '_\$s8PaperKit0A14ViewControllerC(7display_8readOnlyy10Foundation3URLV_SbtFTj|Ma|Mn)$'
+          mkdir m; mv main.swift m/; swiftc -swift-version 5 -I . -L . -lPaperKit m/main.swift -o show
+          r=0; ./show || r=$?; echo "exit $r"
