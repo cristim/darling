@@ -34,6 +34,7 @@ if (SWIFT_TOOLCHAIN_FOUND AND BUILD_TARGET_64BIT)
 			src/EntityPropertyQuery.swift
 			src/IntentResults.swift
 			src/SystemIntents.swift
+			src/AssistantProtocols.swift
 		MODULES
 			UniformTypeIdentifiers
 			Foundation
