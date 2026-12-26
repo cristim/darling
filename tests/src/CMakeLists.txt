@@ -536,6 +536,24 @@ if (SWIFT_TOOLCHAIN_FOUND AND TARGET AuthenticationServices_x86_64)
 	set_tests_properties(authenticationservices_swift_x86_64 PROPERTIES TIMEOUT 120)
 endif()
 
+# The Swift API of CloudKitCode
+if (SWIFT_TOOLCHAIN_FOUND AND TARGET CloudKit_x86_64 AND TARGET swiftCloudKit AND TARGET swiftCloudKitCode)
+	set(swift_dir "${CMAKE_SOURCE_DIR}/src/external/swift")
+	set(DARLING_SWIFT_STDLIB_MODULES "${swift_dir}/stdlib-modules")
+	add_darling_swift_object(cloudkitcode_swift_test
+		SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/cloudkitcode_swift.swift")
+	add_darling_executable(cloudkitcode_swift_x86_64 ARCHS x86_64 SOURCES ${cloudkitcode_swift_test_OBJECT})
+	set_target_properties(cloudkitcode_swift_x86_64 PROPERTIES LINKER_LANGUAGE C)
+	set_property(TARGET cloudkitcode_swift_x86_64 APPEND_STRING PROPERTY LINK_FLAGS
+		" -mmacosx-version-min=${DARLING_SWIFT_DEPLOYMENT_TARGET} \"-Wl,-L,${CMAKE_BINARY_DIR}/src/external/swift\" \"-Wl,-L,${swift_dir}\"")
+	add_dependencies(cloudkitcode_swift_x86_64 swiftCloudKitCode swiftFoundation)
+	target_link_libraries(cloudkitcode_swift_x86_64 swiftCloudKitCode CloudKit Foundation objc
+		"${swift_dir}/libswiftCore.dylib" swiftFoundation)
+	add_test(NAME cloudkitcode_swift_x86_64
+		COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:cloudkitcode_swift_x86_64>)
+	set_tests_properties(cloudkitcode_swift_x86_64 PROPERTIES TIMEOUT 120)
+endif()
+
 # The weakly imported Swift API of the system frameworks
 if (SWIFT_TOOLCHAIN_FOUND AND TARGET Accessibility_x86_64)
 	set(swift_dir "${CMAKE_SOURCE_DIR}/src/external/swift")
