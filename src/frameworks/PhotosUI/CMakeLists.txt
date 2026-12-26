@@ -73,6 +73,8 @@ generate_sdk_framework(PhotosUI
     HEADER "macos/include/PhotosUI"
 )
 set(photosui_macos_sources
+    macos/src/PHProjectElement.m
+    macos/src/PHProjectMapElementAnnotation.m
     macos/src/PHProjectTypeDescription.m
 )
 add_framework(PhotosUI
