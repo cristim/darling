@@ -1,11 +1,12 @@
-// Public runtime API only: which completion policies are kept.
+// Public API and runtime only: a centre whose bundle identifier is nil, and adding a request without permission.
 #import <Foundation/Foundation.h>
-#include <dlfcn.h>
-@interface A : NSObject + (id)attributeWithCompletionPolicy:(NSUInteger)p; - (NSUInteger)policy; @end
-int main(void) { @autoreleasepool { dlopen("/System/Library/PrivateFrameworks/RunningBoardServices.framework/RunningBoardServices", RTLD_NOW); Class c = NSClassFromString(@"RBSAcquisitionCompletionAttribute");
-	NSUInteger v[] = {0, 1, 2, 3, 4, 5, 8, 100, 255, 256, 257, 1UL << 32, (1UL << 32) + 1, NSUIntegerMax}; int n = sizeof v / sizeof *v;
-	id zero = [c attributeWithCompletionPolicy:0], one = [c attributeWithCompletionPolicy:1];
-	for (int i = 0; i < n; i++) { id x = [c attributeWithCompletionPolicy:v[i]]; printf("policy(%lu) = %lu hash %lu equal to 0: %d, to 1: %d, %s\n", v[i], [x policy], [x hash], [x isEqual:zero], [x isEqual:one], [x description].UTF8String); }
-	printf("isEqual @0 %d nil %d; copy same %d\n", [zero isEqual:@0], [zero isEqual:nil], [zero copy] == zero);
-	id p = [[c alloc] init]; printf("init gives %s policy %lu equal to 0: %d\n", object_getClassName(p), [p policy], [p isEqual:zero]);
+#import <UserNotifications/UserNotifications.h>
+#import <objc/runtime.h>
+@interface UNUserNotificationCenter (S) - (id)initWithBundleIdentifier:(NSString *)b; @property (copy) NSString *bundleIdentifier; @end
+int main(void) { setvbuf(stdout, 0, _IONBF, 0); @autoreleasepool { unsigned k; objc_property_t *p = class_copyPropertyList([UNUserNotificationCenter class], &k); for (unsigned i = 0; i < k; i++) printf("policy: @property %s %s\n", property_getName(p[i]), property_getAttributes(p[i]));
+	UNUserNotificationCenter *c = [[UNUserNotificationCenter alloc] initWithBundleIdentifier:@"org.example.one"]; dispatch_semaphore_t s = dispatch_semaphore_create(0);
+	UNMutableNotificationContent *n = [UNMutableNotificationContent new]; n.title = @"t"; UNNotificationRequest *r = [UNNotificationRequest requestWithIdentifier:@"r" content:n trigger:[UNTimeIntervalNotificationTrigger triggerWithTimeInterval:3600 repeats:NO]];
+	for (int i = 0; i < 2; i++) { @try { [c addNotificationRequest:r withCompletionHandler:^(NSError *e) { printf("policy: add %d error %s\n", i, e.description.UTF8String); dispatch_semaphore_signal(s); }]; printf("policy: answered %d\n", !dispatch_semaphore_wait(s, dispatch_time(0, 5e9)));
+		[c getPendingNotificationRequestsWithCompletionHandler:^(NSArray *a) { printf("policy: pending %d %lu\n", i, (unsigned long)a.count); dispatch_semaphore_signal(s); }]; printf("policy: answered %d\n", !dispatch_semaphore_wait(s, dispatch_time(0, 5e9)));
+		c.bundleIdentifier = nil; printf("policy: set nil, now %s\n", c.bundleIdentifier.UTF8String); } @catch (NSException *e) { printf("policy: raised %s %s\n", e.name.UTF8String, e.reason.UTF8String); } }
 } }

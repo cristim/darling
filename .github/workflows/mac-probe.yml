@@ -11,5 +11,5 @@ jobs:
         persist-credentials: false
     - run: |
         sw_vers
-        clang -fobjc-arc -w -framework Foundation policy.m -o p && ./p || echo "probe exit $?"
+        clang -fobjc-arc -w -framework Foundation -framework UserNotifications policy.m -o p && ./p || echo "probe exit $?"
         clang -fobjc-arc -w -framework Foundation -framework UserNotifications tests/src/usernotifications_bundle_identifier.m -o b && ./b
