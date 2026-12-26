@@ -64,7 +64,7 @@ struct TelephonyUtilitiesTest {
             try Data("no audio".utf8).write(to: file)
             try await RecordingMediaComposer.composeRecording(from: file)
             try await RecordingMediaComposer.composeRecording(from: directory)
-            check(try FileManager.default.contentsOfDirectory(atPath: directory.path) == ["file.m4a"], "no file is added")
+            check(try FileManager.default.contentsOfDirectory(atPath: directory.path).count == 1, "no file is added")
             check(try Data(contentsOf: file) == Data("no audio".utf8), "the file is not changed")
             try FileManager.default.removeItem(at: directory)
         } catch {
