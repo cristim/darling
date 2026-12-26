@@ -1,0 +1,40 @@
+name: News methods probe
+on:
+  push:
+    branches: [ci-proof/mac-news3]
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sw_vers
+          xcrun clang -fobjc-arc -mmacosx-version-min=12.0 locale.m -framework Foundation -o locale
+          ./locale plain
+          ./locale argument -AppleLanguages '(xx-YY, fr)'
+          defaults write locale AppleLanguages -array de-DE; ./locale app-domain; defaults delete locale AppleLanguages
+          defaults read -g AppleLanguages || true
+          defaults write -g AppleLanguages -array zh_Hans_CN pt cs-CZ; ./locale global-three; ./locale global-three-argument -AppleLanguages '(xx-YY)'
+          defaults write -g AppleLanguages -array; ./locale global-empty
+          defaults write -g AppleLanguages -string fr-FR; ./locale global-string
+          defaults delete -g AppleLanguages; ./locale global-unset; ./locale global-unset-argument -AppleLanguages '(xx-YY)'
+          defaults write -g AppleLanguages -array en-US
+          SDK=$(xcrun --show-sdk-path)
+          for family in 2 6; do
+            A=P$family.app/Contents; mkdir -p $A/MacOS
+            printf '<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>org.example.p%s</string><key>CFBundleExecutable</key><string>p</string><key>CFBundlePackageType</key><string>APPL</string><key>LSMinimumSystemVersion</key><string>12.0</string><key>UIDeviceFamily</key><array><integer>%s</integer></array></dict></plist>' $family $family > $A/Info.plist
+            xcrun clang -fobjc-arc -target x86_64-apple-ios16.0-macabi -isysroot $SDK -iframework $SDK/System/iOSSupport/System/Library/Frameworks ui.m -framework UIKit -framework Foundation -framework CoreGraphics -o $A/MacOS/p
+            codesign -s - -f P$family.app
+          done
+          run() { echo "== $*"; perl -e 'alarm 60; exec @ARGV' env "$@" 2>&1 | grep -v 'CoreSimulator' | head -80; }
+          run SLIDERS=1 P6.app/Contents/MacOS/p
+          run SLIDERS=1 P2.app/Contents/MacOS/p
+          run P2.app/Contents/MacOS/p --launchedToTest
+          run P2.app/Contents/MacOS/p -launchedToTest YES
+          run P2.app/Contents/MacOS/p launchedToTest
+          run XCTestConfigurationFilePath=/tmp/none P2.app/Contents/MacOS/p
+          run XCTestBundlePath=/tmp/none P2.app/Contents/MacOS/p
