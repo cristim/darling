@@ -1,0 +1,21 @@
+name: sharedwithyou probe 2
+on: push
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sw_vers
+          clang -fobjc-arc -Wno-everything -framework Foundation -framework AppKit -framework SharedWithYou probe.m -o p
+          for q in enums supers center collab-id url collab-url attribution attribution-menu event toolbar-selectors toolbar-init toolbar-provider; do
+            perl -e 'alarm 20; exec @ARGV' ./p $q > out 2>&1 && c=0 || c=$?
+            echo "[$q] $(head -c 1500 out | tr '\n' ';') exit=$c"
+          done
