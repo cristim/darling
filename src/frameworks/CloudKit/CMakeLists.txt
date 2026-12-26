@@ -200,6 +200,7 @@ add_separated_framework(CloudKit
         src/CKFetchRecordZoneChangesOperationInfo.m
         src/CKModifyRecordsOperation.m
         src/CKModifyRecordsOperationInfo.m
+        src/CKRecordModificationsOperations.m
         src/CKAssetDownloadPreauthorization.m
         src/CKSignatureGenerator.m
         src/CKSQLiteStatement.m
