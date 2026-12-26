@@ -36,7 +36,18 @@ public protocol _SupportsAppDependencies {
 }
 
 /// The result of performing an intent.
-public protocol IntentResult {
+public protocol IntentResult: Sendable {
+    /// The type of the returned value.
+    associatedtype Value: _IntentValue = Never
+    /// The type of the intent opened afterwards.
+    associatedtype OpensAppIntent: AppIntent = Never
+    /// The type of the snippet.
+    associatedtype Snippet = Never
+    /// The type of the dialog.
+    associatedtype Dialog = Never
+
+    /// The returned value.
+    var value: Value? { get }
 }
 
 /// The summary that describes an intent's parameters.
@@ -51,8 +62,26 @@ struct EmptyParameterSummary<Intent>: ParameterSummary where Intent: AppIntent {
 
 /// The result an intent returns. The generic parameters are the returned value, the intent opened afterwards,
 /// the snippet view and the dialog; Never stands for one that is absent.
-public struct IntentResultContainer<Value, OpensIntent, Content, Dialog>: IntentResult {
-    init() {}
+// Unchecked, because the value's type is not declared Sendable.
+public struct IntentResultContainer<Value, OpensAppIntent, Snippet, Dialog>: IntentResult, @unchecked Sendable
+    where Value: _IntentValue, OpensAppIntent: AppIntent {
+    /// The returned value.
+    public var value: Value?
+    /// The intent opened afterwards.
+    public var opensIntent: OpensAppIntent?
+    /// What is said about the result.
+    public var dialog: IntentDialog?
+
+    // The intent opened afterwards, for the results whose type does not name it.
+    let nextIntent: (any AppIntent)?
+
+    init(value: Value? = nil, opensIntent: OpensAppIntent? = nil, dialog: IntentDialog? = nil,
+         nextIntent: (any AppIntent)? = nil) {
+        self.value = value
+        self.opensIntent = opensIntent
+        self.dialog = dialog
+        self.nextIntent = nextIntent
+    }
 }
 
 extension IntentResult {
@@ -103,7 +132,7 @@ public struct IntentExecutionTargets: OptionSet, Sendable {
 }
 
 /// An action of an application that the system can run.
-public protocol AppIntent: PersistentlyIdentifiable, _SupportsAppDependencies {
+public protocol AppIntent: PersistentlyIdentifiable, _SupportsAppDependencies, Sendable {
     associatedtype PerformResult: IntentResult
     associatedtype SummaryContent: ParameterSummary
 
