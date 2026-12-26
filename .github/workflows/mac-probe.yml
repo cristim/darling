@@ -1,0 +1,16 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/mac-shadow2']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          xcrun clang -fobjc-arc -Wno-everything s.m -framework Foundation -framework CoreGraphics -o t && codesign -s - -f t && perl -e 'alarm 200; exec @ARGV' ./t || echo "exit code $?"
