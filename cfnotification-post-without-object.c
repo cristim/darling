@@ -20,6 +20,7 @@ int main(void)
 	for (int named = 0; named < 2; named++)
 		for (int wanted = 0; wanted < 3; wanted++)
 			for (int posted = 0; posted < 3; posted++) {
+				if (!named && !wanted) continue; // macOS 26.7.3 needs a name or an object, and calls such an observer never
 				CFNotificationCenterAddObserver(center, &calls, callback, named ? name : NULL, objects[wanted], CFNotificationSuspensionBehaviorDeliverImmediately);
 				calls = 0;
 				CFNotificationCenterPostNotification(center, name, objects[posted], NULL, true);
