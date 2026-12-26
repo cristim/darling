@@ -131,10 +131,8 @@ size_t elfcalls_get_size(void);
 // Whether host functions are reached through the emulated loader's bridge (an x86_64 host), which reads the arguments
 // on the stack the Apple way: packed to their size. Otherwise the arm64 host's own functions are called, which read
 // each from an 8-byte slot (AAPCS64). Only known at run time: the Mach-O packages are built once for all hosts.
-static inline bool elfcalls_bridged(void)
-{
-	return elfcalls_get_size() >= sizeof(struct arm64_elf_calls);
-}
+// A macro, because some files include this header inside a function.
+#define elfcalls_bridged() (elfcalls_get_size() >= sizeof(struct arm64_elf_calls))
 #endif
 
 /* Table entries and dlsym results are raw host addresses, but arm64e
