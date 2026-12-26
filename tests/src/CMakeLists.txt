@@ -74,7 +74,8 @@ foreach (entry IN ITEMS
 		"configd_keylist_network_set|configd/darling/tests/sc-keylist-and-network-set.c|CoreFoundation,SystemConfiguration"
 		"foundation_nserror_properties|foundation/test/nserror-properties/NSErrorProperties.m|"
 		"posix_spawn_exception_ports|xnu/darling/tests/posix-spawn-exception-ports.c|"
-		"ifreq_path_properties|xnu/darling/tests/ifreq-path-properties.c|")
+		"ifreq_path_properties|xnu/darling/tests/ifreq-path-properties.c|"
+		"madvise_reclaim|xnu/tests/madvise_reclaim.c|")
 	string(REPLACE "|" ";" entry "${entry}")
 	list(GET entry 0 name)
 	list(GET entry 1 source)
@@ -91,6 +92,58 @@ foreach (entry IN ITEMS
 		set_tests_properties(${target} PROPERTIES TIMEOUT 120 SKIP_RETURN_CODE 77)
 	endforeach()
 endforeach()
+
+# AppKit, Foundation, CoreFoundation, system call, darlingserver and libxpc guest tests from those submodules. The third
+# field lists frameworks; a DISPLAY test is skipped without an X11 or Wayland display.
+foreach (entry IN ITEMS
+		"appkit_control_click_context_menu|cocotron/tests/appkit-control-click-context-menu.m|AppKit|DISPLAY,ARC"
+		"appkit_focus_stack|cocotron/tests/appkit-focus-stack.m|AppKit|"
+		"appkit_pasteboard_api|cocotron/tests/appkit-pasteboard-api.m|AppKit,CoreFoundation|"
+		"appkit_popup_item_targets|cocotron/tests/appkit-popup-item-targets.m|AppKit|"
+		"appkit_textfield_cell_interior|cocotron/tests/appkit-textfield-cell-interior.m|AppKit|DISPLAY"
+		"appkit_window_saved_frame_menu|cocotron/tests/appkit-window-saved-frame-menu.m|AppKit|DISPLAY"
+		"foundation_nsxpc_reply_leak|foundation/tests/nsxpc-reply-leak.m||"
+		"coredata_scalar_accessors|cocotron/tests/coredata-scalar-accessors.m|CoreData|"
+		"coregraphics_pdf_page_rotation|cocotron/tests/coregraphics-pdf-page-rotation.m|CoreGraphics,AppKit|"
+		"cfurl_bookmark_alias_record|corefoundation/tests/cfurl-bookmark-alias-record.m|CoreFoundation,CoreServices|"
+		"exception_identity_protected|darlingserver/tests/exception-identity-protected.c||X86_64"
+		"proc_pidpathinfo|xnu/darling/tests/proc-pidpathinfo.c||"
+		"xpc_decode_lifetime|libxpc/test/decode-lifetime.c||"
+		"xpc_dictionary_dropped_reply|libxpc/test/dictionary-dropped-reply.c||"
+		"xpc_dictionary_remove_value|libxpc/test/dictionary-remove-value.c||"
+		"xpc_string_wire|libxpc/test/string-wire.c||")
+	string(REPLACE "|" ";" entry "${entry};")
+	list(GET entry 0 name)
+	list(GET entry 1 source)
+	list(GET entry 2 frameworks)
+	list(GET entry 3 options)
+	string(REPLACE "," ";" frameworks "${frameworks}")
+	set(runner ${DARLING_TEST_RUNNER})
+	if (options MATCHES DISPLAY)
+		set(runner sh ${CMAKE_CURRENT_SOURCE_DIR}/with-display.sh ${DARLING_TEST_RUNNER})
+	endif()
+	set(archs x86_64 i386)
+	# The exception test knows 64-bit thread states only, so it is built for x86_64 alone.
+	if (options MATCHES X86_64)
+		set(archs x86_64)
+	endif()
+	foreach (arch IN LISTS archs)
+		if (NOT "${arch}" IN_LIST DARLING_ARCHS)
+			continue()
+		endif()
+		set(target ${name}_${arch})
+		add_darling_executable(${target} ARCHS ${arch} SOURCES "${CMAKE_SOURCE_DIR}/src/external/${source}")
+		target_link_libraries(${target} system objc Foundation ${frameworks})
+		if (options MATCHES ARC)
+			target_compile_options(${target} PRIVATE -fobjc-arc)
+		endif()
+		add_test(NAME ${target} COMMAND ${runner} $<TARGET_FILE:${target}>)
+		set_tests_properties(${target} PROPERTIES TIMEOUT 240 SKIP_RETURN_CODE 77)
+	endforeach()
+endforeach()
+
+# libdispatch: data objects are destroyed with their last reference, dispatch's or Objective-C's
+darling_guest_test(libdispatch_data_release LIBRARIES CoreFoundation)
 
 # libm: the functions behind the simd round()
 foreach (arch IN ITEMS x86_64 i386 arm64)
@@ -157,6 +210,9 @@ darling_guest_test(signal_interrupts_wait ARCHS x86_64 i386 arm64)
 
 # POSIX named semaphores
 darling_guest_test(posix_named_semaphore ARCHS x86_64 i386 arm64)
+
+# getsockopt(TCP_CONNECTION_INFO)
+darling_guest_test(tcp_connection_info ARCHS x86_64 i386 arm64)
 
 # vm_remap() of darlingserver
 darling_guest_test(vm_remap_protection LIBRARIES CoreFoundation)
@@ -542,6 +598,8 @@ darling_guest_test(appkit_window_ref DISPLAY LIBRARIES Cocoa Carbon AGL OpenGL C
 darling_guest_test(cgs_window_owner_cycle DISPLAY LIBRARIES CoreGraphics CoreFoundation)
 # OpenGL: drawing into a surface reaches its memory, whatever the length of its rows
 darling_guest_test(opengl_iosurface_render_rows DISPLAY LIBRARIES IOSurface OpenGL Foundation CoreFoundation)
+# NSLayoutManager: the baseline of a line of the system font
+darling_guest_test(appkit_layout_baseline DISPLAY LIBRARIES AppKit Foundation CoreFoundation)
 # UIKit, the Objective-C tests. Each needs a display.
 foreach (name IN ITEMS
 	uikit_accessibility_controls uikit_accessibility_protocol uikit_alert_controller_model
@@ -562,7 +620,7 @@ foreach (name IN ITEMS
 	uikit_keyboard_notifications uikit_label_layout uikit_label_text uikit_layout_margins uikit_layout_values
 	uikit_lists-leftovers_models uikit_lists-leftovers_views uikit_mac_idiom_setting uikit_pasteboard_content_size
 	uikit_presentation_window_resize uikit_private_classes uikit_private_constants uikit_private_functions
-	uikit_private_geometry uikit_remainder_dynamics uikit_remainder_members uikit_scene_configuration uikit_screens
+	uikit_private_geometry uikit_private_symbols uikit_remainder_dynamics uikit_remainder_members uikit_scene_configuration uikit_screens
 	uikit_scrolling_collectionview uikit_scrolling_indicators uikit_scrolling_scrollview uikit_scrolling_tableview
 	uikit_text_attachments uikit_text_drawing uikit_text_formatting_configuration uikit_text_input
 	uikit_text_styles uikit_textkit2_navigation uikit_textleft_search uikit_textleft_services
@@ -722,6 +780,84 @@ if (TARGET WritingTools AND DARLING_ARCHS_64BIT)
 	endforeach()
 endif()
 
+# CloudPhotoServices minimal stub (LP64-only)
+if (TARGET CloudPhotoServices AND DARLING_ARCHS_64BIT)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		set(target cloudphotoservices_test_${arch})
+		add_darling_executable(${target} ARCHS ${arch} SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/cloudphotoservices.m)
+		target_include_directories(${target} PRIVATE "${CMAKE_SOURCE_DIR}/src/private-frameworks/CloudPhotoServices/include")
+		target_compile_options(${target} PRIVATE -fno-objc-arc)
+		target_link_libraries(${target} system objc Foundation CloudPhotoServices)
+		add_test(NAME ${target} COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:${target}>)
+		set_tests_properties(${target} PROPERTIES TIMEOUT 60)
+	endforeach()
+endif()
+
+# BridgeXPC minimal stub (LP64-only)
+if (TARGET BridgeXPC AND DARLING_ARCHS_64BIT)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		set(target bridgexpc_test_${arch})
+		add_darling_executable(${target} ARCHS ${arch} SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/bridgexpc.m)
+		target_include_directories(${target} PRIVATE "${CMAKE_SOURCE_DIR}/src/private-frameworks/BridgeXPC/include")
+		target_compile_options(${target} PRIVATE -fno-objc-arc)
+		target_link_libraries(${target} system objc Foundation BridgeXPC)
+		add_test(NAME ${target} COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:${target}>)
+		set_tests_properties(${target} PROPERTIES TIMEOUT 60)
+	endforeach()
+endif()
+
+# DistributedSensing minimal stub (LP64-only)
+if (TARGET DistributedSensing AND DARLING_ARCHS_64BIT)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		set(target distributedsensing_test_${arch})
+		add_darling_executable(${target} ARCHS ${arch} SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/distributedsensing.m)
+		target_include_directories(${target} PRIVATE "${CMAKE_SOURCE_DIR}/src/private-frameworks/DistributedSensing/include")
+		target_compile_options(${target} PRIVATE -fno-objc-arc)
+		target_link_libraries(${target} system objc Foundation DistributedSensing)
+		add_test(NAME ${target} COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:${target}>)
+		set_tests_properties(${target} PROPERTIES TIMEOUT 60)
+	endforeach()
+endif()
+
+# InAppMessagesCore minimal stub (LP64-only)
+if (TARGET InAppMessagesCore AND DARLING_ARCHS_64BIT)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		set(target inappmessagescore_test_${arch})
+		add_darling_executable(${target} ARCHS ${arch} SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/inappmessagescore.m)
+		target_include_directories(${target} PRIVATE "${CMAKE_SOURCE_DIR}/src/private-frameworks/InAppMessagesCore/include")
+		target_compile_options(${target} PRIVATE -fno-objc-arc)
+		target_link_libraries(${target} system objc Foundation InAppMessagesCore)
+		add_test(NAME ${target} COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:${target}>)
+		set_tests_properties(${target} PROPERTIES TIMEOUT 60)
+	endforeach()
+endif()
+
+# Lookup minimal stub (LP64-only)
+if (TARGET Lookup AND DARLING_ARCHS_64BIT)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		set(target lookup_test_${arch})
+		add_darling_executable(${target} ARCHS ${arch} SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/lookup.m)
+		target_include_directories(${target} PRIVATE "${CMAKE_SOURCE_DIR}/src/private-frameworks/Lookup/include")
+		target_compile_options(${target} PRIVATE -fno-objc-arc)
+		target_link_libraries(${target} system objc Foundation AppKit Lookup)
+		add_test(NAME ${target} COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:${target}>)
+		set_tests_properties(${target} PROPERTIES TIMEOUT 60)
+	endforeach()
+endif()
+
+# LocalAuthenticationUI minimal stub (LP64-only)
+if (TARGET LocalAuthenticationUI AND DARLING_ARCHS_64BIT)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		set(target localauthenticationui_test_${arch})
+		add_darling_executable(${target} ARCHS ${arch} SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/localauthenticationui.m)
+		target_include_directories(${target} PRIVATE "${CMAKE_SOURCE_DIR}/src/private-frameworks/LocalAuthenticationUI/include")
+		target_compile_options(${target} PRIVATE -fno-objc-arc)
+		target_link_libraries(${target} system objc Foundation AppKit QuartzCore ViewBridge LocalAuthenticationUI)
+		add_test(NAME ${target} COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:${target}>)
+		set_tests_properties(${target} PROPERTIES TIMEOUT 60)
+	endforeach()
+endif()
+
 # IncomingCallFilter minimal stub (LP64-only)
 if (TARGET IncomingCallFilter AND DARLING_ARCHS_64BIT)
 	foreach (arch IN ITEMS x86_64 arm64)
@@ -773,6 +909,19 @@ if (TARGET MediaStream AND DARLING_ARCHS_64BIT)
 	endforeach()
 endif()
 
+# Recap minimal stub (LP64-only)
+if (TARGET Recap AND DARLING_ARCHS_64BIT)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		set(target recap_test_${arch})
+		add_darling_executable(${target} ARCHS ${arch} SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/recap.m)
+		target_include_directories(${target} PRIVATE "${CMAKE_SOURCE_DIR}/src/private-frameworks/Recap/include")
+		target_compile_options(${target} PRIVATE -fno-objc-arc -Wall -Wextra -Werror --system-header-prefix=AppKit/ --system-header-prefix=QuartzCore/)
+		target_link_libraries(${target} system objc Foundation AppKit QuartzCore Recap)
+		add_test(NAME ${target} COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:${target}>)
+		set_tests_properties(${target} PROPERTIES TIMEOUT 60)
+	endforeach()
+endif()
+
 # ContactsDonation minimal stub (LP64-only)
 if (TARGET ContactsDonation AND DARLING_ARCHS_64BIT)
 	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
@@ -781,6 +930,19 @@ if (TARGET ContactsDonation AND DARLING_ARCHS_64BIT)
 		target_include_directories(${target} PRIVATE "${CMAKE_SOURCE_DIR}/src/private-frameworks/ContactsDonation/include")
 		target_compile_options(${target} PRIVATE -fno-objc-arc)
 		target_link_libraries(${target} system objc Foundation ContactsDonation)
+		add_test(NAME ${target} COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:${target}>)
+		set_tests_properties(${target} PROPERTIES TIMEOUT 60)
+	endforeach()
+endif()
+
+# VisionKitCore minimal stub (LP64-only)
+if (TARGET VisionKitCore AND DARLING_ARCHS_64BIT)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		set(target visionkitcore_test_${arch})
+		add_darling_executable(${target} ARCHS ${arch} SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/visionkitcore.m)
+		target_include_directories(${target} PRIVATE "${CMAKE_SOURCE_DIR}/src/private-frameworks/VisionKitCore/include")
+		target_compile_options(${target} PRIVATE -fno-objc-arc -Wall -Wextra -Werror --system-header-prefix=AppKit/)
+		target_link_libraries(${target} system objc Foundation AppKit VisionKitCore)
 		add_test(NAME ${target} COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:${target}>)
 		set_tests_properties(${target} PROPERTIES TIMEOUT 60)
 	endforeach()
@@ -952,6 +1114,7 @@ darling_guest_test(contacts_constants LIBRARIES Contacts)
 darling_guest_test(intents-object ARC ARCHS x86_64 LIBRARIES Intents)
 darling_guest_test(cloudkit_record_kvc ARC LIBRARIES CloudKit)
 darling_guest_test(cloudkit_expression_value ARC LIBRARIES CloudKit)
+darling_guest_test(cloudkit_container_init_options ARC LIBRARIES CloudKit)
 darling_guest_test(protocolbuffer_reader ARC)
 darling_guest_test(vision_track_legacy_facecore LIBRARIES Vision CoreGraphics)
 darling_guest_test(quicklookui_warping_window_effect LIBRARIES QuickLookUI)
@@ -1003,3 +1166,64 @@ if (TARGET Montreal)
 		set_tests_properties(${target} PROPERTIES TIMEOUT 60)
 	endforeach()
 endif()
+
+# Constants and small functions of several frameworks
+darling_guest_test(configurationprofiles_constants LIBRARIES ConfigurationProfiles)
+darling_guest_test(skylight_plugin_power LIBRARIES SkyLight CoreFoundation)
+darling_guest_test(skylight_display_preset_count LIBRARIES CoreFoundation)
+darling_guest_test(coredisplay_info_dictionary LIBRARIES CoreFoundation)
+darling_guest_test(sharedfilelist_private_constants LIBRARIES CoreServices CoreFoundation)
+darling_guest_test(sharedfilelist_app_recent_documents LIBRARIES CoreServices CoreFoundation)
+darling_guest_test(sharedfilelist_item_before_first LIBRARIES CoreServices CoreFoundation)
+darling_guest_test(launchservices_referrer_url_key LIBRARIES CoreServices CoreFoundation)
+darling_guest_test(launchservices_running_apps LIBRARIES CoreServices CoreFoundation)
+darling_guest_test(mobileasset_constants LIBRARIES MobileAsset)
+darling_guest_test(quicklook_constants LIBRARIES QuickLook CoreFoundation)
+darling_guest_test(avfoundation_quicktime_constants LIBRARIES AVFoundation)
+# AVFoundation re-exports AVFAudio, which the linker has to find in the build tree
+foreach (arch IN ITEMS x86_64 i386)
+	if (TARGET avfoundation_quicktime_constants_${arch})
+		set_property(TARGET avfoundation_quicktime_constants_${arch} APPEND_STRING PROPERTY LINK_FLAGS
+			" -Wl,-dylib_file,/System/Library/Frameworks/AVFAudio.framework/Versions/A/AVFAudio:${CMAKE_BINARY_DIR}/src/frameworks/AVFAudio/AVFAudio")
+		add_dependencies(avfoundation_quicktime_constants_${arch} AVFAudio)
+	endif()
+endforeach()
+darling_guest_test(coremedia_fig_video_alpha LIBRARIES CoreMedia CoreFoundation)
+darling_guest_test(videotoolbox_decoder_extension_props LIBRARIES VideoToolbox CoreFoundation)
+darling_guest_test(file_manager_unicode LIBRARIES CoreServices CoreFoundation)
+darling_guest_test(avkit_quicktime_classes LIBRARIES AVKit AppKit)
+darling_guest_test(cachedelete_copy_purgeable_space LIBRARIES CacheDelete CoreFoundation)
+darling_guest_test(cachedelete_purge_space LIBRARIES CacheDelete CoreFoundation)
+darling_guest_test(pdfkit_document LIBRARIES PDFKit CoreGraphics)
+darling_guest_test(coreimage_generators LIBRARIES CoreImage CoreGraphics)
+# these include headers of private frameworks
+foreach (name IN ITEMS ConfigurationProfiles:configurationprofiles_constants SkyLight:skylight_plugin_power
+		MobileAsset:mobileasset_constants CacheDelete:cachedelete_copy_purgeable_space CacheDelete:cachedelete_purge_space)
+	string(REPLACE ":" ";" name ${name})
+	list(GET name 0 framework)
+	list(GET name 1 test)
+	foreach (arch IN ITEMS x86_64 i386)
+		if (TARGET ${test}_${arch})
+			target_include_directories(${test}_${arch} PRIVATE ${CMAKE_SOURCE_DIR}/src/private-frameworks/${framework}/include)
+		endif()
+	endforeach()
+endforeach()
+
+# Foundation: tests of the foundation submodule
+foreach (name IN ITEMS nsxpc-custom-transport nsstring-resolve-symlinks-cache)
+	foreach (arch IN ITEMS x86_64 i386)
+		# the transport test declares its instance variables in a class extension: no 32-bit layout
+		if (NOT "${arch}" IN_LIST DARLING_ARCHS OR (arch STREQUAL i386 AND name STREQUAL nsxpc-custom-transport))
+			continue()
+		endif()
+		set(target foundation_${name}_${arch})
+		add_darling_executable(${target} ARCHS ${arch} SOURCES "${CMAKE_SOURCE_DIR}/src/external/foundation/tests/${name}.m")
+		target_link_libraries(${target} objc Foundation)
+		if (name STREQUAL nsxpc-custom-transport)
+			target_compile_options(${target} PRIVATE -fobjc-arc)
+		endif()
+		add_test(NAME ${target} COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:${target}>)
+		set_tests_properties(${target} PROPERTIES TIMEOUT 120)
+	endforeach()
+endforeach()
+darling_guest_test(iohid_service_ancestry DISPLAY LIBRARIES Carbon IOKit CoreFoundation)
