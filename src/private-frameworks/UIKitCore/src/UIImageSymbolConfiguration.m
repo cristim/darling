@@ -280,6 +280,12 @@ static UIImage *symbolImage(NSString *name, UIImageConfiguration *configuration,
 	return symbolImage(name, nil, nil);
 }
 
+/* Private; on macOS it also finds Apple's private symbols, which do not exist here. */
++ (UIImage *)_systemImageNamed:(NSString *)name
+{
+	return symbolImage(name, nil, nil);
+}
+
 + (UIImage *)systemImageNamed:(NSString *)name withConfiguration:(UIImageConfiguration *)configuration
 {
 	return symbolImage(name, configuration, nil);
