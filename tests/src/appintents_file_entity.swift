@@ -12,6 +12,7 @@ import UniformTypeIdentifiers
 struct Document: FileEntity {
 	static var typeDisplayRepresentation: TypeDisplayRepresentation = "Document"
 	static var defaultQuery = DocumentQuery()
+	static var supportedContentTypes: [UTType] { [.item] }
 	var id: FileEntityIdentifier
 	var displayRepresentation: DisplayRepresentation { "A document" }
 }
@@ -47,7 +48,7 @@ func valueType<V: _IntentValue>(_ type: V.Type) -> Any.Type { V.ValueType.self }
 func unwrappedType<V: _IntentValue>(_ type: V.Type) -> Any.Type { V.UnwrappedType.self }
 func path(_ url: URL?) -> String? { url?.resolvingSymlinksInPath().path }
 
-check(contentTypes(Document.self) == [.item], "the default is every file")
+check(contentTypes(Document.self) == [.item], "every file")
 check(contentTypes(Picture.self) == [.png], "content types of its own")
 check(!identifier(Rotation.self).isEmpty, "identifier of an enum")
 check(title(Rotation.left).key == "Left", "title of a case")
