@@ -62,7 +62,7 @@ static const struct { const char *string, *country; } strings[] = {
 
 static const struct { const char *a, *b; BOOL equal; } pairs[] = {
 	{ "someone@example.com", "nobody@example.com", NO },
-	{ "someone@example.com", "SomeOne@Example.com", NO },
+	{ "someone@example.com", "SomeOne@Example.com", YES },
 	{ "+14155552671", "+14155552672", NO },
 	{ "+14155552671", "+1 (415) 555-2671", YES },
 	{ "+14155552671", "+442079460958", NO },
@@ -101,7 +101,7 @@ int main(void)
 	checkItem("gb number", fromPhone(createNumber(NULL, CFSTR("02079460958"), CFSTR("gb"))), @"gb");
 	for (size_t i = 0; i < sizeof(pairs) / sizeof(pairs[0]); i++) {
 		CFTypeRef a = fromString((CFStringRef)[NSString stringWithUTF8String:pairs[i].a]), b = fromString((CFStringRef)[NSString stringWithUTF8String:pairs[i].b]);
-		expect(a && b && !CFEqual(a, b) == !pairs[i].equal, "\"%s\" and \"%s\" should %sbe equal", pairs[i].a, pairs[i].b, pairs[i].equal ? "" : "not ");
+		expect(a && b && !CFEqual(a, b) == !pairs[i].equal && (!pairs[i].equal || CFHash(a) == CFHash(b)), "\"%s\" and \"%s\" should %sbe equal", pairs[i].a, pairs[i].b, pairs[i].equal ? "" : "not ");
 	}
 	NSMutableString *address = [NSMutableString stringWithString:@"someone@example.com"];
 	CFTypeRef item = fromEmail((CFStringRef)address);
