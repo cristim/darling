@@ -33,17 +33,21 @@ extension AccessibilityNotification.Announcement: _AccessibilityNotifications {}
 
 @available(macOS 14.0, *)
 extension _AccessibilityNotifications {
-    /// Posts AppKit's announcement notification on the application. As on macOS (observed with an AXObserver), the
-    /// announcement is always an attributed string, an empty one is posted too, and the priority is only an attribute
-    /// of the text: there is no NSAccessibilityPriorityKey.
+    /// Posts AppKit's announcement notification on the application.
     public func post() {
-        // AppKit is looked up instead of linked, so that a program without a user interface does not load it.
-        typealias Post = @convention(c) (AnyObject, NSString, NSDictionary) -> Void
+        // AppKit is above this framework, so it is looked up when it is needed. macOS loads it here; Darling does not:
+        // a program without AppKit has no application to post on, and there is nothing to do.
         let loadedImages = UnsafeMutableRawPointer(bitPattern: -2) // RTLD_DEFAULT, a cast that Swift does not import
-        guard let post = dlsym(loadedImages, "NSAccessibilityPostNotificationWithUserInfo"),
+        guard let function = dlsym(loadedImages, "NSAccessibilityPostNotificationWithUserInfo"),
               let application = dlsym(loadedImages, "NSApp")?.load(as: AnyObject?.self) else {
-            return // Without an application there is no element to post on.
+            return
         }
-        unsafeBitCast(post, to: Post.self)(application, "AXAnnouncementRequested", ["AXAnnouncementKey": _info])
+        // The types are those of the public declaration in NSAccessibility.h.
+        typealias Post = @convention(c) (AnyObject, NSString, NSDictionary) -> Void
+        let post = unsafeBitCast(function, to: Post.self)
+        // QUIRK: the announcement is always an attributed string, although the key is documented to hold a string, an
+        // empty one is posted too, and there is no NSAccessibilityPriorityKey: a priority is only an attribute of the text.
+        // Evidence: black-box observation with an AXObserver on macOS 26.7.3 (tier 2). Test: accessibility_announcement.swift
+        post(application, "AXAnnouncementRequested", ["AXAnnouncementKey": _info])
     }
 }

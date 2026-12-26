@@ -1,8 +1,8 @@
 // Copyright (C) 2026 Lubos Dolezel
 //
 // AttributeScopes.AccessibilityAttributes: how an assistive app speaks and describes a range of an AttributedString.
-// The names, the Objective-C values and the results for invalid input are those of macOS 26.7.3, printed by a
-// program that uses the public API.
+// The names and the converted values are those that a program using the public API prints on macOS 26.7.3; see
+// tests/accessibility_attributes.swift.
 
 import Foundation
 
@@ -81,7 +81,8 @@ extension AttributeScopes.AccessibilityAttributes {
         public static let name = "AXPitch"
         public static let markdownName = "accessibilitySpeechAdjustedPitch"
 
-        // The Objective-C value is a factor of the normal pitch, the Swift value is the change.
+        // QUIRK: the Objective-C value is a factor of the normal pitch, the Swift value is the change from it.
+        // Not documented. Evidence: black-box observation on macOS 26.7.3 (tier 2). Test: accessibility_attributes.swift
         public static func objectiveCValue(for value: Double) throws -> NSNumber {
             NSNumber(value: value + 1)
         }
@@ -103,8 +104,14 @@ extension AttributeScopes.AccessibilityAttributes {
         public static let name = "AXHeadingLevel"
         public static let markdownName = "accessibilityHeadingLevel"
 
+        // QUIRK: an unknown level is read as unspecified, also from Markdown, but decode(from:) rejects it.
+        // Not documented. Evidence: black-box observation on macOS 26.7.3 (tier 2). Test: accessibility_attributes.swift
         public static func value(for object: NSNumber) throws -> HeadingLevel {
             HeadingLevel(rawValue: object.intValue) ?? .unspecified
+        }
+
+        public static func decodeMarkdown(from decoder: Decoder) throws -> HeadingLevel {
+            HeadingLevel(rawValue: try Int(from: decoder)) ?? .unspecified
         }
     }
 
@@ -119,6 +126,31 @@ extension AttributeScopes.AccessibilityAttributes {
         public typealias ObjectiveCValue = NSString
         public static let name = "AXTextualContext"
         public static let markdownName = "accessibilityTextualContext"
+
+        public static func objectiveCValue(for value: TextualContext) throws -> NSString {
+            switch value {
+            case .plain: return "AXTextualContextPlain"
+            case .console: return "AXTextualContextConsole"
+            case .fileSystem: return "AXTextualContextFileSystem"
+            case .messaging: return "AXTextualContextMessaging"
+            case .narrative: return "AXTextualContextNarrative"
+            case .sourceCode: return "AXTextualContextSourceCode"
+            case .spreadsheet: return "AXTextualContextSpreadsheet"
+            case .wordProcessing: return "AXTextualContextWordProcessing"
+            }
+        }
+
+        // QUIRK: only the raw values are recognised, not the strings of objectiveCValue(for:), so a context does not
+        // survive the conversion to NSAttributedString and back. An unknown one is read as plain, also from Markdown,
+        // but decode(from:) rejects it.
+        // Not documented. Evidence: black-box observation on macOS 26.7.3 (tier 2). Test: accessibility_attributes.swift
+        public static func value(for object: NSString) throws -> TextualContext {
+            TextualContext(rawValue: object as String) ?? .plain
+        }
+
+        public static func decodeMarkdown(from decoder: Decoder) throws -> TextualContext {
+            TextualContext(rawValue: try String(from: decoder)) ?? .plain
+        }
     }
 
     @available(macOS 14.0, *)
@@ -142,6 +174,8 @@ extension AttributeScopes.AccessibilityAttributes {
             }
         }
 
+        // QUIRK: an unknown priority is read as the default one instead of being rejected.
+        // Not documented. Evidence: black-box observation on macOS 26.7.3 (tier 2). Test: accessibility_attributes.swift
         public static func value(for object: NSString) throws -> AnnouncementPriority {
             switch object {
             case "AXAnnouncementPriorityLow": return .low

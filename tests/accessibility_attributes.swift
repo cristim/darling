@@ -1,6 +1,6 @@
 // Copyright (C) 2026 Lubos Dolezel
 //
-// The accessibility attributes of AttributedString. Also passes on macOS 26.
+// The accessibility attributes of AttributedString. Passes on macOS 26.7.3 too.
 import Foundation
 import Accessibility
 
@@ -43,12 +43,9 @@ func test<Key: CodableAttributedStringKey & MarkdownDecodableAttributedStringKey
     check(try JSONDecoder().decode([Box<Key>].self, from: encoded)[0].value == value, "\(name): from JSON")
 
     let markdown = try AttributedString(
-        markdown: "^[x](\(markdownName): \(json.replacingOccurrences(of: "\"", with: "'")))", including: \.accessibility)
+        markdown: "^[x](\(markdownName): \(json.replacingOccurrences(of: "\"", with: "'")))", including: \.accessibility,
+        options: .init(allowsExtendedAttributes: true))
     check(markdown[Key.self] == value, "\(name): from Markdown")
-}
-
-func fromObjectiveC(_ name: String, _ value: Any) throws -> AttributedString {
-    try AttributedString(NSAttributedString(string: "x", attributes: [.init(name): value]), including: \.accessibility)
 }
 
 try test(\.accessibilityTextCustom, Scope.TextCustomAttribute.self, ["one", "two"], name: "AXCustom",
@@ -70,16 +67,59 @@ try test(\.accessibilityTextualContext, Scope.TextualContextAttribute.self, .sou
 try test(\.accessibilitySpeechAnnouncementPriority, Scope.AnnouncementPriorityAttribute.self, .high, name: "AXAnnouncementPriority",
          markdownName: "accessibilitySpeechAnnouncementPriority", objectiveC: "AXAnnouncementPriorityHigh" as NSString, json: #""high""#)
 
-for (priority, string) in [(Scope.AnnouncementPriorityAttribute.AnnouncementPriority.low, "AXAnnouncementPriorityLow"),
+typealias Priority = Scope.AnnouncementPriorityAttribute
+for (priority, string) in [(Priority.AnnouncementPriority.low, "AXAnnouncementPriorityLow"),
                            (.default, "AXAnnouncementPriorityDefault"), (.high, "AXAnnouncementPriorityHigh")] {
-    check(try Scope.AnnouncementPriorityAttribute.objectiveCValue(for: priority) == string as NSString, "\(priority) to \(string)")
-    check(try Scope.AnnouncementPriorityAttribute.value(for: string as NSString) == priority, "\(string) to \(priority)")
+    check(try Priority.objectiveCValue(for: priority) == string as NSString, "\(priority) to \(string)")
+    check(try Priority.value(for: string as NSString) == priority, "\(string) to \(priority)")
 }
-check(try fromObjectiveC("AXAnnouncementPriority", "nonsense").accessibilitySpeechAnnouncementPriority == .default,
-      "an unknown priority is the default one")
-check(try fromObjectiveC("AXHeadingLevel", 9).accessibilityHeadingLevel == .unspecified, "an unknown heading level is unspecified")
+
+typealias Context = Scope.TextualContextAttribute
+for (context, string) in [(Context.TextualContext.plain, "AXTextualContextPlain"), (.console, "AXTextualContextConsole"),
+                          (.fileSystem, "AXTextualContextFileSystem"), (.messaging, "AXTextualContextMessaging"),
+                          (.narrative, "AXTextualContextNarrative"), (.sourceCode, "AXTextualContextSourceCode"),
+                          (.spreadsheet, "AXTextualContextSpreadsheet"),
+                          (.wordProcessing, "AXTextualContextWordProcessing")] {
+    check(try Context.objectiveCValue(for: context) == string as NSString, "\(context) to \(string)")
+    check(try Context.value(for: context.rawValue as NSString) == context, "\(context.rawValue) to \(context)")
+    check(try Context.value(for: string as NSString) == .plain, "\(string) is read as plain")
+}
+
+typealias Heading = Scope.HeadingLevelAttribute
+for (number, level) in [(-1, .unspecified), (0, .unspecified), (1, .h1), (6, .h6), (7, .unspecified)]
+    as [(Int, Heading.HeadingLevel)] {
+    check(try Heading.value(for: number as NSNumber) == level, "heading level \(number)")
+}
+
+for value in [-1, 0, 2] as [Double] { // no limits, although the documented range is -1 to 1
+    check(try Scope.AdjustedPitchAttribute.objectiveCValue(for: value) == value + 1 as NSNumber, "pitch \(value) to NSNumber")
+    check(try Scope.AdjustedPitchAttribute.value(for: value as NSNumber) == value - 1, "pitch \(value) from NSNumber")
+}
+
+// Unknown values: replaced when they come from Objective-C or Markdown, rejected when decoded.
+func throwsError(_ body: () throws -> Void) -> Bool {
+    do { try body(); return false } catch { return true }
+}
+func markdown(_ attribute: String) throws -> AttributedString {
+    try AttributedString(markdown: "^[x](\(attribute))", including: \.accessibility,
+                         options: .init(allowsExtendedAttributes: true))
+}
+check(try Priority.value(for: "nonsense") == .default, "an unknown priority is read as the default one")
+check(try Context.value(for: "nonsense") == .plain, "an unknown context is read as plain")
+check(try markdown("accessibilityHeadingLevel: 9").accessibilityHeadingLevel == .unspecified, "unknown heading level in Markdown")
+check(try markdown("accessibilityTextualContext: 'nonsense'").accessibilityTextualContext == .plain, "unknown context in Markdown")
+check(throwsError { _ = try markdown("accessibilitySpeechAnnouncementPriority: 'nonsense'") }, "unknown priority in Markdown")
+func rejects<Key: CodableAttributedStringKey>(_ key: Key.Type, _ json: String) -> Bool {
+    throwsError { _ = try JSONDecoder().decode([Box<Key>].self, from: Data(json.utf8)) }
+}
+check(rejects(Priority.self, #"["nonsense"]"#), "unknown priority in JSON")
+check(rejects(Context.self, #"["nonsense"]"#), "unknown context in JSON")
+check(rejects(Heading.self, "[9]"), "unknown heading level in JSON")
+
+// A value of the wrong class
+let wrong = NSAttributedString(string: "x", attributes: [.init("AXAnnouncementPriority"): 5])
 do {
-    _ = try fromObjectiveC("AXAnnouncementPriority", 5)
+    _ = try AttributedString(wrong, including: \.accessibility)
     check(false, "a number is not a priority")
 } catch {
     check((error as? CocoaError)?.code == .coderInvalidValue, "a number is not a priority")
