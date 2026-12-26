@@ -1,0 +1,20 @@
+name: sbrk test
+on:
+  push:
+    branches: [ci-proof/sbrk-room-mac]
+permissions: {}
+concurrency:
+  group: sbrk-room-mac
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sw_vers
+          xcrun clang -Wno-deprecated-declarations probe.c -o probe
+          ./probe; echo "LAST exit $?"
