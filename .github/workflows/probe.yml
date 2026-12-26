@@ -15,6 +15,6 @@ jobs:
       - run: |
           sw_vers; swiftc --version
           swiftc probe/main.swift -o swy
-          for q in identifier text image counts size menu set content dismiss button button-init; do
+          for q in identifier text image counts size menu set content dismiss button button-init contains-button shows-count pending; do
             echo "[$q] $(perl -e 'alarm 20; exec @ARGV' ./swy $q 2>&1 | head -5) exit=${PIPESTATUS[0]}"
           done

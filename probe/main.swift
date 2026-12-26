@@ -35,6 +35,12 @@ MainActor.assumeIsolated {
     case "button-init":
         guard let c = NSClassFromString("_SWCollaborationButtonView") as? NSView.Type else { print("not an NSView"); return }
         let v = c.init(frame: NSRect(x: 0, y: 0, width: 40, height: 30)); print(v.frame, v.intrinsicContentSize)
+    case "contains-button":
+        guard let c = NSClassFromString("_SWCollaborationButtonView") else { print("no class"); return }
+        func holds(_ v: NSView) -> Bool { v.isKind(of: c) || v.subviews.contains(where: holds) }
+        let v = view(); print("at init", holds(v)); v.frame = NSRect(x: 0, y: 0, width: 60, height: 30); v.layoutSubtreeIfNeeded(); print("after layout", holds(v))
+    case "shows-count": print(view().value(forKey: "showsParticipantCount") ?? "nil")
+    case "pending": print(view().value(forKey: "pendingAccessRequestsCount") ?? "nil")
     default: exit(64)
     }
 }
