@@ -14,4 +14,4 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          sw_vers -productVersion; echo "== tb"; clang -w -g tb.m -framework AppKit -framework Foundation -o tb; for i in 1 2 3 4 5 6 7; do perl -e "alarm 30; exec @ARGV" ./tb $i 2>&1 | head -80 || true; echo "case $i rc ${PIPESTATUS[0]}"; done; echo "== end"
+          sw_vers -productVersion; echo "== tb"; clang -w -g tb.m -framework AppKit -framework Foundation -o tb; for i in 1 2 3 4 5 6 7; do perl -e "alarm 90; exec @ARGV" ./tb $i > o$i 2>&1 && echo "rc 0" >> o$i || echo "rc $?" >> o$i & done; wait; for i in 1 2 3 4 5 6 7; do head -90 o$i; done; echo "== end"
