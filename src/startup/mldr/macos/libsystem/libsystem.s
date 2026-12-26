@@ -75,6 +75,8 @@ STUB guarded_close_np, 442
 STUB guarded_kqueue_np, 443
 STUB __ulock_wait, 515
 STUB __ulock_wake, 516
+STUB __bsdthread_ctl, 478
+STUB __kqueue_workloop_ctl, 530
 
 // int sigsuspend(const sigset_t *mask): XNU takes the 32-bit mask by value in x0.
 .globl _sigsuspend

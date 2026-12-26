@@ -22,6 +22,10 @@ extern pthread_t libsystem_thread_host_self(void);
 extern void libsystem_thread_exit(void *) __attribute__((noreturn));
 extern u64 libsystem_thread_key(void);
 extern u32 libsystem_thread_mach_port(void *);
+extern int libsystem_thread_policy(u32, int, const int *, u32);
+extern int __bsdthread_ctl(u64, u64, u64, u64);
+extern int __kqueue_workloop_ctl(u64, u64, void *, size_t);
+extern int *__error(void);
 extern void *libsystem_thread_stackaddr(void *);
 extern void libsystem_lock(volatile u32 *);
 extern void libsystem_unlock(volatile u32 *);
@@ -85,13 +89,39 @@ int pthread_attr_setschedparam(attr_t *a, const struct sched_param *param)
 int pthread_setschedparam(pthread_t t, int policy, const struct sched_param *param)
 {
 	if (!param) return EINVAL;
+	u32 port = t ? libsystem_thread_mach_port(t) : 0;
+	if (!port) return ESRCH;
 	if (policy != SCHED_OTHER && policy != SCHED_RR && policy != SCHED_FIFO) return EINVAL;
-	if (!t || !libsystem_thread_mach_port(t)) return ESRCH;
+	int base[2] = { param->sched_priority, 0 }; // the RR quantum is the opaque word, as libpthread passes it (the kernel ignores it)
+	__builtin_memcpy(&base[1], param->opaque, 4);
+	if (libsystem_thread_policy(port, policy, base, policy == SCHED_RR ? 2 : 1)) return EINVAL;
 	return 0;
 }
 void *pthread_get_stackaddr_np(pthread_t t) { return libsystem_thread_stackaddr(t); }
-int pthread_qos_max_parallelism(unsigned int qos, unsigned long flags) { (void)qos; (void)flags; return -1; }
-int _pthread_workloop_destroy(unsigned long long handle) { (void)handle; return 0; }
+// Darwin maps the QoS class to the kernel thread-QoS tier. Measured: user bit 1 is kernel cluster bit 4 (dropped when bit 0 is set) and
+// bits above 1 are EINVAL; bit 0 (physical cores, else logical) follows libpthread's documented meaning, not observable without SMT.
+int pthread_qos_max_parallelism(unsigned int qos, unsigned long flags)
+{
+	int tier;
+	switch (qos) {
+	case 0: case 0x15: tier = 4; break;
+	case 0x21: tier = 6; break;
+	case 0x19: tier = 5; break;
+	case 0x11: tier = 3; break;
+	case 0x09: tier = 2; break;
+	case 0x05: tier = 1; break;
+	default: *__error() = EINVAL; return -1;
+	}
+	if (flags & ~3ul) { *__error() = EINVAL; return -1; }
+	unsigned long kflags = (flags & 1 ? 0 : 1) | (flags & 2 && !(flags & 1) ? 4 : 0);
+	return __bsdthread_ctl(0x800, tier, kflags, 0); // BSDTHREAD_CTL_QOS_MAX_PARALLELISM
+}
+// KQ_WORKLOOP_DESTROY (2) with a 32-byte params struct; returns 0 or the errno.
+int _pthread_workloop_destroy(unsigned long long handle)
+{
+	struct { int version, flags; u64 id; int sched_pri, sched_pol, cpu_percent, cpu_refillms; } p = { 32, 0, handle, 0, 0, 0, 0 };
+	return __kqueue_workloop_ctl(2, 0, &p, sizeof p) < 0 ? *__error() : 0;
+}
 
 int pthread_mutexattr_init(mattr_t *a) { a->type = T_NORMAL; return 0; }
 int pthread_mutexattr_destroy(mattr_t *a) { (void)a; return 0; }

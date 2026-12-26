@@ -16,6 +16,7 @@ extern int host_get_special_port(uint32_t host, int node, int which, uint32_t *p
 extern int host_request_notification(uint32_t host, int notify_type, uint32_t notify_port);
 extern int mach_port_request_notification(uint32_t task, uint32_t name, int msgid, uint32_t sync, uint32_t notify, uint32_t notify_poly, uint32_t *previous);
 extern int mach_make_memory_entry_64(uint32_t target_task, uint64_t *size, uint64_t offset, int permission, uint32_t *object_handle, uint32_t parent_entry);
+extern int thread_policy(uint32_t thread, int policy, const int *base, uint32_t count, int set_limit);
 
 #define STACK_SIZE (1ul << 20)
 
@@ -156,6 +157,7 @@ long start(long argc, char **argv)
 	g_mach_ops.host_request_notification_fn = host_request_notification;
 	g_mach_ops.mach_port_request_notification_fn = mach_port_request_notification;
 	g_mach_ops.mach_make_memory_entry_64_fn = mach_make_memory_entry_64;
+	g_mach_ops.thread_policy_fn = thread_policy;
 	static char opsvar[40] = "darling_mach_ops=0x";
 	fmt_hex64((uint64_t)(uintptr_t)&g_mach_ops, opsvar + 19);
 	static char modevar[64];
