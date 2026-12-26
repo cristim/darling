@@ -304,6 +304,11 @@ typedef NS_ENUM(NSInteger, MPMediaGrouping) {
     MPMediaGroupingPodcastTitle
 };
 
+typedef NS_ENUM(NSInteger, MPMediaPredicateComparison) {
+    MPMediaPredicateComparisonEqualTo,
+    MPMediaPredicateComparisonContains
+};
+
 typedef NS_ENUM(NSInteger, MPMediaLibraryAuthorizationStatus) {
     MPMediaLibraryAuthorizationStatusNotDetermined = 0,
     MPMediaLibraryAuthorizationStatusDenied,
@@ -323,6 +328,45 @@ typedef NS_ENUM(NSInteger, MPMediaLibraryAuthorizationStatus) {
 @interface MPMediaItem : MPMediaEntity <NSCopying>
 + (NSString *) persistentIDPropertyForGroupingType: (MPMediaGrouping) groupingType;
 + (NSString *) titlePropertyForGroupingType: (MPMediaGrouping) groupingType;
+@end
+
+@interface MPMediaPredicate : NSObject <NSSecureCoding>
+@end
+
+@interface MPMediaPropertyPredicate : MPMediaPredicate {
+    id _value;
+    NSString *_property;
+    MPMediaPredicateComparison _comparisonType;
+}
++ (MPMediaPropertyPredicate *) predicateWithValue: (nullable id) value forProperty: (NSString *) property;
++ (MPMediaPropertyPredicate *) predicateWithValue: (nullable id) value forProperty: (NSString *) property comparisonType: (MPMediaPredicateComparison) comparisonType;
+@property(readonly, copy) NSString *property;
+@property(readonly, copy, nullable) id value;
+@property(readonly) MPMediaPredicateComparison comparisonType;
+@end
+
+@interface MPMediaQuery : NSObject <NSSecureCoding, NSCopying> {
+    NSSet *_filterPredicates;
+    MPMediaGrouping _groupingType;
+}
+- (instancetype) initWithFilterPredicates: (nullable NSSet<MPMediaPredicate *> *) filterPredicates;
+@property(strong, nullable) NSSet<MPMediaPredicate *> *filterPredicates;
+- (void) addFilterPredicate: (MPMediaPredicate *) predicate;
+- (void) removeFilterPredicate: (MPMediaPredicate *) predicate;
+@property MPMediaGrouping groupingType;
+@property(readonly, nullable) NSArray<MPMediaItem *> *items;
+@property(readonly, nullable) NSArray *collections;
+@property(readonly, nullable) NSArray *itemSections;
+@property(readonly, nullable) NSArray *collectionSections;
++ (MPMediaQuery *) albumsQuery;
++ (MPMediaQuery *) artistsQuery;
++ (MPMediaQuery *) songsQuery;
++ (MPMediaQuery *) playlistsQuery;
++ (MPMediaQuery *) podcastsQuery;
++ (MPMediaQuery *) audiobooksQuery;
++ (MPMediaQuery *) compilationsQuery;
++ (MPMediaQuery *) composersQuery;
++ (MPMediaQuery *) genresQuery;
 @end
 
 @class MPMediaPlaylist, MPMediaPlaylistCreationMetadata;

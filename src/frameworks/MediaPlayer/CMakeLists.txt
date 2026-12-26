@@ -21,6 +21,7 @@ add_framework(MediaPlayer
         src/MediaPlayer.m
         src/MPStringConstants.m
         src/MPMediaLibrary.m
+        src/MPMediaQuery.m
 
     DEPENDENCIES
         system
