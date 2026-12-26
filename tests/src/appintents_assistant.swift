@@ -5,6 +5,7 @@
 //
 // Build on macOS against Apple's SDK, then run the binary in Darling, so that it binds the framework's ABI:
 //   swiftc -target x86_64-apple-macos15.0 -O -o appintents_assistant appintents_assistant.swift
+// Passes on macOS 26.7.3: https://github.com/cristim/darling/actions/runs/51994315170
 import AppIntents
 import Foundation
 
