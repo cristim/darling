@@ -145,7 +145,7 @@ int main(void)
 			Observer *observer = [[Observer alloc] init];
 			NSObject *sender = [[NSObject alloc] init];
 			observe(observer, @selector(note:), @"DarlingTestNote", sender);
-			[NSNotificationCenter.defaultCenter postNotificationName:@"DarlingTestNote" object:nil];
+			[NSNotificationCenter.defaultCenter postNotificationName:@"DarlingTestNote" object:@"another sender"];
 			[NSNotificationCenter.defaultCenter postNotificationName:@"DarlingTestNote" object:sender];
 			if (observer.calls != 1) {
 				printf("FAIL: the observer of one sender was called %d times\n", observer.calls);
