@@ -75,6 +75,9 @@ int main(void)
         CHECK(entryCopy.date.timeIntervalSinceReferenceDate == 5 && [entryCopy.textElement.text isEqual:@"words"]);
         PHCloudIdentifier *cloud = [[PHCloudIdentifier alloc] initWithStringValue:@"A:B:C"];
         CHECK([cloud.stringValue isEqual:@"A:B:C"] && [decoded(cloud) isEqual:cloud] && [[cloud copy] isEqual:cloud]);
+        for (NSString *string in @[@"", @"plain", @"::", @"A::C", @":B:C"])
+            CHECK([[PHCloudIdentifier alloc] initWithStringValue:string] == nil);
+        CHECK([[[PHCloudIdentifier alloc] initWithStringValue:@"A:B"].stringValue isEqual:@"A:B:"]);
         PHProjectAssetElement *asset = makeEmpty(PHProjectAssetElement.class);
         [asset setValue:cloud forKey:@"cloudAssetIdentifier"];
         PHProjectAssetElement *assetCopy = decoded(asset);
