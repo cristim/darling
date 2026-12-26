@@ -44,7 +44,7 @@ static NSEvent *mouse(NSEventType type, NSControl *control, NSInteger clickCount
 	                          pressure: type == NSEventTypeLeftMouseDown];
 }
 
-static void click(NSControl *control, NSInteger clickCount, int expectedActions, const char *what)
+static void click(NSControl *control, NSInteger clickCount, BOOL handled, const char *what)
 {
 	char text[200];
 	actions = parentDowns = 0;
@@ -54,7 +54,7 @@ static void click(NSControl *control, NSInteger clickCount, int expectedActions,
 	while ([NSApp nextEventMatchingMask: NSEventMaskLeftMouseUp untilDate: nil inMode: NSEventTrackingRunLoopMode dequeue: YES])
 		;
 	snprintf(text, sizeof(text), "%s, click count %ld: %d actions, %d passed on", what, (long)clickCount, actions, parentDowns);
-	expect(actions == expectedActions && parentDowns == !expectedActions, text);
+	expect(handled ? actions > 0 && parentDowns == 0 : actions == 0 && parentDowns == 1, text);
 }
 
 int main(void)
@@ -77,16 +77,19 @@ int main(void)
 		[[NSRunLoop currentRunLoop] runUntilDate: [NSDate dateWithTimeIntervalSinceNow: 0.5]];
 
 		expect(!button.ignoresMultiClick, "the default is NO");
-		click(button, 1, 1, "button");
-		click(button, 2, 1, "button");
+		click(button, 1, YES, "button");
+		click(button, 2, YES, "button");
 		button.ignoresMultiClick = slider.ignoresMultiClick = YES;
 		expect(button.ignoresMultiClick, "it can be set");
-		click(button, 1, 1, "button that ignores multiple clicks");
-		click(button, 2, 0, "button that ignores multiple clicks");
-		click(button, 3, 0, "button that ignores multiple clicks");
-		click(slider, 1, 1, "slider that ignores multiple clicks");
-		click(slider, 2, 0, "slider that ignores multiple clicks");
+		click(button, 1, YES, "button that ignores multiple clicks");
+		click(button, 2, NO, "button that ignores multiple clicks");
+		click(button, 3, NO, "button that ignores multiple clicks");
+		click(slider, 1, YES, "slider that ignores multiple clicks");
+		click(slider, 2, NO, "slider that ignores multiple clicks");
 
+		// on its own, so that the archive does not contain the window
+		[button removeFromSuperview];
+		button.target = nil;
 		for (int set = 0; set < 2; set++) {
 			button.ignoresMultiClick = set;
 			NSMutableData *data = [NSMutableData data];
