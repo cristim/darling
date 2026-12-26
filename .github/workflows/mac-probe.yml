@@ -1,0 +1,15 @@
+name: framework probe
+on: push
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - run: |
+        sw_vers
+        swiftc -target $(uname -m)-apple-ios18.0-macabi -sdk $(xcrun --show-sdk-path) -Fsystem $(xcrun --show-sdk-path)/System/iOSSupport/System/Library/Frameworks protocols.swift -o t
+        perl -e 'alarm 60; exec @ARGV' ./t || echo "P exit $?"
