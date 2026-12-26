@@ -49,7 +49,7 @@ static void queries(void)
 		CHECK(accepts(property));
 	for (NSString *property in @[@"lyrics", @"playbackDuration", @"artwork", @"nonsense"])
 		CHECK(!accepts(property));
-	CHECK([MPMediaItem canFilterByProperty:@"title"] && ![MPMediaItem canFilterByProperty:@"lyrics"] && [MPMediaEntity canFilterByProperty:@"persistentID"] && ![MPMediaEntity canFilterByProperty:@"title"]);
+	CHECK([MPMediaItem canFilterByProperty:@"title"] && ![MPMediaItem canFilterByProperty:@"lyrics"] && [MPMediaEntity canFilterByProperty:MPMediaEntityPropertyPersistentID] && [MPMediaItem conformsToProtocol:@protocol(NSCopying)] && ![MPMediaEntity canFilterByProperty:@"title"]);
 
 	MPMediaQuery *query = [[[MPMediaQuery alloc] initWithFilterPredicates:nil] autorelease];
 	CHECK(query.filterPredicates == nil && query.groupingType == MPMediaGroupingTitle);
@@ -115,8 +115,9 @@ static void player(void)
 	[twin setStartTime:1 forItemWithStoreID:@"1"];
 	CHECK(![queue isEqual:twin]);
 	queue.startItemID = @"2";
+	[queue setEndTime:9 forItemWithStoreID:@"2"];
 	MPMusicPlayerStoreQueueDescriptor *decoded = coded(queue);
-	CHECK([decoded.storeIDs isEqual:queue.storeIDs] && [decoded.startItemID isEqual:@"2"]);
+	CHECK([decoded.storeIDs isEqual:queue.storeIDs] && [decoded.startItemID isEqual:@"2"] && [decoded isEqual:queue]);
 
 	MPMusicPlayerController *app = MPMusicPlayerController.applicationMusicPlayer, *system = MPMusicPlayerController.systemMusicPlayer;
 	CHECK(app == MPMusicPlayerController.applicationMusicPlayer && system == MPMusicPlayerController.systemMusicPlayer && app != system && system == MPMusicPlayerController.iPodMusicPlayer);
@@ -135,6 +136,16 @@ static void player(void)
 	for (int i = 0; i < 100 && code == -1; i++)
 		[[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.1]];
 	CHECK(code == 1 && main);
+	CHECK(app == MPMusicPlayerController.applicationQueuePlayer && ![app respondsToSelector:@selector(openToPlayQueueDescriptor:)]);
+	CHECK([system conformsToProtocol:@protocol(MPSystemMusicPlayerController)] && ![system respondsToSelector:@selector(performQueueTransaction:completionHandler:)]);
+	code = -1;
+	[MPMusicPlayerController.applicationQueuePlayer performQueueTransaction:^(MPMusicPlayerControllerMutableQueue *items) {
+		CHECK(items.items != nil && items.items.count == 0);
+		[items insertQueueDescriptor:queue afterItem:nil];
+	} completionHandler:^(MPMusicPlayerControllerQueue *items, NSError *error) {
+		code = items.items.count == 0 && [error.domain isEqual:@"MPMusicPlayerControllerErrorDomain"] ? error.code : 0;
+	}];
+	CHECK(code == 10);
 	[app setQueueWithDescriptor:queue];
 	[app setQueueWithQuery:[MPMediaQuery songsQuery]];
 	[app play];
