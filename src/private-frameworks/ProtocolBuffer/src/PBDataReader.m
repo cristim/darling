@@ -25,6 +25,8 @@
 
 @implementation PBDataReader
 
+@synthesize length = _end;
+
 - (instancetype)initWithData:(NSData*)data
 {
 	self = [super init];
@@ -45,6 +47,16 @@
 - (NSData*)data
 {
 	return _data;
+}
+
+- (BOOL)hasError
+{
+	return _error;
+}
+
+- (void)_setError
+{
+	_error = YES;
 }
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
@@ -88,7 +100,8 @@ static uint64_t ReadVarint(PBDataReader* reader)
 
 static BOOL SkipBytes(PBDataReader* reader, uint64_t count)
 {
-	if (reader->_error || count > reader->_end - reader->_position) {
+	// setPosition: can move past the end
+	if (reader->_error || reader->_position > reader->_end || count > reader->_end - reader->_position) {
 		reader->_error = YES;
 		return NO;
 	}
