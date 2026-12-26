@@ -44,6 +44,8 @@ int main(void) {
         [t addTabViewItem: ib];
         [t setSelectedTabViewItemIndex: 1];
 
+        // Until the view is loaded, macOS keeps the tab view without items and selecting one through it raises.
+        [t view];
         // A selection made through the tab view reaches title observers once.
         TitleCounter *counter = [[TitleCounter alloc] init];
         [t addObserver: counter forKeyPath: @"title" options: 0 context: NULL];
