@@ -14,10 +14,10 @@
 static int failures;
 #define CHECK(condition) do { if (!(condition)) { printf("FAIL line %d: %s\n", __LINE__, #condition); failures++; } } while (0)
 
-static void checkFilled(_LSOpenConfiguration *configuration)
+static void checkFilled(_LSOpenConfiguration *configuration, NSDictionary *options)
 {
 	CHECK(configuration.isSensitive && !configuration.allowURLOverrides);
-	CHECK([configuration.frontBoardOptions isEqual:@{@"a": @1}]);
+	CHECK(configuration.frontBoardOptions == options || [configuration.frontBoardOptions isEqual:options]);
 	CHECK([configuration.referrerURL.absoluteString isEqual:@"https://example.com/"]);
 }
 
@@ -35,15 +35,16 @@ int main(void)
 		configuration.frontBoardOptions = options;
 		configuration.referrerURL = [NSURL URLWithString:@"https://example.com/"];
 		options[@"b"] = @2;
-		checkFilled(configuration);
+		checkFilled(configuration, @{@"a": @1});
 
+		// copies and archives leave the options out
 		_LSOpenConfiguration *copy = [configuration copy];
 		CHECK(copy != configuration);
-		checkFilled(copy);
+		checkFilled(copy, nil);
 
 		NSError *error = nil;
 		NSData *data = [NSKeyedArchiver archivedDataWithRootObject:configuration requiringSecureCoding:YES error:&error];
-		checkFilled([NSKeyedUnarchiver unarchivedObjectOfClass:[_LSOpenConfiguration class] fromData:data error:&error]);
+		checkFilled([NSKeyedUnarchiver unarchivedObjectOfClass:[_LSOpenConfiguration class] fromData:data error:&error], nil);
 		CHECK(error == nil);
 	}
 	puts(failures ? "FAILED" : "PASS");

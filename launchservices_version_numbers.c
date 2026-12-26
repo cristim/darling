@@ -9,7 +9,7 @@ Version _LSMakeVersionNumber(uint64_t major, uint64_t minor, uint64_t patch);
 Version _LSVersionNumberMakeWithString(CFStringRef string);
 uint64_t _LSVersionNumberGetMajorComponent(Version version);
 Boolean _CSDeviceSupportsAirDrop(void);
-int MobileGestalt_get_wapiCapability(const void *device);
+Boolean MobileGestalt_get_wapiCapability(const void *device);
 
 static int failures;
 
