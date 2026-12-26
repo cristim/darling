@@ -37,6 +37,11 @@ static int failures;
 	CHECK(ALLOWS(UISlider));
 	[MySlider _setAllowsUnsupportedMacIdiomBehavior:NO];
 	CHECK(!ALLOWS(UISlider) && !ALLOWS(MySlider));
+	[UIButton _setAllowsUnsupportedMacIdiomBehavior:YES];
+	CHECK(ALLOWS(UIButton) && !ALLOWS(UISwitch) && !ALLOWS(UISlider));
+	[UISwitch _setAllowsUnsupportedMacIdiomBehavior:YES];
+	[UIButton _setAllowsUnsupportedMacIdiomBehavior:NO];
+	CHECK(!ALLOWS(UIButton) && ALLOWS(UISwitch) && !ALLOWS(UISlider));
 
 	printf("%d failures\n", failures);
 	fflush(stdout);

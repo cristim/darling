@@ -2,12 +2,15 @@
 // Guest test: +[NSLocale _globalPreferredLanguages], which News calls. On macOS 26.7.3 the method comes
 // from InternationalSupport, which AppKit brings in. It gives the user's global AppleLanguages unchanged,
 // not the process's own -AppleLanguages, and "en" when there is no list or an empty one.
-// Changes the user's global AppleLanguages while it runs and puts the old value back.
+// Changes the user's global AppleLanguages while it runs. The checks run in child processes, so the old
+// value comes back even when one of them crashes.
 #import <Cocoa/Cocoa.h>
+#include <signal.h>
 #include <spawn.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/wait.h>
+#include <unistd.h>
 
 @interface NSLocale (InternationalSupportSPI)
 + (NSArray *)_globalPreferredLanguages;
@@ -37,6 +40,27 @@ static void expect(const char *label, NSArray *expected)
     failures += !ok;
 }
 
+// Runs this program again with arguments and waits for it.
+static void runChild(char *const arguments[])
+{
+    posix_spawnattr_t attributes;
+    sigset_t interrupts;
+    pid_t pid;
+    int status = -1;
+    sigemptyset(&interrupts);
+    sigaddset(&interrupts, SIGINT);
+    sigaddset(&interrupts, SIGTERM);
+    posix_spawnattr_init(&attributes);
+    posix_spawnattr_setsigdefault(&attributes, &interrupts);
+    posix_spawnattr_setflags(&attributes, POSIX_SPAWN_SETSIGDEF);
+    fflush(stdout);
+    if (posix_spawn(&pid, arguments[0], NULL, &attributes, arguments, environ) != 0 || waitpid(pid, &status, 0) != pid || status != 0) {
+        printf("FAIL %s: status %d\n", arguments[1], status);
+        failures++;
+    }
+    posix_spawnattr_destroy(&attributes);
+}
+
 int main(int argc, char **argv)
 {
     @autoreleasepool {
@@ -46,26 +70,30 @@ int main(int argc, char **argv)
         }
         NSArray *list = @[ @"zh_Hans_CN", @"pt" ];
         if (argc > 1) {
-            expect("a process with its own -AppleLanguages", list);
+            alarm(20);
+            if (strcmp(argv[1], "changes") != 0) {
+                expect("a process with its own -AppleLanguages", list);
+                return failures != 0;
+            }
+            setGlobalValue(list);
+            expect("the global list, unchanged", list);
+            runChild((char *[]){ argv[0], "-AppleLanguages", "(xx-YY)", NULL });
+            setGlobalValue(@[]);
+            expect("an empty list", @[ @"en" ]);
+            setGlobalValue(nil);
+            expect("no list", @[ @"en" ]);
             return failures != 0;
         }
 
+        // An interrupt ends the child; this process stays to restore the setting
+        signal(SIGINT, SIG_IGN);
+        signal(SIGTERM, SIG_IGN);
         id saved = globalValue();
-        setGlobalValue(list);
-        expect("the global list, unchanged", list);
-        char *child[] = { argv[0], "-AppleLanguages", "(xx-YY)", NULL };
-        pid_t pid;
-        int status = -1;
-        fflush(stdout);
-        if (posix_spawn(&pid, argv[0], NULL, NULL, child, environ) != 0 || waitpid(pid, &status, 0) != pid || status != 0) {
-            printf("FAIL the process with its own languages, status %d\n", status);
-            failures++;
-        }
-        setGlobalValue(@[]);
-        expect("an empty list", @[ @"en" ]);
-        setGlobalValue(nil);
-        expect("no list", @[ @"en" ]);
+        runChild((char *[]){ argv[0], "changes", NULL });
         setGlobalValue(saved);
+        BOOL restored = saved == globalValue() || [saved isEqual:globalValue()];
+        printf("%s the old setting is back\n", restored ? "PASS" : "FAIL");
+        failures += !restored;
     }
     printf("%d failures\n", failures);
     return failures != 0;

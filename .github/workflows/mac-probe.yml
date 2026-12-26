@@ -15,6 +15,10 @@ jobs:
           set +e; sw_vers
           xcrun clang -fobjc-arc -Wall nslocale-global-languages.m -framework Cocoa -o languages
           ./languages; L=$?; defaults read -g AppleLanguages
+          sed 's/expect("an empty list"/raise(SIGSEGV); expect("an empty list"/' nslocale-global-languages.m > crash.m; xcrun clang -fobjc-arc crash.m -framework Cocoa -o crash
+          echo "== a test that crashes half way"; ./crash; echo "exit $?"; defaults read -g AppleLanguages
+          sed 's/expect("an empty list"/sleep(15); expect("an empty list"/' nslocale-global-languages.m > slow.m; xcrun clang -fobjc-arc slow.m -framework Cocoa -o slow
+          echo "== a test that is interrupted"; perl -e 'setpgrp; $p = fork; if (!$p) { exec "./slow" } $SIG{INT} = "IGNORE"; sleep 5; kill INT => -$$; waitpid $p, 0; print "exit $?\n"'; defaults read -g AppleLanguages
           SDK=$(xcrun --show-sdk-path); A=T.app/Contents; mkdir -p $A/MacOS
           printf '<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>org.example.t</string><key>CFBundleExecutable</key><string>t</string><key>LSMinimumSystemVersion</key><string>12.0</string><key>CFBundlePackageType</key><string>APPL</string><key>UIDeviceFamily</key><array><integer>2</integer></array></dict></plist>' > $A/Info.plist
           xcrun clang -fobjc-arc -Wall -target x86_64-apple-ios16.0-macabi -isysroot $SDK -iframework $SDK/System/iOSSupport/System/Library/Frameworks uikit_mac_idiom_setting.m -framework UIKit -framework Foundation -o $A/MacOS/t
