@@ -18,7 +18,11 @@
 */
 
 #include <Foundation/Foundation.h>
+#include <CloudKit/CKPrettyError.h>
 
-@interface CKInternalError : NSObject
+// Errors of CKInternalErrorDomain
+@interface CKInternalError : CKPrettyError
+
++ (instancetype)errorWithCode:(NSInteger)code format:(NSString *)format, ... NS_FORMAT_FUNCTION(2, 3);
 
 @end
