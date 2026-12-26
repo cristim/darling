@@ -15,3 +15,4 @@ jobs:
           set +e; sw_vers
           xcrun clang -fobjc-arc -Wno-nonnull -mmacosx-version-min=12.0 cloudkit_record_kvc.m -framework Foundation -framework CloudKit -o probe
           ./probe; echo "probe exit $?"
+          xcrun clang -fobjc-arc extra.m -framework Foundation -framework CloudKit -o extra && ./extra

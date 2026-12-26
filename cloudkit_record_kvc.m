@@ -37,7 +37,7 @@ static NSString *raised(void (^block)(void))
     @try {
         block();
     } @catch (NSException *exception) {
-        return exception.name;
+        return exception.reason;
     }
     return nil;
 }
@@ -59,8 +59,8 @@ int main(void)
         CHECK(raised(^{ if ([record valueForKey:@"missing"] != nil || [record valueForKey:@"not a key"] != nil) abort(); }) == nil);
 
         // The rules for fields hold
-        CHECK([raised(^{ [record setValue:[NSNull null] forKey:@"field"]; }) isEqual:NSInvalidArgumentException]);
-        CHECK([raised(^{ [record setValue:@1 forKey:@"not a key"]; }) isEqual:NSInvalidArgumentException]);
+        CHECK([raised(^{ [record setValue:[NSNull null] forKey:@"field"]; }) isEqual:@"Objects of class NSNull cannot be set on CKRecordValueStore"]);
+        CHECK([raised(^{ [record setValue:@1 forKey:@"not a key"]; }) isEqual:@"recordKey (not a key) contains invalid characters"]);
 
         // The record's own properties: readable, but not as fields
         CHECK([[record valueForKey:@"recordType"] isEqual:@"Type"] && [record[@"recordType"] isEqual:@"Type"]);
@@ -69,8 +69,9 @@ int main(void)
         for (NSString *key in @[ @"recordType", @"recordID", @"recordChangeTag", @"creationDate", @"modificationDate", @"creatorUserRecordID",
                                  @"lastModifiedUserRecordID", @"changedKeys", @"allTokens", @"etag" ]) {
             printf("%s: ", key.UTF8String);
-            CHECK([raised(^{ [newRecord() setValue:@"x" forKey:key]; }) isEqual:NSInvalidArgumentException]
-                  && [raised(^{ newRecord()[key] = @"x"; }) isEqual:NSInvalidArgumentException] && [newRecord() objectForKey:key] == nil);
+            NSString *reason = [NSString stringWithFormat:@"\"%@\" is a reserved key name", key];
+            CHECK([raised(^{ [newRecord() setValue:@"x" forKey:key]; }) isEqual:reason] && [raised(^{ newRecord()[key] = @"x"; }) isEqual:reason]
+                  && [raised(^{ newRecord()[key] = nil; }) isEqual:reason] && [newRecord() objectForKey:key] == nil);
         }
 
         // Any other name is a field, also when there is a property or method with that name
@@ -86,8 +87,8 @@ int main(void)
 
         // The bulk methods work on fields too
         CKRecord *bulk = newRecord();
-        CHECK(raised(^{ [bulk setValuesForKeysWithDictionary:@{ @"a" : @"x", @"b" : [NSNull null] }]; }) == nil);
-        CHECK([bulk.allKeys isEqual:@[ @"a" ]] && bulk.changedKeys.count == 2);
+        CHECK(raised(^{ [bulk setValuesForKeysWithDictionary:@{ @"a" : @"x", @"b" : @1 }]; }) == nil && [bulk[@"a"] isEqual:@"x"] && [bulk[@"b"] isEqual:@1]);
+        CHECK(raised(^{ [bulk setNilValueForKey:@"b"]; }) == nil && [bulk.allKeys isEqual:@[ @"a" ]] && bulk.changedKeys.count == 2);
         CHECK([[bulk dictionaryWithValuesForKeys:@[ @"a", @"b" ]] isEqual:(@{ @"a" : @"x", @"b" : [NSNull null] })]);
     }
     printf("%d failures\n", failures);
