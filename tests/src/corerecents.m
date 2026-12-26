@@ -168,7 +168,7 @@ static int check_macho(const uint8_t *base, size_t sz)
 	const struct mach_header_64 *mh = (const struct mach_header_64 *)base;
 	if (sz < sizeof(*mh) || mh->magic != MH_MAGIC_64 || (mh->cputype & CPU_ARCH_ABI64) == 0 ||
 	    mh->sizeofcmds > sz - sizeof(*mh)) { fprintf(stderr, "FAIL macho: invalid header\n"); return 1; }
-	uint32_t off = 0, id_n = 0, load_n = 0, extra_n = 0, sym_n = 0, dysym_n = 0, csig_n = 0;
+	uint32_t off = 0, id_n = 0, load_n = 0, extra_n = 0, sym_n = 0, dysym_n = 0, csig_n = 0, csig_ok = 0;
 	uint32_t has_sys = 0, has_objc = 0, has_fnd = 0, nextdef = 0;
 	struct symtab_command st = {0}; const uint8_t *cmds = base + sizeof(*mh); int f = 0;
 	for (uint32_t i = 0; i < mh->ncmds; ++i) {
@@ -193,17 +193,20 @@ static int check_macho(const uint8_t *base, size_t sz)
 			}
 		} else if (lc->cmd == LC_SYMTAB && lc->cmdsize >= sizeof(st)) { ++sym_n; memcpy(&st, lc, sizeof(st)); }
 		else if (lc->cmd == LC_DYSYMTAB && lc->cmdsize >= sizeof(struct dysymtab_command)) { ++dysym_n; nextdef = ((const struct dysymtab_command *)lc)->nextdefsym; }
-		else if (lc->cmd == LC_CODE_SIGNATURE && lc->cmdsize >= sizeof(struct linkedit_data_command)) {
-			const struct linkedit_data_command *cs = (const struct linkedit_data_command *)lc;
-			if (is_adhoc_sig(base, sz, cs->dataoff, cs->datasize)) ++csig_n;
+		else if (lc->cmd == LC_CODE_SIGNATURE) {
+			++csig_n;
+			if (lc->cmdsize >= sizeof(struct linkedit_data_command)) {
+				const struct linkedit_data_command *cs = (const struct linkedit_data_command *)lc;
+				if (is_adhoc_sig(base, sz, cs->dataoff, cs->datasize)) ++csig_ok;
+			}
 		}
 		off += lc->cmdsize;
 	}
 	if (off != mh->sizeofcmds || id_n != 1 || extra_n != 0 || load_n != 3 ||
 	    has_sys != 1 || has_objc != 1 || has_fnd != 1 || sym_n != 1 || dysym_n != 1 ||
-	    nextdef != kExpectedCount || csig_n != 1) {
-		fprintf(stderr, "FAIL macho: summary id=%u load=%u(%u,%u,%u) extra=%u nextdef=%u csig=%u\n",
-		        id_n, load_n, has_sys, has_objc, has_fnd, extra_n, nextdef, csig_n);
+	    nextdef != kExpectedCount || csig_n != 1 || csig_ok != 1) {
+		fprintf(stderr, "FAIL macho: summary id=%u load=%u(%u,%u,%u) extra=%u nextdef=%u csig=%u/%u\n",
+		        id_n, load_n, has_sys, has_objc, has_fnd, extra_n, nextdef, csig_ok, csig_n);
 		return f + 1;
 	}
 	if (st.symoff > sz || st.nsyms > (sz - st.symoff) / sizeof(struct nlist_64) ||
@@ -285,13 +288,14 @@ static int check_fwd(id target, SEL sel, int is_direct, int closed_stderr, const
 	} @catch (NSException *e) { (void)e; threw = 1; }
 	if (!closed_stderr) fflush(stderr);
 	ferr = ferror(stderr); clearerr(stderr);
-	int cleared_ferr = ferror(stderr), rrc = dup2_eintr(sfd, STDERR_FILENO), rerr_dup = errno;
+	int rrc = dup2_eintr(sfd, STDERR_FILENO), rerr_dup = errno;
 	close(sfd);
+	int restored_ferr = ferror(stderr);
 	if (closed_stderr) {
 		(void)ferr;
 		if (rrc < 0) { printf("FAIL fwd %s restore errno=%d\n", label, rerr_dup); fflush(stdout); return 1; }
-		if (threw || ret != NULL || cleared_ferr != 0 || (is_direct && after != 0x1)) {
-			fprintf(stderr, "FAIL closed %s threw=%d ret=%p ferr=%d errno=%d\n", label, threw, ret, cleared_ferr, after); return 1;
+		if (threw || ret != NULL || restored_ferr != 0 || (is_direct && after != 0x1)) {
+			fprintf(stderr, "FAIL closed %s threw=%d ret=%p ferr=%d errno=%d\n", label, threw, ret, restored_ferr, after); return 1;
 		}
 		return 0;
 	}
@@ -310,9 +314,10 @@ static int check_fwd(id target, SEL sel, int is_direct, int closed_stderr, const
 		}
 	}
 	buf[used] = '\0'; close(pfd[0]);
-	if (rrc < 0 || rerr || ferr != 0 || cleared_ferr != 0 || threw || ret != NULL ||
+	if (rrc < 0 || rerr || ferr != 0 || restored_ferr != 0 || threw || ret != NULL ||
 	    (is_direct && after != 0x1) || total == 0 || strstr(buf, "Stub called") == NULL) {
-		fprintf(stderr, "FAIL pipe %s rrc=%d ferr=%d threw=%d ret=%p errno=%d tot=%zu\n", label, rrc, ferr, threw, ret, after, total); return 1;
+		fprintf(stderr, "FAIL pipe %s rrc=%d ferr=%d/%d threw=%d ret=%p errno=%d tot=%zu\n",
+		        label, rrc, ferr, restored_ferr, threw, ret, after, total); return 1;
 	}
 	return 0;
 }
