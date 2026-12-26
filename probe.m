@@ -10,7 +10,7 @@
 
 static int failures, actions, parentDowns;
 
-static void check(BOOL ok, const char *what)
+static void expect(BOOL ok, const char *what)
 {
 	printf("%s: %s\n", ok ? "ok" : "FAIL", what);
 	if (!ok)
@@ -54,7 +54,7 @@ static void click(NSControl *control, NSInteger clickCount, int expectedActions,
 	while ([NSApp nextEventMatchingMask: NSEventMaskLeftMouseUp untilDate: nil inMode: NSEventTrackingRunLoopMode dequeue: YES])
 		;
 	snprintf(text, sizeof(text), "%s, click count %ld: %d actions, %d passed on", what, (long)clickCount, actions, parentDowns);
-	check(actions == expectedActions && parentDowns == !expectedActions, text);
+	expect(actions == expectedActions && parentDowns == !expectedActions, text);
 }
 
 int main(void)
@@ -76,11 +76,11 @@ int main(void)
 		[window makeKeyAndOrderFront: nil];
 		[[NSRunLoop currentRunLoop] runUntilDate: [NSDate dateWithTimeIntervalSinceNow: 0.5]];
 
-		check(!button.ignoresMultiClick, "the default is NO");
+		expect(!button.ignoresMultiClick, "the default is NO");
 		click(button, 1, 1, "button");
 		click(button, 2, 1, "button");
 		button.ignoresMultiClick = slider.ignoresMultiClick = YES;
-		check(button.ignoresMultiClick, "it can be set");
+		expect(button.ignoresMultiClick, "it can be set");
 		click(button, 1, 1, "button that ignores multiple clicks");
 		click(button, 2, 0, "button that ignores multiple clicks");
 		click(button, 3, 0, "button that ignores multiple clicks");
@@ -95,9 +95,9 @@ int main(void)
 			[archiver encodeObject: button forKey: @"button"];
 			[archiver finishEncoding];
 			NSString *xml = [[NSString alloc] initWithData: data encoding: NSUTF8StringEncoding];
-			check([xml containsString: @"<key>NSIgnoreMultiClick</key>"] == set, set ? "archived when set" : "not archived when not set");
+			expect([xml containsString: @"<key>NSIgnoreMultiClick</key>"] == set, set ? "archived when set" : "not archived when not set");
 			NSKeyedUnarchiver *unarchiver = [[NSKeyedUnarchiver alloc] initForReadingWithData: data];
-			check([[unarchiver decodeObjectForKey: @"button"] ignoresMultiClick] == set, "an archive keeps the value");
+			expect([[unarchiver decodeObjectForKey: @"button"] ignoresMultiClick] == set, "an archive keeps the value");
 		}
 	}
 	if (failures == 0)
