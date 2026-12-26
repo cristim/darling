@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+# Copyright (C) 2026 Lubos Dolezel
+"""Small classic Macintosh disk images for the disk image tests.
+
+Usage: make-classic-images.py <output dir>
+
+mfs.dsk       an MFS volume "MFS Test" with a file that has a data fork and a resource fork
+mfs.image     the same volume
+mfs.img       the same volume
+mfs.dc42      the same volume in a Disk Copy 4.2 image
+pc.img        a PC floppy's boot sector: no Macintosh volume
+"""
+import struct
+import sys
+from pathlib import Path
+
+SECTOR = 512
+MDB = 2 * SECTOR
+ALLOCATION_MAP = MDB + 64
+DIRECTORY_START, DIRECTORY_BLOCKS = 4, 4
+# A 400K disk: 800 sectors, allocation blocks of two. The allocation map (12 bits a block) has to end before
+# the file directory.
+ALLOCATION_BLOCK = 2 * SECTOR
+ALLOCATION_START, ALLOCATION_BLOCKS = 8, (800 - 8) // 2
+DATE = 2082844800 + 946684800  # 2000-01-01, in seconds since 1904
+DATA = b"classic data fork\n" * 40
+RESOURCE = b"classic resource fork\n" * 30
+
+
+def volume():
+    image = bytearray(800 * SECTOR)
+
+    def put(offset, fmt, *values):
+        struct.pack_into(">" + fmt, image, offset, *values)
+
+    def allocate(block, following):
+        index = block - 2
+        offset = ALLOCATION_MAP + index // 2 * 3
+        if index % 2 == 0:
+            image[offset] = following >> 4
+            image[offset + 1] = (image[offset + 1] & 0x0f) | (following & 0x0f) << 4
+        else:
+            image[offset + 1] = (image[offset + 1] & 0xf0) | following >> 8
+            image[offset + 2] = following & 0xff
+
+    blocks = {}
+    block = 2
+    for fork, content in (("data", DATA), ("resource", RESOURCE)):
+        count = (len(content) + ALLOCATION_BLOCK - 1) // ALLOCATION_BLOCK
+        blocks[fork] = (block, count)
+        for i in range(count):
+            allocate(block + i, block + i + 1 if i + 1 < count else 1)
+        start = ALLOCATION_START * SECTOR + (block - 2) * ALLOCATION_BLOCK
+        image[start:start + len(content)] = content
+        block += count
+
+    name = b"MFS Test"
+    # drSigWord, drCrDate, drLsBkUp, drAtrb, drNmFls, drDirSt, drBlLen, drNmAlBlks, drAlBlkSiz,
+    # drClpSiz, drAlBlSt, drNxtFNum, drFreeBks, drVN
+    put(MDB, "HIIHHHHHIIHIHB", 0xd2d7, DATE, DATE, 0, 1, DIRECTORY_START, DIRECTORY_BLOCKS,
+        ALLOCATION_BLOCKS, ALLOCATION_BLOCK, ALLOCATION_BLOCK, ALLOCATION_START, 20, ALLOCATION_BLOCKS - (block - 2), len(name))
+    image[MDB + 37:MDB + 37 + len(name)] = name
+
+    entry = DIRECTORY_START * SECTOR
+    file_name = b"Read Me"
+    image[entry] = 0x80
+    image[entry + 2:entry + 10] = b"TEXTttxt"
+    put(entry + 18, "IHIIHIIII", 16,
+        blocks["data"][0], len(DATA), blocks["data"][1] * ALLOCATION_BLOCK,
+        blocks["resource"][0], len(RESOURCE), blocks["resource"][1] * ALLOCATION_BLOCK,
+        DATE, DATE)
+    image[entry + 50] = len(file_name)
+    image[entry + 51:entry + 51 + len(file_name)] = file_name
+    return bytes(image)
+
+
+def disk_copy_42(disk, name):
+    """A Disk Copy 4.2 image without tags: an 84-byte header before the sectors."""
+    checksum = 0
+    for (word,) in struct.iter_unpack(">H", disk):
+        checksum = (checksum + word) & 0xffffffff
+        checksum = (checksum >> 1 | checksum << 31) & 0xffffffff
+    header = bytearray(84)
+    header[0] = len(name)
+    header[1:1 + len(name)] = name
+    # dataSize, tagSize, dataChecksum, tagChecksum, diskFormat (400K), formatByte, private
+    struct.pack_into(">IIIIBBH", header, 64, len(disk), 0, checksum, 0, 0, 0x02, 0x0100)
+    return bytes(header) + disk
+
+
+def pc_floppy():
+    image = bytearray(1440 * 1024)
+    image[0:11] = b"\xeb\x3c\x90MSDOS5.0"
+    image[510:512] = b"\x55\xaa"
+    return bytes(image)
+
+
+def main(directory):
+    directory = Path(directory)
+    directory.mkdir(parents=True, exist_ok=True)
+    disk = volume()
+    for suffix in ("dsk", "image", "img"):
+        (directory / ("mfs." + suffix)).write_bytes(disk)
+    (directory / "mfs.dc42").write_bytes(disk_copy_42(disk, b"MFS Test"))
+    (directory / "pc.img").write_bytes(pc_floppy())
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    main(sys.argv[1])

@@ -284,6 +284,56 @@ else
 fi
 detach_all
 
+# classic Macintosh images: MFS (fixtures/make-classic-images.py) and classic HFS (the darling-dmg fixture), by each
+# name; the volume has both forks of its file; a second open shows the mounted volume
+classic="$work/classic"
+python3 -I "$here/fixtures/make-classic-images.py" "$classic"
+for e in dsk image img; do
+	gzip -dc "$here/../src/external/darling-dmg/test/fixtures/classic-hfs.img.gz" >"$classic/hfs.$e"
+done
+volume_mounts() { # <name> <volume name>: the number of mounted volumes of that name
+	guest "$1" "df | grep -c ' /Volumes/$2\$'; true"
+	cat "$work/$1.out"
+}
+for image in mfs.dsk mfs.image mfs.img mfs.dc42 hfs.dsk hfs.image hfs.img; do
+	case $image in mfs.*) volume_name="MFS Test" url="file:///Volumes/MFS%20Test/" ;;
+		*) volume_name=ClassicFixture url="file:///Volumes/ClassicFixture/" ;; esac
+	: > "$work/finder/events.txt"
+	guest classic "open '$gw/classic/$image'"
+	if wait_event "$url" 60 && wait_gone 15 && [ "$(volume_mounts classic-mounts "$volume_name")" = 1 ]; then
+		pass "classic: $image"
+	else
+		fail "classic: $image: $(outputs classic), events: $(events | tr '\n' '|'), mounts $(volume_mounts classic-mounts "$volume_name")"
+	fi
+	if [ "$image" = mfs.dsk ]; then
+		file="/Volumes/MFS Test/Read Me"
+		guest forks "cp '$file' '$gw/copy' && stat -f %z '$gw/copy' && xattr -p com.apple.ResourceFork '$gw/copy' >'$gw/fork' && xattr -p com.apple.ResourceFork '$file' | cmp - '$gw/fork' && cmp '$file' '$gw/copy' && head -1 '$gw/fork'"
+		if [ "$(rc forks)" = 0 ] && [ "$(tr '\n' '|' <"$work/forks.out")" = "720|classic resource fork|" ]; then
+			pass "classic: both forks are copied"
+		else
+			fail "classic: both forks: $(outputs forks)"
+		fi
+		: > "$work/finder/events.txt"
+		guest again "open '$gw/classic/$image'"
+		if wait_event "$url" 60 && wait_gone 15 && [ "$(volume_mounts again-mounts "$volume_name")" = 1 ]; then
+			pass "classic: opened twice"
+		else
+			fail "classic: opened twice: mounts $(volume_mounts again-mounts "$volume_name")"
+		fi
+	fi
+	guest classic-detach "hdiutil detach -quiet '/Volumes/$volume_name'"
+done
+
+# an image with no Macintosh volume: the error, nothing mounted
+: > "$work/finder/events.txt"
+guest pc "open '$gw/classic/pc.img'"
+if window "" 60; then
+	key Return
+	if wait_gone 15 && [ -z "$(events)" ]; then pass "PC floppy image"; else fail "PC floppy image: running $(running), events: $(events | tr '\n' '|')"; fi
+else
+	fail "PC floppy image: no window; $(outputs pc)"
+fi
+
 guest kill-dim "kill \$(ps ax | grep '[D]iskImageMounter.app' | awk '{print \$1}') 2>/dev/null; true"
 detach_all
 rm -rf "$work/finder"
