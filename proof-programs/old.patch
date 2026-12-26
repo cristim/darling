@@ -1,0 +1,1160 @@
+diff --git a/Sources/OpenAttributeGraph/Attribute/Attribute/Attribute.swift b/Sources/OpenAttributeGraph/Attribute/Attribute/Attribute.swift
+index da9b6ec..ecb6d12 100644
+--- a/Sources/OpenAttributeGraph/Attribute/Attribute/Attribute.swift
++++ b/Sources/OpenAttributeGraph/Attribute/Attribute/Attribute.swift
+@@ -81,7 +81,7 @@ public struct Attribute<Value> {
+     ///
+     /// - Parameter value: The initial value for the attribute
+     public init(value: Value) {
+-        self = withUnsafePointer(to: value) { valuePointer in
++        self = withValuePointer(to: value) { valuePointer in
+             withUnsafePointer(to: External<Value>()) { bodyPointer in
+                 Attribute(body: bodyPointer, value: valuePointer, flags: .external) {
+                     External<Value>._update
+diff --git a/Sources/OpenAttributeGraph/Graph/Graph.swift b/Sources/OpenAttributeGraph/Graph/Graph.swift
+index 353e4a7..9cac486 100644
+--- a/Sources/OpenAttributeGraph/Graph/Graph.swift
++++ b/Sources/OpenAttributeGraph/Graph/Graph.swift
+@@ -66,6 +66,11 @@ func OAGSwiftRuleBodyMetadata(_ index: Int) -> UnsafeRawPointer {
+     UnsafeRawPointer(graphRuleType(index).bodyType)
+ }
+ 
++@_cdecl("OAGSwiftRuleFlags")
++func OAGSwiftRuleFlags(_ index: Int) -> UInt32 {
++    graphRuleType(index).flags.rawValue
++}
++
+ @_cdecl("OAGSwiftUpdateRule")
+ func OAGSwiftUpdateRule(_ index: Int, _ body: UnsafeMutableRawPointer, _ attribute: UInt32) {
+     let rule = graphRuleType(index)
+diff --git a/Sources/OpenAttributeGraph/Runtime/ValuePointer.swift b/Sources/OpenAttributeGraph/Runtime/ValuePointer.swift
+new file mode 100644
+index 0000000..d0fa6eb
+--- /dev/null
++++ b/Sources/OpenAttributeGraph/Runtime/ValuePointer.swift
+@@ -0,0 +1,12 @@
++//
++//  ValuePointer.swift
++//  OpenAttributeGraph
++
++/// `withUnsafePointer(to:_:)` for a pointer that is optional on the other side, where null means "none". The address
++/// that `withUnsafePointer` gives for a type without data, such as `Void`, is arbitrary and can be null.
++func withValuePointer<Value, Result>(to value: Value, _ body: (UnsafePointer<Value>) -> Result) -> Result {
++    guard MemoryLayout<Value>.size == 0 else {
++        return withUnsafePointer(to: value, body)
++    }
++    return body(UnsafePointer(bitPattern: MemoryLayout<Value>.alignment)!)
++}
+diff --git a/Sources/OpenAttributeGraphCxx/Attribute/OAGAttribute.cpp b/Sources/OpenAttributeGraphCxx/Attribute/OAGAttribute.cpp
+index 59b2472..735bb9c 100644
+--- a/Sources/OpenAttributeGraphCxx/Attribute/OAGAttribute.cpp
++++ b/Sources/OpenAttributeGraphCxx/Attribute/OAGAttribute.cpp
+@@ -3,21 +3,30 @@
+ //  OpenAttributeGraphCxx
+ 
+ #include <OpenAttributeGraph/OAGAttribute.h>
++#include <OpenAttributeGraph/OAGComparison.h>
+ #include <OpenAttributeGraph/OAGSubgraph.h>
+ #include <OpenAttributeGraphCxx/Attribute/AttributeID.hpp>
+ #include <OpenAttributeGraphCxx/Graph/Graph.hpp>
+ #include <OpenAttributeGraphCxx/Misc/assert.hpp>
+ #include <OpenAttributeGraphCxx/Runtime/metadata.hpp>
+ #include <algorithm>
++#include <array>
++#include <cstdio>
++#include <ctime>
++#include <map>
++#include <set>
++#include <string>
+ #include <cstdlib>
+ #include <optional>
+ #include <pthread.h>
++#include <unordered_map>
+ #include <vector>
+ 
+ const OAGAttribute OAGAttributeNil = OAGAttribute(OAG::AttributeID::Kind::Null);
+ 
+ extern "C" const void *OAGSwiftRuleValueMetadata(long index);
+ extern "C" const void *OAGSwiftRuleBodyMetadata(long index);
++extern "C" uint32_t OAGSwiftRuleFlags(long index);
+ extern "C" void OAGSwiftUpdateRule(long index, void *body, OAGAttribute attribute);
+ 
+ namespace {
+@@ -48,8 +57,25 @@ bool OAGGraphCurrentAttributeWasModified(void) {
+ namespace {
+ struct ObservedGeneration {
+     OAGAttribute owner;
+-    uint64_t generation;
++    // What the owner read: the attribute itself, or one with an offset or an indirect one that leads to it.
++    OAGAttribute readAs;
+     ObservedGeneration *next;
++    // The generation of the input when the owner last read it, the update of that read, and the generation the
++    // owner had read before that update.
++    uint64_t generation = 0;
++    uint64_t update = 0;
++    uint64_t previousGeneration = 0;
++
++    // Called once the owner has seen `current` in `ownerUpdate`. Every read in one update gets the same answer:
++    // changed since the owner's earlier updates.
++    bool observe(uint64_t current, uint64_t ownerUpdate) {
++        if (update != ownerUpdate) {
++            update = ownerUpdate;
++            previousGeneration = generation;
++        }
++        generation = current;
++        return previousGeneration != current;
++    }
+ };
+ 
+ struct StoredAttribute {
+@@ -77,24 +103,38 @@ struct StoredAttribute {
+     // The flags set with OAGGraphSetFlags (SwiftUI marks attributes as transactional, removable, ...).
+     uint8_t flags = 0;
+     // The rule ran since the attribute was created or its value was last invalidated, whether or not it produced a
+-    // value (a rule with an empty value type never does). Together with needsEvaluation it tells a subgraph update
+-    // which flagged attributes still have to run.
++    // value. Together with needsEvaluation it tells a subgraph update which flagged attributes still have to run.
+     bool evaluated = false;
+     // The subgraph of the attribute was invalidated: the attribute no longer takes part in subgraph updates.
+     bool subgraphInvalid = false;
++    // Holds a value set from outside. Its body, if it does anything, runs only without a value or after an invalidation.
++    bool external = false;
++    // Number of the latest evaluation of the rule, the running one while it is updating.
++    uint64_t update = 0;
+     // What OAGGraphGetAttributeInfo hands out; created on first use and kept for the life of the attribute.
+     OAGAttributeType *typeInfo = nullptr;
++    // The latest walk of invalidateObservers that came here.
++    uint64_t visitedInWalk = 0;
+ };
+ 
+ pthread_mutex_t attributeLock = PTHREAD_MUTEX_INITIALIZER;
+ StoredAttribute *attributes = nullptr;
+ uint32_t nextAttributeID = 4;
++uint64_t updateCount = 0;
++
++// Every attribute in `attributes`, by its id. Never destroyed: threads may still use the graph while the process exits.
++std::unordered_map<OAGAttribute, StoredAttribute *> &attributesByID = *new std::unordered_map<OAGAttribute, StoredAttribute *>;
+ 
+ StoredAttribute *findAttribute(OAGAttribute id) {
+-    for (auto *entry = attributes; entry != nullptr; entry = entry->next) {
+-        if (entry->id == id) return entry;
+-    }
+-    return nullptr;
++    const auto found = attributesByID.find(id);
++    return found != attributesByID.end() ? found->second : nullptr;
++}
++
++// Called with attributeLock held.
++void link_attribute_locked(StoredAttribute *entry) {
++    entry->next = attributes;
++    attributes = entry;
++    attributesByID.emplace(entry->id, entry);
+ }
+ 
+ // A value taken out of an attribute to be destroyed once attributeLock is released: destroying a value can run
+@@ -111,53 +151,141 @@ struct TakenValue {
+     }
+ };
+ 
++TakenValue allocate_value(const OAG::swift::metadata *type) {
++    TakenValue value;
++    value.type = type;
++    value.buffer = malloc(std::max<size_t>(type->getValueWitnesses()->getStride(), 1));
++    if (value.buffer == nullptr) OAG::precondition_failure("attribute value allocation failure");
++    return value;
++}
++
+ // Called with attributeLock held. Moves the value of the attribute out (the attribute has no value afterwards).
+ TakenValue take_value_locked(StoredAttribute *entry) {
+-    TakenValue taken;
+-    if (!entry->hasValue) return taken;
+-    const size_t size = std::max<size_t>(entry->type->getValueWitnesses()->getStride(), 1);
+-    taken.type = entry->type;
+-    taken.buffer = malloc(size);
+-    if (taken.buffer == nullptr) OAG::precondition_failure("attribute value allocation failure");
++    if (!entry->hasValue) return {};
++    TakenValue taken = allocate_value(entry->type);
+     entry->type->vw_initializeWithTake(reinterpret_cast<swift::OpaqueValue *>(taken.buffer),
+                                        reinterpret_cast<swift::OpaqueValue *>(entry->storage));
+     entry->hasValue = false;
+     return taken;
+ }
+ 
++TakenValue copy_value_locked(const StoredAttribute *entry) {
++    TakenValue copy = allocate_value(entry->type);
++    entry->type->vw_initializeWithCopy(reinterpret_cast<swift::OpaqueValue *>(copy.buffer),
++                                       reinterpret_cast<swift::OpaqueValue *>(entry->storage));
++    return copy;
++}
++
+ // Called with attributeLock held.
+-ObservedGeneration *findOrAddObserver(StoredAttribute *input, OAGAttribute owner) {
++ObservedGeneration *findOrAddObserver(StoredAttribute *input, OAGAttribute owner, OAGAttribute readAs) {
+     auto **cursor = &input->observers;
+-    while (*cursor != nullptr && (*cursor)->owner != owner) {
++    while (*cursor != nullptr && ((*cursor)->owner != owner || (*cursor)->readAs != readAs)) {
+         cursor = &(*cursor)->next;
+     }
+     if (*cursor == nullptr) {
+-        *cursor = new ObservedGeneration{owner, 0, nullptr};
++        *cursor = new ObservedGeneration{owner, readAs, nullptr};
+     }
+     return *cursor;
+ }
+ 
++// Test-only log: with OAG_LOG_STALE=FILE, every 5 s of rule runs the counts since the last report go to FILE.
++struct StaleLog {
++    using Key = std::array<const void *, 4>;
++    struct Count { uint64_t times = 0; std::set<uint64_t> ids; };
++    const char *path = getenv("OAG_LOG_STALE");
++    std::map<Key, Count> runs, marks;
++    time_t last = time(nullptr);
++    static const void *type_of(const StoredAttribute *a) {
++        return a == nullptr ? nullptr : a->bodyType != nullptr ? a->bodyType : a->type;
++    }
++    static std::string name(const void *type) {
++        if (type == nullptr) return "-";
++        const auto n = swift::swift_getTypeName(static_cast<const swift::Metadata *>(type), false);
++        return std::string(n.data, std::min<size_t>(n.length, 160));
++    }
++    void add(std::map<Key, Count> &to, Key key, const StoredAttribute *a) {
++        auto &count = to[key];
++        ++count.times;
++        count.ids.insert(static_cast<uint64_t>(a->id));
++    }
++    void write(FILE *f, const char *title, std::map<Key, Count> &from) {
++        std::vector<std::pair<Key, Count *>> rows;
++        for (auto &row : from) rows.push_back({row.first, &row.second});
++        std::sort(rows.begin(), rows.end(), [](auto &a, auto &b) { return a.second->times > b.second->times; });
++        fprintf(f, "## %s (%zu kinds)\n", title, rows.size());
++        for (size_t i = 0; i < rows.size() && i < 60; ++i) {
++            fprintf(f, "%llu times, %zu attributes: ", static_cast<unsigned long long>(rows[i].second->times),
++                    rows[i].second->ids.size());
++            const auto &k = rows[i].first;
++            if (k[1] == nullptr) fprintf(f, "%s\n", name(k[0]).c_str());
++            else fprintf(f, "%s | by %s | from %s | while %s\n", name(k[0]).c_str(), name(k[1]).c_str(),
++                         name(k[2]).c_str(), name(k[3]).c_str());
++        }
++        from.clear();
++    }
++    void report() {
++        const time_t now = time(nullptr);
++        if (now - last < 5) return;
++        if (FILE *f = fopen(path, "a")) {
++            fprintf(f, "# report at %lld, %lld s\n", static_cast<long long>(now), static_cast<long long>(now - last));
++            write(f, "runs: rule", runs);
++            write(f, "made stale: rule | by its input | from the first source | while this rule ran", marks);
++            fclose(f);
++        }
++        last = now;
++    }
++};
++// Called with attributeLock held.
++StaleLog &stale_log() { static auto *log = new StaleLog; return *log; }
++void log_run(const StoredAttribute *rule) {
++    auto &log = stale_log();
++    if (log.path == nullptr) return;
++    log.add(log.runs, {StaleLog::type_of(rule), nullptr, nullptr, nullptr}, rule);
++    log.report();
++}
++void log_stale(const StoredAttribute *rule, const StoredAttribute *input, const StoredAttribute *root) {
++    auto &log = stale_log();
++    if (log.path == nullptr || rule->needsEvaluation) return;
++    log.add(log.marks, {StaleLog::type_of(rule), StaleLog::type_of(input), StaleLog::type_of(root),
++                        StaleLog::type_of(findAttribute(updatingAttribute))}, rule);
++}
++
+ // Called with attributeLock held. A changed input makes every cached rule that
+ // observed it stale, including rules that depend on those rules transitively.
+ void invalidateObservers(StoredAttribute *source) {
+-    std::vector<OAGAttribute> pending{source->id};
+-    std::vector<OAGAttribute> visited;
++    static uint64_t walks = 0;
++    const uint64_t walk = ++walks;
++    std::vector<StoredAttribute *> pending{source};
+     while (!pending.empty()) {
+-        const OAGAttribute id = pending.back();
++        auto *input = pending.back();
+         pending.pop_back();
+-        if (std::find(visited.begin(), visited.end(), id) != visited.end()) continue;
+-        visited.push_back(id);
+-        auto *input = findAttribute(id);
+-        if (input == nullptr) continue;
++        if (input->visitedInWalk == walk) continue;
++        input->visitedInWalk = walk;
+         for (auto *observer = input->observers; observer != nullptr; observer = observer->next) {
+             auto *rule = findAttribute(observer->owner);
+             if (rule == nullptr || rule->updating) continue;
++            log_stale(rule, input, source);
+             rule->needsEvaluation = true;
+-            pending.push_back(rule->id);
++            if (rule->visitedInWalk != walk) pending.push_back(rule);
+         }
+     }
+ }
+ 
++// Called with attributeLock held. A rule gives up its value and produces a new one on the next read. An external
++// attribute may have nothing to produce one, so it keeps its value and counts as changed.
++TakenValue invalidate_value_locked(StoredAttribute *entry) {
++    TakenValue taken;
++    if (entry->ruleIndex != 0 && !entry->external) {
++        taken = take_value_locked(entry);
++        entry->evaluated = false;
++    } else {
++        ++entry->generation;
++        entry->needsEvaluation = entry->external;
++    }
++    invalidateObservers(entry);
++    return taken;
++}
++
+ OAGAttribute create_offset_attribute(OAGAttribute attribute, uint64_t offset, std::optional<uint64_t> size,
+                                      OAGAttribute defaultSource = OAGAttributeNil) {
+     pthread_mutex_lock(&attributeLock);
+@@ -167,9 +295,9 @@ OAGAttribute create_offset_attribute(OAGAttribute attribute, uint64_t offset, st
+     }
+     auto *entry = new StoredAttribute{nextAttributeID, nullptr, nullptr, false, 0,
+                                       nullptr, nullptr, false, false, attribute, OAGAttributeNil, offset,
+-                                      0, nullptr, nullptr, nullptr, attributes, defaultSource};
++                                      0, nullptr, nullptr, nullptr, nullptr, defaultSource};
+     nextAttributeID += 4;
+-    attributes = entry;
++    link_attribute_locked(entry);
+     pthread_mutex_unlock(&attributeLock);
+     return entry->id;
+ }
+@@ -260,7 +388,7 @@ void OAGGraphAddInput(OAGAttribute attribute1, OAGAttribute attribute2, OAGInput
+     pthread_mutex_lock(&attributeLock);
+     auto *input = findAttribute(attribute2);
+     if (input != nullptr && findAttribute(attribute1) != nullptr) {
+-        findOrAddObserver(input, attribute1);
++        findOrAddObserver(input, attribute1, attribute2);
+     }
+     pthread_mutex_unlock(&attributeLock);
+ }
+@@ -303,9 +431,7 @@ void OAGGraphMutateAttribute(OAGAttribute attribute,
+     function(context, entry->body);
+     if (invalidating) {
+         pthread_mutex_lock(&attributeLock);
+-        TakenValue taken = take_value_locked(entry);
+-        entry->evaluated = false;
+-        invalidateObservers(entry);
++        TakenValue taken = invalidate_value_locked(entry);
+         const OAGGraphRef graph = entry->graph;
+         pthread_mutex_unlock(&attributeLock);
+         taken.destroy();
+@@ -349,6 +475,20 @@ void OAGGraphSetIndirectAttribute(OAGAttribute attribute1, OAGAttribute attribut
+     pthread_mutex_unlock(&attributeLock);
+ }
+ 
++namespace {
++// Swift's address of a value without data, such as Void or a rule without stored properties, is arbitrary and can be
++// null. Where the Swift side always passes a value, null therefore stands for such a one.
++const void *address_of_value(const void *value, const OAG::swift::metadata *type) {
++    if (value != nullptr || type == nullptr || type->getValueWitnesses()->getSize() != 0) return value;
++    return reinterpret_cast<const void *>(static_cast<uintptr_t>(type->getValueWitnesses()->getAlignment()));
++}
++
++// The mode that External, the body of an attribute set from outside, declares.
++bool is_equal_value(const void *lhs, const void *rhs, OAGTypeID type) {
++    return OAGCompareValues(lhs, rhs, type, OAGComparisonOptionsComparisonModeEquatableAlways);
++}
++}
++
+ OAGAttribute OAGGraphCreateAttribute(long index, const void *body, const void * value) {
+     const bool isRule = (index & 1) != 0;
+     auto *type = reinterpret_cast<const OAG::swift::metadata *>(
+@@ -367,8 +507,11 @@ OAGAttribute OAGGraphCreateAttribute(long index, const void *body, const void *
+     }
+     void *bodyStorage = nullptr;
+     const OAG::swift::metadata *bodyType = nullptr;
+-    if (isRule && body != nullptr) {
++    if (isRule) {
+         bodyType = reinterpret_cast<const OAG::swift::metadata *>(OAGSwiftRuleBodyMetadata(index));
++        body = address_of_value(body, bodyType);
++    }
++    if (body != nullptr && bodyType != nullptr) {
+         const auto *bodyWitnesses = bodyType->getValueWitnesses();
+         const size_t bodyAlignment = std::max<size_t>(bodyWitnesses->getAlignment(), sizeof(void *));
+         const size_t bodySize = std::max<size_t>(bodyWitnesses->getStride(), 1);
+@@ -384,16 +527,18 @@ OAGAttribute OAGGraphCreateAttribute(long index, const void *body, const void *
+                                       bodyStorage, bodyType, false, isRule && bodyStorage != nullptr,
+                                       OAGAttributeNil, OAGAttributeNil, 0,
+                                       value != nullptr ? 1u : 0u, nullptr, subgraph, graph, nullptr};
++    entry->external = isRule && (OAGSwiftRuleFlags(index) & OAGAttributeTypeFlagsExternal) != 0;
+     pthread_mutex_lock(&attributeLock);
+     entry->id = nextAttributeID;
+     nextAttributeID += 4;
+-    entry->next = attributes;
+-    attributes = entry;
++    link_attribute_locked(entry);
+     pthread_mutex_unlock(&attributeLock);
+     return entry->id;
+ }
+ 
+-const OAGValue OAGGraphGetValue(OAGAttribute attribute, OAGValueOptions options, OAGTypeID type) {
++namespace {
++// Reads `attribute` for the rule being updated and records it as its input `readAs`; nil only brings it up to date.
++OAGValue get_value(OAGAttribute attribute, OAGAttribute readAs, OAGValueOptions options, OAGTypeID type) {
+     pthread_mutex_lock(&attributeLock);
+     auto *entry = findAttribute(attribute);
+     // An indirect attribute with a dependency (OAGGraphSetIndirectDependency, as AnyGesture and AnyView set) is read
+@@ -404,7 +549,7 @@ const OAGValue OAGGraphGetValue(OAGAttribute attribute, OAGValueOptions options,
+         auto *dependencyEntry = findAttribute(dependency);
+         const OAGTypeID dependencyType = dependencyEntry != nullptr ? reinterpret_cast<OAGTypeID>(dependencyEntry->type) : nullptr;
+         pthread_mutex_unlock(&attributeLock);
+-        OAGGraphGetValue(dependency, options, dependencyType);
++        get_value(dependency, readAs, options, dependencyType);
+         pthread_mutex_lock(&attributeLock);
+         entry = findAttribute(attribute);
+     }
+@@ -414,7 +559,7 @@ const OAGValue OAGGraphGetValue(OAGAttribute attribute, OAGValueOptions options,
+         auto *parentEntry = findAttribute(parent);
+         const OAGTypeID parentType = parentEntry != nullptr ? reinterpret_cast<OAGTypeID>(parentEntry->type) : nullptr;
+         pthread_mutex_unlock(&attributeLock);
+-        const OAGValue base = OAGGraphGetValue(parent, options, parentType);
++        const OAGValue base = get_value(parent, readAs, options, parentType);
+         return {base.value != nullptr ? static_cast<const char *>(base.value) + offset : nullptr, base.flags};
+     }
+     const bool needsUpdate = entry != nullptr && (!entry->hasValue || entry->needsEvaluation) &&
+@@ -422,6 +567,8 @@ const OAGValue OAGGraphGetValue(OAGAttribute attribute, OAGValueOptions options,
+     const bool wasStale = needsUpdate && entry->hasValue;
+     if (needsUpdate) {
+         entry->updating = true;
++        log_run(entry);
++        entry->update = ++updateCount;
+         entry->needsEvaluation = false;
+     }
+     pthread_mutex_unlock(&attributeLock);
+@@ -449,18 +596,23 @@ const OAGValue OAGGraphGetValue(OAGAttribute attribute, OAGValueOptions options,
+          requestedType->getValueWitnesses()->getStride() <= entry->type->getValueWitnesses()->getStride());
+     const void *value = compatibleType ? entry->storage : nullptr;
+     OAGChangedValueFlags flags = static_cast<OAGChangedValueFlags>(0);
+-    if (value != nullptr && updatingAttribute != OAGAttributeNil && updatingAttribute != attribute) {
+-        ObservedGeneration *observer = findOrAddObserver(entry, updatingAttribute);
+-        if (observer->generation != entry->generation) {
+-            observer->generation = entry->generation;
++    if (value != nullptr && readAs != OAGAttributeNil && updatingAttribute != attribute) {
++        if (auto *owner = findAttribute(updatingAttribute); owner != nullptr &&
++            findOrAddObserver(entry, updatingAttribute, readAs)->observe(entry->generation, owner->update)) {
+             flags = OAGChangedValueFlagsChanged;
+         }
+     }
+     pthread_mutex_unlock(&attributeLock);
+     return OAGValue { value, flags };
+ }
++}
++
++const OAGValue OAGGraphGetValue(OAGAttribute attribute, OAGValueOptions options, OAGTypeID type) {
++    return get_value(attribute, attribute, options, type);
++}
+ 
+ bool OAGGraphSetValue(OAGAttribute attribute, const void *value, OAGTypeID type) {
++    value = address_of_value(value, reinterpret_cast<const OAG::swift::metadata *>(type));
+     pthread_mutex_lock(&attributeLock);
+     auto *entry = findAttribute(attribute);
+     const OAGAttribute parent = entry != nullptr ? entry->parent : OAGAttributeNil;
+@@ -468,6 +620,7 @@ bool OAGGraphSetValue(OAGAttribute attribute, const void *value, OAGTypeID type)
+         pthread_mutex_unlock(&attributeLock);
+         const OAGValue destination = OAGGraphGetValue(attribute, 0, type);
+         if (destination.value == nullptr || value == nullptr) return false;
++        if (is_equal_value(destination.value, value, type)) return false;
+         auto *metadata = reinterpret_cast<const OAG::swift::metadata *>(type);
+         metadata->vw_assignWithCopy(
+             reinterpret_cast<swift::OpaqueValue *>(const_cast<void *>(destination.value)),
+@@ -486,6 +639,21 @@ bool OAGGraphSetValue(OAGAttribute attribute, const void *value, OAGTypeID type)
+         pthread_mutex_unlock(&attributeLock);
+         return true;
+     }
++    // The output of a running rule always counts as a change.
++    if (entry->hasValue && !entry->updating) {
++        // An == can use the graph, also to change this attribute: compare a copy without the lock.
++        TakenValue current = copy_value_locked(entry);
++        const uint64_t generation = entry->generation;
++        pthread_mutex_unlock(&attributeLock);
++        const bool isEqual = is_equal_value(current.buffer, value, type);
++        current.destroy();
++        pthread_mutex_lock(&attributeLock);
++        entry = findAttribute(attribute);
++        if (entry == nullptr || (isEqual && entry->hasValue && entry->generation == generation)) {
++            pthread_mutex_unlock(&attributeLock);
++            return false;
++        }
++    }
+     // Assigning is taking the old value out, copying the new one in and destroying the old one after the unlock.
+     TakenValue replaced = take_value_locked(entry);
+     entry->type->vw_initializeWithCopy(destination, source);
+@@ -556,9 +724,7 @@ void OAGGraphInvalidateValue(OAGAttribute attribute) {
+         pthread_mutex_unlock(&attributeLock);
+         return;
+     }
+-    TakenValue taken = take_value_locked(entry);
+-    entry->evaluated = false;
+-    invalidateObservers(entry);
++    TakenValue taken = invalidate_value_locked(entry);
+     const OAGGraphRef graph = entry->graph;
+     pthread_mutex_unlock(&attributeLock);
+     taken.destroy();
+@@ -615,3 +781,31 @@ void OAGGraphWithUpdate(
+     // TODO
+     callback(context);
+ }
++
++// The inputs are all the rule ever read and those of OAGGraphAddInput: a rule whose inputs did not change may skip its
++// reads, and still has to hear of the next change. An input it gave up therefore reports each change once.
++bool OAGGraphAnyInputsChanged(const OAGAttribute *excluded_inputs, size_t count) {
++    pthread_mutex_lock(&attributeLock);
++    auto *owner = findAttribute(updatingAttribute);
++    std::vector<std::pair<StoredAttribute *, ObservedGeneration *>> inputs;
++    for (auto *entry = owner != nullptr ? attributes : nullptr; entry != nullptr; entry = entry->next) {
++        if (entry->subgraphInvalid) continue;
++        for (auto *observer = entry->observers; observer != nullptr; observer = observer->next) {
++            if (observer->owner != owner->id) continue;
++            if (std::find(excluded_inputs, excluded_inputs + count, observer->readAs) != excluded_inputs + count) continue;
++            inputs.emplace_back(entry, observer);
++        }
++    }
++    pthread_mutex_unlock(&attributeLock);
++    // Entries and observers are never freed. A stale input is brought up to date first, without counting as read.
++    for (const auto &[entry, observer] : inputs) {
++        get_value(entry->id, OAGAttributeNil, 0, reinterpret_cast<OAGTypeID>(entry->type));
++    }
++    bool changed = false;
++    pthread_mutex_lock(&attributeLock);
++    for (const auto &[entry, observer] : inputs) {
++        changed |= observer->observe(entry->generation, owner->update);
++    }
++    pthread_mutex_unlock(&attributeLock);
++    return changed;
++}
+diff --git a/Sources/OpenAttributeGraphCxx/Comparison/OAGComparison.cpp b/Sources/OpenAttributeGraphCxx/Comparison/OAGComparison.cpp
+index b1e6592..a121590 100644
+--- a/Sources/OpenAttributeGraphCxx/Comparison/OAGComparison.cpp
++++ b/Sources/OpenAttributeGraphCxx/Comparison/OAGComparison.cpp
+@@ -4,6 +4,325 @@
+ 
+ #include <OpenAttributeGraph/OAGComparison.h>
+ #include <OpenAttributeGraphCxx/Comparison/OAGComparisonPrivate.h>
++#include <OpenAttributeGraphCxx/Runtime/metadata.hpp>
++
++#include <swift/Runtime/Casting.h>
++#include <algorithm>
++#include <cstring>
++#include <mutex>
++#include <shared_mutex>
++#include <unordered_map>
++
++using OAG::swift::field;
++using OAG::swift::metadata;
++
++#define OAG_STRINGIFY_(x) #x
++#define OAG_STRINGIFY(x) OAG_STRINGIFY_(x)
++extern "C" const char equatable_descriptor __asm__(OAG_STRINGIFY(__USER_LABEL_PREFIX__) "$sSQMp");
++
++namespace {
++
++/// How to compare two values of one type in one mode.
++struct Layout {
++    enum class Kind { Bytes, Equatable, Fields, Enum, Existential, ClassExistential };
++
++    struct Item {
++        size_t offset;
++        size_t size;
++        const Layout *layout; // nullptr: compare the bytes
++    };
++
++    Kind kind = Kind::Bytes;
++    const metadata *type;
++    OAGComparisonMode mode;
++    const WitnessTable *equatable = nullptr;
++    std::vector<uintptr_t> isolation;     // Equatable: the execution context of an isolated conformance
++    std::vector<Item> items;              // Fields
++    std::vector<field> cases;             // Enum: the payload cases
++    std::vector<const Layout *> payloads; // Enum: nullptr for indirect and unresolved payloads
++};
++
++const Layout *layout_for(const metadata *type, OAGComparisonMode mode);
++
++bool compare(const Layout &layout, const unsigned char *lhs, const unsigned char *rhs);
++
++const unsigned char *box_value(const unsigned char *reference, const metadata *type) {
++    size_t mask = type->getValueWitnesses()->getAlignmentMask();
++    return *reinterpret_cast<const unsigned char *const *>(reference) + ((sizeof(HeapObject) + mask) & ~mask);
++}
++
++/// A copy of a multi-payload enum, projected to its payload so that the original is not modified.
++class Payload {
++    const field &_case;
++    alignas(16) unsigned char _inline[64];
++    size_t _alignment;
++    void *_buffer;
++
++public:
++    Payload(const metadata *type, const field &enum_case, const unsigned char *value) : _case(enum_case) {
++        size_t size = type->vw_size();
++        _alignment = std::max<size_t>(type->getValueWitnesses()->getAlignmentMask() + 1, 16);
++        _buffer = size <= sizeof(_inline) && _alignment == 16
++            ? _inline
++            : ::operator new(size, std::align_val_t(_alignment));
++        auto copy = static_cast<OpaqueValue *>(_buffer);
++        type->vw_initializeWithCopy(copy, reinterpret_cast<OpaqueValue *>(const_cast<unsigned char *>(value)));
++        type->vw_destructiveProjectEnumData(copy);
++    }
++
++    ~Payload() {
++        if (_case.indirect) {
++            swift_release(*static_cast<HeapObject **>(_buffer));
++        } else {
++            _case.type->vw_destroy(static_cast<OpaqueValue *>(_buffer));
++        }
++        if (_buffer != _inline) {
++            ::operator delete(_buffer, std::align_val_t(_alignment));
++        }
++    }
++
++    Payload(const Payload &) = delete;
++
++    const unsigned char *data() const { return static_cast<const unsigned char *>(_buffer); }
++};
++
++bool compare_payload(const Layout &layout, size_t tag, const unsigned char *lhs, const unsigned char *rhs) {
++    const field &enum_case = layout.cases[tag];
++    if (!enum_case.indirect) {
++        return compare(*layout.payloads[tag], lhs, rhs);
++    }
++    if (layout.mode == OAGComparisonModeBitwise) {
++        return std::memcmp(lhs, rhs, sizeof(void *)) == 0;
++    }
++    return compare(*layout_for(enum_case.type, layout.mode),
++                   box_value(lhs, enum_case.type), box_value(rhs, enum_case.type));
++}
++
++bool compare(const Layout &layout, const unsigned char *lhs, const unsigned char *rhs) {
++    const metadata *type = layout.type;
++    switch (layout.kind) {
++    case Layout::Kind::Bytes:
++        return std::memcmp(lhs, rhs, type->vw_size()) == 0;
++    case Layout::Kind::Equatable: {
++        if (!layout.isolation.empty() &&
++            !swift_isInConformanceExecutionContext(
++                type, reinterpret_cast<const ConformanceExecutionContext *>(layout.isolation.data()))) {
++            return std::memcmp(lhs, rhs, type->vw_size()) == 0;
++        }
++        // The `==` requirement follows the conformance descriptor in the witness table.
++        typedef uint8_t (*Equals)(const void *, const void *, OAG_SWIFT_CONTEXT const Metadata *, const Metadata *,
++                                  const WitnessTable *) OAG_SWIFT_CC(swift);
++        auto equals = reinterpret_cast<const Equals *>(layout.equatable)[1];
++        return equals(lhs, rhs, type, type, layout.equatable) & 1;
++    }
++    case Layout::Kind::Fields:
++        for (auto &item : layout.items) {
++            const unsigned char *a = lhs + item.offset, *b = rhs + item.offset;
++            if (item.layout ? !compare(*item.layout, a, b) : std::memcmp(a, b, item.size) != 0) {
++                return false;
++            }
++        }
++        return true;
++    case Layout::Kind::Enum: {
++        auto a = reinterpret_cast<const OpaqueValue *>(lhs);
++        auto b = reinterpret_cast<const OpaqueValue *>(rhs);
++        size_t tag = type->vw_getEnumTag(a);
++        if (tag != type->vw_getEnumTag(b)) {
++            return false;
++        }
++        if (tag >= layout.cases.size()) {
++            return true;
++        }
++        const field &enum_case = layout.cases[tag];
++        if (enum_case.type == nullptr) {
++            return std::memcmp(lhs, rhs, type->vw_size()) == 0;
++        }
++        // A single payload is stored as it is.
++        if (layout.cases.size() == 1) {
++            return compare_payload(layout, tag, lhs, rhs);
++        }
++        Payload left(type, enum_case, lhs), right(type, enum_case, rhs);
++        return compare_payload(layout, tag, left.data(), right.data());
++    }
++    case Layout::Kind::Existential: {
++        // Three words of storage, then the dynamic type.
++        auto dynamic_type = reinterpret_cast<const metadata *const *>(lhs)[3];
++        if (dynamic_type != reinterpret_cast<const metadata *const *>(rhs)[3]) {
++            return false;
++        }
++        if (!dynamic_type->getValueWitnesses()->isValueInline()) {
++            lhs = box_value(lhs, dynamic_type);
++            rhs = box_value(rhs, dynamic_type);
++        }
++        return compare(*layout_for(dynamic_type, layout.mode), lhs, rhs);
++    }
++    case Layout::Kind::ClassExistential: {
++        auto object_type = [](const unsigned char *reference) {
++            return swift_getObjectType(*reinterpret_cast<HeapObject *const *>(reference));
++        };
++        auto dynamic_type = object_type(lhs);
++        if (dynamic_type != object_type(rhs)) {
++            return false;
++        }
++        return compare(*layout_for(static_cast<const metadata *>(dynamic_type), layout.mode), lhs, rhs);
++    }
++    }
++}
++
++// Their `==` compares bytes, and skipping it lets adjacent integer fields merge into one memcmp.
++bool is_integer(const metadata *type) {
++    static const auto integers = [] {
++        std::vector<const Metadata *> types;
++        for (const char *name : {"Sb", "Si", "Su", "s4Int8V", "s5Int16V", "s5Int32V", "s5Int64V",
++                                 "s5UInt8V", "s6UInt16V", "s6UInt32V", "s6UInt64V"}) {
++            types.push_back(swift_getTypeByMangledNameInContext(name, std::strlen(name), nullptr, nullptr));
++        }
++        return types;
++    }();
++    return std::find(integers.begin(), integers.end(), type) != integers.end();
++}
++
++void build_fields(Layout &layout, const std::vector<field> &fields) {
++    for (auto &member : fields) {
++        size_t size = member.type->vw_size();
++        const Layout *child = member.strong ? layout_for(member.type, layout.mode) : nullptr;
++        if (child != nullptr && child->kind == Layout::Kind::Bytes) {
++            child = nullptr;
++        }
++        auto &items = layout.items;
++        if (child == nullptr && !items.empty() && items.back().layout == nullptr &&
++            items.back().offset + items.back().size == member.offset) {
++            items.back().size += size;
++        } else if (child != nullptr || size != 0) {
++            items.push_back({member.offset, size, child});
++        }
++    }
++    bool plain = layout.items.size() == 1 && layout.items[0].layout == nullptr &&
++        layout.items[0].size == layout.type->vw_size();
++    layout.kind = plain ? Layout::Kind::Bytes : Layout::Kind::Fields;
++}
++
++bool find_equatable(Layout &layout) {
++    std::vector<uintptr_t> context((swift_ConformanceExecutionContextSize + sizeof(uintptr_t) - 1) / sizeof(uintptr_t));
++    layout.equatable = swift_conformsToProtocolWithExecutionContext(
++        layout.type, reinterpret_cast<const ProtocolDescriptor *>(&equatable_descriptor),
++        reinterpret_cast<ConformanceExecutionContext *>(context.data()));
++    // The context of a nonisolated conformance stays zero.
++    if (std::any_of(context.begin(), context.end(), [](uintptr_t word) { return word != 0; })) {
++        layout.isolation = std::move(context);
++    }
++    return layout.equatable != nullptr;
++}
++
++void build(Layout &layout) {
++    const metadata *type = layout.type;
++    auto mode = layout.mode;
++    // Reflection records a noncopyable field as (), and an enum payload cannot be copied to be projected.
++    if (!type->is_copyable()) {
++        return;
++    }
++    if (mode == OAGComparisonModeEquatableAlways ||
++        (mode == OAGComparisonModeEquatableUnlessPOD && !type->getValueWitnesses()->isPOD())) {
++        if (!is_integer(type) && find_equatable(layout)) {
++            layout.kind = Layout::Kind::Equatable;
++            return;
++        }
++    }
++
++    std::vector<field> fields;
++    switch (type->getKind()) {
++    case MetadataKind::Struct:
++    case MetadataKind::Tuple:
++        if (type->read_fields(fields)) {
++            build_fields(layout, fields);
++        }
++        break;
++    case MetadataKind::Enum:
++    case MetadataKind::Optional:
++        if (!type->getValueWitnesses()->flags.hasEnumWitnesses() || !type->read_fields(fields) || fields.empty()) {
++            break;
++        }
++        layout.kind = Layout::Kind::Enum;
++        for (auto &enum_case : fields) {
++            layout.payloads.push_back(enum_case.type == nullptr || enum_case.indirect
++                                          ? nullptr
++                                          : layout_for(enum_case.type, mode));
++        }
++        layout.cases = std::move(fields);
++        break;
++    case MetadataKind::Existential: {
++        auto existential = static_cast<const ExistentialTypeMetadata *>(static_cast<const Metadata *>(type));
++        // An error existential is one reference to a box: compared by identity.
++        if (existential->Flags.getSpecialProtocol() != SpecialProtocol::Error) {
++            layout.kind = existential->isClassBounded() ? Layout::Kind::ClassExistential : Layout::Kind::Existential;
++        }
++        break;
++    }
++    default:
++        // Classes, functions, metatypes and builtins.
++        break;
++    }
++}
++
++struct LayoutCache {
++    std::shared_mutex mutex;
++    // The key is the type metadata, which is pointer aligned, plus the mode in the low bits.
++    std::unordered_map<uintptr_t, const Layout *> layouts;
++    std::unordered_map<const void *, OAGComparisonMode> overrides;
++    uint64_t generation = 0;
++
++    static LayoutCache &shared() {
++        static LayoutCache *cache = new LayoutCache();
++        return *cache;
++    }
++};
++
++const Layout *layout_for(const metadata *type, OAGComparisonMode mode) {
++    LayoutCache &cache = LayoutCache::shared();
++    uintptr_t key = reinterpret_cast<uintptr_t>(type) | mode;
++    while (true) {
++        uint64_t generation;
++        auto effective_mode = mode;
++        {
++            std::shared_lock lock(cache.mutex);
++            if (auto found = cache.layouts.find(key); found != cache.layouts.end()) {
++                return found->second;
++            }
++            generation = cache.generation;
++            if (auto descriptor = type->descriptor()) {
++                if (auto found = cache.overrides.find(descriptor); found != cache.overrides.end()) {
++                    effective_mode = found->second;
++                }
++            }
++        }
++        auto layout = new Layout();
++        layout->type = type;
++        layout->mode = effective_mode;
++        // Built unlocked: it recurses and calls into the runtime.
++        build(*layout);
++        std::unique_lock lock(cache.mutex);
++        if (generation == cache.generation) {
++            auto [entry, inserted] = cache.layouts.try_emplace(key, layout);
++            if (!inserted) {
++                delete layout;
++            }
++            return entry->second;
++        }
++        delete layout;
++    }
++}
++
++// Modes above the last one mean the last one.
++OAGComparisonMode clamped_mode(uint32_t mode) {
++    return OAGComparisonMode(std::min<uint32_t>(mode, OAGComparisonModeEquatableAlways));
++}
++
++const Layout *layout_for(OAGTypeID type_id, OAGComparisonOptions options) {
++    return layout_for(reinterpret_cast<const metadata *>(type_id),
++                      clamped_mode(options & OAGComparisonOptionsComparisonModeMask));
++}
++
++} // namespace
+ 
+ const void *OAGComparisonStateGetDestination(OAGComparisonState state) {
+     return ((const OAGComparisonStateStorage *)state)->destination;
+@@ -22,17 +341,22 @@ OAGTypeID OAGComparisonStateGetFieldType(OAGComparisonState state) {
+ }
+ 
+ bool OAGCompareValues(const void *lhs, const void *rhs, OAGTypeID type, OAGComparisonOptions options) {
+-    // TODO
+-    return false;
++    return compare(*layout_for(type, options),
++                   static_cast<const unsigned char *>(lhs), static_cast<const unsigned char *>(rhs));
+ }
+ 
+ const unsigned char *_Nullable OAGPrefetchCompareValues(OAGTypeID type_id,
+                                                        OAGComparisonOptions options,
+                                                        uint32_t priority) {
+-    // TODO
+-    return nullptr;
++    // Opaque to callers: the cached layout, built now.
++    return reinterpret_cast<const unsigned char *>(layout_for(type_id, options));
+ }
+ 
+ void OAGOverrideComparisonForTypeDescriptor(void *descriptor, OAGComparisonMode mode) {
+-    // TODO
++    LayoutCache &cache = LayoutCache::shared();
++    std::unique_lock lock(cache.mutex);
++    cache.overrides[descriptor] = clamped_mode(mode);
++    // Old layouts may be in use, so they are dropped from the cache but not freed.
++    cache.layouts.clear();
++    ++cache.generation;
+ }
+diff --git a/Sources/OpenAttributeGraphCxx/Graph/OAGGraph.cpp b/Sources/OpenAttributeGraphCxx/Graph/OAGGraph.cpp
+index afa2c29..ef5ddb4 100644
+--- a/Sources/OpenAttributeGraphCxx/Graph/OAGGraph.cpp
++++ b/Sources/OpenAttributeGraphCxx/Graph/OAGGraph.cpp
+@@ -205,11 +205,6 @@ void OAGGraphSetNeedsUpdate(OAGGraphRef graph) {
+     // graph->context->set_needs_update();
+ }
+ 
+-bool OAGGraphAnyInputsChanged(const OAGAttribute *excluded_inputs, size_t count) {
+-    // TODO
+-    return false;
+-}
+-
+ bool OAGGraphBeginDeferringSubgraphInvalidation(OAGGraphRef graph) {
+     // TODO
+     return false;
+diff --git a/Sources/OpenAttributeGraphCxx/Runtime/metadata.cpp b/Sources/OpenAttributeGraphCxx/Runtime/metadata.cpp
+index f825faa..ec44f2b 100644
+--- a/Sources/OpenAttributeGraphCxx/Runtime/metadata.cpp
++++ b/Sources/OpenAttributeGraphCxx/Runtime/metadata.cpp
+@@ -7,8 +7,179 @@
+ 
+ #include <OpenAttributeGraphCxx/Runtime/metadata.hpp>
+ 
++#include <swift/RemoteInspection/Records.h>
++#include <cstring>
++
++using OAG::swift::field;
+ using OAG::swift::metadata;
+ 
++namespace {
++
++// Symbolic references embed offsets that may contain zero bytes, so strlen is not enough.
++// `literal` is set to the start of the characters after the last one.
++size_t mangled_name_length(const char *name, const char *&literal) {
++    const char *end = name;
++    literal = name;
++    while (*end != '\0') {
++        if (*end >= 0x01 && *end <= 0x17) {
++            end += 1 + sizeof(int32_t);
++            literal = end;
++        } else if (*end >= 0x18 && *end <= 0x1f) {
++            end += 1 + sizeof(void *);
++            literal = end;
++        } else {
++            ++end;
++        }
++    }
++    return end - name;
++}
++
++// The fields of an imported C type leave out bitfields and unions.
++bool is_imported(const TargetContextDescriptor<InProcess> *context) {
++    while (context != nullptr && context->getKind() != ContextDescriptorKind::Module) {
++        context = context->Parent.get();
++    }
++    return context == nullptr ||
++        std::strcmp(static_cast<const TargetModuleContextDescriptor<InProcess> *>(context)->Name.get(), "__C") == 0;
++}
++
++// Struct fields, enum payloads and the tuples and optionals in them store a concrete metatype in no bytes, but the
++// metadata of those types counts a pointer for it.
++bool contains_metatype(const Metadata *type) {
++    switch (type->getKind()) {
++        case MetadataKind::Metatype:
++            return true;
++        case MetadataKind::Optional: {
++            auto optional = static_cast<const EnumMetadata *>(type);
++            auto words = reinterpret_cast<const Metadata *const *>(type);
++            return contains_metatype(words[optional->getDescription()->getGenericArgumentOffset()]);
++        }
++        case MetadataKind::Tuple: {
++            auto tuple = static_cast<const TupleTypeMetadata *>(type);
++            for (size_t i = 0; i < tuple->NumElements; ++i) {
++                if (contains_metatype(tuple->getElement(i).Type)) {
++                    return true;
++                }
++            }
++            return false;
++        }
++        default:
++            return false;
++    }
++}
++
++// Metadata made at run time says it is copyable whatever its arguments are, so the descriptor is asked too.
++template <typename Descriptor>
++bool is_copyable_value(const Descriptor *descriptor, const Metadata *type) {
++    auto inverted = static_cast<const TargetContextDescriptor<InProcess> *>(descriptor)->getInvertedProtocols();
++    if (inverted == nullptr || !inverted->containsCopyable()) {
++        return true;
++    }
++    if (!descriptor->hasConditionalInvertedProtocols() ||
++        !descriptor->getConditionalInvertedProtocols().containsCopyable()) {
++        return false;
++    }
++    // Packs and values change the layout of the arguments: not walked.
++    auto &flags = descriptor->getGenericContextHeader().Flags;
++    if (flags.hasTypePacks() || flags.hasValues()) {
++        return false;
++    }
++    auto arguments = reinterpret_cast<const metadata *const *>(type) + descriptor->getGenericArgumentOffset();
++    for (auto parameter : descriptor->getGenericParams()) {
++        if (parameter.hasKeyArgument() && !(*arguments++)->is_copyable()) {
++            return false;
++        }
++    }
++    return true;
++}
++
++} // namespace
++
++bool metadata::is_copyable() const {
++    if (!getValueWitnesses()->flags.isCopyable()) {
++        return false;
++    }
++    switch (getKind()) {
++        case MetadataKind::Struct:
++            return is_copyable_value(static_cast<const TargetStructDescriptor<InProcess> *>(descriptor()), this);
++        case MetadataKind::Enum:
++        case MetadataKind::Optional:
++            return is_copyable_value(static_cast<const TargetEnumDescriptor<InProcess> *>(descriptor()), this);
++        default:
++            return true;
++    }
++}
++
++bool metadata::read_fields(std::vector<field> &fields) const {
++    if (getKind() == MetadataKind::Tuple) {
++        auto tuple = static_cast<const TupleTypeMetadata *>(getType());
++        for (size_t i = 0; i < tuple->NumElements; ++i) {
++            auto &element = tuple->getElement(i);
++            fields.push_back({static_cast<const metadata *>(element.Type), element.Offset, false, true});
++        }
++        return true;
++    }
++
++    bool is_struct = getKind() == MetadataKind::Struct;
++    if (!is_struct && getKind() != MetadataKind::Enum && getKind() != MetadataKind::Optional) {
++        return false;
++    }
++    auto context = descriptor();
++    auto records = context->Fields.get();
++    if (records == nullptr || is_imported(context)) {
++        return false;
++    }
++
++    size_t count;
++    const uint32_t *offsets = nullptr;
++    if (is_struct) {
++        auto struct_metadata = static_cast<const StructMetadata *>(getType());
++        count = struct_metadata->getDescription()->NumFields;
++        offsets = struct_metadata->getFieldOffsets();
++        // A sized struct without stored properties has a raw layout.
++        if (records->getFields().size() != count || (count == 0 && vw_size() != 0)) {
++            return false;
++        }
++    } else {
++        count = static_cast<const TargetEnumDescriptor<InProcess> *>(context)->getNumPayloadCases();
++        if (records->getFields().size() < count) {
++            return false;
++        }
++    }
++
++    // Not getGenericArgs(), which needs a function that libswiftCore does not export.
++    const void *const *generic_args = nullptr;
++    if (context->isGeneric()) {
++        int32_t offset = is_struct
++            ? static_cast<const TargetStructDescriptor<InProcess> *>(context)->getGenericArgumentOffset()
++            : static_cast<const TargetEnumDescriptor<InProcess> *>(context)->getGenericArgumentOffset();
++        generic_args = reinterpret_cast<const void *const *>(getType()) + offset;
++    }
++    for (size_t i = 0; i < count; ++i) {
++        auto &record = records->getFields()[i];
++        const Metadata *type = nullptr;
++        bool strong = true;
++        if (record.hasMangledTypeName()) {
++            const char *name = record.MangledTypeName.get();
++            const char *literal;
++            size_t length = mangled_name_length(name, literal);
++            type = swift_getTypeByMangledNameInContext(name, length, context, generic_args);
++            // Xw, Xo and Xu: weak, unowned and unmanaged storage of the named type
++            const char *end = name + length;
++            strong = !(end - literal >= 2 && end[-2] == 'X' && (end[-1] == 'w' || end[-1] == 'o' || end[-1] == 'u'));
++        }
++        if (type != nullptr && contains_metatype(type)) {
++            type = nullptr;
++        }
++        if (type == nullptr && is_struct) {
++            return false;
++        }
++        fields.push_back({static_cast<const metadata *>(type), is_struct ? offsets[i] : 0,
++                          record.isIndirectCase(), strong});
++    }
++    return true;
++}
++
+ void metadata::append_description(CFMutableStringRef description) const OAG_NOEXCEPT {
+     // TODO
+ }
+diff --git a/Sources/OpenAttributeGraphCxx/include/OpenAttributeGraphCxx/Graph/Graph.hpp b/Sources/OpenAttributeGraphCxx/include/OpenAttributeGraphCxx/Graph/Graph.hpp
+index c8f6ee2..a740ff3 100644
+--- a/Sources/OpenAttributeGraphCxx/include/OpenAttributeGraphCxx/Graph/Graph.hpp
++++ b/Sources/OpenAttributeGraphCxx/include/OpenAttributeGraphCxx/Graph/Graph.hpp
+@@ -90,15 +90,15 @@ public:
+     #endif
+ private:
+     static pthread_key_t _current_update_key;
+-    uint64_t _counter_4;
+-    uint32_t _counter_8;
+-    uint64_t _counter_0;
+-    bool _counter_9;
+-    uint64_t _counter_5;
+-    uint64_t _counter_1;
+-    uint64_t _counter_2;
+-    uint64_t _counter_10;
+-    uint64_t _counter_3;
++    uint64_t _counter_4 = 0;
++    uint32_t _counter_8 = 0;
++    uint64_t _counter_0 = 0;
++    bool _counter_9 = false;
++    uint64_t _counter_5 = 0;
++    uint64_t _counter_1 = 0;
++    uint64_t _counter_2 = 0;
++    uint64_t _counter_10 = 0;
++    uint64_t _counter_3 = 0;
+ public:
+     #if OAG_OBJC_FOUNDATION
+     static CFTypeRef description(const Graph * _Nullable graph, NSDictionary* dic);
+diff --git a/Sources/OpenAttributeGraphCxx/include/OpenAttributeGraphCxx/Runtime/metadata.hpp b/Sources/OpenAttributeGraphCxx/include/OpenAttributeGraphCxx/Runtime/metadata.hpp
+index 67ad576..bf75fb4 100644
+--- a/Sources/OpenAttributeGraphCxx/include/OpenAttributeGraphCxx/Runtime/metadata.hpp
++++ b/Sources/OpenAttributeGraphCxx/include/OpenAttributeGraphCxx/Runtime/metadata.hpp
+@@ -12,10 +12,25 @@
+ 
+ #include <swift/Runtime/Metadata.h>
+ #include <swift/Runtime/HeapObject.h>
++#include <vector>
+ using namespace swift;
+ 
++extern "C" OAG_SWIFT_CC(swift)
++const Metadata *swift_getTypeByMangledNameInContext(const char *name, size_t length, const void *context,
++                                                    const void *const *generic_args);
++
+ namespace OAG {
+ namespace swift {
++class metadata;
++
++/// A stored property, a tuple element or the payload of an enum case.
++struct field {
++    const metadata *type; // nullptr: an enum payload whose type cannot be resolved or read
++    size_t offset;
++    bool indirect; // the enum payload is in a box
++    bool strong;   // false for weak, unowned and unmanaged storage
++};
++
+ class metadata: public Metadata {
+ public:
+     OAG_INLINE OAG_CONSTEXPR
+@@ -71,6 +86,13 @@ public:
+         }
+     }
+ 
++    /// False if values of this type cannot be copied, or if that cannot be told.
++    bool is_copyable() const;
++
++    /// Fills `fields` for a struct or a tuple, or with the payload cases of an enum, in tag order.
++    /// Returns false for other kinds and for a layout that cannot be read.
++    bool read_fields(std::vector<field> &fields) const;
++
+     void append_description(CFMutableStringRef description) const OAG_NOEXCEPT;
+ }; /* OAG::swift::metadata */
+ } /* OAG::swift */
