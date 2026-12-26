@@ -13,4 +13,4 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: sw_vers -productVersion && clang -O2 vm-purgable.c -o t && ./t
+      - run: sw_vers -productVersion && clang -O2 vm-purgable.c -o t && ./t && sudo ./t
