@@ -17,5 +17,10 @@ jobs:
       - run: |
           sw_vers
           SDK=$(xcrun --show-sdk-path)
-          xcrun clang -target x86_64-apple-ios17.0-macabi -isysroot "$SDK" -iframework "$SDK/System/iOSSupport/System/Library/Frameworks" mediaplayer_library.m -framework Foundation -framework MediaPlayer -Wl,-sectcreate,__TEXT,__info_plist,mplib.plist -o u
-          codesign -s - -f u; perl -e 'alarm 90; exec @ARGV' ./u || echo "FAIL exit code $?"
+          for h in AVAssetVariant AVAssetDownloadTask AVAssetDownloadStorageManager; do
+            f=$(find -L "$SDK/System/Library/Frameworks/AVFoundation.framework/Headers" "$SDK/System/Library/Frameworks/AVFoundation.framework/Frameworks" -name "$h.h" 2>/dev/null | head -1); echo "AVH ### $h ${f##*/}"
+            [ -z "$f" ] || xcrun clang -fpreprocessed -dD -E -P "$f" 2>/dev/null | grep -v '^#\|^ *$' | sed 's/^/AVH | /'
+          done
+          xcrun clang -fobjc-arc avdl.m -framework Foundation -framework AVFoundation -framework CoreMedia -o u
+          codesign -s - -f u
+          for n in 0 1 2; do echo "AVD ## $n"; perl -e 'alarm 60; exec @ARGV' ./u $n || echo "AVD exit code $?"; done
