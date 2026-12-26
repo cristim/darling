@@ -20,6 +20,7 @@
 #define MACH_MSGH_BITS_REMOTE(bits) ((bits) & MACH_MSGH_BITS_REMOTE_MASK)
 #define MACH_MSGH_BITS_LOCAL(bits)  (((bits) & MACH_MSGH_BITS_LOCAL_MASK) >> 8)
 #define MACH_MSGH_BITS_VOUCHER(bits) (((bits) & MACH_MSGH_BITS_VOUCHER_MASK) >> 16)
+#define MACH_MSGH_BITS_OTHER(bits) ((bits) & ~MACH_MSGH_BITS_PORTS_MASK)
 #define MACH_MSGH_BITS_IS_COMPLEX(bits) (((bits) & MACH_MSGH_BITS_COMPLEX) != 0)
 
 #define MACH_MSG_TYPE_MOVE_RECEIVE   16
@@ -48,6 +49,7 @@
 #define MACH_SEND_CANCEL     0x00000000u
 #define MACH_SEND_NOTIFY     0x00000080u
 #define MACH_SEND_TRAILER    0x00020000u
+#define MACH_SEND_NOIMPORTANCE 0x00040000u
 #define MACH_SEND_OVERRIDE   0x00000020u
 #define MACH_SEND_SYNC_OVERRIDE 0x00100000u
 #define MACH_SEND_PROPAGATE_QOS 0x00200000u
@@ -75,6 +77,7 @@
 #define MACH_MSG_SUCCESS          0x00000000u
 #define MACH_SEND_INVALID_DEST    0x10000003u
 #define MACH_SEND_TIMED_OUT       0x10000004u
+#define MACH_SEND_INVALID_VOUCHER 0x10000005u
 #define MACH_SEND_INTERRUPTED     0x10000007u
 #define MACH_SEND_INVALID_REPLY   0x10000009u
 #define MACH_SEND_INVALID_NOTIFY  0x1000000bu
@@ -100,6 +103,8 @@
 
 typedef int mach_msg_filter_id;
 typedef integer_t mach_msg_options_t;
+typedef unsigned int mach_msg_priority_t;
+#define MACH_MSG_PRIORITY_UNSPECIFIED ((mach_msg_priority_t)0)
 
 #define msgh_reserved msgh_voucher_port
 
@@ -197,6 +202,7 @@ typedef struct {
 #pragma pack(pop)
 
 typedef mach_msg_mac_trailer_t mach_msg_max_trailer_t;
+#define MAX_TRAILER_SIZE ((mach_msg_size_t)sizeof(mach_msg_max_trailer_t))
 
 #define round_msg(x) (((mach_msg_size_t)(x) + sizeof(natural_t) - 1) & ~(sizeof(natural_t) - 1))
 

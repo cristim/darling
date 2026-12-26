@@ -5,6 +5,7 @@
 
 #include <sys/cdefs.h>
 #include <mach/mach_types.h>
+#include <mach/vm_param.h>
 
 #ifndef VM_PROT_DEFAULT
 #define VM_PROT_DEFAULT (VM_PROT_READ | VM_PROT_WRITE)
@@ -29,6 +30,9 @@
 #endif
 #ifndef MEMORY_OBJECT_NULL
 #define MEMORY_OBJECT_NULL ((mach_port_t)0)
+#endif
+#ifndef mach_vm_round_page
+#define mach_vm_round_page(x) (((mach_vm_offset_t)(x) + PAGE_MASK) & ~((mach_vm_offset_t)PAGE_MASK))
 #endif
 #ifndef _LS_MEMORY_OBJECT_TYPES_DEFINED
 #define _LS_MEMORY_OBJECT_TYPES_DEFINED

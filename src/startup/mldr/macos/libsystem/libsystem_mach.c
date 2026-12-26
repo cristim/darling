@@ -18,6 +18,7 @@ mach_port_t mach_task_self(void) { return (mach_port_t)MACH_T1(MACH_N_TASK_SELF,
 mach_port_t mach_thread_self(void) { return (mach_port_t)MACH_T1(MACH_N_THREAD_SELF, 0); }
 mach_port_t mach_host_self(void) { return (mach_port_t)MACH_T1(MACH_N_HOST_SELF, 0); }
 mach_port_t mach_reply_port(void) { return (mach_port_t)MACH_T1(MACH_N_REPLY_PORT, 0); }
+mach_port_t thread_get_special_reply_port(void) { return (mach_port_t)MACH_T1(MACH_N_THREAD_GET_SPECIAL_REPLY_PORT, 0); }
 
 kern_return_t mach_port_allocate(mach_port_t task, mach_u32 right, mach_port_t *name)
 {
@@ -139,6 +140,21 @@ kern_return_t mach_vm_allocate(mach_port_t target, mach_u64 *address, mach_u64 s
 kern_return_t mach_vm_deallocate(mach_port_t target, mach_u64 address, mach_u64 size)
 {
 	return (kern_return_t)MACH_T3(MACH_N_VM_DEALLOCATE, target, address, size);
+}
+
+kern_return_t thread_destruct_special_reply_port(mach_port_t reply_port, int rights)
+{
+	mach_port_t self = mach_task_self();
+	switch (rights) {
+	case 0: /* THREAD_SPECIAL_REPLY_PORT_ALL */
+		return mach_port_destruct(self, reply_port, -1, 0);
+	case 1: /* THREAD_SPECIAL_REPLY_PORT_RECEIVE_ONLY */
+		return mach_port_destruct(self, reply_port, 0, 0);
+	case 2: /* THREAD_SPECIAL_REPLY_PORT_SEND_ONLY */
+		return mach_port_deallocate(self, reply_port);
+	default:
+		return KR_INVALID_ARGUMENT;
+	}
 }
 
 static mach_u32 rd_u32(const unsigned char *p)
