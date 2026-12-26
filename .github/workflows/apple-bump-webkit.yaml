@@ -3,7 +3,7 @@ name: Apple bump WebKit
 # Then guest tests on the newest nightly, with master's WebKit (before) and with this one (after).
 on:
   push:
-    branches: ['ci-proof/apple-bump-webkit-guest']
+    branches: ['ci-proof/apple-bump-webkit-473']
 permissions:
   contents: read
   actions: read
@@ -29,7 +29,7 @@ jobs:
         path: skills
         persist-credentials: false
     - run: |
-        echo DISPLAY=1 > request
+        printf 'DISPLAY=1\nSUB=src/external/xnu=darlinghq/darling-xnu@refs/pull/473/head\nBUILD=src/external/xnu/darling/src/libsystem_kernel\n' > request
         cp mine/tests/apple-bump/webkit/tests.txt tests
         bash g/prepare.sh request request tests out
         bash g/prepare.sh nightly out
@@ -49,15 +49,9 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
-        xz -dc new/overlay.tar.xz > out/overlay.tar
-        echo "after: WebKit of darlinghq/darling#4690" >> out/shas
-        # no package of master is left; this one is from a pull request of 12-23 (WebKit pin 5dd3f912c2, 8 commits before 9f5e0fda29)
-        id=17611863665
-        echo "before: WebKit 5dd3f912c2, artifact $id" | tee -a out/shas
-        gh api "repos/darlinghq/darling/actions/artifacts/$id/zip" > old.zip
-        mkdir old && cd old && unzip -q ../old.zip && dpkg-deb -x darling-webkit_*.deb x
-        mkdir -p y/opt && mv x/usr y/opt/darling && rm -rf y/opt/darling/share
-        tar -C y --owner=0 --group=0 -cf ../out/base.tar opt
+        xz -dc new/overlay.tar.xz > out/base.tar
+        echo "both arms: WebKit of darlinghq/darling#4690; after: darlinghq/darling-xnu#473 as well" >> out/shas
+        tar -tf out/overlay.tar | grep -v '/$' # libsystem_kernel only
     - uses: actions/upload-artifact@v4
       with:
         name: build
@@ -70,7 +64,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-        - { cpu: x86_64, os: ubuntu-24.04 }
         - { cpu: arm64, os: ubuntu-24.04-arm }
     runs-on: ${{ matrix.os }}
     container:
