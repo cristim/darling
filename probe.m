@@ -1,16 +1,145 @@
-#import <Foundation/Foundation.h>
-#define P(...) do { printf("P " __VA_ARGS__); printf("\n"); fflush(stdout); } while (0)
-int main(int argc, char **argv)
+// CFLAGS: -Isrc/frameworks/UIKit/include -framework Foundation -framework CoreGraphics
+/*
+ This file is part of Darling.
+
+ Copyright (C) 2026 Lubos Dolezel
+
+ Darling is free software: you can redistribute it and/or modify
+ it under the terms of the GNU General Public License as published by
+ the Free Software Foundation, either version 3 of the License, or
+ (at your option) any later version.
+
+ Darling is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+
+ You should have received a copy of the GNU General Public License
+ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
+*/
+/* Private UIKit methods that News calls while it builds its page views, with the results of macOS 26.7.3.
+ * An application, because only a scroll view in a window animates. */
+#import <UIKit/UIKit.h>
+#import <objc/message.h>
+#include <dlfcn.h>
+#include <stdio.h>
+
+@interface UIViewController (Private)
+- (UINavigationBar *)_hostingNavigationBar;
+- (void)_updateTabBarLayout;
+@end
+@interface UIScrollView (Private)
+- (BOOL)_isAnimatingScroll;
+- (BOOL)_isAnimatingScrollTest;
+@end
+@interface UIScrollEdgeEffect (Private)
+- (UIColor *)_color;
+- (void)_setColor:(UIColor *)color;
+@end
+@interface UIView (Private)
+- (id)coordinateSpace;
+@end
+
+static int failures;
+#define CHECK(condition) do { if (!(condition)) { printf("FAIL line %d: %s\n", __LINE__, #condition); failures++; } } while (0)
+#define MAKE(name) [[NSClassFromString(@#name) alloc] init]
+
+static void checkBars(void)
 {
-	NSURL *none = nil; NSString *text = nil; NSURL *web = [NSURL URLWithString:@"https://example.com/a"];
-	NSString *want = @(argv[1]);
-	@try {
-	if ([want isEqual:@"write"]) for (int k = 0; k < 2; k++) { NSError *e = nil; __block int ran = 0; __block NSURL *got; [[NSFileCoordinator new] coordinateWritingItemAtURL:k ? web : none options:0 error:&e byAccessor:^(NSURL *u) { ran = 1; got = u; }]; P("write %s: ran %d url %s error %s", k ? "web" : "nil", ran, got.description.UTF8String ?: "nil", e.description.UTF8String ?: "nil"); }
-	if ([want isEqual:@"read"]) for (int k = 0; k < 2; k++) { NSError *e = nil; __block int ran = 0; __block NSURL *got; [[NSFileCoordinator new] coordinateReadingItemAtURL:k ? web : none options:0 error:&e byAccessor:^(NSURL *u) { ran = 1; got = u; }]; P("read %s: ran %d url %s error %s", k ? "web" : "nil", ran, got.description.UTF8String ?: "nil", e.description.UTF8String ?: "nil"); }
-	if ([want isEqual:@"web"]) { NSError *e = nil; __block int ran = 0; [[NSFileCoordinator new] coordinateWritingItemAtURL:web options:0 error:&e byAccessor:^(NSURL *u) { ran = 1; }]; P("web alone: ran %d error %s", ran, e.description.UTF8String ?: "nil"); }
-	if ([want isEqual:@"intent"]) { NSFileAccessIntent *i = [NSFileAccessIntent writingIntentWithURL:none options:0]; P("intent %s url %s", i ? "object" : "nil", i.URL.description.UTF8String ?: "nil"); }
-	if ([want isEqual:@"representation"]) { const char *c = [NSFileManager.defaultManager fileSystemRepresentationWithPath:text]; P("nil path gives %s", c ?: "NULL"); }
-	if ([want isEqual:@"empty"]) { const char *c = [NSFileManager.defaultManager fileSystemRepresentationWithPath:@""]; P("empty path gives %s", c ?: "NULL"); }
-	} @catch (NSException *e) { P("%s raised %s: %s", argv[1], e.name.UTF8String, e.reason.UTF8String); }
-	P("%s end", argv[1]); return 0;
+	UIViewController *root = MAKE(UIViewController);
+	UINavigationController *navigation = [[NSClassFromString(@"UINavigationController") alloc] initWithRootViewController:root];
+	CHECK([navigation _hostingNavigationBar] != nil && [navigation _hostingNavigationBar] == navigation.navigationBar);
+	CHECK([root _hostingNavigationBar] == nil);
+	navigation.navigationBarHidden = YES;
+	CHECK([navigation _hostingNavigationBar] == nil);
+	navigation.navigationBarHidden = NO;
+	CHECK([navigation _hostingNavigationBar] == navigation.navigationBar);
+
+	UINavigationController *empty = MAKE(UINavigationController);
+	CHECK([empty _hostingNavigationBar] == nil);
+	UINavigationBar *bar = empty.navigationBar;
+	CHECK(bar != nil && [empty _hostingNavigationBar] == bar);
+
+	UIViewController *plain = MAKE(UIViewController);
+	[plain _updateTabBarLayout];
+	CHECK(!plain.isViewLoaded);
+}
+
+static void checkViews(void)
+{
+	UIView *view = MAKE(UIView);
+	CHECK([view coordinateSpace] == view);
+
+	UIScrollView *scroll = MAKE(UIScrollView);
+	UIColor *color = [NSClassFromString(@"UIColor") colorWithRed:0.1 green:0.2 blue:0.3 alpha:1];
+	CHECK([scroll.topEdgeEffect _color] == nil);
+	[scroll.topEdgeEffect _setColor:color];
+	CHECK([scroll.topEdgeEffect _color] == color && [scroll.bottomEdgeEffect _color] == nil);
+	[scroll.topEdgeEffect _setColor:nil];
+	CHECK([scroll.topEdgeEffect _color] == nil);
+
+	id (*make)(id, SEL, UIScrollView *, NSUInteger, int) = (void *)objc_msgSend;
+	id<UIInteraction> pocket = make([NSClassFromString(@"_UIScrollPocketInteraction") alloc],
+	                                NSSelectorFromString(@"initWithScrollView:edge:style:"), scroll, UIRectEdgeTop, 2);
+	CHECK(pocket != nil && [pocket view] == nil);
+	[view addInteraction:pocket];
+	CHECK([view.interactions containsObject:pocket] && [pocket view] == view);
+}
+
+@interface MethodsDelegate : UIResponder <UIApplicationDelegate>
+@property (strong) UIWindow *window;
+@end
+
+@implementation MethodsDelegate {
+	UIScrollView *_scroll;
+	int _polls;
+}
+
+- (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)options
+{
+	[self performSelector:@selector(start) withObject:nil afterDelay:0.5];
+	return YES;
+}
+
+- (void)start
+{
+	checkBars();
+	checkViews();
+	self.window = [[NSClassFromString(@"UIWindow") alloc] initWithFrame:CGRectMake(0, 0, 300, 300)];
+	self.window.rootViewController = MAKE(UIViewController);
+	[self.window makeKeyAndVisible];
+	_scroll = [[NSClassFromString(@"UIScrollView") alloc] initWithFrame:CGRectMake(0, 0, 300, 300)];
+	_scroll.contentSize = CGSizeMake(300, 3000);
+	[self.window.rootViewController.view addSubview:_scroll];
+	CHECK(!_scroll.isScrollAnimating && ![_scroll _isAnimatingScroll] && ![_scroll _isAnimatingScrollTest]);
+	[_scroll setContentOffset:CGPointMake(0, 900) animated:YES];
+	CHECK(_scroll.isScrollAnimating && [_scroll _isAnimatingScroll] && ![_scroll _isAnimatingScrollTest]);
+	[self performSelector:@selector(finish) withObject:nil afterDelay:0.1];
+}
+
+/* Waits for the end of the animation, for ten seconds at most. */
+- (void)finish
+{
+	if ([_scroll _isAnimatingScroll] && ++_polls < 100) {
+		[self performSelector:@selector(finish) withObject:nil afterDelay:0.1];
+		return;
+	}
+	CHECK(_scroll.contentOffset.y == 900);
+	CHECK(!_scroll.isScrollAnimating && ![_scroll _isAnimatingScroll]);
+	[_scroll setContentOffset:CGPointMake(0, 100) animated:NO];
+	CHECK(!_scroll.isScrollAnimating && ![_scroll _isAnimatingScroll]);
+	printf(failures == 0 ? "PASS\n" : "%d checks failed\n", failures);
+	exit(failures != 0);
+}
+@end
+
+int main(int argc, char *argv[])
+{
+	if (!dlopen("/System/iOSSupport/System/Library/Frameworks/UIKit.framework/UIKit", RTLD_NOW | RTLD_GLOBAL)) {
+		fprintf(stderr, "dlopen: %s\n", dlerror());
+		return 2;
+	}
+	@autoreleasepool {
+		return UIApplicationMain(argc, argv, nil, @"MethodsDelegate");
+	}
 }
