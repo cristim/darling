@@ -99,6 +99,10 @@ int main(void)
 		skip(reader, 1, 1);
 		CHECK(AT(reader, 50, 14, YES));
 
+		const uint8_t invalid[] = { 2, 0xff, 0xfe, 1 };
+		reader = [[readerClass alloc] initWithData:[NSData dataWithBytes:invalid length:sizeof(invalid)]];
+		CHECK(readString(reader) == nil && AT(reader, 3, 4, NO));
+
 		CHECK(AT([[readerClass alloc] initWithData:nil], 0, 0, NO));
 		printf("%d failures\n", failures);
 		return failures != 0;
