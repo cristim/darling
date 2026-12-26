@@ -11,4 +11,4 @@ jobs:
         persist-credentials: false
     - run: |
         sw_vers
-        clang nsfilecoordinator-error.m -framework Foundation -o t && perl -e 'alarm 60; exec @ARGV' ./t
+        clang isns.m -framework Foundation -o t && perl -e 'alarm 60; exec @ARGV' ./t
