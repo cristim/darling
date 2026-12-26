@@ -1514,6 +1514,164 @@ IN_VALUE_EQUALITY
 
 @end
 
+@implementation INBookRestaurantReservationIntent
+IN_MORE_KEYS(@"restaurant", @"bookingDateComponents", @"partySize", @"bookingIdentifier", @"guest",
+	@"selectedOffer", @"guestProvidedSpecialRequestText")
+IN_VALUE_EQUALITY
+
+- (instancetype)initWithRestaurant:(INRestaurant *)restaurant bookingDateComponents:(NSDateComponents *)bookingDateComponents partySize:(NSUInteger)partySize bookingIdentifier:(NSString *)bookingIdentifier guest:(INRestaurantGuest *)guest selectedOffer:(INRestaurantOffer *)selectedOffer guestProvidedSpecialRequestText:(NSString *)guestProvidedSpecialRequestText
+{
+	if (!(self = [super init]))
+		return nil;
+	_restaurant = [restaurant copy];
+	_bookingDateComponents = [bookingDateComponents copy];
+	_partySize = partySize;
+	_bookingIdentifier = [bookingIdentifier copy];
+	_guest = [guest copy];
+	_selectedOffer = [selectedOffer copy];
+	_guestProvidedSpecialRequestText = [guestProvidedSpecialRequestText copy];
+	return self;
+}
+
+@end
+
+@implementation INGetAvailableRestaurantReservationBookingsIntent
+IN_MORE_KEYS(@"restaurant", @"partySize", @"preferredBookingDateComponents", @"maximumNumberOfResults",
+	@"earliestBookingDateForResults", @"latestBookingDateForResults")
+IN_VALUE_EQUALITY
+
+- (instancetype)initWithRestaurant:(INRestaurant *)restaurant partySize:(NSUInteger)partySize preferredBookingDateComponents:(NSDateComponents *)preferredBookingDateComponents maximumNumberOfResults:(NSNumber *)maximumNumberOfResults earliestBookingDateForResults:(NSDate *)earliestBookingDateForResults latestBookingDateForResults:(NSDate *)latestBookingDateForResults
+{
+	if (!(self = [super init]))
+		return nil;
+	_restaurant = [restaurant copy];
+	_partySize = partySize;
+	_preferredBookingDateComponents = [preferredBookingDateComponents copy];
+	_maximumNumberOfResults = [maximumNumberOfResults copy];
+	_earliestBookingDateForResults = [earliestBookingDateForResults copy];
+	_latestBookingDateForResults = [latestBookingDateForResults copy];
+	return self;
+}
+
+@end
+
+@implementation INGetAvailableRestaurantReservationBookingDefaultsIntent
+IN_MORE_KEYS(@"restaurant")
+IN_VALUE_EQUALITY
+
+- (instancetype)initWithRestaurant:(INRestaurant *)restaurant
+{
+	if (!(self = [super init]))
+		return nil;
+	_restaurant = [restaurant copy];
+	return self;
+}
+
+@end
+
+@implementation INGetUserCurrentRestaurantReservationBookingsIntent
+IN_MORE_KEYS(@"restaurant", @"reservationIdentifier", @"maximumNumberOfResults",
+	@"earliestBookingDateForResults")
+IN_VALUE_EQUALITY
+
+- (instancetype)initWithRestaurant:(INRestaurant *)restaurant reservationIdentifier:(NSString *)reservationIdentifier maximumNumberOfResults:(NSNumber *)maximumNumberOfResults earliestBookingDateForResults:(NSDate *)earliestBookingDateForResults
+{
+	if (!(self = [super init]))
+		return nil;
+	_restaurant = [restaurant copy];
+	_reservationIdentifier = [reservationIdentifier copy];
+	_maximumNumberOfResults = [maximumNumberOfResults copy];
+	_earliestBookingDateForResults = [earliestBookingDateForResults copy];
+	return self;
+}
+
+@end
+
+@implementation INGetRestaurantGuestIntent
+IN_VALUE_EQUALITY
+@end
+
+@implementation INBookRestaurantReservationIntentResponse
+IN_MORE_KEYS(@"code", @"userBooking")
+IN_VALUE_EQUALITY
+
+- (instancetype)initWithCode:(INBookRestaurantReservationIntentCode)code userActivity:(NSUserActivity *)userActivity
+{
+	if (!(self = [super init]))
+		return nil;
+	_code = code;
+	self.userActivity = userActivity;
+	return self;
+}
+
+@end
+
+@implementation INGetAvailableRestaurantReservationBookingsIntentResponse
+IN_MORE_KEYS(@"code", @"availableBookings", @"localizedRestaurantDescriptionText",
+	@"localizedBookingAdvisementText", @"termsAndConditions")
+IN_VALUE_EQUALITY
+
+- (instancetype)initWithAvailableBookings:(NSArray<INRestaurantReservationBooking *> *)availableBookings code:(INGetAvailableRestaurantReservationBookingsIntentCode)code userActivity:(NSUserActivity *)userActivity
+{
+	if (!(self = [super init]))
+		return nil;
+	_code = code;
+	_availableBookings = [availableBookings copy];
+	self.userActivity = userActivity;
+	return self;
+}
+
+@end
+
+@implementation INGetAvailableRestaurantReservationBookingDefaultsIntentResponse
+IN_MORE_KEYS(@"code", @"defaultPartySize", @"defaultBookingDate", @"maximumPartySize", @"minimumPartySize",
+	@"providerImage")
+IN_VALUE_EQUALITY
+
+- (instancetype)initWithDefaultPartySize:(NSUInteger)defaultPartySize defaultBookingDate:(NSDate *)defaultBookingDate code:(INGetAvailableRestaurantReservationBookingDefaultsIntentResponseCode)code userActivity:(NSUserActivity *)userActivity
+{
+	if (!(self = [super init]))
+		return nil;
+	_code = code;
+	_defaultPartySize = defaultPartySize;
+	_defaultBookingDate = [defaultBookingDate copy];
+	self.userActivity = userActivity;
+	return self;
+}
+
+@end
+
+@implementation INGetUserCurrentRestaurantReservationBookingsIntentResponse
+IN_MORE_KEYS(@"code", @"userCurrentBookings")
+IN_VALUE_EQUALITY
+
+- (instancetype)initWithUserCurrentBookings:(NSArray<INRestaurantReservationUserBooking *> *)userCurrentBookings code:(INGetUserCurrentRestaurantReservationBookingsIntentResponseCode)code userActivity:(NSUserActivity *)userActivity
+{
+	if (!(self = [super init]))
+		return nil;
+	_code = code;
+	_userCurrentBookings = [userCurrentBookings copy];
+	self.userActivity = userActivity;
+	return self;
+}
+
+@end
+
+@implementation INGetRestaurantGuestIntentResponse
+IN_MORE_KEYS(@"code", @"guest", @"guestDisplayPreferences")
+IN_VALUE_EQUALITY
+
+- (instancetype)initWithCode:(INGetRestaurantGuestIntentResponseCode)code userActivity:(NSUserActivity *)userActivity
+{
+	if (!(self = [super init]))
+		return nil;
+	_code = code;
+	self.userActivity = userActivity;
+	return self;
+}
+
+@end
+
 @implementation INDefaultCardTemplate
 IN_CODED(@"title", @"subtitle", @"image")
 IN_VALUE_EQUALITY
