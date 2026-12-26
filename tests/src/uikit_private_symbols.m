@@ -19,7 +19,7 @@ static int failures;
 @end
 @implementation AppDelegate
 /* Runs before the first window is drawn. */
-- (void)sceneWillConnect:(NSNotification *)notification
+- (void)checkWithScene:(UIWindowScene *)scene
 {
 	UIImage *symbol = [UIImage _systemImageNamed:@"star"];
 	CHECK(symbol != nil && symbol.isSymbolImage);
@@ -29,7 +29,6 @@ static int failures;
 	CHECK([UIImage _systemImageNamed:@"no.such.symbol.name"] == nil);
 	CHECK([UIImage _systemImageNamed:@""] == nil && [UIImage _systemImageNamed:nil] == nil);
 
-	UIWindowScene *scene = notification.object;
 	UIStatusBarManager *manager = scene.statusBarManager;
 	CHECK(manager != nil && scene.statusBarManager == manager);
 	CHECK(manager.debugMenuHandler == nil);
@@ -44,8 +43,13 @@ static int failures;
 	exit(failures != 0);
 }
 
-- (BOOL)application:(UIApplication *)application willFinishLaunchingWithOptions:(NSDictionary *)options
+- (void)sceneWillConnect:(NSNotification *)notification { [self checkWithScene:notification.object]; }
+
+- (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)options
 {
+	UIWindowScene *scene = (UIWindowScene *)application.connectedScenes.anyObject;
+	if (scene != nil)
+		[self checkWithScene:scene];
 	[NSNotificationCenter.defaultCenter addObserver:self selector:@selector(sceneWillConnect:) name:UISceneWillConnectNotification object:nil];
 	return YES;
 }
