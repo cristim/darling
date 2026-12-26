@@ -11,7 +11,7 @@ int main(int argc, char **argv)
 	@autoreleasepool {
 		setvbuf(stdout, NULL, _IOLBF, 0);
 		NSArray *texts = @[ @"+14155550123", @"4155550123", @"(415) 555-0123", @"911", @"tel:+14155550123", @"mailto:a@example.com", @"a@example.com", @"A.B@Example.COM", @"mailto:+14155550123", @"", @"x", @"urn:biz:123", @"token:abc/mailto:a@example.com", @"device:1234", @"+442079460958", @"a b@example.com" ];
-		const char *functions[] = { "IDSCopyIDForPhoneNumber", "IDSCopyIDForEmailAddress", "IDSCopyRawAddressForDestination" };
+		static const char *const functions[] = { "IDSCopyIDForPhoneNumber", "IDSCopyIDForEmailAddress", "IDSCopyRawAddressForDestination" };
 		NSMutableArray *cases = [NSMutableArray array];
 		for (int f = 0; f < 3; f++) { for (NSString *t in texts) [cases addObject:^{ void *h = load("IDS"); id (*c)(id) = dlsym(h, functions[f]); show([NSString stringWithFormat:@"%s(%@)", functions[f], t].UTF8String, c(t)); }]; [cases addObject:^{ void *h = load("IDS"); id (*c)(id) = dlsym(h, functions[f]); show([NSString stringWithFormat:@"%s(nil)", functions[f]].UTF8String, c(nil)); }]; }
 		for (NSString *t in @[ @"+14155550123", @"4155550123", @"+442079460958" ]) [cases addObject:^{
