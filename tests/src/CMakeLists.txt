@@ -127,6 +127,7 @@ foreach (entry IN ITEMS
 		"coredata_relationship_fault|cocotron/tests/coredata-relationship-fault.m|CoreData|"
 		"quartzcore_layer_setneedsdisplay_dispatch|cocotron/tests/quartzcore-layer-setneedsdisplay-dispatch.m|QuartzCore,CoreGraphics|"
 		"nsdatecomponents_equality|corefoundation/tests/nsdatecomponents-equality.m|CoreFoundation|"
+		"coregraphics_one_bit_text|cocotron/tests/coregraphics-one-bit-text.c|CoreGraphics,CoreFoundation|"
 		"coregraphics_pdf_page_rotation|cocotron/tests/coregraphics-pdf-page-rotation.m|CoreGraphics,AppKit|"
 		"cfurl_bookmark_alias_record|corefoundation/tests/cfurl-bookmark-alias-record.m|CoreFoundation,CoreServices|"
 		"exception_identity_protected|darlingserver/tests/exception-identity-protected.c||X86_64"
