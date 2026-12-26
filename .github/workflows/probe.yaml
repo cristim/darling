@@ -11,6 +11,6 @@ jobs:
           persist-credentials: false
       - run: |
           sw_vers -productVersion
-          clang -w -g sz.m -framework AppKit -framework Foundation -o sz
-          for i in $(seq 1 13); do (perl -e "alarm 90; exec @ARGV" ./sz $i > o$i 2>&1; echo "rc $?" >> o$i) & done; wait
-          for i in $(seq 1 13); do echo "== case $i"; cat o$i; done; echo "== end"
+          clang -w -g ch.m -framework AppKit -framework Foundation -o ch
+          for i in $(seq 1 7); do (perl -e "alarm 90; exec @ARGV" ./ch $i > o$i 2>&1; echo "rc $?" >> o$i) & done; wait
+          for i in $(seq 1 7); do echo "== case $i"; cat o$i; done; echo "== end"
