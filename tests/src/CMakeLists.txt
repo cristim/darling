@@ -98,6 +98,10 @@ endforeach()
 foreach (entry IN ITEMS
 		"appkit_control_click_context_menu|cocotron/tests/appkit-control-click-context-menu.m|AppKit|DISPLAY,ARC"
 		"appkit_focus_stack|cocotron/tests/appkit-focus-stack.m|AppKit|"
+		"appkit_layout_conflict_keeps_size_floor|cocotron/tests/appkit-layout-conflict-keeps-size-floor.m|AppKit|DISPLAY"
+		"appkit_layout_remove_duplicate_constraint|cocotron/tests/appkit-layout-remove-duplicate-constraint.m|AppKit|DISPLAY"
+		"appkit_remove_view_layout_guide_constraint|cocotron/tests/appkit-remove-view-layout-guide-constraint.m|AppKit|DISPLAY"
+		"appkit_view_safe_area_layout_guide|cocotron/tests/appkit-view-safe-area-layout-guide.m|AppKit|DISPLAY"
 		"appkit_pasteboard_api|cocotron/tests/appkit-pasteboard-api.m|AppKit,CoreFoundation|"
 		"appkit_popup_item_targets|cocotron/tests/appkit-popup-item-targets.m|AppKit|"
 		"appkit_textfield_cell_interior|cocotron/tests/appkit-textfield-cell-interior.m|AppKit|DISPLAY"
