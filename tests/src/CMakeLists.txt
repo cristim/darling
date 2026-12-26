@@ -104,6 +104,7 @@ foreach (entry IN ITEMS
 		"appkit_view_safe_area_layout_guide|cocotron/tests/appkit-view-safe-area-layout-guide.m|AppKit|DISPLAY"
 		"appkit_pasteboard_api|cocotron/tests/appkit-pasteboard-api.m|AppKit,CoreFoundation|"
 		"appkit_popup_item_targets|cocotron/tests/appkit-popup-item-targets.m|AppKit|"
+		"appkit_system_info_popover_badge|cocotron/tests/appkit-system-info-popover-badge.m|AppKit|DISPLAY"
 		"appkit_textfield_cell_interior|cocotron/tests/appkit-textfield-cell-interior.m|AppKit|DISPLAY"
 		"appkit_window_saved_frame_menu|cocotron/tests/appkit-window-saved-frame-menu.m|AppKit|DISPLAY"
 		"foundation_nsxpc_reply_leak|foundation/tests/nsxpc-reply-leak.m||"
@@ -1277,6 +1278,22 @@ if (TARGET PreferencePanes)
 		endif()
 	endforeach()
 endif()
+if (TARGET SpeechObjects)
+	darling_guest_test(speechobjects_voice_object ARC)
+	foreach (arch IN ITEMS x86_64 i386)
+		if (TARGET speechobjects_voice_object_${arch})
+			add_dependencies(speechobjects_voice_object_${arch} SpeechObjects)
+		endif()
+	endforeach()
+endif()
+if (COMPONENT_gui AND TARGET UniversalAccess)
+	darling_guest_test(universalaccess_shortcut_picker ARC)
+	foreach (arch IN ITEMS x86_64 i386)
+		if (TARGET universalaccess_shortcut_picker_${arch})
+			add_dependencies(universalaccess_shortcut_picker_${arch} UniversalAccess)
+		endif()
+	endforeach()
+endif()
 darling_guest_test(cachedelete_copy_purgeable_space LIBRARIES CacheDelete CoreFoundation)
 darling_guest_test(cachedelete_purge_space LIBRARIES CacheDelete CoreFoundation)
 darling_guest_test(coreui_draw_options LIBRARIES CoreFoundation)
@@ -1291,11 +1308,21 @@ darling_guest_test(pdfkit_view DISPLAY LIBRARIES PDFKit CoreGraphics AppKit)
 darling_guest_test(pdfkit_constants LIBRARIES PDFKit)
 darling_guest_test(pdfkit_destination LIBRARIES PDFKit)
 darling_guest_test(pdfkit_documented_constants LIBRARIES PDFKit)
+darling_guest_test(pdfkit_preview_constants LIBRARIES PDFKit AppKit)
+foreach (arch IN ITEMS x86_64 i386)
+	if (TARGET CFOpenDirectory AND "${arch}" IN_LIST DARLING_ARCHS)
+		add_darling_executable(opendirectory_record_details_${arch} ARCHS ${arch} SOURCES ${CMAKE_SOURCE_DIR}/tests/opendirectory/record-details.c)
+		target_link_libraries(opendirectory_record_details_${arch} CFOpenDirectory CoreFoundation)
+		add_test(NAME opendirectory_record_details_${arch} COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:opendirectory_record_details_${arch}>)
+		set_tests_properties(opendirectory_record_details_${arch} PROPERTIES TIMEOUT 120)
+	endif()
+endforeach()
 darling_guest_test(pdfkit_page_image_options LIBRARIES PDFKit)
 # Classes and constants that the tests look up with dlopen
 foreach (entry IN ITEMS Accounts:accounts-extra-constants AuthKit:authkit-symbols
 		DataDetectors:datadetectors-constants DataDetectorsCore:datadetectorscore-constants
-		LinkPresentation:linkpresentation-classes ContactsUI:contactsui-stub-classes)
+		LinkPresentation:linkpresentation-classes ContactsUI:contactsui-stub-classes
+		Accessibility:accessibility-technology-constants CoreSpotlight:corespotlight-extra-symbols)
 	string(REPLACE ":" ";" entry ${entry})
 	list(GET entry 0 framework)
 	list(GET entry 1 test)
