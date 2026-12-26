@@ -31,6 +31,17 @@
 @interface UIScrollView (Private)
 - (BOOL)_isAnimatingScroll;
 - (BOOL)_isAnimatingScrollTest;
+- (BOOL)_pocketsEnabled;
+- (void)_setPocketsEnabled:(BOOL)enabled;
+@end
+@interface UITabBarController (Private)
+- (void)_setMaximumNumberOfItems:(NSUInteger)count;
+@end
+@interface UITabBarControllerSidebar (Private)
+- (BOOL)_isVisible;
+@end
+@interface UIDevice (Private)
++ (NSString *)modelSpecificLocalizedStringKeyForKey:(NSString *)key;
 @end
 @interface UIScrollEdgeEffect (Private)
 - (UIColor *)_color;
@@ -60,9 +71,32 @@ static void checkBars(void)
 	UINavigationBar *bar = empty.navigationBar;
 	CHECK(bar != nil && [empty _hostingNavigationBar] == bar);
 
+	UITabBarController *tabs = MAKE(UITabBarController);
+	tabs.viewControllers = @[ MAKE(UIViewController), MAKE(UIViewController) ];
+	[tabs _setMaximumNumberOfItems:7];
+	CHECK(tabs.tabBar.items.count == 2);
+	UITabBarControllerSidebar *sidebar = tabs.sidebar;
+	sidebar.hidden = YES;
+	CHECK(![sidebar _isVisible]);
+	sidebar.hidden = NO;
+	CHECK([sidebar _isVisible]);
+
 	UIViewController *plain = MAKE(UIViewController);
 	[plain _updateTabBarLayout];
 	CHECK(!plain.isViewLoaded);
+}
+
+static void checkDevice(void)
+{
+	Class modes = NSClassFromString(@"UIKeyboardInputModeController");
+	id controller = [modes performSelector:NSSelectorFromString(@"sharedInputModeController")];
+	CHECK([controller isKindOfClass:modes]);
+	CHECK(controller == [modes performSelector:NSSelectorFromString(@"sharedInputModeController")]);
+	Class device = NSClassFromString(@"UIDevice");
+	CHECK([[device modelSpecificLocalizedStringKeyForKey:@"HELLO"] isEqual:@"HELLO_IPAD"]);
+	CHECK([[device modelSpecificLocalizedStringKeyForKey:@"a_%@"] isEqual:@"a_%@_IPAD"]);
+	CHECK([[device modelSpecificLocalizedStringKeyForKey:@""] isEqual:@"_IPAD"]);
+	CHECK([[device modelSpecificLocalizedStringKeyForKey:nil] isEqual:@"(null)_IPAD"]);
 }
 
 static void checkViews(void)
@@ -77,6 +111,12 @@ static void checkViews(void)
 	CHECK([scroll.topEdgeEffect _color] == color && [scroll.bottomEdgeEffect _color] == nil);
 	[scroll.topEdgeEffect _setColor:nil];
 	CHECK([scroll.topEdgeEffect _color] == nil);
+
+	CHECK([scroll _pocketsEnabled]);
+	[scroll _setPocketsEnabled:NO];
+	CHECK(![scroll _pocketsEnabled]);
+	[scroll _setPocketsEnabled:YES];
+	CHECK([scroll _pocketsEnabled]);
 
 	id (*make)(id, SEL, UIScrollView *, NSUInteger, NSInteger) = (void *)objc_msgSend;
 	id<UIInteraction> pocket = make([NSClassFromString(@"_UIScrollPocketInteraction") alloc],
@@ -104,6 +144,7 @@ static void checkViews(void)
 - (void)start
 {
 	checkBars();
+	checkDevice();
 	checkViews();
 	self.window = [[NSClassFromString(@"UIWindow") alloc] initWithFrame:CGRectMake(0, 0, 300, 300)];
 	self.window.rootViewController = MAKE(UIViewController);

@@ -20,12 +20,20 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #import <UIKit/UIKit.h>
 
 // Private classes and functions of UIKit that applications and tools bind by name. Their behaviour is not
-// established: the classes are empty, and the functions do nothing or return nothing.
+// established: the classes are empty but for one method, and the functions do nothing or return nothing.
 
 @interface UIKeyboardInputModeController : NSObject
 @end
 
 @implementation UIKeyboardInputModeController
+// News needs an object here. Test: tests/src/uikit_private_methods.m
++ (instancetype)sharedInputModeController
+{
+    static UIKeyboardInputModeController *controller;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ controller = [[UIKeyboardInputModeController alloc] init]; });
+    return controller;
+}
 @end
 
 @interface UIKeyboardPreferencesController : NSObject

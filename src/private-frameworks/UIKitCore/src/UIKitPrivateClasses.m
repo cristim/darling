@@ -28,6 +28,8 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 // UISOpenURLAction, UITextInteractionAssistant, UITextEffectsWindow and the two window classes above it; what
 // _UICellAccessoryConfiguration does was measured on its subclasses.
 //
+// The initializer of _UIScrollPocketInteraction is another method that News calls.
+//
 // Known differences from macOS:
 // - _UISheetAnimationController and _UIViewControllerTransitionContext adopt UIKit's transition protocols there.
 // - _UITabElementGroup has a selectedChild, nil in a new one.
