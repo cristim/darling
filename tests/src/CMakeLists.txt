@@ -948,6 +948,11 @@ if (TARGET AccountsUI AND DARLING_ARCHS_64BIT)
 	endforeach()
 endif()
 
+# The Mac Catalyst ContactsUI is 64-bit only
+if (TARGET ContactsUI_iOSSupport)
+	darling_guest_test(contactsui_catalyst_names ARCHS x86_64)
+endif()
+
 # VisionKitCore minimal stub (LP64-only)
 if (TARGET VisionKitCore AND DARLING_ARCHS_64BIT)
 	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
