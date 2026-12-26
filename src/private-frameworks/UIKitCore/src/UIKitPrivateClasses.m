@@ -28,6 +28,8 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 // UISOpenURLAction, UITextInteractionAssistant, UITextEffectsWindow and the two window classes above it; what
 // _UICellAccessoryConfiguration does was measured on its subclasses.
 //
+// The initializer of _UIScrollPocketInteraction is another method that News calls.
+//
 // Known differences from macOS:
 // - _UISheetAnimationController and _UIViewControllerTransitionContext adopt UIKit's transition protocols there.
 // - _UITabElementGroup has a selectedChild, nil in a new one.
@@ -362,7 +364,15 @@ DEFINE_CLASS(UIWKTextInteractionAssistant, UITextInteractionAssistant)
 
 DEFINE_INTERACTION(_UIScrollPocketCollectorInteraction)
 DEFINE_INTERACTION(_UIScrollPocketContainerInteraction, NO_INIT)
-DEFINE_INTERACTION(_UIScrollPocketInteraction, NO_INIT)
+// News makes one with this initializer. Test: tests/src/uikit_private_methods.m
+DEFINE_INTERACTION(_UIScrollPocketInteraction, NO_INIT
+	- (instancetype)initWithScrollView:(UIScrollView *)scrollView edge:(UIRectEdge)edge style:(NSInteger)style { return [super init]; })
+
+@implementation UIViewController (PrivateBars)
+- (UINavigationBar *)_hostingNavigationBar { return nil; }
+/* On macOS 26.7.3 it does not load a plain controller's view and moves nothing, not even a tab bar that is out of place. */
+- (void)_updateTabBarLayout {}
+@end
 
 #pragma mark - Other classes
 
