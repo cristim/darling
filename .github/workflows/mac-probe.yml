@@ -17,4 +17,6 @@ jobs:
       - run: |
           sw_vers
           xcrun clang -Wno-deprecated-declarations probe.m -framework CoreFoundation -framework OpenGL -o probe
-          ./probe; echo "LAST exit $?"
+          rc=0; ./probe || rc=$?; echo "PROBE exit $rc"
+          xcrun clang -Wno-deprecated-declarations cgl_opengl_bundle.c -framework OpenGL -framework CoreFoundation -o bundle-test
+          rc=0; ./bundle-test || rc=$?; echo "LAST test exit $rc"
