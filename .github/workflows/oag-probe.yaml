@@ -1,0 +1,42 @@
+name: OpenAttributeGraph compatibility probe
+on:
+  push:
+    branches: ['ci-proof/p-oag-probe*']
+permissions:
+  contents: read
+jobs:
+  probe:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      OPENATTRIBUTEGRAPH_COMPATIBILITY_TEST: 1
+      OPENATTRIBUTEGRAPH_TARGET_RELEASE: 2024
+      DARWINPRIVATEFRAMEWORKS_TARGET_RELEASE: 2024
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        repository: cristim/darling-openattributegraph
+        ref: db64a9d4891a4e56b84c7ee6941d150603299068
+        submodules: true
+    - name: Probe
+      shell: bash
+      run: |
+        set +e +o pipefail
+        ulimit -c 0; sw_vers; ls -d /Applications/Xcode_26*.app
+        export DEVELOPER_DIR=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer
+        swift --version 2>&1 | head -1
+        [ ${{ matrix.os }} = macos-15-intel ] && sed -i '' '1s/6\.3[.0-9]*/6.2/' Package.swift; head -1 Package.swift
+        T=Tests/OpenAttributeGraphCompatibilityTests
+        find $T -name '*.swift' ! -name UpdateProbe.swift ! -name GraphCompatibilityTests.swift ! -name OAGShims.swift ! -path '*TestsSupport*' -delete
+        swift build --build-tests > /tmp/b 2>&1 || { grep -aE 'error:' /tmp/b | sort -u | head -25; tail -5 /tmp/b; echo "PROBE BUILD FAILED"; exit 1; }
+        run() { perl -e 'alarm 90; exec @ARGV' swift test --skip-build --filter "$1" > /tmp/t 2>&1; r=$?; echo "== $1 rc=$r"; }
+        run GraphCompatibilityTests; grep -aE 'Test run with|recorded an issue' /tmp/t | head -8
+        for t in $(grep -oE 'func g_[A-Za-z0-9_]+\(' Tests/OpenAttributeGraphCompatibilityTests/Graph/UpdateProbe.swift | sed 's/func //;s/(//' | sort -u); do
+          grep -qE "@Test[^@]*func $t\(" <(tr '\n' ' ' < Tests/OpenAttributeGraphCompatibilityTests/Graph/UpdateProbe.swift) || continue
+          run "/$t\\(" ; grep -aE '^PROBE|Test run with|signal code|Fatal error|precondition' /tmp/t | head -60
+        done
