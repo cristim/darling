@@ -1,4 +1,4 @@
-// CFLAGS: -framework Foundation -framework CoreGraphics
+// CFLAGS: -Isrc/frameworks/UIKit/include -framework Foundation -framework CoreGraphics
 /*
 This file is part of Darling.
 
@@ -100,6 +100,12 @@ static void checkChain(NSArray<NSString *> *names)
 	}
 }
 
+@interface NSObject (PrivateTab)
+- (id)initWithIdentifier:(NSString *)identifier title:(NSString *)title image:(UIImage *)image;
+- (NSInteger)_tabBarPlacement;
+- (void)_setTabBarPlacement:(NSInteger)placement;
+@end
+
 static BOOL raises(NSString *expected, void (^block)(void))
 {
 	@try {
@@ -141,6 +147,29 @@ int main(void)
 		CHECK([[NSClassFromString(@"UITableViewCellLayoutManager") alloc] init] != nil);
 		CHECK([[NSClassFromString(@"_UISheetAnimationController") alloc] init] != nil);
 		CHECK([[NSClassFromString(@"_UITabElement") alloc] init] != nil);
+		for (NSString *name in @[@"_UITabElement", @"_UITabElementGroup"]) {
+			UIImage *image = [[NSClassFromString(@"UIImage") alloc] init];
+			UITab *tab = [[NSClassFromString(name) alloc] initWithIdentifier:@"id" title:@"Title" image:image];
+			CHECK([tab.identifier isEqual:@"id"] && [tab.title isEqual:@"Title"] && tab.image == image);
+			CHECK(tab.viewController == nil && tab.parent == nil && !tab.isHidden);
+			CHECK([[NSClassFromString(name) alloc] initWithIdentifier:nil title:nil image:nil] != nil);
+			CHECK([tab _tabBarPlacement] == -1 && tab.preferredPlacement == UITabPlacementAutomatic);
+			UITabPlacement placements[] = {UITabPlacementDefault, UITabPlacementPinned, UITabPlacementFixed,
+			                               UITabPlacementMovable, UITabPlacementSidebarOnly, UITabPlacementOptional};
+			for (NSInteger i = 0; i < 6; i++) {
+				[tab _setTabBarPlacement:i];
+				CHECK([tab _tabBarPlacement] == i && tab.preferredPlacement == placements[i]);
+				tab.preferredPlacement = UITabPlacementAutomatic;
+				CHECK([tab _tabBarPlacement] == -1);
+				tab.preferredPlacement = placements[i];
+				CHECK([tab _tabBarPlacement] == i);
+			}
+			for (NSNumber *other in @[@(-1), @6]) {
+				tab.preferredPlacement = UITabPlacementPinned;
+				[tab _setTabBarPlacement:other.integerValue];
+				CHECK([tab _tabBarPlacement] == -1 && tab.preferredPlacement == UITabPlacementAutomatic);
+			}
+		}
 		Class preference = NSClassFromString(@"UIContentSizeCategoryPreference");
 		CHECK(preference != Nil && [[preference alloc] init] == nil);
 		CHECK(raises(NSInternalInconsistencyException, ^{ (void)[[NSClassFromString(@"UIOpenURLAction") alloc] init]; }));

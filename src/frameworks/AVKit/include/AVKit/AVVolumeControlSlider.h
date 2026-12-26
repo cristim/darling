@@ -17,5 +17,8 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-/* Some applications link this framework without binding any symbol from it, so it only has to load.
-   Others bind SGT* classes and keys; those are not implemented here. */
+#import <AVKit/AVVolumeControlView.h>
+
+@interface AVVolumeControlSlider : AVVolumeControlView
+
+@end
