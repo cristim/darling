@@ -1,9 +1,9 @@
-name: ci-proof ppc thread state server
+name: ci-proof region recurse server
 
-# darlingserver 3bc9e7fe26 without and with the ppc thread state change, for a guest run.
+# darlingserver 3bc9e7fe26 with the ppc address fixes, without and with darlingserver#322, for a guest run.
 on:
   push:
-    branches: [ci-proof/ppc-thread-state-server]
+    branches: [ci-proof/region-recurse-server]
 
 permissions:
   contents: read

@@ -22,6 +22,8 @@ collect() {
 git -C darling/src/external/darlingserver apply --stat --apply /w/darling/ci-proof/ppc-thread-state.patch
 git -C darling/src/external/darlingserver apply --stat --apply /w/darling/ci-proof/rpc-pointers.patch
 collect sigstate
+git -C darling/src/external/darlingserver apply --stat --apply /w/darling/ci-proof/region-recurse.patch
+collect region
 cp darling/src/external/darlingserver/scripts/generate-rpc-wrappers.py out/
 for f in rpc.h rpc.c rpc.internal.h; do cp "$(find build/src/external/darlingserver -name "$f" | head -1)" out/; done
 sha256sum out/*
