@@ -55,6 +55,8 @@ int main(void)
 	@autoreleasepool {
 		Forwarder *forwarder = [Forwarder alloc];
 		forwarder->target = @5;
+		Forwarder *stringForwarder = [Forwarder alloc];
+		stringForwarder->target = @"target";
 		CFStringRef created = CFStringCreateWithCString(NULL, "a string made by CoreFoundation", kCFStringEncodingUTF8);
 		NSDictionary *objects = @{
 			@"constant string" : @"constant",
@@ -66,6 +68,7 @@ int main(void)
 			@"boolean" : @YES,
 			@"decimal" : [NSDecimalNumber one],
 			@"forwarded number" : forwarder,
+			@"forwarded string" : stringForwarder,
 			@"range" : [NSValue valueWithRange:NSMakeRange(1, 2)],
 			@"array" : @[ @1 ],
 			@"mutable array" : [NSMutableArray array],
@@ -86,8 +89,8 @@ int main(void)
 		};
 
 		checkKind("Object", objects, nil);
-		checkKind("String", objects, @[ @"constant string", @"created string", @"mutable string" ]);
-		checkKind("CFConstantString", objects, @[ @"constant string" ]);
+		checkKind("String", objects, @[ @"constant string", @"created string", @"mutable string", @"forwarded string" ]);
+		checkKind("CFConstantString", objects, @[ @"constant string", @"forwarded string" ]);
 		checkKind("Number", objects, @[ @"number", @"big number", @"double", @"boolean", @"decimal", @"forwarded number", @"claims" ]);
 		checkKind("Value", objects, @[ @"number", @"big number", @"double", @"boolean", @"decimal", @"forwarded number", @"range" ]);
 		checkKind("Array", objects, @[ @"array", @"mutable array" ]);
