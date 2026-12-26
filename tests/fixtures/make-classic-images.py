@@ -4,7 +4,8 @@
 
 Usage: make-classic-images.py <output dir>
 
-mfs.dsk       an MFS volume "MFS Test" with a file that has a data fork and a resource fork
+mfs.dsk       an MFS volume "MFS Test" with a file that has a data fork and a resource fork, and "Big Fork",
+              whose resource fork is larger than a Linux extended attribute (64 KiB) can be
 mfs.image     the same volume
 mfs.img       the same volume
 mfs.dc42      the same volume in a Disk Copy 4.2 image
@@ -25,6 +26,19 @@ ALLOCATION_START, ALLOCATION_BLOCKS = 8, (800 - 8) // 2
 DATE = 2082844800 + 946684800  # 2000-01-01, in seconds since 1904
 DATA = b"classic data fork\n" * 40
 RESOURCE = b"classic resource fork\n" * 30
+BIG_RESOURCE_DATA = bytes(range(256)) * 300  # 76800 bytes: resource 'TEST' 128 of "Big Fork"
+
+
+def resource_fork(data):
+    """A resource fork with one resource, 'TEST' 128, without a name (Inside Macintosh: More Toolbox, 1-121)."""
+    body = struct.pack(">I", len(data)) + data
+    # header copy, next map, file reference, attributes, offsets of the type list and the name list; then the type
+    # list (count - 1, type, resources - 1, offset of the references) and the one reference
+    map_length = 28 + 2 + 8 + 12
+    header = struct.pack(">IIII", 256, 256 + len(body), len(body), map_length)
+    resource_map = (header + bytes(8) + struct.pack(">HH", 28, map_length)
+                    + struct.pack(">H4sHH", 0, b"TEST", 0, 10) + struct.pack(">hhII", 128, -1, 0, 0))
+    return header + bytes(240) + body + resource_map
 
 
 def volume():
@@ -45,7 +59,8 @@ def volume():
 
     blocks = {}
     block = 2
-    for fork, content in (("data", DATA), ("resource", RESOURCE)):
+    big = resource_fork(BIG_RESOURCE_DATA)
+    for fork, content in (("data", DATA), ("resource", RESOURCE), ("big", big)):
         count = (len(content) + ALLOCATION_BLOCK - 1) // ALLOCATION_BLOCK
         blocks[fork] = (block, count)
         for i in range(count):
@@ -57,7 +72,7 @@ def volume():
     name = b"MFS Test"
     # drSigWord, drCrDate, drLsBkUp, drAtrb, drNmFls, drDirSt, drBlLen, drNmAlBlks, drAlBlkSiz,
     # drClpSiz, drAlBlSt, drNxtFNum, drFreeBks, drVN
-    put(MDB, "HIIHHHHHIIHIHB", 0xd2d7, DATE, DATE, 0, 1, DIRECTORY_START, DIRECTORY_BLOCKS,
+    put(MDB, "HIIHHHHHIIHIHB", 0xd2d7, DATE, DATE, 0, 2, DIRECTORY_START, DIRECTORY_BLOCKS,
         ALLOCATION_BLOCKS, ALLOCATION_BLOCK, ALLOCATION_BLOCK, ALLOCATION_START, 20, ALLOCATION_BLOCKS - (block - 2), len(name))
     image[MDB + 37:MDB + 37 + len(name)] = name
 
@@ -69,6 +84,16 @@ def volume():
         blocks["data"][0], len(DATA), blocks["data"][1] * ALLOCATION_BLOCK,
         blocks["resource"][0], len(RESOURCE), blocks["resource"][1] * ALLOCATION_BLOCK,
         DATE, DATE)
+    image[entry + 50] = len(file_name)
+    image[entry + 51:entry + 51 + len(file_name)] = file_name
+
+    # the next entry starts at the following even offset
+    entry += (51 + len(file_name) + 1) & ~1
+    file_name = b"Big Fork"
+    image[entry] = 0x80
+    image[entry + 2:entry + 10] = b"APPLttxt"
+    put(entry + 18, "IHIIHIIII", 17, 0, 0, 0,
+        blocks["big"][0], len(big), blocks["big"][1] * ALLOCATION_BLOCK, DATE, DATE)
     image[entry + 50] = len(file_name)
     image[entry + 51:entry + 51 + len(file_name)] = file_name
     return bytes(image)

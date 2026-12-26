@@ -313,6 +313,15 @@ for image in mfs.dsk mfs.image mfs.img mfs.dc42 hfs.dsk hfs.image hfs.img; do
 		else
 			fail "classic: both forks: $(outputs forks)"
 		fi
+		# a resource fork over 64 KiB, more than a Linux attribute holds: read from the volume's AppleDouble
+		# companion and kept in one by the copy
+		big="/Volumes/MFS Test/Big Fork"
+		guest big "xattr -px com.apple.ResourceFork '$big' >'$gw/big.hex' && cp '$big' '$gw/big-cp' && ditto '$big' '$gw/big-ditto' && cp -R '/Volumes/MFS Test' '$gw/big-tree' && for f in '$gw/big-cp' '$gw/big-ditto' '$gw/big-tree/Big Fork'; do xattr -px com.apple.ResourceFork \"\$f\" | cmp - '$gw/big.hex' || exit 1; done && wc -w <'$gw/big.hex'"
+		if [ "$(rc big)" = 0 ] && [ "$(tr -d ' \n' <"$work/big.out")" = 77110 ]; then
+			pass "classic: a resource fork over 64 KiB is copied"
+		else
+			fail "classic: large resource fork: $(outputs big)"
+		fi
 		: > "$work/finder/events.txt"
 		guest again "open '$gw/classic/$image'"
 		if wait_event "$url" 60 && wait_gone 15 && [ "$(volume_mounts again-mounts "$volume_name")" = 1 ]; then
