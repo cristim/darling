@@ -1,0 +1,22 @@
+name: Catalyst ContactsUI probe
+on:
+  push:
+    branches: [ci-proof/mac-catalyst-contactsui]
+permissions: {}
+concurrency:
+  group: mac-catalyst-contactsui
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sw_vers
+          SDK=$(xcrun --show-sdk-path)
+          xcrun clang -fobjc-arc -target x86_64-apple-ios16.0-macabi -isysroot "$SDK" -iframework "$SDK/System/iOSSupport/System/Library/Frameworks" probe.m -framework Foundation -framework CoreFoundation -o probe
+          codesign -s - -f probe
+          perl -e 'alarm 60; exec @ARGV' ./probe
