@@ -1415,6 +1415,10 @@ if (TARGET swiftCoreData AND TARGET CoreData AND "x86_64" IN_LIST DARLING_ARCHS)
 	set_tests_properties(coredata_reexports_swift_overlay_x86_64 PROPERTIES TIMEOUT 120)
 endif()
 
+# xnu: a host test of the emulation's reading of the mount table
+add_test(NAME xnu_mount_table_host COMMAND bash ${CMAKE_SOURCE_DIR}/src/external/xnu/darling/tests/run-mount-table-host.sh)
+set_tests_properties(xnu_mount_table_host PROPERTIES TIMEOUT 300)
+
 # Foundation: tests of the foundation submodule
 foreach (name IN ITEMS nsxpc-custom-transport nsstring-resolve-symlinks-cache filecoordinator-non-file-url
 		nsfilecoordinator-error)
