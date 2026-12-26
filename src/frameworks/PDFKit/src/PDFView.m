@@ -19,6 +19,7 @@
 
 #import <PDFKit/PDFView.h>
 #import <PDFKit/PDFSelection.h>
+#import <PDFKit/PDFViewLayout.h>
 #import "PDFViewInternal.h"
 #import <darling-stub-forwarding.h>
 #import <objc/runtime.h>
@@ -171,6 +172,7 @@ static NSRect standardizeCorners(NSPoint a, NSPoint b)
     _currentPage = nil;
     [_backgroundColor release];
     [_currentSelection release];
+    [_viewLayout release];
     [super dealloc];
 }
 
@@ -329,6 +331,25 @@ static NSRect standardizeCorners(NSPoint a, NSPoint b)
         return 1.0;
     return [self bounds].size.width / size.width;
 }
+
+// Observed on macOS 26.7.3: the same PDFViewLayout on each call, also without a document. Stub: it says nothing about
+// the layout yet.
+- (PDFViewLayout *)PDFLayout
+{
+    if (_viewLayout == nil)
+        _viewLayout = [[PDFViewLayout alloc] init];
+    return _viewLayout;
+}
+
+// Private switches. Only their names and types are known. Each value is kept; none has an effect yet:
+// Darling draws without tiles,
+- (void)setEnableTileUpdates:(BOOL)flag { _enableTileUpdates = flag; }
+// no swipe turns a page,
+- (void)enableSwipeGestures:(BOOL)flag { _enableSwipeGestures = flag; }
+// pages are drawn the same in a dark appearance,
+- (void)setAllowsDarkAppearanceContent:(BOOL)flag { _allowsDarkAppearanceContent = flag; }
+// and no form fields are detected.
+- (void)setFormDetectionEnabled:(BOOL)flag { _formDetectionEnabled = flag; }
 
 // Unlocking gives the document its real pages; those of the locked one are stand-ins.
 - (void)_documentDidUnlock:(NSNotification *)notification

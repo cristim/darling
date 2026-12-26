@@ -147,6 +147,16 @@ int main(void)
         CHECK_NEAR(inPage.x, 100);
         CHECK_NEAR(inPage.y, 150);
 
+        // Private: one layout object per view, the bookmarked pages of a document, and switches that are accepted.
+        id layout = [fresh PDFLayout];
+        CHECK([layout isKindOfClass:NSClassFromString(@"PDFViewLayout")] && layout == [fresh PDFLayout]);
+        NSIndexSet *bookmarks = [document bookmarkedPages];
+        CHECK([bookmarks isKindOfClass:[NSIndexSet class]] && bookmarks == [document bookmarkedPages]);
+        [fresh setEnableTileUpdates:NO];
+        [fresh enableSwipeGestures:YES];
+        [fresh setAllowsDarkAppearanceContent:NO];
+        [fresh setFormDetectionEnabled:YES];
+
         [center removeObserver:o1]; [center removeObserver:o2]; [center removeObserver:o3];
     }
 

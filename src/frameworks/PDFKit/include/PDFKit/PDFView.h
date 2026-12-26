@@ -23,7 +23,7 @@
 #import <PDFKit/PDFPage.h>
 #import <PDFKit/PDFDestination.h>
 
-@class PDFDocumentView, PDFSelection, PDFView;
+@class PDFDocumentView, PDFSelection, PDFView, PDFViewLayout;
 
 PDFKIT_EXPORT NSNotificationName const PDFViewDocumentChangedNotification;
 PDFKIT_EXPORT NSNotificationName const PDFViewPageChangedNotification;
@@ -74,6 +74,11 @@ typedef NS_ENUM(NSInteger, PDFDisplayMode) {
     PDFSelection *_currentSelection;
     NSEdgeInsets _documentMargins;
     PDFDocumentView *_documentView;
+    PDFViewLayout *_viewLayout;
+    BOOL _enableTileUpdates;
+    BOOL _enableSwipeGestures;
+    BOOL _allowsDarkAppearanceContent;
+    BOOL _formDetectionEnabled;
 }
 
 @property (nonatomic, retain) PDFDocument *document;
@@ -130,4 +135,9 @@ typedef NS_ENUM(NSInteger, PDFDisplayMode) {
 - (NSEdgeInsets)documentMargins;
 - (void)setDocumentMargins:(NSEdgeInsets)margins;
 - (CGFloat)autoScaleFactorForPageWithSize:(NSSize)size;
+- (PDFViewLayout *)PDFLayout;
+- (void)setEnableTileUpdates:(BOOL)flag;
+- (void)enableSwipeGestures:(BOOL)flag;
+- (void)setAllowsDarkAppearanceContent:(BOOL)flag;
+- (void)setFormDetectionEnabled:(BOOL)flag;
 @end
