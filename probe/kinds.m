@@ -20,9 +20,11 @@ static vm_prot_t protection(const void *p)
 
 int main(int argc, char **argv)
 {
+	setvbuf(stdout, NULL, _IOLBF, 0);
 	@autoreleasepool {
 		void *handle = dlopen(argv[2], RTLD_NOW);
 		if (!handle) { puts(dlerror()); return 1; }
+		puts("loaded");
 		NSString *list = [NSString stringWithContentsOfFile:[@(argv[1]) stringByAppendingString:@".txt"] encoding:NSUTF8StringEncoding error:NULL];
 		for (NSString *line in [list componentsSeparatedByString:@"\n"]) {
 			if (![line hasPrefix:@"_"]) continue;
