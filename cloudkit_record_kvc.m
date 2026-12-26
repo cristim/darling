@@ -63,14 +63,14 @@ int main(void)
         CHECK([raised(^{ [record setValue:@1 forKey:@"not a key"]; }) isEqual:NSInvalidArgumentException]);
 
         // The record's own properties: readable, but not as fields
-        CHECK([[record valueForKey:@"recordType"] isEqual:@"Type"]);
+        CHECK([[record valueForKey:@"recordType"] isEqual:@"Type"] && [record[@"recordType"] isEqual:@"Type"]);
         CHECK([[record valueForKeyPath:@"recordID.recordName"] isEqual:@"name"]);
         CHECK([[record valueForKey:@"changedKeys"] isEqual:@[ @"field" ]] && [record valueForKey:@"etag"] == nil);
         for (NSString *key in @[ @"recordType", @"recordID", @"recordChangeTag", @"creationDate", @"modificationDate", @"creatorUserRecordID",
                                  @"lastModifiedUserRecordID", @"changedKeys", @"allTokens", @"etag" ]) {
             printf("%s: ", key.UTF8String);
             CHECK([raised(^{ [newRecord() setValue:@"x" forKey:key]; }) isEqual:NSInvalidArgumentException]
-                  && [raised(^{ newRecord()[key] = @"x"; }) isEqual:NSInvalidArgumentException] && newRecord()[key] == nil);
+                  && [raised(^{ newRecord()[key] = @"x"; }) isEqual:NSInvalidArgumentException] && [newRecord() objectForKey:key] == nil);
         }
 
         // Any other name is a field, also when there is a property or method with that name
