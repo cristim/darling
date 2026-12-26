@@ -29,4 +29,11 @@ jobs:
           done
           run() { echo "== $*"; perl -e 'alarm 60; exec @ARGV' env "$@" > out.txt 2>&1; echo "exit $?"; head -90 out.txt; }
           for p in P6 P2; do run $p.app/Contents/MacOS/p; run FLAG=1 $p.app/Contents/MacOS/p; run SLIDERS=1 $p.app/Contents/MacOS/p; done
-          ls ~/Library/Logs/DiagnosticReports | head
+          sleep 8; R=$(ls -t ~/Library/Logs/DiagnosticReports/p-*.ips | head -1); echo "report $R"
+          python3 - "$R" <<'PY'
+          import json,sys
+          t=open(sys.argv[1]).read().split("\n",1)[1]; d=json.loads(t)
+          print(d.get("exception"), d.get("asi"), d.get("termination"))
+          im=d["usedImages"]
+          for f in d["threads"][d["faultingThread"]]["frames"][:28]: print(im[f["imageIndex"]].get("name"), f.get("symbol"))
+          PY
