@@ -263,7 +263,7 @@ static BOOL overridesDrawRect(Class cls)
 - (void)invalidateIntrinsicContentSize
 {
 	_UIViewIntrinsicSizeDidInvalidate(self);
-	[[self superview] setNeedsLayout];
+	[[[self superview] layer] setNeedsLayout]; /* not the method, see requestLayout */
 }
 
 - (UIEdgeInsets)layoutMargins { return _UIViewEffectiveLayoutMargins(self, _layoutMargins); }

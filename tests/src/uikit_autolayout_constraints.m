@@ -182,6 +182,35 @@ static void testUpdateConstraints(void)
     CHECK(host.updates == 2);
 }
 
+static int layoutCalls;
+
+@interface Counting : UIView
+@end
+@implementation Counting
+- (void)setNeedsLayout { layoutCalls++; [super setNeedsLayout]; }
+@end
+
+/* Constraint and intrinsic size changes lead to a layout without calling setNeedsLayout on any view. */
+static void testNoLayoutCalls(void)
+{
+    UIView *root = [[Counting alloc] initWithFrame:CGRectMake(0, 0, 100, 100)];
+    UIView *parent = child(root, [Counting class]), *view = child(parent, [Counting class]);
+    NSLayoutConstraint *leading = [view.leadingAnchor constraintEqualToAnchor:parent.leadingAnchor constant:3];
+    [root layoutIfNeeded];
+    layoutCalls = 0;
+    leading.active = YES;
+    leading.constant = 7;
+    [view setNeedsUpdateConstraints];
+    [view invalidateIntrinsicContentSize];
+    [view setContentHuggingPriority:900 forAxis:UILayoutConstraintAxisHorizontal];
+    [view setContentCompressionResistancePriority:900 forAxis:UILayoutConstraintAxisHorizontal];
+    [parent addLayoutGuide:[[UILayoutGuide alloc] init]];
+    leading.active = NO;
+    CHECK(layoutCalls == 0);
+    [view setNeedsLayout];
+    CHECK(layoutCalls == 1);
+}
+
 static void testStack(void)
 {
     Sized *first = [[Sized alloc] init], *second = [[Sized alloc] init];
@@ -237,6 +266,7 @@ int main(void)
         testGuides();
         testSizes();
         testUpdateConstraints();
+        testNoLayoutCalls();
         testStack();
         if (failures == 0)
             puts("PASS UIKit Auto Layout");

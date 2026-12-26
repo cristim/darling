@@ -105,13 +105,19 @@ void _UIViewSetUsesConstraints(void)
 	usesConstraints = YES;
 }
 
+/* Marks the layers: macOS does not call setNeedsLayout, which an application may override, for these changes. */
+static void requestLayout(UIView *view)
+{
+	[[view layer] setNeedsLayout];
+	[[rootOf(view) layer] setNeedsLayout];
+}
+
 /* Something a pass reads changed. */
 static void constraintsChanged(UIView *view)
 {
 	usesConstraints = YES;
 	DarlingLayoutInputsChanged();
-	[view setNeedsLayout];
-	[rootOf(view) setNeedsLayout];
+	requestLayout(view);
 }
 
 void _UIViewLayoutInputsDidChange(UIView *view)
@@ -140,8 +146,7 @@ void _UIViewIntrinsicSizeDidInvalidate(UIView *view)
 	if (!usesConstraints)
 		return;
 	layoutState(view)->intrinsicInvalidatedAt = DarlingLayoutIntrinsicSizeInvalidated();
-	[view setNeedsLayout];
-	[rootOf(view) setNeedsLayout];
+	requestLayout(view);
 }
 
 static BOOL itemIsWithin(id item, UIView *view)
