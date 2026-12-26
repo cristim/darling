@@ -1,60 +1,190 @@
-// Public runtime API only: what the methods News calls do on macOS, and which initializers reach a subclass's initWithNibName:bundle:.
+// CFLAGS: -Isrc/frameworks/UIKit/include -framework Foundation -framework CoreGraphics
+/*
+ This file is part of Darling.
+
+ Copyright (C) 2026 Lubos Dolezel
+
+ Darling is free software: you can redistribute it and/or modify
+ it under the terms of the GNU General Public License as published by
+ the Free Software Foundation, either version 3 of the License, or
+ (at your option) any later version.
+
+ Darling is distributed in the hope that it will be useful,
+ but WITHOUT ANY WARRANTY; without even the implied warranty of
+ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ GNU General Public License for more details.
+
+ You should have received a copy of the GNU General Public License
+ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
+*/
+/* Private UIKit methods that News calls while it builds its page views, with the results of macOS 26.7.3.
+ * An application, because only a scroll view in a window animates. */
 #import <UIKit/UIKit.h>
 #import <objc/message.h>
-#import <objc/runtime.h>
+#include <dlfcn.h>
 #include <stdio.h>
-#define P(...) do { printf("P " __VA_ARGS__); printf("\n"); fflush(stdout); } while (0)
-@interface NSObject (Probe)
-- (id)initWithIdentifier:(NSString *)i title:(NSString *)t image:(UIImage *)m;
-- (id)initWithIdentifier:(NSString *)i title:(NSString *)t image:(UIImage *)m children:(NSArray *)c;
-- (NSInteger)_tabBarPlacement;
-+ (id)_searchElement;
-- (id)_uip_sidebar;
-- (void)_uip_setPreferredSidebarMode:(NSInteger)m;
+
+@interface UIViewController (Private)
+- (UINavigationBar *)_hostingNavigationBar;
+- (void)_updateTabBarLayout;
 @end
-static void try(NSString *what, void (^b)(void)) { @try { b(); } @catch (NSException *e) { P("%s raised %s: %.200s", what.UTF8String, e.name.UTF8String, e.reason.UTF8String); } }
-static void method(const char *cls, BOOL meta, const char *name)
+@interface UIScrollView (Private)
+- (BOOL)_isAnimatingScroll;
+- (BOOL)_isAnimatingScrollTest;
+- (BOOL)_pocketsEnabled;
+- (void)_setPocketsEnabled:(BOOL)enabled;
+@end
+@interface UITabBarController (Private)
+- (void)_setMaximumNumberOfItems:(NSUInteger)count;
+@end
+@interface UITabBarControllerSidebar (Private)
+- (BOOL)_isVisible;
+@end
+@interface UIDevice (Private)
++ (NSString *)modelSpecificLocalizedStringKeyForKey:(NSString *)key;
+@end
+@interface UIScrollEdgeEffect (Private)
+- (UIColor *)_color;
+- (void)_setColor:(UIColor *)color;
+@end
+@interface UIView (Private)
+- (id)coordinateSpace;
+@end
+
+static int failures;
+#define CHECK(condition) do { if (!(condition)) { printf("FAIL line %d: %s\n", __LINE__, #condition); failures++; } } while (0)
+#define MAKE(name) [[NSClassFromString(@#name) alloc] init]
+
+static void checkBars(void)
 {
-	Class c = objc_getClass(cls); if (meta) c = object_getClass(c); Method m = class_getInstanceMethod(c, sel_registerName(name)); if (!m) { P("%s %s: none", cls, name); return; }
-	Class o = c; while (class_getSuperclass(o) && class_getInstanceMethod(class_getSuperclass(o), sel_registerName(name))) o = class_getSuperclass(o);
-	P("%s %s: %s from %s", cls, name, method_getTypeEncoding(m), class_getName(o));
-}
-static void tab(const char *w, UITab *t)
-{
-	if (!t) { P("%s nil", w); return; }
-	NSMutableString *c = [NSMutableString string]; for (Class k = object_getClass(t); k; k = class_getSuperclass(k)) [c appendFormat:@"%s ", class_getName(k)];
-	P("%s: [%s] id '%s' title '%s' image %s symbol %d placement %ld preferred %ld hidden %d enabled %d vc %s parent %s group %d", w, c.UTF8String, t.identifier.UTF8String, t.title.UTF8String, t.image ? "yes" : "nil", t.image.isSymbolImage,
-	  [t respondsToSelector:@selector(_tabBarPlacement)] ? (long)[t _tabBarPlacement] : -99, (long)t.preferredPlacement, t.isHidden, t.isEnabled, t.viewController ? "yes" : "nil", t.parent.identifier.UTF8String ?: "nil", [t isKindOfClass:UITabGroup.class]);
+	UIViewController *root = MAKE(UIViewController);
+	UINavigationController *navigation = [[NSClassFromString(@"UINavigationController") alloc] initWithRootViewController:root];
+	CHECK([navigation _hostingNavigationBar] != nil && [navigation _hostingNavigationBar] == navigation.navigationBar);
+	CHECK([root _hostingNavigationBar] == nil);
+	navigation.navigationBarHidden = YES;
+	CHECK([navigation _hostingNavigationBar] == nil);
+	navigation.navigationBarHidden = NO;
+	CHECK([navigation _hostingNavigationBar] == navigation.navigationBar);
+
+	UINavigationController *empty = MAKE(UINavigationController);
+	CHECK([empty _hostingNavigationBar] == nil);
+	UINavigationBar *bar = empty.navigationBar;
+	CHECK(bar != nil && [empty _hostingNavigationBar] == bar);
+
+	UITabBarController *tabs = MAKE(UITabBarController);
+	tabs.viewControllers = @[ MAKE(UIViewController), MAKE(UIViewController) ];
+	[tabs _setMaximumNumberOfItems:7];
+	CHECK(tabs.tabBar.items.count == 2);
+	UITabBarControllerSidebar *sidebar = tabs.sidebar;
+	sidebar.hidden = YES;
+	CHECK(![sidebar _isVisible]);
+	sidebar.hidden = NO;
+	CHECK([sidebar _isVisible]);
+
+	UIViewController *plain = MAKE(UIViewController);
+	[plain _updateTabBarLayout];
+	CHECK(!plain.isViewLoaded);
 }
 
-@interface NSObject (Next)
-- (void)_setAllowsReordering:(BOOL)x; - (void)_setSidebarAppearance:(NSInteger)x; - (void)_setChildren:(NSArray *)x; - (NSString *)_identifier;
-- (void)_setDelegate:(id)x; - (void)_setEditable:(BOOL)x; - (void)_setAllowsInteractivePopWhenNavigationBarHidden:(BOOL)x; - (void)_uip_setTabElement:(id)x;
-@end
-static NSString *text(id o, NSString *key) { @try { SEL s = NSSelectorFromString(key); if (![o respondsToSelector:s]) return @"none"; Method m = class_getInstanceMethod(object_getClass(o), s); char t = method_getTypeEncoding(m)[0];
-	if (t == '@') return [NSString stringWithFormat:@"%@", ((id (*)(id, SEL))objc_msgSend)(o, s) ? @"object" : @"nil"]; if (t == 'B' || t == 'c') return ((BOOL (*)(id, SEL))objc_msgSend)(o, s) ? @"YES" : @"NO"; return [NSString stringWithFormat:@"%ld", ((long (*)(id, SEL))objc_msgSend)(o, s)]; } @catch (NSException *e) { return e.name; } }
-static void all(const char *w, id o, NSArray *keys) { NSMutableString *r = [NSMutableString string]; for (NSString *k in keys) [r appendFormat:@"%@=%@ ", k, text(o, k)]; P("%s: %s", w, r.UTF8String); }
-static const char *u(id o) { return o ? [[o description] UTF8String] : "nil"; }
-static void bar(const char *w, UITabBarController *c) { NSMutableString *t = [NSMutableString string], *i = [NSMutableString string]; for (UITab *x in c.tabs) [t appendFormat:@"%s:%@ ", class_getName(object_getClass(x)), x.identifier]; @try { for (UITabBarItem *x in c.tabBar.items) [i appendFormat:@"%@ ", x.title]; } @catch (NSException *e) { [i appendString:e.name]; }
-	P("%s: tabs [%s] selectedTab %s selectedIndex %ld items [%s] controllers %lu", w, t.UTF8String, u(c.selectedTab.identifier), (long)c.selectedIndex, i.UTF8String, (unsigned long)c.viewControllers.count); }
-static UINavigationController *nav(NSString *title) { UIViewController *r = [UIViewController new]; r.title = title; return [[UINavigationController alloc] initWithRootViewController:r]; }
-#define SELN(n) sel_registerName(n)
-#define GET(o, name) ((id (*)(id, SEL))objc_msgSend)(o, SELN(name))
-#define GETB(o, name) ((BOOL (*)(id, SEL))objc_msgSend)(o, SELN(name))
-static int layouts; @interface Bar : UITabBarController @end @implementation Bar - (void)viewDidLayoutSubviews { [super viewDidLayoutSubviews]; layouts++; } @end
-static NSString *want;
-@interface App : UIResponder <UIApplicationDelegate> @property (strong) UIWindow *window; @end
-static void pump(double s) { [NSRunLoop.mainRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:s]]; }
-static void run(App *app)
+static void checkDevice(void)
 {
-	UIWindow *w = [[UIWindow alloc] initWithFrame:CGRectMake(0, 0, 600, 600)]; app.window = w; w.rootViewController = [UIViewController new]; [w makeKeyAndVisible]; P("%s: window scene %s", want.UTF8String, w.windowScene ? "yes" : "nil");
-
-	if ([want isEqual:@"keyboard"]) try(want, ^{ Class c = objc_getClass("UIKeyboardInputModeController"); method("UIKeyboardInputModeController", YES, "sharedInputModeController"); id s = GET(c, "sharedInputModeController"); P("class %s super %s same %d init differs %d", class_getName(object_getClass(s)), class_getName(class_getSuperclass(c)), s == GET(c, "sharedInputModeController"), [[c alloc] init] != s);
-		for (NSString *n in @[ @"normalizedEnabledInputModeIdentifiers", @"enabledInputModeIdentifiers", @"activeInputModeIdentifiers" ]) { method("UIKeyboardInputModeController", NO, n.UTF8String); if ([s respondsToSelector:NSSelectorFromString(n)]) try(n, ^{ id v = GET(s, n.UTF8String); if ([v isKindOfClass:NSArray.class]) { P("%s: %s of %lu", n.UTF8String, class_getName([v class]), (unsigned long)[v count]); for (id q in v) P("  item %s %s", class_getName([q class]), u(q)); { void (*set)(id, SEL, id) = (void *)objc_msgSend; (void)set; } P("  preferred languages %s; AppleKeyboards %s", u([NSLocale.preferredLanguages componentsJoinedByString:@","]), u([[NSUserDefaults.standardUserDefaults objectForKey:@"AppleKeyboards"] description])); if ([v count]) { id f = [v firstObject]; P("  first %s %s", class_getName([f class]), [f isKindOfClass:NSString.class] ? [f UTF8String] : u([f respondsToSelector:@selector(primaryLanguage)] ? [f primaryLanguage] : nil)); } } else P("%s: %s %s", n.UTF8String, v ? class_getName([v class]) : "nil", v && [v respondsToSelector:@selector(primaryLanguage)] ? u([v primaryLanguage]) : ""); }); }
-		P("public: current %s, active %lu, first %s", u(UITextInputMode.currentInputMode.primaryLanguage), (unsigned long)UITextInputMode.activeInputModes.count, UITextInputMode.activeInputModes.count ? class_getName([UITextInputMode.activeInputModes.firstObject class]) : "none"); });
-	P("%s end", want.UTF8String); exit(0);
+	Class modes = NSClassFromString(@"UIKeyboardInputModeController");
+	id controller = [modes performSelector:NSSelectorFromString(@"sharedInputModeController")];
+	CHECK([controller isKindOfClass:modes]);
+	CHECK(controller == [modes performSelector:NSSelectorFromString(@"sharedInputModeController")]);
+	NSArray<NSString *> *identifiers = [controller performSelector:NSSelectorFromString(@"normalizedEnabledInputModeIdentifiers")];
+	CHECK(identifiers.count > 0);
+	for (NSString *identifier in identifiers)
+		CHECK(identifier.length > 0 && ![identifier containsString:@"@"] && ![identifier containsString:@"-"]);
+	Class device = NSClassFromString(@"UIDevice");
+	CHECK([[device modelSpecificLocalizedStringKeyForKey:@"HELLO"] isEqual:@"HELLO_IPAD"]);
+	CHECK([[device modelSpecificLocalizedStringKeyForKey:@"a_%@"] isEqual:@"a_%@_IPAD"]);
+	CHECK([[device modelSpecificLocalizedStringKeyForKey:@""] isEqual:@"_IPAD"]);
+	CHECK([[device modelSpecificLocalizedStringKeyForKey:nil] isEqual:@"(null)_IPAD"]);
 }
-@implementation App
-- (BOOL)application:(UIApplication *)a didFinishLaunchingWithOptions:(NSDictionary *)o { dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC / 2), dispatch_get_main_queue(), ^{ run(self); }); return YES; }
+
+static void checkViews(void)
+{
+	UIView *view = MAKE(UIView);
+	CHECK([view coordinateSpace] == view);
+
+	UIScrollView *scroll = MAKE(UIScrollView);
+	UIColor *color = [NSClassFromString(@"UIColor") colorWithRed:0.1 green:0.2 blue:0.3 alpha:1];
+	CHECK([scroll.topEdgeEffect _color] == nil);
+	[scroll.topEdgeEffect _setColor:color];
+	CHECK([scroll.topEdgeEffect _color] == color && [scroll.bottomEdgeEffect _color] == nil);
+	[scroll.topEdgeEffect _setColor:nil];
+	CHECK([scroll.topEdgeEffect _color] == nil);
+
+	CHECK([scroll _pocketsEnabled]);
+	[scroll _setPocketsEnabled:NO];
+	CHECK(![scroll _pocketsEnabled]);
+	[scroll _setPocketsEnabled:YES];
+	CHECK([scroll _pocketsEnabled]);
+
+	id (*make)(id, SEL, UIScrollView *, NSUInteger, NSInteger) = (void *)objc_msgSend;
+	id<UIInteraction> pocket = make([NSClassFromString(@"_UIScrollPocketInteraction") alloc],
+	                                NSSelectorFromString(@"initWithScrollView:edge:style:"), scroll, UIRectEdgeTop, 2);
+	CHECK(pocket != nil && [pocket view] == nil);
+	[view addInteraction:pocket];
+	CHECK([view.interactions containsObject:pocket] && [pocket view] == view);
+}
+
+@interface MethodsDelegate : UIResponder <UIApplicationDelegate>
+@property (strong) UIWindow *window;
 @end
-int main(int argc, char **argv) { @autoreleasepool { want = @(argv[1]); char *one[] = { argv[0], NULL }; return UIApplicationMain(1, one, nil, @"App"); } }
+
+@implementation MethodsDelegate {
+	UIScrollView *_scroll;
+	int _polls;
+}
+
+- (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)options
+{
+	[self performSelector:@selector(start) withObject:nil afterDelay:0.5];
+	return YES;
+}
+
+- (void)start
+{
+	checkBars();
+	checkDevice();
+	checkViews();
+	self.window = [[NSClassFromString(@"UIWindow") alloc] initWithFrame:CGRectMake(0, 0, 300, 300)];
+	self.window.rootViewController = MAKE(UIViewController);
+	[self.window makeKeyAndVisible];
+	_scroll = [[NSClassFromString(@"UIScrollView") alloc] initWithFrame:CGRectMake(0, 0, 300, 300)];
+	_scroll.contentSize = CGSizeMake(300, 3000);
+	[self.window.rootViewController.view addSubview:_scroll];
+	CHECK(!_scroll.isScrollAnimating && ![_scroll _isAnimatingScroll] && ![_scroll _isAnimatingScrollTest]);
+	[_scroll setContentOffset:CGPointMake(0, 900) animated:YES];
+	CHECK(_scroll.isScrollAnimating && [_scroll _isAnimatingScroll] && ![_scroll _isAnimatingScrollTest]);
+	[self performSelector:@selector(finish) withObject:nil afterDelay:0.1];
+}
+
+/* Waits for the end of the animation, for ten seconds at most. */
+- (void)finish
+{
+	if ([_scroll _isAnimatingScroll] && ++_polls < 100) {
+		[self performSelector:@selector(finish) withObject:nil afterDelay:0.1];
+		return;
+	}
+	CHECK(_scroll.contentOffset.y == 900);
+	CHECK(!_scroll.isScrollAnimating && ![_scroll _isAnimatingScroll]);
+	[_scroll setContentOffset:CGPointMake(0, 100) animated:NO];
+	CHECK(!_scroll.isScrollAnimating && ![_scroll _isAnimatingScroll]);
+	printf(failures == 0 ? "PASS\n" : "%d checks failed\n", failures);
+	exit(failures != 0);
+}
+@end
+
+int main(int argc, char *argv[])
+{
+	if (!dlopen("/System/iOSSupport/System/Library/Frameworks/UIKit.framework/UIKit", RTLD_NOW | RTLD_GLOBAL)) {
+		fprintf(stderr, "dlopen: %s\n", dlerror());
+		return 2;
+	}
+	@autoreleasepool {
+		return UIApplicationMain(argc, argv, nil, @"MethodsDelegate");
+	}
+}
