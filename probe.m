@@ -44,15 +44,12 @@ int main(void)
 		Class e = objc_getClass("_UITabElement"), g = objc_getClass("_UITabElementGroup");
 		UITab *(^el)(NSString *) = ^(NSString *i) { return (UITab *)[[e alloc] initWithIdentifier:i title:i.uppercaseString image:[UIImage systemImageNamed:@"star"]]; };
 		void (^show)(const char *, UIViewController *, UITab *) = ^(const char *w, UIViewController *n, UITab *a) { UITabBarItem *i = n.tabBarItem; P("%s: item '%s' image %d badge %s enabled %d controller '%s' | element '%s' badge %s", w, u(i.title), i.image != nil, u(i.badgeValue), i.enabled, u(n.title), u(a.title), u(a.badgeValue)); };
-		for (int order = 0; order < 3; order++) try([NSString stringWithFormat:@"order %d", order], ^{
-			UITab *b = el(@"b"); UINavigationController *n = nav(nil), *m = nav(nil); UITabBarItem *own = n.tabBarItem;
-			[n _uip_setTabElement:b]; [m _uip_setTabElement:b]; b.title = @"B2"; b.badgeValue = @"2"; show("n", n, b); show("m", m, b);
-			if (order == 1) { [n _uip_setTabElement:el(@"x")]; show("n other element", n, b); }
-			[n _uip_setTabElement:nil]; show("n after nil", n, b); show("m after nil", m, b); P("same item %d", n.tabBarItem == own);
-			b.title = @"B3"; show("n, title", n, b); show("m, title", m, b);
-			if (order == 2) { [n _uip_setTabElement:b]; show("n again", n, b); b.title = @"B4"; show("n, title 4", n, b); show("m, title 4", m, b); }
-			[m _uip_setTabElement:nil]; show("n, m nil", n, b); show("m, m nil", m, b);
-			b.title = @"B5"; show("n, title 5", n, b); show("m, title 5", m, b);
+		for (int k = 0; k < 4; k++) try([NSString stringWithFormat:@"kind %d", k], ^{
+			UITab *b = k & 1 ? [e performSelector:sel_registerName("_searchElement")] : el(@"b"), *a = el(@"a"); UINavigationController *n = k & 2 ? [[UINavigationController alloc] init] : nav(nil), *m = k & 2 ? [[UINavigationController alloc] init] : nav(nil); UITabBarItem *own = n.tabBarItem;
+			[n _uip_setTabElement:a]; [n _uip_setTabElement:b]; show("n set", n, b); a.title = @"Old"; show("n, old element", n, b);
+			[m _uip_setTabElement:b]; b.title = @"Find"; show("n, Find", n, b); show("m, Find", m, b);
+			[n _uip_setTabElement:nil]; show("n nil", n, b); b.title = @"Look"; show("n, Look", n, b); show("m, Look", m, b);
+			[m _uip_setTabElement:nil]; show("m nil: n", n, b); show("m nil: m", m, b); b.title = @"Hidden"; show("n, Hidden", n, b); show("m, Hidden", m, b); P("same item %d", n.tabBarItem == own);
 		});
 		P("end");
 	}
