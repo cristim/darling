@@ -1,3 +1,4 @@
+// CFLAGS: -fobjc-arc -Isrc/frameworks/UIKit/include -F/System/iOSSupport/System/Library/Frameworks -framework Foundation -framework CoreGraphics -framework QuartzCore -framework UIKit
 /*
  This file is part of Darling.
 

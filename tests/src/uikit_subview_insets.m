@@ -1,4 +1,4 @@
-// CFLAGS: -fobjc-arc -Isrc/frameworks/UIKit/include -framework Foundation -framework CoreGraphics
+// CFLAGS: -fobjc-arc -Isrc/frameworks/UIKit/include -F/System/iOSSupport/System/Library/Frameworks -framework Foundation -framework CoreGraphics -framework QuartzCore -framework UIKit
 /*
  * Copyright (C) 2026 Lubos Dolezel
  *
