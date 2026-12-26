@@ -11,6 +11,5 @@ jobs:
         persist-credentials: false
     - run: |
         sw_vers
-        F=$(find $(xcrun --show-sdk-path)/System/iOSSupport/System/Library/Frameworks/SwiftUI.framework -name 'x86_64*macabi.swiftinterface' | head -1); awk '/class UIHostingController</{p=1} p{print "I " $0} p&&/^}/{exit}' $F; grep -nE 'extension SwiftUI.*UIHostingController' -A12 $F | sed 's/^/I /' | head -60
         X=$(xcrun --show-sdk-path); mkdir -p H.app/Contents/MacOS; cp Info.plist H.app/Contents/; cp hosting.swift main.swift
         swiftc -target $(uname -m)-apple-ios18.0-macabi -sdk $X -Fsystem $X/System/iOSSupport/System/Library/Frameworks -I $X/System/iOSSupport/usr/lib/swift -L $X/System/iOSSupport/usr/lib/swift main.swift -o H.app/Contents/MacOS/t && codesign -s - -f H.app && echo "P run hosting" && perl -e 'alarm 60; exec @ARGV' H.app/Contents/MacOS/t
