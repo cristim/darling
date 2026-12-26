@@ -10,6 +10,11 @@
 static uint64_t seed = 88172645463325252ull;
 static uint64_t rnd(void) { seed ^= seed << 13; seed ^= seed >> 7; seed ^= seed << 17; return seed; }
 static int bad;
+/* the compiler assumes malloc and calloc leave errno alone and folds the errno read after them to the earlier 0, so the
+ * impossible requests go through volatile function pointers */
+static void *(*volatile malloc_v)(size_t) = malloc;
+static void *(*volatile calloc_v)(size_t, size_t) = calloc;
+static void *(*volatile realloc_v)(void *, size_t) = realloc;
 #define CHECK(c, ...) do { if (!(c)) { bad++; printf("FAIL line %d: ", __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
 
 struct slot { unsigned char *p; size_t n; unsigned char tag; };
@@ -37,7 +42,7 @@ int main(void)
 	for (size_t i = 0; i < sizeof edges / sizeof *edges; i++) {
 		unsigned char *p = malloc(edges[i]);
 		CHECK(p && ((uintptr_t)p & 15) == 0, "edge %zu", edges[i]);
-		if (p) { p[0] = 1; p[edges[i] - 1] = 2; CHECK(p[0] == 1 && p[edges[i] - 1] == 2, "edge ends %zu", edges[i]); }
+		if (p) { p[0] = 1; p[edges[i] - 1] = 2; CHECK(p[0] == (edges[i] == 1 ? 2 : 1) && p[edges[i] - 1] == 2, "edge ends %zu", edges[i]); }
 		free(p);
 	}
 	/* calloc returns zeroed memory, also when the block was dirtied and freed first; overflow of n*m fails */
@@ -53,14 +58,14 @@ int main(void)
 			free(z);
 		}
 	errno = 0;
-	CHECK(calloc((size_t)1 << 40, (size_t)1 << 40) == NULL && errno == ENOMEM, "calloc overflow");
+	CHECK(calloc_v((size_t)1 << 40, (size_t)1 << 40) == NULL && errno == ENOMEM, "calloc overflow");
 	/* a huge request fails with ENOMEM and leaves the heap usable */
 	errno = 0;
-	CHECK(malloc((size_t)-1) == NULL && errno == ENOMEM, "malloc(SIZE_MAX)");
+	CHECK(malloc_v((size_t)-1) == NULL && errno == ENOMEM, "malloc(SIZE_MAX)");
 	errno = 0;
-	CHECK(malloc((size_t)1 << 62) == NULL && errno == ENOMEM, "malloc(2^62)");
+	CHECK(malloc_v((size_t)1 << 62) == NULL && errno == ENOMEM, "malloc(2^62)");
 	errno = 0;
-	CHECK(malloc(((size_t)1 << 63) + 100) == NULL && errno == ENOMEM, "malloc(2^63+100)");
+	CHECK(malloc_v(((size_t)1 << 63) + 100) == NULL && errno == ENOMEM, "malloc(2^63+100)");
 	void *again = malloc(64);
 	CHECK(again != NULL, "heap works after a failed request");
 	free(again);
@@ -77,7 +82,7 @@ int main(void)
 		q = realloc(s.p, n / 2 + 1);
 		s.p = q;
 		CHECK(q && verify(&s, n / 2 + 1), "shrink keeps contents %zu", n);
-		void *keep = realloc(s.p, (size_t)-1);
+		void *keep = realloc_v(s.p, (size_t)-1);
 		CHECK(keep == NULL && verify(&s, n / 2 + 1), "failed realloc keeps the block %zu", n);
 		free(s.p);
 	}
