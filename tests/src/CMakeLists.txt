@@ -98,6 +98,10 @@ endforeach()
 foreach (entry IN ITEMS
 		"appkit_control_click_context_menu|cocotron/tests/appkit-control-click-context-menu.m|AppKit|DISPLAY,ARC"
 		"appkit_focus_stack|cocotron/tests/appkit-focus-stack.m|AppKit|"
+		"appkit_layout_conflict_keeps_size_floor|cocotron/tests/appkit-layout-conflict-keeps-size-floor.m|AppKit|DISPLAY"
+		"appkit_layout_remove_duplicate_constraint|cocotron/tests/appkit-layout-remove-duplicate-constraint.m|AppKit|DISPLAY"
+		"appkit_remove_view_layout_guide_constraint|cocotron/tests/appkit-remove-view-layout-guide-constraint.m|AppKit|DISPLAY"
+		"appkit_view_safe_area_layout_guide|cocotron/tests/appkit-view-safe-area-layout-guide.m|AppKit|DISPLAY"
 		"appkit_pasteboard_api|cocotron/tests/appkit-pasteboard-api.m|AppKit,CoreFoundation|"
 		"appkit_popup_item_targets|cocotron/tests/appkit-popup-item-targets.m|AppKit|"
 		"appkit_textfield_cell_interior|cocotron/tests/appkit-textfield-cell-interior.m|AppKit|DISPLAY"
@@ -1220,6 +1224,22 @@ foreach (arch IN ITEMS x86_64 i386)
 		add_dependencies(printcore_printer_uuid_${arch} PrintCore)
 	endif()
 endforeach()
+if (TARGET PrintingPrivate)
+	darling_guest_test(printingprivate_symbols LIBRARIES AppKit)
+	foreach (arch IN ITEMS x86_64 i386)
+		if (TARGET printingprivate_symbols_${arch})
+			add_dependencies(printingprivate_symbols_${arch} PrintingPrivate)
+		endif()
+	endforeach()
+endif()
+if (TARGET IconFoundation)
+	darling_guest_test(iconfoundation_symbol_classes ARC)
+	foreach (arch IN ITEMS x86_64 i386)
+		if (TARGET iconfoundation_symbol_classes_${arch})
+			add_dependencies(iconfoundation_symbol_classes_${arch} IconFoundation)
+		endif()
+	endforeach()
+endif()
 darling_guest_test(videotoolbox_decoder_extension_props LIBRARIES VideoToolbox CoreFoundation)
 darling_guest_test(file_manager_unicode LIBRARIES CoreServices CoreFoundation)
 darling_guest_test(avkit_quicktime_classes LIBRARIES AVKit AppKit)
@@ -1233,6 +1253,33 @@ foreach (arch IN ITEMS x86_64 i386)
 endforeach()
 darling_guest_test(pdfkit_document LIBRARIES PDFKit CoreGraphics)
 darling_guest_test(pdfkit_encryption LIBRARIES PDFKit)
+darling_guest_test(pdfkit_view DISPLAY LIBRARIES PDFKit CoreGraphics AppKit)
+darling_guest_test(pdfkit_constants LIBRARIES PDFKit)
+darling_guest_test(pdfkit_destination LIBRARIES PDFKit)
+darling_guest_test(pdfkit_documented_constants LIBRARIES PDFKit)
+darling_guest_test(pdfkit_page_image_options LIBRARIES PDFKit)
+# Classes and constants that the tests look up with dlopen
+foreach (entry IN ITEMS Accounts:accounts-extra-constants AuthKit:authkit-symbols
+		DataDetectors:datadetectors-constants DataDetectorsCore:datadetectorscore-constants
+		LinkPresentation:linkpresentation-classes)
+	string(REPLACE ":" ";" entry ${entry})
+	list(GET entry 0 framework)
+	list(GET entry 1 test)
+	if (NOT TARGET ${framework})
+		continue()
+	endif()
+	set(archs x86_64 i386)
+	# the classes are built for 64-bit only
+	if (framework STREQUAL "LinkPresentation")
+		set(archs x86_64)
+	endif()
+	darling_guest_test(${test} ARCHS ${archs})
+	foreach (arch IN LISTS archs)
+		if (TARGET ${test}_${arch})
+			add_dependencies(${test}_${arch} ${framework})
+		endif()
+	endforeach()
+endforeach()
 darling_guest_test(coreimage_generators LIBRARIES CoreImage CoreGraphics)
 # these include headers of private frameworks
 foreach (name IN ITEMS ConfigurationProfiles:configurationprofiles_constants SkyLight:skylight_plugin_power
