@@ -1,0 +1,28 @@
+name: paperkit probe
+on: push
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sw_vers; swiftc --version
+      - name: our names
+        run: |
+          swiftc -emit-library -enable-library-evolution -module-name PaperKit probe/PaperKit.swift -o ours.dylib
+          nm -gU ours.dylib | awk '{print $NF}' | sort > ours.txt
+          echo "missing:"; LC_ALL=C sort probe/wanted.txt | LC_ALL=C comm -23 - <(LC_ALL=C sort ours.txt)
+          echo "end of missing"
+      - if: always()
+        run: swiftc probe/existentials.swift -o existentials && ./existentials
+      - if: always()
+        run: clang -fobjc-arc -framework Foundation probe/classes.m -o classes && ./classes
