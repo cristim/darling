@@ -1,6 +1,6 @@
 # AnnotationKit.framework Clean-Room Provenance
 
-A minimal private framework: the annotation controller of a PDFKit document. It draws, stores and
+A minimal private framework: the annotation controller of a PDFKit document and its toolbar views. It draws, stores and
 edits no annotations.
 
 | Fact | Rung | Source |
@@ -8,6 +8,7 @@ edits no annotations.
 | The exported class and constant names | 5 | Import table of an application that links the framework (names only) |
 | The selectors of `AKController` and `AKModelController` | 4, 5 | Messages received by a logging stand-in object of Darling's own |
 | Method type encodings; the class of `modelController` and of its elements; one element per page; `currentPageIndex` follows the view | 4 | Values recorded through `-[PDFDocument akController]` on macOS 26.7.3 |
+| Toolbar views: classes, order, hidden state, tool tips, accessibility labels, tags, target and action, segment widths, tracking mode, menu, which types answer `nil` or a new view | 4 | The same recording |
 | Value of every string constant | GUESS | Its own name |
 | `NSObject` as superclass of every class | GUESS | No source says otherwise |
 | Frames and button titles | 4, deliberately different | Recorded (`{{0,0},{0,0}}` and "Button"); Darling uses its own, because there are no images |

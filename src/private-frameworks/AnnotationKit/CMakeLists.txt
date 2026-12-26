@@ -26,6 +26,7 @@ add_framework(AnnotationKit
 	SOURCES
 		src/AnnotationKit.m
 		src/AKController.m
+		src/AKToolbar.m
 
 	DEPENDENCIES
 		system
