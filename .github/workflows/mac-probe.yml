@@ -17,6 +17,5 @@ jobs:
       - run: |
           sw_vers
           SDK=$(xcrun --show-sdk-path)
-          xcrun clang -fobjc-arc -target x86_64-apple-ios17.0-macabi -isysroot "$SDK" -iframework "$SDK/System/iOSSupport/System/Library/Frameworks" mplib.m -framework Foundation -framework MediaPlayer -Wl,-sectcreate,__TEXT,__info_plist,mplib.plist -o u
-          codesign -s - -f u
-          for n in 0 1 2 3 4 5 6 7; do echo "MPL ## part $n"; perl -e 'alarm 25; exec @ARGV' ./u $n || echo "MPL exit code $?"; done
+          xcrun clang -fobjc-arc -target x86_64-apple-ios17.0-macabi -isysroot "$SDK" -iframework "$SDK/System/iOSSupport/System/Library/Frameworks" mpprops.m -framework Foundation -framework MediaPlayer -Wl,-sectcreate,__TEXT,__info_plist,mplib.plist -o u
+          codesign -s - -f u; perl -e 'alarm 60; exec @ARGV' ./u || echo "MPP exit code $?"
