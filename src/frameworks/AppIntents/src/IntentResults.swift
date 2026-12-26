@@ -65,13 +65,14 @@ extension IntentResult {
     }
 
     // The forms of macOS 13 name the type of the intent in the result, those of macOS 15.2 do not. A call that fits both
-    // takes the newer one, as in the applications whose imported names are known.
+    // takes the newer one, as in the applications whose imported names are known. All of them keep the intent only for
+    // whoever performs the intent, and leave opensIntent nil, as macOS does.
 
     /// A result with an intent to open.
     @_disfavoredOverload
     public static func result<OpensAppIntent>(opensIntent: OpensAppIntent) -> Self
         where Self == IntentResultContainer<Never, OpensAppIntent, Never, Never>, OpensAppIntent: AppIntent {
-        IntentResultContainer(opensIntent: opensIntent)
+        IntentResultContainer(nextIntent: opensIntent)
     }
 
     /// A result with an intent to open and a dialog.
@@ -79,7 +80,7 @@ extension IntentResult {
     @_disfavoredOverload
     public static func result<OpensAppIntent>(opensIntent: OpensAppIntent, dialog: IntentDialog) -> Self
         where Self == IntentResultContainer<Never, OpensAppIntent, Never, IntentDialog>, OpensAppIntent: AppIntent {
-        IntentResultContainer(opensIntent: opensIntent, dialog: dialog)
+        IntentResultContainer(dialog: dialog, nextIntent: opensIntent)
     }
 
     /// A result with a value and an intent to open.
@@ -87,7 +88,7 @@ extension IntentResult {
     public static func result<Value, OpensAppIntent>(value: Value, opensIntent: OpensAppIntent) -> Self
         where Self == IntentResultContainer<Value, OpensAppIntent, Never, Never>, Value: _IntentValue,
               OpensAppIntent: AppIntent {
-        IntentResultContainer(value: value, opensIntent: opensIntent)
+        IntentResultContainer(value: value, nextIntent: opensIntent)
     }
 
     /// A result with a value, an intent to open and a dialog.
@@ -95,7 +96,7 @@ extension IntentResult {
     public static func result<Value, OpensAppIntent>(value: Value, opensIntent: OpensAppIntent, dialog: IntentDialog)
         -> Self where Self == IntentResultContainer<Value, OpensAppIntent, Never, IntentDialog>, Value: _IntentValue,
                       OpensAppIntent: AppIntent {
-        IntentResultContainer(value: value, opensIntent: opensIntent, dialog: dialog)
+        IntentResultContainer(value: value, dialog: dialog, nextIntent: opensIntent)
     }
 
     /// A result with an intent to open.

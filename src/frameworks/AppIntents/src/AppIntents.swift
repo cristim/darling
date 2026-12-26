@@ -67,18 +67,18 @@ public struct IntentResultContainer<Value, OpensAppIntent, Snippet, Dialog>: Int
     where Value: _IntentValue, OpensAppIntent: AppIntent {
     /// The returned value.
     public var value: Value?
-    /// The intent opened afterwards.
+    /// The intent opened afterwards, if it was set here. The functions that make a result do not set it.
+    // Recorded: it is nil in the results that macOS 26.7.3 makes with an intent to open, and keeps what is set:
+    // https://github.com/cristim/darling/actions/runs/51994315170
     public var opensIntent: OpensAppIntent?
     /// What is said about the result.
     public var dialog: IntentDialog?
 
-    // The intent opened afterwards, for the results whose type does not name it.
+    // The intent opened afterwards that the result was made with.
     let nextIntent: (any AppIntent)?
 
-    init(value: Value? = nil, opensIntent: OpensAppIntent? = nil, dialog: IntentDialog? = nil,
-         nextIntent: (any AppIntent)? = nil) {
+    init(value: Value? = nil, dialog: IntentDialog? = nil, nextIntent: (any AppIntent)? = nil) {
         self.value = value
-        self.opensIntent = opensIntent
         self.dialog = dialog
         self.nextIntent = nextIntent
     }
