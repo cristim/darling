@@ -81,9 +81,9 @@ static NSInteger gSeamlessOpenDepth = 0;
 	}
 }
 
-// GUESS, all five: macOS Preview sends these (seen as unimplemented stubs); nothing was measured on macOS, so the names
-// are all that is known of the signatures. The first four are accepted and do nothing: Darling has no seamless opening
-// animation.
+// macOS Preview sends these five (seen in the log of Darling's own stubs). Recorded on macOS 26.7.3: plain calls of them,
+// also an end without a begin and two begins, do not raise: https://github.com/cristim/darling/actions/runs/51998913456
+// GUESS: the types, and that the first four do nothing. Darling has no seamless opening animation.
 - (void)beginDocumentOpening
 {
 }
@@ -100,8 +100,8 @@ static NSInteger gSeamlessOpenDepth = 0;
 {
 }
 
-// GUESS: nil, there is no state of an opening to report. Preview went on after getting nil from the stub; a dictionary
-// without the keys that go with QuickLook's QLSeamlessOpeningDisplayState...Key might be read as a zero frame.
+// Recorded in the same run: nil (or 0) on a fresh opener and after each of the other four. No window was shown there;
+// GUESS: nil after showWindow:contentFrame:withBlock: too.
 - (id)displayState
 {
 	return nil;

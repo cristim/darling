@@ -28,8 +28,8 @@ int main(void)
             return 1;
         }
 
-        // Darling's guesses, not measured on macOS: the five messages of an opening are implemented, and there is no
-        // display state.
+        // The five messages of an opening are implemented, and there is no display state. Recorded on macOS 26.7.3, with
+        // another program: https://github.com/cristim/darling/actions/runs/51998913456
         NSArray *messages = [NSArray arrayWithObjects:@"beginDocumentOpening", @"beginDocumentLoading", @"endDocumentOpening",
             @"setAutomaticallyAdjustWindowPosition:", @"displayState", nil];
         for (NSString *message in messages) {
