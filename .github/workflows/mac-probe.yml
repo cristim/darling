@@ -11,4 +11,4 @@ jobs:
         persist-credentials: false
     - run: |
         sw_vers
-        clang -fobjc-arc probe.m -framework Foundation -o t && perl -e 'alarm 60; exec @ARGV' ./t
+        clang -fobjc-arc cloudkit_create_guid.m -framework Foundation -framework CloudKit -o t && perl -e 'alarm 60; exec @ARGV' ./t
