@@ -37,12 +37,27 @@ static void session(void)
 	AVURLAsset *a = [AVURLAsset URLAssetWithURL:[NSURL URLWithString:@"https://localhost:1/a.m3u8"] options:nil];
 	AVAssetDownloadTask *t = [s assetDownloadTaskWithURLAsset:a assetTitle:@"t" assetArtworkData:nil options:nil];
 	P(@"task %@ is a %@, asset same %d, state %ld, options %@, ranges %@", [t class], [[t class] superclass], t.URLAsset == a, (long)t.state, t.options, t.loadedTimeRanges);
-	if (t) { P(@"request %d description %@", ((NSURLSessionTask *)t).originalRequest != nil, t.taskDescription); [t resume]; P(@"resumed state %ld", (long)t.state); }
+	if (t) { P(@"description %@ identifier over 0 %d progress %d error %@ priority %g", t.taskDescription, t.taskIdentifier > 0, t.progress != nil, t.error, t.priority);
+		for (NSString *k in @[@"originalRequest", @"currentRequest", @"response"]) @try { P(@"%@ is %@", k, [t valueForKey:k]); } @catch (NSException *x) { P(@"%@ raised %@: %@", k, x.name, x.reason); }
+		[s getAllTasksWithCompletionHandler:^(NSArray *l) { P(@"all tasks %lu, contains it %d", (unsigned long)l.count, [l containsObject:t]); }]; [t resume]; P(@"resumed state %ld", (long)t.state); }
 	[[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:15]];
 	P(@"later state %ld error %@ %ld", (long)t.state, t.error.domain, (long)t.error.code);
 	[t cancel]; [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:3]]; P(@"cancelled state %ld", (long)t.state);
 	@try { NSURLSessionTask *u = [(NSURLSession *)s dataTaskWithURL:[NSURL URLWithString:@"https://localhost:1/"]]; P(@"data task %@", [u class]); } @catch (NSException *x) { P(@"data task raised %@: %@", x.name, x.reason); }
 	[s invalidateAndCancel]; [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:3]];
+}
+static void configured(void)
+{
+	Del *d = [Del new]; NSURLSessionConfiguration *c = [NSURLSessionConfiguration backgroundSessionConfigurationWithIdentifier:@"org.darlinghq.probe2"];
+	AVAssetDownloadURLSession *s = [AVAssetDownloadURLSession sessionWithConfiguration:c assetDownloadDelegate:d delegateQueue:nil];
+	AVURLAsset *a = [AVURLAsset URLAssetWithURL:[NSURL URLWithString:@"https://localhost:1/a.m3u8"] options:nil];
+	AVAssetDownloadConfiguration *k = [AVAssetDownloadConfiguration downloadConfigurationWithAsset:a title:@"t"];
+	P(@"configuration artwork %@ primary %@ same %d auxiliary %@ optimizes %d interstitial %d", k.artworkData, [k.primaryContentConfiguration class], k.primaryContentConfiguration == k.primaryContentConfiguration, k.auxiliaryContentConfigurations, k.optimizesAuxiliaryContentConfigurations, k.downloadsInterstitialAssets);
+	AVAssetDownloadTask *t = [s assetDownloadTaskWithConfiguration:k]; P(@"configured task %@ kind %d asset same %d state %ld", [t class], [t isKindOfClass:[AVAssetDownloadTask class]], t.URLAsset == a, (long)t.state);
+	[t resume]; [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:15]]; P(@"configured later state %ld error %@ %ld", (long)t.state, t.error.domain, (long)t.error.code);
+	AVURLAsset *f = [AVURLAsset URLAssetWithURL:[NSURL fileURLWithPath:@"/tmp/none.m3u8"] options:nil];
+	@try { AVAssetDownloadTask *u = [s assetDownloadTaskWithURLAsset:f assetTitle:@"t" assetArtworkData:nil options:nil]; P(@"file asset gives %@", [u class]); } @catch (NSException *x) { P(@"file asset raised %@: %@", x.name, x.reason); }
+	AVURLAsset *n = nil; @try { P(@"nil asset gives %@", [s assetDownloadTaskWithURLAsset:n assetTitle:@"t" assetArtworkData:nil options:nil]); } @catch (NSException *x) { P(@"nil asset raised %@: %@", x.name, x.reason); }
 }
 static void variants(void)
 {
@@ -52,11 +67,11 @@ static void variants(void)
 	[a loadValuesAsynchronouslyForKeys:@[@"variants"] completionHandler:^{ done = YES; }];
 	for (int i = 0; i < 50 && !done; i++) [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.1]];
 	NSError *e = nil; P(@"variants status %ld value %@ error %@ %ld", (long)[a statusOfValueForKey:@"variants" error:&e], a.variants, e.domain, (long)e.code);
-	@try { AVAssetVariant *v = [NSClassFromString(@"AVAssetVariant") new]; P(@"new variant %@", [v class]); if (v) P(@"peak %g average %g video %@ audio %@", v.peakBitRate, v.averageBitRate, v.videoAttributes, v.audioAttributes); } @catch (NSException *x) { P(@"new variant raised %@: %@", x.name, x.reason); }
+	@try { AVAssetVariant *v = [NSClassFromString(@"AVAssetVariant") new]; P(@"new variant %@", [v class]); } @catch (NSException *x) { P(@"new variant raised %@: %@", x.name, x.reason); }
 }
 int main(int argc, char **argv)
 {
 	setvbuf(stdout, NULL, _IONBF, 0);
-	@autoreleasepool { @try { switch (argc > 1 ? argv[1][0] : '0') { case '0': config(); break; case '1': session(); break; case '2': variants(); break; } } @catch (NSException *x) { P(@"raised %@: %@", x.name, x.reason); } P(@"end"); }
+	@autoreleasepool { @try { switch (argc > 1 ? argv[1][0] : '0') { case '0': config(); break; case '1': session(); break; case '2': variants(); break; case '3': configured(); break; } } @catch (NSException *x) { P(@"raised %@: %@", x.name, x.reason); } P(@"end"); }
 	return 0;
 }

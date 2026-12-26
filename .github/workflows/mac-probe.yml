@@ -23,4 +23,4 @@ jobs:
           done
           xcrun clang -fobjc-arc avdl.m -framework Foundation -framework AVFoundation -framework CoreMedia -o u
           codesign -s - -f u
-          for n in 0 1 2; do echo "AVD ## $n"; perl -e 'alarm 60; exec @ARGV' ./u $n || echo "AVD exit code $?"; done
+          for n in 1 3; do echo "AVD ## $n"; perl -e 'alarm 60; exec @ARGV' ./u $n || echo "AVD exit code $?"; done
