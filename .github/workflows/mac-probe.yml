@@ -11,5 +11,5 @@ jobs:
         persist-credentials: false
     - run: |
         sw_vers
-        swiftc -target $(uname -m)-apple-ios18.0-macabi -sdk $(xcrun --show-sdk-path) -Fsystem $(xcrun --show-sdk-path)/System/iOSSupport/System/Library/Frameworks -module-name t -Xlinker -export_dynamic protocols.swift -o t
-        perl -e 'alarm 60; exec @ARGV' ./t || echo "P exit $?"
+        clang -target $(uname -m)-apple-ios18.0-macabi -isysroot $(xcrun --show-sdk-path) -iframework $(xcrun --show-sdk-path)/System/iOSSupport/System/Library/Frameworks -fobjc-arc -framework Foundation -framework UIKit promoted_content_ui.m -o t
+        perl -e 'alarm 60; exec @ARGV' ./t || true
