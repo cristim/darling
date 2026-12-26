@@ -17,5 +17,9 @@ jobs:
       - run: |
           sw_vers
           SDK=$(xcrun --show-sdk-path)
-          xcrun clang -fobjc-arc -Wno-deprecated-declarations -target x86_64-apple-ios17.0-macabi -isysroot "$SDK" -iframework "$SDK/System/iOSSupport/System/Library/Frameworks" intents_placemark.m -framework Foundation -framework Intents -framework CoreLocation -framework Contacts -o u
-          codesign -s - -f u; ./u || echo "LAST exit code $?"
+          for h in AVAssetDownloadContentConfiguration AVAssetDownloadTask AVAssetDownloadURLSession AVAssetVariant AVAssetVariantQualifier MPAVEndpointRoute MPAVEndpointRoutingDataSource MPAVRoute MPAVRoutingController MPArtworkCatalog MPCloudController MPEmptyPlaybackQueue MPGenericTracklistPlaybackQueue MPIdentifierSet MPLocalMediaQueryRemotePlaybackQueue MPMediaItem MPMediaLibrary MPMediaPropertyPredicate MPMediaQuery MPModalPresentationWindow MPModelPodcastChapter MPModelPodcastEpisode MPMusicPlayerController MPMusicPlayerStoreQueueDescriptor MPNowPlayingContentItem MPPropertySet MPRemoteCommandStatus MPRequestResponseController MPTranscriptAlignment MPVolumeController MPVolumeHardwareButtonController; do
+            f=$(grep -rlE "@interface $h( |:|$)" "$SDK"/System/Library/Frameworks/{MediaPlayer,AVFoundation}.framework/Headers "$SDK"/System/iOSSupport/System/Library/Frameworks/{MediaPlayer,AVFoundation}.framework/Headers 2>/dev/null | head -1 || true)
+            echo "HDR ## $h $([ -n "$f" ] && echo "public: ${f#$SDK}" || echo "no public header")"
+          done
+          M="$SDK/System/iOSSupport/System/Library/Frameworks/MediaPlayer.framework/Headers"; [ -d "$M" ] || M="$SDK/System/Library/Frameworks/MediaPlayer.framework/Headers"
+          for f in MPMediaEntity MPMediaItem MPMediaItemCollection MPMediaLibrary MPMediaQuery MPMusicPlayerController MPMusicPlayerQueueDescriptor MPContentItem; do echo "HDR ### $f"; [ -f "$M/$f.h" ] && grep -vE '^ *//|^ *$|^#' "$M/$f.h" | sed 's/^/HDR | /' || true; done
