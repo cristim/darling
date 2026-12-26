@@ -74,7 +74,9 @@ public struct IntentFile: Hashable, Codable, @unchecked Sendable {
             do {
                 return try Data(contentsOf: url, options: .mappedIfSafe)
             } catch {
-                NSLog("%@", "AppIntents: IntentFile cannot read \(url.path): \(error)")
+                // Without the file's name, which is private; the error's own text can have it too.
+                let failure = error as NSError
+                NSLog("%@", "AppIntents: IntentFile cannot read its file: \(failure.domain) \(failure.code)")
                 return Data()
             }
         }
