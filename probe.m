@@ -1,5 +1,6 @@
 // What does NSControl.ignoresMultiClick do? Public API only.
 #import <Cocoa/Cocoa.h>
+#import <QuartzCore/QuartzCore.h>
 @interface Parent : NSView @end
 static int parentDowns, actions;
 @implementation Parent
