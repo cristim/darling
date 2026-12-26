@@ -132,6 +132,8 @@
 #import <CloudKit/CKUserIdentityLookupInfo.h>
 #import <CloudKit/CKDeviceToDeviceShareInvitationToken.h>
 #import <CloudKit/CKShare.h>
+#import <CloudKit/CKAllowedSharingOptions.h>
+#import <CloudKit/CKSystemSharingUIObserver.h>
 #import <CloudKit/CKBehaviorOptions.h>
 #import <CloudKit/CKPlaceholderOperation.h>
 #import <CloudKit/CKOperation.h>
@@ -317,7 +319,7 @@ void* CKContainerEnvironmentString(void);
 void* CKContainerIdentifierIsAppleInternal(void);
 void* CKCreateDirectoryAtPath(void);
 void* CKCreateDirectoryAtPathWithAttributes(void);
-void* CKCreateGUID(void);
+NSString *CKCreateGUID(void);
 void* CKCurrentProcessIsDaemon(void);
 void* CKCurrentQueueIsMainQueue(void);
 void* CKCurrentQueueQualityOfService(void);

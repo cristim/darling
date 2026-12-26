@@ -25,10 +25,15 @@ add_framework(CoreSpotlight
         src/CSConstants.m
         src/CSCustomAttributeKey.m
         src/CSLocalizedString.m
+        src/CSPerson.m
         src/CSSearchableItemAttributeSet.m
         src/CSSearchableItem.m
         src/CSSearchableIndex.m
         src/CSSearchQuery.m
+        src/CSSuggestion.m
+        src/CSSuggestionToken.m
+        src/CSUserQuery.m
+        src/CSUserQueryContext.m
 
     DEPENDENCIES
         system

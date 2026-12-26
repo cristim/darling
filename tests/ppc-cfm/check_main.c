@@ -50,6 +50,14 @@ static int fake_lookup(void *ctx, const char *path, const char *name, uint32_t *
 	return permissive || strcmp(name, "write") == 0;
 }
 
+/* An entry for the routines that the launcher serves itself */
+static int fake_bridge(void *ctx, const struct cfm_bridge_routine *routine, uint32_t *address)
+{
+	(void)ctx; (void)routine;
+	*address = 0x6000;
+	return 1;
+}
+
 /* The resource file the launcher was asked to open: how often, which file, which fork, the first bytes of the file when asked
    and how many guest calls had been made by then */
 static struct {
@@ -490,6 +498,7 @@ static void test_sysv(void)
 
 	new_host(&h);
 	h.set_gestalt = fake_set_gestalt;
+	h.bridge = fake_bridge;
 	permissive = 1;
 	len = fx_carbonlib(pef);
 	tmp_write("sysv-carbon.pef", pef, len, path);
