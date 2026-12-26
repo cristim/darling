@@ -16,5 +16,5 @@ jobs:
           persist-credentials: false
       - run: |
           sw_vers
-          xcrun clang -fobjc-arc -Wall probe.m -framework Foundation -framework QuartzCore -framework CoreGraphics -o probe
-          ./probe || echo "exit code $?"
+          xcrun clang -Wall test.m -framework Foundation -framework QuartzCore -framework CoreGraphics -o probe
+          ./probe; echo "LAST exit code $?"
