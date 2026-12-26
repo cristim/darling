@@ -1,0 +1,20 @@
+name: sharedwithyou probe
+on: push
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sw_vers; swiftc --version
+          swiftc probe/main.swift -o swy
+          for q in identifier text image counts size menu set content dismiss button button-init; do
+            echo "[$q] $(perl -e 'alarm 20; exec @ARGV' ./swy $q 2>&1 | head -5) exit=${PIPESTATUS[0]}"
+          done
