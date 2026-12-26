@@ -1,0 +1,14 @@
+name: NSError probe
+on: push
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - run: |
+        sw_vers
+        clang -w -fno-objc-arc -framework Foundation probe.m -o p && perl -e 'alarm 30; exec @ARGV' ./p
