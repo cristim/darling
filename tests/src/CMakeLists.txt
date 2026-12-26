@@ -106,6 +106,7 @@ foreach (entry IN ITEMS
 		"appkit_layout_skip_equivalence|cocotron/tests/appkit-layout-skip-equivalence.m|AppKit|DISPLAY,ARC"
 		"appkit_layout_wrapping_label_stale_width|cocotron/tests/appkit-layout-wrapping-label-stale-width.m|AppKit|DISPLAY,ARC"
 		"appkit_nib_safe_area_guide|cocotron/tests/appkit-nib-safe-area-guide.m|AppKit|DISPLAY"
+		"appkit_popup_selects_added_item|cocotron/tests/appkit-popup-selects-added-item.m|AppKit|DISPLAY"
 		"appkit_pasteboard_api|cocotron/tests/appkit-pasteboard-api.m|AppKit,CoreFoundation|"
 		"appkit_popup_item_targets|cocotron/tests/appkit-popup-item-targets.m|AppKit|"
 		"appkit_system_info_popover_badge|cocotron/tests/appkit-system-info-popover-badge.m|AppKit|DISPLAY"
