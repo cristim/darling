@@ -260,6 +260,86 @@ MP_EXTERN NSString *const MPNowPlayingInfoPropertyAssetURL;
 
 @end
 
+// The media library and the music player. Darling has neither: the library may not be used, and no player has a queue.
+
+MP_EXTERN NSString *const MPErrorDomain;
+
+typedef NS_ENUM(NSInteger, MPErrorCode) {
+    MPErrorUnknown,
+    MPErrorPermissionDenied,
+    MPErrorCloudServiceCapabilityMissing,
+    MPErrorNetworkConnectionFailed,
+    MPErrorNotFound,
+    MPErrorNotSupported
+};
+
+MP_EXTERN NSString *const MPMediaEntityPropertyPersistentID;
+
+typedef uint64_t MPMediaEntityPersistentID;
+
+typedef NS_OPTIONS(NSUInteger, MPMediaType) {
+    MPMediaTypeMusic = 1 << 0,
+    MPMediaTypePodcast = 1 << 1,
+    MPMediaTypeAudioBook = 1 << 2,
+    MPMediaTypeAudioITunesU = 1 << 3,
+    MPMediaTypeAnyAudio = 0x00ff,
+    MPMediaTypeMovie = 1 << 8,
+    MPMediaTypeTVShow = 1 << 9,
+    MPMediaTypeVideoPodcast = 1 << 10,
+    MPMediaTypeMusicVideo = 1 << 11,
+    MPMediaTypeVideoITunesU = 1 << 12,
+    MPMediaTypeHomeVideo = 1 << 13,
+    MPMediaTypeAnyVideo = 0xff00,
+    MPMediaTypeAny = ~0UL
+};
+
+typedef NS_ENUM(NSInteger, MPMediaGrouping) {
+    MPMediaGroupingTitle,
+    MPMediaGroupingAlbum,
+    MPMediaGroupingArtist,
+    MPMediaGroupingAlbumArtist,
+    MPMediaGroupingComposer,
+    MPMediaGroupingGenre,
+    MPMediaGroupingPlaylist,
+    MPMediaGroupingPodcastTitle
+};
+
+typedef NS_ENUM(NSInteger, MPMediaLibraryAuthorizationStatus) {
+    MPMediaLibraryAuthorizationStatusNotDetermined = 0,
+    MPMediaLibraryAuthorizationStatusDenied,
+    MPMediaLibraryAuthorizationStatusRestricted,
+    MPMediaLibraryAuthorizationStatusAuthorized
+};
+
+@interface MPMediaEntity : NSObject <NSSecureCoding>
++ (BOOL) canFilterByProperty: (NSString *) property;
+@property(readonly) MPMediaEntityPersistentID persistentID;
+- (nullable id) valueForProperty: (NSString *) property;
+- (nullable id) objectForKeyedSubscript: (id) key;
+- (void) enumerateValuesForProperties: (NSSet<NSString *> *) properties usingBlock: (void (^)(NSString *property, id value, BOOL *stop)) block;
+@end
+
+// Without a library there are no items, so the properties that read single values are left out.
+@interface MPMediaItem : MPMediaEntity <NSCopying>
++ (NSString *) persistentIDPropertyForGroupingType: (MPMediaGrouping) groupingType;
++ (NSString *) titlePropertyForGroupingType: (MPMediaGrouping) groupingType;
+@end
+
+@class MPMediaPlaylist, MPMediaPlaylistCreationMetadata;
+
+@interface MPMediaLibrary : NSObject <NSSecureCoding> {
+    NSDate *_lastModifiedDate;
+}
++ (MPMediaLibrary *) defaultMediaLibrary;
+@property(readonly) NSDate *lastModifiedDate;
+- (void) beginGeneratingLibraryChangeNotifications;
+- (void) endGeneratingLibraryChangeNotifications;
++ (MPMediaLibraryAuthorizationStatus) authorizationStatus;
++ (void) requestAuthorization: (void (^)(MPMediaLibraryAuthorizationStatus status)) completionHandler;
+- (void) addItemWithProductID: (NSString *) productID completionHandler: (void (^_Nullable)(NSArray<MPMediaEntity *> *_Nullable entities, NSError *_Nullable error)) completionHandler;
+- (void) getPlaylistWithUUID: (NSUUID *) uuid creationMetadata: (nullable MPMediaPlaylistCreationMetadata *) creationMetadata completionHandler: (void (^)(MPMediaPlaylist *_Nullable playlist, NSError *_Nullable error)) completionHandler;
+@end
+
 NS_ASSUME_NONNULL_END
 
 #endif
