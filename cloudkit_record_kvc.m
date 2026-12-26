@@ -25,7 +25,7 @@
 #include <stdio.h>
 
 static int failures;
-#define CHECK(cond) do { BOOL ok = !!(cond); printf("%s %s\n", ok ? "PASS" : "FAIL", #cond); failures += !ok; } while (0)
+#define CHECK(...) do { BOOL ok = !!(__VA_ARGS__); printf("%s %s\n", ok ? "PASS" : "FAIL", #__VA_ARGS__); failures += !ok; } while (0)
 
 static CKRecord *newRecord(void)
 {
