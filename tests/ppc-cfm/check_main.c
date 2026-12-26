@@ -50,6 +50,21 @@ static int fake_lookup(void *ctx, const char *path, const char *name, uint32_t *
 	return permissive || strcmp(name, "write") == 0;
 }
 
+static uint32_t fake_call0(void *ctx, uint32_t tvect)
+{
+	(void)ctx;
+	return fake_call(tvect, 0);
+}
+
+/* A 68k stub for any import */
+static enum cfm_m68k_stub_status fake_m68k_stub(void *ctx, const char *library, const char *symbol,
+	uint32_t target_address, const struct cfm_bridge_routine *routine, uint32_t *stub_address)
+{
+	(void)ctx; (void)library; (void)symbol; (void)target_address; (void)routine;
+	*stub_address = 0x7000;
+	return CFM_M68K_STUB_OK;
+}
+
 /* An entry for the routines that the launcher serves itself */
 static int fake_bridge(void *ctx, const struct cfm_bridge_routine *routine, uint32_t *address)
 {
@@ -503,6 +518,16 @@ static void test_sysv(void)
 	len = fx_carbonlib(pef);
 	tmp_write("sysv-carbon.pef", pef, len, path);
 	CHECK("a CarbonLib application keeps Darling's value", run(path, &h) == 0 && call_count >= 1 && gestalt_calls == 0);
+
+	new_host(&h);
+	h.set_gestalt = fake_set_gestalt;
+	h.runs_m68k = 1;
+	h.m68k_stub = fake_m68k_stub;
+	h.m68k_call0 = fake_call0;
+	len = fixture_build("lifecycle", pef, sizeof pef);
+	memcpy(pef + 8, "m68k", 4);
+	tmp_write("sysv-m68k.pef", pef, len, path);
+	CHECK("a CFM-68K application gets its answers from the classic layer, not from here", run(path, &h) == 0 && call_count >= 1 && gestalt_calls == 0);
 
 	new_host(&h);
 	len = fixture_build("hello", pef, sizeof pef);
