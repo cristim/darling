@@ -1252,6 +1252,29 @@ foreach (arch IN ITEMS x86_64 i386)
 	endif()
 endforeach()
 darling_guest_test(pdfkit_document LIBRARIES PDFKit CoreGraphics)
+darling_guest_test(pdfkit_view DISPLAY LIBRARIES PDFKit CoreGraphics AppKit)
+# Classes and constants that the tests look up with dlopen
+foreach (entry IN ITEMS Accounts:accounts-extra-constants AuthKit:authkit-symbols
+		DataDetectors:datadetectors-constants DataDetectorsCore:datadetectorscore-constants
+		LinkPresentation:linkpresentation-classes)
+	string(REPLACE ":" ";" entry ${entry})
+	list(GET entry 0 framework)
+	list(GET entry 1 test)
+	if (NOT TARGET ${framework})
+		continue()
+	endif()
+	set(archs x86_64 i386)
+	# the classes are built for 64-bit only
+	if (framework STREQUAL "LinkPresentation")
+		set(archs x86_64)
+	endif()
+	darling_guest_test(${test} ARCHS ${archs})
+	foreach (arch IN LISTS archs)
+		if (TARGET ${test}_${arch})
+			add_dependencies(${test}_${arch} ${framework})
+		endif()
+	endforeach()
+endforeach()
 darling_guest_test(coreimage_generators LIBRARIES CoreImage CoreGraphics)
 # these include headers of private frameworks
 foreach (name IN ITEMS ConfigurationProfiles:configurationprofiles_constants SkyLight:skylight_plugin_power
