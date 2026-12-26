@@ -44,9 +44,9 @@ int main(void)
 
 		CHECK([[list(@[ constant(@1), constant(@"x") ]) CKExpressionValue] isEqual:@[ @1, @"x" ]]);
 		CHECK([[list(@[]) CKExpressionValue] isEqual:@[]]);
-		printf("nil in a list: %s\n", raised(list(@[ constant(@1), constant(nil) ])).UTF8String);
-		printf("variable in a list: %s\n", raised(list(@[ [NSExpression expressionForVariable:@"v"] ])).UTF8String);
-		printf("list in a list: %s\n", raised(list(@[ list(@[ constant(@1) ]) ])).UTF8String);
+		CHECK([[list(@[ constant(@1), constant(nil) ]) CKExpressionValue] isEqual:@[ @1, [NSNull null] ]]);
+		CHECK([raised(list(@[ [NSExpression expressionForVariable:@"v"] ])) isEqual:@"Unexpected expression: NSAggregateExpression"]);
+		CHECK([raised(list(@[ list(@[ constant(@1) ]) ])) isEqual:@"Unexpected expression: NSAggregateExpression"]);
 		CHECK([raised(list(@[ constant(@1), [NSExpression expressionForKeyPath:@"k"] ])) isEqual:@"Unexpected expression: NSAggregateExpression"]);
 		CHECK([raised([NSExpression expressionForEvaluatedObject]) isEqual:@"Unexpected expression: NSSelfExpression"]);
 		CHECK([raised([NSExpression expressionForFunction:@"add:to:" arguments:@[ constant(@1), constant(@2) ]]) isEqual:@"Unexpected expression: NSFunctionExpression"]);
