@@ -44,7 +44,7 @@ int main(void)
         [menu setMinimumWidth: -5];
         expect([menu minimumWidth] == -5 && NSEqualSizes([menu size], natural), "a negative width is stored and has no effect");
         [menu setMinimumWidth: NAN];
-        expect(isnan([menu minimumWidth]), "NaN is stored");
+        expect(isnan([menu minimumWidth]) && NSEqualSizes([menu size], natural), "NaN is stored and has no effect");
         [menu setMinimumWidth: 0];
         expect(NSEqualSizes([menu size], natural), "0 restores the natural size");
 
