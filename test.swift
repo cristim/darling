@@ -1,115 +1,25 @@
-// Copyright (C) 2026 Lubos Dolezel
-//
-// When image views call the completions of symbol effects, and with what. The expectations hold on macOS 26.7.3 (Mac
-// Catalyst). There, a view without a window starts most effects only when it is shown, so the tests of those run on
-// Darling only, with what macOS does in a window. Needs a display.
-
-import Foundation
-import Symbols
-import UIKit
-
-var failures = 0
-var got: [String] = [] // The last calls, for a failure.
-
-func check(_ condition: Bool, _ what: String, _ line: Int = #line) {
-    if !condition {
-        print("FAIL line \(line): \(what), last calls \(got)")
-        failures += 1
+#import <UIKit/UIKit.h>
+#include <dlfcn.h>
+#include <stdio.h>
+#include <string.h>
+#include <objc/message.h>
+#include <objc/runtime.h>
+int main(int argc, char **argv) { @autoreleasepool {
+    setvbuf(stdout, NULL, _IONBF, 0);
+    dlopen("/System/iOSSupport/System/Library/PrivateFrameworks/ShareSheet.framework/ShareSheet", RTLD_NOW);
+    if (!strcmp(argv[1], "strings")) {
+        const char *n[] = {"UIActivityTypeSaveToNotes", "UIActivityTypeCreateReminder", "UIActivityTypeCloudSharing", "UIActivityTypeSaveToFiles", "UIActivityTypeUserDefaults",
+            "UIAccessibilityTokenLowPitch", "UIAccessibilityTokenAnnouncementPriority", "UIFlowLayoutCommonRowHorizontalAlignmentKey", "UIFlowLayoutLastRowHorizontalAlignmentKey", "UIFlowLayoutRowVerticalAlignmentKey"};
+        for (int i = 0; i < 10; i++) { void **p = dlsym(RTLD_DEFAULT, n[i]); id o = p ? (__bridge id)*p : nil; printf("%s %s\n", n[i], !p ? "absent" : o ? [o description].UTF8String : "nil"); }
+    } else if (!strcmp(argv[1], "numbers")) {
+        const char *n[] = {"UICollectionLayoutSectionOrthogonalScrollingDecelerationRateAutomatic", "UICollectionLayoutSectionOrthogonalScrollingDecelerationRateNormal", "UICollectionLayoutSectionOrthogonalScrollingDecelerationRateFast"};
+        for (int i = 0; i < 3; i++) { double *p = dlsym(RTLD_DEFAULT, n[i]); if (p) printf("%s %.17g\n", n[i], *p); else printf("%s absent\n", n[i]); }
+    } else {
+        SEL s = NSSelectorFromString(@"_catalystAccentColor"); Class c = UIColor.class;
+        printf("responds %d type %s\n", [c respondsToSelector:s], method_getTypeEncoding(class_getClassMethod(c, s)) ?: "-");
+        for (int k = 1; k < 3; k++) { UITraitCollection *t = [UITraitCollection traitCollectionWithUserInterfaceStyle:k];
+            for (int j = 0; j < 4; j++) { UIColor *o = j == 0 ? ((id(*)(id, SEL))objc_msgSend)(c, s) : j == 1 ? UIColor.tintColor : j == 2 ? UIColor.systemBlueColor : UIColor.linkColor;
+                CGFloat r = -1, g = -1, b = -1, a = -1; [[o resolvedColorWithTraitCollection:t] getRed:&r green:&g blue:&b alpha:&a];
+                printf("style %d %s %.4f %.4f %.4f %.4f class %s\n", k, j == 0 ? "accent" : j == 1 ? "tint" : j == 2 ? "systemBlue" : "link", r, g, b, a, object_getClassName(o)); } }
     }
-}
-
-MainActor.assumeIsolated {
-    let symbol = UIImage(systemName: "star")!, picture = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).image { _ in }
-    check(symbol.isSymbolImage && !picture.isSymbolImage, "images")
-
-    // Until what the main queue holds has run, and what that added. macOS also needs time to show the effects.
-    let isDarling = UIImageView.instancesRespond(to: NSSelectorFromString("_darlingEndSymbolEffects"))
-    func later() {
-        guard isDarling else { return RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5)) }
-        let start = Date()
-        for _ in 0..<2 {
-            var isDone = false
-            DispatchQueue.main.async { isDone = true }
-            while !isDone && Date().timeIntervalSince(start) < 10 {
-                RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.02))
-            }
-            check(isDone, "main queue")
-        }
-        let time = Date().timeIntervalSince(start)
-        if time > 0.2 { print("the main queue took \(time) s") }
-    }
-
-    // Runs the effects on a new view, and returns the calls as "name finished effect".
-    func calls(_ image: UIImage?, _ body: (UIImageView, @escaping (String) -> UISymbolEffectCompletion) -> Void) -> [String] {
-        let view = UIImageView(image: image)
-        var seen: [String] = []
-        body(view) { name in
-            { context in
-                check(Thread.isMainThread, "\(name): thread")
-                MainActor.assumeIsolated {
-                    let isSender = context.sender === view, isFinished = context.isFinished, effect = context.effect
-                    check(isSender, "\(name): sender")
-                    seen.append("\(name) \(isFinished) \(type(of: effect))")
-                }
-            }
-        }
-        check(seen.isEmpty, "called before the caller returned")
-        later()
-        got = seen.sorted()
-        return got
-    }
-
-    for image in [picture, nil] {
-        check(calls(image) { $0.addSymbolEffect(.bounce, completion: $1("bounce")) }
-            == ["bounce false BounceSymbolEffect"], "no symbol")
-    }
-    check(calls(symbol) { $0.addSymbolEffect(.disappear, animated: false, completion: $1("disappear")) }
-        == ["disappear true DisappearSymbolEffect"], "disappear")
-    check(calls(symbol) { $0.removeSymbolEffect(ofType: .scale, completion: $1("remove")) }
-        == ["remove false ScaleSymbolEffect"], "nothing to remove")
-    check(calls(symbol) { $0.addSymbolEffect(.pulse, completion: $1("pulse")) } == [], "a pulse runs until it is removed")
-    check(calls(symbol) {
-        $0.addSymbolEffect(.pulse, completion: $1("pulse"))
-        $0.removeSymbolEffect(ofType: .pulse, completion: $1("remove"))
-    } == ["pulse false PulseSymbolEffect", "remove false PulseSymbolEffect"], "removed at once")
-    check(calls(symbol) {
-        $0.addSymbolEffect(.pulse, completion: $1("first"))
-        $0.addSymbolEffect(.pulse, completion: $1("second"))
-    } == ["first false PulseSymbolEffect"], "replaced at once")
-
-    guard isDarling else { return }
-    check(calls(symbol) { $0.addSymbolEffect(.bounce, completion: $1("bounce")) } == ["bounce true BounceSymbolEffect"], "bounce")
-    check(calls(symbol) { $0.addSymbolEffect(.appear, completion: $1("appear")) }
-        == ["appear false AppearSymbolEffect"], "visible")
-    check(calls(symbol) {
-        $0.addSymbolEffect(.disappear)
-        $0.addSymbolEffect(.appear, completion: $1("appear"))
-    } == ["appear true AppearSymbolEffect"], "hidden, then shown")
-    // The effects of a view that ran for a while.
-    func running(_ end: (UIImageView) -> Void) -> [String] {
-        let view = UIImageView(image: symbol)
-        var seen: [String] = []
-        for name in ["first", "second"] {
-            let completion: UISymbolEffectCompletion = { context in
-                MainActor.assumeIsolated { seen.append("\(name) \(context.isFinished)") }
-            }
-            if name == "first" { view.addSymbolEffect(.pulse, completion: completion) }
-            else { view.addSymbolEffect(.bounce, options: .repeating, completion: completion) }
-        }
-        later()
-        check(seen.isEmpty, "still running")
-        end(view)
-        later()
-        got = seen
-        return got
-    }
-    check(running { $0.removeSymbolEffect(ofType: .pulse) } == ["first true"], "removed later")
-    check(running { $0.removeSymbolEffect(ofType: .pulse, animated: false) } == ["first false"], "removed later, not animated")
-    check(running { $0.removeAllSymbolEffects() } == ["first true", "second true"], "all removed later")
-    check(running { $0.addSymbolEffect(.pulse) } == ["first true"], "replaced later")
-    check(running { $0.image = picture } == ["first false", "second false"], "no symbol any more")
-    check(running { $0.setSymbolImage(symbol, contentTransition: .replace) } == [], "another symbol")
-}
-
-print(failures == 0 ? "PASS" : "\(failures) checks failed")
-exit(failures == 0 ? 0 : 1)
+} }

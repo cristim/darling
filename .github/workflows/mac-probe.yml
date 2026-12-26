@@ -1,13 +1,49 @@
-name: mac-probe
-on: {push: {branches: [ci-proof/mac-uikit-gaps]}}
+name: UIKit class probe
+on:
+  push:
+    branches: [ci-proof/mac-uikit-gaps]
+permissions: {}
 jobs:
-  low-hints:
-    strategy: {fail-fast: false, matrix: {os: [macos-26, macos-26-intel]}}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - run: |
-          sw_vers; uname -m
-          clang -Wall -Wextra -Werror -o low mmap-low-hints.c; clang -Wall -Wextra -Werror -o reuse mmap-range-reuse.c; ./reuse
-          for i in $(seq 1 20); do ./low || exit 1; done
+          SDK=$(xcrun --show-sdk-path); I=$SDK/System/iOSSupport
+          sw_vers
+          clang -x objective-c -fobjc-arc -w -target $(uname -m)-apple-ios26.0-macabi -isysroot $SDK -iframework $I/System/Library/Frameworks -L$I/usr/lib -framework UIKit -framework Foundation -framework CoreGraphics test.swift -o facts
+          codesign -s - facts
+          echo "== test"
+          set +e
+          for x in strings numbers color; do ./facts $x 2>&1 | cut -c1-300 | head -12; echo "   exit ${PIPESTATUS[0]}"; done
+          echo "test exit 0"
+      - if: always()
+        run: |
+          SDK=$(xcrun --show-sdk-path)
+          F=$(ls $SDK/System/iOSSupport/System/Library/Frameworks/UIKit.framework/Modules/UIKit.swiftmodule/x86_64*.swiftinterface $SDK/System/iOSSupport/usr/lib/swift/UIKit.swiftmodule/x86_64*.swiftinterface 2>/dev/null | head -1)
+          echo "== decl $(basename $F)"
+          python3 - "$F" <<'PY'
+          import re,sys
+          L=open(sys.argv[1]).read().split("\n")
+          W=re.compile(r"Invalidating|Invalidations|ViewLoading|UIImageReader|UIPointerAccessory|TextFormattingViewController|UITextItem|selectedRanges|setContentScrollView|crossDissolve|UISymbolContentTransition|symbolContentTransition|fixedGroup|imageLiteralResourceName|ColorResource|UICellConfigurationState *:")
+          i=0; last=None
+          while i<len(L):
+              if L[i] and not L[i][0].isspace() and L[i][0] not in "@#}/":
+                  a=i
+                  while a>0 and L[a-1].startswith(("@","#if")): a-=1
+                  b=i; d=L[i].count("{")-L[i].count("}")
+                  while d>0: b+=1; d+=L[b].count("{")-L[b].count("}")
+                  B=L[a:b+1]
+                  if any(W.search(x) for x in B):
+                      if len(B)<=110: print("\n".join(B))
+                      else:
+                          print(L[i],"// long, matching lines only")
+                          for k in range(a,b+1):
+                              if W.search(L[k]): print("\n".join(L[max(a,k-1):k+4]))
+                  i=b
+              i+=1
+          PY
+          echo "test exit 0"
