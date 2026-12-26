@@ -9,7 +9,11 @@ func view() -> SWCollaborationView { SWCollaborationView(itemProvider: NSItemPro
 let q = CommandLine.arguments.dropFirst().first ?? ""
 MainActor.assumeIsolated {
     switch q {
-    case "identifier": print(NSToolbarItem.Identifier.collaborate.rawValue)
+    case "identifier":
+        // Not in the public API. Notes imports this exported getter, which returns a struct around one NSString.
+        guard let p = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "$sSo23NSToolbarItemIdentifiera13SharedWithYouE11collaborateABvgZ") else { print("no symbol"); return }
+        let get = unsafeBitCast(p, to: (@convention(c) () -> Unmanaged<NSString>).self)
+        print(get().takeUnretainedValue())
     case "text":
         let v = view()
         print([v.headerTitle, v.headerSubtitle, v.manageButtonTitle].map { $0.debugDescription })
