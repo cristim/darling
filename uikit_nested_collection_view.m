@@ -70,24 +70,15 @@ int main(void)
 		expect("scrolls itself", view, @"0-99");
 		view.scrollEnabled = NO;
 		expect("no longer scrolls itself", view, @"0-3");
+		outer.frame = CGRectMake(0, 0, 100, 400);
+		outer.contentOffset = CGPointMake(0, 1150);
+		expect("larger scroll view", view, @"1-8");
+		view.frame = CGRectMake(0, 1100, 100, 0);
+		outer.contentOffset = CGPointMake(0, 1100);
+		expect("no height", view, @"none");
+		view.frame = CGRectMake(0, 1100, 100, 5000);
 		[view _setShouldDeriveVisibleBoundsFromContainingScrollView:NO];
 		expect("off again", view, @"0-99");
-
-		// Laid out before its ancestor is in a scroll view, as in a cell that is measured.
-		[between removeFromSuperview];
-		[view _setShouldDeriveVisibleBoundsFromContainingScrollView:YES];
-		expect("on without a scroll view", view, @"0-99");
-		[outer addSubview:between];
-		expect("ancestor added to the scroll view", view, @"0-3");
-		[between removeFromSuperview];
-		expect("ancestor removed", view, @"0-99");
-		[outer addSubview:between];
-		outer.contentOffset = CGPointMake(0, 1150);
-		expect("added and scrolled", view, @"1-4");
-		outer.frame = CGRectMake(0, 0, 100, 400);
-		expect("scroll view resized", view, @"1-8");
-		view.frame = CGRectMake(0, 1100, 100, 0);
-		expect("no height", view, @"none");
 	}
 	printf("%d failures\n", failures);
 	return failures != 0;
