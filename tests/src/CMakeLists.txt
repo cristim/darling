@@ -636,6 +636,46 @@ if (SWIFT_TOOLCHAIN_FOUND AND TARGET swiftWidgetKit AND "x86_64" IN_LIST DARLING
 	set_tests_properties(widgetkit_values_x86_64 widgetkit_values_catalyst_x86_64 PROPERTIES TIMEOUT 120)
 endif()
 
+# PaperKit: the protocols that applications conform to, and the view controller
+if (SWIFT_TOOLCHAIN_FOUND AND TARGET swiftPaperKit AND "x86_64" IN_LIST DARLING_ARCHS)
+	set(swift_dir "${CMAKE_SOURCE_DIR}/src/external/swift")
+	set(DARLING_SWIFT_STDLIB_MODULES "${swift_dir}/stdlib-modules")
+	add_darling_swift_object(paperkit_protocols_test PROGRAM
+		SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/paperkit_protocols.swift"
+		MODULES PaperKit Foundation CoreGraphics
+		FLAGS -Xcc -fmodule-map-file=${swift_dir}/overlays/shims/overlay-shims.modulemap)
+	add_darling_executable(paperkit_protocols_x86_64 ARCHS x86_64 SOURCES ${paperkit_protocols_test_OBJECT})
+	set_target_properties(paperkit_protocols_x86_64 PROPERTIES LINKER_LANGUAGE C)
+	set_property(TARGET paperkit_protocols_x86_64 APPEND_STRING PROPERTY LINK_FLAGS
+		" -mmacosx-version-min=${DARLING_SWIFT_DEPLOYMENT_TARGET} \"-Wl,-L,${CMAKE_BINARY_DIR}/src/external/swift\" \"-Wl,-L,${swift_dir}\"")
+	add_dependencies(paperkit_protocols_x86_64 swiftPaperKit swiftFoundation swiftCoreGraphics)
+	target_link_libraries(paperkit_protocols_x86_64 swiftPaperKit CoreGraphics Foundation objc
+		"${swift_dir}/libswiftCore.dylib" swiftFoundation swiftCoreGraphics)
+	add_test(NAME paperkit_protocols_x86_64
+		COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:paperkit_protocols_x86_64>)
+	set_tests_properties(paperkit_protocols_x86_64 PROPERTIES TIMEOUT 120)
+
+	if (TARGET swiftAppKit)
+		add_darling_swift_object(paperkit_view_test PROGRAM
+			SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/paperkit_view.swift"
+			MODULES PaperKit Foundation CoreGraphics AppKit
+			FLAGS -Xcc -fmodule-map-file=${swift_dir}/overlays/shims/overlay-shims.modulemap)
+		foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+			set(target paperkit_view_${arch})
+			add_darling_executable(${target} ARCHS ${arch} SOURCES ${paperkit_view_test_OBJECT})
+			set_target_properties(${target} PROPERTIES LINKER_LANGUAGE C)
+			set_property(TARGET ${target} APPEND_STRING PROPERTY LINK_FLAGS
+				" -mmacosx-version-min=${DARLING_SWIFT_DEPLOYMENT_TARGET} \"-Wl,-L,${CMAKE_BINARY_DIR}/src/external/swift\" \"-Wl,-L,${swift_dir}\"")
+			add_dependencies(${target} swiftPaperKit swiftFoundation swiftCoreGraphics swiftAppKit)
+			target_link_libraries(${target} swiftPaperKit AppKit CoreGraphics Foundation objc
+				"${swift_dir}/libswiftCore.dylib" swiftFoundation swiftCoreGraphics swiftAppKit)
+			add_test(NAME ${target}
+				COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/with-display.sh ${DARLING_TEST_RUNNER} $<TARGET_FILE:${target}>)
+			set_tests_properties(${target} PROPERTIES TIMEOUT 120 SKIP_RETURN_CODE 77)
+		endforeach()
+	endif()
+endif()
+
 # The weakly imported Swift API of the system frameworks
 if (SWIFT_TOOLCHAIN_FOUND AND TARGET Accessibility_x86_64)
 	set(swift_dir "${CMAKE_SOURCE_DIR}/src/external/swift")
