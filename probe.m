@@ -1,6 +1,9 @@
 // Runtime facts about two exported CloudKit classes. Serialized bytes are never printed.
 #import <Foundation/Foundation.h>
 #include <dlfcn.h>
+#include <execinfo.h>
+#include <signal.h>
+#include <unistd.h>
 #include <malloc/malloc.h>
 #include <objc/message.h>
 #include <objc/runtime.h>
@@ -8,6 +11,23 @@
 #define SER "CKSerializeRecordModificationsOperation"
 #define DES "CKDeserializeRecordModificationsOperation"
 #define MSG(r, ...) ((r (*)(__VA_ARGS__))objc_msgSend)
+
+static const char *variant = "both";
+#define STAGE(x) (printf("STAGE %s\n", x), fflush(stdout))
+
+// Image names only, so a crash shows which library faulted.
+static void crashed(int sig)
+{
+    void *frames[24];
+    int n = backtrace(frames, 24);
+    for (int i = 2; i < n && i < 12; i++) {
+        Dl_info info;
+        const char *name = dladdr(frames[i], &info) && info.dli_fname ? strrchr(info.dli_fname, '/') : NULL;
+        printf("CRASH sig=%d frame=%d image=%s\n", sig, i, name ? name + 1 : "?");
+    }
+    fflush(stdout);
+    _exit(70);
+}
 
 static void images(void)
 {
@@ -120,7 +140,9 @@ static BOOL run(const char *tag, NSOperation *op, const char *const *setters, in
     }
     op.completionBlock = ^{ dispatch_semaphore_signal(done); };
     NSOperationQueue *q = [[NSOperationQueue alloc] init];
-    [q addOperation:op];
+    STAGE("queue");
+    if (!strcmp(variant, "start")) [op start]; else [q addOperation:op];
+    STAGE("queued");
     long t = dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 6 * NSEC_PER_SEC));
     printf("%s finished=%d\n", tag, t == 0);
     fflush(stdout);
@@ -140,14 +162,18 @@ static BOOL run(const char *tag, NSOperation *op, const char *const *setters, in
 
 static NSData *serialize(void)
 {
+    STAGE("ids");
     id rid = MSG(id, id, SEL, id)([objc_getClass("CKRecordID") alloc], sel_registerName("initWithRecordName:"), @"probe-save");
     id rec = MSG(id, id, SEL, id, id)([objc_getClass("CKRecord") alloc], sel_registerName("initWithRecordType:recordID:"), @"ProbeType", rid);
     MSG(void, id, SEL, id, id)(rec, sel_registerName("setObject:forKey:"), @"hello", @"title");
     id gone = MSG(id, id, SEL, id)([objc_getClass("CKRecordID") alloc], sel_registerName("initWithRecordName:"), @"probe-delete");
+    STAGE("record-made");
     SEL init = sel_registerName("initWithRecordsToSave:recordIDsToDelete:");
     Class c = objc_getClass(SER);
     if (![c instancesRespondToSelector:init]) { printf("SERIALIZE no initializer\n"); return nil; }
-    NSOperation *op = MSG(id, id, SEL, id, id)([c alloc], init, @[ rec ], @[ gone ]);
+    NSOperation *op = MSG(id, id, SEL, id, id)([c alloc], init,
+        !strcmp(variant, "delete") ? nil : @[ rec ], !strcmp(variant, "save") ? nil : @[ gone ]);
+    STAGE("op-made");
     const char *setters[] = { "setSerializeCompletionBlock:", "setSerializationCompletionBlock:",
         "setSerializeRecordModificationsCompletionBlock:", "setSerializeResultBlock:" };
     NSData *out = nil;
@@ -157,7 +183,7 @@ static NSData *serialize(void)
 
 static void deserialize(void)
 {
-    NSData *data = serialize();
+    NSData *data = !strcmp(variant, "junk") ? [NSData dataWithBytes:"x" length:1] : serialize();
     if (!data) { printf("DESERIALIZE no data\n"); return; }
     const char *inits[] = { "initWithSerializedModifications:", "initWithSerializedRecordModifications:",
         "initWithSerializedData:", "initWithModificationData:", "initWithData:" };
@@ -179,7 +205,13 @@ int main(int argc, char **argv)
 {
     setvbuf(stdout, NULL, _IOLBF, 0);
     @autoreleasepool {
-        if (argc != 2) return 2;
+        if (argc != 3) return 2;
+        variant = argv[2];
+        signal(SIGSEGV, crashed);
+        signal(SIGBUS, crashed);
+        signal(SIGABRT, crashed);
+        signal(SIGTRAP, crashed);
+        signal(SIGILL, crashed);
         images();
         @try {
             if (!strcmp(argv[1], "classes")) classes();
