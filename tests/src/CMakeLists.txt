@@ -1346,3 +1346,6 @@ darling_guest_test(iohid_service_ancestry DISPLAY LIBRARIES Carbon IOKit CoreFou
 if ("i386" IN_LIST DARLING_ARCHS)
 	darling_guest_test(drawsprocket_context DISPLAY ARCHS i386 LIBRARIES DrawSprocket Carbon)
 endif()
+if ("i386" IN_LIST DARLING_ARCHS)
+	darling_guest_test(sound_manager_info ARCHS i386 LIBRARIES Carbon CoreFoundation)
+endif()
