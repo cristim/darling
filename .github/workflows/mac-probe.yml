@@ -1,0 +1,14 @@
+name: News init probe
+on: push
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - run: |
+        sw_vers
+        clang -fobjc-arc -w -framework Foundation -framework UserNotifications probe.m -o probe && { ./probe; echo "unbundled exit $?"; mkdir -p P.app/Contents/MacOS; cp probe P.app/Contents/MacOS/; plutil -create xml1 P.app/Contents/Info.plist; plutil -insert CFBundleIdentifier -string org.example.probe P.app/Contents/Info.plist; plutil -insert CFBundleExecutable -string probe P.app/Contents/Info.plist; echo BUNDLED; P.app/Contents/MacOS/probe 2>&1 | sed -n "1,/== xpc/p"; }
