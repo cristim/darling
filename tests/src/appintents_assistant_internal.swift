@@ -56,7 +56,8 @@ struct Provider: _AssistantIntentsProvider {
 				listed.strings = strings == ["b", "a", "c"] ? 3 : 0
 				return strings
 			}
-			let values = _AssistantIntent.ParameterValueBuilder.buildBlock([value], [value])
+			let values = _AssistantIntent.ParameterValueBuilder.buildBlock(
+				[value], [_AssistantIntent.Value(for: intent.count) { "2" }])
 			listed.values = values.count
 			return values
 		})
@@ -94,6 +95,9 @@ check(phrases.last == [["One"], ["Two"], ["Three"]], "the phrases of the second 
 let values = list(kept.first.flatMap { stored($0, "parameterValues") })
 check(values.map { stored($0, "examples") as? [String] } == [["Holidays", "Family"]], "the examples: \(values)")
 check(values.map { stored($0, "parameter") as? AnyKeyPath } == [\ShowAlbum.name], "the parameter of the examples")
+let paths = list(kept.last.flatMap { stored($0, "parameterValues") }).map { stored($0, "parameter") as? AnyKeyPath }
+check(paths == [\ShowAlbum.name, \ShowAlbum.count], "the parameters of the second intent: \(paths)")
+check(kept.allSatisfy { stored($0, "intent") is ShowAlbum }, "the intents themselves")
 check(others(Provider.self) == 0, "no negative phrases and no unique entities by default")
 check(given == [\ShowAlbum.name, \ShowAlbum.count], "the key paths of the parameters")
 check(listed == (3, 2, 3), "the builders keep everything")
