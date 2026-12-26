@@ -223,23 +223,38 @@ static void test_changed_items(void) {
     [t removeTabViewItem: a];
     [t insertTabViewItem: a atIndex: 0];
     CHECK([identifiersOf(window) isEqual: @"a,b"]);
+    CHECK([[[[window toolbar] items] valueForKey: @"label"] isEqual: (@[@"renamed", @"renamed"])]);
     click(window, 0);
     CHECK([t selectedTabViewItemIndex] == 0);
+    // Another identifier.
+    [a setIdentifier: @"a2"];
+    CHECK([identifiersOf(window) isEqual: @"a2,b"] && [[[window toolbar] selectedItemIdentifier] isEqual: @"a2"]);
     [window release];
     [t release];
 }
 
-// A delegate of another class, gone before the tab view leaves its window.
-static void test_freed_delegate(void) {
+// A tab view does not touch a delegate of another class, which can be gone by then, when it leaves its window.
+@interface QuietDelegate : NSObject <NSTabViewDelegate>
+@end
+static int asked;
+@implementation QuietDelegate
+- (BOOL) respondsToSelector: (SEL) selector {
+    asked++;
+    return [super respondsToSelector: selector];
+}
+@end
+
+static void test_other_delegate(void) {
     NSWindow *window = makeWindow();
     NSTabView *tabView = [[[NSTabView alloc] initWithFrame: NSMakeRect(0, 0, 100, 100)] autorelease];
-    @autoreleasepool {
-        NSObject<NSTabViewDelegate> *delegate = (id) [[NSObject alloc] init];
-        [tabView setDelegate: delegate];
-        [delegate release];
-    }
+    QuietDelegate *delegate = [[QuietDelegate alloc] init];
+    [tabView setDelegate: delegate];
+    asked = 0;
     [[window contentView] addSubview: tabView];
     [tabView removeFromSuperview];
+    CHECK(asked == 0);
+    [tabView setDelegate: nil];
+    [delegate release];
     [window release];
 }
 
@@ -251,7 +266,7 @@ int main(void) {
         test_no_tabs();
         test_subclass();
         test_changed_items();
-        test_freed_delegate();
+        test_other_delegate();
     }
     if (failures) { fprintf(stderr, "%d failure(s)\n", failures); return 1; }
     printf("PASS\n");
