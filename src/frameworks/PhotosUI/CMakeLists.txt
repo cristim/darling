@@ -74,6 +74,7 @@ generate_sdk_framework(PhotosUI
 )
 set(photosui_macos_sources
     macos/src/PHProjectElement.m
+    macos/src/PHProjectInfo.m
     macos/src/PHProjectMapElementAnnotation.m
     macos/src/PHProjectTypeDescription.m
 )
