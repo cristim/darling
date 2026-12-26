@@ -28,9 +28,6 @@
 {
 @private
 	NSURL *_url;
-	BOOL _openingDocument;
-	BOOL _loadingDocument;
-	BOOL _adjustsWindowPosition;
 }
 + (id)seamlessDocumentOpenerForURL:(NSURL *)url;
 + (BOOL)isSeamlesslyOpeningDocuments;
@@ -39,7 +36,7 @@
 - (void)beginDocumentLoading;
 - (void)endDocumentOpening;
 - (void)setAutomaticallyAdjustWindowPosition:(BOOL)flag;
-- (NSDictionary *)displayState;
+- (id)displayState;
 @end
 
 static NSInteger gSeamlessOpenDepth = 0;
@@ -84,35 +81,30 @@ static NSInteger gSeamlessOpenDepth = 0;
 	}
 }
 
-// GUESS, all five: macOS Preview sends these (seen as unimplemented stubs, in this order: begin opening, set, begin loading,
-// end opening, display state); nothing was measured on macOS, so names are all that is known of the signatures. The
-// state is only kept: Darling has no seamless opening animation that would read it.
+// GUESS, all five: macOS Preview sends these (seen as unimplemented stubs); nothing was measured on macOS, so the names
+// are all that is known of the signatures. The first four are accepted and do nothing: Darling has no seamless opening
+// animation.
 - (void)beginDocumentOpening
 {
-	_openingDocument = YES;
 }
 
 - (void)beginDocumentLoading
 {
-	_loadingDocument = YES;
 }
 
 - (void)endDocumentOpening
 {
-	_openingDocument = NO;
-	_loadingDocument = NO;
 }
 
 - (void)setAutomaticallyAdjustWindowPosition:(BOOL)flag
 {
-	_adjustsWindowPosition = flag;
 }
 
-// GUESS: a dictionary, because QuickLook exports keys named QLSeamlessOpeningDisplayState...Key. It is empty: there is no
-// state of an opening animation to report (no screen frame, scroll position or page).
-- (NSDictionary *)displayState
+// GUESS: nil, there is no state of an opening to report. Preview went on after getting nil from the stub; a dictionary
+// without the keys that go with QuickLook's QLSeamlessOpeningDisplayState...Key might be read as a zero frame.
+- (id)displayState
 {
-	return [NSDictionary dictionary];
+	return nil;
 }
 
 - (void)dealloc

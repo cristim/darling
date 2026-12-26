@@ -28,25 +28,22 @@ int main(void)
             return 1;
         }
 
-        // Darling's guesses, not measured on macOS: the messages of an opening are taken, and the display state is an
-        // empty dictionary.
-        NSArray *messages = [NSArray arrayWithObjects:@"beginDocumentOpening", @"beginDocumentLoading", @"endDocumentOpening", nil];
+        // Darling's guesses, not measured on macOS: the five messages of an opening are implemented, and there is no
+        // display state.
+        NSArray *messages = [NSArray arrayWithObjects:@"beginDocumentOpening", @"beginDocumentLoading", @"endDocumentOpening",
+            @"setAutomaticallyAdjustWindowPosition:", @"displayState", nil];
         for (NSString *message in messages) {
             if (![opener respondsToSelector:NSSelectorFromString(message)]) {
                 printf("FAIL: %s is not implemented\n", [message UTF8String]);
                 return 1;
             }
-            [opener performSelector:NSSelectorFromString(message)];
         }
-        SEL adjust = NSSelectorFromString(@"setAutomaticallyAdjustWindowPosition:");
-        if (![opener respondsToSelector:adjust]) {
-            puts("FAIL: setAutomaticallyAdjustWindowPosition: is not implemented");
-            return 1;
-        }
-        ((void (*)(id, SEL, BOOL))objc_msgSend)(opener, adjust, NO);
-        id state = [opener performSelector:NSSelectorFromString(@"displayState")];
-        if (![state isKindOfClass:[NSDictionary class]] || [state count] != 0) {
-            puts("FAIL: displayState is not an empty dictionary");
+        [opener performSelector:NSSelectorFromString(@"beginDocumentOpening")];
+        [opener performSelector:NSSelectorFromString(@"beginDocumentLoading")];
+        ((void (*)(id, SEL, BOOL))objc_msgSend)(opener, NSSelectorFromString(@"setAutomaticallyAdjustWindowPosition:"), NO);
+        [opener performSelector:NSSelectorFromString(@"endDocumentOpening")];
+        if ([opener performSelector:NSSelectorFromString(@"displayState")] != nil) {
+            puts("FAIL: displayState is not nil");
             return 1;
         }
 
