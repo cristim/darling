@@ -1,0 +1,32 @@
+name: removal checks
+on: push
+permissions: {}
+jobs:
+  removals:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, review]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: cristim/darling-openattributegraph
+          ref: bbea2e01cd250669fe23cfcf1adfaac834f227c9
+          path: oag
+          persist-credentials: false
+      - run: |
+          cd h; export PATH="$PWD:$PATH"; sudo sysctl -q vm.mmap_rnd_bits=28
+          sh setup.sh ../oag
+          if [ "${{ matrix.part }}" = review ]; then
+            sh build.sh rev; echo "RES control: $(sh cases.sh rev)"
+            python3 mut11.py | sed 's/^/RES /'
+          else
+            for n in uses tree cached; do sh build.sh $n; done
+            echo "RES control: $(sh ucases.sh) | $(sh tcases.sh) | $(sh ccases.sh)"
+            python3 mut10.py ${{ matrix.part }} 4 | sed 's/^/RES /'
+          fi
