@@ -24,6 +24,12 @@ int main(void)
 		P(@"constant target: %@", [NSExpression expressionForFunction:c selectorName:@"g" arguments:@[]]);
 		P(@"function target: %@", [NSExpression expressionForFunction:[NSExpression expressionForFunction:k selectorName:@"f" arguments:@[]] selectorName:@"g:" arguments:@[n]]);
 		P(@"built in: %@", [NSExpression expressionForFunction:@"add:to:" arguments:@[n, k]]);
+		for (NSString *f in @[@"a + b == 1", @"(a + b) * c == 1", @"a + b * c == 1", @"a - (b - c) == 1", @"a / 2 == 1", @"a ** 2 == 1", @"abs(a) == 1", @"-a == 1", @"a[0] == 1", @"a[FIRST] == 1", @"a[SIZE] == 1", @"sqrt(a) == 1", @"max(a, b) == 1", @"now() == 1", @"(a + b)[1] == 1", @"CAST(a, 'NSDate') == 1", @"FUNCTION(a, 'f:', b + c) == 1", @"FUNCTION(a, 'f') == 1", @"a.b.c + 1 == 1", @"random() == 1", @"uppercase(a) == 'x'", @"modulus:by:(a, b) == 1"]) @try { P(@"parsed %@ prints %@", f, [NSPredicate predicateWithFormat:f]); } @catch (NSException *x) { P(@"parsed %@ raised %@", f, x.name); }
+		for (NSString *f in @[@"add:to:", @"from:subtract:", @"multiply:by:", @"divide:by:", @"modulus:by:", @"raise:toPower:", @"bitwiseAnd:with:", @"bitwiseOr:with:", @"bitwiseXor:with:", @"leftshift:by:", @"rightshift:by:"]) {
+			NSExpression *b = [NSExpression expressionForKeyPath:@"b"], *e = [NSExpression expressionForFunction:f arguments:@[k, b]];
+			P(@"two %@ prints %@, nested left %@, nested right %@", f, e, [NSExpression expressionForFunction:f arguments:@[e, n]], [NSExpression expressionForFunction:f arguments:@[n, e]]);
+		}
+		for (NSString *f in @[@"onesComplement:", @"abs:", @"sqrt:", @"ceiling:"]) { NSExpression *e = [NSExpression expressionForFunction:f arguments:@[k]]; P(@"one %@ prints %@, nested %@, of a sum %@", f, e, [NSExpression expressionForFunction:f arguments:@[e]], [NSExpression expressionForFunction:f arguments:@[[NSExpression expressionForFunction:@"add:to:" arguments:@[k, n]]]]); }
 		P(@"end");
 	}
 	return 0;
