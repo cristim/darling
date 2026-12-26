@@ -65,6 +65,11 @@ static NSRect standardizeCorners(NSPoint a, NSPoint b)
     return NSMakeRect(minX, minY, fabs(b.x - a.x), fabs(b.y - a.y));
 }
 
+// PDFAnnotationController.m
+@interface PDFView (DarlingAnnotationKit)
+- (void)_darlingSyncAnnotationController;
+@end
+
 @implementation PDFView
 
 - (void)_initDefaults
@@ -162,6 +167,9 @@ static NSRect standardizeCorners(NSPoint a, NSPoint b)
 
 - (void)_postNotification:(NSNotificationName)name
 {
+    // before the observers, which may ask the controller for the page
+    if ([name isEqualToString:PDFViewPageChangedNotification])
+        [self _darlingSyncAnnotationController];
     [[NSNotificationCenter defaultCenter] postNotificationName:name object:self];
 }
 
@@ -241,6 +249,7 @@ static NSRect standardizeCorners(NSPoint a, NSPoint b)
     [oldSel release];
     [self _updateAutoScale];
     [self setNeedsDisplay:YES];
+    [self _darlingSyncAnnotationController];
     [self _postNotification:PDFViewDocumentChangedNotification];
     if (selChanged && _currentSelection == nil)
         [self _postNotification:PDFViewSelectionChangedNotification];
