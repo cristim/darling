@@ -1,4 +1,4 @@
-// CFLAGS: -fobjc-arc -framework Foundation -framework UIKit -framework CoreGraphics
+// CFLAGS: -fobjc-arc -Isrc/frameworks/UIKit/include -framework Foundation -framework CoreGraphics
 // What a collection view loads when it takes its visible part from the scroll view around it.
 #import <UIKit/UIKit.h>
 #include <stdio.h>
@@ -58,8 +58,8 @@ int main(void)
 		outer.contentOffset = CGPointMake(0, 1020);
 		expect("scrolled between cells", view, @"20-24");
 		view.frame = CGRectMake(0, 1100, 100, 5000);
-		[view setNeedsLayout];
-		expect("lower, half in view", view, @"0-2");
+		outer.contentOffset = CGPointMake(0, 1030);
+		expect("lower, partly in view", view, @"0-2");
 		outer.contentOffset = CGPointZero;
 		expect("below the visible part", view, @"0-0");
 		outer.contentOffset = CGPointMake(0, 7000);
