@@ -33,6 +33,7 @@ add_framework(AppleMediaServices
 )
 
 target_include_directories(AppleMediaServices PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_compile_options(AppleMediaServices PRIVATE -fobjc-arc)
 
 # Guest regression test, run by ctest in a prefix: ctest -R AppleMediaServices
 if(ENABLE_TESTS)
