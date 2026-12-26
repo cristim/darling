@@ -1,6 +1,6 @@
 # SiriKitInvocation.framework Clean-Room Provenance
 
-Minimal LP64 Darling forwarding-stub implementation (`version A`, `compatibility_version 1.0.0`, `current_version 1.0.0`). Provides link/load compatibility, 4 other symbols, and minimal catch-all forwarding for 17 `NSObject` classes only, not SiriKitInvocation functionality.
+Minimal LP64 Darling forwarding-stub implementation (`version A`, `compatibility_version 1.0.0`, `current_version 1.0.0`). Provides link/load compatibility, 126 `NSString` constants, 4 other symbols, and minimal catch-all forwarding for 17 `NSObject` classes only, not SiriKitInvocation functionality.
 
 | Fact | Rung | Source |
 |---|---|---|
@@ -8,7 +8,8 @@ Minimal LP64 Darling forwarding-stub implementation (`version A`, `compatibility
 | `compatibility_version 1.0.0`, `current_version 1.0.0` | GUESS | Darling's default; not a claim about Apple's version |
 | Bundle version `A` | GUESS | Standard framework layout convention |
 | Linked libraries: `libSystem` (C library), `libobjc` (class runtime), `Foundation` (`NSObject`, `NSString`, `NSInvocation`, and the class of constant strings through its re-export of `CoreFoundation`) | Own code | What this stub's source uses |
-| 38 of the exported symbol names (17 classes, 17 metaclasses, 4 other symbols, 0 ivars) | Rung 5 | Exported symbol names only |
+| Exact 164 exported symbol names (17 classes, 17 metaclasses, 126 `NSString` constants, 4 other symbols, 0 ivars) | Rung 5 | Exported symbol names only |
+| Values of 126 `NSString` constants | Rung 4 | Darling guest black-box runtime probe (collected in a Darling guest) |
 | 1 function without known signature (`SKIDefaultLog`), returning `NULL` | Rung 4 for the page kind, GUESS for being functions, signatures and results | Darling guest black-box runtime probe: executable page |
 | 1 placeholder data symbol (`SKILogSubsystem`) | Rung 4 for the page kind, GUESS for type and value | Darling guest black-box runtime probe: data page (not dereferenced) |
 | Version symbols (`SiriKitInvocationVersionNumber`, `SiriKitInvocationVersionString`) | GUESS | Placeholders matching this stub's version 1.0.0 |
