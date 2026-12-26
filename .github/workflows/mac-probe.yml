@@ -1,0 +1,20 @@
+name: CGL backing size probe
+on:
+  push:
+    branches: [ci-proof/cgl-backing-size-mac]
+permissions: {}
+concurrency:
+  group: cgl-backing-size-mac
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sw_vers
+          xcrun clang -fno-objc-arc -Wno-deprecated-declarations probe.m -framework AppKit -o probe
+          ./probe; echo "LAST exit $?"
