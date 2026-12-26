@@ -1,0 +1,16 @@
+name: photosui facts
+on: push
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-26-intel
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: project
+        timeout-minutes: 4
+        run: |
+          sw_vers
+          clang -fobjc-arc -w -framework AppKit -framework Photos -framework PhotosUI -framework MapKit facts.m -o t
+          ./t < /dev/null
