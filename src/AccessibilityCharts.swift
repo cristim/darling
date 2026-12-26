@@ -66,14 +66,14 @@ extension AXChartDescriptor {
                             yAxis: AXNumericDataAxisDescriptor? = nil, additionalAxes: [AXDataAxisDescriptor] = [],
                             series: [AXDataSeriesDescriptor]) {
         self.init(__title: title, summary: summary, xAxisDescriptor: xAxis, yAxisDescriptor: yAxis,
-                  additionalAxes: additionalAxes, series: series)
+                  additionalAxes: additionalAxes.objectiveCAxes, series: series)
     }
 
     public convenience init(attributedTitle: NSAttributedString? = nil, summary: String? = nil, xAxis: AXDataAxisDescriptor,
                             yAxis: AXNumericDataAxisDescriptor? = nil, additionalAxes: [AXDataAxisDescriptor] = [],
                             series: [AXDataSeriesDescriptor]) {
         self.init(__attributedTitle: attributedTitle, summary: summary, xAxisDescriptor: xAxis, yAxisDescriptor: yAxis,
-                  additionalAxes: additionalAxes, series: series)
+                  additionalAxes: additionalAxes.objectiveCAxes, series: series)
     }
 
     public var xAxis: AXDataAxisDescriptor {
@@ -83,6 +83,14 @@ extension AXChartDescriptor {
 
     public var additionalAxes: [AXDataAxisDescriptor] {
         get { __additionalAxes ?? [] }
-        set { __additionalAxes = newValue }
+        set { __additionalAxes = newValue.objectiveCAxes }
     }
+}
+
+@available(macOS 12.0, *)
+extension Array where Element == AXDataAxisDescriptor {
+    // QUIRK: no additional axes are nil in the Objective-C object, not an empty array, although additional values and
+    // grid lines stay empty arrays. Not documented. Evidence: black-box observation on macOS 26.7.3 (tier 2).
+    // Test: accessibility_chart_swift.swift
+    fileprivate var objectiveCAxes: [AXDataAxisDescriptor]? { isEmpty ? nil : self }
 }

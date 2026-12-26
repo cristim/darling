@@ -54,8 +54,16 @@ check(chart.xAxis === titled && chart.additionalAxes.count == 2 && chart.additio
 let small = AXChartDescriptor(attributedTitle: NSAttributedString(string: "Small"), xAxis: places, series: [])
 check(small.title == "Small" && small.attributedTitle?.string == "Small", "an attributed chart title")
 check(small.summary == nil && small.yAxis == nil && small.additionalAxes.isEmpty, "the default arguments")
-small.setValue(nil, forKey: "additionalAxes")
-check(small.additionalAxes.isEmpty, "no additional axes in the Objective-C object")
+
+// An empty array: nil for the additional axes, an array for the others
+func isNil(_ object: NSObject, _ key: String) -> Bool { object.value(forKey: key) == nil }
+check(isNil(small, "additionalAxes"), "no additional axes, attributed title")
+check(isNil(AXChartDescriptor(title: "t", xAxis: places, additionalAxes: [], series: []), "additionalAxes"), "no additional axes, title")
+chart.additionalAxes = []
+check(isNil(chart, "additionalAxes") && chart.additionalAxes.isEmpty, "remove the additional axes")
+check(!isNil(bare, "additionalValues") && !isNil(AXDataPoint(x: "a"), "additionalValues"), "no additional values")
+axis.gridlinePositions = []
+check(!isNil(axis, "gridlinePositions") && axis.gridlinePositions.isEmpty, "remove the grid lines")
 
 print(failures == 0 ? "PASS: accessibility_chart_swift" : "FAIL: accessibility_chart_swift (\(failures))")
 exit(failures == 0 ? 0 : 1)
