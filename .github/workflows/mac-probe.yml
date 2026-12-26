@@ -12,3 +12,5 @@ jobs:
     - run: |
         sw_vers
         rc=0; for t in uikit_private_classes; do mkdir -p $t.app/Contents/MacOS; cp Info.plist $t.app/Contents/; clang -target $(uname -m)-apple-ios18.0-macabi -isysroot $(xcrun --show-sdk-path) -iframework $(xcrun --show-sdk-path)/System/iOSSupport/System/Library/Frameworks -fobjc-arc -framework Foundation -framework UIKit -framework CoreGraphics -framework QuartzCore $t.m -o $t.app/Contents/MacOS/t && codesign -s - -f $t.app && echo "P run $t" && perl -e "alarm 60; exec @ARGV" $t.app/Contents/MacOS/t || rc=1; done; exit $rc
+        X=$(xcrun --show-sdk-path); mkdir -p H.app/Contents/MacOS; cp Info.plist H.app/Contents/; cp hosting.swift main.swift
+        swiftc -target $(uname -m)-apple-ios18.0-macabi -sdk $X -Fsystem $X/System/iOSSupport/System/Library/Frameworks -I $X/System/iOSSupport/usr/lib/swift -L $X/System/iOSSupport/usr/lib/swift main.swift -o H.app/Contents/MacOS/t && codesign -s - -f H.app && echo "P run hosting" && perl -e 'alarm 60; exec @ARGV' H.app/Contents/MacOS/t

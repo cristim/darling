@@ -241,7 +241,8 @@ int main(void)
 		child.title = @"Changed";
 		child.badgeValue = @"7";
 		child.enabled = NO;
-		CHECK([item.title isEqual:@"Changed"] && [item.badgeValue isEqual:@"7"] && !item.enabled);
+		child.image = search.image;
+		CHECK([item.title isEqual:@"Changed"] && [item.badgeValue isEqual:@"7"] && !item.enabled && item.image != nil);
 		item.badgeValue = @"5";
 		child.title = @"Child";
 		CHECK([item.title isEqual:@"Child"] && [item.badgeValue isEqual:@"5"] && [child.badgeValue isEqual:@"7"]);
@@ -252,9 +253,12 @@ int main(void)
 		[other _uip_setTabElement:search];
 		search.title = @"Find";
 		CHECK([item.title isEqual:@"Search"] && [other.tabBarItem.title isEqual:@"Find"]);
-		[other _uip_setTabElement:nil];
+		[navigation _uip_setTabElement:nil];
 		search.title = @"Look";
-		CHECK([other _uip_tabElement] == nil && [other.tabBarItem.title isEqual:@"Find"]);
+		CHECK([navigation _uip_tabElement] == nil && [other.tabBarItem.title isEqual:@"Look"]);
+		[other _uip_setTabElement:nil];
+		search.title = @"Hidden";
+		CHECK([other _uip_tabElement] == nil && [other.tabBarItem.title isEqual:@"Look"]);
 		CHECK(navigation.tabBarItem == item && [item.title isEqual:@"Search"]);
 		for (NSNumber *other in @[@0, @(-1), @3]) {
 			[tabs _uip_setPreferredSidebarMode:1];
