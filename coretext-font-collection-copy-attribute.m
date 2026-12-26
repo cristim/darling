@@ -29,7 +29,9 @@ static BOOL mayFollow(NSDictionary *a, NSDictionary *b)
 {
     double widths[] = { fabs(trait(a, kCTFontWidthTrait)), fabs(trait(b, kCTFontWidthTrait)) };
     double weights[] = { trait(a, kCTFontWeightTrait), trait(b, kCTFontWeightTrait) };
-    BOOL italic[] = { ((int) trait(a, kCTFontSymbolicTrait) & kCTFontTraitItalic) != 0, ((int) trait(b, kCTFontSymbolicTrait) & kCTFontTraitItalic) != 0 };
+    NSString *symbolic = (NSString *) kCTFontSymbolicTrait;
+    BOOL italic[] = { ([[a objectForKey: symbolic] unsignedIntValue] & kCTFontTraitItalic) != 0,
+                      ([[b objectForKey: symbolic] unsignedIntValue] & kCTFontTraitItalic) != 0 };
     if (widths[0] != widths[1])
         return widths[0] < widths[1];
     if (weights[0] == weights[1])
