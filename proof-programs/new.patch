@@ -1,0 +1,109 @@
+diff --git a/Sources/OpenAttributeGraphCxx/Attribute/OAGAttribute.cpp b/Sources/OpenAttributeGraphCxx/Attribute/OAGAttribute.cpp
+index d9427e7..f996f8a 100644
+--- a/Sources/OpenAttributeGraphCxx/Attribute/OAGAttribute.cpp
++++ b/Sources/OpenAttributeGraphCxx/Attribute/OAGAttribute.cpp
+@@ -10,6 +10,12 @@
+ #include <OpenAttributeGraphCxx/Misc/assert.hpp>
+ #include <OpenAttributeGraphCxx/Runtime/metadata.hpp>
+ #include <algorithm>
++#include <array>
++#include <cstdio>
++#include <ctime>
++#include <map>
++#include <set>
++#include <string>
+ #include <cstdlib>
+ #include <optional>
+ #include <pthread.h>
+@@ -290,12 +296,75 @@ ObservedGeneration *findOrAddObserver(StoredAttribute *input, StoredAttribute *o
+     return *cursor;
+ }
+ 
++// Test-only log: with OAG_LOG_STALE=FILE, every 5 s of rule runs the counts since the last report go to FILE.
++struct StaleLog {
++    using Key = std::array<const void *, 4>;
++    struct Count { uint64_t times = 0; std::set<uint64_t> ids; };
++    const char *path = getenv("OAG_LOG_STALE");
++    std::map<Key, Count> runs, marks;
++    time_t last = time(nullptr);
++    static const void *type_of(const StoredAttribute *a) {
++        return a == nullptr ? nullptr : a->bodyType != nullptr ? a->bodyType : a->type;
++    }
++    static std::string name(const void *type) {
++        if (type == nullptr) return "-";
++        const auto n = swift::swift_getTypeName(static_cast<const swift::Metadata *>(type), false);
++        return std::string(n.data, std::min<size_t>(n.length, 160));
++    }
++    void add(std::map<Key, Count> &to, Key key, const StoredAttribute *a) {
++        auto &count = to[key];
++        ++count.times;
++        count.ids.insert(static_cast<uint64_t>(a->id));
++    }
++    void write(FILE *f, const char *title, std::map<Key, Count> &from) {
++        std::vector<std::pair<Key, Count *>> rows;
++        for (auto &row : from) rows.push_back({row.first, &row.second});
++        std::sort(rows.begin(), rows.end(), [](auto &a, auto &b) { return a.second->times > b.second->times; });
++        fprintf(f, "## %s (%zu kinds)\n", title, rows.size());
++        for (size_t i = 0; i < rows.size() && i < 60; ++i) {
++            fprintf(f, "%llu times, %zu attributes: ", static_cast<unsigned long long>(rows[i].second->times),
++                    rows[i].second->ids.size());
++            const auto &k = rows[i].first;
++            if (k[1] == nullptr) fprintf(f, "%s\n", name(k[0]).c_str());
++            else fprintf(f, "%s | by %s | from %s | while %s\n", name(k[0]).c_str(), name(k[1]).c_str(),
++                         name(k[2]).c_str(), name(k[3]).c_str());
++        }
++        from.clear();
++    }
++    void report() {
++        const time_t now = time(nullptr);
++        if (now - last < 5) return;
++        if (FILE *f = fopen(path, "a")) {
++            fprintf(f, "# report at %lld, %lld s\n", static_cast<long long>(now), static_cast<long long>(now - last));
++            write(f, "runs: rule", runs);
++            write(f, "made stale: rule | by its input | from the first source | while this rule ran", marks);
++            fclose(f);
++        }
++        last = now;
++    }
++};
++// Called with attributeLock held.
++StaleLog &stale_log() { static auto *log = new StaleLog; return *log; }
++void log_run(const StoredAttribute *rule) {
++    auto &log = stale_log();
++    if (log.path == nullptr) return;
++    log.add(log.runs, {StaleLog::type_of(rule), nullptr, nullptr, nullptr}, rule);
++    log.report();
++}
++void log_stale(const StoredAttribute *rule, const StoredAttribute *input, const StoredAttribute *root) {
++    auto &log = stale_log();
++    if (log.path == nullptr || rule->needsEvaluation) return;
++    log.add(log.marks, {StaleLog::type_of(rule), StaleLog::type_of(input), StaleLog::type_of(root),
++                        StaleLog::type_of(findAttribute(updatingAttribute))}, rule);
++}
++
+ // Called with attributeLock held. A changed input makes every cached rule that
+ // observed it stale, including rules that depend on those rules transitively.
+ // `stored`: the source is a rule that stores its own output. It spares an observer that did not add it as an input,
+ // did not read it in its latest two evaluations, and in the latest one was neither lent it nor told that it changed.
+ // A value read through another rule's context is that rule's input, so whoever borrowed it is not marked.
+ void walk_observers(std::vector<OAGAttribute> pending, const StoredAttribute *stored) {
++    const StoredAttribute *root = pending.empty() ? nullptr : findAttribute(pending.front());
+     std::unordered_set<uint64_t> visited;
+     while (!pending.empty()) {
+         const OAGAttribute id = pending.back();
+@@ -310,6 +379,7 @@ void walk_observers(std::vector<OAGAttribute> pending, const StoredAttribute *st
+                 observer->known.update != rule->update && observer->readItself < rule->previousUpdate) {
+                 continue;
+             }
++            log_stale(rule, input, root);
+             rule->needsEvaluation = true;
+             pending.push_back(rule->id);
+         }
+@@ -825,6 +895,7 @@ OAGValue get_value(OAGAttribute attribute, OAGAttribute readAs, OAGAttribute rec
+     const bool wasStale = needsUpdate && entry->hasValue;
+     if (needsUpdate) {
+         entry->updating = true;
++        log_run(entry);
+         entry->previousUpdate = entry->update;
+         entry->update = ++updateCount;
+         entry->needsEvaluation = false;
