@@ -1026,6 +1026,14 @@ if (TARGET iCloudQuotaUI AND DARLING_ARCHS_64BIT)
 	endforeach()
 endif()
 
+# The classes and constants of small private frameworks that are 64-bit only
+if (TARGET ApplePushService AND TARGET AskPermission AND TARGET CoreSuggestions AND TARGET FamilyCircle)
+	darling_guest_test(private_stub_names ARCHS ${DARLING_ARCHS_64BIT})
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(private_stub_names_${arch} ApplePushService AskPermission CoreSuggestions FamilyCircle)
+	endforeach()
+endif()
+
 # IDSKVStore minimal stub (LP64-only)
 if (TARGET IDSKVStore AND DARLING_ARCHS_64BIT)
 	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
@@ -1339,7 +1347,7 @@ endif()
 darling_guest_test(videotoolbox_decoder_extension_props LIBRARIES VideoToolbox CoreFoundation)
 darling_guest_test(file_manager_unicode LIBRARIES CoreServices CoreFoundation)
 # Both architectures move files of the same names to the one Trash of the prefix.
-set_tests_properties(file_manager_unicode_x86_64 file_manager_unicode_i386 PROPERTIES RESOURCE_LOCK trash)
+set_tests_properties(file_manager_unicode_x86_64 PROPERTIES RESOURCE_LOCK trash)
 darling_guest_test(avkit_quicktime_classes LIBRARIES AVKit AppKit)
 if (TARGET PreferencePanes)
 	darling_guest_test(preferencepanes_private_classes ARC)
