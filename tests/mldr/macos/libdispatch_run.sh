@@ -65,7 +65,8 @@ echo "  ok: nm -u resolved 100% against libSystem.B.dylib ($ls_cnt exports), 0 h
 
 echo "== prepare dyld + launch"
 if [ ! -x "$PREBUILT_DYLD_DIR/dyld" ]; then
-	OUT="$PREBUILT_DYLD_DIR" "$DYLD_DIR/build.sh" > "$TM/dyld.build" 2>&1 || { tail -20 "$TM/dyld.build" >&2; exit 2; }
+	# EXT here names the userland-probe tree; dyld-port/build.sh would fetch into (and sparsify) whatever EXT it inherits
+	OUT="$PREBUILT_DYLD_DIR" env -u EXT "$DYLD_DIR/build.sh" > "$TM/dyld.build" 2>&1 || { tail -20 "$TM/dyld.build" >&2; exit 2; }
 fi
 LCF=(-arch arm64 -O2 -Wall -Wextra -Werror -fno-stack-protector -ffreestanding -fno-builtin -I"$MLDR" -I"$REPO/src/startup/mldr")
 clang "${LCF[@]}" -c "$MLDR/macho_map.c" -o "$TM/macho_map.o"

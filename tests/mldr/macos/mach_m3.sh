@@ -42,7 +42,7 @@ clang -arch arm64 -nostdlib -Wl,-e,_start -L"$SDK/usr/lib" -lSystem "$M3/macho_m
 codesign -s - -f "$M3/launch_no_ops" 2>/dev/null
 
 if [ ! -x "$DYLD_OUT/dyld" ]; then
-	"$DYLD_DIR/build.sh" >"$M3/dyld.build" 2>&1 || { tail -20 "$M3/dyld.build"; exit 2; }
+	OUT="$DYLD_OUT" env -u EXT "$DYLD_DIR/build.sh" >"$M3/dyld.build" 2>&1 || { tail -20 "$M3/dyld.build"; exit 2; }
 fi
 cp "$DYLD_OUT/dyld" "$M3/dyld"; codesign -s - -f "$M3/dyld" 2>/dev/null
 

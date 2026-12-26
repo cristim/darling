@@ -33,7 +33,7 @@ echo "  ok: rebase_size=0 bind_size=0 nm_u=0 exports/tbd/LIBSYS_EXPORTS parity 3
 
 mkdir -p "$TM" "$R/usr/lib" "$R/app"
 if [ ! -x "$PREBUILT_DYLD_DIR/dyld" ]; then
-	OUT="$PREBUILT_DYLD_DIR" "$DYLD_DIR/build.sh" > "$TM/dyld.build" 2>&1 || { tail -20 "$TM/dyld.build"; exit 2; }
+	OUT="$PREBUILT_DYLD_DIR" env -u EXT "$DYLD_DIR/build.sh" > "$TM/dyld.build" 2>&1 || { tail -20 "$TM/dyld.build"; exit 2; }
 fi
 CF=(-arch arm64 -O2 -Wall -Wextra -Werror -fno-stack-protector -ffreestanding -fno-builtin -I"$MLDR" -I"$REPO/src/startup/mldr")
 clang "${CF[@]}" -c "$MLDR/macho_map.c" -o "$TM/macho_map.o"

@@ -47,7 +47,7 @@ cp "$MD/libSystem.B.dylib" "$R/usr/lib/libSystem.B.dylib"
 R="$(cd "$R" && pwd -P)"
 
 if [ ! -x "$DYLD_OUT/dyld" ]; then
-	"$DYLD_DIR/build.sh" >"$M2/dyld.build" 2>&1 || { tail -20 "$M2/dyld.build"; exit 2; }
+	OUT="$DYLD_OUT" env -u EXT "$DYLD_DIR/build.sh" >"$M2/dyld.build" 2>&1 || { tail -20 "$M2/dyld.build"; exit 2; }
 fi
 if [ ! -x "$DYLD_OUT/test/launch" ]; then
 	CF=(-arch arm64 -O2 -fno-stack-protector -ffreestanding -fno-builtin -I"$MLDR" -I"$REPO/src/startup/mldr")
