@@ -1,0 +1,14 @@
+name: Transport probe
+on: push
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - run: |
+        sw_vers
+        clang -fobjc-arc -w -framework Foundation probe.m -o p && ./p; echo "exit $?"
