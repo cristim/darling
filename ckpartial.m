@@ -1,0 +1,12 @@
+#import <CloudKit/CloudKit.h>
+#include <dlfcn.h>
+static NSError *e(NSInteger code, NSDictionary *i) { return [NSError errorWithDomain:CKErrorDomain code:code userInfo:i]; }
+static NSError *after(NSInteger code, double s) { return e(code, @{ CKErrorRetryAfterKey : @(s) }); }
+static NSError *part(NSDictionary *d) { return e(2, @{ CKPartialErrorsByItemIDKey : d }); }
+int main(void) { @autoreleasepool { setvbuf(stdout, NULL, _IONBF, 0); double (*d)(id) = dlsym(RTLD_DEFAULT, "CKRetryAfterSecondsForError"); unsigned long (*r)(id) = dlsym(RTLD_DEFAULT, "CKCanRetryForError");
+	struct { const char *n; NSError *o; } v[] = { { "partial empty", part(@{}) }, { "partial 3 and 9", part(@{ @"a" : after(6, 3), @"b" : after(6, 9) }) }, { "partial 9 and 3", part(@{ @"a" : after(6, 9), @"b" : after(6, 3) }) }, { "partial 3, 9, 5, 1", part(@{ @"a" : after(6, 3), @"b" : after(6, 9), @"c" : after(6, 5), @"d" : after(6, 1) }) },
+		{ "partial 6 without delay", part(@{ @"a" : e(6, nil) }) }, { "partial 1 without delay", part(@{ @"a" : e(1, nil) }) }, { "partial 6 and 1", part(@{ @"a" : e(6, nil), @"b" : e(1, nil) }) }, { "partial 6 and 7", part(@{ @"a" : e(6, nil), @"b" : e(7, nil) }) }, { "partial 1 after 4", part(@{ @"a" : after(1, 4) }) }, { "partial Cocoa after 4", part(@{ @"a" : [NSError errorWithDomain:NSCocoaErrorDomain code:6 userInfo:@{ CKErrorRetryAfterKey : @4 }] }) },
+		{ "partial -5", part(@{ @"a" : after(6, -5) }) }, { "partial in partial 8", part(@{ @"a" : part(@{ @"b" : after(6, 8) }) }) }, { "partial with own 2 and inner 9", e(2, @{ CKErrorRetryAfterKey : @2, CKPartialErrorsByItemIDKey : @{ @"a" : after(6, 9) } }) }, { "partial with own 20 and inner 9", e(2, @{ CKErrorRetryAfterKey : @20, CKPartialErrorsByItemIDKey : @{ @"a" : after(6, 9) } }) },
+		{ "code 6 with inner 9", e(6, @{ CKPartialErrorsByItemIDKey : @{ @"a" : after(6, 9) } }) }, { "code 1 with inner 9", e(1, @{ CKPartialErrorsByItemIDKey : @{ @"a" : after(6, 9) } }) }, { "underlying after 9", e(1, @{ NSUnderlyingErrorKey : after(6, 9) }) }, { "Cocoa with underlying after 9", [NSError errorWithDomain:NSCocoaErrorDomain code:1 userInfo:@{ NSUnderlyingErrorKey : after(6, 9) }] } };
+	for (size_t i = 0; i < sizeof v / sizeof *v; i++) @try { printf("P %s: retry %#lx, seconds %g\n", v[i].n, r(v[i].o), d(v[i].o)); } @catch (NSException *x) { printf("P %s raises %s %s\n", v[i].n, [[x name] UTF8String], [[x reason] UTF8String]); }
+	} return 0; }
