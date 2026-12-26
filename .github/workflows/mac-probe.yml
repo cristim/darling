@@ -1,0 +1,17 @@
+name: News next probe
+on: push
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - run: |
+        sw_vers
+        clang -fobjc-arc -w -framework Foundation -framework CoreServices -framework UserNotifications probe.m -o p; ./p || echo "P exit $?"
+        mkdir -p /tmp/P.app/Contents/MacOS; cp p /tmp/P.app/Contents/MacOS/; I=/tmp/P.app/Contents/Info.plist; plutil -create xml1 $I; plutil -insert CFBundleIdentifier -string org.example.probe $I; plutil -insert CFBundleExecutable -string p $I; plutil -insert CFBundleVersion -string 12.3 $I; plutil -insert CFBundleName -string Probe $I; plutil -insert CFBundlePackageType -string APPL $I
+        echo "P BUNDLED"; SHORT=1 /tmp/P.app/Contents/MacOS/p || echo "P exit $?"
+        /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f /tmp/P.app; echo "P REGISTERED"; SHORT=1 /tmp/P.app/Contents/MacOS/p || echo "P exit $?"
