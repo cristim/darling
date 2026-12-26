@@ -3,7 +3,7 @@ name: OpenAttributeGraph proof
 # Builds libOpenAttributeGraph.dylib alone, with the commit under test in place of the pinned one.
 on:
   push:
-    branches: [ci-proof/oag-stale-log-3]
+    branches: [ci-proof/oag-walk-1]
 
 jobs:
   build:
@@ -38,7 +38,7 @@ jobs:
     - name: Build both versions
       run: |
         mkdir dist
-        for v in new old; do
+        for v in walk; do
           git -C src/external/OpenAttributeGraph checkout -q -- .
           git -C src/external/OpenAttributeGraph clean -fdq
           git -C src/external/OpenAttributeGraph apply "$PWD/proof-programs/$v.patch"
@@ -49,7 +49,6 @@ jobs:
           file dist/$v/libOpenAttributeGraph.dylib | tee /dev/stderr | grep -q "universal binary with 2 architectures"
           grep -aq OAG_LOG_STALE dist/$v/libOpenAttributeGraph.dylib && grep -aq OAG_NO_MODIFIED dist/$v/libOpenAttributeGraph.dylib
         done
-        ! cmp dist/new/libOpenAttributeGraph.dylib dist/old/libOpenAttributeGraph.dylib
         (cd dist && sha256sum */*.dylib | tee SHA256)
 
     - uses: actions/upload-artifact@v4
