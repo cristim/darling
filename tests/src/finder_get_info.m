@@ -1,4 +1,4 @@
-// CFLAGS: -framework Foundation -framework AppKit -framework CoreServices -fobjc-arc -Isrc/Finder src/Finder/FinderInfoPanelController.m src/Finder/FinderContextMenu.m src/Finder/FinderItemActions.m src/Finder/FinderFileOperation.m src/Finder/FinderOperationQueue.m src/Finder/FinderDirectory.m -x objective-c src/Finder/FinderInfoResourceDecoder.c
+// CFLAGS: -framework Foundation -framework AppKit -framework CoreServices -fobjc-arc -Isrc/Finder src/Finder/FinderInfoPanelController.m src/Finder/FinderContextMenu.m src/Finder/FinderItemActions.m src/Finder/FinderFileOperation.m src/Finder/FinderOperationQueue.m src/Finder/FinderDirectory.m src/Finder/FinderInfoResourceDecoder.c
 // ARGS: "$(mktemp -d)/w"
 // Copyright (C) 2026 Lubos Dolezel
 //
