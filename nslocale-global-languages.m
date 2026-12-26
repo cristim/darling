@@ -27,6 +27,8 @@ static id globalValue(void)
 
 static void setGlobalValue(id value)
 {
+    // Forget the cached value: another process may have changed the setting
+    CFPreferencesSynchronize(kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
     CFPreferencesSetValue(CFSTR("AppleLanguages"), (__bridge CFTypeRef)value, kCFPreferencesAnyApplication,
                           kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
     CFPreferencesSynchronize(kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
