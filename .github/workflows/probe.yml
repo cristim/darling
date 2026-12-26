@@ -1,0 +1,22 @@
+name: corecdpui probe
+on: push
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sw_vers
+          clang -fobjc-arc -framework Foundation probe/cdpui.m -o cdpui
+          for c in CDPUIDeviceToDeviceEncryptionFlowContext CDPUIDeviceToDeviceEncryptionHelper; do
+            for q in super protocols init new-equal; do
+              ./cdpui $c $q || echo "exit $?"
+            done
+          done
