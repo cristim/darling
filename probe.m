@@ -43,8 +43,8 @@ int main(void) { setvbuf(stdout, 0, _IONBF, 0); @autoreleasepool {
 	STEP("ids", printf("  pid %d asid %d euid %u egid %u\n", ca.processIdentifier, ca.auditSessionIdentifier, ca.effectiveUserIdentifier, ca.effectiveGroupIdentifier));
 	STEP("one way", [[ca remoteObjectProxyWithErrorHandler:^(NSError *e) { printf("    ERROR %s\n", e.description.UTF8String); }] oneWay:@"hi"]);
 	STEP("ask, empty reply", [[ca remoteObjectProxyWithErrorHandler:^(NSError *e) { printf("    ERROR %s\n", e.description.UTF8String); }] ask:@"q" reply:^(NSString *r) { printf("    REPLY %s\n", r.UTF8String); }]);
-	for (int i = 1; i <= 3; i++) { a->bad = i; printf("bad %d\n", i); STEP("ask, bad reply", [[ca remoteObjectProxyWithErrorHandler:^(NSError *e) { printf("    ERROR %s\n", e.description.UTF8String); }] ask:@"q" reply:^(NSString *r) { printf("    REPLY %s\n", r.UTF8String); }]); }
-	for (int i = 0; i <= 3; i++) { if (i == 2) continue; a->bad = i; printf("bad %d\n", i); STEP("sync ask", [[ca synchronousRemoteObjectProxyWithErrorHandler:^(NSError *e) { printf("    ERROR %s\n", e.description.UTF8String); }] ask:@"q" reply:^(NSString *r) { printf("    REPLY %s\n", r.UTF8String); }]); } a->bad = 0;
+	for (int i = 1; i <= 2; i++) { a->bad = i; printf("bad %d\n", i); STEP("ask, bad reply", [[ca remoteObjectProxyWithErrorHandler:^(NSError *e) { printf("    ERROR %s\n", e.description.UTF8String); }] ask:@"q" reply:^(NSString *r) { printf("    REPLY %s\n", r.UTF8String); }]); }
+	for (int i = 0; i <= 1; i++) { a->bad = i; printf("bad %d\n", i); STEP("sync ask", [[ca synchronousRemoteObjectProxyWithErrorHandler:^(NSError *e) { printf("    ERROR %s\n", e.description.UTF8String); }] ask:@"q" reply:^(NSString *r) { printf("    REPLY %s\n", r.UTF8String); }]); } a->bad = 0;
 	for (int i = 1; i <= 3; i++) { a->second = i; STEP("ask, delivered to b", [[ca remoteObjectProxyWithErrorHandler:^(NSError *e) { printf("    ERROR %s\n", e.description.UTF8String); }] ask:@"q" reply:^(NSString *r) { printf("    REPLY %s\n", r.UTF8String); }]); } a->second = 0;
 	STEP("barrier", [ca scheduleSendBarrierBlock:^{ printf("    BARRIER\n"); }]);
 	a->noReply = YES; STEP("ask, never answered", [[ca remoteObjectProxyWithErrorHandler:^(NSError *e) { printf("    ERROR %s\n", e.description.UTF8String); }] ask:@"q" reply:^(NSString *r) { printf("    REPLY %s\n", r.UTF8String); }]);
@@ -52,5 +52,5 @@ int main(void) { setvbuf(stdout, 0, _IONBF, 0); @autoreleasepool {
 	STEP("send after invalidate", [[ca remoteObjectProxyWithErrorHandler:^(NSError *e) { printf("    ERROR %s\n", e.description.UTF8String); }] oneWay:@"late"]);
 	STEP("b: error invalid", dispatch_async(b->q ?: dispatch_get_main_queue(), ^{ b->onError((id)XPC_ERROR_CONNECTION_INVALID); }));
 	STEP("release", ca = nil; cb = nil; a->onMessage = nil; a->onError = nil; b->onMessage = nil; b->onError = nil; a = nil; b = nil);
-	T *n = tr("nserror"); NSXPCConnection *cn = make(n); arm(cn, "n"); [cn resume]; STEP("NSError 4097", n->onError([NSError errorWithDomain:NSCocoaErrorDomain code:4097 userInfo:nil])); STEP("NSError 4099", n->onError([NSError errorWithDomain:NSCocoaErrorDomain code:4099 userInfo:nil])); STEP("error nil", n->onError(nil));
+	T *n = tr("nserror"); NSXPCConnection *cn = make(n); arm(cn, "n"); [cn resume]; STEP("interrupted", n->onError((id)XPC_ERROR_CONNECTION_INTERRUPTED)); STEP("invalid", n->onError((id)XPC_ERROR_CONNECTION_INVALID)); STEP("invalid again", n->onError((id)XPC_ERROR_CONNECTION_INVALID));
 } return 0; }
