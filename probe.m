@@ -1,42 +1,106 @@
-// What does NSControl.ignoresMultiClick do? Public API only.
+/*
+ * -[NSControl ignoresMultiClick]: with it, a mouse down whose click count is above 1 is not handled by the
+ * control but passed on, as by a plain view. The Logitech G HUB installer sets it on a button (darling issue 5522).
+ * Expectations measured on macOS 26.7.3.
+ *
+ * Build: clang -framework Cocoa appkit-control-ignores-multi-click.m
+ */
 #import <Cocoa/Cocoa.h>
-#import <QuartzCore/QuartzCore.h>
-@interface Parent : NSView @end
-static int parentDowns, actions;
-@implementation Parent
-- (BOOL)isFlipped { return YES; }
-- (void)mouseDown:(NSEvent *)e { parentDowns++; }
-@end
-@interface T : NSObject @end
-@implementation T
-- (void)act:(id)s { actions++; }
-@end
-static NSWindow *w;
-static NSEvent *ev(NSEventType t, NSPoint p, NSInteger n) { static int num; return [NSEvent mouseEventWithType: t location: p modifierFlags: 0 timestamp: NSProcessInfo.processInfo.systemUptime windowNumber: w.windowNumber context: nil eventNumber: ++num clickCount: n pressure: t == NSEventTypeLeftMouseDown ? 1 : 0]; }
-static void clicks(NSControl *c, const char *name, NSInteger last) {
-	NSPoint p = [c convertPoint: NSMakePoint(NSMidX(c.bounds), NSMidY(c.bounds)) toView: nil];
-	printf("%s ignores=%d enabled=%d:", name, c.ignoresMultiClick, c.enabled);
-	for (NSInteger n = 1; n <= last; n++) {
-		actions = parentDowns = 0; id before = c.objectValue;
-		[NSApp postEvent: ev(NSEventTypeLeftMouseUp, p, n) atStart: NO];
-		CFTimeInterval t = CACurrentMediaTime(); [w sendEvent: ev(NSEventTypeLeftMouseDown, p, n)]; int ms = (CACurrentMediaTime() - t) * 1000;
-		NSEvent *left = [NSApp nextEventMatchingMask: NSEventMaskLeftMouseUp untilDate: [NSDate dateWithTimeIntervalSinceNow: 0.05] inMode: NSEventTrackingRunLoopMode dequeue: YES];
-		printf(" | count %ld: actions %d, parent mouseDown %d, up left in queue %d, value %s, %s", (long)n, actions, parentDowns, left != nil, [before isEqual: c.objectValue] ? "same" : "changed", ms > 500 ? "slow" : "quick");
-	}
-	printf("\n");
+#include <stdio.h>
+
+static int failures, actions, parentDowns;
+
+static void check(BOOL ok, const char *what)
+{
+	printf("%s: %s\n", ok ? "ok" : "FAIL", what);
+	if (!ok)
+		failures++;
 }
-static NSSet *keys(id o) { NSKeyedArchiver *a = [[NSKeyedArchiver alloc] initRequiringSecureCoding: NO]; a.outputFormat = NSPropertyListXMLFormat_v1_0; [a encodeObject: o forKey: @"root"]; [a finishEncoding]; NSDictionary *d = [NSPropertyListSerialization propertyListWithData: a.encodedData options: 0 format: NULL error: NULL]; NSMutableSet *s = [NSMutableSet set]; for (id x in d[@"$objects"]) if ([x isKindOfClass: NSDictionary.class] && x[@"NSCell"]) for (id k in x) if ([x[k] isKindOfClass: NSNumber.class]) [s addObject: [NSString stringWithFormat: @"%@=%@", k, x[k]]]; return s; }
-int main(void) { @autoreleasepool {
-	setvbuf(stdout, NULL, _IONBF, 0); [NSApplication sharedApplication]; [NSApp finishLaunching];
-	w = [[NSWindow alloc] initWithContentRect: NSMakeRect(100, 100, 300, 200) styleMask: NSWindowStyleMaskTitled backing: NSBackingStoreBuffered defer: NO]; Parent *v = [[Parent alloc] initWithFrame: NSMakeRect(0, 0, 300, 200)]; w.contentView = v; [w makeKeyAndOrderFront: nil]; T *t = [T new];
-	NSButton *b = [NSButton buttonWithTitle: @"B" target: t action: @selector(act:)], *k = [NSButton checkboxWithTitle: @"K" target: t action: @selector(act:)]; NSSlider *s = [NSSlider sliderWithValue: 0 minValue: 0 maxValue: 1 target: t action: @selector(act:)]; NSSegmentedControl *g = [NSSegmentedControl segmentedControlWithLabels: @[@"aaa", @"bbb", @"ccc"] trackingMode: NSSegmentSwitchTrackingSelectOne target: t action: @selector(act:)];
-	NSArray *cs = @[b, k, s, g]; const char *names[] = {"push", "check", "slider", "segmented"}; for (int i = 0; i < 4; i++) { NSControl *c = cs[i]; c.frame = NSMakeRect(20, 10 + 45 * i, 200, 30); [v addSubview: c]; }
-	[[NSRunLoop currentRunLoop] runUntilDate: [NSDate dateWithTimeIntervalSinceNow: 0.5]];
-	NSMutableSet *off = [keys(b) mutableCopy];
-	for (int ig = 0; ig < 2; ig++) for (int i = 0; i < 4; i++) { ((NSControl *)cs[i]).ignoresMultiClick = ig; clicks(cs[i], names[i], 3); }
-	b.enabled = NO; clicks(b, "push", 2); b.ignoresMultiClick = NO; clicks(b, "push", 2); b.enabled = YES; b.ignoresMultiClick = YES;
-	NSMutableSet *on = [keys(b) mutableCopy]; NSSet *o2 = [off copy]; [off minusSet: on]; [on minusSet: o2]; printf("archive off-only %s on-only %s\n", off.allObjects.description.UTF8String, on.allObjects.description.UTF8String);
-	NSData *d = [NSKeyedArchiver archivedDataWithRootObject: b requiringSecureCoding: NO error: NULL]; NSKeyedUnarchiver *u = [[NSKeyedUnarchiver alloc] initForReadingFromData: d error: NULL]; u.requiresSecureCoding = NO; NSButton *r = [u decodeObjectForKey: NSKeyedArchiveRootObjectKey]; printf("round trip %d\n", r.ignoresMultiClick);
-	b.cell = [[NSButtonCell alloc] initTextCell: @"N"]; printf("after a new cell %d\n", b.ignoresMultiClick);
-	[b performClick: nil]; NSControl *plain = [[NSControl alloc] initWithFrame: NSMakeRect(0, 0, 9, 9)]; printf("plain default %d\n", plain.ignoresMultiClick); plain.ignoresMultiClick = YES; printf("plain set %d\n", plain.ignoresMultiClick);
-	printf("DONE\n"); return 0; } }
+
+@interface Parent : NSView
+@end
+@implementation Parent
+- (void)mouseDown:(NSEvent *)event
+{
+	parentDowns++;
+}
+- (void)act:(id)sender
+{
+	actions++;
+}
+@end
+
+static NSEvent *mouse(NSEventType type, NSControl *control, NSInteger clickCount)
+{
+	NSPoint middle = NSMakePoint(NSMidX(control.bounds), NSMidY(control.bounds));
+	return [NSEvent mouseEventWithType: type
+	                          location: [control convertPoint: middle toView: nil]
+	                     modifierFlags: 0
+	                         timestamp: NSProcessInfo.processInfo.systemUptime
+	                      windowNumber: control.window.windowNumber
+	                           context: nil
+	                       eventNumber: 0
+	                        clickCount: clickCount
+	                          pressure: type == NSEventTypeLeftMouseDown];
+}
+
+static void click(NSControl *control, NSInteger clickCount, int expectedActions, const char *what)
+{
+	char text[200];
+	actions = parentDowns = 0;
+	[NSApp postEvent: mouse(NSEventTypeLeftMouseUp, control, clickCount) atStart: NO];
+	[control.window sendEvent: mouse(NSEventTypeLeftMouseDown, control, clickCount)];
+	// a mouse up that no control waited for
+	while ([NSApp nextEventMatchingMask: NSEventMaskLeftMouseUp untilDate: nil inMode: NSEventTrackingRunLoopMode dequeue: YES])
+		;
+	snprintf(text, sizeof(text), "%s, click count %ld: %d actions, %d passed on", what, (long)clickCount, actions, parentDowns);
+	check(actions == expectedActions && parentDowns == !expectedActions, text);
+}
+
+int main(void)
+{
+	@autoreleasepool {
+		[NSApplication sharedApplication];
+		NSWindow *window = [[NSWindow alloc] initWithContentRect: NSMakeRect(100, 100, 300, 100)
+		                                               styleMask: NSWindowStyleMaskTitled
+		                                                 backing: NSBackingStoreBuffered
+		                                                   defer: NO];
+		Parent *parent = [[Parent alloc] initWithFrame: NSMakeRect(0, 0, 300, 100)];
+		window.contentView = parent;
+		NSButton *button = [NSButton buttonWithTitle: @"Button" target: parent action: @selector(act:)];
+		button.frame = NSMakeRect(20, 10, 200, 30);
+		[parent addSubview: button];
+		NSSlider *slider = [NSSlider sliderWithValue: 0 minValue: 0 maxValue: 1 target: parent action: @selector(act:)];
+		slider.frame = NSMakeRect(20, 55, 200, 30);
+		[parent addSubview: slider];
+		[window makeKeyAndOrderFront: nil];
+		[[NSRunLoop currentRunLoop] runUntilDate: [NSDate dateWithTimeIntervalSinceNow: 0.5]];
+
+		check(!button.ignoresMultiClick, "the default is NO");
+		click(button, 1, 1, "button");
+		click(button, 2, 1, "button");
+		button.ignoresMultiClick = slider.ignoresMultiClick = YES;
+		check(button.ignoresMultiClick, "it can be set");
+		click(button, 1, 1, "button that ignores multiple clicks");
+		click(button, 2, 0, "button that ignores multiple clicks");
+		click(button, 3, 0, "button that ignores multiple clicks");
+		click(slider, 1, 1, "slider that ignores multiple clicks");
+		click(slider, 2, 0, "slider that ignores multiple clicks");
+
+		for (int set = 0; set < 2; set++) {
+			button.ignoresMultiClick = set;
+			NSMutableData *data = [NSMutableData data];
+			NSKeyedArchiver *archiver = [[NSKeyedArchiver alloc] initForWritingWithMutableData: data];
+			archiver.outputFormat = NSPropertyListXMLFormat_v1_0;
+			[archiver encodeObject: button forKey: @"button"];
+			[archiver finishEncoding];
+			NSString *xml = [[NSString alloc] initWithData: data encoding: NSUTF8StringEncoding];
+			check([xml containsString: @"<key>NSIgnoreMultiClick</key>"] == set, set ? "archived when set" : "not archived when not set");
+			NSKeyedUnarchiver *unarchiver = [[NSKeyedUnarchiver alloc] initForReadingWithData: data];
+			check([[unarchiver decodeObjectForKey: @"button"] ignoresMultiClick] == set, "an archive keeps the value");
+		}
+	}
+	if (failures == 0)
+		printf("PASS\n");
+	return failures ? 1 : 0;
+}
