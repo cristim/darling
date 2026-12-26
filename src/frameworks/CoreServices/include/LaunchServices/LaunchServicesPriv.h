@@ -86,6 +86,16 @@ extern const CFStringRef _kLSBundlePathKey;
 extern const CFStringRef _kLSApplicationTypeKey;
 
 extern const CFStringRef _kLSASNKey;
+extern const CFStringRef _kLSParentASNKey;
+extern const CFStringRef LSReferrerURLKey;
+
+/* Private shared file list types and property keys */
+extern const CFStringRef _kLSSharedFileListFavoriteItems;
+extern const CFStringRef _kLSSharedFileListRecentApplicationItems;
+extern const CFStringRef _kLSSharedFileListRecentDocumentItems;
+extern const CFStringRef _kLSSharedFileListRecentServerItems;
+extern const CFStringRef _kLSSharedFileListRecentItemsMaxAmount;
+extern const CFStringRef kLSSharedFileListApplicationRecentDocuments;
 
 extern const CFStringRef _kLSApplicationForegroundTypeKey;
 extern const CFStringRef _kLSApplicationBackgroundOnlyTypeKey;
@@ -113,6 +123,10 @@ OSStatus _LSSetApplicationInformationItem(LSSessionID sessionID, LSASNRef asn, C
 // Returns the ASN of the application that currently has focus, or NULL when
 // no such application exists (or has never been tracked).
 LSASNRef _LSCopyFrontApplication(LSSessionID sessionID);
+
+// Returns NULL (observed for sessionID 0 in clean-room probe in6-probe8-20261226,
+// p-qt-cs on macOS 26); non-zero sessions (including kLSDefaultSessionID = -2) are unprobed.
+CFArrayRef _LSCopyRunningApplicationArray(LSSessionID sessionID);
 
 #ifdef __BLOCKS__
 typedef bool (^LSServerConnectionAllowedBlock) ( CFDictionaryRef optionsRef );
