@@ -1176,6 +1176,7 @@ darling_guest_test(avkit_quicktime_classes LIBRARIES AVKit AppKit)
 darling_guest_test(cachedelete_copy_purgeable_space LIBRARIES CacheDelete CoreFoundation)
 darling_guest_test(cachedelete_purge_space LIBRARIES CacheDelete CoreFoundation)
 darling_guest_test(pdfkit_document LIBRARIES PDFKit CoreGraphics)
+darling_guest_test(coreimage_generators LIBRARIES CoreImage CoreGraphics)
 # these include headers of private frameworks
 foreach (name IN ITEMS ConfigurationProfiles:configurationprofiles_constants SkyLight:skylight_plugin_power
 		MobileAsset:mobileasset_constants CacheDelete:cachedelete_copy_purgeable_space CacheDelete:cachedelete_purge_space)
