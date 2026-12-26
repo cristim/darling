@@ -117,12 +117,12 @@ static void intents(NSDate *day)
 	NSDateComponents *evening = [NSDateComponents new];
 	evening.hour = 19;
 	INRestaurant *restaurant = restaurantAt(1, @"name");
-#define BOOK(size) [[INBookRestaurantReservationIntent alloc] initWithRestaurant:restaurant bookingDateComponents:evening partySize:size \
-	bookingIdentifier:@"booking" guest:guestWith(@"1", nil) selectedOffer:offerWith(@"title") guestProvidedSpecialRequestText:@"request"]
-	INBookRestaurantReservationIntent *book = BOOK(3);
+#define BOOK(booking) [[INBookRestaurantReservationIntent alloc] initWithRestaurant:restaurant bookingDateComponents:evening partySize:3 \
+	bookingIdentifier:booking guest:guestWith(@"1", nil) selectedOffer:offerWith(@"title") guestProvidedSpecialRequestText:@"request"]
+	INBookRestaurantReservationIntent *book = BOOK(@"booking");
 	CHECK([book.restaurant isEqual:restaurant] && book.bookingDateComponents.hour == 19 && book.partySize == 3 && [book.bookingIdentifier isEqual:@"booking"]);
 	CHECK([book.guest isEqual:guestWith(@"1", nil)] && [book.selectedOffer isEqual:offerWith(@"title")] && [book.guestProvidedSpecialRequestText isEqual:@"request"]);
-	CHECK(kept(book) && [book isEqual:BOOK(3)] && ![book isEqual:BOOK(4)]);
+	CHECK(kept(book) && [book isEqual:BOOK(@"booking")] && ![book isEqual:BOOK(@"other")]);
 
 	INGetAvailableRestaurantReservationBookingsIntent *available = [[INGetAvailableRestaurantReservationBookingsIntent alloc] initWithRestaurant:restaurant partySize:4
 		preferredBookingDateComponents:evening maximumNumberOfResults:@5 earliestBookingDateForResults:day latestBookingDateForResults:[day dateByAddingTimeInterval:60]];
