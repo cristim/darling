@@ -63,6 +63,24 @@ int main(void)
         CHECK(decoded(makeEmpty(PHProjectJournalEntryElement.class)) == nil);
         CHECK(decoded(makeEmpty(PHProjectAssetElement.class)) == nil);
         CHECK(decoded(makeEmpty(PHProjectSection.class)) == nil);
+        PHProjectTextElement *text = makeEmpty(PHProjectTextElement.class);
+        [text setValue:@"words" forKey:@"text"];
+        CHECK([[decoded(text) text] isEqual:@"words"]);
+        PHProjectJournalEntryElement *entry = makeEmpty(PHProjectJournalEntryElement.class);
+        [entry setValue:[NSDate dateWithTimeIntervalSinceReferenceDate:5] forKey:@"date"];
+        CHECK(decoded(entry) == nil);
+        [entry setValue:text forKey:@"textElement"];
+        CHECK([decoded(entry) date].timeIntervalSinceReferenceDate == 5);
+        CHECK([[[decoded(entry) textElement] text] isEqual:@"words"]);
+        PHCloudIdentifier *cloud = [[PHCloudIdentifier alloc] initWithStringValue:@"A:B:C"];
+        CHECK([cloud.stringValue isEqual:@"A:B:C"] && [decoded(cloud) isEqual:cloud] && [[cloud copy] isEqual:cloud]);
+        PHProjectAssetElement *asset = makeEmpty(PHProjectAssetElement.class);
+        [asset setValue:cloud forKey:@"cloudAssetIdentifier"];
+        CHECK([[decoded(asset) cloudAssetIdentifier] isEqual:cloud]);
+        PHProjectSection *section = makeEmpty(PHProjectSection.class);
+        [section setValue:@[makeEmpty(PHProjectSectionContent.class)] forKey:@"sectionContents"];
+        CHECK([decoded(section) sectionContents].count == 1);
+
         PHProjectInfo *info = decoded(makeEmpty(PHProjectInfo.class));
         CHECK(info != nil && info.creationSource == PHProjectCreationSourceUndefined && info.sections == nil);
         PHProjectMapElement *map = decoded(makeEmpty(PHProjectMapElement.class));
