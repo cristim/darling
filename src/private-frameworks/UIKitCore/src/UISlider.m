@@ -34,6 +34,10 @@ static const CGFloat trackHeight = 6, sliderHeight = 34;
 	NSMutableDictionary<NSNumber *, UIImage *> *_thumbImages;
 }
 
+static BOOL allowsUnsupportedMacIdiomBehavior;
++ (void)_setAllowsUnsupportedMacIdiomBehavior:(BOOL)allows { allowsUnsupportedMacIdiomBehavior = allows; }
++ (BOOL)_allowsUnsupportedMacIdiomBehavior { return allowsUnsupportedMacIdiomBehavior; }
+
 - (void)_sliderInit
 {
 	_maximum = 1;
