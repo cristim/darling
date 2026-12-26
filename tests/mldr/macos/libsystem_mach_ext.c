@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* Release -O2 guest test for the 7 Mach APIs moved from libdispatch/mach_stub.c
- * into private libSystem.B.dylib, plus fallback-mode semaphore/MIG coverage. */
+/* Release -O2 guest test for the 7 Mach APIs in private libSystem.B.dylib,
+ * plus fallback-mode semaphore/MIG coverage. */
 #include <stdint.h>
 
 typedef int kern_return_t;
