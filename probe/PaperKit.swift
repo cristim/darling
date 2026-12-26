@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Darling Developers
 
+// Only the protocols that Notes conforms to or calls. Their signatures come from the names it imports, which show neither
+// further requirements nor constraints on Messages.Element.
+
 import CoreGraphics
 import Foundation
 

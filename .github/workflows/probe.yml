@@ -30,7 +30,7 @@ jobs:
         if: always()
         run: |
           mkdir -p mod && cp probe/paperkit_protocols.swift mod/main.swift
-          swiftc -I . -L . -lPaperKit mod/main.swift -o client
+          swiftc -O -I . -L . -lPaperKit mod/main.swift -o client
           ./client; echo "exit $?"
           install_name_tool -change /System/Library/Frameworks/PaperKit.framework/Versions/A/PaperKit "$PWD/libPaperKit.dylib" client
           codesign -f -s - client; ./client; echo "exit $?"

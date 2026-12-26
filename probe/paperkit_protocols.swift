@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 //
 // A client of the three protocols of PaperKit that describe a shared canvas. Every member is called through the
-// protocol, so the program binds the names that an application conforming to them binds. It passes on macOS too.
+// protocol, so the program binds the names that an application conforming to them binds.
 
 import CoreGraphics
 import Darwin
@@ -59,6 +59,8 @@ func firstMessage<M: PaperKitLiveStreamMessenger>(of messenger: M) async throws 
 	return nil
 }
 
+// Not optimized, or the calls through PaperKitStreamableAttachment would become direct calls of Attachment.
+@_optimize(none)
 func use<A: PaperKitStreamableAttachment>(_ attachment: inout A) async throws {
 	check(attachment.liveStreamMessenger == nil && attachment.participantDetailsDataSource == nil, "a new attachment is not shared")
 
@@ -89,7 +91,8 @@ func use<A: PaperKitStreamableAttachment>(_ attachment: inout A) async throws {
 
 var info = Dl_info()
 let loaded = dladdr(dlsym(UnsafeMutableRawPointer(bitPattern: -2), "$s8PaperKit0aB19LiveStreamMessengerMp"), &info) != 0
-print("PaperKit:", loaded ? String(cString: info.dli_fname) : "not found")
+check(loaded, "PaperKit is loaded")
+if loaded { print("PaperKit:", String(cString: info.dli_fname)) }
 
 var attachment = Attachment()
 do { try await use(&attachment) } catch { check(false, "unexpected error: \(error)") }
