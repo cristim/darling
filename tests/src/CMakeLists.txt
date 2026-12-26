@@ -96,13 +96,13 @@ endforeach()
 # AppKit, Foundation, CoreFoundation, system call, darlingserver and libxpc guest tests from those submodules. The third
 # field lists frameworks; a DISPLAY test is skipped without an X11 or Wayland display.
 foreach (entry IN ITEMS
-		"appkit_control_click_context_menu|cocotron/tests/appkit-control-click-context-menu.m|AppKit|DISPLAY,ARC,X86_64"
+		"appkit_control_click_context_menu|cocotron/tests/appkit-control-click-context-menu.m|AppKit|DISPLAY,ARC"
 		"appkit_focus_stack|cocotron/tests/appkit-focus-stack.m|AppKit|"
 		"appkit_pasteboard_api|cocotron/tests/appkit-pasteboard-api.m|AppKit,CoreFoundation|"
 		"appkit_popup_item_targets|cocotron/tests/appkit-popup-item-targets.m|AppKit|"
 		"appkit_textfield_cell_interior|cocotron/tests/appkit-textfield-cell-interior.m|AppKit|DISPLAY"
 		"appkit_window_saved_frame_menu|cocotron/tests/appkit-window-saved-frame-menu.m|AppKit|DISPLAY"
-		"foundation_nsxpc_reply_leak|foundation/tests/nsxpc-reply-leak.m||X86_64"
+		"foundation_nsxpc_reply_leak|foundation/tests/nsxpc-reply-leak.m||"
 		"coredata_scalar_accessors|cocotron/tests/coredata-scalar-accessors.m|CoreData|"
 		"coregraphics_pdf_page_rotation|cocotron/tests/coregraphics-pdf-page-rotation.m|CoreGraphics,AppKit|"
 		"cfurl_bookmark_alias_record|corefoundation/tests/cfurl-bookmark-alias-record.m|CoreFoundation,CoreServices|"
@@ -110,7 +110,7 @@ foreach (entry IN ITEMS
 		"proc_pidpathinfo|xnu/darling/tests/proc-pidpathinfo.c||"
 		"xpc_decode_lifetime|libxpc/test/decode-lifetime.c||"
 		"xpc_dictionary_dropped_reply|libxpc/test/dictionary-dropped-reply.c||"
-		"xpc_dictionary_remove_value|libxpc/test/dictionary-remove-value.c||X86_64"
+		"xpc_dictionary_remove_value|libxpc/test/dictionary-remove-value.c||"
 		"xpc_string_wire|libxpc/test/string-wire.c||")
 	string(REPLACE "|" ";" entry "${entry};")
 	list(GET entry 0 name)
@@ -123,8 +123,7 @@ foreach (entry IN ITEMS
 		set(runner sh ${CMAKE_CURRENT_SOURCE_DIR}/with-display.sh ${DARLING_TEST_RUNNER})
 	endif()
 	set(archs x86_64 i386)
-	# X86_64 tests do not work on i386: the control click test relies on synthesized properties, the exception test knows
-	# 64-bit thread states only, and the two leak tests fail there (libdispatch keeps released data objects on i386).
+	# The exception test knows 64-bit thread states only, so it is built for x86_64 alone.
 	if (options MATCHES X86_64)
 		set(archs x86_64)
 	endif()
@@ -142,6 +141,9 @@ foreach (entry IN ITEMS
 		set_tests_properties(${target} PROPERTIES TIMEOUT 240 SKIP_RETURN_CODE 77)
 	endforeach()
 endforeach()
+
+# libdispatch: data objects are destroyed with their last reference, dispatch's or Objective-C's
+darling_guest_test(libdispatch_data_release LIBRARIES CoreFoundation)
 
 # libm: the functions behind the simd round()
 foreach (arch IN ITEMS x86_64 i386 arm64)
