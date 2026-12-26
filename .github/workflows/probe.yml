@@ -1,0 +1,22 @@
+name: documentcamera test
+on: push
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: our test against the DocumentCamera of macOS, then against ours
+        run: |
+          sw_vers; cd probe; A=/System/Library/PrivateFrameworks/DocumentCamera.framework/Versions/A/DocumentCamera
+          clang -Wall -fno-objc-arc -I. -dynamiclib -install_name $A -framework Foundation DocumentCamera.m orientation.c -o DocumentCamera.dylib
+          clang -Wall -fno-objc-arc -I. -framework Foundation documentcamera.m DocumentCamera.dylib -Wl,-headerpad_max_install_names -o client
+          r=0; ./client || r=$?; echo "Apple: exit $r"
+          mkdir -p DocumentCamera.framework; cp DocumentCamera.dylib DocumentCamera.framework/DocumentCamera
+          install_name_tool -change $A "$PWD/DocumentCamera.framework/DocumentCamera" client; codesign -f -s - client
+          q=0; ./client || q=$?; echo "ours: exit $q"; [ $r$q = 00 ]
