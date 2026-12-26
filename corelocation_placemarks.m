@@ -77,7 +77,7 @@ static void placemarks(void)
 	CHECK([full.subLocality isEqual:@"Sub"] && [full.administrativeArea isEqual:@"ST"] && [full.subAdministrativeArea isEqual:@"County"] && [full.postalCode isEqual:@"12345"]);
 	CHECK([full.country isEqual:@"Country"] && [full.ISOcountryCode isEqual:@"US"] && [full.countryCode isEqual:@"US"] && [full.inlandWater isEqual:@"Lake"] && [full.ocean isEqual:@"Sea"]);
 	CHECK(full.coordinate.latitude == 1 && full.coordinate.longitude == 2 && full.location.horizontalAccuracy == 0 && full.region == nil && full.timeZone == nil && full.areasOfInterest == nil);
-	CHECK([full.addressDictionary isEqual:address] && [full.title isEqual:@"1 Main St City ST 12345 Country"] && full.subtitle == nil);
+	CHECK([full.addressDictionary isEqual:address] && [full.title isEqual:@"Main St City ST 12345 Country"] && full.subtitle == nil);
 	CHECK([[full description] isEqual:@"N @ <+1.00000000,+2.00000000> +/- 0.00m"]);
 	CNPostalAddress *postal = full.postalAddress;
 	CHECK([postal.street isEqual:@"1 Main St"] && [postal.subLocality isEqual:@"Sub"] && [postal.city isEqual:@"City"] && [postal.subAdministrativeArea isEqual:@"County"]);
@@ -99,6 +99,8 @@ static void placemarks(void)
 	MKPlacemark *bare = [[[MKPlacemark alloc] initWithCoordinate:CLLocationCoordinate2DMake(1, 2)] autorelease];
 	CHECK(bare.addressDictionary == nil && bare.name == nil && bare.thoroughfare == nil && bare.countryCode == nil && [bare.postalAddress.street isEqual:@""]);
 	CHECK([[placemark(@{ @"FormattedAddressLines": @[@"Line 1", @"Line 2"], @"Street": @"x" }) title] isEqual:@"Line 1, Line 2"]);
+	CHECK([[placemark(@{ @"Street": @"1 Main St\nApt 2", @"City": @"City", @"Country": @"Country" }) title] isEqual:@"1 Main St Apt 2 City Country"]);
+	// macOS adds a country here, Darling does not.
 	CHECK([[placemark(@{ @"Street": @"1 Main St", @"City": @"City" }) title] hasPrefix:@"1 Main St City"]);
 }
 
