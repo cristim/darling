@@ -104,11 +104,7 @@ extension FileEntityIdentifier: EntityIdentifierConvertible {
 @available(macOS 15.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *)
 public protocol FileEntity: AppEntity where Self.ID == FileEntityIdentifier {
     /// The types of the files that can be chosen.
+    // Recorded: there is no default. Apple's documentation names public.item as the default, but an entity without the
+    // property does not compile: https://github.com/cristim/darling/actions/runs/51994315170
     static var supportedContentTypes: [UTType] { get }
-}
-
-@available(macOS 15.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *)
-extension FileEntity {
-    /// Every file, public.item.
-    public static var supportedContentTypes: [UTType] { [.item] }
 }

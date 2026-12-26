@@ -113,6 +113,7 @@ public protocol AppIntent: PersistentlyIdentifiable, _SupportsAppDependencies {
     static var isDiscoverable: Bool { get }
     static var supportedModes: IntentModes { get }
     // GUESS: the documentation does not show the builder here. Without it, the key paths of a When have no root type.
+    // With Apple's SDK they have one, whatever gives it: https://github.com/cristim/darling/actions/runs/51994315170
     @ParameterSummaryBuilder<Self>
     static var parameterSummary: SummaryContent { get }
     static var authenticationPolicy: IntentAuthenticationPolicy { get }
