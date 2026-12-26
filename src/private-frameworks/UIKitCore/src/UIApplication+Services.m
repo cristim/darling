@@ -97,6 +97,9 @@ static void onMain(dispatch_block_t block)
 /* Private; NO in a normally launched process on macOS 26.7.3. */
 - (BOOL)launchedToTest { return NO; }
 
+/* Private; the name of the launch measurement, the same in every launched process on macOS 26.7.3. */
+- (NSString *)_launchTestName { return @"launch"; }
+
 #pragma mark - URLs
 
 /* The settings URLs name panes of the iOS Settings application, which does not

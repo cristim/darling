@@ -1,6 +1,6 @@
-// CFLAGS: -fobjc-arc -framework Foundation -framework UIKit
-/* +[UISlider _setAllowsUnsupportedMacIdiomBehavior:] and -[UIApplication launchedToTest], which News
- * calls, as they behave on macOS 26.7.3. */
+// CFLAGS: -fobjc-arc -Isrc/frameworks/UIKit/include -F/System/iOSSupport/System/Library/Frameworks -framework Foundation -framework UIKit
+/* +[UISlider _setAllowsUnsupportedMacIdiomBehavior:], -[UIApplication launchedToTest] and
+ * -[UIApplication _launchTestName], which News calls, as they behave on macOS 26.7.3. */
 #import <UIKit/UIKit.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -11,6 +11,7 @@
 @end
 @interface UIApplication (TestSPI)
 - (BOOL)launchedToTest;
+- (NSString *)_launchTestName;
 @end
 @interface MySlider : UISlider
 @end
@@ -27,6 +28,7 @@ static int failures;
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)options
 {
 	CHECK(![application launchedToTest]);
+	CHECK([[application _launchTestName] isEqual:@"launch"]);
 
 	CHECK(!ALLOWS(UIView) && !ALLOWS(UISlider) && !ALLOWS(MySlider));
 	[UIView _setAllowsUnsupportedMacIdiomBehavior:YES];
