@@ -41,10 +41,12 @@ public protocol IntentResult {
 
 /// The summary that describes an intent's parameters.
 public protocol ParameterSummary {
+    /// The intent whose parameters are described.
+    associatedtype Intent: AppIntent
 }
 
 // The summary of an intent that does not describe its parameters.
-struct EmptyParameterSummary: ParameterSummary {
+struct EmptyParameterSummary<Intent>: ParameterSummary where Intent: AppIntent {
 }
 
 /// The result an intent returns. The generic parameters are the returned value, the intent opened afterwards,
@@ -110,6 +112,8 @@ public protocol AppIntent: PersistentlyIdentifiable, _SupportsAppDependencies {
     static var openAppWhenRun: Bool { get }
     static var isDiscoverable: Bool { get }
     static var supportedModes: IntentModes { get }
+    // GUESS: the documentation does not show the builder here. Without it, the key paths of a When have no root type.
+    @ParameterSummaryBuilder<Self>
     static var parameterSummary: SummaryContent { get }
     static var authenticationPolicy: IntentAuthenticationPolicy { get }
     static var allowedExecutionTargets: IntentExecutionTargets { get }
@@ -130,7 +134,7 @@ extension AppIntent {
     // before modes existed, which the empty set stands for here.
     public static var supportedModes: IntentModes { [] }
 
-    public static var parameterSummary: some ParameterSummary { EmptyParameterSummary() }
+    public static var parameterSummary: some ParameterSummary { EmptyParameterSummary<Self>() }
 
     public static var authenticationPolicy: IntentAuthenticationPolicy { .alwaysAllowed }
 
