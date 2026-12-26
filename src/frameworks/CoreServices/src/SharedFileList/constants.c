@@ -25,6 +25,8 @@ static struct OpaqueLSSharedFileListItemRef _insertItemBeforeFirst = { };
 
 LSSharedFileListItemRef kLSSharedFileListItemLast = &_insertItemLast;
 LSSharedFileListItemRef kLSSharedFileListItemBeforeFirst = &_insertItemBeforeFirst;
+// Observed via clean-room probe (in6-probe8-20261226, p-qt-cs) on macOS 26: sym_same=0, val_same=1, non-NULL.
+LSSharedFileListItemRef _kLSSharedFileListItemBeforeFirst = &_insertItemBeforeFirst;
 
 // Values observed as CFStrings via dlsym in a clean-room probe (in6-probe5-20261226) on macOS 26.
 const CFStringRef _kLSSharedFileListFavoriteItems = CFSTR("com.apple.LSSharedFileList.FavoriteItems");

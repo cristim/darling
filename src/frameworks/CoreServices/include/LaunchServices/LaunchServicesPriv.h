@@ -124,6 +124,10 @@ OSStatus _LSSetApplicationInformationItem(LSSessionID sessionID, LSASNRef asn, C
 // no such application exists (or has never been tracked).
 LSASNRef _LSCopyFrontApplication(LSSessionID sessionID);
 
+// Returns NULL (observed for sessionID 0 in clean-room probe in6-probe8-20261226,
+// p-qt-cs on macOS 26); non-zero sessions (including kLSDefaultSessionID = -2) are unprobed.
+CFArrayRef _LSCopyRunningApplicationArray(LSSessionID sessionID);
+
 #ifdef __BLOCKS__
 typedef bool (^LSServerConnectionAllowedBlock) ( CFDictionaryRef optionsRef );
 #else
