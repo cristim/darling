@@ -52,7 +52,7 @@ int main(void) {
 
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
         memset(pixels, 0, sizeof(pixels));
-        CGContextRef context = CGBitmapContextCreate(pixels, kSize, kSize, 8, kSize * 4, space, kCGImageAlphaPremultipliedLast);
+        CGContextRef context = CGBitmapContextCreate(pixels, kSize, kSize, 8, kSize * 4, space, (CGBitmapInfo) kCGImageAlphaPremultipliedLast);
         struct CGStyle *style = CGStyleCreateShadow(&cases[i].shadow);
         CGContextSetStyle(context, style);
         CGContextSetRGBFillColor(context, 1, 0, 0, 1);
@@ -82,12 +82,36 @@ int main(void) {
             failures++;
         }
     }
-    CGColorSpaceRelease(space);
 
-    // The description comes back with its fields limited.
-    const Shadow wild = {7, 400, 500, 2, -5, -6, -1};
-    struct CGStyle *style = CGStyleCreateShadow(&wild), *same = CGStyleCreateShadow(&wild);
+    // The blur reaches past the edge of the shadow, which is at 100.
+    memset(pixels, 0, sizeof(pixels));
+    const Shadow blurred = {0, 45, 180, 0, 30, 6, 1};
+    CGContextRef context = CGBitmapContextCreate(pixels, kSize, kSize, 8, kSize * 4, space, (CGBitmapInfo) kCGImageAlphaPremultipliedLast);
+    struct CGStyle *style = CGStyleCreateShadow(&blurred);
+    CGContextSetStyle(context, style);
+    CGContextFillRect(context, CGRectMake(kLeft, kLeft, kSide, kSide));
+    CGContextRelease(context);
+    CGStyleRelease(style);
+    CGColorSpaceRelease(space);
+    int inside = pixels[(60 * kSize + 90) * 4 + 3], outside = pixels[(60 * kSize + 101) * 4 + 3];
+    if (inside < 200 || outside == 0 || outside > 200) {
+        printf("FAIL blur: alpha %d inside, %d outside\n", inside, outside);
+        failures++;
+    }
+
+    // An ordinary description comes back as it was, other fields are limited.
+    const Shadow plain = {0, 30, 90, 0.25, 4, 3, 0.5};
+    style = CGStyleCreateShadow(&plain);
     const Shadow *data = CGStyleGetData(style);
+    if (data->a != 0 || data->b != 30 || data->azimuth != 90 || data->c != 0.25 || data->height != 4 || data->radius != 3 || data->d != 0.5) {
+        printf("FAIL the description changed\n");
+        failures++;
+    }
+    CGStyleRelease(style);
+    const Shadow wild = {7, 400, 500, 2, -5, -6, -1};
+    struct CGStyle *same = CGStyleCreateShadow(&wild);
+    style = CGStyleCreateShadow(&wild);
+    data = CGStyleGetData(style);
     if (CGStyleGetType(style) != 1 || !CGStyleEqualToStyle(style, same) || data->a != 0 || data->b != 400 || data->azimuth != 500 ||
         data->c != 1 || data->height != 0 || data->radius != 0 || data->d != 0) {
         printf("FAIL data %d: %u %g %g %g %g %g %g\n", CGStyleGetType(style), data->a, (double) data->b, (double) data->azimuth,
