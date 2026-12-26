@@ -1,0 +1,39 @@
+#import <UIKit/UIKit.h>
+#import <objc/message.h>
+#import <objc/runtime.h>
+static SEL get, set;
+static int asked; static CGRect rect;
+@interface Layout : UICollectionViewFlowLayout @end
+@implementation Layout
+- (NSArray *)layoutAttributesForElementsInRect:(CGRect)r { asked++; rect = r; return [super layoutAttributesForElementsInRect:r]; }
+@end
+@interface Source : NSObject <UICollectionViewDataSource> @end
+@implementation Source
+- (NSInteger)collectionView:(UICollectionView *)v numberOfItemsInSection:(NSInteger)s { return 100; }
+- (UICollectionViewCell *)collectionView:(UICollectionView *)v cellForItemAtIndexPath:(NSIndexPath *)p { return [v dequeueReusableCellWithReuseIdentifier:@"c" forIndexPath:p]; }
+@end
+static void show(const char *what, UICollectionView *v)
+{
+	[v layoutIfNeeded]; NSArray *p = [[v indexPathsForVisibleItems] sortedArrayUsingSelector:@selector(compare:)];
+	printf("P %s: %lu visible, %ld to %ld, %d questions, last rect %s, bounds %s\n", what, (unsigned long)p.count, p.count ? (long)[p.firstObject item] : -1, p.count ? (long)[p.lastObject item] : -1, asked, NSStringFromCGRect(rect).UTF8String, NSStringFromCGRect(v.bounds).UTF8String); asked = 0;
+}
+static BOOL value(id v) { return ((BOOL (*)(id, SEL))objc_msgSend)(v, get); }
+static void change(id v, BOOL on) { if ([v respondsToSelector:set]) ((void (*)(id, SEL, BOOL))objc_msgSend)(v, set, on); }
+static void nested(const char *name, BOOL on, BOOL extra, BOOL window)
+{
+	UIScrollView *outer = [[UIScrollView alloc] initWithFrame:CGRectMake(0, 0, 100, 200)]; outer.contentSize = CGSizeMake(100, 5000);
+	Layout *l = [Layout new]; l.itemSize = CGSizeMake(100, 50); l.minimumLineSpacing = 0; l.minimumInteritemSpacing = 0;
+	UICollectionView *v = [[UICollectionView alloc] initWithFrame:CGRectMake(0, 0, 100, 5000) collectionViewLayout:l]; static Source *s; s = s ?: [Source new]; v.dataSource = s; [v registerClass:UICollectionViewCell.class forCellWithReuseIdentifier:@"c"];
+	change(v, on); UIView *parent = outer; if (extra) { parent = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 100, 5000)]; [outer addSubview:parent]; } [parent addSubview:v];
+	UIWindow *w = nil; if (window) { w = [[UIWindow alloc] initWithFrame:CGRectMake(0, 0, 100, 200)]; [w addSubview:outer]; w.hidden = NO; }
+	char t[200]; snprintf(t, sizeof t, "%s value %d", name, value(v)); show(t, v);
+	outer.contentOffset = CGPointMake(0, 1000); snprintf(t, sizeof t, "%s scrolled, untouched", name); show(t, v);
+	[v setNeedsLayout]; snprintf(t, sizeof t, "%s scrolled, needs layout", name); show(t, v);
+	change(v, !on); snprintf(t, sizeof t, "%s switched to %d", name, value(v)); show(t, v); [v setNeedsLayout]; snprintf(t, sizeof t, "%s switched, needs layout", name); show(t, v);
+}
+int main(void) { @autoreleasepool {
+	setvbuf(stdout, NULL, _IONBF, 0); get = sel_registerName("_shouldDeriveVisibleBoundsFromContainingScrollView"); set = sel_registerName("_setShouldDeriveVisibleBoundsFromContainingScrollView:");
+	for (Class c in @[UIView.class, UIScrollView.class, UITableView.class, UICollectionView.class]) { Method m = class_getInstanceMethod(c, get), n = class_getInstanceMethod(c, set); printf("P %s: get %s, set %s\n", class_getName(c), m ? method_getTypeEncoding(m) : "none", n ? method_getTypeEncoding(n) : "none"); }
+	unsigned count; Method *m = class_copyMethodList(UICollectionView.class, &count); for (unsigned i = 0; i < count; i++) if (strcasestr(sel_getName(method_getName(m[i])), "visibleBounds")) printf("P method %s %s\n", sel_getName(method_getName(m[i])), method_getTypeEncoding(m[i])); free(m);
+	@try { nested("off", NO, NO, NO); nested("on", YES, NO, NO); nested("on, view between", YES, YES, NO); nested("off, window", NO, NO, YES); nested("on, window", YES, NO, YES); } @catch (NSException *e) { printf("P raised %s %s\n", e.name.UTF8String, e.reason.UTF8String); }
+	} return 0; }

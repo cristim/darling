@@ -1,4 +1,4 @@
-name: Mac probe
+name: collection view probe
 on: push
 permissions: {}
 jobs:
@@ -11,4 +11,5 @@ jobs:
         persist-credentials: false
     - run: |
         sw_vers
-        clang -fobjc-arc cloudkit_yes_no_functions.m -framework Foundation -framework CloudKit -o t && perl -e 'alarm 60; exec @ARGV' ./t
+        clang -target $(uname -m)-apple-ios18.0-macabi -isysroot $(xcrun --show-sdk-path) -iframework $(xcrun --show-sdk-path)/System/iOSSupport/System/Library/Frameworks -fobjc-arc -framework Foundation -framework UIKit -framework CoreGraphics visible.m -o t
+        perl -e 'alarm 60; exec @ARGV' ./t || true
