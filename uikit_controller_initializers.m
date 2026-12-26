@@ -40,7 +40,7 @@ SUBCLASS(Navigation, UINavigationController)
 SUBCLASS(Tabs, UITabBarController)
 SUBCLASS(Split, UISplitViewController)
 SUBCLASS(Table, UITableViewController)
-SUBCLASS(Collection, UICollectionViewController)
+SUBCLASS(Cells, UICollectionViewController)
 SUBCLASS(Pages, UIPageViewController)
 SUBCLASS(Search, UISearchController)
 
@@ -99,7 +99,7 @@ int main(void)
 		UITableViewController *table = MADE(0, [[Table alloc] initWithStyle:UITableViewStyleGrouped]);
 		CHECK(table.clearsSelectionOnViewWillAppear);
 		MADE(0, [[Table alloc] init]);
-		UICollectionViewController *collection = MADE(0, [[Collection alloc]
+		UICollectionViewController *collection = MADE(0, [[Cells alloc]
 			initWithCollectionViewLayout:[UICollectionViewFlowLayout new]]);
 		CHECK(collection.clearsSelectionOnViewWillAppear);
 		MADE(0, [[Pages alloc] initWithTransitionStyle:UIPageViewControllerTransitionStyleScroll
