@@ -19,7 +19,7 @@ jobs:
           SDK=$(xcrun --show-sdk-path)
           for h in AVAssetVariant AVAssetDownloadTask AVAssetDownloadStorageManager; do
             f=$(find -L "$SDK/System/Library/Frameworks/AVFoundation.framework/Headers" "$SDK/System/Library/Frameworks/AVFoundation.framework/Frameworks" -name "$h.h" 2>/dev/null | head -1); echo "AVH ### $h ${f##*/}"
-            [ -z "$f" ] || xcrun clang -fpreprocessed -dD -E -P "$f" 2>/dev/null | grep -v '^#\|^ *$' | sed 's/^/AVH | /'
+            [ -z "$f" ] || perl -0777 -ne 's{/\*.*?\*/}{}gs; for (split /\n/) { print "AVH | $_\n" if /\S/ && !m{^\s*(//|#)} }' "$f"
           done
           xcrun clang -fobjc-arc avdl.m -framework Foundation -framework AVFoundation -framework CoreMedia -o u
           codesign -s - -f u

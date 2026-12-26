@@ -37,11 +37,11 @@ static void session(void)
 	AVURLAsset *a = [AVURLAsset URLAssetWithURL:[NSURL URLWithString:@"https://localhost:1/a.m3u8"] options:nil];
 	AVAssetDownloadTask *t = [s assetDownloadTaskWithURLAsset:a assetTitle:@"t" assetArtworkData:nil options:nil];
 	P(@"task %@ is a %@, asset same %d, state %ld, options %@, ranges %@", [t class], [[t class] superclass], t.URLAsset == a, (long)t.state, t.options, t.loadedTimeRanges);
-	if (t) { P(@"request %d description %@", t.originalRequest != nil, t.taskDescription); [t resume]; P(@"resumed state %ld", (long)t.state); }
+	if (t) { P(@"request %d description %@", ((NSURLSessionTask *)t).originalRequest != nil, t.taskDescription); [t resume]; P(@"resumed state %ld", (long)t.state); }
 	[[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:15]];
 	P(@"later state %ld error %@ %ld", (long)t.state, t.error.domain, (long)t.error.code);
 	[t cancel]; [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:3]]; P(@"cancelled state %ld", (long)t.state);
-	@try { NSURLSessionTask *u = [s dataTaskWithURL:[NSURL URLWithString:@"https://localhost:1/"]]; P(@"data task %@", [u class]); } @catch (NSException *x) { P(@"data task raised %@: %@", x.name, x.reason); }
+	@try { NSURLSessionTask *u = [(NSURLSession *)s dataTaskWithURL:[NSURL URLWithString:@"https://localhost:1/"]]; P(@"data task %@", [u class]); } @catch (NSException *x) { P(@"data task raised %@: %@", x.name, x.reason); }
 	[s invalidateAndCancel]; [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:3]];
 }
 static void variants(void)
