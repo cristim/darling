@@ -44,7 +44,8 @@ struct Rotate: AppIntent {
 	@Parameter(title: "File", requestValueDialog: "Which file?") var file: IntentFile?
 
 	static var parameterSummary: some ParameterSummary {
-		When(\.$rotation, .equalTo, .left) {
+		// Apple's SDK does not accept .left alone here; Darling's module does.
+		When(\.$rotation, .equalTo, Rotation.left) {
 			Summary("Rotate \(\.$pages) to the \(\.$rotation)")
 		} otherwise: {
 			Summary("Rotate \(\.$pages)", table: "Intents") {

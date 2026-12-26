@@ -59,14 +59,17 @@ let delete = DeleteNotes()
 delete.entities = [Note(id: 1), Note(id: 2)]
 check(count(delete) == 2, "the entities to delete")
 
-let next: IntentResultContainer<Never, OpenNote, Never, Never> = .result(opensIntent: open)
-check(next.opensIntent?.target.id == 2, "the intent to open")
+// The results are made with an intent to open, but do not show it. That is not documented; macOS 26.7.3 does the same.
+var next: IntentResultContainer<Never, OpenNote, Never, Never> = .result(opensIntent: open)
+check(next.opensIntent == nil && next.dialog == nil, "an intent to open")
+next.opensIntent = open
+check(next.opensIntent?.target.id == 2, "the intent to open is kept when it is set")
 let said: IntentResultContainer<Never, OpenNote, Never, IntentDialog> = .result(opensIntent: open, dialog: "Opening.")
-check(said.opensIntent?.target.id == 2 && said.dialog != nil, "the intent to open and a dialog")
+check(said.opensIntent == nil && said.dialog != nil, "an intent to open and a dialog")
 let both: IntentResultContainer<Int, OpenNote, Never, Never> = .result(value: 5, opensIntent: open)
-check(both.value == 5 && both.opensIntent?.target.id == 2, "a value and the intent to open")
+check(both.value == 5 && both.opensIntent == nil && both.dialog == nil, "a value and an intent to open")
 let all: IntentResultContainer<Int, OpenNote, Never, IntentDialog> = .result(value: 6, opensIntent: open, dialog: "Opening.")
-check(all.value == 6 && all.opensIntent?.target.id == 2 && all.dialog != nil, "a value, the intent to open and a dialog")
+check(all.value == 6 && all.opensIntent == nil && all.dialog != nil, "a value, an intent to open and a dialog")
 
 let sem = DispatchSemaphore(value: 0)
 Task {
