@@ -17,7 +17,7 @@ static void show(const char *w, NSTabViewController *c) {
     printf("%s: index %ld items %lu tabs %lu children %lu selected %s superview %s frame %s\n", w, (long) [c selectedTabViewItemIndex], (unsigned long) [[c tabViewItems] count], (unsigned long) [[c tabView] numberOfTabViewItems], (unsigned long) [[c childViewControllers] count], [[[[c tabView] selectedTabViewItem] label] UTF8String],
         [c isViewLoaded] ? ([c tabView] == [c view] ? "is the view" : [[c tabView] superview] == [c view] ? "the view" : [[c tabView] isDescendantOf: [c view]] ? "nested" : "outside") : "unloaded", [NSStringFromRect([[c tabView] frame]) UTF8String]);
 }
-#define TRY(name, ...) do { printf("## %s\n", name); @autoreleasepool { @try { __VA_ARGS__ } @catch (NSException *e) { printf("raised %s: %s\n", [[e name] UTF8String], [[e reason] UTF8String]); } } } while (0)
+#define TRY(label_, ...) do { printf("## %s\n", label_); @autoreleasepool { @try { __VA_ARGS__ } @catch (NSException *e) { printf("raised %s: %s\n", [[e name] UTF8String], [[e reason] UTF8String]); } } } while (0)
 int main(int argc, char **argv) {
     setvbuf(stdout, NULL, _IONBF, 0);
     int only = argc > 1 ? atoi(argv[1]) : 0;
