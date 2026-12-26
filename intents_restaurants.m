@@ -51,10 +51,14 @@ static void models(void)
 	CHECK(restaurant.location.coordinate.latitude == 1 && [restaurant.name isEqual:@"name"] && [restaurant.vendorIdentifier isEqual:@"vendor"] && [restaurant.restaurantIdentifier isEqual:@"id"]);
 	CHECK(kept(restaurant) && [restaurant isEqual:restaurantAt(1, @"name")]);
 	CHECK(![restaurant isEqual:restaurantAt(3, @"name")] && ![restaurant isEqual:restaurantAt(1, @"other")] && ![restaurant isEqual:@"name"]);
+	INRestaurant *east = [restaurant copy];
+	east.location = [[CLLocation alloc] initWithLatitude:1 longitude:3];
+	CHECK(![restaurant isEqual:east] && [coded(east) location].coordinate.longitude == 3);
 
 	INRestaurantGuest *guest = guestWith(@"1", @"a@example.com");
 	CHECK([guest.phoneNumber isEqual:@"1"] && [guest.emailAddress isEqual:@"a@example.com"] && [guest.nameComponents.givenName isEqual:@"Ann"]);
 	CHECK([guest.displayName isEqual:@"Ann Lee"] && [guest.personHandle.value isEqual:@""] && guest.personHandle.type == INPersonHandleTypeUnknown);
+	// Its copy is the same object on macOS, another one in Darling.
 	CHECK([guest isEqual:[guest copy]] && [guest isEqual:coded(guest)] && [guest isEqual:guestWith(@"1", @"a@example.com")]);
 	CHECK(![guest isEqual:guestWith(@"2", @"a@example.com")] && ![guest isEqual:guestWith(@"1", nil)]);
 	INRestaurantGuest *unnamed = [[INRestaurantGuest alloc] initWithNameComponents:nil phoneNumber:@"1" emailAddress:nil];
@@ -80,7 +84,7 @@ static void models(void)
 	INRelevantShortcut *relevant = [[INRelevantShortcut alloc] initWithShortcut:[[INShortcut alloc] initWithUserActivity:[[NSUserActivity alloc] initWithActivityType:@"type"]]];
 	CHECK(relevant.watchTemplate == nil);
 	relevant.watchTemplate = full;
-	CHECK([relevant.watchTemplate isEqual:full] && [[[relevant copy] watchTemplate] isEqual:full]);
+	CHECK([relevant.watchTemplate isEqual:full] && [[[relevant copy] watchTemplate] isEqual:full] && [[coded(relevant) watchTemplate] isEqual:full]);
 }
 
 static INRestaurantReservationUserBooking *userBooking(NSDate *day)
@@ -127,6 +131,9 @@ static void intents(NSDate *day)
 	INGetAvailableRestaurantReservationBookingsIntent *available = [[INGetAvailableRestaurantReservationBookingsIntent alloc] initWithRestaurant:restaurant partySize:4
 		preferredBookingDateComponents:evening maximumNumberOfResults:@5 earliestBookingDateForResults:day latestBookingDateForResults:[day dateByAddingTimeInterval:60]];
 	CHECK(available.partySize == 4 && available.preferredBookingDateComponents.hour == 19 && [available.maximumNumberOfResults isEqual:@5] && kept(available));
+	INGetAvailableRestaurantReservationBookingsIntent *larger = [available copy];
+	larger.partySize = 5;
+	CHECK(![available isEqual:larger] && [coded(larger) partySize] == 5);
 	CHECK([available.earliestBookingDateForResults isEqual:day] && [available.latestBookingDateForResults timeIntervalSinceDate:day] == 60);
 
 	// A copy of this one has no restaurant on macOS.
@@ -159,7 +166,8 @@ static void responses(NSDate *day)
 	CHECK(defaults.code == 2 && defaults.defaultPartySize == 2 && [defaults.defaultBookingDate isEqual:day] && defaults.maximumPartySize == nil && defaults.minimumPartySize == nil);
 	defaults.maximumPartySize = @8;
 	defaults.minimumPartySize = @1;
-	CHECK(kept(defaults) && [[coded(defaults) maximumPartySize] isEqual:@8] && [[coded(defaults) minimumPartySize] isEqual:@1]);
+	defaults.providerImage = [INImage imageNamed:@"image"];
+	CHECK(kept(defaults) && [[coded(defaults) maximumPartySize] isEqual:@8] && [[coded(defaults) minimumPartySize] isEqual:@1] && [[coded(defaults) providerImage] isEqual:defaults.providerImage]);
 
 	INGetUserCurrentRestaurantReservationBookingsIntentResponse *current = [[INGetUserCurrentRestaurantReservationBookingsIntentResponse alloc] initWithUserCurrentBookings:@[userBooking(day)]
 		code:INGetUserCurrentRestaurantReservationBookingsIntentResponseCodeUnspecified userActivity:nil];
