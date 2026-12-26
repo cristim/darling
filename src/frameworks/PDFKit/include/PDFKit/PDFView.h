@@ -23,7 +23,7 @@
 #import <PDFKit/PDFPage.h>
 #import <PDFKit/PDFDestination.h>
 
-@class PDFSelection, PDFView;
+@class PDFDocumentView, PDFSelection, PDFView;
 
 PDFKIT_EXPORT NSNotificationName const PDFViewDocumentChangedNotification;
 PDFKIT_EXPORT NSNotificationName const PDFViewPageChangedNotification;
@@ -73,9 +73,11 @@ typedef NS_ENUM(NSInteger, PDFDisplayMode) {
     NSColor *_backgroundColor;
     PDFSelection *_currentSelection;
     NSEdgeInsets _documentMargins;
+    PDFDocumentView *_documentView;
 }
 
 @property (nonatomic, retain) PDFDocument *document;
+@property (nonatomic, readonly) NSView *documentView;
 @property (nonatomic, readonly) PDFPage *currentPage;
 @property (nonatomic, readonly) PDFDestination *currentDestination;
 @property (nonatomic, readonly) NSArray<PDFPage *> *visiblePages;

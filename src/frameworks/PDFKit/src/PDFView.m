@@ -19,6 +19,7 @@
 
 #import <PDFKit/PDFView.h>
 #import <PDFKit/PDFSelection.h>
+#import "PDFViewInternal.h"
 #import <darling-stub-forwarding.h>
 #import <objc/runtime.h>
 #include <math.h>
@@ -91,6 +92,11 @@ static NSRect standardizeCorners(NSPoint a, NSPoint b)
 {
     if ((self = [super initWithCoder:coder])) {
         [self _initDefaults];
+        // An archived view brings its document view along; a new one is made with the next document.
+        for (NSView *view in [NSArray arrayWithArray:[self subviews]]) {
+            if ([view isKindOfClass:[PDFDocumentView class]])
+                [view removeFromSuperview];
+        }
         if ([coder allowsKeyedCoding]) {
             if ([coder containsValueForKey:@"PDFView.displayMode"]) {
                 PDFDisplayMode mode = (PDFDisplayMode)[coder decodeIntegerForKey:@"PDFView.displayMode"];
@@ -153,8 +159,16 @@ static NSRect standardizeCorners(NSPoint a, NSPoint b)
 {
     [[NSNotificationCenter defaultCenter] removeObserver:self];
     objc_storeWeak(&_delegate, nil);
+    // the document view may be retained by others and outlive this view
+    PDFDocumentView *documentView = _documentView;
+    _documentView = nil;
+    [documentView _darlingSetPDFView:nil];
+    [documentView release];
     [_document release];
     [_currentPage release];
+    // NSView's dealloc may still ask for a redraw
+    _document = nil;
+    _currentPage = nil;
     [_backgroundColor release];
     [_currentSelection release];
     [super dealloc];
@@ -207,6 +221,50 @@ static NSRect standardizeCorners(NSPoint a, NSPoint b)
     return NSMakeRect(bounds.origin.x + (bounds.size.width - w) * 0.5,
                       bounds.origin.y + (bounds.size.height - h) * 0.5,
                       w, h);
+}
+
+// Public documentation: the innermost view, which displays the visible pages. Observed on macOS 26.7.3: nil without a
+// document, then the same PDFDocumentView, inside this view. There it holds all pages; this one holds the current page,
+// the only one Darling shows, so its frame differs. Test: tests/src/pdfkit_view_preview.m
+- (NSView *)documentView
+{
+    return _document != nil ? _documentView : nil;
+}
+
+// Makes, places or removes the document view. Its frame is the page, with the page break margins when page breaks are
+// shown. Whether macOS scales those margins was not measured; here they are not scaled.
+- (void)_layoutPageView
+{
+    if (_document == nil) {
+        if ([_documentView superview] == self)
+            [_documentView removeFromSuperview];
+        return;
+    }
+    if (_documentView == nil) {
+        _documentView = [[PDFDocumentView alloc] initWithFrame:NSZeroRect];
+        [_documentView _darlingSetPDFView:self];
+    }
+    NSRect frame = [self _pageRectInView:_currentPage];
+    if (_currentPage != nil && _displaysPageBreaks) {
+        frame.origin.x -= _pageBreakMargins.left;
+        frame.origin.y -= _pageBreakMargins.bottom;
+        frame.size.width += _pageBreakMargins.left + _pageBreakMargins.right;
+        frame.size.height += _pageBreakMargins.top + _pageBreakMargins.bottom;
+    }
+    if (!NSEqualRects([_documentView frame], frame))
+        [_documentView setFrame:frame];
+    // below any view an application put into this one
+    if ([_documentView superview] != self)
+        [self addSubview:_documentView positioned:NSWindowBelow relativeTo:nil];
+    [_documentView setNeedsDisplay:YES];
+}
+
+// Every change of what is shown ends here, also one an application makes to a page before it asks for a redraw.
+- (void)setNeedsDisplay:(BOOL)flag
+{
+    [super setNeedsDisplay:flag];
+    if (flag)
+        [self _layoutPageView];
 }
 
 - (PDFDocument *)document { return _document; }
@@ -488,6 +546,14 @@ static NSRect standardizeCorners(NSPoint a, NSPoint b)
     [super setFrameSize:newSize];
     if (_autoScales)
         [self _updateAutoScale];
+    [self _layoutPageView];
+}
+
+// -setBoundsOrigin: and -setBoundsSize: end here too. The page is centred in the bounds.
+- (void)setBounds:(NSRect)bounds
+{
+    [super setBounds:bounds];
+    [self _layoutPageView];
 }
 
 - (void)layoutDocumentView
@@ -515,10 +581,14 @@ static NSRect standardizeCorners(NSPoint a, NSPoint b)
     (void)dirtyRect;
     [(_backgroundColor ?: [NSColor grayColor]) setFill];
     NSRectFill([self bounds]);
-    CGContextRef ctx = [[NSGraphicsContext currentContext] CGContext];
-    if (_currentPage == nil || ctx == NULL)
+}
+
+// The page, drawn by the document view. drawPage:toContext: stays the method of this view, for subclasses.
+- (void)_darlingDrawCurrentPageInView:(NSView *)view context:(CGContextRef)ctx
+{
+    if (_currentPage == nil)
         return;
-    CGRect pageCGRect = NSRectToCGRect([self _pageRectInView:_currentPage]);
+    CGRect pageCGRect = NSRectToCGRect([view convertRect:[self _pageRectInView:_currentPage] fromView:self]);
     CGContextSaveGState(ctx);
     CGContextClipToRect(ctx, pageCGRect);
     CGContextSetRGBFillColor(ctx, 1.0, 1.0, 1.0, 1.0);
