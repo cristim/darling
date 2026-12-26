@@ -10,7 +10,7 @@ pacman -Syu --noconfirm --needed --disable-sandbox --ignore 'linux-aarch64,linux
 	xorgproto linux-api-headers
 cd /w
 mkdir -p out
-cmake -S darling -B build -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DDEBIAN_PACKAGING=ON \
+cmake -S darling -B build -DCMAKE_INSTALL_PREFIX=/opt/darling-ci-proofxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DDEBIAN_PACKAGING=ON \
 	-DCOMPONENTS=stock,jsc,cli_extra,cli_dev_gui_stubs -DCMAKE_BUILD_TYPE=RelWithDebInfo -DDARLING_BUILD_MACHO=OFF
 collect() {
 	cmake --build build --target darlingserver -j "$(nproc)"
@@ -19,9 +19,9 @@ collect() {
 	strip -o "out/darlingserver-$1" "$bin"
 	readelf -d "$bin" | grep NEEDED
 }
-collect before
-cp "$(find build/src/external/darlingserver -name rpc.h | head -1)" out/rpc.h
 git -C darling/src/external/darlingserver apply --stat --apply /w/darling/ci-proof/ppc-thread-state.patch
-collect after
-cmp -s out/darlingserver-before out/darlingserver-after && { echo 'the patch changed nothing' >&2; exit 1; }
+git -C darling/src/external/darlingserver apply --stat --apply /w/darling/ci-proof/rpc-pointers.patch
+collect sigstate
+cp darling/src/external/darlingserver/scripts/generate-rpc-wrappers.py out/
+for f in rpc.h rpc.c rpc.internal.h; do cp "$(find build/src/external/darlingserver -name "$f" | head -1)" out/; done
 sha256sum out/*
