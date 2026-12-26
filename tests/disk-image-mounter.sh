@@ -14,7 +14,8 @@ work=$(mktemp -d)
 gw="/Volumes/SystemRoot$work"
 failures=0
 kb=
-trap 'kill $kb 2>/dev/null; rm -rf "$work"' EXIT
+# (a copy of a read-only volume is read-only itself)
+trap 'kill $kb 2>/dev/null; chmod -R u+w "$work" 2>/dev/null; rm -rf "$work"' EXIT
 
 pass() { echo "PASS: $1"; }
 fail() { echo "FAIL: $1"; failures=$((failures + 1)); }
@@ -148,6 +149,9 @@ FINDER_TYPES='<key>CFBundleDocumentTypes</key><array>
 	<dict><key>CFBundleTypeName</key><string>Folder</string><key>CFBundleTypeOSTypes</key><array><string>fold</string></array><key>CFBundleTypeRole</key><string>Editor</string><key>LSHandlerRank</key><string>Owner</string></dict>
 	<dict><key>CFBundleTypeName</key><string>Volume</string><key>CFBundleTypeOSTypes</key><array><string>disk</string></array><key>CFBundleTypeRole</key><string>Editor</string><key>LSHandlerRank</key><string>Owner</string></dict>
 </array>'
+
+classic="$work/classic"
+python3 -I "$here/fixtures/make-classic-images.py" "$classic"
 
 # opener: DIMImageOpener in process (see src/dim_image_opener.m)
 if build dim_image_opener "$here/src/dim_image_opener.m" "$dim/DIMImageOpener.m" -I"$dim" -fobjc-arc \
@@ -286,8 +290,6 @@ detach_all
 
 # classic Macintosh images: MFS (fixtures/make-classic-images.py) and classic HFS (the darling-dmg fixture), by each
 # name; the volume has both forks of its file; a second open shows the mounted volume
-classic="$work/classic"
-python3 -I "$here/fixtures/make-classic-images.py" "$classic"
 for e in dsk image img; do
 	gzip -dc "$here/../src/external/darling-dmg/test/fixtures/classic-hfs.img.gz" >"$classic/hfs.$e"
 done

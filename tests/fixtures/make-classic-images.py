@@ -10,6 +10,7 @@ mfs.image     the same volume
 mfs.img       the same volume
 mfs.dc42      the same volume in a Disk Copy 4.2 image
 ndif.img.bin  the same volume in a Disk Copy 6 (NDIF) image in MacBinary, one stored chunk
+kencode.img.bin  the same with a chunk marked as KenCode compressed, which is not read
 pc.img        a PC floppy's boot sector: no Macintosh volume
 """
 import struct
@@ -114,7 +115,7 @@ def disk_copy_42(disk, name):
     return bytes(header) + disk
 
 
-def ndif_in_macbinary(disk):
+def ndif_in_macbinary(disk, chunk_type=2):
     """The disk as the data fork of an NDIF image whose block map ('bcem' 128) has one stored chunk, in MacBinary."""
     sectors = len(disk) // SECTOR
     block_map = bytearray(128 + 2 * 12)
@@ -123,7 +124,7 @@ def ndif_in_macbinary(disk):
     struct.pack_into(">II", block_map, 68, sectors, sectors)  # sectors, the longest chunk
     struct.pack_into(">I", block_map, 124, 2)  # entries
     # first sector (3 bytes) and type (2: stored) in one word, offset and length in the data fork; then the end marker
-    struct.pack_into(">III", block_map, 128, 2, 0, len(disk))
+    struct.pack_into(">III", block_map, 128, chunk_type, 0, len(disk))
     struct.pack_into(">III", block_map, 140, sectors << 8 | 0xff, 0, 0)
     resource = resource_fork(bytes(block_map), b"bcem")
 
@@ -155,6 +156,7 @@ def main(directory):
         (directory / ("mfs." + suffix)).write_bytes(disk)
     (directory / "mfs.dc42").write_bytes(disk_copy_42(disk, b"MFS Test"))
     (directory / "ndif.img.bin").write_bytes(ndif_in_macbinary(disk))
+    (directory / "kencode.img.bin").write_bytes(ndif_in_macbinary(disk, 0x80))
     (directory / "pc.img").write_bytes(pc_floppy())
 
 

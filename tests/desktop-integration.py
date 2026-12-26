@@ -170,9 +170,18 @@ class DesktopIntegration(unittest.TestCase):
                                     check=True, stdout=subprocess.PIPE, text=True)
             return result.stdout.split("content-type: ")[1].strip()
 
-        self.assertEqual(type_of("mfs.dsk"), MACINTOSH_TYPE)
-        self.assertEqual(type_of("mfs.image"), MACINTOSH_TYPE)
+        # by content alone: a name no type claims
+        shutil.copy(images / "mfs.dsk", images / "volume")
+        shutil.copy(images / "mfs.dc42", images / "diskcopy")
+        self.assertEqual(type_of("volume"), MACINTOSH_TYPE)
+        self.assertEqual(type_of("diskcopy"), DC42_TYPE)
         self.assertEqual(type_of("mfs.dc42"), DC42_TYPE)
+        # *.dsk and *.image are not ours: where the host's database names them for another type (a newer
+        # shared-mime-info has *.dsk for Amstrad and Spectrum floppies), that type stays
+        globs = (share / "mime" / "globs2").read_text().splitlines()
+        for name in ("mfs.dsk", "mfs.image"):
+            if not any(line.endswith(":*" + Path(name).suffix) for line in globs):
+                self.assertEqual(type_of(name), MACINTOSH_TYPE, name)
         # *.img is named for every system's images: the desktop's own type stays, ours is not taken from it
         for name in ("mfs.img", "pc.img"):
             self.assertNotIn(type_of(name), TYPES, name)
