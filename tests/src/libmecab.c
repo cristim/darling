@@ -8,93 +8,6 @@
 #include <stdio.h>
 #include <string.h>
 
-static const char *const kSymbols[] = {
-	/* Basic tagger entry points (7) */
-	"mecab_destroy",
-	"mecab_get_feature",
-	"mecab_get_lastname_length",
-	"mecab_nbest_init2",
-	"mecab_nbest_next_tonode",
-	"mecab_new2",
-	"mecab_sparse_tonode2",
-	/* Remaining exports (75) */
-	"mecab_cost_train",
-	"mecab_dict_gen",
-	"mecab_dict_index",
-	"mecab_dictionary_info",
-	"mecab_do",
-	"mecab_format_node",
-	"mecab_get_all_morphs",
-	"mecab_get_lattice_level",
-	"mecab_get_partial",
-	"mecab_get_theta",
-	"mecab_lattice_add_request_type",
-	"mecab_lattice_clear",
-	"mecab_lattice_destroy",
-	"mecab_lattice_get_all_begin_nodes",
-	"mecab_lattice_get_all_end_nodes",
-	"mecab_lattice_get_begin_nodes",
-	"mecab_lattice_get_bos_node",
-	"mecab_lattice_get_boundary_constraint",
-	"mecab_lattice_get_end_nodes",
-	"mecab_lattice_get_eos_node",
-	"mecab_lattice_get_feature_constraint",
-	"mecab_lattice_get_request_type",
-	"mecab_lattice_get_sentence",
-	"mecab_lattice_get_size",
-	"mecab_lattice_get_theta",
-	"mecab_lattice_get_z",
-	"mecab_lattice_has_constraint",
-	"mecab_lattice_has_request_type",
-	"mecab_lattice_is_available",
-	"mecab_lattice_nbest_tostr",
-	"mecab_lattice_nbest_tostr2",
-	"mecab_lattice_new",
-	"mecab_lattice_new_node",
-	"mecab_lattice_next",
-	"mecab_lattice_remove_request_type",
-	"mecab_lattice_set_boundary_constraint",
-	"mecab_lattice_set_feature_constraint",
-	"mecab_lattice_set_request_type",
-	"mecab_lattice_set_result",
-	"mecab_lattice_set_sentence",
-	"mecab_lattice_set_sentence2",
-	"mecab_lattice_set_theta",
-	"mecab_lattice_set_z",
-	"mecab_lattice_strerror",
-	"mecab_lattice_tostr",
-	"mecab_lattice_tostr2",
-	"mecab_model_destroy",
-	"mecab_model_dictionary_info",
-	"mecab_model_lookup",
-	"mecab_model_new",
-	"mecab_model_new2",
-	"mecab_model_new_lattice",
-	"mecab_model_new_tagger",
-	"mecab_model_swap",
-	"mecab_model_transition_cost",
-	"mecab_nbest_init",
-	"mecab_nbest_next_tostr",
-	"mecab_nbest_next_tostr2",
-	"mecab_nbest_sparse_tostr",
-	"mecab_nbest_sparse_tostr2",
-	"mecab_nbest_sparse_tostr3",
-	"mecab_new",
-	"mecab_parse_lattice",
-	"mecab_set_all_morphs",
-	"mecab_set_lattice_level",
-	"mecab_set_partial",
-	"mecab_set_theta",
-	"mecab_sparse_tonode",
-	"mecab_sparse_tostr",
-	"mecab_sparse_tostr2",
-	"mecab_sparse_tostr3",
-	"mecab_strerror",
-	"mecab_system_eval",
-	"mecab_test_gen",
-	"mecab_version",
-};
-
 enum stub_result {
 	RETURNS_VOID,
 	RETURNS_NULL,
@@ -249,11 +162,6 @@ int main(int argc, char **argv)
 		return 1;
 	}
 
-	for (size_t i = 0; i < sizeof(kSymbols) / sizeof(kSymbols[0]); i++) {
-		if (load_symbol(handle, kSymbols[i]) == NULL) {
-			failures++;
-		}
-	}
 	for (size_t i = 0; i < sizeof(kStubs) / sizeof(kStubs[0]); i++) {
 		void *symbol = load_symbol(handle, kStubs[i].name);
 		if (symbol == NULL) {
