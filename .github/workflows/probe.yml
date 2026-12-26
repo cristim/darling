@@ -12,4 +12,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sw_vers; swiftc probe/model.swift -o model
-      - run: ./model
+      - run: |
+          for a in constants "path 1" "path 2" "path 3" "path 4" "path 6" bounds turned empty drawing data objc "path 0"; do echo "=== $a"; ./model $a 2>&1 || echo "exit $?"; done
