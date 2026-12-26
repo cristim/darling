@@ -108,6 +108,7 @@ foreach (entry IN ITEMS
 		"appkit_window_saved_frame_menu|cocotron/tests/appkit-window-saved-frame-menu.m|AppKit|DISPLAY"
 		"foundation_nsxpc_reply_leak|foundation/tests/nsxpc-reply-leak.m||"
 		"coredata_scalar_accessors|cocotron/tests/coredata-scalar-accessors.m|CoreData|"
+		"coregraphics_one_bit_text|cocotron/tests/coregraphics-one-bit-text.c|CoreGraphics,CoreFoundation|"
 		"coregraphics_pdf_page_rotation|cocotron/tests/coregraphics-pdf-page-rotation.m|CoreGraphics,AppKit|"
 		"cfurl_bookmark_alias_record|corefoundation/tests/cfurl-bookmark-alias-record.m|CoreFoundation,CoreServices|"
 		"exception_identity_protected|darlingserver/tests/exception-identity-protected.c||X86_64"
