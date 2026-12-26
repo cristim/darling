@@ -1261,7 +1261,7 @@ darling_guest_test(pdfkit_page_image_options LIBRARIES PDFKit)
 # Classes and constants that the tests look up with dlopen
 foreach (entry IN ITEMS Accounts:accounts-extra-constants AuthKit:authkit-symbols
 		DataDetectors:datadetectors-constants DataDetectorsCore:datadetectorscore-constants
-		LinkPresentation:linkpresentation-classes)
+		LinkPresentation:linkpresentation-classes ContactsUI:contactsui-stub-classes)
 	string(REPLACE ":" ";" entry ${entry})
 	list(GET entry 0 framework)
 	list(GET entry 1 test)

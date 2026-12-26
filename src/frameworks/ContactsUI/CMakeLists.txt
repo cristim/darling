@@ -238,9 +238,11 @@ add_framework(ContactsUI
         src/CNLikenessEditorPresentationSheetStrategy.m
         src/CNContactLikenessesFetchStrategyDefaultFactory.m
         src/CNUIVCardSharingTask.m
+        src/CNContactsUIStubClasses.m
 
     DEPENDENCIES
         system
         objc
         Foundation
+        AppKit
 )
