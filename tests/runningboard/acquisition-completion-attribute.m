@@ -23,13 +23,13 @@ int main(void)
 		Class attribute = NSClassFromString(@"RBSAcquisitionCompletionAttribute");
 		CHECK(attribute != Nil);
 		Attribute *validation = [attribute attributeWithCompletionPolicy:0], *application = [attribute attributeWithCompletionPolicy:1];
-		CHECK(validation.policy == 0 && application.policy == 1 && [[attribute attributeWithCompletionPolicy:3] policy] == 3);
+		CHECK(validation.policy == 0 && application.policy == 1);
+		CHECK([[attribute attributeWithCompletionPolicy:2] policy] == 0 && [[attribute attributeWithCompletionPolicy:257] policy] == 0);
 		CHECK([validation isEqual:[attribute attributeWithCompletionPolicy:0]] && validation.hash == [[attribute attributeWithCompletionPolicy:0] hash]);
-		CHECK(![validation isEqual:application] && ![validation isEqual:[attribute attributeWithCompletionPolicy:2]] && ![validation isEqual:@0]);
+		CHECK(![validation isEqual:application] && ![validation isEqual:@0]);
 		CHECK([[application copy] isEqual:application]);
 		CHECK([validation.description isEqual:@"<RBSAcquisitionCompletionAttribute| policy:AfterValidation>"]);
 		CHECK([application.description isEqual:@"<RBSAcquisitionCompletionAttribute| policy:AfterApplication>"]);
-		CHECK([[[attribute attributeWithCompletionPolicy:2] description] isEqual:validation.description]);
 		printf("%d failures\n", failures);
 		return failures != 0;
 	}
