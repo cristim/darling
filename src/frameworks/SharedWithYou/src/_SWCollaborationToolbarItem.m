@@ -28,6 +28,8 @@
 	if (_content)
 		[_collaborationView setContentView: _content];
 	self.view = _collaborationView;
+	if (@available(macOS 13.1, *))
+		self.menuFormRepresentation = _collaborationView.menuFormRepresentation;
 }
 
 - (void)setActiveParticipantCount: (NSUInteger)count

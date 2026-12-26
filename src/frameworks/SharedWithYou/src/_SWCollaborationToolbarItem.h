@@ -3,8 +3,8 @@
 
 #import <AppKit/AppKit.h>
 
-/* A toolbar item that shows a collaboration view. Freeform and Reminders refer to the class by name. The methods are
-   those of the public SWCollaborationToolbarItem and SWCollaborationView that the class answers on macOS 26.7.3. */
+/* A toolbar item that shows a collaboration view. The macOS SDK does not declare the class, but programs refer
+   to it. The methods are those of the public SWCollaborationToolbarItem and SWCollaborationView that the class answers on macOS 26.7.3. */
 API_AVAILABLE(macos(13.0))
 __attribute__((visibility("default")))
 @interface _SWCollaborationToolbarItem : NSToolbarItem

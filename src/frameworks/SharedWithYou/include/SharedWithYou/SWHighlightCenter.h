@@ -31,9 +31,9 @@ __attribute__((visibility("default")))
 @property (class, nonatomic, readonly) NSString *highlightCollectionTitle;
 @property (class, nonatomic, readonly, getter=isSystemCollaborationSupportAvailable) BOOL systemCollaborationSupportAvailable;
 
-- (void)getHighlightForURL: (NSURL *)URL completionHandler: (void (^)(SWHighlight *_Nullable highlight, NSError *_Nullable error))completionHandler;
+- (void)getHighlightForURL: (NSURL *)URL completionHandler: (void (^)(SWHighlight *_Nullable highlight, NSError *_Nullable error))completionHandler NS_SWIFT_NAME(getHighlightFor(_:completionHandler:)) NS_SWIFT_ASYNC_NAME(highlight(for:));
 - (nullable SWCollaborationHighlight *)collaborationHighlightForIdentifier: (NSString *)collaborationIdentifier error: (NSError **)error;
-- (void)getCollaborationHighlightForURL: (NSURL *)URL completionHandler: (void (^)(SWCollaborationHighlight *_Nullable collaborationHighlight, NSError *_Nullable error))completionHandler;
+- (void)getCollaborationHighlightForURL: (NSURL *)URL completionHandler: (void (^)(SWCollaborationHighlight *_Nullable collaborationHighlight, NSError *_Nullable error))completionHandler NS_SWIFT_NAME(getCollaborationHighlight(for:completionHandler:)) NS_SWIFT_ASYNC_NAME(collaborationHighlight(for:));
 - (void)postNoticeForHighlightEvent: (id<SWHighlightEvent>)event;
 - (void)clearNoticesForHighlight: (SWCollaborationHighlight *)highlight;
 

@@ -7,25 +7,27 @@
 #import <AppKit/AppKit.h>
 #import <SharedWithYou/SWHighlight.h>
 
+@class SWAttributionView;
+
 NS_ASSUME_NONNULL_BEGIN
 
 typedef NS_ENUM(NSInteger, SWAttributionViewDisplayContext) {
 	SWAttributionViewDisplayContextSummary = 0,
 	SWAttributionViewDisplayContextDetail,
-} API_AVAILABLE(macos(13.0));
+} NS_SWIFT_NAME(SWAttributionView.DisplayContext) API_AVAILABLE(macos(13.0));
 
 typedef NS_ENUM(NSInteger, SWAttributionViewHorizontalAlignment) {
 	SWAttributionViewHorizontalAlignmentDefault = 0,
 	SWAttributionViewHorizontalAlignmentLeading,
 	SWAttributionViewHorizontalAlignmentCenter,
 	SWAttributionViewHorizontalAlignmentTrailing,
-} API_AVAILABLE(macos(13.0));
+} NS_SWIFT_NAME(SWAttributionView.HorizontalAlignment) API_AVAILABLE(macos(13.0));
 
 typedef NS_ENUM(NSInteger, SWAttributionViewBackgroundStyle) {
 	SWAttributionViewBackgroundStyleDefault = 0,
 	SWAttributionViewBackgroundStyleColor,
 	SWAttributionViewBackgroundStyleMaterial,
-} API_AVAILABLE(macos(13.0));
+} NS_SWIFT_NAME(SWAttributionView.BackgroundStyle) API_AVAILABLE(macos(13.0));
 
 API_AVAILABLE(macos(13.0))
 __attribute__((visibility("default")))

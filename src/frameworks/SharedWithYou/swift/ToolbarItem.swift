@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Copyright (C) 2026 Darling Developers */
 
-/* Swift symbols of SharedWithYou that Notes, Freeform and Reminders use but the macOS SDK does not declare. They are a
+/* Swift symbols of SharedWithYou that programs use but the macOS SDK does not declare. They are a
    module of their own, which is not installed, so that the module SharedWithYou does not declare them either. */
 
 import AppKit
