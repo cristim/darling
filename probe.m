@@ -33,6 +33,12 @@ static void spin(void) { [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWi
 static void arm(NSXPCConnection *c, const char *n) { c.invalidationHandler = ^{ printf("    HANDLER %s invalidated\n", n); }; c.interruptionHandler = ^{ printf("    HANDLER %s interrupted\n", n); }; }
 static T *tr(const char *n) { T *t = [T new]; t->name = n; return t; }
 int main(void) { setvbuf(stdout, 0, _IONBF, 0); @autoreleasepool {
+	if (getenv("OWN")) { // who keeps whom alive
+		for (int inv = 0; inv < 3; inv++) { T *t = tr("own"); __weak NSXPCConnection *w; __weak T *wt = t; printf("OWN case %d (%s)\n", inv, inv == 0 ? "just released" : inv == 1 ? "invalidate, then released" : "invalid error, then released");
+			@autoreleasepool { NSXPCConnection *c = make(t); w = c; arm(c, "own"); [c resume]; if (inv == 1) [c invalidate]; if (inv == 2) t->onError((id)XPC_ERROR_CONNECTION_INVALID); c = nil; } spin(); printf("  connection alive %d, message handler kept %d, error handler kept %d\n", w != nil, t->onMessage != nil, t->onError != nil);
+			if (!w && inv == 0) { t->onError((id)XPC_ERROR_CONNECTION_INTERRUPTED); printf("  error after the connection is gone: survived\n"); }
+			t->onMessage = nil; t->onError = nil; spin(); printf("  handlers cleared: connection alive %d\n", w != nil); t = nil; spin(); printf("  transport alive %d\n", wt != nil); }
+		NSXPCConnection *c = make(nil); c.exportedObject = nil; STEP("nil transport resume", [c resume]); STEP("nil transport pid", printf("  %d\n", c.processIdentifier)); STEP("nil transport invalidate", [c invalidate]); return 0; }
 	Protocol *p = objc_getProtocol("_NSXPCTransport"); unsigned k; struct objc_method_description *d = protocol_copyMethodDescriptionList(p, YES, YES, &k); for (unsigned i = 0; i < k; i++) printf("TYPE %s %s\n", sel_getName(d[i].name), _protocol_getMethodTypeEncoding(p, d[i].name, YES, YES) ?: "?");
 	T *a = tr("a"), *b = tr("b"); a->peer = b; b->peer = a; __block NSXPCConnection *ca, *cb;
 	STEP("init", ca = make(a); cb = make(b)); 
