@@ -80,9 +80,13 @@ int main(void)
         PHProjectAssetElement *assetCopy = decoded(asset);
         CHECK([assetCopy.cloudAssetIdentifier isEqual:cloud]);
         PHProjectSection *section = makeEmpty(PHProjectSection.class);
-        [section setValue:@[makeEmpty(PHProjectSectionContent.class)] forKey:@"sectionContents"];
+        PHProjectSectionContent *content = makeEmpty(PHProjectSectionContent.class);
+        [content setValue:@[text, asset] forKey:@"elements"];
+        [section setValue:@[content] forKey:@"sectionContents"];
         PHProjectSection *sectionCopy = decoded(section);
-        CHECK(sectionCopy.sectionContents.count == 1);
+        NSArray *elements = sectionCopy.sectionContents.firstObject.elements;
+        CHECK([elements.firstObject isKindOfClass:PHProjectTextElement.class]);
+        CHECK([elements.lastObject isKindOfClass:PHProjectAssetElement.class]);
 
         PHProjectInfo *info = decoded(makeEmpty(PHProjectInfo.class));
         CHECK(info != nil && info.creationSource == PHProjectCreationSourceUndefined && info.sections == nil);
