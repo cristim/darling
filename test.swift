@@ -1,25 +1,78 @@
-#import <UIKit/UIKit.h>
-#include <dlfcn.h>
-#include <stdio.h>
-#include <string.h>
-#include <objc/message.h>
-#include <objc/runtime.h>
-int main(int argc, char **argv) { @autoreleasepool {
-    setvbuf(stdout, NULL, _IONBF, 0);
-    dlopen("/System/iOSSupport/System/Library/PrivateFrameworks/ShareSheet.framework/ShareSheet", RTLD_NOW);
-    if (!strcmp(argv[1], "strings")) {
-        const char *n[] = {"UIActivityTypeSaveToNotes", "UIActivityTypeCreateReminder", "UIActivityTypeCloudSharing", "UIActivityTypeSaveToFiles", "UIActivityTypeUserDefaults",
-            "UIAccessibilityTokenLowPitch", "UIAccessibilityTokenAnnouncementPriority", "UIFlowLayoutCommonRowHorizontalAlignmentKey", "UIFlowLayoutLastRowHorizontalAlignmentKey", "UIFlowLayoutRowVerticalAlignmentKey"};
-        for (int i = 0; i < 10; i++) { void **p = dlsym(RTLD_DEFAULT, n[i]); id o = p ? (__bridge id)*p : nil; printf("%s %s\n", n[i], !p ? "absent" : o ? [o description].UTF8String : "nil"); }
-    } else if (!strcmp(argv[1], "numbers")) {
-        const char *n[] = {"UICollectionLayoutSectionOrthogonalScrollingDecelerationRateAutomatic", "UICollectionLayoutSectionOrthogonalScrollingDecelerationRateNormal", "UICollectionLayoutSectionOrthogonalScrollingDecelerationRateFast"};
-        for (int i = 0; i < 3; i++) { double *p = dlsym(RTLD_DEFAULT, n[i]); if (p) printf("%s %.17g\n", n[i], *p); else printf("%s absent\n", n[i]); }
-    } else {
-        SEL s = NSSelectorFromString(@"_catalystAccentColor"); Class c = UIColor.class;
-        printf("responds %d type %s\n", [c respondsToSelector:s], method_getTypeEncoding(class_getClassMethod(c, s)) ?: "-");
-        for (int k = 1; k < 3; k++) { UITraitCollection *t = [UITraitCollection traitCollectionWithUserInterfaceStyle:k];
-            for (int j = 0; j < 4; j++) { UIColor *o = j == 0 ? ((id(*)(id, SEL))objc_msgSend)(c, s) : j == 1 ? UIColor.tintColor : j == 2 ? UIColor.systemBlueColor : UIColor.linkColor;
-                CGFloat r = -1, g = -1, b = -1, a = -1; [[o resolvedColorWithTraitCollection:t] getRed:&r green:&g blue:&b alpha:&a];
-                printf("style %d %s %.4f %.4f %.4f %.4f class %s\n", k, j == 0 ? "accent" : j == 1 ? "tint" : j == 2 ? "systemBlue" : "link", r, g, b, a, object_getClassName(o)); } }
-    }
-} }
+import Foundation
+import UIKit
+setvbuf(stdout, nil, _IONBF, 0)
+var log: [String] = []
+func show(_ what: String) { print(what, log.isEmpty ? "-" : log.joined(separator: " ")); log = [] }
+
+struct Mark: UIViewInvalidating {
+    let name: String
+    func invalidate(view: UIView) { log.append(name + "(" + String((view as! Probe).marked) + ")") }
+}
+
+class Probe: UIView {
+    @Invalidating(.display) var display = 0
+    @Invalidating(.layout) var layout = 0
+    @Invalidating(.constraints) var constraintsValue = 0
+    @Invalidating(.intrinsicContentSize) var size = 0
+    @Invalidating(.configuration) var configuration = 0
+    @Invalidating(.display, .layout, .constraints, .intrinsicContentSize) var all = 0
+    @Invalidating(Mark(name: "a"), Mark(name: "b"), Mark(name: "c")) var marked = 0
+    override func setNeedsDisplay() { log.append("display"); super.setNeedsDisplay() }
+    override func setNeedsDisplay(_ r: CGRect) { log.append("displayRect"); super.setNeedsDisplay(r) }
+    override func setNeedsLayout() { log.append("layout"); super.setNeedsLayout() }
+    override func setNeedsUpdateConstraints() { log.append("constraints"); super.setNeedsUpdateConstraints() }
+    override func invalidateIntrinsicContentSize() { log.append("intrinsic"); super.invalidateIntrinsicContentSize() }
+}
+@available(iOS 26.0, *) class PropertiesProbe: UIView {
+    @Invalidating(.properties) var value = 0
+    override func setNeedsUpdateProperties() { log.append("properties"); super.setNeedsUpdateProperties() }
+}
+class Cell: UICollectionViewCell {
+    @Invalidating(.configuration) var value = 0
+    override func setNeedsUpdateConfiguration() { log.append("configuration"); super.setNeedsUpdateConfiguration() }
+}
+class Row: UITableViewCell {
+    @Invalidating(.configuration) var value = 0
+    override func setNeedsUpdateConfiguration() { log.append("configuration"); super.setNeedsUpdateConfiguration() }
+}
+class Header: UITableViewHeaderFooterView {
+    @Invalidating(.configuration) var value = 0
+    override func setNeedsUpdateConfiguration() { log.append("configuration"); super.setNeedsUpdateConfiguration() }
+}
+class Button: UIButton {
+    @Invalidating(.configuration) var value = 0
+    override func setNeedsUpdateConfiguration() { log.append("configuration"); super.setNeedsUpdateConfiguration() }
+}
+class Controller: UIViewController {
+    @ViewLoading var label: UILabel
+    @ViewLoading var number: Int = 7
+    var fill = true
+    override func loadView() { log.append("loadView"); view = UIView() }
+    override func viewDidLoad() { log.append("didLoad"); super.viewDidLoad(); if fill { label = UILabel(); label.text = "set" } }
+}
+let step = CommandLine.arguments[1]
+if step == "view" {
+    let v = Probe(frame: CGRect(x: 0, y: 0, width: 10, height: 10)); log = []
+    _ = v.display; show("read")
+    v.display = 0; show("same value"); v.display = 1; show("display"); v.display += 1; show("display +=")
+    v.layout = 1; show("layout"); v.constraintsValue = 1; show("constraints"); v.size = 1; show("size"); v.configuration = 1; show("configuration on UIView")
+    v.all = 1; show("all"); v.marked = 5; show("marked"); v.marked = 5; show("marked same")
+    if #available(iOS 26.0, *) { let p = PropertiesProbe(); log = []; p.value = 1; show("properties") }
+} else if step == "config" {
+    let c = Cell(frame: .zero); log = []; c.value = 1; show("cell")
+    let r = Row(style: .default, reuseIdentifier: nil); log = []; r.value = 1; show("row")
+    let h = Header(reuseIdentifier: nil); log = []; h.value = 1; show("header")
+    let b = Button(frame: .zero); log = []; b.value = 1; show("button")
+} else if step == "loading" {
+    let a = Controller(); print(a.label.text ?? "nil"); show("read label"); _ = a.label; show("read again")
+    let b = Controller(); b.label = UILabel(); print("loaded", b.isViewLoaded); show("write label"); print(b.label.text ?? "nil"); show("then read")
+    let c = Controller(); print(c.number, c.isViewLoaded); show("read number")
+    let d = Controller(); d.number = 9; print(d.isViewLoaded, d.number); show("write number")
+} else if step == "unset" { let e = Controller(); e.fill = false; print(e.label)
+} else {
+    print("transition", UIViewController.Transition.crossDissolve)
+    for (n, p) in [("top", UIPointerAccessory.Position.top), ("topRight", .topRight), ("right", .right), ("bottomRight", .bottomRight), ("bottom", .bottom), ("bottomLeft", .bottomLeft), ("left", .left), ("topLeft", .topLeft)] { print(n, p.offset, p.angle) }
+    print("default", UIPointerAccessory.Position.defaultOffset)
+    let c = UIImageReader.Configuration(); print("reader", c.prefersHighDynamicRange, c.preparesImagesForDisplay, c.preferredThumbnailSize, c.pixelsPerInch)
+    let s = UICellConfigurationState(traitCollection: UITraitCollection()); print(s.description.prefix(200)); print(s.debugDescription.prefix(200))
+}
