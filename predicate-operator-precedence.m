@@ -3,7 +3,7 @@
 
  Licensed under the MIT license, the same as the rest of this project.
 */
-// How the operators of a predicate format are grouped. Every line gives another result, or an
+// How the operators of a predicate format are grouped. Nearly every line gives another result, or an
 // exception, when its operators are grouped another way. The test also passes on macOS.
 #import <Foundation/Foundation.h>
 #include <stdio.h>
@@ -12,7 +12,7 @@ static int failures;
 
 static void expect(NSString *format, BOOL expected, id object) {
     @try {
-        if ([[NSPredicate predicateWithFormat:format arguments:NULL] evaluateWithObject:object] != expected) {
+        if ([[NSPredicate predicateWithFormat:format argumentArray:nil] evaluateWithObject:object] != expected) {
             printf("FAIL %s is not %d\n", [format UTF8String], expected);
             failures++;
         }
@@ -25,7 +25,7 @@ static void expect(NSString *format, BOOL expected, id object) {
 int main(void) {
     @autoreleasepool {
         id object = @{ @"zero": @0, @"one": @1, @"two": @2, @"three": @3,
-                       @"in": @{ @"two": @2, @"deep": @{ @"three": @3 } },
+                       @"box": @{ @"two": @2, @"deep": @{ @"three": @3 } },
                        @"list": @[ @5, @6, @7 ], @"rows": @[ @{ @"two": @2 }, @[ @8, @9 ] ] };
 
         // AND before OR, NOT before both.
@@ -38,17 +38,17 @@ int main(void) {
         expect(@"one == 0 AND NOT one == 0 OR one == 1", YES, object);
 
         // Key paths before arithmetic.
-        expect(@"in.two + 1 == 3", YES, object);
-        expect(@"1 + in.two == 3", YES, object);
-        expect(@"in.two * in.deep.three + in.two == 8", YES, object);
-        expect(@"in.deep.three - 1 == 2", YES, object);
-        expect(@"in.two ** 3 == 8", YES, object);
-        expect(@"in.two & 3 == 2", YES, object);
+        expect(@"box.two + 1 == 3", YES, object);
+        expect(@"1 + box.two == 3", YES, object);
+        expect(@"box.two * box.deep.three + box.two == 8", YES, object);
+        expect(@"box.deep.three - 1 == 2", YES, object);
+        expect(@"box.two ** 3 == 8", YES, object);
+        expect(@"box.two & 3 == 2", YES, object);
         expect(@"SELF.two + 1 == 3", YES, object);
         expect(@"list.@count + 1 == 4", YES, object);
-        expect(@"in.two + 1 BETWEEN {3, 4}", YES, object);
+        expect(@"box.two + 1 BETWEEN {3, 4}", YES, object);
 
-        // So does an index.
+        // An index as well.
         expect(@"1 + list[0] == 6", YES, object);
         expect(@"list[0] + 1 == 6", YES, object);
         expect(@"2 * list[one] == 12", YES, object);
@@ -62,6 +62,7 @@ int main(void) {
         expect(@"three - two - one == 0", YES, object);
         expect(@"-two ** two == 4", YES, object);
         expect(@"-two + three == 1", YES, object);
+        expect(@"two ** -one ** two == 0.25", YES, object);
 
         // The bitwise operators are equal to each other and come after arithmetic.
         expect(@"one | two & two == 2", YES, object);

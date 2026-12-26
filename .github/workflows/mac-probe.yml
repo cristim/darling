@@ -20,3 +20,5 @@ jobs:
           for t in predicate-operator-precedence function-expression-format; do
             xcrun clang -Wall $t.m -framework Foundation -o $t; codesign -s - -f $t; echo "RUN $t"; perl -e 'alarm 60; exec @ARGV' ./$t || echo "exit code $?"
           done
+          xcrun clang -Wall sc-preferences-notifications.c -framework CoreFoundation -framework SystemConfiguration -o sc; codesign -s - -f sc; echo "RUN sc"; perl -e 'alarm 60; exec @ARGV' ./sc || echo "exit code $?"
+          xcrun clang -fobjc-arc idx.m -framework Foundation -o idx; codesign -s - -f idx; perl -e 'alarm 60; exec @ARGV' ./idx || echo "exit code $?"
