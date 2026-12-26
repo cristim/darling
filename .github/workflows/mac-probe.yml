@@ -13,9 +13,9 @@ jobs:
         sw_vers
         A=/tmp/P.app; mkdir -p $A/Contents/MacOS; I=$A/Contents/Info.plist
         plutil -create xml1 $I; plutil -insert CFBundleIdentifier -string org.example.probe $I; plutil -insert CFBundleExecutable -string p $I; plutil -insert CFBundlePackageType -string APPL $I
-        plutil -create xml1 e.plist; plutil -insert 'org\.example\.right' -bool true e.plist; plutil -insert 'org\.example\.name' -string yes e.plist; plutil -p e.plist
+        plutil -create xml1 e.plist; plutil -insert 'org\.example\.right' -bool true e.plist; plutil -insert 'org\.example\.name' -string yes e.plist; plutil -insert 'org\.example\.list' -json '["a","b"]' e.plist; plutil -p e.plist
         clang -fobjc-arc -w -framework Foundation -framework CoreServices rec.m -o r
-        for n in plain signed; do B=/tmp/$n.app; cp -R $A $B; cp r $B/Contents/MacOS/p; done
-        codesign -f -s - --entitlements e.plist /tmp/signed.app; codesign -d --entitlements - --xml /tmp/signed.app | head -c 600; echo
-        for n in plain signed; do echo "P == $n"; /tmp/$n.app/Contents/MacOS/p || echo "P exit $?"; done
-        log show --last 2m --predicate 'eventMessage CONTAINS "signed.app"' --style compact | tail -8
+        for n in plain signed other; do B=/tmp/$n.app; cp -R $A $B; cp r $B/Contents/MacOS/p; done
+        codesign -f -s - --entitlements e.plist /tmp/signed.app; codesign -f -s - /tmp/other.app
+        /tmp/plain.app/Contents/MacOS/p || echo "P exit $?"; echo "P == registered"
+        /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f /tmp/signed.app; /tmp/plain.app/Contents/MacOS/p || echo "P exit $?"
