@@ -1,0 +1,23 @@
+name: Wave 3 names probe
+on:
+  push:
+    branches: [ci-proof/mac-wave3-names]
+permissions: {}
+concurrency:
+  group: mac-wave3-names
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sw_vers
+          SDK=$(xcrun --show-sdk-path)
+          xcrun clang -fobjc-arc -mmacosx-version-min=12.0 probe.m -framework Foundation -framework CoreFoundation -o probe-macos
+          xcrun clang -fobjc-arc -target x86_64-apple-ios16.0-macabi -isysroot "$SDK" -iframework "$SDK/System/iOSSupport/System/Library/Frameworks" probe.m -framework Foundation -framework CoreFoundation -o probe-catalyst
+          codesign -s - -f probe-macos probe-catalyst
+          for p in probe-macos probe-catalyst; do echo "== $p"; perl -e 'alarm 90; exec @ARGV' ./$p || echo "exit $?"; done
