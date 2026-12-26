@@ -53,6 +53,7 @@ do {
 	for q in path.interpolatedPoints(by: PKStrokePath.InterpolatedSlice.Stride.distance(20)) { places.append(f(q.location.x) + "," + f(q.location.y)) }
 	print("  by distance 20:", places.joined(separator: " "))
 }
+}
 
 let line = [point(10, 10, 0, 6), point(40, 20, 0.1, 6), point(80, 10, 0.2, 6), point(120, 50, 0.3, 6)]
 if section == "bounds" {
@@ -75,13 +76,14 @@ if section == "turned" { print("transformed stroke", f(turned.renderBounds), tur
 if section == "empty" { print("== drawing")
 print("empty", f(PKDrawing().bounds), PKDrawing().strokes.count, PKDrawing().dataRepresentation().count) }
 var drawing = PKDrawing(strokes: [PKStroke(ink: PKInk(.pen, color: .red), path: PKStrokePath(controlPoints: line, creationDate: date)), turned])
+let copy = drawing
 if section == "drawing" {
 print("bounds", f(drawing.bounds), "content version", drawing.requiredContentVersion.rawValue)
-let copy = drawing
 drawing.transform(using: CGAffineTransform(translationX: 100, y: 0))
 print("moved", f(drawing.bounds), "strokes' transforms", drawing.strokes.map { "\($0.transform)" }, "copy unchanged", f(copy.bounds))
 }
 if section == "data" {
+drawing.transform(using: CGAffineTransform(translationX: 100, y: 0))
 print("equal to itself", copy == copy, "moved equal", copy == drawing)
 let data = copy.dataRepresentation()
 print("data", data.count, "same twice", data == copy.dataRepresentation())
