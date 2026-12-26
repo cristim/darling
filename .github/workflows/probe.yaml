@@ -1,0 +1,12 @@
+name: probe
+on: push
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash run.sh
