@@ -18,6 +18,4 @@ jobs:
             -Fsystem $I/System/Library/Frameworks -I $I/usr/lib/swift -L$I/usr/lib -L$I/usr/lib/swift test.swift -o facts
           codesign -s - facts
           echo "== test"
-          set +e
-          for x in view config loading unset rest; do echo "-- $x"; ./facts $x 2>&1 | cut -c1-300 | head -40; echo "   exit ${PIPESTATUS[0]}"; done
-          echo "test exit 0"
+          ./facts; echo "test exit $?"
