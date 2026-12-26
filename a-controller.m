@@ -616,8 +616,6 @@ static void test_tab_view_replacement(void) {
     CHECK([other numberOfTabViewItems] == 1 && [[[other tabViewItemAtIndex: 0] label] isEqual: @"Own1"]);
 }
 
-// macOS 26.1, tabsvc-15-tabview-out.txt:41-46: the options are stored as given, whatever the value, and tab style
-// changes leave them alone. That a transition runs on selecting a tab was not probed.
 // The rest was observed on macOS 26.7.3.
 @interface RefusingTabViewController : NSTabViewController { @public BOOL refuses; }
 @end
@@ -649,6 +647,40 @@ static void test_own_view(void) {
     [t addTabViewItem: [NSTabViewItem tabViewItemWithViewController: makeChild(@"A")]];
     CHECK([[t tabView] superview] == inner && NSEqualRects([[t tabView] frame], NSMakeRect(5, 5, 100, 100)));
     CHECK([[view subviews] count] == 1);
+    [t release];
+}
+
+// A subclass that puts the view of -loadView into a larger one keeps the layout and the segmented control.
+@interface WrappingTabViewController : NSTabViewController
+@end
+@implementation WrappingTabViewController
+- (void) loadView {
+    [super loadView];
+    NSView *outer = [[[NSView alloc] initWithFrame: NSMakeRect(0, 0, 600, 600)] autorelease];
+    [outer addSubview: [self view]];
+    [self setView: outer];
+}
+@end
+
+static void test_wrapped_view(void) {
+    NSTabViewController *t = [[WrappingTabViewController alloc] init];
+    [t view];
+    [t addTabViewItem: [NSTabViewItem tabViewItemWithViewController: makeChild(@"A")]];
+    [t addTabViewItem: [NSTabViewItem tabViewItemWithViewController: makeChild(@"B")]];
+    NSView *inner = [[t tabView] superview];
+    CHECK(inner != [t view] && [inner superview] == [t view]);
+    NSSegmentedControl *control = nil;
+    for (NSView *view in [inner subviews])
+        if ([view isKindOfClass: [NSSegmentedControl class]])
+            control = (NSSegmentedControl *) view;
+    CHECK(control != nil && [control segmentCount] == 2);
+    [t release];
+
+    // Setting the same view again changes nothing.
+    t = [[NSTabViewController alloc] init];
+    [t setView: [t view]];
+    [t addTabViewItem: [NSTabViewItem tabViewItemWithViewController: makeChild(@"A")]];
+    CHECK(segmentedControlOf(t) != nil && [segmentedControlOf(t) segmentCount] == 1);
     [t release];
 }
 
@@ -701,6 +733,13 @@ static void test_index_observers(void) {
     [t removeTabViewItem: [[t tabViewItems] objectAtIndex: 1]];
     [t removeTabViewItem: [[t tabViewItems] objectAtIndex: 0]];
     CHECKV([o->seen isEqual: @"0/2 -1/0 "], "%s", [o->seen UTF8String]);
+    [t addChildViewController: makeChild(@"A")];
+    [o->seen setString: @""];
+    [t insertChildViewController: makeChild(@"B") atIndex: 0];
+    CHECKV([o->seen isEqual: @"1/2 "], "%s", [o->seen UTF8String]);
+    [o->seen setString: @""];
+    [t removeChildViewControllerAtIndex: 0];
+    CHECKV([o->seen isEqual: @"0/1 "], "%s", [o->seen UTF8String]);
     [t removeObserver: o forKeyPath: @"selectedTabViewItemIndex"];
     [o release];
     [t release];
@@ -724,6 +763,8 @@ static void test_decoded(void) {
     [coder release];
 }
 
+// macOS 26.1, tabsvc-15-tabview-out.txt:41-46: the options are stored as given, whatever the value, and tab style
+// changes leave them alone. That a transition runs on selecting a tab was not probed.
 static void test_transition_options(void) {
     CHECK(NSViewControllerTransitionNone == 0 && NSViewControllerTransitionCrossfade == 1 &&
           NSViewControllerTransitionSlideUp == 16 && NSViewControllerTransitionSlideDown == 32 &&
@@ -768,6 +809,7 @@ int main(void) {
         test_tab_view_replacement();
         test_transition_options();
         test_own_view();
+        test_wrapped_view();
         test_refused_after_removal();
         test_index_observers();
         test_decoded();
