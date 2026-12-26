@@ -1,0 +1,37 @@
+name: OpenAttributeGraph macOS Intel tests
+on:
+  push:
+    branches: ['ci-proof/p-oag-mac*']
+permissions:
+  contents: read
+jobs:
+  mac:
+    name: ${{ matrix.x }}
+    strategy:
+      fail-fast: false
+      matrix:
+        x: [upstream=65db0a37fa1eab8edc5362f5e5bc61c2ba64997c, cached-values=71872b486d4f939dc867562a99507decd81fc3f7]
+    runs-on: macos-26-intel
+    timeout-minutes: 120
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        repository: cristim/darling-openattributegraph
+        fetch-depth: 0
+        submodules: true
+    - name: Test
+      shell: bash
+      run: |
+        set +e +o pipefail # a search without hits is no failure
+        export DEVELOPER_DIR=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)/Contents/Developer
+        swift --version 2>&1 | head -1; bad=0
+        for x in ${{ matrix.x }}; do
+          n=${x%%=*}; git cat-file -e ${x#*=}^{commit} 2>/dev/null || git fetch -q https://github.com/darlinghq/OpenAttributeGraph.git master; git checkout -qf ${x#*=} && [ "$(git rev-parse HEAD)" = "${x#*=}" ] || { echo "MAC $n CHECKOUT FAILED"; bad=1; continue; }; git submodule update -q --init
+          for c in debug release; do
+            swift build --build-tests -c $c --scratch-path .b-$c > /tmp/b 2>&1 || { grep -E ' error:' /tmp/b | sort -u | head -15; echo "MAC $n $c BUILD FAILED"; bad=1; continue; }
+            if swift test --skip-build -c $c --scratch-path .b-$c > /tmp/t 2>&1; then v=PASSES; else v=FAILS; bad=1; fi
+            grep -aE 'recorded an issue|signal code|Fatal error' /tmp/t | head -15
+            echo "MAC $n $c $v: $(grep -a 'Test run with' /tmp/t | tail -1)"
+          done
+        done
+        [ $bad = 0 ]
