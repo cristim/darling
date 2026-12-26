@@ -8,7 +8,7 @@ final class Conforms: Known { func f() {} }
 print("P control \(Conforms() as Known)")
 for (module, protocols) in [("t", ["Known", "Unknown"]), ("PromotedContentUI", ["ModalAdDelegate", "MetricsViewReadyDelegate", "MetricsViewImpressionDelegate", "InteractionPresentationDelegate"]), ("PromotedContent", ["DiagnosticMetricsHelping", "MediaMetricsHelping", "PromotableVideoRepresentation"])] {
     for p in protocols {
-        let found = ["_TtP\(module.utf8.count)\(module)\(p.utf8.count)\(p)_", "\(module).\(p)", p].filter { objc_getProtocol($0) != nil }
+        let found = ["_TtP\(module.utf8.count)\(module)\(p.utf8.count)\(p)_", "\(module).\(p)", p].filter { (s: String) -> Bool in objc_getProtocol(s) != nil }
         print("P \(module).\(p): Objective-C protocol \(found)")
     }
 }
