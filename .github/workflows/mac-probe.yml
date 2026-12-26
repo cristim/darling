@@ -17,5 +17,6 @@ jobs:
       - run: |
           sw_vers
           SDK=$(xcrun --show-sdk-path)
-          xcrun clang -fobjc-arc prec.m -framework Foundation -o v && codesign -s - -f v && perl -e 'alarm 60; exec @ARGV' ./v || echo "PRC exit code $?"
-          xcrun clang -fobjc-arc -Wno-deprecated-declarations small.m -framework Foundation -framework QuartzCore -framework CoreText -framework SystemConfiguration -o u && codesign -s - -f u && perl -e 'alarm 60; exec @ARGV' ./u || echo "SML exit code $?"
+          for t in predicate-operator-precedence function-expression-format; do
+            xcrun clang -Wall $t.m -framework Foundation -o $t; codesign -s - -f $t; echo "RUN $t"; perl -e 'alarm 60; exec @ARGV' ./$t || echo "exit code $?"
+          done
