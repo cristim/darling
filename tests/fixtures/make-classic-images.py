@@ -9,6 +9,7 @@ mfs.dsk       an MFS volume "MFS Test" with a file that has a data fork and a re
 mfs.image     the same volume
 mfs.img       the same volume
 mfs.dc42      the same volume in a Disk Copy 4.2 image
+ndif.img.bin  the same volume in a Disk Copy 6 (NDIF) image in MacBinary, one stored chunk
 pc.img        a PC floppy's boot sector: no Macintosh volume
 """
 import struct
@@ -29,15 +30,15 @@ RESOURCE = b"classic resource fork\n" * 30
 BIG_RESOURCE_DATA = bytes(range(256)) * 300  # 76800 bytes: resource 'TEST' 128 of "Big Fork"
 
 
-def resource_fork(data):
-    """A resource fork with one resource, 'TEST' 128, without a name (Inside Macintosh: More Toolbox, 1-121)."""
+def resource_fork(data, kind=b"TEST"):
+    """A resource fork with one resource, number 128, without a name (Inside Macintosh: More Toolbox, 1-121)."""
     body = struct.pack(">I", len(data)) + data
     # header copy, next map, file reference, attributes, offsets of the type list and the name list; then the type
     # list (count - 1, type, resources - 1, offset of the references) and the one reference
     map_length = 28 + 2 + 8 + 12
     header = struct.pack(">IIII", 256, 256 + len(body), len(body), map_length)
     resource_map = (header + bytes(8) + struct.pack(">HH", 28, map_length)
-                    + struct.pack(">H4sHH", 0, b"TEST", 0, 10) + struct.pack(">hhII", 128, -1, 0, 0))
+                    + struct.pack(">H4sHH", 0, kind, 0, 10) + struct.pack(">hhII", 128, -1, 0, 0))
     return header + bytes(240) + body + resource_map
 
 
@@ -113,6 +114,32 @@ def disk_copy_42(disk, name):
     return bytes(header) + disk
 
 
+def ndif_in_macbinary(disk):
+    """The disk as the data fork of an NDIF image whose block map ('bcem' 128) has one stored chunk, in MacBinary."""
+    sectors = len(disk) // SECTOR
+    block_map = bytearray(128 + 2 * 12)
+    struct.pack_into(">H", block_map, 0, 0x000b)  # version
+    block_map[4:13] = b"\x08MFS Test"
+    struct.pack_into(">II", block_map, 68, sectors, sectors)  # sectors, the longest chunk
+    struct.pack_into(">I", block_map, 124, 2)  # entries
+    # first sector (3 bytes) and type (2: stored) in one word, offset and length in the data fork; then the end marker
+    struct.pack_into(">III", block_map, 128, 2, 0, len(disk))
+    struct.pack_into(">III", block_map, 140, sectors << 8 | 0xff, 0, 0)
+    resource = resource_fork(bytes(block_map), b"bcem")
+
+    header = bytearray(128)
+    header[1:10] = b"\x08ndif.img"
+    header[65:73] = b"rohdddsk"  # type and creator of a Disk Copy image
+    struct.pack_into(">II", header, 83, len(disk), len(resource))
+    header[102:106] = b"mBIN"
+    header[122:124] = 130, 129
+
+    def padded(fork):
+        return fork + bytes(-len(fork) % 128)
+
+    return bytes(header) + padded(disk) + padded(resource)
+
+
 def pc_floppy():
     image = bytearray(1440 * 1024)
     image[0:11] = b"\xeb\x3c\x90MSDOS5.0"
@@ -127,6 +154,7 @@ def main(directory):
     for suffix in ("dsk", "image", "img"):
         (directory / ("mfs." + suffix)).write_bytes(disk)
     (directory / "mfs.dc42").write_bytes(disk_copy_42(disk, b"MFS Test"))
+    (directory / "ndif.img.bin").write_bytes(ndif_in_macbinary(disk))
     (directory / "pc.img").write_bytes(pc_floppy())
 
 

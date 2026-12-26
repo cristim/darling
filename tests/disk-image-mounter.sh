@@ -333,6 +333,14 @@ for image in mfs.dsk mfs.image mfs.img mfs.dc42 hfs.dsk hfs.image hfs.img; do
 	guest classic-detach "hdiutil detach -quiet '/Volumes/$volume_name'"
 done
 
+# a Disk Copy 6 (NDIF) image in MacBinary is not recognized by its name; hdiutil reads it by content
+guest ndif "hdiutil attach -quiet '$gw/classic/ndif.img.bin' && cat '/Volumes/MFS Test/Read Me' | head -1 && hdiutil detach -quiet '/Volumes/MFS Test'"
+if [ "$(rc ndif)" = 0 ] && [ "$(head -1 "$work/ndif.out")" = "classic data fork" ]; then
+	pass "NDIF image"
+else
+	fail "NDIF image: $(outputs ndif)"
+fi
+
 # an image with no Macintosh volume: the error, nothing mounted
 : > "$work/finder/events.txt"
 guest pc "open '$gw/classic/pc.img'"

@@ -36,6 +36,7 @@ windows, so use a display of your own.
 | attached license image | an attached image with a licence agreement is opened without asking again |
 | classic | MFS and classic HFS images named `.dsk`, `.image`, `.img` and (MFS in Disk Copy 4.2) `.dc42` are attached and their volume opened |
 | classic: both forks, opened twice | the data and resource forks are copied off the volume; a second open shows the mounted volume |
+| NDIF image | `hdiutil attach` reads a Disk Copy 6 image in MacBinary |
 | classic: a resource fork over 64 KiB | `cp`, `ditto` and `cp -R` keep it (on the destination it is in an AppleDouble file) |
 | PC floppy image | a `.img` with no Macintosh volume: an error alert, nothing mounted |
 
