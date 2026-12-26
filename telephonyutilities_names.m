@@ -68,7 +68,25 @@ int main(void)
 			printf("FAIL: the superclass of %s is %s\n", classes[i][0], parent);
 			failures++;
 		}
+		// Programs bind to the symbol, which can be hidden when the class is there.
+		char symbol[128];
+		snprintf(symbol, sizeof(symbol), "OBJC_CLASS_$_%s", classes[i][0]);
+		if (dlsym(handle, symbol) != (__bridge void *)class) {
+			printf("FAIL: %s is not exported\n", symbol);
+			failures++;
+		}
 	}
+#ifdef DARLING
+	// The classes are stubs here: a message that nobody implements gives nil, also through the superclass's forwarding.
+	for (NSString *name in @[@"TUHandle", @"TUMapsMetadataCacheDataProvider"]) {
+		Class class = NSClassFromString(name);
+		id object = [[class alloc] init];
+		if (!object || [object performSelector:@selector(darlingTestMessage)] || [class performSelector:@selector(darlingTestMessage)]) {
+			printf("FAIL: %s does not answer an unknown message with nil\n", name.UTF8String);
+			failures++;
+		}
+	}
+#endif
 	for (size_t i = 0; i < sizeof(strings) / sizeof(strings[0]); i++) {
 		NSString *const *value = (NSString *const *)dlsym(handle, strings[i][0]);
 		const char *text = value ? [*value UTF8String] : "missing";
