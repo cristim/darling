@@ -1,0 +1,19 @@
+name: AttributedString Markdown test on macOS
+on: push
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sw_vers; swiftc --version
+      - run: swiftc attributed_string_markdown.swift -o t && ./t
+        if: always()
+      - run: cp morphology.swift main.swift && swiftc main.swift -o m && ./m
+        if: always()
