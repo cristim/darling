@@ -57,7 +57,7 @@ static void media(void)
 	CHECK(equal(song, ITEM(@"id", @"title", INMediaItemTypeSong, cover, @"artist")) && equal(song, coded(song)) && [song copy] == song);
 	CHECK(![song isEqual:ITEM(@"x", @"title", INMediaItemTypeSong, cover, @"artist")] && ![song isEqual:ITEM(@"id", @"x", INMediaItemTypeSong, cover, @"artist")]);
 	CHECK(![song isEqual:ITEM(@"id", @"title", INMediaItemTypeNews, cover, @"artist")] && ![song isEqual:ITEM(@"id", @"title", INMediaItemTypeSong, cover, @"x")]);
-	CHECK(![song isEqual:ITEM(@"id", @"title", INMediaItemTypeSong, nil, @"artist")] && ![song isEqual:ITEM(@"id", @"title", INMediaItemTypeSong, other, @"artist")]);
+	CHECK(equal(song, ITEM(@"id", @"title", INMediaItemTypeSong, nil, @"artist")) && equal(song, ITEM(@"id", @"title", INMediaItemTypeSong, other, @"artist")));
 	CHECK([[INMediaItem alloc] initWithIdentifier:nil title:nil type:INMediaItemTypeNews artwork:nil].artist == nil && INMediaItemTypeNews == 20);
 
 	INMediaItem *album = ITEM(@"album", @"album", INMediaItemTypeAlbum, other, nil), *plain = ITEM(@"p", @"p", INMediaItemTypeSong, nil, nil);
@@ -71,8 +71,10 @@ static void media(void)
 		CHECK([intent.playShuffled isEqual:@YES] && [intent.resumePlayback isEqual:@NO] && [intent.playbackSpeed isEqual:@1.5]);
 		CHECK(intent.playbackRepeatMode == 2 && intent.playbackQueueLocation == 2 && intent.mediaSearch == nil);
 	}
-	CHECK([[play keyImage] isEqual:album.artwork] && [[PLAY(@[song], nil) keyImage] isEqual:song.artwork]);
-	CHECK([[PLAY(@[song], plain) keyImage] isEqual:song.artwork] && [PLAY((@[plain, song]), nil) keyImage] == nil && [PLAY(nil, nil) keyImage] == nil);
+	// The first item that has artwork, else the container.
+	CHECK([[play keyImage] isEqual:song.artwork] && [[PLAY((@[plain, song]), album) keyImage] isEqual:song.artwork]);
+	CHECK([[PLAY(@[plain], album) keyImage] isEqual:album.artwork] && [[PLAY(nil, album) keyImage] isEqual:album.artwork]);
+	CHECK([PLAY(@[plain], nil) keyImage] == nil && [PLAY(nil, nil) keyImage] == nil);
 
 	NSUserActivity *activity = [[NSUserActivity alloc] initWithActivityType:@"org.example.play"];
 	INPlayMediaIntentResponse *response = [[INPlayMediaIntentResponse alloc] initWithCode:INPlayMediaIntentResponseCodeSuccess userActivity:activity];
