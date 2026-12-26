@@ -1,0 +1,16 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/mac-strings6']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          xcrun clang -fno-objc-arc app_string_constants_6.m -framework Foundation -o t && codesign -s - -f t && perl -e 'alarm 60; exec @ARGV' ./t || echo "exit code $?"
