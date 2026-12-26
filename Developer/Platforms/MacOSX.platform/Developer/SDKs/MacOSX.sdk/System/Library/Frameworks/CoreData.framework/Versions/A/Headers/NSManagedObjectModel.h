@@ -1,1 +1,0 @@
-../../../../../../../../../../../../../src/external/cocotron/CoreData/include/CoreData/NSManagedObjectModel.h

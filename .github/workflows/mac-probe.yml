@@ -1,0 +1,20 @@
+name: Named symbol kinds probe
+on:
+  push:
+    branches: [ci-proof/mac-symbol-kinds]
+permissions: {}
+concurrency:
+  group: mac-symbol-kinds
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sw_vers
+          SDK=$(xcrun --show-sdk-path)
+          xcrun clang -fobjc-arc kinds.m -framework Foundation -o kinds && codesign -s - -f kinds && perl -e 'alarm 300; exec @ARGV' ./kinds || echo "exit code $?"
