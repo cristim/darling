@@ -70,7 +70,7 @@ static void error(const char *tag, NSError *e)
 static const char *kind(void *p)
 {
     if (!p) return "nil";
-    if (((uintptr_t)p & 1) || malloc_size(p) || dladdr(p, &(Dl_info){0})) return object_getClassName((id)p);
+    if (malloc_size(p) || dladdr(p, &(Dl_info){0})) return object_getClassName((id)p);
     return "not-an-object";
 }
 
@@ -96,20 +96,24 @@ static void describe(void *p)
     }
 }
 
+static BOOL useSetter = YES;
+
 static BOOL run(const char *tag, NSOperation *op, const char *const *setters, int count, NSData **out)
 {
     dispatch_semaphore_t done = dispatch_semaphore_create(0), called = dispatch_semaphore_create(0);
     BOOL haveSetter = NO;
     for (int i = 0; i < count && !haveSetter; i++) {
         SEL sel = sel_registerName(setters[i]);
-        if (![op respondsToSelector:sel]) continue;
+        if (!useSetter || ![op respondsToSelector:sel]) continue;
         haveSetter = YES;
         printf("%s uses %s\n", tag, setters[i]);
-        MSG(void, id, SEL, id)(op, sel, ^(void *a, void *b, void *c) {
-            printf("%s block a=%s b=%s c=%s\n", tag, kind(a), kind(b), kind(c));
+        MSG(void, id, SEL, id)(op, sel, ^(void *a, void *b) {
+            printf("%s block entered a-nil=%d b-nil=%d\n", tag, !a, !b);
+            fflush(stdout);
+            printf("%s block a=%s b=%s\n", tag, kind(a), kind(b));
             fflush(stdout);
             if (out && a && [(id)a isKindOfClass:[NSData class]]) *out = [(NSData *)a copy];
-            describe(a); describe(b); describe(c);
+            describe(a); describe(b);
             fflush(stdout);
             dispatch_semaphore_signal(called);
         });
@@ -119,6 +123,16 @@ static BOOL run(const char *tag, NSOperation *op, const char *const *setters, in
     [q addOperation:op];
     long t = dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 6 * NSEC_PER_SEC));
     printf("%s finished=%d\n", tag, t == 0);
+    fflush(stdout);
+    if (t == 0) {
+        for (NSString *key in @[ @"serializedModifications", @"recordsToSave", @"recordIDsToDelete" ]) {
+            if (![op respondsToSelector:NSSelectorFromString(key)]) continue;
+            id v = [op valueForKey:key];
+            printf("%s property %s class=%s\n", tag, key.UTF8String, v ? object_getClassName(v) : "nil");
+            describe(v);
+            if (out && !*out && [v isKindOfClass:[NSData class]]) *out = [v copy];
+        }
+    }
     if (haveSetter)
         printf("%s block-called=%d\n", tag, dispatch_semaphore_wait(called, dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC)) == 0);
     return haveSetter;
@@ -170,7 +184,8 @@ int main(int argc, char **argv)
         @try {
             if (!strcmp(argv[1], "classes")) classes();
             else if (!strcmp(argv[1], "serialize")) serialize();
-            else deserialize();
+            else if (!strcmp(argv[1], "deserialize")) deserialize();
+            else { useSetter = NO; serialize(); }
         } @catch (NSException *e) {
             printf("EXCEPTION %s %s\n", e.name.UTF8String, e.reason.UTF8String);
         }
