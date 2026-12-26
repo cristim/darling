@@ -55,6 +55,7 @@ static void media(void)
 	INMediaItem *song = ITEM(@"id", @"title", INMediaItemTypeSong, cover, @"artist");
 	CHECK([song.identifier isEqual:@"id"] && [song.title isEqual:@"title"] && song.type == 1 && song.artwork != nil && [song.artist isEqual:@"artist"]);
 	CHECK(equal(song, ITEM(@"id", @"title", INMediaItemTypeSong, cover, @"artist")) && equal(song, coded(song)) && [song copy] == song);
+	CHECK([((INMediaItem *)coded(song)).artwork isEqual:song.artwork]);
 	CHECK(![song isEqual:ITEM(@"x", @"title", INMediaItemTypeSong, cover, @"artist")] && ![song isEqual:ITEM(@"id", @"x", INMediaItemTypeSong, cover, @"artist")]);
 	CHECK(![song isEqual:ITEM(@"id", @"title", INMediaItemTypeNews, cover, @"artist")] && ![song isEqual:ITEM(@"id", @"title", INMediaItemTypeSong, cover, @"x")]);
 	CHECK(equal(song, ITEM(@"id", @"title", INMediaItemTypeSong, nil, @"artist")) && equal(song, ITEM(@"id", @"title", INMediaItemTypeSong, other, @"artist")));
@@ -76,18 +77,38 @@ static void media(void)
 	CHECK([[PLAY(@[plain], album) keyImage] isEqual:album.artwork] && [[PLAY(nil, album) keyImage] isEqual:album.artwork]);
 	CHECK([PLAY(@[plain], nil) keyImage] == nil && [PLAY(nil, nil) keyImage] == nil);
 
+	INPlayMediaIntent *older = [[INPlayMediaIntent alloc] initWithMediaItems:@[song] mediaContainer:album playShuffled:@NO playbackRepeatMode:INPlaybackRepeatModeOne resumePlayback:@YES];
+	CHECK([older.mediaItems isEqual:@[song]] && [older.mediaContainer isEqual:album] && [older.playShuffled isEqual:@NO] && [older.resumePlayback isEqual:@YES]);
+	CHECK(older.playbackRepeatMode == 3 && older.playbackQueueLocation == 0 && older.playbackSpeed == nil && older.mediaSearch == nil);
+
 	NSUserActivity *activity = [[NSUserActivity alloc] initWithActivityType:@"org.example.play"];
 	INPlayMediaIntentResponse *response = [[INPlayMediaIntentResponse alloc] initWithCode:INPlayMediaIntentResponseCodeSuccess userActivity:activity];
 	CHECK(response.code == 4 && response.userActivity == activity && response.nowPlayingInfo == nil);
 	response.nowPlayingInfo = @{ @"title": @"x" };
 	INPlayMediaIntentResponse *copy = [response copy];
 	CHECK(copy.code == 4 && [copy.nowPlayingInfo isEqual:@{ @"title": @"x" }]);
+	INPlayMediaIntentResponse *plainResponse = [[INPlayMediaIntentResponse alloc] initWithCode:INPlayMediaIntentResponseCodeFailureMaxStreamLimitReached userActivity:nil];
+	plainResponse.nowPlayingInfo = @{ @"title": @"x" };
+	INPlayMediaIntentResponse *decoded = coded(plainResponse);
+	CHECK(decoded.code == 11 && [decoded.nowPlayingInfo isEqual:@{ @"title": @"x" }]);
 
 	INUpcomingMediaManager *manager = [INUpcomingMediaManager sharedManager];
 	CHECK(manager != nil && manager == [INUpcomingMediaManager sharedManager]);
 	[manager setSuggestedMediaIntents:[NSOrderedSet orderedSetWithObject:play]];
 	[manager setPredictionMode:INUpcomingMediaPredictionModeOnlyPredictSuggestedIntents forType:INMediaItemTypeSong];
-	CHECK([INPreferences siriAuthorizationStatus] != INSiriAuthorizationStatusAuthorized && [INPreferences siriLanguageCode] == nil);
+	// macOS answers NotDetermined, Darling Restricted: there is nothing to ask for.
+	INSiriAuthorizationStatus status = [INPreferences siriAuthorizationStatus];
+	CHECK(status == INSiriAuthorizationStatusRestricted || status == INSiriAuthorizationStatusNotDetermined);
+	if (status == INSiriAuthorizationStatusRestricted) {
+		dispatch_semaphore_t answered = dispatch_semaphore_create(0);
+		__block INSiriAuthorizationStatus answer = INSiriAuthorizationStatusNotDetermined;
+		[INPreferences requestSiriAuthorization:^(INSiriAuthorizationStatus given) {
+			answer = given;
+			dispatch_semaphore_signal(answered);
+		}];
+		CHECK(dispatch_semaphore_wait(answered, dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC)) == 0 && answer == INSiriAuthorizationStatusRestricted);
+	}
+	CHECK([INPreferences siriLanguageCode] == nil);
 }
 
 int main(void)
