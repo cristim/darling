@@ -1,0 +1,95 @@
+name: Combined build
+on:
+  push:
+    branches: ['ci-proof/apple-bump-combined-build*']
+permissions:
+  contents: read
+concurrency:
+  group: combined-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64, x86_64]
+    name: Full build (${{ matrix.arch }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+    - uses: actions/checkout@v4
+
+    # The pins of the open drafts are only in the cristim forks, everything else is at darlinghq.
+    - name: Check out submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+        FORKS: cctools-port cctools-port-ppc dyld libdispatch libmalloc libnotify libplatform libpthread network_cmds objc4 xnu
+      run: |
+        git submodule init
+        git config --get-regexp '^submodule\..*\.url$' | while read -r key url; do
+          name=${key#submodule.}; name=${name%.url}
+          case " $FORKS " in *" ${name##*/} "*) continue ;; esac
+          git config "$key" "${url/github.com\/${GITHUB_REPOSITORY_OWNER}\//github.com/darlinghq/}"
+        done
+        git submodule update --init --recursive --depth 1 --jobs 8
+        git submodule status | grep -E "/($(tr ' ' '|' <<< "$FORKS"))( |$)"
+
+    - id: lfs
+      run: echo "key=lfs-$(git rev-parse HEAD:src/external/icu)-$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v4
+      with:
+        path: |
+          .git/modules/src/external/icu/lfs
+          .git/modules/src/external/swift/lfs
+        key: ${{ steps.lfs.outputs.key }}
+    - run: |
+        git -C src/external/icu lfs pull
+        git -C src/external/swift lfs pull
+
+    - name: Install dependencies
+      run: |
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+        sudo apt-get update -q
+        sudo apt-get install -yq devscripts equivs debhelper ninja-build ccache
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -yq" debian/control
+        printf '%s\n' "cache_dir = $HOME/.ccache" 'max_size = 4G' 'compiler_check = content' \
+          'sloppiness = time_macros,include_file_mtime,include_file_ctime' | sudo tee /etc/ccache.conf
+        df -h . ; nproc ; swiftc --version
+
+    - uses: actions/cache/restore@v4
+      with:
+        path: ~/.ccache
+        key: combined-${{ matrix.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: combined-${{ matrix.arch }}-
+
+    - name: Configure
+      run: |
+        mkdir logs
+        cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DCOMPONENTS=stock,cli_extra,cli_dev_gui_stubs "-DDARLING_ARCHS=${{ matrix.arch }}" \
+          -DSWIFT_TOOLCHAIN_REQUIRED=ON -DDARLING_SWIFT_WMO=ON -DDARLING_BUILD_OPENSWIFTUI=ON -DNO_DSYM=ON 2>&1 | tee logs/configure.log
+        exit "${PIPESTATUS[0]}"
+
+    # Stops before the job limit, so that the compile cache is saved and a second run continues.
+    - name: Build everything
+      timeout-minutes: 300
+      run: |
+        ccache --zero-stats
+        rc=0; ninja -C build -k 0 > logs/build.log 2>&1 || rc=$?
+        echo "ninja exit $rc"; tail -n 3 logs/build.log
+        grep -E '^FAILED: |error: ' logs/build.log | cut -c1-300 | head -80 || true
+        exit "$rc"
+
+    - if: always()
+      run: ccache --show-stats; df -h .; tail -n 2 logs/build.log; xz -T0 logs/*.log
+    - uses: actions/cache/save@v4
+      if: always()
+      with:
+        path: ~/.ccache
+        key: combined-${{ matrix.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: logs-${{ matrix.arch }}
+        path: logs
+        retention-days: 7
