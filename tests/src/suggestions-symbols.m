@@ -13,6 +13,8 @@ static int g_failures = 0;
 
 static void check_exported_class(void *handle, const char *cls_name, const char *super_name)
 {
+	/* The class symbols exist in the 64-bit ABI only. */
+#ifdef __LP64__
 	if (handle) {
 		char sym[128];
 		snprintf(sym, sizeof(sym), "OBJC_CLASS_$_%s", cls_name);
@@ -20,6 +22,7 @@ static void check_exported_class(void *handle, const char *cls_name, const char 
 		snprintf(sym, sizeof(sym), "OBJC_METACLASS_$_%s", cls_name);
 		CHECK(dlsym(handle, sym) != NULL);
 	}
+#endif
 	Class cls = objc_getClass(cls_name);
 	CHECK(cls != Nil);
 	if (cls == Nil)
