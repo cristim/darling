@@ -102,6 +102,10 @@ foreach (entry IN ITEMS
 		"appkit_layout_remove_duplicate_constraint|cocotron/tests/appkit-layout-remove-duplicate-constraint.m|AppKit|DISPLAY"
 		"appkit_remove_view_layout_guide_constraint|cocotron/tests/appkit-remove-view-layout-guide-constraint.m|AppKit|DISPLAY"
 		"appkit_view_safe_area_layout_guide|cocotron/tests/appkit-view-safe-area-layout-guide.m|AppKit|DISPLAY"
+		"appkit_layout_repeat_passes|cocotron/tests/appkit-layout-repeat-passes.m|AppKit|DISPLAY"
+		"appkit_layout_skip_equivalence|cocotron/tests/appkit-layout-skip-equivalence.m|AppKit|DISPLAY,ARC"
+		"appkit_layout_wrapping_label_stale_width|cocotron/tests/appkit-layout-wrapping-label-stale-width.m|AppKit|DISPLAY,ARC"
+		"appkit_nib_safe_area_guide|cocotron/tests/appkit-nib-safe-area-guide.m|AppKit|DISPLAY"
 		"appkit_pasteboard_api|cocotron/tests/appkit-pasteboard-api.m|AppKit,CoreFoundation|"
 		"appkit_popup_item_targets|cocotron/tests/appkit-popup-item-targets.m|AppKit|"
 		"appkit_system_info_popover_badge|cocotron/tests/appkit-system-info-popover-badge.m|AppKit|DISPLAY"
@@ -109,6 +113,9 @@ foreach (entry IN ITEMS
 		"appkit_window_saved_frame_menu|cocotron/tests/appkit-window-saved-frame-menu.m|AppKit|DISPLAY"
 		"foundation_nsxpc_reply_leak|foundation/tests/nsxpc-reply-leak.m||"
 		"coredata_scalar_accessors|cocotron/tests/coredata-scalar-accessors.m|CoreData|"
+		"coredata_relationship_fault|cocotron/tests/coredata-relationship-fault.m|CoreData|"
+		"quartzcore_layer_setneedsdisplay_dispatch|cocotron/tests/quartzcore-layer-setneedsdisplay-dispatch.m|QuartzCore,CoreGraphics|"
+		"nsdatecomponents_equality|corefoundation/tests/nsdatecomponents-equality.m|CoreFoundation|"
 		"coregraphics_pdf_page_rotation|cocotron/tests/coregraphics-pdf-page-rotation.m|CoreGraphics,AppKit|"
 		"cfurl_bookmark_alias_record|corefoundation/tests/cfurl-bookmark-alias-record.m|CoreFoundation,CoreServices|"
 		"exception_identity_protected|darlingserver/tests/exception-identity-protected.c||X86_64"
@@ -1381,8 +1388,36 @@ foreach (name IN ITEMS ConfigurationProfiles:configurationprofiles_constants Sky
 	endforeach()
 endforeach()
 
+# libclosure: the block classes without any framework, and the runtime's own copy and release of captured objects,
+# which only the slices with the modern Objective-C runtime have
+foreach (arch IN ITEMS x86_64 i386)
+	if (NOT "${arch}" IN_LIST DARLING_ARCHS)
+		continue()
+	endif()
+	set(target libclosure_block_classes_${arch})
+	add_darling_executable(${target} ARCHS ${arch} SOURCES "${CMAKE_SOURCE_DIR}/src/external/libclosure/tests/block-classes-without-corefoundation.c")
+	target_link_libraries(${target} system objc)
+	add_test(NAME ${target} COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:${target}>)
+	set_tests_properties(${target} PROPERTIES TIMEOUT 120)
+endforeach()
+if ("x86_64" IN_LIST DARLING_ARCHS)
+	add_darling_executable(libclosure_generic_helpers_x86_64 ARCHS x86_64 SOURCES "${CMAKE_SOURCE_DIR}/src/external/libclosure/tests/generic-helpers.m")
+	target_link_libraries(libclosure_generic_helpers_x86_64 system objc Foundation)
+	add_test(NAME libclosure_generic_helpers_x86_64 COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:libclosure_generic_helpers_x86_64>)
+	set_tests_properties(libclosure_generic_helpers_x86_64 PROPERTIES TIMEOUT 120)
+endif()
+
+# CoreData: the framework re-exports the Swift overlay
+if (TARGET swiftCoreData AND TARGET CoreData AND "x86_64" IN_LIST DARLING_ARCHS)
+	add_darling_executable(coredata_reexports_swift_overlay_x86_64 ARCHS x86_64 SOURCES "${CMAKE_SOURCE_DIR}/src/external/cocotron/tests/coredata-reexports-swift-overlay.c")
+	target_link_libraries(coredata_reexports_swift_overlay_x86_64 system CoreData)
+	add_test(NAME coredata_reexports_swift_overlay_x86_64 COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:coredata_reexports_swift_overlay_x86_64>)
+	set_tests_properties(coredata_reexports_swift_overlay_x86_64 PROPERTIES TIMEOUT 120)
+endif()
+
 # Foundation: tests of the foundation submodule
-foreach (name IN ITEMS nsxpc-custom-transport nsstring-resolve-symlinks-cache)
+foreach (name IN ITEMS nsxpc-custom-transport nsstring-resolve-symlinks-cache filecoordinator-non-file-url
+		nsfilecoordinator-error)
 	foreach (arch IN ITEMS x86_64 i386)
 		# the transport test declares its instance variables in a class extension: no 32-bit layout
 		if (NOT "${arch}" IN_LIST DARLING_ARCHS OR (arch STREQUAL i386 AND name STREQUAL nsxpc-custom-transport))
