@@ -1,0 +1,20 @@
+name: CGContext addQuadCurve test
+on:
+  push:
+    branches: [ci-proof/quad-curve-mac]
+permissions: {}
+concurrency:
+  group: quad-curve-mac
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sw_vers
+          xcrun swiftc -D MAC test.swift -o quad-test
+          rc=0; ./quad-test || rc=$?; echo "LAST test exit $rc"
