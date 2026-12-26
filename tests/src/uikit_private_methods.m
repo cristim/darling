@@ -92,6 +92,11 @@ static void checkDevice(void)
 	id controller = [modes performSelector:NSSelectorFromString(@"sharedInputModeController")];
 	CHECK([controller isKindOfClass:modes]);
 	CHECK(controller == [modes performSelector:NSSelectorFromString(@"sharedInputModeController")]);
+	NSArray<NSString *> *identifiers = [controller performSelector:NSSelectorFromString(@"normalizedEnabledInputModeIdentifiers")];
+	NSString *language = [[NSClassFromString(@"UITextInputMode") currentInputMode] primaryLanguage];
+	CHECK(language.length > 0 && [identifiers.firstObject isEqual:[language stringByReplacingOccurrencesOfString:@"-" withString:@"_"]]);
+	for (NSString *identifier in identifiers)
+		CHECK(identifier.length > 0 && ![identifier containsString:@"@"] && ![identifier containsString:@"-"]);
 	Class device = NSClassFromString(@"UIDevice");
 	CHECK([[device modelSpecificLocalizedStringKeyForKey:@"HELLO"] isEqual:@"HELLO_IPAD"]);
 	CHECK([[device modelSpecificLocalizedStringKeyForKey:@"a_%@"] isEqual:@"a_%@_IPAD"]);
