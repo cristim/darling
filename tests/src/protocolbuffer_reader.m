@@ -47,7 +47,8 @@ int main(void)
 		NSString *(*readString)(Reader *) = dlsym(framework, "PBReaderReadString");
 		BOOL (*placeMark)(Reader *, Mark *) = dlsym(framework, "PBReaderPlaceMark");
 		void (*recallMark)(Reader *, Mark *) = dlsym(framework, "PBReaderRecallMark");
-		if (!readerClass || !readString || !placeMark || !recallMark) {
+		BOOL (*skip)(Reader *, uint32_t, uint8_t) = dlsym(framework, "PBReaderSkipValueWithTag");
+		if (!readerClass || !skip || !readString || !placeMark || !recallMark) {
 			printf("FAIL no PBDataReader\n");
 			return 1;
 		}
@@ -92,6 +93,11 @@ int main(void)
 		[reader setPosition:50];
 		CHECK(AT(reader, 50, 14, NO));
 		CHECK(readString(reader).length == 0 && [reader hasError]);
+
+		reader = [[readerClass alloc] initWithData:data];
+		[reader setPosition:50];
+		skip(reader, 1, 1);
+		CHECK(AT(reader, 50, 14, YES));
 
 		CHECK(AT([[readerClass alloc] initWithData:nil], 0, 0, NO));
 		printf("%d failures\n", failures);
