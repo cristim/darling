@@ -21,6 +21,7 @@ static int cases_wl_ctl(unsigned long cmd, void *params, unsigned long size)
 }
 
 static volatile int cases_go;
+static volatile unsigned long cases_zero;
 static void *cases_thread(void *arg)
 {
 	(void)arg;
@@ -75,6 +76,13 @@ static void cases_run(void)
 			static const int dp[] = { 1, 2, 4 }, dpr[] = { 0, 31, 128 };
 			struct sched_param sp = { dpr[j] };
 			printf("ssp_dead pol=%d pr=%d r=%d\n", dp[i], dpr[j], pthread_setschedparam(t, dp[i], &sp));
+		}
+	/* a missing thread is ESRCH even for an invalid policy */
+	for (unsigned i = 0; i < 2; i++)
+		for (unsigned j = 0; j < 2; j++) {
+			static const int bp[] = { 0, 99 }, bpr[] = { 0, 31 };
+			struct sched_param sp = { bpr[j] };
+			printf("ssp_gone pol=%d pr=%d dead=%d null=%d\n", bp[i], bpr[j], pthread_setschedparam(t, bp[i], &sp), pthread_setschedparam((pthread_t)cases_zero, bp[i], &sp));
 		}
 	/* a fresh thread is usable as soon as pthread_create returns */
 	for (int i = 0; i < 50; i++) {
