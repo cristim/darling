@@ -1,0 +1,18 @@
+name: probe
+on: push
+permissions: {}
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sw_vers -productVersion
+          for t in *.m; do n=${t%.m}; echo "== $n"; clang -w -g "$t" -framework AppKit -framework Foundation -o $n && { perl -e "alarm 60; exec @ARGV" ./$n 2>&1 | tail -150; echo "rc ${PIPESTATUS[0]}"; }; done; echo "== end"
