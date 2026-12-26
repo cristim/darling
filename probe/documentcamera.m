@@ -11,13 +11,13 @@
 
 static int failures;
 
-static void check(int ok, const char *what)
+static void expect(int ok, const char *what)
 {
 	printf("%s: %s\n", ok ? "ok" : "FAIL", what);
 	failures += !ok;
 }
 
-static void check_table(const char *name, long (*function)(long), const long expected[12])
+static void expect_table(const char *name, long (*function)(long), const long expected[12])
 {
 	int ok = 1;
 	for (long i = 0; i < 12; ++i) {
@@ -27,7 +27,7 @@ static void check_table(const char *name, long (*function)(long), const long exp
 			ok = 0;
 		}
 	}
-	check(ok, name);
+	expect(ok, name);
 }
 
 int main(void)
@@ -35,19 +35,19 @@ int main(void)
 	setvbuf(stdout, NULL, _IONBF, 0);
 	@autoreleasepool {
 		Dl_info info;
-		check(dladdr((void *)dc_orientationByRotatingLeft, &info) &&
-		      strstr(info.dli_fname, "/DocumentCamera.framework/"), "the functions are from DocumentCamera");
+		expect(dladdr((void *)dc_orientationByRotatingLeft, &info) &&
+		       strstr(info.dli_fname, "/DocumentCamera.framework/"), "the functions are from DocumentCamera");
 
 		/* The first result is for -1, the last for 10. */
-		check_table("dc_orientationByRotatingLeft", dc_orientationByRotatingLeft,
-			    (const long[]){ 2, 2, 3, 1, 0, 6, 7, 5, 4, 2, 2, 2 });
-		check_table("dc_orientationByRotatingRight", dc_orientationByRotatingRight,
-			    (const long[]){ 3, 3, 2, 0, 1, 7, 6, 4, 5, 3, 3, 3 });
-		check_table("dc_clockwiseRotationsFromUpToMatchOrientation", dc_clockwiseRotationsFromUpToMatchOrientation,
-			    (const long[]){ 0, 0, 2, 3, 1, 0, 2, 3, 1, 0, 0, 0 });
+		expect_table("dc_orientationByRotatingLeft", dc_orientationByRotatingLeft,
+			     (const long[]){ 2, 2, 3, 1, 0, 6, 7, 5, 4, 2, 2, 2 });
+		expect_table("dc_orientationByRotatingRight", dc_orientationByRotatingRight,
+			     (const long[]){ 3, 3, 2, 0, 1, 7, 6, 4, 5, 3, 3, 3 });
+		expect_table("dc_clockwiseRotationsFromUpToMatchOrientation", dc_clockwiseRotationsFromUpToMatchOrientation,
+			     (const long[]){ 0, 0, 2, 3, 1, 0, 2, 3, 1, 0, 0, 0 });
 
-		check([ICDocCamImageFilters superclass] == [NSObject class], "ICDocCamImageFilters derives from NSObject");
-		check([ICDocCamImageQuad superclass] == [NSObject class], "ICDocCamImageQuad derives from NSObject");
+		expect([ICDocCamImageFilters superclass] == [NSObject class], "ICDocCamImageFilters derives from NSObject");
+		expect([ICDocCamImageQuad superclass] == [NSObject class], "ICDocCamImageQuad derives from NSObject");
 	}
 	printf("%s: documentcamera\n", failures ? "FAIL" : "PASS");
 	return failures != 0;
