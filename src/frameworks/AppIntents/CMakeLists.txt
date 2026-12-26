@@ -19,6 +19,8 @@ if (SWIFT_TOOLCHAIN_FOUND AND BUILD_TARGET_64BIT)
 			src/EntityIdentifier.swift
 			src/AppEntity.swift
 			src/EntityQuery.swift
+			src/AppEnum.swift
+			src/StandardIntentValues.swift
 		MODULES
 			Foundation
 			ObjectiveC
