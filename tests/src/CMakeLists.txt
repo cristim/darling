@@ -565,6 +565,16 @@ if (SWIFT_TOOLCHAIN_FOUND AND TARGET CloudKit_x86_64 AND TARGET swiftCloudKit AN
 	set_tests_properties(cloudkitcode_swift_x86_64 PROPERTIES TIMEOUT 120)
 endif()
 
+# The classes, constants and functions of TelephonyUtilities
+if (TARGET swiftTelephonyUtilities)
+	foreach (test telephonyutilities_names telephonyutilities_functions)
+		darling_guest_test(${test} ARCHS ${DARLING_ARCHS_64BIT})
+		foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+			add_dependencies(${test}_${arch} swiftTelephonyUtilities)
+		endforeach()
+	endforeach()
+endif()
+
 # The Swift API of TelephonyUtilities
 if (SWIFT_TOOLCHAIN_FOUND AND TARGET swiftTelephonyUtilities AND "x86_64" IN_LIST DARLING_ARCHS)
 	set(swift_dir "${CMAKE_SOURCE_DIR}/src/external/swift")
@@ -1032,6 +1042,14 @@ if (TARGET iCloudQuotaUI AND DARLING_ARCHS_64BIT)
 	endforeach()
 endif()
 
+# The C functions of CorePhoneNumbers
+if (TARGET CorePhoneNumbers AND DARLING_ARCHS_64BIT)
+	darling_guest_test(corephonenumbers ARCHS ${DARLING_ARCHS_64BIT})
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(corephonenumbers_${arch} CorePhoneNumbers)
+	endforeach()
+endif()
+
 # IDSKVStore minimal stub (LP64-only)
 if (TARGET IDSKVStore AND DARLING_ARCHS_64BIT)
 	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
@@ -1325,7 +1343,7 @@ endif()
 darling_guest_test(videotoolbox_decoder_extension_props LIBRARIES VideoToolbox CoreFoundation)
 darling_guest_test(file_manager_unicode LIBRARIES CoreServices CoreFoundation)
 # Both architectures move files of the same names to the one Trash of the prefix.
-set_tests_properties(file_manager_unicode_x86_64 file_manager_unicode_i386 PROPERTIES RESOURCE_LOCK trash)
+set_tests_properties(file_manager_unicode_x86_64 PROPERTIES RESOURCE_LOCK trash)
 darling_guest_test(avkit_quicktime_classes LIBRARIES AVKit AppKit)
 if (TARGET PreferencePanes)
 	darling_guest_test(preferencepanes_private_classes ARC)
