@@ -11,4 +11,4 @@ jobs:
         persist-credentials: false
     - run: |
         sw_vers
-        mkdir -p T.app/Contents/MacOS; cp Info.plist T.app/Contents/; clang -target $(uname -m)-apple-ios18.0-macabi -Wno-objc-method-access -Wno-nonnull -isysroot $(xcrun --show-sdk-path) -iframework $(xcrun --show-sdk-path)/System/iOSSupport/System/Library/Frameworks -fobjc-arc -framework Foundation -framework UIKit -framework CoreGraphics -framework QuartzCore probe.m -o T.app/Contents/MacOS/t && codesign -s - -f T.app && for c in keep select few unloaded empty update; do (perl -e 'alarm 40; exec @ARGV' T.app/Contents/MacOS/t $c > $c.txt 2>&1; echo "P $c exit $?" >> $c.txt) & done; wait; cat *.txt
+        clang -Wno-nonnull -Wno-unused-function -fobjc-arc probe.m -framework Foundation -o t && for c in write read web intent representation empty; do (perl -e 'alarm 30; exec @ARGV' ./t $c > $c.txt 2>&1; echo "P $c exit $?" >> $c.txt) & done; wait; cat *.txt
