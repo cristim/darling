@@ -86,6 +86,19 @@ static void library(void)
 	[library beginGeneratingLibraryChangeNotifications];
 	[library endGeneratingLibraryChangeNotifications];
 
+	__block NSString *errors = @"";
+	[library addItemWithProductID:@"1" completionHandler:^(NSArray *entities, NSError *error) {
+		CHECK(entities == nil && [error.domain isEqual:MPErrorDomain] && error.code == MPErrorPermissionDenied && [NSThread isMainThread]);
+		errors = [[errors stringByAppendingString:@"add "] retain];
+	}];
+	[library getPlaylistWithUUID:[NSUUID UUID] creationMetadata:nil completionHandler:^(MPMediaPlaylist *playlist, NSError *error) {
+		CHECK(playlist == nil && [error.domain isEqual:MPErrorDomain] && error.code == MPErrorNotFound && [NSThread isMainThread]);
+		errors = [[errors stringByAppendingString:@"playlist "] retain];
+	}];
+	for (int i = 0; i < 200 && errors.length < 13; i++)
+		[[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.1]];
+	CHECK(errors.length == 13);
+
 	// macOS waits for the user. Darling has no library, so it says at once that access is restricted.
 	__block NSInteger answer = -1;
 	MPMediaLibraryAuthorizationStatus status = [MPMediaLibrary authorizationStatus];
