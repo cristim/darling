@@ -63,6 +63,7 @@ OSStatus PMSessionCreatePageFormatList(PMPrintSession printSession, PMPrinter pr
 CFStringRef PMPrinterGetName(PMPrinter printer);
 CFStringRef PMPrinterGetID(PMPrinter printer);
 Boolean PMPrinterIsDefault(PMPrinter printer);
+OSStatus PMPrinterCopyPrinterUUID(PMPrinter printer, CFStringRef* uuid);
 OSStatus PMPrinterGetPaperList(PMPrinter printer, CFArrayRef* paperList);
 
 // Papers
@@ -91,6 +92,10 @@ OSStatus PMGetOrientation(PMPageFormat pageFormat, PMOrientation* orientation);
 OSStatus PMSetOrientation(PMPageFormat pageFormat, PMOrientation orientation, Boolean lock);
 OSStatus PMGetScale(PMPageFormat pageFormat, double* scale);
 OSStatus PMSetScale(PMPageFormat pageFormat, double scale);
+#ifndef __LP64__
+OSStatus PMSetResolution(PMPageFormat pageFormat, const PMResolution* res);
+OSStatus PMGetResolution(PMPageFormat pageFormat, PMResolution* res);
+#endif
 OSStatus PMSetPageFormatExtendedData(PMPageFormat pageFormat, OSType dataID, UInt32 size, void* extendedData);
 OSStatus PMGetPageFormatExtendedData(PMPageFormat pageFormat, OSType dataID, UInt32* size, void* extendedData);
 OSStatus PMPageFormatCreateDataRepresentation(PMPageFormat pageFormat, CFDataRef* data, PMDataFormat format);

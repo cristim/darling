@@ -322,6 +322,7 @@
 #import <MapKit/_MKMapItemUserRatingSnippetReview.h>
 #import <MapKit/_MKMapItemUserRatingSnippetTip.h>
 #import <MapKit/MKMapItem.h>
+#import <MapKit/MKLocalPointsOfInterestRequest.h>
 #import <MapKit/MKMapView.h>
 #import <MapKit/_MKAnnotationDragGestureRecognizer.h>
 #import <MapKit/_MKMapViewSuspendedEffectsToken.h>
@@ -400,6 +401,11 @@
 #import <MapKit/MKMultiPoint.h>
 #import <MapKit/MKAttributeUtils.h>
 #import <MapKit/MKPolygon.h>
+#import <MapKit/MKMultiPolygon.h>
+#import <MapKit/MKMultiPolyline.h>
+#import <MapKit/MKGeoJSONObject.h>
+#import <MapKit/MKGeoJSONDecoder.h>
+#import <MapKit/MKGeoJSONFeature.h>
 #import <MapKit/MKWalletMerchantLookupRequest.h>
 #import <MapKit/MKWalletMerchantStylingInfo.h>
 #import <MapKit/MKWalletMerchantResponse.h>

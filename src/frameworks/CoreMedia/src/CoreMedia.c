@@ -314,6 +314,8 @@ const CFStringRef kCMFormatDescriptionExtension_FormatName = CFSTR("FormatName")
 const CFStringRef kCMFormatDescriptionExtension_FullRangeVideo = CFSTR("FullRangeVideo");
 const CFStringRef kCMFormatDescriptionExtension_MasteringDisplayColorVolume = CFSTR("MasteringDisplayColorVolume");
 const CFStringRef kCMFormatDescriptionExtension_BitsPerComponent = CFSTR("BitsPerComponent");
+// Value observed via clean-room black-box probe (in6-probe7-20261226) on macOS 26.
+const CFStringRef kFigFormatDescriptionExtension_BitsPerComponent = CFSTR("BitsPerComponent");
 const CFStringRef kCMFormatDescriptionExtension_AmbientViewingEnvironment = CFSTR("AmbientViewingEnvironment");
 const CFStringRef kCMSampleAttachmentKey_IsDependedOnByOthers = CFSTR("IsDependedOnByOthers");
 
@@ -541,41 +543,6 @@ void* CMBaseObjectIsMemberOfClass(void) {
 
 void* CMBaseProtocolCopyDebugDescription(void) {
     if (verbose) puts("STUB: CMBaseProtocolCopyDebugDescription called");
-    return NULL;
-}
-
-void* CMBlockBufferAccessDataBytes(void) {
-    if (verbose) puts("STUB: CMBlockBufferAccessDataBytes called");
-    return NULL;
-}
-
-void* CMBlockBufferAppendBufferReference(void) {
-    if (verbose) puts("STUB: CMBlockBufferAppendBufferReference called");
-    return NULL;
-}
-
-void* CMBlockBufferAppendMemoryBlock(void) {
-    if (verbose) puts("STUB: CMBlockBufferAppendMemoryBlock called");
-    return NULL;
-}
-
-void* CMBlockBufferCreateContiguous(void) {
-    if (verbose) puts("STUB: CMBlockBufferCreateContiguous called");
-    return NULL;
-}
-
-void* CMBlockBufferCreateEmpty(void) {
-    if (verbose) puts("STUB: CMBlockBufferCreateEmpty called");
-    return NULL;
-}
-
-void* CMBlockBufferCreateWithBufferReference(void) {
-    if (verbose) puts("STUB: CMBlockBufferCreateWithBufferReference called");
-    return NULL;
-}
-
-void* CMBlockBufferReplaceDataBytes(void) {
-    if (verbose) puts("STUB: CMBlockBufferReplaceDataBytes called");
     return NULL;
 }
 
@@ -1039,11 +1006,6 @@ void* CMSampleBufferGetOutputDuration(void) {
     return NULL;
 }
 
-void* CMSampleBufferGetOutputPresentationTimeStamp(void) {
-    if (verbose) puts("STUB: CMSampleBufferGetOutputPresentationTimeStamp called");
-    return NULL;
-}
-
 void* CMSampleBufferGetOutputSampleTimingInfoArray(void) {
     if (verbose) puts("STUB: CMSampleBufferGetOutputSampleTimingInfoArray called");
     return NULL;
@@ -1069,11 +1031,6 @@ void* CMSampleBufferGetSampleTimingInfoArray(void) {
     return NULL;
 }
 
-void* CMSampleBufferGetTotalSampleSize(void) {
-    if (verbose) puts("STUB: CMSampleBufferGetTotalSampleSize called");
-    return NULL;
-}
-
 void* CMSampleBufferHasDataFailed(void) {
     if (verbose) puts("STUB: CMSampleBufferHasDataFailed called");
     return NULL;
@@ -1081,11 +1038,6 @@ void* CMSampleBufferHasDataFailed(void) {
 
 void* CMSampleBufferInvalidate(void) {
     if (verbose) puts("STUB: CMSampleBufferInvalidate called");
-    return NULL;
-}
-
-void* CMSampleBufferIsValid(void) {
-    if (verbose) puts("STUB: CMSampleBufferIsValid called");
     return NULL;
 }
 
@@ -1359,16 +1311,6 @@ void* CMTimeSyncClockCreateForSystemDomainClockIdentifier(void) {
     return NULL;
 }
 
-void* CMTimebaseAddTimer(void) {
-    if (verbose) puts("STUB: CMTimebaseAddTimer called");
-    return NULL;
-}
-
-void* CMTimebaseAddTimerDispatchSource(void) {
-    if (verbose) puts("STUB: CMTimebaseAddTimerDispatchSource called");
-    return NULL;
-}
-
 void* CMTimebaseCreateReadOnlyTimebase(void) {
     if (verbose) puts("STUB: CMTimebaseCreateReadOnlyTimebase called");
     return NULL;
@@ -1384,48 +1326,8 @@ void* CMTimebaseNotificationBarrier(void) {
     return NULL;
 }
 
-void* CMTimebaseRemoveTimer(void) {
-    if (verbose) puts("STUB: CMTimebaseRemoveTimer called");
-    return NULL;
-}
-
-void* CMTimebaseRemoveTimerDispatchSource(void) {
-    if (verbose) puts("STUB: CMTimebaseRemoveTimerDispatchSource called");
-    return NULL;
-}
-
-void* CMTimebaseSetMasterClock(void) {
-    if (verbose) puts("STUB: CMTimebaseSetMasterClock called");
-    return NULL;
-}
-
-void* CMTimebaseSetMasterTimebase(void) {
-    if (verbose) puts("STUB: CMTimebaseSetMasterTimebase called");
-    return NULL;
-}
-
 void* CMTimebaseSetRateAndAnchorTimeWithFlags(void) {
     if (verbose) puts("STUB: CMTimebaseSetRateAndAnchorTimeWithFlags called");
-    return NULL;
-}
-
-void* CMTimebaseSetTimerDispatchSourceNextFireTime(void) {
-    if (verbose) puts("STUB: CMTimebaseSetTimerDispatchSourceNextFireTime called");
-    return NULL;
-}
-
-void* CMTimebaseSetTimerDispatchSourceToFireImmediately(void) {
-    if (verbose) puts("STUB: CMTimebaseSetTimerDispatchSourceToFireImmediately called");
-    return NULL;
-}
-
-void* CMTimebaseSetTimerNextFireTime(void) {
-    if (verbose) puts("STUB: CMTimebaseSetTimerNextFireTime called");
-    return NULL;
-}
-
-void* CMTimebaseSetTimerToFireImmediately(void) {
-    if (verbose) puts("STUB: CMTimebaseSetTimerToFireImmediately called");
     return NULL;
 }
 
