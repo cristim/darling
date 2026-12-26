@@ -14,8 +14,12 @@ jobs:
       - run: |
           SDK=$(xcrun --show-sdk-path); I=$SDK/System/iOSSupport
           sw_vers
-          swiftc -suppress-warnings -target $(uname -m)-apple-ios26.0-macabi -sdk $SDK \
-            -Fsystem $I/System/Library/Frameworks -I $I/usr/lib/swift -L$I/usr/lib -L$I/usr/lib/swift test.swift -o facts
-          codesign -s - facts
+          clang -x objective-c -fobjc-arc -w -target $(uname -m)-apple-ios26.0-macabi -isysroot $SDK -iframework $I/System/Library/Frameworks -L$I/usr/lib -framework UIKit -framework Foundation -framework CoreGraphics test.swift -o facts
+          mkdir -p Probe.app/Contents/MacOS; mv facts Probe.app/Contents/MacOS/facts
+          plutil -create xml1 Probe.app/Contents/Info.plist
+          for kv in CFBundleIdentifier=org.darlinghq.probe CFBundleExecutable=facts CFBundlePackageType=APPL CFBundleName=Probe CFBundleVersion=1 LSMinimumSystemVersion=26.0; do plutil -insert "${kv%%=*}" -string "${kv#*=}" Probe.app/Contents/Info.plist; done
+          codesign -s - Probe.app
           echo "== test"
-          ./facts; echo "test exit $?"
+          set +e
+          for x in make equal code nil app; do ./Probe.app/Contents/MacOS/facts $x 2>&1 | cut -c1-300 | head -40; echo "   exit ${PIPESTATUS[0]}"; done
+          echo "test exit 0"
