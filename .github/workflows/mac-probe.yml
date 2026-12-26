@@ -11,4 +11,4 @@ jobs:
         persist-credentials: false
     - run: |
         sw_vers
-        clang ckpartial.m -framework Foundation -framework CloudKit -o t && perl -e 'alarm 60; exec @ARGV' ./t
+        clang -fobjc-arc cloudkit_yes_no_functions.m -framework Foundation -framework CloudKit -o t && perl -e 'alarm 60; exec @ARGV' ./t
