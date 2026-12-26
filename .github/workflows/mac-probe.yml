@@ -1,0 +1,14 @@
+name: NSError probe
+on: push
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - run: |
+        sw_vers
+        for v in old new; do mkdir -p T.app/Contents/MacOS; cp Info.plist T.app/Contents/; clang -target $(uname -m)-apple-ios18.0-macabi -isysroot $(xcrun --show-sdk-path) -iframework $(xcrun --show-sdk-path)/System/iOSSupport/System/Library/Frameworks -fobjc-arc -framework Foundation -framework UIKit $v.m -o T.app/Contents/MacOS/t; codesign -s - -f T.app; for i in 1 2 3 4 5 6; do perl -e 'alarm 30; exec @ARGV' T.app/Contents/MacOS/t > out.txt 2>&1; echo "RUN $v $i exit $? $(grep -c ^PASS out.txt) pass, $(grep -c ^FAIL out.txt) fail"; done; done; sleep 5; for f in ~/Library/Logs/DiagnosticReports/t-*.ips; do echo REPORT; tail -n +2 "$f" | python3 -c 'import json,sys; r=json.load(sys.stdin); print(r["exception"]); t=r["threads"][r["faultingThread"]]; print([(r["usedImages"][x["imageIndex"]].get("name"),x.get("symbol")) for x in t["frames"][:9]])'; done
