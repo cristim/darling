@@ -36,6 +36,7 @@ exports:
                        _mach_task_self, _mach_task_self_, _mach_thread_self, _mach_host_self, _mach_reply_port, _mach_port_allocate, _mach_port_deallocate,
                        _mach_port_mod_refs, _mach_port_insert_right, _mach_port_construct, _mach_port_destruct, _vm_allocate, _vm_deallocate, _vm_page_size, _NDR_record, _mach_msg,
                        _mach_timebase_info, _mach_absolute_time, _mach_continuous_time, _thread_switch,
+                       _thread_get_special_reply_port, _thread_destruct_special_reply_port,
                        _semaphore_create, _semaphore_destroy, _semaphore_signal, _semaphore_wait, _semaphore_timedwait,
                        _task_get_special_port, _task_set_special_port, _mach_msg_selftest, _bootstrap_port, _bootstrap_look_up,
                        _host_get_special_port, _host_request_notification, _mach_make_memory_entry_64, _mach_msg_destroy,

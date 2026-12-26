@@ -7,7 +7,11 @@
 #define err_sub(x)          (((x) & 0xfff) << 14)
 #define err_get_system(err) (((err) >> 26) & 0x3f)
 #define err_get_sub(err)    (((err) >> 14) & 0xfff)
+#define system_emask        ((signed)0xfc000000u)
+#define code_emask          0x3fff
+#define err_get_code(err)   ((err) & code_emask)
 
 #define err_mach_ipc        err_system(0x4)
+#define err_local           err_system(0x3e)
 
 #endif

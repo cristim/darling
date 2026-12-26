@@ -107,5 +107,14 @@
 	for ((var) = LIST_FIRST(head); (var); (var) = LIST_NEXT(var, field))
 #define LIST_FOREACH_SAFE(var, head, field, tvar) \
 	for ((var) = LIST_FIRST(head); (var) && ((tvar) = LIST_NEXT(var, field), 1); (var) = (tvar))
+#define LIST_SWAP(head1, head2, type, field) do { \
+	struct type *swap_tmp = LIST_FIRST(head1); \
+	LIST_FIRST(head1) = LIST_FIRST(head2); \
+	LIST_FIRST(head2) = swap_tmp; \
+	if ((swap_tmp = LIST_FIRST(head1)) != NULL) \
+		swap_tmp->field.le_prev = &LIST_FIRST(head1); \
+	if ((swap_tmp = LIST_FIRST(head2)) != NULL) \
+		swap_tmp->field.le_prev = &LIST_FIRST(head2); \
+} while (0)
 
 #endif
