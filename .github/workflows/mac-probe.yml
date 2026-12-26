@@ -1,0 +1,20 @@
+name: OpenGL bundle and mmap hint probe
+on:
+  push:
+    branches: [ci-proof/opengl-bundle-id-mac]
+permissions: {}
+concurrency:
+  group: opengl-bundle-id-mac
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sw_vers
+          xcrun clang -Wno-deprecated-declarations probe.m -framework CoreFoundation -framework OpenGL -o probe
+          ./probe; echo "LAST exit $?"
