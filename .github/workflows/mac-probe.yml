@@ -12,4 +12,6 @@ jobs:
     - run: |
         sw_vers
         clang -fobjc-arc -w -framework Foundation tests/runningboard/acquisition-completion-attribute.m -o a && ./a
-        clang -fobjc-arc -w -framework Foundation -framework UserNotifications tests/src/usernotifications_bundle_identifier.m -o b && ./b
+        clang -fobjc-arc -w -framework Foundation -framework UserNotifications tests/src/usernotifications_bundle_identifier.m -o b
+        mkdir -p P.app/Contents/MacOS; cp b P.app/Contents/MacOS/; plutil -create xml1 P.app/Contents/Info.plist; plutil -insert CFBundleIdentifier -string org.example.probe P.app/Contents/Info.plist; plutil -insert CFBundleExecutable -string b P.app/Contents/Info.plist
+        P.app/Contents/MacOS/b

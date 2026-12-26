@@ -12,6 +12,15 @@
 static int failures;
 #define CHECK(...) do { int ok = !!(__VA_ARGS__); printf("%s %s\n", ok ? "PASS" : "FAIL", #__VA_ARGS__); failures += !ok; } while (0)
 
+static NSUInteger pending(UNUserNotificationCenter *center)
+{
+	__block NSUInteger count = NSNotFound;
+	[center getPendingNotificationRequestsWithCompletionHandler:^(NSArray *requests) { count = requests.count; }];
+	for (int i = 0; i < 100 && count == NSNotFound; i++)
+		[[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.1]];
+	return count;
+}
+
 int main(void)
 {
 	@autoreleasepool {
@@ -30,6 +39,24 @@ int main(void)
 			reason = [exception.name stringByAppendingFormat:@": %@", exception.reason];
 		}
 		CHECK([reason isEqual:@"NSInternalInconsistencyException: Invalid parameter not satisfying: bundleIdentifier != nil"]);
+
+		// Each centre has its own requests. macOS refuses to add one for a program without permission.
+		UNUserNotificationCenter *other = [[UNUserNotificationCenter alloc] initWithBundleIdentifier:@"org.example.other"];
+		__block NSError *error = nil;
+		__block BOOL added = NO;
+		UNNotificationTrigger *trigger = [UNTimeIntervalNotificationTrigger triggerWithTimeInterval:3600 repeats:NO];
+		[one addNotificationRequest:[UNNotificationRequest requestWithIdentifier:@"request" content:[UNMutableNotificationContent new] trigger:trigger]
+		      withCompletionHandler:^(NSError *result) { error = result; added = YES; }];
+		for (int i = 0; i < 100 && !added; i++)
+			[[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.1]];
+		CHECK(added);
+		CHECK(pending(one) == (error ? 0 : 1));
+		CHECK(pending(other) == 0);
+		CHECK(pending([UNUserNotificationCenter currentNotificationCenter]) == 0);
+		[one removeAllPendingNotificationRequests];
+		CHECK(pending(one) == 0);
+		one.bundleIdentifier = nil;
+		CHECK(one.bundleIdentifier == nil && pending(one) == 0);
 		printf("%d failures\n", failures);
 		return failures != 0;
 	}
