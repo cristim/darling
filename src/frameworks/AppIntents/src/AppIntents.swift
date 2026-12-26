@@ -142,7 +142,8 @@ public protocol AppIntent: PersistentlyIdentifiable, _SupportsAppDependencies, S
     static var isDiscoverable: Bool { get }
     static var supportedModes: IntentModes { get }
     // GUESS: the documentation does not show the builder here. Without it, the key paths of a When have no root type.
-    // With Apple's SDK they have one, whatever gives it: https://github.com/cristim/darling/actions/runs/51994315170
+    // Apple's requirement probably has none: its SDK refuses a short enum case (.left) in a When, unless the property
+    // itself has the builder: https://github.com/cristim/darling/actions/runs/51994315170
     @ParameterSummaryBuilder<Self>
     static var parameterSummary: SummaryContent { get }
     static var authenticationPolicy: IntentAuthenticationPolicy { get }
