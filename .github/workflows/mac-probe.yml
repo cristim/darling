@@ -17,5 +17,5 @@ jobs:
       - run: |
           sw_vers
           SDK=$(xcrun --show-sdk-path)
-          xcrun clang -fobjc-arc avq.m -framework Foundation -framework AVFoundation -o u
-          codesign -s - -f u; perl -e 'alarm 60; exec @ARGV' ./u || echo "AVQ exit code $?"
+          xcrun clang avfoundation_asset_downloads.m -framework Foundation -framework AVFoundation -o u
+          codesign -s - -f u; perl -e 'alarm 90; exec @ARGV' ./u || echo "FAIL exit code $?"
