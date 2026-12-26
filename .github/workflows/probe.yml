@@ -13,6 +13,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: api
         run: sw_vers; bash probe/api/run.sh
+      - name: objc
+        if: always()
+        run: clang -fobjc-arc probe/steps.m -framework AppKit -framework PencilKit -framework CoreGraphics -o steps && ./steps
       - name: values
         if: always()
         run: |

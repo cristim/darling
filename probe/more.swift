@@ -39,8 +39,6 @@ case "steps":
 	print("back", path.parametricValue(2.5, offsetBy: Stride.parametricStep(-1)), path.parametricValue(2.5, offsetBy: Stride.time(-0.1)), path.parametricValue(2.5, offsetBy: Stride.distance(-30)))
 	print("before", path.parametricValue(0.5, offsetBy: Stride.parametricStep(-5)), path.parametricValue(0.5, offsetBy: Stride.time(-5)), path.parametricValue(0.5, offsetBy: Stride.distance(-500)))
 	print("zero", path.parametricValue(1.5, offsetBy: Stride.parametricStep(0)), path.parametricValue(1.5, offsetBy: Stride.time(0)), path.parametricValue(1.5, offsetBy: Stride.distance(0)))
-	let ref = path as PKStrokePathReference
-	for (name, step) in [("objc step .4", 0.4)] { var xs: [CGFloat] = []; ref.enumerateInterpolatedPoints(in: PKFloatRange(lowerBound: 0, upperBound: 3), strideByParametricStep: step) { p, stop in xs.append(p.location.x / 30); if xs.count > 40 { stop.pointee = true } }; print(name, xs) }
 case "zerotime": walk("time 0", path.interpolatedPoints(by: Stride.time(0)))
 case "zerostep": walk("step 0", path.interpolatedPoints(by: Stride.parametricStep(0)))
 case "zerodistance": walk("distance 0", path.interpolatedPoints(by: Stride.distance(0)))
