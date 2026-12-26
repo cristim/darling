@@ -69,7 +69,7 @@ func description<Q: EntityPropertyQuery>(_ query: Q) -> IntentDescription? { Q.f
 check(first(NoteQuery()) === NoteQuery.properties[0], "the properties are in order")
 check(NoteQuery.properties[0] !== NoteQuery.properties[1], "properties that differ")
 _ = NoteQuery.sortingOptions[1]
-check(description(NoteQuery()) == nil, "no description (the default is not documented)")
+check(description(NoteQuery()) == nil, "no description by default")
 check(EntityQueryComparatorMode.and != .or, "modes")
 check(EntityQuerySort<Note>.Ordering.ascending != .descending, "orders")
 // Both types are frozen, so applications contain the numbers, which the documentation does not give. The compiler takes

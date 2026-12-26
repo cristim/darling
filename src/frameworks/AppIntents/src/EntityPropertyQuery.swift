@@ -137,7 +137,8 @@ public protocol EntityPropertyQuery: EntityQuery {
 @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension EntityPropertyQuery {
     /// No description.
-    // GUESS: the default is not documented.
+    // Recorded: the default is not documented; it is nil on macOS 26.7.3, in the test of queries:
+    // https://github.com/cristim/darling/actions/runs/51993251089
     @available(macOS 14.0, iOS 17.0, watchOS 10.0, tvOS 17.0, *)
     public static var findIntentDescription: IntentDescription? { nil }
 }
