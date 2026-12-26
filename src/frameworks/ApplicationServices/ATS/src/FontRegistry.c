@@ -99,58 +99,44 @@ static CTFontDescriptorRef copyDescriptor(CFURLRef url)
 	return found;
 }
 
-static int isSystemFont(CTFontDescriptorRef descriptor)
-{
-	CFNumberRef priority = CTFontDescriptorCopyAttribute(descriptor, kCTFontPriorityAttribute);
-	uint32_t value = 0;
-	if (priority)
-	{
-		CFNumberGetValue(priority, kCFNumberSInt32Type, &value);
-		CFRelease(priority);
-	}
-	return value == kCTFontPrioritySystem;
-}
-
-/* The values of the font descriptor attributes in keys, for a font in one of the scopes. NULL if there is no such font,
-   or if any of the keys has no value. The process scope has the fonts registered for the process, the user and the
-   session scope both have the fonts of the system. A font that is registered for the user or the session has no properties
-   in any scope. Font Book passes user | session and a fourth argument, 1, that changed nothing.
-   Difference: macOS also finds a disabled font of the process, with 0 as its enabled value; this gives NULL. */
-CFDictionaryRef XTCopyPropertiesForFont(CFURLRef url, CFArrayRef keys, uint32_t scopes)
+/* The values of the font descriptor attributes in keys, for a font in one of the scopes; a key without a value is left
+   out. NULL if there is no such font, or if there are keys and none has a value. The process scope has the fonts registered
+   for the process, the user and the session scope both have all others. Font Book passes user | session and a fourth
+   argument, 1, that changed nothing.
+   Differences: macOS also finds a disabled font, with 0 as its enabled value; this gives NULL. Enabled is a CFBoolean here,
+   on macOS often the CFNumber 1. The other values are those of Darling's CoreText: the URL has no fragment, there is no format,
+   and whether the font was downloaded has a value. */
+CFDictionaryRef XTCopyPropertiesForFont(CFURLRef url, CFSetRef keys, uint32_t scopes)
 {
 	uint32_t scope = XTGetScopeForFont(url);
-	int ofProcess = scope == scopeProcess;
-	if (!scope || !(scopes & (ofProcess ? scopeProcess : scopeUser | scopeSession)))
+	if (!scope || !(scopes & (scope == scopeProcess ? scopeProcess : scopeUser | scopeSession)))
 		return NULL;
 	CTFontDescriptorRef descriptor = copyDescriptor(url);
 	if (!descriptor)
 		return NULL;
-	if (!ofProcess && !isSystemFont(descriptor))
-	{
-		CFRelease(descriptor);
-		return NULL;
-	}
 
 	CFMutableDictionaryRef properties = CFDictionaryCreateMutable(NULL, 0, &kCFTypeDictionaryKeyCallBacks,
 		&kCFTypeDictionaryValueCallBacks);
-	for (CFIndex i = 0; properties && i < CFArrayGetCount(keys); i++)
+	CFIndex count = CFSetGetCount(keys);
+	CFStringRef names[count + 1];
+	CFSetGetValues(keys, (const void**) names);
+	for (CFIndex i = 0; i < count; i++)
 	{
-		CFStringRef key = CFArrayGetValueAtIndex(keys, i);
 		/* Darling's CoreText has no value for the enabled attribute; a disabled font is not found above. */
-		CFTypeRef value = CFEqual(key, kXTFontPropertyEnabled) ? CFRetain(kCFBooleanTrue)
-			: CTFontDescriptorCopyAttribute(descriptor, key);
+		CFTypeRef value = CFEqual(names[i], kXTFontPropertyEnabled) ? CFRetain(kCFBooleanTrue)
+			: CTFontDescriptorCopyAttribute(descriptor, names[i]);
 		if (value)
 		{
-			CFDictionarySetValue(properties, key, value);
+			CFDictionarySetValue(properties, names[i], value);
 			CFRelease(value);
-		}
-		else
-		{
-			CFRelease(properties);
-			properties = NULL;
 		}
 	}
 	CFRelease(descriptor);
+	if (count && !CFDictionaryGetCount(properties))
+	{
+		CFRelease(properties);
+		return NULL;
+	}
 	return properties;
 }
 

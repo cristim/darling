@@ -29,7 +29,7 @@ static void expect(int ok, const char* what)
 	}
 }
 
-static CFDictionaryRef (*copyProperties)(CFURLRef, CFArrayRef, uint32_t);
+static CFDictionaryRef (*copyProperties)(CFURLRef, CFSetRef, uint32_t);
 static uint32_t (*getScope)(CFURLRef);
 
 static CFURLRef withFragment(CFURLRef file, CFStringRef name)
@@ -42,10 +42,10 @@ static CFURLRef withFragment(CFURLRef file, CFStringRef name)
 	return CFURLCreateWithString(NULL, full, NULL);
 }
 
-static CFArrayRef list(CFStringRef first, CFStringRef second)
+static CFSetRef set(CFStringRef first, CFStringRef second)
 {
 	const void* keys[] = {first, second};
-	return CFArrayCreate(NULL, keys, second ? 2 : 1, &kCFTypeArrayCallBacks);
+	return CFSetCreate(NULL, keys, second ? 2 : 1, &kCFTypeSetCallBacks);
 }
 
 static void checkParser(CFStringRef name)
@@ -64,7 +64,7 @@ static void checkParser(CFStringRef name)
 }
 
 // a copy of the font file, so that the scope is that of its registration
-static void checkRegistered(CFURLRef file, CFArrayRef keys)
+static void checkRegistered(CFURLRef file, CFSetRef keys)
 {
 	char path[] = "/tmp/font_registry.XXXXXX.ttf";
 	int out = mkstemps(path, 4);
@@ -85,8 +85,8 @@ static void checkRegistered(CFURLRef file, CFArrayRef keys)
 		CFURLRef face = withFragment(copy, CTFontDescriptorCopyAttribute(CFArrayGetValueAtIndex(faces, 0),
 			kCTFontNameAttribute));
 		static const struct { CTFontManagerScope scope; uint32_t bit; } scopes[] = {
-			{kCTFontManagerScopeProcess, 1}, {kCTFontManagerScopeSession, 4}};
-		for (int i = 0; i < 2; i++)
+			{kCTFontManagerScopeProcess, 1}, {kCTFontManagerScopeUser, 2}, {kCTFontManagerScopeSession, 4}};
+		for (int i = 0; i < 3; i++)
 		{
 			expect(getScope(face) == 0, "the scope of an unregistered file");
 			expect(CTFontManagerRegisterFontsForURL(copy, scopes[i].scope, NULL), "register the copy");
@@ -94,9 +94,10 @@ static void checkRegistered(CFURLRef file, CFArrayRef keys)
 			for (uint32_t mask = 1; mask <= 7; mask++)
 			{
 				CFDictionaryRef properties = copyProperties(face, keys, mask);
-				int expected = scopes[i].scope == kCTFontManagerScopeProcess && mask & 1;
-				expect(!properties == !expected, expected ? "the properties of a font of the process"
+				int expected = mask & (scopes[i].scope == kCTFontManagerScopeProcess ? 1 : 2 | 4);
+				expect(!properties == !expected, expected ? "the properties of a registered font"
 					: "no properties in this scope");
+				expect(!properties || CFDictionaryGetCount(properties) == 2, "both properties of a registered font");
 			}
 			CTFontManagerUnregisterFontsForURL(copy, scopes[i].scope, NULL);
 		}
@@ -144,7 +145,7 @@ int main(void)
 	}
 
 	CFURLRef face = withFragment(file, name);
-	CFArrayRef both = list(*enabledKey, *familyKey);
+	CFSetRef both = set(*enabledKey, *familyKey);
 	expect(getScope(face) == 2, "the scope of an installed font");
 	for (uint32_t scopes = 2; scopes <= 7; scopes++)
 	{
@@ -159,8 +160,10 @@ int main(void)
 	expect(!copyProperties(face, both, 0), "no scope");
 	expect(!copyProperties(face, both, 1), "an installed font is not one of the process");
 	expect(!copyProperties(withFragment(file, CFSTR("NoSuchFontXq")), both, 6), "another font name");
-	expect(!copyProperties(face, list(CFSTR("NoSuchKeyXq"), *familyKey), 6), "one unknown key");
-	CFDictionaryRef none = copyProperties(face, CFArrayCreate(NULL, NULL, 0, &kCFTypeArrayCallBacks), 6);
+	CFDictionaryRef known = copyProperties(face, set(CFSTR("NoSuchKeyXq"), *familyKey), 6);
+	expect(known && CFDictionaryGetCount(known) == 1 && CFDictionaryContainsKey(known, *familyKey), "one unknown key");
+	expect(!copyProperties(face, set(CFSTR("NoSuchKeyXq"), NULL), 6), "only an unknown key");
+	CFDictionaryRef none = copyProperties(face, CFSetCreate(NULL, NULL, 0, &kCFTypeSetCallBacks), 6);
 	expect(none && CFDictionaryGetCount(none) == 0, "no keys");
 
 	CFURLRef missing = CFURLCreateWithString(NULL, CFSTR("file:///no/such/font.ttf#postscript-name=NoSuchFontXq"), NULL);
