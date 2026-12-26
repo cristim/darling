@@ -38,8 +38,7 @@ static void run(SCContentFilter *filter, BOOL addScreen, BOOL addAudio)
 	SCStreamConfiguration *config = [[SCStreamConfiguration alloc] init];
 	config.width = 320;
 	config.height = 240;
-	if (@available(macOS 13.0, *))
-		config.capturesAudio = addAudio;
+	config.capturesAudio = addAudio;
 	SCStream *stream = [[SCStream alloc] initWithFilter:filter configuration:config delegate:nil];
 	Output *output = [[Output alloc] init];
 	NSError *error = nil;
