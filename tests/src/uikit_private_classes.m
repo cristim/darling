@@ -1,4 +1,4 @@
-// CFLAGS: -framework Foundation -framework CoreGraphics
+// CFLAGS: -Isrc/frameworks/UIKit/include -framework Foundation -framework CoreGraphics
 /*
 This file is part of Darling.
 
