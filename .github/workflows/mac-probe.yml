@@ -1,10 +1,10 @@
-name: CGL backing size probe
+name: NSMenu minimumWidth probe
 on:
   push:
-    branches: [ci-proof/cgl-backing-size-mac]
+    branches: [ci-proof/nsmenu-minimum-width-mac]
 permissions: {}
 concurrency:
-  group: cgl-backing-size-mac
+  group: nsmenu-minimum-width-mac
   cancel-in-progress: true
 jobs:
   probe:
