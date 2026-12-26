@@ -1,5 +1,7 @@
+// CFLAGS: -framework Foundation -framework CoreGraphics
 /* Names that Mac Catalyst applications use from ShareSheet, UIKit, AppKit, AXRuntime and UIKitMacHelper without a
- * public header. The expectations are what macOS 26 does; there the test must run from an application bundle. */
+ * public header. The expectations are what macOS 26 does; there the test must run from an application bundle.
+ * Needs a display. UIKit is an iOSSupport framework, so it is looked up at run time. */
 #import <UIKit/UIKit.h>
 #include <dlfcn.h>
 #include <math.h>
@@ -56,7 +58,9 @@ static void testCustomizations(void)
 	expect(has([item actionCustomizationWithTitle:@"T" identifier:@"i" footerText:nil handler:^{}], @"T", nil), "no footer");
 	expect(has([item switchCustomizationWithTitle:@"T" identifier:@"i" footerText:@"f" value:YES valueChangedHandler:^(BOOL v) {}], @"T", @"f"), "switch");
 	expect(has([item textFieldCustomizationWithText:@"text" placeholder:@"p" identifier:@"i" footerText:@"f" textChangedHandler:^(NSString *s) {}], @"text", @"f"), "text field");
-	expect(has([item pickerCustomizationWithIdentifier:@"i" options:@[] selectedOptionIndex:0 footerText:@"f" valueChangedHandler:^(NSInteger n) {}], nil, @"f"), "picker");
+	id picker = [item pickerCustomizationWithIdentifier:@"i" options:@[] selectedOptionIndex:0 footerText:@"f" valueChangedHandler:^(NSInteger n) {}];
+	expect(has(picker, nil, @"f"), "picker");
+	expect([picker isEqual:[item pickerCustomizationWithIdentifier:@"i" options:@[] selectedOptionIndex:0 footerText:@"f" valueChangedHandler:nil]], "equal without a title");
 
 	id b = [item actionCustomizationWithTitle:@"T" identifier:@"i" footerText:@"f" handler:nil];
 	expect([a isEqual:b], "same values are equal whatever the handler");
@@ -76,9 +80,12 @@ static void testCustomizations(void)
 	expect(![g isEqual:[[group alloc] _initGroupWithName:@"N" identifier:@"h" customizations:@[b]]], "other group identifier");
 	expect(![g isEqual:[[group alloc] _initGroupWithName:@"N" identifier:@"g" customizations:@[]]], "other group items");
 
-	NSData *data = [NSKeyedArchiver archivedDataWithRootObject:g requiringSecureCoding:YES error:NULL];
+	id mixed = [[group alloc] _initGroupWithName:@"N" identifier:@"g" customizations:@[a, b]];
+	NSData *data = [NSKeyedArchiver archivedDataWithRootObject:mixed requiringSecureCoding:YES error:NULL];
 	id back = data ? [NSKeyedUnarchiver unarchivedObjectOfClass:group fromData:data error:NULL] : nil;
-	expect(back != nil && [g isEqual:back] && ![[[back valueForKey:@"customizations"] firstObject] enabled], "archived group");
+	expect(back != nil && [mixed isEqual:back], "archived group");
+	NSArray *decoded = [back valueForKey:@"customizations"];
+	expect([decoded count] == 2 && [decoded[0] enabled] && ![decoded[1] enabled], "archived enabled flags");
 }
 
 static void expectRect(CGRect r, CGFloat x, CGFloat y, CGFloat w, CGFloat h, const char *what)
@@ -119,14 +126,15 @@ static void testAppKitNames(void *appkit)
 
 static void testAccentColor(void)
 {
+	Class color = NSClassFromString(@"UIColor"), collection = NSClassFromString(@"UITraitCollection");
 	for (NSNumber *style in @[@(UIUserInterfaceStyleLight), @(UIUserInterfaceStyleDark)]) {
-		UITraitCollection *traits = [UITraitCollection traitCollectionWithUserInterfaceStyle:[style integerValue]];
-		expect([[[UIColor _catalystAccentColor] resolvedColorWithTraitCollection:traits]
-		               isEqual:[[UIColor tintColor] resolvedColorWithTraitCollection:traits]], "accent color");
+		UITraitCollection *traits = [collection traitCollectionWithUserInterfaceStyle:[style integerValue]];
+		expect([[[color _catalystAccentColor] resolvedColorWithTraitCollection:traits]
+		               isEqual:[[color tintColor] resolvedColorWithTraitCollection:traits]], "accent color");
 	}
 }
 
-@interface NamesDelegate : UIResponder <UIApplicationDelegate>
+@interface NamesDelegate : NSObject <UIApplicationDelegate>
 @end
 
 @implementation NamesDelegate
@@ -161,6 +169,8 @@ int main(int argc, char **argv)
 		expectString(ax, "UIAccessibilityTokenLowPitch", @"UIAccessibilityTokenLowPitch");
 		testAppKitNames(load("/System/Library/Frameworks/AppKit.framework/AppKit"));
 		testCustomizations();
-		return UIApplicationMain(argc, argv, nil, @"NamesDelegate");
+		int (*run)(int, char **, NSString *, NSString *) = uikit ? dlsym(uikit, "UIApplicationMain") : NULL;
+		expect(run != NULL, "UIApplicationMain");
+		return run ? run(argc, argv, nil, @"NamesDelegate") : 1;
 	}
 }
