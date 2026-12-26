@@ -46,6 +46,9 @@ int main(void)
 		expect("the live photo bundle type", [bundle.identifier isEqual:@"com.apple.private.live-photo-bundle"], YES);
 		const char *isLive = "PFIsLivePhotoBundleType";
 		expect("the live photo bundle type is one", call(isLive, bundle), YES);
+		UTType *publicBundle = [UTType typeWithIdentifier:@"com.apple.live-photo-bundle"];
+		if (publicBundle) expect("the public live photo bundle type is one", call(isLive, publicBundle), YES);
+		expect("a bundle is not one", call(isLive, UTTypeBundle), NO);
 		expect("JPEG is not one", call(isLive, UTTypeJPEG), NO);
 		expect("no type is not one", call(isLive, nil), NO);
 
@@ -53,18 +56,25 @@ int main(void)
 		NSString *directory = [NSTemporaryDirectory() stringByAppendingPathComponent:[NSString stringWithFormat:@"photosformats-%d", getpid()]];
 		NSString *empty = [directory stringByAppendingPathComponent:@"empty.photoslibrary"];
 		NSString *library = [directory stringByAppendingPathComponent:@"full.photoslibrary"];
+		NSString *plain = [directory stringByAppendingPathComponent:@"plain"];
 		NSString *database = [library stringByAppendingPathComponent:@"database"];
 		[files createDirectoryAtPath:empty withIntermediateDirectories:YES attributes:nil error:NULL];
 		[files createDirectoryAtPath:database withIntermediateDirectories:YES attributes:nil error:NULL];
+		[files createDirectoryAtPath:[plain stringByAppendingPathComponent:@"database"] withIntermediateDirectories:YES attributes:nil error:NULL];
 		expect("the database was written", [[NSData data] writeToFile:[database stringByAppendingPathComponent:@"Photos.sqlite"] atomically:NO], YES);
 		const char *isLibrary = "PFIsPotentialPhotoLibraryAtURL";
 		expect("a library with a database", call(isLibrary, [NSURL fileURLWithPath:library]), YES);
+		expect("a directory with another extension", call(isLibrary, [NSURL fileURLWithPath:plain]), NO);
+		expect("a web address is no library", call(isLibrary, [NSURL URLWithString:@"https://example.com/a"]), NO);
 		expect("an empty library", call(isLibrary, [NSURL fileURLWithPath:empty]), NO);
 		expect("a missing library", call(isLibrary, [NSURL fileURLWithPath:[directory stringByAppendingPathComponent:@"no.photoslibrary"]]), NO);
 		expect("no library", call(isLibrary, nil), NO);
 
 		const char *inTrash = "PFIsLibraryURLInTrash";
 		NSString *trash = [NSHomeDirectory() stringByAppendingPathComponent:@".Trash"];
+		expect("the trash", call(inTrash, [NSURL fileURLWithPath:trash]), YES);
+		expect("a name that begins like the trash", call(inTrash, [NSURL fileURLWithPath:[trash stringByAppendingString:@"2/a"]]), NO);
+		expect("the trash of another disk", call(inTrash, [NSURL fileURLWithPath:@"/Volumes/Example/.Trashes/501/a"]), NO);
 		expect("a path in the trash", call(inTrash, [NSURL fileURLWithPath:[trash stringByAppendingPathComponent:@"no.photoslibrary"]]), YES);
 		expect("a library outside the trash", call(inTrash, [NSURL fileURLWithPath:library]), NO);
 		expect("no path", call(inTrash, nil), NO);
