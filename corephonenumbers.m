@@ -25,8 +25,12 @@ static const char *const styles[][6] = {
 	{ "*674155552671", "us", "*674155552671", "*67 (415) 555-2671", "+14155552671", "+1 (415) 555-2671" },
 	{ "#31#5551234", "us", "#31#5551234", "#31# 555-1234", NULL, NULL },
 	{ "1-800-FLOWERS", "us", "1800FLOWERS", "1 (800) FLOWERS", "+18003569377", "+1 (800) 356-9377" },
+	{ "+1-800-FLOWERS", "us", "+1800FLOWERS", "+1 (800) FLOWERS", "+1800FLOWERS", "+1 (800) FLOWERS" },
 	{ "someone@example.com", "us", "someoneexamplecom", "someoneexamplecom", NULL, NULL },
 	{ "+", "us", "+", "+", "+", "+" },
+	{ "14", "us", "14", "1 (4  )", NULL, NULL },
+	{ "555FLOW", "us", "555FLOW", "555-FLOW", NULL, NULL },
+	{ "*675551234", "us", "*675551234", "*67 555-1234", NULL, NULL },
 	{ "41555526711", "us", "41555526711", "41555526711", NULL, NULL },
 	{ "0301234567", "us", "0301234567", "0301234567", NULL, NULL },
 	{ "", "us", "", "", NULL, NULL },
@@ -37,8 +41,31 @@ static const char *const countries[][2] = {
 	{ "+7", "ru" }, { "+390612345678", "it" }, { "+37912345678", "va" }, { "+358401234567", "fi" }, { "+212612345678", "ma" },
 	{ "+61212345678", "au" }, { "+819012345678", "jp" }, { "+886212345678", "tw" }, { "+85221234567", "hk" },
 	{ "+8613812345678", "cn" }, { "+5511912345678", "br" }, { "+5215512345678", "mx" }, { "+49301234567", "de" },
-	{ "+33142685300", "fr" }, { "+4", NULL }, { "+0", NULL }, { "+999123", NULL }, { "442079460958", NULL }, { "911", NULL },
+	{ "+33142685300", "fr" }, { "+2471234", "ac" }, { "+4", NULL }, { "+0", NULL }, { "+999123", NULL }, { "442079460958", NULL }, { "911", NULL },
 	{ "", NULL },
+};
+
+static const struct pair {
+	const char *a, *countryA, *b, *countryB;
+	int equal;
+} pairs[] = {
+	{ "4155552671", "us", "(415) 555-2671", "us", 1 },
+	{ "4155552671", "us", "4155552671", "ca", 1 },
+	{ "4155552671", "us", "+14155552671", "us", 1 },
+	{ "4155552671", "us", "5551234", "us", 0 },
+	{ "5551234", "us", "555-1234", "us", 1 },
+	{ "5551234", "us", "5551234", "ca", 1 },
+	{ "5551234", "us", "5551234", "gb", 0 },
+	{ "02079460958", "gb", "02079460958", "de", 0 },
+	{ "0044301234567", "gb", "0044301234567", "us", 0 },
+	{ "911", "us", "911", "gb", 0 },
+	{ "", "us", "", "gb", 1 },
+	{ "1-800-FLOWERS", "us", "18003569377", "us", 1 },
+	{ "+1-800-FLOWERS", "us", "1-800-FLOWERS", "us", 1 },
+	{ "*674155552671", "us", "4155552671", "us", 1 },
+	{ "4155552671,,99", "us", "4155552671", "us", 0 },
+	{ "4155552671x12", "us", "4155552671x13", "us", 0 },
+	{ "4155552671x12", "us", "4155552671x12", "ca", 1 },
 };
 
 static int failures;
@@ -87,6 +114,8 @@ int main(void)
 			expect("style 1", row[0], style(NULL, number, 1), row[3]);
 			expect("style 2", row[0], style(NULL, number, 2), row[4]);
 			expect("style 3", row[0], style(NULL, number, 3), row[5]);
+			expect("style 4", row[0], style(NULL, number, 4), row[2]);
+			expect("style 5", row[0], style(NULL, number, 5), row[3]);
 			expect("the unformatted text", row[0], unformatted(number), row[2]);
 			expect("the formatted text", row[0], formatted(number), row[3]);
 			expect("the description", row[0], (__bridge CFTypeRef)[(__bridge id)number description], row[3]);
@@ -102,15 +131,16 @@ int main(void)
 		expect("a number with an empty country", "4155552671", create(NULL, CFSTR("4155552671"), CFSTR("")), NULL);
 		expect("a number with an unknown country", "4155552671", create(NULL, CFSTR("4155552671"), CFSTR("zz")), NULL);
 
-		CFTypeRef number = create(NULL, CFSTR("4155552671"), CFSTR("us")), other = create(NULL, CFSTR("5551234"), CFSTR("us"));
-		CFTypeRef same = create(NULL, CFSTR("+14155552671"), CFSTR("us")), canadian = create(NULL, CFSTR("(415) 555-2671"), CFSTR("ca"));
-		if (!CFEqual(number, same) || !CFEqual(number, canadian) || CFHash(number) != CFHash(same) || CFHash(number) != CFHash(canadian)) {
-			puts("FAIL: the same number in other forms is not equal");
-			failures++;
-		}
-		if (CFEqual(number, other)) {
-			puts("FAIL: two numbers are equal");
-			failures++;
+		for (size_t i = 0; i < sizeof(pairs) / sizeof(pairs[0]); i++) {
+			const struct pair *pair = &pairs[i];
+			CFTypeRef a = create(NULL, (__bridge CFStringRef)@(pair->a), (__bridge CFStringRef)@(pair->countryA));
+			CFTypeRef b = create(NULL, (__bridge CFStringRef)@(pair->b), (__bridge CFStringRef)@(pair->countryB));
+			if (!CFEqual(a, b) != !pair->equal || (pair->equal && CFHash(a) != CFHash(b))) {
+				printf("FAIL: \"%s\" (%s) and \"%s\" (%s) should %sbe equal\n", pair->a, pair->countryA, pair->b, pair->countryB, pair->equal ? "" : "not ");
+				failures++;
+			}
+			CFRelease(a);
+			CFRelease(b);
 		}
 		puts(failures ? "FAILED" : "PASS");
 		return failures != 0;
