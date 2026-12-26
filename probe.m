@@ -164,8 +164,11 @@ int main(void)
 				tab.preferredPlacement = placements[i];
 				CHECK([tab _tabBarPlacement] == i);
 			}
-			[tab _setTabBarPlacement:6];
-			CHECK([tab _tabBarPlacement] == -1 && tab.preferredPlacement == UITabPlacementAutomatic);
+			for (NSNumber *other in @[@(-1), @6]) {
+				tab.preferredPlacement = UITabPlacementPinned;
+				[tab _setTabBarPlacement:other.integerValue];
+				CHECK([tab _tabBarPlacement] == -1 && tab.preferredPlacement == UITabPlacementAutomatic);
+			}
 		}
 		Class preference = NSClassFromString(@"UIContentSizeCategoryPreference");
 		CHECK(preference != Nil && [[preference alloc] init] == nil);
