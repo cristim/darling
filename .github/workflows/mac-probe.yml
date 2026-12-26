@@ -12,4 +12,4 @@ jobs:
     - run: |
         sw_vers
         clang -isysroot $(xcrun --show-sdk-path) -framework CoreFoundation -framework SystemConfiguration sc-reachability-callback.c -o t
-        perl -e 'alarm 60; exec @ARGV' ./t || true
+        perl -e 'alarm 240; exec @ARGV' ./t || true

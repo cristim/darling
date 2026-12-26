@@ -44,6 +44,14 @@ static int calls_after(double seconds)
 	return calls;
 }
 
+/* A lookup takes long when a name server does not answer. */
+static int called_once(void)
+{
+	for (int i = 0; i < 40 && calls == 0; i++)
+		calls_after(1);
+	return calls_after(1) == 1;
+}
+
 static SCNetworkReachabilityRef named(const char *name) { return SCNetworkReachabilityCreateWithName(NULL, name); }
 
 struct step { SCNetworkReachabilityRef target; dispatch_queue_t queue; int ok; };
@@ -68,7 +76,7 @@ int main(void)
 	SCNetworkReachabilityRef t = named("localhost");
 	watch(t);
 	check("a queue is accepted", SCNetworkReachabilitySetDispatchQueue(t, queue));
-	check("a name is reported once on a queue", calls_after(2) == 1);
+	check("a name is reported once on a queue", called_once());
 	check("not on the main thread", !on_main);
 	check("localhost is a local address", last == local);
 	check("a second queue is refused", !SCNetworkReachabilitySetDispatchQueue(t, queue) && SCError() == kSCStatusInvalidArgument);
@@ -80,7 +88,7 @@ int main(void)
 	check("a run loop is accepted", SCNetworkReachabilityScheduleWithRunLoop(t, loop, mode));
 	check("a queue as well is refused", !SCNetworkReachabilitySetDispatchQueue(t, queue));
 	check("another mode is accepted", SCNetworkReachabilityScheduleWithRunLoop(t, loop, CFSTR("other")));
-	check("a name is reported once on a run loop", calls_after(2) == 1 && last == local);
+	check("a name is reported once on a run loop", called_once() && last == local);
 	check("on its thread", on_main);
 	check("the modes are removed", SCNetworkReachabilityUnscheduleFromRunLoop(t, loop, mode) && SCNetworkReachabilityUnscheduleFromRunLoop(t, loop, CFSTR("other")));
 	check("but not twice", !SCNetworkReachabilityUnscheduleFromRunLoop(t, loop, mode));
@@ -88,7 +96,7 @@ int main(void)
 	watch(t);
 	SCNetworkReachabilitySetDispatchQueue(t, queue);
 	SCNetworkReachabilityGetFlags(t, &flags);
-	check("a name that is found is reported after a question too", calls_after(2) == 1);
+	check("a name that is found is reported after a question too", called_once());
 	SCNetworkReachabilitySetDispatchQueue(t, NULL);
 
 	struct step s = { t, queue, 0 };
@@ -99,7 +107,7 @@ int main(void)
 	SCNetworkReachabilitySetCallback(t, NULL, NULL);
 	check("the context is released", references == 0);
 	SCNetworkReachabilitySetDispatchQueue(t, queue);
-	calls_after(1);
+	calls_after(3);
 	watch(t);
 	check("a callback that comes too late is not called", calls_after(1) == 0);
 	SCNetworkReachabilitySetDispatchQueue(t, NULL);
@@ -110,12 +118,26 @@ int main(void)
 	watch(t);
 	SCNetworkReachabilitySetDispatchQueue(t, queue);
 	CFRelease(t);
-	check("a target lives while it is scheduled", calls_after(2) == 1 && references == 1);
+	check("a target lives while it is scheduled", called_once() && references == 1);
+
+	SCNetworkReachabilityRef two[] = { named("localhost"), named("localhost") };
+	watch(two[0]);
+	SCNetworkReachabilityContext context = { 0, &calls, hold, drop, NULL };
+	SCNetworkReachabilitySetCallback(two[1], changed, &context);
+	for (int i = 0; i < 2; i++)
+		SCNetworkReachabilitySetDispatchQueue(two[i], queue);
+	for (int i = 0; i < 40 && calls < 2; i++)
+		calls_after(1);
+	check("two targets are both reported", calls_after(1) == 2 && last == local);
+	for (int i = 0; i < 2; i++) {
+		SCNetworkReachabilitySetDispatchQueue(two[i], NULL);
+		CFRelease(two[i]);
+	}
 
 	t = named("no-such-host.invalid");
 	watch(t);
 	SCNetworkReachabilitySetDispatchQueue(t, queue);
-	check("a name that does not exist is not reachable", calls_after(8) == 1 && last == 0);
+	check("a name that does not exist is not reachable", called_once() && last == 0);
 	SCNetworkReachabilitySetDispatchQueue(t, NULL);
 	CFRelease(t);
 
