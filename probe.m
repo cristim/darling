@@ -1,44 +1,78 @@
+// Copyright (C) 2026 Lubos Dolezel
+//
+// NSMenu's minimumWidth: the menu is at least that wide, its height does not change, and any value is stored as it
+// is. An archive keeps the width; a copy does not (QUIRK). Observed through the public API on macOS 26.7.3.
 #import <AppKit/AppKit.h>
 #include <math.h>
-static NSMenu *make(void) {
-    NSMenu *m = [[NSMenu alloc] initWithTitle: @"t"];
-    [m addItemWithTitle: @"Item" action: NULL keyEquivalent: @""];
-    return m;
+#include <stdio.h>
+
+static int failures;
+
+static void expect(BOOL ok, const char *what)
+{
+    printf("%s: %s\n", ok ? "PASS" : "FAIL", what);
+    failures += !ok;
 }
-static void show(const char *what, NSMenu *m) { NSSize s = m.size; printf("%s: min=%g size=%g x %g\n", what, m.minimumWidth, s.width, s.height); }
-@interface Obs : NSObject @end
-@implementation Obs
-- (void) observeValueForKeyPath: (NSString *) k ofObject: (id) o change: (NSDictionary *) c context: (void *) x { printf("KVO %s\n", k.UTF8String); }
-@end
-int main(void) {
-    setvbuf(stdout, NULL, _IONBF, 0);
+
+static NSDictionary *archivedMenu(NSData *data)
+{
+    NSDictionary *archive = [NSPropertyListSerialization propertyListWithData: data options: 0 format: NULL error: NULL];
+    for (id object in [archive objectForKey: @"$objects"])
+        if ([object isKindOfClass: [NSDictionary class]] && [object objectForKey: @"NSMenuItems"] != nil)
+            return object;
+    return nil;
+}
+
+int main(void)
+{
     @autoreleasepool {
         [NSApplication sharedApplication];
-        show("default", make());
-        double v[] = { 300, 300.5, 10, 0, -5, 100000, INFINITY, NAN };
-        for (int i = 0; i < 8; i++) {
-            NSMenu *m = make(); m.minimumWidth = v[i];
-            char b[64]; snprintf(b, sizeof b, "set %g", v[i]);
-            printf("%s: min=%g\n", b, m.minimumWidth);
-            if (i < 6) show(b, m);
+        NSMenu *menu = [[NSMenu alloc] initWithTitle: @"Menu"];
+        if (![menu respondsToSelector: @selector(setMinimumWidth:)]) {
+            printf("FAIL: NSMenu has no minimumWidth\n");
+            return 1;
         }
-        NSMenu *m = make(); m.minimumWidth = 300; show("300 first", m); m.minimumWidth = 0; show("back to 0", m);
-        m.minimumWidth = 250; NSMenu *c = [m copy]; show("copy of 250", c);
-        NSMenu *e = [[NSMenu alloc] initWithTitle: @""]; show("empty", e); e.minimumWidth = 200; show("empty 200", e);
-        NSMenu *k = make(); [k addItemWithTitle: @"Copy" action: NULL keyEquivalent: @"c"]; show("with key", k); k.minimumWidth = 200; show("with key 200", k);
-        NSMenu *p = make(), *s = make(); [p itemAtIndex: 0].submenu = s; p.minimumWidth = 200; show("parent 200", p); show("submenu", s);
-        NSData *d = [NSKeyedArchiver archivedDataWithRootObject: m requiringSecureCoding: NO error: NULL];
-        printf("archived %d\n", d != nil);
-        NSKeyedUnarchiver *u = [[NSKeyedUnarchiver alloc] initForReadingFromData: d error: NULL]; u.requiresSecureCoding = NO;
-        NSMenu *r = [u decodeObjectForKey: NSKeyedArchiveRootObjectKey]; if (r) show("unarchived 250", r);
-        NSDictionary *pl = [NSPropertyListSerialization propertyListWithData: d options: 0 format: NULL error: NULL];
-        for (id o in pl[@"$objects"]) if ([o isKindOfClass: [NSDictionary class]] && o[@"NSMenuItems"]) {
-            for (NSString *key in [[o allKeys] sortedArrayUsingSelector: @selector(compare:)]) printf("key %s\n", key.UTF8String);
-            printf("NSMinimumWidth-like values: %s\n", [[[o description] stringByReplacingOccurrencesOfString: @"\n" withString: @" "] UTF8String]);
-        }
-        Obs *ob = [Obs new]; NSMenu *o = make(); [o addObserver: ob forKeyPath: @"minimumWidth" options: 0 context: NULL]; o.minimumWidth = 80; o.minimumWidth = 80; [o removeObserver: ob forKeyPath: @"minimumWidth"];
-        NSPopUpButton *b = [[NSPopUpButton alloc] initWithFrame: NSMakeRect(0, 0, 100, 25) pullsDown: NO]; [b addItemWithTitle: @"A"]; printf("popup menu min=%g\n", b.menu.minimumWidth);
-        printf("DONE\n");
+        [menu addItemWithTitle: @"Item" action: NULL keyEquivalent: @""];
+        NSSize natural = [menu size];
+        expect([menu minimumWidth] == 0, "a new menu has no minimum width");
+
+        [menu setMinimumWidth: 300.5];
+        expect([menu minimumWidth] == 300.5, "the width is returned");
+        expect([menu size].width == 300.5 && [menu size].height == natural.height, "the menu is as wide as its minimum width");
+        [menu setMinimumWidth: 10];
+        expect([menu minimumWidth] == 10 && NSEqualSizes([menu size], natural), "a smaller minimum does not narrow the menu");
+        [menu setMinimumWidth: -5];
+        expect([menu minimumWidth] == -5 && NSEqualSizes([menu size], natural), "a negative width is stored and has no effect");
+        [menu setMinimumWidth: NAN];
+        expect(isnan([menu minimumWidth]), "NaN is stored");
+        [menu setMinimumWidth: 0];
+        expect(NSEqualSizes([menu size], natural), "0 restores the natural size");
+
+        NSMenu *submenu = [[NSMenu alloc] initWithTitle: @"Submenu"];
+        [submenu addItemWithTitle: @"Item" action: NULL keyEquivalent: @""];
+        [[menu itemAtIndex: 0] setSubmenu: submenu];
+        [menu setMinimumWidth: 250];
+        expect([menu size].width == 250 && NSEqualSizes([submenu size], natural), "a submenu has a width of its own");
+
+        NSMenu *copy = [menu copy];
+        // QUIRK: a copy has no minimum width. Not documented. Evidence: black-box observation on macOS 26.7.3 (tier 2).
+        expect([copy minimumWidth] == 0, "test_quirk_menu_copy_minimum_width: a copy has no minimum width");
+
+        NSData *data = [NSKeyedArchiver archivedDataWithRootObject: menu requiringSecureCoding: NO error: NULL];
+        expect([[archivedMenu(data) objectForKey: @"NSMenuMinimumWidth"] doubleValue] == 250, "the archive has the width");
+        NSKeyedUnarchiver *unarchiver = [[NSKeyedUnarchiver alloc] initForReadingFromData: data error: NULL];
+        [unarchiver setRequiresSecureCoding: NO];
+        NSMenu *decoded = [unarchiver decodeObjectForKey: NSKeyedArchiveRootObjectKey];
+        expect([decoded minimumWidth] == 250 && [decoded size].width == 250, "an unarchived menu has the width");
+        data = [NSKeyedArchiver archivedDataWithRootObject: copy requiringSecureCoding: NO error: NULL];
+        expect(archivedMenu(data) != nil && [archivedMenu(data) objectForKey: @"NSMenuMinimumWidth"] == nil,
+               "the archive of a menu without one has no width");
+
+        [unarchiver release];
+        [copy release];
+        [submenu release];
+        [menu release];
     }
-    return 0;
+    printf(failures ? "FAILED\n" : "PASS\n");
+    return failures != 0;
 }
