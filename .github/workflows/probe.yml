@@ -1,0 +1,10 @@
+name: outline cells probe
+on: {push: {branches: ['ci-proof/outline-cells-mac']}}
+permissions: {contents: read}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sw_vers; clang -fobjc-arc -O1 -Wno-deprecated-declarations -framework AppKit outline.m -o outline && ./outline
