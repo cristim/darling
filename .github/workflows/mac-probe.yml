@@ -1,0 +1,17 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/mac-new-tests']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          xcrun clang -Wall double_newlapack.c -framework Accelerate -o acc && codesign -s - -f acc && echo "RUN double_newlapack" && perl -e 'alarm 60; exec @ARGV' ./acc || echo "exit code $?"
+          xcrun clang -Wall coretext-font-collection-copy-attribute.m -framework Foundation -framework CoreText -o fonts && codesign -s - -f fonts && echo "RUN coretext-font-collection-copy-attribute" && perl -e 'alarm 90; exec @ARGV' ./fonts || echo "exit code $?"
