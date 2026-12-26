@@ -1,6 +1,7 @@
 // Public AppKit API only. How NSCell and NSOutlineView treat object values that do not adopt NSCopying,
 // and when expanding an item changes the width of the outline column.
 #import <AppKit/AppKit.h>
+#import <objc/runtime.h>
 
 @interface Plain : NSObject { @public NSString *_name; } @end
 @implementation Plain
@@ -58,7 +59,7 @@ static void cell(Class k) {
 	@catch (NSException *e) { printf("%s copy with plain: threw %s\n", class_getName(k), e.name.UTF8String); }
 }
 
-static void outline(const char *label, BOOL views, BOOL strings, BOOL autoresize) {
+static void runOutline(const char *label, BOOL views, BOOL strings, BOOL autoresize) {
 	Source *s = views ? [[ViewSource alloc] init] : [[Source alloc] init]; s->_strings = strings;
 	Plain *(^mk)(NSString *) = ^(NSString *n) { Plain *p = [[Plain alloc] init]; p->_name = n; return p; };
 	NSString *wide = [@"" stringByPaddingToLength:80 withString:@"W" startingAtIndex:0];
@@ -87,8 +88,8 @@ int main(void) {
 		cell([NSCell class]); cell([NSTextFieldCell class]); cell([NSActionCell class]);
 		for (int a = 1; a >= 0; a--) {
 			printf("-- autoresizesOutlineColumn=%d\n", a);
-			outline("view-based, plain values", YES, NO, a); outline("view-based, string values", YES, YES, a);
-			outline("cell-based, string values", NO, YES, a); outline("cell-based, plain values", NO, NO, a);
+			runOutline("view-based, plain values", YES, NO, a); runOutline("view-based, string values", YES, YES, a);
+			runOutline("cell-based, string values", NO, YES, a); runOutline("cell-based, plain values", NO, NO, a);
 		}
 		printf("DONE\n");
 	}
