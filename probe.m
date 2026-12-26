@@ -8,7 +8,7 @@ extern const char *_protocol_getMethodTypeEncoding(Protocol *, SEL, BOOL, BOOL);
 @interface Obj : NSObject <Svc> @end
 @implementation Obj - (void)oneWay:(NSString *)s { printf("    EXPORTED oneWay %s current %d\n", s.UTF8String, [NSXPCConnection currentConnection] != nil); } - (void)ask:(NSString *)s reply:(void (^)(NSString *))r { printf("    EXPORTED ask %s\n", s.UTF8String); r([s stringByAppendingString:@"!"]); } @end
 static void show(const char *n, id m) { char *d = m ? xpc_copy_description((xpc_object_t)m) : strdup("nil"); printf("    %s class %s: %s\n", n, m ? object_getClassName(m) : "nil", d); free(d); }
-@interface T : NSObject { @public dispatch_queue_t q; void (^onMessage)(id); void (^onError)(id); __weak T *peer; const char *name; BOOL noReply; int bad; } @end
+@interface T : NSObject { @public dispatch_queue_t q; void (^onMessage)(id, id); int second; void (^onError)(id); __weak T *peer; const char *name; BOOL noReply; int bad; } @end
 #define LOG(...) do { printf("  [%s] ", name); printf(__VA_ARGS__); printf("\n"); } while (0)
 @implementation T
 - (audit_token_t)auditToken { LOG("auditToken"); audit_token_t t = {{1, 2, 3, 4, 5, 6, 7, 8}}; return t; }
@@ -16,12 +16,12 @@ static void show(const char *n, id m) { char *d = m ? xpc_copy_description((xpc_
 - (int)processIdentifier { LOG("processIdentifier"); return 4242; } - (int)auditSessionIdentifier { LOG("auditSessionIdentifier"); return 77; }
 - (unsigned)effectiveGroupIdentifier { LOG("egid"); return 88; } - (unsigned)effectiveUserIdentifier { LOG("euid"); return 99; }
 - (void)setTargetQueue:(dispatch_queue_t)x { LOG("setTargetQueue: %s", x ? dispatch_queue_get_label(x) : "NULL"); q = x; }
-- (void)setErrorHandler:(void (^)(id))h { LOG("setErrorHandler: %d", h != nil); onError = [h copy]; } - (void)setMessageHandler:(void (^)(id))h { LOG("setMessageHandler: %d", h != nil); onMessage = [h copy]; }
+- (void)setErrorHandler:(void (^)(id))h { LOG("setErrorHandler: %d", h != nil); onError = [h copy]; } - (void)setMessageHandler:(void (^)(id, id))h { LOG("setMessageHandler: %d", h != nil); onMessage = [h copy]; }
 - (void)sendBarrierBlock:(void (^)(void))b { LOG("sendBarrierBlock:"); b(); }
-- (void)sendMessage:(id)m { LOG("sendMessage:"); show("message", m); T *p = peer; if (p) dispatch_async(p->q ?: dispatch_get_main_queue(), ^{ p->onMessage(m); }); }
-- (void)sendNotification:(id)m { LOG("sendNotification:"); show("notification", m); T *p = peer; if (p) dispatch_async(p->q ?: dispatch_get_main_queue(), ^{ p->onMessage(m); }); }
+- (void)sendMessage:(id)m { LOG("sendMessage:"); show("message", m); T *p = peer; if (p) dispatch_async(p->q ?: dispatch_get_main_queue(), ^{ p->onMessage(m, nil); }); }
+- (void)sendNotification:(id)m { LOG("sendNotification:"); show("notification", m); T *p = peer; if (p) dispatch_async(p->q ?: dispatch_get_main_queue(), ^{ p->onMessage(m, nil); }); }
 static id fake(id m) { xpc_object_t r = xpc_dictionary_create(NULL, NULL, 0); return (id)r; }
-- (void)sendMessageWithReply:(id)m onQueue:(dispatch_queue_t)rq replyHandler:(void (^)(id))h { LOG("sendMessageWithReply:onQueue: %s", rq ? dispatch_queue_get_label(rq) : "NULL"); show("message", m); if (noReply) return; h = [h copy]; id r = bad == 1 ? (id)XPC_ERROR_CONNECTION_INVALID : bad == 2 ? (id)XPC_ERROR_CONNECTION_INTERRUPTED : bad == 3 ? [NSError errorWithDomain:@"Mine" code:7 userInfo:nil] : fake(m); dispatch_async(rq ?: q, ^{ h(r); }); }
+- (void)sendMessageWithReply:(id)m onQueue:(dispatch_queue_t)rq replyHandler:(void (^)(id))h { LOG("sendMessageWithReply:onQueue: %s", rq ? dispatch_queue_get_label(rq) : "NULL"); show("message", m); if (second) { T *o = peer; int w = second; dispatch_async(o->q, ^{ printf("    deliver with second = %s\n", w == 1 ? "nil" : w == 2 ? "an empty dictionary" : "the message"); o->onMessage(m, w == 1 ? nil : w == 2 ? (id)xpc_dictionary_create(NULL, NULL, 0) : m); }); return; } if (noReply) return; h = [h copy]; id r = bad == 1 ? (id)XPC_ERROR_CONNECTION_INVALID : bad == 2 ? (id)XPC_ERROR_CONNECTION_INTERRUPTED : bad == 3 ? [NSError errorWithDomain:@"Mine" code:7 userInfo:nil] : fake(m); dispatch_async(rq ?: q, ^{ h(r); }); }
 - (id)sendMessageWithReplySync:(id)m { LOG("sendMessageWithReplySync:"); show("message", m); return bad == 1 ? (id)XPC_ERROR_CONNECTION_INVALID : bad == 3 ? (id)[NSError errorWithDomain:@"Mine" code:7 userInfo:nil] : fake(m); }
 - (BOOL)respondsToSelector:(SEL)s { BOOL r = [super respondsToSelector:s]; LOG("respondsToSelector: %s %d", sel_getName(s), r); return r; }
 - (id)forwardingTargetForSelector:(SEL)s { LOG("UNKNOWN %s", sel_getName(s)); return nil; }
@@ -45,6 +45,7 @@ int main(void) { setvbuf(stdout, 0, _IONBF, 0); @autoreleasepool {
 	STEP("ask, empty reply", [[ca remoteObjectProxyWithErrorHandler:^(NSError *e) { printf("    ERROR %s\n", e.description.UTF8String); }] ask:@"q" reply:^(NSString *r) { printf("    REPLY %s\n", r.UTF8String); }]);
 	for (int i = 1; i <= 3; i++) { a->bad = i; printf("bad %d\n", i); STEP("ask, bad reply", [[ca remoteObjectProxyWithErrorHandler:^(NSError *e) { printf("    ERROR %s\n", e.description.UTF8String); }] ask:@"q" reply:^(NSString *r) { printf("    REPLY %s\n", r.UTF8String); }]); }
 	for (int i = 0; i <= 3; i++) { if (i == 2) continue; a->bad = i; printf("bad %d\n", i); STEP("sync ask", [[ca synchronousRemoteObjectProxyWithErrorHandler:^(NSError *e) { printf("    ERROR %s\n", e.description.UTF8String); }] ask:@"q" reply:^(NSString *r) { printf("    REPLY %s\n", r.UTF8String); }]); } a->bad = 0;
+	for (int i = 1; i <= 3; i++) { a->second = i; STEP("ask, delivered to b", [[ca remoteObjectProxyWithErrorHandler:^(NSError *e) { printf("    ERROR %s\n", e.description.UTF8String); }] ask:@"q" reply:^(NSString *r) { printf("    REPLY %s\n", r.UTF8String); }]); } a->second = 0;
 	STEP("barrier", [ca scheduleSendBarrierBlock:^{ printf("    BARRIER\n"); }]);
 	a->noReply = YES; STEP("ask, never answered", [[ca remoteObjectProxyWithErrorHandler:^(NSError *e) { printf("    ERROR %s\n", e.description.UTF8String); }] ask:@"q" reply:^(NSString *r) { printf("    REPLY %s\n", r.UTF8String); }]);
 	STEP("error interrupted", dispatch_async(a->q ?: dispatch_get_main_queue(), ^{ a->onError((id)XPC_ERROR_CONNECTION_INTERRUPTED); })); STEP("invalidate", [ca invalidate]); STEP("error invalid after invalidate", dispatch_async(a->q ?: dispatch_get_main_queue(), ^{ a->onError((id)XPC_ERROR_CONNECTION_INVALID); }));
