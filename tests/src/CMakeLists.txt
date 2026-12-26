@@ -104,6 +104,7 @@ foreach (entry IN ITEMS
 		"appkit_view_safe_area_layout_guide|cocotron/tests/appkit-view-safe-area-layout-guide.m|AppKit|DISPLAY"
 		"appkit_pasteboard_api|cocotron/tests/appkit-pasteboard-api.m|AppKit,CoreFoundation|"
 		"appkit_popup_item_targets|cocotron/tests/appkit-popup-item-targets.m|AppKit|"
+		"appkit_system_info_popover_badge|cocotron/tests/appkit-system-info-popover-badge.m|AppKit|DISPLAY"
 		"appkit_textfield_cell_interior|cocotron/tests/appkit-textfield-cell-interior.m|AppKit|DISPLAY"
 		"appkit_window_saved_frame_menu|cocotron/tests/appkit-window-saved-frame-menu.m|AppKit|DISPLAY"
 		"foundation_nsxpc_reply_leak|foundation/tests/nsxpc-reply-leak.m||"
@@ -189,6 +190,10 @@ endforeach()
 darling_guest_test(opengl_iosurface_cpu_writes DISPLAY LIBRARIES OpenGL IOSurface CoreFoundation)
 darling_guest_test(opengl_viewless_flush DISPLAY LIBRARIES AppKit OpenGL)
 darling_guest_test(opengl_viewless_flush_cgl DISPLAY LIBRARIES OpenGL)
+
+# AppKit: view to backing store conversions
+darling_guest_test(appkit_view_backing_flipped DISPLAY LIBRARIES AppKit Foundation)
+darling_guest_test(appkit_text_content_type DISPLAY LIBRARIES AppKit Foundation)
 
 # AuthenticationServices
 foreach (name IN ITEMS constants controller web_session_error_domain)
@@ -532,6 +537,24 @@ if (SWIFT_TOOLCHAIN_FOUND AND TARGET AuthenticationServices_x86_64)
 	set_tests_properties(authenticationservices_swift_x86_64 PROPERTIES TIMEOUT 120)
 endif()
 
+# The Swift API of CloudKitCode
+if (SWIFT_TOOLCHAIN_FOUND AND TARGET CloudKit_x86_64 AND TARGET swiftCloudKit AND TARGET swiftCloudKitCode)
+	set(swift_dir "${CMAKE_SOURCE_DIR}/src/external/swift")
+	set(DARLING_SWIFT_STDLIB_MODULES "${swift_dir}/stdlib-modules")
+	add_darling_swift_object(cloudkitcode_swift_test
+		SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/cloudkitcode_swift.swift")
+	add_darling_executable(cloudkitcode_swift_x86_64 ARCHS x86_64 SOURCES ${cloudkitcode_swift_test_OBJECT})
+	set_target_properties(cloudkitcode_swift_x86_64 PROPERTIES LINKER_LANGUAGE C)
+	set_property(TARGET cloudkitcode_swift_x86_64 APPEND_STRING PROPERTY LINK_FLAGS
+		" -mmacosx-version-min=${DARLING_SWIFT_DEPLOYMENT_TARGET} \"-Wl,-L,${CMAKE_BINARY_DIR}/src/external/swift\" \"-Wl,-L,${swift_dir}\"")
+	add_dependencies(cloudkitcode_swift_x86_64 swiftCloudKitCode swiftFoundation)
+	target_link_libraries(cloudkitcode_swift_x86_64 swiftCloudKitCode CloudKit Foundation objc
+		"${swift_dir}/libswiftCore.dylib" swiftFoundation)
+	add_test(NAME cloudkitcode_swift_x86_64
+		COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:cloudkitcode_swift_x86_64>)
+	set_tests_properties(cloudkitcode_swift_x86_64 PROPERTIES TIMEOUT 120)
+endif()
+
 # The weakly imported Swift API of the system frameworks
 if (SWIFT_TOOLCHAIN_FOUND AND TARGET Accessibility_x86_64)
 	set(swift_dir "${CMAKE_SOURCE_DIR}/src/external/swift")
@@ -621,7 +644,7 @@ foreach (name IN ITEMS
 	uikit_keyboard_notifications uikit_label_layout uikit_label_text uikit_layout_margins uikit_layout_values
 	uikit_lists-leftovers_models uikit_lists-leftovers_views uikit_mac_idiom_setting uikit_pasteboard_content_size
 	uikit_presentation_window_resize uikit_private_classes uikit_private_constants uikit_private_functions
-	uikit_private_geometry uikit_private_symbols uikit_remainder_dynamics uikit_remainder_members uikit_scene_configuration uikit_screens
+	uikit_private_geometry uikit_private_methods uikit_private_symbols uikit_remainder_dynamics uikit_remainder_members uikit_scene_configuration uikit_screens
 	uikit_scrolling_collectionview uikit_scrolling_indicators uikit_scrolling_scrollview uikit_scrolling_tableview
 	uikit_text_attachments uikit_text_drawing uikit_text_formatting_configuration uikit_text_input
 	uikit_text_styles uikit_textkit2_navigation uikit_textleft_search uikit_textleft_services
@@ -1157,15 +1180,22 @@ endforeach()
 # CoreVideo, Contacts, Intents, CloudKit, ProtocolBuffer, Vision and QuickLookUI
 darling_guest_test(contacts_constants LIBRARIES Contacts)
 darling_guest_test(contacts_private_symbols LIBRARIES Contacts)
+darling_guest_test(corelocation_placemarks ARCHS x86_64 LIBRARIES CoreLocation Contacts MapKit)
 darling_guest_test(intents-object ARC ARCHS x86_64 LIBRARIES Intents)
 if (TARGET Intents)
 	darling_guest_test(intents_home_timer_classes ARC ARCHS x86_64 LIBRARIES Intents)
+	darling_guest_test(intents_media ARC ARCHS x86_64 LIBRARIES Intents)
+	darling_guest_test(intents_restaurants ARC ARCHS x86_64 LIBRARIES Intents CoreLocation)
+endif()
+if (TARGET swiftCloudKit)
+	darling_guest_test(cloudkit_reexports_swift_overlay ARCHS x86_64 i386 arm64 LIBRARIES CloudKit)
 endif()
 darling_guest_test(cloudkit_private_symbols LIBRARIES CloudKit)
 darling_guest_test(cloudkit_record_kvc ARC LIBRARIES CloudKit)
 darling_guest_test(cloudkit_expression_value ARC LIBRARIES CloudKit)
 darling_guest_test(cloudkit_create_guid ARC LIBRARIES CloudKit)
 darling_guest_test(cloudkit_container_init_options ARC LIBRARIES CloudKit)
+darling_guest_test(cloudkit_serialize_modifications ARC LIBRARIES CloudKit CoreLocation)
 darling_guest_test(protocolbuffer_reader ARC)
 darling_guest_test(vision_track_legacy_facecore LIBRARIES Vision CoreGraphics)
 darling_guest_test(quicklookui_warping_window_effect LIBRARIES QuickLookUI)
@@ -1274,6 +1304,22 @@ if (TARGET PreferencePanes)
 		endif()
 	endforeach()
 endif()
+if (TARGET SpeechObjects)
+	darling_guest_test(speechobjects_voice_object ARC)
+	foreach (arch IN ITEMS x86_64 i386)
+		if (TARGET speechobjects_voice_object_${arch})
+			add_dependencies(speechobjects_voice_object_${arch} SpeechObjects)
+		endif()
+	endforeach()
+endif()
+if (COMPONENT_gui AND TARGET UniversalAccess)
+	darling_guest_test(universalaccess_shortcut_picker ARC)
+	foreach (arch IN ITEMS x86_64 i386)
+		if (TARGET universalaccess_shortcut_picker_${arch})
+			add_dependencies(universalaccess_shortcut_picker_${arch} UniversalAccess)
+		endif()
+	endforeach()
+endif()
 darling_guest_test(cachedelete_copy_purgeable_space LIBRARIES CacheDelete CoreFoundation)
 darling_guest_test(cachedelete_purge_space LIBRARIES CacheDelete CoreFoundation)
 darling_guest_test(coreui_draw_options LIBRARIES CoreFoundation)
@@ -1288,11 +1334,21 @@ darling_guest_test(pdfkit_view DISPLAY LIBRARIES PDFKit CoreGraphics AppKit)
 darling_guest_test(pdfkit_constants LIBRARIES PDFKit)
 darling_guest_test(pdfkit_destination LIBRARIES PDFKit)
 darling_guest_test(pdfkit_documented_constants LIBRARIES PDFKit)
+darling_guest_test(pdfkit_preview_constants LIBRARIES PDFKit AppKit)
+foreach (arch IN ITEMS x86_64 i386)
+	if (TARGET CFOpenDirectory AND "${arch}" IN_LIST DARLING_ARCHS)
+		add_darling_executable(opendirectory_record_details_${arch} ARCHS ${arch} SOURCES ${CMAKE_SOURCE_DIR}/tests/opendirectory/record-details.c)
+		target_link_libraries(opendirectory_record_details_${arch} CFOpenDirectory CoreFoundation)
+		add_test(NAME opendirectory_record_details_${arch} COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:opendirectory_record_details_${arch}>)
+		set_tests_properties(opendirectory_record_details_${arch} PROPERTIES TIMEOUT 120)
+	endif()
+endforeach()
 darling_guest_test(pdfkit_page_image_options LIBRARIES PDFKit)
 # Classes and constants that the tests look up with dlopen
 foreach (entry IN ITEMS Accounts:accounts-extra-constants AuthKit:authkit-symbols
 		DataDetectors:datadetectors-constants DataDetectorsCore:datadetectorscore-constants
-		LinkPresentation:linkpresentation-classes ContactsUI:contactsui-stub-classes)
+		LinkPresentation:linkpresentation-classes ContactsUI:contactsui-stub-classes
+		Accessibility:accessibility-technology-constants CoreSpotlight:corespotlight-extra-symbols)
 	string(REPLACE ":" ";" entry ${entry})
 	list(GET entry 0 framework)
 	list(GET entry 1 test)
@@ -1350,3 +1406,7 @@ endif()
 if ("i386" IN_LIST DARLING_ARCHS)
 	darling_guest_test(sound_manager_info ARCHS i386 LIBRARIES Carbon CoreFoundation)
 endif()
+
+
+# ScreenCaptureKit: stream outputs
+darling_guest_test(screencapturekit_stream_outputs DISPLAY ARCHS x86_64 LIBRARIES ScreenCaptureKit CoreMedia Foundation)
