@@ -1,0 +1,17 @@
+name: KVC null test
+on:
+  push:
+    branches: [ci-proof/mac-kvc-null]
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          set +e; sw_vers
+          xcrun clang -Wall -fno-objc-arc kvc-set-values-null.m -framework Foundation -o t && ./t; echo "probe exit $?"
+          xcrun clang -fobjc-arc old.m -framework Foundation -o old && ./old
