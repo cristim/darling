@@ -15,6 +15,7 @@ int main(void)
 		CHECK([PATHS(103, NSUserDomainMask, YES) isEqual:home]);
 		CHECK([PATHS(103, NSUserDomainMask, NO) isEqual:@[ @"~" ]]);
 		CHECK([PATHS(103, NSAllDomainsMask, YES) isEqual:home]);
+		CHECK([PATHS(103, 1 << 16, NO) isEqual:@[ @"~" ]] && PATHS(103, 1 << 16, YES).count == 1); // the account's own home
 		CHECK(PATHS(103, NSLocalDomainMask | NSNetworkDomainMask | NSSystemDomainMask, YES).count == 0);
 		CHECK(PATHS(104, NSAllDomainsMask, YES).count == 0);
 
