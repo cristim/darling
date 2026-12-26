@@ -3,6 +3,7 @@ project(_AppIntents_AppKit)
 set(DYLIB_COMPAT_VERSION "1.0.0")
 set(DYLIB_CURRENT_VERSION "1.0.0")
 
+# Whoever supplies swiftAppIntents, its module has to have EntityIdentifier.
 if (TARGET swiftAppIntents AND TARGET swiftAppKit)
 	set(DARLING_SWIFT_STDLIB_MODULES "${DARLING_TOP_DIRECTORY}/src/external/swift/stdlib-modules")
 	set(DARLING_SWIFT_RUNTIME_DIR "${DARLING_TOP_DIRECTORY}/src/external/swift")
@@ -28,7 +29,8 @@ if (TARGET swiftAppIntents AND TARGET swiftAppKit)
 			Foundation
 	)
 
-	# The compiler imports this module by itself where a source of this build imports both AppIntents and AppKit.
+	# With -enable-cross-import-overlays, the compiler imports this module by itself where a source of this build
+	# imports both AppIntents and AppKit.
 	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
 		configure_file(AppKit.swiftoverlay
 			"${DARLING_SWIFT_MODULE_DIR}/${arch}/AppIntents.swiftcrossimport/AppKit.swiftoverlay" COPYONLY)

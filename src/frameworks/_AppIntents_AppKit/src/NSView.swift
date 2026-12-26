@@ -20,9 +20,9 @@
 import AppKit
 import ObjectiveC
 
-// What AppIntents adds to AppKit: a cross-import overlay, which the compiler imports in place of AppIntents where a
-// client imports both modules. That is why it re-exports AppIntents. Nothing in Darling looks for the entities of
-// views: a view keeps the identifier that it is given.
+// What AppIntents adds to AppKit: a cross-import overlay. With -enable-cross-import-overlays, the compiler imports it
+// in place of AppIntents where a client imports both modules. That is why it re-exports AppIntents. Nothing in Darling
+// looks for the entities of views: a view keeps the identifier that it is given.
 // Not here yet: NSView.appEntityUIElementProvider, whose types are missing from AppIntents.
 
 // The identifier as an object, which a view can hold.

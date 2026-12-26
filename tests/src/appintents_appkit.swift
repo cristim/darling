@@ -75,7 +75,8 @@ func bytesInUse() -> Int {
 	_ = growth(views: 100, identifiers: true)
 	let without = growth(views: 2000, identifiers: false), with = growth(views: 2000, identifiers: true)
 	let kept = growth(views: 2000, identifiers: true, kept: true)
-	check(kept > 4_000_000, "the memory of identifiers that are kept can be measured: \(kept) bytes")
+	let bare = growth(views: 2000, identifiers: false, kept: true)
+	check(kept - bare > 4_000_000, "kept identifiers can be measured: \(kept) bytes, \(bare) for the views alone")
 	check(with - without < 4_000_000, "the identifier goes away with the view: \(with) bytes, \(without) without")
 }
 
