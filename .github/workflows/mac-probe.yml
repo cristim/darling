@@ -11,5 +11,5 @@ jobs:
         persist-credentials: false
     - run: |
         sw_vers
-        clang -target $(uname -m)-apple-ios18.0-macabi -isysroot $(xcrun --show-sdk-path) -iframework $(xcrun --show-sdk-path)/System/iOSSupport/System/Library/Frameworks -fobjc-arc -framework Foundation -framework UIKit promoted_content_ui.m -o t
+        clang -isysroot $(xcrun --show-sdk-path) -fobjc-arc -framework CoreFoundation -framework SystemConfiguration -framework Network reach.m -o t
         perl -e 'alarm 60; exec @ARGV' ./t || true
