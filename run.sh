@@ -1,6 +1,6 @@
 #!/bin/bash
 cd "$(dirname "$0")/probe" || exit 1
-clang -fobjc-arc -w kinds.m -framework Foundation -o kinds && clang -fno-objc-arc -w calls.m -framework Foundation -o calls || exit 1
+clang -fobjc-arc -w kinds.m -framework Foundation -o kinds && clang -fobjc-arc -w calls.m -framework Foundation -o calls || exit 1
 limit() { perl -e 'alarm shift; exec @ARGV' "$@" < /dev/null 2>&1; }
 for l in IDS BiomeLibrary ApplicationFirewall SystemDesktopAppearance IntlPreferences; do echo "== $l"; limit 20 ./kinds $l; echo "status $?"; done
 echo "== calls"; n=$(limit 20 ./calls list); echo "$n cases"
