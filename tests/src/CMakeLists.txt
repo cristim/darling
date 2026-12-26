@@ -1158,6 +1158,12 @@ darling_guest_test(coremedia_fig_video_alpha LIBRARIES CoreMedia CoreFoundation)
 darling_guest_test(videotoolbox_decoder_extension_props LIBRARIES VideoToolbox CoreFoundation)
 darling_guest_test(cachedelete_copy_purgeable_space LIBRARIES CacheDelete CoreFoundation)
 darling_guest_test(cachedelete_purge_space LIBRARIES CacheDelete CoreFoundation)
+darling_guest_test(coreui_draw_options LIBRARIES CoreFoundation)
+foreach (arch IN ITEMS x86_64 i386)
+	if (TARGET coreui_draw_options_${arch} AND TARGET CoreUI)
+		add_dependencies(coreui_draw_options_${arch} CoreUI)
+	endif()
+endforeach()
 darling_guest_test(pdfkit_document LIBRARIES PDFKit CoreGraphics)
 # these include headers of private frameworks
 foreach (name IN ITEMS ConfigurationProfiles:configurationprofiles_constants SkyLight:skylight_plugin_power
