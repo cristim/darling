@@ -45,6 +45,8 @@ int main(void)
 	@autoreleasepool {
 		NSURL *none = nil;
 		checkURL([NSURL URLWithString:@"https://example.com/a"]);
+		/* Has no path, like no URL. */
+		checkURL([NSURL URLWithString:@"mailto:someone@example.com"]);
 		checkURL(none);
 	}
 	printf(failures == 0 ? "PASS\n" : "%d checks failed\n", failures);
