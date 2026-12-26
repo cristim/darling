@@ -19,6 +19,15 @@
 
 #include <Foundation/Foundation.h>
 
-@interface PHCloudIdentifier : NSObject
+NS_ASSUME_NONNULL_BEGIN
 
+API_AVAILABLE(macos(10.13))
+@interface PHCloudIdentifier : NSObject <NSCopying, NSSecureCoding> {
+    NSString *_stringValue;
+}
+@property (class, nonatomic, retain, readonly) PHCloudIdentifier *notFoundIdentifier;
+@property (nonatomic, retain, readonly) NSString *stringValue;
+- (instancetype)initWithStringValue:(NSString *)stringValue;
 @end
+
+NS_ASSUME_NONNULL_END

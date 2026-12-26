@@ -22,6 +22,65 @@
 
 @implementation PHCloudIdentifier
 
++ (BOOL)supportsSecureCoding
+{
+    return YES;
+}
+
++ (PHCloudIdentifier *)notFoundIdentifier
+{
+    static PHCloudIdentifier *notFound;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        notFound = [[self alloc] initWithStringValue: @""];
+    });
+    return notFound;
+}
+
+- (instancetype)initWithStringValue:(NSString *)stringValue
+{
+    if ((self = [super init]))
+        _stringValue = [stringValue copy];
+    return self;
+}
+
+- (instancetype)initWithCoder:(NSCoder *)coder
+{
+    return [self initWithStringValue: [coder decodeObjectOfClass: [NSString class] forKey: @"stringValue"]];
+}
+
+- (void)encodeWithCoder:(NSCoder *)coder
+{
+    [coder encodeObject: _stringValue forKey: @"stringValue"];
+}
+
+- (id)copyWithZone:(NSZone *)zone
+{
+    return [self retain];
+}
+
+- (void)dealloc
+{
+    [_stringValue release];
+    [super dealloc];
+}
+
+- (NSString *)stringValue
+{
+    return _stringValue;
+}
+
+- (BOOL)isEqual:(id)object
+{
+    return object == self || ([object isKindOfClass: [PHCloudIdentifier class]]
+        && [[object stringValue] isEqual: _stringValue]);
+}
+
+- (NSUInteger)hash
+{
+    return [_stringValue hash];
+}
+
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
     return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
