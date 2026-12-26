@@ -604,11 +604,13 @@ if (SWIFT_TOOLCHAIN_FOUND AND TARGET CloudKit_x86_64 AND TARGET swiftCloudKit AN
 	set_tests_properties(cloudkitcode_swift_x86_64 PROPERTIES TIMEOUT 120)
 endif()
 
-# The classes and constants of TelephonyUtilities
+# The classes, constants and functions of TelephonyUtilities
 if (TARGET swiftTelephonyUtilities)
-	darling_guest_test(telephonyutilities_names ARCHS ${DARLING_ARCHS_64BIT})
-	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
-		add_dependencies(telephonyutilities_names_${arch} swiftTelephonyUtilities)
+	foreach (test telephonyutilities_names telephonyutilities_functions)
+		darling_guest_test(${test} ARCHS ${DARLING_ARCHS_64BIT})
+		foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+			add_dependencies(${test}_${arch} swiftTelephonyUtilities)
+		endforeach()
 	endforeach()
 endif()
 
