@@ -1,7 +1,10 @@
 /*
  * There is room above sbrk(0). Squeak 5.2 looks for its heap there: it asks mmap
  * for an address, moves on by 1 MB until the result is at most 1 MB above the
- * address it asked for, and never gives up (sqAllocateMemorySegmentOfSizeAboveAllocatedSizeInto).
+ * address it asked for (sqAllocateMemorySegmentOfSizeAboveAllocatedSizeInto).
+ *
+ * Without the low address in emulated/brk.c this is known to fail for x86_64
+ * programs on an arm64 host. Elsewhere it may pass without it.
  */
 #define _DARWIN_C_SOURCE
 #include <stdint.h>
@@ -33,6 +36,7 @@ int main(void)
 			continue;
 		munmap(got, size);
 		if ((uintptr_t)got >= want && (uintptr_t)got <= want + MB) {
+			printf("sbrk(0) = %p, 72 MB free at %p\n", (void *)start, (void *)got);
 			printf("PASS\n");
 			return 0;
 		}
