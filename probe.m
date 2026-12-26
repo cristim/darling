@@ -35,7 +35,8 @@ static T *tr(const char *n) { T *t = [T new]; t->name = n; return t; }
 int main(void) { setvbuf(stdout, 0, _IONBF, 0); @autoreleasepool {
 	Protocol *p = objc_getProtocol("_NSXPCTransport"); unsigned k; struct objc_method_description *d = protocol_copyMethodDescriptionList(p, YES, YES, &k); for (unsigned i = 0; i < k; i++) printf("TYPE %s %s\n", sel_getName(d[i].name), _protocol_getMethodTypeEncoding(p, d[i].name, YES, YES) ?: "?");
 	T *a = tr("a"), *b = tr("b"); a->peer = b; b->peer = a; __block NSXPCConnection *ca, *cb;
-	STEP("init", ca = make(a); cb = make(b)); printf("a description %s serviceName %s endpoint %s _xpcConnection %s\n", ca.description.UTF8String, ca.serviceName.UTF8String, ca.endpoint.description.UTF8String, [[ca valueForKey:@"_xpcConnection"] description].UTF8String);
+	STEP("init", ca = make(a); cb = make(b)); 
+	STEP("description", printf("  %s\n", ca.description.UTF8String)); STEP("serviceName", printf("  %s\n", ca.serviceName.UTF8String)); STEP("endpoint", printf("  %s\n", ca.endpoint.description.UTF8String)); STEP("_xpcConnection", ((id (*)(id, SEL))objc_msgSend)(ca, sel_registerName("_xpcConnection"))); STEP("entitlement", printf("  %s\n", [((id (*)(id, SEL, id))objc_msgSend)(ca, sel_registerName("valueForEntitlement:"), @"x") description].UTF8String)); STEP("auditToken", ((audit_token_t (*)(id, SEL))objc_msgSend_stret)(ca, sel_registerName("auditToken")));
 	arm(ca, "a"); arm(cb, "b"); ca.remoteObjectInterface = [NSXPCInterface interfaceWithProtocol:@protocol(Svc)]; cb.exportedInterface = [NSXPCInterface interfaceWithProtocol:@protocol(Svc)]; cb.exportedObject = [Obj new];
 	STEP("queue", ((void (*)(id, SEL, id))objc_msgSend)(ca, sel_registerName("_setQueue:"), dispatch_queue_create("mine", NULL)));
 	STEP("resume", [ca resume]; [cb resume]); STEP("suspend+resume", [ca suspend]; [ca resume]); STEP("activate", [ca activate]);
