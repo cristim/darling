@@ -87,9 +87,8 @@ int main(void)
 		click(slider, 1, YES, "slider that ignores multiple clicks");
 		click(slider, 2, NO, "slider that ignores multiple clicks");
 
-		// on its own, so that the archive does not contain the window
-		[button removeFromSuperview];
-		button.target = nil;
+		// one that was never in the window, so that the archive does not contain that
+		button = [NSButton buttonWithTitle: @"Button" target: nil action: NULL];
 		for (int set = 0; set < 2; set++) {
 			button.ignoresMultiClick = set;
 			NSMutableData *data = [NSMutableData data];
