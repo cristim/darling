@@ -26,6 +26,9 @@ static void checkURL(NSURL *url)
 	}];
 	CHECK(runs == 1 && same && error == nil);
 
+	/* On macOS an intent without a URL raises an exception. */
+	if (url == nil)
+		return;
 	dispatch_semaphore_t done = dispatch_semaphore_create(0);
 	__block BOOL failed = YES;
 	NSArray *intents = @[ [NSFileAccessIntent readingIntentWithURL:url options:0], [NSFileAccessIntent writingIntentWithURL:url options:0] ];
