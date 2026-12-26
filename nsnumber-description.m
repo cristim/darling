@@ -15,7 +15,7 @@ static void expect(NSString *found, const char *expected, const char *what) {
     }
 }
 
-static void check(NSNumber *number, const char *expected) {
+static void expectNumber(NSNumber *number, const char *expected) {
     expect([number description], expected, "description");
     expect([number stringValue], expected, "stringValue");
     expect([number descriptionWithLocale:nil], expected, "descriptionWithLocale:");
@@ -30,18 +30,18 @@ int main(void) {
             {123456789.123456789, "123456789.1234568"}, {INFINITY, "inf"}, {-INFINITY, "-inf"}, {NAN, "nan"}, {-NAN, "nan"},
         };
         for (size_t i = 0; i < sizeof(doubles) / sizeof(doubles[0]); i++)
-            check([NSNumber numberWithDouble:doubles[i].value], doubles[i].text);
+            expectNumber([NSNumber numberWithDouble:doubles[i].value], doubles[i].text);
 
         static const struct { float value; const char *text; } floats[] = {
             {0, "0"}, {0.1f, "0.1"}, {1.0f / 3, "0.3333333"}, {3.1415927f, "3.141593"}, {1e6f, "1000000"}, {1e7f, "1e+07"},
             {16777216, "1.677722e+07"}, {123456.78f, "123456.8"}, {INFINITY, "inf"},
         };
         for (size_t i = 0; i < sizeof(floats) / sizeof(floats[0]); i++)
-            check([NSNumber numberWithFloat:floats[i].value], floats[i].text);
+            expectNumber([NSNumber numberWithFloat:floats[i].value], floats[i].text);
 
-        check([NSNumber numberWithInt:-1234567], "-1234567");
-        check([NSNumber numberWithUnsignedLongLong:18446744073709551615ULL], "18446744073709551615");
-        check([NSNumber numberWithBool:YES], "1");
+        expectNumber([NSNumber numberWithInt:-1234567], "-1234567");
+        expectNumber([NSNumber numberWithUnsignedLongLong:18446744073709551615ULL], "18446744073709551615");
+        expectNumber([NSNumber numberWithBool:YES], "1");
 
         NSLocale *german = [[[NSLocale alloc] initWithLocaleIdentifier:@"de_DE"] autorelease];
         expect([[NSNumber numberWithDouble:0.1] descriptionWithLocale:german], "0,1", "German");
