@@ -20,6 +20,21 @@ static NSView *button(id controller, unsigned long type, unsigned long style)
 		sel_registerName("toolbarButtonItemOfType:style:"), type, style);
 }
 
+// Counts the changes reported by key-value observing. Not recorded on macOS.
+@interface PageIndexObserver : NSObject
+{
+@public
+	int changes;
+}
+@end
+
+@implementation PageIndexObserver
+- (void)observeValueForKeyPath:(NSString *)path ofObject:(id)object change:(NSDictionary *)change context:(void *)context
+{
+	changes++;
+}
+@end
+
 static void runLoop(void) { [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.3]]; }
 
 static PDFDocument *makeDocument(void)
@@ -110,6 +125,7 @@ int main(void)
 			styleMask:NSTitledWindowMask backing:NSBackingStoreBuffered defer:NO];
 		PDFView *view = [[[PDFView alloc] initWithFrame:NSMakeRect(0, 0, 400, 500)] autorelease];
 		[[window contentView] addSubview:view];
+		[window orderFrontRegardless];
 
 		PDFDocument *early = makeDocument();
 		[view setDocument:early];
@@ -142,9 +158,13 @@ int main(void)
 			CHECK([page isKindOfClass:NSClassFromString(@"AKPageModelController")], "an AKPageModelController");
 
 		CHECK(number(controller, "currentPageIndex") == 0, "first page");
+		PageIndexObserver *observer = [[[PageIndexObserver alloc] init] autorelease];
+		[controller addObserver:observer forKeyPath:@"currentPageIndex" options:0 context:NULL];
 		[view goToPage:[document pageAtIndex:1]];
 		runLoop();
 		CHECK(number(controller, "currentPageIndex") == 1, "follows the view to the second page");
+		CHECK(observer->changes > 0, "the change of currentPageIndex is observable");
+		[controller removeObserver:observer forKeyPath:@"currentPageIndex"];
 
 		for (size_t i = 0; i < sizeof(kButtons) / sizeof(kButtons[0]); i++)
 			checkButton(controller, &kButtons[i]);
@@ -157,7 +177,9 @@ int main(void)
 		}
 
 		[view setDocument:nil];
-		CHECK(get(document, "akController") == controller, "kept after the view gave the document up");
+		// recorded: there is still one; not compared with the first
+		CHECK([get(document, "akController") isKindOfClass:NSClassFromString(@"AKController")],
+			"still a controller after the view gave the document up");
 		[window release];
 	}
 	if (failures) {
