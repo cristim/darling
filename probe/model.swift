@@ -26,13 +26,23 @@ print(f(point(1, 2, 0, 0, 2, 9)), "|", f(point(1, 2, -1, -3, -1, -1)))
 
 print("== path")
 for n in [0, 1, 2, 3, 4, 6] {
-	let pts = (0..<n).map { i in point(CGFloat(i * i) * 10, CGFloat(i % 2) * 30, Double(i) * 0.1, 4 + CGFloat(i), 1 - CGFloat(i) * 0.1) }
+	var pts: [PKStrokePoint] = []
+	for i in 0..<n {
+		let x = CGFloat(i * i) * 10, y = CGFloat(i % 2) * 30, t = Double(i) * 0.1
+		let width = 4 + CGFloat(i), opacity = 1 - CGFloat(i) * 0.1
+		pts.append(point(x, y, t, width, opacity))
+	}
 	let path = PKStrokePath(controlPoints: pts, creationDate: date)
 	print("n", n, "count", path.count, "date", path.creationDate.timeIntervalSinceReferenceDate)
 	guard n > 0 else { continue }
 	for u in stride(from: CGFloat(0), through: CGFloat(n - 1), by: 0.5) { print("  at", f(u), f(path.interpolatedPoint(at: u))) }
-	print("  offset distance 5:", f(path.parametricValue(0, offsetBy: .distance(5))), "time .05:", f(path.parametricValue(0, offsetBy: .time(0.05))), "step .3:", f(path.parametricValue(0, offsetBy: .parametricStep(0.3))))
-	print("  by distance 20:", path.interpolatedPoints(by: .distance(20)).map { "\(f($0.location.x)),\(f($0.location.y))" }.joined(separator: " "))
+	let byDistance: CGFloat = path.parametricValue(0, offsetBy: PKStrokePath.InterpolatedSlice.Stride.distance(5))
+	let byTime: CGFloat = path.parametricValue(0, offsetBy: PKStrokePath.InterpolatedSlice.Stride.time(0.05))
+	let byStep: CGFloat = path.parametricValue(0, offsetBy: PKStrokePath.InterpolatedSlice.Stride.parametricStep(0.3))
+	print("  offset distance 5:", f(byDistance), "time .05:", f(byTime), "step .3:", f(byStep))
+	var places: [String] = []
+	for q in path.interpolatedPoints(by: PKStrokePath.InterpolatedSlice.Stride.distance(20)) { places.append(f(q.location.x) + "," + f(q.location.y)) }
+	print("  by distance 20:", places.joined(separator: " "))
 }
 
 print("== stroke bounds")
