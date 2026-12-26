@@ -1,4 +1,4 @@
-name: fresh home probe
+name: abbreviate probe
 on: push
 permissions: {}
 jobs:
@@ -10,6 +10,6 @@ jobs:
       with:
         persist-credentials: false
     - run: |
-        sw_vers
-        clang -framework Foundation fresh-probe.m -o p
-        ./p; mkdir -p /tmp/h; env CFFIXED_USER_HOME=/tmp/h ./p
+        sw_vers; mkdir -p /tmp/h
+        clang  -framework Foundation abbrev-probe.m -o p
+        perl -e 'alarm 90; exec @ARGV' ./p || echo "P exit $?"
