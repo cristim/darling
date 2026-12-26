@@ -17,5 +17,7 @@ jobs:
       - run: |
           sw_vers
           SDK=$(xcrun --show-sdk-path)
-          xcrun clang -fobjc-arc -Wno-deprecated-declarations -target x86_64-apple-ios17.0-macabi -isysroot "$SDK" -iframework "$SDK/System/iOSSupport/System/Library/Frameworks" intents_rides.m -framework Foundation -framework Intents -framework CoreLocation -framework MapKit -o u
-          codesign -s - -f u; ./u || echo "RIDE exit code $?"
+          I="$SDK/System/iOSSupport/System/Library/Frameworks/Intents.framework/Headers"; J="$SDK/System/Library/Frameworks/Intents.framework/Headers"
+          for h in INEnumResolutionResult INReportIncidentIntent; do echo "LAST ## $h"; grep -rhE "$h" "$I" "$J" 2>/dev/null | sort -u | sed 's/^/LAST header /' || true; for f in "$I/$h.h" "$J/$h.h"; do [ -f "$f" ] && grep -vE '^//|^ *$' "$f" | sed 's/^/LAST | /'; done; done || true
+          xcrun clang -fobjc-arc -Wno-deprecated-declarations -target x86_64-apple-ios17.0-macabi -isysroot "$SDK" -iframework "$SDK/System/iOSSupport/System/Library/Frameworks" enumres.m -framework Foundation -framework Intents -framework CoreLocation -framework Contacts -o u
+          codesign -s - -f u; ./u || echo "LAST exit code $?"
