@@ -11,6 +11,8 @@ extern void exit(int);
 extern unsigned int mach_thread_self(void);
 extern unsigned int mach_task_self(void);
 extern int mach_port_deallocate(unsigned int, unsigned int);
+extern void libsystem_wait_word(volatile unsigned int *, unsigned int);
+extern void libsystem_wake_word(volatile unsigned int *, int);
 
 struct service {
 	int (*create)(void **t, void *(*entry)(void *, void *), void *fn, void *arg, size_t stack);
@@ -231,10 +233,26 @@ __attribute__((noreturn)) void libsystem_thread_exit(void *ret)
 }
 
 // Without a thread service (a launcher that offers none) every call that needs one fails: create with ENOSYS, the others with ESRCH.
+// create returns only once the child is registered, so the handle is usable (setschedparam, mach_thread_np) as soon as it is returned.
+struct boot { void *(*fn)(void *); void *arg; volatile unsigned int done; };
+static void *boot_run(void *p)
+{
+	struct boot *b = p;
+	void *(*fn)(void *) = b->fn;
+	void *arg = b->arg;
+	__atomic_store_n(&b->done, 1, __ATOMIC_RELEASE);
+	// the parent may already have returned: waking a dead stack address is harmless (ulock_wake never reads it, waiters loop)
+	libsystem_wake_word(&b->done, 1);
+	return fn(arg);
+}
 int libsystem_thread_create(void *(*fn)(void *), void *arg, size_t stack, void **h)
 {
 	if (!svc) return 78;
-	return svc->create(h, libsystem_thread_entry, (void *)fn, arg, stack);
+	struct boot b = { fn, arg, 0 };
+	int r = svc->create(h, libsystem_thread_entry, (void *)boot_run, &b, stack);
+	if (r) return r;
+	while (!__atomic_load_n(&b.done, __ATOMIC_ACQUIRE)) libsystem_wait_word(&b.done, 0);
+	return 0;
 }
 int libsystem_thread_join(void *h, void **ret) { return svc ? svc->join(h, ret) : 3; }
 int libsystem_thread_detach(void *h) { return svc ? svc->detach(h) : 3; }

@@ -83,6 +83,7 @@ enum {
 	MIG_PORT_REQ_NOTIFY = 3213, MIG_KOBJECT = 3230,
 	MIG_TASK_GET_SPECIAL = 3409, MIG_TASK_SET_SPECIAL = 3410,
 	MIG_SEM_CREATE = 3418, MIG_SEM_DESTROY = 3419,
+	MIG_THREAD_POLICY = 3616,
 	MIG_MAKE_MEM_ENTRY_64 = 4817,
 	KOBJECT_NONE = 0xffffffffu, KR_INVALID_ARGUMENT = 4,
 	MACH_PORT_DEAD_VAL = 0xffffffffu,
@@ -381,6 +382,19 @@ kern_return_t semaphore_destroy(mach_port_t task, mach_port_t semaphore)
 	return kr ? kr : (kern_return_t)m.body[2];
 }
 
+// thread_policy(thread, policy, base[count], set_limit = TRUE): base is a variable array (max 5), so set_limit follows its last word.
+kern_return_t libsystem_thread_policy(mach_port_t thread, int policy, const int *base, mach_u32 count)
+{
+	if (g_use_fallback && g_host_ops)
+		return g_host_ops->thread_policy_fn(thread, policy, base, count, 1);
+	mig_msg_t m = { { 0 } };
+	ndr(&m); m.body[2] = (mach_u32)policy; m.body[3] = count;
+	for (mach_u32 i = 0; i < count; i++) m.body[4 + i] = (mach_u32)base[i];
+	m.body[4 + count] = 1;
+	int kr = mig_call(thread, MIG_THREAD_POLICY, &m, sizeof(mach_hdr_t) + 4 * (5 + count), 0);
+	return kr ? kr : (kern_return_t)m.body[2];
+}
+
 // ---- self-test (D4): the mach_msg2 layout is per kernel release, so a loopback runs in a forked child. A wrong layout is a SIGKILL
 // of the child, which this reports loudly (naming the kernel build) and exits 70, instead of the guest dying silently later.
 extern long write(int, const void *, unsigned long);
@@ -470,7 +484,7 @@ static const struct darling_mach_host_ops *parse_host_ops(const char *s)
 	    !ops->mach_msg_fn || !ops->task_get_special_port_fn || !ops->task_set_special_port_fn ||
 	    !ops->semaphore_create_fn || !ops->semaphore_destroy_fn ||
 	    !ops->host_get_special_port_fn || !ops->host_request_notification_fn ||
-	    !ops->mach_port_request_notification_fn || !ops->mach_make_memory_entry_64_fn)
+	    !ops->mach_port_request_notification_fn || !ops->mach_make_memory_entry_64_fn || !ops->thread_policy_fn)
 		return 0;
 	return ops;
 }

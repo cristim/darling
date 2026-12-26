@@ -22,6 +22,7 @@ struct darling_mach_host_ops {
 	int (*host_request_notification_fn)(uint32_t host, int notify_type, uint32_t notify_port);
 	int (*mach_port_request_notification_fn)(uint32_t task, uint32_t name, int msgid, uint32_t sync, uint32_t notify, uint32_t notify_poly, uint32_t *previous);
 	int (*mach_make_memory_entry_64_fn)(uint32_t target_task, uint64_t *size, uint64_t offset, int permission, uint32_t *object_handle, uint32_t parent_entry);
+	int (*thread_policy_fn)(uint32_t thread, int policy, const int *base, uint32_t count, int set_limit);
 };
 
 #endif
