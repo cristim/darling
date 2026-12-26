@@ -1,0 +1,22 @@
+name: Intents values probe
+on:
+  push:
+    branches: [ci-proof/mac-intents-media]
+permissions: {}
+concurrency:
+  group: mac-intents-media
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sw_vers
+          SDK=$(xcrun --show-sdk-path)
+          xcrun clang -fobjc-arc -target x86_64-apple-ios17.0-macabi -isysroot "$SDK" -iframework "$SDK/System/iOSSupport/System/Library/Frameworks" probe.m -framework Foundation -framework Intents -o probe
+          codesign -s - -f probe
+          perl -e 'alarm 60; exec @ARGV' ./probe
