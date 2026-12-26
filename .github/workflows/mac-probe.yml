@@ -1,0 +1,14 @@
+name: CKExpressionValue test
+on: push
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - run: |
+        sw_vers
+        clang -fobjc-arc -w -framework Foundation -framework CloudKit tests/src/cloudkit_expression_value.m -o t && ./t
