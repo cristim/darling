@@ -17,5 +17,5 @@ jobs:
       - run: |
           sw_vers
           SDK=$(xcrun --show-sdk-path)
-          xcrun clang -fobjc-arc -Wno-deprecated-declarations -target x86_64-apple-ios17.0-macabi -isysroot "$SDK" -iframework "$SDK/System/iOSSupport/System/Library/Frameworks" rides2.m -framework Foundation -framework Intents -framework CoreLocation -framework MapKit -o u
+          xcrun clang -fobjc-arc -Wno-deprecated-declarations -target x86_64-apple-ios17.0-macabi -isysroot "$SDK" -iframework "$SDK/System/iOSSupport/System/Library/Frameworks" intents_rides.m -framework Foundation -framework Intents -framework CoreLocation -framework MapKit -o u
           codesign -s - -f u; ./u || echo "RIDE exit code $?"
