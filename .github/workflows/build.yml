@@ -1,0 +1,62 @@
+name: accessibility build
+on: push
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 2
+    - name: Submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
+        git submodule update --init --recursive --depth 1 --jobs 8
+        echo "KEY=$(git rev-parse HEAD:src/external/icu)-$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_ENV"
+    - uses: actions/cache@v4
+      with:
+        path: |
+          .git/modules/src/external/icu/lfs
+          .git/modules/src/external/swift/lfs
+        key: lfs-${{ env.KEY }}
+    - run: git -C src/external/icu lfs pull && git -C src/external/swift lfs pull
+    - name: Dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install devscripts equivs debhelper ninja-build
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+    - name: Before (upstream master)
+      run: |
+        swiftc --version
+        git checkout HEAD^ -- src/frameworks/Accessibility
+        cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DCOMPONENTS=stock -DSWIFT_TOOLCHAIN_REQUIRED=ON -DDARLING_SWIFT_WMO=ON "-DDARLING_ARCHS=x86_64;arm64" > configure.log 2>&1 || { tail -50 configure.log; exit 1; }
+        cmake --build build --target Accessibility_lipo > before.log 2>&1 || { grep -A15 FAILED before.log | head -60; tail -20 before.log; exit 1; }
+        mkdir -p dist/before dist/after
+        cp build/src/frameworks/Accessibility/Accessibility dist/before/
+    - name: After (this branch)
+      run: |
+        git checkout HEAD -- src/frameworks/Accessibility
+        find src/frameworks/Accessibility -type f -exec touch {} +
+        cmake --build build --target Accessibility_lipo accessibility_attributes accessibility_announcement > after.log 2>&1 || { grep -A25 FAILED after.log | head -90; tail -20 after.log; exit 1; }
+        grep -n "warning:.*Accessibility" after.log | head -20 || true
+        d=build/src/frameworks/Accessibility
+        cp $d/Accessibility $d/accessibility_attributes $d/accessibility_announcement dist/after/
+        for arm in before after; do for a in arm64 x86_64; do
+          llvm-nm --version >/dev/null 2>&1 && nm=llvm-nm || nm=$(ls /usr/bin/llvm-nm-* | head -1)
+          $nm --defined-only -g --arch=$a dist/$arm/Accessibility | awk '{print $NF}' | sort > dist/$arm/exports.$a
+          echo "$arm $a: missing $(sort .github/wanted.txt | comm -23 - dist/$arm/exports.$a | wc -l) of $(wc -l < .github/wanted.txt)"
+        done; done
+        git rev-parse HEAD HEAD^ > dist/commits; (cd dist && sha256sum */* | tee SHA256SUMS; du -sh .)
+    - uses: actions/upload-artifact@v4
+      with:
+        name: accessibility
+        path: dist/
+        retention-days: 7
