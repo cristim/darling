@@ -29,6 +29,8 @@ if (SWIFT_TOOLCHAIN_FOUND AND BUILD_TARGET_64BIT)
 			src/IntentParameter.swift
 			src/EntityProperty.swift
 			src/ParameterSummaries.swift
+			src/EntityQueryComparators.swift
+			src/EntityQueryProperties.swift
 		MODULES
 			UniformTypeIdentifiers
 			Foundation
