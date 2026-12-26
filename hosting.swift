@@ -1,16 +1,16 @@
 import SwiftUI
 import UIKit
-// Which slot of the class each overridable public method uses: the one that differs in a subclass that overrides it.
-class Size: UIHostingController<Text> { override func sizeThatFits(in s: CGSize) -> CGSize { CGSize(width: 1, height: 2) } }
-class Options: UIHostingController<Text> { override var sizingOptions: UIHostingControllerSizingOptions { get { super.sizingOptions } set { super.sizingOptions = newValue } } }
+// Which slot of the class a call of each public method uses: each slot of our own subclass is replaced in turn.
 class Plain: UIHostingController<Text> {}
-func words(_ c: AnyClass, _ n: Int) -> [UInt] { let p = unsafeBitCast(c, to: UnsafePointer<UInt>.self); return (0..<n).map { p[$0] } }
+var hit = false
+let recorder: @convention(c) (Double, Double) -> CGSize = { _, _ in hit = true; return CGSize(width: 1, height: 2) }
 MainActor.assumeIsolated {
-	_ = Size(rootView: Text("a")); _ = Options(rootView: Text("a")); _ = Plain(rootView: Text("a")); _ = UIHostingController(rootView: Text("a"))
-	let base: AnyClass = UIHostingController<Text>.self
-	let size = Int(unsafeBitCast(base, to: UnsafePointer<UInt32>.self)[14]), address = Int(unsafeBitCast(base, to: UnsafePointer<UInt32>.self)[15]), n = (size - address) / 8
-	print("P class size \(size) address point \(address): \(n) words after it")
-	for (name, c) in [("plain", Plain.self as AnyClass), ("sizeThatFits", Size.self), ("sizingOptions", Options.self)] { let a = words(base, n), b = words(c, n); print("P \(name) differs at", (9..<n).filter { a[$0] != b[$0] }.map { "0x" + String($0 * 8, radix: 16) }) }
+	let c = Plain(rootView: Text("a"))
+	let ints = unsafeBitCast(Plain.self, to: UnsafePointer<UInt32>.self), words = unsafeBitCast(Plain.self, to: UnsafeMutablePointer<UInt>.self)
+	let n = Int(ints[14] - ints[15]) / 8, mine = unsafeBitCast(recorder, to: UInt.self)
+	func find(_ name: String, _ call: () -> Void) { var at: [String] = []; for i in 10..<n { let old = words[i]; if old < 0x100000000 { continue }; words[i] = mine; hit = false; call(); words[i] = old; if hit { at.append("0x" + String(i * 8, radix: 16)) } }; print("P \(name) uses", at, "of", n) }
+	find("sizeThatFits") { _ = c.sizeThatFits(in: CGSize(width: 10, height: 10)) }
+	find("sizingOptions setter") { c.sizingOptions = [] }
 	for s in [CGSize(width: 1000, height: 1000), CGSize(width: 0, height: 0), CGSize(width: 40, height: 1000), CGSize(width: CGFloat.infinity, height: CGFloat.infinity)] {
 		print("P Text", s, UIHostingController(rootView: Text("Hello there, Darling")).sizeThatFits(in: s), "frame", UIHostingController(rootView: Color.red.frame(width: 30, height: 20)).sizeThatFits(in: s), "color", UIHostingController(rootView: Color.red).sizeThatFits(in: s), "empty", UIHostingController(rootView: EmptyView()).sizeThatFits(in: s))
 	}
