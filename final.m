@@ -635,7 +635,7 @@ static void test_own_view(void) {
     [t setSelectedTabViewItemIndex: 1];
     CHECK([t view] == [t tabView] && [[t tabView] superview] == nil);
     CHECK([t selectedTabViewItemIndex] == 1);
-    // Not released: macOS 26.7.3 raises when such a controller goes away.
+    [t release];
 
     t = [[NSTabViewController alloc] init];
     NSView *view = [[[NSView alloc] initWithFrame: NSMakeRect(0, 0, 400, 300)] autorelease];
@@ -650,7 +650,8 @@ static void test_own_view(void) {
     [t release];
 }
 
-// A subclass that puts the view of -loadView into a larger one keeps the layout and the segmented control (not compared with macOS yet).
+// A subclass that puts the view of -loadView into a larger one keeps the layout and the segmented control.
+// Its two controllers are not released: macOS 26.7.3 raises "The next responder should never be yourself!" when they go.
 @interface WrappingTabViewController : NSTabViewController
 @end
 @implementation WrappingTabViewController
@@ -674,14 +675,12 @@ static void test_wrapped_view(void) {
         if ([view isKindOfClass: [NSSegmentedControl class]])
             control = (NSSegmentedControl *) view;
     CHECK(control != nil && [control segmentCount] == 2);
-    [t release];
 
     // Setting the same view again changes nothing.
     t = [[NSTabViewController alloc] init];
     [t setView: [t view]];
     [t addTabViewItem: [NSTabViewItem tabViewItemWithViewController: makeChild(@"A")]];
     CHECK(segmentedControlOf(t) != nil && [segmentedControlOf(t) segmentCount] == 1);
-    [t release];
 }
 
 // The selected item goes and the delegate refuses every other one: nothing is selected, and a later selection works.
@@ -786,4 +785,35 @@ static void test_transition_options(void) {
     CHECK([t transitionOptions] == 0); // :46
 }
 
-int main(void) { @autoreleasepool { [NSApplication sharedApplication]; @autoreleasepool { test_own_view(); printf("ran, failures %d\n", failures); fflush(stdout); } printf("freed\n"); } return 0; }
+int main(void) {
+    @autoreleasepool {
+        [NSApplication sharedApplication]; // -sendAction:to: goes through NSApp (the probes create it, tabs-common.h:10)
+        test_defaults();
+        test_items_and_children();
+        test_deselect_unloaded();
+        test_selection();
+        test_remove();
+        test_errors();
+        test_children_and_items();
+        test_remove_first_unloaded();
+        test_item_moves_and_leaves();
+        test_tab_style();
+        test_set_items_empty();
+        test_untitled_label();
+        test_removed_item_label();
+#if 0 /* C4: test_toolbar */
+        test_toolbar();
+#endif
+        test_tab_view_replacement();
+        test_transition_options();
+        test_own_view();
+        test_wrapped_view();
+        test_refused_after_removal();
+        test_index_observers();
+        test_decoded();
+        test_title_propagation();
+        if (failures) { fprintf(stderr, "%d failure(s)\n", failures); return 1; }
+        printf("PASS\n");
+    }
+    return 0;
+}
