@@ -35,16 +35,29 @@ void* CKAbsoluteHostTime(void)
     return NULL;
 }
 
-void* CKAcceptablePredicateValueClasses(void)
+NSSet<Class> *CKAcceptablePredicateValueClasses(void)
 {
-    if (verbose) puts("STUB: CKAcceptablePredicateValueClasses called");
-    return NULL;
+    static NSSet<Class> *classes;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        classes = [CKAcceptableValueClasses() setByAddingObjectsFromArray:@[[CKRecord class], [CKRecordID class], [NSPredicate class]]];
+    });
+    return classes;
 }
 
-void* CKAcceptableValueClasses(void)
+NSSet<Class> *CKAcceptableValueClasses(void)
 {
-    if (verbose) puts("STUB: CKAcceptableValueClasses called");
-    return NULL;
+    static NSSet<Class> *classes;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        classes = [NSSet setWithObjects:[NSString class], [NSNumber class], [NSData class], [NSDate class], [NSArray class],
+                   [CLLocation class], [CKReference class], [CKAsset class], [CKStreamingAsset class], [CKPackage class],
+                   [CKEncryptedString class], [CKEncryptedLongLong class], [CKEncryptedDouble class], [CKEncryptedData class],
+                   [CKEncryptedDate class], [CKEncryptedLocation class], [CKEncryptedReference class],
+                   [CKEncryptedStringArray class], [CKEncryptedLongLongArray class], [CKEncryptedDoubleArray class],
+                   [CKEncryptedDateArray class], [CKEncryptedLocationArray class], [CKEncryptedEmptyArray class], nil];
+    });
+    return classes;
 }
 
 void* CKAllClientEntitlementKeys(void)
@@ -730,10 +743,12 @@ void* CKValueIsAcceptableClass(void)
     return NULL;
 }
 
-void* CKValueIsAcceptablePredicateClass(void)
+BOOL CKValueIsAcceptablePredicateClass(id value)
 {
-    if (verbose) puts("STUB: CKValueIsAcceptablePredicateClass called");
-    return NULL;
+    for (Class cls in CKAcceptablePredicateValueClasses()) {
+        if ([value isKindOfClass:cls]) return YES;
+    }
+    return NO;
 }
 
 void* CKWarnForIncorrectServiceIdentity(void)
