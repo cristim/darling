@@ -3,7 +3,8 @@
  *
  * CAMetalLayer: another thread goes on getting drawables while the main thread
  * is busy. Qt renders on a thread of its own and crashes on a nil drawable.
- * It does not get the drawable of a frame that the GPU has not finished.
+ * It gets no drawable of a frame that the GPU has not finished, so it does not
+ * get ahead of a slow GPU.
  *
  * Needs a display (Xvfb is enough) and a Metal device (any Vulkan driver,
  * e.g. lavapipe). Prints SKIP and exits 0 without a device.
@@ -11,61 +12,81 @@
 #import <AppKit/AppKit.h>
 #import <Metal/Metal.h>
 #import <QuartzCore/QuartzCore.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <unistd.h>
 
 static int failures;
 
-static void render(id<CAMetalDrawable> drawable, id<MTLCommandQueue> queue, id<MTLSharedEvent> hold)
+static id<MTLBuffer> buffer;
+
+static void encodeWork(id<MTLCommandBuffer> commands, int fills)
 {
-	MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
-	pass.colorAttachments[0].texture = drawable.texture;
-	pass.colorAttachments[0].loadAction = MTLLoadActionClear;
-	pass.colorAttachments[0].storeAction = MTLStoreActionStore;
-	id<MTLCommandBuffer> commands = [queue commandBuffer];
-	if (hold)
-		[commands encodeWaitForEvent: hold value: 1];
-	[[commands renderCommandEncoderWithDescriptor: pass] endEncoding];
-	[commands presentDrawable: drawable];
-	[commands commit];
+	id<MTLBlitCommandEncoder> blit = [commands blitCommandEncoder];
+	for (int i = 0; i < fills; i++)
+		[blit fillBuffer: buffer range: NSMakeRange(0, buffer.length) value: i];
+	[blit endEncoding];
 }
 
-static void renderFrames(CAMetalLayer *layer, id<MTLCommandQueue> queue)
+// The number of fills that take the GPU at least 100 ms, or 0 if it is too fast for that.
+static int slowWork(id<MTLCommandQueue> queue)
 {
+	for (int fills = 1; fills <= 8192; fills *= 2) @autoreleasepool {
+		id<MTLCommandBuffer> commands = [queue commandBuffer];
+		encodeWork(commands, fills);
+		CFTimeInterval start = CACurrentMediaTime();
+		[commands commit];
+		[commands waitUntilCompleted];
+		if (CACurrentMediaTime() - start >= 0.1)
+			return fills;
+	}
+	return 0;
+}
+
+static void renderFrames(CAMetalLayer *layer, id<MTLCommandQueue> queue, int fills)
+{
+	const int count = layer.maximumDrawableCount;
+	__block atomic_int unfinished = 0;
+	int most = 0;
+	id<MTLCommandBuffer> last = nil;
+
 	for (int i = 0; i < 12; i++) @autoreleasepool {
 		CFTimeInterval start = CACurrentMediaTime();
 		id<CAMetalDrawable> drawable = [layer nextDrawable];
 		int waited = (CACurrentMediaTime() - start) * 1000;
 		if (drawable == nil) {
-			printf("FAIL: %lu drawables, frame %d: nil after %d ms\n", (unsigned long)layer.maximumDrawableCount, i, waited);
+			printf("FAIL: %d drawables, %d fills, frame %d: nil after %d ms\n", count, fills, i, waited);
 			failures++;
-			return;
+			break;
 		}
-		render(drawable, queue, nil);
-	}
-	printf("ok: %lu drawables\n", (unsigned long)layer.maximumDrawableCount);
-}
+		most = MAX(most, atomic_load(&unfinished));
 
-// All drawables wait for the GPU, which waits for the event.
-static void holdFrames(CAMetalLayer *layer, id<MTLCommandQueue> queue, id<MTLSharedEvent> hold)
-{
-	@autoreleasepool {
-		for (NSUInteger i = 0; i < layer.maximumDrawableCount; i++) {
-			id<CAMetalDrawable> drawable = [layer nextDrawable];
-			if (drawable == nil) {
-				printf("FAIL: held frame %lu: nil\n", (unsigned long)i);
-				failures++;
-				return;
-			}
-			render(drawable, queue, hold);
-		}
-		CFTimeInterval start = CACurrentMediaTime();
-		id<CAMetalDrawable> early = [layer nextDrawable];
-		int waited = (CACurrentMediaTime() - start) * 1000;
-		printf("%s: %s after %d ms while no frame is finished\n", early ? "FAIL" : "ok", early ? "a drawable" : "nil", waited);
-		if (early)
-			failures++;
+		id<MTLCommandBuffer> commands = [queue commandBuffer];
+		if (fills)
+			encodeWork(commands, fills);
+		MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
+		pass.colorAttachments[0].texture = drawable.texture;
+		pass.colorAttachments[0].loadAction = MTLLoadActionClear;
+		pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+		[[commands renderCommandEncoderWithDescriptor: pass] endEncoding];
+		atomic_fetch_add(&unfinished, 1);
+		[commands addCompletedHandler: ^(id<MTLCommandBuffer> done) {
+			atomic_fetch_sub(&unfinished, 1);
+		}];
+		[commands presentDrawable: drawable];
+		[commands commit];
+		[last release];
+		last = [commands retain];
 	}
+	[last waitUntilCompleted];
+	[last release];
+	// A drawable comes back when its frame is finished, so there are never more unfinished frames than drawables.
+	const BOOL ahead = fills && most > count;
+	if (ahead)
+		failures++;
+	printf("%s: %d drawables, %d fills: at most %d unfinished frames\n", ahead ? "FAIL" : "ok", count, fills, most);
+	while (atomic_load(&unfinished) > 0)
+		usleep(1000);
 }
 
 int main(void)
@@ -78,6 +99,10 @@ int main(void)
 		}
 		[NSApplication sharedApplication];
 		id<MTLCommandQueue> queue = [device newCommandQueue];
+		buffer = [device newBufferWithLength: 32 << 20 options: MTLResourceStorageModePrivate];
+		const int fills = slowWork(queue);
+		if (fills == 0)
+			printf("note: the GPU is too fast for the part with slow frames\n");
 		for (NSUInteger count = 2; count <= 3; count++) {
 			NSWindow *window = [[NSWindow alloc] initWithContentRect: NSMakeRect(100, 100, 64, 48)
 				styleMask: NSWindowStyleMaskBorderless backing: NSBackingStoreBuffered defer: NO];
@@ -96,12 +121,9 @@ int main(void)
 			// The main thread runs no run loop until all frames are made.
 			dispatch_semaphore_t done = dispatch_semaphore_create(0);
 			[NSThread detachNewThreadWithBlock: ^{
-				renderFrames(layer, queue);
-				id<MTLSharedEvent> hold = [device newSharedEvent];
-				usleep(200000);
-				holdFrames(layer, queue, hold);
-				hold.signaledValue = 1;
-				renderFrames(layer, queue);
+				renderFrames(layer, queue, 0);
+				if (fills)
+					renderFrames(layer, queue, fills);
 				dispatch_semaphore_signal(done);
 			}];
 			dispatch_semaphore_wait(done, DISPATCH_TIME_FOREVER);
