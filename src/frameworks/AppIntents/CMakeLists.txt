@@ -14,6 +14,8 @@ if (SWIFT_TOOLCHAIN_FOUND AND BUILD_TARGET_64BIT)
 			src/TypeDisplayRepresentation.swift
 			src/DisplayRepresentation.swift
 			src/DisplayProtocols.swift
+			src/EntityIdentifierConvertible.swift
+			src/IntentValue.swift
 		MODULES
 			Foundation
 			ObjectiveC
