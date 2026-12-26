@@ -11,5 +11,4 @@ jobs:
         persist-credentials: false
     - run: |
         sw_vers
-        X=$(xcrun --show-sdk-path); mkdir -p H.app/Contents/MacOS; cp Info.plist H.app/Contents/; cp hosting.swift main.swift
-        swiftc -target $(uname -m)-apple-ios18.0-macabi -sdk $X -Fsystem $X/System/iOSSupport/System/Library/Frameworks -I $X/System/iOSSupport/usr/lib/swift -L $X/System/iOSSupport/usr/lib/swift main.swift -o H.app/Contents/MacOS/t && codesign -s - -f H.app && echo "P run hosting" && perl -e 'alarm 60; exec @ARGV' H.app/Contents/MacOS/t
+        clang -fobjc-arc probe.m -framework Foundation -o t && perl -e 'alarm 60; exec @ARGV' ./t
