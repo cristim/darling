@@ -116,6 +116,7 @@ int main(void)
 	check("a new callback is not called for an old result", calls_after(1) == 0);
 	SCNetworkReachabilitySetDispatchQueue(t, NULL);
 	CFRelease(t);
+	calls_after(1); /* macOS lets go of it on the queue */
 	check("the context is released with the target", references == 0);
 
 	t = named("localhost");
