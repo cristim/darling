@@ -58,9 +58,9 @@ echo "ok: single-thread exceptions, rethrow, nested dtor catch, cross-image catc
 
 trc=0
 (cd "$D/work" && limit env -i "$T/launch" --root "$R" "$T/dyld" "$R/app/cxx_main" terminate < /dev/null > "$D/term.out" 2> "$D/term.err") || trc=$?
-[ "$trc" = 134 ] && grep -qF 'terminating due to uncaught exception of type 8CrossErr' "$D/term.err" || {
+[ "$trc" = 134 ] && grep -qF 'terminating due to uncaught exception of type CrossErr' "$D/term.err" || {
 	echo "FAIL: terminate rc=$trc (want 134):"; cat "$D/term.err"; exit 1; }
-echo "ok: uncaught exception reaches std::terminate with mangled name and SIGABRT (rc=134)"
+echo "ok: uncaught exception reaches std::terminate with the demangled type name and SIGABRT (rc=134)"
 
 # Mutation 1: _dyld_find_unwind_sections returns false.
 M1="$D/mut/unwind_false"
@@ -98,7 +98,7 @@ mut_cxxabi() {
 	echo "ok: mutation '$name' is caught ($(head -1 "$D/mut/$name.log" | cut -c1-100))"
 }
 mut_cxxabi no_personality cxa_personality.cpp 's/return _URC_INSTALL_CONTEXT;/return _URC_CONTINUE_UNWIND;/g' 'unwind_phase2'
-mut_cxxabi typeinfo_ptr_only private_typeinfo.cpp 's/return \*x == \*y;/return x == y;/g;s/return x == y || strcmp(x->name(), y->name()) == 0;/return x == y;/g' '8CrossErr'
+mut_cxxabi typeinfo_ptr_only private_typeinfo.cpp 's/return \*x == \*y;/return x == y;/g;s/return x == y || strcmp(x->name(), y->name()) == 0;/return x == y;/g' 'CrossErr'
 
 # T6: threaded exceptions, fresh-dlopen concurrent throw, dynamic DwarfFDECache resize/iteration (wrlock), TLV dtor on thread exit, slow static guard race.
 TH_WANT="threads: exc 1 dl 1 dwarf 1 tls 8 slow 1/1"

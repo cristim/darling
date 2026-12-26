@@ -227,7 +227,7 @@ The original file headers and Apache License 2.0 with Runtime Library Exception 
 
 ## LLVM C++ runtime (`libcxxabi`, `libunwind`, `libcxx`), `src/startup/mldr/macos/{libcxxabi,libcxx}`
 
-- What: upstream LLVM `libcxxabi` (16 sources), `libunwind` (8 sources), and `libcxx` (40 non-localization/non-filesystem sources plus headers), compiled into
+- What: upstream LLVM `libcxxabi` (17 sources), `libunwind` (8 sources), and `libcxx` (40 non-localization/non-filesystem sources plus headers), compiled into
   the private `libc++abi.dylib` and `libc++.1.dylib` of the macOS port with threads enabled (`-O2`, `-DNDEBUG`, zero platform SDK
   headers). Fetched at build time by `src/startup/mldr/macos/dyld-port/fetch.sh`, never vendored into this
   repository.
@@ -243,8 +243,8 @@ The original file headers and Apache License 2.0 with Runtime Library Exception 
   Upstream `darling-libcxx` files `src/ryu/{d2fixed,d2s,f2s}.cpp` also carry `Boost Software License - Version 1.0`
   notices (`Copyright 2018 Ulf Adams`, `Copyright (c) Microsoft Corporation`), and `src/charconv.cpp` carries
   `Copyright (c) Microsoft Corporation` under `Apache-2.0 WITH LLVM-exception`.
-- Use: `libc++abi.dylib` links alongside our GPL-3.0-only `__cxa_demangle` stub
-  (`src/startup/mldr/macos/libcxxabi/cxa_demangle_stub.c`) against the private `libSystem.B.dylib`;
+- Use: `libc++abi.dylib` includes the upstream LLVM `cxa_demangle.cpp` (with its `demangle/` headers) and links
+  against the private `libSystem.B.dylib`;
   `libc++.1.dylib` uses our GPL-3.0-only `libcxx/__config_site`, links against `libSystem.B.dylib`, and
   re-exports `/usr/lib/libc++abi.dylib` via `LC_REEXPORT_DYLIB`.
 
