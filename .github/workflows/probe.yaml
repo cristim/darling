@@ -1,0 +1,21 @@
+name: pb-unicode-and-p23-probe-v2
+on: push
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sw_vers
+          uname -m
+          ulimit -c 0
+          echo "=== pb_probe_v2 ==="
+          clang -w pb_probe_v2.c -framework CoreFoundation -framework CoreServices -o pb_probe_v2
+          ./pb_probe_v2 || echo "PB_PROBE_RC=$?"
+          echo "=== p23 ==="
+          clang -fobjc-arc -O2 -Wall -Wextra -Werror p23.m -framework AppKit -framework Foundation -o p23
+          perl -e 'alarm 30; exec @ARGV' ./p23 || echo "P23_RC=$?"
