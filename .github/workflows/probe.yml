@@ -15,8 +15,9 @@ jobs:
         shell: bash {0}
         run: |
           sw_vers; cd probe; SDK=$(xcrun --show-sdk-path)
-          for f in document data draw controller toolbar; do
-            echo "=== $f"; mkdir -p $f.d; cp $f.swift $f.d/main.swift
-            swiftc -target x86_64-apple-ios26.0-macabi -sdk "$SDK" -F "$SDK/System/iOSSupport/System/Library/Frameworks" -I "$SDK/System/iOSSupport/usr/lib/swift" -L "$SDK/System/iOSSupport/usr/lib/swift" $f.d/main.swift -o $f.bin 2>&1 | grep -E 'error' | head -20
-            [ -x $f.bin ] && { perl -e 'alarm 60; exec @ARGV' ./$f.bin 2>&1 | cut -c1-600; echo "exit ${PIPESTATUS[0]}"; }
-          done; true
+          for f in more draw controller toolbar; do for how in cli app; do
+            echo "=== $f $how"; X=$f-$how.app/Contents; mkdir -p $f.d $X/MacOS; cp $how.swift $f.d/main.swift
+            printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>org.darlinghq.probe.%s</string><key>CFBundleExecutable</key><string>probe</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleName</key><string>probe</string></dict></plist>' $f > $X/Info.plist
+            swiftc -target x86_64-apple-ios26.0-macabi -sdk "$SDK" -F "$SDK/System/iOSSupport/System/Library/Frameworks" -I "$SDK/System/iOSSupport/usr/lib/swift" -L "$SDK/System/iOSSupport/usr/lib/swift" $f.swift $f.d/main.swift -o $X/MacOS/probe 2>&1 | grep -E 'error:' | sort -u | head -20
+            [ -x $X/MacOS/probe ] && { codesign -s - -f $f-$how.app 2>/dev/null; perl -e 'alarm 60; exec @ARGV' $X/MacOS/probe 2>&1 | cut -c1-600; echo "exit ${PIPESTATUS[0]}"; }
+          done; done; true
