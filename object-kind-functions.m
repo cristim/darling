@@ -28,7 +28,7 @@ typedef BOOL (*Check)(id object);
 static int failures;
 
 // Asks one function about all objects: exactly those named in expected must be accepted.
-static void check(const char *kind, NSDictionary *objects, NSArray *expected)
+static void checkKind(const char *kind, NSDictionary *objects, NSArray *expected)
 {
 	Check function = (Check)dlsym(RTLD_DEFAULT, [[@"_NSIsNS" stringByAppendingFormat:@"%s", kind] UTF8String]);
 	if (function == NULL) {
@@ -85,19 +85,19 @@ int main(void)
 			@"class" : (id)[NSString class],
 		};
 
-		check("Object", objects, nil);
-		check("String", objects, @[ @"constant string", @"created string", @"mutable string" ]);
-		check("CFConstantString", objects, @[ @"constant string" ]);
-		check("Number", objects, @[ @"number", @"big number", @"double", @"boolean", @"decimal", @"forwarded number", @"claims" ]);
-		check("Value", objects, @[ @"number", @"big number", @"double", @"boolean", @"decimal", @"forwarded number", @"range" ]);
-		check("Array", objects, @[ @"array", @"mutable array" ]);
-		check("Dictionary", objects, @[ @"dictionary", @"mutable dictionary" ]);
-		check("Set", objects, @[ @"set", @"counted set" ]);
-		check("OrderedSet", objects, @[ @"ordered set" ]);
-		check("Data", objects, @[ @"data", @"mutable data" ]);
-		check("Date", objects, @[ @"date" ]);
-		check("URL", objects, @[ @"url", @"claims" ]);
-		check("AttributedString", objects, @[ @"attributed string", @"mutable attributed string", @"claims" ]);
+		checkKind("Object", objects, nil);
+		checkKind("String", objects, @[ @"constant string", @"created string", @"mutable string" ]);
+		checkKind("CFConstantString", objects, @[ @"constant string" ]);
+		checkKind("Number", objects, @[ @"number", @"big number", @"double", @"boolean", @"decimal", @"forwarded number", @"claims" ]);
+		checkKind("Value", objects, @[ @"number", @"big number", @"double", @"boolean", @"decimal", @"forwarded number", @"range" ]);
+		checkKind("Array", objects, @[ @"array", @"mutable array" ]);
+		checkKind("Dictionary", objects, @[ @"dictionary", @"mutable dictionary" ]);
+		checkKind("Set", objects, @[ @"set", @"counted set" ]);
+		checkKind("OrderedSet", objects, @[ @"ordered set" ]);
+		checkKind("Data", objects, @[ @"data", @"mutable data" ]);
+		checkKind("Date", objects, @[ @"date" ]);
+		checkKind("URL", objects, @[ @"url", @"claims" ]);
+		checkKind("AttributedString", objects, @[ @"attributed string", @"mutable attributed string", @"claims" ]);
 
 		CFRelease(created);
 		printf("%s\n", failures ? "FAIL" : "PASS");
