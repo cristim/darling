@@ -1,0 +1,16 @@
+name: probe
+on: push
+permissions: {}
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [f, c, l]
+    runs-on: macos-26-intel
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash run.sh ${{ matrix.part }}
