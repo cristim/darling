@@ -11,4 +11,5 @@ jobs:
         persist-credentials: false
     - run: |
         sw_vers
-        clang -fobjc-arc -w -framework Foundation tests/nsxpc-custom-transport.m -o t && ./t; clang -fobjc-arc -w -framework Foundation extra.m -o e && ./e
+        clang -fobjc-arc -w -framework Foundation tests/nsxpc-custom-transport.m -o t && ./t; clang -fobjc-arc -w -framework Foundation extra.m -o e 
+        for i in 0 1 2 3; do I=$i ./e || echo "extra: exit $?"; done
