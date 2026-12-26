@@ -1,0 +1,43 @@
+name: OpenAttributeGraph mutation tests
+on:
+  push:
+    branches: ['ci-proof/p-oag-mut*']
+permissions:
+  contents: read
+jobs:
+  mutants:
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0]
+    runs-on: ubuntu-24.04
+    container:
+      image: swift:6.3.3-jammy
+    timeout-minutes: 120
+    env:
+      OPENATTRIBUTEGRAPH_WERROR: 0
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        path: ci
+    - uses: actions/checkout@v4
+      with:
+        repository: cristim/darling-openattributegraph
+        ref: 025bc52bfc719245d489c9c0960cee8fe370321f
+        submodules: true
+        path: oag
+    - name: Test
+      shell: bash
+      run: |
+        set +e +o pipefail # a caught mutant is a failing command
+        command -v python3 >/dev/null || { apt-get update -qq && apt-get install -y -qq python3; }
+        cd oag; git config --global --add safe.directory "$PWD"; i=0
+        run() { timeout 300 swift build --build-tests > /tmp/b 2>&1 || return 2; timeout 120 swift test --skip-build --filter 'UpdateCancellation|Deadline|CachedValue' > /tmp/o 2>&1; }
+        run; echo "MUTANT none rc=$?: $(grep -a 'Test run with' /tmp/o | tail -1)"
+        for m in $(python3 -I ../ci/mutate.py . list); do
+          i=$((i+1)); [ $((i % 1)) = ${{ matrix.shard }} ] || continue
+          git checkout -q -- Sources; python3 -I ../ci/mutate.py . "$m" || { echo "MUTANT $m DOES NOT APPLY"; continue; }
+          run; r=$?
+          case $r in 0) v=SURVIVES;; 2) v="DOES NOT BUILD $(grep -a ' error:' /tmp/b | head -1 | cut -c1-160)";; *) v=caught;; esac
+          echo "MUTANT $m $v: $(grep -aoE 'Test [a-zA-Z]+\(\) (failed|recorded)|signal code [0-9]+' /tmp/o | sort -u | head -3 | tr '\n' ' ')"
+        done
