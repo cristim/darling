@@ -2,10 +2,9 @@
 cd "$(dirname "$0")" || exit 1
 clang -fobjc-arc phone.m -framework Foundation -o phone || exit 1
 one() { echo "@ $*"; perl -e 'alarm 10; exec @ARGV' ./phone "$@" 2>&1 | grep -v '^$' | head -4 | cut -c1-260; r=${PIPESTATUS[0]}; [ $r = 0 ] || echo "status $r"; }
-for n in 5551234 911 14155552671 415555 '4155552671x12' '4155552671,,99' '*674155552671' '#31#5551234' 011442079460958 1-800-FLOWERS someone@example.com + 41555526711 '+1 415' 0301234567; do one styles "$n" us; done
-one styles 4155552671 ''; one styles 4155552671 ca; one styles 4155552671 zz; one styles 4155552671 mx
-one styles 02079460958 gb; one styles 03012345678 de; one styles 0142685300 fr; one styles 612345678 es; one styles 0312345678 jp; one styles 442079460958 gb; one styles 0044301234567 gb
-one equal 4155552671 us '(415) 555-2671' us; one equal 4155552671 us 4155552671 ca; one equal 4155552671 us +14155552671 us; one equal 4155552671 us 5551234 us; one equal 4155552671 us 4155552671 US
-one nil-number
-for n in +1 +12 +14165551234 +18765551234 +17875551234 +4 +44 +7 +74951234567 +77011234567 +390612345678 +37912345678 +3790669812345 +358401234567 +35818123456 +212612345678 +61212345678 +6189162 +819012345678 +886212345678 +85221234567 +8613812345678 +5511912345678 +5215512345678 +999123 +0 '+44 20 7946 0958' '+1 (415) 555-2671' 442079460958 14155552671 911 +800123 +442079460958,,1 +4414812345678 +4416241234567; do one guess "$n"; done
+one equal 5551234 us 5551234 ca; one equal 5551234 us 5551234 gb; one equal 5551234 us 555-1234 us
+one equal 02079460958 gb 02079460958 de; one equal 02079460958 gb +442079460958 gb; one equal 02079460958 gb +442079460958 us
+one equal 0044301234567 gb 0044301234567 us; one equal 911 us 911 gb; one equal '' us '' gb
+one equal 1-800-FLOWERS us 18003569377 us; one equal +1-800-FLOWERS us 1-800-FLOWERS us; one equal '*674155552671' us 4155552671 us; one equal '4155552671,,99' us 4155552671 us; one equal 4155552671x12 us 4155552671x13 us; one equal 4155552671x12 us 4155552671x12 ca
+one styles +1-800-FLOWERS us; one styles +44FLOWERS us; one guess +2471234
 exit 0
