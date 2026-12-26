@@ -3,8 +3,8 @@
  * for an address, moves on by 1 MB until the result is at most 1 MB above the
  * address it asked for (sqAllocateMemorySegmentOfSizeAboveAllocatedSizeInto).
  *
- * Without the low address in emulated/brk.c this is known to fail for x86_64
- * programs on an arm64 host. Elsewhere it may pass without it.
+ * In Darling on an arm64 host the search did not end for Squeak (x86_64). On
+ * other hosts this test may pass without the low address in emulated/brk.c.
  */
 #define _DARWIN_C_SOURCE
 #include <stdint.h>
