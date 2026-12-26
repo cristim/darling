@@ -133,7 +133,7 @@ static void intents(NSDate *day)
 	CHECK(available.partySize == 4 && available.preferredBookingDateComponents.hour == 19 && [available.maximumNumberOfResults isEqual:@5] && kept(available));
 	INGetAvailableRestaurantReservationBookingsIntent *larger = [available copy];
 	larger.partySize = 5;
-	CHECK(![available isEqual:larger] && [coded(larger) partySize] == 5);
+	CHECK(![available isEqual:larger] && ((INGetAvailableRestaurantReservationBookingsIntent *)coded(larger)).partySize == 5);
 	CHECK([available.earliestBookingDateForResults isEqual:day] && [available.latestBookingDateForResults timeIntervalSinceDate:day] == 60);
 
 	// A copy of this one has no restaurant on macOS.

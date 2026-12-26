@@ -27,5 +27,3 @@ jobs:
             codesign -s - -f $p
             perl -e 'alarm 60; exec @ARGV' ./$p || echo "exit code $?"
           done
-          echo "### nsdatecomponents-equality"
-          xcrun clang -w -o eq nsdatecomponents-equality.m -framework Foundation && (./eq || true)
