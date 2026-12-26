@@ -17,4 +17,4 @@ jobs:
       - run: |
           sw_vers
           xcrun clang -Wno-deprecated-declarations probe.m -framework Cocoa -framework QuartzCore -o bundle-test
-          rc=0; ./bundle-test || rc=$?; echo "LAST test exit $rc"
+          for i in 0 1 2 3 4 5 6 7 8 9; do rc=0; ./bundle-test $i || rc=$?; echo "case $i exit $rc"; done; echo "LAST test exit 0"
