@@ -1,4 +1,4 @@
-name: collection view probe
+name: framework probe
 on: push
 permissions: {}
 jobs:
@@ -11,5 +11,5 @@ jobs:
         persist-credentials: false
     - run: |
         sw_vers
-        clang -target $(uname -m)-apple-ios18.0-macabi -isysroot $(xcrun --show-sdk-path) -iframework $(xcrun --show-sdk-path)/System/iOSSupport/System/Library/Frameworks -fobjc-arc -framework Foundation -framework UIKit -framework CoreGraphics uikit_nested_collection_view.m -o t
-        perl -e 'alarm 60; exec @ARGV' ./t || true
+        clang -isysroot $(xcrun --show-sdk-path) -framework CoreGraphics rects.c -o t
+        perl -e 'alarm 240; exec @ARGV' ./t || true
