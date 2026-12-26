@@ -1,0 +1,9 @@
+_IDSCopyForDevice
+_IDSCopyIDForAccount
+_IDSCopyIDForEmailAddress
+_IDSCopyIDForPhoneNumber
+_IDSCopyRawAddressForDestination
+_IDSSendMessageOptionEncryptPayloadKey
+_IDSServiceAvailabilityDidChangeNotification
+_OBJC_CLASS_$_IDSBatchIDQueryController
+_OBJC_CLASS_$_IDSService
