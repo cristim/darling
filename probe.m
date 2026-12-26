@@ -20,13 +20,14 @@ static NSAttributeDescription *attribute(NSString *n, NSAttributeType t) { NSAtt
 static void call(id o, NSString *selector, id value) {
 	SEL s = NSSelectorFromString(selector); BOOL before = class_getInstanceMethod([o class], s) != NULL, r = [o respondsToSelector:s];
 	@try {
-		if ([selector isEqual:@"setCount:"]) ((void (*)(id, SEL, int))objc_msgSend)(o, s, [value intValue]);
-		else if ([selector isEqual:@"setOn:"]) ((void (*)(id, SEL, BOOL))objc_msgSend)(o, s, [value boolValue]);
+		BOOL typed = class_getProperty([o class], "count") != NULL;
+		if (typed && [selector isEqual:@"setCount:"]) ((void (*)(id, SEL, int))objc_msgSend)(o, s, [value intValue]);
+		else if (typed && [selector isEqual:@"setOn:"]) ((void (*)(id, SEL, BOOL))objc_msgSend)(o, s, [value boolValue]);
 		else ((void (*)(id, SEL, id))objc_msgSend)(o, s, value);
 		P(@"%@ -%@ method=%d responds=%d OK stored name=%@ count=%@ on=%@", NSStringFromClass([o class]), selector, before, r, [o primitiveValueForKey:@"name"], [o primitiveValueForKey:@"count"], [o primitiveValueForKey:@"on"]);
 	} @catch (NSException *e) { P(@"%@ -%@ method=%d responds=%d THROWS %@", NSStringFromClass([o class]), selector, before, r, e.name); }
 }
-int main(void) { @autoreleasepool {
+int main(void) { @autoreleasepool { setvbuf(stdout, NULL, _IONBF, 0);
 	NSMutableArray *entities = [NSMutableArray array];
 	for (NSString *c in @[@"Plain", @"ReadOnly", @"Written", @"Custom", @"Sub"]) { NSEntityDescription *e = [NSEntityDescription new]; e.name = c; e.managedObjectClassName = c; e.properties = @[attribute(@"name", NSStringAttributeType), attribute(@"count", NSInteger32AttributeType), attribute(@"on", NSBooleanAttributeType)]; [entities addObject:e]; }
 	NSManagedObjectModel *m = [NSManagedObjectModel new]; m.entities = entities;
