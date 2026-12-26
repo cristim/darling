@@ -280,10 +280,10 @@ static UIImage *symbolImage(NSString *name, UIImageConfiguration *configuration,
 	return symbolImage(name, nil, nil);
 }
 
-/* Private; on macOS it also finds Apple's private symbols, which do not exist here. */
+/* Private; on macOS it also finds Apple's private symbols. Of those only "news" is known here, drawn as a page of text. */
 + (UIImage *)_systemImageNamed:(NSString *)name
 {
-	return symbolImage(name, nil, nil);
+	return symbolImage([name isEqualToString:@"news"] ? @"doc.text" : name, nil, nil);
 }
 
 + (UIImage *)systemImageNamed:(NSString *)name withConfiguration:(UIImageConfiguration *)configuration

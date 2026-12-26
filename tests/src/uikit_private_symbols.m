@@ -23,6 +23,7 @@ static int failures;
 	UIImage *symbol = [UIImage _systemImageNamed:@"star"];
 	CHECK(symbol != nil && symbol.isSymbolImage);
 	CHECK(CGSizeEqualToSize(symbol.size, [UIImage systemImageNamed:@"star"].size));
+	CHECK([UIImage _systemImageNamed:@"news"].isSymbolImage && [UIImage systemImageNamed:@"news"] == nil);
 	CHECK([UIImage _systemImageNamed:@"no.such.symbol.name"] == nil);
 	CHECK([UIImage _systemImageNamed:@""] == nil && [UIImage _systemImageNamed:nil] == nil);
 
