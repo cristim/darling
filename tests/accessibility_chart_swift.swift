@@ -34,10 +34,13 @@ axis.range = 3...4
 check(axis.range == 3...4 && number(axis, "lowerBound") == 3 && number(axis, "upperBound") == 4, "set the range")
 axis.gridlinePositions.append(7)
 check(axis.gridlinePositions == [0, 2.5, 7] && (axis.value(forKey: "gridlinePositions") as? [Double]) == [0, 2.5, 7], "add a grid line")
-let titled = AXNumericDataAxisDescriptor(attributedTitle: NSAttributedString(string: "height"), range: 1...1,
-                                         gridlinePositions: []) { _ in "high" }
-check(titled.title == "height" && titled.attributedTitle.string == "height" && titled.range == 1...1, "an attributed axis title")
-check(titled.gridlinePositions.isEmpty && titled.valueDescriptionProvider(1) == "high", "no grid lines")
+let mark = NSAttributedString.Key("mark")
+func marked(_ text: String) -> NSAttributedString { NSAttributedString(string: text, attributes: [mark: 1]) }
+func isMarked(_ text: NSAttributedString?) -> Bool { text?.attribute(mark, at: 0, effectiveRange: nil) as? Int == 1 }
+let titled = AXNumericDataAxisDescriptor(attributedTitle: marked("height"), range: 1...2, gridlinePositions: [1.5]) { _ in "high" }
+check(titled.title == "height" && isMarked(titled.attributedTitle), "an attributed axis title")
+check(titled.range == 1...2 && titled.gridlinePositions == [1.5] && titled.valueDescriptionProvider(1) == "high",
+      "a numeric axis with an attributed title")
 titled.setValue(nil, forKey: "gridlinePositions")
 check(titled.gridlinePositions.isEmpty, "no grid lines in the Objective-C object")
 
@@ -51,8 +54,13 @@ check(chart.additionalAxes.count == 1 && chart.additionalAxes.first === titled, 
 chart.xAxis = titled
 chart.additionalAxes.append(places)
 check(chart.xAxis === titled && chart.additionalAxes.count == 2 && chart.additionalAxes.last === places, "set the axes")
-let small = AXChartDescriptor(attributedTitle: NSAttributedString(string: "Small"), xAxis: places, series: [])
-check(small.title == "Small" && small.attributedTitle?.string == "Small", "an attributed chart title")
+let full = AXChartDescriptor(attributedTitle: marked("Full"), summary: "all", xAxis: places, yAxis: axis,
+                             additionalAxes: [titled], series: [series])
+check(full.title == "Full" && isMarked(full.attributedTitle) && full.summary == "all", "an attributed chart title")
+check(full.xAxis === places && full.yAxis === axis && full.series == [series], "the axes, attributed title")
+check(full.additionalAxes.count == 1 && full.additionalAxes.first === titled, "an additional axis, attributed title")
+let small = AXChartDescriptor(attributedTitle: nil, xAxis: places, series: [])
+check(small.title == nil && small.attributedTitle == nil, "a chart without a title")
 check(small.summary == nil && small.yAxis == nil && small.additionalAxes.isEmpty, "the default arguments")
 
 // An empty array: nil for the additional axes, an array for the others
@@ -62,6 +70,10 @@ check(isNil(AXChartDescriptor(title: "t", xAxis: places, additionalAxes: [], ser
 chart.additionalAxes = []
 check(isNil(chart, "additionalAxes") && chart.additionalAxes.isEmpty, "remove the additional axes")
 check(!isNil(bare, "additionalValues") && !isNil(AXDataPoint(x: "a"), "additionalValues"), "no additional values")
+let plain = AXNumericDataAxisDescriptor(title: "t", range: 1...1, gridlinePositions: []) { _ in "" }
+check(!isNil(plain, "gridlinePositions") && plain.range == 1...1, "no grid lines, title")
+let fancy = AXNumericDataAxisDescriptor(attributedTitle: marked("t"), range: 1...1, gridlinePositions: []) { _ in "" }
+check(!isNil(fancy, "gridlinePositions") && fancy.range == 1...1, "no grid lines, attributed title")
 axis.gridlinePositions = []
 check(!isNil(axis, "gridlinePositions") && axis.gridlinePositions.isEmpty, "remove the grid lines")
 
