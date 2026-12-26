@@ -18,7 +18,8 @@ static void print_sym(void *h, const char *name) {
         printf("%s  UNCONVERTIBLE\n", name);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    setvbuf(stdout, NULL, _IONBF, 0);
     CGLPixelFormatAttribute attrs[] = { kCGLPFAColorSize, (CGLPixelFormatAttribute)24, 0 };
     CGLPixelFormatObj pf = NULL;
     GLint n = 0;
@@ -46,8 +47,6 @@ int main(void) {
         printf("set({%d,%d})=%d get=%d dim={%d,%d}\n",
                (int)cases[i][0], (int)cases[i][1], (int)e, (int)ge, (int)dim[0], (int)dim[1]);
     }
-    printf("set(NULL)=%d\n", (int)CGLSetParameter(ctx, kCGLCPSurfaceBackingSize, NULL));
-    printf("get(NULL)=%d\n", (int)CGLGetParameter(ctx, kCGLCPSurfaceBackingSize, NULL));
     printf("enable(305)=%d\n", (int)CGLEnable(ctx, kCGLCESurfaceBackingSize));
     en = -7; e = CGLIsEnabled(ctx, kCGLCESurfaceBackingSize, &en);
     printf("after enable isEnabled(305)=%d val=%d\n", (int)e, (int)en);
@@ -55,8 +54,6 @@ int main(void) {
     en = -7; e = CGLIsEnabled(ctx, kCGLCESurfaceBackingSize, &en);
     printf("after disable isEnabled(305)=%d val=%d\n", (int)e, (int)en);
 
-    CGLDestroyContext(ctx);
-    CGLDestroyPixelFormat(pf);
 
     void *h = dlopen("/System/Library/Frameworks/Metal.framework/Versions/A/Metal", RTLD_LAZY);
     if (!h) { printf("dlopen Metal failed: %s\n", dlerror()); return 0; }
@@ -71,5 +68,9 @@ int main(void) {
     };
     for (size_t i = 0; i < sizeof(syms) / sizeof(syms[0]); i++)
         print_sym(h, syms[i]);
+    if (argc > 1 && argv[1][0] == 's') { printf("set(NULL)=%d\n", (int)CGLSetParameter(ctx, kCGLCPSurfaceBackingSize, NULL)); }
+    if (argc > 1 && argv[1][0] == 'g') { printf("get(NULL)=%d\n", (int)CGLGetParameter(ctx, kCGLCPSurfaceBackingSize, NULL)); }
+    CGLDestroyContext(ctx);
+    CGLDestroyPixelFormat(pf);
     return 0;
 }
