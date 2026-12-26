@@ -15,5 +15,5 @@ jobs:
         S=$(xcrun --sdk macosx --show-sdk-path); clang -target x86_64-apple-ios17.0-macabi -isysroot $S -iframework $S/System/iOSSupport/System/Library/Frameworks -fobjc-arc -w -framework Foundation -framework UIKit -framework CoreGraphics probe.m -o $A/Contents/MacOS/p
         plutil -create xml1 $I; plutil -insert CFBundleIdentifier -string org.example.probe $I; plutil -insert CFBundleExecutable -string p $I; plutil -insert CFBundlePackageType -string APPL $I
         $A/Contents/MacOS/p || echo "P exit $?"
-        plutil -create xml1 e.plist; plutil -insert org\.example\.right -bool true e.plist; plutil -insert org\.example\.name -string yes e.plist; plutil -p e.plist
+        plutil -create xml1 e.plist; plutil -insert 'org\.example\.right' -bool true e.plist; plutil -insert 'org\.example\.name' -string yes e.plist; plutil -p e.plist
         clang -fobjc-arc -w -framework Foundation -framework CoreServices rec.m -o $A/Contents/MacOS/p; codesign -f -s - --entitlements e.plist $A 2>&1 | sed 's/^/P /'; $A/Contents/MacOS/p || echo "P exit $?"
