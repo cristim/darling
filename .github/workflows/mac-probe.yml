@@ -13,4 +13,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          xcrun clang -fobjc-arc webkit_capture_configurations.m -framework Foundation -framework WebKit -o t && codesign -s - -f t && ./t || echo "exit code $?"
+          xcrun clang -fobjc-arc webkit_capture_configurations.m -framework CoreGraphics -framework Foundation -framework WebKit -o t && codesign -s - -f t && ./t || echo "exit code $?"

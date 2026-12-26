@@ -1,4 +1,4 @@
-// CFLAGS: -fobjc-arc -framework Foundation -framework WebKit
+// CFLAGS: -fobjc-arc -framework CoreGraphics -framework Foundation -framework WebKit
 // WKPDFConfiguration (imported by Freeform) and WKSnapshotConfiguration: the first values and copies, as measured on
 // macOS 26.7.3. The test also passes on macOS.
 #import <Foundation/Foundation.h>
