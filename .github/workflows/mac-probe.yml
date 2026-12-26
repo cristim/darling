@@ -1,0 +1,20 @@
+name: ATSUI fallback probe
+on:
+  push:
+    branches: [ci-proof/atsu-fallbacks-mac]
+permissions: {}
+concurrency:
+  group: atsu-fallbacks-mac
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sw_vers
+          xcrun clang -Wno-deprecated-declarations probe.m -framework Cocoa -framework QuartzCore -o bundle-test
+          rc=0; ./bundle-test || rc=$?; echo "LAST test exit $rc"
