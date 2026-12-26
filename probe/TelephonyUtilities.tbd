@@ -1,0 +1,16 @@
+--- !tapi-tbd
+tbd-version:     4
+targets:         [ x86_64-macos, arm64-macos, arm64e-macos ]
+install-name:    '/System/Library/PrivateFrameworks/TelephonyUtilities.framework/Versions/A/TelephonyUtilities'
+exports:
+  - targets:     [ x86_64-macos, arm64-macos, arm64e-macos ]
+    symbols:     [ '_$s18TelephonyUtilities17RecordingMetadataV11localHandleSSvg',
+                   '_$s18TelephonyUtilities17RecordingMetadataV12remoteHandleSSvg',
+                   '_$s18TelephonyUtilities17RecordingMetadataV14startTimeStamp10Foundation4DateVvg',
+                   '_$s18TelephonyUtilities17RecordingMetadataVMa',
+                   '_$s18TelephonyUtilities17RecordingMetadataVMn',
+                   '_$s18TelephonyUtilities17RecordingMetadataVSeAAMc',
+                   '_$s18TelephonyUtilities22RecordingMediaComposerV07composeC04fromy10Foundation3URLV_tYaKFZ',
+                   '_$s18TelephonyUtilities22RecordingMediaComposerV07composeC04fromy10Foundation3URLV_tYaKFZTu' ]
+    objc-classes: [ TUCallCenter ]
+...
