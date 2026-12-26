@@ -306,8 +306,8 @@
 #import <CloudKit/CKDiscoverUserIdentitiesOperationInfo.h>
 
 void* CKAbsoluteHostTime(void);
-void* CKAcceptablePredicateValueClasses(void);
-void* CKAcceptableValueClasses(void);
+NSSet<Class> *CKAcceptablePredicateValueClasses(void);
+NSSet<Class> *CKAcceptableValueClasses(void);
 void* CKAllClientEntitlementKeys(void);
 void* CKAppIdentifierFromTeamAppTuple(void);
 void* CKAutoBugCaptureReasonToString(void);
@@ -422,7 +422,7 @@ void* CKValidateIndexedArrayKeys(void);
 void* CKValidateKeyName(void);
 void* CKValidateRecordArrayValue(void);
 void* CKValueIsAcceptableClass(void);
-void* CKValueIsAcceptablePredicateClass(void);
+BOOL CKValueIsAcceptablePredicateClass(id value);
 void* CKWarnForIncorrectServiceIdentity(void);
 void* CKWarnForInvalidApplicationIdentifier(void);
 void* CKWeakLinkClass(void);
