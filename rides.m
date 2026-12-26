@@ -9,11 +9,11 @@ int main(void)
 		ALL([INGetRideStatusIntent new], @"identifier");
 		ALL([[INGetRideStatusIntentResponse alloc] initWithCode:INGetRideStatusIntentResponseCodeSuccess userActivity:nil], @"code rideStatus");
 		ALL([[INCancelRideIntent alloc] initWithRideIdentifier:@"r"], @"rideIdentifier");
-		ALL([[INSendRideFeedbackIntent alloc] initWithRideIdentifier:@"r"], @"rideIdentifier rideFeedback tip");
-		INSendRideFeedbackIntent *f = [[INSendRideFeedbackIntent alloc] initWithRideIdentifier:@"r"]; f.tip = [[INCurrencyAmount alloc] initWithAmount:[NSDecimalNumber one] currencyCode:@"EUR"]; f.rideFeedback = INRideFeedbackTypeOptionThumbsUp;
-		show("feedback copy", [f copy], @"rideIdentifier rideFeedback tip"); show("feedback coded", coded(f), @"rideIdentifier rideFeedback tip");
+		ALL([[INSendRideFeedbackIntent alloc] initWithRideIdentifier:@"r"], @"rideIdentifier rating tip");
+		INSendRideFeedbackIntent *f = [[INSendRideFeedbackIntent alloc] initWithRideIdentifier:@"r"]; f.tip = [[INCurrencyAmount alloc] initWithAmount:[NSDecimalNumber one] currencyCode:@"EUR"]; f.rating = @4;
+		show("feedback copy", [f copy], @"rideIdentifier rating tip"); show("feedback coded", coded(f), @"rideIdentifier rating tip");
 		VALUE(INGetRideStatusIntentResponseCodeUnspecified); VALUE(INGetRideStatusIntentResponseCodeReady); VALUE(INGetRideStatusIntentResponseCodeInProgress); VALUE(INGetRideStatusIntentResponseCodeSuccess); VALUE(INGetRideStatusIntentResponseCodeFailure); VALUE(INGetRideStatusIntentResponseCodeFailureRequiringAppLaunch); VALUE(INGetRideStatusIntentResponseCodeFailureRequiringAppLaunchMustVerifyCredentials); VALUE(INGetRideStatusIntentResponseCodeFailureRequiringAppLaunchServiceTemporarilyUnavailable);
-		VALUE(INRideFeedbackTypeOptionThumbsUp); VALUE(INRideFeedbackTypeOptionThumbsDown);
+		VALUE(INRideFeedbackTypeOptionRate); VALUE(INRideFeedbackTypeOptionTip);
 	}
 	return 0;
 }

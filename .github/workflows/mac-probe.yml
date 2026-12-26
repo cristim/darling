@@ -17,6 +17,10 @@ jobs:
       - run: |
           sw_vers
           SDK=$(xcrun --show-sdk-path)
+          H="$SDK/System/Library/Frameworks/Intents.framework/Headers"
+          for h in INGetUserCurrentRestaurantReservationBookingsIntentResponse INGetRestaurantGuestIntentResponse INGetAvailableRestaurantReservationBookingsIntentResponse INGetAvailableRestaurantReservationBookingDefaultsIntentResponse INBookRestaurantReservationIntentResponse INRestaurantReservationBooking INRestaurantReservationUserBooking INRestaurant INRestaurantGuest INRestaurantOffer INRestaurantGuestDisplayPreferences INSendRideFeedbackIntent INCancelRideIntent INRequestRideIntent INListRideOptionsIntent INGetRideStatusIntent INGetRideStatusIntentResponse INReportIncidentIntent; do
+            echo "## $h"; grep -hE '^(- |\+ |@property|@interface|  +(IN[A-Za-z]+Code|[a-zA-Z]+:))' "$H/$h.h" || true
+          done
           for p in restaurants rides; do
             echo "### $p"
             xcrun clang -ferror-limit=0 -fobjc-arc -target x86_64-apple-ios17.0-macabi -isysroot "$SDK" -iframework "$SDK/System/iOSSupport/System/Library/Frameworks" $p.m -framework Foundation -framework CoreLocation -framework Intents -o $p || continue

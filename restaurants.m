@@ -37,7 +37,6 @@ int main(void)
 		all("book response", br, br, @"code userBooking");
 		all("available response", [[INGetAvailableRestaurantReservationBookingsIntentResponse alloc] initWithAvailableBookings:@[u] code:INGetAvailableRestaurantReservationBookingsIntentCodeSuccess userActivity:nil], nil, @"code availableBookings localizedRestaurantDescriptionText localizedBookingAdvisementText termsAndConditions");
 		all("defaults response", [[INGetAvailableRestaurantReservationBookingDefaultsIntentResponse alloc] initWithDefaultPartySize:2 defaultBookingDate:day code:INGetAvailableRestaurantReservationBookingDefaultsIntentResponseCodeSuccess userActivity:nil], nil, @"code defaultPartySize defaultBookingDate maximumPartySize minimumPartySize providerImage");
-		all("current response", [[INGetUserCurrentRestaurantReservationBookingsIntentResponse alloc] initWithUserBookings:@[u] code:INGetUserCurrentRestaurantReservationBookingsIntentResponseCodeSuccess userActivity:nil], nil, @"code userBookings");
 		INGetRestaurantGuestIntentResponse *gr = [[INGetRestaurantGuestIntentResponse alloc] initWithCode:INGetRestaurantGuestIntentResponseCodeSuccess userActivity:nil]; gr.guest = g; gr.guestDisplayPreferences = [INRestaurantGuestDisplayPreferences new];
 		all("guest response", gr, gr, @"code guest guestDisplayPreferences");
 		INDefaultCardTemplate *card = [[INDefaultCardTemplate alloc] initWithTitle:@"t"]; all("card", card, [[INDefaultCardTemplate alloc] initWithTitle:@"t"], @"title subtitle image");
