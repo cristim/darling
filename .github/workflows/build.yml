@@ -1,0 +1,55 @@
+name: TelephonyUtilities build
+on: push
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 2
+    - name: Submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
+        git submodule update --init --recursive --depth 1 --jobs 8
+        echo "KEY=$(git rev-parse HEAD:src/external/icu)-$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_ENV"
+    - uses: actions/cache@v4
+      with:
+        path: |
+          .git/modules/src/external/icu/lfs
+          .git/modules/src/external/swift/lfs
+        key: lfs-${{ env.KEY }}
+    - run: git -C src/external/icu lfs pull && git -C src/external/swift lfs pull
+    - name: Dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install devscripts equivs debhelper ninja-build
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+    - name: Build
+      run: |
+        swiftc --version
+        cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON -DENABLE_TESTS=ON "-DDARLING_ARCHS=x86_64;arm64" > configure.log 2>&1 || { tail -50 configure.log; exit 1; }
+        cmake --build build --target swiftTelephonyUtilities telephonyutilities_swift_x86_64 > build.log 2>&1 || { grep -A25 FAILED build.log | head -90; tail -20 build.log; exit 1; }
+        grep -n "warning:.*[Tt]elephony" build.log | head -20 || true
+        mkdir dist
+        cp build/src/private-frameworks/TelephonyUtilities/TelephonyUtilities.framework/Versions/A/TelephonyUtilities dist/
+        cp "$(find build -name telephonyutilities_swift_x86_64 -type f | head -1)" dist/
+        command -v llvm-nm > /dev/null && nm=llvm-nm || nm=$(ls /usr/bin/llvm-nm-* | head -1)
+        for a in arm64 x86_64; do
+          $nm --defined-only -g --arch=$a dist/TelephonyUtilities | awk '{print $NF}' | sort > dist/exports.$a
+          echo "$a: missing $(sort .github/wanted.txt | comm -23 - dist/exports.$a | wc -l) of $(wc -l < .github/wanted.txt)"
+        done
+        (cd dist && sha256sum * | tee ../SHA256SUMS && mv ../SHA256SUMS . && du -sh .)
+    - uses: actions/upload-artifact@v4
+      with:
+        name: telephonyutilities
+        path: dist/
+        retention-days: 7
