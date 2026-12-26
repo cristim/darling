@@ -3,6 +3,7 @@
 // The edges and the size of a rectangle with a negative width or height, and the functions that use them. The values were
 // observed on macOS 26.7.3. Prints OK, or the failures with a non-zero exit status.
 #include <CoreGraphics/CoreGraphics.h>
+#include <math.h>
 #include <stdio.h>
 
 static int failures;
@@ -30,6 +31,8 @@ int main(void) {
     CHECK(CGRectContainsRect(r, CGRectMake(75, 35, 5, 5)));
     CHECK(!CGRectContainsRect(r, CGRectMake(105, 35, 5, 5)));
 
+    CHECK(CGRectGetMidX(CGRectNull) == INFINITY && CGRectGetMidY(CGRectNull) == INFINITY);
+    CHECK(CGRectGetMidX(CGRectInfinite) == 0 && CGRectGetMidY(CGRectInfinite) == 0);
     CHECK(CGRectIsNull(CGRectIntegral(CGRectNull)));
     CHECK(CGRectIsInfinite(CGRectIntegral(CGRectInfinite)));
 

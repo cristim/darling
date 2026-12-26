@@ -15,3 +15,5 @@ jobs:
         perl -e 'alarm 240; exec @ARGV' ./t || true
         clang -isysroot $(xcrun --show-sdk-path) -framework CoreGraphics coregraphics-rect-intersects.c -o t
         perl -e 'alarm 240; exec @ARGV' ./t || true
+        clang -isysroot $(xcrun --show-sdk-path) -framework AppKit bezier.m -o t
+        perl -e 'alarm 240; exec @ARGV' ./t || true
