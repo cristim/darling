@@ -11,4 +11,4 @@ jobs:
         persist-credentials: false
     - run: |
         sw_vers
-        clang -fobjc-arc -w -framework Foundation probe.m -o p && ./p; echo "exit $?"
+        clang -fobjc-arc -w -framework Foundation probe.m -o p && for w in 0 2 3; do echo "RUN $w"; W=$w ./p 2>&1 || echo "exit $?"; done
