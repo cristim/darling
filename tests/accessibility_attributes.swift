@@ -68,26 +68,35 @@ try test(\.accessibilitySpeechAnnouncementPriority, Scope.AnnouncementPriorityAt
          markdownName: "accessibilitySpeechAnnouncementPriority", objectiveC: "AXAnnouncementPriorityHigh" as NSString, json: #""high""#)
 
 typealias Priority = Scope.AnnouncementPriorityAttribute
-for (priority, string) in [(Priority.AnnouncementPriority.low, "AXAnnouncementPriorityLow"),
-                           (.default, "AXAnnouncementPriorityDefault"), (.high, "AXAnnouncementPriorityHigh")] {
-    check(try Priority.objectiveCValue(for: priority) == string as NSString, "\(priority) to \(string)")
-    check(try Priority.value(for: string as NSString) == priority, "\(string) to \(priority)")
+for (priority, rawValue, string) in [(Priority.AnnouncementPriority.low, "low", "AXAnnouncementPriorityLow"),
+                                     (.default, "default", "AXAnnouncementPriorityDefault"),
+                                     (.high, "high", "AXAnnouncementPriorityHigh")] {
+    check(priority.rawValue == rawValue, "raw value \(rawValue)")
+    check(try Priority.objectiveCValue(for: priority) == string as NSString, "\(rawValue) to \(string)")
+    check(try Priority.value(for: string as NSString) == priority, "\(string) to \(rawValue)")
+    check(try Priority.value(for: rawValue as NSString) == .default, "\(rawValue) is read as default")
 }
 
 typealias Context = Scope.TextualContextAttribute
-for (context, string) in [(Context.TextualContext.plain, "AXTextualContextPlain"), (.console, "AXTextualContextConsole"),
-                          (.fileSystem, "AXTextualContextFileSystem"), (.messaging, "AXTextualContextMessaging"),
-                          (.narrative, "AXTextualContextNarrative"), (.sourceCode, "AXTextualContextSourceCode"),
-                          (.spreadsheet, "AXTextualContextSpreadsheet"),
-                          (.wordProcessing, "AXTextualContextWordProcessing")] {
-    check(try Context.objectiveCValue(for: context) == string as NSString, "\(context) to \(string)")
-    check(try Context.value(for: context.rawValue as NSString) == context, "\(context.rawValue) to \(context)")
+for (context, rawValue, string) in [(Context.TextualContext.plain, "plain", "AXTextualContextPlain"),
+                                    (.console, "console", "AXTextualContextConsole"),
+                                    (.fileSystem, "fileSystem", "AXTextualContextFileSystem"),
+                                    (.messaging, "messaging", "AXTextualContextMessaging"),
+                                    (.narrative, "narrative", "AXTextualContextNarrative"),
+                                    (.sourceCode, "sourceCode", "AXTextualContextSourceCode"),
+                                    (.spreadsheet, "spreadsheet", "AXTextualContextSpreadsheet"),
+                                    (.wordProcessing, "wordProcessing", "AXTextualContextWordProcessing")] {
+    check(context.rawValue == rawValue, "raw value \(rawValue)")
+    check(try Context.objectiveCValue(for: context) == string as NSString, "\(rawValue) to \(string)")
+    check(try Context.value(for: rawValue as NSString) == context, "\(rawValue) to the context")
     check(try Context.value(for: string as NSString) == .plain, "\(string) is read as plain")
 }
 
 typealias Heading = Scope.HeadingLevelAttribute
-for (number, level) in [(-1, .unspecified), (0, .unspecified), (1, .h1), (6, .h6), (7, .unspecified)]
-    as [(Int, Heading.HeadingLevel)] {
+let headings: [(Double, Heading.HeadingLevel)] = [
+    (-1, .unspecified), (0, .unspecified), (1, .h1), (2, .h2), (2.7, .h2), (3, .h3), (4, .h4), (5, .h5), (6, .h6), (7, .unspecified),
+]
+for (number, level) in headings {
     check(try Heading.value(for: number as NSNumber) == level, "heading level \(number)")
 }
 

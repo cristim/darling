@@ -38,6 +38,7 @@ extension _AccessibilityNotifications {
         // AppKit is above this framework, so it is looked up when it is needed. macOS loads it here; Darling does not:
         // a program without AppKit has no application to post on, and there is nothing to do.
         let loadedImages = UnsafeMutableRawPointer(bitPattern: -2) // RTLD_DEFAULT, a cast that Swift does not import
+        // NSApp is a public global variable that holds an object, or nil before there is an application.
         guard let function = dlsym(loadedImages, "NSAccessibilityPostNotificationWithUserInfo"),
               let application = dlsym(loadedImages, "NSApp")?.load(as: AnyObject?.self) else {
             return
