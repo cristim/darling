@@ -192,6 +192,12 @@ MP_EXTERN NSString *const MPNowPlayingInfoPropertyAssetURL;
 @property(readonly) NSTimeInterval interval;
 @end
 
+@interface MPRatingCommandEvent : MPRemoteCommandEvent {
+    float _rating;
+}
+@property(readonly) float rating;
+@end
+
 @interface MPChangeRepeatModeCommandEvent : MPRemoteCommandEvent {
     MPRepeatType _repeatType;
     BOOL _preservesRepeatMode;
