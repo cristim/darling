@@ -26,10 +26,16 @@ int main(int argc, char **argv) {
         Method m = class_getClassMethod([NSLocale class], @selector(_globalPreferredLanguages));
         printf("[%s] type %s\n", argc > 1 ? argv[1] : "", m ? method_getTypeEncoding(m) : "missing");
         if (!m) return 1;
-        id g = [NSLocale _globalPreferredLanguages];
-        printf("  global=%s preferred=%s sub=%s class=%s mutable=%d\n", one(g).UTF8String, one([NSLocale preferredLanguages]).UTF8String,
-               one([Sub _globalPreferredLanguages]).UTF8String, object_getClassName(g), [g isKindOfClass:[NSMutableArray class]]);
-        id v = CFBridgingRelease(CFPreferencesCopyValue(CFSTR("AppleLanguages"), kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost));
-        printf("  any-application pref=%s\n", one(v).UTF8String);
+        id saved = CFBridgingRelease(CFPreferencesCopyValue(CFSTR("AppleLanguages"), kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost));
+        id cases[] = { saved, nil, @[], @"fr-FR", @[@"fr-FR"], @[@"zh_Hans_CN", @"pt"], @[@5, @"pt"], @[@"en-US", @"en-US"], @[@""] };
+        for (size_t i = 0; i < sizeof cases / sizeof *cases; i++) {
+            CFPreferencesSetValue(CFSTR("AppleLanguages"), (__bridge CFTypeRef)cases[i], kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
+            CFPreferencesSynchronize(kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
+            id now = CFBridgingRelease(CFPreferencesCopyValue(CFSTR("AppleLanguages"), kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost));
+            printf("  set %s, reads %s:", one(cases[i]).UTF8String, one(now).UTF8String);
+            @try { id g = [NSLocale _globalPreferredLanguages]; printf(" global=%s (%s)\n", one(g).UTF8String, object_getClassName(g)); } @catch (NSException *e) { printf(" %s\n", e.reason.UTF8String); }
+        }
+        CFPreferencesSetValue(CFSTR("AppleLanguages"), (__bridge CFTypeRef)saved, kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
+        CFPreferencesSynchronize(kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost);
     }
 }

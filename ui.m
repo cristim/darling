@@ -3,8 +3,13 @@
 @interface UIApplication (P)
 - (BOOL)launchedToTest;
 @end
-@interface UISlider (P)
+@interface UIView (P)
 + (void)_setAllowsUnsupportedMacIdiomBehavior:(BOOL)allows;
++ (BOOL)_allowsUnsupportedMacIdiomBehavior;
+@end
+@interface MySlider : UISlider
+@end
+@implementation MySlider
 @end
 static UIImage *image(void) {
     return [[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(8, 8)] imageWithActions:^(UIGraphicsImageRendererContext *c) { [c fillRect:CGRectMake(0, 0, 8, 8)]; }];
@@ -48,6 +53,26 @@ static void types(Class c, SEL s, BOOL meta) {
     types(UIButton.class, @selector(_setAllowsUnsupportedMacIdiomBehavior:), YES);
     types(UIView.class, @selector(_setAllowsUnsupportedMacIdiomBehavior:), YES);
     if ([app respondsToSelector:@selector(launchedToTest)]) printf("  launchedToTest = %d\n", [app launchedToTest]);
+    if (getenv("FLAG")) {
+        Class classes[] = { UIView.class, UIControl.class, UISlider.class, UIButton.class, UISwitch.class, MySlider.class };
+        void (^show)(const char *) = ^(const char *what) {
+            printf("  %s:", what);
+            Class all[] = { UIView.class, UIControl.class, UISlider.class, UIButton.class, UISwitch.class, MySlider.class };
+            for (int i = 0; i < 6; i++) printf(" %s=%d", class_getName(all[i]), [all[i] _allowsUnsupportedMacIdiomBehavior]);
+            puts("");
+        };
+        show("default");
+        for (int i = 0; i < 6; i++) {
+            SEL set = @selector(_setAllowsUnsupportedMacIdiomBehavior:), get = @selector(_allowsUnsupportedMacIdiomBehavior);
+            printf("  %s own setter %d own getter %d\n", class_getName(classes[i]),
+                   i && class_getClassMethod(classes[i], set) != class_getClassMethod(UIView.class, set), i && class_getClassMethod(classes[i], get) != class_getClassMethod(UIView.class, get));
+            [classes[i] _setAllowsUnsupportedMacIdiomBehavior:YES];
+            show([NSString stringWithFormat:@"YES on %s", class_getName(classes[i])].UTF8String);
+            [classes[i] _setAllowsUnsupportedMacIdiomBehavior:NO];
+            show([NSString stringWithFormat:@"NO on %s", class_getName(classes[i])].UTF8String);
+        }
+        [UIView _setAllowsUnsupportedMacIdiomBehavior:YES]; [UISlider _setAllowsUnsupportedMacIdiomBehavior:NO]; show("UIView YES then UISlider NO");
+    }
     if (getenv("SLIDERS")) {
         self.window = [[UIWindow alloc] initWithFrame:CGRectMake(0, 0, 400, 300)];
         self.window.rootViewController = [UIViewController new];
