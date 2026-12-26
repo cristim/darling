@@ -21,7 +21,7 @@ func offset<V>(_ label: String, _ p: PartialKeyPath<ModelConfiguration>, _: V.Ty
 
 layout(ModelConfiguration.self); layout(ModelConfiguration.GroupContainer.self); layout(ModelConfiguration.CloudKitDatabase.self)
 layout(MigrationStage.self); layout(Schema.Version.self); layout(FetchDescriptor<Item>.self); layout(SwiftDataError.self)
-layout(ModelContext.DidSave.self); layout(Schema.CompositeAttribute.self)
+layout(ModelConfiguration?.self); layout(PersistentIdentifier.self)
 offset("name", \.name, String.self); offset("url", \.url, URL.self); offset("schema", \.schema, Schema?.self)
 offset("allowsSave", \.allowsSave, Bool.self); offset("isStoredInMemoryOnly", \.isStoredInMemoryOnly, Bool.self)
 offset("groupContainer", \.groupContainer, ModelConfiguration.GroupContainer.self); offset("groupAppContainerIdentifier", \.groupAppContainerIdentifier, String?.self)
@@ -34,7 +34,7 @@ for (n, g) in [("automatic", ModelConfiguration.GroupContainer.automatic), ("non
 for (n, c) in [("automatic", ModelConfiguration.CloudKitDatabase.automatic), ("none", .none), ("private", .private("iCloud.example.name.long"))] { fields("CloudKitDatabase.\(n)", c); words(n, c) }
 fields("FetchDescriptor", FetchDescriptor<Item>())
 for (n, s) in [("lightweight", MigrationStage.lightweight(fromVersion: V1.self, toVersion: V1.self)), ("custom", .custom(fromVersion: V1.self, toVersion: V1.self, willMigrate: nil, didMigrate: nil))] { fields("MigrationStage.\(n)", s); words(n, s) }
-for c in [Schema.self, Schema.Entity.self, ModelContainer.self, ModelContext.self] as [AnyClass] {
+for c in [Schema.self, Schema.Entity.self, Schema.Attribute.self, Schema.Relationship.self, Schema.CompositeAttribute.self, ModelContainer.self, ModelContext.self] as [AnyClass] {
 	print("P class \(c) size \(class_getInstanceSize(c))"); var n: UInt32 = 0
 	if let list = class_copyIvarList(c, &n) { for i in 0..<Int(n) { print("P   \(ivar_getOffset(list[i])) \(ivar_getName(list[i]).map { String(cString: $0) } ?? "?")") } }
 }
