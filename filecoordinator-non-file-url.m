@@ -6,7 +6,7 @@
 static int failures;
 #define CHECK(condition) do { if (!(condition)) { printf("FAIL line %d: %s\n", __LINE__, #condition); failures++; } } while (0)
 
-static void check(NSURL *url)
+static void checkURL(NSURL *url)
 {
 	NSFileCoordinator *coordinator = [[NSFileCoordinator alloc] initWithFilePresenter:nil];
 	__block int runs = 0;
@@ -41,8 +41,8 @@ int main(void)
 {
 	@autoreleasepool {
 		NSURL *none = nil;
-		check([NSURL URLWithString:@"https://example.com/a"]);
-		check(none);
+		checkURL([NSURL URLWithString:@"https://example.com/a"]);
+		checkURL(none);
 	}
 	printf(failures == 0 ? "PASS\n" : "%d checks failed\n", failures);
 	return failures != 0;
