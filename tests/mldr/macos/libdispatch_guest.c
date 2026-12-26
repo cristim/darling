@@ -1,12 +1,91 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Release -O2 arm64 guest exercising private libdispatch.dylib under dyld + launch. */
 #include <dispatch/dispatch.h>
+#include <mach/mach.h>
 #include <mach/mach_time.h>
+#include <mach/message.h>
 #include <pthread.h>
 #include <stdatomic.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+
+typedef struct dispatch_mach_s *dm_chan_t;
+typedef struct dispatch_mach_msg_s *dm_msg_t;
+
+enum {
+	DM_CONNECTED = 1,
+	DM_MESSAGE_RECEIVED = 2,
+	DM_MESSAGE_SENT = 3,
+	DM_DISCONNECTED = 7,
+	DM_CANCELED = 8,
+};
+
+extern dm_msg_t dispatch_mach_msg_create(mach_msg_header_t *msg, size_t size,
+	unsigned int destructor, mach_msg_header_t **msg_ptr);
+extern mach_msg_header_t *dispatch_mach_msg_get_msg(dm_msg_t msg, size_t *size_ptr);
+extern dm_chan_t dispatch_mach_create_f(const char *label, dispatch_queue_t q, void *ctx,
+	void (*handler)(void *ctx, unsigned long reason, dm_msg_t msg, int error));
+extern void dispatch_mach_connect(dm_chan_t ch, mach_port_t recv, mach_port_t send, dm_msg_t checkin);
+extern void dispatch_mach_send(dm_chan_t ch, dm_msg_t msg, mach_msg_option_t options);
+extern dm_msg_t dispatch_mach_send_and_wait_for_reply(dm_chan_t ch, dm_msg_t msg, mach_msg_option_t options);
+extern void dispatch_mach_cancel(dm_chan_t ch);
+
+struct dm_test_msg {
+	mach_msg_header_t hdr;
+	uint32_t value;
+};
+
+struct dm_ctx {
+	dm_chan_t ch;
+	dispatch_semaphore_t async_sem;
+	dispatch_semaphore_t cancel_sem;
+	_Atomic int connected;
+	_Atomic int sent;
+	_Atomic int async_recv;
+	_Atomic int rpc_recv;
+	_Atomic int canceled;
+};
+
+static void
+dm_handler(void *ctx, unsigned long reason, dm_msg_t msg, int error)
+{
+	struct dm_ctx *dc = (struct dm_ctx *)ctx;
+	(void)error;
+	if (reason == DM_CONNECTED) {
+		atomic_store(&dc->connected, 1);
+	} else if (reason == DM_MESSAGE_SENT) {
+		atomic_fetch_add(&dc->sent, 1);
+	} else if (reason == DM_MESSAGE_RECEIVED && msg != NULL) {
+		size_t sz = 0;
+		mach_msg_header_t *hdr = dispatch_mach_msg_get_msg(msg, &sz);
+		if (hdr && sz >= sizeof(struct dm_test_msg)) {
+			struct dm_test_msg *tm = (struct dm_test_msg *)hdr;
+			if (hdr->msgh_id == 0x101 && tm->value == 0x12345678u) {
+				atomic_store(&dc->async_recv, 1);
+				dispatch_semaphore_signal(dc->async_sem);
+			} else if (hdr->msgh_id == 0x102 && tm->value == 0x11223344u) {
+				atomic_store(&dc->rpc_recv, 1);
+				struct dm_test_msg rep;
+				memset(&rep, 0, sizeof(rep));
+				rep.hdr.msgh_bits = MACH_MSGH_BITS(MACH_MSG_TYPE_MOVE_SEND_ONCE, 0);
+				rep.hdr.msgh_size = sizeof(rep);
+				rep.hdr.msgh_remote_port = hdr->msgh_remote_port;
+				rep.hdr.msgh_local_port = MACH_PORT_NULL;
+				rep.hdr.msgh_id = 0x202;
+				rep.value = tm->value ^ 0x0f0f0f0fu;
+				dm_msg_t rmsg = dispatch_mach_msg_create(&rep.hdr, sizeof(rep), 0, NULL);
+				if (rmsg) {
+					dispatch_mach_send(dc->ch, rmsg, 0);
+					dispatch_release(rmsg);
+				}
+			}
+		}
+	} else if (reason == DM_CANCELED) {
+		atomic_store(&dc->canceled, 1);
+		dispatch_semaphore_signal(dc->cancel_sem);
+	}
+}
 
 static int g_once_count = 0;
 static _Atomic int g_once_f_count = 0;
@@ -219,6 +298,118 @@ main(void)
 	printf("wtimer_ok=%d wticks=%d wtwait=%ld\n", wtimer_ok, atomic_load(&g_wtimer_ticks), wtwait);
 	fflush(stdout);
 
+	/* 9. dispatch_mach real src/mach.c: connect, async send/recv, sync RPC (special reply port), cancel */
+	mach_port_t self = mach_task_self();
+	mach_port_t dm_port = MACH_PORT_NULL;
+	kern_return_t mkr1 = mach_port_allocate(self, MACH_PORT_RIGHT_RECEIVE, &dm_port);
+	kern_return_t mkr2 = (mkr1 == 0) ? mach_port_insert_right(self, dm_port, dm_port, MACH_MSG_TYPE_MAKE_SEND) : mkr1;
+	struct dm_ctx dctx = {
+		.ch = NULL,
+		.async_sem = dispatch_semaphore_create(0),
+		.cancel_sem = dispatch_semaphore_create(0),
+		.connected = 0,
+		.sent = 0,
+		.async_recv = 0,
+		.rpc_recv = 0,
+		.canceled = 0,
+	};
+	int dm_rpc_ok = 0;
+	long dm_await = -1, dm_cwait = -1;
+	if (mkr2 == 0) {
+		dctx.ch = dispatch_mach_create_f("com.darling.test.mach", sq, &dctx, dm_handler);
+		if (dctx.ch) {
+			dispatch_mach_connect(dctx.ch, dm_port, dm_port, NULL);
+			struct dm_test_msg req;
+			memset(&req, 0, sizeof(req));
+			req.hdr.msgh_bits = MACH_MSGH_BITS(MACH_MSG_TYPE_COPY_SEND, 0);
+			req.hdr.msgh_size = sizeof(req);
+			req.hdr.msgh_id = 0x101;
+			req.value = 0x12345678u;
+			dm_msg_t amsg = dispatch_mach_msg_create(&req.hdr, sizeof(req), 0, NULL);
+			if (amsg) {
+				dispatch_mach_send(dctx.ch, amsg, 0);
+				dispatch_release(amsg);
+			}
+			dm_await = dispatch_semaphore_wait(dctx.async_sem, dispatch_time(DISPATCH_TIME_NOW, 3ULL * NSEC_PER_SEC));
+
+			if (dm_await == 0) {
+				memset(&req, 0, sizeof(req));
+				req.hdr.msgh_bits = MACH_MSGH_BITS(MACH_MSG_TYPE_COPY_SEND, MACH_MSG_TYPE_MAKE_SEND_ONCE);
+				req.hdr.msgh_size = sizeof(req);
+				req.hdr.msgh_local_port = MACH_PORT_NULL;
+				req.hdr.msgh_id = 0x102;
+				req.value = 0x11223344u;
+				dm_msg_t rpc_req = dispatch_mach_msg_create(&req.hdr, sizeof(req), 0, NULL);
+				dm_msg_t rpc_rep = rpc_req ? dispatch_mach_send_and_wait_for_reply(dctx.ch, rpc_req, 0) : NULL;
+				if (rpc_req) {
+					dispatch_release(rpc_req);
+				}
+				if (rpc_rep) {
+					size_t rsz = 0;
+					mach_msg_header_t *rh = dispatch_mach_msg_get_msg(rpc_rep, &rsz);
+					if (rh && rsz >= sizeof(struct dm_test_msg) &&
+					    rh->msgh_id == 0x202 &&
+					    ((struct dm_test_msg *)rh)->value == (0x11223344u ^ 0x0f0f0f0fu)) {
+						dm_rpc_ok = 1;
+					}
+					dispatch_release(rpc_rep);
+				}
+			}
+
+			dispatch_mach_cancel(dctx.ch);
+			dm_cwait = dispatch_semaphore_wait(dctx.cancel_sem, dispatch_time(DISPATCH_TIME_NOW, 3ULL * NSEC_PER_SEC));
+			dispatch_release(dctx.ch);
+		}
+	}
+	if (mkr1 == 0) {
+		mach_port_mod_refs(self, dm_port, MACH_PORT_RIGHT_RECEIVE, -1);
+		if (mkr2 == 0) {
+			mach_port_deallocate(self, dm_port);
+		}
+	}
+	int mach_ok = (mkr2 == 0 && dm_await == 0 && dm_cwait == 0 && dm_rpc_ok == 1 &&
+		atomic_load(&dctx.connected) == 1 &&
+		atomic_load(&dctx.async_recv) == 1 &&
+		atomic_load(&dctx.rpc_recv) == 1 &&
+		atomic_load(&dctx.canceled) == 1);
+	printf("mach_ok=%d conn=%d sent=%d arecv=%d rrecv=%d rpc=%d canc=%d aw=%ld cw=%ld\n",
+		mach_ok, atomic_load(&dctx.connected), atomic_load(&dctx.sent),
+		atomic_load(&dctx.async_recv), atomic_load(&dctx.rpc_recv),
+		dm_rpc_ok, atomic_load(&dctx.canceled), dm_await, dm_cwait);
+	fflush(stdout);
+
+	/* 10. thread_destruct_special_reply_port rights semantics (ALL, RECEIVE_ONLY, SEND_ONLY, invalid, NULL) */
+	mach_port_t p0 = thread_get_special_reply_port();
+	int r0 = thread_destruct_special_reply_port(p0, THREAD_SPECIAL_REPLY_PORT_ALL);
+	int r0_re = thread_destruct_special_reply_port(p0, THREAD_SPECIAL_REPLY_PORT_ALL);
+	int r0_de = mach_port_deallocate(self, p0);
+
+	mach_port_t p1 = thread_get_special_reply_port();
+	int r1 = thread_destruct_special_reply_port(p1, THREAD_SPECIAL_REPLY_PORT_RECEIVE_ONLY);
+	int r1_rcv = mach_port_mod_refs(self, p1, MACH_PORT_RIGHT_RECEIVE, -1);
+	int r1_de = mach_port_deallocate(self, p1);
+
+	mach_port_t p2 = thread_get_special_reply_port();
+	int r2 = thread_destruct_special_reply_port(p2, THREAD_SPECIAL_REPLY_PORT_SEND_ONLY);
+	int r2_de = mach_port_deallocate(self, p2);
+	int r2_rcv = mach_port_mod_refs(self, p2, MACH_PORT_RIGHT_RECEIVE, -1);
+
+	mach_port_t p3 = thread_get_special_reply_port();
+	int r3 = thread_destruct_special_reply_port(p3, (enum thread_destruct_special_reply_port_rights)3);
+	int r3_clean = thread_destruct_special_reply_port(p3, THREAD_SPECIAL_REPLY_PORT_ALL);
+
+	int rnull = thread_destruct_special_reply_port(MACH_PORT_NULL, THREAD_SPECIAL_REPLY_PORT_ALL);
+	int srp_ok = (MACH_PORT_VALID(p0) && r0 == 0 && r0_re == 15 && r0_de == 15 &&
+		MACH_PORT_VALID(p1) && r1 == 0 && r1_rcv == 17 && r1_de == 0 &&
+		MACH_PORT_VALID(p2) && r2 == 0 && r2_de == 17 && r2_rcv == 0 &&
+		MACH_PORT_VALID(p3) && r3 == 4 && r3_clean == 0 &&
+		rnull == 15);
+	printf("srp_ok=%d r0=%d/%d/%d r1=%d/%d/%d r2=%d/%d/%d r3=%d/%d rnull=%d\n",
+		srp_ok, r0, r0_re, r0_de, r1, r1_rcv, r1_de, r2, r2_de, r2_rcv, r3, r3_clean, rnull);
+	fflush(stdout);
+
+	dispatch_release(dctx.cancel_sem);
+	dispatch_release(dctx.async_sem);
 	dispatch_release(wtsem);
 	if (wtimer) {
 		dispatch_release(wtimer);
@@ -234,7 +425,7 @@ main(void)
 	dispatch_release(cq);
 	dispatch_release(sq);
 
-	if (!(once_ok && sync_ok && order_ok && group_ok && sem_ok && data_ok && timer_ok && wtimer_ok)) {
+	if (!(once_ok && sync_ok && order_ok && group_ok && sem_ok && data_ok && timer_ok && wtimer_ok && mach_ok && srp_ok)) {
 		return 1;
 	}
 	printf("ALL_OK=1\n");

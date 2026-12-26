@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-only
 # Builds and runs private arm64 libdispatch.dylib (Release -O2, zero .sdk/ leaks)
-# under dyld + launch with a -O2 C/Blocks guest, host tick drift check, and 4 mutation probes.
+# under dyld + launch with a -O2 C/Blocks guest, host tick drift check, and 7 mutation probes.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -55,7 +55,7 @@ ls_cnt="$(printf '%s\n' "$ls_syms" | wc -l | tr -d ' ')"
 ld_imports="$(nm -u "$LD_OUT/libdispatch.dylib" | awk 'NF{print $NF}' | LC_ALL=C sort -u)"
 ld_missing="$(LC_ALL=C comm -23 <(printf '%s\n' "$ld_imports") <(printf '%s\n' "$ls_syms"))"
 [ -z "$ld_missing" ] || { echo "FAIL: unresolved imports vs libSystem.B.dylib ($ls_cnt):" >&2; printf '%s\n' "$ld_missing" >&2; exit 3; }
-for hsym in _host_get_special_port _host_request_notification _mach_port_request_notification _mach_msg_destroy _mach_make_memory_entry_64 _mach_vm_allocate _mach_vm_deallocate ___udivti3; do
+for hsym in _host_get_special_port _host_request_notification _mach_port_request_notification _mach_msg_destroy _mach_make_memory_entry_64 _mach_vm_allocate _mach_vm_deallocate _thread_get_special_reply_port _thread_destruct_special_reply_port __dispatch_mach_special_reply_key ___udivti3; do
 	if nm -gU "$LD_OUT/libdispatch.dylib" | awk '{print $3}' | grep -qxF "$hsym"; then
 		echo "FAIL: hidden Mach fallback leaked into exports: $hsym" >&2
 		exit 3
@@ -138,7 +138,7 @@ if [ "$rc" -ne 0 ]; then
 	cat "$TM/baseline.err" >&2
 	exit 4
 fi
-for line in once_ok=1 sync_ok=1 serial_async_ok=1 group_conc_ok=1 sem_ok=1 data_ok=1 "timer_ok=1 ticks=3 twait=0" "wtimer_ok=1 wticks=2 wtwait=0" ALL_OK=1; do
+for line in once_ok=1 sync_ok=1 serial_async_ok=1 group_conc_ok=1 sem_ok=1 data_ok=1 "timer_ok=1 ticks=3 twait=0" "wtimer_ok=1 wticks=2 wtwait=0" "mach_ok=1 conn=1" "srp_ok=1 r0=0/15/15 r1=0/17/0 r2=0/17/0 r3=4/0 rnull=15" ALL_OK=1; do
 	grep -q "$line" "$TM/baseline.out" || { echo "FAIL: missing '$line' in baseline output" >&2; exit 4; }
 done
 time_stats="$(python3 -I - "$TM/baseline.out" "$host_before" "$host_after" <<'PY'
@@ -169,9 +169,9 @@ print(h_sleep_b, min_sleep_ticks)
 PY
 )"
 read -r sleep_delta min_sleep_ticks <<< "$time_stats"
-echo "  ok: all 8 libdispatch runtime checks + host/guest mach time bracket passed"
+echo "  ok: all 10 libdispatch runtime checks + host/guest mach time bracket passed"
 
-echo "== mutation probes (4 total: 3 libdispatch + 1 libSystem mach_absolute_time regression)"
+echo "== mutation probes (7 total: 4 libdispatch + 3 libSystem)"
 mutate_ld() {
 	local name="$1" rel="$2" needle="$3" repl="$4" want="$5"
 	local mdir="$MUT_BASE/$name"
@@ -207,6 +207,63 @@ PY
 mutate_ld once_repeat src/once.c 'dispatch_once_f(val, block, _dispatch_Block_invoke(block));' '((void)val, block());' 'once_ok=0 count=5 fcount=1'
 mutate_ld sem_signal_noop src/semaphore.c 'long value = os_atomic_inc2o(dsema, dsema_value, release);' 'long value = 1; (void)dsema;' 'sem_ok=0'
 mutate_ld data_size_zero src/data.c 'return dd->size;' 'return 0;' 'data_ok=0'
+mutate_ld mach_msg_size_zero src/mach.c 'dmsg->dmsg_size = size;' 'dmsg->dmsg_size = 0; (void)size;' 'mach_ok=0 conn=1'
+
+# Regression probe: break thread_get_special_reply_port() to return MACH_PORT_NULL (must trap inside src/mach.c).
+ls_srp_src="$MUT_BASE/ls_srp_src"
+ls_srp_out="$MUT_BASE/ls_srp_out"
+mkdir -p "$ls_srp_out"
+cp -R "$LS_DIR" "$ls_srp_src"
+python3 -I - "$ls_srp_src/libsystem_mach.c" <<'PY'
+import pathlib, sys
+p = pathlib.Path(sys.argv[1])
+needle = "mach_port_t thread_get_special_reply_port(void) { return (mach_port_t)MACH_T1(MACH_N_THREAD_GET_SPECIAL_REPLY_PORT, 0); }"
+repl = "mach_port_t thread_get_special_reply_port(void) { return 0; }"
+text = p.read_text(encoding="utf-8")
+cnt = text.count(needle)
+if cnt != 1:
+    sys.exit(f"FAIL: thread_get_special_reply_port anchor matched {cnt} times (expected 1) in {p}")
+p.write_text(text.replace(needle, repl, 1), encoding="utf-8")
+PY
+MUSL="$MUSL" "$ls_srp_src/build.sh" "$ls_srp_src" "$ls_srp_out" > "$MUT_BASE/ls_srp.build" 2>&1 || {
+	echo "FAIL: mutation srp_null failed to build:" >&2; tail -20 "$MUT_BASE/ls_srp.build" >&2; exit 6;
+}
+run_guest "$LD_OUT/libdispatch.dylib" mut_srp_null "$ls_srp_out/libSystem.B.dylib"
+if [ "$rc" -ne 133 ] || grep -q 'ALL_OK=1' "$TM/mut_srp_null.out" || ! grep -q 'wtimer_ok=1 wticks=2 wtwait=0' "$TM/mut_srp_null.out"; then
+	echo "FAIL: mutation srp_null did not trap as expected (rc=$rc)" >&2
+	cat "$TM/mut_srp_null.out" >&2
+	exit 6
+fi
+echo "  ok: mutation 'srp_null' caught (rc=$rc, wtimer_ok=1 wticks=2 wtwait=0)"
+
+# Regression probe: break thread_destruct_special_reply_port(ALL) srdelta -1 -> 0 (must fail srp_ok).
+ls_srpd_src="$MUT_BASE/ls_srpd_src"
+ls_srpd_out="$MUT_BASE/ls_srpd_out"
+mkdir -p "$ls_srpd_out"
+cp -R "$LS_DIR" "$ls_srpd_src"
+python3 -I - "$ls_srpd_src/libsystem_mach.c" <<'PY'
+import pathlib, sys
+p = pathlib.Path(sys.argv[1])
+needle = """\tcase 0: /* THREAD_SPECIAL_REPLY_PORT_ALL */
+\t\treturn mach_port_destruct(self, reply_port, -1, 0);"""
+repl = """\tcase 0: /* THREAD_SPECIAL_REPLY_PORT_ALL */
+\t\treturn mach_port_destruct(self, reply_port, 0, 0);"""
+text = p.read_text(encoding="utf-8")
+cnt = text.count(needle)
+if cnt != 1:
+    sys.exit(f"FAIL: thread_destruct_special_reply_port anchor matched {cnt} times (expected 1) in {p}")
+p.write_text(text.replace(needle, repl, 1), encoding="utf-8")
+PY
+MUSL="$MUSL" "$ls_srpd_src/build.sh" "$ls_srpd_src" "$ls_srpd_out" > "$MUT_BASE/ls_srpd.build" 2>&1 || {
+	echo "FAIL: mutation srp_destruct_bad failed to build:" >&2; tail -20 "$MUT_BASE/ls_srpd.build" >&2; exit 6;
+}
+run_guest "$LD_OUT/libdispatch.dylib" mut_srp_destruct_bad "$ls_srpd_out/libSystem.B.dylib"
+if [ "$rc" -ne 1 ] || grep -q 'ALL_OK=1' "$TM/mut_srp_destruct_bad.out" || ! grep -q 'srp_ok=0' "$TM/mut_srp_destruct_bad.out"; then
+	echo "FAIL: mutation srp_destruct_bad did not fail cleanly with srp_ok=0 (rc=$rc)" >&2
+	cat "$TM/mut_srp_destruct_bad.out" >&2
+	exit 6
+fi
+echo "  ok: mutation 'srp_destruct_bad' caught (rc=$rc, matched 'srp_ok=0')"
 
 # Regression probe: revert mach_absolute_time() to raw cntvct_el0 (must break dispatch_time timer when host has sleep offset).
 if [ "$sleep_delta" -gt "$min_sleep_ticks" ]; then
