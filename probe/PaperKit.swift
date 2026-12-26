@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Darling Developers
 
-// Only the protocols that Notes conforms to or calls. Their signatures come from the names it imports, which show neither
-// further requirements nor constraints on Messages.Element.
+// The protocols that applications conform to. Their signatures come from the names applications import, which show neither
+// further requirements nor constraints on Messages.Element. Two of them are limited to classes: on macOS 26.7 a value of
+// either protocol type takes 16 bytes, and one of PaperKitStreamableAttachment takes 40.
 
 import CoreGraphics
 import Foundation
 
 /// Carries the changes of a shared markup canvas between its participants.
-public protocol PaperKitLiveStreamMessenger {
+public protocol PaperKitLiveStreamMessenger: AnyObject {
 	associatedtype Messages: AsyncSequence
 
 	var messages: Messages { get }
@@ -18,7 +19,7 @@ public protocol PaperKitLiveStreamMessenger {
 }
 
 /// Describes the people who edit a shared markup canvas.
-public protocol ParticipantDetailsDataSource {
+public protocol ParticipantDetailsDataSource: AnyObject {
 	var localParticipantID: String { get }
 
 	func name(for participantID: String) -> String

@@ -31,6 +31,6 @@ jobs:
         run: |
           mkdir -p mod && cp probe/paperkit_protocols.swift mod/main.swift
           swiftc -O -I . -L . -lPaperKit mod/main.swift -o client
-          ./client; echo "exit $?"
+          r=0; ./client || r=$?; echo "Apple: exit $r"
           install_name_tool -change /System/Library/Frameworks/PaperKit.framework/Versions/A/PaperKit "$PWD/libPaperKit.dylib" client
-          codesign -f -s - client; ./client; echo "exit $?"
+          codesign -f -s - client; q=0; ./client || q=$?; echo "ours: exit $q"; [ $r$q = 00 ]
