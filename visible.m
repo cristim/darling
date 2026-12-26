@@ -15,7 +15,7 @@ static int asked; static CGRect rect;
 static void show(const char *what, UICollectionView *v)
 {
 	[v layoutIfNeeded]; NSArray *p = [[v indexPathsForVisibleItems] sortedArrayUsingSelector:@selector(compare:)];
-	printf("P %s: %lu visible, %ld to %ld, %d questions, last rect %s, bounds %s\n", what, (unsigned long)p.count, p.count ? (long)[p.firstObject item] : -1, p.count ? (long)[p.lastObject item] : -1, asked, NSStringFromCGRect(rect).UTF8String, NSStringFromCGRect(v.bounds).UTF8String); asked = 0;
+	printf("P %s: %lu visible, %ld to %ld, %d questions, last rect %s, bounds %s\n", what, (unsigned long)p.count, p.count ? (long)((NSIndexPath *)p.firstObject).item : -1, p.count ? (long)((NSIndexPath *)p.lastObject).item : -1, asked, NSStringFromCGRect(rect).UTF8String, NSStringFromCGRect(v.bounds).UTF8String); asked = 0;
 }
 static BOOL value(id v) { return ((BOOL (*)(id, SEL))objc_msgSend)(v, get); }
 static void change(id v, BOOL on) { if ([v respondsToSelector:set]) ((void (*)(id, SEL, BOOL))objc_msgSend)(v, set, on); }
