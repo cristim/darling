@@ -7,7 +7,7 @@ import Foundation
 /// Shows a file. Not part of PaperKit's public API.
 ///
 /// QUIRK: a file that exists gets a child view controller whose view fills this one, even if it is no picture; a missing file
-/// gets none, and nothing is reported. Evidence: measured on macOS 26.7.3 by calling `display(_:readOnly:)` (tier 4).
+/// gets none, and nothing is reported. Evidence: black-box observation of `display(_:readOnly:)` on macOS 26.7.3 (tier 2).
 /// Test: tests/src/paperkit_view.swift.
 ///
 /// Darling draws pictures and the first page of a PDF. It has no markup tools, so `readOnly` changes nothing.

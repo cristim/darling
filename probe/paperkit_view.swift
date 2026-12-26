@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Darling Developers
 
-// PaperViewController of PaperKit: which files get a view. The expected values were measured on macOS 26.7.3.
+// Covers the QUIRK in src/frameworks/PaperKit/src/PaperViewController.swift: every file that exists gets a child that fills
+// the view, and a missing one gets none. The expected values were measured on macOS 26.7.3.
 
 import AppKit
 import PaperKit
@@ -13,7 +14,6 @@ func check(_ condition: Bool, _ what: String) {
 	if !condition { failures += 1 }
 }
 
-_ = NSApplication.shared
 let folder = FileManager.default.temporaryDirectory.appendingPathComponent("paperkit_view-\(getpid())")
 try! FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 let picture = folder.appendingPathComponent("a.png"), text = folder.appendingPathComponent("a.txt")
@@ -30,7 +30,7 @@ for (name, url, count) in [("missing file", folder.appendingPathComponent("none"
 		fresh.display(url, readOnly: readOnly)
 		RunLoop.main.run(until: Date().addingTimeInterval(1))
 		check(fresh.children.count == count && fresh.view.subviews.count == count, "\(name), readOnly \(readOnly): \(count) child")
-		check(fresh.view.subviews.allSatisfy { $0.frame == fresh.view.bounds }, "\(name): the child fills the view")
+		if count == 1 { check(fresh.view.subviews.first?.frame == fresh.view.bounds, "\(name): the child fills the view") }
 	}
 }
 try? FileManager.default.removeItem(at: folder)
