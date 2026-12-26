@@ -96,9 +96,9 @@ mach_mutate dsym3_stack_low libsystem_thread.c 's/register_self((void \*)((u64)&
 probe_caught 'pthread_stackaddr_ok' || { echo "FAIL: pthread_get_stackaddr_np low-base mutation not caught"; exit 6; }
 echo "  ok: pthread_get_stackaddr_np low base caught (rc=$rc)"
 
-mach_mutate dsym3_wl_destroy libsystem_pthread.c 's/int _pthread_workloop_destroy(unsigned long long handle) { (void)handle; return 0; }/int _pthread_workloop_destroy(unsigned long long handle) { (void)handle; return 1; }/'
-probe_caught 'workloop_destroy_ok' || { echo "FAIL: _pthread_workloop_destroy 0->1 mutation not caught"; exit 6; }
-echo "  ok: _pthread_workloop_destroy 0->1 caught (rc=$rc)"
+mach_mutate dsym3_wl_destroy libsystem_pthread.c 's/< 0 ? \*__error() : 0;/< 0 ? 0 : 0;/'
+probe_caught 'workloop_destroy_ok' || { echo "FAIL: _pthread_workloop_destroy errno->0 mutation not caught"; exit 6; }
+echo "  ok: _pthread_workloop_destroy errno->0 caught (rc=$rc)"
 
 mach_mutate dsym3_sched_noop libsystem_pthread.c 's/a->sched_prio = param->sched_priority;/a->sched_prio = 0;/'
 probe_caught 'pthread_sched_ok' || { echo "FAIL: pthread_attr_setschedparam no-op mutation not caught"; exit 6; }

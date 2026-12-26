@@ -129,6 +129,8 @@ static int test_pthread_sched(void)
 	if (pthread_setschedparam(self, SCHED_RR, &sp) != 0) return 0;
 	if (pthread_setschedparam(self, SCHED_FIFO, &sp) != 0) return 0;
 	if (pthread_setschedparam((pthread_t)0xdeadbeefULL, SCHED_OTHER, &sp) != ESRCH) return 0;
+	sp.sched_priority = 31;
+	if (pthread_setschedparam(self, SCHED_OTHER, &sp) != 0) return 0; /* back to the default */
 	return 1;
 }
 
@@ -227,8 +229,10 @@ int main(int argc, char **argv)
 	const char *tmp = argc > 1 ? argv[1] : "/tmp/libsystem_dsyms3_missing";
 	outn("pthread_sched_ok", test_pthread_sched());
 	outn("pthread_stackaddr_ok", test_stackaddr());
-	outn("qos_max_par_ok", pthread_qos_max_parallelism(0x21, 0) == -1 && pthread_qos_max_parallelism(0x09, 1) == -1);
-	outn("workloop_destroy_ok", _pthread_workloop_destroy(0x1234ULL) == 0 && _pthread_workloop_destroy(0) == 0);
+	*__error() = 0;
+	int bad_qos = pthread_qos_max_parallelism(0x16, 0), bad_err = *__error();
+	outn("qos_max_par_ok", pthread_qos_max_parallelism(0x21, 0) > 0 && pthread_qos_max_parallelism(0x09, 1) > 0 && bad_qos == -1 && bad_err == EINVAL);
+	outn("workloop_destroy_ok", _pthread_workloop_destroy(0x1234ULL) == 2 && _pthread_workloop_destroy(0) == EINVAL);
 	outn("guarded_open_close_ok", test_guarded_open_close(tmp));
 	outn("guarded_kq_kevent_ok", test_guarded_kqueue_kevent_qos());
 	_exit(0);

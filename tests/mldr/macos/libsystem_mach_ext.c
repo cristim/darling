@@ -79,6 +79,9 @@ extern int close(int fd);
 extern int *__error(void);
 extern int printf(const char *fmt, ...);
 extern int fflush(void *stream);
+struct sched_param { int sched_priority; char __opaque[4]; };
+extern void *pthread_self(void);
+extern int pthread_setschedparam(void *t, int policy, const struct sched_param *param);
 extern int mprotect(void *addr, unsigned long len, int prot);
 extern void _exit(int status);
 
@@ -383,6 +386,21 @@ int main(void)
 	}
 	printf("sem_ok=%d\n", sem_ok);
 	fail |= !sem_ok;
+
+	/* 8. thread_policy through pthread_setschedparam (a MIG call to the thread port, raw and via host ops) */
+	int thread_policy_ok = 0;
+	{
+		struct sched_param sp = { 37, { 0 } };
+		void *self = pthread_self();
+		int a = pthread_setschedparam(self, 2, &sp);
+		sp.sched_priority = 128;
+		int b = pthread_setschedparam(self, 2, &sp);
+		sp.sched_priority = 31;
+		int c = pthread_setschedparam(self, 1, &sp);
+		thread_policy_ok = a == 0 && b == 22 && c == 0;
+	}
+	printf("thread_policy_ok=%d\n", thread_policy_ok);
+	fail |= !thread_policy_ok;
 
 	printf("ALL_OK=%d\n", fail ? 0 : 1);
 	fflush(0);
