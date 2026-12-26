@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-only
 # Release -O2 guest test for the 7 Mach APIs in private libSystem.B.dylib (raw and launcher
-# fallback modes), plus 8 strict mutation probes.
+# fallback modes), plus 9 strict mutation probes.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -68,7 +68,7 @@ run_mode() {
 		--run "$TM/launch" --root "$R" "$TM/dyld" "$R/app/mach_ext" > "$TM/$tag.out" 2> "$TM/$tag.err" || rc=$?
 }
 
-EXPECT=(vm_ok=1 notify_ok=1 host_sp_ok=1 host_notify_ok=1 mem_entry_ok=1 destroy_ok=1 sem_ok=1 ALL_OK=1)
+EXPECT=(vm_ok=1 notify_ok=1 host_sp_ok=1 host_notify_ok=1 mem_entry_ok=1 destroy_ok=1 sem_ok=1 thread_policy_ok=1 ALL_OK=1)
 check_all() {
 	local f="$1"
 	local kv
@@ -80,7 +80,7 @@ check_all() {
 echo "== raw mode"
 run_mode "$LS_OUT/libSystem.B.dylib" raw raw_ok
 [ "$rc" = 0 ] && check_all "$TM/raw_ok.out" || { echo "FAIL: raw rc=$rc" >&2; cat "$TM/raw_ok.out" "$TM/raw_ok.err" >&2; exit 4; }
-echo "  ok: raw mode (7/7 checks)"
+echo "  ok: raw mode (8/8 checks)"
 
 echo "== fallback mode with broken raw trap class (proves kobject MIG calls use g_host_ops)"
 fb_src="$MUT_BASE/fb_kcls_src"
@@ -100,15 +100,15 @@ PY
 MUSL="$MUSL" "$fb_src/build.sh" "$fb_src" "$fb_out" > "$MUT_BASE/fb_kcls.build" 2>&1 || { cat "$MUT_BASE/fb_kcls.build" >&2; exit 2; }
 run_mode "$fb_out/libSystem.B.dylib" fallback fb_ok
 [ "$rc" = 0 ] && check_all "$TM/fb_ok.out" || { echo "FAIL: fallback (kcls=0) rc=$rc" >&2; cat "$TM/fb_ok.out" "$TM/fb_ok.err" >&2; exit 4; }
-echo "  ok: fallback mode with MACH_CLASS_KOBJECT=0 (7/7 checks via host ops)"
+echo "  ok: fallback mode with MACH_CLASS_KOBJECT=0 (8/8 checks via host ops)"
 
-echo "== mutation probes (8 total)"
+echo "== mutation probes (9 total)"
 mutate_ls() {
 	local name="$1" mode="$2" needle="$3" repl="$4" want="$5"
 	local msrc="$MUT_BASE/${name}_src" mout="$MUT_BASE/${name}_out"
 	mkdir -p "$mout"
 	cp -R "$LIBSYS_DIR" "$msrc"
-	if [ "$name" = "kobj_no_fallback" ]; then
+	if [ "$name" = "kobj_no_fallback" ] || [ "$name" = "thread_policy_no_fallback" ]; then
 		python3 -I - "$msrc/mach_msg.h" <<'PY'
 import pathlib, sys
 p = pathlib.Path(sys.argv[1])
@@ -163,5 +163,9 @@ mutate_ls mem_entry_bad_perm raw '	m.body[10] = (mach_u32)permission;' '	m.body[
 mutate_ls destroy_clobber_local raw '	/* msg->local is the receiver'\''s own receive port, not a transferred right. */' '	destroy_port_right(self, msg->local, (bits & MACH_BITS_LOCAL_MASK) >> 8);' 'destroy_ok=0'
 mutate_ls guarded_srdelta_neg1 raw '					mach_port_destruct(self, name, 0, guard);' '					mach_port_destruct(self, name, -1, guard);' 'destroy_ok=0'
 mutate_ls host_sp_bad_id raw 'MIG_HOST_GET_SPECIAL = 412,' 'MIG_HOST_GET_SPECIAL = 411,' 'host_sp_ok=0'
+
+mutate_ls thread_policy_no_fallback fallback '	if (g_use_fallback && g_host_ops)
+		return g_host_ops->thread_policy_fn(thread, policy, base, count, 1);' '	if (0 && g_use_fallback && g_host_ops)
+		return g_host_ops->thread_policy_fn(thread, policy, base, count, 1);' 'SIGKILL'
 
 echo "libsystem_mach_ext OK"
