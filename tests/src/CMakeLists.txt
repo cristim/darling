@@ -104,6 +104,7 @@ foreach (entry IN ITEMS
 		"appkit_view_safe_area_layout_guide|cocotron/tests/appkit-view-safe-area-layout-guide.m|AppKit|DISPLAY"
 		"appkit_pasteboard_api|cocotron/tests/appkit-pasteboard-api.m|AppKit,CoreFoundation|"
 		"appkit_popup_item_targets|cocotron/tests/appkit-popup-item-targets.m|AppKit|"
+		"appkit_system_info_popover_badge|cocotron/tests/appkit-system-info-popover-badge.m|AppKit|DISPLAY"
 		"appkit_textfield_cell_interior|cocotron/tests/appkit-textfield-cell-interior.m|AppKit|DISPLAY"
 		"appkit_window_saved_frame_menu|cocotron/tests/appkit-window-saved-frame-menu.m|AppKit|DISPLAY"
 		"foundation_nsxpc_reply_leak|foundation/tests/nsxpc-reply-leak.m||"
@@ -1308,7 +1309,8 @@ darling_guest_test(pdfkit_page_image_options LIBRARIES PDFKit)
 # Classes and constants that the tests look up with dlopen
 foreach (entry IN ITEMS Accounts:accounts-extra-constants AuthKit:authkit-symbols
 		DataDetectors:datadetectors-constants DataDetectorsCore:datadetectorscore-constants
-		LinkPresentation:linkpresentation-classes)
+		LinkPresentation:linkpresentation-classes
+		Accessibility:accessibility-technology-constants CoreSpotlight:corespotlight-extra-symbols)
 	string(REPLACE ":" ";" entry ${entry})
 	list(GET entry 0 framework)
 	list(GET entry 1 test)
