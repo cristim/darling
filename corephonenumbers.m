@@ -121,6 +121,11 @@ int main(void)
 			expect("the description", row[0], (__bridge CFTypeRef)[(__bridge id)number description], row[3]);
 			CFRelease(number);
 		}
+		// Only the unformatted style: the spaces of the formatted ones differ between macOS and Darling.
+		CFTypeRef letters = create(NULL, CFSTR("+44FLOWERS"), CFSTR("us"));
+		expect("style 2", "+44FLOWERS", style(NULL, letters, 2), "+443569377");
+		CFRelease(letters);
+
 		for (size_t i = 0; i < sizeof(countries) / sizeof(countries[0]); i++)
 			expect("the country", countries[i][0], guess((__bridge CFStringRef)@(countries[i][0])), countries[i][1]);
 		expect("the country", "nil", guess(NULL), NULL);
