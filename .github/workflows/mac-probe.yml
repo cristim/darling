@@ -1,0 +1,14 @@
+name: NSError probe
+on: push
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - run: |
+        sw_vers
+        F=/System/Library/PrivateFrameworks/AppleMediaServices.framework/AppleMediaServices; clang -fobjc-arc -framework Foundation -undefined dynamic_lookup -Wl,-no_fixup_chains applemediaservices_push.m -o t && DYLD_INSERT_LIBRARIES=$F perl -e 'alarm 90; exec @ARGV' ./t
