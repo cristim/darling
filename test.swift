@@ -35,8 +35,8 @@ static void *load(const char *path)
 
 static void expectString(void *image, const char *name, NSString *value)
 {
-	NSString *__unsafe_unretained *s = image ? dlsym(image, name) : NULL;
-	expect(s != NULL && [*s isEqualToString:value], name);
+	CFStringRef const *s = image ? dlsym(image, name) : NULL;
+	expect(s != NULL && [(__bridge NSString *)*s isEqualToString:value], name);
 }
 
 static BOOL has(id c, NSString *title, NSString *footer)
