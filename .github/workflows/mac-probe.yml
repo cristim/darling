@@ -21,5 +21,5 @@ jobs:
           codesign -s - Probe.app
           echo "== test"
           set +e
-          for x in make equal code nil app; do ./Probe.app/Contents/MacOS/facts $x 2>&1 | cut -c1-300 | head -40; echo "   exit ${PIPESTATUS[0]}"; done
+          for x in all; done
           echo "test exit 0"

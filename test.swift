@@ -1,48 +1,128 @@
+/* Names that Mac Catalyst applications use from ShareSheet, UIKit, AXRuntime and UIKitMacHelper without a
+ * public header. The expectations are what macOS 26 does; there the test must run from an application bundle. */
 #import <UIKit/UIKit.h>
 #include <dlfcn.h>
 #include <stdio.h>
-#include <string.h>
-#include <objc/message.h>
-#include <objc/runtime.h>
-#define M(R, ...) ((R(*)(id, SEL, ##__VA_ARGS__))objc_msgSend)
-#define SELN(s) NSSelectorFromString(@s)
-static id (*helper)(void);
-static const char *cls(id o) { return o ? object_getClassName(o) : "nil"; }
-@interface D : UIResponder <UIApplicationDelegate> @end
-static void show(const char *when, id mine) {
-    id app = M(id)(NSClassFromString(@"NSApplication"), SELN("sharedApplication")), nd = M(id)(app, SELN("delegate")), d = helper();
-    printf("%s: helper %s; NSApp.delegate %s; same %d; is UIApplication.delegate %d\n", when, cls(d), cls(nd), d == nd, d == mine); }
-@implementation D
-- (BOOL)application:(UIApplication *)a willFinishLaunchingWithOptions:(NSDictionary *)o { show("will finish", self); return YES; }
-- (BOOL)application:(UIApplication *)a didFinishLaunchingWithOptions:(NSDictionary *)o { show("did finish", self);
-    dispatch_async(dispatch_get_main_queue(), ^{ show("later", self); exit(0); }); return YES; }
+#include <stdlib.h>
+
+@interface NSObject (Names)
++ (UIColor *)_catalystAccentColor;
++ (id)actionCustomizationWithTitle:(NSString *)t identifier:(NSString *)i footerText:(NSString *)f handler:(void (^)(void))h;
++ (id)switchCustomizationWithTitle:(NSString *)t identifier:(NSString *)i footerText:(NSString *)f value:(BOOL)v valueChangedHandler:(void (^)(BOOL))h;
++ (id)textFieldCustomizationWithText:(NSString *)t placeholder:(NSString *)p identifier:(NSString *)i footerText:(NSString *)f textChangedHandler:(void (^)(NSString *))h;
++ (id)pickerCustomizationWithIdentifier:(NSString *)i options:(NSArray *)o selectedOptionIndex:(NSInteger)n footerText:(NSString *)f valueChangedHandler:(void (^)(NSInteger))h;
+- (id)_initGroupWithName:(NSString *)n identifier:(NSString *)i customizations:(NSArray *)c;
+- (void)setEnabled:(BOOL)enabled;
+- (BOOL)enabled;
 @end
-static void item(const char *n, id c) {
-    printf("%s: %s title %s id %s footer %s enabled %d\n", n, cls(c), [[c valueForKey:@"title"] description].UTF8String ?: "nil", [[c valueForKey:@"identifier"] description].UTF8String ?: "nil", [[c valueForKey:@"footerText"] description].UTF8String ?: "nil", c ? M(BOOL)(c, SELN("enabled")) : -1); }
-int main(int argc, char **argv) { @autoreleasepool {
-    setvbuf(stdout, NULL, _IONBF, 0);
-    dlopen("/System/iOSSupport/System/Library/PrivateFrameworks/ShareSheet.framework/ShareSheet", RTLD_NOW); void *mh = dlopen("/System/Library/PrivateFrameworks/UIKitMacHelper.framework/UIKitMacHelper", RTLD_NOW);
-    helper = dlsym(mh, "UINSSharedApplicationDelegate");
-    if (!strcmp(argv[1], "app")) { alarm(25); return UIApplicationMain(1, argv, nil, @"D"); }
-    Class C = NSClassFromString(@"_UIActivityItemCustomization"), G = NSClassFromString(@"_UIActivityItemCustomizationGroup");
-    void (^h)(void) = ^{ printf("handler\n"); }; id (*action)(id, SEL, id, id, id, id) = (void *)objc_msgSend; SEL as = SELN("actionCustomizationWithTitle:identifier:footerText:handler:");
-    if (!strcmp(argv[1], "make")) {
-        id a = action(C, as, @"T", @"i", @"f", h); item("action", a);
-        item("switch on", ((id(*)(id, SEL, id, id, id, BOOL, id))objc_msgSend)(C, SELN("switchCustomizationWithTitle:identifier:footerText:value:valueChangedHandler:"), @"T", @"i", @"f", YES, ^(BOOL b) {}));
-        item("text", ((id(*)(id, SEL, id, id, id, id, id))objc_msgSend)(C, SELN("textFieldCustomizationWithText:placeholder:identifier:footerText:textChangedHandler:"), @"txt", @"ph", @"i", @"f", ^(NSString *s) {}));
-        item("picker", ((id(*)(id, SEL, id, id, long, id, id))objc_msgSend)(C, SELN("pickerCustomizationWithIdentifier:options:selectedOptionIndex:footerText:valueChangedHandler:"), @"i", @[], 0L, @"f", ^(long i) {}));
-        item("action nil footer", action(C, as, @"T", @"i", nil, h)); item("base", ((id(*)(id, SEL, id, id, id))objc_msgSend)([C alloc], SELN("_initWithTitle:identifier:footerText:"), @"T", @"i", @"f"));
-        id s = objc_getClass(object_getClassName(a)); printf("action class super %s\n", class_getName(class_getSuperclass(s)));
-    } else if (!strcmp(argv[1], "equal")) {
-        id a = action(C, as, @"T", @"i", @"f", h), b = action(C, as, @"T", @"i", @"f", h);
-        printf("same values %d other id %d other title %d other footer %d other handler %d hash %d\n", [a isEqual:b], [a isEqual:action(C, as, @"T", @"j", @"f", h)], [a isEqual:action(C, as, @"U", @"i", @"f", h)], [a isEqual:action(C, as, @"T", @"i", @"g", h)], [a isEqual:action(C, as, @"T", @"i", @"f", ^{})], [a hash] == [b hash]);
-        M(void, BOOL)(b, SELN("setEnabled:"), NO); printf("other enabled %d; to string %d\n", [a isEqual:b], [a isEqual:@"x"]);
-        id (*grp)(id, SEL, id, id, id) = (void *)objc_msgSend; SEL gs = SELN("_initGroupWithName:identifier:customizations:"); NSMutableArray *m = [@[a] mutableCopy];
-        id g = grp([G alloc], gs, @"N", @"g", m), k = grp([G alloc], gs, @"N", @"g", @[a]); [m removeAllObjects];
-        printf("group name %s id %s count %d same %d other name %d other id %d other items %d\n", [[g valueForKey:@"name"] UTF8String], [[g valueForKey:@"identifier"] UTF8String], (int)[[g valueForKey:@"customizations"] count], [g isEqual:k], [k isEqual:grp([G alloc], gs, @"O", @"g", @[a])], [k isEqual:grp([G alloc], gs, @"N", @"h", @[a])], [k isEqual:grp([G alloc], gs, @"N", @"g", @[])]);
-    } else if (!strcmp(argv[1], "code")) {
-        id a = action(C, as, @"T", @"i", @"f", h); M(void, BOOL)(a, SELN("setEnabled:"), NO); id g = ((id(*)(id, SEL, id, id, id))objc_msgSend)([G alloc], SELN("_initGroupWithName:identifier:customizations:"), @"N", @"g", @[a]); NSError *e = nil;
-        NSData *d = [NSKeyedArchiver archivedDataWithRootObject:g requiringSecureCoding:YES error:&e]; printf("archived %d %s\n", (int)d.length, e.localizedDescription.UTF8String ?: "");
-        id b = [NSKeyedUnarchiver unarchivedObjectOfClass:G fromData:d error:&e]; printf("back %s equal %d %s\n", cls(b), [g isEqual:b], e.localizedDescription.UTF8String ?: ""); item("item back", [[b valueForKey:@"customizations"] firstObject]);
-    } else { id n = action(C, as, nil, nil, nil, nil); item("all nil", n); }
-} }
+
+static int failures;
+
+static void expect(BOOL ok, const char *what)
+{
+	if (!ok) {
+		fprintf(stderr, "FAIL: %s\n", what);
+		failures++;
+	}
+}
+
+static void *load(const char *path)
+{
+	void *image = dlopen(path, RTLD_NOW);
+	expect(image != NULL, path);
+	return image;
+}
+
+static void expectString(void *image, const char *name, NSString *value)
+{
+	NSString *__unsafe_unretained *s = image ? dlsym(image, name) : NULL;
+	expect(s != NULL && [*s isEqualToString:value], name);
+}
+
+static BOOL has(id c, NSString *title, NSString *footer)
+{
+	NSString *t = [c valueForKey:@"title"], *f = [c valueForKey:@"footerText"];
+	return c != nil && (t == title || [t isEqualToString:title]) && (f == footer || [f isEqualToString:footer]) &&
+	       [[c valueForKey:@"identifier"] isEqualToString:@"i"] && [c enabled];
+}
+
+static void testCustomizations(void)
+{
+	Class item = NSClassFromString(@"_UIActivityItemCustomization");
+	Class group = NSClassFromString(@"_UIActivityItemCustomizationGroup");
+	id a = [item actionCustomizationWithTitle:@"T" identifier:@"i" footerText:@"f" handler:^{}];
+	expect(has(a, @"T", @"f"), "action");
+	expect(has([item actionCustomizationWithTitle:@"T" identifier:@"i" footerText:nil handler:^{}], @"T", nil), "no footer");
+	expect(has([item switchCustomizationWithTitle:@"T" identifier:@"i" footerText:@"f" value:YES valueChangedHandler:^(BOOL v) {}], @"T", @"f"), "switch");
+	expect(has([item textFieldCustomizationWithText:@"text" placeholder:@"p" identifier:@"i" footerText:@"f" textChangedHandler:^(NSString *s) {}], @"text", @"f"), "text field");
+	expect(has([item pickerCustomizationWithIdentifier:@"i" options:@[] selectedOptionIndex:0 footerText:@"f" valueChangedHandler:^(NSInteger n) {}], nil, @"f"), "picker");
+
+	id b = [item actionCustomizationWithTitle:@"T" identifier:@"i" footerText:@"f" handler:nil];
+	expect([a isEqual:b], "same values are equal whatever the handler");
+	expect(![a isEqual:[item actionCustomizationWithTitle:@"U" identifier:@"i" footerText:@"f" handler:nil]], "other title");
+	expect(![a isEqual:[item actionCustomizationWithTitle:@"T" identifier:@"j" footerText:@"f" handler:nil]], "other identifier");
+	expect(![a isEqual:[item actionCustomizationWithTitle:@"T" identifier:@"i" footerText:@"g" handler:nil]], "other footer");
+	expect(![a isEqual:@"T"], "not equal to a string");
+	[b setEnabled:NO];
+	expect(![a isEqual:b], "other enabled");
+
+	NSMutableArray *items = [NSMutableArray arrayWithObject:b];
+	id g = [[group alloc] _initGroupWithName:@"N" identifier:@"g" customizations:items];
+	[items removeAllObjects];
+	expect([[g valueForKey:@"customizations"] count] == 1, "the group copies its items");
+	expect([g isEqual:[[group alloc] _initGroupWithName:@"N" identifier:@"g" customizations:@[b]]], "equal groups");
+	expect(![g isEqual:[[group alloc] _initGroupWithName:@"O" identifier:@"g" customizations:@[b]]], "other group name");
+	expect(![g isEqual:[[group alloc] _initGroupWithName:@"N" identifier:@"h" customizations:@[b]]], "other group identifier");
+	expect(![g isEqual:[[group alloc] _initGroupWithName:@"N" identifier:@"g" customizations:@[]]], "other group items");
+
+	NSData *data = [NSKeyedArchiver archivedDataWithRootObject:g requiringSecureCoding:YES error:NULL];
+	id back = data ? [NSKeyedUnarchiver unarchivedObjectOfClass:group fromData:data error:NULL] : nil;
+	expect(back != nil && [g isEqual:back] && ![[[back valueForKey:@"customizations"] firstObject] enabled], "archived group");
+}
+
+static void testAccentColor(void)
+{
+	for (NSNumber *style in @[@(UIUserInterfaceStyleLight), @(UIUserInterfaceStyleDark)]) {
+		UITraitCollection *traits = [UITraitCollection traitCollectionWithUserInterfaceStyle:[style integerValue]];
+		expect([[[UIColor _catalystAccentColor] resolvedColorWithTraitCollection:traits]
+		               isEqual:[[UIColor tintColor] resolvedColorWithTraitCollection:traits]], "accent color");
+	}
+}
+
+@interface NamesDelegate : UIResponder <UIApplicationDelegate>
+@end
+
+@implementation NamesDelegate
+- (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)options
+{
+	void *helper = load("/System/Library/PrivateFrameworks/UIKitMacHelper.framework/UIKitMacHelper");
+	id (*shared)(void) = helper ? dlsym(helper, "UINSSharedApplicationDelegate") : NULL;
+	id app = [NSClassFromString(@"NSApplication") valueForKey:@"sharedApplication"];
+	expect(shared != NULL && shared() != nil && shared() == [app valueForKey:@"delegate"] && shared() != self,
+	       "UINSSharedApplicationDelegate is AppKit's delegate");
+	testAccentColor();
+	if (failures == 0)
+		puts("PASS");
+	exit(failures != 0);
+}
+@end
+
+int main(int argc, char **argv)
+{
+	@autoreleasepool {
+		void *uikit = load("/System/iOSSupport/System/Library/Frameworks/UIKit.framework/UIKit");
+		void *ax = load("/System/Library/PrivateFrameworks/AXRuntime.framework/AXRuntime");
+		expectString(uikit, "UIActivityTypeCloudSharing", @"com.apple.UIKit.activity.CloudSharing");
+		expectString(uikit, "UIActivityTypeCreateReminder", @"com.apple.reminders.sharingextension");
+		expectString(uikit, "UIActivityTypeSaveToFiles", @"com.apple.DocumentManagerUICore.SaveToFiles");
+		expectString(uikit, "UIActivityTypeSaveToNotes", @"com.apple.mobilenotes.SharingExtension");
+		expectString(uikit, "UIActivityTypeUserDefaults", @"com.apple.UIKit.activity.UserDefaults");
+		expectString(uikit, "UIFlowLayoutCommonRowHorizontalAlignmentKey", @"UIFlowLayoutCommonRowHorizontalAlignmentKey");
+		expectString(uikit, "UIFlowLayoutLastRowHorizontalAlignmentKey", @"UIFlowLayoutLastRowHorizontalAlignmentKey");
+		expectString(uikit, "UIFlowLayoutRowVerticalAlignmentKey", @"UIFlowLayoutRowVerticalAlignmentKey");
+		expectString(ax, "UIAccessibilityTokenAnnouncementPriority", @"UIAccessibilityTokenAnnouncementPriority");
+		expectString(ax, "UIAccessibilityTokenLowPitch", @"UIAccessibilityTokenLowPitch");
+		testCustomizations();
+		return UIApplicationMain(argc, argv, nil, @"NamesDelegate");
+	}
+}
