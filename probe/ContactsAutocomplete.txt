@@ -1,0 +1,4 @@
+_OBJC_CLASS_$_CNAutocompleteFetchContext
+_OBJC_CLASS_$_CNAutocompleteFetchRequest
+_OBJC_CLASS_$_CNAutocompleteResult
+_OBJC_CLASS_$_CNAutocompleteStore

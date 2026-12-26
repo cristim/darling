@@ -1,0 +1,4 @@
+_OBJC_CLASS_$_SOBlockListController
+_OBJC_CLASS_$_SOBlockListItem
+_OBJC_CLASS_$_SOIDSListener
+_SOBlockListControllerListDidChangeNotification
