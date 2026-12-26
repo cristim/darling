@@ -3,11 +3,7 @@ on: push
 permissions: {}
 jobs:
   probe:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-26-intel]
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-26-intel
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -15,4 +11,6 @@ jobs:
           persist-credentials: false
       - run: |
           sw_vers -productVersion
-          for t in *.m; do n=${t%.m}; echo "== $n"; clang -w -g "$t" -framework AppKit -framework Foundation -o $n && { perl -e "alarm 60; exec @ARGV" ./$n 2>&1 | tail -150; echo "rc ${PIPESTATUS[0]}"; }; done; echo "== end"
+          clang -w -g sz.m -framework AppKit -framework Foundation -o sz
+          for i in $(seq 1 13); do (perl -e "alarm 90; exec @ARGV" ./sz $i > o$i 2>&1; echo "rc $?" >> o$i) & done; wait
+          for i in $(seq 1 13); do echo "== case $i"; cat o$i; done; echo "== end"
