@@ -6,7 +6,9 @@
 
 #import <DocumentCamera/DocumentCamera.h>
 #include <dlfcn.h>
+#include <objc/runtime.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static int failures;
@@ -48,6 +50,15 @@ int main(void)
 
 		expect([ICDocCamImageFilters superclass] == [NSObject class], "ICDocCamImageFilters derives from NSObject");
 		expect([ICDocCamImageQuad superclass] == [NSObject class], "ICDocCamImageQuad derives from NSObject");
+
+		if (getenv("PLACEHOLDERS")) {
+		/* Placeholder behavior of Darling: a method that is not implemented returns nil instead of raising. */
+		SEL unknown = sel_registerName("documentCameraTestMethod");
+		for (Class cls in @[ [ICDocCamImageFilters class], [ICDocCamImageQuad class] ]) {
+			expect([cls performSelector:unknown] == nil, "an unknown class method returns nil");
+			expect([[[cls new] autorelease] performSelector:unknown] == nil, "an unknown instance method returns nil");
+		}
+		}
 	}
 	printf("%s: documentcamera\n", failures ? "FAIL" : "PASS");
 	return failures != 0;

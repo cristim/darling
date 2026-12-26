@@ -3,7 +3,10 @@
 
 #include <DocumentCamera/DocumentCamera.h>
 
-/* macOS treats a value that is no orientation as up. */
+/*
+ * QUIRK: a value that is no orientation acts as up. Undocumented; observed on macOS 26.7.3 (Intel) by calling the three
+ * functions with -1, 8, 9 and 10 (black box, tier 2), and assumed for all other values. Test: tests/src/documentcamera.m.
+ */
 static long valid(long orientation) {
 	return orientation >= 0 && orientation <= 7 ? orientation : 0;
 }

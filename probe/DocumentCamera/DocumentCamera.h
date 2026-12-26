@@ -25,7 +25,7 @@ DOCUMENTCAMERA_EXPORT long dc_clockwiseRotationsFromUpToMatchOrientation(long or
 #endif
 
 #ifdef __OBJC__
-/* Placeholders: every message is logged and returns zero. */
+/* Placeholders: a message that NSObject does not answer is logged and returns zero. */
 DOCUMENTCAMERA_EXPORT @interface ICDocCamImageFilters : NSObject
 @end
 
