@@ -110,9 +110,19 @@ foreach (entry IN ITEMS
 		"appkit_pasteboard_api|cocotron/tests/appkit-pasteboard-api.m|AppKit,CoreFoundation|"
 		"appkit_popup_item_targets|cocotron/tests/appkit-popup-item-targets.m|AppKit|"
 		"appkit_system_info_popover_badge|cocotron/tests/appkit-system-info-popover-badge.m|AppKit|DISPLAY"
+		"appkit_scroll_view_tile_and_clip|cocotron/tests/appkit-scroll-view-tile-and-clip.m|AppKit,QuartzCore|DISPLAY"
+		"appkit_nib_window_titled|cocotron/tests/appkit-nib-window-titled.m|AppKit,Foundation|"
+		"appkit_workspace_file_labels|cocotron/tests/appkit-workspace-file-labels.m|AppKit,Foundation|"
+		"appkit_document_controller_edited|cocotron/tests/appkit-document-controller-edited.m|AppKit,Foundation|"
+		"appkit_window_style_accessors|cocotron/tests/appkit-window-style-accessors.m|AppKit,Foundation|"
+		"appkit_image_view_dynamic_range|cocotron/tests/appkit-image-view-dynamic-range.m|AppKit,Foundation|"
+		"appkit_popup_button_bound_nil|cocotron/tests/appkit-popup-button-bound-nil.m|AppKit,Foundation|"
+		"coregraphics_image_mask_wide_pixels|cocotron/tests/coregraphics-image-mask-wide-pixels.c|ApplicationServices|"
+		"foundation_xml_namespaces|foundation/tests/xml-namespaces.m|Foundation|"
 		"appkit_textfield_cell_interior|cocotron/tests/appkit-textfield-cell-interior.m|AppKit|DISPLAY"
 		"appkit_window_saved_frame_menu|cocotron/tests/appkit-window-saved-frame-menu.m|AppKit|DISPLAY"
 		"foundation_nsxpc_reply_leak|foundation/tests/nsxpc-reply-leak.m||"
+		"foundation_nsxpc_endpoint_leak|foundation/tests/nsxpc-endpoint-leak.m||"
 		"coredata_scalar_accessors|cocotron/tests/coredata-scalar-accessors.m|CoreData|"
 		"coredata_relationship_fault|cocotron/tests/coredata-relationship-fault.m|CoreData|"
 		"quartzcore_layer_setneedsdisplay_dispatch|cocotron/tests/quartzcore-layer-setneedsdisplay-dispatch.m|QuartzCore,CoreGraphics|"
@@ -1302,6 +1312,8 @@ if (TARGET IconFoundation)
 endif()
 darling_guest_test(videotoolbox_decoder_extension_props LIBRARIES VideoToolbox CoreFoundation)
 darling_guest_test(file_manager_unicode LIBRARIES CoreServices CoreFoundation)
+# Both architectures move files of the same names to the one Trash of the prefix.
+set_tests_properties(file_manager_unicode_x86_64 file_manager_unicode_i386 PROPERTIES RESOURCE_LOCK trash)
 darling_guest_test(avkit_quicktime_classes LIBRARIES AVKit AppKit)
 if (TARGET PreferencePanes)
 	darling_guest_test(preferencepanes_private_classes ARC)
