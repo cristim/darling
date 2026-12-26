@@ -1403,17 +1403,15 @@ foreach (name IN ITEMS ConfigurationProfiles:configurationprofiles_constants Sky
 endforeach()
 
 # libclosure: the block classes without any framework, and the runtime's own copy and release of captured objects,
-# which only the slices with the modern Objective-C runtime have
-foreach (arch IN ITEMS x86_64 i386)
-	if (NOT "${arch}" IN_LIST DARLING_ARCHS)
-		continue()
-	endif()
-	set(target libclosure_block_classes_${arch})
-	add_darling_executable(${target} ARCHS ${arch} SOURCES "${CMAKE_SOURCE_DIR}/src/external/libclosure/tests/block-classes-without-corefoundation.c")
+# which only the slices with the modern Objective-C runtime have (libsystem_blocks has no block classes of its own
+# in the 32-bit slice)
+if ("x86_64" IN_LIST DARLING_ARCHS)
+	set(target libclosure_block_classes_x86_64)
+	add_darling_executable(${target} ARCHS x86_64 SOURCES "${CMAKE_SOURCE_DIR}/src/external/libclosure/tests/block-classes-without-corefoundation.c")
 	target_link_libraries(${target} system objc)
 	add_test(NAME ${target} COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:${target}>)
 	set_tests_properties(${target} PROPERTIES TIMEOUT 120)
-endforeach()
+endif()
 if ("x86_64" IN_LIST DARLING_ARCHS)
 	add_darling_executable(libclosure_generic_helpers_x86_64 ARCHS x86_64 SOURCES "${CMAKE_SOURCE_DIR}/src/external/libclosure/tests/generic-helpers.m")
 	target_link_libraries(libclosure_generic_helpers_x86_64 system objc Foundation)
@@ -1430,7 +1428,8 @@ if (TARGET swiftCoreData AND TARGET CoreData AND "x86_64" IN_LIST DARLING_ARCHS)
 endif()
 
 # xnu: a host test of the emulation's reading of the mount table
-add_test(NAME xnu_mount_table_host COMMAND bash ${CMAKE_SOURCE_DIR}/src/external/xnu/darling/tests/run-mount-table-host.sh)
+# the host's shell: "bash" alone names the guest target
+add_test(NAME xnu_mount_table_host COMMAND /usr/bin/env bash ${CMAKE_SOURCE_DIR}/src/external/xnu/darling/tests/run-mount-table-host.sh)
 set_tests_properties(xnu_mount_table_host PROPERTIES TIMEOUT 300)
 
 # Foundation: tests of the foundation submodule
