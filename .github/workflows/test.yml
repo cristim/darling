@@ -1,0 +1,16 @@
+name: Markdown with invalid UTF-8 on macOS
+on: push
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sw_vers; swiftc --version
+      - run: swiftc utf8.swift -o t && ./t
