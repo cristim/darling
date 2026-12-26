@@ -35,9 +35,11 @@ private final class EntityIdentifierBox {
 // The address under which a view holds its box. It is used for as long as the program runs.
 private let boxKey = UnsafeRawPointer(UnsafeMutableRawPointer.allocate(byteCount: 1, alignment: 1))
 
-// GUESS: the version, and that the property behaves like UIView's. The page of appEntityUIElementProvider names this
-// property, but it has no page of its own. appEntityUIElementProvider is from macOS 15.4, and UIView's property of this
-// name, whose page describes the main actor and what nil does, is from iOS 18.4.
+// GUESS: the version, and that the property behaves like UIView's. The property is known only from the name of its
+// setter in what macOS Preview imports, which gives its type. It is not public API on macOS: the SDK of macOS 26 does
+// not have it (https://github.com/cristim/darling/actions/runs/51994315170), and the documentation only mentions it, on
+// the page of appEntityUIElementProvider. That one is from macOS 15.4, and UIView's property of this name, whose page
+// describes the main actor and what nil does, is from iOS 18.4.
 @available(macOS 15.4, *)
 extension NSView {
     /// The entity that the view shows, or nil for none.

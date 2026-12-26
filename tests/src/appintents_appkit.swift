@@ -2,9 +2,9 @@
 //
 // AppIntents with AppKit: NSView keeps the identifier of the entity that it shows. It makes views but no window.
 //
-// Build on macOS against Apple's SDK, then run the binary in Darling, so that it binds the frameworks' ABI:
-//   swiftc -target x86_64-apple-macos15.4 -O -o appintents_appkit appintents_appkit.swift
-// A compiler that does not add the module of both frameworks by itself needs -Xfrontend -enable-cross-import-overlays.
+// For Darling only: the SDK of macOS 26 does not have the property, so this does not compile on a Mac
+// (https://github.com/cristim/darling/actions/runs/51994315170). Build it against Darling's modules, with
+// -Xfrontend -enable-cross-import-overlays.
 import AppIntents
 import AppKit
 
