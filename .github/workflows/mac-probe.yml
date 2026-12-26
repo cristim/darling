@@ -1,0 +1,17 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/mac-lstests']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          xcrun clang -w launchservices_version_numbers.c -Wl,-undefined,dynamic_lookup -framework CoreFoundation -framework CoreServices -lMobileGestalt -o a && codesign -s - -f a && ./a || echo "exit code $?"
+          xcrun clang -w -fobjc-arc launchservices_open_configuration.m -Wl,-undefined,dynamic_lookup -framework Foundation -framework CoreServices -o b && codesign -s - -f b && ./b || echo "exit code $?"
