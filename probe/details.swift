@@ -31,7 +31,8 @@ for h in [H.HeadingLevel.unspecified, .h1, .h6] { attempt("heading \(h) to objc"
 for n in [-1, 0, 1, 6, 7, 9, 2.7] as [Double] { attempt("heading objc \(n)") { try H.value(for: NSNumber(value: n)) } }
 print("rawValue: \(String(describing: H.HeadingLevel(rawValue: 9))) \(String(describing: T.TextualContext(rawValue: "nonsense"))) \(String(describing: P.AnnouncementPriority(rawValue: "nonsense")))")
 
-for (name, value) in [("AXHeadingLevel", 5 as Any), ("AXHeadingLevel", "2"), ("AXPitch", "1.5"), ("AXTextualContext", 5), ("AXSpellOut", "yes"), ("AXCustom", "one"), ("AXIPANotation", 5), ("AXSpellOut", 1)] {
+let wrongValues: [(String, Any)] = [("AXHeadingLevel", 5), ("AXHeadingLevel", "2"), ("AXPitch", "1.5"), ("AXTextualContext", 5), ("AXSpellOut", "yes"), ("AXCustom", "one"), ("AXIPANotation", 5), ("AXSpellOut", 1)]
+for (name, value) in wrongValues {
     let n = NSAttributedString(string: "x", attributes: [.init(name): value])
     attempt("scoped from \(name)=\(value) (\(type(of: value)))") { try AttributedString(n, including: \.accessibility) }
     attempt("default from \(name)=\(value) (\(type(of: value)))") { AttributedString(n) }
@@ -39,9 +40,10 @@ for (name, value) in [("AXHeadingLevel", 5 as Any), ("AXHeadingLevel", "2"), ("A
 for json in [#"["x",{"AXHeadingLevel":9}]"#, #"["x",{"AXTextualContext":"nonsense"}]"#, #"["x",{"AXAnnouncementPriority":"nonsense"}]"#, #"["x",{"AXPitch":7}]"#] {
     attempt("json \(json)") { try JSONDecoder().decode(AttributedString.self, from: Data(json.utf8), configuration: Scope.decodingConfiguration) }
 }
-for (k, v) in [(H.markdownName, "9"), (H.markdownName, "0"), (H.markdownName, "-1"), (H.markdownName, "2.5"), (H.markdownName, "true"),
+let markdownCases: [(String, String)] = [(H.markdownName, "9"), (H.markdownName, "0"), (H.markdownName, "-1"), (H.markdownName, "2.5"), (H.markdownName, "true"),
                (T.markdownName, "'nonsense'"), (T.markdownName, "'AXTextualContextSourceCode'"), (T.markdownName, "'SourceCode'"), (T.markdownName, "5"),
                (P.markdownName, "'nonsense'"), (Pitch.markdownName, "7"), (Pitch.markdownName, "'x'"),
-               (Scope.TextCustomAttribute.markdownName, "['one', 'two']"), (Scope.IPANotationAttribute.markdownName, "'lɪv'")] {
+               (Scope.TextCustomAttribute.markdownName, "['one', 'two']"), (Scope.IPANotationAttribute.markdownName, "'lɪv'")]
+for (k, v) in markdownCases {
     attempt("markdown \(k): \(v)") { try AttributedString(markdown: "^[x](\(k): \(v))", including: \.accessibility) }
 }
