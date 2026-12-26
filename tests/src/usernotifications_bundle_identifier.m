@@ -7,6 +7,7 @@
 @interface UNUserNotificationCenter (SPI)
 - (instancetype)initWithBundleIdentifier:(NSString *)bundleIdentifier;
 @property (copy) NSString *bundleIdentifier;
+@property (weak) id privateDelegate;
 @end
 
 static int failures;
@@ -31,6 +32,13 @@ int main(void)
 		CHECK([[UNUserNotificationCenter alloc] initWithBundleIdentifier:@"org.example.one"] != one);
 		one.bundleIdentifier = @"org.example.two";
 		CHECK([one.bundleIdentifier isEqual:@"org.example.two"]);
+		CHECK(one.privateDelegate == nil);
+		@autoreleasepool {
+			NSObject *delegate = [NSObject new];
+			one.privateDelegate = delegate;
+			CHECK(one.privateDelegate == delegate && one.delegate == nil);
+		}
+		CHECK(one.privateDelegate == nil); // it's weak
 
 		NSString *reason = nil;
 		@try {
