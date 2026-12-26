@@ -103,6 +103,29 @@ static void testGlobalValues(void)
 	CFPreferencesSynchronize(kCFPreferencesAnyApplication, USER, ANY);
 }
 
+// Then come the values for all users, which only root can write, and the registered defaults.
+static void testSharedValues(void)
+{
+	[[NSUserDefaults standardUserDefaults] registerDefaults:@{@"DarlingTestRegistered": @"registered", @"DarlingTestMachine": @"registered"}];
+	CHECK([appValue(@"DarlingTestRegistered") isEqual:@"registered"]);
+	set(@"DarlingTestRegistered", @"own", ANY, box);
+	CHECK([appValue(@"DarlingTestRegistered") isEqual:@"own"]);
+
+	CFPreferencesSetValue(CFSTR("DarlingTestMachine"), CFSTR("machine"), app, kCFPreferencesAnyUser, ANY);
+	if (CFPreferencesSynchronize(app, kCFPreferencesAnyUser, ANY)) {
+		CHECK([appValue(@"DarlingTestMachine") isEqual:@"machine"]);
+		CFPreferencesSetValue(CFSTR("DarlingTestMachine"), NULL, app, kCFPreferencesAnyUser, ANY);
+		CFPreferencesSynchronize(app, kCFPreferencesAnyUser, ANY);
+	}
+
+	// an empty container is none
+	set(@"DarlingTestEmpty", @"plain", ANY, nil);
+	CHECK([value(@"DarlingTestEmpty", ANY, @"") isEqual:@"plain"]);
+	CHECK([CFBridgingRelease(_CFPreferencesCopyAppValueWithContainer(CFSTR("DarlingTestEmpty"), app, CFSTR(""))) isEqual:@"plain"]);
+	set(@"DarlingTestEmpty", nil, ANY, nil);
+	CFPreferencesSynchronize(app, USER, ANY);
+}
+
 int main(void)
 {
 	@autoreleasepool {
@@ -112,6 +135,7 @@ int main(void)
 		testValues();
 		testApplicationValues();
 		testGlobalValues();
+		testSharedValues();
 		[[NSFileManager defaultManager] removeItemAtPath:root error:NULL];
 	}
 	puts(failures ? "FAILED" : "PASS");
