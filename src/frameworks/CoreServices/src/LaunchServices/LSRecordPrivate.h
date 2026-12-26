@@ -20,3 +20,10 @@
 @interface LSApplicationExtensionRecord (Private)
 - (instancetype)_initWithExtensionURL:(NSURL *)url containingApplication:(LSApplicationRecord *)application;
 @end
+
+@interface LSPropertyList (Private)
+- (instancetype)_initWithDictionary:(NSDictionary *)dictionary;
+@end
+
+// nil when the program is not signed or has no entitlements
+NSDictionary *_LSCopySignedEntitlements(NSURL *executableURL) __attribute__((visibility("hidden")));
