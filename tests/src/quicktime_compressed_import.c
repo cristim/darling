@@ -1,6 +1,7 @@
 // Copyright (C) 2026 Lubos Dolezel
 //
-// OpenMovieFile and NewMovieFromFile with MP3 files. The file type ('MPG3', 'Mp3 ' or 'MP3 ') or the extension .mp3 tells that a file is one.
+// OpenMovieFile and NewMovieFromFile with compressed sound files. The file type ('MPG3', 'Mp3 ' or 'MP3 ') or the extension .mp3 tells that a file is an MP3 one;
+// AIFF-C files compressed with IMA4 or mu-law are imported too.
 // What is checked was observed black-box on Mojave 10.14.4 (i386) with files made the same way. The sound description is not checked:
 // Mojave keeps the compressed packets, Darling holds the decoded samples.
 #include <CoreServices/CoreServices.h>
@@ -96,6 +97,32 @@ static void run(const char *name, const char *type, const void *bytes, size_t si
 	DisposeMovie(movie);
 }
 
+static void put32(UInt8 *p, UInt32 v)
+{
+	p[0] = v >> 24, p[1] = v >> 16, p[2] = v >> 8, p[3] = v;
+}
+
+// An AIFF-C file, mono, 22050 Hz, with the given packets of silence. Returns its size.
+static size_t aifc(UInt8 *file, const char *compression, UInt32 packets, size_t packetBytes, UInt8 fill)
+{
+	// FORM, FVER, COMM up to the rate and an empty name of the compression, SSND up to its samples
+	static const UInt8 header[] = {
+		'F', 'O', 'R', 'M', 0, 0, 0, 0, 'A', 'I', 'F', 'C',
+		'F', 'V', 'E', 'R', 0, 0, 0, 4, 0xa2, 0x80, 0x51, 0x40,
+		'C', 'O', 'M', 'M', 0, 0, 0, 24, 0, 1, 0, 0, 0, 0, 0, 16, 0x40, 0x0d, 0xac, 0x44, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+		'S', 'S', 'N', 'D', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+	};
+	const size_t data = packets * packetBytes;
+
+	memcpy(file, header, sizeof(header));
+	memset(file + sizeof(header), fill, data);
+	put32(file + 4, sizeof(header) - 8 + data);
+	put32(file + 34, packets);
+	memcpy(file + 50, compression, 4);
+	put32(file + sizeof(header) - 12, 8 + data);
+	return sizeof(header) + data;
+}
+
 int main(void)
 {
 	static UInt8 buffer[4096];
@@ -122,6 +149,15 @@ int main(void)
 	for (size_t i = 0; i < sizeof(buffer); i++)
 		buffer[i] = "this is text\n"[i % 13];
 	run("text.mp3", NULL, buffer, sizeof(buffer), noMovieFound, 0);
+
+	// the values of files made by an encoder, on Mac OS X 10.14.4
+	static UInt8 sound[64 * 1024];
+	size_t size = aifc(sound, "ima4", 517, 34, 0);
+	run("ima4.aifc", NULL, sound, size, noErr, 517 * 64);
+	run("ima4 named.aiff", NULL, sound, size, noErr, 517 * 64);
+	run("cut off.aiff", NULL, sound, 1000, noErr, 27 * 64);
+	size = aifc(sound, "ulaw", 33075, 1, 0xff);
+	run("ulaw.aiff", NULL, sound, size, noErr, 33075);
 
 	ExitMovies();
 	rmdir(folder);
