@@ -1,0 +1,3 @@
+_APSEnvironmentDevelopment
+_APSEnvironmentProduction
+_OBJC_CLASS_$_APSConnection

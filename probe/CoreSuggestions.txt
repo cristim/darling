@@ -1,0 +1,6 @@
+_OBJC_CLASS_$_SGMailIntelligenceAttachmentProperties
+_OBJC_CLASS_$_SGMailIntelligenceMissingAttachmentWarning
+_OBJC_CLASS_$_SGMailIntelligenceMissingRecipientWarning
+_OBJC_CLASS_$_SGPreferenceStorage
+_OBJC_CLASS_$_SGRecordId
+_OBJC_CLASS_$_SGSuggestionsService
