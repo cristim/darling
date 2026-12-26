@@ -8,6 +8,7 @@ Boolean _CFPreferencesSynchronizeWithContainer(CFStringRef, CFStringRef, CFStrin
 CFPropertyListRef _CFPreferencesCopyAppValueWithContainer(CFStringRef, CFStringRef, CFStringRef);
 Boolean _CFPreferencesGetAppBooleanValueWithContainer(CFStringRef, CFStringRef, CFStringRef, Boolean *);
 void _CFPreferencesSetAppValueWithContainer(CFStringRef, CFPropertyListRef, CFStringRef, CFStringRef);
+void _CFXPreferencesRegisterDefaultValues(CFDictionaryRef);
 
 #define USER kCFPreferencesCurrentUser
 #define ANY kCFPreferencesAnyHost
@@ -106,7 +107,7 @@ static void testGlobalValues(void)
 // Then come the values for all users, which only root can write, and the registered defaults.
 static void testSharedValues(void)
 {
-	[[NSUserDefaults standardUserDefaults] registerDefaults:@{@"DarlingTestRegistered": @"registered", @"DarlingTestMachine": @"registered"}];
+	_CFXPreferencesRegisterDefaultValues((__bridge CFDictionaryRef)@{@"DarlingTestRegistered": @"registered", @"DarlingTestMachine": @"registered"});
 	CHECK([appValue(@"DarlingTestRegistered") isEqual:@"registered"]);
 	set(@"DarlingTestRegistered", @"own", ANY, box);
 	CHECK([appValue(@"DarlingTestRegistered") isEqual:@"own"]);
