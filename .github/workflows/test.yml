@@ -14,8 +14,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: sw_vers; swiftc --version
       - run: time perl -e 'alarm 120; exec @ARGV' swiftc -Xfrontend -warn-long-expression-type-checking=500 attributed_string_markdown.swift -o t
-      - run: perl -e 'alarm 60; exec @ARGV' ./t > out.txt 2>&1; r=$?; cat out.txt; exit $r
-        if: always()
+      - run: script -q /dev/null perl -e 'alarm 60; exec @ARGV' ./t
         if: always()
       - run: cp morphology.swift main.swift && swiftc main.swift -o m && ./m
         if: always()
