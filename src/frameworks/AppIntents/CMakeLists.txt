@@ -11,6 +11,9 @@ if (SWIFT_TOOLCHAIN_FOUND AND BUILD_TARGET_64BIT)
 		FRAMEWORK
 		SOURCES
 			src/AppIntents.swift
+			src/TypeDisplayRepresentation.swift
+			src/DisplayRepresentation.swift
+			src/DisplayProtocols.swift
 		MODULES
 			Foundation
 			ObjectiveC
