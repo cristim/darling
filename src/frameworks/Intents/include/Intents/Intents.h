@@ -31,6 +31,8 @@ FOUNDATION_EXPORT NSString * const INSearchForMessagesIntentIdentifier;
 FOUNDATION_EXPORT NSString * const INStartCallIntentIdentifier;
 FOUNDATION_EXPORT NSString * const INStartAudioCallIntentIdentifier;
 FOUNDATION_EXPORT NSString * const INStartVideoCallIntentIdentifier;
+FOUNDATION_EXPORT NSString * const INIntentsServiceExtensionPointName;
+FOUNDATION_EXPORT NSString * const INIntentsUIServiceExtensionPointName;
 
 typedef NS_ENUM(NSInteger, INPersonHandleType) {
 	INPersonHandleTypeUnknown = 0,
@@ -562,6 +564,134 @@ typedef NSInteger INStartCallCallCapabilityUnsupportedReason;
 @end
 
 @interface INShowPersonInteractionsIntent : INIntent
+@end
+
+typedef NS_ENUM(NSInteger, INMediaItemType) {
+	INMediaItemTypeUnknown = 0,
+	INMediaItemTypeSong,
+	INMediaItemTypeAlbum,
+	INMediaItemTypeArtist,
+	INMediaItemTypeGenre,
+	INMediaItemTypePlaylist,
+	INMediaItemTypePodcastShow,
+	INMediaItemTypePodcastEpisode,
+	INMediaItemTypePodcastPlaylist,
+	INMediaItemTypeMusicStation,
+	INMediaItemTypeAudioBook,
+	INMediaItemTypeMovie,
+	INMediaItemTypeTVShow,
+	INMediaItemTypeTVShowEpisode,
+	INMediaItemTypeMusicVideo,
+	INMediaItemTypePodcastStation,
+	INMediaItemTypeRadioStation,
+	INMediaItemTypeStation,
+	INMediaItemTypeMusic,
+	INMediaItemTypeAlgorithmicRadioStation,
+	INMediaItemTypeNews,
+};
+
+typedef NS_ENUM(NSInteger, INPlaybackRepeatMode) {
+	INPlaybackRepeatModeUnknown = 0,
+	INPlaybackRepeatModeNone,
+	INPlaybackRepeatModeAll,
+	INPlaybackRepeatModeOne,
+};
+
+typedef NS_ENUM(NSInteger, INPlaybackQueueLocation) {
+	INPlaybackQueueLocationUnknown = 0,
+	INPlaybackQueueLocationNow,
+	INPlaybackQueueLocationNext,
+	INPlaybackQueueLocationLater,
+};
+
+typedef NS_ENUM(NSInteger, INPlayMediaIntentResponseCode) {
+	INPlayMediaIntentResponseCodeUnspecified = 0,
+	INPlayMediaIntentResponseCodeReady,
+	INPlayMediaIntentResponseCodeContinueInApp,
+	INPlayMediaIntentResponseCodeInProgress,
+	INPlayMediaIntentResponseCodeSuccess,
+	INPlayMediaIntentResponseCodeHandleInApp,
+	INPlayMediaIntentResponseCodeFailure,
+	INPlayMediaIntentResponseCodeFailureRequiringAppLaunch,
+	INPlayMediaIntentResponseCodeFailureUnknownMediaType,
+	INPlayMediaIntentResponseCodeFailureNoUnplayedContent,
+	INPlayMediaIntentResponseCodeFailureRestrictedContent,
+	INPlayMediaIntentResponseCodeFailureMaxStreamLimitReached,
+};
+
+typedef NS_ENUM(NSInteger, INSiriAuthorizationStatus) {
+	INSiriAuthorizationStatusNotDetermined = 0,
+	INSiriAuthorizationStatusRestricted,
+	INSiriAuthorizationStatusDenied,
+	INSiriAuthorizationStatusAuthorized,
+};
+
+typedef NS_ENUM(NSInteger, INUpcomingMediaPredictionMode) {
+	INUpcomingMediaPredictionModeDefault = 0,
+	INUpcomingMediaPredictionModeOnlyPredictSuggestedIntents,
+};
+
+@interface INCurrencyAmount : NSObject <NSCopying, NSSecureCoding>
+@property (readonly, copy, nullable) NSDecimalNumber *amount;
+@property (readonly, copy, nullable) NSString *currencyCode;
+- (instancetype)initWithAmount:(NSDecimalNumber *)amount currencyCode:(NSString *)currencyCode;
+- (instancetype)init NS_UNAVAILABLE;
+@end
+
+@interface INPriceRange : NSObject <NSCopying, NSSecureCoding>
+@property (readonly, nullable) NSDecimalNumber *minimumPrice;
+@property (readonly, nullable) NSDecimalNumber *maximumPrice;
+@property (readonly, copy) NSString *currencyCode;
+- (instancetype)initWithRangeBetweenPrice:(NSDecimalNumber *)firstPrice andPrice:(NSDecimalNumber *)secondPrice currencyCode:(NSString *)currencyCode;
+- (instancetype)initWithMaximumPrice:(NSDecimalNumber *)maximumPrice currencyCode:(NSString *)currencyCode;
+- (instancetype)initWithMinimumPrice:(NSDecimalNumber *)minimumPrice currencyCode:(NSString *)currencyCode;
+- (instancetype)initWithPrice:(NSDecimalNumber *)price currencyCode:(NSString *)currencyCode;
+- (instancetype)init NS_UNAVAILABLE;
+@end
+
+@interface INMediaItem : NSObject <NSCopying, NSSecureCoding>
+@property (readonly, copy, nullable) NSString *identifier;
+@property (readonly, copy, nullable) NSString *title;
+@property (readonly) INMediaItemType type;
+@property (readonly, copy, nullable) INImage *artwork;
+@property (readonly, copy, nullable) NSString *artist;
+- (instancetype)initWithIdentifier:(nullable NSString *)identifier title:(nullable NSString *)title type:(INMediaItemType)type artwork:(nullable INImage *)artwork artist:(nullable NSString *)artist;
+- (instancetype)initWithIdentifier:(nullable NSString *)identifier title:(nullable NSString *)title type:(INMediaItemType)type artwork:(nullable INImage *)artwork;
+- (instancetype)init NS_UNAVAILABLE;
+@end
+
+@class INMediaSearch;
+
+@interface INPlayMediaIntent : INIntent
+@property (readonly, copy, nullable) NSArray<INMediaItem *> *mediaItems;
+@property (readonly, copy, nullable) INMediaItem *mediaContainer;
+@property (readonly, copy, nullable) NSNumber *playShuffled;
+@property (readonly) INPlaybackRepeatMode playbackRepeatMode;
+@property (readonly, copy, nullable) NSNumber *resumePlayback;
+@property (readonly) INPlaybackQueueLocation playbackQueueLocation;
+@property (readonly, copy, nullable) NSNumber *playbackSpeed;
+@property (readonly, copy, nullable) INMediaSearch *mediaSearch;
+- (instancetype)initWithMediaItems:(nullable NSArray<INMediaItem *> *)mediaItems mediaContainer:(nullable INMediaItem *)mediaContainer playShuffled:(nullable NSNumber *)playShuffled playbackRepeatMode:(INPlaybackRepeatMode)playbackRepeatMode resumePlayback:(nullable NSNumber *)resumePlayback playbackQueueLocation:(INPlaybackQueueLocation)playbackQueueLocation playbackSpeed:(nullable NSNumber *)playbackSpeed mediaSearch:(nullable INMediaSearch *)mediaSearch;
+- (instancetype)initWithMediaItems:(nullable NSArray<INMediaItem *> *)mediaItems mediaContainer:(nullable INMediaItem *)mediaContainer playShuffled:(nullable NSNumber *)playShuffled playbackRepeatMode:(INPlaybackRepeatMode)playbackRepeatMode resumePlayback:(nullable NSNumber *)resumePlayback;
+@end
+
+@interface INPlayMediaIntentResponse : INIntentResponse
+@property (readonly) INPlayMediaIntentResponseCode code;
+@property (copy, nullable) NSDictionary<NSString *, id> *nowPlayingInfo;
+- (instancetype)initWithCode:(INPlayMediaIntentResponseCode)code userActivity:(nullable NSUserActivity *)userActivity;
+- (instancetype)init NS_UNAVAILABLE;
+@end
+
+@interface INPreferences : NSObject
++ (INSiriAuthorizationStatus)siriAuthorizationStatus;
++ (void)requestSiriAuthorization:(void (^)(INSiriAuthorizationStatus status))handler;
++ (NSString *)siriLanguageCode;
+@end
+
+@interface INUpcomingMediaManager : NSObject
+@property (class, readonly) INUpcomingMediaManager *sharedManager;
+- (void)setSuggestedMediaIntents:(NSOrderedSet<INPlayMediaIntent *> *)intents;
+- (void)setPredictionMode:(INUpcomingMediaPredictionMode)mode forType:(INMediaItemType)type;
 @end
 
 NS_ASSUME_NONNULL_END

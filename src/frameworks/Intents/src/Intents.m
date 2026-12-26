@@ -30,6 +30,9 @@ NSString * const INStartCallIntentIdentifier = @"INStartCallIntent";
 NSString * const INStartAudioCallIntentIdentifier = @"INStartAudioCallIntent";
 NSString * const INStartVideoCallIntentIdentifier = @"INStartVideoCallIntent";
 
+NSString * const INIntentsServiceExtensionPointName = @"com.apple.intents-service";
+NSString * const INIntentsUIServiceExtensionPointName = @"com.apple.intents-ui-service";
+
 // Secure coding and copying of the model classes: every class lists the keys of its state, which are encoded and
 // decoded through key-value coding (a readonly property is set through its instance variable).
 
@@ -47,7 +50,9 @@ static NSSet *codedClasses(void)
 			[INCallRecord class], [INStartCallIntent class], [INIntentResponse class], [INShortcut class],
 			[INRelevanceProvider class], [INDateRelevanceProvider class], [INRelevantShortcut class], [INMessage class],
 			[INObject class], [INConfigureHomeIntent class], [INShowHomeIntent class],
-			[INCreateTimerIntent class], [INShowPersonInteractionsIntent class], nil];
+			[INCreateTimerIntent class], [INShowPersonInteractionsIntent class],
+			[NSDecimalNumber class], [INCurrencyAmount class], [INPriceRange class], [INMediaItem class],
+			[INPlayMediaIntent class], [INPlayMediaIntentResponse class], nil];
 	});
 	return classes;
 }
@@ -95,11 +100,19 @@ static id copyKeys(id object, NSZone *zone)
 @end
 
 #define IN_CODED(...) \
+	IN_CODED_KEYS(__VA_ARGS__) \
+	- (id)copyWithZone:(NSZone *)zone { return copyKeys(self, zone); }
+
+// For the classes whose copy is the object itself.
+#define IN_CODED_IMMUTABLE(...) \
+	IN_CODED_KEYS(__VA_ARGS__) \
+	- (id)copyWithZone:(NSZone *)zone { return self; }
+
+#define IN_CODED_KEYS(...) \
 	+ (BOOL)supportsSecureCoding { return YES; } \
 	+ (NSArray<NSString *> *)darlingCodedKeys { return @[__VA_ARGS__]; } \
 	- (instancetype)initWithCoder:(NSCoder *)coder { return decodeKeys([self initForCopy], coder); } \
-	- (void)encodeWithCoder:(NSCoder *)coder { encodeKeys(self, coder); } \
-	- (id)copyWithZone:(NSZone *)zone { return copyKeys(self, zone); }
+	- (void)encodeWithCoder:(NSCoder *)coder { encodeKeys(self, coder); }
 
 // The keys a subclass adds to its superclass's.
 #define IN_MORE_KEYS(...) \
@@ -1126,3 +1139,222 @@ IN_FORWARDING_INTENT_STUB(INConfigureHomeIntent)
 IN_FORWARDING_INTENT_STUB(INShowHomeIntent)
 IN_FORWARDING_INTENT_STUB(INCreateTimerIntent)
 IN_FORWARDING_INTENT_STUB(INShowPersonInteractionsIntent)
+
+// Media playback and prices. What the documentation leaves open (price order, equality, copies, defaults) was
+// measured with the public API on macOS 26.7.3. Test: tests/src/intents_media.m
+
+@implementation INCurrencyAmount
+IN_CODED_IMMUTABLE(@"amount", @"currencyCode")
+IN_BLANK_INIT
+
+- (instancetype)initWithAmount:(NSDecimalNumber *)amount currencyCode:(NSString *)currencyCode
+{
+	if (!(self = [super init]))
+		return nil;
+	_amount = [amount copy];
+	_currencyCode = [currencyCode copy];
+	return self;
+}
+
+- (BOOL)isEqual:(id)object
+{
+	if (![object isKindOfClass: [INCurrencyAmount class]])
+		return NO;
+	INCurrencyAmount *other = object;
+	return sameOrEqual(self.amount, other.amount) && sameOrEqual(self.currencyCode, other.currencyCode);
+}
+
+- (NSUInteger)hash
+{
+	return self.amount.hash * 31 + self.currencyCode.hash;
+}
+
+@end
+
+@implementation INPriceRange
+IN_CODED_IMMUTABLE(@"minimumPrice", @"maximumPrice", @"currencyCode")
+IN_BLANK_INIT
+
+- (instancetype)initWithMinimum:(NSDecimalNumber *)minimum maximum:(NSDecimalNumber *)maximum currencyCode:(NSString *)currencyCode
+{
+	if (!(self = [super init]))
+		return nil;
+	_minimumPrice = minimum;
+	_maximumPrice = maximum;
+	_currencyCode = [currencyCode copy];
+	return self;
+}
+
+- (instancetype)initWithRangeBetweenPrice:(NSDecimalNumber *)firstPrice andPrice:(NSDecimalNumber *)secondPrice currencyCode:(NSString *)currencyCode
+{
+	BOOL ordered = [firstPrice compare: secondPrice] != NSOrderedDescending;
+	return [self initWithMinimum: ordered ? firstPrice : secondPrice maximum: ordered ? secondPrice : firstPrice currencyCode: currencyCode];
+}
+
+- (instancetype)initWithMaximumPrice:(NSDecimalNumber *)maximumPrice currencyCode:(NSString *)currencyCode
+{
+	return [self initWithMinimum: nil maximum: maximumPrice currencyCode: currencyCode];
+}
+
+- (instancetype)initWithMinimumPrice:(NSDecimalNumber *)minimumPrice currencyCode:(NSString *)currencyCode
+{
+	return [self initWithMinimum: minimumPrice maximum: nil currencyCode: currencyCode];
+}
+
+- (instancetype)initWithPrice:(NSDecimalNumber *)price currencyCode:(NSString *)currencyCode
+{
+	return [self initWithMinimum: price maximum: price currencyCode: currencyCode];
+}
+
+- (BOOL)isEqual:(id)object
+{
+	if (![object isKindOfClass: [INPriceRange class]])
+		return NO;
+	INPriceRange *other = object;
+	return sameOrEqual(self.minimumPrice, other.minimumPrice) && sameOrEqual(self.maximumPrice, other.maximumPrice)
+		&& sameOrEqual(self.currencyCode, other.currencyCode);
+}
+
+- (NSUInteger)hash
+{
+	return (self.minimumPrice.hash * 31 + self.maximumPrice.hash) * 31 + self.currencyCode.hash;
+}
+
+@end
+
+@implementation INMediaItem
+IN_CODED_IMMUTABLE(@"identifier", @"title", @"type", @"artwork", @"artist")
+IN_BLANK_INIT
+
+- (instancetype)initWithIdentifier:(NSString *)identifier title:(NSString *)title type:(INMediaItemType)type artwork:(INImage *)artwork artist:(NSString *)artist
+{
+	if (!(self = [super init]))
+		return nil;
+	_identifier = [identifier copy];
+	_title = [title copy];
+	_type = type;
+	_artwork = [artwork copy];
+	_artist = [artist copy];
+	return self;
+}
+
+- (instancetype)initWithIdentifier:(NSString *)identifier title:(NSString *)title type:(INMediaItemType)type artwork:(INImage *)artwork
+{
+	return [self initWithIdentifier: identifier title: title type: type artwork: artwork artist: nil];
+}
+
+// The artwork doesn't count.
+- (BOOL)isEqual:(id)object
+{
+	if (![object isKindOfClass: [INMediaItem class]])
+		return NO;
+	INMediaItem *other = object;
+	return self.type == other.type && sameOrEqual(self.identifier, other.identifier) && sameOrEqual(self.title, other.title)
+		&& sameOrEqual(self.artist, other.artist);
+}
+
+- (NSUInteger)hash
+{
+	return ((self.identifier.hash * 31 + self.title.hash) * 31 + self.artist.hash) * 31 + self.type;
+}
+
+@end
+
+@implementation INPlayMediaIntent
+IN_MORE_KEYS(@"mediaItems", @"mediaContainer", @"playShuffled", @"playbackRepeatMode", @"resumePlayback",
+	@"playbackQueueLocation", @"playbackSpeed", @"mediaSearch")
+
+- (instancetype)initWithMediaItems:(NSArray<INMediaItem *> *)mediaItems mediaContainer:(INMediaItem *)mediaContainer playShuffled:(NSNumber *)playShuffled playbackRepeatMode:(INPlaybackRepeatMode)playbackRepeatMode resumePlayback:(NSNumber *)resumePlayback playbackQueueLocation:(INPlaybackQueueLocation)playbackQueueLocation playbackSpeed:(NSNumber *)playbackSpeed mediaSearch:(INMediaSearch *)mediaSearch
+{
+	if (!(self = [super init]))
+		return nil;
+	_mediaItems = [mediaItems copy];
+	_mediaContainer = [mediaContainer copy];
+	_playShuffled = [playShuffled copy];
+	_playbackRepeatMode = playbackRepeatMode;
+	_resumePlayback = [resumePlayback copy];
+	_playbackQueueLocation = playbackQueueLocation;
+	_playbackSpeed = [playbackSpeed copy];
+	// INMediaSearch is only declared here.
+	_mediaSearch = [(id)mediaSearch copy];
+	return self;
+}
+
+- (instancetype)initWithMediaItems:(NSArray<INMediaItem *> *)mediaItems mediaContainer:(INMediaItem *)mediaContainer playShuffled:(NSNumber *)playShuffled playbackRepeatMode:(INPlaybackRepeatMode)playbackRepeatMode resumePlayback:(NSNumber *)resumePlayback
+{
+	return [self initWithMediaItems: mediaItems mediaContainer: mediaContainer playShuffled: playShuffled
+		playbackRepeatMode: playbackRepeatMode resumePlayback: resumePlayback
+		playbackQueueLocation: INPlaybackQueueLocationUnknown playbackSpeed: nil mediaSearch: nil];
+}
+
+- (INImage *)keyImage
+{
+	for (INMediaItem *item in _mediaItems) {
+		if (item.artwork != nil)
+			return item.artwork;
+	}
+	return _mediaContainer.artwork;
+}
+
+@end
+
+@implementation INPlayMediaIntentResponse
+IN_MORE_KEYS(@"code", @"nowPlayingInfo")
+
+- (instancetype)initWithCode:(INPlayMediaIntentResponseCode)code userActivity:(NSUserActivity *)userActivity
+{
+	if (!(self = [super init]))
+		return nil;
+	_code = code;
+	self.userActivity = userActivity;
+	return self;
+}
+
+@end
+
+@implementation INPreferences
+
+// There is no Siri, and a user cannot change that. macOS answers NotDetermined before the first request, which would
+// tell an app to ask.
++ (INSiriAuthorizationStatus)siriAuthorizationStatus
+{
+	return INSiriAuthorizationStatusRestricted;
+}
+
++ (void)requestSiriAuthorization:(void (^)(INSiriAuthorizationStatus status))handler
+{
+	dispatch_async(dispatch_get_global_queue(QOS_CLASS_DEFAULT, 0), ^{
+		handler([self siriAuthorizationStatus]);
+	});
+}
+
+// macOS 26.7.3 answered nil to a process without authorization, although the API is declared nonnull.
++ (NSString *)siriLanguageCode
+{
+	NSString *none = nil;
+	return none;
+}
+
+@end
+
+@implementation INUpcomingMediaManager
+
++ (INUpcomingMediaManager *)sharedManager
+{
+	static INUpcomingMediaManager *manager;
+	static dispatch_once_t once;
+	dispatch_once(&once, ^{
+		manager = [self new];
+	});
+	return manager;
+}
+
+- (void)setSuggestedMediaIntents:(NSOrderedSet<INPlayMediaIntent *> *)intents
+{
+}
+
+- (void)setPredictionMode:(INUpcomingMediaPredictionMode)mode forType:(INMediaItemType)type
+{
+}
+
+@end
