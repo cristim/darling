@@ -1,0 +1,14 @@
+name: Dynamic color dictionary test
+on: push
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - run: |
+        sw_vers
+        S=$(xcrun --sdk macosx --show-sdk-path); clang -target x86_64-apple-ios14.0-macabi -isysroot $S -iframework $S/System/iOSSupport/System/Library/Frameworks -fobjc-arc -framework Foundation -framework UIKit tests/src/uikit_dynamic_color_dictionary.m -o t && ./t
