@@ -2,8 +2,13 @@ import Foundation
 
 setvbuf(stdout, nil, _IONBF, 0)
 
-func describe<T>(_ type: T.Type) -> String {
-    "size \(MemoryLayout<T>.size) stride \(MemoryLayout<T>.stride) align \(MemoryLayout<T>.alignment) trivial \(_isPOD(T.self))"
+// Size, stride, alignment and triviality from the type's value witness table (Swift ABI).
+func layout(_ type: Any.Type) -> (size: Int, text: String) {
+    let witnesses = unsafeBitCast(type, to: UnsafeRawPointer.self).load(fromByteOffset: -8, as: UnsafeRawPointer.self)
+    let size = witnesses.load(fromByteOffset: 64, as: Int.self)
+    let stride = witnesses.load(fromByteOffset: 72, as: Int.self)
+    let flags = witnesses.load(fromByteOffset: 80, as: UInt32.self)
+    return (size, "size \(size) stride \(stride) align \((flags & 0xff) + 1) trivial \(flags & 0x10000 == 0)")
 }
 
 // Prints which of the buffer and the return registers the getter changed, and the first bytes of the one it used.
@@ -23,6 +28,7 @@ func call(_ label: String, _ symbol: String, size: Int) {
     print("SY \(label): buffer \(written.isEmpty ? "untouched" : "written \(written.count) bytes, last offset \(written.last!)") r0 \(r0) r1-3 \(poisoned ? "poison" : "changed") bytes [\(bytes)]")
 }
 
+print("SY cal layout UInt32: \(layout(UInt32.self).text)")
 call("cal frozen", "$s3Cal6FrozenV3oneACvgZ", size: 4)
 call("cal resilient", "$s3Cal9ResilientV3oneACvgZ", size: 4)
 
@@ -38,9 +44,9 @@ var sizes: [String: Int] = [:]
 for (name, mangled) in [("HIDEventType", "12UniversalHID12HIDEventTypeV"), ("ReportID", "12UniversalHID8ReportIDV"),
                         ("EventReportSenderID", "12UniversalHID19EventReportSenderIDV")] {
     guard let type = _typeByName(mangled) else { print("SY type \(name): not found"); continue }
-    func size<T>(_: T.Type) -> Int { MemoryLayout<T>.size }
-    sizes[name] = size(type)
-    print("SY type \(name): \(describe(type))")
+    let found = layout(type)
+    sizes[name] = found.size
+    print("SY type \(name): \(found.text)")
 }
 
 for (member, mangled) in [("digitizer", "9digitizer"), ("scroll", "6scroll"), ("keyboard", "8keyboard"), ("pointer", "7pointer"), ("gameController", "14gameController")] {
