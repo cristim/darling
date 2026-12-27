@@ -1,0 +1,45 @@
+name: OpenSwiftUI widget tests on Linux
+on:
+  push:
+    branches: ['ci-proof/osui-widget*']
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - {name: oag, compute: 0, mutate: 0}
+        - {name: compute, compute: 1, mutate: 0}
+        - {name: compute-mutant, compute: 1, mutate: 1}
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    container: swift:6.3.3-jammy
+    env:
+      OPENSWIFTUI_WERROR: 0
+      OPENSWIFTUI_OPENATTRIBUTESHIMS_ATTRIBUTEGRAPH: 0
+      OPENSWIFTUI_OPENATTRIBUTESHIMS_COMPUTE: ${{ matrix.compute }}
+      OPENSWIFTUI_OPENATTRIBUTESHIMS_COMPUTE_BINARY: 0
+      OPENSWIFTUI_OPENATTRIBUTESHIMS_COMPUTE_SOURCE_VERSION: "0.5.2-bugfix.1"
+      OPENSWIFTUI_COMPATIBILITY_TEST: 0
+      OPENSWIFTUI_SWIFT_LOG: 1
+      OPENSWIFTUI_SWIFT_CRYPTO: 1
+      OPENSWIFTUI_LINK_TESTING: 1
+    steps:
+    - shell: bash
+      run: |
+        set -o pipefail
+        if [ ${{ matrix.compute }} = 1 ]; then apt-get update -qq && apt-get install -yqq --no-install-recommends libssl-dev uuid-dev > /dev/null; fi
+        git init -q osui && cd osui
+        git fetch -q --depth 1 https://github.com/cristim/darling-openswiftui.git 499a2ccd1549afe4c52be0c1e6351bc9bda3bfce && git checkout -q FETCH_HEAD
+        if [ ${{ matrix.mutate }} = 1 ]; then
+          sed -i 's/return Body._makeWidgetConfiguration(widget: body, inputs: inputs)/_ = body; return .init()/' Sources/OpenSwiftUI/Widget/WidgetConfiguration.swift
+          ! git diff --quiet
+        fi
+        swift test -c debug --filter WidgetConfigurationTests --filter SceneBuilderTests > ../full.log 2>&1 && rc=0 || rc=$?
+        echo "== errors"; grep -nE -A6 '(^|[: ])error: ' ../full.log | head -150 || true
+        echo "== tests"; grep -E '^(✘|✔|◇ Test )|Executed' ../full.log | head -60 || true
+        echo "== crash"; grep -nE -A70 'Fatal error|Crash:|crashed:|Precondition' ../full.log | grep -vE '^[0-9]+-(r[0-9a-z]+|[a-z]s) 0x' | tail -110 || true
+        echo "== tail"; tail -15 ../full.log; exit $rc
