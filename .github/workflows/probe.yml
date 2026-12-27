@@ -11,5 +11,5 @@ jobs:
       - name: probe
         run: |
           cd probe
-          clang -w probe2.m -framework CoreFoundation -o p && clang -w get.m -o p-get
-          echo "=== start"; perl -e 'alarm 60; exec @ARGV' ./p x; echo "exit $?"; echo "=== done"
+          mkdir Accessibility; cp stub.h Accessibility/Accessibility.h; clang -Wall -Werror -I. -dynamiclib AccessibilitySettings.m AccessibilityNotifications.c -framework CoreFoundation -o ours.dylib; clang -Wall t.c -framework CoreFoundation -o p; sed "s#/usr/lib/libAccessibility.dylib#$PWD/ours.dylib#" t.c > t2.c; clang t2.c -framework CoreFoundation -o p2
+          echo "=== start"; for n in p p2; do echo "## $n"; perl -e "alarm 40; exec @ARGV" ./$n; echo "exit $?"; done; echo "=== done"

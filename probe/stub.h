@@ -1,0 +1,11 @@
+#include <CoreFoundation/CoreFoundation.h>
+extern const CFStringRef kAXSEnhanceTextLegibilityChangedNotification;
+extern const CFStringRef kAXSApplicationAccessibilityEnabledNotification;
+extern const CFStringRef kAXSAutomaticSubtitlesShowWhenLanguageMismatchEnabledNotification;
+Boolean _AXSAccessibilityEnabled(void);
+Boolean _AXSApplicationAccessibilityEnabled(void);
+Boolean _AXSAutomationEnabled(void);
+void _AXSSetAutomationEnabled(Boolean enabled);
+Boolean _AXSAutomaticSubtitlesShowWhenLanguageMismatch(void);
+void _AXSSetAutomaticSubtitlesShowWhenLanguageMismatch(Boolean enabled);
+Boolean _AXSCommandAndControlEnabled(void);
