@@ -1,0 +1,125 @@
+diff --git a/AppKit/Wayland.backend/WaylandSubWindow.m b/AppKit/Wayland.backend/WaylandSubWindow.m
+index 21d10beb0..e6ba59d49 100644
+--- a/AppKit/Wayland.backend/WaylandSubWindow.m
++++ b/AppKit/Wayland.backend/WaylandSubWindow.m
+@@ -301,6 +301,10 @@ static CGColorSpaceRef ExtendedSpaceForEDR(CGColorSpaceRef space, BOOL wantsEDR)
+     // An empty frame hides the content until the next nonempty one.
+     if (!validFrameOrEmpty(frame)) return;
+     _frame = frame; [self updateGeometry];
++    // They are placed from the parent's height and this frame, and a layer that got its new frame first does not ask again.
++    // Not in -updateGeometry: placing them commits the parent, which a configure that is being applied is not ready for.
++    for (WaylandMetalSurface *metal in [self metalSurfaces])
++        [self placeMetalSurface: metal frame: metal->frame];
+ }
+ - (void) setClipRect: (CGRect) clip {
+     if (CGRectEqualToRect(clip, _clipRect)) return;
+@@ -627,16 +631,18 @@ static CGColorSpaceRef ExtendedSpaceForEDR(CGColorSpaceRef space, BOOL wantsEDR)
+ - (void) attachMetalSubsurfaces {
+     if ([_parent isInvalidated])
+         return;
+-    NSArray *list = nil;
+-    @synchronized(self) {
+-        list = [[_metalSurfaces objectEnumerator] allObjects];
+-    }
+-    for (WaylandMetalSurface *metal in list) {
++    for (WaylandMetalSurface *metal in [self metalSurfaces]) {
+         [self attachSubsurfaceOfMetalSurface: metal];
+         [self placeMetalSurface: metal frame: metal->frame];
+     }
+ }
+ 
++- (NSArray *) metalSurfaces {
++    @synchronized(self) {
++        return [[_metalSurfaces objectEnumerator] allObjects];
++    }
++}
++
+ // The layers' order in the layer tree: the one that is earlier among its siblings, or the
+ // ancestor, is below.
+ static NSArray *layerPath(id layer) {
+diff --git a/AppKit/X11.backend/X11SubWindow.h b/AppKit/X11.backend/X11SubWindow.h
+index 05247cb18..bcf769e18 100644
+--- a/AppKit/X11.backend/X11SubWindow.h
++++ b/AppKit/X11.backend/X11SubWindow.h
+@@ -18,6 +18,8 @@
+     BOOL _syncsToDisplay;
+     // The child windows Metal layers present to, by layer (not retained): Window values.
+     NSMapTable *_metalWindows;
++    // The frames those layers gave them (NSValues), by layer.
++    NSMapTable *_metalFrames;
+     // All live X11 child Windows created for Metal layers, including detached ones
+     // awaiting deferred destruction after swapchain/VkSurfaceKHR teardown.
+     NSMutableSet *_ownedMetalWindows;
+diff --git a/AppKit/X11.backend/X11SubWindow.m b/AppKit/X11.backend/X11SubWindow.m
+index 1c736be93..9873e74b8 100644
+--- a/AppKit/X11.backend/X11SubWindow.m
++++ b/AppKit/X11.backend/X11SubWindow.m
+@@ -209,6 +209,7 @@ static BOOL rectsOverlap(CGRect a, CGRect b) {
+     // the child windows go with this one
+     [_ownedMetalWindows release];
+     [_metalWindows release];
++    [_metalFrames release];
+     [[NSNotificationCenter defaultCenter] removeObserver: self];
+     if (_usingParentDrawable)
+         [_parent releaseLayerDrawable: self];
+@@ -317,6 +318,7 @@ static BOOL rectsOverlap(CGRect a, CGRect b) {
+ 
+     XMoveResizeWindow(_display, _window, device.origin.x, device.origin.y,
+                       device.size.width, device.size.height);
++    [self placeMetalWindows];
+     [self updateClipShape];
+     [self tellParentOfChange];
+ }
+@@ -390,6 +392,25 @@ static BOOL rectsOverlap(CGRect a, CGRect b) {
+     return device;
+ }
+ 
++// A Metal window is placed from this window's height, but a layer only asks for a move when its own frame changes.
++// It may have got its new frame before this window did: a view that sets the drawable size while it is resized.
++// Test: tests/appkit-x11-metal-window-follows-resize.m
++- (void) placeMetalWindows {
++    NSMutableArray *placements = [NSMutableArray array];
++    @synchronized(self) {
++        for (CAMetalLayer *layer in [[_metalWindows keyEnumerator] allObjects]) {
++            NSNumber *handle = [_metalWindows objectForKey: layer];
++            NSValue *frame = [_metalFrames objectForKey: layer];
++            if (handle != nil && frame != nil)
++                [placements addObject: [NSArray arrayWithObjects: handle, frame, nil]];
++        }
++    }
++    for (NSArray *placement in placements) {
++        O2Rect device = [self metalDeviceRectForFrame: NSRectToCGRect([[placement objectAtIndex: 1] rectValue])];
++        XMoveWindow(_display, [[placement objectAtIndex: 0] unsignedLongValue], device.origin.x, device.origin.y);
++    }
++}
++
+ - (CGSize) pixelSizeForMetalSurfaceFrame: (CGRect) frame {
+     O2Rect device = [self metalDeviceRectForFrame: frame];
+     return CGSizeMake(device.size.width, device.size.height);
+@@ -412,6 +433,8 @@ static BOOL rectsOverlap(CGRect a, CGRect b) {
+     @synchronized(self) {
+         if (_metalWindows == nil)
+             _metalWindows = [[NSMapTable mapTableWithWeakToStrongObjects] retain];
++        if (_metalFrames == nil)
++            _metalFrames = [[NSMapTable mapTableWithWeakToStrongObjects] retain];
+         if (_ownedMetalWindows == nil)
+             _ownedMetalWindows = [[NSMutableSet alloc] init];
+         existing = [_metalWindows objectForKey: layer];
+@@ -429,6 +452,7 @@ static BOOL rectsOverlap(CGRect a, CGRect b) {
+     NSNumber *handle = [NSNumber numberWithUnsignedLong: window];
+     @synchronized(self) {
+         [_metalWindows setObject: handle forKey: layer];
++        [_metalFrames setObject: [NSValue valueWithRect: NSRectFromCGRect(frame)] forKey: layer];
+         [_ownedMetalWindows addObject: handle];
+     }
+     [self updateMapping];
+@@ -455,6 +479,9 @@ static BOOL rectsOverlap(CGRect a, CGRect b) {
+         [handle release];
+         return NO;
+     }
++    @synchronized(self) {
++        [_metalFrames setObject: [NSValue valueWithRect: NSRectFromCGRect(frame)] forKey: layer];
++    }
+ 
+     Window window = [handle unsignedLongValue];
+     [handle release];
