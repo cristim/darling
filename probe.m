@@ -7,6 +7,7 @@
 #import <Metal/Metal.h>
 #import <QuartzCore/QuartzCore.h>
 #include <dlfcn.h>
+#include <objc/runtime.h>
 #include <stdatomic.h>
 #include <stdio.h>
 
@@ -74,20 +75,51 @@ static void renderFrames(const char *where) {
 
     [NSThread sleepForTimeInterval: 0.5];
     printf("INFO %s: %d dropped, %d shown\n", where, dropped, shown);
-    // Darling reports the last frame once another one or a window takes its place, macOS at once
     snprintf(what, sizeof(what), "%s: the frames are reported as dropped", where);
-    expect(dropped >= kFrames - 1 && shown == 0, what);
+    expect(dropped == kFrames && shown == 0, what);
 }
 
-static NSWindow *showInWindow(CAMetalLayer *layer) {
+static atomic_int deallocated;
+
+@interface Canary : NSObject
+@end
+
+@implementation Canary
+- (void) dealloc {
+    atomic_fetch_add(&deallocated, 1);
+    [super dealloc];
+}
+@end
+
+static void releaseLayer(void) {
+    @autoreleasepool {
+        CAMetalLayer *layer = makeLayer();
+        Canary *canary = [Canary new];
+        objc_setAssociatedObject(layer, &deallocated, canary, OBJC_ASSOCIATION_RETAIN);
+        [canary release];
+        renderFrame(layer, 1, 0, nil);
+        renderFrame(layer, 1, 0, nil);
+    }
+    spin(1);
+    expect(deallocated == 1, "a layer with presented frames goes away");
+}
+
+static NSWindow *showInWindow(CAMetalLayer *layer, BOOL inSubview) {
     NSWindow *window = [[NSWindow alloc] initWithContentRect: NSMakeRect(100, 100, kSize, kSize)
                                                    styleMask: NSWindowStyleMaskBorderless
                                                      backing: NSBackingStoreBuffered
                                                        defer: NO];
     window.releasedWhenClosed = NO;
     window.backgroundColor = [NSColor blueColor];
-    [[window contentView] setLayer: layer];
-    [[window contentView] setWantsLayer: YES];
+    NSView *view = [window contentView];
+    if (inSubview) {
+        [view setWantsLayer: YES];
+        view = [[[NSView alloc] initWithFrame: [view bounds]] autorelease];
+    }
+    [view setLayer: layer];
+    [view setWantsLayer: YES];
+    if (inSubview)
+        [[window contentView] addSubview: view];
     [window orderFrontRegardless];
     return window;
 }
@@ -131,18 +163,22 @@ int main(void) {
         }];
         dispatch_semaphore_wait(done, DISPATCH_TIME_FOREVER);
 
-        CAMetalLayer *layer = makeLayer();
-        expect(renderFrame(layer, 0, 1, nil) && renderFrame(layer, 1, 0, nil), "two frames before the window");
-        spin(0.3);
-        NSWindow *window = showInWindow(layer);
-        spin(1);
-        expectColor(window, 255, 0, "the window shows the last of them");
-        expect(renderFrame(layer, 0, 1, nil), "a frame in the window");
-        spin(0.5);
-        expectColor(window, 0, 255, "the window shows it");
-        spin(0.5);
-        expectColor(window, 0, 255, "and keeps it");
-        [window close];
+        releaseLayer();
+        for (int inSubview = 0; inSubview < 2; inSubview++) {
+            printf("INFO %s\n", inSubview ? "layer of a subview" : "layer of the content view");
+            CAMetalLayer *layer = makeLayer();
+            expect(renderFrame(layer, 0, 1, nil) && renderFrame(layer, 1, 0, nil), "two frames before the window");
+            spin(0.3);
+            NSWindow *window = showInWindow(layer, inSubview);
+            spin(1);
+            expectColor(window, 255, 0, "the window shows the last of them");
+            expect(renderFrame(layer, 0, 1, nil), "a frame in the window");
+            spin(0.5);
+            expectColor(window, 0, 255, "the window shows it");
+            spin(0.5);
+            expectColor(window, 0, 255, "and keeps it");
+            [window close];
+        }
     }
     puts(failures ? "FAILED" : "PASSED");
     return failures != 0;
