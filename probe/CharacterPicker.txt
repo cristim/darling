@@ -1,0 +1,2 @@
+_OBJC_CLASS_$_CPKEmojiDataSource
+_OBJC_CLASS_$_CPKPopover

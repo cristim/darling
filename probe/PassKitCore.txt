@@ -1,0 +1,8 @@
+_OBJC_CLASS_$_PKCurrencyAmount
+_OBJC_CLASS_$_PKPass
+_OBJC_CLASS_$_PKPassLibrary
+_OBJC_CLASS_$_PKPaymentService
+_OBJC_CLASS_$_PKPaymentSetupConfiguration
+_OBJC_CLASS_$_PKWalletVisibility
+_PKLegacyTransitNetworkIdentifierForCredentialType
+_PKPassLibraryDidChangeNotification

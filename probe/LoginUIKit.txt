@@ -1,0 +1,3 @@
+_LUICopyDesktopPictureForScreenLock
+_LUICreateImageOfSizeFromCGImage
+_OBJC_CLASS_$_LUI2MultiWindowController
