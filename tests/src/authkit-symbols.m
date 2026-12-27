@@ -142,6 +142,7 @@ int main(void)
 	check_class(handle, "AKUsernameFormatter", "NSObject");
 	check_const(handle, "AKPrivateEmailErrorDomain", "AKPrivateEmailError");
 	check_const(handle, "AKSecurityUpgradeContextGeneric", "com.apple.authkit.generic");
+	check_const(handle, "AKAppleIDEmailsDidChangeNotification", "AKAppleIDEmailsDidChangeNotification");
 	[pool release];
 	if (g_failures == 0)
 		printf("PASS\n");

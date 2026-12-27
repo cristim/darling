@@ -6436,6 +6436,11 @@ void* WKPreferencesSetResourceUsageOverlayVisible(void) {
     return NULL;
 }
 
+// Deprecated in WebKit, which ignores the arguments and keeps the access restricted
+// (Source/WebKit/UIProcess/API/C/WKPreferences.cpp).
+void WKPreferencesSetRestrictedHTTPResponseAccess(const void *preferences, bool enabled) {
+}
+
 void* WKPreferencesSetSansSerifFontFamily(void) {
     if (verbose) puts("STUB: WKPreferencesSetSansSerifFontFamily called");
     return NULL;

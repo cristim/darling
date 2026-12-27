@@ -22,6 +22,8 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 
 // Black-box macOS 26.1 arm64 probe (X54) observed AKAppleIDAuthenticationErrorDomain == @"AKAuthenticationError".
 NSString *const AKAppleIDAuthenticationErrorDomain = @"AKAuthenticationError";
+// The value is that of macOS 26. Nothing posts it.
+NSString *const AKAppleIDEmailsDidChangeNotification = @"AKAppleIDEmailsDidChangeNotification";
 // Values read via dlsym on macOS 26 (arm64e).
 // Test: tests/src/authkit-symbols.m
 NSString *const AKPrivateEmailErrorDomain = @"AKPrivateEmailError";

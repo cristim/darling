@@ -173,3 +173,17 @@ STUB_SUBCLASS(AMSMediaTask, AMSTask)
 STUB_SUBCLASS(AMSMutableBagKeySet, AMSBagKeySet)
 STUB_SUBCLASS(AMSMutableLogConfig, AMSLogConfig)
 STUB_SUBCLASS(AMSUserNotificationAuthorizationTask, AMSTask)
+
+// Only the names and superclasses are known (macOS 26): these exist so that apps load, and do not work.
+// The tasks answer unknown messages with nil like AMSTask; the others have no methods of their own.
+// Test: tests/src/applemediaservices_store_classes.m
+STUB_SUBCLASS(AMSAuthenticateTask, AMSTask)
+STUB_SUBCLASS(AMSBiometricsTokenUpdateTask, AMSTask)
+STUB_SUBCLASS(AMSDeviceOfferRegistrationTask, AMSTask)
+STUB_SUBCLASS(AMSMarketingItemTask, AMSTask)
+STUB_SUBCLASS(AMSBiometrics, NSObject)
+STUB_SUBCLASS(AMSBuyParams, NSObject)
+STUB_SUBCLASS(AMSFeatureFlagITFE, NSObject)
+STUB_SUBCLASS(AMSKeychainOptions, NSObject)
+STUB_SUBCLASS(AMSPurchase, NSObject)
+STUB_SUBCLASS(AMSSnapshotBagBuilder, NSObject)
