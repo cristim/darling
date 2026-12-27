@@ -19,12 +19,12 @@ void sendOutlineNote(id<NSOutlineViewDelegate> delegate, NSNotification *note) {
 @interface Source : NSObject <NSTableViewDataSource, NSTableViewDelegate> {
 @public
     int changes;
-    NSInteger refused;
+    NSInteger refused, rows;
 }
 @end
 
 @implementation Source
-- (NSInteger) numberOfRowsInTableView: (NSTableView *) t { return 8; }
+- (NSInteger) numberOfRowsInTableView: (NSTableView *) t { return rows; }
 - (id) tableView: (NSTableView *) t objectValueForTableColumn: (NSTableColumn *) c row: (NSInteger) row { return @"x"; }
 - (BOOL) tableView: (NSTableView *) t shouldSelectRow: (NSInteger) row { return row != refused; }
 - (void) tableViewSelectionDidChange: (NSNotification *) note { changes++; }
@@ -50,8 +50,29 @@ static void click(NSInteger row, NSUInteger flags) {
         [NSApp sendEvent: event];
 }
 
-// steps: "c3=13" is a click with Command on row 3, after which rows 1 and 3 are selected; s is Shift, o Option, p a program that
-// selects this one row.
+static void drag(NSInteger from, NSInteger to) {
+    static NSInteger serial = 1000;
+    static NSTimeInterval offset = 100000;
+    NSTimeInterval time = [[NSProcessInfo processInfo] systemUptime] + (offset += 5);
+    NSPoint down = [table convertPoint: NSMakePoint(20, NSMidY([table rectOfRow: from])) toView: nil], up = down;
+    for (NSInteger row = from; row != to;) {
+        row += to > from ? 1 : -1;
+        up = [table convertPoint: NSMakePoint(20, NSMidY([table rectOfRow: row])) toView: nil];
+        [NSApp postEvent: [NSEvent mouseEventWithType: NSLeftMouseDragged location: up modifierFlags: 0 timestamp: time + 0.1
+                                         windowNumber: [window windowNumber] context: nil eventNumber: serial clickCount: 1 pressure: 1]
+                 atStart: NO];
+    }
+    [NSApp postEvent: [NSEvent mouseEventWithType: NSLeftMouseUp location: up modifierFlags: 0 timestamp: time + 0.2
+                                     windowNumber: [window windowNumber] context: nil eventNumber: serial clickCount: 1 pressure: 0]
+             atStart: NO];
+    [window sendEvent: [NSEvent mouseEventWithType: NSLeftMouseDown location: down modifierFlags: 0 timestamp: time
+                                      windowNumber: [window windowNumber] context: nil eventNumber: serial clickCount: 1 pressure: 1]];
+    serial++;
+}
+
+// steps: "c3=13" is a click with Command on row 3, after which rows 1 and 3 are selected; s is Shift, o Option, d14 a drag from row 1
+// to row 4, p25 a program that selects rows 2 and 5, and n5 a table that now has 5 rows. Only the rows are compared: on macOS
+// -selectedRow is mostly the row clicked last, and here it is the first one.
 static void run(BOOL multiple, BOOL empty, const char *steps, int changes) {
     [table setAllowsMultipleSelection: multiple];
     [table setAllowsEmptySelection: YES];
@@ -66,8 +87,16 @@ static void run(BOOL multiple, BOOL empty, const char *steps, int changes) {
         if ([keys rangeOfString: @"c"].length) flags |= NSCommandKeyMask;
         if ([keys rangeOfString: @"s"].length) flags |= NSShiftKeyMask;
         if ([keys rangeOfString: @"o"].length) flags |= NSAlternateKeyMask;
-        if ([keys hasPrefix: @"p"])
-            [table selectRowIndexes: [NSIndexSet indexSetWithIndex: row] byExtendingSelection: NO];
+        NSInteger other = [keys length] > 2 ? [[keys substringWithRange: NSMakeRange(1, 1)] integerValue] : row;
+        if ([keys hasPrefix: @"p"]) {
+            NSMutableIndexSet *set = [NSMutableIndexSet indexSetWithIndex: row];
+            [set addIndex: other];
+            [table selectRowIndexes: set byExtendingSelection: NO];
+        } else if ([keys hasPrefix: @"n"]) {
+            source->rows = row;
+            [table noteNumberOfRowsChanged];
+        } else if ([keys hasPrefix: @"d"])
+            drag(other, row);
         else
             click(row, flags);
         NSMutableString *rows = [NSMutableString string];
@@ -98,6 +127,7 @@ int main(void) {
         [table addTableColumn: column];
         source = [[Source alloc] init];
         source->refused = -1;
+        source->rows = 8;
         [table setDataSource: source];
         [table setDelegate: source];
         [[window contentView] addSubview: table];
@@ -119,11 +149,29 @@ int main(void) {
         run(YES, NO, "c2=2 c2=2 c4=24", 2);
         run(NO, YES, "c2=2 c2= c4=4", 3);
         run(NO, NO, "c2=2 c2=2 c4=4", 2);
-        // The program selects a row between the clicks.
-        run(YES, YES, "1=1 p4=4 s6=456", -1);
+        // Command takes a row out, then Shift.
+        run(YES, YES, "1=1 c6=16 c3=136 c1=36 s4=346", 5);
+        run(YES, YES, "6=6 c1=16 c3=136 c3=16 s4=1456", 5);
+        run(YES, YES, "5=5 c2=25 c7=257 c2=57 s4=457", 5);
+        run(YES, YES, "4=4 c6=46 c1=146 c4=16 s3=13456", 5);
+        run(YES, YES, "1=1 c5=15 s3=1345 c3=145 s0=01234", 5);
+        // The program selects rows between the clicks.
+        run(YES, YES, "1=1 p4=4 s6=456 s2=234", -1);
+        run(YES, YES, "1=1 p25=25 s7=2567", -1);
+        run(YES, YES, "1=1 p25=25 s3=2345", -1);
+        // A drag selects rows like a Shift-click.
+        run(YES, YES, "d14=1234 s6=123456 s2=12", -1);
+        run(YES, YES, "d41=1234 s6=456 s2=234", -1);
+        run(YES, YES, "1=1 c4=14 d56=56 s7=567", -1);
         // The delegate refuses a row in the middle.
         source->refused = 3;
         run(YES, YES, "1=1 s5=1245 s4=124 c3=124", -1);
+        run(YES, YES, "1=1 3=1 s5=1245", -1);
+        run(YES, YES, "1=1 c5=15 3=15 s6=156", -1);
+        run(YES, YES, "1=1 s3=12 s5=1245", -1);
+        // The refused row is gone before the next click.
+        source->refused = 7;
+        run(YES, YES, "1=1 7=1 n5=1 s3=123", -1);
         printf("%s\n", failures ? "FAIL" : "PASS");
     }
     return failures != 0;
