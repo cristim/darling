@@ -653,6 +653,25 @@ if (SWIFT_TOOLCHAIN_FOUND AND TARGET swiftWidgetKit AND "x86_64" IN_LIST DARLING
 	set_tests_properties(widgetkit_values_x86_64 widgetkit_values_catalyst_x86_64 PROPERTIES TIMEOUT 120)
 endif()
 
+# The view modifiers that AppIntents adds to SwiftUI
+if (SWIFT_TOOLCHAIN_FOUND AND TARGET swift_AppIntents_SwiftUI AND "x86_64" IN_LIST DARLING_ARCHS)
+	set(swift_dir "${CMAKE_SOURCE_DIR}/src/external/swift")
+	set(DARLING_SWIFT_STDLIB_MODULES "${swift_dir}/stdlib-modules")
+	add_darling_swift_object(appintents_swiftui_test
+		SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/appintents_swiftui.swift"
+		MODULES _AppIntents_SwiftUI AppIntents SwiftUI Foundation Darwin
+		FLAGS "@${CMAKE_BINARY_DIR}/src/external/swift/openswiftui-test-flags.rsp" -disable-cross-import-overlays)
+	add_darling_executable(appintents_swiftui_x86_64 ARCHS x86_64 SOURCES ${appintents_swiftui_test_OBJECT})
+	set_target_properties(appintents_swiftui_x86_64 PROPERTIES LINKER_LANGUAGE C)
+	set_property(TARGET appintents_swiftui_x86_64 APPEND_STRING PROPERTY LINK_FLAGS
+		" -mmacosx-version-min=${DARLING_SWIFT_DEPLOYMENT_TARGET} \"-Wl,-L,${CMAKE_BINARY_DIR}/src/external/swift\" \"-Wl,-L,${CMAKE_BINARY_DIR}/src/frameworks/AppIntents\" \"-Wl,-L,${swift_dir}\"")
+	add_dependencies(appintents_swiftui_x86_64 swift_AppIntents_SwiftUI)
+	target_link_libraries(appintents_swiftui_x86_64 swift_AppIntents_SwiftUI swiftAppIntents swiftSwiftUI Foundation
+		objc "${swift_dir}/libswiftCore.dylib" swiftFoundation)
+	add_test(NAME appintents_swiftui_x86_64 COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:appintents_swiftui_x86_64>)
+	set_tests_properties(appintents_swiftui_x86_64 PROPERTIES TIMEOUT 120)
+endif()
+
 # The Swift API of TelephonyUtilities
 if (SWIFT_TOOLCHAIN_FOUND AND TARGET swiftTelephonyUtilities AND "x86_64" IN_LIST DARLING_ARCHS)
 	set(swift_dir "${CMAKE_SOURCE_DIR}/src/external/swift")
