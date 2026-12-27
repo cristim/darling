@@ -15,7 +15,7 @@ static void same(NSString *path, const char *what, NSString *got, NSString *expe
     failures++;
 }
 
-static void check(NSString *path, NSString *extension, NSString *rest)
+static void checkPath(NSString *path, NSString *extension, NSString *rest)
 {
     same(path, "extension", [path pathExtension], extension);
     same(path, "the path without extension", [path stringByDeletingPathExtension], rest);
@@ -35,25 +35,25 @@ int main(void)
     ];
     for (NSArray *name in names)
     {
-        check(name[0], name[1], name[2]);
-        check([name[0] stringByAppendingString:@"/"], name[1], name[2]);
-        check([name[0] stringByAppendingString:@"//"], name[1], name[2]);
+        checkPath(name[0], name[1], name[2]);
+        checkPath([name[0] stringByAppendingString:@"/"], name[1], name[2]);
+        checkPath([name[0] stringByAppendingString:@"//"], name[1], name[2]);
         NSString *rest = [@"/x.y/" stringByAppendingString:name[2]];
-        check([@"/x.y/" stringByAppendingString:name[0]], name[1], rest);
-        check([@"/x.y//" stringByAppendingString:name[0]], name[1], rest);
-        check([@"/x.y" stringByAppendingPathComponent:name[0]], name[1], rest);
+        checkPath([@"/x.y/" stringByAppendingString:name[0]], name[1], rest);
+        checkPath([@"/x.y//" stringByAppendingString:name[0]], name[1], rest);
+        checkPath([@"/x.y" stringByAppendingPathComponent:name[0]], name[1], rest);
     }
     // Signs that change the direction of the text
     NSString *barred[] = { [NSString stringWithCharacters:rightToLeft length:4], [NSString stringWithCharacters:mark length:4],
         [NSString stringWithCharacters:isolate length:3] };
     for (int i = 0; i < 3; i++)
     {
-        check(barred[i], @"", barred[i]);
-        check([@"/x" stringByAppendingPathComponent:barred[i]], @"", [@"/x/" stringByAppendingString:barred[i]]);
+        checkPath(barred[i], @"", barred[i]);
+        checkPath([@"/x" stringByAppendingPathComponent:barred[i]], @"", [@"/x/" stringByAppendingString:barred[i]]);
     }
-    check(@"", @"", @"");
-    check(@"/", @"", @"/");
-    check(@"//", @"", @"/");
+    checkPath(@"", @"", @"");
+    checkPath(@"/", @"", @"/");
+    checkPath(@"//", @"", @"/");
 
     puts(failures ? "FAILED" : "PASS");
     [pool drain];
