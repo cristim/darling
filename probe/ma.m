@@ -21,6 +21,9 @@ static void look(CGImageMetadataRef m, CFStringRef want) {
     printf(" at tag path=%d", t != NULL);
     if (t) {
         CFTypeRef v = CGImageMetadataTagCopyValue(t);
+        printf(" len=%ld", CFGetTypeID(v) == CFStringGetTypeID() ? (long)CFStringGetLength(v) : -1L);
+        printf(" nsEqual=%d prefixEqual=%d nameEqual=%d", (int)CFEqual(CGImageMetadataTagCopyNamespace(t), CFSTR("http://iptc.org/std/Iptc4xmpExt/2008-02-29/")),
+               (int)CFEqual(CGImageMetadataTagCopyPrefix(t), CFSTR("Iptc4xmpExt")), (int)CFEqual(CGImageMetadataTagCopyName(t), CFSTR("ArtworkContentDescription")));
         printf(" type=%d valueIsString=%d valueEqual=%d", (int)CGImageMetadataTagGetType(t),
                CFGetTypeID(v) == CFStringGetTypeID(), want && CFEqual(v, want));
         if (CFGetTypeID(v) == CFArrayGetTypeID()) {
@@ -53,7 +56,12 @@ static void t_nullcap(void) {
     CFErrorRef e = NULL;
     printf("nullcaption=%d", F(m, NULL, &e)); err(e); look(m, CFSTR("x"));
 }
-static void t_nullmeta(void) { CFErrorRef e = NULL; printf("nullmeta=%d", F(NULL, CFSTR("x"), &e)); err(e); }
+static void t_nullmeta(void) {
+    CFErrorRef e = NULL; printf("nullmeta=%d", F(NULL, CFSTR("x"), &e)); err(e);
+    if (e) for (NSString *d in @[NSOSStatusErrorDomain, NSPOSIXErrorDomain, NSCocoaErrorDomain, @"MAErrorDomain", @"com.apple.mediaaccessibility", @"com.apple.MediaAccessibility", @"MediaAccessibility", @"MAImageCaptioning"])
+        if (CFEqual(CFErrorGetDomain(e), (CFStringRef)d)) printf("domain is guess %s\n", d.UTF8String);
+    if (e) printf("domain len=%ld userinfo=%ld\n", (long)CFStringGetLength(CFErrorGetDomain(e)), (long)CFDictionaryGetCount(CFErrorCopyUserInfo(e)));
+}
 int main(void) {
     setvbuf(stdout, NULL, _IONBF, 0);
     struct rlimit r = {0, 0}; setrlimit(RLIMIT_CORE, &r);

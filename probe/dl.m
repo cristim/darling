@@ -1,13 +1,14 @@
 #import <CoreGraphics/CoreGraphics.h>
 #include <dlfcn.h>
+#include <sys/resource.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
-typedef CFTypeRef (*CreateR)(CGRect);
+typedef CFTypeRef (*CreateR)(CGRect, void *, void *, void *, void *);
 typedef CGContextRef (*CtxC)(CFTypeRef, void *, void *);
-typedef void (*Draw)(CFTypeRef, CGContextRef);
+typedef void (*Draw)(CFTypeRef, CGContextRef, void *, void *);
 typedef void (*Rel)(CFTypeRef);
 typedef void (*SetBox)(CFTypeRef, CGRect);
 static CreateR Create; static CtxC CtxCreate; static Draw DrawIn; static Rel Release; static SetBox SetBounds;
@@ -35,10 +36,10 @@ static void extent(const char *tag) {
     printf("%s: n=%d x=%d..%d y=%d..%d rgba=%d,%d,%d,%d\n", tag, n, minx, maxx, miny, maxy, r, g, b, a);
 }
 static void red(CGContextRef c, CGRect r) { CGContextSetRGBFillColor(c, 1, 0, 0, 1); CGContextFillRect(c, r); }
-static void play(const char *tag, CFTypeRef l) { CGContextRef b = bitmap(); DrawIn(l, b); CGContextFlush(b); extent(tag); CGContextRelease(b); }
+static void play(const char *tag, CFTypeRef l) { CGContextRef b = bitmap(); DrawIn(l, b, NULL, NULL); CGContextFlush(b); extent(tag); CGContextRelease(b); }
 
 static void basic(CGRect rect, CGRect fill, const char *tag) {
-    CFTypeRef l = Create(rect);
+    CFTypeRef l = Create(rect, NULL, NULL, NULL, NULL);
     printf("%s create nonnull=%d\n", tag, l != NULL);
     CGContextRef c = CtxCreate(l, NULL, NULL);
     printf("%s ctx nonnull=%d\n", tag, c != NULL);
@@ -53,16 +54,16 @@ static void basic(CGRect rect, CGRect fill, const char *tag) {
 static void t_basic(void) { basic(CGRectMake(0, 0, 100, 100), CGRectMake(10, 20, 30, 40), "full"); }
 static void t_small(void) { basic(CGRectMake(20, 20, 30, 30), CGRectMake(0, 0, 100, 100), "small"); }
 static void t_target(void) {
-    CFTypeRef l = Create(CGRectMake(0, 0, 100, 100));
+    CFTypeRef l = Create(CGRectMake(0, 0, 100, 100), NULL, NULL, NULL, NULL);
     CGContextRef c = CtxCreate(l, NULL, NULL);
     red(c, CGRectMake(0, 0, 10, 10));
     CGContextRef b = bitmap();
     CGContextTranslateCTM(b, 20, 20); CGContextScaleCTM(b, 2, 2);
-    DrawIn(l, b); extent("ctm");
+    DrawIn(l, b, NULL, NULL); extent("ctm");
     CGContextFillRect(b, CGRectMake(10, 10, 5, 5)); // state after playback
     extent("after");
     CGContextRelease(b);
-    b = bitmap(); CGContextSetAlpha(b, 0.5); CGContextClipToRect(b, CGRectMake(0, 0, 5, 100)); DrawIn(l, b); extent("alpha-clip"); CGContextRelease(b);
+    b = bitmap(); CGContextSetAlpha(b, 0.5); CGContextClipToRect(b, CGRectMake(0, 0, 5, 100)); DrawIn(l, b, NULL, NULL); extent("alpha-clip"); CGContextRelease(b);
     play("twice", l);
     red(c, CGRectMake(50, 50, 10, 10)); // record after a playback
     play("more", l);
@@ -73,31 +74,31 @@ static void t_target(void) {
     play("second-ctx", l);
 }
 static void t_state(void) {
-    CFTypeRef l = Create(CGRectMake(0, 0, 100, 100));
+    CFTypeRef l = Create(CGRectMake(0, 0, 100, 100), NULL, NULL, NULL, NULL);
     CGContextRef c = CtxCreate(l, NULL, NULL);
     CGContextTranslateCTM(c, 50, 0);
     red(c, CGRectMake(0, 0, 10, 10));
     play("rec-ctm", l);
     CGContextRef b = bitmap(); red(b, CGRectMake(90, 90, 10, 10)); CGContextSetRGBFillColor(b, 0, 0, 1, 1);
-    DrawIn(l, b); CGContextFillRect(b, CGRectMake(0, 90, 1, 1)); extent("keeps-content");
+    DrawIn(l, b, NULL, NULL); CGContextFillRect(b, CGRectMake(0, 90, 1, 1)); extent("keeps-content");
     printf("blue=%d,%d,%d\n", px[(99 - 90) * 400], px[(99 - 90) * 400 + 1], px[(99 - 90) * 400 + 2]);
 }
 static void t_box(void) {
-    CFTypeRef l = Create(CGRectMake(0, 0, 100, 100));
+    CFTypeRef l = Create(CGRectMake(0, 0, 100, 100), NULL, NULL, NULL, NULL);
     CGContextRef c = CtxCreate(l, NULL, NULL);
     red(c, CGRectMake(0, 0, 100, 100));
     SetBounds(l, CGRectMake(10, 10, 20, 20));
     play("box-after", l);
     SetBounds(l, CGRectMake(0, 0, 100, 100));
     play("box-back", l);
-    CFTypeRef e = Create(CGRectMake(0, 0, 10, 10));
+    CFTypeRef e = Create(CGRectMake(0, 0, 10, 10), NULL, NULL, NULL, NULL);
     SetBounds(e, CGRectMake(0, 0, 100, 100));
     CGContextRef d = CtxCreate(e, NULL, NULL);
     red(d, CGRectMake(0, 0, 100, 100));
     play("box-grown", e);
 }
 static void t_type(void) {
-    CFTypeRef l = Create(CGRectMake(0, 0, 10, 10));
+    CFTypeRef l = Create(CGRectMake(0, 0, 10, 10), NULL, NULL, NULL, NULL);
     CFStringRef d = CFCopyTypeIDDescription(CFGetTypeID(l));
     printf("type equal CGDisplayList=%d\n", d && CFEqual(d, CFSTR("CGDisplayList")));
     printf("rc=%ld\n", (long)CFGetRetainCount(l));
@@ -107,11 +108,12 @@ static void t_type(void) {
 }
 static void t_nullrel(void) { Release(NULL); puts("release null ok"); }
 static void t_nullctx(void) { CGContextRef c = CtxCreate(NULL, NULL, NULL); printf("ctx(null) nonnull=%d\n", c != NULL); }
-static void t_nulldraw(void) { CGContextRef b = bitmap(); DrawIn(NULL, b); extent("draw null"); CFTypeRef l = Create(CGRectMake(0,0,1,1)); DrawIn(l, NULL); puts("draw into null ok"); }
+static void t_nulldraw(void) { CGContextRef b = bitmap(); DrawIn(NULL, b, NULL, NULL); extent("draw null"); CFTypeRef l = Create(CGRectMake(0,0,1,1), NULL, NULL, NULL, NULL); DrawIn(l, NULL, NULL, NULL); puts("draw into null ok"); }
 static void t_nullbox(void) { SetBounds(NULL, CGRectMake(0,0,1,1)); puts("box null ok"); }
-static void t_emptyrect(void) { printf("null rect nonnull=%d\n", Create(CGRectNull) != NULL); printf("zero nonnull=%d\n", Create(CGRectZero) != NULL); basic(CGRectZero, CGRectMake(0,0,10,10), "zero"); }
+static void t_emptyrect(void) { printf("null rect nonnull=%d\n", Create(CGRectNull, NULL, NULL, NULL, NULL) != NULL); printf("zero nonnull=%d\n", Create(CGRectZero, NULL, NULL, NULL, NULL) != NULL); basic(CGRectZero, CGRectMake(0,0,10,10), "zero"); }
 
 int main(void) {
+    struct rlimit core = {0, 0}; setrlimit(RLIMIT_CORE, &core);
     setvbuf(stdout, NULL, _IONBF, 0);
     const char *names[] = {"CGDisplayListCreateWithRect", "CGDisplayListContextCreate", "CGDisplayListDrawInContext", "CGDisplayListRelease", "CGDisplayListSetBoundingBox", "CGDisplayListRetain", "CGDisplayListGetTypeID"};
     for (int i = 0; i < 7; i++) printf("%s %d\n", names[i], dlsym(RTLD_DEFAULT, names[i]) != NULL);
