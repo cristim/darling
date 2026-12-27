@@ -259,7 +259,7 @@ typedef struct {
 	NSInteger width, height;
 } IntSize;
 
-static const CGRect wide = { { 10, 20 }, { 100, 50 } }, tall = { { 10, 20 }, { 50, 100 } }, big = { { 5, 7 }, { 300, 200 } };
+static const CGRect start = { { 10, 20 }, { 100, 50 } }, tall = { { 10, 20 }, { 50, 100 } }, big = { { 5, 7 }, { 300, 200 } };
 static const CGRect small = { { 1, 2 }, { 40, 80 } }, flat = { { 1, 2 }, { 0, 0 } }, corner = { { 0, 0 }, { 60, 60 } };
 
 static void testOrientations(void)
@@ -318,55 +318,55 @@ static void testRatios(void)
 	SIZE(height(make(4, 3), make(0, 0)), 4, 3);
 	expect(value(make(4, 3)) == 4.0 / 3 && isnan(value(make(0, 0))) && isinf(value(make(4, 0))), "PAAspectRatioValue");
 	expect(equal(make(4, 3), make(8, 6)) && !equal(make(4, 3), make(3, 4)) && equal(make(0, 0), make(0, 0)), "PAAspectRatioIsEqual");
-	RECT(PARectAspectConstrain, (CGRect, IntSize, CGPoint, CGPoint), (wide, make(1, 2), P(0.25, 0.5), P(3, 4)), 204.917, -60.221, 35.0276, 70.0552);
-	RECT(PARectAspectConstrain, (CGRect, IntSize, CGPoint, CGPoint), (wide, make(1, 1), P(1, 1), P(0, 0)), 10, 20, 75, 75);
-	RECT(PARectAspectConstrain, (CGRect, IntSize, CGPoint, CGPoint), (wide, make(4, 1), P(0, 0), P(1, 1)), 4.11765, 43.5294, 105.882, 26.4706);
-	RECT(PARectEnforceMinimumSizeAndAspectRatio, (CGRect, IntSize, CGSize, CGPoint), (wide, make(1, 2), CGSizeMake(0.25, 0.5), P(3, 4)), 10, 20, 299.5, 198.5);
-	RECT(PARectEnforceMinimumSizeAndAspectRatio, (CGRect, IntSize, CGSize, CGPoint), (wide, make(1, 1), CGSizeMake(200, 100), P(0.5, 0.5)), -40, -55, 200, 200);
-	RECT(PARectEnforceMinimumSizeAndAspectRatio, (CGRect, IntSize, CGSize, CGPoint), (wide, make(2, 1), CGSizeMake(200, 10), P(1, 1)), -90, -30, 200, 100);
-	RECT(PARectEnforceMinimumSizeAndAspectRatio, (CGRect, IntSize, CGSize, CGPoint), (wide, make(1, 1), CGSizeMake(0, 0), P(0, 0)), 10, 20, 100, 50);
-	RECT(PARectEnforceMinimumSizeAndAspectRatio, (CGRect, IntSize, CGSize, CGPoint), (wide, make(0, 0), CGSizeMake(200, 80), P(0, 0)), 10, 20, 200, 80);
+	RECT(PARectAspectConstrain, (CGRect, IntSize, CGPoint, CGPoint), (start, make(1, 2), P(0.25, 0.5), P(3, 4)), 204.917, -60.221, 35.0276, 70.0552);
+	RECT(PARectAspectConstrain, (CGRect, IntSize, CGPoint, CGPoint), (start, make(1, 1), P(1, 1), P(0, 0)), 10, 20, 75, 75);
+	RECT(PARectAspectConstrain, (CGRect, IntSize, CGPoint, CGPoint), (start, make(4, 1), P(0, 0), P(1, 1)), 4.11765, 43.5294, 105.882, 26.4706);
+	RECT(PARectEnforceMinimumSizeAndAspectRatio, (CGRect, IntSize, CGSize, CGPoint), (start, make(1, 2), CGSizeMake(0.25, 0.5), P(3, 4)), 10, 20, 299.5, 198.5);
+	RECT(PARectEnforceMinimumSizeAndAspectRatio, (CGRect, IntSize, CGSize, CGPoint), (start, make(1, 1), CGSizeMake(200, 100), P(0.5, 0.5)), -40, -55, 200, 200);
+	RECT(PARectEnforceMinimumSizeAndAspectRatio, (CGRect, IntSize, CGSize, CGPoint), (start, make(2, 1), CGSizeMake(200, 10), P(1, 1)), -90, -30, 200, 100);
+	RECT(PARectEnforceMinimumSizeAndAspectRatio, (CGRect, IntSize, CGSize, CGPoint), (start, make(1, 1), CGSizeMake(0, 0), P(0, 0)), 10, 20, 100, 50);
+	RECT(PARectEnforceMinimumSizeAndAspectRatio, (CGRect, IntSize, CGSize, CGPoint), (start, make(0, 0), CGSizeMake(200, 80), P(0, 0)), 10, 20, 200, 80);
 }
 
 static void testRectangles(void)
 {
-	POINT(PAAbsolutePointInRect, (CGPoint, CGRect), (P(0.25, 0.5), wide), 35, 45);
-	POINT(PARelativePointInRect, (CGPoint, CGRect), (P(0.25, 0.5), wide), -0.0975, -0.39);
+	POINT(PAAbsolutePointInRect, (CGPoint, CGRect), (P(0.25, 0.5), start), 35, 45);
+	POINT(PARelativePointInRect, (CGPoint, CGRect), (P(0.25, 0.5), start), -0.0975, -0.39);
 	POINT(PARelativePointInRect, (CGPoint, CGRect), (P(20, 30), flat), 0, 0);
-	POINT(PFPointMapToRect, (CGPoint, CGRect, CGRect), (P(0.25, 0.5), wide, big), -24.25, -71);
-	RECT(PFRectMapRect, (CGRect, CGRect, CGRect), (wide, big, small), 1.66667, 7.2, 13.3333, 20);
-	RECT(PFRectMapRect, (CGRect, CGRect, CGRect), (wide, flat, big), 10, 20, 100, 50);
-	RECT(PARectRescaleRelativeXY, (CGRect, CGPoint, CGPoint), (wide, P(0.25, 0.5), P(3, 4)), 235, 120, 25, 25);
-	RECT(PARectRescaleRelativeXY, (CGRect, CGPoint, CGPoint), (wide, P(-1, 0), P(1, 1)), 210, 70, -100, 0);
-	RECT(PARectResizeByMovingRelativePoint, (CGRect, CGPoint, CGPoint, CGPoint), (wide, P(1, 1), P(20, 10), P(5, 6)), 35, 32, 95, 48);
-	RECT(PARectResizeByMovingRelativePoint, (CGRect, CGPoint, CGPoint, CGPoint), (wide, P(1.5, 1), P(20, 10), P(5, 6)), 38.5714, 32, 94.2857, 48);
-	RECT(PARectResizeToFitInRect, (CGRect, CGRect, CGPoint), (wide, big, P(0.25, 0.5)), 5, 15, 120, 60);
-	RECT(PARectResizeToFitInRect, (CGRect, CGRect, CGPoint), (wide, corner, P(0, 0)), 10, 20, 50, 25);
-	RECT(PARectResizeToFitInRect, (CGRect, CGRect, CGPoint), (wide, corner, P(0.5, 0.5)), 60, 45, 0, 0);
+	POINT(PFPointMapToRect, (CGPoint, CGRect, CGRect), (P(0.25, 0.5), start, big), -24.25, -71);
+	RECT(PFRectMapRect, (CGRect, CGRect, CGRect), (start, big, small), 1.66667, 7.2, 13.3333, 20);
+	RECT(PFRectMapRect, (CGRect, CGRect, CGRect), (start, flat, big), 10, 20, 100, 50);
+	RECT(PARectRescaleRelativeXY, (CGRect, CGPoint, CGPoint), (start, P(0.25, 0.5), P(3, 4)), 235, 120, 25, 25);
+	RECT(PARectRescaleRelativeXY, (CGRect, CGPoint, CGPoint), (start, P(-1, 0), P(1, 1)), 210, 70, -100, 0);
+	RECT(PARectResizeByMovingRelativePoint, (CGRect, CGPoint, CGPoint, CGPoint), (start, P(1, 1), P(20, 10), P(5, 6)), 35, 32, 95, 48);
+	RECT(PARectResizeByMovingRelativePoint, (CGRect, CGPoint, CGPoint, CGPoint), (start, P(1.5, 1), P(20, 10), P(5, 6)), 38.5714, 32, 94.2857, 48);
+	RECT(PARectResizeToFitInRect, (CGRect, CGRect, CGPoint), (start, big, P(0.25, 0.5)), 5, 15, 120, 60);
+	RECT(PARectResizeToFitInRect, (CGRect, CGRect, CGPoint), (start, corner, P(0, 0)), 10, 20, 50, 25);
+	RECT(PARectResizeToFitInRect, (CGRect, CGRect, CGPoint), (start, corner, P(0.5, 0.5)), 60, 45, 0, 0);
 	RECT(PFRectFromPoints, (CGPoint, CGPoint), (P(1, 4), P(3, 2)), 1, 2, 2, 2);
-	POINT(PFRectContainPoint, (CGRect, CGPoint), (wide, P(50, 40)), 50, 40);
-	POINT(PFRectContainPoint, (CGRect, CGPoint), (wide, P(0, 0)), 10, 20);
-	POINT(PFRectContainPoint, (CGRect, CGPoint), (wide, P(50, 300)), 50, 70);
+	POINT(PFRectContainPoint, (CGRect, CGPoint), (start, P(50, 40)), 50, 40);
+	POINT(PFRectContainPoint, (CGRect, CGPoint), (start, P(0, 0)), 10, 20);
+	POINT(PFRectContainPoint, (CGRect, CGPoint), (start, P(50, 300)), 50, 70);
 	static const CGFloat places[][2] = { { 10, 20 }, { 10, 70 }, { 60, 70 }, { 110, 70 }, { 10, 45 }, { 60, 45 }, { 110, 45 }, { 10, 20 }, { 60, 20 }, { 110, 20 }, { 10, 20 } };
-	for (NSInteger i = 0; i <= 10; i++) POINT(PFRectPoint, (CGRect, NSInteger), (wide, i), places[i][0], places[i][1]);
-	RECT(PFRectAlignWithRect, (CGRect, CGRect, NSInteger, NSInteger), (wide, big, 1, 2), 155, 157, 100, 50);
-	RECT(PFRectAlignWithRect, (CGRect, CGRect, NSInteger, NSInteger), (wide, big, 9, 7), -95, 7, 100, 50);
-	RECT(PFRectAlignWithRect, (CGRect, CGRect, NSInteger, NSInteger), (wide, big, 5, 10), -45, -18, 100, 50);
-	RECT(PFRectAlignWithRect, (CGRect, CGRect, NSInteger, NSInteger), (wide, big, 0, 3), 10, 20, 100, 50);
-	RECT(PFRectAlignWithRect, (CGRect, CGRect, NSInteger, NSInteger), (wide, big, 10, 5), 10, 20, 100, 50);
-	RECT(PFRectScale, (CGRect, CGFloat, CGFloat), (wide, -1, 0.5), 10, 20, -100, 25);
-	RECT(PFRectUniformScale, (CGRect, CGFloat), (wide, -2), 10, 20, -200, -100);
+	for (NSInteger i = 0; i <= 10; i++) POINT(PFRectPoint, (CGRect, NSInteger), (start, i), places[i][0], places[i][1]);
+	RECT(PFRectAlignWithRect, (CGRect, CGRect, NSInteger, NSInteger), (start, big, 1, 2), 155, 157, 100, 50);
+	RECT(PFRectAlignWithRect, (CGRect, CGRect, NSInteger, NSInteger), (start, big, 9, 7), -95, 7, 100, 50);
+	RECT(PFRectAlignWithRect, (CGRect, CGRect, NSInteger, NSInteger), (start, big, 5, 10), -45, -18, 100, 50);
+	RECT(PFRectAlignWithRect, (CGRect, CGRect, NSInteger, NSInteger), (start, big, 0, 3), 10, 20, 100, 50);
+	RECT(PFRectAlignWithRect, (CGRect, CGRect, NSInteger, NSInteger), (start, big, 10, 5), 10, 20, 100, 50);
+	RECT(PFRectScale, (CGRect, CGFloat, CGFloat), (start, -1, 0.5), 10, 20, -100, 25);
+	RECT(PFRectUniformScale, (CGRect, CGFloat), (start, -2), 10, 20, -200, -100);
 	RECT(PFRectScaleToFill, (CGRect, CGRect), (tall, big), 10, 20, 100, 200);
 	RECT(PFRectScaleToFill, (CGRect, CGRect), (flat, big), 5, 7, 300, 200);
-	RECT(PFRectScaleToFill, (CGRect, CGRect), (wide, flat), 0, 0, 0, 0);
+	RECT(PFRectScaleToFill, (CGRect, CGRect), (start, flat), 0, 0, 0, 0);
 	RECT(PFRectCenteredScaleToContain, (CGRect, CGRect), (tall, big), 5, -193, 300, 600);
 	RECT(PFRectCenteredScaleToContain, (CGRect, CGRect), (flat, big), 5, 7, 300, 200);
-	RECT(PFRectCenteredScaleToContain, (CGRect, CGRect), (wide, flat), 0, 0, 0, 0);
-	RECT(PFRectCenteredScaleToFill, (CGRect, CGRect), (wide, big), -45, 7, 400, 200);
-	RECT(PFRectCenteredScaleToFill, (CGRect, CGRect), (wide, flat), 1, 2, 0, 0);
+	RECT(PFRectCenteredScaleToContain, (CGRect, CGRect), (start, flat), 0, 0, 0, 0);
+	RECT(PFRectCenteredScaleToFill, (CGRect, CGRect), (start, big), -45, 7, 400, 200);
+	RECT(PFRectCenteredScaleToFill, (CGRect, CGRect), (start, flat), 1, 2, 0, 0);
 	RECT(PFRectCenteredScaleToFillByCropping, (CGRect, CGRect), (tall, big), 105, 7, 100, 200);
 	RECT(PFRectCenteredScaleToFit, (CGRect, CGRect), (tall, big), 130, 57, 50, 100);
-	RECT(PFRectCenteredScaleToFit, (CGRect, CGRect), (wide, corner), 0, 15, 60, 30);
+	RECT(PFRectCenteredScaleToFit, (CGRect, CGRect), (start, corner), 0, 15, 60, 30);
 	NSAffineTransform *(*convert)(CGAffineTransform) = find("PANSAffineTransformWithCGAffineTransform");
 	NSAffineTransformStruct t = [convert(CGAffineTransformMake(1, 2, 3, 4, 5, 6)) transformStruct];
 	expect(t.m11 == 1 && t.m12 == 2 && t.m21 == 3 && t.m22 == 4 && t.tX == 5 && t.tY == 6, "PANSAffineTransformWithCGAffineTransform");
@@ -379,7 +379,7 @@ static void testGeode(void)
 	POINT(CGPointOffset, (CGPoint, CGPoint), (P(1, 2), P(10, 20)), 11, 22);
 	POINT(CGVectorScale, (CGPoint, CGFloat, CGFloat), (P(1, 2), 2, 3), 2, 6);
 	POINT(roundDGCurvePoint, (CGPoint), (P(0.123456789, 0.987654321)), 0.123, 0.988);
-	RECT(CGRectScale, (CGRect, CGFloat, CGFloat), (wide, 2, 3), 20, 60, 200, 150);
+	RECT(CGRectScale, (CGRect, CGFloat, CGFloat), (start, 2, 3), 20, 60, 200, 150);
 	expect(*(const int *)find("kDGFormatI8") == 15, "kDGFormatI8");
 	static const char *const variables[] = { "kDGAttributeMax", "kDGAttributeMin", "kDGAttributeSliderMax", "kDGAttributeSliderMin" };
 	for (int i = 0; i < 4; i++) {
