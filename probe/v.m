@@ -2,9 +2,9 @@
 #import <MapKit/MapKit.h>
 #import <objc/message.h>
 static void run(double s) { [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:s]]; }
-@interface Fixed : NSObject <MKAnnotation> { @public CLLocationCoordinate2D c; } @end
-@implementation Fixed - (CLLocationCoordinate2D)coordinate { return c; } @end
-static Fixed *pin(double a, double b) { Fixed *p = [Fixed new]; p->c = CLLocationCoordinate2DMake(a, b); return p; }
+@interface FixedPin : NSObject <MKAnnotation> { @public CLLocationCoordinate2D c; } @end
+@implementation FixedPin - (CLLocationCoordinate2D)coordinate { return c; } @end
+static FixedPin *pin(double a, double b) { FixedPin *p = [FixedPin new]; p->c = CLLocationCoordinate2DMake(a, b); return p; }
 @interface Del : NSObject <MKMapViewDelegate> { @public int mode; int views, added, sel, desel; __unsafe_unretained id other; } @end
 @implementation Del
 - (MKAnnotationView *)mapView:(MKMapView *)m viewForAnnotation:(id<MKAnnotation>)a { views++; return [[MKPinAnnotationView alloc] initWithAnnotation:a reuseIdentifier:@"p"]; }
@@ -34,16 +34,16 @@ int main(void) { @autoreleasepool {
   m.cameraZoomRange = [[MKMapCameraZoomRange alloc] initWithMaxCenterCoordinateDistance:20000]; run(0.2); show("max 20000", m); [m setFrameSize:NSMakeSize(400,600)]; run(0.3); show("max 20000, 400x600", m); m.cameraZoomRange = nil; [m setFrameSize:NSMakeSize(400,300)];
   m.region = REG(10,20,2,2); run(0.2); [m setFrameSize:NSMakeSize(400,0)]; run(0.2); show("collapsed", m); m.region = REG(30,40,2,2); run(0.2); show("collapsed, set", m); [m setFrameSize:NSMakeSize(400,300)]; run(0.3); show("opened", m); [m removeFromSuperview];
   // antimeridian
-  m = map(400,300); Del *d = [Del new]; m.delegate = d; m.region = REG(0,179,4,4); run(0.3); show("at 179", m); Fixed *p = pin(0,-179); [m addAnnotation:p]; run(0.5); MKAnnotationView *v = [m viewForAnnotation:p]; printf("pin across: view %d x %.0f\n", v != nil, v ? NSMidX(v.frame) : -1);
+  m = map(400,300); Del *d = [Del new]; m.delegate = d; m.region = REG(0,179,4,4); run(0.3); show("at 179", m); FixedPin *p = pin(0,-179); [m addAnnotation:p]; run(0.5); MKAnnotationView *v = [m viewForAnnotation:p]; printf("pin across: view %d x %.0f\n", v != nil, v ? NSMidX(v.frame) : -1);
   NSRect r = [m convertRegion:REG(0,180,2,2) toRectToView:m]; printf("region across: %.0f,%.0f %.0fx%.0f\n", r.origin.x, r.origin.y, r.size.width, r.size.height);
   printf("in rect across: %lu\n", (unsigned long)[m annotationsInMapRect:m.visibleMapRect].count);
   m.region = REG(0,0,100,100); run(0.2); r = [m convertRegion:REG(0,100,20,200) toRectToView:m]; printf("wide region: %.0f..%.0f\n", NSMinX(r), NSMaxX(r));
   m.cameraBoundary = [[MKMapCameraBoundary alloc] initWithCoordinateRegion:REG(0,179.5,2,2)]; m.region = REG(0,-179.8,0.5,0.5); run(0.3); show("boundary across, inside", m); m.region = REG(0,-170,0.5,0.5); run(0.3); show("boundary across, outside", m); m.cameraBoundary = nil; [m removeFromSuperview];
   // selection
-  m = map(400,300); d = [Del new]; m.delegate = d; m.region = REG(10,20,2,2); Fixed *a = pin(10,20), *b = pin(10.2,20), *c = pin(9.8,20); [m addAnnotations:@[a,b,c]]; run(0.4); d->mode = 1; [m selectAnnotation:a animated:NO]; [m removeAnnotation:a]; run(0.2); printf(" sel %d desel %d left %lu selected %lu\n", d->sel, d->desel, m.annotations.count, m.selectedAnnotations.count);
+  m = map(400,300); d = [Del new]; m.delegate = d; m.region = REG(10,20,2,2); FixedPin *a = pin(10,20), *b = pin(10.2,20), *c = pin(9.8,20); [m addAnnotations:@[a,b,c]]; run(0.4); d->mode = 1; [m selectAnnotation:a animated:NO]; [m removeAnnotation:a]; run(0.2); printf(" sel %d desel %d left %lu selected %lu\n", d->sel, d->desel, m.annotations.count, m.selectedAnnotations.count);
   d->mode = 2; [m selectAnnotation:b animated:NO]; printf("remove in didDeselect raises %s", raises(^{ [m removeAnnotation:b]; })); run(0.2); printf(" left %lu\n", m.annotations.count);
-  d->mode = 0; Fixed *e = pin(10,20), *f = pin(10.1,20); [m addAnnotations:@[e,f]]; run(0.3); [m selectAnnotation:e animated:NO]; d->mode = 3; d->other = c; [m selectAnnotation:f animated:NO]; run(0.2); id s = m.selectedAnnotations.firstObject; printf("select in didDeselect: selected %lu is %s; views selected e%d f%d c%d\n", m.selectedAnnotations.count, s == f ? "asked" : s == c ? "delegate's" : "other", [m viewForAnnotation:e].selected, [m viewForAnnotation:f].selected, [m viewForAnnotation:c].selected);
-  d->mode = 0; Fixed *far = pin(50,100); [m addAnnotation:far]; run(0.2); d->sel = d->desel = 0; [m selectAnnotation:far animated:NO]; run(0.2); printf("off screen: selected %lu view %d sel %d", m.selectedAnnotations.count, [m viewForAnnotation:far] != nil, d->sel); m.region = REG(50,100,2,2); run(0.5); printf("; then view %d selected %d sel %d", [m viewForAnnotation:far] != nil, [m viewForAnnotation:far].selected, d->sel); [m deselectAnnotation:far animated:NO]; printf(" desel %d\n", d->desel);
+  d->mode = 0; FixedPin *e = pin(10,20), *f = pin(10.1,20); [m addAnnotations:@[e,f]]; run(0.3); [m selectAnnotation:e animated:NO]; d->mode = 3; d->other = c; [m selectAnnotation:f animated:NO]; run(0.2); id s = m.selectedAnnotations.firstObject; printf("select in didDeselect: selected %lu is %s; views selected e%d f%d c%d\n", m.selectedAnnotations.count, s == f ? "asked" : s == c ? "delegate's" : "other", [m viewForAnnotation:e].selected, [m viewForAnnotation:f].selected, [m viewForAnnotation:c].selected);
+  d->mode = 0; FixedPin *far = pin(50,100); [m addAnnotation:far]; run(0.2); d->sel = d->desel = 0; [m selectAnnotation:far animated:NO]; run(0.2); printf("off screen: selected %lu view %d sel %d", m.selectedAnnotations.count, [m viewForAnnotation:far] != nil, d->sel); m.region = REG(50,100,2,2); run(0.5); printf("; then view %d selected %d sel %d", [m viewForAnnotation:far] != nil, [m viewForAnnotation:far].selected, d->sel); [m deselectAnnotation:far animated:NO]; printf(" desel %d\n", d->desel);
   // no size, then a size
   MKMapView *z = [[MKMapView alloc] initWithFrame:NSZeroRect]; Del *dz = [Del new]; z.delegate = dz; [W.contentView addSubview:z]; z.region = REG(10,20,2,2); [z addAnnotation:pin(10,20)]; run(0.3); printf("no size: views %d", dz->views); [z setFrameSize:NSMakeSize(400,300)]; run(0.5); printf(" then %d\n", dz->views);
   [z showAnnotations:@[pin(200,200), pin(10,20), pin(12,22)] animated:NO]; run(0.3); show("show with an invalid one", z);
