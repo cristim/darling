@@ -1,58 +1,149 @@
-// What macOS does with the drawables of a CAMetalLayer that is in no window.
-#import <Cocoa/Cocoa.h>
-#include <dlfcn.h>
+// A CAMetalLayer that is in no window has drawables too. The frames presented to it are reported as dropped, and the last one
+// shows when the layer gets a window. macOS 26.7.3 passes this test.
+//
+// Needs a display (Xvfb is enough) and a Metal device (any Vulkan driver, e.g. lavapipe). Prints SKIP and exits 0 without a
+// device. Build against AppKit, Metal and QuartzCore.
+#import <AppKit/AppKit.h>
 #import <Metal/Metal.h>
 #import <QuartzCore/QuartzCore.h>
-static double t0;
-static double ms(void) { return (CACurrentMediaTime() - t0) * 1000; }
-static id<MTLDevice> dev; static id<MTLCommandQueue> q;
-static void spin(double s) { [[NSRunLoop currentRunLoop] runUntilDate: [NSDate dateWithTimeIntervalSinceNow: s]]; }
-static CAMetalLayer *make(void) {
-    CAMetalLayer *l = [CAMetalLayer layer]; l.device = dev; l.pixelFormat = MTLPixelFormatBGRA8Unorm; l.framebufferOnly = NO;
-    l.frame = CGRectMake(0, 0, 64, 64); l.drawableSize = CGSizeMake(64, 64); return l;
+#include <dlfcn.h>
+#include <stdatomic.h>
+#include <stdio.h>
+
+enum { kSize = 64, kFrames = 12 };
+
+static int failures;
+static id<MTLCommandQueue> queue;
+
+static void expect(BOOL condition, const char *what) {
+    printf("%s: %s\n", condition ? "PASS" : "FAIL", what);
+    failures += !condition;
 }
-static id<CAMetalDrawable> next(CAMetalLayer *l, const char *what) {
-    double a = ms(); id<CAMetalDrawable> d = [l nextDrawable];
-    printf("INFO %s: %s after %.0f ms id %lu texture %lux%lu layer same %d\n", what, d ? "drawable" : "nil", ms() - a, (unsigned long)d.drawableID, (unsigned long)d.texture.width, (unsigned long)d.texture.height, d.layer == l);
-    return d;
+
+static void spin(NSTimeInterval seconds) {
+    [[NSRunLoop currentRunLoop] runUntilDate: [NSDate dateWithTimeIntervalSinceNow: seconds]];
 }
-static void show(id<CAMetalDrawable> d, double r, double g, int direct, const char *what) {
-    NSString *w = @(what); double a = ms();
-    [d addPresentedHandler: ^(id<MTLDrawable> x) { printf("INFO %s: handler %.0f ms after, presentedTime %s, main %d\n", w.UTF8String, ms() - a, x.presentedTime > 0 ? "set" : "0", [NSThread isMainThread]); }];
-    MTLRenderPassDescriptor *p = [MTLRenderPassDescriptor renderPassDescriptor];
-    p.colorAttachments[0].texture = d.texture; p.colorAttachments[0].loadAction = MTLLoadActionClear; p.colorAttachments[0].storeAction = MTLStoreActionStore; p.colorAttachments[0].clearColor = MTLClearColorMake(r, g, 0, 1);
-    id<MTLCommandBuffer> c = [q commandBuffer]; [[c renderCommandEncoderWithDescriptor: p] endEncoding];
-    if (!direct) [c presentDrawable: d];
-    [c commit];
-    if (direct) { [c waitUntilScheduled]; [d present]; }
-    [c waitUntilCompleted];
-    uint8_t px[4] = {0}; [d.texture getBytes: px bytesPerRow: 256 fromRegion: MTLRegionMake2D(5, 5, 1, 1) mipmapLevel: 0];
-    printf("INFO %s: status %ld pixel bgra %d,%d,%d,%d\n", what, (long)c.status, px[0], px[1], px[2], px[3]);
+
+static CAMetalLayer *makeLayer(void) {
+    CAMetalLayer *layer = [CAMetalLayer layer];
+    layer.device = queue.device;
+    layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
+    layer.frame = CGRectMake(0, 0, kSize, kSize);
+    layer.drawableSize = CGSizeMake(kSize, kSize);
+    return layer;
 }
-static void look(NSWindow *w, const char *what) {
+
+static BOOL renderFrame(CAMetalLayer *layer, double red, double green, MTLDrawablePresentedHandler handler) {
+    id<CAMetalDrawable> drawable = [layer nextDrawable];
+    if (drawable == nil)
+        return NO;
+    if (handler != nil)
+        [drawable addPresentedHandler: handler];
+    MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
+    pass.colorAttachments[0].texture = drawable.texture;
+    pass.colorAttachments[0].loadAction = MTLLoadActionClear;
+    pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+    pass.colorAttachments[0].clearColor = MTLClearColorMake(red, green, 0, 1);
+    id<MTLCommandBuffer> commands = [queue commandBuffer];
+    [[commands renderCommandEncoderWithDescriptor: pass] endEncoding];
+    [commands presentDrawable: drawable];
+    [commands commit];
+    return YES;
+}
+
+static void renderFrames(const char *where) {
+    static atomic_int dropped, shown;
+    CAMetalLayer *layer = makeLayer();
+    int drawables = 0;
+    char what[100];
+
+    dropped = shown = 0;
+    CFTimeInterval begin = CACurrentMediaTime();
+    for (int i = 0; i < kFrames; i++) {
+        @autoreleasepool {
+            drawables += renderFrame(layer, 1, 0, ^(id<MTLDrawable> drawable) {
+                atomic_fetch_add(drawable.presentedTime > 0 ? &shown : &dropped, 1);
+            });
+        }
+        if (drawables <= i)
+            break;
+    }
+    printf("INFO %s: %d frames in %.0f ms\n", where, drawables, (CACurrentMediaTime() - begin) * 1000);
+    snprintf(what, sizeof(what), "%s: a drawable for every frame", where);
+    expect(drawables == kFrames, what);
+
+    [NSThread sleepForTimeInterval: 0.5];
+    printf("INFO %s: %d dropped, %d shown\n", where, dropped, shown);
+    // Darling reports the last frame once another one or a window takes its place, macOS at once
+    snprintf(what, sizeof(what), "%s: the frames are reported as dropped", where);
+    expect(dropped >= kFrames - 1 && shown == 0, what);
+}
+
+static NSWindow *showInWindow(CAMetalLayer *layer) {
+    NSWindow *window = [[NSWindow alloc] initWithContentRect: NSMakeRect(100, 100, kSize, kSize)
+                                                   styleMask: NSWindowStyleMaskBorderless
+                                                     backing: NSBackingStoreBuffered
+                                                       defer: NO];
+    window.releasedWhenClosed = NO;
+    window.backgroundColor = [NSColor blueColor];
+    [[window contentView] setLayer: layer];
+    [[window contentView] setWantsLayer: YES];
+    [window orderFrontRegardless];
+    return window;
+}
+
+static void expectColor(NSWindow *window, int red, int green, const char *what) {
+    // the SDK of macOS 15 and later does not declare it any more
     CGImageRef (*capture)(CGRect, uint32_t, uint32_t, uint32_t) = dlsym(RTLD_DEFAULT, "CGWindowListCreateImage");
-    CGImageRef i = capture ? capture(CGRectNull, 1 << 3, (uint32_t)w.windowNumber, 1) : NULL;
-    if (!i) { printf("INFO %s: no capture\n", what); return; }
-    uint8_t px[4] = {0}; CGColorSpaceRef s = CGColorSpaceCreateDeviceRGB(); CGContextRef c = CGBitmapContextCreate(px, 1, 1, 8, 4, s, kCGImageAlphaPremultipliedLast);
-    CGContextDrawImage(c, CGRectMake(0, 0, 1, 1), i); printf("INFO %s: window average rgba %d,%d,%d,%d\n", what, px[0], px[1], px[2], px[3]);
+    CGImageRef image = capture(CGRectNull, 1 << 3 /* this window */, (uint32_t) window.windowNumber, 1 /* no shadow */);
+    uint8_t pixel[4] = {0};
+    CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+    CGContextRef context = CGBitmapContextCreate(pixel, 1, 1, 8, 4, space, kCGImageAlphaPremultipliedLast);
+    if (image != NULL)
+        CGContextDrawImage(context, CGRectMake(-kSize / 2, -kSize / 2, kSize, kSize), image);
+    printf("INFO %s: %d,%d,%d\n", what, pixel[0], pixel[1], pixel[2]);
+    expect(abs(pixel[0] - red) < 30 && abs(pixel[1] - green) < 30 && pixel[2] < 30, what);
+    CGContextRelease(context);
+    CGColorSpaceRelease(space);
+    CGImageRelease(image);
 }
-static NSWindow *window(CAMetalLayer *l) {
-    NSWindow *w = [[NSWindow alloc] initWithContentRect: NSMakeRect(100, 100, 64, 64) styleMask: NSWindowStyleMaskBorderless backing: NSBackingStoreBuffered defer: NO];
-    w.releasedWhenClosed = NO; w.backgroundColor = NSColor.blueColor; NSView *v = w.contentView; if (l) { v.layer = l; } v.wantsLayer = YES; [w orderFrontRegardless]; return w;
+
+int main(void) {
+    @autoreleasepool {
+        setvbuf(stdout, NULL, _IONBF, 0);
+        id<MTLDevice> device = MTLCreateSystemDefaultDevice();
+        if (device == nil) {
+            puts("SKIP: no Metal device");
+            return 0;
+        }
+        queue = [device newCommandQueue];
+        [NSApplication sharedApplication];
+        [NSApp setActivationPolicy: NSApplicationActivationPolicyRegular];
+        [NSApp finishLaunching];
+
+        renderFrames("main thread");
+        dispatch_semaphore_t done = dispatch_semaphore_create(0);
+        [NSThread detachNewThreadWithBlock: ^{
+            @autoreleasepool {
+                renderFrames("another thread");
+            }
+            dispatch_semaphore_signal(done);
+        }];
+        dispatch_semaphore_wait(done, DISPATCH_TIME_FOREVER);
+
+        CAMetalLayer *layer = makeLayer();
+        expect(renderFrame(layer, 0, 1, nil) && renderFrame(layer, 1, 0, nil), "two frames before the window");
+        spin(0.3);
+        NSWindow *window = showInWindow(layer);
+        spin(1);
+        expectColor(window, 255, 0, "the window shows the last of them");
+        expect(renderFrame(layer, 0, 1, nil), "a frame in the window");
+        spin(0.5);
+        expectColor(window, 0, 255, "the window shows it");
+        spin(0.5);
+        expectColor(window, 0, 255, "and keeps it");
+        [window close];
+    }
+    puts(failures ? "FAILED" : "PASSED");
+    return failures != 0;
 }
-int main(void) { @autoreleasepool {
-    setvbuf(stdout, NULL, _IONBF, 0); [NSApplication sharedApplication]; [NSApp setActivationPolicy: NSApplicationActivationPolicyRegular]; [NSApp finishLaunching];
-    dev = MTLCreateSystemDefaultDevice(); if (!dev) { puts("SKIP: no Metal device"); return 2; } q = [dev newCommandQueue]; t0 = CACurrentMediaTime();
-    CAMetalLayer *l = make(); show(next(l, "one frame"), 1, 0, 0, "one frame"); spin(0.5);
-    NSWindow *w = window(l); spin(1); look(w, "one frame, then a window"); show(next(l, "in the window"), 0, 1, 0, "in the window"); spin(0.5); look(w, "in the window");
-    w.contentView.layer = [CALayer layer]; spin(0.5); show(next(l, "taken out"), 1, 0, 0, "taken out"); spin(0.5); [w close];
-    l = make(); show(next(l, "direct"), 1, 0, 1, "direct"); spin(0.5);
-    l = make(); NSMutableArray *held = [NSMutableArray array];
-    for (int i = 0; i < 4; i++) { id d = next(l, "held"); if (d) [held addObject: d]; }
-    printf("INFO held %lu\n", (unsigned long)held.count); [held removeAllObjects];
-    l = make(); double a = ms(); int n = 0; for (int i = 0; i < 60; i++) @autoreleasepool { id<CAMetalDrawable> d = [l nextDrawable]; if (!d) break; n++; id<MTLCommandBuffer> c = [q commandBuffer]; [c presentDrawable: d]; [c commit]; }
-    printf("INFO main thread loop: %d frames in %.0f ms\n", n, ms() - a);
-    l = make(); id<CAMetalDrawable> d; @autoreleasepool { d = [next(l, "late") retain]; } w = window(l); spin(0.5); show(d, 1, 0, 0, "late: presented after the window"); spin(0.5); look(w, "late"); [w close];
-    l = make(); l.drawableSize = CGSizeZero; l.bounds = CGRectZero; next(l, "size zero"); l = make(); l.device = nil; next(l, "no device");
-    puts("PASSED"); return 0;
-} }
