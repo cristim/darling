@@ -27,10 +27,12 @@ static id readAs(Class class, NSDictionary *values) {
     NSKeyedArchiver *coder = [[[NSKeyedArchiver alloc] initForWritingWithMutableData: data] autorelease];
     for (NSString *key in values) {
         NSNumber *value = [values objectForKey: key];
-        if (strcmp([value objCType], @encode(double)) == 0)
+        if (![value isKindOfClass: [NSNumber class]])
+            [coder encodeObject: value forKey: key];
+        else if (strcmp([value objCType], @encode(double)) == 0)
             [coder encodeDouble: [value doubleValue] forKey: key];
-        else if ([value isEqual: @YES] && [key hasSuffix: @"UsesDefaultHyphenation"])
-            [coder encodeBool: YES forKey: key];
+        else if ([key hasSuffix: @"UsesDefaultHyphenation"] || [key hasPrefix: @"AllowsDefault"])
+            [coder encodeBool: [value boolValue] forKey: key];
         else
             [coder encodeInteger: [value integerValue] forKey: key];
     }
@@ -54,7 +56,7 @@ int main(void) {
             @[@"defaultTabInterval", @"NSDefaultTabInterval", @11.5, @"DefaultTabInterval"], @[@"hyphenationFactor", @"NSHyphenationFactor", @0.5, @"HyphenationFactor"],
             @[@"tighteningFactorForTruncation", @"NSTighteningFactorForTruncation", @0.25, @"TighteningFactor"], @[@"headerLevel", @"NSHeaderLevel", @2.0, @"HeaderLevel"],
             @[@"usesDefaultHyphenation", @"NSUsesDefaultHyphenation", @YES, @"UsesDefaultHyphenation"], @[@"lineBreakStrategy", @"NSLineBreakStrategy", @1, @"LineBreakStrategy"],
-            @[@"lineBreakMode", @"NSLineBreakMode", @4, @"LineBreakMode"], @[@"allowsDefaultTighteningForTruncation", @"NSAllowsTighteningForTruncation", @1],
+            @[@"lineBreakMode", @"NSLineBreakMode", @4, @"LineBreakMode"], @[@"allowsDefaultTighteningForTruncation", @"NSAllowsTighteningForTruncation", @1, @"AllowsDefaultTighteningForTruncation"],
         ];
         for (NSArray *setting in settings) {
             NSString *property = [setting objectAtIndex: 0], *key = [setting objectAtIndex: 1];
@@ -92,7 +94,6 @@ int main(void) {
             expect([back alignment] == alignments[archived] && [back location] == 40.5,
                    [NSString stringWithFormat: @"tab with NSTextAlignment %ld is read as %ld at %g", (long) archived, (long) [back alignment], [back location]]);
         }
-        expect([readAs([NSTextTab class], @{@"NSType": @1, @"NSLocation": @40.5}) alignment] == NSTextAlignmentRight, @"a tab with only a type has its alignment");
         NSDictionary *decimal = written([[[NSTextTab alloc] initWithType: NSDecimalTabStopType location: 40.5] autorelease]);
         expect([[decimal objectForKey: @"NSType"] integerValue] == 3 && [[decimal objectForKey: @"NSTextAlignment"] integerValue] == 4,
                [NSString stringWithFormat: @"a decimal tab is written as %@", decimal]);
@@ -120,8 +121,6 @@ int main(void) {
 
         if (access("/Volumes/SystemRoot", F_OK) == 0) {
             for (NSArray *setting in settings) {
-                if ([setting count] < 4)
-                    continue;
                 NSNumber *old = [readFrom(@{[setting objectAtIndex: 3]: [setting objectAtIndex: 2]}) valueForKey: [setting objectAtIndex: 0]];
                 expect([old isEqual: [setting objectAtIndex: 2]], [NSString stringWithFormat: @"%@ is read as %@", [setting objectAtIndex: 3], old]);
             }
@@ -132,6 +131,8 @@ int main(void) {
                    @"an archive of an earlier version is read");
             NSTextTab *earlierTab = readAs([NSTextTab class], @{@"Type": @2, @"Alignment": @(NSTextAlignmentCenter), @"Location": @40.5});
             expect([earlierTab alignment] == NSTextAlignmentCenter && [earlierTab location] == 40.5, @"a tab of an earlier version is read");
+            expect([readFrom(@{@"Tabs": @[]}) tabStops] != nil && [[readFrom(@{@"Tabs": @[]}) tabStops] count] == 0, @"the tab stops of an earlier version are read");
+            expect([readAs([NSTextTab class], @{@"NSType": @1, @"NSLocation": @40.5}) alignment] == NSTextAlignmentRight, @"a tab with only a type has its alignment");
         }
     }
     printf(failures ? "FAILED\n" : "PASS\n");
