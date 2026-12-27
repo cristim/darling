@@ -87,7 +87,7 @@ static BOOL setting(CFStringRef key, BOOL standard)
 static void setSetting(CFStringRef key, BOOL value)
 {
 	CFPreferencesSetAppValue(key, value ? kCFBooleanTrue : kCFBooleanFalse, SETTINGS);
-	CFPreferencesAppSynchronize(SETTINGS);
+	if (!CFPreferencesAppSynchronize(SETTINGS)) NSLog(@"PhotoLibraryServicesCore: the setting %@ was not saved", key);
 }
 
 EXPORT BOOL PLIsContentPrivacyEnabled(void)
@@ -133,6 +133,7 @@ EXPORT BOOL PLDoesIndicatorFileExistAtPath(NSString *path)
 	return [[NSFileManager defaultManager] fileExistsAtPath:path];
 }
 
+// GUESS: no result
 EXPORT void PLMakeIndicatorFileExistAtPath(NSString *path)
 {
 	int file = open([path fileSystemRepresentation], O_WRONLY | O_CREAT, 0644);
@@ -141,6 +142,7 @@ EXPORT void PLMakeIndicatorFileExistAtPath(NSString *path)
 }
 
 // There are no translations here, so the key is the text. macOS does the same for a key that it does not know.
+// GUESS: the second argument
 #define TRANSLATE(name) \
 	EXPORT NSString *name(NSString *key, NSString *comment) \
 	{ \

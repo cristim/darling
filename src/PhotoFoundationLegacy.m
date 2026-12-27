@@ -58,8 +58,10 @@ EXPORT NSString *const PFWorkContextWasUpdatedNotificationName = @"PFWorkContext
 
 EXPORT const NSTimeInterval PFDateRangeStringRepresentationControllerNonExpiringTimeInterval = -1;
 
+// GUESS: never for more than 1e9 seconds, which may not fit into a dispatch_time_t
 EXPORT dispatch_time_t pf_dispatch_seconds(double seconds)
 {
+	if (seconds > 1e9) return DISPATCH_TIME_FOREVER;
 	return dispatch_time(DISPATCH_TIME_NOW, (int64_t)(seconds * NSEC_PER_SEC));
 }
 
@@ -68,7 +70,7 @@ EXPORT void PF_runOnce(dispatch_once_t *token, dispatch_block_t block)
 	dispatch_once(token, block);
 }
 
-// GUESS: the common modes
+// GUESS: the common modes, here and in the next function
 EXPORT void PFMainRunLoopPerformAsync(dispatch_block_t block)
 {
 	CFRunLoopPerformBlock(CFRunLoopGetMain(), kCFRunLoopCommonModes, block);
@@ -101,6 +103,7 @@ EXPORT void *PFInitializationSetAdditionalClasses(void)
 	return NULL;
 }
 
+// It may write into a buffer of the caller, which stays as it is here.
 EXPORT void *_PFThreadName(void)
 {
 	NSLog(@"STUB: _PFThreadName returns nothing");
