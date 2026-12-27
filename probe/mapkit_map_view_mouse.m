@@ -145,8 +145,8 @@ static MKPointAnnotation *add(double longitude, NSString *title)
 }
 
 // The place at (x, y) of the map stays there, and the scale changes as told.
-#define CHECK_ZOOM(x, y, zoom, change) do { MKMapPoint held = placeAt(x, y); double before = scale(); zoom; \
-    MKMapPoint now = placeAt(x, y); CHECK_NEAR(before / scale(), change, 0.003); \
+#define CHECK_ZOOM(atX, atY, zoom, change) do { MKMapPoint held = placeAt(atX, atY); double before = scale(); zoom; \
+    MKMapPoint now = placeAt(atX, atY); CHECK_NEAR(before / scale(), change, 0.003); \
     CHECK_NEAR((now.x - held.x) / scale(), 0, 0.5); CHECK_NEAR((now.y - held.y) / scale(), 0, 0.5); } while (0)
 
 static void checkClicks(void)
