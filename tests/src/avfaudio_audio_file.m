@@ -179,6 +179,7 @@ static void testChannels(void)
 	file = [[AVAudioFile alloc] initForReading:url error:&error];
 	CHECK(file.fileFormat.channelLayout.channelCount == 6);
 	CHECK(file.processingFormat.channelLayout.channelCount == 6);
+	CHECK(file.fileFormat.channelLayout.layout->mChannelLayoutTag == kAudioChannelLayoutTag_MPEG_5_1_A);
 	buffer = [[[AVAudioPCMBuffer alloc] initWithPCMFormat:file.processingFormat frameCapacity:50] autorelease];
 	CHECK([file readIntoBuffer:buffer error:&error] && buffer.frameLength == 50);
 	CHECK(fabsf(buffer.floatChannelData[5][49] - 0.5f) < 0.0001f && buffer.floatChannelData[4][49] == 0);
@@ -188,6 +189,15 @@ static void testChannels(void)
 	settings[AVNumberOfChannelsKey] = @1;
 	file = [[AVAudioFile alloc] initForWriting:url settings:settings error:&error];
 	CHECK(file.processingFormat.channelCount == 1 && file.length == 0);
+	buffer = [[[AVAudioPCMBuffer alloc] initWithPCMFormat:file.processingFormat frameCapacity:50] autorelease];
+	buffer.frameLength = 50;
+	buffer.floatChannelData[0][49] = -0.25f;
+	CHECK([file writeFromBuffer:buffer error:&error]);
+	[file release];
+	file = [[AVAudioFile alloc] initForReading:url error:&error];
+	buffer = [[[AVAudioPCMBuffer alloc] initWithPCMFormat:file.processingFormat frameCapacity:50] autorelease];
+	CHECK([file readIntoBuffer:buffer error:&error] && buffer.frameLength == 50 && file.length == 50);
+	CHECK(fabsf(buffer.floatChannelData[0][49] + 0.25f) < 0.0001f);
 	[file release];
 	unlink(url.path.fileSystemRepresentation);
 }

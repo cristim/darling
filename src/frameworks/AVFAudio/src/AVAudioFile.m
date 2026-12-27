@@ -233,7 +233,10 @@ static AVAudioChannelLayout* layoutOfFile(ExtAudioFileRef file, UInt32 channels)
 	NSData* layout = settings[AVChannelLayoutKey];
 	if (layout)
 	{
-		status = AudioFileSetProperty(audioFileOf(file), kAudioFilePropertyChannelLayout, (UInt32) layout.length, layout.bytes);
+		status = kAudio_ParamError;
+		if (layout.length >= sizeof(AudioChannelLayout) &&
+			[AVAudioChannelLayout layoutWithLayout:layout.bytes].channelCount == asbd.mChannelsPerFrame)
+			status = AudioFileSetProperty(audioFileOf(file), kAudioFilePropertyChannelLayout, (UInt32) layout.length, layout.bytes);
 		if (status != noErr)
 			NSLog(@"AVAudioFile: %@ cannot store the channel layout (%d)", fileURL.lastPathComponent, (int) status);
 	}

@@ -61,6 +61,8 @@ double AVAudioOutputNodeSampleRate(AVAudioOutputNode *node);
 @interface AVAudioPlayerNode (AVAudioPlayerNodeInternal)
 // Calls the handlers on the player's queue, so it is safe under the engine's lock.
 - (void)_dropScheduledBuffers;
+// Whether the render may wait until a file has been read.
+- (void)_setOffline:(BOOL)offline;
 @end
 
 #endif
