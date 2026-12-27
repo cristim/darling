@@ -1,0 +1,16 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/mac-copytest']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          xcrun --sdk macosx clang -Wall imageio_copy_image_source.c -framework ImageIO -framework CoreGraphics -framework CoreFoundation -o v && ./v | sed 's/^/T1 /'
