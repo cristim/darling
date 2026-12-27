@@ -17,7 +17,9 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <MapKit/MKAnnotationView.h>
+#import "MKAnnotationViewSize.h"
+#import "MKOverlayInternal.h"
+#import <MapKit/MKMapView.h>
 #import <darling-stub-forwarding.h>
 
 @implementation MKAnnotationView
@@ -26,8 +28,45 @@
 @synthesize reuseIdentifier = _reuseIdentifier;
 @synthesize enabled = _enabled;
 @synthesize image = _image;
-@synthesize centerOffset = _centerOffset;
 @synthesize calloutOffset = _calloutOffset;
+@synthesize canShowCallout = _canShowCallout;
+
+- (void)_darlingPlaceAgain
+{
+    id map = [self superview];
+    if ([map isKindOfClass:[MKMapView class]])
+        [map _darlingPlaceViews];
+}
+
+- (CGPoint)centerOffset
+{
+    return _centerOffset;
+}
+
+- (void)setCenterOffset:(CGPoint)offset
+{
+    _centerOffset = offset;
+    [self _darlingPlaceAgain];
+}
+
+- (BOOL)isSelected
+{
+    return _selected;
+}
+
+- (void)setSelected:(BOOL)selected
+{
+    [self setSelected:selected animated:NO];
+}
+
+- (void)setSelected:(BOOL)selected animated:(BOOL)animated
+{
+    _selected = selected;
+}
+
+- (void)prepareForReuse
+{
+}
 
 - (instancetype)initWithFrame:(NSRect)frame
 {
@@ -56,13 +95,14 @@
 }
 
 // GUESS: removing the image leaves the frame as it is.
-- (void)setImage:(NSImage *)image
+- (void)setImage:(MKPlatformImage *)image
 {
     [image retain];
     [_image release];
     _image = image;
     if (image != nil) {
-        [self setFrameSize:[image size]];
+        MKSetAnnotationViewSize(self, NSSizeToCGSize([image size]));
+        [self _darlingPlaceAgain];
     }
 }
 
