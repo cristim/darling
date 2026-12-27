@@ -14,10 +14,6 @@ import UIKit
 func bitmapContext(_ data: UnsafeMutableRawPointer?, _ width: Int, _ height: Int, _ bits: Int, _ bytesPerRow: Int, _ space: CGColorSpace, _ info: UInt32) -> CGContext?
 
 var failures = 0
-@MainActor func check(_ condition: Bool, _ what: String) {
-	print(condition ? "ok:" : "FAIL:", what)
-	if !condition { failures += 1 }
-}
 setvbuf(stdout, nil, _IONBF, 0)
 
 func line(_ x: CGFloat, _ y: CGFloat) -> PKDrawing {
@@ -36,71 +32,42 @@ func line(_ x: CGFloat, _ y: CGFloat) -> PKDrawing {
 }
 
 let page = CGRect(x: 0, y: 0, width: 300, height: 200)
-
-@MainActor func document() async throws {
-	let drawing = line(50, 50), empty = PaperMarkup(bounds: page)
-	var a = empty
-	check(a == empty && a != PaperMarkup(bounds: page), "only a copy is equal")
-	check(a.contentsRenderFrame.isNull, "no content, no frame")
-	a.append(contentsOf: drawing)
-	check(a != empty && a.contentsRenderFrame == drawing.bounds && a.bounds == page, "a drawing in a document")
-	var b = a
-	b.bounds = b.bounds
-	check(a != b, "any change makes a document different")
-	b.append(contentsOf: PaperMarkup(bounds: .null))
-	b.transformContent(CGAffineTransform(translationX: 400, y: 0))
-	check(abs(b.contentsRenderFrame.minX - a.contentsRenderFrame.minX - 400) < 0.01 && b.bounds == page, "the content moves, not the page")
-	b.append(contentsOf: a)
-	check(b.contentsRenderFrame.contains(a.contentsRenderFrame) && b.contentsRenderFrame.maxX > 500, "one document in another")
-	let back = try PaperMarkup(dataRepresentation: await b.dataRepresentation())
-	check(back == b && back.contentsRenderFrame == b.contentsRenderFrame && back.bounds == page, "a document survives its data")
-	do { _ = try PaperMarkup(dataRepresentation: Data([1, 2, 3])); check(false, "wrong data must throw") } catch { check(true, "wrong data throws") }
-	let text = await a.indexableContent
-	check((text ?? "").isEmpty, "a drawing has no text")
-
-	let memory = UnsafeMutableRawPointer.allocate(byteCount: 300 * 200 * 4, alignment: 16)
-	memory.initializeMemory(as: UInt8.self, repeating: 0, count: 300 * 200 * 4)
-	defer { memory.deallocate() }
-	let context = bitmapContext(memory, 300, 200, 8, 1200, CGColorSpaceCreateDeviceRGB(), CGImageAlphaInfo.premultipliedLast.rawValue)!
-	await a.draw(in: context, frame: CGRect(x: 0, y: 0, width: 30, height: 20), options: RenderingOptions(darkUserInterfaceStyle: false, layoutRightToLeft: false))
-	let pixels = [UInt8](UnsafeRawBufferPointer(start: memory, count: 300 * 200 * 4))
-	func at(_ x: Int, _ y: Int) -> [UInt8] { Array(pixels[((199 - y) * 1200 + x * 4)..<((199 - y) * 1200 + x * 4 + 4)]) } // y up
-	check(at(100, 50)[0] > 200 && at(100, 50)[1] < 80 && at(100, 50)[3] > 200, "a red line at its own place")
-	check(at(100, 100)[3] == 0 && at(20, 50)[3] == 0, "nothing beside it")
+@MainActor func values() async {
+	func f(_ m: PaperMarkup) -> CGRect { m.contentsRenderFrame }
+	var a = PaperMarkup(bounds: page); a.append(contentsOf: line(50, 50))
+	var other = PaperMarkup(bounds: page); other.append(contentsOf: line(50, 50))
+	print("a", f(a), "drawing", line(50, 50).bounds)
+	var b = a; b.transformContent(CGAffineTransform(translationX: 400, y: 0)); print("moved copy", f(b))
+	var c = b; c.append(contentsOf: a); print("moved copy + original", f(c))
+	c = b; c.append(contentsOf: other); print("moved copy + independent", f(c))
+	c = a; c.append(contentsOf: b); print("original + moved copy", f(c))
+	c = other; c.append(contentsOf: b); print("independent + moved copy", f(c))
+	c = a; c.append(contentsOf: a); c.transformContent(CGAffineTransform(translationX: 0, y: 40)); print("itself twice, moved", f(c))
+	var e = PaperMarkup(bounds: page); e.append(contentsOf: a); print("empty + a", f(e)); e.transformContent(CGAffineTransform(translationX: 400, y: 0)); e.append(contentsOf: a); print("moved + a again", f(e))
+	do { let r = try PaperMarkup(dataRepresentation: await a.dataRepresentation()); var g = b; g.append(contentsOf: r); print("moved copy + original read back", f(g)) } catch { print(error) }
+	let d = line(50, 50); var h = PaperMarkup(bounds: page); h.append(contentsOf: d); h.transformContent(CGAffineTransform(translationX: 400, y: 0)); h.append(contentsOf: d); print("same drawing twice, first moved", f(h))
+	for (n, m) in [("empty", PaperMarkup(bounds: page)), ("line", a), ("line again", a), ("independent", other)] { print("text", n, String(reflecting: await m.indexableContent)) }
 }
-
-@MainActor func controllers() {
-	let drawing = line(50, 50)
-	var a = PaperMarkup(bounds: page)
-	a.append(contentsOf: drawing)
-	check(PaperMarkupViewController(markup: nil, supportedFeatureSet: .latest).markup == nil, "an editor without a document")
-	let editor = PaperMarkupViewController(markup: a, supportedFeatureSet: .latest), watcher = Watcher()
-	check(!editor.isViewLoaded && editor.markup == a && editor.isEditable && editor.contentView == nil, "a new editor")
-	check(editor.directTouchMode == .selection && editor.zoomRange == 1...1, "its touch mode and zoom")
-	editor.delegate = watcher
-	editor.view.frame = CGRect(x: 0, y: 0, width: 600, height: 400)
-	editor.view.layoutIfNeeded()
-	check(editor.contentVisibleFrame == CGRect(x: -150, y: -100, width: 600, height: 400), "the page is in the middle")
-	check(watcher.frames.last == editor.contentVisibleFrame && watcher.markups == 0, "the delegate hears of the frame")
-	editor.markup = PaperMarkup(bounds: page)
-	editor.markup?.append(contentsOf: drawing)
-	check(watcher.markups == 2 && editor.markup != a, "and of every new document")
-	editor.zoomRange = 0.5...4
-	editor.setContentVisibleFrame(CGRect(x: 0, y: 0, width: 150, height: 100), animated: false)
-	check(editor.contentVisibleFrame == CGRect(x: 0, y: 0, width: 150, height: 100), "a part of the page")
-	let behind = UIView(frame: page)
-	editor.contentView = behind
-	check(editor.contentView === behind && behind.superview != nil && behind.frame == page, "a view behind the document")
-	editor.markup = nil
-	check(editor.markup == nil && watcher.markups == 3, "the document can go away")
-
-	let toolbar = MarkupToolbarViewController(supportedFeatureSet: .latest)
-	check(toolbar.selectedIndirectPointerTouchMode == .selection && toolbar.delegate == nil, "a new toolbar")
-	toolbar.delegate = editor as? any MarkupToolbarViewController.Delegate
-	check(toolbar.delegate != nil && FeatureSet.latest == FeatureSet.latest, "the editor listens to the toolbar")
+@MainActor func calls() async {
+	func editor(_ m: PaperMarkup?, _ load: Bool) -> (PaperMarkupViewController, Watcher) {
+		let e = PaperMarkupViewController(markup: m, supportedFeatureSet: .latest), w = Watcher(); e.delegate = w
+		if load { e.view.frame = CGRect(x: 0, y: 0, width: 600, height: 400); e.view.layoutIfNeeded() }
+		return (e, w)
+	}
+	var full = PaperMarkup(bounds: page); full.append(contentsOf: line(50, 50))
+	let empty = PaperMarkup(bounds: page), bigger = PaperMarkup(bounds: CGRect(x: 0, y: 0, width: 400, height: 300))
+	for load in [false, true] {
+		for (name, from, to) in [("nil>empty", nil, empty), ("nil>full", nil, full), ("empty>full", empty, full), ("full>empty", full, empty), ("full>full", full, full), ("empty>bigger", empty, bigger), ("full>nil", full, nil), ("nil>nil", nil, nil)] as [(String, PaperMarkup?, PaperMarkup?)] {
+			let (e, w) = editor(from, load); let m0 = w.markups, f0 = w.frames.count
+			e.markup = to; let m1 = w.markups, f1 = w.frames.count
+			try? await Task.sleep(nanoseconds: 300_000_000)
+			print("loaded", load, name, "markup calls", m1 - m0, "frame calls", f1 - f0, "later", w.markups - m1, w.frames.count - f1)
+		}
+		let (e, w) = editor(empty, load); e.markup?.append(contentsOf: line(50, 50)); print("loaded", load, "append in place", w.markups, "frames", w.frames.count)
+		e.markup?.append(contentsOf: line(50, 90)); print("  second append", w.markups, "frames", w.frames.count)
+		let x = e.markup; e.markup = x; print("  same again", w.markups)
+	}
 }
-
-do { try await document() } catch { check(false, "document: \(error)") }
-controllers()
-print(failures == 0 ? "PASS: paperkit_markup" : "FAIL: \(failures) checks")
-exit(failures == 0 ? 0 : 1)
+await values()
+await calls()
+print("end"); exit(0)
