@@ -4,7 +4,9 @@ F="-swift-version 5 -target x86_64-apple-macosx26.0"
 rc=0
 run() { # name, expected (pass|fail), dir with a module or ""
   if [ -n "$3" ]; then swiftc $F -I "$3" -L "$3" -lGeoToolbox -Xlinker -rpath -Xlinker "$PWD/$3" tests/geotoolbox.swift -o "t-$1" 2>"$1.err"
-  else swiftc $F tests/geotoolbox.swift -o "t-$1" 2>"$1.err"; fi || { echo "$1: test does not compile"; grep error: "$1.err"; rc=1; return; }
+  else # Apple's SDK does not declare the members of the last part
+    mkdir -p pub; sed '/^\/\/ The members the public module interface does not show/,/^print(failures/{/^print(failures/!d;}' tests/geotoolbox.swift > pub/geotoolbox.swift
+    swiftc $F pub/geotoolbox.swift -o "t-$1" 2>"$1.err"; fi || { echo "$1: test does not compile"; grep error: "$1.err"; rc=1; return; }
   perl -e 'alarm 60; exec @ARGV' "./t-$1" > "$1.out" 2>&1; s=$?
   echo "== $1: exit $s, ok $(grep -c '^ok:' "$1.out"), FAIL $(grep -c '^FAIL:' "$1.out"), expected $2"
   grep -E '^(LOADED|FAIL):' "$1.out"
