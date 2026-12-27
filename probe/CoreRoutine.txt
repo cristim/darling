@@ -1,0 +1,3 @@
+_OBJC_CLASS_$_RTLocationOfInterest
+_OBJC_CLASS_$_RTRoutineManager
+_RTLocationsOfInterestDidChangeNotification

@@ -1,0 +1,4 @@
+_OBJC_CLASS_$__PSMapsFeedback
+_OBJC_CLASS_$__PSMapsFeedbackAction
+_OBJC_CLASS_$__PSMapsPredictionContext
+_OBJC_CLASS_$__PSMapsSuggester
