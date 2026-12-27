@@ -1,4 +1,4 @@
-name: certificate panel probe
+name: certificate panel test
 on: push
 permissions:
   contents: read
@@ -11,9 +11,5 @@ jobs:
       - timeout-minutes: 5
         run: |
           sw_vers
-          openssl req -x509 -newkey rsa:2048 -nodes -keyout ca.key -out ca.pem -days 3650 -subj '/CN=Probe Root/O=Probe' 2>/dev/null
-          openssl req -newkey rsa:2048 -nodes -keyout leaf.key -out leaf.csr -subj '/CN=leaf.example/O=Probe' 2>/dev/null
-          openssl x509 -req -in leaf.csr -CA ca.pem -CAkey ca.key -CAcreateserial -out leaf.pem -days 365 2>/dev/null
-          openssl x509 -in ca.pem -outform der -out ca.der; openssl x509 -in leaf.pem -outform der -out leaf.der
-          clang -fobjc-arc -framework AppKit -framework Security -framework SecurityInterface p.m -o p
+          clang -fno-objc-arc -Wno-deprecated-declarations -framework AppKit -framework Security -framework SecurityInterface p.m -o p
           perl -e 'alarm 150; exec @ARGV' ./p < /dev/null 2>&1 || echo "rc $?"
