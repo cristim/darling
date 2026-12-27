@@ -1,0 +1,20 @@
+name: argument document probe
+on: { push: { branches: ['ci-proof/argument-document-*'] } }
+jobs:
+  probe:
+    strategy: { fail-fast: false, matrix: { os: [macos-26-intel] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sw_vers
+          for t in types notypes class; do A=$PWD/$t.app; mkdir -p $A/Contents/MacOS; clang -fobjc-arc -framework Cocoa argdoc.m -o $A/Contents/MacOS/argdoc
+            P=$A/Contents/Info.plist; plutil -create xml1 $P; plutil -insert CFBundleExecutable -string argdoc $P; plutil -insert CFBundleIdentifier -string test.argdoc.$t $P; plutil -insert CFBundlePackageType -string APPL $P
+            C=; [ $t != class ] || C='"NSDocumentClass":"Doc",'
+            [ $t = notypes ] || plutil -insert CFBundleDocumentTypes -json "[{\"CFBundleTypeName\":\"Test map\",\"CFBundleTypeRole\":\"Viewer\",${C}\"CFBundleTypeExtensions\":[\"osz\"]}]" $P
+            codesign -s - -f $A; done
+          echo data > beats.osz
+          go() { echo "== $*"; ( [ "$3" = - ] || export REFUSE=1; MODE=$2 $1.app/Contents/MacOS/argdoc "$4" 2>&1 | grep -v '^20' ) ; }
+          for t in types class notypes; do for a in "early refuse" "bare -" "none -" "late -"; do go $t $a "$PWD/beats.osz"; done; done
+          for t in types class; do for a in "early refuse" "none -" "late -"; do go $t $a someword; done; done
