@@ -64,6 +64,14 @@ static id archived(id object, Class class) {
 	return data ? [NSKeyedUnarchiver unarchivedObjectOfClass:class fromData:data error:NULL] : nil;
 }
 
+// Archives the object under the name of another class.
+static id renamed(id object, Class class) {
+	NSKeyedArchiver *archiver = [[NSKeyedArchiver alloc] initRequiringSecureCoding:YES];
+	[archiver setClassName:NSStringFromClass(class) forClass:[object class]];
+	[archiver encodeObject:object forKey:NSKeyedArchiveRootObjectKey];
+	return [NSKeyedUnarchiver unarchivedObjectOfClass:class fromData:archiver.encodedData error:NULL];
+}
+
 static void testTypes(void) {
 	for (size_t i = 0; i < sizeof(categories) / sizeof(categories[0]); i++) {
 		HKCategoryType *type = [HKObjectType categoryTypeForIdentifier:categories[i].identifier];
@@ -103,6 +111,9 @@ static void testSamples(void) {
 	CHECK([copy isEqual:one] && [copy.UUID isEqual:one.UUID] && copy.categoryType == type && [copy.endDate isEqual:one.endDate]);
 	CHECK(sample(type, 0, 0) != nil);
 	INVALID(sample(type, 0, -1));
+	// An archive in which the object has the type of another class
+	CHECK(renamed(one, [HKStateOfMind class]) == nil);
+	CHECK(renamed(mind(0, @[], @[], 1), [HKCategorySample class]) == nil);
 	NSDate *date = one.startDate;
 	CHECK([HKCategorySample categorySampleWithType:type value:0 startDate:date endDate:date metadata:@{@"a" : date}].metadata.count == 1);
 	INVALID([HKCategorySample categorySampleWithType:type value:0 startDate:date endDate:date metadata:@{@"a" : @[ @1 ]}]);
@@ -149,7 +160,11 @@ static void testStore(void) {
 	CHECK(dispatch_semaphore_wait(answered, dispatch_time(DISPATCH_TIME_NOW, 10 * NSEC_PER_SEC)) == 0);
 	[store saveObject:sample(type, 0, 60) withCompletion:unavailable];
 	CHECK(dispatch_semaphore_wait(answered, dispatch_time(DISPATCH_TIME_NOW, 10 * NSEC_PER_SEC)) == 0);
+	[store saveObjects:@[ sample(type, 0, 60) ] withCompletion:unavailable];
+	CHECK(dispatch_semaphore_wait(answered, dispatch_time(DISPATCH_TIME_NOW, 10 * NSEC_PER_SEC)) == 0);
 	[store deleteObject:sample(type, 0, 60) withCompletion:unavailable];
+	CHECK(dispatch_semaphore_wait(answered, dispatch_time(DISPATCH_TIME_NOW, 10 * NSEC_PER_SEC)) == 0);
+	[store deleteObjects:@[ sample(type, 0, 60) ] withCompletion:unavailable];
 	CHECK(dispatch_semaphore_wait(answered, dispatch_time(DISPATCH_TIME_NOW, 10 * NSEC_PER_SEC)) == 0);
 }
 
