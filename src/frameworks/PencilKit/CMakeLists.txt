@@ -23,6 +23,7 @@ set(PencilKit_SOURCES
 	src/PKInk.m
 	src/PKInkingTool.m
 	src/PKMetalUtility.m
+	src/PKPlatformAppKit.m
 	src/PKSpline.c
 	src/PKStroke.m
 	src/PKStrokePath.m
@@ -62,4 +63,9 @@ if (SWIFT_TOOLCHAIN_FOUND AND BUILD_TARGET_64BIT AND TARGET swiftAppKit)
 	set_property(TARGET PencilKit APPEND_STRING PROPERTY LINK_FLAGS
 		" -mmacosx-version-min=${DARLING_SWIFT_DEPLOYMENT_TARGET} \"-Wl,-L,${CMAKE_BINARY_DIR}/src/external/swift\" \"-Wl,-L,${DARLING_SWIFT_SOURCE_DIR}\"")
 	target_link_libraries(PencilKit PRIVATE "${DARLING_SWIFT_SOURCE_DIR}/libswiftCore.dylib" swiftFoundation swiftCoreGraphics swiftAppKit)
+endif()
+
+# The Mac Catalyst framework of the same name.
+if (TARGET UIKit)
+	add_subdirectory(iOSSupport)
 endif()
