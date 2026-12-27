@@ -9,4 +9,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          rc=0; for f in probe/*.m; do b=$(basename $f .m); echo "## $b"; clang -w -fno-objc-arc $f -framework Foundation -framework AppKit -o $b || { rc=1; continue; }; OS_ACTIVITY_MODE=disable ./$b 2>&1 | grep -E '^(PASS|FAIL|moved|leading|kept)' || rc=1; echo "exit ${PIPESTATUS[0]}"; done; echo "=== done $rc"
+          set +e
+          rc=0
+          for f in probe/*.m; do
+            b=$(basename $f .m); echo "## $b"
+            clang -w -fno-objc-arc $f -framework Foundation -framework AppKit -o $b || { rc=1; continue; }
+            OS_ACTIVITY_MODE=disable ./$b 2>&1 | grep -E '^(PASS|FAIL|moved|leading|kept)'
+            status=${PIPESTATUS[0]}; echo "exit $status"
+            [ $status = 0 ] || rc=1
+          done
+          echo "=== done $rc"
+          exit $rc

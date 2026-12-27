@@ -42,13 +42,15 @@ static CGFloat paneStart(NSSplitViewController *controller, NSUInteger i) {
 - (BOOL) splitView: (NSSplitView *) splitView shouldHideDividerAtIndex: (NSInteger) index { return YES; }
 @end
 
-@interface RecordingDividers : NSSplitView { @public int drawn, atEdge; }
+@interface RecordingDividers : NSSplitView { @public int drawn, atEdge; NSRect edge; }
 @end
 @implementation RecordingDividers
 - (void) drawDividerInRect: (NSRect) rect {
     drawn++;
-    if (NSMinX(rect) <= 0)
+    if (NSMinX(rect) <= 0) {
         atEdge++;
+        edge = rect;
+    }
 }
 @end
 
@@ -67,12 +69,14 @@ static void testLeadingEdge(void) {
     printf("leading plain %g\n", start);
     CHECK(start == 0);
 
-    // The hidden divider is not drawn, the other one is.
+    // The hidden divider is drawn too, at the edge.
     splitView->drawn = splitView->atEdge = 0;
     [splitView cacheDisplayInRect: [splitView bounds]
                  toBitmapImageRep: [splitView bitmapImageRepForCachingDisplayInRect: [splitView bounds]]];
     printf("moved dividers drawn %d at edge %d\n", splitView->drawn, splitView->atEdge);
-    CHECK(splitView->drawn >= 1 && splitView->atEdge == 0);
+    printf("moved edge divider x %g width %g\n", NSMinX(splitView->edge), NSWidth(splitView->edge));
+    CHECK(splitView->drawn == 2 && splitView->atEdge == 1);
+    CHECK(NSMinX(splitView->edge) == 0 && NSWidth(splitView->edge) == 1);
     [splitView setDelegate: nil];
 }
 
