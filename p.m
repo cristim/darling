@@ -52,6 +52,13 @@ int main(void)
 			@"kr": @"Country\nState\nCity\nStreet\n12345",
 			@"tw": @"Country\n12345 State City\nStreet",
 		};
+		NSDictionary *same = @{@"us": @"ca au ie", @"de": @"at ch pt nl be se dk pl ro", @"it": @"es mx"};
+		for (NSString *code in same)
+			for (NSString *other in [same[code] componentsSeparatedByString:@" "])
+				if (![text(address(other)) isEqual:layouts[code]]) {
+					printf("FAIL layout of \"%s\"\n", [other UTF8String]);
+					g_failures++;
+				}
 		for (NSString *code in layouts)
 			if (![text(address(code)) isEqual:layouts[code]]) {
 				printf("FAIL layout of \"%s\"\n", [code UTF8String]);
