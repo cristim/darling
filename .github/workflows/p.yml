@@ -1,0 +1,21 @@
+name: HealthKit tests on macOS
+on: push
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-26-intel
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sw_vers; mkdir dist
+          for a in x86_64 arm64; do
+            clang -target $a-apple-macos26.4 -fobjc-arc -Wall -framework Foundation -framework HealthKit healthkit.m -o dist/healthkit_$a
+            cp healthkit_swift.swift main.swift; swiftc -swift-version 5 -target $a-apple-macos15.0 main.swift -o dist/healthkit_swift_$a
+          done
+          set +e; r=0
+          for t in healthkit healthkit_swift; do echo "== $t"; perl -e 'alarm 60; exec @ARGV' dist/${t}_x86_64 < /dev/null 2>/dev/null; c=$?; echo "rc $c"; [ $c = 0 ] || r=1; done; exit $r
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: tests, path: dist/, retention-days: 7}
