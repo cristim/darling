@@ -3,7 +3,6 @@
 
 #import <Foundation/Foundation.h>
 #import <darling-stub-class.h>
-#include <os/lock.h>
 #include <os/log.h>
 
 #define EXPORT extern __attribute__((visibility("default")))
@@ -26,23 +25,10 @@ EXPORT NSString *const IMServiceNameiMessage = @"iMessage";
 // GUESS: the text is the name. On macOS it is another one.
 EXPORT NSString *const IMBalloonPluginIdentifierPhotos = @"IMBalloonPluginIdentifierPhotos";
 
-// One log for each category. GUESS: the subsystem.
+// One log for each category, which os_log_create keeps. GUESS: the subsystem, and the default log for no category.
 EXPORT os_log_t IMLogHandleForCategory(const char *category)
 {
-	static os_unfair_lock lock = OS_UNFAIR_LOCK_INIT;
-	static NSMutableDictionary *logs;
-	NSString *key = category ? [NSString stringWithUTF8String:category] : nil;
-	if (!key) return OS_LOG_DEFAULT;
-
-	os_unfair_lock_lock(&lock);
-	if (!logs) logs = [[NSMutableDictionary alloc] init];
-	NSValue *log = [logs objectForKey:key];
-	if (!log) {
-		log = [NSValue valueWithPointer:os_log_create("com.apple.Messages", category)];
-		[logs setObject:log forKey:key];
-	}
-	os_unfair_lock_unlock(&lock);
-	return [log pointerValue];
+	return category ? os_log_create("com.apple.Messages", category) : OS_LOG_DEFAULT;
 }
 
 // GUESS: the category
@@ -62,6 +48,7 @@ EXPORT BOOL IMSupportsUserNotifications(void)
 }
 
 // QUIRK: only exact names count. A general type such as public.image is not supported, although its kinds are.
+// GUESS: types that are not in this list are not supported.
 EXPORT BOOL IMIsSupportedUTIType(NSString *type)
 {
 	static NSString *const types[] = {
@@ -75,18 +62,21 @@ EXPORT BOOL IMIsSupportedUTIType(NSString *type)
 	return NO;
 }
 
-// Stubs: what these three do and which arguments they have is not known.
-EXPORT void IMPrewarmXPCInterfaces(void)
+// Stubs: what these three do, their arguments and their results are not known. NULL also reads as nil, NO or 0.
+EXPORT void *IMPrewarmXPCInterfaces(void)
 {
 	NSLog(@"STUB: IMPrewarmXPCInterfaces does nothing");
+	return NULL;
 }
 
-EXPORT void IMSetEmbeddedTempDirectory(void)
+EXPORT void *IMSetEmbeddedTempDirectory(void)
 {
 	NSLog(@"STUB: IMSetEmbeddedTempDirectory does nothing");
+	return NULL;
 }
 
-EXPORT void IMSetImageSourceAllowableTypes(void)
+EXPORT void *IMSetImageSourceAllowableTypes(void)
 {
 	NSLog(@"STUB: IMSetImageSourceAllowableTypes does nothing");
+	return NULL;
 }
