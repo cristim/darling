@@ -160,7 +160,14 @@ public final class Tracker {
 	// MARK: Events
 
 	public func submit<Event: EventType>(_ type: Event.Type, onlyIfTimed: Bool, completion: ((EventSubmitResult<Event>) -> Void)?) {
-		manager.perform { [self] in submitNow(type, onlyIfTimed: onlyIfTimed, date: Date(), completion: completion) }
+		manager.perform { [self] in submitOrWait(type, onlyIfTimed: onlyIfTimed, completion: completion) }
+	}
+
+	/// QUIRK: with gracefulNoSessionEventSubmission, an event without a session waits for the next one. Tier 2 (black-box),
+	/// macOS 26.7.3, appanalytics_events.
+	func submitOrWait<Event: EventType>(_ type: Event.Type, onlyIfTimed: Bool, completion: ((EventSubmitResult<Event>) -> Void)?) {
+		let submit = { [self] in submitNow(type, onlyIfTimed: onlyIfTimed, date: Date(), completion: completion) }
+		if manager.configuration.options.contains(.gracefulNoSessionEventSubmission) { manager.whenSession(submit) } else { submit() }
 	}
 
 	func submitDelayed<Event: EventType>(
@@ -195,6 +202,8 @@ public final class Tracker {
 		let formatter = DataEventFormatter(
 			granularity: type.timestampGranularity, jitter: manager.configuration.timestampConfigurationProvider.timestampJitter)
 		let name = String(describing: type)
+		// Without a value for a required property, the event goes out without the property.
+		let lenient = manager.configuration.options.contains(.gracefulEventCreation)
 		var values: [String: Any] = [:], used: [Any.Type] = []
 		for case (let label?, let property as any AnyEventProperty) in Mirror(reflecting: type.init()).children {
 			let value: (any DataEventType)? = switch property.valueType {
@@ -205,12 +214,13 @@ public final class Tracker {
 			default: self.value(of: property.valueType)
 			}
 			guard let value else {
-				if property.isRequired { throw SubmitError.missingData(label) }
+				if property.isRequired, !lenient { throw SubmitError.missingData(label) }
 				continue
 			}
-			let kind = Swift.type(of: value)
-			guard manager.isAllowed(tracking: kind.requiresTrackingConsent, diagnostics: kind.requiresDiagnosticsConsent) else {
-				if property.isRequired { throw SubmitError.notAllowed }
+			// QUIRK: data that needs consent to tracking stays, the event decides about that. Tier 2 (black-box), macOS 26.7.3,
+			// appanalytics_events.
+			guard manager.isAllowed(tracking: false, diagnostics: Swift.type(of: value).requiresDiagnosticsConsent) else {
+				if property.isRequired, !lenient { throw SubmitError.notAllowed }
 				continue
 			}
 			values[label] = try value.toDict(dataEventFormatter: formatter)
@@ -222,12 +232,8 @@ public final class Tracker {
 			throw SubmitError.denied
 		}
 		dropUsed(used)
-		let object: [String: Any] = [
-			"metadata": ["name": name], "data": values,
-			"privateMetadata": ["nonJitteredEventTimestamp": Int64((date.timeIntervalSince1970 * 1000).rounded())],
-		]
 		return ProcessEvent(
-			name: name, json: JSON(object: object), timestamp: date, groupName: manager.group?.name, groupContentType: manager.group?.contentType)
+			name: name, json: JSON(object: values), timestamp: date, groupName: manager.group?.name, groupContentType: manager.group?.contentType)
 	}
 
 	private func contains(_ object: Any, _ text: String) -> Bool {
@@ -267,7 +273,7 @@ public final class AccessTracker {
 
 	/// GUESS: nobody reads userInfo.
 	public func submit<Event: EventType>(_ type: Event.Type, onlyIfTimed: Bool, userInfo: Any?, completion: ((EventSubmitResult<Event>) -> Void)?) {
-		tracker.submitNow(type, onlyIfTimed: onlyIfTimed, date: Date(), completion: completion)
+		tracker.submitOrWait(type, onlyIfTimed: onlyIfTimed, completion: completion)
 	}
 
 	public func explicitSubmit<Event: EventType>(_ type: Event.Type, submitTime: Date, completion: ((EventSubmitResult<Event>) -> Void)?) {

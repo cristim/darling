@@ -80,16 +80,12 @@ func json() -> [String: Any] { events.last?.json ?? [:] }
 func part(_ k: String) -> [String: Any] { inside(json(), k) }
 func inside(_ e: [String: Any], _ k: String) -> [String: Any] { e[k] as? [String: Any] ?? (e["data"] as? [String: Any])?[k] as? [String: Any] ?? [:] }
 let known2 = known.union(["k", "sessionData", "s"])
-func label(_ c: SessionChange) -> String {
-	let guesses = ["willStart", "didStart", "willEnd", "didEnd", "started", "ended", "start", "end", "sessionStart", "sessionEnd", "sessionWillStart", "sessionDidStart", "sessionWillEnd", "sessionDidEnd", "willStartSession", "didStartSession", "willEndSession", "didEndSession"]
-	let m = Mirror(reflecting: c); let n = m.children.first?.label ?? "\(c)"; return guesses.contains(n) ? n : "?\(n.count)" + (m.children.isEmpty ? "" : " with a value")
-}
 if mode == "strict" {
 	child.submit(ReadEvent.self, onlyIfTimed: false, completion: sent(ReadEvent.self)); say("strict, no session")
 	manager.start(for: .userEvents, identifier: "s1", startDate: Date()); say("strict, start")
 	child.submit(ReadEvent.self, onlyIfTimed: false, completion: sent(ReadEvent.self)); say("strict, required data missing"); print("  ", shape(json(), known2)); exit(0)
 }
-let observer = child.onSessionChange { _, c in log.append("change " + label(c)) }
+let observer = child.onSessionChange { _, _ in log.append("change") }
 app.startAppSession(shouldCorrelateSceneSessions: mode == "correlated")
 child.whenSession { _ in log.append("when") }; child.submit(PlainEvent.self, onlyIfTimed: false, completion: nil)
 child.time(TimeEvent.self, submitAndRestartWithSession: true)
