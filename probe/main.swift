@@ -105,13 +105,17 @@ child.submit(Low.self, onlyIfTimed: false, completion: sent(Low.self)); say("thr
 child.push(data: Diagnostic(word: "b"), traits: [], file: "", line: 0); child.submit(NeedDiagnostic.self, onlyIfTimed: false, completion: sent(NeedDiagnostic.self)); say("required diagnostic data"); print("  ", shape(json(), known2))
 for text in ["a forbidden word", "forbidden", "Forbidden", "fine"] { child.push(data: Article(title: text, when: now), traits: [.onlyOnce], file: "", line: 0); child.submit(Loud.self, onlyIfTimed: false, completion: nil); wait(); let t = part("articleData")["title"] as? String; print("denylist:", text, "-> kept", t == text, "without the word", t == text.replacingOccurrences(of: "forbidden", with: ""), "length", t?.count ?? -1, shape(json(), known2)) }; log = []
 struct T1: Simple { let timedData = EventProperty<TimedData>.required }
-func span(_ after: Double, _ again: Bool = false) {
-	let one = manager.tracker.chain(name: "t", identifier: nil)
-	one.time(T1.self, submitAndRestartWithSession: false); if again { wait(1); one.time(T1.self, submitAndRestartWithSession: false) }
-	wait(after); one.submit(T1.self, onlyIfTimed: true, completion: nil); wait(0.2)
-	print("span", after, again ? "timed twice" : "", "duration", (part("timedData")["duration"] as? NSNumber)?.doubleValue ?? -1)
+// All at once: each has a tracker of its own.
+let spans = [0.1, 0.4, 0.6, 1.2, 1.7, 2.3].map { ($0, false) } + [(1.6, true)]
+let began = Date(), ones = spans.map { _ in manager.tracker.chain(name: "t", identifier: nil) }
+for one in ones { one.time(T1.self, submitAndRestartWithSession: false) }
+for (one, (after, again)) in zip(ones, spans) {
+	wait(max(0, (again ? 1.0 : after) - Date().timeIntervalSince(began))) ; if again { continue }
+	one.submit(T1.self, onlyIfTimed: true, completion: nil); wait(0.05)
+	print("span", after, "duration", (part("timedData")["duration"] as? NSNumber)?.doubleValue ?? -1)
 }
-for t in [0.1, 0.4, 0.6, 1.2, 1.7, 2.3] { span(t) }; span(1.2, true); log = []
+ones[6].time(T1.self, submitAndRestartWithSession: false); wait(0.3); ones[6].submit(T1.self, onlyIfTimed: true, completion: nil); wait(0.1)
+print("timed twice, keeps the first start", ((part("timedData")["duration"] as? NSNumber)?.doubleValue ?? -1) >= 1500); log = []
 child.push(data: Article(title: "t", when: now), traits: [], file: "", line: 0); wait(); log = []
 manager.push(SessionData(key: "k", data: Article(title: "s", when: now)), traits: [], file: "", line: 0); wait(); child.submit(Loud.self, onlyIfTimed: false, completion: nil); say("session data"); print("  ", shape(json(), known2))
 child.enterGroup(groupName: "g", contentType: nil); wait(); let before = events.count
