@@ -1,0 +1,89 @@
+#!/bin/bash
+sw_vers; swiftc --version 2>&1 | head -1
+cat > appintents_dependency.swift <<'END_OF_SWIFT_TEST'
+// Copyright (C) 2026 Darling Developers
+//
+// AppIntents: registering dependencies, foreground modes, and the literals of dialogs and descriptions. Public API
+// only. No display needed. Reading a registered dependency is in appintents_dependency_internal.swift: the public
+// API has no way to do it here that works on macOS.
+//
+// Build on macOS against Apple's SDK, then run the binary in Darling, so that it binds the framework's ABI:
+//   swiftc -target x86_64-apple-macos15.2 -O -o appintents_dependency appintents_dependency.swift
+import AppIntents
+import Foundation
+
+final class Store: Sendable {
+	let name: String
+	init(_ name: String) { self.name = name }
+}
+
+struct Index: Sendable {}
+
+struct ReadStore: AppIntent {
+	static var title: LocalizedStringResource = "Read Store"
+	static var description: IntentDescription? = "Reads the store."
+	@AppDependency var store: Store
+	@AppDependency(key: "other") var other: Store
+	func perform() async throws -> some IntentResult & ReturnsValue<String> { .result(value: store.name) }
+}
+
+// Compiles only; nothing but the system can make the context that resolving needs.
+struct LengthResolver: Resolver {
+	func resolve(from input: String, context: IntentParameterContext<Int>) async throws -> Int? { input.count }
+}
+
+var failures = 0
+func check(_ ok: Bool, _ what: String) {
+	print("\(ok ? "PASS" : "FAIL"): \(what)")
+	if !ok { failures += 1 }
+}
+setvbuf(stdout, nil, _IONBF, 0)
+
+// That the functions do not run before the dependency is read is not documented; macOS 26 does the same.
+var made = 0
+func make(_ name: String) -> Store {
+	made += 1
+	return Store(name)
+}
+let shared = AppDependencyManager.shared
+shared.add(dependency: make("main"))
+shared.add(key: "other", dependency: make("other"))
+let throwing: @Sendable () throws -> Store = { make("throwing") }
+shared.add(key: "throwing", dependency: throwing)
+shared.add(dependency: { () async throws -> Index in
+	made += 1
+	return Index()
+})
+AppDependencyManager().add(dependency: make("own"))
+_ = ReadStore()
+check(made == 0, "registering does not make the dependencies")
+
+// Property wrappers cannot be used on top-level variables.
+func set() {
+	@AppDependency var store: Store
+	let value = Store("set")
+	store = value
+	check(store === value, "a value that was set")
+	check($store.wrappedValue === value, "the projected value")
+}
+set()
+
+check(IntentModes.ForegroundMode.immediate != IntentModes.ForegroundMode.deferred, "two foreground modes")
+if #available(macOS 26.0, *) {
+	check(IntentModes.foreground(.immediate) != IntentModes.foreground(.deferred), "the modes made from them")
+}
+
+let count = 3
+let dialog: IntentDialog = "Found \(count) notes."
+let description: IntentDescription = "Counts the notes."
+_ = (dialog, description, LengthResolver())
+check(true, "literals and a resolver")
+
+print(failures == 0 ? "PASSED" : "FAILED")
+exit(failures == 0 ? 0 : 1)
+
+END_OF_SWIFT_TEST
+for t in *.swift; do n=${t%.swift}; swiftc -swift-version 5 -target "$(uname -m)-apple-macosx26.0" -o "$n" "$t" > "$n.txt" 2>&1 & done; wait
+for t in *.swift; do n=${t%.swift}; echo "== $n"
+  if [ -x "$n" ]; then "./$n" > "$n.out" 2>&1 & p=$!; ( sleep 60; kill -9 $p 2>/dev/null ) & wait $p; echo "RC $n $?"; grep -E '^(PASS|FAIL|SKIP|PASSED|FAILED)' "$n.out" | head -60 | cut -c1-200; echo "other output lines: $(grep -vcE '^(PASS|FAIL|SKIP)' "$n.out")"
+  else echo "DOES NOT COMPILE"; grep -E '^[^ ]+\.swift:[0-9]+:[0-9]+: error:' "$n.txt" | sort -u | head -15 | cut -c1-300; fi; done; echo "== end"; exit 0
