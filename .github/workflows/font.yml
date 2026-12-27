@@ -1,0 +1,15 @@
+name: layer presentation values
+on:
+  push:
+    branches: [ci-proof/layer-redraw-mac-1228c]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          clang -Wno-everything -fno-objc-arc -DGL_GLEXT_PROTOTYPES -framework AppKit -framework OpenGL -framework QuartzCore -o probe probe.m
+          perl -e 'alarm 60; exec @ARGV' ./probe; echo "LAST exit $?"
