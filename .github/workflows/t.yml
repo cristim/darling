@@ -1,0 +1,17 @@
+name: view controller presentation test on macOS
+on: push
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-26-intel
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: test
+        timeout-minutes: 3
+        run: |
+          sw_vers
+          clang -Wall -Wno-deprecated-declarations -framework AppKit t.m -o t
+          ./t < /dev/null & k=$!; (sleep 90; kill -9 $k) > /dev/null 2>&1 &
+          c=0; wait $k || c=$?; echo "exit=$c"; exit $c
