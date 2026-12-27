@@ -676,11 +676,13 @@ if (SWIFT_TOOLCHAIN_FOUND AND TARGET swift_AppIntents_SwiftUI AND "x86_64" IN_LI
 		target_link_libraries(${name}_x86_64 swift_AppIntents_SwiftUI swiftAppIntents swiftSwiftUI Foundation objc
 			"${swift_dir}/libswiftCore.dylib" swiftFoundation)
 	endforeach()
+	# Both have the same object. In a build with make, only one of them may compile it.
+	add_dependencies(appintents_swiftui_catalyst_x86_64 appintents_swiftui_x86_64)
 	add_test(NAME appintents_swiftui_x86_64 COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:appintents_swiftui_x86_64>)
 	list(GET DARLING_TEST_RUNNER 0 launcher)
 	add_test(NAME appintents_swiftui_catalyst_x86_64
 		COMMAND ${launcher} shell /usr/bin/env DYLD_FORCE_PLATFORM=6
-			/Volumes/SystemRoot$<TARGET_FILE:appintents_swiftui_catalyst_x86_64>)
+			/Volumes/SystemRoot$<TARGET_FILE:appintents_swiftui_catalyst_x86_64> catalyst)
 	set_tests_properties(appintents_swiftui_x86_64 appintents_swiftui_catalyst_x86_64 PROPERTIES TIMEOUT 120)
 endif()
 

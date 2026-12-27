@@ -2,8 +2,10 @@
 //
 // The view modifiers that AppIntents adds to SwiftUI: they return the view as it is, and AppEntityVisualState is a set
 // of its six states. Compiled with -enable-cross-import-overlays, which imports _AppIntents_SwiftUI.
-// Not compared with macOS: the modifiers do not compile with the SDK of the hosted Mac (see PROVENANCE.md).
+// With the argument "catalyst" it also checks that it is a Mac Catalyst process.
+// Not compared with macOS: the macOS 26.5 SDK does not have the modifiers.
 import AppIntents
+import Darwin
 import Foundation
 import SwiftUI
 
@@ -48,6 +50,12 @@ struct Main {
 		unchanged(view.appEntity(Note(id: "1"), state: []), view, "an entity")
 		unchanged(view.appEntity(entityType: Note.self, identifier: "1", state: AppEntityVisualState(isSelected: true)),
 			view, "a type and an identifier")
+
+		if CommandLine.arguments.contains("catalyst") {
+			let images = (0..<_dyld_image_count()).compactMap { _dyld_get_image_name($0).map { String(cString: $0) } }
+			let swiftUI = images.filter { $0.hasSuffix("/SwiftUI") }
+			check(swiftUI.count == 1 && swiftUI[0].contains("/System/iOSSupport/"), "SwiftUI for Mac Catalyst: \(swiftUI)")
+		}
 
 		let states = [AppEntityVisualState(isSelected: true), AppEntityVisualState(isHighlighted: true),
 			AppEntityVisualState(isFocused: true), AppEntityVisualState(isDisabled: true),
