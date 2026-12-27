@@ -77,8 +77,8 @@ static void testTypes(void) {
 		HKCategoryType *type = [HKObjectType categoryTypeForIdentifier:categories[i].identifier];
 		int before = failures;
 		CHECK([type.identifier isEqual:categories[i].identifier]);
-		CHECK(!type.minimumDurationRestricted && type.minimumAllowedDuration == 0);
-		CHECK(type.maximumDurationRestricted == (categories[i].days > 0));
+		CHECK(!type.isMinimumDurationRestricted && type.minimumAllowedDuration == 0);
+		CHECK(type.isMaximumDurationRestricted == (categories[i].days > 0));
 		CHECK(sample(type, categories[i].first, 60).value == categories[i].first && sample(type, categories[i].last, 60).value == categories[i].last);
 		INVALID(sample(type, categories[i].first - 1, 60));
 		INVALID(sample(type, categories[i].last + 1, 60));
