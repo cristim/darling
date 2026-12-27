@@ -36,7 +36,7 @@ final class Collector: EventProcessorType {
 		events.append((processEvent.name, json, processEvent.nonJitteredEventTimestamp, false))
 	}
 }
-final class Privacy: PrivacyValidationProviderType { var privacyValidation: PrivacyValidation { .enabled([DenylistDescriptor(value: "forbidden")]) } }
+final class Privacy: PrivacyValidationProviderType { var privacyValidation: PrivacyValidation { .enabled(denylistDescriptors: [DenylistDescriptor(value: "forbidden")]) } }
 func wait(_ s: Double = 0.4) { RunLoop.current.run(until: Date(timeIntervalSinceNow: s)) }
 func say(_ what: String) { wait(); print(what, "->", log.joined(separator: ", "), "| events", events.count) ; log = [] }
 /// The keys, ours by name and others by length.
@@ -102,7 +102,7 @@ child.submit(TimeEvent.self, onlyIfTimed: false, completion: sent(TimeEvent.self
 child.time(TimeEvent.self, submitAndRestartWithSession: false); wait(1.2); child.submit(TimeEvent.self, onlyIfTimed: true, completion: sent(TimeEvent.self)); say("timed"); if let e = events.last { print("  ", shape(e.json, known)) }
 child.submit(TimeEvent.self, onlyIfTimed: true, completion: sent(TimeEvent.self)); say("timed again")
 child.push(data: Article(title: "a forbidden word", when: now), traits: [.onlyOnce], file: "", line: 0); child.submit(ReadEvent.self, onlyIfTimed: false, completion: sent(ReadEvent.self)); say("denied text")
-child.push(data: Article(title: "forbidden", when: now), traits: [.onlyOnce], file: "", line: 0); child.submit(ReadEvent.self, onlyIfTimed: false, completion: sent(ReadEvent.self)); say("denied text alone")
+child.push(data: Article(title: "forbidden", when: now), traits: [.onlyOnce], file: "", line: 0); child.submit(ReadEvent.self, onlyIfTimed: false, completion: sent(ReadEvent.self)); say("denied text alone"); child.clearStack(of: Article.self, includeParentTrackers: false)
 child.enterGroup(groupName: "g", contentType: nil); child.submit(PlainEvent.self, onlyIfTimed: false, completion: nil); child.transaction { $0.leaveGroup() }; say("group")
 manager.push(SessionData(key: "k", data: Article(title: "s", when: now)), traits: [], file: "", line: 0); say("session data")
 child.transaction { $0.delayedSubmit(ReadEvent.self, onlyIfTimed: false, awaiting: [Article.self], completion: nil) }; say("delayed"); child.clearStack(of: Article.self, includeParentTrackers: true); child.push(data: Article(title: "late", when: now), traits: [], file: "", line: 0); say("delayed, data came")
