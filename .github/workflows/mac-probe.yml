@@ -1,4 +1,4 @@
-name: abbreviate probe
+name: path and promise tests
 on: push
 permissions: {}
 jobs:
@@ -10,6 +10,9 @@ jobs:
       with:
         persist-credentials: false
     - run: |
-        sw_vers; mkdir -p /tmp/h
-        clang  -framework Foundation abbrev-probe.m -o p
-        perl -e 'alarm 90; exec @ARGV' ./p || echo "P exit $?"
+        sw_vers
+        for t in abbreviate-tilde-paths; do
+          echo "== $t"
+          clang -F. $(sed -n 's#^// CFLAGS: ##p' $t.m) $t.m -o $t
+          perl -e 'alarm 120; exec @ARGV' ./$t || echo "P exit $? $t"
+        done
