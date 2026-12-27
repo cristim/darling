@@ -2,14 +2,16 @@ name: host-tests
 on: push
 permissions: {contents: read}
 jobs:
-  lacontext:
-    runs-on: macos-15
+  tz:
+    runs-on: ubuntu-24.04
+    container: {image: "ubuntu:26.04"}
     timeout-minutes: 10
     steps:
-      - run: |
-          git init -q c && cd c && git fetch -q --depth 2 --filter=blob:none https://github.com/darlinghq/darling a37681a60b 2>/dev/null || git fetch -q --depth 2 --filter=blob:none https://github.com/darlinghq/darling refs/pull/6001/head
-          h=$(git rev-parse FETCH_HEAD); echo "HT head $h"; git remote add origin https://github.com/darlinghq/darling; git config remote.origin.promisor true; git config remote.origin.partialclonefilter blob:none
-          git sparse-checkout set --no-cone /src/frameworks/LocalAuthentication/ /src/include/darling-stub-forwarding.h
-          c() { git checkout -q $1; for f in LAContext LAEnvironment; do for a in arm64 x86_64; do rc=0; clang -c -arch $a -mmacosx-version-min=11.0 -fblocks -I src/frameworks/LocalAuthentication/include -I src/include src/frameworks/LocalAuthentication/src/$f.m -o $2-$f-$a.o 2> e || rc=$?; echo "HT $2 $f $a rc=$rc warnings=$(grep -c warning: e)"; grep error: e | head -4 | sed 's/^/HT /'; done; done; }
-          c $h pr; c $h~1 parent
-          strings -a pr-LAContext-arm64.o | grep -c 'LAContext has no policy' | sed 's/^/HT own text in object: /'
+      - shell: bash
+        run: |
+          echo "HT image: $(ls -d /usr/share/zoneinfo 2>&1) Paris $(test -e /usr/share/zoneinfo/Europe/Paris; echo $?)"
+          apt-get update -q >/dev/null 2>&1; pk=$(curl -V >/dev/null 2>&1 && echo have); apt-get install -yq --no-install-recommends curl ca-certificates >/dev/null 2>&1
+          pkgs=$(curl -sSL https://raw.githubusercontent.com/cristim/darling-shared_github_actions/refs/heads/guest-test/run/run.sh | awk '/pkgs=\(/{p=1} p{print} p&&/\)/{exit}'); echo "HT list: $(echo $pkgs | cut -c1-500)"
+          eval "$pkgs" || true
+          apt-get install -yq --no-install-recommends --simulate "${pkgs[@]}" 2>&1 | grep -E '^Inst tzdata' | sed 's/^/HT would install: /' || true
+          echo "HT done"
