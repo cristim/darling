@@ -37,11 +37,11 @@ jobs:
           F="-isysroot $M -iframework $M/System/iOSSupport/System/Library/Frameworks"
           mkdir ours
           ren() { sed -e 's/UITextFormattingViewController/SYFormattingViewController/g' -e 's/UIBarButtonItemGroup/SYGroup/g' -e 's/UIBarButtonItem(title: "[ab]", style: .plain, target: nil, action: nil)/SYItem()/g' -e 's/UIBarButtonItem/SYItem/g' "$1" > ours/$2; }
-          for f in TextFormatting.swift group.swift SYHeader.h impl.m UITextFormattingViewController.h UITextFormattingViewControllerComponent.h; do ren $f $f; done
+          for f in TextFormatting.swift group.swift SYHeader.h impl.m UITextFormattingViewController.h UITextFormattingViewControllerComponent.h; do ren $f $(echo $f | sed s/UITextFormattingViewController/SYFormattingViewController/); done
           ren test.swift main.swift
           # the clear glass one-liner is only checked for its symbol: it cannot extend Apple's type here
           sed -i '' '/_clearGlass/d' ours/main.swift
-          sed -i '' 's|<UIKit/UIViewController.h>|<UIKit/UIKit.h>|' ours/UITextFormattingViewController.h
+          sed -i '' 's|<UIKit/UIViewController.h>|<UIKit/UIKit.h>|' ours/SYFormattingViewController.h
           build() { # arch
             xcrun clang -target $1-apple-ios18.0-macabi $F -fobjc-arc -c ours/impl.m -o impl_$1.o 2>err.txt; r=$?
             xcrun swiftc -target $1-apple-ios18.0-macabi -sdk $M -Fsystem $M/System/iOSSupport/System/Library/Frameworks -I $M/System/iOSSupport/usr/lib/swift -import-objc-header ours/SYHeader.h -o ours_$1 ours/TextFormatting.swift ours/group.swift ours/main.swift impl_$1.o 2>>err.txt
