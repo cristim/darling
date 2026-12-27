@@ -1,12 +1,13 @@
-name: appkit tests
+name: appkit probe
 on: push
 permissions:
   contents: read
 jobs:
-  test:
-    runs-on: macos-26-intel
+  probe:
+    runs-on: ${{ matrix.os }}
+    strategy: { fail-fast: false, matrix: { os: [macos-26-intel] } }
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - run: |
-          rc=0; for f in probe/*.m; do b=$(basename $f .m); echo "## $b"; clang -w -fno-objc-arc $f -framework Foundation -framework AppKit -o $b || { rc=1; continue; }; OS_ACTIVITY_MODE=disable ./$b 2>&1 | grep -E '^(PASS|FAIL)' || rc=1; echo "exit ${PIPESTATUS[0]}"; done; echo "=== done $rc"
+          echo "=== start"; for f in probe/*.m; do b=$(basename $f .m); echo "## $b"; clang -w -fno-objc-arc $f -framework Foundation -framework AppKit -o $b 2>&1 | grep -E 'error:|"_' | cut -c1-200 || true; OS_ACTIVITY_MODE=disable ./$b 2>&1 | grep -vE "^objc|Class .* implemented" | cut -c1-200 || true; echo "exit ${PIPESTATUS[0]}"; done; echo "=== done"
