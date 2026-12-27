@@ -6,3 +6,4 @@ for n in ["AccessTracker", "AppSessionManager", "BridgedTracker", "Client", "End
 }
 print("EndpointType", NSProtocolFromString("AAEndpointType") != nil)
 for n in ["FlushProcessor", "LazyEventProcessor", "URLSessionUploadClientFactory", "Client", "Endpoint", "JSON"] { if let c = _typeByName("12AppAnalytics\(n.utf8.count)\(n)C") as? AnyClass { print("size", n, class_getInstanceSize(c)) } }
+_ = dlopen("./libown.dylib", RTLD_NOW)
