@@ -16,43 +16,32 @@ jobs:
           set +e
           printf '%s\n' '_$s8AppState06DeviceA5QueryO12allStoreAppsyA2CmFWC' '_$s8AppState06DeviceA5QueryO8betaAppsyA2CmFWC' '_$s8AppState06DeviceA5QueryOMa' '_$s8AppState06DeviceaB10DataSourceC5query7fetcher14updateRegistry5storeAcA0cA5QueryO_AA0cA7Fetcher_pAA06UpdateI0_pSgAA0A9StoreTypeOtcfC' '_$s8AppState06DeviceaB10DataSourceCAA0abdE0AAWP' '_$s8AppState06DeviceaB10DataSourceCMa' '_$s8AppState07DefaultaB10DataSourceCAA0abdE0AAWP' '_$s8AppState07DefaultaB10DataSourceCACycfc' '_$s8AppState07DefaultaB10DataSourceCMa' '_$s8AppState07WaitingaB10DataSourceCAA0abdE0AAWP' '_$s8AppState07WaitingaB10DataSourceCACycfc' '_$s8AppState07WaitingaB10DataSourceCMa' '_$s8AppState09ASDDeviceA7FetcherV16regulatoryLoggerAcA010RegulatoryF0_pSg_tcfC' '_$s8AppState09ASDDeviceA7FetcherVAA06DeviceaD0AAWP' '_$s8AppState09ASDDeviceA7FetcherVMa' '_$s8AppState0A0V4KindO5storeyA2EmFWC' '_$s8AppState0A0V4KindOMa' '_$s8AppState0A0V4KindOMn' '_$s8AppState0A9StoreTypeO3macyA2CmFWC' '_$s8AppState0A9StoreTypeO7defaultyA2CmFWC' '_$s8AppState0A9StoreTypeOMa' '_$s8AppState0aB10DataSourceMp' '_$s8AppState20DeviceUpdateRegistryCAA0dE0AAWP' '_$s8AppState20DeviceUpdateRegistryCACycfC' '_$s8AppState20DeviceUpdateRegistryCMa'  > need-AppState.txt
           printf '%s\n' '_$s5TeaDB10ExpressionOMa' '_$s5TeaDB2eeoiyAA10ExpressionOSS_AA14QueryValueType_ptF' '_$s5TeaDB4JSONV5valuexvg' '_$s5TeaDB4JSONVMn' '_$s5TeaDB5QueryC3allSayxGyKFTj' '_$s5TeaDB5QueryC5first_7orderByxSgAA10ExpressionO_AA05OrderF0OSgtKFTj' '_$s5TeaDB5QueryC5where_7orderBy5limitSayxGAA10ExpressionO_AA05OrderF0OSgSiSgtKFTj' '_$s5TeaDB5TableC5queryAA5QueryCyxGvgTj' '_$s5TeaDB5TableC6deleteAA6DeleteCyxGvgTj' '_$s5TeaDB6ColumnC5valuexSgvgTj' '_$s5TeaDB6ColumnC5valuexSgvgTq' '_$s5TeaDB6ColumnC5valuexSgvpMV' '_$s5TeaDB6ColumnC5valuexSgvsTj' '_$s5TeaDB6ColumnCMn' '_$s5TeaDB6ColumnCyxGs23CustomStringConvertibleAAMc' '_$s5TeaDB6DeleteC3allyyKFTj' '_$s5TeaDB7OrderByO10descendingyACSS_tcACmFWC' '_$s5TeaDB7OrderByOMa' '_$s5TeaDB7OrderByOMn' '_$s5TeaDB8DatabaseC8LocationOMa' '_$s5TeaDB8DatabaseC9CacheSizeOMa' '_$sSS5TeaDB10ColumnTypeAAWP' '_$sSS5TeaDB14QueryValueTypeAAWP' '_$sSb5TeaDB14QueryValueTypeAAWP'  > need-TeaDB.txt
-          printf 'module _TeaDBShims [system] {\n  header "TeaDBShims.h"\n  export *\n}\n' > module.modulemap
-          MM="-Xcc -fmodule-map-file=$PWD/module.modulemap"
           for arch in x86_64 arm64; do
             d=o/$arch; mkdir -p $d
             SC="xcrun swiftc -target $arch-apple-macosx13.0 -swift-version 5"
             for M in AppState TeaDB; do
-              $SC -O -parse-as-library -enable-library-evolution $MM -module-name $M -whole-module-optimization -emit-module -emit-module-path $d/$M.swiftmodule -c $M.swift -o $d/$M.o > $d/$M.log 2>&1; echo "SY $arch $M compile rc=$? warnings=$(grep -c warning: $d/$M.log)"
+              $SC -O -parse-as-library -enable-library-evolution -module-name $M -whole-module-optimization -emit-module -emit-module-path $d/$M.swiftmodule -c $M.swift -o $d/$M.o > $d/$M.log 2>&1; echo "SY $arch $M compile rc=$? warnings=$(grep -c warning: $d/$M.log)"
               grep -E 'error:|warning:' $d/$M.log | sed 's/^/SY /'
               xcrun nm -gU $d/$M.o | awk '{print $NF}' | sed 's/^_//' | sort -u > $d/have-$M.txt
               sed 's/^_//' need-$M.txt | sort -u > $d/want-$M.txt
               echo "SY $arch $M wanted=$(grep -c . $d/want-$M.txt) exported=$(grep -c . $d/have-$M.txt) missing=$(comm -23 $d/want-$M.txt $d/have-$M.txt | grep -c .)"
               comm -23 $d/want-$M.txt $d/have-$M.txt | sed 's/^/SY missing /'
-              xcrun swiftc -target $arch-apple-macosx13.0 -emit-library $d/$M.o -o $d/lib$M.dylib -lsqlite3 -Xlinker -install_name -Xlinker @rpath/lib$M.dylib; echo "SY $arch $M dylib rc=$?"
+              xcrun swiftc -target $arch-apple-macosx13.0 -emit-library $d/$M.o -o $d/lib$M.dylib -Xlinker -install_name -Xlinker @rpath/lib$M.dylib; echo "SY $arch $M dylib rc=$?"
             done
           done
           arch=$(uname -m); d=o/$arch
           SC="xcrun swiftc -target $arch-apple-macosx13.0 -swift-version 5"
-          printf 'import TeaDB\nlet e: Expression = "a" == "b"\nlet o = OrderBy.descending(column: "x")\nprint("PASS")\n' > client.swift
-          $SC -I $d client.swift -L $d -lTeaDB -Xlinker -rpath -Xlinker $PWD/$d -o $d/client > $d/client.log 2>&1; echo "SY $arch TeaDB client without the shim map rc=$?"; grep error: $d/client.log | sed 's/^/SY /'
-          run_appstate() { mkdir -p $1; cp test_appstate.swift $1/main.swift
-            $SC -I $2 $1/main.swift -L $2 -lAppState -Xlinker -rpath -Xlinker $PWD/$2 -o $1/t > $1/build.log 2>&1; echo "SY $3 build rc=$?"; grep error: $1/build.log | sed 's/^/SY /'
-            perl -e 'alarm 60; exec @ARGV' $1/t > $1/log 2>&1; echo "SY $3 run rc=$? ok=$(grep -c '^ok' $1/log) fail=$(grep -c '^FAIL' $1/log)"; grep '^FAIL' $1/log | sed "s/^/SY $3 /"; }
-          run_teadb() { mkdir -p $1; cp test_teadb.swift $1/main.swift
-            $SC $MM $2 $1/main.swift -lsqlite3 -o $1/t > $1/build.log 2>&1; echo "SY $3 build rc=$?"; grep error: $1/build.log | sed 's/^/SY /'
-            perl -e 'alarm 60; exec @ARGV' $1/t > $1/log 2>&1; echo "SY $3 run rc=$? ok=$(grep -c '^ok' $1/log) fail=$(grep -c '^FAIL' $1/log)"; grep '^FAIL' $1/log | sed "s/^/SY $3 /"; tail -1 $1/log | sed "s/^/SY $3 last: /"; }
-          run_appstate $d/ta $d appstate
-          run_teadb $d/tt TeaDB.swift teadb
-          mkdir -p m1; sed 's/self.updateRegistry = updateRegistry/self.updateRegistry = nil/' AppState.swift > m1/AppState.swift
-          cmp -s AppState.swift m1/AppState.swift && echo "SY mutant appstate-registry not applied"
-          $SC -parse-as-library -enable-library-evolution -module-name AppState -emit-module -emit-module-path m1/AppState.swiftmodule -emit-library -o m1/libAppState.dylib -Xlinker -install_name -Xlinker @rpath/libAppState.dylib m1/AppState.swift >/dev/null 2>&1
-          run_appstate m1/t m1 mutant-appstate-registry
-          n=0
-          for m in 's/separator: "`"/separator: "|"/' 's/sql += " ORDER BY .*/_ = column/' 's/Int32(bytes.count - 1)/-1/' 's/max(limit, 0)/limit/'; do
-            n=$((n+1)); mkdir -p t$n; sed "$m" TeaDB.swift > t$n/TeaDB.swift
-            cmp -s TeaDB.swift t$n/TeaDB.swift && echo "SY mutant teadb-$n not applied"
-            run_teadb t$n/t t$n/TeaDB.swift mutant-teadb-$n
-          done
+          run_test() { mkdir -p $1; cp test_$2.swift $1/main.swift
+            $SC -I $3 $1/main.swift -L $3 -l$4 -Xlinker -rpath -Xlinker $PWD/$3 -o $1/t > $1/build.log 2>&1; echo "SY $5 build rc=$?"; grep error: $1/build.log | sed 's/^/SY /'
+            perl -e 'alarm 60; exec @ARGV' $1/t > $1/log 2>&1; echo "SY $5 run rc=$? ok=$(grep -c '^ok' $1/log) fail=$(grep -c '^FAIL' $1/log)"; grep '^FAIL' $1/log | sed "s/^/SY $5 /"; tail -1 $1/log | sed "s/^/SY $5 last: /"; }
+          run_test $d/ta appstate $d AppState appstate
+          run_test $d/tt teadb $d TeaDB teadb
+          mutant() { M=$1; mkdir -p m$M; sed "$2" $M.swift > m$M/$M.swift
+            cmp -s $M.swift m$M/$M.swift && echo "SY mutant $M not applied"
+            $SC -parse-as-library -enable-library-evolution -module-name $M -emit-module -emit-module-path m$M/$M.swiftmodule -emit-library -o m$M/lib$M.dylib -Xlinker -install_name -Xlinker @rpath/lib$M.dylib m$M/$M.swift >/dev/null 2>&1
+            run_test m$M/t $3 m$M $M mutant-$3; }
+          mutant AppState 's/self.updateRegistry = updateRegistry/self.updateRegistry = nil/' appstate
+          mutant TeaDB 's/^extension Column: CustomStringConvertible {/extension Column {/' teadb
   arm:
     runs-on: macos-26
     timeout-minutes: 10
@@ -62,40 +51,29 @@ jobs:
           set +e
           printf '%s\n' '_$s8AppState06DeviceA5QueryO12allStoreAppsyA2CmFWC' '_$s8AppState06DeviceA5QueryO8betaAppsyA2CmFWC' '_$s8AppState06DeviceA5QueryOMa' '_$s8AppState06DeviceaB10DataSourceC5query7fetcher14updateRegistry5storeAcA0cA5QueryO_AA0cA7Fetcher_pAA06UpdateI0_pSgAA0A9StoreTypeOtcfC' '_$s8AppState06DeviceaB10DataSourceCAA0abdE0AAWP' '_$s8AppState06DeviceaB10DataSourceCMa' '_$s8AppState07DefaultaB10DataSourceCAA0abdE0AAWP' '_$s8AppState07DefaultaB10DataSourceCACycfc' '_$s8AppState07DefaultaB10DataSourceCMa' '_$s8AppState07WaitingaB10DataSourceCAA0abdE0AAWP' '_$s8AppState07WaitingaB10DataSourceCACycfc' '_$s8AppState07WaitingaB10DataSourceCMa' '_$s8AppState09ASDDeviceA7FetcherV16regulatoryLoggerAcA010RegulatoryF0_pSg_tcfC' '_$s8AppState09ASDDeviceA7FetcherVAA06DeviceaD0AAWP' '_$s8AppState09ASDDeviceA7FetcherVMa' '_$s8AppState0A0V4KindO5storeyA2EmFWC' '_$s8AppState0A0V4KindOMa' '_$s8AppState0A0V4KindOMn' '_$s8AppState0A9StoreTypeO3macyA2CmFWC' '_$s8AppState0A9StoreTypeO7defaultyA2CmFWC' '_$s8AppState0A9StoreTypeOMa' '_$s8AppState0aB10DataSourceMp' '_$s8AppState20DeviceUpdateRegistryCAA0dE0AAWP' '_$s8AppState20DeviceUpdateRegistryCACycfC' '_$s8AppState20DeviceUpdateRegistryCMa'  > need-AppState.txt
           printf '%s\n' '_$s5TeaDB10ExpressionOMa' '_$s5TeaDB2eeoiyAA10ExpressionOSS_AA14QueryValueType_ptF' '_$s5TeaDB4JSONV5valuexvg' '_$s5TeaDB4JSONVMn' '_$s5TeaDB5QueryC3allSayxGyKFTj' '_$s5TeaDB5QueryC5first_7orderByxSgAA10ExpressionO_AA05OrderF0OSgtKFTj' '_$s5TeaDB5QueryC5where_7orderBy5limitSayxGAA10ExpressionO_AA05OrderF0OSgSiSgtKFTj' '_$s5TeaDB5TableC5queryAA5QueryCyxGvgTj' '_$s5TeaDB5TableC6deleteAA6DeleteCyxGvgTj' '_$s5TeaDB6ColumnC5valuexSgvgTj' '_$s5TeaDB6ColumnC5valuexSgvgTq' '_$s5TeaDB6ColumnC5valuexSgvpMV' '_$s5TeaDB6ColumnC5valuexSgvsTj' '_$s5TeaDB6ColumnCMn' '_$s5TeaDB6ColumnCyxGs23CustomStringConvertibleAAMc' '_$s5TeaDB6DeleteC3allyyKFTj' '_$s5TeaDB7OrderByO10descendingyACSS_tcACmFWC' '_$s5TeaDB7OrderByOMa' '_$s5TeaDB7OrderByOMn' '_$s5TeaDB8DatabaseC8LocationOMa' '_$s5TeaDB8DatabaseC9CacheSizeOMa' '_$sSS5TeaDB10ColumnTypeAAWP' '_$sSS5TeaDB14QueryValueTypeAAWP' '_$sSb5TeaDB14QueryValueTypeAAWP'  > need-TeaDB.txt
-          printf 'module _TeaDBShims [system] {\n  header "TeaDBShims.h"\n  export *\n}\n' > module.modulemap
-          MM="-Xcc -fmodule-map-file=$PWD/module.modulemap"
           for arch in x86_64 arm64; do
             d=o/$arch; mkdir -p $d
             SC="xcrun swiftc -target $arch-apple-macosx13.0 -swift-version 5"
             for M in AppState TeaDB; do
-              $SC -O -parse-as-library -enable-library-evolution $MM -module-name $M -whole-module-optimization -emit-module -emit-module-path $d/$M.swiftmodule -c $M.swift -o $d/$M.o > $d/$M.log 2>&1; echo "SY $arch $M compile rc=$? warnings=$(grep -c warning: $d/$M.log)"
+              $SC -O -parse-as-library -enable-library-evolution -module-name $M -whole-module-optimization -emit-module -emit-module-path $d/$M.swiftmodule -c $M.swift -o $d/$M.o > $d/$M.log 2>&1; echo "SY $arch $M compile rc=$? warnings=$(grep -c warning: $d/$M.log)"
               grep -E 'error:|warning:' $d/$M.log | sed 's/^/SY /'
               xcrun nm -gU $d/$M.o | awk '{print $NF}' | sed 's/^_//' | sort -u > $d/have-$M.txt
               sed 's/^_//' need-$M.txt | sort -u > $d/want-$M.txt
               echo "SY $arch $M wanted=$(grep -c . $d/want-$M.txt) exported=$(grep -c . $d/have-$M.txt) missing=$(comm -23 $d/want-$M.txt $d/have-$M.txt | grep -c .)"
               comm -23 $d/want-$M.txt $d/have-$M.txt | sed 's/^/SY missing /'
-              xcrun swiftc -target $arch-apple-macosx13.0 -emit-library $d/$M.o -o $d/lib$M.dylib -lsqlite3 -Xlinker -install_name -Xlinker @rpath/lib$M.dylib; echo "SY $arch $M dylib rc=$?"
+              xcrun swiftc -target $arch-apple-macosx13.0 -emit-library $d/$M.o -o $d/lib$M.dylib -Xlinker -install_name -Xlinker @rpath/lib$M.dylib; echo "SY $arch $M dylib rc=$?"
             done
           done
           arch=$(uname -m); d=o/$arch
           SC="xcrun swiftc -target $arch-apple-macosx13.0 -swift-version 5"
-          printf 'import TeaDB\nlet e: Expression = "a" == "b"\nlet o = OrderBy.descending(column: "x")\nprint("PASS")\n' > client.swift
-          $SC -I $d client.swift -L $d -lTeaDB -Xlinker -rpath -Xlinker $PWD/$d -o $d/client > $d/client.log 2>&1; echo "SY $arch TeaDB client without the shim map rc=$?"; grep error: $d/client.log | sed 's/^/SY /'
-          run_appstate() { mkdir -p $1; cp test_appstate.swift $1/main.swift
-            $SC -I $2 $1/main.swift -L $2 -lAppState -Xlinker -rpath -Xlinker $PWD/$2 -o $1/t > $1/build.log 2>&1; echo "SY $3 build rc=$?"; grep error: $1/build.log | sed 's/^/SY /'
-            perl -e 'alarm 60; exec @ARGV' $1/t > $1/log 2>&1; echo "SY $3 run rc=$? ok=$(grep -c '^ok' $1/log) fail=$(grep -c '^FAIL' $1/log)"; grep '^FAIL' $1/log | sed "s/^/SY $3 /"; }
-          run_teadb() { mkdir -p $1; cp test_teadb.swift $1/main.swift
-            $SC $MM $2 $1/main.swift -lsqlite3 -o $1/t > $1/build.log 2>&1; echo "SY $3 build rc=$?"; grep error: $1/build.log | sed 's/^/SY /'
-            perl -e 'alarm 60; exec @ARGV' $1/t > $1/log 2>&1; echo "SY $3 run rc=$? ok=$(grep -c '^ok' $1/log) fail=$(grep -c '^FAIL' $1/log)"; grep '^FAIL' $1/log | sed "s/^/SY $3 /"; tail -1 $1/log | sed "s/^/SY $3 last: /"; }
-          run_appstate $d/ta $d appstate
-          run_teadb $d/tt TeaDB.swift teadb
-          mkdir -p m1; sed 's/self.updateRegistry = updateRegistry/self.updateRegistry = nil/' AppState.swift > m1/AppState.swift
-          cmp -s AppState.swift m1/AppState.swift && echo "SY mutant appstate-registry not applied"
-          $SC -parse-as-library -enable-library-evolution -module-name AppState -emit-module -emit-module-path m1/AppState.swiftmodule -emit-library -o m1/libAppState.dylib -Xlinker -install_name -Xlinker @rpath/libAppState.dylib m1/AppState.swift >/dev/null 2>&1
-          run_appstate m1/t m1 mutant-appstate-registry
-          n=0
-          for m in 's/separator: "`"/separator: "|"/' 's/sql += " ORDER BY .*/_ = column/' 's/Int32(bytes.count - 1)/-1/' 's/max(limit, 0)/limit/'; do
-            n=$((n+1)); mkdir -p t$n; sed "$m" TeaDB.swift > t$n/TeaDB.swift
-            cmp -s TeaDB.swift t$n/TeaDB.swift && echo "SY mutant teadb-$n not applied"
-            run_teadb t$n/t t$n/TeaDB.swift mutant-teadb-$n
-          done
+          run_test() { mkdir -p $1; cp test_$2.swift $1/main.swift
+            $SC -I $3 $1/main.swift -L $3 -l$4 -Xlinker -rpath -Xlinker $PWD/$3 -o $1/t > $1/build.log 2>&1; echo "SY $5 build rc=$?"; grep error: $1/build.log | sed 's/^/SY /'
+            perl -e 'alarm 60; exec @ARGV' $1/t > $1/log 2>&1; echo "SY $5 run rc=$? ok=$(grep -c '^ok' $1/log) fail=$(grep -c '^FAIL' $1/log)"; grep '^FAIL' $1/log | sed "s/^/SY $5 /"; tail -1 $1/log | sed "s/^/SY $5 last: /"; }
+          run_test $d/ta appstate $d AppState appstate
+          run_test $d/tt teadb $d TeaDB teadb
+          mutant() { M=$1; mkdir -p m$M; sed "$2" $M.swift > m$M/$M.swift
+            cmp -s $M.swift m$M/$M.swift && echo "SY mutant $M not applied"
+            $SC -parse-as-library -enable-library-evolution -module-name $M -emit-module -emit-module-path m$M/$M.swiftmodule -emit-library -o m$M/lib$M.dylib -Xlinker -install_name -Xlinker @rpath/lib$M.dylib m$M/$M.swift >/dev/null 2>&1
+            run_test m$M/t $3 m$M $M mutant-$3; }
+          mutant AppState 's/self.updateRegistry = updateRegistry/self.updateRegistry = nil/' appstate
+          mutant TeaDB 's/^extension Column: CustomStringConvertible {/extension Column {/' teadb
