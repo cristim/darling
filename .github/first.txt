@@ -1,0 +1,1 @@
+AppleMediaServicesUI_iOSSupport CoreSuggestionsUI_iOSSupport MediaPlaybackCore_iOSSupport catalyst_private_stubs_x86_64 catalyst_private_stubs_arm64 UserNotifications EmailFoundation MailCore MailSupport Email EmailDaemon Mail
