@@ -1596,7 +1596,7 @@ darling_guest_test(cloudkit_record_kvc ARC LIBRARIES CloudKit)
 
 # CoreServices: FSEvents
 darling_guest_test(fsevents_exclusion_paths LIBRARIES CoreServices)
-darling_guest_test(mapkit_string_constants LIBRARIES MapKit)
+darling_guest_test(mapkit_string_constants ARCHS x86_64 i386 arm64 LIBRARIES MapKit)
 darling_guest_test(cloudkit_expression_value ARC LIBRARIES CloudKit)
 darling_guest_test(cloudkit_create_guid ARC LIBRARIES CloudKit)
 darling_guest_test(cloudkit_acceptable_values ARC LIBRARIES CloudKit CoreLocation)
@@ -1943,26 +1943,32 @@ if (TARGET swiftSwiftUI AND TARGET SharedWithYou AND "x86_64" IN_LIST DARLING_AR
 		COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/with-display.sh ${DARLING_TEST_RUNNER} $<TARGET_FILE:sharedwithyou_swift_x86_64>)
 	set_tests_properties(sharedwithyou_swift_x86_64 PROPERTIES TIMEOUT 120 SKIP_RETURN_CODE 77)
 endif()
-darling_guest_test(mapkit_pitch_button DISPLAY LIBRARIES MapKit AppKit Foundation)
-darling_guest_test(mapkit_multi_shapes LIBRARIES MapKit Foundation)
-darling_guest_test(mapkit_geometry LIBRARIES MapKit AppKit CoreLocation CoreGraphics Foundation)
-darling_guest_test(mapkit_map_view_state DISPLAY LIBRARIES MapKit AppKit CoreLocation CoreGraphics Foundation)
+darling_guest_test(mapkit_pitch_button ARCHS x86_64 i386 arm64 DISPLAY LIBRARIES MapKit AppKit Foundation)
+darling_guest_test(mapkit_multi_shapes ARCHS x86_64 i386 arm64 LIBRARIES MapKit Foundation)
+darling_guest_test(mapkit_geometry ARCHS x86_64 i386 arm64 LIBRARIES MapKit AppKit CoreLocation CoreGraphics Foundation)
+darling_guest_test(mapkit_map_view_state ARCHS x86_64 i386 arm64 DISPLAY LIBRARIES MapKit AppKit CoreLocation CoreGraphics Foundation)
 
 # The SwiftUI map, which shows its content in an MKMapView.
-if (SWIFT_TOOLCHAIN_FOUND AND TARGET swift_MapKit_SwiftUI AND "x86_64" IN_LIST DARLING_ARCHS)
+if (SWIFT_TOOLCHAIN_FOUND AND TARGET swift_MapKit_SwiftUI)
 	set(swift_dir "${CMAKE_SOURCE_DIR}/src/external/swift")
 	set(DARLING_SWIFT_STDLIB_MODULES "${swift_dir}/stdlib-modules")
 	add_darling_swift_object(mapkit_swiftui_test
 		SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/mapkit_swiftui.swift"
 		MODULES _MapKit_SwiftUI MapKit CoreLocation SwiftUI AppKit Foundation Darwin
 		FLAGS "@${CMAKE_BINARY_DIR}/src/external/swift/openswiftui-test-flags.rsp")
-	add_darling_executable(mapkit_swiftui_x86_64 ARCHS x86_64 SOURCES ${mapkit_swiftui_test_OBJECT})
-	set_target_properties(mapkit_swiftui_x86_64 PROPERTIES LINKER_LANGUAGE C)
-	set_property(TARGET mapkit_swiftui_x86_64 APPEND_STRING PROPERTY LINK_FLAGS
-		" -mmacosx-version-min=${DARLING_SWIFT_DEPLOYMENT_TARGET} \"-Wl,-L,${CMAKE_BINARY_DIR}/src/external/swift\" \"-Wl,-L,${CMAKE_BINARY_DIR}/src/frameworks/_MapKit_SwiftUI\" \"-Wl,-L,${swift_dir}\"")
-	add_dependencies(mapkit_swiftui_x86_64 swift_MapKit_SwiftUI)
-	target_link_libraries(mapkit_swiftui_x86_64 swift_MapKit_SwiftUI swiftMapKit swiftSwiftUI MapKit CoreLocation AppKit Foundation objc
-		"${swift_dir}/libswiftCore.dylib" "${swift_dir}/libswift_Concurrency.dylib" swiftFoundation)
-	add_test(NAME mapkit_swiftui_x86_64 COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:mapkit_swiftui_x86_64>)
-	set_tests_properties(mapkit_swiftui_x86_64 PROPERTIES TIMEOUT 120)
+	foreach (arch IN ITEMS x86_64 arm64)
+		if (NOT "${arch}" IN_LIST DARLING_ARCHS)
+			continue()
+		endif()
+		set(target mapkit_swiftui_${arch})
+		add_darling_executable(${target} ARCHS ${arch} SOURCES ${mapkit_swiftui_test_OBJECT})
+		set_target_properties(${target} PROPERTIES LINKER_LANGUAGE C)
+		set_property(TARGET ${target} APPEND_STRING PROPERTY LINK_FLAGS
+			" -mmacosx-version-min=${DARLING_SWIFT_DEPLOYMENT_TARGET} \"-Wl,-L,${CMAKE_BINARY_DIR}/src/external/swift\" \"-Wl,-L,${CMAKE_BINARY_DIR}/src/frameworks/_MapKit_SwiftUI\" \"-Wl,-L,${swift_dir}\"")
+		add_dependencies(${target} swift_MapKit_SwiftUI)
+		target_link_libraries(${target} swift_MapKit_SwiftUI swiftMapKit swiftSwiftUI MapKit CoreLocation AppKit Foundation objc
+			"${swift_dir}/libswiftCore.dylib" "${swift_dir}/libswift_Concurrency.dylib" swiftFoundation)
+		add_test(NAME ${target} COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:${target}>)
+		set_tests_properties(${target} PROPERTIES TIMEOUT 120)
+	endforeach()
 endif()

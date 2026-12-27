@@ -35,7 +35,7 @@
 {
     id map = [self superview];
     if ([map isKindOfClass:[MKMapView class]])
-        [map _darlingPlaceViews];
+        [map _darlingPlaceAnnotationView:self];
 }
 
 - (CGPoint)centerOffset
@@ -45,6 +45,8 @@
 
 - (void)setCenterOffset:(CGPoint)offset
 {
+    if (CGPointEqualToPoint(offset, _centerOffset))
+        return;
     _centerOffset = offset;
     [self _darlingPlaceAgain];
 }

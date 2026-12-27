@@ -58,12 +58,17 @@ static void called(int line, NSString *expected)
 static void runFor(double seconds) { [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:seconds]]; }
 
 @interface Delegate : NSObject <MKMapViewDelegate>
+{
+    BOOL _makesViews;
+    void (^_onDeselect)(MKMapView *);
+}
 @property (nonatomic) BOOL makesViews;
 // What to do once, when an annotation is deselected.
 @property (nonatomic, copy) void (^onDeselect)(MKMapView *map);
 @end
 
 @implementation Delegate
+@synthesize makesViews = _makesViews, onDeselect = _onDeselect;
 - (void)mapView:(MKMapView *)map regionWillChangeAnimated:(BOOL)animated { [calls addObject:@"will"]; }
 - (void)mapViewDidChangeVisibleRegion:(MKMapView *)map { if (![[calls lastObject] isEqual:@"visible"]) [calls addObject:@"visible"]; }
 - (void)mapView:(MKMapView *)map regionDidChangeAnimated:(BOOL)animated { [calls addObject:@"did"]; }
@@ -403,20 +408,66 @@ static void changesInDelegate(void)
     [map selectAnnotation:far animated:NO];
     CHECK([map.selectedAnnotations isEqual:@[far]]);
     // An annotation that is selected gets a view, wherever it is.
+    runFor(0.5);
     CHECK([map viewForAnnotation:far] != nil && [map viewForAnnotation:far].selected);
     map.delegate = nil;
+}
+
+static int freedMaps;
+@interface CountedMap : MKMapView
+@end
+@implementation CountedMap
+- (void)dealloc
+{
+    freedMaps++;
+    [super dealloc];
+}
+@end
+
+// A view that anchors its bottom, whenever it gets a frame.
+@interface BottomView : MKAnnotationView
+@end
+@implementation BottomView
+- (void)setFrame:(CGRect)frame
+{
+    [super setFrame:frame];
+    self.centerOffset = CGPointMake(0, -frame.size.height / 2);
+}
+@end
+
+static void turned(void)
+{
+    MKMapView *map = mapWithSize(400, 300);
+    map.camera = [MKMapCamera cameraLookingAtCenterCoordinate:at(10, 20) fromDistance:400000 pitch:0 heading:90];
+    // East is up.
+    CGPoint east = [map convertCoordinate:at(10, 20.5) toPointToView:map];
+    CHECK(fabs(east.x - 200) < 1 && east.y < 100);
+    NEAR([map convertPoint:east toCoordinateFromView:map].longitude, 20.5, 1e-3);
+
+    [map registerClass:[BottomView class] forAnnotationViewWithReuseIdentifier:MKMapViewDefaultAnnotationViewReuseIdentifier];
+    MKPointAnnotation *place = point(10, 20);
+    [map addAnnotation:place];
+    runFor(0.3);
+    MKAnnotationView *view = [map viewForAnnotation:place];
+    CHECK([view isKindOfClass:[BottomView class]]);
+    view.frame = CGRectMake(0, 0, 20, 10);
+    map.centerCoordinate = at(10.01, 20);
+    map.centerCoordinate = at(10, 20);
+    NEAR(CGRectGetMaxY(view.frame), 150, 1.5);
 }
 
 static void releasedMap(void)
 {
     MKPointAnnotation *place = [point(10, 20) retain];
     @autoreleasepool {
-        MKMapView *map = [[MKMapView alloc] initWithFrame:CGRectMake(0, 0, 400, 300)];
+        MKMapView *map = [[CountedMap alloc] initWithFrame:CGRectMake(0, 0, 400, 300)];
         [map addAnnotation:place];
         [map selectAnnotation:place animated:NO];
         runFor(0.3);
         [map release];
     }
+    runFor(0.3);
+    CHECK(freedMaps == 1);
     place.coordinate = at(11, 21);
     [place release];
 }
@@ -439,6 +490,7 @@ int main(void)
         sizes();
         antimeridian();
         changesInDelegate();
+        turned();
         releasedMap();
 #endif
 
