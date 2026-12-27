@@ -24,7 +24,7 @@ public protocol Preferences: AnyObject {
 
 extension Preferences {
 	public subscript<Value>(key: PreferenceKey<Value>) -> Value? {
-		get { object(forKey: key.lookupName) as? Value }
+		get { object(forKey: key.lookupName).flatMap { $0 as? Value } }
 		set { set(newValue.map { $0 as Any }, forKey: key.lookupName) }
 	}
 

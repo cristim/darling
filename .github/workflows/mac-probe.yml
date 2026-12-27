@@ -114,8 +114,45 @@ jobs:
           _$s9JetEngine9SyncEventCMa
           _$s9JetEngine9SyncEventCMn
           _$s9JetEngine9SyncEventCyxGAA0D7EmitterAAMc
+          _$s9JetEngine10StateStorePAAE18performTransactionyqd__qd__yKXEKlF
+          _$s9JetEngine11AnyStatefulMp
+          _$s9JetEngine12DiffableLensV5valuexvg
+          _$s9JetEngine12DiffableLensVMn
+          _$s9JetEngine12ReadOnlyLensV13dynamicMemberqd__s7KeyPathCyxqd__G_tcluig
+          _$s9JetEngine12ReadOnlyLensV5valuexvg
+          _$s9JetEngine12ReadOnlyLensVMn
+          _$s9JetEngine12ReadOnlyLensVyACyxGxcfC
+          _$s9JetEngine12ReadOnlyLensVyxGSQAASQRzlMc
+          _$s9JetEngine17WritableStateLensV10contentsOf2inACyxGAA0D4PathVy0I9ComponentQyd__G_qd__tcAA0D5StoreRd__lufC
+          _$s9JetEngine17WritableStateLensVA2A8StatefulRzlE11updateValueyyyxzKXEKF
+          _$s9JetEngine17WritableStateLensVA2A8StatefulRzlE12currentValuexvg
+          _$s9JetEngine17WritableStateLensVMa
+          _$s9JetEngine17WritableStateLensVMn
+          _$s9JetEngine17WritableStateLensVyACyxGACys5NeverOGcfC
+          _$s9JetEngine19TransientStateStoreC06removeD02at11recursivelyyAA0D4PathVyxG_SbtF
+          _$s9JetEngine19TransientStateStoreC09removeAllD0yyF
+          _$s9JetEngine19TransientStateStoreC12isConcurrentACyxGSb_tcfc
+          _$s9JetEngine19TransientStateStoreCMn
+          _$s9JetEngine19TransientStateStoreCyxGAA0dE0AAMc
+          _$s9JetEngine8NilStateVAA8StatefulAAMc
+          _$s9JetEngine8NilStateVMa
+          _$s9JetEngine8NilStateVMn
+          _$s9JetEngine8StatefulMp
+          _$s9JetEngine8StatefulPAA03AnyC0Tb
+          _$s9JetEngine8StatefulPSQTb
+          _$s9JetEngine8StatefulPxycfCTq
+          _$s9JetEngine9StateLensV10contentsOf2inACyxGAA0C4PathVy0H9ComponentQyd__G_qd__tcAA0C5StoreRd__lufC
+          _$s9JetEngine9StateLensVA2A8StatefulRzlE12currentValuexvg
+          _$s9JetEngine9StateLensVMa
+          _$s9JetEngine9StateLensVMn
+          _$s9JetEngine9StateLensVyACyxGAA08WritablecD0Vys5NeverOGcfC
+          _$s9JetEngine9StateLensVyACyxGAA08WritablecD0VyxGcfC
+          _$s9JetEngine9StateLensVyACyxGACys5NeverOGcfC
+          _$s9JetEngine9StatePathV9componentACyxGx_tcfC
+          _$s9JetEngine9StatePathVMa
+          _$s9JetEngine9StatePathVMn
           LIST
-          F="ObjectGraph.swift OpaqueMetatype.swift Promise.swift Logging.swift Preferences.swift Events.swift"
+          F="ObjectGraph.swift OpaqueMetatype.swift Promise.swift Logging.swift Preferences.swift Events.swift State.swift"
           lib() { # lib <arch> <out dir> <source dir> <files>
             mkdir -p $2
             (cd $3 && xcrun swiftc -target $1-apple-macos15.0 -swift-version 5 -module-name JetEngine -enable-library-evolution -parse-as-library -O -wmo \
@@ -137,6 +174,7 @@ jobs:
           lib $h stage-logging . "ObjectGraph.swift OpaqueMetatype.swift Promise.swift Logging.swift"; test -f stage-logging/libJetEngine.dylib; echo "SY stage logging built $?"
           lib $h stage-prefs . "ObjectGraph.swift OpaqueMetatype.swift Promise.swift Logging.swift Preferences.swift"; test -f stage-prefs/libJetEngine.dylib; echo "SY stage prefs built $?"
           lib $h stage-events . "ObjectGraph.swift OpaqueMetatype.swift Promise.swift Logging.swift Preferences.swift Events.swift"; test -f stage-events/libJetEngine.dylib; echo "SY stage events built $?"
+          lib $h stage-state . "ObjectGraph.swift OpaqueMetatype.swift Promise.swift Logging.swift Preferences.swift Events.swift State.swift"; test -f stage-state/libJetEngine.dylib; echo "SY stage state built $?"
           fault() { # fault <name> <file> <sed expression>
             mkdir -p src-$1; cp $F src-$1/
             sed -i '' "$3" src-$1/$2
@@ -146,3 +184,4 @@ jobs:
           fault leak Logging.swift 's/^\t\t"<private>"$/\t\tsafe(value)/'
           fault noscope Preferences.swift 's/key.lookupName + "."/""/'
           fault retains Events.swift 's/\[weak target\] event in/event in/; s/if let target = target {/do {/'
+          fault nowrite State.swift 's/location.write(value)/_ = value/'
