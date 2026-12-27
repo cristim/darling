@@ -1,4 +1,3 @@
 import AppIntents
-import GeoToolbox
-func g<T: TypeDisplayRepresentable>(_: T.Type) {}
+func g<T: Hashable>(_: T.Type) {}
 func f<T: _SystemIntentValue>(_: T.Type) { g(T.self) }
