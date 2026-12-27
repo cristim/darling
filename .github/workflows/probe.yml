@@ -1,19 +1,15 @@
-name: tipkit probe
+name: access probe
 on: push
 permissions:
   contents: read
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
 jobs:
   probe:
     runs-on: macos-26-intel
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: probe
         run: |
           cd probe
-          a() { clang -fno-objc-arc -Wall appkit-bitmap-context-defaults.m -framework AppKit -o ctx && ./ctx; echo "exit $?"; }
-          b() { xcrun swiftc -swift-version 5 -parse-as-library -target x86_64-apple-macos26.0 tipkit_display.swift -o tip 2> tip.err || { grep error: tip.err | head; return 0; }; perl -e 'alarm 150; exec @ARGV' ./tip > tip.out 2>&1; echo "exit $?" >> tip.out; }
-          a > a.out 2>&1 & b & wait; echo "##### context"; cat a.out; echo "##### tipkit"; grep -v '^20' tip.out | tail -30; echo "=== done"
+          clang -w -fno-objc-arc probe.m -framework Foundation -o p && clang -w get.m -o p-get
+          echo "=== start"; perl -e 'alarm 60; exec @ARGV' ./p x; echo "exit $?"; echo "=== done"
