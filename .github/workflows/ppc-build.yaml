@@ -16,7 +16,7 @@ name: PowerPC slice build
 
 on:
   push:
-    branches: ['ci-proof/ppc-carbon-alias-nul']
+    branches: ['ci-proof/ppc-carbon-master27']
 
 # A run of the default branch is never cancelled: it is the nightly proof.
 concurrency:
