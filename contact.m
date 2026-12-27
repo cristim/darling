@@ -140,10 +140,11 @@ static void testFormatter(void)
 	CNContact *chinese = make(@{@"givenName": @"小明", @"familyName": @"王"}), *english = make(full);
 	CHECK([CNContactFormatter nameOrderForContact:chinese] == CNContactDisplayNameOrderFamilyNameFirst && [[CNContactFormatter delimiterForContact:chinese] isEqual:@""]);
 	CHECK([CNContactFormatter nameOrderForContact:english] == CNContactDisplayNameOrderGivenNameFirst && [[CNContactFormatter delimiterForContact:english] isEqual:@" "]);
-	// Documented: empty for nil and without a given, middle or family name.
+	// Apple documents an empty string for nil and without a name; macOS 26.7.3 gives a space.
 	CNContact *none = nil;
-	CHECK([[CNContactFormatter delimiterForContact:none] isEqual:@""] && [[CNContactFormatter delimiterForContact:make(@{})] isEqual:@""]);
-	CHECK([[CNContactFormatter delimiterForContact:make(@{@"organizationName": @"Shop"})] isEqual:@""]);
+	CHECK([[CNContactFormatter delimiterForContact:none] isEqual:@" "]);
+	CHECK([[CNContactFormatter delimiterForContact:make(@{})] isEqual:@" "]);
+	CHECK([[CNContactFormatter delimiterForContact:make(@{@"organizationName": @"Shop"})] isEqual:@" "]);
 	CHECK([[CNContactFormatter delimiterForContact:make(@{@"middleName": @"Bea"})] isEqual:@" "]);
 
 	NSAttributedString *text = [CNContactFormatter attributedStringFromContact:english style:CNContactFormatterStyleFullName defaultAttributes:@{@"x": @1}];
@@ -213,6 +214,7 @@ static CNContact *unarchived(NSDictionary *values)
 static void testArchive(void)
 {
 	CHECK([unarchived(@{@"givenName": @"Ann"}).givenName isEqual:@"Ann"]);
+	CHECK(unarchived((id)@"text") == nil);
 	CHECK(unarchived(@{@"givenName": @5}) == nil && unarchived(@{@"phoneNumbers": @[@"1"]}) == nil && unarchived(@{@"unknown": @"x"}) == nil);
 }
 
