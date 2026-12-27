@@ -73,7 +73,7 @@ public struct Pin: Placeable {
 public struct Resize: Placeable {
     public enum Rule {
         case unchanged
-        case replaced(any AnyDimension)
+        case replaced(with: any AnyDimension)
 
         func apply(_ value: CGFloat, _ environment: any JetTraitEnvironment) -> CGFloat {
             guard case .replaced(let dimension) = self else { return value }

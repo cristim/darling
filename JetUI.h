@@ -7,6 +7,8 @@
 /* The C and Objective-C types that the Swift API of JetUI names. */
 #import <AppKit/AppKit.h>
 
+NS_ASSUME_NONNULL_BEGIN
+
 typedef NSString *JUContentSizeCategory __attribute__((swift_newtype(enum)));
 
 extern JUContentSizeCategory const JUContentSizeCategoryExtraSmall;
@@ -58,5 +60,7 @@ extern const CGSize JUMeasuringSizeExpanded;
 /* For each trait, the last collection that specifies it wins. */
 + (instancetype)traitCollectionWithTraitsFromCollections:(NSArray<JUTraitCollection *> *)collections;
 @end
+
+NS_ASSUME_NONNULL_END
 
 #endif

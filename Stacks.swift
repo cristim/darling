@@ -177,7 +177,7 @@ public struct HorizontalStack: Placeable {
 public struct DisjointStack: Placeable {
     public enum EdgePosition {
         case unanchored
-        case anchored(any AnyDimension)
+        case anchored(to: any AnyDimension)
 
         func inset(_ environment: any JetTraitEnvironment) -> CGFloat? {
             guard case .anchored(let dimension) = self else { return nil }

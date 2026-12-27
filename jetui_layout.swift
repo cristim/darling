@@ -128,9 +128,9 @@ struct Filling: Layout {
     check("horizontal stack right to left", c.frame == rect(158, 20, 50, 20))
 
     let e = Box(40, 10), f = Box(40, 10)
-    let disjoint = DisjointStack(with: { $0.topEdge = .anchored(CGFloat(1)) })
-        .inserting(e, at: nil, with: { $0.trailingEdge = .anchored(CGFloat(5)) })
-        .inserting(f, at: 0, with: { $0.leadingEdge = .anchored(CGFloat(3)); $0.trailingEdge = .anchored(CGFloat(7)) })
+    let disjoint = DisjointStack(with: { $0.topEdge = .anchored(to: CGFloat(1)) })
+        .inserting(e, at: nil, with: { $0.trailingEdge = .anchored(to: CGFloat(5)) })
+        .inserting(f, at: 0, with: { $0.leadingEdge = .anchored(to: CGFloat(3)); $0.trailingEdge = .anchored(to: CGFloat(7)) })
     disjoint.place(at: area, with: ltr)
     check("disjoint stack", e.frame == rect(165, 21, 40, 10) && f.frame == rect(13, 21, 190, 10))
 
@@ -159,8 +159,8 @@ struct Filling: Layout {
     Pin(badge, to: .trailingEdge, of: title).place(at: area, with: ltr)
     check("pin", title.frame == rect(10, 20, 60, 20) && badge.frame == rect(70, 25, 10, 10))
     let h = Box(40, 10)
-    let resized = Resize(h, width: .replaced(CGFloat(70)), height: .unchanged,
-                         firstBaseline: .unchanged, lastBaseline: .replaced(CGFloat(1)))
+    let resized = Resize(h, width: .replaced(with: CGFloat(70)), height: .unchanged,
+                         firstBaseline: .unchanged, lastBaseline: .replaced(with: CGFloat(1)))
     let resizedSize = resized.measure(toFit: area.size, with: ltr)
     resized.place(at: area, with: ltr)
     check("resize", resizedSize.lastBaseline == 1 && h.frame == rect(10, 20, 70, 10))

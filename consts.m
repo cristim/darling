@@ -11,7 +11,7 @@ int main(void)
 		@"AccessibilityXL", @"AccessibilityXXL", @"AccessibilityXXXL"};
 	for (int i = 0; i < 12; i++) {
 		NSString *symbol = [@"JUContentSizeCategory" stringByAppendingString:names[i]];
-		NSString **value = h ? (NSString **)dlsym(h, symbol.UTF8String) : NULL;
+		NSString *__unsafe_unretained *value = h ? (NSString *__unsafe_unretained *)dlsym(h, symbol.UTF8String) : NULL;
 		NSString *guess = [@"UICTContentSizeCategory" stringByAppendingString:ours[i]];
 		if (!value)
 			printf("SY const %s missing\n", symbol.UTF8String);
