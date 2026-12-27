@@ -1,0 +1,4 @@
+macOS 26 Intel, run 52182951258. Getters return in a register (frozen). Trivial types.
+HIDEventType size 4: digitizer 11, scroll 6, keyboard 3, pointer 17, gameController 35
+ReportID size 1: keyboard 1, consumer 2, appleVendorKeyboard 3, appleVendorTopCase 4, pointer 5, scroll 7, absolutePointer 19
+EventReportSenderID size 24 align 8
