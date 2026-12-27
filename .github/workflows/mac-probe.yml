@@ -1,0 +1,148 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/appstore-jet-p3']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          cat > aliases.txt <<'LIST'
+          # The app's names place these in an extension of module _JetEngine_SwiftUI; the JetEngine binary exports them.
+          _$s9JetEngine15BaseObjectGraphC6injectyxxmlF _$s9JetEngine15BaseObjectGraphC01_aB8_SwiftUIE6injectyxxmlF
+          _$s9JetEngine15BaseObjectGraphC17injectIfAvailableyxSgxmlF _$s9JetEngine15BaseObjectGraphC01_aB8_SwiftUIE17injectIfAvailableyxSgxmlF
+          LIST
+          cat > need.txt <<'LIST'
+          _$s9JetEngine10DependencyV10satisfying4withACxm_xtclufC
+          _$s9JetEngine10DependencyVMa
+          _$s9JetEngine10DependencyVMn
+          _$s9JetEngine14OpaqueMetatypeV2ofACyp_tcfC
+          _$s9JetEngine14OpaqueMetatypeVMa
+          _$s9JetEngine14OpaqueMetatypeVMn
+          _$s9JetEngine14OpaqueMetatypeVSHAAMc
+          _$s9JetEngine14OpaqueMetatypeVSQAAMc
+          _$s9JetEngine14OpaqueMetatypeVs23CustomStringConvertibleAAMc
+          _$s9JetEngine14OpaqueMetatypeVyACypXpcfC
+          _$s9JetEngine15BaseObjectGraphC01_aB8_SwiftUIE17injectIfAvailableyxSgxmlF
+          _$s9JetEngine15BaseObjectGraphC01_aB8_SwiftUIE6injectyxxmlF
+          _$s9JetEngine15BaseObjectGraphC4nameSSvgTj
+          _$s9JetEngine15BaseObjectGraphC4nameSSvsTj
+          _$s9JetEngine15BaseObjectGraphC4name_ACSS_AA10DependencyVdtcfC
+          _$s9JetEngine15BaseObjectGraphC6adding10dependencyACXDAA10DependencyV_tFTj
+          _$s9JetEngine15BaseObjectGraphC6adding15allDependenciesACXDx_tSTRzAA10DependencyV7ElementRtzlFTj
+          _$s9JetEngine15BaseObjectGraphC6adding17allDependenciesOfACXDAC_tFTj
+          _$s9JetEngine15BaseObjectGraphC7currentACXDvgZ
+          _$s9JetEngine15BaseObjectGraphC8optionalyxSgxmlF
+          _$s9JetEngine15BaseObjectGraphCMa
+          _$s9JetEngine15BaseObjectGraphCMn
+          _$s9JetEngine15BaseObjectGraphCyA2CcfC
+          _$s9JetEngine6inject_4fromxxm_17MemberObjectGraphQztAA10InjectableRzlF
+          _$s9JetEngine6inject_4fromxxm_q_tAA15BaseObjectGraphCRb_r0_lF
+          _$s9JetEngine7PromiseC4then7perform12orCatchError2onyyxc_ys0H0_pcAA13TaskScheduler_ptF
+          _$s9JetEngine7PromiseC5errorACyxGs5Error_p_tcfC
+          _$s9JetEngine7PromiseC5valueACyxGx_tcfC
+          _$s9JetEngine7PromiseC6always2on7performyAA13TaskScheduler_p_yACyxGctF
+          _$s9JetEngine7PromiseC6rejectyys5Error_pF
+          _$s9JetEngine7PromiseC7resolveyyxF
+          _$s9JetEngine7PromiseCACyxGycfC
+          _$s9JetEngine7PromiseCMn
+          _$sSo17OS_dispatch_queueC9JetEngine13TaskSchedulerACWP
+          _$s9JetEngine10LogMessageV13stringLiteralACSS_tcfC
+          _$s9JetEngine10LogMessageV18traceableSensitiveyACypSgFZ
+          _$s9JetEngine10LogMessageV19StringInterpolationV06appendF04safeyypSg_tF
+          _$s9JetEngine10LogMessageV19StringInterpolationV06appendF09sensitiveyypSg_tF
+          _$s9JetEngine10LogMessageV19StringInterpolationV13appendLiteralyySSF
+          _$s9JetEngine10LogMessageV19StringInterpolationV15literalCapacity18interpolationCountAESi_SitcfC
+          _$s9JetEngine10LogMessageV19StringInterpolationVMa
+          _$s9JetEngine10LogMessageV19stringInterpolationA2C06StringF0V_tcfC
+          _$s9JetEngine10LogMessageV4safeyACypSgFZ
+          _$s9JetEngine10LogMessageV8identityyACyXlFZ
+          _$s9JetEngine10LogMessageV9sensitiveyACypSgFZ
+          _$s9JetEngine10LogMessageVMa
+          _$s9JetEngine10LogMessageVMn
+          _$s9JetEngine12ReplayLoggerCAA0D0AAWP
+          _$s9JetEngine12ReplayLoggerCACycfc
+          _$s9JetEngine12ReplayLoggerCMa
+          _$s9JetEngine12ReplayLoggerCMn
+          _$s9JetEngine13MetricsLoggerC13ConfigurationVMa
+          _$s9JetEngine14CompoundLoggerV7loggersACSayAA0D0_pG_tcfC
+          _$s9JetEngine14CompoundLoggerVAA0D0AAWP
+          _$s9JetEngine14CompoundLoggerVMa
+          _$s9JetEngine14CompoundLoggerVMn
+          _$s9JetEngine6LoggerMp
+          _$s9JetEngine6LoggerPAAE4infoyyAA10LogMessageVd_tF
+          _$s9JetEngine6LoggerPAAE5debugyyAA10LogMessageVd_tF
+          _$s9JetEngine6LoggerPAAE5erroryyAA10LogMessageVd_tF
+          _$s9JetEngine6LoggerPAAE7warningyyAA10LogMessageVd_tF
+          _$s9JetEngine8OSLoggerV9SubsystemV8rawValueAESS_tcfC
+          _$s9JetEngine8OSLoggerV9SubsystemVMa
+          _$s9JetEngine8OSLoggerV9subsystem8categoryA2C9SubsystemV_SStcfC
+          _$s9JetEngine8OSLoggerVAA6LoggerAAWP
+          _$s9JetEngine8OSLoggerVMa
+          _$s9JetEngine8OSLoggerVMn
+          _$s9JetEngine11PreferencesMp
+          _$s9JetEngine11PreferencesP11removeValue6forKeyyAA013AnyPreferenceG0_p_tFTj
+          _$s9JetEngine11PreferencesPAAEyAaB_pAA13PreferenceKeyVyAaB_pGcig
+          _$s9JetEngine11PreferencesPAAEyqd__SgAA13PreferenceKeyVyqd__GcluiM
+          _$s9JetEngine11PreferencesPAAEyqd__SgAA13PreferenceKeyVyqd__Gcluig
+          _$s9JetEngine11PreferencesPAAEyqd__SgAA13PreferenceKeyVyqd__Gcluis
+          _$s9JetEngine13PreferenceKeyV10lookupNameSSvg
+          _$s9JetEngine13PreferenceKeyVMn
+          _$s9JetEngine13PreferenceKeyVyACyxGSScfC
+          _$s9JetEngine13PreferenceKeyVyxGAA03AnycD0AAMc
+          _$s9JetEngine16LocalPreferencesC11removeValue6forKeyyAA013AnyPreferenceH0_p_tF
+          _$s9JetEngine16LocalPreferencesC18currentApplicationACvgZ
+          _$s9JetEngine16LocalPreferencesCAA0D0AAWP
+          _$s9JetEngine16LocalPreferencesCMa
+          _$s9JetEngine10AsyncEventC14removeObserveryyAA0D12SubscriptionVyxGF
+          _$s9JetEngine10AsyncEventCMn
+          _$s9JetEngine10AsyncEventCyxGAA0D7EmitterAAMc
+          _$s9JetEngine12EventEmitterP16defaultSchedulerAA04TaskF0_pvgZTj
+          _$s9JetEngine12EventEmitterPAAE11addObserver2on6target6methodAA0C12SubscriptionVy0C0QzGAA13TaskScheduler_p_qd__yAKcqd__ctRld__ClF
+          _$s9JetEngine17EventSubscriptionVMa
+          _$s9JetEngine17EventSubscriptionVMn
+          _$s9JetEngine9SyncEventC14removeObserveryyAA0D12SubscriptionVyxGF
+          _$s9JetEngine9SyncEventC4postyyxF
+          _$s9JetEngine9SyncEventCACyxGycfc
+          _$s9JetEngine9SyncEventCMa
+          _$s9JetEngine9SyncEventCMn
+          _$s9JetEngine9SyncEventCyxGAA0D7EmitterAAMc
+          LIST
+          F="ObjectGraph.swift OpaqueMetatype.swift Promise.swift Logging.swift Preferences.swift Events.swift"
+          lib() { # lib <arch> <out dir> <source dir> <files>
+            mkdir -p $2
+            (cd $3 && xcrun swiftc -target $1-apple-macos15.0 -swift-version 5 -module-name JetEngine -enable-library-evolution -parse-as-library -O -wmo \
+              -emit-library -o $OLDPWD/$2/libJetEngine.dylib -emit-module -emit-module-path $OLDPWD/$2/JetEngine.swiftmodule \
+              -Xlinker -alias_list -Xlinker $OLDPWD/aliases.txt -Xlinker -install_name -Xlinker @rpath/libJetEngine.dylib $4) 2>&1 | grep -E 'error' | sed 's/^/SY /'
+          }
+          client() { # client <dir with the library> <out>
+            xcrun swiftc -swift-version 5 -I $1 -L $1 -lJetEngine -Xlinker -rpath -Xlinker @executable_path/$1 jetengine.swift -o $2 2>&1 | grep -E 'error:' | sed 's/^/SY /'
+          }
+          for a in x86_64 arm64; do
+            lib $a $a . "$F"
+            nm -gU $a/libJetEngine.dylib | awk '{print $3}' | sort > $a/exported.txt
+            echo "SY $a wanted $(wc -l < need.txt) exported-total $(wc -l < $a/exported.txt) missing $(sort need.txt | comm -23 - $a/exported.txt | wc -l)"
+            sort need.txt | comm -23 - $a/exported.txt | sed "s/^/SY $a missing /"
+          done
+          h=$(uname -m)
+          client $h t && { ./t > t.out 2> t.err; echo "SY test exit $?"; sed "s/^/SY /" t.out; grep -o '\[org.darlinghq.test.*' t.err | sed 's/^/SY stderr /'; }
+          ./t missing > missing.out 2>&1; echo "SY missing exit $?"
+          lib $h stage-logging . "ObjectGraph.swift OpaqueMetatype.swift Promise.swift Logging.swift"; test -f stage-logging/libJetEngine.dylib; echo "SY stage logging built $?"
+          lib $h stage-prefs . "ObjectGraph.swift OpaqueMetatype.swift Promise.swift Logging.swift Preferences.swift"; test -f stage-prefs/libJetEngine.dylib; echo "SY stage prefs built $?"
+          lib $h stage-events . "ObjectGraph.swift OpaqueMetatype.swift Promise.swift Logging.swift Preferences.swift Events.swift"; test -f stage-events/libJetEngine.dylib; echo "SY stage events built $?"
+          fault() { # fault <name> <file> <sed expression>
+            mkdir -p src-$1; cp $F src-$1/
+            sed -i '' "$3" src-$1/$2
+            cmp -s $2 src-$1/$2 && echo "SY fault $1 NOT APPLIED"
+            lib $h $1 src-$1 "$F"; client $1 t-$1 && { ./t-$1 > $1.out 2>/dev/null; echo "SY fault $1 test exit $?"; grep '^FAIL' $1.out | sed "s/^/SY fault $1 /" | head -5; }
+          }
+          fault leak Logging.swift 's/^\t\t"<private>"$/\t\tsafe(value)/'
+          fault noscope Preferences.swift 's/key.lookupName + "."/""/'
+          fault retains Events.swift 's/\[weak target\] event in/event in/; s/if let target = target {/do {/'
