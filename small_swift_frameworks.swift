@@ -3,6 +3,7 @@
 import AppAnalytics
 import AppSubscriptions
 import Combine
+import CoreGraphics
 import FaceTimeMacHelperCore
 import Foundation
 import SPShared
@@ -29,7 +30,7 @@ roundTrip(PlacementImpressionData.self)
 roundTrip(UserSubscriptionContextData.self)
 
 func event<T: DataEventType>(_ value: T) -> NSDictionary? {
-	(try? value.toDict(timestampGranularity: .second)).map { $0 as NSDictionary }
+	(try? value.toDict(timestampGranularity: .hour)).map { $0 as NSDictionary }
 }
 let context = try? JSONDecoder().decode(UserSubscriptionContextData.self, from: json)
 check(context.flatMap(event) == object(json), "the context is a part of an event")
