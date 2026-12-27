@@ -303,7 +303,10 @@ final class MapCoordinator: NSObject, @preconcurrency MKMapViewDelegate {
 	}
 
 	private func show(_ content: some View, in view: MKAnnotationView, _ anchor: UnitPoint) {
-		let content = AnyView(content)
+		// QUIRK: the content gets the environment of the map. Tier 2 (black-box), macOS 26.7.3, tests/src/mapkit_swiftui.swift.
+		let environment = host?.environment ?? EnvironmentValues()
+		environment.followAllValues()
+		let content = AnyView(content.environment(\.self, environment))
 		let size: CGSize
 		#if MAPKIT_UIKIT
 			// A picture, because Darling's UIHostingController shows nothing but a UIViewRepresentable.
@@ -320,6 +323,7 @@ final class MapCoordinator: NSObject, @preconcurrency MKMapViewDelegate {
 		#endif
 		if hosted.superview !== view { view.addSubview(hosted) }
 		hosted.frame = CGRect(origin: .zero, size: size)
+		// On macOS the view keeps its first size; here it follows its content.
 		// The middle stays where it is: the map places the view again only if the offset changes.
 		view.frame = CGRect(x: view.frame.midX - size.width / 2, y: view.frame.midY - size.height / 2, width: size.width, height: size.height)
 		view.centerOffset = CGPoint(x: (0.5 - anchor.x) * size.width, y: (0.5 - anchor.y) * size.height)

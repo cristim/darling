@@ -172,6 +172,7 @@ var windows: [NSWindow] = []
 	@Published var tag: Int?
 	@Published var size = 20.0
 	@Published var radius = 5000.0
+	@Published var key = 1
 	var cameras = 0
 }
 
@@ -214,14 +215,29 @@ struct Framed: View {
 	check(isRegion(map, 10, 20, 0.0002, 0.0001) && map.annotations.isEmpty)
 }
 
+struct TestKey: EnvironmentKey { static let defaultValue = 0 }
+extension EnvironmentValues { var testKey: Int { get { self[TestKey.self] } set { self[TestKey.self] = newValue } } }
+var shownKey = 0
+
+/// Reads a value of the environment that nothing else reads.
+struct Pin: View {
+	let size: Double
+	@Environment(\.testKey) private var key
+	var body: some View {
+		shownKey = key
+		return Color.red.frame(width: size, height: size)
+	}
+}
+
 struct Resized: View {
 	@ObservedObject var model: Model
 	let anchor: UnitPoint
 	var body: some View {
 		Map(initialPosition: .region(area)) {
-			Annotation("abc", coordinate: one, anchor: anchor) { Color.red.frame(width: model.size, height: model.size) }
+			Annotation("abc", coordinate: one, anchor: anchor) { Pin(size: model.size) }
 			MapCircle(center: one, radius: model.radius)
 		}
+		.environment(\.testKey, model.key)
 	}
 }
 
@@ -229,6 +245,7 @@ struct Resized: View {
 	let model = Model(), all = [UnitPoint.center, .bottom].map { (anchor: $0, window: open(Resized(model: model, anchor: $0))) }
 	await settle(2)
 	model.radius = 6000
+	model.key = 7
 	for size in [20.0, 40.0] {
 		model.size = size
 		await settle()
@@ -239,8 +256,9 @@ struct Resized: View {
 			}
 			let frame = parent.convert(view.frame, to: map), place = map.convert(one, toPointTo: map)
 			let y = map.isFlipped ? frame.midY - place.y : place.y - frame.midY
-			check(near(frame.width, size, 0.5) && near(frame.height, size, 0.5) && near(frame.midX, place.x, 1), "\(frame) \(place)")
-			check(near(y, (0.5 - anchor.y) * size, 1), "\(frame) \(place)")
+			// The view of macOS keeps its first size. The anchor is on the place in any case.
+			check(frame.width >= 20 && near(frame.midX, place.x, 1) && near(y, (0.5 - anchor.y) * frame.height, 1), "\(frame) \(place)")
+			check(shownKey == 7, "key \(shownKey)")
 			check(map.overlays.count == 1 && near((map.overlays[0] as! MKCircle).radius, 6000, 1))
 		}
 	}

@@ -8,3 +8,4 @@ public struct Repeat<Content: MapContent>: MapContent, PrimitiveMapContent {
 		for i in 0 ..< count { var t = traits; t.ids.append(AnyHashable(i)); t.setTag(i); list.add(content(i), t) }
 	}
 }
+extension EnvironmentValues { func followAllValues() {} }
