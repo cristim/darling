@@ -1,0 +1,21 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/extension-ef-tree']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          mkdir m
+          xcrun clang -fobjc-arc -c QueryClasses.m -o q.o 2>&1 | grep error | sed 's/^/SY build /'
+          xcrun swiftc -swift-version 5 -parse-as-library -enable-library-evolution -module-name ExtensionFoundation -wmo -emit-library -emit-module -emit-module-path m/ExtensionFoundation.swiftmodule -o m/libExtensionFoundation.dylib AppExtensionQuery.swift AppExtensionPoint.swift Protocols.swift q.o -framework Foundation 2>&1 | grep error | sed 's/^/SY build /'
+          xcrun swiftc -swift-version 5 -I m -L m -lExtensionFoundation extensionfoundation.swift -o t 2>&1 | grep error | sed 's/^/SY build /'
+          DYLD_LIBRARY_PATH=m ./t 2>/dev/null | sed 's/^/SY /'; echo "SY exit ${PIPESTATUS[0]}"
