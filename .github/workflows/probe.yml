@@ -1,0 +1,20 @@
+name: appanalytics behaviour
+on: push
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: probe
+        run: |
+          cd probe; A=/System/Library/PrivateFrameworks/AppAnalytics.framework/Versions/A/AppAnalytics
+          swiftc -wmo -O -swift-version 5 -parse-as-library -target x86_64-apple-macos15.0 -enable-library-evolution -emit-library -emit-module -module-name AppAnalytics -Xlinker -install_name -Xlinker $A own/*.swift -o libAppAnalytics.dylib 2> err || { grep -E 'error:' err | sort -u | head; exit 1; }
+          swiftc -swift-version 5 -target x86_64-apple-macos15.0 -I . -L . -lAppAnalytics main.swift -o apple 2> err || { grep -E 'error:' err | sort -u | head -20; exit 1; }
+          cp apple ours; install_name_tool -change $A $PWD/libAppAnalytics.dylib ours; codesign -s - -f ours apple 2>/dev/null
+          for n in apple ours; do echo "##### $n"; perl -e 'alarm 80; exec @ARGV' ./$n 2> err$n || echo "exit $?"; wc -l < err$n; done; echo "=== end"
