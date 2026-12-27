@@ -1,7 +1,7 @@
 name: mac-probe
 on:
   push:
-    branches: ['ci-proof/widgetkit-guest-bins']
+    branches: ['ci-proof/widgetkit-guest-bins-2']
 concurrency:
   group: ${{ github.ref }}
   cancel-in-progress: true
