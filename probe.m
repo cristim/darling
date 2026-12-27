@@ -138,7 +138,7 @@ static void cutSegment(CAPathSegment *segment, double from, double to) {
     CGPoint *p = segment->points;
 
     for (int end = 0; end < 2; end++) {
-        double t = end == 0 ? to : to > 0 ? from / to : 0;
+        double t = end == 0 ? to : from / to;
         CGPoint a = pointBetween(p[0], p[1], t), b = pointBetween(p[1], p[2], t), c = pointBetween(p[2], p[3], t);
         CGPoint d = pointBetween(a, b, t), e = pointBetween(b, c, t), f = pointBetween(d, e, t);
 
@@ -154,6 +154,13 @@ static void cutSegment(CAPathSegment *segment, double from, double to) {
     }
 }
 
+// The place, or the end of the segment it differs from only by rounding
+static double snap(double place, double length, double tolerance) {
+    if (fabs(place) < tolerance)
+        return 0;
+    return fabs(place - length) < tolerance ? length : place;
+}
+
 // QUIRK (observed on macOS 26.7.3): the length decides which segment a fraction falls in and how
 // far into it, but in a curve that is taken as the parameter of the curve, not as a length.
 CGPathRef CAPathCreateRange(CGPathRef path, double start, double end) {
@@ -166,7 +173,9 @@ CGPathRef CAPathCreateRange(CGPathRef path, double start, double end) {
     for (NSUInteger i = 0; lengths != NULL && i < count; i++)
         total += lengths[i] = CAPathSegmentLength(&segments[i], 0, NULL);
 
-    if (total > 0) {
+    if (total == 0 && count > 0) { // only points, which show with round caps
+        range = CGPathCreateMutableCopy(path);
+    } else if (total > 0) {
         BOOL drawing = NO; // the segment before this one is in the range up to its end
         BOOL whole = NO;   // and so is the subpath from its start
 
@@ -175,7 +184,9 @@ CGPathRef CAPathCreateRange(CGPathRef path, double start, double end) {
         end *= total;
         for (NSUInteger i = 0; i < count; i++) {
             CAPathSegment segment = segments[i];
-            double length = lengths[i], from = start - passed, to = end - passed;
+            double length = lengths[i];
+            double from = snap(start - passed, length, total * 1e-6);
+            double to = snap(end - passed, length, total * 1e-6);
 
             passed += length;
             if (segment.starts) {
@@ -225,7 +236,6 @@ static unsigned char alphaAt(int x, int y) {
     return pixels[((H - 1 - y) * W + x) * 4 + 3];
 }
 
-static CGPathRef rangePath;
 static CAShapeLayer *shape(CGPathRef path, double start, double end) {
     CAShapeLayer *layer = [CAShapeLayer layer];
 
@@ -237,7 +247,13 @@ static CAShapeLayer *shape(CGPathRef path, double start, double end) {
     layer.lineWidth = 4;
     start = MAX(start, 0); end = MIN(end, 1);
     if (!(end > start)) layer.strokeColor = NULL;
-    else if (start > 0 || end < 1) { CGPathRef range = CAPathCreateRange(path, start, end); rangePath = range; layer.path = range; }
+    else if (start > 0 || end < 1) layer.path = CAPathCreateRange(path, start, end);
+    return layer;
+}
+
+static CAShapeLayer *thick(CAShapeLayer *layer, NSString *cap) {
+    layer.lineWidth = 12;
+    layer.lineCap = cap;
     return layer;
 }
 
@@ -282,7 +298,8 @@ static void check(int line, CAShapeLayer *layer, double area, int left, int bott
 int main(void) {
     @autoreleasepool {
         CGMutablePathRef lines = CGPathCreateMutable(), curve = CGPathCreateMutable(), parts = CGPathCreateMutable();
-        CGMutablePathRef rects = CGPathCreateMutable();
+        CGMutablePathRef rects = CGPathCreateMutable(), triangle = CGPathCreateMutable();
+        CGMutablePathRef dotted = CGPathCreateMutable(), dot = CGPathCreateMutable();
         CGPathRef rect = CGPathCreateWithRect(CGRectMake(20, 20, 80, 20), NULL);
         CGPathRef ellipse = CGPathCreateWithEllipseInRect(CGRectMake(20, 20, 80, 80), NULL);
 
@@ -298,6 +315,18 @@ int main(void) {
         CGPathAddLineToPoint(parts, NULL, 180, 60);
         CGPathAddRect(rects, NULL, CGRectMake(20, 20, 40, 40));
         CGPathAddRect(rects, NULL, CGRectMake(100, 20, 40, 40));
+        CGPathMoveToPoint(triangle, NULL, 165, 60);
+        CGPathAddLineToPoint(triangle, NULL, 120 + 45 * cos(2 * M_PI / 3), 60 + 45 * sin(2 * M_PI / 3));
+        CGPathAddLineToPoint(triangle, NULL, 120 + 45 * cos(4 * M_PI / 3), 60 + 45 * sin(4 * M_PI / 3));
+        CGPathCloseSubpath(triangle);
+        CGPathMoveToPoint(dotted, NULL, 20, 20);
+        CGPathAddLineToPoint(dotted, NULL, 60, 20);
+        CGPathMoveToPoint(dotted, NULL, 120, 80);
+        CGPathAddLineToPoint(dotted, NULL, 120, 80);
+        CGPathMoveToPoint(dotted, NULL, 160, 20);
+        CGPathAddLineToPoint(dotted, NULL, 200, 20);
+        CGPathMoveToPoint(dot, NULL, 120, 80);
+        CGPathAddLineToPoint(dot, NULL, 120, 80);
 
         // By length, whatever the segments
         CHECK(shape(lines, 0, 1), 640, 20, 18, 179, 21);
@@ -321,6 +350,21 @@ int main(void) {
         CHECK(shape(rects, 0, .5), 640, 18, 18, 61, 61);
         CHECK(shape(rects, .5, 1), 640, 98, 18, 141, 61);
         CHECK(shape(rects, .25, .5), 320, 18, 20, 59, 61);
+
+        CHECK(shape(rect, 0, .9), 720, 20, 18, 101, 41);
+        CHECK(shape(rect, .1, 1), 720, 18, 18, 101, 41);
+
+        // A cut at the end of a side leaves nothing of the next one, although 2 / 3.0 is not exact
+        CHECK(thick(shape(triangle, 0, 2 / 3.0), kCALineCapButt), 1870.84, 91, 21, 167, 108);
+        CHECK(thick(shape(triangle, 0, 2 / 3.0), kCALineCapRound), 1983.23, 91, 15, 170, 108);
+        CHECK(thick(shape(triangle, 1 / 3.0, 1), kCALineCapRound), 1983.38, 91, 11, 170, 104);
+
+        // A point shows with round caps, on either side of a cut that falls on it
+        CHECK(thick(shape(dotted, 0, .5), kCALineCapRound), 704.85, 14, 14, 125, 85);
+        CHECK(thick(shape(dotted, .5, 1), kCALineCapRound), 704.85, 114, 14, 205, 85);
+        CHECK(thick(shape(dotted, 0, .5), kCALineCapButt), 480, 20, 14, 59, 25);
+        CHECK(thick(shape(dot, 0, .5), kCALineCapRound), 112.43, 114, 74, 125, 85);
+        EMPTY(thick(shape(dot, 0, .5), kCALineCapButt));
 
         // Values outside 0 to 1, and nothing
         CHECK(shape(lines, -1, .5), 320, 20, 18, 99, 21);
@@ -352,6 +396,9 @@ int main(void) {
         CGPathRelease(curve);
         CGPathRelease(parts);
         CGPathRelease(rects);
+        CGPathRelease(triangle);
+        CGPathRelease(dotted);
+        CGPathRelease(dot);
         CGPathRelease(rect);
         CGPathRelease(ellipse);
     }
