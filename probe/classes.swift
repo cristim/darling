@@ -1,0 +1,7 @@
+// Which of these classes are subclasses of NSObject, and whether EndpointType is an Objective-C protocol.
+import Foundation
+_ = dlopen("/System/Library/PrivateFrameworks/AppAnalytics.framework/AppAnalytics", RTLD_NOW)
+for n in ["AccessTracker", "AppSessionManager", "BridgedTracker", "Client", "Endpoint", "FlushManager", "LoggingEventProcessor", "SessionManager", "Tracker", "TrackingConsent", "UploadBatchEventConfig", "CrashDetector", "FlushProcessor", "JSON", "LazyEventProcessor", "UploadBatchEventProcessor", "URLSessionUploadClientFactory", "SessionObserver", "ProcessorManager", "AccessSessionManager", "Group"] {
+	let t = _typeByName("12AppAnalytics\(n.utf8.count)\(n)C"); print(n, t is NSObject.Type)
+}
+print("EndpointType", NSProtocolFromString("_TtP12AppAnalytics12EndpointType_") != nil, NSProtocolFromString("AppAnalytics.EndpointType") != nil)

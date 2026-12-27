@@ -1,0 +1,19 @@
+name: appanalytics names
+on: push
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: probe
+        run: |
+          cd probe; swiftc -swift-version 5 classes.swift -o classes 2>&1 | grep error: || true; echo "##### types"; ./classes || echo "exit $?"
+          swiftc -wmo -O -swift-version 5 -parse-as-library -target x86_64-apple-macos15.0 -enable-library-evolution -emit-library -emit-module -module-name AppAnalytics own/*.swift -o libown.dylib 2> err && echo "own compiles" || echo "own does not compile"; grep -E '^own/.*(error|warning):' err | sort -u | cut -c1-260 | head -60 || true
+          [ -f libown.dylib ] || exit 0
+          nm -gjU libown.dylib | sed 's/^_//' | sort -u > have; sort -u names > want; comm -13 have want > missing; wc -l < missing; echo "##### missing"; cat missing; echo "##### near"; grep -E 'fcfc$|cfc$|Endpoint|JSONC' have | head -40; echo "=== end"
