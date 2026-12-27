@@ -14,8 +14,15 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           set +e
-          mkdir m
-          xcrun clang -fobjc-arc -c QueryClasses.m -o q.o 2>&1 | grep error | sed 's/^/SY build /'
-          xcrun swiftc -swift-version 5 -parse-as-library -enable-library-evolution -module-name ExtensionFoundation -wmo -emit-library -emit-module -emit-module-path m/ExtensionFoundation.swiftmodule -o m/libExtensionFoundation.dylib AppExtensionQuery.swift AppExtensionPoint.swift Protocols.swift q.o -framework Foundation 2>&1 | grep error | sed 's/^/SY build /'
-          xcrun swiftc -swift-version 5 -I m -L m -lExtensionFoundation extensionfoundation.swift -o t 2>&1 | grep error | sed 's/^/SY build /'
-          DYLD_LIBRARY_PATH=m ./t 2>/dev/null | sed 's/^/SY /'; echo "SY exit ${PIPESTATUS[0]}"
+          T="-swift-version 5 -target x86_64-apple-macos14"
+          xcrun clang -arch x86_64 -fobjc-arc -c QueryClasses.m -o q.o 2>&1 | grep error | sed 's/^/SY build /'
+          WAIT='^                for await _ in AsyncStream.*$'
+          for v in asis returnsnil ignorescancel; do
+            mkdir $v; cp AppExtensionQuery.swift $v/AppExtensionQuery.swift
+            [ $v = returnsnil ] && sed -i '' "s|$WAIT|                _ = 0|" $v/AppExtensionQuery.swift
+            [ $v = ignorescancel ] && sed -i '' "s|$WAIT|                await withUnsafeContinuation { (_: UnsafeContinuation<Void, Never>) in }|" $v/AppExtensionQuery.swift
+            [ $v != asis ] && cmp -s AppExtensionQuery.swift $v/AppExtensionQuery.swift && echo "SY $v fault not planted"
+            xcrun swiftc $T -parse-as-library -enable-library-evolution -module-name ExtensionFoundation -wmo -emit-library -emit-module -emit-module-path $v/ExtensionFoundation.swiftmodule -o $v/libExtensionFoundation.dylib $v/AppExtensionQuery.swift AppExtensionPoint.swift Protocols.swift q.o -framework Foundation 2>&1 | grep error | sed 's/^/SY build /'
+            xcrun swiftc $T -I $v -L $v -lExtensionFoundation extensionfoundation.swift -o $v/t 2>&1 | grep error | sed 's/^/SY build /'
+            echo "SY == $v"; DYLD_LIBRARY_PATH=$v $v/t 2>/dev/null | grep -E 'Query|PASS|FAIL' | sed 's/^/SY /'; echo "SY $v exit ${PIPESTATUS[0]}"
+          done
