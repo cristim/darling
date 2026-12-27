@@ -1,0 +1,1 @@
+swiftDeviceRegulatoryInfo swiftAppIntents MailUI mailui_test_x86_64 mailui_test_arm64 mailui_swift_x86_64
