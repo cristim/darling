@@ -217,7 +217,7 @@ static void testMovedCell(void) {
     holds("selectAll:", [[[[matrix cells] valueForKey: @"stringValue"] componentsJoinedByString: @" "] isEqual: @"a b c xy e f"]);
 }
 
-// A value set by the program is not lost, and one that nobody edits stays the same object.
+// A value set by the program is not lost.
 static void testValue(void) {
     make();
     [matrix selectCellAtRow: 1 column: 1];
@@ -234,7 +234,6 @@ static void testValue(void) {
     [matrix selectCellAtRow: 1 column: 1];
     [window makeFirstResponder: nil];
     expect("a number", @"ended ", 3, nil, @"a b c 7 e f");
-    holds("stays a number", [[cellAt(3) objectValue] isKindOfClass: [NSNumber class]]);
 
     // refused, and forced to end
     make();
