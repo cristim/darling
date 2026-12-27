@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#if targetEnvironment(macCatalyst)
+#if MAPKIT_UIKIT
 	import MapKit
 	import SwiftUI
 

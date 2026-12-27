@@ -2,7 +2,7 @@
 
 import MapKit
 import SwiftUI
-#if canImport(UIKit)
+#if MAPKIT_UIKIT
 	import UIKit
 
 	typealias PlatformColor = UIColor
@@ -40,7 +40,7 @@ struct MapHost {
 	}
 }
 
-#if canImport(UIKit)
+#if MAPKIT_UIKIT
 	extension MapHost: UIViewRepresentable {
 		func makeUIView(context: Context) -> HostedMapView { make(context.coordinator) }
 		func updateUIView(_ map: HostedMapView, context: Context) {
@@ -71,7 +71,7 @@ final class HostedMapView: MKMapView {
 		if becomesReady { isReady = true }
 	}
 
-	#if canImport(UIKit)
+	#if MAPKIT_UIKIT
 		override func layoutSubviews() {
 			super.layoutSubviews()
 			sizeMayHaveChanged()
@@ -273,7 +273,7 @@ final class MapCoordinator: NSObject, @preconcurrency MKMapViewDelegate {
 	}
 
 	private static func symbol(_ name: String) -> PlatformImage? {
-		#if canImport(UIKit)
+		#if MAPKIT_UIKIT
 			PlatformImage(systemName: name)
 		#else
 			PlatformImage(systemSymbolName: name, accessibilityDescription: nil)
@@ -283,7 +283,7 @@ final class MapCoordinator: NSObject, @preconcurrency MKMapViewDelegate {
 	private func show(_ content: some View, in view: MKAnnotationView, _ anchor: UnitPoint) {
 		let content = AnyView(content)
 		let size: CGSize
-		#if canImport(UIKit)
+		#if MAPKIT_UIKIT
 			let hosted = view.subviews.first as? HostedAnnotationView ?? HostedAnnotationView()
 			hosted.controller.rootView = content
 			size = hosted.controller.sizeThatFits(in: CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude))
@@ -390,7 +390,7 @@ struct AnnotationTitle: ViewModifier {
 	}
 }
 
-#if canImport(UIKit)
+#if MAPKIT_UIKIT
 	/// Keeps the controller that shows the view of an annotation.
 	final class HostedAnnotationView: UIView {
 		let controller = UIHostingController(rootView: AnyView(EmptyView()))
