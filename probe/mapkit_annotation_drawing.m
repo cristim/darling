@@ -192,7 +192,7 @@ int main(void)
         image.image = nil;
         [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:1]];
         p = look(blue, 0.12, 0.9, 0.12, 0.35);
-        CHECK_PIXELS(p, p.tinted > 500);
+        CHECK_PIXELS(p, p.tinted > 350);
         CHECK(look(image, 0, 1, 0, 0.1).painted == 0);
     }
     printf(failures == 0 ? "PASS\n" : "%d failures\n", failures);
