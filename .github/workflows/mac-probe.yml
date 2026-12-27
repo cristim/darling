@@ -8,4 +8,5 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           sw_vers -productVersion
-          bash all.sh
+          clang -fobjc-arc -framework Cocoa -framework QuartzCore -framework UserNotifications probe.m -o probe
+          ./probe
