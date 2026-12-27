@@ -18,6 +18,9 @@ jobs:
         GIT_LFS_SKIP_SMUDGE: 1
       run: |
         git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
+        # repositories that .gitmodules names in the fork itself exist only there
+        git config -f .gitmodules --get-regexp 'submodule\..*\.url' | sed 's/^[^ ]* //' | grep '^https://github.com/${{ github.repository_owner }}/' | sort -u |
+          while read -r u; do git config --global "url.$u.insteadOf" "$u"; done
         git submodule update --init --recursive --depth 1 --jobs 8
         git -C src/external/cocotron fetch --depth 1 https://github.com/cristim/darling-cocotron.git d7f03042012a8e0d44fc1f51830617898a5b03b3
         git -C src/external/cocotron checkout -q FETCH_HEAD && git -C src/external/cocotron log -1 --format='cocotron %H'
