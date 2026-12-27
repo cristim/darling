@@ -13,4 +13,4 @@ jobs:
       - uses: actions/checkout@v4
       - name: probe
         run: |
-          cd probe; swiftc -swift-version 5 types.swift -o types 2>&1 | grep error:; echo "##### types"; ./types || echo "exit $?"; echo "=== end"
+          cd probe; swiftc -swift-version 5 types.swift -o types 2>&1 | grep error: || true; echo "##### types"; ./types || echo "exit $?"; echo "=== end"
