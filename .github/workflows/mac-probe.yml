@@ -14,8 +14,12 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           set +e
-          xcrun swiftc -module-name kindprobe probe.swift -o probe || echo "SY probe compile failed"
-          perl -e 'alarm 120; exec @ARGV' ./probe; echo "SY probe exit $?"
+          cat > reuse.src <<'SWIFT'
+          import Darwin
+          _ = dlopen("/System/Library/PrivateFrameworks/JetUI.framework/JetUI", RTLD_NOW)
+          print("SY generic ReusePool of ViewRecycler<NSView>", _typeByName("5JetUI9ReusePoolVyAA12ViewRecyclerVySo6NSViewCGG") == nil ? "nil" : "ok")
+          SWIFT
+          mv reuse.src main.swift; xcrun swiftc -module-name reuse main.swift -o reuse && perl -e 'alarm 60; exec @ARGV' ./reuse; echo "SY reuse exit $?"
           cat > aliases.txt <<'LIST'
           # The app's names place these in an extension of module _JetEngine_SwiftUI; the JetEngine binary exports them.
           _$s9JetEngine15BaseObjectGraphC6injectyxxmlF _$s9JetEngine15BaseObjectGraphC01_aB8_SwiftUIE6injectyxxmlF
@@ -75,15 +79,15 @@ jobs:
           done
           echo "SY host $(uname -m)"
           h=$(uname -m)
-          client $h t && { ./t; echo "SY test exit $?"; }
+          client $h t && { ./t > t.out 2>&1; echo "SY test exit $?"; sed "s/^/SY /" t.out; }
           ./t missing > missing.out 2>&1; echo "SY missing exit $?"; grep -o 'no dependency registered for .*' missing.out | sed 's/^/SY /'
           fault() { # fault <name> <file> <sed expression>
             mkdir -p src-$1; cp ObjectGraph.swift OpaqueMetatype.swift Promise.swift src-$1/
             sed -i '' "$3" src-$1/$2
             cmp -s $2 src-$1/$2 && echo "SY fault $1 NOT APPLIED"
-            lib $h $1 src-$1; client $1 t-$1 && { ./t-$1 > $1.out 2>&1; echo "SY fault $1 test exit $?"; grep 'SY FAIL' $1.out | sed "s/^SY /SY fault $1 /" | head -5; }
+            lib $h $1 src-$1; client $1 t-$1 && { ./t-$1 > $1.out 2>&1; echo "SY fault $1 test exit $?"; grep '^FAIL' $1.out | sed "s/^/SY fault $1 /" | head -5; }
           }
           fault secondwins Promise.swift 's/guard case .none = result else { return \[\] }//'
-          fault oldwins ObjectGraph.swift 's/{ \$1 }/{ $0 }/g'
+          fault oldwins ObjectGraph.swift 's/{ \$1 }/{ old, _ in old }/g'
           grep -v '^_\$s9JetEngine15BaseObjectGraphC17' aliases.txt > one.txt; cp one.txt aliases.txt
-          lib $h noalias .; client noalias t-noalias && { ./t-noalias > noalias.out 2>&1; echo "SY fault noalias test exit $?"; grep 'SY FAIL' noalias.out | sed 's/^SY /SY fault noalias /'; }
+          lib $h noalias .; client noalias t-noalias && { ./t-noalias > noalias.out 2>&1; echo "SY fault noalias test exit $?"; grep '^FAIL' noalias.out | sed 's/^/SY fault noalias /'; }

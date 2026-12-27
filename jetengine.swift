@@ -7,7 +7,7 @@ import JetEngine
 
 var failures = 0
 func check(_ ok: Bool, _ name: String) {
-	print(ok ? "SY ok: \(name)" : "SY FAIL: \(name)")
+	print(ok ? "ok: \(name)" : "FAIL: \(name)")
 	if !ok { failures += 1 }
 }
 
@@ -19,7 +19,7 @@ struct Wanting: Injectable { typealias MemberObjectGraph = BaseObjectGraph }
 let empty = BaseObjectGraph(name: "empty")
 if CommandLine.arguments.contains("missing") {
 	_ = empty.inject(Unregistered.self)
-	print("SY FAIL: inject returned")
+	print("FAIL: inject returned")
 	exit(0)
 }
 
@@ -100,5 +100,5 @@ for (ours, theirs) in [("$s9JetEngine15BaseObjectGraphC6injectyxxmlF", "$s9JetEn
 	check(a != nil && a == b, "alias \(theirs)")
 }
 
-print("SY failures \(failures)")
+print("failures \(failures)")
 exit(failures == 0 ? 0 : 1)
