@@ -26,11 +26,7 @@ jobs:
         key: lfs-${{ env.KEY }}
     - run: git -C src/external/icu lfs pull && git -C src/external/swift lfs pull
     - name: The change
-      run: |
-        git apply --whitespace=nowarn .ci/darling.patch
-        git -C src/external/cocotron apply "$PWD/.ci/cocotron.patch"
-        cp .ci/coregraphics_display_list.m tests/src/
-        echo "darling_guest_test(coregraphics_display_list ARCHS arm64 x86_64 i386 LIBRARIES CoreGraphics)" >> tests/src/CMakeLists.txt
+      run: git -C src/external/cocotron apply "$PWD/.ci/cocotron.patch"
     - name: Dependencies
       run: |
         sudo apt-get update && sudo apt-get install devscripts equivs debhelper ninja-build

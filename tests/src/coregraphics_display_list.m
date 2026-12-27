@@ -88,6 +88,30 @@ int main(void) {
     play(list);
     CHECK(paintedCount() == 300);
 
+    // A new context starts afresh, whatever an earlier one was left with.
+    Ref other = Create(CGRectMake(0, 0, 40, 40), NULL, NULL, NULL, NULL);
+    CGContextRef first = ContextCreate(other, NULL, NULL);
+    CGAffineTransform initial = CGContextGetCTM(first);
+    CGContextSetRGBFillColor(first, 1, 0, 0, 1);
+    CGContextSaveGState(first);
+    CGContextTranslateCTM(first, 10, 0);
+    CGContextClipToRect(first, CGRectMake(0, 0, 5, 5));
+    CGContextRef second = ContextCreate(other, NULL, NULL);
+    CHECK(second != first);
+    CHECK(CGAffineTransformEqualToTransform(CGContextGetCTM(second), initial));
+    CHECK(CGRectEqualToRect(CGContextGetClipBoundingBox(second), CGRectMake(0, 0, 40, 40)));
+    CGContextFillRect(second, CGRectMake(20, 20, 10, 10));
+    CGContextFillRect(first, CGRectMake(0, 0, 5, 5));
+    CGContextRelease(first);
+    CGContextRelease(second);
+    CGContextRef both = bitmap();
+    DrawInContext(other, both, NULL, NULL);
+    CHECK(paintedCount() == 125);
+    CHECK(pixels[(99 - 25) * 400 + 25 * 4] == 0); // the default colour, black
+    CHECK(pixels[(99 - 2) * 400 + 12 * 4] == 255); // the first context is still red and moved
+    CGContextRelease(both);
+    Release(other);
+
     // The target's transform and clip apply, and its state stays.
     CGContextRef target = bitmap();
     CGContextTranslateCTM(target, -20, -20);
