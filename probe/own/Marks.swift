@@ -150,3 +150,40 @@ public struct Annotation<Label: View, Content: View>: MapContent, PrimitiveMapCo
 		                        symbol: .view(AnyView(content), anchor: anchor), traits: traits))
 	}
 }
+
+/// The same with a place for the details of a selected item. Darling does not show details.
+extension Annotation {
+	@MainActor @preconcurrency public init(
+		coordinate: CLLocationCoordinate2D, anchor: UnitPoint = .center, accessoryAnchor: UnitPoint, @ViewBuilder content: () -> Content,
+		@ViewBuilder label: () -> Label
+	) {
+		self.init(coordinate: coordinate, anchor: anchor, content: content, label: label)
+	}
+
+	@MainActor @preconcurrency public init(
+		_ titleKey: LocalizedStringKey, coordinate: CLLocationCoordinate2D, anchor: UnitPoint = .center, accessoryAnchor: UnitPoint,
+		@ViewBuilder content: () -> Content
+	) where Label == Text {
+		self.init(titleKey, coordinate: coordinate, anchor: anchor, content: content)
+	}
+
+	@MainActor @preconcurrency public init<S>(
+		_ title: S, coordinate: CLLocationCoordinate2D, anchor: UnitPoint = .center, accessoryAnchor: UnitPoint,
+		@ViewBuilder content: () -> Content
+	) where Label == Text, S: StringProtocol {
+		self.init(title, coordinate: coordinate, anchor: anchor, content: content)
+	}
+
+	@MainActor @preconcurrency public init(
+		_ titleResource: LocalizedStringResource, coordinate: CLLocationCoordinate2D, anchor: UnitPoint = .center,
+		accessoryAnchor: UnitPoint, @ViewBuilder content: () -> Content
+	) where Label == Text {
+		self.init(titleResource, coordinate: coordinate, anchor: anchor, content: content)
+	}
+
+	@MainActor @preconcurrency public init(
+		item: MKMapItem, anchor: UnitPoint = .center, accessoryAnchor: UnitPoint = .center, @ViewBuilder content: () -> Content
+	) where Label == Text {
+		self.init(coordinate: item.placemark.coordinate, anchor: anchor, content: content) { Text(verbatim: item.name ?? "") }
+	}
+}

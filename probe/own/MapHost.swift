@@ -3,6 +3,9 @@
 import MapKit
 import SwiftUI
 #if MAPKIT_UIKIT
+	#if canImport(SwiftUIUIKit)
+		import SwiftUIUIKit // Darling's UIViewRepresentable
+	#endif
 	import UIKit
 
 	typealias PlatformColor = UIColor
@@ -14,10 +17,19 @@ import SwiftUI
 	typealias PlatformImage = NSImage
 #endif
 
+@MainActor private func platformColor(_ color: Color, _ environment: EnvironmentValues) -> PlatformColor {
+	#if MAPKIT_UIKIT
+		let color = color.resolve(in: environment) // Darling has no UIColor(Color).
+		return UIColor(red: CGFloat(color.red), green: CGFloat(color.green), blue: CGFloat(color.blue), alpha: CGFloat(color.opacity))
+	#else
+		return NSColor(color)
+	#endif
+}
+
 /// Shows the content and the settings of a Map in an MKMapView.
 struct MapHost {
 	struct Selection {
-		let value: AnyHashable?
+		let get: () -> AnyHashable?
 		let set: (AnyHashable?) -> Void
 	}
 
@@ -122,6 +134,7 @@ final class MapCoordinator: NSObject, @preconcurrency MKMapViewDelegate {
 
 	func update(_ map: MKMapView, _ host: MapHost, animated: Bool) {
 		let isFirst = self.host == nil
+		var contentChanged = false
 		self.host = host
 		let style = host.environment.mapStyle.configuration
 		if !isSame(map.preferredConfiguration, style) { map.preferredConfiguration = style }
@@ -136,14 +149,22 @@ final class MapCoordinator: NSObject, @preconcurrency MKMapViewDelegate {
 				map.cameraZoomRange = range
 			}
 			if map.cameraBoundary !== host.bounds?.boundary { map.cameraBoundary = host.bounds?.boundary }
+			let places = marks.map(\.coordinate), overlays = shapes.map { ObjectIdentifier($0.overlay) }
 			updateMarks(map, host)
 			updateShapes(map, host)
 			updateSelection(map, host)
+			contentChanged = !places.elementsEqual(marks.map(\.coordinate)) { $0.latitude == $1.latitude && $0.longitude == $1.longitude }
+				|| overlays != shapes.map { ObjectIdentifier($0.overlay) }
 		}
 		if isFirst || (host.followsPosition && host.position != requestedPosition) {
 			requestedPosition = host.position
 			shownPosition = host.position
 			applyPosition(in: map, animated: animated && !isFirst)
+		} else if contentChanged, let requestedPosition, requestedPosition.isAutomatic {
+			// QUIRK: the map frames new content also if the program has moved the map view in the meantime.
+			// Tier 2 (black-box), macOS 26.7.3, tests/src/mapkit_swiftui.swift.
+			shownPosition = requestedPosition
+			applyPosition(in: map, animated: animated)
 		}
 	}
 
@@ -198,11 +219,12 @@ final class MapCoordinator: NSObject, @preconcurrency MKMapViewDelegate {
 	// MARK: Markers and annotations
 
 	private struct MarkKey: Hashable {
-		var tag: AnyHashable?, title: String?, latitude = 0.0, longitude = 0.0, isView: Bool
+		var tag: AnyHashable?, ids: [AnyHashable], title: String?, latitude = 0.0, longitude = 0.0, isView: Bool
 		init(_ mark: MapContentList.Mark, _ title: String?) {
 			if case .view = mark.symbol { isView = true } else { isView = false }
 			tag = mark.traits.tag
-			guard tag == nil else { return }
+			ids = mark.traits.ids
+			guard tag == nil, ids.isEmpty else { return }
 			self.title = title
 			latitude = mark.coordinate.latitude
 			longitude = mark.coordinate.longitude
@@ -261,7 +283,7 @@ final class MapCoordinator: NSObject, @preconcurrency MKMapViewDelegate {
 			guard let view = view as? MKMarkerAnnotationView else { return }
 			view.titleVisibility = visibility(traits.titles)
 			view.subtitleVisibility = visibility(traits.subtitles)
-			view.markerTintColor = traits.tintColor.map { PlatformColor($0) }
+			view.markerTintColor = traits.tintColor.map { platformColor($0, environment) }
 			view.glyphText = glyph?(environment)
 			view.glyphImage = systemImage.flatMap(Self.symbol) ?? image.flatMap { PlatformImage(named: $0) }
 			// Only a marker with a tag can be selected.
@@ -284,9 +306,13 @@ final class MapCoordinator: NSObject, @preconcurrency MKMapViewDelegate {
 		let content = AnyView(content)
 		let size: CGSize
 		#if MAPKIT_UIKIT
-			let hosted = view.subviews.first as? HostedAnnotationView ?? HostedAnnotationView()
-			hosted.controller.rootView = content
-			size = hosted.controller.sizeThatFits(in: CGSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude))
+			// A picture, because Darling's UIHostingController shows nothing but a UIViewRepresentable.
+			let hosted = view.subviews.first as? UIImageView ?? UIImageView()
+			let renderer = ImageRenderer(content: content)
+			renderer.scale = max(1, environment.displayScale)
+			let picture = renderer.cgImage.map { UIImage(cgImage: $0, scale: renderer.scale, orientation: .up) }
+			hosted.image = picture
+			size = picture?.size ?? .zero
 		#else
 			let hosted = view.subviews.first as? NSHostingView<AnyView> ?? NSHostingView(rootView: content)
 			hosted.rootView = content
@@ -294,7 +320,8 @@ final class MapCoordinator: NSObject, @preconcurrency MKMapViewDelegate {
 		#endif
 		if hosted.superview !== view { view.addSubview(hosted) }
 		hosted.frame = CGRect(origin: .zero, size: size)
-		view.frame.size = size
+		// The middle stays where it is: the map places the view again only if the offset changes.
+		view.frame = CGRect(x: view.frame.midX - size.width / 2, y: view.frame.midY - size.height / 2, width: size.width, height: size.height)
 		view.centerOffset = CGPoint(x: (0.5 - anchor.x) * size.width, y: (0.5 - anchor.y) * size.height)
 	}
 
@@ -329,11 +356,12 @@ final class MapCoordinator: NSObject, @preconcurrency MKMapViewDelegate {
 
 	private func configure(_ renderer: MKOverlayPathRenderer, _ shape: MapContentList.Shape) {
 		let traits = shape.traits, isLine = shape.overlay is MKPolyline
-		let tint = PlatformColor(traits.tintColor ?? .accentColor)
+		let environment = host?.environment ?? EnvironmentValues()
+		let tint = platformColor(traits.tintColor ?? .accentColor, environment)
 		// GUESS: without a style, a line is drawn and an area is filled in the tint color.
 		let outlined = isLine || traits.strokeColor != nil || traits.strokeStyle != nil
-		renderer.strokeColor = outlined ? traits.strokeColor.map { PlatformColor($0) } ?? tint : nil
-		renderer.fillColor = isLine ? nil : traits.fillColor.map { PlatformColor($0) } ?? tint
+		renderer.strokeColor = outlined ? traits.strokeColor.map { platformColor($0, environment) } ?? tint : nil
+		renderer.fillColor = isLine ? nil : traits.fillColor.map { platformColor($0, environment) } ?? tint
 		let style = traits.strokeStyle ?? StrokeStyle(lineWidth: 1)
 		renderer.lineWidth = style.lineWidth
 		renderer.lineCap = style.lineCap
@@ -360,9 +388,10 @@ final class MapCoordinator: NSObject, @preconcurrency MKMapViewDelegate {
 	private func updateSelection(_ map: MKMapView, _ host: MapHost) {
 		guard let selection = host.selection else { return }
 		let selected = map.selectedAnnotations.first as? MapMark
-		guard selected?.mark.traits.tag != selection.value else { return }
+		let value = selection.get()
+		guard selected?.mark.traits.tag != value else { return }
 		if let selected { map.deselectAnnotation(selected, animated: false) }
-		if let value = selection.value, let mark = marks.first(where: { $0.mark.traits.tag == value }) {
+		if let value, let mark = marks.first(where: { $0.mark.traits.tag == value }) {
 			map.selectAnnotation(mark, animated: false)
 		}
 	}
@@ -373,7 +402,7 @@ final class MapCoordinator: NSObject, @preconcurrency MKMapViewDelegate {
 	private func selectionChanged(_ map: MKMapView) {
 		guard !changing, let selection = host?.selection else { return }
 		let tag = (map.selectedAnnotations.first as? MapMark)?.mark.traits.tag
-		if tag != selection.value { selection.set(tag) }
+		if tag != selection.get() { selection.set(tag) }
 	}
 }
 
@@ -389,23 +418,3 @@ struct AnnotationTitle: ViewModifier {
 		}
 	}
 }
-
-#if MAPKIT_UIKIT
-	/// Keeps the controller that shows the view of an annotation.
-	final class HostedAnnotationView: UIView {
-		let controller = UIHostingController(rootView: AnyView(EmptyView()))
-
-		init() {
-			super.init(frame: .zero)
-			controller.view.backgroundColor = .clear
-			addSubview(controller.view)
-		}
-
-		required init?(coder: NSCoder) { nil }
-
-		override func layoutSubviews() {
-			super.layoutSubviews()
-			controller.view.frame = bounds
-		}
-	}
-#endif

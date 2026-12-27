@@ -109,7 +109,7 @@ public struct MapContentView<SelectionValue: Hashable, Content: MapContent>: Vie
 
 	@MainActor @preconcurrency public var body: some View {
 		var list = MapContentList()
-		list.add(content, MapContentTraits())
+		list.add(content, MapContentTraits(selectionType: selection == nil ? nil : SelectionValue.self))
 		let current: MapCameraPosition = switch position {
 		case .automatic: .automatic
 		case .initial(let position): position
@@ -120,7 +120,7 @@ public struct MapContentView<SelectionValue: Hashable, Content: MapContent>: Vie
 		return MapHost(
 			position: current, followsPosition: followsPosition, bounds: bounds, modes: modes, list: list, environment: environment,
 			selection: selection.map { selection in
-				MapHost.Selection(value: selection.wrappedValue.map { AnyHashable($0) }) { selection.wrappedValue = $0?.base as? SelectionValue }
+				MapHost.Selection(get: { selection.wrappedValue.map { AnyHashable($0) } }) { selection.wrappedValue = $0?.base as? SelectionValue }
 			})
 	}
 }

@@ -85,6 +85,15 @@ public struct MapCameraPosition: Equatable {
 
 	init(_ kind: Kind) { self.kind = kind }
 
+	/// Whether the map frames its content.
+	var isAutomatic: Bool {
+		switch kind {
+		case .automatic: true
+		case .userLocation(_, let fallback): fallback.isAutomatic // Nothing locates the user.
+		default: false
+		}
+	}
+
 	public static var automatic: MapCameraPosition { MapCameraPosition(.automatic) }
 	public static func camera(_ camera: MapCamera) -> MapCameraPosition { MapCameraPosition(.camera(camera)) }
 	public static func region(_ region: MKCoordinateRegion) -> MapCameraPosition { MapCameraPosition(.region(region)) }
