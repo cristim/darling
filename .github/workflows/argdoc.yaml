@@ -1,0 +1,20 @@
+name: argument document test
+on: { push: { branches: ['ci-proof/argument-document-*'] } }
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sw_vers
+          for t in types class; do A=$PWD/$t.app; mkdir -p $A/Contents/MacOS; clang -fobjc-arc -framework Cocoa sub.m -o $A/Contents/MacOS/sub
+            P=$A/Contents/Info.plist; plutil -create xml1 $P; plutil -insert CFBundleExecutable -string sub $P; plutil -insert CFBundleIdentifier -string test.sub.$t $P; plutil -insert CFBundlePackageType -string APPL $P
+            C=; [ $t != class ] || C='"NSDocumentClass":"Doc",'
+            plutil -insert CFBundleDocumentTypes -json "[{\"CFBundleTypeName\":\"Test map\",\"CFBundleTypeRole\":\"Editor\",${C}\"CFBundleTypeExtensions\":[\"osz\"]}]" $P
+            codesign -s - -f $A; done
+          echo data > beats.osz
+          for t in types class; do for a in "$PWD/beats.osz" ""; do echo "== $t, own controller, argument ${a:+file}"; SUB=1 $t.app/Contents/MacOS/sub ${a:+"$a"} 2>/dev/null || true; done; done
+          echo "== the regression test"
+          clang -fno-objc-arc -framework Cocoa argdoc-test.m -o argdoc-test
+          ./argdoc-test 2>&1 | grep -E 'FAIL|PASS' || true
