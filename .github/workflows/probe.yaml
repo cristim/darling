@@ -1,0 +1,17 @@
+name: probe
+on: push
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash run.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: appintents-bin
+          path: out/
+          retention-days: 3
