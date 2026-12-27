@@ -1,0 +1,59 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/smallswift-1']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          uname -m
+          R=https://raw.githubusercontent.com/darlinghq/darling/master/src/private-frameworks/AppAnalytics/src
+          for f in Values Data Consent Processors Session Tracker; do curl -sfL $R/$f.swift -o AA_$f.swift || echo "SY fetch $f failed"; done
+          printf 'module FaceTimeMacHelperCore {\n header "FaceTimeMacHelperCore.h"\n export *\n}\n' > module.modulemap
+          grep '^_\$s' need.h | sort > need.txt
+          echo "SY need $(wc -l < need.txt)"
+          lib() {
+            a=$1 d=$2 m=$3; shift 3
+            extra=; [ $m = FaceTimeMacHelperCore ] && extra="-import-underlying-module -Xcc -fmodule-map-file=$PWD/module.modulemap -Xcc -I$PWD"
+            xcrun swiftc -target $a-apple-macosx14.0 -swift-version 5 -O -wmo -parse-as-library -enable-library-evolution -emit-library -emit-module -emit-module-path $d/$m.swiftmodule -module-name $m -I $d -L $d $extra "$@" -Xlinker -install_name -Xlinker @rpath/lib$m.dylib -o $d/lib$m.dylib > log 2>&1 || grep error log | head -20 | sed 's/^/SY /'
+          }
+          build() {
+            mkdir -p $2
+            lib $1 $2 AppAnalytics AA_*.swift
+            lib $1 $2 AppSubscriptions AppSubscriptions.swift -lAppAnalytics
+            lib $1 $2 FaceTimeMacHelperCore MacHelper.swift
+            lib $1 $2 TelephonyUI TaskQueue.swift
+            lib $1 $2 ScreenContinuityServices ContinuityLaunchRequest.swift
+            lib $1 $2 SPShared Oneshot.swift
+          }
+          MODS="AppAnalytics AppSubscriptions FaceTimeMacHelperCore TelephonyUI ScreenContinuityServices SPShared"
+          test_() {
+            xcrun swiftc -target $1-apple-macosx14.0 -swift-version 5 -I $2 -L $2 $(for m in $MODS; do echo -n " -l$m"; done) -Xcc -fmodule-map-file=$PWD/module.modulemap -Xcc -I$PWD small_swift_frameworks.swift -Xlinker -rpath -Xlinker $PWD/$2 -o $2/t > log 2>&1 || grep error log | head -20 | sed 's/^/SY /'
+            perl -e 'alarm 60; exec @ARGV' $2/t > $2/out 2>&1; echo "SY $3 $1 exit $?"; grep -E '^(FAIL|ok)' $2/out | sed "s/^/SY $3 /"
+          }
+          for a in x86_64 arm64; do
+            build $a $a
+            for m in AppSubscriptions FaceTimeMacHelperCore TelephonyUI ScreenContinuityServices SPShared; do nm -gU $a/lib$m.dylib | awk '{print $3}'; done | sort > $a/have.txt
+            echo "SY $a exported $(comm -12 need.txt $a/have.txt | wc -l) missing: $(comm -23 need.txt $a/have.txt | tr '\n' ' ')"
+          done
+          H=$(uname -m)
+          test_ $H $H good
+          plant() {
+            cp $2 $2.good; sed -i '' "$3" $2; cmp -s $2 $2.good && echo "SY $1 sed did nothing"
+            rm -rf p; build $H p; test_ $H p $1; mv $2.good $2
+          }
+          plant nowait TaskQueue.swift 's/await previous?.value/_ = previous/'
+          plant nocancel Oneshot.swift 's/subscription?.cancel()/_ = subscription/'
+          plant drop AppSubscriptions.swift 's/case .bool(let value): try container.encode(value)/case .bool: try container.encodeNil()/'
