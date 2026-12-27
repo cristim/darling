@@ -1,1 +1,1 @@
-AppKit_arm64 AppKit_x86_64 Email email_test_x86_64 email_test_arm64
+AppKit_arm64 AppKit_x86_64
