@@ -17,33 +17,30 @@ final class Listener: AvatarViewRenderingEventListener {
 	func avatarViewDidFinishRendering() { calls += 1 }
 }
 
-func redPhoto() -> Data {
-	let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 8, pixelsHigh: 8, bitsPerSample: 8, samplesPerPixel: 4,
-	                              hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
-	for x in 0..<8 { for y in 0..<8 { bitmap.setColor(NSColor(deviceRed: 1, green: 0, blue: 0, alpha: 1), atX: x, y: y) } }
-	return bitmap.representation(using: .png, properties: [:])!
-}
+/// A red picture of 4 x 4 pixels.
+let redPhoto = Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAEElEQVR42mP4z8AARwzEcQCukw/xOF6MEQAAAABJRU5ErkJggg==")!
 
 /// Shows the picture in a window and counts its red and its white pixels.
 @MainActor func draw(_ contact: CNContact, _ listener: Listener? = nil) -> (red: Int, white: Int) {
-	let frame = NSRect(x: 0, y: 0, width: 64, height: 64)
+	let side = 64
+	let frame = NSRect(x: 0, y: 0, width: side, height: side)
 	let window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
+	window.isReleasedWhenClosed = false
 	let view = NSHostingView(rootView: AvatarView(contact: contact, listener: listener))
-	view.frame = frame
 	window.contentView = view
 	window.orderFront(nil)
-	RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
-	guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return (-1, -1) }
-	view.cacheDisplay(in: view.bounds, to: bitmap)
+	RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.6))
+	view.layoutSubtreeIfNeeded()
+	let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: numericCast(side), pixelsHigh: numericCast(side),
+	                              bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+	                              colorSpaceName: "NSDeviceRGBColorSpace", bytesPerRow: numericCast(side * 4), bitsPerPixel: 32)!
+	view.layer!.render(in: NSGraphicsContext(bitmapImageRep: bitmap)!.cgContext)
+	let bytes = UnsafeBufferPointer(start: bitmap.bitmapData()!, count: side * side * 4)
 	var red = 0, white = 0
-	for x in 0..<bitmap.pixelsWide {
-		for y in 0..<bitmap.pixelsHigh {
-			guard let color = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB), color.alphaComponent > 0.9 else { continue }
-			if color.redComponent > 0.9 && color.greenComponent < 0.1 { red += 1 }
-			if color.redComponent > 0.9 && color.greenComponent > 0.9 { white += 1 }
-		}
+	for pixel in stride(from: 0, to: bytes.count, by: 4) where bytes[pixel] > 230 && bytes[pixel + 3] > 230 {
+		if bytes[pixel + 1] < 25 { red += 1 } else if bytes[pixel + 1] > 230 { white += 1 }
 	}
-	window.orderOut(nil)
+	window.close()
 	return (red, white)
 }
 
@@ -57,10 +54,18 @@ func redPhoto() -> Data {
 	check(initials.white > 0 && initials.red == 0, "initials: \(initials)")
 
 	let photographed = named.mutableCopy() as! CNMutableContact
-	photographed.imageData = redPhoto()
+	photographed.imageData = redPhoto
 	let photo = draw(photographed)
 	check(photo.red > 1000 && photo.white == 0, "photo: \(photo)")
-	check(draw(CNContact()).red == 0, "a contact without a name")
+	let person = draw(CNContact())
+	check(person.white > 100 && person.red == 0, "a contact without a name: \(person)")
+	let spaces = CNMutableContact()
+	spaces.givenName = "  "
+	check(draw(spaces) == person, "a name of spaces is no name")
+	let company = named.mutableCopy() as! CNMutableContact
+	company.contactType = .organization
+	let building = draw(company)
+	check(building.white > 100 && building != person && building != initials, "an organization: \(building)")
 
 	check(ContactEntity.typeDisplayRepresentation.name.key.isEmpty == false, "the type has a name")
 	do {

@@ -11,7 +11,7 @@ public protocol AvatarViewRenderingEventListener: AnyObject {
     func avatarViewDidFinishRendering()
 }
 
-/// The round picture of a contact: its photo, else its initials, else a symbol.
+/// The round picture of a contact: its photo, else its initials, else a drawing of a person or a building.
 public struct AvatarView: View {
     private let picture: Picture
     private weak var listener: (any AvatarViewRenderingEventListener)?
@@ -31,9 +31,13 @@ public struct AvatarView: View {
                     Image(nsImage: image).resizable().scaledToFill().frame(width: side, height: side)
                 case .initials(let text):
                     Text(verbatim: text).font(.system(size: side * 0.4)).foregroundColor(.white)
-                case .symbol(let name):
-                    Image(systemName: name).resizable().scaledToFit().foregroundColor(.white)
-                        .frame(width: side * 0.5, height: side * 0.5)
+                case .person:
+                    VStack(spacing: side * 0.05) {
+                        Circle().fill(Color.white).frame(width: side * 0.3, height: side * 0.3)
+                        Capsule().fill(Color.white).frame(width: side * 0.55, height: side * 0.25)
+                    }
+                case .organization:
+                    Rectangle().fill(Color.white).frame(width: side * 0.35, height: side * 0.5)
                 }
             }
             .frame(width: side, height: side)
@@ -48,11 +52,13 @@ public struct AvatarView: View {
 enum Picture {
     case photo(NSImage)
     case initials(String)
-    case symbol(String)
+    case person
+    case organization
 
     init(_ contact: CNContact) {
-        func text(_ key: String, _ value: KeyPath<CNContact, String>) -> String {
-            contact.isKeyAvailable(key) ? contact[keyPath: value] : ""
+        func initial(_ key: String, _ value: KeyPath<CNContact, String>) -> Character? {
+            guard contact.isKeyAvailable(key) else { return nil }
+            return contact[keyPath: value].first { !$0.isWhitespace }
         }
         func image(_ key: String, _ value: KeyPath<CNContact, Data?>) -> NSImage? {
             contact.isKeyAvailable(key) ? contact[keyPath: value].flatMap(NSImage.init(data:)) : nil
@@ -62,9 +68,12 @@ enum Picture {
             self = .photo(photo)
             return
         }
-        let organization = contact.isKeyAvailable(CNContactTypeKey) && contact.contactType == .organization
-        let names = [text(CNContactGivenNameKey, \.givenName), text(CNContactFamilyNameKey, \.familyName)]
-        let initials = organization ? "" : String(names.compactMap(\.first)).uppercased()
-        self = initials.isEmpty ? .symbol(organization ? "building.2.fill" : "person.fill") : .initials(initials)
+        if contact.isKeyAvailable(CNContactTypeKey) && contact.contactType == .organization {
+            self = .organization
+            return
+        }
+        let initials = [initial(CNContactGivenNameKey, \.givenName), initial(CNContactFamilyNameKey, \.familyName)]
+        let text = String(initials.compactMap { $0 }).uppercased()
+        self = text.isEmpty ? .person : .initials(text)
     }
 }

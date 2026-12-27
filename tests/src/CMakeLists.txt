@@ -2529,6 +2529,7 @@ if (TARGET swiftSwiftUI AND TARGET swiftAppIntents AND TARGET swiftContacts AND 
 		SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/contactsuicore_swift.swift"
 		MODULES SwiftUI AppIntents AppKit Contacts Foundation
 		SUBDIR_MODULES ContactsUICore/ContactsUICore
+		PROGRAM
 		FLAGS -Xfrontend -disable-all-autolinking -Xfrontend -disable-force-load-symbols ${swiftui_flags})
 	add_darling_executable(contactsuicore_swift_x86_64 ARCHS x86_64 SOURCES ${contactsuicore_swift_test_OBJECT})
 	set_target_properties(contactsuicore_swift_x86_64 PROPERTIES LINKER_LANGUAGE C)
