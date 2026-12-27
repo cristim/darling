@@ -12,6 +12,8 @@
 
 // A framework, a superclass and the classes that derive from it
 static const char *const classes[][3] = {
+	{ "GeoServices", "PBCodable",
+		"GEOAnalyticsPipelineStateData " },
 	{ "MapsSupport", "NSObject",
 		"GCDTimer MSPFeedbackSubmissionTicket MSPLowFuelDetails MSPMapsInstallState MSPMapsPaths "
 		"MSPMapsPushDaemonRemoteProxy MSPMutableHistoryEntry MSPSharedTripCapabilityLevelFetcher MSPSharedTripContact "
@@ -121,7 +123,7 @@ static void testNames(void)
 			expect(![class performSelector:@selector(darlingTestMessage)]
 				&& ![[[[class alloc] init] autorelease] performSelector:@selector(darlingTestMessage)], [each UTF8String]);
 			// Their fields are not known here, so a message with content cannot be read.
-			if (!strcmp(classes[i][1], "PBCodable"))
+			if ([class isSubclassOfClass:NSClassFromString(@"PBCodable")])
 				expect(![[class alloc] initWithData:[NSData dataWithBytes:"\x08\x01" length:2]], [each UTF8String]);
 #endif
 		}
