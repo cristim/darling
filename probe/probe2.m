@@ -1,0 +1,16 @@
+#import <AppKit/AppKit.h>
+#include <dlfcn.h>
+@interface NSObject (VK)
+- (id)initWithCGImage:(CGImageRef)i orientation:(NSInteger)o requestType:(NSUInteger)t;
+- (int)processRequest:(id)r progressHandler:(void (^)(double))p completionHandler:(void (^)(id, NSError *))c;
+- (void)translateTo:(NSString *)t withCompletion:(void (^)(id, NSError *))c; - (void)translateFrom:(NSString *)f to:(NSString *)t withCompletion:(void (^)(id, NSError *))c;
+- (NSArray *)paragraphs; - (NSArray *)allLines; - (BOOL)hasResultsForAnalysisTypes:(NSUInteger)t;
+@end
+static void err(const char *w, id r, NSError *e) { printf("%s: result %d paragraphs %s%d, error %d", w, r != nil, r && ![r paragraphs] ? "nil " : "", (int)[r paragraphs].count, e != nil); if (e) { NSString *d = e.domain; printf(" code %ld domain %s length %d", (long)e.code, [d isEqual:@"com.apple.VisionKit.ImageAnalyzer"] ? "=ImageAnalyzer" : [d isEqual:@"com.apple.VisionKit.ImageAnalysis"] ? "=ImageAnalysis" : [d isEqual:@"com.apple.VisionKit.Translation"] ? "=Translation" : [d isEqual:NSCocoaErrorDomain] ? "Cocoa" : "other", (int)d.length); } printf(" main %d\n", NSThread.isMainThread); }
+static void spin(double s, BOOL (^u)(void)) { NSDate *end = [NSDate dateWithTimeIntervalSinceNow:s]; while (end.timeIntervalSinceNow > 0 && !u()) [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:.05]]; }
+int main(void) { setvbuf(stdout, NULL, _IONBF, 0); @autoreleasepool { @try { dlopen("/System/Library/PrivateFrameworks/VisionKitCore.framework/VisionKitCore", RTLD_NOW); [NSApplication sharedApplication];
+	CGColorSpaceRef s = CGColorSpaceCreateDeviceRGB(); CGContextRef c = CGBitmapContextCreate(NULL, 400, 300, 8, 0, s, kCGImageAlphaPremultipliedLast); CGContextSetRGBFillColor(c, 1, 1, 1, 1); CGContextFillRect(c, CGRectMake(0, 0, 400, 300)); CGImageRef blank = CGBitmapContextCreateImage(c);
+	__block id found = nil; id a = [NSClassFromString(@"VKCImageAnalyzer") new]; [a processRequest:[[NSClassFromString(@"VKCImageAnalyzerRequest") alloc] initWithCGImage:blank orientation:0 requestType:1] progressHandler:nil completionHandler:^(id an, NSError *e) { found = an; }]; spin(30, ^{ return (BOOL)(found != nil); }); printf("analysis %d\n", found != nil);
+	Class C = [found class]; printf("secure %d coding %d\n", [C respondsToSelector:@selector(supportsSecureCoding)] && [C supportsSecureCoding], [found conformsToProtocol:@protocol(NSCoding)]); NSError *e = nil; NSData *d = [NSKeyedArchiver archivedDataWithRootObject:found requiringSecureCoding:YES error:&e]; printf("archived %d error %ld\n", d != nil, (long)e.code); if (d) { id b = [NSKeyedUnarchiver unarchivedObjectOfClass:C fromData:d error:&e]; printf("back %d same class %d lines %s%d results %d\n", b != nil, [b class] == C, [b allLines] ? "" : "nil ", (int)[b allLines].count, [b hasResultsForAnalysisTypes:NSUIntegerMax]); }
+	for (int k = 0; k < 2; k++) { __block int n = 0; void (^done)(id, NSError *) = ^(id r, NSError *x) { n++; err(k ? "from to" : "to", r, x); }; k ? [found translateFrom:@"en" to:@"de" withCompletion:done] : [found translateTo:@"de" withCompletion:done]; printf("at once %d\n", n); spin(20, ^{ return (BOOL)(n > 0); }); printf("calls %d\n", n); }
+	} @catch (NSException *e) { printf("an exception\n"); } printf("end\n"); } return 0; }
