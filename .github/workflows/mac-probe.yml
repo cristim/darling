@@ -1,0 +1,50 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/uikit-textfmt3']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          # need.h is a plain list of symbols; drop the underscore that was doubled when it was written
+          sed 's/^__/_/' need.h | grep . | sort > need.txt; echo "SY need $(wc -l < need.txt)"
+          cp TextFormatting.swift /tmp/TF.swift
+          S=$(xcrun --sdk iphonesimulator --show-sdk-path)
+          printf '#import <UIKit/UIKit.h>\ntypedef NS_ENUM(NSInteger, UITextFormattingViewControllerFormattingDescriptorAttributeState) { UITextFormattingViewControllerFormattingDescriptorAttributeStateUnspecified = 0 };\n' > shimtypes.h
+          mkdir shim; mv shimtypes.h shim/; printf 'module Shim { header "shimtypes.h" export * }\n' > shim/module.modulemap
+          for a in arm64 x86_64; do
+            # Apple's headers hide these two names from Swift and nest the third; the ObjC names, which are mangled, are unchanged
+            printf 'import Shim\n' | cat - TextFormatting.swift | sed -E -e 's/UITextFormattingViewController(FormattingDescriptor|ChangeValue)([^A-Za-z]|$)/__UITextFormattingViewController\1\2/g' -e 's/UITextFormattingViewControllerTextList/UITextFormattingViewController.TextList/g' > tf_s.swift
+            xcrun swiftc -target $a-apple-ios18.0-simulator -sdk $S -module-name UIKit -import-underlying-module -enable-library-evolution -parse-as-library -wmo -I shim -emit-object -o o_$a.o tf_s.swift group.swift glassstub.swift 2>err.txt
+            echo "SY symbols compile $a rc=$?"; grep -m6 'error:' err.txt | sed 's/.*error:/SY error:/'
+            nm -gU o_$a.o | awk '{print $3}' | sort > have.txt
+            echo "SY $a exported-of-need $(comm -12 need.txt have.txt | wc -l | tr -d ' ') missing $(comm -23 need.txt have.txt | tr '\n' ' ')"
+            nm -u o_$a.o | grep 'OBJC_CLASS.*TextFormatting' | sed "s/^/SY $a undef /"
+          done
+          M=$(xcrun --sdk macosx --show-sdk-path)
+          # behaviour of our code, under names that do not clash with Apple's
+          mkdir ours
+          ren() { sed -e 's/UITextFormattingViewController/SYFormattingViewController/g' -e 's/fixedGroup/syFixedGroup/g' -e 's/_clearGlass/sy_clearGlass/g' "$1" > ours/$(basename $1); }
+          for f in TextFormatting.swift group.swift glass.swift test.swift UITextFormattingViewController.h impl.m; do ren $f; done
+          sed -i '' 's|<UIKit/UIViewController.h>|<UIKit/UIKit.h>|' ours/UITextFormattingViewController.h
+          (echo '#import "SYHeader.h"'; cat ours/impl.m) > ours/impl2.m; cp ours/UITextFormattingViewController.h ours/SYHeader.h
+          build() { # arch suffix
+            F="-isysroot $M -iframework $M/System/iOSSupport/System/Library/Frameworks"
+            xcrun clang -target $1-apple-ios18.0-macabi $F -fobjc-arc -c ours/impl2.m -o impl_$1.o 2>err.txt; r=$?
+            xcrun swiftc -target $1-apple-ios18.0-macabi -sdk $M -Fsystem $M/System/iOSSupport/System/Library/Frameworks -I $M/System/iOSSupport/usr/lib/swift -import-objc-header ours/SYHeader.h -o ours_$1 ours/TextFormatting.swift ours/group.swift ours/glass.swift ours/test.swift impl_$1.o 2>>err.txt
+            echo "SY ours compile $1 clang=$r swift=$?"; grep -m6 'error:' err.txt | sed 's/.*error:/SY error:/'
+          }
+          build arm64; build x86_64
+          for a in arm64 x86_64; do ./ours_$a > out.txt 2>&1; echo "SY ours $a rc=$?"; grep -E '^(FAIL|PASS)' out.txt | sed "s/^/SY ours $a /"; done
+          # planted fault: any attribute value counts as struck through
+          cp ours/TextFormatting.swift keep.swift; sed -i '' 's/strikethroughPresent = ((attributes\[.strikethroughStyle\] as? Int) ?? 0) != 0/strikethroughPresent = attributes[.strikethroughStyle] != nil/' ours/TextFormatting.swift
+          cmp -s keep.swift ours/TextFormatting.swift && echo "SY plant did not apply"
+          build arm64; ./ours_arm64 > out.txt 2>&1; echo "SY planted rc=$?"; grep -E '^(FAIL|PASS)' out.txt | sed 's/^/SY planted /'
