@@ -2,15 +2,23 @@
 
 import Foundation
 
+/// Fails where Int64() would stop the program: not a number, or too large.
+func wholeNumber(_ value: Double) throws -> Int64 {
+	guard let number = Int64(exactly: value.rounded()) else { throw CocoaError(.propertyListWriteInvalid) }
+	return number
+}
+
 /// How the values of an event are written.
 public struct DataEventFormatter: Sendable {
 	let granularity: TimestampGranularity
 	let jitter: Double
+	var durations = TimeDurationGranularity.seconds
 
-	/// GUESS: dates are whole milliseconds since 1970, cut to the granularity and then shifted.
-	func milliseconds(_ date: Date) -> Int64 {
-		let seconds = (date.timeIntervalSince1970 / granularity.seconds).rounded(.down) * granularity.seconds + jitter
-		return Int64((seconds * 1000).rounded())
+	/// QUIRK: dates are whole milliseconds since 1970, rounded to the nearest unit. Tier 2 (black-box), macOS 26.7.3,
+	/// appanalytics_events. GUESS: they are shifted after that.
+	func milliseconds(_ date: Date) throws -> Int64 {
+		let seconds = (date.timeIntervalSince1970 / granularity.seconds).rounded() * granularity.seconds + jitter
+		return try wholeNumber(seconds * 1000)
 	}
 }
 
@@ -24,7 +32,7 @@ public protocol DataEventType: Decodable, Encodable {
 }
 
 extension DataEventType {
-	public static var requiresTrackingConsent: Bool { false }
+	public static var requiresTrackingConsent: Bool { true }
 	public static var requiresDiagnosticsConsent: Bool { false }
 
 	public func toDict(dataEventFormatter: DataEventFormatter) throws -> [String: Any] {
@@ -83,7 +91,7 @@ public protocol EventType {
 }
 
 extension EventType {
-	public static var requiresTrackingConsent: Bool { false }
+	public static var requiresTrackingConsent: Bool { true }
 }
 
 /// GUESS: the names of the cases.
@@ -149,9 +157,19 @@ public struct EventData: DataEventType {
 public struct TimedData: DataEventType {
 	let startTimestamp: Date
 	public let endTimestamp: Date
+	let duration: Double
 	public init(startTimestamp: Date, endTimestamp: Date) {
 		self.startTimestamp = startTimestamp
 		self.endTimestamp = endTimestamp
+		duration = endTimestamp.timeIntervalSince(startTimestamp)
+	}
+
+	/// The duration comes from the exact dates, in milliseconds, rounded to the unit that the event asks for.
+	public func toDict(dataEventFormatter: DataEventFormatter) throws -> [String: Any] {
+		[
+			"startTimestamp": try dataEventFormatter.milliseconds(startTimestamp), "endTimestamp": try dataEventFormatter.milliseconds(endTimestamp),
+			"duration": try wholeNumber((duration * dataEventFormatter.durations.perSecond).rounded() * 1000 / dataEventFormatter.durations.perSecond),
+		]
 	}
 }
 
@@ -163,7 +181,9 @@ open class JSON: NSObject {
 		self.object = object
 	}
 	open func toData(options: JSONSerialization.WritingOptions) throws -> Data {
-		try JSONSerialization.data(withJSONObject: object, options: options)
+		// An application can write its data itself. For anything but JSON, the serialization raises an Objective-C exception.
+		guard JSONSerialization.isValidJSONObject(object) else { throw CocoaError(.propertyListWriteInvalid) }
+		return try JSONSerialization.data(withJSONObject: object, options: options)
 	}
 }
 

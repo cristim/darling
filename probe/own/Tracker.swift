@@ -5,8 +5,11 @@ import ObjectiveC
 
 /// Tells about sessions until it is let go.
 public final class SessionObserver {
+	/// Stands for the observer in the manager, which may still know it when the observer is gone.
+	final class Token { var isOver = false }
+	let token = Token()
 	private weak var manager: SessionManager?
-	init(manager: SessionManager) { self.manager = manager }
+	init(manager: SessionManager?) { self.manager = manager }
 
 	/// Lives as long as the object.
 	public func dispose(on object: AnyObject) {
@@ -14,8 +17,7 @@ public final class SessionObserver {
 	}
 
 	deinit {
-		let id = ObjectIdentifier(self)
-		if let manager { manager.perform { [weak manager] in manager?.observe(id, nil) } }
+		manager?.remove(token)
 	}
 }
 
@@ -26,13 +28,16 @@ public final class BridgedTracker: NSObject {
 }
 
 enum SubmitError: Error {
-	case noSession, notTimed, notAllowed, notSampled, denied
+	case noSession, notTimed, notAllowed
 	case missingData(String)
 }
 
 /// Knows the values of one part of an application. It asks the tracker that it was made from for what it does not know itself.
 public final class Tracker {
-	let manager: SessionManager
+	// The first tracker belongs to its manager, so it must not hold it.
+	private weak var owner: SessionManager?
+	private let heldManager: SessionManager?
+	var manager: SessionManager? { heldManager ?? owner }
 	private let parent: Tracker?
 	private let name: String
 	private let identifier: String?
@@ -52,43 +57,51 @@ public final class Tracker {
 	private var pending: [Pending] = []
 
 	init(manager: SessionManager, parent: Tracker?, name: String, identifier: String?) {
-		self.manager = manager
+		owner = manager
+		heldManager = parent == nil ? nil : manager
 		self.parent = parent
 		self.name = name
 		self.identifier = identifier
 		manager.perform { [weak self, weak manager] in if let self { manager?.add(self) } }
 	}
 
-	public private(set) lazy var bridgedTracker = BridgedTracker(tracker: self)
-
-	/// The names of the trackers from the first one to this. GUESS: how it is written.
-	private var path: String {
-		let own = identifier.map { "\(name)[\($0)]" } ?? name
-		guard let parent = parent?.path, !parent.isEmpty else { return own }
-		return parent + "/" + own
+	/// Now if this is the queue of the manager already, later otherwise.
+	private func perform(_ body: @escaping (SessionManager) -> Void) {
+		if let manager { manager.perform { body(manager) } }
 	}
 
-	public func chain(name: String, identifier: String?) -> Tracker { Tracker(manager: manager, parent: self, name: name, identifier: identifier) }
+	public var bridgedTracker: BridgedTracker { BridgedTracker(tracker: self) }
+
+	/// QUIRK: the names of the trackers from the first one to this, without their identifiers. Tier 2 (black-box), macOS 26.7.3,
+	/// appanalytics_events.
+	private var path: String {
+		parent.map { $0.path + "/" + name } ?? name
+	}
+
+	public func chain(name: String, identifier: String?) -> Tracker {
+		guard let manager else { return self }
+		return Tracker(manager: manager, parent: self, name: name, identifier: identifier)
+	}
 
 	// MARK: Blocks
 
 	/// Several steps with nothing in between.
-	public func transaction(block: @escaping (AccessTracker) -> Void) { manager.perform { [self] in block(AccessTracker(tracker: self)) } }
+	public func transaction(block: @escaping (AccessTracker) -> Void) { perform { [self] _ in block(AccessTracker(tracker: self)) } }
 
 	/// Now, or when the next session starts.
 	public func whenSession(block: @escaping (AccessTracker) -> Void) {
-		manager.perform { [self] in manager.whenSession { block(AccessTracker(tracker: self)) } }
+		perform { manager in manager.whenSession { block(AccessTracker(tracker: self)) } }
 	}
 
 	/// Now, or never.
 	public func ifSession(block: @escaping (AccessTracker) -> Void) {
-		manager.perform { [self] in if manager.session != nil { block(AccessTracker(tracker: self)) } }
+		perform { [self] manager in if manager.session != nil { block(AccessTracker(tracker: self)) } }
 	}
 
 	public func onSessionChange(block: @escaping (AccessTracker, SessionChange) -> Void) -> SessionObserver {
-		let observer = SessionObserver(manager: manager), id = ObjectIdentifier(observer)
-		manager.perform { [weak self, manager] in
-			manager.observe(id) { change in if let self { block(AccessTracker(tracker: self), change) } }
+		let observer = SessionObserver(manager: manager), token = observer.token
+		perform { [weak self] manager in
+			manager.add(token) { change in if let self { block(AccessTracker(tracker: self), change) } }
 		}
 		return observer
 	}
@@ -96,15 +109,17 @@ public final class Tracker {
 	// MARK: Data
 
 	public func push<Value: DataEventType>(data: Value, traits: [DataEventTrait], file: String, line: Int) {
-		manager.perform { [self] in
-			if traits.contains(.unique) { stack.removeAll { type(of: $0.data) == Value.self } }
+		perform { [self] manager in
+			// What can never be read again goes. A value for one event leaves the lasting one below it.
+			let keepsLasting = traits.contains(.onlyOnce) && !traits.contains(.unique)
+			stack.removeAll { type(of: $0.data) == Value.self && (!keepsLasting || $0.traits.contains(.onlyOnce)) }
 			stack.append(Entry(data: data, traits: traits))
-			submitPending()
+			manager.forEachTracker { $0.submitPending() }
 		}
 	}
 
 	public func clearStack<Value: DataEventType>(of type: Value.Type, includeParentTrackers: Bool) {
-		manager.perform { [self] in
+		perform { [self] manager in
 			var tracker: Tracker? = self
 			while let current = tracker {
 				current.stack.removeAll { Swift.type(of: $0.data) == type }
@@ -132,21 +147,22 @@ public final class Tracker {
 
 	// MARK: Groups
 
-	public func enterGroup(groupName: String, contentType: ContentType?) { manager.perform { [self] in manager.enterGroup(groupName, contentType) } }
-	func leaveGroup() { manager.perform { [self] in manager.leaveGroup() } }
+	public func enterGroup(groupName: String, contentType: ContentType?) { perform { manager in manager.enterGroup(groupName, contentType) } }
+	func leaveGroup() { perform { manager in manager.leaveGroup() } }
 
 	// MARK: Time
 
 	/// Begins to measure how long an event takes.
 	public func time<Event: EventType>(_ type: Event.Type, submitAndRestartWithSession: Bool) {
-		manager.perform { [self] in
-			start(type, Date())
+		perform { [self] manager in
+			// QUIRK: an event that is being timed keeps its first start. Tier 2 (black-box), macOS 26.7.3, appanalytics_events.
+			if startDates[ObjectIdentifier(type)] == nil { start(type, Date()) }
 			restarts[ObjectIdentifier(type)] = submitAndRestartWithSession
 				? { [unowned self] date in submitNow(type, onlyIfTimed: true, date: date, completion: nil) } : nil
 		}
 	}
 
-	func start<Event: EventType>(_ type: Event.Type, _ date: Date) { startDates[ObjectIdentifier(type)] = date }
+	func start<Event: EventType>(_ type: Event.Type, _ date: Date) { perform { [self] _ in startDates[ObjectIdentifier(type)] = date } }
 
 	func sessionWillEnd(_ date: Date) {
 		pending = []
@@ -160,44 +176,63 @@ public final class Tracker {
 	// MARK: Events
 
 	public func submit<Event: EventType>(_ type: Event.Type, onlyIfTimed: Bool, completion: ((EventSubmitResult<Event>) -> Void)?) {
-		manager.perform { [self] in submitNow(type, onlyIfTimed: onlyIfTimed, date: Date(), completion: completion) }
+		perform { [self] _ in submitOrWait(type, onlyIfTimed: onlyIfTimed, completion: completion) }
+	}
+
+	/// QUIRK: with gracefulNoSessionEventSubmission, an event without a session waits for the next one. Tier 2 (black-box),
+	/// macOS 26.7.3, appanalytics_events.
+	func submitOrWait<Event: EventType>(_ type: Event.Type, onlyIfTimed: Bool, completion: ((EventSubmitResult<Event>) -> Void)?) {
+		let submit = { [self] in submitNow(type, onlyIfTimed: onlyIfTimed, date: Date(), completion: completion) }
+		perform { manager in
+			if manager.configuration.options.contains(.gracefulNoSessionEventSubmission) { manager.whenSession(submit) } else { submit() }
+		}
 	}
 
 	func submitDelayed<Event: EventType>(
 		_ type: Event.Type, onlyIfTimed: Bool, awaiting types: [any DataEventType.Type], completion: ((EventSubmitResult<Event>) -> Void)?
 	) {
-		pending.append(Pending(types: types) { [unowned self] in submitNow(type, onlyIfTimed: onlyIfTimed, date: Date(), completion: completion) })
-		submitPending()
+		perform { [self] _ in
+			pending.append(Pending(types: types) { [unowned self] in submitNow(type, onlyIfTimed: onlyIfTimed, date: Date(), completion: completion) })
+			submitPending()
+		}
 	}
 
-	private func submitPending() {
+	func submitPending() {
 		let ready = pending.filter { $0.types.allSatisfy { value(of: $0) != nil } }
 		pending.removeAll { $0.types.allSatisfy { value(of: $0) != nil } }
 		for one in ready { one.submit() }
 	}
 
+	/// Everything about an event happens on the queue, also for an AccessTracker that somebody kept.
 	func submitNow<Event: EventType>(_ type: Event.Type, onlyIfTimed: Bool, date: Date, completion: ((EventSubmitResult<Event>) -> Void)?) {
-		do {
-			let event = try make(type, onlyIfTimed: onlyIfTimed, date: date)
-			for processor in manager.processorManager.all { processor.process(processEvent: event) }
-			completion?(.success(event))
-		} catch { completion?(.failed(error)) }
+		perform { [self] manager in
+			do {
+				let event = try make(type, manager, onlyIfTimed: onlyIfTimed, date: date)
+				for processor in manager.processorManager.all { processor.process(processEvent: event) }
+				completion?(.success(event))
+			} catch { completion?(.failed(error)) }
+		}
 	}
 
-	private func make<Event: EventType>(_ type: Event.Type, onlyIfTimed: Bool, date: Date) throws -> ProcessEvent<Event> {
+	private func make<Event: EventType>(_ type: Event.Type, _ manager: SessionManager, onlyIfTimed: Bool, date: Date) throws -> ProcessEvent<Event> {
 		guard let session = manager.session else { throw SubmitError.noSession }
 		let startDate = startDates.removeValue(forKey: ObjectIdentifier(type))
 		if onlyIfTimed, startDate == nil { throw SubmitError.notTimed }
 		guard manager.isAllowed(tracking: type.requiresTrackingConsent, diagnostics: type.requiresDiagnosticsConsent) else { throw SubmitError.notAllowed }
-		// GUESS: the threshold is the percentage of events that count.
-		if let threshold = type.samplingThreshold, Int.random(in: 0 ..< 100) >= threshold { throw SubmitError.notSampled }
-
+		// QUIRK: neither samplingThreshold nor the denylist of the privacy validation stops an event here.
+		// Tier 2 (black-box), macOS 26.7.3, appanalytics_events.
 		let formatter = DataEventFormatter(
-			granularity: type.timestampGranularity, jitter: manager.configuration.timestampConfigurationProvider.timestampJitter)
+			granularity: type.timestampGranularity, jitter: manager.configuration.timestampConfigurationProvider.timestampJitter,
+			durations: type.timeDurationGranularity)
 		let name = String(describing: type)
+		// Without a value for a required property, the event goes out without the property.
+		let lenient = manager.configuration.options.contains(.gracefulEventCreation)
 		var values: [String: Any] = [:], used: [Any.Type] = []
 		for case (let label?, let property as any AnyEventProperty) in Mirror(reflecting: type.init()).children {
+			// QUIRK: these two are there only if the event requires them. Tier 2 (black-box), macOS 26.7.3,
+			// appanalytics_events.
 			let value: (any DataEventType)? = switch property.valueType {
+			case is EventData.Type where !property.isRequired, is TimedData.Type where !property.isRequired: nil
 			case is EventData.Type:
 				EventData(
 					eventID: UUID().uuidString, eventTimestamp: date, eventPath: path, sessionID: session.identifier, appSessionID: manager.appSessionID)
@@ -205,39 +240,21 @@ public final class Tracker {
 			default: self.value(of: property.valueType)
 			}
 			guard let value else {
-				if property.isRequired { throw SubmitError.missingData(label) }
+				if property.isRequired, !lenient { throw SubmitError.missingData(label) }
 				continue
 			}
-			let kind = Swift.type(of: value)
-			guard manager.isAllowed(tracking: kind.requiresTrackingConsent, diagnostics: kind.requiresDiagnosticsConsent) else {
-				if property.isRequired { throw SubmitError.notAllowed }
+			// QUIRK: data that needs consent to tracking stays, the event decides about that. Tier 2 (black-box), macOS 26.7.3,
+			// appanalytics_events.
+			guard manager.isAllowed(tracking: false, diagnostics: Swift.type(of: value).requiresDiagnosticsConsent) else {
+				if property.isRequired, !lenient { throw SubmitError.notAllowed }
 				continue
 			}
 			values[label] = try value.toDict(dataEventFormatter: formatter)
 			used.append(property.valueType)
 		}
-		// GUESS: an event with a denied text in it is dropped.
-		if let validation = manager.configuration.privacyValidationProvider?.privacyValidation, validation.isEnabled,
-			validation.denylistDescriptors.contains(where: { contains(values, $0.value) }) {
-			throw SubmitError.denied
-		}
 		dropUsed(used)
-		let object: [String: Any] = [
-			"metadata": ["name": name], "data": values,
-			"privateMetadata": ["nonJitteredEventTimestamp": Int64((date.timeIntervalSince1970 * 1000).rounded())],
-		]
 		return ProcessEvent(
-			name: name, json: JSON(object: object), timestamp: date, groupName: manager.group?.name, groupContentType: manager.group?.contentType)
-	}
-
-	private func contains(_ object: Any, _ text: String) -> Bool {
-		guard !text.isEmpty else { return false }
-		return switch object {
-		case let string as String: string.contains(text)
-		case let list as [Any]: list.contains { contains($0, text) }
-		case let values as [String: Any]: values.values.contains { contains($0, text) }
-		default: false
-		}
+			name: name, json: JSON(object: values), timestamp: date, groupName: manager.group?.name, groupContentType: manager.group?.contentType)
 	}
 }
 
@@ -246,7 +263,7 @@ public final class AccessTracker {
 	private let tracker: Tracker
 	init(tracker: Tracker) { self.tracker = tracker }
 
-	public var isDiagnosticSubmissionAllowed: Bool { tracker.manager.isDiagnosticSubmissionAllowed }
+	public var isDiagnosticSubmissionAllowed: Bool { tracker.manager?.isDiagnosticSubmissionAllowed ?? false }
 
 	public func push<Value: DataEventType>(data: Value, traits: [DataEventTrait], file: String, line: Int) {
 		tracker.push(data: data, traits: traits, file: file, line: line)
@@ -267,7 +284,7 @@ public final class AccessTracker {
 
 	/// GUESS: nobody reads userInfo.
 	public func submit<Event: EventType>(_ type: Event.Type, onlyIfTimed: Bool, userInfo: Any?, completion: ((EventSubmitResult<Event>) -> Void)?) {
-		tracker.submitNow(type, onlyIfTimed: onlyIfTimed, date: Date(), completion: completion)
+		tracker.submitOrWait(type, onlyIfTimed: onlyIfTimed, completion: completion)
 	}
 
 	public func explicitSubmit<Event: EventType>(_ type: Event.Type, submitTime: Date, completion: ((EventSubmitResult<Event>) -> Void)?) {

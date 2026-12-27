@@ -33,8 +33,10 @@ public final class Group: NSObject {
 
 /// GUESS: the names of the cases.
 public enum SessionChange {
-	case started
-	case ended
+	case willStart
+	case didStart
+	case willEnd
+	case didEnd
 }
 
 public struct SessionManagerConfiguration {
@@ -83,7 +85,7 @@ public final class SessionManager {
 	}
 
 	public let processorManager = ProcessorManager()
-	public private(set) lazy var tracker = Tracker(manager: self, parent: nil, name: "", identifier: nil)
+	public private(set) lazy var tracker = Tracker(manager: self, parent: nil, name: "/root", identifier: nil)
 	let configuration: SessionManagerConfiguration
 	private weak var owner: AppSessionManager?
 	private let consent: TrackingConsent?
@@ -94,9 +96,12 @@ public final class SessionManager {
 	// Only on the queue.
 	private(set) var session: Session?
 	private(set) var groups: [Group] = []
-	private var sessionData: [(key: String, data: any DataEventType)] = []
-	private var waiting: [() -> Void] = []
-	private var observers: [ObjectIdentifier: (SessionChange) -> Void] = [:]
+	private var sessionData: [String: [String: Any]] = [:]
+	private enum Listener {
+		case observer(SessionObserver.Token, (SessionChange) -> Void)
+		case once(() -> Void)
+	}
+	private var listeners: [Listener] = []
 	private var trackers: [WeakTracker] = []
 
 	private struct WeakTracker { weak var tracker: Tracker? }
@@ -123,18 +128,26 @@ public final class SessionManager {
 
 	// MARK: Sessions
 
-	/// Ends the session before it, if there is one.
+	/// Does nothing if there is a session already.
 	public func start(for kind: Session.Kind, identifier: String, startDate: Date) {
 		perform { [self] in
-			finish(startDate)
-			let new = Session(kind: kind, identifier: identifier, startDate: startDate)
+			guard session == nil else { return }
+			var new = Session(kind: kind, identifier: identifier, startDate: startDate)
+			new.data = sessionData
 			session = new
+			notify(.willStart)
 			for processor in processorManager.all { processor.didStartSession(new) }
-			for observer in observers.values { observer(.started) }
 			forEachTracker { $0.sessionDidStart() }
-			let blocks = waiting
-			waiting = []
-			for block in blocks { block() }
+			// QUIRK: what waited for the session and the observers get their turn in the order in which they came.
+			// Tier 2 (black-box), macOS 26.7.3, appanalytics_events.
+			let all = listeners
+			listeners.removeAll { if case .once = $0 { true } else { false } }
+			for listener in all {
+				switch listener {
+				case .observer(let token, let block): if !token.isOver { block(.didStart) }
+				case .once(let block): block()
+				}
+			}
 		}
 	}
 
@@ -150,12 +163,13 @@ public final class SessionManager {
 	private func finish(_ date: Date) {
 		guard session != nil else { return }
 		forEachTracker { $0.sessionWillEnd(date) }
-		while !groups.isEmpty { leaveGroup() }
+		notify(.willEnd)
 		guard let old = session else { return }
-		session = nil
-		sessionData = []
-		for observer in observers.values { observer(.ended) }
 		for processor in processorManager.all { processor.didEndSession(old, endDate: date) }
+		session = nil
+		sessionData = [:]
+		groups = []
+		notify(.didEnd)
 	}
 
 	/// Changes the data of the session.
@@ -165,27 +179,46 @@ public final class SessionManager {
 
 	public func push<Value: DataEventType>(_ data: SessionData<Value>, traits: [DataEventTrait], file: String, line: Int) {
 		perform { [self] in
-			sessionData.removeAll { $0.key == data.key }
-			guard isAllowed(tracking: Value.requiresTrackingConsent, diagnostics: Value.requiresDiagnosticsConsent) else { return }
-			sessionData.append((data.key, data.data))
-			guard session != nil else { return }
-			session!.data[data.key] = try? data.data.toDict(timestampGranularity: .hour)
-			for processor in processorManager.all { processor.didUpdateSession(session!, submitEventQueues: false) }
+			let isAllowed = isAllowed(tracking: Value.requiresTrackingConsent, diagnostics: Value.requiresDiagnosticsConsent)
+			sessionData[data.key] = isAllowed ? try? data.data.toDict(timestampGranularity: .hour) : nil
+			guard isAllowed, session != nil else { return }
+			session!.data = sessionData
+			for processor in processorManager.all {
+				processor.didUpdateSession(session!)
+				processor.didUpdateSession(session!, submitEventQueues: false)
+			}
 		}
 	}
 
 	// MARK: For the trackers, on the queue
 
-	func whenSession(_ block: @escaping () -> Void) { if session == nil { waiting.append(block) } else { block() } }
+	/// An application may never start a session, so only the last thousand wait.
+	func whenSession(_ block: @escaping () -> Void) {
+		guard session == nil else { return block() }
+		if listeners.count >= 1000, let first = listeners.firstIndex(where: { if case .once = $0 { true } else { false } }) { listeners.remove(at: first) }
+		listeners.append(.once(block))
+	}
 
-	func observe(_ id: ObjectIdentifier, _ block: ((SessionChange) -> Void)?) { observers[id] = block }
+	private func notify(_ change: SessionChange) {
+		for case .observer(let token, let block) in listeners where !token.isOver { block(change) }
+	}
+
+	func add(_ token: SessionObserver.Token, _ block: @escaping (SessionChange) -> Void) { listeners.append(.observer(token, block)) }
+
+	/// The list changes later even on the queue: letting go of a block can end another observer, which comes here again.
+	func remove(_ token: SessionObserver.Token) {
+		perform { token.isOver = true }
+		queue.async { [weak self] in
+			self?.listeners.removeAll { if case .observer(let other, _) = $0 { other === token } else { false } }
+		}
+	}
 
 	func add(_ tracker: Tracker) {
 		trackers.removeAll { $0.tracker == nil }
 		trackers.append(WeakTracker(tracker: tracker))
 	}
 
-	private func forEachTracker(_ body: (Tracker) -> Void) { for tracker in trackers.compactMap(\.tracker) { body(tracker) } }
+	func forEachTracker(_ body: (Tracker) -> Void) { for tracker in trackers.compactMap(\.tracker) { body(tracker) } }
 
 	var group: Group? { groups.last }
 
@@ -229,6 +262,8 @@ public final class AppSessionManager {
 	private let userDataConfiguration: UserDataConfiguration?
 	private let diagnosticsConsentProvider: DiagnosticsConsentProvider
 	private let lock = NSRecursiveLock()
+	/// Another one, because the storage of the identifiers may be the application's.
+	private let userDataLock = NSRecursiveLock()
 	private var identifier: String?
 	private var correlates = false
 	private struct WeakManager { weak var manager: SessionManager? }
@@ -273,20 +308,32 @@ public final class AppSessionManager {
 			identifier = UUID().uuidString
 			correlates = shouldCorrelateSceneSessions
 		}
-		userDataConfiguration?.resetIfAsked(isDiagnosticSubmissionAllowed: diagnosticsConsentProvider.status == .allowed)
+		let isAllowed = diagnosticsConsentProvider.status == .allowed
+		userDataLock.lock()
+		userDataConfiguration?.resetIfAsked(isDiagnosticSubmissionAllowed: isAllowed)
+		userDataLock.unlock()
 		crashDetector.sessionDidStart()
 	}
 
 	public func appSessionDidTerminate() { appSessionDidTerminate(timeout: 0) }
 
-	/// Ends the sessions that are still there. Everything is done before this returns, so there is nothing to wait for.
+	/// Ends the sessions that are still there. Waits for at least a second, but not for ever: a processor may be waiting for this
+	/// thread.
 	public func appSessionDidTerminate(timeout: Double) {
-		for manager in locked({ managers.compactMap(\.manager) }) { manager.endSync() }
+		let group = DispatchGroup()
+		for manager in locked({ managers.compactMap(\.manager) }) {
+			group.enter()
+			manager.end(endDate: Date()) { group.leave() }
+		}
+		_ = group.wait(timeout: .now() + min(max(timeout, 1), 60))
 		locked { identifier = nil }
 		crashDetector.sessionDidEnd()
 	}
 
 	public func userID(for kind: Session.Kind) -> UUID? {
-		locked { userDataConfiguration?.userID(for: kind, isDiagnosticSubmissionAllowed: diagnosticsConsentProvider.status == .allowed) }
+		let isAllowed = diagnosticsConsentProvider.status == .allowed
+		userDataLock.lock()
+		defer { userDataLock.unlock() }
+		return userDataConfiguration?.userID(for: kind, isDiagnosticSubmissionAllowed: isAllowed)
 	}
 }

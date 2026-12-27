@@ -49,7 +49,7 @@ public enum TimestampJitter: TimestampConfigurationProviderType, Sendable {
 	case disabled
 	public var timestampJitter: Double {
 		switch self {
-		case .enabled(let a, let b): Double.random(in: min(a, b)...max(a, b))
+		case .enabled(let a, let b): (a - b).isFinite ? Double.random(in: min(a, b)...max(a, b)) : 0
 		case .disabled: 0
 		}
 	}

@@ -48,7 +48,7 @@ public protocol EventProcessorType: AnyObject {
 extension EventProcessorType {
 	public func didStartSession(_ session: Session) {}
 	public func didUpdateSession(_ session: Session) {}
-	public func didUpdateSession(_ session: Session, submitEventQueues: Bool) { didUpdateSession(session) }
+	public func didUpdateSession(_ session: Session, submitEventQueues: Bool) {}
 	public func didEndSession(_ session: Session, endDate: Date) {}
 	public func didEnterGroup(_ group: Group) {}
 	public func didLeaveGroup(_ group: Group) {}
