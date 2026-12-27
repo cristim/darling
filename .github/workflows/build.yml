@@ -26,7 +26,13 @@ jobs:
         key: lfs-${{ env.KEY }}
     - run: git -C src/external/icu lfs pull && git -C src/external/swift lfs pull
     - name: The AppKit fix
-      run: git -C src/external/cocotron fetch --depth 1 https://github.com/cristim/darling-cocotron fix/bitmap-context-defaults && git -C src/external/cocotron show FETCH_HEAD:AppKit/NSGraphicsContext.m > ngc.m && diff ngc.m src/external/cocotron/AppKit/NSGraphicsContext.m || cp ngc.m src/external/cocotron/AppKit/NSGraphicsContext.m
+      run: |
+        cd src/external/cocotron
+        git fetch --depth 1 https://github.com/darlinghq/darling-cocotron refs/pull/2584/head
+        git show FETCH_HEAD:AppKit/NSGraphicsContext.m > ngc.m
+        diff AppKit/NSGraphicsContext.m ngc.m || true
+        mv ngc.m AppKit/NSGraphicsContext.m
+        grep -c '_compOperation = NSCompositeSourceOver' AppKit/NSGraphicsContext.m
     - name: Dependencies
       run: |
         sudo apt-get update && sudo apt-get install devscripts equivs debhelper ninja-build

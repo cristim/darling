@@ -1,6 +1,6 @@
 // CFLAGS: -framework CoreFoundation
 //
-// Settings of libAccessibility that applications read and change. Leaves them as they are by default.
+// Settings of libAccessibility that applications read and change. Leaves the default values behind.
 // Expects a user who never changed them. Also passes on macOS 26.7.3.
 #include <CoreFoundation/CoreFoundation.h>
 #include <dlfcn.h>
@@ -26,13 +26,22 @@ static void observe(CFStringRef name)
 	CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), &darwin, observer, name, NULL, CFNotificationSuspensionBehaviorDeliverImmediately);
 }
 
-// Whether both notifications came. How often they come is not checked.
+// Both notifications come, but not before the setter has returned. How often they come is not checked.
 static int posted(void)
 {
-	CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.7, false);
-	int result = local && darwin ? 1 : local || darwin ? -1 : 0;
+	int early = local;
+	for (int i = 0; i < 100 && !(local && darwin); i++)
+		CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.1, false);
+	int result = !early && local && darwin;
+	CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.5, false); // for more of them
 	local = darwin = 0;
 	return result;
+}
+
+static int silent(void)
+{
+	CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.7, false);
+	return !local && !darwin;
 }
 
 static void *library;
@@ -68,7 +77,7 @@ int main(void)
 	check(get("_AXSAutomaticSubtitlesShowWhenLanguageMismatch") == 0, "subtitles off");
 	check(posted() == 1, "a change is announced");
 	set("_AXSSetAutomaticSubtitlesShowWhenLanguageMismatch", 0);
-	check(posted() == 0, "no change, no notification");
+	check(silent(), "no change, no notification");
 	set("_AXSSetAutomaticSubtitlesShowWhenLanguageMismatch", 1);
 	check(get("_AXSAutomaticSubtitlesShowWhenLanguageMismatch") == 1 && posted() == 1, "subtitles on again");
 
@@ -77,6 +86,8 @@ int main(void)
 	check(get("_AXSAutomationEnabled") == 1 && get("_AXSApplicationAccessibilityEnabled") == 1 && get("_AXSAccessibilityEnabled") == 1,
 		"automation turns accessibility on");
 	check(posted() == 1, "automation is announced");
+	set("_AXSSetAutomationEnabled", 1);
+	check(posted() == 1, "even if nothing changes");
 	set("_AXSSetAutomationEnabled", 0);
 	check(get("_AXSAutomationEnabled") == 0 && get("_AXSApplicationAccessibilityEnabled") == 0 && get("_AXSAccessibilityEnabled") == 0,
 		"and off");
