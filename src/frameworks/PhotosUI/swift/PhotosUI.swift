@@ -18,8 +18,8 @@
 */
 
 // The Swift API of the photo picker over the Objective-C classes, following Apple's public PhotosUI
-// documentation. Darling has no photo library browser: a presented picker finishes with no results, the
-// outcome of a cancelled one.
+// documentation, for both frameworks. Darling has no photo library: the picker of the UIKit framework finishes with no
+// results, the outcome of a cancelled one, and the one of the macOS framework lists files.
 
 @_exported import PhotosUI // Clang module
 import Foundation
