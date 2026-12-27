@@ -1,83 +1,19 @@
-// Copyright (C) 2026 Lubos Dolezel
-//
-// A key path of a layer that leads through an array, such as sublayers.<name>.opacity, goes to the
-// first element with that name. A name that no element has reads as nil and is ignored when set.
-// Passes on macOS 26.7.3.
-#import <Foundation/Foundation.h>
+// Which elements a named key path finds, and replacing with a sibling. Public API only.
+#import <Cocoa/Cocoa.h>
 #import <QuartzCore/QuartzCore.h>
-#include <stdio.h>
-
-static int failures;
-#define CHECK(cond) do { if (!(cond)) { failures++; printf("FAIL line %d: %s\n", __LINE__, #cond); } } while (0)
-
-static CALayer *layerNamed(NSString *name, float opacity) {
-    CALayer *layer = [CALayer layer];
-    layer.name = name;
-    layer.opacity = opacity;
-    return layer;
-}
-
-int main(void) {
-    @autoreleasepool {
-        CALayer *layer = [CALayer layer];
-        CALayer *a = layerNamed(@"a", 0.5), *b = layerNamed(@"b", 0.25), *secondA = layerNamed(@"a", 0.75);
-        CALayer *c = layerNamed(@"c", 1);
-
-        // No sublayers yet.
-        CHECK([layer valueForKeyPath: @"sublayers.a.opacity"] == nil);
-        [layer setValue: @1 forKeyPath: @"sublayers.a.opacity"];
-
-        layer.sublayers = @[a, b, secondA];
-        [b addSublayer: c];
-
-        CHECK([layer valueForKeyPath: @"sublayers.a"] == a);
-        CHECK([[layer valueForKeyPath: @"sublayers.a.opacity"] isEqual: @0.5]);
-        [layer setValue: @0.125 forKeyPath: @"sublayers.a.opacity"];
-        CHECK(a.opacity == 0.125 && b.opacity == 0.25 && secondA.opacity == 0.75);
-
-        // Further arrays and struct members.
-        [layer setValue: @7 forKeyPath: @"sublayers.b.sublayers.c.position.x"];
-        CHECK(c.position.x == 7);
-        CHECK([[layer valueForKeyPath: @"sublayers.b.sublayers.c.position.x"] isEqual: @7]);
-        [layer setValue: @2 forKeyPath: @"sublayers.a.transform.scale"];
-        CHECK(a.transform.m11 == 2);
-
-        // The component after the array is always a name, never a key of all elements.
-        CHECK([layer valueForKeyPath: @"sublayers.none"] == nil);
-        CHECK([layer valueForKeyPath: @"sublayers.none.opacity"] == nil);
-        [layer setValue: @1 forKeyPath: @"sublayers.none.opacity"];
-        CHECK([layer valueForKeyPath: @"sublayers.opacity"] == nil);
-        [layer setValue: @1 forKeyPath: @"sublayers.opacity"];
-        CHECK(a.opacity == 0.125 && b.opacity == 0.25 && secondA.opacity == 0.75);
-
-        // A path that ends at an element replaces it.
-        CALayer *newA = layerNamed(@"new", 1);
-        [layer setValue: newA forKeyPath: @"sublayers.a"];
-        [layer setValue: layerNamed(@"d", 1) forKeyPath: @"sublayers.none"];
-        CHECK([layer.sublayers count] == 3 && [layer.sublayers objectAtIndex: 0] == newA);
-        CHECK([layer.sublayers objectAtIndex: 1] == b && [layer.sublayers objectAtIndex: 2] == secondA);
-        CHECK(newA.superlayer == layer && a.superlayer == nil);
-        BOOL raised = NO;
-        @try {
-            [layer setValue: nil forKeyPath: @"sublayers.b"];
-        } @catch (NSException *exception) {
-            raised = [[exception name] isEqualToString: NSInvalidArgumentException];
-        }
-        CHECK(raised && [layer.sublayers count] == 3);
-
-        // An array under a key of its own.
-        [layer setValue: @[c] forKey: @"mine"];
-        [layer setValue: @0.5 forKeyPath: @"mine.c.opacity"];
-        CHECK(c.opacity == 0.5 && [layer valueForKeyPath: @"mine.c"] == c);
-
-        // Paths that do not lead through an array.
-        CALayer *mask = layerNamed(@"m", 1);
-        layer.mask = mask;
-        [layer setValue: @3 forKeyPath: @"mask.position.y"];
-        CHECK(mask.position.y == 3 && [[layer valueForKeyPath: @"mask.name"] isEqual: @"m"]);
-        [layer setValue: @4 forKeyPath: @"bounds.size.width"];
-        CHECK(layer.bounds.size.width == 4);
-    }
-    printf(failures ? "FAIL: %d checks\n" : "PASS\n", failures);
-    return failures != 0;
-}
+@interface Thing : NSObject <NSCopying> @property (copy) NSString *name; @property int value; @end
+@implementation Thing - (id)copyWithZone: (NSZone *)z { return [self retain]; } @end
+static Thing *T(NSString *n) { Thing *t = [Thing new]; t.name = n; t.value = 1; return t; }
+static CALayer *L(NSString *n) { CALayer *l = [CALayer layer]; l.name = n; return l; }
+static void show(const char *what, id array, NSString *name) { CALayer *l = [CALayer layer]; [l setValue: array forKey: @"mine"];
+	@try { id r = [l valueForKeyPath: [@"mine." stringByAppendingString: name]]; printf("%s: %s, stored same array %d\n", what, r ? [NSStringFromClass([r class]) UTF8String] : "nil", [l valueForKey: @"mine"] == array); } @catch (NSException *e) { printf("%s raises %s\n", what, e.name.UTF8String); } }
+static void names(const char *what, CALayer *l) { NSMutableString *s = [NSMutableString string]; for (CALayer *x in l.sublayers) [s appendFormat: @"%@ ", x.name]; printf("%s: %s\n", what, s.UTF8String); }
+int main(void) { @autoreleasepool { setvbuf(stdout, NULL, _IONBF, 0);
+	show("thing alone", @[T(@"t")], @"t"); show("string then layer", @[@"x", L(@"t")], @"t"); show("thing then layer", @[T(@"q"), L(@"t")], @"t"); show("layer then thing", @[L(@"q"), T(@"t")], @"t"); show("number then layer", @[@1, L(@"t")], @"t");
+	show("dictionary element", @[@{@"name": @"t"}], @"t"); show("animation-free string", @[@"t"], @"t"); show("mutable array", [NSMutableArray arrayWithObject: L(@"t")], @"t"); CIFilter *f = [CIFilter filterWithName: @"CIGaussianBlur"]; f.name = @"t"; show("filter in own key", @[f], @"t");
+	show("empty name", @[L(@"")], @""); show("nil-named layer first", @[L(nil), L(@"t")], @"t");
+	CALayer *l = [CALayer layer], *a = L(@"a"), *b = L(@"b"), *c = L(@"c"); l.sublayers = @[a, b, c];
+	@try { [l setValue: c forKeyPath: @"sublayers.a"]; names("a replaced by sibling c", l); } @catch (NSException *e) { printf("sibling raises %s\n", e.name.UTF8String); }
+	l = [CALayer layer]; a = L(@"a"); b = L(@"b"); l.sublayers = @[a, b]; @try { [l setValue: a forKeyPath: @"sublayers.a"]; names("a replaced by itself", l); } @catch (NSException *e) { printf("itself raises %s\n", e.name.UTF8String); }
+	l = [CALayer layer]; a = L(@"a"); @try { l.sublayers = @[a, a]; names("setSublayers with a twice", l); } @catch (NSException *e) { printf("twice raises %s\n", e.name.UTF8String); }
+	printf("DONE\n"); return 0; } }
