@@ -34,6 +34,21 @@ static void look(const char *what, NSWindow *w)
 static void later(double t, void (^b)(void)) { NSTimer *m = [NSTimer timerWithTimeInterval:t repeats:NO block:^(NSTimer *x) { @try { b(); } @catch (NSException *e) { printf("  exception, NSInternalInconsistency %d InvalidArgument %d\n", [e.name isEqualToString:NSInternalInconsistencyException], [e.name isEqualToString:NSInvalidArgumentException]); } }]; [NSRunLoop.mainRunLoop addTimer:m forMode:NSRunLoopCommonModes]; }
 static void spin(double t) { NSDate *e = [NSDate dateWithTimeIntervalSinceNow:t]; while (e.timeIntervalSinceNow > 0) { NSEvent *v = [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:[NSDate dateWithTimeIntervalSinceNow:.05] inMode:NSDefaultRunLoopMode dequeue:YES]; if (v) [NSApp sendEvent:v]; } }
 static void state(const char *w, SFCertificateView *v) { printf("view %s: details %d open %d trust %d editable %d policiesopen %d policies %d cert %d frame %.0fx%.0f intrinsic %.0fx%.0f\n", w, v.detailsDisplayed, v.detailsDisclosed, v.isTrustDisplayed, v.isEditable, v.policiesDisclosed, (int)v.policies.count, v.certificate != NULL, v.frame.size.width, v.frame.size.height, v.intrinsicContentSize.width, v.intrinsicContentSize.height); }
+static int session;
+// Runs act once, when this session's modal window is on screen, and ends the session by abort if act did not end it.
+static void drive(void (^act)(NSWindow *m))
+{
+    int mine = ++session; __block int step = 0; __block double since = 0;
+    NSTimer *t = [NSTimer timerWithTimeInterval:.1 repeats:YES block:^(NSTimer *x) {
+        if (mine != session) { [x invalidate]; return; }
+        NSWindow *m = NSApp.modalWindow; double now = NSDate.timeIntervalSinceReferenceDate;
+        if (step == 0) { if (m.visible) { step = 1; since = now; } return; }
+        if (step == 1 && now - since > .5) { step = 2; since = now; @try { act(m); } @catch (NSException *e) { printf("  exception internal %d argument %d\n", [e.name isEqualToString:NSInternalInconsistencyException], [e.name isEqualToString:NSInvalidArgumentException]); } return; }
+        if (step == 2 && now - since > .8) { step = 3; [x invalidate]; if (NSApp.modalWindow) { printf("  still open, aborting\n"); [NSApp abortModal]; } }
+    }];
+    [NSRunLoop.mainRunLoop addTimer:t forMode:NSRunLoopCommonModes];
+}
+static void key(NSWindow *m, NSString *c, unsigned short code) { NSEvent *e = [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:m.windowNumber context:nil characters:c charactersIgnoringModifiers:c isARepeat:NO keyCode:code]; [NSApp postEvent:e atStart:NO]; }
 int main(void)
 {
     @autoreleasepool {
@@ -41,64 +56,39 @@ int main(void)
         [NSApplication sharedApplication]; [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular]; [NSApp finishLaunching];
         SecCertificateRef ca = cert("ca.der"), leaf = cert("leaf.der");
         NSArray *two = @[(__bridge id)leaf, (__bridge id)ca], *one = @[(__bridge id)leaf];
-        SFCertificateView *v = [[SFCertificateView alloc] initWithFrame:NSMakeRect(0, 0, 400, 300)];
-        state("new", v); [v setCertificate:leaf]; state("cert", v); printf("same cert %d\n", v.certificate == leaf);
-        [v setEditableTrust:YES]; state("editable", v); [v setDisplayTrust:NO]; state("editable, no trust", v); [v setEditableTrust:NO]; state("not editable", v);
-        [v setDisplayTrust:YES]; state("trust", v); [v setEditableTrust:YES]; [v setEditableTrust:NO]; state("editable and back", v);
-        [v setDetailsDisclosed:YES]; state("open", v); [v setPoliciesDisclosed:YES]; state("policies open", v); [v setCertificate:ca]; state("other cert", v);
-        [v setDisplayDetails:NO]; state("no details", v); [v setDisplayDetails:YES]; state("details again", v);
-        [v setPolicies:(__bridge id)SecPolicyCreateSSL(true, NULL)]; state("one policy", v); [v setPolicies:@[(__bridge id)SecPolicyCreateSSL(true, NULL), (__bridge id)SecPolicyCreateBasicX509()]]; state("two policies", v); [v setPolicies:nil]; state("nil policies", v);
-        printf("notification name equals %d\n", [SFCertificateViewDisclosureStateDidChange isEqualToString:@"SFCertificateViewDisclosureStateDidChange"]);
-        __block int notes = 0; [NSNotificationCenter.defaultCenter addObserverForName:SFCertificateViewDisclosureStateDidChange object:v queue:nil usingBlock:^(NSNotification *n) { notes++; }];
-        [v setDetailsDisclosed:NO]; [v setDetailsDisclosed:NO]; [v setDetailsDisclosed:YES]; [v setPoliciesDisclosed:NO]; printf("notifications %d\n", notes);
-
-        SFCertificatePanel *p = SFCertificatePanel.sharedCertificatePanel; SFCertificateTrustPanel *q = SFCertificateTrustPanel.sharedCertificateTrustPanel;
-        printf("shared %d %d different %d view %d %d help %d anchor %d policies %d informative %d\n", p == SFCertificatePanel.sharedCertificatePanel, q == SFCertificateTrustPanel.sharedCertificateTrustPanel, (id)p != (id)q, p.certificateView != nil, q.certificateView != nil, p.showsHelp, p.helpAnchor != nil, (int)p.policies.count, q.informativeText != nil);
-        printf("shared through subclass: panel class %d\n", [[SFCertificateTrustPanel sharedCertificatePanel] isKindOfClass:SFCertificateTrustPanel.class]);
-        NSWindow *host = [[NSWindow alloc] initWithContentRect:NSMakeRect(100, 100, 700, 500) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO]; host.releasedWhenClosed = NO; [host makeKeyAndOrderFront:nil];
         NSInteger r;
-        for (int kind = 0; kind < 2; kind++) for (int how = 0; how < 7; how++) {
+        // how: 0 default button, 1 button with Escape, 2 cancelOperation, 3 performClose, 4 our default, 5 our alternate, 6 alternate back to nil, our default, 7 Return key, 8 Escape key
+        for (int kind = 0; kind < 2; kind++) for (int how = 0; how < 9; how++) {
             SFCertificatePanel *w = kind ? [SFCertificateTrustPanel new] : [SFCertificatePanel new];
-            if (how >= 4) { [w setDefaultButtonTitle:@"zdefault"]; [w setAlternateButtonTitle:@"zother"]; }
+            if (how >= 4 && how < 7) { [w setDefaultButtonTitle:@"zdefault"]; [w setAlternateButtonTitle:@"zother"]; }
             if (how == 6) [w setAlternateButtonTitle:nil];
             if (kind && how == 5) [(SFCertificateTrustPanel *)w setInformativeText:@"our explanation"];
             printf("modal kind %d how %d\n", kind, how);
-            later(1, ^{
-                NSWindow *m = NSApp.modalWindow;
-                printf("  modal %d is panel %d is NSPanel %d is SFCertificatePanel %d windows %d subviews %d\n", m != nil, m == w, [m isKindOfClass:NSPanel.class], [m isKindOfClass:SFCertificatePanel.class], (int)NSApp.windows.count, (int)m.contentView.subviews.count);
-                if (!m) return;
-                look("shown", m);
-                printf("  ours: default %d alternate %d message %d informative %d sheet %d\n", titled(m, @"zdefault") != nil, titled(m, @"zother") != nil, textIn(m, @"our message"), textIn(m, @"our explanation"), m.attachedSheet != nil);
-                SFCertificateView *cv = w.certificateView;
-                if (cv) printf("  certview trust %d editable %d open %d %d in window %d\n", cv.isTrustDisplayed, cv.isEditable, cv.detailsDisclosed, cv.policiesDisclosed, cv.window == m);
+            drive(^(NSWindow *m) {
+                if (how == 0 || how > 3) { look("shown", m); printf("  ours: default %d alternate %d (escape %d) message %d informative %d closable %d\n", titled(m, @"zdefault") != nil, titled(m, @"zother") != nil, [titled(m, @"zother").keyEquivalent isEqualToString:@"\e"], textIn(m, @"our message"), textIn(m, @"our explanation"), (m.styleMask & NSWindowStyleMaskClosable) != 0); }
                 if (how == 0) [m.defaultButtonCell performClick:nil];
                 if (how == 1) for (NSButton *b in all(m, NSButton.class)) if ([b.keyEquivalent isEqualToString:@"\e"]) { [b performClick:nil]; break; }
                 if (how == 2) [m cancelOperation:nil];
                 if (how == 3) [m performClose:nil];
                 if (how == 4 || how == 6) [titled(m, @"zdefault") performClick:nil];
-                if (how == 5) [titled(m, @"zother") performClick:nil]; });
-            later(2, ^{ if (NSApp.modalWindow) { printf("  still open, aborting\n"); [NSApp abortModal]; } });
+                if (how == 5) [titled(m, @"zother") performClick:nil];
+                if (how == 7) key(m, @"\r", 36);
+                if (how == 8) key(m, @"\e", 53); });
             r = kind ? [(SFCertificateTrustPanel *)w runModalForTrust:trust(two) message:@"our message"] : [w runModalForTrust:trust(two) showGroup:YES];
-            printf("  returned %ld visible %d windows shown %d\n", (long)r, w.visible, (int)[[NSApp.windows filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"visible == YES"]] count]);
+            printf("  returned %ld\n", (long)r); session++;
         }
-        printf("PASS modal\n");
-        for (int g = 0; g < 2; g++) for (int n = 1; n < 3; n++) { SFCertificatePanel *w = [SFCertificatePanel new]; later(.6, ^{ printf("group %d given %d\n", g, n); NSWindow *m = NSApp.modalWindow; look("shown", m); printf("  view cert is leaf %d open %d %d trust %d editable %d\n", CFEqual(w.certificateView.certificate, leaf), w.certificateView.detailsDisclosed, w.certificateView.policiesDisclosed, w.certificateView.isTrustDisplayed, w.certificateView.isEditable); [NSApp stopModalWithCode:7]; }); later(2, ^{ if (NSApp.modalWindow) [NSApp abortModal]; }); r = [w runModalForCertificates:n == 1 ? one : two showGroup:g]; printf("  returned %ld\n", (long)r); [w orderOut:nil]; }
-        // Trust panel content, informative text.
-        { SFCertificateTrustPanel *w = [SFCertificateTrustPanel new]; [w setInformativeText:@"our explanation"]; later(.6, ^{ NSWindow *m = NSApp.modalWindow; look("trust, informative", m); printf("  informative shown %d certview %d\n", textIn(m, @"our explanation"), w.certificateView != nil); if (w.certificateView) printf("  trust %d editable %d visible %d\n", w.certificateView.isTrustDisplayed, w.certificateView.isEditable, w.certificateView.window == m && !w.certificateView.isHiddenOrHasHiddenAncestor); [NSApp stopModalWithCode:7]; }); later(2, ^{ if (NSApp.modalWindow) [NSApp abortModal]; }); [w runModalForTrust:trust(two) message:nil]; [w orderOut:nil]; }
-        // Sheets.
-        for (int kind = 0; kind < 3; kind++) {
-            D *d = [D new]; SFCertificatePanel *w = kind == 2 ? [SFCertificateTrustPanel new] : [SFCertificatePanel new]; d->panel = w; [w setDefaultButtonTitle:@"zdefault"];
-            SEL s = @selector(didEnd:returnCode:contextInfo:);
-            if (kind == 0) [w beginSheetForWindow:host modalDelegate:d didEndSelector:s contextInfo:&notes certificates:two showGroup:NO];
-            if (kind == 1) [w beginSheetForWindow:host modalDelegate:d didEndSelector:s contextInfo:&notes trust:trust(two) showGroup:YES];
-            if (kind == 2) [(SFCertificateTrustPanel *)w beginSheetForWindow:host modalDelegate:d didEndSelector:s contextInfo:&notes trust:trust(two) message:@"our message"];
-            spin(.8); NSWindow *m = host.attachedSheet; printf("sheet %d attached %d is panel %d\n", kind, m != nil, m == w); if (m) look("shown", m); [titled(m, @"zdefault") performClick:nil]; spin(.8);
-            printf("  ended %d code %ld ctx %d visible in callback %d attached %d same %d now visible %d attached %d\n", d->ended, (long)d->code, d->ctx == &notes, d->visible, d->attached, d->same, w.visible, host.attachedSheet != nil);
-        }
-        // Help.
-        for (int k = 0; k < 3; k++) { D *d = [D new]; SFCertificatePanel *w = [SFCertificatePanel new]; d->panel = w; d->answer = k == 0; [w setShowsHelp:YES]; if (k == 1) [w setHelpAnchor:@"zanchor"]; w.delegate = (id)d; printf("help %d shows %d anchor %d\n", k, w.showsHelp, [w.helpAnchor isEqualToString:@"zanchor"]);
-            later(.6, ^{ NSWindow *m = NSApp.modalWindow; look("shown", m); for (NSButton *b in all(m, NSButton.class)) if (b.bezelStyle == NSBezelStyleHelpButton) { @try { [b performClick:nil]; } @finally { printf("  helped %d same %d\n", d->helped, d->same); } } }); later(1.2, ^{ [NSApp stopModalWithCode:7]; }); [w runModalForCertificates:one showGroup:NO]; [w orderOut:nil]; }
-        { SFCertificatePanel *w = [SFCertificatePanel new]; @try { r = -9; later(.8, ^{ [NSApp stopModalWithCode:7]; }); r = [w runModalForCertificates:@[] showGroup:NO]; printf("empty array %ld\n", (long)r); } @catch (NSException *e) { printf("empty array raises, InvalidArgument %d Range %d\n", [e.name isEqualToString:NSInvalidArgumentException], [e.name isEqualToString:NSRangeException]); } }
+        // The other button of the trust panel shows the certificates.
+        { SFCertificateTrustPanel *w = [SFCertificateTrustPanel new]; [w setDefaultButtonTitle:@"zdefault"]; [w setAlternateButtonTitle:@"zother"];
+          printf("trust panel, other button\n");
+          drive(^(NSWindow *m) { int n = 0; for (NSButton *b in [all(m, NSButton.class) copy]) { if (b.bezelStyle == NSBezelStyleHelpButton || [b.title hasPrefix:@"z"] || [b.keyEquivalent isEqualToString:@"\e"]) continue; n++; [b performClick:nil]; look("after other", m); }
+              printf("  others %d, certview in window %d trust %d editable %d\n", n, w.certificateView.window == m, w.certificateView.isTrustDisplayed, w.certificateView.isEditable); [titled(m, @"zdefault") performClick:nil]; });
+          r = [w runModalForTrust:trust(two) message:@"our message"]; printf("  returned %ld\n", (long)r); session++; }
+        for (int g = 0; g < 2; g++) for (int n = 1; n < 3; n++) { SFCertificatePanel *w = [SFCertificatePanel new]; printf("group %d given %d\n", g, n); drive(^(NSWindow *m) { look("shown", m); printf("  leaf shown %d\n", CFEqual(w.certificateView.certificate, leaf)); [m.defaultButtonCell performClick:nil]; }); r = [w runModalForCertificates:n == 1 ? one : two showGroup:g]; printf("  returned %ld\n", (long)r); session++; }
+        { SFCertificateTrustPanel *w = [SFCertificateTrustPanel new]; [w setInformativeText:@"our explanation"]; printf("no message\n"); drive(^(NSWindow *m) { look("shown", m); printf("  informative %d\n", textIn(m, @"our explanation")); [m.defaultButtonCell performClick:nil]; }); r = [w runModalForTrust:trust(two) message:nil]; printf("  returned %ld\n", (long)r); session++; }
+        // Help: 0 delegate answers yes, 1 no with anchor, 2 no without anchor, 3 hidden
+        for (int k = 0; k < 4; k++) { D *d = [D new]; SFCertificatePanel *w = [SFCertificatePanel new]; d->panel = w; d->answer = k == 0; [w setShowsHelp:k < 3]; if (k == 1) [w setHelpAnchor:@"zanchor"]; w.delegate = (id)d; printf("help %d\n", k);
+            drive(^(NSWindow *m) { NSButton *help = nil; for (NSButton *b in all(m, NSButton.class)) if (b.bezelStyle == NSBezelStyleHelpButton) help = b; printf("  button %d\n", help != nil); @try { [help performClick:nil]; } @finally { printf("  helped %d same %d\n", d->helped, d->same); [m.defaultButtonCell performClick:nil]; } });
+            [w runModalForCertificates:one showGroup:NO]; session++; }
         printf("PASS end\n");
     }
     return 0;
