@@ -41,19 +41,23 @@ struct StrSel<C: MapContent>: View { @ObservedObject var m: M; let content: () -
 	for a in map.annotations.sorted(by: { $0.coordinate.latitude < $1.coordinate.latitude }) { map.selectAnnotation(a, animated: false); await settle(0.6); out += " view\(a.coordinate.latitude)->\(m.int.map(String.init) ?? "nil")" }
 	print(out)
 }
-@MainActor func tags() async {
-	await intCase("ids", [5, 6]) { ForEach(places) { Marker("a", coordinate: $0.c) } }
-	await intCase("ids-explicit", [5, 50]) { ForEach(places) { Marker("a", coordinate: $0.c).tag($0.id * 10) } }
-	await intCase("ids-outer-tag", [5, 9]) { ForEach(places) { Marker("a", coordinate: $0.c) }.tag(9) }
-	await intCase("ids-keypath", [5, 10]) { ForEach(places, id: \.lat) { Marker("a", coordinate: $0.c) } }
-	await intCase("ids-two", [5]) { ForEach(places) { p in Marker("a", coordinate: p.c); Marker("b", coordinate: .init(latitude: p.lat + 0.5, longitude: 20)) } }
-	await intCase("ids-annotation", [5]) { ForEach(places) { p in Annotation("a", coordinate: p.c) { Color.red.frame(width: 20, height: 20) } } }
-	await intCase("tag-of-other-type", [5]) { ForEach(places) { p in Marker("a", coordinate: p.c).tag("\(p.id)") } }
-	await intCase("tag-group", [7]) { ForEach(places) { p in if p.id == 5 { Marker("a", coordinate: p.c) } else { Marker("b", coordinate: p.c).tag(7) } } }
-	await intCase("nested", [5, 1]) { ForEach(places) { p in ForEach(1 ..< 2, id: \.self) { _ in Marker("a", coordinate: p.c) } } }
+@MainActor func tags(_ part: Int) async {
+	switch part {
+	case 0: await intCase("ids", [5, 6]) { ForEach(places) { Marker("a", coordinate: $0.c) } }
+	case 1: await intCase("ids-explicit", [5, 50]) { ForEach(places) { Marker("a", coordinate: $0.c).tag($0.id * 10) } }
+	case 2: await intCase("ids-outer-tag", [5, 9]) { ForEach(places) { Marker("a", coordinate: $0.c) }.tag(9) }
+	case 3: await intCase("ids-keypath", [5, 10]) { ForEach(places, id: \.lat) { Marker("a", coordinate: $0.c) } }
+	case 4: await intCase("ids-two", [5]) { ForEach(places) { p in Marker("a", coordinate: p.c); Marker("b", coordinate: .init(latitude: p.lat + 0.5, longitude: 20)) } }
+	case 5: await intCase("ids-annotation", [5]) { ForEach(places) { p in Annotation("a", coordinate: p.c) { Color.red.frame(width: 20, height: 20) } } }
+	case 6: await intCase("tag-of-other-type", [5]) { ForEach(places) { p in Marker("a", coordinate: p.c).tag("\(p.id)") } }
+	case 7: await intCase("tag-group", [7]) { ForEach(places) { p in if p.id == 5 { Marker("a", coordinate: p.c) } else { Marker("b", coordinate: p.c).tag(7) } } }
+	case 8: await intCase("nested", [5, 1]) { ForEach(places) { p in ForEach(1 ..< 2, id: \.self) { _ in Marker("a", coordinate: p.c) } } }
+	default: break
+	}
+	guard part == 9 else { return }
 	let m = M(), w = open(StrSel(m: m) { ForEach(places) { Marker("a", coordinate: $0.c) } }), n = open(Map { ForEach(places) { Marker("a", coordinate: $0.c) } })
 	await settle(2); if let a = find(w.contentView!), let b = find(n.contentView!) {
-		var o = "ids-string enabled=\(enabled(a))"; a.selectAnnotation(a.annotations[0], animated: false); await settle(0.6); o += " sel=[\(sel(a))] value=\(m.str == nil ? "nil" : "set")"
+		var o = "ids-string enabled=\(enabled(a))"; if let x = a.annotations.first { a.selectAnnotation(x, animated: false) }; await settle(0.6); o += " sel=[\(sel(a))] value=\(m.str == nil ? "nil" : "set")"
 		print(o); print("no-selection enabled=\(enabled(b))") }
 }
 func region(_ m: MKMapView) -> String { let r = m.region; return String(format: "%.4f %.4f %.4f", r.center.latitude, r.center.longitude, r.span.latitudeDelta) }
@@ -65,7 +69,7 @@ struct AutoBound: View { @ObservedObject var m: M; var body: some View { Map(pos
 	print(name, "empty", region(map)); m.places = places; await settle(1.5); print(name, "two", region(map))
 	m.places.append(Place(id: 7, lat: 20)); await settle(1.5); print(name, "three", region(map))
 	m.places[2].lat = 30; await settle(1.5); print(name, "moved", region(map))
-	m.places.removeLast(); await settle(1.5); print(name, "removed", region(map))
+	_ = m.places.popLast(); await settle(1.5); print(name, "removed", region(map))
 	map.setRegion(.init(center: .init(latitude: 40, longitude: 50), span: .init(latitudeDelta: 2, longitudeDelta: 2)), animated: false); await settle(1); print(name, "by code", region(map), "positionedByUser", m.position.positionedByUser)
 	m.places.append(Place(id: 8, lat: 0)); await settle(1.5); print(name, "after code", region(map))
 	m.places = []; await settle(1.5); print(name, "none", region(map))
@@ -87,9 +91,18 @@ struct Ann: View { @ObservedObject var m: M; let anchor: UnitPoint
 	let m = M(); m.int = 5; let s = open(IntSel(m: m) { ForEach(places) { Marker("a", coordinate: $0.c).tag($0.id) } }); await settle(2)
 	if let map = find(s.contentView!), let a = map.selectedAnnotations.first { map.deselectAnnotation(a, animated: false); map.selectAnnotation(a, animated: false); await settle(); print("reselect", sel(map), m.int ?? -1) } else { print("reselect none") }
 }
+setvbuf(stdout, nil, _IONBF, 0)
 NSApplication.shared.setActivationPolicy(.accessory)
 Task { @MainActor in
-	async let a: () = tags(); async let b: () = automatic(false); async let c: () = automatic(true); async let e: () = others()
-	await sizes(.center, "center"); await sizes(.bottom, "bottom"); _ = await (a, b, c, e); print("done"); exit(0)
+	let a = CommandLine.arguments.last!
+	switch a {
+	case "auto": await automatic(false)
+	case "bound": await automatic(true)
+	case "center": await sizes(.center, a)
+	case "bottom": await sizes(.bottom, a)
+	case "others": await others()
+	default: await tags(Int(a) ?? 0)
+	}
+	exit(0)
 }
 NSApplication.shared.run()
