@@ -29,9 +29,10 @@ const CFStringRef kAXSEnhanceTextLegibilityChangedNotification = CFSTR("com.appl
 // programs control this one. The strings were read from the exported constants on macOS 26.7.3 (black-box observation).
 const CFStringRef kAXSAccessibilityPreferenceDomain = CFSTR("com.apple.Accessibility");
 const CFStringRef kAXSApplicationAccessibilityEnabledNotification = CFSTR("com.apple.accessibility.application.status");
-// Compared on macOS 26.7.3 with a guess, which was right.
+// Compared on macOS 26.7.3 with guesses, which were right.
 const CFStringRef kAXSAutomaticSubtitlesShowWhenLanguageMismatchEnabledNotification =
 	CFSTR("com.apple.accessibility.automatic.subtitles.language.mismatch");
+const CFStringRef kAXSAccessibilityEnabledNotification = CFSTR("com.apple.accessibility.cache.ax");
 
 // Keys of the display settings in the accessibility preferences, as a change
 // notification names them. The strings were read from the exported constants

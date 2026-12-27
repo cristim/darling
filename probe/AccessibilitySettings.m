@@ -18,6 +18,7 @@
 */
 
 #import <Accessibility/Accessibility.h>
+#include <dispatch/dispatch.h>
 
 extern const CFStringRef kAXSAccessibilityPreferenceDomain;
 
@@ -41,11 +42,14 @@ static void set(CFStringRef key, Boolean value)
 	CFPreferencesSetAppValue(key, value ? kCFBooleanTrue : kCFBooleanFalse, kAXSAccessibilityPreferenceDomain);
 }
 
-// Saves the settings and tells this process and the others.
-static void saveAndPost(CFStringRef notification)
+// Tells this process and the others.
+// QUIRK: an observer in this process is told only after the setter has returned. Tier 2 (black-box), macOS 26.7.3,
+// libaccessibility_settings. GUESS: on the main queue.
+static void post(CFStringRef notification)
 {
-	CFPreferencesAppSynchronize(kAXSAccessibilityPreferenceDomain);
-	CFNotificationCenterPostNotification(CFNotificationCenterGetLocalCenter(), notification, NULL, NULL, true);
+	dispatch_async(dispatch_get_main_queue(), ^{
+		CFNotificationCenterPostNotification(CFNotificationCenterGetLocalCenter(), notification, NULL, NULL, true);
+	});
 	CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), notification, NULL, NULL, true);
 }
 
@@ -69,14 +73,16 @@ Boolean _AXSAutomationEnabled(void)
 	return setting(kAutomation, false);
 }
 
-// QUIRK: accessibility goes on and off together with automation, and the notification comes even if nothing changes.
+// QUIRK: accessibility goes on and off together with automation, and the notifications come even if nothing changes.
 // Tier 2 (black-box), macOS 26.7.3, libaccessibility_settings.
 void _AXSSetAutomationEnabled(Boolean enabled)
 {
 	set(kAutomation, enabled);
 	set(kApplicationAccessibility, enabled);
 	set(kAccessibility, enabled);
-	saveAndPost(kAXSApplicationAccessibilityEnabledNotification);
+	CFPreferencesAppSynchronize(kAXSAccessibilityPreferenceDomain);
+	post(kAXSApplicationAccessibilityEnabledNotification);
+	post(kAXSAccessibilityEnabledNotification);
 }
 
 // QUIRK: on unless the user turned it off. Tier 2 (black-box), macOS 26.7.3, libaccessibility_settings.
@@ -91,5 +97,6 @@ void _AXSSetAutomaticSubtitlesShowWhenLanguageMismatch(Boolean enabled)
 	if (enabled == _AXSAutomaticSubtitlesShowWhenLanguageMismatch())
 		return;
 	set(kSubtitles, enabled);
-	saveAndPost(kAXSAutomaticSubtitlesShowWhenLanguageMismatchEnabledNotification);
+	CFPreferencesAppSynchronize(kAXSAccessibilityPreferenceDomain);
+	post(kAXSAutomaticSubtitlesShowWhenLanguageMismatchEnabledNotification);
 }
