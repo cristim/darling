@@ -1,0 +1,17 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/mac-mapold']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          xcrun --sdk macosx clang -w -fobjc-arc -target x86_64-apple-ios17.0-macabi t.m -framework Foundation -o t && codesign -s - -f t && ./t || echo "AB exit code $?"
+          xcrun --sdk macosx clang -w -fobjc-arc -target x86_64-apple-ios17.0-macabi -iframework "$(xcrun --sdk macosx --show-sdk-path)/System/iOSSupport/System/Library/Frameworks" v.m -framework Foundation -framework UIKit -framework MapKit -framework CoreGraphics -o v && codesign -s - -f v && for n in 0 1 2 3 4 5 6; do ./v $n || echo "A6 part $n exit code $?"; done
