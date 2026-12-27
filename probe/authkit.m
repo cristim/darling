@@ -39,9 +39,9 @@ static void check_const(void *handle, const char *name, const char *expected_utf
 		fprintf(stderr, "FAIL: %s is not an NSString (%s)\n", name, class_getName([value class]));
 		g_failures++;
 	} else if (![value isEqualToString:expected]) {
-		const char *actual = [value UTF8String];
-		fprintf(stderr, "FAIL: %s = \"%s\" (expected \"%s\")\n",
-			name, actual ? actual : "(non-utf8)", expected_utf8);
+		// the value may be Apple's text, so only its length is printed
+		fprintf(stderr, "FAIL: %s has length %lu (expected \"%s\")\n",
+			name, (unsigned long)[value length], expected_utf8);
 		g_failures++;
 	}
 }
