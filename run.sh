@@ -7,5 +7,5 @@ clang -fno-objc-arc -w $K mapsui.m -framework Foundation -framework CoreGraphics
 clang -fno-objc-arc -w appsupportui_layout.m -framework Foundation -framework CoreGraphics -framework AppKit -o layout-macos || bad=1
 clang -fno-objc-arc -w -DAPPSUPPORTUI_CATALYST $K appsupportui_layout.m -framework Foundation -framework CoreGraphics -framework UIKit -o layout-catalyst || bad=1
 # The lines of a failed check are cut, so that no text of macOS gets into this log.
-for t in geoservices mapssuggestions mapsui layout-macos layout-catalyst; do perl -e 'alarm 60; exec @ARGV' ./$t > $t.out 2>/dev/null; r=$?; [ $r = 0 ] || bad=1; echo "== $t status $r lines $(wc -l < $t.out)"; cut -c1-24 $t.out | grep -E '^(PASS|FAIL)' | sort | uniq -c; done
+for t in geoservices mapssuggestions mapsui layout-macos layout-catalyst; do [ -x $t ] || { echo "== $t was not built"; bad=1; continue; }; perl -e 'alarm 60; exec @ARGV' ./$t > $t.out 2>/dev/null; r=$?; [ $r = 0 ] || bad=1; echo "== $t status $r lines $(wc -l < $t.out)"; cut -c1-24 $t.out | grep -E '^(PASS|FAIL)' | sort | uniq -c; done
 exit $bad

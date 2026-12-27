@@ -51,7 +51,9 @@ static void worded(NSString *value, NSString *darling, const char *what)
 #ifdef DARLING
 	same(value, darling, what);
 #else
-	expect([value length] > 0, what);
+	if ([value length]) return;
+	printf("FAIL: %s has no text\n", what);
+	failures++;
 #endif
 }
 
