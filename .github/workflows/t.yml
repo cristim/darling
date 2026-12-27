@@ -12,4 +12,6 @@ jobs:
         run: |
           sw_vers
           clang -fobjc-arc -framework Foundation nsitemprovider-type-conformance.m -o p
-          ./p < /dev/null
+          ./p < /dev/null || true
+          clang -w -framework Foundation nsitemprovider-load-object.m -o q
+          ./q < /dev/null

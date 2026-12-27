@@ -104,7 +104,8 @@ static NSString *loadName(NSItemProvider *provider, NSString *type)
             done();
         }];
     });
-    [NSThread sleepForTimeInterval:0.5];
+    for (int i = 0; i < 100 && [NSFileManager.defaultManager fileExistsAtPath:file.path]; i++)
+        [NSThread sleepForTimeInterval:0.05];
     CHECK(![NSFileManager.defaultManager fileExistsAtPath:file.path]);
     return name;
 }
@@ -131,6 +132,20 @@ int main(void)
         CHECK([loadObject(two, @[@"public.jpeg", @"public.png"]) isEqual:@"public.jpeg as public.jpeg"]);
         CHECK([loadObject(dataProvider(@[@"public.image"]), @[@"public.png"]) isEqual:@"-1200"]);
 
+        // NSString reads plain text, and so also the types that conform to it.
+        NSItemProvider *wide = [NSItemProvider new];
+        [wide registerDataRepresentationForTypeIdentifier:@"public.utf16-plain-text" visibility:NSItemProviderRepresentationVisibilityAll
+                                              loadHandler:^NSProgress *(void (^done)(NSData *, NSError *)) {
+                                                  done([@"wide" dataUsingEncoding:NSUnicodeStringEncoding], nil);
+                                                  return nil;
+                                              }];
+        CHECK([wide canLoadObjectOfClass:NSString.class]);
+        __block NSString *string = nil;
+        await(^(void (^done)(void)) {
+            [wide loadObjectOfClass:NSString.class completionHandler:^(id object, NSError *error) { string = object; done(); }];
+        });
+        CHECK([string isEqual:@"wide"]);
+
         // Temporary files have the extension of their type.
         CHECK([loadName(fileProvider(@"public.png", @"name", 0), @"public.png") isEqual:@"name.png"]);
         CHECK([loadName(fileProvider(@"public.png", @"name", 0), @"public.image") isEqual:@"name.png"]);
@@ -155,6 +170,29 @@ int main(void)
                 }];
             });
             CHECK(original == (BOOL)inPlace && [NSFileManager.defaultManager fileExistsAtPath:source]);
+        }
+
+        // A program can remove its file as soon as it has handed it over.
+        for (int item = 0; item < 2; item++) {
+            NSURL *once = [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString]];
+            NSItemProvider *provider = [NSItemProvider new];
+            [provider registerFileRepresentationForTypeIdentifier:@"public.png" fileOptions:0 visibility:NSItemProviderRepresentationVisibilityAll
+                                                      loadHandler:^NSProgress *(void (^done)(NSURL *, BOOL, NSError *)) {
+                                                          [[@"once" dataUsingEncoding:NSUTF8StringEncoding] writeToURL:once atomically:YES];
+                                                          done(once, NO, nil);
+                                                          [NSFileManager.defaultManager removeItemAtURL:once error:NULL];
+                                                          return nil;
+                                                      }];
+            await(^(void (^done)(void)) {
+                void (^check)(NSURL *) = ^(NSURL *url) {
+                    CHECK([[NSString stringWithContentsOfURL:url encoding:NSUTF8StringEncoding error:NULL] isEqual:@"once"]);
+                    done();
+                };
+                if (item)
+                    [provider loadItemForTypeIdentifier:@"public.png" options:nil completionHandler:^(id loaded, NSError *error) { check(loaded); }];
+                else
+                    [provider loadFileRepresentationForTypeIdentifier:@"public.png" completionHandler:^(NSURL *url, NSError *error) { check(url); }];
+            });
         }
         [NSFileManager.defaultManager removeItemAtPath:source error:NULL];
     }
