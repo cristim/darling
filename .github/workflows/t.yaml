@@ -1,0 +1,29 @@
+name: OpenSwiftUI widget tests on Linux
+on:
+  push:
+    branches: ['ci-proof/osui-widget*']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    container: swift:6.3.3-jammy
+    env:
+      OPENSWIFTUI_WERROR: 0
+      OPENSWIFTUI_OPENATTRIBUTESHIMS_ATTRIBUTEGRAPH: 0
+      OPENSWIFTUI_OPENATTRIBUTESHIMS_COMPUTE: 0
+      OPENSWIFTUI_COMPATIBILITY_TEST: 0
+      OPENSWIFTUI_SWIFT_LOG: 1
+      OPENSWIFTUI_SWIFT_CRYPTO: 1
+      OPENSWIFTUI_LINK_TESTING: 1
+    steps:
+    - shell: bash
+      run: |
+        set -o pipefail
+        git init -q osui && cd osui
+        git fetch -q --depth 1 https://github.com/cristim/darling-openswiftui.git 04650b1dde1ce30cf30b8a50bfe00d3a2463cbf1 && git checkout -q FETCH_HEAD
+        swift test -c debug --filter WidgetConfigurationTests --filter SceneBuilderTests > ../full.log 2>&1 && rc=0 || rc=$?
+        echo "== errors"; grep -nE -A6 '(^|[: ])error: ' ../full.log | head -150 || true
+        echo "== tests"; grep -E '✘|✔|Test run|Executed' ../full.log | head -60 || true
+        echo "== tail"; tail -15 ../full.log; exit $rc
