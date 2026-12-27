@@ -1,0 +1,24 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/extension-uhvalues-intel']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          for arch in arm64 x86_64; do
+            T="-target $arch-apple-macos14"
+            xcrun clang -arch $arch -c shim.c -o shim-$arch.o 2>&1 | grep error | sed 's/^/SY build /'
+            mkdir -p $arch
+            xcrun swiftc $T -parse-as-library -enable-library-evolution -module-name Cal -emit-library -o $arch/libCal.dylib Cal.swift 2>&1 | grep error | sed 's/^/SY build /'
+            xcrun swiftc $T -swift-version 5 -import-objc-header shim.h probe.swift shim-$arch.o -L $arch -lCal -Xlinker -needed-lCal -o p-$arch 2>&1 | grep error | sed 's/^/SY build /'
+            echo "SY == $arch"; DYLD_LIBRARY_PATH=$arch ./p-$arch; echo "SY $arch exit $?"
+          done
