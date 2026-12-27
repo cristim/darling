@@ -33,6 +33,7 @@ static int failures;
 @interface Delegate : NSObject <MKMapViewDelegate>
 {
 @public
+    MKMapView *_removesFrom; // an annotation while the map moves
     int _will, _did, _animated, _selected, _deselected;
 }
 @end
@@ -42,6 +43,10 @@ static int failures;
 {
     _will++;
     _animated += animated;
+}
+- (void)mapViewDidChangeVisibleRegion:(MKMapView *)mapView
+{
+    [_removesFrom removeAnnotations:_removesFrom.annotations];
 }
 - (void)mapView:(MKMapView *)mapView regionDidChangeAnimated:(BOOL)animated
 {
@@ -95,15 +100,20 @@ static void click(double x, double y, int count)
     run(1.8);
 }
 
-static void drag(double x, double y, double byX, double byY)
+static void dragAfterClicks(double x, double y, double byX, double byY, int count)
 {
-    mouse(NSEventTypeLeftMouseDown, x, y, 1);
+    mouse(NSEventTypeLeftMouseDown, x, y, count);
     for (int i = 1; i <= 10; i++)
-        mouse(NSEventTypeLeftMouseDragged, x + byX * i / 10, y + byY * i / 10, 1);
+        mouse(NSEventTypeLeftMouseDragged, x + byX * i / 10, y + byY * i / 10, count);
     // Without a pause, macOS lets the map glide.
     run(0.5);
-    mouse(NSEventTypeLeftMouseUp, x + byX, y + byY, 1);
-    run(1.5);
+    mouse(NSEventTypeLeftMouseUp, x + byX, y + byY, count);
+    run(1.8);
+}
+
+static void drag(double x, double y, double byX, double byY)
+{
+    dragAfterClicks(x, y, byX, byY, 1);
 }
 
 static NSEvent *wheel(int delta, CGScrollEventUnit unit)
@@ -185,7 +195,39 @@ static void checkClicks(void)
     reset(0);
     click(a.x, a.y - 22, 2);
     CHECK(map.selectedAnnotations.count == 0 && delegate->_selected == 0 && delegate->_will == 1);
-    [map removeAnnotations:map.annotations];
+    // Without zoom, it selects.
+    reset(0);
+    map.zoomEnabled = NO;
+    click(a.x, a.y - 22, 2);
+    CHECK(map.selectedAnnotations.count == 1 && delegate->_selected == 1 && delegate->_will == 0);
+
+    // A second press that becomes a drag moves nothing. The first click counts.
+    reset(0);
+    mouse(NSEventTypeLeftMouseDown, a.x, a.y - 22, 1);
+    mouse(NSEventTypeLeftMouseUp, a.x, a.y - 22, 1);
+    dragAfterClicks(a.x, a.y - 22, 60, 40, 2);
+    CHECK(map.selectedAnnotations.count == 1 && delegate->_will == 0);
+
+    // What counts is the annotation that is there when no second click can follow any more.
+    reset(0);
+    mouse(NSEventTypeLeftMouseDown, a.x, a.y - 22, 1);
+    mouse(NSEventTypeLeftMouseUp, a.x, a.y - 22, 1);
+    first.coordinate = CLLocationCoordinate2DMake(2, 0);
+    second.coordinate = CLLocationCoordinate2DMake(0, 0);
+    run(1.8);
+    CHECK(map.selectedAnnotations.count == 1 && map.selectedAnnotations[0] == second);
+
+    // A drag can begin on a marker. It selects nothing, and goes on when the marker is removed.
+    reset(0);
+    delegate->_removesFrom = map;
+    double before = scale();
+    MKMapPoint held = placeAt(a.x, a.y - 22);
+    drag(a.x, a.y - 22, 60, 40);
+    delegate->_removesFrom = nil;
+    MKMapPoint now = placeAt(a.x + 60, a.y + 18);
+    CHECK_NEAR((now.x - held.x) / before, 0, 1);
+    CHECK_NEAR((now.y - held.y) / before, 0, 1);
+    CHECK(map.annotations.count == 0 && delegate->_selected == 0 && delegate->_will == 1 && delegate->_did == 1);
 }
 
 int main(void)
@@ -227,12 +269,41 @@ int main(void)
         drag(150, 300, 60, 40);
         CHECK(delegate->_will == 0 && delegate->_did == 0);
 
+        // A boundary stops a drag. The scale stays also there.
+        reset(56);
+        map.cameraBoundary = [[[MKMapCameraBoundary alloc] initWithCoordinateRegion:
+            MKCoordinateRegionMake(CLLocationCoordinate2DMake(50, 0), MKCoordinateSpanMake(14, 20))] autorelease];
+        run(1);
+        double scaleBefore = scale(), latitude = map.centerCoordinate.latitude;
+        drag(150, 80, 0, 300);
+        CHECK(map.centerCoordinate.latitude > latitude + 0.1);
+        CHECK_NEAR(scale() / scaleBefore, 1, 0.001);
+        CHECK(delegate->_will >= 1 && delegate->_will == delegate->_did);
+        map.cameraBoundary = nil;
+
+        // The end is told also if the map leaves its window in the middle of a drag.
+        reset(0);
+        mouse(NSEventTypeLeftMouseDown, 150, 300, 1);
+        for (int i = 1; i <= 5; i++)
+            mouse(NSEventTypeLeftMouseDragged, 150 + 6 * i, 300, 1);
+        run(0.5);
+        NSView *parent = [[[NSView alloc] initWithFrame:map.frame] autorelease];
+        [map retain];
+        window.contentView = parent;
+        run(1);
+        CHECK(delegate->_will == 1 && delegate->_did == 1);
+        window.contentView = map;
+        [map release];
+        mouse(NSEventTypeLeftMouseUp, 180, 300, 1);
+        run(1);
+
         // A double click zooms in to a power of two. It does so too if the map must not be dragged.
         map.scrollEnabled = NO;
         double wanted = exp2(round(log2(scale()) - 1));
         CHECK_ZOOM(450, 300, click(450, 300, 2), before / wanted);
         CHECK(delegate->_will == 1 && delegate->_did == 1 && delegate->_animated == 1);
         CHECK_ZOOM(450, 300, click(450, 300, 2), 2);
+        CHECK_ZOOM(450, 300, click(450, 300, 4), 4);
         reset(0);
         map.zoomEnabled = NO;
         click(450, 300, 2);

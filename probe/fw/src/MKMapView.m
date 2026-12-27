@@ -47,6 +47,13 @@ static const double DarlingDistancePerHeight = 1.8660254037844386;
 // GUESS: a delegate that never asks for used views must not make the map keep all of them.
 static const NSUInteger DarlingMaximumUnusedViews = 100;
 
+#if !MAPKIT_UIKIT
+// Darling's AppKit: which view gets the drags and the release after a press.
+@interface NSWindow (DarlingMapKit)
+- (void)_latchView:(NSView *)view forEvent:(NSEvent *)event;
+@end
+#endif
+
 @interface DarlingMKMapState : NSObject
 {
 @public
@@ -64,9 +71,10 @@ static const NSUInteger DarlingMaximumUnusedViews = 100;
     double _wantedScale; // of the last move, for the next size
     double _heading;
     double _pitch;
-    // The mouse: the place that a drag holds on to, whether the map has moved with it, and whether it is a click so far.
+    // The mouse: the place that a drag holds on to, whether the button is down, whether the map has moved since,
+    // whether nothing but a click has happened so far, and whether it follows another click.
     MKMapPoint _held;
-    BOOL _hasMoved, _isClick;
+    BOOL _isDragging, _hasMoved, _isClick, _isSecond;
     BOOL _clickWaits; // for a second one
     CGPoint _click;
     // What to show once the view has a size.
@@ -487,13 +495,23 @@ STORED(MKUserTrackingMode, userTrackingMode, setUserTrackingMode, _userTrackingM
 // GUESS: a boundary across the antimeridian works like any other one; macOS 26.7.3 lets the center leave it.
 - (void)_darlingLimit
 {
+    [self _darlingLimitKeepingScale:NO];
+}
+
+// While the mouse moves the map, a boundary stops the center and leaves the scale as it is.
+- (void)_darlingLimitKeepingScale:(BOOL)keepsScale
+{
     CGSize size = self.bounds.size;
     double world = MKMapSizeWorld.width;
     if (_state->_boundary != nil)
     {
         MKMapRect rect = DarlingNearestRect(_state->_boundary.mapRect, _state->_center.x);
-        [self _darlingUseCenter:MKMapPointMake(fmax(MKMapRectGetMinX(rect), fmin(MKMapRectGetMaxX(rect), _state->_center.x)),
-                                               fmax(MKMapRectGetMinY(rect), fmin(MKMapRectGetMaxY(rect), _state->_center.y)))];
+        MKMapPoint center = MKMapPointMake(fmax(MKMapRectGetMinX(rect), fmin(MKMapRectGetMaxX(rect), _state->_center.x)),
+                                           fmax(MKMapRectGetMinY(rect), fmin(MKMapRectGetMaxY(rect), _state->_center.y)));
+        if (keepsScale)
+            _state->_center = center;
+        else
+            [self _darlingUseCenter:center];
     }
     double perScale = size.height * [self _darlingMetersPerPointAt:_state->_center] * DarlingDistancePerHeight;
     double minimum = _state->_zoomRange.minCenterCoordinateDistance, maximum = _state->_zoomRange.maxCenterCoordinateDistance;
@@ -1159,22 +1177,14 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
 // MARK: Mouse
 
 #if !MAPKIT_UIKIT
-// QUIRK: a drag and a zoom keep the map points per point, not the distance of the camera, and a drag begins with the
-// first point. A click selects only when no second one can follow. The delegate hears of a double click as animated.
-// Tier 2 (black-box), macOS 26.7.3, tests/src/mapkit_map_view_mouse.m.
+// Tier 2 (black-box), macOS 26.7.3, tests/src/mapkit_map_view_mouse.m, for all of this part:
+// QUIRK: a drag and a zoom keep the map points per point, not the distance of the camera.
+// QUIRK: a click selects what is under its place when no second click can follow any more, not what was there before.
+// QUIRK: a second press that becomes a drag moves nothing, and the first click counts.
+// QUIRK: a wheel event that has no effect does not go on to the view around the map.
 - (BOOL)acceptsFirstMouse:(NSEvent *)event
 {
     return YES;
-}
-
-- (void)_darlingZoomToScale:(double)scale at:(CGPoint)point animated:(BOOL)animated
-{
-    [self _darlingMoveAnimated:animated change:^{
-        MKMapPoint held = [self _darlingMapPointForPoint:point];
-        _state->_scale = scale;
-        [self _darlingLimit];
-        [self _darlingMovePlace:held to:point];
-    }];
 }
 
 - (void)_darlingMovePlace:(MKMapPoint)place to:(CGPoint)point
@@ -1182,7 +1192,17 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
     MKMapPoint there = [self _darlingMapPointForPoint:point];
     _state->_center.x += place.x - there.x;
     _state->_center.y += place.y - there.y;
-    [self _darlingLimit];
+    [self _darlingLimitKeepingScale:YES];
+}
+
+- (void)_darlingZoomToScale:(double)scale at:(CGPoint)point animated:(BOOL)animated
+{
+    [self _darlingMoveAnimated:animated change:^{
+        MKMapPoint held = [self _darlingMapPointForPoint:point];
+        _state->_scale = scale;
+        [self _darlingLimitKeepingScale:YES];
+        [self _darlingMovePlace:held to:point];
+    }];
 }
 
 - (id<MKAnnotation>)_darlingAnnotationAt:(CGPoint)point
@@ -1200,6 +1220,7 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
 
 - (void)_darlingFinishClick
 {
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:_cmd object:nil];
     if (!_state->_clickWaits)
         return;
     _state->_clickWaits = NO;
@@ -1210,27 +1231,52 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
         [self deselectAnnotation:_state->_selected animated:YES];
 }
 
+- (void)_darlingEndDrag
+{
+    if (!_state->_hasMoved)
+        return;
+    _state->_hasMoved = NO;
+    id<MKMapViewDelegate> delegate = self.delegate;
+    if ([delegate respondsToSelector:@selector(mapView:regionDidChangeAnimated:)])
+        [delegate mapView:self regionDidChangeAnimated:NO];
+}
+
+- (void)viewWillMoveToWindow:(NSWindow *)window
+{
+    if (_state != nil && window != self.window)
+    {
+        _state->_isDragging = NO;
+        [self _darlingEndDrag];
+    }
+    [super viewWillMoveToWindow:window];
+}
+
 - (void)mouseDown:(NSEvent *)event
 {
-    if (![self _darlingIsReady])
+    // The button was let go somewhere else.
+    [self _darlingEndDrag];
+    // Every second click belongs to the one before.
+    _state->_isSecond = event.clickCount % 2 == 0;
+    if (_state->_isSecond)
+        [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(_darlingFinishClick) object:nil];
+    else
+        [self _darlingFinishClick]; // GUESS: a click somewhere else does not wait any longer.
+    _state->_isDragging = [self _darlingIsReady];
+    _state->_isClick = _state->_isDragging;
+    if (!_state->_isDragging)
         return;
-    // GUESS: a click somewhere else does not wait any longer.
-    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(_darlingFinishClick) object:nil];
-    if (event.clickCount == 1)
-        [self _darlingFinishClick];
-    _state->_clickWaits = NO;
-    CGPoint point = [self convertPoint:event.locationInWindow fromView:nil];
-    _state->_held = [self _darlingMapPointForPoint:point];
-    _state->_hasMoved = NO;
-    _state->_isClick = event.clickCount == 1;
+    _state->_held = [self _darlingMapPointForPoint:[self convertPoint:event.locationInWindow fromView:nil]];
+    // An annotation view may have got the press. The drag goes on if the program removes it.
+    if ([self.window respondsToSelector:@selector(_latchView:forEvent:)])
+        [(id)self.window _latchView:self forEvent:event];
 }
 
 - (void)mouseDragged:(NSEvent *)event
 {
-    if (![self _darlingIsReady])
-        return;
     _state->_isClick = NO;
-    if (!_state->_scrollEnabled)
+    if (_state->_isSecond)
+        [self _darlingFinishClick];
+    if (!_state->_isDragging || _state->_isSecond || !_state->_scrollEnabled || ![self _darlingIsReady])
         return;
     CGPoint point = [self convertPoint:event.locationInWindow fromView:nil];
     if ([self _darlingMoveAnimated:NO begins:!_state->_hasMoved ends:NO change:^{ [self _darlingMovePlace:_state->_held to:point]; }])
@@ -1239,26 +1285,26 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
 
 - (void)mouseUp:(NSEvent *)event
 {
-    if (![self _darlingIsReady])
+    BOOL isClick = _state->_isClick;
+    _state->_isClick = _state->_isDragging = NO;
+    [self _darlingEndDrag];
+    if (!isClick || ![self _darlingIsReady])
         return;
     CGPoint point = [self convertPoint:event.locationInWindow fromView:nil];
-    if (_state->_hasMoved)
-    {
-        _state->_hasMoved = NO;
-        id<MKMapViewDelegate> delegate = self.delegate;
-        if ([delegate respondsToSelector:@selector(mapView:regionDidChangeAnimated:)])
-            [delegate mapView:self regionDidChangeAnimated:NO];
-    }
-    else if (_state->_isClick)
+    if (!_state->_isSecond)
     {
         _state->_click = point;
         _state->_clickWaits = YES;
         [self performSelector:@selector(_darlingFinishClick) withObject:nil afterDelay:[NSEvent doubleClickInterval] inModes:@[NSRunLoopCommonModes]];
     }
-    // Zooms in to the next scale that is a power of two.
-    else if (event.clickCount == 2 && _state->_zoomEnabled)
+    else if (_state->_zoomEnabled)
+    {
+        // Zooms in to the next scale that is a power of two.
+        _state->_clickWaits = NO;
         [self _darlingZoomToScale:exp2(round(log2(_state->_scale) - 1.0)) at:point animated:YES];
-    _state->_isClick = NO;
+    }
+    else
+        [self _darlingFinishClick];
 }
 
 // One line counts as two and more than five count as five.
