@@ -248,6 +248,7 @@
   "pfw-BulkSymbolication": {"dirs": ["src/private-frameworks/BulkSymbolication"], "deps": []},
   "pfw-ContactsFoundation": {"dirs": ["src/private-frameworks/ContactsFoundation"], "deps": []},
   "pfw-CoreRecognition": {"dirs": ["src/private-frameworks/CoreRecognition"], "deps": ["gui-cluster"]},
+  "pfw-CMCaptureDevice": {"dirs": ["src/private-frameworks/CMCaptureDevice"], "deps": []},
   "pfw-CPAnalytics": {"dirs": ["src/private-frameworks/CPAnalytics"], "deps": []},
   "pfw-CPMS": {"dirs": ["src/private-frameworks/CPMS"], "deps": []},
   "pfw-CSExattrCrypto": {"dirs": ["src/private-frameworks/CSExattrCrypto"], "deps": []},
