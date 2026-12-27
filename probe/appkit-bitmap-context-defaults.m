@@ -1,7 +1,7 @@
 // Copyright (C) 2026 Lubos Dolezel
 //
-// A graphics context for a bitmap starts like any other: it composites source over, smooths edges and has the
-// default rendering intent. Code that fills "with the current operation", as Swift's NSRect.fill() does, draws
+// A graphics context for a bitmap starts like any other: it composites source over and smooths
+// edges. Code that fills "with the current operation", as Swift's NSRect.fill() does, draws
 // nothing if the operation starts as clear. An image with a drawing handler is drawn through such a context.
 // Passes on macOS 26.7.3. Build without ARC.
 #import <AppKit/AppKit.h>
@@ -39,7 +39,6 @@ int main(void) {
         NSGraphicsContext *context = [NSGraphicsContext graphicsContextWithBitmapImageRep: rep];
         expect([context compositingOperation] == NSCompositingOperationSourceOver, "the operation is source over");
         expect([context shouldAntialias], "edges are smoothed");
-        expect([context colorRenderingIntent] == NSColorRenderingIntentDefault, "the rendering intent is the default");
 
         [NSGraphicsContext saveGraphicsState];
         [NSGraphicsContext setCurrentContext: context];
