@@ -1,0 +1,4 @@
+HomeUICommon /System/iOSSupport/System/Library/PrivateFrameworks/HomeUICommon.framework/Versions/A/HomeUICommon
+PhotosUICore /System/iOSSupport/System/Library/PrivateFrameworks/PhotosUICore.framework/Versions/A/PhotosUICore
+JavaScriptCore /System/iOSSupport/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/JavaScriptCore
+libAXSafeCategoryBundle /usr/lib/libAXSafeCategoryBundle.dylib
