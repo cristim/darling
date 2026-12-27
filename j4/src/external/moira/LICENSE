@@ -1,0 +1,8 @@
+LICENSE INFORMATION
+
+The Moira emulator core is published under the terms of the MIT License. 
+See Moira/LICENSE for details.
+
+The testing applications integrate several third-party tools (Musashi, UAE, 
+MAME, and GNU binutils), each distributed under its own license. For details, 
+please refer to the license information provided in the corresponding subfolders.
