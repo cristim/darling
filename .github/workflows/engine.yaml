@@ -1,0 +1,45 @@
+name: 68K engine build
+on:
+  push:
+    branches: ['ci-proof/m68k-engine']
+permissions:
+  contents: read
+jobs:
+  engine:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        submodules: false
+    - name: Checkout the submodules the configure reads
+      run: |
+        set -euo pipefail
+        git remote set-url origin https://github.com/darlinghq/darling.git
+        git submodule update --init --depth 1 src/external/darlingserver src/external/cctools-port src/external/bootstrap_cmds src/external/dolphin-ppc src/external/moira src/external/multiversal
+    - name: Install build dependencies
+      run: >-
+        sudo apt-get update && sudo apt-get install --no-install-recommends -y
+        clang cmake make bison flex pkg-config libfmt-dev g++-14
+        libbsd-dev libssl-dev libxml2-dev libdbus-1-dev libcap2-bin python3-yaml binutils-m68k-linux-gnu
+    - name: Configure
+      run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DDARLING_BUILD_MACHO=OFF "-DDARLING_EMU_GUESTS=x86_64;i386;ppc"
+    - name: Build and test the engine
+      run: |
+        set -euo pipefail
+        cmake --build build --parallel "$(nproc)" --target mldr_m68k_tests
+        ctest --test-dir build -R '^mldr_m68k_' --no-tests=error --output-on-failure
+    - name: Collect
+      run: |
+        set -euo pipefail
+        mkdir out
+        cp -L "$(find build -name 'libdarling-m68k.so' -type f | head -1)" out/
+        strip --strip-unneeded out/libdarling-m68k.so
+        git rev-parse HEAD > out/built-from
+        git ls-tree HEAD src/external/moira >> out/built-from
+        (cd out && sha256sum libdarling-m68k.so > sha256 && readelf -d libdarling-m68k.so | grep NEEDED >> built-from; ls -l)
+    - uses: actions/upload-artifact@v4
+      with:
+        name: m68k-engine
+        path: out
+        retention-days: 7
