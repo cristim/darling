@@ -6,7 +6,7 @@
 //             https://developer.apple.com/documentation/appkit/nsviewcontrollerpresentationanimator
 // Not documented, observed on macOS 26.7.3: the exceptions, that presenting a modal window returns at once, that a
 // second sheet waits for the first, that closing the window or the popover dismisses the controller, that stopping
-// the modal session does not, that dismissing again during a dismissal does nothing, and the order of the calls.
+// the modal session does not, that dismissing again during a dismissal is harmless, and the order of the calls.
 //
 // Build: clang -framework AppKit appkit-viewcontroller-presentation.m
 #import <AppKit/AppKit.h>
@@ -232,6 +232,23 @@ static void testSheet(NSViewController *root) {
     WAIT_FOR([parent attachedSheet] != nil && [parent attachedSheet] == [[third view] window]);
     [root dismissViewController: third];
     WAIT_FOR([parent attachedSheet] == nil);
+
+    // Closing the window dismisses, and the next sheet is shown.
+    for (int way = 0; way < 2; way++) {
+        Controller *closed = [[Controller new] autorelease];
+        Controller *next = [[Controller new] autorelease];
+        [root presentViewControllerAsSheet: closed];
+        [root presentViewControllerAsSheet: next];
+        spin(1);
+        if (way == 0)
+            [[[closed view] window] performClose: nil];
+        else
+            [[[closed view] window] close];
+        WAIT_FOR(isGone(root, closed));
+        WAIT_FOR([parent attachedSheet] != nil && [parent attachedSheet] == [[next view] window]);
+        [root dismissViewController: next];
+        WAIT_FOR([parent attachedSheet] == nil);
+    }
 
     Controller *early = [[Controller new] autorelease];
     early->_dismissOnAppear = YES;
