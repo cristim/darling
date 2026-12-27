@@ -29,7 +29,7 @@ jobs:
             mkdir -p $d/alt
             printf '%s\n' 'public final class FBKSEvaluation { public enum Subject { case asset(String, Int), darlingPlaceholder, other(Double, Double, Double, Double, Double) }' 'public enum Action { case a, b, darlingPlaceholder, c(String) } }' > $d/alt/FeedbackService.swift
             $SC -module-name FeedbackService -emit-module -emit-module-path $d/alt/FeedbackService.swiftmodule -c $d/alt/FeedbackService.swift -o $d/alt/fs.o; echo "SY $arch alt standin rc=$?"
-            cp feedback.swift $d/main.swift
+            cp fbtest.swift $d/main.swift
             for v in same alt; do
               if [ $v = same ]; then inc=$d; obj=$d/fs.o; else inc=$d/alt; obj=$d/alt/fs.o; fi
               xcrun swiftc -target $arch-apple-macosx13.0 -swift-version 5 -I $inc -I $d $d/main.swift $obj -L $d -lFeedback -o $d/t_$v; echo "SY $arch test-build $v rc=$?"
@@ -75,7 +75,7 @@ jobs:
             mkdir -p $d/alt
             printf '%s\n' 'public final class FBKSEvaluation { public enum Subject { case asset(String, Int), darlingPlaceholder, other(Double, Double, Double, Double, Double) }' 'public enum Action { case a, b, darlingPlaceholder, c(String) } }' > $d/alt/FeedbackService.swift
             $SC -module-name FeedbackService -emit-module -emit-module-path $d/alt/FeedbackService.swiftmodule -c $d/alt/FeedbackService.swift -o $d/alt/fs.o; echo "SY $arch alt standin rc=$?"
-            cp feedback.swift $d/main.swift
+            cp fbtest.swift $d/main.swift
             for v in same alt; do
               if [ $v = same ]; then inc=$d; obj=$d/fs.o; else inc=$d/alt; obj=$d/alt/fs.o; fi
               xcrun swiftc -target $arch-apple-macosx13.0 -swift-version 5 -I $inc -I $d $d/main.swift $obj -L $d -lFeedback -o $d/t_$v; echo "SY $arch test-build $v rc=$?"
