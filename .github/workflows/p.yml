@@ -1,0 +1,19 @@
+name: ImagePlayground test on macOS
+on: push
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-26-intel
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sw_vers
+          for a in x86_64 arm64; do swiftc -swift-version 5 -parse-as-library -O -target $a-apple-macos26.0 t.swift -o imageplayground_$a > log 2>&1 || { grep -h ' error: ' log | sed 's/.*t.swift/t.swift/' | cut -c1-160 | sort -u; exit 1; }; done
+          perl -e 'alarm 90; exec @ARGV' ./imageplayground_x86_64 < /dev/null 2>/dev/null; echo "rc $?"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tests
+          path: imageplayground_*
+          retention-days: 7
