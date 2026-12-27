@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "cfm_file.h"
+#include "cfm_gestalt.h"
 #include "cfm_initblock.h"
 #include "cfm_resfork.h"
 #include "cfm_run.h"
@@ -21,18 +22,6 @@ static int fail_error(FILE *err, const char *path, const struct cfm_error *e)
 
 	cfm_error_message(e, msg, sizeof msg);
 	return fail(err, path, msg);
-}
-
-/* Nonzero when the fragment imports CarbonLib: a carbon program, which runs on Mac OS X too */
-static int imports_carbonlib(const struct cfm_fragment *f)
-{
-	struct pef_import_library library;
-	uint32_t i;
-
-	for (i = 0; i < f->loader.library_count; i++)
-		if (pef_loader_library(&f->loader, i, &library) == PEF_OK && !strcmp(library.name, "CarbonLib"))
-			return 1;
-	return 0;
 }
 
 static int is_pef(const struct cfm_file *file)
@@ -89,6 +78,9 @@ int cfm_main(int argc, char **argv, const struct cfm_host *host, FILE *err)
 	}
 	if (cfm_prepare(file.data, file.length, host, &fragment, &e) != CFM_OK)
 		return fail_error(err, path, &e);
+	if (host->set_gestalt != NULL && fragment.arch == PEF_ARCH_PPC && !cfm_gestalt_imports_carbon(&fragment.loader)
+		&& host->set_gestalt(CFM_SYSV_SELECTOR, CFM_SYSV_81) != 0)
+		return fail(err, path, "SetGestaltValue refused the system version of a classic PowerPC program");
 	switch (cfm_resfork_open(path, &file, host, msg, sizeof msg)) {
 	case CFM_RESFORK_FAILED:
 		return fail(err, path, msg);
@@ -107,7 +99,7 @@ int cfm_main(int argc, char **argv, const struct cfm_host *host, FILE *err)
 	cfm_init_block_fill(block, block_address, file.address, (uint32_t)file.length, base != NULL ? base + 1 : path);
 	if (!classic_process_lowmem(path, host, app_refnum, err))
 		return 1;
-	classic_process_screen(path, &file, host, imports_carbonlib(&fragment));
+	classic_process_screen(path, &file, host, cfm_gestalt_imports_carbon(&fragment.loader));
 	cfm_host_window_ports_on_screen(host);
 	cfm_host_classic_pixels(host);
 	if (cfm_run(&fragment, host, block_address, &result, &e) != CFM_OK)
