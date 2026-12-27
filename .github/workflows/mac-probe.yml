@@ -1,0 +1,18 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/mac-cfargs']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          A='-word given -num 5 -yes YES -list (1,2) -dict {a=1;} -empty -last'
+          xcrun clang -Wno-everything c.c -framework CoreFoundation -o c && ./c -word given -num 5 -yes YES -list '(1,2)' -dict '{a=1;}' -empty -last || echo "exit code $?"
+          echo "CA ==== foundation"; xcrun clang -fobjc-arc -Wno-everything f.m -framework Foundation -o f && ./f -word given -num 5 -yes YES -list '(1,2)' -dict '{a=1;}' -empty -last || echo "exit code $?"
