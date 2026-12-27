@@ -1,15 +1,17 @@
-name: vision probe
+name: vision test
 on: push
 permissions:
   contents: read
 jobs:
-  probe:
-    runs-on: ${{ matrix.os }}
-    strategy: { fail-fast: false, matrix: { os: [macos-26-intel, macos-26] } }
+  test:
+    runs-on: macos-26-intel
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
-      - name: probe
+      - name: test
         run: |
-          cd probe; clang -w -fobjc-arc probe.m -framework AppKit -framework CoreGraphics -o probe 2> err || { grep error: err | head; exit 1; }
-          echo "=== start"; perl -e 'alarm 200; exec @ARGV' ./probe 2> /dev/null; echo "exit $?"; echo "=== done"
+          set +e; cd probe; clang -w visionkitcore_analyzer.m -framework AppKit -framework CoreGraphics -o apple > a.txt 2>&1 & 
+          clang -w -dynamiclib -fno-objc-arc -Iinc VisionKitCore.m VKC*.m -framework AppKit -framework CoreGraphics -o VisionKitCore > o.txt 2>&1 & wait
+          clang -w visionkitcore_analyzer.m '-Ddlopen(a,b)=dlopen("./VisionKitCore",b)' -framework AppKit -framework CoreGraphics -o ours 2>&1 | grep error:
+          echo "=== start"; grep -hE 'error:|Undefined' [ao].txt | cut -c1-200 | head
+          for t in apple ours; do echo "-- $t"; perl -e 'alarm 150; exec @ARGV' ./$t 2> $t.err; echo "exit $?"; grep -c 'uncaught exception' $t.err; done; echo "=== done"
