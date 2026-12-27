@@ -5,7 +5,7 @@ name: Darling nightly native
 
 on:
   push:
-    branches: [ci-proof/in6-native]
+    branches: [ci-proof/in6-ds-userxattr]
   workflow_call:
   workflow_dispatch:
 
@@ -42,6 +42,7 @@ jobs:
         git remote set-url origin https://github.com/darlinghq/darling.git
         git submodule update --init --depth 1 -- \
           src/external/{darlingserver,bootstrap_cmds,cctools-port,cctools,xnu,architecture,libpthread,astc-encoder}
+        git -C src/external/darlingserver apply --verbose "$PWD/ds-userxattr.patch"
 
     # Docker Hub has no official Arch Linux ARM image, so it is made from the project's root file system
     - name: Import the Arch Linux ARM image
