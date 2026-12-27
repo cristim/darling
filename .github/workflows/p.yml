@@ -1,0 +1,15 @@
+name: system intent value probe
+on: push
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - timeout-minutes: 8
+        run: |
+          sw_vers
+          for f in c_*.swift; do if swiftc -target x86_64-apple-macosx26.4 -typecheck $f > log 2>&1; then echo "$f compiles"; else echo "$f does not compile, $(grep -c ' error: ' log) errors"; fi; done
+          if swiftc -target x86_64-apple-macosx26.4 -parse-as-library r.swift -o r > log 2>&1; then perl -e 'alarm 60; exec @ARGV' ./r < /dev/null 2>/dev/null || echo "rc $?"; else echo "r.swift does not compile, $(grep -c ' error: ' log) errors at lines $(grep -oE 'r.swift:[0-9]+' log | sort -u | cut -d: -f2 | tr '\n' ' ')"; fi
