@@ -1,1 +1,0 @@
-../../../../external/stanford-srp/libsrp/cstr.h
