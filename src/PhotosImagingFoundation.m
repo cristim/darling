@@ -107,10 +107,10 @@ EXPORT NSInteger IPAOrientationConcat(NSInteger first, NSInteger second)
 	return results[first - 1][second - 1];
 }
 
-// An angle between two quarter turns counts as the lower one.
+// An angle between two quarter turns counts as the one that is nearer to 0.
 EXPORT NSInteger IPAOrientationFromClockwiseRotation(NSInteger degrees)
 {
-	switch ((degrees % 360 + 360) % 360 / 90) {
+	switch ((degrees / 90 % 4 + 4) % 4) {
 	case 1: return 6;
 	case 2: return 3;
 	case 3: return 8;
