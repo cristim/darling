@@ -1,22 +1,76 @@
-// How Escape closes a panel that has a close button. Numbers only.
-#import <Cocoa/Cocoa.h>
+// Copyright (C) 2026 Darling Team
+//
+// What the Escape key does in a panel and in a window without a cancel button: it closes a panel that has a close button.
+// clang -framework AppKit tests/appkit-panel-escape.m
+#import <AppKit/AppKit.h>
 #include <stdio.h>
-static int asked, will, clicks, performs, closes; static BOOL allow;
-@interface D : NSObject <NSWindowDelegate> @end
-@implementation D - (BOOL)windowShouldClose:(id)w { asked++; return allow; } - (void)windowWillClose:(NSNotification *)n { will++; } - (void)hit:(id)s { clicks++; } @end
-@interface P : NSPanel @end
-@implementation P - (void)performClose:(id)s { performs++; [super performClose:s]; } - (void)close { closes++; [super close]; } @end
-@interface W : NSWindow @end
-@implementation W - (void)performClose:(id)s { performs++; [super performClose:s]; } - (void)close { closes++; [super close]; } @end
-int main(void) { @autoreleasepool { [NSApplication sharedApplication]; [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular]; [NSApp finishLaunching]; D *d = [D new];
-    for (int cls = 0; cls < 2; cls++) for (int closable = 0; closable < 2; closable++) for (int how = 0; how < 6; how++) {
-        if (!closable && how > 1) continue;
-        NSWindow *w = [[(cls ? W.class : P.class) alloc] initWithContentRect:NSMakeRect(100, 100, 300, 200) styleMask:NSWindowStyleMaskTitled | (closable ? NSWindowStyleMaskClosable : 0) backing:NSBackingStoreBuffered defer:NO]; w.releasedWhenClosed = NO; w.delegate = (id)d; allow = how != 2;
-        NSTextField *f = [[NSTextField alloc] initWithFrame:NSMakeRect(10, 60, 200, 24)]; [w.contentView addSubview:f];
-        if (how == 3) { NSButton *b = [NSButton buttonWithTitle:@"zcancel" target:d action:@selector(hit:)]; b.keyEquivalent = @"\e"; [w.contentView addSubview:b]; }
-        if (how == 5) [w standardWindowButton:NSWindowCloseButton].enabled = NO;
-        [w makeKeyAndOrderFront:nil]; [w makeFirstResponder:how == 4 ? f : nil]; asked = will = clicks = performs = closes = 0;
-        if (how == 1) [w cancelOperation:nil]; else [NSApp sendEvent:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:w.windowNumber context:nil characters:@"\e" charactersIgnoringModifiers:@"\e" isARepeat:NO keyCode:53]];
-        const char *n[] = {"key", "direct", "delegate refuses", "cancel button", "field focused", "close button off"};
-        printf("%s closable %d %-17s visible %d asked %d willClose %d performClose %d close %d clicks %d\n", cls ? "window" : "panel", closable, n[how], w.visible, asked, will, performs, closes, clicks); [w orderOut:nil]; }
-    printf("PASS end\n"); } return 0; }
+
+static int asked, closed, clicks;
+static BOOL allow;
+
+@interface Delegate : NSObject <NSWindowDelegate>
+@end
+@implementation Delegate
+- (BOOL) windowShouldClose: (NSWindow *) window {
+    asked++;
+    return allow;
+}
+- (void) windowWillClose: (NSNotification *) note {
+    closed++;
+}
+- (void) click: (id) sender {
+    clicks++;
+}
+@end
+
+int main(void) {
+    int failures = 0;
+    @autoreleasepool {
+        [NSApplication sharedApplication];
+        [NSApp setActivationPolicy: NSApplicationActivationPolicyRegular];
+        [NSApp finishLaunching];
+        Delegate *delegate = [[Delegate alloc] init];
+        enum { Plain, FieldFocused, Refused, CancelButton, CloseButtonOff };
+        struct { Class kind; BOOL closable; int how, asked, closed, clicks; } cases[] = {
+            {[NSPanel class], YES, Plain, 1, 1, 0},
+            {[NSPanel class], YES, FieldFocused, 1, 1, 0},
+            {[NSPanel class], YES, Refused, 1, 0, 0},
+            {[NSPanel class], YES, CancelButton, 0, 0, 1},
+            {[NSPanel class], YES, CloseButtonOff, 0, 0, 0},
+            {[NSPanel class], NO, Plain, 0, 0, 0},
+            {[NSWindow class], YES, Plain, 0, 0, 0},
+            {[NSWindow class], YES, FieldFocused, 0, 0, 0},
+            {[NSWindow class], YES, CancelButton, 0, 0, 1},
+        };
+        for (int i = 0; i < 9; i++) {
+            NSWindow *window = [[cases[i].kind alloc] initWithContentRect: NSMakeRect(100, 100, 300, 200)
+                                                                styleMask: NSTitledWindowMask | (cases[i].closable ? NSClosableWindowMask : 0)
+                                                                  backing: NSBackingStoreBuffered defer: NO];
+            [window setReleasedWhenClosed: NO];
+            [window setDelegate: delegate];
+            NSTextField *field = [[NSTextField alloc] initWithFrame: NSMakeRect(10, 60, 200, 24)];
+            [[window contentView] addSubview: field];
+            if (cases[i].how == CancelButton) {
+                NSButton *button = [NSButton buttonWithTitle: @"cancel" target: delegate action: @selector(click:)];
+                [button setKeyEquivalent: @"\e"];
+                [[window contentView] addSubview: button];
+            }
+            if (cases[i].how == CloseButtonOff)
+                [[window standardWindowButton: NSWindowCloseButton] setEnabled: NO];
+            [window makeKeyAndOrderFront: nil];
+            [window makeFirstResponder: cases[i].how == FieldFocused ? field : nil];
+            allow = cases[i].how != Refused;
+            asked = closed = clicks = 0;
+            [NSApp sendEvent: [NSEvent keyEventWithType: NSKeyDown location: NSZeroPoint modifierFlags: 0 timestamp: 0
+                                           windowNumber: [window windowNumber] context: nil characters: @"\e"
+                            charactersIgnoringModifiers: @"\e" isARepeat: NO keyCode: 53]];
+            if (asked != cases[i].asked || closed != cases[i].closed || clicks != cases[i].clicks || [window isVisible] == cases[i].closed) {
+                printf("FAIL case %d: asked %d closed %d clicks %d visible %d\n", i, asked, closed, clicks, [window isVisible]);
+                failures++;
+            }
+            [window orderOut: nil];
+        }
+    }
+    printf(failures ? "FAIL %d\n" : "PASS\n", failures);
+    return failures != 0;
+}
