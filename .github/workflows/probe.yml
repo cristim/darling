@@ -23,5 +23,5 @@ jobs:
           sed 's/^import _MapKit_SwiftUI$/import MapOwn/; s/ForEach(0 \.\.< \([a-z0-9.]*\), id: .\.self)/Repeat(\1)/' t/mapkit_swiftui.swift > to.swift
           app() { mkdir -p $1.app/Contents/MacOS; sed "s/probe</$1</" map.app/Contents/Info.plist > $1.app/Contents/Info.plist; swiftc -swift-version 5 -sdk $SDK -target x86_64-apple-macos26.0 "${@:2}" -module-name $1 -o $1.app/Contents/MacOS/$1 2> err$1 && codesign -s - -f $1.app 2>/dev/null && { echo "$1 compiles"; for k in 1 2 3; do perl -e 'alarm 100; exec @ARGV' "$PWD/$1.app/Contents/MacOS/$1" 2>/dev/null || echo "exit $?"; done; } || { echo "$1 does not compile"; grep -E 'error:|ndefined|^  "' err$1 | cut -c1-240 | sort -u | head -20; }; }
           mkdir -p ap; cp t/mapkit_swiftui.swift ap/main.swift; mkdir -p ow; cp to.swift ow/main.swift
-          app apple ap/main.swift > r1 2>&1 & app ours ow/main.swift -Xfrontend -disable-cross-import-overlays -I mac mac/own.o > r2 2>&1 & wait
+          app apple ap/main.swift > r1 2>&1; app ours ow/main.swift -Xfrontend -disable-cross-import-overlays -I mac mac/own.o > r2 2>&1
           echo "##### test"; cat r1 r2; echo "=== end"

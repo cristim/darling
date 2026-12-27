@@ -40,14 +40,12 @@ struct MapContentTraits {
 
 /// The color that stands for a style on a map, or nil.
 // QUIRK: a gradient looks like its first color. Tier 2 (black-box), macOS 26.7.3, tests/src/mapkit_swiftui.swift.
-// GUESS: any other style has no effect.
-private func color(of style: some ShapeStyle) -> Color? {
-	if let color = style as? Color { return color }
-	return firstColor(of: style, depth: 3)
-}
+// GUESS: any other style looks like the first color in it, or has no effect without one.
+private func color(of style: some ShapeStyle) -> Color? { firstColor(of: style, depth: 3) }
 
-/// Color.gradient keeps its Gradient in an object, other styles have it in a property.
+/// Styles keep their colors at different depths; Color.gradient has them in an object.
 private func firstColor(of value: Any, depth: Int) -> Color? {
+	if let color = value as? Color { return color }
 	if let gradient = value as? Gradient { return gradient.stops.first?.color }
 	guard depth > 0 else { return nil }
 	return Mirror(reflecting: value).children.lazy.compactMap { firstColor(of: $0.value, depth: depth - 1) }.first
