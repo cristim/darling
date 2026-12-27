@@ -63,13 +63,11 @@ int main(void)
 	library = dlopen("/usr/lib/libAccessibility.dylib", RTLD_NOW);
 	const CFStringRef *subtitles = dlsym(library, "kAXSAutomaticSubtitlesShowWhenLanguageMismatchEnabledNotification");
 	const CFStringRef *application = dlsym(library, "kAXSApplicationAccessibilityEnabledNotification");
-	const CFStringRef *enabled = dlsym(library, "kAXSAccessibilityEnabledNotification");
-	if (!subtitles || !application || !enabled) {
+	if (!subtitles || !application) {
 		puts("FAIL: a notification is missing");
 		return 1;
 	}
 	check(CFEqual(*subtitles, CFSTR("com.apple.accessibility.automatic.subtitles.language.mismatch")), "the name of the notification");
-	check(CFEqual(*enabled, CFSTR("com.apple.accessibility.cache.ax")), "the name of the one for accessibility");
 	check(get("_AXSAccessibilityEnabled") == 0 && get("_AXSApplicationAccessibilityEnabled") == 0 && get("_AXSAutomationEnabled") == 0
 		&& get("_AXSCommandAndControlEnabled") == 0, "accessibility, automation and voice control are off");
 	check(get("_AXSAutomaticSubtitlesShowWhenLanguageMismatch") == 1, "subtitles for foreign languages are on");
@@ -83,14 +81,13 @@ int main(void)
 	set("_AXSSetAutomaticSubtitlesShowWhenLanguageMismatch", 1);
 	check(get("_AXSAutomaticSubtitlesShowWhenLanguageMismatch") == 1 && posted() == 1, "subtitles on again");
 
-	observe(*enabled);
+	observe(*application);
 	set("_AXSSetAutomationEnabled", 1);
 	check(get("_AXSAutomationEnabled") == 1 && get("_AXSApplicationAccessibilityEnabled") == 1 && get("_AXSAccessibilityEnabled") == 1,
 		"automation turns accessibility on");
 	check(posted() == 1, "automation is announced");
 	set("_AXSSetAutomationEnabled", 1);
 	check(posted() == 1, "even if nothing changes");
-	observe(*application);
 	set("_AXSSetAutomationEnabled", 0);
 	check(get("_AXSAutomationEnabled") == 0 && get("_AXSApplicationAccessibilityEnabled") == 0 && get("_AXSAccessibilityEnabled") == 0,
 		"and off");

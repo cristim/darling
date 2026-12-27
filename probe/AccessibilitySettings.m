@@ -24,6 +24,7 @@ extern const CFStringRef kAXSAccessibilityPreferenceDomain;
 
 // Settings in the accessibility preferences of the user. The keys are those of macOS (Tier 2, black-box, macOS 26.7.3,
 // libaccessibility_settings), but for the one of the subtitles.
+// macOS also announces a change of this one by itself, under a name that is not known here.
 static const CFStringRef kAccessibility = CFSTR("AccessibilityEnabled");
 static const CFStringRef kApplicationAccessibility = CFSTR("ApplicationAccessibilityEnabled");
 static const CFStringRef kAutomation = CFSTR("AutomationEnabled");
@@ -73,7 +74,7 @@ Boolean _AXSAutomationEnabled(void)
 	return setting(kAutomation, false);
 }
 
-// QUIRK: accessibility goes on and off together with automation, and the notifications come even if nothing changes.
+// QUIRK: accessibility goes on and off together with automation, and the notification comes even if nothing changes.
 // Tier 2 (black-box), macOS 26.7.3, libaccessibility_settings.
 void _AXSSetAutomationEnabled(Boolean enabled)
 {
@@ -82,7 +83,6 @@ void _AXSSetAutomationEnabled(Boolean enabled)
 	set(kAccessibility, enabled);
 	CFPreferencesAppSynchronize(kAXSAccessibilityPreferenceDomain);
 	post(kAXSApplicationAccessibilityEnabledNotification);
-	post(kAXSAccessibilityEnabledNotification);
 }
 
 // QUIRK: on unless the user turned it off. Tier 2 (black-box), macOS 26.7.3, libaccessibility_settings.
