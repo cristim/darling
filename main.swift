@@ -21,10 +21,10 @@ check(content.relevanceScore == 0, "relevance score that is not given")
 check(ActivityContent(state: content.state, staleDate: nil, relevanceScore: 5).relevanceScore == 5, "relevance score")
 check(Activity<Printing>.activities.isEmpty, "no activities at the start")
 
-// These compile only if the declarations have the documented form.
 let policies: [ActivityUIDismissalPolicy] = [.default, .immediate, .after(date)]
 let types: [PushType] = [.token, .channel("a")]
-check(policies.count == 3 && types.count == 2, "policies and push types")
+check(policies[0] != policies[1] && policies[2] == .after(date) && policies[2] != .after(date + 1), "dismissal policies")
+check(types[0] == .token && types[1] == .channel("a") && types[1] != .channel("b"), "push types")
 func finish(_ activity: Activity<Printing>) async {
 	await activity.update(content)
 	await activity.end(content, dismissalPolicy: .immediate)
@@ -34,7 +34,7 @@ func finish(_ activity: Activity<Printing>) async {
 if FileManager.default.fileExists(atPath: "/Volumes/SystemRoot") {
 	check(!ActivityAuthorizationInfo().areActivitiesEnabled, "activities are not enabled")
 	do {
-		await finish(try Activity.request(attributes: Printing(name: "a"), content: content, pushType: nil))
+		await finish(try Activity.request(attributes: Printing(name: "a"), content: content))
 		check(false, "a request without a place to show it")
 	} catch ActivityAuthorizationError.unsupported {
 	} catch {
