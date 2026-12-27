@@ -1,59 +1,14 @@
-// CFLAGS: -framework Foundation -framework UserNotifications
-// UNUserNotificationCenter calls its completion handlers on a background thread, and the main thread may wait for them.
-// Observed on macOS 26.7.3, where the program must be in an application bundle.
-#import <Foundation/Foundation.h>
+// Do handlers of UNUserNotificationCenter overlap, in which order do they come, may one wait for another? Numbers only.
+#import <Cocoa/Cocoa.h>
 #import <UserNotifications/UserNotifications.h>
+#include <stdatomic.h>
 #include <stdio.h>
-
-static int failures;
-
-static void waitFor(const char *what, void (^start)(void (^done)(void)))
-{
-	dispatch_semaphore_t finished = dispatch_semaphore_create(0);
-	__block BOOL onMain = YES;
-	start(^{
-		onMain = [NSThread isMainThread];
-		dispatch_semaphore_signal(finished);
-	});
-	BOOL came = dispatch_semaphore_wait(finished, dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC)) == 0;
-	BOOL ok = came && !onMain;
-	printf("%s %s: %s\n", ok ? "ok  " : "FAIL", what, !came ? "no call within 5 s" : onMain ? "main thread" : "background");
-	failures += !ok;
-}
-
-int main(void)
-{
-	setvbuf(stdout, NULL, _IONBF, 0);
-	@autoreleasepool {
-		UNUserNotificationCenter *center = [UNUserNotificationCenter currentNotificationCenter];
-		waitFor("settings", ^(void (^done)(void)) {
-			[center getNotificationSettingsWithCompletionHandler:^(UNNotificationSettings *settings) { done(); }];
-		});
-		waitFor("categories", ^(void (^done)(void)) {
-			[center getNotificationCategoriesWithCompletionHandler:^(NSSet *categories) { done(); }];
-		});
-		waitFor("authorization", ^(void (^done)(void)) {
-			[center requestAuthorizationWithOptions:UNAuthorizationOptionProvisional
-				completionHandler:^(BOOL granted, NSError *error) { done(); }];
-		});
-		waitFor("add", ^(void (^done)(void)) {
-			UNMutableNotificationContent *content = [[UNMutableNotificationContent alloc] init];
-			content.title = @"title";
-			UNNotificationTrigger *later = [UNTimeIntervalNotificationTrigger triggerWithTimeInterval:600 repeats:NO];
-			[center addNotificationRequest:[UNNotificationRequest requestWithIdentifier:@"one" content:content trigger:later]
-				withCompletionHandler:^(NSError *error) { done(); }];
-		});
-		waitFor("pending", ^(void (^done)(void)) {
-			[center getPendingNotificationRequestsWithCompletionHandler:^(NSArray *requests) { done(); }];
-		});
-		waitFor("delivered", ^(void (^done)(void)) {
-			[center getDeliveredNotificationsWithCompletionHandler:^(NSArray *notifications) { done(); }];
-		});
-		waitFor("badge", ^(void (^done)(void)) {
-			[center setBadgeCount:0 withCompletionHandler:^(NSError *error) { done(); }];
-		});
-		[center removeAllPendingNotificationRequests];
-	}
-	printf("%s, %d failures\n", failures ? "FAIL" : "PASS", failures);
-	return failures != 0;
-}
+static UNUserNotificationCenter *c; static atomic_int active, peak, seq;
+static void ask(int kind, void (^h)(void)) { if (kind == 0) [c getNotificationSettingsWithCompletionHandler:^(id s) { h(); }]; else if (kind == 1) [c getNotificationCategoriesWithCompletionHandler:^(id s) { h(); }]; else if (kind == 2) [c getPendingNotificationRequestsWithCompletionHandler:^(id s) { h(); }]; else [c getDeliveredNotificationsWithCompletionHandler:^(id s) { h(); }]; }
+static void burst(const char *name, int a, int b) { dispatch_group_t g = dispatch_group_create(); atomic_store(&peak, 0); atomic_store(&seq, 0); __block atomic_int wrong = 0; int n = 12;
+    for (int i = 0; i < n; i++) { dispatch_group_enter(g); ask(i % 2 ? b : a, ^{ int now = atomic_fetch_add(&active, 1) + 1, p = atomic_load(&peak); while (now > p && !atomic_compare_exchange_weak(&peak, &p, now)); if (atomic_fetch_add(&seq, 1) != i) atomic_fetch_add(&wrong, 1); usleep(100000); atomic_fetch_sub(&active, 1); dispatch_group_leave(g); }); }
+    long r = dispatch_group_wait(g, dispatch_time(DISPATCH_TIME_NOW, 6 * NSEC_PER_SEC)); printf("burst %-22s done %d, most at once %d, out of order %d of %d\n", name, r == 0, atomic_load(&peak), atomic_load(&wrong), n); }
+int main(void) { setvbuf(stdout, NULL, _IONBF, 0); @autoreleasepool { c = [UNUserNotificationCenter currentNotificationCenter];
+    burst("settings", 0, 0); burst("categories", 1, 1); burst("pending", 2, 2); burst("settings+categories", 0, 1); burst("settings+delivered", 0, 3); burst("pending+delivered", 2, 3);
+    for (int k = 0; k < 4; k++) { dispatch_semaphore_t o = dispatch_semaphore_create(0); __block int inner = -1; ask(k, ^{ dispatch_semaphore_t s = dispatch_semaphore_create(0); ask(k, ^{ dispatch_semaphore_signal(s); }); inner = dispatch_semaphore_wait(s, dispatch_time(DISPATCH_TIME_NOW, 2 * NSEC_PER_SEC)) == 0; dispatch_semaphore_signal(o); }); dispatch_semaphore_wait(o, dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC)); printf("nested kind %d: inner wait ok %d\n", k, inner); }
+    } return 0; }
