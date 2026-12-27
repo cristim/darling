@@ -313,6 +313,11 @@ static void testPaths(void)
 	expect([((id (*)(id))find("NSIndexPathsFromPXIndexPathSet"))(nil) isEqual:[NSArray array]], "NSIndexPathsFromPXIndexPathSet");
 }
 
+static CGFloat width(NSString *text, NSFont *font)
+{
+	return [text sizeWithAttributes:[NSDictionary dictionaryWithObject:font forKey:NSFontAttributeName]].width;
+}
+
 static void testTextsAndFonts(void)
 {
 	static const struct {
@@ -339,7 +344,10 @@ static void testTextsAndFonts(void)
 	}
 	expect(![[style(1, NSFontBoldTrait) fontName] isEqual:[style(1, 0) fontName]], "a bold text style");
 	NSFont *digits = ((NSFont * (*)(CGFloat))find("PXMonospacedNumberFontWithSize"))(17);
-	expect([digits pointSize] == 17 && [digits isEqual:[NSFont monospacedDigitSystemFontOfSize:17 weight:NSFontWeightRegular]], "PXMonospacedNumberFontWithSize");
+	expect([digits pointSize] == 17 && width(@"1", digits) == width(@"8", digits), "PXMonospacedNumberFontWithSize");
+	for (NSString *text in [NSArray arrayWithObjects:@"1", @"8", @"a", nil]) {
+		expect(width(text, digits) == width(text, [NSFont monospacedDigitSystemFontOfSize:17 weight:NSFontWeightRegular]), "width of a font for numbers");
+	}
 	expect([((NSFont * (*)(CGFloat, NSInteger))find("PXMonospacedNumberFontWithSizeAndWeight"))(17, 5) pointSize] == 17, "PXMonospacedNumberFontWithSizeAndWeight");
 }
 
