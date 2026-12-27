@@ -45,6 +45,5 @@ InstallSymlink("Versions/Current/Resources"
 	"${CMAKE_INSTALL_PREFIX}/libexec/darling/System/Library/Frameworks/_AppIntents_SwiftUI.framework/Resources"
 )
 
-if (TARGET swiftSwiftUI_iOSSupport)
-	add_subdirectory(iOSSupport)
-endif()
+# A Mac Catalyst process finds the same binary there, and SwiftUI in /System/iOSSupport.
+darling_iossupport_alias(_AppIntents_SwiftUI)

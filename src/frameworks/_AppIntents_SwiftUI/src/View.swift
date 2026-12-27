@@ -22,8 +22,8 @@ import SwiftUI
 // What AppIntents adds to SwiftUI: a cross-import overlay. With -enable-cross-import-overlays, the compiler imports it
 // in place of AppIntents where a client imports both modules. That is why it re-exports AppIntents.
 // These modifiers tell the system which entity a view shows, for Siri and Apple Intelligence. Darling has neither, and
-// an application cannot read the entity back, so each modifier returns the view as it is.
-// Not here yet: appEntityUIElements(_:), ShortcutsLink and SiriTipView.
+// no documented API gives an application the entity back, so each modifier returns the view as it is.
+// Not here yet: appEntityUIElements(_:), and ShortcutsLink for Mac Catalyst.
 @available(macOS 15.4, iOS 18.4, *)
 extension View {
     /// Associates the view with an entity, or with none for nil.
@@ -35,7 +35,7 @@ extension View {
     ) -> some View { self }
 
     // The next two are not public API. Their names and types are known from the symbols that applications import.
-    // GUESS: their availability, and that they do what appEntityIdentifier(_:) does.
+    // GUESS: their availability, that they are nonisolated, and that they do what appEntityIdentifier(_:) does.
 
     /// Associates the view with an entity in the given state.
     nonisolated public func appEntity<Entity: AppEntity>(_ entity: Entity, state: AppEntityVisualState) -> some View {

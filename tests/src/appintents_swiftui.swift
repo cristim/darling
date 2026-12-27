@@ -1,11 +1,11 @@
 // Copyright (C) 2026 Darling Developers
 //
-// The view modifiers that AppIntents adds to SwiftUI: they do not change the size of a view, and AppEntityVisualState
-// is a set of its six states. Not compared with macOS: the SDK of macOS 26.7 does not have the modifiers.
+// The view modifiers that AppIntents adds to SwiftUI: they return the view as it is, and AppEntityVisualState is a set
+// of its six states. Compiled with -enable-cross-import-overlays, which imports _AppIntents_SwiftUI.
+// Not compared with macOS: the modifiers do not compile with the SDK of the hosted Mac (see PROVENANCE.md).
 import AppIntents
 import Foundation
 import SwiftUI
-import _AppIntents_SwiftUI
 
 struct Note: AppEntity {
 	static var typeDisplayRepresentation: TypeDisplayRepresentation = "Note"
@@ -32,18 +32,22 @@ struct Main {
 		return size
 	}
 
+	@MainActor static func unchanged<Plain: View>(_ view: some View, _ plain: Plain, _ what: String) {
+		check(type(of: view) == Plain.self && size(view) == size(plain), what)
+	}
+
 	@MainActor static func main() {
 		let identifier = EntityIdentifier(for: Note.self, identifier: "1")
 		let view = Color.red.frame(width: 30, height: 20)
-		let plain = size(view)
-		check(plain == CGSize(width: 30, height: 20), "the plain view")
-		check(size(view.appEntityIdentifier(identifier)) == plain, "an identifier")
-		check(size(view.appEntityIdentifier(nil)) == plain, "no identifier")
-		check(size(view.appEntityIdentifier(forSelectionType: String.self) { EntityIdentifier(for: Note.self, identifier: $0) })
-			== plain, "identifiers for a selection")
-		check(size(view.appEntity(Note(id: "1"), state: [])) == plain, "an entity")
-		check(size(view.appEntity(entityType: Note.self, identifier: "1", state: AppEntityVisualState(isSelected: true)))
-			== plain, "a type and an identifier")
+		check(size(view) == CGSize(width: 30, height: 20), "the plain view")
+		unchanged(view.appEntityIdentifier(identifier), view, "an identifier")
+		unchanged(view.appEntityIdentifier(nil), view, "no identifier")
+		unchanged(view.appEntityIdentifier(forSelectionType: String.self) {
+			EntityIdentifier(for: Note.self, identifier: $0)
+		}, view, "identifiers for a selection")
+		unchanged(view.appEntity(Note(id: "1"), state: []), view, "an entity")
+		unchanged(view.appEntity(entityType: Note.self, identifier: "1", state: AppEntityVisualState(isSelected: true)),
+			view, "a type and an identifier")
 
 		let states = [AppEntityVisualState(isSelected: true), AppEntityVisualState(isHighlighted: true),
 			AppEntityVisualState(isFocused: true), AppEntityVisualState(isDisabled: true),

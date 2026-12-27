@@ -18,7 +18,7 @@
 
 // How an entity looks at the moment: what an application says together with the entity that one of its views shows.
 // It is not public API. The initializer and the conformance to SetAlgebra are known from the symbols that applications
-// import. GUESS: the default values, the availability, that the type is an OptionSet, and its raw values.
+// import. GUESS: the default values, the availability, that the type is Sendable and an OptionSet, and its raw values.
 @available(macOS 15.4, iOS 18.4, *)
 public struct AppEntityVisualState: OptionSet, Sendable {
     public let rawValue: Int

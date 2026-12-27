@@ -38,19 +38,21 @@ jobs:
         ninja -C build -t targets all | grep -oE '^(appintents|_?AppIntents|swiftAppIntents)[A-Za-z0-9_]*: phony' || true
     - name: Frameworks
       run: |
-        cmake --build build --target swift_AppIntents_SwiftUI _AppIntents_SwiftUI_iOSSupport > fw.log 2>&1 || { grep -A25 FAILED fw.log | cut -c1-600 | head -120; tail -20 fw.log | cut -c1-600; exit 1; }
-        d=build/src/frameworks; cp $d/AppIntents/AppIntents.framework/Versions/A/AppIntents dist/; cp $d/_AppIntents_SwiftUI/_AppIntents_SwiftUI.framework/Versions/A/_AppIntents_SwiftUI dist/mac; cp "$(find $d/_AppIntents_SwiftUI/iOSSupport -name _AppIntents_SwiftUI -type f | head -1)" dist/ios
+        cmake --build build --target swift_AppIntents_SwiftUI > fw.log 2>&1 || { grep -A25 FAILED fw.log | cut -c1-600 | head -120; tail -20 fw.log | cut -c1-600; exit 1; }
+        d=build/src/frameworks; cp $d/AppIntents/AppIntents.framework/Versions/A/AppIntents dist/; cp $d/_AppIntents_SwiftUI/_AppIntents_SwiftUI.framework/Versions/A/_AppIntents_SwiftUI dist/mac
     - name: Test
       if: always()
       run: |
-        cmake --build build --target appintents_swiftui_x86_64 > tests.log 2>&1 || { grep -A25 FAILED tests.log | cut -c1-600 | head -90; tail -20 tests.log | cut -c1-600; exit 1; }
-        cp "$(find build -name appintents_swiftui_x86_64 -type f | head -1)" dist/
+        cmake --build build --target appintents_swiftui_x86_64 appintents_swiftui_catalyst_x86_64 > tests.log 2>&1 || { grep -A25 FAILED tests.log | cut -c1-600 | head -90; tail -20 tests.log | cut -c1-600; exit 1; }
+        for t in appintents_swiftui_x86_64 appintents_swiftui_catalyst_x86_64; do cp "$(find build -name $t -type f | head -1)" dist/; done
     - name: Names and install rules
       if: always()
       run: |
         file dist/*; command -v llvm-nm > /dev/null && nm=llvm-nm || nm=$(ls /usr/bin/llvm-nm-* | head -1)
-        for f in mac ios; do for a in arm64 x86_64; do echo "== $f $a"; $nm --defined-only -g --arch=$a dist/$f | awk '{print $NF}' | sort; echo "== end"; done; done
+        for f in mac; do for a in arm64 x86_64; do echo "== $f $a"; $nm --defined-only -g --arch=$a dist/$f | awk '{print $NF}' | sort; echo "== end"; done; done
         for a in arm64 x86_64; do echo "== state $a"; $nm --defined-only -g --arch=$a dist/AppIntents | awk '{print $NF}' | grep VisualState | sort; echo "== end"; done
+        for f in dist/mac dist/appintents_swiftui_catalyst_x86_64; do echo "== libraries of $f"; ${nm%nm*}objdump${nm##*nm} --macho --dylibs-used $f || true; done
+        grep -rh 'iOSSupport.*AppIntents_SwiftUI' build/src/frameworks/_AppIntents_SwiftUI/cmake_install.cmake | head -3
         find build -name 'SwiftUI.swiftoverlay'; find build/src/frameworks/_AppIntents_SwiftUI -name cmake_install.cmake | xargs grep -h DESTINATION | sort -u | head
         (cd dist && sha256sum *; du -sh .)
     - uses: actions/upload-artifact@v4
