@@ -1,0 +1,17 @@
+name: handle probe
+on: push
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - timeout-minutes: 8
+        run: |
+          sw_vers
+          for t in x86_64-apple-ios26.0-macabi; do
+            sdk=$(xcrun --sdk macosx --show-sdk-path)
+            if swiftc -target $t -sdk "$sdk" -F "$sdk/System/iOSSupport/System/Library/Frameworks" -parse-as-library p.swift -o p-$t > log-$t 2>&1; then echo "$t builds"; perl -e 'alarm 60; exec @ARGV' ./p-$t < /dev/null 2>/dev/null || echo "rc $?"; else echo "$t does not build: $(grep -c error: log-$t) errors"; grep -m3 -o 'p.swift:[0-9:]* error: .*' log-$t | cut -c1-160; grep -m2 -i 'no such module' log-$t || true; fi
+          done
