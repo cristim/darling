@@ -95,7 +95,7 @@ public struct MetricsPipeline {
 
 /// Keeps the newest events, up to the size given.
 public final class InMemoryMetricsEventRecorder: MetricsEventRecorder {
-	typealias Record = (topic: String?, event: LintedMetricsEvent)
+	public typealias Record = (topic: String?, event: LintedMetricsEvent)
 
 	private let historySize: Int
 	private let lock = NSLock()

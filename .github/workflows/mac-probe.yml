@@ -257,7 +257,7 @@ jobs:
               -Xlinker -alias_list -Xlinker $OLDPWD/aliases.txt -Xlinker -install_name -Xlinker @rpath/libJetEngine.dylib $4) 2>&1 | grep -E 'error' | sed 's/^/SY /'
           }
           client() { # client <dir with the library> <out>
-            xcrun swiftc -swift-version 5 -Xcc -fmodule-map-file=$ROOT/shims/module.modulemap -I $1 -L $1 -lJetEngine -Xlinker -rpath -Xlinker @executable_path/$1 jetengine.swift -o $2 2>&1 | grep -E 'error:' | sed 's/^/SY /'
+            xcrun swiftc -swift-version 5 -Xcc -fmodule-map-file=$ROOT/shims/module.modulemap -I $1 -L $1 -lJetEngine -framework Accounts -Xlinker -rpath -Xlinker @executable_path/$1 jetengine.swift -o $2 2>&1 | grep -E 'error:|Undefined|"_' | sed 's/^/SY /'
           }
           for a in x86_64 arm64; do
             lib $a $a . "$F"
@@ -282,10 +282,20 @@ jobs:
             cmp -s $2 src-$1/$2 && echo "SY fault $1 NOT APPLIED"
             lib $h $1 src-$1 "$F"; client $1 t-$1 && { ./t-$1 > $1.out 2>/dev/null; echo "SY fault $1 test exit $?"; grep '^FAIL' $1.out | sed "s/^/SY fault $1 /" | head -5; }
           }
+          fault copyname ObjectGraph.swift 's/name: other.name, values/name: "", values/'
+          fault newcurrent ObjectGraph.swift 's/graph = processDefault as? Self/graph = BaseObjectGraph(name: "default") as? Self/'
+          fault inline Promise.swift 's/scheduler.schedule { body(promise, result) }/body(promise, result)/'
+          fault otherpromise Promise.swift 's/perform(promise) }/perform(Promise<Value>()) }/'
+          fault overtake Promise.swift 's/if case .some = result, !isHandingOut {/if case .some = result {/'
           fault leak Logging.swift 's/^\t\t"<private>"$/\t\tsafe(value)/'
           fault noscope Preferences.swift 's/key.lookupName + "."/""/'
+          fault lockheld Preferences.swift 's/others\[name\] = isList ? nil : value/&; defer { lock.unlock() }/;/defer { lock.unlock() }$/{n;d;}'
           fault retains Events.swift 's/\[weak target\] event in/event in/; s/if let target = target {/do {/'
+          fault removed Events.swift 's/if isThere {/if true {/'
+          fault stale Events.swift 's/observers.removeAll { \$0.isDead }$//'
+          fault anywhere Events.swift 's/observer.scheduler as AnyObject === DispatchQueue.main \&\& Thread.isMainThread/true/'
           fault nowrite State.swift 's/location.write(value)/_ = value/'
+          fault nested State.swift 's/if currentValue != before {/if false {/'
           fault keepsall Metrics.swift 's/records.removeFirst(.*)$//'
           fault claims Actions.swift 's/value: .unsupported/value: .performed/'
           fault fresh Services.swift 's/isExpired: Bool { true }/isExpired: Bool { false }/'
