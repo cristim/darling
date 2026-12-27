@@ -3,10 +3,10 @@ on: push
 permissions: {contents: read}
 jobs:
   probe:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - run: |
-          for a in arm64 x86_64; do echo "== $a"; clang -arch $a -fno-objc-arc -w appkit-unreadable-nib.m -framework AppKit -o t-$a && ./t-$a || true; done
+          for a in x86_64; do echo "== $a"; clang -arch $a -fno-objc-arc -w appkit-unreadable-nib.m -framework AppKit -o t-$a && ./t-$a || true; done
           echo "== end"
