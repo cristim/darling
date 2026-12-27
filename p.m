@@ -416,6 +416,7 @@ static BOOL steps(const char *text, BOOL last) {
         case 'a': [table selectAll: nil]; break;
         case 'z': [table selectRowIndexes: [NSIndexSet indexSet] byExtendingSelection: NO]; break;
         case 'r': break;
+        case 'm': { NSArray *p = [[sides objectAtIndex: 1] componentsSeparatedByString: @"/"]; NSMutableIndexSet *q = [NSMutableIndexSet indexSet]; for (NSUInteger i = 0; i < [[p objectAtIndex: 0] length]; i++) [q addIndex: [[p objectAtIndex: 0] characterAtIndex: i] - '0']; table->_lastSelectedRow = [[p objectAtIndex: 1] integerValue]; [table _setSelectedRowIndexes: q announce: NO]; break; }
         case 'n': table->rows = r; [table shrink]; break;
         case 'u': [table _moveUp: YES extend: NO]; break; case 'v': [table _moveUp: NO extend: NO]; break;
         case 'U': [table _moveUp: YES extend: YES]; break; case 'V': [table _moveUp: NO extend: YES]; break;
@@ -573,6 +574,24 @@ int main(void) { @autoreleasepool {
         run(YES, -1, "1=1/1 c3=13/3 c6=136/6 n5=13/1");
         run(YES, -1, "1=1/1 c4=14/4 c3=134/3 c6=1346/6 n5=134/1");
         run(YES, -1, "2=2/2 c1=12/1 c4=124/4 c6=1246/6 n5=124/1");
+        run(YES, -1, "1=1/1 c3=13/3 m=35/5 s0=01235/0");
+        run(YES, -1, "1=1/1 c3=13/3 m=35/5 s4=345/4");
+        run(YES, -1, "1=1/1 c3=13/3 m=15/5 s0=012345/0");
+        run(YES, -1, "1=1/1 m=3/3 s5=345/5");
+        run(YES, -1, "1=1/1 m=3/3 s0=0123/0");
+        run(YES, -1, "2=2/2 c1=12/1 m=34/3 s5=45/5");
+        run(YES, -1, "m=/-1 4=4/4 c3=34/3 m=12/1 s3=23/3");
+        run(YES, -1, "m=/-1 3=3/3 c5=35/5 m=13/3 s0=0123/0");
+        run(YES, -1, "m=/-1 1=1/1 c5=15/5 m=3/3 s2=23/2");
+        run(YES, -1, "m=/-1 2=2/2 c4=24/4 c1=124/1 m=2/2 s1=12/1");
+        run(YES, -1, "1=1/1 s2=12/2 m=34/4 s0=01234/0");
+        run(YES, -1, "1=1/1 s2=12/2 m=34/4 s5=45/5");
+        run(YES, -1, "m=/-1 3=3/3 s4=34/4 m=12/2 s3=23/3");
+        run(YES, -1, "m=/-1 3=3/3 s4=34/4 m=12/2 s0=012/0");
+        run(YES, -1, "0=0/0 c2=02/2 m=04/4 s5=045/5");
+        run(YES, -1, "3=3/3 c1=13/1 m=15/1 s0=015/0");
+        run(YES, -1, "m=/-1 m=/-1 7=7/7 c4=47/4 m=5/5 s0=012345/0");
+        run(YES, -1, "m=/-1 3=3/3 c5=35/5 m=37/7 s0=01234567/0");
         refused = -1;
         refused = -1;
         runClicks(YES, YES, "1=1 o3=3 o3=3 o5=5", 3);
@@ -613,5 +632,5 @@ int main(void) { @autoreleasepool {
         runClicks(YES, YES, "1=1 s3=12 s5=1245", -1);
         refused = 7;
         runClicks(YES, YES, "1=1 7=1 n5=1 s3=123", -1);
-        printf("%s 139 + 36\n", failures ? "FAIL" : "PASS");
+        printf("%s 157 + 36\n", failures ? "FAIL" : "PASS");
     } return failures != 0; }
