@@ -23,15 +23,3 @@
 /System/iOSSupport/System/Library/PrivateFrameworks/NewsServicesInternal.framework/Versions/A/NewsServicesInternal	_OBJC_CLASS_$_NSSArticleInternal
 /System/iOSSupport/System/Library/PrivateFrameworks/NewsServicesInternal.framework/Versions/A/NewsServicesInternal	_OBJC_CLASS_$_NSSArticleViewControllerInternal
 /System/iOSSupport/System/Library/PrivateFrameworks/NewsServicesInternal.framework/Versions/A/NewsServicesInternal	_OBJC_CLASS_$_NSSUserDefaultsDataDestructionItem
-/System/Library/PrivateFrameworks/NewsFoundation.framework/Versions/A/NewsFoundation	_NFDeviceHasExtendedColorDisplay
-/System/Library/PrivateFrameworks/NewsFoundation.framework/Versions/A/NewsFoundation	_NFDevicePlatform
-/System/Library/PrivateFrameworks/NewsFoundation.framework/Versions/A/NewsFoundation	_NFInternalBuild
-/System/Library/PrivateFrameworks/NewsFoundation.framework/Versions/A/NewsFoundation	_OBJC_CLASS_$_NFLazy
-/System/Library/PrivateFrameworks/NewsFoundation.framework/Versions/A/NewsFoundation	_OBJC_CLASS_$_NFPromise
-/System/Library/PrivateFrameworks/NewsFoundation.framework/Versions/A/NewsFoundation	_OBJC_CLASS_$_NFUnfairLock
-/System/Library/PrivateFrameworks/NewsFoundation.framework/Versions/A/NewsFoundation	_zalgo
-/System/Library/PrivateFrameworks/NewsTransport.framework/Versions/A/NewsTransport	_OBJC_CLASS_$_NTPBBundleIDMapping
-/System/Library/PrivateFrameworks/NewsTransport.framework/Versions/A/NewsTransport	_OBJC_CLASS_$_NTPBPersonalizationWhitelist
-/System/Library/PrivateFrameworks/NewsTransport.framework/Versions/A/NewsTransport	_OBJC_CLASS_$_NTPBPublisherFavorabilityScores
-/System/Library/PrivateFrameworks/NewsTransport.framework/Versions/A/NewsTransport	_OBJC_CLASS_$_NTPBURLMapping
-/System/Library/PrivateFrameworks/NewsTransport.framework/Versions/A/NewsTransport	_OBJC_CLASS_$_NTPBWidgetEngagement
