@@ -18,6 +18,7 @@ extension Simple {
 struct NeedDiagnostic: Simple { let diagnosticData = EventProperty<Diagnostic>.required }
 struct Low: Simple { static var samplingThreshold: Int? { -1 } }
 struct One: Simple { static var samplingThreshold: Int? { 1 } }
+struct Exact: Simple { static var timeDurationGranularity: TimeDurationGranularity { .milliseconds }; let timedData = EventProperty<TimedData>.required }
 struct Loud: Simple { let articleData = EventProperty<Article>.required; let timedData = EventProperty<TimedData>.optional; let eventData = EventProperty<EventData>.optional }
 struct ReadEvent: Simple { let eventData = EventProperty<EventData>.required; let articleData = EventProperty<Article>.required }
 struct MaybeEvent: Simple { let eventData = EventProperty<EventData>.required; let articleData = EventProperty<Article>.optional; let secretData = EventProperty<Secret>.optional; let diagnosticData = EventProperty<Diagnostic>.optional }
@@ -97,15 +98,18 @@ let stamp = (eventData["eventTimestamp"] as? NSNumber)?.doubleValue ?? 0
 print("  eventTimestamp: hour", stamp.truncatingRemainder(dividingBy: 3_600_000) == 0, "now", abs(stamp / 1000 - Date().timeIntervalSince1970) < 5, "this hour", abs(stamp / 1000 - Date().timeIntervalSince1970) < 3601, "not later", stamp / 1000 <= Date().timeIntervalSince1970)
 let marks: [String] = ["/", ".", ">", "-", "_", "|", ":", ",", " ", "#", "~", "\\", "+", "*", "&", ";", "@"]
 for mark in marks where path.hasSuffix(mark + "child") { print("  separator", mark) }
-let roots: [String] = ["root", "Root", "main", "event", "track", "scene", "Scene", "Event", "start", "Track", "base", "s1", "app", "App", "/"]
+let roots: [String] = ["first", "front", "outer", "owner", "stack", "other", "entry", "store", "agent", "state", "queue", "basic", "stage", "world", "blank", "group", "Group", "super", "level", "begin", "scope", "shell", "root", "Root", "main", "event", "track", "scene", "Scene", "Event", "start", "Track", "base", "s1", "app", "App", "/"]
 for root in roots where path.hasPrefix(root) { print("  begins with", root, "alone", path.dropFirst(root.count) == path.suffix(6)) }
 let plainRoot = manager.tracker; plainRoot.submit(ReadEvent.self, onlyIfTimed: false, completion: nil); wait(); print("  path of the first tracker: length", (part("eventData")["eventPath"] as? String ?? "").count, "begins the other", path.hasPrefix(part("eventData")["eventPath"] as? String ?? "?")); log = []
 child.submit(Low.self, onlyIfTimed: false, completion: sent(Low.self)); say("threshold -1"); child.submit(One.self, onlyIfTimed: false, completion: sent(One.self)); say("threshold 1")
 child.push(data: Diagnostic(word: "b"), traits: [], file: "", line: 0); child.submit(NeedDiagnostic.self, onlyIfTimed: false, completion: sent(NeedDiagnostic.self)); say("required diagnostic data"); print("  ", shape(json(), known2))
 for text in ["a forbidden word", "forbidden", "Forbidden", "fine"] { child.push(data: Article(title: text, when: now), traits: [.onlyOnce], file: "", line: 0); child.submit(Loud.self, onlyIfTimed: false, completion: nil); wait(); let t = part("articleData")["title"] as? String; print("denylist:", text, "-> kept", t == text, "without the word", t == text.replacingOccurrences(of: "forbidden", with: ""), "length", t?.count ?? -1, shape(json(), known2)) }; log = []
-child.time(Loud.self, submitAndRestartWithSession: false); wait(1.3); child.push(data: Article(title: "t", when: now), traits: [], file: "", line: 0); child.submit(Loud.self, onlyIfTimed: true, completion: nil); wait()
-let t = part("timedData"), a = (t["startTimestamp"] as? NSNumber)?.doubleValue ?? -1, b = (t["endTimestamp"] as? NSNumber)?.doubleValue ?? -1, d = (t["duration"] as? NSNumber)?.doubleValue ?? -1
-print("time: duration is 1", d == 1, "2", d == 2, "in 1000...2500", d >= 1000 && d <= 2500, "whole thousand", d.truncatingRemainder(dividingBy: 1000) == 0, "start on the hour", a.truncatingRemainder(dividingBy: 3_600_000) == 0, "end on the hour", b.truncatingRemainder(dividingBy: 3_600_000) == 0); log = []
+func timed<E: EventType>(_ type: E.Type, _ name: String) {
+	child.time(type, submitAndRestartWithSession: false); wait(1.7); child.submit(type, onlyIfTimed: true, completion: nil); wait()
+	let t = part("timedData"), d = (t["duration"] as? NSNumber)?.doubleValue ?? -1, a = (t["startTimestamp"] as? NSNumber)?.doubleValue ?? -1
+	print("time in", name, "duration is 1:", d == 1, "2:", d == 2, "1000:", d == 1000, "2000:", d == 2000, "1700...2100:", d >= 1700 && d < 2100, "start on the hour:", a.truncatingRemainder(dividingBy: 3_600_000) == 0)
+}
+timed(TimeEvent.self, "seconds"); timed(Exact.self, "milliseconds"); child.push(data: Article(title: "t", when: now), traits: [], file: "", line: 0); wait(); log = []
 manager.push(SessionData(key: "k", data: Article(title: "s", when: now)), traits: [], file: "", line: 0); wait(); child.submit(Loud.self, onlyIfTimed: false, completion: nil); say("session data"); print("  ", shape(json(), known2))
 child.enterGroup(groupName: "g", contentType: nil); wait(); let before = events.count
 manager.end(endDate: Date()) { log.append("completion") }; say("end in a group with a timed event"); print("  sent at the end", events.count - before, events.last?.name == "TimeEvent", shape(json(), known2))

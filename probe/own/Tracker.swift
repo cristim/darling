@@ -26,7 +26,7 @@ public final class BridgedTracker: NSObject {
 }
 
 enum SubmitError: Error {
-	case noSession, notTimed, notAllowed, notSampled, denied
+	case noSession, notTimed, notAllowed
 	case missingData(String)
 }
 
@@ -61,11 +61,10 @@ public final class Tracker {
 
 	public private(set) lazy var bridgedTracker = BridgedTracker(tracker: self)
 
-	/// The names of the trackers from the first one to this. GUESS: how it is written.
+	/// QUIRK: the names of the trackers from the first one to this, without their identifiers. Tier 2 (black-box), macOS 26.7.3,
+	/// appanalytics_events. GUESS: the name of the first.
 	private var path: String {
-		let own = identifier.map { "\(name)[\($0)]" } ?? name
-		guard let parent = parent?.path, !parent.isEmpty else { return own }
-		return parent + "/" + own
+		parent.map { $0.path + "/" + name } ?? name
 	}
 
 	public func chain(name: String, identifier: String?) -> Tracker { Tracker(manager: manager, parent: self, name: name, identifier: identifier) }
@@ -196,17 +195,20 @@ public final class Tracker {
 		let startDate = startDates.removeValue(forKey: ObjectIdentifier(type))
 		if onlyIfTimed, startDate == nil { throw SubmitError.notTimed }
 		guard manager.isAllowed(tracking: type.requiresTrackingConsent, diagnostics: type.requiresDiagnosticsConsent) else { throw SubmitError.notAllowed }
-		// GUESS: the threshold is the percentage of events that count.
-		if let threshold = type.samplingThreshold, Int.random(in: 0 ..< 100) >= threshold { throw SubmitError.notSampled }
-
+		// QUIRK: neither samplingThreshold nor the denylist of the privacy validation stops an event here.
+		// Tier 2 (black-box), macOS 26.7.3, appanalytics_events.
 		let formatter = DataEventFormatter(
-			granularity: type.timestampGranularity, jitter: manager.configuration.timestampConfigurationProvider.timestampJitter)
+			granularity: type.timestampGranularity, jitter: manager.configuration.timestampConfigurationProvider.timestampJitter,
+			durations: type.timeDurationGranularity)
 		let name = String(describing: type)
 		// Without a value for a required property, the event goes out without the property.
 		let lenient = manager.configuration.options.contains(.gracefulEventCreation)
 		var values: [String: Any] = [:], used: [Any.Type] = []
 		for case (let label?, let property as any AnyEventProperty) in Mirror(reflecting: type.init()).children {
+			// QUIRK: these two are there only if the event requires them. Tier 2 (black-box), macOS 26.7.3,
+			// appanalytics_events.
 			let value: (any DataEventType)? = switch property.valueType {
+			case is EventData.Type where !property.isRequired, is TimedData.Type where !property.isRequired: nil
 			case is EventData.Type:
 				EventData(
 					eventID: UUID().uuidString, eventTimestamp: date, eventPath: path, sessionID: session.identifier, appSessionID: manager.appSessionID)
@@ -226,25 +228,11 @@ public final class Tracker {
 			values[label] = try value.toDict(dataEventFormatter: formatter)
 			used.append(property.valueType)
 		}
-		// GUESS: an event with a denied text in it is dropped.
-		if let validation = manager.configuration.privacyValidationProvider?.privacyValidation, validation.isEnabled,
-			validation.denylistDescriptors.contains(where: { contains(values, $0.value) }) {
-			throw SubmitError.denied
-		}
 		dropUsed(used)
 		return ProcessEvent(
 			name: name, json: JSON(object: values), timestamp: date, groupName: manager.group?.name, groupContentType: manager.group?.contentType)
 	}
 
-	private func contains(_ object: Any, _ text: String) -> Bool {
-		guard !text.isEmpty else { return false }
-		return switch object {
-		case let string as String: string.contains(text)
-		case let list as [Any]: list.contains { contains($0, text) }
-		case let values as [String: Any]: values.values.contains { contains($0, text) }
-		default: false
-		}
-	}
 }
 
 /// A tracker within a block, where nothing else happens in between.

@@ -6,10 +6,12 @@ import Foundation
 public struct DataEventFormatter: Sendable {
 	let granularity: TimestampGranularity
 	let jitter: Double
+	var durations = TimeDurationGranularity.seconds
 
-	/// GUESS: dates are whole milliseconds since 1970, cut to the granularity and then shifted.
+	/// QUIRK: dates are whole milliseconds since 1970, rounded to the nearest unit. Tier 2 (black-box), macOS 26.7.3,
+	/// appanalytics_events. GUESS: they are shifted after that.
 	func milliseconds(_ date: Date) -> Int64 {
-		let seconds = (date.timeIntervalSince1970 / granularity.seconds).rounded(.down) * granularity.seconds + jitter
+		let seconds = (date.timeIntervalSince1970 / granularity.seconds).rounded() * granularity.seconds + jitter
 		return Int64((seconds * 1000).rounded())
 	}
 }
@@ -149,9 +151,19 @@ public struct EventData: DataEventType {
 public struct TimedData: DataEventType {
 	let startTimestamp: Date
 	public let endTimestamp: Date
+	let duration: Double
 	public init(startTimestamp: Date, endTimestamp: Date) {
 		self.startTimestamp = startTimestamp
 		self.endTimestamp = endTimestamp
+		duration = endTimestamp.timeIntervalSince(startTimestamp)
+	}
+
+	/// The duration comes from the exact dates, in the unit that the event asks for.
+	public func toDict(dataEventFormatter: DataEventFormatter) throws -> [String: Any] {
+		[
+			"startTimestamp": dataEventFormatter.milliseconds(startTimestamp), "endTimestamp": dataEventFormatter.milliseconds(endTimestamp),
+			"duration": Int64((duration * dataEventFormatter.durations.perSecond).rounded()),
+		]
 	}
 }
 

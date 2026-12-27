@@ -85,7 +85,7 @@ public final class SessionManager {
 	}
 
 	public let processorManager = ProcessorManager()
-	public private(set) lazy var tracker = Tracker(manager: self, parent: nil, name: "", identifier: nil)
+	public private(set) lazy var tracker = Tracker(manager: self, parent: nil, name: "first", identifier: nil)
 	let configuration: SessionManagerConfiguration
 	private weak var owner: AppSessionManager?
 	private let consent: TrackingConsent?
@@ -97,8 +97,11 @@ public final class SessionManager {
 	private(set) var session: Session?
 	private(set) var groups: [Group] = []
 	private var sessionData: [(key: String, data: any DataEventType)] = []
-	private var waiting: [() -> Void] = []
-	private var observers: [ObjectIdentifier: (SessionChange) -> Void] = [:]
+	private enum Listener {
+		case observer(ObjectIdentifier, (SessionChange) -> Void)
+		case once(() -> Void)
+	}
+	private var listeners: [Listener] = []
 	private var trackers: [WeakTracker] = []
 
 	private struct WeakTracker { weak var tracker: Tracker? }
@@ -134,10 +137,16 @@ public final class SessionManager {
 			notify(.willStart)
 			for processor in processorManager.all { processor.didStartSession(new) }
 			forEachTracker { $0.sessionDidStart() }
-			let blocks = waiting
-			waiting = []
-			for block in blocks { block() }
-			notify(.didStart)
+			// QUIRK: what waited for the session and the observers get their turn in the order in which they came.
+			// Tier 2 (black-box), macOS 26.7.3, appanalytics_events.
+			let all = listeners
+			listeners.removeAll { if case .once = $0 { true } else { false } }
+			for listener in all {
+				switch listener {
+				case .observer(_, let block): block(.didStart)
+				case .once(let block): block()
+				}
+			}
 		}
 	}
 
@@ -153,12 +162,12 @@ public final class SessionManager {
 	private func finish(_ date: Date) {
 		guard session != nil else { return }
 		forEachTracker { $0.sessionWillEnd(date) }
-		while !groups.isEmpty { leaveGroup() }
 		notify(.willEnd)
 		guard let old = session else { return }
 		for processor in processorManager.all { processor.didEndSession(old, endDate: date) }
 		session = nil
 		sessionData = []
+		groups = []
 		notify(.didEnd)
 	}
 
@@ -183,11 +192,13 @@ public final class SessionManager {
 
 	// MARK: For the trackers, on the queue
 
-	func whenSession(_ block: @escaping () -> Void) { if session == nil { waiting.append(block) } else { block() } }
+	func whenSession(_ block: @escaping () -> Void) { if session == nil { listeners.append(.once(block)) } else { block() } }
 
-	private func notify(_ change: SessionChange) { for observer in observers.values { observer(change) } }
+	private func notify(_ change: SessionChange) { for case .observer(_, let block) in listeners { block(change) } }
 
-	func observe(_ id: ObjectIdentifier, _ block: ((SessionChange) -> Void)?) { observers[id] = block }
+	func observe(_ id: ObjectIdentifier, _ block: ((SessionChange) -> Void)?) {
+		if let block { listeners.append(.observer(id, block)) } else { listeners.removeAll { if case .observer(id, _) = $0 { true } else { false } } }
+	}
 
 	func add(_ tracker: Tracker) {
 		trackers.removeAll { $0.tracker == nil }
