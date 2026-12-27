@@ -212,18 +212,7 @@ int main(int argc, char *argv[])
 	}
 	else if (appname != NULL)
 	{
-		NSString* name = [NSString stringWithCString:appname encoding:NSUTF8StringEncoding];
-		NSString* appPath = nil;
-		BOOL isDirectory = NO;
-
-		// An application bundle named by its path, relative to the current folder too, is that one, whatever is registered
-		// under the name. Black-box observation on macOS 10.14.4: "open -a X.app" takes the bundle in the current folder.
-		// GUESS: that it also wins over a registered application of the same name.
-		if ([[name pathExtension] isEqualToString: @"app"] &&
-				[[NSFileManager defaultManager] fileExistsAtPath: name isDirectory: &isDirectory] && isDirectory)
-			appPath = [[NSURL fileURLWithPath: name] path];
-		else
-			appPath = [[NSWorkspace sharedWorkspace] fullPathForApplication: name];
+		NSString* appPath = [[NSWorkspace sharedWorkspace] fullPathForApplication: [NSString stringWithCString:appname encoding:NSUTF8StringEncoding]];
 		if (appPath == nil)
 		{
 			fprintf(stderr, "Cannot find required application: %s\n", appname);
