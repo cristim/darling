@@ -120,16 +120,16 @@ static NSExpression *audio(NSString *function, AVMediaSelectionOption *option)
 + (instancetype)assetVariantQualifierWithPredicate:(NSPredicate *)predicate
 {
     if (!predicate)
-        [NSException raise:NSInvalidArgumentException format:@"A variant qualifier needs a predicate"];
+        [NSException raise:NSInvalidArgumentException format:@"*** +[AVAssetVariantQualifier assetVariantQualifierWithPredicate:] predicate cannot be nil"];
     if (!isSupported(predicate))
-        [NSException raise:NSInvalidArgumentException format:@"A variant qualifier cannot evaluate %@", predicate];
+        [NSException raise:NSInvalidArgumentException format:@"one of the constituent parts of %@ are not supported by AVAssetVariantQualifier", predicate];
     return [[[self alloc] _initWithCondition:predicate] autorelease];
 }
 
 + (instancetype)assetVariantQualifierWithVariant:(AVAssetVariant *)variant
 {
     if (!variant)
-        [NSException raise:NSInvalidArgumentException format:@"A variant qualifier needs a variant"];
+        [NSException raise:NSInvalidArgumentException format:@"*** +[AVAssetVariantQualifier assetVariantQualifierWithVariant:] variant cannot be nil"];
     return [[[self alloc] _initWithCondition:variant] autorelease];
 }
 
