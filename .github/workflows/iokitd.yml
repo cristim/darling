@@ -34,8 +34,6 @@ jobs:
         sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
     - name: Configure
       run: |
-        grep -c 'if (DARLING_PPC)' src/external/iokitd/CMakeLists.txt
-        sed -i 's/if (DARLING_PPC)/if (TRUE)/' src/external/iokitd/CMakeLists.txt
         swiftc --version; mkdir dist
         cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
           -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON -DENABLE_TESTS=ON "-DDARLING_ARCHS=i386;x86_64;arm64" > configure.log 2>&1 || { grep -A8 "CMake Error" configure.log; tail -20 configure.log; exit 1; }
