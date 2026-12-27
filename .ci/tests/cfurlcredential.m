@@ -2,6 +2,7 @@
 // - a credential gives back its user name, password and persistence, and NULL for what it lacks;
 // - credentials are equal when all three are;
 // - there is one storage, shared with NSURLCredentialStorage, and a credential that is not to be kept is not kept;
+// - the first credential of a space is its default until another is set or it is removed; NULL clears the default;
 // - the numbers for the kind of server and the authentication scheme, as NSURLProtectionSpace reads them.
 // The functions are private, so they are declared here.
 #import <Foundation/Foundation.h>
@@ -100,7 +101,7 @@ static void testStorage(void)
     CFURLCredentialRef stored = credential(@"user", @"secret", PersistenceForSession);
     CFURLCredentialStorageSetDefaultCredentialForProtectionSpace(storage, stored, one);
     NSDictionary *all = [(id)CFURLCredentialStorageCopyCredentialsForProtectionSpace(storage, one) autorelease];
-    CHECK(all.count == 1 && [[all objectForKey:@"user"] user] != nil, "a dictionary by user name");
+    CHECK(all.count == 1 && same(CFURLCredentialGetUsername((CFURLCredentialRef)[all objectForKey:@"user"]), @"user"), "a dictionary by user name");
     CFURLCredentialRef found = (CFURLCredentialRef)[(id)CFURLCredentialStorageCopyDefaultCredentialForProtectionSpace(storage, one) autorelease];
     CHECK(found != NULL && same(CFURLCredentialGetUsername(found), @"user"), "the default one");
     CHECK(CFURLCredentialStorageCopyCredentialsForProtectionSpace(storage, two) == NULL, "nothing for another host");
@@ -113,6 +114,40 @@ static void testStorage(void)
     CFRelease(second);
 }
 
+static NSString *defaultFor(CFURLCredentialStorageRef storage, CFURLProtectionSpaceRef where)
+{
+    CFURLCredentialRef found = (CFURLCredentialRef)[(id)CFURLCredentialStorageCopyDefaultCredentialForProtectionSpace(storage, where) autorelease];
+    return found ? [NSString stringWithFormat:@"%@/%@", (id)CFURLCredentialGetUsername(found), [(id)CFURLCredentialCopyPassword(found) autorelease]] : nil;
+}
+
+static NSUInteger countFor(CFURLCredentialStorageRef storage, CFURLProtectionSpaceRef where)
+{
+    return [[(id)CFURLCredentialStorageCopyCredentialsForProtectionSpace(storage, where) autorelease] count];
+}
+
+static void testDefault(void)
+{
+    CFURLCredentialStorageRef storage = CFURLCredentialStorageCreate(NULL);
+    CFURLProtectionSpaceRef where = space(@"default.example", 1, 2);
+    CFURLCredentialStorageSetCredentialForProtectionSpace(storage, credential(@"b", @"1", PersistenceForSession), where);
+    CFURLCredentialStorageSetCredentialForProtectionSpace(storage, credential(@"a", @"2", PersistenceForSession), where);
+    CHECK([defaultFor(storage, where) isEqual:@"b/1"], "the first one is the default");
+    CFURLCredentialStorageSetDefaultCredentialForProtectionSpace(storage, credential(@"d", @"3", PersistenceForSession), where);
+    CHECK([defaultFor(storage, where) isEqual:@"d/3"] && countFor(storage, where) == 3, "until another is set");
+    CFURLCredentialStorageSetCredentialForProtectionSpace(storage, credential(@"d", @"4", PersistenceForSession), where);
+    CHECK([defaultFor(storage, where) isEqual:@"d/4"] && countFor(storage, where) == 3, "a new password for its user is used");
+    CFURLCredentialStorageSetDefaultCredentialForProtectionSpace(storage, NULL, where);
+    CHECK(defaultFor(storage, where) == nil && countFor(storage, where) == 3, "NULL clears the default only");
+
+    NSURLProtectionSpace *publicSpace = [[[NSURLProtectionSpace alloc] _initWithCFURLProtectionSpace:space(@"removed.example", 1, 2)] autorelease];
+    NSURLCredentialStorage *shared = [NSURLCredentialStorage sharedCredentialStorage];
+    [shared setCredential:[NSURLCredential credentialWithUser:@"a" password:@"1" persistence:NSURLCredentialPersistenceForSession] forProtectionSpace:publicSpace];
+    [shared setCredential:[NSURLCredential credentialWithUser:@"b" password:@"2" persistence:NSURLCredentialPersistenceForSession] forProtectionSpace:publicSpace];
+    [shared removeCredential:[shared defaultCredentialForProtectionSpace:publicSpace] forProtectionSpace:publicSpace];
+    CHECK([shared defaultCredentialForProtectionSpace:publicSpace] == nil && [[shared credentialsForProtectionSpace:publicSpace] count] == 1, "removing the default leaves none");
+    CFRelease(storage);
+}
+
 int main(void)
 {
     @autoreleasepool
@@ -120,6 +155,7 @@ int main(void)
         testCredential();
         testNumbers();
         testStorage();
+        testDefault();
     }
     printf("%s\n", failures ? "FAILED" : "ALL PASS");
     return failures != 0;

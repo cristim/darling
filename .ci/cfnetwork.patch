@@ -80,7 +80,7 @@ index 980355a..6e73dc1 100644
  
  __BEGIN_DECLS
 diff --git c/private_include/CFNetwork/CFURLRequest.h i/private_include/CFNetwork/CFURLRequest.h
-index d77ef87..9b43caa 100644
+index d77ef87..0bb44c5 100644
 --- c/private_include/CFNetwork/CFURLRequest.h
 +++ i/private_include/CFNetwork/CFURLRequest.h
 @@ -99,6 +99,15 @@ Boolean CFURLRequestSetHTTPBodyStream(CFMutableURLRequestRef request, CFReadStre
@@ -89,8 +89,8 @@ index d77ef87..9b43caa 100644
  Boolean CFURLRequestHandleCookies(CFMutableURLRequestRef request, Boolean enabled);
 +
 +// The names that applications use for a request made from an HTTP message and for its header fields.
-+CFURLRequestRef CFURLRequestCreateHTTPRequest(CFAllocatorRef allocator, CFHTTPMessageRef message, CFReadStreamRef bodyStream, CFURLRequestCachePolicy policy, CFTimeInterval timeout, CFURLRef mainDocumentURL);
-+CFMutableURLRequestRef CFURLRequestCreateMutableHTTPRequest(CFAllocatorRef allocator, CFHTTPMessageRef message, CFReadStreamRef bodyStream, CFURLRequestCachePolicy policy, CFTimeInterval timeout, CFURLRef mainDocumentURL);
++CFURLRequestRef CFURLRequestCreateHTTPRequest(CFAllocatorRef allocator, CFHTTPMessageRef message, CFArrayRef unused, CFURLRequestCachePolicy policy, CFTimeInterval timeout, CFURLRef mainDocumentURL);
++CFMutableURLRequestRef CFURLRequestCreateMutableHTTPRequest(CFAllocatorRef allocator, CFHTTPMessageRef message, CFArrayRef unused, CFURLRequestCachePolicy policy, CFTimeInterval timeout, CFURLRef mainDocumentURL);
 +CFStringRef CFURLRequestCopyHTTPHeaderFieldValue(CFURLRequestRef request, CFStringRef field);
 +void CFURLRequestSetHTTPHeaderFieldValue(CFMutableURLRequestRef request, CFStringRef field, CFStringRef value);
 +void CFURLRequestAppendHTTPHeaderFieldValue(CFMutableURLRequestRef request, CFStringRef field, CFStringRef value);
@@ -123,16 +123,45 @@ index b389939..ff4eb9f 100644
  	URL/NSURLCredential.m
  	URL/NSURLCredentialStorage.m
  	URL/NSURLDownload.m
+diff --git c/src/HTTP/CFHTTPMessage.c i/src/HTTP/CFHTTPMessage.c
+index 71db9f7..9c2ce27 100644
+--- c/src/HTTP/CFHTTPMessage.c
++++ i/src/HTTP/CFHTTPMessage.c
+@@ -795,8 +795,8 @@ CFStringRef CFHTTPMessageCopyRequestMethod(CFHTTPMessageRef request) {
+ CFURLRef CFHTTPMessageCopyRequestURL(CFHTTPMessageRef request) {
+ //    __CFGenericValidateType(request, CFHTTPMessageGetTypeID());
+ //    CFAssert2(((request->_flags & IS_RESPONSE) == 0), __kCFLogAssertion, "%s(): message 0x%x is an HTTP response, not a request", __PRETTY_FUNCTION__, request);
+-    CFRetain(request->_url);
+-    return request->_url;
++    // A message made empty has none until its request line is complete.
++    return request->_url ? (CFURLRef)CFRetain(request->_url) : NULL;
+ }
+ 
+ /**********************/
+diff --git c/src/Headers/CFSocketStreamPriv.h i/src/Headers/CFSocketStreamPriv.h
+index d4d9565..9c4820e 100644
+--- c/src/Headers/CFSocketStreamPriv.h
++++ i/src/Headers/CFSocketStreamPriv.h
+@@ -246,6 +246,10 @@ extern const CFStringRef kCFStreamPropertyProxyExceptionsList;
+  */
+ extern const CFStringRef _kCFStreamPropertySocketPeerName;
+ 
++/* The streams don't act on these two. */
++extern const CFStringRef _kCFStreamPropertySocketImmediateBufferSize;
++extern const CFStringRef _kCFStreamPropertySocketImmediateBufferTimeOut;
++
+ /* A CFBoolean: kCFBooleanTrue turns TCP_NODELAY on for the socket of the streams. */
+ extern const CFStringRef _kCFStreamSocketSetNoDelay;
+ /*
 diff --git c/src/Stream/CFSocketStream.c i/src/Stream/CFSocketStream.c
-index 9bf8f86..0955839 100644
+index 9bf8f86..d4286e0 100644
 --- c/src/Stream/CFSocketStream.c
 +++ i/src/Stream/CFSocketStream.c
-@@ -85,6 +85,10 @@ CONST_STRING_DECL(kCFStreamPropertySocketRemoteNetService, "kCFStreamPropertySoc
+@@ -85,6 +85,9 @@ CONST_STRING_DECL(kCFStreamPropertySocketRemoteNetService, "kCFStreamPropertySoc
  CONST_STRING_DECL(kCFStreamPropertyShouldCloseNativeSocket, "kCFStreamPropertyShouldCloseNativeSocket")
  
  CONST_STRING_DECL(_kCFStreamPropertySocketPeerName, "_kCFStreamPropertySocketPeerName")
-+// Read by applications that send and receive small amounts at once. The streams don't act on them: setting one
-+// returns FALSE, as for any property that is not known.
++// The streams don't act on these two: setting one returns FALSE, as for any property that is not known.
 +CONST_STRING_DECL(_kCFStreamPropertySocketImmediateBufferSize, "_kCFStreamPropertySocketImmediateBufferSize")
 +CONST_STRING_DECL(_kCFStreamPropertySocketImmediateBufferTimeOut, "_kCFStreamPropertySocketImmediateBufferTimeOut")
  
@@ -140,10 +169,10 @@ index 9bf8f86..0955839 100644
  CONST_STRING_DECL(kCFStreamPropertySSLPeerTrust, "kCFStreamPropertySSLPeerTrust")
 diff --git c/src/URL/CFURLCredential.m i/src/URL/CFURLCredential.m
 new file mode 100644
-index 0000000..b1805bf
+index 0000000..924e859
 --- /dev/null
 +++ i/src/URL/CFURLCredential.m
-@@ -0,0 +1,90 @@
+@@ -0,0 +1,87 @@
 +//
 +//  CFURLCredential.m
 +//  CFNetwork
@@ -158,10 +187,7 @@ index 0000000..b1805bf
 +
 +#import <Foundation/Foundation.h>
 +#import <CFNetwork/CFURLCredential.h>
-+
-+@interface NSURLProtectionSpace (Internal)
-+- (id)_initWithCFURLProtectionSpace:(CFURLProtectionSpaceRef)space;
-+@end
++#import "NSURLProtectionSpaceInternal.h"
 +
 +static NSURLCredentialPersistence toNS(CFURLCredentialPersistence persistence)
 +{
@@ -275,10 +301,10 @@ index b2b193c..4756b07 100644
      hash = hash * 31 + (space->realm != NULL ? CFHash(space->realm) : 0);
      return hash;
 diff --git c/src/URL/CFURLRequest.c i/src/URL/CFURLRequest.c
-index a42eccb..d5b78fe 100644
+index a42eccb..fade1d6 100644
 --- c/src/URL/CFURLRequest.c
 +++ i/src/URL/CFURLRequest.c
-@@ -803,6 +803,85 @@ Boolean CFURLRequestHandleCookies(CFMutableURLRequestRef request, Boolean enable
+@@ -803,6 +803,92 @@ Boolean CFURLRequestHandleCookies(CFMutableURLRequestRef request, Boolean enable
      return true;
  }
  
@@ -293,14 +319,17 @@ index a42eccb..d5b78fe 100644
 +// A NULL value removes the field.
 +void CFURLRequestSetHTTPHeaderFieldValue(CFMutableURLRequestRef request, CFStringRef field, CFStringRef value) {
 +    CFIndex idx = CFURLRequestFirstFieldIndex(request, field, 0);
-+    if (value == NULL) {
-+        if (idx != kCFNotFound) {
-+            CFURLRequestRemoveHTTPField(request, idx);
++    if (value != NULL) {
++        if (idx == kCFNotFound) {
++            CFURLRequestAddValueForHTTPField(request, field, value);
++            return;
 +        }
-+    } else if (idx != kCFNotFound) {
 +        CFURLRequestReplaceHTTPField(request, idx, value);
-+    } else {
-+        CFURLRequestAddValueForHTTPField(request, field, value);
++        idx = CFURLRequestFirstFieldIndex(request, field, idx + 1);
++    }
++    // -[NSMutableURLRequest setAllHTTPHeaderFields:] can store names that differ only in case.
++    while (idx != kCFNotFound && CFURLRequestRemoveHTTPField(request, idx)) {
++        idx = CFURLRequestFirstFieldIndex(request, field, idx);
 +    }
 +}
 +
@@ -323,7 +352,9 @@ index a42eccb..d5b78fe 100644
 +    CFDictionaryApplyFunction(fields, setFieldFromDictionary, request);
 +}
 +
-+CFMutableURLRequestRef CFURLRequestCreateMutableHTTPRequest(CFAllocatorRef allocator, CFHTTPMessageRef message, CFReadStreamRef bodyStream,
++// GUESS: the third argument is an array (macOS 26.7.3 raises an exception for a stream and for data), but what it holds
++// is not known: it is ignored.
++CFMutableURLRequestRef CFURLRequestCreateMutableHTTPRequest(CFAllocatorRef allocator, CFHTTPMessageRef message, CFArrayRef unused,
 +                                                            CFURLRequestCachePolicy policy, CFTimeInterval timeout, CFURLRef mainDocumentURL) {
 +    CFURLRef url = CFHTTPMessageCopyRequestURL(message);
 +    CFMutableURLRequestRef request = (CFMutableURLRequestRef)CFURLRequestCreate(allocator, url, policy, timeout);
@@ -333,6 +364,11 @@ index a42eccb..d5b78fe 100644
 +    request->_mutable = true;
 +    CFURLRequestSetMainDocumentURL(request, mainDocumentURL);
 +
++    CFStringRef version = CFHTTPMessageCopyVersion(message);
++    if (version != NULL) {
++        CFRelease(request->_version);
++        request->_version = version;
++    }
 +    CFStringRef method = CFHTTPMessageCopyRequestMethod(message);
 +    if (method != NULL) {
 +        CFURLRequestSetHTTPMethod(request, method);
@@ -348,24 +384,21 @@ index a42eccb..d5b78fe 100644
 +        CFURLRequestSetHTTPBody(request, body);
 +        CFRelease(body);
 +    }
-+    if (bodyStream != NULL) {
-+        CFURLRequestSetHTTPBodyStream(request, bodyStream);
-+    }
 +    return request;
 +}
 +
-+CFURLRequestRef CFURLRequestCreateHTTPRequest(CFAllocatorRef allocator, CFHTTPMessageRef message, CFReadStreamRef bodyStream,
++// QUIRK: the fields of this request can be changed like those of a mutable one.
++// Evidence: black-box observation on macOS 26.7.3 (tier 2). Test: tests/cfurlrequest-http-message.m.
++CFURLRequestRef CFURLRequestCreateHTTPRequest(CFAllocatorRef allocator, CFHTTPMessageRef message, CFArrayRef unused,
 +                                              CFURLRequestCachePolicy policy, CFTimeInterval timeout, CFURLRef mainDocumentURL) {
-+    CFMutableURLRequestRef request = CFURLRequestCreateMutableHTTPRequest(allocator, message, bodyStream, policy, timeout, mainDocumentURL);
-+    request->_mutable = false;
-+    return request;
++    return CFURLRequestCreateMutableHTTPRequest(allocator, message, unused, policy, timeout, mainDocumentURL);
 +}
 +
  Boolean CFURLRequestUseHTTPPipelining(CFMutableURLRequestRef request, Boolean enabled) {
      if (request->_mutable == false) {
          return false;
 diff --git c/src/URL/CFURLResponse.c i/src/URL/CFURLResponse.c
-index 5e59173..2b86b73 100644
+index 5e59173..02867d4 100644
 --- c/src/URL/CFURLResponse.c
 +++ i/src/URL/CFURLResponse.c
 @@ -14,6 +14,7 @@
@@ -376,25 +409,105 @@ index 5e59173..2b86b73 100644
  #include <stdlib.h>
  #include <string.h>
  #include <strings.h>
-@@ -851,3 +852,18 @@ static CFTimeInterval computeMaxAge(CFURLResponseRef response) {
+@@ -744,8 +745,13 @@ static CacheControlField parseCacheControl(CFStringRef string) {
+     }
+ 
+     CFTypeRef maxAge = CFDictionaryGetValue(tokens, CFSTR("max-age"));
+-    if (maxAge && CFGetTypeID(maxAge) == CFStringGetTypeID()) {
+-        cacheControl.maxAgeValid = _CFHTTPParseSeconds(&cacheControl.maxAge, (CFStringRef)maxAge);
++    if (maxAge) {
++        // QUIRK: a max-age that is not a number, or has no value, counts as 0.
++        // Evidence: black-box observation on macOS 26.7.3 (tier 2). Test: tests/cfurlresponse-expiration-time.m.
++        cacheControl.maxAgeValid = true;
++        if (CFGetTypeID(maxAge) == CFStringGetTypeID()) {
++            _CFHTTPParseSeconds(&cacheControl.maxAge, (CFStringRef)maxAge);
++        }
+     }
+ 
+     CFTypeRef sMaxAge = CFDictionaryGetValue(tokens, CFSTR("s-maxage"));
+@@ -851,3 +857,21 @@ static CFTimeInterval computeMaxAge(CFURLResponseRef response) {
      return 0;
  }
  
 +// The creation time plus what is left of the freshness lifetime then.
-+// QUIRK: a response with no-cache, or that was stale when it arrived, expires at its creation time; no-store has no
-+// effect; a response that is not an HTTP one never expires (DBL_MAX).
++// QUIRK: a response with no-cache, must-revalidate or "Pragma: no-cache", or that was stale when it arrived, expires at
++// its creation time; no-store has no effect; a response that is not an HTTP one never expires (DBL_MAX).
 +// Evidence: black-box observation on macOS 26.7.3 (tier 2). Test: tests/cfurlresponse-expiration-time.m.
 +CFAbsoluteTime CFURLResponseGetExpirationTime(CFURLResponseRef response) {
 +    if (!CFURLResponseIsHTTPResponse(response)) {
 +        return DBL_MAX;
 +    }
-+    if (parseHeaders(response)->cacheControl.noCache) {
++    const CacheControlField *cacheControl = &parseHeaders(response)->cacheControl;
++    CFStringRef pragma = response->headerFields ? CFDictionaryGetValue(response->headerFields, CFSTR("Pragma")) : NULL;
++    if (cacheControl->noCache || cacheControl->mustRevalidate ||
++        (pragma && CFStringCompare(pragma, CFSTR("no-cache"), kCFCompareCaseInsensitive) == kCFCompareEqualTo)) {
 +        return response->creationTime;
 +    }
 +    CFTimeInterval left = computeMaxAge(response) - computeAge(response->creationTime, response);
 +    return response->creationTime + (left > 0 ? left : 0);
 +}
 +
+diff --git c/src/URL/NSURLCredentialStorage.m i/src/URL/NSURLCredentialStorage.m
+index 4cf5e34..779b1d7 100644
+--- c/src/URL/NSURLCredentialStorage.m
++++ i/src/URL/NSURLCredentialStorage.m
+@@ -101,10 +101,10 @@ static BOOL isStorable(NSURLCredential *credential)
+         return NO;
+     }
+     [byUser setObject:credential forKey:credential.user];
+-    // GUESS: when the replaced credential was the default of the space, the new one takes its place, so the set
+-    // and the default do not disagree (the documentation is silent).
++    // QUIRK: the first credential of a space becomes its default, and a new credential for the default's user takes
++    // its place. Evidence: black-box observation on macOS 26.7.3 (tier 2). Test: tests/cfurlcredential.m.
+     NSURLCredential *currentDefault = [state->defaults objectForKey:space];
+-    if (currentDefault != nil && [currentDefault.user isEqual:credential.user])
++    if (currentDefault == nil || [currentDefault.user isEqual:credential.user])
+     {
+         [state->defaults setObject:credential forKey:space];
+     }
+@@ -181,8 +181,8 @@ static BOOL isStorable(NSURLCredential *credential)
+             }
+             changed = YES;
+         }
+-        // GUESS: removing a credential also clears the default of the space when that is the same user's; the
+-        // documentation does not say what removal does to the default.
++        // QUIRK: removing the default credential leaves the space without one, even if it has others.
++        // Evidence: black-box observation on macOS 26.7.3 (tier 2). Test: tests/cfurlcredential.m.
+         NSURLCredential *currentDefault = [state->defaults objectForKey:space];
+         if (currentDefault != nil && [currentDefault.user isEqual:credential.user])
+         {
+@@ -207,9 +207,11 @@ static BOOL isStorable(NSURLCredential *credential)
+ 
+ // If the storage does not contain the credential in the space it is added (documented on
+ // setDefaultCredential:forProtectionSpace:), replacing one with the same user name as set does.
++// QUIRK: nil leaves the space without a default and its credentials as they are.
++// Evidence: black-box observation on macOS 26.7.3 (tier 2). Test: tests/cfurlcredential.m.
+ - (void)setDefaultCredential:(NSURLCredential *)credential forProtectionSpace:(NSURLProtectionSpace *)space
+ {
+-    if (credential == nil || space == nil || !isStorable(credential))
++    if (space == nil || (credential != nil && !isStorable(credential)))
+     {
+         return;
+     }
+@@ -217,8 +219,16 @@ static BOOL isStorable(NSURLCredential *credential)
+     BOOL changed = NO;
+     @synchronized (state)
+     {
+-        changed = [self _addLocked:credential forProtectionSpace:space state:state];
+-        if (![[state->defaults objectForKey:space] isEqual:credential])
++        if (credential == nil)
++        {
++            changed = [state->defaults objectForKey:space] != nil;
++            [state->defaults removeObjectForKey:space];
++        }
++        else
++        {
++            changed = [self _addLocked:credential forProtectionSpace:space state:state];
++        }
++        if (credential != nil && ![[state->defaults objectForKey:space] isEqual:credential])
+         {
+             [state->defaults setObject:credential forKey:space];
+             changed = YES;
 diff --git c/src/URL/NSURLProtectionSpace.m i/src/URL/NSURLProtectionSpace.m
 index 8d472ab..e10dc7e 100644
 --- c/src/URL/NSURLProtectionSpace.m
@@ -533,16 +646,46 @@ index 8d472ab..e10dc7e 100644
          case kCFURLProtectionSpaceProxyHTTP:
          {
              return NSURLProtectionSpaceHTTPProxy;
+diff --git c/src/URL/NSURLRequest.m i/src/URL/NSURLRequest.m
+index 81517b8..5731f90 100644
+--- c/src/URL/NSURLRequest.m
++++ i/src/URL/NSURLRequest.m
+@@ -593,23 +593,7 @@ static const struct {
+ 
+ - (void)setValue:(NSString *)value forHTTPHeaderField:(NSString *)field
+ {
+-    CFMutableURLRequestRef req = (CFMutableURLRequestRef)[self _CFURLRequest];
+-    CFIndex idx = CFURLRequestFirstFieldIndex(req, (CFStringRef)field, 0);
+-    if (value != nil)
+-    {
+-        if (idx == kCFNotFound)
+-        {
+-            CFURLRequestAddValueForHTTPField(req, (CFStringRef)field, (CFStringRef)value);
+-            return;
+-        }
+-        CFURLRequestReplaceHTTPField(req, idx, (CFStringRef)value);
+-        idx = CFURLRequestFirstFieldIndex(req, (CFStringRef)field, idx + 1);
+-    }
+-    // setAllHTTPHeaderFields: can store names that differ only in case.
+-    while (idx != kCFNotFound && CFURLRequestRemoveHTTPField(req, idx))
+-    {
+-        idx = CFURLRequestFirstFieldIndex(req, (CFStringRef)field, idx);
+-    }
++    CFURLRequestSetHTTPHeaderFieldValue((CFMutableURLRequestRef)[self _CFURLRequest], (CFStringRef)field, (CFStringRef)value);
+ }
+ 
+ - (void)addValue:(NSString *)value forHTTPHeaderField:(NSString *)field
 diff --git c/tests/cfurlcredential.m i/tests/cfurlcredential.m
 new file mode 100644
-index 0000000..e08ed29
+index 0000000..5364de9
 --- /dev/null
 +++ i/tests/cfurlcredential.m
-@@ -0,0 +1,126 @@
+@@ -0,0 +1,162 @@
 +// The C interface to credentials and their storage:
 +// - a credential gives back its user name, password and persistence, and NULL for what it lacks;
 +// - credentials are equal when all three are;
 +// - there is one storage, shared with NSURLCredentialStorage, and a credential that is not to be kept is not kept;
++// - the first credential of a space is its default until another is set or it is removed; NULL clears the default;
 +// - the numbers for the kind of server and the authentication scheme, as NSURLProtectionSpace reads them.
 +// The functions are private, so they are declared here.
 +#import <Foundation/Foundation.h>
@@ -641,7 +784,7 @@ index 0000000..e08ed29
 +    CFURLCredentialRef stored = credential(@"user", @"secret", PersistenceForSession);
 +    CFURLCredentialStorageSetDefaultCredentialForProtectionSpace(storage, stored, one);
 +    NSDictionary *all = [(id)CFURLCredentialStorageCopyCredentialsForProtectionSpace(storage, one) autorelease];
-+    CHECK(all.count == 1 && [[all objectForKey:@"user"] user] != nil, "a dictionary by user name");
++    CHECK(all.count == 1 && same(CFURLCredentialGetUsername((CFURLCredentialRef)[all objectForKey:@"user"]), @"user"), "a dictionary by user name");
 +    CFURLCredentialRef found = (CFURLCredentialRef)[(id)CFURLCredentialStorageCopyDefaultCredentialForProtectionSpace(storage, one) autorelease];
 +    CHECK(found != NULL && same(CFURLCredentialGetUsername(found), @"user"), "the default one");
 +    CHECK(CFURLCredentialStorageCopyCredentialsForProtectionSpace(storage, two) == NULL, "nothing for another host");
@@ -654,6 +797,40 @@ index 0000000..e08ed29
 +    CFRelease(second);
 +}
 +
++static NSString *defaultFor(CFURLCredentialStorageRef storage, CFURLProtectionSpaceRef where)
++{
++    CFURLCredentialRef found = (CFURLCredentialRef)[(id)CFURLCredentialStorageCopyDefaultCredentialForProtectionSpace(storage, where) autorelease];
++    return found ? [NSString stringWithFormat:@"%@/%@", (id)CFURLCredentialGetUsername(found), [(id)CFURLCredentialCopyPassword(found) autorelease]] : nil;
++}
++
++static NSUInteger countFor(CFURLCredentialStorageRef storage, CFURLProtectionSpaceRef where)
++{
++    return [[(id)CFURLCredentialStorageCopyCredentialsForProtectionSpace(storage, where) autorelease] count];
++}
++
++static void testDefault(void)
++{
++    CFURLCredentialStorageRef storage = CFURLCredentialStorageCreate(NULL);
++    CFURLProtectionSpaceRef where = space(@"default.example", 1, 2);
++    CFURLCredentialStorageSetCredentialForProtectionSpace(storage, credential(@"b", @"1", PersistenceForSession), where);
++    CFURLCredentialStorageSetCredentialForProtectionSpace(storage, credential(@"a", @"2", PersistenceForSession), where);
++    CHECK([defaultFor(storage, where) isEqual:@"b/1"], "the first one is the default");
++    CFURLCredentialStorageSetDefaultCredentialForProtectionSpace(storage, credential(@"d", @"3", PersistenceForSession), where);
++    CHECK([defaultFor(storage, where) isEqual:@"d/3"] && countFor(storage, where) == 3, "until another is set");
++    CFURLCredentialStorageSetCredentialForProtectionSpace(storage, credential(@"d", @"4", PersistenceForSession), where);
++    CHECK([defaultFor(storage, where) isEqual:@"d/4"] && countFor(storage, where) == 3, "a new password for its user is used");
++    CFURLCredentialStorageSetDefaultCredentialForProtectionSpace(storage, NULL, where);
++    CHECK(defaultFor(storage, where) == nil && countFor(storage, where) == 3, "NULL clears the default only");
++
++    NSURLProtectionSpace *publicSpace = [[[NSURLProtectionSpace alloc] _initWithCFURLProtectionSpace:space(@"removed.example", 1, 2)] autorelease];
++    NSURLCredentialStorage *shared = [NSURLCredentialStorage sharedCredentialStorage];
++    [shared setCredential:[NSURLCredential credentialWithUser:@"a" password:@"1" persistence:NSURLCredentialPersistenceForSession] forProtectionSpace:publicSpace];
++    [shared setCredential:[NSURLCredential credentialWithUser:@"b" password:@"2" persistence:NSURLCredentialPersistenceForSession] forProtectionSpace:publicSpace];
++    [shared removeCredential:[shared defaultCredentialForProtectionSpace:publicSpace] forProtectionSpace:publicSpace];
++    CHECK([shared defaultCredentialForProtectionSpace:publicSpace] == nil && [[shared credentialsForProtectionSpace:publicSpace] count] == 1, "removing the default leaves none");
++    CFRelease(storage);
++}
++
 +int main(void)
 +{
 +    @autoreleasepool
@@ -661,18 +838,21 @@ index 0000000..e08ed29
 +        testCredential();
 +        testNumbers();
 +        testStorage();
++        testDefault();
 +    }
 +    printf("%s\n", failures ? "FAILED" : "ALL PASS");
 +    return failures != 0;
 +}
 diff --git c/tests/cfurlrequest-http-message.m i/tests/cfurlrequest-http-message.m
 new file mode 100644
-index 0000000..bbc5759
+index 0000000..ba255ab
 --- /dev/null
 +++ i/tests/cfurlrequest-http-message.m
-@@ -0,0 +1,106 @@
+@@ -0,0 +1,125 @@
 +// Requests made from an HTTP message, and the functions that change their header fields:
-+// - the request has the message's URL, method, fields and body, and the policy, timeout and main document given;
++// - the request has the message's URL, method, version, fields and body, and the policy, timeout and main document
++//   given; a message without a URL gives a request without one;
++// - its fields can be changed, whichever function made it;
 +// - setting a field replaces its value whatever the case of its name, and NULL removes it;
 +// - appending joins the values with a comma, and appending NULL removes the field;
 +// - setting several fields leaves the others alone;
@@ -684,8 +864,9 @@ index 0000000..bbc5759
 +
 +typedef const struct _CFURLRequest *CFURLRequestRef;
 +
-+extern CFURLRequestRef CFURLRequestCreateHTTPRequest(CFAllocatorRef, CFHTTPMessageRef, CFReadStreamRef, int, CFTimeInterval, CFURLRef);
-+extern CFURLRequestRef CFURLRequestCreateMutableHTTPRequest(CFAllocatorRef, CFHTTPMessageRef, CFReadStreamRef, int, CFTimeInterval, CFURLRef);
++extern CFURLRequestRef CFURLRequestCreateHTTPRequest(CFAllocatorRef, CFHTTPMessageRef, CFArrayRef, int, CFTimeInterval, CFURLRef);
++extern CFURLRequestRef CFURLRequestCreateMutableHTTPRequest(CFAllocatorRef, CFHTTPMessageRef, CFArrayRef, int, CFTimeInterval, CFURLRef);
++extern CFHTTPMessageRef CFURLRequestCopyHTTPRequest(CFURLRequestRef);
 +extern CFStringRef CFURLRequestCopyHTTPHeaderFieldValue(CFURLRequestRef, CFStringRef);
 +extern void CFURLRequestSetHTTPHeaderFieldValue(CFURLRequestRef, CFStringRef, CFStringRef);
 +extern void CFURLRequestAppendHTTPHeaderFieldValue(CFURLRequestRef, CFStringRef, CFStringRef);
@@ -740,6 +921,16 @@ index 0000000..bbc5759
 +            CFRelease(made);
 +        }
 +
++        CFURLRequestSetHTTPHeaderFieldValue(bare, CFSTR("X-One"), CFSTR("9"));
++        CHECK(fieldIs(bare, @"X-One", @"9"), "the fields of a plain request can be changed");
++        CFHTTPMessageRef old = CFHTTPMessageCreateRequest(NULL, CFSTR("GET"), (CFURLRef)url, kCFHTTPVersion1_0);
++        CFURLRequestRef oldRequest = CFURLRequestCreateHTTPRequest(NULL, old, NULL, 0, 60.0, NULL);
++        CFHTTPMessageRef back = CFURLRequestCopyHTTPRequest(oldRequest);
++        CHECK([[(id)CFHTTPMessageCopyVersion(back) autorelease] isEqual:(id)kCFHTTPVersion1_0], "HTTP version");
++        CFRelease(back);
++        CFRelease(oldRequest);
++        CFRelease(old);
++
 +        CFURLRequestRef request = CFURLRequestCreateMutableHTTPRequest(NULL, message, NULL, 0, 60.0, NULL);
 +        CHECK(fieldIs(request, @"X-Two", nil), "a field that is not there is NULL");
 +        CFURLRequestSetHTTPHeaderFieldValue(request, CFSTR("x-one"), CFSTR("2"));
@@ -765,6 +956,12 @@ index 0000000..bbc5759
 +        CFURLRequestAppendHTTPHeaderFieldValue(request, CFSTR("X-One"), NULL);
 +        CHECK(fieldIs(request, @"X-One", nil), "appending NULL removes the field");
 +
++        CFHTTPMessageRef empty = CFHTTPMessageCreateEmpty(NULL, true);
++        CFURLRequestRef fromEmpty = CFURLRequestCreateHTTPRequest(NULL, empty, NULL, 0, 60.0, NULL);
++        CHECK(fromEmpty != NULL && asNS(fromEmpty).URL == nil, "an empty message gives a request without a URL");
++        CFRelease(fromEmpty);
++        CFRelease(empty);
++
 +        CHECK(asNS(request).HTTPShouldHandleCookies, "cookies are handled at first");
 +        CFURLRequestSetShouldHandleHTTPCookies(request, false);
 +        CHECK(!asNS(request).HTTPShouldHandleCookies, "turned off");
@@ -779,14 +976,15 @@ index 0000000..bbc5759
 +}
 diff --git c/tests/cfurlresponse-expiration-time.m i/tests/cfurlresponse-expiration-time.m
 new file mode 100644
-index 0000000..6be5bcc
+index 0000000..34579a2
 --- /dev/null
 +++ i/tests/cfurlresponse-expiration-time.m
-@@ -0,0 +1,69 @@
+@@ -0,0 +1,80 @@
 +// CFURLResponseGetExpirationTime: when a response stops being fresh.
 +// - max-age counts from the Date field, or from now without one, less the Age field; it wins over Expires;
 +// - without either, a tenth of the time since Last-Modified;
-+// - no-cache, a time in the past and no information at all give the time the response was made;
++// - no-cache, must-revalidate, a max-age that is no number, a time in the past and no information at all give the time
++//   the response was made;
 +// - s-maxage and no-store have no effect;
 +// - a response that is not an HTTP one never expires.
 +// The function is private, so it is declared here.
@@ -841,6 +1039,16 @@ index 0000000..6be5bcc
 +        checkExpiry("max-age=0", @{@"Cache-Control": @"max-age=0"}, 0);
 +        checkExpiry("s-maxage has no effect", @{@"Cache-Control": @"s-maxage=300, max-age=500", @"Date": httpDate(0)}, 500);
 +        checkExpiry("no-cache", @{@"Cache-Control": @"no-cache", @"Expires": httpDate(600)}, 0);
++        checkExpiry("no-cache wins over max-age", @{@"Cache-Control": @"no-cache, max-age=500"}, 0);
++        checkExpiry("must-revalidate", @{@"Cache-Control": @"max-age=500, must-revalidate"}, 0);
++        checkExpiry("proxy-revalidate has no effect", @{@"Cache-Control": @"max-age=500, proxy-revalidate"}, 500);
++        checkExpiry("Pragma: no-cache", @{@"Pragma": @"NO-CACHE", @"Expires": httpDate(600)}, 0);
++        checkExpiry("Pragma: no-cache wins over max-age", @{@"Pragma": @"no-cache", @"Cache-Control": @"max-age=500"}, 0);
++        checkExpiry("another Pragma has no effect", @{@"Pragma": @"other", @"Expires": httpDate(600)}, 600);
++        checkExpiry("max-age that is no number", @{@"Cache-Control": @"max-age=abc", @"Expires": httpDate(600)}, 0);
++        checkExpiry("max-age without a value", @{@"Cache-Control": @"max-age", @"Last-Modified": httpDate(-1000)}, 0);
++        checkExpiry("Expires that is no date, with Last-Modified", @{@"Expires": @"0", @"Last-Modified": httpDate(-1000), @"Date": httpDate(0)}, 100);
++        checkExpiry("Age older than Date", @{@"Cache-Control": @"max-age=500", @"Date": httpDate(-50), @"Age": @"100"}, 400);
 +        checkExpiry("no-store has no effect", @{@"Cache-Control": @"no-store", @"Expires": httpDate(600)}, 600);
 +        checkExpiry("Last-Modified", @{@"Last-Modified": httpDate(-1000), @"Date": httpDate(0)}, 100);
 +
@@ -852,6 +1060,41 @@ index 0000000..6be5bcc
 +    printf("%s\n", failures ? "FAILED" : "ALL PASS");
 +    return failures != 0;
 +}
+diff --git c/tests/nsurlcredentialstorage-basic.m i/tests/nsurlcredentialstorage-basic.m
+index 830ac71..dd982e5 100644
+--- c/tests/nsurlcredentialstorage-basic.m
++++ i/tests/nsurlcredentialstorage-basic.m
+@@ -67,6 +67,7 @@ int main(void)
+         [storage setCredential:bob forProtectionSpace:a];
+         NSDictionary *forA = [storage credentialsForProtectionSpace:a];
+         expect([forA count] == 2 && [forA objectForKey:@"alice"] == alice && [forA objectForKey:@"bob"] == bob, @"credentials are keyed by user name");
++        expect([storage defaultCredentialForProtectionSpace:a] == alice, @"the first one is the default");
+         expect([storage credentialsForProtectionSpace:b] == nil, @"other spaces are separate");
+         // An equal protection space finds the same credentials.
+         expect([[storage credentialsForProtectionSpace:space(@"a.example.test")] count] == 2, @"lookup by an equal space");
+@@ -102,6 +103,9 @@ int main(void)
+         [storage setDefaultCredential:bob forProtectionSpace:a];
+         expect([storage defaultCredentialForProtectionSpace:a] == bob, @"default credential");
+         expect([storage defaultCredentialForProtectionSpace:b] == nil, @"defaults are per space");
++        [storage setDefaultCredential:nil forProtectionSpace:a];
++        expect([storage defaultCredentialForProtectionSpace:a] == nil && [[storage credentialsForProtectionSpace:a] count] == 2, @"nil clears only the default");
++        [storage setDefaultCredential:bob forProtectionSpace:a];
+         NSURLCredential *carol = [NSURLCredential credentialWithUser:@"carol" password:@"3" persistence:NSURLCredentialPersistenceForSession];
+         [storage setDefaultCredential:carol forProtectionSpace:b];
+         expect([[storage credentialsForProtectionSpace:b] objectForKey:@"carol"] == carol, @"a default that is not in the set is added (documented)");
+@@ -116,10 +120,10 @@ int main(void)
+         [storage setDefaultCredential:carolNew forProtectionSpace:b];
+         expect(counter.fired == before, @"setting the same default again changes nothing");
+         [storage removeCredential:bob forProtectionSpace:a];
+-        expect([storage defaultCredentialForProtectionSpace:a] == nil, @"GUESS: removing the default credential clears the default");
++        expect([storage defaultCredentialForProtectionSpace:a] == nil, @"removing the default credential clears the default");
+         expect([[storage credentialsForProtectionSpace:a] objectForKey:@"bob"] == nil, @"and removes it from the set");
+ 
+-        // GUESS: replacing the default's user in the set moves the default with it.
++        // Replacing the default's user in the set moves the default with it.
+         NSURLCredential *dana1 = [NSURLCredential credentialWithUser:@"dana" password:@"1" persistence:NSURLCredentialPersistenceForSession];
+         NSURLCredential *dana2 = [NSURLCredential credentialWithUser:@"dana" password:@"2" persistence:NSURLCredentialPersistenceForSession];
+         NSURLProtectionSpace *c = space(@"c.example.test");
 diff --git c/tests/nsurlprotectionspace-equality.m i/tests/nsurlprotectionspace-equality.m
 index 9b8d26a..3893941 100644
 --- c/tests/nsurlprotectionspace-equality.m

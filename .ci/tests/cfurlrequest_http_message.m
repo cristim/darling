@@ -1,5 +1,7 @@
 // Requests made from an HTTP message, and the functions that change their header fields:
-// - the request has the message's URL, method, fields and body, and the policy, timeout and main document given;
+// - the request has the message's URL, method, version, fields and body, and the policy, timeout and main document
+//   given; a message without a URL gives a request without one;
+// - its fields can be changed, whichever function made it;
 // - setting a field replaces its value whatever the case of its name, and NULL removes it;
 // - appending joins the values with a comma, and appending NULL removes the field;
 // - setting several fields leaves the others alone;
@@ -11,8 +13,9 @@
 
 typedef const struct _CFURLRequest *CFURLRequestRef;
 
-extern CFURLRequestRef CFURLRequestCreateHTTPRequest(CFAllocatorRef, CFHTTPMessageRef, CFReadStreamRef, int, CFTimeInterval, CFURLRef);
-extern CFURLRequestRef CFURLRequestCreateMutableHTTPRequest(CFAllocatorRef, CFHTTPMessageRef, CFReadStreamRef, int, CFTimeInterval, CFURLRef);
+extern CFURLRequestRef CFURLRequestCreateHTTPRequest(CFAllocatorRef, CFHTTPMessageRef, CFArrayRef, int, CFTimeInterval, CFURLRef);
+extern CFURLRequestRef CFURLRequestCreateMutableHTTPRequest(CFAllocatorRef, CFHTTPMessageRef, CFArrayRef, int, CFTimeInterval, CFURLRef);
+extern CFHTTPMessageRef CFURLRequestCopyHTTPRequest(CFURLRequestRef);
 extern CFStringRef CFURLRequestCopyHTTPHeaderFieldValue(CFURLRequestRef, CFStringRef);
 extern void CFURLRequestSetHTTPHeaderFieldValue(CFURLRequestRef, CFStringRef, CFStringRef);
 extern void CFURLRequestAppendHTTPHeaderFieldValue(CFURLRequestRef, CFStringRef, CFStringRef);
@@ -67,6 +70,16 @@ int main(void)
             CFRelease(made);
         }
 
+        CFURLRequestSetHTTPHeaderFieldValue(bare, CFSTR("X-One"), CFSTR("9"));
+        CHECK(fieldIs(bare, @"X-One", @"9"), "the fields of a plain request can be changed");
+        CFHTTPMessageRef old = CFHTTPMessageCreateRequest(NULL, CFSTR("GET"), (CFURLRef)url, kCFHTTPVersion1_0);
+        CFURLRequestRef oldRequest = CFURLRequestCreateHTTPRequest(NULL, old, NULL, 0, 60.0, NULL);
+        CFHTTPMessageRef back = CFURLRequestCopyHTTPRequest(oldRequest);
+        CHECK([[(id)CFHTTPMessageCopyVersion(back) autorelease] isEqual:(id)kCFHTTPVersion1_0], "HTTP version");
+        CFRelease(back);
+        CFRelease(oldRequest);
+        CFRelease(old);
+
         CFURLRequestRef request = CFURLRequestCreateMutableHTTPRequest(NULL, message, NULL, 0, 60.0, NULL);
         CHECK(fieldIs(request, @"X-Two", nil), "a field that is not there is NULL");
         CFURLRequestSetHTTPHeaderFieldValue(request, CFSTR("x-one"), CFSTR("2"));
@@ -91,6 +104,12 @@ int main(void)
         CHECK(fieldIs(request, @"X-Three", @"c"), "setting several adds");
         CFURLRequestAppendHTTPHeaderFieldValue(request, CFSTR("X-One"), NULL);
         CHECK(fieldIs(request, @"X-One", nil), "appending NULL removes the field");
+
+        CFHTTPMessageRef empty = CFHTTPMessageCreateEmpty(NULL, true);
+        CFURLRequestRef fromEmpty = CFURLRequestCreateHTTPRequest(NULL, empty, NULL, 0, 60.0, NULL);
+        CHECK(fromEmpty != NULL && asNS(fromEmpty).URL == nil, "an empty message gives a request without a URL");
+        CFRelease(fromEmpty);
+        CFRelease(empty);
 
         CHECK(asNS(request).HTTPShouldHandleCookies, "cookies are handled at first");
         CFURLRequestSetShouldHandleHTTPCookies(request, false);
