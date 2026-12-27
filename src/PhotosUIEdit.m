@@ -43,7 +43,7 @@ EXPORT NSString *const PEModelDeliveryErrorDomain = @"PEModelDeliveryError";
 EXPORT NSString *const PEAnalyticsEventEditAction = @"PEAnalyticsEventEditAction";
 EXPORT NSString *const PEAnalyticsEventEditSession = @"PEAnalyticsEventEditSession";
 
-// Stub: macOS has names for the types 2 to 8, which are not known here. The name for the others is a guess.
+// Stub: macOS has other names for some types from 2 to 8, which are not known here.
 EXPORT NSString *PEEditActionTypeString(NSInteger type)
 {
 	if (type >= 2 && type <= 8) NSLog(@"STUB: PEEditActionTypeString has no name for the type %ld", (long)type);

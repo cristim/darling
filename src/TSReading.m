@@ -17,7 +17,7 @@ enum {
 	TOP_LEFT_ORIGIN = 8,
 };
 
-// The caller releases the context. NULL without a format.
+// The caller releases the context. NULL without a format. Also NULL for 16 bits: CoreGraphics cannot draw into them here.
 EXPORT CGContextRef TSDBitmapContextCreate(uint32_t options, CGSize size)
 {
 	if (!(options & FORMAT) || !(size.width >= 1 && size.height >= 1)) return NULL;
@@ -35,6 +35,7 @@ EXPORT CGContextRef TSDBitmapContextCreate(uint32_t options, CGSize size)
 	CGColorSpaceRef space = (options & FORMAT) == ALPHA_ONLY ? NULL : CGColorSpaceCreateDeviceRGB();
 	CGContextRef context = CGBitmapContextCreate(NULL, width, height, bits, (width * pixel + 31) / 32 * 32, space, info);
 	CGColorSpaceRelease(space);
+	if (!context) NSLog(@"TSDBitmapContextCreate: no context for the options %u and %zu x %zu pixels", options, width, height);
 	if (context && (options & TOP_LEFT_ORIGIN)) {
 		CGContextTranslateCTM(context, 0, height);
 		CGContextScaleCTM(context, 1, -1);

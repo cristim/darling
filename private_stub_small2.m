@@ -14,7 +14,7 @@
 #include <objc/runtime.h>
 #include <stdio.h>
 
-// For frameworks that were built on a Mac, in a folder of their own
+// For frameworks of ours that were built on a Mac: ROOT is their folder, with -DDARLING -DONE_KIND
 #ifndef ROOT
 #define ROOT ""
 #endif
@@ -120,8 +120,9 @@ static void *find(const char *name)
 	for (int i = 0; i < frameworkCount; i++) {
 		char wanted[128];
 		snprintf(wanted, sizeof(wanted), "%s ", name);
-		if (handles[i] && strstr(frameworks[i].names, wanted)) return dlsym(handles[i], name);
+		if (strstr(frameworks[i].names, wanted)) return handles[i] ? dlsym(handles[i], name) : NULL;
 	}
+	expect(NO, name);
 	return NULL;
 }
 
@@ -141,6 +142,7 @@ static void testNames(int i)
 #ifdef DARLING
 		// The classes are stubs here: a message that nobody implements gives nil.
 		expect(class && ![class performSelector:@selector(darlingTestMessage)], [each UTF8String]);
+		expect(!!dlsym(handles[i], [[@"OBJC_CLASS_$_" stringByAppendingString:[names objectAtIndex:0]] UTF8String]), [each UTF8String]);
 #endif
 	}
 	for (NSString *each in words(frameworks[i].names)) expect(![each length] || dlsym(handles[i], [each UTF8String]), [each UTF8String]);
@@ -181,6 +183,11 @@ static void testLuminance(void)
 		expect(fabs(luminance(color) - colors[i][4]) < 0.001, "UISColorLuminance");
 		CGColorRelease(color);
 	}
+	// Outside of sRGB
+	const CGFloat red[] = { 1, 0, 0, 1 }, bright[] = { 1.5, 1.5, 1.5, 1 };
+	CGColorSpaceRef p3 = CGColorSpaceCreateWithName(kCGColorSpaceDisplayP3), extended = CGColorSpaceCreateWithName(kCGColorSpaceExtendedSRGB);
+	expect(fabs(luminance(CGColorCreate(p3, red)) - 0.241192) < 0.001, "UISColorLuminance of P3 red");
+	expect(luminance(CGColorCreate(extended, bright)) == 1, "UISColorLuminance of more than white");
 	for (int i = 0; i < 2; i++) {
 		CGColorRef gray = CGColorCreateGenericGray(i, 1);
 		expect(fabs(luminance(gray) - i) < 0.001, "UISColorLuminance of gray");
@@ -199,11 +206,22 @@ static void testBitmapContext(void)
 	for (unsigned options = 0; options < 16; options++) {
 		const unsigned *format = formats[options & 7];
 		CGContextRef context = create(options, CGSizeMake(10, 20));
+#if defined(DARLING) && !defined(ONE_KIND)
+		// CoreGraphics has no context with 16 bits here.
+		if (format[1] == 16) {
+			expect(!context, "TSDBitmapContextCreate with 16 bits");
+			continue;
+		}
+#endif
 		expect(!context == !format[0], "TSDBitmapContextCreate");
 		if (!context) continue;
 		expect(CGBitmapContextGetWidth(context) == 10 && CGBitmapContextGetHeight(context) == 20, "size of a bitmap context");
-		expect(CGBitmapContextGetBitsPerComponent(context) == format[0] && CGBitmapContextGetBitsPerPixel(context) == format[1], "bits of a bitmap context");
+		expect(CGBitmapContextGetBitsPerComponent(context) == format[0], "bits of a bitmap context");
 		expect(CGBitmapContextGetBytesPerRow(context) == format[2], "rows of a bitmap context");
+#ifndef DARLING
+		// Older versions of our CoreGraphics do not count the skipped bits.
+		expect(CGBitmapContextGetBitsPerPixel(context) == format[1], "pixels of a bitmap context");
+#endif
 		expect(CGBitmapContextGetBitmapInfo(context) == format[3], "format of a bitmap context");
 		CGPoint origin = CGPointApplyAffineTransform(CGPointZero, CGContextGetCTM(context)), next = CGPointApplyAffineTransform(CGPointMake(1, 1), CGContextGetCTM(context));
 		expect(origin.x == 0 && origin.y == (options & 8 ? 20 : 0) && next.x == 1 && next.y == (options & 8 ? 19 : 1), "origin of a bitmap context");
