@@ -10,5 +10,5 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           set +e; sw_vers
-          clang -fobjc-arc -Wno-everything -framework Foundation -framework HealthKit p.m -o p > log 2>&1 || { grep 'error:' log | cut -c1-170; exit 1; }
+          clang -fobjc-arc -Wno-everything -framework Foundation -framework HealthKit -Wl,-sectcreate,__TEXT,__info_plist,Info.plist p.m -o p > log 2>&1 || { grep 'error:' log | cut -c1-170; exit 1; }
           perl -e 'alarm 90; exec @ARGV' ./p < /dev/null 2>/dev/null; echo "rc $?"
