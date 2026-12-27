@@ -1,0 +1,20 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/mac-accent']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          xcrun clang -fobjc-arc -Wno-everything a.m -framework Cocoa -o t && codesign -s - -f t && ./t unset agent
+          for v in -2 -1 0 1 2 3 4 5 6 7; do defaults write -g AppleAccentColor -int $v; ./t "accent $v"; done
+          defaults write -g AppleAccentColor -string 4; ./t "accent string 4"; defaults write -g AppleAccentColor -string x; ./t "accent string x"; defaults delete -g AppleAccentColor
+          defaults write -g AppleAquaColorVariant -int 6; ./t "variant 6"; defaults write -g AppleAquaColorVariant -int 1; ./t "variant 1"; defaults delete -g AppleAquaColorVariant
+          for v in 1.2 "" none; do mkdir -p "A b.app/Contents/MacOS"; cp t "A b.app/Contents/MacOS/A b"; printf '<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>org.darlinghq.ua</string><key>CFBundleExecutable</key><string>A b</string><key>CFBundleName</key><string>Näme x</string>%s</dict></plist>' "$([ "$v" = none ] || echo "<key>CFBundleVersion</key><string>$v</string><key>CFBundleShortVersionString</key><string>9.9</string>")" > "A b.app/Contents/Info.plist"; "./A b.app/Contents/MacOS/A b" "bundle version [$v]" agent; done
