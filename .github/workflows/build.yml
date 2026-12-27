@@ -1,4 +1,4 @@
-name: CFNetwork build
+name: CFNetwork trace
 on: push
 permissions:
   contents: read
@@ -27,7 +27,9 @@ jobs:
     - run: git -C src/external/icu lfs pull && git -C src/external/swift lfs pull
     - name: The change
       run: |
-        git -C src/external/cfnetwork apply --stat --apply "$PWD/.ci/cfnetwork.patch"
+        git -C src/external/cfnetwork fetch --depth 1 https://github.com/darlinghq/darling-cfnetwork 1fda8ad0b49d407d265b4c7914b7b7b0553401b3
+        git -C src/external/cfnetwork checkout -q FETCH_HEAD
+        git -C src/external/cfnetwork rev-parse HEAD
         cp .ci/tests/*.m tests/src/
         for f in .ci/tests/*.m; do echo "darling_guest_test($(basename $f .m) ARCHS arm64 x86_64 i386 LIBRARIES Foundation CFNetwork)"; done >> tests/src/CMakeLists.txt
     - name: Dependencies
@@ -40,17 +42,20 @@ jobs:
         mkdir dist
         cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
           -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON -DENABLE_TESTS=ON "-DDARLING_ARCHS=x86_64;arm64;i386" > configure.log 2>&1 || { grep -A8 "CMake Error" configure.log; tail -20 configure.log; exit 1; }
-    - name: Build
+    - name: Build without and with the change
       run: |
-        T=(); for f in .ci/tests/*.m; do for a in arm64 x86_64 i386; do T+=("$(basename $f .m)_$a"); done; done
-        cmake --build build --target CFNetwork "${T[@]}" -- -k 0 > b.log 2>&1 || { grep -E '^FAILED|(^|[: ])(fatal )?error: |ndefined symbol|^  "_' b.log | grep -vE '^ *[0-9]+ \|' | cut -c1-300 | head -60; touch failed; }
-        grep -E '(CFURLCredential|CFURLRequest|CFURLResponse|CFSocketStream).*warning' b.log | cut -c1-260 | sort -u | head -20 || true
-        cp "$(find build/src/external/cfnetwork -name CFNetwork -type f -size +100k | head -1)" dist/CFNetwork || true
-        for t in "${T[@]}"; do find build/tests -name "$t" -type f -size +8k -exec cp {} dist/ \;; done
-        file dist/*; (cd dist && sha256sum *; du -sh .); [ ! -e failed ]
+        out() { cp "$(find build/src/external/cfnetwork -name CFNetwork -type f -size +100k | head -1)" dist/CFNetwork-$1; }
+        fail() { grep -E '^FAILED|error: |ndefined symbol' $1 | cut -c1-300 | head -40; exit 1; }
+        cmake --build build --target CFNetwork cfn_trace_x86_64 > b1.log 2>&1 || fail b1.log
+        out base
+        git -C src/external/cfnetwork apply --stat --apply "$PWD/.ci/cfnetwork.patch"
+        cmake --build build --target CFNetwork > b2.log 2>&1 || fail b2.log
+        out change
+        find build/tests -name cfn_trace_x86_64 -type f -size +8k -exec cp {} dist/ \;
+        file dist/*; (cd dist && sha256sum *)
     - uses: actions/upload-artifact@v4
       if: always()
       with:
-        name: cfnetwork
+        name: cfntrace
         path: dist/
         retention-days: 7
