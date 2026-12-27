@@ -28,7 +28,7 @@ jobs:
     - name: The change
       run: |
         cd src/external/swift
-        git fetch --depth 1 https://github.com/cristim/darling-swift fix/openswiftui-make-race
+        git fetch --depth 1 https://github.com/darlinghq/darling-swift refs/pull/377/head
         git checkout FETCH_HEAD && git submodule update --init --recursive --depth 1 --jobs 8 && git lfs pull
         grep -c 'add_dependencies(OpenSwiftUIAliasLists' overlays/OpenSwiftUI/openswiftui.cmake
     - name: Dependencies
