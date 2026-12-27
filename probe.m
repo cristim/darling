@@ -61,13 +61,13 @@ static void transformParts(const CATransform3D *t, double scale[3], double angle
         x = atan2(-axes[2][1], axes[1][1]);
     }
 
-    double otherX = x > 0 ? x - M_PI : x + M_PI, otherY = (y < 0 ? -M_PI : M_PI) - y;
-    double otherZ = z > 0 ? z - M_PI : z + M_PI;
-    BOOL other = fabs(otherX) + fabs(otherY) + fabs(otherZ) < fabs(x) + fabs(y) + fabs(z) - 1e-9;
-
-    angle[0] = other ? otherX : x;
-    angle[1] = other ? otherY : y;
-    angle[2] = other ? otherZ : z;
+    if (M_PI - fabs(x) < 1e-6 && M_PI - fabs(z) < 1e-6) {
+        x = z = 0;
+        y = (y < 0 ? -M_PI : M_PI) - y;
+    }
+    angle[0] = x;
+    angle[1] = y;
+    angle[2] = z;
 }
 
 // The part of a transform that a key path like transform.rotation.z or transform.scale.x
@@ -128,12 +128,18 @@ BOOL CALayerTransformComponent(NSString *tail, CATransform3D *t, CGFloat *value,
         for (int k = 0; k < 3; k++)
             back[k][i] = axes[i][k];
     }
-    angle[part - 3] = *value;
 
-    CATransform3D turned = CATransform3DConcat(linear, old);
-    turned = CATransform3DConcat(turned, CATransform3DMakeRotation(angle[0], 1, 0, 0));
-    turned = CATransform3DConcat(turned, CATransform3DMakeRotation(angle[1], 0, 1, 0));
-    turned = CATransform3DConcat(turned, CATransform3DMakeRotation(angle[2], 0, 0, 1));
+    CATransform3D turned = linear;
+    if (part == 5) {
+        // The last rotation: only x and y change, and what is flat stays exactly flat
+        turned = CATransform3DConcat(turned, CATransform3DMakeRotation(*value - angle[2], 0, 0, 1));
+    } else {
+        angle[part - 3] = *value;
+        turned = CATransform3DConcat(turned, old);
+        turned = CATransform3DConcat(turned, CATransform3DMakeRotation(angle[0], 1, 0, 0));
+        turned = CATransform3DConcat(turned, CATransform3DMakeRotation(angle[1], 0, 1, 0));
+        turned = CATransform3DConcat(turned, CATransform3DMakeRotation(angle[2], 0, 0, 1));
+    }
     turned = CATransform3DConcat(turned, perspective);
     const CGFloat *from[3] = {&turned.m11, &turned.m21, &turned.m31};
     for (int i = 0; i < 3; i++)
@@ -732,11 +738,7 @@ static double curveAngle(const CGPoint *p, double t)
     double x = a * (p[1].x - p[0].x) + b * (p[2].x - p[1].x) + c * (p[3].x - p[2].x);
     double y = a * (p[1].y - p[0].y) + b * (p[2].y - p[1].y) + c * (p[3].y - p[2].y);
 
-    // A control point on an end leaves no direction there
-    if (hypot(x, y) < 1e-9) {
-        x = p[3].x - p[0].x;
-        y = p[3].y - p[0].y;
-    }
+    // QUIRK (observed on macOS 26.7.3): 0 where a control point on an end leaves no direction
     return hypot(x, y) < 1e-9 ? 0 : atan2(y, x);
 }
 
