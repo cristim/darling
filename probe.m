@@ -81,6 +81,10 @@ int main(void) {
         [cell setValue: [NSValue valueWithPoint: NSMakePoint(0.5, 0.125)] forKeyPath: @"contentsRect.origin"];
         [cell setValue: [NSValue valueWithSize: NSMakeSize(0.25, 0.75)] forKeyPath: @"contentsRect.size"];
         CHECK(CGRectEqualToRect(cell.contentsRect, CGRectMake(0.5, 0.125, 0.25, 0.75)));
+        [cell setValue: @0.375 forKeyPath: @"contentsRect.origin.y"];
+        CHECK([[cell valueForKeyPath: @"contentsRect.origin.y"] isEqual: @0.375] && cell.contentsRect.origin.x == 0.5);
+        [cell setValue: nil forKeyPath: @"contentsRect.origin.x"];
+        CHECK(CGRectEqualToRect(cell.contentsRect, CGRectMake(0, 0.375, 0.25, 0.75)));
         CHECK([raised(^{ [cell valueForKeyPath: @"contentsRect.other"]; }) isEqual: NSUndefinedKeyException]);
         CHECK([raised(^{ [cell setValue: @1 forKeyPath: @"contentsRect.size.other"]; }) isEqual: NSUndefinedKeyException]);
 
