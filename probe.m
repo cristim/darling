@@ -6,7 +6,7 @@ static NSUserNotification *N(NSString *i, NSString *t) { NSUserNotification *n =
 static NSImage *I(NSColor *c) { NSImage *i = [[NSImage alloc] initWithSize: NSMakeSize(4, 4)]; [i lockFocus]; [c set]; NSRectFill(NSMakeRect(0, 0, 4, 4)); [i unlockFocus]; return i; }
 #define PAIR(name, code) do { NSUserNotification *a = N(nil, @"t"), *b = N(nil, @"t"); code; S(name, [a isEqual: b]); } while (0)
 #define PAIRI(name, code) do { NSUserNotification *a = N(@"i", @"t"), *b = N(@"i", @"t"); code; S(name, [a isEqual: b]); } while (0)
-#define REP(name, code) do { NSDateComponents *c = [[NSDateComponents alloc] init]; code; NSUserNotification *n = N(@"i", @"t"); @try { n.deliveryRepeatInterval = c; S("taken: " name, 1); } @catch (NSException *e) { printf("NOTE raises %s: %s\n", [[e name] UTF8String], name); } } while (0)
+#define REP(label, code) do { NSDateComponents *c = [[NSDateComponents alloc] init]; code; NSUserNotification *n = N(@"i", @"t"); @try { n.deliveryRepeatInterval = c; S("taken: " label, 1); } @catch (NSException *e) { printf("NOTE raises %s: %s\n", [[e name] UTF8String], label); } } while (0)
 int main(void) { @autoreleasepool {
     S("same id, other title", [N(@"i", @"t") isEqual: N(@"i", @"u")]); S("other id, same title", [N(@"i", @"t") isEqual: N(@"j", @"t")]); S("id and no id", [N(@"i", @"t") isEqual: N(nil, @"t")]);
     S("no id, other title", [N(nil, @"t") isEqual: N(nil, @"u")]); S("no id, same title", [N(nil, @"t") isEqual: N(nil, @"t")]); S("nil", [N(nil, @"t") isEqual: nil]); S("string", [N(nil, @"t") isEqual: @"t"]);
