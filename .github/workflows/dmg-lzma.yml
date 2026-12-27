@@ -1,22 +1,20 @@
-name: LZMA disk image fixture
+name: Volume owner on macOS
 on:
   push:
     branches: [ci-proof/dmg-lzma-mac]
 permissions:
   contents: read
 jobs:
-  image:
+  owner:
     runs-on: macos-26-intel
     timeout-minutes: 6
     steps:
+      - uses: actions/checkout@v4
       - run: |
-          set -e
-          mkdir -p src/folder
-          python3 -c "import sys; [print('line %d of the text file' % i) for i in range(40000)]" > src/numbers.txt
-          python3 -c "import random; random.seed(5621); open('src/random.bin','wb').write(random.Random(5621).randbytes(5000))"
-          echo hello > src/folder/hello.txt
-          shasum -a 256 src/numbers.txt src/random.bin src/folder/hello.txt
-          hdiutil create -quiet -srcfolder src -volname LZMA -fs HFS+ -format ULMO -size 3m lzma.dmg || hdiutil create -srcfolder src -volname LZMA -fs HFS+ -format ULMO lzma.dmg
-          hdiutil imageinfo lzma.dmg | grep -iE 'format|class'
-          ls -l lzma.dmg; shasum -a 256 lzma.dmg
-          echo BEGIN-B64; base64 -b 200 -i lzma.dmg; echo END-B64
+          clang -Wall -o statfs-owner statfs-owner.c
+          mkdir src m; echo hello > src/hello.txt
+          hdiutil create -quiet -srcfolder src -volname Owner -fs HFS+ plain.dmg
+          id -u; hdiutil attach -nobrowse -mountpoint "$PWD/m" plain.dmg
+          ./statfs-owner "$PWD/m"; echo "LAST test exit $?"
+          ./statfs-owner /; echo "LAST root exit $?"
+          hdiutil detach "$PWD/m"; echo "LAST detach exit $?"
