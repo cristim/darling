@@ -1,0 +1,1048 @@
+diff --git a/src/frameworks/MediaAccessibility/CMakeLists.txt b/src/frameworks/MediaAccessibility/CMakeLists.txt
+index d9f9b05eb..4b76ba2a3 100644
+--- a/src/frameworks/MediaAccessibility/CMakeLists.txt
++++ b/src/frameworks/MediaAccessibility/CMakeLists.txt
+@@ -27,4 +27,5 @@ add_framework(MediaAccessibility
+         CoreFoundation
+         CoreGraphics
+         CoreText
++        ImageIO
+ )
+diff --git a/src/frameworks/MediaAccessibility/include/MediaAccessibility/MAImageCaptioning.h b/src/frameworks/MediaAccessibility/include/MediaAccessibility/MAImageCaptioning.h
+index dc5026243..8c28b17dc 100644
+--- a/src/frameworks/MediaAccessibility/include/MediaAccessibility/MAImageCaptioning.h
++++ b/src/frameworks/MediaAccessibility/include/MediaAccessibility/MAImageCaptioning.h
+@@ -30,6 +30,12 @@ CF_ASSUME_NONNULL_BEGIN
+ // The XMP tag path under which an image's accessibility caption is stored.
+ MA_EXPORT CFStringRef MAImageCaptioningCopyMetadataTagPath(void) CF_RETURNS_RETAINED;
+ 
++#ifdef DARLING
++// Not in the SDK. Stores the caption at that path; NULL stores an empty one.
++MA_EXPORT bool MAImageCaptioningSetCaptionIntoMetadata(struct CGImageMetadata *_Nullable metadata,
++    CFStringRef _Nullable caption, CFErrorRef _Nullable *_Nullable error);
++#endif
++
+ CF_ASSUME_NONNULL_END
+ MA_EXTERN_C_END
+ 
+diff --git a/src/frameworks/MediaAccessibility/src/AccessibilitySettings.c b/src/frameworks/MediaAccessibility/src/AccessibilitySettings.c
+index b1f849384..d58204551 100644
+--- a/src/frameworks/MediaAccessibility/src/AccessibilitySettings.c
++++ b/src/frameworks/MediaAccessibility/src/AccessibilitySettings.c
+@@ -21,6 +21,7 @@
+ // Audible media, video accommodation and image caption entry points of MediaAccessibility.
+ // No system settings UI exists, so these report the defaults observed on macOS 26.7.3.
+ 
++#include <ImageIO/ImageIO.h>
+ #include <MediaAccessibility/MediaAccessibility.h>
+ #include <CoreFoundation/CoreFoundation.h>
+ 
+@@ -43,3 +44,19 @@ CFStringRef MAImageCaptioningCopyMetadataTagPath(void)
+ {
+ 	return CFSTR("Iptc4xmpExt:ArtworkContentDescription");
+ }
++
++// QUIRK: a NULL caption stores an empty one, and NULL metadata fails with an error of code 0.
++// Tier 2 (black-box), macOS 26, tests/src/mediaaccessibility_caption_metadata.m.
++bool MAImageCaptioningSetCaptionIntoMetadata(CGMutableImageMetadataRef metadata, CFStringRef caption, CFErrorRef *error)
++{
++	CFStringRef path = MAImageCaptioningCopyMetadataTagPath();
++	bool stored = metadata != NULL &&
++		CGImageMetadataSetValueWithPath(metadata, NULL, path, caption != NULL ? caption : CFSTR(""));
++	CFRelease(path);
++	if (!stored && error != NULL)
++	{
++		// GUESS: the domain.
++		*error = CFErrorCreate(kCFAllocatorDefault, kCFErrorDomainOSStatus, 0, NULL);
++	}
++	return stored;
++}
+diff --git a/src/frameworks/PDFKit/CMakeLists.txt b/src/frameworks/PDFKit/CMakeLists.txt
+index a15032894..c396e5500 100644
+--- a/src/frameworks/PDFKit/CMakeLists.txt
++++ b/src/frameworks/PDFKit/CMakeLists.txt
+@@ -73,10 +73,6 @@ add_framework(PDFKit
+         src/PDFAnnotationCircle.m
+         src/PDFTileSurface.m
+         src/TileRenderRequest.m
+-        src/PDFTextCMap.m
+-        src/PDFTextEncoding.m
+-        src/PDFTextFont.m
+-        src/PDFPageText.m
+         src/PDFTilePoolPrivate.m
+         src/PDFTilePool.m
+         src/PDFAnnotationStampPrivateVars.m
+@@ -202,4 +198,8 @@ add_framework(PDFKit
+         CoreGraphics
+         AppKit
+         Onyx2D
++        CorePDF
+ )
++
++# The text of a page is read in CorePDF, which PDFKit is built on.
++target_include_directories(PDFKit PRIVATE ../../private-frameworks/CorePDF/include)
+diff --git a/src/frameworks/PDFKit/src/PDFPage.m b/src/frameworks/PDFKit/src/PDFPage.m
+index 53b42c65d..9df9cef2d 100644
+--- a/src/frameworks/PDFKit/src/PDFPage.m
++++ b/src/frameworks/PDFKit/src/PDFPage.m
+@@ -21,7 +21,7 @@
+ #import <PDFKit/PDFPage.h>
+ #import <PDFKit/PDFDocument.h>
+ #import "PDFPageInternal.h"
+-#import "PDFPageText.h"
++#import <CorePDF/PDFPageText.h>
+ #import "PDFSelectionInternal.h"
+ #import <darling-stub-forwarding.h>
+ #import <objc/runtime.h>
+diff --git a/src/frameworks/PDFKit/src/PDFSelection.m b/src/frameworks/PDFKit/src/PDFSelection.m
+index 240b56560..d073667a0 100644
+--- a/src/frameworks/PDFKit/src/PDFSelection.m
++++ b/src/frameworks/PDFKit/src/PDFSelection.m
+@@ -22,7 +22,7 @@
+ #import <PDFKit/PDFPage.h>
+ #import <AppKit/NSGraphicsContext.h>
+ #import "PDFPageInternal.h"
+-#import "PDFPageText.h"
++#import <CorePDF/PDFPageText.h>
+ #import "PDFSelectionInternal.h"
+ #import <darling-stub-forwarding.h>
+ #import <objc/runtime.h>
+diff --git a/src/frameworks/PDFKit/src/PDFViewMouse.m b/src/frameworks/PDFKit/src/PDFViewMouse.m
+index 1a8501757..fc8222a73 100644
+--- a/src/frameworks/PDFKit/src/PDFViewMouse.m
++++ b/src/frameworks/PDFKit/src/PDFViewMouse.m
+@@ -9,7 +9,7 @@
+ #import <PDFKit/PDFPage.h>
+ #import <PDFKit/PDFSelection.h>
+ #import "PDFPageInternal.h"
+-#import "PDFPageText.h"
++#import <CorePDF/PDFPageText.h>
+ #import "PDFSelectionInternal.h"
+ #import "PDFViewInternal.h"
+ #import <AppKit/NSClipView.h>
+diff --git a/src/private-frameworks/CorePDF/CMakeLists.txt b/src/private-frameworks/CorePDF/CMakeLists.txt
+index fd0ee3cf7..9367f7cd4 100644
+--- a/src/private-frameworks/CorePDF/CMakeLists.txt
++++ b/src/private-frameworks/CorePDF/CMakeLists.txt
+@@ -22,8 +22,19 @@ add_framework(CorePDF
+ 	VERSION ${FRAMEWORK_VERSION}
+ 
+ 	SOURCES
+-		src/CorePDF.c
++		src/CGPDFLayout.m
++		src/CGPDFSelection.m
++		src/PDFPageText.m
++		src/PDFTextCMap.m
++		src/PDFTextEncoding.m
++		src/PDFTextFont.m
+ 
+ 	DEPENDENCIES
+ 		system
++		objc
++		Foundation
++		CoreGraphics
++		Onyx2D
+ )
++
++target_include_directories(CorePDF PRIVATE include)
+diff --git a/src/private-frameworks/CorePDF/PROVENANCE.md b/src/private-frameworks/CorePDF/PROVENANCE.md
+new file mode 100644
+index 000000000..05a7d95d8
+--- /dev/null
++++ b/src/private-frameworks/CorePDF/PROVENANCE.md
+@@ -0,0 +1,12 @@
++# CorePDF provenance
++
++CorePDF is a private framework without public documentation, and WebKit does not declare these
++functions. Their names are those that programs import. Signatures and behaviour were found by
++calling each function on macOS 26 with PDF pages made for the purpose; no Apple binary, header
++or symbol list was read. The text itself is read as ISO 32000-1 describes.
++
++- The integer widths of the node type, counts, z and indices are assumed to be `CFIndex`.
++- Known differences: macOS groups lines into more than one column and orders columns one after
++  the other; images and filled shapes get nodes of type 258 and a place in the character
++  indices there, and none here; character bounds come from the font dictionary's ascent and
++  descent.
+diff --git a/src/private-frameworks/CorePDF/include/CorePDF/CorePDF.h b/src/private-frameworks/CorePDF/include/CorePDF/CorePDF.h
+index 62c2dc95a..d33536a88 100644
+--- a/src/private-frameworks/CorePDF/include/CorePDF/CorePDF.h
++++ b/src/private-frameworks/CorePDF/include/CorePDF/CorePDF.h
+@@ -4,6 +4,39 @@
+ #ifndef DARLING_COREPDF_H
+ #define DARLING_COREPDF_H
+ 
+-/* Intentionally empty: see src/CorePDF.c. */
++#include <CoreGraphics/CoreGraphics.h>
++
++CF_EXTERN_C_BEGIN
++
++// A private framework of macOS: the names are what programs import, the signatures were
++// found by calling them (see PROVENANCE.md).
++
++typedef const void *CGPDFLayoutRef;
++typedef struct CGPDFNode *CGPDFNodeRef;
++typedef const void *CGPDFSelectionRef;
++
++// The layout belongs to the page. Character indices count the line breaks of the page's text.
++CG_EXTERN CGPDFLayoutRef CGPDFPageGetLayout(CGPDFPageRef page);
++CG_EXTERN void CGPDFPageRemoveLayout(CGPDFPageRef page);
++CG_EXTERN CGPDFNodeRef CGPDFLayoutGetRootNode(CGPDFLayoutRef layout);
++CG_EXTERN CGRect CGPDFLayoutGetCharacterBounds(CGPDFLayoutRef layout, CFIndex index);
++
++CG_EXTERN CGPDFNodeRef CGPDFNodeRetain(CGPDFNodeRef node);
++CG_EXTERN void CGPDFNodeRelease(CGPDFNodeRef node);
++CG_EXTERN CFIndex CGPDFNodeGetType(CGPDFNodeRef node);
++CG_EXTERN CFIndex CGPDFNodeGetChildCount(CGPDFNodeRef node);
++CG_EXTERN CGPDFNodeRef CGPDFNodeGetChild(CGPDFNodeRef node, CFIndex index);
++CG_EXTERN CGRect CGPDFNodeGetBounds(CGPDFNodeRef node);
++CG_EXTERN CGFloat CGPDFNodeGetRotation(CGPDFNodeRef node);
++CG_EXTERN CFIndex CGPDFNodeGetZ(CGPDFNodeRef node);
++CG_EXTERN CFRange CGPDFNodeGetTextRange(CGPDFNodeRef node);
++
++// Selection indices do not count line breaks. There is one range for each selected line.
++CG_EXTERN CGPDFSelectionRef CGPDFSelectionCreateInRect(CGPDFPageRef page, CGRect rect);
++CG_EXTERN void CGPDFSelectionRelease(CGPDFSelectionRef selection);
++CG_EXTERN CFIndex CGPDFSelectionGetNumberOfTextRanges(CGPDFSelectionRef selection);
++CG_EXTERN CFRange CGPDFSelectionGetTextRange(CGPDFSelectionRef selection, CFIndex index);
++
++CF_EXTERN_C_END
+ 
+ #endif
+diff --git a/src/frameworks/PDFKit/src/PDFPageText.h b/src/private-frameworks/CorePDF/include/CorePDF/PDFPageText.h
+similarity index 83%
+rename from src/frameworks/PDFKit/src/PDFPageText.h
+rename to src/private-frameworks/CorePDF/include/CorePDF/PDFPageText.h
+index 783b36bfd..2b9831be5 100644
+--- a/src/frameworks/PDFKit/src/PDFPageText.h
++++ b/src/private-frameworks/CorePDF/include/CorePDF/PDFPageText.h
+@@ -32,5 +32,9 @@
+ @property (nonatomic, readonly) NSString *string;
+ // CGRectZero for an index past the end.
+ - (CGRect)boundsAtIndex:(NSUInteger)index;
++// The same rectangle in the frame of the text: page space turned back by the writing angle.
++- (CGRect)textBoundsAtIndex:(NSUInteger)index;
++// The writing angle in radians, counterclockwise.
++- (CGFloat)angleAtIndex:(NSUInteger)index;
+ 
+ @end
+diff --git a/src/private-frameworks/CorePDF/src/CGPDFLayout.m b/src/private-frameworks/CorePDF/src/CGPDFLayout.m
+new file mode 100644
+index 000000000..a5e91eea5
+--- /dev/null
++++ b/src/private-frameworks/CorePDF/src/CGPDFLayout.m
+@@ -0,0 +1,277 @@
++/* SPDX-License-Identifier: GPL-3.0-only */
++/* Copyright (C) 2026 Darling Developers */
++
++#import <CorePDF/CorePDF.h>
++#import <CorePDF/PDFPageText.h>
++#include <objc/runtime.h>
++
++// QUIRK: the node types, the chain of nodes above the lines, what each getter returns and
++// which characters a rectangle selects were found by calling macOS 26 with our own pages.
++// Tier 2 (black-box), macOS 26, tests/src/corepdf_layout.m. The values of the types:
++enum {
++    DarlingPDFWord = 1,
++    DarlingPDFLine = 514,
++    DarlingPDFColumn = 515,
++    DarlingPDFSection = 516,
++    DarlingPDFDocumentRoot = 517,
++    DarlingPDFParagraph = 1537,
++    DarlingPDFRegion = 1538,
++};
++
++// Nodes are not CF objects on macOS either; they have their own retain and release.
++@interface _DarlingPDFNode : NSObject
++{
++@public
++    CFIndex _type, _z;
++    CFRange _range;
++    CGRect _bounds;
++    CGFloat _rotation;
++    NSMutableArray *_children;
++}
++@end
++
++@implementation _DarlingPDFNode
++
++- (instancetype)init
++{
++    if ((self = [super init])) {
++        _bounds = CGRectNull;
++        _children = [[NSMutableArray alloc] init];
++    }
++    return self;
++}
++
++- (void)dealloc
++{
++    [_children release];
++    [super dealloc];
++}
++
++@end
++
++static _DarlingPDFNode *newNode(CFIndex type)
++{
++    _DarlingPDFNode *node = [[[_DarlingPDFNode alloc] init] autorelease];
++    node->_type = type;
++    return node;
++}
++
++// The parent's text runs on to the end of the child's.
++static void addChild(_DarlingPDFNode *parent, _DarlingPDFNode *child)
++{
++    if ([parent->_children count] == 0)
++        parent->_range.location = child->_range.location;
++    parent->_range.length = child->_range.location + child->_range.length - parent->_range.location;
++    parent->_bounds = CGRectUnion(parent->_bounds, child->_bounds);
++    parent->_z = MAX(parent->_z, child->_z);
++    [parent->_children addObject:child];
++}
++
++// The words of the line in [start, end). Their bounds are in the frame of the text.
++static _DarlingPDFNode *lineNode(PDFPageText *text, NSUInteger start, NSUInteger end, CFIndex z)
++{
++    NSString *string = [text string];
++    NSCharacterSet *white = [NSCharacterSet whitespaceAndNewlineCharacterSet];
++    _DarlingPDFNode *line = newNode(DarlingPDFLine);
++    _DarlingPDFNode *word = nil;
++    for (NSUInteger i = start; i <= end; i++) {
++        if (i == end || [white characterIsMember:[string characterAtIndex:i]]) {
++            if (word != nil)
++                addChild(line, word);
++            word = nil;
++            continue;
++        }
++        if (word == nil) {
++            word = newNode(DarlingPDFWord);
++            word->_range.location = i;
++            word->_rotation = [text angleAtIndex:i];
++            word->_z = z;
++            line->_rotation = word->_rotation;
++        }
++        word->_range.length = i + 1 - word->_range.location;
++        word->_bounds = CGRectUnion(word->_bounds, [text textBoundsAtIndex:i]);
++    }
++    return line;
++}
++
++@interface _DarlingPDFLayout : NSObject
++{
++@public
++    PDFPageText *_text;
++    _DarlingPDFNode *_root;
++}
++- (instancetype)initWithPage:(CGPDFPageRef)page;
++@end
++
++@implementation _DarlingPDFLayout
++
++- (instancetype)initWithPage:(CGPDFPageRef)page
++{
++    if (!(self = [super init]))
++        return nil;
++    _text = [[PDFPageText alloc] initWithPage:page];
++    @autoreleasepool {
++        NSString *string = [_text string];
++        NSCharacterSet *white = [NSCharacterSet whitespaceAndNewlineCharacterSet];
++        _DarlingPDFNode *column = newNode(DarlingPDFColumn);
++        _DarlingPDFNode *paragraph = nil;
++        CGRect previous = CGRectNull, paragraphBounds = CGRectNull;
++        CGFloat previousAngle = 0;
++        CFIndex glyphs = 0;
++        NSUInteger start = 0;
++        for (NSUInteger i = 0; i <= [string length]; i++) {
++            if (i < [string length] && [string characterAtIndex:i] != '\n')
++                continue;
++            CGRect bounds = CGRectNull;
++            for (NSUInteger u = start; u < i; u++) {
++                if (![white characterIsMember:[string characterAtIndex:u]]) {
++                    bounds = CGRectUnion(bounds, [_text boundsAtIndex:u]);
++                    glyphs++;
++                }
++            }
++            if (!CGRectIsNull(bounds)) {
++                // The z of a line, and of its words, is the drawing order of its last glyph.
++                _DarlingPDFNode *line = lineNode(_text, start, i, glyphs - 1);
++                // GUESS: a paragraph ends where the lines are more than a line height apart.
++                CGFloat gap = MAX(CGRectGetMinY(previous) - CGRectGetMaxY(bounds),
++                    CGRectGetMinY(bounds) - CGRectGetMaxY(previous));
++                if (paragraph == nil || line->_rotation != previousAngle || gap > bounds.size.height) {
++                    if (paragraph != nil)
++                        addChild(column, paragraph);
++                    paragraph = newNode(DarlingPDFParagraph);
++                    paragraphBounds = CGRectNull;
++                }
++                // Above the line, bounds are in page space.
++                paragraphBounds = CGRectUnion(paragraphBounds, bounds);
++                addChild(paragraph, line);
++                paragraph->_bounds = paragraphBounds;
++                previousAngle = line->_rotation;
++                previous = bounds;
++            }
++            start = i + 1;
++        }
++
++        // root, region, region of the whole page, section, column, paragraphs
++        _DarlingPDFNode *pageRegion = newNode(DarlingPDFRegion);
++        if (paragraph != nil) {
++            addChild(column, paragraph);
++            _DarlingPDFNode *section = newNode(DarlingPDFSection);
++            addChild(section, column);
++            addChild(pageRegion, section);
++        }
++        // GUESS: the crop box; the two boxes were equal where macOS was observed.
++        pageRegion->_bounds = CGPDFPageGetBoxRect(page, kCGPDFCropBox);
++        _DarlingPDFNode *region = newNode(DarlingPDFRegion);
++        addChild(region, pageRegion);
++        region->_bounds = paragraph != nil ? column->_bounds : pageRegion->_bounds;
++        _root = newNode(DarlingPDFDocumentRoot);
++        addChild(_root, region);
++        [_root retain];
++    }
++    return self;
++}
++
++- (void)dealloc
++{
++    [_text release];
++    [_root release];
++    [super dealloc];
++}
++
++@end
++
++static char layoutKey;
++
++CGPDFLayoutRef CGPDFPageGetLayout(CGPDFPageRef page)
++{
++    if (page == NULL)
++        return NULL;
++    @synchronized ((id)page) {
++        _DarlingPDFLayout *layout = objc_getAssociatedObject((id)page, &layoutKey);
++        if (layout == nil) {
++            layout = [[_DarlingPDFLayout alloc] initWithPage:page];
++            objc_setAssociatedObject((id)page, &layoutKey, layout, OBJC_ASSOCIATION_RETAIN);
++            [layout release];
++        }
++        return layout;
++    }
++}
++
++void CGPDFPageRemoveLayout(CGPDFPageRef page)
++{
++    if (page == NULL)
++        return;
++    @synchronized ((id)page) {
++        objc_setAssociatedObject((id)page, &layoutKey, nil, OBJC_ASSOCIATION_RETAIN);
++    }
++}
++
++PDFPageText *_darlingPDFLayoutText(CGPDFLayoutRef layout)
++{
++    return ((_DarlingPDFLayout *)layout)->_text;
++}
++
++CGPDFNodeRef CGPDFLayoutGetRootNode(CGPDFLayoutRef layout)
++{
++    return layout == NULL ? NULL : (CGPDFNodeRef)((_DarlingPDFLayout *)layout)->_root;
++}
++
++CGRect CGPDFLayoutGetCharacterBounds(CGPDFLayoutRef layout, CFIndex index)
++{
++    if (layout == NULL)
++        return CGRectNull;
++    PDFPageText *text = ((_DarlingPDFLayout *)layout)->_text;
++    if (index < 0 || (NSUInteger)index >= [[text string] length])
++        return CGRectNull;
++    return [text textBoundsAtIndex:index];
++}
++
++#define NODE(node) ((_DarlingPDFNode *)(node))
++
++CGPDFNodeRef CGPDFNodeRetain(CGPDFNodeRef node)
++{
++    return (CGPDFNodeRef)[NODE(node) retain];
++}
++
++void CGPDFNodeRelease(CGPDFNodeRef node)
++{
++    [NODE(node) release];
++}
++
++CFIndex CGPDFNodeGetType(CGPDFNodeRef node)
++{
++    return node == NULL ? 0 : NODE(node)->_type;
++}
++
++CFIndex CGPDFNodeGetChildCount(CGPDFNodeRef node)
++{
++    return node == NULL ? 0 : [NODE(node)->_children count];
++}
++
++CGPDFNodeRef CGPDFNodeGetChild(CGPDFNodeRef node, CFIndex index)
++{
++    if (index < 0 || index >= CGPDFNodeGetChildCount(node))
++        return NULL;
++    return (CGPDFNodeRef)[NODE(node)->_children objectAtIndex:index];
++}
++
++CGRect CGPDFNodeGetBounds(CGPDFNodeRef node)
++{
++    return node == NULL ? CGRectNull : NODE(node)->_bounds;
++}
++
++// Radians. Only lines and words have one; the nodes above them report 0.
++CGFloat CGPDFNodeGetRotation(CGPDFNodeRef node)
++{
++    return node == NULL ? 0 : NODE(node)->_rotation;
++}
++
++CFIndex CGPDFNodeGetZ(CGPDFNodeRef node)
++{
++    return node == NULL ? 0 : NODE(node)->_z;
++}
++
++CFRange CGPDFNodeGetTextRange(CGPDFNodeRef node)
++{
++    return node == NULL ? CFRangeMake(0, 0) : NODE(node)->_range;
++}
+diff --git a/src/private-frameworks/CorePDF/src/CGPDFSelection.m b/src/private-frameworks/CorePDF/src/CGPDFSelection.m
+new file mode 100644
+index 000000000..e91e95638
+--- /dev/null
++++ b/src/private-frameworks/CorePDF/src/CGPDFSelection.m
+@@ -0,0 +1,89 @@
++/* SPDX-License-Identifier: GPL-3.0-only */
++/* Copyright (C) 2026 Darling Developers */
++
++#import <CorePDF/CorePDF.h>
++#import <CorePDF/PDFPageText.h>
++
++// The text the page's layout has already read.
++extern PDFPageText *_darlingPDFLayoutText(CGPDFLayoutRef layout);
++
++// The ranges of a selection, as an array of CFRange.
++@interface _DarlingPDFSelection : NSObject
++{
++@public
++    NSMutableData *_ranges;
++}
++@end
++
++@implementation _DarlingPDFSelection
++
++- (instancetype)init
++{
++    if ((self = [super init]))
++        _ranges = [[NSMutableData alloc] init];
++    return self;
++}
++
++- (void)dealloc
++{
++    [_ranges release];
++    [super dealloc];
++}
++
++@end
++
++// QUIRK: a character is selected when the centre of its bounds is in the rectangle, and the
++// ranges number the characters without the line breaks. Tier 2 (black-box), macOS 26,
++// tests/src/corepdf_layout.m. Lines are taken in the order of the page's content; macOS takes
++// columns one after the other.
++CGPDFSelectionRef CGPDFSelectionCreateInRect(CGPDFPageRef page, CGRect rect)
++{
++    if (page == NULL)
++        return NULL;
++    _DarlingPDFSelection *selection = [[_DarlingPDFSelection alloc] init];
++    rect = CGRectStandardize(rect);
++    @autoreleasepool {
++        PDFPageText *text = _darlingPDFLayoutText(CGPDFPageGetLayout(page));
++        NSString *string = [text string];
++        CFRange range = { 0, 0 };
++        CFIndex index = 0;
++        for (NSUInteger i = 0; i <= [string length]; i++) {
++            BOOL lineEnd = i == [string length] || [string characterAtIndex:i] == '\n';
++            BOOL selected = NO;
++            if (!lineEnd) {
++                CGRect bounds = [text boundsAtIndex:i];
++                selected = CGRectContainsPoint(rect, CGPointMake(CGRectGetMidX(bounds), CGRectGetMidY(bounds)));
++            }
++            if (selected) {
++                if (range.length == 0)
++                    range.location = index;
++                range.length++;
++            } else if (range.length > 0) {
++                [selection->_ranges appendBytes:&range length:sizeof(range)];
++                range.length = 0;
++            }
++            if (!lineEnd)
++                index++;
++        }
++    }
++    return selection;
++}
++
++void CGPDFSelectionRelease(CGPDFSelectionRef selection)
++{
++    [(id)selection release];
++}
++
++CFIndex CGPDFSelectionGetNumberOfTextRanges(CGPDFSelectionRef selection)
++{
++    if (selection == NULL)
++        return 0;
++    return [((_DarlingPDFSelection *)selection)->_ranges length] / sizeof(CFRange);
++}
++
++CFRange CGPDFSelectionGetTextRange(CGPDFSelectionRef selection, CFIndex index)
++{
++    if (index < 0 || index >= CGPDFSelectionGetNumberOfTextRanges(selection))
++        return CFRangeMake(kCFNotFound, 0);
++    return ((const CFRange *)[((_DarlingPDFSelection *)selection)->_ranges bytes])[index];
++}
+diff --git a/src/private-frameworks/CorePDF/src/CorePDF.c b/src/private-frameworks/CorePDF/src/CorePDF.c
+deleted file mode 100644
+index 5f4bf1e5a..000000000
+--- a/src/private-frameworks/CorePDF/src/CorePDF.c
++++ /dev/null
+@@ -1,7 +0,0 @@
+-/* SPDX-License-Identifier: GPL-3.0-only */
+-/* Copyright (C) 2026 Darling Developers */
+-
+-#include <stddef.h>
+-
+-/* Load-only image: satisfies LC_LOAD_DYLIB when callers bind no symbols from CorePDF.
+-   Any strong bind to a symbol this image does not export fails loudly in dyld. */
+diff --git a/src/frameworks/PDFKit/src/PDFPageText.m b/src/private-frameworks/CorePDF/src/PDFPageText.m
+similarity index 89%
+rename from src/frameworks/PDFKit/src/PDFPageText.m
+rename to src/private-frameworks/CorePDF/src/PDFPageText.m
+index 947c1c500..7f4a2f7ba 100644
+--- a/src/frameworks/PDFKit/src/PDFPageText.m
++++ b/src/private-frameworks/CorePDF/src/PDFPageText.m
+@@ -15,7 +15,7 @@
+  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
+ */
+ 
+-#import "PDFPageText.h"
++#import <CorePDF/PDFPageText.h>
+ #import "PDFTextFont.h"
+ #import <Onyx2D/O2PDFStream.h>
+ #include <math.h>
+@@ -34,6 +34,13 @@ static const size_t PDFTextMaxFormBytes = 64 << 20;
+ static const CGFloat PDFTextLineShift = 0.5;
+ static const CGFloat PDFTextWordGap = 0.15;
+ 
++// Where a UTF-16 unit is: in page space, and in the frame of its text, which is page space
++// turned back by the writing angle.
++typedef struct {
++    CGRect page, local;
++    CGFloat angle;
++} PDFTextBox;
++
+ typedef struct {
+     CGAffineTransform ctm;
+     CGFloat charSpace, wordSpace, scale, leading, size, rise;
+@@ -73,17 +80,24 @@ static BOOL popNumbers(CGPDFScannerRef scanner, CGFloat *numbers, int count)
+     return YES;
+ }
+ 
+-static void appendUnit(Reader *r, unichar unit, CGRect bounds)
++static void appendUnit(Reader *r, unichar unit, PDFTextBox box)
+ {
+     if ([r->string length] >= PDFTextMaxCharacters) {
+         r->stopped = YES;
+         return;
+     }
+-    if (!isfinite(bounds.origin.x) || !isfinite(bounds.origin.y) || !isfinite(bounds.size.width) ||
+-            !isfinite(bounds.size.height))
+-        bounds = CGRectZero;
++    if (!isfinite(box.page.origin.x) || !isfinite(box.page.origin.y) || !isfinite(box.page.size.width) ||
++            !isfinite(box.page.size.height))
++        box = (PDFTextBox){ CGRectZero, CGRectZero, 0 };
+     CFStringAppendCharacters((CFMutableStringRef)r->string, &unit, 1);
+-    [r->bounds appendBytes:&bounds length:sizeof(bounds)];
++    [r->bounds appendBytes:&box length:sizeof(box)];
++}
++
++// The box of an inserted space or line break, in the frame of the text before it.
++static PDFTextBox gapBox(Reader *r, CGRect bounds)
++{
++    CGFloat angle = atan2(r->direction.dy, r->direction.dx);
++    return (PDFTextBox){ bounds, CGRectApplyAffineTransform(bounds, CGAffineTransformMakeRotation(-angle)), angle };
+ }
+ 
+ static CGRect boundsOfPoints(const CGPoint *points, int count)
+@@ -115,10 +129,10 @@ static void separate(Reader *r, unichar next, CGPoint origin, CGPoint bottom, CG
+     CGPoint corners[4] = { r->endBottom, r->endTop, bottom, top };
+     if (across > PDFTextLineShift * size) {
+         if (last != '\n')
+-            appendUnit(r, '\n', boundsOfPoints(corners, 2));
++            appendUnit(r, '\n', gapBox(r, boundsOfPoints(corners, 2)));
+     } else if ((along > PDFTextWordGap * em || along < -em) && ![white characterIsMember:last] &&
+             ![white characterIsMember:next]) {
+-        appendUnit(r, ' ', boundsOfPoints(corners, 4));
++        appendUnit(r, ' ', gapBox(r, boundsOfPoints(corners, 4)));
+     }
+ }
+ 
+@@ -153,9 +167,14 @@ static void showString(Reader *r, CGPDFStringRef string)
+             separate(r, [text characterAtIndex:0], origin,
+                 CGPointApplyAffineTransform(CGPointMake(0, descent), rendering),
+                 CGPointApplyAffineTransform(CGPointMake(0, ascent), rendering), emWidth, height);
+-            CGRect bounds = CGRectApplyAffineTransform(CGRectMake(0, descent, width, ascent - descent), rendering);
++            CGRect glyph = CGRectMake(0, descent, width, ascent - descent);
++            CGFloat angle = atan2(rendering.b, rendering.a);
++            PDFTextBox box = { CGRectApplyAffineTransform(glyph, rendering),
++                CGRectApplyAffineTransform(glyph,
++                    CGAffineTransformConcat(rendering, CGAffineTransformMakeRotation(-angle))),
++                angle };
+             for (NSUInteger u = 0; u < [text length] && !r->stopped; u++)
+-                appendUnit(r, [text characterAtIndex:u], bounds);
++                appendUnit(r, [text characterAtIndex:u], box);
+             r->hasPrevious = YES;
+             r->endBottom = CGPointApplyAffineTransform(CGPointMake(width, descent), rendering);
+             r->endTop = CGPointApplyAffineTransform(CGPointMake(width, ascent), rendering);
+@@ -478,11 +497,26 @@ static CGPDFOperatorTableRef createOperatorTable(void)
+     return _string;
+ }
+ 
++- (PDFTextBox)_boxAtIndex:(NSUInteger)index
++{
++    if (index >= [_bounds length] / sizeof(PDFTextBox))
++        return (PDFTextBox){ CGRectZero, CGRectZero, 0 };
++    return ((const PDFTextBox *)[_bounds bytes])[index];
++}
++
+ - (CGRect)boundsAtIndex:(NSUInteger)index
+ {
+-    if (index >= [_bounds length] / sizeof(CGRect))
+-        return CGRectZero;
+-    return ((const CGRect *)[_bounds bytes])[index];
++    return [self _boxAtIndex:index].page;
++}
++
++- (CGRect)textBoundsAtIndex:(NSUInteger)index
++{
++    return [self _boxAtIndex:index].local;
++}
++
++- (CGFloat)angleAtIndex:(NSUInteger)index
++{
++    return [self _boxAtIndex:index].angle;
+ }
+ 
+ @end
+diff --git a/src/frameworks/PDFKit/src/PDFTextCMap.h b/src/private-frameworks/CorePDF/src/PDFTextCMap.h
+similarity index 100%
+rename from src/frameworks/PDFKit/src/PDFTextCMap.h
+rename to src/private-frameworks/CorePDF/src/PDFTextCMap.h
+diff --git a/src/frameworks/PDFKit/src/PDFTextCMap.m b/src/private-frameworks/CorePDF/src/PDFTextCMap.m
+similarity index 100%
+rename from src/frameworks/PDFKit/src/PDFTextCMap.m
+rename to src/private-frameworks/CorePDF/src/PDFTextCMap.m
+diff --git a/src/frameworks/PDFKit/src/PDFTextEncoding.h b/src/private-frameworks/CorePDF/src/PDFTextEncoding.h
+similarity index 100%
+rename from src/frameworks/PDFKit/src/PDFTextEncoding.h
+rename to src/private-frameworks/CorePDF/src/PDFTextEncoding.h
+diff --git a/src/frameworks/PDFKit/src/PDFTextEncoding.m b/src/private-frameworks/CorePDF/src/PDFTextEncoding.m
+similarity index 100%
+rename from src/frameworks/PDFKit/src/PDFTextEncoding.m
+rename to src/private-frameworks/CorePDF/src/PDFTextEncoding.m
+diff --git a/src/frameworks/PDFKit/src/PDFTextFont.h b/src/private-frameworks/CorePDF/src/PDFTextFont.h
+similarity index 100%
+rename from src/frameworks/PDFKit/src/PDFTextFont.h
+rename to src/private-frameworks/CorePDF/src/PDFTextFont.h
+diff --git a/src/frameworks/PDFKit/src/PDFTextFont.m b/src/private-frameworks/CorePDF/src/PDFTextFont.m
+similarity index 100%
+rename from src/frameworks/PDFKit/src/PDFTextFont.m
+rename to src/private-frameworks/CorePDF/src/PDFTextFont.m
+diff --git a/tests/src/CMakeLists.txt b/tests/src/CMakeLists.txt
+index c88c44986..ce2673dbd 100644
+--- a/tests/src/CMakeLists.txt
++++ b/tests/src/CMakeLists.txt
+@@ -3568,3 +3568,7 @@ if (SWIFT_TOOLCHAIN_FOUND AND TARGET swiftCoreMedia AND TARGET swiftCoreText AND
+ 		set_tests_properties(${target} PROPERTIES TIMEOUT 120)
+ 	endforeach()
+ endif()
++
++# CorePDF's layout and selection functions, loaded by name: the framework is private
++darling_guest_test(corepdf_layout ARCHS arm64 x86_64 i386 LIBRARIES CoreGraphics)
++darling_guest_test(mediaaccessibility_caption_metadata ARCHS arm64 x86_64 i386 LIBRARIES CoreFoundation ImageIO MediaAccessibility)
+diff --git a/tests/src/corepdf_layout.m b/tests/src/corepdf_layout.m
+new file mode 100644
+index 000000000..32b16d24f
+--- /dev/null
++++ b/tests/src/corepdf_layout.m
+@@ -0,0 +1,210 @@
++// CorePDF's layout and selection functions, a private framework of macOS: there is no
++// documentation, and the expectations were observed by calling them on macOS 26.
++#import <Foundation/Foundation.h>
++#import <CoreGraphics/CoreGraphics.h>
++#include <dlfcn.h>
++#include <math.h>
++#include <stdio.h>
++
++typedef const void *Ref;
++static Ref (*GetLayout)(CGPDFPageRef);
++static void (*RemoveLayout)(CGPDFPageRef);
++static Ref (*GetRootNode)(Ref);
++static CGRect (*GetCharacterBounds)(Ref, CFIndex);
++static Ref (*NodeRetain)(Ref);
++static void (*NodeRelease)(Ref);
++static CFIndex (*GetType)(Ref);
++static CFIndex (*GetChildCount)(Ref);
++static Ref (*GetChild)(Ref, CFIndex);
++static CGRect (*GetBounds)(Ref);
++static CGFloat (*GetRotation)(Ref);
++static CFIndex (*GetZ)(Ref);
++static CFRange (*GetTextRange)(Ref);
++static Ref (*SelectionCreateInRect)(CGPDFPageRef, CGRect);
++static void (*SelectionRelease)(Ref);
++static CFIndex (*GetNumberOfTextRanges)(Ref);
++static CFRange (*SelectionGetTextRange)(Ref, CFIndex);
++
++static int failures;
++#define CHECK(condition) \
++    do { \
++        if (!(condition)) { \
++            fprintf(stderr, "line %d: %s\n", __LINE__, #condition); \
++            failures++; \
++        } \
++    } while (0)
++
++// A one page file with a font of which every glyph is half the size wide.
++static CGPDFDocumentRef document(const char *content) {
++    NSMutableString *widths = [NSMutableString string];
++    for (int code = 32; code <= 122; code++)
++        [widths appendString:@"500 "];
++    NSString *file = [NSString stringWithFormat:@"%%PDF-1.4\n"
++        "1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n"
++        "2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n"
++        "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]"
++        "/Resources<</Font<</F 5 0 R>>>>/Contents 4 0 R>>endobj\n"
++        "4 0 obj<</Length %zu>>stream\n%s\nendstream endobj\n"
++        "5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding"
++        "/FirstChar 32/LastChar 122/Widths[%@]>>endobj\n"
++        "trailer<</Root 1 0 R>>\n%%%%EOF\n", strlen(content), content, widths];
++    NSData *data = [file dataUsingEncoding:NSASCIIStringEncoding];
++    CGDataProviderRef provider = CGDataProviderCreateWithCFData((CFDataRef)data);
++    CGPDFDocumentRef result = CGPDFDocumentCreateWithProvider(provider);
++    CGDataProviderRelease(provider);
++    return result;
++}
++
++// The first node of a type, going down from node.
++static Ref find(Ref node, CFIndex type) {
++    if (node == NULL || GetType(node) == type)
++        return node;
++    for (CFIndex i = 0; i < GetChildCount(node); i++) {
++        Ref found = find(GetChild(node, i), type);
++        if (found != NULL)
++            return found;
++    }
++    return NULL;
++}
++
++static BOOL isRange(CFRange range, CFIndex location, CFIndex length) {
++    return range.location == location && range.length == length;
++}
++
++static BOOL near(CGFloat a, CGFloat b) {
++    return fabs(a - b) < 0.05;
++}
++
++static void testTree(void) {
++    CGPDFDocumentRef pdf = document("BT /F 12 Tf 72 700 Td (ab cd) Tj 0 -14 Td (ef gh) Tj ET");
++    CGPDFPageRef page = CGPDFDocumentGetPage(pdf, 1);
++    Ref layout = GetLayout(page);
++    CHECK(layout != NULL);
++    CHECK(GetLayout(page) == layout);
++    Ref root = GetRootNode(layout);
++    CHECK(GetType(root) == 517);
++    CHECK(GetChildCount(root) == 1);
++    CHECK(GetType(GetChild(root, 0)) == 1538);
++    CHECK(isRange(GetTextRange(root), 0, 11));
++    CHECK(GetRotation(root) == 0);
++    CHECK(GetZ(root) == 7);
++    CHECK(GetChild(root, 1) == NULL);
++    CHECK(GetChild(root, -1) == NULL);
++    CHECK(GetChild(root, 0) == GetChild(root, 0));
++
++    Ref paragraph = find(root, 1537);
++    CHECK(GetChildCount(paragraph) == 2);
++    Ref line = find(root, 514);
++    CHECK(GetChildCount(line) == 2);
++    CHECK(isRange(GetTextRange(line), 0, 5));
++    CHECK(GetZ(line) == 3);
++    CHECK(near(GetBounds(line).origin.x, 72) && near(GetBounds(line).size.width, 30));
++    Ref word = GetChild(line, 1);
++    CHECK(GetType(word) == 1);
++    CHECK(GetChildCount(word) == 0);
++    CHECK(isRange(GetTextRange(word), 3, 2));
++    CHECK(near(GetBounds(word).origin.x, 90) && near(GetBounds(word).size.width, 12));
++    CHECK(NodeRetain(word) == word);
++    NodeRelease(word);
++    NodeRelease(NULL);
++    CHECK(GetType(NULL) == 0);
++    CHECK(GetChildCount(NULL) == 0);
++
++    CHECK(near(GetCharacterBounds(layout, 1).origin.x, 78));
++    CHECK(near(GetCharacterBounds(layout, 1).size.width, 6));
++    CHECK(CGRectIsNull(GetCharacterBounds(layout, 1000)));
++    CHECK(CGRectIsNull(GetCharacterBounds(layout, -1)));
++    RemoveLayout(page);
++    CHECK(GetLayout(page) != NULL);
++    CHECK(GetLayout(NULL) == NULL);
++    CGPDFDocumentRelease(pdf);
++}
++
++// Text that reads upwards: a line's bounds are in the frame of the text.
++static void testRotation(void) {
++    CGPDFDocumentRef pdf = document("BT /F 12 Tf 0 1 -1 0 300 300 Tm (ab cd) Tj ET");
++    Ref layout = GetLayout(CGPDFDocumentGetPage(pdf, 1));
++    Ref line = find(GetRootNode(layout), 514);
++    CHECK(near(GetRotation(line), M_PI_2));
++    CHECK(near(GetRotation(GetChild(line, 0)), M_PI_2));
++    CHECK(near(GetBounds(line).origin.x, 300) && near(GetBounds(line).size.width, 30));
++    CHECK(near(GetCharacterBounds(layout, 1).origin.x, 306));
++    CGPDFDocumentRelease(pdf);
++}
++
++// Glyphs 50 wide from x 100: their centres are at 125, 175, 225 and 275.
++static void checkSelection(CGPDFPageRef page, CGRect rect, CFIndex location, CFIndex length) {
++    Ref selection = SelectionCreateInRect(page, rect);
++    CHECK(selection != NULL);
++    CHECK(GetNumberOfTextRanges(selection) == (length > 0 ? 1 : 0));
++    if (length > 0)
++        CHECK(isRange(SelectionGetTextRange(selection, 0), location, length));
++    SelectionRelease(selection);
++}
++
++static void testSelection(void) {
++    CGPDFDocumentRef pdf = document("BT /F 100 Tf 100 300 Td (HHHH) Tj ET");
++    CGPDFPageRef page = CGPDFDocumentGetPage(pdf, 1);
++    checkSelection(page, CGRectMake(90, 0, 80, 792), 0, 1);
++    checkSelection(page, CGRectMake(90, 0, 90, 792), 0, 2);
++    checkSelection(page, CGRectMake(130, 0, 400, 792), 1, 3);
++    checkSelection(page, CGRectMake(500, 792, -500, -792), 0, 4);
++    checkSelection(page, CGRectMake(110, 310, 5, 5), 0, 0);
++    checkSelection(page, CGRectZero, 0, 0);
++    Ref selection = SelectionCreateInRect(page, CGRectMake(0, 0, 612, 792));
++    CHECK(isRange(SelectionGetTextRange(selection, 7), kCFNotFound, 0));
++    SelectionRelease(selection);
++    SelectionRelease(NULL);
++    CHECK(SelectionCreateInRect(NULL, CGRectZero) == NULL);
++    CHECK(GetNumberOfTextRanges(NULL) == 0);
++    CGPDFDocumentRelease(pdf);
++
++    // One range a line; the line break takes no index.
++    pdf = document("BT /F 12 Tf 72 700 Td (ab cd) Tj 0 -14 Td (ef gh) Tj ET");
++    selection = SelectionCreateInRect(CGPDFDocumentGetPage(pdf, 1), CGRectMake(0, 0, 612, 792));
++    CHECK(GetNumberOfTextRanges(selection) == 2);
++    CHECK(isRange(SelectionGetTextRange(selection, 0), 0, 5));
++    CHECK(isRange(SelectionGetTextRange(selection, 1), 5, 5));
++    SelectionRelease(selection);
++    CGPDFDocumentRelease(pdf);
++}
++
++int main(void) {
++    void *corepdf = dlopen("/System/Library/PrivateFrameworks/CorePDF.framework/CorePDF", RTLD_NOW);
++    if (corepdf == NULL) {
++        fprintf(stderr, "%s\n", dlerror());
++        return 1;
++    }
++#define LOAD(variable, name) \
++    do { \
++        variable = dlsym(corepdf, name); \
++        if (variable == NULL) { \
++            fprintf(stderr, "missing %s\n", name); \
++            return 1; \
++        } \
++    } while (0)
++    LOAD(GetLayout, "CGPDFPageGetLayout");
++    LOAD(RemoveLayout, "CGPDFPageRemoveLayout");
++    LOAD(GetRootNode, "CGPDFLayoutGetRootNode");
++    LOAD(GetCharacterBounds, "CGPDFLayoutGetCharacterBounds");
++    LOAD(NodeRetain, "CGPDFNodeRetain");
++    LOAD(NodeRelease, "CGPDFNodeRelease");
++    LOAD(GetType, "CGPDFNodeGetType");
++    LOAD(GetChildCount, "CGPDFNodeGetChildCount");
++    LOAD(GetChild, "CGPDFNodeGetChild");
++    LOAD(GetBounds, "CGPDFNodeGetBounds");
++    LOAD(GetRotation, "CGPDFNodeGetRotation");
++    LOAD(GetZ, "CGPDFNodeGetZ");
++    LOAD(GetTextRange, "CGPDFNodeGetTextRange");
++    LOAD(SelectionCreateInRect, "CGPDFSelectionCreateInRect");
++    LOAD(SelectionRelease, "CGPDFSelectionRelease");
++    LOAD(GetNumberOfTextRanges, "CGPDFSelectionGetNumberOfTextRanges");
++    LOAD(SelectionGetTextRange, "CGPDFSelectionGetTextRange");
++    @autoreleasepool {
++        testTree();
++        testRotation();
++        testSelection();
++    }
++    printf("corepdf_layout: %d failures\n", failures);
++    return failures != 0;
++}
+diff --git a/tests/src/mediaaccessibility_caption_metadata.m b/tests/src/mediaaccessibility_caption_metadata.m
+new file mode 100644
+index 000000000..c499a9c92
+--- /dev/null
++++ b/tests/src/mediaaccessibility_caption_metadata.m
+@@ -0,0 +1,52 @@
++// MAImageCaptioningSetCaptionIntoMetadata is private: the expectations were observed by
++// calling it on macOS 26.
++#import <Foundation/Foundation.h>
++#import <ImageIO/ImageIO.h>
++#import <MediaAccessibility/MediaAccessibility.h>
++#include <dlfcn.h>
++#include <stdio.h>
++
++typedef bool (*SetCaption)(CGMutableImageMetadataRef, CFStringRef, CFErrorRef *);
++static int failures;
++#define CHECK(condition) \
++    do { \
++        if (!(condition)) { \
++            fprintf(stderr, "line %d: %s\n", __LINE__, #condition); \
++            failures++; \
++        } \
++    } while (0)
++
++static NSString *captionOf(CGImageMetadataRef metadata) {
++    CFStringRef path = MAImageCaptioningCopyMetadataTagPath();
++    NSString *caption = (NSString *)CGImageMetadataCopyStringValueWithPath(metadata, NULL, path);
++    CFRelease(path);
++    return [caption autorelease];
++}
++
++int main(void) {
++    SetCaption set = (SetCaption)dlsym(RTLD_DEFAULT, "MAImageCaptioningSetCaptionIntoMetadata");
++    if (set == NULL) {
++        fprintf(stderr, "missing\n");
++        return 1;
++    }
++    @autoreleasepool {
++        CGMutableImageMetadataRef metadata = CGImageMetadataCreateMutable();
++        CFErrorRef error = NULL;
++        CHECK(set(metadata, CFSTR("a caption"), &error));
++        CHECK(error == NULL);
++        CHECK([captionOf(metadata) isEqualToString:@"a caption"]);
++        CHECK(set(metadata, CFSTR("another"), NULL));
++        CHECK([captionOf(metadata) isEqualToString:@"another"]);
++        CHECK(set(metadata, NULL, &error));
++        CHECK(error == NULL);
++        CHECK([captionOf(metadata) isEqualToString:@""]);
++        CHECK(!set(NULL, CFSTR("a caption"), &error));
++        CHECK(error != NULL);
++        if (error != NULL)
++            CFRelease(error);
++        CHECK(!set(NULL, CFSTR("a caption"), NULL));
++        CFRelease(metadata);
++    }
++    printf("mediaaccessibility_caption_metadata: %d failures\n", failures);
++    return failures != 0;
++}
