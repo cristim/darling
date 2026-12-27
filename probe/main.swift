@@ -244,6 +244,7 @@ struct Pixels {
 	await settle(editor)
 	check(watcher.selections == 2, "and so is the end of it")
 	editor.markup = nil
+	editor.view.setNeedsLayout() // macOS shows this only after a layout.
 	await settle(editor)
 	check(editor.contentVisibleFrame == CGRect(x: 0, y: 0, width: 600, height: 400), "without a document too")
 	editor.markup = PaperMarkup(bounds: page)
