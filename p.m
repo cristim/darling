@@ -34,7 +34,7 @@ static NSWindow *window;
 @end
 
 // steps: +A expands, -A collapses, =A1 adds the item to the selection as the last one, !A1 clicks nothing but selects it alone
-static void outline(NSOutlineView *v, NSArray *items, const char *steps) {
+static void showOutline(NSOutlineView *v, NSArray *items, const char *steps) {
     [v collapseItem: nil collapseChildren: YES];
     [v deselectAll: nil];
     printf("outline:");
@@ -218,14 +218,14 @@ int main(void) {
         [v setDataSource: tree]; [v setDelegate: tree];
         [[window contentView] addSubview: v]; [v reloadData];
         NSArray *items = [@"A B C D A1 A2 B1 B2 C1 C2 D1 D2" componentsSeparatedByString: @" "];
-        outline(v, items, "!D =C +A -A");
-        outline(v, items, "!D =B +A +C -A -C");
-        outline(v, items, "+A +B !D =B1 =A1 -A");
-        outline(v, items, "+A +B !B2 =D =A1 -A");
-        outline(v, items, "+A +B !A1 =B1 -B");
-        outline(v, items, "+A +B !A1 =A2 =B2 -A");
-        outline(v, items, "+A +B +C !D =B1 =C -B +B");
-        outline(v, items, "+A !C =A1 -A +A");
+        showOutline(v, items, "!D =C +A -A");
+        showOutline(v, items, "!D =B +A +C -A -C");
+        showOutline(v, items, "+A +B !D =B1 =A1 -A");
+        showOutline(v, items, "+A +B !B2 =D =A1 -A");
+        showOutline(v, items, "+A +B !A1 =B1 -B");
+        showOutline(v, items, "+A +B !A1 =A2 =B2 -A");
+        showOutline(v, items, "+A +B +C !D =B1 =C -B +B");
+        showOutline(v, items, "+A !C =A1 -A +A");
         printf("done\n");
     }
     return failures != 0;
