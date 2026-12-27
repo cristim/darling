@@ -144,7 +144,6 @@ func samples() {
     print("sample", s.value, s.startDate == day, s.endDate == later, s.categoryType == mindful, s.sampleType == mindful, s.hasUndeterminedDuration)
     print("metadata nil", s.metadata == nil, "device nil", s.device == nil, "uuid differs", s.uuid != t.uuid, "equal to other", s == t)
     print("kept metadata", HKCategorySample(type: mindful, value: 0, start: day, end: later, metadata: ["a": 1]).metadata?.count ?? -1, "empty", HKCategorySample(type: mindful, value: 0, start: day, end: later, metadata: [:]).metadata?.count ?? -1)
-    print("distant future", HKCategorySample(type: mindful, value: 0, start: day, end: .distantFuture).hasUndeterminedDuration)
     let d = try? NSKeyedArchiver.archivedData(withRootObject: s, requiringSecureCoding: true)
     let b = try? NSKeyedUnarchiver.unarchivedObject(ofClass: HKCategorySample.self, from: d ?? Data())
     print("archive", d != nil, b?.uuid == s.uuid, b?.value ?? -1, b == s)
@@ -169,6 +168,16 @@ switch CommandLine.arguments.last {
 case "numbers": numbers()
 case "types": types()
 case "samples": samples()
+case "alias": print("environmental is audioExposure", HKCategoryTypeIdentifier.environmentalAudioExposureEvent == .audioExposureEvent)
+case "long": let s = HKCategorySample(type: mindful, value: 0, start: day, end: .distantFuture); print("made", s.hasUndeterminedDuration)
+case "limit": let s = HKCategorySample(type: mindful, value: 0, start: day, end: day.addingTimeInterval(2419200)); print("made", s.value)
+case "overlimit": let s = HKCategorySample(type: mindful, value: 0, start: day, end: day.addingTimeInterval(2419201)); print("made", s.value)
+case "wrongmetadata": let s = HKCategorySample(type: mindful, value: 0, start: day, end: later, metadata: ["a": [1]]); print("made", s.metadata?.count ?? -1)
+case "sleep": let s = HKCategorySample(type: HKCategoryType(.sleepAnalysis), value: 99, start: day, end: later); print("made", s.value)
+case "save": do { try await HKHealthStore().save(HKCategorySample(type: mindful, value: 0, start: day, end: later)); print("saved") } catch { print("save", code(error)) }
+case "delete": do { try await HKHealthStore().delete(HKCategorySample(type: mindful, value: 0, start: day, end: later)); print("deleted") } catch { print("delete", code(error)) }
+case "authorize": do { try await HKHealthStore().requestAuthorization(toShare: [mindful], read: [mindful]); print("authorized") } catch { print("authorization", code(error)) }
+case "status": print("status", HKHealthStore().authorizationStatus(for: mindful).rawValue)
 case "reversed": _ = HKCategorySample(type: mindful, value: 0, start: later, end: day); print("made")
 case "value": _ = HKCategorySample(type: mindful, value: 7, start: day, end: later); print("made")
 case "valence": let v = HKStateOfMind(date: day, kind: .dailyMood, valence: 1.5, labels: [], associations: []); print("made", v.valence)
