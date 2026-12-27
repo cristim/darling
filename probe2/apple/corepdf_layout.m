@@ -130,11 +130,10 @@ static void testTree(void) {
 // z counts glyphs: a ligature and a character outside the BMP are two units of one glyph each.
 static void testGlyphOrder(void) {
     CGPDFDocumentRef pdf = mappedDocument("BT /F 12 Tf 72 700 Td (AB) Tj ET",
-        "/CIDInit /ProcSet findresource begin 12 dict begin begincmap "
         "1 begincodespacerange <00> <FF> endcodespacerange "
-        "2 beginbfchar <41> <00660069> <42> <D835DC00> endbfchar "
-        "endcmap CMapName currentdict /CMap defineresource pop end end");
+        "2 beginbfchar <41> <00660069> <42> <D835DC00> endbfchar");
     Ref line = find(GetRootNode(GetLayout(CGPDFDocumentGetPage(pdf, 1))), 514);
+    CHECK(isRange(GetTextRange(line), 0, 4));
     CHECK(GetZ(line) == 1);
     CGPDFDocumentRelease(pdf);
 }

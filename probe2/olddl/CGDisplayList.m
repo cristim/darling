@@ -1,4 +1,5 @@
 #import <CoreGraphics/CGBitmapContext.h>
+#import <Foundation/Foundation.h>
 typedef struct CGDisplayList *CGDisplayListRef;
 
 // The recording is kept as pixels, two to a unit of the list's space, not as drawing
