@@ -4,6 +4,10 @@
 #import <AppKit/AppKit.h>
 #import <darling-stub-class.h>
 
+// AppKit.h does not declare this class, neither here nor on macOS.
+@interface NSTokenAttachmentCell : NSTextAttachmentCell
+@end
+
 #define EXPORT extern __attribute__((visibility("default")))
 #pragma clang diagnostic ignored "-Wextern-initializer"
 
