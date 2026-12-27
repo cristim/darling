@@ -33,8 +33,10 @@ public final class Group: NSObject {
 
 /// GUESS: the names of the cases.
 public enum SessionChange {
-	case started
-	case ended
+	case willStart
+	case didStart
+	case willEnd
+	case didEnd
 }
 
 public struct SessionManagerConfiguration {
@@ -123,18 +125,19 @@ public final class SessionManager {
 
 	// MARK: Sessions
 
-	/// Ends the session before it, if there is one.
+	/// Does nothing if there is a session already.
 	public func start(for kind: Session.Kind, identifier: String, startDate: Date) {
 		perform { [self] in
-			finish(startDate)
+			guard session == nil else { return }
 			let new = Session(kind: kind, identifier: identifier, startDate: startDate)
 			session = new
+			notify(.willStart)
 			for processor in processorManager.all { processor.didStartSession(new) }
-			for observer in observers.values { observer(.started) }
 			forEachTracker { $0.sessionDidStart() }
 			let blocks = waiting
 			waiting = []
 			for block in blocks { block() }
+			notify(.didStart)
 		}
 	}
 
@@ -151,11 +154,12 @@ public final class SessionManager {
 		guard session != nil else { return }
 		forEachTracker { $0.sessionWillEnd(date) }
 		while !groups.isEmpty { leaveGroup() }
+		notify(.willEnd)
 		guard let old = session else { return }
+		for processor in processorManager.all { processor.didEndSession(old, endDate: date) }
 		session = nil
 		sessionData = []
-		for observer in observers.values { observer(.ended) }
-		for processor in processorManager.all { processor.didEndSession(old, endDate: date) }
+		notify(.didEnd)
 	}
 
 	/// Changes the data of the session.
@@ -170,13 +174,18 @@ public final class SessionManager {
 			sessionData.append((data.key, data.data))
 			guard session != nil else { return }
 			session!.data[data.key] = try? data.data.toDict(timestampGranularity: .hour)
-			for processor in processorManager.all { processor.didUpdateSession(session!, submitEventQueues: false) }
+			for processor in processorManager.all {
+				processor.didUpdateSession(session!)
+				processor.didUpdateSession(session!, submitEventQueues: false)
+			}
 		}
 	}
 
 	// MARK: For the trackers, on the queue
 
 	func whenSession(_ block: @escaping () -> Void) { if session == nil { waiting.append(block) } else { block() } }
+
+	private func notify(_ change: SessionChange) { for observer in observers.values { observer(change) } }
 
 	func observe(_ id: ObjectIdentifier, _ block: ((SessionChange) -> Void)?) { observers[id] = block }
 

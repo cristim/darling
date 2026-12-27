@@ -99,8 +99,10 @@ let eventData = part("eventData"), path = eventData["eventPath"] as? String ?? "
 print("  appSessionID: given", eventData["appSessionID"] != nil, "is the session", eventData["appSessionID"] as? String == "s1", "length", (eventData["appSessionID"] as? String ?? "").count, "eventID length", (eventData["eventID"] as? String ?? "").count, "is a UUID", UUID(uuidString: eventData["eventID"] as? String ?? "") != nil)
 let stamp = (eventData["eventTimestamp"] as? NSNumber)?.doubleValue ?? 0
 print("  eventTimestamp: hour", stamp.truncatingRemainder(dividingBy: 3_600_000) == 0, "now", abs(stamp / 1000 - Date().timeIntervalSince1970) < 5, "this hour", abs(stamp / 1000 - Date().timeIntervalSince1970) < 3601, "not later", stamp / 1000 <= Date().timeIntervalSince1970)
-for mark in ["/", ".", ">", "-", "_", "|", ":", ",", " ", "#", "~", "\\", "+", "*", "&", ";", "@"] where path.hasSuffix(mark + "child") { print("  separator", mark) }
-for root in ["root", "Root", "main", "event", "track", "scene", "Scene", "Event", "start", "Track", "base", "s1", "app", "App", "/", ""] where path.hasPrefix(root) && !root.isEmpty { print("  begins with", root, "alone", path.dropFirst(root.count) == path.suffix(6)) }
+let marks: [String] = ["/", ".", ">", "-", "_", "|", ":", ",", " ", "#", "~", "\\", "+", "*", "&", ";", "@"]
+for mark in marks where path.hasSuffix(mark + "child") { print("  separator", mark) }
+let roots: [String] = ["root", "Root", "main", "event", "track", "scene", "Scene", "Event", "start", "Track", "base", "s1", "app", "App", "/"]
+for root in roots where path.hasPrefix(root) { print("  begins with", root, "alone", path.dropFirst(root.count) == path.suffix(6)) }
 let plainRoot = manager.tracker; plainRoot.submit(ReadEvent.self, onlyIfTimed: false, completion: nil); wait(); print("  path of the first tracker: length", (part("eventData")["eventPath"] as? String ?? "").count, "begins the other", path.hasPrefix(part("eventData")["eventPath"] as? String ?? "?")); log = []
 child.submit(Low.self, onlyIfTimed: false, completion: sent(Low.self)); say("threshold -1"); child.submit(One.self, onlyIfTimed: false, completion: sent(One.self)); say("threshold 1")
 child.push(data: Diagnostic(word: "b"), traits: [], file: "", line: 0); child.submit(NeedDiagnostic.self, onlyIfTimed: false, completion: sent(NeedDiagnostic.self)); say("required diagnostic data"); print("  ", shape(json(), known2))

@@ -24,7 +24,7 @@ public protocol DataEventType: Decodable, Encodable {
 }
 
 extension DataEventType {
-	public static var requiresTrackingConsent: Bool { false }
+	public static var requiresTrackingConsent: Bool { true }
 	public static var requiresDiagnosticsConsent: Bool { false }
 
 	public func toDict(dataEventFormatter: DataEventFormatter) throws -> [String: Any] {
@@ -83,7 +83,7 @@ public protocol EventType {
 }
 
 extension EventType {
-	public static var requiresTrackingConsent: Bool { false }
+	public static var requiresTrackingConsent: Bool { true }
 }
 
 /// GUESS: the names of the cases.
