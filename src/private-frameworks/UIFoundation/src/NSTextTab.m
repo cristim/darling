@@ -22,6 +22,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 #import <AppKit/NSParagraphStyle.h>
 #import <AppKit/NSTextTab.h>
+#import "NSParagraphStyle-Private.h"
 
 NSTextTabOptionKey NSTabColumnTerminatorsAttributeName =
         @"NSTabColumnTerminatorsAttributeName";
@@ -82,11 +83,24 @@ NSTextTabOptionKey NSTabColumnTerminatorsAttributeName =
 
 - (id) initWithCoder: (NSCoder *) aDecoder {
     if ([aDecoder allowsKeyedCoding]) {
+        NSSet *classes = [NSSet setWithObjects: [NSDictionary class], [NSString class],
+                                                [NSCharacterSet class], nil];
+        // The keys of macOS, which leaves out what is 0. The types left, right and center have the numbers of the archived
+        // alignments; a decimal tab has natural alignment there, and is a right one with terminators here.
+        if (![aDecoder containsValueForKey: @"Location"]) {
+            NSInteger type = [aDecoder decodeIntegerForKey: @"NSType"], alignment = type;
+            if (type == NSDecimalTabStopType)
+                alignment = NSRightTabStopType;
+            else if ([aDecoder containsValueForKey: @"NSTextAlignment"])
+                alignment = [aDecoder decodeIntegerForKey: @"NSTextAlignment"];
+            return [self initWithTextAlignment: UIFArchivedAlignment(alignment)
+                                      location: [aDecoder decodeDoubleForKey: @"NSLocation"]
+                                       options: [aDecoder decodeObjectOfClasses: classes forKey: @"NSTabOptions"]];
+        }
+        // What earlier versions of this class wrote.
         CGFloat location = [aDecoder decodeFloatForKey: @"Location"];
         if (![aDecoder containsValueForKey: @"Alignment"])
             return [self initWithType: [aDecoder decodeIntForKey: @"Type"] location: location];
-        NSSet *classes = [NSSet setWithObjects: [NSDictionary class], [NSString class],
-                                                [NSCharacterSet class], nil];
         return [self initWithTextAlignment: [aDecoder decodeIntegerForKey: @"Alignment"]
                                   location: location
                                    options: [aDecoder decodeObjectOfClasses: classes forKey: @"Options"]];
@@ -106,10 +120,11 @@ NSTextTabOptionKey NSTabColumnTerminatorsAttributeName =
     if (![aCoder allowsKeyedCoding])
         [NSException raise: NSInvalidArgumentException
                     format: @"-[%@ %s]: only keyed archiving is supported", [self class], sel_getName(_cmd)];
-    [aCoder encodeInt: [self tabStopType] forKey: @"Type"];
-    [aCoder encodeInteger: _alignment forKey: @"Alignment"];
-    [aCoder encodeFloat: _location forKey: @"Location"];
-    [aCoder encodeObject: _options forKey: @"Options"];
+    NSTextTabType type = [self tabStopType];
+    [aCoder encodeInteger: type forKey: @"NSType"];
+    [aCoder encodeInteger: UIFArchivedAlignment(type == NSDecimalTabStopType ? NSTextAlignmentNatural : _alignment) forKey: @"NSTextAlignment"];
+    [aCoder encodeDouble: _location forKey: @"NSLocation"];
+    [aCoder encodeObject: _options forKey: @"NSTabOptions"];
 }
 
 - (void) dealloc {
