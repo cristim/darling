@@ -1,40 +1,97 @@
-#import <AppKit/AppKit.h>
+// Copyright (C) 2026 Lubos Dolezel
+//
+// Key paths that start at a CAEmitterCell: emitterCells.<name>.<key> goes to the first nested cell with
+// the name, as from a layer, and contentsRect.size.width reaches the member of the rect.
+// Passes on macOS 26.7.3.
+#import <Foundation/Foundation.h>
 #import <QuartzCore/QuartzCore.h>
+#include <math.h>
 #include <stdio.h>
-static const char *d(id v) { return v == nil ? "nil" : [[[v description] stringByReplacingOccurrencesOfString: @"\n" withString: @" "] UTF8String]; }
-static void get(id o, NSString *what, NSString *path) {
-    @try { id v = [o valueForKeyPath: path]; printf("GET %s %s: %s (%s)\n", [what UTF8String], [path UTF8String], d(v), v ? [NSStringFromClass([v superclass]) UTF8String] : "-"); }
-    @catch (NSException *e) { printf("GET %s %s: raises %s\n", [what UTF8String], [path UTF8String], [e.name UTF8String]); }
+
+static int failures;
+#define CHECK(cond) do { if (!(cond)) { failures++; printf("FAIL line %d: %s\n", __LINE__, #cond); } } while (0)
+
+static CAEmitterCell *cellNamed(NSString *name, float birthRate) {
+    CAEmitterCell *cell = [CAEmitterCell emitterCell];
+    cell.name = name;
+    cell.birthRate = birthRate;
+    return cell;
 }
-static void set(id o, NSString *what, NSString *path, id value) {
-    @try { [o setValue: value forKeyPath: path]; printf("SET %s %s = %s ok\n", [what UTF8String], [path UTF8String], d(value)); }
-    @catch (NSException *e) { printf("SET %s %s = %s: raises %s\n", [what UTF8String], [path UTF8String], d(value), [e.name UTF8String]); }
+
+static NSString *raised(void (^block)(void)) {
+    @try {
+        block();
+    } @catch (NSException *exception) {
+        return [exception name];
+    }
+    return nil;
 }
-static CAEmitterCell *cell(NSString *name, float rate) { CAEmitterCell *c = [CAEmitterCell emitterCell]; c.name = name; c.birthRate = rate; return c; }
-int main(void) { @autoreleasepool {
-    setvbuf(stdout, NULL, _IONBF, 0);
-    CAEmitterCell *root = cell(@"root", 1), *a = cell(@"fire", 2), *b = cell(@"smoke", 3), *c = cell(@"fire", 4), *n = cell(@"deep", 5);
-    b.emitterCells = @[n];
-    root.emitterCells = @[a, b, c];
-    for (NSString *p in @[@"emitterCells.fire.birthRate", @"emitterCells.smoke.emitterCells.deep.birthRate", @"emitterCells.none", @"emitterCells.none.birthRate", @"emitterCells.birthRate", @"emitterCells.@count", @"emitterCells.fire.name", @"emitterCells.fire.bogus", @"name.length"]) get(root, @"root", p);
-    printf("same first %d\n", [root valueForKeyPath: @"emitterCells.fire"] == a);
-    set(root, @"root", @"emitterCells.fire.birthRate", @20);
-    printf("a %g c %g\n", a.birthRate, c.birthRate);
-    set(root, @"root", @"emitterCells.smoke.emitterCells.deep.birthRate", @50); printf("n %g\n", n.birthRate);
-    set(root, @"root", @"emitterCells.none.birthRate", @1); set(root, @"root", @"emitterCells.none", b);
-    CAEmitterCell *r = cell(@"water", 9); set(root, @"root", @"emitterCells.fire", r);
-    printf("replaced %lu first is new %d\n", (unsigned long) root.emitterCells.count, root.emitterCells.firstObject == r);
-    set(root, @"root", @"emitterCells.water", nil); printf("after nil count %lu\n", (unsigned long) root.emitterCells.count);
-    CAEmitterCell *e = cell(@"e", 1);
-    get(e, @"empty", @"emitterCells.fire.birthRate"); set(e, @"empty", @"emitterCells.fire.birthRate", @1); get(e, @"empty", @"emitterCells.birthRate");
-    for (NSString *p in @[@"contentsRect", @"contentsRect.origin", @"contentsRect.origin.x", @"contentsRect.origin.y", @"contentsRect.size", @"contentsRect.size.width", @"contentsRect.size.height", @"contentsRect.bogus", @"contentsRect.size.bogus", @"color.red", @"position.x", @"transform.scale", @"bounds.size.width"]) get(e, @"rect", p);
-    set(e, @"rect", @"contentsRect.origin.x", @0.25); set(e, @"rect", @"contentsRect.size.height", @0.5); printf("rect %s\n", [NSStringFromRect(e.contentsRect) UTF8String]);
-    set(e, @"rect", @"contentsRect.origin", [NSValue valueWithPoint: NSMakePoint(.1, .2)]); set(e, @"rect", @"contentsRect.size", [NSValue valueWithSize: NSMakeSize(.3, .4)]); printf("rect %s\n", [NSStringFromRect(e.contentsRect) UTF8String]);
-    set(e, @"rect", @"contentsRect.origin.x", nil); printf("rect %s\n", [NSStringFromRect(e.contentsRect) UTF8String]);
-    set(e, @"rect", @"contentsRect.bogus", @1); set(e, @"rect", @"contentsRect.size.bogus", @1);
-    e.style = @{@"foo": @{@"bar": @7}}; get(e, @"style", @"style.foo.bar"); get(e, @"style", @"foo.bar");
-    [e setValue: @{@"k": @3} forKey: @"extra"]; get(e, @"extra", @"extra.k");
-    [e setValue: @[a, b] forKey: @"others"]; get(e, @"others", @"others.smoke.birthRate"); get(e, @"others", @"others.birthRate");
-    [e setValue: [NSMutableDictionary dictionaryWithObject: @1 forKey: @"k"] forKey: @"md"]; set(e, @"extra", @"md.k", @8); get(e, @"extra", @"md.k");
-    [e setValue: @[a, @"text", b] forKey: @"mixed"]; get(e, @"mixed", @"mixed.smoke.birthRate"); get(e, @"mixed", @"mixed.fire.birthRate");
-} return 0; }
+
+int main(void) {
+    @autoreleasepool {
+        CAEmitterCell *root = cellNamed(@"root", 1);
+
+        // No nested cells yet.
+        CHECK([root valueForKeyPath: @"emitterCells.fire.birthRate"] == nil);
+        [root setValue: @1 forKeyPath: @"emitterCells.fire.birthRate"];
+
+        CAEmitterCell *fire = cellNamed(@"fire", 2), *smoke = cellNamed(@"smoke", 3), *secondFire = cellNamed(@"fire", 4);
+        CAEmitterCell *deep = cellNamed(@"deep", 5);
+        smoke.emitterCells = @[deep];
+        root.emitterCells = @[fire, smoke, secondFire];
+
+        CHECK([root valueForKeyPath: @"emitterCells.fire"] == fire);
+        CHECK([[root valueForKeyPath: @"emitterCells.fire.birthRate"] isEqual: @2]);
+        [root setValue: @20 forKeyPath: @"emitterCells.fire.birthRate"];
+        CHECK(fire.birthRate == 20 && smoke.birthRate == 3 && secondFire.birthRate == 4);
+        [root setValue: @50 forKeyPath: @"emitterCells.smoke.emitterCells.deep.birthRate"];
+        CHECK(deep.birthRate == 50);
+        CHECK([[root valueForKeyPath: @"emitterCells.smoke.emitterCells.deep.birthRate"] isEqual: @50]);
+
+        // From the layer down.
+        CAEmitterLayer *layer = [CAEmitterLayer layer];
+        layer.emitterCells = @[root];
+        [layer setValue: @0.5 forKeyPath: @"emitterCells.root.emitterCells.smoke.contentsRect.size.width"];
+        CHECK(smoke.contentsRect.size.width == 0.5 && smoke.contentsRect.size.height == 1);
+
+        // The component after the array is always a name.
+        CHECK([root valueForKeyPath: @"emitterCells.none"] == nil);
+        CHECK([root valueForKeyPath: @"emitterCells.none.birthRate"] == nil);
+        [root setValue: @1 forKeyPath: @"emitterCells.none.birthRate"];
+        CHECK([root valueForKeyPath: @"emitterCells.birthRate"] == nil);
+        CHECK([root valueForKeyPath: @"emitterCells.@count"] == nil);
+
+        // A path that ends at a cell replaces it.
+        CAEmitterCell *water = cellNamed(@"water", 9);
+        [root setValue: water forKeyPath: @"emitterCells.fire"];
+        [root setValue: cellNamed(@"other", 1) forKeyPath: @"emitterCells.none"];
+        CHECK([root.emitterCells count] == 3 && [root.emitterCells objectAtIndex: 0] == water);
+        CHECK([root valueForKeyPath: @"emitterCells.fire"] == secondFire);
+        CHECK([raised(^{ [root setValue: nil forKeyPath: @"emitterCells.water"]; }) isEqual: NSInvalidArgumentException]);
+        CHECK([root.emitterCells count] == 3);
+
+        // The members of contentsRect.
+        CAEmitterCell *cell = cellNamed(@"cell", 1);
+        CHECK([[cell valueForKeyPath: @"contentsRect.size.width"] isEqual: @1]);
+        [cell setValue: @0.25 forKeyPath: @"contentsRect.origin.x"];
+        [cell setValue: @0.5 forKeyPath: @"contentsRect.size.height"];
+        CHECK(CGRectEqualToRect(cell.contentsRect, CGRectMake(0.25, 0, 1, 0.5)));
+        CHECK([[cell valueForKeyPath: @"contentsRect.origin"] isEqual: [NSValue valueWithPoint: NSMakePoint(0.25, 0)]]);
+        CHECK([[cell valueForKeyPath: @"contentsRect.size"] isEqual: [NSValue valueWithSize: NSMakeSize(1, 0.5)]]);
+        [cell setValue: [NSValue valueWithPoint: NSMakePoint(0.5, 0.125)] forKeyPath: @"contentsRect.origin"];
+        [cell setValue: [NSValue valueWithSize: NSMakeSize(0.25, 0.75)] forKeyPath: @"contentsRect.size"];
+        CHECK(CGRectEqualToRect(cell.contentsRect, CGRectMake(0.5, 0.125, 0.25, 0.75)));
+        CHECK([raised(^{ [cell valueForKeyPath: @"contentsRect.other"]; }) isEqual: NSUndefinedKeyException]);
+        CHECK([raised(^{ [cell setValue: @1 forKeyPath: @"contentsRect.size.other"]; }) isEqual: NSUndefinedKeyException]);
+
+        // A cell has no position; other keys hold any object.
+        CHECK([cell valueForKeyPath: @"position.x"] == nil);
+        [cell setValue: @[deep, smoke] forKey: @"mine"];
+        CHECK([[cell valueForKeyPath: @"mine.smoke.birthRate"] isEqual: @3]);
+        cell.style = @{@"some": @{@"key": @7}};
+        CHECK([[cell valueForKeyPath: @"style.some.key"] isEqual: @7]);
+        CHECK([[cell valueForKeyPath: @"name.length"] isEqual: @4]);
+    }
+    printf(failures ? "FAIL: %d checks\n" : "PASS\n", failures);
+    return failures != 0;
+}
