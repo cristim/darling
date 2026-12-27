@@ -5,7 +5,7 @@ set(DARLING_TEST_RUNNER "darling;exec" CACHE STRING
 	"Command list used to execute Darwin regression programs")
 
 # darling_guest_test(<name> [DISPLAY] [ARC] [ARCHS <arch>...] LIBRARIES <framework>...)
-# builds tests/src/<name>.m (or .c) for each enabled slice named and registers one test per slice. A DISPLAY test draws with
+# builds tests/src/<name>.m (or .c, .mm) for each enabled slice named and registers one test per slice. A DISPLAY test draws with
 # OpenGL and is skipped without an X11 or Wayland display.
 function(darling_guest_test name)
 	cmake_parse_arguments(T "DISPLAY;ARC" "" "ARCHS;LIBRARIES" ${ARGN})
@@ -19,6 +19,9 @@ function(darling_guest_test name)
 	set(source ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/${name}.m)
 	if (NOT EXISTS ${source})
 		set(source ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/${name}.c)
+	endif()
+	if (NOT EXISTS ${source})
+		set(source ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/${name}.mm)
 	endif()
 	foreach (arch IN LISTS T_ARCHS)
 		if (NOT "${arch}" IN_LIST DARLING_ARCHS)
@@ -1249,6 +1252,242 @@ if (TARGET iCloudQuotaUI AND DARLING_ARCHS_64BIT)
 		target_link_libraries(${target} system objc Foundation AppKit iCloudQuotaUI)
 		add_test(NAME ${target} COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:${target}>)
 		set_tests_properties(${target} PROPERTIES TIMEOUT 60)
+	endforeach()
+endif()
+
+# The classes and constants of small private frameworks that are 64-bit only
+if (TARGET ApplePushService AND TARGET ApplicationFirewall AND TARGET AskPermission AND TARGET BiomeLibrary
+		AND TARGET ChronoServices AND TARGET ContactsAutocomplete AND TARGET CoreSuggestions AND TARGET FamilyCircle
+		AND TARGET IntlPreferences AND TARGET PhotosFormats AND TARGET SocialAppsCore AND TARGET SystemDesktopAppearance
+		AND DARLING_ARCHS_64BIT)
+	darling_guest_test(private_stub_names ARCHS ${DARLING_ARCHS_64BIT})
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(private_stub_names_${arch} ApplePushService ApplicationFirewall AskPermission BiomeLibrary
+			ChronoServices ContactsAutocomplete CoreSuggestions FamilyCircle IntlPreferences PhotosFormats SocialAppsCore
+			SystemDesktopAppearance)
+	endforeach()
+endif()
+
+# The same for frameworks that use AppKit or exist only for Mac Catalyst
+if (TARGET AOSUI AND TARGET CallsSearch AND TARGET CharacterPicker AND TARGET ContactsAutocompleteUI AND TARGET IntentsCore
+		AND TARGET LoginUIKit AND TARGET TeaSnappy AND DARLING_ARCHS_64BIT)
+	darling_guest_test(private_stub_views ARCHS ${DARLING_ARCHS_64BIT} LIBRARIES AppKit CoreGraphics)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(private_stub_views_${arch} AOSUI CallsSearch CharacterPicker ContactsAutocompleteUI IntentsCore
+			LoginUIKit TeaSnappy)
+	endforeach()
+endif()
+
+# Private frameworks of News, Stocks, FaceTime, Phone, Books and VoiceMemos
+if (TARGET AudioToolboxCore AND TARGET CallsDialer AND TARGET NewsUI AND TARGET PhoneKit
+		AND TARGET Silex AND TARGET UIAccessibility AND DARLING_ARCHS_64BIT)
+	darling_guest_test(private_stub_apps ARCHS ${DARLING_ARCHS_64BIT})
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(private_stub_apps_${arch} AudioToolboxCore CallsDialer NewsUI PhoneKit Silex
+			UIAccessibility)
+	endforeach()
+endif()
+
+# Private frameworks of Migration Assistant, Audio MIDI Setup, Disk Utility and System Information
+if (TARGET AboutSettings AND TARGET ExpansionSlotSupport AND TARGET FindMyDeviceUI AND TARGET MobileObliteration AND TARGET Restore
+		AND TARGET SPSupport AND TARGET Seeding AND TARGET SetupAssistantFramework AND TARGET apfs_boot_mount AND TARGET caulk
+		AND DARLING_ARCHS_64BIT)
+	darling_guest_test(private_stub_utilities ARCHS ${DARLING_ARCHS_64BIT} LIBRARIES cxx)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(private_stub_utilities_${arch} AboutSettings ExpansionSlotSupport FindMyDeviceUI MobileObliteration Restore
+			SPSupport Seeding SetupAssistantFramework apfs_boot_mount caulk)
+	endforeach()
+endif()
+
+# Private frameworks of Clock
+if (TARGET MobileTimer AND TARGET MobileTimerSupport AND TARGET MobileTimerUI AND TARGET NetAppsUtilitiesUI AND DARLING_ARCHS_64BIT)
+	# DISPLAY: UIKit asks the screen for its scale.
+	darling_guest_test(private_stub_clock DISPLAY ARCHS ${DARLING_ARCHS_64BIT})
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(private_stub_clock_${arch} MobileTimer MobileTimerSupport MobileTimerUI NetAppsUtilitiesUI)
+	endforeach()
+endif()
+
+# Private frameworks of Print Center
+if (TARGET PrintKit AND TARGET LinkMetadata AND DARLING_ARCHS_64BIT)
+	darling_guest_test(private_stub_print ARCHS ${DARLING_ARCHS_64BIT})
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(private_stub_print_${arch} PrintKit LinkMetadata)
+	endforeach()
+endif()
+
+# Private frameworks of Tips, Messages, System Settings and TV
+if (TARGET CoreFollowUpUI AND TARGET FTServices AND TARGET HelpData AND TARGET IDSFoundation AND TARGET PreferencePanesSupport AND TARGET SymptomDiagnosticReporter AND DARLING_ARCHS_64BIT)
+	darling_guest_test(private_stub_help ARCHS ${DARLING_ARCHS_64BIT})
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(private_stub_help_${arch} CoreFollowUpUI FTServices HelpData IDSFoundation PreferencePanesSupport SymptomDiagnosticReporter)
+	endforeach()
+endif()
+
+# CallHistory, for Phone and FaceTime
+if (TARGET CallHistory AND DARLING_ARCHS_64BIT)
+	darling_guest_test(private_stub_callhistory ARCHS ${DARLING_ARCHS_64BIT})
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(private_stub_callhistory_${arch} CallHistory)
+	endforeach()
+endif()
+
+# AMPDesktopUI, for Music and TV
+if (TARGET AMPDesktopUI AND DARLING_ARCHS_64BIT)
+	darling_guest_test(private_stub_ampdesktopui DISPLAY ARCHS ${DARLING_ARCHS_64BIT} LIBRARIES AppKit QuartzCore CoreGraphics)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(private_stub_ampdesktopui_${arch} AMPDesktopUI)
+	endforeach()
+endif()
+
+# Private frameworks of Maps, News and Weather
+if (TARGET MapsSync AND TARGET TeaFoundation AND DARLING_ARCHS_64BIT)
+	darling_guest_test(private_stub_mapssync ARCHS ${DARLING_ARCHS_64BIT})
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(private_stub_mapssync_${arch} MapsSync TeaFoundation)
+	endforeach()
+endif()
+
+# The private framework of Voice Memos
+if (TARGET VoiceMemos AND DARLING_ARCHS_64BIT)
+	darling_guest_test(private_stub_voicememos ARCHS ${DARLING_ARCHS_64BIT} LIBRARIES CoreMedia QuartzCore)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(private_stub_voicememos_${arch} VoiceMemos)
+	endforeach()
+endif()
+
+# Private frameworks of Shortcuts
+if (TARGET VoiceShortcutClient AND TARGET ContentKit AND DARLING_ARCHS_64BIT)
+	darling_guest_test(private_stub_shortcuts ARCHS ${DARLING_ARCHS_64BIT})
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(private_stub_shortcuts_${arch} VoiceShortcutClient ContentKit)
+	endforeach()
+endif()
+
+# Private frameworks of App Store, Books, Find My and Podcasts
+if (TARGET AppStoreDaemon AND TARGET AppStoreFoundation AND TARGET BookKit AND TARGET FMCore
+		AND TARGET PodcastServices AND DARLING_ARCHS_64BIT)
+	darling_guest_test(private_stub_services ARCHS ${DARLING_ARCHS_64BIT})
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(private_stub_services_${arch} AppStoreDaemon AppStoreFoundation BookKit FMCore
+			PodcastServices)
+	endforeach()
+endif()
+
+# Private frameworks of Books
+if (TARGET BookCoverUtility AND TARGET BookLibraryCore AND TARGET BookUtility AND DARLING_ARCHS_64BIT)
+	darling_guest_test(private_stub_books ARCHS ${DARLING_ARCHS_64BIT} LIBRARIES CoreGraphics)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(private_stub_books_${arch} BookCoverUtility BookLibraryCore BookUtility)
+	endforeach()
+endif()
+
+# Private frameworks of News
+if (TARGET NewsFoundation AND TARGET NewsServicesInternal AND TARGET NewsTransport AND DARLING_ARCHS_64BIT)
+	darling_guest_test(private_stub_news ARCHS ${DARLING_ARCHS_64BIT})
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(private_stub_news_${arch} NewsFoundation NewsServicesInternal NewsTransport)
+	endforeach()
+endif()
+
+# Private frameworks of Photos, Find My, Passwords and TV
+if (TARGET MediaConversionService AND TARGET SafariCore AND TARGET ShareServicesCore AND TARGET SocialUI
+		AND TARGET SPOwner AND TARGET TVLibrary AND DARLING_ARCHS_64BIT)
+	darling_guest_test(private_stub_media ARCHS ${DARLING_ARCHS_64BIT})
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(private_stub_media_${arch} MediaConversionService SafariCore ShareServicesCore SocialUI
+			SPOwner TVLibrary)
+	endforeach()
+endif()
+
+# Private framework of Messages
+if (TARGET IMSharedUtilities AND DARLING_ARCHS_64BIT)
+	darling_guest_test(private_stub_messages ARCHS ${DARLING_ARCHS_64BIT})
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(private_stub_messages_${arch} IMSharedUtilities)
+	endforeach()
+endif()
+
+# Private frameworks of Photos
+if (TARGET PhotoFoundationLegacy AND TARGET PhotoLibraryServicesCore AND TARGET UXKit AND DARLING_ARCHS_64BIT)
+	darling_guest_test(private_stub_photos ARCHS ${DARLING_ARCHS_64BIT} LIBRARIES CoreMedia)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(private_stub_photos_${arch} PhotoFoundationLegacy PhotoLibraryServicesCore UXKit)
+	endforeach()
+endif()
+
+# Private framework of Screen Sharing
+if (TARGET ScreenSharing AND DARLING_ARCHS_64BIT)
+	darling_guest_test(private_stub_screensharing ARCHS ${DARLING_ARCHS_64BIT})
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(private_stub_screensharing_${arch} ScreenSharing)
+	endforeach()
+endif()
+
+# Small private frameworks of Find My, News, Weather, VoiceOver Utility and others
+if (TARGET AXAssetLoader AND TARGET AccessibilitySharedSupport AND TARGET BackgroundTaskManagement AND
+		TARGET BluetoothManager AND TARGET BluetoothServices AND TARGET CloudDocs AND TARGET CloudSharing
+		AND TARGET CoreBluetoothUI AND TARGET CoreMediaStream AND TARGET FMCoreLite AND TARGET FMF AND
+		TARGET FamilyCircleUI AND TARGET FindMyDevice AND TARGET HMFoundation AND TARGET
+		IntelligencePlatform AND TARGET MultitouchSupport AND TARGET PersonalizationPortrait AND
+		DARLING_ARCHS_64BIT)
+	darling_guest_test(private_stub_small ARCHS ${DARLING_ARCHS_64BIT})
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(private_stub_small_${arch} AXAssetLoader AccessibilitySharedSupport BackgroundTaskManagement BluetoothManager BluetoothServices
+			CloudDocs CloudSharing CoreBluetoothUI CoreMediaStream FMCoreLite FMF FamilyCircleUI FindMyDevice
+			HMFoundation IntelligencePlatform MultitouchSupport PersonalizationPortrait)
+	endforeach()
+endif()
+
+# More private frameworks of Photos
+if (TARGET GridZero AND TARGET LibraryRepair AND TARGET Mondrian AND TARGET NeutrinoCore AND TARGET
+		PhotoFoundation AND TARGET PhotosPlayer AND TARGET PhotosUIPrivate AND TARGET Tungsten AND TARGET
+		UXKit AND DARLING_ARCHS_64BIT)
+	darling_guest_test(private_stub_photos2 ARCHS ${DARLING_ARCHS_64BIT} LIBRARIES CoreGraphics)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(private_stub_photos2_${arch} GridZero LibraryRepair Mondrian NeutrinoCore PhotoFoundation PhotosPlayer PhotosUIPrivate Tungsten
+			UXKit)
+	endforeach()
+endif()
+
+# Private frameworks of Photos for image editing
+if (TARGET NeutrinoCore AND TARGET NeutrinoKit AND TARGET PAImaging AND TARGET PAImagingCore AND TARGET PhotoImaging
+		AND DARLING_ARCHS_64BIT)
+	darling_guest_test(private_stub_imaging ARCHS ${DARLING_ARCHS_64BIT})
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(private_stub_imaging_${arch} NeutrinoCore NeutrinoKit PAImaging PAImagingCore PhotoImaging)
+	endforeach()
+endif()
+
+# Private frameworks of Photos for libraries, slideshows and print products
+if (TARGET PhotoLibraryServices AND TARGET PhotoPrintProduct AND TARGET Slideshows AND TARGET UXKit AND DARLING_ARCHS_64BIT)
+	darling_guest_test(private_stub_slideshows ARCHS ${DARLING_ARCHS_64BIT})
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(private_stub_slideshows_${arch} PhotoLibraryServices PhotoPrintProduct Slideshows UXKit)
+	endforeach()
+endif()
+
+# Geometry for editing photos
+if (TARGET Geode AND TARGET PhotosImagingFoundation AND DARLING_ARCHS_64BIT)
+	darling_guest_test(private_photosimaging ARCHS ${DARLING_ARCHS_64BIT} LIBRARIES CoreGraphics)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(private_photosimaging_${arch} Geode PhotosImagingFoundation)
+	endforeach()
+endif()
+
+# Geometry, collections, texts and queues of PhotosUIFoundation
+if (TARGET PhotosUIFoundation AND DARLING_ARCHS_64BIT)
+	darling_guest_test(private_photosuifoundation ARCHS ${DARLING_ARCHS_64BIT} LIBRARIES AppKit)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(private_photosuifoundation_${arch} PhotosUIFoundation)
+	endforeach()
+endif()
+
+# The functions of PhotosFormats
+if (TARGET PhotosFormats AND DARLING_ARCHS_64BIT)
+	darling_guest_test(photosformats_functions ARCHS ${DARLING_ARCHS_64BIT} LIBRARIES UniformTypeIdentifiers)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(photosformats_functions_${arch} PhotosFormats)
 	endforeach()
 endif()
 
