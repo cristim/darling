@@ -1,0 +1,16 @@
+name: photosui test on macOS
+on: push
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-26-intel
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: project
+        timeout-minutes: 4
+        run: |
+          sw_vers
+          clang -fobjc-arc -Wno-nonnull -framework AppKit -framework Photos -framework PhotosUI -framework MapKit photosui_picker.m -o t
+          ./t < /dev/null
