@@ -27,6 +27,10 @@ static int failures;
 
 #define CHECK(cond) do { if (!(cond)) { printf("FAIL line %d: %s\n", __LINE__, #cond); failures++; } } while (0)
 
+// Checks what look() has counted, and prints the counts if they are wrong.
+#define CHECK_PIXELS(p, cond) do { if (!(cond)) { printf("FAIL line %d: %s: painted %d tinted %d white %d black %d, %d..%d %d..%d\n", \
+    __LINE__, #cond, p.painted, p.tinted, p.white, p.blackened, p.minX, p.maxX, p.minY, p.maxY); failures++; } } while (0)
+
 // Has the views ready before they are asked for.
 @interface Delegate : NSObject <MKMapViewDelegate>
 {
@@ -152,9 +156,9 @@ int main(void)
 
         // An image fills its view, whatever its size, and is upright.
         Pixels p = look(image, 0, 1, 0, 0.1);
-        CHECK(p.painted == 200 && p.tinted == 100);
+        CHECK_PIXELS(p, p.painted == 200 && p.tinted == 100);
         p = look(stretched, 0, 1, 0, 0.1);
-        CHECK(p.painted == 1600 && abs(p.tinted - 800) <= 40);
+        CHECK_PIXELS(p, p.painted == 1600 && abs(p.tinted - 800) <= 40);
         NSBitmapImageRep *bitmap = [image bitmapImageRepForCachingDisplayInRect:image.bounds];
         [image cacheDisplayInRect:image.bounds toBitmapImageRep:bitmap];
         CHECK([[bitmap colorAtX:bitmap.pixelsWide / 2 y:1] colorUsingColorSpace:[NSColorSpace sRGBColorSpace]].greenComponent > 0.9);
@@ -162,30 +166,30 @@ int main(void)
 
         // A balloon as wide as the view with a tip below, and something white in it.
         p = look(marker, 235 / 255.0, 75 / 255.0, 98 / 255.0, 0.15);
-        CHECK(p.painted > 1200 && p.painted < 1400 && p.minX == 0 && p.maxX == 39 && p.minY == 0 && p.maxY >= 42);
-        CHECK(p.tinted > 700 && p.white > 50);
+        CHECK_PIXELS(p, p.painted > 1200 && p.painted < 1400 && p.minX == 0 && p.maxX == 39 && p.minY == 0 && p.maxY >= 42);
+        CHECK_PIXELS(p, p.tinted > 700 && p.white > 50);
         p = look(blue, 0.12, 0.12, 0.9, 0.25);
-        CHECK(p.painted > 1200 && p.tinted > 700);
+        CHECK_PIXELS(p, p.painted > 1200 && p.tinted > 700);
         p = look(text, 235 / 255.0, 75 / 255.0, 98 / 255.0, 0.15);
-        CHECK(p.tinted > 500 && p.blackened > 20);
+        CHECK_PIXELS(p, p.tinted > 500 && p.blackened > 20);
 
         // The image of a glyph gives only its shape.
         p = look(glyph, 0, 1, 0, 0.2);
-        CHECK(p.tinted == 0 && p.white > 100);
+        CHECK_PIXELS(p, p.tinted == 0 && p.white > 100);
         p = look(black, 0, 1, 0, 0.2);
-        CHECK(p.tinted == 0 && p.blackened > 100);
+        CHECK_PIXELS(p, p.tinted == 0 && p.blackened > 100);
 
         p = look(pin, 1, 56 / 255.0, 60 / 255.0, 0.1);
-        CHECK(p.tinted > 80 && p.minX <= 2 && p.maxX >= 12 && p.maxX <= 14 && p.minY <= 2 && p.maxY >= 34);
+        CHECK_PIXELS(p, p.tinted > 80 && p.minX <= 2 && p.maxX >= 12 && p.maxX <= 14 && p.minY <= 2 && p.maxY >= 34);
         p = look(purple, 203 / 255.0, 48 / 255.0, 224 / 255.0, 0.1);
-        CHECK(p.tinted > 80);
+        CHECK_PIXELS(p, p.tinted > 80);
 
         // A change after the first drawing shows.
         blue.markerTintColor = rgb(0, 1, 0);
         image.image = nil;
         [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:1]];
         p = look(blue, 0.12, 0.9, 0.12, 0.25);
-        CHECK(p.tinted > 700);
+        CHECK_PIXELS(p, p.tinted > 700);
         CHECK(look(image, 0, 1, 0, 0.1).painted == 0);
     }
     printf(failures == 0 ? "PASS\n" : "%d failures\n", failures);
