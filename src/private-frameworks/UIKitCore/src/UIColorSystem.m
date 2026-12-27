@@ -45,12 +45,17 @@
 
 - (Class)classForCoder { return [UIColor class]; }
 
+/* An archive that names this class itself gives a plain color. */
++ (BOOL)supportsSecureCoding { return YES; }
+- (instancetype)initWithCoder:(NSCoder *)coder { return (id)[[UIColor alloc] initWithCoder:coder]; }
+
 /* QUIRK: a system color decodes as itself, and an application's dynamic color
  * still follows the style.  Tier 2 (black-box), macOS 26.7.3:
  * https://github.com/cristim/darling/actions/runs/52043068132, test
  * uikit_color_archive.  The components are those of the light style, for a
  * reader that knows neither key.
- * GUESS: only the style is kept, not what a provider does with other traits. */
+ * GUESS: only the style is kept, not what a provider does with other traits.
+ * The key for the dark color is Darling's own. */
 - (void)encodeWithCoder:(NSCoder *)coder
 {
 	UITraitCollection *light = [UITraitCollection traitCollectionWithUserInterfaceStyle:UIUserInterfaceStyleLight];
@@ -219,6 +224,21 @@ static UIColor *rgba(const uint8_t *c)
 		return [UIColor color];
 #include "UIColorSystemValues.h"
 	SYSTEM_COLOR(tintColor)
+	SYSTEM_COLOR(blackColor)
+	SYSTEM_COLOR(whiteColor)
+	SYSTEM_COLOR(clearColor)
+	SYSTEM_COLOR(redColor)
+	SYSTEM_COLOR(greenColor)
+	SYSTEM_COLOR(blueColor)
+	SYSTEM_COLOR(darkGrayColor)
+	SYSTEM_COLOR(lightGrayColor)
+	SYSTEM_COLOR(grayColor)
+	SYSTEM_COLOR(cyanColor)
+	SYSTEM_COLOR(yellowColor)
+	SYSTEM_COLOR(magentaColor)
+	SYSTEM_COLOR(orangeColor)
+	SYSTEM_COLOR(purpleColor)
+	SYSTEM_COLOR(brownColor)
 	SYSTEM_COLOR(groupTableViewBackgroundColor)
 	SYSTEM_COLOR(viewFlipsideBackgroundColor)
 	SYSTEM_COLOR(scrollViewTexturedBackgroundColor)

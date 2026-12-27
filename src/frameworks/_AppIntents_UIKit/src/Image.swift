@@ -24,15 +24,18 @@ import UIKit
 extension DisplayRepresentation.Image {
     /// A system symbol in the given color and configuration.
     // QUIRK: the result is never nil, not even for an empty name or one that no symbol has. Two images are equal only
-    // if the name, the color and the configuration are, and an encoded image keeps all three. Tier 2 (black-box), macOS 26.7.3:
-    // https://github.com/cristim/darling/actions/runs/52040982489, test appintents_uikit.
+    // if the name, the color and the configuration are, and an encoded image keeps all three. A pattern color counts
+    // as no color, but a configuration with one does not count as no configuration. Tier 2 (black-box), macOS 26.7.3:
+    // https://github.com/cristim/darling/actions/runs/52040982489 and 52044005858, test appintents_uikit.
+    // GUESS: two different configurations with patterns are equal here.
     public init?(systemName name: String, tintColor: UIColor? = nil,
                  symbolConfiguration: UIImage.SymbolConfiguration? = nil) {
         self.init(systemName: name, archivedTintColor: tintColor.flatMap(archive),
-                  archivedSymbolConfiguration: symbolConfiguration.flatMap(archive))
+                  archivedSymbolConfiguration: symbolConfiguration.map { archive($0) ?? Data() })
     }
 }
 
+// Nil for what cannot be archived: a pattern, or a configuration with one.
 private func archive(_ object: NSObject) -> Data? {
     try? NSKeyedArchiver.archivedData(withRootObject: object, requiringSecureCoding: true)
 }

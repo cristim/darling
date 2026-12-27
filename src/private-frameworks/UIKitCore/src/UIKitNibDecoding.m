@@ -1449,20 +1449,22 @@ GESTURE_CODING(UIScreenEdgePanGestureRecognizer)
 
 #pragma mark - Colours, effects and images
 
-/* A gray or RGB color. */
-static UIColor *colorFromComponents(NSCoder *coder)
+/* Gray and alpha, or RGB and alpha: the count of the components. */
+static int decodeComponents(NSCoder *coder, CGFloat c[4])
 {
-	NSInteger components = [coder decodeIntegerForKey:@"UIColorComponentCount"];
+	NSInteger count = [coder decodeIntegerForKey:@"UIColorComponentCount"];
 	CGFloat alpha = [coder containsValueForKey:@"UIAlpha"] ? [coder decodeDoubleForKey:@"UIAlpha"] : 1;
-	if (components == 2 || ([coder containsValueForKey:@"UIWhite"] && ![coder containsValueForKey:@"UIRed"]))
-		return [[UIColor alloc] initWithWhite:[coder decodeDoubleForKey:@"UIWhite"] alpha:alpha];
+	if (count == 2 || ([coder containsValueForKey:@"UIWhite"] && ![coder containsValueForKey:@"UIRed"])) {
+		c[0] = [coder decodeDoubleForKey:@"UIWhite"];
+		c[1] = alpha;
+		return 2;
+	}
 	/* The "-Double" keys keep the precision the float ones lose. */
-	CGFloat red = [coder containsValueForKey:@"UIRed-Double"] ? [coder decodeDoubleForKey:@"UIRed-Double"] : [coder decodeDoubleForKey:@"UIRed"];
-	CGFloat green = [coder containsValueForKey:@"UIGreen-Double"] ? [coder decodeDoubleForKey:@"UIGreen-Double"] : [coder decodeDoubleForKey:@"UIGreen"];
-	CGFloat blue = [coder containsValueForKey:@"UIBlue-Double"] ? [coder decodeDoubleForKey:@"UIBlue-Double"] : [coder decodeDoubleForKey:@"UIBlue"];
-	if ([coder containsValueForKey:@"UIAlpha-Double"])
-		alpha = [coder decodeDoubleForKey:@"UIAlpha-Double"];
-	return [[UIColor alloc] initWithRed:red green:green blue:blue alpha:alpha];
+	c[0] = [coder containsValueForKey:@"UIRed-Double"] ? [coder decodeDoubleForKey:@"UIRed-Double"] : [coder decodeDoubleForKey:@"UIRed"];
+	c[1] = [coder containsValueForKey:@"UIGreen-Double"] ? [coder decodeDoubleForKey:@"UIGreen-Double"] : [coder decodeDoubleForKey:@"UIGreen"];
+	c[2] = [coder containsValueForKey:@"UIBlue-Double"] ? [coder decodeDoubleForKey:@"UIBlue-Double"] : [coder decodeDoubleForKey:@"UIBlue"];
+	c[3] = [coder containsValueForKey:@"UIAlpha-Double"] ? [coder decodeDoubleForKey:@"UIAlpha-Double"] : alpha;
+	return 4;
 }
 
 @interface UIColor (DarlingSystemColorNames)
@@ -1493,15 +1495,18 @@ static UIColor *colorFromComponents(NSCoder *coder)
 		if (color != nil)
 			return color;
 	}
+	CGFloat c[4];
+	int count = decodeComponents(coder, c);
 	/* The dark half of a dynamic color; the components are the light one. */
 	UIColor *dark = [coder decodeObjectOfClass:[UIColor class] forKey:@"DarlingDarkColor"];
 	if (dark != nil && object_getClass(dark) == [UIColor class]) {
-		UIColor *light = colorFromComponents(coder);
+		UIColor *light = count == 2 ? [UIColor colorWithWhite:c[0] alpha:c[1]] : [UIColor colorWithRed:c[0] green:c[1] blue:c[2] alpha:c[3]];
 		return [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
 			return traits.userInterfaceStyle == UIUserInterfaceStyleDark ? dark : light;
 		}];
 	}
-	return colorFromComponents(coder);
+	/* On self: an application's subclass goes on with the result. */
+	return count == 2 ? [self initWithWhite:c[0] alpha:c[1]] : [self initWithRed:c[0] green:c[1] blue:c[2] alpha:c[3]];
 }
 
 - (void)encodeWithCoder:(NSCoder *)coder

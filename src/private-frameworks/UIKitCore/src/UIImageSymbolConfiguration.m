@@ -98,7 +98,9 @@ UIImageSymbolWeight UIImageSymbolWeightForFontWeight(CGFloat weight)
 	self = [super init];
 	if (self != nil) {
 		_pointSize = [coder decodeDoubleForKey:@"UIPointSize"];
-		if (!isfinite(_pointSize) || _pointSize < 0)
+		/* macOS keeps such a size, but here it would make the
+		 * configuration unequal to itself. */
+		if (!isfinite(_pointSize))
 			_pointSize = 0;
 		_weight = [coder decodeIntegerForKey:@"UIWeight"];
 		_symbolScale = [coder decodeIntegerForKey:@"UIScale"];

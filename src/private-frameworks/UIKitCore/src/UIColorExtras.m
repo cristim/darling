@@ -89,6 +89,10 @@ static void releasePattern(void *info)
 
 - (Class)classForCoder { return [UIColor class]; }
 
+/* An archive that names this class itself gives a plain color. */
++ (BOOL)supportsSecureCoding { return YES; }
+- (instancetype)initWithCoder:(NSCoder *)coder { return (id)[[UIColor alloc] initWithCoder:coder]; }
+
 /* QUIRK: a pattern cannot be archived; the archiver reports
  * NSCoderInvalidValueError.  Tier 2 (black-box), macOS 26.7.3:
  * https://github.com/cristim/darling/actions/runs/52043068132, test

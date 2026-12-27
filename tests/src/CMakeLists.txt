@@ -786,6 +786,9 @@ foreach (name IN ITEMS
 		if (NOT name STREQUAL uikit_textkit2_navigation) # written without ARC
 			target_compile_options(${name}_x86_64 PRIVATE -fobjc-arc)
 		endif()
+		if (name STREQUAL uikit_color_archive)
+			target_compile_options(${name}_x86_64 PRIVATE -DDARLING_ONLY)
+		endif()
 		target_compile_options(${name}_x86_64 PRIVATE -iframework "${DARLING_SWIFT_SDK}/System/iOSSupport/System/Library/Frameworks")
 		foreach (reexport IN ITEMS UIKitCore PrintKitUI ShareSheet DocumentManager)
 			set_property(TARGET ${name}_x86_64 APPEND_STRING PROPERTY LINK_FLAGS
