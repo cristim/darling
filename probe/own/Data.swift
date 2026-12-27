@@ -2,9 +2,11 @@
 
 import Foundation
 
+func invalid(_ value: Any, _ why: String) -> Error { EncodingError.invalidValue(value, EncodingError.Context(codingPath: [], debugDescription: why)) }
+
 /// Fails where Int64() would stop the program: not a number, or too large.
 func wholeNumber(_ value: Double) throws -> Int64 {
-	guard let number = Int64(exactly: value.rounded()) else { throw CocoaError(.propertyListWriteInvalid) }
+	guard let number = Int64(exactly: value.rounded()) else { throw invalid(value, "no whole number") }
 	return number
 }
 
@@ -182,7 +184,7 @@ open class JSON: NSObject {
 	}
 	open func toData(options: JSONSerialization.WritingOptions) throws -> Data {
 		// An application can write its data itself. For anything but JSON, the serialization raises an Objective-C exception.
-		guard JSONSerialization.isValidJSONObject(object) else { throw CocoaError(.propertyListWriteInvalid) }
+		guard JSONSerialization.isValidJSONObject(object) else { throw invalid(object, "no JSON") }
 		return try JSONSerialization.data(withJSONObject: object, options: options)
 	}
 }
