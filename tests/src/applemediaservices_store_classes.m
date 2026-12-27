@@ -6,23 +6,25 @@
 #include <stdio.h>
 #include <string.h>
 
-static const struct { const char *name, *superclass; } classes[] = {
-	{ "AMSAuthenticateTask", "AMSTask" },
-	{ "AMSBiometrics", "NSObject" },
-	{ "AMSBiometricsTokenUpdateTask", "AMSTask" },
-	{ "AMSBuyParams", "NSObject" },
-	{ "AMSDeviceOfferRegistrationTask", "AMSTask" },
-	{ "AMSFeatureFlagITFE", "NSObject" },
-	{ "AMSKeychainOptions", "NSObject" },
-	{ "AMSMarketingItemTask", "AMSTask" },
-	{ "AMSPurchase", "NSObject" },
-	{ "AMSSnapshotBagBuilder", "NSObject" },
+// coding is for NSCoding and NSSecureCoding
+static const struct { const char *name, *superclass; BOOL coding, copying; } classes[] = {
+	{ "AMSAuthenticateTask", "AMSTask", NO, NO },
+	{ "AMSBiometrics", "NSObject", NO, NO },
+	{ "AMSBiometricsTokenUpdateTask", "AMSTask", NO, NO },
+	{ "AMSBuyParams", "NSObject", YES, YES },
+	{ "AMSDeviceOfferRegistrationTask", "AMSTask", NO, NO },
+	{ "AMSFeatureFlagITFE", "NSObject", NO, NO },
+	{ "AMSKeychainOptions", "NSObject", YES, YES },
+	{ "AMSMarketingItemTask", "AMSTask", NO, NO },
+	{ "AMSPurchase", "NSObject", YES, YES },
+	{ "AMSSnapshotBagBuilder", "NSObject", NO, NO },
 };
 
 static const struct { const char *name, *value; } constants[] = {
 	{ "AMSAccountMediaTypeiTunes", "com.apple.AppleMediaServices.accountmediatype.itunes" },
 	{ "AMSBuyParamPropertyHasBeenAuthedForBuy", "hasBeenAuthedForBuy" },
 	{ "AMSHTTPHeaderSetCookie", "Set-Cookie" },
+	{ "AMSHTTPHeaderSetUserCookies", "X-Apple-Set-User-Cookie" },
 };
 
 int main(void)
@@ -41,6 +43,18 @@ int main(void)
 				printf("FAIL class %s\n", classes[i].name);
 				failures++;
 			}
+			if ([cls conformsToProtocol:@protocol(NSCoding)] != classes[i].coding
+					|| [cls conformsToProtocol:@protocol(NSSecureCoding)] != classes[i].coding
+					|| [cls conformsToProtocol:@protocol(NSCopying)] != classes[i].copying) {
+				printf("FAIL conformances of %s\n", classes[i].name);
+				failures++;
+			}
+		}
+		// Darling's value is not that of macOS, so only require a string
+		NSString *const *flag = dlsym(handle, "AMSAccountFlagAgeVerificationExpiration");
+		if (flag == NULL || ![*flag isKindOfClass:[NSString class]] || [*flag length] == 0) {
+			printf("FAIL constant AMSAccountFlagAgeVerificationExpiration\n");
+			failures++;
 		}
 		for (size_t i = 0; i < sizeof(constants) / sizeof(constants[0]); i++) {
 			NSString *const *address = dlsym(handle, constants[i].name);

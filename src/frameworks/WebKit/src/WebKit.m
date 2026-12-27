@@ -6436,7 +6436,7 @@ void* WKPreferencesSetResourceUsageOverlayVisible(void) {
     return NULL;
 }
 
-// Deprecated in WebKit, which ignores the arguments and keeps the access restricted
+// Deprecated: WebKit ignores the arguments and does nothing
 // (Source/WebKit/UIProcess/API/C/WKPreferences.cpp).
 void WKPreferencesSetRestrictedHTTPResponseAccess(const void *preferences, bool enabled) {
 }

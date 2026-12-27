@@ -24,6 +24,10 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 NSString *const AKAppleIDAuthenticationErrorDomain = @"AKAuthenticationError";
 // The value is that of macOS 26 (black-box). Nothing posts it. Test: tests/src/authkit-symbols.m
 NSString *const AKAppleIDEmailsDidChangeNotification = @"AKAppleIDEmailsDidChangeNotification";
+// The values are those of macOS 26 (black-box). Test: tests/src/authkit-symbols.m
+NSString *const AKAuthenticationDSIDKey = @"AKDSID";
+NSString *const AKAuthenticationPasswordKey = @"AKPassword";
+NSString *const AKAuthenticationRememberPasswordKey = @"AKRememberPassword";
 // Values read via dlsym on macOS 26 (arm64e).
 // Test: tests/src/authkit-symbols.m
 NSString *const AKPrivateEmailErrorDomain = @"AKPrivateEmailError";

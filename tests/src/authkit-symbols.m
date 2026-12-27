@@ -143,6 +143,9 @@ int main(void)
 	check_const(handle, "AKPrivateEmailErrorDomain", "AKPrivateEmailError");
 	check_const(handle, "AKSecurityUpgradeContextGeneric", "com.apple.authkit.generic");
 	check_const(handle, "AKAppleIDEmailsDidChangeNotification", "AKAppleIDEmailsDidChangeNotification");
+	check_const(handle, "AKAuthenticationDSIDKey", "AKDSID");
+	check_const(handle, "AKAuthenticationPasswordKey", "AKPassword");
+	check_const(handle, "AKAuthenticationRememberPasswordKey", "AKRememberPassword");
 	[pool release];
 	if (g_failures == 0)
 		printf("PASS\n");

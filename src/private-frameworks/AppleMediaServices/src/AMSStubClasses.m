@@ -174,16 +174,40 @@ STUB_SUBCLASS(AMSMutableBagKeySet, AMSBagKeySet)
 STUB_SUBCLASS(AMSMutableLogConfig, AMSLogConfig)
 STUB_SUBCLASS(AMSUserNotificationAuthorizationTask, AMSTask)
 
-// Only the names and superclasses are known (macOS 26): these exist so that apps load, and do not work.
-// The tasks answer unknown messages with nil like AMSTask; the others have no methods of their own.
+// Only the names, superclasses and conformances are known (macOS 26): these exist so that apps load, and do not
+// work. Like the placeholders above, they answer unknown messages with nil.
 // Test: tests/src/applemediaservices_store_classes.m
 STUB_SUBCLASS(AMSAuthenticateTask, AMSTask)
 STUB_SUBCLASS(AMSBiometricsTokenUpdateTask, AMSTask)
 STUB_SUBCLASS(AMSDeviceOfferRegistrationTask, AMSTask)
 STUB_SUBCLASS(AMSMarketingItemTask, AMSTask)
-STUB_SUBCLASS(AMSBiometrics, NSObject)
-STUB_SUBCLASS(AMSBuyParams, NSObject)
-STUB_SUBCLASS(AMSFeatureFlagITFE, NSObject)
-STUB_SUBCLASS(AMSKeychainOptions, NSObject)
-STUB_SUBCLASS(AMSPurchase, NSObject)
-STUB_SUBCLASS(AMSSnapshotBagBuilder, NSObject)
+STUB_CLASS(AMSBiometrics)
+STUB_CLASS(AMSFeatureFlagITFE)
+STUB_CLASS(AMSSnapshotBagBuilder)
+
+__attribute__((visibility("default")))
+@interface AMSBuyParams : NSObject <NSSecureCoding, NSCopying>
+@end
+@implementation AMSBuyParams
+STUB_FORWARDING
+STUB_SECURE_CODING
+STUB_COPYING
+@end
+
+__attribute__((visibility("default")))
+@interface AMSKeychainOptions : NSObject <NSSecureCoding, NSCopying>
+@end
+@implementation AMSKeychainOptions
+STUB_FORWARDING
+STUB_SECURE_CODING
+STUB_COPYING
+@end
+
+__attribute__((visibility("default")))
+@interface AMSPurchase : NSObject <NSSecureCoding, NSCopying>
+@end
+@implementation AMSPurchase
+STUB_FORWARDING
+STUB_SECURE_CODING
+STUB_COPYING
+@end

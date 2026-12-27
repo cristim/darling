@@ -6,6 +6,8 @@
 // The values are those of macOS 26. Nothing here posts the notifications.
 // Test: tests/src/applemediaservices_symbols.m, tests/src/applemediaservices_store_classes.m
 NSString * const AMSAccountCookiesChangedNotificationName = @"com.apple.AppleMediaServices.cookieschanged";
+// GUESS: the value on macOS is another one, not known; it only has to be the same everywhere inside Darling.
+NSString * const AMSAccountFlagAgeVerificationExpiration = @"AMSAccountFlagAgeVerificationExpiration";
 NSString * const AMSAccountFlagPersonalization = @"personalization";
 NSString * const AMSAccountFlagUnderThirteen = @"underThirteen";
 NSString * const AMSAccountMediaTypeAppStore = @"com.apple.AppleMediaServices.accountmediatype.appstore";
@@ -19,6 +21,7 @@ NSString * const AMSBuyParamPropertyHasBeenAuthedForBuy = @"hasBeenAuthedForBuy"
 NSString * const AMSErrorUserInfoKeyStatusCode = @"AMSStatusCode";
 NSString * const AMSFamilyContentDeletionNotification = @"com.apple.StoreServices.SSVFamilyContentDeletionNotification";
 NSString * const AMSHTTPHeaderSetCookie = @"Set-Cookie";
+NSString * const AMSHTTPHeaderSetUserCookies = @"X-Apple-Set-User-Cookie";
 NSString * const AMSLookupKeyProfileLockup = @"lockup";
 NSString * const AMSLookupKeyProfileProduct = @"product";
 NSString * const AMSLookupKeyProfileURL = @"url";
