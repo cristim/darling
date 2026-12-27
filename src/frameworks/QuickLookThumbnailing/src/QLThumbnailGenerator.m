@@ -93,7 +93,7 @@ static void later(dispatch_block_t block)
 {
     if (!completionHandler)
         return;
-    QLThumbnailGenerationRequest *copy = [request _darlingCopy];
+    QLThumbnailGenerationRequest *copy = [request _darlingStart];
     later(^{
         Types types = copy.representationTypes;
         NSError *error = nil;
@@ -112,7 +112,7 @@ static void later(dispatch_block_t block)
 {
     if (!updateHandler)
         return;
-    QLThumbnailGenerationRequest *copy = [request _darlingCopy];
+    QLThumbnailGenerationRequest *copy = [request _darlingStart];
     later(^{
         // QUIRK: one call for each type, from the icon to the thumbnail; none without any type.
         Types types = copy.representationTypes;
@@ -148,7 +148,7 @@ static void later(dispatch_block_t block)
     // QUIRK: a type that is no image is a mistake of the caller, not an error.
     if (![contentType conformsToType:UTTypeImage])
         [NSException raise:NSInvalidArgumentException format:@"A thumbnail cannot be saved as %@.", contentType.identifier];
-    QLThumbnailGenerationRequest *copy = [request _darlingCopy];
+    QLThumbnailGenerationRequest *copy = [request _darlingStart];
     later(^{
         NSError *error = nil;
         QLThumbnailRepresentation *best = nil;

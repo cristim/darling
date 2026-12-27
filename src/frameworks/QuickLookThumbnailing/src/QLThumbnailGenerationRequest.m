@@ -66,8 +66,11 @@
     return _fileURL;
 }
 
-- (QLThumbnailGenerationRequest *)_darlingCopy
+// QUIRK: a request that was cancelled before its start is not cancelled.
+// Evidence: black-box observation on macOS 15.8.3 (tier 2). Test: tests/src/quicklook_thumbnails.m.
+- (QLThumbnailGenerationRequest *)_darlingStart
 {
+    _isCancelled = NO;
     QLThumbnailGenerationRequest *copy = [[[QLThumbnailGenerationRequest alloc] initWithFileAtURL:_fileURL size:_size scale:_scale
                                                                               representationTypes:_representationTypes] autorelease];
     copy->_contentType = [_contentType copy];
