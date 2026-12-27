@@ -49,10 +49,21 @@ static void click(NSView *view) {
 @interface FocusController : NSViewController <NSPopoverDelegate> {
 @public
     NSTextField *field;
-    BOOL whenAppeared;
+    BOOL whenAppeared, closing;
+    int asked, closed;
+    NSPopover *again;
 }
 @end
 @implementation FocusController
+- (BOOL) popoverShouldClose: (NSPopover *) popover {
+    asked++;
+    return YES;
+}
+- (void) popoverDidClose: (NSNotification *) note { closed++; }
+- (void) keyMoved: (NSNotification *) note {
+    if (closing)
+        [again close];
+}
 - (void) popoverWillShow: (NSNotification *) note {
     if (!whenAppeared)
         [[field window] makeFirstResponder: field];
@@ -162,6 +173,65 @@ int main(void) {
         [popover close];
         pump(0.5);
         report("the panel has the keyboard after it closed", [NSApp keyWindow] == panel);
+
+        // Shown again while it is shown, it keeps its focus.
+        [window makeKeyAndOrderFront: nil];
+        [popover setBehavior: NSPopoverBehaviorApplicationDefined];
+        chooser->whenAppeared = NO;
+        [popover setContentViewController: chooser];
+        [popover showRelativeToRect: NSZeroRect ofView: [window contentView] preferredEdge: NSMinYEdge];
+        [[fields[1] window] makeFirstResponder: fields[1]];
+        [popover showRelativeToRect: NSMakeRect(0, 0, 20, 20) ofView: [window contentView] preferredEdge: NSMinYEdge];
+        report("shown again, the same field is edited", [fields[1] currentEditor] != nil);
+        [popover close];
+        pump(0.3);
+
+        // Fields that only have each other as next key view.
+        FocusController *linked = [[FocusController alloc] init];
+        [linked setView: [[[NSView alloc] initWithFrame: NSMakeRect(0, 0, 200, 80)] autorelease]];
+        for (int i = 0; i < 2; i++) {
+            fields[i] = [[NSTextField alloc] initWithFrame: NSMakeRect(20, 45 - 40 * i, 160, 24)];
+            [[linked view] addSubview: fields[i]];
+        }
+        [fields[0] setNextKeyView: fields[1]];
+        [fields[1] setNextKeyView: fields[0]];
+        [popover setContentViewController: linked];
+        [popover showRelativeToRect: NSZeroRect ofView: [window contentView] preferredEdge: NSMinYEdge];
+        report("the first of two linked fields is edited", [fields[0] currentEditor] != nil);
+        [popover close];
+        pump(0.3);
+
+        // The popover disappears with its window.
+        NSPopoverBehavior behaviors[] = {NSPopoverBehaviorApplicationDefined, NSPopoverBehaviorTransient};
+        [popover setContentViewController: controller];
+        [popover setDelegate: linked];
+        for (int i = 0; i < 2; i++) {
+            linked->asked = linked->closed = 0;
+            [window makeKeyAndOrderFront: nil];
+            pump(0.3);
+            [popover setBehavior: behaviors[i]];
+            [popover showRelativeToRect: NSZeroRect ofView: [window contentView] preferredEdge: NSMinYEdge];
+            pump(0.3);
+            [window orderOut: nil];
+            pump(0.3);
+            report(i ? "a transient popover closes with its window" : "another popover disappears with its window",
+                   ![[content window] isVisible] && [popover isShown] == !i && linked->asked == i && linked->closed == i);
+            [popover close];
+        }
+
+        // Closing it again when the keyboard moves on sends no second message.
+        [window makeKeyAndOrderFront: nil];
+        pump(0.3);
+        linked->closed = 0;
+        linked->again = popover;
+        [[NSNotificationCenter defaultCenter] addObserver: linked selector: @selector(keyMoved:) name: NSWindowDidResignKeyNotification object: nil];
+        [[NSNotificationCenter defaultCenter] addObserver: linked selector: @selector(keyMoved:) name: NSWindowDidBecomeKeyNotification object: nil];
+        [popover showRelativeToRect: NSZeroRect ofView: [window contentView] preferredEdge: NSMinYEdge];
+        linked->closing = YES;
+        [popover close];
+        pump(0.3);
+        [[NSNotificationCenter defaultCenter] removeObserver: linked];
+        report("one close is one message", linked->closed == 1);
         printf("failures=%d\n", failures);
         return failures != 0;
     }
