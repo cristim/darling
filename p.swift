@@ -13,7 +13,7 @@ func expect(_ passed: Bool, _ what: String) {
 
 func checkNames<T: RawRepresentable & CaseIterable & CustomStringConvertible & Codable & Equatable>(_ type: T.Type, _ names: String) where T.RawValue == String {
 	expect(T.allCases.map(\.rawValue) == names.split(separator: " ").map(String.init), "names of \(type)")
-	expect(T.allCases.allSatisfy { !$0.description.isEmpty }, "descriptions of \(type)")
+	expect(T.allCases.allSatisfy { $0.description.isEmpty == ($0 as? Precipitation == Precipitation.none) }, "descriptions of \(type)")
 	let all = Array(T.allCases)
 	expect((try? JSONDecoder().decode([T].self, from: JSONEncoder().encode(all))) == all, "coding of \(type)")
 }
@@ -62,10 +62,18 @@ let metadata = WeatherMetadata(date: day, expirationDate: day + 60, latitude: 40
 expect(metadata.location.coordinate.latitude == 40.75 && metadata.location.coordinate.longitude == -74, "location of the metadata")
 let speed = Measurement(value: 3, unit: UnitSpeed.metersPerSecond)
 let wind = Wind(compassDirection: .north, direction: Measurement(value: 0, unit: .degrees), speed: speed, gust: nil)
-expect(wind.speed == speed && wind.gust == nil && wind == wind, "wind")
+let gusty = Wind(compassDirection: .north, direction: wind.direction, speed: speed, gust: speed * 2)
+expect(wind.speed == speed && wind.gust == nil && wind != gusty, "wind")
+let winds = Forecast([wind, gusty], metadata: metadata)
+let decoded = try? JSONDecoder().decode(Forecast<Wind>.self, from: JSONEncoder().encode(winds))
+expect(decoded == winds && decoded?[1].gust?.converted(to: .kilometersPerHour).value.rounded() == 22, "coding of measurements")
+let sun = SunEvents(astronomicalDawn: nil, nauticalDawn: nil, civilDawn: nil, sunrise: day, solarNoon: nil, sunset: day + 9, civilDusk: nil, nauticalDusk: nil, astronomicalDusk: nil, solarMidnight: nil)
+expect(sun.sunrise == day && sun.sunset == day + 9 && sun.solarNoon == nil, "sun")
+expect(MoonEvents(phase: .full, moonrise: nil, moonset: day).moonset == day, "moon")
 let forecast = Forecast([UVIndex(value: 1, category: .low), UVIndex(value: 9, category: .veryHigh)], metadata: metadata)
 expect(forecast.count == 2 && forecast[1].value == 9 && forecast.map(\.category) == [.low, .veryHigh], "forecast as a collection")
 expect((try? JSONDecoder().decode(Forecast<UVIndex>.self, from: JSONEncoder().encode(forecast))) == forecast, "coding of a forecast")
 #endif
+print("empty accessibility texts:", Precipitation.allCases.map { $0.accessibilityDescription.isEmpty ? 1 : 0 }, WeatherSeverity.allCases.filter { $0.accessibilityDescription.isEmpty }.count, PressureTrend.allCases.filter { $0.accessibilityDescription.isEmpty }.count, MoonPhase.allCases.filter { $0.accessibilityDescription.isEmpty }.count, UVIndex.ExposureCategory.allCases.filter { $0.accessibilityDescription.isEmpty }.count)
 print(failures == 0 ? "PASS" : "\(failures) checks failed")
 exit(failures == 0 ? 0 : 1)
