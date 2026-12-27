@@ -1,0 +1,16 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/smallobjc-kinds']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e; sw_vers -productVersion | sed 's/^/SY macOS /'; xcrun clang -fobjc-arc kinds.m -framework Foundation -o kinds && ./kinds | cat; echo "SY exit ${PIPESTATUS[0]}"
