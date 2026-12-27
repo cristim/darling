@@ -1,7 +1,7 @@
 /*
  This file is part of Darling.
 
- Copyright (C) 2025 Darling Developers
+ Copyright (C) 2025-2026 Darling Developers
 
  Darling is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -18,17 +18,22 @@
 */
 
 #import <AVFAudio/AVAudioEnvironmentNode.h>
+#import "AVAudioNodeInternal.h"
 
 @implementation AVAudioEnvironmentNode
 
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+- (instancetype)init
 {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+	if (!(self = [super init]))
+		return nil;
+	AVAudioNodeSetFormat(self, NO, 0, AVAudioDefaultStereoFormat(48000.0));
+	return self;
 }
 
-- (void)forwardInvocation:(NSInvocation *)anInvocation
+- (AVAudioNodeBus)nextAvailableInputBus
 {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+	// A detached node has no engine and no connections: the message to nil gives 0.
+	return [[self engine] _freeInputBusOfNode:self];
 }
 
 @end

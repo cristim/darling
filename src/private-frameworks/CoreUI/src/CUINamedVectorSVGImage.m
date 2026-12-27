@@ -17,18 +17,13 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <CoreUI/CUINamedVectorSVGImage.h>
+#import "CUINamedPrivate.h"
 
 @implementation CUINamedVectorSVGImage
 
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+- (NSData *)_svgData
 {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
-}
-
-- (void)forwardInvocation:(NSInvocation *)anInvocation
-{
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+    return [self _document];
 }
 
 @end

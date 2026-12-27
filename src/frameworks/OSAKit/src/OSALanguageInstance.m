@@ -18,17 +18,102 @@
 */
 
 #import <OSAKit/OSALanguageInstance.h>
+#import <OSAKit/OSALanguage.h>
+#include <dispatch/dispatch.h>
+#include <OpenScripting/OpenScripting.h>
+#import <darling-stub-forwarding.h>
 
+// A language instance is one instance of its language's scripting component, opened when first asked for.
 @implementation OSALanguageInstance
+
++ (instancetype)languageInstanceWithLanguage:(OSALanguage *)language
+{
+    return [[[self alloc] initWithLanguage:language] autorelease];
+}
+
++ (ComponentInstance)defaultAppleScriptComponentInstance
+{
+    static ComponentInstance instance;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        instance = OpenDefaultComponent(kOSAComponentType, kAppleScriptSubtype);
+    });
+    return instance;
+}
+
+- (instancetype)initWithLanguage:(OSALanguage *)language
+{
+    if (language == nil) {
+        [self release];
+        return nil;
+    }
+    self = [super init];
+    if (self != nil)
+        _language = [language retain];
+    return self;
+}
+
+- (void)dealloc
+{
+    if (_componentInstance != NULL)
+        CloseComponent(_componentInstance);
+    [_language release];
+    [_defaultTarget release];
+    [super dealloc];
+}
+
+- (OSALanguage *)language
+{
+    return [[_language retain] autorelease];
+}
+
+- (ComponentInstance)componentInstance
+{
+    @synchronized(self) {
+        if (_componentInstance == NULL)
+            _componentInstance = OpenDefaultComponent(kOSAComponentType, [_language subType]);
+    }
+    return _componentInstance;
+}
+
+- (NSAppleEventDescriptor *)defaultTarget
+{
+    return [[_defaultTarget retain] autorelease];
+}
+
+- (void)setDefaultTarget:(NSAppleEventDescriptor *)target
+{
+    [target retain];
+    [_defaultTarget release];
+    _defaultTarget = target;
+}
+
+- (NSAttributedString *)richTextFromDescriptor:(NSAppleEventDescriptor *)descriptor
+{
+    NSString *text = [descriptor stringValue];
+    if (text == nil)
+        return nil;
+    return [[[NSAttributedString alloc] initWithString:text] autorelease];
+}
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+    DarlingStubForwardInvocation(self, anInvocation);
+}
+
++ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+{
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+}
+
++ (void)forwardInvocation:(NSInvocation *)anInvocation
+{
+    DarlingStubForwardInvocation(self, anInvocation);
 }
 
 @end

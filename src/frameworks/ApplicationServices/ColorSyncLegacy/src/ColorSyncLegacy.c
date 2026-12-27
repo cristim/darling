@@ -20,25 +20,23 @@
 
 #include <ColorSyncLegacy/ColorSyncLegacy.h>
 #include <stdlib.h>
+#include <stddef.h>
 #include <stdio.h>
+#include <string.h>
+
+// The profile functions of the legacy API work on the ColorSync profile objects of the ColorSync
+// framework. A reference is one reference count of the object.
+extern CFTypeID ColorSyncProfileGetTypeID(void);
+extern CFTypeRef ColorSyncProfileCreate(CFDataRef data, CFErrorRef* error);
+extern CFTypeRef ColorSyncProfileCreateWithURL(CFURLRef url, CFErrorRef* error);
+extern CFTypeRef ColorSyncProfileCreateWithDisplayID(UInt32 displayID);
 
 static int verbose = 0;
+
 
 __attribute__((constructor))
 static void initme(void) {
     verbose = getenv("STUB_VERBOSE") != NULL;
-}
-
-void* CMCloneProfileRef(void)
-{
-    if (verbose) puts("STUB: CMCloneProfileRef called");
-    return NULL;
-}
-
-void* CMCloseProfile(void)
-{
-    if (verbose) puts("STUB: CMCloseProfile called");
-    return NULL;
 }
 
 void* CMConvertDoubleXYZToD50(void)
@@ -233,12 +231,6 @@ void* CMGetPartialProfileElement(void)
     return NULL;
 }
 
-void* CMGetProfileByAVID(void)
-{
-    if (verbose) puts("STUB: CMGetProfileByAVID called");
-    return NULL;
-}
-
 void* CMGetProfileDescriptions(void)
 {
     if (verbose) puts("STUB: CMGetProfileDescriptions called");
@@ -350,12 +342,6 @@ void* CMMatchFloatBitmap(void)
 void* CMNewProfile(void)
 {
     if (verbose) puts("STUB: CMNewProfile called");
-    return NULL;
-}
-
-void* CMOpenProfile(void)
-{
-    if (verbose) puts("STUB: CMOpenProfile called");
     return NULL;
 }
 
@@ -765,4 +751,234 @@ void* _CWColorWorldSetProperty(void)
 {
     if (verbose) puts("STUB: _CWColorWorldSetProperty called");
     return NULL;
+}
+
+static Boolean isProfile(const void* prof)
+{
+    return prof != NULL && CFGetTypeID(prof) == ColorSyncProfileGetTypeID();
+}
+
+// QUIRK: the open fails with fnfErr for a file that is not there, cmInvalidProfile (-4204) for
+// a location type that is not supported (and for closing something that is not a profile), and paramErr for a NULL argument; the reference is set to NULL
+// whenever the call fails. Undocumented. Evidence: black-box observation on macOS 10.14.4 i386 (tier 2).
+// Test: tests/src/colorsync_legacy_profiles.c
+OSErr CMOpenProfile(CMProfileRef* prof, const CMProfileLocation* theProfile)
+{
+    CFTypeRef profile = NULL;
+
+    if (prof == NULL || theProfile == NULL)
+        return paramErr;
+    *prof = NULL;
+
+    switch (theProfile->locType)
+    {
+        case cmPathBasedProfile:
+        {
+            CFURLRef url = CFURLCreateFromFileSystemRepresentation(NULL, (const UInt8*) theProfile->u.pathLoc.path,
+                strnlen(theProfile->u.pathLoc.path, sizeof(theProfile->u.pathLoc.path)), false);
+
+            if (url == NULL)
+                return fnfErr;
+            profile = ColorSyncProfileCreateWithURL(url, NULL);
+            CFRelease(url);
+            if (profile == NULL)
+                return fnfErr;
+            break;
+        }
+        case cmBufferBasedProfile:
+        {
+            CFDataRef data = CFDataCreate(NULL, theProfile->u.bufferLoc.buffer, theProfile->u.bufferLoc.size);
+
+            if (data == NULL)
+                return cmInvalidProfile;
+            profile = ColorSyncProfileCreate(data, NULL);
+            CFRelease(data);
+            if (profile == NULL)
+                return cmInvalidProfile;
+            break;
+        }
+        default:
+            return cmInvalidProfile;
+    }
+    *prof = (CMProfileRef) profile;
+    return noErr;
+}
+
+OSErr CMCloseProfile(CMProfileRef prof)
+{
+    if (!isProfile(prof))
+        return cmInvalidProfile;
+    CFRelease(prof);
+    return noErr;
+}
+
+void CMCloneProfileRef(CMProfileRef prof)
+{
+    if (isProfile(prof))
+        CFRetain(prof);
+}
+
+extern void ColorSyncIterateInstalledProfiles(Boolean (*callBack)(CFDictionaryRef, void*), uint32_t* seed, void* userInfo,
+    CFErrorRef* error);
+extern CFDataRef ColorSyncProfileCopyHeader(CFTypeRef prof);
+extern CFStringRef kColorSyncProfile;
+
+struct profileSearch
+{
+    CMSearchRecord spec;
+    void* refCon;
+    CFMutableArrayRef found;
+};
+
+static Boolean headerMatches(const UInt8* header, const CMSearchRecord* spec)
+{
+    // The offsets of the fields in the ICC profile header (ICC.1, section 7.2); ColorSyncProfileCopyHeader() gives the
+    // header with its numbers in the byte order of the host
+    static const struct { UInt32 bit; size_t offset; size_t field; } fields[] = {
+        { cmMatchProfileCMMType, 4, offsetof(CMSearchRecord, CMMType) },
+        { cmMatchProfileClass, 12, offsetof(CMSearchRecord, profileClass) },
+        { cmMatchDataColorSpace, 16, offsetof(CMSearchRecord, dataColorSpace) },
+        { cmMatchProfileConnectionSpace, 20, offsetof(CMSearchRecord, profileConnectionSpace) },
+        { cmMatchProfileFlags, 44, offsetof(CMSearchRecord, profileFlags) },
+        { cmMatchManufacturer, 48, offsetof(CMSearchRecord, deviceManufacturer) },
+        { cmMatchModel, 52, offsetof(CMSearchRecord, deviceModel) },
+        { cmMatchAttributes, 56, offsetof(CMSearchRecord, deviceAttributes) },
+        { cmMatchAttributes, 60, offsetof(CMSearchRecord, deviceAttributes) + 4 },
+    };
+
+    for (size_t i = 0; i < sizeof(fields) / sizeof(fields[0]); i++)
+    {
+        UInt32 value, wanted;
+
+        memcpy(&value, header + fields[i].offset, sizeof(value));
+        memcpy(&wanted, (const UInt8*) spec + fields[i].field, sizeof(wanted));
+        if ((spec->searchMask & fields[i].bit) && value != wanted)
+            return false;
+    }
+    return true;
+}
+
+static Boolean addIfMatching(CFDictionaryRef info, void* userInfo)
+{
+    struct profileSearch* search = userInfo;
+    CFTypeRef profile = CFDictionaryGetValue(info, kColorSyncProfile);
+
+    if (profile == NULL)
+        return true;
+
+    CFDataRef header = ColorSyncProfileCopyHeader(profile);
+
+    if (header != NULL && CFDataGetLength(header) >= 128 && headerMatches(CFDataGetBytePtr(header), &search->spec)
+        && !(search->spec.filter != NULL && search->spec.filter((CMProfileRef) profile, search->refCon)))
+        CFArrayAppendValue(search->found, profile);
+    if (header != NULL)
+        CFRelease(header);
+    return true;
+}
+
+// The result of a search is the array of the profiles that matched.
+OSErr CMNewProfileSearch(CMSearchRecordPtr searchSpec, void* refCon, UInt32* count, CMProfileSearchRef* searchResult)
+{
+    if (searchSpec == NULL || count == NULL || searchResult == NULL)
+        return paramErr;
+
+    struct profileSearch search = { *searchSpec, refCon, CFArrayCreateMutable(NULL, 0, &kCFTypeArrayCallBacks) };
+
+    *count = 0;
+    *searchResult = NULL;
+    if (search.found == NULL)
+        return memFullErr;
+    ColorSyncIterateInstalledProfiles(addIfMatching, NULL, &search, NULL);
+    *count = (UInt32) CFArrayGetCount(search.found);
+    *searchResult = (CMProfileSearchRef) search.found;
+    return noErr;
+}
+
+// QUIRK: an index of 0 or past the last profile gives -4201. Undocumented. Evidence: black-box observation on macOS
+// 10.14.4 i386 (tier 2). Test: tests/src/colorsync_legacy_search.c
+OSErr CMSearchGetIndProfile(CMProfileSearchRef search, UInt32 index, CMProfileRef* prof)
+{
+    if (search == NULL || prof == NULL)
+        return paramErr;
+    *prof = NULL;
+    if (index < 1 || index > (UInt32) CFArrayGetCount((CFArrayRef) search))
+        return -4201;
+    *prof = (CMProfileRef) CFRetain(CFArrayGetValueAtIndex((CFArrayRef) search, index - 1));
+    return noErr;
+}
+
+void CMDisposeProfileSearch(CMProfileSearchRef search)
+{
+    if (search != NULL)
+        CFRelease(search);
+}
+
+extern CFStringRef ColorSyncProfileCopyDescriptionString(CFTypeRef prof);
+extern CFDataRef ColorSyncProfileCopyData(CFTypeRef prof, CFErrorRef* error);
+
+OSErr CMGetScriptProfileDescription(CMProfileRef prof, Str255 name, ScriptCode* code)
+{
+    if (!isProfile(prof))
+        return cmInvalidProfile;
+    if (name == NULL || code == NULL)
+        return paramErr;
+
+    CFStringRef description = ColorSyncProfileCopyDescriptionString(prof);
+
+    name[0] = 0;
+    *code = 0; // smRoman
+    if (description != NULL)
+    {
+        CFIndex length = 0;
+
+        CFStringGetBytes(description, CFRangeMake(0, CFStringGetLength(description)), kCFStringEncodingMacRoman, '?',
+            false, name + 1, 255, &length);
+        name[0] = (unsigned char) length;
+        CFRelease(description);
+    }
+    return noErr;
+}
+
+OSErr CMFlattenProfile(CMProfileRef prof, UInt32 flags, CMFlattenUPP proc, void* refCon, Boolean* cmmNotFound)
+{
+    if (!isProfile(prof))
+        return cmInvalidProfile;
+    if (proc == NULL)
+        return paramErr;
+    if (cmmNotFound != NULL)
+        *cmmNotFound = false;
+
+    CFDataRef data = ColorSyncProfileCopyData(prof, NULL);
+
+    if (data == NULL)
+        return cmInvalidProfile;
+
+    SInt32 size = (SInt32) CFDataGetLength(data);
+    OSErr err = proc(cmOpenWriteSpool, &size, NULL, refCon);
+
+    if (err == noErr)
+    {
+        err = proc(cmWriteSpool, &size, (void*) CFDataGetBytePtr(data), refCon);
+
+        OSErr closed = proc(cmCloseSpool, &size, NULL, refCon);
+
+        if (err == noErr)
+            err = closed;
+    }
+    CFRelease(data);
+    return err;
+}
+
+// The current profile of a display is the ColorSync profile that ColorSync has for it. The reference documents the
+// result as a CMError and says nothing of a display that has no profile; cmNoCurrentProfile (no current profile) is
+// the documented code that says it, and the reference is set to NULL whenever the call fails, as in CMOpenProfile.
+OSErr CMGetProfileByAVID(CMDisplayIDType theID, CMProfileRef* prof)
+{
+    if (prof == NULL)
+        return paramErr;
+
+    CFTypeRef profile = ColorSyncProfileCreateWithDisplayID(theID);
+
+    *prof = (CMProfileRef) profile;
+    return profile != NULL ? noErr : cmNoCurrentProfile;
 }

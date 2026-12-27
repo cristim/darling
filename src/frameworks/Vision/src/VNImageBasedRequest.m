@@ -21,14 +21,42 @@
 
 @implementation VNImageBasedRequest
 
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+@synthesize regionOfInterest = _regionOfInterest;
+
+// Revision 1 is what macOS 26.7.3 answers to a program using the public API, as
+// the current, the default (inherited) and the only supported revision.
++ (NSUInteger)currentRevision
 {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+    return 1;
 }
 
-- (void)forwardInvocation:(NSInvocation *)anInvocation
++ (NSIndexSet *)supportedRevisions
 {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+    return [NSIndexSet indexSetWithIndex: 1];
+}
+
+// QUIRK: a region with a negative width or height is stored standardized. Not documented. Evidence:
+// black-box observation on macOS 26.7.3 (tier 2). Test: tests/src/vision_image_request_handler.m
+- (void)setRegionOfInterest:(CGRect)regionOfInterest
+{
+    _regionOfInterest = CGRectStandardize(regionOfInterest);
+}
+
+- (instancetype)initWithCompletionHandler:(VNRequestCompletionHandler)completionHandler
+{
+    if ((self = [super initWithCompletionHandler: completionHandler])) {
+        _regionOfInterest = CGRectMake(0, 0, 1, 1);
+    }
+    return self;
+}
+
+- (id)copyWithZone:(NSZone *)zone
+{
+    VNImageBasedRequest *copy = [super copyWithZone: zone];
+    if (copy) {
+        copy->_regionOfInterest = _regionOfInterest;
+    }
+    return copy;
 }
 
 @end

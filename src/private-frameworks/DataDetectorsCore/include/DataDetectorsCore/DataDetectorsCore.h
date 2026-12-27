@@ -23,6 +23,7 @@
 
 #import <Foundation/Foundation.h>
 
+#import <DataDetectorsCore/DDResult.h>
 #import <DataDetectorsCore/DDTypeCheckerDelegate.h>
 #import <DataDetectorsCore/DataDetectorsSourceAccessProtocol.h>
 #import <DataDetectorsCore/DDBindableRegexp.h>
@@ -311,5 +312,8 @@ void* umtx_unlock(void);
 void* ustr_hashCharsN(void);
 void* ustr_hashICharsN(void);
 void* ustr_hashUCharsN(void);
+
+extern NSString * const DDBinderEmailKey;
+extern const int DDScannerCopyResultsOptionsForActiveUse;
 
 #endif

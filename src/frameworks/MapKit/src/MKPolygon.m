@@ -18,17 +18,35 @@
 */
 
 #import <MapKit/MKPolygon.h>
+#import "MKMultiPointInternal.h"
 
 @implementation MKPolygon
 
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
++ (instancetype)polygonWithCoordinates:(const CLLocationCoordinate2D *)coords count:(NSUInteger)count
 {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+    return [self polygonWithCoordinates:coords count:count interiorPolygons:nil];
 }
 
-- (void)forwardInvocation:(NSInvocation *)anInvocation
++ (instancetype)polygonWithCoordinates:(const CLLocationCoordinate2D *)coords
+                                 count:(NSUInteger)count
+                      interiorPolygons:(NSArray<MKPolygon *> *)interiorPolygons
 {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+    MKPolygon *polygon = [[self alloc] _initWithCoordinates:coords count:count];
+    // GUESS: without interior polygons the property is nil, not an empty array.
+    if (polygon != nil && [interiorPolygons count] > 0)
+        polygon->_interiorPolygons = [interiorPolygons copy];
+    return [polygon autorelease];
+}
+
+- (void)dealloc
+{
+    [_interiorPolygons release];
+    [super dealloc];
+}
+
+- (NSArray<MKPolygon *> *)interiorPolygons
+{
+    return _interiorPolygons;
 }
 
 @end

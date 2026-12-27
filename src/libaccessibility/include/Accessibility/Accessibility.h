@@ -29,6 +29,10 @@
 #import <Accessibility/AXDefaultsObserverExecuteBlockNotificationAction.h>
 #import <Accessibility/AXSupportDefaultsObserver.h>
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 void* AXBeginListeningToUserDefaultsChanges(void);
 void* AXCPCopySharedResourcesPreferencesDomainForDomain(void);
 void* AXCPSharedResourcesDirectory(void);
@@ -43,7 +47,6 @@ void* _AXSAXInspectorEnabled(void);
 void* _AXSAXInspectorSetEnabled(void);
 void* _AXSAccessibilityBundlesPath(void);
 void* _AXSAccessibilityCopyiTunesPreference(void);
-void* _AXSAccessibilityEnabled(void);
 void* _AXSAccessibilityEnablers(void);
 void* _AXSAccessibilityGetBooleaniTunesPreference(void);
 void* _AXSAccessibilityHasNoticedOpaqueTouchDevice(void);
@@ -51,7 +54,6 @@ void* _AXSAccessibilityPreferenceDomain(void);
 void* _AXSAccessibilitySetiTunesPreference(void);
 void* _AXSAllowOpaqueTouchGestures(void);
 void* _AXSAppleTVRemoteUsesSimpleGestures(void);
-void* _AXSApplicationAccessibilityEnabled(void);
 void* _AXSApplicationAccessibilitySetEnabled(void);
 void* _AXSAssistiveTouchEnabled(void);
 void* _AXSAssistiveTouchHardwareEnabled(void);
@@ -66,7 +68,6 @@ void* _AXSAssistiveTouchUIEnabled(void);
 void* _AXSAttentionAwarenessFeaturesEnabled(void);
 void* _AXSAuditInspectionModeEnabled(void);
 void* _AXSAutoBrightnessEnabled(void);
-void* _AXSAutomationEnabled(void);
 void* _AXSAutomationFauxCollectionViewCellsEnabled(void);
 void* _AXSAutomationFauxTableViewCellsEnabled(void);
 void* _AXSAutomationHitpointWarpingEnabled(void);
@@ -92,7 +93,6 @@ void* _AXSClosedCaptionsEnabled(void);
 void* _AXSClosedCaptionsSetEnabled(void);
 void* _AXSColorTintFilterEnabled(void);
 void* _AXSColorTintSetEnabled(void);
-void* _AXSCommandAndControlEnabled(void);
 void* _AXSCommandAndControlSetEnabled(void);
 void* _AXSContextKitAppIsWhitelisted(void);
 void* _AXSContextKitContextIsLoneApplicationAccessibilityEnabler(void);
@@ -111,6 +111,21 @@ void* _AXSEarpieceNoiseCancellationEnabled(void);
 void* _AXSEarpieceNoiseCancellationSetEnabled(void);
 void* _AXSEnhanceBackgroundContrastEnabled(void);
 void* _AXSEnhanceTextLegibilityEnabled(void);
+extern const CFStringRef kAXSEnhanceTextLegibilityChangedNotification;
+extern const CFStringRef kAXSApplicationAccessibilityEnabledNotification;
+extern const CFStringRef kAXSAutomaticSubtitlesShowWhenLanguageMismatchEnabledNotification;
+
+Boolean _AXSAccessibilityEnabled(void);
+Boolean _AXSApplicationAccessibilityEnabled(void);
+Boolean _AXSAutomationEnabled(void);
+void _AXSSetAutomationEnabled(Boolean enabled);
+Boolean _AXSAutomaticSubtitlesShowWhenLanguageMismatch(void);
+void _AXSSetAutomaticSubtitlesShowWhenLanguageMismatch(Boolean enabled);
+Boolean _AXSCommandAndControlEnabled(void);
+
+extern CFStringRef kAXInterfaceReduceMotionKey;
+extern CFStringRef kAXInterfaceIncreaseContrastKey;
+extern CFStringRef kAXInterfaceDifferentiateWithoutColorKey;
 void* _AXSEnhanceTextTrackingEnabled(void);
 void* _AXSExtendedKeyboardPredictionsEnabled(void);
 void* _AXSForcePreferenceUpdate(void);
@@ -212,7 +227,6 @@ void* _AXSSetAllowOpaqueTouchGestures(void);
 void* _AXSSetAppleTVRemoteUsesSimpleGestures(void);
 void* _AXSSetAttentionAwarenessFeaturesEnabled(void);
 void* _AXSSetAuditInspectionModeEnabled(void);
-void* _AXSSetAutomationEnabled(void);
 void* _AXSSetButtonShapesEnabled(void);
 void* _AXSSetCacheForBrightnessFilter(void);
 void* _AXSSetClipTracerAccessibilityModeEnabled(void);
@@ -362,5 +376,9 @@ void* _removePreference(void);
 void* _setNumberPreference(void);
 void* _setValuePreference(void);
 void* _updateAccessibilitySettings(void);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

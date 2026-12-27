@@ -18,17 +18,68 @@
 */
 
 #import <Photos/PHImageRequestOptions.h>
+#import <darling-stub-forwarding.h>
 
 @implementation PHImageRequestOptions
 
+@synthesize version = _version;
+@synthesize deliveryMode = _deliveryMode;
+@synthesize resizeMode = _resizeMode;
+@synthesize normalizedCropRect = _normalizedCropRect;
+@synthesize networkAccessAllowed = _networkAccessAllowed;
+@synthesize synchronous = _synchronous;
+@synthesize progressHandler = _progressHandler;
+
+- (instancetype)init
+{
+    if ((self = [super init])) {
+        _version = PHImageRequestOptionsVersionCurrent;
+        _deliveryMode = PHImageRequestOptionsDeliveryModeOpportunistic;
+        _resizeMode = PHImageRequestOptionsResizeModeFast;
+        _normalizedCropRect = (CGRect){{0.0, 0.0}, {0.0, 0.0}};
+        _networkAccessAllowed = NO;
+        _synchronous = NO;
+    }
+    return self;
+}
+
+- (void)dealloc
+{
+    [_progressHandler release];
+    [super dealloc];
+}
+
+- (id)copyWithZone:(NSZone *)zone
+{
+    PHImageRequestOptions *copy = [[[self class] allocWithZone:zone] init];
+    copy.version = _version;
+    copy.deliveryMode = _deliveryMode;
+    copy.resizeMode = _resizeMode;
+    copy.normalizedCropRect = _normalizedCropRect;
+    copy.networkAccessAllowed = _networkAccessAllowed;
+    copy.synchronous = _synchronous;
+    copy.progressHandler = _progressHandler;
+    return copy;
+}
+
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+    DarlingStubForwardInvocation(self, anInvocation);
+}
+
++ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+{
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+}
+
++ (void)forwardInvocation:(NSInvocation *)anInvocation
+{
+    DarlingStubForwardInvocation(self, anInvocation);
 }
 
 @end

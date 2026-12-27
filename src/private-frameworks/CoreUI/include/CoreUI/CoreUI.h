@@ -177,6 +177,7 @@
 #import <CoreUI/CUINamedRenditionInfo.h>
 #import <CoreUI/CUINamedMultisizeImage.h>
 #import <CoreUI/CUILayoutInformation.h>
+#import <CoreUI/CUIDrawOptions.h>
 
 void* CSIEqualMetrics(void);
 void* CUIBlendModeDescriptionFromCGBlendMode(void);
@@ -208,7 +209,7 @@ void* CUICopyMeasurements(void);
 void* CUICreateLayerContents(void);
 void* CUICreateMenuPath(void);
 void* CUICreateOrUpdateLayer(void);
-void* CUICreateRenderer(void);
+CFTypeRef CUICreateRenderer(CFDictionaryRef properties);
 void* CUICurrentPlatform(void);
 void* CUIDeallocateRGBAImageBuffer(void);
 void* CUIDefaultThemeRenditionKeyFormat(void);
@@ -250,8 +251,8 @@ void* CUIParseDeploymentTarget(void);
 void* CUIPlaceHolderRendition(void);
 void* CUIPlatformNameForPlatform(void);
 void* CUIPointSizeForDimensionForVectorGlyph(void);
-void* CUIRendererCopyProperties(void);
-void* CUIRendererSetProperties(void);
+CFDictionaryRef CUIRendererCopyProperties(CFTypeRef renderer);
+void CUIRendererSetProperties(CFTypeRef renderer, CFDictionaryRef properties);
 void* CUIRenditionKeyCopy(void);
 void* CUIRenditionKeyFormatRemoveAttribute(void);
 void* CUIRenditionKeyHasIdentifier(void);

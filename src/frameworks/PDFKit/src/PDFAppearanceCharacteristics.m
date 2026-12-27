@@ -18,17 +18,37 @@
 */
 
 #import <PDFKit/PDFAppearanceCharacteristics.h>
+#import <darling-stub-forwarding.h>
+
+// The strings are the ones Apple's library holds, read with dlsym.
+// Test: tests/src/pdfkit_documented_constants.m
+PDFAppearanceCharacteristicsKey PDFAppearanceCharacteristicsKeyBackgroundColor = @"BG";
+PDFAppearanceCharacteristicsKey PDFAppearanceCharacteristicsKeyBorderColor = @"BC";
+PDFAppearanceCharacteristicsKey PDFAppearanceCharacteristicsKeyCaption = @"CA";
+PDFAppearanceCharacteristicsKey PDFAppearanceCharacteristicsKeyDownCaption = @"AC";
+PDFAppearanceCharacteristicsKey PDFAppearanceCharacteristicsKeyRolloverCaption = @"RC";
+PDFAppearanceCharacteristicsKey PDFAppearanceCharacteristicsKeyRotation = @"R";
 
 @implementation PDFAppearanceCharacteristics
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+    DarlingStubForwardInvocation(self, anInvocation);
+}
+
++ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+{
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+}
+
++ (void)forwardInvocation:(NSInvocation *)anInvocation
+{
+    DarlingStubForwardInvocation(self, anInvocation);
 }
 
 @end

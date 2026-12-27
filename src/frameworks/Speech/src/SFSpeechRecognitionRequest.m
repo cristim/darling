@@ -1,7 +1,7 @@
 /*
  This file is part of Darling.
 
- Copyright (C) 2019 Lubos Dolezel
+ Copyright (C) 2019-2026 Lubos Dolezel
 
  Darling is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -21,14 +21,28 @@
 
 @implementation SFSpeechRecognitionRequest
 
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+@synthesize taskHint = _taskHint;
+@synthesize shouldReportPartialResults = _shouldReportPartialResults;
+@synthesize contextualStrings = _contextualStrings;
+@synthesize interactionIdentifier = _interactionIdentifier;
+@synthesize requiresOnDeviceRecognition = _requiresOnDeviceRecognition;
+@synthesize addsPunctuation = _addsPunctuation;
+
+- (instancetype)init
 {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+    if ((self = [super init]))
+    {
+        _shouldReportPartialResults = YES;
+        _contextualStrings = [[NSArray alloc] init];
+    }
+    return self;
 }
 
-- (void)forwardInvocation:(NSInvocation *)anInvocation
+- (void)dealloc
 {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+    [_contextualStrings release];
+    [_interactionIdentifier release];
+    [super dealloc];
 }
 
 @end

@@ -18,17 +18,67 @@
 */
 
 #import <ModelIO/MDLObjectContainer.h>
+#import <ModelIO/MDLObject.h>
+#import "MDLInternal.h"
+
+#ifdef __LP64__
+@implementation MDLObjectContainer {
+    NSMutableArray<MDLObject *> *_objects;
+}
+
+- (instancetype)init
+{
+    if ((self = [super init]))
+        _objects = [[NSMutableArray alloc] init];
+    return self;
+}
+
+- (void)dealloc
+{
+    [_objects release];
+    [super dealloc];
+}
+
+- (void)addObject:(MDLObject *)object
+{
+    [_objects addObject:object];
+}
+
+- (void)removeObject:(MDLObject *)object
+{
+    [_objects removeObject:object];
+}
+
+- (NSArray<MDLObject *> *)objects
+{
+    return _objects;
+}
+
+- (NSUInteger)count
+{
+    return _objects.count;
+}
+
+- (MDLObject *)objectAtIndexedSubscript:(NSUInteger)index
+{
+    return _objects[index];
+}
+
+- (NSUInteger)countByEnumeratingWithState:(NSFastEnumerationState *)state objects:(id __unsafe_unretained [])buffer count:(NSUInteger)len
+{
+    return [_objects countByEnumeratingWithState:state objects:buffer count:len];
+}
+
+MDL_STUB_FORWARDING
+
+@end
+
+#else
 
 @implementation MDLObjectContainer
 
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
-{
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
-}
-
-- (void)forwardInvocation:(NSInvocation *)anInvocation
-{
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
-}
+MDL_STUB_FORWARDING
 
 @end
+
+#endif

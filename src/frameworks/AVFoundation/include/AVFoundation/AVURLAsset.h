@@ -2,6 +2,7 @@
  This file is part of Darling.
 
  Copyright (C) 2017 Lubos Dolezel
+ Copyright (C) 2026 Darling Developers
 
  Darling is free software: you can redistribute it and/or modify
  it under the terms of the GNU General Public License as published by
@@ -17,8 +18,27 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#include <Foundation/Foundation.h>
+#import <AVFoundation/AVAsset.h>
 
-@interface AVURLAsset : NSObject
+extern NSString * const AVURLAssetAllowsCellularAccessKey API_AVAILABLE(macos(10.15));
+extern NSString * const AVURLAssetAllowsConstrainedNetworkAccessKey API_AVAILABLE(macos(10.15));
+extern NSString * const AVURLAssetAllowsExpensiveNetworkAccessKey API_AVAILABLE(macos(10.15));
+extern NSString * const AVURLAssetHTTPCookiesKey API_AVAILABLE(macos(10.15));
+extern NSString * const AVURLAssetHTTPUserAgentKey API_AVAILABLE(macos(13.0));
+extern NSString * const AVURLAssetOverrideMIMETypeKey API_AVAILABLE(macos(14.0));
+extern NSString * const AVURLAssetPrimarySessionIdentifierKey API_AVAILABLE(macos(13.0));
+extern NSString * const AVURLAssetReferenceRestrictionsKey API_AVAILABLE(macos(10.7));
+extern NSString * const AVURLAssetShouldSupportAliasDataReferencesKey API_AVAILABLE(macos(10.10));
+extern NSString * const AVURLAssetURLRequestAttributionKey API_AVAILABLE(macos(12.0));
+
+@interface AVURLAsset : AVAsset
+
++ (NSArray<NSString *> *)audiovisualTypes;
++ (NSArray<NSString *> *)audiovisualMIMETypes;
++ (instancetype)URLAssetWithURL:(NSURL *)URL options:(NSDictionary<NSString *, id> *)options;
+
+- (instancetype)initWithURL:(NSURL *)URL options:(NSDictionary<NSString *, id> *)options;
+
+@property (nonatomic, readonly, copy) NSURL *URL;
 
 @end

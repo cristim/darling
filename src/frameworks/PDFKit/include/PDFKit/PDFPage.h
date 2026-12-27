@@ -17,8 +17,73 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#include <Foundation/Foundation.h>
+#import <Foundation/Foundation.h>
+#import <CoreGraphics/CoreGraphics.h>
+#import <PDFKit/PDFKitExport.h>
+
+@class PDFDocument, PDFDocumentReader, PDFSelection;
+
+typedef NS_ENUM(NSInteger, PDFDisplayBox) {
+    kPDFDisplayBoxMediaBox = 0,
+    kPDFDisplayBoxCropBox = 1,
+    kPDFDisplayBoxBleedBox = 2,
+    kPDFDisplayBoxTrimBox = 3,
+    kPDFDisplayBoxArtBox = 4,
+};
+
+typedef NSString *PDFPageImageInitializationOption;
+
+// Options of -[PDFPage initWithImage:options:] (macOS 13).
+PDFKIT_EXPORT PDFPageImageInitializationOption const PDFPageImageInitializationOptionMediaBox;
+PDFKIT_EXPORT PDFPageImageInitializationOption const PDFPageImageInitializationOptionRotation;
+PDFKIT_EXPORT PDFPageImageInitializationOption const PDFPageImageInitializationOptionUpscaleIfSmaller;
+PDFKIT_EXPORT PDFPageImageInitializationOption const PDFPageImageInitializationOptionCompressionQuality;
+
+PDFKIT_EXPORT NSNotificationName const PDFPageAnnotationAddedNotification;
+PDFKIT_EXPORT NSNotificationName const PDFPageAnnotationRemovedNotification;
+PDFKIT_EXPORT NSNotificationName const PDFPageDrawingCompleteNotification;
+PDFKIT_EXPORT NSString * const PDFPageImageProperty_DarkModeRendering;
+PDFKIT_EXPORT NSString * const PDFPageImageProperty_DrawAnnotations;
+PDFKIT_EXPORT NSString * const PDFPageImageProperty_DrawBookmark;
+PDFKIT_EXPORT NSString * const PDFPageImageProperty_WithRotation;
+
+NS_ASSUME_NONNULL_BEGIN
 
 @interface PDFPage : NSObject
+{
+@private
+    CGPDFPageRef _Nullable _pageRef;
+    PDFDocument * _Nullable _document; // weak reference, see PDFPage.m
+    NSInteger _rotation;
+    PDFDocumentReader * _Nullable _reader;
+    NSUInteger _pageIndex;
+}
+
+- (instancetype)init;
+
+@property (nonatomic, readonly, nullable) CGPDFPageRef pageRef;
+// Weak reference in PDFKit's interface; clears to nil when the document is deallocated.
+@property (nonatomic, readonly, nullable) PDFDocument *document;
+@property (nonatomic, readonly, nullable) NSString *label;
+@property (nonatomic) NSInteger rotation;
+
+// The text of the page in content order; nil for a page of a locked document.
+@property (nonatomic, readonly, nullable) NSString *string;
+@property (nonatomic, readonly) NSUInteger numberOfCharacters;
+// In page space, for one UTF-16 unit of string.
+- (CGRect)characterBoundsAtIndex:(NSInteger)index;
+// The index of the character at a point in page space, -1 where there is none.
+- (NSInteger)characterIndexAtPoint:(CGPoint)point;
+
+- (nullable PDFSelection *)selectionForRange:(NSRange)range;
+- (nullable PDFSelection *)selectionForRect:(CGRect)rect;
+- (nullable PDFSelection *)selectionForWordAtPoint:(CGPoint)point;
+- (nullable PDFSelection *)selectionForLineAtPoint:(CGPoint)point;
+- (nullable PDFSelection *)selectionFromPoint:(CGPoint)startPoint toPoint:(CGPoint)endPoint;
+
+- (CGRect)boundsForBox:(PDFDisplayBox)box;
+- (void)drawWithBox:(PDFDisplayBox)box toContext:(CGContextRef)context;
 
 @end
+
+NS_ASSUME_NONNULL_END

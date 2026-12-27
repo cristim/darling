@@ -17,18 +17,81 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <CoreUI/CUINamedImage.h>
+#import "CUINamedPrivate.h"
 
 @implementation CUINamedImage
 
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+- (id)_initWithName:(NSString *)name rendition:(_CUICarRendition *)rendition store:(_CUICarStore *)store
+              image:(CGImageRef)image
 {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+    if ((self = [super _initWithName: name rendition: rendition store: store]) == nil)
+        return nil;
+    _image = CGImageRetain(image);
+    _scale = [store scaleOfRendition: rendition];
+    _size = CGSizeMake(CGImageGetWidth(image) / _scale, CGImageGetHeight(image) / _scale);
+    _template = [store isTemplateRendition: rendition];
+    CGFloat top, left, bottom, right;
+    BOOL tile;
+    if ([store getSlicesOfRendition: rendition top: &top left: &left bottom: &bottom right: &right tile: &tile]) {
+        _hasSlices = YES;
+        _edgeInsets.top = top;
+        _edgeInsets.left = left;
+        _edgeInsets.bottom = bottom;
+        _edgeInsets.right = right;
+        _resizingMode = tile ? CUIImageResizingModeTile : CUIImageResizingModeStretch;
+    }
+    return self;
 }
 
-- (void)forwardInvocation:(NSInvocation *)anInvocation
+- (void)dealloc
 {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+    CGImageRelease(_image);
+    [super dealloc];
+}
+
+- (CGImageRef)image
+{
+    return _image;
+}
+
+- (double)scale
+{
+    return _scale;
+}
+
+- (CGSize)size
+{
+    return _size;
+}
+
+- (BOOL)isTemplate
+{
+    return _template;
+}
+
+- (CUIRenderMode)templateRenderingMode
+{
+    return _template ? CUIRenderModeTemplate : CUIRenderModeDefault;
+}
+
+- (BOOL)isVectorBased
+{
+    return NO;
+}
+
+- (BOOL)hasSliceInformation
+{
+    return _hasSlices;
+}
+
+- (CUIEdgeInsets)edgeInsets
+{
+    return _edgeInsets;
+}
+
+- (CUIImageResizingMode)resizingMode
+{
+    return _resizingMode;
 }
 
 @end

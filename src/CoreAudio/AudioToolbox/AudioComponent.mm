@@ -18,12 +18,25 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 #include <AudioToolbox/AudioComponent.h>
+#include <AudioToolbox/AUComponent.h>
 #include <CarbonCore/Components.h>
 #include <CarbonCore/Resources.h>
 #include <CarbonCore/MacErrors.h>
 #include <CarbonCore/MacMemory.h>
 #include "AudioComponentManager.h"
+#include "AudioComponentPlaceholder.h"
+#include "AudioUnitUtilitiesInternal.h"
 #include <iostream>
+#include <vector>
+
+static AudioComponent registerNamed(const AudioComponentDescription *inDesc, CFStringRef inName,
+	UInt32 inVersion, AudioComponentFactoryFunction inFactory, bool placeholder)
+{
+	std::vector<char> name;
+	if (!copyString(inName, name))
+		return nullptr;
+	return AudioComponentManager::instance()->registerComponent(inDesc, name.data(), inVersion, inFactory, placeholder);
+}
 
 AudioComponent AudioComponentRegister(const AudioComponentDescription *inDesc, CFStringRef inName,
 	UInt32 inVersion, AudioComponentFactoryFunction inFactory)
@@ -31,12 +44,35 @@ AudioComponent AudioComponentRegister(const AudioComponentDescription *inDesc, C
 	if (!inDesc || !inName || !inFactory)
 		return nullptr;
 
-	const char* name = CFStringGetCStringPtr(inName, kCFStringEncodingUTF8);
-	return AudioComponentManager::instance()->registerComponent(inDesc, name, inVersion, inFactory);
+	return registerNamed(inDesc, inName, inVersion, inFactory, false);
 }
 
-AudioComponent AudioComponentFindNext(AudioComponent inComponent, const AudioComponentDescription* desc)
+AudioComponent ATRegisterPlaceholderComponent(const AudioComponentDescription *description, CFStringRef name, UInt32 version)
 {
+	if (!description || !name)
+		return nullptr;
+
+	return registerNamed(description, name, version, nullptr, true);
+}
+
+// iOS's I/O unit, RemoteIO, is the HAL output unit here: output on element 0, input on element 1
+// once enabled, both on the default devices.
+static const AudioComponentDescription* resolveRemoteIO(const AudioComponentDescription* desc,
+	AudioComponentDescription* storage)
+{
+	if (desc && desc->componentType == kAudioUnitType_Output && desc->componentSubType == kAudioUnitSubType_RemoteIO)
+	{
+		*storage = *desc;
+		storage->componentSubType = kAudioUnitSubType_HALOutput;
+		return storage;
+	}
+	return desc;
+}
+
+AudioComponent AudioComponentFindNext(AudioComponent inComponent, const AudioComponentDescription* inDesc)
+{
+	AudioComponentDescription storage;
+	const AudioComponentDescription* desc = resolveRemoteIO(inDesc, &storage);
 	auto matching = AudioComponentManager::instance()->findMatching(desc);
 	if (!matching.empty())
 	{
@@ -55,8 +91,25 @@ AudioComponent AudioComponentFindNext(AudioComponent inComponent, const AudioCom
 	return (AudioComponent) ::FindNextComponent(Component(inComponent), (ComponentDescription*) desc);
 }
 
-UInt32 AudioComponentCount(const AudioComponentDescription* desc)
+AudioComponent ATFindRealComponent(const AudioComponentDescription *inDesc)
 {
+	AudioComponentDescription storage;
+	const AudioComponentDescription* desc = resolveRemoteIO(inDesc, &storage);
+	AudioComponentManager* manager = AudioComponentManager::instance();
+
+	for (AudioComponent component : manager->findMatching(desc))
+	{
+		if (manager->canOpen(component))
+			return component;
+	}
+
+	return (AudioComponent) ::FindNextComponent(nullptr, (ComponentDescription*) desc);
+}
+
+UInt32 AudioComponentCount(const AudioComponentDescription* inDesc)
+{
+	AudioComponentDescription storage;
+	const AudioComponentDescription* desc = resolveRemoteIO(inDesc, &storage);
 	const UInt32 carbonComponents = ::CountComponents((ComponentDescription*) desc);
 	UInt32 numDuplicates = 0;
 	Component carbonComponent = nullptr;
@@ -245,13 +298,17 @@ OSStatus AudioComponentInstanceNew(AudioComponent component, AudioComponentInsta
 	}
 }
 
+#if __BLOCKS__
 void AudioComponentInstantiate(AudioComponent component, AudioComponentInstantiationOptions opts, void(^handler)(AudioComponentInstance, OSStatus))
 {
 	std::cerr << "AudioComponentInstantiate(): NOT IMPLEMENTED\n";
 }
+#endif
 
 OSStatus AudioComponentInstanceDispose(AudioComponentInstance inst)
 {
+	AUListenersForgetUnit(inst);
+
 	if (AudioComponentManager::isOurInstance(inst))
 	{
 		return AudioComponentManager::instance()->dispose(inst);

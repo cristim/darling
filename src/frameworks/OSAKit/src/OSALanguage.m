@@ -18,17 +18,118 @@
 */
 
 #import <OSAKit/OSALanguage.h>
+#include <dispatch/dispatch.h>
+#include <OpenScripting/OpenScripting.h>
+#import <darling-stub-forwarding.h>
+
+// OSAKit reports the AppleScript language; its features are the OSA feature flags of Darling's AppleScript component.
+static const OSType kOSAScriptingComponentType = 'osa ';
 
 @implementation OSALanguage
 
++ (OSALanguage *)appleScriptLanguage
+{
+    static OSALanguage *appleScript;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        appleScript = [[OSALanguage alloc] init];
+    });
+    return appleScript;
+}
+
++ (NSArray *)availableLanguages
+{
+    return @[ [self appleScriptLanguage] ];
+}
+
++ (OSALanguage *)defaultLanguage
+{
+    return [self appleScriptLanguage];
+}
+
++ (void)setDefaultLanguage:(OSALanguage *)language
+{
+}
+
++ (OSALanguage *)languageForName:(NSString *)name
+{
+    return [name isEqualToString:@"AppleScript"] ? [self appleScriptLanguage] : nil;
+}
+
++ (OSALanguage *)languageForSubType:(OSType)subType
+{
+    return subType == kAppleScriptSubtype ? [self appleScriptLanguage] : nil;
+}
+
++ (OSALanguage *)languageForScriptDataDescriptor:(NSAppleEventDescriptor *)descriptor
+{
+    return [self appleScriptLanguage];
+}
+
++ (OSALanguage *)languageForScript:(id)script
+{
+    return [self appleScriptLanguage];
+}
+
+- (NSString *)name
+{
+    return @"AppleScript";
+}
+
+- (NSString *)info
+{
+    return @"AppleScript.";
+}
+
+- (NSString *)version
+{
+    return @"2.8";
+}
+
+- (OSType)type
+{
+    return kOSAScriptingComponentType;
+}
+
+- (OSType)subType
+{
+    return kAppleScriptSubtype;
+}
+
+- (OSType)manufacturer
+{
+    return 'appl';
+}
+
+- (NSUInteger)features
+{
+    return kOSASupportsCompiling | kOSASupportsGetSource | kOSASupportsAECoercion | kOSASupportsAESending |
+        kOSASupportsConvenience | kOSASupportsEventHandling;
+}
+
+- (BOOL)isThreadSafe
+{
+    return YES;
+}
+
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+    DarlingStubForwardInvocation(self, anInvocation);
+}
+
++ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+{
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+}
+
++ (void)forwardInvocation:(NSInvocation *)anInvocation
+{
+    DarlingStubForwardInvocation(self, anInvocation);
 }
 
 @end

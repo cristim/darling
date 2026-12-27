@@ -17,18 +17,38 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <CoreUI/CUINamedData.h>
+#import "CUINamedPrivate.h"
 
 @implementation CUINamedData
 
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+- (id)_initWithName:(NSString *)name rendition:(_CUICarRendition *)rendition store:(_CUICarStore *)store
 {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+    if ((self = [super _initWithName: name rendition: rendition store: store]) == nil)
+        return nil;
+    _data = [[store payloadOfRendition: rendition] retain];
+    _utiType = [[store typeIdentifierOfRendition: rendition] copy];
+    if (_data == nil) {
+        [self release];
+        return nil;
+    }
+    return self;
 }
 
-- (void)forwardInvocation:(NSInvocation *)anInvocation
+- (void)dealloc
 {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+    [_data release];
+    [_utiType release];
+    [super dealloc];
+}
+
+- (NSData *)data
+{
+    return _data;
+}
+
+- (NSString *)utiType
+{
+    return _utiType;
 }
 
 @end

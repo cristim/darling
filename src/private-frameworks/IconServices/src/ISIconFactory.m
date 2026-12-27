@@ -18,17 +18,29 @@
 */
 
 #import <IconServices/ISIconFactory.h>
+#import <IconServices/ISBundleIcon.h>
+#import <IconServices/ISTagIcon.h>
 
 @implementation ISIconFactory
 
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+- (id)initWithBundleURL:(NSURL *)url type:(NSString *)type
 {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+	[self release];
+	return (id)[[ISBundleIcon alloc] initWithBundleURL:url type:type];
 }
 
-- (void)forwardInvocation:(NSInvocation *)anInvocation
+- (id)initWithURL:(NSURL *)url
 {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+	[self release];
+	if (url != nil && [url isFileURL]) {
+		BOOL isDirectory = NO;
+		NSString *path = [url path];
+		if (path != nil && [[NSFileManager defaultManager] fileExistsAtPath:path isDirectory:&isDirectory] && isDirectory) {
+			return (id)[[ISBundleIcon alloc] initWithBundleURL:url type:nil];
+		}
+	}
+	NSString *tag = (url != nil) ? [url pathExtension] : nil;
+	return (id)[[ISTagIcon alloc] initWithTag:tag];
 }
 
 @end

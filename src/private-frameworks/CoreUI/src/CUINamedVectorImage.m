@@ -17,18 +17,56 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <CoreUI/CUINamedVectorImage.h>
+#import "CUINamedPrivate.h"
 
 @implementation CUINamedVectorImage
 
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+- (id)_initWithName:(NSString *)name rendition:(_CUICarRendition *)rendition store:(_CUICarStore *)store
+           document:(NSData *)document
 {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+    if ((self = [super _initWithName: name rendition: rendition store: store]) == nil)
+        return nil;
+    _document = [document retain];
+    _scale = [store scaleOfRendition: rendition];
+    _size = CGSizeMake([store pixelWidthOfRendition: rendition] / _scale, [store pixelHeightOfRendition: rendition] / _scale);
+    _template = [store isTemplateRendition: rendition];
+    return self;
 }
 
-- (void)forwardInvocation:(NSInvocation *)anInvocation
+- (void)dealloc
 {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+    [_document release];
+    [super dealloc];
+}
+
+- (NSData *)_document
+{
+    return _document;
+}
+
+- (double)scale
+{
+    return _scale;
+}
+
+- (CGSize)size
+{
+    return _size;
+}
+
+- (BOOL)isTemplate
+{
+    return _template;
+}
+
+- (CUIRenderMode)templateRenderingMode
+{
+    return _template ? CUIRenderModeTemplate : CUIRenderModeDefault;
+}
+
+- (CGPDFDocumentRef)pdfDocument
+{
+    return NULL;
 }
 
 @end

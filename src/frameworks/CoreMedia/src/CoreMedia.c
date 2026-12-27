@@ -23,8 +23,301 @@
 #include <stdlib.h>
 #include <stdio.h>
 
+// The strings are the ones Apple's library holds, read with dlsym.
+// Test: tests/src/coremedia_key_constants.m
+const CFStringRef kCMMetadataBaseDataType_AffineTransformF64 = CFSTR("com.apple.metadata.affine-transform-float64");
+const CFStringRef kCMMetadataBaseDataType_BMP = CFSTR("com.apple.metadata.datatype.BMP");
+const CFStringRef kCMMetadataBaseDataType_DimensionsF32 = CFSTR("com.apple.metadata.datatype.dimensions-float32");
+const CFStringRef kCMMetadataBaseDataType_ExtendedRasterRectangleValue = CFSTR("com.apple.metadata.datatype.extended-raster-rectangle-value");
+const CFStringRef kCMMetadataBaseDataType_Float32 = CFSTR("com.apple.metadata.datatype.float32");
+const CFStringRef kCMMetadataBaseDataType_Float64 = CFSTR("com.apple.metadata.datatype.float64");
+const CFStringRef kCMMetadataBaseDataType_GIF = CFSTR("com.apple.metadata.datatype.GIF");
+const CFStringRef kCMMetadataBaseDataType_JPEG = CFSTR("com.apple.metadata.datatype.JPEG");
+const CFStringRef kCMMetadataBaseDataType_JSON = CFSTR("com.apple.metadata.datatype.JSON");
+const CFStringRef kCMMetadataBaseDataType_PNG = CFSTR("com.apple.metadata.datatype.PNG");
+const CFStringRef kCMMetadataBaseDataType_PerspectiveTransformF64 = CFSTR("com.apple.metadata.perspective-transform-float64");
+const CFStringRef kCMMetadataBaseDataType_PointF32 = CFSTR("com.apple.metadata.datatype.point-float32");
+const CFStringRef kCMMetadataBaseDataType_PolygonF32 = CFSTR("com.apple.metadata.datatype.polygon-float32");
+const CFStringRef kCMMetadataBaseDataType_PolylineF32 = CFSTR("com.apple.metadata.datatype.polyline-float32");
+const CFStringRef kCMMetadataBaseDataType_RasterRectangleValue = CFSTR("com.apple.metadata.datatype.raster-rectangle-value");
+const CFStringRef kCMMetadataBaseDataType_RawData = CFSTR("com.apple.metadata.datatype.raw-data");
+const CFStringRef kCMMetadataBaseDataType_RectF32 = CFSTR("com.apple.metadata.datatype.rectangle-float32");
+const CFStringRef kCMMetadataBaseDataType_SInt16 = CFSTR("com.apple.metadata.datatype.int16");
+const CFStringRef kCMMetadataBaseDataType_SInt32 = CFSTR("com.apple.metadata.datatype.int32");
+const CFStringRef kCMMetadataBaseDataType_SInt64 = CFSTR("com.apple.metadata.datatype.int64");
+const CFStringRef kCMMetadataBaseDataType_SInt8 = CFSTR("com.apple.metadata.datatype.int8");
+const CFStringRef kCMMetadataBaseDataType_UInt16 = CFSTR("com.apple.metadata.datatype.uint16");
+const CFStringRef kCMMetadataBaseDataType_UInt32 = CFSTR("com.apple.metadata.datatype.uint32");
+const CFStringRef kCMMetadataBaseDataType_UInt64 = CFSTR("com.apple.metadata.datatype.uint64");
+const CFStringRef kCMMetadataBaseDataType_UInt8 = CFSTR("com.apple.metadata.datatype.uint8");
+const CFStringRef kCMMetadataBaseDataType_UTF16 = CFSTR("com.apple.metadata.datatype.UTF-16");
+const CFStringRef kCMMetadataDataType_QuickTimeMetadataDirection = CFSTR("com.apple.quicktime.direction");
+const CFStringRef kCMMetadataDataType_QuickTimeMetadataLocation_ISO6709 = CFSTR("com.apple.quicktime.location.ISO6709");
+const CFStringRef kCMMetadataDataType_QuickTimeMetadataMilliLux = CFSTR("com.apple.quicktime.milli-lux");
+const CFStringRef kCMMetadataDataType_QuickTimeMetadataUUID = CFSTR("com.apple.quicktime.uuid");
+const CFStringRef kCMMetadataIdentifier_QuickTimeMetadataDirection_Facing = CFSTR("mdta/com.apple.quicktime.direction.facing");
+const CFStringRef kCMMetadataIdentifier_QuickTimeMetadataDisplayMaskRectangleMono = CFSTR("mdta/com.apple.quicktime.video.display-mask-rect.mono");
+const CFStringRef kCMMetadataIdentifier_QuickTimeMetadataDisplayMaskRectangleStereoLeft = CFSTR("mdta/com.apple.quicktime.video.display-mask-rect.stereo-left");
+const CFStringRef kCMMetadataIdentifier_QuickTimeMetadataDisplayMaskRectangleStereoRight = CFSTR("mdta/com.apple.quicktime.video.display-mask-rect.stereo-right");
+const CFStringRef kCMMetadataIdentifier_QuickTimeMetadataLivePhotoStillImageTransform = CFSTR("mdta/com.apple.quicktime.live-photo-still-image-transform");
+const CFStringRef kCMMetadataIdentifier_QuickTimeMetadataLivePhotoStillImageTransformReferenceDimensions = CFSTR("mdta/com.apple.quicktime.live-photo-still-image-transform-reference-dimensions");
+const CFStringRef kCMMetadataIdentifier_QuickTimeMetadataLocation_ISO6709 = CFSTR("mdta/com.apple.quicktime.location.ISO6709");
+const CFStringRef kCMMetadataIdentifier_QuickTimeMetadataPreferredAffineTransform = CFSTR("mdta/com.apple.quicktime.preferred-affine-transform");
+const CFStringRef kCMMetadataIdentifier_QuickTimeMetadataPresentationImmersiveMedia = CFSTR("mdta/com.apple.quicktime.video.presentation.immersive-media");
+const CFStringRef kCMMetadataIdentifier_QuickTimeMetadataSceneIlluminance = CFSTR("mdta/com.apple.quicktime.scene-illuminance");
+const CFStringRef kCMMetadataIdentifier_QuickTimeMetadataSegmentIdentifier = CFSTR("mdta/com.apple.quicktime.segment-identifier");
+const CFStringRef kCMMetadataIdentifier_QuickTimeMetadataSpatialAudioMix = CFSTR("mdta/com.apple.quicktime.cinematic-audio");
+const CFStringRef kCMMetadataIdentifier_QuickTimeMetadataVideoOrientation = CFSTR("mdta/com.apple.quicktime.video-orientation");
+const CFStringRef kCMMetadataKeySpace_HLSDateRange = CFSTR("lsdr");
+const CFStringRef kCMMetadataKeySpace_ID3 = CFSTR("org.id3");
+const CFStringRef kCMMetadataKeySpace_ISOUserData = CFSTR("uiso");
+const CFStringRef kCMMetadataKeySpace_Icy = CFSTR("icy");
+const CFStringRef kCMMetadataKeySpace_QuickTimeMetadata = CFSTR("mdta");
+const CFStringRef kCMMetadataKeySpace_QuickTimeUserData = CFSTR("udta");
+const CFStringRef kCMMetadataKeySpace_iTunes = CFSTR("itsk");
+const CFStringRef kCMFormatDescriptionExtensionKey_MetadataKeyTable = CFSTR("MetadataKeyTable");
+const CFStringRef kCMFormatDescriptionExtension_AlphaChannelMode = CFSTR("AlphaChannelMode");
+const CFStringRef kCMFormatDescriptionExtension_AlternativeTransferCharacteristics = CFSTR("AlternativeTransferCharacteristics");
+const CFStringRef kCMFormatDescriptionExtension_AuxiliaryTypeInfo = CFSTR("AuxiliaryTypeInfo");
+const CFStringRef kCMFormatDescriptionExtension_BytesPerRow = CFSTR("CVBytesPerRow");
+const CFStringRef kCMFormatDescriptionExtension_CameraCalibrationDataLensCollection = CFSTR("CameraCalibrationDataLensCollection");
+const CFStringRef kCMFormatDescriptionExtension_ChromaLocationBottomField = CFSTR("CVImageBufferChromaLocationBottomField");
+const CFStringRef kCMFormatDescriptionExtension_ChromaLocationTopField = CFSTR("CVImageBufferChromaLocationTopField");
+const CFStringRef kCMFormatDescriptionExtension_CleanAperture = CFSTR("CVCleanAperture");
+const CFStringRef kCMFormatDescriptionExtension_ContentColorVolume = CFSTR("ContentColorVolume");
+const CFStringRef kCMFormatDescriptionExtension_ConvertedFromExternalSphericalTags = CFSTR("ConvertedFromExternalSphericalTags");
+const CFStringRef kCMFormatDescriptionExtension_FieldCount = CFSTR("CVFieldCount");
+const CFStringRef kCMFormatDescriptionExtension_FieldDetail = CFSTR("CVFieldDetail");
+const CFStringRef kCMFormatDescriptionExtension_GammaLevel = CFSTR("CVImageBufferGammaLevel");
+const CFStringRef kCMFormatDescriptionExtension_HasAdditionalViews = CFSTR("HasAdditionalViews");
+const CFStringRef kCMFormatDescriptionExtension_HasLeftStereoEyeView = CFSTR("HasLeftStereoEyeView");
+const CFStringRef kCMFormatDescriptionExtension_HasRightStereoEyeView = CFSTR("HasRightStereoEyeView");
+const CFStringRef kCMFormatDescriptionExtension_HeroEye = CFSTR("HeroEye");
+const CFStringRef kCMFormatDescriptionExtension_HorizontalDisparityAdjustment = CFSTR("HorizontalDisparityAdjustment");
+const CFStringRef kCMFormatDescriptionExtension_HorizontalFieldOfView = CFSTR("HorizontalFieldOfView");
+const CFStringRef kCMFormatDescriptionExtension_ICCProfile = CFSTR("CVImageBufferICCProfile");
+const CFStringRef kCMFormatDescriptionExtension_LogTransferFunction = CFSTR("LogTransferFunction");
+const CFStringRef kCMFormatDescriptionExtension_OriginalCompressionSettings = CFSTR("com.apple.fig.format_description.original_compression_settings");
+const CFStringRef kCMFormatDescriptionExtension_PixelAspectRatio = CFSTR("CVPixelAspectRatio");
+const CFStringRef kCMFormatDescriptionExtension_ProjectionKind = CFSTR("ProjectionKind");
+const CFStringRef kCMFormatDescriptionExtension_ProtectedContentOriginalFormat = CFSTR("CommonEncryptionOriginalFormat");
+const CFStringRef kCMFormatDescriptionExtension_RevisionLevel = CFSTR("RevisionLevel");
+const CFStringRef kCMFormatDescriptionExtension_SpatialQuality = CFSTR("SpatialQuality");
+const CFStringRef kCMFormatDescriptionExtension_StereoCameraBaseline = CFSTR("StereoCameraBaseline");
+const CFStringRef kCMFormatDescriptionExtension_TemporalQuality = CFSTR("TemporalQuality");
+const CFStringRef kCMFormatDescriptionExtension_Vendor = CFSTR("Vendor");
+const CFStringRef kCMFormatDescriptionExtension_VerbatimImageDescription = CFSTR("VerbatimSampleDescription");
+const CFStringRef kCMFormatDescriptionExtension_Version = CFSTR("Version");
+const CFStringRef kCMFormatDescriptionExtension_ViewPackingKind = CFSTR("ViewPackingKind");
+const CFStringRef kCMFormatDescriptionCameraCalibrationExtrinsicOriginSource_StereoCameraSystemBaseline = CFSTR("StereoCameraSystemBaseline");
+const CFStringRef kCMFormatDescriptionCameraCalibrationLensAlgorithmKind_ParametricLens = CFSTR("ParametricLens");
+const CFStringRef kCMFormatDescriptionCameraCalibrationLensDomain_Color = CFSTR("Color");
+const CFStringRef kCMFormatDescriptionCameraCalibrationLensRole_Left = CFSTR("Left");
+const CFStringRef kCMFormatDescriptionCameraCalibrationLensRole_Mono = CFSTR("Mono");
+const CFStringRef kCMFormatDescriptionCameraCalibrationLensRole_Right = CFSTR("Right");
+const CFStringRef kCMFormatDescriptionCameraCalibration_ExtrinsicOrientationQuaternion = CFSTR("ExtrinsicOrientationQuaternion");
+const CFStringRef kCMFormatDescriptionCameraCalibration_ExtrinsicOriginSource = CFSTR("ExtrinsicOriginSource");
+const CFStringRef kCMFormatDescriptionCameraCalibration_IntrinsicMatrix = CFSTR("IntrinsicMatrix");
+const CFStringRef kCMFormatDescriptionCameraCalibration_IntrinsicMatrixProjectionOffset = CFSTR("IntrinsicMatrixProjectionOffset");
+const CFStringRef kCMFormatDescriptionCameraCalibration_IntrinsicMatrixReferenceDimensions = CFSTR("IntrinsicMatrixReferenceDimensions");
+const CFStringRef kCMFormatDescriptionCameraCalibration_LensAlgorithmKind = CFSTR("LensAlgorithmKind");
+const CFStringRef kCMFormatDescriptionCameraCalibration_LensDistortions = CFSTR("LensDistortions");
+const CFStringRef kCMFormatDescriptionCameraCalibration_LensDomain = CFSTR("LensDomain");
+const CFStringRef kCMFormatDescriptionCameraCalibration_LensFrameAdjustmentsPolynomialX = CFSTR("LensFrameAdjustmentsPolynomialX");
+const CFStringRef kCMFormatDescriptionCameraCalibration_LensFrameAdjustmentsPolynomialY = CFSTR("LensFrameAdjustmentsPolynomialY");
+const CFStringRef kCMFormatDescriptionCameraCalibration_LensIdentifier = CFSTR("LensIdentifier");
+const CFStringRef kCMFormatDescriptionCameraCalibration_LensRole = CFSTR("LensRole");
+const CFStringRef kCMFormatDescriptionCameraCalibration_RadialAngleLimit = CFSTR("RadialAngleLimit");
+const CFStringRef kCMFormatDescriptionAlphaChannelMode_PremultipliedAlpha = CFSTR("PremultipliedAlpha");
+const CFStringRef kCMFormatDescriptionAlphaChannelMode_StraightAlpha = CFSTR("StraightAlpha");
+const CFStringRef kCMFormatDescriptionChromaLocation_Bottom = CFSTR("Bottom");
+const CFStringRef kCMFormatDescriptionChromaLocation_BottomLeft = CFSTR("BottomLeft");
+const CFStringRef kCMFormatDescriptionChromaLocation_Center = CFSTR("Center");
+const CFStringRef kCMFormatDescriptionChromaLocation_DV420 = CFSTR("DV 4:2:0");
+const CFStringRef kCMFormatDescriptionChromaLocation_Left = CFSTR("Left");
+const CFStringRef kCMFormatDescriptionChromaLocation_Top = CFSTR("Top");
+const CFStringRef kCMFormatDescriptionChromaLocation_TopLeft = CFSTR("TopLeft");
+const CFStringRef kCMFormatDescriptionConformsToMPEG2VideoProfile = CFSTR("ConformsToMPEG2VideoProfile");
+const CFStringRef kCMFormatDescriptionHeroEye_Left = CFSTR("Left");
+const CFStringRef kCMFormatDescriptionHeroEye_Right = CFSTR("Right");
+const CFStringRef kCMFormatDescriptionLogTransferFunction_AppleLog = CFSTR("com.apple.rec2020.apple-log");
+const CFStringRef kCMFormatDescriptionProjectionKind_AppleImmersiveVideo = CFSTR("AppleImmersiveVideo");
+const CFStringRef kCMFormatDescriptionProjectionKind_Equirectangular = CFSTR("Equirectangular");
+const CFStringRef kCMFormatDescriptionProjectionKind_HalfEquirectangular = CFSTR("HalfEquirectangular");
+const CFStringRef kCMFormatDescriptionProjectionKind_ParametricImmersive = CFSTR("ParametricImmersive");
+const CFStringRef kCMFormatDescriptionProjectionKind_Rectilinear = CFSTR("Rectilinear");
+const CFStringRef kCMFormatDescriptionVendor_Apple = CFSTR("appl");
+const CFStringRef kCMFormatDescriptionViewPackingKind_OverUnder = CFSTR("OverUnder");
+const CFStringRef kCMFormatDescriptionViewPackingKind_SideBySide = CFSTR("SideBySide");
+const CFStringRef kCMFormatDescriptionKey_CleanApertureHeight = CFSTR("Height");
+const CFStringRef kCMFormatDescriptionKey_CleanApertureHeightRational = CFSTR("HeightAsRational");
+const CFStringRef kCMFormatDescriptionKey_CleanApertureHorizontalOffset = CFSTR("HorizontalOffset");
+const CFStringRef kCMFormatDescriptionKey_CleanApertureHorizontalOffsetRational = CFSTR("HorizontalOffsetAsRational");
+const CFStringRef kCMFormatDescriptionKey_CleanApertureVerticalOffset = CFSTR("VerticalOffset");
+const CFStringRef kCMFormatDescriptionKey_CleanApertureVerticalOffsetRational = CFSTR("VerticalOffsetAsRational");
+const CFStringRef kCMFormatDescriptionKey_CleanApertureWidth = CFSTR("Width");
+const CFStringRef kCMFormatDescriptionKey_CleanApertureWidthRational = CFSTR("WidthAsRational");
+const CFStringRef kCMMetadataFormatDescriptionKey_ConformingDataTypes = CFSTR("MetadataKeyConformingDataTypes");
+const CFStringRef kCMMetadataFormatDescriptionKey_DataType = CFSTR("MetadataKeyDataType");
+const CFStringRef kCMMetadataFormatDescriptionKey_DataTypeNamespace = CFSTR("MetadataKeyDataTypeNameSpace");
+const CFStringRef kCMMetadataFormatDescriptionKey_LanguageTag = CFSTR("MetadataKeyLanguageTag");
+const CFStringRef kCMMetadataFormatDescriptionKey_LocalID = CFSTR("MetadataKeyLocalID");
+const CFStringRef kCMMetadataFormatDescriptionKey_Namespace = CFSTR("MetadataKeyNamespace");
+const CFStringRef kCMMetadataFormatDescriptionKey_SetupData = CFSTR("MetadataKeySetupData");
+const CFStringRef kCMMetadataFormatDescriptionKey_StructuralDependency = CFSTR("MetadataKeyStructuralDependency");
+const CFStringRef kCMMetadataFormatDescriptionKey_Value = CFSTR("MetadataKeyValue");
+const CFStringRef kCMMetadataFormatDescriptionMetadataSpecificationKey_DataType = CFSTR("MetadataDataType");
+const CFStringRef kCMMetadataFormatDescriptionMetadataSpecificationKey_ExtendedLanguageTag = CFSTR("MetadataExtendedLanguageTag");
+const CFStringRef kCMMetadataFormatDescriptionMetadataSpecificationKey_Identifier = CFSTR("MetadataIdentifier");
+const CFStringRef kCMMetadataFormatDescriptionMetadataSpecificationKey_SetupData = CFSTR("MetadataKeySetupData");
+const CFStringRef kCMMetadataFormatDescriptionMetadataSpecificationKey_StructuralDependency = CFSTR("StructuralDependency");
+const CFStringRef kCMMetadataFormatDescription_StructuralDependencyKey_DependencyIsInvalidFlag = CFSTR("StructuralDependencyIsInvalidFlag");
+const CFStringRef kCMHEVCTemporalLevelInfoKey_ConstraintIndicatorFlags = CFSTR("ConstraintIndicatorFlags");
+const CFStringRef kCMHEVCTemporalLevelInfoKey_LevelIndex = CFSTR("LevelIndex");
+const CFStringRef kCMHEVCTemporalLevelInfoKey_ProfileCompatibilityFlags = CFSTR("ProfileCompatibilityFlags");
+const CFStringRef kCMHEVCTemporalLevelInfoKey_ProfileIndex = CFSTR("ProfileIndex");
+const CFStringRef kCMHEVCTemporalLevelInfoKey_ProfileSpace = CFSTR("ProfileSpace");
+const CFStringRef kCMHEVCTemporalLevelInfoKey_TemporalLevel = CFSTR("TemporalLevel");
+const CFStringRef kCMHEVCTemporalLevelInfoKey_TierFlag = CFSTR("TierFlag");
+CMImageDescriptionFlavor const kCMImageDescriptionFlavor_3GPFamily = CFSTR("3GPFamily");
+CMImageDescriptionFlavor const kCMImageDescriptionFlavor_ISOFamily = CFSTR("ISOFamily");
+CMImageDescriptionFlavor const kCMImageDescriptionFlavor_ISOFamilyWithAppleExtensions = CFSTR("ISOFamilyWithAppleExtensions");
+CMImageDescriptionFlavor const kCMImageDescriptionFlavor_QuickTimeMovie = CFSTR("QuickTimeMovie");
+CMSoundDescriptionFlavor const kCMSoundDescriptionFlavor_3GPFamily = CFSTR("3GPFamily");
+CMSoundDescriptionFlavor const kCMSoundDescriptionFlavor_ISOFamily = CFSTR("ISOFamily");
+CMSoundDescriptionFlavor const kCMSoundDescriptionFlavor_QuickTimeMovie = CFSTR("QuickTimeMovie");
+CMSoundDescriptionFlavor const kCMSoundDescriptionFlavor_QuickTimeMovieV2 = CFSTR("QuickTimeMovieV2");
+const CFStringRef kCMTagCategoryKey = CFSTR("category");
+const CFStringRef kCMTagCollectionTagsArrayKey = CFSTR("tags");
+const CFStringRef kCMTagDataTypeKey = CFSTR("flags");
+const CFStringRef kCMTagValueKey = CFSTR("value");
+const CFStringRef kCMTimeCodeFormatDescriptionExtension_SourceReferenceName = CFSTR("TimeCode_SourceReferenceName");
+const CFStringRef kCMTimeCodeFormatDescriptionKey_LangCode = CFSTR("TimeCode_SourceReferenceName_LangCode");
+const CFStringRef kCMTimeCodeFormatDescriptionKey_Value = CFSTR("TimeCode_SourceReferenceName_Value");
+const CFStringRef kCMTextFormatDescriptionColor_Alpha = CFSTR("Alpha");
+const CFStringRef kCMTextFormatDescriptionColor_Blue = CFSTR("Blue");
+const CFStringRef kCMTextFormatDescriptionColor_Green = CFSTR("Green");
+const CFStringRef kCMTextFormatDescriptionColor_Red = CFSTR("Red");
+const CFStringRef kCMTextFormatDescriptionExtension_BackgroundColor = CFSTR("BackgroundColor");
+const CFStringRef kCMTextFormatDescriptionExtension_DefaultFontName = CFSTR("DefaultFontName");
+const CFStringRef kCMTextFormatDescriptionExtension_DefaultStyle = CFSTR("DefaultStyle");
+const CFStringRef kCMTextFormatDescriptionExtension_DefaultTextBox = CFSTR("DefaultTextBox");
+const CFStringRef kCMTextFormatDescriptionExtension_DisplayFlags = CFSTR("DisplayFlags");
+const CFStringRef kCMTextFormatDescriptionExtension_FontTable = CFSTR("FontTable");
+const CFStringRef kCMTextFormatDescriptionExtension_HorizontalJustification = CFSTR("HorizontalJustification");
+const CFStringRef kCMTextFormatDescriptionExtension_TextJustification = CFSTR("TextJustification");
+const CFStringRef kCMTextFormatDescriptionExtension_VerticalJustification = CFSTR("VerticalJustification");
+const CFStringRef kCMTextFormatDescriptionRect_Bottom = CFSTR("Bottom");
+const CFStringRef kCMTextFormatDescriptionRect_Left = CFSTR("Left");
+const CFStringRef kCMTextFormatDescriptionRect_Right = CFSTR("Right");
+const CFStringRef kCMTextFormatDescriptionRect_Top = CFSTR("Top");
+const CFStringRef kCMTextFormatDescriptionStyle_Ascent = CFSTR("Ascent");
+const CFStringRef kCMTextFormatDescriptionStyle_EndChar = CFSTR("EndChar");
+const CFStringRef kCMTextFormatDescriptionStyle_Font = CFSTR("Font");
+const CFStringRef kCMTextFormatDescriptionStyle_FontFace = CFSTR("FontFace");
+const CFStringRef kCMTextFormatDescriptionStyle_FontSize = CFSTR("FontSize");
+const CFStringRef kCMTextFormatDescriptionStyle_ForegroundColor = CFSTR("ForegroundColor");
+const CFStringRef kCMTextFormatDescriptionStyle_Height = CFSTR("Height");
+const CFStringRef kCMTextFormatDescriptionStyle_StartChar = CFSTR("StartChar");
+const CFStringRef kCMTextVerticalLayout_LeftToRight = CFSTR("CMVerticalLayout_LeftToRight");
+const CFStringRef kCMTextVerticalLayout_RightToLeft = CFSTR("CMVerticalLayout_RightToLeft");
+const CFStringRef kCMTextMarkupAlignmentType_End = CFSTR("CMWDA_end");
+const CFStringRef kCMTextMarkupAlignmentType_Left = CFSTR("CMWDA_left");
+const CFStringRef kCMTextMarkupAlignmentType_Middle = CFSTR("CMWDA_middle");
+const CFStringRef kCMTextMarkupAlignmentType_Right = CFSTR("CMWDA_right");
+const CFStringRef kCMTextMarkupAlignmentType_Start = CFSTR("CMWDA_start");
+const CFStringRef kCMTextMarkupAttribute_Alignment = CFSTR("CMWritingDirectionAlignment");
+const CFStringRef kCMTextMarkupAttribute_BackgroundColorARGB = CFSTR("CMBackgroundColorARGB");
+const CFStringRef kCMTextMarkupAttribute_BaseFontSizePercentageRelativeToVideoHeight = CFSTR("CMBaseFontSizePercentage");
+const CFStringRef kCMTextMarkupAttribute_BoldStyle = CFSTR("CMBoldStyle");
+const CFStringRef kCMTextMarkupAttribute_CharacterBackgroundColorARGB = CFSTR("CMCharacterBackgroundColorARGB");
+const CFStringRef kCMTextMarkupAttribute_CharacterEdgeStyle = CFSTR("CMCharacterEdgeStyle");
+const CFStringRef kCMTextMarkupAttribute_FontFamilyName = CFSTR("CMFontFamilyName");
+const CFStringRef kCMTextMarkupAttribute_FontFamilyNameList = CFSTR("CMFontFamilyNameList");
+const CFStringRef kCMTextMarkupAttribute_ForegroundColorARGB = CFSTR("CMForegroundColorARGB");
+const CFStringRef kCMTextMarkupAttribute_GenericFontFamilyName = CFSTR("CMGenericFontFamilyName");
+const CFStringRef kCMTextMarkupAttribute_ItalicStyle = CFSTR("CMItalicStyle");
+const CFStringRef kCMTextMarkupAttribute_OrthogonalLinePositionPercentageRelativeToWritingDirection = CFSTR("CMWritingDirectionOrthogonalLinePositionPercentage");
+const CFStringRef kCMTextMarkupAttribute_RelativeFontSize = CFSTR("CMRelativeFontSize");
+const CFStringRef kCMTextMarkupAttribute_TextPositionPercentageRelativeToWritingDirection = CFSTR("CMWritingDirectionTextPositionPercentage");
+const CFStringRef kCMTextMarkupAttribute_UnderlineStyle = CFSTR("CMUnderlineStyle");
+const CFStringRef kCMTextMarkupAttribute_VerticalLayout = CFSTR("CMVerticalLayout");
+const CFStringRef kCMTextMarkupAttribute_WritingDirectionSizePercentage = CFSTR("CMWritingDirectionSizePercentage");
+const CFStringRef kCMTextMarkupCharacterEdgeStyle_Depressed = CFSTR("CMCharacterEdgeStyle_Depressed");
+const CFStringRef kCMTextMarkupCharacterEdgeStyle_DropShadow = CFSTR("CMCharacterEdgeStyle_DropShadow");
+const CFStringRef kCMTextMarkupCharacterEdgeStyle_None = CFSTR("CMCharacterEdgeStyle_None");
+const CFStringRef kCMTextMarkupCharacterEdgeStyle_Raised = CFSTR("CMCharacterEdgeStyle_Raised");
+const CFStringRef kCMTextMarkupCharacterEdgeStyle_Uniform = CFSTR("CMCharacterEdgeStyle_Uniform");
+const CFStringRef kCMTextMarkupGenericFontName_Casual = CFSTR("CMGenericFontName_Casual");
+const CFStringRef kCMTextMarkupGenericFontName_Cursive = CFSTR("CMGenericFontName_Cursive");
+const CFStringRef kCMTextMarkupGenericFontName_Default = CFSTR("CMGenericFontName_Default");
+const CFStringRef kCMTextMarkupGenericFontName_Fantasy = CFSTR("CMGenericFontName_Fantasy");
+const CFStringRef kCMTextMarkupGenericFontName_Monospace = CFSTR("CMGenericFontName_Monospace");
+const CFStringRef kCMTextMarkupGenericFontName_MonospaceSansSerif = CFSTR("CMGenericFontName_MonospaceSansSerif");
+const CFStringRef kCMTextMarkupGenericFontName_MonospaceSerif = CFSTR("CMGenericFontName_MonospaceSerif");
+const CFStringRef kCMTextMarkupGenericFontName_ProportionalSansSerif = CFSTR("CMGenericFontName_ProportionalSansSerif");
+const CFStringRef kCMTextMarkupGenericFontName_ProportionalSerif = CFSTR("CMGenericFontName_ProportionalSerif");
+const CFStringRef kCMTextMarkupGenericFontName_SansSerif = CFSTR("CMGenericFontName_SansSerif");
+const CFStringRef kCMTextMarkupGenericFontName_Serif = CFSTR("CMGenericFontName_Serif");
+const CFStringRef kCMTextMarkupGenericFontName_SmallCapital = CFSTR("CMGenericFontName_SmallCapital");
+
 const CFStringRef kCMFormatDescriptionExtension_SampleDescriptionExtensionAtoms = CFSTR("SampleDescriptionExtensionAtoms");
+const CFStringRef kCMFormatDescriptionExtension_VerbatimSampleDescription = CFSTR("VerbatimSampleDescription");
+// Imported by Mac apps. The values were read by calling dlsym on each constant of
+// macOS.
+// Test: tests/src/coremedia_format_description_extension_strings.c
+const CFStringRef kCMFormatDescriptionExtension_ContainsAlphaChannel = CFSTR("ContainsAlphaChannel");
+const CFStringRef kCMFormatDescriptionExtension_VerbatimISOSampleEntry = CFSTR("VerbatimISOSampleEntry");
 const CFStringRef kCMSampleAttachmentKey_NotSync = CFSTR("NotSync");
+const CFStringRef kCMSampleAttachmentKey_PartialSync = CFSTR("PartialSync");
+
+// UTF-8 metadata type identifier observed on macOS 26.7.3.
+const CFStringRef kCMMetadataBaseDataType_UTF8 = CFSTR("com.apple.metadata.datatype.UTF-8");
+
+// Interlaced-video field details and the pixel-aspect-ratio extension.
+const CFStringRef kCMFormatDescriptionFieldDetail_TemporalTopFirst = CFSTR("TemporalTopFirst");
+const CFStringRef kCMFormatDescriptionFieldDetail_TemporalBottomFirst = CFSTR("TemporalBottomFirst");
+const CFStringRef kCMFormatDescriptionFieldDetail_SpatialFirstLineEarly = CFSTR("SpatialFirstLineEarly");
+const CFStringRef kCMFormatDescriptionFieldDetail_SpatialFirstLineLate = CFSTR("SpatialFirstLineLate");
+const CFStringRef kCMFormatDescriptionKey_PixelAspectRatioHorizontalSpacing = CFSTR("HorizontalSpacing");
+const CFStringRef kCMFormatDescriptionKey_PixelAspectRatioVerticalSpacing = CFSTR("VerticalSpacing");
+
+// Values observed on macOS 27.0.1 by printing the public constants. Each
+// colour constant has the same value as its kCVImageBuffer* counterpart.
+const CFStringRef kCMFormatDescriptionTransferFunction_ITU_R_709_2 = CFSTR("ITU_R_709_2");
+const CFStringRef kCMFormatDescriptionTransferFunction_SMPTE_240M_1995 = CFSTR("SMPTE_240M_1995");
+const CFStringRef kCMFormatDescriptionTransferFunction_UseGamma = CFSTR("UseGamma");
+const CFStringRef kCMFormatDescriptionTransferFunction_ITU_R_2020 = CFSTR("ITU_R_2020");
+const CFStringRef kCMFormatDescriptionTransferFunction_ITU_R_2100_HLG = CFSTR("ITU_R_2100_HLG");
+const CFStringRef kCMFormatDescriptionTransferFunction_SMPTE_ST_2084_PQ = CFSTR("SMPTE_ST_2084_PQ");
+const CFStringRef kCMFormatDescriptionTransferFunction_SMPTE_ST_428_1 = CFSTR("SMPTE_ST_428_1");
+const CFStringRef kCMFormatDescriptionTransferFunction_Linear = CFSTR("Linear");
+const CFStringRef kCMFormatDescriptionTransferFunction_sRGB = CFSTR("IEC_sRGB");
+const CFStringRef kCMFormatDescriptionColorPrimaries_ITU_R_709_2 = CFSTR("ITU_R_709_2");
+const CFStringRef kCMFormatDescriptionColorPrimaries_EBU_3213 = CFSTR("EBU_3213");
+const CFStringRef kCMFormatDescriptionColorPrimaries_SMPTE_C = CFSTR("SMPTE_C");
+const CFStringRef kCMFormatDescriptionColorPrimaries_ITU_R_2020 = CFSTR("ITU_R_2020");
+const CFStringRef kCMFormatDescriptionColorPrimaries_P22 = CFSTR("P22");
+const CFStringRef kCMFormatDescriptionColorPrimaries_P3_D65 = CFSTR("P3_D65");
+const CFStringRef kCMFormatDescriptionColorPrimaries_DCI_P3 = CFSTR("DCI_P3");
+const CFStringRef kCMFormatDescriptionYCbCrMatrix_ITU_R_709_2 = CFSTR("ITU_R_709_2");
+const CFStringRef kCMFormatDescriptionYCbCrMatrix_ITU_R_601_4 = CFSTR("ITU_R_601_4");
+const CFStringRef kCMFormatDescriptionYCbCrMatrix_SMPTE_240M_1995 = CFSTR("SMPTE_240M_1995");
+const CFStringRef kCMFormatDescriptionYCbCrMatrix_ITU_R_2020 = CFSTR("ITU_R_2020");
+const CFStringRef kCMFormatDescriptionExtension_ContentLightLevelInfo = CFSTR("ContentLightLevelInfo");
+const CFStringRef kCMFormatDescriptionExtension_Depth = CFSTR("Depth");
+// These must equal kCVImageBufferColorPrimariesKey, ...TransferFunctionKey and ...YCbCrMatrixKey (CoreVideo).
+const CFStringRef kCMFormatDescriptionExtension_ColorPrimaries = CFSTR("CVImageBufferColorPrimaries");
+const CFStringRef kCMFormatDescriptionExtension_TransferFunction = CFSTR("CVImageBufferTransferFunction");
+const CFStringRef kCMFormatDescriptionExtension_YCbCrMatrix = CFSTR("CVImageBufferYCbCrMatrix");
+const CFStringRef kCMFormatDescriptionExtension_FormatName = CFSTR("FormatName");
+const CFStringRef kCMFormatDescriptionExtension_FullRangeVideo = CFSTR("FullRangeVideo");
+const CFStringRef kCMFormatDescriptionExtension_MasteringDisplayColorVolume = CFSTR("MasteringDisplayColorVolume");
+const CFStringRef kCMFormatDescriptionExtension_BitsPerComponent = CFSTR("BitsPerComponent");
+// Value observed via clean-room black-box probe (in6-probe7-20261226) on macOS 26.
+const CFStringRef kFigFormatDescriptionExtension_BitsPerComponent = CFSTR("BitsPerComponent");
+const CFStringRef kCMFormatDescriptionExtension_AmbientViewingEnvironment = CFSTR("AmbientViewingEnvironment");
+const CFStringRef kCMSampleAttachmentKey_IsDependedOnByOthers = CFSTR("IsDependedOnByOthers");
 
 static int verbose = 0;
 
@@ -158,11 +451,6 @@ void* CMAudioFormatDescriptionCopyAsBigEndianSoundDescriptionBlockBuffer(void) {
     return NULL;
 }
 
-void* CMAudioFormatDescriptionCreate(void) {
-    if (verbose) puts("STUB: CMAudioFormatDescriptionCreate called");
-    return NULL;
-}
-
 void* CMAudioFormatDescriptionCreateFromBigEndianSoundDescriptionBlockBuffer(void) {
     if (verbose) puts("STUB: CMAudioFormatDescriptionCreateFromBigEndianSoundDescriptionBlockBuffer called");
     return NULL;
@@ -188,18 +476,8 @@ void* CMAudioFormatDescriptionGetChannelCount(void) {
     return NULL;
 }
 
-void* CMAudioFormatDescriptionGetChannelLayout(void) {
-    if (verbose) puts("STUB: CMAudioFormatDescriptionGetChannelLayout called");
-    return NULL;
-}
-
 void* CMAudioFormatDescriptionGetFormatList(void) {
     if (verbose) puts("STUB: CMAudioFormatDescriptionGetFormatList called");
-    return NULL;
-}
-
-void* CMAudioFormatDescriptionGetMagicCookie(void) {
-    if (verbose) puts("STUB: CMAudioFormatDescriptionGetMagicCookie called");
     return NULL;
 }
 
@@ -210,11 +488,6 @@ void* CMAudioFormatDescriptionGetMostCompatibleFormat(void) {
 
 void* CMAudioFormatDescriptionGetRichestDecodableFormat(void) {
     if (verbose) puts("STUB: CMAudioFormatDescriptionGetRichestDecodableFormat called");
-    return NULL;
-}
-
-void* CMAudioFormatDescriptionGetStreamBasicDescription(void) {
-    if (verbose) puts("STUB: CMAudioFormatDescriptionGetStreamBasicDescription called");
     return NULL;
 }
 
@@ -270,86 +543,6 @@ void* CMBaseObjectIsMemberOfClass(void) {
 
 void* CMBaseProtocolCopyDebugDescription(void) {
     if (verbose) puts("STUB: CMBaseProtocolCopyDebugDescription called");
-    return NULL;
-}
-
-void* CMBlockBufferAccessDataBytes(void) {
-    if (verbose) puts("STUB: CMBlockBufferAccessDataBytes called");
-    return NULL;
-}
-
-void* CMBlockBufferAppendBufferReference(void) {
-    if (verbose) puts("STUB: CMBlockBufferAppendBufferReference called");
-    return NULL;
-}
-
-void* CMBlockBufferAppendMemoryBlock(void) {
-    if (verbose) puts("STUB: CMBlockBufferAppendMemoryBlock called");
-    return NULL;
-}
-
-void* CMBlockBufferAssureBlockMemory(void) {
-    if (verbose) puts("STUB: CMBlockBufferAssureBlockMemory called");
-    return NULL;
-}
-
-void* CMBlockBufferCopyDataBytes(void) {
-    if (verbose) puts("STUB: CMBlockBufferCopyDataBytes called");
-    return NULL;
-}
-
-void* CMBlockBufferCreateContiguous(void) {
-    if (verbose) puts("STUB: CMBlockBufferCreateContiguous called");
-    return NULL;
-}
-
-void* CMBlockBufferCreateEmpty(void) {
-    if (verbose) puts("STUB: CMBlockBufferCreateEmpty called");
-    return NULL;
-}
-
-void* CMBlockBufferCreateWithBufferReference(void) {
-    if (verbose) puts("STUB: CMBlockBufferCreateWithBufferReference called");
-    return NULL;
-}
-
-void* CMBlockBufferCreateWithMemoryBlock(void) {
-    if (verbose) puts("STUB: CMBlockBufferCreateWithMemoryBlock called");
-    return NULL;
-}
-
-void* CMBlockBufferFillDataBytes(void) {
-    if (verbose) puts("STUB: CMBlockBufferFillDataBytes called");
-    return NULL;
-}
-
-void* CMBlockBufferGetDataLength(void) {
-    if (verbose) puts("STUB: CMBlockBufferGetDataLength called");
-    return NULL;
-}
-
-void* CMBlockBufferGetDataPointer(void) {
-    if (verbose) puts("STUB: CMBlockBufferGetDataPointer called");
-    return NULL;
-}
-
-void* CMBlockBufferGetTypeID(void) {
-    if (verbose) puts("STUB: CMBlockBufferGetTypeID called");
-    return NULL;
-}
-
-void* CMBlockBufferIsEmpty(void) {
-    if (verbose) puts("STUB: CMBlockBufferIsEmpty called");
-    return NULL;
-}
-
-void* CMBlockBufferIsRangeContiguous(void) {
-    if (verbose) puts("STUB: CMBlockBufferIsRangeContiguous called");
-    return NULL;
-}
-
-void* CMBlockBufferReplaceDataBytes(void) {
-    if (verbose) puts("STUB: CMBlockBufferReplaceDataBytes called");
     return NULL;
 }
 
@@ -548,46 +741,6 @@ void* CMByteStreamWriteBlockBuffer(void) {
     return NULL;
 }
 
-void* CMClockConvertHostTimeToSystemUnits(void) {
-    if (verbose) puts("STUB: CMClockConvertHostTimeToSystemUnits called");
-    return NULL;
-}
-
-void* CMClockGetAnchorTime(void) {
-    if (verbose) puts("STUB: CMClockGetAnchorTime called");
-    return NULL;
-}
-
-void* CMClockGetHostTimeClock(void) {
-    if (verbose) puts("STUB: CMClockGetHostTimeClock called");
-    return NULL;
-}
-
-void* CMClockGetTime(void) {
-    if (verbose) puts("STUB: CMClockGetTime called");
-    return NULL;
-}
-
-void* CMClockGetTypeID(void) {
-    if (verbose) puts("STUB: CMClockGetTypeID called");
-    return NULL;
-}
-
-void* CMClockInvalidate(void) {
-    if (verbose) puts("STUB: CMClockInvalidate called");
-    return NULL;
-}
-
-void* CMClockMakeHostTimeFromSystemUnits(void) {
-    if (verbose) puts("STUB: CMClockMakeHostTimeFromSystemUnits called");
-    return NULL;
-}
-
-void* CMClockMightDrift(void) {
-    if (verbose) puts("STUB: CMClockMightDrift called");
-    return NULL;
-}
-
 void* CMClosedCaptionFormatDescriptionCopyAsBigEndianClosedCaptionDescriptionBlockBuffer(void) {
     if (verbose) puts("STUB: CMClosedCaptionFormatDescriptionCopyAsBigEndianClosedCaptionDescriptionBlockBuffer called");
     return NULL;
@@ -600,11 +753,6 @@ void* CMClosedCaptionFormatDescriptionCreateFromBigEndianClosedCaptionDescriptio
 
 void* CMClosedCaptionFormatDescriptionCreateFromBigEndianClosedCaptionDescriptionData(void) {
     if (verbose) puts("STUB: CMClosedCaptionFormatDescriptionCreateFromBigEndianClosedCaptionDescriptionData called");
-    return NULL;
-}
-
-void* CMCopyDictionaryOfAttachments(void) {
-    if (verbose) puts("STUB: CMCopyDictionaryOfAttachments called");
     return NULL;
 }
 
@@ -628,48 +776,13 @@ void* CMFormatDescriptionCreate(void) {
     return NULL;
 }
 
-void* CMFormatDescriptionEqual(void) {
-    if (verbose) puts("STUB: CMFormatDescriptionEqual called");
-    return NULL;
-}
-
 void* CMFormatDescriptionEqualIgnoringExtensionKeys(void) {
     if (verbose) puts("STUB: CMFormatDescriptionEqualIgnoringExtensionKeys called");
     return NULL;
 }
 
-void* CMFormatDescriptionGetExtension(void) {
-    if (verbose) puts("STUB: CMFormatDescriptionGetExtension called");
-    return NULL;
-}
-
-void* CMFormatDescriptionGetExtensions(void) {
-    if (verbose) puts("STUB: CMFormatDescriptionGetExtensions called");
-    return NULL;
-}
-
-void* CMFormatDescriptionGetMediaSubType(void) {
-    if (verbose) puts("STUB: CMFormatDescriptionGetMediaSubType called");
-    return NULL;
-}
-
-void* CMFormatDescriptionGetMediaType(void) {
-    if (verbose) puts("STUB: CMFormatDescriptionGetMediaType called");
-    return NULL;
-}
-
-void* CMFormatDescriptionGetTypeID(void) {
-    if (verbose) puts("STUB: CMFormatDescriptionGetTypeID called");
-    return NULL;
-}
-
 void* CMFormatDescriptionGetWidestColorPropertiesFromFormatDescriptions(void) {
     if (verbose) puts("STUB: CMFormatDescriptionGetWidestColorPropertiesFromFormatDescriptions called");
-    return NULL;
-}
-
-void* CMGetAttachment(void) {
-    if (verbose) puts("STUB: CMGetAttachment called");
     return NULL;
 }
 
@@ -685,31 +798,6 @@ void* CMHapticFormatDescriptionCreateFromBigEndianHapticDescriptionBlockBuffer(v
 
 void* CMHapticFormatDescriptionCreateFromBigEndianHapticDescriptionData(void) {
     if (verbose) puts("STUB: CMHapticFormatDescriptionCreateFromBigEndianHapticDescriptionData called");
-    return NULL;
-}
-
-void* CMMemoryPoolCreate(void) {
-    if (verbose) puts("STUB: CMMemoryPoolCreate called");
-    return NULL;
-}
-
-void* CMMemoryPoolFlush(void) {
-    if (verbose) puts("STUB: CMMemoryPoolFlush called");
-    return NULL;
-}
-
-void* CMMemoryPoolGetAllocator(void) {
-    if (verbose) puts("STUB: CMMemoryPoolGetAllocator called");
-    return NULL;
-}
-
-void* CMMemoryPoolGetTypeID(void) {
-    if (verbose) puts("STUB: CMMemoryPoolGetTypeID called");
-    return NULL;
-}
-
-void* CMMemoryPoolInvalidate(void) {
-    if (verbose) puts("STUB: CMMemoryPoolInvalidate called");
     return NULL;
 }
 
@@ -868,33 +956,8 @@ void* CMNotificationCenterUnregisterForBarrierSupport(void) {
     return NULL;
 }
 
-void* CMPropagateAttachments(void) {
-    if (verbose) puts("STUB: CMPropagateAttachments called");
-    return NULL;
-}
-
-void* CMRemoveAllAttachments(void) {
-    if (verbose) puts("STUB: CMRemoveAllAttachments called");
-    return NULL;
-}
-
-void* CMRemoveAttachment(void) {
-    if (verbose) puts("STUB: CMRemoveAttachment called");
-    return NULL;
-}
-
 void* CMSampleBufferCallBlockForEachSample(void) {
     if (verbose) puts("STUB: CMSampleBufferCallBlockForEachSample called");
-    return NULL;
-}
-
-void* CMSampleBufferCallForEachSample(void) {
-    if (verbose) puts("STUB: CMSampleBufferCallForEachSample called");
-    return NULL;
-}
-
-void* CMSampleBufferCopyPCMDataIntoAudioBufferList(void) {
-    if (verbose) puts("STUB: CMSampleBufferCopyPCMDataIntoAudioBufferList called");
     return NULL;
 }
 
@@ -903,43 +966,8 @@ void* CMSampleBufferCopySampleBufferForRange(void) {
     return NULL;
 }
 
-void* CMSampleBufferCreate(void) {
-    if (verbose) puts("STUB: CMSampleBufferCreate called");
-    return NULL;
-}
-
 void* CMSampleBufferCreateCopy(void) {
     if (verbose) puts("STUB: CMSampleBufferCreateCopy called");
-    return NULL;
-}
-
-void* CMSampleBufferCreateCopyWithNewTiming(void) {
-    if (verbose) puts("STUB: CMSampleBufferCreateCopyWithNewTiming called");
-    return NULL;
-}
-
-void* CMSampleBufferCreateForImageBuffer(void) {
-    if (verbose) puts("STUB: CMSampleBufferCreateForImageBuffer called");
-    return NULL;
-}
-
-void* CMSampleBufferCreateReady(void) {
-    if (verbose) puts("STUB: CMSampleBufferCreateReady called");
-    return NULL;
-}
-
-void* CMSampleBufferCreateReadyWithImageBuffer(void) {
-    if (verbose) puts("STUB: CMSampleBufferCreateReadyWithImageBuffer called");
-    return NULL;
-}
-
-void* CMSampleBufferDataIsReady(void) {
-    if (verbose) puts("STUB: CMSampleBufferDataIsReady called");
-    return NULL;
-}
-
-void* CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer(void) {
-    if (verbose) puts("STUB: CMSampleBufferGetAudioBufferListWithRetainedBlockBuffer called");
     return NULL;
 }
 
@@ -953,36 +981,6 @@ void* CMSampleBufferGetAudioStreamPacketDescriptionsPtr(void) {
     return NULL;
 }
 
-void* CMSampleBufferGetDataBuffer(void) {
-    if (verbose) puts("STUB: CMSampleBufferGetDataBuffer called");
-    return NULL;
-}
-
-void* CMSampleBufferGetDecodeTimeStamp(void) {
-    if (verbose) puts("STUB: CMSampleBufferGetDecodeTimeStamp called");
-    return NULL;
-}
-
-void* CMSampleBufferGetDuration(void) {
-    if (verbose) puts("STUB: CMSampleBufferGetDuration called");
-    return NULL;
-}
-
-void* CMSampleBufferGetFormatDescription(void) {
-    if (verbose) puts("STUB: CMSampleBufferGetFormatDescription called");
-    return NULL;
-}
-
-void* CMSampleBufferGetImageBuffer(void) {
-    if (verbose) puts("STUB: CMSampleBufferGetImageBuffer called");
-    return NULL;
-}
-
-void* CMSampleBufferGetNumSamples(void) {
-    if (verbose) puts("STUB: CMSampleBufferGetNumSamples called");
-    return NULL;
-}
-
 void* CMSampleBufferGetOutputDecodeTimeStamp(void) {
     if (verbose) puts("STUB: CMSampleBufferGetOutputDecodeTimeStamp called");
     return NULL;
@@ -993,23 +991,8 @@ void* CMSampleBufferGetOutputDuration(void) {
     return NULL;
 }
 
-void* CMSampleBufferGetOutputPresentationTimeStamp(void) {
-    if (verbose) puts("STUB: CMSampleBufferGetOutputPresentationTimeStamp called");
-    return NULL;
-}
-
 void* CMSampleBufferGetOutputSampleTimingInfoArray(void) {
     if (verbose) puts("STUB: CMSampleBufferGetOutputSampleTimingInfoArray called");
-    return NULL;
-}
-
-void* CMSampleBufferGetPresentationTimeStamp(void) {
-    if (verbose) puts("STUB: CMSampleBufferGetPresentationTimeStamp called");
-    return NULL;
-}
-
-void* CMSampleBufferGetSampleAttachmentsArray(void) {
-    if (verbose) puts("STUB: CMSampleBufferGetSampleAttachmentsArray called");
     return NULL;
 }
 
@@ -1033,53 +1016,8 @@ void* CMSampleBufferGetSampleTimingInfoArray(void) {
     return NULL;
 }
 
-void* CMSampleBufferGetTotalSampleSize(void) {
-    if (verbose) puts("STUB: CMSampleBufferGetTotalSampleSize called");
-    return NULL;
-}
-
-void* CMSampleBufferGetTypeID(void) {
-    if (verbose) puts("STUB: CMSampleBufferGetTypeID called");
-    return NULL;
-}
-
-void* CMSampleBufferHasDataFailed(void) {
-    if (verbose) puts("STUB: CMSampleBufferHasDataFailed called");
-    return NULL;
-}
-
 void* CMSampleBufferInvalidate(void) {
     if (verbose) puts("STUB: CMSampleBufferInvalidate called");
-    return NULL;
-}
-
-void* CMSampleBufferIsValid(void) {
-    if (verbose) puts("STUB: CMSampleBufferIsValid called");
-    return NULL;
-}
-
-void* CMSampleBufferMakeDataReady(void) {
-    if (verbose) puts("STUB: CMSampleBufferMakeDataReady called");
-    return NULL;
-}
-
-void* CMSampleBufferSetDataBuffer(void) {
-    if (verbose) puts("STUB: CMSampleBufferSetDataBuffer called");
-    return NULL;
-}
-
-void* CMSampleBufferSetDataBufferFromAudioBufferList(void) {
-    if (verbose) puts("STUB: CMSampleBufferSetDataBufferFromAudioBufferList called");
-    return NULL;
-}
-
-void* CMSampleBufferSetDataFailed(void) {
-    if (verbose) puts("STUB: CMSampleBufferSetDataFailed called");
-    return NULL;
-}
-
-void* CMSampleBufferSetDataReady(void) {
-    if (verbose) puts("STUB: CMSampleBufferSetDataReady called");
     return NULL;
 }
 
@@ -1100,56 +1038,6 @@ void* CMSampleBufferSetOutputPresentationTimeStamp(void) {
 
 void* CMSampleBufferTrackDataReadiness(void) {
     if (verbose) puts("STUB: CMSampleBufferTrackDataReadiness called");
-    return NULL;
-}
-
-void* CMSetAttachment(void) {
-    if (verbose) puts("STUB: CMSetAttachment called");
-    return NULL;
-}
-
-void* CMSetAttachments(void) {
-    if (verbose) puts("STUB: CMSetAttachments called");
-    return NULL;
-}
-
-void* CMSimpleQueueCreate(void) {
-    if (verbose) puts("STUB: CMSimpleQueueCreate called");
-    return NULL;
-}
-
-void* CMSimpleQueueDequeue(void) {
-    if (verbose) puts("STUB: CMSimpleQueueDequeue called");
-    return NULL;
-}
-
-void* CMSimpleQueueEnqueue(void) {
-    if (verbose) puts("STUB: CMSimpleQueueEnqueue called");
-    return NULL;
-}
-
-void* CMSimpleQueueGetCapacity(void) {
-    if (verbose) puts("STUB: CMSimpleQueueGetCapacity called");
-    return NULL;
-}
-
-void* CMSimpleQueueGetCount(void) {
-    if (verbose) puts("STUB: CMSimpleQueueGetCount called");
-    return NULL;
-}
-
-void* CMSimpleQueueGetHead(void) {
-    if (verbose) puts("STUB: CMSimpleQueueGetHead called");
-    return NULL;
-}
-
-void* CMSimpleQueueGetTypeID(void) {
-    if (verbose) puts("STUB: CMSimpleQueueGetTypeID called");
-    return NULL;
-}
-
-void* CMSimpleQueueReset(void) {
-    if (verbose) puts("STUB: CMSimpleQueueReset called");
     return NULL;
 }
 
@@ -1223,31 +1111,6 @@ void* CMSwapHostEndianTimeCodeDescriptionToBig(void) {
     return NULL;
 }
 
-void* CMSyncConvertTime(void) {
-    if (verbose) puts("STUB: CMSyncConvertTime called");
-    return NULL;
-}
-
-void* CMSyncGetRelativeRate(void) {
-    if (verbose) puts("STUB: CMSyncGetRelativeRate called");
-    return NULL;
-}
-
-void* CMSyncGetRelativeRateAndAnchorTime(void) {
-    if (verbose) puts("STUB: CMSyncGetRelativeRateAndAnchorTime called");
-    return NULL;
-}
-
-void* CMSyncGetTime(void) {
-    if (verbose) puts("STUB: CMSyncGetTime called");
-    return NULL;
-}
-
-void* CMSyncMightDrift(void) {
-    if (verbose) puts("STUB: CMSyncMightDrift called");
-    return NULL;
-}
-
 void* CMTextFormatDescriptionCopyAsBigEndianTextDescriptionBlockBuffer(void) {
     if (verbose) puts("STUB: CMTextFormatDescriptionCopyAsBigEndianTextDescriptionBlockBuffer called");
     return NULL;
@@ -1288,21 +1151,6 @@ void* CMTextFormatDescriptionGetJustification(void) {
     return NULL;
 }
 
-void* CMTimeAbsoluteValue(void) {
-    if (verbose) puts("STUB: CMTimeAbsoluteValue called");
-    return NULL;
-}
-
-void* CMTimeAdd(void) {
-    if (verbose) puts("STUB: CMTimeAdd called");
-    return NULL;
-}
-
-void* CMTimeClampToRange(void) {
-    if (verbose) puts("STUB: CMTimeClampToRange called");
-    return NULL;
-}
-
 void* CMTimeCodeFormatDescriptionCopyAsBigEndianTimeCodeDescriptionBlockBuffer(void) {
     if (verbose) puts("STUB: CMTimeCodeFormatDescriptionCopyAsBigEndianTimeCodeDescriptionBlockBuffer called");
     return NULL;
@@ -1338,23 +1186,8 @@ void* CMTimeCodeFormatDescriptionGetTimeCodeFlags(void) {
     return NULL;
 }
 
-void* CMTimeCompare(void) {
-    if (verbose) puts("STUB: CMTimeCompare called");
-    return NULL;
-}
-
-void* CMTimeConvertScale(void) {
-    if (verbose) puts("STUB: CMTimeConvertScale called");
-    return NULL;
-}
-
 void* CMTimeCopyAsCVBufferTimeDictionary(void) {
     if (verbose) puts("STUB: CMTimeCopyAsCVBufferTimeDictionary called");
-    return NULL;
-}
-
-void* CMTimeCopyAsDictionary(void) {
-    if (verbose) puts("STUB: CMTimeCopyAsDictionary called");
     return NULL;
 }
 
@@ -1363,33 +1196,8 @@ void* CMTimeCopyDescription(void) {
     return NULL;
 }
 
-void* CMTimeGetSeconds(void) {
-    if (verbose) puts("STUB: CMTimeGetSeconds called");
-    return NULL;
-}
-
-void* CMTimeMake(void) {
-    if (verbose) puts("STUB: CMTimeMake called");
-    return NULL;
-}
-
 void* CMTimeMakeFromCVBufferTimeDictionary(void) {
     if (verbose) puts("STUB: CMTimeMakeFromCVBufferTimeDictionary called");
-    return NULL;
-}
-
-void* CMTimeMakeFromDictionary(void) {
-    if (verbose) puts("STUB: CMTimeMakeFromDictionary called");
-    return NULL;
-}
-
-void* CMTimeMakeWithEpoch(void) {
-    if (verbose) puts("STUB: CMTimeMakeWithEpoch called");
-    return NULL;
-}
-
-void* CMTimeMakeWithSeconds(void) {
-    if (verbose) puts("STUB: CMTimeMakeWithSeconds called");
     return NULL;
 }
 
@@ -1413,16 +1221,6 @@ void* CMTimeMappingCopyDescription(void) {
     return NULL;
 }
 
-void* CMTimeMappingMake(void) {
-    if (verbose) puts("STUB: CMTimeMappingMake called");
-    return NULL;
-}
-
-void* CMTimeMappingMakeEmpty(void) {
-    if (verbose) puts("STUB: CMTimeMappingMakeEmpty called");
-    return NULL;
-}
-
 void* CMTimeMappingMakeFromDictionary(void) {
     if (verbose) puts("STUB: CMTimeMappingMakeFromDictionary called");
     return NULL;
@@ -1430,21 +1228,6 @@ void* CMTimeMappingMakeFromDictionary(void) {
 
 void* CMTimeMappingShow(void) {
     if (verbose) puts("STUB: CMTimeMappingShow called");
-    return NULL;
-}
-
-void* CMTimeMaximum(void) {
-    if (verbose) puts("STUB: CMTimeMaximum called");
-    return NULL;
-}
-
-void* CMTimeMinimum(void) {
-    if (verbose) puts("STUB: CMTimeMinimum called");
-    return NULL;
-}
-
-void* CMTimeMultiply(void) {
-    if (verbose) puts("STUB: CMTimeMultiply called");
     return NULL;
 }
 
@@ -1458,16 +1241,6 @@ void* CMTimeMultiplyByRatio(void) {
     return NULL;
 }
 
-void* CMTimeRangeContainsTime(void) {
-    if (verbose) puts("STUB: CMTimeRangeContainsTime called");
-    return NULL;
-}
-
-void* CMTimeRangeContainsTimeRange(void) {
-    if (verbose) puts("STUB: CMTimeRangeContainsTimeRange called");
-    return NULL;
-}
-
 void* CMTimeRangeCopyAsDictionary(void) {
     if (verbose) puts("STUB: CMTimeRangeCopyAsDictionary called");
     return NULL;
@@ -1475,36 +1248,6 @@ void* CMTimeRangeCopyAsDictionary(void) {
 
 void* CMTimeRangeCopyDescription(void) {
     if (verbose) puts("STUB: CMTimeRangeCopyDescription called");
-    return NULL;
-}
-
-void* CMTimeRangeEqual(void) {
-    if (verbose) puts("STUB: CMTimeRangeEqual called");
-    return NULL;
-}
-
-void* CMTimeRangeFromTimeToTime(void) {
-    if (verbose) puts("STUB: CMTimeRangeFromTimeToTime called");
-    return NULL;
-}
-
-void* CMTimeRangeGetEnd(void) {
-    if (verbose) puts("STUB: CMTimeRangeGetEnd called");
-    return NULL;
-}
-
-void* CMTimeRangeGetIntersection(void) {
-    if (verbose) puts("STUB: CMTimeRangeGetIntersection called");
-    return NULL;
-}
-
-void* CMTimeRangeGetUnion(void) {
-    if (verbose) puts("STUB: CMTimeRangeGetUnion called");
-    return NULL;
-}
-
-void* CMTimeRangeMake(void) {
-    if (verbose) puts("STUB: CMTimeRangeMake called");
     return NULL;
 }
 
@@ -1523,43 +1266,8 @@ void* CMTimeShow(void) {
     return NULL;
 }
 
-void* CMTimeSubtract(void) {
-    if (verbose) puts("STUB: CMTimeSubtract called");
-    return NULL;
-}
-
 void* CMTimeSyncClockCreateForSystemDomainClockIdentifier(void) {
     if (verbose) puts("STUB: CMTimeSyncClockCreateForSystemDomainClockIdentifier called");
-    return NULL;
-}
-
-void* CMTimebaseAddTimer(void) {
-    if (verbose) puts("STUB: CMTimebaseAddTimer called");
-    return NULL;
-}
-
-void* CMTimebaseAddTimerDispatchSource(void) {
-    if (verbose) puts("STUB: CMTimebaseAddTimerDispatchSource called");
-    return NULL;
-}
-
-void* CMTimebaseCopyMaster(void) {
-    if (verbose) puts("STUB: CMTimebaseCopyMaster called");
-    return NULL;
-}
-
-void* CMTimebaseCopyMasterClock(void) {
-    if (verbose) puts("STUB: CMTimebaseCopyMasterClock called");
-    return NULL;
-}
-
-void* CMTimebaseCopyMasterTimebase(void) {
-    if (verbose) puts("STUB: CMTimebaseCopyMasterTimebase called");
-    return NULL;
-}
-
-void* CMTimebaseCopyUltimateMasterClock(void) {
-    if (verbose) puts("STUB: CMTimebaseCopyUltimateMasterClock called");
     return NULL;
 }
 
@@ -1568,68 +1276,8 @@ void* CMTimebaseCreateReadOnlyTimebase(void) {
     return NULL;
 }
 
-void* CMTimebaseCreateWithMasterClock(void) {
-    if (verbose) puts("STUB: CMTimebaseCreateWithMasterClock called");
-    return NULL;
-}
-
-void* CMTimebaseCreateWithMasterTimebase(void) {
-    if (verbose) puts("STUB: CMTimebaseCreateWithMasterTimebase called");
-    return NULL;
-}
-
-void* CMTimebaseGetEffectiveRate(void) {
-    if (verbose) puts("STUB: CMTimebaseGetEffectiveRate called");
-    return NULL;
-}
-
-void* CMTimebaseGetMaster(void) {
-    if (verbose) puts("STUB: CMTimebaseGetMaster called");
-    return NULL;
-}
-
-void* CMTimebaseGetMasterClock(void) {
-    if (verbose) puts("STUB: CMTimebaseGetMasterClock called");
-    return NULL;
-}
-
-void* CMTimebaseGetMasterTimebase(void) {
-    if (verbose) puts("STUB: CMTimebaseGetMasterTimebase called");
-    return NULL;
-}
-
-void* CMTimebaseGetRate(void) {
-    if (verbose) puts("STUB: CMTimebaseGetRate called");
-    return NULL;
-}
-
-void* CMTimebaseGetTime(void) {
-    if (verbose) puts("STUB: CMTimebaseGetTime called");
-    return NULL;
-}
-
-void* CMTimebaseGetTimeAndRate(void) {
-    if (verbose) puts("STUB: CMTimebaseGetTimeAndRate called");
-    return NULL;
-}
-
 void* CMTimebaseGetTimeClampedAboveAnchorTime(void) {
     if (verbose) puts("STUB: CMTimebaseGetTimeClampedAboveAnchorTime called");
-    return NULL;
-}
-
-void* CMTimebaseGetTimeWithTimeScale(void) {
-    if (verbose) puts("STUB: CMTimebaseGetTimeWithTimeScale called");
-    return NULL;
-}
-
-void* CMTimebaseGetTypeID(void) {
-    if (verbose) puts("STUB: CMTimebaseGetTypeID called");
-    return NULL;
-}
-
-void* CMTimebaseGetUltimateMasterClock(void) {
-    if (verbose) puts("STUB: CMTimebaseGetUltimateMasterClock called");
     return NULL;
 }
 
@@ -1638,83 +1286,13 @@ void* CMTimebaseNotificationBarrier(void) {
     return NULL;
 }
 
-void* CMTimebaseRemoveTimer(void) {
-    if (verbose) puts("STUB: CMTimebaseRemoveTimer called");
-    return NULL;
-}
-
-void* CMTimebaseRemoveTimerDispatchSource(void) {
-    if (verbose) puts("STUB: CMTimebaseRemoveTimerDispatchSource called");
-    return NULL;
-}
-
-void* CMTimebaseSetAnchorTime(void) {
-    if (verbose) puts("STUB: CMTimebaseSetAnchorTime called");
-    return NULL;
-}
-
-void* CMTimebaseSetMasterClock(void) {
-    if (verbose) puts("STUB: CMTimebaseSetMasterClock called");
-    return NULL;
-}
-
-void* CMTimebaseSetMasterTimebase(void) {
-    if (verbose) puts("STUB: CMTimebaseSetMasterTimebase called");
-    return NULL;
-}
-
-void* CMTimebaseSetRate(void) {
-    if (verbose) puts("STUB: CMTimebaseSetRate called");
-    return NULL;
-}
-
-void* CMTimebaseSetRateAndAnchorTime(void) {
-    if (verbose) puts("STUB: CMTimebaseSetRateAndAnchorTime called");
-    return NULL;
-}
-
 void* CMTimebaseSetRateAndAnchorTimeWithFlags(void) {
     if (verbose) puts("STUB: CMTimebaseSetRateAndAnchorTimeWithFlags called");
     return NULL;
 }
 
-void* CMTimebaseSetTime(void) {
-    if (verbose) puts("STUB: CMTimebaseSetTime called");
-    return NULL;
-}
-
-void* CMTimebaseSetTimerDispatchSourceNextFireTime(void) {
-    if (verbose) puts("STUB: CMTimebaseSetTimerDispatchSourceNextFireTime called");
-    return NULL;
-}
-
-void* CMTimebaseSetTimerDispatchSourceToFireImmediately(void) {
-    if (verbose) puts("STUB: CMTimebaseSetTimerDispatchSourceToFireImmediately called");
-    return NULL;
-}
-
-void* CMTimebaseSetTimerNextFireTime(void) {
-    if (verbose) puts("STUB: CMTimebaseSetTimerNextFireTime called");
-    return NULL;
-}
-
-void* CMTimebaseSetTimerToFireImmediately(void) {
-    if (verbose) puts("STUB: CMTimebaseSetTimerToFireImmediately called");
-    return NULL;
-}
-
 void* CMVideoFormatDescriptionCopyAsBigEndianImageDescriptionBlockBuffer(void) {
     if (verbose) puts("STUB: CMVideoFormatDescriptionCopyAsBigEndianImageDescriptionBlockBuffer called");
-    return NULL;
-}
-
-void* CMVideoFormatDescriptionCreate(void) {
-    if (verbose) puts("STUB: CMVideoFormatDescriptionCreate called");
-    return NULL;
-}
-
-void* CMVideoFormatDescriptionCreateForImageBuffer(void) {
-    if (verbose) puts("STUB: CMVideoFormatDescriptionCreateForImageBuffer called");
     return NULL;
 }
 
@@ -1728,11 +1306,6 @@ void* CMVideoFormatDescriptionCreateFromBigEndianImageDescriptionData(void) {
     return NULL;
 }
 
-void* CMVideoFormatDescriptionCreateFromH264ParameterSets(void) {
-    if (verbose) puts("STUB: CMVideoFormatDescriptionCreateFromH264ParameterSets called");
-    return NULL;
-}
-
 void* CMVideoFormatDescriptionCreateFromHEVCParameterSets(void) {
     if (verbose) puts("STUB: CMVideoFormatDescriptionCreateFromHEVCParameterSets called");
     return NULL;
@@ -1743,18 +1316,8 @@ void* CMVideoFormatDescriptionGetCleanAperture(void) {
     return NULL;
 }
 
-void* CMVideoFormatDescriptionGetDimensions(void) {
-    if (verbose) puts("STUB: CMVideoFormatDescriptionGetDimensions called");
-    return NULL;
-}
-
 void* CMVideoFormatDescriptionGetExtensionKeysCommonWithImageBuffers(void) {
     if (verbose) puts("STUB: CMVideoFormatDescriptionGetExtensionKeysCommonWithImageBuffers called");
-    return NULL;
-}
-
-void* CMVideoFormatDescriptionGetH264ParameterSetAtIndex(void) {
-    if (verbose) puts("STUB: CMVideoFormatDescriptionGetH264ParameterSetAtIndex called");
     return NULL;
 }
 
@@ -1770,11 +1333,6 @@ void* CMVideoFormatDescriptionGetPresentationDimensions(void) {
 
 void* CMVideoFormatDescriptionGetVideoDynamicRange(void) {
     if (verbose) puts("STUB: CMVideoFormatDescriptionGetVideoDynamicRange called");
-    return NULL;
-}
-
-void* CMVideoFormatDescriptionMatchesImageBuffer(void) {
-    if (verbose) puts("STUB: CMVideoFormatDescriptionMatchesImageBuffer called");
     return NULL;
 }
 

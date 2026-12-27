@@ -20,3 +20,7 @@
 #include <Foundation/Foundation.h>
 
 extern NSString *const CBCentralManagerScanOptionAllowDuplicatesKey;
+extern NSString *const CBCentralManagerOptionShowPowerAlertKey;
+extern NSString *const CBCentralManagerScanOptionActive;
+extern NSString *const CBCentralManagerScanOptionScanInterval;
+extern NSString *const CBCentralManagerScanOptionScanWindow;

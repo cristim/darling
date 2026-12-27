@@ -16,12 +16,14 @@ generate_sdk_framework(AuthKitUI
 )
 
 add_framework(AuthKitUI
+	IOSSUPPORT_ALIAS
 	FAT
 	CURRENT_VERSION
 	PRIVATE
 	VERSION ${FRAMEWORK_VERSION}
 
 	SOURCES
+		src/AKAuthenticationUIProviderImp.m
 		src/AuthKitUI.m
 		src/AKCurvePoint.m
 		src/AKRoundedPath.m

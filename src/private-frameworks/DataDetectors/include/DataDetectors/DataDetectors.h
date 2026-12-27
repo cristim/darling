@@ -21,6 +21,7 @@
 #ifndef _DataDetectors_H_
 #define _DataDetectors_H_
 
+#import <AppKit/AppKit.h>
 #import <Foundation/Foundation.h>
 
 #import <DataDetectors/DDActionViewPresenter.h>
@@ -28,9 +29,7 @@
 #import <DataDetectors/DDHighlightsDelegate.h>
 #import <DataDetectors/DDMiscActionProtocol.h>
 #import <DataDetectors/DDOperationDelegate.h>
-#import <DataDetectors/NSPopoverDelegate.h>
 #import <DataDetectors/NSRemoteViewDelegate.h>
-#import <DataDetectors/NSWindowDelegate.h>
 #import <DataDetectors/QLPreviewMenuItemDelegate.h>
 #import <DataDetectors/DDMenuItem.h>
 #import <DataDetectors/DDRemoteBubbleActionController.h>
@@ -73,6 +72,7 @@
 #import <DataDetectors/DDHighlightButtonCell.h>
 #import <DataDetectors/DDLargeTypeController.h>
 #import <DataDetectors/DDActionContext.h>
+#import <DataDetectors/DDSecureActionContext.h>
 #import <DataDetectors/DDEventController.h>
 #import <DataDetectors/DDPopover.h>
 #import <DataDetectors/DDDetectorManager2.h>
@@ -106,5 +106,11 @@ void* _DDUseRTLLayout(void);
 void* dd_can_connect_to_service(void);
 void* dd_has_bool_entitlement(void);
 void* separatorColorForDarkMode(void);
+
+extern NSString * const kDataDetectorsActionUTIContactCreate;
+extern NSString * const kDataDetectorsAuthorAsStringKey;
+extern NSString * const kDataDetectorsEventTitleKey;
+extern NSString * const kDataDetectorsReferenceDateKey;
+extern NSString * const kDataDetectorsSpecialURLKey;
 
 #endif

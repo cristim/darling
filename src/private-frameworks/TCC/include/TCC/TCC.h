@@ -20,6 +20,9 @@
 #ifndef _TCC_H_
 #define _TCC_H_
 
+#include <stdbool.h>
+#include <sys/types.h>
+
 #import <Foundation/Foundation.h>
 
 #import <TCC/OS_tcc_attributed_entity.h>
@@ -48,6 +51,12 @@
 #import <TCC/OS_tcc_service.h>
 
 
+typedef enum {
+    kTCCAccessPreflightGranted,
+    kTCCAccessPreflightDenied,
+    kTCCAccessPreflightUnknown,
+} TCCAccessPreflightResult;
+
 void *TCCAccessCheckAuditToken(void);
 void *TCCAccessCopyBundleIdentifiersDisabledForService(void);
 void *TCCAccessCopyBundleIdentifiersForService(void);
@@ -59,9 +68,9 @@ void *TCCAccessDeclarePolicy(void);
 void *TCCAccessGetOverride(void);
 void *TCCAccessGetOverrides(void);
 void *TCCAccessOverride(void);
-void *TCCAccessPreflight(void);
+TCCAccessPreflightResult TCCAccessPreflight(CFStringRef service, CFDictionaryRef options);
 void *TCCAccessPreflightWithAuditToken(void);
-void *TCCAccessRequest(void);
+void TCCAccessRequest(CFStringRef service, CFDictionaryRef options, void (^callback)(Boolean granted));
 void *TCCAccessRequestIndirect(void);
 void *TCCAccessRequestIndirectWithOptions(void);
 void *TCCAccessReset(void);
@@ -84,7 +93,7 @@ void *TCCAccessSetForIndirectObject(void);
 void *TCCAccessSetForPath(void);
 void *TCCAccessSetForPathWithOptions(void);
 void *TCCAccessSetOverride(void);
-void *TCCAccessSetPidResponsibleForPid(void);
+bool TCCAccessSetPidResponsibleForPid(pid_t pid, pid_t responsible_pid);
 void *TCCAuthCopyDescription(void);
 void *TCCAuthGetReasonDescription(void);
 void *TCCCreateDesignatedRequirementIdentityFromAuditToken(void);

@@ -22,6 +22,9 @@
 #include <stdlib.h>
 #include <stdio.h>
 
+// Stays here: _LocationEssentials.tbd does not list it.
+NSString *const kCLErrorDomain = @"kCLErrorDomain";
+
 static int verbose = 0;
 
 __attribute__((constructor))
@@ -56,12 +59,6 @@ void* CLClientDisplayStats(void)
 void* CLClientGetAuthorizationStatus(void)
 {
     if (verbose) puts("STUB: CLClientGetAuthorizationStatus called");
-    return NULL;
-}
-
-void* CLClientGetDistanceCoordinates(void)
-{
-    if (verbose) puts("STUB: CLClientGetDistanceCoordinates called");
     return NULL;
 }
 
@@ -284,24 +281,6 @@ void* CLGetStatusBarIconState(void)
 void* CLInternalPerformMigration(void)
 {
     if (verbose) puts("STUB: CLInternalPerformMigration called");
-    return NULL;
-}
-
-void* CLLocationCoordinate2DGetDistanceFrom(void)
-{
-    if (verbose) puts("STUB: CLLocationCoordinate2DGetDistanceFrom called");
-    return NULL;
-}
-
-void* CLLocationCoordinate2DIsValid(void)
-{
-    if (verbose) puts("STUB: CLLocationCoordinate2DIsValid called");
-    return NULL;
-}
-
-void* CLLocationCoordinate2DMake(void)
-{
-    if (verbose) puts("STUB: CLLocationCoordinate2DMake called");
     return NULL;
 }
 

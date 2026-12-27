@@ -6,6 +6,7 @@ set(DYLIB_CURRENT_VERSION "1.0.0")
 
 add_darling_library(BNNS SHARED
     src/BNNS.c
+    src/BNNSRandom.c
 )
 make_fat(BNNS)
 target_link_libraries(BNNS system)
@@ -18,3 +19,6 @@ InstallSymlink(
 	Versions/A/libBNNS.dylib
 	${CMAKE_INSTALL_PREFIX}/libexec/darling/System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vecLib.framework/libBNNS.dylib
 )
+
+accelerate_ppc_dylib(BNNS
+	SOURCES src/BNNS.c src/BNNSRandom.c)

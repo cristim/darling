@@ -52,6 +52,9 @@
 [submodule "src/external/darling-dmg"]
 	path = src/external/darling-dmg
 	url = ../darling-dmg.git
+[submodule "src/external/bomutils"]
+	path = src/external/bomutils
+	url = ../bomutils.git
 [submodule "src/external/installer"]
 	path = src/external/installer
 	url = ../darling-installer.git
@@ -226,6 +229,12 @@
 [submodule "src/external/TextEdit"]
 	path = src/external/TextEdit
 	url = ../darling-TextEdit.git
+[submodule "src/external/Chess"]
+	path = src/external/Chess
+	url = ../darling-Chess.git
+[submodule "src/external/Console"]
+	path = src/external/Console
+	url = ../darling-Console.git
 [submodule "src/external/bsm"]
 	path = src/external/bsm
 	url = ../darling-bsm.git
@@ -259,22 +268,6 @@
 [submodule "src/external/crontabs"]
 	path = src/external/crontabs
 	url = ../darling-crontabs.git
-[submodule "src/external/WTF"]
-	path = src/external/WTF
-	url = ../darling-WTF.git
-	branch = master
-[submodule "src/external/WebCore"]
-	path = src/external/WebCore
-	url = ../darling-WebCore.git
-	branch = master
-[submodule "src/external/JavaScriptCore"]
-	path = src/external/JavaScriptCore
-	url = ../darling-JavaScriptCore.git
-	branch = master
-[submodule "src/external/bmalloc"]
-	path = src/external/bmalloc
-	url = ../darling-bmalloc.git
-	branch = master
 [submodule "src/external/dtrace"]
 	path = src/external/dtrace
 	url = ../darling-dtrace.git
@@ -352,6 +345,10 @@
 	path = src/external/libressl-2.8.3
 	url = ../darling-libressl.git
 	branch = v2.8.3
+[submodule "src/external/libressl-3.3.6"]
+	path = src/external/libressl-3.3.6
+	url = ../darling-libressl.git
+	branch = v3.3.6
 [submodule "src/external/OpenLDAP"]
 	path = src/external/OpenLDAP
 	url = ../darling-openldap.git
@@ -372,7 +369,7 @@
 	url = ../darling-libnetwork.git
 [submodule "src/external/openjdk"]
 	path = src/external/openjdk
-	url = ../darling-openjdk.git
+	url = ../openjdk.git
 [submodule "src/external/pyobjc"]
 	path = src/external/pyobjc
 	url = ../darling-pyobjc.git
@@ -454,3 +451,139 @@
 [submodule "src/external/xnu"]
 	path = src/external/xnu
 	url = ../darling-xnu.git
+[submodule "src/external/libpcap"]
+	path = src/external/libpcap
+	url = ../darling-libpcap.git
+[submodule "src/external/stanford-srp"]
+	path = src/external/stanford-srp
+	url = ../stanford-srp.git
+[submodule "src/external/OpenCombine"]
+	path = src/external/OpenCombine
+	url = ../OpenCombine.git
+[submodule "src/external/swift-foundation"]
+	path = src/external/swift-foundation
+	url = ../swift-foundation.git
+	branch = release/6.3
+[submodule "src/external/swift-crypto"]
+	path = src/external/swift-crypto
+	url = ../swift-crypto.git
+	branch = release/5.1
+[submodule "src/external/swift-cmark"]
+	path = src/external/swift-cmark
+	url = ../swift-cmark.git
+	branch = release/6.3
+[submodule "src/external/swift-system"]
+	path = src/external/swift-system
+	url = https://github.com/apple/swift-system.git
+	branch = release/1.4.0
+[submodule "src/external/openal-soft"]
+	path = src/external/openal-soft
+	url = ../openal-soft.git
+	branch = v1.20
+[submodule "src/external/lsof"]
+	path = src/external/lsof
+	url = ../darling-lsof.git
+[submodule "src/external/WebKit"]
+	path = src/external/WebKit
+	url = ../darling-webkit.git
+	branch = master
+[submodule "src/external/brotli"]
+	path = src/external/brotli
+	url = ../brotli.git
+[submodule "src/external/dolphin-ppc"]
+	path = src/external/dolphin-ppc
+	url = ../darling-dolphin-ppc.git
+[submodule "src/external/iterm"]
+	path = src/external/iterm
+	url = ../darling-iterm.git
+[submodule "src/external/multiversal"]
+	path = src/external/multiversal
+	url = https://github.com/autc04/multiversal
+[submodule "src/external/moira"]
+	path = src/external/moira
+	url = ../darling-moira.git
+[submodule "src/external/OpenSwiftUI"]
+	path = src/external/OpenSwiftUI
+	url = ../OpenSwiftUI.git
+	branch = master
+[submodule "src/external/OpenAttributeGraph"]
+	path = src/external/OpenAttributeGraph
+	url = ../OpenAttributeGraph.git
+	branch = master
+[submodule "src/external/OpenRenderBox"]
+	path = src/external/OpenRenderBox
+	url = ../OpenRenderBox.git
+	branch = master
+[submodule "src/external/OpenObservation"]
+	path = src/external/OpenObservation
+	url = ../OpenObservation.git
+	branch = master
+[submodule "src/external/OpenCoreGraphics"]
+	path = src/external/OpenCoreGraphics
+	url = ../OpenCoreGraphics.git
+	branch = master
+[submodule "src/external/swift-log"]
+	path = src/external/swift-log
+	url = ../swift-log.git
+	branch = master
+[submodule "src/external/swift-runtime-headers"]
+	path = src/external/swift-runtime-headers
+	url = ../swift-runtime-headers.git
+	branch = master
+[submodule "src/external/dynarmic"]
+	path = src/external/dynarmic
+	url = ../dynarmic.git
+[submodule "src/external/unar"]
+	path = src/external/unar
+	url = ../darling-unar.git
+[submodule "src/external/Quesa"]
+	path = src/external/Quesa
+	url = ../Quesa.git
+	branch = darling
+[submodule "src/external/tinyusdz"]
+	path = src/external/tinyusdz
+	url = ../darling-tinyusdz.git
+[submodule "src/external/swift-argument-parser"]
+	path = src/external/swift-argument-parser
+	url = ../swift-argument-parser.git
+	branch = release/1.5.1
+[submodule "src/external/swift-atomics"]
+	path = src/external/swift-atomics
+	url = ../swift-atomics.git
+	branch = darling
+[submodule "src/external/swift-async-algorithms"]
+	path = src/external/swift-async-algorithms
+	url = ../swift-async-algorithms.git
+	branch = darling
+[submodule "src/external/darling-ascript"]
+	path = src/external/darling-ascript
+	url = ../darling-ascript.git
+	branch = main
+[submodule "src/external/fluidsynth"]
+	path = src/external/fluidsynth
+	url = ../fluidsynth.git
+[submodule "src/external/astc-encoder"]
+	path = src/external/astc-encoder
+	url = ../astc-encoder.git
+	branch = 5.x
+[submodule "src/external/highway"]
+	path = src/external/highway
+	url = ../darling-highway.git
+	branch = darling-v0.13.0
+[submodule "src/external/libjxl"]
+	path = src/external/libjxl
+	url = ../darling-libjxl.git
+	branch = darling-v0.13.0
+[submodule "src/external/skcms"]
+	path = src/external/skcms
+	url = ../darling-skcms.git
+	branch = darling-v0.13.0
+[submodule "src/external/swift-protobuf"]
+	path = src/external/swift-protobuf
+	url = https://github.com/apple/swift-protobuf.git
+[submodule "src/external/swift-collections"]
+	path = src/external/swift-collections
+	url = https://github.com/apple/swift-collections.git
+[submodule "src/external/harfbuzz"]
+	path = src/external/harfbuzz
+	url = ../darling-harfbuzz.git

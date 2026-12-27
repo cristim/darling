@@ -21,5 +21,8 @@
 #ifndef _Accelerate_H_
 #define _Accelerate_H_
 
+#include <Accelerate/vImage.h>
+#include <Accelerate/BNNS.h>
+#include <Accelerate/Quadrature.h>
 
 #endif

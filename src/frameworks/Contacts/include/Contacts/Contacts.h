@@ -57,8 +57,6 @@
 #import <Contacts/CNVCardParsedResultBuilderFactory.h>
 #import <Contacts/CNVCardPerson.h>
 #import <Contacts/CNXPCDataMapperService.h>
-#import <Contacts/NSItemProviderReading.h>
-#import <Contacts/NSItemProviderWriting.h>
 #import <Contacts/NSPredicateVisitor.h>
 #import <Contacts/ProgressiveResultsCancellationProtocol.h>
 #import <Contacts/ProgressiveResultsHandlerProtocol.h>
@@ -241,6 +239,8 @@
 #import <Contacts/CNContactChangesFetcher.h>
 #import <Contacts/CNContactChangesNotifier.h>
 #import <Contacts/CNContact.h>
+#import <Contacts/CNContact+Predicates.h>
+#import <Contacts/CNFetchRequest.h>
 #import <Contacts/CNPermissivePolicy.h>
 #import <Contacts/CNFromABCDConversions.h>
 #import <Contacts/CNCDCustomPropertyValueFetcher.h>
@@ -273,6 +273,7 @@
 #import <Contacts/CNContactsWithIdentifiersPredicate.h>
 #import <Contacts/CNPostalAddress.h>
 #import <Contacts/_CNContactMatchingFetchRequestInfos.h>
+#import <Contacts/CNError.h>
 #import <Contacts/CNErrorFactory.h>
 #import <Contacts/CNMockContactsLogger.h>
 #import <Contacts/CNPolicy.h>

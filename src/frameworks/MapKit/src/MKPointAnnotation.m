@@ -21,14 +21,32 @@
 
 @implementation MKPointAnnotation
 
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+- (instancetype)initWithCoordinate:(CLLocationCoordinate2D)coordinate
 {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+    return [self initWithCoordinate:coordinate title:nil subtitle:nil];
 }
 
-- (void)forwardInvocation:(NSInvocation *)anInvocation
+- (instancetype)initWithCoordinate:(CLLocationCoordinate2D)coordinate
+                             title:(NSString *)title
+                          subtitle:(NSString *)subtitle
 {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+    if ((self = [super init]))
+    {
+        _coordinate = coordinate;
+        [self setTitle:title];
+        [self setSubtitle:subtitle];
+    }
+    return self;
+}
+
+- (CLLocationCoordinate2D)coordinate
+{
+    return _coordinate;
+}
+
+- (void)setCoordinate:(CLLocationCoordinate2D)coordinate
+{
+    _coordinate = coordinate;
 }
 
 @end

@@ -110,9 +110,15 @@ extern FSEventStreamRef FSEventStreamCreateRelativeToDevice(
 		CFTimeInterval latency,
 		FSEventStreamCreateFlags flags);
 
+extern dev_t FSEventStreamGetDeviceBeingWatched(ConstFSEventStreamRef streamRef);
+
 extern CF_RETURNS_RETAINED CFArrayRef FSEventStreamCopyPathsBeingWatched(ConstFSEventStreamRef streamRef);
 
 extern FSEventStreamEventId FSEventStreamGetLatestEventId(ConstFSEventStreamRef streamRef);
+
+extern FSEventStreamEventId FSEventStreamFlushAsync(FSEventStreamRef streamRef);
+extern void FSEventStreamFlushSync(FSEventStreamRef streamRef);
+extern CF_RETURNS_RETAINED CFStringRef FSEventStreamCopyDescription(ConstFSEventStreamRef streamRef);
 
 extern void FSEventStreamInvalidate(FSEventStreamRef streamRef);
 
@@ -124,8 +130,19 @@ extern void FSEventStreamScheduleWithRunLoop(FSEventStreamRef streamRef, CFRunLo
 
 extern void FSEventStreamSetDispatchQueue(FSEventStreamRef streamRef, dispatch_queue_t q);
 
+// Nothing below the excluded directories is reported. 1 to 8 paths; set before the stream is started.
+extern Boolean FSEventStreamSetExclusionPaths(FSEventStreamRef streamRef, CFArrayRef pathsToExclude);
+
 extern Boolean FSEventStreamStart(FSEventStreamRef streamRef);
 
 extern void FSEventStreamStop(FSEventStreamRef streamRef);
+
+extern FSEventStreamEventId FSEventsGetCurrentEventId(void);
+
+extern CFUUIDRef FSEventsCopyUUIDForDevice(dev_t dev);
+
+extern FSEventStreamEventId FSEventsGetLastEventIdForDeviceBeforeTime(dev_t dev, CFAbsoluteTime time);
+
+extern Boolean FSEventsPurgeEventsForDeviceUpToEventId(dev_t dev, FSEventStreamEventId eventId);
 
 #endif
