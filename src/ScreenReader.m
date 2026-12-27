@@ -87,7 +87,8 @@ DARLING_STUB_CLASS(SCRWorkspace)
 
 // GUESS: the type and the sizes. macOS has 15 sizes too, but which ones is not known.
 EXPORT const double SCRDisplayTextFontSizes[] = { 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 64, 72 };
-EXPORT const int SCRDisplayTextFontSizesCount = sizeof(SCRDisplayTextFontSizes) / sizeof(*SCRDisplayTextFontSizes);
+// GUESS: the type. Read as an int it is 15 on macOS, and here as an int and as a long.
+EXPORT const long SCRDisplayTextFontSizesCount = sizeof(SCRDisplayTextFontSizes) / sizeof(*SCRDisplayTextFontSizes);
 
 // Stub: the argument is not known.
 EXPORT int SCRDisplayTextFontIndexForFontSize(void)
@@ -112,11 +113,13 @@ EXPORT bool SCRCGEventIsNumPadKey(CGEventRef event)
 	}
 }
 
-// Stubs: on macOS these know the commands and texts of VoiceOver. An unknown key or command gives nil there too.
-EXPORT NSString *SCRLocalizedStringForKey(NSString *key) { STUB(); return nil; }
+// Stubs: on macOS these know the commands and texts of VoiceOver.
 EXPORT NSString *SCRLocalizedStringForComposedCharacter(id character) { STUB(); return nil; }
+// An unknown key or command gives nil on macOS too.
+EXPORT NSString *SCRLocalizedStringForKey(NSString *key) { STUB(); return nil; }
 EXPORT NSString *SCRTitleForCommand(NSString *command) { STUB(); return nil; }
 EXPORT NSString *SCRTitleForCommandIfExists(NSString *command) { STUB(); return nil; }
+
 EXPORT NSOrderedSet *SCRBrailleCommandFamilies(void) { STUB(); return [NSOrderedSet orderedSet]; }
 EXPORT NSOrderedSet *SCRCustomCommandKeys(void) { STUB(); return [NSOrderedSet orderedSet]; }
 EXPORT NSInteger SCRCompareCommands(id first, id second, void *context) { STUB(); return NSOrderedSame; }
