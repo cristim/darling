@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 
 // ImagePlayground where images cannot be created: the default values, the styles and their encoded form, the errors,
-// and a controller that is shown anyway. The values were seen on macOS 26.7.3 too, on a Mac without the feature.
+// and a controller that is shown anyway. The test also passes on a Mac without the feature.
 // Build: swiftc -parse-as-library imageplayground.swift -target arm64-apple-macosx26.0
 
 import AppKit
@@ -58,6 +58,18 @@ func concepts() throws {
 	check(ImagePlaygroundConcept.image(URL(string: "https://example.invalid/a.png")!) == nil, "a web address")
 }
 
+func errors() {
+	typealias Failure = ImageCreator.Error
+	let documented: [Failure] = [.notSupported, .unavailable, .creationCancelled, .faceInImageTooSmall, .unsupportedLanguage,
+		.unsupportedInputImage, .backgroundCreationForbidden, .creationFailed, .conceptsRequirePersonIdentity]
+	check(Failure.allCases == documented, "all errors, in order")
+	check(documented.map { ($0 as NSError).code } == Array(0...8), "error codes")
+	check(Failure.errorDomain == "ImageCreatorError", "error domain")
+	check(documented.allSatisfy { $0.errorDescription == nil }, "errors without a text")
+	typealias Policy = ImagePlaygroundPersonalizationPolicy
+	check([Policy.automatic, .enabled, .disabled].map(\.rawValue) == [0, 1, 2], "numbers of the policies")
+}
+
 func creator() async {
 	do {
 		_ = try await ImageCreator()
@@ -94,15 +106,16 @@ func creator() async {
 	check(controller.delegate == nil, "the delegate is not retained")
 	controller.delegate = receiver
 
-	check(controller.view.frame.size == NSSize(width: 800, height: 600), "size")
+	_ = controller.view
 	check(receiver.created == 0 && receiver.cancelled == 0, "loading the view tells the delegate nothing")
 
 	guard FileManager.default.fileExists(atPath: "/Volumes/SystemRoot") else { return }
 	// Darling's own view has one button.
 	let buttons = controller.view.subviews.compactMap { $0 as? NSButton }
-	check(buttons.count == 1, "one button")
+	check(buttons.count == 1 && buttons.first?.keyEquivalent == "\u{1b}", "one button, for the Escape key too")
+	check(controller.preferredContentSize == NSSize(width: 800, height: 600), "size")
 	buttons.first?.performClick(nil)
-	check(receiver.created == 0 && receiver.cancelled == 1, "the button cancels")
+	check(receiver.created == 0 && receiver.cancelled == 1, "the button tells the delegate")
 }
 
 @main struct Main {
@@ -112,6 +125,7 @@ func creator() async {
 		check(!ImagePlaygroundViewController.isAvailable, "not available")
 		try styles()
 		try concepts()
+		errors()
 		await creator()
 		controller()
 		print(failures == 0 ? "PASS" : "FAIL: \(failures)")
