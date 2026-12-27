@@ -46,12 +46,13 @@ static NSError *iconError(void)
     return [NSError errorWithDomain:QLThumbnailErrorDomain code:QLThumbnailErrorGenerationFailed userInfo:@{NSUnderlyingErrorKey: reason}];
 }
 
-static QLThumbnailRepresentation *thumbnail(QLThumbnailGenerationRequest *request, NSError **error)
+// The request is a copy, because its owner can change it in the meantime; only the original can be cancelled.
+static QLThumbnailRepresentation *thumbnail(QLThumbnailGenerationRequest *request, QLThumbnailGenerationRequest *original, NSError **error)
 {
     NSURL *url = [request _darlingFileURL];
     CGRect contentRect = CGRectZero;
     *error = nil;
-    if ([request _darlingIsCancelled]) {
+    if ([original _darlingIsCancelled]) {
         *error = errorWithCode(QLThumbnailErrorRequestCancelled);
         return nil;
     }
@@ -92,13 +93,14 @@ static void later(dispatch_block_t block)
 {
     if (!completionHandler)
         return;
+    QLThumbnailGenerationRequest *copy = [request _darlingCopy];
     later(^{
-        Types types = request.representationTypes;
+        Types types = copy.representationTypes;
         NSError *error = nil;
         QLThumbnailRepresentation *best = nil;
         // QUIRK: without any type there is neither a thumbnail nor an error.
         if (types & thumbnailTypes)
-            best = thumbnail(request, &error);
+            best = thumbnail(copy, request, &error);
         else if (types != 0)
             error = iconError();
         completionHandler(best, error);
@@ -110,20 +112,23 @@ static void later(dispatch_block_t block)
 {
     if (!updateHandler)
         return;
+    QLThumbnailGenerationRequest *copy = [request _darlingCopy];
     later(^{
         // QUIRK: one call for each type, from the icon to the thumbnail; none without any type.
-        Types types = request.representationTypes;
+        Types types = copy.representationTypes;
         if (types & QLThumbnailGenerationRequestRepresentationTypeIcon)
             updateHandler(nil, QLThumbnailRepresentationTypeIcon, iconError());
         if (!(types & thumbnailTypes))
             return;
         NSError *error = nil;
-        QLThumbnailRepresentation *best = thumbnail(request, &error);
+        QLThumbnailRepresentation *best = thumbnail(copy, request, &error);
         // QUIRK: a missing low-quality thumbnail matters only if the other one failed, and not for a missing file.
         if ([error.domain isEqualToString:QLThumbnailErrorDomain] && (types & QLThumbnailGenerationRequestRepresentationTypeLowQualityThumbnail))
             updateHandler(nil, QLThumbnailRepresentationTypeLowQualityThumbnail, errorWithCode(QLThumbnailErrorNoCachedThumbnail));
         if (best || (types & QLThumbnailGenerationRequestRepresentationTypeThumbnail))
             updateHandler(best, QLThumbnailRepresentationTypeThumbnail, error);
+        else if (![error.domain isEqualToString:QLThumbnailErrorDomain])
+            updateHandler(nil, QLThumbnailRepresentationTypeLowQualityThumbnail, error);
     });
 }
 
@@ -143,9 +148,14 @@ static void later(dispatch_block_t block)
     // QUIRK: a type that is no image is a mistake of the caller, not an error.
     if (![contentType conformsToType:UTTypeImage])
         [NSException raise:NSInvalidArgumentException format:@"A thumbnail cannot be saved as %@.", contentType.identifier];
+    QLThumbnailGenerationRequest *copy = [request _darlingCopy];
     later(^{
         NSError *error = nil;
-        QLThumbnailRepresentation *best = thumbnail(request, &error);
+        QLThumbnailRepresentation *best = nil;
+        if (copy.representationTypes & thumbnailTypes)
+            best = thumbnail(copy, request, &error);
+        else
+            error = iconError();
         if (best) {
             NSMutableData *data = [NSMutableData data];
             CGImageDestinationRef destination = CGImageDestinationCreateWithData((CFMutableDataRef)data, (CFStringRef)contentType.identifier, 1, NULL);

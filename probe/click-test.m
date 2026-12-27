@@ -69,7 +69,8 @@ static void click(int clicks)
 typedef void (^Events)(void);
 
 // A recognizer that needs the given number of clicks, with one for two clicks beside it if asked for.
-static void check(const char *what, const char *expected, int clicks, NSUInteger mask, BOOL withSecond, Events events)
+enum { Alone, SecondLast, SecondFirst };
+static void check(const char *what, const char *expected, int clicks, NSUInteger mask, int second, Events events)
 {
     Recorder *recorder = [[[Recorder alloc] init] autorelease];
     NSClickGestureRecognizer *one = [[[NSClickGestureRecognizer alloc] initWithTarget: recorder action: @selector(one:)] autorelease];
@@ -77,8 +78,10 @@ static void check(const char *what, const char *expected, int clicks, NSUInteger
     one.numberOfClicksRequired = clicks;
     one.buttonMask = mask;
     two.numberOfClicksRequired = 2;
+    if (second == SecondFirst)
+        [view addGestureRecognizer: two];
     [view addGestureRecognizer: one];
-    if (withSecond)
+    if (second == SecondLast)
         [view addGestureRecognizer: two];
     trace[0] = 0;
     events();
@@ -118,34 +121,35 @@ int main(void)
         }
 
         Events twice = ^{ click(1); click(2); };
-        check("a click", "..1", 1, 1, NO, ^{ click(1); });
-        check("two clicks", "..1..1", 1, 1, NO, twice);
-        check("one of two clicks", "..", 2, 1, NO, ^{ click(1); });
-        check("a double click", "....1", 2, 1, NO, twice);
-        check("two slow clicks", "....", 2, 1, NO, ^{ click(1); run(0.7); click(1); });
-        check("a triple click", "....1..", 2, 1, NO, ^{ click(1); click(2); click(3); });
-        check("a second click without a first", "..", 2, 1, NO, ^{ click(2); });
-        check("a click for both", "..1", 1, 1, YES, ^{ click(1); });
-        check("a double click for both", "..1..12", 1, 1, YES, twice);
+        check("a click", "..1", 1, 1, Alone, ^{ click(1); });
+        check("two clicks", "..1..1", 1, 1, Alone, twice);
+        check("one of two clicks", "..", 2, 1, Alone, ^{ click(1); });
+        check("a double click", "....1", 2, 1, Alone, twice);
+        check("two slow clicks", "....", 2, 1, Alone, ^{ click(1); run(0.7); click(1); });
+        check("a triple click", "....1..", 2, 1, Alone, ^{ click(1); click(2); click(3); });
+        check("a second click without a first", "..", 2, 1, Alone, ^{ click(2); });
+        check("a click for both", "..1", 1, 1, SecondLast, ^{ click(1); });
+        check("a double click for both", "..1..2", 1, 1, SecondLast, twice);
+        check("a double click for both, in the other order", "..1..2", 1, 1, SecondFirst, twice);
 
-        check("5 points away", "...1", 1, 1, NO, ^{ drag(105); });
-        check("7 points away", "...", 1, 1, NO, ^{ drag(107); });
-        check("there and back", "....", 1, 1, NO, ^{
+        check("5 points away", "...1", 1, 1, Alone, ^{ drag(105); });
+        check("7 points away", "...", 1, 1, Alone, ^{ drag(107); });
+        check("there and back", "....", 1, 1, Alone, ^{
             post(NSEventTypeLeftMouseDown, 100, 1);
             post(NSEventTypeLeftMouseDragged, 160, 1);
             post(NSEventTypeLeftMouseDragged, 100, 1);
             post(NSEventTypeLeftMouseUp, 100, 1);
         });
-        check("away without a drag", "..", 1, 1, NO, ^{
+        check("away without a drag", "..", 1, 1, Alone, ^{
             post(NSEventTypeLeftMouseDown, 100, 1);
             post(NSEventTypeLeftMouseUp, 160, 1);
         });
-        check("out of the view", "...1", 1, 1, NO, ^{
+        check("out of the view", "...1", 1, 1, Alone, ^{
             post(NSEventTypeLeftMouseDown, 51, 1);
             post(NSEventTypeLeftMouseDragged, 49, 1);
             post(NSEventTypeLeftMouseUp, 49, 1);
         });
-        check("a long press", "..", 1, 1, NO, ^{
+        check("a long press", "..", 1, 1, Alone, ^{
             post(NSEventTypeLeftMouseDown, 100, 1);
             run(1.5);
             post(NSEventTypeLeftMouseUp, 100, 1);
@@ -157,10 +161,10 @@ int main(void)
             post(NSEventTypeLeftMouseUp, 100, 1);
             post(NSEventTypeRightMouseUp, 100, 1);
         };
-        check("another button", "..", 1, 2, NO, ^{ click(1); });
-        check("one of two buttons", "..", 1, 3, NO, ^{ click(1); });
-        check("two buttons", "....1", 1, 3, NO, both);
-        check("a disabled recognizer", "..", 1, 1, NO, ^{
+        check("another button", "..", 1, 2, Alone, ^{ click(1); });
+        check("one of two buttons", "..", 1, 3, Alone, ^{ click(1); });
+        check("two buttons", "....1", 1, 3, Alone, both);
+        check("a disabled recognizer", "..", 1, 1, Alone, ^{
             [[view.gestureRecognizers objectAtIndex: 0] setEnabled: NO];
             click(1);
         });

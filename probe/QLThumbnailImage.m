@@ -52,6 +52,10 @@ static CGImageRef drawing(CGSize size, CGSize largest, BOOL grows, BOOL isIcon, 
     CGRect rect = CGRectMake(floor((canvasWidth - width) / 2.0), floor((canvasHeight - height) / 2.0), width, height);
     CGContextClearRect(context, CGRectMake(0, 0, canvasWidth, canvasHeight));
     CGContextSetInterpolationQuality(context, kCGInterpolationHigh);
+    if (isIcon) { // QUIRK: a clear image is on white paper in an icon.
+        CGContextSetRGBFillColor(context, 1, 1, 1, 1);
+        CGContextFillRect(context, rect);
+    }
     draw(context, rect);
     CGImageRef image = CGBitmapContextCreateImage(context);
     CGContextRelease(context);
@@ -117,11 +121,14 @@ CGImageRef _DarlingQLThumbnailCreate(NSURL *url, UTType *type, CGSize size, doub
     // QUIRK: the type comes from the name alone. An image without an extension has no thumbnail.
     if (!type)
         type = [UTType typeWithFilenameExtension:[url pathExtension]];
-    @autoreleasepool {
+    // Some damaged documents raise an exception while they are read or drawn.
+    @try {
         if ([type conformsToType:UTTypeImage])
             return imageThumbnail(url, largest, isIcon, contentRect);
         if ([type conformsToType:UTTypePDF])
             return pageThumbnail(url, largest, isIcon, contentRect);
+    } @catch (NSException *exception) {
+        NSLog(@"no thumbnail of %@: %@", url, exception);
     }
     return NULL; // Not done yet: text, web pages, movies, and what plug-ins and extensions draw.
 }

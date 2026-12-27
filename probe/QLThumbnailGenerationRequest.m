@@ -66,6 +66,16 @@
     return _fileURL;
 }
 
+- (QLThumbnailGenerationRequest *)_darlingCopy
+{
+    QLThumbnailGenerationRequest *copy = [[[QLThumbnailGenerationRequest alloc] initWithFileAtURL:_fileURL size:_size scale:_scale
+                                                                              representationTypes:_representationTypes] autorelease];
+    copy->_contentType = [_contentType copy];
+    copy->_minimumDimension = _minimumDimension;
+    copy->_iconMode = _iconMode;
+    return copy;
+}
+
 - (void)_darlingCancel
 {
     _isCancelled = YES;

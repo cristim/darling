@@ -22,6 +22,7 @@
 
 @interface QLThumbnailGenerationRequest (Darling)
 - (NSURL *)_darlingFileURL;
+- (QLThumbnailGenerationRequest *)_darlingCopy; // autoreleased, and not cancelled
 - (void)_darlingCancel;
 - (BOOL)_darlingIsCancelled;
 @end

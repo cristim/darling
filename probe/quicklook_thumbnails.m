@@ -74,7 +74,9 @@ static NSData *turnedImageData(void)
     static const unsigned char exif[] = { 0xff, 0xe1, 0, 34, 'E', 'x', 'i', 'f', 0, 0, 'M', 'M', 0, 42, 0, 0, 0, 8, 0, 1, 1, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0,
         0, 0, 0, 0 };
     NSMutableData *data = imageData(UTTypeJPEG, 400, 200, NO);
-    [data replaceBytesInRange:NSMakeRange(2, 0) withBytes:exif length:sizeof exif];
+    const unsigned char *bytes = [data bytes];
+    NSUInteger at = bytes[3] == 0xe0 ? 4 + bytes[4] * 256 + bytes[5] : 2; // after a JFIF header
+    [data replaceBytesInRange:NSMakeRange(at, 0) withBytes:exif length:sizeof exif];
     return data;
 }
 
@@ -211,7 +213,7 @@ int main(void)
         NSDictionary *files = @{
             @"wide.png": wide, @"no extension": wide, @"wide.zip": wide, @"tall.png": imageData(UTTypePNG, 90, 301, NO), @"small.png": imageData(UTTypePNG, 20, 10, NO),
             @"clear.png": imageData(UTTypePNG, 200, 200, YES), @"turned.jpg": turnedImageData(), @"page.pdf": pageData(0, 0, 300, 600, 0),
-            @"small.pdf": pageData(50, 70, 60, 30, 0), @"turned.pdf": pageData(0, 0, 300, 600, 90), @"broken.png": nothing, @"broken.pdf": nothing,
+            @"small.pdf": pageData(50, 70, 60, 30, 0), @"turned.pdf": pageData(0, 0, 300, 600, 90), @"odd.pdf": pageData(0, 0, 300, 600, 45), @"broken.png": nothing, @"broken.pdf": nothing,
             @"data.bin": nothing, @"empty.png": [NSData data],
         };
         for (NSString *name in files)
@@ -239,7 +241,7 @@ int main(void)
         CHECK_LOOK(created(@"small.png", 100, 100, @{scale: @2}), @"20x10 brrr");
         CHECK_LOOK(created(@"page.pdf", 100, 100, @{scale: @2}), @"100x200 bwww");
         CHECK_LOOK(created(@"wide.png", 100, 100, @{icon: @YES}), @"100x100 ----");
-        CHECK_LOOK(created(@"clear.png", 100, 100, @{icon: @YES, scale: @2}), @"200x200 b---");
+        CHECK_LOOK(created(@"clear.png", 100, 100, @{icon: @YES, scale: @2}), @"200x200 bwww");
         CHECK_LOOK(created(@"wide.png", 100, 100, @{icon: @NO}), @"100x50 brrr");
 
         // What has no thumbnail. The type is that of the name.
@@ -286,6 +288,23 @@ int main(void)
         CHECK_LOOK(all(request(@"data.bin", 100, 1, Icon | Best), 2), @"[0 icon][2 QL 0]");
         CHECK_LOOK(all(request(@"missing.png", 100, 1, Icon | Low | Best), 2), @"[0 icon][2 Cocoa 4]");
         CHECK_LOOK(all(request(@"tall.png", 100, 1, 0), 0), @"");
+        CHECK_LOOK(all(request(@"missing.png", 100, 1, Low), 1), @"[1 Cocoa 4]");
+        // A page that is turned by half a right angle does no harm.
+        created(@"odd.pdf", 100, 100, nil);
+        // A change of a request does not matter once it is under way.
+        for (int i = 0; i < 20; i++) {
+            __block NSString *result = nil;
+            dispatch_semaphore_t done = dispatch_semaphore_create(0);
+            QLThumbnailGenerationRequest *changed = request(@"tall.png", 100, 1, Best);
+            [[QLThumbnailGenerator sharedGenerator] generateBestRepresentationForRequest:changed completionHandler:^(QLThumbnailRepresentation *thumbnail, NSError *error) {
+                result = [describe(thumbnail, error) retain];
+                dispatch_semaphore_signal(done);
+            }];
+            changed.iconMode = YES;
+            changed.contentType = UTTypePDF;
+            dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 15 * NSEC_PER_SEC));
+            CHECK_LOOK(result, @"30x100 brrr");
+        }
 
         CHECK_LOOK(saved(@"tall.png", @"copy.png", UTTypePNG), @"nothing, 30x100 brrr");
         CHECK_LOOK(saved(@"tall.png", @"copy.jpg", UTTypeJPEG), @"nothing, 30x100 brrr");
