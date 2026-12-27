@@ -52,6 +52,7 @@ static void click(NSView *view) {
     BOOL whenAppeared, closing;
     int asked, closed;
     NSPopover *again;
+    NSWindow *ordersOut;
 }
 @end
 @implementation FocusController
@@ -60,6 +61,9 @@ static void click(NSView *view) {
     return YES;
 }
 - (void) popoverDidClose: (NSNotification *) note { closed++; }
+- (void) popoverWillClose: (NSNotification *) note {
+    [ordersOut orderOut: nil];
+}
 - (void) keyMoved: (NSNotification *) note {
     if (closing)
         [again close];
@@ -202,10 +206,11 @@ int main(void) {
         pump(0.3);
 
         // The popover disappears with its window.
-        NSPopoverBehavior behaviors[] = {NSPopoverBehaviorApplicationDefined, NSPopoverBehaviorTransient};
+        NSPopoverBehavior behaviors[] = {NSPopoverBehaviorApplicationDefined, NSPopoverBehaviorSemitransient, NSPopoverBehaviorTransient};
         [popover setContentViewController: controller];
         [popover setDelegate: linked];
-        for (int i = 0; i < 2; i++) {
+        for (int i = 0; i < 3; i++) {
+            int transient = i == 2;
             linked->asked = linked->closed = 0;
             [window makeKeyAndOrderFront: nil];
             pump(0.3);
@@ -214,10 +219,19 @@ int main(void) {
             pump(0.3);
             [window orderOut: nil];
             pump(0.3);
-            report(i ? "a transient popover closes with its window" : "another popover disappears with its window",
-                   ![[content window] isVisible] && [popover isShown] == !i && linked->asked == i && linked->closed == i);
+            report(transient ? "a transient popover closes with its window" : "another popover disappears with its window",
+                   ![[content window] isVisible] && [popover isShown] == !transient && linked->asked == transient && linked->closed == transient);
             [popover close];
         }
+
+        // The delegate takes the window away while the popover closes.
+        linked->closed = 0;
+        linked->ordersOut = window;
+        [window makeKeyAndOrderFront: nil];
+        [popover showRelativeToRect: NSZeroRect ofView: [window contentView] preferredEdge: NSMinYEdge];
+        [popover close];
+        linked->ordersOut = nil;
+        report("one close is one message without the window", linked->closed == 1 && ![popover isShown]);
 
         // Closing it again when the keyboard moves on sends no second message.
         [window makeKeyAndOrderFront: nil];
@@ -227,6 +241,8 @@ int main(void) {
         [[NSNotificationCenter defaultCenter] addObserver: linked selector: @selector(keyMoved:) name: NSWindowDidResignKeyNotification object: nil];
         [[NSNotificationCenter defaultCenter] addObserver: linked selector: @selector(keyMoved:) name: NSWindowDidBecomeKeyNotification object: nil];
         [popover showRelativeToRect: NSZeroRect ofView: [window contentView] preferredEdge: NSMinYEdge];
+        pump(0.5);
+        report("the popover has the keyboard before it closes", [[content window] isKeyWindow]);
         linked->closing = YES;
         [popover close];
         pump(0.3);
