@@ -53,7 +53,7 @@ VISIONKITCORE_EXPORT void vk_cgImageRemoveBackground(CGImageRef image, BOOL crop
 VISIONKITCORE_EXPORT void vk_cgImageRemoveBackgroundWithDownsizing(CGImageRef image, BOOL canDownsize, BOOL cropToFit, void (^completion)(CGImageRef image, NSError *error));
 
 /* What was found in an image: nothing, as Darling does not recognize text or anything else. */
-VISIONKITCORE_EXPORT @interface VKImageAnalysis : NSObject
+VISIONKITCORE_EXPORT @interface VKImageAnalysis : NSObject <NSSecureCoding>
 {
 @private
 	BOOL _hasLines;

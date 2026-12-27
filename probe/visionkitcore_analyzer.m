@@ -116,6 +116,9 @@ int main(void)
 		CHECK([last textDataDetectors] && [[last textDataDetectors] count] == 0);
 		CHECK([[last _attributedStringForRange:NSMakeRange(0, 0)] length] == 0 && [last _attributedStringForRange:NSMakeRange(0, 0)]);
 		id analysis = [[last retain] autorelease];
+		NSData *archive = [NSKeyedArchiver archivedDataWithRootObject:analysis requiringSecureCoding:YES error:NULL];
+		id restored = archive ? [NSKeyedUnarchiver unarchivedObjectOfClass:[analysis class] fromData:archive error:NULL] : nil;
+		CHECK([restored class] == [analysis class] && [restored allLines] && ![restored hasResultsForAnalysisTypes:Everything]);
 		CHECK(!analyze(blank, Everything, Finish, dispatch_queue_create("callbacks", NULL), &number));
 		CHECK(first > 0 && number == first + 1);
 		CHECK(!analyze(blank, 0, Finish, nil, &number));

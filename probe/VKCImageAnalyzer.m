@@ -17,6 +17,22 @@
 	return self;
 }
 
++ (BOOL)supportsSecureCoding
+{
+	return YES;
+}
+
+// The key is our own: archives are not exchanged with macOS.
+- (instancetype)initWithCoder:(NSCoder *)coder
+{
+	return [self _darlingInitWithTypes:[coder decodeBoolForKey:@"DarlingHasLines"] ? 1 : 0];
+}
+
+- (void)encodeWithCoder:(NSCoder *)coder
+{
+	[coder encodeBool:_hasLines forKey:@"DarlingHasLines"];
+}
+
 - (BOOL)hasResultsForAnalysisTypes:(VKAnalysisTypes)types
 {
 	return NO;
@@ -36,6 +52,8 @@ VKC_FWD_METHODS
 
 @end
 
+// QUIRK: the translation of an analysis without text never calls its completion handler (not within 20 seconds), so
+// these methods stay unknown and are only logged. Evidence: black-box observation on macOS 26.7.3 (tier 2).
 @implementation VKCImageAnalysis
 
 - (NSAttributedString *)_attributedStringForRange:(NSRange)range
