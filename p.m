@@ -19,9 +19,25 @@ static NSWindow *window;
 
 @implementation Source
 - (NSInteger) numberOfRowsInTableView: (NSTableView *) t { return 8; }
-- (id) tableView: (NSTableView *) t objectValueForTableColumn: (NSTableColumn *) c row: (NSInteger) row { return @"x"; }
+- (id) tableView: (NSTableView *) t objectValueForTableColumn: (NSTableColumn *) c row: (NSInteger) row { return [NSString stringWithFormat: @"%c", (int) ('a' + row)]; }
 - (BOOL) tableView: (NSTableView *) t shouldSelectRow: (NSInteger) row { return row != refused; }
 - (void) tableViewSelectionDidChange: (NSNotification *) note { notified = [table selectedRow]; }
+@end
+
+@interface Tree : NSObject <NSOutlineViewDataSource, NSOutlineViewDelegate>
+@end
+@implementation Tree
+- (NSInteger) outlineView: (NSOutlineView *) v numberOfChildrenOfItem: (id) item { return item == nil ? 4 : [item length] == 1 ? 2 : 0; }
+- (id) outlineView: (NSOutlineView *) v child: (NSInteger) i ofItem: (id) item {
+    static NSArray *top, *sub;
+    if (top == nil) {
+        top = [[NSArray alloc] initWithObjects: @"A", @"B", @"C", @"D", nil];
+        sub = [[NSArray alloc] initWithObjects: @"A1", @"A2", @"B1", @"B2", @"C1", @"C2", @"D1", @"D2", nil];
+    }
+    return item == nil ? [top objectAtIndex: i] : [sub objectAtIndex: [top indexOfObject: item] * 2 + i];
+}
+- (BOOL) outlineView: (NSOutlineView *) v isItemExpandable: (id) item { return [item length] == 1; }
+- (id) outlineView: (NSOutlineView *) v objectValueForTableColumn: (NSTableColumn *) c byItem: (id) item { return item; }
 @end
 
 static Source *source;
@@ -66,14 +82,15 @@ static void drag(NSInteger from, NSInteger to) {
 
 static void key(unichar character, unsigned short code, NSUInteger flags) {
     NSString *text = [NSString stringWithCharacters: &character length: 1];
-    [table keyDown: [NSEvent keyEventWithType: NSKeyDown location: NSZeroPoint modifierFlags: flags | NSNumericPadKeyMask | NSFunctionKeyMask
+    [table keyDown: [NSEvent keyEventWithType: NSKeyDown location: NSZeroPoint modifierFlags: flags | (character >= 0xF700 ? NSNumericPadKeyMask | NSFunctionKeyMask : 0)
                                     timestamp: [[NSProcessInfo processInfo] systemUptime] windowNumber: [window windowNumber] context: nil
                                    characters: text charactersIgnoringModifiers: text isARepeat: NO keyCode: code]];
 }
 
 // Each step is what happens, the rows selected then, and -selectedRow: a number is a click on that row, c with Command, s with
 // Shift, d14 a drag from row 1 to 4; u and v are the arrow keys up and down, U and V with Shift; the program selects (p), adds (e) or
-// deselects (x) rows, selects all (a) or none (z), or reloads the table (r).
+// deselects (x) rows, selects all (a) or none (z), or reloads the table (r); t3 types the text of row 3. As on macOS, where a
+// Shift-click starts is kept from one sequence to the next.
 static void run(BOOL multiple, NSInteger refused, const char *steps) {
     source->refused = -1;
     [table setAllowsMultipleSelection: multiple];
@@ -93,6 +110,7 @@ static void run(BOOL multiple, NSInteger refused, const char *steps) {
         case 'e': [table selectRowIndexes: set byExtendingSelection: YES]; break;
         case 'x': [table deselectRow: last]; break;
         case 'a': [table selectAll: nil]; break;
+        case 't': key('a' + last, 0, 0); break;
         case 'z': [table deselectAll: nil]; break;
         case 'r': [table reloadData]; break;
         case 'u': key(NSUpArrowFunctionKey, 126, 0); break;
@@ -111,6 +129,34 @@ static void run(BOOL multiple, NSInteger refused, const char *steps) {
         [result appendFormat: @"/%d", (int) [table selectedRow]];
         if (![result isEqual: [sides objectAtIndex: 1]]) {
             printf("FAIL multiple %d refused %d \"%s\" at %s: %s\n", multiple, (int) refused, steps, [step UTF8String], [result UTF8String]);
+            failures++;
+            return;
+        }
+    }
+}
+
+// Steps: +A expands item A, -A collapses it, !A selects it alone and =A in addition; then the selected items and the last one.
+static void runOutline(NSOutlineView *outlineView, const char *steps) {
+    NSArray *items = [@"A B C D A1 A2 B1 B2 C1 C2 D1 D2" componentsSeparatedByString: @" "];
+    [outlineView collapseItem: nil collapseChildren: YES];
+    [outlineView deselectAll: nil];
+    for (NSString *step in [[NSString stringWithUTF8String: steps] componentsSeparatedByString: @" "]) {
+        NSArray *sides = [[step substringFromIndex: 1] componentsSeparatedByString: @":"];
+        id item = [items objectAtIndex: [items indexOfObject: [sides objectAtIndex: 0]]];
+        unichar what = [step characterAtIndex: 0];
+        if (what == '+')
+            [outlineView expandItem: item];
+        else if (what == '-')
+            [outlineView collapseItem: item];
+        else
+            [outlineView selectRowIndexes: [NSIndexSet indexSetWithIndex: [outlineView rowForItem: item]] byExtendingSelection: what == '='];
+        NSMutableString *result = [NSMutableString string];
+        for (NSInteger i = 0; i < [outlineView numberOfRows]; i++)
+            if ([outlineView isRowSelected: i])
+                [result appendString: [outlineView itemAtRow: i]];
+        [result appendFormat: @"/%@", [outlineView selectedRow] < 0 ? @"" : [outlineView itemAtRow: [outlineView selectedRow]]];
+        if (![result isEqual: [sides objectAtIndex: 1]]) {
+            printf("FAIL \"%s\" at %s: %s\n", steps, [step UTF8String], [result UTF8String]);
             failures++;
             return;
         }
@@ -191,6 +237,81 @@ int main(void) {
         run(YES, 3, "1=1/1 c3=1/1 s5=1245/5");
         run(YES, 3, "1=1/1 s3=12/1 s5=1245/5");
         run(YES, 3, "1=1/1 s3=12/1");
+        run(YES, -1, "2=2/2 c5=25/5 p1=1/1 p25=25/5 s7=2567/7");
+        run(YES, -1, "5=5/5 c2=25/2 p1=1/1 p25=25/5 s7=234567/7");
+        run(YES, -1, "5=5/5 c2=25/2 p1=1/1 p25=25/5 V=256/6");
+        run(YES, -1, "5=5/5 c2=25/2 e7=257/7 x7=25/5 s0=0125/0");
+        run(YES, -1, "3=3/3 v=4/4 s6=456/6");
+        run(YES, -1, "3=3/3 u=2/2 s6=23456/6");
+        run(YES, -1, "1=1/1 c5=15/5 v=6/6 s2=23456/2");
+        run(YES, -1, "1=1/1 c5=15/5 v=6/6 V=67/7 s2=234567/2");
+        run(YES, -1, "3=3/3 t6=6/6 s4=456/4");
+        run(YES, -1, "3=3/3 V=34/4 V=345/5 v=6/6 s2=23456/2");
+        run(YES, -1, "p246=246/6 x2=46/6");
+        run(YES, -1, "1=1/1 c4=14/4 c6=146/6 e2=1246/2 x2=146/1");
+        run(YES, -1, "p246=246/6 e4=246/4 x4=26/2 x2=6/6");
+        run(YES, -1, "1=1/1 c3=13/3 e1=13/1 s5=1345/5");
+        run(YES, -1, "1=1/1 c3=13/3 e1=13/1 V=123/3");
+        run(YES, -1, "1=1/1 c3=13/3 e1=13/1 U=013/0");
+        run(YES, -1, "1=1/1 c5=15/5 c3=135/3 V=1345/5");
+        run(YES, -1, "1=1/1 c6=16/6 c5=156/5 c3=1356/3 V=13456/6");
+        run(YES, -1, "1=1/1 c6=16/6 c5=156/5 c3=1356/3 V=13456/6 V=134567/7 U=13456/6");
+        run(YES, -1, "1=1/1 c5=15/5 c3=135/3 U=1235/1 V=235/2");
+        run(YES, -1, "1=1/1 c5=15/5 c3=135/3 U=1235/1 U=01235/0");
+        run(YES, -1, "1=1/1 c5=15/5 c3=135/3 s2=1235/2 s4=345/4");
+        run(YES, -1, "p7=7/7 V=7/7");
+        run(YES, -1, "p0=0/0 U=0/0");
+        run(YES, -1, "7=7/7 U=67/6 V=7/7 V=7/7");
+        run(YES, -1, "0=0/0 V=01/1 U=0/0 U=0/0");
+        run(YES, -1, "V=0/0");
+        run(YES, -1, "U=7/7");
+        run(YES, -1, "v=0/0");
+        run(YES, -1, "z=/-1 u=7/7");
+        run(YES, -1, "1=1/1 r=1/1 s4=1234/4");
+        run(YES, -1, "1=1/1 c5=15/5 r=15/5 s7=1567/7");
+        run(YES, 3, "2=2/2 V=24/4");
+        run(YES, 3, "2=2/2 V=24/4 V=245/5");
+        run(YES, 3, "2=2/2 s4=24/4 V=245/5");
+        run(YES, 3, "4=4/4 U=24/2");
+        run(YES, 3, "4=4/4 U=24/2 U=124/1");
+        run(YES, 3, "2=2/2 s1=12/1 V=2/2 V=24/4 V=245/5 V=2456/6");
+        run(YES, -1, "5=5/5 c2=25/2 e7=257/7 s0=01257/0");
+        run(YES, -1, "5=5/5 c2=25/2 e7=257/7 V=257/7");
+        run(YES, -1, "4=4/4 c1=14/1 e6=146/6 s7=1234567/7");
+        run(YES, -1, "3=3/3 s5=345/5 e7=3457/7 s1=1237/1");
+        run(YES, -1, "3=3/3 s5=345/5 e0=0345/0 s1=0123/1");
+        run(YES, -1, "2=2/2 c4=24/4 p2467=2467/4 s6=2456/6");
+        run(YES, -1, "p135=135/5 e1=135/1 x1=35/3");
+        run(YES, -1, "p2467=2467/7 e4=2467/4 x4=267/2");
+        run(YES, -1, "p357=357/7 e3=357/3 x3=57/5");
+        run(YES, -1, "1=1/1 c5=15/5 c3=135/3 s4=1345/4 s2=123/2");
+        run(YES, -1, "1=1/1 c2=12/2 c5=125/5 c4=1245/4 s6=12456/6 s3=1234/3");
+        run(YES, -1, "2=2/2 c6=26/6 c4=246/4 s5=2456/5 V=2456/6 U=245/5 U=24/4 U=234/2");
+        run(YES, -1, "1=1/1 V=12/2 c5=125/5 V=1256/6 s3=12345/3");
+        run(YES, -1, "1=1/1 c6=16/6 c4=146/4 U=1346/3 s7=14567/7");
+        run(YES, -1, "4=4/4 V=45/5 V=456/6 s2=234/2 U=1234/1 V=234/2 V=34/3 V=4/4");
+        run(YES, -1, "6=6/6 c1=16/1 c3=136/3 U=1236/1 U=01236/0 V=1236/1 s5=3456/5");
+        run(YES, -1, "2=2/2 c3=23/3 c5=235/5 c3=25/5 V=256/6 s0=012345/0");
+        run(YES, -1, "p13=13/3 V=134/4 V=1345/5 V=13456/6 s0=012345/0");
+        run(YES, -1, "0=0/0 c2=02/2 c4=024/4 c2=04/4 U=034/3 s6=0456/6");
+        run(YES, -1, "7=7/7 c5=57/5 c5=7/7 U=67/6 s7=7/7");
+        run(YES, -1, "t3=3/3 V=34/4 s1=1234/1");
+        run(YES, -1, "5=5/5 a=01234567/7 s2=2345/2");
+        run(YES, -1, "5=5/5 a=01234567/7 V=01234567/7");
+        run(YES, -1, "5=5/5 a=01234567/7 U=0123456/6");
+        run(YES, -1, "3=3/3 c5=35/5 a=01234567/7 s4=45/4");
+        run(YES, -1, "d25=2345/5 V=23456/6 s0=012/0");
+        run(YES, -1, "d52=2345/2 U=12345/1 V=2345/2 V=345/3 s7=567/7");
+        run(YES, -1, "d25=2345/5 U=234/4 U=23/3 U=2/2 U=12/1");
+        run(YES, 3, "1=1/1 V=12/2 V=124/4 c6=1246/6 U=12456/4 U=12456/2 U=12456/1 s7=67/7");
+        run(YES, 3, "5=5/5 c1=15/1 V=125/2 V=1245/5 s4=124/4");
+        run(YES, 3, "d15=1245/5 V=12456/6 U=1245/5 U=124/4 U=12/2");
+        run(YES, 3, "p3=3/3 V=4/4 s1=124/1");
+        run(YES, 3, "p3=3/3 u=2/2");
+        run(YES, 3, "0=0/0 a=0124567/7 U=012456/6");
+        run(YES, 3, "4=4/4 s2=24/2 V=4/4 V=45/5");
+        run(NO, -1, "5=5/5 U=4/4 s2=2/2 V=3/3");
+        run(NO, 3, "4=4/4 U=2/2 s1=1/1 V=2/2 V=4/4");
 
         // The delegate already sees the new row when it hears of the change.
         source->refused = -1;
@@ -201,6 +322,28 @@ int main(void) {
             printf("FAIL the delegate saw row %d\n", (int) source->notified);
             failures++;
         }
+
+        NSOutlineView *outlineView = [[NSOutlineView alloc] initWithFrame: NSMakeRect(0, 0, 200, 300)];
+        NSTableColumn *outlineColumn = [[[NSTableColumn alloc] initWithIdentifier: @"o"] autorelease];
+        [outlineView addTableColumn: outlineColumn];
+        [outlineView setOutlineTableColumn: outlineColumn];
+        [outlineView setAllowsMultipleSelection: YES];
+        [outlineView setDataSource: [[Tree alloc] init]];
+        [outlineView reloadData];
+        runOutline(outlineView, "!D:D/D =C:CD/C +A:CD/C -A:CD/C");
+        runOutline(outlineView, "!D:D/D =B:BD/B +A:BD/B +C:BD/B -A:BD/B -C:BD/B");
+        runOutline(outlineView, "+A:/ +B:/ !D:D/D =B1:B1D/B1 =A1:A1B1D/A1 -A:B1D/B1");
+        runOutline(outlineView, "+A:/ +B:/ !B2:B2/B2 =D:B2D/D =A1:A1B2D/A1 -A:B2D/B2");
+        runOutline(outlineView, "+A:/ +B:/ !A1:A1/A1 =B1:A1B1/B1 -B:A1/A1");
+        runOutline(outlineView, "+A:/ +B:/ !A1:A1/A1 =A2:A1A2/A2 =B2:A1A2B2/B2 -A:B2/B2");
+        runOutline(outlineView, "+A:/ +B:/ +C:/ !D:D/D =B1:B1D/B1 =C:B1CD/C -B:CD/C +B:CD/C");
+        runOutline(outlineView, "+A:/ !C:C/C =A1:A1C/A1 -A:C/C +A:C/C");
+        runOutline(outlineView, "+A:/ +B:/ +C:/ !A:A/A =D:AD/D =B1:AB1D/B1 -B:AD/A");
+        runOutline(outlineView, "+A:/ +B:/ +C:/ !C1:C1/C1 =D:C1D/D =B1:B1C1D/B1 -B:C1D/C1");
+        runOutline(outlineView, "+A:/ +B:/ !A:A/A =B:AB/B =D:ABD/D =B1:ABB1D/B1 -B:ABD/A");
+        runOutline(outlineView, "+A:/ +B:/ !B2:B2/B2 =D:B2D/D =B1:B1B2D/B1 -B:D/D");
+        runOutline(outlineView, "+A:/ +B:/ !A1:A1/A1 =D:A1D/D =A2:A1A2D/A2 -A:D/D");
+        runOutline(outlineView, "+B:/ !A:A/A =C:AC/C =D:ACD/D =B2:AB2CD/B2 -B:ACD/A");
         printf("%s\n", failures ? "FAIL" : "PASS");
     }
     return failures != 0;
