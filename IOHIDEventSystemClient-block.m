@@ -11,6 +11,7 @@
 #include <IOKit/IOKitLib.h>
 #include <IOKit/hidsystem/IOHIDLib.h>
 #include <IOKit/hidsystem/IOHIDEventSystemClient.h>
+#include <IOKit/hidsystem/IOHIDServiceClient.h>
 
 typedef struct __IOHIDEvent *EventRef;
 typedef void (^EventBlock)(void *target, void *refcon, void *sender, EventRef event);
@@ -33,7 +34,7 @@ static dispatch_semaphore_t released;
 - (void)dealloc { dispatch_semaphore_signal(released); }
 @end
 
-static bool wait(dispatch_semaphore_t semaphore, double seconds) {
+static bool signalled(dispatch_semaphore_t semaphore, double seconds) {
     return dispatch_semaphore_wait(semaphore, dispatch_time(DISPATCH_TIME_NOW, (int64_t)(seconds * NSEC_PER_SEC))) == 0;
 }
 
@@ -82,18 +83,18 @@ int main(void) {
     IOHIDEventSystemClientScheduleWithDispatchQueue(client, queue);
     [NSThread sleepForTimeInterval:1]; // until the devices are there
     CHECK(sendEvent());
-    CHECK(wait(called, 5));
-    CHECK(!wait(released, 0));
+    CHECK(signalled(called, 5));
+    CHECK(!signalled(released, 0));
 
     IOHIDEventSystemClientUnscheduleFromDispatchQueue(client, queue);
     IOHIDEventSystemClientUnscheduleFromDispatchQueue(client, queue);
     [NSThread sleepForTimeInterval:0.5];
-    while (wait(called, 0))
+    while (signalled(called, 0))
         ;
     CHECK(sendEvent());
-    CHECK(!wait(called, 1));
+    CHECK(!signalled(called, 1));
     CFRelease(client);
-    CHECK(wait(released, 5));
+    CHECK(signalled(released, 5));
 
     puts(failures ? "FAILED" : "PASS");
     return failures != 0;
