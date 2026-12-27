@@ -34,7 +34,7 @@ static void expect(int ok, const char *what) {
 static NSDictionary *archivedStyle(NSData *data) {
     NSDictionary *plist = [NSPropertyListSerialization propertyListWithData: data options: 0 format: NULL error: NULL];
     for (id object in [plist objectForKey: @"$objects"])
-        if ([object isKindOfClass: [NSDictionary class]] && [object objectForKey: @"HeadIndent"] != nil)
+        if ([object isKindOfClass: [NSDictionary class]] && [object objectForKey: @"NSHeadIndent"] != nil)
             return object;
     return nil;
 }
