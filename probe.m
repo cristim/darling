@@ -6,17 +6,9 @@
 #import <Foundation/Foundation.h>
 #import <QuartzCore/QuartzCore.h>
 #include <stdio.h>
-#define P(e) @try { e; printf("ok %s\n", #e); } @catch (NSException *q) { printf("raises %s: %s\n", #e, q.name.UTF8String); }
 
 static int failures;
 #define CHECK(cond) do { if (!(cond)) { failures++; printf("FAIL line %d: %s\n", __LINE__, #cond); } } while (0)
-
-@interface NamedThing : NSObject
-@property (copy) NSString *name;
-@property int value;
-@end
-@implementation NamedThing
-@end
 
 static CALayer *layerNamed(NSString *name, float opacity) {
     CALayer *layer = [CALayer layer];
@@ -58,17 +50,25 @@ int main(void) {
         [layer setValue: @1 forKeyPath: @"sublayers.opacity"];
         CHECK(a.opacity == 0.125 && b.opacity == 0.25 && secondA.opacity == 0.75);
 
-        { CALayer *t = [CALayer layer], *x = layerNamed(@"x", 1), *y = layerNamed(@"y", 1), *z = layerNamed(@"z", 1); [t addSublayer: x]; [t addSublayer: y];
-        P([t setValue: z forKeyPath: @"sublayers.x"]); printf("NAMES %s\n", [[[t.sublayers valueForKey: @"name"] componentsJoinedByString: @","] UTF8String]);
-        P([t setValue: z forKeyPath: @"sublayers.gone"]); printf("NAMES %s\n", [[[t.sublayers valueForKey: @"name"] componentsJoinedByString: @","] UTF8String]);
-        P([t setValue: nil forKeyPath: @"sublayers.y"]); printf("NAMES %s\n", [[[t.sublayers valueForKey: @"name"] componentsJoinedByString: @","] UTF8String]); }
-        // Any array the layer holds, with any elements that have a name.
-        NamedThing *thing = [[NamedThing alloc] init];
-        thing.name = @"thing";
-        [layer setValue: @[@"no name", thing] forKey: @"mine"];
-        [layer setValue: @5 forKeyPath: @"mine.thing.value"];
-        CHECK(thing.value == 5);
-        CHECK([[layer valueForKeyPath: @"mine.thing.value"] isEqual: @5]);
+        // A path that ends at an element replaces it.
+        CALayer *newA = layerNamed(@"new", 1);
+        [layer setValue: newA forKeyPath: @"sublayers.a"];
+        [layer setValue: layerNamed(@"d", 1) forKeyPath: @"sublayers.none"];
+        CHECK([layer.sublayers count] == 3 && [layer.sublayers objectAtIndex: 0] == newA);
+        CHECK([layer.sublayers objectAtIndex: 1] == b && [layer.sublayers objectAtIndex: 2] == secondA);
+        CHECK(newA.superlayer == layer && a.superlayer == nil);
+        BOOL raised = NO;
+        @try {
+            [layer setValue: nil forKeyPath: @"sublayers.b"];
+        } @catch (NSException *exception) {
+            raised = [[exception name] isEqualToString: NSInvalidArgumentException];
+        }
+        CHECK(raised && [layer.sublayers count] == 3);
+
+        // An array under a key of its own.
+        [layer setValue: @[c] forKey: @"mine"];
+        [layer setValue: @0.5 forKeyPath: @"mine.c.opacity"];
+        CHECK(c.opacity == 0.5 && [layer valueForKeyPath: @"mine.c"] == c);
 
         // Paths that do not lead through an array.
         CALayer *mask = layerNamed(@"m", 1);
