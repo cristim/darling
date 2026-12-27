@@ -35,8 +35,8 @@ EXPORT NSString *const kSSDeviceInfoDeviceIdentifier = @"DeviceIdentifier";
 // GUESS: the text is the name. On macOS it is another one.
 EXPORT NSString *const kSSDeviceInfoDeviceEnclosureRGBColor = @"kSSDeviceInfoDeviceEnclosureRGBColor";
 
-// GUESS: neither the type nor the values are known.
-EXPORT const char gSSZoomTable[256] __attribute__((aligned(16))) = { 0 };
+// GUESS: neither the type, the size nor the values are known. Not const, as it is not in the constants of macOS.
+EXPORT char gSSZoomTable[256] __attribute__((aligned(16))) = { 0 };
 
 EXPORT BOOL SSIsInternalBuild(void)
 {
@@ -50,31 +50,30 @@ EXPORT NSString *SSGetScreenSharingApplicationSupportFolder(void)
 	return [folder stringByAppendingPathComponent:@"Screen Sharing"];
 }
 
-// Stub: what it prepares is not known.
-EXPORT void setupTimebase(void)
-{
-}
-
-// Stubs of the log. GUESS: no results. They are silent, as an application may call them all the time.
-#define SILENT(name) \
-	EXPORT void name(void) \
-	{ \
-	}
-SILENT(_ardlog2_noasl)
-SILENT(ardlog_enable_extra_info)
-SILENT(ardlog_set_cutoff_level)
-SILENT(SSSetRFBPacketLogging)
-
 // Stubs: the arguments and results are not known. NULL also reads as nil, NO or 0.
 #define STUB(name) \
 	EXPORT void *name(void) \
 	{ \
-		NSLog(@"STUB: " #name " returns nothing"); \
+		NSLog(@"STUB: " #name " does nothing"); \
 		return NULL; \
 	}
 STUB(ardlog_open_dlc_logfile)
 STUB(ardlog_open_logfile)
-STUB(ardlog_should_oslog)
 STUB(AskToCancelFileActiveFileTransfers)
 STUB(TSPreferencesCopyAppValue)
 STUB(TSPreferencesCopyValue)
+
+// The same for functions that an application may call all the time: only the first call is logged.
+#define STUB_ONCE(name) \
+	EXPORT void *name(void) \
+	{ \
+		static dispatch_once_t once; \
+		dispatch_once(&once, ^{ NSLog(@"STUB: " #name " does nothing, logged only once"); }); \
+		return NULL; \
+	}
+STUB_ONCE(_ardlog2_noasl)
+STUB_ONCE(ardlog_enable_extra_info)
+STUB_ONCE(ardlog_set_cutoff_level)
+STUB_ONCE(ardlog_should_oslog)
+STUB_ONCE(SSSetRFBPacketLogging)
+STUB_ONCE(setupTimebase)
