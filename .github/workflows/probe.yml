@@ -5,7 +5,7 @@ permissions:
 jobs:
   tests:
     runs-on: ${{ matrix.os }}
-    strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15] } }
+    strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15, macos-26-intel] } }
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -18,5 +18,5 @@ jobs:
           wait
           echo "=== start"; grep -hE 'error:|Undefined' [aoc].txt | cut -d: -f1-5 | head -20
           run() { perl -e 'alarm 110; exec @ARGV' ./$1 > $1.log 2> $1.err; echo "exit $?" >> $1.log; }
-          run apple
-          for t in apple; do echo "-- $t"; grep -E '^(FAIL|PASS|icon|cancelled|exit|key|back|defaults|mask)' $t.log; grep -c 'uncaught exception' $t.err; done; echo "=== done"
+          run apple; run ours
+          for t in apple ours; do echo "-- $t"; grep -E '^(FAIL|PASS|icon|cancelled|exit|key|back|defaults|mask)' $t.log; grep -c 'uncaught exception' $t.err; done; echo "=== done"

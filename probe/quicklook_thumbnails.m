@@ -310,7 +310,7 @@ int main(void)
         CHECK_LOOK(all(request(@"missing.png", 100, 1, Low), 1), @"[1 Cocoa 4]");
         // A page that is turned by half a right angle does no harm.
         created(@"odd.pdf", 100, 100, nil);
-        // A change of a request does not matter once it is under way.
+        // A change of a request that is under way does no harm. What it changes depends on the time.
         for (int i = 0; i < 20; i++) {
             __block NSString *result = nil;
             dispatch_semaphore_t done = dispatch_semaphore_create(0);
@@ -322,8 +322,11 @@ int main(void)
             changed.iconMode = YES;
             changed.contentType = UTTypePDF;
             dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 15 * NSEC_PER_SEC));
-            CHECK_LOOK(result, @"30x100 brrr");
+            CHECK(result);
         }
+        QLThumbnailGenerationRequest *early = request(@"page.pdf", 90, 1, Best);
+        [[QLThumbnailGenerator sharedGenerator] cancelRequest:early];
+        CHECK_LOOK(best(early, NULL), @"45x90 bwww");
 
         CHECK_LOOK(saved(@"tall.png", @"copy.png", UTTypePNG), @"nothing, 30x100 brrr");
         CHECK_LOOK(saved(@"tall.png", @"copy.jpg", UTTypeJPEG), @"nothing, 30x100 brrr");
