@@ -30,7 +30,8 @@ jobs:
         git -C src/external/cocotron fetch --depth 1 https://github.com/darlinghq/darling-cocotron.git ed4cf8cf4c213c617ad124adec47c75084ba439d
         git -C src/external/cocotron checkout -q ed4cf8cf4c213c617ad124adec47c75084ba439d
         git -C src/external/cocotron apply --stat --apply "$PWD/.ci/appkit.patch"
-        for f in src/external/cocotron/tests/appkit-mail-private-messages.m src/external/cocotron/tests/appkit-function-row-names.m; do
+        for t in appkit-mail-private-messages appkit-split-view-private-messages appkit-function-row-names; do
+          f=src/external/cocotron/tests/$t.m
           cp $f tests/src/
           echo "darling_guest_test($(basename $f .m) ARCHS arm64 x86_64 i386 LIBRARIES Foundation AppKit)" >> tests/src/CMakeLists.txt
         done
@@ -46,10 +47,10 @@ jobs:
           -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON -DENABLE_TESTS=ON "-DDARLING_ARCHS=x86_64;arm64;i386" > configure.log 2>&1 || { grep -A8 "CMake Error" configure.log; tail -20 configure.log; exit 1; }
     - name: Build
       run: |
-        T=(); for t in appkit-mail-private-messages appkit-function-row-names; do for a in arm64 x86_64 i386; do T+=("${t}_$a"); done; done
-        cmake --build build --target AppKit "${T[@]}" -- -k 0 > b.log 2>&1 || { grep -E '^FAILED|(^|[: ])(fatal )?error: |ndefined symbol|^  "_' b.log | grep -vE '^ *[0-9]+ \|' | cut -c1-300 | head -60; touch failed; }
+        T=(); for t in appkit-mail-private-messages appkit-split-view-private-messages appkit-function-row-names; do for a in arm64 x86_64 i386; do T+=("${t}_$a"); done; done
+        cmake --build build --target AppKit_arm64 AppKit_x86_64 AppKit_i386 "${T[@]}" -- -k 0 > b.log 2>&1 || { grep -E '^FAILED|(^|[: ])(fatal )?error: |ndefined symbol|^  "_' b.log | grep -vE '^ *[0-9]+ \|' | cut -c1-300 | head -60; touch failed; }
         grep -E '(NSSplitView|NSSplitViewController|NSToolbarItem|NSFont|NSTextIndicatorOverlay)\.m.*warning' b.log | cut -c1-260 | sort -u | head -20 || true
-        for a in $(find build/src/external/cocotron/AppKit -maxdepth 2 -type f -name 'AppKit*' -size +1000k); do cp $a dist/; done
+        for a in $(find build/src/external/cocotron/AppKit -maxdepth 3 -type f \( -name 'AppKit_arm64' -o -name 'AppKit_x86_64' \) -size +1000k); do cp $a dist/; done
         for t in "${T[@]}"; do find build/tests -name "$t" -type f -size +8k -exec cp {} dist/ \;; done
         ls -l dist; (cd dist && du -sh .); [ ! -e failed ]
     - uses: actions/upload-artifact@v4
