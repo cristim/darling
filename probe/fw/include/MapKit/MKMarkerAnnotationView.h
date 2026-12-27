@@ -37,6 +37,8 @@ NS_ASSUME_NONNULL_BEGIN
     MKPlatformColor *_glyphTintColor;
     MKPlatformImage *_selectedGlyphImage;
     MKPlatformImage *_tintedGlyph;
+    CGSize _tintedGlyphSize;
+    CGFloat _tintedGlyphScale;
     MKFeatureVisibility _titleVisibility;
     MKFeatureVisibility _subtitleVisibility;
     BOOL _animatesWhenAdded;

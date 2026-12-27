@@ -117,6 +117,20 @@
     [self _darlingRedrawMap];
 }
 
+// The tint can depend on the appearance.
+#if MAPKIT_UIKIT
+- (void)traitCollectionDidChange:(UITraitCollection *)previous
+{
+    [super traitCollectionDidChange:previous];
+#else
+- (void)viewDidChangeEffectiveAppearance
+{
+    [super viewDidChangeEffectiveAppearance];
+#endif
+    [self _darlingForgetGlyph];
+    [self _darlingNeedsDisplay];
+}
+
 - (void)_darlingForgetGlyph
 {
     [_tintedGlyph release];
@@ -126,24 +140,42 @@
 // The glyph is a template: only its shape shows, in the tint color. The result is kept, as the map redraws often.
 - (MKPlatformImage *)_darlingTintedGlyph:(MKPlatformImage *)glyph size:(CGSize)size color:(MKPlatformColor *)color
 {
-    if (_tintedGlyph != nil && CGSizeEqualToSize(_tintedGlyph.size, size))
+#if MAPKIT_UIKIT
+    CGFloat scale = self.window != nil ? self.window.screen.scale : 1.0;
+#else
+    CGFloat scale = self.window != nil ? self.window.backingScaleFactor : 1.0;
+#endif
+    scale = fmax(1.0, scale);
+    if (_tintedGlyph != nil && CGSizeEqualToSize(_tintedGlyphSize, size) && _tintedGlyphScale == scale)
         return _tintedGlyph;
     [self _darlingForgetGlyph];
+    _tintedGlyphSize = size;
+    _tintedGlyphScale = scale;
     CGRect rect = CGRectMake(0, 0, size.width, size.height);
 #if MAPKIT_UIKIT
-    UIGraphicsBeginImageContextWithOptions(size, NO, 0);
+    UIGraphicsBeginImageContextWithOptions(size, NO, scale);
     [glyph drawInRect:rect];
     [color setFill];
     UIRectFillUsingBlendMode(rect, kCGBlendModeSourceIn);
     _tintedGlyph = [UIGraphicsGetImageFromCurrentImageContext() retain];
     UIGraphicsEndImageContext();
 #else
-    _tintedGlyph = [[NSImage alloc] initWithSize:size];
-    [_tintedGlyph lockFocus];
-    DarlingMKDrawImage(glyph, rect);
+    NSBitmapImageRep *bitmap = [[[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:(NSInteger)ceil(size.width * scale)
+        pixelsHigh:(NSInteger)ceil(size.height * scale) bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO
+        colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:0 bitsPerPixel:0] autorelease];
+    NSGraphicsContext *context = [NSGraphicsContext graphicsContextWithBitmapImageRep:bitmap];
+    [NSGraphicsContext saveGraphicsState];
+    [NSGraphicsContext setCurrentContext:context];
+    // In pixels, whether or not the context takes the size of the bitmap in points into account.
+    CGRect pixels = CGRectMake(0, 0, bitmap.pixelsWide, bitmap.pixelsHigh);
+    DarlingMKDrawImage(glyph, pixels);
     [color set];
-    NSRectFillUsingOperation(rect, NSCompositingOperationSourceIn);
-    [_tintedGlyph unlockFocus];
+    NSRectFillUsingOperation(pixels, NSCompositingOperationSourceIn);
+    [context flushGraphics];
+    [NSGraphicsContext restoreGraphicsState];
+    bitmap.size = size;
+    _tintedGlyph = [[NSImage alloc] initWithSize:size];
+    [_tintedGlyph addRepresentation:bitmap];
 #endif
     return _tintedGlyph;
 }
