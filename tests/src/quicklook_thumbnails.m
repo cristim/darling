@@ -46,7 +46,7 @@ static NSURL *file(NSString *name)
 }
 
 // A red image with a blue quarter at the top left, or only the blue quarter.
-static NSMutableData *imageData(UTType *type, size_t width, size_t height, BOOL isClear)
+static NSMutableData *imageData(UTType *type, size_t width, size_t height, BOOL isClear, NSDictionary *properties)
 {
     CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
     CGContextRef context = CGBitmapContextCreate(NULL, width, height, 8, width * 4, space, kCGImageAlphaPremultipliedLast);
@@ -59,7 +59,7 @@ static NSMutableData *imageData(UTType *type, size_t width, size_t height, BOOL 
     CGImageRef image = CGBitmapContextCreateImage(context);
     NSMutableData *data = [NSMutableData data];
     CGImageDestinationRef destination = CGImageDestinationCreateWithData((CFMutableDataRef)data, (CFStringRef)type.identifier, 1, NULL);
-    CGImageDestinationAddImage(destination, image, NULL);
+    CGImageDestinationAddImage(destination, image, (CFDictionaryRef)properties);
     CHECK(CGImageDestinationFinalize(destination));
     CFRelease(destination);
     CGImageRelease(image);
@@ -73,7 +73,13 @@ static NSData *turnedImageData(void)
 {
     static const unsigned char exif[] = { 0xff, 0xe1, 0, 34, 'E', 'x', 'i', 'f', 0, 0, 'M', 'M', 0, 42, 0, 0, 0, 8, 0, 1, 1, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0,
         0, 0, 0, 0 };
-    NSMutableData *data = imageData(UTTypeJPEG, 400, 200, NO);
+    NSMutableData *data = imageData(UTTypeJPEG, 400, 200, NO, @{(id)kCGImagePropertyOrientation: @6});
+    CGImageSourceRef source = CGImageSourceCreateWithData((CFDataRef)data, NULL);
+    NSDictionary *properties = [(NSDictionary *)CGImageSourceCopyPropertiesAtIndex(source, 0, NULL) autorelease];
+    CFRelease(source);
+    if ([[properties objectForKey:(id)kCGImagePropertyOrientation] intValue] == 6)
+        return data;
+    // The writer has left it out.
     const unsigned char *bytes = [data bytes];
     NSUInteger at = bytes[3] == 0xe0 ? 4 + bytes[4] * 256 + bytes[5] : 2; // after a JFIF header
     [data replaceBytesInRange:NSMakeRange(at, 0) withBytes:exif length:sizeof exif];
@@ -209,16 +215,25 @@ int main(void)
     @autoreleasepool {
         folder = [NSTemporaryDirectory() stringByAppendingPathComponent:[[NSUUID UUID] UUIDString]];
         [[NSFileManager defaultManager] createDirectoryAtPath:[folder stringByAppendingPathComponent:@"folder"] withIntermediateDirectories:YES attributes:nil error:NULL];
-        NSData *wide = imageData(UTTypePNG, 400, 200, NO), *nothing = [NSMutableData dataWithLength:500];
+        NSData *wide = imageData(UTTypePNG, 400, 200, NO, nil), *nothing = [NSMutableData dataWithLength:500];
         NSDictionary *files = @{
-            @"wide.png": wide, @"no extension": wide, @"wide.zip": wide, @"tall.png": imageData(UTTypePNG, 90, 301, NO), @"small.png": imageData(UTTypePNG, 20, 10, NO),
-            @"clear.png": imageData(UTTypePNG, 200, 200, YES), @"turned.jpg": turnedImageData(), @"page.pdf": pageData(0, 0, 300, 600, 0),
+            @"wide.png": wide, @"no extension": wide, @"wide.zip": wide, @"tall.png": imageData(UTTypePNG, 90, 301, NO, nil), @"small.png": imageData(UTTypePNG, 20, 10, NO, nil),
+            @"clear.png": imageData(UTTypePNG, 200, 200, YES, nil), @"turned.jpg": turnedImageData(), @"page.pdf": pageData(0, 0, 300, 600, 0),
             @"small.pdf": pageData(50, 70, 60, 30, 0), @"turned.pdf": pageData(0, 0, 300, 600, 90), @"odd.pdf": pageData(0, 0, 300, 600, 45), @"broken.png": nothing, @"broken.pdf": nothing,
             @"data.bin": nothing, @"empty.png": [NSData data],
         };
         for (NSString *name in files)
             CHECK([files[name] writeToURL:file(name) atomically:YES]);
 
+#ifdef PROBE
+        for (NSString *name in @[@"small.png", @"wide.png", @"small.pdf"]) for (int scale = 1; scale < 3; scale++) {
+            CGImageRef image = QLThumbnailImageCreate(NULL, (CFURLRef)file(name), CGSizeMake(100, 100), (CFDictionaryRef)@{(id)kQLThumbnailOptionIconModeKey: @YES, (id)kQLThumbnailOptionScaleFactorKey: @(scale)});
+            int w = (int)CGImageGetWidth(image), h = (int)CGImageGetHeight(image), x0 = w, y0 = h, x1 = -1, y1 = -1; unsigned char *p = calloc(w * h, 4);
+            CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB(); CGContextRef c = CGBitmapContextCreate(p, w, h, 8, w * 4, cs, kCGImageAlphaPremultipliedLast); CGContextDrawImage(c, CGRectMake(0, 0, w, h), image);
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (p[(y * w + x) * 4 + 3] > 250) { x0 = MIN(x0, x); x1 = MAX(x1, x); y0 = MIN(y0, y); y1 = MAX(y1, y); }
+            printf("icon %s scale %d: %dx%d opaque %d %d %d %d\n", name.UTF8String, scale, w, h, x0, y0, x1 + 1 - x0, y1 + 1 - y0);
+        }
+#endif
         // An image fits into the size, and only becomes smaller. A page also becomes larger.
         CHECK_LOOK(created(@"wide.png", 100, 100, nil), @"100x50 brrr");
         CHECK_LOOK(created(@"wide.png", 100, 30, nil), @"60x30 brrr");

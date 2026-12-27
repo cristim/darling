@@ -21,6 +21,7 @@
 #import <AppKit/NSClickGestureRecognizer.h>
 #import <AppKit/NSEvent.h>
 #import <AppKit/NSView.h>
+#import <Foundation/NSKeyedArchiver.h>
 
 #define EXTRA NS_EXTRA(NSClickGestureRecognizer, self)
 
@@ -43,9 +44,25 @@ static NSUInteger bitOfButton(NSInteger button) {
 }
 
 - (instancetype) initWithCoder: (NSCoder *) coder {
-    if ((self = [super initWithCoder: coder]))
+    if ((self = [super initWithCoder: coder])) {
         EXTRA->_buttonMask = 1;
+        if ([coder containsValueForKey: @"NSClickGestureRecognizer.buttonMask"])
+            EXTRA->_buttonMask = [coder decodeIntegerForKey: @"NSClickGestureRecognizer.buttonMask"];
+        if ([coder containsValueForKey: @"NSClickGestureRecognizer.numberOfClicksRequired"])
+            [self setNumberOfClicksRequired: [coder decodeIntegerForKey: @"NSClickGestureRecognizer.numberOfClicksRequired"]];
+    }
     return self;
+}
+
+// QUIRK: only values other than the defaults are archived, under these keys.
+// Evidence: black-box observation on macOS 26.7.3 (tier 2).
+// Test: tests/appkit-click-gesture-recognizer.m.
+- (void) encodeWithCoder: (NSCoder *) coder {
+    [super encodeWithCoder: coder];
+    if (EXTRA->_buttonMask != 1)
+        [coder encodeInteger: EXTRA->_buttonMask forKey: @"NSClickGestureRecognizer.buttonMask"];
+    if ([self numberOfClicksRequired] != 1)
+        [coder encodeInteger: [self numberOfClicksRequired] forKey: @"NSClickGestureRecognizer.numberOfClicksRequired"];
 }
 
 - (void) dealloc {
@@ -93,6 +110,8 @@ static NSUInteger bitOfButton(NSInteger button) {
 // them has the click count 1, and the next click after an action begins anew.
 // Evidence: black-box observation on macOS 26.7.3 (tier 2).
 // Test: tests/appkit-click-gesture-recognizer.m.
+// GUESS: a click with the secondary button is one for the mask 2, as the
+// documentation says; macOS did not recognize the posted events of the probe.
 // GUESS: the time is that of a double click (1.5 seconds are too long), and
 // the distance is a straight line (5 points are a click, 7 are none).
 - (void) _buttonDown: (NSEvent *) event button: (NSInteger) button {
