@@ -84,6 +84,8 @@ func label(_ text: String) -> NSTextField {
     let layout = AppStore.CenteredThreeLineTextLayout(primaryText: first, secondaryText: second,
                                                       secondarySpace: ZeroDimension.zero, numberOfLines: 3)
     let used = layout.placeChildren(relativeTo: area, in: env)
+    print("SY lines allowed", first.maximumNumberOfLines, second.maximumNumberOfLines, "frames", first.frame,
+          second.frame, "used", used.size.height, "line height", body.lineHeight)
     check("three lines", first.maximumNumberOfLines == 2 && second.maximumNumberOfLines == 2
         && second.frame.minY == first.frame.maxY && abs((first.frame.minY + second.frame.maxY) / 2 - 100) < 0.01
         && used.size.height == first.frame.height + second.frame.height)
