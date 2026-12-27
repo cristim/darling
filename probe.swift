@@ -9,20 +9,6 @@ ix("empty", []); ix("two", [2..<5, 8..<9]); ix("neg", [-3..<2]); ix("negonly", [
 ix("max", [0..<Int.max]); ix("top", [Int.max - 2..<Int.max])
 print("spot", NSCoreDataCoreSpotlightDelegate.indexDidUpdateNotification.rawValue)
 
-let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("loc\(getpid()).bundle")
-for (lang, v) in [("en", "en-value"), ("fr", "fr-value"), ("de", "de-value")] {
-    let d = dir.appendingPathComponent("\(lang).lproj")
-    try! FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
-    try! "\"key\" = \"\(v)\";\n".write(to: d.appendingPathComponent("Localizable.strings"), atomically: true, encoding: .utf8)
-}
-let b = Bundle(url: dir)!
-var o = String.LocalizationOptions()
-for l in [nil, "fr", "de", "fr-CA", "xx", ""] as [String?] {
-    o._localization = l
-    print("loc", l ?? "nil", "->", String(localized: "key", options: o, bundle: b), "res",
-          String(localized: LocalizedStringResource("key", bundle: .atURL(dir)), options: o), "missing", String(localized: "absent", options: o, bundle: b))
-}
-
 for id in ["en_US", "en_GB", "fr_FR"] {
     for m in [0.0, 5, 90, 150, 1000, 1500, 1700, 20000, 123456] {
         print("road", id, m, Measurement(value: m, unit: UnitLength.meters).formatted(.measurement(width: .abbreviated, usage: .road).locale(Locale(identifier: id))))
