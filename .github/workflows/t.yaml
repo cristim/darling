@@ -1,0 +1,19 @@
+name: Tab bar test on macOS
+on:
+  push:
+    branches: ['ci-proof/tab-bar-test*']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@v4
+    - name: Test
+      run: |
+        set +e; sw_vers; ulimit -c 0
+        for t in *.m; do
+          clang -w $(sed -n 's|^// CFLAGS: ||p' $t | head -1) $t -o t.bin || { echo "BUILD FAILED $t"; continue; }
+          echo "== $t"; perl -e 'alarm 100; exec @ARGV' ./t.bin 2>&1 | cut -c1-300 | head -260; echo "rc ${PIPESTATUS[0]}"
+        done; exit 0
