@@ -1,0 +1,16 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/mac-copysrc']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          xcrun --sdk macosx clang -w -fobjc-arc v.m -framework Foundation -framework ImageIO -framework CoreGraphics -o v; for t in png jpeg tiff gif bmp psd heic jp2; do ./v pair $t $t || echo "C1 $t to $t exit $?"; done; for x in "png jpeg" "jpeg png" "png tiff" "gif png" "tiff jpeg" "bmp tiff"; do ./v pair $x || echo "C1 $x exit $?"; done; for t in png jpeg tiff; do for k in 0 1 2 3 4 5 6 7 8 9 10 12 13 14 15; do ./v opt $k $t || echo "C1 $t case $k exit $?"; done; done
