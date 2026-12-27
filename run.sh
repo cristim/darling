@@ -1,9 +1,9 @@
 #!/bin/bash
 cd "$(dirname "$0")/probe" || exit 1
-SDK=$(xcrun --show-sdk-path)
-clang -fobjc-arc -w kinds.m -framework Foundation -framework AppKit -o kinds || exit 1
-clang -fobjc-arc -w -target x86_64-apple-ios26.0-macabi -isysroot "$SDK" -iframework "$SDK/System/iOSSupport/System/Library/Frameworks" kinds.m -framework Foundation -framework UIKit -o kinds-catalyst || exit 1
-limit() { perl -e 'alarm shift; exec @ARGV' "$@" < /dev/null 2>&1; }
-for l in AOSUI CharacterPicker IntentsCore ContactsAutocompleteUI LoginUIKit PassKitCore; do echo "== $l"; limit 20 ./kinds $l "" | cut -c1-300; echo "status ${PIPESTATUS[0]}"; done
-for l in CallsSearch TeaSnappy; do echo "== $l (iOSSupport)"; limit 20 ./kinds-catalyst $l /System/iOSSupport | cut -c1-300; echo "status ${PIPESTATUS[0]}"; done
+clang -fno-objc-arc -w calls.m -framework Foundation -framework AppKit -framework CoreGraphics -o calls || exit 1
+run() { echo "== $*"; perl -e 'alarm shift; exec @ARGV' 20 ./calls "$@" < /dev/null 2>&1 | cut -c1-400; echo "status ${PIPESTATUS[0]}"; }
+run chains
+for a in "100 50 40 40" "100 50 200 100" "100 50 50 100" "100 50 100 50" "100 50 33.4 20.6" "50 100 40 40" "100 50 0 0" "100 50 -10 10" "0 0 40 40"; do run image $a; done
+run desktop
+run transit -1 400
 exit 0

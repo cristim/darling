@@ -1,2 +1,0 @@
-_OBJC_CLASS_$_SNAssembly
-_OBJC_CLASS_$_SNTestRunner

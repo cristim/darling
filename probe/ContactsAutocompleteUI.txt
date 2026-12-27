@@ -1,3 +1,0 @@
-_OBJC_CLASS_$_CNAutocompleteResultFormatter
-_OBJC_CLASS_$_CNAutocompleteSuggestionsViewController
-_OBJC_CLASS_$_CNExtendedAutocompleteResultWindow
