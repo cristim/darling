@@ -15,4 +15,4 @@ jobs:
           cc g.c -licui18n -licuuc -o g && ./g > out.txt; echo "HT generator rc=$?"
           grep -E '^    \{ @"[a-z]' s.m > have.txt; grep -E '^    \{ @"[a-z]' out.txt > want.txt
           echo "HT rows have=$(wc -l < have.txt) generated=$(wc -l < want.txt) differing=$(diff have.txt want.txt | grep -c '^<')"
-          diff have.txt want.txt | grep '^<' | cut -c1-14 | sed 's/^/HT differs /' || true
+          diff have.txt want.txt | grep '^[<>]' | cut -c1-400 | sed 's|^|HT row |' || true
