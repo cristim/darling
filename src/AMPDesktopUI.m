@@ -191,12 +191,13 @@ EXPORT CGSize GetContentsPixelDimensions(id contents)
 	return CGSizeZero;
 }
 
-// Ends the animations of this layer, not those of its sublayers, and gives it no new ones.
+// Ends the animations of this layer, not those of its sublayers, and turns off new ones for these keys.
+// macOS has two more keys, which are not known. opacity is not one of them.
 EXPORT void KillLayerAnimations(CALayer *layer)
 {
 	[layer removeAllAnimations];
 	NSMutableDictionary *actions = [NSMutableDictionary dictionary];
-	for (NSString *key in @[ @"backgroundColor", @"bounds", @"contents", @"contentsRect", @"frame", @"hidden", @"onOrderIn", @"onOrderOut", @"opacity", @"position", @"sublayers", @"transform" ])
+	for (NSString *key in @[ @"backgroundColor", @"borderColor", @"borderWidth", @"bounds", @"contents", @"cornerRadius", @"filters", @"hidden", @"onOrderIn", @"position" ])
 		[actions setObject:[NSNull null] forKey:key];
 	[layer setActions:actions];
 }
