@@ -3,7 +3,11 @@
 public final class FBKSEvaluation {
     public struct FormResponse: Equatable {}
 
-    public enum Subject {}
+    // Nothing here needs a case, but Swift compiles a function that takes an enum without cases to a trap, so Feedback's
+    // three reports need one.
+    public enum Subject {
+        case darlingPlaceholder
+    }
 
     public enum Action {
         case reportConcern

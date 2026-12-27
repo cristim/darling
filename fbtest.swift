@@ -42,24 +42,12 @@ check(evaluation.formResponse == nil, "an evaluation has no form response")
 let formResponse = made(FBKSEvaluation.FormResponse.self)
 check(formResponse == formResponse, "form responses are equal")
 
-// FBKSEvaluation.Subject has no cases, so copying a value of it traps. The three reports take it by address and do not
-// read it: call their exported names, as an application does, with any address.
-extension FBKEvaluationController {
-    @_silgen_name("$s8Feedback23FBKEvaluationControllerC11userDidLike7subject04showA4Formy0A7Service14FBKSEvaluationC7SubjectO_SbtFTj")
-    func like(_ subject: UnsafeRawPointer, _ showFeedbackForm: Bool)
-    @_silgen_name("$s8Feedback23FBKEvaluationControllerC14userDidDislike7subject04showA4Formy0A7Service14FBKSEvaluationC7SubjectO_SbtFTj")
-    func dislike(_ subject: UnsafeRawPointer, _ showFeedbackForm: Bool)
-    @_silgen_name("$s8Feedback23FBKEvaluationControllerC21userDidReportAConcern7subject04showA4Formy0A7Service14FBKSEvaluationC7SubjectO_SbtFTj")
-    func concern(_ subject: UnsafeRawPointer, _ showFeedbackForm: Bool)
-}
-let subject = UnsafeRawPointer(UnsafeMutableRawPointer.allocate(byteCount: 1, alignment: 1))
-
 var delegate: Delegate? = Delegate()
 let controller = FBKEvaluationController(delegate: delegate!)
 let reports: [(String, () -> Void)] = [
-    ("like", { controller.like(subject, true) }),
-    ("dislike", { controller.dislike(subject, false) }),
-    ("concern", { controller.concern(subject, true) }),
+    ("like", { controller.userDidLike(subject: .darlingPlaceholder, showFeedbackForm: true) }),
+    ("dislike", { controller.userDidDislike(subject: .darlingPlaceholder, showFeedbackForm: false) }),
+    ("concern", { controller.userDidReportAConcern(subject: .darlingPlaceholder, showFeedbackForm: true) }),
 ]
 for (index, (name, report)) in reports.enumerated() {
     report()
@@ -88,7 +76,7 @@ check(delegate!.errors.count == 3, "reset calls nothing")
 weak var released = delegate
 delegate = nil
 check(released == nil, "the controller does not keep its delegate")
-controller.like(subject, false)
+controller.userDidLike(subject: .darlingPlaceholder, showFeedbackForm: false)
 drain()
 check(true, "a report without a delegate returns")
 

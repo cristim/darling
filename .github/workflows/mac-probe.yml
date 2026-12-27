@@ -44,6 +44,14 @@ jobs:
             run $d $d/t > $d/log 2>&1; echo "SY $arch run rc=$? pass=$(grep -c '^PASS' $d/log) fail=$(grep -c '^FAIL' $d/log)"
             grep '^FAIL' $d/log | sed 's/^/SY /'
             grep -v '^PASS' $d/log | tail -4 | sed 's/^/SY log /'
+            # why the FeedbackService without a Subject case is not shipped: run the earlier test against it, our frames only
+            e=$d/empty; mkdir -p $e; sed '/case darlingPlaceholder/d' FeedbackService.swift > $e/FeedbackService.swift; cp fbempty.swift $e/main.swift
+            LINK=; lib FeedbackService $e/FeedbackService.swift $e
+            LINK="-L $e -lFeedbackService -framework AppKit"; lib Feedback "Feedback.swift FeedbackEvaluation.swift" $e -I $e
+            $TC -I $e $e/main.swift -L $e -lFeedback -lFeedbackService -o $e/t </dev/null; echo "SY $arch empty test-build rc=$?"
+            run $e $e/t > $e/log 2>&1; echo "SY $arch empty rc=$? pass=$(grep -c '^PASS' $e/log)"
+            perl -e 'alarm 120; exec @ARGV' xcrun lldb --batch -o "settings set target.env-vars DYLD_LIBRARY_PATH=$PWD/$e" -o run -k 'bt 5' -k quit $e/t </dev/null 2>&1 |
+              grep -E 'frame #[0-9]+:.* (libFeedback\.dylib|libFeedbackService\.dylib|t)`' | sed -E 's/0x[0-9a-f]+ //; s/^ */SY empty /' | cut -c1-200
             n=0
             while IFS='|' read -r mod name expr; do
               n=$((n+1)); m=$d/m$n; mkdir -p $m; f=FeedbackEvaluation.swift; [ $mod = FeedbackService ] && f=FeedbackService.swift
@@ -76,7 +84,7 @@ jobs:
           MUTANTS
           done
   arm:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -112,6 +120,14 @@ jobs:
             run $d $d/t > $d/log 2>&1; echo "SY $arch run rc=$? pass=$(grep -c '^PASS' $d/log) fail=$(grep -c '^FAIL' $d/log)"
             grep '^FAIL' $d/log | sed 's/^/SY /'
             grep -v '^PASS' $d/log | tail -4 | sed 's/^/SY log /'
+            # why the FeedbackService without a Subject case is not shipped: run the earlier test against it, our frames only
+            e=$d/empty; mkdir -p $e; sed '/case darlingPlaceholder/d' FeedbackService.swift > $e/FeedbackService.swift; cp fbempty.swift $e/main.swift
+            LINK=; lib FeedbackService $e/FeedbackService.swift $e
+            LINK="-L $e -lFeedbackService -framework AppKit"; lib Feedback "Feedback.swift FeedbackEvaluation.swift" $e -I $e
+            $TC -I $e $e/main.swift -L $e -lFeedback -lFeedbackService -o $e/t </dev/null; echo "SY $arch empty test-build rc=$?"
+            run $e $e/t > $e/log 2>&1; echo "SY $arch empty rc=$? pass=$(grep -c '^PASS' $e/log)"
+            perl -e 'alarm 120; exec @ARGV' xcrun lldb --batch -o "settings set target.env-vars DYLD_LIBRARY_PATH=$PWD/$e" -o run -k 'bt 5' -k quit $e/t </dev/null 2>&1 |
+              grep -E 'frame #[0-9]+:.* (libFeedback\.dylib|libFeedbackService\.dylib|t)`' | sed -E 's/0x[0-9a-f]+ //; s/^ */SY empty /' | cut -c1-200
             n=0
             while IFS='|' read -r mod name expr; do
               n=$((n+1)); m=$d/m$n; mkdir -p $m; f=FeedbackEvaluation.swift; [ $mod = FeedbackService ] && f=FeedbackService.swift
