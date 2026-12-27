@@ -15,9 +15,9 @@ static int number, wanted; static void text(const char *n, NSString *shortName, 
 	NSArray *u = [NSOrderedSet orderedSetWithArray:g].array; if (!strncmp(n, "WFLog", 5)) { void *t = NULL; safe(p, &t, 8); printf("%s:", n); ctext("points to", t, u); puts(""); return; }
 	s = *p; printf("%s: length %lu", n, (unsigned long)s.length); for (NSString *x in [NSOrderedSet orderedSetWithArray:g]) if ([s isEqual:x]) printf(" [equal to %s]", x.UTF8String); puts(""); }
 int main(int c, char **v) { @autoreleasepool { int k = atoi(v[1]); setbuf(stdout, NULL); m = dlopen("/System/Library/PrivateFrameworks/VoiceShortcutClient.framework/VoiceShortcutClient", RTLD_NOW); if (!m) { puts("not opened"); return 1; }
-	wanted = k; { 
+	wanted = 11; { 
 		text("WFLogSubsystem", @"Shortcuts", @[ @"com.apple.shortcuts", @"com.apple.Shortcuts", @"com.apple.siri.shortcuts", @"com.apple.siri", @"com.apple.VoiceShortcutClient" ]);
 		for (NSString *x in @[ @"AutomatorMigration", @"Editor", @"Folders", @"General", @"RunningState", @"Security", @"Triggers", @"WorkflowExecution" ]) text([@"WFLogCategory" stringByAppendingString:x].UTF8String, x, @[]);
-		for (NSString *x in @[ @"DockMenu", @"Handoff", @"KeyboardShortcut", @"MyWorkflows", @"RunButton" ]) text([@"WFWorkflowRunSource" stringByAppendingString:x].UTF8String, x, @[ [@"RunSource" stringByAppendingString:x], [@"WorkflowRunSource" stringByAppendingString:x], @"dock", @"hotkey", @"library", @"editor", @"button", @"shortcuts", @"my-shortcuts", @"MyShortcuts", @"dockmenu" ]);
+		for (NSString *x in @[ @"DockMenu", @"Handoff", @"KeyboardShortcut", @"MyWorkflows", @"RunButton" ]) text([@"WFWorkflowRunSource" stringByAppendingString:x].UTF8String, x, @[ [@"RunSource" stringByAppendingString:x], [@"WorkflowRunSource" stringByAppendingString:x], @"dock", @"hotkey", @"library", @"keyboard", @"shortcut", @"editor", @"button", @"shortcuts", @"my-shortcuts", @"MyShortcuts", @"dockmenu" ]);
 		for (NSString *x in @[ @"MenuBar", @"QuickActions", @"ReceivesInputFromSearch", @"ReceivesOnScreenContent", @"ShareSheet", @"Watch" ]) text([@"WFWorkflowType" stringByAppendingString:x].UTF8String, x, @[ @"ActionExtension", @"WatchKit", @"Search", @"Spotlight", @"OnScreenContent", @"NCWidget", @"QuickAction", @"WFWorkflowTypeShowInSearch", @"ShowInSearch" ]); }
 	return 0; } }
