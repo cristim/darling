@@ -1,0 +1,388 @@
+diff --git a/AppKit/NSFont.m b/AppKit/NSFont.m
+index 225dd0c..b45d146 100644
+--- a/AppKit/NSFont.m
++++ b/AppKit/NSFont.m
+@@ -315,6 +315,12 @@ static CGFloat sizeOrDefault(CGFloat size, CGFloat defaultSize) {
+     return [self messageFontOfSize: size];
+ }
+ 
++// QUIRK: private; an app was seen to send it. It answers the system font of the light weight, with size 0 or less as the
++// system font size: Tier 2 (black-box), macOS 26, tests/appkit-light-system-font.m
+++ (NSFont *) _lightSystemFontOfSize: (CGFloat) size {
++    return [self systemFontOfSize: size weight: NSFontWeightLight];
++}
++
+ static NSFont *nsFontFromCoreTextFont(CTFontRef ctFont) {
+     if (ctFont == NULL)
+         return nil;
+diff --git a/AppKit/NSTableView.m b/AppKit/NSTableView.m
+index 58b648f..11e960c 100644
+--- a/AppKit/NSTableView.m
++++ b/AppKit/NSTableView.m
+@@ -1732,6 +1732,24 @@ static CGFloat rowHeightAtIndex(NSTableView *self, NSInteger index) {
+     [self scrollRectToVisible: [self rectOfColumn: index]];
+ }
+ 
++// QUIRK: the table answers these, its scroll view does not. They go to the top or bottom of the document, content insets
++// included, and keep the horizontal position and the selection: Tier 2 (black-box), macOS 26,
++// tests/appkit-table-scroll-document.m
++- (void) _darlingScrollToDocumentY: (CGFloat) y {
++    NSClipView *clipView = [[self enclosingScrollView] contentView];
++
++    // The clip view constrains a point beyond the document to its first or last position.
++    [clipView scrollToPoint: NSMakePoint([clipView bounds].origin.x, y)];
++}
++
++- (void) scrollToBeginningOfDocument: (id) sender {
++    [self _darlingScrollToDocumentY: -CGFLOAT_MAX];
++}
++
++- (void) scrollToEndOfDocument: (id) sender {
++    [self _darlingScrollToDocumentY: CGFLOAT_MAX];
++}
++
+ // This also resizes the row heights cache size as appropriate.
+ - (void) noteHeightOfRowsWithIndexesChanged: (NSIndexSet *) indexSet {
+     NSInteger numberOfRows = [self numberOfRows];
+diff --git a/AppKit/NSTouchBar.m b/AppKit/NSTouchBar.m
+index 583c123..4094ac0 100644
+--- a/AppKit/NSTouchBar.m
++++ b/AppKit/NSTouchBar.m
+@@ -47,6 +47,52 @@
+ 
+ @synthesize delegate = _delegate;
+ @synthesize defaultItemIdentifiers = _defaultItemIdentifiers;
++@synthesize customizationIdentifier = _customizationIdentifier;
++@synthesize customizationAllowedItemIdentifiers = _customizationAllowedItemIdentifiers;
++@synthesize customizationRequiredItemIdentifiers = _customizationRequiredItemIdentifiers;
++
++// QUIRK: a new bar has empty allowed and required lists. Setting nil leaves the allowed list empty but the required one
++// nil. The keys below are the ones an archived bar uses. Tier 2 (black-box), macOS 26,
++// tests/appkit-touchbar-customization.m
++- (instancetype) init {
++    if ((self = [super init]) != nil) {
++        _customizationAllowedItemIdentifiers = [[NSArray alloc] init];
++        _customizationRequiredItemIdentifiers = [[NSArray alloc] init];
++    }
++    return self;
++}
++
++- (void) setCustomizationAllowedItemIdentifiers: (NSArray *) identifiers {
++    NSArray *copy = identifiers != nil ? [identifiers copy] : [[NSArray alloc] init];
++    [_customizationAllowedItemIdentifiers release];
++    _customizationAllowedItemIdentifiers = copy;
++}
++
++- (instancetype) initWithCoder: (NSCoder *) coder {
++    if ((self = [self init]) != nil) {
++        // GUESS: a key the archive lacks leaves the value of a new bar.
++        if ([coder containsValueForKey: @"NSTouchBarCustomizationIdentifier"])
++            [self setCustomizationIdentifier: [coder decodeObjectForKey: @"NSTouchBarCustomizationIdentifier"]];
++        if ([coder containsValueForKey: @"NSTouchBarCustomizationAllowedItemIdentifiers"])
++            [self setCustomizationAllowedItemIdentifiers:
++                    [coder decodeObjectForKey: @"NSTouchBarCustomizationAllowedItemIdentifiers"]];
++        if ([coder containsValueForKey: @"NSTouchBarCustomizationRequiredItemIdentifiers"])
++            [self setCustomizationRequiredItemIdentifiers:
++                    [coder decodeObjectForKey: @"NSTouchBarCustomizationRequiredItemIdentifiers"]];
++        if ([coder containsValueForKey: @"NSTouchBarDefaultItemIdentifiers"])
++            [self setDefaultItemIdentifiers: [coder decodeObjectForKey: @"NSTouchBarDefaultItemIdentifiers"]];
++    }
++    return self;
++}
++
++- (void) encodeWithCoder: (NSCoder *) coder {
++    [coder encodeObject: _customizationIdentifier forKey: @"NSTouchBarCustomizationIdentifier"];
++    [coder encodeObject: _customizationAllowedItemIdentifiers
++                 forKey: @"NSTouchBarCustomizationAllowedItemIdentifiers"];
++    [coder encodeObject: _customizationRequiredItemIdentifiers
++                 forKey: @"NSTouchBarCustomizationRequiredItemIdentifiers"];
++    [coder encodeObject: _defaultItemIdentifiers forKey: @"NSTouchBarDefaultItemIdentifiers"];
++}
+ 
+ + (void) presentSystemModalTouchBar: (NSTouchBar *) touchBar
+            systemTrayItemIdentifier: (NSTouchBarItemIdentifier) identifier
+@@ -99,6 +145,9 @@
+ NS_STUB_FORWARDING
+ 
+ - (void) dealloc {
++    [_customizationIdentifier release];
++    [_customizationAllowedItemIdentifiers release];
++    [_customizationRequiredItemIdentifiers release];
+     [_defaultItemIdentifiers release];
+     [_items release];
+     [super dealloc];
+diff --git a/AppKit/include/AppKit/NSTouchBar.h b/AppKit/include/AppKit/NSTouchBar.h
+index b51cfdf..fdb0af1 100644
+--- a/AppKit/include/AppKit/NSTouchBar.h
++++ b/AppKit/include/AppKit/NSTouchBar.h
+@@ -25,15 +25,23 @@
+ 
+ @class NSMutableDictionary;
+ 
+-@interface NSTouchBar : NSObject {
++typedef NSString *NSTouchBarCustomizationIdentifier;
++
++@interface NSTouchBar : NSObject <NSCoding> {
+     id<NSTouchBarDelegate> _delegate;
+     NSArray *_defaultItemIdentifiers;
+     NSMutableDictionary *_items;
+-    NS_LEGACY_IVAR_PAD(_NSTouchBarReserved, 36)
++    NSString *_customizationIdentifier;
++    NSArray *_customizationAllowedItemIdentifiers;
++    NSArray *_customizationRequiredItemIdentifiers;
++    NS_LEGACY_IVAR_PAD(_NSTouchBarReserved, 24)
+ }
+ 
+ @property(assign) id<NSTouchBarDelegate> delegate;
+ @property(copy) NSArray *defaultItemIdentifiers;
++@property(copy) NSTouchBarCustomizationIdentifier customizationIdentifier;
++@property(copy) NSArray *customizationAllowedItemIdentifiers;
++@property(copy) NSArray *customizationRequiredItemIdentifiers;
+ @property(readonly, copy) NSArray *itemIdentifiers;
+ 
+ - (NSTouchBarItem *) itemForIdentifier: (NSTouchBarItemIdentifier) identifier;
+diff --git a/tests/appkit-light-system-font.m b/tests/appkit-light-system-font.m
+new file mode 100644
+index 0000000..f58991a
+--- /dev/null
++++ b/tests/appkit-light-system-font.m
+@@ -0,0 +1,48 @@
++// +[NSFont _lightSystemFontOfSize:] is the system font of the light weight.
++#import <AppKit/AppKit.h>
++#include <stdio.h>
++
++static int failures = 0;
++
++#define CHECK(cond)                                                            \
++    do {                                                                       \
++        if (!(cond)) {                                                         \
++            fprintf(stderr, "FAIL line %d: %s\n", __LINE__, #cond);            \
++            failures++;                                                        \
++        }                                                                      \
++    } while (0)
++
++@interface NSFont (PrivateTestAPI)
+++ (NSFont *) _lightSystemFontOfSize: (CGFloat) size;
++@end
++
++static double weightOf(NSFont *font) {
++    NSDictionary *traits = [(NSDictionary *) CTFontCopyTraits((CTFontRef) font) autorelease];
++    return [[traits objectForKey: (id) kCTFontWeightTrait] doubleValue];
++}
++
++static CGFloat widthOf(NSFont *font) {
++    return [@"Hamburg 0123" sizeWithAttributes: @{NSFontAttributeName : font}].width;
++}
++
++int main(void) {
++    @autoreleasepool {
++        CGFloat sizes[] = {0, -1, 9, 13, 24.5};
++
++        for (int i = 0; i < 5; i++) {
++            NSFont *font = [NSFont _lightSystemFontOfSize: sizes[i]];
++            NSFont *light = [NSFont systemFontOfSize: sizes[i] weight: NSFontWeightLight];
++
++            CHECK(font != nil);
++            CHECK([font pointSize] == (sizes[i] > 0 ? sizes[i] : [NSFont systemFontSize]));
++            CHECK([[font familyName] isEqual: [light familyName]]);
++            CHECK(weightOf(font) == weightOf(light));
++            CHECK(weightOf(font) < weightOf([NSFont systemFontOfSize: sizes[i]]));
++            CHECK([font ascender] == [light ascender] && [font descender] == [light descender]);
++            CHECK(widthOf(font) == widthOf(light));
++        }
++    }
++    if (failures == 0)
++        printf("PASS: appkit-light-system-font\n");
++    return failures ? 1 : 0;
++}
+diff --git a/tests/appkit-table-scroll-document.m b/tests/appkit-table-scroll-document.m
+new file mode 100644
+index 0000000..ba68b9e
+--- /dev/null
++++ b/tests/appkit-table-scroll-document.m
+@@ -0,0 +1,104 @@
++// -[NSTableView scrollToBeginningOfDocument:] and scrollToEndOfDocument:.
++#import <AppKit/AppKit.h>
++#include <stdio.h>
++
++static int failures = 0;
++
++#define CHECK(cond)                                                            \
++    do {                                                                       \
++        if (!(cond)) {                                                         \
++            fprintf(stderr, "FAIL line %d: %s\n", __LINE__, #cond);            \
++            failures++;                                                        \
++        }                                                                      \
++    } while (0)
++
++@interface Rows : NSObject <NSTableViewDataSource> {
++  @public
++    NSInteger count;
++}
++@end
++
++@implementation Rows
++- (NSInteger) numberOfRowsInTableView: (NSTableView *) table {
++    return count;
++}
++- (id) tableView: (NSTableView *) table objectValueForTableColumn: (NSTableColumn *) column row: (NSInteger) row {
++    return @"x";
++}
++@end
++
++static void run(NSWindow *window, NSInteger rows, BOOL header, BOOL insets) {
++    NSScrollView *scroll = [[[NSScrollView alloc] initWithFrame: NSMakeRect(0, 0, 200, 150)] autorelease];
++    [scroll setHasVerticalScroller: YES];
++    [scroll setHasHorizontalScroller: YES];
++    [scroll setScrollerStyle: NSScrollerStyleOverlay];
++    if (insets) {
++        [scroll setAutomaticallyAdjustsContentInsets: NO];
++        [scroll setContentInsets: NSEdgeInsetsMake(10, 0, 20, 0)];
++    }
++
++    NSTableView *table = [[[NSTableView alloc] initWithFrame: NSMakeRect(0, 0, 200, 150)] autorelease];
++    if (@available(macOS 11, *))
++        [table setStyle: NSTableViewStylePlain];
++    [table setColumnAutoresizingStyle: NSTableViewNoColumnAutoresizing];
++    NSTableColumn *column = [[[NSTableColumn alloc] initWithIdentifier: @"c"] autorelease];
++    [column setWidth: 400];
++    [table addTableColumn: column];
++    if (!header)
++        [table setHeaderView: nil];
++    Rows *source = [[[Rows alloc] init] autorelease];
++    source->count = rows;
++    [table setDataSource: source];
++    [scroll setDocumentView: table];
++    [[window contentView] addSubview: scroll];
++    [table reloadData];
++    [scroll layoutSubtreeIfNeeded];
++    if (rows > 6)
++        [table selectRowIndexes: [NSIndexSet indexSetWithIndex: 5] byExtendingSelection: NO];
++
++    NSClipView *clip = [scroll contentView];
++    CGFloat top = [clip bounds].origin.y;
++    if (insets)
++        top = -10;
++    [clip scrollToPoint: NSMakePoint(100, 300)];
++    CHECK([clip bounds].origin.x == 100);
++
++    [table scrollToBeginningOfDocument: nil];
++    CHECK([clip bounds].origin.x == 100);
++    CHECK([clip bounds].origin.y == top);
++    CHECK(NSMinY([table visibleRect]) <= NSMinY([table rectOfRow: 0]));
++
++    [table scrollToEndOfDocument: nil];
++    CHECK([clip bounds].origin.x == 100);
++    if (rows > 6) {
++        CGFloat bottom = NSMaxY([table frame]) + (insets ? 20 : 0) - [clip bounds].size.height;
++        CHECK([clip bounds].origin.y == bottom);
++        CHECK([table selectedRow] == 5 && [[table selectedRowIndexes] count] == 1);
++    } else {
++        CHECK([clip bounds].origin.y == top);
++    }
++
++    CHECK(![scroll respondsToSelector: @selector(scrollToBeginningOfDocument:)]);
++    [scroll removeFromSuperview];
++}
++
++int main(void) {
++    @autoreleasepool {
++        [NSApplication sharedApplication];
++        NSWindow *window = [[[NSWindow alloc] initWithContentRect: NSMakeRect(0, 0, 320, 240)
++                                                        styleMask: NSWindowStyleMaskTitled
++                                                          backing: NSBackingStoreBuffered
++                                                            defer: NO] autorelease];
++        run(window, 100, NO, NO);
++        run(window, 100, YES, NO);
++        run(window, 100, NO, YES);
++        run(window, 2, YES, NO);
++
++        NSTableView *detached = [[[NSTableView alloc] initWithFrame: NSMakeRect(0, 0, 100, 100)] autorelease];
++        [detached scrollToBeginningOfDocument: nil];
++        [detached scrollToEndOfDocument: nil];
++    }
++    if (failures == 0)
++        printf("PASS: appkit-table-scroll-document\n");
++    return failures ? 1 : 0;
++}
+diff --git a/tests/appkit-touchbar-customization.m b/tests/appkit-touchbar-customization.m
+new file mode 100644
+index 0000000..96b88b1
+--- /dev/null
++++ b/tests/appkit-touchbar-customization.m
+@@ -0,0 +1,75 @@
++// The customization properties of NSTouchBar and their archiving.
++#import <AppKit/AppKit.h>
++#include <stdio.h>
++
++static int failures = 0;
++
++#define CHECK(cond)                                                            \
++    do {                                                                       \
++        if (!(cond)) {                                                         \
++            fprintf(stderr, "FAIL line %d: %s\n", __LINE__, #cond);            \
++            failures++;                                                        \
++        }                                                                      \
++    } while (0)
++
++int main(void) {
++    @autoreleasepool {
++        [NSApplication sharedApplication];
++        NSTouchBar *bar = [[[NSTouchBar alloc] init] autorelease];
++
++        CHECK([bar customizationIdentifier] == nil);
++        CHECK([bar customizationAllowedItemIdentifiers] != nil && [[bar customizationAllowedItemIdentifiers] count] == 0);
++        CHECK([bar customizationRequiredItemIdentifiers] != nil &&
++              [[bar customizationRequiredItemIdentifiers] count] == 0);
++        CHECK([bar conformsToProtocol: @protocol(NSCoding)]);
++        CHECK(![bar conformsToProtocol: @protocol(NSCopying)]);
++
++        NSMutableArray *allowed = [NSMutableArray arrayWithObjects: @"a", @"b", nil];
++        NSMutableArray *required = [NSMutableArray arrayWithObject: @"r"];
++        NSMutableString *identifier = [NSMutableString stringWithString: @"my.bar"];
++        [bar setCustomizationAllowedItemIdentifiers: allowed];
++        [bar setCustomizationRequiredItemIdentifiers: required];
++        [bar setCustomizationIdentifier: identifier];
++        [allowed addObject: @"c"];
++        [required addObject: @"c"];
++        [identifier appendString: @".changed"];
++        CHECK([[bar customizationAllowedItemIdentifiers] isEqual: (@[ @"a", @"b" ])]);
++        CHECK([[bar customizationRequiredItemIdentifiers] isEqual: @[ @"r" ]]);
++        CHECK([[bar customizationIdentifier] isEqual: @"my.bar"]);
++        // Allowed and required items are not shown by themselves.
++        CHECK([[bar itemIdentifiers] count] == 0);
++        [bar setDefaultItemIdentifiers: @[ @"a" ]];
++        CHECK([[bar itemIdentifiers] isEqual: @[ @"a" ]]);
++
++        NSData *data = [NSKeyedArchiver archivedDataWithRootObject: bar requiringSecureCoding: NO error: NULL];
++        NSDictionary *plist = [NSPropertyListSerialization propertyListWithData: data
++                                                                        options: 0
++                                                                         format: NULL
++                                                                          error: NULL];
++        NSDictionary *root = [[plist objectForKey: @"$objects"] objectAtIndex: 1];
++        CHECK([root objectForKey: @"NSTouchBarCustomizationIdentifier"] != nil);
++        CHECK([root objectForKey: @"NSTouchBarCustomizationAllowedItemIdentifiers"] != nil);
++        CHECK([root objectForKey: @"NSTouchBarCustomizationRequiredItemIdentifiers"] != nil);
++        CHECK([root objectForKey: @"NSTouchBarDefaultItemIdentifiers"] != nil);
++
++        NSKeyedUnarchiver *unarchiver =
++                [[[NSKeyedUnarchiver alloc] initForReadingFromData: data error: NULL] autorelease];
++        [unarchiver setRequiresSecureCoding: NO];
++        NSTouchBar *decoded = [unarchiver decodeObjectForKey: NSKeyedArchiveRootObjectKey];
++        CHECK([[decoded customizationIdentifier] isEqual: @"my.bar"]);
++        CHECK([[decoded customizationAllowedItemIdentifiers] isEqual: (@[ @"a", @"b" ])]);
++        CHECK([[decoded customizationRequiredItemIdentifiers] isEqual: @[ @"r" ]]);
++        CHECK([[decoded defaultItemIdentifiers] isEqual: @[ @"a" ]]);
++        CHECK([[decoded itemIdentifiers] isEqual: @[ @"a" ]]);
++
++        [bar setCustomizationAllowedItemIdentifiers: nil];
++        [bar setCustomizationRequiredItemIdentifiers: nil];
++        [bar setCustomizationIdentifier: nil];
++        CHECK([bar customizationAllowedItemIdentifiers] != nil && [[bar customizationAllowedItemIdentifiers] count] == 0);
++        CHECK([bar customizationRequiredItemIdentifiers] == nil);
++        CHECK([bar customizationIdentifier] == nil);
++    }
++    if (failures == 0)
++        printf("PASS: appkit-touchbar-customization\n");
++    return failures ? 1 : 0;
++}
