@@ -98,6 +98,27 @@ static id running(CAPropertyAnimation *animation, double ago, NSString *fillMode
     return animation;
 }
 
+static id lasting(CAPropertyAnimation *animation, double duration, float repeatCount) {
+    animation.duration = duration;
+    animation.repeatCount = repeatCount;
+    return animation;
+}
+
+// A group of one that lasts as long as its member and began `ago` seconds ago
+static id grouped(CAPropertyAnimation *member, double duration, double ago) {
+    CAAnimationGroup *group = [CAAnimationGroup animation];
+
+    member.speed = 1;
+    member.timeOffset = 0;
+    member.duration = duration;
+    group.animations = @[member];
+    group.duration = duration;
+    group.beginTime = CACurrentMediaTime() - ago;
+    group.fillMode = kCAFillModeForwards;
+    group.removedOnCompletion = NO;
+    return group;
+}
+
 #define P(x, y) [NSValue valueWithPoint: NSMakePoint(x, y)]
 #define R(x, y, w, h) [NSValue valueWithRect: NSMakeRect(x, y, w, h)]
 
@@ -194,6 +215,11 @@ int main(void) {
         BOUNDS(0, 2, 20, 30, basic(@"bounds.origin.y", nil, @8, nil));
         BOUNDS(2, 1, 20, 30, basic(@"bounds.origin", nil, P(8, 4), nil));
 
+        CGPoint anchor = [shown(@[basic(@"anchorPoint.x", nil, @1, nil)]) anchorPoint];
+        check(__LINE__, "anchorPoint.x", &anchor.x, (double[]){.625, .5}, 2);
+        CGRect part = [shown(@[basic(@"contentsRect.origin.x", nil, @1, nil)]) contentsRect];
+        check(__LINE__, "contentsRect.origin.x", &part.origin.x, (double[]){.25, 0, 1, 1}, 4);
+
         // Colours
         COLOR(.4, .55, .7, .625, basic(fill, nil, color(1, 1, 1, 1), nil));
         COLOR(.8, .85, .9, .875, basic(fill, color(1, 1, 1, 1), nil, nil));
@@ -208,9 +234,30 @@ int main(void) {
         [CATransaction commit];
         COLOR(.75, .375, 0, 1, basic(fill, color(1, .5, 0, 1), color(0, 0, 0, 1), nil));
         if ([shown(@[basic(fill, nil, color(1, .5, 0, 1), nil)]) backgroundColor] != NULL ||
+            [shown(@[basic(fill, color(1, .5, 0, 1), nil, nil)]) backgroundColor] != NULL ||
             [shown(@[additive(basic(fill, color(1, .5, 0, 1), color(1, .5, 0, 1), nil))]) backgroundColor] != NULL) {
             failures++;
             printf("FAIL line %d: a colour from none\n", __LINE__);
+        }
+
+        // so a change from or to no colour is not animated either
+        [layer removeAllAnimations];
+        [CATransaction begin];
+        [CATransaction setAnimationDuration: 1000];
+        layer.backgroundColor = (CGColorRef) color(1, .5, 0, 1);
+        [CATransaction commit];
+        [CATransaction flush];
+        CGColorRef changed = [[layer presentationLayer] backgroundColor];
+        check(__LINE__, "from no colour", changed != NULL ? CGColorGetComponents(changed) : NULL, (double[]){1, .5, 0, 1}, 4);
+        [layer removeAllAnimations];
+        [CATransaction begin];
+        [CATransaction setAnimationDuration: 1000];
+        layer.backgroundColor = NULL;
+        [CATransaction commit];
+        [CATransaction flush];
+        if ([[layer presentationLayer] backgroundColor] != NULL) {
+            failures++;
+            printf("FAIL line %d: a colour to none\n", __LINE__);
         }
 
         // Before it begins and after it has ended an animation shows only if its fill mode says so
@@ -222,6 +269,17 @@ int main(void) {
         RADIUS(6, running(basic(radius, @2, @6, nil), 100, kCAFillModeForwards));
         RADIUS(18, running(cumulative(basic(radius, @2, @6, nil), 0), 100, kCAFillModeForwards));
         RADIUS(6, running(reversing(cumulative(basic(radius, @2, @6, nil), 0)), 100, kCAFillModeForwards));
+        // Durations that are no binary fractions
+        for (int tenths = 1; tenths <= 12; tenths++) {
+            double duration = tenths / 10.0;
+
+            for (int repeat = 1; repeat <= 7; repeat++) {
+                RADIUS(6, running(lasting(basic(radius, @2, @6, nil), duration, repeat), 100, kCAFillModeForwards));
+                RADIUS(6 * repeat, running(lasting(cumulative(basic(radius, @2, @6, nil), 0), duration, repeat), 100, kCAFillModeForwards));
+            }
+            RADIUS(6, grouped(basic(radius, @2, @6, nil), duration, 100));
+        }
+        RADIUS(3, grouped(basic(radius, @2, @6, nil), 1000, 250));
         [layer removeAllAnimations];
         [window release];
     }
