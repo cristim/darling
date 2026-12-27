@@ -1,0 +1,14 @@
+name: ImagePlayground public API on macOS
+on: push
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-26-intel
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sw_vers
+          swiftc -swift-version 5 -target x86_64-apple-macos26.0 main.swift -o t > log 2>&1 || { grep ' error: ' log | sed 's/.*main.swift/main.swift/' | cut -c1-160 | sort -u; exit 1; }
+          perl -e 'alarm 90; exec @ARGV' ./t < /dev/null 2>/dev/null; echo "rc $?"
