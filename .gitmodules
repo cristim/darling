@@ -556,6 +556,9 @@
 [submodule "src/external/tidy/tidy"]
 	path = src/external/tidy/tidy
 	url = https://github.com/apple-oss-distributions/tidy.git
+[submodule "src/external/protobuf/protobuf"]
+	path = src/external/protobuf/protobuf
+	url = https://github.com/cristim/darling-protobuf.git
 [submodule "src/external/swift-atomics"]
 	path = src/external/swift-atomics
 	url = ../swift-atomics.git
