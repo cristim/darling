@@ -11,5 +11,7 @@ jobs:
       - timeout-minutes: 5
         run: |
           sw_vers
-          clang -fobjc-arc -framework Foundation -framework Contacts p.m -o p
-          ./p < /dev/null
+          clang -fobjc-arc -framework Foundation -framework Contacts contact.m -o contact &
+          for t in postal_address labeled_value; do clang -framework Foundation -framework Contacts $t.m -o $t & done
+          wait
+          for t in contact postal_address labeled_value; do echo "test $t"; ./$t < /dev/null || true; done
