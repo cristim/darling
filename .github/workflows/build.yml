@@ -24,7 +24,7 @@ jobs:
       run: |
         git config --global --remove-section url."https://github.com/darlinghq/"
         git -C src/external/foundation fetch --depth 1 https://github.com/${{ github.repository_owner }}/darling-foundation d1c999fd801adaeb05142158b8f23d1e703ccb75 && git -C src/external/foundation checkout -q FETCH_HEAD
-        git -C src/external/cocotron fetch --depth 1 https://github.com/${{ github.repository_owner }}/darling-cocotron 9e9ddbd5bb7b4035c69c01ce0f5ead3e31a20565 && git -C src/external/cocotron checkout -q FETCH_HEAD
+        git -C src/external/cocotron fetch --depth 1 https://github.com/${{ github.repository_owner }}/darling-cocotron 875b2006f995ccc4b11a89bcef35729366108f5a && git -C src/external/cocotron checkout -q FETCH_HEAD
         git -C src/external/foundation submodule update --init --recursive --depth 1; git -C src/external/cocotron submodule update --init --recursive --depth 1
     - uses: actions/cache@v4
       with:
