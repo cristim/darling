@@ -15,7 +15,7 @@ static NSInteger refused = -1; static int failures, changes;
 - (NSInteger) _lastRowFollowing: (NSInteger) r step: (NSInteger) s; - (void) _rememberClickFromRow: (NSInteger) a toRow: (NSInteger) e;
 - (void) _moveExtensionFromRow: (NSInteger) a toRow: (NSInteger) r step: (NSInteger) s; - (NSIndexSet *) _delegateFilteredSelection: (NSIndexSet *) p;
 - (void) _toggleSelectionOfRow: (NSInteger) r; - (void) _extendSelectionToRow: (NSInteger) r; - (void) _moveUp: (BOOL) u extend: (BOOL) e;
-- (void) selectAll: (id) s; - (void) deselectRow: (NSInteger) r; - (NSInteger) numberOfSelectedRows;
+- (void) selectAll: (id) s; - (void) deselectRow: (NSInteger) r; - (NSInteger) numberOfSelectedRows; - (void) shrink;
 @end
 @implementation Table
 - (NSInteger) numberOfRows { return rows; }
@@ -187,6 +187,9 @@ static NSInteger refused = -1; static int failures, changes;
                 lastRow: [self numberOfRows] - 1];
 
     // QUIRK: it counts as an extension to the last row. Evidence and test: see -selectedRow.
+    // GUESS: not if the delegate refused that row.
+    if (![self isRowSelected: [self numberOfRows] - 1])
+        return;
     NSInteger anchor = NS_EXTRA(NSTableView, self)->_shiftAnchor;
 
     NS_EXTRA(NSTableView, self)->_keyAnchor = [self isRowSelected: anchor] ? anchor : [self selectedRow];
@@ -246,7 +249,8 @@ static NSInteger refused = -1; static int failures, changes;
 - (void) _extendSelectionToRow: (NSInteger) row {
     NSIndexSet *current = [self selectedRowIndexes];
     BOOL wasSelected = [current containsIndex: row];
-    NSInteger anchor = MAX([self selectedRow], 0), end = anchor;
+    NSInteger anchor = [current count] > 0 ? [current lastIndex] : 0;
+    NSInteger end = [self _lastRowFollowing: anchor step: -1];
 
     if ([current containsIndex: NS_EXTRA(NSTableView, self)->_shiftAnchor]) {
         anchor = NS_EXTRA(NSTableView, self)->_shiftAnchor;
@@ -262,7 +266,14 @@ static NSInteger refused = -1; static int failures, changes;
             [rows removeIndex: next];
     [rows addIndexesInRange: NSMakeRange(MIN(anchor, row), ABS(anchor - row) + 1)];
     [self _userSelectRowIndexes: rows byExtendingSelection: NO lastRow: row];
-    [self _rememberClickFromRow: anchor toRow: wasSelected ? row : [self _lastRowFollowing: row step: step]];
+
+    // If the delegate refused the row, this is still where the next Shift-click starts, but not the arrow keys.
+    NS_EXTRA(NSTableView, self)->_shiftAnchor = anchor;
+    NS_EXTRA(NSTableView, self)->_shiftEnd = wasSelected ? row : [self _lastRowFollowing: row step: step];
+    if ([self isRowSelected: row]) {
+        NS_EXTRA(NSTableView, self)->_keyAnchor = anchor;
+        NS_EXTRA(NSTableView, self)->_keyEnd = NS_EXTRA(NSTableView, self)->_shiftEnd;
+    }
 }
 
 - (NSInteger) _lastRowFollowing: (NSInteger) row step: (NSInteger) step {
@@ -352,9 +363,42 @@ static NSInteger refused = -1; static int failures, changes;
     [rows removeIndexesInRange: NSMakeRange(MIN(anchor, end), ABS(anchor - end) + 1)];
     [rows addIndexesInRange: NSMakeRange(MIN(anchor, row), ABS(anchor - row) + 1)];
     [self _userSelectRowIndexes: rows byExtendingSelection: NO lastRow: row];
+    if (![self isRowSelected: row])
+        return; // GUESS: a refused extension is not remembered
     NS_EXTRA(NSTableView, self)->_keyAnchor = anchor;
     NS_EXTRA(NSTableView, self)->_keyEnd = NS_EXTRA(NSTableView, self)->_shiftEnd = row;
     [self scrollRowToVisible: row];
+}
+- (void) shrink { NSInteger numberOfRows = rows;
+    NSMutableIndexSet *selection =
+            [[NS_EXTRA(NSTableView, self)->_selectedRowIndexes mutableCopy] autorelease];
+    NSUInteger idx;
+
+    while (selection != nil &&
+           (idx = [selection lastIndex]) != NSNotFound &&
+           (numberOfRows <= 0 || idx >= (NSUInteger) numberOfRows))
+        [selection removeIndex: idx];
+
+    /* Do not change the selection if it didnt change. _setSelectedRowIndexes
+       posts a notification and doing it unnecessarily can cause performance and
+       behavior problems. For example, if there is no selection in a newly
+       created tableview and you post the notification indirectly with
+       setDataSource:, an application which expects a non-empty selection will
+       have problems.
+
+       FIXME: investigate whether _setSelectedRowIndexes: should do this check
+       or not.
+      */
+    // An empty selection regains row 0 once rows appear and empty selection is disallowed, unless columns are selected (macOS).
+    if (selection != nil &&
+        (![selection isEqualToIndexSet: NS_EXTRA(NSTableView, self)->_selectedRowIndexes] ||
+         ([selection count] == 0 && !NS_EXTRA(NSTableView, self)->_allowsEmptySelection && numberOfRows > 0 &&
+          [NS_EXTRA(NSTableView, self)->_selectedColumns count] == 0))) {
+        // QUIRK: when the last selected row is gone, the first one takes its place. Evidence and test: see -selectedRow.
+        if ([selection count] > 0 && ![selection containsIndex: [self selectedRow]])
+            [self _setLastSelectedRow: [selection firstIndex]];
+        [self _setSelectedRowIndexes: selection];
+    }
 }
 @end
 static Table *table;
@@ -372,7 +416,7 @@ static BOOL steps(const char *text, BOOL last) {
         case 'a': [table selectAll: nil]; break;
         case 'z': [table selectRowIndexes: [NSIndexSet indexSet] byExtendingSelection: NO]; break;
         case 'r': break;
-        case 'n': table->rows = r; break;
+        case 'n': table->rows = r; [table shrink]; break;
         case 'u': [table _moveUp: YES extend: NO]; break; case 'v': [table _moveUp: NO extend: NO]; break;
         case 'U': [table _moveUp: YES extend: YES]; break; case 'V': [table _moveUp: NO extend: YES]; break;
         case 't': [table _userSelectRowIndexes: [NSIndexSet indexSetWithIndex: r] byExtendingSelection: NO lastRow: r]; break;
@@ -520,6 +564,15 @@ int main(void) { @autoreleasepool {
         run(YES, 3, "4=4/4 s2=24/2 V=4/4 V=45/5");
         run(NO, -1, "5=5/5 U=4/4 s2=2/2 V=3/3");
         run(NO, 3, "4=4/4 U=2/2 s1=1/1 V=2/2 V=4/4");
+        run(YES, 3, "4=4/4 c1=14/1 s3=124/1 s2=12/2");
+        run(YES, 3, "4=4/4 c1=14/1 s3=124/1 s6=12456/6");
+        run(YES, 3, "4=4/4 c2=24/2 s3=24/2 s1=12/1");
+        run(YES, 3, "4=4/4 c1=14/1 s3=124/1 U=0124/0");
+        run(YES, 3, "4=4/4 s3=4/4 s1=124/1");
+        run(YES, 3, "4=4/4 c5=45/5 c1=145/1 s3=1245/1 s0=01/0");
+        run(YES, -1, "1=1/1 c3=13/3 c6=136/6 n5=13/1");
+        run(YES, -1, "1=1/1 c4=14/4 c3=134/3 c6=1346/6 n5=134/1");
+        run(YES, -1, "2=2/2 c1=12/1 c4=124/4 c6=1246/6 n5=124/1");
         refused = -1;
         refused = -1;
         runClicks(YES, YES, "1=1 o3=3 o3=3 o5=5", 3);
@@ -560,5 +613,5 @@ int main(void) { @autoreleasepool {
         runClicks(YES, YES, "1=1 s3=12 s5=1245", -1);
         refused = 7;
         runClicks(YES, YES, "1=1 7=1 n5=1 s3=123", -1);
-        printf("%s 130 + 36\n", failures ? "FAIL" : "PASS");
+        printf("%s 139 + 36\n", failures ? "FAIL" : "PASS");
     } return failures != 0; }
