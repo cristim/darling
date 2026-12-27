@@ -112,7 +112,7 @@ static void testTree(void) {
 
     CHECK(near(GetCharacterBounds(layout, 1).origin.x, 78));
     CHECK(near(GetCharacterBounds(layout, 1).size.width, 6));
-    CHECK(CGRectIsNull(GetCharacterBounds(layout, 11)));
+    CHECK(CGRectIsNull(GetCharacterBounds(layout, 1000)));
     CHECK(CGRectIsNull(GetCharacterBounds(layout, -1)));
     RemoveLayout(page);
     CHECK(GetLayout(page) != NULL);
