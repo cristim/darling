@@ -1,17 +1,13 @@
-name: vision test
+name: CFNetwork probe
 on: push
 permissions:
   contents: read
 jobs:
-  test:
-    runs-on: macos-26-intel
-    timeout-minutes: 8
+  probe:
+    runs-on: ${{ matrix.os }}
+    strategy: { fail-fast: false, matrix: { os: [macos-26-intel, macos-15] } }
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: test
-        run: |
-          set +e; cd probe; clang -w visionkitcore_analyzer.m -framework AppKit -framework CoreGraphics -o apple > a.txt 2>&1 & 
-          clang -w -dynamiclib -fno-objc-arc -Iinc VisionKitCore.m VKC*.m -framework AppKit -framework CoreGraphics -o VisionKitCore > o.txt 2>&1 & wait
-          sed 's#dlopen("/System[^"]*"#dlopen("./VisionKitCore"#' visionkitcore_analyzer.m > ours.m; clang -w ours.m -framework AppKit -framework CoreGraphics -o ours > t.txt 2>&1
-          echo "=== start"; grep -hE 'error:|Undefined' [aot].txt | cut -c1-200 | head
-          for t in apple ours; do echo "-- $t"; perl -e 'alarm 150; exec @ARGV or exit 127' ./$t 2> $t.err; echo "exit $?"; grep -c 'uncaught exception' $t.err; done; echo "=== done"
+      - run: |
+          clang -w -fno-objc-arc probe/probe.m -framework Foundation -framework CFNetwork -o p 2>&1 | grep error: | cut -c1-200; echo "=== start"; OS_ACTIVITY_MODE=disable ./p 2>err.txt; echo "exit $?"; grep -c 'uncaught exception' err.txt; echo "=== done"
