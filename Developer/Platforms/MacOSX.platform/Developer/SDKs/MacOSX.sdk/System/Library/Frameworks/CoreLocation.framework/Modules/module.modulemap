@@ -1,5 +1,0 @@
-framework module CoreLocation [extern_c] [system] {
-  umbrella header "CoreLocation.h"
-  export *
-  module * { export * }
-}
