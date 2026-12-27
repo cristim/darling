@@ -44,7 +44,7 @@ jobs:
         for n in GeoToolbox MapKit; do cp "$(find build -path "*/$n.framework*" -name $n -type f | head -1)" dist/; done
         file dist/*
         command -v llvm-nm > /dev/null && nm=llvm-nm || nm=$(ls /usr/bin/llvm-nm-* | head -1)
-        for a in arm64 x86_64; do echo "$a"; $nm --defined-only -g --arch=$a dist/MapKit | awk '{print $NF}' | grep -i placeDescriptor; done
+        for a in arm64 x86_64; do echo "$a"; $nm --defined-only -g --arch=$a dist/MapKit | awk '{print $NF}' > names; grep -i placeDescriptor names; grep -q '^_\$sSo16MKMapItemRequestC6MapKitE15placeDescriptorAB10GeoToolbox05PlaceG0V_tcfC$' names || exit 1; done
     - uses: actions/upload-artifact@v4
       if: always()
       with:
