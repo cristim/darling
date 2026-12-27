@@ -1,0 +1,120 @@
+// Copyright (C) 2026 Lubos Dolezel
+//
+// Text drawn into a rectangle starts at its top, and the line and paragraph spacing after the last line that fits counts neither for
+// its height nor for whether it fits. The expected values derive from a plain line, so the test also runs on macOS.
+//
+// Build: clang -framework AppKit
+#import <AppKit/AppKit.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+enum { W = 300, H = 400 };
+static const NSStringDrawingOptions options = NSStringDrawingUsesLineFragmentOrigin | NSStringDrawingTruncatesLastVisibleLine;
+static int failures;
+static NSAttributedString *text;
+
+static void start(NSString *string, CGFloat lineSpacing, CGFloat before, CGFloat after)
+{
+	NSMutableParagraphStyle *style = [[[NSMutableParagraphStyle alloc] init] autorelease];
+	[style setLineSpacing: lineSpacing];
+	[style setParagraphSpacingBefore: before];
+	[style setParagraphSpacing: after];
+	[text release];
+	text = [[NSAttributedString alloc] initWithString: string
+	                                       attributes: @{ NSFontAttributeName: [NSFont fontWithName: @"Helvetica" size: 20],
+		                                                  NSParagraphStyleAttributeName: style }];
+}
+
+// Where the ink of up to two lines starts, counted down from the top of a rectangle of that height; -1 without a line.
+static void inkTops(CGFloat height, BOOL flipped, int tops[2])
+{
+	static unsigned char pixels[W * H * 4];
+	memset(pixels, 0, sizeof(pixels));
+	CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+	CGContextRef context = CGBitmapContextCreate(pixels, W, H, 8, W * 4, space, kCGImageAlphaPremultipliedLast);
+	CGColorSpaceRelease(space);
+	if (flipped) {
+		CGContextTranslateCTM(context, 0, H);
+		CGContextScaleCTM(context, 1, -1);
+	}
+	[NSGraphicsContext saveGraphicsState];
+	[NSGraphicsContext setCurrentContext: [NSGraphicsContext graphicsContextWithGraphicsPort: context flipped: flipped]];
+	[text drawWithRect: NSMakeRect(20, 100, 200, height) options: options];
+	[NSGraphicsContext restoreGraphicsState];
+	CGContextFlush(context);
+	CGContextRelease(context);
+	int top = flipped ? 100 : H - 100 - (int) height, count = 0;
+	BOOL inside = NO;
+	tops[0] = tops[1] = -1;
+	for (int y = 0; y < H; y++) {
+		BOOL ink = NO;
+		for (int x = 0; x < W; x++)
+			ink = ink || pixels[(y * W + x) * 4 + 3] > 60;
+		if (ink && !inside && count < 2)
+			tops[count++] = y - top;
+		inside = ink;
+	}
+}
+
+// second: how far the second line is below the first, or 0 when it does not fit.
+static void expect(const char *name, CGFloat height, CGFloat bounds, int first, CGFloat second)
+{
+	NSRect rect = [text boundingRectWithSize: NSMakeSize(200, height) options: options];
+	if (rect.origin.y != 0 || fabs(rect.size.height - bounds) > 0.01) {
+		printf("FAIL: %s: bounds y %g height %g, expected 0 and %g\n", name, rect.origin.y, rect.size.height, bounds);
+		failures++;
+	}
+	for (int flipped = 0; flipped < 2; flipped++) {
+		int tops[2], wanted = second > 0 ? first + (int) second : -1;
+		inkTops(height, flipped, tops);
+		if (abs(tops[0] - first) > 1 || abs(tops[1] - wanted) > 1) {
+			printf("FAIL: %s%s: lines at %d and %d, expected %d and %d\n", name, flipped ? ", flipped" : "", tops[0], tops[1], first, wanted);
+			failures++;
+		}
+	}
+}
+
+int main(void)
+{
+	setvbuf(stdout, NULL, _IONBF, 0);
+	@autoreleasepool {
+		[NSApplication sharedApplication];
+		int tops[2];
+		start(@"HH", 0, 0, 0);
+		CGFloat line = [text size].height;
+		inkTops(150, YES, tops);
+		int first = tops[0];
+		if (first < 1 || first > 10) {
+			printf("FAIL: a plain line starts at %d\n", first);
+			failures++;
+		}
+		expect("one line", 150, line, first, 0);
+
+		start(@"HH\nHH", 0, 0, 0);
+		expect("two lines", 150, 2 * line, first, line);
+		expect("two lines, room for one", line + 10, line, first, 0);
+		start(@"HH\nHH", 0, 0, 9);
+		expect("paragraph spacing", 150, 2 * line + 9, first, line + 9);
+		expect("paragraph spacing, room for one", line + 10, line, first, 0);
+		expect("paragraph spacing, room for one without it", line + 4, line, first, 0);
+		start(@"HH\nHH", 0, 7, 0);
+		expect("spacing before", 150, 2 * line + 7, first, line + 7);
+		expect("spacing before, room for one", line + 10, line, first, 0);
+		start(@"HH\nHH", 5, 0, 0);
+		expect("line spacing", 150, 2 * line + 5, first, line + 5);
+		expect("line spacing, room for one", line + 10, line, first, 0);
+		start(@"HH\nHH\nHH", 5, 0, 9);
+		expect("the second line fits without its spacing", 2 * line + 14 + 2, 2 * line + 14, first, line + 14);
+
+		start(@"HH\n", 0, 0, 0);
+		expect("a newline at the end", 150, 2 * line, first, 0);
+		expect("a newline at the end, room for one", line + 10, line, first, 0);
+		start(@"HH\n", 5, 0, 9);
+		expect("a newline at the end with spacing", 150, 2 * line + 14, first, 0);
+		expect("a newline at the end with spacing, room for one", line + 20, line, first, 0);
+	}
+	printf("%s\n", failures == 0 ? "PASS" : "FAILED");
+	return failures != 0;
+}
