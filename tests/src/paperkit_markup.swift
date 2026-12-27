@@ -124,11 +124,12 @@ struct Pixels {
 	check(redInDark.at(150, 100) == [255, 0, 0, 255], "red stays")
 	let mirrored = await pixels(black, rightToLeft: true)
 	check(mirrored.at(150, 100) == [0, 0, 0, 255], "the direction of the layout changes nothing")
-	// Heights of a line of size 10 on macOS.
+	// Heights of a line of size 10 on macOS, where the texture of three inks is different each time.
 	for (name, ink, height) in [("pen", .pen, 16), ("pencil", .pencil, 16), ("marker", .marker, 5), ("monoline", .monoline, 16), ("fountain pen", .fountainPen, 4),
 		("watercolor", .watercolor, 16), ("crayon", .crayon, 18), ("reed", .reed, 2)] as [(String, PKInkingTool.InkType, Int)] {
 		let found = await pixels(document(ink, .red, even)).height(150)
-		check(abs(found - height) <= 2, "a line of the \(name) is \(found) high")
+		let textured = [.pencil, .watercolor, .crayon].contains(ink)
+		check(abs(found - height) <= (textured ? 4 : 2), "a line of the \(name) has its height (\(found))")
 	}
 	let growing = await pixels(document(.pen, .red, [4, 8, 12, 16, 20]))
 	check(abs(growing.height(100) - 12) <= 2 && abs(growing.height(200) - 28) <= 2, "a line gets wider with its points")

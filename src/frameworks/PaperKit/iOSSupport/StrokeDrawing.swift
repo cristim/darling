@@ -81,7 +81,7 @@ private extension CGContext {
 		guard hull.count > 2 else { return }
 		move(to: hull[0])
 		for p in hull.dropFirst() { addLine(to: p) }
-		closePath()
+		CGContextClosePath(self)
 	}
 }
 
