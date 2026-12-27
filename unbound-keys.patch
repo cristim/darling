@@ -1,0 +1,56 @@
+diff --git c/AppKit/NSResponder.m i/AppKit/NSResponder.m
+index 8e8c1b25a..396c1983f 100644
+--- c/AppKit/NSResponder.m
++++ i/AppKit/NSResponder.m
+@@ -147,24 +147,26 @@ NSString *const NSUserActivityDocumentURLKey = @"NSUserActivityDocumentURL";
+             if ([string length] >
+                 0) { // FIX THIS IN APPKIT shouldnt get 0 length
+ 
+-                unsigned j, length = [string length];
++                unsigned j, kept = 0, length = [string length];
+                 unichar buffer[length];
+ 
+                 [string getCharacters: buffer];
+                 for (j = 0; j < length; j++) {
+                     unichar check = buffer[j];
+ 
+-                    // Filter non char codes - Apple functions keys and ctrl
+-                    // chars
+-                    if (check >= NSUpArrowFunctionKey &&
+-                        check <= NSModeSwitchFunctionKey)
+-                        check = ' ';
+-                    else if (check < ' ')
+-                        check = ' ';
++                    // Function keys, control characters and DEL are not text.
++                    if (check < ' ' || check == 0x7F ||
++                        (check >= NSUpArrowFunctionKey &&
++                         check <= NSModeSwitchFunctionKey))
++                        continue;
+ 
+-                    buffer[j] = check;
++                    buffer[kept++] = check;
+                 }
+-                string = [NSString stringWithCharacters: buffer length: length];
++                if (kept == 0) {
++                    [self doCommandBySelector: @selector(noop:)];
++                    continue;
++                }
++                string = [NSString stringWithCharacters: buffer length: kept];
+                 if ([self respondsToSelector: @selector(insertText:)])
+                     [self insertText: string];
+                 else
+diff --git c/AppKit/NSTextView.subproj/NSTextView.m i/AppKit/NSTextView.subproj/NSTextView.m
+index a703a4480..0718b79bc 100644
+--- c/AppKit/NSTextView.subproj/NSTextView.m
++++ i/AppKit/NSTextView.subproj/NSTextView.m
+@@ -4045,7 +4045,9 @@ typedef NS_ENUM(NSInteger, NSTextViewKillKind) {
+             selector != @selector(insertTab:) &&
+             selector != @selector(insertNewline:) &&
+             selector != @selector(cancel:) &&
+-            selector != @selector(cancelOperation:))
++            selector != @selector(cancelOperation:) &&
++            // A key that types nothing must not accept the completion.
++            selector != @selector(noop:))
+             [self insertCompletion:
+                             [NS_EXTRA(NSTextView, self)->_userCompletions
+                                     objectAtIndex: NS_EXTRA(NSTextView, self)->_userCompletionSelectedItem]
