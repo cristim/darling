@@ -22,7 +22,6 @@
 #import <AVFAudio/AVAudioPCMBuffer.h>
 #import <AVFAudio/AVAudioSettings.h>
 #import <AudioToolbox/AudioToolbox.h>
-#include <stdlib.h>
 #include <string.h>
 
 static BOOL fail(OSStatus status, NSError** outError)
@@ -52,49 +51,89 @@ static OSStatus typeForNewFile(NSURL* url, NSDictionary* settings, AudioFileType
 	return noErr;
 }
 
-// The format that the settings describe, as the file type stores it.
+static BOOL canWriteType(AudioFileTypeID type)
+{
+	UInt32 types[64];
+	UInt32 size = sizeof(types);
+	if (AudioFileGetGlobalInfo(kAudioFileGlobalInfo_WritableTypes, 0, NULL, &size, types) != noErr)
+		return NO;
+	for (UInt32 i = 0; i < MIN(size, sizeof(types)) / sizeof(types[0]); i++)
+		if (types[i] == type)
+			return YES;
+	return NO;
+}
+
+// The format that the settings describe, as the file type stores it. This is known to be possible before the file is
+// created, because creating it removes an existing file.
 static OSStatus formatForNewFile(NSDictionary* settings, AudioFileTypeID type, AudioStreamBasicDescription* asbd)
 {
+	if (!canWriteType(type))
+		return kAudioFileUnsupportedFileTypeError;
+
 	AVAudioFormat* format = [[[AVAudioFormat alloc] initWithSettings:settings] autorelease];
 	if (!format)
 		return kAudioFileUnsupportedDataFormatError;
 	*asbd = *format.streamDescription;
 
+	AudioFileTypeAndFormatID key = { type, asbd->mFormatID };
+	UInt32 size = 0;
+	OSStatus status = AudioFileGetGlobalInfoSize(kAudioFileGlobalInfo_AvailableStreamDescriptionsForFormat, sizeof(key), &key, &size);
+	if (status != noErr)
+		return status;
+	NSMutableData* data = [NSMutableData dataWithLength:size];
+	status = AudioFileGetGlobalInfo(kAudioFileGlobalInfo_AvailableStreamDescriptionsForFormat, sizeof(key), &key, &size, data.mutableBytes);
+	if (status != noErr)
+		return status;
+
 	if (asbd->mFormatID != kAudioFormatLinearPCM)
 	{
-		UInt32 size = sizeof(*asbd);
+		size = sizeof(*asbd);
 		return AudioFormatGetProperty(kAudioFormatProperty_FormatInfo, 0, NULL, &size, asbd);
 	}
 
-	// A processing format's settings are often passed here, and files hold interleaved samples only.
-	if (asbd->mFormatFlags & kAudioFormatFlagIsNonInterleaved)
+	// The settings do not say whether samples are signed, and a processing format's settings, which are often passed
+	// here, have the byte order of the processor and may be non-interleaved. So the file type decides these.
+	// GUESS: a byte order that the file type does not have is replaced, not refused.
+	const AudioStreamBasicDescription* stored = data.bytes;
+	const AudioStreamBasicDescription* best = NULL;
+	NSNumber* bigEndian = settings[AVLinearPCMIsBigEndianKey];
+	for (UInt32 i = 0; i < size / sizeof(*stored); i++)
 	{
-		asbd->mFormatFlags &= ~kAudioFormatFlagIsNonInterleaved;
-		asbd->mBytesPerFrame = asbd->mBytesPerPacket = asbd->mBytesPerFrame * asbd->mChannelsPerFrame;
+		if (stored[i].mBitsPerChannel != asbd->mBitsPerChannel ||
+			((stored[i].mFormatFlags ^ asbd->mFormatFlags) & kAudioFormatFlagIsFloat))
+			continue;
+		const BOOL sameOrder = bigEndian && bigEndian.boolValue == ((stored[i].mFormatFlags & kAudioFormatFlagIsBigEndian) != 0);
+		if (!best || sameOrder)
+			best = &stored[i];
 	}
-	// GUESS: settings that leave the byte order open get the one that the file type uses.
-	if (!settings[AVLinearPCMIsBigEndianKey] &&
-		(type == kAudioFileAIFFType || type == kAudioFileAIFCType || type == kAudioFileNextType))
-		asbd->mFormatFlags |= kAudioFormatFlagIsBigEndian;
-	// WAVE has unsigned samples if they are 8 bits wide.
-	if (type == kAudioFileWAVEType && asbd->mBitsPerChannel == 8)
-		asbd->mFormatFlags &= ~kAudioFormatFlagIsSignedInteger;
+	if (!best)
+		return kAudioFileUnsupportedDataFormatError;
+	asbd->mFormatFlags = best->mFormatFlags;
+	asbd->mBytesPerFrame = asbd->mBytesPerPacket = asbd->mBitsPerChannel / 8 * asbd->mChannelsPerFrame;
 	return noErr;
+}
+
+static AudioFileID audioFileOf(ExtAudioFileRef file)
+{
+	AudioFileID audioFile = NULL;
+	UInt32 size = sizeof(audioFile);
+	ExtAudioFileGetProperty(file, kExtAudioFileProperty_AudioFile, &size, &audioFile);
+	return audioFile;
 }
 
 // The file's channel layout. One or two channels need none.
 static AVAudioChannelLayout* layoutOfFile(ExtAudioFileRef file, UInt32 channels)
 {
+	AudioFileID audioFile = audioFileOf(file);
 	UInt32 size = 0;
-	if (channels <= 2 || ExtAudioFileGetPropertyInfo(file, kExtAudioFileProperty_FileChannelLayout, &size, NULL) != noErr || size == 0)
+	if (channels <= 2 || AudioFileGetPropertyInfo(audioFile, kAudioFilePropertyChannelLayout, &size, NULL) != noErr || size == 0)
 		return nil;
 
-	AVAudioChannelLayout* result = nil;
-	AudioChannelLayout* layout = calloc(1, MAX(size, sizeof(*layout)));
-	if (layout && ExtAudioFileGetProperty(file, kExtAudioFileProperty_FileChannelLayout, &size, layout) == noErr)
-		result = [AVAudioChannelLayout layoutWithLayout:layout];
-	free(layout);
-	return result.channelCount == channels ? result : nil;
+	NSMutableData* data = [NSMutableData dataWithLength:MAX(size, sizeof(AudioChannelLayout))];
+	if (AudioFileGetProperty(audioFile, kAudioFilePropertyChannelLayout, &size, data.mutableBytes) != noErr)
+		return nil;
+	AVAudioChannelLayout* layout = [AVAudioChannelLayout layoutWithLayout:data.bytes];
+	return layout.channelCount == channels ? layout : nil;
 }
 
 @implementation AVAudioFile
@@ -179,6 +218,9 @@ static AVAudioChannelLayout* layoutOfFile(ExtAudioFileRef file, UInt32 channels)
 	OSStatus status = fileURL ? typeForNewFile(fileURL, settings, &type) : kAudio_ParamError;
 	if (status == noErr)
 		status = formatForNewFile(settings, type, &asbd);
+	if (status == noErr && ![[[AVAudioFormat alloc] initWithCommonFormat:format sampleRate:asbd.mSampleRate
+		channels:asbd.mChannelsPerFrame interleaved:interleaved] autorelease])
+		status = kAudioFileUnsupportedDataFormatError;
 	if (status == noErr)
 		status = ExtAudioFileCreateWithURL((CFURLRef) fileURL, type, &asbd, NULL, kAudioFileFlags_EraseFile, &file);
 	if (status != noErr)
@@ -186,6 +228,14 @@ static AVAudioChannelLayout* layoutOfFile(ExtAudioFileRef file, UInt32 channels)
 		fail(status, outError);
 		[self release];
 		return nil;
+	}
+
+	NSData* layout = settings[AVChannelLayoutKey];
+	if (layout)
+	{
+		status = AudioFileSetProperty(audioFileOf(file), kAudioFilePropertyChannelLayout, (UInt32) layout.length, layout.bytes);
+		if (status != noErr)
+			NSLog(@"AVAudioFile: %@ cannot store the channel layout (%d)", fileURL.lastPathComponent, (int) status);
 	}
 	return [self _initWithFile:file url:fileURL commonFormat:format interleaved:interleaved error:outError];
 }

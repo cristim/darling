@@ -51,7 +51,7 @@ static BOOL matches(AVAudioPCMBuffer* buffer, int64_t from, float tolerance)
 {
 	for (int c = 0; c < 2; c++)
 		for (AVAudioFrameCount i = 0; i < buffer.frameLength; i++)
-			if (fabsf(buffer.floatChannelData[c][i * buffer.stride] - sample(c, from + i)) > tolerance)
+			if (!(fabsf(buffer.floatChannelData[c][i * buffer.stride] - sample(c, from + i)) <= tolerance))
 			{
 				printf("channel %d frame %lld is %f, not %f\n", c, (long long) from + i,
 					buffer.floatChannelData[c][i * buffer.stride], sample(c, from + i));
@@ -150,6 +150,60 @@ static void testInterleaved(void)
 	unlink(url.path.fileSystemRepresentation);
 }
 
+// A processing format's own settings: its byte order is not the one of these files.
+static void testNativeSettings(void)
+{
+	AVAudioFormat* format = [[[AVAudioFormat alloc] initWithCommonFormat:AVAudioPCMFormatInt16 sampleRate:22050 channels:2
+		interleaved:NO] autorelease];
+	testRoundTrip(@"native.aiff", format.settings, kAudioFileAIFFType, 0.0001f);
+	format = [[[AVAudioFormat alloc] initStandardFormatWithSampleRate:22050 channels:2] autorelease];
+	testRoundTrip(@"native.aifc", format.settings, kAudioFileAIFCType, 0.000001f);
+}
+
+static void testChannels(void)
+{
+	NSURL* url = fileNamed(@"surround.wav");
+	NSError* error = nil;
+	AudioChannelLayout layout = { kAudioChannelLayoutTag_MPEG_5_1_A };
+	NSMutableDictionary* settings = [[pcm(16, NO) mutableCopy] autorelease];
+	settings[AVNumberOfChannelsKey] = @6;
+	settings[AVChannelLayoutKey] = [NSData dataWithBytes:&layout length:sizeof(layout)];
+	AVAudioFile* file = [[AVAudioFile alloc] initForWriting:url settings:settings error:&error];
+	CHECK(file.processingFormat.channelCount == 6);
+	AVAudioPCMBuffer* buffer = [[[AVAudioPCMBuffer alloc] initWithPCMFormat:file.processingFormat frameCapacity:50] autorelease];
+	buffer.frameLength = 50;
+	buffer.floatChannelData[5][49] = 0.5f;
+	CHECK([file writeFromBuffer:buffer error:&error]);
+	[file release];
+
+	file = [[AVAudioFile alloc] initForReading:url error:&error];
+	CHECK(file.fileFormat.channelLayout.channelCount == 6);
+	CHECK(file.processingFormat.channelLayout.channelCount == 6);
+	buffer = [[[AVAudioPCMBuffer alloc] initWithPCMFormat:file.processingFormat frameCapacity:50] autorelease];
+	CHECK([file readIntoBuffer:buffer error:&error] && buffer.frameLength == 50);
+	CHECK(fabsf(buffer.floatChannelData[5][49] - 0.5f) < 0.0001f && buffer.floatChannelData[4][49] == 0);
+	[file release];
+
+	settings = [[pcm(16, NO) mutableCopy] autorelease];
+	settings[AVNumberOfChannelsKey] = @1;
+	file = [[AVAudioFile alloc] initForWriting:url settings:settings error:&error];
+	CHECK(file.processingFormat.channelCount == 1 && file.length == 0);
+	[file release];
+	unlink(url.path.fileSystemRepresentation);
+}
+
+// A file that cannot be created leaves what was there.
+static void testKeepsExisting(NSString* name, NSDictionary* settings, AVAudioCommonFormat common)
+{
+	NSURL* url = fileNamed(name);
+	NSData* old = [NSData dataWithBytes:"old contents" length:12];
+	NSError* error = nil;
+	[old writeToURL:url atomically:NO];
+	CHECK([[AVAudioFile alloc] initForWriting:url settings:settings commonFormat:common interleaved:NO error:&error] == nil && error != nil);
+	CHECK([[NSData dataWithContentsOfURL:url] isEqual:old]);
+	unlink(url.path.fileSystemRepresentation);
+}
+
 static void testErrors(void)
 {
 	NSError* error = nil;
@@ -159,6 +213,11 @@ static void testErrors(void)
 	CHECK([[AVAudioFile alloc] initForWriting:fileNamed(@"x.unknown") settings:pcm(16, NO) error:&error] == nil && error != nil);
 	error = nil;
 	CHECK([[AVAudioFile alloc] initForWriting:fileNamed(@"x.wav") settings:@{} error:&error] == nil && error != nil);
+
+	testKeepsExisting(@"bits.wav", pcm(20, NO), AVAudioPCMFormatFloat32);
+	testKeepsExisting(@"float.aiff", pcm(32, YES), AVAudioPCMFormatFloat32);
+	testKeepsExisting(@"common.wav", pcm(16, NO), AVAudioOtherFormat);
+	testKeepsExisting(@"type.mp3", pcm(16, NO), AVAudioPCMFormatFloat32);
 
 	NSURL* url = fileNamed(@"errors.caf");
 	AVAudioFile* file = [[AVAudioFile alloc] initForWriting:url settings:pcm(32, YES) error:&error];
@@ -188,7 +247,9 @@ int main(void)
 		NSMutableDictionary* named = [[pcm(16, NO) mutableCopy] autorelease];
 		named[AVAudioFileTypeKey] = @(kAudioFileWAVEType);
 		testRoundTrip(@"named.sound", named, kAudioFileWAVEType, 0.0001f);
+		testNativeSettings();
 		testInterleaved();
+		testChannels();
 		testErrors();
 	}
 	printf(g_failures ? "%d failure(s)\n" : "PASS\n", g_failures);
