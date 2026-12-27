@@ -44,7 +44,7 @@ static int failures;
 
 typedef struct {
     int painted, tinted, white, blackened, minX, maxX, minY, maxY;
-} Picture;
+} Pixels;
 
 static int isNear(NSColor *color, double red, double green, double blue, double tolerance)
 {
@@ -53,9 +53,9 @@ static int isNear(NSColor *color, double red, double green, double blue, double 
 }
 
 // Counts the pixels of a view, those near the given color, and the white and black ones. Rows count from the top.
-static Picture look(NSView *view, double red, double green, double blue, double tolerance)
+static Pixels look(NSView *view, double red, double green, double blue, double tolerance)
 {
-    Picture picture = { 0, 0, 0, 0, 10000, -1, 10000, -1 };
+    Pixels picture = { 0, 0, 0, 0, 10000, -1, 10000, -1 };
     [view displayIfNeeded];
     NSBitmapImageRep *bitmap = [view bitmapImageRepForCachingDisplayInRect:view.bounds];
     [view cacheDisplayInRect:view.bounds toBitmapImageRep:bitmap];
@@ -151,7 +151,7 @@ int main(void)
         [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:3]];
 
         // An image fills its view, whatever its size, and is upright.
-        Picture p = look(image, 0, 1, 0, 0.1);
+        Pixels p = look(image, 0, 1, 0, 0.1);
         CHECK(p.painted == 200 && p.tinted == 100);
         p = look(stretched, 0, 1, 0, 0.1);
         CHECK(p.painted == 1600 && abs(p.tinted - 800) <= 40);

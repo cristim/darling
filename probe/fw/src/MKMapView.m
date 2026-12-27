@@ -24,6 +24,7 @@
 #import <MapKit/MKPointOfInterestFilter.h>
 #import <MapKit/MKStandardMapConfiguration.h>
 #import <MapKit/MKUserLocation.h>
+#import "MKAnnotationDrawing.h"
 #import "MKGeometryInternal.h"
 #import "MKOverlayInternal.h"
 #if !MAPKIT_UIKIT
