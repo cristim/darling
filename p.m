@@ -235,6 +235,17 @@ static void testValue(void) {
     [window makeFirstResponder: nil];
     expect("a number", @"ended ", 3, nil, @"a b c 7 e f");
 
+    // the program puts the value back after text that the formatter refuses
+    make();
+    [cellAt(3) setFormatter: [[[NSNumberFormatter alloc] init] autorelease]];
+    [cellAt(3) setIntValue: 5];
+    [matrix selectCellAtRow: 1 column: 1];
+    [editor() selectAll: nil];
+    type(@"x");
+    [cellAt(3) setIntValue: 5];
+    holds("a value after invalid text", [[editor() string] isEqual: @"5"]);
+    [matrix setDelegate: nil];
+
     // refused, and forced to end
     make();
     [matrix selectTextAtRow: 0 column: 0];
@@ -246,6 +257,7 @@ static void testValue(void) {
     holds("the forced end asks", [messages isEqual: @"end? "]);
     [messages setString: @""];
     holds("the cell is not emptied", [[cellAt(0) stringValue] length] == 1);
+    holds("nothing covers the cells", [[matrix subviews] count] == 0);
     [matrix selectCellAtRow: 1 column: 0];
     holds("goes on with another cell", [[editor() string] isEqual: @"c"] && [messages length] == 0);
 }
