@@ -8,7 +8,7 @@ concurrency:
 permissions: {}
 jobs:
   probe:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -44,7 +44,7 @@ jobs:
             xcrun swiftc $T -swift-version 5 -module-name ExtensionFoundation AppExtensionQuery.swift main.swift -o t-$arch 2>&1 | grep -E 'error|warning' | sed 's/^/SY build /'
             echo "SY $arch run"; ./t-$arch; echo "SY $arch exit $?"
           done
-          xcrun swiftc -swift-version 5 -target arm64-apple-macos14 apple.swift -o apple 2>&1 | grep -E 'error' | sed 's/^/SY build /'
+          xcrun swiftc -swift-version 5 -target x86_64-apple-macos14 apple.swift -o apple 2>&1 | grep -E 'error' | sed 's/^/SY build /'
           ./apple; echo "SY apple exit $?"
           SDK=$(xcrun --show-sdk-path)
           I=$(find $SDK/System/Library/Frameworks/ExtensionFoundation.framework -name 'arm64e-apple-macos.swiftinterface' | head -1)
@@ -53,5 +53,5 @@ jobs:
           sed 's|^                for await _ in AsyncStream.*$|                _ = 0|' AppExtensionQuery.swift > fault.swift
           cmp -s fault.swift AppExtensionQuery.swift && echo "SY fault not planted"
           mkdir f && cp fault.swift f/AppExtensionQuery.swift
-          xcrun swiftc -swift-version 5 -target arm64-apple-macos14 -module-name ExtensionFoundation f/AppExtensionQuery.swift main.swift -o tf 2>&1 | grep -E 'error' | sed 's/^/SY build /'
+          xcrun swiftc -swift-version 5 -target x86_64-apple-macos14 -module-name ExtensionFoundation f/AppExtensionQuery.swift main.swift -o tf 2>&1 | grep -E 'error' | sed 's/^/SY build /'
           echo "SY fault run"; ./tf; echo "SY fault exit $?"
