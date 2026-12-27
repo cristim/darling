@@ -1,0 +1,1 @@
+contactsuicore_swift_x86_64 swiftContacts swiftAppIntents
