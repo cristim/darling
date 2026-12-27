@@ -210,13 +210,14 @@ check(atOnce == 1, "a post on the main thread reaches the main queue before it r
 queue.sync {}
 
 final class Held {}
+let quiet = SyncEvent<Int>()
 weak var held: Held?
 do {
 	let holding = Held()
 	held = holding
-	_ = turns.addObserver(on: queue, target: Sink(), method: { sink in _ = holding; return sink.take })
+	_ = quiet.addObserver(on: queue, target: Sink(), method: { sink in _ = holding; return sink.take })
 }
-turns.post(3)
+quiet.post(3)
 queue.sync {}
 check(held == nil, "the entry of a target that is gone is dropped")
 
