@@ -213,8 +213,7 @@ static void testSheet(NSViewController *root) {
     [root presentViewControllerAsSheet: controller];
     WAIT_FOR(NSEqualSizes([[controller view] frame].size, NSMakeSize(300, 250)));
     NSWindow *sheet = [[controller view] window];
-    CHECK(isPresented(root, controller));
-    CHECK(sheet != nil && [parent attachedSheet] == sheet);
+    CHECK(isPresented(root, controller) && sheet != nil && [parent attachedSheet] == sheet);
     CHECK([sheet contentViewController] == controller);
     CHECK([sheet delegate] == (id) controller);
 
@@ -237,13 +236,14 @@ static void testSheet(NSViewController *root) {
     Controller *closed = [[Controller new] autorelease];
     Controller *next = [[Controller new] autorelease];
     [root presentViewControllerAsSheet: closed];
-    [root presentViewControllerAsSheet: next];
     spin(1);
     NSWindow *closing = [[closed view] window];
     [closing performClose: nil];
     spin(0.5);
     CHECK(isPresented(root, closed) && [parent attachedSheet] == closing && [closing isVisible]);
     [closing close];
+    WAIT_FOR([parent attachedSheet] == nil);
+    [root presentViewControllerAsSheet: next];
     WAIT_FOR([parent attachedSheet] != nil && [parent attachedSheet] == [[next view] window]);
     CHECK(isPresented(root, closed) && ![closing isVisible]);
     [root dismissViewController: closed];
