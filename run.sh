@@ -1,5 +1,6 @@
 #!/bin/bash
-cd "$(dirname "$0")/probe" || exit 1; ulimit -c 0; clang -fno-objc-arc -w k.m -framework Foundation -o k || exit 1
-clang -fno-objc-arc -w -target x86_64-apple-ios26.0-macabi -isysroot $(xcrun --show-sdk-path) k.m -framework Foundation -o kc || exit 1
-while read -r n p; do b=k; [[ $p == /System/iOSSupport/* ]] && b=kc; (perl -e 'alarm 45; exec @ARGV or exit 127' ./$b "$p" "$n.names" > "o$n" 2>/dev/null; echo "status $?" >> "o$n") & done < libs.txt; wait
-echo "== i"; while read -r n p; do echo "library $n"; cat "o$n"; done < libs.txt; echo "== end"
+cd "$(dirname "$0")/probe" || exit 1; ulimit -c 0; clang -fno-objc-arc -w f.m -framework Foundation -framework CoreGraphics -o f || exit 1
+clang -fno-objc-arc -w -target x86_64-apple-ios26.0-macabi -isysroot $(xcrun --show-sdk-path) f.m -framework Foundation -framework CoreGraphics -o fc || exit 1
+run() { perl -e 'alarm 25; exec @ARGV or exit 127' ./$1 $2 > $1$2 2>/dev/null; e=$?; [ $e = 0 ] || echo "case $1 $2 status $e" >> $1$2; }
+for i in 0 1 2 3 4 5 6 $(seq 10 19); do run f $i & done; wait; for i in $(seq 0 6); do run fc $i & done; wait
+echo "== i"; for i in 0 1 2 3 4 5 6 $(seq 10 19); do cat f$i; done; for i in $(seq 0 6); do cat fc$i; done; echo "== end"
