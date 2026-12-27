@@ -68,12 +68,12 @@ public struct Device {
 
 /// On macOS a generic class with one argument, the data model of an application.
 open class AccessoryControlViewController<Model>: UIViewController {
-	public func test_firstControlFrame(for primitive: Device.Control.Kind.Primitive) -> CGRect? {
+	public final func test_firstControlFrame(for primitive: Device.Control.Kind.Primitive) -> CGRect? {
 		stub()
 		return nil
 	}
 
-	public func test_firstControlFrame(_ matches: (Device.Control) -> Bool) -> CGRect? {
+	public final func test_firstControlFrame(_ matches: (Device.Control) -> Bool) -> CGRect? {
 		stub()
 		return nil
 	}

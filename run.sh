@@ -15,7 +15,7 @@ for arch in x86_64 arm64; do
 		sed 's/^_//' $m.wanted | sort -u > $O/$m.wanted
 		echo "== $arch $m wanted $(wc -l < $O/$m.wanted) missing $(comm -23 $O/$m.wanted $O/$m.exports | wc -l)"
 		comm -23 $O/$m.wanted $O/$m.exports
-		echo "== $arch $m undefined outside Swift runtime:"; xcrun nm -u $O/$m.framework/$m | grep -E 'Home|OBJC|NAFuture' | head -20
+		echo "== $arch $m undefined outside Swift runtime:"; xcrun nm -m $O/$m.framework/$m | grep 'undefined' | grep -E 'Home|OBJC|NAFuture|HF|HM' | head -20
 	done
 done
 x="-target x86_64-apple-ios26.0-macabi -isysroot $SDK -iframework $SDK/System/iOSSupport/System/Library/Frameworks"
@@ -29,6 +29,7 @@ int test_main(int, char **);
 int main(int argc, char **argv) {
 	dlopen("/System/iOSSupport/System/Library/Frameworks/UIKit.framework/UIKit", RTLD_NOW);
 	dlopen("/System/Library/PrivateFrameworks/NetAppsUtilities.framework/NetAppsUtilities", RTLD_NOW);
+	dlopen("/System/iOSSupport/System/Library/Frameworks/HomeKit.framework/HomeKit", RTLD_NOW);
 	return test_main(argc, argv);
 }
 C
