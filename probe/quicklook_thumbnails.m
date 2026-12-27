@@ -203,6 +203,7 @@ static NSString *saved(NSString *name, NSString *copy, UTType *type)
 
 int main(void)
 {
+    setvbuf(stdout, NULL, _IONBF, 0);
     @autoreleasepool {
         folder = [NSTemporaryDirectory() stringByAppendingPathComponent:[[NSUUID UUID] UUIDString]];
         [[NSFileManager defaultManager] createDirectoryAtPath:[folder stringByAppendingPathComponent:@"folder"] withIntermediateDirectories:YES attributes:nil error:NULL];

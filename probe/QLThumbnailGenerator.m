@@ -19,6 +19,7 @@
 
 #import <ImageIO/ImageIO.h>
 #import <QuickLookThumbnailing/QLThumbnailGenerator.h>
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <dispatch/dispatch.h>
 #import "QLThumbnailImage.h"
 #import "QLThumbnailing-Private.h"
