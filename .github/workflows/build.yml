@@ -1,4 +1,4 @@
-name: homeui_framework build
+name: home swift build
 on: push
 permissions:
   contents: read
@@ -37,20 +37,26 @@ jobs:
         swiftc --version
         cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
           -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON -DENABLE_TESTS=ON "-DDARLING_ARCHS=x86_64;arm64" > configure.log 2>&1 || { tail -50 configure.log; exit 1; }
-        T=; for t in homeui_framework home_framework; do T="$T ${t}_x86_64 ${t}_arm64"; done
-        cmake --build build --target Home HomeUI OnBoardingKit_iOSSupport $T > build.log 2>&1 || { grep -A25 FAILED build.log | head -90; tail -20 build.log; exit 1; }
-        grep -nE "(Home|HomeUI|homeui_framework).*(warning|error):" build.log | head -20 || true
-        mkdir dist; FW="Home HomeUI OnBoardingKit"
+        T=; for t in homeui_framework home_framework home_swift_names; do T="$T ${t}_x86_64 ${t}_arm64"; done
+        cmake --build build --target Home HomeUI HomeAccessoryControlUI HomeKit OnBoardingKit_iOSSupport $T > build.log 2>&1 || { grep -A25 FAILED build.log | head -90; tail -20 build.log; exit 1; }
+        grep -nE "(Home|HomeKit|HomeUI|HomeAccessoryControlUI|HomeDataModel|home_swift_names).*(warning|error):" build.log | head -20 || true
+        mkdir dist; FW="Home HomeUI HomeAccessoryControlUI HomeKit OnBoardingKit"
         for f in $FW; do cp "$(find build/src/private-frameworks/OnBoardingKit/iOSSupport build/src/private-frameworks/$f build/src/frameworks/$f -name $f -type f 2>/dev/null | head -1)" dist/; done
         for t in $T; do cp "$(find build -name $t -type f | head -1)" dist/; done
         command -v llvm-nm > /dev/null && nm=llvm-nm || nm=$(ls /usr/bin/llvm-nm-* | head -1)
+        bad=0
         for a in arm64 x86_64; do
-          for f in $FW; do $nm --defined-only -g --arch=$a dist/$f; done > names.$a; cat names.$a | awk '{print $NF}' | sort > dist/exports.$a
-          echo "$a: missing $(sort .github/wanted.txt | comm -23 - dist/exports.$a | wc -l) of $(wc -l < .github/wanted.txt)"
+          for f in Home HomeUI HomeAccessoryControlUI HomeKit; do
+            $nm --defined-only -g --arch=$a dist/$f | awk '{print $NF}' | sort -u > dist/exports.$f.$a
+            awk -v f=$f '$1==f{print $2}' .github/wanted.txt | sort -u | comm -23 - dist/exports.$f.$a > missing.$f.$a
+            echo "$a $f: missing $(wc -l < missing.$f.$a) of $(awk -v f=$f '$1==f' .github/wanted.txt | wc -l)"
+            if [ -s missing.$f.$a ]; then cat missing.$f.$a; bad=1; fi
+          done
         done
+        if [ $bad = 1 ]; then exit 1; fi
         (cd dist && sha256sum * | tee ../SHA256SUMS && mv ../SHA256SUMS . && du -sh .)
     - uses: actions/upload-artifact@v4
       with:
-        name: homeui_framework
+        name: home-swift
         path: dist/
         retention-days: 7
