@@ -34,8 +34,8 @@ jobs:
         PINS
         GIT_CONFIG_GLOBAL=/dev/null git -C src/external/foundation fetch --depth 2 https://github.com/cristim/darling-foundation.git caf7fac7b96ae93d9072bf8a5b923cbfe80b0d5b
         git -C src/external/foundation -c user.name=ci -c user.email=ci@example.com cherry-pick --no-commit caf7fac7b96ae93d9072bf8a5b923cbfe80b0d5b
-        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/OpenSwiftUI fetch --depth 1 https://github.com/cristim/darling-openswiftui.git c91538c698a00a305f8bd935ac12b11d5343373b
-        git -C src/external/OpenSwiftUI checkout --detach c91538c698a00a305f8bd935ac12b11d5343373b
+        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/OpenSwiftUI fetch --depth 1 https://github.com/cristim/darling-openswiftui.git e4dd7c8002d84a99879d3e448cbf14d178b45085
+        git -C src/external/OpenSwiftUI checkout --detach e4dd7c8002d84a99879d3e448cbf14d178b45085
         GIT_CONFIG_GLOBAL=/dev/null git -C src/external/swift fetch --depth 1 https://github.com/darlinghq/darling-swift.git f71dff0c52beeab5ba940f4dbd494159192eff7c
         git -C src/external/swift checkout --detach f71dff0c52beeab5ba940f4dbd494159192eff7c
         git -C src/external/swift submodule update --init --recursive --depth 1
