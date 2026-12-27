@@ -1,0 +1,58 @@
+name: TipKit build
+on: push
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+    - uses: actions/checkout@v4
+    - name: Submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
+        # The commit of darling-swift is in the fork.
+        git config --global --add url."https://github.com/cristim/darling-swift".insteadOf "https://github.com/cristim/darling-swift"
+        git submodule set-url src/external/swift https://github.com/cristim/darling-swift.git
+        git submodule update --init --recursive --depth 1 --jobs 8
+        git -C src/external/swift config remote.origin.url https://github.com/darlinghq/darling-swift.git
+        echo "KEY=$(git rev-parse HEAD:src/external/icu)-$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_ENV"
+    - uses: actions/cache@v4
+      with:
+        path: |
+          .git/modules/src/external/icu/lfs
+          .git/modules/src/external/swift/lfs
+        key: lfs-${{ env.KEY }}
+    - run: git -C src/external/icu lfs pull && git -C src/external/swift lfs pull
+    - name: Dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install devscripts equivs debhelper ninja-build
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+    - name: Configure
+      run: |
+        mkdir dist
+        cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON -DENABLE_TESTS=ON "-DDARLING_ARCHS=x86_64;arm64" > configure.log 2>&1 || { grep -A8 "CMake Error" configure.log; tail -20 configure.log; exit 1; }
+    - name: Frameworks
+      run: |
+        cmake --build build --target swiftTipKit TipKit_iOSSupport > fw.log 2>&1 || { grep -A25 FAILED fw.log | cut -c1-600 | head -120; tail -20 fw.log | cut -c1-600; exit 1; }
+        cp build/src/external/swift/TipKit.framework/Versions/A/TipKit dist/TipKit-mac; cp "$(find build -path '*iOSSupport*' -name TipKit -type f | head -1)" dist/TipKit-ios
+    - name: Names and install rules
+      if: always()
+      run: |
+        file dist/*; command -v llvm-nm > /dev/null && nm=llvm-nm || nm=$(ls /usr/bin/llvm-nm-* | head -1)
+        for f in mac ios; do for a in arm64 x86_64; do echo "== $f $a"; $nm --defined-only -g --arch=$a dist/TipKit-$f | awk '{print $NF}' | sort; echo "== end"; done; done
+        find build -name 'cmake_install.cmake' -path '*TipKit*' | xargs grep -h 'DESTINATION' | sort -u | head
+        (cd dist && sha256sum *; du -sh .)
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: tipkit
+        path: dist/
+        retention-days: 7
