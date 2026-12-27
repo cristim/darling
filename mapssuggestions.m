@@ -174,7 +174,7 @@ static void testTexts(void)
 	worded(label(0, nil), @"Home address", "label 0"), worded(label(1, nil), @"Workplace", "label 1"), worded(label(2, nil), @"School address", "label 2");
 	worded(label(3, nil), @"Sports", "label 3"), same(label(4, nil), @"", "label 4"), same(label(-1, nil), @"", "label -1"), same(label(0, @"x"), @"x", "own label");
 	NSString *(*sub)(id, id) = CALL(NSString *, MapsSuggestionsLocalizedShortcutSubString, id, id);
-	worded(sub(@"x", @"y"), @"x, y", "subtitle"), worded(sub(@"x", nil), @"x, (null)", "half a subtitle");
+	worded(sub(@"x", @"y"), @"x, y", "subtitle"), expect([sub(@"x", @"y") hasPrefix:@"x"] && [sub(@"x", @"y") hasSuffix:@"y"], "parts of a subtitle"), worded(sub(@"x", nil), @"x, (null)", "half a subtitle");
 	NSString *(*nonNil)(id, id) = CALL(NSString *, MapsSuggestionsNonNilString, id, id);
 	same(nonNil(@"", @"b"), @"", "empty text"), same(nonNil(nil, @"b"), @"b", "other text"), same(nonNil(nil, nil), nil, "no text");
 	worded(CALL(NSString *, MapsSuggestionsLocalizedAddShortcutString, void)(), @"New shortcut", "add");
@@ -193,8 +193,8 @@ static void testPlaces(void)
 	expect(there.latitude == 1.5 && there.longitude == 2.5 && back.latitude == 100 && back.longitude == 200, "coordinates");
 	NSString *(*text)(Coordinate) = CALL(NSString *, NSStringFromCLLocationCoordinate, Coordinate);
 	same(text((Coordinate){ 37.774929, -122.419416 }), @"<+37.774929,-122.419416>", "text of a coordinate");
-	same(text((Coordinate){ 0, 0 }), @"<+0.000000,+0.000000>", "text of 0, 0"), same(text((Coordinate){ 0, 200 }), @"Invalid", "text of no place");
-	same(text((Coordinate){ NAN, 1 }), @"Invalid", "text of a place that is not a number");
+	same(text((Coordinate){ 0, 0 }), @"<+0.000000,+0.000000>", "text of 0, 0"), worded(text((Coordinate){ 0, 200 }), @"no place", "text of no place");
+	worded(text((Coordinate){ NAN, 1 }), @"no place", "text of a place that is not a number");
 
 	CLLocation *made = CALL(CLLocation *, CLLocationFromGEOLocationCoordinate2D, Coordinate)((Coordinate){ 1.5, 2.5 });
 	expect([made coordinate].latitude == 1.5 && [made coordinate].longitude == 2.5 && [made horizontalAccuracy] == 0 && [made verticalAccuracy] == -1, "location");
@@ -211,7 +211,7 @@ static void testPlaces(void)
 	CLLocation *(*recent)(void) = CALL(CLLocation *, MapsSuggestionsMostRecentLocation, void), *(*best)(void) = CALL(CLLocation *, MapsSuggestionsCurrentBestLocation, void);
 	void (*set)(id) = CALL(void, MapsSuggestionsSetMostRecentLocation, id);
 	NSString *(*bestText)(void) = CALL(NSString *, NSStringFromMapsSuggestionsCurrentBestLocation, void);
-	expect(!recent() && !best(), "location before the first one"), same(bestText(), @"<Unknown>", "text of no location");
+	expect(!recent() && !best(), "location before the first one"), worded(bestText(), @"<no location>", "text of no location");
 	set(made);
 	expect(recent() == made && best() == made, "most recent location"), same(bestText(), @"<+1.500000,+2.500000>", "text of the best location");
 	set(nil);

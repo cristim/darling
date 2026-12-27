@@ -188,9 +188,10 @@ static void testTexts(void)
 	NSString *(*error)(long) = CALL(NSString *, GEOStringForError, long);
 	worded(error(0), @"No error", "error 0"), worded(error(-8), @"Nothing was found", "error -8"), worded(error(-29), @"The type of the signed resource is not known", "error -29");
 	worded(error(3), @"Error 3 has no description", "error 3");
+	is([error(3) rangeOfString:@"3"].length, 1, "number in the text of error 3");
 	NSString *(*result)(long) = CALL(NSString *, GEOStringForRequestCounterInfoResult, long);
 	// QUIRK in GEOFunctions.m: 17 means nothing and is reported as success.
-	worded(result(-2), @"Not set", "result -2"), worded(result(3), @"Slowed down", "result 3"), worded(result(17), @"Succeeded", "result 17"), same(result(17), result(0), "results 17 and 0");
+	worded(result(-2), @"Not set", "result -2"), worded(result(3), @"Slowed down", "result 3"), worded(result(17), @"Succeeded", "result 17"), is([result(17) isEqualToString:result(0)], 1, "result 17 is like 0");
 	NSString *(*payment)(int) = CALL(NSString *, GEOTransitPaymentMethodTypeAsString, int);
 	same(payment(3), @"PAYMENT_METHOD_TYPE_CASH", "payment 3"), same(payment(9), @"PAYMENT_METHOD_TYPE_UNKNOWN", "payment 9");
 	NSString *(*kind)(Kind) = CALL(NSString *, GEODataRequestKindAsString, Kind);
