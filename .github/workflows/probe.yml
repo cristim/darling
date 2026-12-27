@@ -8,4 +8,4 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: bash probe2/run.sh
+      - run: bash probe2/run2.sh
