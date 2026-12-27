@@ -50,14 +50,12 @@ func doc(_ s: PKStroke) -> PaperMarkup { var m = PaperMarkup(bounds: page); m.ap
 	print("mask, stroke with transform", row(await pixels(doc(stroke(.pen, .red, even, mask: mask, transform: move))), 100))
 	var moved = doc(stroke(.pen, .red, even, mask: mask)); moved.transformContent(move); print("mask, moved document", row(await pixels(moved), 100))
 }
-@MainActor final class Watcher: NSObject, @MainActor PaperMarkupViewController.Delegate, @MainActor MarkupToolbarViewController.Delegate {
-	var selections = 0, modes = 0
+@MainActor final class Watcher: NSObject, @MainActor PaperMarkupViewController.Delegate {
+	var selections = 0
 	func paperMarkupViewControllerDidChangeMarkup(_ c: PaperMarkupViewController) {}
 	func paperMarkupViewControllerDidChangeSelection(_ c: PaperMarkupViewController) { selections += 1 }
 	func paperMarkupViewControllerDidBeginDrawing(_ c: PaperMarkupViewController) {}
 	func paperMarkupViewControllerDidChangeContentVisibleFrame(_ c: PaperMarkupViewController) {}
-	func markupToolbarViewControllerSelectedDrawingToolChanged(_ t: MarkupToolbarViewController) { print("  tool changed") }
-	func markupToolbarViewControllerSelectedIndirectPointerTouchModeChanged(_ t: MarkupToolbarViewController) { modes += 1 }
 }
 @MainActor func controllers() async {
 	let w = Watcher()
@@ -75,8 +73,6 @@ func doc(_ s: PKStroke) -> PaperMarkup { var m = PaperMarkup(bounds: page); m.ap
 	let early = editor(nil); early.setContentVisibleFrame(CGRect(x: 0, y: 0, width: 150, height: 100), animated: false); early.view.frame = CGRect(x: 0, y: 0, width: 600, height: 400); early.view.layoutIfNeeded(); print("set before layout", early.contentVisibleFrame)
 	let small = editor(); small.setContentVisibleFrame(CGRect(x: 0, y: 0, width: 150, height: 100), animated: false); small.view.frame.size = CGSize(width: 300, height: 200); small.view.layoutIfNeeded(); print("view made smaller", small.contentVisibleFrame)
 	let s = editor(); w.selections = 0; print("selected", s.selectedMarkup.bounds, s.selectedMarkup.contentsRenderFrame, "calls", w.selections)
-	let t = MarkupToolbarViewController(supportedFeatureSet: .latest); t.delegate = w
-	t.selectedIndirectPointerTouchMode = .drawing; print("mode calls", w.modes); t.selectedIndirectPointerTouchMode = .drawing; print("same mode", w.modes); t.selectedIndirectPointerTouchMode = .selection; print("back", w.modes)
 	let u = MarkupToolbarViewController(supportedFeatureSet: .latest), v = editor(); u.delegate = v as? any MarkupToolbarViewController.Delegate; u.selectedIndirectPointerTouchMode = .drawing; print("editor after toolbar mode", v.directTouchMode, "editable", v.isEditable)
 	let a = UIView(frame: page), other = UIView(frame: page); v.contentView = a; other.addSubview(a); v.contentView = nil; print("taken view stays", a.superview === other)
 }
