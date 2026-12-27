@@ -8,6 +8,7 @@
 #include <stdio.h>
 
 static int failures;
+static NSInteger rowCount = 8;
 static NSTableView *table;
 static NSWindow *window;
 
@@ -18,7 +19,7 @@ static NSWindow *window;
 @end
 
 @implementation Source
-- (NSInteger) numberOfRowsInTableView: (NSTableView *) t { return 8; }
+- (NSInteger) numberOfRowsInTableView: (NSTableView *) t { return rowCount; }
 - (id) tableView: (NSTableView *) t objectValueForTableColumn: (NSTableColumn *) c row: (NSInteger) row { return [NSString stringWithFormat: @"%c", (int) ('a' + row)]; }
 - (BOOL) tableView: (NSTableView *) t shouldSelectRow: (NSInteger) row { return row != refused; }
 - (void) tableViewSelectionDidChange: (NSNotification *) note { notified = [table selectedRow]; }
@@ -89,9 +90,11 @@ static void key(unichar character, unsigned short code, NSUInteger flags) {
 
 // Each step is what happens, the rows selected then, and -selectedRow: a number is a click on that row, c with Command, s with
 // Shift, d14 a drag from row 1 to 4; u and v are the arrow keys up and down, U and V with Shift; the program selects (p), adds (e) or
-// deselects (x) rows, selects all (a) or none (z), or reloads the table (r); t3 types the text of row 3. As on macOS, where a
-// Shift-click starts is kept from one sequence to the next.
+// deselects (x) rows, selects all (a) or none (z), or reloads the table (r); t3 types the text of row 3, and n5 leaves the table with
+// 5 rows. As on macOS, where a Shift-click starts is kept from one sequence to the next.
 static void run(BOOL multiple, NSInteger refused, const char *steps) {
+    rowCount = 8;
+    [table noteNumberOfRowsChanged];
     source->refused = -1;
     [table setAllowsMultipleSelection: multiple];
     [table deselectAll: nil];
@@ -110,6 +113,7 @@ static void run(BOOL multiple, NSInteger refused, const char *steps) {
         case 'e': [table selectRowIndexes: set byExtendingSelection: YES]; break;
         case 'x': [table deselectRow: last]; break;
         case 'a': [table selectAll: nil]; break;
+        case 'n': rowCount = last; [table noteNumberOfRowsChanged]; break;
         case 't': key('a' + last, 0, 0); break;
         case 'z': [table deselectAll: nil]; break;
         case 'r': [table reloadData]; break;
@@ -312,6 +316,17 @@ int main(void) {
         run(YES, 3, "4=4/4 s2=24/2 V=4/4 V=45/5");
         run(NO, -1, "5=5/5 U=4/4 s2=2/2 V=3/3");
         run(NO, 3, "4=4/4 U=2/2 s1=1/1 V=2/2 V=4/4");
+        run(YES, 3, "4=4/4 c1=14/1 s3=124/1 s2=12/2");
+        run(YES, 3, "4=4/4 c1=14/1 s3=124/1 s6=12456/6");
+        run(YES, 3, "4=4/4 c2=24/2 s3=24/2 s1=12/1");
+        run(YES, 3, "4=4/4 c1=14/1 s3=124/1 U=0124/0");
+        run(YES, 3, "4=4/4 s3=4/4 s1=124/1");
+        run(YES, 3, "4=4/4 c5=45/5 c1=145/1 s3=1245/1 s0=01/0");
+        run(YES, -1, "1=1/1 c3=13/3 c6=136/6 n5=13/1");
+        run(YES, -1, "1=1/1 c4=14/4 c3=134/3 c6=1346/6 n5=134/1");
+        run(YES, -1, "2=2/2 c1=12/1 c4=124/4 c6=1246/6 n5=124/1");
+        rowCount = 8;
+        [table noteNumberOfRowsChanged];
 
         // The delegate already sees the new row when it hears of the change.
         source->refused = -1;
