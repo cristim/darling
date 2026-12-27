@@ -12,7 +12,7 @@ public class MarkupToolbarViewController: UIViewController {
 	}
 
 	public weak var delegate: Delegate?
-	public let supportedFeatureSet: FeatureSet
+	let supportedFeatureSet: FeatureSet
 	public var selectedIndirectPointerTouchMode = PaperMarkupViewController.TouchMode.selection {
 		didSet {
 			if selectedIndirectPointerTouchMode != oldValue { delegate?.markupToolbarViewControllerSelectedIndirectPointerTouchModeChanged(self) }

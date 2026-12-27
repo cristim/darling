@@ -16,7 +16,7 @@ set(DARLING_LIB_64BIT_ONLY TRUE)
 set(DARLING_SWIFT_STDLIB_MODULES "${DARLING_SWIFT_SOURCE_DIR}/stdlib-modules")
 
 add_darling_swift_object(PaperKit
-	SOURCES MarkupToolbarViewController.swift PaperMarkup.swift PaperMarkupViewController.swift
+	SOURCES MarkupToolbarViewController.swift PaperMarkup.swift PaperMarkupViewController.swift StrokeDrawing.swift
 	MODULES Foundation CoreGraphics
 	MODULE_SUBDIR iOSSupport
 	SUBDIR_MODULES iOSSupport/PencilKit iOSSupport/UIKit

@@ -96,14 +96,20 @@ public struct PaperMarkup: Equatable, @unchecked Sendable {
 		version = UUID()
 	}
 
-	/// QUIRK: the content is drawn at its own coordinates; neither the frame nor the options changed the pixels of a drawing.
-	/// Evidence: black-box observation with the public API on macOS 26.7.3 (tier 2). Test: tests/src/paperkit_markup.swift.
+	/// QUIRK: the content is drawn at its own coordinates, whatever the frame and the direction of the layout. In the dark style
+	/// a color gets the opposite lightness: black becomes white, and red stays. Evidence: black-box observation with the public API on macOS
+	/// 26.7.3 (tier 2). Test: tests/src/paperkit_markup.swift.
 	public func draw(in context: CGContext, frame: CGRect, options: RenderingOptions = RenderingOptions()) async {
-		drawNow(in: context)
+		drawNow(in: context, dark: options.darkUserInterfaceStyle)
 	}
 
-	func drawNow(in context: CGContext) {
-		for item in items { for stroke in item.drawing.strokes { stroke.draw(in: context) } }
+	func drawNow(in context: CGContext, dark: Bool) {
+		// What cannot be seen is left out. A context that does not know its area gives an empty box.
+		let box = CGContextGetClipBoundingBox(context)
+		let area = box.isEmpty ? CGRect.infinite : box.insetBy(dx: -4, dy: -4)
+		for item in items where item.drawing.bounds.intersects(area) {
+			for stroke in item.drawing.strokes where stroke.renderBounds.intersects(area) { stroke.draw(in: context, dark: dark) }
+		}
 	}
 
 	// The saved form is Darling's own, a binary property list. The one of macOS is not documented.
@@ -125,15 +131,20 @@ public struct PaperMarkup: Equatable, @unchecked Sendable {
 		page = CGRect(origin: CGPoint(x: numbers[0], y: numbers[1]), size: CGSize(width: numbers[2], height: numbers[3]))
 		// Only the null rectangle has infinite numbers.
 		guard page.isNull || numbers.allSatisfy({ abs($0) <= Self.largest }) else { throw CocoaError(.fileReadCorruptFile) }
-		// Many drawings may name the same bytes in a property list, but each one is read again.
-		var left = data.count
+		// A property list has equal bytes only once, however many drawings name them. They are read once too, and different ones
+		// cannot be larger than the data together, unless it is made up. So the work stays in proportion to the size of the data.
+		var read: [Data: PKDrawing] = [:], left = data.count
 		var known = Set<UUID>()
 		items = try saved.map {
 			guard let id = ($0["id"] as? String).flatMap(UUID.init(uuidString:)), known.insert(id).inserted,
 				let revision = $0["revision"] as? Int, revision >= 0, revision < Int.max / 2,
-				let drawing = $0["data"] as? Data, drawing.count <= left else { throw CocoaError(.fileReadCorruptFile) }
-			left -= drawing.count
-			return Item(id: id, revision: revision, drawing: try PKDrawing(data: drawing))
+				let bytes = $0["data"] as? Data else { throw CocoaError(.fileReadCorruptFile) }
+			if let drawing = read[bytes] { return Item(id: id, revision: revision, drawing: drawing) }
+			guard bytes.count <= left else { throw CocoaError(.fileReadCorruptFile) }
+			left -= bytes.count
+			let drawing = try PKDrawing(data: bytes)
+			read[bytes] = drawing
+			return Item(id: id, revision: revision, drawing: drawing)
 		}
 		self.version = version
 	}
@@ -141,33 +152,5 @@ public struct PaperMarkup: Equatable, @unchecked Sendable {
 	private static func limited(_ value: CGFloat) -> Double {
 		if value.isNaN { return 0 }
 		return Double(min(max(value, -largest), largest))
-	}
-}
-
-extension PKStroke {
-	/// A line along the path, as wide as the tip. The texture and the flat tips of some inks are left out.
-	func draw(in context: CGContext) {
-		guard !path.isEmpty else { return }
-		context.saveGState()
-		defer { context.restoreGState() }
-		context.concatenate(transform)
-		if let mask {
-			context.addPath(mask.cgPath)
-			context.clip(using: mask.usesEvenOddFillRule ? .evenOdd : .winding)
-		}
-		CGContextSetStrokeColorWithColor(context, ink.color.cgColor)
-		CGContextSetLineCap(context, .round)
-		CGContextSetLineJoin(context, .round)
-		// One line for the whole stroke, so that a color which is not opaque does not add up where parts meet.
-		let points = Array(path.interpolatedPoints(by: .parametricStep(0.125)))
-		let size = points.map { ($0.size.width + $0.size.height) / 2 }.reduce(0, +) / CGFloat(points.count)
-		switch ink.inkType {
-		case .pen, .monoline, .fountainPen: CGContextSetLineWidth(context, max(2 * (size - 1.8), 1))
-		default: CGContextSetLineWidth(context, max(2 * size, 1))
-		}
-		context.move(to: points[0].location)
-		for point in points.dropFirst() { context.addLine(to: point.location) }
-		if points.count == 1 { context.addLine(to: points[0].location) }
-		CGContextStrokePath(context)
 	}
 }
