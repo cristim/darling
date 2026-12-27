@@ -1,0 +1,6 @@
+OBJC_CLASS_$_TSAppMonitor
+OBJC_CLASS_$_TUAssembly
+OBJC_CLASS_$_TUKeyboardInputMonitor
+OBJC_CLASS_$_TUWindowRestorationManager
+OBJC_METACLASS_$__TtC5TeaUI13SceneDelegate
+TUDidFinishRestoringWindowsNotification
