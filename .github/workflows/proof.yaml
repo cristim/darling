@@ -29,16 +29,16 @@ jobs:
         git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
         git submodule update --init --recursive --depth 1 --jobs 8
         # Only in the fork: fetch it without the rewrite above.
-        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/swift fetch --depth 1 https://github.com/darlinghq/darling-swift.git a8bb7b4368819b77e032121266397d7019d68cef
-        git -C src/external/swift checkout --detach a8bb7b4368819b77e032121266397d7019d68cef
+        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/swift fetch --depth 1 https://github.com/darlinghq/darling-swift.git 1c40787ab96df99a17d0603d260ab6342c88529d
+        git -C src/external/swift checkout --detach 1c40787ab96df99a17d0603d260ab6342c88529d
         git -C src/external/swift submodule update --init --recursive --depth 1
-        test "$(git -C src/external/swift rev-parse HEAD)" = "a8bb7b4368819b77e032121266397d7019d68cef"
+        test "$(git -C src/external/swift rev-parse HEAD)" = "1c40787ab96df99a17d0603d260ab6342c88529d"
 
     - name: Identify LFS-backed submodule revisions
       id: lfs
       run: |
         echo "icu=$(git rev-parse HEAD:src/external/icu)" >> "$GITHUB_OUTPUT"
-        echo "swift=a8bb7b4368819b77e032121266397d7019d68cef" >> "$GITHUB_OUTPUT"
+        echo "swift=1c40787ab96df99a17d0603d260ab6342c88529d" >> "$GITHUB_OUTPUT"
 
     - name: Restore LFS objects
       uses: actions/cache@v4
