@@ -10,13 +10,15 @@ private func stub(_ name: String = #function) {
 	NSLog("STUB: HomeUI %@ does nothing", name)
 }
 
-open class DashboardContext {
+@objc(HUDashboardContext)
+open class DashboardContext: NSObject {
 	public let home: HMHome
 	public let room: HMRoom?
 
 	private init(home: HMHome, room: HMRoom? = nil) {
 		self.home = home
 		self.room = room
+		super.init()
 	}
 
 	public class func homeDashboard(for home: HMHome) -> DashboardContext {
@@ -80,7 +82,8 @@ open class DashboardContext {
 	}
 }
 
-public class AccessoryControlsHelper {
+@objc(HUAccessoryControlsHelper)
+public class AccessoryControlsHelper: NSObject {
 	public static func controlModules(for accessory: HFAccessoryRepresentable) -> [Device.ControlModule] {
 		stub()
 		return []
@@ -168,22 +171,30 @@ public protocol DashboardPresentationManagerDelegate: AnyObject {
 	func didUpdateDashboarContext(dashboardContext: DashboardContext)
 }
 
-open class DashboardPresentationManager {
+@objc(HUDashboardPresentationManager)
+open class DashboardPresentationManager: NSObject {
 	public static let shared = DashboardPresentationManager()
+
+	private override init() {
+		super.init()
+	}
 
 	/// Never called: nothing changes the dashboard here.
 	open weak var delegate: DashboardPresentationManagerDelegate?
 }
 
+/// Whether it is an Objective-C protocol on macOS is not known.
 public protocol ActionSetAccessoryPickerViewControllerDelegate: AnyObject {
 }
 
-open class ActionSetAccessoryPickerViewController: UIViewController {
+@objc(HUActionSetAccessoryPickerViewController)
+open class ActionSetAccessoryPickerViewController: HUItemCollectionViewController {
 	public init(actionSetBuilder: HFActionSetBuilder, delegate: ActionSetAccessoryPickerViewControllerDelegate?) {
 		stub()
 		super.init()
 	}
 }
 
-open class DataModelAccessoryControlViewController: UIViewController {
+/// Placeholder: on macOS the argument is the data model of HomeDataModel, which does not exist here.
+open class DataModelAccessoryControlViewController: AccessoryControlViewController<AnyObject> {
 }

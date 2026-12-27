@@ -4,7 +4,9 @@
 // The Swift names that the Home application imports from Home, HomeUI and HomeAccessoryControlUI.
 // An argument names a directory to load the frameworks from instead of the system.
 #include <dlfcn.h>
+#include <objc/runtime.h>
 #include <stdio.h>
+#include <string.h>
 
 static const char *const names_HomeAccessoryControlUI[] = {
 	"$s22HomeAccessoryControlUI0bC0V18ViewSizeConstraintV6allows4sizeSbAC0eF0O_tF",
@@ -107,6 +109,14 @@ static const struct {
 	{"Home", names_Home},
 };
 
+// Swift classes of HomeUI that have an Objective-C name of their own
+static const char *const classes[][2] = {
+	{"HUDashboardContext", "NSObject"},
+	{"HUAccessoryControlsHelper", "NSObject"},
+	{"HUDashboardPresentationManager", "NSObject"},
+	{"HUActionSetAccessoryPickerViewController", "HUItemCollectionViewController"},
+};
+
 int main(int argc, char **argv)
 {
 	int failures = 0;
@@ -132,6 +142,14 @@ int main(int argc, char **argv)
 		}
 		printf("%s: %d of %d names\n", name, wanted - missing, wanted);
 		failures += missing;
+	}
+	for (unsigned i = 0; i < sizeof(classes) / sizeof(classes[0]); i++) {
+		Class cls = objc_getClass(classes[i][0]);
+		const char *superclass = cls && class_getSuperclass(cls) ? class_getName(class_getSuperclass(cls)) : "(none)";
+		if (strcmp(superclass, classes[i][1]) != 0) {
+			printf("FAIL class %s: superclass %s, wanted %s\n", classes[i][0], superclass, classes[i][1]);
+			failures++;
+		}
 	}
 	printf(failures ? "FAIL\n" : "PASS\n");
 	return failures != 0;

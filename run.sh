@@ -7,7 +7,8 @@ for arch in x86_64 arm64; do
 	sc -module-name HomeDataModel -emit-module -emit-module-path $O/mod/HomeDataModel.swiftmodule $P/HomeUI/swift/HomeDataModel.swift || exit 1
 	for m in HomeAccessoryControlUI HomeUI Home; do
 		f=$P/$m/swift/$m.swift; mkdir -p $O/$m.framework
-		sc -module-name $m -emit-module -emit-module-path $O/mod/$m.swiftmodule -emit-library -o $O/$m.framework/$m $f \
+		extra=; if [ $m = HomeUI ]; then clang -c -w -target $arch-apple-ios26.0-macabi -isysroot $SDK stub.m -o $O/stub.o || exit 1; extra="-L $O -Xlinker $O/stub.o -Xlinker $O/HomeAccessoryControlUI.framework/HomeAccessoryControlUI -lobjc"; fi
+		sc -module-name $m -emit-module -emit-module-path $O/mod/$m.swiftmodule -emit-library -o $O/$m.framework/$m $f $extra \
 			-Xfrontend -disable-all-autolinking -Xfrontend -disable-force-load-symbols \
 			-Xlinker -undefined -Xlinker dynamic_lookup -L $SDK/usr/lib/swift -L $SDK/System/iOSSupport/usr/lib/swift \
 			-lswiftCore -lswiftFoundation -lswift_Concurrency -lswiftCoreFoundation -framework Foundation || exit 1
@@ -15,10 +16,10 @@ for arch in x86_64 arm64; do
 		sed 's/^_//' $m.wanted | sort -u > $O/$m.wanted
 		echo "== $arch $m wanted $(wc -l < $O/$m.wanted) missing $(comm -23 $O/$m.wanted $O/$m.exports | wc -l)"
 		comm -23 $O/$m.wanted $O/$m.exports
-		echo "== $arch $m undefined outside Swift runtime:"; xcrun nm -m $O/$m.framework/$m | grep 'undefined' | grep -E 'Home|OBJC|NAFuture|HF|HM' | head -20
+		echo "== $arch $m ObjC classes it needs:"; xcrun nm -u $O/$m.framework/$m | grep OBJC_CLASS | tr "\n" " "; echo
 	done
 done
-x="-target x86_64-apple-ios26.0-macabi -isysroot $SDK -iframework $SDK/System/iOSSupport/System/Library/Frameworks"
+x="-lobjc -target x86_64-apple-ios26.0-macabi -isysroot $SDK -iframework $SDK/System/iOSSupport/System/Library/Frameworks"
 clang $x home_swift_names.c -o t || exit 1
 echo "== apple"; ./t
 # Ours: the classes that the frameworks link to come from the system
@@ -36,4 +37,5 @@ C
 clang $x pre.c t.o -o ours || exit 1
 echo "== ours"; ./ours $PWD/out-x86_64
 echo "== empty directory"; mkdir -p none; ./ours $PWD/none
+echo "== wrong name"; sed 's/{"HUDashboardContext"/{"HUWrongName"/' home_swift_names.c | clang $x -x c - -Dmain=test_main -c -o w.o && clang $x pre.c w.o -o wrong && ./wrong $PWD/out-x86_64
 echo "== end"

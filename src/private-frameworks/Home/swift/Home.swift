@@ -19,7 +19,7 @@ public enum NAFutureHelper {
 
 	/// The future never completes and the operation does not run.
 	public static func futureOnMainActor<A: AnyObject>(descriptor: String?, with operation: @escaping @MainActor () async throws -> A) -> NAFuture<A> {
-		stub()
+		NSLog("STUB: Home futureOnMainActor does not run the operation, its future never completes")
 		return NAFuture<A>()
 	}
 }

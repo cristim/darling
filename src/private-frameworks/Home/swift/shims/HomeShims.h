@@ -32,3 +32,7 @@ typedef NSString *HFHomeAppTabIdentifier NS_TYPED_ENUM;
 @end
 @interface UIViewController : NSObject
 @end
+
+// Defined in HomeUI's own Objective-C part; its real superclasses do not matter to these declarations.
+@interface HUItemCollectionViewController : UIViewController
+@end
