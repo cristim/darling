@@ -1,0 +1,52 @@
+name: iokitd build
+on: push
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 2
+    - name: Submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git remote set-url origin https://github.com/darlinghq/darling.git
+        git submodule update --init --recursive --depth 1 --jobs 8
+        echo "KEY=$(git rev-parse HEAD:src/external/icu)-$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_ENV"
+    - uses: actions/cache@v4
+      with:
+        path: |
+          .git/modules/src/external/icu/lfs
+          .git/modules/src/external/swift/lfs
+        key: lfs-${{ env.KEY }}
+    - run: git -C src/external/icu lfs pull && git -C src/external/swift lfs pull
+    - name: Dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install devscripts equivs debhelper ninja-build
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+    - name: Configure
+      run: |
+        grep -c 'if (DARLING_PPC)' src/external/iokitd/CMakeLists.txt
+        sed -i 's/if (DARLING_PPC)/if (TRUE)/' src/external/iokitd/CMakeLists.txt
+        swiftc --version; mkdir dist
+        cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON -DENABLE_TESTS=ON "-DDARLING_ARCHS=i386;x86_64;arm64" > configure.log 2>&1 || { grep -A8 "CMake Error" configure.log; tail -20 configure.log; exit 1; }
+    - name: iokitd
+      run: |
+        cmake --build build --target iokitd > p.log 2>&1 || { grep -A25 FAILED p.log | head -90; tail -20 p.log; exit 1; }
+        f=$(find build -path "*external/iokitd/iokitd" -type f | head -1); echo "iokitd: $f"; cp "$f" dist/; file dist/iokitd
+        (cd dist && sha256sum *)
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: iokitd
+        path: dist/
+        retention-days: 7
