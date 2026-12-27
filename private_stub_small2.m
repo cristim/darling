@@ -140,9 +140,10 @@ static void testNames(int i)
 		Class class = NSClassFromString([names objectAtIndex:0]);
 		expect(class && [NSStringFromClass(class_getSuperclass(class)) isEqualToString:[names objectAtIndex:1]], [each UTF8String]);
 #ifdef DARLING
-		// The classes are stubs here: a message that nobody implements gives nil.
-		expect(class && ![class performSelector:@selector(darlingTestMessage)], [each UTF8String]);
-		expect(!!dlsym(handles[i], [[@"OBJC_CLASS_$_" stringByAppendingString:[names objectAtIndex:0]] UTF8String]), [each UTF8String]);
+		// The classes are stubs here: a message that nobody implements gives nil. On a Mac the name can also find a class
+		// of Apple that UIKit loaded.
+		Class stub = dlsym(handles[i], [[@"OBJC_CLASS_$_" stringByAppendingString:[names objectAtIndex:0]] UTF8String]);
+		expect(stub && ![stub performSelector:@selector(darlingTestMessage)], [each UTF8String]);
 #endif
 	}
 	for (NSString *each in words(frameworks[i].names)) expect(![each length] || dlsym(handles[i], [each UTF8String]), [each UTF8String]);
