@@ -32,10 +32,12 @@ add_framework(QuickLookUI
 		src/QLPreviewView.m
 		src/QLSeamlessDocumentOpener.m
 		src/QLWarpingWindowEffect.m
+		src/QLPreviewReply.m
 
 	DEPENDENCIES
 		system
 		objc
 		Foundation
 		AppKit
+		UniformTypeIdentifiers
 )
