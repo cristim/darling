@@ -36,20 +36,30 @@ static inline DarlingMKBounds DarlingMKEmptyBounds(void)
     return bounds;
 }
 
-// GUESS: the coordinate of a shape is the middle of its latitude and longitude extent. Apple documents an
-// approximate center, typically that of the bounding map rectangle, which is not implemented yet. A shape
-// crossing the antimeridian gets a center on the far side of the globe.
+static inline MKMapRect DarlingMKBoundsMapRect(DarlingMKBounds bounds)
+{
+    if (bounds.minLatitude > bounds.maxLatitude)
+        return MKMapRectNull;
+    MKMapPoint topLeft = MKMapPointForCoordinate(CLLocationCoordinate2DMake(bounds.maxLatitude, bounds.minLongitude));
+    MKMapPoint bottomRight = MKMapPointForCoordinate(CLLocationCoordinate2DMake(bounds.minLatitude, bounds.maxLongitude));
+    return MKMapRectMake(topLeft.x, topLeft.y, bottomRight.x - topLeft.x, bottomRight.y - topLeft.y);
+}
+
+// The coordinate of a shape is the middle of its bounding map rectangle, not of its latitudes.
+// Tier 2 (black-box), macOS 26.7.3, tests/src/mapkit_geometry.m.
+// GUESS: a shape that crosses the antimeridian gets a center on the far side of the globe, and one without points an
+// invalid one.
 static inline CLLocationCoordinate2D DarlingMKBoundsCenter(DarlingMKBounds bounds)
 {
-    // GUESS for a shape without points.
-    if (bounds.minLatitude > bounds.maxLatitude)
+    MKMapRect rect = DarlingMKBoundsMapRect(bounds);
+    if (MKMapRectIsNull(rect))
         return kCLLocationCoordinate2DInvalid;
-    return CLLocationCoordinate2DMake(bounds.minLatitude / 2.0 + bounds.maxLatitude / 2.0,
-                                      bounds.minLongitude / 2.0 + bounds.maxLongitude / 2.0);
+    return MKCoordinateForMapPoint(MKMapPointMake(MKMapRectGetMidX(rect), MKMapRectGetMidY(rect)));
 }
 
 @interface MKMultiPoint (DarlingInternal)
 - (instancetype)_initWithCoordinates:(const CLLocationCoordinate2D *)coords count:(NSUInteger)count;
+- (instancetype)_initWithPoints:(const MKMapPoint *)points count:(NSUInteger)count;
 - (void)_extendBounds:(DarlingMKBounds *)bounds;
 @end
 

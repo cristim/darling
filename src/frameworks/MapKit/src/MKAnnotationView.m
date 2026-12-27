@@ -17,7 +17,7 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <MapKit/MKAnnotationView.h>
+#import "MKAnnotationViewSize.h"
 #import <darling-stub-forwarding.h>
 
 @implementation MKAnnotationView
@@ -28,6 +28,26 @@
 @synthesize image = _image;
 @synthesize centerOffset = _centerOffset;
 @synthesize calloutOffset = _calloutOffset;
+@synthesize canShowCallout = _canShowCallout;
+
+- (BOOL)isSelected
+{
+    return _selected;
+}
+
+- (void)setSelected:(BOOL)selected
+{
+    [self setSelected:selected animated:NO];
+}
+
+- (void)setSelected:(BOOL)selected animated:(BOOL)animated
+{
+    _selected = selected;
+}
+
+- (void)prepareForReuse
+{
+}
 
 - (instancetype)initWithFrame:(NSRect)frame
 {
@@ -56,13 +76,13 @@
 }
 
 // GUESS: removing the image leaves the frame as it is.
-- (void)setImage:(NSImage *)image
+- (void)setImage:(MKPlatformImage *)image
 {
     [image retain];
     [_image release];
     _image = image;
     if (image != nil) {
-        [self setFrameSize:[image size]];
+        MKSetAnnotationViewSize(self, NSSizeToCGSize([image size]));
     }
 }
 

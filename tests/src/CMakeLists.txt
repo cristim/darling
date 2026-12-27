@@ -1943,3 +1943,6 @@ if (TARGET swiftSwiftUI AND TARGET SharedWithYou AND "x86_64" IN_LIST DARLING_AR
 		COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/with-display.sh ${DARLING_TEST_RUNNER} $<TARGET_FILE:sharedwithyou_swift_x86_64>)
 	set_tests_properties(sharedwithyou_swift_x86_64 PROPERTIES TIMEOUT 120 SKIP_RETURN_CODE 77)
 endif()
+darling_guest_test(mapkit_pitch_button DISPLAY LIBRARIES MapKit AppKit Foundation)
+darling_guest_test(mapkit_geometry LIBRARIES MapKit CoreLocation CoreGraphics Foundation)
+darling_guest_test(mapkit_map_view_state DISPLAY LIBRARIES MapKit AppKit CoreLocation CoreGraphics Foundation)

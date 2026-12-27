@@ -47,7 +47,31 @@
 - (void)dealloc
 {
     free(_coordinates);
+    free(_points);
     [super dealloc];
+}
+
+- (instancetype)_initWithPoints:(const MKMapPoint *)points count:(NSUInteger)count
+{
+    CLLocationCoordinate2D *coordinates = points != NULL && count > 0 ? calloc(count, sizeof(*coordinates)) : NULL;
+    for (NSUInteger i = 0; coordinates != NULL && i < count; i++)
+        coordinates[i] = MKCoordinateForMapPoint(points[i]);
+    self = [self _initWithCoordinates:coordinates count:count];
+    free(coordinates);
+    return self;
+}
+
+- (MKMapPoint *)points
+{
+    @synchronized (self)
+    {
+        if (_points == NULL && _pointCount > 0 && (_points = calloc(_pointCount, sizeof(*_points))) != NULL)
+        {
+            for (NSUInteger i = 0; i < _pointCount; i++)
+                _points[i] = MKMapPointForCoordinate(_coordinates[i]);
+        }
+        return _points;
+    }
 }
 
 - (NSUInteger)pointCount

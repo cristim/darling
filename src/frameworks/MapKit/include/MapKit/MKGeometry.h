@@ -106,6 +106,39 @@ static inline BOOL MKMapRectIsNull(MKMapRect rect)
     return isinf(rect.origin.x) || isinf(rect.origin.y);
 }
 
+// The rectangle that MKMapRectContainsPoint tests includes all of its edges.
+FOUNDATION_EXPORT BOOL MKMapRectContainsPoint(MKMapRect rect, MKMapPoint point);
+FOUNDATION_EXPORT BOOL MKMapRectContainsRect(MKMapRect rect1, MKMapRect rect2);
+FOUNDATION_EXPORT BOOL MKMapRectIntersectsRect(MKMapRect rect1, MKMapRect rect2);
+FOUNDATION_EXPORT MKMapRect MKMapRectUnion(MKMapRect rect1, MKMapRect rect2);
+FOUNDATION_EXPORT MKMapRect MKMapRectIntersection(MKMapRect rect1, MKMapRect rect2);
+FOUNDATION_EXPORT MKMapRect MKMapRectInset(MKMapRect rect, double dx, double dy);
+FOUNDATION_EXPORT MKMapRect MKMapRectOffset(MKMapRect rect, double dx, double dy);
+FOUNDATION_EXPORT void MKMapRectDivide(MKMapRect rect, MKMapRect *slice, MKMapRect *remainder, double amount, CGRectEdge edge);
+FOUNDATION_EXPORT BOOL MKMapRectSpans180thMeridian(MKMapRect rect);
+FOUNDATION_EXPORT MKMapRect MKMapRectRemainder(MKMapRect rect);
+
+FOUNDATION_EXPORT MKMapPoint MKMapPointForCoordinate(CLLocationCoordinate2D coordinate);
+FOUNDATION_EXPORT CLLocationCoordinate2D MKCoordinateForMapPoint(MKMapPoint mapPoint);
+FOUNDATION_EXPORT MKCoordinateRegion MKCoordinateRegionForMapRect(MKMapRect rect);
+FOUNDATION_EXPORT MKCoordinateRegion MKCoordinateRegionMakeWithDistance(CLLocationCoordinate2D centerCoordinate, CLLocationDistance latitudinalMeters, CLLocationDistance longitudinalMeters);
+FOUNDATION_EXPORT CLLocationDistance MKMetersPerMapPointAtLatitude(CLLocationDegrees latitude);
+FOUNDATION_EXPORT double MKMapPointsPerMeterAtLatitude(CLLocationDegrees latitude);
+FOUNDATION_EXPORT CLLocationDistance MKMetersBetweenMapPoints(MKMapPoint a, MKMapPoint b);
+
+static inline double MKMapRectGetMinX(MKMapRect rect) { return rect.origin.x; }
+static inline double MKMapRectGetMinY(MKMapRect rect) { return rect.origin.y; }
+static inline double MKMapRectGetMidX(MKMapRect rect) { return rect.origin.x + rect.size.width / 2.0; }
+static inline double MKMapRectGetMidY(MKMapRect rect) { return rect.origin.y + rect.size.height / 2.0; }
+static inline double MKMapRectGetMaxX(MKMapRect rect) { return rect.origin.x + rect.size.width; }
+static inline double MKMapRectGetMaxY(MKMapRect rect) { return rect.origin.y + rect.size.height; }
+static inline double MKMapRectGetWidth(MKMapRect rect) { return rect.size.width; }
+static inline double MKMapRectGetHeight(MKMapRect rect) { return rect.size.height; }
+static inline BOOL MKMapPointEqualToPoint(MKMapPoint point1, MKMapPoint point2) { return point1.x == point2.x && point1.y == point2.y; }
+static inline BOOL MKMapSizeEqualToSize(MKMapSize size1, MKMapSize size2) { return size1.width == size2.width && size1.height == size2.height; }
+static inline BOOL MKMapRectEqualToRect(MKMapRect rect1, MKMapRect rect2) { return MKMapPointEqualToPoint(rect1.origin, rect2.origin) && MKMapSizeEqualToSize(rect1.size, rect2.size); }
+static inline BOOL MKMapRectIsEmpty(MKMapRect rect) { return MKMapRectIsNull(rect) || (rect.size.width == 0.0 && rect.size.height == 0.0); }
+
 #ifdef __cplusplus
 }
 #endif

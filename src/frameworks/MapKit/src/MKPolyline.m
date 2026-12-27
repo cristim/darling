@@ -27,4 +27,21 @@
     return [[[self alloc] _initWithCoordinates:coords count:count] autorelease];
 }
 
++ (instancetype)polylineWithPoints:(const MKMapPoint *)points count:(NSUInteger)count
+{
+    return [[[self alloc] _initWithPoints:points count:count] autorelease];
+}
+
+- (MKMapRect)boundingMapRect
+{
+    DarlingMKBounds bounds = DarlingMKEmptyBounds();
+    [self _extendBounds:&bounds];
+    return DarlingMKBoundsMapRect(bounds);
+}
+
+- (BOOL)intersectsMapRect:(MKMapRect)mapRect
+{
+    return MKMapRectIntersectsRect(self.boundingMapRect, mapRect);
+}
+
 @end
