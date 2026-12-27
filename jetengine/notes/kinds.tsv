@@ -1,0 +1,54 @@
+framework	type	question	answer	run
+JetEngine	ActionImplementation	class-bound?	not class-bound (40)	52181769277
+JetEngine	ActionModel	class-bound?	not class-bound (40)	52181769277
+JetEngine	AnyPreferenceKey	class-bound?	not class-bound (40)	52181769277
+JetEngine	AnyStateful	class-bound?	not class-bound (40)	52181769277
+JetEngine	ComponentModel	class-bound?	not class-bound (40)	52181769277
+JetEngine	Injectable	class-bound?	not class-bound (40)	52181769277
+JetEngine	Logger	class-bound?	not class-bound (40)	52181769277
+JetEngine	MetricsEventLinter	class-bound?	not class-bound (40)	52181769277
+JetEngine	MetricsEventRecorder	class-bound?	not class-bound (40)	52181769277
+JetEngine	MetricsFieldsBuilder	class-bound?	not class-bound (40)	52181769277
+JetEngine	MetricsFieldsProvider	class-bound?	not class-bound (40)	52181769277
+JetEngine	PageModel	class-bound?	not class-bound (40)	52181769277
+JetEngine	StateStore	class-bound?	not class-bound (40)	52181769277
+JetEngine	Stateful	class-bound?	not class-bound (40)	52181769277
+JetEngine	TaskScheduler	class-bound?	not class-bound (40)	52181769277
+JetEngine	ViewModel	class-bound?	not class-bound (40)	52181769277
+JetEngine	EventEmitter	class-bound?	class-bound, one witness table (16)	52181769277
+JetEngine	ImpressionsTracker	class-bound?	class-bound, one witness table (16)	52181769277
+JetEngine	Preferences	class-bound?	class-bound, one witness table (16)	52181769277
+JetUI	AnyDimension	class-bound?	not class-bound (40)	52181769277
+JetUI	CustomLayout	class-bound?	not class-bound (40)	52181769277
+JetUI	CustomTextStyle	class-bound?	not class-bound (40)	52181769277
+JetUI	EstimatedMeasurable	class-bound?	not class-bound (40)	52181769277
+JetUI	Layout	class-bound?	not class-bound (40)	52181769277
+JetUI	LayoutTextView	class-bound?	not class-bound (40)	52181769277
+JetUI	LayoutView	class-bound?	not class-bound (40)	52181769277
+JetUI	Measurable	class-bound?	not class-bound (40)	52181769277
+JetUI	MetricsConfigurable	class-bound?	not class-bound (40)	52181769277
+JetUI	Placeable	class-bound?	not class-bound (40)	52181769277
+JetUI	PlacementSequence	class-bound?	not class-bound (40)	52181769277
+JetUI	PrimitiveLayout	class-bound?	not class-bound (40)	52181769277
+JetUI	Recycler	class-bound?	not class-bound (40)	52181769277
+JetUI	DiffableDataPresenter	class-bound?	class-bound, one witness table (16)	52181769277
+JetUI	JetTraitEnvironment	class-bound?	class-bound, no witness table (8)	52181769277
+JetEngine	AsyncEvent	generic requirements?	1 parameter, none	52182978911
+JetEngine	DiffableLens	generic requirements?	1 parameter, none	52182978911
+JetEngine	EventSubscription	generic requirements?	1 parameter, none	52182978911
+JetEngine	MetricsFieldsContext.Property	generic requirements?	1 parameter, none	52182978911
+JetEngine	PreferenceKey	generic requirements?	1 parameter, none	52182978911
+JetEngine	Promise	generic requirements?	1 parameter, none	52182978911
+JetEngine	ReadOnlyLens	generic requirements?	1 parameter, none	52182978911
+JetEngine	StateLens	generic requirements?	1 parameter, none	52182978911
+JetEngine	StatePath	generic requirements?	1 parameter, none	52182978911
+JetEngine	SyncEvent	generic requirements?	1 parameter, none	52182978911
+JetEngine	WritableStateLens	generic requirements?	1 parameter, none	52182978911
+JetEngine	ActionDispatcher	generic requirements?	1 parameter, a BaseObjectGraph (class or subclass)	52182978911
+JetEngine	TransientStateStore	generic requirements?	1 parameter, Hashable	52182978911
+JetUI	CollectionContent	generic requirements?	2 parameters, none	52182978911
+JetUI	ViewRecycler	generic requirements?	1 parameter, accepted only NSView	52182978911
+JetUI	DiffableDataStatePresenter	generic requirements?	unknown: no probe argument accepted	52182978911
+JetUI	ReusePool	generic requirements?	unknown: no probe argument accepted	52182978911
+JetUI	JUMeasurements	size	32 bytes, align 8	52181769277
+*	every other struct, class and enum in both lists	generic?	no (resolves by bare name)	52181769277

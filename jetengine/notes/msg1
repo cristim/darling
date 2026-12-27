@@ -1,0 +1,11 @@
+feat(JetEngine): Swift module with the object graph and Promise
+
+The App Store does not start without the Swift names it imports from
+JetEngine. With the Swift toolchain the framework now has a module
+JetEngine (library evolution, 64-bit slices, also under iOSSupport) with
+34 of those names: Promise, OpaqueMetatype, BaseObjectGraph with its
+inject functions, and Dependency. Without it the load-only stub is built
+as before.
+
+Two names are mangled as extensions from _JetEngine_SwiftUI but belong
+to the JetEngine binary; ld64 -alias_list exports them.
