@@ -124,14 +124,22 @@ struct Pixels {
 	let blackInDark = await pixels(black, dark: true), whiteInDark = await pixels(white, dark: true), redInDark = await pixels(red, dark: true)
 	check(blackInDark.at(150, 100) == [255, 255, 255, 255] && whiteInDark.at(150, 100) == [0, 0, 0, 255], "black and white change places in the dark style")
 	check(redInDark.at(150, 100) == [255, 0, 0, 255], "red stays")
+	func close(_ a: [UInt8], _ b: [Int]) -> Bool { zip(a, b).allSatisfy { abs(Int($0) - $1) <= 2 } }
+	let brown = await pixels(document(.pen, UIColor(red: 0.6, green: 0.4, blue: 0.2, alpha: 1), even), dark: true)
+	check(close(brown.at(150, 100), [204, 153, 102, 255]), "brown gets the opposite lightness")
+	UITraitCollection.current = UITraitCollection(userInterfaceStyle: .dark)
+	let label = document(.pen, .label, even), labelInLight = await pixels(label), labelInDark = await pixels(label, dark: true)
+	check(labelInLight.at(150, 100)[0] == 0 && labelInLight.at(150, 100)[3] > 200 && labelInDark.at(150, 100)[0] > 200, "only the options choose the style of a system color")
+	UITraitCollection.current = UITraitCollection(userInterfaceStyle: .light)
+	let thin = await pixels(document(.pen, .red, [1.5, 1.5, 1.5, 1.5])), thinner = (90..<111).filter { thin.at(150, $0)[3] > 0 }
+	check(thinner.isEmpty, "a pen that is too thin draws nothing")
 	let mirrored = await pixels(black, rightToLeft: true)
 	check(mirrored.at(150, 100) == [0, 0, 0, 255], "the direction of the layout changes nothing")
-	// Heights of a line of size 10 on macOS, where three inks have a texture that is different each time.
-	for (name, ink, height) in [("pen", .pen, 16), ("pencil", .pencil, 16), ("marker", .marker, 5), ("monoline", .monoline, 16), ("fountain pen", .fountainPen, 4),
-		("watercolor", .watercolor, 16), ("crayon", .crayon, 18), ("reed", .reed, 2)] as [(String, PKInkingTool.InkType, Int)] {
+	// Heights of a line of size 10 on macOS.
+	for (name, ink, height) in [("pen", .pen, 16), ("pencil", .pencil, 20), ("marker", .marker, 5), ("monoline", .monoline, 16), ("fountain pen", .fountainPen, 4),
+		("watercolor", .watercolor, 18), ("crayon", .crayon, 19), ("reed", .reed, 2)] as [(String, PKInkingTool.InkType, Int)] {
 		let found = await pixels(document(ink, .red, even)).extent
-		let textured = [.pencil, .watercolor, .crayon].contains(ink)
-		check(abs(found - height) <= (textured ? 4 : 2), "a line of the \(name) has its height (\(found))")
+		check(abs(found - height) <= 2, "a line of the \(name) has its height (\(found))")
 	}
 	let growing = await pixels(document(.pen, .red, [4, 8, 12, 16, 20]))
 	check(abs(growing.height(100) - 12) <= 2 && abs(growing.height(200) - 28) <= 2, "a line gets wider with its points")
@@ -143,7 +151,13 @@ struct Pixels {
 	check(part.first == 140 && part.last == 189, "the mask moves with its stroke")
 }
 
-@MainActor func controllers() {
+/// macOS lays out new content a little later.
+@MainActor func settle(_ editor: PaperMarkupViewController) async {
+	editor.view.layoutIfNeeded()
+	try? await Task.sleep(nanoseconds: 300_000_000)
+}
+
+@MainActor func controllers() async {
 	let drawing = line(50, 50)
 	var a = PaperMarkup(bounds: page)
 	a.append(contentsOf: drawing)
@@ -169,7 +183,6 @@ struct Pixels {
 	check(editor.contentView === behind && behind.superview != nil && behind.frame == page, "a view behind the document")
 	let before = watcher.markups
 	editor.markup = nil
-	check(editor.contentVisibleFrame == CGRect(x: 0, y: 0, width: 150, height: 100), "without a document the zoom stays")
 	check(editor.markup == nil && watcher.markups > before, "the document can go away")
 
 	editor.markup = PaperMarkup(bounds: page)
@@ -182,9 +195,22 @@ struct Pixels {
 	check(shown(0, 0, 9000, 9000) == CGRect(x: -450, y: -300, width: 1200, height: 800), "the smallest zoom")
 	check(shown(1000, 1000, 150, 100) == CGRect(x: 150, y: 100, width: 150, height: 100), "a place beside the page")
 	check(shown(0, 0, 0, 0) == CGRect(x: 0, y: 0, width: 150, height: 100), "an empty rectangle")
+	check(shown(1000, 1000, 150, 100).minX == 150, "beside the page again")
 	editor.view.frame.size = CGSize(width: 300, height: 200)
-	editor.view.layoutIfNeeded()
-	check(editor.contentVisibleFrame == CGRect(x: 0, y: 0, width: 75, height: 50), "a smaller view keeps corner and zoom")
+	await settle(editor)
+	check(editor.contentVisibleFrame == CGRect(x: 150, y: 100, width: 75, height: 50), "a smaller view keeps corner and zoom")
+	editor.view.frame.size = CGSize(width: 600, height: 400)
+	for (bounds, expected) in [(page, CGRect(x: -150, y: -100, width: 600, height: 400)), (CGRect(x: 50, y: 70, width: 2000, height: 1000), CGRect(x: 0, y: 0, width: 600, height: 400))] {
+		_ = shown(100, 50, 10, 10)
+		editor.markup = PaperMarkup(bounds: bounds)
+		await settle(editor)
+		check(editor.contentVisibleFrame == expected, "a new document of \(bounds.width) starts at its corner with zoom 1")
+	}
+	editor.markup = nil
+	await settle(editor)
+	check(editor.contentVisibleFrame == CGRect(x: 0, y: 0, width: 600, height: 400), "without a document too")
+	editor.markup = PaperMarkup(bounds: page)
+	await settle(editor)
 	check(editor.selectedMarkup.bounds == page && editor.selectedMarkup.contentsRenderFrame.isNull, "nothing is selected")
 	let early = PaperMarkupViewController(markup: a, supportedFeatureSet: .latest)
 	early.zoomRange = 0.5...4
@@ -201,6 +227,6 @@ struct Pixels {
 
 do { try await document() } catch { check(false, "document: \(error)") }
 await inks()
-controllers()
+await controllers()
 print(failures == 0 ? "PASS: paperkit_markup" : "FAIL: \(failures) checks")
 exit(failures == 0 ? 0 : 1)
