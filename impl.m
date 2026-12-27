@@ -87,6 +87,7 @@
 @end
 static char buttonGroupKey;
 #define KEY(name) (&name##Key)
+#define RETAIN OBJC_ASSOCIATION_RETAIN_NONATOMIC
 @implementation SYItem
 - (SYGroup *)buttonGroup { return [objc_getAssociatedObject(self, KEY(buttonGroup)) nonretainedObjectValue]; }
 @end
