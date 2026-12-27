@@ -41,17 +41,18 @@ jobs:
         for t in $(cat .github/first.txt .github/second.txt); do grep -qx "$t" targets.txt || echo "NO TARGET $t"; done
     - name: Stubs and tests
       run: |
-        ninja -C build -k 0 $(cat .github/first.txt) > first.log 2>&1 || { grep -A25 FAILED first.log | head -200; tail -5 first.log; exit 1; }
+        ninja -C build -k 0 $(cat .github/first.txt) > first.log 2>&1 || { grep -nE "error: |fatal error|LLVM ERROR|Stack dump|unknown target|Killed" first.log | cut -c1-600 | head -60; grep FAILED first.log | cut -c1-200 | head; tail -5 first.log | cut -c1-400; exit 1; }
         tail -1 first.log
     - name: Test and Swift modules
       if: ${{ !cancelled() && steps.configure.outcome == 'success' }}
       run: |
-        ninja -C build -k 0 $(cat .github/second.txt) > second.log 2>&1 || { grep -A25 FAILED second.log | head -200; tail -5 second.log; exit 1; }
+        ninja -C build -k 0 $(cat .github/second.txt) > second.log 2>&1 || { grep -nE "error: |fatal error|LLVM ERROR|Stack dump|unknown target|Killed" second.log | cut -c1-600 | head -60; grep FAILED second.log | cut -c1-200 | head; tail -5 second.log | cut -c1-400; exit 1; }
         tail -1 second.log
     - name: Collect
       if: always()
       run: |
         mkdir -p dist
+        gzip -k first.log second.log configure.log && mv *.log.gz dist/ || true
         for t in $(cat .github/first.txt .github/second.txt); do
           case $t in swift*) n=${t#swift};; *) n=$t;; esac
           f=$(find build/src build/tests -name "$n" -type f \( -path "*/$n.framework/*" -o -path "*/tests/*" -o -path "*/$n/*" \) | head -1)
