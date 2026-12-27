@@ -201,6 +201,18 @@ int main(void) {
         COLOR(.25, .25, .25, .25, basic(fill, color(0, 0, 0, 0), color(1, 1, 1, 1), nil));
         COLOR(.3, .5, .7, .6, additive(basic(fill, color(.1, .1, .1, .1), color(.1, .1, .1, .1), nil)));
 
+        // A layer without a colour has none to animate from
+        [CATransaction begin];
+        [CATransaction setDisableActions: YES];
+        layer.backgroundColor = NULL;
+        [CATransaction commit];
+        COLOR(.75, .375, 0, 1, basic(fill, color(1, .5, 0, 1), color(0, 0, 0, 1), nil));
+        if ([shown(@[basic(fill, nil, color(1, .5, 0, 1), nil)]) backgroundColor] != NULL ||
+            [shown(@[additive(basic(fill, color(1, .5, 0, 1), color(1, .5, 0, 1), nil))]) backgroundColor] != NULL) {
+            failures++;
+            printf("FAIL line %d: a colour from none\n", __LINE__);
+        }
+
         // Before it begins and after it has ended an animation shows only if its fill mode says so
         RADIUS(10, running(basic(radius, @2, @6, nil), -100, kCAFillModeRemoved));
         RADIUS(10, running(basic(radius, @2, @6, nil), -100, kCAFillModeForwards));
@@ -210,15 +222,6 @@ int main(void) {
         RADIUS(6, running(basic(radius, @2, @6, nil), 100, kCAFillModeForwards));
         RADIUS(18, running(cumulative(basic(radius, @2, @6, nil), 0), 100, kCAFillModeForwards));
         RADIUS(6, running(reversing(cumulative(basic(radius, @2, @6, nil), 0)), 100, kCAFillModeForwards));
-
-        printf("model nil colour\n"); [CATransaction begin]; [CATransaction setDisableActions: YES]; layer.backgroundColor = NULL; [CATransaction commit]; [CATransaction flush];
-        COLOR(9,9,9,9, basic(fill, nil, color(1, .5, 0, 1), nil));
-        COLOR(9,9,9,9, basic(fill, color(1, .5, 0, 1), nil, nil));
-        COLOR(9,9,9,9, additive(basic(fill, color(1, .5, 0, 1), color(1, .5, 0, 1), nil)));
-        COLOR(9,9,9,9, frames(fill, @[color(1, .5, 0, 1), color(0,0,0,1)]));
-        [layer removeAllAnimations]; [CATransaction flush]; [CATransaction begin]; [CATransaction setAnimationDuration: 1000]; layer.backgroundColor = (CGColorRef) color(1, .5, 0, 1); [CATransaction commit]; [CATransaction flush];
-        for (NSString *k in [layer animationKeys]) { CABasicAnimation *a = (id)[layer animationForKey: k]; printf("implicit %s from %d to %d\n", [k UTF8String], [a fromValue] != nil, [a toValue] != nil); if ([a fromValue]) { const CGFloat *c = CGColorGetComponents((CGColorRef)[a fromValue]); printf("from n %zu: %.3f %.3f\n", CGColorGetNumberOfComponents((CGColorRef)[a fromValue]), c[0], c[1]); } }
-        { CGColorRef c = [[layer presentationLayer] backgroundColor]; if (c) { const CGFloat *v = CGColorGetComponents(c); printf("implicit now %.3f %.3f %.3f %.3f\n", v[0], v[1], v[2], v[3]); } else printf("implicit now nil\n"); }
         [layer removeAllAnimations];
         [window release];
     }
