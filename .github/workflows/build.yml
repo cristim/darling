@@ -45,5 +45,6 @@ jobs:
       run: |
         make -C build -j$(nproc) OpenSwiftUIAliasLists swiftSwiftUI swiftSwiftUICore OpenSwiftUIiOSAliasLists > b.log 2>&1 || { grep -nE '\*\*\*|(^|[: ])(fatal )?error: |CMake Error|No such file|ircular' b.log | cut -c1-260 | tail -40; touch failed; }
         grep -c . b.log; grep -E 'ircular.*dropped' b.log | head || true
-        echo "== rules that ran more than once"; grep -oE 'Compiling the Swift module .*' b.log | sort | uniq -c | awk '$1 > 1' | head -20
+        echo "== rules that ran more than once"; grep -oE 'Compiling the Swift (module|overlay) .*' b.log | sort | uniq -c > n.txt; awk '$1 > 1' n.txt | head -20
+        echo "== all: $(wc -l < n.txt) rules, Combine:"; grep 'overlay Combine for' n.txt || true
         find build -name SwiftUI -type f -size +100k -exec file {} \; | cut -c1-160; tail -2 b.log | cut -c1-200; [ ! -e failed ]
