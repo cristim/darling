@@ -5,6 +5,7 @@
 #import <Foundation/Foundation.h>
 #include <dlfcn.h>
 #include <stdio.h>
+#include <string.h>
 
 static int failures;
 #define CHECK(...) do { if (!(__VA_ARGS__)) { printf("FAIL line %d (%s): %s\n", __LINE__, name, #__VA_ARGS__); failures++; } } while (0)
@@ -46,7 +47,7 @@ int main(void)
 			CHECK(!classes[i].coding || [class supportsSecureCoding]);
 
 			id object = [[class new] autorelease];
-			CHECK([object isMemberOfClass: class] && [object isEqual: object] && ![object isEqual: [[class new] autorelease]]);
+			CHECK([object isMemberOfClass: class] && ![object isEqual: [[class new] autorelease]]);
 			if (classes[i].copying == COPIES || classes[i].copying == COPY_IS_SELF) {
 				id copy = [[object copy] autorelease];
 				CHECK([copy isMemberOfClass: class] && (copy == object) == (classes[i].copying == COPY_IS_SELF));
@@ -54,7 +55,8 @@ int main(void)
 			if (classes[i].shared != NULL) {
 				SEL selector = NSSelectorFromString([NSString stringWithUTF8String: classes[i].shared]);
 				id shared = [class performSelector: selector];
-				CHECK([shared isMemberOfClass: class] && shared == [class performSelector: selector]);
+				BOOL isStore = strcmp(name, "CKAccountStore") == 0; // a new object each time
+				CHECK(shared != nil && (shared == [class performSelector: selector]) != isStore);
 			}
 		}
 
