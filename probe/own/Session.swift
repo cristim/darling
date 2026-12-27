@@ -163,11 +163,12 @@ public final class SessionManager {
 
 	private func finish(_ date: Date) {
 		// An observer may end the session again.
-		guard let old = session, !isEnding else { return }
+		guard session != nil, !isEnding else { return }
 		isEnding = true
 		defer { isEnding = false }
 		forEachTracker { $0.sessionWillEnd(date) }
 		notify(.willEnd)
+		guard let old = session else { return }
 		for processor in processorManager.all { processor.didEndSession(old, endDate: date) }
 		session = nil
 		sessionData = [:]
