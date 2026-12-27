@@ -73,7 +73,7 @@ public final class ProcessorManager {
 }
 
 /// Makes its processors when they are needed for the first time.
-public final class LazyEventProcessor: NSObject, EventProcessorType {
+public final class LazyEventProcessor: EventProcessorType {
 	private let lock = NSRecursiveLock()
 	private var provider: (() -> [any EventProcessorType])?
 	private var processors: [any EventProcessorType] = []

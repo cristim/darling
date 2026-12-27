@@ -4,7 +4,7 @@ import Foundation
 
 /// Whether the user agreed to be tracked. Nobody has, until an application calls allow().
 /// Kept in the user defaults of the application, not in the keychain as on macOS, so applications of one access group do not share it.
-public final class TrackingConsent {
+public final class TrackingConsent: NSObject {
 	public static let shared = TrackingConsent(keychainAccessGroup: "")
 	private let key: String
 	private let initialPermission: Bool

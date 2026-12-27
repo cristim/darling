@@ -11,7 +11,7 @@ public struct FlushEvents: OptionSet, Sendable {
 	public static var didLeaveGroup: FlushEvents { FlushEvents(rawValue: 4) }
 }
 
-public final class FlushProcessor: NSObject {
+public final class FlushProcessor {
 	let flushEvents: FlushEvents
 	let flushInterval: Double
 	public init(flushEvents: FlushEvents, flushInterval: Double) {
@@ -82,13 +82,13 @@ public enum DiagnosticsConsentStatus: Sendable {
 }
 
 public struct DiagnosticsConsentProvider: Sendable {
-	private let get: @Sendable () -> DiagnosticsConsentStatus
+	private let current: @Sendable () -> DiagnosticsConsentStatus
 	/// Darling has no setting for this, and nobody was asked, so the answer is no.
-	public static var `default`: DiagnosticsConsentProvider { DiagnosticsConsentProvider { .disallowed } }
+	public static var `default`: DiagnosticsConsentProvider { DiagnosticsConsentProvider(current: { .disallowed }) }
 	public static func custom(_ status: @escaping @Sendable () -> DiagnosticsConsentStatus) -> DiagnosticsConsentProvider {
-		DiagnosticsConsentProvider(get: status)
+		DiagnosticsConsentProvider(current: status)
 	}
-	public var status: DiagnosticsConsentStatus { get() }
+	public var status: DiagnosticsConsentStatus { current() }
 }
 
 public struct SummaryEventConfiguration: Sendable {
@@ -139,11 +139,11 @@ public final class Endpoint: NSObject, EndpointType {
 
 public protocol UploadClientFactory {}
 
-public final class URLSessionUploadClientFactory: NSObject, UploadClientFactory {
-	public override init() {}
+public final class URLSessionUploadClientFactory: UploadClientFactory {
+	public init() {}
 }
 
-public final class UploadBatchEventConfig {
+public final class UploadBatchEventConfig: NSObject {
 	let debuggingEnabled: Bool, transparencyLoggingEnabled: Bool
 	init(debuggingEnabled: Bool, transparencyLoggingEnabled: Bool) {
 		self.debuggingEnabled = debuggingEnabled

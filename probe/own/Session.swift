@@ -22,7 +22,7 @@ public struct Session {
 }
 
 /// Events that belong together within a session, such as the ones about one article.
-public final class Group {
+public final class Group: NSObject {
 	let name: String
 	let contentType: ContentType?
 	init(name: String, contentType: ContentType?) {
