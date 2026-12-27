@@ -10,5 +10,5 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           sw_vers
-          swiftc -swift-version 5 -target x86_64-apple-macos26.0 main.swift -o t > log 2>&1 || { grep ' error: ' log | sed 's/.*main.swift/main.swift/' | cut -c1-170 | sort -u | head -40; exit 1; }
+          swiftc -swift-version 5 -target x86_64-apple-macos26.4 main.swift -o t > log 2>&1 || { grep ' error: ' log | sed 's/.*main.swift/main.swift/' | cut -c1-170 | sort -u | head -40; exit 1; }
           for m in numbers types samples reversed value valence emptyrequest store; do echo "== $m"; perl -e 'alarm 40; exec @ARGV' ./t $m < /dev/null 2>/dev/null; echo "rc $?"; done
