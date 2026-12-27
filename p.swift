@@ -44,6 +44,7 @@ func decoded(_ json: String) -> Handle? {
 		check(decoded(#"{"type":3,"value":"a@example.com","displayName":"A"}"#) == Handle(type: .emailAddress, value: "a@example.com", displayName: "A"), "decoded form")
 		check(decoded(#"{"type":3,"value":"a@example.com"}"#) == nil, "no display name in an archive")
 		check(decoded(#"{"value":"a","displayName":"A"}"#) == nil, "no type in an archive")
+		check(decoded(#"{"type":3,"displayName":"A"}"#) == nil, "no value in an archive")
 		check(decoded(#"{"type":99,"value":"a","displayName":"A"}"#) == nil, "an unknown type in an archive")
 
 		print(failures == 0 ? "PASS" : "FAIL \(failures)")
