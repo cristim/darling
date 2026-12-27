@@ -1,4 +1,5 @@
 // Calls C functions of GeoServices whose names say what they take. Every case runs in its own process.
+#include <objc/runtime.h>
 #import <Foundation/Foundation.h>
 #include <dlfcn.h>
 #include <sys/wait.h>
