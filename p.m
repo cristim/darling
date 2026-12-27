@@ -69,7 +69,12 @@ int main(void) {
             pump(0.5);
             NSWindow *own = [content window];
             report("the popover can have the keyboard", [own canBecomeKeyWindow] && [own isKeyWindow]);
-            report("the popover is not the main window", ![own canBecomeMainWindow] && ![own isMainWindow] && [window isMainWindow]);
+            report("cannot become main", ![own canBecomeMainWindow]);
+            report("does not say it is main", ![own isMainWindow]);
+            report("the window is main", [window isMainWindow]);
+            report("NSApp mainWindow is the window", [NSApp mainWindow] == window);
+            report("NSApp keyWindow is the popover", [NSApp keyWindow] == own);
+            report("NSApp keyWindow is the window", [NSApp keyWindow] == window);
             type(own, @"a");
             report("the field gets what is typed", [[field stringValue] isEqual: @"a"]);
             [popover close];
