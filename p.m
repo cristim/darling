@@ -1,78 +1,99 @@
-// Placeholder order of formatted addresses. Prints one letter per part of our own, separators, and booleans; no text of the system.
+// CFLAGS: -framework Foundation -framework Contacts
+// Copyright (C) 2026 Darling developers
+//
+// CNPostalAddressFormatter (https://developer.apple.com/documentation/contacts/cnpostaladdressformatter). The layouts of the
+// countries are observations of the order of these placeholder values on macOS 26.7.3 (see CNPostalAddressFormatter.m).
+// Prints PASS, or the failures with a non-zero exit status.
+#import <Foundation/Foundation.h>
 #import <Contacts/Contacts.h>
-static NSDictionary *parts(void) {
-    return @{@"S": @"qstreetq", @"L": @"qsublocq", @"C": @"qcityq", @"A": @"qsubadmq", @"T": @"qstateq", @"P": @"q12345q", @"K": @"qcountryq", @"2": @"qsecondq"};
+#include <stdio.h>
+
+static int g_failures = 0;
+
+#define CHECK(cond) do { if (!(cond)) { printf("FAIL %d: %s\n", __LINE__, #cond); g_failures++; } } while (0)
+
+static CNMutablePostalAddress *address(NSString *code)
+{
+	CNMutablePostalAddress *address = [[[CNMutablePostalAddress alloc] init] autorelease];
+	address.street = @"Street";
+	address.subLocality = @"Part";
+	address.city = @"City";
+	address.subAdministrativeArea = @"County";
+	address.state = @"State";
+	address.postalCode = @"12345";
+	address.country = @"Country";
+	address.ISOCountryCode = code;
+	return address;
 }
-static NSString *order(NSString *s) {
-    if (!s) return @"nil";
-    NSMutableString *m = [NSMutableString stringWithString:s];
-    for (NSString *k in parts()) {
-        [m replaceOccurrencesOfString:parts()[k] withString:[NSString stringWithFormat:@"\x01%@", k] options:0 range:NSMakeRange(0, m.length)];
-        [m replaceOccurrencesOfString:[parts()[k] uppercaseString] withString:[NSString stringWithFormat:@"\x01%@^", k] options:0 range:NSMakeRange(0, m.length)];
-    }
-    NSMutableString *o = [NSMutableString string];
-    for (NSUInteger i = 0; i < m.length; i++) {
-        unichar c = [m characterAtIndex:i];
-        if (c == 1) { [o appendFormat:@"%C", [m characterAtIndex:++i]]; if (i + 1 < m.length && [m characterAtIndex:i + 1] == '^') { [o appendString:@"^"]; i++; } }
-        else if (c == '\n') [o appendString:@"/"];
-        else if (c == ' ') [o appendString:@"_"];
-        else if (c == ',' || c == '-') [o appendFormat:@"%C", c];
-        else [o appendString:@"?"];
-    }
-    return o;
+
+static NSString *text(CNPostalAddress *address)
+{
+	return [CNPostalAddressFormatter stringFromPostalAddress:address style:CNPostalAddressFormatterStyleMailingAddress];
 }
-static CNMutablePostalAddress *make(NSString *which, NSString *iso) {
-    CNMutablePostalAddress *a = [CNMutablePostalAddress new];
-    NSDictionary *p = parts();
-    if ([which containsString:@"S"]) a.street = p[@"S"];
-    if ([which containsString:@"2"]) a.street = [NSString stringWithFormat:@"%@\n%@", p[@"S"], p[@"2"]];
-    if ([which containsString:@"L"]) a.subLocality = p[@"L"];
-    if ([which containsString:@"C"]) a.city = p[@"C"];
-    if ([which containsString:@"A"]) a.subAdministrativeArea = p[@"A"];
-    if ([which containsString:@"T"]) a.state = p[@"T"];
-    if ([which containsString:@"P"]) a.postalCode = p[@"P"];
-    if ([which containsString:@"K"]) a.country = p[@"K"];
-    a.ISOCountryCode = iso ?: @"";
-    return a;
+
+int main(void)
+{
+	@autoreleasepool {
+		NSDictionary *layouts = @{
+			@"": @"Street\nCity State 12345\nCountry",
+			@"us": @"Street\nCity State 12345\nCountry",
+			@"US": @"Street\nCity State 12345\nCountry",
+			@"zz": @"Street\nCity State 12345\nCountry",
+			@"de": @"Street\n12345 City\nCountry",
+			@"fr": @"Street\n12345 City\nCountry",
+			@"it": @"Street\n12345 City State\nCountry",
+			@"gb": @"Street\nCity\nState\n12345\nCountry",
+			@"nz": @"Street\nState\nCity 12345\nCountry",
+			@"in": @"Street\nCity 12345\nState\nCountry",
+			@"br": @"Street\nPart\nCity State\n12345\nCountry",
+			@"ru": @"Street\nCity\nState\nCountry\n12345",
+			@"jp": @"12345\nState City\nStreet\nCountry",
+			@"cn": @"Country\nState\nCity Part\nStreet\n12345",
+			@"kr": @"Country\nState\nCity\nStreet\n12345",
+			@"tw": @"Country\n12345 State City\nStreet",
+		};
+		for (NSString *code in layouts)
+			if (![text(address(code)) isEqual:layouts[code]]) {
+				printf("FAIL layout of \"%s\"\n", [code UTF8String]);
+				g_failures++;
+			}
+
+		// Missing parts leave no separators; white space and lines within a value stay.
+		CNMutablePostalAddress *some = address(@"us");
+		some.state = some.country = @"";
+		some.street = @"Street\n\nHouse";
+		CHECK([text(some) isEqual:@"Street\n\nHouse\nCity 12345"]);
+		some.city = @" ";
+		CHECK([text(some) isEqual:@"Street\n\nHouse\n  12345"]);
+		CHECK([text([[[CNPostalAddress alloc] init] autorelease]) isEqual:@""]);
+		// The name of a country does not choose the layout.
+		some = address(@"");
+		some.country = @"Germany";
+		CHECK([text(some) isEqual:@"Street\nCity State 12345\nGermany"]);
+
+		CNPostalAddressFormatter *formatter = [[[CNPostalAddressFormatter alloc] init] autorelease];
+		CHECK([formatter isKindOfClass:[NSFormatter class]]);
+		CHECK(formatter.style == CNPostalAddressFormatterStyleMailingAddress);
+		CHECK([[formatter stringFromPostalAddress:address(@"de")] isEqual:text(address(@"de"))]);
+		CHECK([[formatter stringForObjectValue:address(@"de")] isEqual:text(address(@"de"))]);
+		CHECK([formatter stringForObjectValue:@"Street"] == nil);
+		CHECK([[[formatter copy] autorelease] isKindOfClass:[CNPostalAddressFormatter class]]);
+
+		NSAttributedString *marked = [formatter attributedStringFromPostalAddress:address(@"us") withDefaultAttributes:@{@"own": @1}];
+		CHECK([[marked string] isEqual:text(address(@"us"))]);
+		NSRange range;
+		NSDictionary *street = [marked attributesAtIndex:0 effectiveRange:&range];
+		CHECK(NSEqualRanges(range, NSMakeRange(0, 6)));
+		CHECK([street[CNPostalAddressPropertyAttribute] isEqual:CNPostalAddressStreetKey]);
+		CHECK([street[CNPostalAddressLocalizedPropertyNameAttribute] isEqual:[CNPostalAddress localizedStringForKey:CNPostalAddressStreetKey]]);
+		CHECK([street[@"own"] isEqual:@1]);
+		CHECK([[marked attributesAtIndex:6 effectiveRange:NULL] count] == 0); // the line break
+		CHECK([[marked attributesAtIndex:7 effectiveRange:NULL][CNPostalAddressPropertyAttribute] isEqual:CNPostalAddressCityKey]);
+		CHECK([[marked attributesAtIndex:11 effectiveRange:NULL] isEqual:@{@"own": @1}]); // the space
+		NSAttributedString *empty = [formatter attributedStringFromPostalAddress:[[[CNPostalAddress alloc] init] autorelease] withDefaultAttributes:@{}];
+		CHECK(empty != nil && [empty length] == 0);
+	}
+	if (g_failures == 0)
+		printf("PASS\n");
+	return g_failures != 0;
 }
-int main(void) { @autoreleasepool {
-    setvbuf(stdout, NULL, _IONBF, 0);
-    NSArray *codes = @[@"", @"us", @"US", @"ca", @"gb", @"ie", @"au", @"nz", @"de", @"at", @"ch", @"fr", @"it", @"es", @"pt", @"nl", @"be", @"se", @"dk", @"pl", @"ro", @"ru", @"jp", @"cn", @"kr", @"tw", @"in", @"br", @"mx", @"zz"];
-    for (NSString *c in codes)
-        printf("full %s: %s\n", c.UTF8String, order([CNPostalAddressFormatter stringFromPostalAddress:make(@"SLCATPK", c) style:CNPostalAddressFormatterStyleMailingAddress]).UTF8String);
-    for (NSString *c in @[@"us", @"de", @"gb", @"jp"])
-        for (NSString *w in @[@"", @"C", @"T", @"P", @"K", @"CT", @"CP", @"TP", @"SK", @"2CTP", @"LC", @"SCTPK"])
-            printf("some %s %s: %s\n", c.UTF8String, w.UTF8String, order([CNPostalAddressFormatter stringFromPostalAddress:make(w, c) style:0]).UTF8String);
-    // Does a country name alone choose the format?
-    CNMutablePostalAddress *named = make(@"SCTP", nil); named.country = @"Germany";
-    NSString *n = [CNPostalAddressFormatter stringFromPostalAddress:named style:0];
-    printf("name only: postal before city %d\n", [n rangeOfString:@"q12345q"].location < [n rangeOfString:@"qcityq"].location);
-    CNMutablePostalAddress *b = make(@"SCTPK", @"us"); b.city = @"  "; b.state = @" qstateq ";
-    printf("blank city: %s\n", order([CNPostalAddressFormatter stringFromPostalAddress:b style:0]).UTF8String);
-    b = make(@"SCTPK", @"us"); b.street = @"qstreetq\n\nqsecondq\n";
-    printf("empty line: %s\n", order([CNPostalAddressFormatter stringFromPostalAddress:b style:0]).UTF8String);
-    // The formatter object.
-    CNPostalAddressFormatter *f = [CNPostalAddressFormatter new];
-    CNMutablePostalAddress *a = make(@"SLCATPK", @"us");
-    printf("formatter %d style %ld same %d\n", [f isKindOfClass:NSFormatter.class], (long)f.style, [[f stringFromPostalAddress:a] isEqual:[CNPostalAddressFormatter stringFromPostalAddress:a style:0]]);
-    printf("forObject same %d other nil %d null nil %d\n", [[f stringForObjectValue:a] isEqual:[f stringFromPostalAddress:a]], [f stringForObjectValue:@"x"] == nil, [f stringForObjectValue:nil] == nil);
-    f.style = 7; printf("style kept %d string nil %d\n", f.style == 7, [f stringFromPostalAddress:a] == nil);
-    CNPostalAddressFormatter *copy = [f copy]; printf("copy style %ld same object %d\n", (long)copy.style, copy == f);
-    NSData *d = [NSKeyedArchiver archivedDataWithRootObject:f requiringSecureCoding:NO error:NULL];
-    CNPostalAddressFormatter *u = d ? [NSKeyedUnarchiver unarchivedObjectOfClass:CNPostalAddressFormatter.class fromData:d error:NULL] : nil;
-    printf("archive %d back %d style %ld secure %d\n", d != nil, u != nil, (long)u.style, [CNPostalAddressFormatter respondsToSelector:@selector(supportsSecureCoding)] && [(id)CNPostalAddressFormatter.class supportsSecureCoding]);
-    // Attributes.
-    for (NSString *w in @[@"SLCATPK", @"2CTP"]) {
-        NSAttributedString *s = [CNPostalAddressFormatter attributedStringFromPostalAddress:make(w, @"us") style:0 withDefaultAttributes:@{@"own": @1}];
-        NSDictionary *keys = @{CNPostalAddressStreetKey: @"S", CNPostalAddressSubLocalityKey: @"L", CNPostalAddressCityKey: @"C", CNPostalAddressSubAdministrativeAreaKey: @"A", CNPostalAddressStateKey: @"T", CNPostalAddressPostalCodeKey: @"P", CNPostalAddressCountryKey: @"K", CNPostalAddressISOCountryCodeKey: @"I"};
-        [s enumerateAttributesInRange:NSMakeRange(0, s.length) options:0 usingBlock:^(NSDictionary *at, NSRange r, BOOL *stop) {
-            NSString *k = at[CNPostalAddressPropertyAttribute], *l = at[CNPostalAddressLocalizedPropertyNameAttribute];
-            printf("run %s: text %s own %d attrs %lu name is localizedStringForKey %d\n", k ? [(keys[k] ?: @"other") UTF8String] : "-", order([s.string substringWithRange:r]).UTF8String, at[@"own"] != nil, at.count, l && [l isEqual:[CNPostalAddress localizedStringForKey:k]]);
-        }];
-        printf("same text %d\n", [s.string isEqual:[CNPostalAddressFormatter stringFromPostalAddress:make(w, @"us") style:0]]);
-    }
-    NSAttributedString *e = [CNPostalAddressFormatter attributedStringFromPostalAddress:make(@"", @"us") style:0 withDefaultAttributes:@{}];
-    printf("empty attributed nil %d length %lu\n", e == nil, e.length);
-    @try { NSString *z = [CNPostalAddressFormatter stringFromPostalAddress:(id)nil style:0]; printf("nil address: nil %d length %lu\n", z == nil, z.length); } @catch (NSException *x) { printf("nil address raises, NSInvalidArgumentException %d\n", [x.name isEqual:NSInvalidArgumentException]); }
-    printf("done\n");
-} return 0; }
