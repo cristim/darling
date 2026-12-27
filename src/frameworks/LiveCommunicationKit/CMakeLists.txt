@@ -9,6 +9,12 @@ if (SWIFT_TOOLCHAIN_FOUND AND BUILD_TARGET_64BIT)
 	add_darling_swift_library(LiveCommunicationKit
 		FRAMEWORK
 		SOURCES src/Handle.swift
-		LINK_FLAGS "\"-Wl,-L,${CMAKE_BINARY_DIR}/src/external/swift\""
+	)
+
+	install(FILES Info.plist
+		DESTINATION libexec/darling/System/Library/Frameworks/LiveCommunicationKit.framework/Versions/A/Resources
+	)
+	InstallSymlink("Versions/Current/Resources"
+		"${CMAKE_INSTALL_PREFIX}/libexec/darling/System/Library/Frameworks/LiveCommunicationKit.framework/Resources"
 	)
 endif()
