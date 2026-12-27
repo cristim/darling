@@ -1,0 +1,45 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/foundation-p2']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          F="messages.swift provider.swift usage.swift indexset.swift options.swift"; C="coredata.swift spot.swift"
+          err() { grep -oE '[A-Za-z_]+\.swift:[0-9]+:[0-9]+: error.*' $1 | sort -u | head -8 | sed 's/^/SY /'; }
+          for a in x86_64 arm64; do
+            for m in "Foundation:$F:fneed.h" "CoreData:$C:cneed.h"; do
+              IFS=: read abi files need <<<"$m"
+              xcrun swiftc -swift-version 5 -target $a-apple-macos26.0 -enable-library-evolution -parse-as-library -emit-library -module-name X -module-abi-name $abi $files -o $abi$a.dylib 2>$abi$a.log
+              echo "SY $abi $a library $?"; err $abi$a.log
+              xcrun nm -gUj $abi$a.dylib | sort -u > $abi$a.have
+              echo "SY $abi $a missing $(comm -13 $abi$a.have <(sort -u $need) | wc -l | tr -d ' ') of $(sort -u $need | grep -c .)"
+              comm -13 $abi$a.have <(sort -u $need) | sed 's/^/SY missing /'
+            done
+          done
+          t() { # label testfile flags files...
+            l=$1; f=$2; d=$3; shift 3; rm -rf w; mkdir w; cp "$f" w/main.swift
+            xcrun swiftc -swift-version 5 -target x86_64-apple-macos26.0 -module-name X $d "$@" w/main.swift -o w/t 2>w.log; echo "SY $l compile $?"; err w.log
+            codesign -s - -f w/t 2>/dev/null; perl -e 'alarm 60; exec @ARGV' ./w/t > w.out 2>&1; echo "SY $l exit $?"; grep -E 'FAIL|PASSED|FAILED' w.out | sed "s/^/SY $l /"; echo "SY $l ok $(grep -c '^ok:' w.out)"
+          }
+          t apple-foundation ft.swift -DAPPLE_SDK
+          t apple-coredata ct.swift -DAPPLE_SDK
+          t ours-foundation ft.swift "-module-abi-name Foundation" $F
+          t ours-coredata ct.swift "-module-abi-name CoreData" $C
+          plant() { # label test abi file sed files...
+            l=$1; tf=$2; abi=$3; f=$4; e=$5; shift 5; cp $f $f.orig; sed -i '' "$e" $f
+            cmp -s $f $f.orig && echo "SY $l plant did not apply"; t $l $tf "-module-abi-name $abi" "$@"; mv $f.orig $f
+          }
+          plant plant-redo ft.swift Foundation messages.swift 's/{ .NSUndoManagerDidRedoChange }/{ .NSUndoManagerCheckpoint }/' $F
+          plant plant-index ft.swift Foundation indexset.swift 's/lowerBound >= 0/lowerBound >= -10/' $F
+          plant plant-load ft.swift Foundation provider.swift 's/completionHandler((object.*, error)/completionHandler(nil, error)/' $F
+          plant plant-spot ct.swift CoreData spot.swift 's/IndexDidUpdateNotification")/IndexDidUpdate")/' $C
