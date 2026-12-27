@@ -1,0 +1,16 @@
+name: ActivityKit test in the iOS simulator
+on: push
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sw_vers; sdk=$(xcrun --sdk iphonesimulator --show-sdk-path); basename $sdk
+          swiftc -swift-version 5 -sdk $sdk -target arm64-apple-ios26.0-simulator main.swift -o t > log 2>&1 || { grep 'error: ' log | cut -c1-200 | sort -u | head -20; exit 1; }
+          d=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(x["udid"] for k,v in json.load(sys.stdin)["devices"].items() if "iOS-26" in k for x in v if "iPhone" in x["name"]))')
+          xcrun simctl boot $d; xcrun simctl bootstatus $d > /dev/null
+          perl -e 'alarm 90; exec @ARGV' xcrun simctl spawn $d $PWD/t 2>/dev/null; r=$?; echo "rc $r"; exit $r
