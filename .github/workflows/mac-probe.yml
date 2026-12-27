@@ -1,0 +1,19 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/mac-ownword']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          b() { n=$1; shift; { xcrun --sdk macosx clang -Wno-everything $n.m "$@" -framework Foundation -o $n && codesign -s - -f $n 2>/dev/null; perl -e 'alarm 60; exec @ARGV' ./$n; echo "OW $n exit $?"; } > $n.txt 2>&1; }
+          b localauthentication_environment -fno-objc-arc -framework LocalAuthentication & b corelocation_placemarks -fno-objc-arc -framework CoreLocation -framework MapKit -framework Contacts & b mapkit_map_items -fno-objc-arc -framework CoreLocation -framework MapKit & wait
+          b addressbook_contacts_names -fno-objc-arc -framework AddressBook & b mapkit_maps_app_names -fno-objc-arc -framework MapKit & b intents_placemark -fobjc-arc -target x86_64-apple-ios17.0-macabi -iframework $(xcrun --sdk macosx --show-sdk-path)/System/iOSSupport/System/Library/Frameworks -framework Intents -framework CoreLocation -framework Contacts & wait
+          cat *.txt | grep -E '^(OW|PASS|FAIL|SKIP)|error:' | cut -c1-160
