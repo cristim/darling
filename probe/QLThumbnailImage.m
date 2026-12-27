@@ -79,8 +79,8 @@ static CGImageRef imageThumbnail(NSURL *url, CGSize largest, BOOL isIcon, CGRect
     CFRelease(source);
     if (!image)
         return NULL;
-    // QUIRK: a small image stays as it is.
-    CGImageRef thumbnail = drawing(CGSizeMake(CGImageGetWidth(image), CGImageGetHeight(image)), largest, NO, isIcon, contentRect,
+    // QUIRK: a small image stays as it is, except in an icon.
+    CGImageRef thumbnail = drawing(CGSizeMake(CGImageGetWidth(image), CGImageGetHeight(image)), largest, isIcon, isIcon, contentRect,
         ^(CGContextRef context, CGRect rect) { CGContextDrawImage(context, rect, image); });
     CGImageRelease(image);
     return thumbnail;

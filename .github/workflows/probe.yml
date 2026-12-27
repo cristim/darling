@@ -15,8 +15,8 @@ jobs:
           clang $F -DPROBE -framework QuickLookThumbnailing quicklook_thumbnails.m -o apple > a.txt 2>&1 &
           clang $F -Iinc -I. *umbnail*.m -o ours > o.txt 2>&1 &
           clang -w click-test.m -framework AppKit -o click > c.txt 2>&1 &
-          clang -w -fobjc-arc keys.m -framework AppKit -o keys > ck.txt 2>&1 & wait
+          wait
           echo "=== start"; grep -hE 'error:|Undefined' [aoc].txt | cut -d: -f1-5 | head -20
           run() { perl -e 'alarm 110; exec @ARGV' ./$1 > $1.log 2> $1.err; echo "exit $?" >> $1.log; }
-          run apple & run ours & run click; run keys; wait
-          for t in apple ours click keys; do echo "-- $t"; grep -E '^(FAIL|PASS|icon|cancelled|exit|key|back|defaults|mask)' $t.log; grep -c 'uncaught exception' $t.err; done; echo "=== done"
+          run apple & run ours & run click; wait
+          for t in apple ours click; do echo "-- $t"; grep -E '^(FAIL|PASS|icon|cancelled|exit|key|back|defaults|mask)' $t.log; grep -c 'uncaught exception' $t.err; done; echo "=== done"

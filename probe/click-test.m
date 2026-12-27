@@ -70,7 +70,7 @@ typedef void (^Events)(void);
 
 // A recognizer that needs the given number of clicks, with one for two clicks beside it if asked for.
 enum { Alone, SecondLast, SecondFirst };
-static void check(const char *what, const char *expected, int clicks, NSUInteger mask, int second, Events events)
+static void checkTrace(const char *what, const char *expected, int clicks, NSUInteger mask, int second, Events events)
 {
     Recorder *recorder = [[[Recorder alloc] init] autorelease];
     NSClickGestureRecognizer *one = [[[NSClickGestureRecognizer alloc] initWithTarget: recorder action: @selector(one:)] autorelease];
@@ -120,36 +120,55 @@ int main(void)
             failures++;
         }
 
-        Events twice = ^{ click(1); click(2); };
-        check("a click", "..1", 1, 1, Alone, ^{ click(1); });
-        check("two clicks", "..1..1", 1, 1, Alone, twice);
-        check("one of two clicks", "..", 2, 1, Alone, ^{ click(1); });
-        check("a double click", "....1", 2, 1, Alone, twice);
-        check("two slow clicks", "....", 2, 1, Alone, ^{ click(1); run(0.7); click(1); });
-        check("a triple click", "....1..", 2, 1, Alone, ^{ click(1); click(2); click(3); });
-        check("a second click without a first", "..", 2, 1, Alone, ^{ click(2); });
-        check("a click for both", "..1", 1, 1, SecondLast, ^{ click(1); });
-        check("a double click for both", "..1..2", 1, 1, SecondLast, twice);
-        check("a double click for both, in the other order", "..1..2", 1, 1, SecondFirst, twice);
+        for (int isSet = 0; isSet < 2; isSet++) {
+            if (isSet) {
+                recognizer.numberOfClicksRequired = 2;
+                recognizer.buttonMask = 6;
+            }
+            NSKeyedArchiver *archiver = [[[NSKeyedArchiver alloc] initRequiringSecureCoding: NO] autorelease];
+            [recognizer encodeWithCoder: archiver];
+            [archiver finishEncoding];
+            NSKeyedUnarchiver *unarchiver = [[[NSKeyedUnarchiver alloc] initForReadingFromData: archiver.encodedData error: NULL] autorelease];
+            unarchiver.requiresSecureCoding = NO;
+            BOOL hasClicks = [unarchiver containsValueForKey: @"NSClickGestureRecognizer.numberOfClicksRequired"];
+            BOOL hasMask = [unarchiver containsValueForKey: @"NSClickGestureRecognizer.buttonMask"];
+            NSClickGestureRecognizer *copy = [[[NSClickGestureRecognizer alloc] initWithCoder: unarchiver] autorelease];
+            if (hasClicks != isSet || hasMask != isSet || copy.numberOfClicksRequired != (isSet ? 2 : 1) || copy.buttonMask != (isSet ? 6 : 1)) {
+                printf("FAIL: archive %d\n", isSet);
+                failures++;
+            }
+        }
 
-        check("5 points away", "...1", 1, 1, Alone, ^{ drag(105); });
-        check("7 points away", "...", 1, 1, Alone, ^{ drag(107); });
-        check("there and back", "....", 1, 1, Alone, ^{
+        Events twice = ^{ click(1); click(2); };
+        checkTrace("a click", "..1", 1, 1, Alone, ^{ click(1); });
+        checkTrace("two clicks", "..1..1", 1, 1, Alone, twice);
+        checkTrace("one of two clicks", "..", 2, 1, Alone, ^{ click(1); });
+        checkTrace("a double click", "....1", 2, 1, Alone, twice);
+        checkTrace("two slow clicks", "....", 2, 1, Alone, ^{ click(1); run(0.7); click(1); });
+        checkTrace("a triple click", "....1..", 2, 1, Alone, ^{ click(1); click(2); click(3); });
+        checkTrace("a second click without a first", "..", 2, 1, Alone, ^{ click(2); });
+        checkTrace("a click for both", "..1", 1, 1, SecondLast, ^{ click(1); });
+        checkTrace("a double click for both", "..1..2", 1, 1, SecondLast, twice);
+        checkTrace("a double click for both, in the other order", "..1..2", 1, 1, SecondFirst, twice);
+
+        checkTrace("5 points away", "...1", 1, 1, Alone, ^{ drag(105); });
+        checkTrace("7 points away", "...", 1, 1, Alone, ^{ drag(107); });
+        checkTrace("there and back", "....", 1, 1, Alone, ^{
             post(NSEventTypeLeftMouseDown, 100, 1);
             post(NSEventTypeLeftMouseDragged, 160, 1);
             post(NSEventTypeLeftMouseDragged, 100, 1);
             post(NSEventTypeLeftMouseUp, 100, 1);
         });
-        check("away without a drag", "..", 1, 1, Alone, ^{
+        checkTrace("away without a drag", "..", 1, 1, Alone, ^{
             post(NSEventTypeLeftMouseDown, 100, 1);
             post(NSEventTypeLeftMouseUp, 160, 1);
         });
-        check("out of the view", "...1", 1, 1, Alone, ^{
+        checkTrace("out of the view", "...1", 1, 1, Alone, ^{
             post(NSEventTypeLeftMouseDown, 51, 1);
             post(NSEventTypeLeftMouseDragged, 49, 1);
             post(NSEventTypeLeftMouseUp, 49, 1);
         });
-        check("a long press", "..", 1, 1, Alone, ^{
+        checkTrace("a long press", "..", 1, 1, Alone, ^{
             post(NSEventTypeLeftMouseDown, 100, 1);
             run(1.5);
             post(NSEventTypeLeftMouseUp, 100, 1);
@@ -161,10 +180,17 @@ int main(void)
             post(NSEventTypeLeftMouseUp, 100, 1);
             post(NSEventTypeRightMouseUp, 100, 1);
         };
-        check("another button", "..", 1, 2, Alone, ^{ click(1); });
-        check("one of two buttons", "..", 1, 3, Alone, ^{ click(1); });
-        check("two buttons", "....1", 1, 3, Alone, both);
-        check("a disabled recognizer", "..", 1, 1, Alone, ^{
+        checkTrace("another button", "..", 1, 2, Alone, ^{ click(1); });
+        checkTrace("one of two buttons", "..", 1, 3, Alone, ^{ click(1); });
+        checkTrace("two buttons", "....1", 1, 3, Alone, both);
+        checkTrace("settings that stay the same", "..1", 1, 1, Alone, ^{
+            NSClickGestureRecognizer *pressed = [view.gestureRecognizers objectAtIndex: 0];
+            post(NSEventTypeLeftMouseDown, 100, 1);
+            pressed.enabled = YES;
+            pressed.buttonMask = 1;
+            post(NSEventTypeLeftMouseUp, 100, 1);
+        });
+        checkTrace("a disabled recognizer", "..", 1, 1, Alone, ^{
             [[view.gestureRecognizers objectAtIndex: 0] setEnabled: NO];
             click(1);
         });
