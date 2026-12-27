@@ -118,73 +118,89 @@ static void pin(int kind, const char *types) {
   } @catch (NSException *e) { printf("    exception %s\n", e.name.UTF8String); }
 }
 
+
+static NSImage *hint(NSString *n, NSInteger sc, NSFont *f) {
+  SEL s = NSSelectorFromString(@"mf_imageWithSystemSymbolName:hintScale:hintFont:");
+  return ((id (*)(id, SEL, id, NSInteger, id))[NSImage methodForSelector:s])([NSImage class], s, n, sc, f);
+}
+static NSString *sz(NSImage *i) { return i ? [NSString stringWithFormat:@"%g %g", i.size.width, i.size.height] : @"nil"; }
+
+static void fonts(void) {
+  NSString *names[] = {@"mailboxListFont", @"messageListSenderFont", @"messageListColumnFontBold", @"messageListFont", @"messageListColumnFont"};
+  NSFontTextStyle st[] = {NSFontTextStyleSubheadline, NSFontTextStyleBody, NSFontTextStyleHeadline, NSFontTextStyleCallout, NSFontTextStyleFootnote};
+  const char *sn[] = {"subheadline", "body", "headline", "callout", "footnote"};
+  for (int k = 0; k < 5; k++) {
+    NSFont *f = [NSFont performSelector:NSSelectorFromString(names[k])];
+    printf("%s line %g", names[k].UTF8String, f.ascender - f.descender + f.leading);
+    for (int j = 0; j < 5; j++) {
+      NSFont *p = [NSFont preferredFontForTextStyle:st[j] options:@{}];
+      NSFont *b = [NSFont fontWithDescriptor:[p.fontDescriptor fontDescriptorWithSymbolicTraits:p.fontDescriptor.symbolicTraits | NSFontDescriptorTraitBold] size:p.pointSize];
+      if ([f isEqual:b]) printf(" =boldTrait-%s", sn[j]);
+      NSFont *m = [[NSFontManager sharedFontManager] convertFont:p toHaveTrait:NSBoldFontMask];
+      if ([f isEqual:m]) printf(" =managerBold-%s", sn[j]);
+    }
+    NSFont *sys = [NSFont systemFontOfSize:f.pointSize];
+    if ([f isEqual:[[NSFontManager sharedFontManager] convertFont:sys toHaveTrait:NSBoldFontMask]]) printf(" =managerBoldSystem");
+    if ([f isEqual:[NSFont fontWithDescriptor:[sys.fontDescriptor fontDescriptorWithSymbolicTraits:NSFontDescriptorTraitBold] size:f.pointSize]]) printf(" =boldTraitSystem");
+    for (CGFloat s = 9; s <= 14; s++) if ([f isEqual:[NSFont boldSystemFontOfSize:s]]) printf(" =bold%g", s);
+    printf("\n");
+  }
+}
+
+static void cmpcfg(NSImage *i, NSFont *f) {
+  NSImage *base = [NSImage imageWithSystemSymbolName:@"envelope" accessibilityDescription:nil];
+  if ([i.symbolConfiguration isEqual:base.symbolConfiguration]) printf(" cfg=publicDefault");
+  if ([i.accessibilityDescription isEqual:base.accessibilityDescription]) printf(" desc=public");
+  printf(" sameClass %d", [i class] == [base class]);
+  if (!f) return;
+  double fw = [[f.fontDescriptor objectForKey:NSFontTraitsAttribute][NSFontWeightTrait] doubleValue];
+  double w[] = {fw, NSFontWeightRegular, NSFontWeightMedium, NSFontWeightSemibold, NSFontWeightBold};
+  const char *wn[] = {"fontW", "regular", "medium", "semibold", "bold"};
+  double p[] = {f.pointSize, f.capHeight, f.xHeight, f.ascender - f.descender};
+  const char *pn[] = {"point", "cap", "xheight", "line"};
+  for (int a = 0; a < 4; a++) for (int b = 0; b < 5; b++) {
+    for (int sc = 0; sc <= 3; sc++) {
+      NSImageSymbolConfiguration *c = sc ? [NSImageSymbolConfiguration configurationWithPointSize:p[a] weight:w[b] scale:sc] : [NSImageSymbolConfiguration configurationWithPointSize:p[a] weight:w[b]];
+      if ([i.symbolConfiguration isEqual:c]) printf(" cfg=%s,%s,scale%d", pn[a], wn[b], sc);
+    }
+  }
+}
+
 int main(int argc, char **argv) { @autoreleasepool {
+  setvbuf(stdout, NULL, _IONBF, 0);
   [NSApplication sharedApplication];
-  if (strcmp(argv[1], "none")) {
-    NSString *p = [NSString stringWithFormat:@"/System/Library/PrivateFrameworks/%s.framework/%s", argv[1], argv[1]];
-    printf("load %s: %d\n", argv[1], dlopen(p.UTF8String, RTLD_NOW) != NULL);
-  }
-  BOOL calls = argc > 2;
-  NSString *fonts[] = {@"mailboxListFont", @"messageListFont", @"messageListSenderFont", @"messageListColumnFont", @"messageListColumnFontBold", @"messageListInstantAnswerButtonFont"};
-  for (int k = 0; k < 6; k++) {
-    SEL s = NSSelectorFromString(fonts[k]);
-    BOOL r = [NSFont respondsToSelector:s];
-    printf("NSFont %s %d\n", fonts[k].UTF8String, r);
-    if (!r || !calls) continue;
-    who([NSFont class], s, YES);
-    @try { NSFont *f = [NSFont performSelector:s]; printf("  %s same %d\n", f ? fontDesc(f).UTF8String : "nil", f == [NSFont performSelector:s]); }
-    @catch (NSException *e) { printf("  exception %s\n", e.name.UTF8String); }
-  }
-  SEL cs = NSSelectorFromString(@"mailTertiaryLabelVibrantColor");
-  printf("NSColor mailTertiaryLabelVibrantColor %d\n", [NSColor respondsToSelector:cs]);
-  if (calls && [NSColor respondsToSelector:cs]) {
-    who([NSColor class], cs, YES);
-    @try { colorDesc([NSColor performSelector:cs]); } @catch (NSException *e) { printf("  exception %s\n", e.name.UTF8String); }
-  }
-  SEL i1 = NSSelectorFromString(@"mf_imageWithSystemSymbolName:"), i3 = NSSelectorFromString(@"mf_imageWithSystemSymbolName:hintScale:hintFont:"), ps = NSSelectorFromString(@"mf_pinToView:");
-  printf("NSImage mf_imageWithSystemSymbolName: %d\n", [NSImage respondsToSelector:i1]);
-  printf("NSImage mf_imageWithSystemSymbolName:hintScale:hintFont: %d\n", [NSImage respondsToSelector:i3]);
-  printf("NSView mf_pinToView: %d\n", [[NSView new] respondsToSelector:ps]);
-  if (calls && [NSImage respondsToSelector:i1]) {
-    who([NSImage class], i1, YES);
-    for (NSString *n in @[@"envelope", @"flag.fill", @"paperclip", @"darling.no.such.symbol", @""]) {
-      printf(" name %s\n", n.UTF8String);
-      @try {
-        imageDesc("public", [NSImage imageWithSystemSymbolName:n accessibilityDescription:nil], n);
-        NSImage *i = [NSImage performSelector:i1 withObject:n];
-        imageDesc("mf", i, n);
-        printf("  same %d\n", i == [NSImage performSelector:i1 withObject:n]);
-      } @catch (NSException *e) { printf("  exception %s\n", e.name.UTF8String); }
-    }
-    @try { imageDesc("nilName", [NSImage performSelector:i1 withObject:nil], @""); } @catch (NSException *e) { printf("  nil exception %s\n", e.name.UTF8String); }
-  }
-  if (calls && [NSImage respondsToSelector:i3]) {
-    who([NSImage class], i3, YES);
-    const char *t = method_getTypeEncoding(class_getClassMethod([NSImage class], i3));
-    char *scaleType = method_copyArgumentType(class_getClassMethod([NSImage class], i3), 3);
-    printf("  scale type %s\n", scaleType);
-    IMP imp = [NSImage methodForSelector:i3];
-    for (int sc = -1; sc <= 4; sc++) for (int fk = 0; fk < 5; fk++) {
-      NSFont *f = fk == 0 ? nil : fk == 1 ? [NSFont systemFontOfSize:13] : fk == 2 ? [NSFont systemFontOfSize:26] : fk == 3 ? [NSFont boldSystemFontOfSize:13] : [NSFont systemFontOfSize:11];
-      printf(" scale %d font %d\n", sc, fk);
-      @try {
-        NSImage *i = nil;
-        if (strchr("qQiIlL", scaleType[0])) i = ((id (*)(id, SEL, id, NSInteger, id))imp)([NSImage class], i3, @"envelope", sc, f);
-        else if (scaleType[0] == 'd') i = ((id (*)(id, SEL, id, double, id))imp)([NSImage class], i3, @"envelope", sc, f);
-        else continue;
-        imageDesc("mf", i, @"envelope");
-        if (sc >= 1 && sc <= 3 && f) {
-          NSImage *base = [NSImage imageWithSystemSymbolName:@"envelope" accessibilityDescription:nil];
-          CGFloat w = fk == 3 ? NSFontWeightBold : NSFontWeightRegular;
-          imageDesc("publicPointScale", [base imageWithSymbolConfiguration:[NSImageSymbolConfiguration configurationWithPointSize:f.pointSize weight:w scale:sc]], @"envelope");
-        }
-      } @catch (NSException *e) { printf("  exception %s\n", e.name.UTF8String); }
-    }
-    (void)t;
-  }
-  if (calls && [[NSView new] respondsToSelector:ps]) {
-    who([NSView class], ps, NO);
-    const char *t = method_getTypeEncoding(class_getInstanceMethod([NSView class], ps));
+  dlopen("/System/Library/PrivateFrameworks/MailUI.framework/MailUI", RTLD_NOW);
+  NSString *mode = @(argv[1]);
+  if ([mode isEqual:@"font"]) fonts();
+  if ([mode isEqual:@"pin"]) {
+    const char *t = method_getTypeEncoding(class_getInstanceMethod([NSView class], NSSelectorFromString(@"mf_pinToView:")));
     for (int k = 0; k < 5; k++) pin(k, t);
+  }
+  if ([mode isEqual:@"img"]) {
+    NSString *n = @"envelope";
+    SEL s1 = NSSelectorFromString(@"mf_imageWithSystemSymbolName:");
+    NSImage *i = [NSImage performSelector:s1 withObject:n];
+    printf("one:"); cmpcfg(i, nil); printf("\n");
+    NSImage *pub = [NSImage imageWithSystemSymbolName:n accessibilityDescription:nil];
+    printf("public fresh same object %d\n", pub == [NSImage imageWithSystemSymbolName:n accessibilityDescription:nil]);
+    for (int sc = 1; sc <= 3; sc++)
+      printf("public scale%d size %s\n", sc, sz([pub imageWithSymbolConfiguration:[NSImageSymbolConfiguration configurationWithScale:sc]]).UTF8String);
+    for (int ps = 11; ps <= 26; ps += ps == 11 ? 2 : 13) for (int sc = 0; sc <= 3; sc++) {
+      NSImageSymbolConfiguration *r = sc ? [NSImageSymbolConfiguration configurationWithPointSize:ps weight:NSFontWeightRegular scale:sc] : [NSImageSymbolConfiguration configurationWithPointSize:ps weight:NSFontWeightRegular];
+      NSImageSymbolConfiguration *b = sc ? [NSImageSymbolConfiguration configurationWithPointSize:ps weight:NSFontWeightBold scale:sc] : [NSImageSymbolConfiguration configurationWithPointSize:ps weight:NSFontWeightBold];
+      printf("public point%d scale%d regular %s bold %s\n", ps, sc, sz([pub imageWithSymbolConfiguration:r]).UTF8String, sz([pub imageWithSymbolConfiguration:b]).UTF8String);
+    }
+  }
+  if ([mode isEqual:@"hint"]) {
+    NSInteger sc = atoi(argv[2]); int fk = atoi(argv[3]);
+    NSFont *f = fk == 0 ? nil : fk == 1 ? [NSFont systemFontOfSize:13] : fk == 2 ? [NSFont systemFontOfSize:26] : fk == 3 ? [NSFont boldSystemFontOfSize:13] : [NSFont systemFontOfSize:11];
+    @try {
+      NSImage *i = hint(@"envelope", sc, f);
+      printf("hint scale %ld font %d size %s template %d", (long)sc, fk, sz(i).UTF8String, i.isTemplate);
+      cmpcfg(i, f);
+      printf(" again=%d", i == hint(@"envelope", sc, f));
+      printf(" unknown %s", sz(hint(@"darling.no.such.symbol", sc, f)).UTF8String);
+      printf(" nil %s\n", sz(hint(nil, sc, f)).UTF8String);
+    } @catch (NSException *e) { printf("hint scale %ld font %d exception %s\n", (long)sc, fk, e.name.UTF8String); }
   }
 } return 0; }
