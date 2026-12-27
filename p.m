@@ -54,6 +54,8 @@ static void testValues(void)
 	CNInstantMessageAddress *address = [[CNInstantMessageAddress alloc] initWithUsername:@"a" service:@"s"];
 	CHECK([address isEqual:[[CNInstantMessageAddress alloc] initWithUsername:@"a" service:@"s"]]);
 	CHECK([roundTrip(address, CNInstantMessageAddress.class) isEqual:address] && [[CNInstantMessageAddress new].username isEqual:@""]);
+	NSString *none = nil;
+	CHECK([[[CNInstantMessageAddress alloc] initWithUsername:none service:none].service isEqual:@""]);
 	CHECK([[CNInstantMessageAddress localizedStringForKey:CNInstantMessageAddressUsernameKey] isEqual:@"Address"]);
 	CHECK([[CNInstantMessageAddress localizedStringForService:CNInstantMessageServiceGoogleTalk] isEqual:@"Google Talk"]);
 }
@@ -67,6 +69,7 @@ static void testContact(void)
 	CHECK([empty isKeyAvailable:CNContactIdentifierKey] && [empty isKeyAvailable:CNContactNoteKey] && ![empty isKeyAvailable:@"nothing"]);
 	CHECK([empty areKeysAvailable:@[CNContactGivenNameKey, [CNContactFormatter descriptorForRequiredKeysForStyle:CNContactFormatterStyleFullName], [CNContact descriptorForAllComparatorKeys]]]);
 	CHECK([[CNContact localizedStringForKey:CNContactGivenNameKey] isEqual:@"First name"] && [CNContact localizedStringForKey:@"nothing"] == nil);
+	CHECK([CNContactGivenNameKey conformsToProtocol:@protocol(CNKeyDescriptor)]);
 	CHECK(![empty isUnifiedWithContactWithIdentifier:empty.identifier]);
 
 	CNMutableContact *contact = make(@{@"givenName": @"Ann", @"familyName": @"Lee"});
@@ -81,7 +84,7 @@ static void testContact(void)
 
 	changed.givenName = @"";
 	CNContact *cleared = [changed copy];
-	changed.givenName = (id)nil;
+	[changed setValue:nil forKey:@"givenName"];
 	CHECK([changed isEqual:cleared] && [changed.givenName isEqual:@""]);
 	NSMutableString *text = [@"Ann" mutableCopy];
 	changed.givenName = text;
@@ -94,15 +97,19 @@ static void testContact(void)
 	RAISES(@"CNPropertyInvalidTypeException", changed.phoneNumbers = (id)@[[CNLabeledValue labeledValueWithLabel:nil value:@"text"]]);
 
 	contact.contactType = CNContactTypeOrganization;
-	contact.birthday = [NSDateComponents new];
-	contact.birthday.day = 3;
+	NSDateComponents *day = [NSDateComponents new];
+	day.day = 3;
+	contact.birthday = day;
+	day.day = 4;
+	contact.birthday.day = 5;
+	CHECK(contact.birthday.day == 3);
 	contact.imageData = [NSData dataWithBytes:"abc" length:3];
 	CHECK(contact.imageDataAvailable && contact.thumbnailImageData == nil);
 	contact.socialProfiles = @[[CNLabeledValue labeledValueWithLabel:nil value:[[CNSocialProfile alloc] initWithUrlString:nil username:@"n" userIdentifier:nil service:@"s"]]];
 	contact.contactRelations = @[[CNLabeledValue labeledValueWithLabel:nil value:[CNContactRelation contactRelationWithName:@"Bea"]]];
 	contact.instantMessageAddresses = @[[CNLabeledValue labeledValueWithLabel:nil value:[[CNInstantMessageAddress alloc] initWithUsername:@"a" service:@"s"]]];
 	CNContact *decoded = roundTrip(contact, CNContact.class);
-	CHECK([decoded isEqual:contact] && [decoded isKindOfClass:CNMutableContact.class] && decoded.contactType == CNContactTypeOrganization);
+	CHECK([decoded isEqual:contact] && [decoded isKindOfClass:CNMutableContact.class] && decoded.contactType == CNContactTypeOrganization && decoded.birthday.day == 3);
 	contact.imageData = nil;
 	CHECK(!contact.imageDataAvailable);
 }
@@ -156,6 +163,9 @@ static void testOrder(void)
 	NSString *family = @"Eva 9, Eve 10, Q Zzz, Al Abel, Bob abel, Bbb, Cy, Dow, Mid, Nick, ann Zed, -";
 	CHECK([sorted(contacts, CNContactSortOrderFamilyName) isEqual:family] && [sorted(contacts, CNContactSortOrderNone) isEqual:family]);
 	CHECK([sorted(contacts, CNContactSortOrderGivenName) isEqual:@"Al Abel, ann Zed, Bbb, Bob abel, Cy, Dow, Eva 9, Eve 10, Mid, Nick, Q Zzz, -"]);
+	contacts = @[make(@{@"nickname": @"Bn", @"organizationName": @"Ax"}), make(@{@"givenName": @"Cg", @"contactType": @1}), make(@{@"givenName": @"Zo", @"familyName": @"de la Cruz"}),
+		make(@{@"givenName": @"Ad", @"familyName": @"De La Cruz"}), make(@{@"familyName": @"De La Cruz"}), make(@{@"organizationName": @"Zz", @"phoneticOrganizationName": @"Ba"}), make(@{@"organizationName": @"Bb"})];
+	CHECK([sorted(contacts, CNContactSortOrderFamilyName) isEqual:@"Zz, Bb, Bn, Cg, De La Cruz, Ad De La Cruz, Zo de la Cruz"]);
 }
 
 int main(void)
