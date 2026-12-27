@@ -2,23 +2,24 @@
 
 import Foundation
 
-/// Whether the user agreed to be tracked. Nobody has, until an application calls allow().
+/// Whether the user agreed to be tracked.
 /// Kept in the user defaults of the application, not in the keychain as on macOS, so applications of one access group do not share it.
 public final class TrackingConsent: NSObject {
 	public static let shared = TrackingConsent(keychainAccessGroup: "")
 	private let key: String
-	private let initialPermission: Bool
 
 	public init(keychainAccessGroup: String, initialPermission: Bool) {
 		key = "AppAnalytics.trackingConsent." + keychainAccessGroup
-		self.initialPermission = initialPermission
+		// QUIRK: the first value is remembered, later ones change nothing; only allow() does. Tier 2 (black-box), macOS 26.7.3,
+		// appanalytics_events. There, an unsigned program has one permission for all access groups; here each has its own.
+		if UserDefaults.standard.object(forKey: key) == nil { UserDefaults.standard.set(initialPermission, forKey: key) }
 	}
 
 	public convenience init(keychainAccessGroup: String) { self.init(keychainAccessGroup: keychainAccessGroup, initialPermission: false) }
 
 	public func allow() { UserDefaults.standard.set(true, forKey: key) }
 
-	var isAllowed: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? initialPermission }
+	var isAllowed: Bool { UserDefaults.standard.bool(forKey: key) }
 }
 
 /// Tells whether the application ended without saying so. GUESS: the names of the requirements.

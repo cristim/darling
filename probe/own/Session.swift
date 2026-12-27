@@ -238,8 +238,9 @@ public final class SessionManager {
 	var isDiagnosticSubmissionAllowed: Bool { consentProvider.status == .allowed }
 	var appSessionID: String? { owner?.appSessionID }
 
+	/// QUIRK: without a TrackingConsent, nobody is asked. Tier 2 (black-box), macOS 26.7.3, appanalytics_events.
 	func isAllowed(tracking: Bool, diagnostics: Bool) -> Bool {
-		(!tracking || consent?.isAllowed == true) && (!diagnostics || isDiagnosticSubmissionAllowed)
+		(!tracking || consent?.isAllowed ?? true) && (!diagnostics || isDiagnosticSubmissionAllowed)
 	}
 
 	deinit { queue.setSpecific(key: Self.onQueue, value: nil) }

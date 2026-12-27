@@ -86,9 +86,9 @@ final class Collector: EventProcessorType {
 	func number(_ key: String, _ name: String) -> Double { (part(key)[name] as? NSNumber)?.doubleValue ?? -1 }
 }
 
-func make(_ options: SessionManager.Options, tracking: Bool = false) -> (AppSessionManager, SessionManager, Collector) {
+func make(_ options: SessionManager.Options, _ consent: TrackingConsent?) -> (AppSessionManager, SessionManager, Collector) {
 	let app = AppSessionManager(
-		trackingConsent: TrackingConsent(keychainAccessGroup: tracking ? "org.darlinghq.test.yes" : "org.darlinghq.test.no", initialPermission: tracking), crashDetector: CrashDetector.shared,
+		trackingConsent: consent, crashDetector: CrashDetector.shared,
 		summaryEventConfiguration: .disabled, userDataConfiguration: nil, diagnosticsConsentProvider: .custom { .disallowed })
 	let manager = app.createSessionManager(with: SessionManagerConfiguration(
 		options: options, flushProcessor: FlushProcessor(flushEvents: [.didEndSession], flushInterval: 60),
@@ -102,7 +102,7 @@ func make(_ options: SessionManager.Options, tracking: Bool = false) -> (AppSess
 func failed<Event>(_ result: EventSubmitResult<Event>) -> Bool { Mirror(reflecting: result).children.first?.label != "success" }
 
 func strict() {
-	let (app, manager, collector) = make([], tracking: true)
+	let (app, manager, collector) = make([], nil)
 	func send<Event: EventType>(_ type: Event.Type) {
 		manager.tracker.submit(type, onlyIfTimed: false) { collector.add(failed($0) ? "failed" : "sent") }
 	}
@@ -113,7 +113,7 @@ func strict() {
 	send(Read.self)
 	send(NeedsConsent.self)
 	got = collector.take(4)
-	check(got == ["start", "failed", "NeedsConsent", "sent"], "strict: an event without its data fails, one with consent does not", got)
+	check(got == ["start", "failed", "NeedsConsent", "sent"], "strict: an event without its data fails, one that nobody has to be asked about does not", got)
 	manager.endSync()
 	got = collector.take(1)
 	check(got == ["end"], "the end, at once", got)
@@ -124,7 +124,9 @@ func strict() {
 }
 
 func lenient() {
-	let (app, manager, collector) = make([.gracefulNoSessionEventSubmission, .gracefulEventCreation])
+	// Consent is remembered. On macOS that is for all groups if the program is not signed, so a second run fails there.
+	let group = "org.darlinghq.test." + UUID().uuidString, consent = TrackingConsent(keychainAccessGroup: group, initialPermission: false)
+	let (app, manager, collector) = make([.gracefulNoSessionEventSubmission, .gracefulEventCreation], consent)
 	let tracker = manager.tracker.chain(name: "child", identifier: "id7")
 	func send<Event: EventType>(_ type: Event.Type, onlyIfTimed: Bool = false) { tracker.submit(type, onlyIfTimed: onlyIfTimed, completion: nil) }
 	func push(_ title: String, _ traits: [DataEventTrait] = [], to tracker: Tracker) {
@@ -193,6 +195,13 @@ func lenient() {
 	send(Unlikely.self)
 	got = collector.take(1)
 	check(got == ["Unlikely"], "an event needs consent to tracking, and no luck", got)
+	_ = TrackingConsent(keychainAccessGroup: group, initialPermission: true)
+	send(NeedsConsent.self)
+	check(collector.take(0) == [], "only the first permission counts")
+	consent.allow()
+	send(NeedsConsent.self)
+	got = collector.take(1)
+	check(got == ["NeedsConsent"], "allowed", got)
 
 	// Time
 	send(Timed.self, onlyIfTimed: true)
