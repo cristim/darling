@@ -56,14 +56,14 @@ static NSString *shown(NSAttributedString *a)
 	return s;
 }
 
-static void check(int line, NSString *got, NSString *expected)
+static void checkString(int line, NSString *got, NSString *expected)
 {
 	if (![got isEqual: expected]) {
 		printf("FAIL line %d: %s\n    expected %s\n", line, [got UTF8String], [expected UTF8String]);
 		failures++;
 	}
 }
-#define SHOWS(string, expected) check(__LINE__, shown((NSAttributedString *)[string cfAttributedString]), expected)
+#define SHOWS(string, expected) checkString(__LINE__, shown((NSAttributedString *)[string cfAttributedString]), expected)
 #define CHECK(...) do { if (!(__VA_ARGS__)) { printf("FAIL line %d: %s\n", __LINE__, #__VA_ARGS__); failures++; } } while (0)
 #define WHOLE @"hello 0+1{k=v} 1+2{k=v,r=w} 3+2{k=v}"
 
@@ -72,7 +72,7 @@ int main(void)
 	@autoreleasepool {
 		AXAttributedString *s = make(), *other;
 		SHOWS(s, WHOLE);
-		check(__LINE__, shown([s attributedString]), WHOLE);
+		checkString(__LINE__, shown([s attributedString]), WHOLE);
 		CHECK([s isEqual: @"hello"] && [@"hello" isEqual: s] && [s hash] == [@"hello" hash] && [[s string] isEqual: @"hello"]);
 		CHECK([s isAXAttributedString] && ![@"hello" isAXAttributedString] && ![[s string] isAXAttributedString]);
 		CHECK([s hasAttribute: @"k"] && [s hasAttribute: @"r"] && ![s hasAttribute: @"z"] && ![s hasAttribute: nil]);
@@ -82,15 +82,15 @@ int main(void)
 		[s setAttribute: @"last" forKey: @"r" withRange: NSMakeRange(3, 2)];
 		CHECK([[s attributeValueForKey: @"r"] isEqual: @"w"]);
 		CHECK([[s coalescedAttributes] isEqual: @{ @"k": @"v", @"r": @"last" }]);
-		[s = make() setAttribute: nil forKey: @"k"];
+		[(s = make()) setAttribute: nil forKey: @"k"];
 		SHOWS(s, @"hello 0+1{} 1+2{r=w} 3+2{}");
-		[s = make() setAttribute: @"n" forKey: @"r"];
+		[(s = make()) setAttribute: @"n" forKey: @"r"];
 		SHOWS(s, @"hello 0+5{k=v,r=n}");
-		[s = make() setAttributes: @{ @"a": @1 } withRange: NSMakeRange(2, 2)];
+		[(s = make()) setAttributes: @{ @"a": @1 } withRange: NSMakeRange(2, 2)];
 		SHOWS(s, @"hello 0+1{k=v} 1+1{k=v,r=w} 2+1{a=1,k=v,r=w} 3+1{a=1,k=v} 4+1{k=v}");
-		[s = make() setAttributes: @{ @"k": @2 }];
+		[(s = make()) setAttributes: @{ @"k": @2 }];
 		SHOWS(s, @"hello 0+1{k=2} 1+2{k=2,r=w} 3+2{k=2}");
-		[s = make() removeAttributes: @[ @"k", @"zz" ]];
+		[(s = make()) removeAttributes: @[ @"k", @"zz" ]];
 		SHOWS(s, @"hello 0+1{} 1+2{r=w} 3+2{}");
 		s = make();
 		[s setAttribute: @"o" forKey: nil];
@@ -113,26 +113,26 @@ int main(void)
 		CHECK(covered == 3 && runs == 2);
 
 		// Editing
-		[s = make() appendString: @" you"];
+		[(s = make()) appendString: @" you"];
 		SHOWS(s, @"hello you 0+1{k=v} 1+2{k=v,r=w} 3+2{k=v} 5+4{}");
 		[s appendFormat: @"%d", 5];
 		SHOWS(s, @"hello you5 0+1{k=v} 1+2{k=v,r=w} 3+2{k=v} 5+5{}");
 		other = [AXAttributedString axAttributedStringWithString: @" you"];
 		[other setAttribute: @"y" forKey: @"y"];
-		[s = make() appendString: other];
+		[(s = make()) appendString: other];
 		SHOWS(s, @"hello you 0+1{k=v} 1+2{k=v,r=w} 3+2{k=v} 5+4{y=y}");
-		[s = make() appendAXAttributedString: other];
+		[(s = make()) appendAXAttributedString: other];
 		[s appendAXAttributedString: nil];
 		SHOWS(s, @"hello you 0+1{k=v} 1+2{k=v,r=w} 3+2{k=v} 5+4{y=y}");
-		[s = make() insertString: @"XX" atIndex: 0];
+		[(s = make()) insertString: @"XX" atIndex: 0];
 		SHOWS(s, @"XXhello 0+3{k=v} 3+2{k=v,r=w} 5+2{k=v}");
 		[s insertString: @"YY" atIndex: 4];
 		SHOWS(s, @"XXheYYllo 0+3{k=v} 3+4{k=v,r=w} 7+2{k=v}");
-		[s = make() deleteCharactersInRange: NSMakeRange(0, 2)];
+		[(s = make()) deleteCharactersInRange: NSMakeRange(0, 2)];
 		SHOWS(s, @"llo 0+1{k=v,r=w} 1+2{k=v}");
-		[s = make() replaceCharactersInRange: NSMakeRange(1, 1) withString: @"EE"];
+		[(s = make()) replaceCharactersInRange: NSMakeRange(1, 1) withString: @"EE"];
 		SHOWS(s, @"hEEllo 0+1{k=v} 1+3{k=v,r=w} 4+2{k=v}");
-		[s = make() setString: @"new text"];
+		[(s = make()) setString: @"new text"];
 		SHOWS(s, @"new text 0+8{k=v}");
 		[s setString: @""];
 		[s appendString: @"q"];

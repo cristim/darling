@@ -14,3 +14,4 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           xcrun clang -w t.m -framework Foundation -Wl,-undefined,dynamic_lookup -c -o t.o && xcrun clang t.o -framework Foundation -F$(xcrun --show-sdk-path)/System/Library/PrivateFrameworks -framework AXRuntime -o t && ./t || echo "exit code $?"
+          xcrun clang -w -fobjc-arc w.m -framework Foundation -framework WebKit -o w && ./w || echo "exit code $?"
