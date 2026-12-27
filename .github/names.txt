@@ -1,1 +1,1 @@
-ScreenSharingUI ClassKit EmailFoundation MailCore Email
+ClassKit Accounts
