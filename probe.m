@@ -15,6 +15,7 @@
 enum { kSize = 64, kFrames = 12 };
 
 static int failures;
+static BOOL colorsSkipped;
 static id<MTLCommandQueue> queue;
 
 static void expect(BOOL condition, const char *what) {
@@ -164,6 +165,7 @@ static void expectColor(NSWindow *window, int red, int green, const char *what) 
     if (!readColor(window, &r, &g, &b)) {
         printf("%s: %s: no pixels\n", getenv("PLANE_GRAB") ? "FAIL" : "SKIP", what);
         failures += getenv("PLANE_GRAB") != NULL;
+        colorsSkipped = YES;
         return;
     }
     printf("INFO %s: %u,%u,%u\n", what, r, g, b);
@@ -210,6 +212,6 @@ int main(void) {
             [window close];
         }
     }
-    puts(failures ? "FAILED" : "PASSED");
+    puts(failures ? "FAILED" : colorsSkipped ? "PASSED, but the colours were not checked" : "PASSED");
     return failures != 0;
 }
