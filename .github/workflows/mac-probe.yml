@@ -1,0 +1,16 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/mac-apptest3']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          xcrun --sdk macosx clang -w -fno-objc-arc -target x86_64-apple-ios17.0-macabi c.m -framework Foundation -framework CoreGraphics -o c && codesign -s - -f c && ./c || echo "A8 catalyst exit code $?"
