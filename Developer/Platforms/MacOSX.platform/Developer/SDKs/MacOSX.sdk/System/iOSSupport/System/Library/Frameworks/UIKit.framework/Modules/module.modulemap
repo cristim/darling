@@ -1,5 +1,0 @@
-framework module UIKit [system] {
-  umbrella header "UIKit.h"
-  export *
-  module * { export * }
-}

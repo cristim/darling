@@ -1,1 +1,0 @@
-../../../../../../../../src/libate/include/AppleTextureEncoder.h

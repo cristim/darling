@@ -1,0 +1,15 @@
+name: mail selectors probe
+on: push
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sw_vers -productVersion
+          clang -w -fno-objc-arc probe/mail-probe1.m -framework AppKit -o p
+          for f in none MailCore MailSupport MailUI Mail; do echo "=== $f"; OS_ACTIVITY_MODE=disable ./p $f 2>&1 | grep -vE "^objc|Class .* implemented" | cut -c1-200; echo "exit ${PIPESTATUS[0]}"; done
+          for f in Mail MailUI; do echo "=== calls $f"; OS_ACTIVITY_MODE=disable ./p $f calls 2>&1 | grep -vE "^objc|Class .* implemented" | cut -c1-250; echo "exit ${PIPESTATUS[0]}"; done
