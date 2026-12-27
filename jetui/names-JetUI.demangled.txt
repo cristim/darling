@@ -1,0 +1,391 @@
+static (extension in JetUI):Foundation.Locale.storefront.getter : Foundation.Locale
+protocol witness table for CoreGraphics.CGFloat : JetUI.AnyDimension in JetUI
+static JetUI.JetFontTextStyle.subheadline.getter : JetUI.JetFontTextStyle
+static JetUI.JetFontTextStyle.body.getter : JetUI.JetFontTextStyle
+static JetUI.JetFontTextStyle.title0.getter : JetUI.JetFontTextStyle
+static JetUI.JetFontTextStyle.title1.getter : JetUI.JetFontTextStyle
+static JetUI.JetFontTextStyle.title2.getter : JetUI.JetFontTextStyle
+static JetUI.JetFontTextStyle.title3.getter : JetUI.JetFontTextStyle
+static JetUI.JetFontTextStyle.callout.getter : JetUI.JetFontTextStyle
+static JetUI.JetFontTextStyle.caption1.getter : JetUI.JetFontTextStyle
+static JetUI.JetFontTextStyle.caption2.getter : JetUI.JetFontTextStyle
+static JetUI.JetFontTextStyle.footnote.getter : JetUI.JetFontTextStyle
+static JetUI.JetFontTextStyle.headline.getter : JetUI.JetFontTextStyle
+JetUI.JetFontTextStyle.init(rawValue: Swift.String) -> JetUI.JetFontTextStyle
+type metadata accessor for JetUI.JetFontTextStyle
+nominal type descriptor for JetUI.JetFontTextStyle
+dispatch thunk of JetUI.JetTraitsViewController.traitCollection.getter : __C.JUTraitCollection
+method descriptor for JetUI.JetTraitsViewController.traitCollectionDidChange(__C.JUTraitCollection?) -> ()
+type metadata accessor for JetUI.JetTraitsViewController
+nominal type descriptor for JetUI.JetTraitsViewController
+method lookup function for JetUI.JetTraitsViewController
+static JetUI.JetFontDescriptorSymbolicTraits.traitLooseLeading.getter : JetUI.JetFontDescriptorSymbolicTraits
+static JetUI.JetFontDescriptorSymbolicTraits.traitTightLeading.getter : JetUI.JetFontDescriptorSymbolicTraits
+JetUI.JetFontDescriptorSymbolicTraits.init(rawValue: Swift.UInt32) -> JetUI.JetFontDescriptorSymbolicTraits
+static JetUI.JetFontDescriptorSymbolicTraits.traitBold.getter : JetUI.JetFontDescriptorSymbolicTraits
+type metadata accessor for JetUI.JetFontDescriptorSymbolicTraits
+nominal type descriptor for JetUI.JetFontDescriptorSymbolicTraits
+protocol conformance descriptor for JetUI.JetFontDescriptorSymbolicTraits : Swift.SetAlgebra in JetUI
+static JetUI.Dimensions.defaultRoundingRule.getter : Swift.FloatingPointRoundingRule
+enum case for JetUI.FontSource.useCase(JetUI.FontSource.Type) -> (JetUI.FontUseCase) -> JetUI.FontSource
+enum case for JetUI.FontSource.textStyle(JetUI.FontSource.Type) -> (JetUI.JetFontTextStyle) -> JetUI.FontSource
+protocol witness table for JetUI.FontSource : JetUI.CustomTextStyle in JetUI
+type metadata accessor for JetUI.FontSource
+nominal type descriptor for JetUI.FontSource
+JetUI.LayoutRect.init(representing: __C.CGRect) -> JetUI.LayoutRect
+JetUI.LayoutRect.init(x: CoreGraphics.CGFloat, y: CoreGraphics.CGFloat, width: CoreGraphics.CGFloat, height: CoreGraphics.CGFloat, firstBaseline: CoreGraphics.CGFloat, lastBaseline: CoreGraphics.CGFloat) -> JetUI.LayoutRect
+JetUI.LayoutRect.size.getter : __C.CGSize
+JetUI.LayoutRect.init(origin: __C.CGPoint, measurements: __C.JUMeasurements) -> JetUI.LayoutRect
+JetUI.LayoutRect.origin.getter : __C.CGPoint
+JetUI.LayoutRect.baselines.getter : JetUI.Baselines
+type metadata accessor for JetUI.LayoutRect
+protocol descriptor for JetUI.LayoutView
+dispatch thunk of JetUI.LayoutView.hasContent.getter : Swift.Bool
+dispatch thunk of JetUI.LayoutView.frame.modify : __C.CGRect
+dispatch thunk of JetUI.LayoutView.frame.getter : __C.CGRect
+dispatch thunk of JetUI.LayoutView.frame.setter : __C.CGRect
+dispatch thunk of JetUI.LayoutView.isHidden.getter : Swift.Bool
+dispatch thunk of JetUI.LayoutView.isHidden.setter : Swift.Bool
+(extension in JetUI):JetUI.LayoutView.withLayoutMargins(__C.NSEdgeInsets) -> JetUI.LayoutView
+(extension in JetUI):JetUI.LayoutView.withMeasurements(representing: __C.CGSize) -> JetUI.LayoutView
+(extension in JetUI):JetUI.LayoutView.withMeasurements(__C.JUMeasurements) -> JetUI.LayoutView
+protocol descriptor for JetUI.Measurable
+dispatch thunk of JetUI.Measurable.measurements(fitting: __C.CGSize, in: JetUI.JetTraitEnvironment) -> __C.JUMeasurements
+method descriptor for JetUI.Measurable.measurements(fitting: __C.CGSize, in: JetUI.JetTraitEnvironment) -> __C.JUMeasurements
+(extension in JetUI):JetUI.Measurable.measuredSize(fitting: __C.CGSize, in: JetUI.JetTraitEnvironment) -> __C.CGSize
+(extension in JetUI):JetUI.Measurable.placeable.getter : JetUI.Placeable
+JetUI.AspectRatio.horizontal.getter : CoreGraphics.CGFloat
+JetUI.AspectRatio.verticalFraction.getter : CoreGraphics.CGFloat
+JetUI.AspectRatio.horizontalFraction.getter : CoreGraphics.CGFloat
+JetUI.AspectRatio.width(fromHeight: CoreGraphics.CGFloat) -> CoreGraphics.CGFloat
+JetUI.AspectRatio.height(fromWidth: CoreGraphics.CGFloat) -> CoreGraphics.CGFloat
+static JetUI.AspectRatio.square.getter : JetUI.AspectRatio
+JetUI.AspectRatio.vertical.getter : CoreGraphics.CGFloat
+type metadata accessor for JetUI.AspectRatio
+nominal type descriptor for JetUI.AspectRatio
+JetUI.AspectRatio.init(CoreGraphics.CGFloat, CoreGraphics.CGFloat) -> JetUI.AspectRatio
+JetUI.FontUseCase.makeFontDescriptor(compatibleWith: __C.JUTraitCollection) -> __C.NSFontDescriptor
+enum case for JetUI.FontUseCase.systemFont(JetUI.FontUseCase.Type) -> (Swift.String, (__C.JUContentSizeCategory) -> CoreGraphics.CGFloat, __C.NSFontWeight) -> JetUI.FontUseCase
+enum case for JetUI.FontUseCase.preferredFont(JetUI.FontUseCase.Type) -> (JetUI.JetFontTextStyle, JetUI.JetFontDescriptorSymbolicTraits) -> JetUI.FontUseCase
+enum case for JetUI.FontUseCase.preferredFontDerivative(JetUI.FontUseCase.Type) -> (JetUI.JetFontTextStyle, __C.NSFontWeight) -> JetUI.FontUseCase
+static JetUI.FontUseCase.== infix(JetUI.FontUseCase, JetUI.FontUseCase) -> Swift.Bool
+type metadata accessor for JetUI.FontUseCase
+nominal type descriptor for JetUI.FontUseCase
+protocol conformance descriptor for JetUI.FontUseCase : Swift.Hashable in JetUI
+protocol conformance descriptor for JetUI.FontUseCase : Swift.Equatable in JetUI
+protocol descriptor for JetUI.AnyDimension
+dispatch thunk of JetUI.AnyDimension.rawValue(in: JetUI.JetTraitEnvironment) -> CoreGraphics.CGFloat
+(extension in JetUI):JetUI.AnyDimension.bottomMargin(from: __C.JUMeasurements, in: JetUI.JetTraitEnvironment) -> CoreGraphics.CGFloat
+(extension in JetUI):JetUI.AnyDimension.estimatedTopMargin(for: __C.NSFont, in: JetUI.JetTraitEnvironment) -> CoreGraphics.CGFloat
+(extension in JetUI):JetUI.AnyDimension.estimatedBottomMargin(for: __C.NSFont, in: JetUI.JetTraitEnvironment) -> CoreGraphics.CGFloat
+(extension in JetUI):JetUI.AnyDimension.value(in: JetUI.JetTraitEnvironment, rounded: Swift.FloatingPointRoundingRule) -> CoreGraphics.CGFloat
+(extension in JetUI):JetUI.AnyDimension.value(with: __C.JUTraitCollection) -> CoreGraphics.CGFloat
+(extension in JetUI):JetUI.AnyDimension.topMargin(from: __C.JUMeasurements, in: JetUI.JetTraitEnvironment) -> CoreGraphics.CGFloat
+dispatch thunk of JetUI.CustomLayout.layout.getter : A.Layout
+JetUI.ViewRecycler.init() -> JetUI.ViewRecycler<A>
+type metadata accessor for JetUI.ViewRecycler
+nominal type descriptor for JetUI.ViewRecycler
+protocol conformance descriptor for JetUI.ViewRecycler<A> : JetUI.Recycler in JetUI
+JetUI.DisjointStack.Properties.leadingEdge.setter : JetUI.DisjointStack.EdgePosition
+JetUI.DisjointStack.Properties.trailingEdge.setter : JetUI.DisjointStack.EdgePosition
+JetUI.DisjointStack.Properties.topEdge.setter : JetUI.DisjointStack.EdgePosition
+enum case for JetUI.DisjointStack.EdgePosition.anchored(JetUI.DisjointStack.EdgePosition.Type) -> (JetUI.AnyDimension) -> JetUI.DisjointStack.EdgePosition
+type metadata accessor for JetUI.DisjointStack.EdgePosition
+JetUI.DisjointStack.init(with: ((inout JetUI.DisjointStack.Properties) -> ())?) -> JetUI.DisjointStack
+JetUI.DisjointStack.inserting(_: JetUI.Placeable, at: Swift.Int?, with: ((inout JetUI.DisjointStack.Properties) -> ())?) -> JetUI.DisjointStack
+protocol witness table for JetUI.DisjointStack : JetUI.Placeable in JetUI
+type metadata accessor for JetUI.DisjointStack
+protocol conformance descriptor for JetUI.VerticalStack.Placements : JetUI.PlacementSequence in JetUI
+type metadata accessor for JetUI.VerticalStack.Placements
+protocol conformance descriptor for JetUI.VerticalStack.Placements : Swift.Sequence in JetUI
+protocol conformance descriptor for JetUI.VerticalStack.Placements : Swift.IteratorProtocol in JetUI
+JetUI.VerticalStack.Properties.topSpacing.setter : JetUI.AnyDimension
+JetUI.VerticalStack.Properties.bottomSpacing.setter : JetUI.AnyDimension
+JetUI.VerticalStack.Properties.edgesAlignedToBaseline.setter : JetUI.VerticalStack.Edge
+JetUI.VerticalStack.Properties.alignment.setter : JetUI.VerticalStack.Alignment
+static JetUI.VerticalStack.Edge.top.getter : JetUI.VerticalStack.Edge
+static JetUI.VerticalStack.Edge.bottom.getter : JetUI.VerticalStack.Edge
+JetUI.VerticalStack.Edge.init(rawValue: Swift.UInt) -> JetUI.VerticalStack.Edge
+JetUI.VerticalStack.init(with: ((inout JetUI.VerticalStack.Properties) -> ())?) -> JetUI.VerticalStack
+JetUI.VerticalStack.adding(_: JetUI.Placeable, with: ((inout JetUI.VerticalStack.Properties) -> ())?) -> JetUI.VerticalStack
+protocol conformance descriptor for JetUI.VerticalStack : JetUI.PrimitiveLayout in JetUI
+protocol witness table for JetUI.VerticalStack : JetUI.Placeable in JetUI
+type metadata accessor for JetUI.VerticalStack
+nominal type descriptor for JetUI.VerticalStack
+static JetUI.ZeroDimension.zero.getter : JetUI.ZeroDimension
+protocol witness table for JetUI.ZeroDimension : JetUI.AnyDimension in JetUI
+type metadata accessor for JetUI.ZeroDimension
+protocol descriptor for JetUI.LayoutTextView
+method descriptor for JetUI.LayoutTextView.isTextExtraTall.getter : Swift.Bool
+method descriptor for JetUI.LayoutTextView.textLength.getter : Swift.Int
+method descriptor for JetUI.LayoutTextView.lineBreakMode.modify : __C.NSLineBreakMode
+method descriptor for JetUI.LayoutTextView.lineBreakMode.getter : __C.NSLineBreakMode
+method descriptor for JetUI.LayoutTextView.lineBreakMode.setter : __C.NSLineBreakMode
+method descriptor for JetUI.LayoutTextView.numberOfLines.modify : Swift.Int
+method descriptor for JetUI.LayoutTextView.numberOfLines.getter : Swift.Int
+dispatch thunk of JetUI.LayoutTextView.numberOfLines.setter : Swift.Int
+method descriptor for JetUI.LayoutTextView.numberOfLines.setter : Swift.Int
+method descriptor for JetUI.LayoutTextView.languageAwareOutsets.getter : __C.NSEdgeInsets
+method descriptor for JetUI.LayoutTextView.font.modify : __C.NSFont?
+dispatch thunk of JetUI.LayoutTextView.font.getter : __C.NSFont?
+method descriptor for JetUI.LayoutTextView.font.getter : __C.NSFont?
+method descriptor for JetUI.LayoutTextView.font.setter : __C.NSFont?
+base conformance descriptor for JetUI.LayoutTextView: JetUI.LayoutView
+(extension in JetUI):JetUI.LayoutTextView.estimatedNumberOfLines(from: __C.JUMeasurements) -> Swift.Int
+JetUI.TextAppearance.withTextAlignment(__C.NSTextAlignment) -> JetUI.TextAppearance
+JetUI.TextAppearance.withLineSpacing(Swift.Int) -> JetUI.TextAppearance
+JetUI.TextAppearance.withLineBreakMode(__C.NSLineBreakMode) -> JetUI.TextAppearance
+JetUI.TextAppearance.withNumberOfLines(Swift.Int) -> JetUI.TextAppearance
+JetUI.TextAppearance.withFont(__C.NSFont) -> JetUI.TextAppearance
+JetUI.TextAppearance.init() -> JetUI.TextAppearance
+type metadata accessor for JetUI.TextAppearance
+static JetUI.TextMeasurable.defaultTextAlignment.getter : __C.NSTextAlignment
+static JetUI.TextMeasurable.defaultLineBreakMode.getter : __C.NSLineBreakMode
+JetUI.HorizontalStack.Properties.leadingSpacing.setter : JetUI.AnyDimension
+JetUI.HorizontalStack.Properties.trailingSpacing.setter : JetUI.AnyDimension
+JetUI.HorizontalStack.Properties.alignment.setter : JetUI.HorizontalStack.Alignment
+JetUI.HorizontalStack.add(_: JetUI.Placeable, with: ((inout JetUI.HorizontalStack.Properties) -> ())?) -> ()
+JetUI.HorizontalStack.init(with: ((inout JetUI.HorizontalStack.Properties) -> ())?) -> JetUI.HorizontalStack
+JetUI.HorizontalStack.adding(_: JetUI.Placeable, with: ((inout JetUI.HorizontalStack.Properties) -> ())?) -> JetUI.HorizontalStack
+protocol witness table for JetUI.HorizontalStack : JetUI.Placeable in JetUI
+type metadata accessor for JetUI.HorizontalStack
+dispatch thunk of JetUI.PrimitiveLayout.layout(relativeTo: __C.CGRect, with: __C.JUTraitCollection) -> A.Placements
+JetUI.StackMeasurable.insertChild(_: JetUI.Measurable, at: Swift.Int) -> ()
+JetUI.StackMeasurable.measurements(fitting: __C.CGSize, in: JetUI.JetTraitEnvironment) -> __C.JUMeasurements
+enum case for JetUI.StackMeasurable.Axis.horizontal(JetUI.StackMeasurable.Axis.Type) -> JetUI.StackMeasurable.Axis
+enum case for JetUI.StackMeasurable.Axis.vertical(JetUI.StackMeasurable.Axis.Type) -> JetUI.StackMeasurable.Axis
+type metadata accessor for JetUI.StackMeasurable.Axis
+JetUI.StackMeasurable.init(axis: JetUI.StackMeasurable.Axis, skipEmptyChildren: Swift.Bool, children: [JetUI.Measurable]) -> JetUI.StackMeasurable
+JetUI.StackMeasurable.addChild(JetUI.Measurable) -> ()
+protocol witness table for JetUI.StackMeasurable : JetUI.Measurable in JetUI
+type metadata accessor for JetUI.StackMeasurable
+JetUI.StaticDimension.value(compatibleWith: __C.JUTraitCollection, rounded: Swift.FloatingPointRoundingRule) -> CoreGraphics.CGFloat
+JetUI.StaticDimension.rawValue(in: JetUI.JetTraitEnvironment) -> CoreGraphics.CGFloat
+protocol witness table for JetUI.StaticDimension : JetUI.AnyDimension in JetUI
+type metadata accessor for JetUI.StaticDimension
+nominal type descriptor for JetUI.StaticDimension
+JetUI.StaticDimension.init(_: CoreGraphics.CGFloat, scaledLike: JetUI.CustomTextStyle) -> JetUI.StaticDimension
+JetUI.LabelPlaceholder.layoutTextView.getter : JetUI.LayoutTextView
+JetUI.LabelPlaceholder.Options.init(rawValue: Swift.UInt) -> JetUI.LabelPlaceholder.Options
+JetUI.LabelPlaceholder.measure(toFit: __C.CGSize, with: __C.JUTraitCollection) -> __C.JUMeasurements
+protocol witness table for JetUI.LabelPlaceholder : JetUI.Placeable in JetUI
+type metadata accessor for JetUI.LabelPlaceholder
+JetUI.LabelPlaceholder.init(_: Swift.String?, with: JetUI.TextAppearance, where: JetUI.LabelPlaceholder.Options) -> JetUI.LabelPlaceholder
+JetUI.LabelPlaceholder.init(_: Swift.String?, with: JetUI.DynamicTextAppearance, where: JetUI.LabelPlaceholder.Options) -> JetUI.LabelPlaceholder
+JetUI.MeasurementRange.init(minimum: CoreGraphics.CGFloat?, maximum: CoreGraphics.CGFloat?) -> JetUI.MeasurementRange
+JetUI.MeasurementRange.constrain(CoreGraphics.CGFloat) -> CoreGraphics.CGFloat
+protocol witness table for JetUI.StaticMeasurable : JetUI.Measurable in JetUI
+type metadata accessor for JetUI.StaticMeasurable
+JetUI.StaticMeasurable.init(__C.JUMeasurements) -> JetUI.StaticMeasurable
+JetUI.CollectionContent.animatePresenterChanges.setter : Swift.Bool
+JetUI.CollectionContent.item(for: Foundation.IndexPath) -> JetEngine.DiffableLens<B>?
+JetUI.CollectionContent.snapshot() -> AppKit.NSDiffableDataSourceSnapshot<JetEngine.DiffableLens<A>, JetEngine.DiffableLens<B>>
+nominal type descriptor for JetUI.CollectionContent
+JetUI.CollectionContent.__allocating_init<A where A == A1.Section, B == A1.Item, A1: JetUI.DiffableDataPresenter>(_: JetUI.DiffableDataStatePresenter<A1>, collectionView: __C.NSCollectionView, cellProvider: (JetEngine.DiffableLens<B>, Foundation.IndexPath, JetEngine.StateLens<Swift.Never>, __C.NSCollectionView) -> __C.NSCollectionViewItem) -> JetUI.CollectionContent<A, B>
+dispatch thunk of JetUI.PlacementSequence.measure.getter : __C.JUMeasurements
+enum case for JetUI.VerticalFlowLayout.VerticalPlacement.firstBaseline(JetUI.VerticalFlowLayout.VerticalPlacement.Type) -> JetUI.VerticalFlowLayout.VerticalPlacement
+enum case for JetUI.VerticalFlowLayout.VerticalPlacement.top(JetUI.VerticalFlowLayout.VerticalPlacement.Type) -> JetUI.VerticalFlowLayout.VerticalPlacement
+type metadata accessor for JetUI.VerticalFlowLayout.VerticalPlacement
+JetUI.VerticalFlowLayout.measurements(fitting: __C.CGSize, in: JetUI.JetTraitEnvironment) -> __C.JUMeasurements
+JetUI.VerticalFlowLayout.placeChildren(relativeTo: __C.CGRect, in: JetUI.JetTraitEnvironment) -> JetUI.LayoutRect
+static JetUI.VerticalFlowLayout.ExclusionCondition.hasNoHeight.getter : JetUI.VerticalFlowLayout.ExclusionCondition
+static JetUI.VerticalFlowLayout.ExclusionCondition.hasNoContent.getter : JetUI.VerticalFlowLayout.ExclusionCondition
+type metadata accessor for JetUI.VerticalFlowLayout.ExclusionCondition
+nominal type descriptor for JetUI.VerticalFlowLayout.ExclusionCondition
+protocol conformance descriptor for JetUI.VerticalFlowLayout.ExclusionCondition : Swift.SetAlgebra in JetUI
+enum case for JetUI.VerticalFlowLayout.HorizontalPlacement.center(JetUI.VerticalFlowLayout.HorizontalPlacement.Type) -> JetUI.VerticalFlowLayout.HorizontalPlacement
+enum case for JetUI.VerticalFlowLayout.HorizontalPlacement.leading(JetUI.VerticalFlowLayout.HorizontalPlacement.Type) -> JetUI.VerticalFlowLayout.HorizontalPlacement
+type metadata accessor for JetUI.VerticalFlowLayout.HorizontalPlacement
+JetUI.VerticalFlowLayout.init(expandChildrenToFit: Swift.Bool, children: [JetUI.VerticalFlowLayout.Child]) -> JetUI.VerticalFlowLayout
+static JetUI.VerticalFlowLayout.Child.make(forView: JetUI.LayoutView, topSpace: JetUI.AnyDimension, bottomSpace: JetUI.AnyDimension?, verticalPlacement: JetUI.VerticalFlowLayout.VerticalPlacement, horizontalPlacement: JetUI.VerticalFlowLayout.HorizontalPlacement, excludeWhen: JetUI.VerticalFlowLayout.ExclusionCondition) -> JetUI.VerticalFlowLayout.Child
+type metadata accessor for JetUI.VerticalFlowLayout.Child
+nominal type descriptor for JetUI.VerticalFlowLayout.Child
+protocol witness table for JetUI.VerticalFlowLayout : JetUI.Measurable in JetUI
+type metadata accessor for JetUI.VerticalFlowLayout
+protocol descriptor for JetUI.EstimatedMeasurable
+dispatch thunk of static JetUI.EstimatedMeasurable.estimatedMeasurements(fitting: __C.CGSize, using: A.Metrics, in: JetUI.JetTraitEnvironment) -> __C.JUMeasurements
+method descriptor for static JetUI.EstimatedMeasurable.estimatedMeasurements(fitting: __C.CGSize, using: A.Metrics, in: JetUI.JetTraitEnvironment) -> __C.JUMeasurements
+(extension in JetUI):JetUI.EstimatedMeasurable< where A: JetUI.Measurable>.measurements(fitting: __C.CGSize, in: JetUI.JetTraitEnvironment) -> __C.JUMeasurements
+base conformance descriptor for JetUI.EstimatedMeasurable: JetUI.MetricsConfigurable
+JetUI.LineHeightDimension.init(with: JetUI.CustomTextStyle, multipliedBy: CoreGraphics.CGFloat) -> JetUI.LineHeightDimension
+protocol witness table for JetUI.LineHeightDimension : JetUI.AnyDimension in JetUI
+type metadata accessor for JetUI.LineHeightDimension
+protocol descriptor for JetUI.MetricsConfigurable
+method descriptor for JetUI.MetricsConfigurable.metrics.getter : A.Metrics
+JetUI.VerticalStackLayout.insertChild(_: JetUI.VerticalStackLayout.Child, at: Swift.Int) -> ()
+JetUI.VerticalStackLayout.placeChildren(relativeTo: __C.CGRect, in: JetUI.JetTraitEnvironment) -> JetUI.LayoutRect
+static JetUI.VerticalStackLayout.ExclusionCondition.hasNoContent.getter : JetUI.VerticalStackLayout.ExclusionCondition
+static JetUI.VerticalStackLayout.ExclusionCondition.isHidden.getter : JetUI.VerticalStackLayout.ExclusionCondition
+type metadata accessor for JetUI.VerticalStackLayout.ExclusionCondition
+nominal type descriptor for JetUI.VerticalStackLayout.ExclusionCondition
+protocol conformance descriptor for JetUI.VerticalStackLayout.ExclusionCondition : Swift.SetAlgebra in JetUI
+static JetUI.VerticalStackLayout.Child.make(forView: JetUI.LayoutView, space: JetUI.AnyDimension, spaceMultiplier: CoreGraphics.CGFloat, alignment: JetUI.VerticalStackLayout.Child.Alignment, excludeWhen: JetUI.VerticalStackLayout.ExclusionCondition) -> JetUI.VerticalStackLayout.Child
+enum case for JetUI.VerticalStackLayout.Child.Alignment.left(JetUI.VerticalStackLayout.Child.Alignment.Type) -> JetUI.VerticalStackLayout.Child.Alignment
+type metadata accessor for JetUI.VerticalStackLayout.Child.Alignment
+type metadata accessor for JetUI.VerticalStackLayout.Child
+nominal type descriptor for JetUI.VerticalStackLayout.Child
+JetUI.VerticalStackLayout.addChild(JetUI.VerticalStackLayout.Child) -> ()
+enum case for JetUI.VerticalStackLayout.Alignment.firstBaseline(JetUI.VerticalStackLayout.Alignment.Type) -> JetUI.VerticalStackLayout.Alignment
+type metadata accessor for JetUI.VerticalStackLayout.Alignment
+JetUI.VerticalStackLayout.init(alignment: JetUI.VerticalStackLayout.Alignment, spacing: JetUI.AnyDimension, children: [JetUI.VerticalStackLayout.Child]) -> JetUI.VerticalStackLayout
+type metadata accessor for JetUI.VerticalStackLayout
+JetUI.DynamicTextAppearance.withFontUseCase(JetUI.FontUseCase) -> JetUI.DynamicTextAppearance
+JetUI.DynamicTextAppearance.withNumberOfLines(Swift.Int) -> JetUI.DynamicTextAppearance
+JetUI.DynamicTextAppearance.init() -> JetUI.DynamicTextAppearance
+type metadata accessor for JetUI.DynamicTextAppearance
+JetUI.LayoutViewPlaceholder.hasContent.setter : Swift.Bool
+JetUI.LayoutViewPlaceholder.init(measureWith: (__C.CGSize, JetUI.JetTraitEnvironment) -> __C.JUMeasurements) -> JetUI.LayoutViewPlaceholder
+JetUI.LayoutViewPlaceholder.init(measurements: __C.JUMeasurements) -> JetUI.LayoutViewPlaceholder
+JetUI.LayoutViewPlaceholder.init(representing: __C.CGSize) -> JetUI.LayoutViewPlaceholder
+static JetUI.LayoutViewPlaceholder.withIdentityMeasurement.getter : JetUI.LayoutViewPlaceholder
+JetUI.LayoutViewPlaceholder.isHidden.setter : Swift.Bool
+protocol witness table for JetUI.LayoutViewPlaceholder : JetUI.LayoutView in JetUI
+protocol witness table for JetUI.LayoutViewPlaceholder : JetUI.Measurable in JetUI
+type metadata accessor for JetUI.LayoutViewPlaceholder
+JetUI.measuringBoundingRect(toFit: __C.CGSize) -> __C.CGRect
+enum case for JetUI.FlankedHorizontalLayout.ViewAlignment.top(JetUI.FlankedHorizontalLayout.ViewAlignment.Type) -> JetUI.FlankedHorizontalLayout.ViewAlignment
+enum case for JetUI.FlankedHorizontalLayout.ViewAlignment.center(JetUI.FlankedHorizontalLayout.ViewAlignment.Type) -> JetUI.FlankedHorizontalLayout.ViewAlignment
+type metadata accessor for JetUI.FlankedHorizontalLayout.ViewAlignment
+JetUI.FlankedHorizontalLayout.placeChildren(relativeTo: __C.CGRect, in: JetUI.JetTraitEnvironment) -> JetUI.LayoutRect
+JetUI.FlankedHorizontalLayout.init(sublayout: JetUI.Layout, leadingView: JetUI.LayoutView?, leadingMargin: JetUI.AnyDimension, leadingAlignment: JetUI.FlankedHorizontalLayout.ViewAlignment, trailingView: JetUI.LayoutView?, trailingMargin: JetUI.AnyDimension, trailingAlignment: JetUI.FlankedHorizontalLayout.ViewAlignment) -> JetUI.FlankedHorizontalLayout
+type metadata accessor for JetUI.FlankedHorizontalLayout
+static JetUI.JULoadingViewController.PresentationContext.placeholder.getter : JetUI.JULoadingViewController.PresentationContext
+type metadata accessor for JetUI.JULoadingViewController.PresentationContext
+JetUI.JULoadingViewController.init(label: Swift.String?, presentationContext: JetUI.JULoadingViewController.PresentationContext, pageRenderMetrics: JetEngine.PageRenderMetricsPresenter?) -> JetUI.JULoadingViewController
+type metadata accessor for JetUI.JULoadingViewController
+nominal type descriptor for JetUI.JULoadingViewController
+JetUI.VerticalMarginsMeasurable.init(child: JetUI.Measurable, topMargin: JetUI.AnyDimension, bottomMargin: JetUI.AnyDimension, skipIfEmpty: Swift.Bool, shouldMeasureToBaseline: Swift.Bool) -> JetUI.VerticalMarginsMeasurable
+protocol witness table for JetUI.VerticalMarginsMeasurable : JetUI.Measurable in JetUI
+type metadata accessor for JetUI.VerticalMarginsMeasurable
+JetUI.DiffableDataStatePresenter.init<A where A1: JetEngine.StateStore, A1.PathComponent == Swift.AnyHashable>(dataPresenter: A, stateStore: A1) -> JetUI.DiffableDataStatePresenter<A>
+nominal type descriptor for JetUI.DiffableDataStatePresenter
+JetUI.TraitEnvironmentPlaceholder.init(traitCollection: __C.JUTraitCollection) -> JetUI.TraitEnvironmentPlaceholder
+type metadata accessor for JetUI.TraitEnvironmentPlaceholder
+JetUI.TraitEnvironmentPlaceholder.__allocating_init(__C.JUTraitCollection...) -> JetUI.TraitEnvironmentPlaceholder
+JetUI.JUContentSizeCategoryPreference.preferredContentSizeCategory.getter : __C.JUContentSizeCategory
+static JetUI.JUContentSizeCategoryPreference.system() -> JetUI.JUContentSizeCategoryPreference
+type metadata accessor for JetUI.JUContentSizeCategoryPreference
+static JetUI.JUContentUnavailableViewController.PresentationContext.placeholder.getter : JetUI.JUContentUnavailableViewController.PresentationContext
+type metadata accessor for JetUI.JUContentUnavailableViewController.PresentationContext
+JetUI.JUContentUnavailableViewController.init(error: Swift.Error, presentationContext: JetUI.JUContentUnavailableViewController.PresentationContext, retry: (() -> ())?) -> JetUI.JUContentUnavailableViewController
+type metadata accessor for JetUI.JUContentUnavailableViewController
+nominal type descriptor for JetUI.JUContentUnavailableViewController
+enum case for JetUI.Pin.Edge.trailingEdge(JetUI.Pin.Edge.Type) -> JetUI.Pin.Edge
+type metadata accessor for JetUI.Pin.Edge
+protocol witness table for JetUI.Pin : JetUI.Placeable in JetUI
+type metadata accessor for JetUI.Pin
+JetUI.Pin.init(_: JetUI.Placeable, to: JetUI.Pin.Edge, of: JetUI.Placeable) -> JetUI.Pin
+JetUI.JUTraitEnvironmentLayoutDirectionPreference.preferredLayoutDirection.getter : __C.JUTraitEnvironmentLayoutDirection
+static JetUI.JUTraitEnvironmentLayoutDirectionPreference.system() -> JetUI.JUTraitEnvironmentLayoutDirectionPreference
+type metadata accessor for JetUI.JUTraitEnvironmentLayoutDirectionPreference
+static JetUI.Center.Axis.horizontal.getter : JetUI.Center.Axis
+static JetUI.Center.Axis.neither.getter : JetUI.Center.Axis
+protocol witness table for JetUI.Center : JetUI.Placeable in JetUI
+type metadata accessor for JetUI.Center
+JetUI.Center.init(_: JetUI.Placeable, filling: JetUI.Center.Axis) -> JetUI.Center
+protocol descriptor for JetUI.Layout
+dispatch thunk of JetUI.Layout.placeChildren(relativeTo: __C.CGRect, in: JetUI.JetTraitEnvironment) -> JetUI.LayoutRect
+method descriptor for JetUI.Layout.placeChildren(relativeTo: __C.CGRect, in: JetUI.JetTraitEnvironment) -> JetUI.LayoutRect
+enum case for JetUI.Resize.Rule.replaced(JetUI.Resize.Rule.Type) -> (JetUI.AnyDimension) -> JetUI.Resize.Rule
+enum case for JetUI.Resize.Rule.unchanged(JetUI.Resize.Rule.Type) -> JetUI.Resize.Rule
+type metadata accessor for JetUI.Resize.Rule
+protocol witness table for JetUI.Resize : JetUI.Placeable in JetUI
+type metadata accessor for JetUI.Resize
+JetUI.Resize.init(_: JetUI.Placeable, width: JetUI.Resize.Rule, height: JetUI.Resize.Rule, firstBaseline: JetUI.Resize.Rule, lastBaseline: JetUI.Resize.Rule) -> JetUI.Resize
+JetUI.Margins.init(insets: __C.NSEdgeInsets, child: JetUI.Placeable) -> JetUI.Margins
+protocol witness table for JetUI.Margins : JetUI.Placeable in JetUI
+type metadata accessor for JetUI.Margins
+JetUI.AppStore.CenteredThreeLineTextLayout.init(primaryText: JetUI.LayoutTextView, secondaryText: JetUI.LayoutTextView, secondarySpace: JetUI.AnyDimension, numberOfLines: Swift.Int) -> JetUI.AppStore.CenteredThreeLineTextLayout
+JetUI.AppStore.CenteredThreeLineTextLayout.placeChildren(relativeTo: __C.CGRect, in: JetUI.JetTraitEnvironment) -> JetUI.LayoutRect
+protocol witness table for JetUI.AppStore.CenteredThreeLineTextLayout : JetUI.Layout in JetUI
+type metadata accessor for JetUI.AppStore.CenteredThreeLineTextLayout
+protocol descriptor for JetUI.Recycler
+method descriptor for JetUI.Recycler.didDequeue(A.Element) -> ()
+method descriptor for JetUI.Recycler.didDiscard(A.Element) -> ()
+method descriptor for JetUI.Recycler.didRecycle(A.Element) -> ()
+JetUI.Baselines.last.getter : CoreGraphics.CGFloat
+JetUI.Baselines.first.getter : CoreGraphics.CGFloat
+type metadata accessor for JetUI.Baselines
+protocol witness table for JetUI.Constrain : JetUI.Placeable in JetUI
+type metadata accessor for JetUI.Constrain
+JetUI.Constrain.init(_: JetUI.Placeable, width: JetUI.MeasurementRange, height: JetUI.MeasurementRange) -> JetUI.Constrain
+protocol descriptor for JetUI.Placeable
+dispatch thunk of JetUI.Placeable.place(at: __C.CGRect, with: __C.JUTraitCollection) -> ()
+method descriptor for JetUI.Placeable.place(at: __C.CGRect, with: __C.JUTraitCollection) -> ()
+dispatch thunk of JetUI.Placeable.measure(toFit: __C.CGSize, with: __C.JUTraitCollection) -> __C.JUMeasurements
+method descriptor for JetUI.Placeable.measure(toFit: __C.CGSize, with: __C.JUTraitCollection) -> __C.JUMeasurements
+JetUI.Placement.child.getter : JetUI.Placeable
+JetUI.Placement.frame.getter : __C.CGRect
+type metadata accessor for JetUI.Placement
+nominal type descriptor for JetUI.Placement
+JetUI.ReusePool.drain() -> ()
+JetUI.ReusePool.limit.setter : Swift.Int
+JetUI.ReusePool.dequeue(or: @autoclosure () -> A.Element) -> A.Element
+JetUI.ReusePool.dequeue() -> A.Element?
+JetUI.ReusePool.recycle(A.Element) -> Swift.Bool
+JetUI.ReusePool.init(recycler: A, limit: Swift.Int) -> JetUI.ReusePool<A>
+type metadata accessor for JetUI.ReusePool
+nominal type descriptor for JetUI.ReusePool
+JetUI.Separator.leadingInset.setter : CoreGraphics.CGFloat
+JetUI.Separator.trailingInset.setter : CoreGraphics.CGFloat
+JetUI.Separator.verticalOutset.getter : JetUI.AnyDimension
+JetUI.Separator.withLeadingInset(CoreGraphics.CGFloat) -> JetUI.Separator
+JetUI.Separator.frame(forBoundingRect: __C.CGRect, in: JetUI.JetTraitEnvironment) -> __C.CGRect
+JetUI.Separator.height(in: JetUI.JetTraitEnvironment) -> CoreGraphics.CGFloat
+enum case for JetUI.Separator.Position.top(JetUI.Separator.Position.Type) -> JetUI.Separator.Position
+enum case for JetUI.Separator.Position.bottom(JetUI.Separator.Position.Type) -> JetUI.Separator.Position
+type metadata accessor for JetUI.Separator.Position
+JetUI.Separator.init(position: JetUI.Separator.Position, leadingInset: CoreGraphics.CGFloat, trailingInset: CoreGraphics.CGFloat, verticalOutset: JetUI.AnyDimension) -> JetUI.Separator
+static JetUI.Separator.thickness(compatibleWith: __C.JUTraitCollection) -> CoreGraphics.CGFloat
+type metadata accessor for JetUI.Separator
+nominal type descriptor for JetUI.Separator
+associated type descriptor for JetUI.Recycler.Element
+associated type descriptor for JetUI.MetricsConfigurable.Metrics
+static (extension in JetUI):JetEngine.ViewWillDisappearReason.inferred(for: __C.NSViewController) -> JetEngine.ViewWillDisappearReason
+(extension in JetUI):Swift.String.languageAwareOutsets(whenUsedWith: __C.NSFont) -> __C.NSEdgeInsets
+protocol witness table for Swift.Double : JetUI.AnyDimension in JetUI
+(extension in JetUI):Swift.Double.rawValue(in: JetUI.JetTraitEnvironment) -> CoreGraphics.CGFloat
+protocol witness table for __C.NSImageView : JetUI.Placeable in JetUI
+protocol witness table for __C.NSTextField : JetUI.LayoutTextView in JetUI
+protocol witness table for __C.NSTextField : JetUI.Placeable in JetUI
+(extension in JetUI):__C.JUMeasurements.rounded() -> __C.JUMeasurements
+static (extension in JetUI):__C.NSFontDescriptor.preferredFontDescriptor(withTextStyle: JetUI.JetFontTextStyle, compatibleWith: __C.JUTraitCollection?) -> __C.NSFontDescriptor
+(extension in JetUI):__C.NSFontDescriptor.withCompatibleSymbolicTraits(JetUI.JetFontDescriptorSymbolicTraits) -> __C.NSFontDescriptor?
+(extension in JetUI):__C.JUTraitCollection.isSizeClassCompact.getter : Swift.Bool
+(extension in JetUI):__C.JUTraitCollection.isSizeClassRegular.getter : Swift.Bool
+(extension in JetUI):__C.JUTraitCollection.prefersRightToLeftLayouts.getter : Swift.Bool
+(extension in JetUI):__C.JUTraitCollection.prefersAccessibilityLayouts.getter : Swift.Bool
+(extension in JetUI):__C.NSAttributedString.init(attributedString: __C.NSAttributedString, defaultAttributes: [__C.NSAttributedStringKey : Any]) -> __C.NSAttributedString
+(extension in JetUI):__C.CGRect.subtracting(insets: __C.NSEdgeInsets) -> __C.CGRect
+(extension in JetUI):__C.CGRect.withLayoutDirection(in: JetUI.JetTraitEnvironment, relativeTo: __C.CGRect) -> __C.CGRect
+(extension in JetUI):__C.CGRect.withLayoutDirection(_: __C.JUTraitEnvironmentLayoutDirection, relativeTo: __C.CGRect) -> __C.CGRect
+(extension in JetUI):__C.CGRect.inset(bySeparator: JetUI.Separator, in: JetUI.JetTraitEnvironment) -> ()
+(extension in JetUI):__C.CGRect.adding(outsets: __C.NSEdgeInsets) -> __C.CGRect
+(extension in JetUI):__C.CGSize.subtracting(insets: __C.NSEdgeInsets) -> __C.CGSize
+(extension in JetUI):__C.CGSize.add(outsets: __C.NSEdgeInsets) -> ()
+(extension in JetUI):__C.CGSize.adding(outsets: __C.NSEdgeInsets) -> __C.CGSize
+(extension in JetUI):__C.CGSize.adding(separator: JetUI.Separator, in: JetUI.JetTraitEnvironment) -> __C.CGSize
+(extension in JetUI):__C.NSFont.lineHeight.getter : CoreGraphics.CGFloat
+static (extension in JetUI):__C.NSFont.preferredFont(forUseWith: JetUI.FontUseCase, compatibleWith: __C.JUTraitCollection) -> __C.NSFont
+static (extension in JetUI):__C.NSFont.preferredFont(forTextStyle: JetUI.JetFontTextStyle, compatibleWith: __C.JUTraitCollection?) -> __C.NSFont
+protocol witness table for __C.NSView : JetUI.LayoutView in JetUI
+protocol witness table for __C.NSView : JetUI.Measurable in JetUI
+(extension in JetUI):__C.NSView.setAutomationSemantics(JetEngine.AutomationSemantics) -> ()
+(extension in JetUI):__C.NSColor.init(light: __C.NSColor, lightHighContrast: __C.NSColor, dark: __C.NSColor, darkHighContrast: __C.NSColor) -> __C.NSColor
+_JUContentSizeCategoryAccessibilityExtraExtraExtraLarge
+_JUContentSizeCategoryAccessibilityExtraExtraLarge
+_JUContentSizeCategoryAccessibilityExtraLarge
+_JUContentSizeCategoryAccessibilityLarge
+_JUContentSizeCategoryAccessibilityMedium
+_JUContentSizeCategoryExtraExtraExtraLarge
+_JUContentSizeCategoryExtraExtraLarge
+_JUContentSizeCategoryExtraLarge
+_JUContentSizeCategoryExtraSmall
+_JUContentSizeCategoryIsAccessibilityCategory
+_JUContentSizeCategoryLarge
+_JUContentSizeCategoryMedium
+_JUContentSizeCategorySmall
+_JUMeasurementsEqual
+_JUMeasurementsZero
+_JUMeasuringSizeExpanded
+_OBJC_METACLASS_$_JetUI.JetTraitsViewController
