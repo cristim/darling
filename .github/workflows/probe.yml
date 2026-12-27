@@ -1,22 +1,13 @@
-name: thumbnail and click tests
+name: CFNetwork behaviour, one run
 on: push
 permissions:
   contents: read
 jobs:
-  tests:
+  probe:
     runs-on: ${{ matrix.os }}
-    strategy: { fail-fast: false, matrix: { os: [macos-26-intel, macos-26] } }
+    strategy: { fail-fast: false, matrix: { os: [macos-26-intel] } }
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: build and run
-        run: |
-          set +e; cd probe; F="-w -framework Foundation -framework CoreGraphics -framework ImageIO -framework QuickLook -framework UniformTypeIdentifiers"
-          clang $F -DPROBE -framework QuickLookThumbnailing quicklook_thumbnails.m -o apple > a.txt 2>&1 &
-          clang $F -Iinc -I. *umbnail*.m -o ours > o.txt 2>&1 &
-          clang -w click-test.m -framework AppKit -o click > c.txt 2>&1 &
-          clang -w -fobjc-arc keys.m -framework AppKit -o keys > ck.txt 2>&1 & wait
-          echo "=== start"; grep -hE 'error:|Undefined' [aoc].txt | cut -d: -f1-5 | head -20
-          run() { perl -e 'alarm 110; exec @ARGV' ./$1 > $1.log 2> $1.err; echo "exit $?" >> $1.log; }
-          run apple & run ours & run click; run keys; wait
-          for t in apple ours click keys; do echo "-- $t"; grep -E '^(FAIL|PASS|icon|cancelled|exit|key|back|defaults|mask)' $t.log; grep -c 'uncaught exception' $t.err; done; echo "=== done"
+      - run: |
+          echo "=== start"; clang -w -fno-objc-arc probe/probe.m -framework Foundation -framework CFNetwork -o p 2>&1 | grep error: | cut -c1-200; OS_ACTIVITY_MODE=disable ./p 2>/dev/null; echo "exit $?"; echo "=== done"
