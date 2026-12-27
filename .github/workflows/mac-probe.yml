@@ -1,0 +1,17 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/mac-ring']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          xcrun clang -w r.m -framework AppKit -o r && codesign -s - -f r && ./r unset
+          defaults write -g AppleAquaColorVariant -int 6; ./r "variant 6"; defaults write -g AppleAccentColor -int 0; ./r "variant 6 accent 0"; defaults delete -g AppleAquaColorVariant; defaults write -g AppleAccentColor -int -1; ./r "accent -1"; defaults write -g AppleAccentColor -int 7; ./r "accent 7"
