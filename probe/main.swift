@@ -43,47 +43,35 @@ func doc(_ s: PKStroke) -> PaperMarkup { var m = PaperMarkup(bounds: page); m.ap
 	func paperMarkupViewControllerDidBeginDrawing(_ c: PaperMarkupViewController) {}
 	func paperMarkupViewControllerDidChangeContentVisibleFrame(_ c: PaperMarkupViewController) {}
 }
-@MainActor func more() async {
-	let w = Watcher()
+@MainActor func edits() async {
+	let w = Watcher(), drawing = PKDrawing(strokes: [stroke(.pen, .red, [10, 10, 10])])
 	func settle(_ e: PaperMarkupViewController) async { e.view.layoutIfNeeded(); try? await Task.sleep(nanoseconds: 300_000_000) }
-	func editor(_ bounds: CGRect = page, _ part: CGRect? = CGRect(x: 0, y: 0, width: 150, height: 100)) async -> PaperMarkupViewController {
-		let e = PaperMarkupViewController(markup: PaperMarkup(bounds: bounds), supportedFeatureSet: .latest); e.delegate = w; e.zoomRange = 0.5...4
+	func editor(_ bounds: CGRect = page) async -> PaperMarkupViewController {
+		var m = PaperMarkup(bounds: bounds); m.append(contentsOf: drawing)
+		let e = PaperMarkupViewController(markup: m, supportedFeatureSet: .latest); e.delegate = w; e.zoomRange = 0.5...4
 		e.view.frame = CGRect(x: 0, y: 0, width: 600, height: 400); await settle(e)
-		if let part { e.setContentVisibleFrame(part, animated: false) }
+		e.setContentVisibleFrame(CGRect(x: 100, y: 60, width: 150, height: 100), animated: false); await settle(e)
 		return e
 	}
-	let large = CGRect(x: 0, y: 0, width: 2000, height: 1000)
-	for content in [false, true] {
-		for part in [CGRect(x: 0, y: 0, width: 150, height: 100), CGRect(x: 100, y: 60, width: 150, height: 100)] {
-			let e = await editor(page, part); if content { e.contentView = UIView(frame: page) }
-			await settle(e); print("content", content, "part", e.contentVisibleFrame)
-			e.markup = PaperMarkup(bounds: page); await settle(e); print("  same size document", e.contentVisibleFrame)
-			e.markup = PaperMarkup(bounds: large); print("  larger document at once", e.contentVisibleFrame); await settle(e); print("  settled", e.contentVisibleFrame)
-			e.markup = nil; print("  nil at once", e.contentVisibleFrame); await settle(e); print("  settled", e.contentVisibleFrame)
-			e.markup = PaperMarkup(bounds: page); print("  document after nil at once", e.contentVisibleFrame); await settle(e); print("  settled", e.contentVisibleFrame)
-		}
+	func show(_ name: String, _ change: (PaperMarkupViewController) -> Void) async {
+		let e = await editor(), before = e.contentVisibleFrame
+		change(e); let once = e.contentVisibleFrame; await settle(e); print(name, "|", before, "| at once", once, "| settled", e.contentVisibleFrame, "zoom range", e.zoomRange)
 	}
-	for part in [CGRect(x: 1000, y: 1000, width: 150, height: 100), CGRect(x: 100, y: 60, width: 150, height: 100), CGRect(x: 0, y: 0, width: 9000, height: 9000)] {
-		let e = await editor(page, part); await settle(e); print("before", e.contentVisibleFrame)
-		e.view.frame.size = CGSize(width: 300, height: 200); await settle(e); print("  smaller view", e.contentVisibleFrame)
-		e.view.frame.size = CGSize(width: 600, height: 400); await settle(e); print("  larger again", e.contentVisibleFrame)
-	}
-	for bounds in [large, CGRect(x: 50, y: 70, width: 2000, height: 1000), CGRect(x: 50, y: 70, width: 300, height: 200)] { let e = await editor(bounds, nil); await settle(e); print("first frame of page", bounds, e.contentVisibleFrame) }
-	let s = await editor(); print("selected equal to itself", s.selectedMarkup == s.selectedMarkup); w.selections = 0; s.selectedMarkup = PaperMarkup(bounds: page); print("selection calls", w.selections); await settle(s); print("  settled", w.selections)
+	await show("nothing") { _ in }
+	await show("append in place") { $0.markup?.append(contentsOf: drawing) }
+	await show("append twice") { $0.markup?.append(contentsOf: drawing); $0.markup?.append(contentsOf: drawing) }
+	await show("transform in place") { $0.markup?.transformContent(CGAffineTransform(translationX: 10, y: 0)) }
+	await show("edited copy") { var m = $0.markup!; m.append(contentsOf: drawing); $0.markup = m }
+	await show("same value") { let m = $0.markup; $0.markup = m }
+	await show("same bounds set") { $0.markup?.bounds = page }
+	await show("larger bounds") { $0.markup?.bounds = CGRect(x: 0, y: 0, width: 500, height: 400) }
+	await show("smaller bounds") { $0.markup?.bounds = CGRect(x: 0, y: 0, width: 120, height: 80) }
+	await show("moved bounds") { $0.markup?.bounds = CGRect(x: 50, y: 70, width: 300, height: 200) }
+	await show("other document, same bounds, with content") { var m = PaperMarkup(bounds: page); m.append(contentsOf: drawing); $0.markup = m }
+	await show("other document, same bounds, empty") { $0.markup = PaperMarkup(bounds: page) }
+	let e = await editor(); if let data = try? await e.markup!.dataRepresentation(), let m = try? PaperMarkup(dataRepresentation: data) { e.markup = m; await settle(e); print("read back", e.contentVisibleFrame) }
+	let o = await editor(CGRect(x: 50, y: 70, width: 300, height: 200)); print("page at 50 70, part 100 60 150 100:", o.contentVisibleFrame)
+	w.selections = 0; var m = PaperMarkup(bounds: page); m.append(contentsOf: drawing); o.selectedMarkup = m; await settle(o); print("selection with content", w.selections, o.selectedMarkup.contentsRenderFrame); o.selectedMarkup = PaperMarkup(bounds: page); await settle(o); print("  and without", w.selections)
 }
-@MainActor func colors() async {
-	let even: [CGFloat] = [10, 10, 10, 10, 10], label = doc(stroke(.pen, .label, even))
-	for style in [UIUserInterfaceStyle.light, .dark] { for dark in [false, true] {
-		var p: [UInt8] = []
-		UITraitCollection(userInterfaceStyle: style).performAsCurrent { p = [] }
-		UITraitCollection.current = UITraitCollection(userInterfaceStyle: style); p = await pixels(label, dark: dark)
-		print("label, current", style.rawValue, "dark", dark, at(p, 150, 100)) } }
-	UITraitCollection.current = UITraitCollection(userInterfaceStyle: .light)
-	for (n, c) in [("blue", UIColor(red: 0, green: 0, blue: 1, alpha: 1)), ("green", UIColor(red: 0, green: 0.5, blue: 0, alpha: 1)), ("gray", UIColor(red: 0.25, green: 0.25, blue: 0.25, alpha: 1)), ("brown", UIColor(red: 0.6, green: 0.4, blue: 0.2, alpha: 1)), ("half black", UIColor(red: 0, green: 0, blue: 0, alpha: 0.5))] { print("dark", n, at(await pixels(doc(stroke(.pen, c, even)), dark: true), 150, 100)) }
-	for size in [0.5, 1, 1.5, 1.8, 2, 2.5, 3] as [CGFloat] { let p = await pixels(doc(stroke(.pen, .red, [size, size, size, size]))); print("thin pen", size, (90..<111).map { at(p, 150, $0)[3] }.filter { $0 > 0 }) }
-	var points: [PKStrokePoint] = []; for i in 0..<5 { points.append(PKStrokePoint(location: CGPoint(x: 50 + i * 50, y: 100), timeOffset: Double(i) * 0.1, size: CGSize(width: 6, height: 20), opacity: 1, force: 1, azimuth: 0, altitude: 1)) }
-	let p = await pixels(doc(PKStroke(ink: PKInk(.pen, color: .red), path: PKStrokePath(controlPoints: points, creationDate: Date())))); print("width 6 height 20 col", column(p, 150), "row", row(p, 100))
-}
-await more()
-await colors()
+await edits()
 print("end"); exit(0)
