@@ -181,7 +181,7 @@ static void testLibraryServices(void)
 		expect([((NSString *(*)(NSString *, NSString *))find([each UTF8String]))(@"no such key", nil) isEqualToString:@"no such key"], [each UTF8String]);
 }
 
-static void wait(NSTimeInterval seconds)
+static void runLoop(NSTimeInterval seconds)
 {
 	[[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:seconds]];
 }
@@ -194,17 +194,17 @@ static void testMainThread(void)
 	onMain(block);
 	expect(ran == 1, "at once on the main thread");
 	dispatch_async(dispatch_get_global_queue(0, 0), ^{ onMain(block); });
-	for (int i = 0; i < 50 && ran < 2; i++) wait(0.1);
+	for (int i = 0; i < 50 && ran < 2; i++) runLoop(0.1);
 	expect(ran == 2, "from another thread");
 
 	CALL(void, PFMainRunLoopPerformAsync, dispatch_block_t)(block);
 	expect(ran == 2, "PFMainRunLoopPerformAsync is not at once");
-	for (int i = 0; i < 50 && ran < 3; i++) wait(0.1);
+	for (int i = 0; i < 50 && ran < 3; i++) runLoop(0.1);
 	expect(ran == 3, "PFMainRunLoopPerformAsync");
 
 	NSDate *start = [NSDate date];
 	CALL(void, PFMainRunLoopPerformAfter, NSTimeInterval, dispatch_block_t)(0.3, block);
-	for (int i = 0; i < 100 && ran < 4; i++) wait(0.05);
+	for (int i = 0; i < 100 && ran < 4; i++) runLoop(0.05);
 	expect(ran == 4 && -[start timeIntervalSinceNow] >= 0.29, "PFMainRunLoopPerformAfter");
 }
 
@@ -216,8 +216,8 @@ static void testOthers(void)
 	for (int i = 0; i < 2; i++) once(&token, ^{ ran++; });
 	expect(ran == 1, "PF_runOnce");
 	dispatch_time_t (*seconds)(double) = find("pf_dispatch_seconds");
-	int64_t distance = seconds(10) - dispatch_time(DISPATCH_TIME_NOW, 0);
-	expect(distance > 9 * (int64_t)NSEC_PER_SEC && distance <= 10 * (int64_t)NSEC_PER_SEC, "pf_dispatch_seconds");
+	dispatch_time_t early = dispatch_time(DISPATCH_TIME_NOW, 9 * NSEC_PER_SEC), time = seconds(10);
+	expect(time > early && time <= dispatch_time(DISPATCH_TIME_NOW, 10 * NSEC_PER_SEC), "pf_dispatch_seconds");
 	expect(*(const NSTimeInterval *)find("PFDateRangeStringRepresentationControllerNonExpiringTimeInterval") == -1, "time interval");
 	CMTimeRange range = CMTimeRangeMake(CMTimeMake(1, 2), CMTimeMake(3, 1));
 	expect([CALL(NSString *, PFCMTimeRangeDescription, CMTimeRange)(range) isEqualToString:@"{{1/2 = 0.500}, {3/1 = 3.000}}"], "PFCMTimeRangeDescription");
