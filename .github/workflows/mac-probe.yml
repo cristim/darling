@@ -1,0 +1,85 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/widgetkit-backgroundkey']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          cat > need.txt <<'NEED'
+          _$s7SwiftUI17EnvironmentValuesV9WidgetKitE05ShowsE13BackgroundKeyVAA0cI0ADMc
+          _$s7SwiftUI17EnvironmentValuesV9WidgetKitE05ShowsE13BackgroundKeyVMa
+          _$s7SwiftUI17EnvironmentValuesV9WidgetKitE19widgetRenderingModeAD0ehI0Vvg
+          _$s7SwiftUI17EnvironmentValuesV9WidgetKitE19widgetRenderingModeAD0ehI0VvpMV
+          _$s7SwiftUI17EnvironmentValuesV9WidgetKitE19widgetRenderingModeAD0ehI0Vvs
+          _$s7SwiftUI17EnvironmentValuesV9WidgetKitE20widgetContentMarginsAA10EdgeInsetsVvg
+          _$s7SwiftUI17EnvironmentValuesV9WidgetKitE20widgetContentMarginsAA10EdgeInsetsVvpMV
+          _$s7SwiftUI4ViewP9WidgetKitE16widgetAccentableyQrSbF
+          _$s7SwiftUI4ViewP9WidgetKitE16widgetAccentableyQrSbFQOMQ
+          _$s7SwiftUI4ViewP9WidgetKitE9widgetURLyQr10Foundation0G0VSgF
+          _$s7SwiftUI4ViewP9WidgetKitE9widgetURLyQr10Foundation0G0VSgFQOMQ
+          _$s7SwiftUI5ImageV9WidgetKitE27widgetAccentedRenderingModeyQrAD0dghI0VSgF
+          _$s7SwiftUI5ImageV9WidgetKitE27widgetAccentedRenderingModeyQrAD0dghI0VSgFQOMQ
+          _$s9WidgetKit0A21AccentedRenderingModeV9fullColorACvgZ
+          _$s9WidgetKit0A21AccentedRenderingModeVMa
+          _$s9WidgetKit0A21AccentedRenderingModeVMn
+          _$s9WidgetKit13TimelineEntryMp
+          _$s9WidgetKit13TimelineEntryP4date10Foundation4DateVvgTq
+          _$s9WidgetKit13TimelineEntryP9relevanceAA0cD9RelevanceVSgvgTq
+          _$s9WidgetKit16TimelineProviderP03getC02in10completionyAA0cD7ContextV_yAA0C0Vy5EntryQzGctFTq
+          _$s9WidgetKit16TimelineProviderP10relevancesAA0A10RelevancesVyytGyYaFTq
+          _$s9WidgetKit16TimelineProviderP11getSnapshot2in10completionyAA0cD7ContextV_y5EntryQzctFTq
+          _$s9WidgetKit16TimelineProviderP11placeholder2in5EntryQzAA0cD7ContextV_tFTq
+          _$s9WidgetKit16TimelineProviderP5EntryAC_AA0cE0Tn
+          _$s9WidgetKit16TimelineProviderP9relevanceAA0A9RelevanceVyytGyYaFTq
+          _$s9WidgetKit16TimelineProviderPAAE10relevancesAA0A10RelevancesVyytGyYaF
+          _$s9WidgetKit16TimelineProviderPAAE10relevancesAA0A10RelevancesVyytGyYaFTu
+          _$s9WidgetKit16TimelineProviderPAAE9relevanceAA0A9RelevanceVyytGyYaF
+          _$s9WidgetKit16TimelineProviderPAAE9relevanceAA0A9RelevanceVyytGyYaFTu
+          _$s9WidgetKit20TimelineReloadPolicyV5afteryAC10Foundation4DateVFZ
+          _$s9WidgetKit20TimelineReloadPolicyVMa
+          _$s9WidgetKit22TimelineEntryRelevanceV5score8durationACSf_SdtcfC
+          _$s9WidgetKit22TimelineEntryRelevanceVMa
+          _$s9WidgetKit22TimelineEntryRelevanceVMn
+          _$s9WidgetKit23TimelineProviderContextV6familyAA0A6FamilyOvg
+          _$s9WidgetKit23TimelineProviderContextVMa
+          _$s9WidgetKit23TimelineProviderContextVMn
+          _$s9WidgetKit8TimelineV7entries6policyACyxGSayxG_AA0C12ReloadPolicyVtcfC
+          NEED
+          echo "SY need $(grep -c . need.txt)"
+          t() { perl -e 'alarm 60; exec @ARGV' "$@"; }
+          errs() { grep -E "error:" | head -15 | sed 's/^/SY err /'; }
+          xcrun swiftc -target x86_64-apple-macos26.0 measure.swift -o m 2>&1 | errs
+          t ./m; echo "SY measure exit $?"
+          xcrun swiftc -target x86_64-apple-macos26.0 -parse-as-library widgetkit_timelines.swift -o ta 2>&1 | errs
+          t ./ta | sed 's/^/SY apple /'; echo "SY apple exit ${PIPESTATUS[0]}"
+          SRC="ControlCenter.swift WidgetKit.swift WidgetRenderingMode.swift Timeline.swift WidgetAccentedRenderingMode.swift SwiftUI.swift"
+          build() { # <arch> <dir> <sources>
+            mkdir -p $2
+            xcrun swiftc -target $1-apple-macos26.0 -emit-library -emit-module -enable-library-evolution -parse-as-library -module-name WidgetKit \
+              -emit-module-path $2/WidgetKit.swiftmodule $3 -o $2/libWidgetKit.dylib -Xlinker -install_name -Xlinker $PWD/$2/libWidgetKit.dylib 2>&1 | errs
+          }
+          for a in x86_64 arm64; do
+            build $a o-$a "$SRC"
+            nm -gU o-$a/libWidgetKit.dylib | awk '{print $3}' | sort -u > o-$a/exports
+            echo "SY $a exports $(grep -c . o-$a/exports) missing $(sort -u need.txt | comm -23 - o-$a/exports | grep -c .)"
+            sort -u need.txt | comm -23 - o-$a/exports | sed "s/^/SY missing $a /"
+          done
+          ours() { # <dir> <label>
+            xcrun swiftc -target x86_64-apple-macos26.0 -parse-as-library -D OWN_WIDGETKIT -I $1 -L $1 -lWidgetKit widgetkit_timelines.swift -o $1/test 2>&1 | errs
+            t $1/test | sed "s/^/SY $2 /"; echo "SY $2 exit ${PIPESTATUS[0]}"
+          }
+          ours o-x86_64 ours
+          mkdir -p f1
+          sed 's/public static var defaultValue: Bool { true }/public static var defaultValue: Bool { false }/' SwiftUI.swift > f1/SwiftUI.swift
+          cmp -s SwiftUI.swift f1/SwiftUI.swift && echo "SY f1 not planted"
+          build x86_64 o-f1 "${SRC/SwiftUI.swift/f1/SwiftUI.swift}"
+          ours o-f1 f1
