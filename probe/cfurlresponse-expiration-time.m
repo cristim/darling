@@ -1,7 +1,8 @@
 // CFURLResponseGetExpirationTime: when a response stops being fresh.
 // - max-age counts from the Date field, or from now without one, less the Age field; it wins over Expires;
 // - without either, a tenth of the time since Last-Modified;
-// - no-cache, a time in the past and no information at all give the time the response was made;
+// - no-cache, must-revalidate, a max-age that is no number, a time in the past and no information at all give the time
+//   the response was made;
 // - s-maxage and no-store have no effect;
 // - a response that is not an HTTP one never expires.
 // The function is private, so it is declared here.
@@ -56,6 +57,16 @@ int main(void)
         checkExpiry("max-age=0", @{@"Cache-Control": @"max-age=0"}, 0);
         checkExpiry("s-maxage has no effect", @{@"Cache-Control": @"s-maxage=300, max-age=500", @"Date": httpDate(0)}, 500);
         checkExpiry("no-cache", @{@"Cache-Control": @"no-cache", @"Expires": httpDate(600)}, 0);
+        checkExpiry("no-cache wins over max-age", @{@"Cache-Control": @"no-cache, max-age=500"}, 0);
+        checkExpiry("must-revalidate", @{@"Cache-Control": @"max-age=500, must-revalidate"}, 0);
+        checkExpiry("proxy-revalidate has no effect", @{@"Cache-Control": @"max-age=500, proxy-revalidate"}, 500);
+        checkExpiry("Pragma: no-cache", @{@"Pragma": @"NO-CACHE", @"Expires": httpDate(600)}, 0);
+        checkExpiry("Pragma: no-cache wins over max-age", @{@"Pragma": @"no-cache", @"Cache-Control": @"max-age=500"}, 0);
+        checkExpiry("another Pragma has no effect", @{@"Pragma": @"other", @"Expires": httpDate(600)}, 600);
+        checkExpiry("max-age that is no number", @{@"Cache-Control": @"max-age=abc", @"Expires": httpDate(600)}, 0);
+        checkExpiry("max-age without a value", @{@"Cache-Control": @"max-age", @"Last-Modified": httpDate(-1000)}, 0);
+        checkExpiry("Expires that is no date, with Last-Modified", @{@"Expires": @"0", @"Last-Modified": httpDate(-1000), @"Date": httpDate(0)}, 100);
+        checkExpiry("Age older than Date", @{@"Cache-Control": @"max-age=500", @"Date": httpDate(-50), @"Age": @"100"}, 400);
         checkExpiry("no-store has no effect", @{@"Cache-Control": @"no-store", @"Expires": httpDate(600)}, 600);
         checkExpiry("Last-Modified", @{@"Last-Modified": httpDate(-1000), @"Date": httpDate(0)}, 100);
 
