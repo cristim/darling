@@ -15,6 +15,7 @@ static NSWindow *window;
 static NSMatrix *matrix;
 static NSTextField *other;
 
+static int selectInEnded = -1;
 @interface Delegate : NSObject
 @end
 @implementation Delegate
@@ -22,7 +23,7 @@ static NSTextField *other;
 - (BOOL) control: (NSControl *) control textShouldEndEditing: (NSText *) text { [messages appendString: @"end? "]; return !refusesEnd; }
 - (void) controlTextDidBeginEditing: (NSNotification *) note { [messages appendString: @"began "]; }
 - (void) controlTextDidChange: (NSNotification *) note { [messages appendString: @"changed "]; }
-- (void) controlTextDidEndEditing: (NSNotification *) note { [messages appendString: @"ended "]; }
+- (void) controlTextDidEndEditing: (NSNotification *) note { [messages appendString: [note object] == other ? @"FIELD-ended " : @"ended "]; if (selectInEnded >= 0 && [note object] == matrix) { int k = selectInEnded; selectInEnded = -1; [matrix selectCell: [[matrix cells] objectAtIndex: k]]; } }
 @end
 static Delegate *delegate;
 
@@ -56,6 +57,7 @@ static NSTextView *editor(void) {
     return (NSTextView *) [matrix currentEditor];
 }
 
+static void st(const char *step) { printf("%s: \"%s\" selected %d editing %s first %s field %s \"%s\", cells %s\n", step, [messages UTF8String], indexOf([matrix selectedCell]), editor() ? [[editor() string] UTF8String] : "nothing", [window firstResponder] == window ? "window" : [window firstResponder] == matrix ? "matrix" : [window firstResponder] == editor() ? "matrix editor" : [window firstResponder] == [other currentEditor] ? "field editor" : "?", [other currentEditor] ? "edits" : "idle", [[other stringValue] UTF8String], [[[[matrix cells] valueForKey: @"stringValue"] componentsJoinedByString: @" "] UTF8String]); [messages setString: @""]; }
 static void type(NSString *string) {
     [editor() insertText: string replacementRange: NSMakeRange(NSNotFound, 0)];
 }
@@ -84,23 +86,29 @@ static NSCell *cellAt(int index) {
     return [[matrix cells] objectAtIndex: index];
 }
 
-static void show(const char *step, id got) {
-    printf("%s: returns %s; selected %d key %d editing %d\n", step, got == nil ? "nil" : got == matrix ? "matrix" : got == [matrix selectedCell] ? "selected cell" : indexOf(got) >= 0 ? "other cell" : "other object", indexOf([matrix selectedCell]), indexOf([matrix keyCell]), editor() != nil);
-}
 int main(void) { @autoreleasepool {
     setvbuf(stdout, NULL, _IONBF, 0);
     [NSApplication sharedApplication]; messages = [[NSMutableString alloc] init]; delegate = [[Delegate alloc] init];
     window = [[NSWindow alloc] initWithContentRect: NSMakeRect(100, 100, 300, 300) styleMask: NSTitledWindowMask backing: NSBackingStoreBuffered defer: NO];
+    other = [[[NSTextField alloc] initWithFrame: NSMakeRect(10, 10, 100, 24)] autorelease]; [[window contentView] addSubview: other]; [other setDelegate: (id) delegate];
     for (mode = 0; mode < 4; mode += 2) { printf("mode %d\n", mode);
-        make(); show("9 9, none selected", [matrix selectTextAtRow: 9 column: 9]); [cellAt(3) setEnabled: NO]; show("disabled", [matrix selectTextAtRow: 1 column: 1]);
-        [cellAt(3) setEnabled: YES]; [cellAt(3) setEditable: NO]; [cellAt(3) setSelectable: NO]; show("plain", [matrix selectTextAtRow: 1 column: 1]);
-        show("good", [matrix selectTextAtRow: 0 column: 1]); show("9 9, editing", [matrix selectTextAtRow: 9 column: 9]); show("plain, editing", [matrix selectTextAtRow: 1 column: 1]);
-        make(); [matrix selectTextAtRow: 0 column: 1]; type(@"x"); refusesEnd = YES; show("refused", [matrix selectTextAtRow: 0 column: 0]); show("refused, 9 9", [matrix selectTextAtRow: 9 column: 9]); show("refused, plain cell", ([cellAt(3) setSelectable: NO], [matrix selectTextAtRow: 1 column: 1])); refusesEnd = NO;
-        for (int k = 0; k < 4; k++) { make(); [matrix removeFromSuperview]; if (k == 1) [cellAt(3) setEnabled: NO]; if (k == 2) [cellAt(3) setSelectable: NO]; if (k == 3) [cellAt(3) setEditable: NO];
-            printf("no window, %s\n", k == 0 ? "editable" : k == 1 ? "disabled" : k == 2 ? "plain" : "selectable"); [matrix selectCellAtRow: 1 column: 1]; show("  selectCellAtRow", nil); printf("  state %d\n", (int) [cellAt(3) state]); [matrix selectCell: cellAt(3)]; show("  selectCell", nil); BOOL b = [matrix selectCellWithTag: 0]; show("  withTag", nil); (void) b; show("  selectText", [matrix selectTextAtRow: 1 column: 1]); [matrix selectText: nil]; show("  selectText:", nil);
-            [[window contentView] addSubview: matrix]; show("  added", nil); [window makeFirstResponder: matrix]; show("  focus", nil); }
-        make(); [matrix selectTextAtRow: 0 column: 1]; [cellAt(3) setSelectable: NO]; [matrix selectCellAtRow: 1 column: 1]; show("editing, select a plain cell", nil); printf("%s\n", [messages UTF8String]);
-        make(); [matrix selectTextAtRow: 0 column: 1]; type(@"x"); refusesEnd = YES; [cellAt(3) setSelectable: NO]; [messages setString: @""]; [matrix selectCellAtRow: 1 column: 1]; show("editing, refused, select a plain cell", nil); printf("%s\n", [messages UTF8String]); refusesEnd = NO;
+        for (int how = 0; how < 3; how++) for (int refuse = 0; refuse < 2; refuse++) { make(); [other setStringValue: @"F"]; [window makeFirstResponder: other]; [(NSTextView *) [other currentEditor] insertText: @"typed" replacementRange: NSMakeRange(NSNotFound, 0)]; [messages setString: @""]; refusesEnd = refuse; printf("field edited, how %d, refuse %d\n", how, refuse);
+            if (how == 0) [matrix selectCellAtRow: 1 column: 1]; else if (how == 1) printf("  same %d\n", [matrix selectTextAtRow: 1 column: 1] == cellAt(3)); else [matrix selectText: nil]; st("  after"); refusesEnd = NO; [window makeFirstResponder: nil]; st("  left"); }
+        make(); [other setStringValue: @"F"]; [window makeFirstResponder: other]; [cellAt(3) setSelectable: NO]; [messages setString: @""]; [matrix selectCellAtRow: 1 column: 1]; st("field edited, select plain");
+        #define START make(); [matrix selectTextAtRow: 1 column: 1]; type(@"X"); [messages setString: @""];
+        #define END(n) st(n); type(@"Y"); st("  typed"); [window makeFirstResponder: nil]; st("  left");
+        START [matrix removeRow: 0]; END("removeRow 0") START [matrix insertRow: 0]; END("insertRow 0") START [matrix removeRow: 1]; END("removeRow 1")
+        START { NSCell *c = [[[NSTextFieldCell alloc] initTextCell: @"P"] autorelease]; [c setEditable: YES]; [matrix putCell: c atRow: 1 column: 1]; } END("putCell")
+        START [matrix removeColumn: 0]; END("removeColumn 0") START [matrix insertColumn: 0]; END("insertColumn 0") START [matrix renewRows: 1 columns: 2]; END("renewRows 1") START [matrix renewRows: 3 columns: 2]; END("renewRows 3")
+        START [cellAt(0) setSelectable: NO]; [matrix selectCellAtRow: 0 column: 0]; END("select plain 0") START [cellAt(0) setEnabled: NO]; [matrix selectCellAtRow: 0 column: 0]; END("select disabled 0")
+        START [matrix selectAll: nil]; END("selectAll") START [matrix setSelectionFrom: 0 to: 1 anchor: 0 highlight: YES]; END("setSelection 0 1") START [matrix deselectAllCells]; END("deselectAll")
+        START [matrix setState: NSOnState atRow: 0 column: 0]; END("setState on 0") START [cellAt(3) setStringValue: @"S"]; END("cell setStringValue")
+        make(); [matrix selectTextAtRow: 0 column: 0]; type(@"X"); [messages setString: @""]; selectInEnded = 4; [editor() insertTab: nil]; st("Tab, ended selects 4"); selectInEnded = -1;
+        make(); [matrix selectTextAtRow: 0 column: 0]; type(@"X"); [messages setString: @""]; selectInEnded = 4; [matrix selectCellAtRow: 1 column: 0]; st("select 2, ended selects 4"); selectInEnded = -1;
+        make(); [matrix selectTextAtRow: 0 column: 0]; type(@"X"); [messages setString: @""]; refusesEnd = YES; [window endEditingFor: nil]; st("forced end, refused"); refusesEnd = NO; [matrix selectCellAtRow: 1 column: 0]; st("  select 2");
     }
+    NSForm *form = [[[NSForm alloc] initWithFrame: NSMakeRect(10, 100, 200, 100)] autorelease]; NSFormCell *e = [form addEntry: @"One"]; printf("form: cell class %d, entry class %d, editable %d selectable %d enabled %d type %d, title length %d, value length %d\n", [form cellClass] == [NSFormCell class], [e isKindOfClass: [NSFormCell class]], [e isEditable], [e isSelectable], [e isEnabled], (int) [e type], (int) [[e title] length], (int) [[e stringValue] length]);
+    e = [[[NSFormCell alloc] initTextCell: @"One"] autorelease]; printf("initTextCell: editable %d selectable %d title %d value %d\n", [e isEditable], [e isSelectable], (int) [[e title] length], (int) [[e stringValue] length]);
+    e = [[[NSFormCell alloc] init] autorelease]; printf("init: editable %d selectable %d type %d title %d value %d\n", [e isEditable], [e isSelectable], (int) [e type], (int) [[e title] length], (int) [[e stringValue] length]);
     printf("done\n");
 } return 0; }
