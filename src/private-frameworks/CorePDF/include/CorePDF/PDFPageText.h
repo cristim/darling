@@ -36,7 +36,5 @@
 - (CGRect)textBoundsAtIndex:(NSUInteger)index;
 // The writing angle in radians, counterclockwise.
 - (CGFloat)angleAtIndex:(NSUInteger)index;
-// The drawing order of the unit's glyph, not counting glyphs that show white space.
-- (NSUInteger)glyphAtIndex:(NSUInteger)index;
 
 @end

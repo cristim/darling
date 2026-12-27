@@ -117,21 +117,22 @@ static _DarlingPDFNode *lineNode(PDFPageText *text, NSUInteger start, NSUInteger
         _DarlingPDFNode *paragraph = nil;
         CGRect previous = CGRectNull, paragraphBounds = CGRectNull;
         CGFloat previousAngle = 0;
+        // GUESS: z counts UTF-16 units; macOS may count glyphs.
+        CFIndex glyphs = 0;
         NSUInteger start = 0;
         for (NSUInteger i = 0; i <= [string length]; i++) {
             if (i < [string length] && [string characterAtIndex:i] != '\n')
                 continue;
             CGRect bounds = CGRectNull;
-            NSUInteger glyph = 0;
             for (NSUInteger u = start; u < i; u++) {
                 if (![white characterIsMember:[string characterAtIndex:u]]) {
                     bounds = CGRectUnion(bounds, [_text boundsAtIndex:u]);
-                    glyph = MAX(glyph, [_text glyphAtIndex:u]);
+                    glyphs++;
                 }
             }
             if (!CGRectIsNull(bounds)) {
                 // The z of a line, and of its words, is the drawing order of its last glyph.
-                _DarlingPDFNode *line = lineNode(_text, start, i, glyph);
+                _DarlingPDFNode *line = lineNode(_text, start, i, glyphs - 1);
                 // GUESS: a paragraph ends where the lines are more than a line height apart.
                 CGFloat gap = MAX(CGRectGetMinY(previous) - CGRectGetMaxY(bounds),
                     CGRectGetMinY(bounds) - CGRectGetMaxY(previous));

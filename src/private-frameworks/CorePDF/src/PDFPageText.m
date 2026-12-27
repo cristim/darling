@@ -39,7 +39,6 @@ static const CGFloat PDFTextWordGap = 0.15;
 typedef struct {
     CGRect page, local;
     CGFloat angle;
-    NSUInteger glyph; // the glyphs with visible text drawn before this one
 } PDFTextBox;
 
 typedef struct {
@@ -61,7 +60,7 @@ typedef struct {
     NSMutableString *string;
     NSMutableData *bounds;
     CGPDFDictionaryRef activeForms[PDFTextMaxFormDepth];
-    NSUInteger depth, forms, operators, glyphs, drawn;
+    NSUInteger depth, forms, operators, glyphs;
     BOOL stopped;
     // the end of the last glyph that had text
     BOOL hasPrevious;
@@ -89,7 +88,7 @@ static void appendUnit(Reader *r, unichar unit, PDFTextBox box)
     }
     if (!isfinite(box.page.origin.x) || !isfinite(box.page.origin.y) || !isfinite(box.page.size.width) ||
             !isfinite(box.page.size.height))
-        box = (PDFTextBox){ CGRectZero, CGRectZero, 0, box.glyph };
+        box = (PDFTextBox){ CGRectZero, CGRectZero, 0 };
     CFStringAppendCharacters((CFMutableStringRef)r->string, &unit, 1);
     [r->bounds appendBytes:&box length:sizeof(box)];
 }
@@ -98,7 +97,7 @@ static void appendUnit(Reader *r, unichar unit, PDFTextBox box)
 static PDFTextBox gapBox(Reader *r, CGRect bounds)
 {
     CGFloat angle = atan2(r->direction.dy, r->direction.dx);
-    return (PDFTextBox){ bounds, CGRectApplyAffineTransform(bounds, CGAffineTransformMakeRotation(-angle)), angle, 0 };
+    return (PDFTextBox){ bounds, CGRectApplyAffineTransform(bounds, CGAffineTransformMakeRotation(-angle)), angle };
 }
 
 static CGRect boundsOfPoints(const CGPoint *points, int count)
@@ -173,9 +172,7 @@ static void showString(Reader *r, CGPDFStringRef string)
             PDFTextBox box = { CGRectApplyAffineTransform(glyph, rendering),
                 CGRectApplyAffineTransform(glyph,
                     CGAffineTransformConcat(rendering, CGAffineTransformMakeRotation(-angle))),
-                angle, r->drawn };
-            if (![[NSCharacterSet whitespaceAndNewlineCharacterSet] characterIsMember:[text characterAtIndex:0]])
-                r->drawn++;
+                angle };
             for (NSUInteger u = 0; u < [text length] && !r->stopped; u++)
                 appendUnit(r, [text characterAtIndex:u], box);
             r->hasPrevious = YES;
@@ -503,7 +500,7 @@ static CGPDFOperatorTableRef createOperatorTable(void)
 - (PDFTextBox)_boxAtIndex:(NSUInteger)index
 {
     if (index >= [_bounds length] / sizeof(PDFTextBox))
-        return (PDFTextBox){ CGRectZero, CGRectZero, 0, 0 };
+        return (PDFTextBox){ CGRectZero, CGRectZero, 0 };
     return ((const PDFTextBox *)[_bounds bytes])[index];
 }
 
@@ -515,11 +512,6 @@ static CGPDFOperatorTableRef createOperatorTable(void)
 - (CGRect)textBoundsAtIndex:(NSUInteger)index
 {
     return [self _boxAtIndex:index].local;
-}
-
-- (NSUInteger)glyphAtIndex:(NSUInteger)index
-{
-    return [self _boxAtIndex:index].glyph;
 }
 
 - (CGFloat)angleAtIndex:(NSUInteger)index
