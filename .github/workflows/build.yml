@@ -43,6 +43,8 @@ jobs:
         t=$(ninja -C build -t targets all | grep -oE '^mapkit_[a-z0-9_]+: phony' | cut -d: -f1)
         cmake --build build --target MapKit MapKit_iOSSupport swiftMapKit $t > p.log 2>&1 || { grep -A25 FAILED p.log | head -90; tail -20 p.log; exit 1; }
         grep -nE '(MKMapItemRequest|libswiftMapKit).*warning:' p.log | head || true
+        for i in 1 2; do sleep 1; touch src/frameworks/MapKit/swift/MKMapItemRequest.swift; cmake --build build --target swiftMapKit > q.log 2>&1 || { tail -20 q.log; exit 1; }; grep -E 'MapKit' q.log | cut -c1-120; done
+        ninja -C build -n swiftMapKit | tail -2
         cp "$(find build -path '*GeoToolbox.framework*' -name GeoToolbox -type f | head -1)" "$(find build -path '*frameworks/MapKit/MapKit' -type f | head -1)" "$(find build -name libswiftMapKit.dylib -type f | head -1)" dist/; file dist/*
         command -v llvm-nm > /dev/null && nm=llvm-nm || nm=$(ls /usr/bin/llvm-nm-* | head -1); od=${nm/llvm-nm/llvm-objdump}
         for a in arm64 x86_64; do echo "$a"; $od --macho --arch=$a --dylibs-used dist/libswiftMapKit.dylib; $nm --defined-only -g --arch=$a dist/libswiftMapKit.dylib | awk '{print $NF}' > names; cat names; grep -q '^_\$sSo16MKMapItemRequestC6MapKitE15placeDescriptorAB10GeoToolbox05PlaceG0V_tcfC$' names || exit 1; done

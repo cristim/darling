@@ -4,7 +4,6 @@
 import CoreLocation
 import Foundation
 import GeoToolbox
-import MapKit
 @_implementationOnly import MKMapItemRequestPlace
 
 @available(macOS 26.0, *)
