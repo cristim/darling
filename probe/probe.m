@@ -27,11 +27,13 @@ int main(void) { @autoreleasepool {
     MKMapView *map = [[MKMapView alloc] initWithFrame:NSMakeRect(0, 0, 600, 400)]; D *d = [D new]; d.views = [NSMutableDictionary dictionary]; map.delegate = d;
     NSWindow *w = [[NSWindow alloc] initWithContentRect:NSMakeRect(50, 50, 600, 400) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO]; w.contentView = map; [w orderFrontRegardless];
     map.region = MKCoordinateRegionMake(CLLocationCoordinate2DMake(0, 0), MKCoordinateSpanMake(8, 12));
-    NSArray *names = @[ @"image", @"imagebig", @"imagesmall", @"marker", @"markertint", @"markertext", @"markerimage", @"markerglyphtint", @"pin", @"pinpurple", @"markerselected", @"markerown" ]; int i = 0;
+    NSArray *names = @[ @"image", @"imagebig", @"imagesmall", @"marker", @"markertint", @"markertext", @"markerimage", @"markerglyphtint", @"pin", @"pinpurple", @"markerselected", @"markerown", @"ownpin", @"ownmarker", @"ownmarkerbig", @"ownpinafter" ]; int i = 0;
     for (NSString *n in names) {
         MKPointAnnotation *a = [MKPointAnnotation new]; a.title = n; a.coordinate = CLLocationCoordinate2DMake(-2 + 2 * (i / 6) + 0.1, -5 + 2 * (i % 6)); i++;
         MKAnnotationView *v;
-        if ([n hasPrefix:@"image"]) { v = [[MKAnnotationView alloc] initWithAnnotation:a reuseIdentifier:n]; v.image = green; if ([n isEqual:@"imagebig"]) [v setFrameSize:NSMakeSize(40, 40)]; if ([n isEqual:@"imagesmall"]) [v setFrameSize:NSMakeSize(10, 4)]; }
+        if ([n hasPrefix:@"ownpin"]) { v = [[MKPinAnnotationView alloc] initWithAnnotation:a reuseIdentifier:n]; v.image = green; if ([n isEqual:@"ownpinafter"]) ((MKPinAnnotationView *)v).pinTintColor = MKPinAnnotationView.purplePinColor; }
+        else if ([n hasPrefix:@"ownmarker"]) { v = [[MKMarkerAnnotationView alloc] initWithAnnotation:a reuseIdentifier:n]; v.image = green; if ([n isEqual:@"ownmarkerbig"]) [v setFrameSize:NSMakeSize(40, 45)]; }
+        else if ([n hasPrefix:@"image"]) { v = [[MKAnnotationView alloc] initWithAnnotation:a reuseIdentifier:n]; v.image = green; if ([n isEqual:@"imagebig"]) [v setFrameSize:NSMakeSize(40, 40)]; if ([n isEqual:@"imagesmall"]) [v setFrameSize:NSMakeSize(10, 4)]; }
         else if ([n hasPrefix:@"pin"]) { MKPinAnnotationView *p = [[MKPinAnnotationView alloc] initWithAnnotation:a reuseIdentifier:n]; if (i == 10) p.pinTintColor = MKPinAnnotationView.purplePinColor; v = p; }
         else { MKMarkerAnnotationView *m = [[MKMarkerAnnotationView alloc] initWithAnnotation:a reuseIdentifier:n]; v = m;
             if ([n isEqual:@"markertint"]) m.markerTintColor = [NSColor colorWithSRGBRed:0 green:0 blue:1 alpha:1];
