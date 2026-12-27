@@ -18,7 +18,8 @@
 */
 
 // Thumbnails of images and PDF pages, from QLThumbnailImageCreate and from QLThumbnailGenerator: their size and
-// contents, and the errors of files that have none. macOS 26.7.3 agrees with every check.
+// contents, and the errors of files that have none. The expected values were observed on
+// macOS 26.7.3, except where another version is named.
 
 #import <Foundation/Foundation.h>
 #import <CoreGraphics/CoreGraphics.h>
@@ -225,15 +226,6 @@ int main(void)
         for (NSString *name in files)
             CHECK([files[name] writeToURL:file(name) atomically:YES]);
 
-#ifdef PROBE
-        for (NSString *name in @[@"small.png", @"wide.png", @"small.pdf"]) for (int scale = 1; scale < 3; scale++) {
-            CGImageRef image = QLThumbnailImageCreate(NULL, (CFURLRef)file(name), CGSizeMake(100, 100), (CFDictionaryRef)@{(id)kQLThumbnailOptionIconModeKey: @YES, (id)kQLThumbnailOptionScaleFactorKey: @(scale)});
-            int w = (int)CGImageGetWidth(image), h = (int)CGImageGetHeight(image), x0 = w, y0 = h, x1 = -1, y1 = -1; unsigned char *p = calloc(w * h, 4);
-            CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB(); CGContextRef c = CGBitmapContextCreate(p, w, h, 8, w * 4, cs, kCGImageAlphaPremultipliedLast); CGContextDrawImage(c, CGRectMake(0, 0, w, h), image);
-            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if (p[(y * w + x) * 4 + 3] > 250) { x0 = MIN(x0, x); x1 = MAX(x1, x); y0 = MIN(y0, y); y1 = MAX(y1, y); }
-            printf("icon %s scale %d: %dx%d opaque %d %d %d %d\n", name.UTF8String, scale, w, h, x0, y0, x1 + 1 - x0, y1 + 1 - y0);
-        }
-#endif
         // An image fits into the size, and only becomes smaller. A page also becomes larger.
         CHECK_LOOK(created(@"wide.png", 100, 100, nil), @"100x50 brrr");
         CHECK_LOOK(created(@"wide.png", 100, 30, nil), @"60x30 brrr");
@@ -310,7 +302,8 @@ int main(void)
         CHECK_LOOK(all(request(@"missing.png", 100, 1, Low), 1), @"[1 Cocoa 4]");
         // A page that is turned by half a right angle does no harm.
         created(@"odd.pdf", 100, 100, nil);
-        // A change of a request that is under way does no harm. What it changes depends on the time.
+        // A change of a request that is under way does no harm: macOS may use the new values, Darling has the old ones.
+        BOOL darling = [QLThumbnailGenerationRequest instancesRespondToSelector:NSSelectorFromString(@"_darlingStart")];
         for (int i = 0; i < 20; i++) {
             __block NSString *result = nil;
             dispatch_semaphore_t done = dispatch_semaphore_create(0);
@@ -322,11 +315,30 @@ int main(void)
             changed.iconMode = YES;
             changed.contentType = UTTypePDF;
             dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 15 * NSEC_PER_SEC));
-            CHECK(result);
+            CHECK(darling ? [result isEqualToString:@"30x100 brrr"] : result != nil);
         }
+        // Only a cancel after the start counts, and only if the thumbnail is not made yet. Each start is one of its own.
+        // (Observed on macOS 15.8.3.)
         QLThumbnailGenerationRequest *early = request(@"page.pdf", 90, 1, Best);
         [[QLThumbnailGenerator sharedGenerator] cancelRequest:early];
         CHECK_LOOK(best(early, NULL), @"45x90 bwww");
+        int cancelled = 0;
+        for (int i = 0; i < 10; i++) {
+            __block NSString *first = nil;
+            dispatch_semaphore_t done = dispatch_semaphore_create(0);
+            QLThumbnailGenerationRequest *twice = request(@"page.pdf", 700 + i, 2, Best);
+            NSString *look = [NSString stringWithFormat:@"%dx%d bwww", 700 + i, 1400 + 2 * i];
+            [[QLThumbnailGenerator sharedGenerator] generateBestRepresentationForRequest:twice completionHandler:^(QLThumbnailRepresentation *thumbnail, NSError *error) {
+                first = [describe(thumbnail, error) retain];
+                dispatch_semaphore_signal(done);
+            }];
+            [[QLThumbnailGenerator sharedGenerator] cancelRequest:twice];
+            CHECK_LOOK(best(twice, NULL), look);
+            dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 15 * NSEC_PER_SEC));
+            cancelled += [first isEqualToString:@"QL 5"];
+            CHECK([first isEqualToString:@"QL 5"] || [first isEqualToString:look]);
+        }
+        CHECK(cancelled > 0);
 
         CHECK_LOOK(saved(@"tall.png", @"copy.png", UTTypePNG), @"nothing, 30x100 brrr");
         CHECK_LOOK(saved(@"tall.png", @"copy.jpg", UTTypeJPEG), @"nothing, 30x100 brrr");
@@ -340,12 +352,6 @@ int main(void)
             raised = YES;
         }
         CHECK(raised);
-#ifdef PROBE
-        for (NSString *name in @[@"small.png", @"small.pdf", @"tall.png"]) { QLThumbnailGenerationRequest *r = request(name, 100, 1, Best); r.iconMode = YES; NSString *l = best(r, &rect); printf("icon %s %s %g %g %g %g\n", name.UTF8String, l.UTF8String, rect.origin.x, rect.origin.y, rect.size.width, rect.size.height); }
-        { QLThumbnailGenerationRequest *r = [[QLThumbnailGenerationRequest alloc] initWithFileAtURL:file(@"tall.png") size:CGSizeMake(120, 60) scale:1 representationTypes:Best]; r.iconMode = YES; NSString *l = best(r, &rect); printf("icon 120x60 %s %g %g %g %g\n", l.UTF8String, rect.origin.x, rect.origin.y, rect.size.width, rect.size.height); }
-        for (int i = 0; i < 6; i++) { QLThumbnailGenerationRequest *r = request(@"page.pdf", 700 + i, 2, Best); __block NSString *l = @"no answer"; dispatch_semaphore_t s = dispatch_semaphore_create(0); [[QLThumbnailGenerator sharedGenerator] generateBestRepresentationForRequest:r completionHandler:^(QLThumbnailRepresentation *t, NSError *e) { l = [describe(t, e) retain]; dispatch_semaphore_signal(s); }]; if (i & 1) usleep(3000); [[QLThumbnailGenerator sharedGenerator] cancelRequest:r]; dispatch_semaphore_wait(s, dispatch_time(0, 3e9)); printf("cancelled %d: %s\n", i, l.UTF8String); }
-        { QLThumbnailGenerationRequest *r = request(@"page.pdf", 90, 1, Best); [[QLThumbnailGenerator sharedGenerator] cancelRequest:r]; printf("cancelled before: %s\n", best(r, NULL).UTF8String); }
-#endif
         [[NSFileManager defaultManager] removeItemAtPath:folder error:NULL];
     }
     printf("%s: %d of %d checks\n", failures ? "FAILED" : "PASS", checks - failures, checks);

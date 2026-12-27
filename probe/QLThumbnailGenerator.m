@@ -52,7 +52,7 @@ static QLThumbnailRepresentation *thumbnail(QLThumbnailGenerationRequest *reques
     NSURL *url = [request _darlingFileURL];
     CGRect contentRect = CGRectZero;
     *error = nil;
-    if ([original _darlingIsCancelled]) {
+    if ([original _darlingWasCancelledSinceStart:request]) {
         *error = errorWithCode(QLThumbnailErrorRequestCancelled);
         return nil;
     }

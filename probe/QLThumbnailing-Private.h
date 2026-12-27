@@ -24,7 +24,7 @@
 - (NSURL *)_darlingFileURL;
 - (QLThumbnailGenerationRequest *)_darlingStart; // an autoreleased copy for the work
 - (void)_darlingCancel;
-- (BOOL)_darlingIsCancelled;
+- (BOOL)_darlingWasCancelledSinceStart:(QLThumbnailGenerationRequest *)copy;
 @end
 
 @interface QLThumbnailRepresentation (Darling)

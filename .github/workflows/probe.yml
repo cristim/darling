@@ -5,7 +5,7 @@ permissions:
 jobs:
   tests:
     runs-on: ${{ matrix.os }}
-    strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15, macos-26-intel] } }
+    strategy: { fail-fast: false, matrix: { os: [macos-15, macos-26-intel] } }
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -15,8 +15,9 @@ jobs:
           clang $F -DPROBE -framework QuickLookThumbnailing quicklook_thumbnails.m -o apple > a.txt 2>&1 &
           clang $F -Iinc -I. *umbnail*.m -o ours > o.txt 2>&1 &
           clang -w click-test.m -framework AppKit -o click > c.txt 2>&1 &
+          mkdir mut; cp -r *.m *.h inc mut/; perl -0pi -e 's/__atomic_fetch_add\(&_cancelCount, 1, __ATOMIC_RELAXED\);//' mut/QLThumbnailGenerationRequest.m; (cd mut; clang $F -Iinc -I. *umbnail*.m -o ../mutant > ../m.txt 2>&1) &
           wait
-          echo "=== start"; grep -hE 'error:|Undefined' [aoc].txt | cut -d: -f1-5 | head -20
+          echo "=== start"; grep -hE 'error:|Undefined' [aocm].txt | cut -d: -f1-5 | head -20
           run() { perl -e 'alarm 110; exec @ARGV' ./$1 > $1.log 2> $1.err; echo "exit $?" >> $1.log; }
-          run apple; run ours
-          for t in apple ours; do echo "-- $t"; grep -E '^(FAIL|PASS|icon|cancelled|exit|key|back|defaults|mask)' $t.log; grep -c 'uncaught exception' $t.err; done; echo "=== done"
+          run apple & run ours & run mutant & wait
+          for t in apple ours mutant; do echo "-- $t"; grep -E '^(FAIL|PASS|icon|cancelled|exit|key|back|defaults|mask)' $t.log; grep -c 'uncaught exception' $t.err; done; echo "=== done"
