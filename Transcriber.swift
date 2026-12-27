@@ -79,7 +79,7 @@ extension SpeechAnalyzer {
     public init<InputSequence>(client: ClientInfo, inputSequence: InputSequence, audioFormat: AVAudioFormat,
                                modules: [any SpeechModule], options: AnalysisOptions?, restrictedLogging: Bool,
                                analysisContext: AnalysisContext,
-                               volatileRangeChangedHandler: ((CMTimeRange, Bool, Bool) -> Void)?)
+                               volatileRangeChangedHandler: __owned ((CMTimeRange, Bool, Bool) -> Void)?)
         where InputSequence: Sendable & AsyncSequence, InputSequence.Element == AnalyzerInput {
         self.init(modules: modules)
     }
