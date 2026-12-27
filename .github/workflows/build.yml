@@ -42,8 +42,17 @@ jobs:
         T=(); for n in corepdf_layout mediaaccessibility_caption_metadata coregraphics_display_list; do for a in arm64 x86_64 i386; do T+=("${n}_$a"); done; done
         cmake --build build --target CorePDF PDFKit MediaAccessibility "${T[@]}" -- -k 0 > b.log 2>&1 || { grep -E '^FAILED|(^|[: ])(fatal )?error: |ndefined symbol|^  "_' b.log | grep -vE '^ *[0-9]+ \|' | cut -c1-300 | head -60; touch failed; }
         grep -E '(CGPDFLayout|CGPDFSelection|PDFPageText|CGDisplayList|AccessibilitySettings)[^ ]*:.*warning' b.log | cut -c1-260 | sort -u | head -20 || true
-        mkdir -p dist; for n in CorePDF MediaAccessibility PDFKit; do f=$(find build/src -name $n -type f -size +20k | head -1); [ -n "$f" ] && cp "$f" dist/ || true; done
-        for t in "${T[@]}"; do find build/tests -name "$t" -type f -size +8k -exec cp {} dist/ \;; done
+        mkdir -p dist
+        take() { f=$(find build/src -name "$1" -type f -size +20k ! -path '*/CMakeFiles/*' | sort | head -1); if [ -n "$f" ]; then echo "$2 from $f"; cp "$f" "dist/$2"; else echo "MISSING $2"; touch failed; fi; }
+        for n in CorePDF PDFKit MediaAccessibility ImageIO CoreGraphics; do take $n $n; done
+        for t in "${T[@]}"; do f=$(find build/tests -name "$t" -type f -size +8k | head -1); if [ -n "$f" ]; then cp "$f" dist/; else echo "MISSING $t"; touch failed; fi; done
+        # The same CoreGraphics without resampling when a display list is played.
+        S=src/external/cocotron/CoreGraphics/CGDisplayList.m
+        sed -i 's|^\( *\)CGContextDrawImage(context, rect, image);|\1CGContextSaveGState(context);\n\1CGContextSetInterpolationQuality(context, kCGInterpolationNone);\n&\n\1CGContextRestoreGState(context);|' $S
+        if grep -q kCGInterpolationNone $S && cmake --build build --target coregraphics_display_list_x86_64 coregraphics_display_list_arm64 coregraphics_display_list_i386 > n.log 2>&1; then
+          take CoreGraphics CoreGraphics.none
+          if cmp -s dist/CoreGraphics dist/CoreGraphics.none; then echo "the two CoreGraphics are the same"; touch failed; fi
+        else echo "MISSING CoreGraphics.none"; tail -20 n.log; touch failed; fi
         file dist/*; (cd dist && sha256sum *; du -sh .); [ ! -e failed ]
     - uses: actions/upload-artifact@v4
       if: always()

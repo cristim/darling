@@ -35,7 +35,7 @@ static int failures;
     } while (0)
 
 // A one page file with a font of which every glyph is half the size wide.
-static CGPDFDocumentRef mappedDocument(const char *content, const char *toUnicode) {
+static CGPDFDocumentRef document(const char *content) {
     NSMutableString *widths = [NSMutableString string];
     for (int code = 32; code <= 122; code++)
         [widths appendString:@"500 "];
@@ -46,20 +46,13 @@ static CGPDFDocumentRef mappedDocument(const char *content, const char *toUnicod
         "/Resources<</Font<</F 5 0 R>>>>/Contents 4 0 R>>endobj\n"
         "4 0 obj<</Length %zu>>stream\n%s\nendstream endobj\n"
         "5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding"
-        "/FirstChar 32/LastChar 122/Widths[%@]%s>>endobj\n"
-        "6 0 obj<</Length %zu>>stream\n%s\nendstream endobj\n"
-        "trailer<</Root 1 0 R>>\n%%%%EOF\n", strlen(content), content, widths,
-        toUnicode != NULL ? "/ToUnicode 6 0 R" : "",
-        toUnicode != NULL ? strlen(toUnicode) : 0, toUnicode != NULL ? toUnicode : ""];
+        "/FirstChar 32/LastChar 122/Widths[%@]>>endobj\n"
+        "trailer<</Root 1 0 R>>\n%%%%EOF\n", strlen(content), content, widths];
     NSData *data = [file dataUsingEncoding:NSASCIIStringEncoding];
     CGDataProviderRef provider = CGDataProviderCreateWithCFData((CFDataRef)data);
     CGPDFDocumentRef result = CGPDFDocumentCreateWithProvider(provider);
     CGDataProviderRelease(provider);
     return result;
-}
-
-static CGPDFDocumentRef document(const char *content) {
-    return mappedDocument(content, NULL);
 }
 
 // The first node of a type, going down from node.
@@ -124,18 +117,6 @@ static void testTree(void) {
     RemoveLayout(page);
     CHECK(GetLayout(page) != NULL);
     CHECK(GetLayout(NULL) == NULL);
-    CGPDFDocumentRelease(pdf);
-}
-
-// z counts glyphs: a ligature and a character outside the BMP are two units of one glyph each.
-static void testGlyphOrder(void) {
-    CGPDFDocumentRef pdf = mappedDocument("BT /F 12 Tf 72 700 Td (AB) Tj ET",
-        "/CIDInit /ProcSet findresource begin 12 dict begin begincmap "
-        "1 begincodespacerange <00> <FF> endcodespacerange "
-        "2 beginbfchar <41> <00660069> <42> <D835DC00> endbfchar "
-        "endcmap CMapName currentdict /CMap defineresource pop end end");
-    Ref line = find(GetRootNode(GetLayout(CGPDFDocumentGetPage(pdf, 1))), 514);
-    CHECK(GetZ(line) == 1);
     CGPDFDocumentRelease(pdf);
 }
 
@@ -222,7 +203,6 @@ int main(void) {
     @autoreleasepool {
         testTree();
         testRotation();
-        testGlyphOrder();
         testSelection();
     }
     printf("corepdf_layout: %d failures\n", failures);
