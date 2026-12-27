@@ -1,0 +1,17 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/mac-accent2']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          xcrun clang -w quartzcore-corner-radii-equal.m -framework Cocoa -framework QuartzCore -o t && codesign -s - -f t && ./t || echo "exit code $?"
+          xcrun clang -w appkit-default-accent-color.m -framework Cocoa -framework QuartzCore -o t && codesign -s - -f t && ./t || echo "exit code $?"
