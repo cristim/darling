@@ -43,7 +43,7 @@ public enum HIDDeviceType: Int, Codable, Sendable {
 }
 
 // Its values are not established: Darling has no sender to name.
-public struct EventReportSenderID: Sendable {}
+public struct EventReportSenderID {}
 
 public struct HIDReport: Sendable {
     public let data: Data
