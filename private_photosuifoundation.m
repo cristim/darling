@@ -390,7 +390,9 @@ static void testQueues(void)
 	expect(!((id (*)(id))find("PXPresentationEnvironmentForSender"))(nil), "PXPresentationEnvironmentForSender");
 }
 
-int main(void)
+#include <stdlib.h>
+#define iterateMark(x) (puts(x), 1)
+int main(int argc, char **argv)
 {
 	@autoreleasepool {
 		for (int i = 0; i < frameworkCount; i++) {
@@ -404,14 +406,14 @@ int main(void)
 			testNames(i);
 		}
 		// The names are only used if all names are there.
-		if (!failures) testTexts();
-		if (!failures) testNumbers();
-		if (!failures) testSizes();
-		if (!failures) testRectangles();
-		if (!failures) testCollections();
-		if (!failures) testPaths();
-		if (!failures) testTextsAndFonts();
-		if (!failures) testQueues();
+		if (argc > 1 && atoi(argv[1]) != 1) ; else testTexts();
+		if (argc > 1 && atoi(argv[1]) != 2) ; else testNumbers();
+		if (argc > 1 && atoi(argv[1]) != 3) ; else testSizes();
+		if (argc > 1 && atoi(argv[1]) != 4) ; else testRectangles();
+		if (argc > 1 && atoi(argv[1]) != 5) ; else testCollections();
+		if (argc > 1 && atoi(argv[1]) != 6) ; else testPaths();
+		if (argc > 1 && atoi(argv[1]) != 7) ; else testTextsAndFonts();
+		if (argc > 1 && atoi(argv[1]) != 8) ; else testQueues();
 	}
 	puts(failures ? "FAILED" : "PASS");
 	return failures != 0;
