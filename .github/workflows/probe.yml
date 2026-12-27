@@ -1,0 +1,21 @@
+name: MapKit Catalyst probe
+on: push
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          SDK=$(xcrun --show-sdk-path); sw_vers -productVersion
+          CAT="-target x86_64-apple-ios18.0-macabi -isysroot $SDK -iframework $SDK/System/iOSSupport/System/Library/Frameworks"
+          build() { n=$1; src=$2; shift 2; echo "## $n"; clang -w -fno-objc-arc "$@" probe/$src -o $n 2>&1 | grep -E 'error:|"_' | cut -c1-200; OS_ACTIVITY_MODE=disable ./$n 2>&1 | grep -vE "^objc|Class .* implemented" | cut -c1-200; echo "exit ${PIPESTATUS[0]}"; }
+          build values-mac values.m -framework Foundation -framework MapKit
+          build values-cat values.m $CAT -framework Foundation -framework MapKit
+          build names-mac names.m -framework Foundation -framework MapKit
+          build names-cat names.m $CAT -framework Foundation -framework MapKit
+          build catalyst-cat catalyst.m $CAT -framework Foundation -framework CoreGraphics
+          build pitch-cat pitch.m $CAT -framework Foundation -framework MapKit -framework UIKit
+          echo "=== done"
