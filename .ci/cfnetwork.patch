@@ -398,7 +398,7 @@ index a42eccb..fade1d6 100644
      if (request->_mutable == false) {
          return false;
 diff --git c/src/URL/CFURLResponse.c i/src/URL/CFURLResponse.c
-index 5e59173..02867d4 100644
+index 5e59173..318ab9a 100644
 --- c/src/URL/CFURLResponse.c
 +++ i/src/URL/CFURLResponse.c
 @@ -14,6 +14,7 @@
@@ -409,23 +409,21 @@ index 5e59173..02867d4 100644
  #include <stdlib.h>
  #include <string.h>
  #include <strings.h>
-@@ -744,8 +745,13 @@ static CacheControlField parseCacheControl(CFStringRef string) {
+@@ -744,8 +745,11 @@ static CacheControlField parseCacheControl(CFStringRef string) {
      }
  
      CFTypeRef maxAge = CFDictionaryGetValue(tokens, CFSTR("max-age"));
 -    if (maxAge && CFGetTypeID(maxAge) == CFStringGetTypeID()) {
 -        cacheControl.maxAgeValid = _CFHTTPParseSeconds(&cacheControl.maxAge, (CFStringRef)maxAge);
-+    if (maxAge) {
-+        // QUIRK: a max-age that is not a number, or has no value, counts as 0.
++    if (maxAge && CFGetTypeID(maxAge) == CFStringGetTypeID() && CFStringGetLength((CFStringRef)maxAge) > 0) {
++        // QUIRK: a max-age whose value is not a number counts as 0; one without a value has no effect.
 +        // Evidence: black-box observation on macOS 26.7.3 (tier 2). Test: tests/cfurlresponse-expiration-time.m.
 +        cacheControl.maxAgeValid = true;
-+        if (CFGetTypeID(maxAge) == CFStringGetTypeID()) {
-+            _CFHTTPParseSeconds(&cacheControl.maxAge, (CFStringRef)maxAge);
-+        }
++        _CFHTTPParseSeconds(&cacheControl.maxAge, (CFStringRef)maxAge);
      }
  
      CFTypeRef sMaxAge = CFDictionaryGetValue(tokens, CFSTR("s-maxage"));
-@@ -851,3 +857,21 @@ static CFTimeInterval computeMaxAge(CFURLResponseRef response) {
+@@ -851,3 +855,21 @@ static CFTimeInterval computeMaxAge(CFURLResponseRef response) {
      return 0;
  }
  
@@ -448,24 +446,48 @@ index 5e59173..02867d4 100644
 +}
 +
 diff --git c/src/URL/NSURLCredentialStorage.m i/src/URL/NSURLCredentialStorage.m
-index 4cf5e34..675e559 100644
+index 4cf5e34..5cd641c 100644
 --- c/src/URL/NSURLCredentialStorage.m
 +++ i/src/URL/NSURLCredentialStorage.m
-@@ -101,10 +101,10 @@ static BOOL isStorable(NSURLCredential *credential)
-         return NO;
+@@ -87,7 +87,7 @@ static BOOL isStorable(NSURLCredential *credential)
+ }
+ 
+ // Adds the credential to the space's set, replacing one with the same user name (documented on
+-// setCredential:forProtectionSpace:). Returns whether the set changed. The caller holds the lock.
++// setCredential:forProtectionSpace:). Returns whether the set or the default changed. The caller holds the lock.
+ - (BOOL)_addLocked:(NSURLCredential *)credential forProtectionSpace:(NSURLProtectionSpace *)space state:(__NSURLCredentialStorageState *)state
+ {
+     NSMutableDictionary *byUser = [state->credentials objectForKey:space];
+@@ -96,19 +96,21 @@ static BOOL isStorable(NSURLCredential *credential)
+         byUser = [NSMutableDictionary dictionary];
+         [state->credentials setObject:byUser forKey:space];
      }
-     [byUser setObject:credential forKey:credential.user];
+-    if ([[byUser objectForKey:credential.user] isEqual:credential])
++    BOOL changed = ![[byUser objectForKey:credential.user] isEqual:credential];
++    if (changed)
+     {
+-        return NO;
++        [byUser setObject:credential forKey:credential.user];
+     }
+-    [byUser setObject:credential forKey:credential.user];
 -    // GUESS: when the replaced credential was the default of the space, the new one takes its place, so the set
 -    // and the default do not disagree (the documentation is silent).
-+    // QUIRK: the first credential of a space becomes its default, and a new credential for the default's user takes
-+    // its place. Evidence: black-box observation on macOS 26.7.3 (tier 2). Test: tests/cfurlcredential.m.
++    // QUIRK: a credential becomes the default of a space that has none, also when it was stored there before, and one for
++    // the default's user takes its place. Evidence: black-box observation on macOS 26.7.3 (tier 2).
++    // Test: tests/cfurlcredential.m.
      NSURLCredential *currentDefault = [state->defaults objectForKey:space];
 -    if (currentDefault != nil && [currentDefault.user isEqual:credential.user])
-+    if (currentDefault == nil || [currentDefault.user isEqual:credential.user])
++    if (currentDefault == nil || (changed && [currentDefault.user isEqual:credential.user]))
      {
          [state->defaults setObject:credential forKey:space];
++        changed = YES;
      }
-@@ -181,8 +181,8 @@ static BOOL isStorable(NSURLCredential *credential)
+-    return YES;
++    return changed;
+ }
+ 
+ // GUESS: the notification is also posted when only the default credential changes; the documentation says it is
+@@ -181,8 +183,8 @@ static BOOL isStorable(NSURLCredential *credential)
              }
              changed = YES;
          }
@@ -476,7 +498,7 @@ index 4cf5e34..675e559 100644
          NSURLCredential *currentDefault = [state->defaults objectForKey:space];
          if (currentDefault != nil && [currentDefault.user isEqual:credential.user])
          {
-@@ -207,9 +207,11 @@ static BOOL isStorable(NSURLCredential *credential)
+@@ -207,9 +209,11 @@ static BOOL isStorable(NSURLCredential *credential)
  
  // If the storage does not contain the credential in the space it is added (documented on
  // setDefaultCredential:forProtectionSpace:), replacing one with the same user name as set does.
@@ -489,7 +511,7 @@ index 4cf5e34..675e559 100644
      {
          return;
      }
-@@ -217,11 +219,19 @@ static BOOL isStorable(NSURLCredential *credential)
+@@ -217,11 +221,19 @@ static BOOL isStorable(NSURLCredential *credential)
      BOOL changed = NO;
      @synchronized (state)
      {
@@ -696,10 +718,10 @@ index 26ac739..4ef3a55 100644
              kCFAllocatorDefault,
 diff --git c/tests/cfurlcredential.m i/tests/cfurlcredential.m
 new file mode 100644
-index 0000000..5364de9
+index 0000000..487b7ce
 --- /dev/null
 +++ i/tests/cfurlcredential.m
-@@ -0,0 +1,162 @@
+@@ -0,0 +1,164 @@
 +// The C interface to credentials and their storage:
 +// - a credential gives back its user name, password and persistence, and NULL for what it lacks;
 +// - credentials are equal when all three are;
@@ -840,6 +862,8 @@ index 0000000..5364de9
 +    CHECK([defaultFor(storage, where) isEqual:@"d/4"] && countFor(storage, where) == 3, "a new password for its user is used");
 +    CFURLCredentialStorageSetDefaultCredentialForProtectionSpace(storage, NULL, where);
 +    CHECK(defaultFor(storage, where) == nil && countFor(storage, where) == 3, "NULL clears the default only");
++    CFURLCredentialStorageSetCredentialForProtectionSpace(storage, credential(@"a", @"2", PersistenceForSession), where);
++    CHECK([defaultFor(storage, where) isEqual:@"a/2"], "then one that is set again is the default");
 +
 +    NSURLProtectionSpace *publicSpace = [[[NSURLProtectionSpace alloc] _initWithCFURLProtectionSpace:space(@"removed.example", 1, 2)] autorelease];
 +    NSURLCredentialStorage *shared = [NSURLCredentialStorage sharedCredentialStorage];
@@ -997,7 +1021,7 @@ index 0000000..e51cc2c
 +}
 diff --git c/tests/cfurlresponse-expiration-time.m i/tests/cfurlresponse-expiration-time.m
 new file mode 100644
-index 0000000..13e6e83
+index 0000000..75c7000
 --- /dev/null
 +++ i/tests/cfurlresponse-expiration-time.m
 @@ -0,0 +1,81 @@
@@ -1067,8 +1091,8 @@ index 0000000..13e6e83
 +        checkExpiry("Pragma: no-cache wins over max-age", @{@"Pragma": @"no-cache", @"Cache-Control": @"max-age=500"}, 0);
 +        checkExpiry("another Pragma has no effect", @{@"Pragma": @"other", @"Expires": httpDate(600)}, 600);
 +        checkExpiry("max-age that is no number", @{@"Cache-Control": @"max-age=abc", @"Expires": httpDate(600)}, 0);
-+        checkExpiry("max-age with an empty value", @{@"Cache-Control": @"max-age= , public", @"Expires": httpDate(600)}, 0);
-+        checkExpiry("max-age without a value", @{@"Cache-Control": @"max-age", @"Last-Modified": httpDate(-1000)}, 0);
++        checkExpiry("max-age with an empty value has no effect", @{@"Cache-Control": @"max-age= , public", @"Expires": httpDate(600)}, 600);
++        checkExpiry("max-age without a value has no effect", @{@"Cache-Control": @"max-age", @"Last-Modified": httpDate(-1000), @"Date": httpDate(0)}, 100);
 +        checkExpiry("Expires that is no date, with Last-Modified", @{@"Expires": @"0", @"Last-Modified": httpDate(-1000), @"Date": httpDate(0)}, 100);
 +        checkExpiry("Age older than Date", @{@"Cache-Control": @"max-age=500", @"Date": httpDate(-50), @"Age": @"100"}, 400);
 +        checkExpiry("no-store has no effect", @{@"Cache-Control": @"no-store", @"Expires": httpDate(600)}, 600);
