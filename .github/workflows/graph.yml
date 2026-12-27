@@ -1,8 +1,8 @@
-name: Font Book lazy 9 SwiftUI proof
+name: Font Book graph library
 
 on:
   push:
-    branches: ['ci-proof/fontbook-lazy-9']
+    branches: ['ci-proof/fontbook-graph-1']
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -10,9 +10,9 @@ concurrency:
 
 jobs:
   build-swiftui:
-    name: SwiftUI (Font Book lazy 9)
+    name: AttributeGraph with 25 and 32
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    timeout-minutes: 90
     steps:
     - name: Checkout Darling
       uses: actions/checkout@v4
@@ -63,32 +63,21 @@ jobs:
           -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON \
           "-DDARLING_ARCHS=x86_64;arm64" -DDARLING_BUILD_OPENSWIFTUI=ON
 
-    - name: Build SwiftUI
-      run: cmake --build build --target openswiftui
-
-    - name: Record the source
+    - name: Build the graph library twice
       run: |
-        git -C src/external/OpenSwiftUI rev-parse HEAD > build/src/external/swift/SwiftUI.framework/commit
-        (cd build/src/external/swift && sha256sum SwiftUI.framework/Versions/A/SwiftUI)
-
-    - name: Upload SwiftUI.framework and its module
-      uses: actions/upload-artifact@v4
-      with:
-        name: swiftui
-        retention-days: 7
-        path: |
-          build/src/external/swift/*.framework
-          build/src/external/swift/AttributeGraph
-          build/src/external/swift/libswift*.dylib
-          build/swift-overlay-modules/*/SwiftUI.*
-
-    - name: Check the wanted exports
-      if: always()
-      run: |
-        nm=$(ls /usr/bin/llvm-nm* | head -n 1)
-        for arch in x86_64 arm64; do
-          "$nm" --arch=$arch -gU -j build/src/external/swift/SwiftUI.framework/Versions/A/SwiftUI | sed 's/^_//' | sort -u > exports.txt
-          sed 's/^_//' proof-programs/want.txt | sort -u > want.txt
-          echo "$arch: $(wc -l < exports.txt) exports, wanted $(wc -l < want.txt), missing:"
-          comm -13 exports.txt want.txt
+        for v in pr25=5ac4a46ae75c704b83e9d03174f5934d694b6ff0 pr32=f0b3eb5115861f78858777e1615f1374f92df1e0; do
+          GIT_CONFIG_GLOBAL=/dev/null git -C src/external/OpenAttributeGraph fetch --depth 1 https://github.com/darlinghq/OpenAttributeGraph.git ${v#*=}
+          git -C src/external/OpenAttributeGraph checkout --detach ${v#*=}
+          cmake build > /dev/null
+          cmake --build build --target AttributeGraph
+          mkdir -p dist/${v%%=*}
+          cp -L build/src/external/swift/AttributeGraph dist/${v%%=*}/
+          file dist/${v%%=*}/AttributeGraph | tee /dev/stderr | grep -q "universal binary with 2 architectures"
         done
+        cd dist && sha256sum */AttributeGraph
+
+    - uses: actions/upload-artifact@v4
+      with:
+        name: graph
+        retention-days: 7
+        path: dist/
