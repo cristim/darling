@@ -18,7 +18,7 @@ extension Simple {
 struct NeedDiagnostic: Simple { let diagnosticData = EventProperty<Diagnostic>.required }
 struct Low: Simple { static var samplingThreshold: Int? { -1 } }
 struct One: Simple { static var samplingThreshold: Int? { 1 } }
-struct Exact: Simple { static var timeDurationGranularity: TimeDurationGranularity { .milliseconds }; let timedData = EventProperty<TimedData>.required }
+struct ExactUnused: Simple { static var timeDurationGranularity: TimeDurationGranularity { .milliseconds }; let timedData = EventProperty<TimedData>.required }
 struct Loud: Simple { let articleData = EventProperty<Article>.required; let timedData = EventProperty<TimedData>.optional; let eventData = EventProperty<EventData>.optional }
 struct ReadEvent: Simple { let eventData = EventProperty<EventData>.required; let articleData = EventProperty<Article>.required }
 struct MaybeEvent: Simple { let eventData = EventProperty<EventData>.required; let articleData = EventProperty<Article>.optional; let secretData = EventProperty<Secret>.optional; let diagnosticData = EventProperty<Diagnostic>.optional }
@@ -104,12 +104,15 @@ let plainRoot = manager.tracker; plainRoot.submit(ReadEvent.self, onlyIfTimed: f
 child.submit(Low.self, onlyIfTimed: false, completion: sent(Low.self)); say("threshold -1"); child.submit(One.self, onlyIfTimed: false, completion: sent(One.self)); say("threshold 1")
 child.push(data: Diagnostic(word: "b"), traits: [], file: "", line: 0); child.submit(NeedDiagnostic.self, onlyIfTimed: false, completion: sent(NeedDiagnostic.self)); say("required diagnostic data"); print("  ", shape(json(), known2))
 for text in ["a forbidden word", "forbidden", "Forbidden", "fine"] { child.push(data: Article(title: text, when: now), traits: [.onlyOnce], file: "", line: 0); child.submit(Loud.self, onlyIfTimed: false, completion: nil); wait(); let t = part("articleData")["title"] as? String; print("denylist:", text, "-> kept", t == text, "without the word", t == text.replacingOccurrences(of: "forbidden", with: ""), "length", t?.count ?? -1, shape(json(), known2)) }; log = []
-func timed<E: EventType>(_ type: E.Type, _ name: String) {
-	child.time(type, submitAndRestartWithSession: false); wait(1.7); child.submit(type, onlyIfTimed: true, completion: nil); wait()
-	let t = part("timedData"), d = (t["duration"] as? NSNumber)?.doubleValue ?? -1, a = (t["startTimestamp"] as? NSNumber)?.doubleValue ?? -1
-	print("time in", name, "number", d, "duration is 1:", d == 1, "2:", d == 2, "1000:", d == 1000, "2000:", d == 2000, "1700...2100:", d >= 1700 && d < 2100, "start on the hour:", a.truncatingRemainder(dividingBy: 3_600_000) == 0)
+struct T1: Simple { let timedData = EventProperty<TimedData>.required }
+func span(_ after: Double, _ again: Bool = false) {
+	let one = manager.tracker.chain(name: "t", identifier: nil)
+	one.time(T1.self, submitAndRestartWithSession: false); if again { wait(1); one.time(T1.self, submitAndRestartWithSession: false) }
+	wait(after); one.submit(T1.self, onlyIfTimed: true, completion: nil); wait(0.2)
+	print("span", after, again ? "timed twice" : "", "duration", (part("timedData")["duration"] as? NSNumber)?.doubleValue ?? -1)
 }
-timed(TimeEvent.self, "seconds"); timed(Exact.self, "milliseconds"); child.push(data: Article(title: "t", when: now), traits: [], file: "", line: 0); wait(); log = []
+for t in [0.1, 0.4, 0.6, 1.2, 1.7, 2.3] { span(t) }; span(1.2, true); log = []
+child.push(data: Article(title: "t", when: now), traits: [], file: "", line: 0); wait(); log = []
 manager.push(SessionData(key: "k", data: Article(title: "s", when: now)), traits: [], file: "", line: 0); wait(); child.submit(Loud.self, onlyIfTimed: false, completion: nil); say("session data"); print("  ", shape(json(), known2))
 child.enterGroup(groupName: "g", contentType: nil); wait(); let before = events.count
 manager.end(endDate: Date()) { log.append("completion") }; say("end in a group with a timed event"); print("  sent at the end", events.count - before, events.last?.name == "TimeEvent", shape(json(), known2))

@@ -62,7 +62,7 @@ public final class Tracker {
 	public private(set) lazy var bridgedTracker = BridgedTracker(tracker: self)
 
 	/// QUIRK: the names of the trackers from the first one to this, without their identifiers. Tier 2 (black-box), macOS 26.7.3,
-	/// appanalytics_events. GUESS: the name of the first.
+	/// appanalytics_events.
 	private var path: String {
 		parent.map { $0.path + "/" + name } ?? name
 	}

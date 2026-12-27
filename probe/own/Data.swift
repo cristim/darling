@@ -158,11 +158,11 @@ public struct TimedData: DataEventType {
 		duration = endTimestamp.timeIntervalSince(startTimestamp)
 	}
 
-	/// The duration comes from the exact dates, in the unit that the event asks for.
+	/// The duration comes from the exact dates, in milliseconds, rounded to the unit that the event asks for.
 	public func toDict(dataEventFormatter: DataEventFormatter) throws -> [String: Any] {
 		[
 			"startTimestamp": dataEventFormatter.milliseconds(startTimestamp), "endTimestamp": dataEventFormatter.milliseconds(endTimestamp),
-			"duration": Int64((duration * dataEventFormatter.durations.perSecond).rounded()),
+			"duration": Int64((duration * dataEventFormatter.durations.perSecond).rounded() * 1000 / dataEventFormatter.durations.perSecond),
 		]
 	}
 }
