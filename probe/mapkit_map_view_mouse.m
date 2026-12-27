@@ -106,13 +106,19 @@ static void drag(double x, double y, double byX, double byY)
     run(1.5);
 }
 
-static void wheel(double x, double y, int delta, CGScrollEventUnit unit)
+static NSEvent *wheel(int delta, CGScrollEventUnit unit)
 {
     CGEventRef event = CGEventCreateScrollWheelEvent(NULL, unit, 1, delta);
-    NSPoint place = [window convertPointToScreen:[map convertPoint:NSMakePoint(x, y) toView:nil]];
+    NSPoint place = [window convertPointToScreen:[map convertPoint:NSMakePoint(350, 250) toView:nil]];
     CGEventSetLocation(event, CGPointMake(place.x, NSMaxY([[NSScreen screens][0] frame]) - place.y));
-    [map scrollWheel:[NSEvent eventWithCGEvent:event]];
+    NSEvent *result = [NSEvent eventWithCGEvent:event];
     CFRelease(event);
+    return result;
+}
+
+static void scroll(NSEvent *event)
+{
+    [map scrollWheel:event];
     run(1);
 }
 
@@ -240,12 +246,15 @@ int main(void)
         for (size_t i = 0; i < sizeof(wheels) / sizeof(wheels[0]); i++)
         {
             reset(0);
-            CHECK_ZOOM(450, 300, wheel(450, 300, wheels[i].delta, wheels[i].unit), wheels[i].change);
+            NSEvent *event = wheel(wheels[i].delta, wheels[i].unit);
+            // The event belongs to no window, so its place can be one on the screen.
+            NSPoint place = [map convertPoint:event.locationInWindow fromView:nil];
+            CHECK_ZOOM(place.x, place.y, scroll(event), wheels[i].change);
             CHECK(delegate->_will == 1 && delegate->_did == 1 && delegate->_animated == 0);
         }
         reset(0);
         map.zoomEnabled = NO;
-        wheel(450, 300, 1, kCGScrollEventUnitLine);
+        scroll(wheel(1, kCGScrollEventUnitLine));
         CHECK(delegate->_will == 0);
     }
     printf(failures == 0 ? "PASS\n" : "%d failures\n", failures);
