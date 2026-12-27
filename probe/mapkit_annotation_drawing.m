@@ -1,3 +1,4 @@
+// CFLAGS: -DDARLING=1 -framework MapKit -framework AppKit -framework CoreLocation -framework CoreGraphics -framework Foundation
 /*
  This file is part of Darling.
 
@@ -17,7 +18,6 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-// CFLAGS: -DDARLING=1 -framework MapKit -framework AppKit -framework CoreLocation -framework CoreGraphics -framework Foundation
 // What annotation views draw: images, markers and pins. Reads the colors back from a bitmap.
 #import <AppKit/AppKit.h>
 #import <MapKit/MapKit.h>

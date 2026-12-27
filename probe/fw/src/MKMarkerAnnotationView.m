@@ -151,8 +151,8 @@
     [self _darlingForgetGlyph];
     _tintedGlyphSize = size;
     _tintedGlyphScale = scale;
-    CGRect rect = CGRectMake(0, 0, size.width, size.height);
 #if MAPKIT_UIKIT
+    CGRect rect = CGRectMake(0, 0, size.width, size.height);
     UIGraphicsBeginImageContextWithOptions(size, NO, scale);
     [glyph drawInRect:rect];
     [color setFill];
