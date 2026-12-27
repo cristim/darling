@@ -20,6 +20,9 @@ function(darling_guest_test name)
 	if (NOT EXISTS ${source})
 		set(source ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/${name}.c)
 	endif()
+	if (NOT EXISTS ${source})
+		set(source ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/${name}.mm)
+	endif()
 	foreach (arch IN LISTS T_ARCHS)
 		if (NOT "${arch}" IN_LIST DARLING_ARCHS)
 			continue()
@@ -1279,11 +1282,54 @@ if (TARGET iCloudQuotaUI AND DARLING_ARCHS_64BIT)
 endif()
 
 # The classes and constants of small private frameworks that are 64-bit only
-if (TARGET ApplePushService AND TARGET AskPermission AND TARGET CoreSuggestions AND TARGET FamilyCircle
+if (TARGET ApplePushService AND TARGET ApplicationFirewall AND TARGET AskPermission AND TARGET BiomeLibrary
+		AND TARGET ChronoServices AND TARGET ContactsAutocomplete AND TARGET CoreSuggestions AND TARGET FamilyCircle
+		AND TARGET IntlPreferences AND TARGET PhotosFormats AND TARGET SocialAppsCore AND TARGET SystemDesktopAppearance
 		AND DARLING_ARCHS_64BIT)
 	darling_guest_test(private_stub_names ARCHS ${DARLING_ARCHS_64BIT})
 	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
-		add_dependencies(private_stub_names_${arch} ApplePushService AskPermission CoreSuggestions FamilyCircle)
+		add_dependencies(private_stub_names_${arch} ApplePushService ApplicationFirewall AskPermission BiomeLibrary
+			ChronoServices ContactsAutocomplete CoreSuggestions FamilyCircle IntlPreferences PhotosFormats SocialAppsCore
+			SystemDesktopAppearance)
+	endforeach()
+endif()
+
+# The same for frameworks that use AppKit or exist only for Mac Catalyst
+if (TARGET AOSUI AND TARGET CallsSearch AND TARGET CharacterPicker AND TARGET ContactsAutocompleteUI AND TARGET IntentsCore
+		AND TARGET LoginUIKit AND TARGET TeaSnappy AND DARLING_ARCHS_64BIT)
+	darling_guest_test(private_stub_views ARCHS ${DARLING_ARCHS_64BIT} LIBRARIES AppKit CoreGraphics)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(private_stub_views_${arch} AOSUI CallsSearch CharacterPicker ContactsAutocompleteUI IntentsCore
+			LoginUIKit TeaSnappy)
+	endforeach()
+endif()
+
+# Private frameworks of News, Stocks, FaceTime, Phone, Books and VoiceMemos
+if (TARGET AudioToolboxCore AND TARGET CommonUtilities AND TARGET CallsDialer AND TARGET NewsUI AND TARGET PhoneKit
+		AND TARGET Silex AND TARGET UIAccessibility AND DARLING_ARCHS_64BIT)
+	darling_guest_test(private_stub_apps ARCHS ${DARLING_ARCHS_64BIT})
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(private_stub_apps_${arch} AudioToolboxCore CommonUtilities CallsDialer NewsUI PhoneKit Silex
+			UIAccessibility)
+	endforeach()
+endif()
+
+# Private frameworks of Migration Assistant, Audio MIDI Setup, Disk Utility and System Information
+if (TARGET AboutSettings AND TARGET ExpansionSlotSupport AND TARGET FindMyDeviceUI AND TARGET MobileObliteration AND TARGET Restore
+		AND TARGET SPSupport AND TARGET Seeding AND TARGET SetupAssistantFramework AND TARGET apfs_boot_mount AND TARGET caulk
+		AND DARLING_ARCHS_64BIT)
+	darling_guest_test(private_stub_utilities ARCHS ${DARLING_ARCHS_64BIT} LIBRARIES cxx)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(private_stub_utilities_${arch} AboutSettings ExpansionSlotSupport FindMyDeviceUI MobileObliteration Restore
+			SPSupport Seeding SetupAssistantFramework apfs_boot_mount caulk)
+	endforeach()
+endif()
+
+# The functions of PhotosFormats
+if (TARGET PhotosFormats AND DARLING_ARCHS_64BIT)
+	darling_guest_test(photosformats_functions ARCHS ${DARLING_ARCHS_64BIT} LIBRARIES UniformTypeIdentifiers)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(photosformats_functions_${arch} PhotosFormats)
 	endforeach()
 endif()
 
