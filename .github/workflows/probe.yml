@@ -12,6 +12,6 @@ jobs:
         run: |
           set +e; cd probe; clang -w visionkitcore_analyzer.m -framework AppKit -framework CoreGraphics -o apple > a.txt 2>&1 & 
           clang -w -dynamiclib -fno-objc-arc -Iinc VisionKitCore.m VKC*.m -framework AppKit -framework CoreGraphics -o VisionKitCore > o.txt 2>&1 & wait
-          clang -w visionkitcore_analyzer.m '-Ddlopen(a,b)=dlopen("./VisionKitCore",b)' -framework AppKit -framework CoreGraphics -o ours 2>&1 | grep error:
-          echo "=== start"; grep -hE 'error:|Undefined' [ao].txt | cut -c1-200 | head
+          clang -w -include dlfcn.h visionkitcore_analyzer.m '-Ddlopen(a,b)=dlopen("./VisionKitCore",b)' -framework AppKit -framework CoreGraphics -o ours > t.txt 2>&1
+          echo "=== start"; grep -hE 'error:|Undefined' [aot].txt | cut -c1-200 | head
           for t in apple ours; do echo "-- $t"; perl -e 'alarm 150; exec @ARGV' ./$t 2> $t.err; echo "exit $?"; grep -c 'uncaught exception' $t.err; done; echo "=== done"
