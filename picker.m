@@ -21,13 +21,20 @@ static BOOL onDarling(void) { return access("/Volumes/SystemRoot", F_OK) == 0; }
 @property NSMutableString *calls;
 @property CNContact *contact;
 @property CNContactProperty *property;
+@property (copy) void (^onCall)(NSString *name);
 @end
 
 @implementation Delegate
-- (void)contactPicker:(CNContactPicker *)picker didSelectContact:(CNContact *)contact { [self.calls appendString:@"contact "]; self.contact = contact; }
-- (void)contactPicker:(CNContactPicker *)picker didSelectContactProperty:(CNContactProperty *)property { [self.calls appendString:@"property "]; self.property = property; }
-- (void)contactPickerWillClose:(CNContactPicker *)picker { [self.calls appendString:@"will "]; }
-- (void)contactPickerDidClose:(CNContactPicker *)picker { [self.calls appendString:@"did "]; }
+- (void)call:(NSString *)name
+{
+	[self.calls appendString:name];
+	if (self.onCall)
+		self.onCall(name);
+}
+- (void)contactPicker:(CNContactPicker *)picker didSelectContact:(CNContact *)contact { self.contact = contact; [self call:@"contact "]; }
+- (void)contactPicker:(CNContactPicker *)picker didSelectContactProperty:(CNContactProperty *)property { self.property = property; [self call:@"property "]; }
+- (void)contactPickerWillClose:(CNContactPicker *)picker { [self call:@"will "]; }
+- (void)contactPickerDidClose:(CNContactPicker *)picker { [self call:@"did "]; }
 @end
 
 static NSWindow *window;
@@ -59,6 +66,16 @@ static NSTableView *tableIn(NSView *view)
 	for (NSView *child in view.subviews)
 		if (tableIn(child))
 			return tableIn(child);
+	return nil;
+}
+
+static NSSearchField *searchIn(NSView *view)
+{
+	if ([view isKindOfClass:[NSSearchField class]])
+		return (NSSearchField *)view;
+	for (NSView *child in view.subviews)
+		if (searchIn(child))
+			return searchIn(child);
 	return nil;
 }
 
@@ -130,6 +147,113 @@ static void testChoosing(void)
 	CHECK([delegate.calls isEqual:@"property will did "]);
 	NSData *data = [NSKeyedArchiver archivedDataWithRootObject:property requiringSecureCoding:YES error:NULL];
 	CHECK([[NSKeyedUnarchiver unarchivedObjectOfClass:[CNContactProperty class] fromData:data error:NULL] isEqual:property]);
+
+	// Search leaves the contacts whose name has the text.
+	picker.displayedKeys = @[@"nothing", CNContactEmailAddressesKey];
+	[picker showRelativeToRect:NSZeroRect ofView:window.contentView preferredEdge:NSRectEdgeMinY];
+	NSSearchField *search = searchIn(list().window.contentView);
+	search.stringValue = @"BE";
+	[(id)search.delegate controlTextDidChange:[NSNotification notificationWithName:NSControlTextDidChangeNotification object:search]];
+	CHECK([rows() isEqual:@"Bea"]);
+	click(0);
+	CHECK(list().numberOfRows == 3);
+	[picker close];
+
+	// A contact without the other keys has a card with its name.
+	NSArray *names = [[CNContactStore new] unifiedContactsMatchingPredicate:[CNContact predicateForContactsMatchingName:@"Ann"]
+		keysToFetch:@[[CNContactFormatter descriptorForRequiredKeysForStyle:CNContactFormatterStyleFullName]] error:NULL];
+	CHECK(names.count == 1);
+	CNContactViewController *controller = [CNContactViewController new];
+	CNContact *partial = names.firstObject;
+	controller.contact = partial;
+	CHECK([[(NSScrollView *)controller.view.subviews.firstObject documentView] subviews].count == 1);
+}
+
+// The delegate closes, shows and drops the picker inside its messages.
+static void testReentry(void)
+{
+	__weak CNContactPicker *gone;
+	Delegate *delegate = [Delegate new];
+	@autoreleasepool
+	{
+		__block CNContactPicker *picker = [CNContactPicker new];
+		gone = picker;
+		picker.delegate = delegate;
+		void (^show)(void) = ^{ [picker showRelativeToRect:NSZeroRect ofView:window.contentView preferredEdge:NSRectEdgeMinY]; };
+
+		delegate.calls = [NSMutableString string];
+		delegate.onCall = ^(NSString *name) { if ([name isEqual:@"will "]) { [picker close]; show(); } };
+		show();
+		[picker close];
+		CHECK([delegate.calls isEqual:@"will did "] && list() == nil);
+
+		// Shown again after it closed, once.
+		__block int again = 1;
+		delegate.calls = [NSMutableString string];
+		delegate.onCall = ^(NSString *name) { if ([name isEqual:@"did "] && again-- > 0) show(); };
+		show();
+		show();
+		CHECK([delegate.calls isEqual:@"will did "] && list() != nil);
+		delegate.onCall = nil;
+		[picker close];
+		CHECK(list() == nil);
+
+		// Shown again from the choice: it stays.
+		delegate.calls = [NSMutableString string];
+		delegate.onCall = ^(NSString *name) { if ([name isEqual:@"contact "]) show(); };
+		show();
+		click(0);
+		CHECK([delegate.calls isEqual:@"contact will did "] && list() != nil);
+
+		// Closed and dropped from the choice.
+		delegate.calls = [NSMutableString string];
+		delegate.onCall = ^(NSString *name) { if ([name isEqual:@"contact "]) @autoreleasepool { [picker close]; picker = nil; } };
+		click(0);
+		CHECK([delegate.calls isEqual:@"contact will did "] && list() == nil);
+		delegate.onCall = nil;
+	}
+	CHECK(gone == nil);
+}
+
+// Writes what an archive of a contact property has, with the parts it is given.
+@interface Impostor : NSObject <NSSecureCoding>
+@property CNContact *contact;
+@property NSString *key, *identifier;
+@end
+
+@implementation Impostor
++ (BOOL)supportsSecureCoding { return YES; }
+- (instancetype)initWithCoder:(NSCoder *)coder { return nil; }
+- (void)encodeWithCoder:(NSCoder *)coder
+{
+	[coder encodeObject:self.contact forKey:@"contact"];
+	[coder encodeObject:self.key forKey:@"key"];
+	[coder encodeObject:self.identifier forKey:@"identifier"];
+}
+@end
+
+static CNContactProperty *unarchived(CNContact *contact, NSString *key, NSString *identifier)
+{
+	Impostor *impostor = [Impostor new];
+	impostor.contact = contact;
+	impostor.key = key;
+	impostor.identifier = identifier;
+	NSKeyedArchiver *archiver = [[NSKeyedArchiver alloc] initRequiringSecureCoding:YES];
+	[archiver setClassName:@"CNContactProperty" forClass:[Impostor class]];
+	[archiver encodeObject:impostor forKey:NSKeyedArchiveRootObjectKey];
+	[archiver finishEncoding];
+	return [NSKeyedUnarchiver unarchivedObjectOfClass:[CNContactProperty class] fromData:archiver.encodedData error:NULL];
+}
+
+static void testArchive(void)
+{
+	CNMutableContact *contact = [CNMutableContact new];
+	contact.givenName = @"Ann";
+	contact.emailAddresses = @[[CNLabeledValue labeledValueWithLabel:nil value:@"a@example.com"]];
+	CHECK([unarchived(contact, CNContactGivenNameKey, nil).value isEqual:@"Ann"]);
+	CHECK([unarchived(contact, CNContactEmailAddressesKey, contact.emailAddresses[0].identifier).value isEqual:@"a@example.com"]);
+	CHECK(unarchived(contact, CNContactGivenNameKey, @"x") == nil && unarchived(contact, CNContactEmailAddressesKey, @"x") == nil);
+	CHECK(unarchived(contact, CNContactEmailAddressesKey, nil) == nil && unarchived(contact, @"nothing", nil) == nil && unarchived(nil, CNContactGivenNameKey, nil) == nil);
 }
 
 int main(void)
@@ -150,7 +274,11 @@ int main(void)
 		[window orderFront:nil];
 		testShowing();
 		if (onDarling())
+		{
 			testChoosing();
+			testReentry();
+			testArchive();
+		}
 		puts(failures ? "FAIL" : "PASS");
 	}
 	return failures != 0;

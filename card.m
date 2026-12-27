@@ -61,8 +61,35 @@ static void testCard(void)
 	contact.givenName = @"Bea";
 	NSString *text = textOf(controller.view);
 	CHECK([text hasPrefix:@"Ann Lee\n"] && [text containsString:@"\nBaker\n"] && [text containsString:@"\n555 0100\n"] && [text containsString:@"29"]);
+	CHECK(![text containsString:@"2000"] && ![text containsString:[NSString stringWithFormat:@"%d", (int)[NSCalendar.currentCalendar component:NSCalendarUnitYear fromDate:NSDate.date]]]);
 	controller.contact = contact;
 	CHECK([textOf(controller.view) hasPrefix:@"Bea Lee\n"]);
+	NSMutableArray *fields = [NSMutableArray array];
+	for (NSView *view in [((NSScrollView *)controller.view.subviews.firstObject).documentView subviews])
+	{
+		for (NSView *other in fields)
+			CHECK(!NSIntersectsRect(view.frame, other.frame));
+		[fields addObject:view];
+	}
+	CHECK(fields.count == 6);
+
+	// The day does not depend on the time zone, and a day that only some years have is kept.
+	NSDateComponents *day = [NSDateComponents new];
+	day.day = 17; day.month = 5; day.year = 1980;
+	for (NSString *zone in @[@"Pacific/Kiritimati", @"Pacific/Pago_Pago"])
+	{
+		day.timeZone = [NSTimeZone timeZoneWithName:zone];
+		contact.birthday = day;
+		controller.contact = contact;
+		CHECK([textOf(controller.view) containsString:@"17"] && [textOf(controller.view) containsString:@"1980"]);
+	}
+	day = [NSDateComponents new];
+	day.calendar = [NSCalendar calendarWithIdentifier:NSCalendarIdentifierHebrew];
+	day.month = 2; day.day = 30;
+	contact.birthday = nil;
+	contact.nonGregorianBirthday = day;
+	controller.contact = contact;
+	CHECK([textOf(controller.view) containsString:@"30"]);
 	controller.contact = [CNContact new];
 	CHECK(textOf(controller.view).length != 0);
 	controller.contact = nil;
@@ -74,7 +101,7 @@ static void testCard(void)
 	contact.phoneNumbers = numbers;
 	controller.contact = contact;
 	NSScrollView *scroll = controller.view.subviews.firstObject;
-	CHECK(NSHeight(scroll.documentView.frame) > 480 && scroll.contentView.bounds.origin.y == 0);
+	CHECK(NSHeight([scroll.documentView frame]) > 480 && scroll.contentView.bounds.origin.y == 0);
 }
 
 int main(void)
