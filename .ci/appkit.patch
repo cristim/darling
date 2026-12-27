@@ -1,0 +1,471 @@
+diff --git i/AppKit/NSAppearance.m w/AppKit/NSAppearance.m
+index 4ccac89..65ffa3e 100644
+--- i/AppKit/NSAppearance.m
++++ w/AppKit/NSAppearance.m
+@@ -29,6 +29,7 @@
+ #import <AppKit/NSPrivateConstants.h>
+ 
+ NSString *const NSAppearanceNameAqua = @"NSAppearanceNameAqua";
++NSString *const NSAppearanceNameFunctionRow = @"NSAppearanceNameFunctionRow"; // Undocumented
+ NSString *const NSAppearanceNameDarkAqua = @"NSAppearanceNameDarkAqua";
+ NSString *const NSAppearanceNameSystem = @"NSAppearanceNameSystem";
+ NSString *const NSAppearanceNameTouchBar = @"NSAppearanceNameTouchBar";
+diff --git i/AppKit/NSFont.m w/AppKit/NSFont.m
+index 225dd0c..a910882 100644
+--- i/AppKit/NSFont.m
++++ w/AppKit/NSFont.m
+@@ -311,6 +311,17 @@ static CGFloat sizeOrDefault(CGFloat size, CGFloat defaultSize) {
+                   fallbackName: @"San Francisco"];
+ }
+ 
++// QUIRK: the private toolbar label fonts are the system font, 11 points, and 10
++// for the small size mode (NSToolbarSizeModeSmall). Tier 2 (black-box), macOS 26.
++// Test: tests/appkit-mail-private-messages.m
+++ (CGFloat) toolbarLabelFontSizeForToolbarSize: (NSUInteger) sizeMode {
++    return sizeMode == 2 ? 10.0 : 11.0;
++}
++
+++ (NSFont *) toolbarLabelFontOfSize: (CGFloat) size {
++    return [self systemFontOfSize: sizeOrDefault(size, 11.0)];
++}
++
+ + (NSFont *) systemFontOfSize: (CGFloat) size {
+     return [self messageFontOfSize: size];
+ }
+diff --git i/AppKit/NSPredicateEditor.h w/AppKit/NSPredicateEditor.h
+index 7e059d4..8a5c5f6 100644
+--- i/AppKit/NSPredicateEditor.h
++++ w/AppKit/NSPredicateEditor.h
+@@ -8,6 +8,8 @@
+     NS_LEGACY_IVAR_PAD(_NSPredicateEditorReserved, 32)
+     NS_EXTRA_IVARS_BEGIN(NSPredicateEditor)
+     NSArray *_rowTemplates;
++    // Unused: it exists for its symbol, which an application imports.
++    id _rootTrees;
+     NS_EXTRA_IVARS_END(NSPredicateEditor)
+ }
+ 
+diff --git i/AppKit/NSSplitView.m w/AppKit/NSSplitView.m
+index 7e2b9f9..fc1439f 100644
+--- i/AppKit/NSSplitView.m
++++ w/AppKit/NSSplitView.m
+@@ -440,6 +440,24 @@ static const char preferredLengthKey;
+     return result;
+ }
+ 
++// The last divider takes no room when no pane is left on one side of it and the delegate hides it.
++// Returns its index, or -1.
++- (NSInteger) _hiddenDividerIndex {
++    NSArray *arranged = [self _arrangedList];
++    NSInteger last = (NSInteger) [arranged count] - 2, i;
++    id delegate = [self delegate];
++
++    if (last < 0 || ![delegate respondsToSelector: @selector(splitView:shouldHideDividerAtIndex:)])
++        return -1;
++    BOOL atEdge = [self isSubviewCollapsed: [arranged lastObject]];
++    if (!atEdge) {
++        for (i = 0; i <= last && [self isSubviewCollapsed: [arranged objectAtIndex: i]]; i++)
++            ;
++        atEdge = i > last;
++    }
++    return atEdge && [delegate splitView: self shouldHideDividerAtIndex: (int) last] ? last : -1;
++}
++
+ // Lays the arranged subviews out along the split axis (x for vertical split
+ // views, y otherwise) so that they and the dividers fill the split view, and
+ // sizes them across it to the split view's bounds.
+@@ -451,7 +469,7 @@ static const char preferredLengthKey;
+ // ends at the far edge, or where the dividers of the collapsed subviews after
+ // it start (not observed on macOS: the evidence below has the first or a middle
+ // subview hidden). A divider follows every arranged subview but the last,
+-// hidden (collapsed) ones included; a hidden subview takes no space and keeps
++// hidden (collapsed) ones included, unless -_hiddenDividerIndex names it; a hidden subview takes no space and keeps
+ // its frame. When no visible subview has a length, they share the space
+ // equally. Constraint-based split views whose subviews hold their lengths at
+ // different priorities use those priorities instead
+@@ -485,7 +503,8 @@ static const char preferredLengthKey;
+     if (visibleCount == 0)
+         return;
+ 
+-    CGFloat space = MAX(0, (vertical ? NSWidth(bounds) : NSHeight(bounds)) - thickness * (count - 1));
++    NSInteger hidden = [self _hiddenDividerIndex];
++    CGFloat space = MAX(0, (vertical ? NSWidth(bounds) : NSHeight(bounds)) - thickness * (count - 1 - (hidden >= 0)));
+     NSArray *held = [self _lengthsByHoldingPriorityForTotal: space];
+     NSUInteger visibleIndex = 0;
+     CGFloat sum = 0, end = 0, position = start;
+@@ -511,7 +530,8 @@ static const char preferredLengthKey;
+             }
+             // The last visible subview ends where the dividers after it start (those of collapsed subviews)
+             if (visibleIndex == visibleCount)
+-                length = MAX(0, start + (vertical ? NSWidth(bounds) : NSHeight(bounds)) - position - thickness * (count - 1 - i));
++                length = MAX(0, start + (vertical ? NSWidth(bounds) : NSHeight(bounds)) - position -
++                                        thickness * (count - 1 - i - (hidden >= (NSInteger) i)));
+ 
+             NSRect frame = bounds;
+ 
+@@ -525,7 +545,7 @@ static const char preferredLengthKey;
+             [subview setFrame: frame];
+             position += length;
+         }
+-        if (i + 1 < count)
++        if (i + 1 < count && (NSInteger) i != hidden)
+             position = MIN(start + (vertical ? NSWidth(bounds) : NSHeight(bounds)), position + thickness);
+     }
+ }
+@@ -963,6 +983,12 @@ static NSLayoutPriority splitViewValidPriority(NSLayoutPriority priority) {
+         NSLayoutPriority tiePriority = NSLayoutPriorityWindowSizeStayPut - 100;
+         NSView *tieAnchor = nil;
+         CGFloat tieAnchorLength = 0;
++        // Room for a last divider that the delegate keeps although the pane after it is collapsed
++        CGFloat endGap = thickness == 1 && [self isSubviewCollapsed: [[self _arrangedList] lastObject]] &&
++                                 [[self delegate] respondsToSelector: @selector(splitView:shouldHideDividerAtIndex:)] &&
++                                 [self _hiddenDividerIndex] < 0
++                                 ? thickness
++                                 : 0;
+ 
+         // A single pane keeps its holding priority on these constraints, also above the priority of the window size
+         // (macOS 10.14.4 and 26.7.3); with several panes they stay below the proportional sharing.
+@@ -991,7 +1017,7 @@ static NSLayoutPriority splitViewValidPriority(NSLayoutPriority priority) {
+                                                                 toItem: self attribute: crossEnd multiplier: 1 constant: 0]];
+             if (i == count - 1)
+                 [created addObject: [NSLayoutConstraint constraintWithItem: subview attribute: endEdge relatedBy: NSLayoutRelationEqual
+-                                                                    toItem: self attribute: endEdge multiplier: 1 constant: 0]];
++                                                                    toItem: self attribute: endEdge multiplier: 1 constant: -endGap]];
+ 
+             if (priority > lowest) {
+                 [created addObject: splitViewLengthConstraint(subview, length, clampedLength, priority, nil)];
+diff --git i/AppKit/NSSplitViewController.m w/AppKit/NSSplitViewController.m
+index 76d857d..70d47da 100644
+--- i/AppKit/NSSplitViewController.m
++++ w/AppKit/NSSplitViewController.m
+@@ -47,6 +47,7 @@ const CGFloat NSSplitViewControllerAutomaticDimension = -FLT_MAX;
+ @end
+ 
+ static const char applyingLimitsKey;
++static const char keepsLastDividerKey;
+ 
+ @implementation NSSplitViewController
+ 
+@@ -141,6 +142,28 @@ static const char applyingLimitsKey;
+     return result;
+ }
+ 
++// QUIRK: a thin divider may be hidden where no pane is left beside it, the last one only while
++// hidesLastDivider (YES by default) is set; other divider styles are never hidden. Tier 2 (black-box),
++// macOS 26. Test: tests/appkit-mail-private-messages.m
++- (BOOL) splitView: (NSSplitView *) splitView shouldHideDividerAtIndex: (int) index {
++    if ([splitView dividerStyle] != NSSplitViewDividerStyleThin)
++        return NO;
++    return index + 2 < (int) [[splitView arrangedSubviews] count] || [self hidesLastDivider];
++}
++
++- (BOOL) hidesLastDivider {
++    return ![objc_getAssociatedObject(self, &keepsLastDividerKey) boolValue];
++}
++
++- (void) setHidesLastDivider: (BOOL) flag {
++    if (flag == [self hidesLastDivider])
++        return;
++    objc_setAssociatedObject(self, &keepsLastDividerKey, flag ? nil : [NSNumber numberWithBool: YES],
++                             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
++    [_splitView adjustSubviews];
++    [_splitView setNeedsUpdateConstraints: YES];
++}
++
+ // The split view asks its delegate for an additional grabbable rectangle of a divider; the controller has none. Defined so that the
+ // catch-all stub forwarding at the end of this file does not answer (and log) it.
+ - (NSRect) splitView: (NSSplitView *) splitView additionalEffectiveRectOfDividerAtIndex: (NSInteger) index {
+diff --git i/AppKit/NSTextIndicatorOverlay.m w/AppKit/NSTextIndicatorOverlay.m
+index 021edc3..010a9db 100644
+--- i/AppKit/NSTextIndicatorOverlay.m
++++ w/AppKit/NSTextIndicatorOverlay.m
+@@ -25,6 +25,14 @@
+ 
+ @implementation NSTextIndicatorOverlay
+ 
++// Only stored: nothing is masked because the overlay draws nothing here.
+++ (void) setMaskReferenceClassNames: (id) names {
++    static id stored;
++    id copy = [names copy];
++    [stored release];
++    stored = copy;
++}
++
+ - (instancetype) initWithFrame: (NSRect) frame {
+     if ((self = [super initWithFrame: frame]))
+         [self setWantsLayer: YES];
+diff --git i/AppKit/NSToolbar.subproj/NSToolbarItem.m w/AppKit/NSToolbar.subproj/NSToolbarItem.m
+index a0c1523..ab49386 100644
+--- i/AppKit/NSToolbar.subproj/NSToolbarItem.m
++++ w/AppKit/NSToolbar.subproj/NSToolbarItem.m
+@@ -681,12 +681,20 @@ static NSView *copyToolbarItemView(NSView *view) {
+     case NSToolbarDisplayModeIconAndLabel:
+     case NSToolbarDisplayModeDefault:
+     default:
+-        return [NS_EXTRA(NSToolbarItem, self)->_label
+-                sizeWithAttributes: [NS_EXTRA(NSToolbarItem, self)->_toolbar _labelAttributesForSizeMode:
+-                                                      [NS_EXTRA(NSToolbarItem, self)->_toolbar sizeMode]]];
++        return [self _labelSizeForSizeMode: [NS_EXTRA(NSToolbarItem, self)->_toolbar sizeMode]];
+     }
+ }
+ 
++// The room the label needs: as wide as the widest of the label and the possible labels.
++- (NSSize) _labelSizeForSizeMode: (NSToolbarSizeMode) sizeMode {
++    NSDictionary *attributes = [NS_EXTRA(NSToolbarItem, self)->_toolbar _labelAttributesForSizeMode: sizeMode];
++    NSSize size = [NS_EXTRA(NSToolbarItem, self)->_label sizeWithAttributes: attributes];
++
++    for (NSString *label in NS_EXTRA(NSToolbarItem, self)->_possibleLabels)
++        size.width = MAX(size.width, [label sizeWithAttributes: attributes].width);
++    return size;
++}
++
+ - (NSSize) sizeForSizeMode: (NSToolbarSizeMode) sizeMode
+                displayMode: (NSToolbarDisplayMode) displayMode
+                    minSize: (NSSize) minSize
+@@ -715,9 +723,7 @@ static NSView *copyToolbarItemView(NSView *view) {
+     if (maxSize.height > 0 && result.height > maxSize.height)
+         result.height = maxSize.height;
+ 
+-    NSSize labelSize = [NS_EXTRA(NSToolbarItem, self)->_label
+-            sizeWithAttributes: [NS_EXTRA(NSToolbarItem, self)->_toolbar
+-                                        _labelAttributesForSizeMode: sizeMode]];
++    NSSize labelSize = [self _labelSizeForSizeMode: sizeMode];
+     labelSize.width += 8; // label margins
+ 
+     CGFloat labelHeight = labelSize.height > 0 ? labelSize.height + 4 : 0;
+@@ -939,14 +945,28 @@ static NSView *copyToolbarItemView(NSView *view) {
+ }
+ 
+ - (NSSet<NSString *> *) possibleLabels {
+-    NSSet *labels = NS_EXTRA(NSToolbarItem, self)->_possibleLabels;
+-    return labels != nil ? labels : [NSSet set];
++    return [NSSet setWithArray: [self _allPossibleLabelsToFit]];
+ }
+ 
+ - (void) setPossibleLabels: (NSSet<NSString *> *) labels {
++    [self _setAllPossibleLabelsToFit: [labels allObjects]];
++}
++
++// QUIRK: the private array form of possibleLabels: each setter replaces what the other set, it is empty
++// by default, and the item is wide enough for the widest of them. Tier 2 (black-box), macOS 26.
++// Test: tests/appkit-mail-private-messages.m
++- (NSArray *) _allPossibleLabelsToFit {
++    NSArray *labels = NS_EXTRA(NSToolbarItem, self)->_possibleLabels;
++    return labels != nil ? labels : [NSArray array];
++}
++
++- (void) _setAllPossibleLabelsToFit: (NSArray *) labels {
+     labels = [labels copy];
+     [NS_EXTRA(NSToolbarItem, self)->_possibleLabels release];
+     NS_EXTRA(NSToolbarItem, self)->_possibleLabels = labels;
++    if (!NS_EXTRA(NSToolbarItem, self)->_hidden &&
++        [NS_EXTRA(NSToolbarItem, self)->_toolbar displayMode] != NSToolbarDisplayModeIconOnly)
++        [NS_EXTRA(NSToolbarItem, self)->_toolbar _itemViewIntrinsicSizeDidChange: self];
+ }
+ 
+ - (NSColor *) backgroundTintColor {
+diff --git i/AppKit/include/AppKit/NSAppearance.h w/AppKit/include/AppKit/NSAppearance.h
+index 75b323a..fcf489f 100644
+--- i/AppKit/include/AppKit/NSAppearance.h
++++ w/AppKit/include/AppKit/NSAppearance.h
+@@ -38,6 +38,7 @@ APPKIT_EXPORT const NSAppearanceName NSAppearanceNameAccessibilityHighContrastVi
+ APPKIT_EXPORT const NSAppearanceName NSAppearanceNameAccessibilityHighContrastVibrantDark;
+ 
+ APPKIT_EXPORT const NSAppearanceName NSAppearanceNameControlStrip; // Undocumented
++APPKIT_EXPORT const NSAppearanceName NSAppearanceNameFunctionRow; // Undocumented
+ 
+ // Undocumented: whether the macOS 26 system design is in use.
+ APPKIT_EXPORT BOOL NSSolariumEnabled(void);
+diff --git i/AppKit/include/AppKit/NSToolbarItem.h w/AppKit/include/AppKit/NSToolbarItem.h
+index e89813d..e410176 100644
+--- i/AppKit/include/AppKit/NSToolbarItem.h
++++ w/AppKit/include/AppKit/NSToolbarItem.h
+@@ -87,7 +87,7 @@ APPKIT_EXPORT NSToolbarItemIdentifier NSToolbarToggleInspectorItemIdentifier;
+     BOOL _hidden;
+     BOOL _navigational;
+     NSString *_title;
+-    NSSet<NSString *> *_possibleLabels;
++    NSArray<NSString *> *_possibleLabels;
+     NSColor *_backgroundTintColor;
+     NSToolbarItemStyle _style;
+     NS_EXTRA_IVARS_END(NSToolbarItem)
+diff --git i/tests/appkit-function-row-names.m w/tests/appkit-function-row-names.m
+new file mode 100644
+index 0000000..dca5628
+--- /dev/null
++++ w/tests/appkit-function-row-names.m
+@@ -0,0 +1,23 @@
++// An application imports these two names at launch. Also passes on macOS 26.
++// Prints PASS, or the failures with a non-zero exit status.
++#import <AppKit/AppKit.h>
++#include <dlfcn.h>
++#include <objc/runtime.h>
++#include <stdio.h>
++
++static int failures;
++#define CHECK(...) do { if (!(__VA_ARGS__)) { printf("FAIL line %d: %s\n", __LINE__, #__VA_ARGS__); failures++; } } while (0)
++
++int main(void) {
++    @autoreleasepool {
++        NSString *const *name = dlsym(RTLD_DEFAULT, "NSAppearanceNameFunctionRow");
++        CHECK(name != NULL && [*name isEqualToString: @"NSAppearanceNameFunctionRow"]);
++#if __OBJC2__
++        Ivar ivar = class_getInstanceVariable([NSPredicateEditor class], "_rootTrees");
++        const int *offset = dlsym(RTLD_DEFAULT, "OBJC_IVAR_$_NSPredicateEditor._rootTrees");
++        CHECK(ivar != NULL && offset != NULL && *offset == ivar_getOffset(ivar));
++#endif
++    }
++    puts(failures ? "FAILED" : "PASS");
++    return failures != 0;
++}
+diff --git i/tests/appkit-mail-private-messages.m w/tests/appkit-mail-private-messages.m
+new file mode 100644
+index 0000000..4eedf5b
+--- /dev/null
++++ w/tests/appkit-mail-private-messages.m
+@@ -0,0 +1,145 @@
++// Private AppKit messages that an application sends. Also passes on macOS 26.
++// Prints PASS, or the failures with a non-zero exit status.
++#import <AppKit/AppKit.h>
++#include <stdio.h>
++
++static int failures;
++#define CHECK(...) do { if (!(__VA_ARGS__)) { printf("FAIL line %d: %s\n", __LINE__, #__VA_ARGS__); failures++; } } while (0)
++
++@interface NSFont (Probed)
+++ (CGFloat) toolbarLabelFontSizeForToolbarSize: (NSUInteger) sizeMode;
+++ (NSFont *) toolbarLabelFontOfSize: (CGFloat) size;
++@end
++@interface NSToolbarItem (Probed)
++- (NSArray *) _allPossibleLabelsToFit;
++- (void) _setAllPossibleLabelsToFit: (NSArray *) labels;
++@end
++@interface NSSplitViewController (Probed)
++- (BOOL) hidesLastDivider;
++- (void) setHidesLastDivider: (BOOL) flag;
++- (BOOL) splitView: (NSSplitView *) splitView shouldHideDividerAtIndex: (int) index;
++@end
++@interface NSView (Probed)
+++ (void) setMaskReferenceClassNames: (id) names;
++@end
++
++static void spin(void) {
++    [[NSRunLoop currentRunLoop] runUntilDate: [NSDate dateWithTimeIntervalSinceNow: 0.3]];
++}
++
++static void testFonts(void) {
++    CHECK([NSFont toolbarLabelFontSizeForToolbarSize: NSToolbarSizeModeDefault] == 11);
++    CHECK([NSFont toolbarLabelFontSizeForToolbarSize: NSToolbarSizeModeRegular] == 11);
++    CHECK([NSFont toolbarLabelFontSizeForToolbarSize: NSToolbarSizeModeSmall] == 10);
++    CHECK([[NSFont toolbarLabelFontOfSize: 0] pointSize] == 11);
++    CHECK([[NSFont toolbarLabelFontOfSize: 13] isEqual: [NSFont systemFontOfSize: 13]]);
++}
++
++@interface Items : NSObject <NSToolbarDelegate> { @public NSToolbarItem *item; }
++@end
++@implementation Items
++- (NSArray *) toolbarDefaultItemIdentifiers: (NSToolbar *) toolbar { return [NSArray arrayWithObject: @"a"]; }
++- (NSArray *) toolbarAllowedItemIdentifiers: (NSToolbar *) toolbar { return [NSArray arrayWithObject: @"a"]; }
++- (NSToolbarItem *) toolbar: (NSToolbar *) toolbar itemForItemIdentifier: (NSString *) identifier willBeInsertedIntoToolbar: (BOOL) flag {
++    return item;
++}
++@end
++
++static void testLabels(void) {
++    NSString *wide = @"WWWWWWWWWWWWWWWWWWWW";
++    Items *items = [Items new];
++    NSToolbarItem *item = [[NSToolbarItem alloc] initWithItemIdentifier: @"a"];
++    NSView *view = [[[NSView alloc] initWithFrame: NSMakeRect(0, 0, 20, 20)] autorelease];
++    [[[view widthAnchor] constraintEqualToConstant: 20] setActive: YES];
++    [[[view heightAnchor] constraintEqualToConstant: 20] setActive: YES];
++    [item setLabel: @"x"];
++    [item setView: view];
++    items->item = item;
++
++    CHECK([[item _allPossibleLabelsToFit] isEqual: [NSArray array]]);
++    NSArray *both = [NSArray arrayWithObjects: @"y", wide, nil];
++    [item _setAllPossibleLabelsToFit: both];
++    CHECK([[item _allPossibleLabelsToFit] isEqual: both]);
++    CHECK([[item possibleLabels] isEqual: [NSSet setWithArray: both]]);
++    CHECK([[[[item copy] autorelease] _allPossibleLabelsToFit] isEqual: both]);
++    [item setPossibleLabels: [NSSet setWithObject: @"y"]];
++    CHECK([[item _allPossibleLabelsToFit] isEqual: [NSArray arrayWithObject: @"y"]]);
++
++    NSWindow *window = [[NSWindow alloc] initWithContentRect: NSMakeRect(100, 100, 900, 300) styleMask: NSWindowStyleMaskTitled
++                                                     backing: NSBackingStoreBuffered defer: NO];
++    [window setReleasedWhenClosed: NO];
++    [window setToolbarStyle: NSWindowToolbarStyleExpanded];
++    NSToolbar *toolbar = [[[NSToolbar alloc] initWithIdentifier: @"labels"] autorelease];
++    [toolbar setDelegate: items];
++    [toolbar setDisplayMode: NSToolbarDisplayModeIconAndLabel];
++    [window setToolbar: toolbar];
++    [window makeKeyAndOrderFront: nil];
++    spin();
++    CGFloat narrow = NSWidth([[view superview] frame]);
++    [item _setAllPossibleLabelsToFit: both];
++    spin();
++    CHECK(narrow < 100 && NSWidth([[view superview] frame]) > 150);
++    [item _setAllPossibleLabelsToFit: [NSArray array]];
++    spin();
++    CHECK(NSWidth([[view superview] frame]) == narrow);
++    [window close];
++}
++
++static CGFloat leadingWidth(NSSplitViewController *controller) {
++    NSView *view = [[[controller splitViewItems] firstObject] viewController].view;
++    return NSWidth([view convertRect: [view bounds] toView: [controller splitView]]);
++}
++
++static void testSplit(void) {
++    NSSplitViewController *controller = [[NSSplitViewController new] autorelease];
++    [[controller splitView] setDividerStyle: NSSplitViewDividerStyleThin];
++    for (int i = 0; i < 2; i++) {
++        NSViewController *child = [[NSViewController new] autorelease];
++        [child setView: [[[NSView alloc] initWithFrame: NSMakeRect(0, 0, 100, 300)] autorelease]];
++        NSSplitViewItem *item = [NSSplitViewItem splitViewItemWithViewController: child];
++        [item setCanCollapse: YES];
++        [controller addSplitViewItem: item];
++    }
++    NSWindow *window = [[NSWindow alloc] initWithContentRect: NSMakeRect(100, 100, 600, 300) styleMask: NSWindowStyleMaskTitled
++                                                     backing: NSBackingStoreBuffered defer: NO];
++    [window setReleasedWhenClosed: NO];
++    [[controller view] setFrame: NSMakeRect(0, 0, 600, 300)];
++    [[window contentView] addSubview: [controller view]];
++    [window makeKeyAndOrderFront: nil];
++    [[window contentView] layoutSubtreeIfNeeded];
++    spin();
++
++    CHECK([controller hidesLastDivider]);
++    CHECK([controller splitView: [controller splitView] shouldHideDividerAtIndex: 0]);
++    [[[controller splitViewItems] lastObject] setCollapsed: YES];
++    spin();
++    CHECK(leadingWidth(controller) == 600);
++    [controller setHidesLastDivider: NO];
++    spin();
++    CHECK(![controller hidesLastDivider]);
++    CHECK(![controller splitView: [controller splitView] shouldHideDividerAtIndex: 0]);
++    CHECK(leadingWidth(controller) == 599);
++    [controller setHidesLastDivider: YES];
++    spin();
++    CHECK(leadingWidth(controller) == 600);
++
++    // Only thin dividers are hidden.
++    [[controller splitView] setDividerStyle: NSSplitViewDividerStyleThick];
++    CHECK(![controller splitView: [controller splitView] shouldHideDividerAtIndex: 0]);
++    [window close];
++}
++
++int main(void) {
++    @autoreleasepool {
++        [NSApplication sharedApplication];
++        testFonts();
++        testLabels();
++        testSplit();
++        // Nothing shows the names afterwards; it must take them.
++        Class overlay = NSClassFromString(@"NSTextIndicatorOverlay");
++        [overlay setMaskReferenceClassNames: [NSArray arrayWithObject: @"NSView"]];
++        [overlay setMaskReferenceClassNames: nil];
++    }
++    puts(failures ? "FAILED" : "PASS");
++    return failures != 0;
++}
