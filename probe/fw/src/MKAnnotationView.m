@@ -110,8 +110,20 @@
     [self _darlingNeedsDisplay];
 }
 
+- (void)_darlingRedrawMap
+{
+    id map = [self superview];
+    if ([map isKindOfClass:[MKMapView class]])
+        [map _darlingRedraw];
+}
+
 - (void)_darlingNeedsDisplay
 {
+    // Some properties may be set on any thread.
+    if (![NSThread isMainThread]) {
+        [self performSelectorOnMainThread:_cmd withObject:nil waitUntilDone:NO];
+        return;
+    }
 #if MAPKIT_UIKIT
     self.opaque = NO;
     [self setNeedsDisplay];

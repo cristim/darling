@@ -120,6 +120,69 @@ static id add(MKMapView *map, Delegate *delegate, NSString *title, Class viewCla
     return view;
 }
 
+#ifdef DARLING
+// Only for Darling: the map view draws the titles itself and has to know when. On macOS they are in views of their own.
+@interface CountedMap : MKMapView
+{
+@public
+    int _redraws;
+}
+@end
+
+@implementation CountedMap
+- (void)setNeedsDisplay:(BOOL)needsDisplay
+{
+    _redraws += needsDisplay;
+    [super setNeedsDisplay:needsDisplay];
+}
+@end
+
+// Whether there is something painted right below the marker.
+static BOOL hasTitle(MKMapView *map, NSView *marker)
+{
+    NSBitmapImageRep *bitmap = draw(map);
+    int left = (int)NSMinX(marker.frame), top = (int)NSMaxY(marker.frame), painted = 0;
+    for (int y = top; y < top + 14; y++)
+        for (int x = left; x < left + 40; x++)
+            painted += [bitmap colorAtX:x y:y].alphaComponent > 0.5;
+    return painted > 10;
+}
+
+#define CHECK_REDRAW(change) do { map->_redraws = 0; change; CHECK(map->_redraws > 0); } while (0)
+
+static void checkTitles(void)
+{
+    Delegate *delegate = [[Delegate alloc] init];
+    delegate->_views = [[NSMutableDictionary alloc] init];
+    NSWindow *window = [[NSWindow alloc] initWithContentRect:NSMakeRect(50, 50, 600, 400) styleMask:NSWindowStyleMaskTitled
+                                                     backing:NSBackingStoreBuffered defer:NO];
+    CountedMap *map = [[CountedMap alloc] initWithFrame:NSMakeRect(0, 0, 600, 400)];
+    map.delegate = delegate;
+    window.contentView = map;
+    [window orderFrontRegardless];
+    map.region = MKCoordinateRegionMake(CLLocationCoordinate2DMake(0, 0), MKCoordinateSpanMake(8, 12));
+    [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.5]];
+    MKMarkerAnnotationView *marker = nil;
+    CHECK_REDRAW(marker = add(map, delegate, @"MMMM", [MKMarkerAnnotationView class]);
+                 [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.5]]);
+    MKPointAnnotation *annotation = [map.annotations objectAtIndex:0];
+    CHECK(hasTitle(map, marker));
+    CHECK_REDRAW(marker.titleVisibility = MKFeatureVisibilityHidden);
+    CHECK(!hasTitle(map, marker));
+    CHECK_REDRAW(marker.titleVisibility = MKFeatureVisibilityVisible);
+    CHECK_REDRAW(marker.hidden = YES);
+    CHECK(!hasTitle(map, marker));
+    CHECK_REDRAW(marker.hidden = NO);
+    CHECK(hasTitle(map, marker));
+    CHECK_REDRAW(annotation.title = @"");
+    CHECK(!hasTitle(map, marker));
+    CHECK_REDRAW(annotation.title = @"WWWW");
+    CHECK_REDRAW(annotation.coordinate = CLLocationCoordinate2DMake(0, 1));
+    CHECK(hasTitle(map, marker));
+    CHECK_REDRAW([map removeAnnotation:annotation]);
+}
+#endif
+
 int main(void)
 {
     @autoreleasepool {
@@ -156,6 +219,10 @@ int main(void)
         MKPinAnnotationView *pin = add(map, delegate, @"pin", [MKPinAnnotationView class]);
         MKPinAnnotationView *purple = add(map, delegate, @"purple", [MKPinAnnotationView class]);
         purple.pinTintColor = [MKPinAnnotationView purplePinColor];
+        MKPinAnnotationView *pinWithImage = add(map, delegate, @"pin with image", [MKPinAnnotationView class]);
+        pinWithImage.image = makeImage();
+        MKMarkerAnnotationView *markerWithImage = add(map, delegate, @"marker with image", [MKMarkerAnnotationView class]);
+        markerWithImage.image = makeImage();
         [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:3]];
 
         // An image fills its view, whatever its size, and is upright.
@@ -187,13 +254,24 @@ int main(void)
         p = look(purple, 203 / 255.0, 48 / 255.0, 224 / 255.0, 0.1);
         CHECK_PIXELS(p, p.tinted > 80);
 
-        // A change after the first drawing shows.
+        // A pin ignores an image, a marker is drawn over it.
+        CHECK(NSEqualSizes(pinWithImage.frame.size, NSMakeSize(32, 39)));
+        p = look(pinWithImage, 1, 56 / 255.0, 60 / 255.0, 0.1);
+        CHECK_PIXELS(p, p.tinted > 80 && p.painted < 300);
+        CHECK(NSEqualSizes(markerWithImage.frame.size, NSMakeSize(20, 10)));
+        p = look(markerWithImage, 0, 1, 0, 0.25);
+        CHECK_PIXELS(p, p.painted == 200 && p.tinted > 5 && p.tinted < 100);
+
+        // A view uses the colors and the image that it has now.
         blue.markerTintColor = rgb(0, 1, 0);
         image.image = nil;
         [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:1]];
         p = look(blue, 0.12, 0.9, 0.12, 0.35);
         CHECK_PIXELS(p, p.tinted > 350);
         CHECK(look(image, 0, 1, 0, 0.1).painted == 0);
+#ifdef DARLING
+        checkTitles();
+#endif
     }
     printf(failures == 0 ? "PASS\n" : "%d failures\n", failures);
     return failures != 0;

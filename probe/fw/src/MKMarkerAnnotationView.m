@@ -74,6 +74,7 @@
         return;
     [_glyphImage release];
     _glyphImage = [glyphImage copy];
+    [self _darlingForgetGlyph];
     [self _darlingNeedsDisplay];
 }
 
@@ -83,6 +84,7 @@
         return;
     [_glyphTintColor release];
     _glyphTintColor = [glyphTintColor copy];
+    [self _darlingForgetGlyph];
     [self _darlingNeedsDisplay];
 }
 
@@ -92,16 +94,61 @@
         return;
     [_selectedGlyphImage release];
     _selectedGlyphImage = [selectedGlyphImage copy];
+    [self _darlingForgetGlyph];
     [self _darlingNeedsDisplay];
 }
 
 - (void)setSelected:(BOOL)selected animated:(BOOL)animated
 {
     [super setSelected:selected animated:animated];
+    [self _darlingForgetGlyph];
     [self _darlingNeedsDisplay];
 }
 
-// The glyph is a template: only its shape shows, in the tint color of the glyph. White is the default.
+- (void)setTitleVisibility:(MKFeatureVisibility)titleVisibility
+{
+    _titleVisibility = titleVisibility;
+    [self _darlingRedrawMap];
+}
+
+- (void)setHidden:(BOOL)hidden
+{
+    [super setHidden:hidden];
+    [self _darlingRedrawMap];
+}
+
+- (void)_darlingForgetGlyph
+{
+    [_tintedGlyph release];
+    _tintedGlyph = nil;
+}
+
+// The glyph is a template: only its shape shows, in the tint color. The result is kept, as the map redraws often.
+- (MKPlatformImage *)_darlingTintedGlyph:(MKPlatformImage *)glyph size:(CGSize)size color:(MKPlatformColor *)color
+{
+    if (_tintedGlyph != nil && CGSizeEqualToSize(_tintedGlyph.size, size))
+        return _tintedGlyph;
+    [self _darlingForgetGlyph];
+    CGRect rect = CGRectMake(0, 0, size.width, size.height);
+#if MAPKIT_UIKIT
+    UIGraphicsBeginImageContextWithOptions(size, NO, 0);
+    [glyph drawInRect:rect];
+    [color setFill];
+    UIRectFillUsingBlendMode(rect, kCGBlendModeSourceIn);
+    _tintedGlyph = [UIGraphicsGetImageFromCurrentImageContext() retain];
+    UIGraphicsEndImageContext();
+#else
+    _tintedGlyph = [[NSImage alloc] initWithSize:size];
+    [_tintedGlyph lockFocus];
+    DarlingMKDrawImage(glyph, rect);
+    [color set];
+    NSRectFillUsingOperation(rect, NSCompositingOperationSourceIn);
+    [_tintedGlyph unlockFocus];
+#endif
+    return _tintedGlyph;
+}
+
+// White is the default color of a glyph.
 - (void)_darlingDrawGlyphInContext:(CGContextRef)context middle:(CGFloat)middle
 {
     MKPlatformColor *tint = _glyphTintColor ?: [MKPlatformColor whiteColor];
@@ -110,13 +157,9 @@
         // GUESS: an image larger than half of the balloon is made smaller.
         CGFloat width = image.size.width, height = image.size.height;
         CGFloat scale = fmin(1.0, middle / fmax(1.0, fmax(width, height)));
-        CGRect rect = DarlingMKRect(self, middle - width * scale / 2, middle - height * scale / 2, width * scale, height * scale);
-        CGContextBeginTransparencyLayer(context, NULL);
-        DarlingMKDrawImage(image, rect);
-        CGContextSetBlendMode(context, kCGBlendModeSourceIn);
-        CGContextSetFillColorWithColor(context, tint.CGColor);
-        CGContextFillRect(context, rect);
-        CGContextEndTransparencyLayer(context);
+        CGSize size = CGSizeMake(fmax(1.0, width * scale), fmax(1.0, height * scale));
+        DarlingMKDrawImage([self _darlingTintedGlyph:image size:size color:tint],
+            DarlingMKRect(self, middle - size.width / 2, middle - size.height / 2, size.width, size.height));
     } else if (_glyphText.length > 0) {
         CGFloat size = middle * 0.8;
         CGSize text = [_glyphText sizeWithAttributes:DarlingMKTextAttributes(size, tint)];
@@ -132,7 +175,7 @@
     }
 }
 
-// A balloon as wide as the view, with its tip at the bottom.
+// A balloon as wide as the view, with its tip at the bottom, over the image if there is one.
 // Tier 2 (black-box), macOS 26.7.3, tests/src/mapkit_annotation_drawing.m: where it paints, that the tint fills it, and that
 // the glyph is white. GUESS: the exact shape, and the default color, which is flat here.
 - (void)drawRect:(CGRect)dirtyRect
@@ -162,6 +205,7 @@
     [_glyphImage release];
     [_glyphTintColor release];
     [_selectedGlyphImage release];
+    [_tintedGlyph release];
     [super dealloc];
 }
 

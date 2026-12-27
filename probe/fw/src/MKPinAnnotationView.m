@@ -64,6 +64,16 @@
     return self;
 }
 
+// QUIRK: a pin keeps its size and its look with an image. Tier 2 (black-box), macOS 26.7.3,
+// tests/src/mapkit_annotation_drawing.m.
+- (void)setImage:(MKPlatformImage *)image
+{
+    CGSize size = self.bounds.size;
+    [super setImage:image];
+    MKSetAnnotationViewSize(self, size);
+    [self _darlingPlaceAgain];
+}
+
 - (MKPlatformColor *)pinTintColor
 {
     @synchronized (self) {
@@ -85,7 +95,7 @@
 // Tier 2 (black-box), macOS 26.7.3, tests/src/mapkit_annotation_drawing.m: where it paints, and the tint. GUESS: the shape.
 - (void)drawRect:(CGRect)dirtyRect
 {
-    [super drawRect:dirtyRect];
+    // Not super, which draws the image.
     CGContextRef context = DarlingMKContext();
     CGContextSaveGState(context);
     CGContextSetFillColorWithColor(context, [MKPlatformColor colorWithRed:0.65 green:0.68 blue:0.69 alpha:1.0].CGColor);

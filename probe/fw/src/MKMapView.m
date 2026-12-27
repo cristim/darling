@@ -839,9 +839,17 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
     if (![(id)annotation isKindOfClass:[NSObject class]])
         return;
     if (add)
+    {
         [(NSObject *)annotation addObserver:self forKeyPath:@"coordinate" options:0 context:&DarlingCoordinateContext];
+        if ([annotation respondsToSelector:@selector(title)])
+            [(NSObject *)annotation addObserver:self forKeyPath:@"title" options:0 context:&DarlingCoordinateContext];
+    }
     else
+    {
         [(NSObject *)annotation removeObserver:self forKeyPath:@"coordinate" context:&DarlingCoordinateContext];
+        if ([annotation respondsToSelector:@selector(title)])
+            [(NSObject *)annotation removeObserver:self forKeyPath:@"title" context:&DarlingCoordinateContext];
+    }
 }
 
 - (void)observeValueForKeyPath:(NSString *)path ofObject:(id)object change:(NSDictionary *)change context:(void *)context
@@ -849,6 +857,11 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
     if (context != &DarlingCoordinateContext)
     {
         [super observeValueForKeyPath:path ofObject:object change:change context:context];
+        return;
+    }
+    if ([path isEqualToString:@"title"])
+    {
+        [self performSelectorOnMainThread:@selector(_darlingRedraw) withObject:nil waitUntilDone:[NSThread isMainThread]];
         return;
     }
     if ([NSThread isMainThread])
@@ -887,6 +900,7 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
     if (view != nil)
     {
         [view removeFromSuperview];
+        [self _darlingRedraw]; // Its title is outside of the view.
         if (view.reuseIdentifier != nil)
             [_state->_unusedViews addObject:view];
         if ([_state->_unusedViews count] > DarlingMaximumUnusedViews)
@@ -1012,6 +1026,7 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
     [_state->_views setObject:view forKey:annotation];
     [self _darlingPlaceView:view forAnnotation:annotation];
     [self addSubview:view];
+    [self _darlingRedraw];
     // It was selected before the map had a size. GUESS: the delegate does not hear about that.
     if (annotation == _state->_selected)
         [view setSelected:YES animated:NO];
@@ -1046,7 +1061,10 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
     frame.origin = CGPointMake(floor(point.x + offset.x - frame.size.width / 2.0), floor(point.y + offset.y - frame.size.height / 2.0));
     // A subclass may set its offset whenever it gets a frame.
     if (!CGRectEqualToRect(frame, view.frame))
+    {
         view.frame = frame;
+        [self _darlingRedraw];
+    }
 }
 
 - (void)_darlingPlaceAnnotationView:(MKAnnotationView *)view

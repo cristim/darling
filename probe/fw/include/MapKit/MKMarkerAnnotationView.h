@@ -36,6 +36,7 @@ NS_ASSUME_NONNULL_BEGIN
     MKPlatformImage *_glyphImage;
     MKPlatformColor *_glyphTintColor;
     MKPlatformImage *_selectedGlyphImage;
+    MKPlatformImage *_tintedGlyph;
     MKFeatureVisibility _titleVisibility;
     MKFeatureVisibility _subtitleVisibility;
     BOOL _animatesWhenAdded;
