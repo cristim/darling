@@ -1,7 +1,0 @@
-// u.m: types and logs of IMSharedUtilities. Prints YES or NO only.
-#import <Foundation/Foundation.h>
-#include <dlfcn.h>
-int main(void) { @autoreleasepool { setbuf(stdout, NULL); void *m = dlopen("/System/iOSSupport/System/Library/PrivateFrameworks/IMSharedUtilities.framework/IMSharedUtilities", RTLD_NOW); if (!m) return 1;
-	const char *t[] = { "public.jpeg", "public.png", "public.heic", "public.heif", "public.heics", "public.tiff", "public.jpeg-2000", "public.avif", "org.webmproject.webp", "com.compuserve.gif", "com.microsoft.bmp", "com.apple.icns", "com.adobe.raw-image", "public.svg-image", "com.apple.quicktime-movie", "com.apple.m4v-video", "public.mpeg-4", "public.mpeg", "public.3gpp", "public.3gpp2", "public.avi", "public.movie", "public.video", "public.audio", "public.mp3", "public.mpeg-4-audio", "com.apple.m4a-audio", "com.microsoft.waveform-audio", "public.aiff-audio", "com.apple.coreaudio-format", "org.3gpp.adaptive-multi-rate-audio", "public.vcard", "com.apple.pkpass", "com.apple.ical.ics", "public.html", "public.rtf", "PUBLIC.JPEG" };
-	for (int i = 0; i < (int)(sizeof(t) / sizeof(t[0])); i++) printf("type %s %d\n", t[i], ((unsigned char (*)(id))dlsym(m, "IMIsSupportedUTIType"))([NSString stringWithUTF8String:t[i]]));
-	id (*f)(const char *) = dlsym(m, "IMLogHandleForCategory"); id a = f("Probe"); printf("log for C strings: the same again %d, for another category %d\n", a == f("Probe"), a == f("Other")); return 0; } }
