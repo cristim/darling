@@ -172,10 +172,11 @@ final class MapCoordinator: NSObject, @preconcurrency MKMapViewDelegate {
 			for mark in marks { rect = rect.union(MKMapRect(origin: MKMapPoint(mark.coordinate), size: MKMapSize(width: 0, height: 0))) }
 			for shape in shapes { rect = rect.union(shape.overlay.boundingMapRect) }
 			guard !rect.isNull else { return }
-			// GUESS: how much room the content gets. macOS 26.7.3 shows a single marker about 20 m high.
-			let least = 20 * MKMapPointsPerMeterAtLatitude(MKMapPoint(x: rect.midX, y: rect.midY).coordinate.latitude)
-			let dx = max(rect.width * 0.2, (least - rect.width) / 2), dy = max(rect.height * 0.2, (least - rect.height) / 2)
-			map.setVisibleMapRect(rect.insetBy(dx: -dx, dy: -dy), animated: animated)
+			// The room around the content, and an area at least 16 m high: Tier 2 (black-box), macOS 26.7.3,
+			// tests/src/mapkit_swiftui.swift. GUESS: the room at the sides.
+			let least = 16 * MKMapPointsPerMeterAtLatitude(MKMapPoint(x: rect.midX, y: rect.midY).coordinate.latitude)
+			let dx = max(0, (least - rect.width) / 2), dy = max(0, (least - rect.height) / 2)
+			map.setVisibleMapRect(rect.insetBy(dx: -dx, dy: -dy), edgePadding: .init(top: 56, left: 28, bottom: 28, right: 28), animated: animated)
 		case .camera(let camera): map.setCamera(camera.mapKitCamera, animated: animated)
 		case .region(let region): map.setRegion(region, animated: animated)
 		case .rect(let rect): map.setVisibleMapRect(rect, animated: animated)
