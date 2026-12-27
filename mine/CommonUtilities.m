@@ -11,7 +11,7 @@
 static void *openFramework(NSString *name)
 {
 	if (![name length]) return NULL;
-	if ([name hasSuffix:@".framework"]) {
+	if ([[name pathExtension] isEqualToString:@"framework"]) {
 		NSString *binary = [[name lastPathComponent] stringByDeletingPathExtension];
 		return [name isAbsolutePath] ? dlopen([[name stringByAppendingPathComponent:binary] fileSystemRepresentation], RTLD_LAZY) : NULL;
 	}

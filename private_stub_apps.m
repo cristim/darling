@@ -106,6 +106,7 @@ static void testWeakLinks(void)
 	NSString **domain = symbol("kCLErrorDomain", @"CoreLocation");
 	same(domain ? *domain : nil, @"kCLErrorDomain", "symbol");
 	expect(domain && symbol("kCLErrorDomain", @"/System/Library/Frameworks/CoreLocation.framework") == domain, "symbol by the path of a framework");
+	expect(symbol("kCLErrorDomain", @"/System/Library/Frameworks/CoreLocation.framework/") == domain, "symbol by a path with a slash");
 	expect(!symbol("kCLErrorDomain", @"CoreLocation.framework")
 		&& !symbol("kCLErrorDomain", @"/System/Library/Frameworks/CoreLocation.framework/CoreLocation"), "symbol by a part of the path");
 	expect(!symbol("NoSuchSymbol", @"CoreLocation") && !symbol("NSLog", @"NoSuchFramework") && !symbol("NSLog", nil), "symbol that is not found");
