@@ -2,9 +2,10 @@
 import AppAnalytics
 import Foundation
 setvbuf(stdout, nil, _IONBF, 0)
-struct Article: DataEventType { let title: String; let when: Date }
-struct Secret: DataEventType { let word: String; static var requiresTrackingConsent: Bool { true } }
-struct Diagnostic: DataEventType { let word: String; static var requiresDiagnosticsConsent: Bool { true } }
+struct Bare: DataEventType { let word: String }
+struct Article: DataEventType { let title: String; let when: Date; static var requiresTrackingConsent: Bool { false }; static var requiresDiagnosticsConsent: Bool { false } }
+struct Secret: DataEventType { let word: String; static var requiresDiagnosticsConsent: Bool { false }; static var requiresTrackingConsent: Bool { true } }
+struct Diagnostic: DataEventType { let word: String; static var requiresTrackingConsent: Bool { false }; static var requiresDiagnosticsConsent: Bool { true } }
 protocol Simple: EventType {}
 extension Simple {
 	static var sessionGroup: SessionGroup { .default }
@@ -12,6 +13,7 @@ extension Simple {
 	static var timestampGranularity: TimestampGranularity { .hour }
 	static var timeDurationGranularity: TimeDurationGranularity { .seconds }
 	static var requiresDiagnosticsConsent: Bool { false }
+	static var requiresTrackingConsent: Bool { false }
 }
 struct ReadEvent: Simple { let eventData = EventProperty<EventData>.required; let articleData = EventProperty<Article>.required }
 struct MaybeEvent: Simple { let eventData = EventProperty<EventData>.required; let articleData = EventProperty<Article>.optional; let secretData = EventProperty<Secret>.optional; let diagnosticData = EventProperty<Diagnostic>.optional }
@@ -19,6 +21,7 @@ struct TimeEvent: Simple { let timedData = EventProperty<TimedData>.required }
 struct MaybeTimeEvent: Simple { let timedData = EventProperty<TimedData>.optional }
 struct ConsentEvent: Simple { static var requiresTrackingConsent: Bool { true } }
 struct PlainEvent: Simple {}
+struct BareEvent: EventType { static var sessionGroup: SessionGroup { .default }; static var samplingThreshold: Int? { nil }; static var timestampGranularity: TimestampGranularity { .hour }; static var timeDurationGranularity: TimeDurationGranularity { .seconds }; static var requiresDiagnosticsConsent: Bool { false } }
 struct NeverEvent: Simple { static var samplingThreshold: Int? { 0 } }
 
 var log: [String] = [], events: [(name: String, json: [String: Any], stamp: Date, group: Bool)] = []
@@ -63,8 +66,9 @@ let collector = Collector()
 manager.processorManager.add(eventProcessor: collector)
 print("kinds", Session.Kind.userEvents.description == "userEvents", Session.Kind.essentialEvents.description == "essentialEvents", "userID", app.userID(for: .userEvents) != nil)
 let tracker = manager.tracker, child = tracker.chain(name: "child", identifier: "id7"), now = Date(timeIntervalSince1970: 1_700_000_123.456)
+print("defaults: event tracking", BareEvent.requiresTrackingConsent, "data tracking", Bare.requiresTrackingConsent, "data diagnostics", Bare.requiresDiagnosticsConsent, "eventData", EventData.requiresTrackingConsent, EventData.requiresDiagnosticsConsent, "timedData", TimedData.requiresTrackingConsent, TimedData.requiresDiagnosticsConsent)
 var results = 0
-func sent<E>(_ t: E.Type) -> (EventSubmitResult<E>) -> Void { { r in results += 1; log.append("result \(Mirror(reflecting: r).children.first?.label == "success" ? "success" : (Mirror(reflecting: r).children.first?.label == "failure" ? "failure" : "other"))") } }
+func sent<E>(_ t: E.Type) -> (EventSubmitResult<E>) -> Void { { r in results += 1; log.append("result \(Mirror(reflecting: r).children.first?.label == "success" ? "success" : (Mirror(reflecting: r).children.first?.label == "failed" ? "failure" : "other"))") } }
 
 child.submit(PlainEvent.self, onlyIfTimed: false, completion: sent(PlainEvent.self)); say("submit without session")
 var called = ""

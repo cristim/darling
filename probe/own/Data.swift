@@ -89,7 +89,7 @@ extension EventType {
 /// GUESS: the names of the cases.
 public enum EventSubmitResult<Event: EventType> {
 	case success(ProcessEvent<Event>)
-	case failure(any Error)
+	case failed(any Error)
 }
 
 /// A value under a key of its own, for all events of a session.

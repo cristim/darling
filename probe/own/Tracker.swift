@@ -181,7 +181,7 @@ public final class Tracker {
 			let event = try make(type, onlyIfTimed: onlyIfTimed, date: date)
 			for processor in manager.processorManager.all { processor.process(processEvent: event) }
 			completion?(.success(event))
-		} catch { completion?(.failure(error)) }
+		} catch { completion?(.failed(error)) }
 	}
 
 	private func make<Event: EventType>(_ type: Event.Type, onlyIfTimed: Bool, date: Date) throws -> ProcessEvent<Event> {
