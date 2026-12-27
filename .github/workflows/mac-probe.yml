@@ -1,0 +1,18 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/mac-spring2']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          xcrun clang -fobjc-arc -Wno-everything s.m -framework Foundation -o t && codesign -s - -f t && ./t start dirs
+          for v in "-int 0" "-int 1" "-int -1" "-float 0" "-string 0" "-string false" "-string 1"; do defaults write -g com.apple.springing.enabled $v; ./t "enabled $v"; done; defaults delete -g com.apple.springing.enabled
+          for v in inf nan 1e400; do defaults write -g com.apple.springing.delay -float $v && ./t "delay $v"; done; defaults write -g com.apple.springing.delay -bool true; ./t "delay bool"; defaults write -g com.apple.springing.delay -array 1; ./t "delay array"; defaults delete -g com.apple.springing.delay
