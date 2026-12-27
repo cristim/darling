@@ -184,11 +184,10 @@ static void runAutosave(Delegate *delegate) {
     window.releasedWhenClosed = NO;
     window.toolbar = toolbar;
     toolbar.autosavesConfiguration = YES;
-    NSString *domain = NSBundle.mainBundle.bundleIdentifier ?: NSProcessInfo.processInfo.processName;
-    NSSet *old = [NSSet setWithArray: [[defaults persistentDomainForName: domain] allKeys]];
+    NSSet *old = [NSSet setWithArray: defaults.dictionaryRepresentation.allKeys];
     toolbar.itemIdentifiers = @[ @"c", @"a" ];
     BOOL saved = NO;
-    NSDictionary *all = [defaults persistentDomainForName: domain];
+    NSDictionary *all = defaults.dictionaryRepresentation;
     for (NSString *key in all) {
         id value = all[key];
         if (![old containsObject: key] && [value isKindOfClass: [NSDictionary class]] &&
@@ -215,5 +214,29 @@ int main(void) {
     return failures ? 1 : 0;
 }
 END_M
+cat > p.m <<'END_M'
+// CFLAGS: -framework Foundation -framework AppKit -fobjc-arc
+#import <Foundation/Foundation.h>
+#include <stdio.h>
+int main(void) {
+    @autoreleasepool {
+        NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+        NSString *domain = NSBundle.mainBundle.bundleIdentifier ?: NSProcessInfo.processInfo.processName;
+        NSString *key = @"cl-notes-probe";
+        // Look at the domain once first, as the toolbar test did.
+        [defaults persistentDomainForName: domain];
+        [defaults setObject: @"x" forKey: key];
+        int merged = defaults.dictionaryRepresentation[key] != nil;
+        int before = [defaults persistentDomainForName: domain][key] != nil;
+        [defaults synchronize];
+        int after = [defaults persistentDomainForName: domain][key] != nil;
+        printf("merged=%d domain-before-sync=%d domain-after-sync=%d\n", merged, before, after);
+        [defaults removeObjectForKey: key];
+        [defaults synchronize];
+        return !(merged && before && after);
+    }
+}
+END_M
 clang -fobjc-arc -framework AppKit t.m -o t 2> err || { echo "R NOCOMPILE"; grep -E '^t\.m:[0-9]+:[0-9]+: error:' err | cut -c1-200; exit 0; }
 ./t > out 2>err; echo "R RC $?"; grep '^PASS\|^FAIL' out err | sed 's/^/R /' | cut -c1-300
+clang -fobjc-arc -framework Foundation p.m -o p && ./p | sed 's/^/R /'
