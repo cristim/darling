@@ -12,4 +12,3 @@ jobs:
         run: |
           sw_vers
           if swiftc -target x86_64-apple-macosx26.4 -parse-as-library p.swift -o p > log 2>&1; then perl -e 'alarm 90; exec @ARGV' ./p < /dev/null 2>/dev/null || echo "rc $?"; else grep -m6 -oE 'p.swift:[0-9:]* error: .*' log | cut -c1-170; fi
-          for c in 0 1 2; do perl -e 'alarm 20; exec @ARGV' ./p $c < /dev/null 2>/dev/null || echo "case $c ends with rc $?"; done
