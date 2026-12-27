@@ -139,7 +139,8 @@ public final class Tracker {
 	/// Begins to measure how long an event takes.
 	public func time<Event: EventType>(_ type: Event.Type, submitAndRestartWithSession: Bool) {
 		manager.perform { [self] in
-			start(type, Date())
+			// QUIRK: an event that is being timed keeps its first start. Tier 2 (black-box), macOS 26.7.3, appanalytics_events.
+			if startDates[ObjectIdentifier(type)] == nil { start(type, Date()) }
 			restarts[ObjectIdentifier(type)] = submitAndRestartWithSession
 				? { [unowned self] date in submitNow(type, onlyIfTimed: true, date: date, completion: nil) } : nil
 		}
