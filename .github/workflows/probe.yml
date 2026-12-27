@@ -1,15 +1,15 @@
-name: thumbnail probe
+name: click probe
 on: push
 permissions:
   contents: read
 jobs:
   probe:
     runs-on: macos-26
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - name: probe
         run: |
           cd probe
-          clang -w -fobjc-arc probe.m -framework Foundation -framework CoreGraphics -framework ImageIO -framework QuickLook -framework QuickLookThumbnailing -framework UniformTypeIdentifiers -o p
-          sw_vers -productVersion; echo "=== start"; perl -e 'alarm 240; exec @ARGV' ./p; echo "exit $?"; echo "=== done"
+          clang -w -fobjc-arc click.m -framework AppKit -o c & swiftc -parse-as-library -suppress-warnings tint.swift -o t & wait
+          sw_vers -productVersion; echo "=== start"; perl -e 'alarm 200; exec @ARGV' ./c; echo "exit $?"; perl -e 'alarm 60; exec @ARGV' ./t; echo "exit $?"; echo "=== done"
