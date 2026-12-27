@@ -111,6 +111,8 @@ static void testResults(void)
     selectRows(list, 1, 1);
     [list selectRowIndexes:[NSIndexSet indexSetWithIndex:0] byExtendingSelection:YES];
     CHECK(button(picker, @"Add").enabled);
+    [picker viewWillAppear]; // as when its window is restored
+    CHECK([status(picker) isEqual:@"Loading…"] == NO && list.selectedRowIndexes.count == 2);
     [button(picker, @"Add") performClick:nil];
     CHECK(receiver.calls == 1 && receiver.results.count == 2);
     PHPickerResult *result = receiver.results.firstObject;
@@ -127,7 +129,6 @@ static void testResults(void)
     // The picker finishes once, until it is shown again.
     [button(picker, @"Cancel") performClick:nil];
     CHECK(receiver.calls == 1);
-    [picker viewWillAppear];
     [picker viewWillAppear];
     CHECK(waitFor(^BOOL{ return ![status(picker) isEqual:@"Loading…"]; }) && list.selectedRow == -1);
     [button(picker, @"Cancel") performClick:nil];
@@ -193,6 +194,8 @@ static void testContinuous(void)
     CHECK(button(picker, @"Add") == nil && button(picker, @"Cancel") == nil && receiver.calls == 0);
     selectRows(table(picker), 0, 1);
     CHECK(receiver.calls == 1 && receiver.results.count == 1);
+    [picker viewWillAppear];
+    CHECK(receiver.calls == 1 && table(picker).selectedRow == 0);
     [table(picker) deselectAll:nil];
     CHECK(receiver.calls == 2 && receiver.results.count == 0);
 

@@ -34,7 +34,6 @@ static const CGFloat PickerMargin = 12, PickerMinimumRow = 32, PickerMaximumRow 
     NSMutableArray<_PHPickerItem *> *_selectedItems;
     NSURL *_folder;
     NSProgress *_listing; // cancelled when nobody waits for it any more
-    BOOL _appeared;
     BOOL _finished;
     NSTableView *_table;
     NSTextField *_status;
@@ -321,11 +320,12 @@ static const CGFloat PickerMargin = 12, PickerMinimumRow = 32, PickerMaximumRow 
 - (void)viewWillAppear
 {
     [super viewWillAppear];
-    // Shown again: starts over, with the files that are there now.
-    _finished = NO;
-    if (_appeared)
+    // Shown again after it finished: starts over, with the files that are there now. The view also appears when its
+    // window is restored, which keeps the selection.
+    if (_finished) {
+        _finished = NO;
         [self _listFolder:_folder];
-    _appeared = YES;
+    }
 }
 
 - (void)_add:(id)sender
