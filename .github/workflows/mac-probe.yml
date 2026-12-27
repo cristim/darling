@@ -1,0 +1,62 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/uikit-review1']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          sed 's/^__/_/' need.h | grep . | sort -u > need.txt; echo "SY need $(wc -l < need.txt)"
+          S=$(xcrun --sdk iphonesimulator --show-sdk-path)
+          mkdir shim
+          printf '#import <UIKit/UIKit.h>\ntypedef NS_ENUM(NSInteger, UITextFormattingViewControllerFormattingDescriptorAttributeState) { UITextFormattingViewControllerFormattingDescriptorAttributeStateUnspecified = 0 };\n' > shim/shimtypes.h
+          printf 'module Shim { header "shimtypes.h" export * }\n' > shim/module.modulemap
+          for a in arm64 x86_64; do
+            # Apple hides or nests these names in Swift; the ObjC names, which are mangled, are unchanged
+            printf 'import Shim\n' | cat - TextFormatting.swift | sed -E \
+              -e 's/UITextFormattingViewController(FormattingDescriptor|ChangeValue)([^A-Za-z]|$)/__UITextFormattingViewController\1\2/g' \
+              -e 's/UITextFormattingViewControllerComponent(Group|Key|Size)/UITextFormattingViewController.Component\1/g' \
+              -e 's/UITextFormattingViewControllerComponent([^A-Za-z]|$)/UITextFormattingViewController.Component\1/g' \
+              -e 's/UITextFormattingViewControllerTextList/UITextFormattingViewController.TextList/g' > tf_s.swift
+            # the refined factory is Darling's declaration; only the symbol matters here
+            sed 's/return __fixedGroup(withRepresentativeItem: representativeItem, items: items)/return UIBarButtonItemGroup(barButtonItems: items, representativeItem: representativeItem)/' group.swift > group_s.swift
+            xcrun swiftc -target $a-apple-ios18.0-simulator -sdk $S -module-name UIKit -import-underlying-module -enable-library-evolution -parse-as-library -wmo -I shim -emit-object -o o_$a.o tf_s.swift group_s.swift glassstub.swift 2>err.txt
+            echo "SY symbols compile $a rc=$?"; grep -m6 'error:' err.txt | sed 's/.*error:/SY error:/'
+            nm -gU o_$a.o | awk '{print $3}' | sort > have.txt
+            echo "SY $a raw-names-exported $(comm -12 need.txt have.txt | wc -l | tr -d ' ') missing $(comm -23 need.txt have.txt | tr '\n' ' ')"
+          done
+          M=$(xcrun --sdk macosx --show-sdk-path)
+          F="-isysroot $M -iframework $M/System/iOSSupport/System/Library/Frameworks"
+          mkdir ours
+          ren() { sed -e 's/UITextFormattingViewController/SYFormattingViewController/g' -e 's/UIBarButtonItemGroup/SYGroup/g' -e 's/UIBarButtonItem(title: "[ab]", style: .plain, target: nil, action: nil)/SYItem()/g' -e 's/UIBarButtonItem/SYItem/g' "$1" > ours/$2; }
+          for f in TextFormatting.swift group.swift SYHeader.h impl.m UITextFormattingViewController.h UITextFormattingViewControllerComponent.h; do ren $f $f; done
+          ren test.swift main.swift
+          # the clear glass one-liner is only checked for its symbol: it cannot extend Apple's type here
+          sed -i '' '/_clearGlass/d' ours/main.swift
+          sed -i '' 's|<UIKit/UIViewController.h>|<UIKit/UIKit.h>|' ours/UITextFormattingViewController.h
+          build() { # arch
+            xcrun clang -target $1-apple-ios18.0-macabi $F -fobjc-arc -c ours/impl.m -o impl_$1.o 2>err.txt; r=$?
+            xcrun swiftc -target $1-apple-ios18.0-macabi -sdk $M -Fsystem $M/System/iOSSupport/System/Library/Frameworks -I $M/System/iOSSupport/usr/lib/swift -import-objc-header ours/SYHeader.h -o ours_$1 ours/TextFormatting.swift ours/group.swift ours/main.swift impl_$1.o 2>>err.txt
+            echo "SY compile $1 clang=$r swift=$?"; grep -m6 'error:' err.txt | sed 's/.*error:/SY error:/'
+          }
+          run() { # label
+            ./ours_x86_64 > out.txt 2>&1; echo "SY $1 x86_64 rc=$?"; grep -E '^(FAIL|PASS)' out.txt | sed "s/^/SY $1 /"
+            grep -m1 -o 'NSRangeException' out.txt | sed "s/^/SY $1 /"
+          }
+          build arm64; ./ours_arm64 >/dev/null 2>&1; echo "SY arm64 run rc=$?"
+          build x86_64; run ours
+          cp ours/group.swift group.keep; cp ours/TextFormatting.swift tf.keep
+          sed 's/return __fixedGroup(withRepresentativeItem: representativeItem, items: items)/return SYGroup(barButtonItems: items, representativeItem: representativeItem)/' group.keep > ours/group.swift
+          cmp -s group.keep ours/group.swift && echo "SY plant group did not apply"
+          build x86_64; run planted-group; cp group.keep ours/group.swift
+          sed 's/if range.location < string.length {/do {/' tf.keep > ours/TextFormatting.swift
+          cmp -s tf.keep ours/TextFormatting.swift && echo "SY plant guard did not apply"
+          build x86_64; run planted-guard
