@@ -48,7 +48,8 @@ func expectDenied(_ what: String, _ request: () async throws -> Void) async {
 #endif
 	}
 }
-let place = CLLocation(latitude: 40.75, longitude: -74), day = Date(timeIntervalSinceReferenceDate: 0)
+let place: CLLocation = CLLocation(latitude: 40.75, longitude: -74)
+let day = Date(timeIntervalSinceReferenceDate: 0)
 await expectDenied("all weather") { _ = try await WeatherService.shared.weather(for: place) }
 await expectDenied("current weather") { _ = try await WeatherService.shared.weather(for: place, including: .current) }
 await expectDenied("two queries") { _ = try await WeatherService.shared.weather(for: place, including: .alerts, .minute) }
