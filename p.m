@@ -1,17 +1,111 @@
-// The answer of alerts to Escape, Command-period and Command-D. Prints numbers and "has our key" booleans only.
-#import <Cocoa/Cocoa.h>
+// Copyright (C) 2026 Darling Team
+//
+// The Escape key in a modal session. It does not end the session by itself; the window gets it, and a button titled
+// "Cancel" in an alert has it as its key equivalent (documented for NSAlert).
+// clang -framework AppKit tests/appkit-modal-escape.m
+#import <AppKit/AppKit.h>
 #include <stdio.h>
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
-static int session; static BOOL stopped;
-static void sendKey(int key) { NSString *ch = key == 1 ? @"." : key == 2 ? @"d" : @"\e"; NSWindow *w = NSApp.modalWindow; [NSApp postEvent:[NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:key ? NSEventModifierFlagCommand : 0 timestamp:0 windowNumber:w.windowNumber context:nil characters:ch charactersIgnoringModifiers:ch isARepeat:NO keyCode:key == 1 ? 47 : key == 2 ? 2 : 53] atStart:NO]; }
-static void arm(int key) { int mine = ++session; stopped = NO; __block int step = 0; NSTimer *t = [NSTimer timerWithTimeInterval:.3 repeats:YES block:^(NSTimer *x) { if (mine != session) { [x invalidate]; return; } if (!NSApp.modalWindow.visible) return; step++; if (step == 3) sendKey(key); if (step == 6) { stopped = YES; [NSApp stopModalWithCode:77]; } }]; [NSRunLoop.mainRunLoop addTimer:t forMode:NSRunLoopCommonModes]; }
-int main(void) { @autoreleasepool {
-    [NSApplication sharedApplication]; [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular]; [NSApp finishLaunching];
-    NSArray *sets = @[@[], @[@"zone"], @[@"zone", @"ztwo"], @[@"zone", @"Cancel"], @[@"zone", @"ztwo", @"Cancel"], @[@"Cancel", @"ztwo"], @[@"Cancel"], @[@"zone", @"cancel"], @[@"zone", @"Don't Save", @"Cancel"], @[@"zone", @"Don\u2019t Save", @"Cancel"]];
-    for (int i = 0; i < (int)sets.count; i++) for (int key = 0; key < 3; key++) {
-        NSAlert *a = [NSAlert new]; a.messageText = @"zmessage"; for (NSString *t in sets[i]) [a addButtonWithTitle:t];
-        if (key == 0) { printf("alert %d keys:", i); [a layout]; for (NSButton *b in a.buttons) printf(" [return %d escape %d d %d mask %lx]", [b.keyEquivalent isEqualToString:@"\r"], [b.keyEquivalent isEqualToString:@"\e"], [b.keyEquivalent isEqualToString:@"d"], (unsigned long)b.keyEquivalentModifierMask); printf("\n"); }
-        arm(key); NSInteger r = [a runModal]; session++; printf("alert %d key %d: %ld by timer %d\n", i, key, (long)r, stopped); }
-    for (int i = 0; i < 5; i++) for (int key = 0; key < 2; key++) { arm(key);
-        NSInteger r = NSRunAlertPanel(@"zt", @"zm", @"zone", i == 0 ? nil : i == 1 || i == 3 ? @"ztwo" : @"Cancel", i == 3 ? @"Cancel" : i == 4 ? @"zthree" : nil); session++; printf("panel %d key %d: %ld by timer %d\n", i, key, (long)r, stopped); }
-    printf("PASS end\n"); } return 0; }
+
+enum { StillOpen = 77 };
+static int failures, session, asked;
+
+static void holds(const char *what, int index, BOOL condition) {
+    if (!condition) {
+        printf("FAIL %s %d\n", what, index);
+        failures++;
+    }
+}
+
+// Presses the key once the modal window is on screen, and stops the session with StillOpen if that did not end it.
+static void press(NSString *characters, NSUInteger modifiers, unsigned short code) {
+    int mine = ++session;
+    __block int ticks = 0;
+    NSTimer *timer = [NSTimer timerWithTimeInterval: .2 repeats: YES block: ^(NSTimer *t) {
+        NSWindow *window = [NSApp modalWindow];
+        if (mine != session) {
+            [t invalidate];
+            return;
+        }
+        if (![window isVisible])
+            return;
+        if (++ticks == 3)
+            [NSApp postEvent: [NSEvent keyEventWithType: NSKeyDown location: NSZeroPoint modifierFlags: modifiers timestamp: 0
+                                           windowNumber: [window windowNumber] context: nil characters: characters
+                            charactersIgnoringModifiers: characters isARepeat: NO keyCode: code]
+                     atStart: NO];
+        if (ticks == 7)
+            [NSApp stopModalWithCode: StillOpen];
+    }];
+    [[NSRunLoop mainRunLoop] addTimer: timer forMode: NSRunLoopCommonModes];
+}
+
+static void pressEscape(void) {
+    press(@"\e", 0, 53);
+}
+
+@interface Asked : NSPanel
+@end
+@implementation Asked
+- (void) cancelOperation: (id) sender {
+    asked++;
+}
+@end
+
+int main(void) {
+    @autoreleasepool {
+        [NSApplication sharedApplication];
+        [NSApp setActivationPolicy: NSApplicationActivationPolicyRegular];
+        [NSApp finishLaunching];
+
+        Class kinds[] = {[NSWindow class], [NSPanel class], [Asked class]};
+        for (int i = 0; i < 3; i++) {
+            NSWindow *window = [[kinds[i] alloc] initWithContentRect: NSMakeRect(100, 100, 300, 200) styleMask: NSTitledWindowMask
+                                                             backing: NSBackingStoreBuffered defer: NO];
+            [window setReleasedWhenClosed: NO];
+            pressEscape();
+            holds("window stays open", i, [NSApp runModalForWindow: window] == StillOpen);
+            session++;
+            [window orderOut: nil];
+        }
+        holds("the window is asked", 0, asked == 1);
+
+        struct { NSArray *titles; NSInteger escape, commandD; } alerts[] = {
+            {@[], StillOpen, StillOpen},
+            {@[@"One"], StillOpen, StillOpen},
+            {@[@"One", @"Two"], StillOpen, StillOpen},
+            {@[@"One", @"Cancel"], NSAlertSecondButtonReturn, StillOpen},
+            {@[@"One", @"cancel"], StillOpen, StillOpen},
+            {@[@"Cancel", @"Two"], NSAlertFirstButtonReturn, StillOpen},
+            {@[@"One", @"Don't Save", @"Cancel"], NSAlertThirdButtonReturn, NSAlertSecondButtonReturn},
+            {@[@"One", @"Don\u2019t Save", @"Cancel"], NSAlertThirdButtonReturn, NSAlertSecondButtonReturn},
+        };
+        for (int i = 0; i < 8; i++)
+            for (int command = 0; command < 2; command++) {
+                NSAlert *alert = [[NSAlert alloc] init];
+                [alert setMessageText: @"message"];
+                for (NSString *title in alerts[i].titles)
+                    [alert addButtonWithTitle: title];
+                if (command)
+                    press(@"d", NSCommandKeyMask, 2);
+                else
+                    pressEscape();
+                holds(command ? "alert, Command-D" : "alert, Escape", i, [alert runModal] == (command ? alerts[i].commandD : alerts[i].escape));
+                session++;
+                [[alert window] orderOut: nil];
+            }
+
+        struct { NSString *alternate, *other; NSInteger escape; } panels[] = {
+            {nil, nil, StillOpen},
+            {@"Two", nil, StillOpen},
+            {@"Cancel", nil, NSAlertAlternateReturn},
+            {@"Two", @"Cancel", NSAlertOtherReturn},
+        };
+        for (int i = 0; i < 4; i++) {
+            pressEscape();
+            holds("alert panel, Escape", i, NSRunAlertPanel(@"title", @"message", @"One", panels[i].alternate, panels[i].other) == panels[i].escape);
+            session++;
+        }
+    }
+    printf(failures ? "FAIL %d\n" : "PASS\n", failures);
+    return failures != 0;
+}
