@@ -97,6 +97,7 @@ static void checkImage(NSImage *image, NSImage *expected)
 	CHECK(image != nil);
 	CHECK([image isTemplate]);
 	CHECK(NSEqualSizes([image size], [expected size]));
+	CHECK([[image symbolConfiguration] isEqual:[expected symbolConfiguration]]);
 }
 
 static void testImages(void)
@@ -132,7 +133,6 @@ static void testImages(void)
 			image = [NSImage mf_imageWithSystemSymbolName:@"envelope"
 				hintScale:scale hintFont:fonts[j]];
 			checkImage(image, expected);
-			CHECK([[image symbolConfiguration] isEqual:[expected symbolConfiguration]]);
 		}
 	}
 }
