@@ -1,5 +1,10 @@
 #!/bin/bash
-cd "$(dirname "$0")/probe" || exit 1
-clang -fno-objc-arc -w v.m -framework Foundation -o v || exit 1
-one() { perl -e 'alarm 15; exec @ARGV' ./v $1 $2 2>/dev/null; e=$?; [ $e = 0 ] || echo "case $1 $2 status $e"; }
-echo "== v"; for n in -1 0 1 2 5 10 15 20 30 50; do one 0 $n; done; for n in 0 59 3661 47220; do one 1 $n; done; for k in 2 3 4 5 6 8; do one $k 0; done; one 7 100; echo "== end"
+cd "$(dirname "$0")" || exit 1
+S=$(xcrun --show-sdk-path); K="-fno-objc-arc -target x86_64-apple-ios26.0-macabi -isysroot $S -iframework $S/System/iOSSupport/System/Library/Frameworks"; bad=0
+clang $K -w private_stub_clock.m -framework Foundation -o t || exit 1
+echo "== apple"; perl -e 'alarm 60; exec @ARGV' ./t 2>/dev/null || bad=1
+for f in src/*.m; do n=$(basename $f .m); p=System/Library/PrivateFrameworks/$n.framework; case $n in *UI) p=System/iOSSupport/$p;; esac; l="-framework Foundation"; case $n in MobileTimer) l="$l -framework Intents";; MobileTimerUI) l="$l -framework UIKit -framework CoreGraphics";; esac
+	mkdir -p own/$p; clang $K -w -I. -fvisibility=hidden -dynamiclib $f $l -o own/$p/$n || bad=1; done
+clang $K -w -DDARLING -DROOT="\"$PWD/own\"" private_stub_clock.m -framework Foundation -o t_own || bad=1
+echo "== own"; perl -e 'alarm 60; exec @ARGV' ./t_own 2>/dev/null || bad=1
+echo "== end"; exit $bad
