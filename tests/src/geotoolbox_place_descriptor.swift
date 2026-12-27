@@ -46,12 +46,15 @@ func copy(_ descriptor: PlaceDescriptor) -> PlaceDescriptor? {
 		check(services.serviceIdentifier(for: "org.example.b") == "3", "all lists are searched")
 		check(services.serviceIdentifier(for: "org.example.c") == nil, "an unknown service")
 		check(PlaceDescriptor(representations: [], commonName: "").commonName == "", "an empty name stays")
+		check(PlaceDescriptor(representations: [.address("")], commonName: nil).address == "", "an empty address")
+		check(PlaceDescriptor(representations: [.coordinate(point(190, -190))], commonName: nil).coordinate?.latitude == 190, "an invalid coordinate")
 
 		check(Place.address("a") == .address("a") && Place.address("a") != .address("A"), "addresses")
 		check(Place.coordinate(point(0, 0)) == .coordinate(point(9e-7, 9e-7)), "coordinates that are almost equal")
 		check(Place.coordinate(point(0, 0)) != .coordinate(point(1e-6, 0)) && Place.coordinate(point(.nan, 0)) != .coordinate(point(.nan, 0)), "the limit, and not a number")
 		check(Place.coordinate(point(0, 0)) != .coordinate(point(2e-6, 0)) && Place.coordinate(point(0, 0)) != .coordinate(point(0, 2e-6)), "coordinates that differ")
 		check(Place.deviceLocation(location) == .deviceLocation(location), "the same location")
+		check(Place.deviceLocation(CLLocation(latitude: 1, longitude: 2)) != .deviceLocation(CLLocation(latitude: 1, longitude: 2)), "two locations with the same values")
 		check(Place.coordinate(point(1, 2)) != .deviceLocation(location), "a coordinate and a location")
 		check(place != PlaceDescriptor(representations: place.representations, commonName: nil), "another name")
 		check(place != PlaceDescriptor(representations: place.representations.reversed(), commonName: "Test Hall"), "another order")
@@ -64,6 +67,12 @@ func copy(_ descriptor: PlaceDescriptor) -> PlaceDescriptor? {
 		check(plain["commonName"] == nil, "no name is encoded as no key")
 		check((plain["supportingRepresentations"] as? [[String: [String: [String: String]]]])?.first == ["serviceIdentifiers": ["_0": ["org.example.a": "1"]]], "encoded identifiers")
 		check(copy(place) == place && copy(services) == services, "decoded copies")
+		for key in ["representations", "supportingRepresentations"] {
+			var partial = encoded
+			partial[key] = nil
+			let data = try JSONSerialization.data(withJSONObject: partial)
+			check((try? JSONDecoder().decode(PlaceDescriptor.self, from: data)) == nil, "an archive without \(key)")
+		}
 		let archive = (try object(measured)["representations"] as? [Any])?.first as? String
 		let stored = try archive.flatMap { Data(base64Encoded: $0) }.flatMap { try NSKeyedUnarchiver.unarchivedObject(ofClass: CLLocation.self, from: $0) }
 		check(stored?.altitude == 3 && stored?.timestamp == location.timestamp, "the archive of a location")

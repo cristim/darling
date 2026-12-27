@@ -68,7 +68,7 @@ extension PlaceDescriptor {
 	}
 
 	// QUIRK: macOS reads only archives that have a fourth, undocumented list. It was empty in every descriptor made with
-	// the public API. Evidence: black-box observation on macOS 26.7.3 (tier 2).
+	// the public API. Archives without it can be read here. Evidence: black-box observation on macOS 26.7.3 (tier 2).
 	// Test: tests/src/geotoolbox_place_descriptor.swift
 	public func encode(to encoder: any Encoder) throws {
 		var container = encoder.container(keyedBy: EncodedKeys.self)
