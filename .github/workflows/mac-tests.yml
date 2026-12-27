@@ -23,7 +23,7 @@ jobs:
       matrix:
         include:
           - os: macos-26-intel
-            ref: af17c841bdd44cd7f9d2084c63a51b422be82883
+            ref: 959a2a7f4251d0b9a05bedea4f457a1ef4d31cef
             filter: WindowShouldCloseTests
     env:
       OPENSWIFTUI_WERROR: 0
@@ -116,4 +116,3 @@ jobs:
           grep -E "(Test .* failed after|Test Case .* failed|Suite .* failed after|Test run with )" "$log" || echo "(no result lines found)"
           if [ "$status" -ne 0 ]; then echo "=== last lines"; tail -n 40 "$log"; fi
           exit "$status"
-
