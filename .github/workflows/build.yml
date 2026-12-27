@@ -37,7 +37,7 @@ jobs:
           -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON -DENABLE_TESTS=ON "-DDARLING_ARCHS=x86_64;arm64;i386" > configure.log 2>&1 || { grep -A8 "CMake Error" configure.log; tail -20 configure.log; exit 1; }
     - name: Build
       run: |
-        cmake --build build --target VisionKitCore visionkitcore_analyzer_{x86_64,arm64} visionkitcore_test_{x86_64,arm64} -- -k 0 > b.log 2>&1 || { grep -E '^FAILED|(^|[: ])(fatal )?error: |ndefined symbol|^  "_' b.log | grep -vE '^ *[0-9]+ \|' | cut -c1-300 | head -60; tail -5 b.log | cut -c1-600; echo failed > failed; }
+        cmake --build build --target VisionKitCore visionkitcore_analyzer_{x86_64,arm64} visionkitcore_test_{x86_64,arm64} {stsxpchelperclient_test,mediastream,recap_test,accountsui_test,icloudquotaui_test,mobilebluetooth_test}_x86_64 -- -k 0 > b.log 2>&1 || { grep -E '^FAILED|(^|[: ])(fatal )?error: |ndefined symbol|^  "_' b.log | grep -vE '^ *[0-9]+ \|' | cut -c1-300 | head -60; tail -5 b.log | cut -c1-600; echo failed > failed; }
         grep -E '(VKC|VisionKitCore|visionkitcore).*warning' b.log | cut -c1-260 | sort -u | head -20 || true
         cp "$(find build/src/private-frameworks/VisionKitCore -name VisionKitCore -type f -size +10k | head -1)" dist/VisionKitCore || true
         find build/tests -name 'visionkitcore_*' -type f -size +10k -exec cp {} dist/ \;
