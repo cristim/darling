@@ -1,0 +1,67 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/combined-mac']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          uname -m
+          printf 'module FaceTimeMacHelperCore {\n header "FaceTimeMacHelperCore.h"\n export *\n}\n' > module.modulemap
+          sed -i '' 's/NSJSONWritingOptions/JSONSerialization.WritingOptions/g' AA_*.swift
+          mkdir -p bins
+          F=/System/Library/Frameworks P=/System/Library/PrivateFrameworks
+          # lib ARCH MODULE INSTALL-PREFIX SOURCES...: our module as a stand-in, with the guest's install name
+          lib() {
+            a=$1 m=$2 n=$3/$2.framework/Versions/A/$2 d=o/$1; shift 3
+            extra=; [ $m = FaceTimeMacHelperCore ] && extra="-import-underlying-module -Xcc -fmodule-map-file=$PWD/module.modulemap -Xcc -I$PWD"
+            xcrun swiftc -target $a-apple-macosx14.0 -swift-version 5 -O -wmo -parse-as-library -enable-library-evolution -emit-library -emit-module -emit-module-path $d/$m.swiftmodule -module-name $m -I $d -L $d $extra "$@" -Xlinker -install_name -Xlinker $n -o $d/lib$m.dylib > $d/$m.log 2>&1
+            r=$?; echo "SY $a lib $m rc=$r"; [ $r = 0 ] || grep 'error' $d/$m.log | head -8 | sed 's/^/SY /'
+            cp $d/lib$m.dylib $d/run/$m
+          }
+          # t ARCH NAME MIN FLAGS...: the test t_NAME.swift as bins/NAME.ARCH, run here when the CPU is this one
+          t() {
+            a=$1 nm=$2 min=$3 d=o/$1; shift 3; mkdir -p $d/$nm; cp t_$nm.swift $d/$nm/main.swift
+            xcrun swiftc -target $a-apple-macosx$min -swift-version 5 -I $d -L $d $d/$nm/main.swift "$@" -o bins/$nm.$a > $d/$nm.log 2>&1
+            r=$?; echo "SY $a test $nm build rc=$r"; [ $r = 0 ] || { grep 'error' $d/$nm.log | head -8 | sed 's/^/SY /'; return; }
+            codesign -s - -f bins/$nm.$a 2>/dev/null
+            [ $a = $(uname -m) ] || return
+            DYLD_LIBRARY_PATH=$d/run perl -e 'alarm 90; $ENV{DYLD_LIBRARY_PATH}=shift; exec @ARGV; exit 127' $d/run bins/$nm.$a > $d/$nm.out 2>&1; echo "SY mac $nm exit $?"; grep -E '^(FAIL|dyld)' $d/$nm.out | head -8 | sed "s/^/SY mac $nm /"
+            echo "SY mac $nm ok=$(grep -cE '^(ok|PASS)' $d/$nm.out)"
+          }
+          U='_$s22UniformTypeIdentifiers6UTTypeV'
+          for a in x86_64 arm64; do
+            mkdir -p o/$a/run
+            lib $a ExtensionFoundation $F AppExtensionPoint.swift Protocols.swift AppExtensionQuery.swift
+            lib $a AppState $P AppState.swift
+            lib $a TeaDB $P TeaDB.swift
+            lib $a FeedbackService $P FeedbackService.swift
+            lib $a Feedback $P Feedback.swift FeedbackEvaluation.swift -lFeedbackService
+            lib $a AppAnalytics $P AA_*.swift
+            lib $a AppSubscriptions $P AppSubscriptions.swift -lAppAnalytics
+            lib $a FaceTimeMacHelperCore $P MacHelper.swift
+            lib $a TelephonyUI /System/iOSSupport$P TaskQueue.swift
+            lib $a ScreenContinuityServices $P ContinuityLaunchRequest.swift
+            lib $a SPShared $P Oneshot.swift
+            t $a extension 14.0 -lExtensionFoundation
+            t $a appstate 14.0 -lAppState
+            t $a teadb 14.0 -lTeaDB
+            t $a feedback 14.0 -lFeedback -lFeedbackService
+            t $a smallswift 14.0 -lAppAnalytics -lAppSubscriptions -lFaceTimeMacHelperCore -lTelephonyUI -lScreenContinuityServices -lSPShared -Xcc -fmodule-map-file=$PWD/module.modulemap -Xcc -I$PWD
+            t $a undo 26.0 -D APPLE_SDK
+            t $a coredata 26.0
+            t $a uttype 14.0 -Xlinker -U -Xlinker "${U}11_passBundleACvgZ" -Xlinker -U -Xlinker "${U}9_passDataACvgZ" -Xlinker -U -Xlinker "${U}11_passesDataACvgZ"
+          done
+          ls -l bins | awk '{print "SY", $5, $NF}'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bins
+          path: bins/
