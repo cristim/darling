@@ -1,0 +1,23 @@
+name: mapkit swiftui own
+on: push
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: probe
+        run: |
+          sw_vers; cd probe; SDK=$(xcrun --show-sdk-path); mkdir -p map.app/Contents/MacOS mac cat
+          printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>org.darlinghq.probe.map</string><key>CFBundleExecutable</key><string>probe</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>' > map.app/Contents/Info.plist
+          L="-framework CoreLocation -framework CoreGraphics -framework Foundation -framework QuartzCore -framework AppKit"; mkdir -p o; X="-Xfrontend -disable-cross-import-overlays -I fw/include"
+          for f in fw/src/*.m; do clang -c -Wno-everything -Ifw/include -Ifw/src $f -o o/$(basename $f .m).o 2>> oe || echo "$f does not compile"; done; grep error: oe | head
+          swiftc -wmo -swift-version 5 -parse-as-library -sdk $SDK $X -target x86_64-apple-macos26.0 -enable-library-evolution -emit-module -emit-module-path o/MapOwn.swiftmodule -module-name MapOwn -c own/*.swift -o o/own.o 2> oerr && echo "own compiles" || { echo "own does not compile"; grep error: oerr | sort -u | cut -c1-240 | head -30; }
+          for n in mapkit_swiftui_mouse mapkit_swiftui; do mkdir -p a$n b$n; cp t/$n.swift a$n/main.swift; sed 's/^import _MapKit_SwiftUI$/import MapOwn/; s/ForEach(0 \.\.< \([a-z0-9.]*\), id: .\.self)/Repeat(\1)/' t/$n.swift > b$n/main.swift; done
+          app() { mkdir -p $1.app/Contents/MacOS; sed "s/probe</$1</" map.app/Contents/Info.plist > $1.app/Contents/Info.plist; swiftc -swift-version 5 -sdk $SDK -target x86_64-apple-macos26.0 "${@:2}" -module-name $1 -o $1.app/Contents/MacOS/$1 2> err$1 && codesign -s - -f $1.app 2>/dev/null && { echo "$1 compiles"; perl -e 'alarm 100; exec @ARGV' "$PWD/$1.app/Contents/MacOS/$1" 2>/dev/null || echo "exit $?"; } || { echo "$1 does not compile"; grep -E 'error:|ndefined|^  "' err$1 | cut -c1-240 | sort -u | head -20; }; }
+          echo "##### test"; app apple_mouse amapkit_swiftui_mouse/main.swift; app ours_mouse bmapkit_swiftui_mouse/main.swift $X -I o o/*.o $L; app apple amapkit_swiftui/main.swift; app ours bmapkit_swiftui/main.swift $X -I o o/*.o $L; echo "=== end"
