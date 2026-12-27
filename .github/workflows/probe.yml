@@ -1,0 +1,19 @@
+name: mapkit geometry probe
+on: push
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: probe
+        run: |
+          sw_vers; cd probe; SDK=$(xcrun --show-sdk-path); mkdir -p map.app/Contents/MacOS
+          printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>org.darlinghq.probe.map</string><key>CFBundleExecutable</key><string>probe</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>' > map.app/Contents/Info.plist
+          clang -fobjc-arc -Wno-everything geo.m -framework AppKit -framework MapKit -framework CoreLocation -o map.app/Contents/MacOS/probe 2> err && echo compiles || { echo "does not compile"; grep -oE 'geo.m:[0-9]+:[0-9]+: error' err | sort -u | head -30; exit 0; }
+          codesign -s - -f map.app; echo "##### geo"; perl -e 'alarm 120; exec @ARGV' "$PWD/map.app/Contents/MacOS/probe" 2>/dev/null || echo "exit $?"
