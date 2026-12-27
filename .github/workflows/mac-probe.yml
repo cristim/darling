@@ -33,7 +33,7 @@ jobs:
           done
           arch=$(uname -m); d=o/$arch
           SC="xcrun swiftc -target $arch-apple-macosx13.0 -swift-version 5"
-          printf 'import TeaDB\nlet e: Expression = "a" == "b"\nlet o = OrderBy.descending("x")\nprint("PASS")\n' > client.swift
+          printf 'import TeaDB\nlet e: Expression = "a" == "b"\nlet o = OrderBy.descending(column: "x")\nprint("PASS")\n' > client.swift
           $SC -I $d client.swift -L $d -lTeaDB -Xlinker -rpath -Xlinker $PWD/$d -o $d/client > $d/client.log 2>&1; echo "SY $arch TeaDB client without the shim map rc=$?"; grep error: $d/client.log | sed 's/^/SY /'
           run_appstate() { mkdir -p $1; cp test_appstate.swift $1/main.swift
             $SC -I $2 $1/main.swift -L $2 -lAppState -Xlinker -rpath -Xlinker $PWD/$2 -o $1/t > $1/build.log 2>&1; echo "SY $3 build rc=$?"; grep error: $1/build.log | sed 's/^/SY /'
@@ -52,12 +52,6 @@ jobs:
             n=$((n+1)); mkdir -p t$n; sed "$m" TeaDB.swift > t$n/TeaDB.swift
             cmp -s TeaDB.swift t$n/TeaDB.swift && echo "SY mutant teadb-$n not applied"
             run_teadb t$n/t t$n/TeaDB.swift mutant-teadb-$n
-          done
-          i=0
-          for c in 'String' '_: String' '_ column: String' 'column: String' 'String = ""' '(String)'; do
-            i=$((i+1)); printf 'public enum OrderBy { case descending(%s) }\n' "$c" > v$i.swift
-            $SC -parse-as-library -enable-library-evolution -module-name TeaDB -c v$i.swift -o v$i.o > v$i.log 2>&1
-            echo "SY variant $i [$c] $(xcrun nm -gU v$i.o | grep -o 'descending.*FWC')"
           done
   arm:
     runs-on: macos-26
@@ -85,7 +79,7 @@ jobs:
           done
           arch=$(uname -m); d=o/$arch
           SC="xcrun swiftc -target $arch-apple-macosx13.0 -swift-version 5"
-          printf 'import TeaDB\nlet e: Expression = "a" == "b"\nlet o = OrderBy.descending("x")\nprint("PASS")\n' > client.swift
+          printf 'import TeaDB\nlet e: Expression = "a" == "b"\nlet o = OrderBy.descending(column: "x")\nprint("PASS")\n' > client.swift
           $SC -I $d client.swift -L $d -lTeaDB -Xlinker -rpath -Xlinker $PWD/$d -o $d/client > $d/client.log 2>&1; echo "SY $arch TeaDB client without the shim map rc=$?"; grep error: $d/client.log | sed 's/^/SY /'
           run_appstate() { mkdir -p $1; cp test_appstate.swift $1/main.swift
             $SC -I $2 $1/main.swift -L $2 -lAppState -Xlinker -rpath -Xlinker $PWD/$2 -o $1/t > $1/build.log 2>&1; echo "SY $3 build rc=$?"; grep error: $1/build.log | sed 's/^/SY /'
@@ -104,10 +98,4 @@ jobs:
             n=$((n+1)); mkdir -p t$n; sed "$m" TeaDB.swift > t$n/TeaDB.swift
             cmp -s TeaDB.swift t$n/TeaDB.swift && echo "SY mutant teadb-$n not applied"
             run_teadb t$n/t t$n/TeaDB.swift mutant-teadb-$n
-          done
-          i=0
-          for c in 'String' '_: String' '_ column: String' 'column: String' 'String = ""' '(String)'; do
-            i=$((i+1)); printf 'public enum OrderBy { case descending(%s) }\n' "$c" > v$i.swift
-            $SC -parse-as-library -enable-library-evolution -module-name TeaDB -c v$i.swift -o v$i.o > v$i.log 2>&1
-            echo "SY variant $i [$c] $(xcrun nm -gU v$i.o | grep -o 'descending.*FWC')"
           done

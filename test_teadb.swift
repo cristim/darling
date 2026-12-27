@@ -40,10 +40,10 @@ func ranks(_ expression: Expression, _ orderBy: OrderBy? = nil, _ limit: Int? = 
 check("all", try! query.all().sorted() == [1, 2, 3, 4])
 check("a string with quotes is a value, not SQL", ranks("name" == "O'Brien \"x\" `y`; --") == [1])
 check("a NUL does not cut a value", ranks("name" == "a\0b") == [4] && ranks("name" == "a").isEmpty)
-check("a Bool, ordered descending", ranks("capital" == true, .descending("rank")) == [4, 2])
-check("limit", ranks("capital" == true, .descending("rank"), 1) == [4])
+check("a Bool, ordered descending", ranks("capital" == true, .descending(column: "rank")) == [4, 2])
+check("limit", ranks("capital" == true, .descending(column: "rank"), 1) == [4])
 check("a negative limit gives nothing", ranks("capital" == false, nil, -1).isEmpty)
-check("first takes the order", try! query.first("capital" == false, orderBy: .descending("rank")) == 3)
+check("first takes the order", try! query.first("capital" == false, orderBy: .descending(column: "rank")) == 3)
 check("first without a match is nil", try! query.first("name" == "Rome", orderBy: nil) == nil)
 check("an unknown column throws", throwsError { _ = try query.first("nosuch" == "nosuch", orderBy: nil) })
 check("a backtick stays inside the column name",

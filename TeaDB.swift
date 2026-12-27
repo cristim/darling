@@ -29,7 +29,7 @@ public func == (column: String, value: any QueryValueType) -> Expression {
 }
 
 public enum OrderBy {
-    case descending(String)
+    case descending(column: String)
 }
 
 struct DatabaseError: Error {
@@ -188,10 +188,7 @@ public class Column<Value> {
     let name: String
     public var value: Value?
 
-    init(_ name: String, value: Value? = nil) {
-        self.name = name
-        self.value = value
-    }
+    init(_ name: String) { self.name = name }
 }
 
 extension Column: CustomStringConvertible {
