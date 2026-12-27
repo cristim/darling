@@ -1,0 +1,221 @@
+// CFLAGS: -framework AppKit
+//
+// The height of a line and the place of its baseline, with the line height attributes of the paragraph style,
+// NSBaselineOffsetAttributeName and attachments. Observed on macOS 26 (black-box):
+//  - a line is as high as the most that its glyphs need above the baseline plus the most that they need below it. An offset adds to
+//    one of the two; an attachment needs what its bounds, or its cell's baseline offset and size, say;
+//  - lineHeightMultiple, minimumLineHeight and maximumLineHeight change that height in this order;
+//  - what is added or taken is above the glyphs.
+// The expected values derive from a plain line of the same font.
+#import <AppKit/AppKit.h>
+#include <math.h>
+#include <stdio.h>
+
+static int failures;
+#define CHECK(cond, name) do { if (!(cond)) { failures++; printf("FAIL %s: %s\n", name, #cond); } } while (0)
+#define NEAR(a, b) (fabs((double) (a) - (double) (b)) < 0.01)
+
+@interface SizedCell : NSTextAttachmentCell {
+@public
+    CGFloat y, height;
+}
+@end
+@implementation SizedCell
+- (NSSize) cellSize { return NSMakeSize(10, height); }
+- (NSPoint) cellBaselineOffset { return NSMakePoint(0, y); }
+- (void) drawWithFrame: (NSRect) frame inView: (NSView *) view characterIndex: (NSUInteger) index layoutManager: (NSLayoutManager *) manager {
+    [[NSColor redColor] set];
+    NSRectFill(frame);
+}
+@end
+
+static NSFont *font;
+static NSMutableAttributedString *text;
+static NSMutableParagraphStyle *style;
+static NSTextStorage *storage;
+static NSLayoutManager *manager;
+static CGFloat above, below; // of a plain line, from its baseline
+
+static void start(NSString *string) {
+    text = [[[NSMutableAttributedString alloc] initWithString: string
+                                                   attributes: [NSDictionary dictionaryWithObject: font forKey: NSFontAttributeName]] autorelease];
+    style = [[[NSMutableParagraphStyle alloc] init] autorelease];
+}
+
+static void set(NSString *name, id value, NSUInteger location, NSUInteger length) {
+    [text addAttribute: name value: value range: NSMakeRange(location, length)];
+}
+
+static void attach(CGFloat y, CGFloat height, NSUInteger location) {
+    NSTextAttachment *attachment = [[[NSTextAttachment alloc] init] autorelease];
+    SizedCell *cell = [[[SizedCell alloc] initTextCell: @""] autorelease];
+    cell->y = y;
+    cell->height = height;
+    [attachment setAttachmentCell: cell];
+    set(NSAttachmentAttributeName, attachment, location, 1);
+}
+
+static void layOut(CGFloat width) {
+    [text addAttribute: NSParagraphStyleAttributeName value: style range: NSMakeRange(0, [text length])];
+    storage = [[NSTextStorage alloc] initWithAttributedString: text];
+    manager = [[NSLayoutManager alloc] init];
+    NSTextContainer *container = [[[NSTextContainer alloc] initWithContainerSize: NSMakeSize(width, 1e6)] autorelease];
+    [container setLineFragmentPadding: 0];
+    [manager addTextContainer: container];
+    [storage addLayoutManager: manager];
+    [manager ensureLayoutForTextContainer: container];
+}
+
+static NSRect line(NSUInteger glyph) { return [manager lineFragmentRectForGlyphAtIndex: glyph effectiveRange: NULL]; }
+static CGFloat y(NSUInteger glyph) { return [manager locationForGlyphAtIndex: glyph].y; }
+
+// The line of the first glyph has this height, and its glyphs without an offset are this far above its bottom.
+static void expectLine(const char *name, CGFloat height, CGFloat bottom) {
+    if (!NEAR(line(0).size.height, height) || !NEAR(line(0).size.height - y(0), bottom)) {
+        failures++;
+        printf("FAIL %s: height %g and %g below the baseline, expected %g and %g\n", name, line(0).size.height, line(0).size.height - y(0),
+               height, bottom);
+    }
+}
+
+static void styled(const char *name, CGFloat multiple, CGFloat minimum, CGFloat maximum, CGFloat height) {
+    start(@"First\nSecond");
+    [style setLineHeightMultiple: multiple];
+    [style setMinimumLineHeight: minimum];
+    [style setMaximumLineHeight: maximum];
+    layOut(200);
+    expectLine(name, height, below);
+    CHECK(NEAR(line(6).origin.y, height), name);
+    CHECK(NEAR(line(6).size.height, height), name);
+}
+
+static void raised(const char *name, CGFloat offset) {
+    start(@"First\nSecond");
+    set(NSBaselineOffsetAttributeName, [NSNumber numberWithDouble: offset], 2, 2);
+    layOut(200);
+    expectLine(name, above + below + fabs(offset), below + MAX(-offset, 0));
+    CHECK(NEAR(y(2), y(0) - offset), name);
+    CHECK(NEAR(y(4), y(0)), name);
+    CHECK(NEAR(line(6).size.height, above + below), name);
+}
+
+static void attached(const char *name, CGFloat offset, CGFloat height) {
+    start(@"ab\uFFFCcd\nnext");
+    attach(offset, height, 2);
+    layOut(200);
+    CGFloat bottom = MAX(below, -offset);
+    expectLine(name, MAX(above, offset + height) + bottom, bottom);
+    CHECK(NEAR(y(2), y(0) - offset), name);
+    CHECK(NEAR(y(3), y(0)), name);
+}
+
+int main(void) {
+    @autoreleasepool {
+        font = [NSFont fontWithName: @"Helvetica" size: 20];
+        start(@"First");
+        layOut(200);
+        above = y(0);
+        below = line(0).size.height - above;
+        CGFloat plain = above + below;
+
+        styled("no attributes", 0, 0, 0, plain);
+        styled("half", 0.5, 0, 0, plain * 0.5);
+        styled("one and a half", 1.5, 0, 0, plain * 1.5);
+        styled("negative multiple", -1, 0, 0, plain);
+        styled("small minimum", 0, 5, 0, plain);
+        styled("minimum", 0, 60, 0, 60);
+        styled("large maximum", 0, 0, 60, plain);
+        styled("maximum", 0, 0, 12, 12);
+        styled("minimum over maximum", 0, 60, 50, 50);
+        styled("multiple and maximum", 3, 0, 50, 50);
+        styled("multiple and minimum", 0.5, 18, 0, 18);
+
+        start(@"First\n");
+        [style setLineHeightMultiple: 1.5];
+        layOut(200);
+        CHECK(NEAR([manager extraLineFragmentRect].size.height, plain * 1.5), "the line after the last newline");
+
+        start(@"First\nSecond");
+        [style setLineHeightMultiple: 1.5];
+        [style setLineSpacing: 5];
+        [style setParagraphSpacingBefore: 3];
+        [style setParagraphSpacing: 7];
+        layOut(200);
+        CHECK(NEAR(line(0).size.height, plain * 1.5 + 5 + 7), "with spacing");
+        CHECK(NEAR(y(0), plain * 1.5 - below), "with spacing");
+        CHECK(NEAR(y(6), 3 + plain * 1.5 - below), "with spacing");
+
+        raised("raised", 6);
+        raised("raised far", 30);
+        raised("raised by a fraction", 0.7);
+        raised("lowered", -6);
+
+        start(@"First");
+        set(NSBaselineOffsetAttributeName, [NSNumber numberWithInt: 6], 2, 2);
+        [style setLineHeightMultiple: 1.5];
+        layOut(200);
+        expectLine("raised, one and a half", (plain + 6) * 1.5, below);
+        CHECK(NEAR(y(2), y(0) - 6), "raised, one and a half");
+
+        attached("small attachment", 0, 10);
+        attached("tall attachment", 0, 40);
+        attached("raised attachment", 4, 40);
+        attached("lowered attachment", -10, 40);
+        attached("attachment below", -10, 10);
+
+        start(@"\uFFFC\nnext");
+        attach(0, 10, 0);
+        layOut(200);
+        expectLine("only an attachment", 10, 0);
+        CHECK(NEAR(line(2).origin.y, 10), "only an attachment");
+
+        start(@"\uFFFC");
+        attach(0, 0, 0);
+        layOut(200);
+        CHECK([manager firstUnlaidCharacterIndex] == 1, "an attachment without a size is laid out");
+
+        // The newline of a line adds nothing to it.
+        start(@"First\nnext");
+        set(NSFontAttributeName, [NSFont fontWithName: @"Helvetica" size: 60], 5, 1);
+        layOut(200);
+        expectLine("newline in a large font", plain, below);
+
+        // A tall fragment that wraps to the next line leaves nothing in the line before.
+        start(@"aaaa bbbbbbbb");
+        set(NSBaselineOffsetAttributeName, [NSNumber numberWithInt: 30], 9, 4);
+        CGFloat width = [[text attributedSubstringFromRange: NSMakeRange(0, 10)] size].width;
+        layOut(width);
+        expectLine("before a wrapped word", plain, below);
+        CHECK(NEAR(line(5).origin.y, plain) && NEAR(line(5).size.height, plain + 30), "a wrapped word");
+
+        // An attachment is drawn upwards from its place in the line.
+        start(@"ab\uFFFCcd");
+        attach(4, 40, 2);
+        [style setLineHeightMultiple: 1.5];
+        layOut(200);
+        NSBitmapImageRep *bitmap = [[[NSBitmapImageRep alloc] initWithBitmapDataPlanes: NULL pixelsWide: 100 pixelsHigh: 100
+                bitsPerSample: 8 samplesPerPixel: 4 hasAlpha: YES isPlanar: NO colorSpaceName: NSDeviceRGBColorSpace
+                bytesPerRow: 400 bitsPerPixel: 32] autorelease];
+        NSGraphicsContext *context = [NSGraphicsContext graphicsContextWithBitmapImageRep: bitmap];
+        CGContextTranslateCTM([context CGContext], 0, 100);
+        CGContextScaleCTM([context CGContext], 1, -1);
+        [NSGraphicsContext saveGraphicsState];
+        [NSGraphicsContext setCurrentContext: [NSGraphicsContext graphicsContextWithCGContext: [context CGContext] flipped: YES]];
+        [manager drawGlyphsForGlyphRange: NSMakeRange(0, 5) atPoint: NSZeroPoint];
+        [NSGraphicsContext restoreGraphicsState];
+        int column = (int) [manager locationForGlyphAtIndex: 2].x + 5, top = -1, bottom = -1;
+        for (int row = 0; row < 100; row++) {
+            if ([bitmap bitmapData][row * 400 + column * 4] < 200 || [bitmap bitmapData][row * 400 + column * 4 + 1] > 50)
+                continue;
+            if (top < 0)
+                top = row;
+            bottom = row + 1;
+        }
+        if (fabs(bottom - y(2)) > 1 || fabs(top - (y(2) - 40)) > 1) {
+            failures++;
+            printf("FAIL drawn attachment: rows %d to %d, expected %g to %g\n", top, bottom, y(2) - 40, y(2));
+        }
+    }
+    printf(failures == 0 ? "PASS\n" : "%d failures\n", failures);
+    return failures == 0 ? 0 : 1;
+}
