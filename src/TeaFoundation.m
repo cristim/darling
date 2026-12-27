@@ -15,7 +15,10 @@ DARLING_STUB_CLASS(TFDiagnosticFileCollectionCoordinator)
 DARLING_STUB_CLASS(TFMultiDelegate)
 DARLING_STUB_CLASS(TFTeaFoundationAssembly)
 
-// Is this process traced by a debugger?
+// Not a class of macOS: the result of TFCallbackScopeAny
+DARLING_STUB_CLASS(DarlingTFCallbackScope)
+
+// Is this process traced by a debugger? sysctl of Darling does not set P_TRACED yet, so there the answer is always NO.
 EXPORT BOOL TFAmIBeingDebugged(void)
 {
 	int name[] = { CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid() };
@@ -24,10 +27,10 @@ EXPORT BOOL TFAmIBeingDebugged(void)
 	return sysctl(name, 4, &process, &size, NULL, 0) == 0 && size > 0 && (process.kp_proc.p_flag & P_TRACED);
 }
 
-// Stub: each call gives a new object, as on macOS. What it can do is not known.
+// Stub: each call gives a new object, as on macOS. What it can do is not known. GUESS: the caller does not own it.
 EXPORT id TFCallbackScopeAny(void)
 {
-	return [[[NSObject alloc] init] autorelease];
+	return [[[DarlingTFCallbackScope alloc] init] autorelease];
 }
 
 // Stub: macOS installs four signal handlers and an exception handler. What they do is not known, so crashes are not detected here.
@@ -35,7 +38,7 @@ EXPORT void TFSetupCrashDetector(void)
 {
 }
 
-// Stub: there is no crash detector that has to know about the end of the start.
+// Stub: what it does on macOS is not known.
 EXPORT void TFCompletedStartup(void)
 {
 }

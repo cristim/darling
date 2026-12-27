@@ -5,7 +5,7 @@
 #import <darling-stub-class.h>
 
 // Stubs: the methods of these classes are not known. Nothing is stored or synchronized.
-// MapsSyncObject and MapsSyncRequest are Swift classes on macOS.
+// MapsSyncObject and MapsSyncRequest are Swift classes on macOS and have the name of the module there: MapsSync.MapsSyncObject.
 DARLING_STUB_CLASS(MapsSyncObject)
 DARLING_STUB_CLASS(MapsSyncRequest)
 DARLING_STUB_SUBCLASS(MSAnonymousCredential, MapsSyncObject)
