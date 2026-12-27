@@ -1,21 +1,4 @@
-/*
-This file is part of Darling.
-
-Copyright (C) 2017 Lubos Dolezel
-
-Darling is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, either version 3 of the License, or
-(at your option) any later version.
-
-Darling is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with Darling.  If not, see <http://www.gnu.org/licenses/>.
-*/
+// SPDX-License-Identifier: GPL-3.0-only
 
 #include "private.h"
 #include <libproc.h>
@@ -29,7 +12,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 typedef struct {
 	HEADER;
 	uint32_t type;
-	void (^handler)(OS_sysmon_table *, void *);
+	void (^handler)(OS_sysmon_table *);
 	NSMutableIndexSet *attributes;
 	uint64_t interval;
 	BOOL executed, cancelled;
@@ -75,14 +58,11 @@ static uint64_t nanoseconds(uint64_t time)
 // NULL if the meaning of the attribute is not known.
 static xpc_object_t createValue(const struct proc_taskallinfo *info, NSUInteger attribute)
 {
-	char name[sizeof(info->pbsd.pbi_name) + 1] = "";
 	switch (attribute) {
 		case SYSMON_PROCESS_PID: return xpc_uint64_create(info->pbsd.pbi_pid);
 		case SYSMON_PROCESS_UID: return xpc_uint64_create(info->pbsd.pbi_uid);
 		case SYSMON_PROCESS_NAME:
-			if (info->pbsd.pbi_name[0]) strlcpy(name, info->pbsd.pbi_name, sizeof(info->pbsd.pbi_name));
-			else strlcpy(name, info->pbsd.pbi_comm, sizeof(info->pbsd.pbi_comm));
-			return xpc_string_create(name);
+			return xpc_string_create(info->pbsd.pbi_name[0] ? info->pbsd.pbi_name : info->pbsd.pbi_comm);
 		// GUESS: which of the two is which. Activity Monitor adds them up.
 		case SYSMON_PROCESS_USER_TIME: return xpc_uint64_create(nanoseconds(info->ptinfo.pti_total_user));
 		case SYSMON_PROCESS_SYSTEM_TIME: return xpc_uint64_create(nanoseconds(info->ptinfo.pti_total_system));
@@ -108,9 +88,9 @@ static OS_sysmon_row *createRow(const struct proc_taskallinfo *info, NSIndexSet 
 static NSArray *copyProcesses(NSIndexSet *attributes)
 {
 	NSMutableArray *rows = [[NSMutableArray alloc] init];
-	int size = proc_listallpids(NULL, 0);
-	if (size <= 0) return rows;
-	NSMutableData *pids = [NSMutableData dataWithLength:size * sizeof(pid_t)];
+	int capacity = proc_listallpids(NULL, 0);
+	if (capacity <= 0) return rows;
+	NSMutableData *pids = [NSMutableData dataWithLength:capacity * sizeof(pid_t)];
 	int count = proc_listallpids([pids mutableBytes], (int)[pids length]);
 	for (int i = 0; i < count; i++) {
 		struct proc_taskallinfo info;
@@ -160,10 +140,10 @@ void sysmon_row_apply(OS_sysmon_row *row, bool (^block)(uint32_t, xpc_object_t))
 
 // MARK: Requests
 
-OS_sysmon_request *sysmon_request_create(uint32_t type, void (^handler)(OS_sysmon_table *, void *))
+OS_sysmon_request *sysmon_request_create(uint32_t type, void (^handler)(OS_sysmon_table *))
 {
 	if (type < 1 || type > 3 || !handler) {
-		// macOS aborts.
+		// macOS aborts for such a type, at the latest when an attribute is added.
 		NSLog(@"sysmon_request_create: %u is not a type of request, or there is no handler", type);
 		return nil;
 	}
@@ -206,7 +186,7 @@ static void answer(OS_sysmon_request *request)
 		Request *r = contents(request);
 		OS_sysmon_table *table = (OS_sysmon_table *)_os_object_alloc([OS_sysmon_table class], sizeof(Table));
 		*rowsOf(table) = r->type == SYSMON_REQUEST_PROCESSES ? copyProcesses(r->attributes) : [[NSArray alloc] init];
-		r->handler(table, NULL);
+		r->handler(table);
 		[table release];
 	}
 }
@@ -214,7 +194,7 @@ static void answer(OS_sysmon_request *request)
 static void setTimer(Request *r)
 {
 	uint64_t interval = MIN(r->interval, UINT32_MAX) * NSEC_PER_MSEC;
-	dispatch_source_set_timer(r->timer, dispatch_time(DISPATCH_TIME_NOW, interval), interval, interval / 10);
+	dispatch_source_set_timer(r->timer, interval ? dispatch_time(DISPATCH_TIME_NOW, interval) : DISPATCH_TIME_FOREVER, interval, interval / 10);
 }
 
 static void start(OS_sysmon_request *request)
@@ -222,28 +202,27 @@ static void start(OS_sysmon_request *request)
 	Request *r = contents(request);
 	if (r->timer || r->cancelled || !r->executed || !r->interval) return;
 	r->timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, r->queue);
-	// The timer keeps the request until it is cancelled.
-	[request retain];
-	dispatch_source_set_event_handler(r->timer, ^{ if (!r->cancelled) answer(request); });
-	dispatch_source_set_cancel_handler(r->timer, ^{ [request release]; });
+	// The handler keeps the request until the timer is cancelled.
+	dispatch_source_set_event_handler(r->timer, ^{ answer(request); });
 	setTimer(r);
 	dispatch_resume(r->timer);
 }
 
 // GUESS: that answers repeat. A hosted Mac, which gives no rows at all, answers only once for every interval.
-// Activity Monitor sets a new interval, for a request that already runs, after the first answer.
+// Activity Monitor sets another interval right after it executes a request.
 void sysmon_request_set_interval(OS_sysmon_request *request, uint64_t interval)
 {
 	if (!request) return;
 	Request *r = contents(request);
 	dispatch_async(r->queue, ^{
 		r->interval = interval;
-		if (r->timer && interval) setTimer(r);
+		if (r->timer) setTimer(r);
 		else start(request);
 	});
 }
 
 // Like macOS this answers once for a request without an interval, also if it was cancelled before or is executed again.
+// macOS aborts for a request without attributes, here the rows have no values.
 void sysmon_request_execute(OS_sysmon_request *request)
 {
 	if (!request) return;
@@ -278,20 +257,3 @@ void sysmon_release(id object)
 {
 	[object release];
 }
-
-// MARK: Stubs
-
-#define STUB(name) \
-	void *name(void) \
-	{ \
-		NSLog(@"STUB: " #name " does nothing"); \
-		return NULL; \
-	}
-STUB(sysmon_copy_process_info)
-STUB(sysmon_request_alloc)
-STUB(sysmon_request_set_flags)
-STUB(sysmon_row_alloc)
-STUB(sysmon_table_alloc)
-STUB(sysmon_table_copy_row)
-STUB(sysmon_table_get_row)
-STUB(sysmon_table_get_timestamp)

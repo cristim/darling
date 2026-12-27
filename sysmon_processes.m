@@ -2,11 +2,11 @@
 // A Mac gives a program without Apple's entitlement a table without rows, so the rows are only checked in Darling.
 #import <Foundation/Foundation.h>
 #include <dlfcn.h>
-#include <mach/mach_time.h>
-#include <stdarg.h>
+#include <time.h>
 #include <unistd.h>
 #include <xpc/xpc.h>
 
+// For a library that was built on a Mac, in a folder of its own
 #ifndef ROOT
 #define ROOT ""
 #endif
@@ -14,7 +14,7 @@
 static int failed;
 #define CHECK(x) do { if (!(x)) { failed = 1; printf("FAILED line %d: %s\n", __LINE__, #x); } } while (0)
 
-static id (*create)(uint32_t, void (^)(id, void *));
+static id (*create)(uint32_t, void (^)(id));
 static void (*addOne)(id, uint32_t);
 static void (*addList)(id, ...);
 static void (*setInterval)(id, uint64_t);
@@ -25,16 +25,15 @@ static void (*eachRow)(id, bool (^)(id));
 static xpc_object_t (*valueOf)(id, uint32_t);
 static void (*eachValue)(id, bool (^)(uint32_t, xpc_object_t));
 
-// The number of answers within the time, and the last table.
-static int answers(uint32_t type, double seconds, void (^prepare)(id request), id *last)
+// The number of answers: waits long for the expected ones, then a second for more.
+static int answers(uint32_t type, int expected, void (^prepare)(id request), id *last)
 {
 	__block int count = 0;
 	__block id table = nil;
 	NSObject *lock = [[NSObject alloc] init];
-	id request = create(type, ^(id answer, void *unknown) {
+	id request = create(type, ^(id answer) {
 		@synchronized (lock) {
 			CHECK([NSStringFromClass([answer class]) isEqualToString:@"OS_sysmon_table"]);
-			CHECK(!unknown);
 			CHECK(![NSThread isMainThread]);
 			count++;
 			[table release];
@@ -44,13 +43,18 @@ static int answers(uint32_t type, double seconds, void (^prepare)(id request), i
 	CHECK([NSStringFromClass([request class]) isEqualToString:@"OS_sysmon_request"]);
 	if (!request) return 0;
 	prepare(request);
-	usleep(seconds * 1e6);
-	int result;
-	@synchronized (lock) {
-		result = count;
-		if (last) *last = [table retain];
+	int result = 0;
+	for (int i = 0; i < 200 && result < expected; i++) {
+		usleep(100000);
+		@synchronized (lock) { result = count; }
 	}
-	return result;
+	sleep(1);
+	cancel(request);
+	[request release];
+	@synchronized (lock) {
+		if (last) *last = [table retain];
+		return count;
+	}
 }
 
 int main(void)
@@ -71,12 +75,11 @@ int main(void)
 		CHECK(answers(1, 1, ^(id r) { addOne(r, 4); execute(r); execute(r); }, NULL) == 1);
 		CHECK(answers(1, 1, ^(id r) { addOne(r, 4); cancel(r); execute(r); }, NULL) == 1);
 		CHECK(answers(2, 1, ^(id r) { addList(r, 24, 4, 1, 0); execute(r); }, NULL) == 1);
-		CHECK(answers(1, 1, ^(id r) { addOne(r, 4); }, NULL) == 0);
+		CHECK(answers(1, 0, ^(id r) { addOne(r, 4); }, NULL) == 0);
 
 #ifdef DARLING
 		// Some CPU time, so that it cannot be 0.
-		uint64_t end = clock_gettime_nsec_np(CLOCK_UPTIME_RAW) + 300 * NSEC_PER_MSEC;
-		while (clock_gettime_nsec_np(CLOCK_UPTIME_RAW) < end) {}
+		while (clock() < CLOCKS_PER_SEC * 3 / 10) {}
 		CHECK(answers(1, 1, ^(id r) { addList(r, 4, 6, 12, 23, 24, 36, 100000, 0); execute(r); }, &table) == 1);
 		__block int own = 0;
 		eachRow(table, ^bool(id row) {
@@ -102,9 +105,9 @@ int main(void)
 		CHECK(own == 1);
 
 		// Repeated answers, a new interval while the request runs, and the end of it.
-		CHECK(answers(1, 2, ^(id r) { addOne(r, 4); setInterval(r, 100); execute(r); }, NULL) >= 5);
-		CHECK(answers(1, 2, ^(id r) { addOne(r, 4); setInterval(r, 60000); execute(r); setInterval(r, 100); }, NULL) >= 5);
-		CHECK(answers(1, 1, ^(id r) { addOne(r, 4); setInterval(r, 100); execute(r); cancel(r); }, NULL) <= 1);
+		CHECK(answers(1, 5, ^(id r) { addOne(r, 4); setInterval(r, 100); execute(r); }, NULL) >= 5);
+		CHECK(answers(1, 5, ^(id r) { addOne(r, 4); setInterval(r, 60000); execute(r); setInterval(r, 100); }, NULL) >= 5);
+		CHECK(answers(1, 0, ^(id r) { addOne(r, 4); setInterval(r, 100); execute(r); cancel(r); }, NULL) <= 1);
 #endif
 		puts(failed ? "FAILED" : "PASS");
 		return failed;

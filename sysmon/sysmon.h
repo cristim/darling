@@ -47,7 +47,7 @@ enum {
 	SYSMON_PROCESS_THREADS = 36,
 };
 
-OS_sysmon_request *sysmon_request_create(uint32_t type, void (^handler)(OS_sysmon_table *table, void *unknown));
+OS_sysmon_request *sysmon_request_create(uint32_t type, void (^handler)(OS_sysmon_table *table));
 void sysmon_request_add_attribute(OS_sysmon_request *request, uint32_t attribute);
 // The list ends with 0.
 void sysmon_request_add_attributes(OS_sysmon_request *request, ...);
