@@ -34,11 +34,16 @@ static int failures;
 {
 @public
     MKMapView *_removesFrom; // an annotation while the map moves
-    int _will, _did, _animated, _selected, _deselected;
+    int _will, _did, _animated, _selected, _deselected, _recognized;
 }
+- (void)recognized:(id)sender;
 @end
 
 @implementation Delegate
+- (void)recognized:(id)sender
+{
+    _recognized++;
+}
 - (void)mapView:(MKMapView *)mapView regionWillChangeAnimated:(BOOL)animated
 {
     _will++;
@@ -216,6 +221,15 @@ static void checkClicks(void)
     second.coordinate = CLLocationCoordinate2DMake(0, 0);
     run(1.8);
     CHECK(map.selectedAnnotations.count == 1 && map.selectedAnnotations[0] == second);
+
+    // A gesture recognizer in an annotation view gets its clicks.
+    reset(0);
+    MKAnnotationView *view = [map viewForAnnotation:second];
+    NSClickGestureRecognizer *recognizer = [[[NSClickGestureRecognizer alloc] initWithTarget:delegate action:@selector(recognized:)] autorelease];
+    [view addGestureRecognizer:recognizer];
+    click(a.x, a.y - 22, 1);
+    CHECK(delegate->_recognized == 1);
+    [view removeGestureRecognizer:recognizer];
 
     // A drag can begin on a marker. It selects nothing, and goes on when the marker is removed.
     reset(0);
