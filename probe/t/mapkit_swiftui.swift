@@ -256,8 +256,8 @@ struct Resized: View {
 			}
 			let frame = parent.convert(view.frame, to: map), place = map.convert(one, toPointTo: map)
 			let y = map.isFlipped ? frame.midY - place.y : place.y - frame.midY
-			// The view of macOS keeps its first size. The anchor is on the place in any case.
-			check(frame.width >= 20 && near(frame.midX, place.x, 1) && near(y, (0.5 - anchor.y) * frame.height, 1), "\(frame) \(place)")
+			check(near(frame.width, size, 0.5) && near(frame.height, size, 0.5), "\(frame)")
+			check(near(frame.midX, place.x, 1) && near(y, (0.5 - anchor.y) * size, 1), "\(frame) \(place)")
 			check(shownKey == 7, "key \(shownKey)")
 			check(map.overlays.count == 1 && near((map.overlays[0] as! MKCircle).radius, 6000, 1))
 		}

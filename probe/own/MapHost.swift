@@ -323,7 +323,6 @@ final class MapCoordinator: NSObject, @preconcurrency MKMapViewDelegate {
 		#endif
 		if hosted.superview !== view { view.addSubview(hosted) }
 		hosted.frame = CGRect(origin: .zero, size: size)
-		// On macOS the view keeps its first size; here it follows its content.
 		// The middle stays where it is: the map places the view again only if the offset changes.
 		view.frame = CGRect(x: view.frame.midX - size.width / 2, y: view.frame.midY - size.height / 2, width: size.width, height: size.height)
 		view.centerOffset = CGPoint(x: (0.5 - anchor.x) * size.width, y: (0.5 - anchor.y) * size.height)
