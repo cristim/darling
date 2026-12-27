@@ -15,6 +15,5 @@ jobs:
         run: |
           sw_vers; cd probe; SDK=$(xcrun --show-sdk-path); I="$SDK/System/iOSSupport"; X=t.app/Contents; mkdir -p $X/MacOS
           printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>org.darlinghq.probe.appintents</string><key>CFBundleExecutable</key><string>probe</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleName</key><string>probe</string></dict></plist>' > $X/Info.plist
-          # The test is ours and uses only what the SDK has, but the compiler's messages stay hidden like before.
-          swiftc -swift-version 5 -target x86_64-apple-ios26.0-macabi -sdk "$SDK" -F "$I/System/Library/Frameworks" -I "$I/usr/lib/swift" -L "$I/usr/lib/swift" appintents_uikit.swift -o $X/MacOS/probe > /dev/null 2>&1 && echo "test compiles" || echo "test does not compile"
-          codesign -s - -f t.app; for n in 1 2 3; do echo "=== run $n"; perl -e 'alarm 60; exec @ARGV' $X/MacOS/probe 2>/dev/null || echo "exit $?"; done; echo "=== done"
+          clang -fobjc-arc -target x86_64-apple-ios26.0-macabi -isysroot "$SDK" -iframework "$I/System/Library/Frameworks" run.m -framework UIKit -framework Foundation -framework CoreGraphics -o $X/MacOS/probe > /dev/null 2>&1 && echo "run compiles" || echo "run does not compile"
+          codesign -s - -f t.app; echo "=== run"; perl -e 'alarm 60; exec @ARGV' $X/MacOS/probe 2>/dev/null || echo "exit $?"; echo "=== done"
