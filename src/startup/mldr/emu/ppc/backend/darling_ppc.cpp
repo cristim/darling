@@ -145,7 +145,7 @@ void SelectCoreAndReserveGuardPage(uintptr_t base, bool caller_owns_guard)
 	g_core = PowerPC::CoreType::CachedInterpreter;
 }
 
-PowerPC::CPUContext& ThisThreadContext()
+PowerPC::CPUContext& ThisThreadContext(bool altivec)
 {
 	if (!t_context)
 	{
@@ -161,7 +161,8 @@ PowerPC::CPUContext& ThisThreadContext()
 		}
 		std::call_once(hits_once, ApplyInterpretedHits);
 		std::call_once(core_once, SelectCoreAndReserveGuardPage, base, owns_guard);
-		t_context = std::make_unique<PowerPC::CPUContext>(base, g_core);
+		t_context = std::make_unique<PowerPC::CPUContext>(base, g_core,
+			PowerPC::CPUContext::DEFAULT_CODE_SIZE, altivec);
 		t_interrupt_target = &t_context->GetInterpreter();
 		std::lock_guard<std::mutex> lock(g_threads_lock);
 		t_thread_id = g_next_thread_id++;
@@ -246,7 +247,7 @@ extern "C" __attribute__((visibility("default"))) uint32_t darling_ppc_abi_versi
 extern "C" __attribute__((visibility("default"))) void darling_ppc_run(emu_ppc_cpu* cpu,
 	const emu_ppc_host_ops* ops)
 {
-	PowerPC::CPUContext& ctx = ThisThreadContext();
+	PowerPC::CPUContext& ctx = ThisThreadContext(cpu->ppc_model == EMU_PPC_CPU_MODEL_G4);
 	PowerPC::PowerPCState& state = ctx.GetPPCState();
 	// A run nested in a callback of the outer one (mldr calling a guest function) shares the context: the outer run
 	// reloads its registers from its own emu_ppc_cpu when the callback returns.
