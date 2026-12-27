@@ -2,6 +2,7 @@
 #import <Foundation/Foundation.h>
 #include <dlfcn.h>
 #include <mach/mach.h>
+#include <malloc/malloc.h>
 #include <mach/mach_vm.h>
 #include <objc/runtime.h>
 #include <xpc/xpc.h>
