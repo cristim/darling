@@ -45,7 +45,7 @@ static void expect(const char *step, NSString *expected, int selected, NSString 
     [messages setString: @""];
 }
 
-static void check(const char *step, BOOL good) {
+static void holds(const char *step, BOOL good) {
     if (!good) {
         printf("FAIL mode %d, %s\n", mode, step);
         failures++;
@@ -112,7 +112,7 @@ static void testSelection(void) {
     expect("selectText: while editing", @"ended ", 3, @"d", @"a b c d e f");
 
     make();
-    check("selectTextAtRow:column: returns the cell", [matrix selectTextAtRow: 2 column: 0] == cellAt(4));
+    holds("selectTextAtRow:column: returns the cell", [matrix selectTextAtRow: 2 column: 0] == cellAt(4));
     expect("selectTextAtRow:column:", @"", 4, @"e", @"a b c d e f");
     refusesBegin = YES;
     type(@"x");
@@ -121,16 +121,16 @@ static void testSelection(void) {
     type(@"x");
     [messages setString: @""];
     refusesEnd = YES;
-    check("refused: returns nil", [matrix selectTextAtRow: 0 column: 1] == nil);
-    check("refused: goes on editing", [[editor() string] isEqual: @"x"] && [matrix selectedCell] == cellAt(4) && [messages isEqual: @"end? "]);
+    holds("refused: returns nil", [matrix selectTextAtRow: 0 column: 1] == nil);
+    holds("refused: goes on editing", [[editor() string] isEqual: @"x"] && [matrix selectedCell] == cellAt(4) && [messages isEqual: @"end? "]);
     [messages setString: @""];
     [matrix selectCellAtRow: 0 column: 0];
-    check("select, refused", [[editor() string] isEqual: @"x"] && [matrix selectedCell] == cellAt(4) && [messages isEqual: @"end? "]);
+    holds("select, refused", [[editor() string] isEqual: @"x"] && [matrix selectedCell] == cellAt(4) && [messages isEqual: @"end? "]);
     [messages setString: @""];
     refusesEnd = NO;
     [matrix selectTextAtRow: 0 column: 1];
     expect("end allowed", @"end? ended ", 1, @"b", @"a b c d x f");
-    check("no such cell", [matrix selectTextAtRow: 9 column: 9] == nil);
+    holds("no such cell", [matrix selectTextAtRow: 9 column: 9] == nil);
     type(@"y");
     [messages setString: @""];
     [matrix selectCellAtRow: 2 column: 1];
@@ -138,14 +138,14 @@ static void testSelection(void) {
 
     make();
     [cellAt(3) setEnabled: NO];
-    check("a disabled cell", [matrix selectTextAtRow: 1 column: 1] == nil);
+    holds("a disabled cell", [matrix selectTextAtRow: 1 column: 1] == nil);
     [matrix selectCellAtRow: 1 column: 1];
     expect("select a disabled cell", @"", 3, nil, @"a b c d e f");
 
     make();
     [cellAt(3) setEditable: NO];
     [cellAt(3) setSelectable: NO];
-    check("a cell without selectable text", [matrix selectTextAtRow: 1 column: 1] == nil);
+    holds("a cell without selectable text", [matrix selectTextAtRow: 1 column: 1] == nil);
     [matrix selectCellAtRow: 1 column: 1];
     expect("select a cell without selectable text", @"", 3, nil, @"a b c d e f");
     [cellAt(3) setSelectable: YES];
@@ -156,7 +156,7 @@ static void testSelection(void) {
     [matrix removeFromSuperview];
     [matrix selectCellAtRow: 1 column: 1];
     expect("without a window", @"", 3, nil, @"a b c d e f");
-    check("without a window: returns nil", [matrix selectTextAtRow: 1 column: 0] == nil);
+    holds("without a window: returns nil", [matrix selectTextAtRow: 1 column: 0] == nil);
 }
 
 static void testTab(void) {
@@ -168,7 +168,7 @@ static void testTab(void) {
     [messages setString: @""];
     refusesEnd = YES;
     [editor() insertTab: nil];
-    check("Tab, refused", [[editor() string] isEqual: @"x"] && [matrix selectedCell] == cellAt(1) && [messages isEqual: @"end? "]);
+    holds("Tab, refused", [[editor() string] isEqual: @"x"] && [matrix selectedCell] == cellAt(1) && [messages isEqual: @"end? "]);
     refusesEnd = NO;
     [messages setString: @""];
     [cellAt(2) setEnabled: NO];
@@ -191,11 +191,11 @@ static void testTab(void) {
     [matrix selectTextAtRow: 2 column: 1];
     [editor() insertTab: nil];
     expect("Tab from the last cell", @"ended ", 5, nil, @"a b c d e f");
-    check("the next view is edited", [other currentEditor] != nil);
+    holds("the next view is edited", [other currentEditor] != nil);
     [matrix selectTextAtRow: 0 column: 0];
     [editor() insertBacktab: nil];
     expect("Backtab from the first cell", @"ended ", 0, nil, @"a b c d e f");
-    check("the previous view is edited", [other currentEditor] != nil);
+    holds("the previous view is edited", [other currentEditor] != nil);
     [other setNextKeyView: nil];
 }
 
@@ -220,7 +220,7 @@ static void testClick(void) {
     [messages setString: @""];
     refusesEnd = YES;
     click(0, 0);
-    check("click, refused", [[editor() string] isEqual: @"x"] && [matrix selectedCell] == cellAt(3) && [messages isEqual: @"end? "]);
+    holds("click, refused", [[editor() string] isEqual: @"x"] && [matrix selectedCell] == cellAt(3) && [messages isEqual: @"end? "]);
     [messages setString: @""];
     refusesEnd = NO;
     click(0, 0);
@@ -250,19 +250,19 @@ int main(void) {
             [matrix setDelegate: (id) gone];
             [gone release];
         }
-        check("a released delegate reads nil", [matrix delegate] == nil);
+        holds("a released delegate reads nil", [matrix delegate] == nil);
         [window makeFirstResponder: matrix];
         type(@"x");
-        check("and gets no messages", [messages length] == 0);
+        holds("and gets no messages", [messages length] == 0);
 
         NSForm *form = [[[NSForm alloc] initWithFrame: NSMakeRect(10, 100, 200, 100)] autorelease];
         [form addEntry: @"One"];
         [form addEntry: @"Two"];
         [[window contentView] addSubview: form];
         [form selectTextAtIndex: 1];
-        check("selectTextAtIndex:", [form currentEditor] != nil && [form selectedRow] == 1);
+        holds("selectTextAtIndex:", [form currentEditor] != nil && [form selectedRow] == 1);
         [form selectTextAtIndex: 7];
-        check("no such entry", [form selectedRow] == 1);
+        holds("no such entry", [form selectedRow] == 1);
         printf("%s\n", failures ? "FAIL" : "PASS");
     }
     return failures != 0;
