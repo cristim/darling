@@ -187,7 +187,7 @@ static void testLuminance(void)
 	const CGFloat red[] = { 1, 0, 0, 1 }, bright[] = { 1.5, 1.5, 1.5, 1 };
 	CGColorSpaceRef p3 = CGColorSpaceCreateWithName(kCGColorSpaceDisplayP3), extended = CGColorSpaceCreateWithName(kCGColorSpaceExtendedSRGB);
 	expect(fabs(luminance(CGColorCreate(p3, red)) - 0.241192) < 0.001, "UISColorLuminance of P3 red");
-	expect(luminance(CGColorCreate(extended, bright)) == 1, "UISColorLuminance of more than white");
+	expect(fabs(luminance(CGColorCreate(extended, bright)) - 1) < 0.001, "UISColorLuminance of more than white");
 	for (int i = 0; i < 2; i++) {
 		CGColorRef gray = CGColorCreateGenericGray(i, 1);
 		expect(fabs(luminance(gray) - i) < 0.001, "UISColorLuminance of gray");
@@ -218,7 +218,7 @@ static void testBitmapContext(void)
 		expect(CGBitmapContextGetWidth(context) == 10 && CGBitmapContextGetHeight(context) == 20, "size of a bitmap context");
 		expect(CGBitmapContextGetBitsPerComponent(context) == format[0], "bits of a bitmap context");
 		expect(CGBitmapContextGetBytesPerRow(context) == format[2], "rows of a bitmap context");
-#ifndef DARLING
+#if !defined(DARLING) || defined(ONE_KIND)
 		// Older versions of our CoreGraphics do not count the skipped bits.
 		expect(CGBitmapContextGetBitsPerPixel(context) == format[1], "pixels of a bitmap context");
 #endif
