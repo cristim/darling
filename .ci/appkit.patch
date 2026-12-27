@@ -138,7 +138,7 @@ diff -ruN old/AppKit/NSSplitViewItem.m new/AppKit/NSSplitViewItem.m
  }
 diff -ruN old/AppKit/NSSplitView.m new/AppKit/NSSplitView.m
 --- old/AppKit/NSSplitView.m	2026-12-28 00:21:56.904147957 +0100
-+++ new/AppKit/NSSplitView.m	2026-12-28 00:22:54.133965455 +0100
++++ new/AppKit/NSSplitView.m	2026-12-28 00:28:58.230871452 +0100
 @@ -440,6 +440,31 @@
      return result;
  }
@@ -248,6 +248,15 @@ diff -ruN old/AppKit/NSSplitView.m new/AppKit/NSSplitView.m
  
              if (priority > lowest) {
                  [created addObject: splitViewLengthConstraint(subview, length, clampedLength, priority, nil)];
+@@ -1096,7 +1134,7 @@
+     int i, count = [[self _arrangedList] count];
+ 
+     for (i = 0; i < count - 1; i++) {
+-        if ([self dividerThickness] > 0)
++        if ([self dividerThickness] > 0 && ![self _isDividerHiddenAtIndex: i])
+             [self drawDividerInRect: [self dividerRectAtIndex: i]];
+     }
+ }
 @@ -1316,7 +1354,7 @@
  
          if (![self isSubviewCollapsed: subview])
@@ -269,7 +278,22 @@ diff -ruN old/AppKit/NSSplitView.m new/AppKit/NSSplitView.m
  }
  
  /** adjusts the subviews on either side of the divider while
-@@ -1543,6 +1586,9 @@
+@@ -1400,11 +1443,12 @@
+     NSRect frame1 = subview1Expanded ? [subview1 frame] : [self bounds];
+ 
+     // The divider moves within the room of the two subviews. A collapsed subview takes no room and its frame still
+-    // holds the place it had, so the divider is where -_leadingEdgeOfDividerAtIndex: says, not at the edge of a frame.
+-    CGFloat lastPosition = [self _leadingEdgeOfDividerAtIndex: index];
++    // holds the place it had and says nothing about where the divider is.
+     CGFloat roomStart, length0, length1;
+ 
+     [self _getRoomStart: &roomStart length0: &length0 length1: &length1 aroundDividerAtIndex: index];
++    // Not where it is drawn: a hidden divider is one thickness past the length its pane gives to the move
++    CGFloat lastPosition = roomStart + length0;
+ 
+     // The divider can go from the start of the room to its end, where the trailing subview is empty
+     CGFloat roomEnd = roomStart + length0 + length1;
+@@ -1543,6 +1587,9 @@
              [subview1 setFrame: resize1];
              [subview1 setNeedsDisplay: YES];
          }
@@ -533,8 +557,8 @@ diff -ruN old/tests/appkit-private-messages.m new/tests/appkit-private-messages.
 +}
 diff -ruN old/tests/appkit-split-view-private-messages.m new/tests/appkit-split-view-private-messages.m
 --- old/tests/appkit-split-view-private-messages.m	1970-01-01 01:00:00.000000000 +0100
-+++ new/tests/appkit-split-view-private-messages.m	2026-12-28 00:22:54.138398461 +0100
-@@ -0,0 +1,148 @@
++++ new/tests/appkit-split-view-private-messages.m	2026-12-28 00:29:11.378514854 +0100
+@@ -0,0 +1,193 @@
 +// Private split view messages that an application sends. Also passes on macOS 26.
 +// Prints PASS, or the failures with a non-zero exit status.
 +#import <AppKit/AppKit.h>
@@ -572,6 +596,46 @@ diff -ruN old/tests/appkit-split-view-private-messages.m new/tests/appkit-split-
 +@implementation WideDividers
 +- (CGFloat) dividerThickness { return 5; }
 +@end
++
++@interface HidingDelegate : NSObject
++@end
++@implementation HidingDelegate
++- (BOOL) splitView: (NSSplitView *) splitView shouldHideDividerAtIndex: (NSInteger) index { return YES; }
++@end
++
++@interface RecordingDividers : NSSplitView { @public int drawn, atEdge; }
++@end
++@implementation RecordingDividers
++- (void) drawDividerInRect: (NSRect) rect {
++    drawn++;
++    if (NSMinX(rect) <= 0)
++        atEdge++;
++}
++@end
++
++// A split view laid out by frame, with its first of three panes collapsed and a delegate that hides dividers.
++static void testLeadingEdge(void) {
++    RecordingDividers *splitView = [[[RecordingDividers alloc] initWithFrame: NSMakeRect(0, 0, 600, 300)] autorelease];
++    HidingDelegate *delegate = [[HidingDelegate new] autorelease];
++    [splitView setVertical: YES];
++    [splitView setDividerStyle: NSSplitViewDividerStyleThin];
++    [splitView setDelegate: (id) delegate];
++    for (int i = 0; i < 3; i++)
++        [splitView addSubview: [[[NSView alloc] initWithFrame: NSMakeRect(i * 200, 0, 199, 300)] autorelease]];
++    [[[splitView subviews] objectAtIndex: 0] setHidden: YES];
++    [splitView adjustSubviews];
++    CGFloat start = NSMinX([[[splitView subviews] objectAtIndex: 1] frame]);
++    printf("leading plain %g\n", start);
++    CHECK(start == 0);
++
++    // The hidden divider is not drawn, the other one is.
++    splitView->drawn = splitView->atEdge = 0;
++    [splitView cacheDisplayInRect: [splitView bounds]
++                 toBitmapImageRep: [splitView bitmapImageRepForCachingDisplayInRect: [splitView bounds]]];
++    printf("moved dividers drawn %d at edge %d\n", splitView->drawn, splitView->atEdge);
++    CHECK(splitView->drawn >= 1 && splitView->atEdge == 0);
++    [splitView setDelegate: nil];
++}
 +
 +// A controller of collapsible panes with thin dividers, 600 wide, in a window.
 +static NSSplitViewController *makeController(int panes, NSSplitView *splitView, NSWindow **window) {
@@ -612,6 +676,10 @@ diff -ruN old/tests/appkit-split-view-private-messages.m new/tests/appkit-split-
 +    CGFloat second = leadingWidth(controller);
 +    printf("moved %g %g\n", first, second);
 +    CHECK(first == 600 && second == 600);
++    // Brought back, it takes the position it is given.
++    [[controller splitView] setPosition: 500 ofDividerAtIndex: 0];
++    printf("moved back %g\n", leadingWidth(controller));
++    CHECK(leadingWidth(controller) == 500);
 +    [window close];
 +
 +    // The divider beside a collapsed first pane takes no room either.
@@ -679,6 +747,7 @@ diff -ruN old/tests/appkit-split-view-private-messages.m new/tests/appkit-split-
 +        [NSApplication sharedApplication];
 +        testSplit();
 +        testHiddenDividers();
++        testLeadingEdge();
 +    }
 +    puts(failures ? "FAILED" : "PASS");
 +    return failures != 0;
