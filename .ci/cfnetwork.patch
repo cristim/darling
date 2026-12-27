@@ -1,0 +1,777 @@
+diff --git c/private_include/CFNetwork/CFURLCredential.h i/private_include/CFNetwork/CFURLCredential.h
+index dee0941..fb3ae21 100644
+--- c/private_include/CFNetwork/CFURLCredential.h
++++ i/private_include/CFNetwork/CFURLCredential.h
+@@ -1,7 +1,8 @@
+ #ifndef __CFURLCREDENTIAL__
+ #define __CFURLCREDENTIAL__
+ 
+-#include <CoreFoundation/CFBase.h>
++#include <CoreFoundation/CoreFoundation.h>
++#include "CFURLProtectionSpace.h"
+ 
+ #if PRAGMA_ONCE
+ #pragma once
+@@ -9,7 +10,30 @@
+ 
+ __BEGIN_DECLS
+ 
++// The names of WebKit's callers (AuthenticationCF.cpp and CredentialStorageCFNet.cpp of Safari 601.1.46). The
++// numbers are one above those of NSURLCredentialPersistence.
++typedef CF_ENUM(UInt32, CFURLCredentialPersistence) {
++    kCFURLCredentialPersistenceNone = 1,
++    kCFURLCredentialPersistenceForSession,
++    kCFURLCredentialPersistencePermanent,
++    kCFURLCredentialPersistenceSynchronizable,
++};
++
+ typedef struct _CFURLCredential *CFURLCredentialRef;
++typedef struct _CFURLCredentialStorage *CFURLCredentialStorageRef;
++
++// GUESS: the fourth argument was only ever seen to be 0; it is ignored.
++CFURLCredentialRef CFURLCredentialCreate(CFAllocatorRef allocator, CFStringRef user, CFStringRef password, CFTypeRef unused, CFURLCredentialPersistence persistence);
++CFStringRef CFURLCredentialGetUsername(CFURLCredentialRef credential);
++CFStringRef CFURLCredentialCopyPassword(CFURLCredentialRef credential);
++Boolean CFURLCredentialContainsPassword(CFURLCredentialRef credential);
++CFURLCredentialPersistence CFURLCredentialGetPersistence(CFURLCredentialRef credential);
++
++CFURLCredentialStorageRef CFURLCredentialStorageCreate(CFAllocatorRef allocator);
++CFDictionaryRef CFURLCredentialStorageCopyCredentialsForProtectionSpace(CFURLCredentialStorageRef storage, CFURLProtectionSpaceRef space);
++CFURLCredentialRef CFURLCredentialStorageCopyDefaultCredentialForProtectionSpace(CFURLCredentialStorageRef storage, CFURLProtectionSpaceRef space);
++void CFURLCredentialStorageSetCredentialForProtectionSpace(CFURLCredentialStorageRef storage, CFURLCredentialRef credential, CFURLProtectionSpaceRef space);
++void CFURLCredentialStorageSetDefaultCredentialForProtectionSpace(CFURLCredentialStorageRef storage, CFURLCredentialRef credential, CFURLProtectionSpaceRef space);
+ 
+ __END_DECLS
+ 
+diff --git c/private_include/CFNetwork/CFURLProtectionSpace.h i/private_include/CFNetwork/CFURLProtectionSpace.h
+index 980355a..6e73dc1 100644
+--- c/private_include/CFNetwork/CFURLProtectionSpace.h
++++ i/private_include/CFNetwork/CFURLProtectionSpace.h
+@@ -9,10 +9,13 @@
+ #pragma once
+ #endif
+ 
++// QUIRK: both enumerations start at 1. Evidence: black-box observation on macOS 26.7.3 (tier 2).
++// Test: tests/cfurlcredential.m.
+ typedef CF_ENUM(UInt32, CFURLProtectionSpaceServerType) {
+-    kCFURLProtectionSpaceServerHTTP,
++    kCFURLProtectionSpaceServerHTTP = 1,
+     kCFURLProtectionSpaceServerHTTPS,
+     kCFURLProtectionSpaceServerFTP,
++    kCFURLProtectionSpaceServerFTPS,
+     kCFURLProtectionSpaceProxyHTTP,
+     kCFURLProtectionSpaceProxyHTTPS,
+     kCFURLProtectionSpaceProxyFTP,
+@@ -20,14 +23,14 @@ typedef CF_ENUM(UInt32, CFURLProtectionSpaceServerType) {
+ };
+ 
+ typedef CF_ENUM(UInt32, CFURLProtectionSpaceAuthenticationSchemeType) {
+-    kCFURLProtectionSpaceAuthenticationSchemeDefault,
++    kCFURLProtectionSpaceAuthenticationSchemeDefault = 1,
+     kCFURLProtectionSpaceAuthenticationSchemeHTTPBasic,
+     kCFURLProtectionSpaceAuthenticationSchemeHTTPDigest,
+     kCFURLProtectionSpaceAuthenticationSchemeHTMLForm,
+     kCFURLProtectionSpaceAuthenticationSchemeNTLM,
+     kCFURLProtectionSpaceAuthenticationSchemeNegotiate,
+-    kCFURLProtectionSpaceAuthenticationSchemeServerTrustEvaluationRequested,
+     kCFURLProtectionSpaceAuthenticationSchemeClientCertificateRequested,
++    kCFURLProtectionSpaceAuthenticationSchemeServerTrustEvaluationRequested,
+ };
+ 
+ __BEGIN_DECLS
+diff --git c/private_include/CFNetwork/CFURLRequest.h i/private_include/CFNetwork/CFURLRequest.h
+index d77ef87..9b43caa 100644
+--- c/private_include/CFNetwork/CFURLRequest.h
++++ i/private_include/CFNetwork/CFURLRequest.h
+@@ -99,6 +99,15 @@ Boolean CFURLRequestSetHTTPBodyStream(CFMutableURLRequestRef request, CFReadStre
+ void CFURLRequestSetHTTPRequestBody(CFMutableURLRequestRef request, CFDataRef body);
+ void CFURLRequestSetHTTPRequestBodyStream(CFMutableURLRequestRef request, CFReadStreamRef bodyStream);
+ Boolean CFURLRequestHandleCookies(CFMutableURLRequestRef request, Boolean enabled);
++
++// The names that applications use for a request made from an HTTP message and for its header fields.
++CFURLRequestRef CFURLRequestCreateHTTPRequest(CFAllocatorRef allocator, CFHTTPMessageRef message, CFReadStreamRef bodyStream, CFURLRequestCachePolicy policy, CFTimeInterval timeout, CFURLRef mainDocumentURL);
++CFMutableURLRequestRef CFURLRequestCreateMutableHTTPRequest(CFAllocatorRef allocator, CFHTTPMessageRef message, CFReadStreamRef bodyStream, CFURLRequestCachePolicy policy, CFTimeInterval timeout, CFURLRef mainDocumentURL);
++CFStringRef CFURLRequestCopyHTTPHeaderFieldValue(CFURLRequestRef request, CFStringRef field);
++void CFURLRequestSetHTTPHeaderFieldValue(CFMutableURLRequestRef request, CFStringRef field, CFStringRef value);
++void CFURLRequestAppendHTTPHeaderFieldValue(CFMutableURLRequestRef request, CFStringRef field, CFStringRef value);
++void CFURLRequestSetMultipleHTTPHeaderFields(CFMutableURLRequestRef request, CFDictionaryRef fields);
++void CFURLRequestSetShouldHandleHTTPCookies(CFMutableURLRequestRef request, Boolean shouldHandle);
+ Boolean CFURLRequestUseHTTPPipelining(CFMutableURLRequestRef request, Boolean enabled);
+ 
+ CF_EXPORT const CFStringRef _kCFURLCachePartitionKey;
+diff --git c/private_include/CFNetwork/CFURLResponse.h i/private_include/CFNetwork/CFURLResponse.h
+index ea327f3..a660540 100644
+--- c/private_include/CFNetwork/CFURLResponse.h
++++ i/private_include/CFNetwork/CFURLResponse.h
+@@ -51,6 +51,7 @@ CFURLResponseRef CFURLResponseCreateCopy(CFAllocatorRef allocator,
+ 
+ CF_EXPORT
+ CFAbsoluteTime CFURLResponseGetCreationTime(CFURLResponseRef response);
++CFAbsoluteTime CFURLResponseGetExpirationTime(CFURLResponseRef response);
+ 
+ CF_EXPORT
+ CFURLRef CFURLResponseGetURL(CFURLResponseRef response);
+diff --git c/src/CMakeLists.txt i/src/CMakeLists.txt
+index b389939..ff4eb9f 100644
+--- c/src/CMakeLists.txt
++++ i/src/CMakeLists.txt
+@@ -96,6 +96,7 @@ set(cfnetwork_sources
+ 	URL/NSURLAuthenticationChallenge.m
+ 	URL/NSURLCache.m
+ 	URL/NSURLConnection.m
++	URL/CFURLCredential.m
+ 	URL/NSURLCredential.m
+ 	URL/NSURLCredentialStorage.m
+ 	URL/NSURLDownload.m
+diff --git c/src/Stream/CFSocketStream.c i/src/Stream/CFSocketStream.c
+index 9bf8f86..0955839 100644
+--- c/src/Stream/CFSocketStream.c
++++ i/src/Stream/CFSocketStream.c
+@@ -85,6 +85,10 @@ CONST_STRING_DECL(kCFStreamPropertySocketRemoteNetService, "kCFStreamPropertySoc
+ CONST_STRING_DECL(kCFStreamPropertyShouldCloseNativeSocket, "kCFStreamPropertyShouldCloseNativeSocket")
+ 
+ CONST_STRING_DECL(_kCFStreamPropertySocketPeerName, "_kCFStreamPropertySocketPeerName")
++// Read by applications that send and receive small amounts at once. The streams don't act on them: setting one
++// returns FALSE, as for any property that is not known.
++CONST_STRING_DECL(_kCFStreamPropertySocketImmediateBufferSize, "_kCFStreamPropertySocketImmediateBufferSize")
++CONST_STRING_DECL(_kCFStreamPropertySocketImmediateBufferTimeOut, "_kCFStreamPropertySocketImmediateBufferTimeOut")
+ 
+ CONST_STRING_DECL(kCFStreamPropertySSLPeerCertificates, "kCFStreamPropertySSLPeerCertificates")
+ CONST_STRING_DECL(kCFStreamPropertySSLPeerTrust, "kCFStreamPropertySSLPeerTrust")
+diff --git c/src/URL/CFURLCredential.m i/src/URL/CFURLCredential.m
+new file mode 100644
+index 0000000..b1805bf
+--- /dev/null
++++ i/src/URL/CFURLCredential.m
+@@ -0,0 +1,90 @@
++//
++//  CFURLCredential.m
++//  CFNetwork
++//
++//  Copyright (c) 2026 Darling developers
++//
++
++// The C interface to credentials and their storage. A CFURLCredentialRef is an NSURLCredential and the storage is
++// the shared NSURLCredentialStorage, so both interfaces see the same credentials.
++// QUIRK: there is one storage, which every call of CFURLCredentialStorageCreate returns.
++// Evidence: black-box observation on macOS 26.7.3 (tier 2). Test: tests/cfurlcredential.m.
++
++#import <Foundation/Foundation.h>
++#import <CFNetwork/CFURLCredential.h>
++
++@interface NSURLProtectionSpace (Internal)
++- (id)_initWithCFURLProtectionSpace:(CFURLProtectionSpaceRef)space;
++@end
++
++static NSURLCredentialPersistence toNS(CFURLCredentialPersistence persistence)
++{
++    return (NSURLCredentialPersistence)((NSInteger)persistence - 1);
++}
++
++static NSURLProtectionSpace *spaceOf(CFURLProtectionSpaceRef space)
++{
++    return space != NULL ? [[[NSURLProtectionSpace alloc] _initWithCFURLProtectionSpace:space] autorelease] : nil;
++}
++
++CFURLCredentialRef CFURLCredentialCreate(CFAllocatorRef allocator, CFStringRef user, CFStringRef password, CFTypeRef unused, CFURLCredentialPersistence persistence)
++{
++    return (CFURLCredentialRef)[[NSURLCredential alloc] initWithUser:(NSString *)user password:(NSString *)password persistence:toNS(persistence)];
++}
++
++CFStringRef CFURLCredentialGetUsername(CFURLCredentialRef credential)
++{
++    return (CFStringRef)[(NSURLCredential *)credential user];
++}
++
++CFStringRef CFURLCredentialCopyPassword(CFURLCredentialRef credential)
++{
++    return (CFStringRef)[[(NSURLCredential *)credential password] copy];
++}
++
++Boolean CFURLCredentialContainsPassword(CFURLCredentialRef credential)
++{
++    return [(NSURLCredential *)credential hasPassword];
++}
++
++CFURLCredentialPersistence CFURLCredentialGetPersistence(CFURLCredentialRef credential)
++{
++    return (CFURLCredentialPersistence)((NSInteger)[(NSURLCredential *)credential persistence] + 1);
++}
++
++CFURLCredentialStorageRef CFURLCredentialStorageCreate(CFAllocatorRef allocator)
++{
++    return (CFURLCredentialStorageRef)[[NSURLCredentialStorage sharedCredentialStorage] retain];
++}
++
++CFDictionaryRef CFURLCredentialStorageCopyCredentialsForProtectionSpace(CFURLCredentialStorageRef storage, CFURLProtectionSpaceRef space)
++{
++    @autoreleasepool
++    {
++        return (CFDictionaryRef)[[(NSURLCredentialStorage *)storage credentialsForProtectionSpace:spaceOf(space)] retain];
++    }
++}
++
++CFURLCredentialRef CFURLCredentialStorageCopyDefaultCredentialForProtectionSpace(CFURLCredentialStorageRef storage, CFURLProtectionSpaceRef space)
++{
++    @autoreleasepool
++    {
++        return (CFURLCredentialRef)[[(NSURLCredentialStorage *)storage defaultCredentialForProtectionSpace:spaceOf(space)] retain];
++    }
++}
++
++void CFURLCredentialStorageSetCredentialForProtectionSpace(CFURLCredentialStorageRef storage, CFURLCredentialRef credential, CFURLProtectionSpaceRef space)
++{
++    @autoreleasepool
++    {
++        [(NSURLCredentialStorage *)storage setCredential:(NSURLCredential *)credential forProtectionSpace:spaceOf(space)];
++    }
++}
++
++void CFURLCredentialStorageSetDefaultCredentialForProtectionSpace(CFURLCredentialStorageRef storage, CFURLCredentialRef credential, CFURLProtectionSpaceRef space)
++{
++    @autoreleasepool
++    {
++        [(NSURLCredentialStorage *)storage setDefaultCredential:(NSURLCredential *)credential forProtectionSpace:spaceOf(space)];
++    }
++}
+diff --git c/src/URL/CFURLProtectionSpace.c i/src/URL/CFURLProtectionSpace.c
+index b2b193c..4756b07 100644
+--- c/src/URL/CFURLProtectionSpace.c
++++ i/src/URL/CFURLProtectionSpace.c
+@@ -36,17 +36,21 @@ static Boolean __CFURLProtectionSpaceStringsEqual(CFStringRef a, CFStringRef b)
+     return a == b || (a != NULL && b != NULL && CFEqual(a, b));
+ }
+ 
+-// Two protection spaces are the same when they agree on host, port, server type (which tells a proxy from an
+-// origin server and gives the protocol), realm and authentication method. Known gap: NSURLProtectionSpace maps a
+-// protocol the server types do not cover (such as "smtp") to HTTP, so such spaces compare equal to HTTP ones. GUESS: the documentation of NSURLProtectionSpace names host, port, protocol and
+-// realm as what a credential is matched on and does not say what isEqual compares; the authentication
+-// method is added because spaces that differ in it ask for different credentials.
++// QUIRK: the default authentication scheme is equal to every scheme, so a credential stored for it is found for all
++// of them and the other way round; two other schemes must be the same. The hash leaves the scheme out for that.
++// Evidence: black-box observation on macOS 26.7.3 (tier 2). Test: tests/nsurlprotectionspace-equality.m.
++// Known gap: NSURLProtectionSpace maps a protocol that the server types do not cover (such as "smtp") to HTTP, so
++// such spaces compare equal to HTTP ones.
++static Boolean __CFURLProtectionSpaceSchemesEqual(CFURLProtectionSpaceAuthenticationSchemeType a, CFURLProtectionSpaceAuthenticationSchemeType b) {
++    return a == b || a == kCFURLProtectionSpaceAuthenticationSchemeDefault || b == kCFURLProtectionSpaceAuthenticationSchemeDefault;
++}
++
+ static Boolean __CFURLProtectionSpaceEqual(CFTypeRef cf1, CFTypeRef cf2) {
+     const struct _CFURLProtectionSpace *a = (const struct _CFURLProtectionSpace *)cf1;
+     const struct _CFURLProtectionSpace *b = (const struct _CFURLProtectionSpace *)cf2;
+     return a->port == b->port
+         && a->serverType == b->serverType
+-        && a->scheme == b->scheme
++        && __CFURLProtectionSpaceSchemesEqual(a->scheme, b->scheme)
+         && __CFURLProtectionSpaceStringsEqual(a->host, b->host)
+         && __CFURLProtectionSpaceStringsEqual(a->realm, b->realm);
+ }
+@@ -55,7 +59,6 @@ static CFHashCode __CFURLProtectionSpaceHash(CFTypeRef cf) {
+     const struct _CFURLProtectionSpace *space = (const struct _CFURLProtectionSpace *)cf;
+     CFHashCode hash = (CFHashCode)space->port;
+     hash = hash * 31 + (CFHashCode)space->serverType;
+-    hash = hash * 31 + (CFHashCode)space->scheme;
+     hash = hash * 31 + (space->host != NULL ? CFHash(space->host) : 0);
+     hash = hash * 31 + (space->realm != NULL ? CFHash(space->realm) : 0);
+     return hash;
+diff --git c/src/URL/CFURLRequest.c i/src/URL/CFURLRequest.c
+index a42eccb..d5b78fe 100644
+--- c/src/URL/CFURLRequest.c
++++ i/src/URL/CFURLRequest.c
+@@ -803,6 +803,85 @@ Boolean CFURLRequestHandleCookies(CFMutableURLRequestRef request, Boolean enable
+     return true;
+ }
+ 
++void CFURLRequestSetShouldHandleHTTPCookies(CFMutableURLRequestRef request, Boolean shouldHandle) {
++    CFURLRequestHandleCookies(request, shouldHandle);
++}
++
++CFStringRef CFURLRequestCopyHTTPHeaderFieldValue(CFURLRequestRef request, CFStringRef field) {
++    return CFURLRequestCopyValueForHTTPField(request, field);
++}
++
++// A NULL value removes the field.
++void CFURLRequestSetHTTPHeaderFieldValue(CFMutableURLRequestRef request, CFStringRef field, CFStringRef value) {
++    CFIndex idx = CFURLRequestFirstFieldIndex(request, field, 0);
++    if (value == NULL) {
++        if (idx != kCFNotFound) {
++            CFURLRequestRemoveHTTPField(request, idx);
++        }
++    } else if (idx != kCFNotFound) {
++        CFURLRequestReplaceHTTPField(request, idx, value);
++    } else {
++        CFURLRequestAddValueForHTTPField(request, field, value);
++    }
++}
++
++// QUIRK: appending NULL removes the field.
++// Evidence: black-box observation on macOS 26.7.3 (tier 2). Test: tests/cfurlrequest-http-message.m.
++void CFURLRequestAppendHTTPHeaderFieldValue(CFMutableURLRequestRef request, CFStringRef field, CFStringRef value) {
++    if (value == NULL) {
++        CFURLRequestSetHTTPHeaderFieldValue(request, field, NULL);
++    } else {
++        CFURLRequestAddValueForHTTPField(request, field, value);
++    }
++}
++
++static void setFieldFromDictionary(const void *field, const void *value, void *request) {
++    CFURLRequestSetHTTPHeaderFieldValue((CFMutableURLRequestRef)request, (CFStringRef)field, (CFStringRef)value);
++}
++
++// Fields that are not in the dictionary stay as they are.
++void CFURLRequestSetMultipleHTTPHeaderFields(CFMutableURLRequestRef request, CFDictionaryRef fields) {
++    CFDictionaryApplyFunction(fields, setFieldFromDictionary, request);
++}
++
++CFMutableURLRequestRef CFURLRequestCreateMutableHTTPRequest(CFAllocatorRef allocator, CFHTTPMessageRef message, CFReadStreamRef bodyStream,
++                                                            CFURLRequestCachePolicy policy, CFTimeInterval timeout, CFURLRef mainDocumentURL) {
++    CFURLRef url = CFHTTPMessageCopyRequestURL(message);
++    CFMutableURLRequestRef request = (CFMutableURLRequestRef)CFURLRequestCreate(allocator, url, policy, timeout);
++    if (url != NULL) {
++        CFRelease(url);
++    }
++    request->_mutable = true;
++    CFURLRequestSetMainDocumentURL(request, mainDocumentURL);
++
++    CFStringRef method = CFHTTPMessageCopyRequestMethod(message);
++    if (method != NULL) {
++        CFURLRequestSetHTTPMethod(request, method);
++        CFRelease(method);
++    }
++    CFDictionaryRef fields = CFHTTPMessageCopyAllHeaderFields(message);
++    if (fields != NULL) {
++        CFURLRequestSetMultipleHTTPHeaderFields(request, fields);
++        CFRelease(fields);
++    }
++    CFDataRef body = CFHTTPMessageCopyBody(message);
++    if (body != NULL) {
++        CFURLRequestSetHTTPBody(request, body);
++        CFRelease(body);
++    }
++    if (bodyStream != NULL) {
++        CFURLRequestSetHTTPBodyStream(request, bodyStream);
++    }
++    return request;
++}
++
++CFURLRequestRef CFURLRequestCreateHTTPRequest(CFAllocatorRef allocator, CFHTTPMessageRef message, CFReadStreamRef bodyStream,
++                                              CFURLRequestCachePolicy policy, CFTimeInterval timeout, CFURLRef mainDocumentURL) {
++    CFMutableURLRequestRef request = CFURLRequestCreateMutableHTTPRequest(allocator, message, bodyStream, policy, timeout, mainDocumentURL);
++    request->_mutable = false;
++    return request;
++}
++
+ Boolean CFURLRequestUseHTTPPipelining(CFMutableURLRequestRef request, Boolean enabled) {
+     if (request->_mutable == false) {
+         return false;
+diff --git c/src/URL/CFURLResponse.c i/src/URL/CFURLResponse.c
+index 5e59173..2b86b73 100644
+--- c/src/URL/CFURLResponse.c
++++ i/src/URL/CFURLResponse.c
+@@ -14,6 +14,7 @@
+ #include <CFNetwork/CFSocketStream.h>
+ #include <CoreFoundation/CFNumber.h>
+ #include <dispatch/dispatch.h>
++#include <float.h>
+ #include <stdlib.h>
+ #include <string.h>
+ #include <strings.h>
+@@ -851,3 +852,18 @@ static CFTimeInterval computeMaxAge(CFURLResponseRef response) {
+     return 0;
+ }
+ 
++// The creation time plus what is left of the freshness lifetime then.
++// QUIRK: a response with no-cache, or that was stale when it arrived, expires at its creation time; no-store has no
++// effect; a response that is not an HTTP one never expires (DBL_MAX).
++// Evidence: black-box observation on macOS 26.7.3 (tier 2). Test: tests/cfurlresponse-expiration-time.m.
++CFAbsoluteTime CFURLResponseGetExpirationTime(CFURLResponseRef response) {
++    if (!CFURLResponseIsHTTPResponse(response)) {
++        return DBL_MAX;
++    }
++    if (parseHeaders(response)->cacheControl.noCache) {
++        return response->creationTime;
++    }
++    CFTimeInterval left = computeMaxAge(response) - computeAge(response->creationTime, response);
++    return response->creationTime + (left > 0 ? left : 0);
++}
++
+diff --git c/src/URL/NSURLProtectionSpace.m i/src/URL/NSURLProtectionSpace.m
+index 8d472ab..10f935c 100644
+--- c/src/URL/NSURLProtectionSpace.m
++++ i/src/URL/NSURLProtectionSpace.m
+@@ -194,6 +194,7 @@ static NSInteger archivedServerType(CFURLProtectionSpaceServerType type)
+         case kCFURLProtectionSpaceServerHTTP: return 1;
+         case kCFURLProtectionSpaceServerHTTPS: return 2;
+         case kCFURLProtectionSpaceServerFTP: return 3;
++        case kCFURLProtectionSpaceServerFTPS: return 4; // GUESS: every other type is archived as its number
+         case kCFURLProtectionSpaceProxyHTTP: return 5;
+         case kCFURLProtectionSpaceProxyHTTPS: return 6;
+         case kCFURLProtectionSpaceProxyFTP: return 7;
+@@ -208,6 +209,7 @@ static BOOL serverTypeFromArchive(NSInteger value, CFURLProtectionSpaceServerTyp
+         case 1: *type = kCFURLProtectionSpaceServerHTTP; return YES;
+         case 2: *type = kCFURLProtectionSpaceServerHTTPS; return YES;
+         case 3: *type = kCFURLProtectionSpaceServerFTP; return YES;
++        case 4: *type = kCFURLProtectionSpaceServerFTPS; return YES;
+         case 5: *type = kCFURLProtectionSpaceProxyHTTP; return YES;
+         case 6: *type = kCFURLProtectionSpaceProxyHTTPS; return YES;
+         case 7: *type = kCFURLProtectionSpaceProxyFTP; return YES;
+@@ -459,6 +461,10 @@ static BOOL schemeFromArchive(NSInteger value, CFURLProtectionSpaceAuthenticatio
+         {
+             return NSURLProtectionSpaceFTP;
+         }
++        case kCFURLProtectionSpaceServerFTPS:
++        {
++            return @"ftps";
++        }
+         case kCFURLProtectionSpaceProxyHTTP:
+         {
+             return NSURLProtectionSpaceHTTPProxy;
+diff --git c/tests/cfurlcredential.m i/tests/cfurlcredential.m
+new file mode 100644
+index 0000000..e08ed29
+--- /dev/null
++++ i/tests/cfurlcredential.m
+@@ -0,0 +1,126 @@
++// The C interface to credentials and their storage:
++// - a credential gives back its user name, password and persistence, and NULL for what it lacks;
++// - credentials are equal when all three are;
++// - there is one storage, shared with NSURLCredentialStorage, and a credential that is not to be kept is not kept;
++// - the numbers for the kind of server and the authentication scheme, as NSURLProtectionSpace reads them.
++// The functions are private, so they are declared here.
++#import <Foundation/Foundation.h>
++#import <CFNetwork/CFNetwork.h>
++#include <stdio.h>
++
++typedef struct _CFURLCredential *CFURLCredentialRef;
++typedef struct _CFURLCredentialStorage *CFURLCredentialStorageRef;
++typedef const struct _CFURLProtectionSpace *CFURLProtectionSpaceRef;
++
++extern CFURLProtectionSpaceRef CFURLProtectionSpaceCreate(CFAllocatorRef, CFStringRef host, CFIndex port, UInt32 type, CFStringRef realm, UInt32 scheme);
++extern CFURLCredentialRef CFURLCredentialCreate(CFAllocatorRef, CFStringRef user, CFStringRef password, CFTypeRef, UInt32 persistence);
++extern CFStringRef CFURLCredentialGetUsername(CFURLCredentialRef);
++extern CFStringRef CFURLCredentialCopyPassword(CFURLCredentialRef);
++extern Boolean CFURLCredentialContainsPassword(CFURLCredentialRef);
++extern UInt32 CFURLCredentialGetPersistence(CFURLCredentialRef);
++extern CFURLCredentialStorageRef CFURLCredentialStorageCreate(CFAllocatorRef);
++extern CFDictionaryRef CFURLCredentialStorageCopyCredentialsForProtectionSpace(CFURLCredentialStorageRef, CFURLProtectionSpaceRef);
++extern CFURLCredentialRef CFURLCredentialStorageCopyDefaultCredentialForProtectionSpace(CFURLCredentialStorageRef, CFURLProtectionSpaceRef);
++extern void CFURLCredentialStorageSetCredentialForProtectionSpace(CFURLCredentialStorageRef, CFURLCredentialRef, CFURLProtectionSpaceRef);
++extern void CFURLCredentialStorageSetDefaultCredentialForProtectionSpace(CFURLCredentialStorageRef, CFURLCredentialRef, CFURLProtectionSpaceRef);
++
++@interface NSURLProtectionSpace (Private)
++- (id)_initWithCFURLProtectionSpace:(CFURLProtectionSpaceRef)space;
++@end
++
++enum { PersistenceNone = 1, PersistenceForSession = 2 };
++
++static int failures;
++#define CHECK(cond, what) do { if (!(cond)) { printf("FAIL: %s\n", what); failures++; } else printf("PASS: %s\n", what); } while (0)
++
++static BOOL same(CFTypeRef value, NSString *expected)
++{
++    return value == NULL ? expected == nil : [(id)value isEqual:expected];
++}
++
++static CFURLCredentialRef credential(NSString *user, NSString *password, UInt32 persistence)
++{
++    return (CFURLCredentialRef)[(id)CFURLCredentialCreate(NULL, (CFStringRef)user, (CFStringRef)password, NULL, persistence) autorelease];
++}
++
++static CFURLProtectionSpaceRef space(NSString *host, UInt32 type, UInt32 scheme)
++{
++    return (CFURLProtectionSpaceRef)[(id)CFURLProtectionSpaceCreate(NULL, (CFStringRef)host, 80, type, CFSTR("realm"), scheme) autorelease];
++}
++
++static void testCredential(void)
++{
++    CFURLCredentialRef full = credential(@"user", @"secret", PersistenceForSession);
++    CHECK(same(CFURLCredentialGetUsername(full), @"user"), "user name");
++    CHECK(same([(id)CFURLCredentialCopyPassword(full) autorelease], @"secret"), "password");
++    CHECK(CFURLCredentialContainsPassword(full), "has a password");
++    BOOL kept = YES;
++    for (UInt32 i = 1; i <= 4; i++)
++        kept = kept && CFURLCredentialGetPersistence(credential(@"user", @"secret", i)) == i;
++    CHECK(kept, "persistence");
++    CFURLCredentialRef noPassword = credential(@"user", nil, PersistenceForSession);
++    CHECK(CFURLCredentialCopyPassword(noPassword) == NULL && !CFURLCredentialContainsPassword(noPassword), "no password");
++    CHECK(CFURLCredentialContainsPassword(credential(@"user", @"", PersistenceForSession)), "an empty password is one");
++    CHECK(CFURLCredentialGetUsername(credential(nil, @"secret", PersistenceForSession)) == NULL, "no user name");
++    CHECK(CFEqual(full, credential(@"user", @"secret", PersistenceForSession)), "equal");
++    CHECK(!CFEqual(full, credential(@"user", @"other", PersistenceForSession)), "another password is not equal");
++    CHECK(!CFEqual(full, credential(@"user", @"secret", PersistenceNone)), "another persistence is not equal");
++}
++
++static void testNumbers(void)
++{
++    NSArray *methods = @[NSURLAuthenticationMethodDefault, NSURLAuthenticationMethodHTTPBasic, NSURLAuthenticationMethodHTTPDigest,
++                         NSURLAuthenticationMethodHTMLForm, NSURLAuthenticationMethodNTLM, NSURLAuthenticationMethodNegotiate,
++                         NSURLAuthenticationMethodClientCertificate, NSURLAuthenticationMethodServerTrust];
++    NSArray *protocols = @[@"http", @"https", @"ftp", @"ftps", @"http", @"https", @"ftp"];
++    BOOL schemes = YES, types = YES;
++    for (UInt32 i = 1; i <= 8; i++)
++    {
++        NSURLProtectionSpace *byScheme = [[[NSURLProtectionSpace alloc] _initWithCFURLProtectionSpace:space(@"numbers.example", 1, i)] autorelease];
++        schemes = schemes && [byScheme.authenticationMethod isEqual:[methods objectAtIndex:i - 1]];
++        NSURLProtectionSpace *byType = [[[NSURLProtectionSpace alloc] _initWithCFURLProtectionSpace:space(@"numbers.example", i, 1)] autorelease];
++        types = types && byType.isProxy == (i >= 5) && (i == 8 ? [byType.proxyType isEqual:NSURLProtectionSpaceSOCKSProxy]
++                                                               : [byType.protocol isEqual:[protocols objectAtIndex:i - 1]]);
++    }
++    CHECK(schemes, "numbers of the authentication schemes");
++    CHECK(types, "numbers of the server types");
++}
++
++static void testStorage(void)
++{
++    CFURLCredentialStorageRef storage = CFURLCredentialStorageCreate(NULL), second = CFURLCredentialStorageCreate(NULL);
++    CHECK(storage == second, "there is one storage");
++    CFURLProtectionSpaceRef one = space(@"one.example", 1, 2), two = space(@"two.example", 1, 2);
++    CHECK(CFURLCredentialStorageCopyCredentialsForProtectionSpace(storage, one) == NULL, "NULL when it has none");
++    CHECK(CFURLCredentialStorageCopyDefaultCredentialForProtectionSpace(storage, one) == NULL, "and no default");
++    CFURLCredentialStorageSetCredentialForProtectionSpace(storage, credential(@"user", @"secret", PersistenceNone), one);
++    CFURLCredentialStorageSetDefaultCredentialForProtectionSpace(storage, credential(@"user", @"secret", PersistenceNone), one);
++    CHECK(CFURLCredentialStorageCopyCredentialsForProtectionSpace(storage, one) == NULL, "one that is not to be kept is not");
++
++    CFURLCredentialRef stored = credential(@"user", @"secret", PersistenceForSession);
++    CFURLCredentialStorageSetDefaultCredentialForProtectionSpace(storage, stored, one);
++    NSDictionary *all = [(id)CFURLCredentialStorageCopyCredentialsForProtectionSpace(storage, one) autorelease];
++    CHECK(all.count == 1 && [[all objectForKey:@"user"] user] != nil, "a dictionary by user name");
++    CFURLCredentialRef found = (CFURLCredentialRef)[(id)CFURLCredentialStorageCopyDefaultCredentialForProtectionSpace(storage, one) autorelease];
++    CHECK(found != NULL && same(CFURLCredentialGetUsername(found), @"user"), "the default one");
++    CHECK(CFURLCredentialStorageCopyCredentialsForProtectionSpace(storage, two) == NULL, "nothing for another host");
++    CHECK([(id)CFURLCredentialStorageCopyCredentialsForProtectionSpace(storage, space(@"one.example", 1, 1)) autorelease] != nil, "the default scheme finds it too");
++    CHECK(CFURLCredentialStorageCopyCredentialsForProtectionSpace(storage, space(@"one.example", 1, 3)) == NULL, "another scheme does not");
++
++    NSURLProtectionSpace *publicOne = [[[NSURLProtectionSpace alloc] initWithHost:@"one.example" port:80 protocol:NSURLProtectionSpaceHTTP realm:@"realm" authenticationMethod:NSURLAuthenticationMethodHTTPBasic] autorelease];
++    CHECK([[[NSURLCredentialStorage sharedCredentialStorage] defaultCredentialForProtectionSpace:publicOne].password isEqual:@"secret"], "NSURLCredentialStorage has it");
++    CFRelease(storage);
++    CFRelease(second);
++}
++
++int main(void)
++{
++    @autoreleasepool
++    {
++        testCredential();
++        testNumbers();
++        testStorage();
++    }
++    printf("%s\n", failures ? "FAILED" : "ALL PASS");
++    return failures != 0;
++}
+diff --git c/tests/cfurlrequest-http-message.m i/tests/cfurlrequest-http-message.m
+new file mode 100644
+index 0000000..bbc5759
+--- /dev/null
++++ i/tests/cfurlrequest-http-message.m
+@@ -0,0 +1,106 @@
++// Requests made from an HTTP message, and the functions that change their header fields:
++// - the request has the message's URL, method, fields and body, and the policy, timeout and main document given;
++// - setting a field replaces its value whatever the case of its name, and NULL removes it;
++// - appending joins the values with a comma, and appending NULL removes the field;
++// - setting several fields leaves the others alone;
++// - cookies are handled until that is turned off.
++// The functions are private, so they are declared here.
++#import <Foundation/Foundation.h>
++#import <CFNetwork/CFNetwork.h>
++#include <stdio.h>
++
++typedef const struct _CFURLRequest *CFURLRequestRef;
++
++extern CFURLRequestRef CFURLRequestCreateHTTPRequest(CFAllocatorRef, CFHTTPMessageRef, CFReadStreamRef, int, CFTimeInterval, CFURLRef);
++extern CFURLRequestRef CFURLRequestCreateMutableHTTPRequest(CFAllocatorRef, CFHTTPMessageRef, CFReadStreamRef, int, CFTimeInterval, CFURLRef);
++extern CFStringRef CFURLRequestCopyHTTPHeaderFieldValue(CFURLRequestRef, CFStringRef);
++extern void CFURLRequestSetHTTPHeaderFieldValue(CFURLRequestRef, CFStringRef, CFStringRef);
++extern void CFURLRequestAppendHTTPHeaderFieldValue(CFURLRequestRef, CFStringRef, CFStringRef);
++extern void CFURLRequestSetMultipleHTTPHeaderFields(CFURLRequestRef, CFDictionaryRef);
++extern void CFURLRequestSetShouldHandleHTTPCookies(CFURLRequestRef, Boolean);
++
++@interface NSURLRequest (Private)
++- (id)_initWithCFURLRequest:(CFURLRequestRef)request;
++@end
++
++static int failures;
++#define CHECK(cond, what) do { if (!(cond)) { printf("FAIL: %s\n", what); failures++; } else printf("PASS: %s\n", what); } while (0)
++
++static NSURLRequest *asNS(CFURLRequestRef request)
++{
++    return [[[NSURLRequest alloc] _initWithCFURLRequest:request] autorelease];
++}
++
++static BOOL fieldIs(CFURLRequestRef request, NSString *field, NSString *expected)
++{
++    NSString *value = [(id)CFURLRequestCopyHTTPHeaderFieldValue(request, (CFStringRef)field) autorelease];
++    return value == expected || [value isEqual:expected];
++}
++
++int main(void)
++{
++    @autoreleasepool
++    {
++        NSURL *url = [NSURL URLWithString:@"http://example.org/page?query"];
++        NSURL *mainURL = [NSURL URLWithString:@"http://main.example.org/"];
++        NSData *body = [@"abc" dataUsingEncoding:NSUTF8StringEncoding];
++        CFHTTPMessageRef message = CFHTTPMessageCreateRequest(NULL, CFSTR("PUT"), (CFURLRef)url, kCFHTTPVersion1_1);
++        CFHTTPMessageSetHeaderFieldValue(message, CFSTR("X-One"), CFSTR("1"));
++
++        CFURLRequestRef bare = CFURLRequestCreateHTTPRequest(NULL, message, NULL, 1, 33.0, NULL);
++        CHECK(asNS(bare).HTTPBody == nil, "no body in the message, none in the request");
++        CHECK(asNS(bare).mainDocumentURL == nil, "no main document unless given");
++
++        CFHTTPMessageSetBody(message, (CFDataRef)body);
++        for (int i = 0; i < 2; i++)
++        {
++            CFURLRequestRef made = (i ? CFURLRequestCreateMutableHTTPRequest : CFURLRequestCreateHTTPRequest)(NULL, message, NULL, 1, 33.0, (CFURLRef)mainURL);
++            printf("%s request\n", i ? "mutable" : "plain");
++            CHECK([asNS(made).URL isEqual:url], "URL");
++            CHECK([asNS(made).HTTPMethod isEqual:@"PUT"], "method");
++            CHECK(fieldIs(made, @"X-One", @"1"), "header field");
++            CHECK(asNS(made).allHTTPHeaderFields.count == 1, "no other field");
++            CHECK([asNS(made).HTTPBody isEqual:body], "body");
++            CHECK(asNS(made).cachePolicy == NSURLRequestReloadIgnoringLocalCacheData, "cache policy");
++            CHECK(asNS(made).timeoutInterval == 33.0, "timeout");
++            CHECK([asNS(made).mainDocumentURL isEqual:mainURL], "main document");
++            CFRelease(made);
++        }
++
++        CFURLRequestRef request = CFURLRequestCreateMutableHTTPRequest(NULL, message, NULL, 0, 60.0, NULL);
++        CHECK(fieldIs(request, @"X-Two", nil), "a field that is not there is NULL");
++        CFURLRequestSetHTTPHeaderFieldValue(request, CFSTR("x-one"), CFSTR("2"));
++        CHECK(fieldIs(request, @"X-One", @"2"), "setting replaces, whatever the case");
++        CHECK(asNS(request).allHTTPHeaderFields.count == 1, "and adds no second field");
++        CFURLRequestSetHTTPHeaderFieldValue(request, CFSTR("X-One"), NULL);
++        CHECK(fieldIs(request, @"X-One", nil), "NULL removes the field");
++        CFURLRequestSetHTTPHeaderFieldValue(request, CFSTR("X-One"), NULL);
++        CHECK(fieldIs(request, @"X-One", nil), "and may do so again");
++        CFURLRequestSetHTTPHeaderFieldValue(request, CFSTR("X-One"), CFSTR(""));
++        CHECK(fieldIs(request, @"X-One", @""), "an empty value is kept");
++        CFURLRequestSetHTTPHeaderFieldValue(request, CFSTR("X-One"), NULL);
++
++        CFURLRequestAppendHTTPHeaderFieldValue(request, CFSTR("X-One"), CFSTR("1"));
++        CHECK(fieldIs(request, @"X-One", @"1"), "appending adds a missing field");
++        CFURLRequestAppendHTTPHeaderFieldValue(request, CFSTR("x-one"), CFSTR("2"));
++        CHECK(fieldIs(request, @"X-One", @"1,2"), "appending joins with a comma");
++        CFURLRequestSetMultipleHTTPHeaderFields(request, (CFDictionaryRef)@{@"X-Two": @"b", @"X-Three": @"c"});
++        CFURLRequestSetMultipleHTTPHeaderFields(request, (CFDictionaryRef)@{@"x-two": @"bb"});
++        CHECK(fieldIs(request, @"X-One", @"1,2"), "setting several leaves the others alone");
++        CHECK(fieldIs(request, @"X-Two", @"bb"), "setting several replaces");
++        CHECK(fieldIs(request, @"X-Three", @"c"), "setting several adds");
++        CFURLRequestAppendHTTPHeaderFieldValue(request, CFSTR("X-One"), NULL);
++        CHECK(fieldIs(request, @"X-One", nil), "appending NULL removes the field");
++
++        CHECK(asNS(request).HTTPShouldHandleCookies, "cookies are handled at first");
++        CFURLRequestSetShouldHandleHTTPCookies(request, false);
++        CHECK(!asNS(request).HTTPShouldHandleCookies, "turned off");
++        CFURLRequestSetShouldHandleHTTPCookies(request, true);
++        CHECK(asNS(request).HTTPShouldHandleCookies, "turned on");
++        CFRelease(request);
++        CFRelease(bare);
++        CFRelease(message);
++    }
++    printf("%s\n", failures ? "FAILED" : "ALL PASS");
++    return failures != 0;
++}
+diff --git c/tests/cfurlresponse-expiration-time.m i/tests/cfurlresponse-expiration-time.m
+new file mode 100644
+index 0000000..6be5bcc
+--- /dev/null
++++ i/tests/cfurlresponse-expiration-time.m
+@@ -0,0 +1,69 @@
++// CFURLResponseGetExpirationTime: when a response stops being fresh.
++// - max-age counts from the Date field, or from now without one, less the Age field; it wins over Expires;
++// - without either, a tenth of the time since Last-Modified;
++// - no-cache, a time in the past and no information at all give the time the response was made;
++// - s-maxage and no-store have no effect;
++// - a response that is not an HTTP one never expires.
++// The function is private, so it is declared here.
++#import <Foundation/Foundation.h>
++#import <CFNetwork/CFNetwork.h>
++#include <float.h>
++#include <math.h>
++#include <stdio.h>
++
++typedef const struct _CFURLResponse *CFURLResponseRef;
++extern CFAbsoluteTime CFURLResponseGetExpirationTime(CFURLResponseRef);
++
++@interface NSURLResponse (Private)
++- (CFURLResponseRef)_CFURLResponse;
++@end
++
++static int failures;
++
++static NSString *httpDate(NSTimeInterval fromNow)
++{
++    NSDateFormatter *formatter = [[[NSDateFormatter alloc] init] autorelease];
++    formatter.locale = [[[NSLocale alloc] initWithLocaleIdentifier:@"en_US_POSIX"] autorelease];
++    formatter.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0];
++    formatter.dateFormat = @"EEE, dd MMM yyyy HH:mm:ss 'GMT'";
++    return [formatter stringFromDate:[NSDate dateWithTimeIntervalSinceNow:fromNow]];
++}
++
++// The dates have whole seconds, so the result may be off by a little more than one.
++static void checkExpiry(const char *what, NSDictionary *fields, NSTimeInterval expected)
++{
++    NSURL *url = [NSURL URLWithString:@"http://example.org/page"];
++    NSHTTPURLResponse *response = [[[NSHTTPURLResponse alloc] initWithURL:url statusCode:200 HTTPVersion:@"HTTP/1.1" headerFields:fields] autorelease];
++    double left = CFURLResponseGetExpirationTime([response _CFURLResponse]) - CFAbsoluteTimeGetCurrent();
++    BOOL ok = fabs(left - expected) < 3;
++    printf("%s: %s (expected %.0f, got %.1f)\n", ok ? "PASS" : "FAIL", what, expected, left);
++    failures += !ok;
++}
++
++int main(void)
++{
++    @autoreleasepool
++    {
++        checkExpiry("no information", @{}, 0);
++        checkExpiry("Expires", @{@"Expires": httpDate(600)}, 600);
++        checkExpiry("Expires with an older Date", @{@"Expires": httpDate(600), @"Date": httpDate(-100)}, 600);
++        checkExpiry("Expires in the past", @{@"Expires": httpDate(-600)}, 0);
++        checkExpiry("Expires that is no date", @{@"Expires": @"0"}, 0);
++        checkExpiry("max-age", @{@"Cache-Control": @"max-age=500"}, 500);
++        checkExpiry("max-age counts from Date", @{@"Cache-Control": @"max-age=500", @"Date": httpDate(-100)}, 400);
++        checkExpiry("max-age wins over Expires", @{@"Cache-Control": @"max-age=500", @"Expires": httpDate(900), @"Date": httpDate(0)}, 500);
++        checkExpiry("max-age less Age", @{@"Cache-Control": @"max-age=500", @"Date": httpDate(0), @"Age": @"50"}, 450);
++        checkExpiry("max-age=0", @{@"Cache-Control": @"max-age=0"}, 0);
++        checkExpiry("s-maxage has no effect", @{@"Cache-Control": @"s-maxage=300, max-age=500", @"Date": httpDate(0)}, 500);
++        checkExpiry("no-cache", @{@"Cache-Control": @"no-cache", @"Expires": httpDate(600)}, 0);
++        checkExpiry("no-store has no effect", @{@"Cache-Control": @"no-store", @"Expires": httpDate(600)}, 600);
++        checkExpiry("Last-Modified", @{@"Last-Modified": httpDate(-1000), @"Date": httpDate(0)}, 100);
++
++        NSURLResponse *plain = [[[NSURLResponse alloc] initWithURL:[NSURL URLWithString:@"file:///page"] MIMEType:@"text/plain" expectedContentLength:1 textEncodingName:nil] autorelease];
++        BOOL never = CFURLResponseGetExpirationTime([plain _CFURLResponse]) == DBL_MAX;
++        printf("%s: a response that is not an HTTP one never expires\n", never ? "PASS" : "FAIL");
++        failures += !never;
++    }
++    printf("%s\n", failures ? "FAILED" : "ALL PASS");
++    return failures != 0;
++}
+diff --git c/tests/nsurlprotectionspace-equality.m i/tests/nsurlprotectionspace-equality.m
+index 9b8d26a..3893941 100644
+--- c/tests/nsurlprotectionspace-equality.m
++++ i/tests/nsurlprotectionspace-equality.m
+@@ -1,10 +1,9 @@
+ #import <Foundation/Foundation.h>
+ 
+ // NSURLProtectionSpace equality and hash sit on CFURLProtectionSpace: two spaces made from the same host, port,
+-// protocol, realm and authentication method are equal and hash alike; changing any one of them breaks equality.
+-// Which fields isEqual compares is not documented (the NSURLProtectionSpace overview names host, port, protocol and
+-// realm as what a credential is matched on), so the authentication method is included on a GUESS. Known gap, not
+-// tested: a protocol the server types do not cover ("smtp") is stored as HTTP.
++// protocol, realm and authentication method are equal and hash alike; changing any one of them breaks equality,
++// except that the default method is equal to every other one. Which fields isEqual compares is not documented; the
++// test passes on macOS 26.7.3. Known gap, not tested: a protocol the server types do not cover ("smtp") is stored as HTTP.
+ 
+ static int failures = 0;
+ 
+@@ -37,7 +36,10 @@ int main(void)
+         expect(![base isEqual:make(@"example.test", 8443, NSURLProtectionSpaceHTTPS, @"realm", NSURLAuthenticationMethodHTTPBasic)], @"port");
+         expect(![base isEqual:make(@"example.test", 443, NSURLProtectionSpaceHTTP, @"realm", NSURLAuthenticationMethodHTTPBasic)], @"protocol");
+         expect(![base isEqual:make(@"example.test", 443, NSURLProtectionSpaceHTTPS, @"other", NSURLAuthenticationMethodHTTPBasic)], @"realm");
+-        expect(![base isEqual:make(@"example.test", 443, NSURLProtectionSpaceHTTPS, @"realm", NSURLAuthenticationMethodHTTPDigest)], @"authentication method (GUESS)");
++        expect(![base isEqual:make(@"example.test", 443, NSURLProtectionSpaceHTTPS, @"realm", NSURLAuthenticationMethodHTTPDigest)], @"authentication method");
++        NSURLProtectionSpace *anyMethod = make(@"example.test", 443, NSURLProtectionSpaceHTTPS, @"realm", NSURLAuthenticationMethodDefault);
++        expect([base isEqual:anyMethod] && [anyMethod isEqual:base], @"the default method is equal to another one");
++        expect([base hash] == [anyMethod hash], @"and hashes like it");
+         expect(![base isEqual:nil] && ![base isEqual:@"example.test"], @"not equal to nil or another class");
+ 
+         // The proxy type strings equal the server protocol strings, but a proxy space is a different space from an origin

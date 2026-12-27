@@ -1,4 +1,4 @@
-name: Quick Look and AppKit build
+name: CFNetwork build
 on: push
 permissions:
   contents: read
@@ -25,15 +25,11 @@ jobs:
           .git/modules/src/external/swift/lfs
         key: lfs-${{ env.KEY }}
     - run: git -C src/external/icu lfs pull && git -C src/external/swift lfs pull
-    - name: The AppKit fix
+    - name: The change
       run: |
-        cd src/external/cocotron
-        git fetch --depth 1 https://github.com/darlinghq/darling-cocotron refs/pull/2584/head
-        git show FETCH_HEAD:AppKit/NSGraphicsContext.m > ngc.m
-        diff AppKit/NSGraphicsContext.m ngc.m || true
-        mv ngc.m AppKit/NSGraphicsContext.m
-        cp ../../../.ci/NSClickGestureRecognizer.m AppKit/; cp ../../../.ci/NSClickGestureRecognizer.h AppKit/include/AppKit/
-        grep -c '_compOperation = NSCompositeSourceOver' AppKit/NSGraphicsContext.m
+        git -C src/external/cfnetwork apply --stat --apply "$PWD/.ci/cfnetwork.patch"
+        cp .ci/tests/*.m tests/src/
+        for f in .ci/tests/*.m; do echo "darling_guest_test($(basename $f .m) ARCHS arm64 x86_64 i386 LIBRARIES Foundation CFNetwork)"; done >> tests/src/CMakeLists.txt
     - name: Dependencies
       run: |
         sudo apt-get update && sudo apt-get install devscripts equivs debhelper ninja-build
@@ -46,18 +42,15 @@ jobs:
           -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON -DENABLE_TESTS=ON "-DDARLING_ARCHS=x86_64;arm64;i386" > configure.log 2>&1 || { grep -A8 "CMake Error" configure.log; tail -20 configure.log; exit 1; }
     - name: Build
       run: |
-        ninja -C build -t targets all > targets
-        K=$(grep -oE '^(AppKit_lipo|AppKit_x86_64|src/external/cocotron/AppKit/AppKit):' targets | sort -u | tr -d ':' | tr '\n' ' '); echo "targets: $K"
-        [ -n "$K" ] || { grep -E 'AppKit[A-Za-z0-9_]*:' targets | cut -c1-150 | grep -v '\.o:' | head -40; exit 1; }
-        cmake --build build --target QuickLook QuickLookThumbnailing quicklook_thumbnails_{x86_64,arm64,i386} $K -- -k 0 > b.log 2>&1 || { grep -E '^FAILED|(^|[: ])(fatal )?error: |ndefined symbol|^  "_' b.log | grep -vE '^ *[0-9]+ \|' | cut -c1-300 | head -60; tail -5 b.log | cut -c1-600; echo failed > failed; }
-        grep -E '(QLThumb|QuickLook\.|NSClickGesture|NSGraphicsContext).*warning' b.log | cut -c1-260 | sort -u | head -20 || true
-        for f in QuickLook QuickLookThumbnailing; do cp "$(find build/src/frameworks/$f -maxdepth 1 -name $f -type f -size +10k | head -1)" dist/$f || true; done
-        find build/tests -name 'quicklook_thumbnails*' -type f -size +10k -exec cp {} dist/ \;
-        cp "$(find build/src/external/cocotron/AppKit -name AppKit -type f -size +500k | head -1)" dist/AppKit
-        file dist/*; gzip -9 dist/AppKit; (cd dist && sha256sum *; du -sh .); [ ! -e failed ]
+        T=(); for f in .ci/tests/*.m; do for a in arm64 x86_64 i386; do T+=("$(basename $f .m)_$a"); done; done
+        cmake --build build --target CFNetwork "${T[@]}" -- -k 0 > b.log 2>&1 || { grep -E '^FAILED|(^|[: ])(fatal )?error: |ndefined symbol|^  "_' b.log | grep -vE '^ *[0-9]+ \|' | cut -c1-300 | head -60; touch failed; }
+        grep -E '(CFURLCredential|CFURLRequest|CFURLResponse|CFSocketStream).*warning' b.log | cut -c1-260 | sort -u | head -20 || true
+        cp "$(find build/src/external/cfnetwork -name CFNetwork -type f -size +100k | head -1)" dist/CFNetwork || true
+        for t in "${T[@]}"; do find build/tests -name "$t" -type f -size +8k -exec cp {} dist/ \;; done
+        file dist/*; (cd dist && sha256sum *; du -sh .); [ ! -e failed ]
     - uses: actions/upload-artifact@v4
       if: always()
       with:
-        name: quicklook-appkit
+        name: cfnetwork
         path: dist/
         retention-days: 7
