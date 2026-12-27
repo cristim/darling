@@ -1,31 +1,190 @@
-// Black-box probe of public NSMatrix selection. Prints numbers only.
+// Copyright (C) 2026 Lubos Dolezel
+//
+// How a matrix selects cells for the program, and how the selection follows its cell
+// (https://developer.apple.com/documentation/appkit/nsmatrix). Observed on macOS 26.7.3. Prints PASS.
+// Build: clang -framework AppKit appkit-matrix-selection.m (no ARC)
 #import <AppKit/AppKit.h>
 #include <stdio.h>
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
-static NSWindow *w; static int sent;
-@interface T : NSObject @end
-@implementation T - (void) hit: (id) s { sent++; } - (void) sel: (id) s { sent += 100; } @end
-@interface C : NSButtonCell @end
-@implementation C - (NSComparisonResult) backwards: (NSCell *) o { return [o tag] < [self tag] ? NSOrderedAscending : NSOrderedDescending; } @end
-static NSMatrix *make(NSMatrixMode mode, int rows, int cols) {
-    C *p = [[[C alloc] initTextCell: @"x"] autorelease]; [p setButtonType: NSPushOnPushOffButton];
-    NSMatrix *m = [[[NSMatrix alloc] initWithFrame: NSMakeRect(0, 0, 300, 200) mode: mode prototype: p numberOfRows: rows numberOfColumns: cols] autorelease];
-    for (NSUInteger i = 0; i < [[m cells] count]; i++) [[[m cells] objectAtIndex: i] setTag: i]; [[w contentView] addSubview: m]; static T *t; if (!t) t = [T new]; [m setTarget: t]; [m setAction: @selector(hit:)]; return m;
+
+static int failures;
+static NSWindow *window;
+
+@interface TagCell : NSButtonCell
+@end
+
+@implementation TagCell
+- (NSComparisonResult) backwards: (NSCell *) other {
+    return [other tag] < [self tag] ? NSOrderedAscending : NSOrderedDescending;
 }
-static void show(const char *n, NSMatrix *m) {
-    printf("%s: states", n); for (NSCell *c in [m cells]) printf(" %d", (int) [c state]); printf(" lit"); for (NSCell *c in [m cells]) printf("%d", [c isHighlighted]);
-    printf(" selected"); for (NSCell *c in [m selectedCells]) printf(" %d", (int) [c tag]); printf(" cell %d at %d,%d sent %d\n", [m selectedCell] ? (int) [[m selectedCell] tag] : -1, (int) [m selectedRow], (int) [m selectedColumn], sent); sent = 0;
+@end
+
+static NSInteger ascending(id one, id other, void *context) {
+    return [one tag] < [other tag] ? NSOrderedAscending : NSOrderedDescending;
 }
-static void try(const char *n, void (^b)(void)) { @try { b(); } @catch (NSException *x) { printf("%s raised\n", n); } }
-int main(void) { @autoreleasepool {
-    setvbuf(stdout, NULL, _IONBF, 0); [NSApplication sharedApplication]; w = [[NSWindow alloc] initWithContentRect: NSMakeRect(100, 100, 500, 300) styleMask: NSWindowStyleMaskTitled backing: NSBackingStoreBuffered defer: NO];
-    // Which cells keep their state: cells 0, 4 and 8 are on before.
-    int r[][5] = {{1, 5, 1, 1, 0}, {1, 5, 1, 0, 0}, {5, 2, 1, 1, 0}, {5, 2, 1, 0, 0}, {1, 5, 3, 1, 1}, {2, 3, 4, 1, 1}, {5, 3, 1, 1, 1}, {0, 8, 4, 1, 1}, {0, 8, 4, 1, 0}, {8, 0, 4, 0, 1}, {4, 4, 4, 1, 0}, {0, 2, -1, 1, 0}, {-1, 5, 2, 1, 0}, {3, -1, 2, 1, 0}};
-    for (int i = 0; i < 14; i++) { int *q = r[i]; char nb[90], *n = nb; snprintf(n, 90, "from %d to %d anchor %d lit %d rect %d", q[0], q[1], q[2], q[3], q[4]); try(n, ^{ NSMatrix *m = make(NSListModeMatrix, 3, 3); [m setSelectionByRect: q[4]]; for (int k = 0; k < 9; k += 4) { [[[m cells] objectAtIndex: k] setState: 1]; [[[m cells] objectAtIndex: k] setHighlighted: YES]; } [m setSelectionFrom: q[0] to: q[1] anchor: q[2] highlight: q[3]]; show(n, m); [m removeFromSuperview]; }); }
-    for (int mode = 0; mode < 4; mode++) { char nb[90], *n = nb; snprintf(n, 90, "mode %d from 1 to 3 lit", mode); try(n, ^{ NSMatrix *m = make(mode, 3, 3); show("  new", m); [m setSelectionFrom: 1 to: 3 anchor: 1 highlight: YES]; show(n, m); [m setSelectionFrom: 3 to: 2 anchor: 1 highlight: YES]; show("  then 3 to 2", m); [m removeFromSuperview]; }); }
-    for (int mode = 0; mode < 4; mode++) try("select", ^{ NSMatrix *m = make(mode, 2, 2); printf("mode %d\n", mode); [m selectCellAtRow: 0 column: 0]; [m selectCellAtRow: 1 column: 1]; show("  0 then 3", m); [m selectCellAtRow: 1 column: 1]; show("  3 again", m); [m selectCellAtRow: 5 column: 1]; show("  no such row", m); [m setState: NSOnState atRow: 0 column: 1]; show("  1 on", m); [m setState: NSOffState atRow: 0 column: 1]; show("  1 off", m); [m selectCellAtRow: 0 column: 1]; [m setState: NSOffState atRow: 0 column: 1]; show("  selected, off", m);
-        [m setAllowsEmptySelection: YES]; [m selectCellAtRow: 0 column: 1]; [m setState: NSOffState atRow: 0 column: 1]; show("  empty allowed, off", m); [m selectAll: nil]; show("  all", m); [m deselectSelectedCell]; show("  deselectSelectedCell", m); [m removeFromSuperview]; });
-    for (int mode = 0; mode < 4; mode++) try("renew", ^{ printf("renew mode %d\n", mode); int to[][2] = {{3, 3}, {2, 2}, {4, 4}, {1, 3}, {3, 1}}; for (int k = 0; k < 5; k++) { NSMatrix *m = make(mode, 3, 3); [m selectCellAtRow: 1 column: 1]; [m renewRows: to[k][0] columns: to[k][1]]; char n[40]; snprintf(n, 40, "  %dx%d", to[k][0], to[k][1]); show(n, m); [m removeFromSuperview]; } });
-    for (int e = 0; e < 2; e++) for (int mode = 0; mode < 4; mode++) try("remove", ^{ NSMatrix *m = make(mode, 3, 3); [m setAllowsEmptySelection: e]; [m selectCellAtRow: 1 column: 1]; [m removeColumn: 1]; printf("empty %d mode %d", e, mode); show(" its column removed", m); C *c = [[[C alloc] initTextCell: @"n"] autorelease]; [c setTag: 50]; [m selectCellAtRow: 1 column: 1]; [m putCell: c atRow: 1 column: 1]; show("  replaced", m); [m removeFromSuperview]; });
-    printf("done\n");
-} return 0; }
+
+static void holds(const char *step, BOOL good) {
+    if (!good) {
+        printf("FAIL %s\n", step);
+        failures++;
+    }
+}
+
+// The cells are numbered by their tags.
+static NSMatrix *matrixOf(NSMatrixMode mode, NSInteger rows, NSInteger columns) {
+    TagCell *cell = [[[TagCell alloc] initTextCell: @"x"] autorelease];
+    [cell setButtonType: NSPushOnPushOffButton];
+    NSMatrix *matrix = [[[NSMatrix alloc] initWithFrame: NSMakeRect(0, 0, 300, 200) mode: mode prototype: cell
+                                           numberOfRows: rows numberOfColumns: columns] autorelease];
+    for (NSUInteger i = 0; i < [[matrix cells] count]; i++)
+        [[[matrix cells] objectAtIndex: i] setTag: i];
+    return matrix;
+}
+
+// The states of all cells, and the tag of the selected one (-1: none)
+static void expect(const char *step, NSMatrix *matrix, const char *states, NSInteger tag) {
+    char found[64];
+    int length = 0;
+
+    for (NSCell *cell in [matrix cells])
+        found[length++] = [cell state] ? '1' : '0';
+    found[length] = 0;
+    NSCell *selected = [matrix selectedCell];
+    NSInteger foundTag = selected ? [selected tag] : -1;
+    if (strcmp(found, states) != 0 || foundTag != tag) {
+        printf("FAIL %s: %s with cell %d, not %s with cell %d\n", step, found, (int) foundTag, states, (int) tag);
+        failures++;
+    }
+    if (selected != nil && ([matrix cellAtRow: [matrix selectedRow] column: [matrix selectedColumn]] != selected ||
+                            ![[matrix selectedCells] containsObject: selected])) {
+        printf("FAIL %s: row, column or selectedCells do not fit the selected cell\n", step);
+        failures++;
+    }
+}
+
+static void testRanges(void) {
+    static const struct {
+        int from, to, anchor, highlight, byRect;
+        const char *states;
+    } drags[] = {
+        // Cells 0, 4 and 8 are on before.
+        {1, 5, 1, 1, 0, "111111001"}, {1, 5, 1, 0, 0, "100000001"}, {5, 2, 1, 1, 0, "100000001"}, {5, 2, 1, 0, 0, "100111001"},
+        {0, 8, 4, 1, 0, "000011111"}, {4, 4, 4, 1, 0, "100010001"}, {0, 2, -1, 1, 0, "111010001"}, {1, 5, 3, 1, 1, "000111001"},
+        {2, 3, 4, 1, 1, "000110001"}, {5, 3, 1, 1, 1, "110110001"}, {0, 8, 4, 1, 1, "000011011"}, {8, 0, 4, 0, 1, "001001111"},
+    };
+
+    for (size_t i = 0; i < sizeof(drags) / sizeof(*drags); i++) {
+        NSMatrix *matrix = matrixOf(NSListModeMatrix, 3, 3);
+        char step[64];
+
+        [matrix setSelectionByRect: drags[i].byRect];
+        for (int k = 0; k < 9; k += 4) {
+            [[[matrix cells] objectAtIndex: k] setState: NSOnState];
+            [[[matrix cells] objectAtIndex: k] setHighlighted: YES];
+        }
+        [matrix setSelectionFrom: drags[i].from to: drags[i].to anchor: drags[i].anchor highlight: drags[i].highlight];
+        snprintf(step, sizeof(step), "from %d to %d, anchor %d", drags[i].from, drags[i].to, drags[i].anchor);
+        expect(step, matrix, drags[i].states, drags[i].to);
+    }
+
+    NSMatrix *matrix = matrixOf(NSRadioModeMatrix, 3, 3);
+    [matrix setSelectionFrom: 1 to: 3 anchor: 1 highlight: NO];
+    expect("a range in radio mode", matrix, "000100000", 3);
+
+    BOOL raised = NO;
+    @try {
+        [matrixOf(NSListModeMatrix, 3, 3) setSelectionFrom: 7 to: 20 anchor: 7 highlight: YES];
+    } @catch (NSException *exception) {
+        raised = YES;
+    }
+    holds("a range beyond the cells raises", raised);
+}
+
+static void testMovedCells(NSMatrixMode mode, BOOL allowsEmpty) {
+    BOOL picksFirst = mode == NSRadioModeMatrix && !allowsEmpty;
+    NSMatrix *matrix = matrixOf(mode, 3, 2);
+
+    expect("new", matrix, mode == NSRadioModeMatrix ? "100000" : "000000", mode == NSRadioModeMatrix ? 0 : -1);
+    [matrix setAllowsEmptySelection: allowsEmpty];
+    [matrix selectCellAtRow: 1 column: 1];
+    [matrix insertRow: 0];
+    [matrix insertColumn: 0];
+    expect("inserted before", matrix, "000000001000", 3);
+    [matrix removeRow: 0];
+    [matrix removeColumn: 0];
+    expect("removed before", matrix, "000100", 3);
+    [matrix sortUsingSelector: @selector(backwards:)];
+    expect("sorted", matrix, "001000", 3);
+    [matrix sortUsingFunction: ascending context: NULL];
+    expect("sorted back", matrix, "000100", 3);
+    [matrix removeRow: 1];
+    expect("its row removed", matrix, picksFirst ? "1000" : "0000", picksFirst ? 0 : -1);
+    [matrix selectCellAtRow: 1 column: 1];
+    [matrix renewRows: 2 columns: 2];
+    expect("renewed", matrix, picksFirst ? "1000" : "0000", picksFirst ? 0 : -1);
+}
+
+static void testStates(void) {
+    NSMatrix *radio = matrixOf(NSRadioModeMatrix, 2, 2);
+    [radio setState: NSOnState atRow: 0 column: 1];
+    expect("radio on", radio, "0100", 1);
+    [radio setState: NSOffState atRow: 0 column: 1];
+    [radio deselectSelectedCell];
+    [radio selectAll: nil];
+    [radio selectCellAtRow: 5 column: 1];
+    expect("radio stays", radio, "0100", 1);
+    [radio setAllowsEmptySelection: YES];
+    [radio setState: NSOffState atRow: 0 column: 1];
+    expect("radio off", radio, "0000", -1);
+
+    NSMatrix *track = matrixOf(NSTrackModeMatrix, 2, 2);
+    [track selectCellAtRow: 0 column: 0];
+    [track selectCellAtRow: 1 column: 1];
+    expect("track mode keeps the states", track, "1001", 3);
+    [track setState: NSOnState atRow: 0 column: 1];
+    expect("track mode on", track, "1101", 3);
+    [track selectAll: nil];
+    expect("track mode all", track, "1111", 3);
+    [track deselectSelectedCell];
+    expect("track mode deselected", track, "1110", -1);
+
+    NSMatrix *list = matrixOf(NSListModeMatrix, 2, 2);
+    [list selectCellAtRow: 0 column: 0];
+    [list selectCellAtRow: 1 column: 1];
+    expect("list mode selects one", list, "0001", 3);
+    holds("list mode highlights one", [[list selectedCells] count] == 1);
+    [list selectAll: nil];
+    expect("list mode all", list, "1111", 3);
+    holds("list mode highlights all", [[list selectedCells] count] == 4);
+    [list deselectSelectedCell];
+    expect("list mode deselected", list, "1110", -1);
+}
+
+static void testAbort(void) {
+    NSTextField *field = [[[NSTextField alloc] initWithFrame: NSMakeRect(0, 0, 100, 22)] autorelease];
+
+    [[window contentView] addSubview: field];
+    [field setStringValue: @"old"];
+    holds("nothing to abort", ![field abortEditing]);
+    [window makeFirstResponder: field];
+    [(NSTextView *) [field currentEditor] insertText: @"new" replacementRange: NSMakeRange(NSNotFound, 0)];
+    holds("aborted", [field abortEditing] && [[field stringValue] isEqual: @"old"] && [field currentEditor] == nil);
+    holds("aborted once", ![field abortEditing]);
+}
+
+int main(void) {
+    @autoreleasepool {
+        [NSApplication sharedApplication];
+        window = [[NSWindow alloc] initWithContentRect: NSMakeRect(100, 100, 500, 300) styleMask: NSTitledWindowMask
+                                               backing: NSBackingStoreBuffered defer: NO];
+        testRanges();
+        for (int mode = 0; mode < 4; mode++) {
+            testMovedCells(mode, NO);
+            testMovedCells(mode, YES);
+        }
+        testStates();
+        testAbort();
+        printf("%s\n", failures ? "FAIL" : "PASS");
+    }
+    return failures != 0;
+}
