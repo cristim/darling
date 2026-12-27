@@ -1,0 +1,29 @@
+name: TabularData texts
+on: {push: {branches: ['ci-proof/tabulardata-words-3']}}
+permissions: {contents: read}
+concurrency: {group: tabulardata-words-3, cancel-in-progress: true}
+jobs:
+  ours:
+    runs-on: ubuntu-24.04
+    container: swift:6.3.3-jammy
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@v4
+      with: {repository: cristim/darling-swift, ref: c440a061679d922b5b1b0811203f3632dbd733ab, lfs: false}
+    - shell: bash
+      run: |
+        mkdir -p b s
+        printf '%s\n' 'import Foundation' 'public protocol TopLevelDecoder<Input> { associatedtype Input; func decode<T: Decodable>(_ type: T.Type, from: Input) throws -> T }' 'public protocol TopLevelEncoder<Output> { associatedtype Output; func encode<T: Encodable>(_ value: T) throws -> Output }' 'extension JSONDecoder: TopLevelDecoder {}' 'extension JSONEncoder: TopLevelEncoder {}' > Combine.swift
+        swiftc -emit-library -emit-module -module-name Combine -swift-version 5 Combine.swift -o b/libCombine.so -emit-module-path b/Combine.swiftmodule 2>&1 | grep error:
+        swiftc -I b -L b -lCombine -emit-library -emit-module -module-name TabularData -swift-version 5 overlays/TabularData/*.swift -o b/libTabularData.so -emit-module-path b/TabularData.swiftmodule 2>&1 | grep -E 'error:' | sort -u | head -20
+        bad=0; for t in core csv json ops; do f=overlays/tests/tabulardata_$t.swift; [ -f $f ] || { echo "NONE $t"; continue; }
+        swiftc -swift-version 5 $f -I b -L b -lTabularData -lCombine -Xlinker -rpath -Xlinker $PWD/b -o b/$t 2>&1 | grep error: | head; b/$t s > o 2>&1; r=$?; [ $r = 0 ] || bad=1; echo "RESULT ours $t rc $r: $(grep -c ^FAIL o) failures, $(tail -1 o | cut -c1-120)"; grep ^FAIL o | cut -c1-160 | head; done; exit $bad
+  apple:
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@v4
+      with: {repository: cristim/darling-swift, ref: c440a061679d922b5b1b0811203f3632dbd733ab, lfs: false}
+    - run: |
+        mkdir -p b s; bad=0; for t in core csv json ops; do f=overlays/tests/tabulardata_$t.swift; [ -f $f ] || continue
+        swiftc -swift-version 5 $f -o b/$t 2>&1 | grep error: | head; b/$t s > o 2>&1; r=$?; [ $r = 0 ] || bad=1; echo "RESULT apple $t rc $r: $(grep -c ^FAIL o) failures at lines $(sed -n 's/^FAIL line \([0-9]*\).*/\1/p' o | tr '\n' ' ')"; done; exit $bad
