@@ -149,7 +149,7 @@ static void testLayers(void)
 	((void (*)(id))find("KillLayerAnimations"))(layer);
 	expect([[layer animationKeys] count] == 0 && [[child animationKeys] count] == 1, "animations of the layer only");
 	for (NSString *each in words("backgroundColor borderColor borderWidth bounds contents cornerRadius filters hidden onOrderIn position"))
-		expect([[[layer actions] objectForKey:each] isEqual:[NSNull null]], [each UTF8String]);
+		expect([[layer actions] objectForKey:each] == [NSNull null], [each UTF8String]);
 
 	CALayer *shadow = ((id (*)(id))find("CreateShadowLayer"))(layer);
 	expect([shadow isKindOfClass:NSClassFromString(@"AMPShadowLayer")] && [[layer sublayers] lastObject] == shadow, "place of the shadow layer");
