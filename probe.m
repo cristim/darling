@@ -173,7 +173,9 @@ CGPathRef CAPathCreateRange(CGPathRef path, double start, double end) {
     for (NSUInteger i = 0; lengths != NULL && i < count; i++)
         total += lengths[i] = CAPathSegmentLength(&segments[i], 0, NULL);
 
-    if (total > 0) {
+    if (total == 0 && count > 0) { // only points, which show with round caps
+        range = CGPathCreateMutableCopy(path);
+    } else if (total > 0) {
         BOOL drawing = NO; // the segment before this one is in the range up to its end
         BOOL whole = NO;   // and so is the subpath from its start
 
