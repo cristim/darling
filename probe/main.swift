@@ -98,7 +98,8 @@ func make(_ options: SessionManager.Options, tracking: Bool = false) -> (AppSess
 	manager.processorManager.add(eventProcessor: collector)
 	return (app, manager, collector)
 }
-func failed<Event>(_ result: EventSubmitResult<Event>) -> Bool { if case .success = result { false } else { true } }
+/// By the name of the case: the values that belong to it are not known, so macOS has another symbol for it.
+func failed<Event>(_ result: EventSubmitResult<Event>) -> Bool { Mirror(reflecting: result).children.first?.label != "success" }
 
 func strict() {
 	let (app, manager, collector) = make([], tracking: true)
