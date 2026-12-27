@@ -1,0 +1,127 @@
+// SPDX-License-Identifier: Apache-2.0
+// SwiftData: DefaultStore keeps declared inverses right when it merges rows, as macOS 26 does (PROBES.md, P37). Uses the
+// -enable-testing build. Marker: SWIFTOVL-SWIFTDATA-4A9D
+import Darwin
+import Foundation
+@testable import SwiftData
+
+let marker = "SWIFTOVL-SWIFTDATA-4A9D"
+var failures = 0
+setvbuf(stdout, nil, _IONBF, 0)
+func check(_ condition: Bool, _ label: String) {
+    print(condition ? "ok:" : "FAIL:", label)
+    if !condition { failures += 1 }
+}
+
+final class Person: PersistentModel {
+    var persistentBackingData: any BackingData<Person>
+    init(backingData: any BackingData<Person>) { persistentBackingData = backingData }
+    static var schemaMetadata: [Schema.PropertyMetadata] {
+        [.init(name: "key", keypath: \Person.key, defaultValue: 0, metadata: Schema.Attribute(.unique)),
+         .init(name: "alt", keypath: \Person.alt, defaultValue: nil, metadata: Schema.Attribute(.unique)),
+         .init(name: "pass", keypath: \Person.pass, defaultValue: nil, metadata: Schema.Relationship(inverse: \Pass.holder)),
+         .init(name: "club", keypath: \Person.club, defaultValue: nil, metadata: Schema.Relationship()),
+         .init(name: "liked", keypath: \Person.liked, defaultValue: nil, metadata: Schema.Relationship())]
+    }
+    var key: Int { get { getValue(forKey: \.key) } set { setValue(forKey: \.key, to: newValue) } }
+    var alt: Int? { get { getValue(forKey: \.alt) } set { setValue(forKey: \.alt, to: newValue) } }
+    var pass: Pass? { get { getValue(forKey: \.pass) } set { setValue(forKey: \.pass, to: newValue) } }
+    var club: Club? { get { getValue(forKey: \.club) } set { setValue(forKey: \.club, to: newValue) } }
+    var liked: Club? { get { getValue(forKey: \.liked) } set { setValue(forKey: \.liked, to: newValue) } }
+}
+final class Pass: PersistentModel {
+    var persistentBackingData: any BackingData<Pass>
+    init(backingData: any BackingData<Pass>) { persistentBackingData = backingData }
+    static var schemaMetadata: [Schema.PropertyMetadata] {
+        [.init(name: "holder", keypath: \Pass.holder, defaultValue: nil, metadata: Schema.Relationship())]
+    }
+    var holder: Person? { get { getValue(forKey: \.holder) } set { setValue(forKey: \.holder, to: newValue) } }
+}
+/// The to-many side declares the inverse; `liked` has none anywhere.
+final class Club: PersistentModel {
+    var persistentBackingData: any BackingData<Club>
+    init(backingData: any BackingData<Club>) { persistentBackingData = backingData }
+    static var schemaMetadata: [Schema.PropertyMetadata] {
+        [.init(name: "members", keypath: \Club.members, defaultValue: nil, metadata: Schema.Relationship(inverse: \Person.club))]
+    }
+    var members: [Person]? { get { getValue(forKey: \.members) } set { setValue(forKey: \.members, to: newValue) } }
+}
+
+let state = EditingState()
+let store = try DefaultStore(ModelConfiguration(schema: Schema([Person.self, Pass.self, Club.self]), isStoredInMemoryOnly: true))
+@discardableResult
+func save(_ inserted: [DefaultSnapshot] = [], updated: [DefaultSnapshot] = []) throws -> DataStoreSaveChangesResult<DefaultSnapshot> {
+    try store.save(DataStoreSaveChangesRequest(inserted: inserted, updated: updated, deleted: [], editingState: state))
+}
+func row(_ id: PersistentIdentifier) -> DefaultSnapshot { try! store.cachedSnapshots(for: [id], editingState: state)[id]! }
+func edited(_ id: PersistentIdentifier, _ values: [String: StoredValue]) -> DefaultSnapshot {
+    DefaultSnapshot(persistentIdentifier: id, values: row(id).values.merging(values) { $1 })
+}
+func new(_ entity: String, _ values: [String: StoredValue]) -> DefaultSnapshot {
+    DefaultSnapshot(persistentIdentifier: .temporary(entityName: entity), values: values)
+}
+func person(_ key: Int, pass: PersistentIdentifier? = nil, club: PersistentIdentifier? = nil, liked: PersistentIdentifier? = nil) -> DefaultSnapshot {
+    new("Person", ["key": .int(Int64(key)), "pass": .ref(pass), "club": .ref(club), "liked": .ref(liked)])
+}
+func pass() -> DefaultSnapshot { new("Pass", ["holder": .ref(nil)]) }
+func club() -> DefaultSnapshot { new("Club", ["members": .ref(nil)]) }
+/// Saves rows and returns their permanent identifiers, in order.
+func add(_ rows: [DefaultSnapshot]) throws -> [PersistentIdentifier] {
+    let result = try save(rows)
+    return rows.map { result.remappedIdentifiers[$0.persistentIdentifier]! }
+}
+/// A person and a pass pointing at each other, as a context would send them.
+func holding(_ key: Int) throws -> (person: PersistentIdentifier, pass: PersistentIdentifier) {
+    let card = pass()
+    let owner = person(key, pass: card.persistentIdentifier)
+    let ids = try add([owner, DefaultSnapshot(persistentIdentifier: card.persistentIdentifier, values: ["holder": .ref(owner.persistentIdentifier)])])
+    return (ids[0], ids[1])
+}
+
+// One to one: an upsert replaces a to-one.
+let first = try holding(1)
+let card = try add([pass()])[0]
+let result = try save([person(1, pass: card)])
+check(row(first.person).values["pass"] == .ref(card) && row(card).values["holder"] == .ref(first.person), "the new target points at the row")
+check(row(first.pass).values["holder"] == .ref(nil), "the old target no longer does")
+check(Set(result.snapshotsToReregister.keys) == [first.person, first.pass, card], "the row and both targets are to be reregistered")
+// The new target already has a partner.
+let second = try holding(2)
+let taken = try save([person(1, pass: second.pass)])
+check(row(second.person).values["pass"] == .ref(nil) && row(second.pass).values["holder"] == .ref(first.person), "a taken target leaves its former partner")
+check(row(card).values["holder"] == .ref(nil) && taken.snapshotsToReregister[second.person] != nil, "and the former partner is to be reregistered")
+// An updated duplicate hands its to-one over, or clears the holder's.
+let third = try holding(3)
+try save(updated: [edited(third.person, ["key": .int(1)])])
+check(row(first.person).values["pass"] == .ref(third.pass) && row(third.pass).values["holder"] == .ref(first.person), "a merge moves the to-one and its inverse")
+check(row(second.pass).values["holder"] == .ref(nil), "a merge clears the replaced target's inverse")
+
+// One to many, declared on the to-many side.
+let clubs = try add([club(), club(), club()])
+let member = try add([person(10, club: clubs[0])])[0]
+try save(updated: [edited(clubs[0], ["members": .refs([member])])])
+try save([person(10, club: clubs[1])])
+check(row(clubs[0]).values["members"] == .refs([]), "an overwritten to-one leaves the old list")
+check(row(clubs[1]).values["members"] == .refs([member]), "and joins the new one, also a nil list")
+try save([person(10, club: clubs[1])])
+check(row(clubs[1]).values["members"] == .refs([member]), "once")
+// The updated row's to-one wins over the holder's, so the moving row must not stay listed where it was.
+let mover = try add([person(11, club: clubs[2])])[0]
+try save(updated: [edited(clubs[2], ["members": .refs([mover])])])
+try save(updated: [edited(mover, ["key": .int(10)])])
+check(row(member).values["club"] == .ref(clubs[2]) && row(clubs[2]).values["members"] == .refs([member]), "a merged row is listed once, as the holder")
+check(row(clubs[1]).values["members"] == .refs([]), "the holder left its old list")
+
+// A row that moves onto the value of an already merged row hands nothing over, so it leaves its lists.
+let kept = try add([person(20)])[0]
+let gone = try add([person(21)])[0]
+let late = try add([person(22, club: clubs[0])])[0]
+try save(updated: [edited(clubs[0], ["members": .refs([late])]), edited(gone, ["alt": .int(5)])])
+try save(updated: [edited(gone, ["key": .int(20)]), edited(late, ["alt": .int(5)])])
+check(row(kept).values["club"] == .ref(nil) && row(clubs[0]).values["members"] == .refs([]), "a row merged without handing over leaves its list")
+
+// No inverse declared: only the to-one changes.
+try save([person(10, liked: clubs[0])])
+check(row(member).values["liked"] == .ref(clubs[0]) && row(clubs[0]).values["members"] == .refs([]), "without a declared inverse nothing else changes")
+
+if failures == 0 { print("PASS: \(marker)") } else { print("FAILED: \(failures) checks"); exit(1) }
