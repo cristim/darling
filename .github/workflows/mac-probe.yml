@@ -1,0 +1,24 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/mac-sp2']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e; mkdir -p out; cp test_private.swift /tmp/t.swift; rm test_private.swift
+          I=/System/Library/Frameworks/Speech.framework/Versions/A/Speech
+          for a in x86_64 arm64; do ( mkdir -p m-$a/run; xcrun swiftc -O -swift-version 5 -target $a-apple-macos15.0 -enable-library-evolution -emit-library -emit-module -emit-module-path m-$a/Speech.swiftmodule -parse-as-library -module-name Speech -import-underlying-module *.swift -framework Speech -Xlinker -install_name -Xlinker $I -o m-$a/libSpeechOurs.dylib 2>$a.log; echo "SY $a library $?"; grep -oE '[A-Za-z_]+\.swift:[0-9]+:[0-9]+: error.*' $a.log | sort -u | head -8 | sed 's/^/SY /'
+          xcrun swiftc -O -swift-version 5 -target $a-apple-macos15.0 -parse-as-library -I m-$a -L m-$a -lSpeechOurs /tmp/t.swift -Xfrontend -disable-autolink-framework -Xfrontend Speech -o out/speech.$a 2>t$a.log; echo "SY $a test $?"; grep -oE '[a-z]+\.swift:[0-9]+:[0-9]+: error.*' t$a.log | sort -u | head -8 | sed 's/^/SY /'; grep -A3 -E 'Undefined|ld: ' t$a.log | head -5 | sed 's/^/SY /'
+          cp out/speech.$a m-$a/run/t; install_name_tool -id @rpath/libSpeechOurs.dylib m-$a/libSpeechOurs.dylib 2>/dev/null; install_name_tool -change $I $PWD/m-$a/libSpeechOurs.dylib m-$a/run/t 2>/dev/null; codesign -f -s - m-$a/libSpeechOurs.dylib m-$a/run/t 2>/dev/null; ( m-$a/run/t 2>/dev/null; echo "exit $?" ) | sed "s/^/SY $a /" ) > $a.txt & done; wait; cat x86_64.txt arm64.txt; true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bins
+          path: out
