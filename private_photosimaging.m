@@ -23,8 +23,8 @@ static const char *const frameworks[][3] = {
 		"DGCurvesOperation:DGOperation DGImageBuffer:NSObject DGLevelsOperation:DGOperation "
 		"DGMutableBrushStroke:DGBrushStroke DGMutableImageBuffer:DGImageBuffer DGOperation:IPAEditOperation "
 		"DGOperationMgr:NSObject DGPortraitEffectOperation:DGOperation DGRetouchUtils:NSObject "
-		"DGSelectiveColorOperation:DGOperation IPAEditOperation:NSObject IPAOperation:DGOperation "
-		"IPAPhotoEffect:NSObject IPAPhotoEffectOperation:IPAOperation PACGImage:NSObject PALog:NSObject ",
+		"DGSelectiveColorOperation:DGOperation IPAOperation:DGOperation IPAPhotoEffect:NSObject "
+		"IPAPhotoEffectOperation:IPAOperation PACGImage:NSObject PALog:NSObject ",
 		"IPAPhotoEffectOperation_Input_EffectIntensity IPAPhotoEffectOperation_Input_EffectNumber "
 		"IPAPhotoEffectOperation_Input_EffectVersion kDGAttributeHidden kDGAttributeInterfaceType "
 		"kDGAttributeMenuLabelKeys kDGAttributeTypeMaster kDGInterfaceCustomView kDGInterfaceMenu "
@@ -53,7 +53,7 @@ static const char *const frameworks[][3] = {
 		"kDGAttributeSliderMin CGPointOffset CGRectScale CGVectorScale DGIntersectionRect DG_RGBToTempTint "
 		"DGUnionRect DG_XYToTempTint_dng roundDGCurvePoint " },
 	{ "/System/Library/PrivateFrameworks/PhotosImagingFoundation.framework/PhotosImagingFoundation",
-		"IPAColorProfile:NSObject IPAImageSizePolicy:NSObject ",
+		"IPAColorProfile:NSObject IPAEditOperation:NSObject IPAImageSizePolicy:NSObject ",
 		"IPALivePhotoAdjustment_AutoLoop_Flavor_AutoLoop IPALivePhotoAdjustment_AutoLoop_Flavor_LongExposure "
 		"IPALivePhotoAdjustment_AutoLoop_Flavor_Mirror IPALivePhotoAdjustment_AutoLoop_Flavor "
 		"IPALivePhotoAdjustment_AutoLoop_Identifier IPALivePhotoAdjustment_AutoLoop_Recipe "
@@ -287,8 +287,8 @@ static void testOrientations(void)
 		POINT(IPAOrientationTransformVector, (NSInteger, CGPoint), (i, P(10, 20)), vectors[i][0], vectors[i][1]);
 		POINT(IPAOrientationTransformImageSize, (NSInteger, CGPoint), (i, P(100, 50)), i < 5 ? 100 : 50, i < 5 ? 50 : 100);
 	}
-	static const int turns[][2] = { { 0, 1 }, { 90, 6 }, { 180, 3 }, { 270, 8 }, { 360, 1 }, { -90, 8 }, { 45, 1 }, { 450, 6 }, { -180, 3 }, { -270, 6 }, { 720, 1 }, { 89, 1 }, { 91, 1 } };
-	for (int i = 0; i < 13; i++) expect(rotation(turns[i][0]) == turns[i][1], "IPAOrientationFromClockwiseRotation");
+	static const int turns[][2] = { { 0, 1 }, { 90, 6 }, { 180, 3 }, { 270, 8 }, { 360, 1 }, { -90, 8 }, { 45, 1 }, { 450, 6 }, { -180, 3 }, { -270, 6 }, { 720, 1 }, { 89, 1 }, { 91, 6 }, { 135, 6 } };
+	for (int i = 0; i < 14; i++) expect(rotation(turns[i][0]) == turns[i][1], "IPAOrientationFromClockwiseRotation");
 }
 
 static void testRatios(void)
