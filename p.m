@@ -71,18 +71,11 @@ static void test(Class kind) {
 // A modal session goes on when its panel has no close button.
 static void testModal(void) {
     NSWindow *panel = makeWindow([NSPanel class], NSWindowStyleMaskTitled, nil);
-    __block BOOL went = NO;
-    CFRunLoopRef loop = CFRunLoopGetMain();
-    CFRunLoopPerformBlock(loop, (CFStringRef) NSModalPanelRunLoopMode, ^{
-        [panel performClose: nil];
-        CFRunLoopPerformBlock(loop, (CFStringRef) NSModalPanelRunLoopMode, ^{
-            went = YES;
-            [NSApp stopModalWithCode: 7];
-        });
-        CFRunLoopWakeUp(loop);
-    });
-    NSModalResponse code = [NSApp runModalForWindow: panel];
-    CHECK(went && code == 7);
+    NSModalSession session = [NSApp beginModalSessionForWindow: panel];
+    [panel performClose: nil];
+    CHECK([NSApp runModalSession: session] == NSModalResponseContinue);
+    CHECK([panel isVisible]);
+    [NSApp endModalSession: session];
     discard(panel);
 }
 
