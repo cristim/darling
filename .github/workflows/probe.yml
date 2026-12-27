@@ -1,0 +1,20 @@
+name: paperkit catalyst probe
+on: push
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: probe
+        run: |
+          sw_vers; cd probe; SDK=$(xcrun --show-sdk-path); I="$SDK/System/iOSSupport"; X=t.app/Contents; mkdir -p $X/MacOS
+          printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>org.darlinghq.probe.markup</string><key>CFBundleExecutable</key><string>probe</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleName</key><string>probe</string></dict></plist>' > $X/Info.plist
+          swiftc -swift-version 5 -target x86_64-apple-ios26.0-macabi -sdk "$SDK" -F "$I/System/Library/Frameworks" -I "$I/usr/lib/swift" -L "$I/usr/lib/swift" main.swift -o $X/MacOS/probe
+          codesign -s - -f t.app; r=0; echo "=== app"; perl -e 'alarm 60; exec @ARGV' $X/MacOS/probe || { echo "exit $?"; r=1; }
+          cp $X/MacOS/probe bare; echo "=== bare"; perl -e 'alarm 60; exec @ARGV' ./bare || echo "exit $?"; exit $r
