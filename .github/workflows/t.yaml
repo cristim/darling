@@ -1,0 +1,38 @@
+name: OpenAttributeGraph flagged attributes
+on:
+  push:
+    branches: ['ci-proof/oag-flagged*']
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - {name: debug, src: new, args: '-c debug'}
+        - {name: release, src: new, args: '-c release'}
+        - {name: asan, src: new, args: '-c debug --sanitize=address'}
+        - {name: before-release, src: old, args: '-c release --filter InvalidationCostTests'}
+        - {name: mutant-destroyed, src: noerase, args: '-c debug --filter destroyedAttributesAreNotVisited'}
+        - {name: mutant-destroyed-asan, src: noerase, args: '-c debug --sanitize=address --filter destroyedAttributesAreNotVisited'}
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    container: {image: 'swift:6.3.3-jammy', options: '--cap-add=SYS_PTRACE'}
+    env: {OPENATTRIBUTEGRAPH_WERROR: 1, OPENATTRIBUTEGRAPH_TEST_HOOKS: 1, ASAN_OPTIONS: detect_leaks=0}
+    steps:
+    - uses: actions/checkout@v4
+      with: {path: kit}
+    - shell: bash
+      run: |
+        git init -q oag && cd oag
+        git fetch -q --depth 1 https://github.com/darlinghq/OpenAttributeGraph.git 5ac4a46ae75c704b83e9d03174f5934d694b6ff0 && git checkout -q FETCH_HEAD
+        git submodule update -q --init --depth 1
+        cp ../kit/k/${{ matrix.src }}.cpp Sources/OpenAttributeGraphCxx/Attribute/OAGAttribute.cpp
+        cp ../kit/k/cost.new.swift Tests/OpenAttributeGraphShimsTests/InvalidationCostTests.swift
+        cp ../kit/k/upd.new.swift Tests/OpenAttributeGraphShimsTests/SubgraphUpdateTests.swift
+        swift test ${{ matrix.args }} > ../full.log 2>&1 && rc=0 || rc=$?
+        echo "== errors"; grep -nE -A6 '(^|[: ])error: |AddressSanitizer|Fatal' ../full.log | head -90 || true
+        echo "== tests"; grep -E '✘|Test run|Executed|dirty checks|40000 more|^#[0-9]' ../full.log | head -50 || true
+        echo "== tail"; tail -6 ../full.log; exit $rc
