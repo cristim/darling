@@ -73,8 +73,12 @@ int main(void)
         [entry setValue:text forKey:@"textElement"];
         PHProjectJournalEntryElement *entryCopy = decoded(entry);
         CHECK(entryCopy.date.timeIntervalSinceReferenceDate == 5 && [entryCopy.textElement.text isEqual:@"words"]);
+        [entry setValue:nil forKey:@"date"];
+        CHECK(decoded(entry) == nil);
         PHCloudIdentifier *cloud = [[PHCloudIdentifier alloc] initWithStringValue:@"A:B:C"];
         CHECK([cloud.stringValue isEqual:@"A:B:C"] && [decoded(cloud) isEqual:cloud] && [[cloud copy] isEqual:cloud]);
+        PHCloudIdentifier *notFound = PHCloudIdentifier.notFoundIdentifier;
+        CHECK([notFound.stringValue isEqual:@"::"] && decoded(notFound) == nil);
         for (NSString *string in @[@"", @"plain", @"::", @"A::C", @":B:C"])
             CHECK([[PHCloudIdentifier alloc] initWithStringValue:string] == nil);
         CHECK([[[PHCloudIdentifier alloc] initWithStringValue:@"A:B"].stringValue isEqual:@"A:B:"]);
@@ -82,6 +86,16 @@ int main(void)
         [asset setValue:cloud forKey:@"cloudAssetIdentifier"];
         PHProjectAssetElement *assetCopy = decoded(asset);
         CHECK([assetCopy.cloudAssetIdentifier isEqual:cloud]);
+        PHProjectRegionOfInterest *region = makeEmpty(PHProjectRegionOfInterest.class);
+        [region setValue:@"face" forKey:@"identifier"];
+        [asset setValue:@[region] forKey:@"regionsOfInterest"];
+        assetCopy = decoded(asset);
+        CHECK([assetCopy.regionsOfInterest.firstObject.identifier isEqual:@"face"]);
+        entry = makeEmpty(PHProjectJournalEntryElement.class);
+        [entry setValue:NSDate.date forKey:@"date"];
+        [entry setValue:asset forKey:@"assetElement"];
+        entryCopy = decoded(entry);
+        CHECK([entryCopy.assetElement.cloudAssetIdentifier isEqual:cloud] && entryCopy.textElement == nil);
         PHProjectSection *section = makeEmpty(PHProjectSection.class);
         PHProjectSectionContent *content = makeEmpty(PHProjectSectionContent.class);
         [content setValue:@[text, asset] forKey:@"elements"];
