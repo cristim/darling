@@ -26,6 +26,10 @@ struct Test {
         check(configuration.filter == .any(of: [.images, .not(.screenshots)]), "equal filters")
         check(PHPickerFilter.images != .videos, "different filters")
 
+        var changed = configuration
+        changed.selectionLimit = 5
+        check(configuration.selectionLimit == 3, "a configuration is a value")
+
         let update = PHPickerConfiguration.Update()
         check(update.selectionLimit == nil && update.edgesWithoutContentMargins == nil, "an update starts empty")
 
@@ -33,6 +37,9 @@ struct Test {
         let picker = PHPickerViewController(configuration: configuration)
         check(picker.configuration.selectionLimit == 3, "configuration of the picker")
         check(picker.configuration.preferredAssetRepresentationMode == .current, "representation of the picker")
+        changed = picker.configuration
+        changed.selectionLimit = 5
+        check(picker.configuration.selectionLimit == 3, "the picker keeps its configuration")
         picker.updatePicker(using: update)
         check(picker.configuration.selectionLimit == 3, "an empty update")
 

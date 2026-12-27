@@ -4,6 +4,10 @@
 #import <AppKit/AppKit.h>
 #import <Photos/Photos.h>
 #import <PhotosUI/PhotosUI.h>
+#include <spawn.h>
+#include <sys/wait.h>
+
+extern char **environ;
 
 static int failures;
 #define CHECK(condition) do { \
@@ -66,32 +70,45 @@ static PHPickerViewController *makePicker(PHPickerConfiguration *configuration, 
     return picker;
 }
 
-static void testBrowser(void)
+static NSString *status(NSViewController *picker)
 {
-    // The files are the newest ones of the Pictures folder, so they are its first rows.
-    NSFileManager *files = NSFileManager.defaultManager;
-    NSURL *pictures = [files URLsForDirectory:NSPicturesDirectory inDomains:NSUserDomainMask].firstObject;
-    NSURL *folder = [pictures URLByAppendingPathComponent:NSUUID.UUID.UUIDString];
-    CHECK([files createDirectoryAtURL:folder withIntermediateDirectories:YES attributes:nil error:NULL]);
-    NSArray *names = @[@"first.png", @"second.png", @"clip.mov", @"note.txt"];
-    for (NSUInteger i = 0; i < names.count; i++) {
-        NSURL *url = [folder URLByAppendingPathComponent:names[i]];
-        [[names[i] dataUsingEncoding:NSUTF8StringEncoding] writeToURL:url atomically:YES];
-        NSDate *date = [NSDate dateWithTimeIntervalSinceNow:3600 - 60.0 * i];
-        [files setAttributes:@{NSFileModificationDate: date} ofItemAtPath:url.path error:NULL];
-    }
+    NSTextField *field = findView(picker.view, ^BOOL(NSView *view) {
+        return [view isKindOfClass:NSTextField.class] && view.superview == picker.view;
+    });
+    return field.stringValue;
+}
 
+// A picker that has listed its files.
+static PHPickerViewController *readyPicker(PHPickerConfiguration *configuration, Receiver *receiver)
+{
+    PHPickerViewController *picker = makePicker(configuration, receiver);
+    CHECK(waitFor(^BOOL{ return ![status(picker) isEqual:@"Loading…"]; }));
+    return picker;
+}
+
+static void selectRows(NSTableView *list, NSUInteger first, NSUInteger count)
+{
+    [list selectRowIndexes:[NSIndexSet indexSetWithIndexesInRange:NSMakeRange(first, count)] byExtendingSelection:NO];
+}
+
+// What a click that proposes these rows would select.
+static NSUInteger allowed(NSTableView *list, NSUInteger count)
+{
+    NSIndexSet *proposed = [NSIndexSet indexSetWithIndexesInRange:NSMakeRange(0, count)];
+    return [list.delegate tableView:list selectionIndexesForProposedSelection:proposed].count;
+}
+
+static void testResults(void)
+{
     Receiver *receiver = [Receiver new];
     PHPickerConfiguration *configuration = [PHPickerConfiguration new];
     configuration.selectionLimit = 2;
-    PHPickerViewController *picker = makePicker(configuration, receiver);
+    PHPickerViewController *picker = readyPicker(configuration, receiver);
     NSTableView *list = table(picker);
-    CHECK(list != nil && button(picker, @"Add") != nil && !button(picker, @"Add").enabled);
-    CHECK(waitFor(^BOOL{ return list.numberOfRows >= 3; }));
-    NSInteger all = list.numberOfRows;
+    CHECK(list.numberOfRows == 3 && !button(picker, @"Add").enabled);
 
-    // The results are in the order of the selection.
-    [list selectRowIndexes:[NSIndexSet indexSetWithIndex:1] byExtendingSelection:NO];
+    // Newest first: first.png, second.png, clip.mov. The results are in the order of the selection.
+    selectRows(list, 1, 1);
     [list selectRowIndexes:[NSIndexSet indexSetWithIndex:0] byExtendingSelection:YES];
     CHECK(button(picker, @"Add").enabled);
     [button(picker, @"Add") performClick:nil];
@@ -99,40 +116,77 @@ static void testBrowser(void)
     PHPickerResult *result = receiver.results.firstObject;
     CHECK(result.assetIdentifier == nil && [result.itemProvider.suggestedName isEqual:@"second"]);
     CHECK([result.itemProvider hasItemConformingToTypeIdentifier:@"public.image"]);
-    CHECK([result.itemProvider.registeredTypeIdentifiers containsObject:@"public.png"]);
-    __block NSString *text = nil;
-    [result.itemProvider loadFileRepresentationForTypeIdentifier:@"public.png" completionHandler:^(NSURL *url, NSError *error) {
+    CHECK([result.itemProvider.registeredTypeIdentifiers isEqual:@[@"public.png"]]);
+    __block NSString *text = nil, *extension = nil;
+    [result.itemProvider loadFileRepresentationForTypeIdentifier:@"public.image" completionHandler:^(NSURL *url, NSError *error) {
         NSString *read = [NSString stringWithContentsOfURL:url encoding:NSUTF8StringEncoding error:NULL] ?: @"";
-        dispatch_async(dispatch_get_main_queue(), ^{ text = read; });
+        dispatch_async(dispatch_get_main_queue(), ^{ extension = url.pathExtension; text = read; });
     }];
-    CHECK(waitFor(^BOOL{ return text != nil; }) && [text isEqual:@"second.png"]);
+    CHECK(waitFor(^BOOL{ return text != nil; }) && [text isEqual:@"second.png"] && [extension isEqual:@"png"]);
 
-    // The picker finishes once.
+    // The picker finishes once, until it is shown again.
     [button(picker, @"Cancel") performClick:nil];
     CHECK(receiver.calls == 1);
-    receiver = [Receiver new];
-    picker = makePicker([PHPickerConfiguration new], receiver);
+    [picker viewWillAppear];
+    CHECK(waitFor(^BOOL{ return ![status(picker) isEqual:@"Loading…"]; }) && list.selectedRow == -1);
     [button(picker, @"Cancel") performClick:nil];
-    CHECK(receiver.calls == 1 && receiver.results != nil && receiver.results.count == 0);
+    CHECK(receiver.calls == 2 && receiver.results != nil && receiver.results.count == 0);
 
-    // A filter leaves out the other files.
+    // Preselected assets cannot be deselected here, so they are in both results.
+    configuration = [[PHPickerConfiguration alloc] initWithPhotoLibrary:PHPhotoLibrary.sharedPhotoLibrary];
+    configuration.preselectedAssetIdentifiers = @[@"kept"];
+    picker = readyPicker(configuration, receiver);
+    selectRows(table(picker), 0, 1);
+    [button(picker, @"Add") performClick:nil];
+    CHECK(receiver.results.count == 2 && [receiver.results.firstObject.assetIdentifier isEqual:@"kept"]);
+    picker = readyPicker(configuration, receiver);
+    [button(picker, @"Cancel") performClick:nil];
+    CHECK(receiver.results.count == 1 && [receiver.results.firstObject.assetIdentifier isEqual:@"kept"]);
+}
+
+static void testLimit(void)
+{
+    PHPickerConfiguration *configuration = [PHPickerConfiguration new];
+    CHECK(!table(readyPicker(configuration, nil)).allowsMultipleSelection);
+    configuration.selectionLimit = 0;
+    PHPickerViewController *picker = readyPicker(configuration, nil);
+    NSTableView *list = table(picker);
+    CHECK(list.allowsMultipleSelection && allowed(list, 3) == 3);
+    selectRows(list, 0, 3);
+
+    // A lower limit keeps the selection, which can only shrink, and can be used once it is small enough.
+    PHPickerUpdateConfiguration *update = [PHPickerUpdateConfiguration new];
+    update.selectionLimit = 1;
+    [picker updatePickerUsingConfiguration:update];
+    CHECK(list.selectedRowIndexes.count == 3 && !button(picker, @"Add").enabled);
+    CHECK(allowed(list, 2) == 2);
+    selectRows(list, 0, 1);
+    CHECK(button(picker, @"Add").enabled && allowed(list, 2) == 1);
+}
+
+static void testFilter(void)
+{
+    PHPickerConfiguration *configuration = [PHPickerConfiguration new];
     configuration.filter = PHPickerFilter.videosFilter;
-    picker = makePicker(configuration, receiver);
-    CHECK(waitFor(^BOOL{ return table(picker).numberOfRows >= 1; }) && table(picker).numberOfRows <= all - 2);
-    configuration.filter = [PHPickerFilter allFilterMatchingSubfilters:@[PHPickerFilter.imagesFilter,
-        [PHPickerFilter notFilterOfSubfilter:PHPickerFilter.imagesFilter]]];
-    picker = makePicker(configuration, receiver);
-    waitFor(^BOOL{ return table(picker).numberOfRows > 0; });
-    CHECK(table(picker).numberOfRows == 0);
+    CHECK(table(readyPicker(configuration, nil)).numberOfRows == 1);
+    configuration.filter = [PHPickerFilter notFilterOfSubfilter:PHPickerFilter.videosFilter];
+    CHECK(table(readyPicker(configuration, nil)).numberOfRows == 2);
+    configuration.filter = [PHPickerFilter allFilterMatchingSubfilters:@[PHPickerFilter.imagesFilter, configuration.filter]];
+    CHECK(table(readyPicker(configuration, nil)).numberOfRows == 2);
+    configuration.filter = PHPickerFilter.panoramasFilter;
+    PHPickerViewController *picker = readyPicker(configuration, nil);
+    CHECK(table(picker).numberOfRows == 0 && [status(picker) isEqual:@"No photos or videos"]);
+}
 
+static void testContinuous(void)
+{
     // Continuous selection reports each change and has no buttons to finish.
-    receiver = [Receiver new];
-    configuration = [PHPickerConfiguration new];
+    Receiver *receiver = [Receiver new];
+    PHPickerConfiguration *configuration = [PHPickerConfiguration new];
     configuration.selection = PHPickerConfigurationSelectionContinuous;
-    picker = makePicker(configuration, receiver);
-    CHECK(button(picker, @"Add") == nil && button(picker, @"Cancel") == nil);
-    CHECK(waitFor(^BOOL{ return table(picker).numberOfRows == all; }) && receiver.calls == 0);
-    [table(picker) selectRowIndexes:[NSIndexSet indexSetWithIndex:0] byExtendingSelection:NO];
+    PHPickerViewController *picker = readyPicker(configuration, receiver);
+    CHECK(button(picker, @"Add") == nil && button(picker, @"Cancel") == nil && receiver.calls == 0);
+    selectRows(table(picker), 0, 1);
     CHECK(receiver.calls == 1 && receiver.results.count == 1);
     [table(picker) deselectAll:nil];
     CHECK(receiver.calls == 2 && receiver.results.count == 0);
@@ -143,13 +197,89 @@ static void testBrowser(void)
     [picker zoomOut];
     CHECK(table(picker).rowHeight == height);
     [picker scrollToInitialPosition];
-    [files removeItemAtURL:folder error:NULL];
+}
+
+// The view can stay in a window without the picker, and a picker can go away while it lists its files.
+static void testLifetime(void)
+{
+    NSView *view;
+    __weak PHPickerViewController *released;
+    @autoreleasepool {
+        PHPickerViewController *picker = readyPicker([PHPickerConfiguration new], nil);
+        view = picker.view;
+        released = picker;
+        makePicker([PHPickerConfiguration new], nil);
+    }
+    CHECK(waitFor(^BOOL{ return released == nil; }));
+    NSTableView *list = findView(view, ^BOOL(NSView *candidate) { return [candidate isKindOfClass:NSTableView.class]; });
+    CHECK(list.dataSource == nil && list.delegate == nil && list.target == nil);
+}
+
+static void testBrowser(void)
+{
+    NSFileManager *files = NSFileManager.defaultManager;
+    NSURL *pictures = [files URLsForDirectory:NSPicturesDirectory inDomains:NSUserDomainMask].firstObject;
+    BOOL temporary = [pictures.path hasPrefix:@(getenv("CFFIXED_USER_HOME"))];
+    CHECK(temporary);
+    if (!temporary)
+        return;
+    NSURL *folder = [pictures URLByAppendingPathComponent:@"folder"];
+    CHECK([files createDirectoryAtURL:folder withIntermediateDirectories:YES attributes:nil error:NULL]);
+    NSArray *names = @[@"first.png", @"second.png", @"clip.mov", @"note.txt"];
+    for (NSUInteger i = 0; i < names.count; i++) {
+        NSURL *url = [folder URLByAppendingPathComponent:names[i]];
+        [[names[i] dataUsingEncoding:NSUTF8StringEncoding] writeToURL:url atomically:YES];
+        NSDate *date = [NSDate dateWithTimeIntervalSinceNow:-60.0 * i];
+        [files setAttributes:@{NSFileModificationDate: date} ofItemAtPath:url.path error:NULL];
+    }
+    testResults();
+    testLimit();
+    testFilter();
+    testContinuous();
+    testLifetime();
 }
 #endif
 
-int main(void)
+static void misuse(const char *what)
 {
+    PHPickerConfiguration *configuration = [PHPickerConfiguration new];
+    if (strcmp(what, "empty") == 0)
+        [PHPickerFilter anyFilterMatchingSubfilters:@[]];
+    if (strcmp(what, "negative") == 0)
+        configuration.selectionLimit = -1;
+    if (strcmp(what, "preselected") == 0)
+        configuration.preselectedAssetIdentifiers = @[@"asset"];
+    (void)[[PHPickerViewController alloc] initWithConfiguration:configuration];
+}
+
+// Runs this program again; YES if a signal ended it.
+static BOOL dies(const char *program, char *what)
+{
+    char *arguments[] = {(char *)program, what, NULL};
+    pid_t child;
+    int state;
+    return posix_spawn(&child, program, NULL, NULL, arguments, environ) == 0 && waitpid(child, &state, 0) == child
+        && WIFSIGNALED(state);
+}
+
+int main(int argc, char **argv)
+{
+#ifdef DARLING
+    // The picker lists the Pictures folder of the user: not the real one.
+    char home[] = "/tmp/photosui_picker.XXXXXX";
+    if (argc == 1) {
+        if (!mkdtemp(home))
+            return 1;
+        setenv("CFFIXED_USER_HOME", home, 1);
+    }
+#endif
     @autoreleasepool {
+        if (argc > 1) {
+            [NSApplication sharedApplication];
+            misuse(argv[1]);
+            return 0;
+        }
+        CHECK(!dies(argv[0], "nothing") && dies(argv[0], "empty") && dies(argv[0], "negative") && dies(argv[0], "preselected"));
         PHPickerConfiguration *configuration = [[PHPickerConfiguration alloc] init];
         CHECK(configuration.selectionLimit == 1 && configuration.filter == nil);
         CHECK(configuration.selection == PHPickerConfigurationSelectionDefault && configuration.mode == PHPickerModeDefault);
@@ -178,6 +308,7 @@ int main(void)
         CHECK(picker.configuration.selectionLimit == 1);
 #ifdef DARLING
         testBrowser();
+        [NSFileManager.defaultManager removeItemAtPath:@(home) error:NULL];
 #endif
     }
     printf("%s\n", failures ? "FAIL" : "PASS");
