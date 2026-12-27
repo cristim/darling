@@ -1,0 +1,28 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/widgetkit-guest-bins']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          P=/System/Library/Frameworks/WidgetKit.framework/Versions/A/WidgetKit
+          mkdir -p out
+          for a in x86_64 arm64; do
+            mkdir -p o-$a
+            xcrun swiftc -target $a-apple-macos26.0 -emit-library -emit-module -enable-library-evolution -parse-as-library -module-name WidgetKit -emit-module-path o-$a/WidgetKit.swiftmodule ControlCenter.swift WidgetKit.swift WidgetRenderingMode.swift Timeline.swift WidgetAccentedRenderingMode.swift SwiftUI.swift -o o-$a/libWidgetKit.dylib -Xlinker -install_name -Xlinker $P 2>&1 | grep error: | head | sed 's/^/SY err /'
+            xcrun swiftc -target $a-apple-macos26.0 -parse-as-library -D OWN_WIDGETKIT -I o-$a -L o-$a -lWidgetKit widgetkit_timelines.swift -o out/widgetkit.$a 2>&1 | grep error: | head | sed 's/^/SY err /'
+            codesign -s - -f out/widgetkit.$a 2>/dev/null; echo "SY $a size $(stat -f %z out/widgetkit.$a) uses-real-path $(otool -L out/widgetkit.$a | grep -c "$P")"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bins
+          path: out
