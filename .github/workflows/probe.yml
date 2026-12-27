@@ -1,4 +1,4 @@
-name: CFNetwork behaviour, one run
+name: CFNetwork tests
 on: push
 permissions:
   contents: read
@@ -10,4 +10,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          echo "=== start"; clang -w -fno-objc-arc probe/probe.m -framework Foundation -framework CFNetwork -o p 2>&1 | grep error: | cut -c1-200; OS_ACTIVITY_MODE=disable ./p 2>/dev/null; echo "exit $?"; echo "=== done"
+          echo "=== start"; for f in probe/*.m; do b=$(basename $f .m); echo "## $b"; clang -w -fno-objc-arc $f -framework Foundation -framework CFNetwork -o $b 2>&1 | grep -E 'error:|"_' | cut -c1-200 || true; OS_ACTIVITY_MODE=disable ./$b 2>&1 | grep -vE "^objc|Class .* implemented" | cut -c1-200 || true; echo "exit ${PIPESTATUS[0]}"; done; echo "=== done"
