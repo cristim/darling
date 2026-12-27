@@ -8,18 +8,19 @@ if (SWIFT_TOOLCHAIN_FOUND AND BUILD_TARGET_64BIT)
 	set(DARLING_SWIFT_RUNTIME_DIR "${DARLING_TOP_DIRECTORY}/src/external/swift")
 
 	set(widgetkit_sources
+		src/AppIntentTimelineProvider.swift
 		src/ControlCenter.swift
 		src/Timeline.swift
 		src/WidgetAccentedRenderingMode.swift
 		src/WidgetKit.swift
 		src/WidgetRenderingMode.swift
 	)
-	set(widgetkit_modules Foundation ObjectiveC Darwin)
+	set(widgetkit_modules AppIntents Foundation ObjectiveC Darwin)
 	set(widgetkit_flags -Xcc -fmodule-map-file=${DARLING_TOP_DIRECTORY}/src/external/swift/overlays/shims/overlay-shims.modulemap)
 	# A Mac Catalyst process loads this same binary and finds its own SwiftUI in /System/iOSSupport.
 	if (TARGET swiftSwiftUI)
 		get_directory_property(swiftui_flags DIRECTORY "${DARLING_SWIFT_RUNTIME_DIR}" DEFINITION osui_swiftui_test_flags)
-		list(APPEND widgetkit_sources src/SwiftUI.swift)
+		list(APPEND widgetkit_sources src/Configuration.swift src/SwiftUI.swift)
 		list(APPEND widgetkit_modules SwiftUI)
 		list(APPEND widgetkit_flags ${swiftui_flags})
 	endif()

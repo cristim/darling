@@ -1107,6 +1107,28 @@ if (TARGET swiftSwiftUI AND TARGET swiftWidgetKit AND "x86_64" IN_LIST DARLING_A
 	set_tests_properties(widgetkit_timelines_x86_64 PROPERTIES TIMEOUT 120)
 endif()
 
+# The widget configurations of WidgetKit and its providers that take an intent
+if (TARGET swiftSwiftUI AND TARGET swiftWidgetKit AND "x86_64" IN_LIST DARLING_ARCHS)
+	set(swift_dir "${CMAKE_SOURCE_DIR}/src/external/swift")
+	set(DARLING_SWIFT_STDLIB_MODULES "${swift_dir}/stdlib-modules")
+	get_directory_property(swiftui_flags DIRECTORY "${swift_dir}" DEFINITION osui_swiftui_test_flags)
+	add_darling_swift_object(widgetkit_configurations_test
+		SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/widgetkit_configurations.swift"
+		MODULES SwiftUI AppIntents WidgetKit Foundation Darwin
+		PROGRAM
+		FLAGS -parse-as-library -D OWN_WIDGETKIT -Xfrontend -disable-all-autolinking -Xfrontend -disable-force-load-symbols ${swiftui_flags})
+	add_darling_executable(widgetkit_configurations_x86_64 ARCHS x86_64 SOURCES ${widgetkit_configurations_test_OBJECT})
+	set_target_properties(widgetkit_configurations_x86_64 PROPERTIES LINKER_LANGUAGE C)
+	set_property(TARGET widgetkit_configurations_x86_64 APPEND_STRING PROPERTY LINK_FLAGS
+		" -mmacosx-version-min=${DARLING_SWIFT_DEPLOYMENT_TARGET} \"-Wl,-L,${CMAKE_BINARY_DIR}/src/external/swift\" \"-Wl,-L,${swift_dir}\"")
+	add_dependencies(widgetkit_configurations_x86_64 swiftWidgetKit swiftSwiftUI swiftAppIntents swiftFoundation)
+	target_link_libraries(widgetkit_configurations_x86_64 swiftWidgetKit Foundation CoreFoundation objc
+		"${swift_dir}/libswiftCore.dylib" "${swift_dir}/libswift_Concurrency.dylib" swiftFoundation swiftSwiftUI swiftAppIntents)
+	add_test(NAME widgetkit_configurations_x86_64
+		COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:widgetkit_configurations_x86_64>)
+	set_tests_properties(widgetkit_configurations_x86_64 PROPERTIES TIMEOUT 120)
+endif()
+
 # The Swift API of TelephonyUtilities
 if (SWIFT_TOOLCHAIN_FOUND AND TARGET swiftTelephonyUtilities AND "x86_64" IN_LIST DARLING_ARCHS)
 	set(swift_dir "${CMAKE_SOURCE_DIR}/src/external/swift")
