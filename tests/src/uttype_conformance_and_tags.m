@@ -1,3 +1,4 @@
+// CFLAGS: -framework Foundation -framework CoreServices -framework UniformTypeIdentifiers
 // Copyright (C) 2026 Lubos Dolezel
 //
 // UTType (UniformTypeIdentifiers) agrees with the UTType C functions of

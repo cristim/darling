@@ -1,3 +1,4 @@
+// CFLAGS: -framework CoreLocation -framework Foundation
 // Copyright (C) 2026 Darling developers
 //
 // _LocationEssentials holds CLLocation, CLFloor, CLLocationSourceInformation, the coordinate
