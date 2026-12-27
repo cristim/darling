@@ -18,8 +18,8 @@ jobs:
           persist-credentials: false
       - run: |
           sw_vers; uname -m; ulimit -c 0; rc=0
-          for t in fs_copy_metadata fs_move_copy_options; do
+          for t in dot_files fs_copy_metadata fs_move_copy_options; do
             clang -Wall -Wno-deprecated-declarations $t.c -framework CoreFoundation -framework CoreServices -o $t || { rc=1; continue; }
-            ./$t; r=$?; echo "$t rc=$r"; [ $r = 0 ] || rc=1
+            r=0; ./$t || r=$?; echo "$t rc=$r"; [ $r = 0 ] || rc=1
           done
           exit $rc
