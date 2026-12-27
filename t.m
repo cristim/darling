@@ -250,12 +250,10 @@ static void testSheet(NSViewController *root) {
     CHECK(isGone(root, closed) && [parent attachedSheet] == [[next view] window]);
     [root dismissViewController: next];
     WAIT_FOR([parent attachedSheet] == nil);
-
     Controller *early = [[Controller new] autorelease];
     early->_dismissOnAppear = YES;
     [root presentViewControllerAsSheet: early];
     WAIT_FOR(isGone(root, early) && [parent attachedSheet] == nil);
-
     // Without a window it raises, and the controller stays presented.
     Controller *detached = [[Controller new] autorelease];
     Controller *lost = [[Controller new] autorelease];
