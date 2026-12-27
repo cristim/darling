@@ -7,7 +7,7 @@
 #include <unistd.h>
 static void *m; static void *S(const char *n) { return dlsym(m, n); }
 static int handlers(void) { int n = 0; for (int s = 1; s < 32; s++) { struct sigaction a; if (!sigaction(s, NULL, &a) && a.sa_handler != SIG_DFL && a.sa_handler != SIG_IGN) n++; } return n; }
-int main(int c, char **v) { @autoreleasepool { int k = atoi(v[1]); setbuf(stdout, NULL); m = dlopen("/System/Library/PrivateFrameworks/TeaFoundation.framework/TeaFoundation", RTLD_NOW); if (!m) { puts("not opened"); return 1; }
+int main(int c, char **v) { @autoreleasepool { int k = atoi(v[1]); setbuf(stdout, NULL); m = dlopen("own/System/Library/PrivateFrameworks/TeaFoundation.framework/TeaFoundation", RTLD_NOW); if (!m) { puts("not opened"); return 1; }
 	if (k == 0) printf("being debugged: %d\n", ((unsigned char (*)(void))S("TFAmIBeingDebugged"))());
 	if (k == 1) { pid_t p = fork(); if (!p) { ptrace(PT_TRACE_ME, 0, 0, 0); printf("being debugged when traced: %d\n", ((unsigned char (*)(void))S("TFAmIBeingDebugged"))()); _exit(0); } waitpid(p, NULL, 0); }
 	if (k == 2 || k == 3) { long r = ((long (*)(id))S("TFCallbackScopeAny"))(k == 2 ? nil : @"a"); printf("scope %d: %s", k, r > -100000 && r < 100000 ? "a small number " : "something else"); if (r > -100000 && r < 100000) printf("%ld, as int %d, as byte %d", r, (int)r, (unsigned char)r); puts(""); }
