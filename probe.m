@@ -1,14 +1,178 @@
-// Repeat intervals with a day of the week or other unusual units; secure decoding. No strings printed.
-#import <Cocoa/Cocoa.h>
+// CFLAGS: -fno-objc-arc -framework Foundation -framework AppKit
+//
+// The content image, the response placeholder, the time zone and the repeat interval of NSUserNotification,
+// which notifications are equal, and secure coding. Passes on macOS 26.
+#import <AppKit/AppKit.h>
+#import <Foundation/Foundation.h>
 #include <stdio.h>
-#define REP(label, code) do { NSDateComponents *c = [[NSDateComponents alloc] init]; code; NSUserNotification *n = [[NSUserNotification alloc] init]; int ok = 1; @try { n.deliveryRepeatInterval = c; } @catch (NSException *e) { ok = 0; } printf("NOTE taken %d: %s\n", ok, label); } while (0)
-int main(void) { @autoreleasepool {
-    REP("weekday 2, 30 s", c.weekday = 2; c.second = 30); REP("weekday 2, 9 h", c.weekday = 2; c.hour = 9); REP("weekday 2, 0 s", c.weekday = 2; c.second = 0); REP("weekday 0", c.weekday = 0); REP("weekday 2, -1 min", c.weekday = 2; c.minute = -1);
-    REP("0 s", c.second = 0); REP("weekdayOrdinal 1", c.weekdayOrdinal = 1); REP("quarter 1", c.quarter = 1); REP("weekOfMonth 1", c.weekOfMonth = 1); REP("yearForWeekOfYear 1", c.yearForWeekOfYear = 1); REP("era 1", c.era = 1); REP("nanosecond 2e9", c.nanosecond = 2000000000);
-    REP("year 1", c.year = 1); REP("1 month -27 d", c.month = 1; c.day = -27); REP("1 month -30 d", c.month = 1; c.day = -30); REP("1 month -32 d", c.month = 1; c.day = -32); REP("1 year -364 d", c.year = 1; c.day = -364); REP("1 year -367 d", c.year = 1; c.day = -367); REP("quarter 1, -1 d", c.quarter = 1; c.day = -1); REP("1 week -6 d", c.weekOfYear = 1; c.day = -6); REP("1 week -7 d", c.weekOfYear = 1; c.day = -7);
-    NSUserNotification *f = [[NSUserNotification alloc] init]; f.title = @"t"; f.userInfo = @{@"a": @1, @"b": @[@"c", [NSDate date]]}; f.responsePlaceholder = @"p"; f.deliveryTimeZone = [NSTimeZone timeZoneWithName: @"UTC"]; NSDateComponents *c = [[NSDateComponents alloc] init]; c.minute = 5; f.deliveryRepeatInterval = c; f.additionalActions = @[[NSUserNotificationAction actionWithIdentifier: @"q" title: @"w"]];
-    NSError *e = nil; id d = [NSKeyedUnarchiver unarchivedObjectOfClass: [NSUserNotification class] fromData: [NSKeyedArchiver archivedDataWithRootObject: f requiringSecureCoding: YES error: &e] error: &e]; printf("NOTE secure: decoded %d equal %d error code %ld\n", d != nil, [d isEqual: f], (long) e.code);
-    NSBitmapImageRep *b = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes: NULL pixelsWide: 4 pixelsHigh: 6 bitsPerSample: 8 samplesPerPixel: 4 hasAlpha: YES isPlanar: NO colorSpaceName: NSCalibratedRGBColorSpace bytesPerRow: 16 bitsPerPixel: 32]; NSImage *i = [[NSImage alloc] initWithSize: NSMakeSize(4, 6)]; [i addRepresentation: b]; f.contentImage = i;
-    e = nil; d = [NSKeyedUnarchiver unarchivedObjectOfClass: [NSUserNotification class] fromData: [NSKeyedArchiver archivedDataWithRootObject: f requiringSecureCoding: YES error: &e] error: &e]; printf("NOTE secure with image: decoded %d image %d error code %ld\n", d != nil, [d contentImage] != nil, (long) e.code);
-    printf("END\n");
-} return 0; }
+
+static int failures;
+#define CHECK(cond) do { if (!(cond)) { failures++; printf("FAIL line %d: %s\n", __LINE__, #cond); } } while (0)
+
+static NSUserNotification *notification(NSString *identifier, NSString *title) {
+    NSUserNotification *n = [[[NSUserNotification alloc] init] autorelease];
+    n.identifier = identifier;
+    n.title = title;
+    return n;
+}
+
+static NSImage *image(void) {
+    NSBitmapImageRep *bitmap = [[[NSBitmapImageRep alloc] initWithBitmapDataPlanes: NULL pixelsWide: 4 pixelsHigh: 6
+            bitsPerSample: 8 samplesPerPixel: 4 hasAlpha: YES isPlanar: NO colorSpaceName: NSCalibratedRGBColorSpace
+            bytesPerRow: 16 bitsPerPixel: 32] autorelease];
+    memset([bitmap bitmapData], 0xff, 16 * 6);
+    NSImage *image = [[[NSImage alloc] initWithSize: NSMakeSize(4, 6)] autorelease];
+    [image addRepresentation: bitmap];
+    return image;
+}
+
+static NSDateComponents *interval(NSInteger hours, NSInteger minutes, NSInteger seconds) {
+    NSDateComponents *components = [[[NSDateComponents alloc] init] autorelease];
+    components.hour = hours;
+    components.minute = minutes;
+    components.second = seconds;
+    return components;
+}
+
+static BOOL raisesFor(NSDateComponents *components) {
+    @try {
+        [notification(nil, nil) setDeliveryRepeatInterval: components];
+    } @catch (NSException *exception) {
+        return [exception.name isEqualToString: NSInvalidArgumentException];
+    }
+    return NO;
+}
+
+static void testProperties(void) {
+    NSUserNotification *n = notification(nil, nil);
+
+    CHECK(n.contentImage == nil && n.responsePlaceholder == nil && n.response == nil);
+    CHECK(n.deliveryTimeZone == nil && n.deliveryRepeatInterval == nil);
+
+    NSImage *picture = image();
+    n.contentImage = picture;
+    CHECK(n.contentImage != nil && n.contentImage != picture);
+    CHECK(NSEqualSizes(n.contentImage.size, NSMakeSize(4, 6)));
+    BOOL raised = NO;
+    @try {
+        n.contentImage = (NSImage *) @"not an image";
+    } @catch (NSException *exception) {
+        raised = [exception.name isEqualToString: NSInvalidArgumentException];
+    }
+    CHECK(raised); // macOS also drops the old image, which nothing should depend on
+    n.contentImage = nil;
+    CHECK(n.contentImage == nil);
+
+    NSMutableString *placeholder = [NSMutableString stringWithString: @"abc"];
+    n.responsePlaceholder = placeholder;
+    [placeholder appendString: @"d"];
+    CHECK([n.responsePlaceholder isEqualToString: @"abc"]);
+    n.deliveryTimeZone = [NSTimeZone timeZoneWithName: @"UTC"];
+    CHECK([n.deliveryTimeZone isEqual: [NSTimeZone timeZoneWithName: @"UTC"]]);
+
+    NSDateComponents *repeat = interval(0, 5, 0);
+    n.deliveryRepeatInterval = repeat;
+    repeat.minute = 7;
+    CHECK(n.deliveryRepeatInterval.minute == 5);
+    n.deliveryRepeatInterval = nil;
+    CHECK(n.deliveryRepeatInterval == nil);
+}
+
+static void testRepeatIntervals(void) {
+    NSDateComponents *components = [[[NSDateComponents alloc] init] autorelease];
+
+    CHECK(raisesFor(components));
+    components.second = 59;
+    CHECK(raisesFor(components));
+    components.second = 60;
+    CHECK(!raisesFor(components));
+    CHECK(raisesFor(interval(0, -1, 0)));
+    CHECK(raisesFor(interval(1, -60, 0)));
+    CHECK(!raisesFor(interval(1, -59, 0)));
+    components = [[[NSDateComponents alloc] init] autorelease];
+    components.month = 1;
+    CHECK(!raisesFor(components));
+    components = [[[NSDateComponents alloc] init] autorelease];
+    components.weekday = 2;
+    CHECK(!raisesFor(components));
+    components.second = 30;
+    CHECK(!raisesFor(components));
+    components = interval(0, 0, 0);
+    components.month = 1;
+    components.day = -32;
+    CHECK(raisesFor(components));
+    components.day = -27;
+    CHECK(!raisesFor(components));
+    components = interval(0, 0, 0);
+    components.weekOfYear = 1;
+    components.day = -7;
+    CHECK(raisesFor(components));
+    components.day = -6;
+    CHECK(!raisesFor(components));
+}
+
+static void testEquality(void) {
+    CHECK([notification(nil, @"t") isEqual: notification(nil, @"t")]);
+    CHECK([notification(nil, @"t") hash] == [notification(nil, @"t") hash]);
+    CHECK(![notification(@"i", @"t") isEqual: notification(@"i", @"u")]);
+    CHECK(![notification(@"i", @"t") isEqual: notification(@"j", @"t")]);
+    CHECK(![notification(@"i", @"t") isEqual: notification(nil, @"t")]);
+    CHECK(![notification(@"i", @"t") isEqual: @"t"]);
+
+    // Each of these counts
+    for (int field = 0; field < 12; field++) {
+        NSUserNotification *n = notification(@"i", @"t");
+        switch (field) {
+            case 0: n.subtitle = @"x"; break;
+            case 1: n.informativeText = @"x"; break;
+            case 2: n.actionButtonTitle = @"x"; break;
+            case 3: n.otherButtonTitle = @"x"; break;
+            case 4: n.soundName = @"x"; break;
+            case 5: n.deliveryDate = [NSDate date]; break;
+            case 6: n.deliveryTimeZone = [NSTimeZone timeZoneWithName: @"UTC"]; break;
+            case 7: n.deliveryRepeatInterval = interval(1, 0, 0); break;
+            case 8: n.responsePlaceholder = @"x"; break;
+            case 9: n.additionalActions = [NSArray arrayWithObject: [NSUserNotificationAction actionWithIdentifier: @"q" title: @"w"]]; break;
+            case 10: n.hasActionButton = NO; break;
+            case 11: n.hasReplyButton = YES; break;
+        }
+        if ([n isEqual: notification(@"i", @"t")]) {
+            failures++;
+            printf("FAIL equal in spite of field %d\n", field);
+        }
+    }
+
+    NSUserNotification *a = notification(@"i", @"t");
+    a.userInfo = [NSDictionary dictionaryWithObject: @"v" forKey: @"k"];
+    CHECK(![a isEqual: notification(@"i", @"t")]);
+    a.contentImage = image();
+    a.responsePlaceholder = @"p";
+    a.deliveryTimeZone = [NSTimeZone timeZoneWithName: @"UTC"];
+    a.deliveryRepeatInterval = interval(0, 5, 0);
+    a.additionalActions = [NSArray arrayWithObject: [NSUserNotificationAction actionWithIdentifier: @"q" title: @"w"]];
+    NSUserNotification *b = [[a copy] autorelease];
+    CHECK([a isEqual: b] && [a hash] == [b hash]);
+    CHECK(b.contentImage != nil && [b.responsePlaceholder isEqualToString: @"p"]);
+    CHECK(b.deliveryTimeZone != nil && b.deliveryRepeatInterval.minute == 5);
+    b.contentImage = nil; // does not count
+    CHECK([a isEqual: b]);
+    b.responsePlaceholder = @"other";
+    CHECK(![a isEqual: b]);
+
+    a.deliveryDate = [NSDate dateWithTimeIntervalSinceReferenceDate: 1000];
+    NSError *error = nil;
+    NSData *archive = [NSKeyedArchiver archivedDataWithRootObject: a requiringSecureCoding: YES error: &error];
+    NSUserNotification *c = [NSKeyedUnarchiver unarchivedObjectOfClass: [NSUserNotification class] fromData: archive error: &error];
+    CHECK([a isEqual: c]);
+    CHECK(c.contentImage != nil && [c.userInfo isEqual: a.userInfo]);
+}
+
+int main(void) {
+    @autoreleasepool {
+        testProperties();
+        testRepeatIntervals();
+        testEquality();
+    }
+    puts(failures == 0 ? "PASSED" : "FAILED");
+    return failures != 0;
+}
