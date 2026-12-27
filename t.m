@@ -124,7 +124,8 @@ int main(void)
 		[(s = make()) appendAXAttributedString: other];
 		[s appendAXAttributedString: nil];
 		SHOWS(s, @"hello you 0+1{k=v} 1+2{k=v,r=w} 3+2{k=v} 5+4{y=y}");
-		[(s = make()) appendString: s];
+		s = make();
+		[s appendString: s];
 		SHOWS(s, @"hellohello 0+1{k=v} 1+2{k=v,r=w} 3+3{k=v} 6+2{k=v,r=w} 8+2{k=v}");
 		[s appendAXAttributedString: s];
 		CHECK([s isEqual: @"hellohellohellohello"] && [[s attributesAtIndex: 17 effectiveRange: NULL] count] == 2);
