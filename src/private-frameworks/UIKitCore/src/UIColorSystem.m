@@ -19,9 +19,12 @@
 /* Dynamic colors: a provider picks the concrete color for a trait collection.
  * Without an explicit collection the current one is used. */
 #import <UIKit/UIColorSystem.h>
+#import <UIKit/UIKitLegacyAdditions.h>
 
 @interface DarlingUIDynamicColor : UIColor {
 	UIColor *(^_provider)(UITraitCollection *);
+	@public
+	NSString *_systemName;
 }
 - (instancetype)_initWithProvider:(UIColor *(^)(UITraitCollection *))provider;
 @end
@@ -38,6 +41,25 @@
 - (UIColor *)resolvedColorWithTraitCollection:(UITraitCollection *)traits
 {
 	return [_provider(traits) resolvedColorWithTraitCollection:traits];
+}
+
+- (Class)classForCoder { return [UIColor class]; }
+
+/* QUIRK: a system color decodes as itself, and an application's dynamic color
+ * still follows the style.  Tier 2 (black-box), macOS 26.7.3:
+ * https://github.com/cristim/darling/actions/runs/52043068132, test
+ * uikit_color_archive.  The components are those of the light style, for a
+ * reader that knows neither key.
+ * GUESS: only the style is kept, not what a provider does with other traits. */
+- (void)encodeWithCoder:(NSCoder *)coder
+{
+	UITraitCollection *light = [UITraitCollection traitCollectionWithUserInterfaceStyle:UIUserInterfaceStyleLight];
+	UITraitCollection *dark = [UITraitCollection traitCollectionWithUserInterfaceStyle:UIUserInterfaceStyleDark];
+	[[self resolvedColorWithTraitCollection:light] encodeWithCoder:coder];
+	if (_systemName != nil)
+		[coder encodeObject:_systemName forKey:@"UISystemColorName"];
+	else
+		[coder encodeObject:[self resolvedColorWithTraitCollection:dark] forKey:@"DarlingDarkColor"];
 }
 
 - (UIColor *)_current
@@ -165,12 +187,13 @@ static UIColor *rgba(const uint8_t *c)
 	+ (UIColor *)name \
 	{ \
 		static const uint8_t values[2][4] = { __VA_ARGS__ }; \
-		static UIColor *color; \
+		static DarlingUIDynamicColor *color; \
 		static dispatch_once_t once; \
 		dispatch_once(&once, ^{ \
-			color = [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) { \
+			color = [[DarlingUIDynamicColor alloc] _initWithProvider:^UIColor *(UITraitCollection *traits) { \
 				return rgba(values[traits.userInterfaceStyle == UIUserInterfaceStyleDark]); \
 			}]; \
+			color->_systemName = @#name; \
 		}); \
 		return color; \
 	}
@@ -184,6 +207,23 @@ static UIColor *rgba(const uint8_t *c)
 + (UIColor *)tintColor
 {
 	return [self systemBlueColor];
+}
+
+/* Only the names listed here: the name comes from an archive, which must not
+ * choose any other method. */
++ (UIColor *)_darlingSystemColorNamed:(NSString *)name
+{
+#undef SYSTEM_COLOR
+#define SYSTEM_COLOR(color, ...) \
+	if ([name isEqualToString:@#color]) \
+		return [UIColor color];
+#include "UIColorSystemValues.h"
+	SYSTEM_COLOR(tintColor)
+	SYSTEM_COLOR(groupTableViewBackgroundColor)
+	SYSTEM_COLOR(viewFlipsideBackgroundColor)
+	SYSTEM_COLOR(scrollViewTexturedBackgroundColor)
+	SYSTEM_COLOR(underPageBackgroundColor)
+	return nil;
 }
 
 /* Not public; Clock calls it. macOS reports the tint color's values. */
