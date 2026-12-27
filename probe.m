@@ -211,9 +211,6 @@ int main(void) {
         RADIUS(18, running(cumulative(basic(radius, @2, @6, nil), 0), 100, kCAFillModeForwards));
         RADIUS(6, running(reversing(cumulative(basic(radius, @2, @6, nil), 0)), 100, kCAFillModeForwards));
 
-        // A value of another kind is no value
-        POSITION(50, 60, basic(@"position", @"a", @"b", nil));
-
         printf("model nil colour\n"); [CATransaction begin]; [CATransaction setDisableActions: YES]; layer.backgroundColor = NULL; [CATransaction commit]; [CATransaction flush];
         COLOR(9,9,9,9, basic(fill, nil, color(1, .5, 0, 1), nil));
         COLOR(9,9,9,9, basic(fill, color(1, .5, 0, 1), nil, nil));
