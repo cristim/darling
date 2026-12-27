@@ -20,7 +20,7 @@ jobs:
           set +e
           uname -m
           R=https://raw.githubusercontent.com/darlinghq/darling/master/src/private-frameworks/AppAnalytics/src
-          for f in Values Data Consent Processors Session Tracker; do curl -sfL $R/$f.swift -o AA_$f.swift || echo "SY fetch $f failed"; done
+          for f in Values Data Consent Processors Session Tracker; do curl -sfL $R/$f.swift -o AA_$f.swift || echo "SY fetch $f failed"; sed -i '' 's/NSJSONWritingOptions/JSONSerialization.WritingOptions/g' AA_$f.swift; done
           printf 'module FaceTimeMacHelperCore {\n header "FaceTimeMacHelperCore.h"\n export *\n}\n' > module.modulemap
           grep '^_\$s' need.h | sort > need.txt
           echo "SY need $(wc -l < need.txt)"
@@ -41,7 +41,7 @@ jobs:
           MODS="AppAnalytics AppSubscriptions FaceTimeMacHelperCore TelephonyUI ScreenContinuityServices SPShared"
           test_() {
             xcrun swiftc -target $1-apple-macosx14.0 -swift-version 5 -I $2 -L $2 $(for m in $MODS; do echo -n " -l$m"; done) -Xcc -fmodule-map-file=$PWD/module.modulemap -Xcc -I$PWD small_swift_frameworks.swift -Xlinker -rpath -Xlinker $PWD/$2 -o $2/t > log 2>&1 || grep error log | head -20 | sed 's/^/SY /'
-            perl -e 'alarm 60; exec @ARGV' $2/t > $2/out 2>&1; echo "SY $3 $1 exit $?"; grep -E '^(FAIL|ok)' $2/out | sed "s/^/SY $3 /"
+            perl -e 'alarm 60; exec @ARGV; exit 127' $2/t > $2/out 2>&1; echo "SY $3 $1 exit $?"; grep -E '^(FAIL|ok)' $2/out | sed "s/^/SY $3 /"
           }
           for a in x86_64 arm64; do
             build $a $a
