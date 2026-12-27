@@ -59,6 +59,7 @@ static void *address(const char *framework, const char *prefix, const char *name
 int main(void)
 {
 	NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+	setvbuf(stdout, NULL, _IOLBF, 0);
 
 	for (size_t i = 0; i < sizeof(classes) / sizeof(classes[0]); i++) {
 		Class class = (Class)address(classes[i][0], "OBJC_CLASS_$_", classes[i][1]);
@@ -91,12 +92,16 @@ int main(void)
 		CGContextRef context = CGBitmapContextCreate(NULL, 100, 50, 8, 400, space, (CGBitmapInfo)kCGImageAlphaPremultipliedLast);
 		CGImageRef picture = CGBitmapContextCreateImage(context);
 		NSImage *small = imageOfSize(picture, CGSizeMake(40, 40)), *same = imageOfSize(picture, CGSizeZero);
+		NSAutoreleasePool *inner = [[NSAutoreleasePool alloc] init];
+		NSImage *kept = [imageOfSize(picture, CGSizeMake(40, 40)) retain];
 
 		expect([small isKindOfClass:[NSImage class]] && NSEqualSizes([small size], NSMakeSize(40, 40)), "image of 40 x 40");
 		expect([same isKindOfClass:[NSImage class]] && NSEqualSizes([same size], NSMakeSize(100, 50)), "image without a size");
 		expect(!imageOfSize(NULL, CGSizeMake(40, 40)), "image of no picture");
-		[small release];
-		[same release];
+		expect(!imageOfSize(picture, CGSizeMake(40, 0)) && !imageOfSize(picture, CGSizeMake(0, 40)), "image of size zero");
+		[inner drain];
+		expect([kept retainCount] == 1, "the caller does not own the image");
+		[kept release];
 		CGImageRelease(picture);
 		CGContextRelease(context);
 		CGColorSpaceRelease(space);
