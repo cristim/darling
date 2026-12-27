@@ -1,0 +1,69 @@
+name: Library slices build
+on: push
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 2
+    - name: Submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
+        git submodule update --init --recursive --depth 1 --jobs 8
+        git -C src/external/swift fetch --depth 1 https://github.com/${{ github.repository_owner }}/darling-swift a0bd3c190889163048ddab8db403c28458b678b5 && GIT_LFS_SKIP_SMUDGE=1 git -C src/external/swift checkout FETCH_HEAD
+        echo "KEY=$(git rev-parse HEAD:src/external/icu)-$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_ENV"
+    - run: git config --global --remove-section url."https://github.com/darlinghq/"
+    - uses: actions/cache@v4
+      with:
+        path: |
+          .git/modules/src/external/icu/lfs
+          .git/modules/src/external/swift/lfs
+        key: lfs-${{ env.KEY }}
+    - run: git -C src/external/icu lfs pull && git -C src/external/swift lfs pull
+    - name: Dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install devscripts equivs debhelper ninja-build
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+    - name: Configure
+      run: |
+        swiftc --version; mkdir dist
+        cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON -DENABLE_TESTS=ON "-DDARLING_ARCHS=i386;x86_64;arm64" > configure.log 2>&1 || { grep -A8 "CMake Error" configure.log; tail -20 configure.log; exit 1; }
+    - name: CoreSpotlight
+      if: success() || failure()
+      env:
+        NEEDED: '_$sSo11CSUserQueryC13CoreSpotlightE10SuggestionV10suggestionSo12CSSuggestionCvg _$sSo11CSUserQueryC13CoreSpotlightE10SuggestionVMa _$sSo11CSUserQueryC13CoreSpotlightE4ItemV4itemSo012CSSearchableE0Cvg _$sSo11CSUserQueryC13CoreSpotlightE4ItemVMa _$sSo11CSUserQueryC13CoreSpotlightE9ResponsesV17makeAsyncIteratorAE0H0VyF _$sSo11CSUserQueryC13CoreSpotlightE9ResponsesV8IteratorVMa _$sSo11CSUserQueryC13CoreSpotlightE9ResponsesV8IteratorVScIACMc _$sSo11CSUserQueryC13CoreSpotlightE9ResponsesV8ResponseO10suggestionyAgbCE10SuggestionVcAGmFWC _$sSo11CSUserQueryC13CoreSpotlightE9ResponsesV8ResponseO2idSSvg _$sSo11CSUserQueryC13CoreSpotlightE9ResponsesV8ResponseO4itemyAgbCE4ItemVcAGmFWC _$sSo11CSUserQueryC13CoreSpotlightE9ResponsesV8ResponseOMa _$sSo11CSUserQueryC13CoreSpotlightE9ResponsesV8ResponseOMn _$sSo11CSUserQueryC13CoreSpotlightE9ResponsesVMa _$sSo11CSUserQueryC13CoreSpotlightE9responsesAbCE9ResponsesVvg _$sSo12CSSuggestionC13CoreSpotlightE29localizedAttributedSuggestion10Foundation0E6StringVvg _$sSo13CSSearchQueryC13CoreSpotlightE7ResultsV17makeAsyncIteratorAE0H0VyF _$sSo13CSSearchQueryC13CoreSpotlightE7ResultsV4ItemV4itemSo012CSSearchableF0Cvg _$sSo13CSSearchQueryC13CoreSpotlightE7ResultsV4ItemVMa _$sSo13CSSearchQueryC13CoreSpotlightE7ResultsV4ItemVMn _$sSo13CSSearchQueryC13CoreSpotlightE7ResultsV8IteratorVMa _$sSo13CSSearchQueryC13CoreSpotlightE7ResultsV8IteratorVScIACMc _$sSo13CSSearchQueryC13CoreSpotlightE7ResultsVMa _$sSo13CSSearchQueryC13CoreSpotlightE7ResultsVMn _$sSo13CSSearchQueryC13CoreSpotlightE7ResultsVSciACMc _$sSo13CSSearchQueryC13CoreSpotlightE7resultsAbCE7ResultsVvg'
+      run: |
+        cmake --build build --target CoreSpotlight corespotlight_swift_results_x86_64 > CoreSpotlight.log 2>&1 || { grep -A25 FAILED CoreSpotlight.log | head -90; tail -20 CoreSpotlight.log; exit 1; }
+        grep -nE 'CoreSpotlight.*(warning|error):' CoreSpotlight.log | head || true
+        cp "$(find build -path '*/CoreSpotlight*' -name CoreSpotlight -type f -size +20k | head -1)" dist/; file dist/CoreSpotlight
+        cp "$(find build -name corespotlight_swift_results_x86_64 -type f | head -1)" dist/
+        ls -l build/Developer 2>/dev/null | head -3 || true
+        command -v llvm-nm > /dev/null && nm=llvm-nm || nm=$(ls /usr/bin/llvm-nm-* | head -1); od=${nm/llvm-nm/llvm-objdump}
+        for a in arm64 x86_64; do $od --macho --arch=$a --dylibs-used dist/CoreSpotlight; $nm --defined-only -g --arch=$a dist/CoreSpotlight | awk '{print $NF}' | sort -u > dist/CoreSpotlight.$a.names; echo "$a missing:"; printf '%s\n' $NEEDED | sort -u | comm -13 dist/CoreSpotlight.$a.names -; done
+    - name: GroupActivities
+      if: success() || failure()
+      env:
+        NEEDED: '_$s15GroupActivities012IdentifiableA8ActivityMp _$s15GroupActivities012IdentifiableA8ActivityP2IDs0C0P_SETn _$s15GroupActivities012IdentifiableA8ActivityP2IDs0C0P_SeTn _$s15GroupActivities012IdentifiableA8ActivityPAA0aD0Tb _$s15GroupActivities012IdentifiableA8ActivityPs0C0Tb _$s15GroupActivities07CKShareA15SessionProviderC2id8activity5share9containerACyxGSS_xSo0C0CSo11CKContainerCtKcfCTj _$s15GroupActivities07CKShareA15SessionProviderC2idSSvgTj _$s15GroupActivities08PersonalA15SessionProviderC2id8activityACyxGSS_xtcfCTj _$s15GroupActivities08PersonalA15SessionProviderC2idSSvgTj _$s15GroupActivities0A15SessionProviderPAAE7sessionAA0aC0Cy12ActivityTypeQzGSgvg _$s15GroupActivities0A15SessionProviderPAAE7sessionAA0aC0Cy12ActivityTypeQzGSgvgTu _$s15GroupActivities0A16ActivityMetadataVSEAAMc _$s15GroupActivities0A16ActivityMetadataVSeAAMc _$s15GroupActivities0A16SessionMessengerC12DeliveryModeO10unreliableyA2EmFWC _$s15GroupActivities0A16SessionMessengerC12DeliveryModeO8reliableyA2EmFWC _$s15GroupActivities0A16SessionMessengerC12DeliveryModeOMa _$s15GroupActivities0A16SessionMessengerC12DeliveryModeOMn _$s15GroupActivities0A16SessionMessengerC4send_2toy10Foundation4DataV_AA12ParticipantsOtYaKF _$s15GroupActivities0A16SessionMessengerC4send_2toy10Foundation4DataV_AA12ParticipantsOtYaKFTu _$s15GroupActivities0A16SessionMessengerC7session12deliveryModeAcA0aC0CyxG_AC08DeliveryG0OtcAA0A8ActivityRzlufC _$s15GroupActivities0A16SessionMessengerC8messages2ofAC8MessagesVy_10Foundation4DataVGAJm_tF _$s15GroupActivities0A7SessionC3endyyF _$s15GroupActivities0A7SessionC5StateO2eeoiySbAEyx_G_AGtFZ _$s15GroupActivities0A7SessionC5StateOyx_GSQAAMc'
+      run: |
+        cmake --build build --target swiftGroupActivities > GroupActivities.log 2>&1 || { grep -A25 FAILED GroupActivities.log | head -90; tail -20 GroupActivities.log; exit 1; }
+        grep -nE 'GroupActivities.*(warning|error):' GroupActivities.log | head || true
+        cp "$(find build -path '*/GroupActivities*' -name GroupActivities -type f -size +20k | head -1)" dist/; file dist/GroupActivities
+        command -v llvm-nm > /dev/null && nm=llvm-nm || nm=$(ls /usr/bin/llvm-nm-* | head -1); od=${nm/llvm-nm/llvm-objdump}
+        for a in arm64 x86_64; do $od --macho --arch=$a --dylibs-used dist/GroupActivities; $nm --defined-only -g --arch=$a dist/GroupActivities | awk '{print $NF}' | sort -u > dist/GroupActivities.$a.names; echo "$a missing:"; printf '%s\n' $NEEDED | sort -u | comm -13 dist/GroupActivities.$a.names -; done
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: slices
+        path: dist/
+        retention-days: 7
