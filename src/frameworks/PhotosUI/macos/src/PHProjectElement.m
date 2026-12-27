@@ -62,7 +62,8 @@
                                                    forKey:@"regionsOfInterest"];
         _horizontallyFlipped = [coder decodeBoolForKey:@"horizontallyFlipped"];
         _verticallyFlipped = [coder decodeBoolForKey:@"verticallyFlipped"];
-        // QUIRK: does not decode without this value. macOS 26.7.3, tests/src/photosui_project.m.
+        // QUIRK: does not decode without this value. Black-box observation (tier 2), macOS 26.7.3,
+        // tests/src/photosui_project.m.
         if (_cloudAssetIdentifier == nil)
             return nil;
     }
@@ -95,7 +96,8 @@
         _text = [coder decodeObjectOfClass:NSString.class forKey:@"text"];
         _attributedText = [coder decodeObjectOfClass:NSAttributedString.class forKey:@"attributedText"];
         _textElementType = [coder decodeIntegerForKey:@"textElementType"];
-        // QUIRK: does not decode without this value. macOS 26.7.3, tests/src/photosui_project.m.
+        // QUIRK: does not decode without this value. Black-box observation (tier 2), macOS 26.7.3,
+        // tests/src/photosui_project.m.
         if (_text == nil)
             return nil;
     }
@@ -125,8 +127,8 @@
         _date = [coder decodeObjectOfClass:NSDate.class forKey:@"date"];
         _assetElement = [coder decodeObjectOfClass:PHProjectAssetElement.class forKey:@"assetElement"];
         _textElement = [coder decodeObjectOfClass:PHProjectTextElement.class forKey:@"textElement"];
-        // QUIRK: an entry needs its date and an asset or a text, though both are documented as optional.
-        // macOS 26.7.3, tests/src/photosui_project.m.
+        // QUIRK: an entry needs its date and an asset or a text, though the asset and the text are each documented as
+        // optional. Black-box observation (tier 2), macOS 26.7.3, tests/src/photosui_project.m.
         if (_date == nil || (_assetElement == nil && _textElement == nil))
             return nil;
     }

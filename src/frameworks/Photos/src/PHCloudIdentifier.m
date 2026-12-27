@@ -27,6 +27,8 @@
     return YES;
 }
 
+// QUIRK: the value is "::", which -initWithStringValue: does not accept, so this object does not decode.
+// Undocumented; black-box observation (tier 2), macOS 26.7.3, tests/src/photosui_project.m.
 + (PHCloudIdentifier *)notFoundIdentifier
 {
     static PHCloudIdentifier *notFound;
@@ -38,8 +40,9 @@
     return notFound;
 }
 
-// QUIRK: the string has three parts separated by colons. With an empty first or second part there is no identifier,
-// and a string of two parts gets an empty third one. Undocumented; macOS 26.7.3, tests/src/photosui_project.m.
+// QUIRK: the string needs at least two parts separated by colons, the first two not empty; without them there is no
+// identifier. A string of exactly two parts gets an empty third one.
+// Undocumented; black-box observation (tier 2), macOS 26.7.3, tests/src/photosui_project.m.
 - (instancetype)initWithStringValue:(NSString *)stringValue
 {
     NSArray<NSString *> *parts = [stringValue componentsSeparatedByString: @":"];
