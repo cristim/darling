@@ -19,7 +19,7 @@ jobs:
       run: |
         git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
         git submodule update --init --recursive --depth 1 --jobs 8
-        git -C src/external/cocotron fetch --depth 1 https://github.com/cristim/darling-cocotron.git 3029b02ec4899c45f594a2a5c0da966e8171a96e
+        git -C src/external/cocotron fetch --depth 1 https://github.com/cristim/darling-cocotron.git d7f03042012a8e0d44fc1f51830617898a5b03b3
         git -C src/external/cocotron checkout -q FETCH_HEAD && git -C src/external/cocotron log -1 --format='cocotron %H'
         echo "KEY=$(git rev-parse HEAD:src/external/icu)-$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_ENV"
     - uses: actions/cache@v4
