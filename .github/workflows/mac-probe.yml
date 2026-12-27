@@ -1,0 +1,28 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/widgetkit-values']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          xcrun swiftc -parse-as-library -version 2>/dev/null | head -1
+          mv probe.swift main.swift
+          xcrun swiftc -target x86_64-apple-macos26.0 main.swift -o probe 2>&1 | grep -E "error|warning: .*(unavail|deprecat)" | head -20 | sed 's/^/SY /'
+          perl -e 'alarm 60; exec @ARGV' ./probe 2>&1 | sed 's/^SY /SY mac /'
+          S=$(xcrun --sdk macosx --show-sdk-path)
+          xcrun swiftc -target x86_64-apple-ios26.0-macabi -sdk $S -Fsystem $S/System/iOSSupport/System/Library/Frameworks main.swift -o probec 2>&1 | grep error | head -10 | sed 's/^/SY cat /'
+          perl -e 'alarm 60; exec @ARGV' ./probec 2>&1 | sed 's/^SY /SY cat /'
+          xcrun --sdk watchsimulator swiftc -target x86_64-apple-watchos26.0-simulator watch_probe.swift -o wp 2>&1 | grep error | head | sed 's/^/SY watch /'
+          U=$(xcrun simctl list devices available | grep -m1 "Apple Watch" | grep -oE "[0-9A-F-]{36}")
+          echo "SY watch device ${U:+found}"
+          xcrun simctl boot $U 2>&1 | sed 's/^/SY boot /'
+          perl -e 'alarm 240; exec @ARGV' xcrun simctl spawn $U $PWD/wp 2>&1 | sed 's/^/SY sim /' | sed 's/^SY sim SY/SY/'
