@@ -1,0 +1,271 @@
+diff --git a/src/CoreAudio/FFmpegAvailability.h b/src/CoreAudio/FFmpegAvailability.h
+index 20c66c14848..af373fe6683 100644
+--- a/src/CoreAudio/FFmpegAvailability.h
++++ b/src/CoreAudio/FFmpegAvailability.h
+@@ -23,6 +23,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
+ extern "C" {
+ #include <libavutil/log.h>
+ }
++#include <cstddef>
+ #include <mutex>
+ 
+ // The FFmpeg libraries are optional host libraries: when one is missing, only the
+@@ -34,8 +35,18 @@ int darling_avformat_available(void);
+ int darling_avcodec_available(void);
+ int darling_avutil_available(void);
+ int darling_swresample_available(void);
++int darling_avformat_available_for(const char* const* names, size_t count);
++int darling_avcodec_available_for(const char* const* names, size_t count);
++int darling_avutil_available_for(const char* const* names, size_t count);
++int darling_swresample_available_for(const char* const* names, size_t count);
+ }
+ 
++// On arm64, darling_<library>_available() is false as soon as the host's library lacks one function of the library
++// that Darling was built with, even one that nothing here calls. FFmpeg adds functions without a new library
++// version, so these ask again for the functions that are called, and for av_log_set_callback: every FFmpeg has it, but
++// it is not available to ARM64 code on an x86_64 host, where the structures that this code writes to are not either.
++// tests/ffmpeg-functions.py compares the lists with the calls.
++
+ // FFmpeg writes its diagnostics for damaged or unrecognized media to stderr ("moov atom not found" and the like),
+ // but a library reports such things in its results only. Every use of FFmpeg starts with one of the checks below,
+ // which silences that output once, as AVFoundation does for its own FFmpeg use. The level is process-wide in
+@@ -50,7 +61,24 @@ inline void ffmpegSilenceLog()
+ // Decoding, encoding and sample format conversion
+ static inline bool ffmpegCodecsAvailable()
+ {
+-	if (!darling_avcodec_available() || !darling_avutil_available() || !darling_swresample_available())
++	static const char* const codec[] = {
++		"av_init_packet", "av_packet_unref", "avcodec_alloc_context3", "avcodec_fill_audio_frame",
++		"avcodec_find_decoder", "avcodec_find_encoder", "avcodec_flush_buffers", "avcodec_free_context",
++		"avcodec_open2", "avcodec_receive_frame", "avcodec_receive_packet", "avcodec_send_frame",
++		"avcodec_send_packet",
++	};
++	static const char* const util[] = {
++		"av_channel_layout_copy", "av_channel_layout_default", "av_frame_alloc", "av_frame_free", "av_frame_unref",
++		"av_free", "av_freep", "av_get_bytes_per_sample", "av_log_set_callback", "av_log_set_level", "av_malloc",
++		"av_mallocz", "av_opt_set_chlayout", "av_opt_set_int", "av_samples_alloc", "av_samples_get_buffer_size", "av_strerror",
++	};
++	static const char* const resample[] = {
++		"swr_alloc", "swr_convert", "swr_free", "swr_get_out_samples", "swr_init",
++	};
++
++	if (!(darling_avcodec_available() || darling_avcodec_available_for(codec, sizeof(codec) / sizeof(*codec))) ||
++		!(darling_avutil_available() || darling_avutil_available_for(util, sizeof(util) / sizeof(*util))) ||
++		!(darling_swresample_available() || darling_swresample_available_for(resample, sizeof(resample) / sizeof(*resample))))
+ 		return false;
+ 
+ 	ffmpegSilenceLog();
+@@ -60,7 +88,24 @@ static inline bool ffmpegCodecsAvailable()
+ // Demuxing and muxing audio files
+ static inline bool ffmpegContainersAvailable()
+ {
+-	if (!darling_avformat_available() || !darling_avcodec_available() || !darling_avutil_available())
++	static const char* const format[] = {
++		"av_find_best_stream", "av_find_input_format", "av_guess_format", "av_probe_input_format", "av_read_frame",
++		"av_write_frame", "av_write_trailer", "avformat_alloc_context", "avformat_alloc_output_context2",
++		"avformat_close_input", "avformat_find_stream_info", "avformat_free_context", "avformat_new_stream",
++		"avformat_open_input", "avformat_query_codec", "avformat_write_header", "avio_alloc_context",
++		"avio_context_free", "avio_flush", "avio_seek",
++	};
++	static const char* const codec[] = {
++		"av_packet_alloc", "av_packet_free", "av_packet_get_side_data", "av_packet_unref",
++	};
++	static const char* const util[] = {
++		"av_channel_layout_default", "av_free", "av_freep", "av_log_set_callback", "av_log_set_level", "av_malloc",
++		"av_mallocz", "av_rescale_q",
++	};
++
++	if (!(darling_avformat_available() || darling_avformat_available_for(format, sizeof(format) / sizeof(*format))) ||
++		!(darling_avcodec_available() || darling_avcodec_available_for(codec, sizeof(codec) / sizeof(*codec))) ||
++		!(darling_avutil_available() || darling_avutil_available_for(util, sizeof(util) / sizeof(*util))))
+ 		return false;
+ 
+ 	ffmpegSilenceLog();
+diff --git a/src/frameworks/AVFoundation/src/AVAssetWriterMux.c b/src/frameworks/AVFoundation/src/AVAssetWriterMux.c
+index 2030d48df43..0703482435d 100644
+--- a/src/frameworks/AVFoundation/src/AVAssetWriterMux.c
++++ b/src/frameworks/AVFoundation/src/AVAssetWriterMux.c
+@@ -34,6 +34,9 @@
+ extern int darling_avformat_available(void);
+ extern int darling_avcodec_available(void);
+ extern int darling_avutil_available(void);
++extern int darling_avformat_available_for(const char *const *names, size_t count);
++extern int darling_avcodec_available_for(const char *const *names, size_t count);
++extern int darling_avutil_available_for(const char *const *names, size_t count);
+ 
+ #define IO_BUFFER_SIZE 65536
+ #define MAX_STREAMS 8
+@@ -101,9 +104,31 @@ static void mux_free(AVAWMux *mux)
+ 	free(mux);
+ }
+ 
++// The host's FFmpeg can lack functions that Darling was built with and nobody calls: then ask for the called ones
++// (see CoreAudio/FFmpegAvailability.h, also for av_log_set_callback).
++// tests/ffmpeg-functions.py compares the lists with the calls.
++static int ffmpeg_available(void)
++{
++	static const char *const format[] = {
++		"av_interleaved_write_frame", "av_write_trailer", "avformat_alloc_output_context2",
++		"avformat_free_context", "avformat_new_stream", "avformat_write_header", "avio_alloc_context",
++		"avio_context_free", "avio_flush",
++	};
++	static const char *const codec[] = {
++		"av_new_packet", "av_packet_alloc", "av_packet_free", "av_packet_rescale_ts",
++	};
++	static const char *const util[] = {
++		"av_channel_layout_default", "av_free", "av_freep", "av_log_set_callback", "av_malloc", "av_mallocz",
++	};
++
++	return (darling_avformat_available() || darling_avformat_available_for(format, sizeof(format) / sizeof(*format))) &&
++		(darling_avcodec_available() || darling_avcodec_available_for(codec, sizeof(codec) / sizeof(*codec))) &&
++		(darling_avutil_available() || darling_avutil_available_for(util, sizeof(util) / sizeof(*util)));
++}
++
+ AVAWMux *AVAWMuxCreate(const char *path, AVAWMuxFormat format, char *errorOut, size_t errorSize)
+ {
+-	if (!darling_avformat_available() || !darling_avcodec_available() || !darling_avutil_available()) {
++	if (!ffmpeg_available()) {
+ 		set_error(errorOut, errorSize, "the host FFmpeg libraries are not available");
+ 		return NULL;
+ 	}
+diff --git a/src/frameworks/AVFoundation/src/AVPlaybackEngine.m b/src/frameworks/AVFoundation/src/AVPlaybackEngine.m
+index 3e19f9e3fd5..02e76711612 100644
+--- a/src/frameworks/AVFoundation/src/AVPlaybackEngine.m
++++ b/src/frameworks/AVFoundation/src/AVPlaybackEngine.m
+@@ -333,9 +333,41 @@ static AVPEMedia *media_open(const char *path)
+ 	return media;
+ }
+ 
++// The host's FFmpeg can lack functions that Darling was built with and nobody calls: then ask for the called ones
++// (see CoreAudio/FFmpegAvailability.h, also for av_log_set_callback).
++// tests/ffmpeg-functions.py compares the lists with the calls.
+ static bool ffmpeg_available(void)
+ {
+-	return darling_avformat_available() && darling_avcodec_available() && darling_avutil_available();
++	static const char *const format[] = {
++		"av_read_frame", "av_seek_frame", "avformat_alloc_context", "avformat_close_input",
++		"avformat_find_stream_info", "avformat_index_get_entries_count", "avformat_index_get_entry",
++		"avformat_open_input", "avio_alloc_context", "avio_context_free",
++#if LIBAVCODEC_VERSION_INT < AV_VERSION_INT(60, 31, 102)
++		"av_stream_get_side_data",
++#endif
++	};
++	static const char *const codec[] = {
++		"av_packet_alloc", "av_packet_free", "av_packet_move_ref", "av_packet_unref",
++		"avcodec_alloc_context3", "avcodec_find_decoder", "avcodec_free_context", "avcodec_open2",
++		"avcodec_parameters_to_context",
++#if LIBAVCODEC_VERSION_INT >= AV_VERSION_INT(60, 31, 102)
++		"av_packet_side_data_get",
++#endif
++	};
++	static const char *const util[] = {
++		"av_free", "av_freep", "av_log_set_callback", "av_log_set_level", "av_malloc", "av_rescale",
++		"av_rescale_q",
++#if LIBAVUTIL_VERSION_INT >= AV_VERSION_INT(59, 39, 100)
++		"av_opt_get_array", "av_opt_get_array_size",
++#endif
++	};
++
++	return (darling_avformat_available() ||
++		(darling_avformat_available_for && darling_avformat_available_for(format, sizeof(format) / sizeof(*format)))) &&
++		(darling_avcodec_available() ||
++		(darling_avcodec_available_for && darling_avcodec_available_for(codec, sizeof(codec) / sizeof(*codec)))) &&
++		(darling_avutil_available() ||
++		(darling_avutil_available_for && darling_avutil_available_for(util, sizeof(util) / sizeof(*util))));
+ }
+ 
+ AVPEMedia *AVPEMediaOpen(const char *path)
+diff --git a/src/frameworks/VideoToolbox/src/VTCompressionInternal.h b/src/frameworks/VideoToolbox/src/VTCompressionInternal.h
+index dcc9de9fad4..d97156ccc92 100644
+--- a/src/frameworks/VideoToolbox/src/VTCompressionInternal.h
++++ b/src/frameworks/VideoToolbox/src/VTCompressionInternal.h
+@@ -21,6 +21,7 @@
+ #define _VTCOMPRESSIONINTERNAL_H_
+ 
+ #include <VideoToolbox/VideoToolbox.h>
++#include <stdbool.h>
+ 
+ // The generic VTSession property calls dispatch to these for compression sessions.
+ OSStatus VTCompressionSessionSetPropertyInternal(VTSessionRef session, CFStringRef key, CFTypeRef value);
+@@ -28,4 +29,7 @@ OSStatus VTCompressionSessionSetPropertiesInternal(VTSessionRef session, CFDicti
+ OSStatus VTCompressionSessionCopyPropertyInternal(VTSessionRef session, CFStringRef key, CFAllocatorRef allocator, void *valueOut);
+ OSStatus VTCompressionSessionCopySupportedPropertyDictionaryInternal(VTSessionRef session, CFDictionaryRef *out);
+ 
++// Whether the host has the FFmpeg functions that this framework calls. In VTSessions.c.
++bool VTFFmpegAvailable(void);
++
+ #endif
+diff --git a/src/frameworks/VideoToolbox/src/VTCompressionSession.c b/src/frameworks/VideoToolbox/src/VTCompressionSession.c
+index aee0dd2fa13..0b676e63af0 100644
+--- a/src/frameworks/VideoToolbox/src/VTCompressionSession.c
++++ b/src/frameworks/VideoToolbox/src/VTCompressionSession.c
+@@ -44,9 +44,6 @@
+ 
+ #include "VTCompressionInternal.h"
+ 
+-extern int darling_avcodec_available(void);
+-extern int darling_avutil_available(void);
+-
+ #define kVTEncoderID_H264 CFSTR("com.apple.videotoolbox.videoencoder.h264")
+ #define kVTEncoderID_HEVC CFSTR("com.apple.videotoolbox.videoencoder.hevc.vcp")
+ /* The IDs under which macOS lists its hardware encoders, as VTCopyVideoEncoderList output posted publicly shows them. */
+@@ -117,7 +114,7 @@ static int queueKey;
+ 
+ static const AVCodec *find_encoder(enum AVCodecID id)
+ {
+-	if (!darling_avcodec_available() || !darling_avutil_available())
++	if (!VTFFmpegAvailable())
+ 		return NULL;
+ 	if (id == AV_CODEC_ID_H264) {
+ 		const AVCodec *c = avcodec_find_encoder_by_name("libx264");
+@@ -203,7 +200,7 @@ static void probe_hardware_hevc(void) { probe_hardware(&hwHEVC); }
+ 
+ static const AVCodec *find_hardware_encoder(enum AVCodecID id, enum AVPixelFormat *pixFmtOut)
+ {
+-	if (!darling_avcodec_available() || !darling_avutil_available())
++	if (!VTFFmpegAvailable())
+ 		return NULL;
+ 	HardwareEncoder *hw;
+ 	if (id == AV_CODEC_ID_H264) {
+diff --git a/src/frameworks/VideoToolbox/src/VTSessions.c b/src/frameworks/VideoToolbox/src/VTSessions.c
+index 8e8266295e3..4c56769d1a9 100644
+--- a/src/frameworks/VideoToolbox/src/VTSessions.c
++++ b/src/frameworks/VideoToolbox/src/VTSessions.c
+@@ -56,6 +56,28 @@ const CFStringRef kVTPropertyType_Number = CFSTR("Number");
+ extern int darling_avcodec_available(void);
+ extern int darling_avutil_available(void);
+ extern int darling_swscale_available(void);
++extern int darling_avcodec_available_for(const char *const *names, size_t count);
++extern int darling_avutil_available_for(const char *const *names, size_t count);
++
++// The host's FFmpeg can lack functions that Darling was built with and nobody calls: then ask for the called ones
++// (see CoreAudio/FFmpegAvailability.h, also for av_log_set_callback).
++// tests/ffmpeg-functions.py compares the lists with the calls.
++bool VTFFmpegAvailable(void)
++{
++	static const char *const codec[] = {
++		"av_packet_alloc", "av_packet_free", "av_packet_unref", "avcodec_alloc_context3",
++		"avcodec_find_decoder", "avcodec_find_encoder_by_name", "avcodec_flush_buffers",
++		"avcodec_free_context", "avcodec_open2", "avcodec_receive_frame", "avcodec_receive_packet",
++		"avcodec_send_frame", "avcodec_send_packet",
++	};
++	static const char *const util[] = {
++		"av_cpu_count", "av_frame_alloc", "av_frame_free", "av_frame_get_buffer", "av_frame_make_writable",
++		"av_frame_unref", "av_log_set_callback", "av_log_set_level", "av_malloc", "av_opt_set",
++	};
++
++	return (darling_avcodec_available() || darling_avcodec_available_for(codec, sizeof(codec) / sizeof(*codec))) &&
++		(darling_avutil_available() || darling_avutil_available_for(util, sizeof(util) / sizeof(*util)));
++}
+ 
+ #pragma mark - Codec Mapping
+ 
+@@ -1184,7 +1206,7 @@ OSStatus VTDecompressionSessionCreateWithOptions(
+ 		}
+ 	}
+ 
+-	if (!darling_avcodec_available() || !darling_avutil_available()) {
++	if (!VTFFmpegAvailable()) {
+ 		return kVTCouldNotFindVideoDecoderErr;
+ 	}
+ 

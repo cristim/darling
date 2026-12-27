@@ -1,0 +1,81 @@
+name: in6 audio and video
+on:
+  push:
+    branches: [ci-proof/in6-ffmpeg-partial]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 300
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: actions/checkout@v4
+      with:
+        repository: cristim/darling-shared_github_actions
+        ref: ec10b5ab80646ffdaee3d04a84bf00a88dd50e7e
+        path: tool
+        persist-credentials: false
+    - name: Checkout submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git remote set-url origin https://github.com/darlinghq/darling.git
+        git submodule update --init --recursive --depth 1 --jobs 8
+        git -C src/external/icu lfs pull
+        git -C src/external/swift lfs pull
+    - name: Install dependencies
+      run: |
+        sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache
+        sudo apt-get update -q
+        sudo apt-get install -yq devscripts equivs debhelper ccache
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -yq" debian/control
+    - name: Use the FFmpeg and libjpeg files of Arch Linux, as in6 does
+      run: |
+        ci=$PWD/tools/ci
+        sed -n '/^inc=/p; /^av=/p; /^libs=/p; /^fetch()/,/^}/p; /^replace()/,/^}/p' "$ci/nightly-macho.sh" > "$RUNNER_TEMP/dev-files"
+        source "$RUNNER_TEMP/dev-files"
+        dev=$RUNNER_TEMP/dev
+        mkdir -p "$dev" debbuild/src
+        fetch arch "$dev"
+        replace "$dev"
+        cat "$inc"/libav{codec,format,util}/version*.h | grep -E 'define LIBAV[A-Z]+_VERSION_(MAJOR|MINOR|MICRO) ' | tee "$RUNNER_TEMP/versions"
+        grep -Eq 'LIBAVCODEC_VERSION_MAJOR +63$' "$RUNNER_TEMP/versions"
+        grep -Eq 'LIBAVUTIL_VERSION_MAJOR +61$' "$RUNNER_TEMP/versions"
+    - name: Build from the source of in6, then with the fix
+      run: |
+        out=$RUNNER_TEMP/out build=$PWD/debbuild
+        mkdir -p "$out/logs"
+        cp "$RUNNER_TEMP/versions" "$out/logs/"
+        sed -n '/^die()/,/^mkdir -p/p' tool/build.sh | sed '$d' > "$RUNNER_TEMP/helpers"
+        source "$RUNNER_TEMP/helpers"
+        logged configure clean DARLING_DEB_ARCHS=arm64 DARLING_BUILD_TYPE=Release make -f debian/rules override_dh_auto_configure-indep
+        ld=$(clean make -C "$build" help | sed -n 's/^\.\.\. \([^ ]*-apple-darwin[0-9]*-ld\)$/\1/p')
+        [[ -n $ld ]] || die "no linker target"
+        logged tools clean make -C "$build" -j"$(nproc)" "$ld" adhoc-sign elfdep clang_rt_osx
+        dirs=(src/CoreAudio src/frameworks/VideoToolbox src/frameworks/AVFoundation)
+        for d in "${dirs[@]}"; do
+          build_dir "base-${d##*/}" "$d"
+          clean DESTDIR="$out/base" cmake --install "$build/$d" > "$out/logs/install-base-${d##*/}.log"
+        done
+        git apply --verbose .github/fix.patch
+        for d in "${dirs[@]}"; do
+          build_dir "fix-${d##*/}" "$d"
+          clean DESTDIR="$out/fix" cmake --install "$build/$d" > "$out/logs/install-fix-${d##*/}.log"
+        done
+        cd "$out"
+        find base fix -type f \( -name AVFoundation -o -name VideoToolbox -o -name AudioToolbox -o -name AFAVFormat \) -exec sha256sum {} +
+        tar -I zstd -cf in6-av.tar.zst base fix
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: in6-av
+        path: |
+          ${{ runner.temp }}/out/in6-av.tar.zst
+          ${{ runner.temp }}/out/logs/
+        retention-days: 7
