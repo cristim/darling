@@ -39,10 +39,10 @@ static CALayer *shown(NSArray *animations) {
 
 #define RADIUS(want, ...) do { CGFloat got = [shown(@[__VA_ARGS__]) cornerRadius]; \
     check(__LINE__, #__VA_ARGS__, &got, (double[]){want}, 1); } while (0)
-#define POSITION(x, y, ...) do { CGPoint got = [shown(@[__VA_ARGS__]) position]; \
-    check(__LINE__, #__VA_ARGS__, &got.x, (double[]){x, y}, 2); } while (0)
-#define BOUNDS(x, y, w, h, ...) do { CGRect got = [shown(@[__VA_ARGS__]) bounds]; \
-    check(__LINE__, #__VA_ARGS__, &got.origin.x, (double[]){x, y, w, h}, 4); } while (0)
+#define POSITION(wantX, wantY, ...) do { CGPoint got = [shown(@[__VA_ARGS__]) position]; \
+    check(__LINE__, #__VA_ARGS__, &got.x, (double[]){wantX, wantY}, 2); } while (0)
+#define BOUNDS(wantX, wantY, wantW, wantH, ...) do { CGRect got = [shown(@[__VA_ARGS__]) bounds]; \
+    check(__LINE__, #__VA_ARGS__, &got.origin.x, (double[]){wantX, wantY, wantW, wantH}, 4); } while (0)
 #define COLOR(r, g, b, a, ...) do { CGColorRef got = [shown(@[__VA_ARGS__]) backgroundColor]; \
     check(__LINE__, #__VA_ARGS__, got != NULL ? CGColorGetComponents(got) : NULL, (double[]){r, g, b, a}, 4); } while (0)
 
