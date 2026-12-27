@@ -1,22 +1,59 @@
-// On which thread UNUserNotificationCenter calls its handlers, and whether the main thread may wait for them. Numbers only.
-#import <Cocoa/Cocoa.h>
+// CFLAGS: -framework Foundation -framework UserNotifications
+// UNUserNotificationCenter calls its completion handlers on a background thread, and the main thread may wait for them.
+// Observed on macOS 26.7.3, where the program must be in an application bundle.
+#import <Foundation/Foundation.h>
 #import <UserNotifications/UserNotifications.h>
 #include <stdio.h>
-static void run(const char *name, void (^call)(void (^done)(void))) {
-    dispatch_semaphore_t s = dispatch_semaphore_create(0); __block int mainThread = -1, qos = -1, inside = 1; __block NSThread *t = nil;
-    call(^{ mainThread = [NSThread isMainThread]; qos = (int)qos_class_self(); t = [NSThread currentThread]; dispatch_semaphore_signal(s); });
-    inside = mainThread != -1; long r = dispatch_semaphore_wait(s, dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC));
-    if (r) [[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:3]];
-    printf("%-26s waited ok %d, before return %d, main thread %d, qos 0x%x\n", name, r == 0, inside, mainThread, qos); }
-int main(void) { setvbuf(stdout, NULL, _IONBF, 0); @autoreleasepool { [NSApplication sharedApplication]; UNUserNotificationCenter *c = [UNUserNotificationCenter currentNotificationCenter]; printf("center %d bundle %d\n", c != nil, [NSBundle mainBundle].bundleIdentifier != nil);
-    run("settings", ^(void (^d)(void)) { [c getNotificationSettingsWithCompletionHandler:^(UNNotificationSettings *s) { d(); }]; });
-    run("categories", ^(void (^d)(void)) { [c getNotificationCategoriesWithCompletionHandler:^(NSSet *s) { d(); }]; });
-    run("pending", ^(void (^d)(void)) { [c getPendingNotificationRequestsWithCompletionHandler:^(NSArray *s) { d(); }]; });
-    run("delivered", ^(void (^d)(void)) { [c getDeliveredNotificationsWithCompletionHandler:^(NSArray *s) { d(); }]; });
-    UNMutableNotificationContent *n = [UNMutableNotificationContent new]; n.title = @"t"; n.body = @"b";
-    run("add", ^(void (^d)(void)) { [c addNotificationRequest:[UNNotificationRequest requestWithIdentifier:@"i" content:n trigger:[UNTimeIntervalNotificationTrigger triggerWithTimeInterval:600 repeats:NO]] withCompletionHandler:^(NSError *e) { printf("add error %d code %ld\n", e != nil, (long)e.code); d(); }]; });
-    run("add without content", ^(void (^d)(void)) { [c addNotificationRequest:[UNNotificationRequest requestWithIdentifier:@"j" content:[UNNotificationContent new] trigger:nil] withCompletionHandler:^(NSError *e) { d(); }]; });
-    run("badge", ^(void (^d)(void)) { if (@available(macOS 13, *)) [c setBadgeCount:0 withCompletionHandler:^(NSError *e) { d(); }]; });
-    run("authorization none", ^(void (^d)(void)) { [c requestAuthorizationWithOptions:0 completionHandler:^(BOOL g, NSError *e) { d(); }]; });
-    run("authorization provisional", ^(void (^d)(void)) { [c requestAuthorizationWithOptions:UNAuthorizationOptionProvisional | UNAuthorizationOptionAlert completionHandler:^(BOOL g, NSError *e) { d(); }]; });
-    } return 0; }
+
+static int failures;
+
+static void waitFor(const char *what, void (^start)(void (^done)(void)))
+{
+	dispatch_semaphore_t finished = dispatch_semaphore_create(0);
+	__block BOOL onMain = YES;
+	start(^{
+		onMain = [NSThread isMainThread];
+		dispatch_semaphore_signal(finished);
+	});
+	BOOL came = dispatch_semaphore_wait(finished, dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC)) == 0;
+	BOOL ok = came && !onMain;
+	printf("%s %s: %s\n", ok ? "ok  " : "FAIL", what, !came ? "no call within 5 s" : onMain ? "main thread" : "background");
+	failures += !ok;
+}
+
+int main(void)
+{
+	setvbuf(stdout, NULL, _IONBF, 0);
+	@autoreleasepool {
+		UNUserNotificationCenter *center = [UNUserNotificationCenter currentNotificationCenter];
+		waitFor("settings", ^(void (^done)(void)) {
+			[center getNotificationSettingsWithCompletionHandler:^(UNNotificationSettings *settings) { done(); }];
+		});
+		waitFor("categories", ^(void (^done)(void)) {
+			[center getNotificationCategoriesWithCompletionHandler:^(NSSet *categories) { done(); }];
+		});
+		waitFor("authorization", ^(void (^done)(void)) {
+			[center requestAuthorizationWithOptions:UNAuthorizationOptionProvisional
+				completionHandler:^(BOOL granted, NSError *error) { done(); }];
+		});
+		waitFor("add", ^(void (^done)(void)) {
+			UNMutableNotificationContent *content = [[UNMutableNotificationContent alloc] init];
+			content.title = @"title";
+			UNNotificationTrigger *later = [UNTimeIntervalNotificationTrigger triggerWithTimeInterval:600 repeats:NO];
+			[center addNotificationRequest:[UNNotificationRequest requestWithIdentifier:@"one" content:content trigger:later]
+				withCompletionHandler:^(NSError *error) { done(); }];
+		});
+		waitFor("pending", ^(void (^done)(void)) {
+			[center getPendingNotificationRequestsWithCompletionHandler:^(NSArray *requests) { done(); }];
+		});
+		waitFor("delivered", ^(void (^done)(void)) {
+			[center getDeliveredNotificationsWithCompletionHandler:^(NSArray *notifications) { done(); }];
+		});
+		waitFor("badge", ^(void (^done)(void)) {
+			[center setBadgeCount:0 withCompletionHandler:^(NSError *error) { done(); }];
+		});
+		[center removeAllPendingNotificationRequests];
+	}
+	printf("%s, %d failures\n", failures ? "FAIL" : "PASS", failures);
+	return failures != 0;
+}
