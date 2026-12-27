@@ -40,6 +40,12 @@ jobs:
     - name: Build
       run: |
         T=(); for n in corepdf_layout mediaaccessibility_caption_metadata coregraphics_display_list; do for a in arm64 x86_64 i386; do T+=("${n}_$a"); done; done
+        # The text code moved out of PDFKit: its tests, for arm64 too (this branch only).
+        for n in pdfkit_text pdfkit_selection pdfkit_find; do
+          sed -i "s|^darling_guest_test($n LIBRARIES|darling_guest_test($n ARCHS arm64 x86_64 i386 LIBRARIES|" tests/src/CMakeLists.txt
+          grep -q "^darling_guest_test($n ARCHS arm64" tests/src/CMakeLists.txt || { echo "MISSING arm64 for $n"; exit 1; }
+          T+=("${n}_arm64")
+        done
         cmake --build build --target CorePDF PDFKit MediaAccessibility "${T[@]}" -- -k 0 > b.log 2>&1 || { grep -E '^FAILED|(^|[: ])(fatal )?error: |ndefined symbol|^  "_' b.log | grep -vE '^ *[0-9]+ \|' | cut -c1-300 | head -60; touch failed; }
         grep -E '(CGPDFLayout|CGPDFSelection|PDFPageText|CGDisplayList|AccessibilitySettings)[^ ]*:.*warning' b.log | cut -c1-260 | sort -u | head -20 || true
         mkdir -p dist
