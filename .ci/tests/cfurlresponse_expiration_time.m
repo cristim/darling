@@ -64,6 +64,7 @@ int main(void)
         checkExpiry("Pragma: no-cache wins over max-age", @{@"Pragma": @"no-cache", @"Cache-Control": @"max-age=500"}, 0);
         checkExpiry("another Pragma has no effect", @{@"Pragma": @"other", @"Expires": httpDate(600)}, 600);
         checkExpiry("max-age that is no number", @{@"Cache-Control": @"max-age=abc", @"Expires": httpDate(600)}, 0);
+        checkExpiry("max-age with an empty value", @{@"Cache-Control": @"max-age= , public", @"Expires": httpDate(600)}, 0);
         checkExpiry("max-age without a value", @{@"Cache-Control": @"max-age", @"Last-Modified": httpDate(-1000)}, 0);
         checkExpiry("Expires that is no date, with Last-Modified", @{@"Expires": @"0", @"Last-Modified": httpDate(-1000), @"Date": httpDate(0)}, 100);
         checkExpiry("Age older than Date", @{@"Cache-Control": @"max-age=500", @"Date": httpDate(-50), @"Age": @"100"}, 400);

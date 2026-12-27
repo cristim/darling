@@ -448,7 +448,7 @@ index 5e59173..02867d4 100644
 +}
 +
 diff --git c/src/URL/NSURLCredentialStorage.m i/src/URL/NSURLCredentialStorage.m
-index 4cf5e34..779b1d7 100644
+index 4cf5e34..675e559 100644
 --- c/src/URL/NSURLCredentialStorage.m
 +++ i/src/URL/NSURLCredentialStorage.m
 @@ -101,10 +101,10 @@ static BOOL isStorable(NSURLCredential *credential)
@@ -489,25 +489,30 @@ index 4cf5e34..779b1d7 100644
      {
          return;
      }
-@@ -217,8 +219,16 @@ static BOOL isStorable(NSURLCredential *credential)
+@@ -217,11 +219,19 @@ static BOOL isStorable(NSURLCredential *credential)
      BOOL changed = NO;
      @synchronized (state)
      {
 -        changed = [self _addLocked:credential forProtectionSpace:space state:state];
 -        if (![[state->defaults objectForKey:space] isEqual:credential])
 +        if (credential == nil)
-+        {
+         {
+-            [state->defaults setObject:credential forKey:space];
+-            changed = YES;
 +            changed = [state->defaults objectForKey:space] != nil;
 +            [state->defaults removeObjectForKey:space];
 +        }
 +        else
 +        {
 +            changed = [self _addLocked:credential forProtectionSpace:space state:state];
-+        }
-+        if (credential != nil && ![[state->defaults objectForKey:space] isEqual:credential])
-         {
-             [state->defaults setObject:credential forKey:space];
-             changed = YES;
++            if (![[state->defaults objectForKey:space] isEqual:credential])
++            {
++                [state->defaults setObject:credential forKey:space];
++                changed = YES;
++            }
+         }
+     }
+     if (changed)
 diff --git c/src/URL/NSURLProtectionSpace.m i/src/URL/NSURLProtectionSpace.m
 index 8d472ab..e10dc7e 100644
 --- c/src/URL/NSURLProtectionSpace.m
@@ -675,6 +680,20 @@ index 81517b8..5731f90 100644
  }
  
  - (void)addValue:(NSString *)value forHTTPHeaderField:(NSString *)field
+diff --git c/src/Utils/CFHTTPUtils.c i/src/Utils/CFHTTPUtils.c
+index 26ac739..4ef3a55 100644
+--- c/src/Utils/CFHTTPUtils.c
++++ i/src/Utils/CFHTTPUtils.c
+@@ -90,6 +90,9 @@ CFDictionaryRef _CFHTTPParseCacheControlField(CFStringRef valueString) {
+             pos = _CFHTTPSkipUntil(value, tokenStart, ",");
+             tokenEnd = _CFHTTPSkipWhitespace(value, pos, -1);
+         }
++        if (tokenEnd < tokenStart) {
++            tokenEnd = tokenStart - 1; // an empty value, maybe followed by whitespace
++        }
+ 
+         CFStringRef parameter = CFStringCreateWithCharacters(
+             kCFAllocatorDefault,
 diff --git c/tests/cfurlcredential.m i/tests/cfurlcredential.m
 new file mode 100644
 index 0000000..5364de9
@@ -845,10 +864,10 @@ index 0000000..5364de9
 +}
 diff --git c/tests/cfurlrequest-http-message.m i/tests/cfurlrequest-http-message.m
 new file mode 100644
-index 0000000..ba255ab
+index 0000000..e51cc2c
 --- /dev/null
 +++ i/tests/cfurlrequest-http-message.m
-@@ -0,0 +1,125 @@
+@@ -0,0 +1,127 @@
 +// Requests made from an HTTP message, and the functions that change their header fields:
 +// - the request has the message's URL, method, version, fields and body, and the policy, timeout and main document
 +//   given; a message without a URL gives a request without one;
@@ -860,13 +879,13 @@ index 0000000..ba255ab
 +// The functions are private, so they are declared here.
 +#import <Foundation/Foundation.h>
 +#import <CFNetwork/CFNetwork.h>
++#include <dlfcn.h>
 +#include <stdio.h>
 +
 +typedef const struct _CFURLRequest *CFURLRequestRef;
 +
 +extern CFURLRequestRef CFURLRequestCreateHTTPRequest(CFAllocatorRef, CFHTTPMessageRef, CFArrayRef, int, CFTimeInterval, CFURLRef);
 +extern CFURLRequestRef CFURLRequestCreateMutableHTTPRequest(CFAllocatorRef, CFHTTPMessageRef, CFArrayRef, int, CFTimeInterval, CFURLRef);
-+extern CFHTTPMessageRef CFURLRequestCopyHTTPRequest(CFURLRequestRef);
 +extern CFStringRef CFURLRequestCopyHTTPHeaderFieldValue(CFURLRequestRef, CFStringRef);
 +extern void CFURLRequestSetHTTPHeaderFieldValue(CFURLRequestRef, CFStringRef, CFStringRef);
 +extern void CFURLRequestAppendHTTPHeaderFieldValue(CFURLRequestRef, CFStringRef, CFStringRef);
@@ -925,9 +944,11 @@ index 0000000..ba255ab
 +        CHECK(fieldIs(bare, @"X-One", @"9"), "the fields of a plain request can be changed");
 +        CFHTTPMessageRef old = CFHTTPMessageCreateRequest(NULL, CFSTR("GET"), (CFURLRef)url, kCFHTTPVersion1_0);
 +        CFURLRequestRef oldRequest = CFURLRequestCreateHTTPRequest(NULL, old, NULL, 0, 60.0, NULL);
-+        CFHTTPMessageRef back = CFURLRequestCopyHTTPRequest(oldRequest);
-+        CHECK([[(id)CFHTTPMessageCopyVersion(back) autorelease] isEqual:(id)kCFHTTPVersion1_0], "HTTP version");
-+        CFRelease(back);
++        // Darling has the first of these two functions, macOS the second.
++        CFStringRef (*copyVersion)(CFURLRequestRef) = (CFStringRef (*)(CFURLRequestRef))dlsym(RTLD_DEFAULT, "CFURLRequestCopyHTTPVersion");
++        CFHTTPMessageRef (*copyMessage)(CFURLRequestRef) = (CFHTTPMessageRef (*)(CFURLRequestRef))dlsym(RTLD_DEFAULT, "CFURLRequestCopyHTTPRequest");
++        CFStringRef version = copyVersion ? copyVersion(oldRequest) : CFHTTPMessageCopyVersion((CFHTTPMessageRef)[(id)copyMessage(oldRequest) autorelease]);
++        CHECK([[(id)version autorelease] isEqual:(id)kCFHTTPVersion1_0], "HTTP version");
 +        CFRelease(oldRequest);
 +        CFRelease(old);
 +
@@ -976,10 +997,10 @@ index 0000000..ba255ab
 +}
 diff --git c/tests/cfurlresponse-expiration-time.m i/tests/cfurlresponse-expiration-time.m
 new file mode 100644
-index 0000000..34579a2
+index 0000000..13e6e83
 --- /dev/null
 +++ i/tests/cfurlresponse-expiration-time.m
-@@ -0,0 +1,80 @@
+@@ -0,0 +1,81 @@
 +// CFURLResponseGetExpirationTime: when a response stops being fresh.
 +// - max-age counts from the Date field, or from now without one, less the Age field; it wins over Expires;
 +// - without either, a tenth of the time since Last-Modified;
@@ -1046,6 +1067,7 @@ index 0000000..34579a2
 +        checkExpiry("Pragma: no-cache wins over max-age", @{@"Pragma": @"no-cache", @"Cache-Control": @"max-age=500"}, 0);
 +        checkExpiry("another Pragma has no effect", @{@"Pragma": @"other", @"Expires": httpDate(600)}, 600);
 +        checkExpiry("max-age that is no number", @{@"Cache-Control": @"max-age=abc", @"Expires": httpDate(600)}, 0);
++        checkExpiry("max-age with an empty value", @{@"Cache-Control": @"max-age= , public", @"Expires": httpDate(600)}, 0);
 +        checkExpiry("max-age without a value", @{@"Cache-Control": @"max-age", @"Last-Modified": httpDate(-1000)}, 0);
 +        checkExpiry("Expires that is no date, with Last-Modified", @{@"Expires": @"0", @"Last-Modified": httpDate(-1000), @"Date": httpDate(0)}, 100);
 +        checkExpiry("Age older than Date", @{@"Cache-Control": @"max-age=500", @"Date": httpDate(-50), @"Age": @"100"}, 400);

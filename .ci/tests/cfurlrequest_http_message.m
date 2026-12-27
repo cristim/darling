@@ -9,13 +9,13 @@
 // The functions are private, so they are declared here.
 #import <Foundation/Foundation.h>
 #import <CFNetwork/CFNetwork.h>
+#include <dlfcn.h>
 #include <stdio.h>
 
 typedef const struct _CFURLRequest *CFURLRequestRef;
 
 extern CFURLRequestRef CFURLRequestCreateHTTPRequest(CFAllocatorRef, CFHTTPMessageRef, CFArrayRef, int, CFTimeInterval, CFURLRef);
 extern CFURLRequestRef CFURLRequestCreateMutableHTTPRequest(CFAllocatorRef, CFHTTPMessageRef, CFArrayRef, int, CFTimeInterval, CFURLRef);
-extern CFHTTPMessageRef CFURLRequestCopyHTTPRequest(CFURLRequestRef);
 extern CFStringRef CFURLRequestCopyHTTPHeaderFieldValue(CFURLRequestRef, CFStringRef);
 extern void CFURLRequestSetHTTPHeaderFieldValue(CFURLRequestRef, CFStringRef, CFStringRef);
 extern void CFURLRequestAppendHTTPHeaderFieldValue(CFURLRequestRef, CFStringRef, CFStringRef);
@@ -74,9 +74,11 @@ int main(void)
         CHECK(fieldIs(bare, @"X-One", @"9"), "the fields of a plain request can be changed");
         CFHTTPMessageRef old = CFHTTPMessageCreateRequest(NULL, CFSTR("GET"), (CFURLRef)url, kCFHTTPVersion1_0);
         CFURLRequestRef oldRequest = CFURLRequestCreateHTTPRequest(NULL, old, NULL, 0, 60.0, NULL);
-        CFHTTPMessageRef back = CFURLRequestCopyHTTPRequest(oldRequest);
-        CHECK([[(id)CFHTTPMessageCopyVersion(back) autorelease] isEqual:(id)kCFHTTPVersion1_0], "HTTP version");
-        CFRelease(back);
+        // Darling has the first of these two functions, macOS the second.
+        CFStringRef (*copyVersion)(CFURLRequestRef) = (CFStringRef (*)(CFURLRequestRef))dlsym(RTLD_DEFAULT, "CFURLRequestCopyHTTPVersion");
+        CFHTTPMessageRef (*copyMessage)(CFURLRequestRef) = (CFHTTPMessageRef (*)(CFURLRequestRef))dlsym(RTLD_DEFAULT, "CFURLRequestCopyHTTPRequest");
+        CFStringRef version = copyVersion ? copyVersion(oldRequest) : CFHTTPMessageCopyVersion((CFHTTPMessageRef)[(id)copyMessage(oldRequest) autorelease]);
+        CHECK([[(id)version autorelease] isEqual:(id)kCFHTTPVersion1_0], "HTTP version");
         CFRelease(oldRequest);
         CFRelease(old);
 
