@@ -4,18 +4,18 @@
 import Foundation
 
 @available(macOS 13.0, *)
-public struct _AppExtensionIdentity: Sendable {
+public struct _AppExtensionIdentity {
     public let bundleIdentifier: String
 }
 
 @available(macOS 13.0, *)
-public struct _AppExtensionQuery: Sendable {
+public struct _AppExtensionQuery {
     public init(extensionPointIdentifier: String) {}
 
     public var results: Results { Results() }
 
     // Gives the empty set once, then waits: nothing is ever installed, so no change follows.
-    public struct Results: AsyncSequence, Sendable {
+    public struct Results: AsyncSequence {
         public typealias Element = [_AppExtensionIdentity]
 
         public func makeAsyncIterator() -> AsyncIterator { AsyncIterator() }
@@ -37,7 +37,7 @@ public struct _AppExtensionQuery: Sendable {
 }
 
 @available(macOS 13.0, *)
-public struct _AppExtensionProcess: Sendable {
+public struct _AppExtensionProcess {
     public struct Configuration {
         public init(appExtension: _AppExtensionIdentity, onInterruption: @escaping () -> Void) {}
     }
