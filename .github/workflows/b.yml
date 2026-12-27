@@ -17,7 +17,7 @@ jobs:
       env:
         GIT_LFS_SKIP_SMUDGE: 1
       run: |
-        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
+        git remote set-url origin https://github.com/darlinghq/darling.git
         git submodule update --init --recursive --depth 1 --jobs 8
         echo "KEY=$(git rev-parse HEAD:src/external/icu)-$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_ENV"
     - uses: actions/cache@v4
@@ -39,7 +39,6 @@ jobs:
           -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON -DENABLE_TESTS=ON "-DDARLING_ARCHS=i386;x86_64;arm64" > configure.log 2>&1 || { grep -A8 "CMake Error" configure.log; tail -20 configure.log; exit 1; }
     - name: AppKit without and with the fix
       run: |
-        git config --global --remove-section url."https://github.com/darlinghq/"
         b=$(ninja -C build -t targets all | cut -d: -f1 | grep -xE "AppKit_lipo|AppKit" | sort -r | head -1); echo "library: $b"; [ -n "$b" ]
         [ "$(git -C src/external/cocotron rev-parse HEAD)" = 57f379149e50ede4da2dbb0d54aa80597dd53956 ]
         for arm in before after; do
