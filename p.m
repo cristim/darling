@@ -217,6 +217,40 @@ static void testMovedCell(void) {
     holds("selectAll:", [[[[matrix cells] valueForKey: @"stringValue"] componentsJoinedByString: @" "] isEqual: @"a b c xy e f"]);
 }
 
+// A value set by the program is not lost, and one that nobody edits stays the same object.
+static void testValue(void) {
+    make();
+    [matrix selectCellAtRow: 1 column: 1];
+    [[matrix selectedCell] setStringValue: @"s"];
+    expect("set the value of the edited cell", @"", 3, @"s", @"a b c s e f");
+    [editor() setSelectedRange: NSMakeRange(1, 0)];
+    type(@"t");
+    [messages setString: @""];
+    [window makeFirstResponder: nil];
+    expect("type after that", @"end? ended ", 3, nil, @"a b c st e f");
+
+    make();
+    [cellAt(3) setObjectValue: [NSNumber numberWithInt: 7]];
+    [matrix selectCellAtRow: 1 column: 1];
+    [window makeFirstResponder: nil];
+    expect("a number", @"ended ", 3, nil, @"a b c 7 e f");
+    holds("stays a number", [[cellAt(3) objectValue] isKindOfClass: [NSNumber class]]);
+
+    // refused, and forced to end
+    make();
+    [matrix selectTextAtRow: 0 column: 0];
+    type(@"x");
+    [messages setString: @""];
+    refusesEnd = YES;
+    [window endEditingFor: nil];
+    refusesEnd = NO;
+    holds("the forced end asks", [messages isEqual: @"end? "]);
+    [messages setString: @""];
+    holds("the cell is not emptied", [[cellAt(0) stringValue] length] == 1);
+    [matrix selectCellAtRow: 1 column: 0];
+    holds("goes on with another cell", [[editor() string] isEqual: @"c"] && [messages length] == 0);
+}
+
 static void testTab(void) {
     make();
     [matrix selectTextAtRow: 0 column: 0];
@@ -300,6 +334,7 @@ int main(void) {
             testSelection();
             testOtherControl();
             testMovedCell();
+            testValue();
             testTab();
             if (mode != NSListModeMatrix)
                 testClick();
