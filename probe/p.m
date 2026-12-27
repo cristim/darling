@@ -1,5 +1,5 @@
 // CFLAGS: -framework Foundation
-// When a path has an extension, for plain strings and for paths that were made by appending components.
+// When a path has an extension, for plain strings and for the strings that hold paths (NSPathStore2).
 #import <Foundation/Foundation.h>
 #include <stdio.h>
 
@@ -42,6 +42,9 @@ int main(void)
         checkPath([@"/x.y/" stringByAppendingString:name[0]], name[1], rest);
         checkPath([@"/x.y//" stringByAppendingString:name[0]], name[1], rest);
         checkPath([@"/x.y" stringByAppendingPathComponent:name[0]], name[1], rest);
+        NSString *stored = [NSString pathWithComponents:@[ @"/x.y", name[0] ]];
+        same(stored, "class", [NSString stringWithUTF8String:object_getClassName(stored)], @"NSPathStore2");
+        checkPath(stored, name[1], rest);
     }
     // Signs that change the direction of the text
     NSString *barred[] = { [NSString stringWithCharacters:rightToLeft length:4], [NSString stringWithCharacters:mark length:4],
@@ -50,6 +53,7 @@ int main(void)
     {
         checkPath(barred[i], @"", barred[i]);
         checkPath([@"/x" stringByAppendingPathComponent:barred[i]], @"", [@"/x/" stringByAppendingString:barred[i]]);
+        checkPath([NSString pathWithComponents:@[ @"/x", barred[i] ]], @"", [@"/x/" stringByAppendingString:barred[i]]);
     }
     checkPath(@"", @"", @"");
     checkPath(@"/", @"", @"/");
