@@ -18,11 +18,15 @@ lib() { # dir, sed program
 }
 lib ours '' & lib noaddress '/known.append("address")/d' & lib nomapkit '/known.append("MapKit/d' & lib noname 's/commonName.map {.*} ?? //' &
 wait
+lib nameonlyalone 's/\\(place) with/Place with/' & lib mapkitelse '/coordinate != nil { known/{N;s/}\n[[:space:]]*if serviceIdentifier/} else if serviceIdentifier/;}' &
+wait
 run apple pass ""
 run ours pass ours
 run noaddress fail noaddress
 run nomapkit fail nomapkit
 run noname fail noname
+run nameonlyalone fail nameonlyalone
+run mapkitelse fail mapkitelse
 cat > show.swift <<'S'
 import GeoToolbox
 import CoreLocation

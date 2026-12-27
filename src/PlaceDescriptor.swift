@@ -172,7 +172,7 @@ extension PlaceDescriptor: CustomStringConvertible {
 		if address != nil { known.append("address") }
 		if coordinate != nil { known.append("coordinate") }
 		if serviceIdentifier(for: "com.apple.MapKit") != nil { known.append("MapKit identifier") }
-		let place = commonName.map { "Place \"\($0)\"" } ?? "Unnamed place"
+		let place = commonName.map { "Place \(String(reflecting: $0))" } ?? "Unnamed place"
 		return known.isEmpty ? place : "\(place) with \(known.joined(separator: ", "))"
 	}
 }

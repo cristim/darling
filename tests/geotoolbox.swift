@@ -110,6 +110,12 @@ func described(_ key: String) -> String {
 }
 check(![plain, withAddress, withCoordinate].contains(described("com.apple.MapKit")), "c5 public MapKit key")
 check(described("com.apple.Maps") == plain, "c5 public Maps key")
+func everything(_ key: String) -> String {
+    String(describing: D(representations: [.address("A"), .coordinate(c)], commonName: "QX",
+        supportingRepresentations: [.serviceIdentifiers([key: "9"])]))
+}
+check(everything("com.apple.MapKit").contains("QX") && everything("com.apple.MapKit") != everything("com.apple.Maps"),
+    "description, everything")
 
 // Coded format (G-XM10).
 let encoder = JSONEncoder()
