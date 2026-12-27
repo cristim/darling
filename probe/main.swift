@@ -96,6 +96,8 @@ struct Pixels {
 	let bytes: [UInt8]
 	func at(_ x: Int, _ y: Int) -> [UInt8] { Array(bytes[((199 - y) * 1200 + x * 4)..<((199 - y) * 1200 + x * 4 + 4)]) } // y up
 	func height(_ x: Int) -> Int { (0..<200).filter { at(x, $0)[3] > 100 }.count }
+	/// The rows with ink anywhere in the middle of the line, so that gaps in a texture do not count.
+	var extent: Int { (0..<200).filter { y in (100..<200).contains { at($0, y)[3] > 100 } }.count }
 	func columns(_ y: Int) -> [Int] { (0..<300).filter { at($0, y)[3] > 100 } }
 }
 
@@ -124,10 +126,10 @@ struct Pixels {
 	check(redInDark.at(150, 100) == [255, 0, 0, 255], "red stays")
 	let mirrored = await pixels(black, rightToLeft: true)
 	check(mirrored.at(150, 100) == [0, 0, 0, 255], "the direction of the layout changes nothing")
-	// Heights of a line of size 10 on macOS, where the texture of three inks is different each time.
+	// Heights of a line of size 10 on macOS, where three inks have a texture that is different each time.
 	for (name, ink, height) in [("pen", .pen, 16), ("pencil", .pencil, 16), ("marker", .marker, 5), ("monoline", .monoline, 16), ("fountain pen", .fountainPen, 4),
 		("watercolor", .watercolor, 16), ("crayon", .crayon, 18), ("reed", .reed, 2)] as [(String, PKInkingTool.InkType, Int)] {
-		let found = await pixels(document(ink, .red, even)).height(150)
+		let found = await pixels(document(ink, .red, even)).extent
 		let textured = [.pencil, .watercolor, .crayon].contains(ink)
 		check(abs(found - height) <= (textured ? 4 : 2), "a line of the \(name) has its height (\(found))")
 	}
