@@ -71,6 +71,7 @@ static UNUserNotificationCenter *s_currentCenter = nil;
 /*
  * Whether this process is the active (foreground) application. A process that never created an
  * NSApplication (a command-line tool, a daemon) is not. NSApp is read without being created.
+ * NSUserNotification.m in Foundation does the same.
  */
 static BOOL application_is_active(void)
 {
@@ -306,11 +307,17 @@ static xpc_connection_t get_usernoted_connection(void)
     xpc_release(msg);
 }
 
+// Not in the public headers: the same settings, returned at once.
+- (UNNotificationSettings *) notificationSettings
+{
+    return [[[UNNotificationSettings alloc] init] autorelease];
+}
+
 - (void) getNotificationSettingsWithCompletionHandler: (void (^)(UNNotificationSettings *settings)) completionHandler
 {
     if (completionHandler) {
         dispatch_async(dispatch_get_main_queue(), ^{
-            completionHandler([[[UNNotificationSettings alloc] init] autorelease]);
+            completionHandler([self notificationSettings]);
         });
     }
 }
