@@ -6,10 +6,6 @@ static PDFView *view;
 static PDFDocument *document;
 static int pageNotes, visibleNotes;
 
-static void spin(void) {
-    [view layoutDocumentView];
-    [[NSRunLoop currentRunLoop] runUntilDate: [NSDate dateWithTimeIntervalSinceNow: 0.05]];
-}
 static long indexOf(PDFPage *p) { return p ? (long)[document indexForPage: p] : -1L; }
 
 static PDFDocument *makeDocument(void) {
@@ -28,10 +24,10 @@ static PDFDocument *makeDocument(void) {
     return [[PDFDocument alloc] initWithData: data];
 }
 
+static void wait_(double seconds) { [[NSRunLoop currentRunLoop] runUntilDate: [NSDate dateWithTimeIntervalSinceNow: seconds]]; }
+
 static void show(const char *when) {
-    spin();
-    NSScrollView *s = [[view documentView] enclosingScrollView];
-    NSRect b = [[s contentView] bounds];
+    NSRect b = [[[[view documentView] enclosingScrollView] contentView] bounds];
     PDFDestination *d = [view currentDestination];
     printf("%s: clip %.1f %.1f %.1f %.1f current=%ld destination=%ld %.1f %.1f visible=", when, b.origin.x, b.origin.y,
            b.size.width, b.size.height, indexOf([view currentPage]), indexOf([d page]), [d point].x, [d point].y);
@@ -41,48 +37,44 @@ static void show(const char *when) {
     pageNotes = visibleNotes = 0;
 }
 
-static void scrolls(const char *mode) {
-    spin();
-    NSView *d = [view documentView];
-    NSClipView *c = [[d enclosingScrollView] contentView];
-    CGFloat low = NSMinY([d bounds]), high = MAX(low, NSMaxY([d bounds]) - [c bounds].size.height);
-    printf("== %s document %.1f %.1f\n", mode, [d bounds].size.width, [d bounds].size.height);
-    show("start");
-    for (int step = 0; step <= 64; step++) {
-        char label[32];
-        snprintf(label, sizeof label, "scroll %d/64 down", step);
-        [c scrollToPoint: NSMakePoint([c bounds].origin.x, high - (high - low) * step / 64)];
-        [[d enclosingScrollView] reflectScrolledClipView: c];
-        show(label);
-    }
-    [view goToPage: [document pageAtIndex: 0]]; show("goToPage first");
-    [view goToPage: [document pageAtIndex: 4]]; show("goToPage last");
-    [view goToPage: [document pageAtIndex: 4]]; show("goToPage last again");
-    [view goToPage: [document pageAtIndex: 2]]; show("goToPage middle");
+// Soon after a scroll and 1.5 seconds after it.
+static void showTwice(const char *how, int step) {
+    char label[64];
+    wait_(0.05);
+    snprintf(label, sizeof label, "%s %d soon", how, step); show(label);
+    wait_(1.5);
+    snprintf(label, sizeof label, "%s %d later", how, step); show(label);
 }
 
-static void points(const char *mode) {
+static void scrolls(const char *mode) {
     [view goToPage: [document pageAtIndex: 0]];
-    spin();
-    printf("== points %s\n", mode);
-    for (int i = 0; i < 3; i++) {
-        NSRect r = [view convertRect: [[document pageAtIndex: i] boundsForBox: [view displayBox]] fromPage: [document pageAtIndex: i]];
-        NSPoint at[] = {{NSMidX(r), NSMidY(r)}, {NSMidX(r), NSMaxY(r) + 1}, {NSMidX(r), NSMinY(r) - 1},
-                        {NSMidX(r), NSMinY(r) - 7}, {NSMinX(r) - 2, NSMidY(r)}, {NSMaxX(r) + 2, NSMidY(r)}};
-        const char *names[] = {"centre", "1 above", "1 below", "7 below", "left", "right"};
-        for (int j = 0; j < 6; j++)
-            printf("page %d %s at %.1f %.1f: point=%ld nearest=%ld\n", i, names[j], at[j].x, at[j].y,
-                   indexOf([view pageForPoint: at[j] nearest: NO]), indexOf([view pageForPoint: at[j] nearest: YES]));
+    wait_(1.5);
+    NSView *d = [view documentView];
+    NSScrollView *s = [d enclosingScrollView];
+    NSClipView *c = [s contentView];
+    CGFloat low = NSMinY([d bounds]), high = MAX(low, NSMaxY([d bounds]) - [c bounds].size.height);
+    printf("== %s by code, document %.1f %.1f\n", mode, [d bounds].size.width, [d bounds].size.height);
+    show("start");
+    for (int step = 1; step <= 10; step++) {
+        [c scrollToPoint: NSMakePoint([c bounds].origin.x, high - (high - low) * step / 10)];
+        [s reflectScrolledClipView: c];
+        showTwice("code", step);
     }
-    NSPoint far[] = {{-50, -50}, {250, -5000}, {250, 5000}, {5000, 300}};
-    for (int j = 0; j < 4; j++)
-        printf("outside %.0f %.0f: point=%ld nearest=%ld\n", far[j].x, far[j].y,
-               indexOf([view pageForPoint: far[j] nearest: NO]), indexOf([view pageForPoint: far[j] nearest: YES]));
+    [view goToPage: [document pageAtIndex: 0]];
+    wait_(1.5);
+    printf("== %s by mouse wheel\n", mode);
+    show("start");
+    for (int step = 1; step <= 12; step++) {
+        CGEventRef e = CGEventCreateScrollWheelEvent(NULL, kCGScrollEventUnitPixel, 1, -90);
+        [s scrollWheel: [NSEvent eventWithCGEvent: e]];
+        CFRelease(e);
+        showTwice("wheel", step);
+    }
 }
 
 int main(void) {
     setvbuf(stdout, NULL, _IONBF, 0);
-    alarm(60);
+    alarm(200);
     @autoreleasepool {
         [NSApplication sharedApplication];
         @try {
@@ -100,11 +92,10 @@ int main(void) {
             [view setDocument: document];
             show("setDocument");
             const char *modes[] = {"single", "single continuous", "two up", "two up continuous"};
-            for (long mode = 0; mode < 4; mode++) {
+            for (long mode = 1; mode < 4; mode += 2) {
                 [view setDisplayMode: mode];
-                [view setScaleFactor: mode & 1 ? 1 : 2];
+                [view setScaleFactor: 1];
                 scrolls(modes[mode]);
-                points(modes[mode]);
             }
             printf("done\n");
         } @catch (NSException *exception) {
