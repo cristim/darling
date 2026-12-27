@@ -1,0 +1,19 @@
+name: xwm-probe
+on: { push: { branches: [ 'ci-proof/xwm-probe-*' ] } }
+permissions: { contents: read }
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    timeout-minutes: 15
+    steps:
+    - uses: actions/checkout@v4
+    - run: |
+        apt-get update -q >/dev/null; apt-get install -yq --no-install-recommends gcc libc6-dev libx11-dev xvfb xfwm4 openbox dbus-x11 >/dev/null 2>&1
+        gcc -o p p.c -lX11
+        n=210
+        for wm in "xfwm4 --compositor=off" "openbox"; do
+          n=$((n+1)); Xvfb :$n -screen 0 1280x800x24 >/dev/null 2>&1 & sleep 2; export DISPLAY=:$n
+          dbus-launch --exit-with-session $wm >/dev/null 2>&1 & sleep 3
+          echo "#### $wm"; timeout 60 ./p || echo "rc $?"
+        done
