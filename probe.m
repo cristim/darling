@@ -1,100 +1,112 @@
 // Copyright (C) 2026 Lubos Dolezel
 //
-// Key paths that start at a CAEmitterCell: emitterCells.<name>.<key> goes to the first nested cell with
-// the name, as from a layer, and contentsRect.size.width reaches the member of the rect.
+// A key path of a layer that leads through an array, such as sublayers.<name>.opacity, goes to the
+// first element with that name. A name that no element has reads as nil and is ignored when set.
 // Passes on macOS 26.7.3.
 #import <Foundation/Foundation.h>
 #import <QuartzCore/QuartzCore.h>
-#include <math.h>
 #include <stdio.h>
 
 static int failures;
 #define CHECK(cond) do { if (!(cond)) { failures++; printf("FAIL line %d: %s\n", __LINE__, #cond); } } while (0)
 
-static CAEmitterCell *cellNamed(NSString *name, float birthRate) {
-    CAEmitterCell *cell = [CAEmitterCell emitterCell];
-    cell.name = name;
-    cell.birthRate = birthRate;
-    return cell;
-}
-
-static NSString *raised(void (^block)(void)) {
-    @try {
-        block();
-    } @catch (NSException *exception) {
-        return [exception name];
-    }
-    return nil;
+static CALayer *layerNamed(NSString *name, float opacity) {
+    CALayer *layer = [CALayer layer];
+    layer.name = name;
+    layer.opacity = opacity;
+    return layer;
 }
 
 int main(void) {
     @autoreleasepool {
-        CAEmitterCell *root = cellNamed(@"root", 1);
+        CALayer *layer = [CALayer layer];
+        CALayer *a = layerNamed(@"a", 0.5), *b = layerNamed(@"b", 0.25), *secondA = layerNamed(@"a", 0.75);
+        CALayer *c = layerNamed(@"c", 1);
 
-        // No nested cells yet.
-        CHECK([root valueForKeyPath: @"emitterCells.fire.birthRate"] == nil);
-        [root setValue: @1 forKeyPath: @"emitterCells.fire.birthRate"];
+        // No sublayers yet.
+        CHECK([layer valueForKeyPath: @"sublayers.a.opacity"] == nil);
+        [layer setValue: @1 forKeyPath: @"sublayers.a.opacity"];
 
-        CAEmitterCell *fire = cellNamed(@"fire", 2), *smoke = cellNamed(@"smoke", 3), *secondFire = cellNamed(@"fire", 4);
-        CAEmitterCell *deep = cellNamed(@"deep", 5);
-        smoke.emitterCells = @[deep];
-        root.emitterCells = @[fire, smoke, secondFire];
+        layer.sublayers = @[a, b, secondA];
+        [b addSublayer: c];
 
-        CHECK([root valueForKeyPath: @"emitterCells.fire"] == fire);
-        CHECK([[root valueForKeyPath: @"emitterCells.fire.birthRate"] isEqual: @2]);
-        [root setValue: @20 forKeyPath: @"emitterCells.fire.birthRate"];
-        CHECK(fire.birthRate == 20 && smoke.birthRate == 3 && secondFire.birthRate == 4);
-        [root setValue: @50 forKeyPath: @"emitterCells.smoke.emitterCells.deep.birthRate"];
-        CHECK(deep.birthRate == 50);
-        CHECK([[root valueForKeyPath: @"emitterCells.smoke.emitterCells.deep.birthRate"] isEqual: @50]);
+        CHECK([layer valueForKeyPath: @"sublayers.a"] == a);
+        CHECK([[layer valueForKeyPath: @"sublayers.a.opacity"] isEqual: @0.5]);
+        [layer setValue: @0.125 forKeyPath: @"sublayers.a.opacity"];
+        CHECK(a.opacity == 0.125 && b.opacity == 0.25 && secondA.opacity == 0.75);
 
-        // From the layer down.
-        CAEmitterLayer *layer = [CAEmitterLayer layer];
-        layer.emitterCells = @[root];
-        [layer setValue: @0.5 forKeyPath: @"emitterCells.root.emitterCells.smoke.contentsRect.size.width"];
-        CHECK(smoke.contentsRect.size.width == 0.5 && smoke.contentsRect.size.height == 1);
+        // Further arrays and struct members.
+        [layer setValue: @7 forKeyPath: @"sublayers.b.sublayers.c.position.x"];
+        CHECK(c.position.x == 7);
+        CHECK([[layer valueForKeyPath: @"sublayers.b.sublayers.c.position.x"] isEqual: @7]);
+        [layer setValue: @2 forKeyPath: @"sublayers.a.transform.scale"];
+        CHECK(a.transform.m11 == 2);
 
-        // The component after the array is always a name.
-        CHECK([root valueForKeyPath: @"emitterCells.none"] == nil);
-        CHECK([root valueForKeyPath: @"emitterCells.none.birthRate"] == nil);
-        [root setValue: @1 forKeyPath: @"emitterCells.none.birthRate"];
-        CHECK([root valueForKeyPath: @"emitterCells.birthRate"] == nil);
-        CHECK([root valueForKeyPath: @"emitterCells.@count"] == nil);
+        // The component after the array is always a name, never a key of all elements.
+        CHECK([layer valueForKeyPath: @"sublayers.none"] == nil);
+        CHECK([layer valueForKeyPath: @"sublayers.none.opacity"] == nil);
+        [layer setValue: @1 forKeyPath: @"sublayers.none.opacity"];
+        CHECK([layer valueForKeyPath: @"sublayers.opacity"] == nil);
+        CHECK([layer valueForKeyPath: @"sublayers.@count"] == nil);
+        [layer setValue: @1 forKeyPath: @"sublayers.opacity"];
+        CHECK(a.opacity == 0.125 && b.opacity == 0.25 && secondA.opacity == 0.75);
 
-        // A path that ends at a cell replaces it.
-        CAEmitterCell *water = cellNamed(@"water", 9);
-        [root setValue: water forKeyPath: @"emitterCells.fire"];
-        [root setValue: cellNamed(@"other", 1) forKeyPath: @"emitterCells.none"];
-        CHECK([root.emitterCells count] == 3 && [root.emitterCells objectAtIndex: 0] == water);
-        CHECK([root valueForKeyPath: @"emitterCells.fire"] == secondFire);
-        CHECK([raised(^{ [root setValue: nil forKeyPath: @"emitterCells.water"]; }) isEqual: NSInvalidArgumentException]);
-        CHECK([root.emitterCells count] == 3);
+        // A path that ends at an element replaces it.
+        CALayer *newA = layerNamed(@"new", 1);
+        [layer setValue: newA forKeyPath: @"sublayers.a"];
+        [layer setValue: layerNamed(@"d", 1) forKeyPath: @"sublayers.none"];
+        CHECK([layer.sublayers count] == 3 && [layer.sublayers objectAtIndex: 0] == newA);
+        CHECK([layer.sublayers objectAtIndex: 1] == b && [layer.sublayers objectAtIndex: 2] == secondA);
+        CHECK(newA.superlayer == layer && a.superlayer == nil);
+        BOOL raised = NO;
+        @try {
+            [layer setValue: nil forKeyPath: @"sublayers.b"];
+        } @catch (NSException *exception) {
+            raised = [[exception name] isEqualToString: NSInvalidArgumentException];
+        }
+        CHECK(raised && [layer.sublayers count] == 3);
 
-        // The members of contentsRect.
-        CAEmitterCell *cell = cellNamed(@"cell", 1);
-        CHECK([[cell valueForKeyPath: @"contentsRect.size.width"] isEqual: @1]);
-        [cell setValue: @0.25 forKeyPath: @"contentsRect.origin.x"];
-        [cell setValue: @0.5 forKeyPath: @"contentsRect.size.height"];
-        CHECK(CGRectEqualToRect(cell.contentsRect, CGRectMake(0.25, 0, 1, 0.5)));
-        CHECK([[cell valueForKeyPath: @"contentsRect.origin"] isEqual: [NSValue valueWithPoint: NSMakePoint(0.25, 0)]]);
-        CHECK([[cell valueForKeyPath: @"contentsRect.size"] isEqual: [NSValue valueWithSize: NSMakeSize(1, 0.5)]]);
-        [cell setValue: [NSValue valueWithPoint: NSMakePoint(0.5, 0.125)] forKeyPath: @"contentsRect.origin"];
-        [cell setValue: [NSValue valueWithSize: NSMakeSize(0.25, 0.75)] forKeyPath: @"contentsRect.size"];
-        CHECK(CGRectEqualToRect(cell.contentsRect, CGRectMake(0.5, 0.125, 0.25, 0.75)));
-        [cell setValue: @0.375 forKeyPath: @"contentsRect.origin.y"];
-        CHECK([[cell valueForKeyPath: @"contentsRect.origin.y"] isEqual: @0.375] && cell.contentsRect.origin.x == 0.5);
-        [cell setValue: nil forKeyPath: @"contentsRect.origin.x"];
-        CHECK(CGRectEqualToRect(cell.contentsRect, CGRectMake(0, 0.375, 0.25, 0.75)));
-        CHECK([raised(^{ [cell valueForKeyPath: @"contentsRect.other"]; }) isEqual: NSUndefinedKeyException]);
-        CHECK([raised(^{ [cell setValue: @1 forKeyPath: @"contentsRect.size.other"]; }) isEqual: NSUndefinedKeyException]);
+        // An array under a key of its own.
+        [layer setValue: @[c] forKey: @"mine"];
+        [layer setValue: @0.5 forKeyPath: @"mine.c.opacity"];
+        CHECK(c.opacity == 0.5 && [layer valueForKeyPath: @"mine.c"] == c);
+        // An element without a name ends the search.
+        [layer setValue: @[b, @1, c] forKey: @"mine"];
+        CHECK([layer valueForKeyPath: @"mine.b"] == b && [layer valueForKeyPath: @"mine.c"] == nil);
 
-        // A cell has no position; other keys hold any object.
-        CHECK([cell valueForKeyPath: @"position.x"] == nil);
-        [cell setValue: @[deep, smoke] forKey: @"mine"];
-        CHECK([[cell valueForKeyPath: @"mine.smoke.birthRate"] isEqual: @3]);
-        cell.style = @{@"some": @{@"key": @7}};
-        CHECK([[cell valueForKeyPath: @"style.some.key"] isEqual: @7]);
-        CHECK([[cell valueForKeyPath: @"name.length"] isEqual: @4]);
+        // Paths that do not lead through an array.
+        CALayer *mask = layerNamed(@"m", 1);
+        layer.mask = mask;
+        [layer setValue: @3 forKeyPath: @"mask.position.y"];
+        CHECK(mask.position.y == 3 && [[layer valueForKeyPath: @"mask.name"] isEqual: @"m"]);
+        [layer setValue: @4 forKeyPath: @"bounds.size.width"];
+        CHECK(layer.bounds.size.width == 4);
+
+        // Each rect goes through its own property.
+        CALayer *rects = [CALayer layer];
+        rects.bounds = CGRectMake(1, 2, 30, 40);
+        rects.position = CGPointMake(115, 220);
+        CHECK([[rects valueForKeyPath: @"frame.origin.x"] isEqual: @100]);
+        CHECK([[rects valueForKeyPath: @"frame.origin"] isEqual: [NSValue valueWithPoint: NSMakePoint(100, 200)]]);
+        CHECK([[rects valueForKeyPath: @"bounds.origin.y"] isEqual: @2]);
+        CHECK([[rects valueForKeyPath: @"bounds.size"] isEqual: [NSValue valueWithSize: NSMakeSize(30, 40)]]);
+        CHECK([[rects valueForKeyPath: @"contentsRect.size.height"] isEqual: @1]);
+        [rects setValue: @10 forKeyPath: @"frame.origin.x"];
+        CHECK(rects.position.x == 25 && rects.position.y == 220);
+        [rects setValue: @0.5 forKeyPath: @"contentsRect.origin.y"];
+        CHECK(CGRectEqualToRect(rects.contentsRect, CGRectMake(0, 0.5, 1, 1)));
+        BOOL readRaised = NO, setRaised = NO;
+        @try {
+            [rects valueForKeyPath: @"bounds.other"];
+        } @catch (NSException *exception) {
+            readRaised = [[exception name] isEqualToString: NSUndefinedKeyException];
+        }
+        @try {
+            [rects setValue: @1 forKeyPath: @"bounds.other"];
+        } @catch (NSException *exception) {
+            setRaised = [[exception name] isEqualToString: NSUndefinedKeyException];
+        }
+        CHECK(readRaised && setRaised);
     }
     printf(failures ? "FAIL: %d checks\n" : "PASS\n", failures);
     return failures != 0;
