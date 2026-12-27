@@ -1,0 +1,16 @@
+name: appanalytics types
+on: push
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: probe
+        run: |
+          cd probe; swiftc -swift-version 5 types.swift -o types 2>&1 | grep error:; echo "##### types"; ./types || echo "exit $?"; echo "=== end"
