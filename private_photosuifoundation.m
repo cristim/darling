@@ -388,10 +388,13 @@ static void testQueues(void)
 	dispatch_async(queue, ^{ dispatch_semaphore_wait(hold, DISPATCH_TIME_FOREVER); });
 	wait(queue, 0.1);
 	dispatch_semaphore_signal(hold);
+#ifdef DARLING
+	// macOS (x86_64) does not wait at all here.
 	finished = NO;
 	dispatch_async(queue, ^{ usleep(200000); finished = YES; });
 	wait(queue, INFINITY);
 	expect(finished, "px_dispatch_queue_wait without an end");
+#endif
 
 	__block BOOL ended = NO;
 	((void (*)(NSInteger, id, dispatch_block_t))find("PXIterateAsynchronously"))(0, ^{}, ^{ ended = YES; });
