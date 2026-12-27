@@ -761,6 +761,7 @@ if (COMPONENT_dev_gui_common)
 	set(CMAKE_INSTALL_DEFAULT_COMPONENT_NAME "cli_dev_gui_common")
 
 	add_subdirectory(libaccessibility)
+	add_subdirectory(libAXSafeCategoryBundle)
 	darling_add_unit(openjdk external/openjdk) # *should* be in `cli` component, but requires AppKit
 endif()
 
@@ -921,6 +922,8 @@ if ((COMPONENT_jsc OR COMPONENT_webkit) AND (DARLING_ARCHS_64BIT OR NOT DARLING_
 	set(CMAKE_INSTALL_DEFAULT_COMPONENT_NAME "jsc")
 
 	darling_add_unit(jsc external/WebKit/darling)
+	# Mac Catalyst binaries, such as Books, load JavaScriptCore at its /System/iOSSupport path.
+	darling_iossupport_alias(JavaScriptCore)
 endif()
 
 # The WebKit runner, the helper through which the proxy slices of WebKit.framework (i386, ppc) show
