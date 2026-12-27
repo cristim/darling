@@ -1,0 +1,143 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/feedback-service-1']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          xcrun swiftc -swift-version 5 -module-name probe size.swift -o size; echo "SY size build rc=$?"
+          perl -e 'alarm 60; exec @ARGV' ./size 2>/dev/null; echo "SY size run rc=$?"
+          printf '%s\n' '_$s8Feedback23FBKEvaluationControllerC11userDidLike7subject04showA4Formy0A7Service14FBKSEvaluationC7SubjectO_SbtFTj' '_$s8Feedback23FBKEvaluationControllerC14userDidDislike7subject04showA4Formy0A7Service14FBKSEvaluationC7SubjectO_SbtFTj' '_$s8Feedback23FBKEvaluationControllerC15systemImageName3for11hasResponseSS0A7Service14FBKSEvaluationC6ActionO_SbtFZ' '_$s8Feedback23FBKEvaluationControllerC21userDidReportAConcern7subject04showA4Formy0A7Service14FBKSEvaluationC7SubjectO_SbtFTj' '_$s8Feedback23FBKEvaluationControllerC5resetyyFTj' '_$s8Feedback23FBKEvaluationControllerC8delegateAcA0bC8Delegate_p_tcfC' '_$s8Feedback23FBKEvaluationControllerCMa' '_$s8Feedback23FBKEvaluationControllerCMn' '_$s8Feedback31FBKEvaluationControllerDelegateMp' '_$s8Feedback31FBKEvaluationControllerDelegatePAA0bcD4BaseTb' '_$s8Feedback31FBKEvaluationControllerDelegatePAAE21evaluationDidComplete10controller8responseyAA0bC0C_AA0B0V8ResponseVtF' '_$s8Feedback35FBKEvaluationControllerDelegateBaseMp' '_$s8Feedback35FBKEvaluationControllerDelegateBaseP17evaluationDidFail10controller5erroryAA0bC0C_s5Error_ptFTq' '_$s8Feedback35FBKEvaluationControllerDelegateBaseP21evaluationDidComplete10controller0F0yAA0bC0C_0A7Service14FBKSEvaluationCtFTq' '_$s8Feedback35FBKEvaluationControllerDelegateBaseP21evaluationDidComplete10controller8responseyAA0bC0C_AA0B0V8ResponseVtFTq' > need-fb.txt
+          printf '%s\n' '_$s15FeedbackService14FBKSEvaluationC12FormResponseVMa' '_$s15FeedbackService14FBKSEvaluationC12FormResponseVMn' '_$s15FeedbackService14FBKSEvaluationC12FormResponseVSQAAMc' '_$s15FeedbackService14FBKSEvaluationC12formResponseAC04FormE0VSgvg' '_$s15FeedbackService14FBKSEvaluationC6ActionO13reportConcernyA2EmFWC' '_$s15FeedbackService14FBKSEvaluationC6ActionOMa' > need-fs.txt
+          exports() { xcrun nm -gU "$1" | awk '{print $NF}' | sed 's/^_//' | LC_ALL=C sort -u; }
+          # run DIRS PROGRAM: perl sets the path itself, as SIP drops DYLD_ variables on the way through /usr/bin/perl
+          run() { perl -e 'alarm 60; $ENV{DYLD_LIBRARY_PATH}=shift; exec @ARGV' "$@" </dev/null; }
+          # lib MODULE SOURCES DIR FLAGS...
+          lib() { lm=$1; src=$2; out=$3; shift 3
+            $SC "$@" -module-name $lm -whole-module-optimization -emit-module -emit-module-path $out/$lm.swiftmodule -c $src -o $out/$lm.o </dev/null &&
+            xcrun swiftc -target $arch-apple-macosx13.0 -emit-library $out/$lm.o -o $out/lib$lm.dylib "$@" $LINK </dev/null; }
+          for arch in x86_64 arm64; do
+            d=o/$arch; mkdir -p $d; cp fbtest.swift $d/main.swift
+            SC="xcrun swiftc -target $arch-apple-macosx13.0 -swift-version 5 -O -parse-as-library -enable-library-evolution"
+            TC="xcrun swiftc -target $arch-apple-macosx13.0 -swift-version 5"
+            LINK=; lib FeedbackService FeedbackService.swift $d; echo "SY $arch FeedbackService rc=$?"
+            LINK="-L $d -lFeedbackService -framework AppKit"; lib Feedback "Feedback.swift FeedbackEvaluation.swift" $d -I $d; echo "SY $arch Feedback rc=$?"
+            for p in "fb Feedback" "fs FeedbackService"; do set -- $p
+              sed 's/^_//' need-$1.txt | LC_ALL=C sort -u > $d/want-$1.txt; exports $d/$2.o > $d/have-$1.txt
+              LC_ALL=C comm -23 $d/want-$1.txt $d/have-$1.txt > $d/miss-$1.txt
+              echo "SY $arch $2 wanted=$(grep -c . $d/want-$1.txt) have=$(grep -c . $d/have-$1.txt) missing=$(grep -c . $d/miss-$1.txt)"
+              sed 's/^/SY missing /' $d/miss-$1.txt
+            done
+            xcrun nm -u $d/Feedback.o | sed 's/^ *_//' | grep '15FeedbackService' | LC_ALL=C sort -u > $d/refs.txt
+            echo "SY $arch Feedback refs to FeedbackService=$(grep -c . $d/refs.txt) unresolved=$(LC_ALL=C comm -23 $d/refs.txt $d/have-fs.txt | grep -c .)"
+            $TC -I $d $d/main.swift -L $d -lFeedback -lFeedbackService -o $d/t; echo "SY $arch test-build rc=$?"
+            [ $arch = $(uname -m) ] || continue
+            run $d $d/t > $d/log 2>&1; echo "SY $arch run rc=$? pass=$(grep -c '^PASS' $d/log) fail=$(grep -c '^FAIL' $d/log)"
+            grep '^FAIL' $d/log | sed 's/^/SY /'
+            n=0
+            while IFS='|' read -r mod name expr; do
+              n=$((n+1)); m=$d/m$n; mkdir -p $m; f=FeedbackEvaluation.swift; [ $mod = FeedbackService ] && f=FeedbackService.swift
+              sed "$expr" $f > $m/$f
+              cmp -s $f $m/$f && { echo "SY mutant $name NOT APPLIED"; continue; }
+              if [ $mod = Feedback ]; then
+                LINK="-L $d -lFeedbackService -framework AppKit"; lib Feedback "Feedback.swift $m/$f" $m -I $d
+              else
+                LINK=; lib FeedbackService $m/$f $m
+              fi
+              b=$?
+              run $m:$d $d/t > $m/log 2>&1; r=$?
+              echo "SY $arch mutant $name build=$b rc=$r fail=$(grep -c '^FAIL' $m/log)"
+              grep '^FAIL' $m/log | sed "s/^/SY mutant $name /"
+            done <<'MUTANTS'
+          Feedback|sync|s/DispatchQueue.main.async {/do {/
+          Feedback|like|/func userDidLike(/,/}/s/fail()/_ = 0/
+          Feedback|dislike|/func userDidDislike(/,/}/s/fail()/_ = 0/
+          Feedback|concern|/func userDidReportAConcern(/,/}/s/fail()/_ = 0/
+          Feedback|error|s/error: FBKDraftError.submissionUnavailable/error: CocoaError(.featureUnsupported)/
+          Feedback|controller|s/evaluationDidFail(controller: self,/evaluationDidFail(controller: FBKEvaluationController(delegate: self.delegate!),/
+          Feedback|strong|s/private weak var/private var/
+          Feedback|nodelegate|s/self\.delegate?\./self.delegate!./
+          Feedback|response|s/response: FBKEvaluation.Response) {}/response: FBKEvaluation.Response) { evaluationDidFail(controller: controller, error: FBKDraftError.submissionUnavailable) }/
+          Feedback|reset|s/open func reset() {}/open func reset() { fail() }/
+          Feedback|plain|s/"exclamationmark.bubble"$/"bubble"/
+          Feedback|filled|s/"exclamationmark.bubble.fill"/"bubble.fill"/
+          FeedbackService|formresponse|s/^        nil$/        FormResponse()/
+          FeedbackService|equal|s/FormResponse: Equatable {}/FormResponse: Equatable { public static func == (a: Self, b: Self) -> Bool { false } }/
+          MUTANTS
+          done
+  arm:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          xcrun swiftc -swift-version 5 -module-name probe size.swift -o size; echo "SY size build rc=$?"
+          perl -e 'alarm 60; exec @ARGV' ./size 2>/dev/null; echo "SY size run rc=$?"
+          printf '%s\n' '_$s8Feedback23FBKEvaluationControllerC11userDidLike7subject04showA4Formy0A7Service14FBKSEvaluationC7SubjectO_SbtFTj' '_$s8Feedback23FBKEvaluationControllerC14userDidDislike7subject04showA4Formy0A7Service14FBKSEvaluationC7SubjectO_SbtFTj' '_$s8Feedback23FBKEvaluationControllerC15systemImageName3for11hasResponseSS0A7Service14FBKSEvaluationC6ActionO_SbtFZ' '_$s8Feedback23FBKEvaluationControllerC21userDidReportAConcern7subject04showA4Formy0A7Service14FBKSEvaluationC7SubjectO_SbtFTj' '_$s8Feedback23FBKEvaluationControllerC5resetyyFTj' '_$s8Feedback23FBKEvaluationControllerC8delegateAcA0bC8Delegate_p_tcfC' '_$s8Feedback23FBKEvaluationControllerCMa' '_$s8Feedback23FBKEvaluationControllerCMn' '_$s8Feedback31FBKEvaluationControllerDelegateMp' '_$s8Feedback31FBKEvaluationControllerDelegatePAA0bcD4BaseTb' '_$s8Feedback31FBKEvaluationControllerDelegatePAAE21evaluationDidComplete10controller8responseyAA0bC0C_AA0B0V8ResponseVtF' '_$s8Feedback35FBKEvaluationControllerDelegateBaseMp' '_$s8Feedback35FBKEvaluationControllerDelegateBaseP17evaluationDidFail10controller5erroryAA0bC0C_s5Error_ptFTq' '_$s8Feedback35FBKEvaluationControllerDelegateBaseP21evaluationDidComplete10controller0F0yAA0bC0C_0A7Service14FBKSEvaluationCtFTq' '_$s8Feedback35FBKEvaluationControllerDelegateBaseP21evaluationDidComplete10controller8responseyAA0bC0C_AA0B0V8ResponseVtFTq' > need-fb.txt
+          printf '%s\n' '_$s15FeedbackService14FBKSEvaluationC12FormResponseVMa' '_$s15FeedbackService14FBKSEvaluationC12FormResponseVMn' '_$s15FeedbackService14FBKSEvaluationC12FormResponseVSQAAMc' '_$s15FeedbackService14FBKSEvaluationC12formResponseAC04FormE0VSgvg' '_$s15FeedbackService14FBKSEvaluationC6ActionO13reportConcernyA2EmFWC' '_$s15FeedbackService14FBKSEvaluationC6ActionOMa' > need-fs.txt
+          exports() { xcrun nm -gU "$1" | awk '{print $NF}' | sed 's/^_//' | LC_ALL=C sort -u; }
+          # run DIRS PROGRAM: perl sets the path itself, as SIP drops DYLD_ variables on the way through /usr/bin/perl
+          run() { perl -e 'alarm 60; $ENV{DYLD_LIBRARY_PATH}=shift; exec @ARGV' "$@" </dev/null; }
+          # lib MODULE SOURCES DIR FLAGS...
+          lib() { lm=$1; src=$2; out=$3; shift 3
+            $SC "$@" -module-name $lm -whole-module-optimization -emit-module -emit-module-path $out/$lm.swiftmodule -c $src -o $out/$lm.o </dev/null &&
+            xcrun swiftc -target $arch-apple-macosx13.0 -emit-library $out/$lm.o -o $out/lib$lm.dylib "$@" $LINK </dev/null; }
+          for arch in x86_64 arm64; do
+            d=o/$arch; mkdir -p $d; cp fbtest.swift $d/main.swift
+            SC="xcrun swiftc -target $arch-apple-macosx13.0 -swift-version 5 -O -parse-as-library -enable-library-evolution"
+            TC="xcrun swiftc -target $arch-apple-macosx13.0 -swift-version 5"
+            LINK=; lib FeedbackService FeedbackService.swift $d; echo "SY $arch FeedbackService rc=$?"
+            LINK="-L $d -lFeedbackService -framework AppKit"; lib Feedback "Feedback.swift FeedbackEvaluation.swift" $d -I $d; echo "SY $arch Feedback rc=$?"
+            for p in "fb Feedback" "fs FeedbackService"; do set -- $p
+              sed 's/^_//' need-$1.txt | LC_ALL=C sort -u > $d/want-$1.txt; exports $d/$2.o > $d/have-$1.txt
+              LC_ALL=C comm -23 $d/want-$1.txt $d/have-$1.txt > $d/miss-$1.txt
+              echo "SY $arch $2 wanted=$(grep -c . $d/want-$1.txt) have=$(grep -c . $d/have-$1.txt) missing=$(grep -c . $d/miss-$1.txt)"
+              sed 's/^/SY missing /' $d/miss-$1.txt
+            done
+            xcrun nm -u $d/Feedback.o | sed 's/^ *_//' | grep '15FeedbackService' | LC_ALL=C sort -u > $d/refs.txt
+            echo "SY $arch Feedback refs to FeedbackService=$(grep -c . $d/refs.txt) unresolved=$(LC_ALL=C comm -23 $d/refs.txt $d/have-fs.txt | grep -c .)"
+            $TC -I $d $d/main.swift -L $d -lFeedback -lFeedbackService -o $d/t; echo "SY $arch test-build rc=$?"
+            [ $arch = $(uname -m) ] || continue
+            run $d $d/t > $d/log 2>&1; echo "SY $arch run rc=$? pass=$(grep -c '^PASS' $d/log) fail=$(grep -c '^FAIL' $d/log)"
+            grep '^FAIL' $d/log | sed 's/^/SY /'
+            n=0
+            while IFS='|' read -r mod name expr; do
+              n=$((n+1)); m=$d/m$n; mkdir -p $m; f=FeedbackEvaluation.swift; [ $mod = FeedbackService ] && f=FeedbackService.swift
+              sed "$expr" $f > $m/$f
+              cmp -s $f $m/$f && { echo "SY mutant $name NOT APPLIED"; continue; }
+              if [ $mod = Feedback ]; then
+                LINK="-L $d -lFeedbackService -framework AppKit"; lib Feedback "Feedback.swift $m/$f" $m -I $d
+              else
+                LINK=; lib FeedbackService $m/$f $m
+              fi
+              b=$?
+              run $m:$d $d/t > $m/log 2>&1; r=$?
+              echo "SY $arch mutant $name build=$b rc=$r fail=$(grep -c '^FAIL' $m/log)"
+              grep '^FAIL' $m/log | sed "s/^/SY mutant $name /"
+            done <<'MUTANTS'
+          Feedback|sync|s/DispatchQueue.main.async {/do {/
+          Feedback|like|/func userDidLike(/,/}/s/fail()/_ = 0/
+          Feedback|dislike|/func userDidDislike(/,/}/s/fail()/_ = 0/
+          Feedback|concern|/func userDidReportAConcern(/,/}/s/fail()/_ = 0/
+          Feedback|error|s/error: FBKDraftError.submissionUnavailable/error: CocoaError(.featureUnsupported)/
+          Feedback|controller|s/evaluationDidFail(controller: self,/evaluationDidFail(controller: FBKEvaluationController(delegate: self.delegate!),/
+          Feedback|strong|s/private weak var/private var/
+          Feedback|nodelegate|s/self\.delegate?\./self.delegate!./
+          Feedback|response|s/response: FBKEvaluation.Response) {}/response: FBKEvaluation.Response) { evaluationDidFail(controller: controller, error: FBKDraftError.submissionUnavailable) }/
+          Feedback|reset|s/open func reset() {}/open func reset() { fail() }/
+          Feedback|plain|s/"exclamationmark.bubble"$/"bubble"/
+          Feedback|filled|s/"exclamationmark.bubble.fill"/"bubble.fill"/
+          FeedbackService|formresponse|s/^        nil$/        FormResponse()/
+          FeedbackService|equal|s/FormResponse: Equatable {}/FormResponse: Equatable { public static func == (a: Self, b: Self) -> Bool { false } }/
+          MUTANTS
+          done
