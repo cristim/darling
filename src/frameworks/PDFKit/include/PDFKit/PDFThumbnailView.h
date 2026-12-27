@@ -17,8 +17,30 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#include <Foundation/Foundation.h>
+#import <AppKit/AppKit.h>
+#import <PDFKit/PDFKitExport.h>
 
-@interface PDFThumbnailView : NSObject
+@class PDFPage, PDFView;
+
+PDFKIT_EXPORT NSString * const PDFThumbnailViewDocumentEditedNotification;
+
+@interface PDFThumbnailView : NSView
+{
+@private
+    PDFView *_pdfView; // weak reference, see PDFThumbnailView.m
+    NSColor *_backgroundColor;
+    NSSize _thumbnailSize;
+    NSInteger _maximumNumberOfColumns;
+    BOOL _allowsDragging;
+    BOOL _allowsMultipleSelection;
+}
+
+@property (nonatomic, assign) PDFView *PDFView;
+@property (nonatomic, retain) NSColor *backgroundColor;
+@property (nonatomic, readonly) NSArray<PDFPage *> *selectedPages;
+@property (nonatomic) NSSize thumbnailSize;
+@property (nonatomic) NSInteger maximumNumberOfColumns;
+@property (nonatomic) BOOL allowsDragging;
+@property (nonatomic) BOOL allowsMultipleSelection;
 
 @end

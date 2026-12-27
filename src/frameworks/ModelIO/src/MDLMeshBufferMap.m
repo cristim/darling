@@ -18,17 +18,49 @@
 */
 
 #import <ModelIO/MDLMeshBufferMap.h>
+#import "MDLInternal.h"
+
+#ifdef __LP64__
+@implementation MDLMeshBufferMap {
+    void *_bytes;
+    void (^_deallocator)(void);
+}
+
+- (instancetype)initWithBytes:(void *)bytes deallocator:(void (^)(void))deallocator
+{
+    if ((self = [super init]))
+    {
+        _bytes = bytes;
+        _deallocator = [deallocator copy];
+    }
+    return self;
+}
+
+- (void)dealloc
+{
+    if (_deallocator != nil)
+    {
+        _deallocator();
+        [_deallocator release];
+    }
+    [super dealloc];
+}
+
+- (void *)bytes
+{
+    return _bytes;
+}
+
+MDL_STUB_FORWARDING
+
+@end
+
+#else
 
 @implementation MDLMeshBufferMap
 
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
-{
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
-}
-
-- (void)forwardInvocation:(NSInvocation *)anInvocation
-{
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
-}
+MDL_STUB_FORWARDING
 
 @end
+
+#endif

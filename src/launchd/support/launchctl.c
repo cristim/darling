@@ -56,14 +56,6 @@
 #include <netinet/in_var.h>
 #include <netinet6/nd6.h>
 #include <unistd.h>
-#include <sys/syscall.h>
-#ifndef SYS_getdents64
-#if defined(__aarch64__)
-#define SYS_getdents64 61   /* Linux aarch64 syscall number */
-#elif defined(__x86_64__)
-#define SYS_getdents64 217  /* Linux x86_64 syscall number */
-#endif
-#endif
 #include <dirent.h>
 #include <libgen.h>
 #include <libinfo.h>
@@ -1046,6 +1038,55 @@ limitloadtohardware_iterator(launch_data_t val, const char *key, void *ctx)
 	}
 }
 
+#ifdef DARLING
+#include "../src/darling_session_user.h"
+
+/* The session types the container's launchd stands in for: it is the System
+ * session itself, and there is no separate loginwindow, Aqua or Background
+ * session below it. LoginWindow and StandardIO stay unhosted. */
+static bool
+darling_session_is_hosted(const char *name)
+{
+	return strcasecmp(name, "System") == 0 || strcasecmp(name, "Aqua") == 0 || strcasecmp(name, "Background") == 0;
+}
+
+/* The home directory of the user whose agents are loaded: a caller that is
+ * not root is that user itself, otherwise it is the container session's user
+ * (darling_session_user.h). NULL when there is none. */
+static const char *
+darling_container_user_home(void)
+{
+	static char home[PATH_MAX];
+	static int state;
+
+	if (state == 0) {
+		state = -1;
+		struct passwd user, *pw;
+		const char *dir = NULL;
+		if (getuid() != 0 && (pw = getpwuid(getuid())) != NULL) {
+			dir = pw->pw_dir;
+		} else if (darling_session_user(&user)) {
+			dir = user.pw_dir;
+		}
+		if (dir && dir[0] == '/' && strlcpy(home, dir, sizeof(home)) < sizeof(home)) {
+			state = 1;
+		}
+	}
+	return state > 0 ? home : NULL;
+}
+
+/* True when "launchctl load" is bootstrapping the user's agents (-S Aqua) or
+ * is run from within the container's own session without a session type. */
+static bool
+darling_in_container_session(struct load_unload_state *lus)
+{
+	if (lus->session_type) {
+		return darling_session_is_hosted(lus->session_type);
+	}
+	return strcasecmp(_launchctl_managername, "System") == 0;
+}
+#endif
+
 void
 readfile(const char *what, struct load_unload_state *lus)
 {
@@ -1140,6 +1181,15 @@ readfile(const char *what, struct load_unload_state *lus)
 		if (strcmp(_launchctl_managername, "Aqua") == 0) {
 			lus->session_type = "Aqua";
 		}
+#ifdef DARLING
+		/* A user's launchctl talks to the launchd of the user's session on
+		 * macOS, so what the user loads is an agent of that session. Here the
+		 * one launchd is the System session too, so the user's jobs are
+		 * marked as agents of the Aqua session, which run as the user. */
+		else if (getuid() != 0) {
+			lus->session_type = "Aqua";
+		}
+#endif
 	}
 
 	if (lus->session_type && !(tmpa = launch_data_dict_lookup(thejob, LAUNCH_JOBKEY_LIMITLOADTOSESSIONTYPE))) {
@@ -1188,6 +1238,34 @@ readfile(const char *what, struct load_unload_state *lus)
 		default:
 			break;
 		}
+
+#ifdef DARLING
+		if (skipjob && darling_in_container_session(lus)) {
+			/* The container's only launchd is the System, Background and Aqua
+			 * session at once (see jobmgr_find_by_name). A job limited to
+			 * any of them belongs here; the matching name replaces the
+			 * list, which launchd expects to be a single string. */
+			const char *hosted = NULL;
+			if (launch_data_get_type(tmpa) == LAUNCH_DATA_STRING) {
+				if (darling_session_is_hosted(launch_data_get_string(tmpa))) {
+					hosted = launch_data_get_string(tmpa);
+				}
+			} else if (launch_data_get_type(tmpa) == LAUNCH_DATA_ARRAY) {
+				c = launch_data_array_get_count(tmpa);
+				for (i = 0; i < c && !hosted; i++) {
+					tmps = launch_data_array_get_index(tmpa, i);
+					if (launch_data_get_type(tmps) == LAUNCH_DATA_STRING && darling_session_is_hosted(launch_data_get_string(tmps))) {
+						hosted = launch_data_get_string(tmps);
+					}
+				}
+			}
+			if (hosted) {
+				skipjob = false;
+				tmpa = launch_data_new_string(hosted);
+				launch_data_dict_insert(thejob, tmpa, LAUNCH_JOBKEY_LIMITLOADTOSESSIONTYPE);
+			}
+		}
+#endif
 
 		if (skipjob) {
 			goto out_bad;
@@ -1311,7 +1389,6 @@ readpath(const char *what, struct load_unload_state *lus)
 	struct stat sb;
 	struct dirent *de;
 	DIR *d;
-	int cnt = 0;
 
 	if (!path_goodness_check(what, lus->forceload)) {
 		return;
@@ -1324,54 +1401,24 @@ readpath(const char *what, struct load_unload_state *lus)
 	if (S_ISREG(sb.st_mode)) {
 		readfile(what, lus);
 	} else if (S_ISDIR(sb.st_mode)) {
-		if ((d = opendir(what)) != NULL) {
-			// Normal path (works in the namespaced/rootful container).
-			while ((de = readdir(d))) {
-				if (de->d_name[0] == '.') {
-					continue;
-				}
-				cnt++;
-				snprintf(buf, sizeof(buf), "%s/%s", what, de->d_name);
-
-				if (!path_goodness_check(buf, lus->forceload)) {
-					continue;
-				}
-				readfile(buf, lus);
-			}
-			closedir(d);
-		} else {
-			// Non-root fallback: in the DARLING non-root container glibc's
-			// opendir() fails with EBADF even though the raw open() of the
-			// directory succeeds. Bypass it with a raw open() + the DARLING
-			// getdirentries() (Darwin syscall 344, which does a raw getdents64
-			// internally). A raw Linux getdents64 (syscall 217) returns ENOSYS
-			// because the container's syscall() dispatches Darwin numbers.
-			int dfd = open(what, O_RDONLY);
-			if (dfd == -1) {
-				launchctl_log(LOG_ERR, "%s: open() failed to open the directory", getprogname());
-				return;
-			}
-			long base = 0;
-			char dbuf[8192];
-			long nr;
-			while ((nr = syscall(344, dfd, dbuf, (unsigned int)sizeof(dbuf), &base)) > 0) {
-				char *p = dbuf;
-				while ((size_t)(p - dbuf) < (size_t)nr) {
-					struct dirent *de2 = (struct dirent *)p;
-					if (de2->d_reclen < 8) break;
-					if (de2->d_name[0] != '.') {
-						cnt++;
-						snprintf(buf, sizeof(buf), "%s/%s", what, de2->d_name);
-						if (path_goodness_check(buf, lus->forceload)) {
-							readfile(buf, lus);
-						}
-					}
-					p += de2->d_reclen;
-				}
-			}
-			(void)close(dfd);
+		if ((d = opendir(what)) == NULL) {
+			launchctl_log(LOG_ERR, "%s: opendir() failed to open the directory", getprogname());
+			return;
 		}
-		(void)cnt;
+
+		while ((de = readdir(d))) {
+			if (de->d_name[0] == '.') {
+				continue;
+			}
+			snprintf(buf, sizeof(buf), "%s/%s", what, de->d_name);
+
+			if (!path_goodness_check(buf, lus->forceload)) {
+				continue;
+			}
+
+			readfile(buf, lus);
+		}
+		closedir(d);
 	}
 }
 
@@ -2474,14 +2521,45 @@ system_specific_bootstrap(bool sflag)
 		}
 	}
 
+#ifdef DARLING
+	// In Darling, these may be symlinks into the host's root filesystem (e.g. /private/tmp ->
+	// /Volumes/SystemRoot/tmp, so that sockets like PulseAudio's are shared with the host).
+	// Emptying them at container boot would delete the host user's files, including live
+	// sockets such as /tmp/.X11-unix/X0.
+	{
+		const char *boot_cleaned_dirs[] = { _PATH_VARRUN, _PATH_TMP };
+		for (size_t i = 0; i < sizeof(boot_cleaned_dirs) / sizeof(boot_cleaned_dirs[0]); i++) {
+			char resolved[PATH_MAX];
+			if (realpath(boot_cleaned_dirs[i], resolved) != NULL
+				&& (strncmp(resolved, "/Volumes/SystemRoot/", 20) == 0 || strcmp(resolved, "/Volumes/SystemRoot") == 0)) {
+				launchctl_log(LOG_NOTICE, "Not emptying %s: it is the host's %s", boot_cleaned_dirs[i], resolved + 19);
+				continue;
+			}
+			empty_dir(boot_cleaned_dirs[i], NULL);
+		}
+	}
+#else
 	empty_dir(_PATH_VARRUN, NULL);
 	empty_dir(_PATH_TMP, NULL);
+#endif
 	(void)remove(_PATH_NOLOGIN);
 
 	if (path_check("/usr/libexec/dirhelper")) {
 		const char *dirhelper_tool[] = { "/usr/libexec/dirhelper", "-machineBoot", NULL };
 		(void)posix_assumes_zero(fwexec(dirhelper_tool, NULL));
 	}
+
+#ifdef DARLING
+	/* Hand the platform identity and the security configuration to
+	 * darlingserver before any job is loaded, so that every job, including
+	 * those in /Library/LaunchDaemons, starts with them. A failure is logged
+	 * by darling-prefsd and darlingserver keeps its defaults. The
+	 * org.darlinghq.prefsd job pushes later changes. */
+	if (path_check("/usr/libexec/darling-prefsd")) {
+		const char *prefsd_tool[] = { "/usr/libexec/darling-prefsd", "--push-once", NULL };
+		(void)posix_assumes_zero(fwexec(prefsd_tool, NULL));
+	}
+#endif
 
 	(void)posix_assumes_zero(touch_file(_PATH_UTMPX, DEFFILEMODE));
 #if !TARGET_OS_EMBEDDED
@@ -2519,6 +2597,20 @@ system_specific_bootstrap(bool sflag)
 	}
 
 	(void)posix_assumes_zero(load_and_unload_cmd(load_launchd_items_cnt, load_launchd_items));
+
+#ifdef DARLING
+	/* Darling has one launchd per container and no login session, so the
+	 * user's agents (/System/Library, /Library and ~/Library LaunchAgents)
+	 * are loaded here, right after the daemons, as they would be when the
+	 * user's session starts. Nothing found to load is not an error. */
+	char *load_agents[] = { "load", "-S", "Aqua", "-D", "all", NULL };
+	if (is_safeboot()) {
+		load_agents[4] = "system";
+	}
+	optind = 1;
+	optreset = 1;
+	(void)load_and_unload_cmd(5, load_agents);
+#endif
 
 #ifndef DARLING
 	/* See <rdar://problem/5066316>. */
@@ -2777,6 +2869,20 @@ load_and_unload_cmd(int argc, char *const argv[])
 
 		bool should_glob = true;
 
+#ifdef DARLING
+		/* The user domain's "~" is the container user's home, not the
+		 * home of the uid 0 that launchd's jobs run as. */
+		char darling_user_path[PATH_MAX * 2];
+		const char *glob_path = nspath;
+		if (nspath[0] == '~') {
+			const char *home = darling_container_user_home();
+			if (!home || snprintf(darling_user_path, sizeof(darling_user_path), "%s%s", home, nspath + 1) >= (int)sizeof(darling_user_path)) {
+				continue;
+			}
+			glob_path = darling_user_path;
+		}
+#endif
+
 #if TARGET_OS_EMBEDDED
 		if (require_jobs_from_cache()) {
 			CFDictionaryRef cache = GetPropertyListFromCache();
@@ -2804,7 +2910,11 @@ load_and_unload_cmd(int argc, char *const argv[])
 		if (should_glob) {
 			glob_t g;
 
+			#ifdef DARLING
+			if (glob(glob_path, GLOB_TILDE|GLOB_NOSORT, NULL, &g) == 0) {
+#else
 			if (glob(nspath, GLOB_TILDE|GLOB_NOSORT, NULL, &g) == 0) {
+#endif
 				for (i = 0; i < g.gl_pathc; i++) {
 					readpath(g.gl_pathv[i], &lus);
 				}
@@ -2818,11 +2928,16 @@ load_and_unload_cmd(int argc, char *const argv[])
 	}
 
 	if (launch_data_array_get_count(lus.pass1) == 0) {
+		// QUIRK: the legacy load/unload of a missing file print "Load failed: 5: Input/output error"
+		// and the bootstrap hint, but exit 0, so a caller that unloads before loading carries on.
+		// Not documented. Evidence: black-box observation on macOS 26.7.3 (tier 2).
+		// Test: launchctl_missing_job_exit_status
 		if (!_launchctl_is_managed) {
-			launchctl_log(LOG_ERR, "nothing found to %s", lus.load ? "load" : "unload");
+			launchctl_log(LOG_ERR, "%s failed: 5: Input/output error", lus.load ? "Load" : "Unload");
+			launchctl_log(LOG_ERR, "Try running `launchctl %s` as root for richer errors.", lus.load ? "bootstrap" : "bootout");
 		}
 		launch_data_free(lus.pass1);
-		return _launchctl_is_managed ? 0 : 1;
+		return 0;
 	}
 
 	if (lus.load) {
@@ -2931,7 +3046,10 @@ start_stop_remove_cmd(int argc, char *const argv[])
 	} else if (launch_data_get_type(resp) == LAUNCH_DATA_ERRNO) {
 		if ((e = launch_data_get_errno(resp))) {
 			launchctl_log(LOG_ERR, "%s %s error: %s", getprogname(), argv[0], strerror(e));
-			r = 1;
+			// QUIRK: exits with the error number (3, ESRCH, for an unknown label) instead of 1.
+			// Not documented. Evidence: black-box observation on macOS 26.7.3 (tier 2).
+			// Test: launchctl_missing_job_exit_status
+			r = e;
 		}
 	} else {
 		launchctl_log(LOG_ERR, "%s %s returned unknown response", getprogname(), argv[0]);
@@ -3092,6 +3210,13 @@ list_cmd(int argc, char *const argv[])
 				print_obj(resp, NULL, NULL);
 				r = 0;
 			}
+			launch_data_free(resp);
+		} else if (launch_data_get_type(resp) == LAUNCH_DATA_ERRNO && launch_data_get_errno(resp) == ESRCH) {
+			// QUIRK: list of an unknown label prints this message and exits 113; callers rely on it
+			// to tell "not loaded" apart from a failure. Not documented. Evidence: black-box
+			// observation on macOS 26.7.3 (tier 2). Test: launchctl_missing_job_exit_status
+			launchctl_log(LOG_ERR, "Could not find service \"%s\" in domain for port", label);
+			r = 113;
 			launch_data_free(resp);
 		} else {
 			launchctl_log(LOG_ERR, "%s %s returned unknown response", getprogname(), argv[0]);
@@ -3515,6 +3640,13 @@ submit_cmd(int argc, char *const argv[])
 	}
 
 	launch_data_dict_insert(job, largv, LAUNCH_JOBKEY_PROGRAMARGUMENTS);
+
+#ifdef DARLING
+	/* As with load: what a user submits is an agent of the user's session. */
+	if (getuid() != 0) {
+		launch_data_dict_insert(job, launch_data_new_string("Aqua"), LAUNCH_JOBKEY_LIMITLOADTOSESSIONTYPE);
+	}
+#endif
 
 	launch_data_dict_insert(msg, job, LAUNCH_KEY_SUBMITJOB);
 
@@ -3940,6 +4072,9 @@ asuser_cmd(int argc, char * const argv[])
 void
 loopback_setup_ipv4(void)
 {
+	// The loopback interface belongs to the Linux host (or its network namespace),
+	// which sets it up; Darling does not reconfigure it.
+#ifndef DARLING
 	struct ifaliasreq ifra;
 	struct ifreq ifr;
 	int s;
@@ -3966,11 +4101,13 @@ loopback_setup_ipv4(void)
 
 	(void)posix_assumes_zero(ioctl(s, SIOCAIFADDR, &ifra));
 	(void)close(s);
+#endif // DARLING
 }
 
 void
 loopback_setup_ipv6(void)
 {
+#ifndef DARLING
 	struct in6_aliasreq ifra6;
 	struct ifreq ifr;
 	int s6;
@@ -4006,6 +4143,7 @@ loopback_setup_ipv6(void)
 	}
 
 	(void)close(s6);
+#endif // DARLING
 }
 
 pid_t
@@ -4250,78 +4388,7 @@ is_netboot(void)
 	return (bool)nb;
 }
 
-void
-empty_dir(const char *thedir, struct stat *psb)
-{
-	struct dirent *de;
-	struct stat psb2;
-	DIR *od;
-	int currend_dir_fd;
-
-	if (!psb) {
-		psb = &psb2;
-		if (posix_assumes_zero(lstat(thedir, psb)) == -1) {
-			return;
-		}
-	}
-
-	if (posix_assumes_zero(currend_dir_fd = open(".", 0)) == -1) {
-		return;
-	}
-
-	if (posix_assumes_zero(chdir(thedir)) == -1) {
-		goto out;
-	}
-
-	if (!(od = opendir("."))) {
-		(void)os_assumes_zero(errno);
-		goto out;
-	}
-
-	while ((de = readdir(od))) {
-		struct stat sb;
-
-		if (strcmp(de->d_name, ".") == 0) {
-			continue;
-		}
-
-		if (strcmp(de->d_name, "..") == 0) {
-			continue;
-		}
-
-		if (posix_assumes_zero(lstat(de->d_name, &sb)) == -1) {
-			continue;
-		}
-
-		if (psb->st_dev != sb.st_dev) {
-			(void)posix_assumes_zero(unmount(de->d_name, MNT_FORCE));
-
-			/* Let's lstat() again to see if the unmount() worked and what was
-			 * under it.
-			 */
-			if (posix_assumes_zero(lstat(de->d_name, &sb)) == -1) {
-				continue;
-			}
-
-			if (os_assumes(psb->st_dev == sb.st_dev)) {
-				continue;
-			}
-		}
-
-		if (S_ISDIR(sb.st_mode)) {
-			empty_dir(de->d_name, &sb);
-		}
-
-		(void)posix_assumes_zero(lchflags(de->d_name, 0));
-		(void)posix_assumes_zero(remove(de->d_name));
-	}
-
-	(void)closedir(od);
-
-out:
-	(void)posix_assumes_zero(fchdir(currend_dir_fd));
-	(void)posix_assumes_zero(close(currend_dir_fd));
-}
+#include "empty_dir.h"
 
 int
 touch_file(const char *path, mode_t m)

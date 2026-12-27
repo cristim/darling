@@ -18,17 +18,54 @@
 */
 
 #import <PDFKit/PDFViewLayout.h>
+#import <PDFKit/PDFDocument.h>
+#import <darling-stub-forwarding.h>
+#import <objc/runtime.h>
+#import "PDFViewInternal.h"
 
 @implementation PDFViewLayout
 
+- (void)_darlingSetPDFView:(PDFView *)view
+{
+    objc_storeWeak(&_darlingView, view);
+}
+
+- (void)dealloc
+{
+    objc_storeWeak(&_darlingView, nil);
+    [super dealloc];
+}
+
+// A private name that Preview sends. Observed on macOS 26.7.3: given a page, the size at scale 1 of what the document
+// view holds in the continuous modes, else of the page's row; zero for no page. Test: tests/src/pdfkit_view_layout.m
+- (NSSize)contentSizeWithCurrentPage:(PDFPage *)page
+{
+    PDFView *view = objc_loadWeak(&_darlingView);
+    NSUInteger index = page != nil && [view document] != nil ? [[view document] indexForPage:page] : NSNotFound;
+    // GUESS: zero for a page of another document
+    if (index == NSNotFound)
+        return NSZeroSize;
+    return [view _darlingIsContinuous] ? [view _darlingDocumentSize] : [view _darlingRowSizeForPageAtIndex:index];
+}
+
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+    DarlingStubForwardInvocation(self, anInvocation);
+}
+
++ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+{
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+}
+
++ (void)forwardInvocation:(NSInvocation *)anInvocation
+{
+    DarlingStubForwardInvocation(self, anInvocation);
 }
 
 @end

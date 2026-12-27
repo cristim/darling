@@ -9,6 +9,11 @@
 	%define commit_date 0
 %endif
 %global _buildshell /bin/bash
+# the interpreters of guest scripts are not host requirements (see darling.spec)
+%global __script_exclude_path ^%{_prefix}/libexec/darling/
+%global __perl_exclude_path ^%{_prefix}/libexec/darling/
+%global __perllib_exclude_path ^%{_prefix}/libexec/darling/
+%global __perltest_exclude_path ^%{_prefix}/libexec/darling/
 
 Name:           darling-cli-devenv
 Version:        0.1.%{commit_date}
@@ -24,6 +29,8 @@ Source0:        %{name}.tar.gz
 BuildRoot:      %{_tmppath}/%{name}-%{version}-%{release}-root-%(%{__id_u} -n)
 
 BuildRequires:  bash
+# the Mach-O files it holds are the same on every host (see darling.spec)
+BuildArch:      noarch
 
 Requires:       darling-cli darling-python2 darling-ruby darling-perl darling-cli-devenv-gui-common darling-cli-devenv-gui-stubs-common darling-iosurface
 Conflicts:      darling-gui darling-gui-stubs

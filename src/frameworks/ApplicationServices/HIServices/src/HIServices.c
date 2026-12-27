@@ -24,6 +24,7 @@
 #include <CoreFoundation/CoreFoundation.h>
 #include <LaunchServices/LaunchServicesPriv.h>
 #include <CoreGraphics/CoreGraphicsPrivate.h>
+#include <CoreGraphics/CGEvent.h>
 
 const CFStringRef kAXUIElementCopyHierarchyArrayAttributesKey = CFSTR("AXCHAA");
 const CFStringRef kAXUIElementCopyHierarchyMaxArrayCountKey = CFSTR("AXCHMAC");
@@ -31,6 +32,15 @@ const CFStringRef kAXUIElementCopyHierarchyResultValueKey = CFSTR("value");
 const CFStringRef kAXUIElementCopyHierarchyReturnAttributeErrorsKey = CFSTR("AXCHRE");
 const CFStringRef kAXUIElementCopyHierarchySkipInspectionForAttributesKey = CFSTR("AXCHSIA");
 const CFStringRef kAXUIElementCopyHierarchyTruncateStringsKey = CFSTR("AXTRUNC");
+
+// Values printed from the constants of macOS's own HIServices; names from the public SDK headers.
+CFStringRef kAXFontFamilyKey = CFSTR("AXFontFamily");
+CFStringRef kAXFontNameKey = CFSTR("AXFontName");
+CFStringRef kAXFontSizeKey = CFSTR("AXFontSize");
+CFStringRef kAXFontTextAttribute = CFSTR("AXFont");
+CFStringRef kAXForegroundColorTextAttribute = CFSTR("AXForegroundColor");
+CFStringRef kAXLinkTextAttribute = CFSTR("AXLink");
+CFStringRef kAXUnderlineTextAttribute = CFSTR("AXUnderline");
 /* Not const for some reason */
 CFStringRef kAXTrustedCheckOptionPrompt = CFSTR("AXTrustedCheckOptionPrompt");
 
@@ -58,34 +68,37 @@ Boolean GetApplicationIsDaemon(void)
     return g_isDaemon;
 }
 
+// The accessibility client functions are stubs: there is no accessibility server, so no element or
+// observer can be created. The public ones that return an AXError return a documented error.
 void* AXAPIEnabled(void)
 {
     if (verbose) puts("STUB: AXAPIEnabled called");
     return NULL;
 }
 
-void* AXIsProcessTrusted(void)
+// The accessibility right is what lets a program post input to others. There is no right to grant here, so
+// the answer is whether posting works (CGPreflightPostEventAccess), and there is nothing to prompt for.
+Boolean AXIsProcessTrusted(void)
 {
-    if (verbose) puts("STUB: AXIsProcessTrusted called");
-    return NULL;
+    return CGPreflightPostEventAccess();
 }
 
-void* AXIsProcessTrustedWithOptions(void)
+Boolean AXIsProcessTrustedWithOptions(CFDictionaryRef options)
 {
-    if (verbose) puts("STUB: AXIsProcessTrustedWithOptions called");
-    return NULL;
+    (void) options;
+    return CGPreflightPostEventAccess();
 }
 
-void* AXMakeProcessTrusted(void)
+AXError AXMakeProcessTrusted(void)
 {
     if (verbose) puts("STUB: AXMakeProcessTrusted called");
-    return NULL;
+    return kAXErrorFailure;
 }
 
-void* AXObserverAddNotification(void)
+AXError AXObserverAddNotification(void)
 {
     if (verbose) puts("STUB: AXObserverAddNotification called");
-    return NULL;
+    return kAXErrorFailure;
 }
 
 void* AXObserverAddNotificationAsync(void)
@@ -94,16 +107,16 @@ void* AXObserverAddNotificationAsync(void)
     return NULL;
 }
 
-void* AXObserverCreate(void)
+AXError AXObserverCreate(void)
 {
     if (verbose) puts("STUB: AXObserverCreate called");
-    return NULL;
+    return kAXErrorFailure;
 }
 
-void* AXObserverCreateWithInfoCallback(void)
+AXError AXObserverCreateWithInfoCallback(void)
 {
     if (verbose) puts("STUB: AXObserverCreateWithInfoCallback called");
-    return NULL;
+    return kAXErrorFailure;
 }
 
 void* AXObserverGetRunLoopSource(void)
@@ -118,10 +131,10 @@ void* AXObserverGetTypeID(void)
     return NULL;
 }
 
-void* AXObserverRemoveNotification(void)
+AXError AXObserverRemoveNotification(void)
 {
     if (verbose) puts("STUB: AXObserverRemoveNotification called");
-    return NULL;
+    return kAXErrorFailure;
 }
 
 void* AXObserverRemoveNotificationAsync(void)
@@ -136,94 +149,46 @@ void* AXSerializeCFType(void)
     return NULL;
 }
 
-void* AXTextMarkerCreate(void)
-{
-    if (verbose) puts("STUB: AXTextMarkerCreate called");
-    return NULL;
-}
-
-void* AXTextMarkerGetBytePtr(void)
-{
-    if (verbose) puts("STUB: AXTextMarkerGetBytePtr called");
-    return NULL;
-}
-
-void* AXTextMarkerGetLength(void)
-{
-    if (verbose) puts("STUB: AXTextMarkerGetLength called");
-    return NULL;
-}
-
-void* AXTextMarkerGetTypeID(void)
-{
-    if (verbose) puts("STUB: AXTextMarkerGetTypeID called");
-    return NULL;
-}
-
-void* AXTextMarkerRangeCopyEndMarker(void)
-{
-    if (verbose) puts("STUB: AXTextMarkerRangeCopyEndMarker called");
-    return NULL;
-}
-
-void* AXTextMarkerRangeCopyStartMarker(void)
-{
-    if (verbose) puts("STUB: AXTextMarkerRangeCopyStartMarker called");
-    return NULL;
-}
-
-void* AXTextMarkerRangeCreate(void)
-{
-    if (verbose) puts("STUB: AXTextMarkerRangeCreate called");
-    return NULL;
-}
-
 void* AXTextMarkerRangeCreateWithBytes(void)
 {
     if (verbose) puts("STUB: AXTextMarkerRangeCreateWithBytes called");
     return NULL;
 }
 
-void* AXTextMarkerRangeGetTypeID(void)
-{
-    if (verbose) puts("STUB: AXTextMarkerRangeGetTypeID called");
-    return NULL;
-}
-
-void* AXUIElementCopyActionDescription(void)
+AXError AXUIElementCopyActionDescription(void)
 {
     if (verbose) puts("STUB: AXUIElementCopyActionDescription called");
-    return NULL;
+    return kAXErrorNotImplemented;
 }
 
-void* AXUIElementCopyActionNames(void)
+AXError AXUIElementCopyActionNames(void)
 {
     if (verbose) puts("STUB: AXUIElementCopyActionNames called");
-    return NULL;
+    return kAXErrorNotImplemented;
 }
 
-void* AXUIElementCopyAttributeNames(void)
+AXError AXUIElementCopyAttributeNames(void)
 {
     if (verbose) puts("STUB: AXUIElementCopyAttributeNames called");
-    return NULL;
+    return kAXErrorNotImplemented;
 }
 
-void* AXUIElementCopyAttributeValue(void)
+AXError AXUIElementCopyAttributeValue(void)
 {
     if (verbose) puts("STUB: AXUIElementCopyAttributeValue called");
-    return NULL;
+    return kAXErrorNotImplemented;
 }
 
-void* AXUIElementCopyAttributeValues(void)
+AXError AXUIElementCopyAttributeValues(void)
 {
     if (verbose) puts("STUB: AXUIElementCopyAttributeValues called");
-    return NULL;
+    return kAXErrorNotImplemented;
 }
 
-void* AXUIElementCopyElementAtPosition(void)
+AXError AXUIElementCopyElementAtPosition(void)
 {
     if (verbose) puts("STUB: AXUIElementCopyElementAtPosition called");
-    return NULL;
+    return kAXErrorNotImplemented;
 }
 
 void* AXUIElementCopyHierarchy(void)
@@ -232,22 +197,22 @@ void* AXUIElementCopyHierarchy(void)
     return NULL;
 }
 
-void* AXUIElementCopyMultipleAttributeValues(void)
+AXError AXUIElementCopyMultipleAttributeValues(void)
 {
     if (verbose) puts("STUB: AXUIElementCopyMultipleAttributeValues called");
-    return NULL;
+    return kAXErrorNotImplemented;
 }
 
-void* AXUIElementCopyParameterizedAttributeNames(void)
+AXError AXUIElementCopyParameterizedAttributeNames(void)
 {
     if (verbose) puts("STUB: AXUIElementCopyParameterizedAttributeNames called");
-    return NULL;
+    return kAXErrorNotImplemented;
 }
 
-void* AXUIElementCopyParameterizedAttributeValue(void)
+AXError AXUIElementCopyParameterizedAttributeValue(void)
 {
     if (verbose) puts("STUB: AXUIElementCopyParameterizedAttributeValue called");
-    return NULL;
+    return kAXErrorNotImplemented;
 }
 
 void* AXUIElementCreateApplication(void)
@@ -262,16 +227,16 @@ void* AXUIElementCreateSystemWide(void)
     return NULL;
 }
 
-void* AXUIElementGetAttributeValueCount(void)
+AXError AXUIElementGetAttributeValueCount(void)
 {
     if (verbose) puts("STUB: AXUIElementGetAttributeValueCount called");
-    return NULL;
+    return kAXErrorNotImplemented;
 }
 
-void* AXUIElementGetPid(void)
+AXError AXUIElementGetPid(void)
 {
     if (verbose) puts("STUB: AXUIElementGetPid called");
-    return NULL;
+    return kAXErrorInvalidUIElement;
 }
 
 void* AXUIElementGetTypeID(void)
@@ -280,63 +245,39 @@ void* AXUIElementGetTypeID(void)
     return NULL;
 }
 
-void* AXUIElementIsAttributeSettable(void)
+AXError AXUIElementIsAttributeSettable(void)
 {
     if (verbose) puts("STUB: AXUIElementIsAttributeSettable called");
-    return NULL;
+    return kAXErrorNotImplemented;
 }
 
-void* AXUIElementPerformAction(void)
+AXError AXUIElementPerformAction(void)
 {
     if (verbose) puts("STUB: AXUIElementPerformAction called");
-    return NULL;
+    return kAXErrorNotImplemented;
 }
 
-void* AXUIElementPostKeyboardEvent(void)
+AXError AXUIElementPostKeyboardEvent(void)
 {
     if (verbose) puts("STUB: AXUIElementPostKeyboardEvent called");
-    return NULL;
+    return kAXErrorNotImplemented;
 }
 
-void* AXUIElementSetAttributeValue(void)
+AXError AXUIElementSetAttributeValue(void)
 {
     if (verbose) puts("STUB: AXUIElementSetAttributeValue called");
-    return NULL;
+    return kAXErrorNotImplemented;
 }
 
-void* AXUIElementSetMessagingTimeout(void)
+AXError AXUIElementSetMessagingTimeout(void)
 {
     if (verbose) puts("STUB: AXUIElementSetMessagingTimeout called");
-    return NULL;
+    return kAXErrorInvalidUIElement;
 }
 
 void* AXUnserializeCFType(void)
 {
     if (verbose) puts("STUB: AXUnserializeCFType called");
-    return NULL;
-}
-
-void* AXValueCreate(void)
-{
-    if (verbose) puts("STUB: AXValueCreate called");
-    return NULL;
-}
-
-void* AXValueGetType(void)
-{
-    if (verbose) puts("STUB: AXValueGetType called");
-    return NULL;
-}
-
-void* AXValueGetTypeID(void)
-{
-    if (verbose) puts("STUB: AXValueGetTypeID called");
-    return NULL;
-}
-
-void* AXValueGetValue(void)
-{
-    if (verbose) puts("STUB: AXValueGetValue called");
     return NULL;
 }
 
@@ -349,18 +290,6 @@ void* ApplicationTypeGet(void)
 void* ApplicationTypeSet(void)
 {
     if (verbose) puts("STUB: ApplicationTypeSet called");
-    return NULL;
-}
-
-void* CGPointInIconRef(void)
-{
-    if (verbose) puts("STUB: CGPointInIconRef called");
-    return NULL;
-}
-
-void* CGRectInIconRef(void)
-{
-    if (verbose) puts("STUB: CGRectInIconRef called");
     return NULL;
 }
 
@@ -1534,12 +1463,6 @@ void* GetIconFamilyData(void)
     return NULL;
 }
 
-void* GetIconRefVariant(void)
-{
-    if (verbose) puts("STUB: GetIconRefVariant called");
-    return NULL;
-}
-
 void* HIS_XPC_CFNotificationCenterPostNotification(void)
 {
     if (verbose) puts("STUB: HIS_XPC_CFNotificationCenterPostNotification called");
@@ -1624,183 +1547,15 @@ void* HIS_XPC_SetNetworkLocation(void)
     return NULL;
 }
 
-void* HIShapeContainsPoint(void)
-{
-    if (verbose) puts("STUB: HIShapeContainsPoint called");
-    return NULL;
-}
-
-void* HIShapeCreateCopy(void)
-{
-    if (verbose) puts("STUB: HIShapeCreateCopy called");
-    return NULL;
-}
-
 void* HIShapeCreateCopyAsQDRgn(void)
 {
     if (verbose) puts("STUB: HIShapeCreateCopyAsQDRgn called");
     return NULL;
 }
 
-void* HIShapeCreateDifference(void)
-{
-    if (verbose) puts("STUB: HIShapeCreateDifference called");
-    return NULL;
-}
-
-void* HIShapeCreateEmpty(void)
-{
-    if (verbose) puts("STUB: HIShapeCreateEmpty called");
-    return NULL;
-}
-
-void* HIShapeCreateIntersection(void)
-{
-    if (verbose) puts("STUB: HIShapeCreateIntersection called");
-    return NULL;
-}
-
-void* HIShapeCreateMutable(void)
-{
-    if (verbose) puts("STUB: HIShapeCreateMutable called");
-    return NULL;
-}
-
-void* HIShapeCreateMutableCopy(void)
-{
-    if (verbose) puts("STUB: HIShapeCreateMutableCopy called");
-    return NULL;
-}
-
-void* HIShapeCreateMutableWithRect(void)
-{
-    if (verbose) puts("STUB: HIShapeCreateMutableWithRect called");
-    return NULL;
-}
-
-void* HIShapeCreateUnion(void)
-{
-    if (verbose) puts("STUB: HIShapeCreateUnion called");
-    return NULL;
-}
-
 void* HIShapeCreateWithQDRgn(void)
 {
     if (verbose) puts("STUB: HIShapeCreateWithQDRgn called");
-    return NULL;
-}
-
-void* HIShapeCreateWithRect(void)
-{
-    if (verbose) puts("STUB: HIShapeCreateWithRect called");
-    return NULL;
-}
-
-void* HIShapeCreateXor(void)
-{
-    if (verbose) puts("STUB: HIShapeCreateXor called");
-    return NULL;
-}
-
-void* HIShapeDifference(void)
-{
-    if (verbose) puts("STUB: HIShapeDifference called");
-    return NULL;
-}
-
-void* HIShapeEnumerate(void)
-{
-    if (verbose) puts("STUB: HIShapeEnumerate called");
-    return NULL;
-}
-
-void* HIShapeGetAsQDRgn(void)
-{
-    if (verbose) puts("STUB: HIShapeGetAsQDRgn called");
-    return NULL;
-}
-
-void* HIShapeGetBounds(void)
-{
-    if (verbose) puts("STUB: HIShapeGetBounds called");
-    return NULL;
-}
-
-void* HIShapeGetTypeID(void)
-{
-    if (verbose) puts("STUB: HIShapeGetTypeID called");
-    return NULL;
-}
-
-void* HIShapeInset(void)
-{
-    if (verbose) puts("STUB: HIShapeInset called");
-    return NULL;
-}
-
-void* HIShapeIntersect(void)
-{
-    if (verbose) puts("STUB: HIShapeIntersect called");
-    return NULL;
-}
-
-void* HIShapeIntersectsRect(void)
-{
-    if (verbose) puts("STUB: HIShapeIntersectsRect called");
-    return NULL;
-}
-
-void* HIShapeIsEmpty(void)
-{
-    if (verbose) puts("STUB: HIShapeIsEmpty called");
-    return NULL;
-}
-
-void* HIShapeIsRectangular(void)
-{
-    if (verbose) puts("STUB: HIShapeIsRectangular called");
-    return NULL;
-}
-
-void* HIShapeOffset(void)
-{
-    if (verbose) puts("STUB: HIShapeOffset called");
-    return NULL;
-}
-
-void* HIShapeReplacePathInCGContext(void)
-{
-    if (verbose) puts("STUB: HIShapeReplacePathInCGContext called");
-    return NULL;
-}
-
-void* HIShapeSetEmpty(void)
-{
-    if (verbose) puts("STUB: HIShapeSetEmpty called");
-    return NULL;
-}
-
-void* HIShapeSetWithShape(void)
-{
-    if (verbose) puts("STUB: HIShapeSetWithShape called");
-    return NULL;
-}
-
-void* HIShapeUnion(void)
-{
-    if (verbose) puts("STUB: HIShapeUnion called");
-    return NULL;
-}
-
-void* HIShapeUnionWithRect(void)
-{
-    if (verbose) puts("STUB: HIShapeUnionWithRect called");
-    return NULL;
-}
-
-void* HIShapeXor(void)
-{
-    if (verbose) puts("STUB: HIShapeXor called");
     return NULL;
 }
 
@@ -2044,33 +1799,9 @@ void* ICStop(void)
     return NULL;
 }
 
-void* IconRefContainsCGPoint(void)
-{
-    if (verbose) puts("STUB: IconRefContainsCGPoint called");
-    return NULL;
-}
-
-void* IconRefIntersectsCGRect(void)
-{
-    if (verbose) puts("STUB: IconRefIntersectsCGRect called");
-    return NULL;
-}
-
 void* IconRefToHIShape(void)
 {
     if (verbose) puts("STUB: IconRefToHIShape called");
-    return NULL;
-}
-
-void* IconRefToIconFamily(void)
-{
-    if (verbose) puts("STUB: IconRefToIconFamily called");
-    return NULL;
-}
-
-void* IsIconRefMaskEmpty(void)
-{
-    if (verbose) puts("STUB: IsIconRefMaskEmpty called");
     return NULL;
 }
 
@@ -2122,111 +1853,9 @@ void* MSHMIGSourceSetSendOnceCallback(void)
     return NULL;
 }
 
-void* PasteboardClear(void)
-{
-    if (verbose) puts("STUB: PasteboardClear called");
-    return NULL;
-}
-
-void* PasteboardCopyItemFlavorData(void)
-{
-    if (verbose) puts("STUB: PasteboardCopyItemFlavorData called");
-    return NULL;
-}
-
-void* PasteboardCopyItemFlavors(void)
-{
-    if (verbose) puts("STUB: PasteboardCopyItemFlavors called");
-    return NULL;
-}
-
-void* PasteboardCopyName(void)
-{
-    if (verbose) puts("STUB: PasteboardCopyName called");
-    return NULL;
-}
-
-void* PasteboardCopyPasteLocation(void)
-{
-    if (verbose) puts("STUB: PasteboardCopyPasteLocation called");
-    return NULL;
-}
-
-void* PasteboardCreate(void)
-{
-    if (verbose) puts("STUB: PasteboardCreate called");
-    return NULL;
-}
-
-void* PasteboardGetCFPasteboard(void)
-{
-    if (verbose) puts("STUB: PasteboardGetCFPasteboard called");
-    return NULL;
-}
-
-void* PasteboardGetItemCount(void)
-{
-    if (verbose) puts("STUB: PasteboardGetItemCount called");
-    return NULL;
-}
-
-void* PasteboardGetItemFlavorFlags(void)
-{
-    if (verbose) puts("STUB: PasteboardGetItemFlavorFlags called");
-    return NULL;
-}
-
-void* PasteboardGetItemIdentifier(void)
-{
-    if (verbose) puts("STUB: PasteboardGetItemIdentifier called");
-    return NULL;
-}
-
-void* PasteboardGetTypeID(void)
-{
-    if (verbose) puts("STUB: PasteboardGetTypeID called");
-    return NULL;
-}
-
-void* PasteboardPutItemFlavor(void)
-{
-    if (verbose) puts("STUB: PasteboardPutItemFlavor called");
-    return NULL;
-}
-
-void* PasteboardResolvePromises(void)
-{
-    if (verbose) puts("STUB: PasteboardResolvePromises called");
-    return NULL;
-}
-
-void* PasteboardSetPasteLocation(void)
-{
-    if (verbose) puts("STUB: PasteboardSetPasteLocation called");
-    return NULL;
-}
-
-void* PasteboardSetPromiseKeeper(void)
-{
-    if (verbose) puts("STUB: PasteboardSetPromiseKeeper called");
-    return NULL;
-}
-
-void* PasteboardSynchronize(void)
-{
-    if (verbose) puts("STUB: PasteboardSynchronize called");
-    return NULL;
-}
-
 void* PasteboardToggleDuplicateFlavorCheck(void)
 {
     if (verbose) puts("STUB: PasteboardToggleDuplicateFlavorCheck called");
-    return NULL;
-}
-
-void* PlotIconRefInContext(void)
-{
-    if (verbose) puts("STUB: PlotIconRefInContext called");
     return NULL;
 }
 
@@ -2353,18 +1982,6 @@ void* TranslationPerformForFile(void)
 void* TranslationPerformForURL(void)
 {
     if (verbose) puts("STUB: TranslationPerformForURL called");
-    return NULL;
-}
-
-void* UAZoomChangeFocus(void)
-{
-    if (verbose) puts("STUB: UAZoomChangeFocus called");
-    return NULL;
-}
-
-void* UAZoomEnabled(void)
-{
-    if (verbose) puts("STUB: UAZoomEnabled called");
     return NULL;
 }
 

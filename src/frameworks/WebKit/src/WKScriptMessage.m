@@ -18,15 +18,70 @@
 */
 
 #import <WebKit/WKScriptMessage.h>
+#import <WebKit/WKFrameInfo.h>
+#import "WKWebViewBackend.h"
+#import "WKStubForwarding.h"
+
+// The new implementation is 64-bit only, like WebKit2 on macOS; the 32-bit slice keeps the stub.
+#if __LP64__
+
+@implementation WKScriptMessage {
+    id _body;
+    NSString *_name;
+    __weak WKWebView *_webView;
+    WKFrameInfo *_frameInfo;
+}
+
+@synthesize body = _body;
+@synthesize name = _name;
+@synthesize webView = _webView;
+@synthesize frameInfo = _frameInfo;
+
+- (instancetype)initWithBody:(id)body name:(NSString *)name webView:(WKWebView *)webView {
+    if ((self = [super init])) {
+        _body = body;
+        _name = [name copy];
+        _webView = webView;
+    }
+    return self;
+}
+
+WK_FORWARD_UNIMPLEMENTED_SELECTORS
+
+@end
+
+#else
+
+// The 32-bit slice has the fragile Objective-C runtime (no instance variables beyond the public
+// header's, which has none) and manual reference counting: the values are associated objects.
+#pragma clang diagnostic ignored "-Wobjc-property-implementation"
+#pragma clang diagnostic ignored "-Wincomplete-implementation"
+#import <objc/runtime.h>
+
+static char kBody, kName, kWebView, kFrameInfo;
 
 @implementation WKScriptMessage
 
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+- (instancetype)initWithBody:(id)body name:(NSString *)name webView:(WKWebView *)webView {
+    if ((self = [super init])) {
+        objc_setAssociatedObject(self, &kBody, body, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(self, &kName, name, OBJC_ASSOCIATION_COPY_NONATOMIC);
+        // weak on macOS; the fragile runtime has no zeroing weak references
+        objc_setAssociatedObject(self, &kWebView, webView, OBJC_ASSOCIATION_ASSIGN);
+    }
+    return self;
 }
 
-- (void)forwardInvocation:(NSInvocation *)anInvocation {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+- (id)body { return objc_getAssociatedObject(self, &kBody); }
+- (NSString *)name { return objc_getAssociatedObject(self, &kName); }
+- (WKWebView *)webView { return objc_getAssociatedObject(self, &kWebView); }
+- (WKFrameInfo *)frameInfo { return objc_getAssociatedObject(self, &kFrameInfo); }
+- (void)wkr_setFrameInfo:(WKFrameInfo *)frameInfo {
+    objc_setAssociatedObject(self, &kFrameInfo, frameInfo, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
+
+WK_FORWARD_UNIMPLEMENTED_SELECTORS
 
 @end
+
+#endif

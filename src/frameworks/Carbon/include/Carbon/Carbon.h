@@ -21,7 +21,8 @@
 #ifndef _Carbon_H_
 #define _Carbon_H_
 
-#include <CarbonCore/MacErrors.h>
+#include <ApplicationServices/ApplicationServices.h>
+#include <CoreServices/CoreServices.h>
 #include "CoreServices/MacTypes.h"
 #include "CoreServices/FileManager.h"
 
@@ -29,9 +30,19 @@
 #include <HIToolbox/CarbonEvents.h>
 #include <HIToolbox/Dialogs.h>
 #include <HIToolbox/Drag.h>
+#include <HIToolbox/Appearance.h>
+#include <HIToolbox/MacWindows.h>
+#include <HIToolbox/Controls.h>
+#include <HIToolbox/ControlDefinitions.h>
+#include <HIToolbox/HIDataBrowser.h>
+#include <HIToolbox/HIView.h>
 #include <HIToolbox/Events.h>
+#include <HIToolbox/HITheme.h>
 #include <HIToolbox/HIObject.h>
 #include <HIToolbox/Lists.h>
+#include <HIToolbox/MacApplication.h>
+#include <HIToolbox/MacHelp.h>
+#include <HIToolbox/MacTextEditor.h>
 #include <HIToolbox/Menus.h>
 #include <HIToolbox/IBCarbonRuntime.h>
 #include <HIToolbox/Notification.h>
@@ -39,5 +50,18 @@
 #include <HIToolbox/TextEdit.h>
 #include <HIToolbox/TextInputSources.h>
 #include <HIToolbox/TextServices.h>
+// OpenScripting's C headers; OpenScripting.h itself also imports Foundation.
+#include <OpenScripting/ASRegistry.h>
+#include <OpenScripting/OSA.h>
+#include <OpenScripting/OSAComp.h>
+#include <OpenScripting/OSAGeneric.h>
+#include <OpenScripting/AppleScript.h>
+#include <OpenScripting/ASDebugging.h>
+
+#include <CarbonSound/CarbonSound.h>
+#include <CommonPanels/CommonPanels.h>
+#include <Print/Print.h>
+#include <NavigationServices/NavigationServices.h>
+#include <SecurityHI/URLAccess.h>
 
 #endif

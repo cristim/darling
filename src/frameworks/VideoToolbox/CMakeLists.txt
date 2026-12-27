@@ -12,6 +12,13 @@ generate_sdk_framework(VideoToolbox
     HEADER "include/VideoToolbox"
 )
 
+find_package(FFmpeg REQUIRED)
+
+include_directories(
+    ${FFMPEG_INCLUDE_DIR}
+    ${CMAKE_SOURCE_DIR}/src/CoreAudio
+)
+
 add_framework(VideoToolbox
     FAT
     CURRENT_VERSION
@@ -19,11 +26,26 @@ add_framework(VideoToolbox
 
     SOURCES
         src/VideoToolbox.m
+        src/VTLowLatencySuperResolutionScaler.m
         src/VTCompressionProperties.c
+        src/VTDecompressionProperties.c
+        src/VTPixelRotationSession.c
+        src/VTPixelTransferProperties.c
         src/FigMetalTransferHelper.m
+        src/VTFrameProcessor.m
+        src/VTSessions.c
+        src/VTCompressionSession.c
+        src/VTUtilities.c
 
     DEPENDENCIES
         system
         objc
         Foundation
+        CoreMedia
+        CoreVideo
+        CoreGraphics
+        avcodec
+        avutil
+        swscale
 )
+

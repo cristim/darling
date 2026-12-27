@@ -18,15 +18,31 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 #import <AuthKit/AuthKit.h>
+#import <darling-stub-forwarding.h>
+
+// Black-box macOS 26.1 arm64 probe (X54) observed AKAppleIDAuthenticationErrorDomain == @"AKAuthenticationError".
+NSString *const AKAppleIDAuthenticationErrorDomain = @"AKAuthenticationError";
+// Values read via dlsym on macOS 26 (arm64e).
+// Test: tests/src/authkit-symbols.m
+NSString *const AKPrivateEmailErrorDomain = @"AKPrivateEmailError";
+NSString *const AKSecurityUpgradeContextGeneric = @"com.apple.authkit.generic";
 
 @implementation AKAppleIDAuthenticationController
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+    DarlingStubForwardInvocation(self, anInvocation);
+}
+
++ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector {
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+}
+
++ (void)forwardInvocation:(NSInvocation *)anInvocation {
+    DarlingStubForwardInvocation(self, anInvocation);
 }
 
 @end

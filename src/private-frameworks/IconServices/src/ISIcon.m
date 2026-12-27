@@ -18,17 +18,37 @@
 */
 
 #import <IconServices/ISIcon.h>
+#import <IconServices/ISIconFactory.h>
+#import <darling-stub-forwarding.h>
 
 @implementation ISIcon
 
++ (instancetype)allocWithZone:(NSZone *)zone
+{
+	if (self == [ISIcon class]) {
+		return [ISIconFactory allocWithZone:zone];
+	}
+	return [super allocWithZone:zone];
+}
+
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+    DarlingStubForwardInvocation(self, anInvocation);
+}
+
++ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+{
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+}
+
++ (void)forwardInvocation:(NSInvocation *)anInvocation
+{
+    DarlingStubForwardInvocation(self, anInvocation);
 }
 
 @end

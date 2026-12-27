@@ -27,17 +27,9 @@
 
 #define dserver_rpc_hooks_get_tid() ((pid_t)syscall(SYS_gettid))
 
-#if __x86_64__
-	#define dserver_rpc_hooks_get_architecture() dserver_rpc_architecture_x86_64
-#elif __i386__
-	#define dserver_rpc_hooks_get_architecture() dserver_rpc_architecture_i386
-#elif __aarch64__
-	#define dserver_rpc_hooks_get_architecture() dserver_rpc_architecture_arm64
-#elif __arm__
-	#define dserver_rpc_hooks_get_architecture() dserver_rpc_architecture_arm32
-#else
-	#define dserver_rpc_hooks_get_architecture() dserver_rpc_architecture_invalid
-#endif
+// the architecture of the guest this mldr runs, not of the host (mldr.c, rpc_arch.h)
+int mldr_rpc_architecture(void);
+#define dserver_rpc_hooks_get_architecture() mldr_rpc_architecture()
 
 extern struct sockaddr_un __dserver_socket_address_data;
 
@@ -48,9 +40,6 @@ extern struct sockaddr_un __dserver_socket_address_data;
 #define dserver_rpc_hooks_memcpy memcpy
 
 static long int dserver_rpc_hooks_send_message(int socket, const dserver_rpc_hooks_msghdr_t* message) {
-	if (socket < 0) {
-		return -EBADF;
-	}
 	ssize_t ret = sendmsg(socket, message, 0);
 	if (ret < 0) {
 		return -errno;
@@ -59,9 +48,6 @@ static long int dserver_rpc_hooks_send_message(int socket, const dserver_rpc_hoo
 };
 
 static long int dserver_rpc_hooks_receive_message(int socket, dserver_rpc_hooks_msghdr_t* out_message) {
-	if (socket < 0) {
-		return -EBADF;
-	}
 	ssize_t ret = recvmsg(socket, out_message, 0);
 	if (ret < 0) {
 		return -errno;
@@ -69,7 +55,7 @@ static long int dserver_rpc_hooks_receive_message(int socket, dserver_rpc_hooks_
 
 	if (ret >= sizeof(dserver_s2c_callhdr_t)) {
 		dserver_s2c_callhdr_t* callhdr = out_message->msg_iov->iov_base;
-		if (callhdr->call_number == 0x52cca11) {
+		if (callhdr->call_number == DSERVER_S2C_CALL_NUMBER) {
 			// this is an S2C call
 			// mldr shouldn't need to be doing S2C calls
 			fprintf(stderr, "mldr darlingserver RPC hooks received S2C call\n");

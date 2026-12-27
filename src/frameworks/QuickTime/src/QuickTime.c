@@ -20,13 +20,1282 @@
 
 #include <QuickTime/QuickTime.h>
 #include <stdlib.h>
+#include <string.h>
 #include <stdio.h>
+#include <time.h>
+#include <CarbonCore/MacErrors.h>
+#if !__LP64__
+#include <CarbonCore/Files.h>
+#include <CarbonCore/MacMemory.h>
+#include <CarbonCore/Resources.h>
+#endif
+#include "qt_movie_internal.h"
+#include "qt_mov_probe.h"
+#include "qt_mov_writer.h"
+#include "qt_sound_import.h"
+#include "qt_edits.h"
+#include "qt_music_player.h"
+#include "qt_sound_player.h"
+#include "qt_video.h"
+#include "qt_timebase.h"
 
 static int verbose = 0;
+
+/* Movie Toolbox state. All movies live in one process-wide list that is not
+ * thread-safe; EnterMoviesOnThread is not implemented. A Movie is the address
+ * of the handle_value field of its storage, so a Movie that is not in the
+ * list is rejected without being dereferenced. A freed address that malloc
+ * reuses for a new movie cannot be told apart from it. */
+
+#if !__LP64__
+struct TrackType {
+    OSType handler;
+};
+struct MediaType {
+    TimeScale scale;
+    SInt32 samples;
+};
+struct MovieTrackStorage {
+    struct TrackType track;
+    struct MediaType media;
+    struct TrackType *track_handle;
+    struct MediaType *media_handle;
+    void *pcm;
+    struct qt_mov_pcm_info pcm_info;
+    Boolean imported;        /* from a sound file */
+    OSType handler_manufacturer;
+    unsigned char handler_name[256];
+    Boolean enabled;
+    /* Writing: tracks and media created in this process. */
+    Boolean has_media;
+    Boolean writable;
+    Boolean editing;
+    short volume;
+    size_t pcm_capacity;
+    /* Segments of the track, in movie time units. A track read from a file
+     * whose edit list cannot be used keeps the error to report. */
+    struct qt_edit_list edits;
+    OSErr edits_error;
+    SInt32 media_duration;   /* media time units */
+    /* A music ('musi') track: the parts of its tune header and its events,
+     * in media time. */
+    struct qt_music_part *music_parts;
+    size_t music_part_count;
+    struct qt_music_events music_events;
+    /* A video track with a codec that is decoded. */
+    struct qt_video *video;
+};
+#endif
+
+struct MovieStorage {
+    struct MovieType *handle_value;
+    struct MovieType value;
+    CGrafPtr port;
+    GDHandle device;
+    Boolean active;
+    short volume;
+    short preferred_volume;
+#if !__LP64__
+    struct MovieTrackStorage **tracks;
+    SInt32 track_count;
+    Boolean saved;           /* stored by AddMovieResource */
+    short saved_refnum;
+    Boolean edited;          /* a track edit changed the movie */
+    struct qt_music *music;  /* what plays the music tracks, once needed */
+    struct qt_sound *sound;  /* what plays the sound tracks, once needed */
+    Rect box;                /* where the video is drawn in the port */
+    struct qt_video *drawn_video;
+    size_t drawn_sample;
+    TimeBase time_base;      /* made when it is first asked for */
+#endif
+    struct MovieStorage *next;
+};
+
+static int movies_entered;
+static OSErr movies_error;
+static struct MovieStorage *movie_list;
+
+static struct MovieStorage **movie_slot(Movie movie)
+{
+    struct MovieStorage **slot = &movie_list;
+    while (*slot && &(*slot)->handle_value != movie)
+        slot = &(*slot)->next;
+    return slot;
+}
+
+static struct MovieStorage *movie_lookup(Movie movie)
+{
+    struct MovieStorage *storage;
+    if (!movies_entered) {
+        movies_error = movieToolboxUninitialized;
+        return NULL;
+    }
+    storage = *movie_slot(movie);
+    if (!storage) {
+        movies_error = invalidMovie;
+        return NULL;
+    }
+    return storage;
+}
+
+static Movie movie_new(TimeScale time_scale, TimeValue duration)
+{
+    struct MovieStorage *storage = calloc(1, sizeof(*storage));
+    if (!storage) {
+        movies_error = memFullErr;
+        return NULL;
+    }
+    if (qt_timeline_init(&storage->value.timeline, time_scale, duration) != 0) {
+        free(storage);
+        movies_error = paramErr;
+        return NULL;
+    }
+    storage->handle_value = &storage->value;
+    storage->volume = 0x100; /* kFullVolume */
+    storage->preferred_volume = 0x100;
+    storage->next = movie_list;
+    movie_list = storage;
+    movies_error = noErr;
+    return &storage->handle_value;
+}
+
+
+#if !__LP64__
+/* Tracks are allocated one by one, so adding a track never moves the Track
+ * and Media handles of the others. */
+static void free_tracks(struct MovieTrackStorage **tracks, SInt32 count)
+{
+    for (SInt32 i=0;i<count;++i) {
+        if (tracks[i]) {
+            free(tracks[i]->pcm);
+            free(tracks[i]->music_parts);
+            qt_music_events_free(&tracks[i]->music_events);
+            qt_edits_free(&tracks[i]->edits);
+            qt_video_free(tracks[i]->video);
+        }
+        free(tracks[i]);
+    }
+    free(tracks);
+}
+#endif
+
+#define QT_NEW_MOVIE_FLAGS (newMovieActive | newMovieDontResolveDataRefs | \
+    newMovieDontAskUnresolvedDataRefs | newMovieDontAutoAlternates)
+
+static void movie_free(struct MovieStorage *storage)
+{
+#if !__LP64__
+    if (storage->time_base)
+        qt_timebase_dispose(storage->time_base);
+    qt_music_free(storage->music);
+    qt_sound_free(storage->sound);
+    free_tracks(storage->tracks,storage->track_count);
+#endif
+    free(storage);
+}
+
+#if !__LP64__
+/* Match handles against live objects without dereferencing
+ * an unknown caller-provided address. */
+static struct MovieTrackStorage *track_lookup(
+    const void *handle, int media)
+{
+    if (!movies_entered) {
+        movies_error=movieToolboxUninitialized;
+        return NULL;
+    }
+
+    for (struct MovieStorage *s=movie_list;s;s=s->next) {
+        for (SInt32 i=0;i<s->track_count;++i) {
+            struct MovieTrackStorage *t=s->tracks[i];
+            if (media && !t->has_media)
+                continue;
+            const void *key=media ?
+                (const void *)&t->media_handle :
+                (const void *)&t->track_handle;
+            if (key==handle)
+                return t;
+        }
+    }
+
+    movies_error=media ? invalidMedia : invalidTrack;
+    return NULL;
+}
+
+/* The segments of a track read from a file. Without an edit list the track
+ * plays its media from time zero for the duration of its track header, or
+ * of its media when the header records none. An edit list that cannot be
+ * used leaves the media readable and makes the track time functions
+ * report the error. */
+static OSErr import_edits(const void *data, size_t length, size_t index,
+                          const struct qt_mov_track_info *info,
+                          TimeScale movie_scale,
+                          struct MovieTrackStorage *t)
+{
+    int status;
+
+    if (info->media_duration > INT32_MAX) {
+        t->edits_error = unimpErr;
+        return noErr;
+    }
+    t->media_duration = (SInt32)info->media_duration;
+
+    if (info->edit_list == QT_MOV_EDITS_NONE) {
+        /* Without elst, tkhd must describe the whole media. A shorter
+         * header must not silently become a valid partial edit. Operands
+         * fit INT32_MAX here, so this product is below 2^62. */
+        uint64_t d = (uint64_t)t->media_duration * (uint32_t)movie_scale /
+                     info->media_time_scale;
+        if (info->has_track_duration && info->track_duration != d) {
+            t->edits_error = badEditList;
+            return noErr;
+        }
+        if (d > INT32_MAX) {
+            t->edits_error = unimpErr;
+            return noErr;
+        }
+        if (!d)
+            return noErr;
+        t->edits.edits = malloc(sizeof(*t->edits.edits));
+        if (!t->edits.edits)
+            return memFullErr;
+        t->edits.edits[0] = (struct qt_edit){ (int32_t)d, 0,
+                                              QT_EDITS_RATE_ONE, 0 };
+        t->edits.count = 1;
+        return noErr;
+    }
+    if (info->edit_list != QT_MOV_EDITS_PRESENT) {
+        t->edits_error = info->edit_list == QT_MOV_EDITS_BAD ?
+                         badEditList : unimpErr;
+        return noErr;
+    }
+    if (info->edit_count > QT_EDITS_MAX) {
+        t->edits_error = unimpErr;
+        return noErr;
+    }
+
+    struct qt_mov_edit_entry *entries = NULL;
+    size_t found = 0;
+
+    if (info->edit_count) {
+        entries = calloc(info->edit_count, sizeof(*entries));
+        if (!entries)
+            return memFullErr;
+    }
+    if (qt_mov_track_edits(data, length, index, entries, info->edit_count,
+                           &found) != QT_MOV_LIST_OK ||
+        found != info->edit_count) {
+        free(entries);
+        t->edits_error = badEditList;
+        return noErr;
+    }
+    status = qt_edits_from_entries(entries, found, t->media_duration,
+                                   movie_scale, info->media_time_scale,
+                                   &t->edits);
+    if (status == QT_EDITS_OK && info->has_track_duration &&
+        info->track_duration != (uint64_t)qt_edits_duration(&t->edits)) {
+        qt_edits_free(&t->edits);
+        status = QT_EDITS_BAD_LIST;
+    }
+    free(entries);
+    if (status == QT_EDITS_NO_MEMORY)
+        return memFullErr;
+    if (status != QT_EDITS_OK)
+        t->edits_error = status == QT_EDITS_BAD_LIST ? badEditList : unimpErr;
+    return noErr;
+}
+
+static OSErr build_tracks(const void *data,size_t length,
+                          TimeScale movie_scale,
+                          struct MovieTrackStorage ***out,
+                          SInt32 *count)
+{
+    size_t n=0;
+    *out=NULL;
+    *count=0;
+
+    if (qt_mov_list_tracks(data,length,NULL,0,&n)!=0)
+        return badPublicMovieAtom;
+
+    if (!n)
+        return noErr;
+
+    if (n>INT32_MAX ||
+        n>SIZE_MAX/sizeof(struct MovieTrackStorage *) ||
+        n>SIZE_MAX/sizeof(struct qt_mov_track_info))
+        return memFullErr;
+
+    struct qt_mov_track_info *infos=calloc(n,sizeof(*infos));
+    struct MovieTrackStorage **tracks=calloc(n,sizeof(*tracks));
+
+    if (!infos || !tracks) {
+        free(infos);
+        free(tracks);
+        return memFullErr;
+    }
+
+    size_t found=0;
+    OSErr error=noErr;
+
+    if (qt_mov_list_tracks(data,length,infos,n,&found)!=0 ||
+        found!=n)
+        error=badPublicMovieAtom;
+
+    for (size_t i=0;i<n && error==noErr;++i) {
+        struct MovieTrackStorage *t;
+
+        if (!infos[i].has_media) {
+            error=unimpErr;
+            break;
+        }
+        t=tracks[i]=calloc(1,sizeof(*t));
+        if (!t) {
+            error=memFullErr;
+            break;
+        }
+        t->track.handler=infos[i].handler;
+        t->track_handle=&t->track;
+        t->media.scale=(TimeScale)infos[i].media_time_scale;
+        t->media.samples=(SInt32)infos[i].sample_count;
+        t->media_handle=&t->media;
+        t->handler_manufacturer=infos[i].handler_manufacturer;
+        memcpy(t->handler_name,infos[i].handler_name,
+               sizeof(t->handler_name));
+        t->enabled=infos[i].enabled!=0;
+        t->volume=infos[i].has_volume ? infos[i].volume : 0x100;
+        t->has_media=1;
+        error=import_edits(data,length,i,&infos[i],movie_scale,t);
+    }
+
+    free(infos);
+    if (error!=noErr) {
+        free_tracks(tracks,(SInt32)n);
+        return error;
+    }
+    *out=tracks;
+    *count=(SInt32)n;
+    return noErr;
+}
+
+/* PCM remains owned by its track until DisposeMovie or ExitMovies.
+ * No reference to the caller's MOV buffer is retained. */
+static OSErr attach_pcm(const void *data, size_t length,
+                        const void *samples, size_t samples_length,
+                        struct MovieTrackStorage **tracks, SInt32 count)
+{
+    struct MovieTrackStorage *sound = NULL;
+
+    for (SInt32 i = 0; i < count; ++i) {
+        if (tracks[i]->track.handler == 0x736f756e) {
+            if (sound)
+                return noErr;
+            sound = tracks[i];
+        }
+    }
+
+    if (!sound)
+        return noErr;
+
+    struct qt_mov_pcm_info info;
+    void *pcm = NULL;
+
+    int status = samples ?
+        qt_mov_load_split_pcm(data, length, samples, samples_length,
+                              &pcm, &info) :
+        qt_mov_load_pcm(data, length, &pcm, &info);
+
+    if (status == QT_MOV_PCM_NO_MEMORY)
+        return memFullErr;
+
+    if (status != QT_MOV_PCM_OK)
+        return noErr; /* Preserve metadata-only import. */
+
+    if (sound->media.scale != (TimeScale)info.sample_rate ||
+        sound->media.samples != (SInt32)info.frame_count) {
+        free(pcm);
+        return noErr;
+    }
+
+    sound->pcm = pcm;
+    sound->pcm_info = info;
+    return noErr;
+}
+
+/* The tune headers and events of the music tracks. data holds the samples.
+ * A track whose tables or samples cannot be read stays silent. */
+static OSErr attach_music(const void *movie, size_t length,
+                          const void *data, size_t data_length,
+                          struct MovieTrackStorage **tracks, SInt32 count)
+{
+    for (SInt32 i = 0; i < count; ++i) {
+        struct MovieTrackStorage *t = tracks[i];
+        struct qt_mov_samples samples;
+
+        if (t->track.handler != 'musi' ||
+            qt_mov_track_samples(movie, length, (size_t)i, &samples) !=
+                QT_MOV_LIST_OK)
+            continue;
+
+        /* The music sample description: the common 16 bytes, a flags word,
+         * then the tune header. */
+        struct qt_music_part parts[QT_MUSIC_MAX_PARTS];
+        size_t part_count = 0;
+        if (samples.description_length > 20 &&
+            memcmp(samples.description + 4, "musi", 4) == 0)
+            part_count = qt_music_parse_header(samples.description + 20,
+                samples.description_length - 20, parts);
+
+        OSErr err = noErr;
+        for (size_t k = 0; k < samples.count && part_count && err == noErr; ++k) {
+            const struct qt_mov_sample *sample = &samples.items[k];
+
+            if (sample->offset > data_length ||
+                sample->size > data_length - sample->offset)
+                continue;
+            if (qt_music_parse_sample((const uint8_t *)data + sample->offset,
+                                      sample->size, (double)sample->time,
+                                      &t->music_events) != 0)
+                err = memFullErr;
+        }
+        free(samples.items);
+        if (err == noErr && part_count) {
+            t->music_parts = malloc(part_count * sizeof(*parts));
+            if (t->music_parts) {
+                memcpy(t->music_parts, parts, part_count * sizeof(*parts));
+                t->music_part_count = part_count;
+            } else {
+                err = memFullErr;
+            }
+        }
+        if (err != noErr)
+            return err;
+    }
+    return noErr;
+}
+
+/* The pictures of the video tracks. data holds the samples. A track with a
+ * codec that is not decoded is only kept: nothing is drawn for it. */
+static void attach_video(const void *movie, size_t length, const void *data,
+                         size_t data_length, struct MovieTrackStorage **tracks,
+                         SInt32 count)
+{
+    for (SInt32 i = 0; i < count; ++i) {
+        struct qt_mov_samples samples;
+
+        if (tracks[i]->track.handler != VideoMediaType ||
+            qt_mov_track_samples(movie, length, (size_t)i, &samples) !=
+                QT_MOV_LIST_OK)
+            continue;
+        tracks[i]->video = qt_video_new(&samples, data, data_length);
+        free(samples.items);
+    }
+}
+
+/* The video track that is shown: the first enabled one that is decoded. */
+static struct MovieTrackStorage *video_track(const struct MovieStorage *s)
+{
+    for (SInt32 i = 0; i < s->track_count; ++i)
+        if (s->tracks[i]->enabled && s->tracks[i]->video)
+            return s->tracks[i];
+    return NULL;
+}
+
+/* Draw the picture of the current time into the movie box of the movie's
+ * port. Unless forced, only a picture that is not on the screen is drawn. */
+static void video_draw(struct MovieStorage *s, Boolean force)
+{
+    struct MovieTrackStorage *t = video_track(s);
+    TimeValue now;
+    int64_t start = 0;
+    size_t sample;
+    int width, height;
+
+    if (!t || !s->port || !s->active || EmptyRect(&s->box) ||
+        t->media.scale <= 0 || s->value.timeline.scale <= 0)
+        return;
+    now = (TimeValue)s->value.timeline.position;
+    /* The media time shown at this movie time. */
+    int64_t media = -1;
+    for (uint32_t k = 0; k < t->edits.count; ++k) {
+        const struct qt_edit *edit = &t->edits.edits[k];
+        const Boolean last = k + 1 == t->edits.count;
+
+        if (now < start + edit->duration ||
+            (last && now == start + edit->duration)) {
+            if (edit->media_time >= 0)
+                media = edit->media_time + (now - start) *
+                    t->media.scale / (int64_t)s->value.timeline.scale;
+            break;
+        }
+        start += edit->duration;
+    }
+    if (media < 0)
+        return;
+    sample = qt_video_sample_at(t->video, (uint64_t)media);
+    if (!force && s->drawn_video == t->video && s->drawn_sample == sample)
+        return;
+
+    qt_video_size(t->video, &width, &height);
+    const uint8_t *pixels = qt_video_frame(t->video, sample);
+    const Rect source = { 0, 0, (short)height, (short)width };
+    GWorldPtr picture = NULL;
+    CGrafPtr saved_port;
+    GDHandle saved_device;
+    const RGBColor black = { 0, 0, 0 }, white = { 0xFFFF, 0xFFFF, 0xFFFF };
+    RGBColor fore, back;
+
+    if (NewGWorldFromPtr(&picture, k32ARGBPixelFormat, &source, NULL, NULL, 0,
+                         (Ptr)pixels, width * 4) != noErr || !picture)
+        return;
+    GetGWorld(&saved_port, &saved_device);
+    SetGWorld(s->port, s->device);
+    GetForeColor(&fore);
+    GetBackColor(&back);
+    RGBForeColor(&black);
+    RGBBackColor(&white);
+    CopyBits(GetPortBitMapForCopyBits(picture),
+             GetPortBitMapForCopyBits(s->port), &source, &s->box, srcCopy,
+             NULL);
+    RGBForeColor(&fore);
+    RGBBackColor(&back);
+    QDFlushPortBuffer(s->port, NULL);
+    SetGWorld(saved_port, saved_device);
+    DisposeGWorld(picture);
+    s->drawn_video = t->video;
+    s->drawn_sample = sample;
+}
+
+/* The events of all enabled music tracks where their edits put them in the
+ * movie, in seconds of movie time. Parts of different tracks are kept apart:
+ * the track's number is put above the 12 bits of a part number. */
+static struct qt_music *movie_music(const struct MovieStorage *s)
+{
+    struct qt_music_part parts[QT_MUSIC_MAX_PARTS];
+    struct qt_music_events events = { 0 };
+    size_t part_count = 0;
+    double movie_scale = s->value.timeline.scale;
+
+    for (SInt32 i = 0; i < s->track_count && i < 16; ++i) {
+        const struct MovieTrackStorage *t = s->tracks[i];
+
+        if (!t->enabled || !t->music_part_count || t->edits_error != noErr ||
+            t->media.scale <= 0)
+            continue;
+        for (size_t k = 0; k < t->music_part_count &&
+             part_count < QT_MUSIC_MAX_PARTS; ++k) {
+            parts[part_count] = t->music_parts[k];
+            parts[part_count++].number |= (uint16_t)(i << 12);
+        }
+
+        double segment_start = 0;
+        for (uint32_t k = 0; k < t->edits.count; ++k) {
+            const struct qt_edit *edit = &t->edits.edits[k];
+            double seconds = edit->duration / movie_scale;
+
+            if (edit->media_time >= 0 && edit->rate == QT_EDITS_RATE_ONE) {
+                double first = edit->media_time;
+                double last = first + seconds * t->media.scale;
+
+                for (size_t e = 0; e < t->music_events.count; ++e) {
+                    struct qt_music_event event = t->music_events.items[e];
+
+                    if (event.time < first || event.time >= last)
+                        continue;
+                    event.time = segment_start +
+                                 (event.time - first) / t->media.scale;
+                    event.duration /= t->media.scale;
+                    event.part |= (uint16_t)(i << 12);
+                    if (qt_music_events_add(&events, &event) != 0) {
+                        qt_music_events_free(&events);
+                        return NULL;
+                    }
+                }
+            }
+            segment_start += seconds;
+        }
+    }
+    if (!part_count)
+        return NULL;
+    return qt_music_new(parts, part_count, &events);
+}
+
+/* The samples of all enabled sound tracks where their edits put them in the
+ * movie. A sample is one unit of media time. */
+static struct qt_sound *movie_sound(const struct MovieStorage *s)
+{
+    struct qt_sound_segment *segments = NULL;
+    size_t count = 0, capacity = 0;
+    double movie_scale = s->value.timeline.scale;
+    struct qt_sound *sound;
+
+    if (movie_scale <= 0)
+        return NULL;
+    for (SInt32 i = 0; i < s->track_count; ++i) {
+        const struct MovieTrackStorage *t = s->tracks[i];
+        double segment_start = 0;
+
+        if (!t->enabled || !t->pcm || t->track.handler != 0x736f756e ||
+            t->edits_error != noErr || t->media.scale <= 0)
+            continue;
+        for (uint32_t k = 0; k < t->edits.count; ++k) {
+            const struct qt_edit *edit = &t->edits.edits[k];
+            double seconds = edit->duration / movie_scale;
+
+            if (edit->media_time >= 0 && edit->rate > 0) {
+                if (count == capacity) {
+                    size_t grown = capacity ? capacity * 2 : 8;
+                    struct qt_sound_segment *more =
+                        realloc(segments, grown * sizeof(*segments));
+
+                    if (!more) {
+                        free(segments);
+                        return NULL;
+                    }
+                    segments = more;
+                    capacity = grown;
+                }
+                segments[count++] = (struct qt_sound_segment) {
+                    .samples = t->pcm,
+                    .format = t->pcm_info.format,
+                    .channels = t->pcm_info.channels,
+                    .bits = t->pcm_info.bits_per_sample,
+                    .frames = t->pcm_info.frame_count,
+                    .rate = t->media.scale,
+                    .start = segment_start,
+                    .end = segment_start + seconds,
+                    .media_start = (double)edit->media_time / t->media.scale,
+                    .speed = edit->rate / 65536.0,
+                    .volume = t->volume > 0 ? t->volume / 256.0 : 0,
+                };
+            }
+            segment_start += seconds;
+        }
+    }
+    sound = qt_sound_new(segments, count);
+    free(segments);
+    return sound;
+}
+
+/* The PCM importer has already established a constant sample duration
+ * of one media tick and a frame count representable as TimeValue.
+ * Metadata-only tracks do not provide this sample timing contract. */
+static struct MovieTrackStorage *pcm_timing_track(Media media)
+{
+    struct MovieTrackStorage *track = track_lookup(media, 1);
+
+    if (!track)
+        return NULL;
+
+    if (!track->pcm) {
+        movies_error = unimpErr;
+        return NULL;
+    }
+
+    if (track->media.samples <= 0 ||
+        track->media.scale <= 0 ||
+        track->pcm_info.frame_count != (uint32_t)track->media.samples) {
+        movies_error = invalidSampleTable;
+        return NULL;
+    }
+
+    return track;
+}
+
+static OSErr copy_pcm_description(struct MovieTrackStorage *track,
+                                   SampleDescriptionHandle output)
+{
+    if (!output)
+        return paramErr;
+    if (!track->pcm)
+        return unimpErr;
+
+    const struct qt_mov_pcm_info *info = &track->pcm_info;
+
+    /* An imported sound has a version 1 description, with the compression ID
+     * that goes with it (observed on macOS 10.14.4, i386; test:
+     * quicktime_sound_import). */
+    SoundDescriptionV1 description = {{0}};
+    SoundDescription *d = &description.desc;
+    long size = track->imported ? sizeof(description) : sizeof(*d);
+
+    d->descSize = (SInt32)size;
+    d->dataFormat = info->format;
+    d->dataRefIndex = 1;
+    d->numChannels = (SInt16)info->channels;
+    d->sampleSize = (SInt16)info->bits_per_sample;
+    d->sampleRate = info->rate ? info->rate : info->sample_rate << 16;
+    if (track->imported) {
+        d->version = 1;
+        d->compressionID = fixedCompression;
+        description.bytesPerSample = info->bits_per_sample / 8;
+        description.samplesPerPacket = 1;
+        description.bytesPerPacket = description.bytesPerSample;
+        description.bytesPerFrame = description.bytesPerSample *
+                                    info->channels;
+    }
+
+    return PtrToXHand(&description, (Handle)output, size);
+}
+
+/* The movie that owns a track, by identity. */
+static struct MovieStorage *track_owner(const struct MovieTrackStorage *t)
+{
+    for (struct MovieStorage *s=movie_list;s;s=s->next)
+        for (SInt32 i=0;i<s->track_count;++i)
+            if (s->tracks[i]==t)
+                return s;
+    return NULL;
+}
+
+/* A movie built in this process, or whose tracks were edited, lasts as long
+ * as its longest track, and a full active segment follows its duration.
+ * Other movies read from a file keep the duration they record, as does a
+ * movie with a track whose edit list cannot be used. */
+static void movie_follow_tracks(struct MovieStorage *s)
+{
+    struct qt_timeline *tl=&s->value.timeline;
+    int32_t longest=0;
+    int built=s->edited;
+
+    for (SInt32 i=0;i<s->track_count;++i) {
+        const struct MovieTrackStorage *t=s->tracks[i];
+
+        if (t->writable)
+            built=1;
+        if (t->edits_error!=noErr)
+            return;
+        if (qt_edits_duration(&t->edits)>longest)
+            longest=qt_edits_duration(&t->edits);
+    }
+    if (!built)
+        return;
+
+    int full=tl->begin==0 && tl->end==tl->duration;
+
+    tl->duration=longest;
+    if (full || tl->end>longest)
+        tl->end=longest;
+    if (tl->begin>tl->end)
+        tl->begin=tl->end;
+    if (tl->position>tl->end)
+        tl->position=tl->end;
+    if (tl->position<tl->begin)
+        tl->position=tl->begin;
+}
+
+/* Serialize the movie and replace the contents of a data fork. Every check
+ * precedes the first write; a File Manager write error can still leave a
+ * partly written fork. */
+static void free_write_tracks(struct qt_mov_write_track *w, SInt32 count)
+{
+    for (SInt32 i=0;w && i<count;++i)
+        free((void *)w[i].edits);
+    free(w);
+}
+
+static OSErr write_movie(struct MovieStorage *s, short refnum)
+{
+    struct qt_mov_write_track *w=NULL;
+    uint8_t *bytes=NULL;
+    size_t length=0;
+    TimeScale scale=s->value.timeline.scale;
+
+    if (s->track_count) {
+        w=calloc((size_t)s->track_count,sizeof(*w));
+        if (!w)
+            return memFullErr;
+    }
+    for (SInt32 i=0;i<s->track_count;++i) {
+        const struct MovieTrackStorage *t=s->tracks[i];
+        const struct qt_edit_list *edits=&t->edits;
+
+        /* Preserve an invalid import's explicit error through export. */
+        if (t->edits_error != noErr) {
+            free_write_tracks(w,s->track_count);
+            return t->edits_error;
+        }
+        if (t->editing) {
+            free_write_tracks(w,s->track_count);
+            return paramErr;
+        }
+        /* Sound media built here, placed in a track that does not end with
+         * empty time (QTFF edit lists end with a media edit). */
+        if (!t->writable || !t->has_media || !t->media.samples ||
+            !edits->count || edits->edits[edits->count-1].media_time<0) {
+            free_write_tracks(w,s->track_count);
+            return unimpErr;
+        }
+        w[i].pcm=t->pcm;
+        w[i].frames=(uint32_t)t->media.samples;
+        w[i].rate=(uint32_t)t->media.scale;
+        w[i].format=t->pcm_info.format;
+        w[i].channels=t->pcm_info.channels;
+        w[i].volume=(uint16_t)t->volume;
+        /* A track that plays its whole media from the start needs no edit
+         * list, as before edit lists were written. */
+        if (qt_edits_is_whole_media(edits,t->media.samples,scale,
+                                    t->media.scale))
+            continue;
+
+        struct qt_mov_write_edit *e=calloc(edits->count,sizeof(*e));
+
+        if (!e) {
+            free_write_tracks(w,s->track_count);
+            return memFullErr;
+        }
+        for (uint32_t k=0;k<edits->count;++k) {
+            e[k].duration=(uint32_t)edits->edits[k].duration;
+            e[k].media_time=edits->edits[k].media_time;
+            e[k].rate=edits->edits[k].rate;
+        }
+        w[i].edits=e;
+        w[i].edit_count=edits->count;
+    }
+
+    int status=qt_mov_write(w,(size_t)s->track_count,scale,&bytes,&length);
+    free_write_tracks(w,s->track_count);
+    if (status==QT_MOV_WRITE_NO_MEMORY)
+        return memFullErr;
+    if (status==QT_MOV_WRITE_INVALID_ARGUMENT)
+        return paramErr;
+    if (status!=QT_MOV_WRITE_OK)
+        return unimpErr;
+
+    ByteCount written=0;
+    OSErr err=FSWriteFork(refnum,fsFromStart,0,length,bytes,&written);
+    if (err==noErr)
+        err=FSSetForkSize(refnum,fsFromStart,(SInt64)length);
+    free(bytes);
+    return err;
+}
+
+/* A track whose segments can be used, and the movie that owns it. */
+static struct MovieTrackStorage *edit_track(Track track,
+                                            struct MovieStorage **owner)
+{
+    struct MovieTrackStorage *t=track_lookup(track,0);
+
+    if (!t)
+        return NULL;
+    if (t->edits_error!=noErr) {
+        movies_error=t->edits_error;
+        return NULL;
+    }
+    *owner=track_owner(t);
+    if (!*owner) {
+        movies_error=invalidTrack;
+        return NULL;
+    }
+    return t;
+}
+
+/* Media time scale of a track; a track without media only has empty
+ * segments, which do not use it. */
+static TimeScale edit_media_scale(const struct MovieTrackStorage *t)
+{
+    return t->has_media ? t->media.scale : 1;
+}
+
+static OSErr edits_error(int status)
+{
+    switch (status) {
+    case QT_EDITS_OK:               return noErr;
+    case QT_EDITS_INVALID_ARGUMENT: return paramErr;
+    case QT_EDITS_OUT_OF_RANGE:     return invalidTime;
+    case QT_EDITS_TOO_LONG:
+    case QT_EDITS_TOO_SHORT:        return invalidDuration;
+    case QT_EDITS_NO_MEMORY:        return memFullErr;
+    case QT_EDITS_BAD_LIST:         return badEditList;
+    default:                        return unimpErr;
+    }
+}
+
+/* Report the result of an edit; a changed track updates its movie. */
+static OSErr track_edited(struct MovieStorage *s, int status)
+{
+    if (status==QT_EDITS_OK) {
+        s->edited=1;
+        movie_follow_tracks(s);
+        /* The music is rebuilt from the new segments. */
+        qt_music_free(s->music);
+        s->music=NULL;
+        qt_sound_free(s->sound);
+        s->sound=NULL;
+    }
+    return movies_error=edits_error(status);
+}
+
+#endif
+
 
 __attribute__((constructor))
 static void initme(void) {
     verbose = getenv("STUB_VERBOSE") != NULL;
+}
+
+/* Movie playback. The Movie Toolbox contract: a movie has a time and a rate;
+ * while the rate is not zero the time moves with the wall clock times the
+ * rate, up to the end of the movie (or back to its start for a negative
+ * rate), where the movie is done. The uncompressed samples of sound tracks
+ * (qt_sound_player.c) and music tracks play along with the time.
+ * Video of the codecs of qt_video.c is drawn into the movie port when the
+ * movie is serviced. A movie without video that was given no port reports a
+ * NULL port and device. */
+static uint64_t playback_clock(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
+}
+
+static void playback_sync(struct MovieStorage *storage)
+{
+    qt_timeline_advance(&storage->value.timeline, playback_clock());
+}
+
+/* Get the music ready before the movie's time starts to move. */
+static void music_prepare(struct MovieStorage *storage)
+{
+#if !__LP64__
+    if (!storage->active)
+        return;
+    if (!storage->music)
+        storage->music = movie_music(storage);
+    if (storage->music)
+        qt_music_prepare(storage->music);
+#else
+    (void)storage;
+#endif
+}
+
+/* Open the audio output for the sampled sound before the movie's time starts
+ * to move: opening it takes a while (connecting to the sound server, longer
+ * on a busy or unreachable one), which would otherwise pass as movie time. */
+static void sound_prepare(struct MovieStorage *storage)
+{
+#if !__LP64__
+    if (!storage->active)
+        return;
+    if (!storage->sound)
+        storage->sound = movie_sound(storage);
+    if (storage->sound)
+        qt_sound_prepare(storage->sound);
+#else
+    (void)storage;
+#endif
+}
+
+/* Tell the music what the movie's time does; called after every change of
+ * the rate, time, volume or active state. An inactive movie is not serviced,
+ * so it makes no sound. */
+static void music_sync(struct MovieStorage *storage)
+{
+#if !__LP64__
+    struct qt_timeline *t;
+    double rate;
+
+    playback_sync(storage);
+    t = &storage->value.timeline;
+    rate = storage->active ? t->rate / 65536.0 : 0;
+    if (!storage->music && rate > 0)
+        storage->music = movie_music(storage);
+    if (storage->music)
+        qt_music_update(storage->music, rate,
+                        (t->position + t->fraction) / t->scale,
+                        (double)t->end / t->scale, storage->volume);
+    if (!storage->sound && rate != 0)
+        storage->sound = movie_sound(storage);
+    if (storage->sound)
+        qt_sound_update(storage->sound, rate,
+                        (t->position + t->fraction) / t->scale,
+                        (double)t->end / t->scale, storage->volume);
+#else
+    (void)storage;
+#endif
+}
+
+void StartMovie(Movie theMovie)
+{
+    struct MovieStorage *storage = movie_lookup(theMovie);
+    if (!storage)
+        return;
+    if (storage->value.timeline.preferred_rate > 0)
+        music_prepare(storage);
+    if (storage->value.timeline.preferred_rate != 0)
+        sound_prepare(storage);
+    qt_timeline_set_rate(&storage->value.timeline,
+                         storage->value.timeline.preferred_rate, playback_clock());
+    music_sync(storage);
+    movies_error = noErr;
+}
+
+void StopMovie(Movie theMovie)
+{
+    struct MovieStorage *storage = movie_lookup(theMovie);
+    if (!storage)
+        return;
+    qt_timeline_set_rate(&storage->value.timeline, 0, playback_clock());
+    music_sync(storage);
+    movies_error = noErr;
+}
+
+static void movie_draw(struct MovieStorage *storage, Boolean force)
+{
+#if !__LP64__
+    video_draw(storage, force);
+#else
+    (void)storage;
+    (void)force;
+#endif
+}
+
+/* A movie is serviced by the clock alone, so there is no work to hand out in
+ * slices: the time budget is ignored. A NULL movie services every movie. */
+static int movie_listed(const struct MovieStorage *storage)
+{
+    const struct MovieStorage *s;
+    for (s = movie_list; s; s = s->next)
+        if (s == storage)
+            return 1;
+    return 0;
+}
+
+/* The callbacks of the movie's time base whose events happened. A callback
+ * may dispose of the movie. */
+static void movie_callbacks(struct MovieStorage *storage)
+{
+#if !__LP64__
+    if (storage->time_base)
+        qt_timebase_service(storage->time_base);
+#else
+    (void)storage;
+#endif
+}
+
+void MoviesTask(Movie theMovie, long maxMilliSecToUse)
+{
+    struct MovieStorage *storage, *next;
+    (void)maxMilliSecToUse;
+    if (theMovie) {
+        storage = movie_lookup(theMovie);
+        if (storage) {
+            playback_sync(storage);
+            movie_draw(storage, false);
+            movie_callbacks(storage);
+        }
+        return;
+    }
+    if (!movies_entered) {
+        movies_error = movieToolboxUninitialized;
+        return;
+    }
+    for (storage = movie_list; storage; storage = next) {
+        next = storage->next;
+        playback_sync(storage);
+        movie_draw(storage, false);
+        movie_callbacks(storage);
+        /* A callback may have disposed of the movies after this one. */
+        if (next && !movie_listed(next))
+            break;
+    }
+    movies_error = noErr;
+}
+
+Boolean IsMovieDone(Movie theMovie)
+{
+    struct MovieStorage *storage = movie_lookup(theMovie);
+    if (!storage)
+        return false;
+    playback_sync(storage);
+    movies_error = noErr;
+    return qt_timeline_done(&storage->value.timeline) != 0;
+}
+
+Fixed GetMovieRate(Movie theMovie)
+{
+    struct MovieStorage *storage = movie_lookup(theMovie);
+    if (!storage)
+        return 0;
+    playback_sync(storage);
+    movies_error = noErr;
+    return storage->value.timeline.rate;
+}
+
+void SetMovieRate(Movie theMovie, Fixed rate)
+{
+    struct MovieStorage *storage = movie_lookup(theMovie);
+    if (!storage)
+        return;
+    if (rate > 0)
+        music_prepare(storage);
+    if (rate != 0)
+        sound_prepare(storage);
+    qt_timeline_set_rate(&storage->value.timeline, rate, playback_clock());
+    music_sync(storage);
+    movies_error = noErr;
+}
+
+Fixed GetMoviePreferredRate(Movie theMovie)
+{
+    struct MovieStorage *storage = movie_lookup(theMovie);
+    if (!storage)
+        return 0;
+    movies_error = noErr;
+    return storage->value.timeline.preferred_rate;
+}
+
+void SetMoviePreferredRate(Movie theMovie, Fixed rate)
+{
+    struct MovieStorage *storage = movie_lookup(theMovie);
+    if (!storage)
+        return;
+    storage->value.timeline.preferred_rate = rate;
+    movies_error = noErr;
+}
+
+#if !__LP64__
+short GetMoviePreferredVolume(Movie theMovie)
+{
+    struct MovieStorage *storage = movie_lookup(theMovie);
+    if (!storage)
+        return 0;
+    movies_error = noErr;
+    return storage->preferred_volume;
+}
+
+/* The volume the movie is saved with; SetMovieVolume changes the one it
+ * plays at. */
+void SetMoviePreferredVolume(Movie theMovie, short volume)
+{
+    struct MovieStorage *storage = movie_lookup(theMovie);
+    if (!storage)
+        return;
+    storage->preferred_volume = volume;
+    movies_error = noErr;
+}
+#endif
+
+/* A movie is serviced by the clock alone, so the active state changes
+ * nothing but what GetMovieActive reports. */
+void SetMovieActive(Movie theMovie, Boolean active)
+{
+    struct MovieStorage *storage = movie_lookup(theMovie);
+    if (!storage)
+        return;
+    storage->active = active != 0;
+    music_sync(storage);
+    movies_error = noErr;
+}
+
+Boolean GetMovieActive(Movie theMovie)
+{
+    struct MovieStorage *storage = movie_lookup(theMovie);
+    if (!storage)
+        return false;
+    movies_error = noErr;
+    return storage->active;
+}
+
+void SetMovieVolume(Movie theMovie, short volume)
+{
+    struct MovieStorage *storage = movie_lookup(theMovie);
+    if (!storage)
+        return;
+    storage->volume = volume;
+    music_sync(storage);
+    movies_error = noErr;
+}
+
+short GetMovieVolume(Movie theMovie)
+{
+    struct MovieStorage *storage = movie_lookup(theMovie);
+    if (!storage)
+        return 0;
+    movies_error = noErr;
+    return storage->volume;
+}
+
+/* Everything that can be played is read into memory when the movie is
+ * loaded and stays there until DisposeMovie, so a valid request has nothing
+ * left to do. */
+OSErr LoadMovieIntoRam(Movie theMovie, TimeValue time, TimeValue duration,
+                       SInt32 flags)
+{
+    if (!movie_lookup(theMovie))
+        return movies_error;
+    if (time < 0 || duration < 0 ||
+        (flags & ~(keepInRam | unkeepInRam | flushFromRam |
+                   loadForwardTrackEdits | loadBackwardTrackEdits)))
+        return movies_error = paramErr;
+    /* Loading the synthesizer's sound bank takes a while: do it here rather
+     * than when the movie starts. */
+    music_prepare(*movie_slot(theMovie));
+    return movies_error = noErr;
+}
+
+void SetMovieTimeValue(Movie theMovie, TimeValue newtime)
+{
+    struct MovieStorage *storage = movie_lookup(theMovie);
+    if (!storage)
+        return;
+    qt_timeline_seek(&storage->value.timeline, newtime, playback_clock());
+    music_sync(storage);
+    movies_error = noErr;
+}
+
+void GoToBeginningOfMovie(Movie theMovie)
+{
+    struct MovieStorage *storage = movie_lookup(theMovie);
+    if (!storage)
+        return;
+    qt_timeline_seek(&storage->value.timeline, 0, playback_clock());
+    music_sync(storage);
+    movies_error = noErr;
+}
+
+void GoToEndOfMovie(Movie theMovie)
+{
+    struct MovieStorage *storage = movie_lookup(theMovie);
+    if (!storage)
+        return;
+    qt_timeline_seek(&storage->value.timeline,
+                     storage->value.timeline.duration, playback_clock());
+    music_sync(storage);
+    movies_error = noErr;
+}
+
+void SetMovieGWorld(Movie theMovie, CGrafPtr port, GDHandle gdh)
+{
+    struct MovieStorage *storage = movie_lookup(theMovie);
+    if (!storage)
+        return;
+    storage->port = port;
+    storage->device = gdh;
+    movies_error = noErr;
+}
+
+void GetMovieGWorld(Movie theMovie, CGrafPtr *port, GDHandle *gdh)
+{
+    struct MovieStorage *storage = movie_lookup(theMovie);
+    if (!storage)
+        return;
+    if (port)
+        *port = storage->port;
+    if (gdh)
+        *gdh = storage->device;
+    movies_error = noErr;
+}
+
+/* Draw the current picture again, as after the window was covered. */
+OSErr UpdateMovie(Movie theMovie)
+{
+    struct MovieStorage *storage = movie_lookup(theMovie);
+
+    if (!storage)
+        return movies_error;
+    movie_draw(storage, true);
+    movies_error = noErr;
+    return noErr;
 }
 
 void* AbortPrePrerollMovie(void)
@@ -71,11 +1340,103 @@ void* AddMediaDataRef(void)
     return NULL;
 }
 
+#if !__LP64__
+/* Appends uncompressed samples (8-bit 'raw ' or 16-bit 'twos'/'sowt',
+ * mono or stereo)
+ * described by one version 0 sound description per media, with a duration
+ * of one media time unit each and no sample flags. The data is copied; the
+ * media is unchanged on failure. */
+OSErr AddMediaSample(Media media, Handle dataIn, SInt32 inOffset,
+                     UInt32 size, TimeValue durationPerSample,
+                     SampleDescriptionHandle sampleDescriptionH,
+                     SInt32 numberOfSamples, short sampleFlags,
+                     TimeValue *sampleTime)
+{
+    struct MovieTrackStorage *t = track_lookup(media, 1);
+    SoundDescription d;
+
+    if (!t)
+        return movies_error;
+    if (!t->editing || !dataIn || !*dataIn || !sampleDescriptionH ||
+        !*sampleDescriptionH || inOffset < 0 || numberOfSamples <= 0)
+        return movies_error = paramErr;
+    if (durationPerSample != 1 || sampleFlags != 0)
+        return movies_error = unimpErr;
+    if (GetHandleSize((Handle)sampleDescriptionH) <
+        (Size)sizeof(SoundDescription))
+        return movies_error = paramErr;
+
+    memcpy(&d, *sampleDescriptionH, sizeof(d));
+    if (d.descSize != (SInt32)sizeof(SoundDescription) || d.version != 0 ||
+        d.compressionID != 0 || d.packetSize != 0 || d.dataRefIndex != 1 ||
+        (d.numChannels != 1 && d.numChannels != 2) ||
+        d.sampleRate != ((UInt32)t->media.scale << 16) ||
+        !((d.dataFormat == 0x72617720 && d.sampleSize == 8) ||
+          ((d.dataFormat == 0x74776f73 || d.dataFormat == 0x736f7774) &&
+           d.sampleSize == 16)))
+        return movies_error = unimpErr;
+    if (t->pcm_info.byte_count &&
+        (d.dataFormat != t->pcm_info.format ||
+         (uint16_t)d.numChannels != t->pcm_info.channels ||
+         (uint16_t)d.sampleSize != t->pcm_info.bits_per_sample))
+        return movies_error = unimpErr;
+
+    size_t stride = (size_t)d.numChannels * ((unsigned)d.sampleSize / 8);
+    Size available = GetHandleSize(dataIn);
+
+    if ((uint64_t)numberOfSamples * stride != size || available < 0 ||
+        (uint64_t)inOffset + size > (uint64_t)available)
+        return movies_error = paramErr;
+
+    size_t used = t->pcm_info.byte_count;
+
+    if (size > QT_MOV_WRITE_MAX_BYTES - used)
+        return movies_error = unimpErr;
+
+    size_t need = used + size;
+
+    if (need > t->pcm_capacity) {
+        size_t cap = t->pcm_capacity ? t->pcm_capacity : 4096;
+
+        while (cap < need)
+            cap = cap > QT_MOV_WRITE_MAX_BYTES / 2 ?
+                  QT_MOV_WRITE_MAX_BYTES : cap * 2;
+
+        void *grown = realloc(t->pcm, cap);
+
+        if (!grown)
+            return movies_error = memFullErr;
+        t->pcm = grown;
+        t->pcm_capacity = cap;
+    }
+
+    memcpy((unsigned char *)t->pcm + used, *dataIn + inOffset, size);
+    if (!used) {
+        t->pcm_info.format = d.dataFormat;
+        t->pcm_info.sample_rate = (uint32_t)t->media.scale;
+        t->pcm_info.rate = (uint32_t)d.sampleRate;
+        t->pcm_info.channels = (uint16_t)d.numChannels;
+        t->pcm_info.bits_per_sample = (uint16_t)d.sampleSize;
+        t->pcm_info.frame_count = 0;
+    }
+
+    TimeValue start = t->media.samples;
+
+    t->pcm_info.byte_count = need;
+    t->pcm_info.frame_count += (uint32_t)numberOfSamples;
+    t->media.samples += numberOfSamples;
+    t->media_duration = t->media.samples;
+    if (sampleTime)
+        *sampleTime = start;
+    return movies_error = noErr;
+}
+#else
 void* AddMediaSample(void)
 {
     if (verbose) puts("STUB: AddMediaSample called");
     return NULL;
 }
+#endif
 
 void* AddMediaSample2(void)
 {
@@ -113,11 +1474,40 @@ void* AddMovieExecuteWiredActionsProc(void)
     return NULL;
 }
 
+#if !__LP64__
+/* Movies are stored in the data fork (movieInDataForkResID); a movie
+ * resource needs a resource fork, which is not supported. The movie is
+ * stored once; UpdateMovieResource rewrites it. The name of a data-fork
+ * movie is not stored. */
+OSErr AddMovieResource(Movie movie, short resRefNum, short *resId,
+                       ConstStr255Param resName)
+{
+    struct MovieStorage *s = movie_lookup(movie);
+    OSErr err;
+
+    (void)resName;
+    if (!s)
+        return movies_error;
+    if (!resId)
+        return movies_error = paramErr;
+    if (*resId != movieInDataForkResID)
+        return movies_error = unimpErr;
+    if (s->saved)
+        return movies_error = paramErr;
+    err = write_movie(s, resRefNum);
+    if (err == noErr) {
+        s->saved = 1;
+        s->saved_refnum = resRefNum;
+    }
+    return movies_error = err;
+}
+#else
 void* AddMovieResource(void)
 {
     if (verbose) puts("STUB: AddMovieResource called");
     return NULL;
 }
+#endif
 
 void* AddMovieSelection(void)
 {
@@ -149,11 +1539,13 @@ void* AddSoundDescriptionExtension(void)
     return NULL;
 }
 
+#if __LP64__
 void* AddTime(void)
 {
     if (verbose) puts("STUB: AddTime called");
     return NULL;
 }
+#endif
 
 void* AddTrackReference(void)
 {
@@ -491,11 +1883,28 @@ void* BeginFullScreen(void)
     return NULL;
 }
 
+#if !__LP64__
+/* Media read from a movie file cannot be edited. */
+OSErr BeginMediaEdits(Media media)
+{
+    struct MovieTrackStorage *t = track_lookup(media, 1);
+
+    if (!t)
+        return movies_error;
+    if (!t->writable)
+        return movies_error = unimpErr;
+    if (t->editing)
+        return movies_error = paramErr;
+    t->editing = 1;
+    return movies_error = noErr;
+}
+#else
 void* BeginMediaEdits(void)
 {
     if (verbose) puts("STUB: BeginMediaEdits called");
     return NULL;
 }
+#endif
 
 void* BlendBlitterSetBlendValue(void)
 {
@@ -833,11 +2242,13 @@ void* CallComponentExecuteWiredAction(void)
     return NULL;
 }
 
+#if __LP64__
 void* CallMeWhen(void)
 {
     if (verbose) puts("STUB: CallMeWhen called");
     return NULL;
 }
+#endif
 
 void* CallQTProgressProc(void)
 {
@@ -857,11 +2268,13 @@ void* CanQuickTimeOpenFile(void)
     return NULL;
 }
 
+#if __LP64__
 void* CancelCallBack(void)
 {
     if (verbose) puts("STUB: CancelCallBack called");
     return NULL;
 }
+#endif
 
 void* CapsLockDown(void)
 {
@@ -1163,11 +2576,22 @@ void* CloneRgn(void)
     return NULL;
 }
 
+#if !__LP64__
+OSErr CloseMovieFile(short resRefNum)
+{
+    /*
+     * CarbonCore's FSCloseFork accepts both data-fork
+     * references and Resource Manager file references.
+     */
+    return movies_error = FSCloseFork(resRefNum);
+}
+#else
 void* CloseMovieFile(void)
 {
     if (verbose) puts("STUB: CloseMovieFile called");
     return NULL;
 }
+#endif
 
 void* CloseMovieStorage(void)
 {
@@ -1379,12 +2803,6 @@ void* CompressSequenceFrame(void)
     return NULL;
 }
 
-void* ConcatMatrix(void)
-{
-    if (verbose) puts("STUB: ConcatMatrix called");
-    return NULL;
-}
-
 void* ControlDown(void)
 {
     if (verbose) puts("STUB: ControlDown called");
@@ -1433,11 +2851,13 @@ void* ConvertTimeAtRate1(void)
     return NULL;
 }
 
+#if __LP64__
 void* ConvertTimeScale(void)
 {
     if (verbose) puts("STUB: ConvertTimeScale called");
     return NULL;
 }
+#endif
 
 void* ConvertTimeToClockTime(void)
 {
@@ -1565,11 +2985,72 @@ void* CreateMovieControl(void)
     return NULL;
 }
 
+#if !__LP64__
+/* Creates a single-fork movie file with write permission and a new empty
+ * movie; resRefNum is its data fork. Creating a resource fork needs
+ * resource-file creation in CarbonCore, which is not available, so
+ * createMovieFileDontCreateResFile is required. An existing file is used
+ * only with createMovieFileDeleteCurFile: otherwise it is left unchanged
+ * and unimpErr is returned. A file created here is removed again when a
+ * later step fails. */
+OSErr CreateMovieFile(const FSSpec *fileSpec, OSType creator,
+                      ScriptCode scriptTag, SInt32 createMovieFileFlags,
+                      short *resRefNum, Movie *newmovie)
+{
+    const SInt32 known = createMovieFileDeleteCurFile |
+                         createMovieFileDontCreateResFile | newMovieActive;
+    FSRef ref;
+    FSIORefNum fork;
+    OSErr err;
+
+    if (!movies_entered)
+        return movies_error = movieToolboxUninitialized;
+    if (!fileSpec || !resRefNum || !newmovie)
+        return movies_error = paramErr;
+    if (!(createMovieFileFlags & createMovieFileDontCreateResFile) ||
+        (createMovieFileFlags & ~known))
+        return movies_error = unimpErr;
+
+    if (createMovieFileFlags & createMovieFileDeleteCurFile) {
+        err = FSpDelete(fileSpec);
+        if (err != noErr && err != fnfErr)
+            return movies_error = err;
+    }
+
+    err = FSpCreate(fileSpec, creator, MovieFileType, scriptTag);
+    if (err == dupFNErr)
+        return movies_error = unimpErr;
+    if (err != noErr)
+        return movies_error = err;
+
+    err = FSpMakeFSRef(fileSpec, &ref);
+    if (err == noErr)
+        err = FSOpenFork(&ref, 0, NULL, fsRdWrPerm, &fork);
+    if (err != noErr) {
+        FSpDelete(fileSpec);
+        return movies_error = err;
+    }
+
+    Movie movie = movie_new(600, 0);
+    if (!movie) {
+        err = movies_error;
+        FSCloseFork(fork);
+        FSpDelete(fileSpec);
+        return movies_error = err;
+    }
+    (*movie_slot(movie))->active =
+        (createMovieFileFlags & newMovieActive) != 0;
+    *resRefNum = fork;
+    *newmovie = movie;
+    return movies_error = noErr;
+}
+#else
 void* CreateMovieFile(void)
 {
     if (verbose) puts("STUB: CreateMovieFile called");
     return NULL;
 }
+#endif
 
 void* CreateMovieFileUnicode(void)
 {
@@ -2339,12 +3820,6 @@ void* DbgTrace(void)
     return NULL;
 }
 
-void* DecompressImage(void)
-{
-    if (verbose) puts("STUB: DecompressImage called");
-    return NULL;
-}
-
 void* DecompressSequenceBegin(void)
 {
     if (verbose) puts("STUB: DecompressSequenceBegin called");
@@ -2417,11 +3892,40 @@ void* DeleteTrackReference(void)
     return NULL;
 }
 
+#if !__LP64__
+/* Removes [startTime, startTime + duration) of the track, in movie time;
+ * the media is unchanged. A range that reaches past the end of the track is
+ * cut at the end, and one that starts at or after the end, or is empty,
+ * removes nothing. */
+OSErr DeleteTrackSegment(Track track, TimeValue startTime,
+                         TimeValue duration)
+{
+    struct MovieStorage *s;
+    struct MovieTrackStorage *t = edit_track(track, &s);
+    int32_t total;
+
+    if (!t)
+        return movies_error;
+    if (startTime < 0)
+        return movies_error = invalidTime;
+    if (duration < 0)
+        return movies_error = invalidDuration;
+    total = qt_edits_duration(&t->edits);
+    if (!duration || startTime >= total)
+        return movies_error = noErr;
+    if (duration > total - startTime)
+        duration = total - startTime;
+    return track_edited(s, qt_edits_delete(&t->edits, startTime, duration,
+                                           s->value.timeline.scale,
+                                           edit_media_scale(t)));
+}
+#else
 void* DeleteTrackSegment(void)
 {
     if (verbose) puts("STUB: DeleteTrackSegment called");
     return NULL;
 }
+#endif
 
 void* DequeueSyncTask(void)
 {
@@ -2477,11 +3981,13 @@ void* DisposeCGNotificationUPP(void)
     return NULL;
 }
 
+#if __LP64__
 void* DisposeCallBack(void)
 {
     if (verbose) puts("STUB: DisposeCallBack called");
     return NULL;
 }
+#endif
 
 void* DisposeCancelledDataUPP(void)
 {
@@ -2645,6 +4151,7 @@ void* DisposeImageCodecTimeTriggerUPP(void)
     return NULL;
 }
 
+#if __LP64__
 void* DisposeMCActionFilterUPP(void)
 {
     if (verbose) puts("STUB: DisposeMCActionFilterUPP called");
@@ -2656,6 +4163,7 @@ void* DisposeMCActionFilterWithRefConUPP(void)
     if (verbose) puts("STUB: DisposeMCActionFilterWithRefConUPP called");
     return NULL;
 }
+#endif
 
 void* DisposeMCActionNotificationUPP(void)
 {
@@ -2669,17 +4177,26 @@ void* DisposeMatte(void)
     return NULL;
 }
 
-void* DisposeMovie(void)
+void DisposeMovie(Movie theMovie)
 {
-    if (verbose) puts("STUB: DisposeMovie called");
-    return NULL;
+    struct MovieStorage **slot;
+    struct MovieStorage *storage;
+    if (!movie_lookup(theMovie))
+        return;
+    slot = movie_slot(theMovie);
+    storage = *slot;
+    *slot = storage->next;
+    movie_free(storage);
+    movies_error = noErr;
 }
 
+#if __LP64__
 void* DisposeMovieController(void)
 {
     if (verbose) puts("STUB: DisposeMovieController called");
     return NULL;
 }
+#endif
 
 void* DisposeMovieDrawingCompleteUPP(void)
 {
@@ -2843,11 +4360,13 @@ void* DisposeQTBandwidthNotificationUPP(void)
     return NULL;
 }
 
+#if __LP64__
 void* DisposeQTCallBackUPP(void)
 {
     if (verbose) puts("STUB: DisposeQTCallBackUPP called");
     return NULL;
 }
+#endif
 
 void* DisposeQTComponentPropertyListenerFilterUPP(void)
 {
@@ -3269,6 +4788,7 @@ void* DisposeTrackTransferUPP(void)
     return NULL;
 }
 
+#if __LP64__
 void* DisposeTuneCallBackUPP(void)
 {
     if (verbose) puts("STUB: DisposeTuneCallBackUPP called");
@@ -3280,6 +4800,7 @@ void* DisposeTunePlayCallBackUPP(void)
     if (verbose) puts("STUB: DisposeTunePlayCallBackUPP called");
     return NULL;
 }
+#endif
 
 void* DisposeTweenerDataUPP(void)
 {
@@ -3359,11 +4880,25 @@ void* EndFullScreen(void)
     return NULL;
 }
 
+#if !__LP64__
+OSErr EndMediaEdits(Media media)
+{
+    struct MovieTrackStorage *t = track_lookup(media, 1);
+
+    if (!t)
+        return movies_error;
+    if (!t->editing)
+        return movies_error = paramErr;
+    t->editing = 0;
+    return movies_error = noErr;
+}
+#else
 void* EndMediaEdits(void)
 {
     if (verbose) puts("STUB: EndMediaEdits called");
     return NULL;
 }
+#endif
 
 void* EndianCommonChunk_NtoB(void)
 {
@@ -3380,18 +4915,6 @@ void* EndianContainerChunk_NtoB(void)
 void* EndianExtCommonChunk_NtoB(void)
 {
     if (verbose) puts("STUB: EndianExtCommonChunk_NtoB called");
-    return NULL;
-}
-
-void* EndianImageDescription_BtoN(void)
-{
-    if (verbose) puts("STUB: EndianImageDescription_BtoN called");
-    return NULL;
-}
-
-void* EndianImageDescription_NtoB(void)
-{
-    if (verbose) puts("STUB: EndianImageDescription_NtoB called");
     return NULL;
 }
 
@@ -3419,10 +4942,12 @@ void* EndianVersionChunk_NtoB(void)
     return NULL;
 }
 
-void* EnterMovies(void)
+OSErr EnterMovies(void)
 {
-    if (verbose) puts("STUB: EnterMovies called");
-    return NULL;
+    /* Repeated calls keep the existing movies. */
+    movies_entered = 1;
+    movies_error = noErr;
+    return noErr;
 }
 
 void* EnterMoviesOnThread(void)
@@ -3449,10 +4974,15 @@ void* ExecuteCallBack(void)
     return NULL;
 }
 
-void* ExitMovies(void)
+void ExitMovies(void)
 {
-    if (verbose) puts("STUB: ExitMovies called");
-    return NULL;
+    while (movie_list) {
+        struct MovieStorage *storage = movie_list;
+        movie_list = storage->next;
+        movie_free(storage);
+    }
+    movies_entered = 0;
+    movies_error = noErr;
 }
 
 void* ExitMoviesOnThread(void)
@@ -3737,17 +5267,21 @@ void* GetCSequencePrevBuffer(void)
     return NULL;
 }
 
+#if __LP64__
 void* GetCallBackTimeBase(void)
 {
     if (verbose) puts("STUB: GetCallBackTimeBase called");
     return NULL;
 }
+#endif
 
+#if __LP64__
 void* GetCallBackType(void)
 {
     if (verbose) puts("STUB: GetCallBackType called");
     return NULL;
 }
+#endif
 
 void* GetCodecInfo(void)
 {
@@ -3878,30 +5412,6 @@ void* GetFirstCallBack(void)
 void* GetFixedSizeAtom(void)
 {
     if (verbose) puts("STUB: GetFixedSizeAtom called");
-    return NULL;
-}
-
-void* GetGraphicsImporterForDataRef(void)
-{
-    if (verbose) puts("STUB: GetGraphicsImporterForDataRef called");
-    return NULL;
-}
-
-void* GetGraphicsImporterForDataRefWithFlags(void)
-{
-    if (verbose) puts("STUB: GetGraphicsImporterForDataRefWithFlags called");
-    return NULL;
-}
-
-void* GetGraphicsImporterForFile(void)
-{
-    if (verbose) puts("STUB: GetGraphicsImporterForFile called");
-    return NULL;
-}
-
-void* GetGraphicsImporterForFileWithFlags(void)
-{
-    if (verbose) puts("STUB: GetGraphicsImporterForFileWithFlags called");
     return NULL;
 }
 
@@ -4055,11 +5565,24 @@ void* GetMediaDisplayStartTime(void)
     return NULL;
 }
 
+#if !__LP64__
+TimeValue GetMediaDuration(Media media)
+{
+    struct MovieTrackStorage *track = pcm_timing_track(media);
+
+    if (!track)
+        return 0;
+
+    movies_error = noErr;
+    return (TimeValue)track->media.samples;
+}
+#else
 void* GetMediaDuration(void)
 {
     if (verbose) puts("STUB: GetMediaDuration called");
     return NULL;
 }
+#endif
 
 void* GetMediaHandler(void)
 {
@@ -4067,11 +5590,34 @@ void* GetMediaHandler(void)
     return NULL;
 }
 
+#if !__LP64__
+/* No media handler components are loaded: the handler identity is the one
+ * recorded in the media's handler reference atom. Each output is optional
+ * and the outputs are unchanged on failure. */
+void GetMediaHandlerDescription(Media media, OSType *mediaType,
+                                Str255 creatorName,
+                                OSType *creatorManufacturer)
+{
+    struct MovieTrackStorage *t = track_lookup(media, 1);
+
+    if (!t)
+        return;
+    if (mediaType)
+        *mediaType = t->track.handler;
+    if (creatorName)
+        memcpy(creatorName, t->handler_name,
+               (size_t)t->handler_name[0] + 1);
+    if (creatorManufacturer)
+        *creatorManufacturer = t->handler_manufacturer;
+    movies_error = noErr;
+}
+#else
 void* GetMediaHandlerDescription(void)
 {
     if (verbose) puts("STUB: GetMediaHandlerDescription called");
     return NULL;
 }
+#endif
 
 void* GetMediaInputMap(void)
 {
@@ -4103,11 +5649,64 @@ void* GetMediaNextInterestingDisplayTime(void)
     return NULL;
 }
 
+#if !__LP64__
+void GetMediaNextInterestingTime(Media media,
+                                 short interestingTimeFlags,
+                                 TimeValue time, Fixed rate,
+                                 TimeValue *interestingTime,
+                                 TimeValue *interestingDuration)
+{
+    struct MovieTrackStorage *track = pcm_timing_track(media);
+
+    if (!track)
+        return;
+
+    /* This implementation searches sample starts only.
+     * Edit lists, explicit sync tables and other search modes
+     * are not interpreted by the current PCM importer. */
+    unsigned flags = (unsigned short)interestingTimeFlags;
+
+    if (flags != nextTimeMediaSample &&
+        flags != (nextTimeMediaSample | nextTimeEdgeOK)) {
+        movies_error = unimpErr;
+        return;
+    }
+
+    TimeValue duration = (TimeValue)track->media.samples;
+
+    if (time < 0 || time > duration) {
+        movies_error = invalidTime;
+        return;
+    }
+
+    /* Use a wider intermediate at the signed TimeValue boundary. */
+    int64_t candidate = time;
+
+    if (rate < 0) {
+        if (!(flags & nextTimeEdgeOK) || time == duration)
+            --candidate;
+    } else {
+        if (!(flags & nextTimeEdgeOK))
+            ++candidate;
+    }
+
+    int found = candidate >= 0 && candidate < duration;
+
+    if (interestingTime)
+        *interestingTime = found ? (TimeValue)candidate : -1;
+
+    if (interestingDuration)
+        *interestingDuration = found ? 1 : 0;
+
+    movies_error = noErr;
+}
+#else
 void* GetMediaNextInterestingTime(void)
 {
     if (verbose) puts("STUB: GetMediaNextInterestingTime called");
     return NULL;
 }
+#endif
 
 void* GetMediaPlayHints(void)
 {
@@ -4133,11 +5732,94 @@ void* GetMediaQuality(void)
     return NULL;
 }
 
+#if !__LP64__
+OSErr GetMediaSample(Media media, Handle dataOut,
+                     SInt32 maxSizeToGrow, SInt32 *size,
+                     TimeValue time, TimeValue *sampleTime,
+                     TimeValue *durationPerSample,
+                     SampleDescriptionHandle sampleDescriptionH,
+                     SInt32 *sampleDescriptionIndex,
+                     SInt32 maxNumberOfSamples,
+                     SInt32 *numberOfSamples, SInt16 *sampleFlags)
+{
+    struct MovieTrackStorage *track = track_lookup(media, 1);
+    if (!track)
+        return movies_error;
+
+    /* A call that fails gives no samples: programs read until the count is 0.
+     * Observed on macOS 10.14.4 (i386), as the error for a time outside the
+     * media. Test: quicktime_sound_import */
+    if (size) *size = 0;
+    if (durationPerSample) *durationPerSample = 0;
+    if (sampleDescriptionIndex) *sampleDescriptionIndex = 0;
+    if (numberOfSamples) *numberOfSamples = 0;
+    if (sampleFlags) *sampleFlags = 0;
+
+    if (!dataOut || maxSizeToGrow < 0 || maxNumberOfSamples < 0 ||
+        (Handle)sampleDescriptionH == dataOut)
+        return movies_error = paramErr;
+    if (!track->pcm)
+        return movies_error = unimpErr;
+
+    const struct qt_mov_pcm_info *info = &track->pcm_info;
+    if (time < 0 || (uint32_t)time >= info->frame_count)
+        return movies_error = invalidTime;
+
+    if ((info->channels != 1 && info->channels != 2) ||
+        !((info->format == 0x72617720 && info->bits_per_sample == 8) ||
+          ((info->format == 0x74776f73 || info->format == 0x736f7774) &&
+           (info->bits_per_sample == 8 || info->bits_per_sample == 16))))
+        return movies_error = badPublicMovieAtom;
+
+    size_t frameBytes = (size_t)info->channels * (info->bits_per_sample / 8);
+    size_t count = info->frame_count - (uint32_t)time;
+
+    if (maxNumberOfSamples > 0 &&
+        count > (size_t)maxNumberOfSamples)
+        count = (size_t)maxNumberOfSamples;
+
+    if (maxSizeToGrow > 0 &&
+        count > (size_t)maxSizeToGrow / frameBytes)
+        count = (size_t)maxSizeToGrow / frameBytes;
+
+    if (!count)
+        return movies_error = maxSizeToGrowTooSmall;
+
+    size_t start = (size_t)time * frameBytes;
+    size_t bytes = count * frameBytes;
+
+    if (start > info->byte_count ||
+        bytes > info->byte_count - start)
+        return movies_error = badPublicMovieAtom;
+
+    OSErr error;
+    if (sampleDescriptionH) {
+        error = copy_pcm_description(track, sampleDescriptionH);
+        if (error != noErr)
+            return movies_error = error;
+    }
+
+    error = PtrToXHand((const unsigned char*)track->pcm + start,
+                       dataOut, (long)bytes);
+    if (error != noErr)
+        return movies_error = error;
+
+    if (size) *size = (SInt32)bytes;
+    if (sampleTime) *sampleTime = time;
+    if (durationPerSample) *durationPerSample = 1;
+    if (sampleDescriptionIndex) *sampleDescriptionIndex = 1;
+    if (numberOfSamples) *numberOfSamples = (SInt32)count;
+    if (sampleFlags) *sampleFlags = 0;
+
+    return movies_error = noErr;
+}
+#else
 void* GetMediaSample(void)
 {
     if (verbose) puts("STUB: GetMediaSample called");
     return NULL;
 }
+#endif
 
 void* GetMediaSample2(void)
 {
@@ -4145,23 +5827,67 @@ void* GetMediaSample2(void)
     return NULL;
 }
 
+#if !__LP64__
+SInt32 GetMediaSampleCount(Media media)
+{
+    struct MovieTrackStorage *t=track_lookup(media,1);
+    if (!t) return 0;
+    movies_error=noErr;
+    return t->media.samples;
+}
+#else
 void* GetMediaSampleCount(void)
 {
     if (verbose) puts("STUB: GetMediaSampleCount called");
     return NULL;
 }
+#endif
 
+#if !__LP64__
+void GetMediaSampleDescription(Media media, SInt32 index,
+                               SampleDescriptionHandle descH)
+{
+    struct MovieTrackStorage *track = track_lookup(media, 1);
+    if (!track)
+        return;
+
+    if (index != 1 || !descH) {
+        movies_error = paramErr;
+        return;
+    }
+
+    movies_error = copy_pcm_description(track, descH);
+}
+#else
 void* GetMediaSampleDescription(void)
 {
     if (verbose) puts("STUB: GetMediaSampleDescription called");
     return NULL;
 }
+#endif
 
+#if !__LP64__
+SInt32 GetMediaSampleDescriptionCount(Media media)
+{
+    struct MovieTrackStorage *track = track_lookup(media, 1);
+    if (!track)
+        return 0;
+
+    if (!track->pcm) {
+        movies_error = unimpErr;
+        return 0;
+    }
+
+    movies_error = noErr;
+    return 1;
+}
+#else
 void* GetMediaSampleDescriptionCount(void)
 {
     if (verbose) puts("STUB: GetMediaSampleDescriptionCount called");
     return NULL;
 }
+#endif
 
 void* GetMediaSampleReference(void)
 {
@@ -4199,11 +5925,21 @@ void* GetMediaSyncSampleCount(void)
     return NULL;
 }
 
+#if !__LP64__
+TimeScale GetMediaTimeScale(Media media)
+{
+    struct MovieTrackStorage *t=track_lookup(media,1);
+    if (!t) return 0;
+    movies_error=noErr;
+    return t->media.scale;
+}
+#else
 void* GetMediaTimeScale(void)
 {
     if (verbose) puts("STUB: GetMediaTimeScale called");
     return NULL;
 }
+#endif
 
 void* GetMediaTrack(void)
 {
@@ -4217,11 +5953,6 @@ void* GetMediaUserData(void)
     return NULL;
 }
 
-void* GetMovieActive(void)
-{
-    if (verbose) puts("STUB: GetMovieActive called");
-    return NULL;
-}
 
 void* GetMovieActiveSegment(void)
 {
@@ -4301,11 +6032,71 @@ void* GetMovieBoundsRgn(void)
     return NULL;
 }
 
+#if !__LP64__
+/* GetMovieBox describes the display extent of enabled tracks: the movie
+ * box of a decoded video track, and nothing for sound. Other visual media are
+ * not supported, so no bounds are invented for them.
+ *
+ * Public contract:
+ * https://dev.os9.ca/techpubs/mac/QuickTime/QuickTime-154.html
+ */
+void GetMovieBox(Movie movie, Rect *boxRect)
+{
+    struct MovieStorage *s = movie_lookup(movie);
+
+    if (!s)
+        return;
+
+    if (!boxRect) {
+        movies_error = paramErr;
+        return;
+    }
+
+    if (video_track(s)) {
+        *boxRect = s->box;
+        movies_error = noErr;
+        return;
+    }
+
+    for (SInt32 i = 0; i < s->track_count; ++i) {
+        struct MovieTrackStorage *t = s->tracks[i];
+
+        if (!t->enabled)
+            continue;
+
+        if (t->track.handler != SoundMediaType &&
+            (t->has_media || !t->writable)) {
+            movies_error = unimpErr;
+            return;
+        }
+    }
+
+    /* No enabled visual track contributes a display rectangle. */
+    *boxRect = (Rect){0, 0, 0, 0};
+    movies_error = noErr;
+}
+
+void SetMovieBox(Movie movie, const Rect *boxRect)
+{
+    struct MovieStorage *s = movie_lookup(movie);
+
+    if (!s)
+        return;
+    if (!boxRect) {
+        movies_error = paramErr;
+        return;
+    }
+    s->box = *boxRect;
+    s->drawn_video = NULL;
+    movies_error = noErr;
+}
+#else
 void* GetMovieBox(void)
 {
     if (verbose) puts("STUB: GetMovieBox called");
     return NULL;
 }
+#endif
 
 void* GetMovieClipRgn(void)
 {
@@ -4367,21 +6158,18 @@ void* GetMovieDisplayClipRgn(void)
     return NULL;
 }
 
-void* GetMovieDuration(void)
+TimeValue GetMovieDuration(Movie theMovie)
 {
-    if (verbose) puts("STUB: GetMovieDuration called");
-    return NULL;
+    struct MovieStorage *storage = movie_lookup(theMovie);
+    if (!storage)
+        return 0;
+    movies_error = noErr;
+    return storage->value.timeline.duration;
 }
 
 void* GetMovieEffectiveRate(void)
 {
     if (verbose) puts("STUB: GetMovieEffectiveRate called");
-    return NULL;
-}
-
-void* GetMovieGWorld(void)
-{
-    if (verbose) puts("STUB: GetMovieGWorld called");
     return NULL;
 }
 
@@ -4397,17 +6185,82 @@ void* GetMovieImporterForDataRef(void)
     return NULL;
 }
 
+#if !__LP64__
+Track GetMovieIndTrack(Movie movie, SInt32 index)
+{
+    struct MovieStorage *s=movie_lookup(movie);
+    if (!s) return NULL;
+    if (index<1 || index>s->track_count) {
+        movies_error=badTrackIndex;
+        return NULL;
+    }
+    movies_error=noErr;
+    return &s->tracks[index-1]->track_handle;
+}
+#else
 void* GetMovieIndTrack(void)
 {
     if (verbose) puts("STUB: GetMovieIndTrack called");
     return NULL;
 }
+#endif
 
+#if !__LP64__
+/* Media characteristics: sound media is audible and video media is
+ * visual. Other media types are not classified. */
+static Boolean handler_has_characteristic(OSType handler,
+                                          OSType characteristic)
+{
+    if (characteristic == AudioMediaCharacteristic)
+        return handler == SoundMediaType;
+    if (characteristic == VisualMediaCharacteristic)
+        return handler == VideoMediaType;
+    return 0;
+}
+
+/* index counts the matching tracks only, from 1. Exactly one of
+ * movieTrackMediaType and movieTrackCharacteristic selects how trackType
+ * is compared; movieTrackEnabledOnly skips disabled tracks. As for
+ * GetMovieIndTrack, an index without a matching track is badTrackIndex. */
+Track GetMovieIndTrackType(Movie movie, SInt32 index, OSType trackType,
+                           SInt32 flags)
+{
+    struct MovieStorage *s = movie_lookup(movie);
+    SInt32 kind = flags & (movieTrackMediaType | movieTrackCharacteristic);
+
+    if (!s)
+        return NULL;
+    if (kind != movieTrackMediaType && kind != movieTrackCharacteristic) {
+        movies_error = paramErr;
+        return NULL;
+    }
+    if (index < 1) {
+        movies_error = badTrackIndex;
+        return NULL;
+    }
+    for (SInt32 i = 0; i < s->track_count; ++i) {
+        struct MovieTrackStorage *t = s->tracks[i];
+        Boolean match = kind == movieTrackMediaType ?
+            t->track.handler == trackType :
+            handler_has_characteristic(t->track.handler, trackType);
+
+        if ((flags & movieTrackEnabledOnly) && !t->enabled)
+            continue;
+        if (match && --index == 0) {
+            movies_error = noErr;
+            return &t->track_handle;
+        }
+    }
+    movies_error = badTrackIndex;
+    return NULL;
+}
+#else
 void* GetMovieIndTrackType(void)
 {
     if (verbose) puts("STUB: GetMovieIndTrackType called");
     return NULL;
 }
+#endif
 
 void* GetMovieLoadState(void)
 {
@@ -4469,17 +6322,13 @@ void* GetMoviePosterTime(void)
     return NULL;
 }
 
-void* GetMoviePreferredRate(void)
-{
-    if (verbose) puts("STUB: GetMoviePreferredRate called");
-    return NULL;
-}
-
+#if __LP64__
 void* GetMoviePreferredVolume(void)
 {
     if (verbose) puts("STUB: GetMoviePreferredVolume called");
     return NULL;
 }
+#endif
 
 void* GetMoviePreviewMode(void)
 {
@@ -4508,12 +6357,6 @@ void* GetMoviePropertyAtom(void)
 void* GetMovieQTList(void)
 {
     if (verbose) puts("STUB: GetMovieQTList called");
-    return NULL;
-}
-
-void* GetMovieRate(void)
-{
-    if (verbose) puts("STUB: GetMovieRate called");
     return NULL;
 }
 
@@ -4553,22 +6396,80 @@ void* GetMovieThreadAttachState(void)
     return NULL;
 }
 
-void* GetMovieTime(void)
+void qt_movies_set_error(OSErr error)
 {
-    if (verbose) puts("STUB: GetMovieTime called");
-    return NULL;
+    movies_error = error;
 }
 
+#if !__LP64__
+static void movie_timebase_sync(void *owner)
+{
+    playback_sync(owner);
+}
+
+static TimeBase movie_timebase(struct MovieStorage *storage)
+{
+    if (!storage->time_base)
+        storage->time_base = qt_timebase_new(&storage->value.timeline,
+                                             movie_timebase_sync, storage);
+    return storage->time_base;
+}
+
+/* The time base of a movie is made when it is first asked for and lasts as
+ * long as the movie. */
+TimeBase GetMovieTimeBase(Movie theMovie)
+{
+    struct MovieStorage *storage = movie_lookup(theMovie);
+    TimeBase tb;
+    if (!storage)
+        return NULL;
+    tb = movie_timebase(storage);
+    movies_error = tb ? noErr : memFullErr;
+    return tb;
+}
+#else
 void* GetMovieTimeBase(void)
 {
     if (verbose) puts("STUB: GetMovieTimeBase called");
     return NULL;
 }
+#endif
 
-void* GetMovieTimeScale(void)
+/* The record, when given, receives the time in the movie's time scale,
+ * relative to the movie's time base. */
+TimeValue GetMovieTime(Movie theMovie, TimeRecord *currentTime)
 {
-    if (verbose) puts("STUB: GetMovieTimeScale called");
-    return NULL;
+    struct MovieStorage *storage = movie_lookup(theMovie);
+    if (!storage)
+        return 0;
+    playback_sync(storage);
+    if (currentTime) {
+#if !__LP64__
+        TimeBase tb = movie_timebase(storage);
+        if (!tb) {
+            movies_error = memFullErr;
+            return 0;
+        }
+        currentTime->value.hi = 0;
+        currentTime->value.lo = (UInt32)storage->value.timeline.position;
+        currentTime->scale = storage->value.timeline.scale;
+        currentTime->base = tb;
+#else
+        movies_error = unimpErr;
+        return 0;
+#endif
+    }
+    movies_error = noErr;
+    return storage->value.timeline.position;
+}
+
+TimeScale GetMovieTimeScale(Movie theMovie)
+{
+    struct MovieStorage *storage = movie_lookup(theMovie);
+    if (!storage)
+        return 0;
+    movies_error = noErr;
+    return storage->value.timeline.scale;
 }
 
 void* GetMovieTrack(void)
@@ -4577,11 +6478,21 @@ void* GetMovieTrack(void)
     return NULL;
 }
 
+#if !__LP64__
+SInt32 GetMovieTrackCount(Movie movie)
+{
+    struct MovieStorage *s=movie_lookup(movie);
+    if (!s) return 0;
+    movies_error=noErr;
+    return s->track_count;
+}
+#else
 void* GetMovieTrackCount(void)
 {
     if (verbose) puts("STUB: GetMovieTrackCount called");
     return NULL;
 }
+#endif
 
 void* GetMovieUserData(void)
 {
@@ -4619,16 +6530,12 @@ void* GetMovieVisualSaturation(void)
     return NULL;
 }
 
-void* GetMovieVolume(void)
-{
-    if (verbose) puts("STUB: GetMovieVolume called");
-    return NULL;
-}
 
-void* GetMoviesError(void)
+OSErr GetMoviesError(void)
 {
-    if (verbose) puts("STUB: GetMoviesError called");
-    return NULL;
+    OSErr error = movies_error;
+    movies_error = noErr;
+    return error;
 }
 
 void* GetMoviesStickyError(void)
@@ -4757,11 +6664,50 @@ void* GetSizedPublic(void)
     return NULL;
 }
 
+#if !__LP64__
+/* Copies the payload of the first extension atom of type idType into a new
+ * handle that the caller disposes of; *extension is unchanged on failure.
+ * The documentation only states that an error is returned when the
+ * description has no such extension: cannotFindAtomErr is the Movie
+ * Toolbox code for a missing atom. */
+OSErr GetSoundDescriptionExtension(SoundDescriptionHandle desc,
+                                   Handle *extension, OSType idType)
+{
+    if (!desc || !*desc || !extension)
+        return movies_error = paramErr;
+
+    Size size = GetHandleSize((Handle)desc);
+
+    if (size < (Size)sizeof(SoundDescription))
+        return movies_error = paramErr;
+
+    const SoundDescription *d = *desc;
+    size_t offset, length;
+    int status = qt_sound_description_find_extension(
+        d, (size_t)size, d->descSize < 0 ? 0 : (uint32_t)d->descSize,
+        d->version, idType, &offset, &length);
+
+    if (status == QT_SOUND_EXTENSION_NOT_FOUND)
+        return movies_error = cannotFindAtomErr;
+    if (status != QT_SOUND_EXTENSION_OK)
+        return movies_error = paramErr;
+
+    Handle copy = NewHandle((Size)length);
+
+    if (!copy)
+        return movies_error = memFullErr;
+    if (length)
+        memcpy(*copy, (const char *)*desc + offset, length);
+    *extension = copy;
+    return movies_error = noErr;
+}
+#else
 void* GetSoundDescriptionExtension(void)
 {
     if (verbose) puts("STUB: GetSoundDescriptionExtension called");
     return NULL;
 }
+#endif
 
 void* GetSpriteProperty(void)
 {
@@ -4805,11 +6751,13 @@ void* GetTimeBasePrerollRate(void)
     return NULL;
 }
 
+#if __LP64__
 void* GetTimeBaseRate(void)
 {
     if (verbose) puts("STUB: GetTimeBaseRate called");
     return NULL;
 }
+#endif
 
 void* GetTimeBaseRateChangeStatus(void)
 {
@@ -4841,11 +6789,13 @@ void* GetTimeBaseThreadAttachState(void)
     return NULL;
 }
 
+#if __LP64__
 void* GetTimeBaseTime(void)
 {
     if (verbose) puts("STUB: GetTimeBaseTime called");
     return NULL;
 }
+#endif
 
 void* GetTimeBaseTimesForLastChange(void)
 {
@@ -4943,11 +6893,25 @@ void* GetTrackDisplayRgn(void)
     return NULL;
 }
 
+#if !__LP64__
+/* The total duration of the track's segments, in movie time. */
+TimeValue GetTrackDuration(Track track)
+{
+    struct MovieStorage *s;
+    struct MovieTrackStorage *t = edit_track(track, &s);
+
+    if (!t)
+        return 0;
+    movies_error = noErr;
+    return qt_edits_duration(&t->edits);
+}
+#else
 void* GetTrackDuration(void)
 {
     if (verbose) puts("STUB: GetTrackDuration called");
     return NULL;
 }
+#endif
 
 void* GetTrackEditCount(void)
 {
@@ -4967,11 +6931,32 @@ void* GetTrackEditInfo(void)
     return NULL;
 }
 
+#if !__LP64__
+/* The rate of the segment at a movie time inside the track. */
+Fixed GetTrackEditRate(Track track, TimeValue atTime)
+{
+    struct MovieStorage *s;
+    struct MovieTrackStorage *t = edit_track(track, &s);
+    uint32_t index;
+    int32_t start;
+
+    if (!t)
+        return 0;
+    if (qt_edits_segment_at(&t->edits, atTime, &index, &start) !=
+        QT_EDITS_OK) {
+        movies_error = invalidTime;
+        return 0;
+    }
+    movies_error = noErr;
+    return t->edits.edits[index].rate;
+}
+#else
 void* GetTrackEditRate(void)
 {
     if (verbose) puts("STUB: GetTrackEditRate called");
     return NULL;
 }
+#endif
 
 void* GetTrackEditRate64(void)
 {
@@ -5021,11 +7006,21 @@ void* GetTrackMatte(void)
     return NULL;
 }
 
+#if !__LP64__
+Media GetTrackMedia(Track track)
+{
+    struct MovieTrackStorage *t=track_lookup(track,0);
+    if (!t) return NULL;
+    movies_error=noErr;
+    return t->has_media ? &t->media_handle : NULL;
+}
+#else
 void* GetTrackMedia(void)
 {
     if (verbose) puts("STUB: GetTrackMedia called");
     return NULL;
 }
+#endif
 
 void* GetTrackModificationTime(void)
 {
@@ -5045,17 +7040,97 @@ void* GetTrackMovieBoundsRgn(void)
     return NULL;
 }
 
+#if !__LP64__
+/* Searches the starts of the track's segments (nextTimeTrackEdit) and of
+ * its media samples within media segments (nextTimeMediaSample), in movie
+ * time, forward or backward according to the sign of rate. Every sample of
+ * the PCM media is a sync sample, so nextTimeSyncSample searches the same
+ * times as nextTimeMediaSample. With nextTimeTrackEdit the samples are not
+ * searched (as on a macOS 10.14.4 Movie Toolbox). Groups of added samples
+ * (nextTimeMediaEdit) and steps are not searched. Without a search flag
+ * nothing is found. No active segment can be set, so
+ * nextTimeIgnoreActiveSegment changes nothing. The outputs are unchanged
+ * on failure. */
+void GetTrackNextInterestingTime(Track track, short interestingTimeFlags,
+                                 TimeValue time, Fixed rate,
+                                 TimeValue *interestingTime,
+                                 TimeValue *interestingDuration)
+{
+    struct MovieStorage *s;
+    struct MovieTrackStorage *t = edit_track(track, &s);
+    unsigned flags = (unsigned short)interestingTimeFlags;
+    unsigned search = flags & ~(unsigned)(nextTimeEdgeOK |
+                                          nextTimeIgnoreActiveSegment);
+    unsigned kinds = 0;
+    int32_t found, length;
+
+    if (!t)
+        return;
+    if (!search) {
+        if (interestingTime)
+            *interestingTime = -1;
+        if (interestingDuration)
+            *interestingDuration = 0;
+        movies_error = noErr;
+        return;
+    }
+    if (search & ~(unsigned)(nextTimeMediaSample | nextTimeSyncSample |
+                             nextTimeTrackEdit)) {
+        movies_error = unimpErr;
+        return;
+    }
+    /* Sample timing is known only for validated PCM media. */
+    if (!(search & nextTimeTrackEdit) &&
+        !pcm_timing_track(&t->media_handle))
+        return;
+    /* With nextTimeTrackEdit the samples are not searched. */
+    if (search & nextTimeTrackEdit)
+        kinds = QT_EDITS_NEXT_TRACK_EDIT;
+    else
+        kinds = QT_EDITS_NEXT_MEDIA_SAMPLE;
+
+    int status = qt_edits_next_time(&t->edits, kinds, time, rate < 0,
+                                    (flags & nextTimeEdgeOK) != 0,
+                                    s->value.timeline.scale,
+                                    edit_media_scale(t), &found, &length);
+
+    if (status != QT_EDITS_OK) {
+        movies_error = edits_error(status);
+        return;
+    }
+    if (interestingTime)
+        *interestingTime = found;
+    if (interestingDuration)
+        *interestingDuration = length;
+    movies_error = noErr;
+}
+#else
 void* GetTrackNextInterestingTime(void)
 {
     if (verbose) puts("STUB: GetTrackNextInterestingTime called");
     return NULL;
 }
+#endif
 
+#if !__LP64__
+/* The empty time at the start of the track, in movie time. */
+TimeValue GetTrackOffset(Track track)
+{
+    struct MovieStorage *s;
+    struct MovieTrackStorage *t = edit_track(track, &s);
+
+    if (!t)
+        return 0;
+    movies_error = noErr;
+    return qt_edits_offset(&t->edits);
+}
+#else
 void* GetTrackOffset(void)
 {
     if (verbose) puts("STUB: GetTrackOffset called");
     return NULL;
 }
+#endif
 
 void* GetTrackPict(void)
 {
@@ -5156,18 +7231,6 @@ void* GetUserDataText(void)
 void* GetWarholVersion(void)
 {
     if (verbose) puts("STUB: GetWarholVersion called");
-    return NULL;
-}
-
-void* GoToBeginningOfMovie(void)
-{
-    if (verbose) puts("STUB: GoToBeginningOfMovie called");
-    return NULL;
-}
-
-void* GoToEndOfMovie(void)
-{
-    if (verbose) puts("STUB: GoToEndOfMovie called");
     return NULL;
 }
 
@@ -5711,12 +7774,6 @@ void* GraphicsImportDoesDrawAllPixels(void)
     return NULL;
 }
 
-void* GraphicsImportDraw(void)
-{
-    if (verbose) puts("STUB: GraphicsImportDraw called");
-    return NULL;
-}
-
 void* GraphicsImportExportImageFile(void)
 {
     if (verbose) puts("STUB: GraphicsImportExportImageFile called");
@@ -5747,12 +7804,6 @@ void* GraphicsImportGetBaseDataOffsetAndSize64(void)
     return NULL;
 }
 
-void* GraphicsImportGetBoundsRect(void)
-{
-    if (verbose) puts("STUB: GraphicsImportGetBoundsRect called");
-    return NULL;
-}
-
 void* GraphicsImportGetClip(void)
 {
     if (verbose) puts("STUB: GraphicsImportGetClip called");
@@ -5771,12 +7822,6 @@ void* GraphicsImportGetDataFile(void)
     return NULL;
 }
 
-void* GraphicsImportGetDataHandle(void)
-{
-    if (verbose) puts("STUB: GraphicsImportGetDataHandle called");
-    return NULL;
-}
-
 void* GraphicsImportGetDataOffsetAndSize(void)
 {
     if (verbose) puts("STUB: GraphicsImportGetDataOffsetAndSize called");
@@ -5786,12 +7831,6 @@ void* GraphicsImportGetDataOffsetAndSize(void)
 void* GraphicsImportGetDataOffsetAndSize64(void)
 {
     if (verbose) puts("STUB: GraphicsImportGetDataOffsetAndSize64 called");
-    return NULL;
-}
-
-void* GraphicsImportGetDataReference(void)
-{
-    if (verbose) puts("STUB: GraphicsImportGetDataReference called");
     return NULL;
 }
 
@@ -5861,12 +7900,6 @@ void* GraphicsImportGetFlags(void)
     return NULL;
 }
 
-void* GraphicsImportGetGWorld(void)
-{
-    if (verbose) puts("STUB: GraphicsImportGetGWorld called");
-    return NULL;
-}
-
 void* GraphicsImportGetGenericColorSyncProfile(void)
 {
     if (verbose) puts("STUB: GraphicsImportGetGenericColorSyncProfile called");
@@ -5885,12 +7918,6 @@ void* GraphicsImportGetImageCount(void)
     return NULL;
 }
 
-void* GraphicsImportGetImageDescription(void)
-{
-    if (verbose) puts("STUB: GraphicsImportGetImageDescription called");
-    return NULL;
-}
-
 void* GraphicsImportGetImageIndex(void)
 {
     if (verbose) puts("STUB: GraphicsImportGetImageIndex called");
@@ -5903,21 +7930,9 @@ void* GraphicsImportGetMIMETypeList(void)
     return NULL;
 }
 
-void* GraphicsImportGetMatrix(void)
-{
-    if (verbose) puts("STUB: GraphicsImportGetMatrix called");
-    return NULL;
-}
-
 void* GraphicsImportGetMetaData(void)
 {
     if (verbose) puts("STUB: GraphicsImportGetMetaData called");
-    return NULL;
-}
-
-void* GraphicsImportGetNaturalBounds(void)
-{
-    if (verbose) puts("STUB: GraphicsImportGetNaturalBounds called");
     return NULL;
 }
 
@@ -5936,12 +7951,6 @@ void* GraphicsImportGetPlaybackTimeHints(void)
 void* GraphicsImportGetProgressProc(void)
 {
     if (verbose) puts("STUB: GraphicsImportGetProgressProc called");
-    return NULL;
-}
-
-void* GraphicsImportGetQuality(void)
-{
-    if (verbose) puts("STUB: GraphicsImportGetQuality called");
     return NULL;
 }
 
@@ -5993,33 +8002,9 @@ void* GraphicsImportSaveAsQuickTimeImageFileToDataRef(void)
     return NULL;
 }
 
-void* GraphicsImportSetBoundsRect(void)
-{
-    if (verbose) puts("STUB: GraphicsImportSetBoundsRect called");
-    return NULL;
-}
-
 void* GraphicsImportSetClip(void)
 {
     if (verbose) puts("STUB: GraphicsImportSetClip called");
-    return NULL;
-}
-
-void* GraphicsImportSetDataFile(void)
-{
-    if (verbose) puts("STUB: GraphicsImportSetDataFile called");
-    return NULL;
-}
-
-void* GraphicsImportSetDataHandle(void)
-{
-    if (verbose) puts("STUB: GraphicsImportSetDataHandle called");
-    return NULL;
-}
-
-void* GraphicsImportSetDataReference(void)
-{
-    if (verbose) puts("STUB: GraphicsImportSetDataReference called");
     return NULL;
 }
 
@@ -6059,12 +8044,6 @@ void* GraphicsImportSetFlags(void)
     return NULL;
 }
 
-void* GraphicsImportSetGWorld(void)
-{
-    if (verbose) puts("STUB: GraphicsImportSetGWorld called");
-    return NULL;
-}
-
 void* GraphicsImportSetGraphicsMode(void)
 {
     if (verbose) puts("STUB: GraphicsImportSetGraphicsMode called");
@@ -6083,12 +8062,6 @@ void* GraphicsImportSetImageIndexToThumbnail(void)
     return NULL;
 }
 
-void* GraphicsImportSetMatrix(void)
-{
-    if (verbose) puts("STUB: GraphicsImportSetMatrix called");
-    return NULL;
-}
-
 void* GraphicsImportSetOverrideSourceColorSyncProfileRef(void)
 {
     if (verbose) puts("STUB: GraphicsImportSetOverrideSourceColorSyncProfileRef called");
@@ -6104,12 +8077,6 @@ void* GraphicsImportSetPlaybackTimeHints(void)
 void* GraphicsImportSetProgressProc(void)
 {
     if (verbose) puts("STUB: GraphicsImportSetProgressProc called");
-    return NULL;
-}
-
-void* GraphicsImportSetQuality(void)
-{
-    if (verbose) puts("STUB: GraphicsImportSetQuality called");
     return NULL;
 }
 
@@ -7859,17 +9826,88 @@ void* InsertEmptyMovieSegment(void)
     return NULL;
 }
 
+#if !__LP64__
+/* Inserts empty time inside the track. Later segments move. Empty time at
+ * or after the end of the track is implicit (as in QTFF edit lists), so an
+ * insertion there changes nothing. */
+OSErr InsertEmptyTrackSegment(Track track, TimeValue dstIn,
+                              TimeValue dstDuration)
+{
+    struct MovieStorage *s;
+    struct MovieTrackStorage *t = edit_track(track, &s);
+
+    if (!t)
+        return movies_error;
+    if (dstIn < 0)
+        return movies_error = invalidTime;
+    if (dstDuration <= 0)
+        return movies_error = invalidDuration;
+    if (dstIn >= qt_edits_duration(&t->edits))
+        return movies_error = noErr;
+    return track_edited(s, qt_edits_insert_empty(&t->edits, dstIn,
+                                                 dstDuration,
+                                                 s->value.timeline.scale,
+                                                 edit_media_scale(t)));
+}
+#else
 void* InsertEmptyTrackSegment(void)
 {
     if (verbose) puts("STUB: InsertEmptyTrackSegment called");
     return NULL;
 }
+#endif
 
+#if !__LP64__
+/* Places media [mediaTime, mediaTime + mediaDuration) of the track's own
+ * media at a movie time of the track (trackStart -1: at its end); later
+ * segments move, and a position after the end leaves empty time up to it.
+ * The media data is referred to, not copied. Media segments play at normal
+ * rate only. A segment lasts mediaDuration converted to the movie time
+ * scale, rounded down, and at least one unit; media placed right after the
+ * exact media of the previous segment extends that segment. Media that
+ * starts at or after the end of the media is not placed, without an error;
+ * media that starts inside the media and reaches past its end is refused,
+ * as does a Movie Toolbox on macOS 10.14.4. */
+OSErr InsertMediaIntoTrack(Track track, TimeValue trackStart,
+                           TimeValue mediaTime, TimeValue mediaDuration,
+                           Fixed mediaRate)
+{
+    struct MovieStorage *s;
+    struct MovieTrackStorage *t = edit_track(track, &s);
+
+    if (!t)
+        return movies_error;
+    if (!t->has_media || t->editing)
+        return movies_error = paramErr;
+    if (trackStart < -1 || mediaTime < 0)
+        return movies_error = invalidTime;
+    if (mediaDuration <= 0)
+        return movies_error = invalidDuration;
+    if (mediaRate != QT_EDITS_RATE_ONE)
+        return movies_error = unimpErr;
+    if (mediaTime >= t->media_duration)
+        return movies_error = noErr;
+    if ((int64_t)mediaTime + mediaDuration > t->media_duration)
+        return movies_error = invalidDuration;
+
+    int32_t total = qt_edits_duration(&t->edits);
+
+    if (trackStart == -1)
+        trackStart = total;
+    return track_edited(s, qt_edits_insert_media(&t->edits, trackStart,
+                                                 mediaTime, mediaDuration,
+                                                 mediaRate,
+                                                 s->value.timeline.scale,
+                                                 t->media.scale,
+                                                 t->media_duration));
+}
+#else
 void* InsertMediaIntoTrack(void)
 {
     if (verbose) puts("STUB: InsertMediaIntoTrack called");
     return NULL;
 }
+#endif
 
 void* InsertMovieSegment(void)
 {
@@ -8339,11 +10377,13 @@ void* InvokeQTBandwidthNotificationUPP(void)
     return NULL;
 }
 
+#if __LP64__
 void* InvokeQTCallBackUPP(void)
 {
     if (verbose) puts("STUB: InvokeQTCallBackUPP called");
     return NULL;
 }
+#endif
 
 void* InvokeQTComponentPropertyListenerFilterUPP(void)
 {
@@ -8717,6 +10757,7 @@ void* InvokeTrackTransferUPP(void)
     return NULL;
 }
 
+#if __LP64__
 void* InvokeTuneCallBackUPP(void)
 {
     if (verbose) puts("STUB: InvokeTuneCallBackUPP called");
@@ -8728,6 +10769,7 @@ void* InvokeTunePlayCallBackUPP(void)
     if (verbose) puts("STUB: InvokeTunePlayCallBackUPP called");
     return NULL;
 }
+#endif
 
 void* InvokeTweenerDataUPP(void)
 {
@@ -8759,12 +10801,6 @@ void* InvokeYUVPtrsUPP(void)
     return NULL;
 }
 
-void* IsMovieDone(void)
-{
-    if (verbose) puts("STUB: IsMovieDone called");
-    return NULL;
-}
-
 void* IsQuickTimeRegistered(void)
 {
     if (verbose) puts("STUB: IsQuickTimeRegistered called");
@@ -8789,11 +10825,6 @@ void* LoadMediaIntoRam(void)
     return NULL;
 }
 
-void* LoadMovieIntoRam(void)
-{
-    if (verbose) puts("STUB: LoadMovieIntoRam called");
-    return NULL;
-}
 
 void* LoadTrackIntoRam(void)
 {
@@ -8807,11 +10838,13 @@ void* LockRemapTable(void)
     return NULL;
 }
 
+#if __LP64__
 void* MCActivate(void)
 {
     if (verbose) puts("STUB: MCActivate called");
     return NULL;
 }
+#endif
 
 void* MCAddMovieSegment(void)
 {
@@ -8831,11 +10864,13 @@ void* MCClear(void)
     return NULL;
 }
 
+#if __LP64__
 void* MCClick(void)
 {
     if (verbose) puts("STUB: MCClick called");
     return NULL;
 }
+#endif
 
 void* MCCopy(void)
 {
@@ -8855,6 +10890,7 @@ void* MCCut(void)
     return NULL;
 }
 
+#if __LP64__
 void* MCDoAction(void)
 {
     if (verbose) puts("STUB: MCDoAction called");
@@ -8866,6 +10902,7 @@ void* MCDraw(void)
     if (verbose) puts("STUB: MCDraw called");
     return NULL;
 }
+#endif
 
 void* MCDrawBadge(void)
 {
@@ -8879,11 +10916,13 @@ void* MCDrawControllerWithCGContext(void)
     return NULL;
 }
 
+#if __LP64__
 void* MCEnableEditing(void)
 {
     if (verbose) puts("STUB: MCEnableEditing called");
     return NULL;
 }
+#endif
 
 void* MCGetClip(void)
 {
@@ -8891,6 +10930,7 @@ void* MCGetClip(void)
     return NULL;
 }
 
+#if __LP64__
 void* MCGetControllerBoundsRect(void)
 {
     if (verbose) puts("STUB: MCGetControllerBoundsRect called");
@@ -8914,12 +10954,15 @@ void* MCGetControllerPort(void)
     if (verbose) puts("STUB: MCGetControllerPort called");
     return NULL;
 }
+#endif
 
+#if __LP64__
 void* MCGetCurrentTime(void)
 {
     if (verbose) puts("STUB: MCGetCurrentTime called");
     return NULL;
 }
+#endif
 
 void* MCGetDoActionsProc(void)
 {
@@ -8927,11 +10970,13 @@ void* MCGetDoActionsProc(void)
     return NULL;
 }
 
+#if __LP64__
 void* MCGetIndMovie(void)
 {
     if (verbose) puts("STUB: MCGetIndMovie called");
     return NULL;
 }
+#endif
 
 void* MCGetInterfaceElement(void)
 {
@@ -8945,6 +10990,7 @@ void* MCGetMenuString(void)
     return NULL;
 }
 
+#if __LP64__
 void* MCGetVisible(void)
 {
     if (verbose) puts("STUB: MCGetVisible called");
@@ -8956,6 +11002,7 @@ void* MCGetWindowRgn(void)
     if (verbose) puts("STUB: MCGetWindowRgn called");
     return NULL;
 }
+#endif
 
 void* MCHandleEvent(void)
 {
@@ -8963,11 +11010,13 @@ void* MCHandleEvent(void)
     return NULL;
 }
 
+#if __LP64__
 void* MCIdle(void)
 {
     if (verbose) puts("STUB: MCIdle called");
     return NULL;
 }
+#endif
 
 void* MCInvalidate(void)
 {
@@ -8975,6 +11024,7 @@ void* MCInvalidate(void)
     return NULL;
 }
 
+#if __LP64__
 void* MCIsControllerAttached(void)
 {
     if (verbose) puts("STUB: MCIsControllerAttached called");
@@ -9004,12 +11054,15 @@ void* MCMovieChanged(void)
     if (verbose) puts("STUB: MCMovieChanged called");
     return NULL;
 }
+#endif
 
+#if __LP64__
 void* MCNewAttachedController(void)
 {
     if (verbose) puts("STUB: MCNewAttachedController called");
     return NULL;
 }
+#endif
 
 void* MCNewControllerFromFile(void)
 {
@@ -9023,11 +11076,13 @@ void* MCPaste(void)
     return NULL;
 }
 
+#if __LP64__
 void* MCPositionController(void)
 {
     if (verbose) puts("STUB: MCPositionController called");
     return NULL;
 }
+#endif
 
 void* MCPtInController(void)
 {
@@ -9047,6 +11102,7 @@ void* MCRemoveAllMovies(void)
     return NULL;
 }
 
+#if __LP64__
 void* MCRemoveMovie(void)
 {
     if (verbose) puts("STUB: MCRemoveMovie called");
@@ -9064,6 +11120,7 @@ void* MCSetActionFilterWithRefCon(void)
     if (verbose) puts("STUB: MCSetActionFilterWithRefCon called");
     return NULL;
 }
+#endif
 
 void* MCSetBadgePict(void)
 {
@@ -9071,12 +11128,15 @@ void* MCSetBadgePict(void)
     return NULL;
 }
 
+#if __LP64__
 void* MCSetClip(void)
 {
     if (verbose) puts("STUB: MCSetClip called");
     return NULL;
 }
+#endif
 
+#if __LP64__
 void* MCSetControllerAttached(void)
 {
     if (verbose) puts("STUB: MCSetControllerAttached called");
@@ -9088,6 +11148,7 @@ void* MCSetControllerBoundsRect(void)
     if (verbose) puts("STUB: MCSetControllerBoundsRect called");
     return NULL;
 }
+#endif
 
 void* MCSetControllerCapabilities(void)
 {
@@ -9101,11 +11162,13 @@ void* MCSetControllerNeedsDisplayCallback(void)
     return NULL;
 }
 
+#if __LP64__
 void* MCSetControllerPort(void)
 {
     if (verbose) puts("STUB: MCSetControllerPort called");
     return NULL;
 }
+#endif
 
 void* MCSetDuration(void)
 {
@@ -9125,11 +11188,13 @@ void* MCSetMouseStateCallback(void)
     return NULL;
 }
 
+#if __LP64__
 void* MCSetMovie(void)
 {
     if (verbose) puts("STUB: MCSetMovie called");
     return NULL;
 }
+#endif
 
 void* MCSetUpEditMenu(void)
 {
@@ -9143,11 +11208,13 @@ void* MCSetViewTranslationCallback(void)
     return NULL;
 }
 
+#if __LP64__
 void* MCSetVisible(void)
 {
     if (verbose) puts("STUB: MCSetVisible called");
     return NULL;
 }
+#endif
 
 void* MCTranslatePointInView(void)
 {
@@ -11483,11 +13550,43 @@ void* MediaTimeChanged(void)
     return NULL;
 }
 
+#if !__LP64__
+void MediaTimeToSampleNum(Media media, TimeValue time,
+                          long *sampleNum,
+                          TimeValue *sampleTime,
+                          TimeValue *sampleDuration)
+{
+    struct MovieTrackStorage *track = pcm_timing_track(media);
+
+    if (!track)
+        return;
+
+    if (!sampleNum) {
+        movies_error = paramErr;
+        return;
+    }
+
+    if (time < 0 || time >= track->media.samples) {
+        movies_error = invalidTime;
+        return;
+    }
+
+    *sampleNum = (long)time + 1;
+
+    if (sampleTime)
+        *sampleTime = time;
+    if (sampleDuration)
+        *sampleDuration = 1;
+
+    movies_error = noErr;
+}
+#else
 void* MediaTimeToSampleNum(void)
 {
     if (verbose) puts("STUB: MediaTimeToSampleNum called");
     return NULL;
 }
+#endif
 
 void* MediaTrackEdited(void)
 {
@@ -11987,12 +14086,6 @@ void* MovieSearchText(void)
     return NULL;
 }
 
-void* MoviesTask(void)
-{
-    if (verbose) puts("STUB: MoviesTask called");
-    return NULL;
-}
-
 void* MusicDerivedCloseResFile(void)
 {
     if (verbose) puts("STUB: MusicDerivedCloseResFile called");
@@ -12461,11 +14554,13 @@ void* NADisengageNoteChannel(void)
     return NULL;
 }
 
+#if __LP64__
 void* NADisposeNoteChannel(void)
 {
     if (verbose) puts("STUB: NADisposeNoteChannel called");
     return NULL;
 }
+#endif
 
 void* NAEngageNoteChannel(void)
 {
@@ -12479,6 +14574,7 @@ void* NAFindNoteChannelTone(void)
     return NULL;
 }
 
+#if __LP64__
 void* NAGetController(void)
 {
     if (verbose) puts("STUB: NAGetController called");
@@ -12490,6 +14586,7 @@ void* NAGetDefaultMIDIInput(void)
     if (verbose) puts("STUB: NAGetDefaultMIDIInput called");
     return NULL;
 }
+#endif
 
 void* NAGetIndNoteChannel(void)
 {
@@ -12509,11 +14606,13 @@ void* NAGetMIDIPorts(void)
     return NULL;
 }
 
+#if __LP64__
 void* NAGetNoteChannelInfo(void)
 {
     if (verbose) puts("STUB: NAGetNoteChannelInfo called");
     return NULL;
 }
+#endif
 
 void* NAGetNoteChannelState(void)
 {
@@ -12575,11 +14674,13 @@ void* NALoseDefaultMIDIInput(void)
     return NULL;
 }
 
+#if __LP64__
 void* NANewNoteChannel(void)
 {
     if (verbose) puts("STUB: NANewNoteChannel called");
     return NULL;
 }
+#endif
 
 void* NANewNoteChannelFromAtomicInstrument(void)
 {
@@ -12599,6 +14700,7 @@ void* NAPickEditInstrument(void)
     return NULL;
 }
 
+#if __LP64__
 void* NAPickInstrument(void)
 {
     if (verbose) puts("STUB: NAPickInstrument called");
@@ -12610,6 +14712,7 @@ void* NAPlayNote(void)
     if (verbose) puts("STUB: NAPlayNote called");
     return NULL;
 }
+#endif
 
 void* NAPlayNote2(void)
 {
@@ -12617,6 +14720,7 @@ void* NAPlayNote2(void)
     return NULL;
 }
 
+#if __LP64__
 void* NAPrerollNoteChannel(void)
 {
     if (verbose) puts("STUB: NAPrerollNoteChannel called");
@@ -12634,6 +14738,7 @@ void* NAResetNoteChannel(void)
     if (verbose) puts("STUB: NAResetNoteChannel called");
     return NULL;
 }
+#endif
 
 void* NASaveMusicConfiguration(void)
 {
@@ -12653,11 +14758,13 @@ void* NASetAtomicInstrument(void)
     return NULL;
 }
 
+#if __LP64__
 void* NASetController(void)
 {
     if (verbose) puts("STUB: NASetController called");
     return NULL;
 }
+#endif
 
 void* NASetDefaultMIDIInput(void)
 {
@@ -12665,11 +14772,13 @@ void* NASetDefaultMIDIInput(void)
     return NULL;
 }
 
+#if __LP64__
 void* NASetInstrumentNumber(void)
 {
     if (verbose) puts("STUB: NASetInstrumentNumber called");
     return NULL;
 }
+#endif
 
 void* NASetInstrumentNumberInterruptSafe(void)
 {
@@ -12701,11 +14810,13 @@ void* NASetNoteChannelState(void)
     return NULL;
 }
 
+#if __LP64__
 void* NASetNoteChannelVolume(void)
 {
     if (verbose) puts("STUB: NASetNoteChannelVolume called");
     return NULL;
 }
+#endif
 
 void* NASetPreferredMusicDevice(void)
 {
@@ -12719,11 +14830,13 @@ void* NASetSofter(void)
     return NULL;
 }
 
+#if __LP64__
 void* NAStuffToneDescription(void)
 {
     if (verbose) puts("STUB: NAStuffToneDescription called");
     return NULL;
 }
+#endif
 
 void* NATask(void)
 {
@@ -12737,11 +14850,13 @@ void* NAUnregisterMusicDevice(void)
     return NULL;
 }
 
+#if __LP64__
 void* NAUnrollNoteChannel(void)
 {
     if (verbose) puts("STUB: NAUnrollNoteChannel called");
     return NULL;
 }
+#endif
 
 void* NAUseDefaultMIDIInput(void)
 {
@@ -12785,11 +14900,13 @@ void* NewCGNotificationUPP(void)
     return NULL;
 }
 
+#if __LP64__
 void* NewCallBack(void)
 {
     if (verbose) puts("STUB: NewCallBack called");
     return NULL;
 }
+#endif
 
 void* NewCancelledDataUPP(void)
 {
@@ -12959,6 +15076,7 @@ void* NewImageGWorld(void)
     return NULL;
 }
 
+#if __LP64__
 void* NewMCActionFilterUPP(void)
 {
     if (verbose) puts("STUB: NewMCActionFilterUPP called");
@@ -12970,6 +15088,7 @@ void* NewMCActionFilterWithRefConUPP(void)
     if (verbose) puts("STUB: NewMCActionFilterWithRefConUPP called");
     return NULL;
 }
+#endif
 
 void* NewMCActionNotificationUPP(void)
 {
@@ -12977,17 +15096,27 @@ void* NewMCActionNotificationUPP(void)
     return NULL;
 }
 
-void* NewMovie(void)
+Movie NewMovie(SInt32 flags)
 {
-    if (verbose) puts("STUB: NewMovie called");
-    return NULL;
+    if (!movies_entered) {
+        movies_error = movieToolboxUninitialized;
+        return NULL;
+    }
+    /* No active movie, data reference or playback is implemented. */
+    if (flags != 0) {
+        movies_error = unimpErr;
+        return NULL;
+    }
+    return movie_new(600, 0);
 }
 
+#if __LP64__
 void* NewMovieController(void)
 {
     if (verbose) puts("STUB: NewMovieController called");
     return NULL;
 }
+#endif
 
 void* NewMovieDrawingCompleteUPP(void)
 {
@@ -13043,23 +15172,331 @@ void* NewMovieFromDataFork64(void)
     return NULL;
 }
 
+#if !__LP64__
+/* Build a movie from the movie atom in data. Sample data is in the same
+ * buffer (samples is NULL) or in samples, the data fork of a movie stored
+ * apart from it. Nothing is retained of either buffer. */
+static OSErr load_movie(Movie *m, short flags, const void *data, size_t length,
+                        const void *samples, size_t samples_length)
+{
+    struct qt_mov_header header;
+    int status;
+
+    status = qt_mov_probe(data, length, &header);
+    if (status == QT_MOV_NO_MOVIE_HEADER)
+        return noMovieFound;
+    if (status != QT_MOV_OK)
+        return badPublicMovieAtom;
+    if (header.duration > INT32_MAX)
+        return invalidDuration;
+    if (header.has_unsupported)
+        return unimpErr;
+
+    struct MovieTrackStorage **tracks=NULL;
+    SInt32 count=0;
+    OSErr error=build_tracks(data, length, (TimeScale)header.timescale,
+                             &tracks,&count);
+    if (error!=noErr)
+        return error;
+
+    error=attach_pcm(data, length, samples, samples_length, tracks, count);
+    if (error==noErr)
+        error=attach_music(data, length, samples ? samples : data,
+                           samples ? samples_length : length, tracks, count);
+    if (error!=noErr) {
+        free_tracks(tracks,count);
+        return error;
+    }
+
+    *m = movie_new((TimeScale)header.timescale,
+                   (TimeValue)header.duration);
+    if (!*m) {
+        free_tracks(tracks,count);
+        return movies_error;
+    }
+
+    attach_video(data, length, samples ? samples : data,
+                 samples ? samples_length : length, tracks, count);
+
+    struct MovieStorage *storage=*movie_slot(*m);
+    storage->tracks=tracks;
+    storage->track_count=count;
+    if (video_track(storage)) {
+        int width, height;
+
+        /* A movie is drawn in the port that was current when it was made,
+         * until SetMovieGWorld names another. */
+        qt_video_size(video_track(storage)->video, &width, &height);
+        SetRect(&storage->box, 0, 0, width, height);
+        GetPort(&storage->port);
+    }
+    storage->active=(flags & newMovieActive) != 0;
+    storage->volume=header.preferred_volume;
+    storage->preferred_volume=header.preferred_volume;
+    return noErr;
+}
+
+OSErr NewMovieFromDataRef(Movie *m, short flags, short *id,
+                          Handle dataRef, OSType dataRefType)
+{
+    const PointerDataRefRecord *record;
+
+    if (m)
+        *m = NULL;
+    if (!movies_entered)
+        return movies_error = movieToolboxUninitialized;
+    if (!m)
+        return movies_error = paramErr;
+    if (flags != 0)
+        return movies_error = unimpErr;
+    if (dataRefType != PointerDataHandlerSubType)
+        return movies_error = cantFindHandler;
+    if (!dataRef || !*dataRef)
+        return movies_error = invalidDataRef;
+
+    record = (const PointerDataRefRecord *)*dataRef;
+    if (!record->data || record->dataLength <= 0)
+        return movies_error = invalidDataRef;
+
+    /* No movie-resource ID is supplied by a pointer data reference. */
+    (void)id;
+    return movies_error = load_movie(m, flags, record->data,
+                                     (size_t)record->dataLength, NULL, 0);
+}
+#else
 void* NewMovieFromDataRef(void)
 {
     if (verbose) puts("STUB: NewMovieFromDataRef called");
     return NULL;
 }
+#endif
 
+
+#if !__LP64__
+/* Bound temporary memory in this in-memory importer. A streaming importer is
+ * needed for larger files. */
+#define QT_FORK_MAX (64 * 1024 * 1024)
+
+/* The whole of a data fork, in a buffer the caller frees. The mark is left
+ * where it was. */
+static OSErr read_data_fork(FSIORefNum fork, void **data, size_t *size)
+{
+    SInt64 length, mark;
+    ByteCount actual = 0;
+    OSErr err, restore;
+
+    err = FSGetForkSize(fork, &length);
+    if (err != noErr)
+        return err;
+    if (length <= 0)
+        return noMovieFound;
+    if (length > QT_FORK_MAX)
+        return memFullErr;
+    err = FSGetForkPosition(fork, &mark);
+    if (err != noErr)
+        return err;
+
+    void *buffer = malloc((size_t)length);
+    if (!buffer)
+        return memFullErr;
+
+    err = FSReadFork(fork, fsFromStart, 0, (ByteCount)length, buffer, &actual);
+    restore = FSSetForkPosition(fork, fsFromStart, mark);
+    if (err == noErr && actual != (ByteCount)length)
+        err = eofErr;
+    if (err == noErr)
+        err = restore;
+    if (err != noErr) {
+        free(buffer);
+        return err;
+    }
+    *data = buffer;
+    *size = (size_t)length;
+    return noErr;
+}
+
+/* The data fork of the file behind an open resource file. */
+static OSErr read_resource_file_data(short resRefNum, void **data,
+                                     size_t *size)
+{
+    FSRef ref;
+    FSIORefNum fork;
+    OSErr err = FSGetForkCBInfo(resRefNum, 0, NULL, NULL, NULL, &ref, NULL);
+
+    if (err == noErr)
+        err = FSOpenFork(&ref, 0, NULL, fsRdPerm, &fork);
+    if (err != noErr)
+        return err;
+    err = read_data_fork(fork, data, size);
+    FSCloseFork(fork);
+    return err;
+}
+
+/* A sound file, which becomes a movie with one sound track; the error given
+ * for a file of another kind. */
+static OSErr import_sound_file(Movie *m, short flags, FSIORefNum fork,
+                               const void *data, size_t size, OSErr error)
+{
+    uint8_t *image = NULL;
+    size_t image_size = 0;
+    OSType type;
+    FSRef ref;
+
+    if (FSGetForkCBInfo(fork, 0, NULL, NULL, NULL, &ref, NULL) != noErr ||
+        !(type = qt_sound_import_type(&ref)))
+        return error;
+
+    error = qt_sound_import(type, data, size, &image, &image_size);
+    if (error == noErr && image) {
+        error = load_movie(m, flags, image, image_size, NULL, 0);
+        if (error == noErr)
+            (*movie_slot(*m))->tracks[0]->imported = true;
+    } else if (error == noErr) {
+        *m = movie_new(600, 0);
+        error = *m ? noErr : movies_error;
+        if (*m)
+            (*movie_slot(*m))->active = (flags & newMovieActive) != 0;
+    }
+    free(image);
+    return error;
+}
+
+/* A movie stored in the data fork, or a sound file. */
+static OSErr load_data_fork_movie(Movie *m, short flags, FSIORefNum fork,
+                                  void *data, size_t size, short *resId,
+                                  Str255 resName)
+{
+    OSErr err = load_movie(m, flags, data, size, NULL, 0);
+
+    if (err == noMovieFound || err == badPublicMovieAtom)
+        return import_sound_file(m, flags, fork, data, size, err);
+
+    if (err == noErr) {
+        if (resId)
+            *resId = movieInDataForkResID;
+        if (resName)
+            resName[0] = 0;
+    }
+    return err;
+}
+
+/* A movie resource ('moov') of a resource file, whose sample data is in the
+ * data fork of the same file. wanted is 0 for the first one. found is false,
+ * with noErr, when the file has no movie resource at all. */
+static OSErr load_resource_movie(Movie *m, short flags, short resRefNum,
+                                 short wanted, short *resId, Str255 resName,
+                                 Boolean *found)
+{
+    ResID id = 0;
+    ResType type = 0;
+    Str255 name = { 0 };
+    void *movie = NULL, *data = NULL;
+    size_t length = 0, data_length = 0;
+    OSErr err = noErr;
+
+    *found = false;
+    Handle resource = wanted ? Get1Resource('moov', wanted) :
+                               Get1IndResource('moov', 1);
+    if (!resource) {
+        err = ResError();
+        /* CarbonCore reports an index of a type that the file lacks as not
+         * found. */
+        return wanted ? (err != noErr ? err : resNotFound) : noErr;
+    }
+    *found = true;
+    LoadResource(resource);
+    GetResInfo(resource, &id, &type, name);
+    if (!*resource || GetHandleSize(resource) <= 0)
+        return noMovieFound;
+    length = (size_t)GetHandleSize(resource);
+    movie = malloc(length);
+    if (!movie)
+        return memFullErr;
+    memcpy(movie, *resource, length);
+
+    /* A data fork that is missing or too large to read leaves the tracks
+     * without sample data. */
+    err = read_resource_file_data(resRefNum, &data, &data_length);
+    if (err == noMovieFound || err == memFullErr)
+        err = noErr;
+    if (err == noErr)
+        err = load_movie(m, flags, movie, length, data, data_length);
+    if (err == noErr) {
+        if (resId)
+            *resId = id;
+        if (resName)
+            memcpy(resName, name, (size_t)name[0] + 1);
+    }
+    free(movie);
+    free(data);
+    return err;
+}
+
+OSErr NewMovieFromFile(Movie *theMovie, short resRefNum,
+                      short *resId, Str255 resName,
+                      short newMovieFlags,
+                      Boolean *dataRefWasChanged)
+{
+    short wanted = resId ? *resId : 0;
+    Boolean found = false;
+    void *data = NULL;
+    size_t size = 0;
+    OSErr err;
+
+    if (theMovie)
+        *theMovie = NULL;
+    if (!movies_entered)
+        return movies_error = movieToolboxUninitialized;
+    if (!theMovie)
+        return movies_error = paramErr;
+    if (newMovieFlags & ~QT_NEW_MOVIE_FLAGS)
+        return movies_error = unimpErr;
+
+    /* resRefNum is a resource file, or the data fork of a file without
+     * one. */
+    ResFileRefNum previous = CurResFile();
+    UseResFile(resRefNum);
+    if (ResError() == noErr) {
+        if (wanted != movieInDataForkResID)
+            err = load_resource_movie(theMovie, newMovieFlags, resRefNum,
+                                      wanted, resId, resName, &found);
+        else
+            err = noErr;
+        UseResFile(previous);
+        if (err == noErr && !found) {
+            err = read_resource_file_data(resRefNum, &data, &size);
+            if (err == noErr)
+                err = load_data_fork_movie(theMovie, newMovieFlags, resRefNum,
+                                           data, size, resId, resName);
+        }
+    } else if (wanted != 0 && wanted != movieInDataForkResID) {
+        err = unimpErr;
+    } else {
+        err = read_data_fork(resRefNum, &data, &size);
+        if (err == noErr)
+            err = load_data_fork_movie(theMovie, newMovieFlags, resRefNum,
+                                       data, size, resId, resName);
+    }
+    free(data);
+    if (err == noErr && dataRefWasChanged)
+        *dataRefWasChanged = 0;
+    return movies_error = err;
+}
+#else
 void* NewMovieFromFile(void)
 {
     if (verbose) puts("STUB: NewMovieFromFile called");
     return NULL;
 }
+#endif
 
+#if __LP64__
 void* NewMovieFromHandle(void)
 {
     if (verbose) puts("STUB: NewMovieFromHandle called");
     return NULL;
 }
+#endif
 
 void* NewMovieFromProperties(void)
 {
@@ -13115,11 +15552,50 @@ void* NewMovieRgnCoverUPP(void)
     return NULL;
 }
 
+#if !__LP64__
+/* Sound tracks only: a track with a size is a visual track. */
+Track NewMovieTrack(Movie movie, Fixed width, Fixed height,
+                    short trackVolume)
+{
+    struct MovieStorage *s = movie_lookup(movie);
+    struct MovieTrackStorage *t, **grown;
+
+    if (!s)
+        return NULL;
+    if (width || height) {
+        movies_error = unimpErr;
+        return NULL;
+    }
+    if (s->track_count == INT32_MAX ||
+        (size_t)s->track_count + 1 > SIZE_MAX / sizeof(*grown)) {
+        movies_error = memFullErr;
+        return NULL;
+    }
+    t = calloc(1, sizeof(*t));
+    grown = t ? realloc(s->tracks, ((size_t)s->track_count + 1) *
+                                   sizeof(*grown)) : NULL;
+    if (!grown) {
+        free(t);
+        movies_error = memFullErr;
+        return NULL;
+    }
+    s->tracks = grown;
+    t->track_handle = &t->track;
+    t->media_handle = &t->media;
+    t->enabled = 1;
+    t->writable = 1;
+    t->volume = trackVolume;
+    s->tracks[s->track_count++] = t;
+    movies_error = noErr;
+    return &t->track_handle;
+}
+#else
 void* NewMovieTrack(void)
 {
     if (verbose) puts("STUB: NewMovieTrack called");
     return NULL;
 }
+#endif
 
 void* NewMoviesErrorUPP(void)
 {
@@ -13217,11 +15693,13 @@ void* NewQTBandwidthNotificationUPP(void)
     return NULL;
 }
 
+#if __LP64__
 void* NewQTCallBackUPP(void)
 {
     if (verbose) puts("STUB: NewQTCallBackUPP called");
     return NULL;
 }
+#endif
 
 void* NewQTComponentPropertyListenerFilterUPP(void)
 {
@@ -13619,11 +16097,39 @@ void* NewTrackEditState(void)
     return NULL;
 }
 
+#if !__LP64__
+/* Sound media whose samples are kept in the movie file's own data fork,
+ * at a rate that a version 0 sound description expresses (1..65535). */
+Media NewTrackMedia(Track track, OSType mediaType, TimeScale timeScale,
+                    Handle dataRef, OSType dataRefType)
+{
+    struct MovieTrackStorage *t = track_lookup(track, 0);
+
+    if (!t)
+        return NULL;
+    if (!t->writable || t->has_media || timeScale <= 0) {
+        movies_error = paramErr;
+        return NULL;
+    }
+    if (mediaType != SoundMediaType || dataRef || dataRefType ||
+        timeScale > 65535) {
+        movies_error = unimpErr;
+        return NULL;
+    }
+    t->track.handler = SoundMediaType;
+    t->media.scale = timeScale;
+    t->media.samples = 0;
+    t->has_media = 1;
+    movies_error = noErr;
+    return &t->media_handle;
+}
+#else
 void* NewTrackMedia(void)
 {
     if (verbose) puts("STUB: NewTrackMedia called");
     return NULL;
 }
+#endif
 
 void* NewTrackTransferUPP(void)
 {
@@ -13631,6 +16137,7 @@ void* NewTrackTransferUPP(void)
     return NULL;
 }
 
+#if __LP64__
 void* NewTuneCallBackUPP(void)
 {
     if (verbose) puts("STUB: NewTuneCallBackUPP called");
@@ -13642,6 +16149,7 @@ void* NewTunePlayCallBackUPP(void)
     if (verbose) puts("STUB: NewTunePlayCallBackUPP called");
     return NULL;
 }
+#endif
 
 void* NewTweenerDataUPP(void)
 {
@@ -13703,11 +16211,85 @@ void* OpenADataHandler2(void)
     return NULL;
 }
 
+#if !__LP64__
+/* fsCurPerm asks for what access is available: read and write, else read. */
+static OSErr open_resource_fork(const FSRef *ref,
+                                const HFSUniStr255 *name, SInt8 permission,
+                                ResFileRefNum *refNum)
+{
+    OSErr err;
+    ResFileRefNum current = CurResFile();
+
+    /* A write-only resource file is opened without its resource map, so
+     * every writing permission reads and writes. */
+    if (permission == fsWrPerm || permission == fsRdWrShPerm)
+        permission = fsRdWrPerm;
+    err = FSOpenResourceFile(ref, name->length, name->unicode,
+                             permission == fsCurPerm ? fsRdWrPerm : permission,
+                             refNum);
+    if (permission == fsCurPerm && err != noErr && err != eofErr)
+        err = FSOpenResourceFile(ref, name->length, name->unicode,
+                                 fsRdPerm, refNum);
+    /* The program's current resource file stays the current one. */
+    if (err == noErr)
+        UseResFile(current);
+    return err;
+}
+
+OSErr OpenMovieFile(const FSSpec *fileSpec,
+                    short *resRefNum, SInt8 permission)
+{
+    FSRef ref;
+    HFSUniStr255 resourceName;
+    ResFileRefNum resource;
+    FSIORefNum data;
+    OSErr err;
+
+    if (!movies_entered)
+        return movies_error = movieToolboxUninitialized;
+    if (!fileSpec || !resRefNum ||
+        permission < fsCurPerm || permission > fsRdWrShPerm)
+        return movies_error = paramErr;
+
+    err = FSpMakeFSRef(fileSpec, &ref);
+    if (err != noErr)
+        return movies_error = err;
+
+    err = FSGetResourceForkName(&resourceName);
+    if (err != noErr)
+        return movies_error = err;
+
+    /*
+     * The Movie Toolbox returns the resource-file reference
+     * for resource-fork movies, or the data-fork reference
+     * for single-fork movies.
+     */
+    err = open_resource_fork(&ref, &resourceName, permission, &resource);
+    if (err == noErr) {
+        *resRefNum = resource;
+        return movies_error = noErr;
+    }
+
+    /* CarbonCore reports eofErr for a missing resource fork. */
+    if (err != eofErr)
+        return movies_error = err;
+
+    err = FSOpenFork(&ref, 0, NULL,
+                     permission == fsCurPerm ? fsRdWrPerm : permission, &data);
+    if (err != noErr && permission == fsCurPerm)
+        err = FSOpenFork(&ref, 0, NULL, fsRdPerm, &data);
+    if (err == noErr)
+        *resRefNum = data;
+
+    return movies_error = err;
+}
+#else
 void* OpenMovieFile(void)
 {
     if (verbose) puts("STUB: OpenMovieFile called");
     return NULL;
 }
+#endif
 
 void* OpenMovieFileUnicode(void)
 {
@@ -13877,11 +16459,13 @@ void* PreflightMovie(void)
     return NULL;
 }
 
+#if __LP64__
 void* PrerollMovie(void)
 {
     if (verbose) puts("STUB: PrerollMovie called");
     return NULL;
 }
+#endif
 
 void* PreviewEvent(void)
 {
@@ -17108,12 +19692,6 @@ void* QTNewEmptyHandle(void)
 void* QTNewGWorld(void)
 {
     if (verbose) puts("STUB: QTNewGWorld called");
-    return NULL;
-}
-
-void* QTNewGWorldFromPtr(void)
-{
-    if (verbose) puts("STUB: QTNewGWorldFromPtr called");
     return NULL;
 }
 
@@ -22715,12 +25293,6 @@ void* RTPRssmSetTimeScale(void)
     return NULL;
 }
 
-void* RectMatrix(void)
-{
-    if (verbose) puts("STUB: RectMatrix called");
-    return NULL;
-}
-
 void* ReleaseQuickTimePreferences(void)
 {
     if (verbose) puts("STUB: ReleaseQuickTimePreferences called");
@@ -24587,17 +27159,36 @@ void* SampleNumToMediaDisplayTime(void)
     return NULL;
 }
 
+#if !__LP64__
+void SampleNumToMediaTime(Media media, long logicalSampleNum,
+                          TimeValue *sampleTime,
+                          TimeValue *sampleDuration)
+{
+    struct MovieTrackStorage *track = pcm_timing_track(media);
+
+    if (!track)
+        return;
+
+    if (logicalSampleNum < 1 ||
+        logicalSampleNum > track->media.samples) {
+        movies_error = invalidSampleNum;
+        return;
+    }
+
+    if (sampleTime)
+        *sampleTime = (TimeValue)(logicalSampleNum - 1);
+    if (sampleDuration)
+        *sampleDuration = 1;
+
+    movies_error = noErr;
+}
+#else
 void* SampleNumToMediaTime(void)
 {
     if (verbose) puts("STUB: SampleNumToMediaTime called");
     return NULL;
 }
-
-void* ScaleMatrix(void)
-{
-    if (verbose) puts("STUB: ScaleMatrix called");
-    return NULL;
-}
+#endif
 
 void* ScaleMovieSegment(void)
 {
@@ -24845,12 +27436,6 @@ void* SetDSequenceTransferMode(void)
     return NULL;
 }
 
-void* SetIdentityMatrix(void)
-{
-    if (verbose) puts("STUB: SetIdentityMatrix called");
-    return NULL;
-}
-
 void* SetImageDescriptionCTable(void)
 {
     if (verbose) puts("STUB: SetImageDescriptionCTable called");
@@ -24953,11 +27538,6 @@ void* SetMediaTimeScale(void)
     return NULL;
 }
 
-void* SetMovieActive(void)
-{
-    if (verbose) puts("STUB: SetMovieActive called");
-    return NULL;
-}
 
 void* SetMovieActiveSegment(void)
 {
@@ -25013,11 +27593,13 @@ void* SetMovieAudioVolumeMeteringEnabled(void)
     return NULL;
 }
 
+#if __LP64__
 void* SetMovieBox(void)
 {
     if (verbose) puts("STUB: SetMovieBox called");
     return NULL;
 }
+#endif
 
 void* SetMovieBufferGWorld(void)
 {
@@ -25064,12 +27646,6 @@ void* SetMovieDisplayClipRgn(void)
 void* SetMovieDrawingCompleteProc(void)
 {
     if (verbose) puts("STUB: SetMovieDrawingCompleteProc called");
-    return NULL;
-}
-
-void* SetMovieGWorld(void)
-{
-    if (verbose) puts("STUB: SetMovieGWorld called");
     return NULL;
 }
 
@@ -25121,17 +27697,13 @@ void* SetMoviePosterTime(void)
     return NULL;
 }
 
-void* SetMoviePreferredRate(void)
-{
-    if (verbose) puts("STUB: SetMoviePreferredRate called");
-    return NULL;
-}
-
+#if __LP64__
 void* SetMoviePreferredVolume(void)
 {
     if (verbose) puts("STUB: SetMoviePreferredVolume called");
     return NULL;
 }
+#endif
 
 void* SetMoviePreviewMode(void)
 {
@@ -25157,12 +27729,6 @@ void* SetMoviePropertyAtom(void)
     return NULL;
 }
 
-void* SetMovieRate(void)
-{
-    if (verbose) puts("STUB: SetMovieRate called");
-    return NULL;
-}
-
 void* SetMovieSelection(void)
 {
     if (verbose) puts("STUB: SetMovieSelection called");
@@ -25175,16 +27741,72 @@ void* SetMovieTime(void)
     return NULL;
 }
 
-void* SetMovieTimeScale(void)
+void SetMovieTimeScale(Movie theMovie, TimeScale timeScale)
 {
-    if (verbose) puts("STUB: SetMovieTimeScale called");
-    return NULL;
-}
+    struct MovieStorage *storage = movie_lookup(theMovie);
+    if (!storage)
+        return;
+    /* Converts the duration, the active segment and the current time. */
+    struct qt_timeline timeline = storage->value.timeline;
+    if (qt_timeline_rescale(&timeline, timeScale) != 0) {
+        movies_error = paramErr;
+        return;
+    }
+#if !__LP64__
+    /* Track segments are in movie time: all of them are converted before
+     * anything changes. Every committed segment must convert exactly;
+     * serialization must not change the result of this operation. */
+    struct qt_edit_list *lists = NULL;
+    TimeScale old_scale = storage->value.timeline.scale;
 
-void* SetMovieTimeValue(void)
-{
-    if (verbose) puts("STUB: SetMovieTimeValue called");
-    return NULL;
+    if (storage->track_count) {
+        lists = calloc((size_t)storage->track_count, sizeof(*lists));
+        if (!lists) {
+            movies_error = memFullErr;
+            return;
+        }
+    }
+    for (SInt32 i = 0; i < storage->track_count; ++i) {
+        const struct MovieTrackStorage *t = storage->tracks[i];
+
+        if (t->edits_error != noErr) {
+            for (SInt32 k = 0; k < i; ++k)
+                qt_edits_free(&lists[k]);
+            free(lists);
+            movies_error = t->edits_error;
+            return;
+        }
+        if (!t->edits.count)
+            continue;
+
+        int status = qt_edits_rescale(&t->edits, old_scale, timeScale,
+                                      edit_media_scale(t), &lists[i]);
+
+        if (status != QT_EDITS_OK) {
+            for (SInt32 k = 0; k < i; ++k)
+                qt_edits_free(&lists[k]);
+            free(lists);
+            movies_error = status == QT_EDITS_NO_MEMORY ? memFullErr
+                                                        : paramErr;
+            return;
+        }
+    }
+    for (SInt32 i = 0; i < storage->track_count; ++i) {
+        struct MovieTrackStorage *t = storage->tracks[i];
+
+        if (t->edits_error != noErr || !t->edits.count)
+            continue;
+        qt_edits_free(&t->edits);
+        t->edits = lists[i];
+    }
+    free(lists);
+#endif
+    storage->value.timeline = timeline;
+#if !__LP64__
+    /* A built or edited movie keeps the duration of its tracks. */
+    movie_follow_tracks(storage);
+#endif
+    movies_error = noErr;
 }
 
 void* SetMovieUseTrackForTimeTableCallBack(void)
@@ -25229,11 +27851,6 @@ void* SetMovieVisualSaturation(void)
     return NULL;
 }
 
-void* SetMovieVolume(void)
-{
-    if (verbose) puts("STUB: SetMovieVolume called");
-    return NULL;
-}
 
 void* SetMoviesErrorProc(void)
 {
@@ -25463,11 +28080,31 @@ void* SetTrackMatte(void)
     return NULL;
 }
 
+#if !__LP64__
+/* Sets the empty time at the start of the track; the segments that follow
+ * it move. */
+void SetTrackOffset(Track track, TimeValue movieOffsetTime)
+{
+    struct MovieStorage *s;
+    struct MovieTrackStorage *t = edit_track(track, &s);
+
+    if (!t)
+        return;
+    /* A Movie Toolbox accepts a negative offset (the track then starts
+     * before time 0); the segments here cannot. */
+    if (movieOffsetTime < 0) {
+        movies_error = unimpErr;
+        return;
+    }
+    track_edited(s, qt_edits_set_offset(&t->edits, movieOffsetTime));
+}
+#else
 void* SetTrackOffset(void)
 {
     if (verbose) puts("STUB: SetTrackOffset called");
     return NULL;
 }
+#endif
 
 void* SetTrackPrecompositeFlags(void)
 {
@@ -25733,12 +28370,6 @@ void* StandardGetFilePreview(void)
     return NULL;
 }
 
-void* StartMovie(void)
-{
-    if (verbose) puts("STUB: StartMovie called");
-    return NULL;
-}
-
 void* StartUsingWarholResFile(void)
 {
     if (verbose) puts("STUB: StartUsingWarholResFile called");
@@ -25748,12 +28379,6 @@ void* StartUsingWarholResFile(void)
 void* StdPix(void)
 {
     if (verbose) puts("STUB: StdPix called");
-    return NULL;
-}
-
-void* StopMovie(void)
-{
-    if (verbose) puts("STUB: StopMovie called");
     return NULL;
 }
 
@@ -25781,11 +28406,13 @@ void* SubLeafAtomNoSkip(void)
     return NULL;
 }
 
+#if __LP64__
 void* SubtractTime(void)
 {
     if (verbose) puts("STUB: SubtractTime called");
     return NULL;
 }
+#endif
 
 void* SuggestIntermediatePixelFormatForRecompression(void)
 {
@@ -26051,11 +28678,32 @@ void* TrackTimeToMediaDisplayTime(void)
     return NULL;
 }
 
+#if !__LP64__
+/* The media time played at a movie time of the track: -1 in empty time
+ * and outside the track. */
+TimeValue TrackTimeToMediaTime(TimeValue value, Track track)
+{
+    struct MovieStorage *s;
+    struct MovieTrackStorage *t = edit_track(track, &s);
+    int32_t media_time = -1;
+
+    if (!t)
+        return -1;
+
+    int status = qt_edits_media_time(&t->edits, value,
+                                     s->value.timeline.scale,
+                                     edit_media_scale(t), &media_time);
+
+    movies_error = edits_error(status);
+    return status == QT_EDITS_OK ? media_time : -1;
+}
+#else
 void* TrackTimeToMediaTime(void)
 {
     if (verbose) puts("STUB: TrackTimeToMediaTime called");
     return NULL;
 }
+#endif
 
 void* TrackTimeToMediaTimePriv(void)
 {
@@ -26093,12 +28741,6 @@ void* TransformRgn(void)
     return NULL;
 }
 
-void* TranslateMatrix(void)
-{
-    if (verbose) puts("STUB: TranslateMatrix called");
-    return NULL;
-}
-
 void* TranslateMatrixTo(void)
 {
     if (verbose) puts("STUB: TranslateMatrixTo called");
@@ -26117,6 +28759,7 @@ void* TuneFlush(void)
     return NULL;
 }
 
+#if __LP64__
 void* TuneGetIndexedNoteChannel(void)
 {
     if (verbose) puts("STUB: TuneGetIndexedNoteChannel called");
@@ -26128,6 +28771,7 @@ void* TuneGetNoteAllocator(void)
     if (verbose) puts("STUB: TuneGetNoteAllocator called");
     return NULL;
 }
+#endif
 
 void* TuneGetPartMix(void)
 {
@@ -26141,6 +28785,7 @@ void* TuneGetState(void)
     return NULL;
 }
 
+#if __LP64__
 void* TuneGetStatus(void)
 {
     if (verbose) puts("STUB: TuneGetStatus called");
@@ -26182,6 +28827,7 @@ void* TuneQueue(void)
     if (verbose) puts("STUB: TuneQueue called");
     return NULL;
 }
+#endif
 
 void* TuneQueueWithSize(void)
 {
@@ -26201,6 +28847,7 @@ void* TuneSetBalance(void)
     return NULL;
 }
 
+#if __LP64__
 void* TuneSetHeader(void)
 {
     if (verbose) puts("STUB: TuneSetHeader called");
@@ -26218,6 +28865,7 @@ void* TuneSetNoteChannels(void)
     if (verbose) puts("STUB: TuneSetNoteChannels called");
     return NULL;
 }
+#endif
 
 void* TuneSetPartMix(void)
 {
@@ -26237,6 +28885,7 @@ void* TuneSetSofter(void)
     return NULL;
 }
 
+#if __LP64__
 void* TuneSetSoundLocalization(void)
 {
     if (verbose) puts("STUB: TuneSetSoundLocalization called");
@@ -26260,6 +28909,7 @@ void* TuneStop(void)
     if (verbose) puts("STUB: TuneStop called");
     return NULL;
 }
+#endif
 
 void* TuneTask(void)
 {
@@ -26267,11 +28917,13 @@ void* TuneTask(void)
     return NULL;
 }
 
+#if __LP64__
 void* TuneUnroll(void)
 {
     if (verbose) puts("STUB: TuneUnroll called");
     return NULL;
 }
+#endif
 
 void* TweenerDoTween(void)
 {
@@ -26327,23 +28979,34 @@ void* UpdateLogFilePrintfGuts(void)
     return NULL;
 }
 
-void* UpdateMovie(void)
-{
-    if (verbose) puts("STUB: UpdateMovie called");
-    return NULL;
-}
-
 void* UpdateMovieInStorage(void)
 {
     if (verbose) puts("STUB: UpdateMovieInStorage called");
     return NULL;
 }
 
+#if !__LP64__
+OSErr UpdateMovieResource(Movie movie, short resRefNum, short resId,
+                          ConstStr255Param resName)
+{
+    struct MovieStorage *s = movie_lookup(movie);
+
+    (void)resName;
+    if (!s)
+        return movies_error;
+    if (resId != movieInDataForkResID)
+        return movies_error = unimpErr;
+    if (!s->saved || s->saved_refnum != resRefNum)
+        return movies_error = paramErr;
+    return movies_error = write_movie(s, resRefNum);
+}
+#else
 void* UpdateMovieResource(void)
 {
     if (verbose) puts("STUB: UpdateMovieResource called");
     return NULL;
 }
+#endif
 
 void* UpdateRemapTable(void)
 {

@@ -8,6 +8,8 @@ include_directories(
 	${CMAKE_CURRENT_SOURCE_DIR}/../CoreAudioUtilityClasses/CoreAudio/PublicUtility
 )
 
+add_definitions(-U__DARWIN_UNIX03 -D__DARWIN_UNIX03=0)
+
 set(sources
 	PublicUtility/CAChannelMapper.cpp
 	PublicUtility/CAChannelMappingPlayer.cpp
@@ -36,7 +38,9 @@ set(sources
 	Utility/AFToolsCommon.cpp
 )
 
-add_library(AudioFileTools_util OBJECT ${sources})
+# Linked into the executables below, so built for their slices
+darling_executable_archs(AudioFileTools_archs)
+add_darling_object_library(AudioFileTools_util ARCHS ${AudioFileTools_archs} SOURCES ${sources})
 
 add_darling_executable(afplay afplay.cpp $<TARGET_OBJECTS:AudioFileTools_util>)
 target_link_libraries(afplay system AudioToolbox cxx CoreServices CoreAudio)
@@ -50,16 +54,4 @@ target_link_libraries(afinfo system AudioToolbox cxx CoreServices CoreAudio)
 add_darling_executable(afconvert afconvert.cpp afconvert_main.cpp $<TARGET_OBJECTS:AudioFileTools_util>)
 target_link_libraries(afconvert system AudioToolbox cxx CoreServices CoreAudio)
 
-option(DARLING_COREAUDIO_TESTS "Build CoreAudio diagnostic tools (play_wav, ca_beep)" OFF)
-
-if (DARLING_COREAUDIO_TESTS)
-	add_darling_executable(play_wav play_wav.c)
-	target_link_libraries(play_wav system CoreAudio CoreFoundation)
-
-	add_darling_executable(ca_beep ca_beep.c)
-	target_link_libraries(ca_beep system CoreAudio CoreFoundation)
-endif()
-
 install(TARGETS afplay afrecord afinfo afconvert DESTINATION libexec/darling/usr/bin)
-
-

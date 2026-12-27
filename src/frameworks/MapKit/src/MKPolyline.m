@@ -18,17 +18,13 @@
 */
 
 #import <MapKit/MKPolyline.h>
+#import "MKMultiPointInternal.h"
 
 @implementation MKPolyline
 
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
++ (instancetype)polylineWithCoordinates:(const CLLocationCoordinate2D *)coords count:(NSUInteger)count
 {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
-}
-
-- (void)forwardInvocation:(NSInvocation *)anInvocation
-{
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+    return [[[self alloc] _initWithCoordinates:coords count:count] autorelease];
 }
 
 @end

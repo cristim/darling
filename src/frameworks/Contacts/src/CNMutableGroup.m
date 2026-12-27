@@ -18,15 +18,22 @@
 */
 
 #import <Contacts/CNMutableGroup.h>
+#import "CNContactStoreInternal.h"
+
+#pragma clang diagnostic ignored "-Wobjc-property-implementation"
+#pragma clang diagnostic ignored "-Wincomplete-implementation"
 
 @implementation CNMutableGroup
 
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+#if __LP64__
+
+@dynamic name;
+
+- (void)setName:(NSString *)name
+{
+	[self _setName:name];
 }
 
-- (void)forwardInvocation:(NSInvocation *)anInvocation {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
-}
+#endif
 
 @end

@@ -31,6 +31,10 @@
 extern "C" {
 #endif
 
+// XMP attributes
+extern const CFStringRef kMDItemXMPCredit;
+extern const CFStringRef kMDItemXMPDigitalSourceType;
+
 // common attributes
 extern const CFStringRef kMDItemAttributeChangeDate;
 extern const CFStringRef kMDItemAudiences;
@@ -90,6 +94,14 @@ extern const CFStringRef kMDItemTitle;
 extern const CFStringRef kMDItemURL;
 extern const CFStringRef kMDItemVersion;
 extern const CFStringRef kMDItemWhereFroms;
+
+// origin of downloaded or saved items
+extern const CFStringRef kMDItemOriginApplicationIdentifier;
+extern const CFStringRef kMDItemOriginMessageID;
+extern const CFStringRef kMDItemOriginSenderDisplayName;
+extern const CFStringRef kMDItemOriginSenderHandle;
+extern const CFStringRef kMDItemOriginSubject;
+extern const CFStringRef kMDItemDestinationRecipients;
 
 // image attributes
 extern const CFStringRef kMDItemAcquisitionMake;
@@ -223,10 +235,20 @@ MDItemRef MDItemCreateWithURL(CFAllocatorRef allocator, CFURLRef url);
 
 CFTypeRef MDItemCopyAttribute(MDItemRef item, CFStringRef name);
 CFDictionaryRef MDItemCopyAttributes(MDItemRef item, CFArrayRef names);
+CFArrayRef MDItemCopyAttributesBulk(CFArrayRef items, CFArrayRef names);
 CFDictionaryRef MDItemCopyAttributeList(MDItemRef item, ...);
 CFArrayRef MDItemCopyAttributeNames(MDItemRef item);
 
 Boolean MDItemSetAttribute(MDItemRef item, CFStringRef name, CFTypeRef value);
+
+#if __BLOCKS__
+void MDItemGetCacheFileDescriptors(CFArrayRef items, void (^completionHandler)(CFArrayRef array));
+#endif
+
+// Private SPI (signatures inferred from callers)
+void _MDRegisterMailClient(void);
+Boolean _MDItemMarkAsDownloaded(CFTypeRef item, CFTypeRef whereFrom, CFTypeRef attributes);
+Boolean _MDItemSetPrivateAttributes(CFTypeRef item, CFTypeRef attributes, CFTypeRef options);
 
 #ifdef __cplusplus
 };

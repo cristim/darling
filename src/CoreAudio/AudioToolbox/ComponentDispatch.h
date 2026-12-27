@@ -43,7 +43,12 @@ OSStatus dispatchCall(AudioComponentInstance inUnit, SInt16 sel, Args... args)
         AudioComponentPlugInInterface* iface = AudioComponentManager::instance()->instanceInterface(inUnit);
         AudioComponentMethod method = iface->Lookup(sel);
         if (method != nullptr)
-            return method(iface, args...);
+            {
+            // The lookup type is variadic. Calling it directly promotes Float32
+            // parameters to double, while audio-unit entry points expect float.
+            using Method = OSStatus (*)(void*, Args...);
+            return reinterpret_cast<Method>(method)(iface, args...);
+            }
         else
             return badComponentSelector;
     }
@@ -57,7 +62,8 @@ OSStatus dispatchCall(AudioComponentInstance inUnit, SInt16 sel, Args... args)
         if constexpr (totalArgs > 1)
             assignParams(cp, totalArgs, 1, args...);
 
-        cp->paramSize = totalArgs * sizeof(long);
+        // the size of the arguments without the instance (Inside Macintosh: More Macintosh Toolbox, chapter 6)
+        cp->paramSize = sizeof...(Args) * sizeof(long);
         cp->what = sel;
         cp->flags = 0;
 

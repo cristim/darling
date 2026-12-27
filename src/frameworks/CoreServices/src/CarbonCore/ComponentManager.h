@@ -58,6 +58,18 @@ public:
 
 	std::vector<Component> findMatching(const ComponentDescription* cd);
 
+	// Capture hides a component from findMatching and returns a second identifier of it
+	Component capture(Component c);
+	OSStatus uncapture(Component alias);
+	long listSeed();
+
+	// Requests of one connection
+	ComponentResult setTarget(ComponentInstance ci, ComponentInstance target);
+	ComponentResult delegate(const ComponentParameters* cp, ComponentInstance delegate);
+	ComponentResult version(ComponentInstance ci);
+	OSErr takeError(ComponentInstance ci);
+	void setError(ComponentInstance ci, OSErr error);
+
 	// Extract ComponentInstance value based on current ABI
 	static ComponentInstance getComponentInstance(ComponentParameters* desc);
 
@@ -89,7 +101,14 @@ public:
 		CFBundleRef loadedBundle = nullptr;
 
 		uint32_t instances;
+		long refcon = 0;
+		// the identifier CaptureComponent gave, or NULL
+		Component captureAlias = nullptr;
 	};
+
+	// The owner's value of a component (see GetComponentRefcon)
+	OSStatus refcon(Component c, long* value);
+	OSStatus setRefcon(Component c, long value);
 
 	OSStatus componentData(Component c, ComponentData* out);
 private:
@@ -101,6 +120,9 @@ private:
 
 		// private data (context) of this instance
 		Handle storage;
+		OSErr lastError = 0;
+		// the close request has been sent
+		bool closing = false;
 	};
 	std::unordered_map<ComponentInstance, ComponentInstanceData> m_componentInstances;
 	uint32_t nextInstanceId = 0x2000;
@@ -110,6 +132,7 @@ private:
 	// Contains pointers into m_components
 	std::unordered_map<Component, ComponentData*> m_componentsMap;
 	uint32_t nextComponentId = 0x1000;
+	long m_listSeed = 0;
 
 	std::recursive_mutex m_componentsMutex;
 };

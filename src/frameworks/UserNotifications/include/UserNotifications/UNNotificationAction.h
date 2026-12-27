@@ -17,8 +17,40 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#include <Foundation/Foundation.h>
+#ifndef _USERNOTIFICATIONS_UNNOTIFICATIONACTION_H_
+#define _USERNOTIFICATIONS_UNNOTIFICATIONACTION_H_
 
-@interface UNNotificationAction : NSObject
+#import <Foundation/Foundation.h>
+#import <UserNotifications/UNNotificationActionIcon.h>
+
+typedef NS_OPTIONS(NSUInteger, UNNotificationActionOptions) {
+    UNNotificationActionOptionNone = 0,
+    UNNotificationActionOptionAuthenticationRequired = (1 << 0),
+    UNNotificationActionOptionDestructive = (1 << 1),
+    UNNotificationActionOptionForeground = (1 << 2)
+};
+
+@interface UNNotificationAction : NSObject <NSCopying, NSSecureCoding> {
+    NSString *_identifier;
+    NSString *_title;
+    UNNotificationActionOptions _options;
+    UNNotificationActionIcon *_icon;
+}
+
++ (instancetype) actionWithIdentifier: (NSString *) identifier
+                                title: (NSString *) title
+                              options: (UNNotificationActionOptions) options;
+
++ (instancetype) actionWithIdentifier: (NSString *) identifier
+                                title: (NSString *) title
+                              options: (UNNotificationActionOptions) options
+                                 icon: (UNNotificationActionIcon *) icon;
+
+@property(readonly, copy) NSString *identifier;
+@property(readonly, copy) NSString *title;
+@property(readonly) UNNotificationActionOptions options;
+@property(readonly, copy) UNNotificationActionIcon *icon;
 
 @end
+
+#endif

@@ -18,17 +18,50 @@
 */
 
 #import <PDFKit/PDFDocumentView.h>
+#import "PDFViewInternal.h"
+#import <darling-stub-forwarding.h>
 
 @implementation PDFDocumentView
 
+- (void)_darlingSetPDFView:(PDFView *)view
+{
+    _pdfView = view;
+}
+
+// GUESS: a click on the page itself is the PDFView's, see -[PDFView hitTest:]. Views inside this one get their own
+// clicks. Not measured on macOS.
+- (NSView *)hitTest:(NSPoint)point
+{
+    NSView *hit = [super hitTest:point];
+    return hit == self ? nil : hit;
+}
+
+- (void)drawRect:(NSRect)dirtyRect
+{
+    CGContextRef context = [[NSGraphicsContext currentContext] CGContext];
+    if (context != NULL)
+        [_pdfView _darlingDrawPagesInContext:context rect:dirtyRect];
+}
+
+
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+    DarlingStubForwardInvocation(self, anInvocation);
+}
+
++ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+{
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+}
+
++ (void)forwardInvocation:(NSInvocation *)anInvocation
+{
+    DarlingStubForwardInvocation(self, anInvocation);
 }
 
 @end

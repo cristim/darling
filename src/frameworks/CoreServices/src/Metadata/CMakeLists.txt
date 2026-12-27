@@ -16,6 +16,10 @@ add_framework(Metadata
 	SOURCES
 		MDQuery.c
 		MDItem.c
+		MDLabel.c
+		MDSchema.c
+		MDPrivate.c
+		NSMetadataConstants.c
 	RESOURCES
 		Info.plist Info.plist
 
@@ -23,3 +27,7 @@ add_framework(Metadata
 		CoreFoundation
 		system
 )
+
+if (DARLING_PPC)
+	darling_ppc_framework(Metadata PARENT CoreServices SOURCES MDQuery.c MDItem.c LIBRARIES CoreFoundation)
+endif ()

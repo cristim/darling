@@ -22,8 +22,11 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 #include <CoreAudio/AudioHardware.h>
 #include <CoreFoundation/CFString.h>
 #include <map>
+#include <memory>
 #include <mutex>
+#include <vector>
 #include "AudioHardwareStream.h"
+#include "AudioHardwareListenerRegistry.h"
 
 class AudioHardwareImpl
 {
@@ -50,8 +53,9 @@ public:
 	virtual OSStatus removePropertyListener(const AudioObjectPropertyAddress* inAddress,
 		AudioObjectPropertyListenerProc inListener, void* inClientData);
 	
+	// owner, if any, is released when the ID is destroyed and the last stream that uses it is gone.
 	OSStatus createIOProcID(AudioDeviceIOProc inProc, void* inClientData,
-		AudioDeviceIOProcID* outIOProcID);
+		AudioDeviceIOProcID* outIOProcID, std::shared_ptr<void> owner = nullptr);
 	OSStatus destroyIOProcID(AudioDeviceIOProcID inIOProcID);
 	
 	virtual OSStatus start(AudioDeviceIOProcID inProcID,
@@ -69,7 +73,22 @@ public:
 	uint32_t bufferSize() const { return m_bufferSize; }
 
 	AudioObjectID id() const { return m_myId; }
+	virtual bool isInputDevice() const { return false; }
 	const AudioStreamBasicDescription& asbd() const { return m_asbd; }
+
+	// Fires every listener registered (via addPropertyListener) on `selector`
+	// for this object, with a single-element address array matching real
+	// AudioObjectPropertyListenerProc semantics.
+	void notifyPropertyChanged(AudioObjectPropertySelector selector);
+	// The same for a property of one scope and element: only listeners on that address (or on a wildcard) are told.
+	void notifyPropertyChanged(AudioObjectPropertySelector selector, AudioObjectPropertyScope scope, AudioObjectPropertyElement element);
+	// Brings the stream format up to date with the device behind the object. Called before the format is read
+	// or a stream is made.
+	virtual void refreshFormat() {}
+	// The sample rates a stream of the device can be asked for, in ascending order.
+	virtual std::vector<Float64> availableSampleRates() { return { m_asbd.mSampleRate }; }
+	// The rate of the device clock (kAudioDevicePropertyNominalSampleRate).
+	virtual Float64 nominalSampleRate() { return m_asbd.mSampleRate; }
 private:
 	static OSStatus getPropertyCFString(CFStringRef str, UInt32* ioDataSize, void* outData);
 	static OSStatus getPropertyString(CFStringRef str, UInt32* ioDataSize, void* outData);
@@ -79,15 +98,25 @@ protected:
 protected:
 	AudioObjectID m_myId;
 	std::mutex m_procMutex;
-	std::map<AudioDeviceIOProcID, std::pair<AudioDeviceIOProc, void*>> m_proc;
+	struct IOProc
+	{
+		AudioDeviceIOProc proc;
+		void* clientData;
+		std::shared_ptr<void> owner;
+	};
+	std::map<AudioDeviceIOProcID, IOProc> m_proc;
 	int m_nextProcId = 1;
 	
 	std::map<AudioDeviceIOProcID, std::unique_ptr<AudioHardwareStream>> m_streams;
 	uint32_t m_bufferSize = 8192;
 
 	CFStringRef m_name = CFSTR("unknown"), m_uid = CFSTR("unknown"), m_manufacturer = CFSTR("unknown"), m_modelUid = CFSTR("unknown");
-	AudioStreamBasicDescription m_asbd;
+	AudioStreamBasicDescription m_asbd = {};
+	AudioHardwareListenerRegistry m_listeners;
 };
+
+// The object with the ID, or null. A stream has no object of its own.
+__attribute__((visibility("hidden"))) AudioHardwareImpl* GetObject(AudioObjectID objID);
 
 #endif /* AUDIOHARDWAREIMPL_H */
 

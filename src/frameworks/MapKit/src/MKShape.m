@@ -18,17 +18,61 @@
 */
 
 #import <MapKit/MKShape.h>
+#import <darling-stub-forwarding.h>
 
 @implementation MKShape
 
+@dynamic coordinate;
+
+- (void)dealloc
+{
+    [_title release];
+    [_subtitle release];
+    [super dealloc];
+}
+
+- (NSString *)title
+{
+    return _title;
+}
+
+- (void)setTitle:(NSString *)title
+{
+    NSString *copy = [title copy];
+    [_title release];
+    _title = copy;
+}
+
+- (NSString *)subtitle
+{
+    return _subtitle;
+}
+
+- (void)setSubtitle:(NSString *)subtitle
+{
+    NSString *copy = [subtitle copy];
+    [_subtitle release];
+    _subtitle = copy;
+}
+
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+    DarlingStubForwardInvocation(self, anInvocation);
+}
+
++ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+{
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+}
+
++ (void)forwardInvocation:(NSInvocation *)anInvocation
+{
+    DarlingStubForwardInvocation(self, anInvocation);
 }
 
 @end

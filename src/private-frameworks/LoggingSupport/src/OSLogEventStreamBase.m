@@ -18,15 +18,33 @@
 */
 
 #import <LoggingSupport/OSLogEventStreamBase.h>
+#import <darling-stub-forwarding.h>
 
 @implementation OSLogEventStreamBase
 
+// flags and setFlags: live here, default 0 (black-box macOS 26.1 probe X97).
+- (unsigned long long)flags {
+    return _baseFlags;
+}
+
+- (void)setFlags:(unsigned long long)flags {
+    _baseFlags = flags;
+}
+
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+    DarlingStubForwardInvocation(self, anInvocation);
+}
+
++ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector {
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+}
+
++ (void)forwardInvocation:(NSInvocation *)anInvocation {
+    DarlingStubForwardInvocation(self, anInvocation);
 }
 
 @end

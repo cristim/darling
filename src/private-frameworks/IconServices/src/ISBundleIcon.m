@@ -21,14 +21,75 @@
 
 @implementation ISBundleIcon
 
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+@synthesize url = _url;
+@synthesize type = _type;
+
+- (instancetype)initWithBundleURL:(NSURL *)url type:(NSString *)type
 {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+	self = [super init];
+	if (self != nil) {
+		_url = [url copy];
+		_type = [type copy];
+	}
+	return self;
 }
 
-- (void)forwardInvocation:(NSInvocation *)anInvocation
+- (instancetype)initWithBundleURL:(NSURL *)url
 {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+	return [self initWithBundleURL:url type:nil];
+}
+
+- (instancetype)init
+{
+	return [self initWithBundleURL:nil type:nil];
+}
+
+- (void)dealloc
+{
+	[_url release];
+	[_type release];
+	[super dealloc];
+}
+
+- (NSURL *)URL
+{
+	return self.url;
+}
+
+- (id)copyWithZone:(NSZone *)zone
+{
+	(void)zone;
+	return [self retain];
+}
+
+- (BOOL)isEqual:(id)object
+{
+	if (self == object) {
+		return YES;
+	}
+	if (![object isKindOfClass:[ISBundleIcon class]]) {
+		return NO;
+	}
+	ISBundleIcon *other = (ISBundleIcon *)object;
+	BOOL urlsEqual = (_url == other->_url) || (_url != nil && [_url isEqual:other->_url]);
+	if (!urlsEqual) {
+		return NO;
+	}
+	return (_type == other->_type) || (_type != nil && [_type isEqual:other->_type]);
+}
+
+- (NSUInteger)hash
+{
+	NSUInteger urlHash = (_url != nil) ? [_url hash] : (NSUInteger)0x9e3779b1U;
+	NSUInteger typeHash = (_type != nil) ? [_type hash] : (NSUInteger)0x85ebca6bU;
+	NSUInteger rot = (typeHash << 13) | (typeHash >> (sizeof(NSUInteger) * 8 - 13));
+	return urlHash ^ rot ^ (NSUInteger)0x517cc1b7U;
+}
+
+- (NSString *)description
+{
+	return [NSString stringWithFormat:@"<%@: %p, url: %@, type: %@>",
+		NSStringFromClass([self class]), self, _url, _type];
 }
 
 @end

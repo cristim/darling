@@ -17,18 +17,29 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <ImageCaptureCore/ICScannerFunctionalUnitDocumentFeeder.h>
+#import "ICScannerPrivate.h"
 
 @implementation ICScannerFunctionalUnitDocumentFeeder
 
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+@synthesize duplexScanningEnabled = _duplexScanningEnabled;
+
+- (BOOL)supportsDuplexScanning
 {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+    return _description->duplexSource != nil;
 }
 
-- (void)forwardInvocation:(NSInvocation *)anInvocation
+// SANE has no standard way to ask. A scan of an empty feeder ends with an error.
+- (BOOL)documentLoaded
 {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+    return YES;
+}
+
+- (void)getSettings:(ICScanSettings *)settings overview:(BOOL)overview
+{
+    [super getSettings:settings overview:overview];
+    if (_duplexScanningEnabled && _description->duplexSource) {
+        settings->source = _description->duplexSource;
+    }
 }
 
 @end

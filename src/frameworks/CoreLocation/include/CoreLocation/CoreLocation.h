@@ -60,16 +60,15 @@
 #import <CoreLocation/_CLRangingPeerDistanceInternal.h>
 #import <CoreLocation/_CLRangingPeer.h>
 #import <CoreLocation/_CLRangingPeerDistance.h>
-
-@protocol CLLocationManagerDelegate
-@end
+#import <CoreLocation/CLError.h>
+#import <CoreLocation/CLErrorDomain.h>
 
 void* CLClientCreateIso6709Notation(void);
 void* CLClientCreateWithBundleIdentifierAndPath(void);
 void* CLClientCreateWithBundleIdentifierAndPathOnRunLoop(void);
 void* CLClientDisplayStats(void);
 void* CLClientGetAuthorizationStatus(void);
-void* CLClientGetDistanceCoordinates(void);
+double CLClientGetDistanceCoordinates(CLLocationCoordinate2D from, CLLocationCoordinate2D to);
 void* CLClientGetDistanceHighPrecision(void);
 void* CLClientGetError(void);
 void* CLClientGetHeading(void);
@@ -107,9 +106,7 @@ void* CLGetControlPlaneStatusReport(void);
 void* CLGetLocationDefault(void);
 void* CLGetStatusBarIconState(void);
 void* CLInternalPerformMigration(void);
-void* CLLocationCoordinate2DGetDistanceFrom(void);
-void* CLLocationCoordinate2DIsValid(void);
-void* CLLocationCoordinate2DMake(void);
+double CLLocationCoordinate2DGetDistanceFrom(const CLLocationCoordinate2D *from, const CLLocationCoordinate2D *to);
 void* CLPingDaemon(void);
 void* CLSetLocationDefault(void);
 void* CLSetMapMatchingRouteHint(void);

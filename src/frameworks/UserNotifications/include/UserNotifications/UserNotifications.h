@@ -36,6 +36,7 @@
 #import <UserNotifications/_UNNotificationServiceExtensionRemoteXPCInterface.h>
 #import <UserNotifications/_UNNotificationServiceExtensionXPCInterface.h>
 #import <UserNotifications/UNLocalizedStringFactory.h>
+#import <UserNotifications/NSString+UserNotifications.h>
 #import <UserNotifications/UNNotificationTrigger.h>
 #import <UserNotifications/UNCalendarNotificationTrigger.h>
 #import <UserNotifications/UNLegacyNotificationTrigger.h>
@@ -43,12 +44,11 @@
 #import <UserNotifications/UNPushNotificationTrigger.h>
 #import <UserNotifications/UNTimeIntervalNotificationTrigger.h>
 #import <UserNotifications/_UNNotificationServiceExtensionRemoteContext.h>
+#import <UserNotifications/UNNotificationActionIcon.h>
 #import <UserNotifications/UNNotificationAction.h>
 #import <UserNotifications/UNTextInputNotificationAction.h>
 #import <UserNotifications/UNNotificationSettings.h>
-#import <UserNotifications/UNMutableNotificationSettings.h>
 #import <UserNotifications/UNNotificationAttachmentOptions.h>
-#import <UserNotifications/UNNotificationIcon.h>
 #import <UserNotifications/UNMovieNotificationAttachmentOptions.h>
 #import <UserNotifications/UNUserNotificationCenterDelegateConnectionListener.h>
 #import <UserNotifications/UNSecurityScopedURL.h>

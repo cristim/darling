@@ -17,6 +17,7 @@ You should have received a copy of the GNU General Public License
 along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 #include "AudioComponentManager.h"
+#include <algorithm>
 #include <cstdlib>
 #include <CoreFoundation/CoreFoundation.h>
 #include <CarbonCore/MacErrors.h>
@@ -72,6 +73,12 @@ static bool isString(CFStringRef str)
 	if (CFGetTypeID(str) != CFStringGetTypeID())
 		return false;
 	return true;
+}
+
+bool copyString(CFStringRef str, std::vector<char>& out)
+{
+	out.resize(CFStringGetMaximumSizeForEncoding(CFStringGetLength(str), kCFStringEncodingUTF8) + 1);
+	return CFStringGetCString(str, out.data(), out.size(), kCFStringEncodingUTF8);
 }
 
 static UInt32 stringToFourCC(CFStringRef str)
@@ -148,9 +155,9 @@ void AudioComponentManager::analyzeComponent(CFBundleRef bundle)
 		if (version)
 			CFNumberGetValue(version, kCFNumberSInt32Type, &versionValue);
 
-		registerComponent(&desc, CFStringGetCStringPtr(name, kCFStringEncodingUTF8), versionValue,
-			CFStringGetCStringPtr(bundlePath, kCFStringEncodingUTF8), CFStringGetCStringPtr(factoryFunction, kCFStringEncodingUTF8),
-			flags);
+		std::vector<char> nameChars, pathChars, factoryChars;
+		if (copyString(name, nameChars) && copyString(bundlePath, pathChars) && copyString(factoryFunction, factoryChars))
+			registerComponent(&desc, nameChars.data(), versionValue, pathChars.data(), factoryChars.data(), flags);
 
 		CFRelease(bundlePath);
 	}
@@ -158,8 +165,10 @@ void AudioComponentManager::analyzeComponent(CFBundleRef bundle)
 
 AudioComponentManager* AudioComponentManager::instance()
 {
-	static AudioComponentManager inst;
-	return &inst;
+	// Never destroyed: an atexit() handler or a termination routine registered before the first audio call runs after
+	// the destructors of this library's statics, and must still be able to dispose of its audio units.
+	static AudioComponentManager* inst = new AudioComponentManager;
+	return inst;
 }
 
 bool AudioComponentManager::isOurInstance(AudioComponentInstance instance)
@@ -186,9 +195,61 @@ AudioComponentInstance AudioComponentManager::audioUnitToInstance(AudioUnit unit
 }
 */
 
+static bool sameComponent(const AudioComponentDescription& a, const AudioComponentDescription& b)
+{
+	return a.componentType == b.componentType
+		&& a.componentSubType == b.componentSubType
+		&& a.componentManufacturer == b.componentManufacturer;
+}
+
+// Puts the matches in registration order, except that several versions of
+// the same component (identical type, subtype and manufacturer) come newest
+// first, as the Component Manager's version rule (componentDoAutoVersion)
+// describes. The versions take the places their component's entries had, so
+// other components keep their positions.
+void AudioComponentManager::orderMatches(std::vector<const RegisteredComponent*>& matches)
+{
+	// Component IDs are handed out in increasing order.
+	std::sort(matches.begin(), matches.end(), [](const RegisteredComponent* a, const RegisteredComponent* b) {
+		return uintptr_t(a->id) < uintptr_t(b->id);
+	});
+
+	std::vector<bool> placed(matches.size(), false);
+
+	for (size_t i = 0; i < matches.size(); i++)
+	{
+		if (placed[i])
+			continue;
+
+		std::vector<size_t> slots;
+		for (size_t j = i; j < matches.size(); j++)
+		{
+			if (!placed[j] && sameComponent(matches[i]->desc, matches[j]->desc))
+				slots.push_back(j);
+		}
+
+		std::vector<const RegisteredComponent*> versions;
+		for (size_t slot : slots)
+		{
+			versions.push_back(matches[slot]);
+			placed[slot] = true;
+		}
+
+		// Placeholders come last; equal versions keep their registration order.
+		std::stable_sort(versions.begin(), versions.end(), [](const RegisteredComponent* a, const RegisteredComponent* b) {
+			if (a->placeholder != b->placeholder)
+				return b->placeholder;
+			return a->version > b->version;
+		});
+
+		for (size_t k = 0; k < slots.size(); k++)
+			matches[slots[k]] = versions[k];
+	}
+}
+
 std::vector<AudioComponent> AudioComponentManager::findMatching(const AudioComponentDescription* cd)
 {
-	std::vector<AudioComponent> rv;
+	std::vector<const RegisteredComponent*> matches;
 	std::unique_lock<std::recursive_mutex> l(m_componentsMutex);
 
 	for (auto const& [componentId, d] : m_components)
@@ -204,17 +265,23 @@ std::vector<AudioComponent> AudioComponentManager::findMatching(const AudioCompo
 						if (!cd->componentManufacturer || !cd->componentSubType || !cd->componentType)
 							continue;
 					}
-					rv.push_back(d.id);
+					matches.push_back(&d);
 				}
 			}
 		}
 	}
 
+	orderMatches(matches);
+
+	std::vector<AudioComponent> rv;
+	rv.reserve(matches.size());
+	for (const RegisteredComponent* d : matches)
+		rv.push_back(d->id);
 	return rv;
 }
 
 AudioComponent AudioComponentManager::registerComponent(const AudioComponentDescription* desc, const char* name,
-		uint32_t version, AudioComponentFactoryFunction factory)
+		uint32_t version, AudioComponentFactoryFunction factory, bool placeholder)
 {
 	std::unique_lock<std::recursive_mutex> l(m_componentsMutex);
 
@@ -223,6 +290,7 @@ AudioComponent AudioComponentManager::registerComponent(const AudioComponentDesc
 	rc.name = name;
 	rc.version = version;
 	rc.factory = factory;
+	rc.placeholder = placeholder;
 	rc.id = (AudioComponent) uintptr_t(m_nextComponentId++);
 
 	m_components.insert({ rc.id, rc });
@@ -274,6 +342,9 @@ OSStatus AudioComponentManager::instantiate(AudioComponent c, AudioComponentInst
 		return invalidComponentID;
 
 	RegisteredComponent& regd = it->second;
+	if (regd.placeholder)
+		return invalidComponentID;
+
 	if (!regd.factory)
 	{
 		// Load the bundle
@@ -304,7 +375,10 @@ OSStatus AudioComponentManager::instantiate(AudioComponent c, AudioComponentInst
 	cid.object = regd.factory(&regd.desc);
 
 	if (!cid.object)
+	{
+		*out = nullptr;
 		return invalidComponentID;
+	}
 
 	m_componentInstances.insert({ *out, cid });
 
@@ -318,6 +392,14 @@ OSStatus AudioComponentManager::instantiate(AudioComponent c, AudioComponentInst
 	regd.instances++;
 
 	return status;
+}
+
+bool AudioComponentManager::canOpen(AudioComponent component)
+{
+	std::unique_lock<std::recursive_mutex> l(m_componentsMutex);
+	RegisteredComponent* regd = getById(component);
+
+	return !regd || !regd->placeholder;
 }
 
 OSStatus AudioComponentManager::dispose(AudioComponentInstance instance)

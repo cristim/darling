@@ -18,17 +18,37 @@
 */
 
 #import <ImageCaptureCore/ICCameraDevice.h>
+#import <darling-stub-forwarding.h>
+
+// The documentation gives no string values; macOS 26.7.3 reports the symbol name for each of these (black-box
+// observation). Test: tests/src/imagecapturecore_constants.m
+ICDeviceCapability const ICCameraDeviceCanDeleteOneFile = @"ICCameraDeviceCanDeleteOneFile";
+ICDeviceCapability const ICCameraDeviceCanDeleteAllFiles = @"ICCameraDeviceCanDeleteAllFiles";
+ICDeviceCapability const ICCameraDeviceCanTakePicture = @"ICCameraDeviceCanTakePicture";
+ICDeviceCapability const ICCameraDeviceCanSyncClock = @"ICCameraDeviceCanSyncClock";
+ICDownloadOption const ICSavedAncillaryFiles = @"ICSavedAncillaryFiles";
+ICDownloadOption const ICDeleteAfterSuccessfulDownload = @"ICDeleteAfterSuccessfulDownload";
 
 @implementation ICCameraDevice
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+    DarlingStubForwardInvocation(self, anInvocation);
+}
+
++ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+{
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+}
+
++ (void)forwardInvocation:(NSInvocation *)anInvocation
+{
+    DarlingStubForwardInvocation(self, anInvocation);
 }
 
 @end

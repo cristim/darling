@@ -18,17 +18,39 @@
 */
 
 #import <CloudKit/CKInternalError.h>
+#import <darling-stub-forwarding.h>
 
+// Test: tests/src/cloudkit_internal_error.m
 @implementation CKInternalError
+
++ (instancetype)errorWithCode:(NSInteger)code format:(NSString *)format, ...
+{
+    va_list arguments;
+    va_start(arguments, format);
+    NSString *text = [[NSString alloc] initWithFormat:format arguments:arguments];
+    va_end(arguments);
+    return [[self alloc] initWithDomain:@"CKInternalErrorDomain" code:code
+                               userInfo:@{ NSLocalizedDescriptionKey : text, @"CKErrorDescription" : text }];
+}
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+    DarlingStubForwardInvocation(self, anInvocation);
+}
+
++ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+{
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+}
+
++ (void)forwardInvocation:(NSInvocation *)anInvocation
+{
+    DarlingStubForwardInvocation(self, anInvocation);
 }
 
 @end

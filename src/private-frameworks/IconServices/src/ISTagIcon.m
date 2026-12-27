@@ -21,14 +21,55 @@
 
 @implementation ISTagIcon
 
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+@synthesize tag = _tag;
+
+- (instancetype)initWithTag:(NSString *)tag
 {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+	self = [super init];
+	if (self != nil) {
+		_tag = [tag copy];
+	}
+	return self;
 }
 
-- (void)forwardInvocation:(NSInvocation *)anInvocation
+- (instancetype)init
 {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+	return [self initWithTag:nil];
+}
+
+- (void)dealloc
+{
+	[_tag release];
+	[super dealloc];
+}
+
+- (id)copyWithZone:(NSZone *)zone
+{
+	(void)zone;
+	return [self retain];
+}
+
+- (BOOL)isEqual:(id)object
+{
+	if (self == object) {
+		return YES;
+	}
+	if (![object isKindOfClass:[ISTagIcon class]]) {
+		return NO;
+	}
+	ISTagIcon *other = (ISTagIcon *)object;
+	return (_tag == other->_tag) || (_tag != nil && [_tag isEqual:other->_tag]);
+}
+
+- (NSUInteger)hash
+{
+	return (_tag != nil) ? [_tag hash] ^ (NSUInteger)0x27d4eb2fU : (NSUInteger)0x165667b1U;
+}
+
+- (NSString *)description
+{
+	return [NSString stringWithFormat:@"<%@: %p, tag: %@>",
+		NSStringFromClass([self class]), self, _tag];
 }
 
 @end

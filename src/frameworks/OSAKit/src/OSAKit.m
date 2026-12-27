@@ -148,3 +148,26 @@ void* scriptAssistantCaseCompareItems(void)
     if (verbose) puts("STUB: scriptAssistantCaseCompareItems called");
     return NULL;
 }
+
+NSString* const OSAScriptErrorMessageKey = @"OSAScriptErrorMessageKey";
+NSString* const OSAScriptErrorBriefMessageKey = @"OSAScriptErrorBriefMessageKey";
+NSString* const OSAScriptErrorNumberKey = @"OSAScriptErrorNumberKey";
+NSString* const OSAScriptErrorPartialResultKey = @"OSAScriptErrorPartialResultKey";
+NSString* const OSAScriptErrorOffendingObjectKey = @"OSAScriptErrorOffendingObjectKey";
+NSString* const OSAScriptErrorExpectedTypeKey = @"OSAScriptErrorExpectedTypeKey";
+NSString* const OSAScriptErrorAppAddressKey = @"OSAScriptErrorAppAddressKey";
+NSString* const OSAScriptErrorAppNameKey = @"OSAScriptErrorAppNameKey";
+NSString* const OSAScriptErrorRangeKey = @"OSAScriptErrorRangeKey";
+
+// Old names; each value must stay identical to its Key constant above.
+NSString* const OSAScriptErrorMessage = @"OSAScriptErrorMessageKey";
+NSString* const OSAScriptErrorNumber = @"OSAScriptErrorNumberKey";
+NSString* const OSAScriptErrorAppName = @"OSAScriptErrorAppNameKey";
+NSString* const OSAScriptErrorBriefMessage = @"OSAScriptErrorBriefMessageKey";
+NSString* const OSAScriptErrorRange = @"OSAScriptErrorRangeKey";
+
+NSString* const OSAStorageScriptType = @"script";
+NSString* const OSAStorageScriptBundleType = @"script bundle";
+NSString* const OSAStorageApplicationType = @"application";
+NSString* const OSAStorageApplicationBundleType = @"application bundle";
+NSString* const OSAStorageTextType = @"text";

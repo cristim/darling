@@ -19,6 +19,17 @@ add_framework(MapKit
 
     SOURCES
         src/MapKit.m
+        src/MKStringConstants.m
+        src/MKMapsAppNames.m
+        src/MKGeometry.m
+        src/MKMapConfiguration.m
+        src/MKPointOfInterestFilter.m
+        src/MKLocalPointsOfInterestRequest.m
+        src/MKLookAroundViewController.m
+        src/MKMarkerAnnotationView.m
+        src/MKMapControls.m
+        src/MKPitchButton.m
+        src/MKMapFeatureAnnotation.m
         src/MKMouseOverLabelRecognizer.m
         src/MKURLParser.m
         src/MKPlaceSectionHeaderView.m
@@ -181,6 +192,8 @@ add_framework(MapKit
         src/_MKMapViewSuspendedEffectsToken.m
         src/MKPlaceSectionRowView.m
         src/MKMapItemIdentifier.m
+        src/MKMapItemRequest.m
+        src/MKReverseGeocodingRequest.m
         src/MKBlurBackingLayer.m
         src/_MXExtensionHostContext.m
         src/MKEmptyTextAttachmentCell.m
@@ -252,6 +265,9 @@ add_framework(MapKit
         src/MKPinAnnotationView.m
         src/_MKStackingViewControllerHeaderView.m
         src/MKMultiPoint.m
+        src/MKMultiPolygon.m
+        src/MKMultiPolyline.m
+        src/MKGeoJSONDecoder.m
         src/MKAttributeUtils.m
         src/MKPolygon.m
         src/MKWalletMerchantLookupRequest.m
@@ -396,4 +412,10 @@ add_framework(MapKit
         system
         objc
         Foundation
+        AppKit
+        CoreFoundation
+        CoreLocation
 )
+
+# The Mac Catalyst framework of the same name: its views stand on UIKit.
+add_subdirectory(iOSSupport)

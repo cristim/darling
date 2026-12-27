@@ -13,6 +13,7 @@ generate_sdk_framework(PDFKit
 )
 
 add_framework(PDFKit
+    IOSSUPPORT_ALIAS
     FAT
     CURRENT_VERSION
     VERSION ${FRAMEWORK_VERSION}
@@ -25,6 +26,7 @@ add_framework(PDFKit
         src/PDFAnnotationFreeText.m
         src/PDFDocumentPrivate.m
         src/PDFDocument.m
+        src/PDFDocumentFind.m
         src/SelectionRectInfo.m
         src/PDFPageLayerEffectPrivate.m
         src/PDFSelectionLayer.m
@@ -37,6 +39,8 @@ add_framework(PDFKit
         src/PDFViewLayoutPrivate.m
         src/PDFViewLayout.m
         src/PDFPasswordViewController.m
+        src/PDFEncryptionOptionsEditor.m
+        src/PDFEncryptionOptionsViewer.m
         src/PDFActionNamedPrivateVars.m
         src/PDFActionNamed.m
         src/PDFIconView.m
@@ -58,6 +62,10 @@ add_framework(PDFKit
         src/PDFMarkupStylePickerCell.m
         src/PDFMarkupStylePickerPrivate.m
         src/PDFMarkupStylePicker.m
+        src/PDFViewGeometry.m
+        src/PDFViewMouse.m
+        src/PDFViewSelection.m
+        src/PDFViewScrollView.m
         src/PDFClipView.m
         src/PDFScrollViewPrivate.m
         src/PDFScrollView.m
@@ -65,6 +73,10 @@ add_framework(PDFKit
         src/PDFAnnotationCircle.m
         src/PDFTileSurface.m
         src/TileRenderRequest.m
+        src/PDFTextCMap.m
+        src/PDFTextEncoding.m
+        src/PDFTextFont.m
+        src/PDFPageText.m
         src/PDFTilePoolPrivate.m
         src/PDFTilePool.m
         src/PDFAnnotationStampPrivateVars.m
@@ -165,6 +177,7 @@ add_framework(PDFKit
         src/PDFAnnotationPopup.m
         src/PDFViewPrivate.m
         src/PDFView.m
+        src/PDFAnnotationController.m
         src/PDFDocumentContentView.m
         src/PDFDocumentViewPrivate.m
         src/PDFDocumentView.m
@@ -186,5 +199,7 @@ add_framework(PDFKit
         system
         objc
         Foundation
+        CoreGraphics
         AppKit
+        Onyx2D
 )

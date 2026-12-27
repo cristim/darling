@@ -17,18 +17,31 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
-#import <CoreUI/CUINamedVectorPDFImage.h>
+#import "CUINamedPrivate.h"
 
 @implementation CUINamedVectorPDFImage
 
-- (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+- (void)dealloc
 {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+    CGPDFDocumentRelease(_pdfDocument);
+    [super dealloc];
 }
 
-- (void)forwardInvocation:(NSInvocation *)anInvocation
+- (CGPDFDocumentRef)pdfDocument
 {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+    @synchronized(self) {
+        if (_pdfDocument == NULL && [self _document] != nil) {
+            CGDataProviderRef provider = CGDataProviderCreateWithCFData((CFDataRef) [self _document]);
+            _pdfDocument = CGPDFDocumentCreateWithProvider(provider);
+            CGDataProviderRelease(provider);
+        }
+        return _pdfDocument;
+    }
+}
+
+- (NSData *)_pdfData
+{
+    return [self _document];
 }
 
 @end

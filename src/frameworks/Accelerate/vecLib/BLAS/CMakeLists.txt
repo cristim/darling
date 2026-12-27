@@ -6,6 +6,7 @@ set(DYLIB_CURRENT_VERSION "1.0.0")
 
 add_darling_library(BLAS SHARED
     src/BLAS.c
+    src/cblas_ops.c
 )
 make_fat(BLAS)
 target_link_libraries(BLAS system)
@@ -18,3 +19,6 @@ InstallSymlink(
 	Versions/A/libBLAS.dylib
 	${CMAKE_INSTALL_PREFIX}/libexec/darling/System/Library/Frameworks/Accelerate.framework/Versions/A/Frameworks/vecLib.framework/libBLAS.dylib
 )
+
+accelerate_ppc_dylib(BLAS
+	SOURCES src/BLAS.c src/cblas_ops.c)

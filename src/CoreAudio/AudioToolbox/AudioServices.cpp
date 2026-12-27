@@ -18,6 +18,8 @@
 */
 
 #include <AudioToolbox/AudioServices.h>
+#include <Block.h>
+#include <dispatch/dispatch.h>
 
 OSStatus AudioServicesAddSystemSoundCompletion(SystemSoundID inSystemSoundID, CFRunLoopRef inRunLoop, CFStringRef inRunLoopMode, AudioServicesSystemSoundCompletionProc inCompletionRoutine, void *inClientData)
 {
@@ -40,7 +42,56 @@ OSStatus AudioServicesDisposeSystemSoundID(SystemSoundID inSystemSoundID)
     return 0;
 }
 
+void AudioServicesPlayAlertSound(SystemSoundID inSystemSoundID)
+{
+    // Like AudioServicesPlaySystemSound, but may also vibrate on devices that can; no sound output yet.
+    AudioServicesPlaySystemSound(inSystemSoundID);
+}
+
 void AudioServicesPlaySystemSound(SystemSoundID inSystemSoundID)
 {
     printf("STUB %s\n", __PRETTY_FUNCTION__);
+}
+
+#ifdef __BLOCKS__
+// Darling plays no system sounds, so a sound is over as soon as it is asked for.
+static void completeSoundAsync(void (^inCompletionBlock)(void))
+{
+    if (inCompletionBlock != NULL)
+        dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), inCompletionBlock);
+}
+
+void AudioServicesPlayAlertSoundWithCompletion(SystemSoundID inSystemSoundID, void (^inCompletionBlock)(void))
+{
+    AudioServicesPlayAlertSound(inSystemSoundID);
+    completeSoundAsync(inCompletionBlock);
+}
+
+void AudioServicesPlaySystemSoundWithCompletion(SystemSoundID inSystemSoundID, void (^inCompletionBlock)(void))
+{
+    AudioServicesPlaySystemSound(inSystemSoundID);
+    completeSoundAsync(inCompletionBlock);
+}
+#endif
+
+void AudioServicesRemoveSystemSoundCompletion(SystemSoundID inSystemSoundID)
+{
+    // AudioServicesAddSystemSoundCompletion doesn't register anything yet, so there is nothing to remove.
+}
+
+// Darling has no system sound server, so no Audio Services property (e.g. the user's alert
+// volume or sound effect preferences) is available; callers keep their defaults.
+OSStatus AudioServicesGetPropertyInfo(AudioServicesPropertyID inPropertyID, UInt32 inSpecifierSize, const void *inSpecifier, UInt32 *outPropertyDataSize, Boolean *outWritable)
+{
+    return kAudioServicesUnsupportedPropertyError;
+}
+
+OSStatus AudioServicesGetProperty(AudioServicesPropertyID inPropertyID, UInt32 inSpecifierSize, const void *inSpecifier, UInt32 *ioPropertyDataSize, void *outPropertyData)
+{
+    return kAudioServicesUnsupportedPropertyError;
+}
+
+OSStatus AudioServicesSetProperty(AudioServicesPropertyID inPropertyID, UInt32 inSpecifierSize, const void *inSpecifier, UInt32 inPropertyDataSize, const void *inPropertyData)
+{
+    return kAudioServicesUnsupportedPropertyError;
 }

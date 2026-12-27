@@ -18,17 +18,35 @@
 */
 
 #import <OpenDirectory/ODConfiguration.h>
+#import <darling-stub-forwarding.h>
 
 @implementation ODConfiguration
 
+@synthesize nodeName, comment, defaultMappings, templateName, virtualSubnodes, hideRegistration,
+    preferredDestinationHostName, preferredDestinationHostPort, trustAccount, trustMetaAccount,
+    trustKerberosPrincipal, trustType, trustUsesMutualAuthentication, trustUsesKerberosKeytab,
+    trustUsesSystemKeychain, packetSigning, packetEncryption, manInTheMiddleProtection,
+    queryTimeoutInSeconds, connectionSetupTimeoutInSeconds, connectionIdleTimeoutInSeconds,
+    defaultModuleEntries, authenticationModuleEntries, discoveryModuleEntries, generalModuleEntries;
+
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
 {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation
 {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+    DarlingStubForwardInvocation(self, anInvocation);
+}
+
++ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector
+{
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+}
+
++ (void)forwardInvocation:(NSInvocation *)anInvocation
+{
+    DarlingStubForwardInvocation(self, anInvocation);
 }
 
 @end

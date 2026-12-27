@@ -1,6 +1,8 @@
 #ifndef COREAUDIOTYPES_H
 #define COREAUDIOTYPES_H
+#include <TargetConditionals.h>
 #include <MacTypes.h>
+#include <CoreFoundation/CFAvailability.h>
 
 #define COREAUDIOTYPES_VERSION 1052
 
@@ -63,6 +65,12 @@ struct AudioStreamBasicDescription
     UInt32 mReserved;
 };
 typedef struct AudioStreamBasicDescription AudioStreamBasicDescription;
+struct AudioStreamRangedDescription
+{
+    AudioStreamBasicDescription mFormat;
+    AudioValueRange mSampleRateRange;
+};
+typedef struct AudioStreamRangedDescription AudioStreamRangedDescription;
 
 
 
@@ -145,7 +153,11 @@ enum
 
 
 
+#if TARGET_RT_BIG_ENDIAN
+    kAudioFormatFlagsNativeEndian = kAudioFormatFlagIsBigEndian,
+#else
     kAudioFormatFlagsNativeEndian = 0,
+#endif
 
 
     kAudioFormatFlagsCanonical  = kAudioFormatFlagIsFloat | kAudioFormatFlagsNativeEndian | kAudioFormatFlagIsPacked,
@@ -343,7 +355,7 @@ enum
 
 
 
-typedef UInt32 AudioChannelBitmap; enum
+typedef CF_OPTIONS(UInt32, AudioChannelBitmap)
 {
     kAudioChannelBit_Left = (1U<<0),
     kAudioChannelBit_Right = (1U<<1),
@@ -364,7 +376,7 @@ typedef UInt32 AudioChannelBitmap; enum
     kAudioChannelBit_TopBackCenter = (1U<<16),
     kAudioChannelBit_TopBackRight = (1U<<17)
 };
-typedef UInt32 AudioChannelFlags; enum
+typedef CF_OPTIONS(UInt32, AudioChannelFlags)
 {
     kAudioChannelFlags_AllOff = 0,
     kAudioChannelFlags_RectangularCoordinates = (1U<<0),
@@ -537,6 +549,17 @@ enum
     kAudioChannelLayoutTag_DTS_8_1_A = (180U<<16) | 9,
     kAudioChannelLayoutTag_DTS_8_1_B = (181U<<16) | 9,
     kAudioChannelLayoutTag_DTS_6_1_D = (182U<<16) | 7,
+
+    kAudioChannelLayoutTag_WAVE_2_1 = kAudioChannelLayoutTag_DVD_4,
+    kAudioChannelLayoutTag_WAVE_3_0 = kAudioChannelLayoutTag_MPEG_3_0_A,
+    kAudioChannelLayoutTag_WAVE_4_0_A = kAudioChannelLayoutTag_ITU_2_2,
+    kAudioChannelLayoutTag_WAVE_4_0_B = (185U<<16) | 4,
+    kAudioChannelLayoutTag_WAVE_5_0_A = kAudioChannelLayoutTag_MPEG_5_0_A,
+    kAudioChannelLayoutTag_WAVE_5_0_B = (186U<<16) | 5,
+    kAudioChannelLayoutTag_WAVE_5_1_A = kAudioChannelLayoutTag_MPEG_5_1_A,
+    kAudioChannelLayoutTag_WAVE_5_1_B = (187U<<16) | 6,
+    kAudioChannelLayoutTag_WAVE_6_1 = (188U<<16) | 7,
+    kAudioChannelLayoutTag_WAVE_7_1 = (189U<<16) | 8,
 
     kAudioChannelLayoutTag_HOA_ACN_SN3D = (190U<<16) | 0,
 

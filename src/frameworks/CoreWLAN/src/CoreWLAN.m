@@ -22,7 +22,38 @@
 #include <stdlib.h>
 #include <stdio.h>
 
+NSString *const CWErrorDomain = @"com.apple.coreWLAN.error";
+NSString *const kCWAssocKey8021XProfile = @"ASSOC_KEY_8021X_PROFILE";
+NSString *const kCWAssocKeyPassphrase = @"ASSOC_KEY_PASSPHRASE";
+NSString *const kCWBSSIDDidChangeNotification = @"com.apple.coreWLAN.notification.bssid.legacy";
+NSString *const kCWCountryCodeDidChangeNotification = @"com.apple.coreWLAN.notification.countryCode.legacy";
+NSString *const kCWErrorDomain = @"com.apple.coreWLAN.error";
+NSString *const kCWIBSSKeyChannel = @"IBSS_KEY_CHANNEL";
+NSString *const kCWIBSSKeyPassphrase = @"IBSS_KEY_PASSPHRASE";
+NSString *const kCWIBSSKeySSID = @"IBSS_KEY_SSID";
+NSString *const kCWLinkDidChangeNotification = @"com.apple.coreWLAN.notification.link.legacy";
+NSString *const kCWModeDidChangeNotification = @"com.apple.coreWLAN.notification.mode.legacy";
+NSString *const kCWPowerDidChangeNotification = @"com.apple.coreWLAN.notification.power.legacy";
+NSString *const kCWSSIDDidChangeNotification = @"com.apple.coreWLAN.notification.ssid.legacy";
+NSString *const kCWScanKeyBSSID = @"BSSID";
+NSString *const kCWScanKeyDwellTime = @"SCAN_DWELL_TIME";
 NSString *const kCWScanKeyMerge = @"SCAN_MERGE";
+NSString *const kCWScanKeyRestTime = @"SCAN_REST_TIME";
+NSString *const kCWScanKeySSID = @"SSID_STR";
+NSString *const kCWScanKeyScanType = @"SCAN_TYPE";
+
+// Nothing posts these. Values are those of macOS 26.7.3.
+// Test: tests/src/corewlan_notification_names.m
+NSString *const CWBSSIDDidChangeNotification = @"com.apple.coreWLAN.notification.bssid";
+NSString *const CWCountryCodeDidChangeNotification = @"com.apple.coreWLAN.notification.countryCode";
+NSString *const CWLinkDidChangeNotification = @"com.apple.coreWLAN.notification.link";
+NSString *const CWLinkQualityDidChangeNotification = @"com.apple.coreWLAN.notification.linkQuality";
+NSString *const CWLinkQualityNotificationRSSIKey = @"LinkQualityNotificationRSSIKey";
+NSString *const CWLinkQualityNotificationTransmitRateKey = @"LinkQualityNotificationTransmitRateKey";
+NSString *const CWModeDidChangeNotification = @"com.apple.coreWLAN.notification.mode";
+NSString *const CWPowerDidChangeNotification = @"com.apple.coreWLAN.notification.power";
+NSString *const CWSSIDDidChangeNotification = @"com.apple.coreWLAN.notification.ssid";
+NSString *const CWScanCacheDidUpdateNotification = @"com.apple.coreWLAN.notification.scanCache";
 
 static int verbose = 0;
 

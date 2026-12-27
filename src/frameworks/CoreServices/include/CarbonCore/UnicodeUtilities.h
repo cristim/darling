@@ -55,6 +55,7 @@ OSStatus UCCompareTextDefault(uint32_t options, const UniChar* text1, unsigned l
 OSStatus UCCompareTextNoLocale(uint32_t options, const UniChar* text1, unsigned long text1len, const UniChar* text2, unsigned long text2len, Boolean* equiv, int32_t* order);
 
 typedef UInt16 UCKeyOutput;
+typedef UInt16 UCKeyCharSeq;
 
 enum {
   kUCKeyLayoutHeaderFormat      = 0x1002,
@@ -65,6 +66,39 @@ enum {
   kUCKeyStateTerminatorsFormat  = 0x6001,
   kUCKeySequenceDataIndexFormat = 0x7001
 };
+
+// A state record maps the pending dead-key state to an output. If the state is zero, the record
+// gives stateZeroCharData and moves to stateZeroNextState. Otherwise a matching entry in
+// stateEntryData gives its character and next state; with no matching entry the state terminator
+// is given, followed by stateZeroCharData, and the state becomes stateZeroNextState.
+struct UCKeyStateRecord {
+  UCKeyCharSeq        stateZeroCharData;
+  UInt16              stateZeroNextState;
+  UInt16              stateEntryCount;
+  UInt16              stateEntryFormat;
+  UInt32              stateEntryData[1];
+};
+typedef struct UCKeyStateRecord         UCKeyStateRecord;
+
+enum {
+  kUCKeyStateEntryTerminalFormat = 0x0001,
+  kUCKeyStateEntryRangeFormat   = 0x0002
+};
+
+struct UCKeyStateEntryTerminal {
+  UInt16              curState;
+  UCKeyCharSeq        charData;
+};
+typedef struct UCKeyStateEntryTerminal  UCKeyStateEntryTerminal;
+
+struct UCKeyStateEntryRange {
+  UInt16              curStateStart;
+  UInt8               curStateRange;
+  UInt8               deltaMultiplier;
+  UCKeyCharSeq        charData;
+  UInt16              nextState;
+};
+typedef struct UCKeyStateEntryRange     UCKeyStateEntryRange;
 
 struct UCKeyboardTypeHeader {
   UInt32              keyboardTypeFirst;
@@ -108,6 +142,49 @@ struct UCKeyToCharTableIndex {
 };
 typedef struct UCKeyToCharTableIndex    UCKeyToCharTableIndex;
 
+struct UCKeyStateRecordsIndex {
+  UInt16              keyStateRecordsIndexFormat;
+  UInt16              keyStateRecordCount;
+  UInt32              keyStateRecordOffsets[1];
+};
+typedef struct UCKeyStateRecordsIndex   UCKeyStateRecordsIndex;
+
+struct UCKeyStateTerminators {
+  UInt16              keyStateTerminatorsFormat;
+  UInt16              keyStateTerminatorCount;
+  UCKeyCharSeq        keyStateTerminators[1];
+};
+typedef struct UCKeyStateTerminators    UCKeyStateTerminators;
+
+struct UCKeySequenceDataIndex {
+  UInt16              keySequenceDataIndexFormat;
+  UInt16              charSequenceCount;
+  UInt16              charSequenceOffsets[1];
+};
+typedef struct UCKeySequenceDataIndex   UCKeySequenceDataIndex;
+
+enum {
+  kUCKeyOutputStateIndexMask    = 0x4000,
+  kUCKeyOutputSequenceIndexMask = 0x8000,
+  kUCKeyOutputTestForIndexMask  = 0xC000,
+  kUCKeyOutputGetIndexMask      = 0x3FFF
+};
+
+enum {
+  kUCKeyActionDown    = 0,
+  kUCKeyActionUp      = 1,
+  kUCKeyActionAutoKey = 2,
+  kUCKeyActionDisplay = 3
+};
+
+enum {
+  kUCKeyTranslateNoDeadKeysBit  = 0
+};
+
+enum {
+  kUCKeyTranslateNoDeadKeysMask = 1L << kUCKeyTranslateNoDeadKeysBit
+};
+
 extern OSStatus  UCKeyTranslate(
   const UCKeyboardLayout *  keyLayoutPtr,
   UInt16                    virtualKeyCode,
@@ -119,6 +196,49 @@ extern OSStatus  UCKeyTranslate(
   UniCharCount              maxStringLength,
   UniCharCount *            actualStringLength,
   UniChar                   unicodeString[]);
+
+// Unicode type select: the keystrokes typed in a list are buffered, and the item that the buffer is closest to is found
+typedef struct OpaqueUCTypeSelectRef* UCTypeSelectRef;
+typedef UInt16 UCTypeSelectOptions;
+enum {
+	kUCTSOptionsNoneMask = 0,
+	kUCTSOptionsReleaseStringMask = 1,
+	kUCTSOptionsDataIsOrderedMask = 2
+};
+enum {
+	kUCTypeSelectMaxListSize = (UInt32) 0xFFFFFFFF
+};
+typedef Boolean (*IndexToUCStringProcPtr)(UInt32 index, void* listDataPtr, void* refcon, CFStringRef* outString, UCTypeSelectOptions* tsOptions);
+typedef IndexToUCStringProcPtr IndexToUCStringUPP;
+
+OSStatus UCTypeSelectCreateSelector(LocaleRef locale, LocaleOperationVariant opVariant, uint32_t options, UCTypeSelectRef* newSelector);
+OSStatus UCTypeSelectFlushSelectorData(UCTypeSelectRef ref);
+OSStatus UCTypeSelectReleaseSelector(UCTypeSelectRef* ref);
+Boolean UCTypeSelectWouldResetBuffer(UCTypeSelectRef inRef, CFStringRef inText, double inEventTime);
+OSStatus UCTypeSelectAddKeyToSelector(UCTypeSelectRef inRef, CFStringRef inText, double inEventTime, Boolean* updateFlag);
+OSStatus UCTypeSelectFindItem(UCTypeSelectRef ref, UInt32 listSize, void* listDataPtr, void* refcon, IndexToUCStringUPP userUPP, UInt32* closestItem);
+
+// Text boundaries (deprecated since Mac OS X 10.6)
+typedef struct OpaqueTextBreakLocatorRef* TextBreakLocatorRef;
+typedef UInt32 UCTextBreakType;
+enum {
+	kUCTextBreakCharMask = 1L << 0,
+	kUCTextBreakClusterMask = 1L << 2,
+	kUCTextBreakWordMask = 1L << 4,
+	kUCTextBreakLineMask = 1L << 6,
+	kUCTextBreakParagraphMask = 1L << 8
+};
+typedef UInt32 UCTextBreakOptions;
+enum {
+	kUCTextBreakLeadingEdgeMask = 1L << 0,
+	kUCTextBreakGoBackwardsMask = 1L << 1,
+	kUCTextBreakIterateMask = 1L << 2
+};
+typedef UInt32 UniCharArrayOffset;
+
+OSStatus UCCreateTextBreakLocator(LocaleRef locale, LocaleOperationVariant opVariant, UCTextBreakType breakTypes, TextBreakLocatorRef* breakRef);
+OSStatus UCFindTextBreak(TextBreakLocatorRef breakRef, UCTextBreakType breakType, UCTextBreakOptions options, const UniChar* textPtr, UniCharCount textLength, UniCharArrayOffset startOffset, UniCharArrayOffset* breakOffset);
+OSStatus UCDisposeTextBreakLocator(TextBreakLocatorRef* breakRef);
 
 
 #ifdef __cplusplus

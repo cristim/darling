@@ -18,15 +18,58 @@
 */
 
 #import <WebKit/WKSnapshotConfiguration.h>
+#import "WKStubForwarding.h"
+
+// 64-bit only, like on macOS; the 32-bit slice keeps the stub.
+// Test: tests/src/webkit_capture_configurations.m
+#if __LP64__
+
+@implementation WKSnapshotConfiguration
+
+- (instancetype)init {
+    if ((self = [super init])) {
+        _rect = CGRectNull;
+        _afterScreenUpdates = YES;
+    }
+    return self;
+}
+
+- (id)copyWithZone:(NSZone *)zone {
+    WKSnapshotConfiguration *copy = [[[self class] allocWithZone:zone] init];
+    copy.rect = _rect;
+    copy.snapshotWidth = _snapshotWidth;
+    copy.afterScreenUpdates = _afterScreenUpdates;
+    return copy;
+}
+
+WK_FORWARD_UNIMPLEMENTED_SELECTORS
+
+@end
+
+#else
+
+#pragma clang diagnostic ignored "-Wobjc-property-implementation"
+#pragma clang diagnostic ignored "-Wincomplete-implementation"
+#pragma clang diagnostic ignored "-Wprotocol"
 
 @implementation WKSnapshotConfiguration
 
 - (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector {
-    return [NSMethodSignature signatureWithObjCTypes: "v@:"];
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
 }
 
 - (void)forwardInvocation:(NSInvocation *)anInvocation {
-    NSLog(@"Stub called: %@ in %@", NSStringFromSelector([anInvocation selector]), [self class]);
+    DarlingStubForwardInvocation(self, anInvocation);
+}
+
++ (NSMethodSignature *)methodSignatureForSelector:(SEL)aSelector {
+    return [super methodSignatureForSelector: aSelector] ?: DarlingStubMethodSignature(aSelector);
+}
+
++ (void)forwardInvocation:(NSInvocation *)anInvocation {
+    DarlingStubForwardInvocation(self, anInvocation);
 }
 
 @end
+
+#endif
