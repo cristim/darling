@@ -12,8 +12,8 @@ generate_sdk_framework(MapKit
     HEADER "include/MapKit"
 )
 
-add_framework(MapKit
-    FAT
+# Separate slices: the Swift object exists for the 64-bit ones only.
+add_separated_framework(MapKit
     CURRENT_VERSION
     VERSION ${FRAMEWORK_VERSION}
 
@@ -416,6 +416,30 @@ add_framework(MapKit
         CoreFoundation
         CoreLocation
 )
+
+# The Swift API is part of the framework, as on macOS.
+if (TARGET swiftGeoToolbox)
+    set(DARLING_SWIFT_STDLIB_MODULES "${DARLING_SWIFT_SOURCE_DIR}/stdlib-modules")
+    add_darling_swift_object(MapKit
+        SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/swift/MKMapItemRequest.swift"
+        MODULES CoreLocation Foundation GeoToolbox
+        FLAGS -import-underlying-module -enable-library-evolution -module-link-name MapKit
+            -Xcc -fmodule-map-file=${DARLING_TOP_DIRECTORY}/src/external/swift/overlays/shims/overlay-shims.modulemap
+            -Xcc "-fmodule-map-file=${CMAKE_CURRENT_SOURCE_DIR}/swift/module.modulemap")
+    list(GET DARLING_ARCHS_64BIT 0 first_arch)
+    foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+        target_sources(MapKit_${arch} PRIVATE ${MapKit_OBJECT})
+        # The slices share the object, and with Makefiles both would compile it at the same time.
+        if (NOT arch STREQUAL first_arch)
+            add_dependencies(MapKit_${arch} MapKit_${first_arch})
+        endif()
+        set_property(TARGET MapKit_${arch} APPEND_STRING PROPERTY LINK_FLAGS
+            " -mmacosx-version-min=${DARLING_SWIFT_DEPLOYMENT_TARGET} \"-Wl,-L,${CMAKE_BINARY_DIR}/src/external/swift\" \"-Wl,-L,${DARLING_SWIFT_SOURCE_DIR}\"")
+        target_link_libraries(MapKit_${arch} PRIVATE
+            "${DARLING_SWIFT_SOURCE_DIR}/libswiftCore.dylib" swiftCoreLocation swiftFoundation swiftGeoToolbox)
+        add_dependencies(MapKit_${arch} swiftCoreLocation swiftFoundation swiftGeoToolbox)
+    endforeach()
+endif()
 
 # The Mac Catalyst framework of the same name: its views stand on UIKit.
 add_subdirectory(iOSSupport)
