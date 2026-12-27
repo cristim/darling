@@ -34,47 +34,36 @@ static NSMatrix *make(int mode) {
     for (int i = 0; i < 6; i++) [[[m cells] objectAtIndex: i] setStringValue: [@"aaaaaaaaa" substringToIndex: i + 1]];
     [[w contentView] addSubview: m]; return m;
 }
-static void click(int row, int col) {
+static BOOL viaWindow; static void click(int row, int col) {
     NSRect f = [m cellFrameAtRow: row column: col]; NSPoint p = [m convertPoint: NSMakePoint(NSMidX(f), NSMidY(f)) toView: nil];
     NSEvent *d = [NSEvent mouseEventWithType: NSEventTypeLeftMouseDown location: p modifierFlags: 0 timestamp: 0 windowNumber: [w windowNumber] context: nil eventNumber: 0 clickCount: 1 pressure: 1];
     NSEvent *u = [NSEvent mouseEventWithType: NSEventTypeLeftMouseUp location: p modifierFlags: 0 timestamp: 0 windowNumber: [w windowNumber] context: nil eventNumber: 0 clickCount: 1 pressure: 0];
-    [NSApp postEvent: u atStart: NO]; [m mouseDown: d];
+    [NSApp postEvent: u atStart: NO]; if (viaWindow) [w sendEvent: d]; else [m mouseDown: d];
 }
 int main(void) { @autoreleasepool {
     setvbuf(stdout, NULL, _IONBF, 0); [NSApplication sharedApplication]; r = [[R alloc] init];
     w = [[NSWindow alloc] initWithContentRect: NSMakeRect(100, 100, 300, 300) styleMask: NSWindowStyleMaskTitled backing: NSBackingStoreBuffered defer: NO];
     NSTextField *other = [[[NSTextField alloc] initWithFrame: NSMakeRect(10, 10, 100, 24)] autorelease]; [[w contentView] addSubview: other];
-    for (int mode = 0; mode < 4; mode++) {
-        printf("mode %d\n", mode); make(mode); printf("  new:"); st();
-        printf("  focus:"); [w makeFirstResponder: m]; st();
-        printf("  leave:"); [w makeFirstResponder: nil]; st();
-        make(mode); [m selectCellAtRow: 1 column: 1]; printf("  selected 3:"); st(); printf("  focus:"); [w makeFirstResponder: m]; st(); [w makeFirstResponder: nil]; printf("  left:"); st();
-        make(mode); [m deselectAllCells]; printf("  deselected:"); st(); [w makeFirstResponder: m]; printf("  focus:"); st();
-        make(mode); [m setKeyCell: [[m cells] objectAtIndex: 2]]; printf("  key 2:"); st(); [w makeFirstResponder: m]; printf("  focus:"); st();
-        make(mode); [[[m cells] objectAtIndex: 0] setEnabled: NO]; printf("  0 disabled, focus:"); [w makeFirstResponder: m]; st();
-        make(mode); [[[m cells] objectAtIndex: 0] setEditable: NO]; printf("  0 not editable, focus:"); [w makeFirstResponder: m]; st();
-        make(mode); [[[m cells] objectAtIndex: 0] setEditable: NO]; [[[m cells] objectAtIndex: 0] setSelectable: NO]; printf("  0 not selectable, focus:"); [w makeFirstResponder: m]; st();
-        make(mode); for (NSCell *c in [m cells]) { [c setEditable: NO]; [c setSelectable: NO]; } printf("  none selectable, focus:"); BOOL k = [w makeFirstResponder: m]; printf(" ret %d", k); st();
-        make(mode); printf("  selectText:"); [m selectText: nil]; st();
-        make(mode); [m selectCellAtRow: 1 column: 1]; printf("  selected 3, selectText:"); [m selectText: nil]; st();
-        make(mode); printf("  selectText 2 0:"); id c = [m selectTextAtRow: 2 column: 0]; printf(" ret %d", idx(c)); st();
-        type(@"bbbbbb"); printf("  typed:"); st(); noEnd = YES; printf("  no end, selectText 0 1:"); c = [m selectTextAtRow: 0 column: 1]; printf(" ret %d", idx(c)); st();
-        printf("  no end, selectCell 0:"); [m selectCellAtRow: 0 column: 0]; st();
-        noEnd = NO; printf("  end allowed, selectText 0 1:"); c = [m selectTextAtRow: 0 column: 1]; printf(" ret %d", idx(c)); st();
-        printf("  selectText 9 9:"); c = [m selectTextAtRow: 9 column: 9]; printf(" ret %d", idx(c)); st();
-        make(mode); [m selectTextAtRow: 0 column: 0]; type(@"bbbbbb"); printf("  typed, selectCell 5:"); [m selectCellAtRow: 2 column: 1]; st(); printf("  leave:"); [w makeFirstResponder: nil]; st();
-        make(mode); [other setNextKeyView: m]; [m setNextKeyView: other]; [m selectTextAtRow: 0 column: 0]; printf("  Tab:"); [(NSTextView *) [m currentEditor] insertTab: nil]; st();
-        type(@"bbbbbb"); printf("  typed:"); st(); noEnd = YES; printf("  no end, Tab:"); [(NSTextView *) [m currentEditor] insertTab: nil]; st(); noEnd = NO; printf("  Tab:"); [(NSTextView *) [m currentEditor] insertTab: nil]; st();
-        printf("  Backtab:"); [(NSTextView *) [m currentEditor] insertBacktab: nil]; st(); printf("  Return:"); [(NSTextView *) [m currentEditor] insertNewline: nil]; st();
-        make(mode); [m selectTextAtRow: 2 column: 1]; printf("  Tab from the last:"); [(NSTextView *) [m currentEditor] insertTab: nil]; st();
-        make(mode); [m selectTextAtRow: 0 column: 0]; printf("  Backtab from the first:"); [(NSTextView *) [m currentEditor] insertBacktab: nil]; st();
-        make(mode); [m setTabKeyTraversesCells: NO]; [m selectTextAtRow: 0 column: 0]; printf("  Tab, no traversal:"); [(NSTextView *) [m currentEditor] insertTab: nil]; st();
-        make(mode); [m selectTextAtRow: 0 column: 0]; type(@"bbbbbb"); printf("  typed, abortEditing:"); BOOL a = [m abortEditing]; printf(" ret %d", a); st();
+    #define EACH for (NSCell *c in [m cells])
+    for (int mode = 0; mode < 4; mode += 2) { printf("mode %d\n", mode);
+        make(mode); [[[m cells] objectAtIndex: 3] setEnabled: NO]; printf("  select disabled 3:"); [m selectCellAtRow: 1 column: 1]; st(); printf("  focus:"); [w makeFirstResponder: m]; st(); printf("  selectText disabled 3:"); id c = [m selectTextAtRow: 1 column: 1]; printf(" ret %d", idx(c)); st();
+        make(mode); { NSCell *c = [[m cells] objectAtIndex: 3]; [c setEditable: NO]; printf("  flags %d %d", [c isEditable], [c isSelectable]); [c setSelectable: YES]; printf(" %d %d", [c isEditable], [c isSelectable]); } printf("  select selectable 3:"); [m selectCellAtRow: 1 column: 1]; st(); printf("  focus:"); [w makeFirstResponder: m]; st(); c = [m selectTextAtRow: 1 column: 1]; printf("  selectText selectable 3: ret %d", idx(c)); st();
+        make(mode); { NSCell *c = [[m cells] objectAtIndex: 3]; [c setEditable: NO]; [c setSelectable: NO]; } printf("  selectText plain 3:"); c = [m selectTextAtRow: 1 column: 1]; printf(" ret %d", idx(c)); st(); printf("  select plain 3:"); [m selectCellAtRow: 1 column: 1]; st(); printf("  focus:"); [w makeFirstResponder: m]; st();
+        make(mode); [m selectCellAtRow: 0 column: 0]; type(@"bbbbbb"); printf("  typed, select the same:"); [m selectCellAtRow: 0 column: 0]; st(); type(@"cc"); printf("  typed, deselectAll:"); [m deselectAllCells]; st(); type(@"dd"); printf("  typed, deselectSelected:"); [m deselectSelectedCell]; st();
+        make(mode); [m setAllowsEmptySelection: YES]; [m selectCellAtRow: 0 column: 0]; type(@"bbbbbb"); printf("  typed, select none:"); [m selectCellAtRow: -1 column: -1]; st();
+        make(mode); [m selectCellAtRow: 0 column: 0]; type(@"bbbbbb"); printf("  typed, setState 3:"); [m setState: NSOnState atRow: 1 column: 1]; st(); printf("  selectAll:"); [m selectAll: nil]; st();
+        make(mode); [[[m cells] objectAtIndex: 1] setEditable: NO]; [[[m cells] objectAtIndex: 1] setSelectable: NO]; [[[m cells] objectAtIndex: 2] setEnabled: NO]; [m selectTextAtRow: 0 column: 0]; printf("  Tab over plain 1, disabled 2:"); [(NSTextView *) [m currentEditor] insertTab: nil]; st(); printf("  Backtab:"); [(NSTextView *) [m currentEditor] insertBacktab: nil]; st();
+        make(mode); [other setNextKeyView: m]; [m setNextKeyView: other]; [m selectTextAtRow: 2 column: 1]; printf("  Tab from the last, next view:"); [(NSTextView *) [m currentEditor] insertTab: nil]; printf(" other %d", [other currentEditor] != nil); st();
+        make(mode); [other setNextKeyView: m]; [m setNextKeyView: other]; [m selectTextAtRow: 0 column: 0]; printf("  Backtab from the first, next view:"); [(NSTextView *) [m currentEditor] insertBacktab: nil]; printf(" other %d", [other currentEditor] != nil); st();
+        make(mode); [other setNextKeyView: m]; [m setNextKeyView: other]; [m setTabKeyTraversesCells: NO]; [m selectTextAtRow: 0 column: 0]; printf("  Tab, no traversal, next view:"); [(NSTextView *) [m currentEditor] insertTab: nil]; printf(" other %d", [other currentEditor] != nil); st(); [other setNextKeyView: nil];
+        make(mode); [m setHidden: YES]; [m selectCellAtRow: 1 column: 1]; printf("  hidden, select 3:"); st(); [m setHidden: NO];
+        [w makeFirstResponder: nil]; [m removeFromSuperview]; [m selectCellAtRow: 1 column: 1]; printf("  no window, select 3:"); st(); c = [m selectTextAtRow: 1 column: 0]; printf("  no window, selectText 2: ret %d", idx(c)); st();
+        for (int sel = 0; sel < 2; sel++) { make(mode); [m removeFromSuperview]; [m release]; NSBrowserCell *p = [[[NSBrowserCell alloc] initTextCell: @"a"] autorelease]; [p setEditable: YES]; [p setLeaf: YES]; m = [[NSMatrix alloc] initWithFrame: NSMakeRect(10, 100, 200, 100) mode: mode prototype: p numberOfRows: 3 numberOfColumns: 2]; [m setCellSize: NSMakeSize(80, 20)]; [m setDelegate: (id) r]; [[w contentView] addSubview: m]; printf("  browser cells, %s:", sel ? "select 3" : "focus"); if (sel) [m selectCellAtRow: 1 column: 1]; else [w makeFirstResponder: m]; st(); }
     }
-    make(0); G *g = [[G alloc] init]; [m setDelegate: (id) g]; printf("delegate released:"); [g release]; printf(" delegate %s", [m delegate] ? "set" : "nil"); if (![m delegate]) { [w makeFirstResponder: m]; type(@"b"); } st();
-    printf("mouse, may hang\n");
-    for (int mode = 0; mode < 4; mode++) { if (mode == 2) continue;
-        make(mode); printf("  mode %d click 3:", mode); click(1, 1); st(); if (![m currentEditor]) continue; type(@"bbbbbb"); printf("  typed:"); st(); noEnd = YES; printf("  no end, click 0:"); click(0, 0); st(); noEnd = NO; printf("  click 0:"); click(0, 0); st(); }
-    make(2); printf("  mode 2 click 3:"); click(1, 1); st();
+    NSForm *f = [[NSForm alloc] initWithFrame: NSMakeRect(10, 100, 200, 100)]; [w makeFirstResponder: nil]; [m removeFromSuperview]; m = f; [f addEntry: @"x"]; [f addEntry: @"yy"]; [[f cellAtIndex: 1] setStringValue: @"aa"]; [[f cellAtIndex: 0] setStringValue: @"a"]; [f setDelegate: (id) r]; [[w contentView] addSubview: f];
+    printf("form\n  selectTextAtIndex 1:"); [f selectTextAtIndex: 1]; st(); printf("  7:"); @try { [f selectTextAtIndex: 7]; } @catch (id e) { printf(" RAISED"); } st(); m = [f retain];
+    printf("clicks\n");
+    for (int v = 0; v < 2; v++) for (int mode = 0; mode < 4; mode++) { viaWindow = v; make(mode); printf("  mode %d %s click 3:", mode, v ? "window" : "matrix"); click(1, 1); st(); }
+    for (int d = 0; d < 2; d++) { viaWindow = YES; make(2); if (d) [m setDelegate: nil]; [m setTarget: nil]; [m setAction: NULL]; [w makeKeyAndOrderFront: nil]; printf("  mode 2 shown window, delegate %d, click 3:", !d); click(1, 1); st(); }
     printf("done\n");
 } return 0; }
