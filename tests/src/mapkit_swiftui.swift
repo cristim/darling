@@ -138,6 +138,30 @@ var windows: [NSWindow] = []
 		guard map.overlays.count == 2, let line = map.renderer(for: map.overlays[0]) as? MKPolylineRenderer else { return false }
 		return map.overlays[1] is MKCircle && line.lineWidth == 3 && isRegion(map, 10.5456, 20.477, 1.4513, 0.03)
 	}
+	let gradient = LinearGradient(colors: [.red, .blue], startPoint: .top, endPoint: .bottom)
+	cases.add("gradient", Map { Marker("abc", coordinate: one).tint(gradient) }) { map in
+		guard let view = map.view(for: map.annotations[0]) as? MKMarkerAnnotationView, let color = view.markerTintColor?.usingColorSpace(.sRGB) else { return false }
+		return color.redComponent > 0.9 && color.blueComponent < 0.4
+	}
+	let yes = windows.count > 0, none: MapCircle? = nil
+	cases.add("conditions", Map {
+		if yes { Marker("a", coordinate: one) }
+		if !yes { Marker("b", coordinate: one) }
+		if yes { MapPolygon(coordinates: [one, two, .init(latitude: 10, longitude: 21)]) } else { Marker("c", coordinate: one) }
+		none
+	}) { $0.annotations.count == 1 && $0.overlays.count == 1 && $0.overlays[0] is MKPolygon && $0.renderer(for: $0.overlays[0]) is MKPolygonRenderer }
+	cases.add("ids are tags", Map(selection: .constant(Optional(1))) {
+		ForEach(0 ..< 3, id: \.self) { i in Marker("abc", coordinate: .init(latitude: 10 + Double(i), longitude: 20)) }
+	}) { $0.selectedAnnotations.first?.coordinate.latitude == 11 && $0.view(for: $0.annotations[0])?.isEnabled == true }
+	cases.add("inner tag", Map(selection: .constant(Optional(20))) {
+		ForEach(0 ..< 3, id: \.self) { i in Marker("abc", coordinate: .init(latitude: 10 + Double(i), longitude: 20)).tag(i * 10) }
+	}) { $0.selectedAnnotations.first?.coordinate.latitude == 12 }
+	cases.add("tag of another type", Map(selection: .constant(Optional(1))) {
+		ForEach(0 ..< 3, id: \.self) { i in Marker("abc", coordinate: .init(latitude: 10 + Double(i), longitude: 20)).tag("x") }
+	}) { $0.selectedAnnotations.first?.coordinate.latitude == 11 }
+	cases.add("ids of another type", Map(selection: .constant(Optional("x"))) {
+		ForEach(0 ..< 3, id: \.self) { i in Marker("abc", coordinate: .init(latitude: 10 + Double(i), longitude: 20)) }
+	}) { $0.selectedAnnotations.isEmpty && $0.view(for: $0.annotations[0])?.isEnabled == false }
 	await cases.run()
 }
 
@@ -146,6 +170,9 @@ var windows: [NSWindow] = []
 	@Published var count = 1
 	@Published var position = MapCameraPosition.region(area)
 	@Published var tag: Int?
+	@Published var size = 20.0
+	@Published var radius = 5000.0
+	@Published var key = 1
 	var cameras = 0
 }
 
@@ -160,6 +187,83 @@ struct Live: View {
 	}
 }
 
+/// Has no position of its own, so that it frames its content.
+struct Framed: View {
+	@ObservedObject var model: Model
+	var body: some View {
+		Map { ForEach(0 ..< model.count, id: \.self) { i in Marker("abc", coordinate: .init(latitude: 10 + Double(i), longitude: 20)) } }
+	}
+}
+
+@MainActor func framing() async {
+	let model = Model()
+	model.count = 0
+	let window = open(Framed(model: model))
+	await settle(2)
+	guard let map = find(window.contentView!) else { return check(false, "no map") }
+	model.count = 2
+	await settle(1.5)
+	check(isRegion(map, 10.5652, 20, 1.3886, 0.03))
+	map.setRegion(MKCoordinateRegion(center: .init(latitude: 40, longitude: 50), span: area.span), animated: false)
+	await settle()
+	check(isRegion(map, 40, 50, 2))
+	model.count = 1
+	await settle(1.5)
+	check(isRegion(map, 10, 20, 0.0002, 0.0001))
+	model.count = 0
+	await settle(1.5)
+	check(isRegion(map, 10, 20, 0.0002, 0.0001) && map.annotations.isEmpty)
+}
+
+struct TestKey: EnvironmentKey { static let defaultValue = 0 }
+extension EnvironmentValues { var testKey: Int { get { self[TestKey.self] } set { self[TestKey.self] = newValue } } }
+var shownKey = 0
+
+/// Reads a value of the environment that nothing else reads.
+struct Pin: View {
+	let size: Double
+	@Environment(\.testKey) private var key
+	var body: some View {
+		shownKey = key
+		return Color.red.frame(width: size, height: size)
+	}
+}
+
+struct Resized: View {
+	@ObservedObject var model: Model
+	let anchor: UnitPoint
+	var body: some View {
+		Map(initialPosition: .region(area)) {
+			Annotation("abc", coordinate: one, anchor: anchor) { Pin(size: model.size) }
+			MapCircle(center: one, radius: model.radius)
+		}
+		.environment(\.testKey, model.key)
+	}
+}
+
+@MainActor func resizing() async {
+	let model = Model(), all = [UnitPoint.center, .bottom].map { (anchor: $0, window: open(Resized(model: model, anchor: $0))) }
+	await settle(2)
+	model.radius = 6000
+	model.key = 7
+	for size in [20.0, 40.0] {
+		model.size = size
+		await settle()
+		for (anchor, window) in all {
+			guard let map = find(window.contentView!), let view = map.annotations.first.flatMap({ map.view(for: $0) }), let parent = view.superview else {
+				check(false, "no view")
+				continue
+			}
+			let frame = parent.convert(view.frame, to: map), place = map.convert(one, toPointTo: map)
+			let y = map.isFlipped ? frame.midY - place.y : place.y - frame.midY
+			check(near(frame.width, size, 0.5) && near(frame.height, size, 0.5), "\(frame)")
+			check(near(frame.midX, place.x, 1) && near(y, (0.5 - anchor.y) * size, 1), "\(frame) \(place)")
+			check(shownKey == 7, "key \(shownKey)")
+			check(map.overlays.count == 1 && near((map.overlays[0] as! MKCircle).radius, 6000, 1))
+		}
+	}
+}
+
 @MainActor func changes() async {
 	let model = Model(), window = open(Live(model: model))
 	await settle(2)
@@ -170,6 +274,9 @@ struct Live: View {
 	await settle()
 	check(map.preferredConfiguration is MKHybridMapConfiguration && map.annotations.count == 3 && map.annotations.contains { $0 === first })
 	check(isRegion(map, 11, 21, 2) && !model.position.positionedByUser && model.cameras > 0)
+	model.position = .region(area)
+	await settle()
+	check(isRegion(map, 10, 20, 2))
 	model.tag = 1
 	await settle()
 	check(map.selectedAnnotations.first?.coordinate.latitude == 10.25)
@@ -186,7 +293,10 @@ Task { @MainActor in
 	await styles()
 	await settings()
 	await content()
+	async let framed: () = framing()
+	async let resized: () = resizing()
 	await changes()
+	_ = await (framed, resized)
 	print(failures == 0 ? "PASS" : "\(failures) failures")
 	exit(failures == 0 ? 0 : 1)
 }

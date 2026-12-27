@@ -1952,7 +1952,7 @@ darling_guest_test(mapkit_map_view_state ARCHS x86_64 i386 arm64 DISPLAY LIBRARI
 if (SWIFT_TOOLCHAIN_FOUND AND TARGET swift_MapKit_SwiftUI)
 	set(swift_dir "${CMAKE_SOURCE_DIR}/src/external/swift")
 	set(DARLING_SWIFT_STDLIB_MODULES "${swift_dir}/stdlib-modules")
-	add_darling_swift_object(mapkit_swiftui_test
+	add_darling_swift_object(mapkit_swiftui_test PROGRAM
 		SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/mapkit_swiftui.swift"
 		MODULES _MapKit_SwiftUI MapKit CoreLocation SwiftUI AppKit Foundation Darwin
 		FLAGS "@${CMAKE_BINARY_DIR}/src/external/swift/openswiftui-test-flags.rsp")
@@ -1968,7 +1968,8 @@ if (SWIFT_TOOLCHAIN_FOUND AND TARGET swift_MapKit_SwiftUI)
 		add_dependencies(${target} swift_MapKit_SwiftUI)
 		target_link_libraries(${target} swift_MapKit_SwiftUI swiftMapKit swiftSwiftUI MapKit CoreLocation AppKit Foundation objc
 			"${swift_dir}/libswiftCore.dylib" "${swift_dir}/libswift_Concurrency.dylib" swiftFoundation)
-		add_test(NAME ${target} COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:${target}>)
-		set_tests_properties(${target} PROPERTIES TIMEOUT 120)
+		add_test(NAME ${target} 
+			COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/with-display.sh ${DARLING_TEST_RUNNER} $<TARGET_FILE:${target}>)
+		set_tests_properties(${target} PROPERTIES TIMEOUT 120 SKIP_RETURN_CODE 77)
 	endforeach()
 endif()

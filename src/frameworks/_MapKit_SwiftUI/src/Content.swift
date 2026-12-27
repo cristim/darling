@@ -18,7 +18,11 @@ public protocol MapContent {
 
 /// What the modifiers around a piece of content say. The innermost value counts.
 struct MapContentTraits {
+	/// The type of the values that select content of this map. Nil if nothing can be selected.
+	var selectionType: (any Hashable.Type)?
 	var tag: AnyHashable?
+	/// The ids of the elements of each ForEach around the content.
+	var ids: [AnyHashable] = []
 	var strokeStyle: StrokeStyle?
 	var titles: Visibility?
 	var subtitles: Visibility?
@@ -26,6 +30,20 @@ struct MapContentTraits {
 	var tintColor: Color?
 	var fillColor: Color?
 	var strokeColor: Color?
+
+	// QUIRK: a tag of another type than the selection is ignored, and a tag further out counts.
+	// Tier 2 (black-box), macOS 26.7.3, tests/src/mapkit_swiftui.swift.
+	mutating func setTag<V: Hashable>(_ tag: V) {
+		if let selectionType, selectionType == V.self { self.tag = AnyHashable(tag) }
+	}
+}
+
+/// The color that stands for a style on a map, or nil.
+// QUIRK: a gradient looks like its first color. Tier 2 (black-box), macOS 26.7.3, tests/src/mapkit_swiftui.swift.
+// GUESS: any other style has no effect.
+private func color(of style: some ShapeStyle) -> Color? {
+	if let color = style as? Color { return color }
+	return Mirror(reflecting: style).children.lazy.compactMap { ($0.value as? Gradient)?.stops.first?.color }.first
 }
 
 struct MapContentList {
@@ -109,9 +127,12 @@ extension Optional: PrimitiveMapContent where Wrapped: MapContent {
 	}
 }
 
-struct AnyMapContent: MapContent, PrimitiveMapContent {
-	typealias Body = Never
+/// Content of any type.
+@MainActor @preconcurrency
+public struct AnyMapContent: MapContent, PrimitiveMapContent {
+	public typealias Body = Never
 	let content: any MapContent
+	public init<Content: MapContent>(_ content: Content) { self.content = content }
 	func add(to list: inout MapContentList, _ traits: MapContentTraits) { list.add(content, traits) }
 }
 
@@ -130,7 +151,7 @@ public struct MapContentBuilder {
 	@MainActor public static func buildEither<TrueContent, FalseContent>(second: FalseContent) -> _ConditionalMapContent<TrueContent, FalseContent> {
 		_ConditionalMapContent(storage: .second(second))
 	}
-	@MainActor public static func buildLimitedAvailability(_ content: any MapContent) -> some MapContent { AnyMapContent(content: content) }
+	@MainActor public static func buildLimitedAvailability(_ content: any MapContent) -> some MapContent { AnyMapContent(content) }
 }
 
 /// Content with a value that applies where the content itself does not set one.
@@ -149,13 +170,12 @@ struct ModifiedMapContent<Content: MapContent>: MapContent, PrimitiveMapContent 
 extension MapContent {
 	func with(_ change: @escaping (inout MapContentTraits) -> Void) -> some MapContent { ModifiedMapContent(content: self, change: change) }
 
-	@MainActor @preconcurrency public func tag<V: Hashable>(_ tag: V) -> some MapContent { with { $0.tag = AnyHashable(tag) } }
+	@MainActor @preconcurrency public func tag<V: Hashable>(_ tag: V) -> some MapContent { with { $0.setTag(tag) } }
 
-	// GUESS: of the styles, only a Color shows; any other one looks like the default.
-	@MainActor @preconcurrency public func tint<S: ShapeStyle>(_ tint: S) -> some MapContent { with { $0.tintColor = tint as? Color } }
+	@MainActor @preconcurrency public func tint<S: ShapeStyle>(_ tint: S) -> some MapContent { with { $0.tintColor = color(of: tint) ?? $0.tintColor } }
 
 	@MainActor @preconcurrency public func foregroundStyle(_ content: some ShapeStyle) -> some MapContent {
-		with { $0.fillColor = content as? Color }
+		with { $0.fillColor = color(of: content) ?? $0.fillColor }
 	}
 
 	@MainActor @preconcurrency public func stroke(_ content: some ShapeStyle, lineWidth: CGFloat = 1) -> some MapContent {
@@ -164,7 +184,7 @@ extension MapContent {
 
 	@MainActor @preconcurrency public func stroke(_ content: some ShapeStyle, style: StrokeStyle) -> some MapContent {
 		with {
-			$0.strokeColor = content as? Color
+			$0.strokeColor = color(of: content) ?? $0.strokeColor
 			$0.strokeStyle = style
 		}
 	}

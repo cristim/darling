@@ -10,6 +10,8 @@ set(DARLING_SWIFT_STDLIB_MODULES "${DARLING_SWIFT_SOURCE_DIR}/stdlib-modules")
 set(DARLING_SWIFT_RUNTIME_DIR "${DARLING_SWIFT_SOURCE_DIR}")
 # What importing the module SwiftUI needs; set where SwiftUI is built.
 get_directory_property(swiftui_flags DIRECTORY "${DARLING_SWIFT_SOURCE_DIR}" DEFINITION osui_swiftui_test_flags)
+# The ids of a ForEach and dependOnAllValues() have package access.
+list(APPEND swiftui_flags -package-name darling_private_swiftui)
 set(mapkit_swiftui_sources)
 foreach (source IN ITEMS Content ForEach Map MapHost Marks Shapes Style StylePicker Values)
 	list(APPEND mapkit_swiftui_sources "${CMAKE_CURRENT_SOURCE_DIR}/src/${source}.swift")

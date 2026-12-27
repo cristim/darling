@@ -10,7 +10,13 @@ extension ForEach: MapContent where Content: MapContent {
 
 extension ForEach: PrimitiveMapContent where Content: MapContent {
 	func add(to list: inout MapContentList, _ traits: MapContentTraits) {
-		for element in data { list.add(content(element), traits) }
+		for (offset, index) in data.indices.enumerated() {
+			let id = idGenerator.makeID(data: data, index: index, offset: offset)
+			var traits = traits
+			traits.ids.append(AnyHashable(id))
+			traits.setTag(id) // The id is a tag, which one inside of the ForEach replaces.
+			list.add(content(data[index]), traits)
+		}
 	}
 }
 
@@ -24,4 +30,10 @@ extension ForEach where ID == Data.Element.ID, Content: MapContent, Data.Element
 	@MainActor public init(_ data: Data, @MapContentBuilder content: @escaping (Data.Element) -> Content) {
 		self = .create(data, id: \.id, content: content)
 	}
+}
+
+extension EnvironmentValues {
+	/// Updates the map after a change of any value, for an environment that is handed on whole. Otherwise only the values
+	/// that the map itself reads would count.
+	func followAllValues() { dependOnAllValues() }
 }
