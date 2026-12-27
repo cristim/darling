@@ -192,6 +192,19 @@ static void checkNextFrameTime(CALayer *root, CALayer *a, CALayer *b) {
     CHECK(is(frame(&wait), 35, 30, 30, 40) && isinf(wait)); // the final value
     CHECK(CGRectIsNull(frame(&wait)) && isinf(wait));
 
+    // One that nobody saw run but whose final value stays
+    CABasicAnimation *brief = animation(@"opacity", 1, 0.5, 0.05);
+    brief.beginTime = CACurrentMediaTime() + 0.1;
+    brief.fillMode = kCAFillModeForwards;
+    brief.removedOnCompletion = NO;
+    [a addAnimation: brief forKey: @"x"];
+    frame(NULL);
+    [NSThread sleepForTimeInterval: 0.3];
+    CHECK(is(frame(&wait), 35, 30, 30, 40) && isinf(wait));
+    CHECK(CGRectIsNull(frame(NULL)));
+    [a removeAllAnimations];
+    CHECK(is(frame(NULL), 35, 30, 30, 40));
+
     // One that waits: until it begins, the earliest of several
     CABasicAnimation *late = animation(@"opacity", 0, 1, 1), *later = animation(@"opacity", 0, 1, 1);
     double now = CACurrentMediaTime();
