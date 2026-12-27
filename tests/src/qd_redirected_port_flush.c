@@ -7,6 +7,7 @@
 // i386 and ppc only (QuickDraw is 32-bit). Build:
 //   guest-cc.sh -a i386 -o t qd_redirected_port_flush.c -framework Carbon
 // Needs a window system.
+// CFLAGS: -target i386-apple-macos10.13 -U__DARWIN_ONLY_UNIX_CONFORMANCE -framework Carbon
 #include <Carbon/Carbon.h>
 #include <dlfcn.h>
 #include <stdio.h>
