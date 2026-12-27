@@ -110,6 +110,8 @@ static void testConstants(void)
 		NSString **text = find(texts[i][0]);
 		expect(text && [*text isEqualToString:[NSString stringWithUTF8String:texts[i][1]]], texts[i][0]);
 	}
+	const CGFloat *margin = find("kAMPModalSheetMargin");
+	expect(margin && *margin == 25, "margin of a sheet");
 }
 
 static void testTransformers(void)

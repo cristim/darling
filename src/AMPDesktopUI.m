@@ -88,8 +88,7 @@ EXPORT NSString *const kLoadedMinValueBindingName = @"loadedMinValue";
 EXPORT NSString *const kNotedPositionColorBindingName = @"notedPositionColor";
 EXPORT NSString *const kNotedPositionValueBindingName = @"notedPositionValue";
 
-// GUESS: type and value. 20 points is the usual margin of a Mac window.
-EXPORT const CGFloat kAMPModalSheetMargin = 20;
+EXPORT const CGFloat kAMPModalSheetMargin = 25;
 
 // Anything that is no array counts as empty.
 EXPORT @interface AMPIsEmptyArrayValueTransformer : NSValueTransformer
