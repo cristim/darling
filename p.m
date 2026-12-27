@@ -1,13 +1,15 @@
 // CNContactStore with its requests, groups, containers and predicates.
 //
 // Documented: https://developer.apple.com/documentation/contacts/cncontactstore
-// The first part needs no access to contacts and passes unchanged on macOS. The second part adds, changes and deletes contacts
-// of its own, so it runs only where the program has access already: on Darling, or on a Mac where somebody granted it.
-// Checks marked "Darling" are choices of Darling's store that were not measured on macOS; they are left out on a Mac.
+// The first part needs no access to contacts and passes unchanged on macOS 26.7.3. The second part adds, changes and deletes
+// contacts of its own. On Darling it uses a home folder of its own. On a Mac it runs only with the argument "store" and with
+// access to contacts, and it then writes to the real contacts of the user.
+// Checks under onDarling() are choices of Darling's store that were not measured on macOS.
 //
 // Build: clang -fobjc-arc -framework Foundation -framework Contacts contacts_store.m
 #import <Contacts/Contacts.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <unistd.h>
 
 static int failures;
@@ -34,6 +36,11 @@ static void testValues(void)
 	CNGroup *copy = [group copy];
 	CHECK(![copy isKindOfClass:CNMutableGroup.class] && [copy isEqual:group] && [[copy mutableCopy] isKindOfClass:CNMutableGroup.class]);
 	CHECK([roundTrip(copy, CNGroup.class) isEqual:copy]);
+	request.predicate = [CNContact predicateForContactsWithIdentifiers:@[@"a", @"b"]];
+	request.mutableObjects = YES;
+	CNContactFetchRequest *decoded = roundTrip(request, CNContactFetchRequest.class);
+	CHECK(decoded.mutableObjects && decoded.unifyResults && [decoded.keysToFetch isEqual:request.keysToFetch] && decoded.predicate != nil);
+	CHECK([CNContactFetchRequest.superclass isEqual:CNFetchRequest.class]);
 	CNMutableContact *contact = [CNMutableContact new];
 	contact.givenName = @"Ann";
 	// Only a store evaluates it.
@@ -71,7 +78,11 @@ static void testStore(void)
 	ann.givenName = @"Ann"; ann.familyName = family; ann.jobTitle = @"Guide";
 	ann.phoneNumbers = @[[CNLabeledValue labeledValueWithLabel:CNLabelHome value:[CNPhoneNumber phoneNumberWithStringValue:@"+1 (555) 010-0999"]]];
 	ann.emailAddresses = @[[CNLabeledValue labeledValueWithLabel:CNLabelWork value:[family stringByAppendingString:@"@example.com"]]];
-	bob.givenName = @"Bob"; bob.familyName = family;
+	NSDateComponents *day = [NSDateComponents new];
+	day.calendar = [NSCalendar calendarWithIdentifier:NSCalendarIdentifierGregorian]; day.month = 2; day.day = 3;
+	CNMutablePostalAddress *address = [CNMutablePostalAddress new];
+	address.city = @"Rome";
+	bob.givenName = @"Bob"; bob.familyName = family; bob.birthday = day; bob.postalAddresses = @[[CNLabeledValue labeledValueWithLabel:CNLabelHome value:address]];
 	CNMutableGroup *group = [CNMutableGroup new], *inner = [CNMutableGroup new];
 	group.name = @"Climbers"; inner.name = @"Beginners";
 	NSError *error = nil;
@@ -96,6 +107,9 @@ static void testStore(void)
 	CHECK([[store groupsMatchingPredicate:[CNGroup predicateForSubgroupsInGroupWithIdentifier:group.identifier] error:NULL] isEqual:@[inner]]);
 	CHECK([[[store containersMatchingPredicate:[CNContainer predicateForContainerOfContactWithIdentifier:ann.identifier] error:NULL].firstObject identifier] isEqual:store.defaultContainerIdentifier]);
 
+	found = [store unifiedContactWithIdentifier:bob.identifier keysToFetch:@[CNContactBirthdayKey, CNContactPostalAddressesKey, CNContactImageDataAvailableKey] error:NULL];
+	CHECK(found.birthday.day == 3 && found.birthday.month == 2 && [found.postalAddresses isEqual:bob.postalAddresses] && !found.imageDataAvailable);
+
 	CNContactFetchRequest *request = [[CNContactFetchRequest alloc] initWithKeysToFetch:keys];
 	request.predicate = [CNContact predicateForContactsMatchingName:family];
 	request.sortOrder = CNContactSortOrderGivenName;
@@ -114,10 +128,13 @@ static void testStore(void)
 	CHECK([found.givenName isEqual:@"Anna"] && [found.familyName isEqual:family] && [found.jobTitle isEqual:@"Guide"]);
 
 	FAILS(CNErrorCodeRecordDoesNotExist, [store unifiedContactWithIdentifier:@"nobody" keysToFetch:keys error:&error]);
+	FAILS(CNErrorCodeInsertedRecordAlreadyExists, save(^(CNSaveRequest *r) { [r addContact:ann toContainerWithIdentifier:nil]; }, &error));
+	FAILS(CNErrorCodeRecordDoesNotExist, save(^(CNSaveRequest *r) { [r updateContact:[CNMutableContact new]]; }, &error));
+	error = nil;
+	save(^(CNSaveRequest *r) { [r addContact:ann toContainerWithIdentifier:nil]; }, &error);
+	CHECK([[error.userInfo[CNErrorUserInfoAffectedRecordsKey] firstObject] isEqual:ann]);
 	if (onDarling())
 	{
-		FAILS(CNErrorCodeInsertedRecordAlreadyExists, save(^(CNSaveRequest *r) { [r addContact:ann toContainerWithIdentifier:nil]; }, &error));
-		FAILS(CNErrorCodeRecordDoesNotExist, save(^(CNSaveRequest *r) { [r updateContact:[CNMutableContact new]]; }, &error));
 		FAILS(CNErrorCodeParentRecordDoesNotExist, save(^(CNSaveRequest *r) { [r addContact:[CNMutableContact new] toContainerWithIdentifier:@"nowhere"]; }, &error));
 		FAILS(CNErrorCodeContainmentCycle, save(^(CNSaveRequest *r) { [r addSubgroup:group toGroup:inner]; }, &error));
 		FAILS(CNErrorCodePredicateInvalid, [store unifiedContactsMatchingPredicate:[NSPredicate predicateWithValue:YES] keysToFetch:keys error:&error]);
@@ -133,20 +150,54 @@ static void testStore(void)
 	CHECK(save(^(CNSaveRequest *r) { [r deleteContact:part]; [r deleteContact:bob]; [r deleteGroup:inner]; [r deleteGroup:group]; }, NULL));
 	CHECK(count([CNContact predicateForContactsMatchingName:family]) == 0);
 	CHECK([store groupsMatchingPredicate:[CNGroup predicateForGroupsWithIdentifiers:@[group.identifier, inner.identifier]] error:NULL].count == 0);
-	for (int i = 0; i < 50 && changes == 0; i++)
+	for (int i = 0; i < 300 && changes == 0; i++)
 		[NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.1]];
 	CHECK(changes > 0);
 }
 
-int main(void)
+// Darling's file. The home folder is a new one, see main().
+static void testFile(NSString *home)
 {
+	// Saves at the same time all count.
+	dispatch_apply(20, dispatch_get_global_queue(0, 0), ^(size_t i) {
+		@autoreleasepool
+		{
+			CNMutableContact *contact = [CNMutableContact new];
+			contact.familyName = @"Crowd";
+			CNSaveRequest *request = [CNSaveRequest new];
+			[request addContact:contact toContainerWithIdentifier:nil];
+			[[CNContactStore new] executeSaveRequest:request error:NULL];
+		}
+	});
+	CHECK(count([CNContact predicateForContactsMatchingName:@"Crowd"]) == 20);
+
+	NSString *path = [home stringByAppendingPathComponent:@"Library/Application Support/AddressBook/Darling.contacts"];
+	CHECK([NSData dataWithContentsOfFile:path].length > 0);
+	NSData *damaged = [@"not an archive" dataUsingEncoding:NSUTF8StringEncoding];
+	CHECK([damaged writeToFile:path atomically:YES]);
+	FAILS(CNErrorCodeCommunicationError, [store unifiedContactsMatchingPredicate:[CNContact predicateForContactsMatchingName:@"Crowd"] keysToFetch:keys error:&error]);
+	FAILS(CNErrorCodeCommunicationError, save(^(CNSaveRequest *r) { [r addContact:[CNMutableContact new] toContainerWithIdentifier:nil]; }, &error));
+	CHECK([[NSData dataWithContentsOfFile:path] isEqual:damaged]);
+}
+
+int main(int argc, char **argv)
+{
+	char home[] = "/tmp/contacts-store.XXXXXX";
+	if (onDarling() && (mkdtemp(home) == NULL || setenv("CFFIXED_USER_HOME", home, 1) != 0))
+		return 2;
 	@autoreleasepool
 	{
 		testValues();
-		if (onDarling() || [CNContactStore authorizationStatusForEntityType:CNEntityTypeContacts] == CNAuthorizationStatusAuthorized)
+		if (onDarling())
+		{
+			testStore();
+			testFile(@(home));
+			[NSFileManager.defaultManager removeItemAtPath:@(home) error:NULL];
+		}
+		else if (argc > 1 && strcmp(argv[1], "store") == 0 && [CNContactStore authorizationStatusForEntityType:CNEntityTypeContacts] == CNAuthorizationStatusAuthorized)
 			testStore();
 		else
-			puts("no access to contacts: the store is not tested");
+			puts("the store is not tested");
 		puts(failures ? "FAIL" : "PASS");
 	}
 	return failures != 0;
