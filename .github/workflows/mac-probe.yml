@@ -43,6 +43,7 @@ jobs:
             [ $arch = $(uname -m) ] || continue
             run $d $d/t > $d/log 2>&1; echo "SY $arch run rc=$? pass=$(grep -c '^PASS' $d/log) fail=$(grep -c '^FAIL' $d/log)"
             grep '^FAIL' $d/log | sed 's/^/SY /'
+            grep -v '^PASS' $d/log | tail -4 | sed 's/^/SY log /'
             n=0
             while IFS='|' read -r mod name expr; do
               n=$((n+1)); m=$d/m$n; mkdir -p $m; f=FeedbackEvaluation.swift; [ $mod = FeedbackService ] && f=FeedbackService.swift
@@ -110,6 +111,7 @@ jobs:
             [ $arch = $(uname -m) ] || continue
             run $d $d/t > $d/log 2>&1; echo "SY $arch run rc=$? pass=$(grep -c '^PASS' $d/log) fail=$(grep -c '^FAIL' $d/log)"
             grep '^FAIL' $d/log | sed 's/^/SY /'
+            grep -v '^PASS' $d/log | tail -4 | sed 's/^/SY log /'
             n=0
             while IFS='|' read -r mod name expr; do
               n=$((n+1)); m=$d/m$n; mkdir -p $m; f=FeedbackEvaluation.swift; [ $mod = FeedbackService ] && f=FeedbackService.swift

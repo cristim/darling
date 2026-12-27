@@ -6,6 +6,7 @@ import FeedbackService
 import Foundation
 import ObjectiveC
 
+setvbuf(stdout, nil, _IONBF, 0)
 var failures = 0
 func check(_ ok: Bool, _ what: String) {
     print("\(ok ? "PASS" : "FAIL"): \(what)")
@@ -36,18 +37,29 @@ func made<T>(_: T.Type) -> T {
     UnsafeMutableRawPointer.allocate(byteCount: max(MemoryLayout<T>.size, 1), alignment: MemoryLayout<T>.alignment)
         .load(as: T.self)
 }
-let subject = made(FBKSEvaluation.Subject.self)
 let evaluation = class_createInstance(FBKSEvaluation.self, 0) as! FBKSEvaluation
 check(evaluation.formResponse == nil, "an evaluation has no form response")
 let formResponse = made(FBKSEvaluation.FormResponse.self)
 check(formResponse == formResponse, "form responses are equal")
 
+// FBKSEvaluation.Subject has no cases, so copying a value of it traps. The three reports take it by address and do not
+// read it: call their exported names, as an application does, with any address.
+extension FBKEvaluationController {
+    @_silgen_name("$s8Feedback23FBKEvaluationControllerC11userDidLike7subject04showA4Formy0A7Service14FBKSEvaluationC7SubjectO_SbtFTj")
+    func like(_ subject: UnsafeRawPointer, _ showFeedbackForm: Bool)
+    @_silgen_name("$s8Feedback23FBKEvaluationControllerC14userDidDislike7subject04showA4Formy0A7Service14FBKSEvaluationC7SubjectO_SbtFTj")
+    func dislike(_ subject: UnsafeRawPointer, _ showFeedbackForm: Bool)
+    @_silgen_name("$s8Feedback23FBKEvaluationControllerC21userDidReportAConcern7subject04showA4Formy0A7Service14FBKSEvaluationC7SubjectO_SbtFTj")
+    func concern(_ subject: UnsafeRawPointer, _ showFeedbackForm: Bool)
+}
+let subject = UnsafeRawPointer(UnsafeMutableRawPointer.allocate(byteCount: 1, alignment: 1))
+
 var delegate: Delegate? = Delegate()
 let controller = FBKEvaluationController(delegate: delegate!)
 let reports: [(String, () -> Void)] = [
-    ("like", { controller.userDidLike(subject: subject, showFeedbackForm: true) }),
-    ("dislike", { controller.userDidDislike(subject: subject, showFeedbackForm: false) }),
-    ("concern", { controller.userDidReportAConcern(subject: subject, showFeedbackForm: true) }),
+    ("like", { controller.like(subject, true) }),
+    ("dislike", { controller.dislike(subject, false) }),
+    ("concern", { controller.concern(subject, true) }),
 ]
 for (index, (name, report)) in reports.enumerated() {
     report()
@@ -76,7 +88,7 @@ check(delegate!.errors.count == 3, "reset calls nothing")
 weak var released = delegate
 delegate = nil
 check(released == nil, "the controller does not keep its delegate")
-controller.userDidLike(subject: subject, showFeedbackForm: false)
+controller.like(subject, false)
 drain()
 check(true, "a report without a delegate returns")
 
