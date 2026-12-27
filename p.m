@@ -7,7 +7,7 @@
 #import <AppKit/AppKit.h>
 #include <stdio.h>
 
-static int failures;
+static int failures; static NSInteger rowCount = 8;
 static NSTableView *table;
 static NSWindow *window;
 
@@ -34,6 +34,7 @@ static NSWindow *window;
 @end
 
 // steps: +A expands, -A collapses, =A1 adds the item to the selection as the last one, !A1 clicks nothing but selects it alone
+static void click(NSInteger row, NSUInteger flags);
 static void showOutline(NSOutlineView *v, NSArray *items, const char *steps) {
     [v collapseItem: nil collapseChildren: YES];
     [v deselectAll: nil];
@@ -44,6 +45,7 @@ static void showOutline(NSOutlineView *v, NSArray *items, const char *steps) {
         unichar c = [step characterAtIndex: 0];
         if (c == '+') [v expandItem: item];
         else if (c == '-') [v collapseItem: item];
+        else if (c == '@' || c == '&' || c == '^') click([v rowForItem: item], c == '&' ? NSCommandKeyMask : c == '^' ? NSShiftKeyMask : 0);
         else [v selectRowIndexes: [NSIndexSet indexSetWithIndex: [v rowForItem: item]] byExtendingSelection: c == '='];
         printf(" %s={", [step UTF8String]);
         for (NSInteger i = 0; i < [v numberOfRows]; i++)
@@ -54,7 +56,7 @@ static void showOutline(NSOutlineView *v, NSArray *items, const char *steps) {
 }
 
 @implementation Source
-- (NSInteger) numberOfRowsInTableView: (NSTableView *) t { return 8; }
+- (NSInteger) numberOfRowsInTableView: (NSTableView *) t { return rowCount; }
 - (id) tableView: (NSTableView *) t objectValueForTableColumn: (NSTableColumn *) c row: (NSInteger) row { return [NSString stringWithFormat: @"%c", (int) ('a' + row)]; }
 - (BOOL) tableView: (NSTableView *) t shouldSelectRow: (NSInteger) row { return row != refused; }
 - (void) tableViewSelectionDidChange: (NSNotification *) note { notified = [table selectedRow]; }
@@ -131,6 +133,7 @@ static void run(BOOL multiple, NSInteger refused, const char *steps) {
         case 'x': [table deselectRow: last]; break;
         case 'a': [table selectAll: nil]; break;
         case 't': { NSString *k = [NSString stringWithFormat: @"%c", (int) ('a' + last)]; [table keyDown: [NSEvent keyEventWithType: NSKeyDown location: NSZeroPoint modifierFlags: 0 timestamp: [[NSProcessInfo processInfo] systemUptime] windowNumber: [window windowNumber] context: nil characters: k charactersIgnoringModifiers: k isARepeat: NO keyCode: 0]]; break; }
+        case 'n': rowCount = last; [table noteNumberOfRowsChanged]; break;
         case 'w': [NSThread sleepForTimeInterval: 1.5]; break;
         case 'z': [table deselectAll: nil]; break;
         case 'r': [table reloadData]; break;
@@ -173,43 +176,15 @@ int main(void) {
         click(0, 0); // the first click may only bring the window to the front
 
         [window makeFirstResponder: table];
-        run(YES, -1, "5 c2 e7 s0");
-        run(YES, -1, "5 c2 e7 V");
-        run(YES, -1, "4 c1 e6 s7");
-        run(YES, -1, "3 s5 e7 s1");
-        run(YES, -1, "3 s5 e0 s1");
-        run(YES, -1, "2 c4 p2467 s6");
-        run(YES, -1, "p135 e1 x1");
-        run(YES, -1, "p2467 e4 x4");
-        run(YES, -1, "p357 e3 x3");
-        run(YES, -1, "1 c5 c3 s4 s2");
-        run(YES, -1, "1 c2 c5 c4 s6 s3");
-        run(YES, -1, "2 c6 c4 s5 V U U U");
-        run(YES, -1, "1 V c5 V s3");
-        run(YES, -1, "1 c6 c4 U s7");
-        run(YES, -1, "4 V V s2 U V V V");
-        run(YES, -1, "6 c1 c3 U U V s5");
-        run(YES, -1, "2 c3 c5 c3 V s0");
-        run(YES, -1, "p13 V V V s0");
-        run(YES, -1, "0 c2 c4 c2 U s6");
-        run(YES, -1, "7 c5 c5 U s7");
-        run(YES, -1, "t3 V s1");
-        run(YES, -1, "5 a s2");
-        run(YES, -1, "5 a V");
-        run(YES, -1, "5 a U");
-        run(YES, -1, "3 c5 a s4");
-        run(YES, -1, "d25 V s0");
-        run(YES, -1, "d52 U V V s7");
-        run(YES, -1, "d25 U U U U");
-        run(YES, 3, "1 V V c6 U U U s7");
-        run(YES, 3, "5 c1 V V s4");
-        run(YES, 3, "d15 V U U U");
-        run(YES, 3, "p3 V s1");
-        run(YES, 3, "p3 u");
-        run(YES, 3, "0 a U");
-        run(YES, 3, "4 s2 V V");
-        run(NO, -1, "5 U s2 V");
-        run(NO, 3, "4 U s1 V V");
+        run(YES, 3, "4 c1 s3 s2"); rowCount = 8; [table noteNumberOfRowsChanged];
+        run(YES, 3, "4 c1 s3 s6"); rowCount = 8; [table noteNumberOfRowsChanged];
+        run(YES, 3, "4 c2 s3 s1"); rowCount = 8; [table noteNumberOfRowsChanged];
+        run(YES, 3, "4 c1 s3 U"); rowCount = 8; [table noteNumberOfRowsChanged];
+        run(YES, 3, "4 s3 s1"); rowCount = 8; [table noteNumberOfRowsChanged];
+        run(YES, 3, "4 c5 c1 s3 s0"); rowCount = 8; [table noteNumberOfRowsChanged];
+        run(YES, -1, "1 c3 c6 n5"); rowCount = 8; [table noteNumberOfRowsChanged];
+        run(YES, -1, "1 c4 c3 c6 n5"); rowCount = 8; [table noteNumberOfRowsChanged];
+        run(YES, -1, "2 c1 c4 c6 n5"); rowCount = 8; [table noteNumberOfRowsChanged];
         NSOutlineView *v = [[NSOutlineView alloc] initWithFrame: NSMakeRect(0, 0, 200, 300)];
         NSTableColumn *oc = [[[NSTableColumn alloc] initWithIdentifier: @"o"] autorelease];
         [v addTableColumn: oc]; [v setOutlineTableColumn: oc]; [v setAllowsMultipleSelection: YES];
@@ -217,12 +192,25 @@ int main(void) {
         [v setDataSource: tree]; [v setDelegate: tree];
         [[window contentView] addSubview: v]; [v reloadData];
         NSArray *items = [@"A B C D A1 A2 B1 B2 C1 C2 D1 D2" componentsSeparatedByString: @" "];
-        showOutline(v, items, "+A +B +C !A =D =B1 -B");
-        showOutline(v, items, "+A +B +C !C1 =D =B1 -B");
-        showOutline(v, items, "+A +B !A =B =D =B1 -B");
-        showOutline(v, items, "+A +B !B2 =D =B1 -B");
-        showOutline(v, items, "+A +B !A1 =D =A2 -A");
-        showOutline(v, items, "+B !A =C =D =B2 -B");
+        [table removeFromSuperview]; table = v; [window makeFirstResponder: v]; click(0, 0);
+        showOutline(v, items, "@B &D +A ^A");
+        showOutline(v, items, "@B &D +A ^C");
+        showOutline(v, items, "@B &D +B ^A");
+        showOutline(v, items, "@B +A ^D");
+        showOutline(v, items, "@B +A ^A");
+        showOutline(v, items, "@C &B +A ^D");
+        showOutline(v, items, "+A @C &B -A ^D");
+        showOutline(v, items, "+A @B &D -A ^A");
+        showOutline(v, items, "+A @A1 &D -A ^C");
+        showOutline(v, items, "+A @A2 &C &A1 -A ^B");
+        showOutline(v, items, "@B ^C +A ^A");
+        showOutline(v, items, "@B ^C +A ^D");
+        showOutline(v, items, "+A @B ^C -A ^D");
+        showOutline(v, items, "+A @B ^C -A ^A");
+        showOutline(v, items, "@A &C +B ^D");
+        showOutline(v, items, "@D &B +C ^A");
+        showOutline(v, items, "+A +B @D &B1 -B ^A");
+        showOutline(v, items, "+A @B &D +C ^A");
         printf("done\n");
     }
     return failures != 0;
