@@ -4,13 +4,15 @@
 import CoreLocation
 import Foundation
 import GeoToolbox
+import MapKit
 @_implementationOnly import MKMapItemRequestPlace
 
 @available(macOS 26.0, *)
 extension MKMapItemRequest {
 	/// Makes a request for the place that a descriptor describes.
-	// Darling has no map service. The answer has the first valid coordinate of the descriptor, its name and its address.
-	// A descriptor without a valid coordinate is not found, even if it has an address.
+	// Darling has no map service. The answer has the first coordinate of the descriptor, its name and its address. macOS
+	// 26.7.3 looks up an address that comes before the coordinate and answers with the place it finds. Here, a descriptor
+	// without a coordinate, or whose first one is invalid, is not found.
 	// Test: tests/src/mapkit_place_request.swift
 	public convenience init(placeDescriptor: PlaceDescriptor) {
 		var item: MKMapItem?

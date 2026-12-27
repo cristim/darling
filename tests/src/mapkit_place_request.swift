@@ -43,11 +43,14 @@ func answer(_ place: PlaceDescriptor, _ name: String) -> (MKMapItem?, NSError?) 
 }
 
 func checkFound(_ place: PlaceDescriptor, _ latitude: Double, _ longitude: Double, _ itemName: String, _ title: String?,
-		_ name: String) {
+		_ name: String, addressFirst: Bool = false) {
 	let (item, error) = answer(place, name)
 	check(error == nil, "\(name): no error")
-	check(item?.placemark.coordinate.latitude == latitude && item?.placemark.coordinate.longitude == longitude,
-		"\(name): the item is at the coordinate")
+	// macOS looks up an address that comes first, and answers with the place that it finds.
+	if darling || !addressFirst {
+		check(item?.placemark.coordinate.latitude == latitude && item?.placemark.coordinate.longitude == longitude,
+			"\(name): the item is at the coordinate")
+	}
 	check(item?.identifier == nil && item?.isCurrentLocation == false, "\(name): a plain item")
 	if darling {
 		check(item?.name == itemName, "\(name): the name")
@@ -70,7 +73,7 @@ struct Main {
 
 		checkFound(PlaceDescriptor(representations: [point], commonName: "zz name"), 10.5, 20.25, "zz name", nil, "name")
 		checkFound(PlaceDescriptor(representations: [address, point], commonName: "zz name"), 10.5, 20.25, "zz name",
-			"zz street 1, zz town", "name and address")
+			"zz street 1, zz town", "name and address", addressFirst: true)
 		checkFound(PlaceDescriptor(representations: [point, address], commonName: nil), 10.5, 20.25, "zz street 1, zz town",
 			"zz street 1, zz town", "address")
 		checkFound(PlaceDescriptor(representations: [point], commonName: nil), 10.5, 20.25, "Unknown Location", nil,
