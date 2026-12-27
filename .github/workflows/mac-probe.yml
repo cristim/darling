@@ -1,0 +1,123 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/widgetkit-configurations']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          cat > need.txt <<'NEED'
+          _$s5Entry9WidgetKit25AppIntentTimelineProviderPTl
+          _$s6Intent9WidgetKit03AppA16TimelineProviderPTl
+          _$s7SwiftUI17EnvironmentValuesV9WidgetKitE19widgetRenderingModeAD0ehI0Vvg
+          _$s7SwiftUI17EnvironmentValuesV9WidgetKitE19widgetRenderingModeAD0ehI0VvpMV
+          _$s7SwiftUI17EnvironmentValuesV9WidgetKitE19widgetRenderingModeAD0ehI0Vvs
+          _$s7SwiftUI17EnvironmentValuesV9WidgetKitE20widgetContentMarginsAA10EdgeInsetsVvg
+          _$s7SwiftUI17EnvironmentValuesV9WidgetKitE20widgetContentMarginsAA10EdgeInsetsVvpMV
+          _$s7SwiftUI19WidgetConfigurationP0C3KitE11descriptionyQrAA18LocalizedStringKeyVF
+          _$s7SwiftUI19WidgetConfigurationP0C3KitE11descriptionyQrAA18LocalizedStringKeyVFQOMQ
+          _$s7SwiftUI19WidgetConfigurationP0C3KitE17supportedFamiliesyQrSayAD0C6FamilyOGF
+          _$s7SwiftUI19WidgetConfigurationP0C3KitE17supportedFamiliesyQrSayAD0C6FamilyOGFQOMQ
+          _$s7SwiftUI19WidgetConfigurationP0C3KitE24configurationDisplayNameyQrAA18LocalizedStringKeyVF
+          _$s7SwiftUI19WidgetConfigurationP0C3KitE24configurationDisplayNameyQrAA18LocalizedStringKeyVFQOMQ
+          _$s7SwiftUI19WidgetConfigurationP0C3KitE33enableContentMarginsForFirstPartyyQrSbF
+          _$s7SwiftUI19WidgetConfigurationP0C3KitE33enableContentMarginsForFirstPartyyQrSbFQOMQ
+          _$s7SwiftUI19WidgetConfigurationP0C3KitE7enabledyQrSbF
+          _$s7SwiftUI19WidgetConfigurationP0C3KitE7enabledyQrSbFQOMQ
+          _$s7SwiftUI28ContainerBackgroundPlacementV9WidgetKitE6widgetACvgZ
+          _$s7SwiftUI4ViewP9WidgetKitE16widgetAccentableyQrSbF
+          _$s7SwiftUI4ViewP9WidgetKitE16widgetAccentableyQrSbFQOMQ
+          _$s7SwiftUI4ViewP9WidgetKitE9widgetURLyQr10Foundation0G0VSgF
+          _$s7SwiftUI4ViewP9WidgetKitE9widgetURLyQr10Foundation0G0VSgFQOMQ
+          _$s7SwiftUI5ImageV9WidgetKitE27widgetAccentedRenderingModeyQrAD0dghI0VSgF
+          _$s7SwiftUI5ImageV9WidgetKitE27widgetAccentedRenderingModeyQrAD0dghI0VSgFQOMQ
+          _$s9WidgetKit0A21AccentedRenderingModeV9fullColorACvgZ
+          _$s9WidgetKit0A21AccentedRenderingModeVMa
+          _$s9WidgetKit0A21AccentedRenderingModeVMn
+          _$s9WidgetKit13TimelineEntryMp
+          _$s9WidgetKit13TimelineEntryP4date10Foundation4DateVvgTq
+          _$s9WidgetKit13TimelineEntryP9relevanceAA0cD9RelevanceVSgvgTq
+          _$s9WidgetKit16TimelineProviderP03getC02in10completionyAA0cD7ContextV_yAA0C0Vy5EntryQzGctFTq
+          _$s9WidgetKit16TimelineProviderP10relevancesAA0A10RelevancesVyytGyYaFTq
+          _$s9WidgetKit16TimelineProviderP11getSnapshot2in10completionyAA0cD7ContextV_y5EntryQzctFTq
+          _$s9WidgetKit16TimelineProviderP11placeholder2in5EntryQzAA0cD7ContextV_tFTq
+          _$s9WidgetKit16TimelineProviderP5EntryAC_AA0cE0Tn
+          _$s9WidgetKit16TimelineProviderP9relevanceAA0A9RelevanceVyytGyYaFTq
+          _$s9WidgetKit16TimelineProviderPAAE10relevancesAA0A10RelevancesVyytGyYaF
+          _$s9WidgetKit16TimelineProviderPAAE10relevancesAA0A10RelevancesVyytGyYaFTu
+          _$s9WidgetKit16TimelineProviderPAAE9relevanceAA0A9RelevanceVyytGyYaF
+          _$s9WidgetKit16TimelineProviderPAAE9relevanceAA0A9RelevanceVyytGyYaFTu
+          _$s9WidgetKit19StaticConfigurationV4kind8provider7contentACyxGSS_qd__x5EntryQyd__ctcAA16TimelineProviderRd__lufC
+          _$s9WidgetKit19StaticConfigurationVMn
+          _$s9WidgetKit19StaticConfigurationVyxG7SwiftUI0aD0AAMc
+          _$s9WidgetKit20TimelineReloadPolicyV5afteryAC10Foundation4DateVFZ
+          _$s9WidgetKit20TimelineReloadPolicyVMa
+          _$s9WidgetKit22AppIntentConfigurationV4kind6intent8provider7contentACyxq_GSS_xmqd__q_5EntryQyd__ctc0D0Qyd__RszAA0cD16TimelineProviderRd__lufC
+          _$s9WidgetKit22AppIntentConfigurationVMn
+          _$s9WidgetKit22AppIntentConfigurationVyxq_G7SwiftUI0aE0AAMc
+          _$s9WidgetKit22TimelineEntryRelevanceV5score8durationACSf_SdtcfC
+          _$s9WidgetKit22TimelineEntryRelevanceVMa
+          _$s9WidgetKit22TimelineEntryRelevanceVMn
+          _$s9WidgetKit23TimelineProviderContextV6familyAA0A6FamilyOvg
+          _$s9WidgetKit23TimelineProviderContextVMa
+          _$s9WidgetKit23TimelineProviderContextVMn
+          _$s9WidgetKit25AppIntentTimelineProviderMp
+          _$s9WidgetKit25AppIntentTimelineProviderP03getE03for2in10completiony0D0Qz_AA0eF7ContextVyAA0E0Vy5EntryQzGctFTq
+          _$s9WidgetKit25AppIntentTimelineProviderP0D0AC_0C7Intents0a13ConfigurationD0Tn
+          _$s9WidgetKit25AppIntentTimelineProviderP10relevancesAA0A10RelevancesVy0D0QzGyYaFTq
+          _$s9WidgetKit25AppIntentTimelineProviderP11getSnapshot3for2in10completiony0D0Qz_AA0eF7ContextVy5EntryQzctFTq
+          _$s9WidgetKit25AppIntentTimelineProviderP11placeholder2in5EntryQzAA0eF7ContextV_tFTq
+          _$s9WidgetKit25AppIntentTimelineProviderP15recommendationsSayAA0cD14RecommendationVy0D0QzGGyFTq
+          _$s9WidgetKit25AppIntentTimelineProviderP5EntryAC_AA0eG0Tn
+          _$s9WidgetKit25AppIntentTimelineProviderP8snapshot3for2in5EntryQz0D0Qz_AA0eF7ContextVtYaFTq
+          _$s9WidgetKit25AppIntentTimelineProviderP8timeline3for2inAA0E0Vy5EntryQzG0D0Qz_AA0eF7ContextVtYaFTq
+          _$s9WidgetKit25AppIntentTimelineProviderP9relevanceAA0A9RelevanceVy0D0QzGyYaFTq
+          _$s9WidgetKit25AppIntentTimelineProviderPAAE10relevancesAA0A10RelevancesVy0D0QzGyYaF
+          _$s9WidgetKit25AppIntentTimelineProviderPAAE10relevancesAA0A10RelevancesVy0D0QzGyYaFTu
+          _$s9WidgetKit25AppIntentTimelineProviderPAAE15recommendationsSayAA0cD14RecommendationVy0D0QzGGyF
+          _$s9WidgetKit25AppIntentTimelineProviderPAAE9relevanceAA0A9RelevanceVy0D0QzGyYaF
+          _$s9WidgetKit25AppIntentTimelineProviderPAAE9relevanceAA0A9RelevanceVy0D0QzGyYaFTu
+          _$s9WidgetKit8TimelineV7entries6policyACyxGSayxG_AA0C12ReloadPolicyVtcfC
+          NEED
+          echo "SY need $(grep -c . need.txt)"
+          t() { perl -e 'alarm 60; exec @ARGV' "$@"; }
+          errs() { grep -E "error:" | head -20 | sed 's/^/SY err /'; }
+          # the test against Apple's frameworks
+          xcrun swiftc -target x86_64-apple-macos26.0 -parse-as-library widgetkit_configurations.swift -o ta 2>&1 | errs
+          t ./ta | sed 's/^/SY apple /'; echo "SY apple exit ${PIPESTATUS[0]}"
+          # Apple's SwiftUI has no way to make a placement: on a Mac only, stand in an existing one and skip the check that tells them apart
+          mkdir -p mac
+          sed 's/ContainerBackgroundPlacement(name: "widget")/.window/' Configuration.swift > mac/Configuration.swift
+          cmp -s Configuration.swift mac/Configuration.swift && echo "SY stand-in not applied"
+          grep -v '!= \.window' widgetkit_configurations.swift > mac/test.swift
+          SRC="ControlCenter.swift WidgetKit.swift WidgetRenderingMode.swift Timeline.swift WidgetAccentedRenderingMode.swift SwiftUI.swift AppIntentTimelineProvider.swift mac/Configuration.swift"
+          build() { # <arch> <dir> <sources>
+            mkdir -p $2
+            xcrun swiftc -target $1-apple-macos26.0 -emit-library -emit-module -enable-library-evolution -parse-as-library -module-name WidgetKit \
+              -emit-module-path $2/WidgetKit.swiftmodule $3 -o $2/libWidgetKit.dylib -Xlinker -install_name -Xlinker $PWD/$2/libWidgetKit.dylib 2>&1 | errs
+          }
+          for a in x86_64 arm64; do
+            build $a o-$a "$SRC"
+            nm -gU o-$a/libWidgetKit.dylib | awk '{print $3}' | sort -u > o-$a/exports
+            echo "SY $a exports $(grep -c . o-$a/exports) missing $(sort -u need.txt | comm -23 - o-$a/exports | grep -c .)"
+            sort -u need.txt | comm -23 - o-$a/exports | sed "s/^/SY missing $a /"
+          done
+          ours() { # <dir> <label>
+            xcrun swiftc -target x86_64-apple-macos26.0 -parse-as-library -D OWN_WIDGETKIT -I $1 -L $1 -lWidgetKit mac/test.swift -o $1/test 2>&1 | errs
+            t $1/test | sed "s/^/SY $2 /"; echo "SY $2 exit ${PIPESTATUS[0]}"
+          }
+          ours o-x86_64 ours
+          # planted fault: a provider without recommendations of its own gets one
+          mkdir -p f1
+          sed 's/{ \[\] }/{ [AppIntentRecommendation()] }/' AppIntentTimelineProvider.swift > f1/AppIntentTimelineProvider.swift
+          cmp -s AppIntentTimelineProvider.swift f1/AppIntentTimelineProvider.swift && echo "SY f1 not planted"
+          build x86_64 o-f1 "${SRC/ AppIntentTimelineProvider.swift/ f1/AppIntentTimelineProvider.swift}"
+          ours o-f1 f1
