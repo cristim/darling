@@ -1,66 +1,118 @@
-// Black-box probe of public AppKit: when a control asks its delegate before editing begins and ends.
+// Copyright (C) 2026 Lubos Dolezel
+//
+// Editing begins with the first change by the user. The delegate is asked before that, until it agrees, and it is asked before
+// editing ends only if editing began (https://developer.apple.com/documentation/appkit/nstextdelegate and
+// /nscontroltexteditingdelegate). Changes by the program do not begin editing. The order of the messages was observed on macOS
+// 26.7.3. Prints PASS.
+// Build: clang -framework AppKit appkit-text-begin-editing.m (no ARC)
 #import <AppKit/AppKit.h>
 #include <stdio.h>
-@interface R : NSObject { @public BOOL noBegin, noEnd; } @end
-@implementation R
-- (void) controlTextDidBeginEditing: (NSNotification *) n { printf(" began"); }
-- (void) controlTextDidChange: (NSNotification *) n { printf(" changed"); }
-- (void) controlTextDidEndEditing: (NSNotification *) n { printf(" ended"); }
-- (BOOL) control: (NSControl *) c textShouldBeginEditing: (NSText *) e { printf(" begin?"); return !noBegin; }
-- (BOOL) control: (NSControl *) c textShouldEndEditing: (NSText *) e { printf(" end?"); return !noEnd; }
-- (void) textDidBeginEditing: (NSNotification *) n { printf(" began"); }
-- (void) textDidChange: (NSNotification *) n { printf(" changed"); }
-- (void) textDidEndEditing: (NSNotification *) n { printf(" ended"); }
-- (BOOL) textShouldBeginEditing: (NSText *) e { printf(" begin?"); return !noBegin; }
-- (BOOL) textShouldEndEditing: (NSText *) e { printf(" end?"); return !noEnd; }
-- (BOOL) textView: (NSTextView *) v shouldChangeTextInRange: (NSRange) r replacementString: (NSString *) s { printf(" change?"); return YES; }
+
+static NSMutableString *messages;
+static int failures;
+static NSWindow *window;
+
+@interface Delegate : NSObject {
+@public
+    BOOL refusesBegin, refusesEnd;
+}
 @end
-static NSWindow *w; static R *r;
-static NSTextView *ed(id c) { return [c isKindOfClass: [NSTextView class]] ? c : (NSTextView *) [c currentEditor]; }
-#define STEP(n) printf("\n  %s:", n)
-static void type(id c, NSString *s) { [ed(c) insertText: s replacementRange: NSMakeRange(NSNotFound, 0)]; }
-static void state(id c) { NSTextView *e = ed(c); printf(" [editor %d len %d first %d]", e != nil, (int) [[e string] length], [w firstResponder] == (id) (e ? e : c)); }
-static void run(const char *name, id c) {
-    printf("%s", name); [(NSTextField *) c setDelegate: (id) r]; if ([c superview] == nil) [[w contentView] addSubview: c];
-    r->noBegin = r->noEnd = NO;
-    STEP("focus"); printf(" ret %d", [w makeFirstResponder: c]); state(c);
-    if (ed(c) == nil) { printf("\n"); return; }
-    r->noBegin = YES;
-    STEP("no begin, type a"); type(c, @"a"); state(c);
-    STEP("again"); type(c, @"b"); state(c);
-    STEP("shouldChange"); printf(" ret %d", [ed(c) shouldChangeTextInRange: NSMakeRange(0, 0) replacementString: @"q"]); state(c);
-    STEP("setString by program"); [ed(c) setString: @"zz"]; state(c);
-    STEP("deleteBackward"); [ed(c) deleteBackward: nil]; state(c);
-    STEP("leave"); printf(" ret %d", [w makeFirstResponder: nil]); state(c);
-    r->noBegin = NO; [w makeFirstResponder: c];
-    STEP("yes, type a"); type(c, @"a"); state(c);
-    STEP("type b"); type(c, @"b"); state(c);
-    r->noEnd = YES;
-    STEP("no end, leave"); printf(" ret %d", [w makeFirstResponder: nil]); state(c);
-    STEP("endEditingFor nil"); [w endEditingFor: nil]; state(c);
-    if (ed(c) == nil) { [w makeFirstResponder: c]; STEP("type c"); type(c, @"c"); }
-    r->noEnd = NO;
-    STEP("leave"); printf(" ret %d", [w makeFirstResponder: nil]); state(c);
-    STEP("focus, leave without a change"); [w makeFirstResponder: c]; [w makeFirstResponder: nil]; state(c);
-    [(NSTextField *) c setDelegate: nil]; [c removeFromSuperview]; printf("\n");
+
+@implementation Delegate
+- (BOOL) mayBegin { [messages appendString: @"begin? "]; return !refusesBegin; }
+- (BOOL) mayEnd { [messages appendString: @"end? "]; return !refusesEnd; }
+- (BOOL) control: (NSControl *) control textShouldBeginEditing: (NSText *) editor { return [self mayBegin]; }
+- (BOOL) control: (NSControl *) control textShouldEndEditing: (NSText *) editor { return [self mayEnd]; }
+- (void) controlTextDidBeginEditing: (NSNotification *) note { [messages appendString: @"began "]; }
+- (void) controlTextDidChange: (NSNotification *) note { [messages appendString: @"changed "]; }
+- (void) controlTextDidEndEditing: (NSNotification *) note { [messages appendString: @"ended "]; }
+- (BOOL) textShouldBeginEditing: (NSText *) text { return [self mayBegin]; }
+- (BOOL) textShouldEndEditing: (NSText *) text { return [self mayEnd]; }
+- (void) textDidBeginEditing: (NSNotification *) note { [messages appendString: @"began "]; }
+- (void) textDidChange: (NSNotification *) note { [messages appendString: @"changed "]; }
+- (void) textDidEndEditing: (NSNotification *) note { [messages appendString: @"ended "]; }
+@end
+
+// A text view that also tells when its text may change
+@interface ChangeDelegate : Delegate
+@end
+@implementation ChangeDelegate
+- (BOOL) textView: (NSTextView *) view shouldChangeTextInRange: (NSRange) range replacementString: (NSString *) string {
+    [messages appendString: @"change? "];
+    return YES;
 }
-static NSMatrix *matrix(NSMatrixMode mode) {
-    NSTextFieldCell *cell = [[[NSTextFieldCell alloc] initTextCell: @""] autorelease]; [cell setEditable: YES];
-    NSMatrix *m = [[[NSMatrix alloc] initWithFrame: NSMakeRect(10, 50, 150, 48) mode: mode prototype: cell numberOfRows: 2 numberOfColumns: 1] autorelease];
-    return m;
+@end
+
+static NSTextView *editorOf(id view) {
+    return [view isKindOfClass: [NSTextView class]] ? view : (NSTextView *) [view currentEditor];
 }
-int main(void) { @autoreleasepool {
-    setvbuf(stdout, NULL, _IONBF, 0); [NSApplication sharedApplication]; r = [[R alloc] init];
-    w = [[NSWindow alloc] initWithContentRect: NSMakeRect(100, 100, 300, 300) styleMask: NSWindowStyleMaskTitled backing: NSBackingStoreBuffered defer: NO];
-    run("field", [[[NSTextField alloc] initWithFrame: NSMakeRect(10, 10, 150, 24)] autorelease]);
-    run("textview", [[[NSTextView alloc] initWithFrame: NSMakeRect(10, 10, 150, 80)] autorelease]);
-    for (int mode = 0; mode < 4; mode++) {
-        NSMatrix *m = matrix(mode); printf("matrix mode %d: selected row %d, key cell row ", mode, (int) [m selectedRow]);
-        NSInteger row = -1, col = -1; if ([m keyCell]) [m getRow: &row column: &col ofCell: [m keyCell]]; printf("%d; ", (int) row); run("", m);
+
+static void type(id view, NSString *string) {
+    [editorOf(view) insertText: string replacementRange: NSMakeRange(NSNotFound, 0)];
+}
+
+// The messages since the last call, and the text
+static void expect(id view, const char *step, NSString *expected, NSString *text) {
+    NSString *now = editorOf(view) != nil ? [editorOf(view) string] : [view stringValue];
+    if (![messages isEqual: expected] || ![now isEqual: text]) {
+        printf("FAIL %s, %s: \"%s\" \"%s\"\n", [NSStringFromClass([view class]) UTF8String], step, [messages UTF8String], [now UTF8String]);
+        failures++;
     }
-    NSMatrix *m = matrix(NSRadioModeMatrix); [m setDelegate: (id) r]; [[w contentView] addSubview: m]; r->noBegin = r->noEnd = NO;
-    printf("two cells"); STEP("select 0"); [m selectTextAtRow: 0 column: 0]; state(m); type(m, @"a"); r->noEnd = YES;
-    STEP("no end, select 1"); printf(" ret %d", [m selectTextAtRow: 1 column: 0] != nil); printf(" row %d", (int) [m selectedRow]); state(m);
-    r->noEnd = NO; STEP("yes, select 1"); printf(" ret %d", [m selectTextAtRow: 1 column: 0] != nil); printf(" row %d", (int) [m selectedRow]); state(m);
-    printf("\ndone\n");
-} return 0; }
+    [messages setString: @""];
+}
+
+static void test(id view, Delegate *delegate, NSString *change) {
+    [view setDelegate: (id) delegate];
+    [[window contentView] addSubview: view];
+
+    [window makeFirstResponder: view];
+    expect(view, "focus", @"", @"");
+    delegate->refusesBegin = YES;
+    type(view, @"a");
+    expect(view, "type, refused", @"begin? ", @"");
+    type(view, @"a");
+    expect(view, "type again, refused", @"begin? ", @"");
+    if ([editorOf(view) shouldChangeTextInRange: NSMakeRange(0, 0) replacementString: @"q"])
+        [messages appendString: @"allowed "];
+    expect(view, "shouldChangeTextInRange:, refused", @"begin? ", @"");
+    [editorOf(view) setString: @"zz"];
+    expect(view, "setString:", @"", @"zz");
+    [editorOf(view) deleteBackward: nil];
+    expect(view, "delete, refused", @"begin? ", @"zz");
+    [window makeFirstResponder: nil];
+    expect(view, "leave without editing", @"ended ", @"zz");
+
+    delegate->refusesBegin = NO;
+    [window makeFirstResponder: view];
+    [editorOf(view) setSelectedRange: NSMakeRange(2, 0)];
+    type(view, @"a");
+    expect(view, "type", [NSString stringWithFormat: @"begin? began %@changed ", change], @"zza");
+    type(view, @"b");
+    expect(view, "type again", [NSString stringWithFormat: @"%@changed ", change], @"zzab");
+    delegate->refusesEnd = YES;
+    if ([window makeFirstResponder: nil])
+        [messages appendString: @"left "];
+    expect(view, "leave, refused", @"end? ", @"zzab");
+    delegate->refusesEnd = NO;
+    [window makeFirstResponder: nil];
+    expect(view, "leave", @"end? ended ", @"zzab");
+    [window makeFirstResponder: view];
+    [window makeFirstResponder: nil];
+    expect(view, "focus and leave", @"ended ", @"zzab");
+
+    [view setDelegate: nil];
+    [view removeFromSuperview];
+}
+
+int main(void) {
+    @autoreleasepool {
+        [NSApplication sharedApplication];
+        messages = [[NSMutableString alloc] init];
+        window = [[NSWindow alloc] initWithContentRect: NSMakeRect(100, 100, 300, 200) styleMask: NSTitledWindowMask
+                                               backing: NSBackingStoreBuffered defer: NO];
+        test([[[NSTextField alloc] initWithFrame: NSMakeRect(10, 10, 150, 24)] autorelease], [[[Delegate alloc] init] autorelease], @"");
+        test([[[NSTextView alloc] initWithFrame: NSMakeRect(10, 10, 150, 80)] autorelease], [[[ChangeDelegate alloc] init] autorelease], @"change? ");
+        printf("%s\n", failures ? "FAIL" : "PASS");
+    }
+    return failures != 0;
+}
