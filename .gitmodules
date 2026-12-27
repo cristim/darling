@@ -550,6 +550,9 @@
 [submodule "src/external/cmph"]
 	path = src/external/cmph
 	url = https://github.com/cristim/darling-cmph.git
+[submodule "src/external/tidy/tidy"]
+	path = src/external/tidy/tidy
+	url = https://github.com/apple-oss-distributions/tidy.git
 [submodule "src/external/swift-atomics"]
 	path = src/external/swift-atomics
 	url = ../swift-atomics.git
