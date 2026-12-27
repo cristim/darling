@@ -1,7 +1,7 @@
 diff -urN a/CoreGraphics/CGDisplayList.m b/CoreGraphics/CGDisplayList.m
 --- a/CoreGraphics/CGDisplayList.m	1970-01-01 01:00:00.000000000 +0100
-+++ b/CoreGraphics/CGDisplayList.m	2026-12-27 22:39:26.597091165 +0100
-@@ -0,0 +1,82 @@
++++ b/CoreGraphics/CGDisplayList.m	2026-12-27 23:10:40.525293927 +0100
+@@ -0,0 +1,83 @@
 +#import <CoreGraphics/CGBitmapContext.h>
 +#import <CoreGraphics/CGDisplayList.h>
 +
@@ -80,7 +80,8 @@ diff -urN a/CoreGraphics/CGDisplayList.m b/CoreGraphics/CGDisplayList.m
 +    [LIST(list) release];
 +}
 +
-+// The box changed nothing that was drawn on macOS (same test), so there is nothing to do.
++// On macOS playback then skips the operations that lie wholly outside the box, and draws the
++// others whole (observed on macOS 26). One image cannot do that, so all of it is drawn.
 +void CGDisplayListSetBoundingBox(CGDisplayListRef list, CGRect box)
 +{
 +}

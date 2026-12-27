@@ -44,7 +44,7 @@ jobs:
     - name: Build
       run: |
         T=(); for n in corepdf_layout mediaaccessibility_caption_metadata coregraphics_display_list; do for a in arm64 x86_64 i386; do T+=("${n}_$a"); done; done
-        cmake --build build --target CorePDF PDFKit MediaAccessibility CoreGraphics "${T[@]}" -- -k 0 > b.log 2>&1 || { grep -E '^FAILED|(^|[: ])(fatal )?error: |ndefined symbol|^  "_' b.log | grep -vE '^ *[0-9]+ \|' | cut -c1-300 | head -60; touch failed; }
+        cmake --build build --target CorePDF PDFKit MediaAccessibility "${T[@]}" -- -k 0 > b.log 2>&1 || { grep -E '^FAILED|(^|[: ])(fatal )?error: |ndefined symbol|^  "_' b.log | grep -vE '^ *[0-9]+ \|' | cut -c1-300 | head -60; touch failed; }
         grep -E '(CGPDFLayout|CGPDFSelection|PDFPageText|CGDisplayList|AccessibilitySettings)[^ ]*:.*warning' b.log | cut -c1-260 | sort -u | head -20 || true
         mkdir -p dist; for n in CorePDF MediaAccessibility PDFKit; do f=$(find build/src -name $n -type f -size +20k | head -1); [ -n "$f" ] && cp "$f" dist/ || true; done
         for t in "${T[@]}"; do find build/tests -name "$t" -type f -size +8k -exec cp {} dist/ \;; done

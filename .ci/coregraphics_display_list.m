@@ -97,9 +97,10 @@ int main(void) {
     CHECK(CGContextGetCTM(target).tx == -20);
     CGContextRelease(target);
 
+    // What a box touches is drawn whole.
     SetBoundingBox(list, CGRectMake(20, 20, 1, 1));
     play(list);
-    CHECK(paintedCount() == 300);
+    CHECK(painted(20, 20) && painted(29, 29));
 
     CFRetain(list);
     Release(list);
