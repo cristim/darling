@@ -15,7 +15,7 @@ run() { # name, expected (pass|fail), dir with a module or ""
 lib() { # dir, sed program
   mkdir -p "$1"; sed -e "$2" src/PlaceDescriptor.swift > "$1/P.swift"
   [ -z "$2" ] || ! cmp -s "$1/P.swift" src/PlaceDescriptor.swift || { echo "$1: mutation did not apply"; rc=1; }
-  swiftc $F -parse-as-library -module-name GeoToolbox -emit-library -emit-module -emit-module-path "$1/GeoToolbox.swiftmodule" \
+  swiftc $F -enable-library-evolution -parse-as-library -module-name GeoToolbox -emit-library -emit-module -emit-module-path "$1/GeoToolbox.swiftmodule" \
     -Xlinker -install_name -Xlinker @rpath/libGeoToolbox.dylib "$1/P.swift" -o "$1/libGeoToolbox.dylib" || { echo "$1: module does not compile"; rc=1; }
 }
 lib ours '' & lib noaddress '/known.append("address")/d' & lib nomapkit '/known.append("MapKit/d' & lib noname 's/commonName.map {.*} ?? //' &
