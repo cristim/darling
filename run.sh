@@ -1,4 +1,4 @@
 #!/bin/bash
-cd "$(dirname "$0")/probe" || exit 1; ulimit -c 0; clang -fno-objc-arc -w k.m -framework Foundation -o k || exit 1
+cd "$(dirname "$0")/probe" || exit 1; ulimit -c 0; x="-fno-objc-arc -w -target x86_64-apple-ios26.0-macabi -isysroot $(xcrun --show-sdk-path) -framework Foundation"; clang $x k.m -o k || exit 1; clang $x j.m -o j || exit 1; perl -e 'alarm 45; exec @ARGV or exit 127' ./j > oj 2>/dev/null
 while read -r n p; do (perl -e 'alarm 45; exec @ARGV or exit 127' ./k "$p" "$n.names" > "o$n" 2>/dev/null; echo "status $?" >> "o$n") & done < libs.txt; wait
-echo "== i"; while read -r n p; do echo "library $n"; cat "o$n"; done < libs.txt; echo "== end"
+echo "== i"; cat oj; while read -r n p; do echo "library $n"; cat "o$n"; done < libs.txt; echo "== end"
