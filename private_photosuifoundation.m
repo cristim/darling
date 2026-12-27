@@ -305,6 +305,11 @@ static void testPaths(void)
 		if (i >= 1 && i <= 3) wanted = (Path){ 9, 5, i > 1 ? 6 : NSNotFound, i > 2 ? 7 : NSNotFound };
 		expect(!memcmp(&path, &wanted, sizeof(path)), "PXSimpleIndexPathFromIndexPath");
 	}
+#ifdef DARLING
+	Path none = simple(9, nil);
+	expect(!memcmp(find("PXSimpleIndexPathNull"), &none, sizeof(none)), "PXSimpleIndexPathNull");
+	expect([((NSString * (*)(double, id))find("PXLocalizedVideoDuration"))(1e19, nil) isEqual:@"0:00"], "a duration that is too long");
+#endif
 	expect([((id (*)(id))find("NSIndexPathsFromPXIndexPathSet"))(nil) isEqual:[NSArray array]], "NSIndexPathsFromPXIndexPathSet");
 }
 
@@ -323,6 +328,7 @@ static void testTextsAndFonts(void)
 	expect([string(@"%.2f", @"%f", 1.5) isEqual:@"1.50"] && [string(@"%d", @"%ld", 5L) isEqual:@"5"], "a format with other lengths");
 	expect(![string(@"a %@ b", @"%ld", @"x") isEqual:@"a x b"], "a format that does not fit");
 	expect([localized(@"a %@ b %ld", @"%@ %ld", @"x", 5L) isEqual:@"a x b 5"], "a localized format");
+	expect([localized(@"%ld", @"%ld", 12345L) isEqual:[NSString localizedStringWithFormat:@"%ld", 12345L]], "a localized number");
 	for (NSInteger i = 0; i < 6; i++) expect([((NSString * (*)(NSInteger))find("PXDebugDescriptionFromSystemAuthenticationType"))(i) length] > 0, "PXDebugDescriptionFromSystemAuthenticationType");
 
 	NSFont *(*style)(NSInteger, uint32_t) = find("PXFontWithTextStyleSymbolicTraits");
@@ -331,7 +337,9 @@ static void testTextsAndFonts(void)
 		expect([style(i + 1, 0) pointSize] == sizes[i], "size of a text style");
 		expect([style(i + 1, NSFontBoldTrait) pointSize] == sizes[i], "size of a bold text style");
 	}
-	expect([((NSFont * (*)(CGFloat))find("PXMonospacedNumberFontWithSize"))(17) pointSize] == 17, "PXMonospacedNumberFontWithSize");
+	expect(![[style(1, NSFontBoldTrait) fontName] isEqual:[style(1, 0) fontName]], "a bold text style");
+	NSFont *digits = ((NSFont * (*)(CGFloat))find("PXMonospacedNumberFontWithSize"))(17);
+	expect([digits pointSize] == 17 && [digits isEqual:[NSFont monospacedDigitSystemFontOfSize:17 weight:NSFontWeightRegular]], "PXMonospacedNumberFontWithSize");
 	expect([((NSFont * (*)(CGFloat, NSInteger))find("PXMonospacedNumberFontWithSizeAndWeight"))(17, 5) pointSize] == 17, "PXMonospacedNumberFontWithSizeAndWeight");
 }
 
@@ -348,16 +356,16 @@ static void testQueues(void)
 	run(^{ count++; });
 	runSync(^{ count++; });
 	expect(count == 2, "blocks for the main queue on the main thread");
-	__block BOOL atOnce = YES, onMain = NO;
+	__block BOOL atOnce = YES, onMain = NO, laterOnMain = NO;
 	dispatch_queue_t queue = dispatch_queue_create("test", NULL);
 	dispatch_async(queue, ^{
 		__block BOOL ran = NO;
 		runSync(^{ ran = onMain = [NSThread isMainThread]; });
-		run(^{ count++; });
+		run(^{ count++; laterOnMain = [NSThread isMainThread]; });
 		atOnce = !ran;
 	});
 	spin(0.5);
-	expect(onMain && !atOnce && count == 3, "blocks for the main queue from another thread");
+	expect(onMain && laterOnMain && !atOnce && count == 3, "blocks for the main queue from another thread");
 	double begin = [[NSProcessInfo processInfo] systemUptime];
 	__block double ranAfter = 0;
 	runIdle(0.3, ^{ ranAfter = [[NSProcessInfo processInfo] systemUptime] - begin; });
@@ -372,6 +380,10 @@ static void testQueues(void)
 	dispatch_async(queue, ^{ dispatch_semaphore_wait(hold, DISPATCH_TIME_FOREVER); });
 	wait(queue, 0.1);
 	dispatch_semaphore_signal(hold);
+	finished = NO;
+	dispatch_async(queue, ^{ usleep(200000); finished = YES; });
+	wait(queue, INFINITY);
+	expect(finished, "px_dispatch_queue_wait without an end");
 
 	__block BOOL ended = NO;
 	((void (*)(NSInteger, id, dispatch_block_t))find("PXIterateAsynchronously"))(0, ^{}, ^{ ended = YES; });

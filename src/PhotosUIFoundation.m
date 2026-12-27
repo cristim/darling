@@ -216,11 +216,17 @@ EXPORT void px_dispatch_on_main_queue_sync(dispatch_block_t block)
 	else dispatch_sync(dispatch_get_main_queue(), block);
 }
 
+static dispatch_time_t timeAfter(NSTimeInterval seconds)
+{
+	if (seconds > 1e9) return DISPATCH_TIME_FOREVER; // in nanoseconds it may not fit
+	return dispatch_time(DISPATCH_TIME_NOW, seconds > 0 ? seconds * NSEC_PER_SEC : 0);
+}
+
 // The delay starts when the main run loop has nothing left to do.
 EXPORT void px_dispatch_on_main_queue_when_idle_after_delay(NSTimeInterval delay, dispatch_block_t block)
 {
 	CFRunLoopObserverRef observer = CFRunLoopObserverCreateWithHandler(NULL, kCFRunLoopBeforeWaiting, false, 0, ^(CFRunLoopObserverRef o, CFRunLoopActivity activity) {
-		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, delay * NSEC_PER_SEC), dispatch_get_main_queue(), block);
+		dispatch_after(timeAfter(delay), dispatch_get_main_queue(), block);
 	});
 	CFRunLoopAddObserver(CFRunLoopGetMain(), observer, kCFRunLoopCommonModes);
 	CFRelease(observer);
@@ -231,10 +237,11 @@ EXPORT void px_dispatch_queue_wait(dispatch_queue_t queue, NSTimeInterval second
 {
 	dispatch_group_t group = dispatch_group_create();
 	dispatch_group_async(group, queue, ^{});
-	dispatch_group_wait(group, dispatch_time(DISPATCH_TIME_NOW, seconds * NSEC_PER_SEC));
+	dispatch_group_wait(group, timeAfter(seconds));
 	dispatch_release(group);
 }
 
+// GUESS: the names of the subsystem and the category.
 EXPORT os_log_t PXAssertGetLog(void)
 {
 	static os_log_t log;
@@ -248,6 +255,7 @@ EXPORT os_log_t PXAssertGetLog(void)
 enum { maxFormatArguments = 16 };
 
 // The kinds of the arguments of a format: @, i (integer), f (floating point), s, S or p. NO if the format is not understood.
+// PhotoFoundation compares formats, too, but there they must be the same. Here fewer arguments and other integer lengths fit.
 static BOOL readFormat(NSString *format, char kinds[maxFormatArguments])
 {
 	memset(kinds, 0, maxFormatArguments);
@@ -261,7 +269,7 @@ static BOOL readFormat(NSString *format, char kinds[maxFormatArguments])
 			position = atoi(c);
 			c += digits + 1;
 		}
-		c += strspn(c, "0123456789+-# '.hlqLjzt");
+		c += strspn(c, "0123456789+-# '.hlqjzt");
 		char kind = !*c ? 0 : strchr("diouxXcCDOU", *c) ? 'i' : strchr("aAeEfFgG", *c) ? 'f' : strchr("@sSp", *c) ? *c : 0;
 		if (!position) position = ++next;
 		if (!kind || position < 1 || position > maxFormatArguments) return NO;
@@ -302,9 +310,8 @@ EXPORT NSString *PXLocalizedStringWithValidatedFormat(NSString *format, NSString
 // GUESS: other languages than English use the same format, and the settings of the formatter do not matter.
 EXPORT NSString *PXLocalizedVideoDuration(NSTimeInterval duration, NSDateComponentsFormatter *formatter)
 {
-	if (!isfinite(duration)) {
-		// macOS aborts.
-		NSLog(@"PXLocalizedVideoDuration: %f is not a duration", duration);
+	if (!(fabs(duration) < 1e18)) {
+		NSLog(@"PXLocalizedVideoDuration: %g is not a duration", duration);
 		duration = 0;
 	}
 	long seconds = lround(fabs(duration)), minutes = seconds / 60;
@@ -313,11 +320,10 @@ EXPORT NSString *PXLocalizedVideoDuration(NSTimeInterval duration, NSDateCompone
 	return [NSString stringWithFormat:@"%s%ld:%02ld:%02ld", sign, minutes / 60, minutes % 60, seconds % 60];
 }
 
-// GUESS: what the numbers mean. Only the lengths of the texts of macOS are known, and these texts are ours.
+// The text is our own. What the numbers mean is not known.
 EXPORT NSString *PXDebugDescriptionFromSystemAuthenticationType(NSInteger type)
 {
-	static NSString *const names[] = { @"unknown", @"none", @"password", @"Touch ID", @"Face ID", @"Optic ID" };
-	return type >= 0 && type < 6 ? names[type] : [NSString stringWithFormat:@"type %ld", (long)type];
+	return [NSString stringWithFormat:@"authentication type %ld", (long)type];
 }
 
 EXPORT NSFont *PXMonospacedNumberFontWithSize(CGFloat size)
@@ -340,6 +346,7 @@ EXPORT NSFont *PXFontWithTextStyleSymbolicTraits(NSInteger style, uint32_t trait
 		NSLog(@"PXFontWithTextStyleSymbolicTraits: %ld is not a text style", (long)style);
 		style = 5;
 	}
+	if (traits & ~NSFontBoldTrait) NSLog(@"PXFontWithTextStyleSymbolicTraits: only bold is done, not all of %#x", traits);
 	return traits & NSFontBoldTrait ? [NSFont boldSystemFontOfSize:sizes[style]] : [NSFont systemFontOfSize:sizes[style]];
 }
 
@@ -349,7 +356,7 @@ EXPORT BOOL PXSolariumEnabled(void)
 	return NO;
 }
 
-// Stubs: the arguments and results are not known. NULL also reads as nil, NO or 0.
+// Stubs: the arguments and results are not known. NULL also reads as nil, NO or an integer 0.
 #define STUB(name) \
 	EXPORT void *name(void) \
 	{ \
