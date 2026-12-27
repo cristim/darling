@@ -1,0 +1,13 @@
+name: header test
+on: push
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sw_vers
+          for t in iobluetoothui coreaudiokit; do clang -framework AppKit ${t}_appkit_protocols.m -o $t 2> $t.log && echo "$t $(./$t)" || echo "FAIL $t errors $(grep -c error: $t.log)"; done
