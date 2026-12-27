@@ -30,6 +30,7 @@ add_framework(PassKit
 target_include_directories(PassKit PRIVATE
     ${CMAKE_SOURCE_DIR}/src/frameworks/UIKit/include)
 target_compile_options(PassKit PRIVATE -fobjc-arc)
+reexport(PassKit PassKitCore ${CMAKE_BINARY_DIR}/src/private-frameworks/PassKitCore/PassKitCore)
 
 # The library Swift code built for older releases links for `import PassKit`.
 set(DYLIB_INSTALL_NAME "/usr/lib/swift/libswiftPassKit.dylib")
