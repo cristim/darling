@@ -19,15 +19,15 @@
 
 #import <MapKit/MKGeometry.h>
 
-// The rectangle as tall and wide as a region, around the region's center. Because the map stretches towards the poles, it does
-// not end exactly at the region's northern and southern edge.
+// The rectangle around the region's center that MKCoordinateRegionForMapRect turns into that region again. The latitudes
+// of its edges are not equally far from the center, because the map stretches towards the poles.
 // Tier 2 (black-box), macOS 26.7.3, tests/src/mapkit_geometry.m.
 static inline MKMapRect DarlingMKMapRectForRegion(MKCoordinateRegion region)
 {
-    double north = region.center.latitude + region.span.latitudeDelta / 2.0, south = region.center.latitude - region.span.latitudeDelta / 2.0;
-    double top = MKMapPointForCoordinate(CLLocationCoordinate2DMake(fmin(north, 90.0), 0.0)).y;
-    double bottom = MKMapPointForCoordinate(CLLocationCoordinate2DMake(fmax(south, -90.0), 0.0)).y;
-    double width = region.span.longitudeDelta / 360.0 * MKMapSizeWorld.width, height = bottom - top;
+    double world = MKMapSizeWorld.height, high = fmin(region.span.latitudeDelta, 179.99) * M_PI / 360.0;
+    double latitude = fmax(-85.0, fmin(85.0, region.center.latitude)) * M_PI / 180.0;
+    double height = fmin(world, world / M_PI * asinh(tan(high) / cos(latitude)));
+    double width = region.span.longitudeDelta / 360.0 * MKMapSizeWorld.width;
     MKMapPoint center = MKMapPointForCoordinate(region.center);
     return MKMapRectMake(center.x - width / 2.0, center.y - height / 2.0, width, height);
 }

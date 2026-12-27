@@ -22,7 +22,7 @@
 
 #import <Foundation/Foundation.h>
 // macOS only: these headers use AppKit types.
-#import <AppKit/NSColor.h>
+#import <AppKit/MKPlatformColor.h>
 #import <AppKit/NSImage.h>
 
 NS_ASSUME_NONNULL_BEGIN
@@ -33,11 +33,11 @@ NS_ASSUME_NONNULL_BEGIN
 @interface MKIconStyle : NSObject
 {
 @private
-    NSColor *_backgroundColor;
+    MKPlatformColor *_backgroundColor;
     NSImage *_image;
 }
 
-@property (nonatomic, readonly) NSColor *backgroundColor;
+@property (nonatomic, readonly) MKPlatformColor *backgroundColor;
 @property (nonatomic, readonly) NSImage *image;
 
 @end

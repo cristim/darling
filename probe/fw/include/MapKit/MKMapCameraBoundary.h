@@ -35,7 +35,7 @@ API_AVAILABLE(ios(13.0), macos(10.15), tvos(13.0))
 
 - (nullable instancetype)initWithMapRect:(MKMapRect)mapRect NS_DESIGNATED_INITIALIZER;
 - (nullable instancetype)initWithCoordinateRegion:(MKCoordinateRegion)region;
-- (nullable instancetype)initWithCoder:(NSCoder *)coder NS_DESIGNATED_INITIALIZER;
+- (nullable instancetype)initWithCoder:(NSCoder *)coder;
 - (instancetype)init NS_UNAVAILABLE;
 + (instancetype)new NS_UNAVAILABLE;
 

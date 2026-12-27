@@ -26,6 +26,9 @@
 #import <MapKit/MKUserLocation.h>
 #import "MKGeometryInternal.h"
 #import "MKOverlayInternal.h"
+#if !MAPKIT_UIKIT
+#import <AppKit/NSGraphicsContext.h>
+#endif
 #include <objc/runtime.h>
 #import <darling-stub-forwarding.h>
 
@@ -375,6 +378,13 @@ STORED(MKUserTrackingMode, userTrackingMode, setUserTrackingMode, _userTrackingM
     return MKMetersPerMapPointAtLatitude(MKCoordinateForMapPoint(center).latitude);
 }
 
+// Moving the center keeps the distance of the camera, so the scale changes with the latitude.
+- (void)_darlingUseCenter:(MKMapPoint)center
+{
+    _state->_scale *= [self _darlingMetersPerPointAt:_state->_center] / [self _darlingMetersPerPointAt:center];
+    _state->_center = center;
+}
+
 // Puts the center and the scale within their limits.
 - (void)_darlingLimit
 {
@@ -383,8 +393,8 @@ STORED(MKUserTrackingMode, userTrackingMode, setUserTrackingMode, _userTrackingM
     if (_state->_boundary != nil)
     {
         MKMapRect rect = _state->_boundary.mapRect;
-        _state->_center.x = fmax(MKMapRectGetMinX(rect), fmin(MKMapRectGetMaxX(rect), _state->_center.x));
-        _state->_center.y = fmax(MKMapRectGetMinY(rect), fmin(MKMapRectGetMaxY(rect), _state->_center.y));
+        [self _darlingUseCenter:MKMapPointMake(fmax(MKMapRectGetMinX(rect), fmin(MKMapRectGetMaxX(rect), _state->_center.x)),
+                                               fmax(MKMapRectGetMinY(rect), fmin(MKMapRectGetMaxY(rect), _state->_center.y)))];
     }
     double perScale = size.height * [self _darlingMetersPerPointAt:_state->_center] * DarlingDistancePerHeight;
     double minimum = _state->_zoomRange.minCenterCoordinateDistance, maximum = _state->_zoomRange.maxCenterCoordinateDistance;
@@ -562,7 +572,7 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
         return;
     }
     [self _darlingMoveAnimated:animated change:^{
-        _state->_center = center;
+        [self _darlingUseCenter:center];
         [self _darlingLimit];
     }];
 }

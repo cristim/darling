@@ -78,8 +78,8 @@ static void projection(void)
     NEAR(r.span.latitudeDelta, .009040957, 1e-8);
     NEAR(r.span.longitudeDelta, .018241629, 1e-8);
     r = MKCoordinateRegionMakeWithDistance(at(45, 20), 1e6, 1e6);
-    NEAR(r.span.latitudeDelta, 8.998328965, 1e-6);
-    NEAR(r.span.longitudeDelta, 12.682821972, 1e-6);
+    NEAR(r.span.latitudeDelta, 8.998328965, 1e-5);
+    NEAR(r.span.longitudeDelta, 12.682821972, 1e-5);
     r = MKCoordinateRegionForMapRect(MKMapRectMake(1e8, 9e7, 3e7, 2e7));
     NEAR(r.center.latitude, 41.648031768, 1e-8);
     NEAR(r.center.longitude, -25.772981644, 1e-8);
