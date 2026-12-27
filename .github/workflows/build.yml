@@ -38,16 +38,16 @@ jobs:
         ninja -C build -t targets all | grep -oE '^(mapkit_|_?MapKit|swift_MapKit)[A-Za-z0-9_]*: phony' || true
     - name: Frameworks
       run: |
-        cmake --build build --target MapKit MapKit_iOSSupport swift_MapKit_SwiftUI _MapKit_SwiftUI_iOSSupport -- -k 0 > fw.log 2>&1 || { grep -A12 FAILED fw.log | grep -E 'FAILED|error|ndefined|"_' | cut -c1-300 | sort -u | head -100; tail -5 fw.log | cut -c1-600; exit 1; }
+        cmake --build build --target MapKit MapKit_iOSSupport swift_MapKit_SwiftUI _MapKit_SwiftUI_iOSSupport -- -k 0 > fw.log 2>&1 || { grep -E 'FAILED|error:|ndefined|^  "_|note: ' fw.log | cut -c1-300 | sort -u | head -100; tail -5 fw.log | cut -c1-600; exit 1; }
         d=build/src/frameworks/_MapKit_SwiftUI; cp $d/_MapKit_SwiftUI.framework/Versions/A/_MapKit_SwiftUI dist/swmac; cp "$(find $d/iOSSupport -name _MapKit_SwiftUI -type f -size +20k | head -1)" dist/swcat
         grep -E 'MapKit/.*warning' fw.log | cut -c1-260 | sort -u | head -40 || true
         find build/src/frameworks/MapKit -name MapKit -type f -size +20k | while read -r f; do n=mac; case $f in *iOSSupport*) n=ios;; esac; cp "$f" dist/$n; done
     - name: Test
       if: always()
       run: |
-        T="mapkit_swiftui_x86_64 mapkit_annotation_drawing_x86_64 mapkit_multi_shapes_x86_64 mapkit_geometry_x86_64 mapkit_map_view_state_x86_64 mapkit_string_constants_x86_64 mapkit_pitch_button_x86_64 corelocation_placemarks_x86_64"
-        for t in swiftui annotation_drawing multi_shapes geometry map_view_state string_constants pitch_button; do T="$T mapkit_${t}_arm64"; [ $t = swiftui ] || T="$T mapkit_${t}_i386"; done
-        cmake --build build --target $T -- -k 0 > tests.log 2>&1 || { grep -A25 FAILED tests.log | cut -c1-600 | head -90; tail -20 tests.log | cut -c1-600; exit 1; }
+        T="mapkit_swiftui_x86_64 mapkit_swiftui_mouse_x86_64 mapkit_map_view_mouse_x86_64 mapkit_annotation_drawing_x86_64 mapkit_multi_shapes_x86_64 mapkit_geometry_x86_64 mapkit_map_view_state_x86_64 mapkit_string_constants_x86_64 mapkit_pitch_button_x86_64 corelocation_placemarks_x86_64"
+        for t in swiftui swiftui_mouse map_view_mouse annotation_drawing multi_shapes geometry map_view_state string_constants pitch_button; do T="$T mapkit_${t}_arm64"; case $t in swiftui*) continue;; esac; T="$T mapkit_${t}_i386"; done
+        cmake --build build --target $T -- -k 0 > tests.log 2>&1 || { grep -E 'FAILED|error:|ndefined|^  "_' tests.log | cut -c1-300 | sort -u | head -90; tail -20 tests.log | cut -c1-600; exit 1; }
         for t in $T; do cp "$(find build -name $t -type f | head -1)" dist/; done
     - name: Names
       if: always()
