@@ -36,8 +36,10 @@ for n, ts in shared.items():
     ts = sorted(ts)
     for i, a in enumerate(ts):
         for b in ts[i + 1:]:
-            if b not in reach[a] and a not in reach[b]: bad[a, b].append(n)
+            if b in reach[a] or a in reach[b]: continue
+            # harmless when a third target makes the file before both
+            if not any(c in reach[a] and c in reach[b] for c in ts): bad[a, b].append(n)
 short = lambda t: os.path.basename(t)[:-4]
-print(f"{len(makers)} files with a rule, {len(shared)} made by more than one target, {len(bad)} pairs of targets without an order")
+print(f"{len(makers)} files with a rule, {len(shared)} made by more than one target, {len(bad)} pairs of targets that can make one at the same time, {len({n for v in bad.values() for n in v})} files")
 for (a, b), names in sorted(bad.items(), key=lambda x: -len(x[1])):
     print(f"  {short(a)} + {short(b)}: {len(names)} files, for example {sorted(names)[0]}")
