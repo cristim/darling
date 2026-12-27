@@ -254,6 +254,9 @@ darling_guest_test(authservices_scope_callback LIBRARIES AuthenticationServices)
 # libSystem: fork() and posix_spawn() while other threads are in kevent
 darling_guest_test(kqueue_fork_locks ARCHS x86_64 i386 arm64)
 
+# libkqueue: the child of fork() keeps its standard input whatever the parent's kqueues watch
+darling_guest_test(kqueue_fork_keeps_stdin ARCHS x86_64 i386 arm64)
+
 # the host's CPU type, for each architecture a program can run as
 darling_guest_test(host_info_cpu_subtype ARCHS x86_64 i386 arm64)
 
@@ -265,6 +268,9 @@ darling_guest_test(signal_interrupts_wait ARCHS x86_64 i386 arm64)
 
 # POSIX named semaphores
 darling_guest_test(posix_named_semaphore ARCHS x86_64 i386 arm64)
+
+# libsystem_kernel: both ends of a pseudo-terminal are terminals
+darling_guest_test(isatty_pty_master ARCHS x86_64 i386 arm64)
 
 # getsockopt(TCP_CONNECTION_INFO)
 darling_guest_test(tcp_connection_info ARCHS x86_64 i386 arm64)
@@ -1582,6 +1588,9 @@ if (TARGET swiftCloudKit)
 endif()
 darling_guest_test(cloudkit_private_symbols LIBRARIES CloudKit)
 darling_guest_test(cloudkit_record_kvc ARC LIBRARIES CloudKit)
+
+# CoreServices: FSEvents
+darling_guest_test(fsevents_exclusion_paths LIBRARIES CoreServices)
 darling_guest_test(mapkit_string_constants LIBRARIES MapKit)
 darling_guest_test(cloudkit_expression_value ARC LIBRARIES CloudKit)
 darling_guest_test(cloudkit_create_guid ARC LIBRARIES CloudKit)

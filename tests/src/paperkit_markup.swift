@@ -109,7 +109,7 @@ let page = CGRect(x: 0, y: 0, width: 300, height: 200)
 	let toolbar = MarkupToolbarViewController(supportedFeatureSet: .latest)
 	check(toolbar.selectedIndirectPointerTouchMode == .selection && toolbar.delegate == nil, "a new toolbar")
 	toolbar.delegate = editor as? any MarkupToolbarViewController.Delegate
-	check(toolbar.delegate != nil && FeatureSet.latest == FeatureSet.latest, "the editor listens to the toolbar")
+	check(toolbar.delegate != nil && FeatureSet.latest == FeatureSet.latest, "the editor can be the delegate of the toolbar")
 }
 
 do { try await document() } catch { check(false, "document: \(error)") }

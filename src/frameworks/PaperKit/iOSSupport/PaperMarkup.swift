@@ -111,7 +111,7 @@ public struct PaperMarkup: Equatable, @unchecked Sendable {
 	private static let largest: CGFloat = 1e12
 
 	public func dataRepresentation() async throws -> Data {
-		let saved = [page.origin.x, page.origin.y, page.size.width, page.size.height].map { Self.limited($0) }
+		let saved = [page.origin.x, page.origin.y, page.size.width, page.size.height].map { page.isNull ? Double($0) : Self.limited($0) }
 		let plist: [String: Any] = [Self.formatKey: Self.format, "version": version.uuidString, "bounds": saved,
 			"drawings": items.map { ["id": $0.id.uuidString, "revision": $0.revision, "data": $0.drawing.dataRepresentation()] as [String: Any] }]
 		return try PropertyListSerialization.data(fromPropertyList: plist, format: .binary, options: 0)
@@ -122,22 +122,25 @@ public struct PaperMarkup: Equatable, @unchecked Sendable {
 			plist[Self.formatKey] as? Int == Self.format, let version = (plist["version"] as? String).flatMap(UUID.init(uuidString:)),
 			let numbers = plist["bounds"] as? [Double], numbers.count == 4,
 			let saved = plist["drawings"] as? [[String: Any]] else { throw CocoaError(.fileReadCorruptFile) }
-		// The null rectangle has infinite numbers, which stay as they are.
-		guard !numbers.contains(where: { $0.isNaN || ($0.isFinite && abs($0) > Self.largest) }) else { throw CocoaError(.fileReadCorruptFile) }
 		page = CGRect(origin: CGPoint(x: numbers[0], y: numbers[1]), size: CGSize(width: numbers[2], height: numbers[3]))
+		// Only the null rectangle has infinite numbers.
+		guard page.isNull || numbers.allSatisfy({ abs($0) <= Self.largest }) else { throw CocoaError(.fileReadCorruptFile) }
+		// Many drawings may name the same bytes in a property list, but each one is read again.
+		var left = data.count
 		var known = Set<UUID>()
 		items = try saved.map {
 			guard let id = ($0["id"] as? String).flatMap(UUID.init(uuidString:)), known.insert(id).inserted,
 				let revision = $0["revision"] as? Int, revision >= 0, revision < Int.max / 2,
-				let data = $0["data"] as? Data else { throw CocoaError(.fileReadCorruptFile) }
-			return Item(id: id, revision: revision, drawing: try PKDrawing(data: data))
+				let drawing = $0["data"] as? Data, drawing.count <= left else { throw CocoaError(.fileReadCorruptFile) }
+			left -= drawing.count
+			return Item(id: id, revision: revision, drawing: try PKDrawing(data: drawing))
 		}
 		self.version = version
 	}
 
 	private static func limited(_ value: CGFloat) -> Double {
 		if value.isNaN { return 0 }
-		return Double(value.isInfinite ? value : min(max(value, -largest), largest))
+		return Double(min(max(value, -largest), largest))
 	}
 }
 

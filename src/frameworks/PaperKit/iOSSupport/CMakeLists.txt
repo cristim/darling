@@ -34,7 +34,6 @@ add_framework(PaperKit
 
 	DEPENDENCIES
 		PencilKit_iOSSupport
-		UIKit
 		UIKitCore
 		system
 		objc

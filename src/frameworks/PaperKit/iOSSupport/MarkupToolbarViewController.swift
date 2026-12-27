@@ -30,6 +30,7 @@ public class MarkupToolbarViewController: UIViewController {
 	}
 }
 
+/// The editor can be the delegate of the toolbar, but it does nothing then: it has no drawing tools and no pointer modes.
 extension PaperMarkupViewController: MarkupToolbarViewController.Delegate {
 	public func markupToolbarViewControllerSelectedDrawingToolChanged(_ markupToolbarViewController: MarkupToolbarViewController) {
 	}
