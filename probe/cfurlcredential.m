@@ -138,6 +138,8 @@ static void testDefault(void)
     CHECK([defaultFor(storage, where) isEqual:@"d/4"] && countFor(storage, where) == 3, "a new password for its user is used");
     CFURLCredentialStorageSetDefaultCredentialForProtectionSpace(storage, NULL, where);
     CHECK(defaultFor(storage, where) == nil && countFor(storage, where) == 3, "NULL clears the default only");
+    CFURLCredentialStorageSetCredentialForProtectionSpace(storage, credential(@"a", @"2", PersistenceForSession), where);
+    CHECK([defaultFor(storage, where) isEqual:@"a/2"], "then one that is set again is the default");
 
     NSURLProtectionSpace *publicSpace = [[[NSURLProtectionSpace alloc] _initWithCFURLProtectionSpace:space(@"removed.example", 1, 2)] autorelease];
     NSURLCredentialStorage *shared = [NSURLCredentialStorage sharedCredentialStorage];
