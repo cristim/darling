@@ -50,7 +50,7 @@ static id last; // the last analysis
 
 static BOOL waitFor(const int *count, int expected)
 {
-	NSDate *end = [NSDate dateWithTimeIntervalSinceNow:30];
+	NSDate *end = [NSDate dateWithTimeIntervalSinceNow:10];
 	while (*(volatile const int *)count < expected && [end timeIntervalSinceNow] > 0)
 		[[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.02]];
 	[[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.1]]; // one too many would come now
@@ -107,7 +107,7 @@ int main(void)
 		[request setImageSource:2];
 		CHECK([[request imageURL] isEqual:url] && [request imageSource] == 2);
 		id copy = [[request copy] autorelease];
-		CHECK(copy != request && ![copy imageURL] && [copy imageSource] == 0);
+		CHECK(copy && copy != request && ![copy imageURL] && [copy imageSource] == 0);
 
 		int first = 0, number = 0;
 		CHECK(!analyze(blank, Text, Finish, nil, &first));

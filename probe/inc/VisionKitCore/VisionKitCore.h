@@ -55,6 +55,7 @@ VISIONKITCORE_EXPORT void vk_cgImageRemoveBackgroundWithDownsizing(CGImageRef im
 /* What was found in an image: nothing, as Darling does not recognize text or anything else. */
 VISIONKITCORE_EXPORT @interface VKImageAnalysis : NSObject
 {
+@private
 	BOOL _hasLines;
 }
 - (BOOL)hasResultsForAnalysisTypes:(VKAnalysisTypes)types;
@@ -68,6 +69,7 @@ VISIONKITCORE_EXPORT @interface VKCImageAnalysis : VKImageAnalysis
 
 VISIONKITCORE_EXPORT @interface VKCImageAnalyzerRequest : NSObject <NSCopying>
 {
+@private
 	CGImageRef _image;
 	NSInteger _orientation;
 	VKAnalysisTypes _types;
@@ -83,6 +85,7 @@ VISIONKITCORE_EXPORT @interface VKCImageAnalyzerRequest : NSObject <NSCopying>
 
 VISIONKITCORE_EXPORT @interface VKCImageAnalyzer : NSObject
 {
+@private
 	dispatch_queue_t _callbackQueue;
 	NSMutableIndexSet *_running; // the numbers of the requests that have not been cancelled
 }
@@ -96,6 +99,7 @@ VISIONKITCORE_EXPORT @interface VKCImageAnalyzer : NSObject
 
 VISIONKITCORE_EXPORT @interface VKCRemoveBackgroundRequest : NSObject
 {
+@private
 	CGImageRef _image;
 }
 - (instancetype)initWithCGImage:(CGImageRef)image;
@@ -111,6 +115,7 @@ VISIONKITCORE_EXPORT @interface VKCRemoveBackgroundRequestHandler : NSObject
 /* Lies over an image and makes what an analysis found selectable. It is an empty view as long as nothing is found. */
 VISIONKITCORE_EXPORT @interface VKCImageAnalysisOverlayView : NSView
 {
+@private
 	VKCImageAnalysis *_analysis;
 	id _delegate; // not retained; zeroed
 	VKImageAnalysisInteractionTypes _activeInteractionTypes;
