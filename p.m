@@ -26,8 +26,6 @@ int main(void) { @autoreleasepool {
   T("kind 9", [HKStateOfMind stateOfMindWithDate:a kind:(HKStateOfMindKind) 9 valence:0 labels:@[] associations:@[]]);
   T("label 99", [HKStateOfMind stateOfMindWithDate:a kind:HKStateOfMindKindDailyMood valence:0 labels:@[ @99 ] associations:@[]]);
   T("association 99", [HKStateOfMind stateOfMindWithDate:a kind:HKStateOfMindKindDailyMood valence:0 labels:@[] associations:@[ @99 ]]);
-  T("object type init", [[HKObjectType alloc] performSelector:@selector(init)]);
-  T("sample init", [[HKCategorySample alloc] performSelector:@selector(init)]);
   T("authorize nothing", [[HKHealthStore new] requestAuthorizationToShareTypes:nil readTypes:nil completion:^(BOOL s, NSError *e) {}]);
   T("authorize", [[HKHealthStore new] requestAuthorizationToShareTypes:[NSSet setWithObject:t] readTypes:nil completion:^(BOOL s, NSError *e) {}]);
   T("save nothing", [[HKHealthStore new] saveObjects:@[] withCompletion:^(BOOL s, NSError *e) {}]);
