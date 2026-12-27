@@ -1,0 +1,25 @@
+name: mapkit swiftui own
+on: push
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: probe
+        run: |
+          sw_vers; cd probe; SDK=$(xcrun --show-sdk-path); mkdir -p map.app/Contents/MacOS mac cat
+          printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>org.darlinghq.probe.map</string><key>CFBundleExecutable</key><string>probe</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>' > map.app/Contents/Info.plist
+          F="-swift-version 5 -parse-as-library -sdk $SDK -Xfrontend -disable-cross-import-overlays"
+          own() { swiftc -wmo $F -target $1 ${@:3} -enable-library-evolution -emit-module -emit-module-path $2/MapOwn.swiftmodule -module-name MapOwn -c own/*.swift -o $2/own.o 2> $2/err && echo "$2 own compiles" || { echo "$2 own does not compile"; }; grep -E '^own/.*error:' $2/err | sort -u | cut -c1-260 | head -40; }
+          echo "##### own"
+          own x86_64-apple-macos26.0 mac & own x86_64-apple-ios26.0-macabi cat -Fsystem $SDK/System/iOSSupport/System/Library/Frameworks -I $SDK/System/iOSSupport/usr/lib/swift & wait
+          [ -f mac/own.o ] || exit 0
+          sed -i '' 's/^import MapKit$/import MapKit; import MapOwn/' map.swift
+          swiftc $F -target x86_64-apple-macos26.0 -I mac map.swift mac/own.o -o map.app/Contents/MacOS/probe 2> err && echo compiles || { echo "does not compile"; grep -E 'map.swift:[0-9]+:[0-9]+: error|ndefined|^  "' err | cut -c1-240 | sort -u | head -30; exit 0; }
+          codesign -s - -f map.app; echo "##### map"; perl -e 'alarm 120; exec @ARGV' "$PWD/map.app/Contents/MacOS/probe" 2>/dev/null || echo "exit $?"
