@@ -1,0 +1,9 @@
+@implementation UITextFormattingViewController
+@end
+
+@implementation UITextFormattingViewControllerFormattingDescriptor
+@synthesize strikethroughPresent = _strikethroughPresent;
+@end
+
+@implementation UITextFormattingViewControllerChangeValue
+@end
