@@ -1,5 +1,6 @@
 // What macOS does with the drawables of a CAMetalLayer that is in no window.
 #import <Cocoa/Cocoa.h>
+#include <dlfcn.h>
 #import <Metal/Metal.h>
 #import <QuartzCore/QuartzCore.h>
 static double t0;
@@ -29,7 +30,8 @@ static void show(id<CAMetalDrawable> d, double r, double g, int direct, const ch
     printf("INFO %s: status %ld pixel bgra %d,%d,%d,%d\n", what, (long)c.status, px[0], px[1], px[2], px[3]);
 }
 static void look(NSWindow *w, const char *what) {
-    CGImageRef i = CGWindowListCreateImage(CGRectNull, kCGWindowListOptionIncludingWindow, (CGWindowID)w.windowNumber, kCGWindowImageBoundsIgnoreFraming);
+    CGImageRef (*capture)(CGRect, uint32_t, uint32_t, uint32_t) = dlsym(RTLD_DEFAULT, "CGWindowListCreateImage");
+    CGImageRef i = capture ? capture(CGRectNull, 1 << 3, (uint32_t)w.windowNumber, 1) : NULL;
     if (!i) { printf("INFO %s: no capture\n", what); return; }
     uint8_t px[4] = {0}; CGColorSpaceRef s = CGColorSpaceCreateDeviceRGB(); CGContextRef c = CGBitmapContextCreate(px, 1, 1, 8, 4, s, kCGImageAlphaPremultipliedLast);
     CGContextDrawImage(c, CGRectMake(0, 0, 1, 1), i); printf("INFO %s: window average rgba %d,%d,%d,%d\n", what, px[0], px[1], px[2], px[3]);
