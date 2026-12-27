@@ -1,7 +1,10 @@
 #!/bin/bash
-cd "$(dirname "$0")/probe" || exit 1
-r=0; clang -w abm.c -o abm || r=1; clang -fno-objc-arc -w match.m -framework Foundation -o match || r=1
-root=$(diskutil info -plist / | plutil -extract DeviceIdentifier raw -); cont=$(diskutil info -plist / | plutil -extract APFSContainerReference raw - 2>/dev/null)
-echo "== abm (identifiers of length ${#root} and ${#cont})"
-for f in abm_get_isc_device_path abm_get_recovery_device_path; do for a in "" / "$root" "$cont" "/dev/$root" "/dev/$cont" nodisk; do for s in "" size; do perl -e 'alarm 10; exec @ARGV' ./abm $f "$a" $s 2>/dev/null; e=$?; [ $e = 0 ] || echo "$f first length ${#a} $s: status $e"; done; done; done
-echo "== match"; for i in 0 1 2 3 4 5 6 7 8 9; do perl -e 'alarm 10; exec @ARGV' ./match $i 2>/dev/null; e=$?; [ $e = 0 ] || echo "match $i status $e"; done; echo "== end"; exit $r
+cd "$(dirname "$0")" || exit 1
+bad=0; clang++ -std=c++17 -fno-objc-arc -Wall private_stub_utilities.mm -framework Foundation -o private_stub_utilities || exit 1
+echo "== apple"; perl -e 'alarm 60; exec @ARGV' ./private_stub_utilities || bad=1
+# The same test with our own sources, built here
+for f in src/*; do n=$(basename ${f%.*}); mkdir -p own/$n.framework; l="-framework Foundation"; [ $n = SPSupport ] && l="$l -framework AppKit"; c=clang; case $f in *.cpp) c="clang++ -std=c++17";; *.m) c="clang -fno-objc-arc";; esac
+	$c -w -I. -fvisibility=hidden -dynamiclib $f $l -o own/$n.framework/$n || bad=1; done
+clang++ -std=c++17 -w -fno-objc-arc -DDARLING -DFRAMEWORKS="\"$PWD/own\"" private_stub_utilities.mm -framework Foundation -o private_stub_utilities_own || bad=1
+echo "== own"; perl -e 'alarm 60; exec @ARGV' ./private_stub_utilities_own 2>/dev/null || bad=1
+echo "== end"; exit $bad
