@@ -1,0 +1,19 @@
+name: mapkit mouse
+on: push
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: probe
+        run: |
+          sw_vers; cd probe; SDK=$(xcrun --show-sdk-path); mkdir -p map.app/Contents/MacOS mac cat
+          printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>org.darlinghq.probe.map</string><key>CFBundleExecutable</key><string>probe</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>' > map.app/Contents/Info.plist
+          clang -fobjc-arc -Wno-deprecated-declarations -framework AppKit -framework MapKit -framework CoreLocation -framework QuartzCore probe.m -o map.app/Contents/MacOS/probe 2> err || { grep error: err; exit 1; }
+          codesign -s - -f map.app 2>/dev/null; echo "##### mouse"; perl -e 'alarm 100; exec @ARGV' "$PWD/map.app/Contents/MacOS/probe" 2>/dev/null || echo "exit $?"; echo "=== end"
