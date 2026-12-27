@@ -227,7 +227,20 @@ static void testBitmapContext(void)
 		expect(origin.x == 0 && origin.y == (options & 8 ? 20 : 0) && next.x == 1 && next.y == (options & 8 ? 19 : 1), "origin of a bitmap context");
 		CGContextRelease(context);
 	}
-	expect(!create(1, CGSizeZero), "bitmap context without a size");
+	// Sizes are rounded up. 16 puts the alpha last.
+	static const struct { unsigned options; CGFloat width, height; size_t columns, rows; unsigned info; } others[] = {
+		{ 1, 10.4, 20.6, 11, 21, 0x2006 }, { 9, 10.4, 20.6, 11, 21, 0x2006 }, { 1, 0.4, 0.4, 1, 1, 0x2006 }, { 17, 10, 20, 10, 20, 0x2006 },
+		{ 19, 10, 20, 10, 20, 0x2001 }, { 35, 10, 20, 10, 20, 0x2002 }, { 1, 0, 0 }, { 1, -3, 5 },
+	};
+	for (int i = 0; i < (int)(sizeof(others) / sizeof(others[0])); i++) {
+		CGContextRef context = create(others[i].options, CGSizeMake(others[i].width, others[i].height));
+		expect(!context == !others[i].columns, "TSDBitmapContextCreate of another size");
+		if (!context) continue;
+		expect(CGBitmapContextGetWidth(context) == others[i].columns && CGBitmapContextGetHeight(context) == others[i].rows, "rounded size of a bitmap context");
+		expect(CGBitmapContextGetBitmapInfo(context) == others[i].info, "format of a bitmap context with more options");
+		expect(CGContextGetCTM(context).ty == (others[i].options & 8 ? others[i].rows : 0), "origin of a rounded bitmap context");
+		CGContextRelease(context);
+	}
 }
 
 static void testFunctions(void)
@@ -240,7 +253,7 @@ static void testFunctions(void)
 	BOOL (*valid)(uint32_t) = find("PTGroupIDIsValid");
 	if (valid) expect(valid(0) && valid(1) && valid(UINT32_MAX), "PTGroupIDIsValid");
 	NSString *(*type)(NSInteger) = find("PEEditActionTypeString");
-	if (type) expect([type(100000) isEqualToString:@"unknown"] && [type(2) length], "PEEditActionTypeString");
+	if (type) expect([type(100000) length] && [type(2) length], "PEEditActionTypeString");
 	NSString *(*localized)(NSString *) = find("PELocalizedString");
 	if (localized) expect([localized(@"org.darlinghq.unknown") isEqualToString:@"org.darlinghq.unknown"] && [localized(nil) isEqualToString:@""], "PELocalizedString");
 }

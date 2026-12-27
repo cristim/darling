@@ -15,14 +15,15 @@ enum {
 	FORMAT = 3,
 	SIXTEEN_BITS = 4, // only for OPAQUE
 	TOP_LEFT_ORIGIN = 8,
+	ALPHA_LAST = 16, // only with alpha
 };
 
 // The caller releases the context. NULL without a format. Also NULL for 16 bits: CoreGraphics cannot draw into them here.
 EXPORT CGContextRef TSDBitmapContextCreate(uint32_t options, CGSize size)
 {
-	if (!(options & FORMAT) || !(size.width >= 1 && size.height >= 1)) return NULL;
-	size_t width = size.width, height = size.height, bits = 8, pixel = 4;
-	CGBitmapInfo info = kCGBitmapByteOrder32Little | kCGImageAlphaPremultipliedFirst;
+	if (!(options & FORMAT) || !(size.width > 0 && size.height > 0)) return NULL;
+	size_t width = ceil(size.width), height = ceil(size.height), bits = 8, pixel = 4;
+	CGBitmapInfo info = kCGBitmapByteOrder32Little | (options & ALPHA_LAST ? kCGImageAlphaPremultipliedLast : kCGImageAlphaPremultipliedFirst);
 	if ((options & FORMAT) == ALPHA_ONLY) {
 		pixel = 1;
 		info = (CGBitmapInfo)kCGImageAlphaOnly;
