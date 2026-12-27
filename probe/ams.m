@@ -8,7 +8,7 @@
 
 static const struct { const char *name, *superclass; } classes[] = {
 	{ "AMSAuthenticateTask", "AMSTask" },
-	{ "AMSBiometrics", "NSObject" },
+	{ "AMSBiometrics", "AMSTask" },
 	{ "AMSBiometricsTokenUpdateTask", "AMSTask" },
 	{ "AMSBuyParams", "NSObject" },
 	{ "AMSDeviceOfferRegistrationTask", "AMSTask" },
@@ -21,7 +21,7 @@ static const struct { const char *name, *superclass; } classes[] = {
 
 static const struct { const char *name, *value; } constants[] = {
 	{ "AMSAccountMediaTypeiTunes", "com.apple.AppleMediaServices.accountmediatype.itunes" },
-	{ "AMSBuyParamPropertyHasBeenAuthedForBuy", "hasBeenAuthedForBuy" },
+	{ "AMSBuyParamPropertyHasBeenAuthedForBuy", "mutant" },
 	{ "AMSHTTPHeaderSetCookie", "Set-Cookie" },
 };
 
