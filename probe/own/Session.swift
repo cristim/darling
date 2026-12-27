@@ -95,6 +95,7 @@ public final class SessionManager {
 
 	// Only on the queue.
 	private(set) var session: Session?
+	private var isEnding = false
 	private(set) var groups: [Group] = []
 	private var sessionData: [String: [String: Any]] = [:]
 	private enum Listener {
@@ -161,10 +162,12 @@ public final class SessionManager {
 	public func endSync() { performSync { finish(Date()) } }
 
 	private func finish(_ date: Date) {
-		guard session != nil else { return }
+		// An observer may end the session again.
+		guard let old = session, !isEnding else { return }
+		isEnding = true
+		defer { isEnding = false }
 		forEachTracker { $0.sessionWillEnd(date) }
 		notify(.willEnd)
-		guard let old = session else { return }
 		for processor in processorManager.all { processor.didEndSession(old, endDate: date) }
 		session = nil
 		sessionData = [:]
@@ -209,7 +212,10 @@ public final class SessionManager {
 	func remove(_ token: SessionObserver.Token) {
 		perform { token.isOver = true }
 		queue.async { [weak self] in
-			self?.listeners.removeAll { if case .observer(let other, _) = $0 { other === token } else { false } }
+			guard let self else { return }
+			let old = listeners
+			listeners = old.filter { if case .observer(let other, _) = $0 { other !== token } else { true } }
+			withExtendedLifetime(old) {} // Its blocks go after the change, for the same reason.
 		}
 	}
 

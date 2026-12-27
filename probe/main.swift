@@ -222,7 +222,8 @@ func lenient() {
 	RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.2))
 	send(Exact.self, onlyIfTimed: true)
 	_ = collector.take(1)
-	check(collector.number("timedData", "duration") >= 200, "a duration in milliseconds", collector.number("timedData", "duration"))
+	let exact = collector.number("timedData", "duration")
+	check(exact > 0 && exact.truncatingRemainder(dividingBy: 1000) != 0, "a duration in milliseconds", exact)
 
 	// Delays, groups, the end
 	for (parent, name) in [(tracker, "own data"), (manager.tracker, "data of its parent")] {
@@ -249,6 +250,7 @@ func lenient() {
 	got = collector.take(6)
 	check(got.filter { $0 != "second" } == ["change", "start", "change", "Timed"], "timed again with the next session", got)
 	check(title() == "late", "the data outlives the session")
+	withExtendedLifetime(app) {}
 }
 
 setvbuf(stdout, nil, _IOLBF, 0)

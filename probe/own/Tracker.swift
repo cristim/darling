@@ -70,6 +70,11 @@ public final class Tracker {
 		if let manager { manager.perform { body(manager) } }
 	}
 
+	/// The same for an event, which fails if the manager is gone.
+	private func perform<Event>(_ completion: ((EventSubmitResult<Event>) -> Void)?, _ body: @escaping (SessionManager) -> Void) {
+		if manager == nil { completion?(.failed(SubmitError.noSession)) } else { perform(body) }
+	}
+
 	public var bridgedTracker: BridgedTracker { BridgedTracker(tracker: self) }
 
 	/// QUIRK: the names of the trackers from the first one to this, without their identifiers. Tier 2 (black-box), macOS 26.7.3,
@@ -176,14 +181,14 @@ public final class Tracker {
 	// MARK: Events
 
 	public func submit<Event: EventType>(_ type: Event.Type, onlyIfTimed: Bool, completion: ((EventSubmitResult<Event>) -> Void)?) {
-		perform { [self] _ in submitOrWait(type, onlyIfTimed: onlyIfTimed, completion: completion) }
+		perform(completion) { [self] _ in submitOrWait(type, onlyIfTimed: onlyIfTimed, completion: completion) }
 	}
 
 	/// QUIRK: with gracefulNoSessionEventSubmission, an event without a session waits for the next one. Tier 2 (black-box),
 	/// macOS 26.7.3, appanalytics_events.
 	func submitOrWait<Event: EventType>(_ type: Event.Type, onlyIfTimed: Bool, completion: ((EventSubmitResult<Event>) -> Void)?) {
 		let submit = { [self] in submitNow(type, onlyIfTimed: onlyIfTimed, date: Date(), completion: completion) }
-		perform { manager in
+		perform(completion) { manager in
 			if manager.configuration.options.contains(.gracefulNoSessionEventSubmission) { manager.whenSession(submit) } else { submit() }
 		}
 	}
@@ -191,7 +196,7 @@ public final class Tracker {
 	func submitDelayed<Event: EventType>(
 		_ type: Event.Type, onlyIfTimed: Bool, awaiting types: [any DataEventType.Type], completion: ((EventSubmitResult<Event>) -> Void)?
 	) {
-		perform { [self] _ in
+		perform(completion) { [self] _ in
 			pending.append(Pending(types: types) { [unowned self] in submitNow(type, onlyIfTimed: onlyIfTimed, date: Date(), completion: completion) })
 			submitPending()
 		}
@@ -205,7 +210,7 @@ public final class Tracker {
 
 	/// Everything about an event happens on the queue, also for an AccessTracker that somebody kept.
 	func submitNow<Event: EventType>(_ type: Event.Type, onlyIfTimed: Bool, date: Date, completion: ((EventSubmitResult<Event>) -> Void)?) {
-		perform { [self] manager in
+		perform(completion) { [self] manager in
 			do {
 				let event = try make(type, manager, onlyIfTimed: onlyIfTimed, date: date)
 				for processor in manager.processorManager.all { processor.process(processEvent: event) }
