@@ -1,7 +1,7 @@
-diff --git i/AppKit/NSAppearance.m w/AppKit/NSAppearance.m
+diff --git a/AppKit/NSAppearance.m b/AppKit/NSAppearance.m
 index 4ccac89..65ffa3e 100644
---- i/AppKit/NSAppearance.m
-+++ w/AppKit/NSAppearance.m
+--- a/AppKit/NSAppearance.m
++++ b/AppKit/NSAppearance.m
 @@ -29,6 +29,7 @@
  #import <AppKit/NSPrivateConstants.h>
  
@@ -10,17 +10,17 @@ index 4ccac89..65ffa3e 100644
  NSString *const NSAppearanceNameDarkAqua = @"NSAppearanceNameDarkAqua";
  NSString *const NSAppearanceNameSystem = @"NSAppearanceNameSystem";
  NSString *const NSAppearanceNameTouchBar = @"NSAppearanceNameTouchBar";
-diff --git i/AppKit/NSFont.m w/AppKit/NSFont.m
-index 225dd0c..a910882 100644
---- i/AppKit/NSFont.m
-+++ w/AppKit/NSFont.m
+diff --git a/AppKit/NSFont.m b/AppKit/NSFont.m
+index 225dd0c..47a40b9 100644
+--- a/AppKit/NSFont.m
++++ b/AppKit/NSFont.m
 @@ -311,6 +311,17 @@ static CGFloat sizeOrDefault(CGFloat size, CGFloat defaultSize) {
                    fallbackName: @"San Francisco"];
  }
  
 +// QUIRK: the private toolbar label fonts are the system font, 11 points, and 10
 +// for the small size mode (NSToolbarSizeModeSmall). Tier 2 (black-box), macOS 26.
-+// Test: tests/appkit-mail-private-messages.m
++// Test: tests/appkit-private-messages.m
 ++ (CGFloat) toolbarLabelFontSizeForToolbarSize: (NSUInteger) sizeMode {
 +    return sizeMode == 2 ? 10.0 : 11.0;
 +}
@@ -32,10 +32,10 @@ index 225dd0c..a910882 100644
  + (NSFont *) systemFontOfSize: (CGFloat) size {
      return [self messageFontOfSize: size];
  }
-diff --git i/AppKit/NSPredicateEditor.h w/AppKit/NSPredicateEditor.h
+diff --git a/AppKit/NSPredicateEditor.h b/AppKit/NSPredicateEditor.h
 index 7e059d4..8a5c5f6 100644
---- i/AppKit/NSPredicateEditor.h
-+++ w/AppKit/NSPredicateEditor.h
+--- a/AppKit/NSPredicateEditor.h
++++ b/AppKit/NSPredicateEditor.h
 @@ -8,6 +8,8 @@
      NS_LEGACY_IVAR_PAD(_NSPredicateEditorReserved, 32)
      NS_EXTRA_IVARS_BEGIN(NSPredicateEditor)
@@ -45,10 +45,10 @@ index 7e059d4..8a5c5f6 100644
      NS_EXTRA_IVARS_END(NSPredicateEditor)
  }
  
-diff --git i/AppKit/NSSplitView.m w/AppKit/NSSplitView.m
+diff --git a/AppKit/NSSplitView.m b/AppKit/NSSplitView.m
 index 7e2b9f9..bbb8ea7 100644
---- i/AppKit/NSSplitView.m
-+++ w/AppKit/NSSplitView.m
+--- a/AppKit/NSSplitView.m
++++ b/AppKit/NSSplitView.m
 @@ -440,6 +440,24 @@ static const char preferredLengthKey;
      return result;
  }
@@ -146,10 +146,10 @@ index 7e2b9f9..bbb8ea7 100644
  }
  
  /** adjusts the subviews on either side of the divider while
-diff --git i/AppKit/NSSplitViewController.m w/AppKit/NSSplitViewController.m
+diff --git a/AppKit/NSSplitViewController.m b/AppKit/NSSplitViewController.m
 index 76d857d..a0570f5 100644
---- i/AppKit/NSSplitViewController.m
-+++ w/AppKit/NSSplitViewController.m
+--- a/AppKit/NSSplitViewController.m
++++ b/AppKit/NSSplitViewController.m
 @@ -47,6 +47,7 @@ const CGFloat NSSplitViewControllerAutomaticDimension = -FLT_MAX;
  @end
  
@@ -187,10 +187,31 @@ index 76d857d..a0570f5 100644
  // The split view asks its delegate for an additional grabbable rectangle of a divider; the controller has none. Defined so that the
  // catch-all stub forwarding at the end of this file does not answer (and log) it.
  - (NSRect) splitView: (NSSplitView *) splitView additionalEffectiveRectOfDividerAtIndex: (NSInteger) index {
-diff --git i/AppKit/NSTextIndicatorOverlay.m w/AppKit/NSTextIndicatorOverlay.m
+diff --git a/AppKit/NSSplitViewItem.m b/AppKit/NSSplitViewItem.m
+index 102ac0e..d64d104 100644
+--- a/AppKit/NSSplitViewItem.m
++++ b/AppKit/NSSplitViewItem.m
+@@ -283,6 +283,16 @@ static const CGFloat accessoryMargin = 9;
+         [(NSSplitView *) [host superview] adjustSubviews];
+ }
+ 
++// GUESS: only stored. No public property of the item changes with it on macOS 26 (Tier 2, black-box),
++// and what it draws is not observed. Test: tests/appkit-split-view-private-messages.m
++- (BOOL) _hasBaseVibrancyEffect {
++    return NS_EXTRA(NSSplitViewItem, self)->_hasBaseVibrancyEffect;
++}
++
++- (void) _setHasBaseVibrancyEffect: (BOOL) flag {
++    NS_EXTRA(NSSplitViewItem, self)->_hasBaseVibrancyEffect = flag;
++}
++
+ - (BOOL) canCollapse {
+     return NS_EXTRA(NSSplitViewItem, self)->_canCollapse;
+ }
+diff --git a/AppKit/NSTextIndicatorOverlay.m b/AppKit/NSTextIndicatorOverlay.m
 index 021edc3..010a9db 100644
---- i/AppKit/NSTextIndicatorOverlay.m
-+++ w/AppKit/NSTextIndicatorOverlay.m
+--- a/AppKit/NSTextIndicatorOverlay.m
++++ b/AppKit/NSTextIndicatorOverlay.m
 @@ -25,6 +25,14 @@
  
  @implementation NSTextIndicatorOverlay
@@ -206,10 +227,10 @@ index 021edc3..010a9db 100644
  - (instancetype) initWithFrame: (NSRect) frame {
      if ((self = [super initWithFrame: frame]))
          [self setWantsLayer: YES];
-diff --git i/AppKit/NSToolbar.subproj/NSToolbarItem.m w/AppKit/NSToolbar.subproj/NSToolbarItem.m
-index a0c1523..ab49386 100644
---- i/AppKit/NSToolbar.subproj/NSToolbarItem.m
-+++ w/AppKit/NSToolbar.subproj/NSToolbarItem.m
+diff --git a/AppKit/NSToolbar.subproj/NSToolbarItem.m b/AppKit/NSToolbar.subproj/NSToolbarItem.m
+index a0c1523..e07a275 100644
+--- a/AppKit/NSToolbar.subproj/NSToolbarItem.m
++++ b/AppKit/NSToolbar.subproj/NSToolbarItem.m
 @@ -681,12 +681,20 @@ static NSView *copyToolbarItemView(NSView *view) {
      case NSToolbarDisplayModeIconAndLabel:
      case NSToolbarDisplayModeDefault:
@@ -260,7 +281,7 @@ index a0c1523..ab49386 100644
 +
 +// QUIRK: the private array form of possibleLabels: each setter replaces what the other set, it is empty
 +// by default, and the item is wide enough for the widest of them. Tier 2 (black-box), macOS 26.
-+// Test: tests/appkit-mail-private-messages.m
++// Test: tests/appkit-private-messages.m
 +- (NSArray *) _allPossibleLabelsToFit {
 +    NSArray *labels = NS_EXTRA(NSToolbarItem, self)->_possibleLabels;
 +    return labels != nil ? labels : [NSArray array];
@@ -276,10 +297,10 @@ index a0c1523..ab49386 100644
  }
  
  - (NSColor *) backgroundTintColor {
-diff --git i/AppKit/include/AppKit/NSAppearance.h w/AppKit/include/AppKit/NSAppearance.h
+diff --git a/AppKit/include/AppKit/NSAppearance.h b/AppKit/include/AppKit/NSAppearance.h
 index 75b323a..fcf489f 100644
---- i/AppKit/include/AppKit/NSAppearance.h
-+++ w/AppKit/include/AppKit/NSAppearance.h
+--- a/AppKit/include/AppKit/NSAppearance.h
++++ b/AppKit/include/AppKit/NSAppearance.h
 @@ -38,6 +38,7 @@ APPKIT_EXPORT const NSAppearanceName NSAppearanceNameAccessibilityHighContrastVi
  APPKIT_EXPORT const NSAppearanceName NSAppearanceNameAccessibilityHighContrastVibrantDark;
  
@@ -288,10 +309,22 @@ index 75b323a..fcf489f 100644
  
  // Undocumented: whether the macOS 26 system design is in use.
  APPKIT_EXPORT BOOL NSSolariumEnabled(void);
-diff --git i/AppKit/include/AppKit/NSToolbarItem.h w/AppKit/include/AppKit/NSToolbarItem.h
+diff --git a/AppKit/include/AppKit/NSSplitViewItem.h b/AppKit/include/AppKit/NSSplitViewItem.h
+index 33be103..58a4cc6 100644
+--- a/AppKit/include/AppKit/NSSplitViewItem.h
++++ b/AppKit/include/AppKit/NSSplitViewItem.h
+@@ -60,6 +60,7 @@ APPKIT_EXPORT const CGFloat NSSplitViewItemUnspecifiedDimension;
+     NSView *_hostView;
+     NSMutableArray *_topAccessories;
+     NSMutableArray *_bottomAccessories;
++    BOOL _hasBaseVibrancyEffect;
+     NS_EXTRA_IVARS_END(NSSplitViewItem)
+ }
+ 
+diff --git a/AppKit/include/AppKit/NSToolbarItem.h b/AppKit/include/AppKit/NSToolbarItem.h
 index e89813d..e410176 100644
---- i/AppKit/include/AppKit/NSToolbarItem.h
-+++ w/AppKit/include/AppKit/NSToolbarItem.h
+--- a/AppKit/include/AppKit/NSToolbarItem.h
++++ b/AppKit/include/AppKit/NSToolbarItem.h
 @@ -87,7 +87,7 @@ APPKIT_EXPORT NSToolbarItemIdentifier NSToolbarToggleInspectorItemIdentifier;
      BOOL _hidden;
      BOOL _navigational;
@@ -301,11 +334,11 @@ index e89813d..e410176 100644
      NSColor *_backgroundTintColor;
      NSToolbarItemStyle _style;
      NS_EXTRA_IVARS_END(NSToolbarItem)
-diff --git i/tests/appkit-function-row-names.m w/tests/appkit-function-row-names.m
+diff --git a/tests/appkit-function-row-names.m b/tests/appkit-function-row-names.m
 new file mode 100644
-index 0000000..dca5628
+index 0000000..abe64f5
 --- /dev/null
-+++ w/tests/appkit-function-row-names.m
++++ b/tests/appkit-function-row-names.m
 @@ -0,0 +1,23 @@
 +// An application imports these two names at launch. Also passes on macOS 26.
 +// Prints PASS, or the failures with a non-zero exit status.
@@ -322,7 +355,7 @@ index 0000000..dca5628
 +        NSString *const *name = dlsym(RTLD_DEFAULT, "NSAppearanceNameFunctionRow");
 +        CHECK(name != NULL && [*name isEqualToString: @"NSAppearanceNameFunctionRow"]);
 +#if __OBJC2__
-+        Ivar ivar = class_getInstanceVariable([NSPredicateEditor class], "_rootTrees");
++        Ivar ivar = class_getInstanceVariable(NSClassFromString(@"NSPredicateEditor"), "_rootTrees");
 +        const int *offset = dlsym(RTLD_DEFAULT, "OBJC_IVAR_$_NSPredicateEditor._rootTrees");
 +        CHECK(ivar != NULL && offset != NULL && *offset == ivar_getOffset(ivar));
 +#endif
@@ -330,11 +363,11 @@ index 0000000..dca5628
 +    puts(failures ? "FAILED" : "PASS");
 +    return failures != 0;
 +}
-diff --git i/tests/appkit-mail-private-messages.m w/tests/appkit-mail-private-messages.m
+diff --git a/tests/appkit-private-messages.m b/tests/appkit-private-messages.m
 new file mode 100644
 index 0000000..456f3cb
 --- /dev/null
-+++ w/tests/appkit-mail-private-messages.m
++++ b/tests/appkit-private-messages.m
 @@ -0,0 +1,95 @@
 +// Private AppKit messages that an application sends. Also passes on macOS 26.
 +// Prints PASS, or the failures with a non-zero exit status.
@@ -431,12 +464,12 @@ index 0000000..456f3cb
 +    puts(failures ? "FAILED" : "PASS");
 +    return failures != 0;
 +}
-diff --git i/tests/appkit-split-view-private-messages.m w/tests/appkit-split-view-private-messages.m
+diff --git a/tests/appkit-split-view-private-messages.m b/tests/appkit-split-view-private-messages.m
 new file mode 100644
-index 0000000..1319f90
+index 0000000..fbce8ad
 --- /dev/null
-+++ w/tests/appkit-split-view-private-messages.m
-@@ -0,0 +1,69 @@
++++ b/tests/appkit-split-view-private-messages.m
+@@ -0,0 +1,77 @@
 +// Private split view messages that an application sends. Also passes on macOS 26.
 +// Prints PASS, or the failures with a non-zero exit status.
 +#import <AppKit/AppKit.h>
@@ -450,6 +483,11 @@ index 0000000..1319f90
 +- (void) setHidesLastDivider: (BOOL) flag;
 +- (BOOL) splitView: (NSSplitView *) splitView shouldHideDividerAtIndex: (int) index;
 +@end
++@interface NSSplitViewItem (Probed)
++- (BOOL) _hasBaseVibrancyEffect;
++- (void) _setHasBaseVibrancyEffect: (BOOL) flag;
++@end
++
 +static void spin(void) {
 +    [[NSRunLoop currentRunLoop] runUntilDate: [NSDate dateWithTimeIntervalSinceNow: 0.3]];
 +}
@@ -467,6 +505,9 @@ index 0000000..1319f90
 +        [child setView: [[[NSView alloc] initWithFrame: NSMakeRect(0, 0, 100, 300)] autorelease]];
 +        NSSplitViewItem *item = [NSSplitViewItem splitViewItemWithViewController: child];
 +        [item setCanCollapse: YES];
++        CHECK(![item _hasBaseVibrancyEffect]);
++        [item _setHasBaseVibrancyEffect: YES];
++        CHECK([item _hasBaseVibrancyEffect] && [item canCollapse]);
 +        [controller addSplitViewItem: item];
 +    }
 +    NSWindow *window = [[NSWindow alloc] initWithContentRect: NSMakeRect(100, 100, 600, 300) styleMask: NSWindowStyleMaskTitled
