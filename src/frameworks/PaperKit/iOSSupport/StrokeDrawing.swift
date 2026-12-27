@@ -9,10 +9,16 @@ import PencilKit
 import UIKit
 
 extension PKStroke {
-	/// A color that depends on the style, such as a system color, counts as in the light style: the dark style is applied here.
-	private func color(dark: Bool) -> UIColor {
-		let light = ink.color.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light))
-		return dark ? light.inDarkStyle : light
+	/// A box around everything that draw() can fill. The curve never leaves the box of its control points.
+	var paintedArea: CGRect {
+		guard let first = path.first else { return .null }
+		var low = first.location, high = low, reach: CGFloat = 0
+		for point in path {
+			low = CGPoint(x: min(low.x, point.location.x), y: min(low.y, point.location.y))
+			high = CGPoint(x: max(high.x, point.location.x), y: max(high.y, point.location.y))
+			reach = max(reach, abs(point.size.width) + abs(point.size.height))
+		}
+		return CGRect(x: low.x, y: low.y, width: high.x - low.x, height: high.y - low.y).insetBy(dx: -reach - 1, dy: -reach - 1).applying(transform)
 	}
 
 	/// Fills the area that the tip passes over. It is one path, so that a color which is not opaque does not add up where
@@ -27,7 +33,9 @@ extension PKStroke {
 			context.addPath(mask.cgPath)
 			context.clip(using: mask.usesEvenOddFillRule ? .evenOdd : .winding)
 		}
-		CGContextSetFillColorWithColor(context, color(dark: dark).cgColor)
+		CGContextSetFillColorWithColor(context, (dark ? ink.color.inDarkStyle : ink.color).cgColor)
+		// A fifth of a pixel, in the coordinates of the stroke.
+		let scale = CGContextGetCTM(context), step = 0.2 / max(1, sqrt(abs(scale.a * scale.d - scale.b * scale.c)))
 		var last: [CGPoint]?, skipped: [CGPoint]?
 		for point in path.interpolatedPoints(by: .parametricStep(0.125)) {
 			let tip = ink.inkType.outline(at: point)
@@ -37,7 +45,7 @@ extension PKStroke {
 				continue
 			}
 			// A step that nobody can see is left out, but not the last one.
-			if let last, zip(tip, last).allSatisfy({ abs($0.x - $1.x) < 0.2 && abs($0.y - $1.y) < 0.2 }) {
+			if let last, zip(tip, last).allSatisfy({ abs($0.x - $1.x) < step && abs($0.y - $1.y) < step }) {
 				skipped = tip
 				continue
 			}
@@ -53,10 +61,10 @@ extension PKStroke {
 private extension PKInkingTool.InkType {
 	/// The corners of the tip at a point: a rectangle turned by the azimuth for the flat tips, else round.
 	///
-	/// QUIRK: the width of a point counts twice, to both sides, less a constant for the pens; below it nothing is drawn. The
-	/// height of a point does not matter for a pen. Evidence: black-box observation with the public API on macOS 26.7.3
-	/// (tier 2), for the sizes 4, 10 and 20 with azimuth 0, and thin lines of the pen. Guesses are turned tips,
-	/// and the height for other inks. Test: tests/src/paperkit_markup.swift.
+	/// QUIRK: to each side a stroke reaches a share of the width of its points that depends on the ink. The pens lose 1.8 first,
+	/// and draw nothing below that. The height of a point does not matter for a pen. Evidence: black-box observation with the
+	/// public API on macOS 26.7.3 (tier 2), for the sizes 4, 10 and 20 with azimuth 0, and for thin lines of the pen. Turned
+	/// tips, and the height for other inks, are guesses. Test: tests/src/paperkit_markup.swift.
 	func outline(at point: PKStrokePoint) -> [CGPoint] {
 		let width = point.size.width, height = point.size.height, at = point.location
 		let along, across: CGFloat

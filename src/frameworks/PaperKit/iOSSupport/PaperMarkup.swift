@@ -26,15 +26,26 @@ public struct RenderingOptions: Sendable {
 public struct PaperMarkup: Equatable, @unchecked Sendable {
 	/// A drawing in the document. Copies of the document share its identity; `revision` counts its changes.
 	private struct Item {
-		var id = UUID()
-		var revision = 0
-		var drawing: PKDrawing
+		let id: UUID
+		var revision: Int
+		var drawing: PKDrawing { didSet { areas = drawing.strokes.map(\.paintedArea) } }
+		/// What each stroke can cover at most.
+		private(set) var areas: [CGRect]
+
+		init(id: UUID = UUID(), revision: Int = 0, drawing: PKDrawing) {
+			self.id = id
+			self.revision = revision
+			self.drawing = drawing
+			areas = drawing.strokes.map(\.paintedArea)
+		}
 	}
 
 	private var page: CGRect
 	private var items: [Item]
 	/// New with every change.
 	private var version = UUID()
+	/// The same for all copies of a document, also changed ones, and for what is read from its data.
+	private var identity = UUID()
 
 	public init(bounds: CGRect) {
 		page = bounds
@@ -53,6 +64,17 @@ public struct PaperMarkup: Equatable, @unchecked Sendable {
 			page = newValue
 			version = UUID()
 		}
+	}
+
+	/// Whether one of the documents began as a copy of the other.
+	func isCopy(of other: PaperMarkup) -> Bool { identity == other.identity }
+
+	/// This document with only the content that the other one has too.
+	func common(with other: PaperMarkup?) -> PaperMarkup {
+		var common = self
+		let known = Set((other?.items ?? []).map(\.id))
+		common.items.removeAll { !known.contains($0.id) }
+		return common
 	}
 
 	/// The area that the content covers, also outside the page, or `CGRect.null`.
@@ -106,9 +128,9 @@ public struct PaperMarkup: Equatable, @unchecked Sendable {
 	func drawNow(in context: CGContext, dark: Bool) {
 		// What cannot be seen is left out. A context that does not know its area gives an empty box.
 		let box = CGContextGetClipBoundingBox(context)
-		let area = box.isEmpty ? CGRect.infinite : box.insetBy(dx: -4, dy: -4)
-		for item in items where item.drawing.bounds.intersects(area) {
-			for stroke in item.drawing.strokes where stroke.renderBounds.intersects(area) { stroke.draw(in: context, dark: dark) }
+		let visible = box.isEmpty ? CGRect.infinite : box
+		for item in items where item.areas.contains(where: visible.intersects) {
+			for (stroke, area) in zip(item.drawing.strokes, item.areas) where area.intersects(visible) { stroke.draw(in: context, dark: dark) }
 		}
 	}
 
@@ -118,7 +140,7 @@ public struct PaperMarkup: Equatable, @unchecked Sendable {
 
 	public func dataRepresentation() async throws -> Data {
 		let saved = [page.origin.x, page.origin.y, page.size.width, page.size.height].map { page.isNull ? Double($0) : Self.limited($0) }
-		let plist: [String: Any] = [Self.formatKey: Self.format, "version": version.uuidString, "bounds": saved,
+		let plist: [String: Any] = [Self.formatKey: Self.format, "version": version.uuidString, "document": identity.uuidString, "bounds": saved,
 			"drawings": items.map { ["id": $0.id.uuidString, "revision": $0.revision, "data": $0.drawing.dataRepresentation()] as [String: Any] }]
 		return try PropertyListSerialization.data(fromPropertyList: plist, format: .binary, options: 0)
 	}
@@ -126,6 +148,7 @@ public struct PaperMarkup: Equatable, @unchecked Sendable {
 	public init(dataRepresentation data: Data) throws {
 		guard let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
 			plist[Self.formatKey] as? Int == Self.format, let version = (plist["version"] as? String).flatMap(UUID.init(uuidString:)),
+			let identity = (plist["document"] as? String).flatMap(UUID.init(uuidString:)),
 			let numbers = plist["bounds"] as? [Double], numbers.count == 4,
 			let saved = plist["drawings"] as? [[String: Any]] else { throw CocoaError(.fileReadCorruptFile) }
 		page = CGRect(origin: CGPoint(x: numbers[0], y: numbers[1]), size: CGSize(width: numbers[2], height: numbers[3]))
@@ -147,6 +170,7 @@ public struct PaperMarkup: Equatable, @unchecked Sendable {
 			return Item(id: id, revision: revision, drawing: drawing)
 		}
 		self.version = version
+		self.identity = identity
 	}
 
 	private static func limited(_ value: CGFloat) -> Double {

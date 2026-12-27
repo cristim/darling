@@ -127,10 +127,12 @@ struct Pixels {
 	func close(_ a: [UInt8], _ b: [Int]) -> Bool { zip(a, b).allSatisfy { abs(Int($0) - $1) <= 2 } }
 	let brown = await pixels(document(.pen, UIColor(red: 0.6, green: 0.4, blue: 0.2, alpha: 1), even), dark: true)
 	check(close(brown.at(150, 100), [204, 153, 102, 255]), "brown gets the opposite lightness")
-	UITraitCollection.current = UITraitCollection(userInterfaceStyle: .dark)
-	let label = document(.pen, .label, even), labelInLight = await pixels(label), labelInDark = await pixels(label, dark: true)
-	check(labelInLight.at(150, 100)[0] == 0 && labelInLight.at(150, 100)[3] > 200 && labelInDark.at(150, 100)[0] > 200, "only the options choose the style of a system color")
 	UITraitCollection.current = UITraitCollection(userInterfaceStyle: .light)
+	let label = document(.pen, .label, even)
+	UITraitCollection.current = UITraitCollection(userInterfaceStyle: .dark)
+	let labelInLight = await pixels(label), labelInDark = await pixels(label, dark: true)
+	UITraitCollection.current = UITraitCollection(userInterfaceStyle: .light)
+	check(labelInLight.at(150, 100)[0] == 0 && labelInLight.at(150, 100)[3] > 200 && labelInDark.at(150, 100)[0] > 200, "a system color keeps the style of its ink")
 	let thin = await pixels(document(.pen, .red, [1.5, 1.5, 1.5, 1.5])), thinner = (90..<111).filter { thin.at(150, $0)[3] > 0 }
 	check(thinner.isEmpty, "a pen that is too thin draws nothing")
 	let mirrored = await pixels(black, rightToLeft: true)
@@ -206,6 +208,25 @@ struct Pixels {
 		await settle(editor)
 		check(editor.contentVisibleFrame == expected, "a new document of \(bounds.width) starts at its corner with zoom 1")
 	}
+	let part = CGRect(x: 100, y: 60, width: 150, height: 100)
+	func keeps(_ change: (inout PaperMarkup) -> Void) async -> Bool {
+		editor.markup = a
+		await settle(editor)
+		_ = shown(100, 60, 150, 100)
+		var copy = editor.markup!
+		change(&copy)
+		editor.markup = copy
+		await settle(editor)
+		return editor.contentVisibleFrame == part
+	}
+	let edited = await keeps { $0.append(contentsOf: drawing) }, larger = await keeps { $0.bounds = CGRect(x: 0, y: 0, width: 500, height: 400) }
+	check(edited && larger, "a change of the document keeps corner and zoom")
+	let other = await keeps { $0 = PaperMarkup(bounds: page) }
+	check(!other, "another document does not")
+	var unknown = PaperMarkup(bounds: page)
+	unknown.append(contentsOf: drawing)
+	editor.selectedMarkup = unknown
+	check(editor.selectedMarkup.contentsRenderFrame.isNull, "what is not in the document cannot be selected")
 	editor.markup = nil
 	await settle(editor)
 	check(editor.contentVisibleFrame == CGRect(x: 0, y: 0, width: 600, height: 400), "without a document too")

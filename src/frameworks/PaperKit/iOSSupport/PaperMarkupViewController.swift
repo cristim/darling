@@ -30,16 +30,24 @@ public class PaperMarkupViewController: UIViewController {
 	/// The delegate hears of every new document, also when the application sets it.
 	public var markup: PaperMarkup? {
 		didSet {
-			corner = .zero
-			zoom = 1
+			if !isSameDocument(oldValue, markup) {
+				corner = .zero
+				zoom = 1
+			}
 			delegate?.paperMarkupViewControllerDidChangeMarkup(self)
 			showDocument()
 		}
 	}
 
-	/// What is selected: at first nothing, on a page like that of the document. Nothing can be selected by hand.
+	private func isSameDocument(_ a: PaperMarkup?, _ b: PaperMarkup?) -> Bool {
+		guard let a, let b else { return a == nil && b == nil }
+		return a.isCopy(of: b)
+	}
+
+	/// What is selected: at first nothing, on a page like that of the document. Nothing can be selected by hand, and what is not
+	/// in the document cannot be selected.
 	public var selectedMarkup: PaperMarkup {
-		get { selection ?? PaperMarkup(bounds: markup?.bounds ?? .null) }
+		get { selection?.common(with: markup) ?? PaperMarkup(bounds: markup?.bounds ?? .null) }
 		set {
 			let changes = !newValue.contentsRenderFrame.isNull || selection?.contentsRenderFrame.isNull == false
 			selection = newValue
@@ -99,9 +107,9 @@ public class PaperMarkupViewController: UIViewController {
 	/// The part of the page that the view shows, counted from the corner of the page.
 	///
 	/// QUIRK: it stays on the page. In a direction where the page is smaller than the view, the page is in the middle. A new size
-	/// of the view keeps the corner and the zoom, a new document starts at the corner of its page with zoom 1. macOS reports the
-	/// new part only after a layout, Darling at once. Evidence: black-box observation with the public API on macOS 26.7.3
-	/// (tier 2). Test: tests/src/paperkit_markup.swift.
+	/// of the view keeps the corner and the zoom, and so does a change of the document, even through a copy or its data. Another
+	/// document starts at the corner of its page with zoom 1. macOS reports the new part only after a layout, Darling at once.
+	/// Evidence: black-box observation with the public API on macOS 26.7.3 (tier 2). Test: tests/src/paperkit_markup.swift.
 	public var contentVisibleFrame: CGRect {
 		let size = CGSize(width: view.bounds.width / zoom, height: view.bounds.height / zoom)
 		guard let page else { return CGRect(origin: .zero, size: size) }
@@ -133,8 +141,7 @@ public class PaperMarkupViewController: UIViewController {
 		canvas.transform = CGAffineTransform(scaleX: zoom, y: zoom)
 		canvas.center = CGPoint(x: -frame.minX * zoom, y: -frame.minY * zoom)
 		picture.frame = view.bounds
-		let start = page?.origin ?? .zero
-		picture.show(markup, from: CGPoint(x: frame.minX + start.x, y: frame.minY + start.y), scale: zoom)
+		picture.show(markup, from: CGPoint(x: frame.minX + (page?.minX ?? 0), y: frame.minY + (page?.minY ?? 0)), scale: zoom)
 		if frame != reportedFrame {
 			reportedFrame = frame
 			delegate?.paperMarkupViewControllerDidChangeContentVisibleFrame(self)
@@ -142,7 +149,7 @@ public class PaperMarkupViewController: UIViewController {
 	}
 }
 
-/// Holds the view behind the document, in the coordinates of the document. It has no size, but its content gets touches.
+/// Holds the view behind the document, counted from the corner of the page. It has no size, but its content gets touches.
 private final class Canvas: UIView {
 	override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
 		subviews.contains { $0.frame.contains(point) }
