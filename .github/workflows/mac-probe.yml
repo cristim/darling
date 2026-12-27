@@ -15,5 +15,5 @@ jobs:
       - run: |
           set +e
           sw_vers -productVersion | sed 's/^/SY macOS /'
-          xcrun swiftc -swift-version 5 -O -module-name sizeprobe sizeprobe.swift -o sizeprobe; echo "SY build rc=$?"
+          xcrun swiftc -swift-version 5 -O -module-name sizeprobe sizeprobe.swift -o sizeprobe 2>&1 | grep error: | sed "s/^/SY err /"; echo "SY built $([ -x sizeprobe ] && echo yes || echo no)"
           ./sizeprobe; echo "SY run rc=$?"

@@ -6,7 +6,7 @@ public protocol OwnOpaque { func a() }
 func size<T>(_: T.Type) -> Int { MemoryLayout<T>.size }
 func report(_ label: String, _ mangled: String) {
     guard let type = _typeByName(mangled) else { print("SY \(label): not found"); return }
-    print("SY \(label): size \(size(type))")
+    print("SY \(label): size \(_openExistential(type, do: size))")
 }
 report("own class-bound (want 16)", "9sizeprobe13OwnClassBound_p")
 report("own opaque (want 40)", "9sizeprobe9OwnOpaque_p")
