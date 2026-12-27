@@ -1,0 +1,28 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/foundation-p4']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          F="messages.swift provider.swift usage.swift indexset.swift options.swift"
+          sed 's/NotificationCenter\.MainActorMessage/NotificationCenter.OursMainActorMessage/' messages.swift > messages2.swift
+          for a in x86_64 arm64; do
+            build() { xcrun swiftc -swift-version 5 -target $a-apple-macos26.0 -enable-library-evolution -parse-as-library -emit-library -module-name X -module-abi-name Foundation "$@" 2>b.log; echo "SY $a library $?"; grep -oE '[A-Za-z0-9_]+\.swift:[0-9]+:[0-9]+: error.*' b.log | sort -u | head -5 | sed 's/^/SY /'; }
+            build $F -o a$a.dylib
+            xcrun nm -gUj a$a.dylib | sort -u > a.have
+            echo "SY $a missing $(comm -13 a.have <(sort -u fneed.h) | wc -l | tr -d ' ') of $(grep -c . fneed.h)"
+            comm -13 a.have <(sort -u fneed.h) | sed 's/^/SY missing /'
+            grep integersIn a.have | sed 's/^/SY have /'
+            build provider.swift usage.swift indexset.swift options.swift messages2.swift standin.swift -o b$a.dylib
+            xcrun nm -gUj b$a.dylib | grep 'WP$' | xcrun swift-demangle --compact | grep Message | sed "s/^/SY $a /"
+          done
