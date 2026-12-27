@@ -1,0 +1,33 @@
+# Writes mutated copies of the sources and prints "name<TAB>dir<TAB>test" for run.sh.
+import os, shutil
+
+S, T, C = "DefaultStore.swift", "SnapshotTable.swift", "ModelConfiguration.swift"
+B, P = "swiftdata_batchdelete.swift", "swiftdata_customstore.swift"
+SELECT = "try rows(FetchDescriptor<T>(predicate: request.predicate), in: seen)"
+mutants = [
+    ("delete-without-allowsSave", S, B, [("try requireSaving()\n\t\twhile true", "while true")]),
+    ("delete-ignores-predicate", S, B, [("predicate: request.predicate", "predicate: nil")]),
+    ("delete-predicate-under-lock", S, B, [(SELECT, "try table.withLock { _ in " + SELECT + " }")]),
+    ("delete-never-redone", S, B, [("table.generation == seen.generation", "true")]),
+    ("generation-never-moves", T, B, [("didSet { generation &+= 1 }", "didSet {}")]),
+    ("delete-rules-skipped", S, B, [("try table.applyingDeleteRules(to: selected)", "selected")]),
+    ("cascade-one-level", T, B, [("pending.append(target)", "_ = target")]),
+    ("deny-ignored", T, B, [("guard held.allSatisfy(", "guard true || held.allSatisfy(")]),
+    ("deny-also-between-doomed", T, B, [("held.allSatisfy({ doomed[$0] != nil })", "held.isEmpty")]),
+    ("validate-no-length", C, P, [("name.count <= 255", "name.count <= 10000")]),
+    ("validate-length-short", C, P, [("name.count <= 255", "name.count < 255")]),
+    ("validate-characters-first", C, P, [("name.count <= 255", "name.count <= 255 || name.contains(\"/\")")]),
+    ("validate-no-characters", C, P, [("guard !name.unicodeScalars", "guard true || !name.unicodeScalars")]),
+    ("validate-colon-allowed", C, P, [("\":\", \"<\"", "\"<\"")]),
+    ("url-name-from-file", C, P, [("self.init(name ?? \"default\", schema: schema, url: url, isStoredInMemoryOnly: false,\n\t\t\tallowsSave: allowsSave, groupContainer: .none, cloudKitDatabase: cloudKitDatabase)\n", "self.init(name ?? url.deletingPathExtension().lastPathComponent, schema: schema, url: url, isStoredInMemoryOnly: false,\n\t\t\tallowsSave: allowsSave, groupContainer: .none, cloudKitDatabase: cloudKitDatabase)\n")]),
+]
+for name, source, test, edits in mutants:
+    d = "mutants/" + name
+    shutil.copytree("SwiftData", d)
+    p = os.path.join(d, source)
+    s = open(p).read()
+    for old, new in edits:
+        assert s.count(old) == 1, (name, old)
+        s = s.replace(old, new)
+    open(p, "w").write(s)
+    print(name, d, test, sep="\t")
