@@ -1,0 +1,15 @@
+name: contacts probe
+on: push
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - timeout-minutes: 5
+        run: |
+          sw_vers
+          for t in card picker; do clang -fobjc-arc -framework AppKit -framework Contacts -framework ContactsUI $t.m -o $t & done; wait
+          for t in card picker; do echo "test $t"; perl -e 'alarm 60; exec @ARGV' ./$t < /dev/null 2>/dev/null || echo "rc $?"; done
