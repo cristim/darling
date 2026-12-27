@@ -20,6 +20,7 @@ static const struct fw frameworks[] = {
 	{ "Frameworks", "WebKit" },
 	{ "PrivateFrameworks", "AuthKitUI" },
 	{ "PrivateFrameworks", "RecapPerformanceTesting" },
+	{ "PrivateFrameworks", "JetUI" },
 };
 
 int main(void)
