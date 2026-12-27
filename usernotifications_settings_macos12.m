@@ -63,7 +63,7 @@ int main(void)
 			// are outside the enum on purpose), so a dropped copy line or a wrong
 			// coding key changes a property's value.
 			NSInteger want[3] = { UNNotificationSettingEnabled, 3, 4 };
-			UNNotificationSettings *custom = [[UNNotificationSettings alloc] init];
+			UNNotificationSettings *custom = [[NSClassFromString(@"UNNotificationSettings") alloc] init];
 			[custom setValue: @(want[0]) forKey: @"timeSensitiveSetting"];
 			[custom setValue: @(want[1]) forKey: @"scheduledDeliverySetting"];
 			[custom setValue: @(want[2]) forKey: @"directMessagesSetting"];
