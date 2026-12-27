@@ -61,13 +61,13 @@ static void transformParts(const CATransform3D *t, double scale[3], double angle
         x = atan2(-axes[2][1], axes[1][1]);
     }
 
-    double otherX = x > 0 ? x - M_PI : x + M_PI, otherY = (y < 0 ? -M_PI : M_PI) - y;
-    double otherZ = z > 0 ? z - M_PI : z + M_PI;
-    BOOL other = fabs(otherX) + fabs(otherY) + fabs(otherZ) < fabs(x) + fabs(y) + fabs(z) - 1e-9;
-
-    angle[0] = other ? otherX : x;
-    angle[1] = other ? otherY : y;
-    angle[2] = other ? otherZ : z;
+    if (M_PI - fabs(x) < 1e-6 && M_PI - fabs(z) < 1e-6) {
+        x = z = 0;
+        y = (y < 0 ? -M_PI : M_PI) - y;
+    }
+    angle[0] = x;
+    angle[1] = y;
+    angle[2] = z;
 }
 
 // The part of a transform that a key path like transform.rotation.z or transform.scale.x
@@ -128,12 +128,18 @@ BOOL CALayerTransformComponent(NSString *tail, CATransform3D *t, CGFloat *value,
         for (int k = 0; k < 3; k++)
             back[k][i] = axes[i][k];
     }
-    angle[part - 3] = *value;
 
-    CATransform3D turned = CATransform3DConcat(linear, old);
-    turned = CATransform3DConcat(turned, CATransform3DMakeRotation(angle[0], 1, 0, 0));
-    turned = CATransform3DConcat(turned, CATransform3DMakeRotation(angle[1], 0, 1, 0));
-    turned = CATransform3DConcat(turned, CATransform3DMakeRotation(angle[2], 0, 0, 1));
+    CATransform3D turned = linear;
+    if (part == 5) {
+        // The last rotation: only x and y change, and what is flat stays exactly flat
+        turned = CATransform3DConcat(turned, CATransform3DMakeRotation(*value - angle[2], 0, 0, 1));
+    } else {
+        angle[part - 3] = *value;
+        turned = CATransform3DConcat(turned, old);
+        turned = CATransform3DConcat(turned, CATransform3DMakeRotation(angle[0], 1, 0, 0));
+        turned = CATransform3DConcat(turned, CATransform3DMakeRotation(angle[1], 0, 1, 0));
+        turned = CATransform3DConcat(turned, CATransform3DMakeRotation(angle[2], 0, 0, 1));
+    }
     turned = CATransform3DConcat(turned, perspective);
     const CGFloat *from[3] = {&turned.m11, &turned.m21, &turned.m31};
     for (int i = 0; i < 3; i++)
@@ -732,11 +738,7 @@ static double curveAngle(const CGPoint *p, double t)
     double x = a * (p[1].x - p[0].x) + b * (p[2].x - p[1].x) + c * (p[3].x - p[2].x);
     double y = a * (p[1].y - p[0].y) + b * (p[2].y - p[1].y) + c * (p[3].y - p[2].y);
 
-    // A control point on an end leaves no direction there
-    if (hypot(x, y) < 1e-9) {
-        x = p[3].x - p[0].x;
-        y = p[3].y - p[0].y;
-    }
+    // QUIRK (observed on macOS 26.7.3): 0 where a control point on an end leaves no direction
     return hypot(x, y) < 1e-9 ? 0 : atan2(y, x);
 }
 
@@ -1394,6 +1396,13 @@ static void testParts(void) {
     PARTS(TURNX(3), 1, 1, 1, 3, 0, 0);
     PARTS(TURNY(3), 1, 1, 1, 0, 3, 0);
     PARTS(TURN(3), 1, 1, 1, 0, 0, 3);
+    // Several large angles: the one about y is brought below a quarter turn
+    PARTS(THEN(TURNX(2.5), TURNY(2.5)), 1, 1, 1, -.6416, .6416, M_PI);
+    PARTS(THEN(TURNY(2), TURN(1)), 1, 1, 1, M_PI, 1.1416, -2.1416);
+    PARTS(THEN(TURNX(1.5), TURNY(1.6)), 1, 1, 1, -1.6416, 1.5416, M_PI);
+    PARTS(THEN(TURNX(1.6), TURNY(1.5)), 1, 1, 1, 1.6, 1.5, 0);
+    PARTS(THEN(THEN(TURNX(.4), TURNY(M_PI / 2)), TURN(.3)), 1, 1, 1, .1, M_PI / 2, 0);
+    PARTS(THEN(TURNY(-M_PI / 2), TURN(1)), 1, 1, 1, -1, -M_PI / 2, 0);
     PARTS(SCALE(-2, 3, 1), -2, -3, -1, M_PI, 0, 0);
     PARTS(SCALE(2, -3, 1), -2, -3, -1, 0, M_PI, 0);
     PARTS(SCALE(-1, -1, 1), 1, 1, 1, 0, 0, M_PI);
@@ -1408,10 +1417,26 @@ static void testParts(void) {
     SET(THEN(all, MOVE(4, 8, 12)), @"translation.y", THEN(all, MOVE(4, .7, 12)));
     SET(THEN(scale, MOVE(4, 8, 12)), @"rotation.z", THEN(THEN(scale, TURN(.7)), MOVE(4, 8, 12)));
     SET(far, @"rotation.y", THEN(TURNY(.7), far));
+    SET(THEN(all, far), @"rotation.x", THEN(THEN(THEN(THEN(scale, TURNX(.7)), TURNY(.3)), TURN(.5)), far));
+    SET(THEN(all, far), @"rotation.z", THEN(THEN(THEN(THEN(scale, TURNX(.4)), TURNY(.3)), TURN(.7)), far));
     SET(far, @"scale.z", THEN(SCALE(1, 1, .7), far));
     SET(SCALE(0, 1, 1), @"scale.x", SCALE(.7, 1, 1));
     SET(SCALE(0, 1, 1), @"rotation.z", THEN(SCALE(0, 1, 1), TURN(.7)));
     SET(SCALE(-2, 3, 1), @"scale.x", SCALE(.7, 3, 1));
+    SET(SCALE(1, -1, 1), @"rotation.z", THEN(SCALE(1, -1, 1), TURN(.7)));
+    if (!CATransform3DIsAffine(layer.transform)) {
+        failures++;
+        printf("FAIL line %d: a flat transform no longer is after a turn\n", __LINE__);
+    }
+}
+
+// Part of the way from a turn to a move
+static CATransform3D blend(CATransform3D turn, CATransform3D move, double fraction) {
+    CATransform3D result = TURN(atan2(turn.m12, turn.m11) * (1 - fraction));
+
+    result.m41 = move.m41 * fraction;
+    result.m42 = move.m42 * fraction;
+    return result;
 }
 
 static void testTransforms(void) {
@@ -1446,6 +1471,9 @@ static void testTransforms(void) {
     TRANSFORM(THEN(TURN(1), MOVE(4, 8, 0)), cumulative(basic(key, moved, turned, nil), 1));
     TRANSFORM(THEN(TURN(2), MOVE(4, 8, 0)), cumulative(basic(key, moved, turned, nil), 2));
     TRANSFORM(THEN(MOVE(8, 16, 0), TURN(1)), cumulative(basic(key, turned, moved, nil), 2));
+    CABasicAnimation *back = cumulative(basic(key, turned, moved, nil), 2.25);
+    back.autoreverses = YES;
+    TRANSFORM(THEN(TURN(1), blend(TURN(1), MOVE(4, 8, 0), .25)), back);
     TRANSFORM(MOVE(5, 0, 0), frames(key, @[T(IDENTITY), T(MOVE(10, 0, 0)), T(MOVE(40, 0, 0))]));
 
     // Parts, which leave the others alone, in order with whole transforms
@@ -1465,7 +1493,7 @@ static void testPaths(void) {
     NSString *linear = kCAAnimationLinear, *paced = kCAAnimationPaced, *discrete = kCAAnimationDiscrete;
     NSString *forward = kCAAnimationRotateAuto, *backward = kCAAnimationRotateAutoReverse;
     CGMutablePathRef lines = CGPathCreateMutable(), curves = CGPathCreateMutable(), two = CGPathCreateMutable();
-    CGMutablePathRef one = CGPathCreateMutable();
+    CGMutablePathRef one = CGPathCreateMutable(), cusp = CGPathCreateMutable();
     CGPathRef ellipse = CGPathCreateWithEllipseInRect(CGRectMake(0, 0, 40, 20), NULL);
 
     CGPathMoveToPoint(lines, NULL, 0, 0);
@@ -1480,6 +1508,8 @@ static void testPaths(void) {
     CGPathMoveToPoint(two, NULL, 50, 50);
     CGPathAddLineToPoint(two, NULL, 50, 90);
     CGPathMoveToPoint(one, NULL, 5, 6);
+    CGPathMoveToPoint(cusp, NULL, 0, 0);
+    CGPathAddCurveToPoint(cusp, NULL, 0, 0, 0, 40, 40, 40);
 
     setModel(IDENTITY);
     // Every segment takes as long as the others
@@ -1494,7 +1524,12 @@ static void testPaths(void) {
     // or as long as it is long
     POSITION(5, 0, along(lines, paced, .125));
     POSITION(10, 15, along(lines, paced, .625));
-    POSITION(7.0542, 23.5117, along(curves, paced, .125));
+    // (macOS measures a curve roughly: it shows 7.0542, 23.5117 here, the exact place is 7.0272, 23.4796)
+    CGPoint place = [shown(@[along(curves, paced, .125)]) position];
+    if (hypot(place.x - 7.0272, place.y - 23.4796) > .05) {
+        failures++;
+        printf("FAIL line %d: paced along a curve: %.4f %.4f\n", __LINE__, place.x, place.y);
+    }
     POSITION(50, 58.75, along(two, paced, .375));
     POSITION(34.1162, 17.084, along(ellipse, paced, .1));
     // or stays at its start
@@ -1523,6 +1558,9 @@ static void testPaths(void) {
     TRANSFORM(TURN(M_PI / 2), turning(along(lines, linear, .5), forward));
     TRANSFORM(TURN(2.678), turning(along(ellipse, linear, .1), forward));
     TRANSFORM(IDENTITY, turning(along(ellipse, linear, .9), forward));
+    // A curve that starts with a control point on its start has no direction there
+    TRANSFORM(IDENTITY, turning(along(cusp, linear, 0), forward));
+    TRANSFORM(TURN(1.5553), turning(along(cusp, linear, .01), forward));
     setModel(SCALE(2, 3, 1));
     TRANSFORM(THEN(TURN(M_PI / 2), SCALE(2, 3, 1)), turning(along(lines, linear, .75), forward));
     TRANSFORM(THEN(TURN(M_PI / 2), MOVE(4, 8, 0)),
@@ -1534,6 +1572,7 @@ static void testPaths(void) {
     CGPathRelease(curves);
     CGPathRelease(two);
     CGPathRelease(one);
+    CGPathRelease(cusp);
     CGPathRelease(ellipse);
 }
 
