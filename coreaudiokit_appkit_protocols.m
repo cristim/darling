@@ -3,7 +3,8 @@
 //
 // CoreAudioKit.h, imported before AppKit, leaves the protocols of AppKit as they are. If a header of CoreAudioKit declared an empty
 // protocol of the same name, the compiler would ignore the one of AppKit and its methods. This is a test of the headers: it does
-// not compile if a method is missing. Prints PASS.
+// not compile if a protocol is declared twice or a method is missing. Prints PASS.
+#pragma clang diagnostic error "-Wduplicate-protocol"
 #pragma clang diagnostic error "-Wobjc-method-access"
 #import <CoreAudioKit/CoreAudioKit.h>
 #import <AppKit/AppKit.h>
