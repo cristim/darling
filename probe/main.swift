@@ -43,35 +43,26 @@ func doc(_ s: PKStroke) -> PaperMarkup { var m = PaperMarkup(bounds: page); m.ap
 	func paperMarkupViewControllerDidBeginDrawing(_ c: PaperMarkupViewController) {}
 	func paperMarkupViewControllerDidChangeContentVisibleFrame(_ c: PaperMarkupViewController) {}
 }
-@MainActor func edits() async {
-	let w = Watcher(), drawing = PKDrawing(strokes: [stroke(.pen, .red, [10, 10, 10])])
-	func settle(_ e: PaperMarkupViewController) async { e.view.layoutIfNeeded(); try? await Task.sleep(nanoseconds: 300_000_000) }
-	func editor(_ bounds: CGRect = page) async -> PaperMarkupViewController {
-		var m = PaperMarkup(bounds: bounds); m.append(contentsOf: drawing)
-		let e = PaperMarkupViewController(markup: m, supportedFeatureSet: .latest); e.delegate = w; e.zoomRange = 0.5...4
+@MainActor func removal() async {
+	final class Log: NSObject, @MainActor PaperMarkupViewController.Delegate {
+		func paperMarkupViewControllerDidChangeMarkup(_ c: PaperMarkupViewController) {}
+		func paperMarkupViewControllerDidChangeSelection(_ c: PaperMarkupViewController) {}
+		func paperMarkupViewControllerDidBeginDrawing(_ c: PaperMarkupViewController) {}
+		func paperMarkupViewControllerDidChangeContentVisibleFrame(_ c: PaperMarkupViewController) { print("      delegate", c.contentVisibleFrame) }
+	}
+	let w = Log()
+	func settle(_ e: PaperMarkupViewController, _ ms: UInt64 = 300) async { e.view.layoutIfNeeded(); try? await Task.sleep(nanoseconds: ms * 1_000_000) }
+	for content in ["none", "before", "after"] { for part in [CGRect(x: 0, y: 0, width: 150, height: 100), CGRect(x: 100, y: 60, width: 150, height: 100), CGRect(x: 0, y: 0, width: 9000, height: 9000)] { for wait in [false, true] {
+		let e = PaperMarkupViewController(markup: PaperMarkup(bounds: page), supportedFeatureSet: .latest); e.delegate = w; e.zoomRange = 0.5...4
 		e.view.frame = CGRect(x: 0, y: 0, width: 600, height: 400); await settle(e)
-		e.setContentVisibleFrame(CGRect(x: 100, y: 60, width: 150, height: 100), animated: false); await settle(e)
-		return e
-	}
-	func show(_ name: String, _ change: (PaperMarkupViewController) -> Void) async {
-		let e = await editor(), before = e.contentVisibleFrame
-		change(e); let once = e.contentVisibleFrame; await settle(e); print(name, "|", before, "| at once", once, "| settled", e.contentVisibleFrame, "zoom range", e.zoomRange)
-	}
-	await show("nothing") { _ in }
-	await show("append in place") { $0.markup?.append(contentsOf: drawing) }
-	await show("append twice") { $0.markup?.append(contentsOf: drawing); $0.markup?.append(contentsOf: drawing) }
-	await show("transform in place") { $0.markup?.transformContent(CGAffineTransform(translationX: 10, y: 0)) }
-	await show("edited copy") { var m = $0.markup!; m.append(contentsOf: drawing); $0.markup = m }
-	await show("same value") { let m = $0.markup; $0.markup = m }
-	await show("same bounds set") { $0.markup?.bounds = page }
-	await show("larger bounds") { $0.markup?.bounds = CGRect(x: 0, y: 0, width: 500, height: 400) }
-	await show("smaller bounds") { $0.markup?.bounds = CGRect(x: 0, y: 0, width: 120, height: 80) }
-	await show("moved bounds") { $0.markup?.bounds = CGRect(x: 50, y: 70, width: 300, height: 200) }
-	await show("other document, same bounds, with content") { var m = PaperMarkup(bounds: page); m.append(contentsOf: drawing); $0.markup = m }
-	await show("other document, same bounds, empty") { $0.markup = PaperMarkup(bounds: page) }
-	let e = await editor(); if let data = try? await e.markup!.dataRepresentation(), let m = try? PaperMarkup(dataRepresentation: data) { e.markup = m; await settle(e); print("read back", e.contentVisibleFrame) }
-	let o = await editor(CGRect(x: 50, y: 70, width: 300, height: 200)); print("page at 50 70, part 100 60 150 100:", o.contentVisibleFrame)
-	w.selections = 0; var m = PaperMarkup(bounds: page); m.append(contentsOf: drawing); o.selectedMarkup = m; await settle(o); print("selection with content", w.selections, o.selectedMarkup.contentsRenderFrame); o.selectedMarkup = PaperMarkup(bounds: page); await settle(o); print("  and without", w.selections)
+		if content == "before" { e.contentView = UIView(frame: page); await settle(e) }
+		print("content", content, "part", part, "wait", wait); e.setContentVisibleFrame(part, animated: false); if wait { await settle(e) }
+		if content == "after" { e.contentView = UIView(frame: page); if wait { await settle(e) } }
+		e.markup = nil; print("   nil at once", e.contentVisibleFrame); await settle(e); print("   settled", e.contentVisibleFrame); await settle(e, 1000); print("   after a second", e.contentVisibleFrame)
+		e.view.setNeedsLayout(); await settle(e); print("   after another layout", e.contentVisibleFrame)
+		e.setContentVisibleFrame(CGRect(x: 10, y: 10, width: 300, height: 200), animated: false); await settle(e); print("   set without a document", e.contentVisibleFrame)
+		e.markup = PaperMarkup(bounds: page); await settle(e); print("   new document", e.contentVisibleFrame)
+	} } }
 }
-await edits()
+await removal()
 print("end"); exit(0)
