@@ -9,33 +9,25 @@ static void say(const char *w, id o) { NSString *d = [o description]; if (d.leng
 #define I "/System/iOSSupport/System/Library/PrivateFrameworks/"
 static void open_(const char *p) { lib = dlopen(p, RTLD_NOW); if (!lib) { puts(dlerror()); exit(3); } }
 int main(int argc, char **argv) { @autoreleasepool { setvbuf(stdout, NULL, _IONBF, 0); int c = atoi(argv[1]);
-	if (c < 12) open_(P "CommonUtilities.framework/CommonUtilities"); else if (c < 26) open_(I "PhoneKit.framework/PhoneKit"); else if (c < 32) open_(I "CallsDialer.framework/CallsDialer"); else open_(I "UIAccessibility.framework/UIAccessibility");
+	if (c < 8) open_(P "CommonUtilities.framework/CommonUtilities"); else if (c < 20) open_(I "PhoneKit.framework/PhoneKit"); else open_(I "UIAccessibility.framework/UIAccessibility");
+	id (*cls)(id, id) = F(id, "CUTWeakLinkClass", id, id); void *(*sym)(const char *, id) = F(void *, "CUTWeakLinkSymbol", const char *, id);
 	switch (c) {
-	case 0: say("class(c,ns)", F(id, "CUTWeakLinkClass", const char *, id)("VNRequest", @"Vision")); break;
-	case 1: say("class(ns,ns)", F(id, "CUTWeakLinkClass", id, id)(@"VNRequest", @"Vision")); break;
-	case 2: say("class(c,c)", F(id, "CUTWeakLinkClass", const char *, const char *)("VNRequest", "Vision")); break;
-	case 3: printf("symbol(c,ns) = %d\n", F(void *, "CUTWeakLinkSymbol", const char *, id)("VNErrorDomain", @"Vision") != NULL); break;
-	case 4: { void *p = F(void *, "CUTWeakLinkSymbol", const char *, id)("VNErrorDomain", @"Vision"); printf("symbol same as dlsym %d\n", p && p == dlsym(RTLD_DEFAULT, "VNErrorDomain")); break; }
-	case 5: printf("symbol(c,c) = %d\n", F(void *, "CUTWeakLinkSymbol", const char *, const char *)("VNErrorDomain", "Vision") != NULL); break;
-	case 6: printf("symbol(ns,ns) = %d\n", F(void *, "CUTWeakLinkSymbol", id, id)(@"VNErrorDomain", @"Vision") != NULL); break;
-	case 7: say("class unknown", F(id, "CUTWeakLinkClass", const char *, id)("NoSuchClass", @"Vision")); say("framework unknown", F(id, "CUTWeakLinkClass", const char *, id)("VNRequest", @"NoSuchFramework")); break;
-	case 8: printf("symbol unknown %d\n", F(void *, "CUTWeakLinkSymbol", const char *, id)("NoSuch", @"Vision") != NULL); printf("framework unknown %d\n", F(void *, "CUTWeakLinkSymbol", const char *, id)("VNErrorDomain", @"NoSuch") != NULL); break;
-	case 9: say("private framework", F(id, "CUTWeakLinkClass", const char *, id)("UMUserManager", @"UserManagement")); break;
-	case 10: printf("nil framework: loaded symbol %d\n", F(void *, "CUTWeakLinkSymbol", const char *, id)("NSLog", nil) != NULL); break;
-	case 11: printf("nil name %d\n", F(void *, "CUTWeakLinkSymbol", const char *, id)(NULL, @"Vision") != NULL); break;
-	case 12: printf("dual %d airplane %d\n", F(int, "PHDeviceSupportsDualSim", void)(), F(int, "PHIsInAirplaneMode", void)()); break;
-	case 13: say("get(none)", F(id, "PHPreferencesGetValue", id)(@"ProbeNone")); say("get(none,domain)", F(id, "PHPreferencesGetValueInDomain", id, id)(@"ProbeNone", @"com.example.probe")); break;
-	case 14: F(void, "PHPreferencesSetValue", id, id)(@"ProbeKey", @"v1"); say("get after set", F(id, "PHPreferencesGetValue", id)(@"ProbeKey")); say("standard", [[NSUserDefaults standardUserDefaults] objectForKey:@"ProbeKey"]); say("mobilephone", [(id)CFPreferencesCopyAppValue(CFSTR("ProbeKey"), CFSTR("com.apple.mobilephone")) autorelease]); break;
-	case 15: say("get in new process", F(id, "PHPreferencesGetValue", id)(@"ProbeKey")); break;
-	case 16: F(void, "PHPreferencesSetValueInDomain", id, id, id)(@"ProbeKey2", @"v2", @"com.example.probe"); say("get(key,domain)", F(id, "PHPreferencesGetValueInDomain", id, id)(@"ProbeKey2", @"com.example.probe")); say("CF", [(id)CFPreferencesCopyAppValue(CFSTR("ProbeKey2"), CFSTR("com.example.probe")) autorelease]); break;
-	case 17: say("get(key,domain) in new process", F(id, "PHPreferencesGetValueInDomain", id, id)(@"ProbeKey2", @"com.example.probe")); say("get(domain,key)", F(id, "PHPreferencesGetValueInDomain", id, id)(@"com.example.probe", @"ProbeKey2")); break;
-	case 18: F(void, "PHPreferencesSetValueInDomain", id, id, id)(@"ProbeKey2", nil, @"com.example.probe"); say("after nil", F(id, "PHPreferencesGetValueInDomain", id, id)(@"ProbeKey2", @"com.example.probe")); break;
-	case 19: { NSArray *n = @[@"", @"1", @"12", @"555", @"5551", @"5551234", @"2125551234", @"12125551234", @"+12125551234", @"+4930123456", @"*67", @"911", @"*#06#", @"12125551234123456789", @"abc"]; for (NSString *s in n) say([[NSString stringWithFormat:@"lcd(%@)", s] UTF8String], F(id, "PHFormatDialerLCDViewText", id)(s)); break; }
-	case 20: say("lcd(nil)", F(id, "PHFormatDialerLCDViewText", id)(nil)); break;
-	case 21: say("lcd(s,nil)", F(id, "PHFormatDialerLCDViewText", id, id)(@"2125551234", nil)); break;
-	case 26: { NSNumberFormatter *f = F(id, "SharedNumberFormatter", void)(); say("formatter", (id)[f class]); if ([f isKindOfClass:[NSNumberFormatter class]]) printf("style %ld locale %s format 1234.5 = %s same %d\n", (long)f.numberStyle, f.locale.localeIdentifier.UTF8String, [[f stringFromNumber:@1234.5] UTF8String], f == F(id, "SharedNumberFormatter", void)()); break; }
-	case 32: { double v[] = { 0, 0.4, 0.6, 1, 2, 59, 60, 61, 119, 120, 3599, 3600, 3661, 7325, 86400, 90061, -5 }; for (int i = 0; i < 17; i++) say([[NSString stringWithFormat:@"time(%g)", v[i]] UTF8String], F(id, "UIAXTimeStringForDuration", double)(v[i])); break; }
-	case 33: F(void, "UIAccessibilitySpeakAndDoNotBeInterrupted", id)(@"x"); puts("spoken"); break;
-	case 34: F(void, "UIAccessibilitySpeakAndDoNotBeInterrupted", id)(nil); puts("nil spoken"); break;
+	case 0: say("class unknown", cls(@"NoSuchClass", @"Vision")); say("framework unknown", cls(@"VNRequest", @"NoSuch")); break;
+	case 1: say("private", cls(@"UMUserManager", @"UserManagement")); break;
+	case 2: say("path", cls(@"VNRequest", @"/System/Library/Frameworks/Vision.framework/Vision")); break;
+	case 3: say("bundle path", cls(@"VNRequest", @"/System/Library/Frameworks/Vision.framework")); say("bundle name", cls(@"VNRequest", @"Vision.framework")); break;
+	case 4: say("nil framework, loaded class", cls(@"NSObject", nil)); say("nil class", cls(nil, @"Vision")); break;
+	case 5: say("loaded class, unknown framework", cls(@"NSObject", @"NoSuch")); printf("loaded symbol, unknown framework %d\n", sym("NSLog", @"NoSuch") != NULL); printf("loaded symbol, other framework %d\n", sym("NSLog", @"Vision") != NULL); say("loaded class, other framework", cls(@"NSObject", @"Vision")); break;
+	case 6: printf("symbol path %d\n", sym("VNErrorDomain", @"/System/Library/Frameworks/Vision.framework/Vision") != NULL); printf("symbol private %d\n", sym("OBJC_CLASS_$_UMUserManager", @"UserManagement") != NULL); break;
+	case 7: say("ios framework", cls(@"MKMapView", @"MapKit")); { Class k = cls(@"MKMapView", @"MapKit"); if (k) printf("image %s\n", class_getImageName(k)); } say("ios private", cls(@"SXContext", @"Silex")); break;
+	case 8: F(void, "PHPreferencesSetValue", id, id)(@"ProbeKey", @"v1x"); say("get", F(id, "PHPreferencesGetValue", id)(@"ProbeKey")); CFPreferencesSynchronize(kCFPreferencesCurrentApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost); break;
+	case 9: F(void, "PHPreferencesSetValue", id, id)(@"v1x", @"ProbeKey"); say("get after reversed set", F(id, "PHPreferencesGetValue", id)(@"ProbeKey")); break;
+	case 10: { NSArray *d = @[@"com.apple.mobilephone", @"com.apple.TelephonyUtilities", @"com.apple.phonekit", @"com.apple.PhoneKit", @"com.apple.preferences.phone", @"com.apple.facetime", @"com.apple.FaceTime", @"com.apple.Preferences", @"com.apple.carrier", @"com.apple.springboard"]; for (NSString *n in d) { CFPreferencesSetAppValue(CFSTR("ProbeKey3"), n, n); } CFPreferencesSetAppValue(CFSTR("ProbeKey3"), CFSTR("app"), kCFPreferencesCurrentApplication); say("get from a domain", F(id, "PHPreferencesGetValue", id)(@"ProbeKey3")); break; }
+	case 11: say("lcd(s,1)", F(id, "PHFormatDialerLCDViewText", id, long)(@"2125551234", 1)); say("lcd(s,s)", F(id, "PHFormatDialerLCDViewText", id, id)(@"2125551234", @"us")); break;
+	case 12: { id a = nil, b = nil; say("lcd(s,&,&)", F(id, "PHFormatDialerLCDViewText", id, id *, id *)(@"2125551234", &a, &b)); say("a", a); say("b", b); break; }
+	case 13: { id a = nil, b = nil; say("lcd(s,1,&,&)", F(id, "PHFormatDialerLCDViewText", id, long, id *, id *)(@"2125551234", 1, &a, &b)); say("a", a); say("b", b); break; }
+	case 14: F(void, "PHPreferencesSetValueInDomain", id, id, id)(@"n", @[@1, @{@"a": @2}], @"com.example.probe"); say("array", F(id, "PHPreferencesGetValueInDomain", id, id)(@"n", @"com.example.probe")); F(void, "PHPreferencesSetValueInDomain", id, id, id)(@"n", nil, @"com.example.probe"); say("nil domain", F(id, "PHPreferencesGetValueInDomain", id, id)(@"n", nil)); break;
+	case 20: { double v[] = { 3661.5, -3700, -61.25, 1e6, 59.9999999, 0.1234567, 7199.5 }; for (int i = 0; i < 7; i++) say([[NSString stringWithFormat:@"time(%.9g)", v[i]] UTF8String], F(id, "UIAXTimeStringForDuration", double)(v[i])); break; }
+	case 21: { id o = F(id, "UIAXTimeStringForDuration", double)(61); for (Class k = object_getClass(o); k; k = class_getSuperclass(k)) printf("%s < ", class_getName(k)); printf("\nNSString %d NSAttributedString %d length %d equal %d\n", [o isKindOfClass:[NSString class]], [o isKindOfClass:[NSAttributedString class]], (int)[(NSString *)o length], [o isEqual:@"0:1:1.000000"]); break; }
 	}
 	return 0; } }
