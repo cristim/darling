@@ -227,6 +227,6 @@ struct Filling: Layout {
     check("measuring rect", measuringBoundingRect(toFit: area.size) == rect(0, 0, 200, 400))
 }
 
-run()
+MainActor.assumeIsolated { run() }
 print("SY checks \(checks) failures \(failures)")
 exit(failures == 0 ? 0 : 1)
