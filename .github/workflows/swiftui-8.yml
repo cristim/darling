@@ -1,8 +1,8 @@
-name: Font Book lazy 7 SwiftUI proof
+name: Font Book lazy 8 SwiftUI proof
 
 on:
   push:
-    branches: ['ci-proof/fontbook-lazy-7']
+    branches: ['ci-proof/fontbook-lazy-8']
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -10,7 +10,7 @@ concurrency:
 
 jobs:
   build-swiftui:
-    name: SwiftUI (Font Book lazy 7)
+    name: SwiftUI (Font Book lazy 8)
     runs-on: ubuntu-latest
     timeout-minutes: 340
     steps:
@@ -27,6 +27,8 @@ jobs:
         git -C src/external/OpenSwiftUI checkout --detach 5604a85cddbc36feefa4cae728af1c8f39bfcbe6
         GIT_CONFIG_GLOBAL=/dev/null git -C src/external/OpenAttributeGraph fetch --depth 1 https://github.com/darlinghq/OpenAttributeGraph.git 5ac4a46ae75c704b83e9d03174f5934d694b6ff0
         git -C src/external/OpenAttributeGraph checkout --detach 5ac4a46ae75c704b83e9d03174f5934d694b6ff0
+        GIT_CONFIG_GLOBAL=/dev/null git -C src/external/swift fetch --depth 1 https://github.com/darlinghq/darling-swift.git a333d808cbd429307bc5f57c2131fa7322b8c12e
+        git -C src/external/swift checkout --detach a333d808cbd429307bc5f57c2131fa7322b8c12e
 
     - name: Identify LFS-backed submodule revisions
       id: lfs
