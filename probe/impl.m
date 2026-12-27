@@ -108,10 +108,13 @@ static NSFont *_darlingBoldTextFont(NSFontTextStyle style)
 
 	if (font != nil) {
 		NSDictionary *traits = [[font fontDescriptor] objectForKey:NSFontTraitsAttribute];
-		configuration = [NSImageSymbolConfiguration
-			configurationWithPointSize:[font pointSize]
-			weight:[[traits objectForKey:NSFontWeightTrait] doubleValue]
-			scale:scale];
+		NSFontWeight weight = [[traits objectForKey:NSFontWeightTrait] doubleValue];
+		// Apple's AppKit ends the process for a scale of 0.
+		configuration = scale != 0 ?
+			[NSImageSymbolConfiguration configurationWithPointSize:[font pointSize]
+				weight:weight scale:scale] :
+			[NSImageSymbolConfiguration configurationWithPointSize:[font pointSize]
+				weight:weight];
 	} else if (scale != 0) {
 		configuration = [NSImageSymbolConfiguration configurationWithScale:scale];
 	} else {
