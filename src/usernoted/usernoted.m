@@ -18,6 +18,8 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
 #import <Foundation/Foundation.h>
+#include <stdarg.h>
+#include <stdio.h>
 #include <xpc/xpc.h>
 #include <dispatch/dispatch.h>
 #include <darling_dbus.h>
@@ -29,6 +31,18 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 
 /* From libsystem_kernel: resolves a guest path to the host's. */
 extern int __darling_vchroot_expand(const char* path, char* out) __attribute__((weak_import));
+
+static void probe(const char* format, ...)
+{
+	FILE* file = fopen("/tmp/usernoted-probe.log", "a");
+	if (file == NULL)
+		return;
+	va_list arguments;
+	va_start(arguments, format);
+	vfprintf(file, format, arguments);
+	va_end(arguments);
+	fclose(file);
+}
 
 @interface UNRecord : NSObject
 @property (nonatomic, copy) NSString* identifier;
@@ -59,7 +73,7 @@ extern int __darling_vchroot_expand(const char* path, char* out) __attribute__((
 @implementation UNRecord
 - (void)dealloc
 {
-	fprintf(stderr, "PROBE record %p gone, owns %d\n", self, _ownsImage);
+	probe("PROBE record %p gone, owns %d\n", self, _ownsImage);
 	if (_timerSource)
 	{
 		dispatch_source_cancel(_timerSource);
@@ -509,7 +523,7 @@ static void remove_pending_records(NSArray<UNRecord*>* records)
 {
 	/* A timer's handler retains its record, so the timer has to be cancelled for the record to go away. */
 	for (UNRecord* r in records)
-		fprintf(stderr, "PROBE cancel %p count %lu\n", r, (unsigned long) [r retainCount]);
+		probe("PROBE cancel %p count %lu\n", r, (unsigned long) [r retainCount]);
 	for (UNRecord* r in records)
 		dispatch_source_cancel(r.timerSource);
 	[s_pending removeObjectsInArray:records];

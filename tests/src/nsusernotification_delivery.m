@@ -138,6 +138,10 @@ int main(void)
 		}
 		CHECK([waitForNewFiles(before, 0) count] == 0);
 	}
+	FILE *log = fopen("/tmp/usernoted-probe.log", "r");
+	char line[256];
+	while (log != NULL && fgets(line, sizeof(line), log))
+		fputs(line, stdout);
 	puts(failures == 0 ? "PASSED" : "FAILED");
 	return failures != 0;
 }
