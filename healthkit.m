@@ -106,7 +106,9 @@ static void testSamples(void) {
 	NSDate *date = one.startDate;
 	CHECK([HKCategorySample categorySampleWithType:type value:0 startDate:date endDate:date metadata:@{@"a" : date}].metadata.count == 1);
 	INVALID([HKCategorySample categorySampleWithType:type value:0 startDate:date endDate:date metadata:@{@"a" : @[ @1 ]}]);
-	INVALID([HKCategorySample categorySampleWithType:[HKObjectType categoryTypeForIdentifier:HKCategoryTypeIdentifierMenstrualFlow] value:1 startDate:date endDate:date]);
+	HKCategoryType *flow = [HKObjectType categoryTypeForIdentifier:HKCategoryTypeIdentifierMenstrualFlow];
+	INVALID([HKCategorySample categorySampleWithType:flow value:1 startDate:date endDate:date]);
+	INVALID([HKCategorySample categorySampleWithType:flow value:1 startDate:date endDate:date metadata:@{HKMetadataKeyMenstrualCycleStart : @"x"}]);
 	HKCategoryType *endless = [HKObjectType categoryTypeForIdentifier:HKCategoryTypeIdentifierContraceptive];
 	CHECK([HKCategorySample categorySampleWithType:endless value:1 startDate:date endDate:[NSDate distantFuture]].hasUndeterminedDuration);
 }
@@ -140,6 +142,11 @@ static void testStore(void) {
 		CHECK(!success && [error.domain isEqual:HKErrorDomain] && error.code == HKErrorHealthDataUnavailable && ![NSThread isMainThread]);
 		dispatch_semaphore_signal(answered);
 	};
+	[store getRequestStatusForAuthorizationToShareTypes:[NSSet setWithObject:type] readTypes:[NSSet set] completion:^(HKAuthorizationRequestStatus status, NSError *error) {
+		CHECK(status == HKAuthorizationRequestStatusUnknown);
+		unavailable(NO, error);
+	}];
+	CHECK(dispatch_semaphore_wait(answered, dispatch_time(DISPATCH_TIME_NOW, 10 * NSEC_PER_SEC)) == 0);
 	[store saveObject:sample(type, 0, 60) withCompletion:unavailable];
 	CHECK(dispatch_semaphore_wait(answered, dispatch_time(DISPATCH_TIME_NOW, 10 * NSEC_PER_SEC)) == 0);
 	[store deleteObject:sample(type, 0, 60) withCompletion:unavailable];
