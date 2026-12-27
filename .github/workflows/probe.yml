@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: probe
         run: |
-          sw_vers; cd probe; SDK=$(xcrun --show-sdk-path); I="$SDK/System/iOSSupport"
+          sw_vers; xcodebuild -version; echo "SDK version $(xcrun --show-sdk-version)"; cd probe; SDK=$(xcrun --show-sdk-path); I="$SDK/System/iOSSupport"
           mac="-swift-version 5 -parse-as-library -target x86_64-apple-macos26.0 -sdk $SDK"
           cat="-swift-version 5 -parse-as-library -target x86_64-apple-ios26.0-macabi -sdk $SDK -F $I/System/Library/Frameworks -I $I/usr/lib/swift -L $I/usr/lib/swift"
           app(){ mkdir -p $1.app/Contents/MacOS; printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>org.darlinghq.probe.%s</string><key>CFBundleExecutable</key><string>probe</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>' $1 > $1.app/Contents/Info.plist; }
@@ -23,12 +23,9 @@ jobs:
           struct E: AppEntity { static var typeDisplayRepresentation: TypeDisplayRepresentation { "E" }; static var defaultQuery: Q { Q() }; let id: String; var displayRepresentation: DisplayRepresentation { "E" } }
           @MainActor let id = EntityIdentifier(for: E.self, identifier: "1")
           '
-          ask(){ n=$1; code=$2; for t in mac cat; do printf '%s\n%s\n' "$pre" "$code" > q-$n-$t.swift; if [ $t = mac ]; then f=$mac; else f=$cat; fi; swiftc -typecheck $f q-$n-$t.swift 2> /dev/null && echo "$n $t yes" || echo "$n $t no"; done; }
+          ask(){ n=$1; code=$2; for t in mac cat; do printf '%s\n%s\n' "$pre" "$code" > q-$n-$t.swift; if [ $t = mac ]; then f=$mac; else f=$cat; fi; swiftc -typecheck $f q-$n-$t.swift 2> e-$n-$t && echo "$n $t yes" || echo "$n $t no, errors $(grep -c ': error:' e-$n-$t), no such member $(grep -c 'has no member' e-$n-$t), no such type $(grep -c 'cannot find' e-$n-$t)"; done; }
           (ask state 'let s = AppEntityVisualState()'; ask entity-state '@MainActor func f() -> some View { Text("").appEntity(E(id: "1"), state: []) }') > a1 &
           (ask type-state '@MainActor func f() -> some View { Text("").appEntity(entityType: E.self, identifier: "1", state: []) }'; ask identifier '@MainActor func f() -> some View { Text("").appEntityIdentifier(id) }') > a2 &
           (ask selection '@MainActor func f() -> some View { Text("").appEntityIdentifier(forSelectionType: String.self) { EntityIdentifier(for: E.self, identifier: $0) } }'; ask elements '@MainActor func f() -> some View { Text("").appEntityUIElements { _ in [] } }') > a3 &
           (ask shortcutslink '@MainActor func f() -> some View { ShortcutsLink() }'; ask control 'let x: Int = 1') > a4 &
-          for t in mac cat; do app tip$t; done
-          (swiftc $mac run.swift -o tipmac.app/Contents/MacOS/probe 2> em; codesign -s - -f tipmac.app 2>/dev/null; perl -e 'alarm 60; exec @ARGV' "$PWD/tipmac.app/Contents/MacOS/probe" || { echo "mac exit"; grep -oE 'run.swift:[0-9]+:[0-9]+: error' em; }) > r1 2>/dev/null &
-          (swiftc $cat run.swift -o tipcat.app/Contents/MacOS/probe 2> ec; codesign -s - -f tipcat.app 2>/dev/null; perl -e 'alarm 60; exec @ARGV' "$PWD/tipcat.app/Contents/MacOS/probe" || { echo "cat exit"; grep -oE 'run.swift:[0-9]+:[0-9]+: error' ec; }) > r2 2>/dev/null &
-          wait; cat a1 a2 a3 a4; echo "## mac"; cat r1; echo "## cat"; cat r2; echo "=== done"
+          wait; cat a1 a2 a3 a4; echo "=== done"
