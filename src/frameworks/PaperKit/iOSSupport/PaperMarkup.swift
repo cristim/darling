@@ -32,11 +32,11 @@ public struct PaperMarkup: Equatable, @unchecked Sendable {
 		/// What each stroke can cover at most.
 		private(set) var areas: [CGRect]
 
-		init(id: UUID = UUID(), revision: Int = 0, drawing: PKDrawing) {
+		init(id: UUID = UUID(), revision: Int = 0, drawing: PKDrawing, areas: [CGRect]? = nil) {
 			self.id = id
 			self.revision = revision
 			self.drawing = drawing
-			areas = drawing.strokes.map(\.paintedArea)
+			self.areas = areas ?? drawing.strokes.map(\.paintedArea)
 		}
 	}
 
@@ -69,11 +69,12 @@ public struct PaperMarkup: Equatable, @unchecked Sendable {
 	/// Whether one of the documents began as a copy of the other.
 	func isCopy(of other: PaperMarkup) -> Bool { identity == other.identity }
 
-	/// This document with only the content that the other one has too.
+	/// This document with only the content that the other one has too, as it is there.
 	func common(with other: PaperMarkup?) -> PaperMarkup {
+		let theirs = Dictionary(uniqueKeysWithValues: (other?.items ?? []).map { ($0.id, $0) })
 		var common = self
-		let known = Set((other?.items ?? []).map(\.id))
-		common.items.removeAll { !known.contains($0.id) }
+		common.items = items.compactMap { theirs[$0.id] }
+		if common.items.count != items.count || zip(common.items, items).contains(where: { $0.revision != $1.revision }) { common.version = UUID() }
 		return common
 	}
 
@@ -156,18 +157,18 @@ public struct PaperMarkup: Equatable, @unchecked Sendable {
 		guard page.isNull || numbers.allSatisfy({ abs($0) <= Self.largest }) else { throw CocoaError(.fileReadCorruptFile) }
 		// A property list has equal bytes only once, however many drawings name them. They are read once too, and different ones
 		// cannot be larger than the data together, unless it is made up. So the work stays in proportion to the size of the data.
-		var read: [Data: PKDrawing] = [:], left = data.count
+		var read: [Data: Item] = [:], left = data.count
 		var known = Set<UUID>()
 		items = try saved.map {
 			guard let id = ($0["id"] as? String).flatMap(UUID.init(uuidString:)), known.insert(id).inserted,
 				let revision = $0["revision"] as? Int, revision >= 0, revision < Int.max / 2,
 				let bytes = $0["data"] as? Data else { throw CocoaError(.fileReadCorruptFile) }
-			if let drawing = read[bytes] { return Item(id: id, revision: revision, drawing: drawing) }
+			if let known = read[bytes] { return Item(id: id, revision: revision, drawing: known.drawing, areas: known.areas) }
 			guard bytes.count <= left else { throw CocoaError(.fileReadCorruptFile) }
 			left -= bytes.count
-			let drawing = try PKDrawing(data: bytes)
-			read[bytes] = drawing
-			return Item(id: id, revision: revision, drawing: drawing)
+			let item = Item(id: id, revision: revision, drawing: try PKDrawing(data: bytes))
+			read[bytes] = item
+			return item
 		}
 		self.version = version
 		self.identity = identity

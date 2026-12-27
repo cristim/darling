@@ -40,6 +40,9 @@ if (COMPONENT_gui)
 	darling_guest_test(disk_image_type_tags LIBRARIES CoreServices CoreFoundation)
 endif()
 
+# LaunchServices: applications and documents named by relative paths, by open(1) and by the API
+darling_guest_test(launchservices_open_relative_path LIBRARIES AppKit CoreServices)
+
 # QuartzCore
 foreach (name IN ITEMS autoresizing contents_center contents_rect corner_radius_clip property_types
 		remote_context_zero_bounds remote_layer_frame_memory sublayers_nil sublayer_transform_clip transformed_frame)
@@ -103,6 +106,7 @@ endforeach()
 foreach (entry IN ITEMS
 		"appkit_system_font_bundled|cocotron/tests/appkit-system-font-bundled.m|AppKit|DISPLAY"
 		"appkit_system_font_line_metrics|cocotron/tests/appkit-system-font-line-metrics.m|AppKit,CoreText|DISPLAY"
+		"coretext_system_font_release|cocotron/tests/coretext-system-font-release.m|CoreText,CoreGraphics|"
 		"coretext_system_font_tracking|cocotron/tests/coretext-system-font-tracking.m|AppKit|DISPLAY"
 		"appkit_control_click_context_menu|cocotron/tests/appkit-control-click-context-menu.m|AppKit|DISPLAY,ARC"
 		"appkit_focus_stack|cocotron/tests/appkit-focus-stack.m|AppKit|"

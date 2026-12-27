@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright (C) 2026 Darling Developers
 
-# The Mac Catalyst PaperKit, all in Swift: documents with drawings, the editor and its toolbar. The macOS framework of the
-# same name has other classes, so nothing is shared.
+# The Mac Catalyst PaperKit, all in Swift: documents with drawings, the editor and its toolbar.
+# The macOS framework of the same name has only protocols, so nothing is shared.
 project(PaperKit_iOSSupport)
 
 if (NOT SWIFT_TOOLCHAIN_FOUND OR NOT BUILD_TARGET_64BIT OR NOT TARGET PencilKit_iOSSupport)

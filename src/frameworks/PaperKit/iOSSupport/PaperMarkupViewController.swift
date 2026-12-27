@@ -44,19 +44,24 @@ public class PaperMarkupViewController: UIViewController {
 		return a.isCopy(of: b)
 	}
 
-	/// What is selected: at first nothing, on a page like that of the document. Nothing can be selected by hand, and what is not
-	/// in the document cannot be selected.
+	/// What is selected: at first nothing, on a page like that of the document. Nothing can be selected by hand.
+	///
+	/// QUIRK: what is not in the document cannot be selected. The delegate hears of a selection with content nevertheless, and of
+	/// the next one without, but not of one without content where there was none. Evidence: black-box observation with the public
+	/// API on macOS 26.7.3 (tier 2). Test: tests/src/paperkit_markup.swift.
 	public var selectedMarkup: PaperMarkup {
 		get { selection?.common(with: markup) ?? PaperMarkup(bounds: markup?.bounds ?? .null) }
 		set {
-			let changes = !newValue.contentsRenderFrame.isNull || selection?.contentsRenderFrame.isNull == false
-			selection = newValue
-			// macOS does not report a selection without content where there was none.
-			if changes { delegate?.paperMarkupViewControllerDidChangeSelection(self) }
+			let hadContent = selectionHadContent
+			selectionHadContent = !newValue.contentsRenderFrame.isNull
+			selection = newValue.common(with: markup)
+			if hadContent || selectionHadContent { delegate?.paperMarkupViewControllerDidChangeSelection(self) }
 		}
 	}
 
 	private var selection: PaperMarkup?
+	/// Of the last selection that the application asked for.
+	private var selectionHadContent = false
 
 	public var zoomRange: ClosedRange<CGFloat> = 1...1
 

@@ -34,8 +34,8 @@ extension PKStroke {
 			context.clip(using: mask.usesEvenOddFillRule ? .evenOdd : .winding)
 		}
 		CGContextSetFillColorWithColor(context, (dark ? ink.color.inDarkStyle : ink.color).cgColor)
-		// A fifth of a pixel, in the coordinates of the stroke.
-		let scale = CGContextGetCTM(context), step = 0.2 / max(1, sqrt(abs(scale.a * scale.d - scale.b * scale.c)))
+		// At most a fifth of a pixel, in the coordinates of the stroke.
+		let scale = CGContextGetCTM(context), step = 0.2 / max(1, hypot(scale.a, scale.b), hypot(scale.c, scale.d))
 		var last: [CGPoint]?, skipped: [CGPoint]?
 		for point in path.interpolatedPoints(by: .parametricStep(0.125)) {
 			let tip = ink.inkType.outline(at: point)
