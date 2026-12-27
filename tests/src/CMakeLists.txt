@@ -3604,3 +3604,60 @@ if (SWIFT_TOOLCHAIN_FOUND AND TARGET swiftCoreMedia AND TARGET swiftCoreText AND
 		set_tests_properties(${target} PROPERTIES TIMEOUT 120)
 	endforeach()
 endif()
+
+# NotesSupport (Swift and Objective-C, LP64-only)
+if (TARGET swiftNotesSupport)
+	darling_guest_test(notessupport ARCHS ${DARLING_ARCHS_64BIT} LIBRARIES swiftNotesSupport system)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		target_include_directories(notessupport_${arch} PRIVATE "${CMAKE_SOURCE_DIR}/src/private-frameworks/NotesSupport/include")
+	endforeach()
+endif()
+
+# NotesAnalytics (LP64-only)
+if (TARGET NotesAnalytics AND DARLING_ARCHS_64BIT)
+	darling_guest_test(notesanalytics ARCHS ${DARLING_ARCHS_64BIT} LIBRARIES NotesAnalytics system)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		target_include_directories(notesanalytics_${arch} PRIVATE "${CMAKE_SOURCE_DIR}/src/private-frameworks/NotesAnalytics/include")
+	endforeach()
+endif()
+
+# NotesHTML (LP64-only)
+if (TARGET NotesHTML AND DARLING_ARCHS_64BIT)
+	darling_guest_test(noteshtml ARCHS ${DARLING_ARCHS_64BIT} LIBRARIES NotesHTML CoreData system)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		target_include_directories(noteshtml_${arch} PRIVATE "${CMAKE_SOURCE_DIR}/src/private-frameworks/NotesHTML/include")
+	endforeach()
+endif()
+
+# NotesShared (Swift and Objective-C, LP64-only)
+if (TARGET swiftNotesShared)
+	darling_guest_test(notesshared ARCHS ${DARLING_ARCHS_64BIT} LIBRARIES swiftNotesShared CoreData system)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		target_include_directories(notesshared_${arch} PRIVATE "${CMAKE_SOURCE_DIR}/src/private-frameworks/NotesShared/include")
+	endforeach()
+endif()
+
+# NotesUI (LP64-only)
+if (TARGET swiftNotesUI AND DARLING_ARCHS_64BIT)
+	darling_guest_test(notesui ARCHS ${DARLING_ARCHS_64BIT} LIBRARIES swiftNotesUI AppKit system)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		target_include_directories(notesui_${arch} PRIVATE "${CMAKE_SOURCE_DIR}/src/private-frameworks/NotesUI/include")
+	endforeach()
+endif()
+
+Order in src/private-frameworks/CMakeLists.txt: NotesShared before NotesUI and NotesEditor (they import its module).
+
+# NotesEditor (LP64-only)
+if (TARGET swiftNotesEditor AND DARLING_ARCHS_64BIT)
+	darling_guest_test(noteseditor ARCHS ${DARLING_ARCHS_64BIT} LIBRARIES swiftNotesEditor AppKit system)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		target_include_directories(noteseditor_${arch} PRIVATE "${CMAKE_SOURCE_DIR}/src/private-frameworks/NotesEditor/include")
+	endforeach()
+endif()
+
+Order in src/private-frameworks/CMakeLists.txt: NotesShared before NotesUI and NotesEditor (they import its module).
+
+# NotesSiriUI (LP64-only)
+if (TARGET swiftNotesSiriUI AND DARLING_ARCHS_64BIT)
+	darling_guest_test(notessiriui ARCHS ${DARLING_ARCHS_64BIT} LIBRARIES system)
+endif()
