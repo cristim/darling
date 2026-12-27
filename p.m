@@ -46,7 +46,7 @@ static Source *source;
 static void click(NSInteger row, NSUInteger flags) {
     static NSInteger serial = 1;
     static NSTimeInterval time = 0;
-    NSPoint p = [table convertPoint: NSMakePoint(20, NSMidY([table rectOfRow: row])) toView: nil];
+    NSPoint p = [table convertPoint: NSMakePoint([table isKindOfClass: [NSOutlineView class]] ? 100 : 20, NSMidY([table rectOfRow: row])) toView: nil];
     time = MAX(time + 5, [[NSProcessInfo processInfo] systemUptime]);
     // The mouse-up goes in first so that a tracking loop in mouseDown finds it.
     [NSApp postEvent: [NSEvent mouseEventWithType: NSLeftMouseUp location: p modifierFlags: flags timestamp: time + 0.05
@@ -139,7 +139,8 @@ static void run(BOOL multiple, NSInteger refused, const char *steps) {
     }
 }
 
-// Steps: +A expands item A, -A collapses it, !A selects it alone and =A in addition; then the selected items and the last one.
+// Steps: +A expands item A, -A collapses it, the program selects it alone (!A) or in addition (=A), and
+// @A is a click on it, &A with Command, ^A with Shift; then the selected items and the last one.
 static void runOutline(NSOutlineView *outlineView, const char *steps) {
     NSArray *items = [@"A B C D A1 A2 B1 B2 C1 C2 D1 D2" componentsSeparatedByString: @" "];
     [outlineView collapseItem: nil collapseChildren: YES];
@@ -152,6 +153,8 @@ static void runOutline(NSOutlineView *outlineView, const char *steps) {
             [outlineView expandItem: item];
         else if (what == '-')
             [outlineView collapseItem: item];
+        else if (what == '@' || what == '&' || what == '^')
+            click([outlineView rowForItem: item], what == '&' ? NSCommandKeyMask : what == '^' ? NSShiftKeyMask : 0);
         else
             [outlineView selectRowIndexes: [NSIndexSet indexSetWithIndex: [outlineView rowForItem: item]] byExtendingSelection: what == '='];
         NSMutableString *result = [NSMutableString string];
@@ -344,6 +347,9 @@ int main(void) {
         [outlineView setOutlineTableColumn: outlineColumn];
         [outlineView setAllowsMultipleSelection: YES];
         [outlineView setDataSource: [[Tree alloc] init]];
+        [outlineColumn setWidth: 180];
+        [outlineColumn setEditable: NO];
+        [[window contentView] addSubview: outlineView];
         [outlineView reloadData];
         runOutline(outlineView, "!D:D/D =C:CD/C +A:CD/C -A:CD/C");
         runOutline(outlineView, "!D:D/D =B:BD/B +A:BD/B +C:BD/B -A:BD/B -C:BD/B");
@@ -359,6 +365,28 @@ int main(void) {
         runOutline(outlineView, "+A:/ +B:/ !B2:B2/B2 =D:B2D/D =B1:B1B2D/B1 -B:D/D");
         runOutline(outlineView, "+A:/ +B:/ !A1:A1/A1 =D:A1D/D =A2:A1A2D/A2 -A:D/D");
         runOutline(outlineView, "+B:/ !A:A/A =C:AC/C =D:ACD/D =B2:AB2CD/B2 -B:ACD/A");
+        [table removeFromSuperview];
+        table = outlineView; // for click()
+        [window makeFirstResponder: outlineView];
+        click(0, 0);
+        runOutline(outlineView, "@B:B/B &D:BD/D +A:BD/D ^A:AA1A2BD/A");
+        runOutline(outlineView, "@B:B/B &D:BD/D +A:BD/D ^C:BCD/C");
+        runOutline(outlineView, "@B:B/B &D:BD/D +B:BD/D ^A:ABB1B2CD/A");
+        runOutline(outlineView, "@B:B/B +A:B/B ^D:BCD/D");
+        runOutline(outlineView, "@B:B/B +A:B/B ^A:AA1A2B/A");
+        runOutline(outlineView, "@C:C/C &B:BC/B +A:BC/B ^D:CD/D");
+        runOutline(outlineView, "+A:/ @C:C/C &B:BC/B -A:BC/B ^D:CD/D");
+        runOutline(outlineView, "+A:/ @B:B/B &D:BD/D -A:BD/D ^A:ABCD/A");
+        runOutline(outlineView, "+A:/ @A1:A1/A1 &D:A1D/D -A:D/D ^C:CD/C");
+        runOutline(outlineView, "+A:/ @A2:A2/A2 &C:A2C/C &A1:A1A2C/A1 -A:C/C ^B:BC/B");
+        runOutline(outlineView, "@B:B/B ^C:BC/C +A:BC/C ^A:AA1A2BC/A");
+        runOutline(outlineView, "@B:B/B ^C:BC/C +A:BC/C ^D:CD/D");
+        runOutline(outlineView, "+A:/ @B:B/B ^C:BC/C -A:BC/C ^D:CD/D");
+        runOutline(outlineView, "+A:/ @B:B/B ^C:BC/C -A:BC/C ^A:ABC/A");
+        runOutline(outlineView, "@A:A/A &C:AC/C +B:AC/C ^D:ACD/D");
+        runOutline(outlineView, "@D:D/D &B:BD/B +C:BD/B ^A:ABD/A");
+        runOutline(outlineView, "+A:/ +B:/ @D:D/D &B1:B1D/B1 -B:D/D ^A:AA1A2BCD/A");
+        runOutline(outlineView, "+A:/ @B:B/B &D:BD/D +C:BD/D ^A:AA1A2BCC1C2D/A");
         printf("%s\n", failures ? "FAIL" : "PASS");
     }
     return failures != 0;
