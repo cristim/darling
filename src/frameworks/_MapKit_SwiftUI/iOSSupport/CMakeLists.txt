@@ -38,3 +38,5 @@ set(modules swiftFoundation swiftObjectiveC swiftCoreGraphics swiftCoreFoundatio
 target_link_libraries(_MapKit_SwiftUI_iOSSupport PRIVATE "${DARLING_SWIFT_SOURCE_DIR}/libswiftCore.dylib"
 	"${DARLING_SWIFT_SOURCE_DIR}/libswift_Concurrency.dylib" swiftSwiftUI_iOSSupport ${modules})
 add_dependencies(_MapKit_SwiftUI_iOSSupport swiftSwiftUI_iOSSupport MapKit_iOSSupport ${modules})
+# Where the linker finds the CoreTransferable that SwiftUI re-exports; only the macOS SwiftUI passes this on.
+target_link_options(_MapKit_SwiftUI_iOSSupport PRIVATE "$<TARGET_PROPERTY:swiftSwiftUI,INTERFACE_LINK_OPTIONS>")

@@ -218,7 +218,7 @@ final class MapCoordinator: NSObject, @preconcurrency MKMapViewDelegate {
 			// GUESS: the size of the area around a place.
 			map.setRegion(MKCoordinateRegion(center: item.placemark.coordinate, latitudinalMeters: 1000, longitudinalMeters: 1000), animated: animated)
 		case .userLocation(_, let fallback): apply(fallback, to: map, animated: animated) // Nothing locates the user.
-		case .user: break
+		case .user: break // It keeps no place: a map that is made again shows its default area, as on macOS 26.7.3.
 		}
 	}
 
@@ -226,6 +226,7 @@ final class MapCoordinator: NSObject, @preconcurrency MKMapViewDelegate {
 	// frame new content any more. Tier 2 (black-box), macOS 26.7.3, tests/src/mapkit_swiftui_mouse.swift.
 	func mapViewDidChangeVisibleRegion(_ map: MKMapView) {
 		if !changing, let map = map as? HostedMapView, map.isMovedByUser, requestedPosition != MapCameraPosition(.user) {
+			// GUESS: a binding that does not take the new value moves the map back with the next update.
 			requestedPosition = MapCameraPosition(.user)
 			shownPosition = nil
 			host?.setPosition?(MapCameraPosition(.user))

@@ -77,6 +77,7 @@ static const NSUInteger DarlingMaximumUnusedViews = 100;
     BOOL _isDragging, _hasMoved, _isClick, _isSecond;
     BOOL _clickWaits; // for a second one
     CGPoint _click;
+    id _press; // the event, retained
     // What to show once the view has a size.
     BOOL _hasPending;
     MKMapRect _pendingRect;
@@ -139,6 +140,7 @@ static const NSUInteger DarlingMaximumUnusedViews = 100;
     [_roadOverlays release];
     [_labelOverlays release];
     [_renderers release];
+    [_press release];
     [super dealloc];
 }
 
@@ -930,6 +932,12 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
     MKAnnotationView *view = [_state->_views objectForKey:annotation];
     if (view != nil)
     {
+#if !MAPKIT_UIKIT
+        // The view may have got the press. The drag goes on without it, as on macOS 26.7.3.
+        // Not earlier, because that would cut off the gesture recognizers in the view.
+        if (_state->_isDragging && [self.window respondsToSelector:@selector(_latchView:forEvent:)])
+            [self.window _latchView:self forEvent:_state->_press];
+#endif
         [view removeFromSuperview];
         [self _darlingRedraw]; // Its title is outside of the view.
         if (view.reuseIdentifier != nil)
@@ -1256,7 +1264,7 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
     // The button was let go somewhere else.
     [self _darlingEndDrag];
     // Every second click belongs to the one before.
-    _state->_isSecond = event.clickCount % 2 == 0;
+    _state->_isSecond = event.clickCount > 0 && event.clickCount % 2 == 0;
     if (_state->_isSecond)
         [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(_darlingFinishClick) object:nil];
     else
@@ -1266,9 +1274,8 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
     if (!_state->_isDragging)
         return;
     _state->_held = [self _darlingMapPointForPoint:[self convertPoint:event.locationInWindow fromView:nil]];
-    // An annotation view may have got the press. The drag goes on if the program removes it.
-    if ([self.window respondsToSelector:@selector(_latchView:forEvent:)])
-        [(id)self.window _latchView:self forEvent:event];
+    [_state->_press release];
+    _state->_press = [event retain];
 }
 
 - (void)mouseDragged:(NSEvent *)event
@@ -1287,6 +1294,8 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
 {
     BOOL isClick = _state->_isClick;
     _state->_isClick = _state->_isDragging = NO;
+    [_state->_press release];
+    _state->_press = nil;
     [self _darlingEndDrag];
     if (!isClick || ![self _darlingIsReady])
         return;
