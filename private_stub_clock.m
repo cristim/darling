@@ -118,8 +118,9 @@ static void testTimer(void)
 	expect([days(1) isEqualToString:[symbols objectAtIndex:1]] && [days(64) isEqualToString:[symbols objectAtIndex:0]], "Monday and Sunday");
 #endif
 
-	NSDate *(^(*provider)(void))(void) = CALL(id, MTCurrentDateProvider, void);
-	expect(provider() == provider() && fabs([provider()() timeIntervalSinceNow]) < 5, "current date");
+	id (*provider)(void) = CALL(id, MTCurrentDateProvider, void);
+	NSDate *(^now)(void) = provider();
+	expect(provider() == provider() && fabs([now() timeIntervalSinceNow]) < 5, "current date");
 	id (*log)(long) = CALL(id, MTLogForCategory, long);
 	expect(log(0) && log(10) && log(0) != log(10) && log(0) == log(0), "logs");
 	expect(!CALL(BOOL, MTIdiomIpad, void)() && CALL(BOOL, MTShouldHandleForBedtime, void)(), "answers of MobileTimer");
