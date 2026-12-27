@@ -1,0 +1,24 @@
+name: tipkit probe
+on: push
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: probe
+        run: |
+          sw_vers; cd probe; SDK=$(xcrun --show-sdk-path); I="$SDK/System/iOSSupport"
+          mac="-swift-version 5 -parse-as-library -target x86_64-apple-macos26.0 -sdk $SDK"
+          cat="-swift-version 5 -parse-as-library -target x86_64-apple-ios26.0-macabi -sdk $SDK -F $I/System/Library/Frameworks -I $I/usr/lib/swift -L $I/usr/lib/swift"
+          app(){ mkdir -p $1.app/Contents/MacOS; printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>org.darlinghq.probe.%s</string><key>CFBundleExecutable</key><string>probe</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>' $1 > $1.app/Contents/Info.plist; }
+          for t in mac cat ui show; do app tip$t; done
+          run(){ perl -e 'alarm 120; exec @ARGV' "$PWD/tip$1.app/Contents/MacOS/probe" 2>/dev/null || echo "exit $?"; }
+          one(){ f=$2; shift; shift; swiftc $* $f.swift -o tip$T.app/Contents/MacOS/probe 2> err$T && echo "$T compiles" || { echo "$T does not compile"; grep -oE '[a-z_]+.swift:[0-9]+:[0-9]+: error' err$T | sort -u | head -20; }; codesign -s - -f tip$T.app; run $T; }
+          (T=mac; one mac tipkit_groups $mac > outmac 2>&1) & (T=cat; one cat tipkit_groups $cat > outcat 2>&1) & (T=ui; one ui tipkit_uikit $cat > outui 2>&1; run ui >> outui) & (T=show; one show tipkit_display $mac > outshow 2>&1) & wait
+          for t in mac cat ui show; do echo "##### $t"; cat out$t; done; echo "=== done"
