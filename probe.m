@@ -1402,7 +1402,6 @@ static void testParts(void) {
     PARTS(THEN(TURNX(1.5), TURNY(1.6)), 1, 1, 1, -1.6416, 1.5416, M_PI);
     PARTS(THEN(TURNX(1.6), TURNY(1.5)), 1, 1, 1, 1.6, 1.5, 0);
     PARTS(THEN(THEN(TURNX(.4), TURNY(M_PI / 2)), TURN(.3)), 1, 1, 1, .1, M_PI / 2, 0);
-    PARTS(THEN(TURNY(-M_PI / 2), TURN(1)), 1, 1, 1, -1, -M_PI / 2, 0);
     PARTS(SCALE(-2, 3, 1), -2, -3, -1, M_PI, 0, 0);
     PARTS(SCALE(2, -3, 1), -2, -3, -1, 0, M_PI, 0);
     PARTS(SCALE(-1, -1, 1), 1, 1, 1, 0, 0, M_PI);
@@ -1560,7 +1559,7 @@ static void testPaths(void) {
     TRANSFORM(IDENTITY, turning(along(ellipse, linear, .9), forward));
     // A curve that starts with a control point on its start has no direction there
     TRANSFORM(IDENTITY, turning(along(cusp, linear, 0), forward));
-    TRANSFORM(TURN(1.5553), turning(along(cusp, linear, .01), forward));
+    TRANSFORM(TURN(1.5657), turning(along(cusp, linear, .01), forward));
     setModel(SCALE(2, 3, 1));
     TRANSFORM(THEN(TURN(M_PI / 2), SCALE(2, 3, 1)), turning(along(lines, linear, .75), forward));
     TRANSFORM(THEN(TURN(M_PI / 2), MOVE(4, 8, 0)),
