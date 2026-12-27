@@ -3,10 +3,12 @@
 
 // The classes and constants that some applications import from small private frameworks.
 // An argument names a directory to use in place of /System/Library/PrivateFrameworks.
+// --names-only checks Apple's frameworks, which do not answer as the placeholders here do.
 
 #import <Foundation/Foundation.h>
 #import <objc/runtime.h>
 #include <dlfcn.h>
+#include <objc/message.h>
 
 struct name {
 	const char *framework, *symbol, *expected;
@@ -55,7 +57,8 @@ static void *find(const char *framework, const char *symbol)
 int main(int argc, char **argv)
 {
 	int failures = 0;
-	if (argc > 1)
+	BOOL namesOnly = argc > 1 && strcmp(argv[1], "--names-only") == 0;
+	if (argc > 1 && !namesOnly)
 		root = argv[1];
 	@autoreleasepool {
 		for (size_t i = 0; i < sizeof classes / sizeof *classes; i++) {
@@ -66,6 +69,13 @@ int main(int argc, char **argv)
 			Class cls = [(id)find(n->framework, symbol) class];
 			BOOL ok = cls && strcmp(class_getName(cls), n->symbol) == 0
 				&& strcmp(class_getName(class_getSuperclass(cls)), n->expected) == 0;
+			if (ok && !namesOnly) {
+				SEL unknown = sel_registerName("darlingUnknownMessage");
+				id object = ((id (*)(id, SEL, id))objc_msgSend)([cls alloc], sel_registerName("initWithDarling:"), nil);
+				ok = object && object_getClass(object) == cls
+					&& !((id (*)(id, SEL))objc_msgSend)(object, unknown)
+					&& !((id (*)(id, SEL))objc_msgSend)((id)cls, unknown);
+			}
 			printf("%s %s\n", ok ? "ok" : "FAIL", n->symbol);
 			failures += !ok;
 		}

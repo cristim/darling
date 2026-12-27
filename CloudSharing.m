@@ -2,9 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 
 #import <Foundation/Foundation.h>
+#import <darling-stub-class.h>
 
 // The methods that Freeform calls are not known.
-@interface CSCloudSharing : NSObject
-@end
-@implementation CSCloudSharing
-@end
+DARLING_STUB_CLASS_INIT(CSCloudSharing, NSObject)

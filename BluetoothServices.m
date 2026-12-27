@@ -2,9 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 
 #import <Foundation/Foundation.h>
+#import <darling-stub-class.h>
 
 // The methods that Music calls are not known.
-@interface BTAudioSession : NSObject
-@end
-@implementation BTAudioSession
-@end
+DARLING_STUB_CLASS_INIT(BTAudioSession, NSObject)

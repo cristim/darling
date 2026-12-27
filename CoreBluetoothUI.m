@@ -2,9 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 
 #import <AppKit/AppKit.h>
+#import <darling-stub-class.h>
 
 // The methods that VoiceOver Utility calls are not known.
-@interface CBDeviceCollectionView : NSViewController
-@end
-@implementation CBDeviceCollectionView
-@end
+DARLING_STUB_CLASS_INIT(CBDeviceCollectionView, NSViewController)

@@ -2,9 +2,7 @@
 // Copyright (C) 2026 Darling Developers
 
 #import <Foundation/Foundation.h>
+#import <darling-stub-class.h>
 
 // The methods that FindMy calls are not known.
-@interface FMFFence : NSObject
-@end
-@implementation FMFFence
-@end
+DARLING_STUB_CLASS_INIT(FMFFence, NSObject)

@@ -14,10 +14,3 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           set +e; sw_vers -productVersion | sed 's/^/SY macOS /'; sh build.h; true
-  arm:
-    runs-on: macos-26
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - run: |
-          sh build.h

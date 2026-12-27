@@ -2,13 +2,8 @@
 // Copyright (C) 2026 Darling Developers
 
 #import <Foundation/Foundation.h>
+#import <darling-stub-class.h>
 
 // The methods that Weather calls are not known.
-@interface BTMItem : NSObject
-@end
-@implementation BTMItem
-@end
-@interface BTMManager : NSObject
-@end
-@implementation BTMManager
-@end
+DARLING_STUB_CLASS_INIT(BTMItem, NSObject)
+DARLING_STUB_CLASS_INIT(BTMManager, NSObject)
