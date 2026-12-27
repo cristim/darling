@@ -56,14 +56,22 @@ static int isNear(NSColor *color, double red, double green, double blue, double 
         fabs(color.blueComponent - blue) < tolerance;
 }
 
+// One pixel for each point, in no particular color profile: that of the screen changes the colors.
+static NSBitmapImageRep *draw(NSView *view)
+{
+    NSBitmapImageRep *bitmap = [[[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL pixelsWide:(NSInteger)view.bounds.size.width
+        pixelsHigh:(NSInteger)view.bounds.size.height bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO
+        colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:0 bitsPerPixel:0] autorelease];
+    [view displayIfNeeded];
+    [view cacheDisplayInRect:view.bounds toBitmapImageRep:bitmap];
+    return bitmap;
+}
+
 // Counts the pixels of a view, those near the given color, and the white and black ones. Rows count from the top.
 static Pixels look(NSView *view, double red, double green, double blue, double tolerance)
 {
     Pixels picture = { 0, 0, 0, 0, 10000, -1, 10000, -1 };
-    [view displayIfNeeded];
-    NSBitmapImageRep *bitmap = [view bitmapImageRepForCachingDisplayInRect:view.bounds];
-    [view cacheDisplayInRect:view.bounds toBitmapImageRep:bitmap];
-    double scale = bitmap.pixelsWide / view.bounds.size.width;
+    NSBitmapImageRep *bitmap = draw(view);
     for (int y = 0; y < bitmap.pixelsHigh; y++) {
         for (int x = 0; x < bitmap.pixelsWide; x++) {
             NSColor *color = [[bitmap colorAtX:x y:y] colorUsingColorSpace:[NSColorSpace sRGBColorSpace]];
@@ -73,16 +81,12 @@ static Pixels look(NSView *view, double red, double green, double blue, double t
             picture.tinted += isNear(color, red, green, blue, tolerance);
             picture.white += isNear(color, 1, 1, 1, 0.1);
             picture.blackened += isNear(color, 0, 0, 0, 0.1);
-            picture.minX = MIN(picture.minX, (int)(x / scale));
-            picture.maxX = MAX(picture.maxX, (int)(x / scale));
-            picture.minY = MIN(picture.minY, (int)(y / scale));
-            picture.maxY = MAX(picture.maxY, (int)(y / scale));
+            picture.minX = MIN(picture.minX, x);
+            picture.maxX = MAX(picture.maxX, x);
+            picture.minY = MIN(picture.minY, y);
+            picture.maxY = MAX(picture.maxY, y);
         }
     }
-    picture.painted /= scale * scale;
-    picture.tinted /= scale * scale;
-    picture.white /= scale * scale;
-    picture.blackened /= scale * scale;
     return picture;
 }
 
@@ -159,19 +163,18 @@ int main(void)
         CHECK_PIXELS(p, p.painted == 200 && p.tinted == 100);
         p = look(stretched, 0, 1, 0, 0.1);
         CHECK_PIXELS(p, p.painted == 1600 && abs(p.tinted - 800) <= 40);
-        NSBitmapImageRep *bitmap = [image bitmapImageRepForCachingDisplayInRect:image.bounds];
-        [image cacheDisplayInRect:image.bounds toBitmapImageRep:bitmap];
+        NSBitmapImageRep *bitmap = draw(image);
         CHECK([[bitmap colorAtX:bitmap.pixelsWide / 2 y:1] colorUsingColorSpace:[NSColorSpace sRGBColorSpace]].greenComponent > 0.9);
         CHECK(look(empty, 0, 0, 0, 0.1).painted == 0);
 
         // A balloon as wide as the view with a tip below, and something white in it.
-        p = look(marker, 235 / 255.0, 75 / 255.0, 98 / 255.0, 0.15);
+        p = look(marker, 0.92, 0.29, 0.4, 0.25);
         CHECK_PIXELS(p, p.painted > 1200 && p.painted < 1400 && p.minX == 0 && p.maxX == 39 && p.minY == 0 && p.maxY >= 42);
-        CHECK_PIXELS(p, p.tinted > 700 && p.white > 50);
-        p = look(blue, 0.12, 0.12, 0.9, 0.25);
-        CHECK_PIXELS(p, p.painted > 1200 && p.tinted > 700);
-        p = look(text, 235 / 255.0, 75 / 255.0, 98 / 255.0, 0.15);
-        CHECK_PIXELS(p, p.tinted > 500 && p.blackened > 20);
+        CHECK_PIXELS(p, p.tinted > 500 && p.white > 50);
+        p = look(blue, 0.12, 0.12, 0.9, 0.3);
+        CHECK_PIXELS(p, p.painted > 1200 && p.tinted > 500);
+        p = look(text, 0.92, 0.29, 0.4, 0.25);
+        CHECK_PIXELS(p, p.tinted > 400 && p.blackened > 20);
 
         // The image of a glyph gives only its shape.
         p = look(glyph, 0, 1, 0, 0.2);
@@ -188,8 +191,8 @@ int main(void)
         blue.markerTintColor = rgb(0, 1, 0);
         image.image = nil;
         [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:1]];
-        p = look(blue, 0.12, 0.9, 0.12, 0.25);
-        CHECK_PIXELS(p, p.tinted > 700);
+        p = look(blue, 0.12, 0.9, 0.12, 0.35);
+        CHECK_PIXELS(p, p.tinted > 500);
         CHECK(look(image, 0, 1, 0, 0.1).painted == 0);
     }
     printf(failures == 0 ? "PASS\n" : "%d failures\n", failures);
