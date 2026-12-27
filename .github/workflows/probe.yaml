@@ -1,0 +1,24 @@
+name: chflags-read-only-mac
+on:
+  push:
+    branches:
+      - ci-proof/chflags-read-only-mac
+permissions: {}
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sw_vers; uname -m; ulimit -c 0; rc=0
+          clang -Wall -Wno-format-security chflags.c -o chflags && clang -Wall other.c -o other || exit 1
+          r=0; ./chflags || r=$?; echo "chflags rc=$r"; [ $r = 0 ] || rc=1
+          ./other
+          exit $rc
