@@ -67,7 +67,7 @@ static Source *source;
 static void click(NSInteger row, NSUInteger flags) {
     static NSInteger serial = 1;
     static NSTimeInterval time = 0;
-    NSPoint p = [table convertPoint: NSMakePoint(20, NSMidY([table rectOfRow: row])) toView: nil];
+    NSPoint p = [table convertPoint: NSMakePoint([table isKindOfClass: [NSOutlineView class]] ? 100 : 20, NSMidY([table rectOfRow: row])) toView: nil];
     time = MAX(time + 5, [[NSProcessInfo processInfo] systemUptime]);
     // The mouse-up goes in first so that a tracking loop in mouseDown finds it.
     [NSApp postEvent: [NSEvent mouseEventWithType: NSLeftMouseUp location: p modifierFlags: flags timestamp: time + 0.05
@@ -86,10 +86,10 @@ static void drag(NSInteger from, NSInteger to) {
     static NSInteger serial = 1000;
     static NSTimeInterval offset = 100000;
     NSTimeInterval time = [[NSProcessInfo processInfo] systemUptime] + (offset += 5);
-    NSPoint down = [table convertPoint: NSMakePoint(20, NSMidY([table rectOfRow: from])) toView: nil], up = down;
+    NSPoint down = [table convertPoint: NSMakePoint([table isKindOfClass: [NSOutlineView class]] ? 100 : 20, NSMidY([table rectOfRow: from])) toView: nil], up = down;
     for (NSInteger row = from; row != to;) {
         row += to > from ? 1 : -1;
-        up = [table convertPoint: NSMakePoint(20, NSMidY([table rectOfRow: row])) toView: nil];
+        up = [table convertPoint: NSMakePoint([table isKindOfClass: [NSOutlineView class]] ? 100 : 20, NSMidY([table rectOfRow: row])) toView: nil];
         [NSApp postEvent: [NSEvent mouseEventWithType: NSLeftMouseDragged location: up modifierFlags: 0 timestamp: time + 0.1
                                          windowNumber: [window windowNumber] context: nil eventNumber: serial clickCount: 1 pressure: 1]
                  atStart: NO];
@@ -186,7 +186,7 @@ int main(void) {
         run(YES, -1, "1 c4 c3 c6 n5"); rowCount = 8; [table noteNumberOfRowsChanged];
         run(YES, -1, "2 c1 c4 c6 n5"); rowCount = 8; [table noteNumberOfRowsChanged];
         NSOutlineView *v = [[NSOutlineView alloc] initWithFrame: NSMakeRect(0, 0, 200, 300)];
-        NSTableColumn *oc = [[[NSTableColumn alloc] initWithIdentifier: @"o"] autorelease];
+        NSTableColumn *oc = [[[NSTableColumn alloc] initWithIdentifier: @"o"] autorelease]; [oc setWidth: 180]; [oc setEditable: NO];
         [v addTableColumn: oc]; [v setOutlineTableColumn: oc]; [v setAllowsMultipleSelection: YES];
         Tree *tree = [[Tree alloc] init];
         [v setDataSource: tree]; [v setDelegate: tree];
