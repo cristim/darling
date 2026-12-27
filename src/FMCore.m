@@ -7,7 +7,8 @@
 #define EXPORT extern __attribute__((visibility("default")))
 #pragma clang diagnostic ignored "-Wextern-initializer"
 
-// Stubs: the methods of these classes are not known, so no distance, date or network state is computed.
+// Stubs: the methods of these classes are not known, so no distance or network state is computed.
+// FMRelativeDateFormatter formats as a plain NSDateFormatter, not relative to today.
 DARLING_STUB_CLASS(FMDistanceCalculator)
 DARLING_STUB_CLASS(FMNetworkMonitor)
 DARLING_STUB_CLASS_OF(FMRelativeDateFormatter, NSDateFormatter)

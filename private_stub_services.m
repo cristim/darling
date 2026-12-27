@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Darling Developers
 //
-// Names of six private frameworks that Music, App Store, Books, Find My and Podcasts import, with the results of
+// Names of five private frameworks that App Store, Books, Find My and Podcasts import, with the results of
 // macOS 26.7.3.
 // Build on a Mac: clang -fno-objc-arc private_stub_services.m -framework Foundation
 
@@ -31,10 +31,6 @@ static const char *const frameworks[][3] = {
 		"FMDistanceCalculator:NSObject FMNetworkMonitor:NSObject FMRelativeDateFormatter:NSDateFormatter "
 		"FMSystemInfo:NSObject ",
 		"FMLocalNetworkStatusChangedNotification " },
-	{ "/System/Library/PrivateFrameworks/IntelligentRouting.framework/IntelligentRouting",
-		"IRCandidate:NSObject IRConfiguration:NSObject IREvent:NSObject IRMediaEvent:IREvent IRNode:NSObject "
-		"IRServiceParameters:NSObject IRServiceToken:NSObject IRSession:NSObject ",
-		"IRContextMediaRouteKey " },
 	{ "/System/Library/PrivateFrameworks/PodcastServices.framework/PodcastServices",
 		"PODContentAnchor:NSObject PODContentChange:NSObject PODContentChangeEntityData:NSObject "
 		"PODContentChangeSetBuilder:NSObject PODContentEntity:NSObject PODContentService:PODService "
@@ -95,7 +91,6 @@ static void testTexts(void)
 		{ "kBKAgentLibraryUpdatedNotification", "BKAgentLibraryUpdatedNotification" },
 		{ "kBKAgentMetadataKeyPath", "path" },
 		{ "kBKAgentRestartedNotification", "BKAgentRestartedNotification" },
-		{ "IRContextMediaRouteKey", "IRContextMediaRouteKey" },
 	};
 	for (int i = 0; i < (int)(sizeof(texts) / sizeof(texts[0])); i++) {
 		NSString **text = find(texts[i][0]);
