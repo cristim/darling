@@ -1,4 +1,4 @@
-name: escape probe
+name: alert escape probe
 on: push
 permissions:
   contents: read
