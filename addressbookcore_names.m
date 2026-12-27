@@ -21,13 +21,21 @@ static void expect(BOOL right, const char *what)
 	failures++;
 }
 
+static void *load(const char *path, int mode)
+{
+	void *library = dlopen(path, mode);
+	if (!library) printf("FAIL: %s\n", dlerror());
+	return library;
+}
+
 int main(void)
 {
 	@autoreleasepool {
-		void *core = dlopen(CORE, RTLD_NOW);
-		void *book = dlopen("/System/Library/Frameworks/AddressBook.framework/AddressBook", RTLD_NOW);
+		// With RTLD_FIRST, dlsym searches only this library and what it re-exports, not all that it links.
+		void *core = load(CORE, RTLD_NOW | RTLD_FIRST);
+		void *book = load("/System/Library/Frameworks/AddressBook.framework/AddressBook", RTLD_NOW);
 		if (!core || !book) {
-			printf("FAIL: %s\nFAILED\n", dlerror());
+			puts("FAILED");
 			return 1;
 		}
 		Class class = (Class)dlsym(core, "OBJC_CLASS_$_ABAddressBook");
