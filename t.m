@@ -1,7 +1,7 @@
 // CFLAGS: -framework Foundation -fno-objc-arc
 //
 // The private Mac Catalyst classes of MediaPlayer and AVKit that Podcasts and Books link.
-// Prints PASS, or the failures with a non-zero exit status.
+// Also passes on macOS 26.7.3. Prints PASS, or the failures with a non-zero exit status.
 #import <Foundation/Foundation.h>
 #include <dlfcn.h>
 #include <objc/runtime.h>
@@ -83,10 +83,10 @@ int main(void)
 			failures++;
 		}
 
-		// A copy is a new object, or the same one for a value that cannot change.
+		// Usable as a dictionary key
 		id identifiers = [[find(library, "MPIdentifierSet") new] autorelease];
 		id copy = [[identifiers copy] autorelease];
-		if (![copy isKindOfClass: [identifiers class]] || !copy) {
+		if (!identifiers || ![copy isEqual: identifiers] || ![[@{ identifiers: @"found" } objectForKey: identifiers] isEqual: @"found"]) {
 			printf("FAIL copy\n");
 			failures++;
 		}
