@@ -11,6 +11,7 @@
 
 // Stubs: the methods of these classes are not known, so they hold nothing.
 DARLING_STUB_CLASS(IPAColorProfile)
+DARLING_STUB_CLASS(IPAEditOperation)
 DARLING_STUB_CLASS(IPAImageSizePolicy)
 
 EXPORT NSString *const IPALivePhotoAdjustment_AutoLoop_Flavor_AutoLoop = @"AutoLoop";
@@ -106,13 +107,13 @@ EXPORT NSInteger IPAOrientationConcat(NSInteger first, NSInteger second)
 	return results[first - 1][second - 1];
 }
 
-// Angles between the quarter turns give 1.
+// An angle between two quarter turns counts as the lower one.
 EXPORT NSInteger IPAOrientationFromClockwiseRotation(NSInteger degrees)
 {
-	switch ((degrees % 360 + 360) % 360) {
-	case 90: return 6;
-	case 180: return 3;
-	case 270: return 8;
+	switch ((degrees % 360 + 360) % 360 / 90) {
+	case 1: return 6;
+	case 2: return 3;
+	case 3: return 8;
 	default: return 1;
 	}
 }

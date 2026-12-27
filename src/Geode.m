@@ -9,8 +9,11 @@
 #define EXPORT extern __attribute__((visibility("default")))
 #pragma clang diagnostic ignored "-Wextern-initializer"
 
+// From PhotosImagingFoundation
+@interface IPAEditOperation : NSObject
+@end
+
 // Stubs: the methods of these classes are not known, so no picture is edited.
-DARLING_STUB_CLASS(IPAEditOperation)
 DARLING_STUB_SUBCLASS(DGOperation, IPAEditOperation)
 DARLING_STUB_SUBCLASS(DGAutoLoopOperation, DGOperation)
 DARLING_STUB_CLASS(DGBrushCursor)
