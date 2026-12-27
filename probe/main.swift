@@ -28,9 +28,9 @@ func line(_ x: CGFloat, _ y: CGFloat) -> PKDrawing {
 }
 
 @MainActor final class Watcher: NSObject, @MainActor PaperMarkupViewController.Delegate {
-	var markups = 0, frames: [CGRect] = []
+	var markups = 0, selections = 0, frames: [CGRect] = []
 	func paperMarkupViewControllerDidChangeMarkup(_ controller: PaperMarkupViewController) { markups += 1 }
-	func paperMarkupViewControllerDidChangeSelection(_ controller: PaperMarkupViewController) {}
+	func paperMarkupViewControllerDidChangeSelection(_ controller: PaperMarkupViewController) { selections += 1 }
 	func paperMarkupViewControllerDidBeginDrawing(_ controller: PaperMarkupViewController) {}
 	func paperMarkupViewControllerDidChangeContentVisibleFrame(_ controller: PaperMarkupViewController) { frames.append(controller.contentVisibleFrame) }
 }
@@ -86,6 +86,7 @@ let page = CGRect(x: 0, y: 0, width: 300, height: 200)
 			return (try? PaperMarkup(dataRepresentation: data)) == nil
 		}
 		check(refused("drawings", items + items) && refused("drawings", [1]), "own data: the same item twice, and no item")
+		check(refused("document", "x") && refused("version", 1), "own data: wrong identities")
 		check(refused("bounds", [-Double.infinity, 0, Double.infinity, 0]) && refused("bounds", [Double.nan, 0, 1, 1]) && refused("bounds", [0.0, 0.0]), "own data: wrong bounds")
 		saved["bounds"] = [Double.infinity, Double.infinity, 0, 0]
 		check(!refused("version", saved["version"]!), "own data: no bounds are fine")
@@ -223,10 +224,25 @@ struct Pixels {
 	check(edited && larger, "a change of the document keeps corner and zoom")
 	let other = await keeps { $0 = PaperMarkup(bounds: page) }
 	check(!other, "another document does not")
+	editor.markup = a
+	await settle(editor)
+	if let data = try? await editor.markup!.dataRepresentation(), let back = try? PaperMarkup(dataRepresentation: data) {
+		_ = shown(100, 60, 150, 100)
+		editor.markup = back
+		await settle(editor)
+		check(editor.contentVisibleFrame == part, "the document read from its data keeps them")
+	} else { check(false, "saving the document") }
 	var unknown = PaperMarkup(bounds: page)
 	unknown.append(contentsOf: drawing)
+	editor.selectedMarkup = PaperMarkup(bounds: page)
+	await settle(editor)
+	check(watcher.selections == 0, "selecting nothing again is not reported")
 	editor.selectedMarkup = unknown
-	check(editor.selectedMarkup.contentsRenderFrame.isNull, "what is not in the document cannot be selected")
+	await settle(editor)
+	check(editor.selectedMarkup.contentsRenderFrame.isNull && watcher.selections == 1, "what is not in the document cannot be selected, but is reported")
+	editor.selectedMarkup = PaperMarkup(bounds: page)
+	await settle(editor)
+	check(watcher.selections == 2, "and so is the end of it")
 	editor.markup = nil
 	await settle(editor)
 	check(editor.contentVisibleFrame == CGRect(x: 0, y: 0, width: 600, height: 400), "without a document too")
