@@ -1,4 +1,4 @@
-name: pencilkit catalyst probe
+name: paperkit catalyst probe
 on: push
 permissions:
   contents: read
@@ -12,12 +12,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: probe
-        shell: bash {0}
         run: |
-          sw_vers; cd probe; SDK=$(xcrun --show-sdk-path)
-          for f in picker items scribble; do for how in cli app; do
-            echo "=== $f $how"; X=$f-$how.app/Contents; mkdir -p $f.d $X/MacOS; cp $how.swift $f.d/main.swift
-            printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>org.darlinghq.probe.%s</string><key>CFBundleExecutable</key><string>probe</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleName</key><string>probe</string></dict></plist>' $f > $X/Info.plist
-            swiftc -target x86_64-apple-ios26.0-macabi -sdk "$SDK" -F "$SDK/System/iOSSupport/System/Library/Frameworks" -I "$SDK/System/iOSSupport/usr/lib/swift" -L "$SDK/System/iOSSupport/usr/lib/swift" $f.swift $f.d/main.swift -o $X/MacOS/probe 2>&1 | grep -E 'error:' | sort -u | head -20
-            [ -x $X/MacOS/probe ] && { codesign -s - -f $f-$how.app 2>/dev/null; perl -e 'alarm 60; exec @ARGV' $X/MacOS/probe 2>&1 | cut -c1-600; echo "exit ${PIPESTATUS[0]}"; }
-          done; done; true
+          sw_vers; cd probe; SDK=$(xcrun --show-sdk-path); I="$SDK/System/iOSSupport"; X=t.app/Contents; mkdir -p $X/MacOS
+          printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>org.darlinghq.probe.markup</string><key>CFBundleExecutable</key><string>probe</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleName</key><string>probe</string></dict></plist>' > $X/Info.plist
+          swiftc -swift-version 5 -target x86_64-apple-ios26.0-macabi -sdk "$SDK" -F "$I/System/Library/Frameworks" -I "$I/usr/lib/swift" -L "$I/usr/lib/swift" main.swift -o $X/MacOS/probe
+          codesign -s - -f t.app; r=0; echo "=== app"; perl -e 'alarm 60; exec @ARGV' $X/MacOS/probe || { echo "exit $?"; r=1; }
+          cp $X/MacOS/probe bare; echo "=== bare"; perl -e 'alarm 60; exec @ARGV' ./bare || echo "exit $?"; exit $r
