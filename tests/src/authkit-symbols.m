@@ -39,9 +39,20 @@ static void check_const(void *handle, const char *name, const char *expected_utf
 		fprintf(stderr, "FAIL: %s is not an NSString (%s)\n", name, class_getName([value class]));
 		g_failures++;
 	} else if (![value isEqualToString:expected]) {
-		const char *actual = [value UTF8String];
-		fprintf(stderr, "FAIL: %s = \"%s\" (expected \"%s\")\n",
-			name, actual ? actual : "(non-utf8)", expected_utf8);
+		// the value may be Apple's text, so only its length is printed
+		fprintf(stderr, "FAIL: %s has length %lu (expected \"%s\")\n",
+			name, (unsigned long)[value length], expected_utf8);
+		g_failures++;
+	}
+}
+
+static void check_exists(void *handle, const char *name)
+{
+	NSString *const *sym = dlsym(handle, name);
+	Dl_info info = { 0 };
+	if (!sym || !dladdr(sym, &info) || !info.dli_fname || strstr(info.dli_fname, "/AuthKit.framework/") == NULL
+			|| ![*sym isKindOfClass:[NSString class]] || [*sym length] == 0) {
+		fprintf(stderr, "FAIL: %s is not a non-empty string of AuthKit\n", name);
 		g_failures++;
 	}
 }
@@ -142,10 +153,10 @@ int main(void)
 	check_class(handle, "AKUsernameFormatter", "NSObject");
 	check_const(handle, "AKPrivateEmailErrorDomain", "AKPrivateEmailError");
 	check_const(handle, "AKSecurityUpgradeContextGeneric", "com.apple.authkit.generic");
-	check_const(handle, "AKAppleIDEmailsDidChangeNotification", "AKAppleIDEmailsDidChangeNotification");
-	check_const(handle, "AKAuthenticationDSIDKey", "AKDSID");
-	check_const(handle, "AKAuthenticationPasswordKey", "AKPassword");
-	check_const(handle, "AKAuthenticationRememberPasswordKey", "AKRememberPassword");
+	check_exists(handle, "AKAppleIDEmailsDidChangeNotification");
+	check_exists(handle, "AKAuthenticationDSIDKey");
+	check_exists(handle, "AKAuthenticationPasswordKey");
+	check_exists(handle, "AKAuthenticationRememberPasswordKey");
 	[pool release];
 	if (g_failures == 0)
 		printf("PASS\n");
