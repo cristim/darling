@@ -280,6 +280,10 @@ int main(void)
         asIcon.iconMode = YES;
         CHECK_LOOK(best(asIcon, &rect), @"200x200 ----");
         CHECK(CGRectEqualToRect(rect, CGRectMake(12, 56, 176, 88)));
+        asIcon = request(@"small.png", 100, 2, Best);
+        asIcon.iconMode = YES;
+        best(asIcon, &rect);
+        CHECK(CGRectEqualToRect(rect, CGRectMake(12, 56, 176, 88)));
         asIcon = request(@"page.pdf", 100, 2, Best);
         asIcon.iconMode = YES;
         best(asIcon, &rect);
