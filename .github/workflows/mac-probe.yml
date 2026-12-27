@@ -13,6 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          xcrun clang -fobjc-arc -Wno-everything h.m -framework Foundation -framework IOKit -o h && codesign -s - -f h
+          xcrun clang -fobjc-arc -Wno-everything h.m -framework Foundation -framework IOKit -framework ApplicationServices -o h && codesign -s - -f h
           ./h || echo "exit code $?"
           echo "HI as root"; sudo -n ./h || echo "exit code $?"
+          echo "HI other queue"; sudo -n ./h x || echo "exit code $?"
