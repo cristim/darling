@@ -58,6 +58,9 @@
         coordinates[i] = MKCoordinateForMapPoint(points[i]);
     self = [self _initWithCoordinates:coordinates count:count];
     free(coordinates);
+    // The points stay as they are, also beyond the ends of the world.
+    if (self != nil && count > 0 && (_points = calloc(count, sizeof(*_points))) != NULL)
+        memcpy(_points, points, count * sizeof(*_points));
     return self;
 }
 
@@ -96,22 +99,25 @@
     }
 }
 
-- (void)_extendBounds:(DarlingMKBounds *)bounds
+- (MKMapRect)_boundingRect
 {
+    const MKMapPoint *points = [self points];
+    if (points == NULL)
+        return MKMapRectNull;
+    double minX = INFINITY, maxX = -INFINITY, minY = INFINITY, maxY = -INFINITY;
     for (NSUInteger i = 0; i < _pointCount; i++)
     {
-        bounds->minLatitude = fmin(bounds->minLatitude, _coordinates[i].latitude);
-        bounds->maxLatitude = fmax(bounds->maxLatitude, _coordinates[i].latitude);
-        bounds->minLongitude = fmin(bounds->minLongitude, _coordinates[i].longitude);
-        bounds->maxLongitude = fmax(bounds->maxLongitude, _coordinates[i].longitude);
+        minX = fmin(minX, points[i].x);
+        maxX = fmax(maxX, points[i].x);
+        minY = fmin(minY, points[i].y);
+        maxY = fmax(maxY, points[i].y);
     }
+    return MKMapRectMake(minX, minY, maxX - minX, maxY - minY);
 }
 
 - (CLLocationCoordinate2D)coordinate
 {
-    DarlingMKBounds bounds = DarlingMKEmptyBounds();
-    [self _extendBounds:&bounds];
-    return DarlingMKBoundsCenter(bounds);
+    return DarlingMKRectCenter([self _boundingRect]);
 }
 
 @end

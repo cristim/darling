@@ -156,9 +156,12 @@ MKMapRect MKMapRectIntersection(MKMapRect rect1, MKMapRect rect2)
     return width < 0.0 || height < 0.0 ? MKMapRectNull : MKMapRectMake(x, y, width, height);
 }
 
+// Rectangles that only touch do not intersect.
+// Tier 2 (black-box), macOS 26.7.3, tests/src/mapkit_geometry.m.
 BOOL MKMapRectIntersectsRect(MKMapRect rect1, MKMapRect rect2)
 {
-    return !MKMapRectIsNull(MKMapRectIntersection(rect1, rect2));
+    return !MKMapRectIsNull(rect1) && !MKMapRectIsNull(rect2) && rect1.origin.x < MKMapRectGetMaxX(rect2) && rect2.origin.x < MKMapRectGetMaxX(rect1) &&
+           rect1.origin.y < MKMapRectGetMaxY(rect2) && rect2.origin.y < MKMapRectGetMaxY(rect1);
 }
 
 MKMapRect MKMapRectUnion(MKMapRect rect1, MKMapRect rect2)

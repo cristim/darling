@@ -56,9 +56,7 @@
 
 - (MKMapRect)boundingMapRect
 {
-    DarlingMKBounds bounds = DarlingMKEmptyBounds();
-    [self _extendBounds:&bounds];
-    return DarlingMKBoundsMapRect(bounds);
+    return [self _boundingRect];
 }
 
 - (BOOL)intersectsMapRect:(MKMapRect)mapRect

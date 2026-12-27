@@ -29,6 +29,7 @@ NS_ASSUME_NONNULL_BEGIN
 FOUNDATION_EXPORT const CLLocationDistance MKMapCameraZoomDefault API_AVAILABLE(ios(13.0), macos(10.15), tvos(13.0));
 
 API_AVAILABLE(ios(13.0), macos(10.15), tvos(13.0))
+NS_SWIFT_NAME(MKMapView.CameraZoomRange)
 @interface MKMapCameraZoomRange : NSObject <NSSecureCoding, NSCopying>
 {
 @private

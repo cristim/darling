@@ -137,7 +137,7 @@ static inline double MKMapRectGetHeight(MKMapRect rect) { return rect.size.heigh
 static inline BOOL MKMapPointEqualToPoint(MKMapPoint point1, MKMapPoint point2) { return point1.x == point2.x && point1.y == point2.y; }
 static inline BOOL MKMapSizeEqualToSize(MKMapSize size1, MKMapSize size2) { return size1.width == size2.width && size1.height == size2.height; }
 static inline BOOL MKMapRectEqualToRect(MKMapRect rect1, MKMapRect rect2) { return MKMapPointEqualToPoint(rect1.origin, rect2.origin) && MKMapSizeEqualToSize(rect1.size, rect2.size); }
-static inline BOOL MKMapRectIsEmpty(MKMapRect rect) { return MKMapRectIsNull(rect) || (rect.size.width == 0.0 && rect.size.height == 0.0); }
+static inline BOOL MKMapRectIsEmpty(MKMapRect rect) { return MKMapRectIsNull(rect) || rect.size.width == 0.0 || rect.size.height == 0.0; }
 
 #ifdef __cplusplus
 }

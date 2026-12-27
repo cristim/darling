@@ -17,8 +17,13 @@
  along with Darling.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#import <MapKit/MKMapView.h>
 #import <MapKit/MKMultiPoint.h>
 #import <MapKit/MKOverlayRenderer.h>
+
+@interface MKMapView (DarlingInternal)
+- (void)_darlingPlaceViews;
+@end
 
 // Sent when a renderer wants its overlay drawn again. The object is the renderer.
 static NSString * const DarlingMKRendererNeedsDisplay = @"DarlingMKRendererNeedsDisplay";

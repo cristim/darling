@@ -72,7 +72,9 @@ FOUNDATION_EXPORT NSString * const MKMapViewDefaultClusterAnnotationViewReuseIde
 @end
 
 // Keeps the state of a map, places the annotation views and draws the overlays. There is no map behind them: Darling has no
-// map service. Messages the class does not implement are still forwarded to the stub: they return 0, or garbage for
+// map service. Clicks and gestures do nothing, annotations are never put into clusters, and nothing locates the user. These
+// properties are only kept: zoomEnabled, scrollEnabled, rotateEnabled, pitchEnabled, those that start with "shows",
+// pitchButtonVisibility, userTrackingMode and the configuration. Messages the class does not implement are still forwarded to the stub: they return 0, or garbage for
 // floating-point and struct results.
 @interface MKMapView : MKPlatformView
 {

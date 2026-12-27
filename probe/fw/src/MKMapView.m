@@ -40,9 +40,11 @@ NSString *const MKMapViewDefaultClusterAnnotationViewReuseIdentifier = @"MKMapVi
 
 // What is visible is kept as the center, the number of map points per point of the view, and the direction that is up.
 // Behaviour without a comment: Tier 2 (black-box), macOS 26.7.3, tests/src/mapkit_map_view_state.m.
-static const double DarlingMinimumScale = 0.5, DarlingMaximumScale = 262144.0;
+static const double DarlingMinimumScale = 0.5, DarlingMaximumRectScale = 262144.0;
 // The camera sees 30 degrees from the top of the view to its bottom.
 static const double DarlingDistancePerHeight = 1.8660254037844386;
+// GUESS: a delegate that never asks for used views must not make the map keep all of them.
+static const NSUInteger DarlingMaximumUnusedViews = 100;
 
 @interface DarlingMKMapState : NSObject
 {
@@ -55,11 +57,15 @@ static const double DarlingDistancePerHeight = 1.8660254037844386;
     MKUserTrackingMode _userTrackingMode;
     MKUserLocation *_userLocation;
 
+    CGSize _size; // that the map was fitted to
     MKMapPoint _center;
     double _scale;
     double _heading;
     double _pitch;
-    MKMapRect _pendingRect; // what to show once the view has a size
+    // What to show once the view has a size.
+    BOOL _hasPending;
+    MKMapRect _pendingRect;
+    MKPlatformEdgeInsets _pendingInsets;
     MKMapCamera *_pendingCamera;
     MKMapCameraZoomRange *_zoomRange;
     MKMapCameraBoundary *_boundary;
@@ -68,7 +74,7 @@ static const double DarlingDistancePerHeight = 1.8660254037844386;
     NSMapTable *_views; // of the annotations
     NSMutableArray *_unusedViews;
     NSMutableDictionary *_viewClasses;
-    id<MKAnnotation> _selected;
+    id<MKAnnotation> _selected; // retained
     BOOL _updateScheduled;
 
     NSMutableArray *_roadOverlays;
@@ -89,6 +95,7 @@ static const double DarlingDistancePerHeight = 1.8660254037844386;
         // GUESS: the first region is the world. On macOS it depends on the user's country.
         _center = MKMapPointMake(MKMapSizeWorld.width / 2.0, MKMapSizeWorld.height / 2.0);
         _pendingRect = MKMapRectWorld;
+        _hasPending = YES;
         _zoomRange = [[MKMapCameraZoomRange alloc] initWithMinCenterCoordinateDistance:MKMapCameraZoomDefault maxCenterCoordinateDistance:MKMapCameraZoomDefault];
         _annotations = [[NSMutableArray alloc] init];
         _views = [[NSMapTable alloc] initWithKeyOptions:NSPointerFunctionsStrongMemory | NSPointerFunctionsObjectPointerPersonality valueOptions:NSPointerFunctionsStrongMemory capacity:0];
@@ -112,6 +119,7 @@ static const double DarlingDistancePerHeight = 1.8660254037844386;
     [_annotations release];
     [_views release];
     [_unusedViews release];
+    [_selected release];
     [_viewClasses release];
     [_roadOverlays release];
     [_labelOverlays release];
@@ -122,6 +130,26 @@ static const double DarlingDistancePerHeight = 1.8660254037844386;
 @end
 
 static char DarlingCoordinateContext;
+
+// The world repeats to the east and the west. This is the copy of a place that is nearest to another place.
+static double DarlingNearestX(double x, double reference)
+{
+    double world = MKMapSizeWorld.width;
+    return x - round((x - reference) / world) * world;
+}
+
+static MKMapRect DarlingNearestRect(MKMapRect rect, double reference)
+{
+    double middle = MKMapRectGetMidX(rect);
+    return MKMapRectOffset(rect, DarlingNearestX(middle, reference) - middle, 0.0);
+}
+
+static BOOL DarlingRectContains(MKMapRect rect, CLLocationCoordinate2D coordinate)
+{
+    MKMapPoint point = MKMapPointForCoordinate(coordinate);
+    point.x = DarlingNearestX(point.x, MKMapRectGetMidX(rect));
+    return CLLocationCoordinate2DIsValid(coordinate) && MKMapRectContainsPoint(rect, point);
+}
 
 @implementation MKMapView
 
@@ -143,6 +171,9 @@ static char DarlingCoordinateContext;
 {
     _state = [[DarlingMKMapState alloc] init];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(_darlingRendererNeedsDisplay:) name:DarlingMKRendererNeedsDisplay object:nil];
+#if MAPKIT_UIKIT
+    self.clipsToBounds = YES;
+#endif
     [self _darlingUseSize];
 }
 
@@ -163,7 +194,6 @@ static char DarlingCoordinateContext;
 {
     [super layoutSubviews];
     [self _darlingUseSize];
-    [self _darlingPlaceViews];
 }
 
 - (void)_darlingRedraw
@@ -180,7 +210,6 @@ static char DarlingCoordinateContext;
 {
     [super setFrameSize:size];
     [self _darlingUseSize];
-    [self _darlingPlaceViews];
 }
 
 - (void)_darlingRedraw
@@ -199,7 +228,7 @@ static char DarlingCoordinateContext;
 - (void)drawRect:(CGRect)dirtyRect
 {
     [super drawRect:dirtyRect];
-    if (_state->_scale <= 0.0)
+    if (![self _darlingIsReady])
         return;
 #if MAPKIT_UIKIT
     CGContextRef context = UIGraphicsGetCurrentContext();
@@ -212,16 +241,19 @@ static char DarlingCoordinateContext;
     for (id<MKOverlay> overlay in self.overlays)
     {
         MKOverlayRenderer *renderer = [_state->_renderers objectForKey:overlay];
-        if (renderer == nil || !MKMapRectIntersectsRect(overlay.boundingMapRect, visible) || ![renderer canDrawMapRect:visible zoomScale:zoom])
+        MKMapRect box = overlay.boundingMapRect;
+        double shift = MKMapRectGetMinX(DarlingNearestRect(box, _state->_center.x)) - MKMapRectGetMinX(box);
+        MKMapRect rect = MKMapRectOffset(visible, -shift, 0.0);
+        if (renderer == nil || !MKMapRectIntersectsRect(box, rect) || ![renderer canDrawMapRect:rect zoomScale:zoom])
             continue;
         MKMapPoint origin = [renderer mapPointForPoint:CGPointZero];
         CGContextSaveGState(context);
         CGContextTranslateCTM(context, size.width / 2.0, size.height / 2.0);
         CGContextRotateCTM(context, -_state->_heading * M_PI / 180.0);
         CGContextScaleCTM(context, zoom, zoom);
-        CGContextTranslateCTM(context, origin.x - _state->_center.x, origin.y - _state->_center.y);
+        CGContextTranslateCTM(context, origin.x + shift - _state->_center.x, origin.y - _state->_center.y);
         CGContextSetAlpha(context, renderer.alpha);
-        [renderer drawMapRect:visible zoomScale:zoom inContext:context];
+        [renderer drawMapRect:rect zoomScale:zoom inContext:context];
         CGContextRestoreGState(context);
     }
 }
@@ -359,18 +391,45 @@ STORED(MKUserTrackingMode, userTrackingMode, setUserTrackingMode, _userTrackingM
     return size.width > 0.0 && size.height > 0.0;
 }
 
-// The first size decides how the region is shown that was set before.
-// GUESS: a later size keeps the center and the scale; macOS 26.7.3 does so for another width.
+// Without a size, the map cannot be fitted to anything.
+- (BOOL)_darlingIsReady
+{
+    return !_state->_hasPending && [self _darlingHasSize];
+}
+
+// Keeps what is to be shown until the view has a size. The region is the new one at once; on macOS 26.7.3 it stays the old
+// one until then.
+- (void)_darlingWaitWithRect:(MKMapRect)rect insets:(MKPlatformEdgeInsets)insets camera:(MKMapCamera *)camera
+{
+    camera = [camera copy];
+    [_state->_pendingCamera release];
+    _state->_pendingCamera = camera;
+    _state->_pendingRect = rect;
+    _state->_pendingInsets = insets;
+    _state->_hasPending = YES;
+}
+
 - (void)_darlingUseSize
 {
-    if (_state == nil || _state->_scale > 0.0 || ![self _darlingHasSize])
+    CGSize size = self.bounds.size;
+    if (_state == nil || ![self _darlingHasSize] || (!_state->_hasPending && CGSizeEqualToSize(size, _state->_size)))
         return;
-    if (_state->_pendingCamera != nil)
-        [self _darlingUseCamera:_state->_pendingCamera];
+    _state->_size = size;
+    if (_state->_hasPending)
+    {
+        _state->_hasPending = NO;
+        if (_state->_pendingCamera != nil)
+            [self _darlingUseCamera:_state->_pendingCamera];
+        else
+            [self _darlingUseRect:_state->_pendingRect insets:_state->_pendingInsets];
+        [_state->_pendingCamera release];
+        _state->_pendingCamera = nil;
+    }
     else
-        [self _darlingUseRect:_state->_pendingRect insets:(MKPlatformEdgeInsets){ 0 }];
-    [_state->_pendingCamera release];
-    _state->_pendingCamera = nil;
+        [self _darlingLimit];
+    [self _darlingPlaceViews];
+    [self _darlingRedraw];
+    [self _darlingScheduleUpdate];
 }
 
 - (double)_darlingMetersPerPointAt:(MKMapPoint)center
@@ -386,13 +445,14 @@ STORED(MKUserTrackingMode, userTrackingMode, setUserTrackingMode, _userTrackingM
 }
 
 // Puts the center and the scale within their limits.
+// GUESS: a boundary across the antimeridian works like any other one; macOS 26.7.3 lets the center leave it.
 - (void)_darlingLimit
 {
     CGSize size = self.bounds.size;
     double world = MKMapSizeWorld.width;
     if (_state->_boundary != nil)
     {
-        MKMapRect rect = _state->_boundary.mapRect;
+        MKMapRect rect = DarlingNearestRect(_state->_boundary.mapRect, _state->_center.x);
         [self _darlingUseCenter:MKMapPointMake(fmax(MKMapRectGetMinX(rect), fmin(MKMapRectGetMaxX(rect), _state->_center.x)),
                                                fmax(MKMapRectGetMinY(rect), fmin(MKMapRectGetMaxY(rect), _state->_center.y)))];
     }
@@ -402,7 +462,9 @@ STORED(MKUserTrackingMode, userTrackingMode, setUserTrackingMode, _userTrackingM
         _state->_scale = fmax(_state->_scale, minimum / perScale);
     if (maximum != MKMapCameraZoomDefault)
         _state->_scale = fmin(_state->_scale, maximum / perScale);
-    _state->_scale = fmax(DarlingMinimumScale, fmin(DarlingMaximumScale, _state->_scale));
+    // At most half of the world from side to side, and a camera that is no farther away than the world is wide.
+    double largest = fmin(world / 2.0 / size.width, world / (size.height * DarlingDistancePerHeight));
+    _state->_scale = fmax(DarlingMinimumScale, fmin(largest, _state->_scale));
     // GUESS: nothing beyond the northern and southern end of the world is shown.
     double half = fmin(size.height * _state->_scale, world) / 2.0;
     _state->_center.y = fmax(half, fmin(world - half, _state->_center.y));
@@ -414,7 +476,7 @@ STORED(MKUserTrackingMode, userTrackingMode, setUserTrackingMode, _userTrackingM
 {
     CGSize size = self.bounds.size;
     double width = fmax(1.0, size.width - insets.left - insets.right), height = fmax(1.0, size.height - insets.top - insets.bottom);
-    double scale = fmax(DarlingMinimumScale, fmin(DarlingMaximumScale, fmax(rect.size.width / width, rect.size.height / height)));
+    double scale = fmax(DarlingMinimumScale, fmin(DarlingMaximumRectScale, fmax(rect.size.width / width, rect.size.height / height)));
     _state->_scale = scale;
     _state->_center = MKMapPointMake(MKMapRectGetMidX(rect) + (insets.right - insets.left) / 2.0 * scale,
                                      MKMapRectGetMidY(rect) + (insets.bottom - insets.top) / 2.0 * scale);
@@ -422,6 +484,7 @@ STORED(MKUserTrackingMode, userTrackingMode, setUserTrackingMode, _userTrackingM
     [self _darlingLimit];
 }
 
+// The region does not get larger with the pitch, as it does on macOS 26.7.3.
 - (void)_darlingUseCamera:(MKMapCamera *)camera
 {
     _state->_center = MKMapPointForCoordinate(camera.centerCoordinate);
@@ -460,7 +523,7 @@ STORED(MKUserTrackingMode, userTrackingMode, setUserTrackingMode, _userTrackingM
     [self _darlingRedraw];
     if ([delegate respondsToSelector:@selector(mapViewDidChangeVisibleRegion:)])
         [delegate mapViewDidChangeVisibleRegion:self];
-    [self _darlingAddViews];
+    [self _darlingAddViewsAndFor:nil];
     if ([delegate respondsToSelector:@selector(mapView:regionDidChangeAnimated:)])
         [delegate mapView:self regionDidChangeAnimated:animated];
 }
@@ -469,11 +532,17 @@ STORED(MKUserTrackingMode, userTrackingMode, setUserTrackingMode, _userTrackingM
 {
     CGSize size = self.bounds.size;
     double scale = _state->_scale, angle = _state->_heading * M_PI / 180.0;
-    if (scale <= 0.0)
+    if (_state->_hasPending)
         return _state->_pendingRect;
     double width = (fabs(cos(angle)) * size.width + fabs(sin(angle)) * size.height) * scale;
     double height = (fabs(sin(angle)) * size.width + fabs(cos(angle)) * size.height) * scale;
     return MKMapRectMake(_state->_center.x - width / 2.0, _state->_center.y - height / 2.0, width, height);
+}
+
+// GUESS: a rectangle that is not made of numbers is ignored.
+static BOOL DarlingIsFinite(MKMapRect rect)
+{
+    return isfinite(rect.origin.x) && isfinite(rect.origin.y) && isfinite(rect.size.width) && isfinite(rect.size.height);
 }
 
 - (void)setVisibleMapRect:(MKMapRect)mapRect
@@ -489,13 +558,11 @@ STORED(MKUserTrackingMode, userTrackingMode, setUserTrackingMode, _userTrackingM
 // Darling moves the map at once, also when it is asked to animate.
 - (void)setVisibleMapRect:(MKMapRect)mapRect edgePadding:(MKPlatformEdgeInsets)insets animated:(BOOL)animated
 {
-    if (MKMapRectIsNull(mapRect))
+    if (!DarlingIsFinite(mapRect))
         return;
-    if (_state->_scale <= 0.0)
+    if (![self _darlingIsReady])
     {
-        _state->_pendingRect = mapRect;
-        [_state->_pendingCamera release];
-        _state->_pendingCamera = nil;
+        [self _darlingWaitWithRect:mapRect insets:insets camera:nil];
         return;
     }
     [self _darlingMoveAnimated:animated change:^{ [self _darlingUseRect:mapRect insets:insets]; }];
@@ -508,7 +575,7 @@ STORED(MKUserTrackingMode, userTrackingMode, setUserTrackingMode, _userTrackingM
 
 - (MKMapRect)mapRectThatFits:(MKMapRect)mapRect edgePadding:(MKPlatformEdgeInsets)insets
 {
-    if (_state->_scale <= 0.0 || MKMapRectIsNull(mapRect))
+    if (![self _darlingIsReady] || !DarlingIsFinite(mapRect))
         return mapRect;
     MKMapPoint center = _state->_center;
     double scale = _state->_scale, heading = _state->_heading, pitch = _state->_pitch;
@@ -547,13 +614,12 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
 
 - (MKCoordinateRegion)regionThatFits:(MKCoordinateRegion)region
 {
-    DarlingCheckRegion(region);
     return MKCoordinateRegionForMapRect([self mapRectThatFits:DarlingMKMapRectForRegion(region)]);
 }
 
 - (CLLocationCoordinate2D)centerCoordinate
 {
-    return _state->_scale > 0.0 ? MKCoordinateForMapPoint(_state->_center) : self.region.center;
+    return _state->_pendingCamera != nil ? _state->_pendingCamera.centerCoordinate : self.region.center;
 }
 
 - (void)setCenterCoordinate:(CLLocationCoordinate2D)coordinate
@@ -565,10 +631,17 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
 {
     DarlingCheckRegion(MKCoordinateRegionMake(coordinate, MKCoordinateSpanMake(0.0, 0.0)));
     MKMapPoint center = MKMapPointForCoordinate(coordinate);
-    if (_state->_scale <= 0.0)
+    if (![self _darlingIsReady])
     {
-        MKMapRect rect = _state->_pendingRect;
-        [self setVisibleMapRect:MKMapRectMake(center.x - rect.size.width / 2.0, center.y - rect.size.height / 2.0, rect.size.width, rect.size.height)];
+        MKMapCamera *camera = nil;
+        if (_state->_pendingCamera != nil || !_state->_hasPending)
+        {
+            camera = self.camera;
+            camera.centerCoordinate = coordinate;
+        }
+        MKMapRect rect = self.visibleMapRect;
+        rect = MKMapRectMake(center.x - rect.size.width / 2.0, center.y - rect.size.height / 2.0, rect.size.width, rect.size.height);
+        [self _darlingWaitWithRect:rect insets:_state->_pendingInsets camera:camera];
         return;
     }
     [self _darlingMoveAnimated:animated change:^{
@@ -579,9 +652,10 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
 
 - (MKMapCamera *)camera
 {
-    if (_state->_scale <= 0.0)
+    if (_state->_hasPending)
         return _state->_pendingCamera != nil ? [[_state->_pendingCamera copy] autorelease] : [MKMapCamera camera];
-    double distance = _state->_scale * self.bounds.size.height * [self _darlingMetersPerPointAt:_state->_center] * DarlingDistancePerHeight;
+    // A view that has no size any more had one.
+    double distance = _state->_scale * _state->_size.height * [self _darlingMetersPerPointAt:_state->_center] * DarlingDistancePerHeight;
     return [MKMapCamera cameraLookingAtCenterCoordinate:self.centerCoordinate fromDistance:distance pitch:_state->_pitch heading:_state->_heading];
 }
 
@@ -592,13 +666,16 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
 
 - (void)setCamera:(MKMapCamera *)camera animated:(BOOL)animated
 {
-    if (camera == nil)
+    // GUESS: a camera that is not made of numbers is ignored.
+    if (camera == nil || !CLLocationCoordinate2DIsValid(camera.centerCoordinate) || !isfinite(camera.centerCoordinateDistance) ||
+        !isfinite(camera.heading) || !isfinite(camera.pitch))
         return;
-    if (_state->_scale <= 0.0)
+    if (![self _darlingIsReady])
     {
-        MKMapCamera *copy = [camera copy];
-        [_state->_pendingCamera release];
-        _state->_pendingCamera = copy;
+        MKMapPoint center = MKMapPointForCoordinate(camera.centerCoordinate);
+        MKMapRect rect = self.visibleMapRect;
+        rect = MKMapRectMake(center.x - rect.size.width / 2.0, center.y - rect.size.height / 2.0, rect.size.width, rect.size.height);
+        [self _darlingWaitWithRect:rect insets:(MKPlatformEdgeInsets){ 0 } camera:camera];
         return;
     }
     [self _darlingMoveAnimated:animated change:^{ [self _darlingUseCamera:camera]; }];
@@ -619,7 +696,7 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
     MKMapCameraZoomRange *copy = range != nil ? [range copy] : [[MKMapCameraZoomRange alloc] initWithMinCenterCoordinateDistance:MKMapCameraZoomDefault maxCenterCoordinateDistance:MKMapCameraZoomDefault];
     [_state->_zoomRange release];
     _state->_zoomRange = copy;
-    if (_state->_scale > 0.0)
+    if ([self _darlingIsReady])
         [self _darlingMoveAnimated:animated change:^{ [self _darlingLimit]; }];
 }
 
@@ -638,7 +715,7 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
     MKMapCameraBoundary *copy = [boundary copy];
     [_state->_boundary release];
     _state->_boundary = copy;
-    if (_state->_scale > 0.0)
+    if ([self _darlingIsReady])
         [self _darlingMoveAnimated:animated change:^{ [self _darlingLimit]; }];
 }
 
@@ -647,10 +724,16 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
 - (CGPoint)_darlingPointForMapPoint:(MKMapPoint)point
 {
     CGRect bounds = self.bounds;
-    double world = MKMapSizeWorld.width, dx = point.x - _state->_center.x, dy = point.y - _state->_center.y, angle = -_state->_heading * M_PI / 180.0;
-    // The shorter way around the world.
-    dx -= round(dx / world) * world;
+    double dx = point.x - _state->_center.x, dy = point.y - _state->_center.y, angle = -_state->_heading * M_PI / 180.0;
     return CGPointMake(CGRectGetMidX(bounds) + (dx * cos(angle) - dy * sin(angle)) / _state->_scale, CGRectGetMidY(bounds) + (dx * sin(angle) + dy * cos(angle)) / _state->_scale);
+}
+
+// The shorter way around the world.
+- (CGPoint)_darlingPointForCoordinate:(CLLocationCoordinate2D)coordinate
+{
+    MKMapPoint point = MKMapPointForCoordinate(coordinate);
+    point.x = DarlingNearestX(point.x, _state->_center.x);
+    return [self _darlingPointForMapPoint:point];
 }
 
 - (MKMapPoint)_darlingMapPointForPoint:(CGPoint)point
@@ -662,23 +745,23 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
 
 - (CGPoint)convertCoordinate:(CLLocationCoordinate2D)coordinate toPointToView:(MKPlatformView *)view
 {
-    if (_state->_scale <= 0.0)
+    if (![self _darlingIsReady])
         return CGPointZero;
-    return [self convertPoint:[self _darlingPointForMapPoint:MKMapPointForCoordinate(coordinate)] toView:view];
+    return [self convertPoint:[self _darlingPointForCoordinate:coordinate] toView:view];
 }
 
 - (CLLocationCoordinate2D)convertPoint:(CGPoint)point toCoordinateFromView:(MKPlatformView *)view
 {
-    if (_state->_scale <= 0.0)
+    if (![self _darlingIsReady])
         return kCLLocationCoordinate2DInvalid;
     return MKCoordinateForMapPoint([self _darlingMapPointForPoint:[self convertPoint:point fromView:view]]);
 }
 
 - (CGRect)convertRegion:(MKCoordinateRegion)region toRectToView:(MKPlatformView *)view
 {
-    if (_state->_scale <= 0.0)
+    if (![self _darlingIsReady])
         return CGRectZero;
-    MKMapRect rect = DarlingMKMapRectForRegion(region);
+    MKMapRect rect = DarlingNearestRect(DarlingMKMapRectForRegion(region), _state->_center.x);
     CGRect result = CGRectNull;
     for (int i = 0; i < 4; i++)
     {
@@ -691,7 +774,7 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
 
 - (MKCoordinateRegion)convertRect:(CGRect)rect toRegionFromView:(MKPlatformView *)view
 {
-    if (_state->_scale <= 0.0)
+    if (![self _darlingIsReady])
         return self.region;
     CGRect own = [self convertRect:rect fromView:view];
     MKMapRect result = MKMapRectNull;
@@ -715,10 +798,9 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
     return self.bounds;
 }
 
-// An annotation that can be moved is followed.
 - (void)_darlingObserve:(id<MKAnnotation>)annotation add:(BOOL)add
 {
-    if (![annotation respondsToSelector:@selector(setCoordinate:)])
+    if (![(id)annotation isKindOfClass:[NSObject class]])
         return;
     if (add)
         [(NSObject *)annotation addObserver:self forKeyPath:@"coordinate" options:0 context:&DarlingCoordinateContext];
@@ -733,7 +815,10 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
         [super observeValueForKeyPath:path ofObject:object change:change context:context];
         return;
     }
-    [self _darlingPlaceViews];
+    if ([NSThread isMainThread])
+        [self _darlingPlaceViews];
+    else
+        [self performSelectorOnMainThread:@selector(_darlingPlaceViews) withObject:nil waitUntilDone:NO];
     [self _darlingScheduleUpdate];
 }
 
@@ -748,7 +833,7 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
 
 - (void)addAnnotations:(NSArray *)annotations
 {
-    for (id<MKAnnotation> annotation in annotations)
+    for (id<MKAnnotation> annotation in [[annotations copy] autorelease])
         [self addAnnotation:annotation];
 }
 
@@ -758,16 +843,18 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
     if (index == NSNotFound)
         return;
     [[(id)annotation retain] autorelease];
-    if (_state->_selected == annotation)
-        [self deselectAnnotation:annotation animated:NO];
     [self _darlingObserve:annotation add:NO];
-    [_state->_annotations removeObjectAtIndex:[_state->_annotations indexOfObjectIdenticalTo:annotation]];
+    [_state->_annotations removeObjectAtIndex:index];
+    // The delegate can change the annotations here.
+    [self deselectAnnotation:annotation animated:NO];
     MKAnnotationView *view = [_state->_views objectForKey:annotation];
     if (view != nil)
     {
         [view removeFromSuperview];
         if (view.reuseIdentifier != nil)
             [_state->_unusedViews addObject:view];
+        if ([_state->_unusedViews count] > DarlingMaximumUnusedViews)
+            [_state->_unusedViews removeObjectAtIndex:0];
         [_state->_views removeObjectForKey:annotation];
     }
 }
@@ -783,19 +870,22 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
     NSMutableSet *result = [NSMutableSet set];
     for (id<MKAnnotation> annotation in _state->_annotations)
     {
-        if (MKMapRectContainsPoint(mapRect, MKMapPointForCoordinate(annotation.coordinate)))
+        if (DarlingRectContains(mapRect, annotation.coordinate))
             [result addObject:annotation];
     }
     return result;
 }
 
-// GUESS: the space around the annotations, which is about that of macOS 26.7.3 for markers.
+// GUESS: the space around the annotations, which is about that of macOS 26.7.3 for markers. An invalid coordinate is left
+// out here; macOS shows a place that has nothing to do with it.
 - (void)showAnnotations:(NSArray *)annotations animated:(BOOL)animated
 {
     MKMapRect rect = MKMapRectNull;
     [self addAnnotations:annotations];
     for (id<MKAnnotation> annotation in annotations)
     {
+        if (!CLLocationCoordinate2DIsValid(annotation.coordinate))
+            continue;
         MKMapPoint point = MKMapPointForCoordinate(annotation.coordinate);
         rect = MKMapRectUnion(rect, MKMapRectMake(point.x, point.y, 0.0, 0.0));
     }
@@ -850,6 +940,11 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
 // Views are asked for when the program gets back to its run loop.
 - (void)_darlingScheduleUpdate
 {
+    if (![NSThread isMainThread])
+    {
+        [self performSelectorOnMainThread:_cmd withObject:nil waitUntilDone:NO];
+        return;
+    }
     if (_state->_updateScheduled)
         return;
     _state->_updateScheduled = YES;
@@ -859,7 +954,7 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
 - (void)_darlingUpdate
 {
     _state->_updateScheduled = NO;
-    [self _darlingAddViews];
+    [self _darlingAddViewsAndFor:nil];
 }
 
 - (MKAnnotationView *)_darlingMakeViewForAnnotation:(id<MKAnnotation>)annotation
@@ -876,20 +971,22 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
     [_state->_views setObject:view forKey:annotation];
     [self _darlingPlaceView:view forAnnotation:annotation];
     [self addSubview:view];
+    // It was selected before the map had a size. GUESS: the delegate does not hear about that.
+    if (annotation == _state->_selected)
+        [view setSelected:YES animated:NO];
     return view;
 }
 
-// Only annotations in the visible part of the map get a view. It stays when the map moves on.
-- (void)_darlingAddViews
+// Only annotations in the visible part of the map get a view, and one that is selected. It stays when the map moves on.
+- (void)_darlingAddViewsAndFor:(id<MKAnnotation>)selected
 {
-    if (_state->_scale <= 0.0)
+    if (![self _darlingIsReady])
         return;
     NSMutableArray *added = [NSMutableArray array];
     MKMapRect visible = self.visibleMapRect;
     for (id<MKAnnotation> annotation in self.annotations)
     {
-        if ([_state->_views objectForKey:annotation] != nil || !CLLocationCoordinate2DIsValid(annotation.coordinate) ||
-            !MKMapRectContainsPoint(visible, MKMapPointForCoordinate(annotation.coordinate)))
+        if ([_state->_views objectForKey:annotation] != nil || !(annotation == selected ? CLLocationCoordinate2DIsValid(annotation.coordinate) : DarlingRectContains(visible, annotation.coordinate)))
             continue;
         MKAnnotationView *view = [self _darlingMakeViewForAnnotation:annotation];
         if (view != nil)
@@ -903,7 +1000,7 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
 // The middle of the view is at the coordinate, moved by its offset. The corner is on a whole point.
 - (void)_darlingPlaceView:(MKAnnotationView *)view forAnnotation:(id<MKAnnotation>)annotation
 {
-    CGPoint point = [self _darlingPointForMapPoint:MKMapPointForCoordinate(annotation.coordinate)], offset = view.centerOffset;
+    CGPoint point = [self _darlingPointForCoordinate:annotation.coordinate], offset = view.centerOffset;
     CGRect frame = view.frame;
     frame.origin = CGPointMake(floor(point.x + offset.x - frame.size.width / 2.0), floor(point.y + offset.y - frame.size.height / 2.0));
     view.frame = frame;
@@ -911,7 +1008,7 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
 
 - (void)_darlingPlaceViews
 {
-    if (_state == nil || _state->_scale <= 0.0)
+    if (_state == nil || ![self _darlingIsReady])
         return;
     for (id<MKAnnotation> annotation in _state->_annotations)
     {
@@ -944,12 +1041,20 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
 {
     if (annotation == nil || annotation == _state->_selected)
         return;
+    [[(id)annotation retain] autorelease];
     [self deselectAnnotation:_state->_selected animated:animated];
-    if ([_state->_annotations indexOfObjectIdenticalTo:annotation] == NSNotFound)
+    [self _darlingAddViewsAndFor:annotation];
+    // The delegate may have removed the annotation or selected one meanwhile. The last call counts, as on macOS.
+    if (_state->_selected == annotation || [_state->_annotations indexOfObjectIdenticalTo:annotation] == NSNotFound)
         return;
-    [self _darlingAddViews];
-    _state->_selected = annotation;
-    MKAnnotationView *view = [_state->_views objectForKey:annotation];
+    if (_state->_selected != nil)
+    {
+        [[_state->_views objectForKey:_state->_selected] setSelected:NO animated:animated];
+        [(id)_state->_selected release];
+        _state->_selected = nil;
+    }
+    _state->_selected = [(id)annotation retain];
+    MKAnnotationView *view = [[[_state->_views objectForKey:annotation] retain] autorelease];
     [view setSelected:YES animated:animated];
     id<MKMapViewDelegate> delegate = self.delegate;
     if (view != nil && [delegate respondsToSelector:@selector(mapView:didSelectAnnotationView:)])
@@ -960,8 +1065,9 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
 {
     if (annotation == nil || annotation != _state->_selected)
         return;
+    [(id)annotation autorelease];
     _state->_selected = nil;
-    MKAnnotationView *view = [_state->_views objectForKey:annotation];
+    MKAnnotationView *view = [[[_state->_views objectForKey:annotation] retain] autorelease];
     [view setSelected:NO animated:animated];
     id<MKMapViewDelegate> delegate = self.delegate;
     if (view != nil && [delegate respondsToSelector:@selector(mapView:didDeselectAnnotationView:)])
@@ -1042,7 +1148,7 @@ static void DarlingCheckRegion(MKCoordinateRegion region)
 
 - (void)addOverlays:(NSArray *)overlays level:(MKOverlayLevel)level
 {
-    for (id<MKOverlay> overlay in overlays)
+    for (id<MKOverlay> overlay in [[overlays copy] autorelease])
         [self addOverlay:overlay level:level];
 }
 

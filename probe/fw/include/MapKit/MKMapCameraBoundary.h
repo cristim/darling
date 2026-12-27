@@ -27,6 +27,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 // The area that the center of the map stays in.
 API_AVAILABLE(ios(13.0), macos(10.15), tvos(13.0))
+NS_SWIFT_NAME(MKMapView.CameraBoundary)
 @interface MKMapCameraBoundary : NSObject <NSSecureCoding, NSCopying>
 {
 @private
