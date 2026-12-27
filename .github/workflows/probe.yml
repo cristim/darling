@@ -9,4 +9,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          sw_vers -productVersion; for f in probe/*.m; do b=$(basename $f .m); echo "## $b"; clang -w -fno-objc-arc $f -framework Foundation -framework CoreGraphics -framework CoreText -framework PDFKit -o $b 2>&1 | grep -E 'error:|"_' | cut -c1-200 || true; OS_ACTIVITY_MODE=disable ./$b 2>&1 | grep -vE "^objc|Class .* implemented|CoreGraphics PDF|^<?[0-9-]+ " | cut -c1-200 || true; done; echo "=== done"
+          ulimit -c 0; sw_vers -productVersion; for f in probe/*.m; do b=$(basename $f .m); echo "## $b"; clang -w -fno-objc-arc $f -framework Foundation -framework CoreGraphics -framework CoreText -framework PDFKit -framework ImageIO -framework MediaAccessibility -o $b 2>&1 | grep -E 'error:|"_' | cut -c1-200 || true; OS_ACTIVITY_MODE=disable ./$b 2>&1 | grep -vE "^objc|Class .* implemented|CoreGraphics PDF|^<?[0-9-]+ " | cut -c1-200 || true; done; echo "=== done"
