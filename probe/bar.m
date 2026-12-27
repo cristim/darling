@@ -1,45 +1,75 @@
+// The customization properties of NSTouchBar and their archiving.
 #import <AppKit/AppKit.h>
-static const char *ids(NSArray *a) { static char b[8][200]; static int i; char *p = b[i++ & 7];
-    if (!a) return "nil"; snprintf(p, 200, "[%s] n=%lu", [[a componentsJoinedByString: @","] UTF8String], (unsigned long) a.count); return p; }
-static void show(const char *t, NSTouchBar *b) {
-    printf("%s: cid %s allowed %s required %s default %s items %s\n", t, b.customizationIdentifier ? "set" : "nil",
-        ids(b.customizationAllowedItemIdentifiers), ids(b.customizationRequiredItemIdentifiers), ids(b.defaultItemIdentifiers), ids(b.itemIdentifiers));
+#include <stdio.h>
+
+static int failures = 0;
+
+#define CHECK(cond)                                                            \
+    do {                                                                       \
+        if (!(cond)) {                                                         \
+            fprintf(stderr, "FAIL line %d: %s\n", __LINE__, #cond);            \
+            failures++;                                                        \
+        }                                                                      \
+    } while (0)
+
+int main(void) {
+    @autoreleasepool {
+        [NSApplication sharedApplication];
+        NSTouchBar *bar = [[[NSTouchBar alloc] init] autorelease];
+
+        CHECK([bar customizationIdentifier] == nil);
+        CHECK([bar customizationAllowedItemIdentifiers] != nil && [[bar customizationAllowedItemIdentifiers] count] == 0);
+        CHECK([bar customizationRequiredItemIdentifiers] != nil &&
+              [[bar customizationRequiredItemIdentifiers] count] == 0);
+        CHECK([bar conformsToProtocol: @protocol(NSCoding)]);
+        CHECK(![bar conformsToProtocol: @protocol(NSCopying)]);
+
+        NSMutableArray *allowed = [NSMutableArray arrayWithObjects: @"a", @"b", nil];
+        NSMutableArray *required = [NSMutableArray arrayWithObject: @"r"];
+        NSMutableString *identifier = [NSMutableString stringWithString: @"my.bar"];
+        [bar setCustomizationAllowedItemIdentifiers: allowed];
+        [bar setCustomizationRequiredItemIdentifiers: required];
+        [bar setCustomizationIdentifier: identifier];
+        [allowed addObject: @"c"];
+        [required addObject: @"c"];
+        [identifier appendString: @".changed"];
+        CHECK([[bar customizationAllowedItemIdentifiers] isEqual: (@[ @"a", @"b" ])]);
+        CHECK([[bar customizationRequiredItemIdentifiers] isEqual: @[ @"r" ]]);
+        CHECK([[bar customizationIdentifier] isEqual: @"my.bar"]);
+        // Allowed and required items are not shown by themselves.
+        CHECK([[bar itemIdentifiers] count] == 0);
+        [bar setDefaultItemIdentifiers: @[ @"a" ]];
+        CHECK([[bar itemIdentifiers] isEqual: @[ @"a" ]]);
+
+        NSData *data = [NSKeyedArchiver archivedDataWithRootObject: bar requiringSecureCoding: NO error: NULL];
+        NSDictionary *plist = [NSPropertyListSerialization propertyListWithData: data
+                                                                        options: 0
+                                                                         format: NULL
+                                                                          error: NULL];
+        NSDictionary *root = [[plist objectForKey: @"$objects"] objectAtIndex: 1];
+        CHECK([root objectForKey: @"NSTouchBarCustomizationIdentifier"] != nil);
+        CHECK([root objectForKey: @"NSTouchBarCustomizationAllowedItemIdentifiers"] != nil);
+        CHECK([root objectForKey: @"NSTouchBarCustomizationRequiredItemIdentifiers"] != nil);
+        CHECK([root objectForKey: @"NSTouchBarDefaultItemIdentifiers"] != nil);
+
+        NSKeyedUnarchiver *unarchiver =
+                [[[NSKeyedUnarchiver alloc] initForReadingFromData: data error: NULL] autorelease];
+        [unarchiver setRequiresSecureCoding: NO];
+        NSTouchBar *decoded = [unarchiver decodeObjectForKey: NSKeyedArchiveRootObjectKey];
+        CHECK([[decoded customizationIdentifier] isEqual: @"my.bar"]);
+        CHECK([[decoded customizationAllowedItemIdentifiers] isEqual: (@[ @"a", @"b" ])]);
+        CHECK([[decoded customizationRequiredItemIdentifiers] isEqual: @[ @"r" ]]);
+        CHECK([[decoded defaultItemIdentifiers] isEqual: @[ @"a" ]]);
+        CHECK([[decoded itemIdentifiers] isEqual: @[ @"a" ]]);
+
+        [bar setCustomizationAllowedItemIdentifiers: nil];
+        [bar setCustomizationRequiredItemIdentifiers: nil];
+        [bar setCustomizationIdentifier: nil];
+        CHECK([bar customizationAllowedItemIdentifiers] != nil && [[bar customizationAllowedItemIdentifiers] count] == 0);
+        CHECK([bar customizationRequiredItemIdentifiers] == nil);
+        CHECK([bar customizationIdentifier] == nil);
+    }
+    if (failures == 0)
+        printf("PASS: appkit-touchbar-customization\n");
+    return failures ? 1 : 0;
 }
-int main(void) { @autoreleasepool {
-    [NSApplication sharedApplication];
-    NSTouchBar *b = [NSTouchBar new];
-    show("fresh", b);
-    printf("copying %d copyZone %d coding %d secure %d\n", [b conformsToProtocol: @protocol(NSCopying)], [b respondsToSelector: @selector(copyWithZone:)],
-        [b conformsToProtocol: @protocol(NSCoding)], [b conformsToProtocol: @protocol(NSSecureCoding)]);
-    b.customizationAllowedItemIdentifiers = @[@"a", @"b", @"c"]; show("allowed only", b);
-    b.customizationRequiredItemIdentifiers = @[@"r"]; show("plus required", b);
-    b.defaultItemIdentifiers = @[@"a", @"b"]; show("plus default", b);
-    b.customizationIdentifier = @"my.bar"; show("plus cid", b);
-    printf("cid equal %d\n", [b.customizationIdentifier isEqual: @"my.bar"]);
-    NSMutableArray *m = [NSMutableArray arrayWithObject: @"m"]; NSMutableString *s = [NSMutableString stringWithString: @"s"];
-    NSTouchBar *c = [NSTouchBar new];
-    c.customizationAllowedItemIdentifiers = m; c.customizationRequiredItemIdentifiers = m; c.customizationIdentifier = s; c.defaultItemIdentifiers = m;
-    [m addObject: @"n"]; [s appendString: @"t"]; show("mutated sources", c); printf("cid copied %d\n", [c.customizationIdentifier isEqual: @"s"]);
-#define TRY(n, stmt) @try { stmt; printf("%s ok\n", n); } @catch (NSException *e) { printf("%s raised inconsistency %d invalid %d\n", n, [e.name isEqual: NSInternalInconsistencyException], [e.name isEqual: NSInvalidArgumentException]); }
-    TRY("nil allowed", c.customizationAllowedItemIdentifiers = nil); show("after", c);
-    TRY("nil required", c.customizationRequiredItemIdentifiers = nil); show("after", c);
-    TRY("nil cid", c.customizationIdentifier = nil); show("after", c);
-    TRY("nil default", c.defaultItemIdentifiers = nil); show("after", c);
-    TRY("empty default", c.defaultItemIdentifiers = @[]); show("after", c);
-    @try {
-        NSData *d = [NSKeyedArchiver archivedDataWithRootObject: b requiringSecureCoding: NO error: NULL];
-        printf("archived %d\n", d != nil);
-        NSDictionary *p = [NSPropertyListSerialization propertyListWithData: d options: 0 format: NULL error: NULL];
-        NSDictionary *top = p[@"$objects"][1];
-        printf("root keys %lu (including $class)\n", (unsigned long) top.count);
-        for (NSString *g in @[@"NSTouchBarCustomizationIdentifier", @"NSTouchBarCustomizationAllowedItemIdentifiers", @"NSTouchBarCustomizationRequiredItemIdentifiers",
-                 @"NSTouchBarDefaultItemIdentifiers", @"NSCustomizationIdentifier", @"NSCustomizationAllowedItemIdentifiers", @"NSCustomizationRequiredItemIdentifiers",
-                 @"NSDefaultItemIdentifiers", @"customizationIdentifier", @"defaultItemIdentifiers", @"NSTouchBarItemIdentifiers", @"NSTouchBarPrincipalItemIdentifier", @"NSTouchBarTemplateItems", @"NSTouchBarItems"])
-            printf("key %s %d\n", g.UTF8String, top[g] != nil);
-        NSKeyedUnarchiver *u = [[NSKeyedUnarchiver alloc] initForReadingFromData: d error: NULL]; u.requiresSecureCoding = NO;
-        NSTouchBar *x = [u decodeObjectForKey: NSKeyedArchiveRootObjectKey];
-        printf("decoded %d\n", x != nil); if (x) show("decoded", x);
-        NSTouchBar *e = [NSKeyedUnarchiver unarchivedObjectOfClass: [NSTouchBar class] fromData: [NSKeyedArchiver archivedDataWithRootObject: [NSTouchBar new] requiringSecureCoding: NO error: NULL] error: NULL];
-        printf("empty decoded %d\n", e != nil); if (e) show("empty decoded", e);
-    } @catch (NSException *e) { printf("archive raised\n"); }
-} return 0; }
