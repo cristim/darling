@@ -1,0 +1,21 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/foundation-p5']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          for a in x86_64 arm64; do
+            xcrun swiftc -swift-version 5 -target $a-apple-macos26.0 -enable-library-evolution -parse-as-library -emit-library -module-name Foundation body.swift -o $a.dylib 2>$a.log; echo "SY $a library $?"
+            grep -oE 'error:.*' $a.log | sort -u | head -5 | sed 's/^/SY /'
+            echo "SY $a exact $(xcrun nm -gUj $a.dylib | grep -cxF '_$s10Foundation8IndexSetV10integersInACSgs05RangeC0VySiG_tcfC')"
+          done
