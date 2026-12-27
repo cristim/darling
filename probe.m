@@ -1,65 +1,294 @@
-// What CARenderer reports about a frame: nextFrameTime (relative to the frame's time) and updateBounds. Numbers only.
-#import <Cocoa/Cocoa.h>
-#import <QuartzCore/QuartzCore.h>
+// Copyright (C) 2026 Lubos Dolezel
+//
+// The frames of CARenderer: -render draws the time the frame began with, -updateBounds is what changed since the
+// previous frame, -nextFrameTime when something changes next. Passes on macOS 26. Draws into an offscreen framebuffer,
+// so it needs a GL display (Wayland or X11).
+#import <AppKit/AppKit.h>
 #import <OpenGL/OpenGL.h>
 #import <OpenGL/gl.h>
+#import <OpenGL/glext.h>
+#import <QuartzCore/QuartzCore.h>
+#include <math.h>
 #include <stdio.h>
-static CARenderer *R; static CALayer *root, *a, *b; static double T;
-static void rect(const char *n, CGRect r) {
-    if (CGRectIsNull(r)) printf("BOUNDS %-34s null\n", n);
-    else if (CGRectIsInfinite(r)) printf("BOUNDS %-34s infinite\n", n);
-    else printf("BOUNDS %-34s %g %g %g %g\n", n, r.origin.x, r.origin.y, r.size.width, r.size.height);
+
+static int failures;
+#define CHECK(cond) do { if (!(cond)) { failures++; printf("FAIL line %d: %s\n", __LINE__, #cond); } } while (0)
+
+static CARenderer *renderer;
+static double frameTime;
+
+static void beginAt(double time) {
+    [CATransaction flush];
+    [CATransaction setDisableActions: YES]; // of the transaction that starts here
+    frameTime = time;
+    [renderer beginFrameAtTime: time timeStamp: NULL];
 }
-static void tm(const char *n) { double t = [R nextFrameTime]; if (isinf(t)) printf("TIME %-36s inf\n", n); else printf("TIME %-36s %+.4f%s\n", n, t - T, t == 0 ? " (zero)" : ""); }
-static void frame(const char *n) { // real time, begin and drawn only
-    [CATransaction flush]; [CATransaction setDisableActions: YES];
-    T = CACurrentMediaTime(); [R beginFrameAtTime: T timeStamp: NULL]; rect(n, [R updateBounds]); tm(n); [R render]; [R endFrame];
+
+// A whole frame; its update region and the time until the next one.
+static CGRect frame(double *wait) {
+    beginAt(CACurrentMediaTime());
+    CGRect update = [renderer updateBounds];
+    if (wait != NULL)
+        *wait = [renderer nextFrameTime] - frameTime;
+    [renderer render];
+    CHECK(CGRectEqualToRect([renderer updateBounds], update));
+    [renderer endFrame];
+    return update;
 }
-static CABasicAnimation *anim(NSString *key, id from, id to, double dur) { CABasicAnimation *x = [CABasicAnimation animationWithKeyPath: key]; x.fromValue = from; x.toValue = to; x.duration = dur; return x; }
-int main(void) { @autoreleasepool {
-    CGLPixelFormatAttribute at[] = {kCGLPFAAccelerated, kCGLPFAColorSize, 24, 0}, at2[] = {kCGLPFAColorSize, 24, 0};
-    CGLPixelFormatObj pf = NULL; GLint n = 0; CGLContextObj c = NULL;
-    if (CGLChoosePixelFormat(at, &pf, &n) || !pf) CGLChoosePixelFormat(at2, &pf, &n);
-    CGLCreateContext(pf, NULL, &c); CGLSetCurrentContext(c); printf("INFO context %d\n", c != NULL);
-    GLuint tex, fbo; glGenTextures(1, &tex); glBindTexture(GL_TEXTURE_RECTANGLE_ARB, tex);
-    glTexImage2D(GL_TEXTURE_RECTANGLE_ARB, 0, GL_RGBA8, 200, 200, 0, GL_BGRA, GL_UNSIGNED_BYTE, NULL);
-    glGenFramebuffersEXT(1, &fbo); glBindFramebufferEXT(GL_FRAMEBUFFER_EXT, fbo);
-    glFramebufferTexture2DEXT(GL_FRAMEBUFFER_EXT, GL_COLOR_ATTACHMENT0_EXT, GL_TEXTURE_RECTANGLE_ARB, tex, 0);
-    glViewport(0, 0, 200, 200); glMatrixMode(GL_PROJECTION); glLoadIdentity(); glOrtho(0, 200, 0, 200, -1, 1);
-    [CATransaction setDisableActions: YES];
-    R = [CARenderer rendererWithCGLContext: c options: nil];
-    root = [CALayer layer]; root.frame = CGRectMake(0, 0, 200, 200);
-    a = [CALayer layer]; a.frame = CGRectMake(10, 20, 30, 40); a.backgroundColor = CGColorCreateGenericRGB(1, 0, 0, 1); [root addSublayer: a];
-    b = [CALayer layer]; b.frame = CGRectMake(100, 100, 50, 50); b.backgroundColor = CGColorCreateGenericRGB(0, 1, 0, 1); [root addSublayer: b];
-    R.layer = root; R.bounds = CGRectMake(0, 0, 200, 200);
-    frame("first"); frame("unchanged");
-#define COL(l, r, g) l.backgroundColor = CGColorCreateGenericRGB(r, g, .5, 1)
-    COL(a, 1, 1); frame("colour of a"); frame("unchanged");
-    a.position = CGPointMake(65, 40); frame("a moved"); frame("unchanged");
-    COL(a, 0, 1); COL(b, 0, 1); frame("colour of a and b");
-    COL(b, 1, 1); [CATransaction flush]; [CATransaction setDisableActions: YES]; COL(a, 1, .5); frame("two commits");
-    a.position = CGPointMake(0, 0); frame("a partly outside"); a.hidden = YES; frame("a hidden"); COL(a, .1, .2); frame("hidden a coloured"); a.hidden = NO; frame("a shown"); frame("unchanged");
-    a.position = CGPointMake(-100, -100); frame("a fully outside"); COL(a, .3, .3); frame("outside coloured"); a.position = CGPointMake(50, 50); frame("a back");
-    [a removeFromSuperlayer]; frame("a removed"); [root addSublayer: a]; frame("a added");
-    COL(a, 1, 1); a.backgroundColor = a.backgroundColor; frame("a coloured again"); a.name = @"x"; frame("a named"); a.position = a.position; frame("same position set");
-    [a setNeedsDisplay]; frame("a needs display"); a.zPosition = 3; frame("a zPosition"); a.opacity = .5; frame("a opacity"); a.opacity = 0; frame("a opacity 0"); COL(a, .7, .2); frame("transparent a coloured"); a.opacity = 1; frame("a opacity 1");
-    a.transform = CATransform3DMakeRotation(M_PI / 4, 0, 0, 1); frame("a rotated"); a.transform = CATransform3DIdentity; frame("a not rotated");
-    a.shadowOpacity = 1; a.shadowRadius = 4; a.shadowOffset = CGSizeMake(10, 0); frame("a shadow"); a.shadowOpacity = 0; frame("a no shadow");
-    CALayer *k = [CALayer layer]; k.frame = CGRectMake(20, 30, 40, 40); COL(k, 1, 0); [a addSublayer: k]; frame("child added"); COL(a, 0, 0); frame("parent coloured"); a.position = CGPointMake(60, 50); frame("parent moved"); a.masksToBounds = YES; frame("parent clips"); COL(k, 0, 1); frame("clipped child coloured"); a.masksToBounds = NO; [k removeFromSuperlayer]; frame("child removed");
-    COL(root, .1, .1); frame("root coloured"); root.position = CGPointMake(110, 100); frame("root moved"); root.position = CGPointMake(100, 100); frame("root back");
-    R.bounds = CGRectMake(0, 0, 100, 100); frame("smaller bounds"); COL(b, .2, .9); frame("b coloured, outside bounds"); R.bounds = CGRectMake(0, 0, 200, 200); frame("larger bounds"); frame("unchanged");
-    [CATransaction flush]; [R beginFrameAtTime: CACurrentMediaTime() timeStamp: NULL]; [R addUpdateRect: CGRectMake(150, 150, 500, 500)]; rect("added beyond bounds", [R updateBounds]); [R addUpdateRect: CGRectNull]; rect("added null", [R updateBounds]); [R addUpdateRect: CGRectMake(10, 10, 0, 0)]; rect("added empty", [R updateBounds]); [R addUpdateRect: CGRectMake(20.3, 20.6, 1, 1)]; rect("added fractions", [R updateBounds]); [R endFrame];
-    a.position = CGPointMake(50.25, 50.5); frame("a at a fraction"); a.position = CGPointMake(50, 50); frame("a at integers");
-    [CATransaction flush]; [R beginFrameAtTime: CACurrentMediaTime() timeStamp: NULL]; COL(a, .9, .9); [CATransaction flush]; rect("changed in frame", [R updateBounds]); [R render]; rect("changed in frame, rendered", [R updateBounds]); [R endFrame]; frame("after changed in frame");
-    [CATransaction setDisableActions: YES]; CALayer *root2 = [CALayer layer]; root2.frame = CGRectMake(20, 20, 60, 60); COL(root2, 1, 1); R.layer = root2; frame("other root"); R.layer = root; frame("first root back"); frame("unchanged");
-    [a addAnimation: anim(@"opacity", @0, @1, .4) forKey: @"x"]; frame("opacity start"); usleep(100000); frame("opacity middle"); usleep(400000); frame("opacity over"); frame("opacity after");
-    [a addAnimation: anim(@"position.x", @50, @150, .4) forKey: @"x"]; frame("move start"); usleep(100000); frame("move middle"); usleep(400000); frame("move over"); frame("move after");
-    CABasicAnimation *x = anim(@"opacity", @0, @1, .4); x.beginTime = CACurrentMediaTime() + 5; [a addAnimation: x forKey: @"x"]; frame("begins in 5"); frame("begins in 5, next");
-    x = anim(@"opacity", @0, @1, .4); x.beginTime = CACurrentMediaTime() + 3; [b addAnimation: x forKey: @"x"]; frame("begins in 3 and 5"); COL(b, 0, 0); frame("begins in 3 and 5, change"); a.speed = 2; [b removeAllAnimations]; frame("a speed 2"); a.speed = 1; [a removeAllAnimations]; frame("removed"); frame("unchanged");
-    x = anim(@"opacity", @0, @1, .4); x.repeatCount = HUGE_VALF; [a addAnimation: x forKey: @"x"]; frame("endless"); usleep(500000); frame("endless later"); a.speed = 0; frame("paused layer"); frame("paused layer next"); a.speed = 1; [a removeAllAnimations]; frame("removed"); 
-    x = anim(@"opacity", @0, @1, .2); x.fillMode = kCAFillModeForwards; x.removedOnCompletion = NO; [a addAnimation: x forKey: @"x"]; frame("kept start"); usleep(300000); frame("kept over"); frame("kept after"); [a removeAllAnimations]; frame("removed");
-    x = anim(@"opacity", @0, @1, .4); x.repeatCount = HUGE_VALF; a.hidden = YES; [a addAnimation: x forKey: @"x"]; frame("hidden animated"); frame("hidden animated next"); a.hidden = NO; a.position = CGPointMake(-100, -100); frame("outside animated"); frame("outside animated next"); a.position = CGPointMake(50, 50); [a removeAllAnimations]; frame("removed");
-    x = anim(@"opacity", @0, @1, .4); x.repeatCount = HUGE_VALF; [root addAnimation: x forKey: @"x"]; frame("root animated"); frame("root animated next"); [root removeAllAnimations]; frame("removed");
-    CATransition *tr = [CATransition animation]; tr.duration = .4; [a addAnimation: tr forKey: kCATransition]; COL(a, 0, .4); frame("transition"); frame("transition next"); [a removeAllAnimations]; frame("removed");
-    printf("END\n");
-} return 0; }
+
+static BOOL is(CGRect rect, CGFloat x, CGFloat y, CGFloat width, CGFloat height) {
+    BOOL same = CGRectEqualToRect(rect, CGRectMake(x, y, width, height));
+    if (!same)
+        printf("got %g %g %g %g\n", rect.origin.x, rect.origin.y, rect.size.width, rect.size.height);
+    return same;
+}
+
+// Covers the rectangle and is at most 2 larger on each side (macOS adds a margin for smoothed edges).
+static BOOL about(CGRect rect, CGFloat x, CGFloat y, CGFloat width, CGFloat height) {
+    CGRect expected = CGRectMake(x, y, width, height);
+    return (CGRectContainsRect(rect, expected) && CGRectContainsRect(CGRectInset(expected, -2, -2), rect)) ||
+           is(rect, x, y, width, height);
+}
+
+static void setColor(CALayer *layer, CGFloat red, CGFloat green, CGFloat blue) {
+    CGColorRef color = CGColorCreateGenericRGB(red, green, blue, 1);
+    layer.backgroundColor = color;
+    CGColorRelease(color);
+}
+
+static CALayer *layerWithFrame(CGRect rect) {
+    CALayer *layer = [CALayer layer];
+    layer.frame = rect;
+    setColor(layer, 1, 0, 0);
+    return layer;
+}
+
+static CABasicAnimation *animation(NSString *key, double from, double to, double duration) {
+    CABasicAnimation *animation = [CABasicAnimation animationWithKeyPath: key];
+    animation.fromValue = [NSNumber numberWithDouble: from];
+    animation.toValue = [NSNumber numberWithDouble: to];
+    animation.duration = duration;
+    return animation;
+}
+
+static BOOL redAt(int x, int y) {
+    GLubyte pixel[4] = {0};
+    glReadPixels(x, y, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
+    return pixel[0] > 200;
+}
+
+static void checkUpdates(CALayer *root, CALayer *a, CALayer *b) {
+    // Outside a frame there is nothing to report
+    CHECK(CGRectIsNull([renderer updateBounds]) && isinf([renderer nextFrameTime]));
+    [renderer addUpdateRect: CGRectMake(1, 2, 3, 4)];
+    CHECK(CGRectIsNull([renderer updateBounds]));
+
+    double wait = 0;
+    CHECK(CGRectContainsRect(frame(&wait), CGRectMake(10, 20, 140, 130)));
+    CHECK(isinf(wait));
+    CHECK(CGRectIsNull([renderer updateBounds]));
+    CHECK(CGRectIsNull(frame(&wait)) && isinf(wait));
+
+    setColor(a, 1, 1, 0);
+    CHECK(is(frame(NULL), 10, 20, 30, 40));
+    CHECK(CGRectIsNull(frame(NULL)));
+    a.position = CGPointMake(65, 40);
+    CHECK(is(frame(NULL), 10, 20, 70, 40)); // where it was and is
+    a.position = a.position;
+    CHECK(CGRectIsNull(frame(NULL)));
+    setColor(a, 0, 1, 0);
+    setColor(b, 0, 1, 1);
+    CHECK(is(frame(NULL), 50, 20, 100, 130));
+
+    // Not beyond the bounds of the renderer
+    a.position = CGPointMake(0, 0);
+    CHECK(is(frame(NULL), 0, 0, 80, 60));
+    a.position = CGPointMake(-100, -100);
+    CHECK(is(frame(NULL), 0, 0, 15, 20));
+    setColor(a, 1, 0, 0);
+    CHECK(CGRectIsNull(frame(NULL)));
+    a.position = CGPointMake(50, 50);
+    CHECK(is(frame(NULL), 35, 30, 30, 40));
+
+    // Hidden and shown, gone and back
+    a.hidden = YES;
+    CHECK(is(frame(NULL), 35, 30, 30, 40));
+    setColor(a, 0, 0, 1);
+    CHECK(CGRectIsNull(frame(NULL)));
+    a.hidden = NO;
+    CHECK(is(frame(NULL), 35, 30, 30, 40));
+    a.opacity = 0;
+    CHECK(is(frame(NULL), 35, 30, 30, 40));
+    setColor(a, 1, 0, 1);
+    CHECK(CGRectIsNull(frame(NULL)));
+    a.opacity = 1;
+    frame(NULL);
+    [a removeFromSuperlayer];
+    CHECK(CGRectContainsRect(frame(NULL), CGRectMake(35, 30, 30, 40)));
+    [root addSublayer: a];
+    CHECK(CGRectContainsRect(frame(NULL), CGRectMake(35, 30, 30, 40)));
+    CHECK(CGRectIsNull(frame(NULL)));
+    a.transform = CATransform3DMakeRotation(M_PI / 4, 0, 0, 1);
+    CHECK(about(frame(NULL), 25, 25, 50, 50));
+    a.transform = CATransform3DIdentity;
+    CHECK(about(frame(NULL), 25, 25, 50, 50));
+
+    // The sublayers change with their superlayer, and show only inside one that masks
+    CALayer *child = layerWithFrame(CGRectMake(20, 30, 40, 40));
+    [a addSublayer: child];
+    frame(NULL);
+    setColor(child, 0, 1, 0);
+    CHECK(is(frame(NULL), 55, 60, 40, 40));
+    a.opacity = 0.5;
+    CHECK(is(frame(NULL), 35, 30, 60, 70));
+    a.masksToBounds = YES;
+    CHECK(is(frame(NULL), 35, 30, 60, 70));
+    setColor(child, 1, 1, 0);
+    CHECK(is(frame(NULL), 55, 60, 10, 10));
+    a.masksToBounds = NO;
+    a.opacity = 1;
+    [child removeFromSuperlayer];
+    frame(NULL);
+    CALayer *mask = layerWithFrame(CGRectMake(0, 0, 10, 10));
+    a.mask = mask;
+    frame(NULL);
+    mask.position = CGPointMake(10, 10);
+    CHECK(!CGRectIsNull(frame(NULL)));
+    a.mask = nil;
+    frame(NULL);
+    CHECK(CGRectIsNull(frame(NULL)));
+
+    // What the program adds counts for one frame, as whole units
+    beginAt(CACurrentMediaTime());
+    [renderer addUpdateRect: CGRectMake(5, 5, 10, 10)];
+    CHECK(is([renderer updateBounds], 5, 5, 10, 10));
+    [renderer addUpdateRect: CGRectNull];
+    [renderer addUpdateRect: CGRectMake(1, 1, 0, 0)];
+    [renderer addUpdateRect: CGRectMake(50.3, 5.5, 10, 9)];
+    CHECK(is([renderer updateBounds], 5, 5, 56, 10));
+    [renderer endFrame];
+    CHECK(CGRectIsNull(frame(NULL)));
+
+    // Another tree is new altogether
+    CALayer *other = layerWithFrame(CGRectMake(20, 20, 60, 60));
+    renderer.layer = other;
+    CHECK(is(frame(NULL), 0, 0, 200, 200));
+    renderer.layer = root;
+    CHECK(is(frame(NULL), 0, 0, 200, 200));
+    CHECK(CGRectIsNull(frame(NULL)));
+}
+
+static void checkNextFrameTime(CALayer *root, CALayer *a, CALayer *b) {
+    double wait = 0;
+
+    [a addAnimation: animation(@"opacity", 0.2, 1, 0.3) forKey: @"x"];
+    CHECK(is(frame(&wait), 35, 30, 30, 40) && wait == 0);
+    CHECK(is(frame(&wait), 35, 30, 30, 40) && wait == 0);
+    [NSThread sleepForTimeInterval: 0.4];
+    CHECK(is(frame(&wait), 35, 30, 30, 40) && isinf(wait)); // the final value
+    CHECK(CGRectIsNull(frame(&wait)) && isinf(wait));
+
+    // One that waits: until it begins, the earliest of several
+    CABasicAnimation *late = animation(@"opacity", 0, 1, 1), *later = animation(@"opacity", 0, 1, 1);
+    double now = CACurrentMediaTime();
+    late.beginTime = now + 30;
+    later.beginTime = now + 50;
+    [a addAnimation: later forKey: @"x"];
+    frame(&wait);
+    CHECK(fabs(frameTime + wait - (now + 50)) < 0.001);
+    CHECK(CGRectIsNull(frame(&wait)));
+    [b addAnimation: late forKey: @"x"];
+    frame(&wait);
+    CHECK(fabs(frameTime + wait - (now + 30)) < 0.001);
+    [a removeAllAnimations];
+    [b removeAllAnimations];
+    frame(&wait);
+    CHECK(isinf(wait) && CGRectIsNull(frame(NULL)));
+
+    // A layer whose time stands still
+    CABasicAnimation *endless = animation(@"opacity", 0.2, 1, 0.3);
+    endless.repeatCount = HUGE_VALF;
+    [a addAnimation: endless forKey: @"x"];
+    frame(&wait);
+    CHECK(wait == 0);
+    a.speed = 0;
+    frame(&wait);
+    CHECK(isinf(wait));
+    CHECK(CGRectIsNull(frame(NULL)));
+    a.speed = 1;
+    [a removeAllAnimations];
+    frame(NULL);
+}
+
+// The time of the frame, not the present, is what is drawn.
+static void checkFrameTime(CALayer *root, CALayer *a, CALayer *b) {
+    a.hidden = YES;
+    b.hidden = YES;
+    CALayer *moving = layerWithFrame(CGRectMake(0, 0, 20, 20));
+    [root addSublayer: moving];
+    double start = CACurrentMediaTime();
+    CABasicAnimation *move = animation(@"position.x", 10, 110, 100);
+    move.beginTime = start;
+    move.timingFunction = [CAMediaTimingFunction functionWithName: kCAMediaTimingFunctionLinear];
+    [moving addAnimation: move forKey: @"x"];
+
+    const int seconds[] = {50, 80, 20};
+    for (int i = 0; i < 3; i++) {
+        beginAt(start + seconds[i]);
+        [renderer render];
+        [renderer endFrame];
+        glFinish();
+        CHECK(redAt(10 + seconds[i], 10));
+        CHECK(!redAt(10 + seconds[i] - 15, 10) && !redAt(10 + seconds[i] + 15, 10));
+    }
+    [moving removeFromSuperlayer];
+}
+
+int main(void) {
+    @autoreleasepool {
+        [NSApplication sharedApplication]; // registers the window system's display with CGL
+        CGLPixelFormatAttribute attributes[] = {kCGLPFAColorSize, 24, 0};
+        CGLPixelFormatObj format = NULL;
+        CGLContextObj context = NULL;
+        GLint screens = 0;
+        CGLChoosePixelFormat(attributes, &format, &screens);
+        if (format == NULL || CGLCreateContext(format, NULL, &context) != kCGLNoError) {
+            printf("FAIL: no GL context\n");
+            return 1;
+        }
+        CGLSetCurrentContext(context);
+        GLuint framebuffer = 0, colors = 0;
+        glGenFramebuffersEXT(1, &framebuffer);
+        glBindFramebufferEXT(GL_FRAMEBUFFER_EXT, framebuffer);
+        glGenRenderbuffersEXT(1, &colors);
+        glBindRenderbufferEXT(GL_RENDERBUFFER_EXT, colors);
+        glRenderbufferStorageEXT(GL_RENDERBUFFER_EXT, GL_RGBA8, 200, 200);
+        glFramebufferRenderbufferEXT(GL_FRAMEBUFFER_EXT, GL_COLOR_ATTACHMENT0_EXT, GL_RENDERBUFFER_EXT, colors);
+        CHECK(glCheckFramebufferStatusEXT(GL_FRAMEBUFFER_EXT) == GL_FRAMEBUFFER_COMPLETE_EXT);
+        glViewport(0, 0, 200, 200);
+        glMatrixMode(GL_PROJECTION);
+        glLoadIdentity();
+        glOrtho(0, 200, 0, 200, -1, 1);
+
+        [CATransaction setDisableActions: YES];
+        CALayer *root = [CALayer layer];
+        root.frame = CGRectMake(0, 0, 200, 200);
+        CALayer *a = layerWithFrame(CGRectMake(10, 20, 30, 40)), *b = layerWithFrame(CGRectMake(100, 100, 50, 50));
+        [root addSublayer: a];
+        [root addSublayer: b];
+        renderer = [CARenderer rendererWithCGLContext: context options: nil];
+        renderer.layer = root;
+        renderer.bounds = CGRectMake(0, 0, 200, 200);
+
+        if ([renderer respondsToSelector: @selector(updateBounds)]) {
+            checkUpdates(root, a, b);
+            checkNextFrameTime(root, a, b);
+        } else {
+            printf("FAIL: no -updateBounds\n");
+            failures++;
+        }
+        checkFrameTime(root, a, b);
+    }
+    puts(failures == 0 ? "PASSED" : "FAILED");
+    return failures != 0;
+}
