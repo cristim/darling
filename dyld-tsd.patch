@@ -1,0 +1,296 @@
+diff --git a/darling/tests/run-host-tests.sh b/darling/tests/run-host-tests.sh
+index e014ba95..4aa82535 100755
+--- a/darling/tests/run-host-tests.sh
++++ b/darling/tests/run-host-tests.sh
+@@ -11,6 +11,8 @@ trap 'rm -rf "$tmp"' EXIT
+ "$tmp/dylib-arena"
+ "$cc" -O1 -Wall -Wextra -I "$root/src" "$here/arm64-subtypes.c" -o "$tmp/arm64-subtypes"
+ "$tmp/arm64-subtypes"
++"$cc" -O1 -Wall -Wextra -I "$root/dyld3/shared-cache" "$root/tests/tsd-rewrite.c" -o "$tmp/tsd-rewrite"
++"$tmp/tsd-rewrite"
+ "$cxx" -O2 -std=c++17 -Wall -Wextra -Werror "$root/tests/dyld-image-lookup-index.cpp" -o "$tmp/dyld-image-lookup-index"
+ "$tmp/dyld-image-lookup-index"
+ "$cxx" -O2 -std=c++17 -Wall -Wextra "$root/tests/dyld-free-pool-lookup.cpp" -o "$tmp/dyld-free-pool-lookup"
+diff --git a/dyld3/shared-cache/dyld_tsd_rewrite.h b/dyld3/shared-cache/dyld_tsd_rewrite.h
+index defb09f8..2c144732 100644
+--- a/dyld3/shared-cache/dyld_tsd_rewrite.h
++++ b/dyld3/shared-cache/dyld_tsd_rewrite.h
+@@ -96,6 +96,40 @@ static inline bool dyld_tsd_build_veneer(uint32_t* code, uintptr_t veneer, uintp
+     return true;
+ }
+ 
++// ---- TSD base read pairs in images loaded from disk ------------------------
++//
++// libsyscall's os/tsd.h reads the base as `mrs Xt, TPIDRRO_EL0` then
++// `and Xd, Xt, #~7` (Xd may equal Xt). The pair is rewritten in place to
++// `mrs Xt, TPIDR_EL0` then `ldr Xd, [Xt, #slot]`, not with veneers: code may
++// be copied elsewhere at run time (CoreCLR's write barrier), and only the
++// in-place form is position independent. Mirrors mldr_tsd_read_pair() and
++// mldr_tsd_patch_pair() in darling's src/startup/mldr/tsd_rewrite.h.
++
++#define DYLD_A64_AND_X_CLEAR_LOW3  0x927DF000u   // and Xd, Xn, #~7
++#define DYLD_A64_AND_X_MASK        0xFFFFFC00u   // all but Rn and Rd
++
++// True for such a pair with neither register 31; stores d.
++static inline bool dyld_tsd_read_pair(uint32_t first, uint32_t second, uint32_t* dest)
++{
++    uint32_t base;
++    if ( !dyld_tsd_is_tpidrro_read(first, &base) || base == 31 )
++        return false;
++    if ( (second & DYLD_A64_AND_X_MASK) != DYLD_A64_AND_X_CLEAR_LOW3 )
++        return false;
++    if ( ((second >> 5) & 0x1F) != base || (second & 0x1F) == 31 )
++        return false;
++    *dest = second & 0x1F;
++    return true;
++}
++
++// Rewrites a pair accepted by dyld_tsd_read_pair(). `slot` must be valid.
++static inline void dyld_tsd_patch_pair(uint32_t* pair, uint32_t dest, unsigned long slot)
++{
++    uint32_t base = pair[0] & 0x1F;
++    pair[0] = DYLD_A64_MRS_TPIDR_EL0 | base;
++    pair[1] = DYLD_A64_LDR_X_UOFFSET | ((uint32_t)(slot / 8) << 10) | (base << 5) | dest;
++}
++
+ // ---- CPU number reads -------------------------------------------------------
+ //
+ // Darwin keeps the CPU number in bits 0-11 of TPIDR_EL0 and nothing else in
+diff --git a/src/ImageLoaderMachO.cpp b/src/ImageLoaderMachO.cpp
+index 10a33bd3..dbc7b0f9 100644
+--- a/src/ImageLoaderMachO.cpp
++++ b/src/ImageLoaderMachO.cpp
+@@ -62,6 +62,10 @@ extern "C" void __darling_maxprot_record(unsigned long addr, unsigned long len,
+ #endif
+ 
+ #include "ImageLoaderMachO.h"
++#if DARLING && __arm64__
++#include "dyld_tsd_rewrite.h"
++extern "C" unsigned long sys_thread_get_native_tsd_slot_offset(void);
++#endif
+ #include "HostPageMapping.h"
+ #if __ppc__
+ #include "dyld2ppc.h"
+@@ -2961,6 +2965,10 @@ void ImageLoaderMachO::mapSegments(int fd, uint64_t offsetInFat, uint64_t lenInF
+ 	this->setSlide(slide);
+ 
+ #ifdef DARLING
++#if __arm64__
++	// before sealing, which makes code unchangeable
++	this->darlingRewriteTSDReads(hostPageSize != 0 ? (uintptr_t)hostPageSize : dyld_page_size);
++#endif
+ 	if ( dyld::darlingSealImages() )
+ 		this->darlingSealSegments();
+ #endif
+@@ -3099,6 +3107,57 @@ void ImageLoaderMachO::segProtect(unsigned int segIndex, const ImageLoader::Link
+ 	}
+ }	
+ 
++#if DARLING && __arm64__
++// mldr rewrites these reads only in the main executable and dyld; Linux keeps
++// TPIDRRO_EL0 at zero (see dyld_tsd_rewrite.h). Pages without a hit are only read.
++// Images loaded from memory (NSCreateObjectFileImageFromMemory) are not covered.
++void ImageLoaderMachO::darlingRewriteTSDReads(uintptr_t pageSize)
++{
++	const unsigned long slot = sys_thread_get_native_tsd_slot_offset();
++	if ( (machHeader()->cputype != CPU_TYPE_ARM64) || !dyld_tsd_slot_offset_valid(slot) )
++		return;
++	for (unsigned int i = 0, e = segmentCount(); i < e; ++i) {
++		if ( !segExecutable(i) || !segReadable(i) )
++			continue;
++		const struct macho_segment_command* seg = segLoadCommand(i);
++		const struct macho_section* const sectionsStart = (struct macho_section*)((char*)seg + sizeof(struct macho_segment_command));
++		const struct macho_section* const sectionsEnd = &sectionsStart[seg->nsects];
++		for (const struct macho_section* sect = sectionsStart; sect < sectionsEnd; ++sect) {
++			// only what is marked as instructions, so that data which looks like a pair stays
++			if ( !(sect->flags & (S_ATTR_PURE_INSTRUCTIONS | S_ATTR_SOME_INSTRUCTIONS)) )
++				continue;
++			const uint64_t offset = sect->addr - seg->vmaddr;
++			if ( (sect->addr < seg->vmaddr) || (offset >= seg->filesize) || (sect->addr & 3) )
++				continue;
++			// a section can run past the file-backed part of its segment
++			const uint64_t size = (sect->size < seg->filesize - offset) ? sect->size : seg->filesize - offset;
++			uint32_t* insn = (uint32_t*)(sect->addr + fSlide);
++			uint32_t* const end = insn + size / sizeof(uint32_t);
++			for (; insn + 1 < end; ++insn) {
++				uint32_t dest;
++				if ( !dyld_tsd_read_pair(insn[0], insn[1], &dest) )
++					continue;
++				// one host page, or two when the pair crosses a border
++				const uintptr_t page = (uintptr_t)insn & -pageSize;
++				const size_t length = (((uintptr_t)(insn + 2) + pageSize - 1) & -pageSize) - page;
++				// segments can share a host page: restore the union of their protections
++				int protection = 0;
++				for (unsigned int j = 0; j < e; ++j) {
++					if ( (segActualLoadAddress(j) < page + length) && (segActualLoadAddress(j) + segSize(j) > page) )
++						protection |= protectionForSegIndex(this, j);
++				}
++				if ( ::mprotect((void*)page, length, PROT_READ | PROT_WRITE) != 0 )
++					dyld::throwf("cannot make TSD read at %p writable, errno=%d, in %s", insn, errno, this->getPath());
++				dyld_tsd_patch_pair(insn, dest, slot);
++				sys_icache_invalidate(insn, 2 * sizeof(uint32_t));
++				if ( ::mprotect((void*)page, length, protection) != 0 )
++					dyld::throwf("cannot restore protection after TSD rewrite at %p, errno=%d, in %s", insn, errno, this->getPath());
++			}
++		}
++	}
++}
++#endif
++
+ #if TEXT_RELOC_SUPPORT
+ void ImageLoaderMachO::segMakeWritable(unsigned int segIndex, const ImageLoader::LinkContext& context)
+ {
+diff --git a/src/ImageLoaderMachO.h b/src/ImageLoaderMachO.h
+index 2ddb38f0..148eeed7 100644
+--- a/src/ImageLoaderMachO.h
++++ b/src/ImageLoaderMachO.h
+@@ -243,6 +243,9 @@ protected:
+ 			void		mapSegments(const void* memoryImage, uint64_t imageLen, const LinkContext& context);
+ #ifdef DARLING
+ 			void		darlingSealSegments();
++#if __arm64__
++			void		darlingRewriteTSDReads(uintptr_t pageSize);
++#endif
+ #endif
+ 			void		UnmapSegments();
+ 			void		__attribute__((noreturn)) throwSymbolNotFound(const LinkContext& context, const char* symbol, 
+diff --git a/testing/test-cases/darling-dlopen-tsd.dtest/foo.c b/testing/test-cases/darling-dlopen-tsd.dtest/foo.c
+new file mode 100644
+index 00000000..5030b9e8
+--- /dev/null
++++ b/testing/test-cases/darling-dlopen-tsd.dtest/foo.c
+@@ -0,0 +1,21 @@
++#include <stdint.h>
++
++// The TSD base read of libsyscall's os/tsd.h, into the same and into another register.
++uintptr_t tsdBaseSameReg(void)
++{
++    uintptr_t base = 0;
++#if __arm64__
++    __asm__ volatile("mrs %0, TPIDRRO_EL0\n\tand %0, %0, #~7" : "=r"(base));
++#endif
++    return base;
++}
++
++uintptr_t tsdBaseOtherReg(void)
++{
++    uintptr_t base = 0;
++#if __arm64__
++    uintptr_t raw;
++    __asm__ volatile("mrs %0, TPIDRRO_EL0\n\tand %1, %0, #~7" : "=&r"(raw), "=&r"(base));
++#endif
++    return base;
++}
+diff --git a/testing/test-cases/darling-dlopen-tsd.dtest/main.c b/testing/test-cases/darling-dlopen-tsd.dtest/main.c
+new file mode 100644
+index 00000000..4d1046ce
+--- /dev/null
++++ b/testing/test-cases/darling-dlopen-tsd.dtest/main.c
+@@ -0,0 +1,60 @@
++
++// BUILD:  $CC foo.c -dynamiclib -o $BUILD_DIR/libtsd.dylib -install_name $RUN_DIR/libtsd.dylib
++// BUILD:  $CC main.c -o $BUILD_DIR/darling-dlopen-tsd.exe -DRUN_DIR="$RUN_DIR"
++
++// RUN:  ./darling-dlopen-tsd.exe
++
++#include <dlfcn.h>
++#include <pthread.h>
++#include <stdint.h>
++#include <stdio.h>
++#include <stdlib.h>
++
++// Plain stdio instead of test_support, so the BUILD lines also work by hand in a Darling shell.
++#define FAIL(...) do { printf("[FAIL] darling-dlopen-tsd: "); printf(__VA_ARGS__); printf("\n"); exit(1); } while (0)
++
++typedef uintptr_t (*ReadFn)(void);
++static ReadFn sSameReg;
++static ReadFn sOtherReg;
++
++// In the main executable, which mldr rewrites under Darling.
++static uintptr_t mainTsdBase(void)
++{
++    uintptr_t base = 0;
++#if __arm64__
++    __asm__ volatile("mrs %0, TPIDRRO_EL0\n\tand %0, %0, #~7" : "=r"(base));
++#endif
++    return base;
++}
++
++static void* check(void* unused)
++{
++    const uintptr_t expected = mainTsdBase();
++#if __arm64__
++    if ( expected == 0 )
++        FAIL("main executable reads TSD base 0");
++#endif
++    if ( sSameReg() != expected )
++        FAIL("dylib reads TSD base %p, main executable %p", (void*)sSameReg(), (void*)expected);
++    if ( sOtherReg() != expected )
++        FAIL("dylib reads TSD base %p into another register, main executable %p", (void*)sOtherReg(), (void*)expected);
++    return NULL;
++}
++
++int main(void)
++{
++    void* handle = dlopen(RUN_DIR "/libtsd.dylib", RTLD_LAZY);
++    if ( handle == NULL )
++        FAIL("dlopen: %s", dlerror());
++    sSameReg = (ReadFn)dlsym(handle, "tsdBaseSameReg");
++    sOtherReg = (ReadFn)dlsym(handle, "tsdBaseOtherReg");
++    if ( (sSameReg == NULL) || (sOtherReg == NULL) )
++        FAIL("dlsym failed");
++
++    check(NULL);
++    pthread_t thread;
++    if ( (pthread_create(&thread, NULL, check, NULL) != 0) || (pthread_join(thread, NULL) != 0) )
++        FAIL("cannot run the second thread");
++    printf("[PASS] darling-dlopen-tsd\n");
++    return 0;
++}
+diff --git a/tests/tsd-rewrite.c b/tests/tsd-rewrite.c
+index 002579a6..ccf7ab8f 100644
+--- a/tests/tsd-rewrite.c
++++ b/tests/tsd-rewrite.c
+@@ -10,6 +10,7 @@
+  * instruction when it is set, trap through the private UDF when it is not, and
+  * leave the condition flags alone. The CPU number veneers are run the same
+  * way: they return the rseq CPU number zero-extended in the read's register.
++ * The in-place pair rewrite of disk images is checked word for word.
+  *
+  * cc -I dyld3/shared-cache tests/tsd-rewrite.c -o t && ./t
+  */
+@@ -221,8 +222,34 @@ static void test_cpu_veneer(void)
+     }
+ }
+ 
++static void test_pair(void)
++{
++    uint32_t d = 99;
++    /* words the LLVM assembler produces */
++    CHECK(dyld_tsd_read_pair(0xD53BD068u, 0x927DF108u, &d) && d == 8);    /* mrs x8; and x8, x8, #~7 */
++    CHECK(dyld_tsd_read_pair(0xD53BD063u, 0x927DF065u, &d) && d == 5);    /* mrs x3; and x5, x3, #~7 */
++    int ok = 1;
++    for (uint32_t t = 0; t < 32; t++)
++        for (uint32_t r = 0; r < 32; r++)
++            ok &= dyld_tsd_read_pair(DYLD_A64_MRS_TPIDRRO_EL0 | t, DYLD_A64_AND_X_CLEAR_LOW3 | (t << 5) | r, &d)
++                  == (t != 31 && r != 31);
++    CHECK(ok);
++    CHECK(!dyld_tsd_read_pair(DYLD_A64_MRS_TPIDR_EL0 | 8, 0x927DF108u, &d));   /* CPU number register */
++    CHECK(!dyld_tsd_read_pair(0xD53BD068u, 0x927DF129u, &d));                  /* and x9, x9, #~7 */
++    CHECK(!dyld_tsd_read_pair(0xD53BD068u, 0x92400908u, &d));                  /* and x8, x8, #7 */
++    CHECK(!dyld_tsd_read_pair(0xD53BD068u, 0x121D7108u, &d));                  /* and w8, w8, #~7 */
++    CHECK(!dyld_tsd_read_pair(0xD53BD068u, DYLD_A64_NOP, &d));                 /* lone read */
++
++    uint32_t pair[2] = { 0xD53BD063u, 0x927DF065u };
++    dyld_tsd_patch_pair(pair, 5, 32760);
++    CHECK(pair[0] == 0xD53BD043u);              /* mrs x3, TPIDR_EL0 */
++    CHECK(pair[1] == 0xF97FFC65u);              /* ldr x5, [x3, #32760] */
++    CHECK(!dyld_tsd_read_pair(pair[0], pair[1], &d));
++}
++
+ int main(void)
+ {
++    test_pair();
+     test_encodings();
+     test_branch();
+     test_veneer();
