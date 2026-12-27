@@ -119,9 +119,9 @@ static const Case cases[] = {
     { &kCAGravityResize, 40, 40, NO, 1, {{0, 0}, {1, 0.5}}, NO, { -1, -1, -1, -1 }, { 10, 10, 49, 49 } },
     { &kCAGravityResize, 40, 40, YES, 1, {{0, 0}, {1, 0.5}}, NO, { 10, 50, 49, 89 }, { -1, -1, -1, -1 } },
     { &kCAGravityResize, 40, 40, NO, 1, {{0, 0}, {1, 0.5}}, YES, { -1, -1, -1, -1 }, { 10, 10, 49, 49 } },
-    { &kCAGravityTopLeft, 80, 60, NO, 1, {{0.25, 0}, {0.75, 0.5}}, NO, { 10, 50, 19, 69 }, { 20, 50, 39, 69 }, YES },
-    { &kCAGravityTopLeft, 80, 60, YES, 1, {{0.25, 0}, {0.75, 0.5}}, NO, { 10, 30, 19, 49 }, { 20, 30, 39, 49 }, YES },
-    { &kCAGravityTopLeft, 80, 60, YES, 1, {{0.25, 0}, {0.75, 0.5}}, NO, { 10, 30, 39, 49 }, { -1, -1, -1, -1 } },
+    { &kCAGravityTopLeft, 80, 60, NO, 1, {{0.25, 0.25}, {0.5, 0.75}}, NO, { 10, 40, 19, 69 }, { 20, 40, 29, 69 }, YES },
+    { &kCAGravityTopLeft, 80, 60, NO, 1, {{0.25, 0.25}, {0.5, 0.75}}, NO, { 10, 50, 29, 69 }, { 10, 40, 29, 49 } },
+    { &kCAGravityTopLeft, 80, 60, YES, 1, {{0.25, 0.25}, {0.5, 0.75}}, NO, { 10, 50, 29, 59 }, { 10, 30, 29, 49 } },
 };
 
 static void render(CARenderer *renderer, CGLContextObj context) {
