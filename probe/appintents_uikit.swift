@@ -72,6 +72,13 @@ func images() {
 	check(star(nil, nil) == Image(systemName: "star"), "without both it is the plain symbol")
 	check(Image(systemName: "star", tintColor: .red) == star(.red, nil), "the configuration can be left out")
 
+	UIGraphicsBeginImageContext(CGSize(width: 4, height: 4))
+	let pattern = UIGraphicsGetImageFromCurrentImageContext().map { UIColor(patternImage: $0) }
+	UIGraphicsEndImageContext()
+	check(pattern != nil && star(pattern, nil) == star(nil, nil), "a pattern counts as no color")
+	check(pattern.map { star(nil, UIImage.SymbolConfiguration(hierarchicalColor: $0)) != star(nil, nil) } == true,
+	      "a configuration with a pattern does not count as none")
+
 	let weighted = star(.red, UIImage.SymbolConfiguration(pointSize: 12, weight: .bold, scale: .large))
 	for (name, image) in [("both", red), ("a color", star(.red, nil)), ("a configuration", star(nil, size)),
 	                      ("neither", star(nil, nil)), ("a weight and a scale", weighted)] {

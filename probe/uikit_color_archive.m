@@ -1,9 +1,8 @@
 // Copyright (C) 2026 Darling Developers
 //
 // UIKit: colors and symbol configurations in secure archives. A color keeps following the style after it was decoded. No
-// window is needed. Runs on a Mac too, built for Mac Catalyst 26 with ARC.
+// window is needed. Runs on a Mac too, built for Mac Catalyst 26 with ARC. -DDARLING_ONLY adds what only Darling does.
 #import <UIKit/UIKit.h>
-#import <objc/runtime.h>
 #include <math.h>
 #include <stdlib.h>
 
@@ -73,7 +72,9 @@ static void configuration(UIImageSymbolConfiguration *configuration, NSString *n
 }
 @end
 
-/* A subclass of an application, with a field after those of UIColor. */
+#ifdef DARLING_ONLY
+/* A subclass of an application, with a field after those of UIColor.  On macOS
+ * the initializers of UIColor give another class, so there is none to archive. */
 @interface TaggedColor : UIColor
 @property (nonatomic, copy) NSString *tag;
 @end
@@ -95,14 +96,12 @@ static void configuration(UIImageSymbolConfiguration *configuration, NSString *n
 static void subclass(void)
 {
 	TaggedColor *color = [[TaggedColor alloc] initWithRed:0.1 green:0.2 blue:0.3 alpha:0.4];
-	printf("  made: %s\n", object_getClassName(color));
-	color = [color isKindOfClass:[TaggedColor class]] ? color : nil;
 	color.tag = @"mine";
-	TaggedColor *copy = copyOf(color, [UIColor class]) ?: copyOf(color, [TaggedColor class]);
-	printf("  decoded: %s\n", copy ? object_getClassName(copy) : "nil");
+	TaggedColor *copy = copyOf(color, [TaggedColor class]);
 	expect([copy isKindOfClass:[TaggedColor class]] && [copy.tag isEqualToString:@"mine"], @"a subclass keeps its field");
 	expect(sameComponents(color, copy, UIUserInterfaceStyleLight), @"and its components");
 }
+#endif
 
 static void otherMethod(void)
 {
@@ -143,7 +142,9 @@ int main(void)
 		error = nil;
 		expect(archive([c configurationWithHierarchicalColor:pattern], &error) == nil && error.code == NSCoderInvalidValueError,
 		       @"nor can a configuration with one");
+#ifdef DARLING_ONLY
 		subclass();
+#endif
 		otherMethod();
 
 		UITraitCollection *dark = [UITraitCollection traitCollectionWithUserInterfaceStyle:UIUserInterfaceStyleDark];
