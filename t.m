@@ -25,6 +25,8 @@
 + (NSArray *)URLsFromPasteboard:(NSPasteboard *)pasteboard;
 - (BOOL)allowsHorizontalScrolling;
 - (BOOL)allowsVerticalScrolling;
+- (void)setAllowsHorizontalScrolling:(BOOL)allows;
+- (void)setAlwaysHideVerticalScroller:(BOOL)hide;
 @end
 
 // Remembers the decision
@@ -69,14 +71,14 @@ int main(void)
 		CHECK(policy != nil && policy == [NSClassFromString(@"WebDefaultPolicyDelegate") sharedPolicyDelegate]);
 		id view = [[[NSClassFromString(@"WebView") alloc] initWithFrame: NSMakeRect(0, 0, 100, 100)] autorelease];
 		NSString *web = @"http://example.com/a";
-		for (NSString *type in @[ @"text/html", @"text/plain", @"TEXT/HTML", @"image/png", @"image/tiff", @"application/pdf", @"application/xhtml+xml", @"application/json" ]) {
+		for (NSString *type in @[ @"text/html", @"text/plain", @"TEXT/HTML", @"image/png", @"image/tiff", @"application/pdf", @"application/xhtml+xml", @"application/json", @"text/unknown", @"image/svg+xml" ]) {
 			const char *decision = forType(view, type, web);
 			if (strcmp(decision, "use") != 0) {
 				printf("FAIL %s: %s\n", [type UTF8String], decision);
 				failures++;
 			}
 		}
-		for (NSString *type in @[ @"application/zip", @"application/octet-stream" ]) {
+		for (NSString *type in @[ @"application/zip", @"application/octet-stream", @"text/calendar", @"text/vcard", @"text/rtf", @"image/unknown", @"" ]) {
 			const char *decision = forType(view, type, web);
 			if (strcmp(decision, "ignore") != 0) {
 				printf("FAIL %s: %s\n", [type UTF8String], decision);
@@ -85,11 +87,21 @@ int main(void)
 		}
 		CHECK(strcmp(forType(view, @"text/html", @"file:///usr"), "ignore") == 0); // a directory
 		CHECK(strcmp(forType(view, @"text/html", @"file:///etc/hosts"), "use") == 0);
+		CHECK(strcmp(forType(view, @"text/html", @"file:///missing.html"), "ignore") == 0);
 
 		Listener *listener = [[Listener new] autorelease];
 		NSURLRequest *request = [NSURLRequest requestWithURL: [NSURL URLWithString: web]];
-		[policy webView: view decidePolicyForNavigationAction: @{} request: request frame: nil decisionListener: listener];
-		CHECK(listener->decision && strcmp(listener->decision, "use") == 0);
+		NSDictionary *decisions = @{ web: @"use", @"applewebdata://x/y": @"use", @"blob:http://a.b/1": @"use", @"about:blank": @"use",
+			@"x-none-darling:a": @"ignore", @"javascript:1": @"ignore" };
+		for (NSString *url in decisions) {
+			listener->decision = "nothing";
+			[policy webView: view decidePolicyForNavigationAction: @{} request: [NSURLRequest requestWithURL: [NSURL URLWithString: url]]
+				frame: nil decisionListener: listener];
+			if (strcmp(listener->decision, [[decisions objectForKey: url] UTF8String]) != 0) {
+				printf("FAIL %s: %s\n", [url UTF8String], listener->decision);
+				failures++;
+			}
+		}
 		listener->decision = NULL;
 		[policy webView: view decidePolicyForNewWindowAction: @{} request: request newFrameName: @"new" decisionListener: listener];
 		CHECK(listener->decision && strcmp(listener->decision, "use") == 0);
@@ -114,9 +126,21 @@ int main(void)
 		[board writeURLs: URLs andTitles: @[ @"only" ] toPasteboard: pasteboard];
 		CHECK([[board titlesFromPasteboard: pasteboard] isEqual: (@[ @"", @"" ])]);
 
+		[board writeURLs: @[] andTitles: @[] toPasteboard: pasteboard]; // changes nothing
+		CHECK([[board URLsFromPasteboard: pasteboard] isEqual: URLs]);
+
 		id scroll = [[[NSClassFromString(@"WebDynamicScrollBarsView") alloc] initWithFrame: NSMakeRect(0, 0, 100, 100)] autorelease];
 		CHECK([scroll isKindOfClass: [NSScrollView class]] && ![scroll hasVerticalScroller] && ![scroll hasHorizontalScroller]);
 		CHECK([scroll allowsHorizontalScrolling] && [scroll allowsVerticalScrolling]);
+		[scroll setDocumentView: [[[NSView alloc] initWithFrame: NSMakeRect(0, 0, 500, 500)] autorelease]];
+		[scroll tile];
+		[scroll reflectScrolledClipView: [scroll contentView]];
+		CHECK([scroll hasVerticalScroller] && [scroll hasHorizontalScroller]);
+		[scroll setAllowsHorizontalScrolling: NO];
+		[scroll reflectScrolledClipView: [scroll contentView]];
+		CHECK(![scroll allowsHorizontalScrolling] && [scroll hasVerticalScroller] && ![scroll hasHorizontalScroller]);
+		[scroll setAlwaysHideVerticalScroller: YES];
+		CHECK(![scroll hasVerticalScroller]);
 		CHECK([NSClassFromString(@"WebTextIterator") superclass] == [NSObject class]);
 	}
 	puts(failures ? "FAILED" : "PASS");
