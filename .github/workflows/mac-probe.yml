@@ -28,7 +28,7 @@ jobs:
               sed 's/^_//' need-$M.txt | sort -u > $d/want-$M.txt
               echo "SY $arch $M wanted=$(grep -c . $d/want-$M.txt) exported=$(grep -c . $d/have-$M.txt) missing=$(comm -23 $d/want-$M.txt $d/have-$M.txt | grep -c .)"
               comm -23 $d/want-$M.txt $d/have-$M.txt | sed 's/^/SY missing /'
-              xcrun swiftc -target $arch-apple-macosx13.0 -emit-library $d/$M.o -o $d/lib$M.dylib -lsqlite3 -install_name @rpath/lib$M.dylib; echo "SY $arch $M dylib rc=$?"
+              xcrun swiftc -target $arch-apple-macosx13.0 -emit-library $d/$M.o -o $d/lib$M.dylib -lsqlite3 -Xlinker -install_name -Xlinker @rpath/lib$M.dylib; echo "SY $arch $M dylib rc=$?"
             done
           done
           arch=$(uname -m); d=o/$arch
@@ -53,13 +53,18 @@ jobs:
             cmp -s TeaDB.swift t$n/TeaDB.swift && echo "SY mutant teadb-$n not applied"
             run_teadb t$n/t t$n/TeaDB.swift mutant-teadb-$n
           done
+          i=0
+          for c in 'String' '_: String' '_ column: String' 'column: String' 'String = ""' '(String)'; do
+            i=$((i+1)); printf 'public enum OrderBy { case descending(%s) }\n' "$c" > v$i.swift
+            $SC -parse-as-library -enable-library-evolution -module-name TeaDB -c v$i.swift -o v$i.o > v$i.log 2>&1
+            echo "SY variant $i [$c] $(xcrun nm -gU v$i.o | grep -o 'descending.*FWC')"
+          done
   arm:
     runs-on: macos-26
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - run: |
-          set +e
           set +e
           printf '%s\n' '_$s8AppState06DeviceA5QueryO12allStoreAppsyA2CmFWC' '_$s8AppState06DeviceA5QueryO8betaAppsyA2CmFWC' '_$s8AppState06DeviceA5QueryOMa' '_$s8AppState06DeviceaB10DataSourceC5query7fetcher14updateRegistry5storeAcA0cA5QueryO_AA0cA7Fetcher_pAA06UpdateI0_pSgAA0A9StoreTypeOtcfC' '_$s8AppState06DeviceaB10DataSourceCAA0abdE0AAWP' '_$s8AppState06DeviceaB10DataSourceCMa' '_$s8AppState07DefaultaB10DataSourceCAA0abdE0AAWP' '_$s8AppState07DefaultaB10DataSourceCACycfc' '_$s8AppState07DefaultaB10DataSourceCMa' '_$s8AppState07WaitingaB10DataSourceCAA0abdE0AAWP' '_$s8AppState07WaitingaB10DataSourceCACycfc' '_$s8AppState07WaitingaB10DataSourceCMa' '_$s8AppState09ASDDeviceA7FetcherV16regulatoryLoggerAcA010RegulatoryF0_pSg_tcfC' '_$s8AppState09ASDDeviceA7FetcherVAA06DeviceaD0AAWP' '_$s8AppState09ASDDeviceA7FetcherVMa' '_$s8AppState0A0V4KindO5storeyA2EmFWC' '_$s8AppState0A0V4KindOMa' '_$s8AppState0A0V4KindOMn' '_$s8AppState0A9StoreTypeO3macyA2CmFWC' '_$s8AppState0A9StoreTypeO7defaultyA2CmFWC' '_$s8AppState0A9StoreTypeOMa' '_$s8AppState0aB10DataSourceMp' '_$s8AppState20DeviceUpdateRegistryCAA0dE0AAWP' '_$s8AppState20DeviceUpdateRegistryCACycfC' '_$s8AppState20DeviceUpdateRegistryCMa'  > need-AppState.txt
           printf '%s\n' '_$s5TeaDB10ExpressionOMa' '_$s5TeaDB2eeoiyAA10ExpressionOSS_AA14QueryValueType_ptF' '_$s5TeaDB4JSONV5valuexvg' '_$s5TeaDB4JSONVMn' '_$s5TeaDB5QueryC3allSayxGyKFTj' '_$s5TeaDB5QueryC5first_7orderByxSgAA10ExpressionO_AA05OrderF0OSgtKFTj' '_$s5TeaDB5QueryC5where_7orderBy5limitSayxGAA10ExpressionO_AA05OrderF0OSgSiSgtKFTj' '_$s5TeaDB5TableC5queryAA5QueryCyxGvgTj' '_$s5TeaDB5TableC6deleteAA6DeleteCyxGvgTj' '_$s5TeaDB6ColumnC5valuexSgvgTj' '_$s5TeaDB6ColumnC5valuexSgvgTq' '_$s5TeaDB6ColumnC5valuexSgvpMV' '_$s5TeaDB6ColumnC5valuexSgvsTj' '_$s5TeaDB6ColumnCMn' '_$s5TeaDB6ColumnCyxGs23CustomStringConvertibleAAMc' '_$s5TeaDB6DeleteC3allyyKFTj' '_$s5TeaDB7OrderByO10descendingyACSS_tcACmFWC' '_$s5TeaDB7OrderByOMa' '_$s5TeaDB7OrderByOMn' '_$s5TeaDB8DatabaseC8LocationOMa' '_$s5TeaDB8DatabaseC9CacheSizeOMa' '_$sSS5TeaDB10ColumnTypeAAWP' '_$sSS5TeaDB14QueryValueTypeAAWP' '_$sSb5TeaDB14QueryValueTypeAAWP'  > need-TeaDB.txt
@@ -75,7 +80,7 @@ jobs:
               sed 's/^_//' need-$M.txt | sort -u > $d/want-$M.txt
               echo "SY $arch $M wanted=$(grep -c . $d/want-$M.txt) exported=$(grep -c . $d/have-$M.txt) missing=$(comm -23 $d/want-$M.txt $d/have-$M.txt | grep -c .)"
               comm -23 $d/want-$M.txt $d/have-$M.txt | sed 's/^/SY missing /'
-              xcrun swiftc -target $arch-apple-macosx13.0 -emit-library $d/$M.o -o $d/lib$M.dylib -lsqlite3 -install_name @rpath/lib$M.dylib; echo "SY $arch $M dylib rc=$?"
+              xcrun swiftc -target $arch-apple-macosx13.0 -emit-library $d/$M.o -o $d/lib$M.dylib -lsqlite3 -Xlinker -install_name -Xlinker @rpath/lib$M.dylib; echo "SY $arch $M dylib rc=$?"
             done
           done
           arch=$(uname -m); d=o/$arch
@@ -99,4 +104,10 @@ jobs:
             n=$((n+1)); mkdir -p t$n; sed "$m" TeaDB.swift > t$n/TeaDB.swift
             cmp -s TeaDB.swift t$n/TeaDB.swift && echo "SY mutant teadb-$n not applied"
             run_teadb t$n/t t$n/TeaDB.swift mutant-teadb-$n
+          done
+          i=0
+          for c in 'String' '_: String' '_ column: String' 'column: String' 'String = ""' '(String)'; do
+            i=$((i+1)); printf 'public enum OrderBy { case descending(%s) }\n' "$c" > v$i.swift
+            $SC -parse-as-library -enable-library-evolution -module-name TeaDB -c v$i.swift -o v$i.o > v$i.log 2>&1
+            echo "SY variant $i [$c] $(xcrun nm -gU v$i.o | grep -o 'descending.*FWC')"
           done
