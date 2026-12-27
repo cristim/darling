@@ -12,4 +12,4 @@ jobs:
         run: |
           sw_vers
           clang -fno-objc-arc -framework AppKit p.m -o p
-          perl -e 'alarm 90; exec @ARGV' ./p < /dev/null 2>/dev/null || echo "rc $?"
+          perl -e 'alarm 90; exec @ARGV' ./p < /dev/null 2>&1 || echo "rc $?"
