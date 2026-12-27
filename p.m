@@ -51,6 +51,15 @@ static void pressEscape(void) {
 }
 @end
 
+static int clicks;
+@interface Target : NSObject
+@end
+@implementation Target
+- (void) click: (id) sender {
+    clicks++;
+}
+@end
+
 int main(void) {
     @autoreleasepool {
         [NSApplication sharedApplication];
@@ -69,21 +78,33 @@ int main(void) {
         }
         holds("the window is asked", 0, asked == 1);
 
-        // The focused view gets the key first, and the window clicks the button when the view passes the command on.
+        // A focused view gets the key first, and the window clicks the button when the view passes the command on.
+        NSWindow *dialog = [[NSPanel alloc] initWithContentRect: NSMakeRect(100, 100, 300, 200) styleMask: NSTitledWindowMask
+                                                        backing: NSBackingStoreBuffered defer: NO];
+        [dialog setReleasedWhenClosed: NO];
+        Target *target = [[Target alloc] init];
+        NSButton *cancel = [NSButton buttonWithTitle: @"cancel" target: target action: @selector(click:)];
+        NSButton *other = [NSButton buttonWithTitle: @"other" target: nil action: NULL];
+        NSTextField *field = [[NSTextField alloc] initWithFrame: NSMakeRect(10, 60, 200, 24)];
+        [cancel setKeyEquivalent: @"\e"];
+        [other setFrameOrigin: NSMakePoint(120, 0)];
+        for (NSView *view in @[cancel, other, field])
+            [[dialog contentView] addSubview: view];
+        [dialog makeKeyAndOrderFront: nil];
+        NSResponder *focus[] = {nil, other, field};
         for (int i = 0; i < 3; i++) {
-            NSAlert *alert = [[NSAlert alloc] init];
-            NSTextField *field = [[NSTextField alloc] initWithFrame: NSMakeRect(0, 0, 200, 24)];
-            [alert setMessageText: @"message"];
-            [alert addButtonWithTitle: @"One"];
-            [alert addButtonWithTitle: i == 2 ? @"Two" : @"Cancel"];
-            [alert setAccessoryView: field];
-            [alert layout];
-            [[alert window] setInitialFirstResponder: i == 1 ? (NSView *) [[alert buttons] objectAtIndex: 0] : field];
-            pressEscape();
-            holds("alert with a focused view", i, [alert runModal] == (i == 2 ? StillOpen : NSAlertSecondButtonReturn));
-            session++;
-            [[alert window] orderOut: nil];
+            [dialog makeFirstResponder: focus[i]];
+            [NSApp sendEvent: [NSEvent keyEventWithType: NSKeyDown location: NSZeroPoint modifierFlags: 0 timestamp: 0
+                                           windowNumber: [dialog windowNumber] context: nil characters: @"\e"
+                            charactersIgnoringModifiers: @"\e" isARepeat: NO keyCode: 53]];
+            holds("Escape with a focused view", i, clicks == i + 1);
         }
+        [dialog cancelOperation: nil];
+        holds("cancelOperation:", 0, clicks == 4);
+        [cancel setEnabled: NO];
+        [dialog cancelOperation: nil];
+        holds("disabled button", 0, clicks == 4);
+        [dialog orderOut: nil];
 
         struct { NSArray *titles; NSInteger escape, commandD; } alerts[] = {
             {@[], StillOpen, StillOpen},
