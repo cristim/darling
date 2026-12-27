@@ -14,3 +14,9 @@ jobs:
           sw_vers
           clang -fobjc-arc -Wno-nonnull -framework AppKit -framework Photos -framework PhotosUI -framework MapKit photosui_picker.m -o t
           ./t < /dev/null
+      - name: swift
+        if: always()
+        timeout-minutes: 3
+        run: |
+          swiftc -parse-as-library -swift-version 5 photosui_picker_swift.swift -o s
+          ./s < /dev/null
