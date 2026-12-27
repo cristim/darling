@@ -2,21 +2,17 @@ name: host-tests
 on: push
 permissions: {contents: read}
 jobs:
-  png:
+  copysource:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - run: |
           sudo apt-get update -qq && sudo apt-get install -qqy clang gobjc libpng-dev zlib1g-dev >/dev/null
-          git clone -q --filter=blob:none --no-checkout https://github.com/cristim/darling-cocotron c && cd c
-          git sparse-checkout set Onyx2D tests && git checkout -q fix/png-encoder-host-test && git log -1 --format='HT %h'
+          git clone -q --filter=blob:none --no-checkout https://github.com/darlinghq/darling-cocotron c && cd c
+          git sparse-checkout set Onyx2D AppKit tests && git checkout -q master
+          git -c user.name=t -c user.email=t@example.com pull -q --no-rebase --no-edit https://github.com/cristim/darling-cocotron feat/image-destination-copy-source || { echo "HT merge failed"; git diff --name-only --diff-filter=U | sed 's/^/HT conflict /'; exit 0; }
           export OBJC_CFLAGS="-I$(dirname $(find /usr/lib/gcc -name objc.h | head -1))/.." OBJC_LIBS="-L$(dirname $(find /usr/lib/gcc -name 'libobjc.so' | head -1)) -lobjc -lpthread"
-          t=tests/onyx2d-png-encoder-errors-host.sh
-          bash $t; echo "HT fixed test rc=$?"
-          mkdir -p m && cp Onyx2D/O2Encoder_PNG.m Onyx2D/O2ImageDestination.m m/
-          sed -i 's/written = written && !((O2PNGEncoderRef) self->_encoder)->_failed;/;/' m/O2ImageDestination.m; cmp -s m/O2ImageDestination.m Onyx2D/O2ImageDestination.m && echo "HT bug not planted"
-          rc=0; ONYX2D_SRC_DIR=$PWD/m bash $t || rc=$?; echo "HT planted bug rc=$rc (must not be 0)"
-          git checkout -q HEAD~1 -- tests; rc=0; bash $t >/dev/null 2>&1 || rc=$?; echo "HT old test rc=$rc (must not be 0)"
+          for t in onyx2d-image-destination-no-encoder-host onyx2d-png-encoder-errors-host onyx2d-image-resample-host; do rc=0; bash tests/$t.sh > o 2>&1 || rc=$?; grep -E 'error:|FAIL|PASS' o | head -5; echo "HT $t rc=$rc"; done
   defaults:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -25,4 +21,5 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -qqy clang gobjc libblocksruntime-dev >/dev/null
           git clone -q --filter=blob:none --no-checkout https://github.com/cristim/darling-foundation f && cd f
           git sparse-checkout set src tests && git checkout -q fix/own-exception-wording && git log -1 --format='HT %h'
-          rc=0; bash tests/nsuserdefaults-fast-host/run.sh 2>&1 | tail -25 || rc=$?; echo "HT defaults rc=$rc"
+          G=$(dirname $(find /usr/lib/gcc -name 'libobjc.so' | head -1)); export LIBRARY_PATH=$G CPATH=$G/include
+          rc=0; bash tests/nsuserdefaults-fast-host/run.sh > o 2>&1 || rc=$?; tail -25 o; echo "HT defaults rc=$rc"
