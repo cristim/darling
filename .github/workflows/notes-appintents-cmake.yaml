@@ -1,0 +1,104 @@
+name: AppIntents through CMake
+
+on:
+  push:
+    branches: ['ci-proof/notes-appintents-cmake']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-appintents:
+    name: Build AppIntents.framework (x86_64, arm64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+    - name: Checkout Darling
+      uses: actions/checkout@v4
+
+    # The submodule URLs are relative; point them at darlinghq, where the pinned commits are.
+    - name: Checkout submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
+        git submodule update --init --recursive --depth 1 --jobs 8
+
+    - name: Identify LFS-backed submodule revisions
+      id: lfs
+      run: |
+        echo "icu=$(git rev-parse HEAD:src/external/icu)" >> "$GITHUB_OUTPUT"
+        echo "swift=$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore LFS objects
+      uses: actions/cache@v4
+      with:
+        path: |
+          .git/modules/src/external/icu/lfs
+          .git/modules/src/external/swift/lfs
+        key: lfs-${{ steps.lfs.outputs.icu }}-${{ steps.lfs.outputs.swift }}
+
+    - name: Materialise LFS files
+      run: |
+        git -C src/external/icu lfs pull
+        git -C src/external/swift lfs pull
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install devscripts equivs debhelper ninja-build
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+
+    - name: Configure
+      run: |
+        swiftc --version
+        toolchain=$(dirname "$(dirname "$(readlink -f "$(command -v swiftc)")")")
+        echo "toolchain: $toolchain"
+        cmake -S . -B build -G Ninja \
+          -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON \
+          "-DDARLING_ARCHS=x86_64;arm64" \
+          "-DSWIFT_TOOLCHAIN=$toolchain" -DSWIFT_TOOLCHAIN_REQUIRED=ON
+
+    # Known race: the Swift module Darwin can be compiled twice at once, the second failing on 0.d.
+    - name: Build AppIntents
+      run: |
+        set -o pipefail
+        if ! cmake --build build --target AppIntents 2>&1 | tee build.log; then
+          grep -qE '0\.d\b' build.log || exit 1
+          echo "::warning::hit the 0.d depfile race, rerunning the build once"
+          cmake --build build --target AppIntents
+        fi
+
+    - name: Check the binary
+      run: |
+        nm=$(ls /usr/bin/llvm-nm* | sort -V | tail -n 1)
+        lipo=$(ls /usr/bin/llvm-lipo* | sort -V | tail -n 1)
+        bin=$(find build -type f -name AppIntents -path '*/AppIntents.framework/*' | head -n 1)
+        test -n "$bin" || { echo "no AppIntents binary"; exit 1; }
+        echo "binary: $bin"
+        file "$bin"
+        echo "slices: $("$lipo" -archs "$bin")"
+        sha256sum "$bin"
+        cat ci-proof/names/*.txt | sed '/^$/d' | sort -u > want.txt
+        echo "names wanted: $(wc -l < want.txt)"
+        rc=0
+        for arch in arm64 x86_64; do
+          "$lipo" "$bin" -verify_arch $arch || { echo "no $arch slice"; rc=1; continue; }
+          "$nm" --arch=$arch -gU "$bin" | awk '{print $NF}' | sort -u > have-$arch.txt
+          comm -23 want.txt have-$arch.txt > missing-$arch.txt
+          echo "== $arch: $(wc -l < have-$arch.txt) exported, $(wc -l < missing-$arch.txt) wanted names missing"
+          for list in ci-proof/names/*.txt; do
+            n=$(basename "$list" .txt)
+            echo "$arch PR $n: $(sed '/^$/d' "$list" | sort -u | comm -23 - have-$arch.txt | wc -l) missing of $(sed '/^$/d' "$list" | sort -u | wc -l)"
+          done
+          while read -r s; do
+            echo "missing $arch: $s"
+            echo "  $(echo "${s#_}" | swift demangle)"
+          done < missing-$arch.txt
+          test -s missing-$arch.txt && rc=1
+        done
+        echo "== /home/ occurrences in the binary: $( (grep -a -o '/home/' "$bin" || true) | wc -l)"
+        (grep -a -o '/home/[A-Za-z0-9_./-]\{0,80\}' "$bin" || true) | sort | uniq -c | sort -rn | head -20
+        exit $rc
