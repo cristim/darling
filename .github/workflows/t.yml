@@ -1,0 +1,15 @@
+name: item provider probe
+on: push
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - timeout-minutes: 5
+        run: |
+          sw_vers
+          clang -fobjc-arc -w -framework AppKit p.m -o p
+          ./p < /dev/null
