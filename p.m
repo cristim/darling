@@ -84,186 +84,23 @@ static NSCell *cellAt(int index) {
     return [[matrix cells] objectAtIndex: index];
 }
 
-static void testFocus(void) {
-    make();
-    expect("new", @"", -1, nil, @"a b c d e f");
-    [matrix setKeyCell: cellAt(2)];
-    [window makeFirstResponder: matrix];
-    expect("focus", @"", 0, @"a", @"a b c d e f");
-    [window makeFirstResponder: nil];
-    expect("leave", @"ended ", 0, nil, @"a b c d e f");
-
-    make();
-    [cellAt(0) setEnabled: NO];
-    [cellAt(1) setEditable: NO];
-    [window makeFirstResponder: matrix];
-    expect("focus, two cells not for editing", @"", 2, @"c", @"a b c d e f");
-
-    make();
-    [matrix selectText: nil];
-    expect("selectText:", @"", 0, @"a", @"a b c d e f");
+static void show(const char *step, id got) {
+    printf("%s: returns %s; selected %d key %d editing %d\n", step, got == nil ? "nil" : got == matrix ? "matrix" : got == [matrix selectedCell] ? "selected cell" : indexOf(got) >= 0 ? "other cell" : "other object", indexOf([matrix selectedCell]), indexOf([matrix keyCell]), editor() != nil);
 }
-
-static void testSelection(void) {
-    make();
-    [matrix selectCellAtRow: 1 column: 1];
-    expect("select", @"", 3, @"d", @"a b c d e f");
-    [matrix selectText: nil];
-    expect("selectText: while editing", @"ended ", 3, @"d", @"a b c d e f");
-
-    make();
-    holds("selectTextAtRow:column: returns the cell", [matrix selectTextAtRow: 2 column: 0] == cellAt(4));
-    expect("selectTextAtRow:column:", @"", 4, @"e", @"a b c d e f");
-    refusesBegin = YES;
-    type(@"x");
-    expect("type, refused", @"begin? ", 4, @"e", @"a b c d e f");
-    refusesBegin = NO;
-    type(@"x");
-    [messages setString: @""];
-    refusesEnd = YES;
-    holds("refused: returns nil", [matrix selectTextAtRow: 0 column: 1] == nil);
-    holds("refused: goes on editing", [[editor() string] isEqual: @"x"] && [matrix selectedCell] == cellAt(4) && [messages isEqual: @"end? "]);
-    [messages setString: @""];
-    [matrix selectCellAtRow: 0 column: 0];
-    holds("select, refused", [[editor() string] isEqual: @"x"] && [matrix selectedCell] == cellAt(4) && [messages isEqual: @"end? "]);
-    [messages setString: @""];
-    refusesEnd = NO;
-    [matrix selectTextAtRow: 0 column: 1];
-    expect("end allowed", @"end? ended ", 1, @"b", @"a b c d x f");
-    holds("no such cell", [matrix selectTextAtRow: 9 column: 9] == nil);
-    type(@"y");
-    [messages setString: @""];
-    [matrix selectCellAtRow: 2 column: 1];
-    expect("select another cell", @"end? ended ", 5, @"f", @"a y c d x f");
-
-    make();
-    [cellAt(3) setEnabled: NO];
-    holds("a disabled cell", [matrix selectTextAtRow: 1 column: 1] == nil);
-    [matrix selectCellAtRow: 1 column: 1];
-    expect("select a disabled cell", @"", 3, nil, @"a b c d e f");
-
-    make();
-    [cellAt(3) setEditable: NO];
-    [cellAt(3) setSelectable: NO];
-    holds("a cell without selectable text", [matrix selectTextAtRow: 1 column: 1] == nil);
-    [matrix selectCellAtRow: 1 column: 1];
-    expect("select a cell without selectable text", @"", 3, nil, @"a b c d e f");
-    [cellAt(3) setSelectable: YES];
-    [matrix selectCellAtRow: 1 column: 1];
-    expect("select a cell with selectable text", @"", 3, @"d", @"a b c d e f");
-
-    make();
-    [matrix removeFromSuperview];
-    [matrix selectCellAtRow: 1 column: 1];
-    expect("without a window", @"", 3, nil, @"a b c d e f");
-    holds("without a window: returns nil", [matrix selectTextAtRow: 1 column: 0] == nil);
-}
-
-static void testTab(void) {
-    make();
-    [matrix selectTextAtRow: 0 column: 0];
-    [editor() insertTab: nil];
-    expect("Tab", @"ended ", 1, @"b", @"a b c d e f");
-    type(@"x");
-    [messages setString: @""];
-    refusesEnd = YES;
-    [editor() insertTab: nil];
-    holds("Tab, refused", [[editor() string] isEqual: @"x"] && [matrix selectedCell] == cellAt(1) && [messages isEqual: @"end? "]);
-    refusesEnd = NO;
-    [messages setString: @""];
-    [cellAt(2) setEnabled: NO];
-    [cellAt(3) setEditable: NO];
-    [cellAt(3) setSelectable: NO];
-    [editor() insertTab: nil];
-    expect("Tab over two cells", @"end? ended ", 4, @"e", @"a x c d e f");
-    [editor() insertBacktab: nil];
-    expect("Backtab over two cells", @"ended ", 1, @"x", @"a x c d e f");
-
-    make();
-    [matrix setTabKeyTraversesCells: NO];
-    [matrix selectTextAtRow: 0 column: 0];
-    [editor() insertTab: nil];
-    expect("Tab does not traverse", @"ended ", 1, @"b", @"a b c d e f");
-
-    make();
-    [other setNextKeyView: matrix];
-    [matrix setNextKeyView: other];
-    [matrix selectTextAtRow: 2 column: 1];
-    [editor() insertTab: nil];
-    expect("Tab from the last cell", @"ended ", 5, nil, @"a b c d e f");
-    holds("the next view is edited", [other currentEditor] != nil);
-    [matrix selectTextAtRow: 0 column: 0];
-    [editor() insertBacktab: nil];
-    expect("Backtab from the first cell", @"ended ", 0, nil, @"a b c d e f");
-    holds("the previous view is edited", [other currentEditor] != nil);
-    [other setNextKeyView: nil];
-}
-
-static void click(int row, int column) {
-    NSRect frame = [matrix cellFrameAtRow: row column: column];
-    NSPoint point = [matrix convertPoint: NSMakePoint(NSMidX(frame), NSMidY(frame)) toView: nil];
-    NSEvent *down = [NSEvent mouseEventWithType: NSLeftMouseDown location: point modifierFlags: 0 timestamp: 0
-                                   windowNumber: [window windowNumber] context: nil eventNumber: 0 clickCount: 1 pressure: 1];
-    NSEvent *up = [NSEvent mouseEventWithType: NSLeftMouseUp location: point modifierFlags: 0 timestamp: 0
-                                 windowNumber: [window windowNumber] context: nil eventNumber: 0 clickCount: 1 pressure: 0];
-    [NSApp postEvent: up atStart: NO];
-    [matrix mouseDown: down];
-}
-
-// List mode is left out: see tests/appkit-matrix-list-mode-click.m.
-static void testClick(void) {
-    make();
-    click(1, 1);
-    expect("click", @"", 3, @"d", @"a b c d e f");
-    [editor() selectAll: nil];
-    type(@"x");
-    [messages setString: @""];
-    refusesEnd = YES;
-    click(0, 0);
-    holds("click, refused", [[editor() string] isEqual: @"x"] && [matrix selectedCell] == cellAt(3) && [messages isEqual: @"end? "]);
-    [messages setString: @""];
-    refusesEnd = NO;
-    click(0, 0);
-    expect("click another cell", @"end? ended ", 0, @"a", @"a b c x e f");
-}
-
-int main(void) {
-    @autoreleasepool {
-        [NSApplication sharedApplication];
-        messages = [[NSMutableString alloc] init];
-        delegate = [[Delegate alloc] init];
-        window = [[NSWindow alloc] initWithContentRect: NSMakeRect(100, 100, 300, 300) styleMask: NSTitledWindowMask
-                                               backing: NSBackingStoreBuffered defer: NO];
-        other = [[[NSTextField alloc] initWithFrame: NSMakeRect(10, 10, 100, 24)] autorelease];
-        [[window contentView] addSubview: other];
-        for (mode = NSRadioModeMatrix; mode <= NSTrackModeMatrix; mode++) {
-            testFocus();
-            testSelection();
-            testTab();
-            if (mode != NSListModeMatrix)
-                testClick();
-        }
-
-        make();
-        @autoreleasepool {
-            Delegate *gone = [[Delegate alloc] init];
-            [matrix setDelegate: (id) gone];
-            [gone release];
-        }
-        holds("a released delegate reads nil", [matrix delegate] == nil);
-        [window makeFirstResponder: matrix];
-        type(@"x");
-        holds("and gets no messages", [messages length] == 0);
-
-        NSForm *form = [[[NSForm alloc] initWithFrame: NSMakeRect(10, 100, 200, 100)] autorelease];
-        [form addEntry: @"One"];
-        [form addEntry: @"Two"];
-        [[window contentView] addSubview: form];
-        [form selectTextAtIndex: 1];
-        holds("selectTextAtIndex:", [form currentEditor] != nil && [form selectedRow] == 1);
-        [form selectTextAtIndex: 7];
-        holds("no such entry", [form selectedRow] == 1);
-        printf("%s\n", failures ? "FAIL" : "PASS");
+int main(void) { @autoreleasepool {
+    setvbuf(stdout, NULL, _IONBF, 0);
+    [NSApplication sharedApplication]; messages = [[NSMutableString alloc] init]; delegate = [[Delegate alloc] init];
+    window = [[NSWindow alloc] initWithContentRect: NSMakeRect(100, 100, 300, 300) styleMask: NSTitledWindowMask backing: NSBackingStoreBuffered defer: NO];
+    for (mode = 0; mode < 4; mode += 2) { printf("mode %d\n", mode);
+        make(); show("9 9, none selected", [matrix selectTextAtRow: 9 column: 9]); [cellAt(3) setEnabled: NO]; show("disabled", [matrix selectTextAtRow: 1 column: 1]);
+        [cellAt(3) setEnabled: YES]; [cellAt(3) setEditable: NO]; [cellAt(3) setSelectable: NO]; show("plain", [matrix selectTextAtRow: 1 column: 1]);
+        show("good", [matrix selectTextAtRow: 0 column: 1]); show("9 9, editing", [matrix selectTextAtRow: 9 column: 9]); show("plain, editing", [matrix selectTextAtRow: 1 column: 1]);
+        make(); [matrix selectTextAtRow: 0 column: 1]; type(@"x"); refusesEnd = YES; show("refused", [matrix selectTextAtRow: 0 column: 0]); show("refused, 9 9", [matrix selectTextAtRow: 9 column: 9]); show("refused, plain cell", ([cellAt(3) setSelectable: NO], [matrix selectTextAtRow: 1 column: 1])); refusesEnd = NO;
+        for (int k = 0; k < 4; k++) { make(); [matrix removeFromSuperview]; if (k == 1) [cellAt(3) setEnabled: NO]; if (k == 2) [cellAt(3) setSelectable: NO]; if (k == 3) [cellAt(3) setEditable: NO];
+            printf("no window, %s\n", k == 0 ? "editable" : k == 1 ? "disabled" : k == 2 ? "plain" : "selectable"); [matrix selectCellAtRow: 1 column: 1]; show("  selectCellAtRow", nil); printf("  state %d\n", (int) [cellAt(3) state]); [matrix selectCell: cellAt(3)]; show("  selectCell", nil); BOOL b = [matrix selectCellWithTag: 0]; show("  withTag", nil); (void) b; show("  selectText", [matrix selectTextAtRow: 1 column: 1]); [matrix selectText: nil]; show("  selectText:", nil);
+            [[window contentView] addSubview: matrix]; show("  added", nil); [window makeFirstResponder: matrix]; show("  focus", nil); }
+        make(); [matrix selectTextAtRow: 0 column: 1]; [cellAt(3) setSelectable: NO]; [matrix selectCellAtRow: 1 column: 1]; show("editing, select a plain cell", nil); printf("%s\n", [messages UTF8String]);
+        make(); [matrix selectTextAtRow: 0 column: 1]; type(@"x"); refusesEnd = YES; [cellAt(3) setSelectable: NO]; [messages setString: @""]; [matrix selectCellAtRow: 1 column: 1]; show("editing, refused, select a plain cell", nil); printf("%s\n", [messages UTF8String]); refusesEnd = NO;
     }
-    return failures != 0;
-}
+    printf("done\n");
+} return 0; }
