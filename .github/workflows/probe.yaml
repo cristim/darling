@@ -1,0 +1,22 @@
+name: flipped-draw-probe-mac
+on:
+  push:
+    branches:
+      - ci-proof/flipped-draw-mac
+permissions: {}
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26-intel, macos-26]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sw_vers; uname -m; ulimit -c 0
+          clang -Wno-deprecated-declarations flipped_draw_probe.m -o probe -framework AppKit -framework Foundation -framework CoreGraphics
+          ./probe
