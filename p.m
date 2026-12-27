@@ -26,27 +26,20 @@ int main(void)
 		Plain *plain = [[Plain alloc] initWithFrame:NSMakeRect(10, 10, 50, 50)]; [main.contentView addSubview:plain];
 		NSTextField *outer = [[NSTextField alloc] initWithFrame:NSMakeRect(100, 100, 200, 24)]; [main.contentView addSubview:outer];
 		[main makeKeyAndOrderFront:nil]; [NSApp activateIgnoringOtherApps:YES]; pump(1);
-		Src *src = [Src new];
-		// 1 table only, the parent's field in editing
-		[main makeFirstResponder:outer]; NSTableView *table = [[NSTableView alloc] initWithFrame:NSMakeRect(0, 0, 150, 80)]; [table addTableColumn:[[NSTableColumn alloc] initWithIdentifier:@"c"]]; table.dataSource = src;
-		NSView *box = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 150, 80)]; [box addSubview:table]; NSPopover *p = show(box, main.contentView, src, 0); pump(0.4);
-		printf("table: outerEditing %d appKeyIsMain %d appKeyIsPopover %d tableIsFirst %d\n", outer.currentEditor != nil, NSApp.keyWindow == main, NSApp.keyWindow == box.window, box.window.firstResponder == table);
-		type(NSApp.keyWindow); printf("table: typed in outer %d\n", outer.stringValue.length == 1); [p close]; pump(0.3);
-		// 2 plain view in a popover
-		for (int kind = 0; kind < 2; kind++) { Plain *in = [[Plain alloc] initWithFrame:NSMakeRect(10, 40, 40, 30)]; box = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 150, 80)]; [box addSubview:in]; if (kind) [box addSubview:[[NSTextField alloc] initWithFrame:NSMakeRect(10, 5, 100, 24)]];
-			p = show(box, main.contentView, src, NSPopoverBehaviorTransient); pump(0.4); click(in); printf("plain in popover %d: down %d up %d shown %d\n", kind, in->down, in->up, p.shown);
-			// 3 click in the parent with the popover open
-			plain->down = plain->up = 0; click(plain); printf("plain in parent %d: down %d up %d shown %d appKeyIsMain %d\n", kind, plain->down, plain->up, p.shown, NSApp.keyWindow == main); [p close]; pump(0.3); }
-		// 4 focus set in popoverWillShow
-		box = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 150, 80)]; NSTextField *a = [[NSTextField alloc] initWithFrame:NSMakeRect(5, 45, 100, 24)], *b = [[NSTextField alloc] initWithFrame:NSMakeRect(5, 5, 100, 24)]; [box addSubview:a]; [box addSubview:b]; src->focusSecond = YES; src->second = b;
-		p = show(box, main.contentView, src, 0); printf("focus: first %d second %d\n", a.currentEditor != nil, b.currentEditor != nil); src->focusSecond = NO;
-		// 5 performClose: to the popover window
-		src->should = src->will = 0; NSWindow *w = box.window; [w performClose:nil]; pump(0.3); printf("performClose: should %d will %d shown %d mainVisible %d\n", src->should, src->will, p.shown, main.visible); [p close]; pump(0.3); [main makeKeyAndOrderFront:nil]; pump(0.3);
-		// 6 parent is a panel, and nested popovers
-		NSPanel *panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(700, 300, 200, 150) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO]; [panel makeKeyAndOrderFront:nil]; pump(0.3);
-		box = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 150, 80)]; [box addSubview:[[NSTextField alloc] initWithFrame:NSMakeRect(10, 5, 100, 24)]]; p = show(box, panel.contentView, src, 0); pump(0.3); [p close]; pump(0.3); printf("panel: key back %d\n", NSApp.keyWindow == panel);
-		p = show(box, main.contentView, src, 0); pump(0.3); NSView *box2 = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 150, 80)]; [box2 addSubview:[[NSTextField alloc] initWithFrame:NSMakeRect(10, 5, 100, 24)]]; NSPopover *q = show(box2, box, src, 0); pump(0.3); [q close]; pump(0.3);
-		printf("nested: outer shown %d key back to outer %d main %d\n", p.shown, NSApp.keyWindow == box.window, NSApp.keyWindow == main);
+		Src *src = [Src new]; NSPopover *p; NSView *box;
+		NSTextField *(^field)(CGFloat) = ^(CGFloat y) { return [[NSTextField alloc] initWithFrame:NSMakeRect(5, y, 100, 24)]; };
+		// 1 the parent goes away
+		for (int kind = 0; kind < 6; kind++) {
+			box = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 150, 80)]; [box addSubview:field(5)]; src->should = src->will = 0; [main makeKeyAndOrderFront:nil]; pump(0.3);
+			p = show(box, main.contentView, src, kind / 2 % 3 == 0 ? 0 : kind / 2 % 3); pump(0.3); if (kind % 2) [main orderOut:nil]; else [main close]; pump(0.3);
+			printf("parent behavior %d %s: shown %d visible %d should %d will %d\n", kind / 2, kind % 2 ? "orderOut" : "close", p.shown, box.window.visible, src->should, src->will); [p close]; pump(0.2); }
+		[main makeKeyAndOrderFront:nil]; pump(0.3);
+		// 2 shown again while shown
+		box = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 150, 80)]; NSTextField *a = field(45), *b = field(5); [box addSubview:a]; [box addSubview:b]; p = show(box, main.contentView, src, 0); pump(0.2);
+		[box.window makeFirstResponder:b]; src->will = 0; [p showRelativeToRect:NSMakeRect(0, 0, 20, 20) ofView:main.contentView preferredEdge:NSRectEdgeMinY]; pump(0.2); printf("again: first %d second %d will %d\n", a.currentEditor != nil, b.currentEditor != nil, src->will); [p close]; pump(0.2);
+		// 3 fields linked by hand
+		box = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 150, 80)]; a = field(45); b = field(5); [box addSubview:a]; [box addSubview:b]; a.nextKeyView = b; b.nextKeyView = a; p = show(box, main.contentView, src, 0); pump(0.2);
+		printf("linked: first %d second %d\n", a.currentEditor != nil, b.currentEditor != nil); [p close]; pump(0.2);
 		puts("done");
 	}
 	return 0;
