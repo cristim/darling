@@ -13,7 +13,7 @@ int main(void) {
         NSString *const *name = dlsym(RTLD_DEFAULT, "NSAppearanceNameFunctionRow");
         CHECK(name != NULL && [*name isEqualToString: @"NSAppearanceNameFunctionRow"]);
 #if __OBJC2__
-        Ivar ivar = class_getInstanceVariable([NSPredicateEditor class], "_rootTrees");
+        Ivar ivar = class_getInstanceVariable(NSClassFromString(@"NSPredicateEditor"), "_rootTrees");
         const int *offset = dlsym(RTLD_DEFAULT, "OBJC_IVAR_$_NSPredicateEditor._rootTrees");
         CHECK(ivar != NULL && offset != NULL && *offset == ivar_getOffset(ivar));
 #endif
