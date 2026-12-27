@@ -1,0 +1,16 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/mac-pitch2']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          xcrun --sdk macosx clang -Wall -fno-objc-arc t.m -framework AppKit -framework MapKit -framework Foundation -o t && ./t || echo "Y2 exit $?"; D=$(xcrun --sdk macosx --show-sdk-path); echo "Y2 headers"; find $D/ -name "MKPitch*.h" | sed "s|.*/System|Y2 /System|"
