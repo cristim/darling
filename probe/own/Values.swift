@@ -66,7 +66,7 @@ public struct DenylistDescriptor: Hashable, Sendable {
 }
 
 public enum PrivacyValidation: Sendable {
-	case enabled(Set<DenylistDescriptor>)
+	case enabled(_ denylistDescriptors: Set<DenylistDescriptor>)
 	case disabled // GUESS: the name.
 	public var isEnabled: Bool { if case .enabled = self { true } else { false } }
 	public var denylistDescriptors: Set<DenylistDescriptor> { if case .enabled(let all) = self { all } else { [] } }
