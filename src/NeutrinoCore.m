@@ -102,7 +102,7 @@ EXPORT CGRect NUPixelRectToCGRect(NUPixelRect rect)
 // The names of the modes are our own.
 enum { roundUp, roundDown, roundNearest, roundToZero, roundToEvenSize };
 
-// macOS aborts for a mode that is not one of the first four.
+// macOS aborts for mode 4 here.
 static NSInteger pixel(CGFloat value, NSInteger mode)
 {
 	switch (mode) {
@@ -175,7 +175,7 @@ static BOOL isOrientation(NSInteger orientation)
 	return NO;
 }
 
-// macOS aborts for a number that is no orientation.
+// macOS aborts for 0.
 EXPORT NSInteger NUOrientationConcat(NSInteger first, NSInteger second)
 {
 	static const char table[8][8] = {

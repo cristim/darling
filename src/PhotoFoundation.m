@@ -79,7 +79,12 @@ EXPORT os_log_t PFUIGetLog(void)
 	return os_log_create("org.darlinghq.PhotoFoundation", "UI");
 }
 
-// The conversions of a format, without %%, as in "@ d"
+static BOOL isFlag(unichar character)
+{
+	return character > 0 && character < 128 && strchr("0123456789$.-+ #'*hlqLztj", character);
+}
+
+// The conversions of a format, as in "@ d". Only an exact %% is left out: formatters do not agree on forms like %'%.
 static NSArray *conversions(NSString *format)
 {
 	NSMutableArray *result = [NSMutableArray array];
@@ -87,10 +92,9 @@ static NSArray *conversions(NSString *format)
 	for (NSUInteger i = 0; i < length; i++) {
 		if ([format characterAtIndex:i] != '%') continue;
 		NSUInteger start = ++i;
-		while (i < length && strchr("0123456789$.-+ #'*hlqLztj", [format characterAtIndex:i])) i++;
-		if (i >= length) break;
-		if ([format characterAtIndex:i] == '%') continue;
-		[result addObject:[format substringWithRange:NSMakeRange(start, i + 1 - start)]];
+		while (i < length && isFlag([format characterAtIndex:i])) i++;
+		if (i == start && i < length && [format characterAtIndex:i] == '%') continue;
+		[result addObject:[format substringWithRange:NSMakeRange(start, MIN(i + 1, length) - start)]];
 	}
 	return result;
 }

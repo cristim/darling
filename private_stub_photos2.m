@@ -253,6 +253,12 @@ static void testCollections(void)
 	expect([even isEqual:([NSArray arrayWithObjects:@2, @4, nil])], "PFMapIndexes");
 	NSString *(*format)(NSString *, NSString *, ...) = find("PFStringWithValidatedFormat");
 	expect([format(@"%@ and %d", @"%@ %d", @"x", 5) isEqualToString:@"x and 5"], "PFStringWithValidatedFormat");
+#ifdef DARLING
+	// Our own rule for a wrong format: the arguments are not read, and the format is the result.
+	for (NSString *wrong in [NSArray arrayWithObjects:@"%d", @"%'%d", @"%'%@", @"%\u0131%d", @"100%", nil])
+		expect([format(wrong, @"") isEqualToString:wrong], "PFStringWithValidatedFormat, wrong format");
+	expect([format(@"100%%", @"") isEqualToString:@"100%"], "PFStringWithValidatedFormat, percent sign");
+#endif
 }
 
 static void testGrid(void)
