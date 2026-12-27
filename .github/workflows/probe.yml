@@ -1,0 +1,17 @@
+name: mapkit edges
+on: push
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: probe
+        run: |
+          cd probe; clang -fobjc-arc -framework AppKit -framework MapKit -framework CoreLocation v.m -o v 2> err && echo compiles || { grep error err | cut -c1-200; exit 0; }
+          echo "##### edges"; perl -e 'alarm 120; exec @ARGV' ./v 2>/dev/null || echo "exit $?"
