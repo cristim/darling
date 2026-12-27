@@ -8,18 +8,11 @@ jobs:
     steps:
       - run: |
           sudo apt-get update -qq && sudo apt-get install -qqy clang gobjc libpng-dev zlib1g-dev >/dev/null
-          git clone -q --filter=blob:none --no-checkout https://github.com/darlinghq/darling-cocotron c && cd c
-          git sparse-checkout set Onyx2D AppKit tests && git checkout -q master
-          git -c user.name=t -c user.email=t@example.com pull -q --no-rebase --no-edit https://github.com/cristim/darling-cocotron feat/image-destination-copy-source || { echo "HT merge failed"; git diff --name-only --diff-filter=U | sed 's/^/HT conflict /'; exit 0; }
+          git clone -q --filter=blob:none --no-checkout https://github.com/cristim/darling-cocotron c && cd c
+          git sparse-checkout set Onyx2D AppKit tests && git checkout -q ci-proof/2496-merged && git log -1 --format='HT %h'
           export OBJC_CFLAGS="-I$(dirname $(find /usr/lib/gcc -name objc.h | head -1))/.." OBJC_LIBS="-L$(dirname $(find /usr/lib/gcc -name 'libobjc.so' | head -1)) -lobjc -lpthread"
           for t in onyx2d-image-destination-no-encoder-host onyx2d-png-encoder-errors-host onyx2d-image-resample-host; do rc=0; bash tests/$t.sh > o 2>&1 || rc=$?; grep -E 'error:|FAIL|PASS' o | head -5; echo "HT $t rc=$rc"; done
-  defaults:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - run: |
-          sudo apt-get update -qq && sudo apt-get install -qqy clang gobjc libblocksruntime-dev >/dev/null
-          git clone -q --filter=blob:none --no-checkout https://github.com/cristim/darling-foundation f && cd f
-          git sparse-checkout set src tests && git checkout -q fix/own-exception-wording && git log -1 --format='HT %h'
-          G=$(dirname $(find /usr/lib/gcc -name 'libobjc.so' | head -1)); export LIBRARY_PATH=$G CPATH=$G/include
-          rc=0; bash tests/nsuserdefaults-fast-host/run.sh > o 2>&1 || rc=$?; tail -25 o; echo "HT defaults rc=$rc"
+          m() { rm -rf m; mkdir m; cp -r Onyx2D AppKit m/; sed -i "$2" m/Onyx2D/O2ImageDestination.m; cmp -s m/Onyx2D/O2ImageDestination.m Onyx2D/O2ImageDestination.m && echo "HT $1: not planted"; rc=0; SRC_DIR=$PWD/m bash tests/onyx2d-image-destination-no-encoder-host.sh > o 2>&1 || rc=$?; echo "HT planted $1 rc=$rc: $(grep -m1 -E 'FAIL|error:|ERROR' o | cut -c1-120)"; }
+          m no-finalize '/^bool O2ImageDestinationCopyImageSource/,/^}/s/O2ImageDestinationFinalize(self)/true/'
+          m finalize-ignores-image 's/ && self->_hasImage;/;/'
+          m never-has-image 's/_hasImage = true/_hasImage = false/'
