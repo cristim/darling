@@ -56,52 +56,18 @@ static void both(const char *name, NSString *text, BOOL rich, NSRange sel, B blo
 int main(void) { @autoreleasepool {
     setvbuf(stdout, NULL, _IONBF, 0); [NSApplication sharedApplication]; r = [[R alloc] init];
     w = [[NSWindow alloc] initWithContentRect: NSMakeRect(100, 100, 300, 300) styleMask: NSWindowStyleMaskTitled backing: NSBackingStoreBuffered defer: NO];
-    NSRange N = NSMakeRange(NSNotFound, 0); NSPasteboard *g = [NSPasteboard generalPasteboard];
-    both("cut", @"one two", YES, NSMakeRange(0, 3), ^(NSTextView *v) { [v cut: nil]; });
-    [g clearContents]; [g setString: @"P" forType: NSPasteboardTypeString];
-    both("paste", @"one two", YES, N, ^(NSTextView *v) { [v paste: nil]; });
-    both("marked", @"one two", YES, N, ^(NSTextView *v) { [v setMarkedText: @"m" selectedRange: NSMakeRange(1, 0) replacementRange: NSMakeRange(NSNotFound, 0)]; printf(" marked %d", [v hasMarkedText]); [v unmarkText]; });
-    both("insertCompletion", @"alp", YES, N, ^(NSTextView *v) { [v insertCompletion: @"alphabet" forPartialWordRange: NSMakeRange(0, 3) movement: NSRightTextMovement isFinal: YES]; });
-    both("insertCompletion not final", @"alp", YES, N, ^(NSTextView *v) { [v insertCompletion: @"alphabet" forPartialWordRange: NSMakeRange(0, 3) movement: NSOtherTextMovement isFinal: NO]; });
-    both("transpose", @"one two", YES, NSMakeRange(2, 0), ^(NSTextView *v) { [v transpose: nil]; });
-    both("transposeWords", @"one two", YES, NSMakeRange(3, 0), ^(NSTextView *v) { [v transposeWords: nil]; });
-    both("deleteForward at the end", @"one two", YES, N, ^(NSTextView *v) { [v deleteForward: nil]; });
-    both("deleteBackward at the start", @"one two", YES, NSMakeRange(0, 0), ^(NSTextView *v) { [v deleteBackward: nil]; });
-    both("deleteToEndOfLine at the end", @"one two", YES, N, ^(NSTextView *v) { [v deleteToEndOfLine: nil]; });
-    both("alignment range", @"one two", YES, N, ^(NSTextView *v) { [v setAlignment: NSTextAlignmentRight range: NSMakeRange(0, 7)]; });
-    both("alignRight", @"one two", YES, N, ^(NSTextView *v) { [v alignRight: nil]; });
-    both("direction range", @"one two", YES, N, ^(NSTextView *v) { [v setBaseWritingDirection: NSWritingDirectionRightToLeft range: NSMakeRange(0, 7)]; });
-    NSData *rtf = [[[[NSAttributedString alloc] initWithString: @"R"] autorelease] RTFFromRange: NSMakeRange(0, 1) documentAttributes: [NSDictionary dictionary]];
-    both("replace with RTF", @"one two", YES, N, ^(NSTextView *v) { [v replaceCharactersInRange: NSMakeRange(0, 3) withRTF: rtf]; });
-    both("replace with string", @"one two", YES, N, ^(NSTextView *v) { [v replaceCharactersInRange: NSMakeRange(0, 3) withString: @"x"]; });
-    both("setTextColor", @"one two", NO, N, ^(NSTextView *v) { [v setTextColor: [NSColor redColor]]; });
-    both("underline", @"one two", YES, NSMakeRange(0, 3), ^(NSTextView *v) { [v underline: nil]; });
-    NSColorPanel *cp = [NSColorPanel sharedColorPanel];
-    both("changeColor plain", @"one two", NO, NSMakeRange(0, 3), ^(NSTextView *v) { [cp setColor: [NSColor redColor]]; [v changeColor: cp]; });
-    both("changeColor rich", @"one two", YES, NSMakeRange(0, 3), ^(NSTextView *v) { [cp setColor: [NSColor blueColor]]; [v changeColor: cp]; });
-    both("insertNewline", @"one", YES, N, ^(NSTextView *v) { [v insertNewline: nil]; });
-    for (int refuse = 1; refuse >= 0; refuse--) {
-        NSTextView *v = fresh(@"one", YES); type(v, @"x"); [v breakUndoCoalescing]; [w makeFirstResponder: nil]; [w makeFirstResponder: v]; noBegin = refuse;
-        printf("\nundo first, %s:", refuse ? "refused" : "agreed"); NSUInteger l = [[v string] length]; [[v undoManager] undo]; printf(" | length %d to %d | leave", (int) l, (int) [[v string] length]); [w makeFirstResponder: nil]; printf("\n");
-    }
-    NSTextView *v = fresh(@"one", YES); noChange = YES; printf("agrees, refuses the change:"); type(v, @"x"); printf(" | again"); type(v, @"y"); printf(" | leave"); [w makeFirstResponder: nil]; printf("\n");
-    v = fresh(@"one", YES); [w makeFirstResponder: nil]; noBegin = YES; printf("not focused after leaving without a change:"); type(v, @"x"); printf(" | length %d", (int) [[v string] length]); noBegin = NO; type(v, @"x"); printf(" | agreed, length %d\n", (int) [[v string] length]);
-    v = fresh(@"one", YES); type(v, @"z"); [w makeFirstResponder: nil]; noBegin = YES; printf("\nnot focused after editing:"); type(v, @"x"); printf(" | length %d\n", (int) [[v string] length]);
-    fresh(@"", YES); v = [[[NSTextView alloc] initWithFrame: NSMakeRect(10, 10, 200, 100)] autorelease]; [w makeFirstResponder: nil]; [v setDelegate: (id) r]; [[w contentView] addSubview: v]; noBegin = YES; printf("\nnever focused:"); type(v, @"x"); printf(" | length %d", (int) [[v string] length]); noBegin = NO; type(v, @"x"); printf(" | agreed, length %d | again", (int) [[v string] length]); type(v, @"y"); printf("\n"); [v removeFromSuperview];
-    v = fresh(@"one", YES); [v setFieldEditor: YES]; printf("field editor Return without a change:"); [v insertNewline: nil]; printf(" first %d | type", [w firstResponder] == v); type(v, @"x"); printf(" | Return"); [v insertNewline: nil]; printf(" | type"); type(v, @"y"); printf(" | Tab"); [v insertTab: nil]; printf(" | leave"); [w makeFirstResponder: nil]; printf("\n");
-    v = fresh(@"one", YES); leaveInBegin = YES; printf("leaves in begin:"); type(v, @"x"); printf(" | length %d first %d\n", (int) [[v string] length], [w firstResponder] == v);
-    v = fresh(@"one", YES); typeInBegin = YES; printf("types in begin:"); type(v, @"x"); printf(" | length %d | leave", (int) [[v string] length]); [w makeFirstResponder: nil]; printf("\n");
-    v = fresh(@"placeholder", YES); clearInBegan = YES; printf("clears in began, type:"); @try { type(v, @"x"); } @catch (id e) { printf(" RAISED"); } printf(" | length %d\n", (int) [[v string] length]);
-    v = fresh(@"placeholder", YES); clearInBegan = YES; printf("clears in began, marked:"); @try { [v setMarkedText: @"m" selectedRange: NSMakeRange(1, 0) replacementRange: NSMakeRange(NSNotFound, 0)]; } @catch (id e) { printf(" RAISED"); } printf(" | length %d\n", (int) [[v string] length]);
-    v = fresh(@"placeholder", YES); clearInBegan = YES; printf("clears in began, paste:"); @try { [v paste: nil]; } @catch (id e) { printf(" RAISED"); } printf(" | length %d\n", (int) [[v string] length]);
+    NSRange N = NSMakeRange(NSNotFound, 0);
     fresh(@"", YES); [V removeFromSuperview];
     NSTextField *f = [[[NSTextField alloc] initWithFrame: NSMakeRect(10, 10, 150, 24)] autorelease]; V = f; [[w contentView] addSubview: f]; [f setStringValue: @"abc"]; [f setDelegate: (id) r]; [f setFormatter: [[[NSNumberFormatter alloc] init] autorelease]];
     printf("field, Return without a change:"); [w makeFirstResponder: f]; [ed(f) insertNewline: nil]; printf(" | Tab"); [ed(f) insertTab: nil]; printf("\nfield, number formatter, set by program:"); [w makeFirstResponder: nil]; [w makeFirstResponder: f]; [ed(f) setString: @"abc"]; printf(" ret %d", [w makeFirstResponder: nil]); printf("\nfield, number formatter, typed:"); [w makeFirstResponder: f]; [ed(f) selectAll: nil]; type(f, @"abc"); printf(" ret %d\n", [w makeFirstResponder: nil]); [ed(f) setString: @"1"]; [w makeFirstResponder: nil]; [f removeFromSuperview];
     NSComboBox *c = [[[NSComboBox alloc] initWithFrame: NSMakeRect(10, 10, 150, 26)] autorelease]; V = c; [[w contentView] addSubview: c]; [c addItemsWithObjectValues: [NSArray arrayWithObjects: @"red", @"green", nil]]; [c setDelegate: (id) r];
     printf("combo, select by program:"); [w makeFirstResponder: c]; [c selectItemAtIndex: 1]; printf(" | leave"); [w makeFirstResponder: nil];
-    for (int refuse = 1; refuse >= 0; refuse--) { noBegin = NO; [w makeFirstResponder: c]; noBegin = refuse; printf("\ncombo, moveDown, %s:", refuse ? "refused" : "agreed"); [ed(c) doCommandBySelector: @selector(moveDown:)]; printf(" | length %d index %d | again", (int) [[ed(c) string] length], (int) [c indexOfSelectedItem]); [ed(c) doCommandBySelector: @selector(moveDown:)]; printf(" | leave"); [w makeFirstResponder: nil]; }
     printf("\n"); [c removeFromSuperview];
     NSPasteboard *dp = [NSPasteboard pasteboardWithUniqueName]; [dp clearContents]; [dp setString: @"D" forType: NSPasteboardTypeString];
     both("drop", @"one two", YES, N, ^(NSTextView *t) { Drag *d = [[[Drag alloc] init] autorelease]; d->p = dp; d->at = [t convertPoint: NSMakePoint(10, 8) toView: nil]; printf(" entered %d", (int) [t draggingEntered: (id) d]); BOOL ok = [t prepareForDragOperation: (id) d]; printf(" prepare %d", ok); if (ok) printf(" perform %d", [t performDragOperation: (id) d]); });
+    { NSTextView *v = fresh(@"one", YES); type(v, @"x"); printf("\nundo while editing:"); [[v undoManager] undo]; printf(" | leave"); [w makeFirstResponder: nil]; printf("\n"); }
+    { NSTextView *v = fresh(@"one", YES); [w makeFirstResponder: nil]; printf("\nunfocused, refuses the end:"); noEnd = YES; type(v, @"x"); printf(" | again"); type(v, @"y"); printf(" | length %d\n", (int) [[v string] length]); }
+    { NSTextView *v = fresh(@"one", YES); [w makeFirstResponder: nil]; printf("unfocused, refuses the change:"); noChange = YES; type(v, @"x"); printf(" | again"); type(v, @"y"); printf(" | focus"); noChange = NO; [w makeFirstResponder: v]; type(v, @"z"); printf("\n"); }
+    { NSTextView *v = fresh(@"one", YES); [w makeFirstResponder: nil]; printf("\nunfocused, attributes:"); [v alignRight: nil]; printf(" | marked"); [v setMarkedText: @"m" selectedRange: NSMakeRange(1, 0) replacementRange: NSMakeRange(NSNotFound, 0)]; printf(" | unmark"); [v unmarkText]; printf("\n"); }
     printf("done\n");
 } return 0; }
