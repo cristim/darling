@@ -4,6 +4,8 @@ name: Darling nightly native
 # distribution that gets packages. Reusable.
 
 on:
+  push:
+    branches: [ci-proof/in6-native]
   workflow_call:
   workflow_dispatch:
 
