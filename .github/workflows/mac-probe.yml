@@ -1,0 +1,23 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/five-fixes']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e; mkdir -p out
+          for n in S C; do cp shape$n.swift m.swift; xcrun swiftc -O -target x86_64-apple-macos15 -module-name CoreLocation -enable-library-evolution -parse-as-library -emit-library m.swift -o lib$n.dylib 2>&1 | grep error: | sed 's/^/SY err /'; nm -gU lib$n.dylib | awk '{print $NF}' | sort > $n.names; done
+          diff S.names C.names | grep '^[<>]' | while read -r s x; do echo "SY $s $x $(xcrun swift-demangle -compact "$x")"; done
+          for a in x86_64 arm64; do xcrun swiftc -O -swift-version 5 -parse-as-library -target $a-apple-macos15 cloudkit_database_async.swift -o out/database_async.$a 2>&1 | grep error: | sed 's/^/SY err /'; echo "SY $a configuredWith: $(nm -u out/database_async.$a | grep -o '_\$s[^ ]*configuredWith[^ ]*' | tr '\n' ' ')"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bins
+          path: out
