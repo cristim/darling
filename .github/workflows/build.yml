@@ -47,10 +47,12 @@ jobs:
     - name: PhotosUI
       run: |
         t=$(ninja -C build -t targets all | grep -oE '^photosui_[a-z0-9_]+: phony' | cut -d: -f1)
-        cmake --build build --target MapKit Photos PhotosUI_macOS PhotosUI Foundation_lipo AppKit $t > p.log 2>&1 || { grep -A25 FAILED p.log | head -90; tail -20 p.log; exit 1; }
+        ninja -C build -t targets all | cut -d: -f1 > targets
+        b=$(for l in Foundation AppKit; do grep -xE "${l}_lipo|$l" targets | sort -r | head -1; done); echo "libraries:" $b; [ $(echo $b | wc -w) = 2 ]
+        cmake --build build --target MapKit Photos PhotosUI_macOS PhotosUI $b $t > p.log 2>&1 || { grep -A25 FAILED p.log | head -90; tail -20 p.log; exit 1; }
         grep -nE '(PhotosUI|PHCloudIdentifier|MKTypes|photosui_).*warning:' p.log | head -20 || true
         cp build/src/frameworks/PhotosUI/macos/PhotosUI dist/; cp "$(find build -path '*Photos/Photos' -type f | head -1)" dist/
-        cp "$(find build -path '*foundation*/Foundation' -type f | head -1)" "$(find build -path '*cocotron*/AppKit' -type f | head -1)" dist/
+        for l in foundation/Foundation cocotron/AppKit; do f=$(find build -path "*external/${l%/*}*/${l#*/}" -type f -size +100k | head -1); echo "$l: $f"; cp "$f" dist/; done
         for f in $t; do cp "$(find build -name $f -type f | head -1)" dist/; done; file dist/*
         command -v llvm-nm > /dev/null && nm=llvm-nm || nm=$(ls /usr/bin/llvm-nm-* | head -1)
         for a in arm64 x86_64; do echo "$a"; $nm --defined-only -g --arch=$a dist/PhotosUI | awk '{print $NF}' | sort; done
