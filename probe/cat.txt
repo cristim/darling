@@ -1,0 +1,16 @@
+/System/iOSSupport/System/Library/PrivateFrameworks/BookLibrary.framework/Versions/A/BookLibrary	_OBJC_CLASS_$_BLDownloadQueue
+/System/iOSSupport/System/Library/PrivateFrameworks/DataDetectorsUI.framework/Versions/A/DataDetectorsUI	_kDataDetectorsSourceRectKey
+/System/iOSSupport/System/Library/PrivateFrameworks/DataDetectorsUI.framework/Versions/A/DataDetectorsUI	_kDDRVInteractionDidFinishNotification
+/System/iOSSupport/System/Library/PrivateFrameworks/DataDetectorsUI.framework/Versions/A/DataDetectorsUI	_OBJC_CLASS_$_DDRevealBridge
+/System/iOSSupport/System/Library/PrivateFrameworks/FMCoreUI.framework/Versions/A/FMCoreUI	_OBJC_CLASS_$_FMDistanceBadge
+/System/iOSSupport/System/Library/PrivateFrameworks/FMCoreUI.framework/Versions/A/FMCoreUI	_OBJC_METACLASS_$_FMDistanceBadge
+/System/iOSSupport/System/Library/PrivateFrameworks/HelpKit.framework/Versions/A/HelpKit	_OBJC_CLASS_$_HLPHelpViewController
+/System/iOSSupport/System/Library/PrivateFrameworks/HomeRecommendationEngine.framework/Versions/A/HomeRecommendationEngine	_OBJC_CLASS_$_HREActionSetRecommendation
+/System/iOSSupport/System/Library/PrivateFrameworks/HomeRecommendationEngine.framework/Versions/A/HomeRecommendationEngine	_OBJC_CLASS_$_HREArriveHomeTemplate
+/System/iOSSupport/System/Library/PrivateFrameworks/HomeRecommendationEngine.framework/Versions/A/HomeRecommendationEngine	_OBJC_CLASS_$_HREAutoArriveHomeTemplate
+/System/iOSSupport/System/Library/PrivateFrameworks/HomeRecommendationEngine.framework/Versions/A/HomeRecommendationEngine	_OBJC_CLASS_$_HRERecommendation
+/System/iOSSupport/System/Library/PrivateFrameworks/HomeRecommendationEngine.framework/Versions/A/HomeRecommendationEngine	_OBJC_CLASS_$_HRERecommendationEngine
+/System/iOSSupport/System/Library/PrivateFrameworks/HomeRecommendationEngine.framework/Versions/A/HomeRecommendationEngine	_OBJC_CLASS_$_HRETriggerRecommendation
+/System/iOSSupport/System/Library/PrivateFrameworks/NewsAnalytics.framework/Versions/A/NewsAnalytics	_OBJC_CLASS_$_NYAssembly
+/System/iOSSupport/System/Library/PrivateFrameworks/ScreenTimeUI.framework/Versions/A/ScreenTimeUI	_OBJC_CLASS_$_STLockoutViewController
+/System/iOSSupport/System/Library/PrivateFrameworks/TSReading.framework/Versions/A/TSReading	_TSDBitmapContextCreate
