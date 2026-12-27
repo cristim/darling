@@ -2,9 +2,9 @@
 //
 // TeaDB.framework: the typed layer over SQLite that Stocks and Weather bind.
 //
-// The names those applications bind include no initializer of Database, Table or Column and no way to create or
-// insert, so none is public here: the initializers and Database.execute are internal (the test compiles this file
-// into its own module). Database.Location and Database.CacheSize have no known cases.
+// Only what those applications bind is public. They bind no initializer of Database, Table or Column and nothing that
+// creates or inserts, so the initializers are internal (the test compiles this file into its own module).
+// Database.Location and Database.CacheSize have no known cases.
 
 @_implementationOnly import _TeaDBShims
 
@@ -37,12 +37,10 @@ struct DatabaseError: Error {
     let message: String
 }
 
-enum SQLValue: Equatable {
+enum SQLValue {
     case null
     case integer(Int64)
-    case real(Double)
     case text(String)
-    case blob([UInt8])
 
     init(_ value: any QueryValueType) throws {
         switch value {
@@ -56,11 +54,8 @@ enum SQLValue: Equatable {
 typealias Row = [String: SQLValue]
 
 // Backticks, not double quotes: SQLite reads an unknown "name" as a string literal instead of failing.
-func quoted(_ identifier: String) throws -> String {
-    guard !identifier.utf8.contains(0) else {
-        throw DatabaseError(code: SQLITE_MISUSE, message: "identifier contains NUL")
-    }
-    return "`" + identifier.split(separator: "`", omittingEmptySubsequences: false).joined(separator: "``") + "`"
+func quoted(_ identifier: String) -> String {
+    "`" + identifier.split(separator: "`", omittingEmptySubsequences: false).joined(separator: "``") + "`"
 }
 
 public class Database {
@@ -69,13 +64,10 @@ public class Database {
 
     private var handle: OpaquePointer?
 
-    init(path: String, create: Bool = false) throws {
-        let flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX | (create ? SQLITE_OPEN_CREATE : 0)
-        let code = sqlite3_open_v2(path, &handle, flags, nil)
+    init(path: String) throws {
+        let code = sqlite3_open_v2(path, &handle, SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX, nil)
         // A failed open still returns a handle to close; deinit does it.
         guard code == SQLITE_OK else { throw error(code) }
-        // Opening reads nothing: this makes a file that is no database fail here.
-        _ = try execute("PRAGMA schema_version")
     }
 
     deinit {
@@ -97,13 +89,10 @@ public class Database {
             switch value {
             case .null: code = sqlite3_bind_null(statement, index)
             case .integer(let integer): code = sqlite3_bind_int64(statement, index, integer)
-            case .real(let real): code = sqlite3_bind_double(statement, index, real)
             case .text(let text):
                 // With an explicit length, a NUL does not cut the string.
                 let bytes = Array(text.utf8CString)
                 code = sqlite3_bind_text(statement, index, bytes, Int32(bytes.count - 1), transient)
-            case .blob(let blob):
-                code = sqlite3_bind_blob(statement, index, blob, Int32(blob.count), transient)
             }
             guard code == SQLITE_OK else { throw error(code) }
         }
@@ -114,22 +103,22 @@ public class Database {
             guard code == SQLITE_ROW else { throw error(code) }
             var row = Row()
             for column in 0..<sqlite3_column_count(statement) {
-                row[String(cString: sqlite3_column_name(statement, column))] = read(statement, column)
+                row[String(cString: sqlite3_column_name(statement, column))] = try read(statement, column)
             }
             rows.append(row)
         }
     }
 
-    private func read(_ statement: OpaquePointer?, _ column: Int32) -> SQLValue {
-        func bytes(_ start: UnsafeRawPointer?) -> [UInt8] {
-            [UInt8](UnsafeRawBufferPointer(start: start, count: Int(sqlite3_column_bytes(statement, column))))
-        }
+    private func read(_ statement: OpaquePointer?, _ column: Int32) throws -> SQLValue {
         switch sqlite3_column_type(statement, column) {
+        case SQLITE_NULL: return .null
         case SQLITE_INTEGER: return .integer(sqlite3_column_int64(statement, column))
-        case SQLITE_FLOAT: return .real(sqlite3_column_double(statement, column))
-        case SQLITE_TEXT: return .text(String(decoding: bytes(sqlite3_column_text(statement, column)), as: UTF8.self))
-        case SQLITE_BLOB: return .blob(bytes(sqlite3_column_blob(statement, column)))
-        default: return .null
+        case SQLITE_TEXT:
+            let start = sqlite3_column_text(statement, column)
+            let count = Int(sqlite3_column_bytes(statement, column))
+            return .text(String(decoding: UnsafeBufferPointer(start: start, count: count), as: UTF8.self))
+        // No listed name can ask for a real or a blob.
+        default: throw DatabaseError(code: SQLITE_MISMATCH, message: "unsupported column type")
         }
     }
 }
@@ -167,14 +156,14 @@ public class Query<Element> {
     }
 
     private func select(_ expression: Expression?, orderBy: OrderBy?, limit: Int?) throws -> [Element] {
-        var sql = "SELECT * FROM " + (try quoted(table.name))
+        var sql = "SELECT * FROM " + quoted(table.name)
         var bindings: [SQLValue] = []
         if case .equal(let column, let value) = expression {
-            sql += " WHERE \(try quoted(column)) = ?"
+            sql += " WHERE \(quoted(column)) = ?"
             bindings.append(try SQLValue(value))
         }
         if case .descending(let column) = orderBy {
-            sql += " ORDER BY \(try quoted(column)) DESC"
+            sql += " ORDER BY \(quoted(column)) DESC"
         }
         if let limit {
             sql += " LIMIT ?"
