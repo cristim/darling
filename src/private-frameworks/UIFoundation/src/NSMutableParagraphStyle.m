@@ -70,8 +70,6 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 
 - (void) setHorizontalAlignment: (NSInteger) alignment {
     UIF_EXTRA_NSParagraphStyle(self)->_horizontalAlignment = alignment;
-    if (UIF_EXTRA_NSParagraphStyle(self)->_alignment == NSTextAlignmentJustified)
-        return;
     // Not alignment - 2: the values of NSTextAlignmentRight and NSTextAlignmentCenter are swapped on arm64.
     if (alignment == 2)
         UIF_EXTRA_NSParagraphStyle(self)->_alignment = NSTextAlignmentLeft;

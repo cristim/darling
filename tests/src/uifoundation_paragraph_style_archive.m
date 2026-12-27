@@ -14,7 +14,7 @@ static void expect(BOOL ok, NSString *what) {
     }
 }
 
-static NSDictionary *written(NSParagraphStyle *style) {
+static NSDictionary *written(id<NSCoding> style) {
     NSMutableData *data = [NSMutableData data];
     NSKeyedArchiver *coder = [[[NSKeyedArchiver alloc] initForWritingWithMutableData: data] autorelease];
     [style encodeWithCoder: coder];
@@ -22,7 +22,7 @@ static NSDictionary *written(NSParagraphStyle *style) {
     return [[NSPropertyListSerialization propertyListWithData: data options: 0 format: NULL error: NULL] objectForKey: @"$top"];
 }
 
-static NSParagraphStyle *readFrom(NSDictionary *values) {
+static id readAs(Class class, NSDictionary *values) {
     NSMutableData *data = [NSMutableData data];
     NSKeyedArchiver *coder = [[[NSKeyedArchiver alloc] initForWritingWithMutableData: data] autorelease];
     for (NSString *key in values) {
@@ -36,7 +36,11 @@ static NSParagraphStyle *readFrom(NSDictionary *values) {
     }
     [coder finishEncoding];
     NSKeyedUnarchiver *decoder = [[[NSKeyedUnarchiver alloc] initForReadingWithData: data] autorelease];
-    return [[[NSParagraphStyle alloc] initWithCoder: decoder] autorelease];
+    return [[[class alloc] initWithCoder: decoder] autorelease];
+}
+
+static NSParagraphStyle *readFrom(NSDictionary *values) {
+    return readAs([NSParagraphStyle class], values);
 }
 
 int main(void) {
@@ -78,12 +82,37 @@ int main(void) {
         expect([readFrom(@{}) alignment] == NSTextAlignmentLeft, @"no alignment is left");
         expect([[readFrom(@{}) tabStops] isEqual: [[NSParagraphStyle defaultParagraphStyle] tabStops]], @"no tab stops are the default ones");
 
+        for (NSInteger archived = 0; archived <= 4; archived++) {
+            NSTextTab *tab = [[[NSTextTab alloc] initWithTextAlignment: alignments[archived] location: 40.5 options: @{}] autorelease];
+            NSDictionary *fields = written(tab);
+            expect([[fields objectForKey: @"NSTextAlignment"] integerValue] == archived && [[fields objectForKey: @"NSLocation"] isEqual: @40.5] &&
+                   [[fields objectForKey: @"NSType"] integerValue] == (archived <= 2 ? archived : 0),
+                   [NSString stringWithFormat: @"tab with alignment %ld is written as %@", (long) archived, fields]);
+            NSTextTab *back = readAs([NSTextTab class], @{@"NSTextAlignment": @(archived), @"NSLocation": @40.5, @"NSType": @(archived <= 2 ? archived : 0)});
+            expect([back alignment] == alignments[archived] && [back location] == 40.5,
+                   [NSString stringWithFormat: @"tab with NSTextAlignment %ld is read as %ld at %g", (long) archived, (long) [back alignment], [back location]]);
+        }
+        for (NSInteger type = 0; type <= 3; type++) {
+            NSMutableParagraphStyle *style = [[[NSMutableParagraphStyle alloc] init] autorelease];
+            [style setTabStops: @[[[[NSTextTab alloc] initWithType: type location: 40.5] autorelease]]];
+            NSParagraphStyle *back = [NSKeyedUnarchiver unarchiveObjectWithData: [NSKeyedArchiver archivedDataWithRootObject: style]];
+            NSTextTab *tab = [[back tabStops] lastObject];
+            expect([[back tabStops] count] == 1 && (NSInteger) [tab tabStopType] == type && [tab location] == 40.5,
+                   [NSString stringWithFormat: @"tab of type %ld comes back as %ld", (long) type, (long) [tab tabStopType]]);
+        }
+        NSMutableParagraphStyle *none = [[[NSMutableParagraphStyle alloc] init] autorelease];
+        [none setTabStops: @[]];
+        NSParagraphStyle *back = [NSKeyedUnarchiver unarchiveObjectWithData: [NSKeyedArchiver archivedDataWithRootObject: none]];
+        expect([back tabStops] != nil && [[back tabStops] count] == 0, @"no tab stops at all survive archiving");
+
         if (access("/Volumes/SystemRoot", F_OK) == 0) {
             NSParagraphStyle *earlier = readFrom(@{@"Alignment": @(NSTextAlignmentCenter), @"LineSpacing": @3.5, @"MinimumLineHeight": @9.5,
                                                    @"TighteningFactor": @0.25, @"LineBreakMode": @4, @"HeaderLevel": @2});
             expect([earlier alignment] == NSTextAlignmentCenter && [earlier lineSpacing] == 3.5 && [earlier minimumLineHeight] == 9.5 &&
                    [earlier tighteningFactorForTruncation] == 0.25f && [earlier lineBreakMode] == NSLineBreakByTruncatingTail && [earlier headerLevel] == 2,
                    @"an archive of an earlier version is read");
+            NSTextTab *earlierTab = readAs([NSTextTab class], @{@"Type": @2, @"Alignment": @(NSTextAlignmentCenter), @"Location": @40.5});
+            expect([earlierTab alignment] == NSTextAlignmentCenter && [earlierTab location] == 40.5, @"a tab of an earlier version is read");
         }
     }
     printf(failures ? "FAILED\n" : "PASS\n");

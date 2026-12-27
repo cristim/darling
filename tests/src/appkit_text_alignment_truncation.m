@@ -222,13 +222,6 @@ static void testHorizontalAlignment(void) {
         CHECK(s.alignment == fromH[i].alignment, "horizontalAlignment %ld gives alignment %ld, expected %ld", (long) fromH[i].h,
               (long) s.alignment, (long) fromH[i].alignment);
     }
-    for (NSInteger h = 0; h <= 5; h++) {
-        NSMutableParagraphStyle *s = [[[NSMutableParagraphStyle alloc] init] autorelease];
-        s.alignment = NSTextAlignmentJustified;
-        [s setHorizontalAlignment: h];
-        CHECK([s horizontalAlignment] == h && s.alignment == NSTextAlignmentJustified,
-              "justified, then horizontalAlignment %ld: alignment %ld, horizontalAlignment %ld", (long) h, (long) s.alignment, (long) [s horizontalAlignment]);
-    }
     struct { NSTextAlignment alignment; NSInteger h; } fromAlignment[] = {
         {NSTextAlignmentLeft, 2}, {NSTextAlignmentRight, 3}, {NSTextAlignmentCenter, 4}, {NSTextAlignmentJustified, 0}, {NSTextAlignmentNatural, 0}};
     for (int i = 0; i < 5; i++) {
