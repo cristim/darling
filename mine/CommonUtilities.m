@@ -11,13 +11,18 @@
 static void *openFramework(NSString *name)
 {
 	if (![name length]) return NULL;
-	if ([[name pathExtension] isEqualToString:@"framework"]) {
-		NSString *binary = [[name lastPathComponent] stringByDeletingPathExtension];
-		return [name isAbsolutePath] ? dlopen([[name stringByAppendingPathComponent:binary] fileSystemRepresentation], RTLD_LAZY) : NULL;
+	NSArray *bundles = @[[NSString stringWithFormat:@"/System/Library/Frameworks/%@.framework", name],
+		[NSString stringWithFormat:@"/System/Library/PrivateFrameworks/%@.framework", name]];
+	// lastPathComponent first: it ignores a slash at the end.
+	if ([[[name lastPathComponent] pathExtension] isEqualToString:@"framework"]) {
+		if (![name isAbsolutePath]) return NULL;
+		bundles = @[name];
 	}
-	for (NSString *directory in @[@"Frameworks", @"PrivateFrameworks"]) {
-		NSString *path = [NSString stringWithFormat:@"/System/Library/%@/%@.framework/%@", directory, name, name];
-		void *framework = dlopen([path fileSystemRepresentation], RTLD_LAZY);
+	for (NSString *bundle in bundles) {
+		// For Mac Catalyst, dlopen would also find a framework that is only in /System/iOSSupport. macOS does not.
+		if (![[NSFileManager defaultManager] fileExistsAtPath:bundle]) continue;
+		NSString *binary = [[bundle lastPathComponent] stringByDeletingPathExtension];
+		void *framework = dlopen([[bundle stringByAppendingPathComponent:binary] fileSystemRepresentation], RTLD_LAZY);
 		if (framework) return framework;
 	}
 	return NULL;

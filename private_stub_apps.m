@@ -117,6 +117,7 @@ static void testTelephone(void)
 	NSString *domain = @"org.darlinghq.test.private-stub-apps";
 	id (*get)(id, id) = CALL(id, PHPreferencesGetValueInDomain, id, id);
 	void (*set)(id, id, id) = CALL(void, PHPreferencesSetValueInDomain, id, id, id);
+	set(@"key", nil, domain); // from a run that was stopped
 	expect(!get(@"key", domain), "preference before it is set");
 	set(@"key", @[@1, @"two"], domain);
 	expect([get(@"key", domain) isEqual:(@[@1, @"two"])], "preference");

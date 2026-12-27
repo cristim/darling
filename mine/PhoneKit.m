@@ -38,7 +38,8 @@ EXPORT void PHPreferencesSetValueInDomain(NSString *key, id value, NSString *dom
 	CFPreferencesAppSynchronize((CFStringRef)domain);
 }
 
-// Stubs. The domain that these two use is not known: on macOS a value that was set could not be read back, or found anywhere.
+// Stubs. The domain that these two use is not known: on macOS a value that was set could not be read back, or found with
+// `defaults find`.
 EXPORT id PHPreferencesGetValue(NSString *key)
 {
 	NSLog(@"PhoneKit: PHPreferencesGetValue is a stub, key %@", key);
