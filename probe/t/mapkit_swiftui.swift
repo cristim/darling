@@ -43,8 +43,9 @@ var windows: [NSWindow] = []
 
 @MainActor func settle(_ seconds: Double = 1) async { try? await Task.sleep(nanoseconds: UInt64(seconds * 1e9)) }
 
-@MainActor func open(_ view: some View) -> NSWindow {
-	let window = NSWindow(contentRect: NSRect(x: 50, y: 50, width: 400, height: 300), styleMask: [.titled], backing: .buffered, defer: false)
+/// A map may leave its annotation views unplaced while another window covers it.
+@MainActor func open(_ view: some View, x: CGFloat = 50, y: CGFloat = 50) -> NSWindow {
+	let window = NSWindow(contentRect: NSRect(x: x, y: y, width: 400, height: 300), styleMask: [.titled], backing: .buffered, defer: false)
 	window.isReleasedWhenClosed = false
 	window.contentView = NSHostingView(rootView: view.frame(width: 400, height: 300))
 	window.orderFrontRegardless()
@@ -242,7 +243,7 @@ struct Resized: View {
 }
 
 @MainActor func resizing() async {
-	let model = Model(), all = [UnitPoint.center, .bottom].map { (anchor: $0, window: open(Resized(model: model, anchor: $0))) }
+	let model = Model(), all = [(UnitPoint.center, 30.0), (.bottom, 370)].map { (anchor: $0.0, window: open(Resized(model: model, anchor: $0.0), x: 500, y: $0.1)) }
 	await settle(2)
 	model.radius = 6000
 	model.key = 7
