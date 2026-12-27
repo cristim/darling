@@ -1,0 +1,16 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/mac-axtest']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          xcrun clang -w t.m -framework Foundation -Wl,-undefined,dynamic_lookup -c -o t.o && xcrun clang t.o -framework Foundation -F$(xcrun --show-sdk-path)/System/Library/PrivateFrameworks -framework AXRuntime -o t && ./t || echo "exit code $?"
