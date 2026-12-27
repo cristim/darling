@@ -2743,3 +2743,9 @@ if (TARGET swiftSwiftUI AND TARGET swiftAppIntents AND TARGET swiftCoreLocation 
 		COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/with-display.sh ${DARLING_TEST_RUNNER} $<TARGET_FILE:mailui_swift_x86_64>)
 	set_tests_properties(mailui_swift_x86_64 PROPERTIES TIMEOUT 120 SKIP_RETURN_CODE 77)
 endif()
+endif()
+
+foreach (arch IN ITEMS x86_64 arm64)
+	add_darling_executable(appkit_stub_classes_${arch} ARCHS ${arch} SOURCES ${CMAKE_SOURCE_DIR}/src/external/cocotron/tests/appkit-stub-classes.m)
+	target_link_libraries(appkit_stub_classes_${arch} system objc Foundation AppKit)
+endforeach()

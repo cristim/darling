@@ -18,6 +18,9 @@ jobs:
         GIT_LFS_SKIP_SMUDGE: 1
       run: |
         git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
+        # the longest match wins: this one submodule comes from the fork
+        u="https://github.com/${{ github.repository_owner }}/darling-cocotron"
+        git config --global url."$u".insteadOf "$u"
         git submodule update --init --recursive --depth 1 --jobs 8
         echo "KEY=$(git rev-parse HEAD:src/external/icu)-$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_ENV"
     - uses: actions/cache@v4
@@ -37,7 +40,7 @@ jobs:
         cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
           -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON -DENABLE_TESTS=ON "-DDARLING_ARCHS=x86_64;arm64" > configure.log 2>&1 || { tail -60 configure.log; exit 1; }
         ninja -C build -t targets all | sed 's/: .*//' | sort > targets.txt
-        for t in $(cat .github/first.txt .github/second.txt); do grep -qx "$t" targets.txt || echo "NO TARGET $t"; done
+        for t in $(cat .github/first.txt .github/second.txt .github/third.txt); do grep -qx "$t" targets.txt || echo "NO TARGET $t"; done
     - name: Stubs and tests
       run: |
         ninja -C build -k 0 $(cat .github/first.txt) > first.log 2>&1 || { grep -A25 FAILED first.log | head -200; tail -5 first.log; exit 1; }
@@ -47,17 +50,22 @@ jobs:
       run: |
         ninja -C build -k 0 $(cat .github/second.txt) > second.log 2>&1 || { grep -A25 FAILED second.log | head -200; tail -5 second.log; exit 1; }
         tail -1 second.log
+    - name: AppKit with the stub signatures
+      if: ${{ !cancelled() }}
+      run: |
+        ninja -C build -k 0 $(cat .github/third.txt) > third.log 2>&1 || { grep -A25 FAILED third.log | head -200; tail -5 third.log; exit 1; }
+        tail -1 third.log
     - name: Collect
       if: always()
       run: |
         mkdir -p dist
-        for t in $(cat .github/first.txt .github/second.txt); do
+        for t in $(cat .github/first.txt .github/second.txt .github/third.txt); do
           case $t in swift*) n=${t#swift};; *) n=$t;; esac
-          f=$(find build/src -name "$n" -type f \( -path "*/$n.framework/*" -o -path "*/tests/*" -o -path "*/$n/*" \) | head -1)
+          f=$(find build/src build/tests -name "$n" -type f \( -path "*/$n.framework/*" -o -path "*/tests/*" -o -path "*/$n/*" \) | head -1)
           [ -n "$f" ] && cp "$f" dist/ && echo "ok $t" || echo "MISSING $t"
         done
         (cd dist && sha256sum * > ../SHA256SUMS; mv ../SHA256SUMS . ; du -sh .)
-        grep -hE '(private-frameworks|frameworks)/('"$(sed 's/ /|/g' .github/names.txt)"')/.*warning:' first.log second.log | sort -u | head -40 || true
+        grep -hE '(private-frameworks|frameworks)/('"$(sed 's/ /|/g' .github/names.txt)"')/.*warning:' first.log second.log third.log | sort -u | head -40 || true
     - uses: actions/upload-artifact@v4
       if: always()
       with:
