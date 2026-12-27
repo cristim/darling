@@ -17,5 +17,5 @@ jobs:
           printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>org.darlinghq.probe.map</string><key>CFBundleExecutable</key><string>probe</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>' > map.app/Contents/Info.plist
           F="-Wno-everything -framework MapKit -framework CoreLocation -framework CoreGraphics -framework Foundation"; I=$SDK/System/iOSSupport
           t(){ n=$1; o=$2; shift 2; clang $* $F $n.m -o $o 2> err$o && { echo "$o compiles"; perl -e 'alarm 100; exec @ARGV' ./$o 2>/dev/null || echo "exit $?"; } || { echo "$o does not compile"; grep -oE '[a-z_]+.m:[0-9]+:[0-9]+: error' err$o | sort -u | head -20; }; }
-          (t mapkit_geometry geo > o1 2>&1) & (t mapkit_map_view_state view -framework AppKit > o2 2>&1) & (t mapkit_map_view_state viewcat -target x86_64-apple-ios26.0-macabi -iframework $I/System/Library/Frameworks -isysroot $SDK -framework UIKit > o3 2>&1) & (t mapkit_multi_shapes shapes > o4 2>&1) & wait
-          for i in 1 2 3 4; do echo "##### $i"; cat o$i; done; echo "=== end"
+          (t mapkit_geometry geo > o1 2>&1) & (t mapkit_map_view_state view -framework AppKit > o2 2>&1) & (t mapkit_map_view_state viewcat -target x86_64-apple-ios26.0-macabi -iframework $I/System/Library/Frameworks -isysroot $SDK -framework UIKit > o3 2>&1) & wait
+          for i in 1 2 3; do echo "##### $i"; cat o$i; done; echo "=== end"

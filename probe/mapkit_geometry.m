@@ -20,7 +20,7 @@
 
 // The projection of the map, rectangles on it, cameras, overlays and their renderers.
 // Passes with the MapKit of macOS 26.7.3.
-#import <Foundation/Foundation.h>
+#import <AppKit/AppKit.h>
 #import <MapKit/MapKit.h>
 #include <math.h>
 #include <stdio.h>
@@ -96,6 +96,9 @@ static void rectangles(void)
     RECT(MKMapRectIntersection(r, s), 25, 30, 15, 5, 0);
     CHECK(MKMapRectIsNull(MKMapRectIntersection(r, far)));
     CHECK(MKMapRectIntersectsRect(r, s) && !MKMapRectIntersectsRect(r, far));
+    MKMapRect ten = MKMapRectMake(0, 0, 10, 10);
+    CHECK(!MKMapRectIntersectsRect(ten, MKMapRectMake(10, 0, 10, 10)) && MKMapRectIntersectsRect(ten, MKMapRectMake(5, 5, 0, 0)));
+    CHECK(MKMapRectIsEmpty(MKMapRectMake(0, 0, 1, 0)) && MKMapRectIsEmpty(MKMapRectMake(0, 0, 0, 1)));
     RECT(MKMapRectInset(r, 5, 6), 15, 26, 20, 28, 0);
     CHECK(!MKMapRectIsNull(MKMapRectInset(r, 50, 0)));
     RECT(MKMapRectOffset(r, 1, 2), 11, 22, 30, 40, 0);
@@ -183,6 +186,34 @@ static void overlays(void)
     NEAR(box.size.height, 758363.017824, 1);
 }
 
+// Points stay as they were given, also beyond the ends of the world.
+static void points(void)
+{
+    MKMapPoint world[] = { { 0, 0 }, { 268435456, 0 }, { 268435456, 268435456 }, { 0, 268435456 } }, beyond[] = { { 268000000, 1e8 }, { 269000000, 1e8 } };
+    MKPolygon *all = [MKPolygon polygonWithPoints:world count:4];
+    CHECK(all.points[0].y == 0 && all.boundingMapRect.size.height == 268435456);
+    MKPolyline *line = [MKPolyline polylineWithPoints:beyond count:2];
+    CHECK(line.points[1].x == 269000000 && line.boundingMapRect.size.width == 1000000);
+}
+
+// A square of 100 map points, drawn with one pixel for each of them, in the corner of a picture twice as large.
+static void drawing(void)
+{
+    static unsigned char pixels[200][200][4];
+    MKMapPoint corners[] = { { 1000, 1000 }, { 1100, 1000 }, { 1100, 1100 }, { 1000, 1100 } };
+    MKPolygonRenderer *renderer = [[[MKPolygonRenderer alloc] initWithPolygon:[MKPolygon polygonWithPoints:corners count:4]] autorelease];
+    CGColorSpaceRef colors = CGColorSpaceCreateDeviceRGB();
+    CGContextRef context = CGBitmapContextCreate(pixels, 200, 200, 8, 800, colors, (CGBitmapInfo)kCGImageAlphaPremultipliedLast);
+    CGPoint corner = [renderer pointForMapPoint:corners[0]];
+    renderer.fillColor = [NSColor blackColor];
+    CGContextTranslateCTM(context, -corner.x, -corner.y);
+    [renderer drawMapRect:MKMapRectMake(1000, 1000, 200, 200) zoomScale:1.0 inContext:context];
+    // The first row in memory is the top one.
+    CHECK(pixels[150][50][3] == 255 && pixels[50][50][3] == 0 && pixels[150][150][3] == 0);
+    CGContextRelease(context);
+    CGColorSpaceRelease(colors);
+}
+
 int main(void)
 {
     @autoreleasepool {
@@ -190,6 +221,8 @@ int main(void)
         rectangles();
         cameras();
         overlays();
+        points();
+        drawing();
     }
     if (failures == 0) {
         printf("PASS\n");
