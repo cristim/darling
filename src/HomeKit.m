@@ -55,12 +55,10 @@ EXPORT @interface HMHomeManager : NSObject
 
 - (void)addHomeWithName:(NSString *)name completionHandler:(void (^)(id home, NSError *error))handler
 {
-	// Measured, also the codes.
+	// The codes and that the handler is called before this returns were measured.
 	NSError *error = [NSError errorWithDomain:@"HMErrorDomain" code:name ? 47 : 20 userInfo:nil];
 	NSLog(@"HomeKit: homes cannot be added");
-	dispatch_async(dispatch_get_main_queue(), ^{
-		if (handler) handler(nil, error);
-	});
+	if (handler) handler(nil, error);
 }
 
 // Everything else is a stub, as in darling-stub-class.h.

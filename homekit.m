@@ -133,10 +133,7 @@ static void addHome(id manager, NSString *name, NSInteger code)
 		calls++;
 		expect(!home && [error.domain isEqualToString:@"HMErrorDomain"] && error.code == code && NSThread.isMainThread, name ? "result of addHome" : "result of addHome without a name");
 	});
-	expect(!calls, "addHome answers later");
-	NSDate *end = [NSDate dateWithTimeIntervalSinceNow:10];
-	while (!calls && [end timeIntervalSinceNow] > 0) [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
-	expect(calls == 1, "addHome answers once");
+	expect(calls == 1, "addHome answers before it returns");
 }
 
 static void testManager(void)
