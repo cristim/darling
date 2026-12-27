@@ -287,8 +287,8 @@ static void testOrientations(void)
 		POINT(IPAOrientationTransformVector, (NSInteger, CGPoint), (i, P(10, 20)), vectors[i][0], vectors[i][1]);
 		POINT(IPAOrientationTransformImageSize, (NSInteger, CGPoint), (i, P(100, 50)), i < 5 ? 100 : 50, i < 5 ? 50 : 100);
 	}
-	static const int turns[][2] = { { 0, 1 }, { 90, 6 }, { 180, 3 }, { 270, 8 }, { 360, 1 }, { -90, 8 }, { 45, 1 }, { 450, 6 }, { -180, 3 }, { -270, 6 }, { 720, 1 }, { 89, 1 }, { 91, 6 }, { 135, 6 } };
-	for (int i = 0; i < 14; i++) expect(rotation(turns[i][0]) == turns[i][1], "IPAOrientationFromClockwiseRotation");
+	static const int turns[][2] = { { 0, 1 }, { 90, 6 }, { 180, 3 }, { 270, 8 }, { 360, 1 }, { -90, 8 }, { 45, 1 }, { 450, 6 }, { -180, 3 }, { -270, 6 }, { 720, 1 }, { 89, 1 }, { 91, 6 }, { 135, 6 }, { 269, 3 }, { -1, 1 }, { -89, 1 }, { -91, 8 }, { -135, 8 }, { -271, 6 }, { -450, 8 } };
+	for (int i = 0; i < 21; i++) expect(rotation(turns[i][0]) == turns[i][1], "IPAOrientationFromClockwiseRotation");
 }
 
 static void testRatios(void)
