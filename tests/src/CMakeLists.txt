@@ -1138,6 +1138,16 @@ if (TARGET VoiceShortcutClient AND TARGET ContentKit AND DARLING_ARCHS_64BIT)
 	endforeach()
 endif()
 
+# Private frameworks of App Store, Books, Find My and Podcasts
+if (TARGET AppStoreDaemon AND TARGET AppStoreFoundation AND TARGET BookKit AND TARGET FMCore
+		AND TARGET PodcastServices AND DARLING_ARCHS_64BIT)
+	darling_guest_test(private_stub_services ARCHS ${DARLING_ARCHS_64BIT})
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(private_stub_services_${arch} AppStoreDaemon AppStoreFoundation BookKit FMCore
+			PodcastServices)
+	endforeach()
+endif()
+
 # The functions of PhotosFormats
 if (TARGET PhotosFormats AND DARLING_ARCHS_64BIT)
 	darling_guest_test(photosformats_functions ARCHS ${DARLING_ARCHS_64BIT} LIBRARIES UniformTypeIdentifiers)
