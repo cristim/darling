@@ -507,11 +507,11 @@
 	url = ../darling-moira.git
 [submodule "src/external/OpenSwiftUI"]
 	path = src/external/OpenSwiftUI
-	url = ../OpenSwiftUI.git
+	url = https://github.com/cristim/OpenSwiftUI.git
 	branch = master
 [submodule "src/external/OpenAttributeGraph"]
 	path = src/external/OpenAttributeGraph
-	url = ../OpenAttributeGraph.git
+	url = https://github.com/cristim/OpenAttributeGraph.git
 	branch = master
 [submodule "src/external/OpenRenderBox"]
 	path = src/external/OpenRenderBox
