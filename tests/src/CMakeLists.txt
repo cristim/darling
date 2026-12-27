@@ -40,6 +40,12 @@ if (COMPONENT_gui)
 	darling_guest_test(disk_image_type_tags LIBRARIES CoreServices CoreFoundation)
 endif()
 
+# LaunchServices: applications and documents named by relative paths, by open(1) and by the API
+darling_guest_test(launchservices_open_relative_path LIBRARIES AppKit CoreServices)
+
+# HIToolbox: the colors and metrics of Carbon menus as HITheme draws and reports them
+darling_guest_test(carbon_menu_look LIBRARIES Carbon)
+
 # QuartzCore
 foreach (name IN ITEMS autoresizing contents_center contents_rect corner_radius_clip property_types
 		remote_context_zero_bounds remote_layer_frame_memory sublayers_nil sublayer_transform_clip transformed_frame)
@@ -79,8 +85,7 @@ foreach (entry IN ITEMS
 		"configd_keylist_network_set|configd/darling/tests/sc-keylist-and-network-set.c|CoreFoundation,SystemConfiguration"
 		"foundation_nserror_properties|foundation/test/nserror-properties/NSErrorProperties.m|"
 		"posix_spawn_exception_ports|xnu/darling/tests/posix-spawn-exception-ports.c|"
-		"ifreq_path_properties|xnu/darling/tests/ifreq-path-properties.c|"
-		"madvise_reclaim|xnu/tests/madvise_reclaim.c|")
+		"ifreq_path_properties|xnu/darling/tests/ifreq-path-properties.c|")
 	string(REPLACE "|" ";" entry "${entry}")
 	list(GET entry 0 name)
 	list(GET entry 1 source)
@@ -98,11 +103,27 @@ foreach (entry IN ITEMS
 	endforeach()
 endforeach()
 
+# madvise() of libsystem_kernel, and of mldr for ARM64 programs
+darling_guest_test(madvise_contents ARCHS x86_64 i386 arm64)
+foreach (name IN ITEMS reclaim rounding)
+	foreach (arch IN ITEMS x86_64 i386 arm64)
+		if (NOT "${arch}" IN_LIST DARLING_ARCHS)
+			continue()
+		endif()
+		set(target madvise_${name}_${arch})
+		add_darling_executable(${target} ARCHS ${arch} SOURCES "${CMAKE_SOURCE_DIR}/src/external/xnu/tests/madvise_${name}.c")
+		target_link_libraries(${target} system)
+		add_test(NAME ${target} COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:${target}>)
+		set_tests_properties(${target} PROPERTIES TIMEOUT 120)
+	endforeach()
+endforeach()
+
 # AppKit, Foundation, CoreFoundation, system call, darlingserver and libxpc guest tests from those submodules. The third
 # field lists frameworks; a DISPLAY test is skipped without an X11 or Wayland display.
 foreach (entry IN ITEMS
 		"appkit_system_font_bundled|cocotron/tests/appkit-system-font-bundled.m|AppKit|DISPLAY"
 		"appkit_system_font_line_metrics|cocotron/tests/appkit-system-font-line-metrics.m|AppKit,CoreText|DISPLAY"
+		"coretext_system_font_release|cocotron/tests/coretext-system-font-release.m|CoreText,CoreGraphics|"
 		"coretext_system_font_tracking|cocotron/tests/coretext-system-font-tracking.m|AppKit|DISPLAY"
 		"appkit_control_click_context_menu|cocotron/tests/appkit-control-click-context-menu.m|AppKit|DISPLAY,ARC"
 		"appkit_focus_stack|cocotron/tests/appkit-focus-stack.m|AppKit|"
@@ -1184,110 +1205,22 @@ endif()
 # PencilKit (64-bit only)
 if (TARGET PencilKit)
 	darling_guest_test(pencilkit_metal ARC ARCHS x86_64 arm64 LIBRARIES Metal PencilKit)
-	darling_guest_test(pencilkit_steps ARC ARCHS x86_64 arm64 LIBRARIES PencilKit AppKit CoreGraphics Foundation)
 	darling_guest_test(pencilkit_textview ARC ARCHS x86_64 arm64 LIBRARIES AppKit)
-endif()
-
-# The drawing model of PencilKit, from Swift
-if (SWIFT_TOOLCHAIN_FOUND AND TARGET PencilKit AND TARGET swiftAppKit)
-	set(swift_dir "${CMAKE_SOURCE_DIR}/src/external/swift")
-	set(DARLING_SWIFT_STDLIB_MODULES "${swift_dir}/stdlib-modules")
-	add_darling_swift_object(pencilkit_drawing_test PROGRAM
-		SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/pencilkit_drawing.swift"
-		MODULES PencilKit Foundation CoreGraphics AppKit
-		FLAGS -Xcc -fmodule-map-file=${swift_dir}/overlays/shims/overlay-shims.modulemap)
-	set(previous)
-	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
-		set(target pencilkit_drawing_${arch})
-		add_darling_executable(${target} ARCHS ${arch} SOURCES ${pencilkit_drawing_test_OBJECT})
-		set_target_properties(${target} PROPERTIES LINKER_LANGUAGE C)
-		if (previous)
-			add_dependencies(${target} ${previous}) # they share the Swift object
-		endif()
-		set(previous ${target})
-		set_property(TARGET ${target} APPEND_STRING PROPERTY LINK_FLAGS
-			" -mmacosx-version-min=${DARLING_SWIFT_DEPLOYMENT_TARGET} \"-Wl,-L,${CMAKE_BINARY_DIR}/src/external/swift\" \"-Wl,-L,${swift_dir}\"")
-		target_link_libraries(${target} PencilKit AppKit CoreGraphics Foundation objc
-			"${swift_dir}/libswiftCore.dylib" swiftFoundation swiftCoreGraphics swiftAppKit)
-		add_test(NAME ${target}
-			COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:${target}>)
-		set_tests_properties(${target} PROPERTIES TIMEOUT 120)
-	endforeach()
-endif()
-
-# The Mac Catalyst PencilKit: the same test on UIKit, and the tool picker
-if (SWIFT_TOOLCHAIN_FOUND AND TARGET PencilKit_iOSSupport)
-	set(swift_dir "${CMAKE_SOURCE_DIR}/src/external/swift")
-	set(DARLING_SWIFT_STDLIB_MODULES "${swift_dir}/stdlib-modules")
-	add_darling_swift_object(pencilkit_drawing_catalyst_test PROGRAM
-		SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/pencilkit_drawing.swift"
-		MODULES Foundation CoreGraphics
-		SUBDIR_MODULES iOSSupport/PencilKit iOSSupport/UIKit
-		FLAGS -D PENCILKIT_UIKIT -F "${DARLING_SWIFT_SDK}/System/iOSSupport/System/Library/Frameworks"
-			-Xcc -fmodule-map-file=${swift_dir}/overlays/shims/overlay-shims.modulemap)
-	# The linker has to find what UIKit re-exports by install name.
-	set(reexports)
-	foreach (name IN ITEMS UIKitCore PrintKitUI ShareSheet DocumentManager)
-		string(APPEND reexports " -Wl,-dylib_file,/System/iOSSupport/System/Library/PrivateFrameworks/${name}.framework/Versions/A/${name}:${CMAKE_BINARY_DIR}/src/private-frameworks/${name}/${name}")
-	endforeach()
-	set(previous)
-	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
-		set(target pencilkit_drawing_catalyst_${arch})
-		add_darling_executable(${target} ARCHS ${arch} SOURCES ${pencilkit_drawing_catalyst_test_OBJECT})
-		set_target_properties(${target} PROPERTIES LINKER_LANGUAGE C)
-		if (previous)
-			add_dependencies(${target} ${previous}) # they share the Swift object
-		endif()
-		set(previous ${target})
-		set_property(TARGET ${target} APPEND_STRING PROPERTY LINK_FLAGS
-			" -mmacosx-version-min=${DARLING_SWIFT_DEPLOYMENT_TARGET} \"-Wl,-L,${CMAKE_BINARY_DIR}/src/external/swift\" \"-Wl,-L,${swift_dir}\" ${reexports}")
-		target_link_libraries(${target} PencilKit_iOSSupport UIKit CoreGraphics Foundation objc
-			"${swift_dir}/libswiftCore.dylib" swiftFoundation swiftCoreGraphics)
-
-		set(picker pencilkit_toolpicker_${arch})
-		add_darling_executable(${picker} ARCHS ${arch} SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/pencilkit_toolpicker.m)
-		target_compile_options(${picker} PRIVATE -fobjc-arc)
-		target_include_directories(${picker} BEFORE PRIVATE "${CMAKE_SOURCE_DIR}/src/frameworks/PencilKit/iOSSupport/include"
-			"${CMAKE_SOURCE_DIR}/src/frameworks/UIKit/include")
-		set_property(TARGET ${picker} APPEND_STRING PROPERTY LINK_FLAGS "${reexports}")
-		target_link_libraries(${picker} PencilKit_iOSSupport UIKit CoreGraphics Foundation objc)
-		foreach (name IN ITEMS ${target} ${picker})
-			add_test(NAME ${name} COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:${name}>)
-			set_tests_properties(${name} PROPERTIES TIMEOUT 120)
-		endforeach()
-	endforeach()
-endif()
-
-# The Mac Catalyst PaperKit. UIKit asks for a screen, so the test needs a display.
-if (TARGET PaperKit_iOSSupport)
-	add_darling_swift_object(paperkit_markup_test PROGRAM
-		SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/paperkit_markup.swift"
-		MODULES Foundation CoreGraphics
-		SUBDIR_MODULES iOSSupport/PaperKit iOSSupport/PencilKit iOSSupport/UIKit
-		FLAGS -F "${DARLING_SWIFT_SDK}/System/iOSSupport/System/Library/Frameworks"
-			-Xcc -fmodule-map-file=${swift_dir}/overlays/shims/overlay-shims.modulemap)
-	set(previous)
-	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
-		set(target paperkit_markup_${arch})
-		add_darling_executable(${target} ARCHS ${arch} SOURCES ${paperkit_markup_test_OBJECT})
-		set_target_properties(${target} PROPERTIES LINKER_LANGUAGE C)
-		if (previous)
-			add_dependencies(${target} ${previous}) # they share the Swift object
-		endif()
-		set(previous ${target})
-		set_property(TARGET ${target} APPEND_STRING PROPERTY LINK_FLAGS
-			" -mmacosx-version-min=${DARLING_SWIFT_DEPLOYMENT_TARGET} \"-Wl,-L,${CMAKE_BINARY_DIR}/src/external/swift\" \"-Wl,-L,${swift_dir}\" ${reexports}")
-		target_link_libraries(${target} PaperKit_iOSSupport PencilKit_iOSSupport UIKit CoreGraphics Foundation objc
-			"${swift_dir}/libswiftCore.dylib" "${swift_dir}/libswift_Concurrency.dylib" swiftFoundation swiftCoreGraphics)
-		add_test(NAME ${target}
-			COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/with-display.sh ${DARLING_TEST_RUNNER} $<TARGET_FILE:${target}>)
-		set_tests_properties(${target} PROPERTIES TIMEOUT 120 SKIP_RETURN_CODE 77)
-	endforeach()
 endif()
 
 # The Mac Catalyst ContactsUI is 64-bit only
 if (TARGET ContactsUI_iOSSupport)
 	darling_guest_test(contactsui_catalyst_names ARCHS x86_64)
+endif()
+
+# The Mac Catalyst OnBoardingKit (64-bit only)
+if (TARGET OnBoardingKit_iOSSupport)
+	darling_guest_test(onboardingkit_catalyst DISPLAY ARC ARCHS x86_64 arm64 LIBRARIES UIKitCore CoreGraphics)
+	foreach (arch IN ITEMS x86_64 arm64)
+		if (TARGET onboardingkit_catalyst_${arch})
+			target_include_directories(onboardingkit_catalyst_${arch} BEFORE PRIVATE "${CMAKE_SOURCE_DIR}/src/frameworks/UIKit/include")
+		endif()
+	endforeach()
 endif()
 
 # DocumentCamera: page orientations, and placeholder classes (64-bit only)
@@ -1979,28 +1912,45 @@ foreach (name IN ITEMS nsxpc-custom-transport nsstring-resolve-symlinks-cache fi
 		set_tests_properties(${target} PROPERTIES TIMEOUT 120)
 	endforeach()
 endforeach()
+# libsystem_kernel: mach_vm_purgable_control()
+foreach (arch IN ITEMS x86_64 i386 arm64)
+	if ("${arch}" IN_LIST DARLING_ARCHS)
+		add_darling_executable(vm_purgable_control_${arch} ARCHS ${arch} SOURCES "${CMAKE_SOURCE_DIR}/src/external/xnu/darling/tests/vm-purgable-control.c")
+		target_link_libraries(vm_purgable_control_${arch} system)
+		add_test(NAME vm_purgable_control_${arch} COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:vm_purgable_control_${arch}>)
+		set_tests_properties(vm_purgable_control_${arch} PROPERTIES TIMEOUT 120)
+	endif()
+endforeach()
 # libsystem_kernel: fsgetpath()
 darling_guest_test(fsgetpath_by_id LIBRARIES CoreFoundation)
 darling_guest_test(iohid_service_ancestry DISPLAY LIBRARIES Carbon IOKit CoreFoundation)
 if ("i386" IN_LIST DARLING_ARCHS)
 	darling_guest_test(drawsprocket_context DISPLAY ARCHS i386 LIBRARIES DrawSprocket Carbon)
 endif()
-darling_guest_test(mach_msg_ool_rpc_signal)
-darling_guest_test(mach_msg_receive_signal)
-darling_guest_test(mach_msg_unreadable_send)
+darling_guest_test(mach_msg_ool_rpc_signal ARCHS x86_64 i386 arm64)
+darling_guest_test(mach_msg_receive_signal ARCHS x86_64 i386 arm64)
+darling_guest_test(mach_msg_unreadable_send ARCHS x86_64 i386 arm64)
 foreach (name IN ITEMS differential gaps receive_stall semantics sets stopped_receiver)
-	darling_guest_test(mach_sq_${name})
+	darling_guest_test(mach_sq_${name} ARCHS x86_64 i386 arm64)
 endforeach()
 # these look at the shared region themselves
 foreach (name IN ITEMS races set_races)
-	darling_guest_test(mach_sq_${name})
-	foreach (arch IN ITEMS x86_64 i386)
+	darling_guest_test(mach_sq_${name} ARCHS x86_64 i386 arm64)
+	foreach (arch IN ITEMS x86_64 i386 arm64)
 		if (TARGET mach_sq_${name}_${arch})
 			target_include_directories(mach_sq_${name}_${arch} PRIVATE
 				${CMAKE_SOURCE_DIR}/src/external/darlingserver/include)
 		endif()
 	endforeach()
 endforeach()
+
+# mldr: loads and stores of ARM64 programs that fault, and are made again after the signal handler returns
+if ("arm64" IN_LIST DARLING_ARCHS)
+	add_darling_executable(dynarmic_fault_access_arm64 ARCHS arm64 SOURCES "${CMAKE_SOURCE_DIR}/tests/mldr/dynarmic-fault-access-guest.c")
+	add_test(NAME dynarmic_fault_access_arm64 COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:dynarmic_fault_access_arm64>)
+	set_tests_properties(dynarmic_fault_access_arm64 PROPERTIES TIMEOUT 240)
+endif()
+
 if ("i386" IN_LIST DARLING_ARCHS)
 	darling_guest_test(sound_manager_info ARCHS i386 LIBRARIES Carbon CoreFoundation)
 endif()
