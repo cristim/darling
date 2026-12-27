@@ -59,10 +59,37 @@ static const char *const strings[][2] = {
 	{ "PKPassLibraryDidChangeNotification", "PKPassLibraryDidChangeNotification" },
 };
 
-static const struct { long type; const char *identifier; } transit[] = {
-	{ -1, NULL }, { 0, NULL }, { 1, "com.apple.transit.emv.americanexpress" }, { 5, NULL }, { 6, "com.apple.transit.emv.jcb" },
-	{ 30, "com.apple.transit.emv.mydebit" }, { 31, NULL }, { 103, "transit.felica.suica" }, { 108, "transit.apple.bmac" },
-	{ 109, "transit.apple.sptcc" }, { 110, NULL },
+// The types from -1 to 399 that are not here have no identifier.
+static const char *const transit[400] = {
+	[1] = "com.apple.transit.emv.americanexpress",
+	[2] = "com.apple.transit.emv.discover",
+	[3] = "com.apple.transit.emv.mastercard",
+	[4] = "com.apple.transit.emv.visa",
+	[6] = "com.apple.transit.emv.jcb",
+	[9] = "com.apple.transit.emv.cartesbancaires",
+	[10] = "com.apple.transit.emv.dankort",
+	[11] = "com.apple.transit.emv.chinaunionpay",
+	[12] = "com.apple.transit.emv.eftpos",
+	[13] = "com.apple.transit.emv.interac",
+	[14] = "com.apple.transit.emv.mada",
+	[15] = "com.apple.transit.emv.maestro",
+	[16] = "com.apple.transit.emv.electron",
+	[17] = "com.apple.transit.emv.vpay",
+	[18] = "com.apple.transit.emv.girocard",
+	[19] = "com.apple.transit.emv.mir",
+	[20] = "com.apple.transit.emv.bancomat",
+	[21] = "com.apple.transit.emv.bancontact",
+	[22] = "com.apple.transit.emv.postfinanceag",
+	[23] = "com.apple.transit.emv.elcorteingles",
+	[24] = "com.apple.transit.emv.bankaxept",
+	[25] = "com.apple.transit.emv.meeza",
+	[26] = "com.apple.transit.emv.napas",
+	[28] = "com.apple.transit.emv.himyan",
+	[29] = "com.apple.transit.emv.jaywan",
+	[30] = "com.apple.transit.emv.mydebit",
+	[103] = "transit.felica.suica",
+	[108] = "transit.apple.bmac",
+	[109] = "transit.apple.sptcc",
 };
 
 static int failures;
@@ -85,7 +112,8 @@ int main(void)
 {
 	setvbuf(stdout, NULL, _IOLBF, 0);
 	void *core = dlopen("/System/Library/PrivateFrameworks/PassKitCore.framework/PassKitCore", RTLD_NOW);
-	void *passkit = dlopen(PASSKIT, RTLD_NOW);
+	// RTLD_FIRST: dlsym finds only what PassKit itself exports or re-exports, not what it is linked with.
+	void *passkit = dlopen(PASSKIT, RTLD_NOW | RTLD_FIRST);
 	expect(core != NULL, "PassKitCore does not load");
 	expect(passkit != NULL, "PassKit does not load");
 	if (failures) {
@@ -108,9 +136,9 @@ int main(void)
 
 	NSString *(*identifier)(NSInteger) = (NSString *(*)(NSInteger))dlsym(core, "PKLegacyTransitNetworkIdentifierForCredentialType");
 	expect(identifier != NULL, "PKLegacyTransitNetworkIdentifierForCredentialType is missing");
-	for (size_t i = 0; identifier && i < sizeof(transit) / sizeof(transit[0]); i++) {
-		const char *text = [identifier(transit[i].type) UTF8String];
-		expect(text && transit[i].identifier ? !strcmp(text, transit[i].identifier) : text == transit[i].identifier, "transit network");
+	for (NSInteger type = -1; identifier && type < 400; type++) {
+		const char *text = [identifier(type) UTF8String], *expected = type < 0 ? NULL : transit[type];
+		expect(text && expected ? !strcmp(text, expected) : text == expected, "transit network");
 	}
 	puts(failures ? "FAILED" : "PASS");
 	return failures != 0;
