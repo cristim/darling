@@ -85,7 +85,7 @@ public final class SessionManager {
 	}
 
 	public let processorManager = ProcessorManager()
-	public private(set) lazy var tracker = Tracker(manager: self, parent: nil, name: "root", identifier: nil)
+	public private(set) lazy var tracker = Tracker(manager: self, parent: nil, name: "/root", identifier: nil)
 	let configuration: SessionManagerConfiguration
 	private weak var owner: AppSessionManager?
 	private let consent: TrackingConsent?
