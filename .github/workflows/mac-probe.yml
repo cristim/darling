@@ -8,7 +8,7 @@ concurrency:
 permissions: {}
 jobs:
   probe:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -94,7 +94,7 @@ jobs:
           done
           # Planted fault: the type renamed, which the export list and the test must both notice.
           sed 's/EventReportSenderID/EventReportSender/' UniversalHID.swift > fault.swift; mkdir -p f
-          xcrun swiftc -swift-version 5 -Xcc -fmodule-map-file=$PWD/module.modulemap -target arm64-apple-macos14 -parse-as-library -enable-library-evolution -module-name UniversalHID -wmo -emit-library -o f/libUniversalHID.dylib fault.swift he-arm64.o 2>&1 | grep -E 'error' | sed 's/^/SY build /'
+          xcrun swiftc -swift-version 5 -Xcc -fmodule-map-file=$PWD/module.modulemap -target x86_64-apple-macos14 -parse-as-library -enable-library-evolution -module-name UniversalHID -wmo -emit-library -o f/libUniversalHID.dylib fault.swift he-x86_64.o 2>&1 | grep -E 'error' | sed 's/^/SY build /'
           nm -gU f/libUniversalHID.dylib | awk '{print $NF}' | sort > have.txt
           echo "SY fault missing $(sort need.txt | comm -23 - have.txt | wc -l | tr -d ' ')"
           DYLD_LIBRARY_PATH=f ./t-arm64 >/dev/null 2>&1; echo "SY fault test exit $?"
