@@ -1,0 +1,16 @@
+AppStoreKit /System/Library/PrivateFrameworks/AppStoreKit.framework/Versions/A/AppStoreKit
+TipsCore /System/Library/PrivateFrameworks/TipsCore.framework/Versions/A/TipsCore
+TipsUI /System/Library/PrivateFrameworks/TipsUI.framework/Versions/A/TipsUI
+RemindersUICore /System/Library/PrivateFrameworks/RemindersUICore.framework/Versions/A/RemindersUICore
+ReminderKitInternal /System/Library/PrivateFrameworks/ReminderKitInternal.framework/Versions/A/ReminderKitInternal
+WeatherCore /System/Library/PrivateFrameworks/WeatherCore.framework/Versions/A/WeatherCore
+WeatherDaemon /System/Library/PrivateFrameworks/WeatherDaemon.framework/Versions/A/WeatherDaemon
+GameCenterUI /System/Library/PrivateFrameworks/GameCenterUI.framework/Versions/A/GameCenterUI
+CalendarLink /System/Library/PrivateFrameworks/CalendarLink.framework/Versions/A/CalendarLink
+CalendarUIKitInternal /System/Library/PrivateFrameworks/CalendarUIKitInternal.framework/Versions/A/CalendarUIKitInternal
+MagnifierSupport /System/Library/PrivateFrameworks/MagnifierSupport.framework/Versions/A/MagnifierSupport
+PasswordManagerUI /System/Library/PrivateFrameworks/PasswordManagerUI.framework/Versions/A/PasswordManagerUI
+PhotosIntelligence /System/Library/PrivateFrameworks/PhotosIntelligence.framework/Versions/A/PhotosIntelligence
+ImagePlaygroundInternal /System/Library/PrivateFrameworks/ImagePlaygroundInternal.framework/Versions/A/ImagePlaygroundInternal
+ScreenSharingKit /System/Library/PrivateFrameworks/ScreenSharingKit.framework/Versions/A/ScreenSharingKit
+_MusicKitInternal_MediaPlayer /System/Library/PrivateFrameworks/_MusicKitInternal_MediaPlayer.framework/Versions/A/_MusicKitInternal_MediaPlayer
