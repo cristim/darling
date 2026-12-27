@@ -4,6 +4,11 @@
 #import <UserNotifications/UserNotifications.h>
 #include <stdio.h>
 
+@interface PlainSubclass : UNNotificationSettings
+@end
+@implementation PlainSubclass
+@end
+
 static int failures;
 
 static void expect(BOOL ok, const char *what)
@@ -19,7 +24,12 @@ int main(void)
 		id a = [[settings alloc] init], b = [[settings alloc] init];
 		expect(a && [a isEqual:b] && [a hash] == [b hash], "two new objects");
 		expect([a isEqual:[a copy]] && [a hash] == [[a copy] hash], "a copy");
-		expect(![a isEqual:nil] && ![a isEqual:@"x"], "nil and another class");
+		id sub = [[PlainSubclass alloc] init];
+		expect([a isEqual:sub] && [sub isEqual:a] && [a hash] == [sub hash], "a subclass without values of its own");
+		NSData *data = [NSKeyedArchiver archivedDataWithRootObject:a requiringSecureCoding:YES error:NULL];
+		id back = data ? [NSKeyedUnarchiver unarchivedObjectOfClass:settings fromData:data error:NULL] : nil;
+		expect(back && [a isEqual:back] && [a hash] == [back hash], "archived and read back");
+		expect(![a isEqual:nil] && ![a isEqual:@"x"] && ![a isEqual:[[NSObject alloc] init]], "nil and other classes");
 		NSArray *keys = @[ @"authorizationStatus", @"soundSetting", @"badgeSetting", @"alertSetting",
 			@"notificationCenterSetting", @"lockScreenSetting", @"carPlaySetting", @"alertStyle",
 			@"showPreviewsSetting", @"criticalAlertSetting", @"providesAppNotificationSettings",
@@ -30,7 +40,8 @@ int main(void)
 			NSNumber *other = @([[x valueForKey:key] integerValue] == 1 ? 0 : 1);
 			BOOL ignored = [key isEqualToString:@"showPreviewsSetting"];
 			[x setValue:other forKey:key];
-			expect([[x valueForKey:key] isEqual:other] && [x isEqual:y] == ignored && [y isEqual:x] == ignored,
+			expect([[x valueForKey:key] isEqual:other] && [x isEqual:y] == ignored && [y isEqual:x] == ignored &&
+				(!ignored || [x hash] == [y hash]),
 				[[key stringByAppendingString:@" changed in one"] UTF8String]);
 			[y setValue:other forKey:key];
 			expect([x isEqual:y] && [x hash] == [y hash],
