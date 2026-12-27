@@ -52,7 +52,7 @@ static QLThumbnailRepresentation *thumbnail(QLThumbnailGenerationRequest *reques
     NSURL *url = [request _darlingFileURL];
     CGRect contentRect = CGRectZero;
     *error = nil;
-    if ([original _darlingIsCancelled]) {
+    if ([original _darlingWasCancelledSinceStart:request]) {
         *error = errorWithCode(QLThumbnailErrorRequestCancelled);
         return nil;
     }
@@ -64,6 +64,11 @@ static QLThumbnailRepresentation *thumbnail(QLThumbnailGenerationRequest *reques
     CGImageRef image = _DarlingQLThumbnailCreate(url, request.contentType, request.size, request.scale, request.iconMode, &contentRect);
     if (!image) {
         *error = errorWithCode(QLThumbnailErrorGenerationFailed);
+        return nil;
+    }
+    if ([original _darlingWasCancelledSinceStart:request]) {
+        CGImageRelease(image);
+        *error = errorWithCode(QLThumbnailErrorRequestCancelled);
         return nil;
     }
     QLThumbnailRepresentation *result = [[[QLThumbnailRepresentation alloc] _darlingInitWithImage:image scale:request.scale contentRect:contentRect] autorelease];
@@ -173,7 +178,7 @@ static void later(dispatch_block_t block)
     });
 }
 
-// GUESS: a request that has begun is finished all the same.
+// GUESS: a cancel counts until the picture is drawn; the drawing itself is not interrupted.
 - (void)cancelRequest:(QLThumbnailGenerationRequest *)request
 {
     [request _darlingCancel];
