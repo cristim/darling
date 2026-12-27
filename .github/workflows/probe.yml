@@ -16,5 +16,6 @@ jobs:
           sw_vers; cd probe; SDK=$(xcrun --show-sdk-path); I="$SDK/System/iOSSupport"; X=t.app/Contents; mkdir -p $X/MacOS
           printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>org.darlinghq.probe.markup</string><key>CFBundleExecutable</key><string>probe</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleName</key><string>probe</string></dict></plist>' > $X/Info.plist
           swiftc -swift-version 5 -target x86_64-apple-ios26.0-macabi -sdk "$SDK" -F "$I/System/Library/Frameworks" -I "$I/usr/lib/swift" -L "$I/usr/lib/swift" main.swift -o $X/MacOS/probe
+          swiftc -typecheck -swift-version 5 -target x86_64-apple-ios26.0-macabi -sdk "$SDK" -F "$I/System/Library/Frameworks" -I "$I/usr/lib/swift" defaults.swift && echo "=== defaults compile" || true
           codesign -s - -f t.app; r=0; echo "=== app"; perl -e 'alarm 60; exec @ARGV' $X/MacOS/probe || { echo "exit $?"; r=1; }
           cp $X/MacOS/probe bare; echo "=== bare"; perl -e 'alarm 60; exec @ARGV' ./bare || echo "exit $?"; exit $r
