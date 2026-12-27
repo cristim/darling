@@ -1,0 +1,19 @@
+name: argument document probe
+on: { push: { branches: ['ci-proof/argument-document-*'] } }
+jobs:
+  probe:
+    strategy: { fail-fast: false, matrix: { os: [macos-26-intel] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sw_vers
+          for t in types notypes; do A=$PWD/$t.app; mkdir -p $A/Contents/MacOS; clang -fobjc-arc -framework Cocoa argdoc.m -o $A/Contents/MacOS/argdoc
+            P=$A/Contents/Info.plist; plutil -create xml1 $P; plutil -insert CFBundleExecutable -string argdoc $P; plutil -insert CFBundleIdentifier -string test.argdoc.$t $P; plutil -insert CFBundlePackageType -string APPL $P
+            [ $t = notypes ] || plutil -insert CFBundleDocumentTypes -json '[{"CFBundleTypeName":"Test map","CFBundleTypeRole":"Viewer","CFBundleTypeExtensions":["osz"]}]' $P
+            codesign -s - -f $A; done
+          echo data > beats.osz
+          for t in types notypes; do for m in late early none; do echo "== $t $m"; MODE=$m $t.app/Contents/MacOS/argdoc "$PWD/beats.osz" 2>&1 | grep -v '^20'; done; done
+          echo "== types late REFUSE"; REFUSE=1 MODE=late types.app/Contents/MacOS/argdoc "$PWD/beats.osz" 2>&1 | grep -v '^20'
+          echo "== types late, no argument"; MODE=late types.app/Contents/MacOS/argdoc 2>&1 | grep -v '^20'
