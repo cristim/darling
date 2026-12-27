@@ -1,4 +1,4 @@
-name: HealthKit public API on macOS
+name: HealthKit limits and exceptions on macOS
 on: push
 permissions:
   contents: read
@@ -9,6 +9,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          sw_vers
-          swiftc -swift-version 5 -target x86_64-apple-macos26.4 main.swift -o t > log 2>&1 || { grep ' error: ' log | sed 's/.*main.swift/main.swift/' | cut -c1-170 | sort -u | head -40; exit 1; }
-          set +e; for m in alias samples long limit overlimit wrongmetadata sleep reversed value valence emptyrequest status authorize save delete store; do echo "== $m"; perl -e 'alarm 40; exec @ARGV' ./t $m < /dev/null 2>/dev/null; echo "rc $?"; done; true
+          set +e; sw_vers
+          clang -fobjc-arc -Wno-everything -framework Foundation -framework HealthKit p.m -o p 2>&1 | grep 'error:' | cut -c1-170
+          perl -e 'alarm 90; exec @ARGV' ./p < /dev/null 2>/dev/null; echo "rc $?"
