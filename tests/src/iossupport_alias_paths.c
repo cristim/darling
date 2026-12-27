@@ -15,6 +15,7 @@ struct fw { const char *dir; const char *name; };
 
 static const struct fw frameworks[] = {
 	{ "Frameworks", "AuthenticationServices" },
+	{ "Frameworks", "JavaScriptCore" },
 	{ "Frameworks", "PDFKit" },
 	{ "Frameworks", "SceneKit" },
 	{ "Frameworks", "WebKit" },
