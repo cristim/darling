@@ -34,8 +34,8 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
 // 2 left, 3 right, 4 center) and the public alignment (NSTextAlignment) describe the same thing and
 // are kept in step, as macOS does when either is set: left, right and center alignments set the
 // horizontal alignment to 2, 3 and 4, justified and natural to 0; setting the horizontal alignment
-// to 2, 3 or 4 sets left, right or center alignment, and 0, 1 or another value leaves the
-// alignment alone. Trailing (1) is the one value with no public alignment: it aligns to the end of
+// to 2, 3 or 4 sets left, right or center alignment, unless it is justified, and 0, 1 or another value
+// leaves the alignment alone. Trailing (1) is the one value with no public alignment: it aligns to the end of
 // the paragraph direction (right in a left-to-right paragraph, left in a right-to-left one).
 static inline NSInteger UIFHorizontalAlignmentForAlignment(NSTextAlignment alignment) {
     switch (alignment) {
@@ -48,4 +48,13 @@ static inline NSInteger UIFHorizontalAlignmentForAlignment(NSTextAlignment align
     default:
         return 0;
     }
+}
+
+// Archives hold the x86_64 numbers (right 1, center 2) on both architectures. The swap is its own inverse.
+static inline NSTextAlignment UIFArchivedAlignment(NSInteger alignment) {
+#if TARGET_ABI_USES_IOS_VALUES
+    if (alignment == 1 || alignment == 2)
+        return (NSTextAlignment) (3 - alignment);
+#endif
+    return (NSTextAlignment) alignment;
 }
