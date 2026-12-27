@@ -48,8 +48,8 @@ int main(void) { @autoreleasepool {
 #define RX(a) CATransform3DMakeRotation(a,1,0,0)
 #define RY(a) CATransform3DMakeRotation(a,0,1,0)
 #define RZ(a) CATransform3DMakeRotation(a,0,0,1)
-  double v[][3] = {{2.5,2.5,0},{2.5,2.5,2.5},{2,2,0},{2,2,2},{1,2,0},{0,2,2},{0,2,1},{2,0,2},{3,1,0},{0,2.5,.5},{.5,2.5,0},{0,1.5707963267948966,0},{.4,1.5707963267948966,.3},{0,-1.5707963267948966,1},{-2,-2,0},{-1,2,1},{1.4,1.8,0},{1.6,1.6,0},{1.6,1.5,0},{0,1.6,1.6},{0,1.6,1.5},{1.5,1.6,1.5},{0,2,3},{3,2,3}};
-  for (int i = 0; i < 24; i++) { SET(C(C(RX(v[i][0]),RY(v[i][1])),RZ(v[i][2]))); char s[96]; double a[3]; for (int k = 0; k < 3; k++) a[k] = [[layer valueForKeyPath:@[@"transform.rotation.x",@"transform.rotation.y",@"transform.rotation.z"][k]] doubleValue]; printf("angles %.4f %.4f %.4f -> %.4f %.4f %.4f\n", v[i][0],v[i][1],v[i][2],a[0],a[1],a[2]);
+  double tri[][3] = {{2.5,2.5,0},{2.5,2.5,2.5},{2,2,0},{2,2,2},{1,2,0},{0,2,2},{0,2,1},{2,0,2},{3,1,0},{0,2.5,.5},{.5,2.5,0},{0,1.5707963267948966,0},{.4,1.5707963267948966,.3},{0,-1.5707963267948966,1},{-2,-2,0},{-1,2,1},{1.4,1.8,0},{1.6,1.6,0},{1.6,1.5,0},{0,1.6,1.6},{0,1.6,1.5},{1.5,1.6,1.5},{0,2,3},{3,2,3}};
+  for (int i = 0; i < 24; i++) { SET(C(C(RX(tri[i][0]),RY(tri[i][1])),RZ(tri[i][2]))); char s[96]; double a[3]; for (int k = 0; k < 3; k++) a[k] = [[layer valueForKeyPath:@[@"transform.rotation.x",@"transform.rotation.y",@"transform.rotation.z"][k]] doubleValue]; printf("angles %.4f %.4f %.4f -> %.4f %.4f %.4f\n", tri[i][0],tri[i][1],tri[i][2],a[0],a[1],a[2]);
     [CATransaction begin]; [CATransaction setDisableActions:YES]; [layer setValue:@.7 forKeyPath:@"transform.rotation.z"]; [CATransaction commit]; snprintf(s,96,"then z .7"); show(s, [layer valueForKey:@"transform"]); }
   SET(CATransform3DIdentity);
   for (int i = 0; i < 24; i++) { double a = i * .27; char s[64]; snprintf(s,64,"x y z all %.2f",a); NSNumber *n = @(a); run(s, layer, @"transform", @[B(@"transform.rotation.x",n,n,nil,.25), B(@"transform.rotation.y",n,n,nil,.25), B(@"transform.rotation.z",n,n,nil,.25)]); CATransform3D m = C(C(RX(a),RY(a)),RZ(a)); show("   Rx Ry Rz", [NSValue valueWithCATransform3D:m]); }
