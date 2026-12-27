@@ -25,7 +25,7 @@ jobs:
     - name: AppKit of the open pull request
       run: |
         git config --global --remove-section url."https://github.com/darlinghq/"
-        git -C src/external/cocotron fetch --depth 1 https://github.com/${{ github.repository_owner }}/darling-cocotron 6965b784ba0937f72850ab7b1907b785a37d39c7 && git -C src/external/cocotron checkout -q FETCH_HEAD
+        git -C src/external/cocotron fetch --depth 1 https://github.com/${{ github.repository_owner }}/darling-cocotron 7b51bab66bc6ea9404d88bf423b7fda5961e733a && git -C src/external/cocotron checkout -q FETCH_HEAD
         git -C src/external/cocotron submodule update --init --recursive --depth 1
     - uses: actions/cache@v4
       with:
@@ -48,7 +48,7 @@ jobs:
       run: |
         b=$(ninja -C build -t targets all | cut -d: -f1 | grep -xE "AppKit_lipo|AppKit" | sort -r | head -1); echo "library: $b"; [ -n "$b" ]
         cmake --build build --target $b > p.log 2>&1 || { grep -A25 FAILED p.log | head -90; tail -20 p.log; exit 1; }
-        grep -E '(NSForm|NSFormCell|NSWindow|NSMatrix|NSTextView|NSControl|NSComboBox)\.(m|h):[0-9:]* warning:' p.log | sed 's#.*/##' | sort | uniq -c | head -20 || true
+        grep -E '(NSPopover|NSTableView|NSOutlineView|NSForm|NSFormCell|NSWindow|NSMatrix|NSTextView|NSControl|NSComboBox)\.(m|h):[0-9:]* warning:' p.log | sed 's#.*/##' | sort | uniq -c | head -20 || true
         f=$(find build -path "*external/cocotron*/AppKit" -type f -size +100k | head -1); echo "AppKit: $f"; cp "$f" dist/; file dist/AppKit
         (cd dist && sha256sum *; du -sh .)
     - uses: actions/upload-artifact@v4
