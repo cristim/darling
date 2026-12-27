@@ -1,0 +1,16 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/mac-mail3']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          xcrun clang -w -fobjc-arc t.m -framework Cocoa -framework WebKit -o t && for n in types nav scroll board; do ./t $n || echo "M3 $n exit code $?"; done
