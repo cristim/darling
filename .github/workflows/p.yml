@@ -1,0 +1,15 @@
+name: escape probe
+on: push
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - timeout-minutes: 5
+        run: |
+          sw_vers
+          clang -fobjc-arc -framework AppKit  p.m -o p
+          perl -e 'alarm 150; exec @ARGV' ./p < /dev/null 2>&1 || echo "rc $?"
