@@ -2,17 +2,17 @@ name: host-tests
 on: push
 permissions: {contents: read}
 jobs:
-  copysource:
+  sampletexts:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - run: |
-          sudo apt-get update -qq && sudo apt-get install -qqy clang gobjc libpng-dev zlib1g-dev >/dev/null
-          git clone -q --filter=blob:none --no-checkout https://github.com/cristim/darling-cocotron c && cd c
-          git sparse-checkout set Onyx2D AppKit tests && git checkout -q ci-proof/2496-merged && git log -1 --format='HT %h'
-          export OBJC_CFLAGS="-I$(dirname $(find /usr/lib/gcc -name objc.h | head -1))/.." OBJC_LIBS="-L$(dirname $(find /usr/lib/gcc -name 'libobjc.so' | head -1)) -lobjc -lpthread"
-          for t in onyx2d-image-destination-no-encoder-host onyx2d-png-encoder-errors-host onyx2d-image-resample-host; do rc=0; bash tests/$t.sh > o 2>&1 || rc=$?; grep -E 'error:|FAIL|PASS' o | head -5; echo "HT $t rc=$rc"; done
-          m() { rm -rf m; mkdir m; cp -r Onyx2D AppKit m/; sed -i "$2" m/Onyx2D/O2ImageDestination.m; cmp -s m/Onyx2D/O2ImageDestination.m Onyx2D/O2ImageDestination.m && echo "HT $1: not planted"; rc=0; SRC_DIR=$PWD/m bash tests/onyx2d-image-destination-no-encoder-host.sh > o 2>&1 || rc=$?; echo "HT planted $1 rc=$rc: $(grep -m1 -E 'FAIL|error:|ERROR' o | cut -c1-120)"; }
-          m no-finalize '/^bool O2ImageDestinationCopyImageSource/,/^}/s/O2ImageDestinationFinalize(self)/true/'
-          m finalize-ignores-image 's/ && self->_hasImage;/;/'
-          m never-has-image 's/_hasImage = true/_hasImage = false/'
+          sudo apt-get update -qq && sudo apt-get install -qqy libicu-dev >/dev/null
+          git init -q c && cd c && git fetch -q --depth 1 --filter=blob:none https://github.com/darlinghq/darling-cocotron refs/pull/2502/head
+          git rev-parse FETCH_HEAD | sed 's/^/HT head /'
+          git show FETCH_HEAD:CoreText/generate-sample-texts.c > g.c; git show FETCH_HEAD:CoreText/CTFontSampleString.m > s.m
+          echo "HT icu $(pkg-config --modversion icu-uc)"
+          cc g.c -licui18n -licuuc -o g && ./g > out.txt; echo "HT generator rc=$?"
+          grep -E '^    \{ @"[a-z]' s.m > have.txt; grep -E '^    \{ @"[a-z]' out.txt > want.txt
+          echo "HT rows have=$(wc -l < have.txt) generated=$(wc -l < want.txt) differing=$(diff have.txt want.txt | grep -c '^<')"
+          diff have.txt want.txt | grep '^<' | cut -c1-14 | sed 's/^/HT differs /' || true
