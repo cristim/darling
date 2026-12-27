@@ -43,7 +43,7 @@ for (name, mangled) in [("HIDEventType", "12UniversalHID12HIDEventTypeV"), ("Rep
     print("SY type \(name): \(describe(type))")
 }
 
-for (member, mangled) in [("digitizer", "9digitizer"), ("keyboard", "8keyboard"), ("pointer", "7pointer"), ("gameController", "14gameController")] {
+for (member, mangled) in [("digitizer", "9digitizer"), ("scroll", "6scroll"), ("keyboard", "8keyboard"), ("pointer", "7pointer"), ("gameController", "14gameController")] {
     call("HIDEventType.\(member)", "$s12UniversalHID12HIDEventTypeV\(mangled)ACvgZ", size: sizes["HIDEventType"] ?? 8)
 }
 for mangled in ["15absolutePointer", "18appleVendorTopCase", "19appleVendorKeyboard", "6scroll", "7pointer", "8consumer", "8keyboard"] {
