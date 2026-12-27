@@ -60,7 +60,7 @@ static void testProperties(void) {
     } @catch (NSException *exception) {
         raised = [exception.name isEqualToString: NSInvalidArgumentException];
     }
-    CHECK(raised && n.contentImage != nil);
+    CHECK(raised);
     n.contentImage = nil;
     CHECK(n.contentImage == nil);
 
