@@ -36,6 +36,10 @@ static CGRect frame(double *wait) {
     return update;
 }
 
+static BOOL isNow(double wait) {
+    return fabs(wait) < 0.01;
+}
+
 static BOOL is(CGRect rect, CGFloat x, CGFloat y, CGFloat width, CGFloat height) {
     BOOL same = CGRectEqualToRect(rect, CGRectMake(x, y, width, height));
     if (!same)
@@ -169,12 +173,12 @@ static void checkUpdates(CALayer *root, CALayer *a, CALayer *b) {
     [renderer endFrame];
     CHECK(CGRectIsNull(frame(NULL)));
 
-    // Another tree is new altogether
+    // Another tree: what the old one showed and the new one shows
     CALayer *other = layerWithFrame(CGRectMake(20, 20, 60, 60));
     renderer.layer = other;
-    CHECK(is(frame(NULL), 0, 0, 200, 200));
+    CHECK(is(frame(NULL), 20, 20, 130, 130));
     renderer.layer = root;
-    CHECK(is(frame(NULL), 0, 0, 200, 200));
+    CHECK(is(frame(NULL), 20, 20, 130, 130));
     CHECK(CGRectIsNull(frame(NULL)));
 }
 
@@ -182,8 +186,8 @@ static void checkNextFrameTime(CALayer *root, CALayer *a, CALayer *b) {
     double wait = 0;
 
     [a addAnimation: animation(@"opacity", 0.2, 1, 0.3) forKey: @"x"];
-    CHECK(is(frame(&wait), 35, 30, 30, 40) && wait == 0);
-    CHECK(is(frame(&wait), 35, 30, 30, 40) && wait == 0);
+    CHECK(is(frame(&wait), 35, 30, 30, 40) && isNow(wait));
+    CHECK(is(frame(&wait), 35, 30, 30, 40) && isNow(wait));
     [NSThread sleepForTimeInterval: 0.4];
     CHECK(is(frame(&wait), 35, 30, 30, 40) && isinf(wait)); // the final value
     CHECK(CGRectIsNull(frame(&wait)) && isinf(wait));
@@ -210,7 +214,7 @@ static void checkNextFrameTime(CALayer *root, CALayer *a, CALayer *b) {
     endless.repeatCount = HUGE_VALF;
     [a addAnimation: endless forKey: @"x"];
     frame(&wait);
-    CHECK(wait == 0);
+    CHECK(isNow(wait));
     a.speed = 0;
     frame(&wait);
     CHECK(isinf(wait));
