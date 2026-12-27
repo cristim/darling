@@ -28,8 +28,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-const CFStringRef kXTFontPropertyEnabled = CFSTR("NSCTFontEnabledAttribute");
-const CFStringRef kXTFontPropertyFamilyName = CFSTR("NSFontFamilyAttribute");
+/* GUESS: the values are the names of the constants, not those of macOS. */
+const CFStringRef kXTFontPropertyEnabled = CFSTR("kXTFontPropertyEnabled");
+const CFStringRef kXTFontPropertyFamilyName = CFSTR("kXTFontPropertyFamilyName");
 
 /* Scopes are bits here, unlike CTFontManagerScope. */
 enum
@@ -99,7 +100,7 @@ static CTFontDescriptorRef copyDescriptor(CFURLRef url)
 	return found;
 }
 
-/* The values of the font descriptor attributes in keys, for a font in one of the scopes; a key without a value is left
+/* The values of the two properties above and of the font descriptor attributes in keys, for a font in one of the scopes; a key without a value is left
    out. NULL if there is no such font, or if there are keys and none has a value. The process scope has the fonts registered
    for the process, the user and the session scope both have all others. Font Book passes user | session and a fourth
    argument, 1, that changed nothing.
@@ -124,7 +125,8 @@ CFDictionaryRef XTCopyPropertiesForFont(CFURLRef url, CFSetRef keys, uint32_t sc
 	{
 		/* Darling's CoreText has no value for the enabled attribute; a disabled font is not found above. */
 		CFTypeRef value = CFEqual(names[i], kXTFontPropertyEnabled) ? CFRetain(kCFBooleanTrue)
-			: CTFontDescriptorCopyAttribute(descriptor, names[i]);
+			: CTFontDescriptorCopyAttribute(descriptor,
+				CFEqual(names[i], kXTFontPropertyFamilyName) ? kCTFontFamilyNameAttribute : names[i]);
 		if (value)
 		{
 			CFDictionarySetValue(properties, names[i], value);

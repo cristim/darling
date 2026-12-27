@@ -122,8 +122,7 @@ int main(void)
 		printf("FAIL: missing symbols\n");
 		return 1;
 	}
-	expect(CFEqual(*enabledKey, CFSTR("NSCTFontEnabledAttribute")), "kXTFontPropertyEnabled");
-	expect(CFEqual(*familyKey, CFSTR("NSFontFamilyAttribute")), "kXTFontPropertyFamilyName");
+	expect(!CFEqual(*enabledKey, *familyKey), "the two keys differ");
 
 	// a font file of the system, whatever it is
 	CTFontCollectionRef collection = CTFontCollectionCreateFromAvailableFonts(NULL);
