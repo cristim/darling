@@ -24,11 +24,16 @@ static void expect(BOOL condition, const char *what) {
     failures += !condition;
 }
 
-// Red in the upper half of its viewport, green in the lower one.
-@interface HalvesLayer : CAOpenGLLayer
+// Red in the upper half of its viewport and green in the lower one, or sideways red on the left and green on the right.
+@interface HalvesLayer : CAOpenGLLayer {
+    BOOL _sideways;
+}
+@property BOOL sideways;
 @end
 
 @implementation HalvesLayer
+@synthesize sideways = _sideways;
+
 // any renderer will do: the default format may want one that a virtual machine does not have
 - (CGLPixelFormatObj) copyCGLPixelFormatForDisplayMask: (uint32_t) mask {
     CGLPixelFormatAttribute attributes[] = {kCGLPFAColorSize, 24, kCGLPFAAlphaSize, 8, 0};
@@ -48,7 +53,10 @@ static void expect(BOOL condition, const char *what) {
     glClearColor(0, 1, 0, 1);
     glClear(GL_COLOR_BUFFER_BIT);
     glEnable(GL_SCISSOR_TEST);
-    glScissor(0, viewport[3] / 2, viewport[2], viewport[3]);
+    if (_sideways)
+        glScissor(0, 0, viewport[2] / 2, viewport[3]);
+    else
+        glScissor(0, viewport[3] / 2, viewport[2], viewport[3]);
     glClearColor(1, 0, 0, 1);
     glClear(GL_COLOR_BUFFER_BIT);
     glDisable(GL_SCISSOR_TEST);
@@ -66,49 +74,54 @@ typedef struct {
     NSString *const *gravity;
     int width, height; // of the layer, whose frame is drawn at 40 x 40
     BOOL rootFlipped;
-    CGFloat scale, partHeight;
+    CGFloat scale;
+    CGRect part;
     BOOL redraw;
     int red[4], green[4]; // first x and y, last x and y; y goes up; -1 for none
+    BOOL sideways;
 } Case;
 
 static const Case cases[] = {
-    { &kCAGravityResize, 80, 60, NO, 1, 1, NO, { 10, 40, 89, 69 }, { 10, 10, 89, 39 } },
-    { &kCAGravityResize, 20, 30, NO, 1, 1, NO, { 10, 25, 29, 39 }, { 10, 10, 29, 24 } },
-    { &kCAGravityResize, 80, 60, YES, 1, 1, NO, { 10, 60, 89, 89 }, { 10, 30, 89, 59 } },
-    { &kCAGravityResize, 20, 30, YES, 1, 1, NO, { 10, 75, 29, 89 }, { 10, 60, 29, 74 } },
-    { &kCAGravityTopLeft, 80, 60, NO, 1, 1, NO, { 10, 50, 49, 69 }, { 10, 30, 49, 49 } },
-    { &kCAGravityTopLeft, 20, 30, NO, 1, 1, NO, { 10, 20, 49, 39 }, { 10, 0, 49, 19 } },
-    { &kCAGravityTopLeft, 80, 60, YES, 1, 1, NO, { 10, 50, 49, 69 }, { 10, 30, 49, 49 } },
-    { &kCAGravityTopLeft, 20, 30, YES, 1, 1, NO, { 10, 80, 49, 99 }, { 10, 60, 49, 79 } },
-    { &kCAGravityBottomLeft, 80, 60, NO, 1, 1, NO, { 10, 30, 49, 49 }, { 10, 10, 49, 29 } },
-    { &kCAGravityBottomLeft, 20, 30, NO, 1, 1, NO, { 10, 30, 49, 49 }, { 10, 10, 49, 29 } },
-    { &kCAGravityBottomLeft, 80, 60, YES, 1, 1, NO, { 10, 70, 49, 89 }, { 10, 50, 49, 69 } },
-    { &kCAGravityBottomLeft, 20, 30, YES, 1, 1, NO, { 10, 70, 49, 89 }, { 10, 50, 49, 69 } },
-    { &kCAGravityTop, 80, 60, NO, 1, 1, NO, { 30, 50, 69, 69 }, { 30, 30, 69, 49 } },
-    { &kCAGravityTop, 20, 30, NO, 1, 1, NO, { 0, 20, 39, 39 }, { 0, 0, 39, 19 } },
-    { &kCAGravityTop, 80, 60, YES, 1, 1, NO, { 30, 50, 69, 69 }, { 30, 30, 69, 49 } },
-    { &kCAGravityTop, 20, 30, YES, 1, 1, NO, { 0, 80, 39, 99 }, { 0, 60, 39, 79 } },
-    { &kCAGravityCenter, 80, 60, NO, 1, 1, NO, { 30, 40, 69, 59 }, { 30, 20, 69, 39 } },
-    { &kCAGravityCenter, 20, 30, NO, 1, 1, NO, { 0, 25, 39, 44 }, { 0, 5, 39, 24 } },
-    { &kCAGravityCenter, 80, 60, YES, 1, 1, NO, { 30, 60, 69, 79 }, { 30, 40, 69, 59 } },
-    { &kCAGravityCenter, 20, 30, YES, 1, 1, NO, { 0, 75, 39, 94 }, { 0, 55, 39, 74 } },
-    { &kCAGravityBottomRight, 80, 60, NO, 1, 1, NO, { 50, 30, 89, 49 }, { 50, 10, 89, 29 } },
-    { &kCAGravityBottomRight, 20, 30, NO, 1, 1, NO, { 0, 30, 29, 49 }, { 0, 10, 29, 29 } },
-    { &kCAGravityBottomRight, 80, 60, YES, 1, 1, NO, { 50, 70, 89, 89 }, { 50, 50, 89, 69 } },
-    { &kCAGravityBottomRight, 20, 30, YES, 1, 1, NO, { 0, 70, 29, 89 }, { 0, 50, 29, 69 } },
-    { &kCAGravityResizeAspect, 80, 60, NO, 1, 1, NO, { 20, 40, 79, 69 }, { 20, 10, 79, 39 } },
-    { &kCAGravityResizeAspect, 20, 30, NO, 1, 1, NO, { 10, 25, 29, 34 }, { 10, 15, 29, 24 } },
-    { &kCAGravityResizeAspect, 80, 60, YES, 1, 1, NO, { 20, 60, 79, 89 }, { 20, 30, 79, 59 } },
-    { &kCAGravityResizeAspect, 20, 30, YES, 1, 1, NO, { 10, 75, 29, 84 }, { 10, 65, 29, 74 } },
-    { &kCAGravityResizeAspectFill, 80, 60, NO, 1, 1, NO, { 10, 40, 89, 79 }, { 10, 0, 89, 39 } },
-    { &kCAGravityResizeAspectFill, 20, 30, NO, 1, 1, NO, { 5, 25, 34, 39 }, { 5, 10, 34, 24 } },
-    { &kCAGravityResizeAspectFill, 80, 60, YES, 1, 1, NO, { 10, 60, 89, 99 }, { 10, 20, 89, 59 } },
-    { &kCAGravityResizeAspectFill, 20, 30, YES, 1, 1, NO, { 5, 75, 34, 89 }, { 5, 60, 34, 74 } },
-    { &kCAGravityTopLeft, 80, 60, NO, 2, 1, NO, { 10, 50, 49, 69 }, { 10, 30, 49, 49 } },
-    { &kCAGravityTopLeft, 80, 60, NO, 1, 1, YES, { 10, 40, 89, 69 }, { 10, 10, 89, 39 } },
-    { &kCAGravityResize, 40, 40, NO, 1, 0.5, NO, { -1, -1, -1, -1 }, { 10, 10, 49, 49 } },
-    { &kCAGravityResize, 40, 40, YES, 1, 0.5, NO, { 10, 50, 49, 89 }, { -1, -1, -1, -1 } },
-    { &kCAGravityResize, 40, 40, NO, 1, 0.5, YES, { -1, -1, -1, -1 }, { 10, 10, 49, 49 } },
+    { &kCAGravityResize, 80, 60, NO, 1, {{0, 0}, {1, 1}}, NO, { 10, 40, 89, 69 }, { 10, 10, 89, 39 } },
+    { &kCAGravityResize, 20, 30, NO, 1, {{0, 0}, {1, 1}}, NO, { 10, 25, 29, 39 }, { 10, 10, 29, 24 } },
+    { &kCAGravityResize, 80, 60, YES, 1, {{0, 0}, {1, 1}}, NO, { 10, 60, 89, 89 }, { 10, 30, 89, 59 } },
+    { &kCAGravityResize, 20, 30, YES, 1, {{0, 0}, {1, 1}}, NO, { 10, 75, 29, 89 }, { 10, 60, 29, 74 } },
+    { &kCAGravityTopLeft, 80, 60, NO, 1, {{0, 0}, {1, 1}}, NO, { 10, 50, 49, 69 }, { 10, 30, 49, 49 } },
+    { &kCAGravityTopLeft, 20, 30, NO, 1, {{0, 0}, {1, 1}}, NO, { 10, 20, 49, 39 }, { 10, 0, 49, 19 } },
+    { &kCAGravityTopLeft, 80, 60, YES, 1, {{0, 0}, {1, 1}}, NO, { 10, 50, 49, 69 }, { 10, 30, 49, 49 } },
+    { &kCAGravityTopLeft, 20, 30, YES, 1, {{0, 0}, {1, 1}}, NO, { 10, 80, 49, 99 }, { 10, 60, 49, 79 } },
+    { &kCAGravityBottomLeft, 80, 60, NO, 1, {{0, 0}, {1, 1}}, NO, { 10, 30, 49, 49 }, { 10, 10, 49, 29 } },
+    { &kCAGravityBottomLeft, 20, 30, NO, 1, {{0, 0}, {1, 1}}, NO, { 10, 30, 49, 49 }, { 10, 10, 49, 29 } },
+    { &kCAGravityBottomLeft, 80, 60, YES, 1, {{0, 0}, {1, 1}}, NO, { 10, 70, 49, 89 }, { 10, 50, 49, 69 } },
+    { &kCAGravityBottomLeft, 20, 30, YES, 1, {{0, 0}, {1, 1}}, NO, { 10, 70, 49, 89 }, { 10, 50, 49, 69 } },
+    { &kCAGravityTop, 80, 60, NO, 1, {{0, 0}, {1, 1}}, NO, { 30, 50, 69, 69 }, { 30, 30, 69, 49 } },
+    { &kCAGravityTop, 20, 30, NO, 1, {{0, 0}, {1, 1}}, NO, { 0, 20, 39, 39 }, { 0, 0, 39, 19 } },
+    { &kCAGravityTop, 80, 60, YES, 1, {{0, 0}, {1, 1}}, NO, { 30, 50, 69, 69 }, { 30, 30, 69, 49 } },
+    { &kCAGravityTop, 20, 30, YES, 1, {{0, 0}, {1, 1}}, NO, { 0, 80, 39, 99 }, { 0, 60, 39, 79 } },
+    { &kCAGravityCenter, 80, 60, NO, 1, {{0, 0}, {1, 1}}, NO, { 30, 40, 69, 59 }, { 30, 20, 69, 39 } },
+    { &kCAGravityCenter, 20, 30, NO, 1, {{0, 0}, {1, 1}}, NO, { 0, 25, 39, 44 }, { 0, 5, 39, 24 } },
+    { &kCAGravityCenter, 80, 60, YES, 1, {{0, 0}, {1, 1}}, NO, { 30, 60, 69, 79 }, { 30, 40, 69, 59 } },
+    { &kCAGravityCenter, 20, 30, YES, 1, {{0, 0}, {1, 1}}, NO, { 0, 75, 39, 94 }, { 0, 55, 39, 74 } },
+    { &kCAGravityBottomRight, 80, 60, NO, 1, {{0, 0}, {1, 1}}, NO, { 50, 30, 89, 49 }, { 50, 10, 89, 29 } },
+    { &kCAGravityBottomRight, 20, 30, NO, 1, {{0, 0}, {1, 1}}, NO, { 0, 30, 29, 49 }, { 0, 10, 29, 29 } },
+    { &kCAGravityBottomRight, 80, 60, YES, 1, {{0, 0}, {1, 1}}, NO, { 50, 70, 89, 89 }, { 50, 50, 89, 69 } },
+    { &kCAGravityBottomRight, 20, 30, YES, 1, {{0, 0}, {1, 1}}, NO, { 0, 70, 29, 89 }, { 0, 50, 29, 69 } },
+    { &kCAGravityResizeAspect, 80, 60, NO, 1, {{0, 0}, {1, 1}}, NO, { 20, 40, 79, 69 }, { 20, 10, 79, 39 } },
+    { &kCAGravityResizeAspect, 20, 30, NO, 1, {{0, 0}, {1, 1}}, NO, { 10, 25, 29, 34 }, { 10, 15, 29, 24 } },
+    { &kCAGravityResizeAspect, 80, 60, YES, 1, {{0, 0}, {1, 1}}, NO, { 20, 60, 79, 89 }, { 20, 30, 79, 59 } },
+    { &kCAGravityResizeAspect, 20, 30, YES, 1, {{0, 0}, {1, 1}}, NO, { 10, 75, 29, 84 }, { 10, 65, 29, 74 } },
+    { &kCAGravityResizeAspectFill, 80, 60, NO, 1, {{0, 0}, {1, 1}}, NO, { 10, 40, 89, 79 }, { 10, 0, 89, 39 } },
+    { &kCAGravityResizeAspectFill, 20, 30, NO, 1, {{0, 0}, {1, 1}}, NO, { 5, 25, 34, 39 }, { 5, 10, 34, 24 } },
+    { &kCAGravityResizeAspectFill, 80, 60, YES, 1, {{0, 0}, {1, 1}}, NO, { 10, 60, 89, 99 }, { 10, 20, 89, 59 } },
+    { &kCAGravityResizeAspectFill, 20, 30, YES, 1, {{0, 0}, {1, 1}}, NO, { 5, 75, 34, 89 }, { 5, 60, 34, 74 } },
+    { &kCAGravityTopLeft, 80, 60, NO, 2, {{0, 0}, {1, 1}}, NO, { 10, 50, 49, 69 }, { 10, 30, 49, 49 } },
+    { &kCAGravityTopLeft, 80, 60, NO, 1, {{0, 0}, {1, 1}}, YES, { 10, 40, 89, 69 }, { 10, 10, 89, 39 } },
+    { &kCAGravityResize, 40, 40, NO, 1, {{0, 0}, {1, 0.5}}, NO, { -1, -1, -1, -1 }, { 10, 10, 49, 49 } },
+    { &kCAGravityResize, 40, 40, YES, 1, {{0, 0}, {1, 0.5}}, NO, { 10, 50, 49, 89 }, { -1, -1, -1, -1 } },
+    { &kCAGravityResize, 40, 40, NO, 1, {{0, 0}, {1, 0.5}}, YES, { -1, -1, -1, -1 }, { 10, 10, 49, 49 } },
+    { &kCAGravityTopLeft, 80, 60, NO, 1, {{0.25, 0}, {0.75, 0.5}}, NO, { 10, 50, 19, 69 }, { 20, 50, 39, 69 }, YES },
+    { &kCAGravityTopLeft, 80, 60, YES, 1, {{0.25, 0}, {0.75, 0.5}}, NO, { 10, 30, 19, 49 }, { 20, 30, 39, 49 }, YES },
+    { &kCAGravityTopLeft, 80, 60, YES, 1, {{0.25, 0}, {0.75, 0.5}}, NO, { 10, 30, 39, 49 }, { -1, -1, -1, -1 } },
 };
 
 static void render(CARenderer *renderer, CGLContextObj context) {
@@ -159,7 +172,8 @@ static void checkCase(CGLContextObj context, const Case *c) {
     place(layer, CGRectMake(10, 10, 40, 40));
     layer.contentsGravity = *c->gravity;
     layer.contentsScale = c->scale;
-    layer.contentsRect = CGRectMake(0, 0, 1, c->partHeight);
+    layer.contentsRect = c->part;
+    layer.sideways = c->sideways;
     [root addSublayer: layer];
     CARenderer *renderer = [CARenderer rendererWithCGLContext: context options: nil];
     renderer.layer = root;
@@ -188,8 +202,9 @@ static void checkCase(CGLContextObj context, const Case *c) {
     boxOf(pixels, 1, green);
     for (int i = 0; i < 4; i++)
         same = same && abs(red[i] - c->red[i]) <= 1 && abs(green[i] - c->green[i]) <= 1;
-    snprintf(what, sizeof(what), "%s, %d x %d, flipped %d, scale %g, part %g, redrawn %d: red %d,%d..%d,%d green %d,%d..%d,%d",
-             [*c->gravity UTF8String], c->width, c->height, c->rootFlipped, c->scale, c->partHeight, c->redraw,
+    snprintf(what, sizeof(what), "%s, %d x %d, flipped %d, scale %g, part %g,%g %gx%g, redrawn %d: red %d,%d..%d,%d green %d,%d..%d,%d",
+             [*c->gravity UTF8String], c->width, c->height, c->rootFlipped, c->scale,
+             c->part.origin.x, c->part.origin.y, c->part.size.width, c->part.size.height, c->redraw,
              red[0], red[1], red[2], red[3], green[0], green[1], green[2], green[3]);
     expect(same, what);
     renderer.layer = nil;
