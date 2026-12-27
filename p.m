@@ -101,9 +101,20 @@ int main(void) {
         }
         [dialog cancelOperation: nil];
         holds("cancelOperation:", 0, clicks == 4);
+        [cancel setHidden: YES];
+        [dialog cancelOperation: nil];
+        holds("hidden button", 0, clicks == 4);
+        [cancel setHidden: NO];
         [cancel setEnabled: NO];
         [dialog cancelOperation: nil];
         holds("disabled button", 0, clicks == 4);
+        // A button that sends the same command does not start it again.
+        [cancel setEnabled: YES];
+        [cancel setTarget: nil];
+        [cancel setAction: @selector(cancelOperation:)];
+        [dialog cancelOperation: nil];
+        [cancel setTarget: dialog];
+        [dialog cancelOperation: nil];
         [dialog orderOut: nil];
 
         struct { NSArray *titles; NSInteger escape, commandD; } alerts[] = {
