@@ -969,15 +969,6 @@ static void loadGlyphAndCharacterCacheForLocation(NSTypesetter_concrete *self,
             free(resolved);
             NSBidiHelperReorder(indexes, NULL, levels, count);
 
-            // Where the line ends, for the fragment that is displayed last.
-            CGFloat lineRight = 0;
-            for (NSInteger i = 0; i < count; ++i) {
-                NSRect rect = [UIF_EXTRA_NSTypesetter(self)->_layoutManager
-                        lineFragmentRectForGlyphAtIndex: [_glyphRangesInLine rangeAtIndex: i].location
-                                         effectiveRange: NULL];
-                lineRight = MAX(lineRight, NSMaxX(rect));
-            }
-
             NSRange range = [_glyphRangesInLine rangeAtIndex: 0];
             NSPoint currentLocation =
                     [UIF_EXTRA_NSTypesetter(self)->_layoutManager _fragmentLocationForGlyphAtIndex: range.location];
@@ -996,8 +987,6 @@ static void loadGlyphAndCharacterCacheForLocation(NSTypesetter_concrete *self,
                         lineFragmentRectForGlyphAtIndex: range.location
                                          effectiveRange: NULL];
                 usedRect.origin = currentLocation;
-                rect.origin = currentLocation;
-                rect.size.width = i + 1 < count ? usedRect.size.width : lineRight - currentLocation.x;
                 [UIF_EXTRA_NSTypesetter(self)->_layoutManager setLineFragmentRect: rect
                                       forGlyphRange: range
                                            usedRect: usedRect];
