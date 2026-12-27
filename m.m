@@ -1,0 +1,17 @@
+#import <AppKit/AppKit.h>
+#include <stdio.h>
+@interface D : NSObject { @public NSRange answer; } @end
+@implementation D
+- (NSRange) textView: (NSTextView *) v willChangeSelectionFromCharacterRange: (NSRange) o toCharacterRange: (NSRange) n { printf(" [will {%lu,%lu}->{%lu,%lu}]", o.location, o.length, n.location, n.length); return answer.location == NSNotFound ? n : answer; } @end
+static NSTextView *v; static D *d;
+static void ins(const char *n, NSString *t, NSUInteger at, NSString *s) { v.delegate = nil; v.string = t; v.selectedRange = NSMakeRange(at, 0); NSRange b = v.selectedRange; d->answer.location = NSNotFound; v.delegate = (id) d; printf("S insert %s: caret {%lu,%lu}", n, b.location, b.length); [v insertText: s replacementRange: NSMakeRange(NSNotFound, 0)]; NSRange r = v.selectedRange; printf(" after +%lu {%lu,%lu}", s.length, r.location, r.length); [v insertText: @"x" replacementRange: NSMakeRange(NSNotFound, 0)]; printf(" x at %lu\n", [v.string rangeOfString: @"x"].location); }
+int main(void) { @autoreleasepool { [NSApplication sharedApplication]; v = [[NSTextView alloc] initWithFrame: NSMakeRect(0, 0, 300, 200)]; d = [D new];
+ ins("virama before ssa", @"\u0915\u0937", 1, @"\u094D"); ins("ka virama before ssa", @"\u0937", 0, @"\u0915\u094D"); ins("indicator before a flag", @"\U0001F1E9\U0001F1EA", 0, @"\U0001F1EB"); ins("zwj between emoji", @"\U0001F468\U0001F469", 2, @"\u200D"); ins("e before acute", @"a\u0301", 0, @"e"); ins("plain", @"ab", 1, @"c");
+ v.delegate = nil; v.string = @"xa\u0301b"; v.selectedRange = NSMakeRange(2, 0); printf("S delete before a mark: caret %lu", v.selectedRange.location); [v.textStorage replaceCharactersInRange: NSMakeRange(1, 1) withString: @""]; printf(" -> %lu\n", v.selectedRange.location);
+ v.string = @"ab\u0301"; v.selectedRange = NSMakeRange(1, 1); printf("S select b of b+acute {%lu,%lu}", v.selectedRange.location, v.selectedRange.length); [v deleteBackward: nil]; printf(" len %lu caret %lu\n", v.string.length, v.selectedRange.location);
+ v.string = @"a\U0001F600b"; v.delegate = (id) d; d->answer.location = NSNotFound; printf("S delegate sees:"); v.selectedRange = NSMakeRange(2, 1); printf("\n"); d->answer = NSMakeRange(2, 0); printf("S delegate answers {2,0}:"); v.selectedRange = NSMakeRange(4, 0); printf(" got {%lu,%lu}\n", v.selectedRange.location, v.selectedRange.length); v.delegate = nil;
+ v.string = @"a\U0001F600b"; v.selectedRanges = @[[NSValue valueWithRange: NSMakeRange(0, 2)], [NSValue valueWithRange: NSMakeRange(2, 2)]]; printf("S two ranges:"); for (NSValue *x in v.selectedRanges) printf(" {%lu,%lu}", x.rangeValue.location, x.rangeValue.length); printf("\n");
+ v.string = @"a\U0001F600b"; v.selectedRanges = @[[NSValue valueWithRange: NSMakeRange(0, 1)], [NSValue valueWithRange: NSMakeRange(2, 1)]]; printf("S two apart:"); for (NSValue *x in v.selectedRanges) printf(" {%lu,%lu}", x.rangeValue.location, x.rangeValue.length); printf("\n");
+ v.string = @"a\U0001F600b"; [v setSelectedRange: NSMakeRange(1, 1) affinity: NSSelectionAffinityDownstream stillSelecting: YES]; printf("S still selecting {1,1} -> {%lu,%lu}\n", v.selectedRange.location, v.selectedRange.length);
+ v.string = @"a\U0001F600b"; v.selectedRange = NSMakeRange(2, 0); [v insertText: @"x" replacementRange: NSMakeRange(2, 0)]; printf("S replacement range inside: len %lu x at %lu caret %lu\n", v.string.length, [v.string rangeOfString: @"x"].location, v.selectedRange.location);
+} return 0; }
