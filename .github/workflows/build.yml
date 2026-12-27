@@ -25,7 +25,7 @@ jobs:
     - name: AppKit of the open pull request
       run: |
         git config --global --remove-section url."https://github.com/darlinghq/"
-        git -C src/external/cocotron fetch --depth 1 https://github.com/${{ github.repository_owner }}/darling-cocotron 4bb5abde191decad7bb5f06e2bbe3cf546610f44 && git -C src/external/cocotron checkout -q FETCH_HEAD
+        git -C src/external/cocotron fetch --depth 1 https://github.com/${{ github.repository_owner }}/darling-cocotron 6965b784ba0937f72850ab7b1907b785a37d39c7 && git -C src/external/cocotron checkout -q FETCH_HEAD
         git -C src/external/cocotron submodule update --init --recursive --depth 1
     - uses: actions/cache@v4
       with:
