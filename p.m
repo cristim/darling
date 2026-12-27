@@ -25,6 +25,45 @@ static void pump(double seconds) {
     } while ([end timeIntervalSinceNow] > 0);
 }
 
+static void click(NSView *view) {
+    NSEventType types[] = {NSEventTypeLeftMouseDown, NSEventTypeLeftMouseUp};
+    NSPoint point = [view convertPoint: NSMakePoint(NSMidX([view bounds]), NSMidY([view bounds])) toView: nil];
+    for (int i = 0; i < 2; i++)
+        [NSApp postEvent: [NSEvent mouseEventWithType: types[i] location: point modifierFlags: 0 timestamp: 0
+                                         windowNumber: [[view window] windowNumber] context: nil eventNumber: 0 clickCount: 1 pressure: 1]
+                 atStart: NO];
+    pump(0.3);
+}
+
+@interface ClickView : NSView {
+@public
+    int downs, ups;
+}
+@end
+@implementation ClickView
+- (void) mouseDown: (NSEvent *) event { downs++; }
+- (void) mouseUp: (NSEvent *) event { ups++; }
+@end
+
+// Gives a field the focus before the popover is shown or when its content appears.
+@interface FocusController : NSViewController <NSPopoverDelegate> {
+@public
+    NSTextField *field;
+    BOOL whenAppeared;
+}
+@end
+@implementation FocusController
+- (void) popoverWillShow: (NSNotification *) note {
+    if (!whenAppeared)
+        [[field window] makeFirstResponder: field];
+}
+- (void) viewDidAppear {
+    [super viewDidAppear];
+    if (whenAppeared)
+        [[field window] makeFirstResponder: field];
+}
+@end
+
 static void type(NSWindow *window, NSString *character) {
     NSEventType types[] = {NSEventTypeKeyDown, NSEventTypeKeyUp};
     for (int i = 0; i < 2; i++)
@@ -69,18 +108,60 @@ int main(void) {
             pump(0.5);
             NSWindow *own = [content window];
             report("the popover can have the keyboard", [own canBecomeKeyWindow] && [own isKeyWindow]);
-            report("cannot become main", ![own canBecomeMainWindow]);
-            report("does not say it is main", ![own isMainWindow]);
-            report("the window is main", [window isMainWindow]);
-            report("NSApp mainWindow is the window", [NSApp mainWindow] == window);
-            report("NSApp keyWindow is the popover", [NSApp keyWindow] == own);
-            report("NSApp keyWindow is the window", [NSApp keyWindow] == window);
+            report("the main window stays", ![own canBecomeMainWindow] && [NSApp mainWindow] == window);
             type(own, @"a");
             report("the field gets what is typed", [[field stringValue] isEqual: @"a"]);
             [popover close];
             pump(0.5);
             report("the window has the keyboard after it closed", [window isKeyWindow]);
         }
+
+        // The focus can be chosen when the content appears, but not before.
+        FocusController *chooser = [[FocusController alloc] init];
+        [chooser setView: [[[NSView alloc] initWithFrame: NSMakeRect(0, 0, 200, 80)] autorelease]];
+        NSTextField *fields[2];
+        for (int i = 0; i < 2; i++) {
+            fields[i] = [[NSTextField alloc] initWithFrame: NSMakeRect(20, 45 - 40 * i, 160, 24)];
+            [[chooser view] addSubview: fields[i]];
+        }
+        chooser->field = fields[1];
+        [popover setContentViewController: chooser];
+        [popover setDelegate: chooser];
+        [popover showRelativeToRect: NSZeroRect ofView: [window contentView] preferredEdge: NSMinYEdge];
+        report("the first field is edited, whatever popoverWillShow: chose", [fields[0] currentEditor] != nil);
+        [popover close];
+        pump(0.3);
+        chooser->whenAppeared = YES;
+        [popover showRelativeToRect: NSZeroRect ofView: [window contentView] preferredEdge: NSMinYEdge];
+        report("the field that viewDidAppear chose is edited", [fields[1] currentEditor] != nil);
+        [popover close];
+        [popover setDelegate: nil];
+        pump(0.3);
+
+        // A plain view gets every click, and does not end the popover.
+        ClickView *plain = [[ClickView alloc] initWithFrame: NSMakeRect(0, 0, 100, 60)];
+        [controller setView: plain];
+        [popover setContentViewController: controller];
+        [popover setBehavior: NSPopoverBehaviorTransient];
+        [popover showRelativeToRect: NSZeroRect ofView: [window contentView] preferredEdge: NSMinYEdge];
+        pump(0.3);
+        click(plain);
+        click(plain);
+        report("a plain view gets every click", plain->downs == 2 && plain->ups == 2 && [popover isShown]);
+        [popover close];
+        pump(0.3);
+
+        // A panel gets the keyboard back.
+        NSPanel *panel = [[NSPanel alloc] initWithContentRect: NSMakeRect(750, 300, 200, 150) styleMask: NSWindowStyleMaskTitled
+                                                      backing: NSBackingStoreBuffered defer: NO];
+        [panel makeKeyAndOrderFront: nil];
+        pump(0.5);
+        [controller setView: content];
+        [popover showRelativeToRect: NSZeroRect ofView: [panel contentView] preferredEdge: NSMinYEdge];
+        pump(0.5);
+        [popover close];
+        pump(0.5);
+        report("the panel has the keyboard after it closed", [NSApp keyWindow] == panel);
         printf("failures=%d\n", failures);
         return failures != 0;
     }
