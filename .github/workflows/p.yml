@@ -1,0 +1,14 @@
+name: CoreLocation types on macOS
+on: push
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sw_vers
+          swiftc -typecheck -parse-as-library -swift-version 5 -target x86_64-apple-macos26.0 main.swift > log 2>&1; echo "rc $?"
+          grep -E '^main.swift.*(error|warning):|^/.*main.swift.*(error|warning):' log | sed 's/.*main.swift/main.swift/' | cut -c1-120 || true
