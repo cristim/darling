@@ -1,1 +1,1 @@
-UserNotifications EmailFoundation MailCore MailSupport Email EmailDaemon Mail AppleMediaServicesUI CoreSuggestionsUI MediaPlaybackCore
+UserNotifications EmailFoundation MailCore MailSupport Email EmailDaemon Mail AppleMediaServicesUI CoreSuggestionsUI MediaPlaybackCore ContactsUICore
