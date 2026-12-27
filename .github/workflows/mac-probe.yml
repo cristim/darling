@@ -1,0 +1,377 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/extension-uhfinal']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  intel:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          printf 'module _UniversalHIDShims [system] {\n  header "UniversalHIDShims.h"\n  export *\n}\n' > module.modulemap
+          { echo '#import "UniversalHIDShims.h"'; printf '@implementation HIDEvent\n@end\n'; } > he.m
+          cat > need-c1.txt <<'NEED'
+          _$s12UniversalHID12HIDEventMaskVMn
+          _$s12UniversalHID12HIDEventTypeV14gameControllerACvgZ
+          _$s12UniversalHID12HIDEventTypeV7pointerACvgZ
+          _$s12UniversalHID12HIDEventTypeV8keyboardACvgZ
+          _$s12UniversalHID12HIDEventTypeV9maskValueSuvg
+          _$s12UniversalHID12PointerEventVAA13_HIDEventImplAAMc
+          _$s12UniversalHID12PointerEventVAA13_HIDEventImplAAWP
+          _$s12UniversalHID12PointerEventVAA16HIDEventProtocolAAMc
+          _$s12UniversalHID12PointerEventVAA16HIDEventProtocolAAWP
+          _$s12UniversalHID12PointerEventVMa
+          _$s12UniversalHID12PointerEventVMn
+          _$s12UniversalHID12PointerEventVN
+          _$s12UniversalHID13HIDDeviceTypeOMa
+          _$s12UniversalHID13HIDDeviceTypeOMn
+          _$s12UniversalHID13HIDDeviceTypeON
+          _$s12UniversalHID13HIDDeviceTypeOSEAAMc
+          _$s12UniversalHID13HIDDeviceTypeOSeAAMc
+          _$s12UniversalHID13HIDEventFlagsV8absoluteACvgZ
+          _$s12UniversalHID13KeyboardEventVAA13_HIDEventImplAAMc
+          _$s12UniversalHID13KeyboardEventVAA13_HIDEventImplAAWP
+          _$s12UniversalHID13KeyboardEventVAA16HIDEventProtocolAAMc
+          _$s12UniversalHID13KeyboardEventVAA16HIDEventProtocolAAWP
+          _$s12UniversalHID13KeyboardEventVMa
+          _$s12UniversalHID13KeyboardEventVMn
+          _$s12UniversalHID13KeyboardEventVN
+          _$s12UniversalHID13PointerFilterC6logger7serviceAC2os6LoggerV_AA23HIDEventServiceProtocol_ptcfc
+          _$s12UniversalHID13PointerFilterCAA05EventD8ProtocolAAWP
+          _$s12UniversalHID13PointerFilterCMa
+          _$s12UniversalHID13PointerFilterCMn
+          _$s12UniversalHID14KeyboardFilterC6logger7serviceAC2os6LoggerV_AA23HIDEventServiceProtocol_ptcfc
+          _$s12UniversalHID14KeyboardFilterCAA05EventD8ProtocolAAWP
+          _$s12UniversalHID14KeyboardFilterCMa
+          _$s12UniversalHID14KeyboardFilterCMn
+          _$s12UniversalHID16HIDEventProtocolMp
+          _$s12UniversalHID16HIDEventProtocolPAAE14__bridgedValueSo13IOHIDEventRefavg
+          _$s12UniversalHID19EventFilterProtocolMp
+          _$s12UniversalHID19EventFilterProtocolP06filterC0yAA08HIDEventE0_pSg5event_Sb6notifySayAA9HIDReportVG7reportstAaE_pFTj
+          _$s12UniversalHID19EventFilterProtocolP14updateCopyMask8oldValue03newJ0SayAA9HIDReportVGAA08HIDEventH0V_AKtFTj
+          _$s12UniversalHID19EventReportSenderIDVMa
+          _$s12UniversalHID19EventReportSenderIDVMn
+          _$s12UniversalHID19GameControllerEventVAA13_HIDEventImplAAMc
+          _$s12UniversalHID19GameControllerEventVAA13_HIDEventImplAAWP
+          _$s12UniversalHID19GameControllerEventVAA16HIDEventProtocolAAMc
+          _$s12UniversalHID19GameControllerEventVAA16HIDEventProtocolAAWP
+          _$s12UniversalHID19GameControllerEventVMa
+          _$s12UniversalHID19GameControllerEventVMn
+          _$s12UniversalHID19GameControllerEventVN
+          _$s12UniversalHID20GameControllerFilterC7serviceAcA23HIDEventServiceProtocol_p_tcfC
+          _$s12UniversalHID20GameControllerFilterCAA05EventE8ProtocolAAWP
+          _$s12UniversalHID20GameControllerFilterCMa
+          _$s12UniversalHID20GameControllerFilterCMn
+          _$s12UniversalHID21HIDGameControllerTypeV8extendedACvgZ
+          _$s12UniversalHID23HIDEventServiceProtocolMp
+          _$s12UniversalHID23HIDEventServiceProtocolP11setProperty_6forKeySbypSg_SStFTq
+          _$s12UniversalHID23HIDEventServiceProtocolP14logDescriptionSSvgTq
+          _$s12UniversalHID23HIDEventServiceProtocolP5event8matchingSo0C0CSgSDys11AnyHashableVypGSg_tFTq
+          _$s12UniversalHID23HIDEventServiceProtocolP8conforms11toUsagePage5usageSbSi_SitFTq
+          _$s12UniversalHID23HIDEventServiceProtocolP8property6forKeyypSgSS_tFTq
+          _$s12UniversalHID23HIDEventServiceProtocolP9serviceIDs6UInt64VvgTq
+          _$s12UniversalHID8ReportIDV6scrollACvgZ
+          _$s12UniversalHID8ReportIDV7pointerACvgZ
+          _$s12UniversalHID8ReportIDV8consumerACvgZ
+          _$s12UniversalHID8ReportIDV8keyboardACvgZ
+          _$s12UniversalHID8ReportIDV15absolutePointerACvgZ
+          _$s12UniversalHID8ReportIDV18appleVendorTopCaseACvgZ
+          _$s12UniversalHID8ReportIDV19appleVendorKeyboardACvgZ
+          _$s12UniversalHID9HIDReportV4data10Foundation4DataVvg
+          _$sSo13IOHIDEventRefa12UniversalHIDE14__bridgedValueSo8HIDEventCvg
+          NEED
+          cat > need-c2.txt <<'NEED'
+          _$s12UniversalHID12HIDEventMaskVMn
+          _$s12UniversalHID12HIDEventTypeV14gameControllerACvgZ
+          _$s12UniversalHID12HIDEventTypeV6scrollACvgZ
+          _$s12UniversalHID12HIDEventTypeV7pointerACvgZ
+          _$s12UniversalHID12HIDEventTypeV9digitizerACvgZ
+          _$s12UniversalHID12HIDEventTypeV8keyboardACvgZ
+          _$s12UniversalHID12HIDEventTypeV9maskValueSuvg
+          _$s12UniversalHID12PointerEventVAA13_HIDEventImplAAMc
+          _$s12UniversalHID12PointerEventVAA13_HIDEventImplAAWP
+          _$s12UniversalHID12PointerEventVAA16HIDEventProtocolAAMc
+          _$s12UniversalHID12PointerEventVAA16HIDEventProtocolAAWP
+          _$s12UniversalHID12PointerEventVMa
+          _$s12UniversalHID12PointerEventVMn
+          _$s12UniversalHID12PointerEventVN
+          _$s12UniversalHID13HIDDeviceTypeOMa
+          _$s12UniversalHID13HIDDeviceTypeOMn
+          _$s12UniversalHID13HIDDeviceTypeON
+          _$s12UniversalHID13HIDDeviceTypeOSEAAMc
+          _$s12UniversalHID13HIDDeviceTypeOSeAAMc
+          _$s12UniversalHID13HIDEventFlagsV8absoluteACvgZ
+          _$s12UniversalHID13KeyboardEventVAA13_HIDEventImplAAMc
+          _$s12UniversalHID13KeyboardEventVAA13_HIDEventImplAAWP
+          _$s12UniversalHID13KeyboardEventVAA16HIDEventProtocolAAMc
+          _$s12UniversalHID13KeyboardEventVAA16HIDEventProtocolAAWP
+          _$s12UniversalHID13KeyboardEventVMa
+          _$s12UniversalHID13KeyboardEventVMn
+          _$s12UniversalHID13KeyboardEventVN
+          _$s12UniversalHID13PointerFilterC6logger7serviceAC2os6LoggerV_AA23HIDEventServiceProtocol_ptcfc
+          _$s12UniversalHID13PointerFilterCAA05EventD8ProtocolAAWP
+          _$s12UniversalHID13PointerFilterCMa
+          _$s12UniversalHID13PointerFilterCMn
+          _$s12UniversalHID14KeyboardFilterC6logger7serviceAC2os6LoggerV_AA23HIDEventServiceProtocol_ptcfc
+          _$s12UniversalHID14KeyboardFilterCAA05EventD8ProtocolAAWP
+          _$s12UniversalHID14KeyboardFilterCMa
+          _$s12UniversalHID14KeyboardFilterCMn
+          _$s12UniversalHID16HIDEventProtocolMp
+          _$s12UniversalHID16HIDEventProtocolPAAE14__bridgedValueSo13IOHIDEventRefavg
+          _$s12UniversalHID19EventFilterProtocolMp
+          _$s12UniversalHID19EventFilterProtocolP06filterC0yAA08HIDEventE0_pSg5event_Sb6notifySayAA9HIDReportVG7reportstAaE_pFTj
+          _$s12UniversalHID19EventFilterProtocolP14updateCopyMask8oldValue03newJ0SayAA9HIDReportVGAA08HIDEventH0V_AKtFTj
+          _$s12UniversalHID19EventReportSenderIDVMa
+          _$s12UniversalHID19EventReportSenderIDVMn
+          _$s12UniversalHID19GameControllerEventVAA13_HIDEventImplAAMc
+          _$s12UniversalHID19GameControllerEventVAA13_HIDEventImplAAWP
+          _$s12UniversalHID19GameControllerEventVAA16HIDEventProtocolAAMc
+          _$s12UniversalHID19GameControllerEventVAA16HIDEventProtocolAAWP
+          _$s12UniversalHID19GameControllerEventVMa
+          _$s12UniversalHID19GameControllerEventVMn
+          _$s12UniversalHID19GameControllerEventVN
+          _$s12UniversalHID20GameControllerFilterC7serviceAcA23HIDEventServiceProtocol_p_tcfC
+          _$s12UniversalHID20GameControllerFilterCAA05EventE8ProtocolAAWP
+          _$s12UniversalHID20GameControllerFilterCMa
+          _$s12UniversalHID20GameControllerFilterCMn
+          _$s12UniversalHID21HIDGameControllerTypeV8extendedACvgZ
+          _$s12UniversalHID23HIDEventServiceProtocolMp
+          _$s12UniversalHID23HIDEventServiceProtocolP11setProperty_6forKeySbypSg_SStFTq
+          _$s12UniversalHID23HIDEventServiceProtocolP14logDescriptionSSvgTq
+          _$s12UniversalHID23HIDEventServiceProtocolP5event8matchingSo0C0CSgSDys11AnyHashableVypGSg_tFTq
+          _$s12UniversalHID23HIDEventServiceProtocolP8conforms11toUsagePage5usageSbSi_SitFTq
+          _$s12UniversalHID23HIDEventServiceProtocolP8property6forKeyypSgSS_tFTq
+          _$s12UniversalHID23HIDEventServiceProtocolP9serviceIDs6UInt64VvgTq
+          _$s12UniversalHID8ReportIDV6scrollACvgZ
+          _$s12UniversalHID8ReportIDV7pointerACvgZ
+          _$s12UniversalHID8ReportIDV8consumerACvgZ
+          _$s12UniversalHID8ReportIDV8keyboardACvgZ
+          _$s12UniversalHID8ReportIDV15absolutePointerACvgZ
+          _$s12UniversalHID8ReportIDV18appleVendorTopCaseACvgZ
+          _$s12UniversalHID8ReportIDV19appleVendorKeyboardACvgZ
+          _$s12UniversalHID9HIDReportV4data10Foundation4DataVvg
+          _$sSo13IOHIDEventRefa12UniversalHIDE14__bridgedValueSo8HIDEventCvg
+          NEED
+          RUN=x86_64; [ "$(uname -m)" = arm64 ] && RUN="x86_64 arm64"
+          echo "SY host $(uname -m) need $(grep -c . need-c1.txt) $(grep -c . need-c2.txt)"
+          sed 's/ReportID(rawValue: 5) }/ReportID(rawValue: 6) }/' c2.swift > faultR.swift
+          sed 's/HIDEventType(type: 6) }/HIDEventType(type: 7) }/' c2.swift > faultT.swift
+          bad=0
+          for f in faultR faultT; do cmp -s $f.swift c2.swift && { echo "SY $f not planted"; bad=1; }; done
+          for arch in arm64 x86_64; do
+            T="-target $arch-apple-macos14"; F="-swift-version 5 -Xcc -fmodule-map-file=$PWD/module.modulemap"
+            runs=0; case " $RUN " in *" $arch "*) runs=1;; esac
+            xcrun clang -arch $arch -mmacosx-version-min=14.0 -c shim.c -o shim-$arch.o
+            xcrun clang -arch $arch -mmacosx-version-min=14.0 -fobjc-arc -c he.m -o he-$arch.o
+            mkdir -p cal-$arch
+            xcrun swiftc $T -parse-as-library -enable-library-evolution -module-name Cal -emit-library -o cal-$arch/libCal.dylib Cal.swift 2>&1 | grep error: | sed 's/^/SY build /'
+            xcrun swiftc $T -swift-version 5 -import-objc-header shim.h probe.swift shim-$arch.o -L cal-$arch -Xlinker -needed-lCal -o p-$arch 2>&1 | grep error: | sed 's/^/SY build /'
+            [ $runs = 1 ] && { echo "SY == $arch macOS"; DYLD_LIBRARY_PATH=cal-$arch ./p-$arch; echo "SY exit $?"; }
+            for v in c1 c2 faultR faultT; do
+              test=test2.swift; need=need-c2.txt; [ $v = c1 ] && { test=test1.swift; need=need-c1.txt; }
+              d=$v-$arch; mkdir -p $d
+              xcrun swiftc $T $F -parse-as-library -enable-library-evolution -module-name UniversalHID -wmo -emit-library -emit-module -emit-module-path $d/UniversalHID.swiftmodule -o $d/libUniversalHID.dylib $v.swift he-$arch.o 2>&1 | grep error: | sed 's/^/SY build /'
+              nm -gU $d/libUniversalHID.dylib | awk '{print $NF}' | sort > have.txt
+              missing=$(sort $need | comm -23 - have.txt | wc -l | tr -d ' ')
+              echo "SY == $arch $v missing $missing"; [ $missing = 0 ] || bad=1
+              xcrun swiftc $T $F -I $d -L $d -lUniversalHID $test -o $d/t 2>&1 | grep error: | sed 's/^/SY build /'
+              [ $runs = 1 ] || continue
+              DYLD_LIBRARY_PATH=$d $d/t > $d/out.txt 2>&1; code=$?
+              case $v in
+                fault*) grep FAIL $d/out.txt | sed 's/^/SY /'; echo "SY $arch $v test exit $code (must fail)"; [ $code = 1 ] || bad=1 ;;
+                *) grep -E 'values|masks|FAIL|PASS' $d/out.txt | sed 's/^/SY /'; echo "SY $arch $v test exit $code"; [ $code = 0 ] || bad=1
+                   echo "SY == $arch $v convention"; HIDPATH=$PWD/$d/libUniversalHID.dylib DYLD_LIBRARY_PATH=cal-$arch ./p-$arch | grep -E 'type |HIDEventType\.|ReportID\.|maskValue' ;;
+              esac
+            done
+          done
+          echo "SY overall bad=$bad"; exit $bad
+  arm:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          printf 'module _UniversalHIDShims [system] {\n  header "UniversalHIDShims.h"\n  export *\n}\n' > module.modulemap
+          { echo '#import "UniversalHIDShims.h"'; printf '@implementation HIDEvent\n@end\n'; } > he.m
+          cat > need-c1.txt <<'NEED'
+          _$s12UniversalHID12HIDEventMaskVMn
+          _$s12UniversalHID12HIDEventTypeV14gameControllerACvgZ
+          _$s12UniversalHID12HIDEventTypeV7pointerACvgZ
+          _$s12UniversalHID12HIDEventTypeV8keyboardACvgZ
+          _$s12UniversalHID12HIDEventTypeV9maskValueSuvg
+          _$s12UniversalHID12PointerEventVAA13_HIDEventImplAAMc
+          _$s12UniversalHID12PointerEventVAA13_HIDEventImplAAWP
+          _$s12UniversalHID12PointerEventVAA16HIDEventProtocolAAMc
+          _$s12UniversalHID12PointerEventVAA16HIDEventProtocolAAWP
+          _$s12UniversalHID12PointerEventVMa
+          _$s12UniversalHID12PointerEventVMn
+          _$s12UniversalHID12PointerEventVN
+          _$s12UniversalHID13HIDDeviceTypeOMa
+          _$s12UniversalHID13HIDDeviceTypeOMn
+          _$s12UniversalHID13HIDDeviceTypeON
+          _$s12UniversalHID13HIDDeviceTypeOSEAAMc
+          _$s12UniversalHID13HIDDeviceTypeOSeAAMc
+          _$s12UniversalHID13HIDEventFlagsV8absoluteACvgZ
+          _$s12UniversalHID13KeyboardEventVAA13_HIDEventImplAAMc
+          _$s12UniversalHID13KeyboardEventVAA13_HIDEventImplAAWP
+          _$s12UniversalHID13KeyboardEventVAA16HIDEventProtocolAAMc
+          _$s12UniversalHID13KeyboardEventVAA16HIDEventProtocolAAWP
+          _$s12UniversalHID13KeyboardEventVMa
+          _$s12UniversalHID13KeyboardEventVMn
+          _$s12UniversalHID13KeyboardEventVN
+          _$s12UniversalHID13PointerFilterC6logger7serviceAC2os6LoggerV_AA23HIDEventServiceProtocol_ptcfc
+          _$s12UniversalHID13PointerFilterCAA05EventD8ProtocolAAWP
+          _$s12UniversalHID13PointerFilterCMa
+          _$s12UniversalHID13PointerFilterCMn
+          _$s12UniversalHID14KeyboardFilterC6logger7serviceAC2os6LoggerV_AA23HIDEventServiceProtocol_ptcfc
+          _$s12UniversalHID14KeyboardFilterCAA05EventD8ProtocolAAWP
+          _$s12UniversalHID14KeyboardFilterCMa
+          _$s12UniversalHID14KeyboardFilterCMn
+          _$s12UniversalHID16HIDEventProtocolMp
+          _$s12UniversalHID16HIDEventProtocolPAAE14__bridgedValueSo13IOHIDEventRefavg
+          _$s12UniversalHID19EventFilterProtocolMp
+          _$s12UniversalHID19EventFilterProtocolP06filterC0yAA08HIDEventE0_pSg5event_Sb6notifySayAA9HIDReportVG7reportstAaE_pFTj
+          _$s12UniversalHID19EventFilterProtocolP14updateCopyMask8oldValue03newJ0SayAA9HIDReportVGAA08HIDEventH0V_AKtFTj
+          _$s12UniversalHID19EventReportSenderIDVMa
+          _$s12UniversalHID19EventReportSenderIDVMn
+          _$s12UniversalHID19GameControllerEventVAA13_HIDEventImplAAMc
+          _$s12UniversalHID19GameControllerEventVAA13_HIDEventImplAAWP
+          _$s12UniversalHID19GameControllerEventVAA16HIDEventProtocolAAMc
+          _$s12UniversalHID19GameControllerEventVAA16HIDEventProtocolAAWP
+          _$s12UniversalHID19GameControllerEventVMa
+          _$s12UniversalHID19GameControllerEventVMn
+          _$s12UniversalHID19GameControllerEventVN
+          _$s12UniversalHID20GameControllerFilterC7serviceAcA23HIDEventServiceProtocol_p_tcfC
+          _$s12UniversalHID20GameControllerFilterCAA05EventE8ProtocolAAWP
+          _$s12UniversalHID20GameControllerFilterCMa
+          _$s12UniversalHID20GameControllerFilterCMn
+          _$s12UniversalHID21HIDGameControllerTypeV8extendedACvgZ
+          _$s12UniversalHID23HIDEventServiceProtocolMp
+          _$s12UniversalHID23HIDEventServiceProtocolP11setProperty_6forKeySbypSg_SStFTq
+          _$s12UniversalHID23HIDEventServiceProtocolP14logDescriptionSSvgTq
+          _$s12UniversalHID23HIDEventServiceProtocolP5event8matchingSo0C0CSgSDys11AnyHashableVypGSg_tFTq
+          _$s12UniversalHID23HIDEventServiceProtocolP8conforms11toUsagePage5usageSbSi_SitFTq
+          _$s12UniversalHID23HIDEventServiceProtocolP8property6forKeyypSgSS_tFTq
+          _$s12UniversalHID23HIDEventServiceProtocolP9serviceIDs6UInt64VvgTq
+          _$s12UniversalHID8ReportIDV6scrollACvgZ
+          _$s12UniversalHID8ReportIDV7pointerACvgZ
+          _$s12UniversalHID8ReportIDV8consumerACvgZ
+          _$s12UniversalHID8ReportIDV8keyboardACvgZ
+          _$s12UniversalHID8ReportIDV15absolutePointerACvgZ
+          _$s12UniversalHID8ReportIDV18appleVendorTopCaseACvgZ
+          _$s12UniversalHID8ReportIDV19appleVendorKeyboardACvgZ
+          _$s12UniversalHID9HIDReportV4data10Foundation4DataVvg
+          _$sSo13IOHIDEventRefa12UniversalHIDE14__bridgedValueSo8HIDEventCvg
+          NEED
+          cat > need-c2.txt <<'NEED'
+          _$s12UniversalHID12HIDEventMaskVMn
+          _$s12UniversalHID12HIDEventTypeV14gameControllerACvgZ
+          _$s12UniversalHID12HIDEventTypeV6scrollACvgZ
+          _$s12UniversalHID12HIDEventTypeV7pointerACvgZ
+          _$s12UniversalHID12HIDEventTypeV9digitizerACvgZ
+          _$s12UniversalHID12HIDEventTypeV8keyboardACvgZ
+          _$s12UniversalHID12HIDEventTypeV9maskValueSuvg
+          _$s12UniversalHID12PointerEventVAA13_HIDEventImplAAMc
+          _$s12UniversalHID12PointerEventVAA13_HIDEventImplAAWP
+          _$s12UniversalHID12PointerEventVAA16HIDEventProtocolAAMc
+          _$s12UniversalHID12PointerEventVAA16HIDEventProtocolAAWP
+          _$s12UniversalHID12PointerEventVMa
+          _$s12UniversalHID12PointerEventVMn
+          _$s12UniversalHID12PointerEventVN
+          _$s12UniversalHID13HIDDeviceTypeOMa
+          _$s12UniversalHID13HIDDeviceTypeOMn
+          _$s12UniversalHID13HIDDeviceTypeON
+          _$s12UniversalHID13HIDDeviceTypeOSEAAMc
+          _$s12UniversalHID13HIDDeviceTypeOSeAAMc
+          _$s12UniversalHID13HIDEventFlagsV8absoluteACvgZ
+          _$s12UniversalHID13KeyboardEventVAA13_HIDEventImplAAMc
+          _$s12UniversalHID13KeyboardEventVAA13_HIDEventImplAAWP
+          _$s12UniversalHID13KeyboardEventVAA16HIDEventProtocolAAMc
+          _$s12UniversalHID13KeyboardEventVAA16HIDEventProtocolAAWP
+          _$s12UniversalHID13KeyboardEventVMa
+          _$s12UniversalHID13KeyboardEventVMn
+          _$s12UniversalHID13KeyboardEventVN
+          _$s12UniversalHID13PointerFilterC6logger7serviceAC2os6LoggerV_AA23HIDEventServiceProtocol_ptcfc
+          _$s12UniversalHID13PointerFilterCAA05EventD8ProtocolAAWP
+          _$s12UniversalHID13PointerFilterCMa
+          _$s12UniversalHID13PointerFilterCMn
+          _$s12UniversalHID14KeyboardFilterC6logger7serviceAC2os6LoggerV_AA23HIDEventServiceProtocol_ptcfc
+          _$s12UniversalHID14KeyboardFilterCAA05EventD8ProtocolAAWP
+          _$s12UniversalHID14KeyboardFilterCMa
+          _$s12UniversalHID14KeyboardFilterCMn
+          _$s12UniversalHID16HIDEventProtocolMp
+          _$s12UniversalHID16HIDEventProtocolPAAE14__bridgedValueSo13IOHIDEventRefavg
+          _$s12UniversalHID19EventFilterProtocolMp
+          _$s12UniversalHID19EventFilterProtocolP06filterC0yAA08HIDEventE0_pSg5event_Sb6notifySayAA9HIDReportVG7reportstAaE_pFTj
+          _$s12UniversalHID19EventFilterProtocolP14updateCopyMask8oldValue03newJ0SayAA9HIDReportVGAA08HIDEventH0V_AKtFTj
+          _$s12UniversalHID19EventReportSenderIDVMa
+          _$s12UniversalHID19EventReportSenderIDVMn
+          _$s12UniversalHID19GameControllerEventVAA13_HIDEventImplAAMc
+          _$s12UniversalHID19GameControllerEventVAA13_HIDEventImplAAWP
+          _$s12UniversalHID19GameControllerEventVAA16HIDEventProtocolAAMc
+          _$s12UniversalHID19GameControllerEventVAA16HIDEventProtocolAAWP
+          _$s12UniversalHID19GameControllerEventVMa
+          _$s12UniversalHID19GameControllerEventVMn
+          _$s12UniversalHID19GameControllerEventVN
+          _$s12UniversalHID20GameControllerFilterC7serviceAcA23HIDEventServiceProtocol_p_tcfC
+          _$s12UniversalHID20GameControllerFilterCAA05EventE8ProtocolAAWP
+          _$s12UniversalHID20GameControllerFilterCMa
+          _$s12UniversalHID20GameControllerFilterCMn
+          _$s12UniversalHID21HIDGameControllerTypeV8extendedACvgZ
+          _$s12UniversalHID23HIDEventServiceProtocolMp
+          _$s12UniversalHID23HIDEventServiceProtocolP11setProperty_6forKeySbypSg_SStFTq
+          _$s12UniversalHID23HIDEventServiceProtocolP14logDescriptionSSvgTq
+          _$s12UniversalHID23HIDEventServiceProtocolP5event8matchingSo0C0CSgSDys11AnyHashableVypGSg_tFTq
+          _$s12UniversalHID23HIDEventServiceProtocolP8conforms11toUsagePage5usageSbSi_SitFTq
+          _$s12UniversalHID23HIDEventServiceProtocolP8property6forKeyypSgSS_tFTq
+          _$s12UniversalHID23HIDEventServiceProtocolP9serviceIDs6UInt64VvgTq
+          _$s12UniversalHID8ReportIDV6scrollACvgZ
+          _$s12UniversalHID8ReportIDV7pointerACvgZ
+          _$s12UniversalHID8ReportIDV8consumerACvgZ
+          _$s12UniversalHID8ReportIDV8keyboardACvgZ
+          _$s12UniversalHID8ReportIDV15absolutePointerACvgZ
+          _$s12UniversalHID8ReportIDV18appleVendorTopCaseACvgZ
+          _$s12UniversalHID8ReportIDV19appleVendorKeyboardACvgZ
+          _$s12UniversalHID9HIDReportV4data10Foundation4DataVvg
+          _$sSo13IOHIDEventRefa12UniversalHIDE14__bridgedValueSo8HIDEventCvg
+          NEED
+          RUN=x86_64; [ "$(uname -m)" = arm64 ] && RUN="x86_64 arm64"
+          echo "SY host $(uname -m) need $(grep -c . need-c1.txt) $(grep -c . need-c2.txt)"
+          sed 's/ReportID(rawValue: 5) }/ReportID(rawValue: 6) }/' c2.swift > faultR.swift
+          sed 's/HIDEventType(type: 6) }/HIDEventType(type: 7) }/' c2.swift > faultT.swift
+          bad=0
+          for f in faultR faultT; do cmp -s $f.swift c2.swift && { echo "SY $f not planted"; bad=1; }; done
+          for arch in arm64 x86_64; do
+            T="-target $arch-apple-macos14"; F="-swift-version 5 -Xcc -fmodule-map-file=$PWD/module.modulemap"
+            runs=0; case " $RUN " in *" $arch "*) runs=1;; esac
+            xcrun clang -arch $arch -mmacosx-version-min=14.0 -c shim.c -o shim-$arch.o
+            xcrun clang -arch $arch -mmacosx-version-min=14.0 -fobjc-arc -c he.m -o he-$arch.o
+            mkdir -p cal-$arch
+            xcrun swiftc $T -parse-as-library -enable-library-evolution -module-name Cal -emit-library -o cal-$arch/libCal.dylib Cal.swift 2>&1 | grep error: | sed 's/^/SY build /'
+            xcrun swiftc $T -swift-version 5 -import-objc-header shim.h probe.swift shim-$arch.o -L cal-$arch -Xlinker -needed-lCal -o p-$arch 2>&1 | grep error: | sed 's/^/SY build /'
+            [ $runs = 1 ] && { echo "SY == $arch macOS"; DYLD_LIBRARY_PATH=cal-$arch ./p-$arch; echo "SY exit $?"; }
+            for v in c1 c2 faultR faultT; do
+              test=test2.swift; need=need-c2.txt; [ $v = c1 ] && { test=test1.swift; need=need-c1.txt; }
+              d=$v-$arch; mkdir -p $d
+              xcrun swiftc $T $F -parse-as-library -enable-library-evolution -module-name UniversalHID -wmo -emit-library -emit-module -emit-module-path $d/UniversalHID.swiftmodule -o $d/libUniversalHID.dylib $v.swift he-$arch.o 2>&1 | grep error: | sed 's/^/SY build /'
+              nm -gU $d/libUniversalHID.dylib | awk '{print $NF}' | sort > have.txt
+              missing=$(sort $need | comm -23 - have.txt | wc -l | tr -d ' ')
+              echo "SY == $arch $v missing $missing"; [ $missing = 0 ] || bad=1
+              xcrun swiftc $T $F -I $d -L $d -lUniversalHID $test -o $d/t 2>&1 | grep error: | sed 's/^/SY build /'
+              [ $runs = 1 ] || continue
+              DYLD_LIBRARY_PATH=$d $d/t > $d/out.txt 2>&1; code=$?
+              case $v in
+                fault*) grep FAIL $d/out.txt | sed 's/^/SY /'; echo "SY $arch $v test exit $code (must fail)"; [ $code = 1 ] || bad=1 ;;
+                *) grep -E 'values|masks|FAIL|PASS' $d/out.txt | sed 's/^/SY /'; echo "SY $arch $v test exit $code"; [ $code = 0 ] || bad=1
+                   echo "SY == $arch $v convention"; HIDPATH=$PWD/$d/libUniversalHID.dylib DYLD_LIBRARY_PATH=cal-$arch ./p-$arch | grep -E 'type |HIDEventType\.|ReportID\.|maskValue' ;;
+              esac
+            done
+          done
+          echo "SY overall bad=$bad"; exit $bad
