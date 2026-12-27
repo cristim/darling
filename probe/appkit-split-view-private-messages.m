@@ -36,6 +36,46 @@ static CGFloat paneStart(NSSplitViewController *controller, NSUInteger i) {
 - (CGFloat) dividerThickness { return 5; }
 @end
 
+@interface HidingDelegate : NSObject
+@end
+@implementation HidingDelegate
+- (BOOL) splitView: (NSSplitView *) splitView shouldHideDividerAtIndex: (NSInteger) index { return YES; }
+@end
+
+@interface RecordingDividers : NSSplitView { @public int drawn, atEdge; }
+@end
+@implementation RecordingDividers
+- (void) drawDividerInRect: (NSRect) rect {
+    drawn++;
+    if (NSMinX(rect) <= 0)
+        atEdge++;
+}
+@end
+
+// A split view laid out by frame, with its first of three panes collapsed and a delegate that hides dividers.
+static void testLeadingEdge(void) {
+    RecordingDividers *splitView = [[[RecordingDividers alloc] initWithFrame: NSMakeRect(0, 0, 600, 300)] autorelease];
+    HidingDelegate *delegate = [[HidingDelegate new] autorelease];
+    [splitView setVertical: YES];
+    [splitView setDividerStyle: NSSplitViewDividerStyleThin];
+    [splitView setDelegate: (id) delegate];
+    for (int i = 0; i < 3; i++)
+        [splitView addSubview: [[[NSView alloc] initWithFrame: NSMakeRect(i * 200, 0, 199, 300)] autorelease]];
+    [[[splitView subviews] objectAtIndex: 0] setHidden: YES];
+    [splitView adjustSubviews];
+    CGFloat start = NSMinX([[[splitView subviews] objectAtIndex: 1] frame]);
+    printf("leading plain %g\n", start);
+    CHECK(start == 0);
+
+    // The hidden divider is not drawn, the other one is.
+    splitView->drawn = splitView->atEdge = 0;
+    [splitView cacheDisplayInRect: [splitView bounds]
+                 toBitmapImageRep: [splitView bitmapImageRepForCachingDisplayInRect: [splitView bounds]]];
+    printf("moved dividers drawn %d at edge %d\n", splitView->drawn, splitView->atEdge);
+    CHECK(splitView->drawn >= 1 && splitView->atEdge == 0);
+    [splitView setDelegate: nil];
+}
+
 // A controller of collapsible panes with thin dividers, 600 wide, in a window.
 static NSSplitViewController *makeController(int panes, NSSplitView *splitView, NSWindow **window) {
     NSSplitViewController *controller = [[NSSplitViewController new] autorelease];
@@ -75,6 +115,10 @@ static void testHiddenDividers(void) {
     CGFloat second = leadingWidth(controller);
     printf("moved %g %g\n", first, second);
     CHECK(first == 600 && second == 600);
+    // Brought back, it takes the position it is given.
+    [[controller splitView] setPosition: 500 ofDividerAtIndex: 0];
+    printf("moved back %g\n", leadingWidth(controller));
+    CHECK(leadingWidth(controller) == 500);
     [window close];
 
     // The divider beside a collapsed first pane takes no room either.
@@ -142,6 +186,7 @@ int main(void) {
         [NSApplication sharedApplication];
         testSplit();
         testHiddenDividers();
+        testLeadingEdge();
     }
     puts(failures ? "FAILED" : "PASS");
     return failures != 0;
