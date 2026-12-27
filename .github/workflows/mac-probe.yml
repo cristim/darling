@@ -1,0 +1,32 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/appstore-jet-ui']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          cat > need.txt <<'LIST'
+          _$s7SwiftUI4ViewP011_JetEngine_aB0E16actionDispatcher4fromQrqd___t0dE015BaseObjectGraphCRbd__lF
+          _$s7SwiftUI4ViewP011_JetEngine_aB0E16actionDispatcher4fromQrqd___t0dE015BaseObjectGraphCRbd__lFQOMQ
+          _$s7SwiftUI4ViewP011_JetEngine_aB0E16intentDispatcher4fromQr0dE015BaseObjectGraphC_tF
+          _$s7SwiftUI4ViewP011_JetEngine_aB0E16intentDispatcher4fromQr0dE015BaseObjectGraphC_tFQOMQ
+          LIST
+          for a in x86_64 arm64; do
+            mkdir -p $a
+            xcrun swiftc -target $a-apple-macos15.0 -swift-version 5 -module-name JetEngine -enable-library-evolution -parse-as-library -O -wmo \
+              -emit-library -o $a/libJetEngine.dylib -emit-module -emit-module-path $a/JetEngine.swiftmodule ObjectGraph.swift OpaqueMetatype.swift Promise.swift 2>&1 | grep error: | sed 's/^/SY /'
+            xcrun swiftc -target $a-apple-macos15.0 -swift-version 5 -module-name _JetEngine_SwiftUI -enable-library-evolution -parse-as-library -O -wmo \
+              -I $a -L $a -lJetEngine -emit-library -o $a/s.dylib Modifiers.swift 2>&1 | grep error: | sed 's/^/SY /'
+            nm -gU $a/s.dylib | awk '{print $3}' | sort > $a/exported.txt
+            echo "SY $a wanted $(wc -l < need.txt) missing $(sort need.txt | comm -23 - $a/exported.txt | wc -l)"
+            sort need.txt | comm -23 - $a/exported.txt | sed "s/^/SY $a missing /"
+          done
