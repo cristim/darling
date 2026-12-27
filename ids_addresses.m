@@ -73,7 +73,11 @@ int main(void)
 		printf("FAIL: %s\n", dlerror());
 		return 1;
 	}
+	NSString *region = [[NSLocale currentLocale] objectForKey:NSLocaleCountryCode];
+	BOOL northAmerica = [region isEqualToString:@"US"] || [region isEqualToString:@"CA"];
+	if (!northAmerica) puts("SKIP: the phone numbers, they need a home country in North America");
 	for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+		if (!northAmerica && !strcmp(cases[i].function, "IDSCopyIDForPhoneNumber")) continue;
 		CFStringRef (*function)(CFStringRef) = (CFStringRef (*)(CFStringRef))dlsym(ids, cases[i].function);
 		CFStringRef input = CFStringCreateWithCString(NULL, cases[i].input, kCFStringEncodingUTF8);
 		CFStringRef output = function ? function(input) : CFSTR("missing");
