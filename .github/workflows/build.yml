@@ -22,8 +22,9 @@ jobs:
         echo "KEY=$(git rev-parse HEAD:src/external/icu)-$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_ENV"
     - name: Foundation and AppKit of the open pull requests
       run: |
-        git -C src/external/foundation fetch --depth 1 https://github.com/${{ github.repository_owner }}//darling-foundation b6a61d122c792c053404fb9d21773d9987c25969 && git -C src/external/foundation checkout -q FETCH_HEAD
-        git -C src/external/cocotron fetch --depth 1 https://github.com/${{ github.repository_owner }}//darling-cocotron d647bb9ef3a239d3dbad42d570ff53094137eb23 && git -C src/external/cocotron checkout -q FETCH_HEAD
+        git config --global --remove-section url."https://github.com/darlinghq/"
+        git -C src/external/foundation fetch --depth 1 https://github.com/${{ github.repository_owner }}/darling-foundation b6a61d122c792c053404fb9d21773d9987c25969 && git -C src/external/foundation checkout -q FETCH_HEAD
+        git -C src/external/cocotron fetch --depth 1 https://github.com/${{ github.repository_owner }}/darling-cocotron d647bb9ef3a239d3dbad42d570ff53094137eb23 && git -C src/external/cocotron checkout -q FETCH_HEAD
         git -C src/external/foundation submodule update --init --recursive --depth 1; git -C src/external/cocotron submodule update --init --recursive --depth 1
     - uses: actions/cache@v4
       with:
