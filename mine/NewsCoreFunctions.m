@@ -66,7 +66,7 @@ static void asyncAndRelease(dispatch_queue_t queue, dispatch_block_t block)
 	Block_release(block);
 }
 
-// The queue can have a higher class, which then counts.
+// The higher one of this class and the class of the queue counts.
 FC_EXPORT void FCDispatchAsyncWithQualityOfService(dispatch_queue_t queue, NSQualityOfService qos, dispatch_block_t block)
 {
 	qos_class_t class = QOS_CLASS_UNSPECIFIED;
@@ -81,13 +81,13 @@ FC_EXPORT void FCDispatchAsyncWithQualityOfService(dispatch_queue_t queue, NSQua
 			class = QOS_CLASS_DEFAULT;
 			break;
 	}
-	asyncAndRelease(queue, dispatch_block_create_with_qos_class(0, class, 0, block));
+	asyncAndRelease(queue, dispatch_block_create_with_qos_class(DISPATCH_BLOCK_ENFORCE_QOS_CLASS, class, 0, block));
 }
 
-// Unlike with dispatch_async, a higher class of the caller counts more than that of the queue.
+// The higher one of the caller's class and the class of the queue counts. With dispatch_async it is always that of the queue.
 FC_EXPORT void FCDispatchAsyncWithQoSPropagation(dispatch_queue_t queue, dispatch_block_t block)
 {
-	asyncAndRelease(queue, dispatch_block_create(DISPATCH_BLOCK_ASSIGN_CURRENT, block));
+	asyncAndRelease(queue, dispatch_block_create(DISPATCH_BLOCK_ASSIGN_CURRENT | DISPATCH_BLOCK_ENFORCE_QOS_CLASS, block));
 }
 
 FC_EXPORT BOOL FCDispatchGroupIsEmpty(dispatch_group_t group)
