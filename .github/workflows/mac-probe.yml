@@ -8,7 +8,7 @@ concurrency:
 permissions: {}
 jobs:
   probe:
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -89,7 +89,7 @@ jobs:
             nm -gU $arch/libUniversalHID.dylib | awk '{print $NF}' | sort > have.txt
             echo "SY $arch missing $(sort need.txt | comm -23 - have.txt | wc -l | tr -d ' ')"
             sort need.txt | comm -23 - have.txt | sed 's/^/SY miss /'
-            xcrun swiftc $T $F -I $arch -L $arch -lUniversalHID universalhid.swift -o t-$arch 2>&1 | grep -E 'error' | sed 's/^/SY build /'
+            xcrun swiftc $T $F -I $arch -L $arch -lUniversalHID uhtest.swift -o t-$arch 2>&1 | grep -E 'error' | sed 's/^/SY build /'
             DYLD_LIBRARY_PATH=$arch ./t-$arch | sed 's/^/SY /'; echo "SY $arch exit ${PIPESTATUS[0]}"
           done
           # Planted fault: the type renamed, which the export list and the test must both notice.
