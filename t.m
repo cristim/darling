@@ -1,4 +1,4 @@
-// Three private AppKit classes that Mail links.
+// Three private AppKit classes that Mail links. Also passes on macOS 26.7.3.
 // Prints PASS, or the failures with a non-zero exit status.
 #import <AppKit/AppKit.h>
 #include <stdio.h>
@@ -25,6 +25,12 @@ int main(void) {
         CHECK([context isMemberOfClass: bitmapContext]);
         NSGraphicsContext *flipped = [NSGraphicsContext graphicsContextWithCGContext: [context CGContext] flipped: YES];
         CHECK([flipped isMemberOfClass: bitmapContext] && [flipped isFlipped]);
+
+        // A context that does not draw into a bitmap is of another class.
+        CGContextRef pdf = CGPDFContextCreate(CGDataConsumerCreateWithCFData((CFMutableDataRef)[NSMutableData data]), NULL, NULL);
+        CHECK(pdf != NULL);
+        CHECK(![[NSGraphicsContext graphicsContextWithCGContext: pdf flipped: NO] isKindOfClass: bitmapContext]);
+        CGContextRelease(pdf);
 
         // It still draws.
         [NSGraphicsContext saveGraphicsState];
