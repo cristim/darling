@@ -22,10 +22,11 @@ final class M: ObservableObject {
 	@Published var int: Int?; @Published var str: String?; @Published var places: [Place] = []; @Published var big = false; @Published var key = 1
 	@Published var position = MapCameraPosition.automatic; @Published var flag = false
 }
+nonisolated(unsafe) var state = ""
 nonisolated(unsafe) var seen: [Int] = []
 struct Pin: View {
-	@EnvironmentObject var m: M; @Environment(\.probeKey) var key
-	var body: some View { seen.append(key); return Color.red.frame(width: m.big ? 40 : 20, height: m.big ? 40 : 20) }
+	@ObservedObject var m: M; @Environment(\.probeKey) var key; @Environment(\.locale) var locale; @Environment(\.font) var font; @Environment(\.lineLimit) var lines; @Environment(\.colorScheme) var scheme; @Environment(\.isEnabled) var on
+	var body: some View { seen.append(key); state = "key \(key) german \(locale.identifier == "de_DE") font \(font != nil) lines \(lines ?? 0) dark \(scheme == .dark) enabled \(on)"; return Color.red.frame(width: m.big ? 40 : 20, height: m.big ? 40 : 20) }
 }
 struct IntSel<C: MapContent>: View { @ObservedObject var m: M; let content: () -> C; var body: some View { Map(selection: $m.int) { content() } } }
 struct StrSel<C: MapContent>: View { @ObservedObject var m: M; let content: () -> C; var body: some View { Map(selection: $m.str) { content() } } }
@@ -76,12 +77,12 @@ struct AutoBound: View { @ObservedObject var m: M; var body: some View { Map(pos
 	if bound { m.position = .region(.init(center: .init(latitude: 1, longitude: 2), span: .init(latitudeDelta: 2, longitudeDelta: 2))); await settle(); m.position = .automatic; m.places = places; await settle(1.5); print(name, "again", region(map)) }
 }
 struct Ann: View { @ObservedObject var m: M; let anchor: UnitPoint
-	var body: some View { Map(initialPosition: .region(.init(center: places[0].c, span: .init(latitudeDelta: 2, longitudeDelta: 2)))) { Annotation("abc", coordinate: places[0].c, anchor: anchor) { Pin() } }.environment(\.probeKey, m.key).environmentObject(m) } }
+	var body: some View { Map(initialPosition: .region(.init(center: places[0].c, span: .init(latitudeDelta: 2, longitudeDelta: 2)))) { Annotation("abc", coordinate: places[0].c, anchor: anchor) { Pin(m: m) } }.environment(\.probeKey, m.key).environment(\.locale, Locale(identifier: "de_DE")).font(.largeTitle).lineLimit(3).environment(\.colorScheme, .dark).disabled(true) } }
 @MainActor func sizes(_ anchor: UnitPoint, _ name: String) async {
 	seen = []; let m = M(), w = open(Ann(m: m, anchor: anchor)); await settle(2)
 	guard let map = find(w.contentView!), let a = map.annotations.first, let v = map.view(for: a) else { print(name, "no view"); return }
 	func p() -> String { let f = v.superview!.convert(v.frame, to: map), q = map.convert(a.coordinate, toPointTo: map); return String(format: "size %.1fx%.1f origin-place %.1f %.1f offset %.1f %.1f flipped %@", f.width, f.height, f.minX - q.x, f.minY - q.y, v.centerOffset.x, v.centerOffset.y, map.isFlipped ? "yes" : "no") }
-	print(name, p()); m.big = true; await settle(); print(name, "big", p()); m.key = 7; await settle(); print(name, "keys", Set(seen).sorted())
+	print(name, p()); m.big = true; await settle(); print(name, "big", p()); m.key = 7; await settle(); print(name, "keys", Set(seen).sorted(), state)
 }
 @MainActor func others() async {
 	let g = LinearGradient(colors: [.red, .blue], startPoint: .top, endPoint: .bottom)

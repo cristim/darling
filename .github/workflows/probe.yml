@@ -17,5 +17,5 @@ jobs:
           printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>org.darlinghq.probe.map</string><key>CFBundleExecutable</key><string>probe</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>' > map.app/Contents/Info.plist
           swiftc -swift-version 5 -sdk $SDK -target x86_64-apple-macos26.0 -module-name probe main.swift -o map.app/Contents/MacOS/probe 2> err || { grep error: err | sort -u | head -30; exit 1; }
           codesign -s - -f map.app 2>/dev/null; echo "##### edges"
-          for a in auto bound center bottom others $(seq 0 9); do (perl -e 'alarm 100; exec @ARGV' "$PWD/map.app/Contents/MacOS/probe" $a > o.$a 2> e.$a || echo "$a exit $?" >> o.$a) & done; wait
+          for a in center bottom; do (perl -e 'alarm 100; exec @ARGV' "$PWD/map.app/Contents/MacOS/probe" $a > o.$a 2> e.$a || echo "$a exit $?" >> o.$a) & done; wait
           cat o.*; grep -hoE '[A-Za-z_]+\.swift:[0-9]+: Fatal error' e.* | sort | uniq -c; echo "=== end"
