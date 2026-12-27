@@ -1,0 +1,12 @@
+name: GeoToolbox description test on macOS
+on: push
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sw_vers; swiftc --version
+      - run: bash run.sh
