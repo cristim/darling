@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Darling Developers
 """Placeholder frameworks from SDK .tbd files (names, versions and install names only; no binary is read).
 
-  ingest   read a .tbd, write tools/stubgen/<name>.json
+  ingest   read a .tbd, write tools/stubgen/<name>.jsonl
   gen      write the sources of a framework from its json
   check    regenerate from every json and diff against the committed sources (a CMake test; needs no SDK)
   presence write the guest test that dlsyms every symbol of a framework
@@ -20,7 +20,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import classify  # noqa: E402
 import tbd  # noqa: E402
-from emit import generate, presence_source  # noqa: E402
+from emit import generate, presence_source, target_name  # noqa: E402
 from tbd import Fail  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -111,7 +111,7 @@ def ingest(tbd_path, kinds_path=None):
         judged = state == "complete"
         by_name = {r["tbd_name"]: r for r in rows}
     targets = doc["targets"]
-    kinds = {"func": [], "ptr": [], "string": []}
+    kinds = {"func": [], "ptr": [], "string": [], "vnum": [], "vstr": []}
     weak, reexported, doubtful, classes, ivars, ld_dropped = [], [], [], [], {}, 0
     listed = {"missing": [], "no-region": [], "not-judged": []}
     for section in ("exports", "reexports"):
@@ -131,7 +131,7 @@ def ingest(tbd_path, kinds_path=None):
                     raise Fail("%s: %s: Swift names need tools/stubgen/swiftkind.py; not in this batch" % (tbd_path, sym))
                 if sym.startswith("_OBJC_") or sym.startswith(".objc"):
                     raise Fail("%s: special symbol %s is not handled yet" % (tbd_path, sym))
-                kind, dbt = classify.classify(sym)
+                kind, dbt = classify.classify(sym, name)
                 if section == "reexports" and kind == "func":
                     kind = "ptr"
                 row = by_name.get(sym)
@@ -182,15 +182,127 @@ def ingest(tbd_path, kinds_path=None):
         "current_version": doc.get("current-version"), "compat_version": doc.get("compatibility-version"),
         "ld_directives_dropped": ld_dropped,
         "functions": sorted(kinds["func"]), "pointers": sorted(kinds["ptr"]), "strings": sorted(kinds["string"]),
+        "version_numbers": sorted(kinds["vnum"]), "version_strings": sorted(kinds["vstr"]),
         "weak": sorted(weak), "reexported": sorted(reexported), "doubtful": sorted(doubtful),
         "probe": probe, "classes": class_rows,
     }
 
 
+TARGET_RE = re.compile(r"\b(?:add_darling_static_library|add_darling_library|add_darling_object_library|add_darling_bundle|"
+                       r"add_darling_swift_library|add_darling_executable|add_framework|add_circular|add_library|"
+                       r"darling_ppc_framework)\s*\(\s*(\w+)")
+
+
+# json line tag -> (list key in the framework dict, form); the file is the header line, then these in this order
+LINES = (("f", "functions", "name"), ("p", "pointers", "name"), ("s", "strings", "name"),
+         ("n", "version_numbers", "name"), ("v", "version_strings", "name"), ("w", "weak", "name"),
+         ("r", "reexported", "name"), ("d", "doubtful", "name"), ("c", "classes", "class"))
+
+
+def dump_json(j):
+    """JSON Lines: a header with every key that is not a list, then one line per symbol or class, so a prefix of
+    the file is valid and a large library can be committed in chunks."""
+    def one(v):
+        return json.dumps(v, separators=(", ", ": "))
+
+    lists = {key for _, key, _ in LINES}
+    out = [one({k: v for k, v in j.items() if k not in lists})]
+    for tag, key, form in LINES:
+        for x in j.get(key, []):
+            out.append(one([tag, x["name"], x["superclass"], x["ivars"]] if form == "class" else [tag, x]))
+    return "\n".join(out) + "\n"
+
+
+def load_json(path):
+    """The inverse of dump_json. Anything else than a header and well-formed lines fails."""
+    lines = open(path).read().splitlines()
+    if not lines:
+        raise Fail("%s: empty" % path)
+
+    def parse(n, line):
+        try:
+            return json.loads(line)
+        except ValueError:
+            raise Fail("%s:%d: not JSON" % (path, n))
+
+    j = parse(1, lines[0])
+    if not isinstance(j, dict) or "name" not in j:
+        raise Fail("%s:1: not a stubgen header" % path)
+    by_tag = {tag: (key, form) for tag, key, form in LINES}
+    j.update({key: [] for _, key, _ in LINES})
+    for n, line in enumerate(lines[1:], 2):
+        row = parse(n, line)
+        if not isinstance(row, list) or not row or row[0] not in by_tag:
+            raise Fail("%s:%d: not a stubgen line" % (path, n))
+        key, form = by_tag[row[0]]
+        if len(row) != (4 if form == "class" else 2):
+            raise Fail("%s:%d: a %r line has %d fields" % (path, n, row[0], len(row)))
+        j[key].append({"name": row[1], "superclass": row[2], "ivars": row[3]} if form == "class" else row[1])
+    return j
+
+
+def json_paths(json_dir):
+    return sorted(glob.glob(os.path.join(json_dir, "*.jsonl")))
+
+
+def unpopulated(root):
+    """Submodule directories of src/ that are empty or missing: their CMake targets are invisible to the scan."""
+    path = os.path.join(root, ".gitmodules")
+    if not os.path.exists(path):
+        return []
+    dirs = re.findall(r"^\s*path\s*=\s*(src/\S+)\s*$", open(path).read(), re.M)
+    return [d for d in dirs if not os.path.isdir(os.path.join(root, d)) or not os.listdir(os.path.join(root, d))]
+
+
+def foreign_collisions(j, root, json_dir):
+    """Targets and install names of src/ CMake files that stubgen does not generate (every out_dir of a committed
+    json is generated, this framework's included only once its json is committed): a second target of the same
+    name fails the CMake configure, and a second install path shadows the first at run time."""
+    generated = {load_json(p)["out_dir"] for p in json_paths(json_dir)}
+    out = []
+    for dirpath, _, names in os.walk(os.path.join(root, "src")):
+        rel = os.path.relpath(dirpath, root)
+        if "CMakeLists.txt" not in names or rel in generated:
+            continue
+        text = re.sub(r"#.*", "", open(os.path.join(dirpath, "CMakeLists.txt")).read())
+        if target_name(j) in TARGET_RE.findall(text):
+            out.append("%s: target %s already defined in %s/CMakeLists.txt" % (j["name"], target_name(j), rel))
+        if '"%s"' % j["install_name"] in text:
+            out.append("%s: install name %s already used in %s/CMakeLists.txt" % (j["name"], j["install_name"], rel))
+    return out
+
+
+def guard(j, root, json_dir, allow_unpopulated):
+    """Fails before anything is written when the framework would land on a tree stubgen does not own."""
+    problems = foreign_collisions(j, root, json_dir)
+    committed = {load_json(p)["out_dir"] for p in json_paths(json_dir)}
+    if os.path.exists(os.path.join(root, j["out_dir"])) and j["out_dir"] not in committed:
+        problems.append("%s: %s exists and no committed json owns it" % (j["name"], j["out_dir"]))
+    empty = unpopulated(root)
+    if empty and not allow_unpopulated:
+        problems.append("unpopulated submodules, whose targets cannot be scanned (--allow-unpopulated to go on): %s"
+                        % " ".join(empty))
+    if problems:
+        raise Fail("; ".join(problems))
+
+
 def check(root, json_dir):
     problems = []
-    for path in sorted(glob.glob(os.path.join(json_dir, "*.json"))):
-        j = json.load(open(path))
+    pending = []
+    for path in json_paths(json_dir):
+        j = load_json(path)
+        if path.endswith(".jsonl") and dump_json(j) != open(path).read():
+            problems.append("%s is not in canonical form (regenerate it with ingest)" % path)
+            continue
+        reg = j["register"]
+        # a framework lands in several commits (json chunks, sources, registration last); its line makes it checked
+        if reg["line"] not in [l.strip() for l in open(os.path.join(root, reg["file"])).read().splitlines()]:
+            # CMakeLists.txt is written last: once it exists the framework must be registered
+            if os.path.exists(os.path.join(root, j["out_dir"], "CMakeLists.txt")):
+                problems.append("%s has %s/CMakeLists.txt but %s lacks '%s'" % (j["name"], j["out_dir"], reg["file"], reg["line"]))
+            else:
+                pending.append(j["name"])
+            continue
         try:
             files = generate(j)
         except Fail as e:
@@ -206,11 +318,7 @@ def check(root, json_dir):
                 rel = os.path.relpath(os.path.join(dirpath, n), root)
                 if rel not in files:
                     problems.append("not generated " + rel)
-        reg = j["register"]
-        # a whole line, so a commented-out registration does not count
-        if reg["line"] not in [l.strip() for l in open(os.path.join(root, reg["file"])).read().splitlines()]:
-            problems.append("%s lacks '%s'" % (reg["file"], reg["line"]))
-    return problems
+    return problems, pending
 
 
 def main():
@@ -219,11 +327,14 @@ def main():
     p = sub.add_parser("ingest")
     p.add_argument("--tbd", required=True)
     p.add_argument("--kinds")
+    p.add_argument("--root", default=REPO)
     p.add_argument("--json-dir", default=HERE)
+    p.add_argument("--allow-unpopulated", action="store_true")
     p = sub.add_parser("gen")
     p.add_argument("name")
     p.add_argument("--root", default=REPO)
     p.add_argument("--json-dir", default=HERE)
+    p.add_argument("--allow-unpopulated", action="store_true")
     p = sub.add_parser("check")
     p.add_argument("--root", default=REPO)
     p.add_argument("--json-dir", default=HERE)
@@ -235,19 +346,28 @@ def main():
     try:
         if a.cmd == "ingest":
             j = ingest(a.tbd, a.kinds)
-            with open(os.path.join(a.json_dir, j["name"] + ".json"), "w") as f:
-                f.write(json.dumps(j, indent=1) + "\n")
+            guard(j, a.root, a.json_dir, a.allow_unpopulated)
+            with open(os.path.join(a.json_dir, j["name"] + ".jsonl"), "w") as f:
+                f.write(dump_json(j))
         elif a.cmd == "check":
-            problems = check(a.root, a.json_dir)
+            problems, pending = check(a.root, a.json_dir)
+            for p in pending:
+                print("stubgen check: pending %s (not registered)" % p, file=sys.stderr)
             for p in problems:
                 print("stubgen check:", p, file=sys.stderr)
             return 1 if problems else 0
         else:
-            j = json.load(open(os.path.join(a.json_dir, a.name + ".json")))
+            j = load_json(os.path.join(a.json_dir, a.name + ".jsonl"))
             if a.cmd == "presence":
                 open(a.out, "w").write(presence_source(j))
             else:
-                for rel, content in generate(j).items():
+                guard(j, a.root, a.json_dir, a.allow_unpopulated)
+                files = generate(j)
+                stale = [os.path.relpath(os.path.join(d, n), a.root) for d, _, ns in os.walk(os.path.join(a.root, j["out_dir"]))
+                         for n in ns if os.path.relpath(os.path.join(d, n), a.root) not in files]
+                if stale:
+                    raise Fail("%s: %s holds files stubgen does not generate: %s" % (j["name"], j["out_dir"], " ".join(sorted(stale))))
+                for rel, content in files.items():
                     os.makedirs(os.path.dirname(os.path.join(a.root, rel)), exist_ok=True)
                     open(os.path.join(a.root, rel), "w").write(content)
     except Fail as e:
