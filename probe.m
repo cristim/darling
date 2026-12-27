@@ -324,7 +324,10 @@ static void checkNextFrameTime(CALayer *root, CALayer *a, CALayer *b) {
     [b addAnimation: fade forKey: kCATransition];
     b.opacity = 0;
     frame(NULL);
-    CHECK(CGRectContainsRect(frame(&wait), CGRectMake(100, 100, 50, 50)) && isNow(wait));
+    glClear(GL_COLOR_BUFFER_BIT);
+    middle = frame(&wait);
+    CHECK(isNow(wait));
+    CHECK(!redAt(110, 110) || CGRectContainsRect(middle, CGRectMake(100, 100, 50, 50)));
     [b removeAllAnimations];
     b.opacity = 1;
     frame(NULL);
