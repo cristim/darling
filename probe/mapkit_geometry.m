@@ -68,8 +68,11 @@ static void projection(void)
         NEAR(MKMetersPerMapPointAtLatitude(meters[i][0]) / meters[i][1], 1, 1e-3);
         NEAR(MKMapPointsPerMeterAtLatitude(meters[i][0]) * meters[i][1], 1, 1e-3);
     }
-    NEAR(MKMetersBetweenMapPoints(p, MKMapPointForCoordinate(at(11, 21))), 156027.211, 300);
-    NEAR(MKMetersBetweenMapPoints(p, MKMapPointForCoordinate(at(-40, 170))), 15565072.5, 30000);
+    NEAR(MKMetersBetweenMapPoints(p, MKMapPointForCoordinate(at(11, 21))), 156027.211, .01);
+    NEAR(MKMetersBetweenMapPoints(p, MKMapPointForCoordinate(at(-40, 170))), 15565072.513, .01);
+    // Quirk: the way back is not as long.
+    NEAR(MKMetersBetweenMapPoints(MKMapPointForCoordinate(at(10, 0)), MKMapPointForCoordinate(at(60, 0))), 5562812.3419, .01);
+    NEAR(MKMetersBetweenMapPoints(MKMapPointForCoordinate(at(60, 0)), MKMapPointForCoordinate(at(10, 0))), 5550123.8665, .01);
 
     MKCoordinateRegion r = MKCoordinateRegionMakeWithDistance(at(10, 20), 1000, 2000);
     NEAR(r.span.latitudeDelta, .009040957, 1e-8);

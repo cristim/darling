@@ -120,13 +120,16 @@ double MKMapPointsPerMeterAtLatitude(CLLocationDegrees latitude)
     return 1.0 / MKMetersPerMapPointAtLatitude(latitude);
 }
 
-// GUESS: the way along a great circle of a sphere with this radius, which was measured from 10 degrees north.
+// QUIRK: the way along a great circle of a sphere whose radius depends on the latitude of the first point, so the way back
+// can have another length.
+// Tier 2 (black-box), macOS 26.7.3, tests/src/mapkit_geometry.m.
 CLLocationDistance MKMetersBetweenMapPoints(MKMapPoint a, MKMapPoint b)
 {
     CLLocationCoordinate2D from = MKCoordinateForMapPoint(a), to = MKCoordinateForMapPoint(b);
     double lat1 = DarlingRadians(from.latitude), lat2 = DarlingRadians(to.latitude);
     double dy = sin((lat2 - lat1) / 2.0), dx = sin(DarlingRadians(to.longitude - from.longitude) / 2.0);
-    return 2.0 * 6374513.388 * asin(fmin(1.0, sqrt(dy * dy + cos(lat1) * cos(lat2) * dx * dx)));
+    double radius = 6378160.0 - 21000.0 * fabs(sin(lat1));
+    return 2.0 * radius * asin(fmin(1.0, sqrt(dy * dy + cos(lat1) * cos(lat2) * dx * dx)));
 }
 
 BOOL MKMapRectContainsPoint(MKMapRect rect, MKMapPoint point)

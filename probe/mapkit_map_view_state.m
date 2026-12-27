@@ -52,7 +52,7 @@ static void called(int line, NSString *expected)
     [calls removeAllObjects];
 }
 
-static void wait(double seconds) { [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:seconds]]; }
+static void runFor(double seconds) { [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:seconds]]; }
 
 @interface Delegate : NSObject <MKMapViewDelegate>
 @property (nonatomic) BOOL makesViews;
@@ -181,12 +181,12 @@ static void regions(MKMapView *map)
 static void annotations(MKMapView *map, Delegate *delegate)
 {
     MKPointAnnotation *one = point(10, 20), *two = point(10.5, 20.5), *far = point(-40, 100);
-    wait(.3);
+    runFor(.3);
     [calls removeAllObjects];
     [map addAnnotation:one];
     CHECK([map.annotations count] == 1 && [map viewForAnnotation:one] == nil);
     CALLS(@"");
-    wait(.5);
+    runFor(.5);
     CALLS(@"view added 1");
     CHECK([[map viewForAnnotation:one] isKindOfClass:[MKMarkerAnnotationView class]]);
     CHECK([[map viewForAnnotation:one].reuseIdentifier isEqual:MKMapViewDefaultAnnotationViewReuseIdentifier]);
@@ -195,7 +195,7 @@ static void annotations(MKMapView *map, Delegate *delegate)
 
     delegate.makesViews = YES;
     [map addAnnotations:@[two, far]];
-    wait(.5);
+    runFor(.5);
     CALLS(@"view added 1");
     MKAnnotationView *view = [map viewForAnnotation:two];
     CHECK(view != nil && [map viewForAnnotation:far] == nil && [[map annotationsInMapRect:map.visibleMapRect] count] == 2);
@@ -235,9 +235,9 @@ static void annotations(MKMapView *map, Delegate *delegate)
 
     // Moving an annotation moves its view.
     [map addAnnotation:two];
-    wait(.5);
+    runFor(.5);
     two.coordinate = at(10, 20);
-    wait(.5);
+    runFor(.5);
     view = [map viewForAnnotation:two];
     center = [view.superview convertPoint:CGPointMake(CGRectGetMidX(view.frame), CGRectGetMidY(view.frame)) toView:map];
     NEAR(center.x, 200, 1.5);
