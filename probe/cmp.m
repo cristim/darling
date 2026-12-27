@@ -6,7 +6,7 @@ static void *f(const char *n) { for (int i = 0; i < 4; i++) { void *p = lib[i] ?
 static void say(const char *w, id o) { printf("%s = %s\n", w, o ? [[o description] UTF8String] : "nil"); }
 int main(int argc, char **argv) { @autoreleasepool { for (int i = 1; i < argc; i++) if (!(lib[i - 1] = dlopen(argv[i], RTLD_NOW))) puts(dlerror());
 	id (*cls)(id, id) = F(id, "CUTWeakLinkClass", id, id); void *(*sym)(const char *, id) = F(void *, "CUTWeakLinkSymbol", const char *, id);
-	NSArray *n = @[@"CalendarStore", @"GameKit", @"GameKit.framework", @"/System/Library/Frameworks/GameKit.framework/GameKit", @"/System/Library/Frameworks/GameKit.framework", @"GameKit.framework/GameKit", @"UserManagement", @"NoSuch", @""];
+	NSArray *n = @[@"CalendarStore", @"GameKit", @"GameKit.framework", @"/System/Library/Frameworks/GameKit.framework/GameKit", @"/System/Library/Frameworks/GameKit.framework", @"GameKit.framework/GameKit", @"UserManagement", @"NoSuch", @"", @"/System/Library/Frameworks/GameKit.framework/", @"/System/Library/Frameworks/Nope.framework", @"System/Library/Frameworks/GameKit.framework", @"/System/Library/Frameworks/GameKit.framework/Versions/A"];
 	for (NSString *x in n) printf("symbol in %s %d\n", x.UTF8String, sym("GKErrorDomain", x) != NULL);
 	printf("Vision before %d\n", NSClassFromString(@"VNRequest") != nil); for (NSString *x in @[@"Vision.framework", @"/System/Library/Frameworks/Vision.framework", @"/System/Library/Frameworks/Vision.framework/Vision", @"Vision"]) say(x.UTF8String, cls(@"VNRequest", x));
 	say("user", cls(@"UMUserManager", @"UserManagement")); say("none", cls(@"Nope", @"Vision")); say("nil", cls(nil, nil)); say("NSObject", cls(@"NSObject", @"Nope"));

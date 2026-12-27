@@ -7,9 +7,14 @@
 #define EXPORT extern __attribute__((visibility("default")))
 #pragma clang diagnostic ignored "-Wextern-initializer"
 
+// The name of a framework, such as GameKit, or the path of its bundle
 static void *openFramework(NSString *name)
 {
 	if (![name length]) return NULL;
+	if ([name hasSuffix:@".framework"]) {
+		NSString *binary = [[name lastPathComponent] stringByDeletingPathExtension];
+		return [name isAbsolutePath] ? dlopen([[name stringByAppendingPathComponent:binary] fileSystemRepresentation], RTLD_LAZY) : NULL;
+	}
 	for (NSString *directory in @[@"Frameworks", @"PrivateFrameworks"]) {
 		NSString *path = [NSString stringWithFormat:@"/System/Library/%@/%@.framework/%@", directory, name, name];
 		void *framework = dlopen([path fileSystemRepresentation], RTLD_LAZY);

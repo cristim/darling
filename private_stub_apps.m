@@ -105,6 +105,9 @@ static void testWeakLinks(void)
 	void *(*symbol)(const char *, NSString *) = CALL(void *, CUTWeakLinkSymbol, const char *, NSString *);
 	NSString **domain = symbol("kCLErrorDomain", @"CoreLocation");
 	same(domain ? *domain : nil, @"kCLErrorDomain", "symbol");
+	expect(domain && symbol("kCLErrorDomain", @"/System/Library/Frameworks/CoreLocation.framework") == domain, "symbol by the path of a framework");
+	expect(!symbol("kCLErrorDomain", @"CoreLocation.framework")
+		&& !symbol("kCLErrorDomain", @"/System/Library/Frameworks/CoreLocation.framework/CoreLocation"), "symbol by a part of the path");
 	expect(!symbol("NoSuchSymbol", @"CoreLocation") && !symbol("NSLog", @"NoSuchFramework") && !symbol("NSLog", nil), "symbol that is not found");
 }
 
