@@ -8,7 +8,7 @@
 #include <unistd.h>
 
 static int failures;
-#define CHECK(condition) do { if (!(condition)) { printf("FAIL line %d: %s\n", __LINE__, #condition); failures++; } } while (0)
+#define CHECK(...) do { if (!(__VA_ARGS__)) { printf("FAIL line %d: %s\n", __LINE__, #__VA_ARGS__); failures++; } } while (0)
 
 static void *symbol(const char *framework, const char *name)
 {
@@ -22,7 +22,7 @@ static void *symbol(const char *framework, const char *name)
 	return found;
 }
 
-static BOOL flag(const char *framework, const char *name)
+static int flag(const char *framework, const char *name)
 {
 	BOOL (*function)(void) = symbol(framework, name);
 	return function ? function() : -1;
@@ -51,7 +51,7 @@ static void testSpringing(void)
 	for (size_t i = 0; i < sizeof(rows) / sizeof(rows[0]); i++) {
 		setGlobal(enabledKey, rows[i].enabled);
 		setGlobal(delayKey, rows[i].delay);
-		BOOL enabled = flag(framework, "UASystemSpringingEnabled");
+		int enabled = flag(framework, "UASystemSpringingEnabled");
 		if (enabled != rows[i].isEnabled || delay() != rows[i].seconds) {
 			printf("FAIL springing %zu: %d %g\n", i, enabled, delay());
 			failures++;
