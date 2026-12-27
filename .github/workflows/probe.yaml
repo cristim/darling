@@ -1,0 +1,24 @@
+name: fs-copy-metadata-mac
+on:
+  push:
+    branches:
+      - ci-proof/fs-copy-metadata-mac
+permissions: {}
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          sw_vers
+          uname -m
+          ulimit -c 0
+          clang -Wall -Wno-deprecated-declarations fs_copy_metadata.c -framework CoreFoundation -framework CoreServices -o fs_copy_metadata
+          ./fs_copy_metadata
