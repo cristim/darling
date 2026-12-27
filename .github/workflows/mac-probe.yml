@@ -1,0 +1,16 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/mac-cfpromise2']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          for t in old new; do for m in -fobjc-arc -fno-objc-arc; do xcrun --sdk macosx clang -g -w $m $t.m -framework Foundation -o $t; echo "X4 == $t $m"; NSUnbufferedIO=YES script -q /dev/null ./$t | sed 's/^/X4 /'; lldb -b -o run -o bt -- ./$t 2>&1 | grep -E 'frame #[0-6]|stop reason' | sed 's/^/X4 /' | head -9; done; done
