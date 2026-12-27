@@ -71,8 +71,9 @@ int main(int argc, char **argv)
 				&& strcmp(class_getName(class_getSuperclass(cls)), n->expected) == 0;
 			if (ok && !namesOnly) {
 				SEL unknown = sel_registerName("darlingUnknownMessage");
-				id object = ((id (*)(id, SEL, id))objc_msgSend)([cls alloc], sel_registerName("initWithDarling:"), nil);
-				ok = object && object_getClass(object) == cls
+				id object = [[cls alloc] init];
+				ok = object
+					&& !((id (*)(id, SEL, id))objc_msgSend)([cls alloc], sel_registerName("initWithDarling:"), nil)
 					&& !((id (*)(id, SEL))objc_msgSend)(object, unknown)
 					&& !((id (*)(id, SEL))objc_msgSend)((id)cls, unknown);
 			}
@@ -85,6 +86,26 @@ int main(int argc, char **argv)
 			BOOL ok = address && [*address isEqual:@(n->expected)];
 			printf("%s %s\n", ok ? "ok" : "FAIL", n->symbol);
 			failures += !ok;
+		}
+		BOOL (*managed)(BOOL *, NSError **) = find("CloudDocs", "BRLoggedInUserHasManagedAppleID");
+		// bit 0 passes the first argument, bit 1 the second
+		for (int given = 0; managed && given < 4; given++) {
+			unsigned char isManaged = 0x5a;
+			NSError *error = nil;
+			BOOL ok = !managed(given & 1 ? (BOOL *)&isManaged : NULL, given & 2 ? &error : NULL);
+			if (given & 1)
+				ok = ok && isManaged == 0;
+			if (given & 2) {
+				ok = ok && [error isKindOfClass:[NSError class]];
+				if (!namesOnly)
+					ok = ok && [[error domain] isEqual:NSCocoaErrorDomain] && [error code] == NSFeatureUnsupportedError;
+			}
+			printf("%s BRLoggedInUserHasManagedAppleID %d\n", ok ? "ok" : "FAIL", given);
+			failures += !ok;
+		}
+		if (!managed) {
+			printf("FAIL BRLoggedInUserHasManagedAppleID\n");
+			failures++;
 		}
 	}
 	printf("%d failures\n", failures);

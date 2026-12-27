@@ -8,6 +8,7 @@ _OBJC_CLASS_$_BTAudioSession
 _OBJC_CLASS_$_BTMItem
 _OBJC_CLASS_$_BTMManager
 _BRCloudDocsErrorDomain
+_BRLoggedInUserHasManagedAppleID
 _OBJC_CLASS_$_CSCloudSharing
 _OBJC_CLASS_$_FAProfilePictureStore
 _OBJC_CLASS_$_CBDeviceCollectionView
@@ -36,6 +37,6 @@ xcrun clang -arch $a -Werror small_private_frameworks.m -framework Foundation -l
 sed -i '' 's/(CBDeviceCollectionView, NSViewController)/(CBDeviceCollectionView, NSObject)/' CoreBluetoothUI.m
 sed -i '' 's/@"MSASModelErrorDomain"/@"wrong"/' CoreMediaStream.m
 sed -i '' 's/BTMManager/BTMManagerX/g' BackgroundTaskManagement.m
-sed -i '' 's/DARLING_STUB_CLASS_INIT(FMFFence, NSObject)/DARLING_STUB_CLASS(FMFFence)/' FMF.m
+sed -i '' '/\*isManaged = NO;/s/.*/;/' CloudDocs.m
 build $a root-fault
 ./t $PWD/root-fault > fault.log 2>&1; echo "SY $a test against planted faults exit $?"; grep -E '^FAIL|failures' fault.log | sed 's/^/SY fault /'
