@@ -1,0 +1,1 @@
+AppKit_arm64 CoreText_arm64 CoreGraphics_arm64 QuartzCore X11_backend X11_cgbackend

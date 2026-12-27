@@ -300,3 +300,8 @@ MAILUI_FWD_CLASS(RichMessageCellView)
 MAILUI_FWD_CLASS(RichMessageChildCellView)
 
 #undef MAILUI_FWD_CLASS
+
+@implementation MUICollectionView (Layout)
+// GUESS: PROVENANCE.md says why. The stub has no subviews whose layout could reach outside.
+- (BOOL)_tryToEncapsulateSubtreeLayout { return YES; }
+@end
