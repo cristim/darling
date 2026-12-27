@@ -59,12 +59,16 @@ struct MapHost {
 /// A map view that tells when it gets another size, as a position is fitted to the size.
 final class HostedMapView: MKMapView {
 	var resized: ((HostedMapView) -> Void)?
+	/// Whether the map has had a size in a window. Before that, it moves by itself on macOS.
+	private(set) var isReady = false
 	private var lastSize = CGSize.zero
 
 	private func sizeMayHaveChanged() {
-		guard bounds.size != lastSize else { return }
+		let becomesReady = !isReady && window != nil && bounds.width > 0 && bounds.height > 0
+		guard bounds.size != lastSize || becomesReady else { return }
 		lastSize = bounds.size
 		resized?(self)
+		if becomesReady { isReady = true }
 	}
 
 	#if canImport(UIKit)
@@ -75,6 +79,11 @@ final class HostedMapView: MKMapView {
 	#else
 		override func setFrameSize(_ size: NSSize) {
 			super.setFrameSize(size)
+			sizeMayHaveChanged()
+		}
+
+		override func layout() {
+			super.layout()
 			sizeMayHaveChanged()
 		}
 	#endif
@@ -178,7 +187,7 @@ final class MapCoordinator: NSObject, @preconcurrency MKMapViewDelegate {
 	}
 
 	func mapView(_ map: MKMapView, regionDidChangeAnimated animated: Bool) {
-		if !changing { shownPosition = nil }
+		if !changing, (map as? HostedMapView)?.isReady == true { shownPosition = nil }
 		guard let actions = host?.environment.mapCameraActions, !actions.isEmpty else { return }
 		let context = MapCameraUpdateContext(camera: MapCamera(map.camera), region: map.region, rect: map.visibleMapRect)
 		// The map can change while SwiftUI updates its views, when a program may not change its state.

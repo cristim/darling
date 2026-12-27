@@ -4,9 +4,9 @@ import MapKit
 import SwiftUI
 
 public struct PointOfInterestCategories {
-	let filter: MKPointOfInterestFilter?
+	let filter: MKPointOfInterestFilter
 
-	public static var all: PointOfInterestCategories { PointOfInterestCategories(filter: nil) }
+	public static var all: PointOfInterestCategories { PointOfInterestCategories(filter: .includingAll) }
 	public static var excludingAll: PointOfInterestCategories { PointOfInterestCategories(filter: .excludingAll) }
 	public static func including(_ categories: [MKPointOfInterestCategory]) -> PointOfInterestCategories {
 		PointOfInterestCategories(filter: MKPointOfInterestFilter(including: categories))
