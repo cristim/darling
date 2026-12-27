@@ -49,12 +49,3 @@ static inline NSInteger UIFHorizontalAlignmentForAlignment(NSTextAlignment align
         return 0;
     }
 }
-
-// Archives hold the x86_64 numbers (right 1, center 2) on both architectures. The swap is its own inverse.
-static inline NSTextAlignment UIFArchivedAlignment(NSInteger alignment) {
-#if TARGET_ABI_USES_IOS_VALUES
-    if (alignment == 1 || alignment == 2)
-        return (NSTextAlignment) (3 - alignment);
-#endif
-    return (NSTextAlignment) alignment;
-}
