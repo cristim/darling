@@ -62,9 +62,9 @@ int main(int argc, char **argv)
 			const struct name *n = &classes[i];
 			char symbol[256];
 			snprintf(symbol, sizeof symbol, "OBJC_CLASS_$_%s", n->symbol);
-			void *address = find(n->framework, symbol);
-			Class cls = objc_getClass(n->symbol);
-			BOOL ok = address && (void *)cls == address
+			// Not objc_getClass: a test of another copy may find Apple's class in the process.
+			Class cls = [(id)find(n->framework, symbol) class];
+			BOOL ok = cls && strcmp(class_getName(cls), n->symbol) == 0
 				&& strcmp(class_getName(class_getSuperclass(cls)), n->expected) == 0;
 			printf("%s %s\n", ok ? "ok" : "FAIL", n->symbol);
 			failures += !ok;
