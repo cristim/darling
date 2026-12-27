@@ -192,5 +192,85 @@ check(lens.value == "text" && lens.count == 4 && lens == ReadOnlyLens("text"), "
 let items: Set<DiffableLens<Int>> = [DiffableLens(value: 1, id: "a"), DiffableLens(value: 2, id: "a"), DiffableLens(value: 1, id: "b")]
 check(items.count == 2, "DiffableLens is told apart by its identifier")
 
+// Metrics.
+struct Linter: MetricsEventLinter {}
+struct Builder: MetricsFieldsBuilder {}
+struct Provider: MetricsFieldsProvider {}
+let recorder = InMemoryMetricsEventRecorder(historySize: 2)
+var recorded = 0
+_ = recorder.onEventRecorded.observe(on: queue) { _ in recorded += 1 }
+let pipeline = MetricsPipeline(builderType: Builder.self, aggregator: MetricsFieldsAggregator(), linter: Linter(), recorder: recorder)
+let property = MetricsFieldsContext.Property<String>(name: "who")
+var context = MetricsFieldsContext()
+let other = context.addingValue("them", forProperty: property)
+context.addValue("us", forProperty: property)
+var processed: [String] = []
+for (number, used) in [(1, context), (2, other), (3, context)] {
+	pipeline.process(MetricsData(fields: ["n": number]), using: used).then(
+		perform: { processed.append("\($0.fields["n"] ?? 0) \($0.fields["who"] ?? "")") }, orCatchError: { _ in }, on: queue)
+}
+queue.sync {}
+check(processed == ["1 us", "2 them", "3 us"], "an event has the data and the context")
+check(recorder.eventsSnapshot.map { $0.event.fields["n"] as? Int } == [2, 3], "the recorder keeps the newest")
+check(recorded == 3, "onEventRecorded")
+pipeline.aggregator.addOptInProvider(Provider(), forRequest: .pageFields)
+check(MetricsFieldInclusionRequest.pageFields == MetricsFieldInclusionRequest.pageFields, "inclusion requests compare")
+
+import Foundation
+// Pages and impressions.
+let identity = ImpressionMetrics.ID(element: "e", parent: nil, index: 2)
+let impression = ImpressionMetrics(id: identity, fields: ["k": 1])
+check(impression.id.element == "e" && impression.id.parent == nil && impression.id.index == 2 && impression.fields["k"] as? Int == 1, "impression metrics")
+struct Page: PageModel, ViewModel {
+	var pageMetrics: PageMetrics { PageMetrics(pageFields: ["p": "q"]) }
+	var impressionMetrics: ImpressionMetrics? { impression }
+}
+let page: PageModel = Page(), model: ViewModel = Page()
+check(page.pageMetrics.pageFields?["p"] as? String == "q" && model.impressionMetrics?.id.index == 2, "models answer")
+let tracker: ImpressionsTracker = BasicImpressionsTracker(threshold: 0.5)
+check(tracker === tracker, "impressions tracker")
+_ = ActionMetrics.notInstrumented
+PageRenderEvent.willPerformAction()
+PageRenderMetricsPresenter.enableExtendedLaunchSupport()
+check(PageRenderMetricsPresenter.pageEndNotification.rawValue.isEmpty == false, "page end notification")
+
+// Actions.
+struct Buy: ActionModel { let item: String }
+struct Unknown: ActionModel {}
+struct Buyer: ActionImplementation {
+	func perform(_ action: Buy, asPartOf graph: BaseObjectGraph) -> Promise<ActionOutcome> {
+		log.append("\(action.item) in \(graph.name)")
+		return Promise(value: .performed)
+	}
+}
+var dispatcher = ActionDispatcher<BaseObjectGraph>()
+dispatcher.add(Buyer())
+log = []
+var outcomes: [ActionOutcome] = []
+for action: ActionModel in [Buy(item: "hat"), Unknown()] {
+	dispatcher.perform(action, withMetrics: .notProcessed, asPartOf: empty).then(
+		perform: { outcomes.append($0) }, orCatchError: { _ in }, on: queue)
+}
+queue.sync {}
+check(log == ["hat in empty"], "the added implementation runs")
+check(outcomes == [.performed, .unsupported], "an action without one is unsupported")
+_ = FlowActionPresentation.stackPush
+
+import Foundation
+import JetEngineShims
+// JSON, automation, bag and account.
+_ = JSONObject(wrapping: ["a": 1])
+_ = AutomationSemantics.page(name: "p", id: 1).attribute(key: "k", value: nil)
+_ = AutomationSemantics.shelf("s", id: 1, parentId: nil)
+_ = AutomationSemantics.shelfItemSubComponent(itemKind: "k", id: nil, parentId: nil)
+_ = AutomationSemantics.productPage(elementName: "e", id: nil, parentId: nil)
+_ = AutomationSemantics.onboarding(elementName: "e", id: nil, parentId: nil)
+_ = Bag.Profile(name: "n", version: "1")
+final class NoBag: NSObject, AMSBagProtocol {}
+let amsBag = NoBag()
+let bag = Bag(amsBag: amsBag)
+check(bag.isExpired && bag.amsBag as AnyObject === amsBag, "the bag is expired and hands out what it was given")
+if case .none = ACAccountStore().activeAccount { check(true, "nobody is signed in") } else { check(false, "nobody is signed in") }
+
 print("failures \(failures)")
 exit(failures == 0 ? 0 : 1)

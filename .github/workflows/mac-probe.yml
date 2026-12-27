@@ -14,6 +14,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           set +e
+          ROOT=$PWD; mkdir -p shims; cp JetEngineShims.h module.modulemap shims/ 2>/dev/null
           cat > aliases.txt <<'LIST'
           # The app's names place these in an extension of module _JetEngine_SwiftUI; the JetEngine binary exports them.
           _$s9JetEngine15BaseObjectGraphC6injectyxxmlF _$s9JetEngine15BaseObjectGraphC01_aB8_SwiftUIE6injectyxxmlF
@@ -151,16 +152,112 @@ jobs:
           _$s9JetEngine9StatePathV9componentACyxGx_tcfC
           _$s9JetEngine9StatePathVMa
           _$s9JetEngine9StatePathVMn
+          _$s9JetEngine11MetricsDataVMa
+          _$s9JetEngine11MetricsDataVMn
+          _$s9JetEngine15MetricsPipelineV10aggregatorAA0C16FieldsAggregatorVvg
+          _$s9JetEngine15MetricsPipelineV11builderType10aggregator6linter8recorderAcA0C13FieldsBuilder_pXp_AA0cJ10AggregatorVAA0C11EventLinter_pAA0cM8Recorder_ptcfC
+          _$s9JetEngine15MetricsPipelineV6linterAA0C11EventLinter_pvg
+          _$s9JetEngine15MetricsPipelineV7process_5usingAA7PromiseCyAA06LintedC5EventVGAA0C4DataV_AA0C13FieldsContextVtF
+          _$s9JetEngine15MetricsPipelineV8recorderAA0C13EventRecorder_pvg
+          _$s9JetEngine15MetricsPipelineVMa
+          _$s9JetEngine15MetricsPipelineVMn
+          _$s9JetEngine18LintedMetricsEventV6fieldsSDySSypGvg
+          _$s9JetEngine18LintedMetricsEventVMa
+          _$s9JetEngine18LintedMetricsEventVMn
+          _$s9JetEngine20MetricsEventRecorderMp
+          _$s9JetEngine20MetricsFieldsContextV11addingValue_11forPropertyACx_AC0I0Vy_xGtlF
+          _$s9JetEngine20MetricsFieldsContextV8PropertyVMn
+          _$s9JetEngine20MetricsFieldsContextV8addValue_11forPropertyyx_AC0I0Vy_xGtlF
+          _$s9JetEngine20MetricsFieldsContextVMa
+          _$s9JetEngine23MetricsFieldsAggregatorV16addOptInProvider_10forRequestyAA0cdI0_p_AA0c14FieldInclusionK0VtF
+          _$s9JetEngine23MetricsFieldsAggregatorV17addOptOutProvider_10forRequestyAA0cdI0_p_AA0c14FieldExclusionK0VtF
+          _$s9JetEngine23MetricsFieldsAggregatorVMa
+          _$s9JetEngine28InMemoryMetricsEventRecorderC02onF8RecordedAA05AsyncF0CySSSg5topic_AA06LintedeF0V5eventtGvg
+          _$s9JetEngine28InMemoryMetricsEventRecorderC11historySizeACSi_tcfc
+          _$s9JetEngine28InMemoryMetricsEventRecorderC14eventsSnapshotSaySSSg5topic_AA06LintedeF0V5eventtGvg
+          _$s9JetEngine28InMemoryMetricsEventRecorderCAA0efG0AAWP
+          _$s9JetEngine28InMemoryMetricsEventRecorderCMa
+          _$s9JetEngine28InMemoryMetricsEventRecorderCMn
+          _$s9JetEngine28MetricsFieldExclusionRequestVMa
+          _$s9JetEngine28MetricsFieldInclusionRequestV10pageFieldsACvgZ
+          _$s9JetEngine28MetricsFieldInclusionRequestVMa
+          _$s9JetEngine28MetricsFieldInclusionRequestVMn
+          _$s9JetEngine28MetricsFieldInclusionRequestVSHAAMc
+          _$s9JetEngine28MetricsFieldInclusionRequestVSQAAMc
+          _$s9JetEngine11PageMetricsV10pageFieldsSDySSypGSgvg
+          _$s9JetEngine11PageMetricsVMa
+          _$s9JetEngine13ActionMetricsV15notInstrumentedACvgZ
+          _$s9JetEngine13ActionMetricsVMa
+          _$s9JetEngine14ComponentModelMp
+          _$s9JetEngine15PageRenderEventV17willPerformActionyyFZ
+          _$s9JetEngine17ImpressionMetricsV2IDV5indexSivg
+          _$s9JetEngine17ImpressionMetricsV2IDV6parentSSSgvg
+          _$s9JetEngine17ImpressionMetricsV2IDV7elementSSvg
+          _$s9JetEngine17ImpressionMetricsV2IDVMa
+          _$s9JetEngine17ImpressionMetricsV2idAC2IDVvg
+          _$s9JetEngine17ImpressionMetricsV6fieldsSDySSypGvg
+          _$s9JetEngine17ImpressionMetricsVMa
+          _$s9JetEngine17ImpressionMetricsVMn
+          _$s9JetEngine18ImpressionsTrackerMp
+          _$s9JetEngine23BasicImpressionsTrackerC9thresholdACSd_tcfC
+          _$s9JetEngine23BasicImpressionsTrackerCAA0dE0AAWP
+          _$s9JetEngine23BasicImpressionsTrackerCMa
+          _$s9JetEngine23ViewWillDisappearReasonVMa
+          _$s9JetEngine26PageRenderMetricsPresenterC13viewDidAppearyyF
+          _$s9JetEngine26PageRenderMetricsPresenterC17viewWillDisappear9forReasonyAA04ViewhiK0V_tF
+          _$s9JetEngine26PageRenderMetricsPresenterC19pageEndNotificationSo18NSNotificationNameavgZ
+          _$s9JetEngine26PageRenderMetricsPresenterC27enableExtendedLaunchSupportyyFZ
+          _$s9JetEngine26PageRenderMetricsPresenterCMa
+          _$s9JetEngine9PageModelMp
+          _$s9JetEngine9PageModelP11pageMetricsAA0cF0VvgTj
+          _$s9JetEngine9ViewModelP17impressionMetricsAA010ImpressionF0VSgvgTj
+          _$s11ObjectGraph9JetEngine20ActionImplementationPTl
+          _$s6Action9JetEngine0A14ImplementationPTl
+          _$s9JetEngine13ActionOutcomeO9performedyA2CmFWC
+          _$s9JetEngine13ActionOutcomeOMa
+          _$s9JetEngine13ActionOutcomeOMn
+          _$s9JetEngine13ActionOutcomeOSQAAMc
+          _$s9JetEngine16ActionDispatcherV15MetricsBehaviorO12notProcessedyAEyx_GAGmAA15BaseObjectGraphCRbzlFWC
+          _$s9JetEngine16ActionDispatcherV15MetricsBehaviorOMn
+          _$s9JetEngine16ActionDispatcherV3addyyqd__11ObjectGraphQyd__RszAA0C14ImplementationRd__lF
+          _$s9JetEngine16ActionDispatcherV7perform_11withMetrics8asPartOfAA7PromiseCyAA0C7OutcomeOGAA0C5Model_p_AC0G8BehaviorOyx_GxtF
+          _$s9JetEngine16ActionDispatcherVACyxGycfC
+          _$s9JetEngine16ActionDispatcherVMn
+          _$s9JetEngine17FlowActionOptionsVMa
+          _$s9JetEngine17FlowActionOptionsVMn
+          _$s9JetEngine20ActionImplementationMp
+          _$s9JetEngine20ActionImplementationP0C0AC_AA0C5ModelTn
+          _$s9JetEngine20ActionImplementationP7perform_8asPartOfAA7PromiseCyAA0C7OutcomeOG0C0Qz_11ObjectGraphQztFTq
+          _$s9JetEngine22FlowActionPresentationV9stackPushACvgZ
+          _$s9JetEngine10JSONObjectV8wrappingACypSg_tcfC
+          _$s9JetEngine10JSONObjectVMa
+          _$s9JetEngine19AutomationSemanticsV10onboarding11elementName2id8parentIdACSS_ypSgAHtFZ
+          _$s9JetEngine19AutomationSemanticsV11productPage11elementName2id8parentIdACSS_ypSgAHtFZ
+          _$s9JetEngine19AutomationSemanticsV21shelfItemSubComponent8itemKind2id8parentIdACSS_ypSgAHtFZ
+          _$s9JetEngine19AutomationSemanticsV4page4name2idACSS_ypSgtFZ
+          _$s9JetEngine19AutomationSemanticsV5shelf_2id8parentIdACSS_ypSgAGtFZ
+          _$s9JetEngine19AutomationSemanticsV9attribute3key5valueACSS_ypSgtF
+          _$s9JetEngine19AutomationSemanticsVMa
+          _$s9JetEngine3BagV03amsC0So14AMSBagProtocol_pvg
+          _$s9JetEngine3BagV7ProfileV4name7versionAESS_SStcfC
+          _$s9JetEngine3BagV7ProfileVMa
+          _$s9JetEngine3BagV9isExpiredSbvg
+          _$s9JetEngine3BagVMa
+          _$s9JetEngine3BagVMn
+          _$s9JetEngine7AccountV13dynamicMemberxs7KeyPathCySo9ACAccountCxG_tcluig
+          _$s9JetEngine7AccountVMa
+          _$s9JetEngine7AccountVMn
+          _$sSo14ACAccountStoreC9JetEngineE13activeAccountAC0F0VSgvg
           LIST
-          F="ObjectGraph.swift OpaqueMetatype.swift Promise.swift Logging.swift Preferences.swift Events.swift State.swift"
+          F="ObjectGraph.swift OpaqueMetatype.swift Promise.swift Logging.swift Preferences.swift Events.swift State.swift Metrics.swift Pages.swift Actions.swift Services.swift"
           lib() { # lib <arch> <out dir> <source dir> <files>
             mkdir -p $2
-            (cd $3 && xcrun swiftc -target $1-apple-macos15.0 -swift-version 5 -module-name JetEngine -enable-library-evolution -parse-as-library -O -wmo \
+            (cd $3 && xcrun swiftc -target $1-apple-macos15.0 -swift-version 5 -module-name JetEngine -enable-library-evolution -parse-as-library -O -wmo -Xcc -fmodule-map-file=$ROOT/shims/module.modulemap \
               -emit-library -o $OLDPWD/$2/libJetEngine.dylib -emit-module -emit-module-path $OLDPWD/$2/JetEngine.swiftmodule \
               -Xlinker -alias_list -Xlinker $OLDPWD/aliases.txt -Xlinker -install_name -Xlinker @rpath/libJetEngine.dylib $4) 2>&1 | grep -E 'error' | sed 's/^/SY /'
           }
           client() { # client <dir with the library> <out>
-            xcrun swiftc -swift-version 5 -I $1 -L $1 -lJetEngine -Xlinker -rpath -Xlinker @executable_path/$1 jetengine.swift -o $2 2>&1 | grep -E 'error:' | sed 's/^/SY /'
+            xcrun swiftc -swift-version 5 -Xcc -fmodule-map-file=$ROOT/shims/module.modulemap -I $1 -L $1 -lJetEngine -Xlinker -rpath -Xlinker @executable_path/$1 jetengine.swift -o $2 2>&1 | grep -E 'error:' | sed 's/^/SY /'
           }
           for a in x86_64 arm64; do
             lib $a $a . "$F"
@@ -175,6 +272,10 @@ jobs:
           lib $h stage-prefs . "ObjectGraph.swift OpaqueMetatype.swift Promise.swift Logging.swift Preferences.swift"; test -f stage-prefs/libJetEngine.dylib; echo "SY stage prefs built $?"
           lib $h stage-events . "ObjectGraph.swift OpaqueMetatype.swift Promise.swift Logging.swift Preferences.swift Events.swift"; test -f stage-events/libJetEngine.dylib; echo "SY stage events built $?"
           lib $h stage-state . "ObjectGraph.swift OpaqueMetatype.swift Promise.swift Logging.swift Preferences.swift Events.swift State.swift"; test -f stage-state/libJetEngine.dylib; echo "SY stage state built $?"
+          lib $h stage-metrics . "ObjectGraph.swift OpaqueMetatype.swift Promise.swift Logging.swift Preferences.swift Events.swift State.swift Metrics.swift"; test -f stage-metrics/libJetEngine.dylib; echo "SY stage metrics built $?"
+          lib $h stage-pages . "ObjectGraph.swift OpaqueMetatype.swift Promise.swift Logging.swift Preferences.swift Events.swift State.swift Metrics.swift Pages.swift"; test -f stage-pages/libJetEngine.dylib; echo "SY stage pages built $?"
+          lib $h stage-actions . "ObjectGraph.swift OpaqueMetatype.swift Promise.swift Logging.swift Preferences.swift Events.swift State.swift Metrics.swift Pages.swift Actions.swift"; test -f stage-actions/libJetEngine.dylib; echo "SY stage actions built $?"
+          lib $h stage-services . "ObjectGraph.swift OpaqueMetatype.swift Promise.swift Logging.swift Preferences.swift Events.swift State.swift Metrics.swift Pages.swift Actions.swift Services.swift"; test -f stage-services/libJetEngine.dylib; echo "SY stage services built $?"
           fault() { # fault <name> <file> <sed expression>
             mkdir -p src-$1; cp $F src-$1/
             sed -i '' "$3" src-$1/$2
@@ -185,3 +286,6 @@ jobs:
           fault noscope Preferences.swift 's/key.lookupName + "."/""/'
           fault retains Events.swift 's/\[weak target\] event in/event in/; s/if let target = target {/do {/'
           fault nowrite State.swift 's/location.write(value)/_ = value/'
+          fault keepsall Metrics.swift 's/records.removeFirst(.*)$//'
+          fault claims Actions.swift 's/value: .unsupported/value: .performed/'
+          fault fresh Services.swift 's/isExpired: Bool { true }/isExpired: Bool { false }/'
