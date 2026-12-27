@@ -100,7 +100,7 @@ static void testStorage(void)
     CFURLCredentialRef stored = credential(@"user", @"secret", PersistenceForSession);
     CFURLCredentialStorageSetDefaultCredentialForProtectionSpace(storage, stored, one);
     NSDictionary *all = [(id)CFURLCredentialStorageCopyCredentialsForProtectionSpace(storage, one) autorelease];
-    CHECK(all.count == 1 && [[all objectForKey:@"user"] user] != nil, "a dictionary by user name");
+    CHECK(all.count == 1 && same(CFURLCredentialGetUsername((CFURLCredentialRef)[all objectForKey:@"user"]), @"user"), "a dictionary by user name");
     CFURLCredentialRef found = (CFURLCredentialRef)[(id)CFURLCredentialStorageCopyDefaultCredentialForProtectionSpace(storage, one) autorelease];
     CHECK(found != NULL && same(CFURLCredentialGetUsername(found), @"user"), "the default one");
     CHECK(CFURLCredentialStorageCopyCredentialsForProtectionSpace(storage, two) == NULL, "nothing for another host");
