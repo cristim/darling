@@ -18,24 +18,24 @@ public struct MapInteractionModes: OptionSet, Sendable {
 
 /// The area that the center of a map stays in, and how near and far the camera can be.
 public struct MapCameraBounds {
-	let boundary: MKMapCameraBoundary?
-	let range: MKMapCameraZoomRange?
+	let boundary: MKMapView.CameraBoundary?
+	let range: MKMapView.CameraZoomRange?
 
 	public init(centerCoordinateBounds: MKCoordinateRegion, minimumDistance: Double? = nil, maximumDistance: Double? = nil) {
-		self.init(MKMapCameraBoundary(coordinateRegion: centerCoordinateBounds), minimumDistance, maximumDistance)
+		self.init(MKMapView.CameraBoundary(coordinateRegion: centerCoordinateBounds), minimumDistance, maximumDistance)
 	}
 
 	public init(centerCoordinateBounds: MKMapRect, minimumDistance: Double? = nil, maximumDistance: Double? = nil) {
-		self.init(MKMapCameraBoundary(mapRect: centerCoordinateBounds), minimumDistance, maximumDistance)
+		self.init(MKMapView.CameraBoundary(mapRect: centerCoordinateBounds), minimumDistance, maximumDistance)
 	}
 
 	public init(minimumDistance: Double? = nil, maximumDistance: Double? = nil) {
 		self.init(nil, minimumDistance, maximumDistance)
 	}
 
-	private init(_ boundary: MKMapCameraBoundary?, _ minimum: Double?, _ maximum: Double?) {
+	private init(_ boundary: MKMapView.CameraBoundary?, _ minimum: Double?, _ maximum: Double?) {
 		self.boundary = boundary
-		range = MKMapCameraZoomRange(minCenterCoordinateDistance: minimum ?? MKMapCameraZoomDefault,
+		range = MKMapView.CameraZoomRange(minCenterCoordinateDistance: minimum ?? MKMapCameraZoomDefault,
 		                             maxCenterCoordinateDistance: maximum ?? MKMapCameraZoomDefault)
 	}
 }

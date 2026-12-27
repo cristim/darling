@@ -15,73 +15,73 @@ extension Map {
 	@MainActor @preconcurrency public init<C>(
 		bounds: MapCameraBounds? = nil, interactionModes: MapInteractionModes = .all, scope: Namespace.ID? = nil, @MapContentBuilder content: () -> C
 	) where Content == MapContentView<Never, C>, C: MapContent {
-		content = MapContentView(.automatic, bounds, interactionModes, nil, content())
+		self.content = MapContentView<Never, C>(.automatic, bounds, interactionModes, nil, content())
 	}
 
 	@MainActor @preconcurrency public init(
 		bounds: MapCameraBounds? = nil, interactionModes: MapInteractionModes = .all, scope: Namespace.ID? = nil
 	) where Content == MapContentView<Never, EmptyMapContent> {
-		content = MapContentView(.automatic, bounds, interactionModes, nil, EmptyMapContent())
+		self.content = MapContentView<Never, EmptyMapContent>(.automatic, bounds, interactionModes, nil, EmptyMapContent())
 	}
 
 	@MainActor @preconcurrency public init<SelectedValue, C>(
 		bounds: MapCameraBounds? = nil, interactionModes: MapInteractionModes = .all, selection: Binding<SelectedValue?>, scope: Namespace.ID? = nil, @MapContentBuilder content: () -> C
 	) where Content == MapContentView<SelectedValue, C>, SelectedValue: Hashable, C: MapContent {
-		content = MapContentView(.automatic, bounds, interactionModes, selection, content())
+		self.content = MapContentView(.automatic, bounds, interactionModes, selection, content())
 	}
 
 	@MainActor @preconcurrency public init<SelectedValue>(
 		bounds: MapCameraBounds? = nil, interactionModes: MapInteractionModes = .all, selection: Binding<SelectedValue?>, scope: Namespace.ID? = nil
 	) where Content == MapContentView<SelectedValue, EmptyMapContent>, SelectedValue: Hashable {
-		content = MapContentView(.automatic, bounds, interactionModes, selection, EmptyMapContent())
+		self.content = MapContentView(.automatic, bounds, interactionModes, selection, EmptyMapContent())
 	}
 
 	@MainActor @preconcurrency public init<C>(
 		initialPosition: MapCameraPosition, bounds: MapCameraBounds? = nil, interactionModes: MapInteractionModes = .all, scope: Namespace.ID? = nil, @MapContentBuilder content: () -> C
 	) where Content == MapContentView<Never, C>, C: MapContent {
-		content = MapContentView(.initial(initialPosition), bounds, interactionModes, nil, content())
+		self.content = MapContentView<Never, C>(.initial(initialPosition), bounds, interactionModes, nil, content())
 	}
 
 	@MainActor @preconcurrency public init(
 		initialPosition: MapCameraPosition, bounds: MapCameraBounds? = nil, interactionModes: MapInteractionModes = .all, scope: Namespace.ID? = nil
 	) where Content == MapContentView<Never, EmptyMapContent> {
-		content = MapContentView(.initial(initialPosition), bounds, interactionModes, nil, EmptyMapContent())
+		self.content = MapContentView<Never, EmptyMapContent>(.initial(initialPosition), bounds, interactionModes, nil, EmptyMapContent())
 	}
 
 	@MainActor @preconcurrency public init<SelectedValue, C>(
 		initialPosition: MapCameraPosition, bounds: MapCameraBounds? = nil, interactionModes: MapInteractionModes = .all, selection: Binding<SelectedValue?>, scope: Namespace.ID? = nil, @MapContentBuilder content: () -> C
 	) where Content == MapContentView<SelectedValue, C>, SelectedValue: Hashable, C: MapContent {
-		content = MapContentView(.initial(initialPosition), bounds, interactionModes, selection, content())
+		self.content = MapContentView(.initial(initialPosition), bounds, interactionModes, selection, content())
 	}
 
 	@MainActor @preconcurrency public init<SelectedValue>(
 		initialPosition: MapCameraPosition, bounds: MapCameraBounds? = nil, interactionModes: MapInteractionModes = .all, selection: Binding<SelectedValue?>, scope: Namespace.ID? = nil
 	) where Content == MapContentView<SelectedValue, EmptyMapContent>, SelectedValue: Hashable {
-		content = MapContentView(.initial(initialPosition), bounds, interactionModes, selection, EmptyMapContent())
+		self.content = MapContentView(.initial(initialPosition), bounds, interactionModes, selection, EmptyMapContent())
 	}
 
 	@MainActor @preconcurrency public init<C>(
 		position: Binding<MapCameraPosition>, bounds: MapCameraBounds? = nil, interactionModes: MapInteractionModes = .all, scope: Namespace.ID? = nil, @MapContentBuilder content: () -> C
 	) where Content == MapContentView<Never, C>, C: MapContent {
-		content = MapContentView(.bound(position), bounds, interactionModes, nil, content())
+		self.content = MapContentView<Never, C>(.bound(position), bounds, interactionModes, nil, content())
 	}
 
 	@MainActor @preconcurrency public init(
 		position: Binding<MapCameraPosition>, bounds: MapCameraBounds? = nil, interactionModes: MapInteractionModes = .all, scope: Namespace.ID? = nil
 	) where Content == MapContentView<Never, EmptyMapContent> {
-		content = MapContentView(.bound(position), bounds, interactionModes, nil, EmptyMapContent())
+		self.content = MapContentView<Never, EmptyMapContent>(.bound(position), bounds, interactionModes, nil, EmptyMapContent())
 	}
 
 	@MainActor @preconcurrency public init<SelectedValue, C>(
 		position: Binding<MapCameraPosition>, bounds: MapCameraBounds? = nil, interactionModes: MapInteractionModes = .all, selection: Binding<SelectedValue?>, scope: Namespace.ID? = nil, @MapContentBuilder content: () -> C
 	) where Content == MapContentView<SelectedValue, C>, SelectedValue: Hashable, C: MapContent {
-		content = MapContentView(.bound(position), bounds, interactionModes, selection, content())
+		self.content = MapContentView(.bound(position), bounds, interactionModes, selection, content())
 	}
 
 	@MainActor @preconcurrency public init<SelectedValue>(
 		position: Binding<MapCameraPosition>, bounds: MapCameraBounds? = nil, interactionModes: MapInteractionModes = .all, selection: Binding<SelectedValue?>, scope: Namespace.ID? = nil
 	) where Content == MapContentView<SelectedValue, EmptyMapContent>, SelectedValue: Hashable {
-		content = MapContentView(.bound(position), bounds, interactionModes, selection, EmptyMapContent())
+		self.content = MapContentView(.bound(position), bounds, interactionModes, selection, EmptyMapContent())
 	}
 }
 

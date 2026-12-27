@@ -45,7 +45,7 @@ struct Live: View {
     @Bindable var model: Model
     var body: some View {
         Map(position: $model.position, selection: $model.tag) {
-            ForEach(0..<model.count, id: \.self) { i in Marker("abc", coordinate: .init(latitude: 10 + Double(i) / 4, longitude: 20)).tag(i) }
+            Repeat(model.count) { i in Marker("abc", coordinate: .init(latitude: 10 + Double(i) / 4, longitude: 20)).tag(i) }
         }
         .mapStyle(model.style == 0 ? .standard : .hybrid)
         .onMapCameraChange { _ in model.cameras += 1 }
