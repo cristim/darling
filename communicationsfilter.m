@@ -16,6 +16,16 @@ static BOOL shows(CFTypeRef item, NSString *key, NSString *value)
 	return [[(id)item description] rangeOfString:pattern options:NSRegularExpressionSearch].location != NSNotFound;
 }
 
+// For the message of a failed check. The text of macOS stays out of the output.
+static const char *descriptionOf(CFTypeRef item)
+{
+#ifdef DARLING
+	return [[(id)item description] UTF8String];
+#else
+	return "something else";
+#endif
+}
+
 // The word that stands for the address. On macOS any word is right, but not an address.
 #ifdef DARLING
 #define hiddenWord @"hidden"
@@ -34,7 +44,7 @@ static void checkItem(const char *what, CFTypeRef item, NSString *country)
 	expect(shows(item, @"__kCMFItemVersionKey", @"1") && shows(item, @"__kCMFItemTypeKey", phone ? @"0" : @"1")
 		&& shows(item, phone ? @"__kCMFItemPhoneNumberUnformattedKey" : @"__kCMFItemEmailUnformattedKey", hiddenWord)
 		&& (!phone || shows(item, @"__kCMFItemPhoneNumberCountryCodeKey", country)),
-		"%s should be %s, but is %s", what, phone ? "a phone number" : "an email address", [[(id)item description] UTF8String]);
+		"%s should be %s, but is %s", what, phone ? "a phone number" : "an email address", descriptionOf(item));
 }
 
 // NULL is an email address, and "home" stands for the region of the locale.
