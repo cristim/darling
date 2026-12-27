@@ -115,8 +115,8 @@ int main(void)
 		// Editing
 		[(s = make()) appendString: @" you"];
 		SHOWS(s, @"hello you 0+1{k=v} 1+2{k=v,r=w} 3+2{k=v} 5+4{}");
-		[s appendFormat: @"%d", 5];
-		SHOWS(s, @"hello you5 0+1{k=v} 1+2{k=v,r=w} 3+2{k=v} 5+5{}");
+		[(s = make()) appendFormat: @"%d", 5];
+		SHOWS(s, @"hello5 0+1{k=v} 1+2{k=v,r=w} 3+2{k=v} 5+1{}");
 		other = [AXAttributedString axAttributedStringWithString: @" you"];
 		[other setAttribute: @"y" forKey: @"y"];
 		[(s = make()) appendString: other];
@@ -124,6 +124,12 @@ int main(void)
 		[(s = make()) appendAXAttributedString: other];
 		[s appendAXAttributedString: nil];
 		SHOWS(s, @"hello you 0+1{k=v} 1+2{k=v,r=w} 3+2{k=v} 5+4{y=y}");
+		[(s = make()) appendString: s];
+		SHOWS(s, @"hellohello 0+1{k=v} 1+2{k=v,r=w} 3+3{k=v} 6+2{k=v,r=w} 8+2{k=v}");
+		[s appendAXAttributedString: s];
+		CHECK([s isEqual: @"hellohellohellohello"] && [[s attributesAtIndex: 17 effectiveRange: NULL] count] == 2);
+		[(s = make()) insertString: @"ZZ" atIndex: 5];
+		SHOWS(s, @"helloZZ 0+1{k=v} 1+2{k=v,r=w} 3+4{k=v}");
 		[(s = make()) insertString: @"XX" atIndex: 0];
 		SHOWS(s, @"XXhello 0+3{k=v} 3+2{k=v,r=w} 5+2{k=v}");
 		[s insertString: @"YY" atIndex: 4];
@@ -150,6 +156,8 @@ int main(void)
 		other = (AXAttributedString *)[make() substringWithRange: NSMakeRange(0, 2)];
 		CHECK([other isEqual: @"he"] && [other isKindOfClass: [AXAttributedString class]]);
 		SHOWS(other, @"he 0+1{k=v} 1+1{k=v,r=w}");
+		SHOWS((AXAttributedString *)[make() uppercaseString], @"HELLO 0+5{k=v}");
+		SHOWS((AXAttributedString *)[make() lowercaseString], @"hello 0+5{k=v}");
 		NSAttributedString *plain = [[[NSAttributedString alloc] initWithString: @"at" attributes: @{ @"q": @1 }] autorelease];
 		SHOWS([[[AXAttributedString alloc] initWithCFAttributedString: (CFAttributedStringRef)plain] autorelease], @"at 0+2{q=1}");
 		CHECK([[AXAttributedString alloc] initWithCFAttributedString: NULL] == nil);
