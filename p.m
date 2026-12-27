@@ -104,6 +104,148 @@ static void test(id view, Delegate *delegate, NSString *change) {
     [view removeFromSuperview];
 }
 
+@interface NSResponder (Commands)
+- (void) underline: (id) sender;
+@end
+
+// The least a view needs to know about a drag of a string
+@interface Drag : NSObject {
+@public
+    NSPasteboard *pasteboard;
+    NSPoint location;
+}
+@end
+@implementation Drag
+- (NSWindow *) draggingDestinationWindow { return window; }
+- (NSDragOperation) draggingSourceOperationMask { return NSDragOperationCopy; }
+- (NSPoint) draggingLocation { return location; }
+- (NSPoint) draggedImageLocation { return location; }
+- (NSImage *) draggedImage { return nil; }
+- (NSPasteboard *) draggingPasteboard { return pasteboard; }
+- (id) draggingSource { return nil; }
+- (NSInteger) draggingSequenceNumber { return 1; }
+- (NSInteger) draggingFormation { return 0; }
+- (void) setDraggingFormation: (NSInteger) formation {}
+- (BOOL) animatesToDestination { return NO; }
+- (void) setAnimatesToDestination: (BOOL) animates {}
+- (NSInteger) numberOfValidItemsForDrop { return 1; }
+- (void) setNumberOfValidItemsForDrop: (NSInteger) number {}
+- (NSInteger) springLoadingHighlight { return 0; }
+- (void) resetSpringLoading {}
+- (void) slideDraggedImageTo: (NSPoint) point {}
+- (void) enumerateDraggingItemsWithOptions: (NSUInteger) options forView: (NSView *) view classes: (NSArray *) classes
+                             searchOptions: (NSDictionary *) search usingBlock: (id) block {}
+@end
+
+typedef void (^Change)(NSTextView *view);
+
+static NSTextView *makeView(NSString *text, BOOL rich, NSRange selection, Delegate *delegate) {
+    NSTextView *view = [[[NSTextView alloc] initWithFrame: NSMakeRect(10, 10, 200, 80)] autorelease];
+    [view setRichText: rich];
+    [view setString: text];
+    [view setDelegate: (id) delegate];
+    [[window contentView] addSubview: view];
+    [window makeFirstResponder: view];
+    [view setSelectedRange: selection];
+    return view;
+}
+
+// A change by the user, by way of a command: refused it asks once and changes neither the text nor its attributes; allowed it
+// sends all messages.
+static void testUser(const char *name, NSString *text, BOOL rich, NSRange selection, Change change) {
+    ChangeDelegate *delegate = [[[ChangeDelegate alloc] init] autorelease];
+    for (int refused = 1; refused >= 0; refused--) {
+        NSTextView *view = makeView(text, rich, selection, delegate);
+        NSAttributedString *before = [[[view textStorage] copy] autorelease];
+        delegate->refusesBegin = refused;
+        [messages setString: @""];
+        change(view);
+        BOOL same = [before isEqualToAttributedString: [view textStorage]];
+        if (same != refused || ![messages isEqual: refused ? @"begin? " : @"begin? began change? changed "]) {
+            printf("FAIL %s, %s: \"%s\", %s\n", name, refused ? "refused" : "allowed", [messages UTF8String], same ? "unchanged" : "changed");
+            failures++;
+        }
+        [view setDelegate: nil];
+        [view removeFromSuperview];
+    }
+}
+
+// What sends no messages: a change by the program, or a command that has nothing to change
+static void testSilent(const char *name, NSRange selection, BOOL changes, Change change) {
+    ChangeDelegate *delegate = [[[ChangeDelegate alloc] init] autorelease];
+    delegate->refusesBegin = YES;
+    NSTextView *view = makeView(@"one two", YES, selection, delegate);
+    NSAttributedString *before = [[[view textStorage] copy] autorelease];
+    [messages setString: @""];
+    change(view);
+    if ([messages length] != 0 || [before isEqualToAttributedString: [view textStorage]] == changes) {
+        printf("FAIL %s: \"%s\"\n", name, [messages UTF8String]);
+        failures++;
+    }
+    [view setDelegate: nil];
+    [view removeFromSuperview];
+}
+
+static void testCommands(void) {
+    NSRange word = NSMakeRange(0, 3), end = NSMakeRange(7, 0);
+    NSPasteboard *general = [NSPasteboard generalPasteboard], *dragged = [NSPasteboard pasteboardWithUniqueName];
+    NSColorPanel *panel = [NSColorPanel sharedColorPanel];
+    [panel setColor: [NSColor redColor]];
+
+    testUser("cut:", @"one two", YES, word, ^(NSTextView *v) { [v cut: nil]; });
+    [general clearContents];
+    [general setString: @"P" forType: NSPasteboardTypeString];
+    testUser("paste:", @"one two", YES, end, ^(NSTextView *v) { [v paste: nil]; });
+    testUser("insertNewline:", @"one two", YES, end, ^(NSTextView *v) { [v insertNewline: nil]; });
+    testUser("transpose:", @"one two", YES, NSMakeRange(2, 0), ^(NSTextView *v) { [v transpose: nil]; });
+    testUser("insertCompletion:", @"alp", YES, NSMakeRange(3, 0), ^(NSTextView *v) {
+        [v insertCompletion: @"alphabet" forPartialWordRange: NSMakeRange(0, 3) movement: NSRightTextMovement isFinal: YES];
+    });
+    testUser("alignRight:", @"one two", YES, end, ^(NSTextView *v) { [v alignRight: nil]; });
+    testUser("underline:", @"one two", YES, word, ^(NSTextView *v) { [v underline: nil]; });
+    testUser("changeColor:", @"one two", YES, word, ^(NSTextView *v) { [v changeColor: panel]; });
+    testUser("changeColor:, plain text", @"one two", NO, word, ^(NSTextView *v) { [v changeColor: panel]; });
+    [dragged clearContents];
+    [dragged setString: @"D" forType: NSPasteboardTypeString];
+    testUser("drop", @"one two", YES, end, ^(NSTextView *v) {
+        Drag *drag = [[[Drag alloc] init] autorelease];
+        drag->pasteboard = dragged;
+        drag->location = [v convertPoint: NSMakePoint(10, 8) toView: nil];
+        [v draggingEntered: (id) drag];
+        if ([v prepareForDragOperation: (id) drag])
+            [v performDragOperation: (id) drag];
+    });
+
+    testSilent("deleteForward: at the end", end, NO, ^(NSTextView *v) { [v deleteForward: nil]; });
+    testSilent("deleteBackward: at the start", NSMakeRange(0, 0), NO, ^(NSTextView *v) { [v deleteBackward: nil]; });
+    testSilent("deleteToEndOfLine: at the end", end, NO, ^(NSTextView *v) { [v deleteToEndOfLine: nil]; });
+    testSilent("setAlignment:range:", end, YES, ^(NSTextView *v) { [v setAlignment: NSTextAlignmentRight range: NSMakeRange(0, 7)]; });
+    testSilent("setBaseWritingDirection:range:", end, YES, ^(NSTextView *v) {
+        [v setBaseWritingDirection: NSWritingDirectionRightToLeft range: NSMakeRange(0, 7)];
+    });
+    testSilent("replaceCharactersInRange:withString:", end, YES, ^(NSTextView *v) { [v replaceCharactersInRange: word withString: @"x"]; });
+    testSilent("setTextColor:", end, YES, ^(NSTextView *v) { [v setTextColor: [NSColor redColor]]; });
+}
+
+// Without the keyboard focus, editing begins and ends with each change.
+static void testUnfocused(void) {
+    ChangeDelegate *delegate = [[[ChangeDelegate alloc] init] autorelease];
+    NSTextView *view = makeView(@"", YES, NSMakeRange(0, 0), delegate);
+    [window makeFirstResponder: nil];
+    [messages setString: @""];
+    delegate->refusesBegin = YES;
+    type(view, @"a");
+    expect(view, "without the focus, refused", @"begin? ", @"");
+    delegate->refusesBegin = NO;
+    type(view, @"a");
+    expect(view, "without the focus", @"begin? began change? changed end? ended ", @"a");
+    delegate->refusesEnd = YES;
+    type(view, @"b");
+    expect(view, "without the focus, end refused", @"begin? began change? changed end? ended ", @"ab");
+    [view setDelegate: nil];
+    [view removeFromSuperview];
+}
+
 int main(void) {
     @autoreleasepool {
         [NSApplication sharedApplication];
@@ -112,6 +254,8 @@ int main(void) {
                                                backing: NSBackingStoreBuffered defer: NO];
         test([[[NSTextField alloc] initWithFrame: NSMakeRect(10, 10, 150, 24)] autorelease], [[[Delegate alloc] init] autorelease], @"");
         test([[[NSTextView alloc] initWithFrame: NSMakeRect(10, 10, 150, 80)] autorelease], [[[ChangeDelegate alloc] init] autorelease], @"change? ");
+        testCommands();
+        testUnfocused();
         printf("%s\n", failures ? "FAIL" : "PASS");
     }
     return failures != 0;
