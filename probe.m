@@ -29,6 +29,15 @@ static void expect(BOOL condition, const char *what) {
 @end
 
 @implementation HalvesLayer
+// any renderer will do: the default format may want one that a virtual machine does not have
+- (CGLPixelFormatObj) copyCGLPixelFormatForDisplayMask: (uint32_t) mask {
+    CGLPixelFormatAttribute attributes[] = {kCGLPFAColorSize, 24, kCGLPFAAlphaSize, 8, 0};
+    CGLPixelFormatObj format = NULL;
+    GLint screens;
+    CGLChoosePixelFormat(attributes, &format, &screens);
+    return format;
+}
+
 - (void) drawInCGLContext: (CGLContextObj) context
               pixelFormat: (CGLPixelFormatObj) format
              forLayerTime: (CFTimeInterval) time
@@ -36,6 +45,7 @@ static void expect(BOOL condition, const char *what) {
 {
     GLint viewport[4];
     glGetIntegerv(GL_VIEWPORT, viewport);
+    static int draws; if (draws++ < 3) printf("INFO draw %d,%d %dx%d renderer %s\n", viewport[0], viewport[1], viewport[2], viewport[3], glGetString(GL_RENDERER));
     glClearColor(0, 1, 0, 1);
     glClear(GL_COLOR_BUFFER_BIT);
     glEnable(GL_SCISSOR_TEST);
