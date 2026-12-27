@@ -1,0 +1,17 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/mac-mapfun2']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          xcrun --sdk macosx clang -w -fobjc-arc -target x86_64-apple-ios17.0-macabi -DCAT t.m -framework Foundation -o c && codesign -s - -f c && for n in 0 1 2 3 4 5 6 7; do ./c $n || echo "A7 cat part $n exit code $?"; done
+          xcrun --sdk macosx clang -w -fobjc-arc t.m -framework Foundation -o m && for n in 0 1 2 3 4 5 6 7; do ./m $n || echo "A7 mac part $n exit code $?"; done
