@@ -27,8 +27,8 @@ jobs:
     - run: git -C src/external/icu lfs pull && git -C src/external/swift lfs pull
     - name: The change
       run: |
-        git -C src/external/cocotron fetch --depth 1 https://github.com/darlinghq/darling-cocotron.git ed4cf8cf4c213c617ad124adec47c75084ba439d
-        git -C src/external/cocotron checkout -q ed4cf8cf4c213c617ad124adec47c75084ba439d
+        git -C src/external/cocotron fetch --depth 1 https://github.com/darlinghq/darling-cocotron.git 4d037b0e319a33e70c7ba3a5fb4144d0f972ea10
+        git -C src/external/cocotron checkout -q 4d037b0e319a33e70c7ba3a5fb4144d0f972ea10
         git -C src/external/cocotron apply --stat --apply "$PWD/.ci/appkit.patch"
         for t in appkit-private-messages appkit-split-view-private-messages appkit-function-row-names; do
           f=src/external/cocotron/tests/$t.m
