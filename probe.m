@@ -352,6 +352,7 @@ int main(void) {
         CHECK(shape(rects, .25, .5), 320, 18, 20, 59, 61);
 
         CHECK(shape(rect, 0, .9), 720, 20, 18, 101, 41);
+        CHECK(shape(rect, 0, .95), 760, 18, 18, 101, 41);
         CHECK(shape(rect, .1, 1), 720, 18, 18, 101, 41);
 
         // A cut at the end of a side leaves nothing of the next one, although 2 / 3.0 is not exact
