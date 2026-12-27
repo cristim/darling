@@ -1,7 +1,7 @@
 import AppKit
 import MapKit
 import SwiftUI
-final class M: ObservableObject { @Published var position: MapCameraPosition = .automatic; @Published var marks = [0.0, 3.0]; var continuous = 0, end = 0; @Published var id = 0, shown = true }
+final class M: ObservableObject { @Published var position: MapCameraPosition = .automatic; @Published var marks = [0.0, 3.0]; var continuous = 0, end = 0; @Published var id = 0; @Published var shown = true }
 struct V: View { @ObservedObject var m: M; var body: some View { if m.shown { Map(position: $m.position) { ForEach(m.marks, id: \.self) { Marker("m", coordinate: CLLocationCoordinate2D(latitude: $0 / 3, longitude: $0)) } }.onMapCameraChange(frequency: .continuous) { _ in m.continuous += 1 }.onMapCameraChange(frequency: .onEnd) { _ in m.end += 1 }.id(m.id) } } }
 func run(_ s: Double) { RunLoop.current.run(until: Date(timeIntervalSinceNow: s)); while let e = NSApp.nextEvent(matching: .any, until: nil, inMode: .default, dequeue: true) { NSApp.sendEvent(e) } }
 func find(_ v: NSView) -> MKMapView? { if let m = v as? MKMapView { return m }; for s in v.subviews { if let m = find(s) { return m } }; return nil }
