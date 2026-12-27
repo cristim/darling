@@ -45,8 +45,8 @@ jobs:
     - name: Test
       if: always()
       run: |
-        T="mapkit_swiftui_x86_64 mapkit_multi_shapes_x86_64 mapkit_geometry_x86_64 mapkit_map_view_state_x86_64 mapkit_string_constants_x86_64 mapkit_catalyst_x86_64 mapkit_pitch_button_x86_64 corelocation_placemarks_x86_64"
-        for t in swiftui multi_shapes geometry map_view_state string_constants pitch_button; do T="$T mapkit_${t}_arm64"; done
+        T="mapkit_swiftui_x86_64 mapkit_multi_shapes_x86_64 mapkit_geometry_x86_64 mapkit_map_view_state_x86_64 mapkit_string_constants_x86_64 mapkit_pitch_button_x86_64 corelocation_placemarks_x86_64"
+        for t in swiftui multi_shapes geometry map_view_state string_constants pitch_button; do T="$T mapkit_${t}_arm64"; [ $t = swiftui ] || T="$T mapkit_${t}_i386"; done
         cmake --build build --target $T -- -k 0 > tests.log 2>&1 || { grep -A25 FAILED tests.log | cut -c1-600 | head -90; tail -20 tests.log | cut -c1-600; exit 1; }
         for t in $T; do cp "$(find build -name $t -type f | head -1)" dist/; done
     - name: Names

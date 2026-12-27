@@ -10,5 +10,5 @@ No Apple binary, SDK header or Swift interface was read.
 | `MapStylePicker` (Mac Catalyst) | Only its names, from the symbols that applications import. It is not documented. |
 
 Marked GUESS in the source: the room at the sides of automatic framing, the size of the area around a map item, the look of
-shapes without a style, that a shape is above the roads by default, that a style other than a color or a gradient has no effect,
+shapes without a style, that a shape is above the roads by default, that any other style than a gradient looks like the first color in it,
 and all of `MapStylePicker` but its names.

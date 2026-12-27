@@ -309,7 +309,8 @@ final class MapCoordinator: NSObject, @preconcurrency MKMapViewDelegate {
 		let content = AnyView(content.environment(\.self, environment))
 		let size: CGSize
 		#if MAPKIT_UIKIT
-			// A picture, because Darling's UIHostingController shows nothing but a UIViewRepresentable.
+			// A picture, because Darling's UIHostingController shows nothing but a UIViewRepresentable. It is drawn again
+			// when the map is updated, not when the state inside of the content changes.
 			let hosted = view.subviews.first as? UIImageView ?? UIImageView()
 			let renderer = ImageRenderer(content: content)
 			renderer.scale = max(1, environment.displayScale)
