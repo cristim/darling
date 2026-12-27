@@ -3604,3 +3604,113 @@ if (SWIFT_TOOLCHAIN_FOUND AND TARGET swiftCoreMedia AND TARGET swiftCoreText AND
 		set_tests_properties(${target} PROPERTIES TIMEOUT 120)
 	endforeach()
 endif()
+
+# NotesSupport (Swift and Objective-C, LP64-only)
+if (TARGET swiftNotesSupport)
+	darling_guest_test(notessupport ARCHS ${DARLING_ARCHS_64BIT} LIBRARIES swiftNotesSupport system)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		target_include_directories(notessupport_${arch} PRIVATE "${CMAKE_SOURCE_DIR}/src/private-frameworks/NotesSupport/include")
+	endforeach()
+endif()
+
+# NotesAnalytics (LP64-only)
+if (TARGET NotesAnalytics AND DARLING_ARCHS_64BIT)
+	darling_guest_test(notesanalytics ARCHS ${DARLING_ARCHS_64BIT} LIBRARIES NotesAnalytics system)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		target_include_directories(notesanalytics_${arch} PRIVATE "${CMAKE_SOURCE_DIR}/src/private-frameworks/NotesAnalytics/include")
+	endforeach()
+endif()
+
+# NotesHTML (LP64-only)
+if (TARGET NotesHTML AND DARLING_ARCHS_64BIT)
+	darling_guest_test(noteshtml ARCHS ${DARLING_ARCHS_64BIT} LIBRARIES NotesHTML CoreData system)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		target_include_directories(noteshtml_${arch} PRIVATE "${CMAKE_SOURCE_DIR}/src/private-frameworks/NotesHTML/include")
+	endforeach()
+endif()
+
+# A Swift test of a private framework. HEADERS: the frameworks whose Objective-C headers it needs, SWIFTUI: it sees SwiftUI.
+function(darling_swift_framework_test name framework)
+	cmake_parse_arguments(TEST "SWIFTUI" "" "HEADERS;LIBRARIES" ${ARGN})
+	set(swift_dir "${CMAKE_SOURCE_DIR}/src/external/swift")
+	set(DARLING_SWIFT_STDLIB_MODULES "${swift_dir}/stdlib-modules")
+	set(flags -Xcc -fmodule-map-file=${swift_dir}/overlays/shims/overlay-shims.modulemap)
+	foreach (dep IN LISTS TEST_HEADERS)
+		set(include_dir "${CMAKE_SOURCE_DIR}/src/private-frameworks/${dep}/include")
+		list(APPEND flags -Xcc "-I${include_dir}")
+		if (EXISTS "${include_dir}/module.modulemap")
+			list(APPEND flags -Xcc "-fmodule-map-file=${include_dir}/module.modulemap")
+		endif()
+	endforeach()
+	if (TEST_SWIFTUI)
+		get_directory_property(swiftui_flags DIRECTORY "${swift_dir}" DEFINITION osui_swiftui_test_flags)
+		list(APPEND flags ${swiftui_flags})
+	endif()
+	add_darling_swift_object(${name}_test SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/${name}.swift" FLAGS ${flags})
+	set(link_flags " -mmacosx-version-min=${DARLING_SWIFT_DEPLOYMENT_TARGET}")
+	foreach (dir IN ITEMS "${CMAKE_BINARY_DIR}/src/external/swift" "${swift_dir}"
+			"${CMAKE_BINARY_DIR}/src/private-frameworks/${framework}" "${CMAKE_BINARY_DIR}/src/private-frameworks/NotesShared")
+		string(APPEND link_flags " \"-Wl,-L,${dir}\"")
+	endforeach()
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_darling_executable(${name}_${arch} ARCHS ${arch} SOURCES ${${name}_test_OBJECT})
+		set_target_properties(${name}_${arch} PROPERTIES LINKER_LANGUAGE C)
+		set_property(TARGET ${name}_${arch} APPEND_STRING PROPERTY LINK_FLAGS "${link_flags}")
+		add_dependencies(${name}_${arch} swift${framework} swiftFoundation)
+		target_link_libraries(${name}_${arch} swift${framework} ${TEST_LIBRARIES} Foundation objc
+			"${swift_dir}/libswiftCore.dylib" swiftFoundation)
+		add_test(NAME ${name}_${arch} COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:${name}_${arch}>)
+		set_tests_properties(${name}_${arch} PROPERTIES TIMEOUT 120)
+	endforeach()
+endfunction()
+
+# NotesShared (Swift and Objective-C, LP64-only)
+if (TARGET swiftNotesShared)
+	darling_guest_test(notesshared ARCHS ${DARLING_ARCHS_64BIT} LIBRARIES swiftNotesShared CoreData system)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		target_include_directories(notesshared_${arch} PRIVATE "${CMAKE_SOURCE_DIR}/src/private-frameworks/NotesShared/include")
+	endforeach()
+endif()
+
+if (TARGET swiftNotesShared)
+	darling_swift_framework_test(notesshared_swift NotesShared
+		HEADERS NotesShared
+		LIBRARIES CoreData)
+endif()
+
+# NotesUI (LP64-only)
+if (TARGET swiftNotesUI AND DARLING_ARCHS_64BIT)
+	darling_guest_test(notesui ARCHS ${DARLING_ARCHS_64BIT} LIBRARIES swiftNotesUI AppKit system)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		target_include_directories(notesui_${arch} PRIVATE "${CMAKE_SOURCE_DIR}/src/private-frameworks/NotesUI/include")
+	endforeach()
+endif()
+
+if (TARGET swiftNotesUI)
+	darling_swift_framework_test(notesui_swift NotesUI SWIFTUI
+		HEADERS NotesUI NotesShared NotesHTML
+		LIBRARIES swiftNotesShared AppKit)
+endif()
+
+# NotesEditor (LP64-only)
+if (TARGET swiftNotesEditor AND DARLING_ARCHS_64BIT)
+	darling_guest_test(noteseditor ARCHS ${DARLING_ARCHS_64BIT} LIBRARIES swiftNotesEditor AppKit system)
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		target_include_directories(noteseditor_${arch} PRIVATE "${CMAKE_SOURCE_DIR}/src/private-frameworks/NotesEditor/include")
+	endforeach()
+endif()
+
+if (TARGET swiftNotesEditor)
+	darling_swift_framework_test(noteseditor_swift NotesEditor
+		HEADERS NotesEditor NotesShared
+		LIBRARIES swiftNotesShared AppKit)
+endif()
+
+# NotesSiriUI (LP64-only)
+if (TARGET swiftNotesSiriUI AND DARLING_ARCHS_64BIT)
+	darling_guest_test(notessiriui ARCHS ${DARLING_ARCHS_64BIT} LIBRARIES system)
+endif()
+
+if (TARGET swiftNotesSiriUI)
+	darling_swift_framework_test(notessiriui_swift NotesSiriUI SWIFTUI)
+endif()
