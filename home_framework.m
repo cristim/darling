@@ -182,8 +182,16 @@ static void testFunctions(void)
 	if (localized) expect([localized(@"org.darlinghq.unknown") isEqualToString:@"org.darlinghq.unknown"] && [localized(nil) isEqualToString:@""], "HFLocalizedString");
 	id (*log)(NSUInteger) = find("HFLogForCategory");
 	if (log) {
-		expect(log(0) && log(0) == log(0) && log(1) && log(1) != log(0) && log(79) && log(79) != log(0), "HFLogForCategory");
-		expect(!log(84) && !log(1000), "HFLogForCategory of an unknown category");
+		id logs[79];
+		for (int i = 0; i < 79; i++) {
+			logs[i] = log(i);
+			expect([logs[i] isKindOfClass:objc_getClass("OS_os_log")] && log(i) == logs[i], "HFLogForCategory");
+			for (int j = 0; j < i; j++) expect(logs[i] != logs[j], "a log of its own for each category");
+		}
+#ifdef DARLING
+		// macOS does not check the range and can crash.
+		expect(!log(79) && !log(1000), "HFLogForCategory of an unknown category");
+#endif
 	}
 	NSString *(*describe)(NSUInteger) = find("NSStringFromHMHomeManagerDataSyncState");
 	for (NSUInteger state = 0; describe && state < 10; state++) expect([describe(state) length] > 0, "NSStringFromHMHomeManagerDataSyncState");
@@ -191,6 +199,7 @@ static void testFunctions(void)
 
 int main(void)
 {
+	setvbuf(stdout, NULL, _IONBF, 0);
 	@autoreleasepool {
 		handle = dlopen(ROOT "/System/iOSSupport/System/Library/PrivateFrameworks/Home.framework/Home", RTLD_NOW);
 		if (!handle) {

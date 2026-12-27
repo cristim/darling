@@ -10,7 +10,7 @@
 
 #pragma mark Functions
 
-// Switches for tests. They are off on macOS.
+// GUESS: switches for tests. They were off on the Mac that was measured.
 EXPORT BOOL HFForceAllowAutomationCreation(void)
 {
 	return NO;
@@ -43,16 +43,16 @@ EXPORT NSString *HFLocalizedString(NSString *key)
 	return key ?: @"";
 }
 
-// Every category has a log of its own. macOS has none for 84 and more, 80 to 83 were not tried.
+// The categories 0 to 78 have logs of their own. macOS does not check the range, here the others have none.
 // GUESS: the names of the logs
 EXPORT os_log_t HFLogForCategory(NSUInteger category)
 {
-	static os_log_t logs[80];
+	static os_log_t logs[79];
 	static dispatch_once_t once;
 	dispatch_once(&once, ^{
-		for (int i = 0; i < 80; i++) logs[i] = os_log_create("com.apple.Home", [[NSString stringWithFormat:@"%d", i] UTF8String]);
+		for (int i = 0; i < 79; i++) logs[i] = os_log_create("com.apple.Home", [[NSString stringWithFormat:@"%d", i] UTF8String]);
 	});
-	return category < 80 ? logs[category] : NULL;
+	return category < 79 ? logs[category] : NULL;
 }
 
 // The text is our own. The states are not known.
