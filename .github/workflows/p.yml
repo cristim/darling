@@ -1,0 +1,14 @@
+name: groupactivities-events2
+on: push
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sw_vers -productVersion
+          swiftc -swift-version 5 p.swift -o p 2> log || { grep error: log | cut -c1-200; exit 1; }
+          perl -e 'alarm 90; exec @ARGV' ./p 2>/dev/null; r=$?; echo "rc $r"; exit $r
