@@ -39,19 +39,29 @@ static CGPDFDocumentRef mappedDocument(const char *content, const char *toUnicod
     NSMutableString *widths = [NSMutableString string];
     for (int code = 32; code <= 122; code++)
         [widths appendString:@"500 "];
-    NSString *file = [NSString stringWithFormat:@"%%PDF-1.4\n"
-        "1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n"
-        "2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n"
-        "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]"
-        "/Resources<</Font<</F 5 0 R>>>>/Contents 4 0 R>>endobj\n"
-        "4 0 obj<</Length %zu>>stream\n%s\nendstream endobj\n"
-        "5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding"
-        "/FirstChar 32/LastChar 122/Widths[%@]%s>>endobj\n"
-        "6 0 obj<</Length %zu>>stream\n%s\nendstream endobj\n"
-        "trailer<</Root 1 0 R>>\n%%%%EOF\n", strlen(content), content, widths,
-        toUnicode != NULL ? "/ToUnicode 6 0 R" : "",
-        toUnicode != NULL ? strlen(toUnicode) : 0, toUnicode != NULL ? toUnicode : ""];
-    NSData *data = [file dataUsingEncoding:NSASCIIStringEncoding];
+    NSString *font = [NSString stringWithFormat:@"<</Type/Font/Subtype/Type1/BaseFont/Helvetica"
+        "/Encoding/WinAnsiEncoding/FirstChar 32/LastChar 122/Widths[%@]%s>>", widths,
+        toUnicode != NULL ? "/ToUnicode 6 0 R" : ""];
+    NSMutableArray *objects = [NSMutableArray arrayWithObjects:@"<</Type/Catalog/Pages 2 0 R>>",
+        @"<</Type/Pages/Kids[3 0 R]/Count 1>>",
+        @"<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</Font<</F 5 0 R>>>>/Contents 4 0 R>>",
+        [NSString stringWithFormat:@"<</Length %zu>>\nstream\n%s\nendstream", strlen(content), content],
+        font, nil];
+    if (toUnicode != NULL)
+        [objects addObject:[NSString stringWithFormat:@"<</Length %zu>>\nstream\n%s\nendstream",
+            strlen(toUnicode), toUnicode]];
+    // With a cross-reference table: a reader need not repair the file.
+    NSMutableData *data = [NSMutableData dataWithData:[@"%PDF-1.4\n" dataUsingEncoding:NSASCIIStringEncoding]];
+    NSMutableString *table = [NSMutableString stringWithFormat:@"xref\n0 %lu\n0000000000 65535 f \n",
+        (unsigned long)[objects count] + 1];
+    for (NSUInteger i = 0; i < [objects count]; i++) {
+        [table appendFormat:@"%010lu 00000 n \n", (unsigned long)[data length]];
+        [data appendData:[[NSString stringWithFormat:@"%lu 0 obj\n%@\nendobj\n", (unsigned long)i + 1,
+            [objects objectAtIndex:i]] dataUsingEncoding:NSASCIIStringEncoding]];
+    }
+    NSString *end = [NSString stringWithFormat:@"%@trailer\n<</Size %lu/Root 1 0 R>>\nstartxref\n%lu\n%%%%EOF\n",
+        table, (unsigned long)[objects count] + 1, (unsigned long)[data length]];
+    [data appendData:[end dataUsingEncoding:NSASCIIStringEncoding]];
     CGDataProviderRef provider = CGDataProviderCreateWithCFData((CFDataRef)data);
     CGPDFDocumentRef result = CGPDFDocumentCreateWithProvider(provider);
     CGDataProviderRelease(provider);
@@ -133,10 +143,13 @@ static void testGlyphOrder(void) {
         "1 begincodespacerange <00> <FF> endcodespacerange "
         "2 beginbfchar <41> <00660069> <42> <D835DC00> endbfchar");
     Ref line = find(GetRootNode(GetLayout(CGPDFDocumentGetPage(pdf, 1))), 514);
-    Dl_info where;
-    dladdr((void *)GetZ, &where);
-    printf("glyph order: length %ld z %ld ours %d\n", (long)GetTextRange(line).length, (long)GetZ(line),
-        strstr(where.dli_fname, "corepdf") != NULL);
+    CGPDFDictionaryRef resources = NULL, fonts = NULL, font = NULL;
+    CGPDFStreamRef map = NULL;
+    CGPDFDictionaryGetDictionary(CGPDFPageGetDictionary(CGPDFDocumentGetPage(pdf, 1)), "Resources", &resources);
+    CGPDFDictionaryGetDictionary(resources, "Font", &fonts);
+    CGPDFDictionaryGetDictionary(fonts, "F", &font);
+    int found = CGPDFDictionaryGetStream(font, "ToUnicode", &map);
+    printf("glyph order: characters %ld z %ld tounicode %d\n", (long)GetTextRange(line).length, (long)GetZ(line), found);
     CHECK(isRange(GetTextRange(line), 0, 4));
     CHECK(GetZ(line) == 1);
     CGPDFDocumentRelease(pdf);
