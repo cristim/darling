@@ -7,7 +7,7 @@
 @end
 @interface FV : NSView { @public BOOL flip; } @end
 @implementation FV - (BOOL) isFlipped { return flip; } @end
-#define R(x) printf("%s %g %g %g %g\n", #x, (x).origin.x, (x).origin.y, (x).size.width, (x).size.height)
+#define R(Q) printf("%s %g %g %g %g\n", #Q, (Q).origin.x, (Q).origin.y, (Q).size.width, (Q).size.height)
 static void run(NSResponder *r, BOOL end) {
     SEL s = end ? @selector(scrollToEndOfDocument:) : @selector(scrollToBeginningOfDocument:);
     @try { if ([r respondsToSelector: s]) [r performSelector: s withObject: nil]; else printf("no response\n"); }

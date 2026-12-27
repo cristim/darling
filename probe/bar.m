@@ -20,7 +20,12 @@ int main(void) { @autoreleasepool {
     NSTouchBar *c = [NSTouchBar new];
     c.customizationAllowedItemIdentifiers = m; c.customizationRequiredItemIdentifiers = m; c.customizationIdentifier = s; c.defaultItemIdentifiers = m;
     [m addObject: @"n"]; [s appendString: @"t"]; show("mutated sources", c); printf("cid copied %d\n", [c.customizationIdentifier isEqual: @"s"]);
-    c.customizationAllowedItemIdentifiers = nil; c.customizationRequiredItemIdentifiers = nil; c.customizationIdentifier = nil; c.defaultItemIdentifiers = nil; show("set nil", c);
+#define TRY(n, stmt) @try { stmt; printf("%s ok\n", n); } @catch (NSException *e) { printf("%s raised inconsistency %d invalid %d\n", n, [e.name isEqual: NSInternalInconsistencyException], [e.name isEqual: NSInvalidArgumentException]); }
+    TRY("nil allowed", c.customizationAllowedItemIdentifiers = nil); show("after", c);
+    TRY("nil required", c.customizationRequiredItemIdentifiers = nil); show("after", c);
+    TRY("nil cid", c.customizationIdentifier = nil); show("after", c);
+    TRY("nil default", c.defaultItemIdentifiers = nil); show("after", c);
+    TRY("empty default", c.defaultItemIdentifiers = @[]); show("after", c);
     @try {
         NSData *d = [NSKeyedArchiver archivedDataWithRootObject: b requiringSecureCoding: NO error: NULL];
         printf("archived %d\n", d != nil);
