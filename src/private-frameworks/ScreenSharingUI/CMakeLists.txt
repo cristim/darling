@@ -34,6 +34,8 @@ add_framework(ScreenSharingUI
 
 	LINK_FLAGS "-Wl,-no_implicit_dylibs"
 )
+# Darling has no ScreenSharing itself yet, which would install this link.
+InstallSymlink(A "${CMAKE_INSTALL_PREFIX}/libexec/darling/System/Library/PrivateFrameworks/ScreenSharing.framework/Versions/Current")
 
 target_compile_options(ScreenSharingUI PRIVATE -fvisibility=hidden -fno-objc-arc)
 target_include_directories(ScreenSharingUI PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
