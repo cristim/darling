@@ -51,7 +51,9 @@ int main(void)
                                   @"public.jpeg": [rep representationUsingType:NSBitmapImageFileTypeJPEG properties:@{}],
                                   @"public.tiff": rep.TIFFRepresentation};
         CHECK([NSImage conformsToProtocol:@protocol(NSItemProviderReading)] && [NSImage conformsToProtocol:@protocol(NSItemProviderWriting)]);
-        CHECK([NSImage.readableTypeIdentifiersForItemProvider isEqual:NSImage.imageTypes]);
+        NSMutableArray *bitmapTypes = [NSImage.imageTypes mutableCopy];
+        [bitmapTypes removeObjectsInArray:@[@"com.adobe.pdf", @"public.svg-image"]];
+        CHECK([NSImage.readableTypeIdentifiersForItemProvider isEqual:bitmapTypes]);
         CHECK(![NSImage.readableTypeIdentifiersForItemProvider containsObject:@"public.image"]);
         NSInteger code = 0;
         for (NSString *type in samples) {
