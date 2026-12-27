@@ -3389,7 +3389,7 @@ endif()
 
 # What MailUI adds to AppKit classes
 if (TARGET MailUI AND DARLING_ARCHS_64BIT)
-	darling_guest_test(mailui_appkit ARCHS arm64 x86_64 LIBRARIES AppKit Foundation)
+	darling_guest_test(mailui_appkit DISPLAY ARCHS arm64 x86_64 LIBRARIES AppKit Foundation)
 endif()
 
 # The Swift API of MailUI

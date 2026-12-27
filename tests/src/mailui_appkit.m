@@ -97,6 +97,7 @@ static void checkImage(NSImage *image, NSImage *expected)
 	CHECK(image != nil);
 	CHECK([image isTemplate]);
 	CHECK(NSEqualSizes([image size], [expected size]));
+	CHECK([[image symbolConfiguration] isEqual:[expected symbolConfiguration]]);
 }
 
 static void testImages(void)
@@ -122,14 +123,16 @@ static void testImages(void)
 			NSFontDescriptor *descriptor = [fonts[j] fontDescriptor];
 			NSFontWeight weight = [[[descriptor objectForKey:NSFontTraitsAttribute]
 				objectForKey:NSFontWeightTrait] doubleValue];
-			NSImageSymbolConfiguration *configuration = [NSImageSymbolConfiguration
-				configurationWithPointSize:[fonts[j] pointSize] weight:weight
-				scale:scale == -1 ? 0 : scale];
+			// AppKit ends the process for a scale of 0, so -1 leaves it out.
+			NSImageSymbolConfiguration *configuration = scale == -1 ?
+				[NSImageSymbolConfiguration
+					configurationWithPointSize:[fonts[j] pointSize] weight:weight] :
+				[NSImageSymbolConfiguration
+					configurationWithPointSize:[fonts[j] pointSize] weight:weight scale:scale];
 			NSImage *expected = [plain imageWithSymbolConfiguration:configuration];
 			image = [NSImage mf_imageWithSystemSymbolName:@"envelope"
 				hintScale:scale hintFont:fonts[j]];
 			checkImage(image, expected);
-			CHECK([[image symbolConfiguration] isEqual:[expected symbolConfiguration]]);
 		}
 	}
 }
@@ -202,6 +205,8 @@ static void testPin(void)
 
 int main(void)
 {
+	// A crash keeps the lines printed before it.
+	setvbuf(stdout, NULL, _IONBF, 0);
 	@autoreleasepool {
 		if (dlopen("/System/Library/PrivateFrameworks/MailUI.framework/MailUI", RTLD_NOW) == NULL) {
 			printf("FAIL: cannot load MailUI: %s\n", dlerror());

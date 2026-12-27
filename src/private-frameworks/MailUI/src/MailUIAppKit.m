@@ -108,10 +108,13 @@ static NSFont *_darlingBoldTextFont(NSFontTextStyle style)
 
 	if (font != nil) {
 		NSDictionary *traits = [[font fontDescriptor] objectForKey:NSFontTraitsAttribute];
-		configuration = [NSImageSymbolConfiguration
-			configurationWithPointSize:[font pointSize]
-			weight:[[traits objectForKey:NSFontWeightTrait] doubleValue]
-			scale:scale];
+		NSFontWeight weight = [[traits objectForKey:NSFontWeightTrait] doubleValue];
+		// Apple's AppKit ends the process for a scale of 0.
+		configuration = scale != 0 ?
+			[NSImageSymbolConfiguration configurationWithPointSize:[font pointSize]
+				weight:weight scale:scale] :
+			[NSImageSymbolConfiguration configurationWithPointSize:[font pointSize]
+				weight:weight];
 	} else if (scale != 0) {
 		configuration = [NSImageSymbolConfiguration configurationWithScale:scale];
 	} else {
@@ -125,21 +128,16 @@ static NSFont *_darlingBoldTextFont(NSFontTextStyle style)
 @implementation NSView (MailUIDarling)
 
 // QUIRK: four edge constraints, and translatesAutoresizingMaskIntoConstraints
-// stays as it is. A nil view raises NSInvalidArgumentException (Tier 2
-// (black-box), macOS 26, mailui_appkit).
+// stays as it is (Tier 2 (black-box), macOS 26, mailui_appkit). A nil view
+// raises NSInvalidArgumentException from constraintEqualToAnchor:.
 - (void)mf_pinToView:(NSView *)view
 {
-	if (view == nil)
-		[NSException raise:NSInvalidArgumentException format:@"mf_pinToView: needs a view"];
-
-	NSLayoutConstraint *constraints[] = {
+	[NSLayoutConstraint activateConstraints:@[
 		[[self topAnchor] constraintEqualToAnchor:[view topAnchor]],
 		[[self leadingAnchor] constraintEqualToAnchor:[view leadingAnchor]],
 		[[self bottomAnchor] constraintEqualToAnchor:[view bottomAnchor]],
 		[[self trailingAnchor] constraintEqualToAnchor:[view trailingAnchor]],
-	};
-	for (size_t i = 0; i < sizeof(constraints) / sizeof(constraints[0]); i++)
-		[constraints[i] setActive:YES];
+	]];
 }
 
 @end

@@ -51,7 +51,7 @@ The stub has the Objective-C and C names that the Mail app imports, not the rest
 | The six fonts: the subheadline and body text styles with or without bold, and the system font | Rung 4 | `isEqual:` against public fonts |
 | `messageListSenderFont` is the bold body font | GUESS | Same size, weight, traits and line height, but not equal to it |
 | Components of `mailTertiaryLabelVibrantColor` in four appearances | Rung 4 | Conversion to sRGB; Increase Contrast was not set |
-| `mf_imageWithSystemSymbolName:` is the public symbol image; the hint font gives point size and weight, the hint scale gives the scale, -1 none | Rung 4 | Sizes and `symbolConfiguration` against public configurations |
+| `mf_imageWithSystemSymbolName:` is the public symbol image; the hint font gives point size and weight, the hint scale gives the scale, -1 none (public AppKit ends the process for a scale of 0) | Rung 4 | Sizes and `symbolConfiguration` against public configurations |
 | Apple returns one image object for the same name; here each call makes one | Difference | |
 | Hint scales 0 and above 3 end Apple's process; here they leave the scale unset | Difference | |
 | `mf_pinToView:` returns nothing and adds four equal edge constraints; it raises for a nil or unrelated view | Rung 4 | The constraints of both views and of the superview |
