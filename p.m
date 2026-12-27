@@ -1,42 +1,82 @@
+// Copyright (C) 2026 Lubos Dolezel
+//
+// The keyboard in an NSPopover: a text field is edited as soon as the popover is shown and gets what is typed, again when
+// the popover is shown again, and the window of the popover never becomes the main window. The keys are posted events.
+// Passes unchanged on macOS 26.7.3. Needs a display connection.
 #import <AppKit/AppKit.h>
 #include <stdio.h>
-static void spin(double s) { [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:s]]; NSEvent *e; while ((e = [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:nil inMode:NSDefaultRunLoopMode dequeue:YES])) [NSApp sendEvent:e]; }
-static void state(const char *name, NSWindow *main, NSWindow *w, NSView *field)
-{
-	id r = w.firstResponder; BOOL editing = [r isKindOfClass:NSText.class] && (id)[r delegate] == (id)field;
-	printf("%s: visible %d canKey %d canMain %d key %d mainKey %d mainMain %d fieldEditing %d firstIsWindow %d isPanel %d onlyIfNeeded %d\n", name, w.visible, w.canBecomeKeyWindow, w.canBecomeMainWindow,
-		w.keyWindow, main.keyWindow, main.mainWindow, editing, r == w, [w isKindOfClass:NSPanel.class], [w isKindOfClass:NSPanel.class] && ((NSPanel *)w).becomesKeyOnlyIfNeeded);
+
+static int failures;
+
+static void report(const char *name, BOOL ok) {
+    printf("%s: %s\n", ok ? "PASS" : "FAIL", name);
+    if (!ok)
+        failures++;
 }
-static void click(NSWindow *w, NSView *v)
-{
-	NSPoint p = [v convertPoint:NSMakePoint(NSMidX(v.bounds), NSMidY(v.bounds)) toView:nil];
-	for (int i = 0; i < 2; i++)
-		[NSApp postEvent:[NSEvent mouseEventWithType:i ? NSEventTypeLeftMouseUp : NSEventTypeLeftMouseDown location:p modifierFlags:0 timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:w.windowNumber context:nil eventNumber:0 clickCount:1 pressure:1] atStart:NO];
-	spin(0.5);
+
+// Dispatches the queued events, as the application's run loop does.
+static void pump(double seconds) {
+    NSDate *end = [NSDate dateWithTimeIntervalSinceNow: seconds];
+    do {
+        NSEvent *event = [NSApp nextEventMatchingMask: NSEventMaskAny untilDate: [NSDate dateWithTimeIntervalSinceNow: 0.05]
+                                               inMode: NSDefaultRunLoopMode dequeue: YES];
+        if (event != nil)
+            [NSApp sendEvent: event];
+    } while ([end timeIntervalSinceNow] > 0);
 }
-int main(void)
-{
-	@autoreleasepool
-	{
-		[NSApplication sharedApplication]; NSApp.activationPolicy = NSApplicationActivationPolicyRegular; [NSApp finishLaunching];
-		NSWindow *main = [[NSWindow alloc] initWithContentRect:NSMakeRect(200, 400, 300, 200) styleMask:NSWindowStyleMaskTitled backing:NSBackingStoreBuffered defer:NO];
-		main.releasedWhenClosed = NO; [main makeKeyAndOrderFront:nil]; [NSApp activateIgnoringOtherApps:YES]; spin(1);
-		printf("active %d mainKey %d\n", NSApp.active, main.keyWindow);
-		for (int behavior = 0; behavior < 3; behavior++) for (int kind = 0; kind < 3; kind++)
-		{
-			NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 200, 100)]; NSView *c;
-			if (kind == 0) c = [NSTextField labelWithString:@"x"]; else if (kind == 1) c = [NSButton buttonWithTitle:@"x" target:nil action:nil]; else c = [NSTextField textFieldWithString:@""];
-			c.frame = NSMakeRect(20, 40, 160, 24); [v addSubview:c];
-			NSViewController *vc = [NSViewController new]; vc.view = v;
-			NSPopover *p = [NSPopover new]; p.animates = NO; p.behavior = behavior; p.contentViewController = vc;
-			[p showRelativeToRect:NSZeroRect ofView:main.contentView preferredEdge:NSRectEdgeMinY];
-			printf("behavior %d kind %d\n", behavior, kind);
-			state(" at once", main, v.window, c); spin(0.5); state(" later", main, v.window, c); click(v.window, c); state(" clicked", main, v.window, c);
-			NSWindow *w = v.window; [p close]; spin(0.5); state(" closed", main, w, c); [main makeKeyWindow]; spin(0.2);
-		}
-		@try { [NSPopover.new showRelativeToRect:NSZeroRect ofView:main.contentView preferredEdge:NSRectEdgeMinY]; puts("no controller: nothing"); } @catch (NSException *e) { printf("no controller: invalid %d internal %d\n", [e.name isEqual:NSInvalidArgumentException], [e.name isEqual:NSInternalInconsistencyException]); }
-		@try { NSPopover *p = NSPopover.new; p.contentViewController = NSViewController.new; p.contentViewController.view = NSView.new; [p showRelativeToRect:NSZeroRect ofView:NSView.new preferredEdge:NSRectEdgeMinY]; puts("no window: nothing"); } @catch (NSException *e) { printf("no window: invalid %d internal %d\n", [e.name isEqual:NSInvalidArgumentException], [e.name isEqual:NSInternalInconsistencyException]); }
-		puts("done");
-	}
-	return 0;
+
+static void type(NSWindow *window, NSString *character) {
+    NSEventType types[] = {NSEventTypeKeyDown, NSEventTypeKeyUp};
+    for (int i = 0; i < 2; i++)
+        [NSApp postEvent: [NSEvent keyEventWithType: types[i] location: NSZeroPoint modifierFlags: 0 timestamp: 0
+                                       windowNumber: [window windowNumber] context: nil characters: character
+                        charactersIgnoringModifiers: character isARepeat: NO keyCode: 0]
+                 atStart: NO];
+    pump(0.3);
+}
+
+int main(void) {
+    @autoreleasepool {
+        [NSApplication sharedApplication];
+        [NSApp setActivationPolicy: NSApplicationActivationPolicyRegular];
+        [NSApp finishLaunching];
+        NSWindow *window = [[NSWindow alloc] initWithContentRect: NSMakeRect(300, 300, 400, 300) styleMask: NSWindowStyleMaskTitled
+                                                         backing: NSBackingStoreBuffered defer: NO];
+        [window makeKeyAndOrderFront: nil];
+        [NSApp activateIgnoringOtherApps: YES];
+        pump(1);
+
+        NSPopover *popover = [[NSPopover alloc] init];
+        [popover setAnimates: NO];
+        NSString *raised = nil;
+        NSViewController *controller = [[NSViewController alloc] init];
+        NSView *content = [[NSView alloc] initWithFrame: NSMakeRect(0, 0, 200, 80)];
+        NSTextField *field = [[NSTextField alloc] initWithFrame: NSMakeRect(20, 30, 160, 24)];
+        [content addSubview: field];
+        [controller setView: content];
+        [popover setContentViewController: controller];
+        @try {
+            [popover showRelativeToRect: NSZeroRect ofView: [[[NSView alloc] init] autorelease] preferredEdge: NSMinYEdge];
+        } @catch (NSException *exception) {
+            raised = [exception name];
+        }
+        report("a view outside a window raises", [raised isEqual: NSInvalidArgumentException]);
+
+        for (int i = 0; i < 2; i++) {
+            [field setStringValue: @""];
+            [popover showRelativeToRect: NSZeroRect ofView: [window contentView] preferredEdge: NSMinYEdge];
+            report("the field is edited at once", [field currentEditor] != nil);
+            pump(0.5);
+            NSWindow *own = [content window];
+            report("the popover can have the keyboard", [own canBecomeKeyWindow] && [own isKeyWindow]);
+            report("the popover is not the main window", ![own canBecomeMainWindow] && ![own isMainWindow] && [window isMainWindow]);
+            type(own, @"a");
+            report("the field gets what is typed", [[field stringValue] isEqual: @"a"]);
+            [popover close];
+            pump(0.5);
+            report("the window has the keyboard after it closed", [window isKeyWindow]);
+        }
+        printf("failures=%d\n", failures);
+        return failures != 0;
+    }
 }
