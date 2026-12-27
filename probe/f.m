@@ -1,16 +1,9 @@
-// f CASE: functions of HomeUI. For texts only equality with our guess and the length.
-#import <UIKit/UIKit.h>
+// All answers of HUViewSizeSubclassForViewSize: columns with the same limits are printed once.
+#import <Foundation/Foundation.h>
+#include <CoreGraphics/CoreGraphics.h>
 #include <dlfcn.h>
-static void *h; static void *s(const char *n) { return dlsym(h, n); }
-static void text(const char *w, id o, NSString *same) { if (!o) printf("%s nil\n", w); else if (![o isKindOfClass:NSString.class]) printf("%s other object\n", w); else printf("%s string length %lu equal %d\n", w, (unsigned long)[o length], same && [o isEqualToString:same]); }
-int main(int c, char **v) { @autoreleasepool { setvbuf(stdout, NULL, _IONBF, 0); h = dlopen("/System/iOSSupport/System/Library/PrivateFrameworks/HomeUI.framework/HomeUI", RTLD_NOW); if (!h) return 1; int k = atoi(v[1]);
-	if (k == 0) { NSString **p = s("HUViewControllerClassIdentifierServiceLikeItemDetails"); printf("guess ServiceLikeItemDetails equal %d\n", [*p isEqualToString:@"serviceLikeItemDetails"]); }
-	if (k == 1) { UIImage *(*f)(NSString *) = s("HUImageNamed"); UIImage *i = f(@"DarlingUnknownImage"); printf("image unknown %s\n", i ? "object" : "nil"); }
-	if (k == 2) { UIImage *(*f)(NSString *) = s("HUImageNamed"); printf("image nil %s\n", f(nil) ? "object" : "nil"); }
-	if (k == 3) { unsigned long r = ((unsigned long (*)(void))s("HUIsPhoneIdiom"))(); printf("phone %#lx low byte %d idiom %ld\n", r, (int)(r & 255), (long)UIDevice.currentDevice.userInterfaceIdiom); }
-	if (k == 4) { id (*f)(NSString *) = s("HULocalizedString"); text("localized unknown", f(@"DarlingUnknownKey"), @"DarlingUnknownKey"); text("localized empty", f(@""), @""); }
-	if (k == 5) { id (*f)(NSString *) = s("HULocalizedString"); text("localized nil", f(nil), @""); }
-	if (k >= 6 && k < 14) { id (*f)(NSUInteger) = s("HUStringFromIncomingInvitationResponseControllerState"); char w[32]; snprintf(w, sizeof(w), "invitation state %d", k - 6); text(w, f(k - 6), nil); }
-	if (k == 14) { long (*f)(CGSize) = s("HUViewSizeSubclassForViewSize"); long last = -99; for (int x = 0; x <= 3000; x++) { long r = f(CGSizeMake(x, 5000)); if (r != last) printf("width %d height 5000: %ld\n", x, r); last = r; } last = -99; for (int y = 0; y <= 3000; y++) { long r = f(CGSizeMake(5000, y)); if (r != last) printf("width 5000 height %d: %ld\n", y, r); last = r; } }
-	if (k == 15) { long (*f)(CGSize) = s("HUViewSizeSubclassForViewSize"); int seen = 0; for (int x = 0; x <= 1500; x += 5) { long last = -99; for (int y = 0; y <= 1500; y += 5) { long r = f(CGSizeMake(x, y)), d = f(CGSizeMake(x, 5000)); if (r != d) seen++; } } printf("grid: %d of 90601 differ from the answer for their width alone\n", seen); }
-	return 0; } }
+#include <math.h>
+int main(void) { @autoreleasepool { setvbuf(stdout, NULL, _IONBF, 0); void *h = dlopen("/System/iOSSupport/System/Library/PrivateFrameworks/HomeUI.framework/HomeUI", RTLD_NOW); long (*f)(CGSize) = h ? dlsym(h, "HUViewSizeSubclassForViewSize") : NULL; if (!f) return 1;
+	char last[600] = "", now[600]; for (int x = 0; x <= 3000; x++) { long p = -99; int n = 0; now[0] = 0; for (int y = 0; y <= 3000; y++) { long r = f(CGSizeMake(x, y)); if (r != p && n < 560) n += snprintf(now + n, sizeof(now) - n, " %d:%ld", y, r); p = r; } if (strcmp(now, last)) printf("width %d, height:answer%s\n", x, now); strcpy(last, now); }
+	double w[] = { 320, 375, 438, 640, 768, 1023, 1112 }; for (int i = 0; i < 7; i++) printf("width %g + 0, .25, .5, .75, 1: %ld %ld %ld %ld %ld\n", w[i], f(CGSizeMake(w[i], 5000)), f(CGSizeMake(w[i] + .25, 5000)), f(CGSizeMake(w[i] + .5, 5000)), f(CGSizeMake(w[i] + .75, 5000)), f(CGSizeMake(w[i] + 1, 5000)));
+	printf("negative %ld, nan %ld, infinite %ld\n", f(CGSizeMake(-5, 10)), f(CGSizeMake(NAN, 10)), f(CGSizeMake(INFINITY, INFINITY))); return 0; } }
