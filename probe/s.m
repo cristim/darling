@@ -1,23 +1,21 @@
-// s.m CASE TYPE: how the functions of libsysmon are called, found by trying. Prints counts, kinds and numbers.
+// s.m CASE: what the handler of a libsysmon request gets. Prints counts, kinds and numbers, no text of macOS.
 #import <Foundation/Foundation.h>
 #include <dlfcn.h>
+#include <mach/mach.h>
+#include <mach/mach_vm.h>
 #include <objc/runtime.h>
 #include <xpc/xpc.h>
 static void *S(const char *n) { static void *m; if (!m) m = dlopen("/usr/lib/libsysmon.dylib", RTLD_NOW); void *s = m ? dlsym(m, n) : NULL; if (!s) { printf("%s missing\n", n); exit(3); } return s; }
-static const char *kind(void *o) { return o ? object_getClassName((id)o) : "nil"; }
-static void table(void *t, void *e) {
-	printf("handler: first %s, second %s\n", kind(t), kind(e)); if (!t) exit(0);
-	if (strstr(kind(t), "error")) { printf("first is an error object\n"); exit(0); }
-	printf("count %ld\n", ((long (*)(void *))S("sysmon_table_get_count"))(t));
-	__block int rows = 0;
-	((void (*)(void *, id))S("sysmon_table_apply"))(t, ^int(void *a, void *b, void *c) { if (rows++ == 0) printf("row block: a %s%ld b?\n", (long)a < 100000 ? "number " : "pointer ", (long)a < 100000 ? (long)a : 0L); return 1; });
-	printf("rows applied %d\n", rows); exit(0); }
-int main(int c, char **v) { @autoreleasepool { int k = atoi(v[1]); long type = atol(v[2]); setbuf(stdout, NULL);
-	id h = ^(void *a, void *b, void *d) { table(a, b); };
-	dispatch_queue_t q = dispatch_queue_create("darling.test", NULL); void *r = NULL;
-	if (k == 0) r = ((void *(*)(long, id))S("sysmon_request_create"))(type, h);
-	if (k == 1) r = ((void *(*)(long, id, id))S("sysmon_request_create"))(type, q, h);
-	printf("create: %s\n", kind(r)); if (!r) return 0;
-	((void (*)(void *, long))S("sysmon_request_add_attribute"))(r, 1); puts("attribute added");
+static BOOL readable(void *p) { char b[8]; mach_vm_size_t g = 0; return p && !((uintptr_t)p & 7) && mach_vm_read_overwrite(mach_task_self(), (mach_vm_address_t)p, 8, (mach_vm_address_t)b, &g) == KERN_SUCCESS; }
+static void what(const char *n, void *p) { printf("%s: ", n); if (!p) puts("nil"); else if ((uintptr_t)p < 1000000) printf("number %ld\n", (long)p); else if (!readable(p)) puts("not an object"); else if (malloc_size(p) || 1) { Class c = object_getClass((id)p); printf("%s\n", readable((void *)c) && malloc_size(p) ? class_getName(c) : "memory that is no heap object"); } }
+int main(int c, char **v) { @autoreleasepool { int k = atoi(v[1]); setbuf(stdout, NULL); long type = k < 4 ? k + 1 : 1;
+	void *r = ((void *(*)(long, id))S("sysmon_request_create"))(type, ^(void *a, void *b) {
+		what("first", a); what("second", b); if (!a || !malloc_size(a) || !strstr(object_getClassName((id)a), "table")) exit(0);
+		printf("count %ld\n", ((long (*)(void *))S("sysmon_table_get_count"))(a)); __block int rows = 0;
+		((void (*)(void *, id))S("sysmon_table_apply"))(a, ^int(void *x, void *y, void *z) { if (rows++ == 1) { what("row block first", x); what("row block second", y);
+			void *row = malloc_size(x) ? x : y; __block int n = 0; ((void (*)(void *, id))S("sysmon_row_apply"))(row, ^int(void *p, void *q) { if (n++ < 4) { what(" value block first", p); what(" value block second", q); } return 1; }); printf("values %d\n", n);
+			for (long i = 0; i < 4; i++) { printf("sysmon_row_get_value(%ld) ", i); what("", ((void *(*)(void *, long))S("sysmon_row_get_value"))(row, i)); } } return 1; });
+		printf("rows applied %d\n", rows); exit(0); });
+	if (k == 4) ((void (*)(void *, long, long, long, long))S("sysmon_request_add_attributes"))(r, 1, 2, 3, 0); else if (k == 5) for (long i = 1; i < 40; i++) ((void (*)(void *, long))S("sysmon_request_add_attribute"))(r, i); else if (k != 6) ((void (*)(void *, long))S("sysmon_request_add_attribute"))(r, 1);
 	((void (*)(void *))S("sysmon_request_execute"))(r); puts("executed"); }
 	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 4 * NSEC_PER_SEC), dispatch_get_global_queue(0, 0), ^{ puts("no answer in 4 s"); exit(0); }); dispatch_main(); }
