@@ -13,7 +13,10 @@ int main(int argc, char **argv) {
     @autoreleasepool {
         if (argc > 1) {
             NSColor *accent = [[NSColor controlAccentColor] colorUsingColorSpace: [NSColorSpace sRGBColorSpace]];
-            BOOL graphite = fabs([accent redComponent] - [accent blueComponent]) < 0.01;
+            NSColor *ring = [[NSColor keyboardFocusIndicatorColor] colorUsingColorSpace: [NSColorSpace sRGBColorSpace]];
+            BOOL graphite = fabs([accent redComponent] - [accent blueComponent]) < 0.03;
+            if (graphite != (fabs([ring redComponent] - [ring blueComponent]) < 0.03))
+                return 1;
             return 10 + (NSColorControlAccentIsDefaultColor() ? 1 : 0) + (graphite ? 2 : 0);
         }
         static const struct {
