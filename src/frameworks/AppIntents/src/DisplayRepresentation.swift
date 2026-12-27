@@ -63,9 +63,15 @@ public struct DisplayRepresentation: Equatable, ExpressibleByStringLiteral, Send
 @available(macOS 13.0, iOS 16.0, watchOS 9.0, tvOS 16.0, *)
 extension DisplayRepresentation {
     /// The parts of a representation that a caller asks for.
-    // Not in Apple's documentation: only the type's name is known, from the symbols applications import, so it has
-    // no public members.
-    public struct Components: Sendable {
+    // Not in the public SDK; the names are those Notes imports.
+    // GUESS: that it is an option set, its raw values, and that text stands for the title and subtitle.
+    public struct Components: OptionSet, Sendable {
+        public let rawValue: Int
+        public init(rawValue: Int) { self.rawValue = rawValue }
+        /// The title and subtitle.
+        public static var text: Components { Components(rawValue: 1) }
+        /// The image.
+        public static var image: Components { Components(rawValue: 2) }
     }
 
     /// An image named by its file, its symbol or its data. Nothing is loaded until the image is drawn.
@@ -95,12 +101,31 @@ extension DisplayRepresentation {
         let source: Source
         let isTemplate: Bool?
         let isCircular: Bool
+        // The archived color and symbol configuration of a system symbol. Their classes belong to UIKit, which this
+        // library does not use. They are optional so that images encoded without them can still be decoded.
+        let tintColor: Data?
+        let symbolConfiguration: Data?
 
-        init(source: Source, isTemplate: Bool?, isCircular: Bool = false) {
+        init(source: Source, isTemplate: Bool?, isCircular: Bool = false, tintColor: Data? = nil,
+             symbolConfiguration: Data? = nil) {
             self.source = source
             self.isTemplate = isTemplate
             self.isCircular = isCircular
+            self.tintColor = tintColor
+            self.symbolConfiguration = symbolConfiguration
         }
+
+        /// A system symbol with an archived color and symbol configuration. Only for the libraries that add the
+        /// documented init?(systemName:tintColor:symbolConfiguration:).
+        @_spi(Darling)
+        public init(systemName name: String, archivedTintColor: Data?, archivedSymbolConfiguration: Data?) {
+            self.init(source: .systemName(name), isTemplate: nil, tintColor: archivedTintColor,
+                      symbolConfiguration: archivedSymbolConfiguration)
+        }
+
+        /// The archived color and symbol configuration that the image was made with.
+        @_spi(Darling)
+        public var archivedAppearance: (tintColor: Data?, symbolConfiguration: Data?) { (tintColor, symbolConfiguration) }
 
         /// An image file in the bundle.
         public init(named name: String, isTemplate: Bool? = nil) {
@@ -114,7 +139,8 @@ extension DisplayRepresentation {
         }
 
         /// A system symbol.
-        // The documented init?(systemName:tintColor:symbolConfiguration:) is left out: its types are AppKit's.
+        // The documented init?(systemName:tintColor:symbolConfiguration:) for UIKit's types is in _AppIntents_UIKit. The
+        // one for AppKit's types is missing.
         public init(systemName name: String, isTemplate: Bool? = nil) {
             self.init(source: .systemName(name), isTemplate: isTemplate)
         }
