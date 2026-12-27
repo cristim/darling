@@ -43,6 +43,10 @@ jobs:
       run: |
         cmake --build build --target syslogd > p.log 2>&1 || { grep -A25 FAILED p.log | head -90; tail -20 p.log; exit 1; }
         f=$(find build -path "*external/syslog/syslogd.tproj/syslogd" -type f | head -1); echo "syslogd: $f"; cp "$f" dist/; file dist/syslogd
+        # the same build without the conversion, for the comparison
+        sed -i '/set(MIG_CHECK_NDR 1)/d' src/external/syslog/CMakeLists.txt
+        cmake --build build --target syslogd > q.log 2>&1 || { tail -30 q.log; exit 1; }
+        cp "$f" dist/syslogd-before; ! cmp -s dist/syslogd dist/syslogd-before
         (cd dist && sha256sum *)
     - uses: actions/upload-artifact@v4
       if: always()
