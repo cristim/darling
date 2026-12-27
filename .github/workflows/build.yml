@@ -1,4 +1,4 @@
-name: Accessibility and AppKit build
+name: Quick Look and AppKit build
 on: push
 permissions:
   contents: read
@@ -32,6 +32,7 @@ jobs:
         git show FETCH_HEAD:AppKit/NSGraphicsContext.m > ngc.m
         diff AppKit/NSGraphicsContext.m ngc.m || true
         mv ngc.m AppKit/NSGraphicsContext.m
+        cp ../../../.ci/NSClickGestureRecognizer.m AppKit/; cp ../../../.ci/NSClickGestureRecognizer.h AppKit/include/AppKit/
         grep -c '_compOperation = NSCompositeSourceOver' AppKit/NSGraphicsContext.m
     - name: Dependencies
       run: |
@@ -48,15 +49,14 @@ jobs:
         ninja -C build -t targets all > targets
         K=$(grep -oE '^(AppKit_lipo|AppKit_x86_64|src/external/cocotron/AppKit/AppKit):' targets | sort -u | tr -d ':' | tr '\n' ' '); echo "targets: $K"
         [ -n "$K" ] || { grep -E 'AppKit[A-Za-z0-9_]*:' targets | cut -c1-150 | grep -v '\.o:' | head -40; exit 1; }
-        cmake --build build --target libAccessibility $K -- -k 0 > b.log 2>&1 || { grep -E 'FAILED|error:|ndefined|^  "_' b.log | cut -c1-300 | sort -u | head -60; tail -5 b.log | cut -c1-600; exit 1; }
-        grep -E '(AccessibilitySettings|NSGraphicsContext).*warning' b.log | cut -c1-260 | sort -u | head -20 || true
-        find build -name 'libAccessibility.dylib' -type f -size +10k -exec cp {} dist/ \;
+        cmake --build build --target QuickLook QuickLookThumbnailing quicklook_thumbnails $K -- -k 0 > b.log 2>&1 || { grep -E 'FAILED|error:|ndefined|^  "_' b.log | cut -c1-300 | sort -u | head -60; tail -5 b.log | cut -c1-600; exit 1; }
+        grep -E '(QLThumb|QuickLook\.|NSClickGesture|NSGraphicsContext).*warning' b.log | cut -c1-260 | sort -u | head -20 || true
+        for f in QuickLook QuickLookThumbnailing; do cp "$(find build/src/frameworks/$f -maxdepth 1 -name $f -type f -size +10k | head -1)" dist/$f; done
+        find build/tests -name 'quicklook_thumbnails*' -type f -size +10k -exec cp {} dist/ \;
         cp "$(find build/src/external/cocotron/AppKit -name AppKit -type f -size +500k | head -1)" dist/AppKit
-        file dist/*; command -v llvm-nm > /dev/null && nm=llvm-nm || nm=$(ls /usr/bin/llvm-nm-* | head -1)
-        for a in arm64 x86_64 i386; do echo "$a: $($nm --defined-only -g --arch=$a dist/libAccessibility.dylib | grep -cE '__AXS(Set)?(AutomationEnabled|AutomaticSubtitlesShowWhenLanguageMismatch)$|__AXS(Accessibility|ApplicationAccessibility|CommandAndControl)Enabled$|_kAXSAutomaticSubtitlesShowWhenLanguageMismatchEnabledNotification$') of 8"; done
-        gzip -9 dist/AppKit; (cd dist && sha256sum *; du -sh .)
+        file dist/*; gzip -9 dist/AppKit; (cd dist && sha256sum *; du -sh .)
     - uses: actions/upload-artifact@v4
       with:
-        name: accessibility-appkit
+        name: quicklook-appkit
         path: dist/
         retention-days: 7
