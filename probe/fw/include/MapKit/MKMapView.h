@@ -74,8 +74,8 @@ FOUNDATION_EXPORT NSString * const MKMapViewDefaultClusterAnnotationViewReuseIde
 // Keeps the state of a map, places the annotation views and draws the overlays. There is no map behind them: Darling has no
 // map service. Clicks and gestures do nothing, annotations are never put into clusters, and nothing locates the user. These
 // properties are only kept: zoomEnabled, scrollEnabled, rotateEnabled, pitchEnabled, those that start with "shows",
-// pitchButtonVisibility, userTrackingMode and the configuration. Messages the class does not implement are still forwarded to the stub: they return 0, or garbage for
-// floating-point and struct results.
+// pitchButtonVisibility, userTrackingMode and the configuration. Messages the class does not implement are still forwarded to
+// the stub: they return 0, or garbage for floating-point and struct results.
 @interface MKMapView : MKPlatformView
 {
 @private
@@ -134,34 +134,34 @@ FOUNDATION_EXPORT NSString * const MKMapViewDefaultClusterAnnotationViewReuseIde
 @property (nonatomic, readonly) NSArray<id<MKAnnotation>> *annotations;
 @property (nonatomic, copy) NSArray<id<MKAnnotation>> *selectedAnnotations;
 @property (nonatomic, readonly) CGRect annotationVisibleRect;
-- (void)addAnnotation:(id<MKAnnotation>)annotation;
-- (void)addAnnotations:(NSArray<id<MKAnnotation>> *)annotations;
-- (void)removeAnnotation:(id<MKAnnotation>)annotation;
-- (void)removeAnnotations:(NSArray<id<MKAnnotation>> *)annotations;
-- (NSSet<id<MKAnnotation>> *)annotationsInMapRect:(MKMapRect)mapRect;
-- (void)showAnnotations:(NSArray<id<MKAnnotation>> *)annotations animated:(BOOL)animated;
+- (void)addAnnotation:(id<MKAnnotation>)annotation NS_SWIFT_NAME(addAnnotation(_:));
+- (void)addAnnotations:(NSArray<id<MKAnnotation>> *)annotations NS_SWIFT_NAME(addAnnotations(_:));
+- (void)removeAnnotation:(id<MKAnnotation>)annotation NS_SWIFT_NAME(removeAnnotation(_:));
+- (void)removeAnnotations:(NSArray<id<MKAnnotation>> *)annotations NS_SWIFT_NAME(removeAnnotations(_:));
+- (NSSet<id<MKAnnotation>> *)annotationsInMapRect:(MKMapRect)mapRect NS_SWIFT_NAME(annotations(in:));
+- (void)showAnnotations:(NSArray<id<MKAnnotation>> *)annotations animated:(BOOL)animated NS_SWIFT_NAME(showAnnotations(_:animated:));
 - (nullable MKAnnotationView *)viewForAnnotation:(id<MKAnnotation>)annotation;
 - (void)registerClass:(nullable Class)viewClass forAnnotationViewWithReuseIdentifier:(NSString *)identifier;
 - (nullable MKAnnotationView *)dequeueReusableAnnotationViewWithIdentifier:(NSString *)identifier;
 - (MKAnnotationView *)dequeueReusableAnnotationViewWithIdentifier:(NSString *)identifier forAnnotation:(id<MKAnnotation>)annotation;
-- (void)selectAnnotation:(id<MKAnnotation>)annotation animated:(BOOL)animated;
-- (void)deselectAnnotation:(nullable id<MKAnnotation>)annotation animated:(BOOL)animated;
+- (void)selectAnnotation:(id<MKAnnotation>)annotation animated:(BOOL)animated NS_SWIFT_NAME(selectAnnotation(_:animated:));
+- (void)deselectAnnotation:(nullable id<MKAnnotation>)annotation animated:(BOOL)animated NS_SWIFT_NAME(deselectAnnotation(_:animated:));
 
 @property (nonatomic, readonly) NSArray<id<MKOverlay>> *overlays;
 - (NSArray<id<MKOverlay>> *)overlaysInLevel:(MKOverlayLevel)level;
 - (nullable MKOverlayRenderer *)rendererForOverlay:(id<MKOverlay>)overlay;
-- (void)addOverlay:(id<MKOverlay>)overlay;
-- (void)addOverlay:(id<MKOverlay>)overlay level:(MKOverlayLevel)level;
-- (void)addOverlays:(NSArray<id<MKOverlay>> *)overlays;
-- (void)addOverlays:(NSArray<id<MKOverlay>> *)overlays level:(MKOverlayLevel)level;
-- (void)insertOverlay:(id<MKOverlay>)overlay atIndex:(NSUInteger)index;
-- (void)insertOverlay:(id<MKOverlay>)overlay atIndex:(NSUInteger)index level:(MKOverlayLevel)level;
-- (void)insertOverlay:(id<MKOverlay>)overlay aboveOverlay:(id<MKOverlay>)sibling;
-- (void)insertOverlay:(id<MKOverlay>)overlay belowOverlay:(id<MKOverlay>)sibling;
-- (void)exchangeOverlay:(id<MKOverlay>)overlay1 withOverlay:(id<MKOverlay>)overlay2;
-- (void)exchangeOverlayAtIndex:(NSUInteger)index1 withOverlayAtIndex:(NSUInteger)index2;
-- (void)removeOverlay:(id<MKOverlay>)overlay;
-- (void)removeOverlays:(NSArray<id<MKOverlay>> *)overlays;
+- (void)addOverlay:(id<MKOverlay>)overlay NS_SWIFT_NAME(addOverlay(_:));
+- (void)addOverlay:(id<MKOverlay>)overlay level:(MKOverlayLevel)level NS_SWIFT_NAME(addOverlay(_:level:));
+- (void)addOverlays:(NSArray<id<MKOverlay>> *)overlays NS_SWIFT_NAME(addOverlays(_:));
+- (void)addOverlays:(NSArray<id<MKOverlay>> *)overlays level:(MKOverlayLevel)level NS_SWIFT_NAME(addOverlays(_:level:));
+- (void)insertOverlay:(id<MKOverlay>)overlay atIndex:(NSUInteger)index NS_SWIFT_NAME(insertOverlay(_:at:));
+- (void)insertOverlay:(id<MKOverlay>)overlay atIndex:(NSUInteger)index level:(MKOverlayLevel)level NS_SWIFT_NAME(insertOverlay(_:at:level:));
+- (void)insertOverlay:(id<MKOverlay>)overlay aboveOverlay:(id<MKOverlay>)sibling NS_SWIFT_NAME(insertOverlay(_:above:));
+- (void)insertOverlay:(id<MKOverlay>)overlay belowOverlay:(id<MKOverlay>)sibling NS_SWIFT_NAME(insertOverlay(_:below:));
+- (void)exchangeOverlay:(id<MKOverlay>)overlay1 withOverlay:(id<MKOverlay>)overlay2 NS_SWIFT_NAME(exchangeOverlay(_:with:));
+- (void)exchangeOverlayAtIndex:(NSUInteger)index1 withOverlayAtIndex:(NSUInteger)index2 NS_SWIFT_NAME(exchangeOverlay(at:withOverlayAt:));
+- (void)removeOverlay:(id<MKOverlay>)overlay NS_SWIFT_NAME(removeOverlay(_:));
+- (void)removeOverlays:(NSArray<id<MKOverlay>> *)overlays NS_SWIFT_NAME(removeOverlays(_:));
 
 @end
 
