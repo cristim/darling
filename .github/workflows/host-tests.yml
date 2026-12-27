@@ -2,17 +2,14 @@ name: host-tests
 on: push
 permissions: {contents: read}
 jobs:
-  sampletexts:
-    runs-on: ubuntu-24.04
+  lacontext:
+    runs-on: macos-15
     timeout-minutes: 10
     steps:
       - run: |
-          sudo apt-get update -qq && sudo apt-get install -qqy libicu-dev >/dev/null
-          git init -q c && cd c && git fetch -q --depth 1 --filter=blob:none https://github.com/darlinghq/darling-cocotron refs/pull/2502/head
-          git rev-parse FETCH_HEAD | sed 's/^/HT head /'
-          git show FETCH_HEAD:CoreText/generate-sample-texts.c > g.c; git show FETCH_HEAD:CoreText/CTFontSampleString.m > s.m
-          echo "HT icu $(pkg-config --modversion icu-uc)"
-          cc g.c -licui18n -licuuc -o g && ./g > out.txt; echo "HT generator rc=$?"
-          grep -E '^    \{ @"[a-z]' s.m > have.txt; grep -E '^    \{ @"[a-z]' out.txt > want.txt
-          echo "HT rows have=$(wc -l < have.txt) generated=$(wc -l < want.txt) differing=$(diff have.txt want.txt | grep -c '^<')"
-          diff have.txt want.txt | grep '^[<>]' | cut -c1-400 | sed 's|^|HT row |' || true
+          git init -q c && cd c && git fetch -q --depth 2 --filter=blob:none https://github.com/darlinghq/darling a37681a60b 2>/dev/null || git fetch -q --depth 2 --filter=blob:none https://github.com/darlinghq/darling refs/pull/6001/head
+          h=$(git rev-parse FETCH_HEAD); echo "HT head $h"; git remote add origin https://github.com/darlinghq/darling; git config remote.origin.promisor true; git config remote.origin.partialclonefilter blob:none
+          git sparse-checkout set --no-cone /src/frameworks/LocalAuthentication/ /src/include/darling-stub-forwarding.h
+          c() { git checkout -q $1; for f in LAContext LAEnvironment; do for a in arm64 x86_64; do rc=0; clang -c -arch $a -mmacosx-version-min=11.0 -fblocks -I src/frameworks/LocalAuthentication/include -I src/include src/frameworks/LocalAuthentication/src/$f.m -o $2-$f-$a.o 2> e || rc=$?; echo "HT $2 $f $a rc=$rc warnings=$(grep -c warning: e)"; grep error: e | head -4 | sed 's/^/HT /'; done; done; }
+          c $h pr; c $h~1 parent
+          strings -a pr-LAContext-arm64.o | grep -c 'LAContext has no policy' | sed 's/^/HT own text in object: /'
