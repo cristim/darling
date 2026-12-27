@@ -1,13 +1,20 @@
-// q.m CASE: public constants of numbers, and functions that take a number or a color. Prints numbers, lengths and equality, never a text.
-#import <Cocoa/Cocoa.h>
+// q.m CASE: numbers, lengths and equality only, never a text.
+#import <Foundation/Foundation.h>
+#import <CoreGraphics/CoreGraphics.h>
 #include <dlfcn.h>
-static void *lib(const char *p) { void *m = dlopen(p, RTLD_NOW); if (!m) puts("no library"); return m; }
 int main(int c, char **v) { @autoreleasepool { setbuf(stdout, NULL); int k = atoi(v[1]);
-	if (k == 0) { void *m = lib("/System/Library/Frameworks/ClassKit.framework/ClassKit"), *a = dlsym(m, "CLSContextThumbnailMaximumAllowedDimension"); if (a) printf("thumbnail %g\n", *(double *)a); id *s = dlsym(m, "CLSPredicateKeyPathParent"); if (s) printf("parent length %lu equal %d\n", (unsigned long)[*s length], [*s isEqual:@"parent"]); }
-	if (k == 1) { void *m = lib("/System/Library/PrivateFrameworks/Portrait.framework/Portrait"); BOOL (*f)(uint32_t) = dlsym(m, "PTGroupIDIsValid"); if (!f) return 1; static const uint32_t t[] = { 0, 1, 2, 3, 100, 0x7fffffff, 0x80000000, 0xfffffffe, 0xffffffff }; for (int i = 0; i < 9; i++) printf("group %#x %d\n", t[i], f(t[i])); }
-	if (k == 2 || k == 3 || k == 4) { void *m = lib("/System/Library/PrivateFrameworks/UIKitServices.framework/UIKitServices"); CGFloat (*f)(CGColorRef) = dlsym(m, "UISColorLuminance"); if (!f) { puts("no function"); return 1; }
-		if (k == 3) { printf("luminance nil %.9g\n", f(NULL)); return 0; }
-		static const CGFloat t[][4] = { { 0, 0, 0, 1 }, { 1, 1, 1, 1 }, { 1, 0, 0, 1 }, { 0, 1, 0, 1 }, { 0, 0, 1, 1 }, { .5, .5, .5, 1 }, { .2, .4, .6, 1 }, { 1, 1, 1, .5 }, { 1, 0, 0, 0 } };
-		if (k == 2) for (int i = 0; i < 9; i++) { CGColorRef a = CGColorCreateSRGB(t[i][0], t[i][1], t[i][2], t[i][3]); printf("luminance %g %g %g %g = %.9g\n", t[i][0], t[i][1], t[i][2], t[i][3], f(a)); }
-		if (k == 4) for (int i = 0; i < 3; i++) printf("luminance gray %g = %.9g\n", i * .5, f(CGColorCreateGenericGray(i * .5, 1))); }
+#if TARGET_OS_MACCATALYST
+	if (k == 0) { id *s = dlsym(dlopen("/System/iOSSupport/System/Library/PrivateFrameworks/DataDetectorsUI.framework/DataDetectorsUI", RTLD_NOW), "kDataDetectorsSourceRectKey"); printf("source rect equal %d\n", s && [*s isEqual:@"sourceRect"]); }
+	else { void *m = dlopen("/System/iOSSupport/System/Library/PrivateFrameworks/TSReading.framework/TSReading", RTLD_NOW); CGContextRef (*f)(int, CGSize) = dlsym(m, "TSDBitmapContextCreate"); if (!f) { puts("no function"); return 1; }
+		CGSize z = k == 40 ? CGSizeMake(10.4, 20.6) : k == 41 ? CGSizeZero : k == 42 ? CGSizeMake(-3, 5) : CGSizeMake(10, 20); int o = k >= 40 ? 0 : k - 1;
+		CGContextRef x = f(o, z); printf("options %d size %g %g: ", o, z.width, z.height); if (!x) { puts("NULL"); return 0; }
+		CGAffineTransform t = CGContextGetCTM(x); CGColorSpaceRef s = CGBitmapContextGetColorSpace(x), g = CGColorSpaceCreateWithName(kCGColorSpaceSRGB), p = CGColorSpaceCreateDeviceRGB();
+		printf("%zu x %zu bits %zu/%zu row %zu info %#x model %d srgb %d device %d ctm %g %g %g %g %g %g retain %ld\n", CGBitmapContextGetWidth(x), CGBitmapContextGetHeight(x), CGBitmapContextGetBitsPerComponent(x), CGBitmapContextGetBitsPerPixel(x), CGBitmapContextGetBytesPerRow(x), CGBitmapContextGetBitmapInfo(x), s ? CGColorSpaceGetModel(s) : -9, s && CFEqual(s, g), s && CFEqual(s, p), t.a, t.b, t.c, t.d, t.tx, t.ty, CFGetRetainCount(x)); }
+#else
+	if (k == 0) { id *s = dlsym(dlopen("/System/Library/PrivateFrameworks/StoreFoundation.framework/StoreFoundation", RTLD_NOW), "kDefaultsInAppReviewEnabledKey"); printf("review equal %d\n", s && [*s isEqual:@"InAppReviewEnabled"]);
+		int32_t *n = dlsym(dlopen("/System/Library/Frameworks/ClassKit.framework/ClassKit", RTLD_NOW), "CLSContextThumbnailMaximumAllowedDimension"); if (n) printf("thumbnail %lld\n", *(long long *)n); }
+	if (k == 1) { CGFloat (*f)(CGColorRef) = dlsym(dlopen("/System/Library/PrivateFrameworks/UIKitServices.framework/UIKitServices", RTLD_NOW), "UISColorLuminance"); CGFloat q[] = { 1, 0, 0, 1 }, w[] = { .5, .5, .5, 1 }, y[] = { 0, 1, 0, 0, 1 }, e[] = { 1.5, 1.5, 1.5, 1 }, b[] = { .5, 1 };
+		CFStringRef n[] = { kCGColorSpaceDisplayP3, kCGColorSpaceGenericRGB, kCGColorSpaceExtendedSRGB, kCGColorSpaceLinearSRGB }; for (int i = 0; i < 4; i++) { CGColorSpaceRef s = CGColorSpaceCreateWithName(n[i]); printf("space %d red %.9g gray %.9g over %.9g\n", i, f(CGColorCreate(s, q)), f(CGColorCreate(s, w)), f(CGColorCreate(s, e))); }
+		printf("device red %.9g device gray %.9g gamma22 gray %.9g cmyk %.9g\n", f(CGColorCreate(CGColorSpaceCreateDeviceRGB(), q)), f(CGColorCreate(CGColorSpaceCreateDeviceGray(), b)), f(CGColorCreate(CGColorSpaceCreateWithName(kCGColorSpaceGenericGrayGamma2_2), b)), f(CGColorCreateGenericCMYK(0, 1, 0, 0, 1))); }
+#endif
 	return 0; } }
