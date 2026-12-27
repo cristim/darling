@@ -43,7 +43,7 @@ EXPORT BOOL SSIsInternalBuild(void)
 	return NO;
 }
 
-// The folder is our own choice. It is not created, as on macOS.
+// The folder is our own choice, macOS has another one. It is not created.
 EXPORT NSString *SSGetScreenSharingApplicationSupportFolder(void)
 {
 	NSString *folder = [NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES) firstObject];
