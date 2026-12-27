@@ -1,0 +1,17 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/mac-mapmu']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          xcrun --sdk macosx clang -w -fobjc-arc -target x86_64-apple-ios17.0-macabi t.m -framework Foundation -o t && codesign -s - -f t && ./t || echo "AB exit code $?"
+          echo "AB now macOS"; xcrun --sdk macosx clang -w -fobjc-arc m.m -framework Foundation -o m && ./m || echo "AB exit code $?"
