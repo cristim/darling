@@ -12,4 +12,4 @@ jobs:
         run: |
           sw_vers
           clang -fobjc-arc -w -framework AppKit p.m -o p
-          for m in conform names data-names order open url image; do ./p $m < /dev/null 2>&1 || echo "exit=$?"; done
+          for m in conform open url mutate itemdata; do ./p $m < /dev/null 2>&1 || echo "exit=$?"; done
