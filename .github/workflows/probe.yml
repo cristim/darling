@@ -1,15 +1,22 @@
-name: thumbnail probe
+name: thumbnail and click tests
 on: push
 permissions:
   contents: read
 jobs:
-  probe:
-    runs-on: macos-26
+  tests:
+    runs-on: ${{ matrix.os }}
+    strategy: { fail-fast: false, matrix: { os: [macos-26-intel] } }
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: probe
+      - name: build and run
         run: |
-          cd probe
-          clang -w -fobjc-arc probe.m -framework Foundation -framework CoreGraphics -framework ImageIO -framework QuickLook -framework QuickLookThumbnailing -framework UniformTypeIdentifiers -o p
-          sw_vers -productVersion; echo "=== start"; perl -e 'alarm 240; exec @ARGV' ./p; echo "exit $?"; echo "=== done"
+          set +e; cd probe; F="-w -framework Foundation -framework CoreGraphics -framework ImageIO -framework QuickLook -framework UniformTypeIdentifiers"
+          clang $F -DPROBE -framework QuickLookThumbnailing quicklook_thumbnails.m -o apple > a.txt 2>&1 &
+          clang $F -Iinc -I. *umbnail*.m -o ours > o.txt 2>&1 &
+          clang -w click-test.m -framework AppKit -o click > c.txt 2>&1 &
+          wait
+          echo "=== start"; grep -hE 'error:|Undefined' [aoc].txt | cut -d: -f1-5 | head -20
+          run() { perl -e 'alarm 110; exec @ARGV' ./$1 > $1.log 2> $1.err; echo "exit $?" >> $1.log; }
+          run ours
+          for t in ours; do echo "-- $t"; grep -E '^(FAIL|PASS|icon|cancelled|exit|key|back|defaults|mask)' $t.log; grep -c 'uncaught exception' $t.err; done; echo "=== done"
