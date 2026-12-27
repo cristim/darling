@@ -13,7 +13,7 @@ typealias Style = ImagePlaygroundStyle
 func ids() {
     let g: [(String, Style, [String])] = [
         ("animation", .animation, ["animation"]), ("illustration", .illustration, ["illustration"]),
-        ("sketch", .sketch, ["sketch"]), ("emoji", .emoji, ["emoji", "genmoji"]),
+        ("sketch", .sketch, ["sketch"]),
         ("external", .externalProvider, ["externalProvider", "external-provider", "external_provider", "external"])]
     for (n, s, w) in g { print("id", n, "guess", w.firstIndex(of: s.id) ?? -1, "length", s.id.count) }
     print("all count", Style.all.count, "order", Style.all.map { s in g.firstIndex { $0.1 == s } ?? -1 })
