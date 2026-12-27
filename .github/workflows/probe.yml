@@ -1,15 +1,13 @@
-name: vision probe 2
+name: CFNetwork tests
 on: push
 permissions:
   contents: read
 jobs:
   probe:
     runs-on: ${{ matrix.os }}
-    strategy: { fail-fast: false, matrix: { os: [macos-26-intel] } }
-    timeout-minutes: 8
+    strategy: { fail-fast: false, matrix: { os: [macos-26-intel, macos-15] } }
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: probe
-        run: |
-          cd probe; clang -w -fobjc-arc probe2.m -framework AppKit -framework CoreGraphics -o probe 2> err || { grep error: err | head; exit 1; }
-          echo "=== start"; perl -e 'alarm 200; exec @ARGV' ./probe 2> /dev/null; echo "exit $?"; echo "=== done"
+      - run: |
+          echo "=== start"; for f in probe/*.m; do b=$(basename $f .m); echo "## $b"; clang -w -fno-objc-arc $f -framework Foundation -framework CFNetwork -o $b 2>&1 | grep -E 'error:|"_' | cut -c1-200; OS_ACTIVITY_MODE=disable ./$b 2>/dev/null; echo "exit $?"; done; echo "=== done"

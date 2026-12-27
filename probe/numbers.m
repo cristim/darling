@@ -1,0 +1,14 @@
+#import <Foundation/Foundation.h>
+#import <CFNetwork/CFNetwork.h>
+#include <dlfcn.h>
+typedef const void *P;
+@interface NSURLProtectionSpace (SPI) - (id)_initWithCFURLProtectionSpace:(P)s; @end
+int main(void) { @autoreleasepool {
+    P (*make)(P, P, CFIndex, int, P, int) = (void *)dlsym(RTLD_DEFAULT, "CFURLProtectionSpaceCreate");
+    NSDictionary *names = @{NSURLAuthenticationMethodDefault: @"Default", NSURLAuthenticationMethodHTTPBasic: @"Basic", NSURLAuthenticationMethodHTTPDigest: @"Digest", NSURLAuthenticationMethodHTMLForm: @"Form", NSURLAuthenticationMethodNTLM: @"NTLM", NSURLAuthenticationMethodNegotiate: @"Negotiate", NSURLAuthenticationMethodClientCertificate: @"ClientCertificate", NSURLAuthenticationMethodServerTrust: @"ServerTrust"};
+    for (int i = 0; i < 11; i++) { NSURLProtectionSpace *s = [[NSURLProtectionSpace alloc] _initWithCFURLProtectionSpace:make(NULL, CFSTR("one.example"), 80, 1, CFSTR("realm"), i)]; NSString *m = s.authenticationMethod; printf("scheme %d: %s\n", i, m ? [(names[m] ?: @"another") UTF8String] : "nil"); }
+    for (int i = 0; i < 11; i++) { NSURLProtectionSpace *s = [[NSURLProtectionSpace alloc] _initWithCFURLProtectionSpace:make(NULL, CFSTR("one.example"), 80, i, CFSTR("realm"), 1)]; NSString *g = @"another"; for (NSString *k in @[@"http", @"https", @"ftp", @"ftps"]) if ([s.protocol isEqual:k]) g = k; NSString *t = s.proxyType, *h = @"another"; if ([t isEqual:NSURLProtectionSpaceHTTPProxy]) h = @"HTTPProxy"; if ([t isEqual:NSURLProtectionSpaceHTTPSProxy]) h = @"HTTPSProxy"; if ([t isEqual:NSURLProtectionSpaceFTPProxy]) h = @"FTPProxy"; if ([t isEqual:NSURLProtectionSpaceSOCKSProxy]) h = @"SOCKSProxy"; printf("type %d: proxy %d protocol %s proxy type %s\n", i, s.isProxy, s.protocol ? g.UTF8String : "nil", t ? h.UTF8String : "nil"); }
+    NSArray *ms = @[NSURLAuthenticationMethodDefault, NSURLAuthenticationMethodHTTPBasic, NSURLAuthenticationMethodHTTPDigest, NSURLAuthenticationMethodHTMLForm, NSURLAuthenticationMethodNTLM];
+    NSURLProtectionSpace *(^sp)(NSString *, NSString *) = ^(NSString *h, NSString *m) { return [[NSURLProtectionSpace alloc] initWithHost:h port:80 protocol:@"http" realm:@"realm" authenticationMethod:m]; };
+    for (NSString *a in ms) { printf("equal to %s:", [names[a] UTF8String]); for (NSString *b in ms) printf(" %d", [sp(@"h", a) isEqual:sp(@"h", b)]); printf("  stored, found by:"); NSURLCredentialStorage *st = [NSURLCredentialStorage sharedCredentialStorage]; NSString *host = [NSString stringWithFormat:@"%lu.example", (unsigned long)[ms indexOfObject:a]]; [st setCredential:[NSURLCredential credentialWithUser:@"u" password:@"p" persistence:NSURLCredentialPersistenceForSession] forProtectionSpace:sp(host, a)]; for (NSString *b in ms) printf(" %d", [st credentialsForProtectionSpace:sp(host, b)] != nil); printf("\n"); }
+} }
