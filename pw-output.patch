@@ -1,0 +1,650 @@
+diff --git c/src/CoreAudio/CoreAudio/pipewire/AudioHardwareStreamPW.cpp i/src/CoreAudio/CoreAudio/pipewire/AudioHardwareStreamPW.cpp
+index 0a14c2b8f5b..231c929998d 100644
+--- c/src/CoreAudio/CoreAudio/pipewire/AudioHardwareStreamPW.cpp
++++ i/src/CoreAudio/CoreAudio/pipewire/AudioHardwareStreamPW.cpp
+@@ -107,7 +107,7 @@ uint32_t AudioHardwareStreamPW::blockFrames() const
+ }
+ 
+ AudioHardwareStreamPW::Timestamps AudioHardwareStreamPW::timestamps(uint64_t frameCount,
+-	bool capture)
++	bool capture, uint32_t queuedFrames)
+ {
+ 	Timestamps result;
+ 	darling_pw_time time{};
+@@ -129,9 +129,14 @@ AudioHardwareStreamPW::Timestamps AudioHardwareStreamPW::timestamps(uint64_t fra
+ 
+ 	if (!capture)
+ 	{
+-		const double playing = std::max(0.0, double(frameCount) - delayFrames);
++		const double playing = std::max(0.0, double(frameCount) - delayFrames - queuedFrames);
++		const uint64_t queuedHost = m_rate > 0
++			? AudioConvertNanosToHostTime(static_cast<UInt64>(queuedFrames * 1e9 / m_rate))
++			: 0;
+ 		fillTimeStamp(result.now, nowHost, playing);
+-		fillTimeStamp(result.io, nowHost + delayHost, double(frameCount));
++		// The measured delay jumps when the server starts or runs dry; the host time must not go back.
++		m_lastOutputHost = std::max(m_lastOutputHost + 1, nowHost + delayHost + queuedHost);
++		fillTimeStamp(result.io, m_lastOutputHost, double(frameCount));
+ 		return result;
+ 	}
+ 
+diff --git c/src/CoreAudio/CoreAudio/pipewire/AudioHardwareStreamPW.h i/src/CoreAudio/CoreAudio/pipewire/AudioHardwareStreamPW.h
+index ec8dfa23be6..c183afe4cf3 100644
+--- c/src/CoreAudio/CoreAudio/pipewire/AudioHardwareStreamPW.h
++++ i/src/CoreAudio/CoreAudio/pipewire/AudioHardwareStreamPW.h
+@@ -51,7 +51,8 @@ protected:
+ 		AudioTimeStamp io;
+ 	};
+ 
+-	Timestamps timestamps(uint64_t frameCount, bool capture);
++	// queuedFrames: output frames ahead of frameCount that the server does not have yet.
++	Timestamps timestamps(uint64_t frameCount, bool capture, uint32_t queuedFrames = 0);
+ 	// Gives the buffer of processBuffer() back to the server with `bytes` of its data.
+ 	void queueBuffer(const darling_pw_buffer& buffer, void* cookie, size_t bytes);
+ 	uint32_t blockFrames() const;
+@@ -80,6 +81,7 @@ protected:
+ 	std::atomic<bool> m_running{false};
+ 	std::atomic<uint64_t> m_frames{0};
+ 	uint64_t m_lastInputHost = 0;
++	uint64_t m_lastOutputHost = 0;
+ 
+ 	// Where 32-bit code has the data of the buffer that is lent to it.
+ 	std::vector<uint8_t> m_scratch;
+diff --git c/src/CoreAudio/CoreAudio/pipewire/AudioHardwareStreamPWOutput.cpp i/src/CoreAudio/CoreAudio/pipewire/AudioHardwareStreamPWOutput.cpp
+index da0896a9728..7a880cdcc8e 100644
+--- c/src/CoreAudio/CoreAudio/pipewire/AudioHardwareStreamPWOutput.cpp
++++ i/src/CoreAudio/CoreAudio/pipewire/AudioHardwareStreamPWOutput.cpp
+@@ -25,43 +25,42 @@ void AudioHardwareStreamPWOutput::processBuffer(const darling_pw_buffer& buffer,
+ 		return;
+ 	}
+ 
+-	uint32_t frames = blockFrames();
+-	if (buffer.requested_frames)
+-		frames = std::min(frames, buffer.requested_frames);
+-	frames = std::min<uint32_t>(frames, PWFramesForBytes(buffer.capacity, bytesPerFrame));
++	const uint32_t frames = std::min<uint32_t>(
++		buffer.requested_frames ? buffer.requested_frames : blockFrames(),
++		PWFramesForBytes(buffer.capacity, bytesPerFrame));
+ 
+-	const size_t bytes = size_t(frames) * bytesPerFrame;
+-	// Silence is what gets played when the IOProc does not fill the whole
+-	// block, fails, or stops the stream from inside its callback.
+-	std::memset(buffer.data, 0, bytes);
++	const size_t filled = m_blocks.fill(static_cast<uint8_t*>(buffer.data),
++		size_t(frames) * bytesPerFrame,
++		[this] { return running(); },
++		[this, bytesPerFrame] { return size_t(blockFrames()) * bytesPerFrame; },
++		[this, bytesPerFrame](uint8_t* data, size_t bytes, size_t ahead)
++		{
++			const Timestamps stamp = timestamps(frameCount(), false,
++				PWFramesForBytes(ahead, bytesPerFrame));
+ 
+-	const uint64_t startFrame = frameCount();
+-	const Timestamps stamp = timestamps(startFrame, false);
++			AudioBufferList list{};
++			list.mNumberBuffers = 1;
++			list.mBuffers[0].mNumberChannels = channels();
++			list.mBuffers[0].mDataByteSize = static_cast<UInt32>(bytes);
++			list.mBuffers[0].mData = data;
+ 
+-	AudioBufferList list{};
+-	list.mNumberBuffers = 1;
+-	list.mBuffers[0].mNumberChannels = channels();
+-	list.mBuffers[0].mDataByteSize = static_cast<UInt32>(bytes);
+-	list.mBuffers[0].mData = buffer.data;
++			const OSStatus status = m_callback(m_hw->id(), &stamp.now, nullptr, nullptr,
++				&list, &stamp.io, m_clientData);
+ 
+-	const OSStatus status = m_callback(m_hw->id(), &stamp.now, nullptr, nullptr,
+-		&list, &stamp.io, m_clientData);
++			size_t used = bytes;
++			if (running() && status == noErr && list.mBuffers[0].mDataByteSize)
++				used = std::min<size_t>(used, list.mBuffers[0].mDataByteSize);
++			used -= used % bytesPerFrame;
+ 
+-	size_t used = bytes;
+-	if (running() && status == noErr && list.mBuffers[0].mDataByteSize)
+-		used = std::min<size_t>(used, list.mBuffers[0].mDataByteSize);
+-	used -= used % bytesPerFrame;
++			// The IOProc is allowed to substitute the buffer it writes into.
++			if (used && list.mBuffers[0].mData && list.mBuffers[0].mData != data)
++				std::memcpy(data, list.mBuffers[0].mData, used);
+ 
+-	// The IOProc is allowed to substitute the buffer it writes into.
+-	if (used && list.mBuffers[0].mData && list.mBuffers[0].mData != buffer.data)
+-		std::memcpy(buffer.data, list.mBuffers[0].mData, used);
++			const uint32_t rendered = PWFramesForBytes(used, bytesPerFrame);
++			advanceFrames(rendered);
++			m_hw->advanceSampleClock(rendered);
++			return used;
++		});
+ 
+-	queueBuffer(buffer, cookie, used);
+-
+-	const uint32_t played = PWFramesForBytes(used, bytesPerFrame);
+-	if (played)
+-	{
+-		advanceFrames(played);
+-		m_hw->advanceSampleClock(played);
+-	}
++	queueBuffer(buffer, cookie, filled);
+ }
+diff --git c/src/CoreAudio/CoreAudio/pipewire/AudioHardwareStreamPWOutput.h i/src/CoreAudio/CoreAudio/pipewire/AudioHardwareStreamPWOutput.h
+index 71bf95c1f1a..3072e0435dc 100644
+--- c/src/CoreAudio/CoreAudio/pipewire/AudioHardwareStreamPWOutput.h
++++ i/src/CoreAudio/CoreAudio/pipewire/AudioHardwareStreamPWOutput.h
+@@ -13,6 +13,7 @@ the Free Software Foundation, either version 3 of the License, or
+ #define AUDIOHARDWARESTREAMPWOUTPUT_H
+ 
+ #include "AudioHardwareStreamPW.h"
++#include "PWOutputBlocks.h"
+ 
+ class AudioHardwareStreamPWOutput : public AudioHardwareStreamPW
+ {
+@@ -20,6 +21,8 @@ public:
+ 	using AudioHardwareStreamPW::AudioHardwareStreamPW;
+ private:
+ 	void processBuffer(const darling_pw_buffer& buffer, void* cookie) override;
++
++	PWOutputBlocks m_blocks;
+ };
+ 
+ #endif /* AUDIOHARDWARESTREAMPWOUTPUT_H */
+diff --git c/src/CoreAudio/CoreAudio/pipewire/PWOutputBlocks.h i/src/CoreAudio/CoreAudio/pipewire/PWOutputBlocks.h
+new file mode 100644
+index 00000000000..d96a920201b
+--- /dev/null
++++ i/src/CoreAudio/CoreAudio/pipewire/PWOutputBlocks.h
+@@ -0,0 +1,74 @@
++/*
++This file is part of Darling.
++
++Copyright (C) 2026 Darling developers
++
++Darling is free software: you can redistribute it and/or modify
++it under the terms of the GNU General Public License as published by
++the Free Software Foundation, either version 3 of the License, or
++(at your option) any later version.
++*/
++
++#ifndef AUDIOHARDWARE_PW_OUTPUT_BLOCKS_H
++#define AUDIOHARDWARE_PW_OUTPUT_BLOCKS_H
++
++#include <algorithm>
++#include <cstddef>
++#include <cstdint>
++#include <cstring>
++#include <vector>
++
++// Fills the buffers of the server, of any size, from IOProc blocks of a fixed size, keeping what
++// does not fit for the next buffer. All sizes are in bytes and whole frames.
++class PWOutputBlocks
++{
++public:
++	// render(dst, bytes, ahead) fills one block that follows `ahead` bytes of this buffer and
++	// returns how much of it to play, at most `bytes`; less than the block ends the buffer there.
++	// Returns the number of bytes written to `out`.
++	template <typename Running, typename BlockBytes, typename Render>
++	size_t fill(uint8_t* out, size_t want, Running running, BlockBytes blockBytes, Render render)
++	{
++		size_t done = std::min(want, m_end - m_begin);
++		if (done)
++		{
++			std::memcpy(out, m_left.data() + m_begin, done);
++			m_begin += done;
++		}
++
++		while (done < want && running())
++		{
++			const size_t block = blockBytes();
++			const bool split = block > want - done;
++			// Only reached with nothing left over, so resizing loses no data.
++			if (split)
++				m_left.resize(block);
++			uint8_t* dst = split ? m_left.data() : out + done;
++			// Silence is what gets played when the IOProc does not fill the block.
++			std::memset(dst, 0, block);
++
++			const size_t used = render(dst, block, done);
++			const size_t copied = std::min(used, want - done);
++			if (split)
++			{
++				std::memcpy(out + done, dst, copied);
++				m_begin = copied;
++				m_end = used;
++			}
++			done += copied;
++			if (used < block)
++				break;
++		}
++
++		if (!running())
++			m_begin = m_end = 0;
++		return done;
++	}
++
++private:
++	std::vector<uint8_t> m_left;
++	size_t m_begin = 0;
++	size_t m_end = 0;
++};
++
++#endif /* AUDIOHARDWARE_PW_OUTPUT_BLOCKS_H */
+diff --git c/src/CoreAudio/CoreAudio/pipewire/tests/PWOutputBlocksTest.cpp i/src/CoreAudio/CoreAudio/pipewire/tests/PWOutputBlocksTest.cpp
+new file mode 100644
+index 00000000000..7cf32a14bc2
+--- /dev/null
++++ i/src/CoreAudio/CoreAudio/pipewire/tests/PWOutputBlocksTest.cpp
+@@ -0,0 +1,167 @@
++// src/CoreAudio/CoreAudio/pipewire/tests/PWOutputBlocksTest.cpp
++// Build and run on any host: g++ -std=c++17 PWOutputBlocksTest.cpp && ./a.out
++#include "../PWOutputBlocks.h"
++#undef NDEBUG
++#include <cassert>
++#include <cstdio>
++
++namespace {
++// One byte per frame. The IOProc writes a running count, so lost, repeated or reordered frames show.
++struct Stream
++{
++	PWOutputBlocks blocks;
++	size_t block = 441;
++	size_t deliver = SIZE_MAX;
++	bool running = true;
++	bool stopInCallback = false;
++	bool write = true;
++	uint8_t next = 1;
++	std::vector<size_t> sizes, aheads;
++	uint8_t expected = 1;
++
++	std::vector<uint8_t> fill(size_t want)
++	{
++		// Exactly sized, so that the sanitizer catches a write past it.
++		std::vector<uint8_t> out(want, 0xff);
++		const size_t done = blocks.fill(out.data(), want,
++			[this] { return running; },
++			[this] { return block; },
++			[this](uint8_t* dst, size_t bytes, size_t ahead) {
++				sizes.push_back(bytes);
++				aheads.push_back(ahead);
++				const size_t used = std::min(deliver, bytes);
++				for (size_t i = 0; write && i < used; ++i)
++					dst[i] = next++;
++				if (stopInCallback)
++					running = false;
++				return used;
++			});
++		assert(done <= want);
++		out.resize(done);
++		return out;
++	}
++
++	void expect(const std::vector<uint8_t>& out)
++	{
++		for (uint8_t value : out)
++			assert(value == expected++);
++	}
++};
++}
++
++int main()
++{
++	// A server cycle of more than one block is filled, and the rest goes first into the next.
++	{
++		Stream s;
++		auto out = s.fill(1882);
++		assert(out.size() == 1882);
++		s.expect(out);
++		assert((s.sizes == std::vector<size_t>(5, 441)));
++		assert((s.aheads == std::vector<size_t>{0, 441, 882, 1323, 1764}));
++		s.aheads.clear();
++		out = s.fill(1882);
++		assert(out.size() == 1882);
++		s.expect(out);
++		// 323 frames were left over.
++		assert(s.aheads.front() == 323);
++		for (size_t size : s.sizes)
++			assert(size == 441);
++	}
++
++	// Cycles smaller than a block: the IOProc still gets whole blocks.
++	{
++		Stream s;
++		for (int i = 0; i < 441; ++i)
++		{
++			auto out = s.fill(235);
++			assert(out.size() == 235);
++			s.expect(out);
++		}
++		assert(s.sizes.size() == 235);
++		for (size_t size : s.sizes)
++			assert(size == 441);
++	}
++
++	// Nothing to fill (no capacity).
++	{
++		Stream s;
++		assert(s.fill(0).empty());
++		assert(s.sizes.empty());
++	}
++
++	// A buffer smaller than the block takes several turns to drain it.
++	{
++		Stream s;
++		for (int i = 0; i < 5; ++i)
++			s.expect(s.fill(100));
++		assert(s.sizes.size() == 2);
++		assert(s.expected == uint8_t(501));
++	}
++
++	// The client changes the block size while frames are left over.
++	{
++		Stream s;
++		s.expect(s.fill(100));
++		s.block = 64;
++		auto out = s.fill(500);
++		assert(out.size() == 500);
++		s.expect(out);
++		s.block = 1024;
++		for (int i = 0; i < 4; ++i)
++			s.expect(s.fill(700));
++		assert(s.sizes.back() == 1024);
++	}
++
++	// A short delivery ends the buffer; a failed block is a whole one (of silence) and does not.
++	{
++		Stream s;
++		s.deliver = 100;
++		auto out = s.fill(1882);
++		assert(out.size() == 100 && s.sizes.size() == 1);
++		s.expect(out);
++		s.deliver = SIZE_MAX;
++		out = s.fill(500);
++		assert(out.size() == 500);
++		s.expect(out);
++		// Short, but more than fits: the remainder of what was delivered is kept, and no more.
++		Stream t;
++		t.deliver = 300;
++		t.expect(t.fill(200));
++		t.deliver = SIZE_MAX;
++		out = t.fill(200);
++		assert(out.size() == 200 && t.sizes.size() == 2);
++		t.expect(out);
++		// Nothing delivered, after rounding down to whole frames: the loop ends.
++		Stream u;
++		u.deliver = 0;
++		assert(u.fill(1882).empty() && u.sizes.size() == 1);
++	}
++
++	// Stopping from the IOProc: no further call, and nothing stale afterwards.
++	for (size_t want : {size_t(1882), size_t(100)})
++	{
++		Stream s;
++		s.stopInCallback = true;
++		auto out = s.fill(want);
++		assert(out.size() == std::min(want, size_t(441)) && s.sizes.size() == 1);
++		assert(s.fill(want).empty() && s.sizes.size() == 1);
++		s.running = true;
++		s.stopInCallback = false;
++		s.expected = s.next;
++		s.expect(s.fill(want));
++	}
++
++	// What the IOProc does not write is silence, over an old buffer and old left-over frames.
++	{
++		Stream s;
++		s.fill(100);
++		s.fill(341);
++		s.write = false;
++		assert(s.fill(500) == std::vector<uint8_t>(500));
++		assert(s.fill(382) == std::vector<uint8_t>(382));
++	}
++
++	printf("PWOutputBlocksTest: OK\n");
++	return 0;
++}
+diff --git c/src/libpipewire/pipe_client.c i/src/libpipewire/pipe_client.c
+index f2f53995fd8..2be00ee6748 100644
+--- c/src/libpipewire/pipe_client.c
++++ i/src/libpipewire/pipe_client.c
+@@ -79,6 +79,7 @@ extern locale_t uselocale(locale_t locale);
+ #define PW_KEY_AUDIO_POSITION "audio.position"
+ #endif
+ #include <spa/buffer/meta.h>
++#include <spa/node/io.h>
+ #include <spa/pod/builder.h>
+ #include <spa/pod/parser.h>
+ #include <spa/utils/defs.h>
+@@ -101,6 +102,10 @@ struct darling_pw_stream
+ 	/* There was a process event or a change of the state (guarded by the loop lock). */
+ 	int woken;
+ 	size_t bytes_per_frame;
++	/* The clock of the graph, or NULL (guarded by the loop lock). */
++	const struct spa_io_position* position;
++	/* Audio playback: frames of the buffers queued and not handed out again (loop lock). */
++	uint64_t unplayed;
+ 
+ 	pthread_mutex_t format_mutex;
+ 	struct darling_pw_format format;
+@@ -1269,10 +1274,29 @@ static void on_state_changed(void* data, enum pw_stream_state old_state,
+ 		stream->events.state_changed(stream->user_data, (int) state);
+ }
+ 
++/* PipeWire calls this on the loop, before it unmaps a previous area. */
++static void on_io_changed(void* data, uint32_t id, void* area, uint32_t size)
++{
++	struct darling_pw_stream* stream = data;
++
++	if (id == SPA_IO_Position)
++		stream->position = size >= sizeof(struct spa_io_position) ? area : NULL;
++}
++
++static void on_remove_buffer(void* data, struct pw_buffer* buffer)
++{
++	struct darling_pw_stream* stream = data;
++
++	stream->unplayed -= (uintptr_t) buffer->user_data;
++	buffer->user_data = NULL;
++}
++
+ static const struct pw_stream_events stream_events = {
+ 	.version = PW_VERSION_STREAM_EVENTS,
+ 	.process = on_process,
+ 	.state_changed = on_state_changed,
++	.io_changed = on_io_changed,
++	.remove_buffer = on_remove_buffer,
+ 	.param_changed = on_param_changed,
+ };
+ 
+@@ -1561,6 +1585,28 @@ static uint32_t default_video_stride(const struct darling_pw_format* format, uin
+ 	}
+ }
+ 
++static int is_audio_playback(const struct darling_pw_stream* stream)
++{
++	return stream->config.media == DARLING_PW_MEDIA_AUDIO && !stream->config.capture;
++}
++
++/* The stream frames that one cycle of the graph takes, rounded up; 0 when unknown. */
++static uint32_t cycle_frames(const struct darling_pw_stream* stream)
++{
++	const struct spa_io_clock* clock;
++	uint64_t frames;
++
++	if (!stream->position)
++		return 0;
++	clock = &stream->position->clock;
++	/* The bound keeps the multiplications below from overflowing. */
++	if (!clock->rate.denom || (clock->rate.num && clock->duration > UINT32_MAX / clock->rate.num))
++		return 0;
++	frames = (clock->duration * clock->rate.num * stream->config.rate + clock->rate.denom - 1)
++		/ clock->rate.denom;
++	return (uint32_t) frames;
++}
++
+ int darling_pw_stream_dequeue(struct darling_pw_stream* stream,
+ 	struct darling_pw_buffer* out, void** cookie)
+ {
+@@ -1578,6 +1624,8 @@ int darling_pw_stream_dequeue(struct darling_pw_stream* stream,
+ 	buffer = pw_stream_dequeue_buffer(stream->stream);
+ 	if (!buffer)
+ 		return 0;
++	stream->unplayed -= (uintptr_t) buffer->user_data;
++	buffer->user_data = NULL;
+ 	data = &buffer->buffer->datas[0];
+ 	if (!data->data)
+ 	{
+@@ -1619,6 +1667,13 @@ int darling_pw_stream_dequeue(struct darling_pw_stream* stream,
+ 	out->data = out->planes[0];
+ 	out->stride = out->plane_strides[0];
+ 	out->requested_frames = buffer->requested > UINT32_MAX ? UINT32_MAX : (uint32_t) buffer->requested;
++	/* PipeWire asks nothing of a second free buffer, or less than the cycle will take. */
++	if (is_audio_playback(stream))
++	{
++		const uint32_t cycle = cycle_frames(stream);
++		if (out->requested_frames < cycle)
++			out->requested_frames = cycle;
++	}
+ 
+ 	/* Prefer the producer's presentation timestamp; fall back to the graph
+ 	 * cycle time (also monotonic nanoseconds) when no header is enabled. */
+@@ -1654,6 +1709,11 @@ int darling_pw_stream_queue(struct darling_pw_stream* stream, void* cookie, size
+ 			data->chunk->size = used_bytes;
+ 		}
+ 		buffer->size = stream->bytes_per_frame ? used_bytes / stream->bytes_per_frame : 0;
++		if (is_audio_playback(stream))
++		{
++			buffer->user_data = (void*) (uintptr_t) buffer->size;
++			stream->unplayed += buffer->size;
++		}
+ 	}
+ 	else
+ 	{
+@@ -1705,7 +1765,8 @@ int darling_pw_stream_lent_queue(struct darling_pw_stream* stream, const void* d
+ 
+ int darling_pw_stream_get_time(struct darling_pw_stream* stream, struct darling_pw_time* out)
+ {
+-	struct pw_time time;
++	/* A library older than the headers leaves the newer fields as they are. */
++	struct pw_time time = {0};
+ 	int result;
+ 
+ 	if (!stream || !out)
+@@ -1718,6 +1779,30 @@ int darling_pw_stream_get_time(struct darling_pw_stream* stream, struct darling_
+ 	out->rate_num = time.rate.num;
+ 	out->rate_denom = time.rate.denom;
+ 	out->delay_ticks = time.delay;
++	/* time.delay is as of time.now and counts nothing that waits in the stream. time.queued
++	 * would miss the buffer that PipeWire has taken but not played yet. */
++	if (is_audio_playback(stream) && stream->config.rate && time.rate.num && time.rate.denom)
++	{
++		uint64_t frames = stream->unplayed + time.buffered;
++		struct timespec now;
++		int64_t age_ns;
++#if PW_CHECK_VERSION(1, 1, 0)
++		/* The resampler asked for less than a cycle takes: it still holds the difference. */
++		const uint32_t cycle = cycle_frames(stream);
++
++		if (time.size && time.size < cycle)
++			frames += cycle - time.size;
++#endif
++
++		clock_gettime(CLOCK_MONOTONIC, &now);
++		age_ns = (int64_t) now.tv_sec * 1000000000 + now.tv_nsec - time.now;
++		if (frames <= INT32_MAX)
++			out->delay_ticks += (int64_t) (frames * time.rate.denom
++				/ ((uint64_t) time.rate.num * stream->config.rate));
++		if (age_ns > 0 && age_ns < 1000000000)
++			out->delay_ticks -= (int64_t) ((uint64_t) age_ns * time.rate.denom
++				/ ((uint64_t) time.rate.num * 1000000000));
++	}
+ 	return 0;
+ }
+ 
+diff --git c/src/libpipewire/tests/guest/README.md i/src/libpipewire/tests/guest/README.md
+index 8ab2d292aab..814dc81d5a3 100644
+--- c/src/libpipewire/tests/guest/README.md
++++ i/src/libpipewire/tests/guest/README.md
+@@ -21,6 +21,7 @@ The guest programs are built with `guest-cc.sh` (see darling-skills, darling-gue
+ | `screen_pattern.m avc-crop` / `sck-crop` | the crop rectangle / source rectangle and the output size select one quadrant (blue / green) of the pattern at half scale |
+ | `screen_no_daemon.m` | without a portal or PipeWire server, a CGDisplayStream fails to start, `startRunning` returns and an SCStream start completes with an error, each within a fraction of a second (run it with `XDG_RUNTIME_DIR` pointing at an empty directory) |
+ | `hal_play.c` | the HAL output device calls the IOProc at the real-time rate, reports a latency of a few thousand frames at most, and stops cleanly |
++| `hal_blocks.c` | with a 441-frame block, every IOProc call has that many frames, at the real-time rate, the output sample time advances by one block per call and the output host time never goes back, also when the server asks for several blocks per cycle |
+ | `hal_device_list.c <sink name> <channels>` (run by `hal_device_list.sh`) | every server sink/source is a HAL device with the node real channel count (read from the node info: the registry does not list it); the named sink is the default output (read from the default metadata) and its UID translates back to the device |
+ | `hal_hotplug.c` (run by `hal_hotplug.sh`) | a sink created, made the default and removed while the program runs: the device list, the default output and system output and the removed device's `kAudioDevicePropertyDeviceIsAlive` are reported to listeners; the removed device cannot be started and a sink added again is a new device |
+ | `hal_set_default.c` (run by `hal_set_default.sh`) | setting the default output, system output and input device changes the configured defaults of the server, is in effect on return and is reported; wrong IDs, directions and sizes are rejected |
+@@ -30,6 +31,10 @@ The guest programs are built with `guest-cc.sh` (see darling-skills, darling-gue
+ | `hal_volume.c` | the default output device reports and sets the volume and mute of the default sink of the server, and its property listeners fire when they are changed from outside (`wpctl`) |
+ | `nssound_play.m` (run by `nssound_run.sh`) | `NSSound` plays through the HAL: the delegate hears YES on the main thread when a sound ends and NO when it is stopped, pause/resume/stop/loops/`currentTime` behave, AIFF and CAF files play, and `nssound_level.py` checks on the recording of the null sink that two tones come out at the level of the sound times its `volume`. `NSSOUND_BACKEND=pulse` makes the guest use the pulse backend of the HAL (through PipeWire's pulse server) instead of the native PipeWire one. It starts the session with `session.sh start <dir> audio`, which leaves out the compositor, the portal and the test pattern |
+ 
++Run `hal_blocks` at server quanta of 1024 and 2048 frames: in the environment of the private session, run
++`pw-metadata -n settings 0 clock.force-quantum 1024` (then `2048`) before it and
++`pw-metadata -n settings 0 clock.force-quantum 0` afterwards.
++
+ `afplay <wav>` must play to the null sink and exit when the file ends (it sleeps for the reported output
+ latency before it exits, so a wrong latency shows as a long delay).
+ 
+diff --git c/src/libpipewire/tests/guest/hal_blocks.c i/src/libpipewire/tests/guest/hal_blocks.c
+new file mode 100644
+index 00000000000..e170b80e081
+--- /dev/null
++++ i/src/libpipewire/tests/guest/hal_blocks.c
+@@ -0,0 +1,58 @@
++// Copyright (C) 2026 Darling developers
++// HAL output with a 441-frame block on the default output device: the IOProc is called with exactly
++// that many frames every time, at the real-time rate, and the output sample time advances by one
++// block per call, and the output host time never goes back. See README.md for the server quantum.
++#include <CoreAudio/CoreAudio.h>
++#include <CoreAudio/HostTime.h>
++#include <stdio.h>
++#include <unistd.h>
++#define BLOCK 441
++static volatile unsigned long long frames, first_host, last_host;
++static volatile unsigned calls, wrong_size, wrong_time, backwards;
++static double next_sample;
++static UInt64 last_output_host;
++static OSStatus proc(AudioObjectID dev, const AudioTimeStamp *now, const AudioBufferList *in, const AudioTimeStamp *inT, AudioBufferList *out, const AudioTimeStamp *outT, void *ctx)
++{
++    const AudioBuffer *b = &out->mBuffers[0];
++    UInt32 n = b->mDataByteSize / (sizeof(float) * b->mNumberChannels);
++    if (n != BLOCK) wrong_size++;
++    if (calls && outT->mSampleTime != next_sample) wrong_time++;
++    next_sample = outT->mSampleTime + n;
++    if (outT->mHostTime < last_output_host) backwards++;
++    last_output_host = outT->mHostTime;
++    // The first second is left out: the server fills its queue then.
++    UInt64 host = AudioGetCurrentHostTime();
++    static UInt64 start;
++    if (!start) start = host;
++    if (AudioConvertHostTimeToNanos(host - start) >= 1000000000ull) {
++        if (!first_host) first_host = host; else { frames += n; last_host = host; }
++    }
++    calls++;
++    return noErr;   /* the buffer is already silent */
++}
++int main(void)
++{
++    AudioObjectPropertyAddress a = { kAudioHardwarePropertyDefaultOutputDevice, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMaster };
++    AudioObjectID dev = 0; UInt32 sz = sizeof(dev);
++    OSStatus st = AudioObjectGetPropertyData(kAudioObjectSystemObject, &a, 0, NULL, &sz, &dev);
++    Float64 rate = 0; sz = sizeof(rate);
++    AudioObjectPropertyAddress ra = { kAudioDevicePropertyNominalSampleRate, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMaster };
++    if (!st) st = AudioObjectGetPropertyData(dev, &ra, 0, NULL, &sz, &rate);
++    UInt32 block = BLOCK;
++    AudioObjectPropertyAddress ba = { kAudioDevicePropertyBufferFrameSize, kAudioDevicePropertyScopeOutput, kAudioObjectPropertyElementMaster };
++    if (!st) st = AudioObjectSetPropertyData(dev, &ba, 0, NULL, sizeof(block), &block);
++    block = 0; sz = sizeof(block);
++    if (!st) st = AudioObjectGetPropertyData(dev, &ba, 0, NULL, &sz, &block);
++    printf("device %u rate %g block %u status %d\n", (unsigned) dev, rate, (unsigned) block, (int) st);
++    AudioDeviceIOProcID id;
++    if (st || block != BLOCK || AudioDeviceCreateIOProcID(dev, proc, NULL, &id) || AudioDeviceStart(dev, id)) { printf("FAILED\n"); return 1; }
++    sleep(6);
++    AudioDeviceStop(dev, id);
++    AudioDeviceDestroyIOProcID(dev, id);
++    double seconds = AudioConvertHostTimeToNanos(last_host - first_host) / 1e9;
++    double measured = seconds > 0 ? frames / seconds : 0;
++    printf("calls %u, %.0f frames/s, %u of another size, %u sample time jumps, %u host time steps back\n", calls, measured, wrong_size, wrong_time, backwards);
++    int ok = seconds > 4 && measured > 0.97 * rate && measured < 1.03 * rate && !wrong_size && !wrong_time && !backwards;
++    printf("%s\n", ok ? "PASS" : "FAILED");
++    return !ok;
++}
