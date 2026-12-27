@@ -16,7 +16,8 @@ public protocol LayoutTextView: LayoutView {
 extension LayoutTextView {
     public func estimatedNumberOfLines(from measurements: JUMeasurements) -> Int {
         guard let height = font?.lineHeight, height > 0, textLength > 0 else { return 0 }
-        return max(1, Int((measurements.size.height / height).rounded()))
+        // Rounded down: a field's height can hold its border as well as its lines.
+        return max(1, Int(measurements.size.height / height + 0.01))
     }
 }
 

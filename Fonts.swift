@@ -74,19 +74,43 @@ public enum FontUseCase: Hashable {
     }
 
     public func makeFontDescriptor(compatibleWith traitCollection: JUTraitCollection) -> NSFontDescriptor {
-        switch self {
-        case let .preferredFont(style, traits):
+        if case let .preferredFont(style, traits) = self {
             let base = NSFontDescriptor.preferredFontDescriptor(withTextStyle: style, compatibleWith: traitCollection)
             return base.withCompatibleSymbolicTraits(traits) ?? base
+        }
+        return font(traitCollection).fontDescriptor
+    }
+
+    func font(_ traitCollection: JUTraitCollection) -> NSFont {
+        switch self {
+        case let .preferredFont(style, traits):
+            let base = NSFont.preferredFont(forTextStyle: style, compatibleWith: traitCollection)
+            guard !traits.isEmpty else { return base }
+            let descriptor = makeFontDescriptor(compatibleWith: traitCollection)
+            return NSFont(descriptor: descriptor, size: base.pointSize) ?? base
         case let .preferredFontDerivative(style, weight):
             let size = NSFont.preferredFont(forTextStyle: style, compatibleWith: traitCollection).pointSize
-            return NSFont.systemFont(ofSize: size, weight: weight).fontDescriptor
+            return weighted(NSFont.systemFont(ofSize:weight:), size, weight)
         case let .systemFont(_, size, weight):
-            return NSFont.systemFont(ofSize: size(traitCollection.preferredContentSizeCategory),
-                                     weight: weight).fontDescriptor
+            return weighted(NSFont.systemFont(ofSize:weight:),
+                              size(traitCollection.preferredContentSizeCategory), weight)
         }
     }
 }
+
+// Darling declares the weight of +systemFontOfSize:weight: as CGFloat, Apple's SDK as NSFont.Weight.
+private protocol FontWeightArgument { init(weight: NSFont.Weight) }
+extension NSFont.Weight: FontWeightArgument { init(weight: NSFont.Weight) { self = weight } }
+extension CGFloat: FontWeightArgument { init(weight: NSFont.Weight) { self = weight.rawValue } }
+
+private func weighted<Weight: FontWeightArgument>(_ make: (CGFloat, Weight) -> NSFont, _ size: CGFloat,
+                                                    _ weight: NSFont.Weight) -> NSFont {
+    make(size, Weight(weight: weight))
+}
+
+// Darling declares some of these accessors as methods, Apple's SDK as properties.
+private func read<Value: OptionSet>(_ value: Value) -> Value { value }
+private func read<Value: OptionSet>(_ method: () -> Value) -> Value { method() }
 
 public enum FontSource: CustomTextStyle {
     case useCase(FontUseCase)
@@ -111,8 +135,9 @@ extension NSFontDescriptor {
     }
 
     public func withCompatibleSymbolicTraits(_ traits: JetFontDescriptorSymbolicTraits) -> NSFontDescriptor? {
-        let added = NSFontDescriptor.SymbolicTraits(rawValue: traits.rawValue)
-        let result: NSFontDescriptor? = withSymbolicTraits(symbolicTraits.union(added))
+        var wanted = read(symbolicTraits)
+        wanted.formUnion(.init(rawValue: traits.rawValue))
+        let result: NSFontDescriptor? = withSymbolicTraits(wanted)
         return result
     }
 }
@@ -127,9 +152,7 @@ extension NSFont {
 
     public static func preferredFont(forUseWith useCase: FontUseCase,
                                      compatibleWith traitCollection: JUTraitCollection) -> NSFont {
-        let descriptor = useCase.makeFontDescriptor(compatibleWith: traitCollection)
-        return NSFont(descriptor: descriptor, size: descriptor.pointSize)
-            ?? NSFont.systemFont(ofSize: descriptor.pointSize)
+        useCase.font(traitCollection)
     }
 }
 
