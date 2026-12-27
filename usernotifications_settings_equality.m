@@ -24,7 +24,8 @@ int main(void)
 		id a = [[settings alloc] init], b = [[settings alloc] init];
 		expect(a && [a isEqual:b] && [a hash] == [b hash], "two new objects");
 		expect([a isEqual:[a copy]] && [a hash] == [[a copy] hash], "a copy");
-		id sub = [[PlainSubclass alloc] init];
+		Class plain = [PlainSubclass class];
+		id sub = [[plain alloc] init];
 		expect([a isEqual:sub] && [sub isEqual:a] && [a hash] == [sub hash], "a subclass without values of its own");
 		NSData *data = [NSKeyedArchiver archivedDataWithRootObject:a requiringSecureCoding:YES error:NULL];
 		id back = data ? [NSKeyedUnarchiver unarchivedObjectOfClass:settings fromData:data error:NULL] : nil;
