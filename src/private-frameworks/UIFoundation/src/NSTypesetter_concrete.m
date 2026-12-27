@@ -1160,11 +1160,8 @@ static void loadGlyphAndCharacterCacheForLocation(NSTypesetter_concrete *self,
                 usedRect.origin.x += alignmentDelta;
                 location.x += alignmentDelta;
             }
-            // Every part of a line is as high as the line, with its spacing. The first and the last reach the ends of the line,
-            // whatever the padding, the indents and the alignment.
-            CGFloat left = i == 0 ? NSMinX(finalRect) : NSMinX(usedRect);
-            CGFloat right = i + 1 == count ? NSMaxX(finalRect) : NSMaxX(usedRect);
-            [UIF_EXTRA_NSTypesetter(self)->_layoutManager setLineFragmentRect: NSMakeRect(left, finalY, right - left, totalH)
+            // Every part of a line has the rect of the whole line, with its spacing.
+            [UIF_EXTRA_NSTypesetter(self)->_layoutManager setLineFragmentRect: NSMakeRect(NSMinX(finalRect), finalY, NSWidth(finalRect), totalH)
                                   forGlyphRange: range
                                        usedRect: usedRect];
             [UIF_EXTRA_NSTypesetter(self)->_layoutManager setLocation: location forStartOfGlyphRange: range];
