@@ -1,0 +1,16 @@
+name: MusicKit authorization on macOS
+on: push
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-26-intel
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sw_vers
+          c() { swiftc -swift-version 5 -target x86_64-apple-macos26.0 main.swift "$@" > log 2>&1 || { grep 'error: ' log | cut -c1-170 | sort -u | head -20; exit 1; }; }
+          c -o plain; c -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __info_plist -Xlinker Info.plist -o text
+          set +e
+          for t in "plain" "plain ask" "text ask"; do echo "== $t"; perl -e 'alarm 45; exec @ARGV' ./$t < /dev/null 2>/dev/null; echo "rc $?"; done; true
