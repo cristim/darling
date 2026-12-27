@@ -14,10 +14,11 @@
 #include <unistd.h>
 
 #define MODIFIED 1009843200 // 2002-01-01
-#define BIG (1 << 20) // more than a host file system keeps in one attribute
+#define BIG ((1 << 20) + 4097) // more than a host file system keeps in one attribute, and than one block of the copy
 
 static int failures;
 static char big[BIG], got[BIG + 1];
+static const struct timeval times[2] = { { MODIFIED, 0 }, { MODIFIED, 0 } };
 static const unsigned char finderInfo[32] = { [9] = 0x0c }; // a label colour
 static const struct
 {
@@ -49,15 +50,14 @@ static void setup(int ok, const char* path)
 	}
 }
 
-static void put(const char* path)
+static void put(const char* path, const char* text)
 {
 	int fd = open(path, O_WRONLY | O_CREAT | O_EXCL, 0644);
-	setup(fd >= 0 && write(fd, "data", 4) == 4 && close(fd) == 0, path);
+	setup(fd >= 0 && write(fd, text, strlen(text)) == (ssize_t) strlen(text) && close(fd) == 0, path);
 }
 
 static void mark(const char* path, int folder, mode_t mode)
 {
-	struct timeval times[2] = { { MODIFIED, 0 }, { MODIFIED, 0 } };
 	for (int i = 0; i < (folder ? 3 : 4); i++)
 		setup(setxattr(path, attributes[i].name, attributes[i].value, attributes[i].size, 0, 0) == 0, path);
 	setup(chmod(path, mode) == 0 && utimes(path, times) == 0, path);
@@ -79,6 +79,27 @@ static void inspect(const char* dir, const char* item, int folder, mode_t mode)
 	expect((st.st_mode & 07777) == mode, path, "mode");
 }
 
+static void inspectLink(const char* dir, const char* item, const char* target)
+{
+	char path[128], text[64];
+	struct stat st;
+	snprintf(path, sizeof(path), "%s/%s", dir, item);
+	const ssize_t length = readlink(path, text, sizeof(text));
+	expect(length == (ssize_t) strlen(target) && memcmp(text, target, length) == 0, path, "link");
+	expect(lstat(path, &st) == 0 && st.st_mtime == MODIFIED, path, "modification date");
+}
+
+static int textIs(const char* path, const char* text)
+{
+	char read_[64] = { 0 };
+	int fd = open(path, O_RDONLY);
+	if (fd < 0)
+		return 0;
+	const ssize_t length = read(fd, read_, sizeof(read_) - 1);
+	close(fd);
+	return length == (ssize_t) strlen(text) && memcmp(read_, text, length) == 0;
+}
+
 static void copy(const char* source, const char* dir, int byPath, OptionBits options)
 {
 	OSStatus err;
@@ -94,6 +115,22 @@ static void copy(const char* source, const char* dir, int byPath, OptionBits opt
 			err = FSCopyObjectSync(&from, &to, NULL, NULL, options);
 	}
 	expect(err == noErr, source, "copy");
+}
+
+// Where a large attribute takes a "._" file (Darling, not APFS), a "._" file of the user's own at the target makes the
+// copy fail and stays; elsewhere the copy works and leaves it alone
+static void ownFileInTheWay(const char* dir)
+{
+	struct stat st;
+	setup(mkdir(dir, 0755) == 0, dir);
+	const int overflows = lstat("._big", &st) == 0;
+	char own[32], made[32];
+	snprintf(own, sizeof(own), "%s/._big", dir);
+	snprintf(made, sizeof(made), "%s/big", dir);
+	put(own, "mine");
+	OSStatus err = FSPathCopyObjectSync("big", dir, NULL, NULL, kFSFileOperationDefaultOptions);
+	expect(overflows ? err != noErr && lstat(made, &st) != 0 : err == noErr, dir, "status beside a file of the user");
+	expect(textIs(own, "mine"), own, "the user's file");
 }
 
 // The large resource fork, alone and inside a folder, and that no staged file is left behind
@@ -115,11 +152,11 @@ int main(void)
 {
 	char top[] = "/tmp/fs_copy_metadata.XXXXXX";
 	setup(mkdtemp(top) && chdir(top) == 0 && mkdir("folder", 0755) == 0 && mkdir("bigfolder", 0755) == 0, top);
-	put("file");
-	put("setuid");
-	put("folder/inner");
-	put("folder/setuid");
-	put("folder/a");
+	put("file", "data");
+	put("setuid", "data");
+	put("folder/inner", "data");
+	put("folder/setuid", "data");
+	put("folder/a", "data");
 	setup(link("folder/a", "folder/b") == 0 && symlink("no such/item", "link") == 0
 			&& symlink("inner", "folder/link") == 0, "links");
 	mark("file", 0, 0400);
@@ -127,36 +164,39 @@ int main(void)
 	mark("folder/inner", 0, 0400);
 	mark("folder/setuid", 0, 04755);
 	mark("folder", 1, 0500);
-
+	put("hidden", "data");
+	setup(chflags("hidden", UF_HIDDEN) == 0, "hidden");
+	setup(lutimes("link", times) == 0 && lutimes("folder/link", times) == 0, "links");
+	// an ordinary file of the user with the name a "._" file of x would have
+	setup(mkdir("dots", 0755) == 0, "dots");
+	put("dots/x", "data");
+	put("dots/._x", "mine");
+	mark("dots/x", 0, 0644);
 	memset(big, 'r', BIG);
-	put("big");
-	put("bigfolder/big");
+	put("big", "data");
+	put("bigfolder/big", "data");
 	setup(setxattr("big", XATTR_RESOURCEFORK_NAME, big, BIG, 0, 0) == 0
 			&& setxattr("bigfolder/big", XATTR_RESOURCEFORK_NAME, big, BIG, 0, 0) == 0, "big");
 
 	for (int byPath = 0; byPath < 2; byPath++)
 	{
 		const char* dir = byPath ? "P" : "D";
-		const char* items[] = { "file", "setuid", "folder", "link", "big", "bigfolder" };
+		const char* items[] = { "../file", "../setuid", "../folder", "../link", "../big", "../bigfolder", "../hidden",
+			"../dots" };
 		setup(mkdir(dir, 0755) == 0 && chdir(dir) == 0, dir);
-		for (int i = 0; i < 6; i++)
-		{
-			char source[64];
-			snprintf(source, sizeof(source), "../%s", items[i]);
-			copy(source, ".", byPath, kFSFileOperationDefaultOptions);
-		}
+		for (int i = 0; i < 8; i++)
+			copy(items[i], ".", byPath, kFSFileOperationDefaultOptions);
 		inspect(".", "file", 0, 0400);
 		inspect(".", "setuid", 0, 04755);
 		inspect(".", "folder", 1, 0500);
 		inspect(".", "folder/inner", 0, 0400);
 		inspect(".", "folder/setuid", 0, 04755);
-
-		char text[64];
-		ssize_t length = readlink("link", text, sizeof(text));
-		expect(length == 12 && memcmp(text, "no such/item", 12) == 0, dir, "link");
-		length = readlink("folder/link", text, sizeof(text));
-		expect(length == 5 && memcmp(text, "inner", 5) == 0, dir, "folder/link");
+		inspectLink(".", "link", "no such/item");
+		inspectLink(".", "folder/link", "inner");
+		inspect(".", "dots/x", 0, 0644);
+		expect(textIs("dots/._x", "mine"), dir, "the user's file beside x");
 		struct stat a, b;
+		expect(stat("hidden", &a) == 0 && (a.st_flags & UF_HIDDEN), dir, "hidden flag");
 		expect(stat("folder/a", &a) == 0 && stat("folder/b", &b) == 0 && a.st_ino != b.st_ino && a.st_nlink == 1
 				&& b.st_nlink == 1, dir, "two hard links become two files");
 
@@ -165,6 +205,7 @@ int main(void)
 		copy("../bigfolder", ".", byPath, kFSFileOperationOverwrite);
 		inspectBig(".");
 		setup(chdir("..") == 0, top);
+		ownFileInTheWay(byPath ? "R1" : "R0");
 	}
 
 	printf("%s\n", failures ? "FAILED" : "PASSED");
