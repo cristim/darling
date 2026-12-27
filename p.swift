@@ -49,6 +49,7 @@ func copy(_ descriptor: PlaceDescriptor) -> PlaceDescriptor? {
 
 		check(Place.address("a") == .address("a") && Place.address("a") != .address("A"), "addresses")
 		check(Place.coordinate(point(0, 0)) == .coordinate(point(9e-7, 9e-7)), "coordinates that are almost equal")
+		check(Place.coordinate(point(0, 0)) != .coordinate(point(1e-6, 0)) && Place.coordinate(point(.nan, 0)) != .coordinate(point(.nan, 0)), "the limit, and not a number")
 		check(Place.coordinate(point(0, 0)) != .coordinate(point(2e-6, 0)) && Place.coordinate(point(0, 0)) != .coordinate(point(0, 2e-6)), "coordinates that differ")
 		check(Place.deviceLocation(location) == .deviceLocation(location), "the same location")
 		check(Place.coordinate(point(1, 2)) != .deviceLocation(location), "a coordinate and a location")
@@ -58,6 +59,7 @@ func copy(_ descriptor: PlaceDescriptor) -> PlaceDescriptor? {
 		let encoded = try object(place), list = encoded["representations"] as? [Any]
 		check(list?.count == 4 && list?[0] as? String == "1 Test Street" && list?[1] as? [String: Double] == ["latitude": 10.5, "longitude": 20.25], "encoded representations")
 		check(encoded["commonName"] as? String == "Test Hall" && (encoded["supportingRepresentations"] as? [Any])?.count == 0, "encoded name")
+		check((encoded["internalSupportingRepresentations"] as? [Any])?.count == 0 && encoded.count == 4, "the fourth list")
 		let plain = try object(services)
 		check(plain["commonName"] == nil, "no name is encoded as no key")
 		check((plain["supportingRepresentations"] as? [[String: [String: [String: String]]]])?.first == ["serviceIdentifiers": ["_0": ["org.example.a": "1"]]], "encoded identifiers")
