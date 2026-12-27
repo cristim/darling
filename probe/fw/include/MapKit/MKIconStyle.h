@@ -22,8 +22,8 @@
 
 #import <Foundation/Foundation.h>
 // macOS only: these headers use AppKit types.
-#import <AppKit/MKPlatformColor.h>
-#import <AppKit/NSImage.h>
+#import <MapKit/MKPlatformTypes.h>
+
 
 NS_ASSUME_NONNULL_BEGIN
 
