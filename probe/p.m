@@ -1,66 +1,61 @@
+// CFLAGS: -framework Foundation
+// When a path has an extension, for plain strings and for paths that were made by appending components.
 #import <Foundation/Foundation.h>
-#define PATH_SEP 0x2f
-#define PATH_DOT 0x2e
-// Text with these in the place of an extension could be shown as another one: a space, and the signs that change the direction.
-static BOOL _isBarredInPathExtension(unichar character)
+#include <stdio.h>
+
+static int failures;
+
+static void same(NSString *path, const char *what, NSString *got, NSString *expected)
 {
-    return character == ' ' || character == 0x061c || character == 0x200e || character == 0x200f
-        || (character >= 0x202a && character <= 0x202e) || (character >= 0x2066 && character <= 0x2069);
+    if ([got isEqualToString:expected])
+    {
+        return;
+    }
+    printf("FAIL: %s of \"%s\" (%s) is \"%s\", not \"%s\"\n", what, [path UTF8String], object_getClassName(path), [got UTF8String], [expected UTF8String]);
+    failures++;
 }
 
-// Where the extension of a path is: after the last dot of its last component. There is none if it is empty or has a barred
-// character, or if the name before the dot is empty, "." or "..". *end is the length of the path without slashes at the end.
-static NSRange _pathExtensionRange(const unichar *characters, NSUInteger length, NSUInteger *end)
+static void check(NSString *path, NSString *extension, NSString *rest)
 {
-    const NSRange none = NSMakeRange(NSNotFound, 0);
-    while (length > 1 && characters[length - 1] == PATH_SEP)
-    {
-        length--;
-    }
-    *end = length;
-
-    NSUInteger start = length;
-    while (start > 0 && characters[start - 1] != PATH_DOT)
-    {
-        start--;
-        if (characters[start] == PATH_SEP || _isBarredInPathExtension(characters[start]))
-        {
-            return none;
-        }
-    }
-    if (start == 0 || start == length)
-    {
-        return none;
-    }
-
-    NSUInteger dot = start - 1, name = dot;
-    while (name > 0 && characters[name - 1] != PATH_SEP)
-    {
-        name--;
-    }
-    NSUInteger dots = 0;
-    while (name + dots < dot && characters[name + dots] == PATH_DOT)
-    {
-        dots++;
-    }
-    if (name + dots == dot && dots <= 2)
-    {
-        return none;
-    }
-    return NSMakeRange(start, length - start);
+    same(path, "extension", [path pathExtension], extension);
+    same(path, "the path without extension", [path stringByDeletingPathExtension], rest);
 }
-static int bad, total;
-static void check(NSString *s) {
-	unichar c[64]; NSUInteger n = s.length, end; [s getCharacters:c range:NSMakeRange(0, n)];
-	NSRange r = _pathExtensionRange(c, n, &end); BOOL has = r.location != NSNotFound;
-	NSString *e = has ? [s substringWithRange:r] : @"", *d = [s substringToIndex:has ? r.location - 1 : end];
-	{ NSMutableString *m = [NSMutableString stringWithString:d]; while ([m replaceOccurrencesOfString:@"//" withString:@"/" options:0 range:NSMakeRange(0, m.length)]); d = m; }
-	total++;
-	if (![e isEqualToString:s.pathExtension] || ![d isEqualToString:s.stringByDeletingPathExtension]) if (bad++ < 40) printf("DIFF [%s] apple [%s] [%s] mine [%s] [%s]\n", s.UTF8String, s.pathExtension.UTF8String, s.stringByDeletingPathExtension.UTF8String, e.UTF8String, d.UTF8String);
+
+int main(void)
+{
+    NSAutoreleasePool *pool = [NSAutoreleasePool new];
+    // A name, its extension and the name without it
+    static const unichar rightToLeft[] = { 'a', '.', 0x202e, 'b' }, mark[] = { 'a', '.', 'b', 0x200f }, isolate[] = { 'a', '.', 0x2066 };
+    NSArray *names = @[
+        @[ @"a", @"", @"a" ], @[ @"a.", @"", @"a." ], @[ @"a.b", @"b", @"a" ], @[ @"a.b.c", @"c", @"a.b" ], @[ @"a..b", @"b", @"a." ],
+        @[ @".a", @"", @".a" ], @[ @".a.b", @"b", @".a" ], @[ @"..a", @"", @"..a" ], @[ @"...a", @"", @"...a" ], @[ @"....a", @"a", @"..." ],
+        @[ @".", @"", @"." ], @[ @"..", @"", @".." ], @[ @"...", @"", @"..." ],
+        @[ @"a.b c", @"", @"a.b c" ], @[ @"a. b", @"", @"a. b" ], @[ @"a b.c", @"c", @"a b" ], @[ @" .b", @"b", @" " ],
+        @[ @"a.\u00e9", @"\u00e9", @"a" ], @[ @"a.b\tc", @"b\tc", @"a" ], @[ @"a.b:c", @"b:c", @"a" ],
+    ];
+    for (NSArray *name in names)
+    {
+        check(name[0], name[1], name[2]);
+        check([name[0] stringByAppendingString:@"/"], name[1], name[2]);
+        check([name[0] stringByAppendingString:@"//"], name[1], name[2]);
+        NSString *rest = [@"/x.y/" stringByAppendingString:name[2]];
+        check([@"/x.y/" stringByAppendingString:name[0]], name[1], rest);
+        check([@"/x.y//" stringByAppendingString:name[0]], name[1], rest);
+        check([@"/x.y" stringByAppendingPathComponent:name[0]], name[1], rest);
+    }
+    // Signs that change the direction of the text
+    NSString *barred[] = { [NSString stringWithCharacters:rightToLeft length:4], [NSString stringWithCharacters:mark length:4],
+        [NSString stringWithCharacters:isolate length:3] };
+    for (int i = 0; i < 3; i++)
+    {
+        check(barred[i], @"", barred[i]);
+        check([@"/x" stringByAppendingPathComponent:barred[i]], @"", [@"/x/" stringByAppendingString:barred[i]]);
+    }
+    check(@"", @"", @"");
+    check(@"/", @"", @"/");
+    check(@"//", @"", @"/");
+
+    puts(failures ? "FAILED" : "PASS");
+    [pool drain];
+    return failures != 0;
 }
-int main(void) { setvbuf(stdout, NULL, _IOLBF, 0); static const char al[] = "a./ ";
-	{ NSString *b = @"a."; printf("barred"); for (int i = 1; i < 0x10000; i++) if (i != 0x2f && i != 0x2e && (i < 0xd800 || i > 0xdfff)) @autoreleasepool { unichar u = i; if (![b stringByAppendingString:[NSString stringWithCharacters:&u length:1]].pathExtension.length) printf(" %x", i); } puts(""); }
-	for (int n = 0; n <= 7; n++) for (int k = 0; k < 1 << (2 * n); k++) @autoreleasepool { char b[8] = {0}; for (int i = 0; i < n; i++) b[i] = al[k >> (2 * i) & 3]; check([NSString stringWithUTF8String:b]); }
-	printf("paths %d different %d\n", total, bad); total = bad = 0;
-	for (int i = 1; i < 0x10000; i++) if ((i < 0xd800 || i > 0xdfff) && i != '/') @autoreleasepool { unichar u = i; NSString *x = [NSString stringWithCharacters:&u length:1]; check([@"a." stringByAppendingString:x]); check([NSString stringWithFormat:@"a.b%@c", x]); check([x stringByAppendingString:@".b"]); }
-	printf("characters %d different %d\n", total, bad); return 0; }
