@@ -1,0 +1,22 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/uikit-textfmt8']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          M=$(xcrun --sdk macosx --show-sdk-path)
+          F="-isysroot $M -iframework $M/System/iOSSupport/System/Library/Frameworks"
+          xcrun clang -target x86_64-apple-ios18.0-macabi $F -fobjc-arc beh.m -framework UIKit -framework Foundation -o beh 2>err.txt; echo "SY compile rc=$?"; grep -m4 'error:' err.txt | sed 's/.*error:/SY error:/'
+          ./beh; echo "SY exit $?"
+          xcrun swiftc -target x86_64-apple-ios18.0-macabi -sdk $M -Fsystem $M/System/iOSSupport/System/Library/Frameworks -I $M/System/iOSSupport/usr/lib/swift -o group group.swift 2>err.txt; echo "SY group compile rc=$?"; grep -m4 'error:' err.txt | sed 's/.*error:/SY error:/'
+          ./group | sed 's/^/SY apple group /'
