@@ -14,7 +14,7 @@ static void run(const char *what, void (^block)(void)) {
 static void obj(id o) { printf("%s <%s>", o ? [[o description] UTF8String] : "nil", o ? class_getName(object_getClass(o)) : "-"); }
 #define R(...) run([NSString stringWithFormat:__VA_ARGS__].UTF8String, ^
 int main(void) {
-	setvbuf(stdout, NULL, _IOFBF, 1 << 16); lib = dlopen("/System/Library/PrivateFrameworks/NewsCore.framework/NewsCore", RTLD_NOW);
+	setvbuf(stdout, NULL, _IOFBF, 1 << 16); lib = dlopen(getenv("LIB"), RTLD_NOW);
 	printf("lib %d\n", lib != NULL); void (^say)(id) = ^(id o) { printf("%s ", o ? class_getName(object_getClass(o)) : "nil"); if (o) printf("%s", [[[o description] stringByReplacingOccurrencesOfString:NSHomeDirectory() withString:@"~"] UTF8String]); };
 	static dispatch_semaphore_t d; d = dispatch_semaphore_create(0); static dispatch_queue_t plain, util; plain = dispatch_queue_create("plain", 0);
 	util = dispatch_queue_create("util", dispatch_queue_attr_make_with_qos_class(0, QOS_CLASS_UTILITY, 0));
