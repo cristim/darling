@@ -1,0 +1,14 @@
+name: place descriptor probe
+on: push
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - timeout-minutes: 8
+        run: |
+          sw_vers
+          if swiftc -target x86_64-apple-macosx26.4 -parse-as-library p.swift -o p > log 2>&1; then perl -e 'alarm 120; exec @ARGV' ./p < /dev/null 2>/dev/null || echo "rc $?"; else grep -m6 -oE 'p.swift:[0-9:]* error: .*' log | cut -c1-170; fi
