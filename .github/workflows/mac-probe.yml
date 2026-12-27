@@ -1,4 +1,4 @@
-name: path and promise tests
+name: location and notification tests
 on: push
 permissions: {}
 jobs:
@@ -11,8 +11,17 @@ jobs:
         persist-credentials: false
     - run: |
         sw_vers
-        for t in abbreviate-tilde-paths; do
+        for t in corelocation_significant_changes usernotifications_settings_macos12; do
           echo "== $t"
-          clang -F. $(sed -n 's#^// CFLAGS: ##p' $t.m) $t.m -o $t
-          perl -e 'alarm 120; exec @ARGV' ./$t || echo "P exit $? $t"
+          clang -fobjc-exceptions $(sed -n 's#^// CFLAGS: ##p' $t.m) $t.m -o $t || continue
+          perl -e 'alarm 100; exec @ARGV' ./$t || echo "P exit $? $t"
+          A=$PWD/$t.app; mkdir -p $A/Contents/MacOS; mv $t $A/Contents/MacOS/$t
+          plutil -create xml1 $A/Contents/Info.plist
+          plutil -insert CFBundleIdentifier -string org.example.probe $A/Contents/Info.plist
+          plutil -insert CFBundleExecutable -string $t $A/Contents/Info.plist
+          plutil -insert CFBundlePackageType -string APPL $A/Contents/Info.plist
+          plutil -insert NSLocationUsageDescription -string probe $A/Contents/Info.plist
+          codesign -s - $A
+          echo "== $t in an application"
+          perl -e 'alarm 100; exec @ARGV' $A/Contents/MacOS/$t || echo "P exit $? $t"
         done
