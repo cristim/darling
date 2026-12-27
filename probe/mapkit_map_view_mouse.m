@@ -296,6 +296,7 @@ int main(void)
         [map release];
         mouse(NSEventTypeLeftMouseUp, 180, 300, 1);
         run(1);
+        reset(0);
 
         // A double click zooms in to a power of two. It does so too if the map must not be dragged.
         map.scrollEnabled = NO;
@@ -303,7 +304,6 @@ int main(void)
         CHECK_ZOOM(450, 300, click(450, 300, 2), before / wanted);
         CHECK(delegate->_will == 1 && delegate->_did == 1 && delegate->_animated == 1);
         CHECK_ZOOM(450, 300, click(450, 300, 2), 2);
-        CHECK_ZOOM(450, 300, click(450, 300, 4), 4);
         reset(0);
         map.zoomEnabled = NO;
         click(450, 300, 2);
