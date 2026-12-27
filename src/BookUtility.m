@@ -163,23 +163,33 @@ EXPORT CGRect CGRectCenterRectInRect(CGRect rect, CGRect target)
 	return CGRectMakeWithCenterAndSize(CGRectGetCenterNoRounding(target), rect.size);
 }
 
-// As large as possible with the same proportions, in the middle of the target
+// As large as possible with the same proportions, in the middle of the target.
+// QUIRK: a negative side of the rect stays negative in the size, but the origin is that of the positive size.
 EXPORT CGRect CGRectFitRectInRectAbsoluteNoRounding(CGRect rect, CGRect target)
 {
 	CGFloat scale = CGSizeScaleThatFitsInCGSize(rect.size, target.size);
 	CGSize size = isfinite(scale) ? CGSizeScale(rect.size, scale) : CGSizeZero;
-	return CGRectMakeWithCenterAndSize(CGRectGetCenterNoRounding(target), size);
+	CGPoint center = CGRectGetCenterNoRounding(target);
+	return CGRectMake(center.x - fabs(size.width) / 2, center.y - fabs(size.height) / 2, size.width, size.height);
 }
 
-// QUIRK: the origin of the target does not count, the result is relative to it. Rounded outwards.
+// QUIRK: for the two functions below the origin of the target does not count, the result is relative to it.
+static CGRect fitInSize(CGRect rect, CGSize target)
+{
+	CGRect fit = CGRectFitRectInRectAbsoluteNoRounding(rect, CGRectMakeWithSize(target));
+	fit.size = CGSizeMake(fabs(fit.size.width), fabs(fit.size.height));
+	return fit;
+}
+
+// Rounded outwards
 EXPORT CGRect CGRectFitRectInRect(CGRect rect, CGRect target)
 {
-	return CGRectIntegral(CGRectFitRectInRectAbsoluteNoRounding(rect, CGRectMakeWithSize(target.size)));
+	return CGRectIntegral(fitInSize(rect, target.size));
 }
 
-// The same with the origin and the size rounded down
+// The origin and the size rounded down
 EXPORT CGRect CGRectFitRectInRectClip(CGRect rect, CGRect target)
 {
-	CGRect fit = CGRectStandardize(CGRectFitRectInRectAbsoluteNoRounding(rect, CGRectMakeWithSize(target.size)));
+	CGRect fit = fitInSize(rect, target.size);
 	return CGRectMake(floor(fit.origin.x), floor(fit.origin.y), floor(fit.size.width), floor(fit.size.height));
 }
