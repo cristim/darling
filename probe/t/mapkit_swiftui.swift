@@ -140,9 +140,11 @@ var windows: [NSWindow] = []
 		return map.overlays[1] is MKCircle && line.lineWidth == 3 && isRegion(map, 10.5456, 20.477, 1.4513, 0.03)
 	}
 	let gradient = LinearGradient(colors: [.red, .blue], startPoint: .top, endPoint: .bottom)
-	cases.add("gradient", Map { Marker("abc", coordinate: one).tint(gradient) }) { map in
-		guard let view = map.view(for: map.annotations[0]) as? MKMarkerAnnotationView, let color = view.markerTintColor?.usingColorSpace(.sRGB) else { return false }
-		return color.redComponent > 0.9 && color.blueComponent < 0.4
+	cases.add("gradients", Map { Marker("abc", coordinate: one).tint(gradient); Marker("abc", coordinate: two).tint(Color.red.gradient) }) { map in
+		map.annotations.count == 2 && map.annotations.allSatisfy {
+			guard let color = (map.view(for: $0) as? MKMarkerAnnotationView)?.markerTintColor?.usingColorSpace(.sRGB) else { return false }
+			return color.redComponent > 0.9 && color.greenComponent < 0.5 && color.blueComponent < 0.5
+		}
 	}
 	let yes = windows.count > 0, none: MapCircle? = nil
 	cases.add("conditions", Map {

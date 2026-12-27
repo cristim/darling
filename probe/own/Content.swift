@@ -43,7 +43,14 @@ struct MapContentTraits {
 // GUESS: any other style has no effect.
 private func color(of style: some ShapeStyle) -> Color? {
 	if let color = style as? Color { return color }
-	return Mirror(reflecting: style).children.lazy.compactMap { ($0.value as? Gradient)?.stops.first?.color }.first
+	return firstColor(of: style, depth: 3)
+}
+
+/// Color.gradient keeps its Gradient in an object, other styles have it in a property.
+private func firstColor(of value: Any, depth: Int) -> Color? {
+	if let gradient = value as? Gradient { return gradient.stops.first?.color }
+	guard depth > 0 else { return nil }
+	return Mirror(reflecting: value).children.lazy.compactMap { firstColor(of: $0.value, depth: depth - 1) }.first
 }
 
 struct MapContentList {
