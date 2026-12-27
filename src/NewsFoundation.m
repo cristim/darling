@@ -12,6 +12,7 @@
 DARLING_STUB_CLASS(NFLazy)
 DARLING_STUB_CLASS(NFPromise)
 
+// GUESS from the name: an os_unfair_lock, and no methods other than those of NSLocking.
 __attribute__((visibility("default")))
 @interface NFUnfairLock : NSObject <NSLocking> {
 	os_unfair_lock _lock;
@@ -43,7 +44,7 @@ EXPORT BOOL NFInternalBuild(void)
 	return NO;
 }
 
-// The displays here have no extended colors.
+// Stub: the displays are not asked, so this is wrong for a display with a wide gamut.
 EXPORT BOOL NFDeviceHasExtendedColorDisplay(void)
 {
 	return NO;

@@ -38,6 +38,7 @@ EXPORT NSString *const NSSSafariSearchCampaignID = @"NSSSafariSearchCampaignID";
 EXPORT NSString *const NSSSpotlightArticleDomainIdentifier = @"NSSSpotlightArticleDomainIdentifier";
 
 // Stub: the items are not known, so nothing is deleted.
+// GUESS from the name: one argument and no result.
 EXPORT void NSSDestroyUserDefaultsDataWithItems(id items)
 {
 	NSLog(@"STUB: NSSDestroyUserDefaultsDataWithItems does not delete anything");

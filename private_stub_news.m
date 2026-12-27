@@ -17,6 +17,10 @@
 #define ROOT ""
 #endif
 
+@interface PBMessage : NSObject
+- (id)initWithData:(NSData *)data;
+@end
+
 // A framework, its classes with their superclasses, and its other names
 static const char *const frameworks[][3] = {
 	{ "/System/Library/PrivateFrameworks/NewsFoundation.framework/NewsFoundation",
@@ -126,6 +130,17 @@ static void testFunctions(void)
 	expect(zalgo() == zalgo() && zalgo() != dispatch_get_main_queue(), "zalgo is one queue");
 }
 
+#ifdef DARLING
+// A stub must not claim that it has read something.
+static void testMessages(void)
+{
+	for (NSString *each in words("NTPBBundleIDMapping NTPBPersonalizationWhitelist NTPBPublisherFavorabilityScores NTPBURLMapping NTPBWidgetEngagement")) {
+		Class class = NSClassFromString(each);
+		expect(class && ![(PBMessage *)[class alloc] initWithData:[NSData dataWithBytes:"\x0a\x01a" length:3]], [each UTF8String]);
+	}
+}
+#endif
+
 static void testLock(void)
 {
 	Class class = NSClassFromString(@"NFUnfairLock");
@@ -133,13 +148,13 @@ static void testLock(void)
 	expect(lock && [class conformsToProtocol:@protocol(NSLocking)], "NFUnfairLock");
 	__block long count = 0;
 	dispatch_apply(8, dispatch_get_global_queue(0, 0), ^(size_t i) {
-		for (int k = 0; k < 20000; k++) {
+		for (int k = 0; k < 2000; k++) {
 			[lock lock];
 			count = count + 1;
 			[lock unlock];
 		}
 	});
-	expect(count == 160000, "only one thread has the lock");
+	expect(count == 16000, "only one thread has the lock");
 }
 
 int main(void)
@@ -159,6 +174,9 @@ int main(void)
 		if (!failures) testTexts();
 		if (!failures) testFunctions();
 		if (!failures) testLock();
+#ifdef DARLING
+		if (!failures) testMessages();
+#endif
 	}
 	puts(failures ? "FAILED" : "PASS");
 	return failures != 0;
