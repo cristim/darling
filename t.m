@@ -26,11 +26,15 @@ int main(void) {
         NSGraphicsContext *flipped = [NSGraphicsContext graphicsContextWithCGContext: [context CGContext] flipped: YES];
         CHECK([flipped isMemberOfClass: bitmapContext] && [flipped isFlipped]);
 
-        // A context that does not draw into a bitmap is of another class.
+        // A context for a PDF is of the same class, one for a window is not.
         CGContextRef pdf = CGPDFContextCreate(CGDataConsumerCreateWithCFData((CFMutableDataRef)[NSMutableData data]), NULL, NULL);
         CHECK(pdf != NULL);
-        CHECK(![[NSGraphicsContext graphicsContextWithCGContext: pdf flipped: NO] isKindOfClass: bitmapContext]);
+        CHECK([[NSGraphicsContext graphicsContextWithCGContext: pdf flipped: NO] isMemberOfClass: bitmapContext]);
         CGContextRelease(pdf);
+        NSWindow *window = [[[NSWindow alloc] initWithContentRect: NSMakeRect(0, 0, 50, 50) styleMask: 0 backing: NSBackingStoreBuffered
+            defer: NO] autorelease];
+        [window setReleasedWhenClosed: NO];
+        CHECK(![[NSGraphicsContext graphicsContextWithWindow: window] isKindOfClass: bitmapContext]);
 
         // It still draws.
         [NSGraphicsContext saveGraphicsState];
