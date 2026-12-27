@@ -1,0 +1,20 @@
+name: paperkit catalyst probe
+on: push
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: probe
+        run: |
+          sw_vers; cd probe; SDK=$(xcrun --show-sdk-path); I="$SDK/System/iOSSupport"; X=t.app/Contents; mkdir -p $X/MacOS
+          printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>org.darlinghq.probe.appintents</string><key>CFBundleExecutable</key><string>probe</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleName</key><string>probe</string></dict></plist>' > $X/Info.plist
+          # Only yes or no: the messages of the compiler could name declarations that no source of ours has.
+          for v in 17.0 18.4 26.0; do echo "=== ios $v"; for f in c/*.swift; do ( r=no; swiftc -typecheck -swift-version 5 -parse-as-library -target x86_64-apple-ios$v-macabi -sdk "$SDK" -F "$I/System/Library/Frameworks" -I "$I/usr/lib/swift" $f > /dev/null 2>&1 && r=yes; echo "$(basename $f .swift) $r" ) & done; wait; done
+          echo "=== done"
