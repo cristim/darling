@@ -11,4 +11,4 @@ jobs:
       - run: |
           sw_vers
           swiftc -target x86_64-apple-macos26.4 main.swift -o t > log 2>&1 || { grep ' error: ' log | cut -c1-150; exit 1; }
-          perl -e 'alarm 60; exec @ARGV' ./t < /dev/null > out 2>/dev/null; echo "rc $?"; grep -c '^ok:' out; grep '^FAIL:' out || true
+          perl -e 'alarm 60; exec @ARGV' ./t < /dev/null > out 2>/dev/null; echo "rc $?"; grep -c '^ok:' out; grep -E '^(FAIL|PASS)' out
