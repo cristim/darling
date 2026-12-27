@@ -1,95 +1,230 @@
-// What a presentation layer shows for the documented animation options. Public API; prints numbers only.
+// CFLAGS: -fno-objc-arc -framework AppKit -framework QuartzCore
+//
+// The values a presentation layer shows for the documented options of property animations:
+// fromValue, toValue and byValue in every combination, additive and cumulative, several
+// animations of a property, key paths of a component, and time outside the active duration.
+// The expected values were observed on macOS 26.7.3.
 #import <AppKit/AppKit.h>
 #import <QuartzCore/QuartzCore.h>
+#include <math.h>
 #include <stdio.h>
-static CALayer *root, *layer; static CAShapeLayer *shape; static CAGradientLayer *gradient;
-static void show(const char *label, id v) {
-  printf("%-34s ", label);
-  if (!v) printf("nil");
-  else if (CFGetTypeID((CFTypeRef)v) == CGColorGetTypeID()) { const CGFloat *c = CGColorGetComponents((CGColorRef)v); for (size_t i = 0; i < CGColorGetNumberOfComponents((CGColorRef)v); i++) printf("%.4f ", c[i]); }
-  else if ([v isKindOfClass:[NSNumber class]]) printf("%.4f", [v doubleValue]);
-  else if ([v isKindOfClass:[NSArray class]]) { for (id x in v) if ([x isKindOfClass:[NSNumber class]]) printf("%.4f ", [x doubleValue]); else printf("? "); }
-  else if ([v isKindOfClass:[NSValue class]]) {
-    const char *t = [v objCType]; NSUInteger n = 0; NSGetSizeAndAlignment(t, &n, NULL); CGFloat d[16] = {0};
-    if (n <= sizeof d) { [v getValue:d]; for (NSUInteger i = 0; i < n / sizeof(CGFloat); i++) printf("%.4f ", d[i]); }
-  } else printf("other");
-  printf("\n"); fflush(stdout);
+
+static int failures;
+static CALayer *layer;
+
+static void check(int line, const char *what, const CGFloat *got, const double *want, int count) {
+    BOOL same = got != NULL;
+
+    for (int i = 0; same && i < count; i++)
+        same = fabs(got[i] - want[i]) < 0.002;
+    if (same)
+        return;
+    failures++;
+    printf("FAIL line %d: %s:", line, what);
+    for (int i = 0; i < count; i++)
+        printf(" %.4f (want %.4f)", got != NULL ? got[i] : NAN, want[i]);
+    printf("\n");
 }
-static void run(const char *label, CALayer *l, NSString *read, NSArray *anims) {
-  @autoreleasepool { @try {
-    int i = 0; for (CAAnimation *a in anims) [l addAnimation:a forKey:[NSString stringWithFormat:@"k%d", i++]];
+
+// Adds the animations in order and returns the presentation layer.
+static CALayer *shown(NSArray *animations) {
+    int i = 0;
+
+    [layer removeAllAnimations];
+    for (CAAnimation *animation in animations)
+        [layer addAnimation: animation forKey: [NSString stringWithFormat: @"key%d", i++]];
     [CATransaction flush];
-    show(label, [[l presentationLayer] valueForKeyPath:read]);
-  } @catch (NSException *e) { printf("%-34s raised %s\n", label, e.name.UTF8String); }
-  [l removeAllAnimations]; [CATransaction flush]; }
+    return [layer presentationLayer];
 }
-static id at(CAPropertyAnimation *a, double t) { a.speed = 0; a.timeOffset = t; a.duration = 1; if (!a.timingFunction) a.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionLinear]; a.removedOnCompletion = NO; return a; }
-static CABasicAnimation *B(NSString *k, id f, id to, id by, double t) { CABasicAnimation *a = [CABasicAnimation animationWithKeyPath:k]; a.fromValue = f; a.toValue = to; a.byValue = by; return at(a, t); }
-static CAKeyframeAnimation *K(NSString *k, NSArray *v, double t) { CAKeyframeAnimation *a = [CAKeyframeAnimation animationWithKeyPath:k]; a.values = v; return at(a, t); }
-static id add(CAPropertyAnimation *a) { a.additive = YES; return a; }
-static id cum(CAPropertyAnimation *a, float n) { a.cumulative = YES; a.repeatCount = n; return a; }
-static id vf(CAPropertyAnimation *a, NSString *n) { a.valueFunction = [CAValueFunction functionWithName:n]; return a; }
-#define P(x, y) [NSValue valueWithPoint:NSMakePoint(x, y)]
-#define R(x, y, w, h) [NSValue valueWithRect:NSMakeRect(x, y, w, h)]
-#define T(t) [NSValue valueWithCATransform3D:t]
-static id col(CGFloat r, CGFloat g, CGFloat b, CGFloat a) { return (id)[NSColor colorWithSRGBRed:r green:g blue:b alpha:a].CGColor; }
-int main(void) { @autoreleasepool {
-  [NSApplication sharedApplication];
-  NSWindow *w = [[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,200,200) styleMask:NSWindowStyleMaskBorderless backing:NSBackingStoreBuffered defer:NO];
-  NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0,0,200,200)]; root = [CALayer layer]; v.layer = root; v.wantsLayer = YES; w.contentView = v; [w orderFront:nil];
-  [CATransaction begin]; [CATransaction setDisableActions:YES];
-  layer = [CALayer layer]; layer.bounds = CGRectMake(0,0,20,30); layer.position = CGPointMake(50,60); layer.cornerRadius = 10; layer.backgroundColor = (CGColorRef)col(.2,.4,.6,.5); [root addSublayer:layer];
-  shape = [CAShapeLayer layer]; shape.strokeEnd = .8; shape.lineWidth = 3; [root addSublayer:shape];
-  gradient = [CAGradientLayer layer]; gradient.colors = @[col(0,0,0,1), col(1,1,1,1)]; gradient.locations = @[@0, @1]; [root addSublayer:gradient];
-  [CATransaction commit]; [CATransaction flush];
-  NSString *c = @"cornerRadius", *t = @"transform";
-#define SET(x) [CATransaction begin]; [CATransaction setDisableActions:YES]; layer.transform = x; [CATransaction commit]; [CATransaction flush]
-  CATransform3D S = CATransform3DMakeScale(2,3,1), M = CATransform3DMakeTranslation(4,8,0), Q = CATransform3DMakeRotation(1,0,0,1);
-  SET(S);
-  printf("-- model scale 2 3\n");
-  run("none", layer, t, @[]);
-  run("rotateZ 1..1", layer, t, @[vf(B(t,@1,@1,nil,.25), kCAValueFunctionRotateZ)]);
-  run("+rotateZ 1..1", layer, t, @[add(vf(B(t,@1,@1,nil,.25), kCAValueFunctionRotateZ))]);
-  run("rotateZ from 1 only", layer, t, @[vf(B(t,@1,nil,nil,.25), kCAValueFunctionRotateZ)]);
-  run("rotateZ from 1 by 2", layer, t, @[vf(B(t,@1,nil,@2,.25), kCAValueFunctionRotateZ)]);
-  run("rotateZ to 1 by 2", layer, t, @[vf(B(t,nil,@1,@2,.25), kCAValueFunctionRotateZ)]);
-  run("rotateZ by 2 only", layer, t, @[vf(B(t,nil,nil,@2,.25), kCAValueFunctionRotateZ)]);
-  run("scale 5 as number", layer, t, @[vf(B(t,@5,@5,nil,.25), kCAValueFunctionScale)]);
-  run("from Q by M", layer, t, @[B(t,T(Q),nil,T(M),1)]);
-  run("from Q by M at 0", layer, t, @[B(t,T(Q),nil,T(M),0)]);
-  run("to Q by M at 0", layer, t, @[B(t,nil,T(Q),T(M),0)]);
-  run("by Q at 1", layer, t, @[B(t,nil,nil,T(Q),1)]);
-  run("Q then +M", layer, t, @[B(t,T(Q),T(Q),nil,.25), add(B(t,T(M),T(M),nil,.25))]);
-  run("+M then +Q", layer, t, @[add(B(t,T(M),T(M),nil,.25)), add(B(t,T(Q),T(Q),nil,.25))]);
-  run("rotation.z 1 then M", layer, t, @[B(@"transform.rotation.z",@1,@1,nil,.25), B(t,T(M),T(M),nil,.25)]);
-  run("M then rotation.z 1", layer, t, @[B(t,T(M),T(M),nil,.25), B(@"transform.rotation.z",@1,@1,nil,.25)]);
-  CATransform3D MQ = CATransform3DConcat(M,Q);
-  run("cumulative I..MQ at 1", layer, t, @[cum(B(t,T(CATransform3DIdentity),T(MQ),nil,1),3)]);
-  run("cumulative M..Q at 1", layer, t, @[cum(B(t,T(M),T(Q),nil,1),3)]);
-  run("cumulative M..Q at 2", layer, t, @[cum(B(t,T(M),T(Q),nil,2),3)]);
-  run("cumulative Q..M at 2", layer, t, @[cum(B(t,T(Q),T(M),nil,2),3)]);
-  run("blend S(2,3,1)..Rx(1) at .5", layer, t, @[B(t,T(S),T(CATransform3DMakeRotation(1,1,0,0)),nil,.5)]);
-  run("blend I..Rz(3) at .5", layer, t, @[B(t,T(CATransform3DIdentity),T(CATransform3DMakeRotation(3,0,0,1)),nil,.5)]);
-  CGMutablePathRef p = CGPathCreateMutable(); CGPathMoveToPoint(p,0,0,0); CGPathAddLineToPoint(p,0,10,0); CGPathAddLineToPoint(p,0,10,30);
-  for (int i = 0; i < 3; i++) { CAKeyframeAnimation *a = K(@"position",nil,.75); a.path = p; a.rotationMode = kCAAnimationRotateAuto; if (i == 1) a.additive = YES;
-    NSArray *l = i == 2 ? @[a, B(t,T(M),T(M),nil,.25)] : @[a]; run(i == 0 ? "path, rotation auto" : i == 1 ? "additive path, rotation auto" : "path rotation auto then M", layer, t, l); }
-  { CAKeyframeAnimation *a = K(@"position",nil,.75); a.path = p; a.rotationMode = kCAAnimationRotateAuto; run("M then path rotation auto", layer, t, @[B(t,T(M),T(M),nil,.25), a]);
-    a = K(@"position",@[P(0,0),P(0,10)],.5); a.rotationMode = kCAAnimationRotateAuto; run("values, rotation auto", layer, t, @[a]);
-    a = K(@"position",nil,.5); a.path = p; a.rotationMode = kCAAnimationRotateAuto; run("path, rotation auto, at corner", layer, t, @[a]);
-    a = K(@"position",nil,.25); a.path = p; a.timingFunctions = @[[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseIn],[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionLinear]]; run("path timingFunctions easeIn", layer, @"position", @[a]);
-    a = K(@"position",nil,.25); a.path = p; a.values = @[P(7,7),P(7,7)]; run("path and values", layer, @"position", @[a]);
-    a = K(@"position",nil,1.25); a.path = p; run("path cumulative at 1.25", layer, @"position", @[cum(a,3)]);
-    CGMutablePathRef one = CGPathCreateMutable(); CGPathMoveToPoint(one,0,5,6); a = K(@"position",nil,.25); a.path = one; run("path of one point", layer, @"position", @[a]);
-    a = K(@"anchorPoint",nil,.25); a.path = p; run("path of anchorPoint", layer, @"anchorPoint", @[a]); }
-  SET(CATransform3DIdentity);
-  printf("-- order by beginTime? model 10\n");
-  { double now = CACurrentMediaTime(); id v[2]; for (int o = 0; o < 2; o++) { for (int i = 0; i < 2; i++) { CABasicAnimation *a = [CABasicAnimation animationWithKeyPath:c]; a.fromValue = a.toValue = i ? @6 : @4; a.duration = 1000; a.beginTime = now - (i ^ o ? 10 : 20); v[i] = a; } run(o ? "4 (later begin) then 6 (earlier)" : "4 (earlier begin) then 6 (later)", layer, c, @[v[0], v[1]]); } }
-  { CABasicAnimation *a = [CABasicAnimation animationWithKeyPath:c]; a.fromValue = a.toValue = @4; a.duration = 1000; run("running 4 then paused 6", layer, c, @[a, B(c,@6,@6,nil,.25)]); a = [CABasicAnimation animationWithKeyPath:c]; a.fromValue = a.toValue = @4; a.duration = 1000; run("paused 6 then running 4", layer, c, @[B(c,@6,@6,nil,.25), a]); }
-  [layer addAnimation:B(c,@4,@4,nil,.25) forKey:@"a"]; [layer addAnimation:B(c,@6,@6,nil,.25) forKey:@"b"]; [layer addAnimation:B(c,@8,@8,nil,.25) forKey:@"a"]; [CATransaction flush]; show("a 4, b 6, a again 8", [[layer presentationLayer] valueForKey:c]);
-  for (NSString *k in [layer animationKeys]) printf("key %s\n", k.UTF8String); [layer removeAllAnimations]; [CATransaction flush];
-  printf("-- finished, kept by fillMode forwards: 2..6\n");
-  for (int i = 0; i < 4; i++) { CABasicAnimation *a = B(c,@2,@6,nil,0); a.speed = 1; a.beginTime = CACurrentMediaTime() - 100; a.fillMode = kCAFillModeForwards; a.cumulative = i & 1; a.repeatCount = 2.5; a.autoreverses = i >> 1; char s[64]; snprintf(s,64,"repeat 2.5 cumulative %d reverse %d",i&1,i>>1); run(s, layer, c, @[a]); a.repeatCount = 3; snprintf(s,64,"repeat 3 cumulative %d reverse %d",i&1,i>>1); run(s, layer, c, @[a]); }
-  { CABasicAnimation *a = B(c,@2,@6,nil,0); a.speed = 1; a.beginTime = CACurrentMediaTime() - 100; run("finished, fillMode removed", layer, c, @[a]); a.beginTime = CACurrentMediaTime() + 100; run("not begun, fillMode removed", layer, c, @[a]); a.fillMode = kCAFillModeBackwards; run("not begun, fillMode backwards", layer, c, @[a]); }
-  printf("-- wrong values, model 10\n");
-  run("point for a number", layer, c, @[B(c,P(1,2),P(3,4),nil,.25)]); run("number for a point", layer, @"position", @[B(@"position",@1,@2,nil,.25)]); run("string for a number", layer, c, @[B(c,@"3",@"3",nil,.25)]);
-} return 0; }
+
+#define RADIUS(want, ...) do { CGFloat got = [shown(@[__VA_ARGS__]) cornerRadius]; \
+    check(__LINE__, #__VA_ARGS__, &got, (double[]){want}, 1); } while (0)
+#define POSITION(x, y, ...) do { CGPoint got = [shown(@[__VA_ARGS__]) position]; \
+    check(__LINE__, #__VA_ARGS__, &got.x, (double[]){x, y}, 2); } while (0)
+#define BOUNDS(x, y, w, h, ...) do { CGRect got = [shown(@[__VA_ARGS__]) bounds]; \
+    check(__LINE__, #__VA_ARGS__, &got.origin.x, (double[]){x, y, w, h}, 4); } while (0)
+#define COLOR(r, g, b, a, ...) do { CGColorRef got = [shown(@[__VA_ARGS__]) backgroundColor]; \
+    check(__LINE__, #__VA_ARGS__, got != NULL ? CGColorGetComponents(got) : NULL, (double[]){r, g, b, a}, 4); } while (0)
+
+// Stopped `time` seconds after it began; it lasts one second.
+static id stopped(CAPropertyAnimation *animation, double time) {
+    animation.duration = 1;
+    animation.speed = 0;
+    animation.timeOffset = time;
+    animation.timingFunction = [CAMediaTimingFunction functionWithName: kCAMediaTimingFunctionLinear];
+    animation.removedOnCompletion = NO;
+    return animation;
+}
+
+static id basic(NSString *keyPath, id from, id to, id by) {
+    CABasicAnimation *animation = [CABasicAnimation animationWithKeyPath: keyPath];
+
+    animation.fromValue = from;
+    animation.toValue = to;
+    animation.byValue = by;
+    return stopped(animation, 0.25);
+}
+
+static id frames(NSString *keyPath, NSArray *values) {
+    CAKeyframeAnimation *animation = [CAKeyframeAnimation animationWithKeyPath: keyPath];
+
+    animation.values = values;
+    return stopped(animation, 0.25);
+}
+
+static id additive(CAPropertyAnimation *animation) {
+    animation.additive = YES;
+    return animation;
+}
+
+static id cumulative(CAPropertyAnimation *animation, double time) {
+    animation.cumulative = YES;
+    animation.repeatCount = 3;
+    animation.timeOffset = time;
+    return animation;
+}
+
+static id reversing(CAPropertyAnimation *animation) {
+    animation.autoreverses = YES;
+    return animation;
+}
+
+// Began `ago` seconds ago and runs
+static id running(CAPropertyAnimation *animation, double ago, NSString *fillMode) {
+    animation.speed = 1;
+    animation.timeOffset = 0;
+    animation.beginTime = CACurrentMediaTime() - ago;
+    animation.fillMode = fillMode;
+    return animation;
+}
+
+#define P(x, y) [NSValue valueWithPoint: NSMakePoint(x, y)]
+#define R(x, y, w, h) [NSValue valueWithRect: NSMakeRect(x, y, w, h)]
+
+static id color(CGFloat red, CGFloat green, CGFloat blue, CGFloat alpha) {
+    CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    CGColorRef made = CGColorCreate(space, (CGFloat[]){red, green, blue, alpha});
+
+    CGColorSpaceRelease(space);
+    return [(id) made autorelease];
+}
+
+int main(void) {
+    @autoreleasepool {
+        [NSApplication sharedApplication];
+        NSWindow *window = [[NSWindow alloc] initWithContentRect: NSMakeRect(0, 0, 200, 200)
+                                                       styleMask: NSBorderlessWindowMask
+                                                         backing: NSBackingStoreBuffered
+                                                           defer: NO];
+        [[window contentView] setWantsLayer: YES];
+        [window orderFront: nil];
+        [CATransaction begin];
+        [CATransaction setDisableActions: YES];
+        layer = [CALayer layer];
+        layer.bounds = CGRectMake(0, 0, 20, 30);
+        layer.position = CGPointMake(50, 60);
+        layer.cornerRadius = 10;
+        layer.backgroundColor = (CGColorRef) color(.2, .4, .6, .5);
+        [[[window contentView] layer] addSublayer: layer];
+        [CATransaction commit];
+        [CATransaction flush];
+
+        NSString *radius = @"cornerRadius", *fill = @"backgroundColor";
+
+        // What is missing of from, to and by comes from the layer
+        RADIUS(10, basic(radius, nil, nil, nil));
+        RADIUS(4, basic(radius, @2, nil, nil));
+        RADIUS(15, basic(radius, nil, @30, nil));
+        RADIUS(12, basic(radius, nil, nil, @8));
+        RADIUS(9, basic(radius, @2, @30, nil));
+        RADIUS(4, basic(radius, @2, nil, @8));
+        RADIUS(24, basic(radius, nil, @30, @8));
+        RADIUS(9, basic(radius, @2, @30, @8));
+
+        // additive: the same, added to the layer's value
+        RADIUS(10, additive(basic(radius, nil, nil, nil)));
+        RADIUS(14, additive(basic(radius, @2, nil, nil)));
+        RADIUS(25, additive(basic(radius, nil, @30, nil)));
+        RADIUS(22, additive(basic(radius, nil, nil, @8)));
+        RADIUS(19, additive(basic(radius, @2, @30, nil)));
+        RADIUS(19, additive(frames(radius, @[@2, @30])));
+
+        // Several: in the order they were added
+        RADIUS(6, basic(radius, @4, @4, nil), basic(radius, @6, @6, nil));
+        RADIUS(10, basic(radius, @4, @4, nil), additive(basic(radius, @6, @6, nil)));
+        RADIUS(4, additive(basic(radius, @6, @6, nil)), basic(radius, @4, @4, nil));
+        RADIUS(20, additive(basic(radius, @6, @6, nil)), additive(basic(radius, @4, @4, nil)));
+        RADIUS(10.5, basic(radius, @4, @4, nil), basic(radius, nil, @30, nil));
+
+        // One added again for its key goes to the end
+        [layer removeAllAnimations];
+        [layer addAnimation: basic(radius, @4, @4, nil) forKey: @"a"];
+        [layer addAnimation: basic(radius, @6, @6, nil) forKey: @"b"];
+        [layer addAnimation: basic(radius, @8, @8, nil) forKey: @"a"];
+        [CATransaction flush];
+        CGFloat again = [[layer presentationLayer] cornerRadius];
+        check(__LINE__, "a key used again", &again, (double[]){8}, 1);
+        if (![[layer animationKeys] isEqual: (@[@"b", @"a"])]) {
+            failures++;
+            printf("FAIL line %d: order of the animation keys\n", __LINE__);
+        }
+
+        // cumulative: adds what a cycle ended with
+        RADIUS(3, cumulative(basic(radius, @2, @6, nil), 0.25));
+        RADIUS(9, cumulative(basic(radius, @2, @6, nil), 1.25));
+        RADIUS(15, cumulative(basic(radius, @2, @6, nil), 2.25));
+        RADIUS(9.5, cumulative(frames(radius, @[@2, @5, @6]), 1.25));
+        RADIUS(19, additive(cumulative(basic(radius, @2, @6, nil), 1.25)));
+        RADIUS(5, reversing(cumulative(basic(radius, @2, @6, nil), 1.25)));
+        RADIUS(5, reversing(cumulative(basic(radius, @2, @6, nil), 2.25)));
+        POSITION(5, 10, cumulative(basic(@"position", P(0, 0), P(4, 8), nil), 1.25));
+
+        // Points and rectangles, whole and by component
+        POSITION(60, 65, basic(@"position", nil, P(90, 80), nil));
+        POSITION(52, 61, basic(@"position", nil, nil, P(8, 4)));
+        POSITION(54, 68, additive(basic(@"position", P(4, 8), P(4, 8), nil)));
+        POSITION(60, 60, basic(@"position.x", nil, @90, nil));
+        POSITION(55, 60, additive(basic(@"position.x", @4, @8, nil)));
+        POSITION(50, 64, additive(frames(@"position.y", @[@0, @8, @0])));
+        POSITION(7, 2, basic(@"position", P(1, 2), P(1, 2), nil), basic(@"position.x", @7, @7, nil));
+        POSITION(1, 2, basic(@"position.x", @7, @7, nil), basic(@"position", P(1, 2), P(1, 2), nil));
+        BOUNDS(1, 1, 25, 35, basic(@"bounds", nil, R(4, 4, 40, 50), nil));
+        BOUNDS(0, 0, 25, 35, basic(@"bounds.size", nil, [NSValue valueWithSize: NSMakeSize(40, 50)], nil));
+        BOUNDS(0, 0, 25, 30, basic(@"bounds.size.width", nil, @40, nil));
+        BOUNDS(0, 2, 20, 30, basic(@"bounds.origin.y", nil, @8, nil));
+        BOUNDS(2, 1, 20, 30, basic(@"bounds.origin", nil, P(8, 4), nil));
+
+        // Colours
+        COLOR(.4, .55, .7, .625, basic(fill, nil, color(1, 1, 1, 1), nil));
+        COLOR(.8, .85, .9, .875, basic(fill, color(1, 1, 1, 1), nil, nil));
+        COLOR(.3, .5, .7, .6, basic(fill, nil, nil, color(.4, .4, .4, .4)));
+        COLOR(.25, .25, .25, .25, basic(fill, color(0, 0, 0, 0), color(1, 1, 1, 1), nil));
+        COLOR(.3, .5, .7, .6, additive(basic(fill, color(.1, .1, .1, .1), color(.1, .1, .1, .1), nil)));
+
+        // Before it begins and after it has ended an animation shows only if its fill mode says so
+        RADIUS(10, running(basic(radius, @2, @6, nil), -100, kCAFillModeRemoved));
+        RADIUS(10, running(basic(radius, @2, @6, nil), -100, kCAFillModeForwards));
+        RADIUS(2, running(basic(radius, @2, @6, nil), -100, kCAFillModeBackwards));
+        RADIUS(10, running(basic(radius, @2, @6, nil), 100, kCAFillModeRemoved));
+        RADIUS(10, running(basic(radius, @2, @6, nil), 100, kCAFillModeBackwards));
+        RADIUS(6, running(basic(radius, @2, @6, nil), 100, kCAFillModeForwards));
+        RADIUS(18, running(cumulative(basic(radius, @2, @6, nil), 0), 100, kCAFillModeForwards));
+        RADIUS(6, running(reversing(cumulative(basic(radius, @2, @6, nil), 0)), 100, kCAFillModeForwards));
+
+        // A value of another kind is no value
+        POSITION(50, 60, basic(@"position", @"a", @"b", nil));
+
+        printf("model nil colour\n"); [CATransaction begin]; [CATransaction setDisableActions: YES]; layer.backgroundColor = NULL; [CATransaction commit]; [CATransaction flush];
+        COLOR(9,9,9,9, basic(fill, nil, color(1, .5, 0, 1), nil));
+        COLOR(9,9,9,9, basic(fill, color(1, .5, 0, 1), nil, nil));
+        COLOR(9,9,9,9, additive(basic(fill, color(1, .5, 0, 1), color(1, .5, 0, 1), nil)));
+        COLOR(9,9,9,9, frames(fill, @[color(1, .5, 0, 1), color(0,0,0,1)]));
+        [layer removeAllAnimations]; [CATransaction flush]; [CATransaction begin]; [CATransaction setAnimationDuration: 1000]; layer.backgroundColor = (CGColorRef) color(1, .5, 0, 1); [CATransaction commit]; [CATransaction flush];
+        for (NSString *k in [layer animationKeys]) { CABasicAnimation *a = (id)[layer animationForKey: k]; printf("implicit %s from %d to %d\n", [k UTF8String], [a fromValue] != nil, [a toValue] != nil); if ([a fromValue]) { const CGFloat *c = CGColorGetComponents((CGColorRef)[a fromValue]); printf("from n %zu: %.3f %.3f\n", CGColorGetNumberOfComponents((CGColorRef)[a fromValue]), c[0], c[1]); } }
+        { CGColorRef c = [[layer presentationLayer] backgroundColor]; if (c) { const CGFloat *v = CGColorGetComponents(c); printf("implicit now %.3f %.3f %.3f %.3f\n", v[0], v[1], v[2], v[3]); } else printf("implicit now nil\n"); }
+        [layer removeAllAnimations];
+        [window release];
+    }
+    puts(failures == 0 ? "PASSED" : "FAILED");
+    return failures != 0;
+}
