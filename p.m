@@ -12,7 +12,8 @@ int main(void) { @autoreleasepool {
     for (int x = -1; x < 12; x++) if ([raised(^{ [HKCategorySample categorySampleWithType:t value:x startDate:a endDate:b metadata:@{HKMetadataKeyMenstrualCycleStart: @YES, HKMetadataKeyAppleDeviceCalibrated: @YES}]; m++; }) isEqual:@"no"]) [v appendFormat:@" %d", x];
     NSMutableString *w = [NSMutableString string];
     for (int x = -1; x < 12; x++) if ([raised(^{ [HKCategorySample categorySampleWithType:t value:x startDate:a endDate:b]; }) isEqual:@"no"]) [w appendFormat:@" %d", x];
-    printf("%s restricted %d %d min %.0f max %.0f values%s | with metadata%s\n", n.UTF8String, t.isMinimumDurationRestricted, t.isMaximumDurationRestricted, t.minimumAllowedDuration, t.maximumAllowedDuration, w.UTF8String, v.UTF8String);
+    __block double mn = -1, mx = -1; NSString *r1 = raised(^{ mn = t.minimumAllowedDuration; }), *r2 = raised(^{ mx = t.maximumAllowedDuration; }); if (![r1 isEqual:@"no"] || ![r2 isEqual:@"no"]) printf("%s min raises %s, max raises %s\n", n.UTF8String, r1.UTF8String, r2.UTF8String);
+    printf("%s restricted %d %d min %.0f max %.0f values%s | with metadata%s\n", n.UTF8String, t.isMinimumDurationRestricted, t.isMaximumDurationRestricted, mn, mx, w.UTF8String, v.UTF8String);
   }
   HKCategoryType *t = [HKObjectType categoryTypeForIdentifier:HKCategoryTypeIdentifierMindfulSession];
   #define T(n, x) printf("%s: %s\n", n, raised(^{ (void) (x); }).UTF8String)
