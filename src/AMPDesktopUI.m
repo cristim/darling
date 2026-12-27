@@ -20,8 +20,7 @@ DARLING_STUB_SUBCLASS(AMPAvatarStackLockup, AMPBindableView)
 DARLING_STUB_SUBCLASS(AMPBasicAction, AMPAction)
 DARLING_STUB_CLASS_OF(AMPBasicSlider, NSSlider)
 DARLING_STUB_CLASS_OF(AMPCollapsableView, NSView)
-// On macOS its superclass is NSCollectionViewLayout, which AppKit does not have here yet.
-DARLING_STUB_CLASS(AMPCollectionGridBaseLayout)
+DARLING_STUB_CLASS_OF(AMPCollectionGridBaseLayout, NSCollectionViewLayout)
 DARLING_STUB_SUBCLASS(AMPCollectionGridLayout, AMPCollectionGridBaseLayout)
 DARLING_STUB_CLASS_OF(AMPCollectionLargeSectionHeader, NSView)
 DARLING_STUB_CLASS_OF(AMPCollectionView, NSCollectionView)
@@ -192,7 +191,7 @@ EXPORT CGSize GetContentsPixelDimensions(id contents)
 }
 
 // Ends the animations of this layer, not those of its sublayers, and turns off new ones for these keys.
-// macOS has two more keys, which are not known. opacity is not one of them.
+// GUESS: older actions of the layer are replaced. macOS has two more keys, which are not known. opacity is not one of them.
 EXPORT void KillLayerAnimations(CALayer *layer)
 {
 	[layer removeAllAnimations];

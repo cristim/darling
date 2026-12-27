@@ -175,6 +175,7 @@ static void testLayers(void)
 
 static void testNumbers(void)
 {
+	expect([NSClassFromString(@"AMPCollectionGridLayout") isSubclassOfClass:[NSCollectionViewLayout class]], "layout of a collection view");
 	NSTextAlignment (*alignment)(int) = (NSTextAlignment (*)(int))find("NSAlignmentFromTEJust");
 	expect(alignment(0) == NSTextAlignmentLeft && alignment(-2) == NSTextAlignmentLeft && alignment(1) == NSTextAlignmentCenter && alignment(-1) == NSTextAlignmentRight
 		&& alignment(2) == NSTextAlignmentNatural, "alignments");
