@@ -122,6 +122,6 @@ func find(_ view: NSView) -> MKMapView? { (view as? MKMapView) ?? view.subviews.
 }
 
 NSApplication.shared.setActivationPolicy(.regular)
-test()
+MainActor.assumeIsolated { test() }
 print(failures == 0 ? "PASS" : "\(failures) failures")
 exit(failures == 0 ? 0 : 1)
