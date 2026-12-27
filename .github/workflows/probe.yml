@@ -1,0 +1,14 @@
+name: small probe
+on: push
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          clang -w -fno-objc-arc probe/small.m -framework Foundation -framework ImageIO -o p
+          sw_vers -productVersion
+          OS_ACTIVITY_MODE=disable ./p 2>&1 | grep -vE "^objc|Class .* implemented" | cut -c1-200
