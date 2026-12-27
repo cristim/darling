@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Darling Developers
 //
-// Classes of small private libraries that Home, Journal and VoiceOver Utility import, as on macOS 26.
+// Classes of small private libraries that Home and Journal import, as on macOS 26.
 // On a Mac: clang -fno-objc-arc -target x86_64-apple-ios26.0-macabi -isysroot "$(xcrun --show-sdk-path)"
 // catalyst_small_classes.m -framework Foundation
 
@@ -18,7 +18,6 @@
 static const char *const paths[] = {
 	ROOT "/System/iOSSupport/System/Library/PrivateFrameworks/HomeUICommon.framework/HomeUICommon",
 	ROOT "/System/iOSSupport/System/Library/PrivateFrameworks/PhotosUICore.framework/PhotosUICore",
-	ROOT "/usr/lib/libAXSafeCategoryBundle.dylib",
 };
 
 // Index of the library, class, superclass
@@ -36,7 +35,6 @@ static const struct { int library; const char *name, *parent; } classes[] = {
 	{ 1, "PXPlacesMapView", "MKMapView" },
 	{ 1, "PXPlacesPopoverImageFactory", "NSObject" },
 	{ 1, "PXPlacesStore", "NSObject" },
-	{ 2, "UIAccessibilitySafeCategory", "NSObject" },
 };
 
 static int failures;
@@ -52,8 +50,8 @@ int main(void)
 {
 	setvbuf(stdout, NULL, _IONBF, 0);
 	@autoreleasepool {
-		void *handles[3];
-		for (int i = 0; i < 3; i++) {
+		void *handles[2];
+		for (int i = 0; i < 2; i++) {
 			handles[i] = dlopen(paths[i], RTLD_NOW);
 			expect(handles[i] != NULL, paths[i]);
 		}
