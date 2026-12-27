@@ -1,4 +1,4 @@
-name: ImagePlayground public API on macOS
+name: ImagePlayground errors and policy on macOS
 on: push
 permissions:
   contents: read
