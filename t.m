@@ -100,7 +100,9 @@ int main(void) {
         [NSApplication sharedApplication];
         NSView *view = [[[NSView alloc] initWithFrame: NSMakeRect(0, 0, 10, 10)] autorelease];
         CHECK(are(NSAccessibilityEntryPointActionNames(view), @[]));
-        CHECK([NSAccessibilityEntryPointAttributeNames(view) containsObject: NSAccessibilityChildrenAttribute]);
+        NSArray *names = NSAccessibilityEntryPointAttributeNames(view);
+        CHECK([names containsObject: NSAccessibilityChildrenAttribute]);
+        CHECK([[NSSet setWithArray: names] count] == [names count]); // both kinds of methods, each name once
         CHECK(!NSAccessibilityEntryPointIsAccessibilityElement(view));
         view = [[[PressView alloc] initWithFrame: NSMakeRect(0, 0, 10, 10)] autorelease];
         CHECK(are(NSAccessibilityEntryPointActionNames(view), @[ @"AXPress" ]));
