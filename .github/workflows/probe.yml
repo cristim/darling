@@ -1,0 +1,24 @@
+name: mapkit own code
+on: push
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: probe
+        run: |
+          sw_vers; cd probe; SDK=$(xcrun --show-sdk-path); mkdir -p map.app/Contents/MacOS
+          printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>org.darlinghq.probe.map</string><key>CFBundleExecutable</key><string>probe</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>' > map.app/Contents/Info.plist
+          I=$SDK/System/iOSSupport; L="-framework CoreLocation -framework CoreGraphics -framework Foundation -framework QuartzCore"
+          one(){ v=$1; shift; mkdir -p o$v; for f in fw/src/*.m; do clang -c "$@" -Wall -Wno-objc-missing-super-calls -Wno-nullability-completeness -Wno-deprecated-declarations -Ifw/include -Ifw/src $f -o o$v/$(basename $f .m).o 2>> err$v || echo "$v: $(basename $f) does not compile"; done; grep -E 'fw/.*(error|warning):' err$v | sort -u | cut -c1-220 | head -60; }
+          t(){ v=$1; n=$2; shift 2; clang "$@" -Wno-everything -Ifw/include $n.m o$v/*.o $L -o $n$v 2> err$v$n && { echo "$n$v:"; perl -e 'alarm 110; exec @ARGV' ./$n$v 2>/dev/null || echo "exit $?"; } || { echo "$n$v does not build"; grep -E 'error:|"_|_OBJC' err$v$n | sort -u | cut -c1-220 | head -20; }; }
+          cat="-target x86_64-apple-ios26.0-macabi -isysroot $SDK -iframework $I/System/Library/Frameworks"
+          (one mac > o1 2>&1; for n in mapkit_map_view_mouse mapkit_annotation_drawing mapkit_map_view_state mapkit_map_view mapkit_annotation_view mapkit_annotation_subclasses; do D=; [ $n = mapkit_annotation_drawing ] && D=-DDARLING; t mac $n $D -framework AppKit >> o1 2>&1; done) & (one cat $cat -DMAPKIT_UIKIT=1 > o2 2>&1; t cat mapkit_map_view_state $cat -DMAPKIT_UIKIT=1 -framework UIKit >> o2 2>&1) & wait
+          X=mapkit_map_view_mouse; clang -Wno-everything $X.m $L -framework AppKit -framework MapKit -o ap 2> errap && { perl -e 'alarm 110; exec @ARGV' ./ap 2>/dev/null || echo "exit $?"; } > o3 || grep error: errap > o3
+          for i in 3 1 2; do echo "##### $i"; cat o$i; done; echo "=== end"
