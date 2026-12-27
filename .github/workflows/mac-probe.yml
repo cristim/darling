@@ -1,0 +1,101 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/services-feedback']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          printf '%s\n' '_$s8Feedback23FBKEvaluationControllerC11userDidLike7subject04showA4Formy0A7Service14FBKSEvaluationC7SubjectO_SbtFTj' '_$s8Feedback23FBKEvaluationControllerC14userDidDislike7subject04showA4Formy0A7Service14FBKSEvaluationC7SubjectO_SbtFTj' '_$s8Feedback23FBKEvaluationControllerC15systemImageName3for11hasResponseSS0A7Service14FBKSEvaluationC6ActionO_SbtFZ' '_$s8Feedback23FBKEvaluationControllerC21userDidReportAConcern7subject04showA4Formy0A7Service14FBKSEvaluationC7SubjectO_SbtFTj' '_$s8Feedback23FBKEvaluationControllerC5resetyyFTj' '_$s8Feedback23FBKEvaluationControllerC8delegateAcA0bC8Delegate_p_tcfC' '_$s8Feedback23FBKEvaluationControllerCMa' '_$s8Feedback23FBKEvaluationControllerCMn' '_$s8Feedback31FBKEvaluationControllerDelegateMp' '_$s8Feedback31FBKEvaluationControllerDelegatePAA0bcD4BaseTb' '_$s8Feedback31FBKEvaluationControllerDelegatePAAE21evaluationDidComplete10controller8responseyAA0bC0C_AA0B0V8ResponseVtF' '_$s8Feedback35FBKEvaluationControllerDelegateBaseMp' '_$s8Feedback35FBKEvaluationControllerDelegateBaseP17evaluationDidFail10controller5erroryAA0bC0C_s5Error_ptFTq' '_$s8Feedback35FBKEvaluationControllerDelegateBaseP21evaluationDidComplete10controller0F0yAA0bC0C_0A7Service14FBKSEvaluationCtFTq' '_$s8Feedback35FBKEvaluationControllerDelegateBaseP21evaluationDidComplete10controller8responseyAA0bC0C_AA0B0V8ResponseVtFTq' > need.txt
+          for arch in x86_64 arm64; do
+            mkdir -p o/$arch && d=o/$arch
+            SC="xcrun swiftc -target $arch-apple-macosx13.0 -swift-version 5 -O -parse-as-library -enable-library-evolution"
+            $SC -module-name FeedbackService -emit-module -emit-module-path $d/FeedbackService.swiftmodule -c FeedbackService.swift -o $d/fs.o; echo "SY $arch standin rc=$?"
+            $SC -module-name Feedback -I $d -whole-module-optimization -emit-module -emit-module-path $d/Feedback.swiftmodule -c Feedback.swift FeedbackEvaluation.swift -o $d/fb.o; echo "SY $arch feedback rc=$?"
+            xcrun nm -gU $d/fb.o | awk '{print $NF}' | sed 's/^_//' | sort -u > $d/have.txt
+            sed 's/^_//' need.txt | sort -u > $d/want.txt
+            echo "SY $arch wanted=$(grep -c . $d/want.txt) have=$(grep -c . $d/have.txt) missing=$(comm -23 $d/want.txt $d/have.txt | grep -c .)"
+            comm -23 $d/want.txt $d/have.txt | sed 's/^/SY missing /'
+            echo "SY $arch undefined FeedbackService refs=$(xcrun nm -u $d/fb.o | grep -c FeedbackService)"
+            xcrun swiftc -target $arch-apple-macosx13.0 -emit-library $d/fb.o -o $d/libFeedback.dylib -framework AppKit; echo "SY $arch dylib without FeedbackService rc=$?"
+            mkdir -p $d/alt
+            printf '%s\n' 'public final class FBKSEvaluation { public enum Subject { case asset(String, Int), darlingPlaceholder, other(Double, Double, Double, Double, Double) }' 'public enum Action { case a, b, darlingPlaceholder, c(String) } }' > $d/alt/FeedbackService.swift
+            $SC -module-name FeedbackService -emit-module -emit-module-path $d/alt/FeedbackService.swiftmodule -c $d/alt/FeedbackService.swift -o $d/alt/fs.o; echo "SY $arch alt standin rc=$?"
+            cp feedback.swift $d/main.swift
+            for v in same alt; do
+              if [ $v = same ]; then inc=$d; obj=$d/fs.o; else inc=$d/alt; obj=$d/alt/fs.o; fi
+              xcrun swiftc -target $arch-apple-macosx13.0 -swift-version 5 -I $inc -I $d $d/main.swift $obj -L $d -lFeedback -o $d/t_$v; echo "SY $arch test-build $v rc=$?"
+              if [ $arch = $(uname -m) ]; then
+                DYLD_LIBRARY_PATH=$d perl -e 'alarm 60; exec @ARGV' $d/t_$v > $d/$v.log 2>&1; echo "SY $arch run $v rc=$?"
+                echo "SY $arch run $v pass=$(grep -c '^PASS' $d/$v.log) fail=$(grep -c '^FAIL' $d/$v.log)"
+                grep '^FAIL' $d/$v.log | sed 's/^/SY /'
+              fi
+            done
+            if [ $arch = $(uname -m) ]; then
+              n=0
+              for m in 's/DispatchQueue.main.async {/do {/' 's/private weak var delegate/private var delegate/' 's/hasResponse ? "exclamationmark.bubble.fill"/false ? "exclamationmark.bubble.fill"/'; do
+                n=$((n+1)); mkdir -p $d/m$n
+                sed "$m" FeedbackEvaluation.swift > $d/m$n/FeedbackEvaluation.swift
+                cmp -s FeedbackEvaluation.swift $d/m$n/FeedbackEvaluation.swift && echo "SY mutant $n not applied"
+                $SC -module-name Feedback -I $d -whole-module-optimization -emit-module -emit-module-path $d/m$n/Feedback.swiftmodule -c Feedback.swift $d/m$n/FeedbackEvaluation.swift -o $d/m$n/fb.o
+                xcrun swiftc -target $arch-apple-macosx13.0 -emit-library $d/m$n/fb.o -o $d/m$n/libFeedback.dylib -framework AppKit
+                xcrun swiftc -target $arch-apple-macosx13.0 -swift-version 5 -I $d -I $d/m$n $d/main.swift $d/fs.o -L $d/m$n -lFeedback -o $d/m$n/t; echo "SY mutant $n build rc=$?"
+                DYLD_LIBRARY_PATH=$d/m$n perl -e 'alarm 60; exec @ARGV' $d/m$n/t > $d/m$n/log 2>&1; echo "SY mutant $n rc=$?"
+                grep '^FAIL' $d/m$n/log | sed "s/^/SY mutant $n /"
+              done
+            fi
+          done
+  arm:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          printf '%s\n' '_$s8Feedback23FBKEvaluationControllerC11userDidLike7subject04showA4Formy0A7Service14FBKSEvaluationC7SubjectO_SbtFTj' '_$s8Feedback23FBKEvaluationControllerC14userDidDislike7subject04showA4Formy0A7Service14FBKSEvaluationC7SubjectO_SbtFTj' '_$s8Feedback23FBKEvaluationControllerC15systemImageName3for11hasResponseSS0A7Service14FBKSEvaluationC6ActionO_SbtFZ' '_$s8Feedback23FBKEvaluationControllerC21userDidReportAConcern7subject04showA4Formy0A7Service14FBKSEvaluationC7SubjectO_SbtFTj' '_$s8Feedback23FBKEvaluationControllerC5resetyyFTj' '_$s8Feedback23FBKEvaluationControllerC8delegateAcA0bC8Delegate_p_tcfC' '_$s8Feedback23FBKEvaluationControllerCMa' '_$s8Feedback23FBKEvaluationControllerCMn' '_$s8Feedback31FBKEvaluationControllerDelegateMp' '_$s8Feedback31FBKEvaluationControllerDelegatePAA0bcD4BaseTb' '_$s8Feedback31FBKEvaluationControllerDelegatePAAE21evaluationDidComplete10controller8responseyAA0bC0C_AA0B0V8ResponseVtF' '_$s8Feedback35FBKEvaluationControllerDelegateBaseMp' '_$s8Feedback35FBKEvaluationControllerDelegateBaseP17evaluationDidFail10controller5erroryAA0bC0C_s5Error_ptFTq' '_$s8Feedback35FBKEvaluationControllerDelegateBaseP21evaluationDidComplete10controller0F0yAA0bC0C_0A7Service14FBKSEvaluationCtFTq' '_$s8Feedback35FBKEvaluationControllerDelegateBaseP21evaluationDidComplete10controller8responseyAA0bC0C_AA0B0V8ResponseVtFTq' > need.txt
+          for arch in x86_64 arm64; do
+            mkdir -p o/$arch && d=o/$arch
+            SC="xcrun swiftc -target $arch-apple-macosx13.0 -swift-version 5 -O -parse-as-library -enable-library-evolution"
+            $SC -module-name FeedbackService -emit-module -emit-module-path $d/FeedbackService.swiftmodule -c FeedbackService.swift -o $d/fs.o; echo "SY $arch standin rc=$?"
+            $SC -module-name Feedback -I $d -whole-module-optimization -emit-module -emit-module-path $d/Feedback.swiftmodule -c Feedback.swift FeedbackEvaluation.swift -o $d/fb.o; echo "SY $arch feedback rc=$?"
+            xcrun nm -gU $d/fb.o | awk '{print $NF}' | sed 's/^_//' | sort -u > $d/have.txt
+            sed 's/^_//' need.txt | sort -u > $d/want.txt
+            echo "SY $arch wanted=$(grep -c . $d/want.txt) have=$(grep -c . $d/have.txt) missing=$(comm -23 $d/want.txt $d/have.txt | grep -c .)"
+            comm -23 $d/want.txt $d/have.txt | sed 's/^/SY missing /'
+            echo "SY $arch undefined FeedbackService refs=$(xcrun nm -u $d/fb.o | grep -c FeedbackService)"
+            xcrun swiftc -target $arch-apple-macosx13.0 -emit-library $d/fb.o -o $d/libFeedback.dylib -framework AppKit; echo "SY $arch dylib without FeedbackService rc=$?"
+            mkdir -p $d/alt
+            printf '%s\n' 'public final class FBKSEvaluation { public enum Subject { case asset(String, Int), darlingPlaceholder, other(Double, Double, Double, Double, Double) }' 'public enum Action { case a, b, darlingPlaceholder, c(String) } }' > $d/alt/FeedbackService.swift
+            $SC -module-name FeedbackService -emit-module -emit-module-path $d/alt/FeedbackService.swiftmodule -c $d/alt/FeedbackService.swift -o $d/alt/fs.o; echo "SY $arch alt standin rc=$?"
+            cp feedback.swift $d/main.swift
+            for v in same alt; do
+              if [ $v = same ]; then inc=$d; obj=$d/fs.o; else inc=$d/alt; obj=$d/alt/fs.o; fi
+              xcrun swiftc -target $arch-apple-macosx13.0 -swift-version 5 -I $inc -I $d $d/main.swift $obj -L $d -lFeedback -o $d/t_$v; echo "SY $arch test-build $v rc=$?"
+              if [ $arch = $(uname -m) ]; then
+                DYLD_LIBRARY_PATH=$d perl -e 'alarm 60; exec @ARGV' $d/t_$v > $d/$v.log 2>&1; echo "SY $arch run $v rc=$?"
+                echo "SY $arch run $v pass=$(grep -c '^PASS' $d/$v.log) fail=$(grep -c '^FAIL' $d/$v.log)"
+                grep '^FAIL' $d/$v.log | sed 's/^/SY /'
+              fi
+            done
+            if [ $arch = $(uname -m) ]; then
+              n=0
+              for m in 's/DispatchQueue.main.async {/do {/' 's/private weak var delegate/private var delegate/' 's/hasResponse ? "exclamationmark.bubble.fill"/false ? "exclamationmark.bubble.fill"/'; do
+                n=$((n+1)); mkdir -p $d/m$n
+                sed "$m" FeedbackEvaluation.swift > $d/m$n/FeedbackEvaluation.swift
+                cmp -s FeedbackEvaluation.swift $d/m$n/FeedbackEvaluation.swift && echo "SY mutant $n not applied"
+                $SC -module-name Feedback -I $d -whole-module-optimization -emit-module -emit-module-path $d/m$n/Feedback.swiftmodule -c Feedback.swift $d/m$n/FeedbackEvaluation.swift -o $d/m$n/fb.o
+                xcrun swiftc -target $arch-apple-macosx13.0 -emit-library $d/m$n/fb.o -o $d/m$n/libFeedback.dylib -framework AppKit
+                xcrun swiftc -target $arch-apple-macosx13.0 -swift-version 5 -I $d -I $d/m$n $d/main.swift $d/fs.o -L $d/m$n -lFeedback -o $d/m$n/t; echo "SY mutant $n build rc=$?"
+                DYLD_LIBRARY_PATH=$d/m$n perl -e 'alarm 60; exec @ARGV' $d/m$n/t > $d/m$n/log 2>&1; echo "SY mutant $n rc=$?"
+                grep '^FAIL' $d/m$n/log | sed "s/^/SY mutant $n /"
+              done
+            fi
+          done
