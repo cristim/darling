@@ -1,0 +1,16 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/mac-exttbd']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          T=$(xcrun --sdk macosx --show-sdk-path)/System/Library/Frameworks/ExtensionFoundation.framework/ExtensionFoundation.tbd; ls -la $T | cut -c1-60; for n in _EXExtensionIdentity _EXQuery _EXQueryController EXExtensionKitErrorDomain _EXMadeUpName; do echo "X6 $n $(grep -cE "(^|[ ,\[_])$n([ ,]|\]|$)" $T)"; done
