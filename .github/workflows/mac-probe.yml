@@ -1,0 +1,36 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/catalyst-jet-paperkit']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          SDK=$(xcrun --show-sdk-path)
+          mkdir -p src broken out
+          cp *.swift src/
+          # Only bodies change: these C names are spelled so by Darling's overlays, not by Apple's SDK.
+          sed -i '' -e 's/CGContextGetClipBoundingBox(context)/context.boundingBoxOfClipPath/' -e 's/UIGraphicsGetCurrentContext()?.takeUnretainedValue()/UIGraphicsGetCurrentContext()/' -e 's/CGContextSetFillColorWithColor(context, \(.*\))$/context.setFillColor(\1)/' -e 's/CGContextGetCTM(context)/context.ctm/' -e 's/CGContextClosePath(self)/self.closePath()/' src/*.swift
+          cp src/*.swift broken/
+          sed -i '' 's/public var isEditable = true/public var isEditableBroken = true/' broken/PaperMarkupViewController.swift
+          sort -u need.h > out/need
+          echo "SY need $(wc -l < out/need)"
+          for arch in x86_64 arm64; do
+            for v in src broken; do
+              xcrun swiftc -swift-version 5 -target $arch-apple-ios18.0-macabi -sdk $SDK -Fsystem $SDK/System/iOSSupport/System/Library/Frameworks -module-name PaperKit -enable-library-evolution -parse-as-library -wmo -emit-object -o out/$v-$arch.o $v/*.swift > out/$v-$arch.log 2>&1
+              echo "SY $v $arch compile rc=$?"
+              grep -E 'error' out/$v-$arch.log | head -15 | sed 's/^/SY /'
+              nm -gU out/$v-$arch.o 2>/dev/null | awk '{print $NF}' | sort -u > out/$v-$arch.sym
+              comm -23 out/need out/$v-$arch.sym > out/$v-$arch.missing
+              echo "SY $v $arch missing $(wc -l < out/$v-$arch.missing) of $(wc -l < out/need)"
+              head -10 out/$v-$arch.missing | sed 's/^/SY missing /'
+            done
+          done
