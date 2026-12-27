@@ -1,0 +1,22 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/urlbytes']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          for a in x86_64 arm64; do xcrun swiftc -swift-version 5 -target $a-apple-macos13.0 -module-name urlsession_bytes urlsession_bytes.swift -o t.$a > log.$a 2>&1; echo "SY build $a rc=$?"; grep -E 'error:|warning:' log.$a | head -5 | sed 's/^/SY /'; done
+          ./t.$(uname -m) 2>&1 | sed 's/^/SY /'; echo "SY rc=${PIPESTATUS[0]}"
+          sed 's/Content-Length: 5/Content-Length: 9/' urlsession_bytes.swift > f.swift; xcrun swiftc -swift-version 5 f.swift -o f && ./f 2>&1 | sed 's/^/SY fault /'; echo "SY fault rc=${PIPESTATUS[0]}"
+          mkdir art; gzip -9 -c t.x86_64 > art/x.gz; gzip -9 -c t.arm64 > art/a.gz; ls -l art | sed 's/^/SY /'
+      - uses: actions/upload-artifact@v4
+        with: { name: art, path: art }
