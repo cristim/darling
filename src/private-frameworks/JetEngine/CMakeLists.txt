@@ -18,6 +18,7 @@ generate_sdk_framework(JetEngine
 add_framework(JetEngine
 	FAT
 	CURRENT_VERSION
+	IOSSUPPORT_ALIAS # Mac Catalyst programs load the same image from /System/iOSSupport
 	PRIVATE
 	VERSION ${FRAMEWORK_VERSION}
 
