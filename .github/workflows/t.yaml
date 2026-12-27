@@ -1,0 +1,13 @@
+name: swiftdata-upsert-probe
+on: { push: { branches: [ 'ci-proof/swiftdata-upsert-*' ] } }
+permissions: { contents: read }
+jobs:
+  t:
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+    - uses: actions/checkout@v4
+    - run: |
+        sw_vers -productVersion
+        swiftc -swift-version 5 -o p main.swift 2>&1 | grep -E 'error' || true
+        ./p 2>/dev/null; echo "rc $?"
