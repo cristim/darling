@@ -42,6 +42,14 @@ int main(void)
 		UIBarButtonItemGroup *group = [item creatingFixedGroup];
 		CHECK(item.buttonGroup == group && group.barButtonItems.count == 1);
 
+		/* An item that outlives its group has no group. */
+		UIBarButtonItem *lone = [[UIBarButtonItem alloc] initWithPrimaryAction:action];
+		@autoreleasepool {
+			UIBarButtonItemGroup *brief = [lone creatingFixedGroup];
+			CHECK(lone.buttonGroup == brief);
+		}
+		CHECK(lone.buttonGroup == nil);
+
 		// Colors with the same components are equal and hash alike (NSObject's isEqual: contract).
 		CHECK([[UIColor redColor] isEqual:[UIColor colorWithRed:1 green:0 blue:0 alpha:1]]);
 		CHECK([[UIColor redColor] hash] == [[UIColor colorWithRed:1 green:0 blue:0 alpha:1] hash]);

@@ -208,7 +208,11 @@ STRUCT(largeContentSizeImageInsets, setLargeContentSizeImageInsets, UIEdgeInsets
 	                                                   representativeItem:nil items:@[self]];
 }
 
-- (UIBarButtonItemGroup *)buttonGroup { return [objc_getAssociatedObject(self, KEY(buttonGroup)) nonretainedObjectValue]; }
+- (UIBarButtonItemGroup *)buttonGroup
+{
+	UIBarButtonItemGroup *(^group)(void) = objc_getAssociatedObject(self, KEY(buttonGroup));
+	return group ? group() : nil;
+}
 
 OBJECT(primaryAction, setPrimaryAction, UIAction *, RETAIN, CHANGED_ITEM)
 OBJECT(menu, setMenu, UIMenu *, COPY, CHANGED_ITEM)
@@ -358,8 +362,10 @@ OBJECT(badge, setBadge, UIBarButtonItemBadge *, COPY, CHANGED_ITEM)
 + (instancetype)_groupWithItems:(NSArray<UIBarButtonItem *> *)items representative:(UIBarButtonItem *)representative
 {
 	UIBarButtonItemGroup *group = [[self alloc] initWithBarButtonItems:items representativeItem:representative];
+	/* An association cannot be weak, so it holds a block that captures the group weakly. */
+	__weak UIBarButtonItemGroup *weakGroup = group;
 	for (UIBarButtonItem *item in items)
-		objc_setAssociatedObject(item, KEY(buttonGroup), [NSValue valueWithNonretainedObject:group], RETAIN);
+		objc_setAssociatedObject(item, KEY(buttonGroup), ^{ return weakGroup; }, COPY);
 	return group;
 }
 
