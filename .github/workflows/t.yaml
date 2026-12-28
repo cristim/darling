@@ -1,0 +1,14 @@
+name: SwiftData overlay on macOS
+on:
+  push:
+    branches: ['ci-proof/swiftdata-s14-*']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+    - uses: actions/checkout@v4
+    - name: Test
+      run: bash run.sh
