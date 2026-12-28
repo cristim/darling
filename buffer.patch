@@ -110,10 +110,10 @@ index dc5438c2e9f..acd9ec0a1d0 100644
  #endif /* AUCONVERTERUNIT_H */
 diff --git c/src/CoreAudio/CoreAudioComponent/ConverterInput.h i/src/CoreAudio/CoreAudioComponent/ConverterInput.h
 new file mode 100644
-index 00000000000..83365ad130a
+index 00000000000..7cfc6c90624
 --- /dev/null
 +++ i/src/CoreAudio/CoreAudioComponent/ConverterInput.h
-@@ -0,0 +1,127 @@
+@@ -0,0 +1,124 @@
 +/*
 +This file is part of Darling.
 +
@@ -136,13 +136,13 @@ index 00000000000..83365ad130a
 +#ifndef _CA_CONVERTER_INPUT_H
 +#define _CA_CONVERTER_INPUT_H
 +#include "AUBase.h"
++#include "AUBuffer.h"
 +#include <AudioToolbox/AudioConverter.h>
 +#include <algorithm>
 +#include <atomic>
-+#include <vector>
 +
 +// The input side of a unit that converts: an AudioConverter fed from the unit's input element.
-+// The time stamps and buffers given to the source follow what macOS does.
++// The buffers and sample times given to a render callback were measured on macOS 26.7.3.
 +class ConverterInput
 +{
 +public:
@@ -154,10 +154,8 @@ index 00000000000..83365ad130a
 +	OSStatus Create(const CAStreamBasicDescription& in, const CAStreamBasicDescription& out, UInt32 maxFrames)
 +	{
 +		// The converter asks for at most 4096 frames when resampling, else for what is left of the render
-+		m_maxFrames = std::max<UInt32>(4096, maxFrames);
-+		m_bytesPerFrame = in.mBytesPerFrame;
-+		m_buffers = in.NumberChannelStreams();
-+		m_scratch.resize(size_t(m_maxFrames) * m_bytesPerFrame * m_buffers);
++		m_format = in;
++		m_buffers.Allocate(in, std::max<UInt32>(4096, maxFrames));
 +		m_resampling = in.mSampleRate != out.mSampleRate;
 +		m_restart = true;
 +		return AudioConverterNew(&in, &out, &m_converter);
@@ -206,15 +204,14 @@ index 00000000000..83365ad130a
 +
 +		if (outDataPacketDescription)
 +			*outDataPacketDescription = nullptr;
-+		if (frames > self->m_maxFrames || ioData->mNumberBuffers > self->m_buffers)
++		// Checked here, as PrepareBuffer() would throw through the converter
++		if (frames > self->m_buffers.GetAllocatedFrames())
 +			return kAudioUnitErr_TooManyFramesToProcess;
 +
 +		// The converter passes no memory, but a render callback expects to be given some
++		const AudioBufferList& memory = self->m_buffers.PrepareBuffer(self->m_format, frames);
 +		for (UInt32 b = 0; b < ioData->mNumberBuffers; b++)
-+		{
-+			ioData->mBuffers[b].mData = self->m_scratch.data() + size_t(b) * self->m_maxFrames * self->m_bytesPerFrame;
-+			ioData->mBuffers[b].mDataByteSize = frames * self->m_bytesPerFrame;
-+		}
++			ioData->mBuffers[b] = memory.mBuffers[b];
 +
 +		self->m_timeStamp.mSampleTime = self->m_sampleTime;
 +		OSStatus s = self->m_input->PullInputWithBufferList(*self->m_actionFlags, self->m_timeStamp, 0, frames, ioData);
@@ -222,16 +219,16 @@ index 00000000000..83365ad130a
 +			return s;
 +
 +		// The source may supply fewer frames (the end of a finite one) or, from its own memory, more
-+		if (ioData->mNumberBuffers > 0 && self->m_bytesPerFrame > 0)
-+			*ioNumberDataPackets = ioData->mBuffers[0].mDataByteSize / self->m_bytesPerFrame;
++		if (ioData->mNumberBuffers > 0 && self->m_format.mBytesPerFrame > 0)
++			*ioNumberDataPackets = ioData->mBuffers[0].mDataByteSize / self->m_format.mBytesPerFrame;
 +		self->m_sampleTime += *ioNumberDataPackets;
 +		return noErr;
 +	}
 +
 +	AudioConverterRef m_converter = nullptr;
 +	std::atomic<bool> m_reset{false};
-+	std::vector<uint8_t> m_scratch;
-+	UInt32 m_maxFrames = 0, m_bytesPerFrame = 0, m_buffers = 0;
++	CAStreamBasicDescription m_format;
++	AUBufferList m_buffers;
 +	bool m_resampling = false, m_restart = true;
 +	Float64 m_sampleTime = 0, m_renderEnd = 0;
 +	// Of the render in progress, for InputProc()
