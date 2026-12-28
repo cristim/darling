@@ -49,7 +49,7 @@ public enum DirectionalTextAlignment { //@H type:DirectionalTextAlignment
 	case leading //@_$s11AppStoreKit24DirectionalTextAlignmentO7leadingyA2CmFWC
 }
 
-public class DynamicPage { //@H type:DynamicPage
+public class DynamicPage<T0_0> { //@H type:DynamicPage
 	public var shelfOrderingId: T0_0 { get { notWritten("DynamicPage.shelfOrderingId") } } //@_$s11AppStoreKit11DynamicPageC15shelfOrderingIdxvgTj
 }
 

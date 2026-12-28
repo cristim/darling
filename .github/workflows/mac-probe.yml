@@ -74,6 +74,10 @@ jobs:
                       j = i
                       while j > 0 and "//@" not in lines[j]:
                           j -= 1
+                      if "'override'" in msg and " override " not in lines[i]:
+                          lines[i] = re.sub(r"^(\s*)", r"\1override ", lines[i])
+                          log.append("%s\tOVERRIDE\t%s\t%s" % (it, msg, lines[i].strip()[-200:]))
+                          continue
                       ids, name = block(lines, j)
                       if name is None:
                           stuck += 1
@@ -117,6 +121,7 @@ jobs:
           deps x86_64
           BUDGET=150 ask x86_64 A prune; report x86_64-A ask-A-x86_64.o
           BUDGET=190 ask x86_64 C prune; report x86_64-C ask-C-x86_64.o
+          gzip -9c x86_64-C.exp | base64 | tr -d '\n' | fold -w 200 | sed "s/^/SY all E /"; echo
           deps arm64
           ask arm64 A strict; report arm64-A ask-A-arm64.o
           ask arm64 C strict; report arm64-C ask-C-arm64.o

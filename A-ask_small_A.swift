@@ -80,7 +80,7 @@ public protocol ActionPresenterView { //@H type:ActionPresenterView
 open class ActionRunner { //@H type:ActionRunner
 	open func handle(action p0: AppStoreKit.Action, from p1: Any?, asPartOf p2: JetEngine.BaseObjectGraph) { notWritten("ActionRunner.handle") } //@_$s11AppStoreKit12ActionRunnerC6handle6action4from8asPartOfyAA0D0C_ypSg9JetEngine15BaseObjectGraphCtFTj
 	open func perform(action p0: AppStoreKit.Action, processMetrics p1: Swift.Bool, from p2: Any?, origin p3: AppStoreKit.ActionRunner.Origin, asPartOf p4: JetEngine.BaseObjectGraph) { notWritten("ActionRunner.perform") } //@_$s11AppStoreKit12ActionRunnerC7perform6action14processMetrics4from6origin8asPartOfyAA0D0C_SbypSgAC6OriginO9JetEngine15BaseObjectGraphCtFTj
-	open required init() { notWritten("ActionRunner.init") } //@_$s11AppStoreKit12ActionRunnerCACycfCTq
+	public required init() { notWritten("ActionRunner.init") } //@_$s11AppStoreKit12ActionRunnerCACycfCTq
 	public enum Origin { //@H type:ActionRunner.Origin
 		case userInitiated //@_$s11AppStoreKit12ActionRunnerC6OriginO13userInitiatedyA2EmFWC
 		case action //@_$s11AppStoreKit12ActionRunnerC6OriginO6actionyA2EmFWC
@@ -395,10 +395,10 @@ public class ArcadeShowcase { //@H type:ArcadeShowcase
 }
 
 public enum ArcadeState { //@H type:ArcadeState
-	indirect case purchasing(AppStoreKit.ArcadeState) //@_$s11AppStoreKit11ArcadeStateO10purchasingyA2C_tcACmFWC
+	indirect case purchasing(_ p0: AppStoreKit.ArcadeState) //@_$s11AppStoreKit11ArcadeStateO10purchasingyA2C_tcACmFWC
 	case subscribed(NSNumber?, AppStoreKit.ArcadeTrialEnrolledState) //@_$s11AppStoreKit11ArcadeStateO10subscribedyACSo8NSNumberCSg_AA0d13TrialEnrolledE0OtcACmFWC
-	case notSubscribed(AppStoreKit.ArcadeIntroOfferState) //@_$s11AppStoreKit11ArcadeStateO13notSubscribedyAcA0d10IntroOfferE0O_tcACmFWC
-	case unknown(Swift.Bool) //@_$s11AppStoreKit11ArcadeStateO7unknownyACSb_tcACmFWC
+	case notSubscribed(_ p0: AppStoreKit.ArcadeIntroOfferState) //@_$s11AppStoreKit11ArcadeStateO13notSubscribedyAcA0d10IntroOfferE0O_tcACmFWC
+	case unknown(_ p0: Swift.Bool) //@_$s11AppStoreKit11ArcadeStateO7unknownyACSb_tcACmFWC
 	public var isSubscribed: Swift.Bool { get { notWritten("ArcadeState.isSubscribed") } } //@_$s11AppStoreKit11ArcadeStateO12isSubscribedSbvg
 	public var summary: Swift.String { get { notWritten("ArcadeState.summary") } } //@_$s11AppStoreKit11ArcadeStateO7summarySSvg
 }
@@ -418,7 +418,7 @@ public class ArcadeSubscribePage { //@H type:ArcadeSubscribePage
 	public final var pageType: AppStoreKit.ArcadeSubscribePage.PageType { get { notWritten("ArcadeSubscribePage.pageType") } } //@_$s11AppStoreKit19ArcadeSubscribePageC8pageTypeAC0fH0Ovg
 	public enum PageType { //@H type:ArcadeSubscribePage.PageType
 		case grid(AppStoreKit.ImpressionableArtwork?, [AppStoreKit.ImpressionableArtwork]) //@_$s11AppStoreKit19ArcadeSubscribePageC0F4TypeO4gridyAeA21ImpressionableArtworkCSg_SayAHGtcAEmFWC
-		case generic(AppStoreKit.Artwork) //@_$s11AppStoreKit19ArcadeSubscribePageC0F4TypeO7genericyAeA7ArtworkC_tcAEmFWC
+		case generic(_ p0: AppStoreKit.Artwork) //@_$s11AppStoreKit19ArcadeSubscribePageC0F4TypeO7genericyAeA7ArtworkC_tcAEmFWC
 	}
 }
 

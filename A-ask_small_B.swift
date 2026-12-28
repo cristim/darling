@@ -13,7 +13,7 @@ open class BackgroundView { //@H type:BackgroundView
 }
 
 public enum BadgeDisplayStyle { //@H type:BadgeDisplayStyle
-	case left(CoreGraphics.CGFloat?) //@_$s11AppStoreKit17BadgeDisplayStyleO4leftyAC12CoreGraphics7CGFloatVSg_tcACmFWC
+	case left(_ p0: CoreGraphics.CGFloat?) //@_$s11AppStoreKit17BadgeDisplayStyleO4leftyAC12CoreGraphics7CGFloatVSg_tcACmFWC
 }
 
 public enum BadgeKey { //@H type:BadgeKey
@@ -72,7 +72,7 @@ public class BaseGenericPagePresenter { //@H type:BaseGenericPagePresenter
 }
 
 open class BasePageLayoutSectionProvider { //@H type:BasePageLayoutSectionProvider
-	open required init(componentTypeMappingProvider p0: any AppStoreKit.ShelfComponentTypeMappingProvider, visibleItemsObserverProviders p1: [any AppStoreKit.CollectionViewVisibleItemsObserverProvider], componentHeightCache p2: AppStoreKit.ComponentHeightCache) { notWritten("BasePageLayoutSectionProvider.init") } //@_$s11AppStoreKit29BasePageLayoutSectionProviderC020componentTypeMappingH029visibleItemsObserverProviders0I11HeightCacheAcA014ShelfComponentjkH0_p_SayAA021CollectionViewVisiblemnH0_pGAA0spQ0CtcfCTq
+	public required init(componentTypeMappingProvider p0: any AppStoreKit.ShelfComponentTypeMappingProvider, visibleItemsObserverProviders p1: [any AppStoreKit.CollectionViewVisibleItemsObserverProvider], componentHeightCache p2: AppStoreKit.ComponentHeightCache) { notWritten("BasePageLayoutSectionProvider.init") } //@_$s11AppStoreKit29BasePageLayoutSectionProviderC020componentTypeMappingH029visibleItemsObserverProviders0I11HeightCacheAcA014ShelfComponentjkH0_p_SayAA021CollectionViewVisiblemnH0_pGAA0spQ0CtcfCTq
 	public final var componentTypeMappingProvider: any AppStoreKit.ShelfComponentTypeMappingProvider { get { notWritten("BasePageLayoutSectionProvider.componentTypeMappingProvider") } } //@_$s11AppStoreKit29BasePageLayoutSectionProviderC020componentTypeMappingH0AA014ShelfComponentjkH0_pvg
 	public var componentHeightCache: AppStoreKit.ComponentHeightCache { get { notWritten("BasePageLayoutSectionProvider.componentHeightCache") } } //@_$s11AppStoreKit29BasePageLayoutSectionProviderC20componentHeightCacheAA09ComponentjK0CvgTj
 }

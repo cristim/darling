@@ -18,6 +18,6 @@ extension JetEngine.OSLogger { //@H ext:JetEngine.OSLogger
 	public static var banners: JetEngine.OSLogger { get { notWritten("JetEngine.OSLogger.banners") } } //@_$s9JetEngine8OSLoggerV11AppStoreKitE7bannersACvgZ
 }
 
-extension JetEngine.StatePath where T0_0 == Swift.AnyHashable { //@H ext:JetEngine.StatePath
+extension JetEngine.StatePath where Component == Swift.AnyHashable { //@H ext:JetEngine.StatePath
 	public init(_ p0: Foundation.IndexPath) { notWritten("JetEngine.StatePath.init") } //@_$s9JetEngine9StatePathV11AppStoreKits11AnyHashableVRszlEyACyAFG10Foundation05IndexD0VcfC
 }

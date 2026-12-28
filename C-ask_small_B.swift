@@ -18,7 +18,8 @@ import FeatureFlags
 import PrivateShims
 import ASKShims
 
-open class BackgroundView { //@H type:BackgroundView
+open class BackgroundView: NSView { //@H type:BackgroundView
+	public required init?(coder: NSCoder) { notWritten("BackgroundView.init(coder:)") } //@type:BackgroundView
 	public var borderColor: NSColor? { get { notWritten("BackgroundView.borderColor") } set { notWritten("BackgroundView.borderColor.set") } } //@_$s11AppStoreKit14BackgroundViewC11borderColorSo7NSColorCSgvsTj
 	public var borderWidth: CoreGraphics.CGFloat { get { notWritten("BackgroundView.borderWidth") } set { notWritten("BackgroundView.borderWidth.set") } } //@_$s11AppStoreKit14BackgroundViewC11borderWidth12CoreGraphics7CGFloatVvsTj
 	public var layoutFrame: CGRect { get { notWritten("BackgroundView.layoutFrame") } } //@_$s11AppStoreKit14BackgroundViewC11layoutFrameSo6CGRectVvgTj
@@ -30,7 +31,7 @@ open class BackgroundView { //@H type:BackgroundView
 }
 
 public enum BadgeDisplayStyle { //@H type:BadgeDisplayStyle
-	case left(CoreGraphics.CGFloat?) //@_$s11AppStoreKit17BadgeDisplayStyleO4leftyAC12CoreGraphics7CGFloatVSg_tcACmFWC
+	case left(_ p0: CoreGraphics.CGFloat?) //@_$s11AppStoreKit17BadgeDisplayStyleO4leftyAC12CoreGraphics7CGFloatVSg_tcACmFWC
 }
 
 public enum BadgeKey { //@H type:BadgeKey
@@ -73,7 +74,7 @@ open class Banner { //@H type:Banner
 	}
 }
 
-open class BaseCollectionViewCell { //@H type:BaseCollectionViewCell
+open class BaseCollectionViewCell: NSCollectionViewItem { //@H type:BaseCollectionViewCell
 	public var backgroundView: NSView? { get { notWritten("BaseCollectionViewCell.backgroundView") } set { notWritten("BaseCollectionViewCell.backgroundView.set") } } //@_$s11AppStoreKit22BaseCollectionViewCellC010backgroundF0So6NSViewCSgvgTj
 	public var selectedBackgroundView: NSView? { get { notWritten("BaseCollectionViewCell.selectedBackgroundView") } set { notWritten("BaseCollectionViewCell.selectedBackgroundView.set") } } //@_$s11AppStoreKit22BaseCollectionViewCellC018selectedBackgroundF0So6NSViewCSgvgTj
 	public final var contentView: AppStoreKit.CollectionViewCellContentView { get { notWritten("BaseCollectionViewCell.contentView") } } //@_$s11AppStoreKit22BaseCollectionViewCellC07contentF0AA0efg7ContentF0Cvg
@@ -96,7 +97,7 @@ public class BaseGenericPagePresenter { //@H type:BaseGenericPagePresenter
 
 open class BasePageLayoutSectionProvider { //@H type:BasePageLayoutSectionProvider
 	public func horizontalLayoutSection(group p0: NSCollectionLayoutGroup, shelfLayoutContext p1: AppStoreKit.ShelfLayoutContext, itemSupplementaryProvider p2: any AppStoreKit.ItemSupplementaryProvider, componentHeightCache p3: AppStoreKit.ComponentHeightCache, `in` p4: NSCollectionView, asPartOf p5: JetEngine.BaseObjectGraph) -> NSCollectionLayoutSection { notWritten("BasePageLayoutSectionProvider.horizontalLayoutSection") } //@_$s11AppStoreKit29BasePageLayoutSectionProviderC010horizontalfG05group05shelfF7Context017itemSupplementaryH020componentHeightCache2in8asPartOfSo012NSCollectionfG0CSo0vF5GroupC_AA05ShelffL0VAA04ItemnH0_pAA09ComponentpQ0CSo0V4ViewC9JetEngine0D11ObjectGraphCtFTj
-	open required init(componentTypeMappingProvider p0: any AppStoreKit.ShelfComponentTypeMappingProvider, visibleItemsObserverProviders p1: [any AppStoreKit.CollectionViewVisibleItemsObserverProvider], componentHeightCache p2: AppStoreKit.ComponentHeightCache) { notWritten("BasePageLayoutSectionProvider.init") } //@_$s11AppStoreKit29BasePageLayoutSectionProviderC020componentTypeMappingH029visibleItemsObserverProviders0I11HeightCacheAcA014ShelfComponentjkH0_p_SayAA021CollectionViewVisiblemnH0_pGAA0spQ0CtcfCTq
+	public required init(componentTypeMappingProvider p0: any AppStoreKit.ShelfComponentTypeMappingProvider, visibleItemsObserverProviders p1: [any AppStoreKit.CollectionViewVisibleItemsObserverProvider], componentHeightCache p2: AppStoreKit.ComponentHeightCache) { notWritten("BasePageLayoutSectionProvider.init") } //@_$s11AppStoreKit29BasePageLayoutSectionProviderC020componentTypeMappingH029visibleItemsObserverProviders0I11HeightCacheAcA014ShelfComponentjkH0_p_SayAA021CollectionViewVisiblemnH0_pGAA0spQ0CtcfCTq
 	public final var componentTypeMappingProvider: any AppStoreKit.ShelfComponentTypeMappingProvider { get { notWritten("BasePageLayoutSectionProvider.componentTypeMappingProvider") } } //@_$s11AppStoreKit29BasePageLayoutSectionProviderC020componentTypeMappingH0AA014ShelfComponentjkH0_pvg
 	open func layoutSection(`for` p0: AppStoreKit.ShelfLayoutContext, with p1: @autoclosure () -> [AppStoreKit.ItemLayoutContext], `in` p2: NSCollectionView, shelfLayoutSpacingProvider p3: any AppStoreKit.ShelfLayoutSpacingProvider, shelfSupplementaryProvider p4: any AppStoreKit.ShelfSupplementaryProvider, itemSupplementaryProvider p5: any AppStoreKit.ItemSupplementaryProvider, asPartOf p6: JetEngine.BaseObjectGraph) -> NSCollectionLayoutSection { notWritten("BasePageLayoutSectionProvider.layoutSection") } //@_$s11AppStoreKit29BasePageLayoutSectionProviderC06layoutG03for4with2in05shelff7SpacingH00m13SupplementaryH004itemoH08asPartOfSo012NSCollectionfG0CAA05ShelfF7ContextV_SayAA04ItemfV0VGyXKSo0T4ViewCAA0ufnH0_pAA0uoH0_pAA0woH0_p9JetEngine0D11ObjectGraphCtFTq
 	public var componentHeightCache: AppStoreKit.ComponentHeightCache { get { notWritten("BasePageLayoutSectionProvider.componentHeightCache") } } //@_$s11AppStoreKit29BasePageLayoutSectionProviderC20componentHeightCacheAA09ComponentjK0CvgTj
@@ -143,7 +144,7 @@ public class BaseShelfPresenter { //@H type:BaseShelfPresenter
 extension AppStoreKit.BaseShelfPresenter: AppStoreKit.ShelfPresenter { //@H _$s11AppStoreKit18BaseShelfPresenterCAA0eF0AAMc
 } //@E _$s11AppStoreKit18BaseShelfPresenterCAA0eF0AAMc
 
-open class BaseView { //@H type:BaseView
+open class BaseView: NSView { //@H type:BaseView
 	public var borderColor: NSColor? { get { notWritten("BaseView.borderColor") } set { notWritten("BaseView.borderColor.set") } } //@_$s11AppStoreKit8BaseViewC11borderColorSo7NSColorCSgvgTj
 	public var borderWidth: CoreGraphics.CGFloat { get { notWritten("BaseView.borderWidth") } set { notWritten("BaseView.borderWidth.set") } } //@_$s11AppStoreKit8BaseViewC11borderWidth12CoreGraphics7CGFloatVvgTj
 	public var layoutFrame: CGRect { get { notWritten("BaseView.layoutFrame") } } //@_$s11AppStoreKit8BaseViewC11layoutFrameSo6CGRectVvgTj

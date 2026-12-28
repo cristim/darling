@@ -36,6 +36,6 @@ open class TopChartsDiffablePagePresenter { //@H type:TopChartsDiffablePagePrese
 	public enum UpdatePhase { //@H type:TopChartsDiffablePagePresenter.UpdatePhase
 		case error(any Swift.Error, (() -> ())?) //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC11UpdatePhaseO5erroryAEs5Error_p_yycSgtcAEmFWC
 		case started //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC11UpdatePhaseO7startedyA2EmFWC
-		case completed(AppStoreKit.TopChartsPage) //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC11UpdatePhaseO9completedyAeA0deG0C_tcAEmFWC
+		case completed(_ p0: AppStoreKit.TopChartsPage) //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC11UpdatePhaseO9completedyAeA0deG0C_tcAEmFWC
 	}
 }
