@@ -61,6 +61,8 @@ class Model:
         self.kinds = {}                      # path -> node kind, for every module
         self.arity = collections.Counter()   # path -> generic parameter count
         self.undecided = []                  # (raw name, reason)
+        self.hashed = set()                  # types used as a Set element or a Dictionary key
+        self.member_types = collections.defaultdict(set)  # protocol path -> associated type names a signature uses
         for name, tree in rows:
             for n in walk(tree):
                 if n[0] in NOMINAL:
@@ -68,6 +70,47 @@ class Model:
                 elif n[0].startswith("BoundGeneric"):
                     p, args = path_of(n), child(n, "TypeList")
                     self.arity[p] = max(self.arity[p], len(args[2]))
+                    if p in (("Swift", "Set"), ("Swift", "Dictionary")):
+                        key = unwrap(args[2][0])
+                        if key[0] in NOMINAL or key[0].startswith("BoundGeneric"):
+                            self.hashed.add(path_of(key))
+                elif n[0] == "DependentAssociatedTypeRef" and child(n, "Type"):
+                    self.member_types[path_of(child(n, "Type"))].add(child(n, "Identifier")[1])
+                elif n[0] == "Extension" and child(n, "DependentGenericSignature"):
+                    count = max([int(x[2][1][1]) + 1 for x in walk(child(n, "DependentGenericSignature"))
+                                 if x[0] == "DependentGenericParamType" and x[2][0][1] == "0"] or [0])
+                    self.arity[path_of(n[2][1])] = max(self.arity[path_of(n[2][1])], count)
+            self.generic_context(tree)
+        # A requirement "T: P, T.Name" names the associated type through the signature's requirements.
+        for _, tree in rows:
+            self.signature_members(tree)
+
+    def generic_context(self, tree):
+        """A class, struct or enum whose member uses a parameter the member does not declare is generic."""
+        what, ctx, node, _, _ = classify(tree)
+        if what not in ("var", "func", "subscript", "init") or ctx[0] not in ("Structure", "Class", "Enum"):
+            return
+        own = any(c[0] == "DependentGenericParamCount" for n in walk(node) if n[0] == "DependentGenericSignature" for c in n[2])
+        for n in walk(node):
+            if n[0] == "DependentGenericParamType":
+                depth, index = int(n[2][0][1]), int(n[2][1][1])
+                if depth == 0 and not own:
+                    self.arity[path_of(ctx)] = max(self.arity[path_of(ctx)], index + 1)
+                elif depth == 1:
+                    self.arity[path_of(ctx)] = max(self.arity[path_of(ctx)], 1)
+
+    def signature_members(self, tree):
+        for sig in (n for n in walk(tree) if n[0] == "DependentGenericType"):
+            bounds = {}
+            for r in sig[2][0][2]:
+                if r[0] == "DependentGenericConformanceRequirement":
+                    bounds.setdefault(repr(unwrap(r[2][0])), []).append(r[2][1])
+            for n in walk(sig):
+                if n[0] == "DependentMemberType":
+                    name = child(n[2][1], "Identifier")[1]
+                    for proto in bounds.get(repr(unwrap(n[2][0])), []):
+                        if unwrap(proto)[0] == "Protocol":
+                            self.member_types[path_of(proto)].add(name)
 
     def note(self, raw, reason):
         if (raw, reason) not in self.undecided:
@@ -77,13 +120,15 @@ class Model:
 # ---------------------------------------------------------------- rendering types
 
 class Render:
-    def __init__(self, model, protocol_self=False):
-        self.model = model
+    def __init__(self, model, protocol_self=False, names=None):
+        self.model, self.names = model, names
         self.protocol_self = protocol_self
 
     def param(self, depth, index):
         if self.protocol_self and depth == 0 and index == 0:
             return "Self"
+        if depth == 0 and self.names:
+            return self.names[index]
         return "T%d_%d" % (depth, index)
 
     def name(self, path):
@@ -125,7 +170,7 @@ class Render:
             return "any " + " & ".join([self.type(ch[1])] + [self.type(t) for t in ch[0][2][0][2]])
         if k == "ExistentialMetatype":
             inner = self.type(ch[0])
-            return "%s.Type" % inner
+            return "any (%s).Type" % inner[4:] if inner.startswith("any ") else "%s.Type" % inner
         if k == "Metatype":
             inner = self.type(ch[0])
             return "(%s).Type" % inner if inner.startswith("any ") or inner == "Any" else "%s.Type" % inner
@@ -308,7 +353,8 @@ class Decls:
         if ctx[0] == "Extension":
             sig = child(ctx, "DependentGenericSignature")
             path = path_of(ctx[2][1])
-            where = Render(self.model, self.model.kinds.get(path) == "Protocol").where(sig) if sig else ""
+            names = tables.FOREIGN_PARAMS.get(path)
+            where = Render(self.model, self.model.kinds.get(path) == "Protocol", names).where(sig) if sig else ""
             return path, where, True
         if ctx[0] == "Module":
             return (ctx[1],), "", False
@@ -373,7 +419,7 @@ class Emitter:
         return '{ notWritten("%s") }' % label
 
     def label(self, path, name):
-        return ".".join(path[1:] if path[0] == OWN else path) + "." + name
+        return ".".join((path[1:] if path[0] == OWN else path) + (name,))
 
     def context_depth(self, path):
         return 1 if self.model.arity[path] or self.model.kinds.get(path) == "Protocol" else 0
@@ -383,7 +429,7 @@ class Emitter:
         path, where, is_ext = scope
         kind = self.model.kinds.get(path, "Module")
         in_protocol = kind == "Protocol" and not is_ext
-        r = Render(self.model, kind == "Protocol")
+        r = Render(self.model, kind == "Protocol", tables.FOREIGN_PARAMS.get(path) if is_ext else None)
         if in_protocol and not ({"Tj", "Tq"} & m.flags):
             raise Undecided("protocol member without requirement descriptor or thunk")
         dispatched = bool({"Tj", "Tq"} & m.flags)
@@ -392,7 +438,7 @@ class Emitter:
             prefix = "public "
             if kind == "Class" and not is_ext and path[0] == OWN:
                 if "Tq" in m.flags:
-                    prefix = "open " if path in self.decls.open_classes else "public "
+                    prefix = "open " if path in self.decls.open_classes and m.what != "init" else "public "
                 elif not dispatched and m.what != "init":
                     prefix = "public final " if not m.static else "public "
         static = ""
@@ -444,8 +490,10 @@ class Emitter:
             result = unwrap(child(fn, "ReturnType")[2][0])
             if result[0] == "FunctionType":
                 elems = []
-                for lab, t, _ in r.args(result):
-                    elems.append(("%s: " % ident(lab[1]) if lab else "") + r.type(t))
+                args = r.args(result)
+                single = len(args) == 1 and unwrap(child(result, "ArgumentTuple")[2][0])[0] == "Tuple"
+                for i, (lab, t, _) in enumerate(args):
+                    elems.append(("%s: " % ident(lab[1]) if lab else "_ p%d: " % i if single else "") + r.type(t))
                 recursive = any(re.search(r"\b%s\b(?!\.)" % re.escape(r.name(path)), e) for e in elems)
                 return "%scase %s(%s)" % ("indirect " if recursive else "", ident(name), ", ".join(elems))
             return "case %s" % ident(name)

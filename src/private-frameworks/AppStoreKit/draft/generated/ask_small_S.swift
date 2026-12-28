@@ -104,9 +104,9 @@ public class SearchResultsMessage { //@H type:SearchResultsMessage
 }
 
 public enum SearchResultsPhase { //@H type:SearchResultsPhase
-	case loadingResults(AppStoreKit.SearchAction) //@_$s11AppStoreKit18SearchResultsPhaseO07loadingE0yAcA0D6ActionC_tcACmFWC
-	case showingResults(AppStoreKit.SearchAction) //@_$s11AppStoreKit18SearchResultsPhaseO07showingE0yAcA0D6ActionC_tcACmFWC
-	case failed(any Swift.Error) //@_$s11AppStoreKit18SearchResultsPhaseO6failedyACs5Error_p_tcACmFWC
+	case loadingResults(_ p0: AppStoreKit.SearchAction) //@_$s11AppStoreKit18SearchResultsPhaseO07loadingE0yAcA0D6ActionC_tcACmFWC
+	case showingResults(_ p0: AppStoreKit.SearchAction) //@_$s11AppStoreKit18SearchResultsPhaseO07showingE0yAcA0D6ActionC_tcACmFWC
+	case failed(_ p0: any Swift.Error) //@_$s11AppStoreKit18SearchResultsPhaseO6failedyACs5Error_p_tcACmFWC
 }
 
 public struct SearchResultsUnavailableReason { //@H type:SearchResultsUnavailableReason
@@ -174,6 +174,7 @@ public struct SelectableShelfComponentViewReaction { //@H type:SelectableShelfCo
 extension AppStoreKit.SelectableShelfComponentViewReaction: Swift.OptionSet { //@H _$s11AppStoreKit36SelectableShelfComponentViewReactionVs10SetAlgebraAAMc
 	public var rawValue: Swift.Int { notWritten("AppStoreKit.SelectableShelfComponentViewReaction.rawValue") } //@_$s11AppStoreKit36SelectableShelfComponentViewReactionVs10SetAlgebraAAMc
 	public init(rawValue p0: Swift.Int) { notWritten("AppStoreKit.SelectableShelfComponentViewReaction.init(rawValue:)") } //@_$s11AppStoreKit36SelectableShelfComponentViewReactionVs10SetAlgebraAAMc
+	public init() { notWritten("AppStoreKit.SelectableShelfComponentViewReaction.init()") } //@_$s11AppStoreKit36SelectableShelfComponentViewReactionVs10SetAlgebraAAMc
 } //@E _$s11AppStoreKit36SelectableShelfComponentViewReactionVs10SetAlgebraAAMc
 
 open class SelectionHandlerCollectionElementsObserver { //@H type:SelectionHandlerCollectionElementsObserver
@@ -287,8 +288,8 @@ public class ShelfBatch { //@H type:ShelfBatch
 }
 
 public protocol ShelfComponentTypeMappingProvider { //@H type:ShelfComponentTypeMappingProvider
-	func componentType(`for` p0: AppStoreKit.ShelfLayoutContext, asPartOf p1: JetEngine.BaseObjectGraph) -> (any AppStoreKit.ConfigurableCell & AppStoreKit.HeightProvidingShelfComponentView & AppStoreKit.ShelfComponentView.Type)? //@_$s11AppStoreKit33ShelfComponentTypeMappingProviderP09componentF03for8asPartOfAA16ConfigurableCell_AA015HeightProvidingdE4ViewAA0deR0pXpSgAA0D13LayoutContextV_9JetEngine15BaseObjectGraphCtFTj
-	func componentType(`for` p0: AppStoreKit.ItemLayoutContext, asPartOf p1: JetEngine.BaseObjectGraph) -> (any AppStoreKit.ConfigurableCell & AppStoreKit.HeightProvidingShelfComponentView & AppStoreKit.ShelfComponentView.Type)? //@_$s11AppStoreKit33ShelfComponentTypeMappingProviderP09componentF03for8asPartOfAA16ConfigurableCell_AA015HeightProvidingdE4ViewAA0deR0pXpSgAA17ItemLayoutContextV_9JetEngine15BaseObjectGraphCtFTj
+	func componentType(`for` p0: AppStoreKit.ShelfLayoutContext, asPartOf p1: JetEngine.BaseObjectGraph) -> (any (AppStoreKit.ConfigurableCell & AppStoreKit.HeightProvidingShelfComponentView & AppStoreKit.ShelfComponentView).Type)? //@_$s11AppStoreKit33ShelfComponentTypeMappingProviderP09componentF03for8asPartOfAA16ConfigurableCell_AA015HeightProvidingdE4ViewAA0deR0pXpSgAA0D13LayoutContextV_9JetEngine15BaseObjectGraphCtFTj
+	func componentType(`for` p0: AppStoreKit.ItemLayoutContext, asPartOf p1: JetEngine.BaseObjectGraph) -> (any (AppStoreKit.ConfigurableCell & AppStoreKit.HeightProvidingShelfComponentView & AppStoreKit.ShelfComponentView).Type)? //@_$s11AppStoreKit33ShelfComponentTypeMappingProviderP09componentF03for8asPartOfAA16ConfigurableCell_AA015HeightProvidingdE4ViewAA0deR0pXpSgAA17ItemLayoutContextV_9JetEngine15BaseObjectGraphCtFTj
 }
 
 public protocol ShelfComponentView { //@H type:ShelfComponentView
@@ -297,11 +298,11 @@ public protocol ShelfComponentView { //@H type:ShelfComponentView
 	func applyData(from p0: AppStoreKit.ItemLayoutContext, asPartOf p1: JetEngine.BaseObjectGraph) //@_$s11AppStoreKit18ShelfComponentViewP9applyData4from8asPartOfyAA17ItemLayoutContextV_9JetEngine15BaseObjectGraphCtFTq
 }
 
-open class ShelfContextMenu { //@H type:ShelfContextMenu
+open class ShelfContextMenu: NSObject { //@H type:ShelfContextMenu
 	public var onMenuClose: ((NSMenu) -> ())? { get { notWritten("ShelfContextMenu.onMenuClose") } set { notWritten("ShelfContextMenu.onMenuClose.set") } } //@_$s11AppStoreKit16ShelfContextMenuC02onF5CloseySo6NSMenuCcSgvsTj
 	public var actionRunner: AppStoreKit.ActionRunner? { get { notWritten("ShelfContextMenu.actionRunner") } } //@_$s11AppStoreKit16ShelfContextMenuC12actionRunnerAA06ActionH0CSgvgTj
 	open func menuWillOpen(_ p0: NSMenu) { notWritten("ShelfContextMenu.menuWillOpen") } //@_$s11AppStoreKit16ShelfContextMenuC12menuWillOpenyySo6NSMenuCFTq
-	open required init(menu p0: NSMenu, actionRunner p1: AppStoreKit.ActionRunner?) { notWritten("ShelfContextMenu.init") } //@_$s11AppStoreKit16ShelfContextMenuC4menu12actionRunnerACSo6NSMenuC_AA06ActionI0CSgtcfCTq
+	public required init(menu p0: NSMenu, actionRunner p1: AppStoreKit.ActionRunner?) { notWritten("ShelfContextMenu.init") } //@_$s11AppStoreKit16ShelfContextMenuC4menu12actionRunnerACSo6NSMenuC_AA06ActionI0CSgtcfCTq
 	public var menu: NSMenu { get { notWritten("ShelfContextMenu.menu") } } //@_$s11AppStoreKit16ShelfContextMenuC4menuSo6NSMenuCvgTj
 }
 

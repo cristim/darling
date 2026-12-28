@@ -78,6 +78,7 @@ public struct RectCorner { //@H type:RectCorner
 extension AppStoreKit.RectCorner: Swift.OptionSet { //@H _$s11AppStoreKit10RectCornerVs10SetAlgebraAAMc
 	public var rawValue: Swift.Int { notWritten("AppStoreKit.RectCorner.rawValue") } //@_$s11AppStoreKit10RectCornerVs10SetAlgebraAAMc
 	public init(rawValue p0: Swift.Int) { notWritten("AppStoreKit.RectCorner.init(rawValue:)") } //@_$s11AppStoreKit10RectCornerVs10SetAlgebraAAMc
+	public init() { notWritten("AppStoreKit.RectCorner.init()") } //@_$s11AppStoreKit10RectCornerVs10SetAlgebraAAMc
 } //@E _$s11AppStoreKit10RectCornerVs10SetAlgebraAAMc
 
 public struct RedownloadConfiguration { //@H type:RedownloadConfiguration

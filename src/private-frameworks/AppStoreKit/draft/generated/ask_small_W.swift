@@ -24,7 +24,7 @@ public struct WelcomeOnboardingStep { //@H type:WelcomeOnboardingStep
 	public var privacyIdentifiers: [Swift.String] { get { notWritten("WelcomeOnboardingStep.privacyIdentifiers") } } //@_$s11AppStoreKit21WelcomeOnboardingStepV18privacyIdentifiersSaySSGvg
 	public var enabledWhatsNewItems: [AppStoreKit.WhatsNewItem] { get { notWritten("WelcomeOnboardingStep.enabledWhatsNewItems") } } //@_$s11AppStoreKit21WelcomeOnboardingStepV20enabledWhatsNewItemsSayAA0hI4ItemVGvg
 	public var hasUnacknowledgedWhatsNewItems: Swift.Bool { get { notWritten("WelcomeOnboardingStep.hasUnacknowledgedWhatsNewItems") } } //@_$s11AppStoreKit21WelcomeOnboardingStepV30hasUnacknowledgedWhatsNewItemsSbvg
-	public init(bag p0: AppStoreKit.ASKBagContract, whatsNewItems p1: [AppStoreKit.WhatsNewItem]?, userDefaults p2: NSUserDefaults?, privacyIdentifiers p3: [Swift.String]?) { notWritten("WelcomeOnboardingStep.init") } //@_$s11AppStoreKit21WelcomeOnboardingStepV3bag13whatsNewItems12userDefaults18privacyIdentifiersAcA14ASKBagContractC_SayAA05WhatsI4ItemVGSgSo06NSUserL0CSgSaySSGSgtcfC
+	public init(bag p0: AppStoreKit.ASKBagContract, whatsNewItems p1: [AppStoreKit.WhatsNewItem]?, userDefaults p2: UserDefaults?, privacyIdentifiers p3: [Swift.String]?) { notWritten("WelcomeOnboardingStep.init") } //@_$s11AppStoreKit21WelcomeOnboardingStepV3bag13whatsNewItems12userDefaults18privacyIdentifiersAcA14ASKBagContractC_SayAA05WhatsI4ItemVGSgSo06NSUserL0CSgSaySSGSgtcfC
 }
 
 public struct WhatsNewItem { //@H type:WhatsNewItem

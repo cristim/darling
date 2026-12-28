@@ -50,4 +50,5 @@ extension AppStoreKit._VerticalFlowLayout: JetUI.Measurable { //@H _$s11AppStore
 extension AppStoreKit._VerticalFlowLayout.ExclusionCondition: Swift.OptionSet { //@H _$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionVs10SetAlgebraAAMc
 	public var rawValue: Swift.Int { notWritten("AppStoreKit._VerticalFlowLayout.ExclusionCondition.rawValue") } //@_$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionVs10SetAlgebraAAMc
 	public init(rawValue p0: Swift.Int) { notWritten("AppStoreKit._VerticalFlowLayout.ExclusionCondition.init(rawValue:)") } //@_$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionVs10SetAlgebraAAMc
+	public init() { notWritten("AppStoreKit._VerticalFlowLayout.ExclusionCondition.init()") } //@_$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionVs10SetAlgebraAAMc
 } //@E _$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionVs10SetAlgebraAAMc

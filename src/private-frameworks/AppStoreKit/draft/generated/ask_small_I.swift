@@ -42,7 +42,7 @@ public class ImageButton { //@H type:ImageButton
 extension AppStoreKit.ImageButton: JetEngine.ComponentModel { //@H _$s11AppStoreKit11ImageButtonC9JetEngine14ComponentModelAAMc
 } //@E _$s11AppStoreKit11ImageButtonC9JetEngine14ComponentModelAAMc
 
-open class ImageButtonView { //@H type:ImageButtonView
+open class ImageButtonView: NSView { //@H type:ImageButtonView
 	public var hasImage: Swift.Bool { get { notWritten("ImageButtonView.hasImage") } } //@_$s11AppStoreKit15ImageButtonViewC03hasD0SbvgTj
 	public final var imageView: NSImageView { get { notWritten("ImageButtonView.imageView") } } //@_$s11AppStoreKit15ImageButtonViewC05imageF0So07NSImageF0Cvg
 	public func updateImageViewTint() { notWritten("ImageButtonView.updateImageViewTint") } //@_$s11AppStoreKit15ImageButtonViewC06updatedF4TintyyFTj

@@ -5,7 +5,7 @@ C_NAMES = {
     "CGColorRef": "CGColor", "CGMutablePathRef": "CGMutablePath", "NSNotificationName": "NSNotification.Name",
     "NSAttributedStringKey": "NSAttributedString.Key", "NSObject": "NSObjectProtocol",
     "NSCollectionViewItemHighlightState": "NSCollectionViewItem.HighlightState",
-    "NSImageSymbolConfiguration": "NSImage.SymbolConfiguration", "NSImageSymbolScale": "NSImage.SymbolScale",
+    "NSUserDefaults": "UserDefaults", "NSImageSymbolConfiguration": "NSImage.SymbolConfiguration", "NSImageSymbolScale": "NSImage.SymbolScale",
     "NSVisualEffectMaterial": "NSVisualEffectView.Material", "NSVisualEffectBlendingMode": "NSVisualEffectView.BlendingMode",
 }
 
@@ -18,7 +18,7 @@ C_OWN = set("ASKActionPresentationStyle ASKPagePresentationOptions ASKImageRende
 # Types of private frameworks: stand-in header for the compile.
 C_PRIVATE = set("""AMSUIDynamicContentViewProtocol AMSFamilyMember AMSPromise AMSProcessInfo AMSURLSession AMSURLResult
     AMSMediaTokenServiceProtocol AMSFeatureFlag AMSDialogResult AMSDialogRequest AMSBagProtocol AMSAuthenticateResult
-    AMSAuthenticateRequest ASDSubscriptionEntitlements LPImageType""".split())
+    AMSAuthenticateRequest ASDSubscriptionEntitlements LPImageType GKGameRecord""".split())
 
 SDK_MODULES = {"SwiftUI", "Combine", "AppKit"}
 
@@ -38,11 +38,13 @@ JETUI_HAVE = set("""JetTraitsViewController JUContentUnavailableViewController C
     TraitEnvironmentPlaceholder JUContentSizeCategoryPreference JUTraitEnvironmentLayoutDirectionPreference
     LayoutViewPlaceholder""".split())
 
-# Protocols that need ": AnyObject" and classes that need a superclass for the module to compile. Filled by compile errors.
+# Classes whose Objective-C metaclass is imported have an Objective-C ancestor; which one is not in the names.
 CLASS_BOUND = {}
-SUPERCLASS = {}
-# Conformances that a use forces (a Set element, a generic argument) although no imported name shows them.
-FORCED = {}
+SUPERCLASS = {("AppStoreKit", n): s for n, s in (
+    ("BaseView", "NSView"), ("ButtonView", "NSView"), ("ClickableView", "NSView"), ("BackgroundView", "NSView"),
+    ("ImageButtonView", "NSView"), ("BaseCollectionViewCell", "NSCollectionViewItem"), ("ShelfContextMenu", "NSObject"))}
+# Generic parameter names of types of other modules, for extensions of them.
+FOREIGN_PARAMS = {("JetEngine", "StatePath"): ["Component"], ("Swift", "Array"): ["Element"]}
 
 
 def opaque(path, member):
@@ -61,10 +63,11 @@ WITNESSES = {
     ("Swift", "Hashable"): HASHABLE,
     ("Swift", "RawRepresentable"): [
         ("rawValue", "public var rawValue: Swift.String { notWritten(\"%s.rawValue\") }"),
-        ("init", "public init?(rawValue p0: Swift.String) { notWritten(\"%s.init(rawValue:)\") }")],
+        ("init(rawValue)", "public init?(rawValue p0: Swift.String) { notWritten(\"%s.init(rawValue:)\") }")],
     ("Swift", "OptionSet"): [
         ("rawValue", "public var rawValue: Swift.Int { notWritten(\"%s.rawValue\") }"),
-        ("init", "public init(rawValue p0: Swift.Int) { notWritten(\"%s.init(rawValue:)\") }")],
+        ("init(rawValue)", "public init(rawValue p0: Swift.Int) { notWritten(\"%s.init(rawValue:)\") }"),
+        ("init()", "public init() { notWritten(\"%s.init()\") }")],
     ("SwiftUI", "View"): [("body", "public var body: some SwiftUI.View { return notWrittenValue(\"%s.body\") as Swift.Never }")],
     ("JetUI", "Measurable"): [("measurements", "public func measurements(fitting " + _SIZE + ") -> JUMeasurements { notWritten(\"%s.measurements\") }")],
     ("JetUI", "Placeable"): [

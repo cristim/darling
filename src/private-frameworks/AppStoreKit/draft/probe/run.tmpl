@@ -32,6 +32,7 @@ report() { # report <label> <object>
 deps x86_64
 BUDGET=150 ask x86_64 A prune; report x86_64-A ask-A-x86_64.o
 BUDGET=190 ask x86_64 C prune; report x86_64-C ask-C-x86_64.o
+gzip -9c x86_64-C.exp | base64 | tr -d '\n' | fold -w 200 | sed "s/^/SY all E /"; echo
 deps arm64
 ask arm64 A strict; report arm64-A ask-A-arm64.o
 ask arm64 C strict; report arm64-C ask-C-arm64.o

@@ -7,8 +7,6 @@ _$s11AppStoreKit16ComponentFactoryO8makeView3for12surroundedBy8pageGrid0kL8Provi
 _$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionVs10SetAlgebraAAMc	conformance: SetAlgebra declared through OptionSet, the names do not show which
 _$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionVs10SetAlgebraAAMc	conformance: raw value type is taken from the member if imported, else assumed
 _$s11AppStoreKit22ComponentLayoutOptionsVSYAAMc	conformance: raw value type is taken from the member if imported, else assumed
-_$s11AppStoreKit22ComponentLayoutOptionsVs10SetAlgebraAAMc	conformance: SetAlgebra declared through OptionSet, the names do not show which
-_$s11AppStoreKit22ComponentLayoutOptionsVs10SetAlgebraAAMc	conformance: raw value type is taken from the member if imported, else assumed
 _$s11AppStoreKit22ComponentLayoutOptionsVs9OptionSetAAMc	conformance: raw value type is taken from the member if imported, else assumed
 _$s11AppStoreKit24HttpActionImplementationVyxG9JetEngine0eF0AAMc	conformance: associated types Action and ObjectGraph are not in the names
 _$s11AppStoreKit24RateActionImplementationVyxG9JetEngine0eF0AAMc	conformance: associated types Action and ObjectGraph are not in the names
@@ -148,17 +146,17 @@ type:AutomaticUpdates	class: superclass is not in the names, none declared
 type:AutomationCollectionElementsObserver	class: superclass is not in the names, none declared
 type:AvatarShowcase	protocol: class bound or not is not in the names
 type:AvatarShowcaseDisplaying	protocol: class bound or not is not in the names
-type:BackgroundView	class: superclass is not in the names, none declared
+type:BackgroundView	class: an Objective-C metaclass is imported, the superclass NSView is a guess
 type:Badge	class: superclass is not in the names, none declared
 type:BadgeDisplayStyle	enum: order of cases and raw values are not in the names
 type:BadgeType	enum: order of cases and raw values are not in the names
 type:Banner	class: superclass is not in the names, none declared
-type:BaseCollectionViewCell	class: superclass is not in the names, none declared
+type:BaseCollectionViewCell	class: an Objective-C metaclass is imported, the superclass NSCollectionViewItem is a guess
 type:BaseGenericPagePresenter	class: superclass is not in the names, none declared
 type:BasePageLayoutSectionProvider	class: superclass is not in the names, none declared
 type:BasePresenter	class: superclass is not in the names, none declared
 type:BaseShelfPresenter	class: superclass is not in the names, none declared
-type:BaseView	class: superclass is not in the names, none declared
+type:BaseView	class: an Objective-C metaclass is imported, the superclass NSView is a guess
 type:BootstrapPendingClosuresHandler	class: superclass is not in the names, none declared
 type:BootstrapPhase	enum: order of cases and raw values are not in the names
 type:Box	class: superclass is not in the names, none declared
@@ -173,7 +171,7 @@ type:BreakoutDetailsLayout.Metrics.TitleTextBehavior	enum: order of cases and ra
 type:Brick	class: superclass is not in the names, none declared
 type:BrickLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
 type:BundleSearchResult	class: superclass is not in the names, none declared
-type:ButtonView	class: superclass is not in the names, none declared
+type:ButtonView	class: an Objective-C metaclass is imported, the superclass NSView is a guess
 type:ButtonView.Stateful	struct: mutating methods are not told apart by the names, all declared nonmutating
 type:CancelDownloadAction	class: superclass is not in the names, none declared
 type:CancelPreorderAction	class: superclass is not in the names, none declared
@@ -184,7 +182,7 @@ type:ChartOrCategoryBrickFontStyles	protocol: class bound or not is not in the n
 type:ChartOrCategoryBrickStyle	enum: order of cases and raw values are not in the names
 type:ClickMetricsEvent	class: superclass is not in the names, none declared
 type:ClickableModel	protocol: class bound or not is not in the names
-type:ClickableView	class: superclass is not in the names, none declared
+type:ClickableView	class: an Objective-C metaclass is imported, the superclass NSView is a guess
 type:ClientControlButton	class: superclass is not in the names, none declared
 type:CollectionElementsObserver	protocol: class bound or not is not in the names
 type:CollectionPresenterView	protocol: class bound or not is not in the names
@@ -295,7 +293,7 @@ type:HttpTemplateSubstitutions	struct: mutating methods are not told apart by th
 type:IconRowViewLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
 type:IconRowViewLayout.Alignment	enum: order of cases and raw values are not in the names
 type:ImageButton	class: superclass is not in the names, none declared
-type:ImageButtonView	class: superclass is not in the names, none declared
+type:ImageButtonView	class: an Objective-C metaclass is imported, the superclass NSView is a guess
 type:ImageButtonView.ImageAlignment	enum: order of cases and raw values are not in the names
 type:ImageViewProtocol	protocol: class bound or not is not in the names
 type:ImpressionableArtwork	class: superclass is not in the names, none declared
@@ -559,7 +557,7 @@ type:ShelfBasedProductPage	class: superclass is not in the names, none declared
 type:ShelfBatch	class: superclass is not in the names, none declared
 type:ShelfComponentTypeMappingProvider	protocol: class bound or not is not in the names
 type:ShelfComponentView	protocol: class bound or not is not in the names
-type:ShelfContextMenu	class: superclass is not in the names, none declared
+type:ShelfContextMenu	class: an Objective-C metaclass is imported, the superclass NSObject is a guess
 type:ShelfHeader	class: superclass is not in the names, none declared
 type:ShelfLayoutSpacingProvider	protocol: class bound or not is not in the names
 type:ShelfPresenter	protocol: class bound or not is not in the names

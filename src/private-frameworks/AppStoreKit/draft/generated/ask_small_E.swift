@@ -132,8 +132,8 @@ extension AppStoreKit.EmptyPlaceable: JetUI.Placeable { //@H _$s11AppStoreKit14E
 } //@E _$s11AppStoreKit14EmptyPlaceableC5JetUI0E0AAMc
 
 public enum EntitlementRefeshCondition { //@H type:EntitlementRefeshCondition
-	case ifCacheIsExpired(Swift.Bool) //@_$s11AppStoreKit26EntitlementRefeshConditionO16ifCacheIsExpiredyACSb_tcACmFWC
-	case ifCacheIsExpiredOrUnsubscribed(Swift.Bool) //@_$s11AppStoreKit26EntitlementRefeshConditionO30ifCacheIsExpiredOrUnsubscribedyACSb_tcACmFWC
+	case ifCacheIsExpired(_ p0: Swift.Bool) //@_$s11AppStoreKit26EntitlementRefeshConditionO16ifCacheIsExpiredyACSb_tcACmFWC
+	case ifCacheIsExpiredOrUnsubscribed(_ p0: Swift.Bool) //@_$s11AppStoreKit26EntitlementRefeshConditionO30ifCacheIsExpiredOrUnsubscribedyACSb_tcACmFWC
 	case always //@_$s11AppStoreKit26EntitlementRefeshConditionO6alwaysyA2CmFWC
 }
 

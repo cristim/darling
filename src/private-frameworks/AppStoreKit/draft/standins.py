@@ -22,13 +22,20 @@ def files(model, rows):
         def block(p):
             kind = model.kinds.get(p, "Structure")
             kids = "".join(" " + block(c) for c in sorted(paths) if c[:-1] == p)
-            gen = "<%s>" % ", ".join("T%d" % i for i in range(model.arity[p])) if model.arity[p] else ""
+            names = tables.FOREIGN_PARAMS.get(p) or ["T%d" % i for i in range(model.arity[p])]
+            if p == ("JetEngine", "ActionDispatcher"):
+                names = ["T0: BaseObjectGraph"]
+            gen = "<%s>" % ", ".join(names) if model.arity[p] else ""
+            conforms = ": Swift.Hashable" if p in model.hashed else ""
             if kind == "Protocol":
-                extra = " associatedtype Action; associatedtype ObjectGraph" if p[-1] == "ActionImplementation" else ""
+                assoc = set(model.member_types.get(p, ()))
+                if p[-1] == "ActionImplementation":
+                    assoc |= {"Action", "ObjectGraph"}
+                extra = " " + "; ".join("associatedtype " + a for a in sorted(assoc)) if assoc else ""
                 bound = ": AnyObject" if p[-1] == "ImpressionsTracker" else ""
                 return "public protocol %s%s {%s}" % (ident(p[-1]), bound, extra)
             word = {"Class": "public final class", "Enum": "public enum"}.get(kind, "public struct")
-            return "%s %s%s {%s }" % (word, ident(p[-1]), gen, kids)
+            return "%s %s%s%s {%s }" % (word, ident(p[-1]), gen, conforms, kids)
 
         lines = [block(p) for p in sorted(paths) if len(p) == 2 and p[1] not in have]
         for p in sorted(paths):
@@ -43,7 +50,8 @@ def files(model, rows):
             if p[0] != "__C" or p[1] not in names:
                 continue
             if kind == "Class":
-                decls.append("@interface %s : NSObject\n@end" % p[1])
+                generics = "<%s>" % ", ".join("__covariant T%d" % i for i in range(model.arity[p])) if model.arity[p] else ""
+                decls.append("@interface %s%s : NSObject\n@end" % (p[1], generics))
             elif kind == "Protocol":
                 decls.append("@protocol %s\n@end" % p[1])
             else:

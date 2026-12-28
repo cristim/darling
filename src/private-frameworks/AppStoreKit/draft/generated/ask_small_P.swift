@@ -104,7 +104,7 @@ extension AppStoreKit.PaginatedPagePresenter { //@H ext:AppStoreKit.PaginatedPag
 }
 
 public enum PaginatedPagePresenterState { //@H type:PaginatedPagePresenterState
-	case preparingNextPage(Any) //@_$s11AppStoreKit27PaginatedPagePresenterStateO013preparingNextE0yACyp_tcACmFWC
+	case preparingNextPage(_ p0: Any) //@_$s11AppStoreKit27PaginatedPagePresenterStateO013preparingNextE0yACyp_tcACmFWC
 }
 
 public protocol PaginatedPresenter { //@H type:PaginatedPresenter
@@ -603,8 +603,8 @@ public struct ProductRatingsLayout { //@H type:ProductRatingsLayout
 public class ProductReview { //@H type:ProductReview
 	public final var source: AppStoreKit.ProductReview.ReviewSource { get { notWritten("ProductReview.source") } } //@_$s11AppStoreKit13ProductReviewC6sourceAC0E6SourceOvg
 	public enum ReviewSource { //@H type:ProductReview.ReviewSource
-		case editorsChoice(AppStoreKit.EditorsChoice) //@_$s11AppStoreKit13ProductReviewC0E6SourceO13editorsChoiceyAeA07EditorsH0C_tcAEmFWC
-		case user(AppStoreKit.Review) //@_$s11AppStoreKit13ProductReviewC0E6SourceO4useryAeA0E0C_tcAEmFWC
+		case editorsChoice(_ p0: AppStoreKit.EditorsChoice) //@_$s11AppStoreKit13ProductReviewC0E6SourceO13editorsChoiceyAeA07EditorsH0C_tcAEmFWC
+		case user(_ p0: AppStoreKit.Review) //@_$s11AppStoreKit13ProductReviewC0E6SourceO4useryAeA0E0C_tcAEmFWC
 	}
 }
 

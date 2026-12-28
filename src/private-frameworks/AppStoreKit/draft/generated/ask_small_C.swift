@@ -111,7 +111,7 @@ public protocol ClickableModel { //@H type:ClickableModel
 	var clickSender: Any? { get } //@_$s11AppStoreKit14ClickableModelP11clickSenderypSgvgTj
 }
 
-open class ClickableView { //@H type:ClickableView
+open class ClickableView: NSView { //@H type:ClickableView
 	public var clickHandler: (() -> ())? { get { notWritten("ClickableView.clickHandler") } set { notWritten("ClickableView.clickHandler.set") } } //@_$s11AppStoreKit13ClickableViewC12clickHandleryycSgvgTj
 	public func performClick(_ p0: Any?) { notWritten("ClickableView.performClick") } //@_$s11AppStoreKit13ClickableViewC12performClickyyypSgFTj
 	public var isHighlighted: Swift.Bool { get { notWritten("ClickableView.isHighlighted") } set { notWritten("ClickableView.isHighlighted.set") } } //@_$s11AppStoreKit13ClickableViewC13isHighlightedSbvgTj
@@ -208,12 +208,13 @@ public struct ComponentLayoutOptions { //@H type:ComponentLayoutOptions
 
 extension AppStoreKit.ComponentLayoutOptions: Swift.OptionSet { //@H _$s11AppStoreKit22ComponentLayoutOptionsVs9OptionSetAAMc
 	public var rawValue: Swift.Int { notWritten("AppStoreKit.ComponentLayoutOptions.rawValue") } //@_$s11AppStoreKit22ComponentLayoutOptionsVs9OptionSetAAMc
+	public init(rawValue p0: Swift.Int) { notWritten("AppStoreKit.ComponentLayoutOptions.init(rawValue:)") } //@_$s11AppStoreKit22ComponentLayoutOptionsVs9OptionSetAAMc
 } //@E _$s11AppStoreKit22ComponentLayoutOptionsVs9OptionSetAAMc
 
 extension AppStoreKit.ComponentLayoutOptions: Swift.RawRepresentable { //@H _$s11AppStoreKit22ComponentLayoutOptionsVSYAAMc
 } //@E _$s11AppStoreKit22ComponentLayoutOptionsVSYAAMc
 
-extension AppStoreKit.ComponentLayoutOptions: Swift.OptionSet { //@H _$s11AppStoreKit22ComponentLayoutOptionsVs10SetAlgebraAAMc
+extension AppStoreKit.ComponentLayoutOptions: Swift.SetAlgebra { //@H _$s11AppStoreKit22ComponentLayoutOptionsVs10SetAlgebraAAMc
 } //@E _$s11AppStoreKit22ComponentLayoutOptionsVs10SetAlgebraAAMc
 
 public protocol ComponentModelContainer { //@H type:ComponentModelContainer

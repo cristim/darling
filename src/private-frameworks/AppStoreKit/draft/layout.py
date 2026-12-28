@@ -73,8 +73,12 @@ class Layout:
                     self.model.note(raw, "associated type %s: constraint unknown" % aname)
                 lines.append(marked(None, raw, "associatedtype %s%s" % (aname, ": " + ", ".join(cons) if cons else "")))
         elif kind == "Class":
-            sup = tables.SUPERCLASS.get(path)
-            if not sup:
+            sup = tables.SUPERCLASS.get(path) if self.tier >= "B" or tables.SUPERCLASS.get(path) == "NSObject" else None
+            if sup:
+                self.model.note(raw, "class: an Objective-C metaclass is imported, the superclass %s is a guess" % sup)
+                if any(m.what == "init" for m, _ in self.members.get((path, "", False), [])) and sup != "NSObject":
+                    lines.append(marked(None, raw, 'public required init?(coder: NSCoder) { notWritten("%s.init(coder:)") }' % name))
+            else:
                 self.model.note(raw, "class: superclass is not in the names, none declared")
             word = "open" if path in self.d.open_classes else "public"
             head = "%s class %s%s%s" % (word, name, self.generics(path), ": " + sup if sup else "")
@@ -112,7 +116,7 @@ class Layout:
     def conformance(self, type_path, proto, raw, done):
         render = Render(self.model)
         tname = render.name(type_path)
-        if proto == ("Swift", "SetAlgebra"):
+        if proto == ("Swift", "SetAlgebra") and (type_path, ("Swift", "OptionSet")) not in self.d.conf:
             self.model.note(raw, "conformance: SetAlgebra declared through OptionSet, the names do not show which")
             proto = ("Swift", "OptionSet")
         chain = []
@@ -121,7 +125,12 @@ class Layout:
         for scope, members in self.d.members.items():
             if scope[0] == type_path:
                 for m in members.values():
-                    have.add(m.node[2][1][1] if m.what in ("var", "func") else m.what)
+                    if m.what == "init":
+                        have.add("init(%s)" % ",".join(self.e.labels(m.node)))
+                    else:
+                        have.add(m.node[2][1][1] if m.what in ("var", "func") else m.what)
+        if tables.SUPERCLASS.get(type_path) in ("NSView", "NSCollectionViewItem"):
+            have.update(("frame", "isHidden", "hash", "=="))
         lines = []
         if proto == ("Swift", "RawRepresentable") or proto == ("Swift", "OptionSet"):
             self.model.note(raw, "conformance: raw value type is taken from the member if imported, else assumed")
@@ -132,7 +141,7 @@ class Layout:
                 if name in have or (type_path, name) in done:
                     continue
                 done.add((type_path, name))
-                lines.append(text % ((tname, tname, tname) if text.count("%s") == 3 else (tname,)))
+                lines.append(text.replace("%s", tname))
         for p in chain:
             if p == ("JetEngine", "Injectable"):
                 lines.append("public typealias MemberObjectGraph = JetEngine.BaseObjectGraph")
@@ -213,28 +222,27 @@ def files(emitter, tier, rows):
 
     for scope in sorted(lay.members, key=repr):
         path, where, is_ext = scope
-        if path[0] == OWN and not is_ext:
-            continue
         if path == (OWN,):
             for i, text in enumerate(lay.body(scope)):
                 add(("own", "Functions"), (1, i), text)
             continue
-        kind = "public " if False else ""
+        if path[0] == OWN and not is_ext:
+            continue
         head = "extension %s%s { //@H ext:%s" % (render.name(path), where, ".".join(path))
         text = "%s\n%s}" % (head, "".join("\t%s\n" % l.replace("\n", "\n\t") for l in lay.body(scope)))
         group = ("own", path[1]) if path[0] == OWN else ("ext", "%s_%s" % (path[0].strip("_"), path[1]))
         add(group, (1, where), text, len(lay.members[scope]))
 
     done = set()
+    for path in sorted(model.hashed):
+        if path in d.types and not {(path, ("Swift", "Hashable"))} & set(d.conf) and model.kinds.get(path) != "Protocol":
+            model.note("type:" + ".".join(path[1:]), "Hashable declared because it is a Set element or a Dictionary key")
+            add(("own", path[1]), (2, ("Swift", "Hashable")), lay.conformance(path, ("Swift", "Hashable"), "forced:" + ".".join(path[1:]), done))
     for (tpath, proto), raw in sorted(d.conf.items()):
         if not (lay.visible(tpath) and lay.visible(proto)):
             continue
         group = ("own", tpath[1]) if tpath[0] == OWN else ("ext", "%s_%s" % (tpath[0].strip("_"), tpath[1]))
         add(group, (2, proto), lay.conformance(tpath, proto, raw, done))
-    for (tpath, proto), why in sorted(tables.FORCED.items()):
-        if (tpath, proto) not in d.conf and tpath in d.types:
-            model.note("type:" + ".".join(tpath[1:]), "conformance to %s declared because %s" % (".".join(proto), why))
-            add(("own", tpath[1]), (2, proto), lay.conformance(tpath, proto, "forced:" + ".".join(tpath[1:]), done))
     for p, text in sorted(lay.defaults().items()):
         add(("own", p[1]), (3, p), text)
 

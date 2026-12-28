@@ -18,7 +18,7 @@
 @end
 @interface AMSProcessInfo : NSObject
 @end
-@interface AMSPromise : NSObject
+@interface AMSPromise<__covariant T0> : NSObject
 @end
 @protocol AMSUIDynamicContentViewProtocol
 @end
@@ -27,5 +27,7 @@
 @interface AMSURLSession : NSObject
 @end
 @interface ASDSubscriptionEntitlements : NSObject
+@end
+@interface GKGameRecord : NSObject
 @end
 typedef NS_ENUM(NSInteger, LPImageType) { LPImageTypeUnknown };

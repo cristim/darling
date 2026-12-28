@@ -49,6 +49,10 @@ for it in range(12):
             j = i
             while j > 0 and "//@" not in lines[j]:
                 j -= 1
+            if "'override'" in msg and " override " not in lines[i]:
+                lines[i] = re.sub(r"^(\s*)", r"\1override ", lines[i])
+                log.append("%s\tOVERRIDE\t%s\t%s" % (it, msg, lines[i].strip()[-200:]))
+                continue
             ids, name = block(lines, j)
             if name is None:
                 stuck += 1
