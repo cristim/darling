@@ -7,23 +7,21 @@ remove_sdk_framework(CommunicationTrust
 set(DYLIB_COMPAT_VERSION "1.0.0")
 set(DYLIB_CURRENT_VERSION "1.0.0")
 
-set(FRAMEWORK_VERSION "A")
-
 generate_sdk_framework(CommunicationTrust
-	VERSION ${FRAMEWORK_VERSION}
+	VERSION "A"
 	HEADER "include/CommunicationTrust"
 	PRIVATE
 )
 
-add_framework(CommunicationTrust
-	FAT
-	CURRENT_VERSION
-	PRIVATE
-	VERSION ${FRAMEWORK_VERSION}
+if (SWIFT_TOOLCHAIN_FOUND AND BUILD_TARGET_64BIT)
+	set(DARLING_SWIFT_STDLIB_MODULES "${DARLING_TOP_DIRECTORY}/src/external/swift/stdlib-modules")
+	set(DARLING_SWIFT_RUNTIME_DIR "${DARLING_TOP_DIRECTORY}/src/external/swift")
 
-	SOURCES
-		src/CommunicationTrust.c
-
-	DEPENDENCIES
-		system
-)
+	add_darling_swift_library(CommunicationTrust
+		PRIVATE_FRAMEWORK
+		SOURCES src/BlockList.swift
+		MODULES Foundation LiveCommunicationKit
+		LINK_FLAGS -Wl,-L,${CMAKE_BINARY_DIR}/src/external/swift
+		LIBRARIES Foundation
+	)
+endif()
