@@ -1,0 +1,35 @@
+name: linux
+on:
+  push:
+    branches: ['ci-proof/osui-linux-4']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    env:
+      OPENSWIFTUI_WERROR: 0
+      OPENSWIFTUI_OPENATTRIBUTESHIMS_ATTRIBUTEGRAPH: 0
+      OPENSWIFTUI_OPENATTRIBUTESHIMS_COMPUTE: 0
+      OPENSWIFTUI_OPENATTRIBUTESHIMS_COMPUTE_BINARY: 0
+      OPENSWIFTUI_COMPATIBILITY_TEST: 0
+      OPENSWIFTUI_SWIFT_LOG: 1
+      OPENSWIFTUI_SWIFT_CRYPTO: 1
+      OPENSWIFTUI_LINK_TESTING: 1
+    container: swift:6.3.3-jammy
+    steps:
+      - run: |
+          git config --global user.name ci; git config --global user.email ci@example.invalid
+          git clone -q https://github.com/cristim/darling-openswiftui.git src
+          cd src
+          git checkout -q 81061258e4249722828e94b4354651f8885c55cf
+          git fetch -q https://github.com/darlinghq/OpenSwiftUI.git master
+          git merge --no-edit FETCH_HEAD
+          git log --oneline -2
+          rc=0
+          swift test -c debug --filter OpenSwiftUITests --filter OpenSwiftUICoreTests --build-path .build-test-debug > ../log 2>&1 || rc=$?
+          grep -aE 'error:|✘|Test run with|Fatal|signal' ../log | sort | uniq -c | sort -rn | head -60 || true
+          tail -n 15 ../log
+          grep -aE "^/.*error:" ../log | sort -u | head -80 || true
+          exit $rc
