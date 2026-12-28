@@ -17,37 +17,44 @@ jobs:
           mkdir -p inc/JetUI out/x86_64 out/arm64 fault
           cp JetUI.h inc/JetUI/
           printf 'module JetUIShims {\n  header "inc/JetUI/JetUI.h"\n  export *\n}\n' > module.modulemap
-          F="-swift-version 5 -Xcc -fmodule-map-file=$PWD/module.modulemap -Xcc -I$PWD/inc"
+          printf 'module JetEngineShims {\n  header "JetEngineShims.h"\n  export *\n}\n' > inc/module.modulemap
+          cp JetEngineShims.h inc/
+          F="-swift-version 5 -Xcc -fmodule-map-file=$PWD/module.modulemap -Xcc -fmodule-map-file=$PWD/inc/module.modulemap -Xcc -I$PWD/inc"
+          engine() { # arch dir: the real JetEngine sources of the branch
+            xcrun swiftc $F -target $1-apple-macos14 -parse-as-library -O -module-name JetEngine -enable-library-evolution \
+              -emit-module -emit-module-path $2/JetEngine.swiftmodule -emit-library -o $2/libJetEngine.dylib JE_*.swift \
+              -framework Accounts -Xlinker -install_name -Xlinker @rpath/libJetEngine.dylib > $2/engine.log 2>&1
+            r=$?; grep error: $2/engine.log | sed 's/^.*\/\([^/]*\.swift\)/\1/' | sort -u | head -20 | sed 's/^/SY log /'; return $r
+          }
           build() { # arch dir sources...
             a=$1; d=$2; shift 2
             xcrun clang -arch $a -mmacosx-version-min=14.0 -Iinc -c JetUI.m -o $d/JetUI.o || return 1
             xcrun swiftc $F -target $a-apple-macos14 -parse-as-library -O -module-name JetUI -enable-library-evolution \
               -emit-module -emit-module-path $d/JetUI.swiftmodule -emit-library -o $d/libJetUI.dylib "$@" $d/JetUI.o \
-              -Xlinker -install_name -Xlinker @rpath/libJetUI.dylib > $d/build.log 2>&1
+              -I $d -L $d -lJetEngine -Xlinker -install_name -Xlinker @rpath/libJetUI.dylib > $d/build.log 2>&1
             r=$?
             grep -E 'error|warning:' $d/build.log | sed 's/^.*\/\([^/]*\.swift\)/\1/' | sort -u | head -30 | sed 's/^/SY log /'
             return $r
           }
-          SRC="Controllers.swift Dimensions.swift Extensions.swift Flow.swift Fonts.swift Geometry.swift Measuring.swift Positions.swift Reuse.swift Separator.swift Stacks.swift Text.swift Traits.swift Views.swift"
+          SRC="Content.swift Loading.swift Controllers.swift Dimensions.swift Extensions.swift Flow.swift Fonts.swift Geometry.swift Measuring.swift Positions.swift Reuse.swift Separator.swift Stacks.swift Text.swift Traits.swift Views.swift"
           sed '/^_/!d' need.h | sort -u > need.txt
           for a in x86_64 arm64; do
+            engine $a out/$a; echo "SY engine $a exit $?"
             build $a out/$a $SRC; echo "SY build $a exit $?"
             nm -gU out/$a/libJetUI.dylib | awk '{print $NF}' | sort -u > have.txt
             echo "SY names $a wanted $(wc -l < need.txt) missing $(comm -23 need.txt have.txt | wc -l)"
             comm -23 need.txt have.txt | sed 's/^/SY missing /'
           done
           client() { # dir test
-            xcrun swiftc $F -target x86_64-apple-macos14 -I $1 -L $1 -lJetUI $2.swift -o $1/$2 \
+            xcrun swiftc $F -target x86_64-apple-macos14 -I $1 -L $1 -lJetUI -lJetEngine $2.swift -o $1/$2 \
               -Xlinker -rpath -Xlinker $PWD/$1 > $1/$2.log 2>&1 || { grep error $1/$2.log | sed 's/^.*\/\([^/]*\.swift\)/\1/' | sort -u | head -20 | sed 's/^/SY log /'; return 1; }
             perl -e 'alarm 120; exec @ARGV' $1/$2
           }
-          for t in jetui_layout jetui_views; do client out/x86_64 $t; echo "SY test $t exit $?"; done
-          # Planted faults: the vertical stack forgets the spacing below a child; the pool takes one over its limit. Both tests must fail.
+          for t in jetui_layout jetui_views jetui_content; do client out/x86_64 $t; echo "SY test $t exit $?"; done
+          # Planted fault: the collection content never hears of a change. Its test must fail.
           for f in $SRC; do cp $f fault/; done
-          sed -i '' 's/y += size.size.height + bottom/y += size.size.height/' fault/Stacks.swift
-          sed -i '' 's/idle.count < limit/idle.count <= limit/' fault/Reuse.swift
-          cmp -s Stacks.swift fault/Stacks.swift && echo "SY fault not planted"
-          cmp -s Reuse.swift fault/Reuse.swift && echo "SY fault not planted"
-          (cd fault && cp ../JetUI.m . ) ; build x86_64 fault $(for f in $SRC; do echo fault/$f; done); for t in jetui_layout jetui_views; do client fault $t; echo "SY fault test $t exit $?"; done
-          xcrun clang -fobjc-arc consts.m -framework Foundation -o consts && codesign -s - -f consts && perl -e 'alarm 60; exec @ARGV' ./consts
+          sed -i '' 's/self.show(animated: self.animatePresenterChanges)/_ = self/' fault/Content.swift
+          cmp -s Content.swift fault/Content.swift && echo "SY fault not planted"
+          cp JetUI.m out/x86_64/libJetEngine.dylib out/x86_64/JetEngine.swiftmodule fault/
+          build x86_64 fault $(for f in $SRC; do echo fault/$f; done); client fault jetui_content; echo "SY fault test jetui_content exit $?"
           echo "SY done"
