@@ -1,7 +1,7 @@
-diff --git c/src/CoreAudio/CoreAudioComponent/AUConverterUnit.cpp i/src/CoreAudio/CoreAudioComponent/AUConverterUnit.cpp
+diff --git a/src/CoreAudio/CoreAudioComponent/AUConverterUnit.cpp b/src/CoreAudio/CoreAudioComponent/AUConverterUnit.cpp
 index 7fc55293bfe..03fdcee3746 100644
---- c/src/CoreAudio/CoreAudioComponent/AUConverterUnit.cpp
-+++ i/src/CoreAudio/CoreAudioComponent/AUConverterUnit.cpp
+--- a/src/CoreAudio/CoreAudioComponent/AUConverterUnit.cpp
++++ b/src/CoreAudio/CoreAudioComponent/AUConverterUnit.cpp
 @@ -55,6 +55,13 @@ OSStatus AUConverterUnit::Initialize()
  	return AudioConverterNew(&in, &out, &m_converter);
  }
@@ -28,10 +28,10 @@ index 7fc55293bfe..03fdcee3746 100644
 +	}
  	return AudioConverterFillComplexBuffer(m_converter, InputProc, this, &packetSize, &outBuffer, nullptr);
  }
-diff --git c/src/CoreAudio/CoreAudioComponent/AUConverterUnit.h i/src/CoreAudio/CoreAudioComponent/AUConverterUnit.h
-index 9e9e15de883..bd7689cd5b0 100644
---- c/src/CoreAudio/CoreAudioComponent/AUConverterUnit.h
-+++ i/src/CoreAudio/CoreAudioComponent/AUConverterUnit.h
+diff --git a/src/CoreAudio/CoreAudioComponent/AUConverterUnit.h b/src/CoreAudio/CoreAudioComponent/AUConverterUnit.h
+index 9e9e15de883..dc5438c2e9f 100644
+--- a/src/CoreAudio/CoreAudioComponent/AUConverterUnit.h
++++ b/src/CoreAudio/CoreAudioComponent/AUConverterUnit.h
 @@ -21,6 +21,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
  #define AUCONVERTERUNIT_H
  #include "AUBase.h"
@@ -52,15 +52,15 @@ index 9e9e15de883..bd7689cd5b0 100644
  		AudioStreamPacketDescription** outDataPacketDescription, void* inUserData);
  
  	AudioConverterRef m_converter = nullptr;
-+	// Render takes no lock, so only it may touch the converter
++	// Render takes no lock, so Reset leaves the converter to it
 +	std::atomic<bool> m_resetConverter{false};
  	AudioUnitRenderActionFlags* m_pullActionFlags = nullptr;
  	AudioTimeStamp m_pullTimeStamp = {};
  };
-diff --git c/src/CoreAudio/CoreAudioComponent/GenericOutputAU.cpp i/src/CoreAudio/CoreAudioComponent/GenericOutputAU.cpp
+diff --git a/src/CoreAudio/CoreAudioComponent/GenericOutputAU.cpp b/src/CoreAudio/CoreAudioComponent/GenericOutputAU.cpp
 index a0aaf8e13b0..0c1aabf034d 100644
---- c/src/CoreAudio/CoreAudioComponent/GenericOutputAU.cpp
-+++ i/src/CoreAudio/CoreAudioComponent/GenericOutputAU.cpp
+--- a/src/CoreAudio/CoreAudioComponent/GenericOutputAU.cpp
++++ b/src/CoreAudio/CoreAudioComponent/GenericOutputAU.cpp
 @@ -107,6 +107,12 @@ OSStatus GenericOutputAU::GetProperty(AudioUnitPropertyID inID, AudioUnitScope i
  	return AUBase::GetProperty(inID, inScope, inElement, outData);
  }
@@ -86,10 +86,10 @@ index a0aaf8e13b0..0c1aabf034d 100644
 +	}
  	return AudioConverterFillComplexBuffer(m_converter, InputProc, this, &packets, &out, nullptr);
  }
-diff --git c/src/CoreAudio/CoreAudioComponent/GenericOutputAU.h i/src/CoreAudio/CoreAudioComponent/GenericOutputAU.h
-index c1584cdf8a9..d627acadb82 100644
---- c/src/CoreAudio/CoreAudioComponent/GenericOutputAU.h
-+++ i/src/CoreAudio/CoreAudioComponent/GenericOutputAU.h
+diff --git a/src/CoreAudio/CoreAudioComponent/GenericOutputAU.h b/src/CoreAudio/CoreAudioComponent/GenericOutputAU.h
+index c1584cdf8a9..7c963b8388e 100644
+--- a/src/CoreAudio/CoreAudioComponent/GenericOutputAU.h
++++ b/src/CoreAudio/CoreAudioComponent/GenericOutputAU.h
 @@ -21,6 +21,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
  #define _CA_GENERIC_OUTPUT_AU_H
  #include "AUBase.h"
@@ -110,7 +110,7 @@ index c1584cdf8a9..d627acadb82 100644
  
  	bool m_running = false;
  	AudioConverterRef m_converter = nullptr;
-+	// Render takes no lock, so only it may touch the converter
++	// Render takes no lock, so Reset leaves the converter to it
 +	std::atomic<bool> m_resetConverter{false};
  	AudioUnitRenderActionFlags* m_pullActionFlags = nullptr;
  	AudioTimeStamp m_pullTimeStamp = {};

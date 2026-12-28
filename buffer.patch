@@ -1,0 +1,346 @@
+diff --git c/src/CoreAudio/CoreAudioComponent/AUConverterUnit.cpp i/src/CoreAudio/CoreAudioComponent/AUConverterUnit.cpp
+index 03fdcee3746..222d3618269 100644
+--- c/src/CoreAudio/CoreAudioComponent/AUConverterUnit.cpp
++++ i/src/CoreAudio/CoreAudioComponent/AUConverterUnit.cpp
+@@ -35,11 +35,7 @@ AUConverterUnit::~AUConverterUnit()
+ 
+ void AUConverterUnit::Cleanup()
+ {
+-	if (m_converter)
+-	{
+-		AudioConverterDispose(m_converter);
+-		m_converter = nullptr;
+-	}
++	m_converter.Dispose();
+ 	AUBase::Cleanup();
+ }
+ 
+@@ -52,41 +48,16 @@ OSStatus AUConverterUnit::Initialize()
+ 	const CAStreamBasicDescription& in = GetStreamFormat(kAudioUnitScope_Input, 0);
+ 	const CAStreamBasicDescription& out = GetStreamFormat(kAudioUnitScope_Output, 0);
+ 
+-	return AudioConverterNew(&in, &out, &m_converter);
++	return m_converter.Create(in, out, GetMaxFramesPerSlice());
+ }
+ 
+ OSStatus AUConverterUnit::Reset(AudioUnitScope inScope, AudioUnitElement inElement)
+ {
+ 	// The converter keeps what a render callback supplied beyond the request: Render drops it
+-	m_resetConverter = true;
++	m_converter.RequestReset();
+ 	return AUBase::Reset(inScope, inElement);
+ }
+ 
+-OSStatus AUConverterUnit::InputProc(AudioConverterRef inAudioConverter, UInt32* ioNumberDataPackets, AudioBufferList* ioData,
+-	AudioStreamPacketDescription** outDataPacketDescription, void* inUserData)
+-{
+-	AUConverterUnit* self = static_cast<AUConverterUnit*>(inUserData);
+-
+-	if (outDataPacketDescription)
+-		*outDataPacketDescription = nullptr;
+-
+-	OSStatus s = self->GetInput(0)->PullInputWithBufferList(*self->m_pullActionFlags, self->m_pullTimeStamp, 0, *ioNumberDataPackets, ioData);
+-	if (s != noErr)
+-	{
+-		*ioNumberDataPackets = 0;
+-		return s;
+-	}
+-
+-	// PullInputWithBufferList fills in actual byte counts, which may be less
+-	// than requested (e.g. at the end of a finite source); report that back
+-	// as the actual packet (frame) count, not what was asked for.
+-	const CAStreamBasicDescription& in = self->GetStreamFormat(kAudioUnitScope_Input, 0);
+-	if (ioData->mNumberBuffers > 0 && in.mBytesPerFrame > 0)
+-		*ioNumberDataPackets = ioData->mBuffers[0].mDataByteSize / in.mBytesPerFrame;
+-
+-	return noErr;
+-}
+-
+ OSStatus AUConverterUnit::Render(AudioUnitRenderActionFlags& ioActionFlags, const AudioTimeStamp& inTimeStamp, UInt32 inNumberFrames)
+ {
+ 	if (!m_converter)
+@@ -94,17 +65,5 @@ OSStatus AUConverterUnit::Render(AudioUnitRenderActionFlags& ioActionFlags, cons
+ 
+ 	AudioBufferList& outBuffer = GetOutput(0)->GetBufferList();
+ 
+-	// Stashed for InputProc(), which AudioConverterFillComplexBuffer calls
+-	// (possibly more than once) to pull as much upstream data as it needs.
+-	m_pullActionFlags = &ioActionFlags;
+-	m_pullTimeStamp = inTimeStamp;
+-
+-	UInt32 packetSize = inNumberFrames;
+-	if (m_resetConverter.exchange(false))
+-	{
+-		OSStatus s = AudioConverterReset(m_converter);
+-		if (s != noErr)
+-			return s;
+-	}
+-	return AudioConverterFillComplexBuffer(m_converter, InputProc, this, &packetSize, &outBuffer, nullptr);
++	return m_converter.Render(*GetInput(0), ioActionFlags, inTimeStamp, inNumberFrames, outBuffer);
+ }
+diff --git c/src/CoreAudio/CoreAudioComponent/AUConverterUnit.h i/src/CoreAudio/CoreAudioComponent/AUConverterUnit.h
+index dc5438c2e9f..acd9ec0a1d0 100644
+--- c/src/CoreAudio/CoreAudioComponent/AUConverterUnit.h
++++ i/src/CoreAudio/CoreAudioComponent/AUConverterUnit.h
+@@ -20,8 +20,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
+ #ifndef AUCONVERTERUNIT_H
+ #define AUCONVERTERUNIT_H
+ #include "AUBase.h"
+-#include <AudioToolbox/AudioConverter.h>
+-#include <atomic>
++#include "ConverterInput.h"
+ 
+ // 'aufc'/'conv'/'appl' -- generic format converter, wrapping the public
+ // AudioConverter API (AudioConverterNew/AudioConverterFillComplexBuffer)
+@@ -41,14 +40,7 @@ public:
+ 	OSStatus Render(AudioUnitRenderActionFlags& ioActionFlags, const AudioTimeStamp& inTimeStamp, UInt32 inNumberFrames) override;
+ 
+ private:
+-	static OSStatus InputProc(AudioConverterRef inAudioConverter, UInt32* ioNumberDataPackets, AudioBufferList* ioData,
+-		AudioStreamPacketDescription** outDataPacketDescription, void* inUserData);
+-
+-	AudioConverterRef m_converter = nullptr;
+-	// Render takes no lock, so Reset leaves the converter to it
+-	std::atomic<bool> m_resetConverter{false};
+-	AudioUnitRenderActionFlags* m_pullActionFlags = nullptr;
+-	AudioTimeStamp m_pullTimeStamp = {};
++	ConverterInput m_converter;
+ };
+ 
+ #endif /* AUCONVERTERUNIT_H */
+diff --git c/src/CoreAudio/CoreAudioComponent/ConverterInput.h i/src/CoreAudio/CoreAudioComponent/ConverterInput.h
+new file mode 100644
+index 00000000000..83365ad130a
+--- /dev/null
++++ i/src/CoreAudio/CoreAudioComponent/ConverterInput.h
+@@ -0,0 +1,127 @@
++/*
++This file is part of Darling.
++
++Copyright (C) 2026 Lubos Dolezel
++
++Darling is free software: you can redistribute it and/or modify
++it under the terms of the GNU General Public License as published by
++the Free Software Foundation, either version 3 of the License, or
++(at your option) any later version.
++
++Darling is distributed in the hope that it will be useful,
++but WITHOUT ANY WARRANTY; without even the implied warranty of
++MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++GNU General Public License for more details.
++
++You should have received a copy of the GNU General Public License
++along with Darling.  If not, see <http://www.gnu.org/licenses/>.
++*/
++
++#ifndef _CA_CONVERTER_INPUT_H
++#define _CA_CONVERTER_INPUT_H
++#include "AUBase.h"
++#include <AudioToolbox/AudioConverter.h>
++#include <algorithm>
++#include <atomic>
++#include <vector>
++
++// The input side of a unit that converts: an AudioConverter fed from the unit's input element.
++// The time stamps and buffers given to the source follow what macOS does.
++class ConverterInput
++{
++public:
++	~ConverterInput() { Dispose(); }
++	explicit operator bool() const { return m_converter != nullptr; }
++	// Render takes no lock, so it is left to apply the reset
++	void RequestReset() { m_reset = true; }
++
++	OSStatus Create(const CAStreamBasicDescription& in, const CAStreamBasicDescription& out, UInt32 maxFrames)
++	{
++		// The converter asks for at most 4096 frames when resampling, else for what is left of the render
++		m_maxFrames = std::max<UInt32>(4096, maxFrames);
++		m_bytesPerFrame = in.mBytesPerFrame;
++		m_buffers = in.NumberChannelStreams();
++		m_scratch.resize(size_t(m_maxFrames) * m_bytesPerFrame * m_buffers);
++		m_resampling = in.mSampleRate != out.mSampleRate;
++		m_restart = true;
++		return AudioConverterNew(&in, &out, &m_converter);
++	}
++
++	void Dispose()
++	{
++		if (m_converter)
++			AudioConverterDispose(m_converter);
++		m_converter = nullptr;
++	}
++
++	OSStatus Render(AUInputElement& input, AudioUnitRenderActionFlags& ioActionFlags, const AudioTimeStamp& inTimeStamp,
++		UInt32 inNumberFrames, AudioBufferList& outBuffer)
++	{
++		if (m_reset.exchange(false))
++		{
++			OSStatus s = AudioConverterReset(m_converter);
++			if (s != noErr)
++				return s;
++			m_restart = true;
++		}
++
++		// At another rate the source counts its own frames, and follows only jumps forward of the render time
++		if (!m_resampling || m_restart)
++			m_sampleTime = inTimeStamp.mSampleTime;
++		else if (inTimeStamp.mSampleTime > m_renderEnd)
++			m_sampleTime += inTimeStamp.mSampleTime - m_renderEnd;
++		m_restart = false;
++		m_renderEnd = inTimeStamp.mSampleTime + inNumberFrames;
++
++		m_input = &input;
++		m_actionFlags = &ioActionFlags;
++		m_timeStamp = inTimeStamp;
++		UInt32 packets = inNumberFrames;
++		return AudioConverterFillComplexBuffer(m_converter, InputProc, this, &packets, &outBuffer, nullptr);
++	}
++
++private:
++	static OSStatus InputProc(AudioConverterRef, UInt32* ioNumberDataPackets, AudioBufferList* ioData,
++		AudioStreamPacketDescription** outDataPacketDescription, void* inUserData)
++	{
++		ConverterInput* self = static_cast<ConverterInput*>(inUserData);
++		const UInt32 frames = *ioNumberDataPackets;
++		*ioNumberDataPackets = 0;
++
++		if (outDataPacketDescription)
++			*outDataPacketDescription = nullptr;
++		if (frames > self->m_maxFrames || ioData->mNumberBuffers > self->m_buffers)
++			return kAudioUnitErr_TooManyFramesToProcess;
++
++		// The converter passes no memory, but a render callback expects to be given some
++		for (UInt32 b = 0; b < ioData->mNumberBuffers; b++)
++		{
++			ioData->mBuffers[b].mData = self->m_scratch.data() + size_t(b) * self->m_maxFrames * self->m_bytesPerFrame;
++			ioData->mBuffers[b].mDataByteSize = frames * self->m_bytesPerFrame;
++		}
++
++		self->m_timeStamp.mSampleTime = self->m_sampleTime;
++		OSStatus s = self->m_input->PullInputWithBufferList(*self->m_actionFlags, self->m_timeStamp, 0, frames, ioData);
++		if (s != noErr)
++			return s;
++
++		// The source may supply fewer frames (the end of a finite one) or, from its own memory, more
++		if (ioData->mNumberBuffers > 0 && self->m_bytesPerFrame > 0)
++			*ioNumberDataPackets = ioData->mBuffers[0].mDataByteSize / self->m_bytesPerFrame;
++		self->m_sampleTime += *ioNumberDataPackets;
++		return noErr;
++	}
++
++	AudioConverterRef m_converter = nullptr;
++	std::atomic<bool> m_reset{false};
++	std::vector<uint8_t> m_scratch;
++	UInt32 m_maxFrames = 0, m_bytesPerFrame = 0, m_buffers = 0;
++	bool m_resampling = false, m_restart = true;
++	Float64 m_sampleTime = 0, m_renderEnd = 0;
++	// Of the render in progress, for InputProc()
++	AUInputElement* m_input = nullptr;
++	AudioUnitRenderActionFlags* m_actionFlags = nullptr;
++	AudioTimeStamp m_timeStamp = {};
++};
++
++#endif
+diff --git c/src/CoreAudio/CoreAudioComponent/GenericOutputAU.cpp i/src/CoreAudio/CoreAudioComponent/GenericOutputAU.cpp
+index 0c1aabf034d..81d9581cdc7 100644
+--- c/src/CoreAudio/CoreAudioComponent/GenericOutputAU.cpp
++++ i/src/CoreAudio/CoreAudioComponent/GenericOutputAU.cpp
+@@ -37,11 +37,7 @@ GenericOutputAU::~GenericOutputAU()
+ 
+ void GenericOutputAU::Cleanup()
+ {
+-	if (m_converter)
+-	{
+-		AudioConverterDispose(m_converter);
+-		m_converter = nullptr;
+-	}
++	m_converter.Dispose();
+ 	m_running = false;
+ 	AUBase::Cleanup();
+ }
+@@ -64,7 +60,7 @@ OSStatus GenericOutputAU::Initialize()
+ 	const CAStreamBasicDescription& out = GetStreamFormat(kAudioUnitScope_Output, 0);
+ 	if (sameFormat(in, out))
+ 		return noErr;
+-	return AudioConverterNew(&in, &out, &m_converter);
++	return m_converter.Create(in, out, GetMaxFramesPerSlice());
+ }
+ 
+ OSStatus GenericOutputAU::Start()
+@@ -109,28 +105,10 @@ OSStatus GenericOutputAU::GetProperty(AudioUnitPropertyID inID, AudioUnitScope i
+ 
+ OSStatus GenericOutputAU::Reset(AudioUnitScope inScope, AudioUnitElement inElement)
+ {
+-	m_resetConverter = true;
++	m_converter.RequestReset();
+ 	return AUBase::Reset(inScope, inElement);
+ }
+ 
+-OSStatus GenericOutputAU::InputProc(AudioConverterRef inAudioConverter, UInt32* ioNumberDataPackets, AudioBufferList* ioData,
+-	AudioStreamPacketDescription** outDataPacketDescription, void* inUserData)
+-{
+-	GenericOutputAU* self = static_cast<GenericOutputAU*>(inUserData);
+-	if (outDataPacketDescription)
+-		*outDataPacketDescription = nullptr;
+-	OSStatus s = self->GetInput(0)->PullInputWithBufferList(*self->m_pullActionFlags, self->m_pullTimeStamp, 0, *ioNumberDataPackets, ioData);
+-	if (s != noErr)
+-	{
+-		*ioNumberDataPackets = 0;
+-		return s;
+-	}
+-	const CAStreamBasicDescription& in = self->GetStreamFormat(kAudioUnitScope_Input, 0);
+-	if (ioData->mNumberBuffers > 0 && in.mBytesPerFrame > 0)
+-		*ioNumberDataPackets = ioData->mBuffers[0].mDataByteSize / in.mBytesPerFrame;
+-	return noErr;
+-}
+-
+ OSStatus GenericOutputAU::Render(AudioUnitRenderActionFlags& ioActionFlags, const AudioTimeStamp& inTimeStamp, UInt32 inNumberFrames)
+ {
+ 	if (!HasInput(0))
+@@ -153,14 +131,5 @@ OSStatus GenericOutputAU::Render(AudioUnitRenderActionFlags& ioActionFlags, cons
+ 		return noErr;
+ 	}
+ 
+-	m_pullActionFlags = &ioActionFlags;
+-	m_pullTimeStamp = inTimeStamp;
+-	UInt32 packets = inNumberFrames;
+-	if (m_resetConverter.exchange(false))
+-	{
+-		OSStatus s = AudioConverterReset(m_converter);
+-		if (s != noErr)
+-			return s;
+-	}
+-	return AudioConverterFillComplexBuffer(m_converter, InputProc, this, &packets, &out, nullptr);
++	return m_converter.Render(*GetInput(0), ioActionFlags, inTimeStamp, inNumberFrames, out);
+ }
+diff --git c/src/CoreAudio/CoreAudioComponent/GenericOutputAU.h i/src/CoreAudio/CoreAudioComponent/GenericOutputAU.h
+index 7c963b8388e..a82214d0090 100644
+--- c/src/CoreAudio/CoreAudioComponent/GenericOutputAU.h
++++ i/src/CoreAudio/CoreAudioComponent/GenericOutputAU.h
+@@ -20,8 +20,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
+ #ifndef _CA_GENERIC_OUTPUT_AU_H
+ #define _CA_GENERIC_OUTPUT_AU_H
+ #include "AUBase.h"
+-#include <AudioToolbox/AudioConverter.h>
+-#include <atomic>
++#include "ConverterInput.h"
+ 
+ // 'auou'/'genr'/'appl' -- an output unit without a device. It does not run on a clock of
+ // its own: whoever calls AudioUnitRender() on its output bus drives the whole chain that
+@@ -44,15 +43,8 @@ public:
+ 	OSStatus GetProperty(AudioUnitPropertyID inID, AudioUnitScope inScope, AudioUnitElement inElement, void* outData) override;
+ 	OSStatus Render(AudioUnitRenderActionFlags& ioActionFlags, const AudioTimeStamp& inTimeStamp, UInt32 inNumberFrames) override;
+ private:
+-	static OSStatus InputProc(AudioConverterRef inAudioConverter, UInt32* ioNumberDataPackets, AudioBufferList* ioData,
+-		AudioStreamPacketDescription** outDataPacketDescription, void* inUserData);
+-
+ 	bool m_running = false;
+-	AudioConverterRef m_converter = nullptr;
+-	// Render takes no lock, so Reset leaves the converter to it
+-	std::atomic<bool> m_resetConverter{false};
+-	AudioUnitRenderActionFlags* m_pullActionFlags = nullptr;
+-	AudioTimeStamp m_pullTimeStamp = {};
++	ConverterInput m_converter;
+ };
+ 
+ #endif
