@@ -1,0 +1,119 @@
+name: OpenSwiftUI tests on a Mac
+
+# CI proof branch only. Runs OpenSwiftUI's own tests for branches of cristim/darling-openswiftui.
+
+on:
+  push:
+    branches: ['ci-proof/should-close-mac-*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-proof-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Tests (${{ matrix.ref }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-26-intel
+            ref: fa4199284f58f64077da5ad4b5406d58771db42c
+            filter: 'List|Section|Table|OutlineGroup|ContextMenu|Chevron|theSelectedRow|boundValue|collapsing|ScrollViewReader'
+    env:
+      OPENSWIFTUI_WERROR: 0
+      OPENSWIFTUI_OPENATTRIBUTESHIMS_ATTRIBUTEGRAPH: 1
+      OPENSWIFTUI_COMPATIBILITY_TEST: 0
+      OPENSWIFTUI_SWIFT_LOG: 0
+      OPENSWIFTUI_SWIFT_CRYPTO: 0
+      OPENSWIFTUI_TARGET_RELEASE: 2024
+      OPENSWIFTUI_USE_LOCAL_DEPS: 1
+      OPENSWIFTUI_LINK_TESTING: 1
+      OS_ACTIVITY_DT_MODE: "YES"
+      NSUnbufferedIO: "YES"
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: cristim/darling-openswiftui
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Select Xcode
+        run: |
+          git log -1 --format='%H %s'
+          sudo xcode-select -s /Applications/Xcode_26.6.app
+          sw_vers
+          xcodebuild -version
+          swift --version
+      - name: Set up build environment
+        run: |
+          Scripts/CI/darwin_setup_build.sh
+          # The setup scripts do not stop on errors, so check what they should have left behind.
+          for dep in OpenAttributeGraph OpenCoreGraphics OpenRenderBox OpenObservation DarwinPrivateFrameworks; do
+            test -f "../$dep/Package.swift" || { echo "::error::missing dependency $dep"; exit 1; }
+            echo "$dep $(git -C "../$dep" rev-parse HEAD)"
+          done
+      - name: Build with tests
+        id: build
+        run: |
+          # Only the files around the change are built: many others of the base branch do not compile on macOS.
+          keep='(WindowShouldClose|ContextMenu|Table|List|Lazy|ScrollView|ScrollAnchor|Stack|Grid|Alignment|Toolbar|Toggle|Label|Picker|Form|GroupBox|ButtonStyle)[^/]*\.swift$'
+          find Tests/OpenSwiftUITests Tests/OpenSwiftUICoreTests -name '*.swift' | grep -vE "$keep" | while read -r f; do rm "$f"; done
+          echo "KEPT $(find Tests/OpenSwiftUITests Tests/OpenSwiftUICoreTests -name '*.swift' | wc -l) test files"
+          # Test files of the base branch that do not compile here are reported and set aside, so that the branch's own tests run.
+          for round in 1 2 3 4 5; do
+            log="$RUNNER_TEMP/build-$round.log"
+            swift build --build-tests > "$log" 2>&1 && { echo "BUILD ok in round $round"; exit 0; }
+            grep -aE '(error|fatal error):|TypeCheckPrimaryFileRequest|Assertion failed' "$log" | sort -u | cut -c1-600 || true
+            bad=$( { grep -aoE "^$PWD/Tests/[^:]+\.swift:[0-9]+:[0-9]+: error:" "$log" | cut -d: -f1; grep -aoE 'TypeCheckPrimaryFileRequest\(source_file "[^"]+' "$log" | cut -d'"' -f2 | grep "^$PWD/Tests/"; grep -aA4 '^macro expansion .*: error:' "$log" | grep -a 'expanded code originates here' | grep -aoE "$PWD/Tests/[^:]+\.swift"; } | sort -u || true)
+            [ -n "$bad" ] || { echo "BUILD failed outside the tests"; tail -n 60 "$log"; exit 1; }
+            if echo "$bad" | grep -E 'WindowShouldClose'; then echo "BUILD failed in the branch's tests"; exit 1; fi
+            echo "$bad" | while read -r f; do echo "SET ASIDE round $round: ${f#"$PWD"/}"; mv "$f" "$RUNNER_TEMP/"; done
+          done
+          exit 1
+      - name: Branch tests
+        env:
+          FILTER: ${{ matrix.filter }}
+        run: |
+          log="$RUNNER_TEMP/branch-tests.log"
+          status=0
+          swift test --filter "$FILTER" 2>&1 | tee "$log" || status=$?
+          passed=$(grep -cE 'Test [A-Za-z0-9_]+\(.*\).* passed after' "$log" || true)
+          echo "filter=$FILTER exit=$status passed=$passed"
+          if [ "$passed" -eq 0 ]; then
+            echo "::error::no test matched by $FILTER passed (nothing matched, all skipped, or all failed)"
+            exit 1
+          fi
+          exit "$status"
+      - name: All OpenSwiftUITests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        continue-on-error: true
+        run: |
+          log="$RUNNER_TEMP/OpenSwiftUITests.log"
+          status=0
+          swift test --filter 'OpenSwiftUITests\.' 2>&1 | tee "$log" || status=$?
+          echo "=== OpenSwiftUITests exit=$status, failed tests:"
+          grep -E "(Test .* failed after|Test Case .* failed|Suite .* failed after|Test run with )" "$log" || echo "(no result lines found)"
+          if [ "$status" -ne 0 ]; then echo "=== last lines"; tail -n 40 "$log"; fi
+          exit "$status"
+      - name: All OpenSwiftUICoreTests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        continue-on-error: true
+        run: |
+          log="$RUNNER_TEMP/OpenSwiftUICoreTests.log"
+          status=0
+          swift test --filter 'OpenSwiftUICoreTests\.' 2>&1 | tee "$log" || status=$?
+          echo "=== OpenSwiftUICoreTests exit=$status, failed tests:"
+          grep -E "(Test .* failed after|Test Case .* failed|Suite .* failed after|Test run with )" "$log" || echo "(no result lines found)"
+          if [ "$status" -ne 0 ]; then echo "=== last lines"; tail -n 40 "$log"; fi
+          exit "$status"
+
