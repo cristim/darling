@@ -1,0 +1,15 @@
+name: audio unit surplus test
+on: { push: { branches: ['ci-proof/audiounit-surplus-*'] } }
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sw_vers
+          F="-framework AudioToolbox -framework AudioUnit -framework CoreFoundation"
+          clang -arch arm64 -mmacosx-version-min=11.0 $F t.c -o surplus-arm64; codesign -s - -f surplus-arm64
+          clang $F t.c -o t; rc=0; ./t || rc=$?; echo "rc=$rc"
+      - uses: actions/upload-artifact@v4
+        with: { name: surplus-test, path: surplus-arm64, retention-days: 7 }
