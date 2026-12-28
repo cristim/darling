@@ -1,0 +1,13 @@
+name: platform value
+on: push
+permissions: {contents: read}
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cd src; S=$(xcrun --show-sdk-path); T="-target arm64-apple-ios26.0-macabi -sdk $S -Fsystem $S/System/iOSSupport/System/Library/Frameworks -I . -Xcc -fmodule-map-file=$PWD/shims/module.modulemap"
+          swiftc $T -parse-as-library -enable-library-evolution -emit-module -module-name CommunicationsUI CommunicationsUI.swift
+          swiftc $T main.swift CommunicationsUI.tbd -o t && ./t

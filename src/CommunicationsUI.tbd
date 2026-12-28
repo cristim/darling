@@ -1,0 +1,8 @@
+--- !tapi-tbd
+tbd-version: 4
+targets: [ x86_64-maccatalyst, arm64-maccatalyst ]
+install-name: '/System/iOSSupport/System/Library/PrivateFrameworks/CommunicationsUI.framework/Versions/A/CommunicationsUI'
+exports:
+  - targets: [ x86_64-maccatalyst, arm64-maccatalyst ]
+    symbols: [ '_$s16CommunicationsUI13PlatformValue7default3iOS04iPadF003macF005watchF006visionF002tvF001ig5UsesiF0xxyXK_xSgyXKAKyXKAKyXKAKyXKAKyXKAKyXKSbSgtlF', '_$s16CommunicationsUI16GlassDimmingViewC11colorMatrixSo07CAColorG0VvsTj', '_$s16CommunicationsUI16GlassDimmingViewC11videoMatrixSo07CAColorG0VvgZ', '_$s16CommunicationsUI16GlassDimmingViewC14GradientValuesV13topLargeVideoAEvgZ', '_$s16CommunicationsUI16GlassDimmingViewC14GradientValuesVMa', '_$s16CommunicationsUI16GlassDimmingViewC24backgroundGradientValuesAC0gH0VvsTj', '_$s16CommunicationsUI16GlassDimmingViewCMa', '_$s16CommunicationsUI19FilterMenuViewModelC6ActionO5callsyA2EmFWC', '_$s16CommunicationsUI19FilterMenuViewModelC6ActionOMa' ]
+...
