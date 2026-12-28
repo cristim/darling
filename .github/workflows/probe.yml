@@ -1,0 +1,26 @@
+name: mailnames probe
+on: push
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          rc=0
+          cd probe
+          for n in $(grep -ho "_\$s[A-Za-z0-9_]*\|'\$s[A-Za-z0-9_]*'" names.txt); do xcrun swift-demangle "${n#_}"; done
+          echo "## b"; clang -w b.m -framework Foundation -o b && { ./b 2>/dev/null | grep -E '^(PASS|FAIL)'; [ ${PIPESTATUS[0]} = 0 ] || rc=1; } || rc=1
+          for n in c d provider formatting; do
+            echo "## $n"
+            swiftc -suppress-warnings $n.swift -o $n || { echo "FAIL compile $n"; rc=1; continue; }
+            OS_ACTIVITY_MODE=disable ./$n 2>/dev/null | grep -E '^(PASS|FAIL)'
+            status=${PIPESTATUS[0]}; echo "exit $status"; [ $status = 0 ] || rc=1
+          done
+          echo "## ck"
+          clang -w -fobjc-arc cloudkit_internal_error.m -framework Foundation -framework CloudKit -o ck && { ./ck 2>/dev/null | grep -E '^(PASS|FAIL)'; [ ${PIPESTATUS[0]} = 0 ] || rc=1; } || rc=1
+          echo "=== done $rc"
+          exit $rc
