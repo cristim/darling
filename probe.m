@@ -10,9 +10,10 @@ static NSDateComponentsFormatter *make(NSUInteger units, NSInteger style) {
 }
 typedef struct { int v[7]; } C; // y mo w d h m s
 static NSString *text(C c, NSInteger style, NSUInteger zeros) {
-    static const NSUInteger u[7] = {Y, O, W, D, H, M, S}; NSUInteger units = 0; NSDateComponents *k = [NSDateComponents new];
-    for (int i = 0; i < 7; i++) if (c.v[i] != -9999) { units |= u[i]; [k setValue:c.v[i] forComponent:u[i]]; }
-    NSDateComponentsFormatter *f = make(units, style); f.zeroFormattingBehavior = zeros; return [f stringFromDateComponents:k];
+    static const NSUInteger u[7] = {Y, O, W, D, H, M, S}; NSMutableArray *parts = [NSMutableArray array];
+    for (int i = 0; i < 7; i++) if (c.v[i] != -9999) { NSDateComponents *k = [NSDateComponents new]; [k setValue:c.v[i] forComponent:u[i]];
+        NSString *t = [make(u[i], style) stringFromDateComponents:k]; if (t) [parts addObject:t]; }
+    return [parts componentsJoinedByString:@" "];
 }
 #define N_ -9999
 #define CASE(name, units, secs, max, setup, ...) do { NSDateComponentsFormatter *f = make(units, 1); f.maximumUnitCount = max; setup; \
@@ -33,45 +34,25 @@ int main(void) { @autoreleasepool {
     cal.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0]; cal.locale = [NSLocale localeWithLocaleIdentifier:@"en_US"];
     ref = [NSDate dateWithTimeIntervalSinceReferenceDate:0]; // 1 January 2001
     NSUInteger hms = H|M|S, dhms = D|H|M|S, all = Y|O|W|D|H|M|S;
-    CASE("1h 0m 50s", hms, 3650, 1, , {{N_,N_,N_,N_,1,N_,N_}}, {{N_,N_,N_,N_,2,N_,N_}});
-    CASE("1d 0h 40m", dhms, 88800, 1, , {{N_,N_,N_,1,N_,N_,N_}}, {{N_,N_,N_,2,N_,N_,N_}});
-    CASE("1d 0h 40m in d m", D|M, 88800, 1, , {{N_,N_,N_,1,N_,N_,N_}}, {{N_,N_,N_,2,N_,N_,N_}});
-    CASE("1d 800m in d m", D|M, 134400, 1, , {{N_,N_,N_,1,N_,N_,N_}}, {{N_,N_,N_,2,N_,N_,N_}});
-    CASE("1h 1900s in h s", H|S, 5500, 1, , {{N_,N_,N_,N_,1,N_,N_}}, {{N_,N_,N_,N_,2,N_,N_}});
-    CASE("1h 29m 40s", hms, 5380, 1, , {{N_,N_,N_,N_,1,N_,N_}}, {{N_,N_,N_,N_,2,N_,N_}});
-    CASE("1d 11h 40m", dhms, 128400, 1, , {{N_,N_,N_,1,N_,N_,N_}}, {{N_,N_,N_,2,N_,N_,N_}});
-    CASE("1d 12h", dhms, 129600, 1, , {{N_,N_,N_,1,N_,N_,N_}}, {{N_,N_,N_,2,N_,N_,N_}});
-    CASE("59m 40s in m s", M|S, 3580, 1, , {{N_,N_,N_,N_,N_,59,N_}}, {{N_,N_,N_,N_,N_,60,N_}});
-    CASE("23h 40m in h m", H|M, 85200, 1, , {{N_,N_,N_,N_,23,N_,N_}}, {{N_,N_,N_,N_,24,N_,N_}});
-    CASE("10 days in w d", W|D, 864000, 1, , {{N_,N_,1,N_,N_,N_,N_}}, {{N_,N_,2,N_,N_,N_,N_}});
-    CASE("11 days in w d", W|D, 950400, 1, , {{N_,N_,1,N_,N_,N_,N_}}, {{N_,N_,2,N_,N_,N_,N_}});
-    CASE("10 days 13h in w d h", W|D|H, 910800, 1, , {{N_,N_,1,N_,N_,N_,N_}}, {{N_,N_,2,N_,N_,N_,N_}});
-    CASE("10 days 13h in w d h", W|D|H, 910800, 2, , {{N_,N_,1,3,N_,N_,N_}}, {{N_,N_,1,4,N_,N_,N_}});
-    CASE("6 days 13h in w d h", W|D|H, 565200, 1, , {{N_,N_,N_,6,N_,N_,N_}}, {{N_,N_,N_,7,N_,N_,N_}}, {{N_,N_,1,N_,N_,N_,N_}});
+    CASE("control 1h 5m 3s", hms, 3903, 0, , {{N_,N_,N_,N_,1,5,3}});
     CASE("13 days 13h in w d h", W|D|H, 1170000, 2, , {{N_,N_,1,6,N_,N_,N_}}, {{N_,N_,1,7,N_,N_,N_}}, {{N_,N_,2,N_,N_,N_,N_}});
-    CASE("27 days 13h in mo w d h", O|W|D|H, 2379600, 1, , {{N_,N_,3,N_,N_,N_,N_}}, {{N_,N_,4,N_,N_,N_,N_}}, {{N_,1,N_,N_,N_,N_,N_}});
-    CASE("3 months 14 days (April)", O|D, 8985600, 1, , {{N_,3,N_,N_,N_,N_,N_}}, {{N_,4,N_,N_,N_,N_,N_}});
-    CASE("3 months 15 days (April)", O|D, 9072000, 1, , {{N_,3,N_,N_,N_,N_,N_}}, {{N_,4,N_,N_,N_,N_,N_}});
-    CASE("3 months 16 days (April)", O|D, 9158400, 1, , {{N_,3,N_,N_,N_,N_,N_}}, {{N_,4,N_,N_,N_,N_,N_}});
-    CASE("2 months 15 days (March)", O|D, 6393600, 1, , {{N_,2,N_,N_,N_,N_,N_}}, {{N_,3,N_,N_,N_,N_,N_}});
-    CASE("2 months 16 days (March)", O|D, 6480000, 1, , {{N_,2,N_,N_,N_,N_,N_}}, {{N_,3,N_,N_,N_,N_,N_}});
-    CASE("1 month 2 weeks 1 day", O|W|D, 3974400, 1, , {{N_,1,N_,N_,N_,N_,N_}}, {{N_,2,N_,N_,N_,N_,N_}});
-    CASE("1 month 3 weeks", O|W|D, 4492800, 1, , {{N_,1,N_,N_,N_,N_,N_}}, {{N_,2,N_,N_,N_,N_,N_}});
-    CASE("1 year 6 months", Y|O, 47174400, 1, , {{1,N_,N_,N_,N_,N_,N_}}, {{2,N_,N_,N_,N_,N_,N_}});
-    CASE("1 year 7 months", Y|O, 49852800, 1, , {{1,N_,N_,N_,N_,N_,N_}}, {{2,N_,N_,N_,N_,N_,N_}});
-    CASE("1 year 8 months", Y|O, 52531200, 1, , {{1,N_,N_,N_,N_,N_,N_}}, {{2,N_,N_,N_,N_,N_,N_}});
-    CASE("1 year 11 months", Y|O, 60393600, 1, , {{1,N_,N_,N_,N_,N_,N_}}, {{2,N_,N_,N_,N_,N_,N_}});
-    CASE("1 year 200 days in y d", Y|D, 48816000, 1, , {{1,N_,N_,N_,N_,N_,N_}}, {{2,N_,N_,N_,N_,N_,N_}});
-    CASE("11 months 20 days in y mo d", Y|O|D, 30585600, 2, , {{N_,11,N_,20,N_,N_,N_}}, {{N_,11,N_,N_,N_,N_,N_}}, {{N_,12,N_,N_,N_,N_,N_}});
-    CASE("1 year 11 months 20 days", Y|O|D, 62121600, 2, , {{1,11,N_,N_,N_,N_,N_}}, {{1,12,N_,N_,N_,N_,N_}}, {{2,N_,N_,N_,N_,N_,N_}});
-    CASE("collapse 1h 5m 40s", hms, 3940, 1, f.collapsesLargestUnit = YES, {{N_,N_,N_,N_,N_,60,N_}}, {{N_,N_,N_,N_,N_,65,40}}, {{N_,N_,N_,N_,N_,N_,3940}}, {{N_,N_,N_,N_,N_,N_,3600}}, {{N_,N_,N_,N_,1,6,N_}}, {{N_,N_,N_,N_,1,5,40}}, {{N_,N_,N_,N_,2,N_,N_}}, {{N_,N_,N_,N_,N_,65,N_}}, {{N_,N_,N_,N_,N_,66,N_}});
-    CASE("collapse 1h 5m 20s", hms, 3920, 1, f.collapsesLargestUnit = YES, {{N_,N_,N_,N_,N_,60,N_}}, {{N_,N_,N_,N_,N_,65,20}}, {{N_,N_,N_,N_,N_,N_,3920}}, {{N_,N_,N_,N_,N_,N_,3600}}, {{N_,N_,N_,N_,N_,65,N_}}, {{N_,N_,N_,N_,1,N_,N_}});
-    CASE("collapse 1h 5m", hms, 3900, 1, f.collapsesLargestUnit = YES, {{N_,N_,N_,N_,N_,65,N_}}, {{N_,N_,N_,N_,N_,60,N_}}, {{N_,N_,N_,N_,1,N_,N_}}, {{N_,N_,N_,N_,N_,N_,3900}});
-    CASE("collapse 1h 5m in h m", H|M, 3900, 1, f.collapsesLargestUnit = YES, {{N_,N_,N_,N_,N_,65,N_}}, {{N_,N_,N_,N_,N_,60,N_}}, {{N_,N_,N_,N_,1,N_,N_}});
-    CASE("collapse 1d 1h 5m 40s", dhms, 90340, 2, f.collapsesLargestUnit = YES, {{N_,N_,N_,N_,25,6,N_}}, {{N_,N_,N_,N_,25,5,N_}}, {{N_,N_,N_,N_,25,N_,N_}}, {{N_,N_,N_,1,1,N_,N_}}, {{N_,N_,N_,N_,25,5,40}});
-    CASE("collapse 1d 1h 5m 40s", dhms, 90340, 1, f.collapsesLargestUnit = YES, {{N_,N_,N_,N_,25,N_,N_}}, {{N_,N_,N_,N_,24,N_,N_}}, {{N_,N_,N_,1,N_,N_,N_}}, {{N_,N_,N_,N_,N_,1505,N_}}, {{N_,N_,N_,N_,N_,1506,N_}}, {{N_,N_,N_,N_,25,5,40}});
-    CASE("collapse 1h exactly", hms, 3600, 0, f.collapsesLargestUnit = YES, {{N_,N_,N_,N_,1,N_,N_}}, {{N_,N_,N_,N_,N_,60,N_}}, {{N_,N_,N_,N_,N_,N_,3600}});
-    CASE("collapse 1h exactly", hms, 3600, 1, f.collapsesLargestUnit = YES, {{N_,N_,N_,N_,1,N_,N_}}, {{N_,N_,N_,N_,N_,60,N_}}, {{N_,N_,N_,N_,N_,N_,3600}});
-    CASE("fractional 1h 40m 30s", hms, 6030, 2, f.allowsFractionalUnits = YES, {{N_,N_,N_,N_,1,40,N_}}, {{N_,N_,N_,N_,1,41,N_}});
+    CASE("1 year 11 months 20 days", Y|O|D, 61689600, 2, , {{1,11,N_,N_,N_,N_,N_}}, {{1,12,N_,N_,N_,N_,N_}}, {{2,N_,N_,N_,N_,N_,N_}});
+    CASE("1y 11mo 20d", Y|O|D, 62035200, 2, , {{1,11,N_,N_,N_,N_,N_}}, {{1,12,N_,N_,N_,N_,N_}}, {{2,N_,N_,N_,N_,N_,N_}});
+    CASE("6d 23h 40m in w d h m", W|D|H|M, 603600, 2, , {{N_,N_,N_,6,23,N_,N_}}, {{N_,N_,N_,6,24,N_,N_}}, {{N_,N_,N_,7,N_,N_,N_}}, {{N_,N_,1,N_,N_,N_,N_}});
+    CASE("1d 23h 40m", dhms, 171600, 2, , {{N_,N_,N_,1,23,N_,N_}}, {{N_,N_,N_,1,24,N_,N_}}, {{N_,N_,N_,2,N_,N_,N_}});
+    CASE("1d 1439m 40s in d m s", D|M|S, 172780, 2, , {{N_,N_,N_,1,N_,1439,N_}}, {{N_,N_,N_,1,N_,1440,N_}}, {{N_,N_,N_,2,N_,N_,N_}});
+    CASE("23h 59m 40s", hms, 86380, 2, , {{N_,N_,N_,N_,23,59,N_}}, {{N_,N_,N_,N_,23,60,N_}}, {{N_,N_,N_,N_,24,N_,N_}});
+    CASE("collapse 1h 5m 40s", hms, 3940, 1, f.collapsesLargestUnit = YES, {{N_,N_,N_,N_,1,N_,N_}}, {{N_,N_,N_,N_,2,N_,N_}}, {{N_,N_,N_,N_,N_,66,N_}}, {{N_,N_,N_,N_,2,6,N_}}, {{N_,N_,N_,N_,1,6,N_}}, {{N_,N_,N_,N_,N_,6,N_}}, {{N_,N_,N_,N_,1,66,N_}});
+    CASE("collapse 1m 3s", hms, 63, 1, f.collapsesLargestUnit = YES, {{N_,N_,N_,N_,N_,N_,63}}, {{N_,N_,N_,N_,N_,1,N_}}, {{N_,N_,N_,N_,N_,1,3}});
+    CASE("collapse 1h 40m", hms, 6000, 1, f.collapsesLargestUnit = YES, {{N_,N_,N_,N_,N_,100,N_}}, {{N_,N_,N_,N_,2,N_,N_}}, {{N_,N_,N_,N_,1,N_,N_}});
+    CASE("fractional 1h 30m", hms, 5400, 1, f.allowsFractionalUnits = YES, {{N_,N_,N_,N_,1,N_,N_}}, {{N_,N_,N_,N_,2,N_,N_}});
+    CASE("fractional 1h 30m in h", H, 5400, 0, f.allowsFractionalUnits = YES, {{N_,N_,N_,N_,1,N_,N_}}, {{N_,N_,N_,N_,2,N_,N_}});
+    CASE("fractional 1h 20m", hms, 4800, 1, f.allowsFractionalUnits = YES, {{N_,N_,N_,N_,1,N_,N_}}, {{N_,N_,N_,N_,2,N_,N_}});
+    CASE("fractional 1h 20m in h", H, 4800, 1, f.allowsFractionalUnits = YES, {{N_,N_,N_,N_,1,N_,N_}}, {{N_,N_,N_,N_,2,N_,N_}});
+    CASE("fractional 2.5s", hms, 2.5, 0, f.allowsFractionalUnits = YES, {{N_,N_,N_,N_,N_,N_,2}}, {{N_,N_,N_,N_,N_,N_,3}});
+    for (int n = 0; n < 2; n++) { NSDateComponentsFormatter *f = make(n ? H : hms, 1); f.allowsFractionalUnits = YES; f.maximumUnitCount = !n;
+        printf("== our 1.5h for 5400 s, units %s: %d\n", n ? "h" : "hms", (int)[[f stringFromTimeInterval:5400] isEqualToString:@"1.5h"]); }
+    ref = [NSDate dateWithTimeIntervalSinceReferenceDate:181 * 86400.0]; // 1 July 2001
+    CASE("1 year 6 months from July", Y|O, 47433600, 1, , {{1,N_,N_,N_,N_,N_,N_}}, {{2,N_,N_,N_,N_,N_,N_}});
     printf("== done\n");
 } return 0; }
