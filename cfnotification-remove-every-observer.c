@@ -58,6 +58,14 @@ int main(void)
     expectCounts("many equal registrations", 130, 1, 1);
     CFNotificationCenterRemoveEveryObserver(center, &first);
     expectCounts("many equal registrations are all removed", 0, 1, 1);
+    static char objects[129];
+    for (int i = 0; i < 130; i++)
+    {
+        add(&first, CFSTR("org.darlinghq.test.two"), i < 129 ? (void *)&objects[i] : (void *)&failures);
+    }
+    expectCounts("many different registrations", 1, 1, 1);
+    CFNotificationCenterRemoveEveryObserver(center, &first);
+    expectCounts("many different registrations are all removed", 0, 1, 1);
     printf("%s\n", failures ? "FAILED" : "PASS");
     return failures != 0;
 }
