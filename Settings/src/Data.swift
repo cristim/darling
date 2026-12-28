@@ -25,26 +25,36 @@ public class SidebarItem {
     private final let storedImage: NSImage?
     private final let storedFlexibleWidth: Bool
 
-    private init(name: String, subtext: String?, uuid: String, type: String?, image: NSImage?, flexible: Bool) {
+    public init(name: String, subtext: String?, uuid: String, iconUTTypeIdentifier: String) {
         self.name = name
         self.subtext = subtext
         self.uuid = uuid
-        iconUTTypeIdentifier = type
-        storedImage = image
-        storedFlexibleWidth = flexible
+        self.iconUTTypeIdentifier = iconUTTypeIdentifier
+        storedImage = nil
+        storedFlexibleWidth = false
     }
 
-    public convenience init(name: String, subtext: String?, uuid: String, iconUTTypeIdentifier: String) {
-        self.init(name: name, subtext: subtext, uuid: uuid, type: iconUTTypeIdentifier, image: nil, flexible: false)
+    public init(name: String, subtext: String?, uuid: String) {
+        self.name = name
+        self.subtext = subtext
+        self.uuid = uuid
+        iconUTTypeIdentifier = nil
+        storedImage = nil
+        storedFlexibleWidth = false
     }
 
     public convenience init(name: String, subtext: String?, uuid: String, image: NSImage,
                             withFlexibleWidth: Bool) {
-        self.init(name: name, subtext: subtext, uuid: uuid, type: nil, image: image, flexible: withFlexibleWidth)
+        self.init(name: name, subtext: subtext, uuid: uuid, image: image, flexible: withFlexibleWidth)
     }
 
-    public convenience init(name: String, subtext: String?, uuid: String) {
-        self.init(name: name, subtext: subtext, uuid: uuid, type: nil, image: nil, flexible: false)
+    private init(name: String, subtext: String?, uuid: String, image: NSImage, flexible: Bool) {
+        self.name = name
+        self.subtext = subtext
+        self.uuid = uuid
+        iconUTTypeIdentifier = nil
+        storedImage = image
+        storedFlexibleWidth = flexible
     }
 }
 

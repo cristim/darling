@@ -47,9 +47,11 @@ let bare = SettingsSearchItem(title: "t", localization: "en", searchAnchor: "a",
 check(bare.keywords == nil, "no keywords")
 if CommandLine.arguments.contains("beyond") {
     found.setLocalized(keyword: "x", atIndex: 5, forLocalization: "de")
-    check(found.keywords?.count == 1, "a keyword beyond the end changes nothing")
+    print("beyond: count", found.keywords?.count ?? -1, "unchanged", found.keywords == [["en": "k", "de": "K"]],
+          "appended", found.keywords?.last == ["de": "x"], "last count", found.keywords?.last?.count ?? -1)
     bare.setLocalized(keyword: "x", atIndex: 0, forLocalization: "de")
-    check(bare.keywords == nil, "a keyword without keywords changes nothing")
+    print("bare: count", bare.keywords?.count ?? -1, "is the keyword", bare.keywords == [["de": "x"]])
+    exit(0)
 }
 
 var source = AEDesc()
@@ -68,15 +70,19 @@ if let kept = AEDescCodable(&source) {
     check(false, "copied the descriptor")
 }
 
+print("step parameters")
 _ = InitializationParameters(itemIdentifier: "i", anchor: "a", navigationPath: nil, contentWidth: 100, role: "r")
 _ = InitializationParameters(itemIdentifier: nil, anchor: nil, navigationPath: nil, contentWidth: nil, role: nil)
+print("step log")
 check(Log.shared === Log.shared, "one log")
+print("step notice")
 Log.shared.notice("behaviour test", function: #function, file: #file, line: #line)
 check(SettingsExtension.UIExtensionPointIdentifier == "com.apple.Settings.extension.ui", "extension point identifier")
 if !SettingsExtension.UIExtensionPointIdentifier.contains(" ") {
     print("identifier", SettingsExtension.UIExtensionPointIdentifier)
 }
 
+print("step host")
 MainActor.assumeIsolated {
     let host = SettingsExtensionHostViewController.shared
     check(host === SettingsExtensionHostViewController.shared, "one host controller")

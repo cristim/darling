@@ -81,6 +81,8 @@ func describe<T>(_: T.Type, _ tag: UInt32) -> String {
     if let raw = v as? any RawRepresentable { r += " raw " + plain("\(raw.rawValue)") + " rawType \(type(of: raw.rawValue))" }
     return r
 }
+nonisolated(unsafe) var currentTag: UInt32 = 0
+func describeCurrent<T>(_ type: T.Type) -> String { describe(type, currentTag) }
 func enumeration(_ label: String, _ mangled: String, _ cases: [String]) {
     guard let t = _typeByName(mangled) else { print("enum", label, "FAIL not found"); return }
     let meta = unsafeBitCast(t, to: UnsafeRawPointer.self)
@@ -89,7 +91,10 @@ func enumeration(_ label: String, _ mangled: String, _ cases: [String]) {
     let spare = table.load(fromByteOffset: 84, as: UInt32.self)
     print("enum", label, "size", bytes, "extra inhabitants", spare, "conforms", conformances(t))
     let count = bytes == 1 && spare > 200 ? 256 - Int(spare) : 0
-    for tag in 0..<min(count, 16) { print("enum", label, _openExistential(t, do: { describe($0, UInt32(tag)) } as (Any.Type) -> String)) }
+    for tag in 0..<min(count, 16) {
+        currentTag = UInt32(tag)
+        print("enum", label, _openExistential(t, do: describeCurrent))
+    }
     for c in cases {
         let line = (try? String(contentsOfFile: "probe/names.txt", encoding: .utf8))?.split(separator: "\n")
             .first { $0.contains("\(c.utf8.count)\(c)yA2") && $0.hasSuffix("FWC") }
