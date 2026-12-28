@@ -18,13 +18,13 @@ let h = dlopen("/System/iOSSupport/System/Library/PrivateFrameworks/FaceTimeMac.
 // Swift string constants behind an addressor: equal to our one guess or not, and the length.
 func text(_ sym: String, _ guess: String) {
 	guard let p = dlsym(h, sym) else { print("\(sym) absent"); return }
-	let s = unsafeBitCast(p, to: (@convention(c) () -> UnsafePointer<String>).self)().pointee
+	let s = unsafeBitCast(p, to: (@convention(c) () -> UnsafeRawPointer).self)().load(as: String.self)
 	print("\(sym): equal \(s == guess), length \(s.count)")
 }
 text("$s11FaceTimeMac0C21DockMenuItemsProviderC04dockE8ItemTypeSSvau", "dockMenuItemType")
 text("$s11FaceTimeMac0C21DockMenuItemsProviderC17callIdentifierKeySSvau", "callIdentifier")
 if let p = dlsym(h, "$sSo18NSNotificationNamea11FaceTimeMacE20recentsBecameVisibleABvau") {
-	let s = unsafeBitCast(p, to: (@convention(c) () -> UnsafePointer<NSString>).self)().pointee
+	let s = unsafeBitCast(p, to: (@convention(c) () -> UnsafeRawPointer).self)().load(as: NSString.self)
 	print("recentsBecameVisible: equal \(s == "recentsBecameVisible"), length \(s.length)")
 }
 print("done")
