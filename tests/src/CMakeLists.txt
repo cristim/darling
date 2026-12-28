@@ -2146,11 +2146,48 @@ if (TARGET CoreRoutine AND TARGET GeoAnalytics AND TARGET MapsSupport AND TARGET
 	endforeach()
 endif()
 
+
 # AMPDesktopUI, for Music and TV
 if (TARGET AMPDesktopUI AND DARLING_ARCHS_64BIT)
 	darling_guest_test(private_stub_ampdesktopui DISPLAY ARCHS ${DARLING_ARCHS_64BIT} LIBRARIES AppKit QuartzCore CoreGraphics)
 	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
 		add_dependencies(private_stub_ampdesktopui_${arch} AMPDesktopUI)
+	endforeach()
+endif()
+
+# Private frameworks of Maps, News and Weather
+if (TARGET MapsSync AND (TARGET swiftTeaFoundation OR TARGET TeaFoundation) AND DARLING_ARCHS_64BIT)
+	# The target of the framework has the other name when it has a Swift half.
+	if (TARGET swiftTeaFoundation)
+		set(tea_target swiftTeaFoundation)
+	else()
+		set(tea_target TeaFoundation)
+	endif()
+	darling_guest_test(private_stub_mapssync ARCHS ${DARLING_ARCHS_64BIT})
+	foreach (arch IN LISTS DARLING_ARCHS_64BIT)
+		add_dependencies(private_stub_mapssync_${arch} MapsSync ${tea_target})
+	endforeach()
+endif()
+
+# The Swift names of TeaFoundation
+if (SWIFT_TOOLCHAIN_FOUND AND TARGET swiftTeaFoundation AND "x86_64" IN_LIST DARLING_ARCHS)
+	set(swift_dir "${CMAKE_SOURCE_DIR}/src/external/swift")
+	set(DARLING_SWIFT_STDLIB_MODULES "${swift_dir}/stdlib-modules")
+	foreach (topic di async lifecycle collections)
+		add_darling_swift_object(teafoundation_${topic}_test PROGRAM
+			SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/teafoundation_${topic}_swift.swift"
+			MODULES Foundation Combine TeaFoundation
+			FLAGS -Xcc -fmodule-map-file=${swift_dir}/overlays/shims/overlay-shims.modulemap
+				-Xcc -fmodule-map-file=${CMAKE_SOURCE_DIR}/src/private-frameworks/TeaFoundation/shim/module.modulemap)
+		set(test teafoundation_${topic}_swift_x86_64)
+		add_darling_executable(${test} ARCHS x86_64 SOURCES ${teafoundation_${topic}_test_OBJECT})
+		set_target_properties(${test} PROPERTIES LINKER_LANGUAGE C)
+		set_property(TARGET ${test} APPEND_STRING PROPERTY LINK_FLAGS
+			" -mmacosx-version-min=${DARLING_SWIFT_DEPLOYMENT_TARGET} \"-Wl,-L,${CMAKE_BINARY_DIR}/src/external/swift\" \"-Wl,-L,${swift_dir}\"")
+		add_dependencies(${test} swiftTeaFoundation)
+		target_link_libraries(${test} swiftTeaFoundation swiftCombine Foundation objc "${swift_dir}/libswiftCore.dylib" swiftFoundation)
+		add_test(NAME ${test} COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:${test}>)
+		set_tests_properties(${test} PROPERTIES TIMEOUT 120)
 	endforeach()
 endif()
 
@@ -3699,3 +3736,57 @@ foreach (arch IN ITEMS x86_64 i386)
 	add_test(NAME ${target} COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:${target}>)
 	set_tests_properties(${target} PROPERTIES TIMEOUT 120)
 endforeach()
+
+# What Darling decided for TeaSettings
+if (SWIFT_TOOLCHAIN_FOUND AND TARGET swiftTeaSettings AND "x86_64" IN_LIST DARLING_ARCHS)
+	set(swift_dir "${CMAKE_SOURCE_DIR}/src/external/swift")
+	set(DARLING_SWIFT_STDLIB_MODULES "${swift_dir}/stdlib-modules")
+	add_darling_swift_object(teasettings_swift_test PROGRAM
+		SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/teasettings.swift"
+		MODULES Foundation FeatureFlags TeaSettings
+		FLAGS -Xcc -fmodule-map-file=${CMAKE_SOURCE_DIR}/src/private-frameworks/FeatureFlags/shim/module.modulemap)
+	add_darling_executable(teasettings_swift_x86_64 ARCHS x86_64 SOURCES ${teasettings_swift_test_OBJECT})
+	set_target_properties(teasettings_swift_x86_64 PROPERTIES LINKER_LANGUAGE C)
+	set_property(TARGET teasettings_swift_x86_64 APPEND_STRING PROPERTY LINK_FLAGS
+		" -mmacosx-version-min=${DARLING_SWIFT_DEPLOYMENT_TARGET} \"-Wl,-L,${CMAKE_BINARY_DIR}/src/external/swift\" \"-Wl,-L,${swift_dir}\"")
+	add_dependencies(teasettings_swift_x86_64 swiftTeaSettings swiftFeatureFlags swiftFoundation)
+	target_link_libraries(teasettings_swift_x86_64 swiftTeaSettings swiftFeatureFlags Foundation objc
+		"${swift_dir}/libswiftCore.dylib" swiftFoundation)
+	add_test(NAME teasettings_swift_x86_64
+		COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:teasettings_swift_x86_64>)
+	set_tests_properties(teasettings_swift_x86_64 PROPERTIES TIMEOUT 120)
+endif()
+
+# What Darling decided for StocksCore, StocksAnalytics and StocksPersonalization
+set(missing)
+foreach(target swiftStocksCore StocksAnalytics swiftStocksPersonalization)
+	if (NOT TARGET ${target})
+		list(APPEND missing ${target})
+	endif()
+endforeach()
+
+if (NOT SWIFT_TOOLCHAIN_FOUND)
+	message(STATUS "Skipping the Stocks test: no Swift toolchain")
+elseif (missing)
+	message(STATUS "Skipping the Stocks test: missing targets ${missing}")
+elseif ("x86_64" IN_LIST DARLING_ARCHS)
+	set(swift_dir "${CMAKE_SOURCE_DIR}/src/external/swift")
+	set(DARLING_SWIFT_STDLIB_MODULES "${swift_dir}/stdlib-modules")
+	add_darling_swift_object(stocks_swift_test PROGRAM
+		SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/stocks_swift.swift"
+		MODULES Foundation Combine AppIntents AppAnalytics TeaSettings TeaFoundation StocksCore StocksPersonalization
+		SUBDIR_MODULES iOSSupport/StocksAnalytics iOSSupport/UIKit iOSSupport/_AppIntents_UIKit
+		FLAGS -D STOCKS_TEST -F "${DARLING_SWIFT_SDK}/System/iOSSupport/System/Library/Frameworks"
+			-Xcc -fmodule-map-file=${swift_dir}/overlays/shims/overlay-shims.modulemap -disable-cross-import-overlays
+			-Xcc -fmodule-map-file=${CMAKE_SOURCE_DIR}/src/private-frameworks/TeaFoundation/shim/module.modulemap)
+	add_darling_executable(stocks_swift_x86_64 ARCHS x86_64 SOURCES ${stocks_swift_test_OBJECT})
+	set_target_properties(stocks_swift_x86_64 PROPERTIES LINKER_LANGUAGE C)
+	set_property(TARGET stocks_swift_x86_64 APPEND_STRING PROPERTY LINK_FLAGS
+		" -mmacosx-version-min=${DARLING_SWIFT_DEPLOYMENT_TARGET} \"-Wl,-L,${CMAKE_BINARY_DIR}/src/external/swift\" \"-Wl,-L,${swift_dir}\"")
+	add_dependencies(stocks_swift_x86_64 swiftStocksCore StocksAnalytics swiftStocksPersonalization)
+	target_link_libraries(stocks_swift_x86_64 swiftStocksCore StocksAnalytics swiftStocksPersonalization swiftTeaSettings swiftTeaFoundation
+		swiftAppAnalytics swiftAppIntents swiftCombine Foundation objc "${swift_dir}/libswiftCore.dylib" swiftFoundation)
+	add_test(NAME stocks_swift_x86_64
+		COMMAND ${DARLING_TEST_RUNNER} $<TARGET_FILE:stocks_swift_x86_64>)
+	set_tests_properties(stocks_swift_x86_64 PROPERTIES TIMEOUT 120)
+endif()
