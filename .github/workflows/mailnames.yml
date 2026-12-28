@@ -36,7 +36,7 @@ jobs:
           -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON -DENABLE_TESTS=ON "-DDARLING_ARCHS=x86_64;arm64;i386" > configure.log 2>&1 || { grep -A8 "CMake Error" configure.log; tail -20 configure.log; exit 1; }
     - name: Without the submodule changes
       run: |
-        L=(CloudKit swiftUniformTypeIdentifiers swiftAppKit swift_AppIntents_AppKit)
+        L=(CloudKit_x86_64 swiftUniformTypeIdentifiers swiftAppKit swift_AppIntents_AppKit)
         cmake --build build --target "${L[@]}" -- -k 0 > a.log 2>&1 || { grep -E '^FAILED|(^|[: ])(fatal )?error: ' a.log | cut -c1-300 | head -40; exit 1; }
         sh .ci/check.sh || true
     - name: With them
@@ -44,7 +44,7 @@ jobs:
         git -C src/external/swift apply "$PWD/.ci/swift.patch" && git -C src/external/cocotron apply "$PWD/.ci/cocotron.patch" || exit 1
         cat .ci/extra.cmake >> tests/src/CMakeLists.txt
         cmake -S . -B build > configure2.log 2>&1 || { tail -30 configure2.log; exit 1; }
-        T=(CloudKit swiftUniformTypeIdentifiers swiftAppKit swift_AppIntents_AppKit cloudkit_internal_error_x86_64 cloudkit_internal_error_i386 appintents_appkit_provider_x86_64 uttype_passes_x86_64 appkit_text_formatting_x86_64)
+        T=(CloudKit_x86_64 swiftUniformTypeIdentifiers swiftAppKit swift_AppIntents_AppKit cloudkit_internal_error_x86_64 cloudkit_internal_error_i386 appintents_appkit_provider_x86_64 uttype_passes_x86_64 appkit_text_formatting_x86_64)
         rc=0
         cmake --build build --target "${T[@]}" -- -k 0 > b.log 2>&1 || { grep -E '^FAILED|(^|[: ])(fatal )?error: |ndefined symbol|^  "_' b.log | grep -vE '^ *[0-9]+ \|' | cut -c1-300 | head -60; rc=1; }
         grep -E '(TextFormatting|NSView\.swift|UTTypeDevices|CKInternalError|uttype_passes|appkit_text_formatting|appintents_appkit_provider)[^ ]*:.*(warning|error)' b.log | cut -c1-260 | sort -u | head -20 || true
