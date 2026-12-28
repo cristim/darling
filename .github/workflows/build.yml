@@ -22,7 +22,7 @@ jobs:
         git config -f .gitmodules --get-regexp 'submodule\..*\.url' | sed 's/^[^ ]* //' | grep '^https://github.com/${{ github.repository_owner }}/' | sort -u |
           while read -r u; do git config --global "url.$u.insteadOf" "$u"; done
         git submodule update --init --recursive --depth 1 --jobs 8
-        git -C src/external/cocotron fetch --depth 1 https://github.com/cristim/darling-cocotron.git 956795290a098a7e2df76e78baa3e0d9856cb796
+        git -C src/external/cocotron fetch --depth 1 https://github.com/cristim/darling-cocotron.git d2248f2c862bfb0611a9c404826a28109c0ada6b
         git -C src/external/cocotron checkout -q FETCH_HEAD && git -C src/external/cocotron log -1 --format='cocotron %H'
         echo "KEY=$(git rev-parse HEAD:src/external/icu)-$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_ENV"
     - uses: actions/cache@v4
