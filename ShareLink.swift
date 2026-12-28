@@ -159,7 +159,7 @@ final class SharingPickerPresenter: NSObject {
         picker.delegate = self
         #endif
         #if OPENSWIFTUI_DARLING
-        let below = NSRectEdge.RectEdgeMinY
+        let below = NSRectEdge.rectEdgeMinY
         #else
         let below = NSRectEdge.minY
         #endif
