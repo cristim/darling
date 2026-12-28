@@ -51,10 +51,25 @@ jobs:
             perl -e 'alarm 120; exec @ARGV' $1/$2
           }
           for t in jetui_layout jetui_views jetui_content; do client out/x86_64 $t; echo "SY test $t exit $?"; done
-          # Planted fault: the collection content never hears of a change. Its test must fail.
+          # The new tests on the old code: they must fail.
+          mkdir -p old; for f in $SRC; do cp $f old/; done; for f in Content Controllers Loading Reuse Separator Text Views; do cp OLD_$f.swift old/$f.swift; done
+          # A conformer without the two requirements does not build against the old code; the rest of the test runs without it.
+          sed '/let silent = /,/check("presenter without requirements"/d' jetui_content.swift > old/jetui_content.swift
+          cp jetui_views.swift old/
+          cp JetUI.m out/x86_64/libJetEngine.dylib out/x86_64/JetEngine.swiftmodule old/
+          build x86_64 old $(for f in $SRC; do echo old/$f; done); echo "SY old build exit $?"
+          for t in jetui_views jetui_content; do
+            xcrun swiftc $F -target x86_64-apple-macos14 -I old -L old -lJetUI -lJetEngine old/$t.swift -module-name $t -o old/$t > old/$t.log 2>&1; echo "SY old compile $t $?"
+            perl -e 'alarm 60; exec @ARGV' old/$t > old/$t.run 2>&1; echo "SY old test $t exit $?"; grep -E '^SY (FAIL|checks)' old/$t.run | sed 's/^SY/SY old/'
+          done
+          # Planted faults, one for each check that no earlier check covered.
           for f in $SRC; do cp $f fault/; done
-          sed -i '' 's/self.show(animated: self.animatePresenterChanges)/_ = self/' fault/Content.swift
-          cmp -s Content.swift fault/Content.swift && echo "SY fault not planted"
+          sed -i '' 's/didSet { trim() }/didSet {}/' fault/Reuse.swift
+          sed -i '' 's/style.lineSpacing = CGFloat(appearance.lineSpacing)/style.lineSpacing = 0/' fault/Text.swift
+          sed -i '' 's/numberOfLines == 0 ? 0 : left$/numberOfLines == 0 ? 0 : 1/' fault/Text.swift
+          sed -i '' 's/\.withLayoutDirection(in: traitEnvironment, relativeTo: rect)$//' fault/Separator.swift
+          sed -i '' 's/last.layoutDirection == traits.layoutDirection,/true,/' fault/Controllers.swift
+          for f in Reuse Text Separator Controllers; do cmp -s $f.swift fault/$f.swift && echo "SY fault not planted $f"; done
           cp JetUI.m out/x86_64/libJetEngine.dylib out/x86_64/JetEngine.swiftmodule fault/
-          build x86_64 fault $(for f in $SRC; do echo fault/$f; done); client fault jetui_content; echo "SY fault test jetui_content exit $?"
+          build x86_64 fault $(for f in $SRC; do echo fault/$f; done); client fault jetui_views; echo "SY fault test jetui_views exit $?"
           echo "SY done"
