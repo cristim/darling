@@ -62,7 +62,10 @@ public final class CollectionContent<A, B> {
             let outer = (busy: owner?.busy ?? false, providing: owner?.providing ?? false)
             owner?.busy = true
             owner?.providing = true
-            defer { (owner?.busy, owner?.providing) = (outer.busy, outer.providing) }
+            defer {
+                owner?.busy = outer.busy
+                owner?.providing = outer.providing
+            }
             return cellProvider(owner?.current(item) ?? item, indexPath, presenter.lens(for: AnyHashable(item)), view)
         }
         owner = self
