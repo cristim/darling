@@ -1,134 +1,92 @@
-// SPDX-License-Identifier: MIT
-// Copyright (C) 2026 Lubos Dolezel
-// CFLAGS: -fno-objc-arc -framework AppKit -framework CoreText -framework Foundation
+// Copyright (C) 2026 Darling Developers
 //
-// -[NSFontDescriptor matchingFontDescriptorsWithMandatoryKeys:] and the method for the best match give descriptors of
-// installed fonts, and nil for a name or a family that no font has. The checks hold on macOS 26.7.3, whose fonts have other
-// names, so they compare with the fonts that NSFont gives.
+// Build `appkit-font-system-design.m` against AppKit and run it in a Darling guest. Pass the families
+// the host's fontconfig should pick for the serif, monospaced and rounded designs, or `-` for a design
+// with no installed family, which gives the system font:
+//
+// ```sh
+// darling shell appkit-font-system-design "$(fc-match -f '%{family[0]}' serif)" \
+//     "$(fc-match -f '%{family[0]}' monospace)" -
+// ```
+//
+// Designs apply only to the system font, and each non-default design maps to a CSS generic family in
+// fontconfig (`serif`, `monospace`, `ui-rounded`). Stock fontconfig configurations have no family for
+// `ui-rounded`, so the system font stands in for the rounded design there. To check the rounded path, point `FONTCONFIG_FILE` at a configuration that gives `ui-rounded` a family:
+//
+// ```xml
+// <fontconfig>
+//   <include ignore_missing="no">/etc/fonts/fonts.conf</include>
+//   <match target="pattern">
+//     <test name="family"><string>ui-rounded</string></test>
+//     <edit name="family" mode="prepend" binding="strong"><string>Nimbus Sans</string></edit>
+//   </match>
+// </fontconfig>
+// ```
+//
+// and pass `"Nimbus Sans"` (or the family you configured) as the third argument. The pre-fix AppKit
+// exports none of the design constants, so the program fails to link against it.
+
 #import <AppKit/AppKit.h>
-#import <CoreText/CoreText.h>
-#include <stdio.h>
+#include <stdlib.h>
 
-static int failures;
-static void expect(const char *what, BOOL ok) {
-    printf("%s: %s\n", ok ? "PASS" : "FAIL", what);
-    failures += !ok;
-}
-
-static NSFontDescriptor *with(NSDictionary *attributes) {
-    return [NSFontDescriptor fontDescriptorWithFontAttributes: attributes];
-}
-
-static NSArray *all(NSFontDescriptor *descriptor, NSArray *keys) {
-    return [descriptor matchingFontDescriptorsWithMandatoryKeys: keys == nil ? nil : [NSSet setWithArray: keys]];
-}
-
-static NSFont *best(NSFontDescriptor *descriptor, NSArray *keys) {
-    NSFontDescriptor *match =
-            [descriptor matchingFontDescriptorWithMandatoryKeys: keys == nil ? nil : [NSSet setWithArray: keys]];
-    return match == nil ? nil : [NSFont fontWithDescriptor: match size: 13];
-}
-
-static BOOL isBold(NSFont *font) {
-    return ([[font fontDescriptor] symbolicTraits] & NSFontDescriptorTraitBold) != 0;
-}
-
-static BOOL sameFont(NSFont *a, NSFont *b) {
-    return a != nil && [[a fontName] isEqual: [b fontName]];
-}
-
-int main(void) {
-    setbuf(stdout, NULL);
-    @autoreleasepool {
-        [NSApplication sharedApplication];
-        // Through a descriptor: where another font stands in for Helvetica, +fontWithName:size: keeps the name asked for
-        NSFont *regular = [NSFont fontWithDescriptor: with(@{NSFontNameAttribute: @"Helvetica"}) size: 13];
-        NSString *family = [regular familyName];
-        NSFontDescriptor *byName = with(@{NSFontNameAttribute: @"Helvetica", NSFontSizeAttribute: @20});
-        NSFontDescriptor *byFamily = with(@{NSFontFamilyAttribute: @"Helvetica"});
-
-        expect("a name matches its font", sameFont(best(byName, nil), regular));
-        expect("a name matches one font", [all(byName, nil) count] == 1);
-        expect("an empty set of keys is like none", sameFont(best(byName, @[]), regular));
-        expect("a match has only the name of the font",
-              [[[[all(byName, nil) firstObject] fontAttributes] allKeys] isEqual: @[NSFontNameAttribute]]);
-        expect("an unknown name matches nothing", best(with(@{NSFontNameAttribute: @"NoSuchFont"}), nil) == nil);
-        expect("no match is nil and not an empty array", all(with(@{NSFontNameAttribute: @"NoSuchFont"}), nil) == nil);
-
-        NSArray *members = all(byFamily, nil);
-        BOOL sameFamily = [members count] > 1;
-        for (NSFontDescriptor *member in members)
-            sameFamily = sameFamily && [[[NSFont fontWithDescriptor: member size: 13] familyName] isEqual: family];
-        expect("a family matches its fonts", sameFamily);
-        expect("the best match of a family is its regular font", sameFont(best(byFamily, nil), regular));
-        expect("the case of a family does not matter",
-              [all(with(@{NSFontFamilyAttribute: @"helvetica"}), nil) count] == [members count]);
-        expect("so does an unknown visible name", all(with(@{NSFontVisibleNameAttribute: @"No Such Font"}), nil) == nil);
-        expect("an unknown family matches nothing", all(with(@{NSFontFamilyAttribute: @"NoSuchFamily"}), nil) == nil &&
-              best(with(@{NSFontFamilyAttribute: @"NoSuchFamily"}), nil) == nil);
-
-        NSFontDescriptor *boldFace = with(@{NSFontFamilyAttribute: @"Helvetica", NSFontFaceAttribute: @"Bold"});
-        expect("a face matches one font", [all(boldFace, nil) count] == 1 && isBold(best(boldFace, nil)));
-        expect("it does so as a mandatory key",
-              isBold(best(boldFace, @[NSFontFamilyAttribute, NSFontFaceAttribute])));
-        NSFontDescriptor *unknownFace = with(@{NSFontFamilyAttribute: @"Helvetica", NSFontFaceAttribute: @"NoSuchFace"});
-        expect("a face the family does not have is left out", [all(unknownFace, nil) count] == [members count] &&
-              [all(unknownFace, @[NSFontFamilyAttribute, NSFontFaceAttribute]) count] == [members count]);
-
-        NSFontDescriptor *bold = with(@{NSFontFamilyAttribute: @"Helvetica",
-                                        NSFontTraitsAttribute: @{NSFontSymbolicTrait: @(NSFontDescriptorTraitBold)}});
-        NSArray *boldMembers = all(bold, nil);
-        BOOL allBold = [boldMembers count] > 0 && [boldMembers count] < [members count];
-        for (NSFontDescriptor *member in boldMembers)
-            allBold = allBold && isBold([NSFont fontWithDescriptor: member size: 13]);
-        expect("traits keep the fonts that have them", allBold);
-        expect("the best match has the traits", isBold(best(bold, nil)));
-        expect("mandatory traits match too", isBold(best(bold, @[NSFontTraitsAttribute])));
-
-        expect("a mandatory family matches all its fonts, the best one still has the traits",
-               [all(bold, @[NSFontFamilyAttribute]) count] == [members count] && isBold(best(bold, @[NSFontFamilyAttribute])));
-        expect("a mandatory key the descriptor does not have matches the default font",
-               [all(bold, @[NSFontNameAttribute]) count] == 1 &&
-               sameFont(best(bold, @[NSFontNameAttribute]), [NSFont fontWithDescriptor: with(@{}) size: 13]));
-        expect("a mandatory size changes nothing",
-               isBold(best(boldFace, @[NSFontSizeAttribute])) &&
-               [all(byFamily, @[NSFontSizeAttribute]) count] == [members count] &&
-               best(with(@{NSFontFamilyAttribute: @"NoSuchFamily"}), @[NSFontSizeAttribute]) == nil);
-        expect("a visible name matches its font",
-               sameFont(best(with(@{NSFontVisibleNameAttribute: @"Helvetica"}), nil), regular));
-        expect("a face alone matches fonts of several families",
-               [all(with(@{NSFontFaceAttribute: @"Bold"}), nil) count] > 1 &&
-               all(with(@{NSFontFaceAttribute: @"NoSuchFace"}), nil) == nil);
-
-        // -fontDescriptorWithFamily: may keep other names of the font
-        NSFontDescriptor *courier =
-                [[[NSFont fontWithName: @"Helvetica-Bold" size: 13] fontDescriptor] fontDescriptorWithFamily: @"Courier"];
-        expect("the descriptor of a font moved to another family matches that family",
-               [[best(courier, nil) familyName] isEqual: [[NSFont fontWithName: @"Courier" size: 13] familyName]]);
-
-        expect("a name with an unknown face matches its font",
-               sameFont(best(with(@{NSFontNameAttribute: @"Helvetica", NSFontFaceAttribute: @"NoSuchFace"}), nil), regular));
-        NSFontDescriptor *mixed = with(@{NSFontNameAttribute: @"Helvetica-Bold", NSFontFamilyAttribute: @"NoSuchFamily"});
-        expect("a name decides over the family", isBold(best(mixed, nil)) && isBold(best(mixed, @[NSFontNameAttribute])));
-        expect("not over a mandatory one", best(mixed, @[NSFontFamilyAttribute]) == nil);
-
-        NSFont *fonts[] = {[NSFont systemFontOfSize: 13], [NSFont boldSystemFontOfSize: 13],
-                           [NSFont userFixedPitchFontOfSize: 13], [NSFont fontWithName: @"Helvetica-Bold" size: 13]};
-        const char *names[] = {"the system font", "the bold system font", "the fixed pitch font", "a bold font"};
-        char what[100];
-        for (int i = 0; i < 4; i++) {
-            snprintf(what, sizeof(what), "the descriptor of %s matches that font", names[i]);
-            expect(what, sameFont(best([fonts[i] fontDescriptor], nil),
-                                 [NSFont fontWithDescriptor: [fonts[i] fontDescriptor] size: 13]));
-        }
-        expect("the system font matches with a mandatory family",
-               best([fonts[0] fontDescriptor], @[NSFontFamilyAttribute]) != nil);
-        expect("no attributes match all fonts", [all(with(@{}), nil) count] > [members count] && best(with(@{}), nil) != nil);
-
-        CTFontDescriptorRef made = CTFontDescriptorCreateWithNameAndSize(CFSTR("Helvetica"), 13);
-        expect("a descriptor of CoreText answers too", sameFont(best((NSFontDescriptor *) made, nil), regular));
-        CFRelease(made);
+static void expect(BOOL condition, NSString *message)
+{
+    if (!condition)
+    {
+        NSLog(@"FAIL: %@", message);
+        exit(1);
     }
-    puts(failures ? "FAILED" : "PASSED");
-    return failures != 0;
+}
+
+static NSString *familyOf(NSFontDescriptor *descriptor)
+{
+    return [descriptor objectForKey:NSFontFamilyAttribute];
+}
+
+// expected is a family name, or "-" for the system font, which stands in when no font of the design is installed.
+static void checkDesign(NSFontDescriptor *system, NSFontDescriptorSystemDesign design,
+                        const char *expected)
+{
+    NSFontDescriptor *result = [system fontDescriptorWithDesign:design];
+    NSLog(@"%@ -> %@", design, result ? familyOf(result) : @"nil");
+    expect(result != nil, [NSString stringWithFormat:@"%@ gives a descriptor", design]);
+    if (expected != NULL)
+        expect([familyOf(result) isEqualToString:strcmp(expected, "-") == 0 ? familyOf(system) : @(expected)],
+               [NSString stringWithFormat:@"%@ family", design]);
+    expect([result objectForKey:NSFontNameAttribute] == nil, @"old font name dropped");
+    expect([result pointSize] == [system pointSize], @"point size kept");
+    NSFont *font = [NSFont fontWithDescriptor:result size:[result pointSize]];
+    expect([[font familyName] isEqualToString:familyOf(result)], @"descriptor resolves to its family");
+    NSFontDescriptor *back = [result fontDescriptorWithDesign:NSFontDescriptorSystemDesignDefault];
+    expect([familyOf(back) isEqualToString:familyOf(system)], @"a design variant switches back to the default");
+    NSFontDescriptor *plain = [NSFontDescriptor fontDescriptorWithFontAttributes:@{NSFontFamilyAttribute : familyOf(result)}];
+    if (![familyOf(result) isEqualToString:familyOf(system)])
+        expect([plain fontDescriptorWithDesign:design] == nil, @"a non-system font has no designs");
+}
+
+// Usage: appkit-font-system-design [serif monospaced rounded], each an
+// expected family name or "-" for the system font.
+int main(int argc, char **argv)
+{
+    @autoreleasepool
+    {
+        expect([NSFontDescriptorSystemDesignDefault isEqualToString:@"NSCTFontUIFontDesignDefault"], @"default value");
+        expect([NSFontDescriptorSystemDesignSerif isEqualToString:@"NSCTFontUIFontDesignSerif"], @"serif value");
+        expect([NSFontDescriptorSystemDesignMonospaced isEqualToString:@"NSCTFontUIFontDesignMonospaced"], @"monospaced value");
+        expect([NSFontDescriptorSystemDesignRounded isEqualToString:@"NSCTFontUIFontDesignRounded"], @"rounded value");
+
+        NSFont *systemFont = [NSFont systemFontOfSize:13];
+        expect(systemFont != nil, @"system font");
+        NSFontDescriptor *system = [systemFont fontDescriptor];
+
+        NSFontDescriptor *standard = [system fontDescriptorWithDesign:NSFontDescriptorSystemDesignDefault];
+        expect([familyOf(standard) isEqualToString:[systemFont familyName]], @"default design is the system family");
+        expect([system fontDescriptorWithDesign:@"NSCTFontUIFontDesignBogus"] == nil, @"unknown design");
+
+        checkDesign(system, NSFontDescriptorSystemDesignSerif, argc > 1 ? argv[1] : NULL);
+        checkDesign(system, NSFontDescriptorSystemDesignMonospaced, argc > 2 ? argv[2] : NULL);
+        checkDesign(system, NSFontDescriptorSystemDesignRounded, argc > 3 ? argv[3] : NULL);
+    }
+    NSLog(@"PASS");
+    return 0;
 }
