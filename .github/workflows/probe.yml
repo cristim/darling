@@ -1,0 +1,10 @@
+name: calls types
+on: push
+permissions: {contents: read}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: clang -w -target x86_64-apple-ios26.0-macabi -isysroot "$(xcrun --show-sdk-path)" probe.c -lobjc -o t && ./t
