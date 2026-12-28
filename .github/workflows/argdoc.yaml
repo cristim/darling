@@ -1,0 +1,20 @@
+name: argument document test
+on: { push: { branches: ['ci-proof/argument-document-*'] } }
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sw_vers
+          clang -fno-objc-arc -framework Cocoa argdoc-test.m -o argdoc-test
+          rc=0; ./argdoc-test > log 2>&1 || rc=$?
+          echo "rc=$rc"; grep -E 'FAIL|PASS' log; [ $rc = 0 ]
+      - if: always()
+        run: |
+          clang -arch arm64 -mmacosx-version-min=11.0 -fno-objc-arc -framework Cocoa argdoc-test.m -o argdoc-test-arm64
+          codesign -s - -f argdoc-test-arm64; file argdoc-test-arm64
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: argdoc-test, path: argdoc-test-arm64, retention-days: 7 }
