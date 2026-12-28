@@ -44,7 +44,8 @@ final class Server: @unchecked Sendable {
         let words = String(decoding: request[0..<max(count, 0)], as: UTF8.self).split(separator: " ")
         guard words.count > 1 else { close(client); return }
         let path = String(words[1])
-        let answer = "HTTP/1.1 200 OK\r\nContent-Length: \(path.hasPrefix("/whole/") ? 5 : 100)\r\nConnection: close\r\n\r\nhello"
+        // Without a Content-Type macOS holds the response back to guess one.
+        let answer = "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: \(path.hasPrefix("/whole/") ? 5 : 100)\r\nConnection: close\r\n\r\nhello"
         _ = answer.withCString { write(client, $0, strlen($0)) }
         if path.hasPrefix("/whole/") || path.hasPrefix("/cut/") {
             usleep(300_000) // lets the answer arrive before the end of the connection

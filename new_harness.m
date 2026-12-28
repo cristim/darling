@@ -3,6 +3,8 @@
 #include <stdio.h>
 @interface UIBarButtonItem : NSObject
 @end
+@implementation UIBarButtonItem
+@end
 @interface UIBarButtonItemGroup : NSObject
 @property (nonatomic, copy) NSArray<UIBarButtonItem *> *barButtonItems;
 - (instancetype)initWithBarButtonItems:(NSArray *)items representativeItem:(UIBarButtonItem *)representative;
