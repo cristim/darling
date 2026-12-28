@@ -17,7 +17,7 @@ public import OpenSwiftUICore
 ///     ShareLink("Share the page", item: URL(string: "https://example.com")!)
 ///
 @available(OpenSwiftUI_v4_0, *)
-public struct ShareLink<Data, PreviewImage, PreviewIcon, Label>: View
+public nonisolated struct ShareLink<Data, PreviewImage, PreviewIcon, Label>: View
 where Data: RandomAccessCollection, PreviewImage: Transferable, PreviewIcon: Transferable, Label: View,
     Data.Element: Transferable {
     let items: Data
@@ -36,6 +36,7 @@ where Data: RandomAccessCollection, PreviewImage: Transferable, PreviewIcon: Tra
         self.label = label
     }
 
+    @MainActor
     public var body: some View {
         let subject = subject?.resolveString(in: environment)
         Button {
@@ -43,7 +44,9 @@ where Data: RandomAccessCollection, PreviewImage: Transferable, PreviewIcon: Tra
         } label: {
             label
         }
-        .background(SharingPickerAnchor(presenter: presenter))
+        .background {
+            SharingPickerAnchor(presenter: presenter)
+        }
     }
 }
 
@@ -102,13 +105,14 @@ extension ShareLink where PreviewImage == Never, PreviewIcon == Never, Label == 
 /// default link is as wide as a label with that title and `square.and.arrow.up`,
 /// and title only as wide as a button with that title.
 @available(OpenSwiftUI_v4_0, *)
-public struct DefaultShareLinkLabel: View {
+public nonisolated struct DefaultShareLinkLabel: View {
     let title: Text?
 
     nonisolated init(title: Text?) {
         self.title = title
     }
 
+    @MainActor
     public var body: some View {
         Label {
             title ?? Text("Share…")
