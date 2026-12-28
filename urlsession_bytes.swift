@@ -24,6 +24,7 @@ func serveOnce(_ answer: String) -> UInt16 {
         var request = [UInt8](repeating: 0, count: 4096)
         _ = read(client, &request, request.count)
         _ = answer.withCString { write(client, $0, strlen($0)) }
+        usleep(300_000) // lets the answer arrive before the end of the connection
         close(client)
         close(server)
     }
@@ -47,9 +48,10 @@ do {
     print("ok: a failed connection throws")
 }
 let short = serveOnce("HTTP/1.1 200 OK\r\nContent-Length: 9\r\nConnection: close\r\n\r\nhello")
-let (cut, _) = try await session.bytes(from: URL(string: "http://127.0.0.1:\(short)/")!)
 var received = 0
 do {
+    // macOS can already throw here.
+    let (cut, _) = try await session.bytes(from: URL(string: "http://127.0.0.1:\(short)/")!)
     for try await _ in cut { received += 1 }
     print("FAIL: a cut-off download ended normally after \(received) bytes")
     exit(1)
