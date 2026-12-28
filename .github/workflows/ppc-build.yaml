@@ -16,7 +16,7 @@ name: PowerPC slice build
 
 on:
   push:
-    branches: ['ci-proof/ppc-carbon-master27']
+    branches: ['ci-proof/ppc-qdview-port']
 
 # A run of the default branch is never cancelled: it is the nightly proof.
 concurrency:
@@ -54,6 +54,9 @@ jobs:
       env:
         GIT_LFS_SKIP_SMUDGE: 1
       run: git submodule update --init --recursive --depth 1 --jobs 8
+
+    - name: Apply the NSQuickDrawView change
+      run: git -C src/external/cocotron apply --verbose "$PWD/cocotron.patch"
 
     - name: Identify LFS-backed submodule revisions
       id: lfs
