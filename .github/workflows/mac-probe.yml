@@ -1,0 +1,60 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/gamecenterui-mac']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          W=$PWD; P=/System/Library/PrivateFrameworks
+          mkdir -p inc/JetUI inc/GameCenterUI mm art t fw
+          cp JetUI.h inc/JetUI/; cp GameCenterUI.h inc/GameCenterUI/
+          map() { mkdir -p mm/$1; printf 'module %s {\n  header "%s"\n  export *\n}\n' $1 "$2" > mm/$1/module.modulemap; }
+          map JetUIShims $W/inc/JetUI/JetUI.h
+          map JetEngineShims $W/JetEngineShims.h
+          map GameCenterUIShims $W/inc/GameCenterUI/GameCenterUI.h
+          F="-swift-version 5 -Xcc -I$W/inc"
+          for m in JetUIShims JetEngineShims GameCenterUIShims; do F="$F -Xcc -fmodule-map-file=$W/mm/$m/module.modulemap"; done
+          show() { grep -E 'error:|^ld|Undefined|referenced from|^  "' $1 | sed 's/^.*\/\([^/]*\.swift\)/\1/' | sort -u | head -12 | sed 's/^/SY log /'; }
+          lib() { # arch module sources/flags...
+            a=$1; m=$2; shift 2; d=out/$a; mkdir -p $d fw/$a/$m.framework/Versions/A
+            xcrun swiftc $F -target $a-apple-macos14 -parse-as-library -O -module-name $m -enable-library-evolution \
+              -emit-module -emit-module-path $d/$m.swiftmodule -emit-library -o $d/lib$m.dylib -I $d -L $d "$@" \
+              -Xlinker -not_for_dyld_shared_cache \
+              -Xlinker -install_name -Xlinker $P/$m.framework/Versions/A/$m > $d/$m.log 2>&1
+            r=$?; show $d/$m.log; echo "SY lib $m $a exit $r"
+            cp $d/lib$m.dylib fw/$a/$m.framework/Versions/A/$m && ln -sfn A fw/$a/$m.framework/Versions/Current && ln -sfn Versions/Current/$m fw/$a/$m.framework/$m
+          }
+          for a in x86_64 arm64; do
+            d=out/$a; mkdir -p $d
+            lib $a JetEngine JE_*.swift -framework Accounts
+            xcrun clang -arch $a -mmacosx-version-min=14.0 -Iinc -c JetUI.m -o $d/JetUI.o
+            lib $a JetUI UI_*.swift $d/JetUI.o -lJetEngine
+            xcrun clang -arch $a -mmacosx-version-min=14.0 -Iinc -c GameCenterUI.m -o $d/GameCenterUI.o
+            lib $a GameCenterUI GC_*.swift $d/GameCenterUI.o -lJetUI -lJetEngine
+            for n in gamecenterui gamecenterui_jet; do
+              xcrun swiftc $F -target $a-apple-macos14 -I $d -L $d T_$n.swift -module-name $n -lGameCenterUI -lJetUI -lJetEngine -o t/$n.$a > t/$n.$a.log 2>&1
+              r=$?; show t/$n.$a.log; echo "SY prog $n $a exit $r"
+            done
+          done
+          for n in gamecenterui gamecenterui_jet; do
+            for a in x86_64 arm64; do
+              [ -f t/$n.$a ] || continue
+              echo "SY links $n $a $(otool -L t/$n.$a | grep -cE '@rpath|/Users/') build-folder references; $(otool -L t/$n.$a | grep -oE '[^ /]*(JetEngine|JetUI|GameCenterUI)[^ /]*\.framework/[^ ]*' | tr '\n' ' ')"
+              gzip -9 -c t/$n.$a > art/$n.$a.gz
+              DYLD_FRAMEWORK_PATH=$W/fw/$a perl -e 'alarm 90; exec @ARGV' t/$n.$a > t/$n.$a.run 2>&1; echo "SY mac run $n $a exit $?"
+              grep -E '^SY (FAIL|checks)' t/$n.$a.run | head -8 | sed 's/^SY /SY out /'
+            done
+          done
+          ls -l art | sed 's/^/SY size /'
+          echo "SY done"
+      - uses: actions/upload-artifact@v4
+        with: { name: art, path: art }
