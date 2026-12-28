@@ -62,6 +62,8 @@ int main(void)
         expectText("minutes without hours do not carry", formatter(NSCalendarUnitMinute | NSCalendarUnitSecond, 1), 59 * minute + 40, @"60m");
         expectText("182 days of a year", formatter(NSCalendarUnitYear | NSCalendarUnitDay, 1), (365 + 182) * day, @"1y");
         expectText("183 days of a year", formatter(NSCalendarUnitYear | NSCalendarUnitDay, 1), (365 + 183) * day, @"2y");
+        expectText("12 hours round", formatter(DHMS, 1), day + 12 * hour, @"2d");
+        expectText("weeks do not round a year", formatter(NSCalendarUnitYear | NSCalendarUnitWeekOfMonth, 1), (365 + 21) * day, @"1y");
         expectText("two weeks of a month", formatter(NSCalendarUnitMonth | NSCalendarUnitWeekOfMonth, 1), (31 + 14) * day, @"1mo");
         expectText("three weeks of a month", formatter(NSCalendarUnitMonth | NSCalendarUnitWeekOfMonth, 1), (31 + 21) * day, @"2mo");
         expectText("three days of a week", formatter(WDH, 1), 10 * day + 13 * hour, @"1w");
