@@ -1,0 +1,10 @@
+name: remove every observer
+on: push
+permissions: {contents: read}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: clang -w cfnotification-remove-every-observer.c -framework CoreFoundation -o t && ./t
