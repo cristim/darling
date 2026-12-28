@@ -237,7 +237,6 @@ AudioConverter::AudioConverter(const AudioStreamBasicDescription* inSourceFormat
 void AudioConverter::flush()
 {
 	TRACE();
-	m_splitInput = false;
 	if (m_pcm)
 	{
 		m_pcm->reset();
