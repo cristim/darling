@@ -1,0 +1,544 @@
+diff -ruN base/Sources/OpenSwiftUI/Event/Focus/OnFocusModifier.swift tree/Sources/OpenSwiftUI/Event/Focus/OnFocusModifier.swift
+--- base/Sources/OpenSwiftUI/Event/Focus/OnFocusModifier.swift	1970-01-01 01:00:00.000000000 +0100
++++ tree/Sources/OpenSwiftUI/Event/Focus/OnFocusModifier.swift	2026-12-28 03:56:11.078886953 +0100
+@@ -0,0 +1,43 @@
++//
++//  OnFocusModifier.swift
++//  OpenSwiftUI
++//
++//  Status: Only the names and types are known, as Xcode imports them. The behavior is a guess.
++
++import OpenSwiftUICore
++
++private struct OnFocusModifier: ViewModifier {
++    @FocusState private var isFocused: Bool
++
++    let action: (Bool) -> Void
++
++    nonisolated init(action: @escaping (Bool) -> Void) {
++        self.action = action
++    }
++
++    func body(content: Content) -> some View {
++        // Not `focused`: that replaces the binding of the app. An observer only hears of the focus.
++        let observer = $isFocused.focusRequest(matching: true)
++        return content
++            .transformEnvironment(\.focusObservers) { observers in
++                if let observer {
++                    observers.append(observer)
++                }
++            }
++            .onChange(of: isFocused) { _, isFocused in action(isFocused) }
++    }
++}
++
++@_spi(Private)
++@available(OpenSwiftUI_v5_0, *)
++extension View {
++    /// Guess: calls `action` with true when this view gets the focus, and with false when it loses it.
++    nonisolated public func onFocus(_ action: @escaping (Bool) -> Void) -> some View {
++        modifier(OnFocusModifier(action: action))
++    }
++
++    /// Has no effect here: what it changes in a list is not known.
++    nonisolated public func listHasStackBehavior() -> some View {
++        self
++    }
++}
+diff -ruN base/Sources/OpenSwiftUI/View/Control/AccessoryBarModifier.swift tree/Sources/OpenSwiftUI/View/Control/AccessoryBarModifier.swift
+--- base/Sources/OpenSwiftUI/View/Control/AccessoryBarModifier.swift	1970-01-01 01:00:00.000000000 +0100
++++ tree/Sources/OpenSwiftUI/View/Control/AccessoryBarModifier.swift	2026-12-28 03:56:11.079619676 +0100
+@@ -0,0 +1,33 @@
++//
++//  AccessoryBarModifier.swift
++//  OpenSwiftUI
++//
++//  Status: Only the names and types are known, as Xcode imports them. The behavior is a guess.
++
++import OpenSwiftUICore
++
++@_spi(Private)
++@available(OpenSwiftUI_v5_0, *)
++extension View {
++    /// Guess: puts `content` in a bar above this view.
++    /// A `Section` given to it loses its grouping.
++    nonisolated public func accessoryBar<Content>(
++        @ViewBuilder content: () -> Content
++    ) -> some View where Content: View {
++        let bar = content()
++        return VStack(spacing: 0) {
++            HStack { bar }
++            self
++        }
++    }
++
++    /// Guess: adds an information button after this view.
++    /// A `Section` given to it loses its grouping.
++    nonisolated public func formInfoAction(action: @escaping () -> Void) -> some View {
++        HStack {
++            self
++            Button(action: action) { Image(systemName: "info.circle") }
++                .buttonStyle(.plain)
++        }
++    }
++}
+diff -ruN base/Sources/OpenSwiftUI/View/Control/Picker/PickerStyle.swift tree/Sources/OpenSwiftUI/View/Control/Picker/PickerStyle.swift
+--- base/Sources/OpenSwiftUI/View/Control/Picker/PickerStyle.swift	2026-12-28 02:36:19.050190934 +0100
++++ tree/Sources/OpenSwiftUI/View/Control/Picker/PickerStyle.swift	2026-12-28 02:36:19.092448743 +0100
+@@ -91,6 +91,30 @@
+     public static var menu: MenuPickerStyle { .init() }
+ }
+ 
++/// The menu picker style with a pop-up button that has no border.
++///
++/// Guess: only the name is public; the button is drawn as with `BorderlessButtonStyle`.
++@_spi(Private)
++@available(OpenSwiftUI_v1_0, *)
++@available(iOS, unavailable)
++@available(tvOS, unavailable)
++@available(watchOS, unavailable)
++public struct BorderlessMenuPickerStyle: PickerStyle {
++    public init() {}
++
++    public static func _makeView<SelectionValue: Hashable>(
++        value: _GraphValue<_PickerValue<Self, SelectionValue>>, inputs: _ViewInputs
++    ) -> _ViewOutputs {
++        MenuPicker<SelectionValue>._makeView(view: value[\.menu], inputs: inputs)
++    }
++
++    public static func _makeViewList<SelectionValue: Hashable>(
++        value: _GraphValue<_PickerValue<Self, SelectionValue>>, inputs: _ViewListInputs
++    ) -> _ViewListOutputs {
++        MenuPicker<SelectionValue>._makeViewList(view: value[\.menu], inputs: inputs)
++    }
++}
++
+ /// A picker style that displays the choices as segments in a row.
+ @available(OpenSwiftUI_v1_0, *)
+ public struct SegmentedPickerStyle: PickerStyle {
+@@ -302,7 +326,17 @@
+ @available(OpenSwiftUI_v1_0, *)
+ extension _PickerValue where Style == MenuPickerStyle {
+     fileprivate var menu: MenuPicker<SelectionValue> {
+-        MenuPicker(selection: selection, label: label, children: children)
++        MenuPicker(selection: selection, label: label, children: children, isBordered: true)
++    }
++}
++
++@available(OpenSwiftUI_v1_0, *)
++@available(iOS, unavailable)
++@available(tvOS, unavailable)
++@available(watchOS, unavailable)
++extension _PickerValue where Style == BorderlessMenuPickerStyle {
++    fileprivate var menu: MenuPicker<SelectionValue> {
++        MenuPicker(selection: selection, label: label, children: children, isBordered: false)
+     }
+ }
+ 
+@@ -313,11 +347,15 @@
+     var selection: Binding<Selection>
+     var label: AnyView
+     var children: _VariadicView.Children
++    var isBordered: Bool
+ 
+-    nonisolated init(selection: Binding<Selection>, label: AnyView, children: _VariadicView.Children) {
++    nonisolated init(
++        selection: Binding<Selection>, label: AnyView, children: _VariadicView.Children, isBordered: Bool
++    ) {
+         self.selection = selection
+         self.label = label
+         self.children = children
++        self.isBordered = isBordered
+     }
+ }
+ 
+@@ -326,17 +364,19 @@
+     var body: some View {
+         let options = children.pickerOptions(of: Selection.self)
+         let hasFooter = children.contains { $0[PickerFooterTraitKey.self] }
+-        Button {
+-            isPresented.toggle()
+-        } label: {
+-            HStack {
+-                label
+-                if let selected = options.first(where: { $0.value == selection.wrappedValue }) {
+-                    selected.view
++        styled(
++            Button {
++                isPresented.toggle()
++            } label: {
++                HStack {
++                    label
++                    if let selected = options.first(where: { $0.value == selection.wrappedValue }) {
++                        selected.view
++                    }
++                    Image(systemName: "chevron.down")
+                 }
+-                Image(systemName: "chevron.down")
+             }
+-        }
++        )
+         .disabled(options.isEmpty && !hasFooter)
+         .overlay(alignment: .topLeading) {
+             if isEnabled && isPresented && (!options.isEmpty || hasFooter) {
+@@ -368,4 +408,17 @@
+         // The options are menu items: unlike other labels in a toolbar they keep their titles.
+         .styleContext(.menu, in: .toolbar)
+     }
++
++    @ViewBuilder
++    private func styled(_ button: some View) -> some View {
++        #if os(tvOS)
++        button
++        #else
++        if isBordered {
++            button
++        } else {
++            button.buttonStyle(BorderlessButtonStyle())
++        }
++        #endif
++    }
+ }
+diff -ruN base/Sources/OpenSwiftUI/View/Menu/MenuButton.swift tree/Sources/OpenSwiftUI/View/Menu/MenuButton.swift
+--- base/Sources/OpenSwiftUI/View/Menu/MenuButton.swift	1970-01-01 01:00:00.000000000 +0100
++++ tree/Sources/OpenSwiftUI/View/Menu/MenuButton.swift	2026-12-28 03:56:11.079353671 +0100
+@@ -0,0 +1,59 @@
++//
++//  MenuButton.swift
++//  OpenSwiftUI
++//
++//  Status: WIP
++//
++//  The deprecated name for a Menu. Guess: it looks and behaves as one, menu styles included.
++//  MenuButtonStyle is left out.
++
++#if os(macOS)
++public import OpenSwiftUICore
++
++/// The older name of `Menu`: a label that opens a menu of `content` on a click.
++@available(OpenSwiftUI_v2_0, *)
++@available(macOS, deprecated: 100000.0, message: "Use `Menu` instead.")
++@available(iOS, unavailable)
++@available(tvOS, unavailable)
++@available(watchOS, unavailable)
++@available(visionOS, unavailable)
++public struct MenuButton<Label, Content>: View where Label: View, Content: View {
++    private let label: Label
++    private let content: Content
++
++    nonisolated public init(label: Label, @ViewBuilder content: () -> Content) {
++        self.label = label
++        self.content = content()
++    }
++
++    public var body: some View {
++        Menu {
++            content
++        } label: {
++            label
++        }
++    }
++}
++
++@available(OpenSwiftUI_v2_0, *)
++@available(macOS, deprecated: 100000.0, message: "Use `Menu` instead.")
++@available(iOS, unavailable)
++@available(tvOS, unavailable)
++@available(watchOS, unavailable)
++@available(visionOS, unavailable)
++extension MenuButton where Label == Text {
++    /// Takes the label from a localization key.
++    nonisolated public init(_ titleKey: LocalizedStringKey, @ViewBuilder content: () -> Content) {
++        self.init(label: Text(titleKey), content: content)
++    }
++
++    /// Takes the label from a string.
++    @_disfavoredOverload
++    nonisolated public init<S>(_ title: S, @ViewBuilder content: () -> Content) where S: StringProtocol {
++        self.init(label: Text(title), content: content)
++    }
++}
++
++@available(*, unavailable)
++extension MenuButton: Sendable {}
++#endif
+diff -ruN base/Tests/OpenSwiftUITests/Event/Focus/OnFocusModifierTests.swift tree/Tests/OpenSwiftUITests/Event/Focus/OnFocusModifierTests.swift
+--- base/Tests/OpenSwiftUITests/Event/Focus/OnFocusModifierTests.swift	1970-01-01 01:00:00.000000000 +0100
++++ tree/Tests/OpenSwiftUITests/Event/Focus/OnFocusModifierTests.swift	2026-12-28 03:56:11.062303797 +0100
+@@ -0,0 +1,152 @@
++//
++//  OnFocusModifierTests.swift
++//  OpenSwiftUITests
++
++@_spi(Private) @testable import OpenSwiftUI
++import OpenSwiftUITestsSupport
++import Testing
++
++#if os(macOS)
++import AppKit
++
++@MainActor
++private final class FocusRecord {
++    var reported: [Bool] = []
++    var bound = false
++    var bind: (Bool) -> Void = { _ in }
++}
++
++/// Where `onFocus` is, next to the app's own `focused`.
++private enum Placement: CaseIterable {
++    case inside
++    case outside
++}
++
++private struct BoundField: View {
++    let record: FocusRecord
++    let placement: Placement
++    @FocusState private var focused: Bool
++
++    private var field: some View {
++        TextField("first", text: .constant(""), prompt: Text("first"))
++    }
++
++    var body: some View {
++        let _ = (record.bound = focused)
++        VStack {
++            switch placement {
++            case .inside: field.onFocus { record.reported.append($0) }.focused($focused)
++            case .outside: field.focused($focused).onFocus { record.reported.append($0) }
++            }
++        }
++        .onAppear { record.bind = { focused = $0 } }
++    }
++}
++
++// Focus is reported, and the graph updated, on later turns of the main queue.
++@MainActor
++private func settle(_ host: NSView) async throws {
++    for _ in 0 ..< 5 {
++        try await Task.sleep(nanoseconds: 50_000_000)
++        host.needsLayout = true
++        host.layoutSubtreeIfNeeded()
++    }
++}
++
++private func fields(in view: NSView) -> [NSTextField] {
++    let own = (view as? NSTextField).map { $0.isEditable ? [$0] : [] } ?? []
++    return own + view.subviews.flatMap { fields(in: $0) }
++}
++
++/// Shows `content` in a window with nothing focused and hands over its fields.
++@MainActor
++private func withFields(
++    _ content: some View,
++    record: FocusRecord,
++    check: (NSWindow, NSView, [String: NSTextField]) async throws -> Void
++) async throws {
++    let window = NSWindow(
++        contentRect: NSRect(x: 0, y: 0, width: 200, height: 100),
++        styleMask: [.titled], backing: .buffered, defer: false
++    )
++    window.isReleasedWhenClosed = false
++    let host = NSHostingView(rootView: content)
++    window.contentView = host
++    window.makeKeyAndOrderFront(nil)
++    defer { window.close() }
++    try await settle(host)
++    window.makeFirstResponder(nil)
++    try await settle(host)
++    record.reported = []
++    let named = fields(in: host).map { ($0.placeholderString ?? "", $0) }
++    try await check(window, host, Dictionary(uniqueKeysWithValues: named))
++}
++#endif
++
++@MainActor
++@Suite(.serialized, .tags(.aigc))
++struct OnFocusModifierTests {
++    @Test
++    func listHasStackBehaviorKeepsTheView() {
++        #expect(type(of: Text("a").listHasStackBehavior()) == Text.self)
++    }
++
++    #if os(macOS)
++    @Test
++    func onFocusReportsGettingAndLosingTheFocus() async throws {
++        let record = FocusRecord()
++        let content = VStack {
++            TextField("first", text: .constant(""), prompt: Text("first")).onFocus { record.reported.append($0) }
++            TextField("second", text: .constant(""), prompt: Text("second"))
++        }
++        try await withFields(content, record: record) { window, host, fields in
++            window.makeFirstResponder(try #require(fields["first"]))
++            try await settle(host)
++            #expect(record.reported == [true])
++            window.makeFirstResponder(try #require(fields["second"]))
++            try await settle(host)
++            #expect(record.reported == [true, false])
++        }
++    }
++
++    @Test(arguments: Placement.allCases)
++    fileprivate func theFocusBindingOfTheAppStillWorks(placement: Placement) async throws {
++        let record = FocusRecord()
++        try await withFields(BoundField(record: record, placement: placement), record: record) { window, host, fields in
++            let field = try #require(fields["first"])
++            record.bind(true)
++            try await settle(host)
++            #expect(field.currentEditor() != nil)
++            #expect(record.reported == [true])
++            window.makeFirstResponder(nil)
++            try await settle(host)
++            #expect(!record.bound)
++            #expect(record.reported == [true, false])
++        }
++    }
++
++    @Test
++    func onFocusOnTwoFieldsDoesNotMoveTheFocus() async throws {
++        let record = FocusRecord()
++        let content = VStack {
++            TextField("first", text: .constant(""), prompt: Text("first"))
++            TextField("second", text: .constant(""), prompt: Text("second"))
++        }
++        .onFocus { record.reported.append($0) }
++        try await withFields(content, record: record) { window, host, fields in
++            let first = try #require(fields["first"])
++            let second = try #require(fields["second"])
++            #expect(first.currentEditor() == nil && second.currentEditor() == nil)
++            window.makeFirstResponder(second)
++            try await settle(host)
++            #expect(second.currentEditor() != nil)
++            #expect(record.reported == [true])
++            window.makeFirstResponder(first)
++            try await settle(host)
++            #expect(first.currentEditor() != nil)
++            print("reported after moving inside:", record.reported)
++            #expect(record.reported.last == true)
++        }
++    }
++    #endif
++}
+diff -ruN base/Tests/OpenSwiftUITests/View/Control/AccessoryBarModifierTests.swift tree/Tests/OpenSwiftUITests/View/Control/AccessoryBarModifierTests.swift
+--- base/Tests/OpenSwiftUITests/View/Control/AccessoryBarModifierTests.swift	1970-01-01 01:00:00.000000000 +0100
++++ tree/Tests/OpenSwiftUITests/View/Control/AccessoryBarModifierTests.swift	2026-12-28 02:36:19.061086987 +0100
+@@ -0,0 +1,30 @@
++//
++//  AccessoryBarModifierTests.swift
++//  OpenSwiftUITests
++
++@_spi(Private) @testable import OpenSwiftUI
++import OpenSwiftUITestsSupport
++import Testing
++
++@MainActor
++@Suite(.tags(.aigc))
++struct AccessoryBarModifierTests {
++    @Test
++    func theBarIsAboveTheView() {
++        var made = 0
++        let view = Text("below").accessoryBar { () -> Color in
++            made += 1
++            return .red
++        }
++        #expect(made == 1)
++        #expect(type(of: view) == VStack<TupleView<(HStack<Color>, Text)>>.self)
++    }
++
++    @Test
++    func theInformationButtonFollowsTheView() {
++        let view = Text("row").formInfoAction {}
++        let name = String(describing: type(of: view))
++        #expect(name.hasPrefix("HStack<TupleView<(Text, "))
++        #expect(name.contains("Button<"))
++    }
++}
+diff -ruN base/Tests/OpenSwiftUITests/View/Menu/MenuStyleTests.swift tree/Tests/OpenSwiftUITests/View/Menu/MenuStyleTests.swift
+--- base/Tests/OpenSwiftUITests/View/Menu/MenuStyleTests.swift	2026-12-28 02:36:19.055603293 +0100
++++ tree/Tests/OpenSwiftUITests/View/Menu/MenuStyleTests.swift	2026-12-28 02:36:19.092627955 +0100
+@@ -2,6 +2,7 @@
+ 
+ #if os(macOS)
+ import AppKit
++@_spi(Private)
+ @testable import OpenSwiftUI
+ @_spi(ForOpenSwiftUIOnly)
+ import OpenSwiftUICore
+@@ -49,6 +50,11 @@
+ 
+     /// Shows `content` in a window and hands over the view that takes the clicks on the menu.
+     private func show(_ content: some View, check: (MenuAnchorView) throws -> Void) throws {
++        try host(content) { try check(#require(anchor(in: $0))) }
++    }
++
++    /// Shows `content` in a window and hands over its hosting view.
++    private func host(_ content: some View, check: (NSView) throws -> Void) throws {
+         // SwiftUI gestures reach an AppKit view only with the hit testing of apps built for macOS 15 or later.
+         try Semantics.v6.test {
+             _ = NSApplication.shared
+@@ -64,7 +70,7 @@
+                 host.layoutSubtreeIfNeeded()
+                 RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.05))
+             }
+-            try check(#require(anchor(in: host)))
++            try check(host)
+         }
+     }
+ 
+@@ -209,6 +215,57 @@
+         }
+     }
+ 
++    @Test
++    func aMenuButtonShowsItsLabelAndContent() throws {
++        var copies = 0
++        let button = MenuButton(label: LabelView(view: label).frame(width: 60, height: 20)) {
++            Button("Copy") { copies += 1 }
++            Button("Paste") {}.disabled(true)
++        }
++        try show(button) { anchor in
++            #expect(label.window != nil)
++            #expect(titles(anchor) == ["Copy", "Paste"])
++            let menu = anchor.entriesMenu.menu
++            #expect(menu.items.map(\.isEnabled) == [true, false])
++            #expect(copies == 0)
++            menu.performActionForItem(at: 0)
++            #expect(copies == 1)
++        }
++    }
++
++    @Test
++    func aMenuButtonInAMenuIsASubmenu() {
++        let reader = MenuReader()
++        let name = "Verbatim"
++        reader.setContent(AnyView(Group {
++            MenuButton("Edit") { Button("Copy") {} }
++            MenuButton(name) { Button("Copy") {} }.disabled(true)
++        }))
++        let submenus = reader.entries().map { entry -> String in
++            if case let .submenu(title, isEnabled, entries) = entry { "\(title) \(isEnabled) \(entries.count)" } else { "" }
++        }
++        #expect(submenus == ["Edit true 1", "Verbatim false 1"])
++    }
++
++    @Test
++    func theBorderlessPickerStyleIsNotDrawnByTheButtonStyle() throws {
++        let picker = Picker(selection: .constant(1)) {
++            Text("One").tag(1)
++        } label: {
++            LabelView(view: label).frame(width: 60, height: 20)
++        }
++        let bordered = NSView()
++        try host(picker.pickerStyle(.menu).buttonStyle(FrameStyle(marker: bordered))) { _ in
++            #expect(label.window != nil)
++            #expect(bordered.window != nil)
++        }
++        let borderless = NSView()
++        try host(picker.pickerStyle(BorderlessMenuPickerStyle()).buttonStyle(FrameStyle(marker: borderless))) { _ in
++            #expect(label.window != nil)
++            #expect(borderless.window == nil)
++        }
++    }
++
+     @Test
+     func titlesMakeTheLabel() {
+         let reader = MenuReader()
