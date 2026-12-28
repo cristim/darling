@@ -1,0 +1,22 @@
+name: probe
+on:
+  push:
+    branches: ['ci-proof/fontbook-probe162']
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sw_vers -productVersion
+          xcrun --show-sdk-version
+          cp t.swift main.swift
+          swiftc -swift-version 5 -suppress-warnings main.swift -o t
+          ./t 2>&1 || echo "exit $?"
