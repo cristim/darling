@@ -34,32 +34,13 @@ int main(void) { @autoreleasepool {
     cal.timeZone = [NSTimeZone timeZoneForSecondsFromGMT:0]; cal.locale = [NSLocale localeWithLocaleIdentifier:@"en_US"];
     ref = [NSDate dateWithTimeIntervalSinceReferenceDate:0]; // 1 January 2001
     NSUInteger hms = H|M|S, dhms = D|H|M|S, all = Y|O|W|D|H|M|S;
-    CASE("1d 29m in d m", D|M, 88140, 1, , {{N_,N_,N_,1,N_,N_,N_}}, {{N_,N_,N_,2,N_,N_,N_}});
-    CASE("1d 30m in d m", D|M, 88200, 1, , {{N_,N_,N_,1,N_,N_,N_}}, {{N_,N_,N_,2,N_,N_,N_}});
-    CASE("1h 20s in h s", H|S, 3620, 1, , {{N_,N_,N_,N_,1,N_,N_}}, {{N_,N_,N_,N_,2,N_,N_}});
-    CASE("1h 40s in h s", H|S, 3640, 1, , {{N_,N_,N_,N_,1,N_,N_}}, {{N_,N_,N_,N_,2,N_,N_}});
-    CASE("1d 40s in d s", D|S, 86440, 1, , {{N_,N_,N_,1,N_,N_,N_}}, {{N_,N_,N_,2,N_,N_,N_}});
-    CASE("1w 11h in w h", W|H, 644400, 1, , {{N_,N_,1,N_,N_,N_,N_}}, {{N_,N_,2,N_,N_,N_,N_}});
-    CASE("1w 13h in w h", W|H, 651600, 1, , {{N_,N_,1,N_,N_,N_,N_}}, {{N_,N_,2,N_,N_,N_,N_}});
-    CASE("1w 40m in w m", W|M, 607200, 1, , {{N_,N_,1,N_,N_,N_,N_}}, {{N_,N_,2,N_,N_,N_,N_}});
-    CASE("1mo 11h in mo h", O|H, 2718000, 1, , {{N_,1,N_,N_,N_,N_,N_}}, {{N_,2,N_,N_,N_,N_,N_}});
-    CASE("1mo 13h in mo h", O|H, 2725200, 1, , {{N_,1,N_,N_,N_,N_,N_}}, {{N_,2,N_,N_,N_,N_,N_}});
-    CASE("1y 14d in y d", Y|D, 32745600, 1, , {{1,N_,N_,N_,N_,N_,N_}}, {{2,N_,N_,N_,N_,N_,N_}});
-    CASE("1y 20d in y d", Y|D, 33264000, 1, , {{1,N_,N_,N_,N_,N_,N_}}, {{2,N_,N_,N_,N_,N_,N_}});
-    CASE("1y 100d in y d", Y|D, 40176000, 1, , {{1,N_,N_,N_,N_,N_,N_}}, {{2,N_,N_,N_,N_,N_,N_}});
-    CASE("1y 182d in y d", Y|D, 47260800, 1, , {{1,N_,N_,N_,N_,N_,N_}}, {{2,N_,N_,N_,N_,N_,N_}});
-    CASE("1y 183d in y d", Y|D, 47347200, 1, , {{1,N_,N_,N_,N_,N_,N_}}, {{2,N_,N_,N_,N_,N_,N_}});
-    CASE("1y 2w in y w", Y|W, 32745600, 1, , {{1,N_,N_,N_,N_,N_,N_}}, {{2,N_,N_,N_,N_,N_,N_}});
-    CASE("1y 3w in y w", Y|W, 33350400, 1, , {{1,N_,N_,N_,N_,N_,N_}}, {{2,N_,N_,N_,N_,N_,N_}});
-    CASE("1y 20w in y w", Y|W, 43632000, 1, , {{1,N_,N_,N_,N_,N_,N_}}, {{2,N_,N_,N_,N_,N_,N_}});
-    CASE("1y 27w in y w", Y|W, 47865600, 1, , {{1,N_,N_,N_,N_,N_,N_}}, {{2,N_,N_,N_,N_,N_,N_}});
-    CASE("1y 13h in y h", Y|H, 31582800, 1, , {{1,N_,N_,N_,N_,N_,N_}}, {{2,N_,N_,N_,N_,N_,N_}});
-    CASE("1d 1439m 40s in d m s", D|M|S, 172780, 2, , {{N_,N_,N_,1,N_,N_,N_}}, {{N_,N_,N_,1,N_,1380,N_}}, {{N_,N_,N_,1,N_,0,N_}}, {{N_,N_,N_,1,N_,1439,N_}}, {{N_,N_,N_,2,N_,N_,N_}});
-    CASE("2h 30m, keep zeros", hms, 9000, 1, f.zeroFormattingBehavior = 0, {{N_,N_,N_,N_,3,N_,N_}}, {{N_,N_,N_,N_,3,0,N_}});
-    CASE("59m 40s, keep zeros", hms, 3580, 1, f.zeroFormattingBehavior = 0, {{N_,N_,N_,N_,1,N_,N_}}, {{N_,N_,N_,N_,1,0,N_}}, {{N_,N_,N_,N_,1,0,0}});
-    { NSString *g[] = {@"0:06", @"6:00", @"0:06:00", @"6m", @"6", @"0:06m"}, *e[] = {@"1:00", @"1h", @"1:00:00", @"1", @"0:60", @"60:00"};
-      for (int n = 0; n < 2; n++) { NSDateComponentsFormatter *f = make(hms, 0); f.maximumUnitCount = 1; NSString *r = [f stringFromTimeInterval:n ? 3580 : 340]; int hit = -1;
-        for (int i = 0; i < 6; i++) if ([r isEqualToString:n ? e[i] : g[i]]) hit = i;
-        printf("== positional, one unit, %s: guess %d %s (length %d)\n", n ? "59m 40s" : "5m 40s", hit, hit < 0 ? "" : (n ? e : g)[hit].UTF8String, (int)r.length); } }
+    { NSString *g[] = {@"2:00", @"2", @"2h", @"2:00:00", @"1:60"}; NSDateComponentsFormatter *f = make(hms, 0); f.maximumUnitCount = 2;  NSString *r = [f stringFromTimeInterval:7180]; int hit = -1; for (int i = 0; i < 5; i++) if ([r isEqualToString:g[i]]) hit = i; printf("== 1h 59m 40s, two units, positional: guess %d %s (length %d)\n", hit, hit < 0 ? "" : g[hit].UTF8String, (int)r.length); }
+    { NSString *g[] = {@"2h", @"2h 0m", @"2h 0m 0s"}; NSDateComponentsFormatter *f = make(hms, 1); f.maximumUnitCount = 2; f.zeroFormattingBehavior = 0; NSString *r = [f stringFromTimeInterval:7180]; int hit = -1; for (int i = 0; i < 3; i++) if ([r isEqualToString:g[i]]) hit = i; printf("== 1h 59m 40s, two units, keep zeros: guess %d %s (length %d)\n", hit, hit < 0 ? "" : g[hit].UTF8String, (int)r.length); }
+    { NSString *g[] = {@"0:05", @"5", @"5s", @"0:00:05"}; NSDateComponentsFormatter *f = make(hms, 0); f.maximumUnitCount = 1;  NSString *r = [f stringFromTimeInterval:5]; int hit = -1; for (int i = 0; i < 4; i++) if ([r isEqualToString:g[i]]) hit = i; printf("== 5s, one unit, positional: guess %d %s (length %d)\n", hit, hit < 0 ? "" : g[hit].UTF8String, (int)r.length); }
+    { NSString *g[] = {@"5:00", @"5", @"0:05"}; NSDateComponentsFormatter *f = make(hms, 0); f.maximumUnitCount = 1;  NSString *r = [f stringFromTimeInterval:300]; int hit = -1; for (int i = 0; i < 3; i++) if ([r isEqualToString:g[i]]) hit = i; printf("== 5m, one unit, positional: guess %d %s (length %d)\n", hit, hit < 0 ? "" : g[hit].UTF8String, (int)r.length); }
+    { NSString *g[] = {@"1d", @"1d 0h", @"1d 0h 0m"}; NSDateComponentsFormatter *f = make(dhms, 1); f.maximumUnitCount = 2; f.zeroFormattingBehavior = 0; NSString *r = [f stringFromTimeInterval:86380]; int hit = -1; for (int i = 0; i < 3; i++) if ([r isEqualToString:g[i]]) hit = i; printf("== 23h 59m 40s, two units, keep zeros: guess %d %s (length %d)\n", hit, hit < 0 ? "" : g[hit].UTF8String, (int)r.length); }
+    { NSString *g[] = {@"4", @"04", @"4h"}; NSDateComponentsFormatter *f = make(hms, 0); f.maximumUnitCount = 1; f.zeroFormattingBehavior = 65536; NSString *r = [f stringFromTimeInterval:13220]; int hit = -1; for (int i = 0; i < 3; i++) if ([r isEqualToString:g[i]]) hit = i; printf("== 3h 40m 20s, one unit, positional, pad: guess %d %s (length %d)\n", hit, hit < 0 ? "" : g[hit].UTF8String, (int)r.length); }
+    { NSString *g[] = {@"1d", @"1", @"1d 2h"}; NSDateComponentsFormatter *f = make(dhms, 0); f.maximumUnitCount = 1;  NSString *r = [f stringFromTimeInterval:92400]; int hit = -1; for (int i = 0; i < 3; i++) if ([r isEqualToString:g[i]]) hit = i; printf("== 1d 1h 40m, one unit, positional: guess %d %s (length %d)\n", hit, hit < 0 ? "" : g[hit].UTF8String, (int)r.length); }
+    { NSString *g[] = {@"-6", @"6", @"-0:06"}; NSDateComponentsFormatter *f = make(hms, 0); f.maximumUnitCount = 1;  NSString *r = [f stringFromTimeInterval:-340]; int hit = -1; for (int i = 0; i < 3; i++) if ([r isEqualToString:g[i]]) hit = i; printf("== minus 5m 40s, one unit, positional: guess %d %s (length %d)\n", hit, hit < 0 ? "" : g[hit].UTF8String, (int)r.length); }
     printf("== done\n");
 } return 0; }
