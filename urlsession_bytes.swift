@@ -1,4 +1,4 @@
-// URLSession.bytes ends when the download ends, and throws when the connection fails. Uses a server of its own on the loopback device.
+// URLSession.bytes ends when the download ends, and throws when the connection fails or breaks off. Uses a server of its own on the loopback device.
 //   swiftc -swift-version 5 urlsession_bytes.swift
 import Foundation
 
@@ -45,6 +45,17 @@ do {
 } catch {
     guard (error as NSError).domain == NSURLErrorDomain else { print("FAIL: \(error)"); exit(1) }
     print("ok: a failed connection throws")
+}
+let short = serveOnce("HTTP/1.1 200 OK\r\nContent-Length: 9\r\nConnection: close\r\n\r\nhello")
+let (cut, _) = try await session.bytes(from: URL(string: "http://127.0.0.1:\(short)/")!)
+var received = 0
+do {
+    for try await _ in cut { received += 1 }
+    print("FAIL: a cut-off download ended normally after \(received) bytes")
+    exit(1)
+} catch {
+    guard (error as NSError).domain == NSURLErrorDomain else { print("FAIL: \(error)"); exit(1) }
+    print("ok: a cut-off download throws")
 }
 print("PASS urlsession bytes")
 exit(0)
