@@ -1,0 +1,82 @@
+name: m68k JIT slices (proof)
+on:
+  push:
+    branches: ['ci-proof/m68k-jit-x86-*']
+permissions:
+  contents: read
+jobs:
+  x86-64:
+    name: ${{ matrix.slice }} ${{ matrix.family }} ${{ matrix.arch }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - { slice: final, family: all, os: ubuntu-latest, arch: x86_64 }
+        - { slice: final, family: all, os: ubuntu-24.04-arm, arch: aarch64 }
+        - { slice: final, family: bitfield, os: ubuntu-latest, arch: x86_64 }
+        - { slice: final, family: bitfield, os: ubuntu-24.04-arm, arch: aarch64 }
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ matrix.slice }}
+    env:
+      FAMILY: ${{ matrix.family }}
+      ARCH: ${{ matrix.arch }}
+    steps:
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+    - name: Build
+      run: |
+        test "$(uname -m)" = "$ARCH"
+        { cmake -S . -B build -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release &&
+          cmake --build build --parallel "$(nproc)" --target darling-m68k-elf mldr_m68k_engine_test mldr_m68k_sane_test \
+            mldr_m68k_sane_pack_test mldr_m68k_jit_diff_test; } >build.log 2>&1 || { grep -A5 -E 'error|Error' build.log | head -60; exit 1; }
+    - name: Tests with the JIT unset, 1 and eager
+      run: |
+        fail=0
+        for jit in unset 1 eager; do
+          if [ $jit = unset ]; then unset DARLING_M68K_JIT; else export DARLING_M68K_JIT=$jit; fi
+          echo "DARLING_M68K_JIT=$jit"
+          if ! ctest --test-dir build -j "$(nproc)" -R '^mldr_m68k_' --no-tests=error --output-on-failure >ctest.log 2>&1 ||
+              grep -qE 'did not run|Skipped|Not Run' ctest.log; then
+            grep -v 'is not 0, 1' ctest.log | tail -60; fail=1
+          else
+            grep 'tests passed' ctest.log
+          fi
+        done
+        exit $fail
+    - name: 1,000,000 random blocks
+      if: ${{ !cancelled() }}
+      run: |
+        only=(); [ "$FAMILY" = all ] || only=(-f "$FAMILY")
+        export LD_LIBRARY_PATH=$PWD/build/m68k
+        pids=()
+        for seed in 101 102 103 104; do
+          build/m68k/mldr_m68k_jit_diff_test -n 250000 "${only[@]}" blocks $seed >blocks-$seed.log 2>&1 &
+          pids+=($!)
+        done
+        fail=0; seed=101
+        for pid in "${pids[@]}"; do
+          if wait $pid; then tail -n 2 blocks-$seed.log
+          else echo "seed $seed failed:"; grep -v 'is not 0, 1' blocks-$seed.log | tail -30; fail=1; fi
+          seed=$((seed+1))
+        done
+        exit $fail
+    - name: The 68020 and the 68040
+      if: ${{ !cancelled() }}
+      run: |
+        only=(); [ "$FAMILY" = all ] || only=(-f "$FAMILY")
+        export LD_LIBRARY_PATH=$PWD/build/m68k
+        fail=0
+        for model in 68020 68040; do
+          sed "s/M68K_MODEL_68030/M68K_MODEL_$model/g" tests/mldr/m68k_jit_diff.c >diff$model.c
+          clang -O2 -DM68K_JIT=1 -Isrc/startup/mldr/emu/m68k -Itests/mldr diff$model.c tests/mldr/m68k_jit_diff_*.c \
+            -o diff$model -Lbuild/m68k -ldarling-m68k
+          for mode in directed sweep blocks; do
+            args=($mode); [ $mode != blocks ] || args=(-n 200000 "${only[@]}" blocks 105)
+            if ./diff$model "${args[@]}" >run.log 2>&1; then echo "$model $mode: $(tail -n 1 run.log)"
+            else echo "$model $mode failed:"; grep -v 'is not 0, 1' run.log | tail -30; fail=1; fi
+          done
+        done
+        exit $fail
