@@ -1,0 +1,63 @@
+diff --git c/src/CoreAudio/CoreAudioComponent/AUConverterUnit.cpp i/src/CoreAudio/CoreAudioComponent/AUConverterUnit.cpp
+index 7fc55293bfe..79b69ecd033 100644
+--- c/src/CoreAudio/CoreAudioComponent/AUConverterUnit.cpp
++++ i/src/CoreAudio/CoreAudioComponent/AUConverterUnit.cpp
+@@ -18,6 +18,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
+ */
+ 
+ #include "AUConverterUnit.h"
++#include <algorithm>
+ 
+ #pragma GCC visibility push(default)
+ AUDIOCOMPONENT_ENTRY(AUBaseFactory, AUConverterUnit);
+@@ -63,6 +64,7 @@ OSStatus AUConverterUnit::InputProc(AudioConverterRef inAudioConverter, UInt32*
+ 	if (outDataPacketDescription)
+ 		*outDataPacketDescription = nullptr;
+ 
++	const UInt32 requested = *ioNumberDataPackets;
+ 	OSStatus s = self->GetInput(0)->PullInputWithBufferList(*self->m_pullActionFlags, self->m_pullTimeStamp, 0, *ioNumberDataPackets, ioData);
+ 	if (s != noErr)
+ 	{
+@@ -73,9 +75,11 @@ OSStatus AUConverterUnit::InputProc(AudioConverterRef inAudioConverter, UInt32*
+ 	// PullInputWithBufferList fills in actual byte counts, which may be less
+ 	// than requested (e.g. at the end of a finite source); report that back
+ 	// as the actual packet (frame) count, not what was asked for.
++	// Never more: a callback may point at a larger buffer of its own, and the
++	// converter would play the excess later, stale and surviving a reset.
+ 	const CAStreamBasicDescription& in = self->GetStreamFormat(kAudioUnitScope_Input, 0);
+ 	if (ioData->mNumberBuffers > 0 && in.mBytesPerFrame > 0)
+-		*ioNumberDataPackets = ioData->mBuffers[0].mDataByteSize / in.mBytesPerFrame;
++		*ioNumberDataPackets = std::min<UInt32>(requested, ioData->mBuffers[0].mDataByteSize / in.mBytesPerFrame);
+ 
+ 	return noErr;
+ }
+diff --git c/src/CoreAudio/CoreAudioComponent/GenericOutputAU.cpp i/src/CoreAudio/CoreAudioComponent/GenericOutputAU.cpp
+index a0aaf8e13b0..06d1ea88e57 100644
+--- c/src/CoreAudio/CoreAudioComponent/GenericOutputAU.cpp
++++ i/src/CoreAudio/CoreAudioComponent/GenericOutputAU.cpp
+@@ -19,6 +19,7 @@ along with Darling.  If not, see <http://www.gnu.org/licenses/>.
+ 
+ #include "GenericOutputAU.h"
+ #include <AudioToolbox/AudioOutputUnit.h>
++#include <algorithm>
+ #include <string.h>
+ 
+ #pragma GCC visibility push(default)
+@@ -113,6 +114,7 @@ OSStatus GenericOutputAU::InputProc(AudioConverterRef inAudioConverter, UInt32*
+ 	GenericOutputAU* self = static_cast<GenericOutputAU*>(inUserData);
+ 	if (outDataPacketDescription)
+ 		*outDataPacketDescription = nullptr;
++	const UInt32 requested = *ioNumberDataPackets;
+ 	OSStatus s = self->GetInput(0)->PullInputWithBufferList(*self->m_pullActionFlags, self->m_pullTimeStamp, 0, *ioNumberDataPackets, ioData);
+ 	if (s != noErr)
+ 	{
+@@ -121,7 +123,8 @@ OSStatus GenericOutputAU::InputProc(AudioConverterRef inAudioConverter, UInt32*
+ 	}
+ 	const CAStreamBasicDescription& in = self->GetStreamFormat(kAudioUnitScope_Input, 0);
+ 	if (ioData->mNumberBuffers > 0 && in.mBytesPerFrame > 0)
+-		*ioNumberDataPackets = ioData->mBuffers[0].mDataByteSize / in.mBytesPerFrame;
++		// no more than asked for, see AUConverterUnit::InputProc
++		*ioNumberDataPackets = std::min<UInt32>(requested, ioData->mBuffers[0].mDataByteSize / in.mBytesPerFrame);
+ 	return noErr;
+ }
+ 
