@@ -2,6 +2,8 @@
 // A Mac gives a program without Apple's entitlement a table without rows, so the rows are only checked in Darling.
 #import <Foundation/Foundation.h>
 #include <dlfcn.h>
+#include <mach/mach.h>
+#include <sys/sysctl.h>
 #include <time.h>
 #include <unistd.h>
 #include <xpc/xpc.h>
@@ -103,6 +105,43 @@ int main(void)
 			return true;
 		});
 		CHECK(own == 1);
+
+		// The other numbers of a process. How much of a processor it uses needs two answers.
+		__block uint64_t end = clock() + CLOCKS_PER_SEC * 60;
+		dispatch_async(dispatch_get_global_queue(0, 0), ^{ while (clock() < end) {} });
+		CHECK(answers(1, 5, ^(id r) { addList(r, 4, 5, 15, 21, 22, 51, 66, 0); setInterval(r, 500); execute(r); }, &table) >= 5);
+		end = 0;
+		own = 0;
+		eachRow(table, ^bool(id row) {
+			if (xpc_uint64_get_value(valueOf(row, 4)) != getpid()) return true;
+			own++;
+			CHECK(xpc_uint64_get_value(valueOf(row, 5)) == getppid());
+			CHECK(xpc_uint64_get_value(valueOf(row, 15)) == getpgrp());
+			CHECK(xpc_uint64_get_value(valueOf(row, 22)) >= 1 << 20);
+			CHECK(xpc_uint64_get_value(valueOf(row, 21)) >= xpc_uint64_get_value(valueOf(row, 22)));
+			CHECK(xpc_uint64_get_value(valueOf(row, 66)) >= 1 << 20);
+			xpc_object_t percent = valueOf(row, 51);
+			CHECK(percent && xpc_get_type(percent) == XPC_TYPE_DOUBLE);
+			if (percent) CHECK(xpc_double_get_value(percent) > 10 && xpc_double_get_value(percent) < 1000);
+			return true;
+		});
+		CHECK(own == 1);
+
+		// The system: one row, with memory in pages.
+		CHECK(answers(2, 1, ^(id r) { addList(r, 4, 24, 25, 30, 32, 33, 34, 36, 38, 0); execute(r); }, &table) == 1);
+		CHECK(countOf(table) == 1);
+		eachRow(table, ^bool(id row) {
+			uint64_t size = 0;
+			size_t length = sizeof(size);
+			CHECK(!sysctlbyname("hw.memsize", &size, &length, NULL, 0));
+			CHECK(valueOf(row, 36) && xpc_uint64_get_value(valueOf(row, 36)) == size / vm_page_size);
+			CHECK(xpc_uint64_get_value(valueOf(row, 38)) > 0 && xpc_uint64_get_value(valueOf(row, 38)) <= size / vm_page_size);
+			CHECK(xpc_uint64_get_value(valueOf(row, 34)) > 0);
+			CHECK(xpc_uint64_get_value(valueOf(row, 24)) >= 2);
+			CHECK(valueOf(row, 30) && valueOf(row, 32));
+			CHECK(!valueOf(row, 25));
+			return true;
+		});
 
 		// Repeated answers, a new interval while the request runs, and the end of it.
 		CHECK(answers(1, 5, ^(id r) { addOne(r, 4); setInterval(r, 100); execute(r); }, NULL) >= 5);
