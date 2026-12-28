@@ -110,10 +110,10 @@ index dc5438c2e9f..acd9ec0a1d0 100644
  #endif /* AUCONVERTERUNIT_H */
 diff --git c/src/CoreAudio/CoreAudioComponent/ConverterInput.h i/src/CoreAudio/CoreAudioComponent/ConverterInput.h
 new file mode 100644
-index 00000000000..7cfc6c90624
+index 00000000000..c0088721b54
 --- /dev/null
 +++ i/src/CoreAudio/CoreAudioComponent/ConverterInput.h
-@@ -0,0 +1,124 @@
+@@ -0,0 +1,126 @@
 +/*
 +This file is part of Darling.
 +
@@ -166,6 +166,8 @@ index 00000000000..7cfc6c90624
 +		if (m_converter)
 +			AudioConverterDispose(m_converter);
 +		m_converter = nullptr;
++		// Allocate() on memory it already has would leave a freed pointer if it failed
++		m_buffers.Deallocate();
 +	}
 +
 +	OSStatus Render(AUInputElement& input, AudioUnitRenderActionFlags& ioActionFlags, const AudioTimeStamp& inTimeStamp,
