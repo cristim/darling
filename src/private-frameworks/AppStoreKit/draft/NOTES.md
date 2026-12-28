@@ -4,7 +4,8 @@
 - deps/: sources of JetEngine a030d0fd59, JetUI 630186741f, GameCenterUI 094ac29e83, AppState (darling-swift 392dfcaebb). tables.py reads the types from them.
 - generate: draft.py ... gen2/C --tier C (4432 Swift names). Build: build/make.sh gen2/C <new dir>, python3 -I build/apiprobe_ask.py <dir> appstorekit-lib.
 - missing from JetEngine: AnyPresenter, IntentModel, JSIncident, JSStack (+Prerequisite): stand-in library per module.
-- run 1: commit d8e7f35158 (log build/run1.log).
+- run 1: d8e7f35158: all compile, AppStoreKit did not link. JetEngine gap: MetricsFieldExclusionRequest is not Hashable (retroactive conformance in layout.py SUPPORT).
+- run 2: 99a5d206e6 (build/run2.log), has a dynamic-lookup fallback link and prints undefined names.
 
 # First stage (done)
 
