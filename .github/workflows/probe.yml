@@ -1,0 +1,10 @@
+name: calls small names
+on: push
+permissions: {contents: read}
+jobs:
+  probe:
+    runs-on: macos-26
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - run: clang -w -fobjc-arc -framework Foundation probe.m -o t && ./t
