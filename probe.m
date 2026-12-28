@@ -6,7 +6,7 @@ int main(void) { @autoreleasepool {
     setvbuf(stdout, NULL, _IOLBF, 0);
     void *t = dlopen("/System/Library/PrivateFrameworks/TelephonyUtilities.framework/TelephonyUtilities", RTLD_NOW), *i = dlopen("/System/Library/PrivateFrameworks/IDS.framework/IDS", RTLD_NOW);
     printf("load %d %d\n", !!t, !!i);
-    NSString **n = dlsym(i, "IDSServiceAvailabilityDidChangeNotification");
+    NSString *const __unsafe_unretained *n = (NSString *const __unsafe_unretained *)dlsym(i, "IDSServiceAvailabilityDidChangeNotification");
     if (n) printf("IDS name: equal to its own name %d, length %lu\n", [*n isEqualToString:@"IDSServiceAvailabilityDidChangeNotification"], (unsigned long)(*n).length);
     BOOL (*crash)(void) = dlsym(t, "_TUAssertShouldCrashApplication"); if (crash) printf("assert should crash: %d\n", crash());
     NSBundle *(*b)(void) = dlsym(t, "TUBundle"); if (b) { NSBundle *x = b(); printf("TUBundle is the framework's bundle %d\n", x == [NSBundle bundleForClass:objc_getClass("TUCallCenter")]); }
