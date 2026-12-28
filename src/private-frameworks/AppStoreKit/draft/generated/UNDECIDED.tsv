@@ -1,0 +1,677 @@
+_$s11AppStoreKit04OpenA20ActionImplementationVyxG9JetEngine0eF0AAMc	conformance: associated types Action and ObjectGraph are not in the names
+_$s11AppStoreKit10RectCornerVs10SetAlgebraAAMc	conformance: SetAlgebra declared through OptionSet, the names do not show which
+_$s11AppStoreKit10RectCornerVs10SetAlgebraAAMc	conformance: raw value type is taken from the member if imported, else assumed
+_$s11AppStoreKit13VideoControlsVs10SetAlgebraAAMc	conformance: SetAlgebra declared through OptionSet, the names do not show which
+_$s11AppStoreKit13VideoControlsVs10SetAlgebraAAMc	conformance: raw value type is taken from the member if imported, else assumed
+_$s11AppStoreKit16ComponentFactoryO8makeView3for12surroundedBy8pageGrid0kL8Provider4item0N6Offset11objectGraph15dynamicTypeSize14componentWidth0U6HeightQrAA5ShelfC_9JetEngine12ReadOnlyLensVyAPGSg8previous_AU4nexttAA04PageL0VAA04PagelM0_pSgAQ0D5Model_pSiAQ010BaseObjectQ0C7SwiftUI07DynamicsT0O12CoreGraphics7CGFloatVA8_SgtFZ	opaque result: the protocol is not in the name, SwiftUI.View assumed
+_$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionVs10SetAlgebraAAMc	conformance: SetAlgebra declared through OptionSet, the names do not show which
+_$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionVs10SetAlgebraAAMc	conformance: raw value type is taken from the member if imported, else assumed
+_$s11AppStoreKit22ComponentLayoutOptionsVSYAAMc	conformance: raw value type is taken from the member if imported, else assumed
+_$s11AppStoreKit22ComponentLayoutOptionsVs10SetAlgebraAAMc	conformance: SetAlgebra declared through OptionSet, the names do not show which
+_$s11AppStoreKit22ComponentLayoutOptionsVs10SetAlgebraAAMc	conformance: raw value type is taken from the member if imported, else assumed
+_$s11AppStoreKit22ComponentLayoutOptionsVs9OptionSetAAMc	conformance: raw value type is taken from the member if imported, else assumed
+_$s11AppStoreKit24HttpActionImplementationVyxG9JetEngine0eF0AAMc	conformance: associated types Action and ObjectGraph are not in the names
+_$s11AppStoreKit24RateActionImplementationVyxG9JetEngine0eF0AAMc	conformance: associated types Action and ObjectGraph are not in the names
+_$s11AppStoreKit25LocalActionImplementationVyxG9JetEngine0eF0AAMc	conformance: associated types Action and ObjectGraph are not in the names
+_$s11AppStoreKit25OfferActionImplementationVyxG9JetEngine0eF0AAMc	conformance: associated types Action and ObjectGraph are not in the names
+_$s11AppStoreKit26ArcadeActionImplementationVyxG9JetEngine0eF0AAMc	conformance: associated types Action and ObjectGraph are not in the names
+_$s11AppStoreKit28CompoundActionImplementationV9JetEngine0eF0AAMc	conformance: associated types Action and ObjectGraph are not in the names
+_$s11AppStoreKit28CopyTextActionImplementationVyxG9JetEngine0fG0AAMc	conformance: associated types Action and ObjectGraph are not in the names
+_$s11AppStoreKit28SearchAdActionImplementationVyxG9JetEngine0fG0AAMc	conformance: associated types Action and ObjectGraph are not in the names
+_$s11AppStoreKit29UpdateAllActionImplementationVyxG9JetEngine0fG0AAMc	conformance: associated types Action and ObjectGraph are not in the names
+_$s11AppStoreKit30OfferAlertActionImplementationVyxG9JetEngine0fG0AAMc	conformance: associated types Action and ObjectGraph are not in the names
+_$s11AppStoreKit30OfferStateActionImplementationVyxG9JetEngine0fG0AAMc	conformance: associated types Action and ObjectGraph are not in the names
+_$s11AppStoreKit31ExternalUrlActionImplementationVyxG9JetEngine0fG0AAMc	conformance: associated types Action and ObjectGraph are not in the names
+_$s11AppStoreKit31RateLimitedActionImplementationVyxG9JetEngine0fG0AAMc	conformance: associated types Action and ObjectGraph are not in the names
+_$s11AppStoreKit31WriteReviewActionImplementationVyxG9JetEngine0fG0AAMc	conformance: associated types Action and ObjectGraph are not in the names
+_$s11AppStoreKit34CancelPreorderActionImplementationVyxG9JetEngine0fG0AAMc	conformance: associated types Action and ObjectGraph are not in the names
+_$s11AppStoreKit36SelectableShelfComponentViewReactionVs10SetAlgebraAAMc	conformance: SetAlgebra declared through OptionSet, the names do not show which
+_$s11AppStoreKit36SelectableShelfComponentViewReactionVs10SetAlgebraAAMc	conformance: raw value type is taken from the member if imported, else assumed
+_$s11AppStoreKit37CrossfireReferralActionImplementationV9JetEngine0fG0AAMc	conformance: associated types Action and ObjectGraph are not in the names
+_$s11AppStoreKit42GameCenterAchievementsActionImplementationV9JetEngine0gH0AAMc	conformance: associated types Action and ObjectGraph are not in the names
+_$s11AppStoreKit43ArcadeSubscriptionStateActionImplementationVyxG9JetEngine0gH0AAMc	conformance: associated types Action and ObjectGraph are not in the names
+_$s11AppStoreKit47GameCenterPlayerProfileFlowActionImplementationVyxG9JetEngine0iJ0AAMc	conformance: associated types Action and ObjectGraph are not in the names
+_$s11AppStoreKit5ShelfC17PresentationHintsVs10SetAlgebraAAMc	conformance: SetAlgebra declared through OptionSet, the names do not show which
+_$s11AppStoreKit5ShelfC17PresentationHintsVs10SetAlgebraAAMc	conformance: raw value type is taken from the member if imported, else assumed
+_$s7SwiftUI4ViewP11AppStoreKitE20metricsActivityAware4fromQr9JetEngine15BaseObjectGraphC_tF	opaque result: the protocol is not in the name, SwiftUI.View assumed
+_$s9JetEngine13MetricsLoggerC13ConfigurationVAA10Injectable11AppStoreKitMc	conformance: associated type MemberObjectGraph assumed
+_ASKBuildTypeConvergence	C or Objective-C name: not a Swift declaration, not drafted
+_ASKBuildTypeDebug	C or Objective-C name: not a Swift declaration, not drafted
+_ASKBuildTypeGetCurrent	C or Objective-C name: not a Swift declaration, not drafted
+_ASKBuildTypeInternal	C or Objective-C name: not a Swift declaration, not drafted
+_ASKBuildTypeIsAnyOf	C or Objective-C name: not a Swift declaration, not drafted
+_ASKBuildTypeIsPerformanceTesting	C or Objective-C name: not a Swift declaration, not drafted
+_ASKCommerceAccountDidChangeNotification	C or Objective-C name: not a Swift declaration, not drafted
+_ASKCommerceConfigureDialogsWithWindow	C or Objective-C name: not a Swift declaration, not drafted
+_ASKCommerceCreateDialogContext	C or Objective-C name: not a Swift declaration, not drafted
+_OBJC_CLASS_$_ASKCommerceAccountChangeNotifier	C or Objective-C name: not a Swift declaration, not drafted
+_OBJC_CLASS_$_ASKLoadAvatarResourceOperation	C or Objective-C name: not a Swift declaration, not drafted
+_OBJC_CLASS_$_ASKRebootstrapCoordinator	C or Objective-C name: not a Swift declaration, not drafted
+type:ASKBagContract	class: superclass is not in the names, none declared
+type:ASKBagContract.AdPlacementBagValue	enum: order of cases and raw values are not in the names
+type:ASKBootstrapV2	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:ASKBootstrapV2.TargetType	enum: order of cases and raw values are not in the names
+type:AccountChannelsProviderUpdateObserver	protocol: class bound or not is not in the names
+type:AccountChannelsProviding	protocol: class bound or not is not in the names
+type:AccountPagePresenter	class: superclass is not in the names, none declared
+type:AccountPagePresenterView	protocol: class bound or not is not in the names
+type:AchievementGroupView	class: superclass is not in the names, none declared
+type:AchievementGroupView.Size	enum: order of cases and raw values are not in the names
+type:AchievementSummary	class: superclass is not in the names, none declared
+type:AchievementSummaryLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:Action	class: superclass is not in the names, none declared
+type:ActionLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:ActionPresenterView	protocol: class bound or not is not in the names
+type:ActionRunner	class: superclass is not in the names, none declared
+type:ActionRunner.Origin	enum: order of cases and raw values are not in the names
+type:ActiveStoreAccountProvider	protocol: class bound or not is not in the names
+type:AdTransparencyAction	class: superclass is not in the names, none declared
+type:AdvertLifecycleMetricsReporter	protocol: class bound or not is not in the names
+type:AlertAction	class: superclass is not in the names, none declared
+type:AlertActionStyle	enum: order of cases and raw values are not in the names
+type:AnnotationImagesLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:AnnotationItem	class: superclass is not in the names, none declared
+type:AnnotationItem.TextPair	class: superclass is not in the names, none declared
+type:AnnotationViewState	class: superclass is not in the names, none declared
+type:AnyArtworkFetchingView	protocol: class bound or not is not in the names
+type:AnyAvatarShowcaseDisplaying	protocol: class bound or not is not in the names
+type:AnyReusableSupplementaryRegistration	protocol: class bound or not is not in the names
+type:AnyVideoViewProviding	protocol: class bound or not is not in the names
+type:AppAdoptionPresenterView	protocol: class bound or not is not in the names
+type:AppEnterMetricsEvent.EnterKind	enum: order of cases and raw values are not in the names
+type:AppOfferButtonPresenter	class: superclass is not in the names, none declared
+type:AppPlatform	enum: order of cases and raw values are not in the names
+type:AppSearchResult	class: superclass is not in the names, none declared
+type:AppShowcase	class: superclass is not in the names, none declared
+type:AppShowcaseLockupViewLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:AppShowcaseType	enum: order of cases and raw values are not in the names
+type:AppStateController	protocol: class bound or not is not in the names
+type:AppStateControllerFactory	protocol: class bound or not is not in the names
+type:AppStateDataSourceProtocol	protocol: class bound or not is not in the names
+type:AppStateMachine	protocol: class bound or not is not in the names
+type:AppStoreInstallStateMonitor	protocol: class bound or not is not in the names
+type:AppUpdatesDataSource	class: superclass is not in the names, none declared
+type:AppleSilicon	class: superclass is not in the names, none declared
+type:ArcadeAccountEventGenerator	class: superclass is not in the names, none declared
+type:ArcadeAction	class: superclass is not in the names, none declared
+type:ArcadeBannerLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:ArcadeDiffablePagePresenter	class: superclass is not in the names, none declared
+type:ArcadeFooter	class: superclass is not in the names, none declared
+type:ArcadeFooterLayout	class: superclass is not in the names, none declared
+type:ArcadeFooterLayout.ButtonLocation	enum: order of cases and raw values are not in the names
+type:ArcadeIntroOfferState	enum: order of cases and raw values are not in the names
+type:ArcadeLaunchAttributionAction	class: superclass is not in the names, none declared
+type:ArcadeLockup	class: superclass is not in the names, none declared
+type:ArcadeOfferLabelPresenter	class: superclass is not in the names, none declared
+type:ArcadeOfferLabelPresenterView	protocol: class bound or not is not in the names
+type:ArcadePage	class: superclass is not in the names, none declared
+type:ArcadePagePresenter	class: superclass is not in the names, none declared
+type:ArcadePagePresenterView	protocol: class bound or not is not in the names
+type:ArcadeSeeAllGamesDiffablePagePresenter	class: superclass is not in the names, none declared
+type:ArcadeSeeAllGamesPage	class: superclass is not in the names, none declared
+type:ArcadeShowcase	class: superclass is not in the names, none declared
+type:ArcadeState	enum: order of cases and raw values are not in the names
+type:ArcadeSubscribePage	class: superclass is not in the names, none declared
+type:ArcadeSubscribePage.PageType	enum: order of cases and raw values are not in the names
+type:ArcadeSubscribePresenter	class: superclass is not in the names, none declared
+type:ArcadeSubscribePresenterView	protocol: class bound or not is not in the names
+type:ArcadeSubscriptionManager	class: superclass is not in the names, none declared
+type:ArcadeSubscriptionOfferButtonPresenter	class: superclass is not in the names, none declared
+type:ArcadeSubscriptionStateAction	class: superclass is not in the names, none declared
+type:ArcadeTitleDisplaying	protocol: class bound or not is not in the names
+type:ArcadeTitleEffectCollectionElementsObserver	class: superclass is not in the names, none declared
+type:ArcadeTrialEnrolledState	enum: order of cases and raw values are not in the names
+type:ArcadeWelcomeContent	class: superclass is not in the names, none declared
+type:ArcadeWelcomeItem	class: superclass is not in the names, none declared
+type:ArcadeWelcomeItemViewLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:ArcadeWelcomePage	class: superclass is not in the names, none declared
+type:ArcadeWelcomePage.ContentType	enum: order of cases and raw values are not in the names
+type:ArcadeWelcomePagePresenter	class: superclass is not in the names, none declared
+type:ArcadeWelcomePagePresenterView	protocol: class bound or not is not in the names
+type:ArticleDiffablePagePresenter	class: superclass is not in the names, none declared
+type:ArticleDiffablePagePresenter.FooterLockup	enum: order of cases and raw values are not in the names
+type:ArticlePage	class: superclass is not in the names, none declared
+type:ArticlePagePresenter	class: superclass is not in the names, none declared
+type:ArticlePagePresenterView	protocol: class bound or not is not in the names
+type:Artwork	class: superclass is not in the names, none declared
+type:Artwork.ContentMode	enum: order of cases and raw values are not in the names
+type:Artwork.Style	enum: order of cases and raw values are not in the names
+type:ArtworkFetchingView	protocol: class bound or not is not in the names
+type:ArtworkLoader	class: superclass is not in the names, none declared
+type:ArtworkLoaderConfig	class: superclass is not in the names, none declared
+type:ArtworkLoaderURLSession	class: superclass is not in the names, none declared
+type:ArtworkLoadingCollectionElementsObserver	class: superclass is not in the names, none declared
+type:ArtworkModelProtocol	protocol: class bound or not is not in the names
+type:ArtworkPrefetchingShelfComponentView	protocol: class bound or not is not in the names
+type:ArtworkView	class: superclass is not in the names, none declared
+type:AutomaticUpdates	class: superclass is not in the names, none declared
+type:AutomationCollectionElementsObserver	class: superclass is not in the names, none declared
+type:AvatarShowcase	protocol: class bound or not is not in the names
+type:AvatarShowcaseDisplaying	protocol: class bound or not is not in the names
+type:BackgroundView	class: superclass is not in the names, none declared
+type:Badge	class: superclass is not in the names, none declared
+type:BadgeDisplayStyle	enum: order of cases and raw values are not in the names
+type:BadgeType	enum: order of cases and raw values are not in the names
+type:Banner	class: superclass is not in the names, none declared
+type:BaseCollectionViewCell	class: superclass is not in the names, none declared
+type:BaseGenericPagePresenter	class: superclass is not in the names, none declared
+type:BasePageLayoutSectionProvider	class: superclass is not in the names, none declared
+type:BasePresenter	class: superclass is not in the names, none declared
+type:BaseShelfPresenter	class: superclass is not in the names, none declared
+type:BaseView	class: superclass is not in the names, none declared
+type:BootstrapPendingClosuresHandler	class: superclass is not in the names, none declared
+type:BootstrapPhase	enum: order of cases and raw values are not in the names
+type:Box	class: superclass is not in the names, none declared
+type:BreakoutDetails	class: superclass is not in the names, none declared
+type:BreakoutDetails.BackgroundStyle	enum: order of cases and raw values are not in the names
+type:BreakoutDetails.Badge	enum: order of cases and raw values are not in the names
+type:BreakoutDetails.TextAlignment	enum: order of cases and raw values are not in the names
+type:BreakoutDetailsDisplayProperties.DetailPosition	enum: order of cases and raw values are not in the names
+type:BreakoutDetailsLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:BreakoutDetailsLayout.DetailDimension	enum: order of cases and raw values are not in the names
+type:BreakoutDetailsLayout.Metrics.TitleTextBehavior	enum: order of cases and raw values are not in the names
+type:Brick	class: superclass is not in the names, none declared
+type:BrickLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:BundleSearchResult	class: superclass is not in the names, none declared
+type:ButtonView	class: superclass is not in the names, none declared
+type:ButtonView.Stateful	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:CancelDownloadAction	class: superclass is not in the names, none declared
+type:CancelPreorderAction	class: superclass is not in the names, none declared
+type:CellWithManagedArtwork	protocol: class bound or not is not in the names
+type:ChartOrCategoryBrick	protocol: class bound or not is not in the names
+type:ChartOrCategoryBrickCollectionViewCellLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:ChartOrCategoryBrickFontStyles	protocol: class bound or not is not in the names
+type:ChartOrCategoryBrickStyle	enum: order of cases and raw values are not in the names
+type:ClickMetricsEvent	class: superclass is not in the names, none declared
+type:ClickableModel	protocol: class bound or not is not in the names
+type:ClickableView	class: superclass is not in the names, none declared
+type:ClientControlButton	class: superclass is not in the names, none declared
+type:CollectionElementsObserver	protocol: class bound or not is not in the names
+type:CollectionPresenterView	protocol: class bound or not is not in the names
+type:CollectionViewCellContentView	class: superclass is not in the names, none declared
+type:CollectionViewVisibleItemsObserverProvider	protocol: class bound or not is not in the names
+type:Commerce	class: superclass is not in the names, none declared
+type:CommerceDialogHandler	class: superclass is not in the names, none declared
+type:ComponentContainerCollectionElementsObserver	class: superclass is not in the names, none declared
+type:ComponentContainerDelegate	protocol: class bound or not is not in the names
+type:ComponentHeightCache	class: superclass is not in the names, none declared
+type:ComponentModelContainer	protocol: class bound or not is not in the names
+type:ComponentModelContainment	protocol: class bound or not is not in the names
+type:ComponentSeparator	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:ComponentSeparator.Position	enum: order of cases and raw values are not in the names
+type:CompoundAction	class: superclass is not in the names, none declared
+type:CompoundCollectionElementsObserver	class: superclass is not in the names, none declared
+type:CompoundScrollObserver	class: superclass is not in the names, none declared
+type:Conditional	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:ConfigurableCell	protocol: class bound or not is not in the names
+type:ConfigurableImageView	protocol: class bound or not is not in the names
+type:ConfigurableOfferButton	associated type ShapeLayer: constraint unknown
+type:ConfigurableOfferButton	protocol: class bound or not is not in the names
+type:ConfigurableTextView	protocol: class bound or not is not in the names
+type:ContextMenuProvider	protocol: class bound or not is not in the names
+type:CopyTextAction	class: superclass is not in the names, none declared
+type:Copyable	protocol: class bound or not is not in the names
+type:CrossfireReferralAction	class: superclass is not in the names, none declared
+type:DelegatingShelfComponentContainerView	protocol: class bound or not is not in the names
+type:DeviceWindowDataProvider	protocol: class bound or not is not in the names
+type:DiagnosticsReporter	class: superclass is not in the names, none declared
+type:DiffablePagePresenter	class: superclass is not in the names, none declared
+type:DiffablePagePresenter.UpdatePhase	enum: order of cases and raw values are not in the names
+type:DirectionalImageView	class: superclass is not in the names, none declared
+type:DirectionalTextAlignment	enum: order of cases and raw values are not in the names
+type:DynamicPage	class: superclass is not in the names, none declared
+type:DynamicTypeTextField	class: superclass is not in the names, none declared
+type:DynamicUIRequestInfo	class: superclass is not in the names, none declared
+type:DynamicViewControllerDelegate	class: superclass is not in the names, none declared
+type:DynamicViewControllerDisplaying	protocol: class bound or not is not in the names
+type:EditorialCard	class: superclass is not in the names, none declared
+type:EditorialLink	class: superclass is not in the names, none declared
+type:EditorialPageKey	enum: order of cases and raw values are not in the names
+type:EditorialQuote	class: superclass is not in the names, none declared
+type:EditorialQuoteLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:EditorialQuoteLayout.Metrics.Alignment	enum: order of cases and raw values are not in the names
+type:EditorialSearchResult	class: superclass is not in the names, none declared
+type:EditorialSearchResultType	enum: order of cases and raw values are not in the names
+type:EditorsChoice	class: superclass is not in the names, none declared
+type:EditorsChoiceLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:EmptyItemSupplementaryProvider	class: superclass is not in the names, none declared
+type:EmptyPlaceable	class: superclass is not in the names, none declared
+type:EntitlementRefeshCondition	enum: order of cases and raw values are not in the names
+type:EstimatedHeightProviding	protocol: class bound or not is not in the names
+type:EventIgnoringBackgroundView	class: superclass is not in the names, none declared
+type:ExactHeightProviding	protocol: class bound or not is not in the names
+type:ExternalLinkLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:ExternalUrlAction	class: superclass is not in the names, none declared
+type:FamilyCircleLookupResult	enum: order of cases and raw values are not in the names
+type:FamilyCircleLookupTask	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:Feature	enum: order of cases and raw values are not in the names
+type:Feature.macOS	enum: order of cases and raw values are not in the names
+type:FinanceType	enum: order of cases and raw values are not in the names
+type:FlowAction	class: superclass is not in the names, none declared
+type:FlowAnimationBehavior	enum: order of cases and raw values are not in the names
+type:FlowOrigin	enum: order of cases and raw values are not in the names
+type:FlowPage	enum: order of cases and raw values are not in the names
+type:FlowPresentationContext	enum: order of cases and raw values are not in the names
+type:FlowPreviewActionsConfiguration	class: superclass is not in the names, none declared
+type:FlowcaseItemLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:Footnote	class: superclass is not in the names, none declared
+type:FootnoteLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:FramedArtwork	class: superclass is not in the names, none declared
+type:FramedMedia	class: superclass is not in the names, none declared
+type:FramedMediaCaptionViewLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:FramedMediaLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:FramedVideo	class: superclass is not in the names, none declared
+type:GameCenter	class: superclass is not in the names, none declared
+type:GameCenterAchievementsAction	class: superclass is not in the names, none declared
+type:GameCenterDashboardAction	class: superclass is not in the names, none declared
+type:GameCenterFriendRequestCoordinator	class: superclass is not in the names, none declared
+type:GameCenterPlayer	class: superclass is not in the names, none declared
+type:GameCenterPlayerProfileAction	class: superclass is not in the names, none declared
+type:GameCenterReengagement	class: superclass is not in the names, none declared
+type:GameCenterReengagementLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:GenericDiffablePagePresenter	class: superclass is not in the names, none declared
+type:GenericPage	class: superclass is not in the names, none declared
+type:GenericPagePresenter	class: superclass is not in the names, none declared
+type:GenericPagePresenterView	protocol: class bound or not is not in the names
+type:GlobalSupplementaryProvider	protocol: class bound or not is not in the names
+type:HeightProvidingShelfComponentView	protocol: class bound or not is not in the names
+type:HeroCarousel	class: superclass is not in the names, none declared
+type:HeroCarouselItem	class: superclass is not in the names, none declared
+type:HeroCarouselItemOverlay	class: superclass is not in the names, none declared
+type:HeroCarouselItemOverlay.DisplayOptions.Placement	enum: order of cases and raw values are not in the names
+type:HeroCarouselItemOverlay.DisplayOptions.TextAlignment	enum: order of cases and raw values are not in the names
+type:HeroCarouselItemOverlay.OverlayType	enum: order of cases and raw values are not in the names
+type:HorizontalAlignmentLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:HorizontalAlignmentLayout.ChildSourceOffset	enum: order of cases and raw values are not in the names
+type:HorizontalAlignmentLayout.ContainerDestinationOffset	enum: order of cases and raw values are not in the names
+type:HorizontalAlignmentLayout.HorizontalGravity	enum: order of cases and raw values are not in the names
+type:HorizontalAlignmentLayout.SizingPolicy.Priority	enum: order of cases and raw values are not in the names
+type:HorizontalRule	class: superclass is not in the names, none declared
+type:HorizontalRule.Style	enum: order of cases and raw values are not in the names
+type:HttpAction	class: superclass is not in the names, none declared
+type:HttpTemplateAction	class: superclass is not in the names, none declared
+type:HttpTemplateParameter.InputType	enum: order of cases and raw values are not in the names
+type:HttpTemplateSubstitutions	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:IconRowViewLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:IconRowViewLayout.Alignment	enum: order of cases and raw values are not in the names
+type:ImageButton	class: superclass is not in the names, none declared
+type:ImageButtonView	class: superclass is not in the names, none declared
+type:ImageButtonView.ImageAlignment	enum: order of cases and raw values are not in the names
+type:ImageViewProtocol	protocol: class bound or not is not in the names
+type:ImpressionableArtwork	class: superclass is not in the names, none declared
+type:ImpressionsAppendixDataProvider	protocol: class bound or not is not in the names
+type:ImpressionsCalculator	class: superclass is not in the names, none declared
+type:ImpressionsCollectionElementsObserver	class: superclass is not in the names, none declared
+type:ImpressionsScrollObserver	class: superclass is not in the names, none declared
+type:InAppPurchaseAction	class: superclass is not in the names, none declared
+type:InAppPurchaseIconLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:InAppPurchaseInstallPage	class: superclass is not in the names, none declared
+type:InAppPurchaseLockup	class: superclass is not in the names, none declared
+type:InAppPurchaseLockupViewLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:InAppPurchaseTheme	enum: order of cases and raw values are not in the names
+type:IndeterminateProgressConfiguration	class: superclass is not in the names, none declared
+type:InfiniteScrollObserver	class: superclass is not in the names, none declared
+type:InformationRibbon	class: superclass is not in the names, none declared
+type:InformationRibbon.Alignment	enum: order of cases and raw values are not in the names
+type:InitialViewportDisplayTracker	class: superclass is not in the names, none declared
+type:InstallationType	enum: order of cases and raw values are not in the names
+type:Interpolatable	protocol: class bound or not is not in the names
+type:Interpolator	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:ItemLayoutContext	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:ItemSupplementaryProvider	protocol: class bound or not is not in the names
+type:JSFreshnessWatchdog	class: superclass is not in the names, none declared
+type:JSFreshnessWatchdog.BootstrapReason	enum: order of cases and raw values are not in the names
+type:JSIntentDispatcher	class: superclass is not in the names, none declared
+type:LabelPlaceholderCompatibility	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:LanguageAwareString	class: superclass is not in the names, none declared
+type:LargeGameCenterPlayer	class: superclass is not in the names, none declared
+type:LargeHeroBreakout	class: superclass is not in the names, none declared
+type:LargeHeroBreakoutLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:LargeHeroBreakoutLayout.DetailsVerticalPostion	enum: order of cases and raw values are not in the names
+type:LargeLockupLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:LayoutMarginsAware	protocol: class bound or not is not in the names
+type:LayoutSectionProvider	protocol: class bound or not is not in the names
+type:LegacyAppState	enum: order of cases and raw values are not in the names
+type:LinkableText	class: superclass is not in the names, none declared
+type:LoadingPagePresenter	class: superclass is not in the names, none declared
+type:LoadingPagePresenterView	protocol: class bound or not is not in the names
+type:LocalAction	class: superclass is not in the names, none declared
+type:LocalAskToBuyAction	class: superclass is not in the names, none declared
+type:Lockup	class: superclass is not in the names, none declared
+type:LockupContextMenuData	class: superclass is not in the names, none declared
+type:LockupMediaLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:LockupMediaLayout.DisplayType	enum: order of cases and raw values are not in the names
+type:MSOPersonalizationDataSource	class: superclass is not in the names, none declared
+type:ManagedArtworkModelProtocol	protocol: class bound or not is not in the names
+type:ManagedRestriction	enum: order of cases and raw values are not in the names
+type:ManagedVideoViewProviding	protocol: class bound or not is not in the names
+type:MarketingItemRequestInfo	class: superclass is not in the names, none declared
+type:MediaClickMetricsEvent.ActionContext	enum: order of cases and raw values are not in the names
+type:MediaClickMetricsEvent.ActionType	enum: order of cases and raw values are not in the names
+type:MediaClickMetricsEvent.TargetId	enum: order of cases and raw values are not in the names
+type:MediaClickMetricsEvent.TargetType	enum: order of cases and raw values are not in the names
+type:MediaMetricsEvent.ActionDetails	enum: order of cases and raw values are not in the names
+type:MediaMetricsEvent.ActionType	enum: order of cases and raw values are not in the names
+type:MediaOverlayStyle	enum: order of cases and raw values are not in the names
+type:MediaPlatform	class: superclass is not in the names, none declared
+type:MediumLockupLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:MetricsActivity	class: superclass is not in the names, none declared
+type:MetricsEvent	class: superclass is not in the names, none declared
+type:MetricsPagePresenter	protocol: class bound or not is not in the names
+type:MixedMediaLockup	class: superclass is not in the names, none declared
+type:MixedMediaLockup.LockupPosition	enum: order of cases and raw values are not in the names
+type:MixedMediaLockupLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:MixedMediaLockupLayout.LockupPosition	enum: order of cases and raw values are not in the names
+type:ModelMappedDiffableDataSource	class: superclass is not in the names, none declared
+type:NavigationTab	enum: order of cases and raw values are not in the names
+type:NestedModelImpressionsRecording	protocol: class bound or not is not in the names
+type:NetworkInquiry	protocol: class bound or not is not in the names
+type:NetworkObservation	protocol: class bound or not is not in the names
+type:OfferAction	class: superclass is not in the names, none declared
+type:OfferButtonConfiguration	protocol: class bound or not is not in the names
+type:OfferButtonMetrics	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:OfferButtonPresenterView	protocol: class bound or not is not in the names
+type:OfferButtonPresenterViewAlignment	enum: order of cases and raw values are not in the names
+type:OfferButtonSubtitlePosition	enum: order of cases and raw values are not in the names
+type:OfferDisplayProperties	class: superclass is not in the names, none declared
+type:OfferEnvironment	enum: order of cases and raw values are not in the names
+type:OfferLabelPresenter	class: superclass is not in the names, none declared
+type:OfferLabelPresenterView	protocol: class bound or not is not in the names
+type:OfferLabelStyle	enum: order of cases and raw values are not in the names
+type:OfferStateAction	class: superclass is not in the names, none declared
+type:OfferStyle	enum: order of cases and raw values are not in the names
+type:OfferTint	enum: order of cases and raw values are not in the names
+type:OfferTitleType	enum: order of cases and raw values are not in the names
+type:OfferType	enum: order of cases and raw values are not in the names
+type:OpenAppAction	class: superclass is not in the names, none declared
+type:OpenGamesUIAction	class: superclass is not in the names, none declared
+type:OpenableDestination	enum: order of cases and raw values are not in the names
+type:OverlayViewController	class: superclass is not in the names, none declared
+type:PageFacets.Facet.DisplayType	enum: order of cases and raw values are not in the names
+type:PageFacetsMetricsProvider	protocol: class bound or not is not in the names
+type:PageFacetsPresenter	class: superclass is not in the names, none declared
+type:PageGrid	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:PageGrid.Direction	enum: order of cases and raw values are not in the names
+type:PageGrid.HorizontalMargins	enum: order of cases and raw values are not in the names
+type:PageGridCache	class: superclass is not in the names, none declared
+type:PageGridCaching	protocol: class bound or not is not in the names
+type:PageGridProvider	protocol: class bound or not is not in the names
+type:PageMetricsEvent	class: superclass is not in the names, none declared
+type:PageRenderAssetLoader	protocol: class bound or not is not in the names
+type:PageRenderMetricsEvent	class: superclass is not in the names, none declared
+type:PageTitleEffectUpdateProviding	protocol: class bound or not is not in the names
+type:PaginatedPage	protocol: class bound or not is not in the names
+type:PaginatedPagePresenter	protocol: class bound or not is not in the names
+type:PaginatedPagePresenterState	enum: order of cases and raw values are not in the names
+type:PaginatedPresenter	protocol: class bound or not is not in the names
+type:PaginatedPresenterView	protocol: class bound or not is not in the names
+type:Paragraph	class: superclass is not in the names, none declared
+type:Paragraph.Alignment	enum: order of cases and raw values are not in the names
+type:Paragraph.Style	enum: order of cases and raw values are not in the names
+type:PendingPageRender	class: superclass is not in the names, none declared
+type:PerformanceTestRunner	protocol: class bound or not is not in the names
+type:PerformanceTestType	enum: order of cases and raw values are not in the names
+type:PerformanceTestable	protocol: class bound or not is not in the names
+type:PersonalizationDataProvider	class: superclass is not in the names, none declared
+type:PersonalizationDataSourceProtocol	protocol: class bound or not is not in the names
+type:PersonalizedMediaTokenService	class: superclass is not in the names, none declared
+type:PlatformSelectorViewLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:PlatformSelectorViewLayout.Metrics.AccessoryAlignment	enum: order of cases and raw values are not in the names
+type:PlayableView	protocol: class bound or not is not in the names
+type:PlayableViewRegistrationCollectionElementsObserver	class: superclass is not in the names, none declared
+type:PlaybackCoordinator	class: superclass is not in the names, none declared
+type:PlaybackScrollObserver	class: superclass is not in the names, none declared
+type:PosterLockup	class: superclass is not in the names, none declared
+type:PosterLockupLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:PreorderDisclaimer	class: superclass is not in the names, none declared
+type:PreorderDisclaimerLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:PrivacyCategory	class: superclass is not in the names, none declared
+type:PrivacyCategoryLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:PrivacyCategoryStyle	enum: order of cases and raw values are not in the names
+type:PrivacyDefinition	class: superclass is not in the names, none declared
+type:PrivacyDefinitionLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:PrivacyFooter	class: superclass is not in the names, none declared
+type:PrivacyFooterLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:PrivacyHeader	class: superclass is not in the names, none declared
+type:PrivacyHeaderLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:PrivacyHeaderSupplementaryItem	class: superclass is not in the names, none declared
+type:PrivacyType	class: superclass is not in the names, none declared
+type:PrivacyTypeLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:PrivacyTypeLayout.Metrics.HorizontalAlignment	enum: order of cases and raw values are not in the names
+type:PrivacyTypeStyle	enum: order of cases and raw values are not in the names
+type:ProductAnnotationLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:ProductAnnotationLayout.ItemLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:ProductCapability	class: superclass is not in the names, none declared
+type:ProductCapabilityLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:ProductData	enum: order of cases and raw values are not in the names
+type:ProductDescription	class: superclass is not in the names, none declared
+type:ProductDescriptionLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:ProductDescriptionLayout.DeveloperExtendedLinkLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:ProductDiffablePagePresenter	class: superclass is not in the names, none declared
+type:ProductDiffablePagePresenter.PageWidth	enum: order of cases and raw values are not in the names
+type:ProductMedia	class: superclass is not in the names, none declared
+type:ProductMedia.DescriptionPlacement	enum: order of cases and raw values are not in the names
+type:ProductMediaItem	class: superclass is not in the names, none declared
+type:ProductMediaMetadata	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:ProductPage	class: superclass is not in the names, none declared
+type:ProductPageIconDimension	enum: order of cases and raw values are not in the names
+type:ProductPageLink	class: superclass is not in the names, none declared
+type:ProductPageLinkLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:ProductPageScrollAction	class: superclass is not in the names, none declared
+type:ProductPageSection	class: superclass is not in the names, none declared
+type:ProductPageSectionType	enum: order of cases and raw values are not in the names
+type:ProductPageTheme	enum: order of cases and raw values are not in the names
+type:ProductPresenter	class: superclass is not in the names, none declared
+type:ProductPresenterView	protocol: class bound or not is not in the names
+type:ProductRatingsLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:ProductReview	class: superclass is not in the names, none declared
+type:ProductReview.ReviewSource	enum: order of cases and raw values are not in the names
+type:ProductReviewActions	class: superclass is not in the names, none declared
+type:ProductReviewLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:ProductTopLockup	class: superclass is not in the names, none declared
+type:ProductTopLockupIconFetcher	class: superclass is not in the names, none declared
+type:PurchaseHistoryAppStateDataSource	class: superclass is not in the names, none declared
+type:PurchaseHistoryProtocol	protocol: class bound or not is not in the names
+type:PurchaseResult	enum: order of cases and raw values are not in the names
+type:PurchaseType	enum: order of cases and raw values are not in the names
+type:PurchasesContentPresenterView	protocol: class bound or not is not in the names
+type:Quote	class: superclass is not in the names, none declared
+type:RateAction	class: superclass is not in the names, none declared
+type:RateAction.Parameter	enum: order of cases and raw values are not in the names
+type:RateLimitedAction	class: superclass is not in the names, none declared
+type:Ratings	class: superclass is not in the names, none declared
+type:ReferrerData.Kind	enum: order of cases and raw values are not in the names
+type:RefreshablePage	protocol: class bound or not is not in the names
+type:RefreshingPresenterView	protocol: class bound or not is not in the names
+type:ReloadableItemPagePresenter	protocol: class bound or not is not in the names
+type:ReloadablePresenterView	protocol: class bound or not is not in the names
+type:RemotePersonalizationAppStateDataSource	class: superclass is not in the names, none declared
+type:RenderPipelineDiagnostics.Recorder	class: superclass is not in the names, none declared
+type:ReportConcernAction	class: superclass is not in the names, none declared
+type:ReportConcernAction.Parameter	enum: order of cases and raw values are not in the names
+type:Response	class: superclass is not in the names, none declared
+type:Restrictions	class: superclass is not in the names, none declared
+type:RestrictionsProtocol	protocol: class bound or not is not in the names
+type:Review	class: superclass is not in the names, none declared
+type:ReviewsContainer	class: superclass is not in the names, none declared
+type:ReviewsContainerLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:ReviewsDiffablePagePresenter	class: superclass is not in the names, none declared
+type:ReviewsPage	class: superclass is not in the names, none declared
+type:ReviewsPage.SortOption	class: superclass is not in the names, none declared
+type:ReviewsPagePresenter	class: superclass is not in the names, none declared
+type:RibbonBar	class: superclass is not in the names, none declared
+type:RibbonBarItem	class: superclass is not in the names, none declared
+type:RibbonBarItemCellLayout	class: superclass is not in the names, none declared
+type:RoundedButton	class: superclass is not in the names, none declared
+type:RoundedButtonLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:RoundedButtonType	enum: order of cases and raw values are not in the names
+type:Screenshots	class: superclass is not in the names, none declared
+type:ScrollObserver	protocol: class bound or not is not in the names
+type:SearchAction	class: superclass is not in the names, none declared
+type:SearchAdAction	class: superclass is not in the names, none declared
+type:SearchAdRotationDataProvider	protocol: class bound or not is not in the names
+type:SearchEntity	enum: order of cases and raw values are not in the names
+type:SearchGhostHintDataProvider	protocol: class bound or not is not in the names
+type:SearchGhostHintMetricsTracker	class: superclass is not in the names, none declared
+type:SearchHintsPresenter	class: superclass is not in the names, none declared
+type:SearchHintsPresenterView	protocol: class bound or not is not in the names
+type:SearchMetricsEvent	class: superclass is not in the names, none declared
+type:SearchOrigin	enum: order of cases and raw values are not in the names
+type:SearchResult	class: superclass is not in the names, none declared
+type:SearchResultsContentPresenter	class: superclass is not in the names, none declared
+type:SearchResultsContextCard	class: superclass is not in the names, none declared
+type:SearchResultsMessage	class: superclass is not in the names, none declared
+type:SearchResultsPhase	enum: order of cases and raw values are not in the names
+type:SearchSegmentChangeAction	class: superclass is not in the names, none declared
+type:SearchTextPresenter	class: superclass is not in the names, none declared
+type:SegmentedSearchResultsDiffablePagePresenter	class: superclass is not in the names, none declared
+type:SegmentedSearchResultsDiffablePagePresenter.SearchResultUpdateReason	enum: order of cases and raw values are not in the names
+type:SegmentedSearchResultsDynamicPage	class: superclass is not in the names, none declared
+type:SegmentedSearchResultsPresenter	class: superclass is not in the names, none declared
+type:SegmentedSearchResultsPresenter.SearchResultUpdateReason	enum: order of cases and raw values are not in the names
+type:SegmentedSearchResultsPresenter.SegmentsSnapshot.DisplayedContentType	enum: order of cases and raw values are not in the names
+type:SegmentedSearchResultsPresenterTransitionObserver	protocol: class bound or not is not in the names
+type:SelectablePagePresenter	protocol: class bound or not is not in the names
+type:SelectableShelfComponentView	protocol: class bound or not is not in the names
+type:SelectionHandlerCollectionElementsObserver	class: superclass is not in the names, none declared
+type:SeparatorProvidingShelfComponentView	protocol: class bound or not is not in the names
+type:SeparatorSupplementaryView	class: superclass is not in the names, none declared
+type:ShareSheetAction	class: superclass is not in the names, none declared
+type:ShareSheetAppEventMetadata	class: superclass is not in the names, none declared
+type:ShareSheetArticleMetadata	class: superclass is not in the names, none declared
+type:ShareSheetData	class: superclass is not in the names, none declared
+type:ShareSheetData.Metadata	enum: order of cases and raw values are not in the names
+type:ShareSheetGenericMetadata	class: superclass is not in the names, none declared
+type:ShareSheetNotesMetadata	class: superclass is not in the names, none declared
+type:ShareSheetProductMetadata	class: superclass is not in the names, none declared
+type:SheetAction	class: superclass is not in the names, none declared
+type:SheetEngagementManager	class: superclass is not in the names, none declared
+type:Shelf	class: superclass is not in the names, none declared
+type:Shelf.ContentType	enum: order of cases and raw values are not in the names
+type:Shelf.ContentsMetadata	enum: order of cases and raw values are not in the names
+type:ShelfBackground	enum: order of cases and raw values are not in the names
+type:ShelfBasedCollectionViewController	associated type CollectionView: constraint unknown
+type:ShelfBasedCollectionViewController	associated type CompositionalLayout: constraint unknown
+type:ShelfBasedCollectionViewController	protocol: class bound or not is not in the names
+type:ShelfBasedPage	protocol: class bound or not is not in the names
+type:ShelfBasedPageScrollAction	class: superclass is not in the names, none declared
+type:ShelfBasedProductPage	class: superclass is not in the names, none declared
+type:ShelfBatch	class: superclass is not in the names, none declared
+type:ShelfComponentTypeMappingProvider	protocol: class bound or not is not in the names
+type:ShelfComponentView	protocol: class bound or not is not in the names
+type:ShelfContextMenu	class: superclass is not in the names, none declared
+type:ShelfHeader	class: superclass is not in the names, none declared
+type:ShelfLayoutSpacingProvider	protocol: class bound or not is not in the names
+type:ShelfPresenter	protocol: class bound or not is not in the names
+type:ShelfPresenterView	protocol: class bound or not is not in the names
+type:ShelfSupplementaryProvider	protocol: class bound or not is not in the names
+type:ShowSettingsAction	class: superclass is not in the names, none declared
+type:SidePackablePage	protocol: class bound or not is not in the names
+type:SmallBreakout	class: superclass is not in the names, none declared
+type:SmallBreakoutLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:SmallGameCenterPlayer	class: superclass is not in the names, none declared
+type:SmallLockupLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:SmallSearchLockupLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:SpacerSupplementary	class: superclass is not in the names, none declared
+type:StoreTab.Identifier	enum: order of cases and raw values are not in the names
+type:StoreViewControllerLifecycleEvent	enum: order of cases and raw values are not in the names
+type:StoreViewControllerLifecycleObserver	protocol: class bound or not is not in the names
+type:StorefrontPickerPagePresenter	class: superclass is not in the names, none declared
+type:StyledText	class: superclass is not in the names, none declared
+type:StyledText.MediaType	enum: order of cases and raw values are not in the names
+type:SubscriptionEntitlementsInterface	protocol: class bound or not is not in the names
+type:SystemAppIcon	enum: order of cases and raw values are not in the names
+type:SystemImage	enum: order of cases and raw values are not in the names
+type:TabChangeAction	class: superclass is not in the names, none declared
+type:TapToRate	class: superclass is not in the names, none declared
+type:TertiaryIconPlacement	enum: order of cases and raw values are not in the names
+type:TimedMetricsPagePresenter	class: superclass is not in the names, none declared
+type:TimedPage	protocol: class bound or not is not in the names
+type:TimingCurve	enum: order of cases and raw values are not in the names
+type:TitleEffect	enum: order of cases and raw values are not in the names
+type:TitleHeaderLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:TitleHeaderLayout.AccessoryHorizontalAlignment	enum: order of cases and raw values are not in the names
+type:TitleHeaderLayout.AccessoryVerticalAlignment	enum: order of cases and raw values are not in the names
+type:TitleHeaderLayout.ChildrenHorizontalAlignment	enum: order of cases and raw values are not in the names
+type:TitledButton	class: superclass is not in the names, none declared
+type:TitledButtonStack	class: superclass is not in the names, none declared
+type:TitledButtonStackLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:TitledParagraph	class: superclass is not in the names, none declared
+type:TitledParagraphLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:TitledParagraphStyle	enum: order of cases and raw values are not in the names
+type:TodayCard	class: superclass is not in the names, none declared
+type:TodayCardArcadeLockupOverlay	class: superclass is not in the names, none declared
+type:TodayCardLockupOverlay	class: superclass is not in the names, none declared
+type:TodayCardMarketingLockupOverlay	class: superclass is not in the names, none declared
+type:TodayCardMedia	class: superclass is not in the names, none declared
+type:TodayCardMediaAppIcon	class: superclass is not in the names, none declared
+type:TodayCardMediaArtwork	class: superclass is not in the names, none declared
+type:TodayCardMediaBrandedSingleApp	class: superclass is not in the names, none declared
+type:TodayCardMediaGrid	class: superclass is not in the names, none declared
+type:TodayCardMediaHero	class: superclass is not in the names, none declared
+type:TodayCardMediaInAppPurchase	class: superclass is not in the names, none declared
+type:TodayCardMediaMultiAppFallback	class: superclass is not in the names, none declared
+type:TodayCardMediaVideo	class: superclass is not in the names, none declared
+type:TodayCardMediaWithArtwork	protocol: class bound or not is not in the names
+type:TodayCardOverlay	class: superclass is not in the names, none declared
+type:TodayCardThreeLineOverlay	class: superclass is not in the names, none declared
+type:TopChartDiffableSegmentPresenter	class: superclass is not in the names, none declared
+type:TopChartSegment	class: superclass is not in the names, none declared
+type:TopChartSegmentPresenter	class: superclass is not in the names, none declared
+type:TopChartSegmentPresenterView	protocol: class bound or not is not in the names
+type:TopChartsDiffablePagePresenter	class: superclass is not in the names, none declared
+type:TopChartsDiffablePagePresenter.UpdatePhase	enum: order of cases and raw values are not in the names
+type:TopChartsPage	class: superclass is not in the names, none declared
+type:TopChartsPagePresenter	class: superclass is not in the names, none declared
+type:TopChartsPagePresenterView	protocol: class bound or not is not in the names
+type:Trailers	class: superclass is not in the names, none declared
+type:TransparencyLink	class: superclass is not in the names, none declared
+type:TransparencyLinkDisplaying	protocol: class bound or not is not in the names
+type:TransparencyLinkLayoutDelegate	protocol: class bound or not is not in the names
+type:TrendingSearchesPresenter	class: superclass is not in the names, none declared
+type:TrendingSearchesPresenterView	protocol: class bound or not is not in the names
+type:TruncationState	class: superclass is not in the names, none declared
+type:URLProtocolDelegate	class: superclass is not in the names, none declared
+type:URLProtocolDelegate.DialogStyle	enum: order of cases and raw values are not in the names
+type:Uber	class: superclass is not in the names, none declared
+type:Uber.Style	enum: order of cases and raw values are not in the names
+type:UpdatablePresenter	protocol: class bound or not is not in the names
+type:UpdatablePresenterView	protocol: class bound or not is not in the names
+type:UpdateAllAction	class: superclass is not in the names, none declared
+type:UpdateStore	class: superclass is not in the names, none declared
+type:UpdatesLockup	class: superclass is not in the names, none declared
+type:UpdatesPresenter	class: superclass is not in the names, none declared
+type:UpdatesPresenterView	protocol: class bound or not is not in the names
+type:UpdatesSection	enum: order of cases and raw values are not in the names
+type:UpsellBreakout	class: superclass is not in the names, none declared
+type:UpsellBreakoutLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:UpsellGridDisplaying	protocol: class bound or not is not in the names
+type:UpsellGridLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:UpsellGridPresenter	class: superclass is not in the names, none declared
+type:UpsellGridPresenterView	protocol: class bound or not is not in the names
+type:UserEngagementManager	class: superclass is not in the names, none declared
+type:Video	class: superclass is not in the names, none declared
+type:VideoCard	class: superclass is not in the names, none declared
+type:VideoFillMode	enum: order of cases and raw values are not in the names
+type:VideoPlaybackCoordinator	class: superclass is not in the names, none declared
+type:VideoPlaybackFailure	enum: order of cases and raw values are not in the names
+type:VideoPlaybackScrollObserver	class: superclass is not in the names, none declared
+type:VideoPlayer	class: superclass is not in the names, none declared
+type:VideoPlayerDelegate	protocol: class bound or not is not in the names
+type:VideoPlayerState	enum: order of cases and raw values are not in the names
+type:VideoRegistrationCollectionElementsObserver	class: superclass is not in the names, none declared
+type:VideoViewContainer	protocol: class bound or not is not in the names
+type:VideoViewDelegate	protocol: class bound or not is not in the names
+type:VideoViewManager	class: superclass is not in the names, none declared
+type:VideoViewProtocol	protocol: class bound or not is not in the names
+type:VideoViewProviding	protocol: class bound or not is not in the names
+type:ViewBackgroundStyle	enum: order of cases and raw values are not in the names
+type:VisibleShelfSupplementaryCollectionElementsObserver	class: superclass is not in the names, none declared
+type:WelcomeOnboardingStep	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:Wordmark	enum: order of cases and raw values are not in the names
+type:WordmarkView	class: superclass is not in the names, none declared
+type:WordmarkView.Alignment	enum: order of cases and raw values are not in the names
+type:WriteReviewAction	class: superclass is not in the names, none declared
+type:_VerticalFlowLayout	struct: mutating methods are not told apart by the names, all declared nonmutating
+type:_VerticalFlowLayout.Child.HorizontalAlignment	enum: order of cases and raw values are not in the names
+type:_VerticalFlowLayout.Child.Placement	enum: order of cases and raw values are not in the names

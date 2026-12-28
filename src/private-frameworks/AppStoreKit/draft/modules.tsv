@@ -1,0 +1,170 @@
+module	type	names	darling master	feature branch
+JetEngine	BaseObjectGraph	141	empty stub	feat/jetengine-swift
+CoreGraphics	CGSize	132	darling-swift overlay	
+JetUI	JetTraitEnvironment	121	empty stub	feat/jetui-swift
+JetUI	AnyDimension	92	empty stub	feat/jetui-swift
+CoreGraphics	CGFloat	89	darling-swift overlay	
+CoreGraphics	CGRect	86	darling-swift overlay	
+JetEngine	ComponentModel	70	empty stub	nowhere
+Foundation or AppKit	NSColor	63	submodules, type unverified	
+JetUI	LayoutRect	54	empty stub	feat/jetui-swift
+JetUI	LayoutView	54	empty stub	feat/jetui-swift
+Foundation or AppKit	NSEdgeInsets	51	submodules, type unverified	
+Foundation	IndexPath	47	darling-swift overlay	
+Foundation or AppKit	NSCollectionView	43	submodules, type unverified	
+Foundation	URL	42	darling-swift overlay	
+Foundation or AppKit	NSView	37	submodules, type unverified	
+JetUI	LayoutTextView	36	empty stub	feat/jetui-swift
+JetUI	Measurable	31	empty stub	feat/jetui-swift
+JetUI	JUMeasurements	30	empty stub	feat/jetui-swift
+Foundation or AppKit	NSImage	25	submodules, type unverified	
+Foundation or AppKit	NSScrollView	23	submodules, type unverified	
+JetEngine	ReadOnlyLens	23	empty stub	feat/jetengine-swift
+JetEngine	ActionImplementation	21	empty stub	nowhere
+JetUI	JUTraitCollection	20	empty stub	feat/jetui-swift
+Foundation or AppKit	NSAttributedString	17	submodules, type unverified	
+JetEngine	ImpressionMetrics	17	empty stub	nowhere
+JetEngine	SyncEvent	17	empty stub	feat/jetengine-swift
+JetUI	AspectRatio	16	empty stub	feat/jetui-swift
+JetEngine	MetricsData	15	empty stub	nowhere
+JetUI	FontUseCase	13	empty stub	feat/jetui-swift
+Foundation or AppKit	NSDirectionalEdgeInsets	12	submodules, type unverified	
+JetUI	EstimatedMeasurable	11	empty stub	feat/jetui-swift
+JetEngine	ActionMetrics	10	empty stub	nowhere
+JetEngine	Promise	10	empty stub	feat/jetengine-swift
+CoreGraphics	CGPoint	9	darling-swift overlay	
+Foundation or AppKit	NSFont	9	submodules, type unverified	
+Foundation or AppKit	NSTextAlignment	9	submodules, type unverified	
+Foundation or AppKit	NSViewController	9	submodules, type unverified	
+JetEngine	MetricsPipeline	9	empty stub	nowhere
+Foundation or AppKit	NSNumber	8	submodules, type unverified	
+JetEngine	WritableStateLens	8	empty stub	feat/jetengine-swift
+Foundation or AppKit	NSImageSymbolConfiguration	7	submodules, type unverified	
+JetEngine	ImpressionsTracker	7	empty stub	nowhere
+ObjectiveC	Selector	7	darling-swift overlay	
+AppStoreKit (own)	ASKActionPresentationStyle	6		
+Foundation	Locale	6	darling-swift overlay	
+Foundation or AppKit	NSCollectionViewItem	6	submodules, type unverified	
+Foundation or AppKit	NSObject	6	submodules, type unverified	
+JetUI	FontSource	6	empty stub	feat/jetui-swift
+AppleMediaServices	AMSFamilyMember	5	declared	
+AppleMediaServicesUI	AMSUIDynamicContentViewProtocol	5	framework (ObjC), no Swift module checked	
+Foundation	IndexSet	5	darling-swift overlay	
+Foundation or AppKit	NSCollectionLayoutSection	5	submodules, type unverified	
+Foundation or AppKit	NSCollectionViewItemHighlightState	5	submodules, type unverified	
+Foundation or AppKit	NSLineBreakMode	5	submodules, type unverified	
+Foundation or AppKit	NSMenu	5	submodules, type unverified	
+JetEngine	PageModel	5	empty stub	nowhere
+JetEngine	PageRenderMetricsPresenter	5	empty stub	nowhere
+Foundation or AppKit	NSImageView	4	submodules, type unverified	
+Foundation or AppKit	NSNotificationName	4	submodules, type unverified	
+Foundation or AppKit	NSParagraphStyle	4	submodules, type unverified	
+JetEngine	AnyPresenter	4	empty stub	nowhere
+JetEngine	Bag	4	empty stub	nowhere
+JetEngine	PreferenceKey	4	empty stub	feat/jetengine-swift
+JetEngine	StateLens	4	empty stub	feat/jetengine-swift
+JetEngine	ViewWillDisappearReason	4	empty stub	nowhere
+QuartzCore	CAMediaTimingFunction	4	cocotron submodule, type unverified	
+Foundation or AppKit	NSCollectionLayoutEnvironment	3	submodules, type unverified	
+Foundation or AppKit	NSWritingDirection	3	submodules, type unverified	
+GameCenterUI	Achievement	3	nowhere	
+JetEngine	ActionModel	3	empty stub	nowhere
+JetEngine	AsyncEvent	3	empty stub	feat/jetengine-swift
+JetEngine	IntentModel	3	empty stub	nowhere
+JetEngine	LocalPreferences	3	empty stub	feat/jetengine-swift
+JetEngine	MetricsFieldsContext	3	empty stub	nowhere
+JetUI	Placeable	3	empty stub	feat/jetui-swift
+SwiftUI	DynamicTypeSize	3	OpenSwiftUI submodule	
+SwiftUI	View	3	OpenSwiftUI submodule	
+Accounts	ACAccountStore	2	declared	
+AppState	AppStateDataSource	2	nowhere (being written)	
+AppStoreKit (own)	ASKPagePresentationOptions	2		
+AppleMediaServices	AMSProcessInfo	2	declared	
+AppleMediaServices	AMSPromise	2	declared	
+FeatureFlags	FeatureFlagsKey	2	framework, Swift types not checked	
+Foundation	Date	2	darling-swift overlay	
+Foundation or AppKit	NSAttributedStringKey	2	submodules, type unverified	
+Foundation or AppKit	NSCollectionLayoutBoundarySupplementaryItem	2	submodules, type unverified	
+Foundation or AppKit	NSCollectionLayoutSupplementaryItem	2	submodules, type unverified	
+Foundation or AppKit	NSCollectionLayoutVisibleItem	2	submodules, type unverified	
+Foundation or AppKit	NSCollectionViewLayoutAttributes	2	submodules, type unverified	
+Foundation or AppKit	NSUserActivity	2	submodules, type unverified	
+Foundation or AppKit	NSUserInterfaceItemIdentifier	2	submodules, type unverified	
+Foundation or AppKit	NSVisualEffectMaterial	2	submodules, type unverified	
+GameKit	GKGameRecord	2	framework, type not found	
+JetEngine	ActionOutcome	2	empty stub	nowhere
+JetEngine	MetricsFieldExclusionRequest	2	empty stub	nowhere
+JetEngine	MetricsFieldInclusionRequest	2	empty stub	nowhere
+JetEngine	MetricsFieldsProvider	2	empty stub	nowhere
+JetEngine	MetricsLogger	2	empty stub	feat/jetengine-swift
+JetEngine	MetricsLogger.Configuration	2	empty stub	feat/jetengine-swift
+JetEngine	Stateful	2	empty stub	feat/jetengine-swift
+JetEngine	TaskScheduler	2	empty stub	feat/jetengine-swift
+JetEngine	TransientStateStore	2	empty stub	feat/jetengine-swift
+JetUI	JUContentSizeCategory	2	empty stub	feat/jetui-swift
+JetUI	JUTraitEnvironmentLayoutDirection	2	empty stub	feat/jetui-swift
+JetUI	StaticDimension	2	empty stub	feat/jetui-swift
+JetUI	VerticalStack	2	empty stub	feat/jetui-swift
+JetUI	VerticalStack.Alignment	2	empty stub	feat/jetui-swift
+AVFoundation	AVPlayerItem	1	declared	
+Accounts	ACAccount	1	framework, type not found	
+AppKit	NSDiffableDataSourceSnapshot	1	cocotron submodule; Swift overlay type unverified	
+AppState	App	1	nowhere (being written)	
+AppState	App.Kind	1	nowhere (being written)	
+AppState	DeviceAppFetcher	1	nowhere (being written)	
+AppState	UpdateRegistry	1	nowhere (being written)	
+AppStoreDaemon	ASDSubscriptionEntitlements	1	nowhere	
+AppStoreKit (own)	ASKFootnotePresentationStyle	1		
+AppStoreKit (own)	ASKImageRenderIntent	1		
+AppStoreKit (own)	ASKLoadResourceOperation	1		
+AppleMediaServices	AMSAuthenticateRequest	1	declared	
+AppleMediaServices	AMSAuthenticateResult	1	framework, type not found	
+AppleMediaServices	AMSBagProtocol	1	declared	
+AppleMediaServices	AMSDialogRequest	1	declared	
+AppleMediaServices	AMSDialogResult	1	framework, type not found	
+AppleMediaServices	AMSFeatureFlag	1	framework, type not found	
+AppleMediaServices	AMSMediaTokenServiceProtocol	1	framework, type not found	
+AppleMediaServices	AMSURLResult	1	declared	
+AppleMediaServices	AMSURLSession	1	declared	
+AppleMediaServicesUI	ReviewLockupStyle	1	framework (ObjC), no Swift module checked	
+Combine	ObservableObject	1	OpenCombine submodule	
+CoreGraphics	CGColorRef	1	darling-swift overlay	
+CoreGraphics	CGMutablePathRef	1	darling-swift overlay	
+Foundation or AppKit	NSCollectionLayoutDecorationItem	1	submodules, type unverified	
+Foundation or AppKit	NSCollectionLayoutGroup	1	submodules, type unverified	
+Foundation or AppKit	NSCollectionViewElement	1	submodules, type unverified	
+Foundation or AppKit	NSCopying	1	submodules, type unverified	
+Foundation or AppKit	NSError	1	submodules, type unverified	
+Foundation or AppKit	NSImageSymbolScale	1	submodules, type unverified	
+Foundation or AppKit	NSTextField	1	submodules, type unverified	
+Foundation or AppKit	NSUserDefaults	1	submodules, type unverified	
+Foundation or AppKit	NSUserInterfaceLayoutDirection	1	submodules, type unverified	
+Foundation or AppKit	NSVisualEffectBlendingMode	1	submodules, type unverified	
+Foundation or AppKit	NSWindow	1	submodules, type unverified	
+GameKit	GKLocalPlayer	1	framework, type not found	
+GameKit	GKPlayer	1	framework, type not found	
+JetEngine	ActionDispatcher	1	empty stub	nowhere
+JetEngine	Bag.Profile	1	empty stub	nowhere
+JetEngine	FlowActionOptions	1	empty stub	nowhere
+JetEngine	FlowActionPresentation	1	empty stub	nowhere
+JetEngine	ImpressionMetrics.ID	1	empty stub	nowhere
+JetEngine	Injectable	1	empty stub	feat/jetengine-swift
+JetEngine	JSIncident	1	empty stub	nowhere
+JetEngine	JSONObject	1	empty stub	nowhere
+JetEngine	JSStack	1	empty stub	nowhere
+JetEngine	JSStack.Prerequisite	1	empty stub	nowhere
+JetEngine	MetricsEventRecorder	1	empty stub	nowhere
+JetEngine	MetricsFieldsBuilder	1	empty stub	nowhere
+JetEngine	MetricsFieldsContext.Property	1	empty stub	nowhere
+JetEngine	OSLogger	1	empty stub	feat/jetengine-swift
+JetEngine	ReplayLogger	1	empty stub	feat/jetengine-swift
+JetEngine	StatePath	1	empty stub	feat/jetengine-swift
+JetUI	CustomLayout	1	empty stub	feat/jetui-swift
+JetUI	JUContentUnavailableViewController	1	empty stub	feat/jetui-swift
+JetUI	Layout	1	empty stub	feat/jetui-swift
+JetUI	TextMeasurable	1	empty stub	feat/jetui-swift
+LinkPresentation	LPImageType	1	framework, type not found	
+QuartzCore	CACornerMask	1	cocotron submodule, type unverified	
+QuartzCore	CALayerContentsFilter	1	cocotron submodule, type unverified	
+QuartzCore	CAShapeLayer	1	cocotron submodule, type unverified	
+SwiftUI	LayoutDirection	1	OpenSwiftUI submodule	

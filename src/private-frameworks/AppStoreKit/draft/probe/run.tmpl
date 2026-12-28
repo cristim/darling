@@ -1,0 +1,43 @@
+set +e
+R=$PWD; mkdir -p A C je ju sa shims
+for t in A C; do for f in $t-*.swift; do mv "$f" "$t/${f#$t-}"; done; done
+for f in je-*.swift; do mv "$f" "je/${f#je-}"; done
+for f in ju-*.swift; do mv "$f" "ju/${f#ju-}"; done
+for f in s-*; do mv "$f" "sa/${f#s-}"; done
+mv JetUI.h sa/*.h shims/
+printf 'module JetUIShims { header "JetUI.h"\n export * }\nmodule ASKShims { header "ASKShims.h"\n export * }\nmodule PrivateShims { header "PrivateShims.h"\n export * }\n' > shims/module.modulemap
+sort need.h > need.txt
+#PRUNE
+python3 --version
+mod() { # mod <arch> <dir> <name> <files...>
+  local a=$1 d=$2 n=$3; shift 3; mkdir -p $d
+  xcrun swiftc -target $a-apple-macos15.0 -swift-version 5 -module-name $n -enable-library-evolution -parse-as-library -wmo -I $d -Xcc -fmodule-map-file=$R/shims/module.modulemap -emit-module -emit-module-path $d/$n.swiftmodule "$@" 2>&1 | grep 'error' | cut -c1-300 | sed "s/^/SY mod $n /" | head -30
+}
+deps() { # deps <arch>
+  mod $1 mA-$1 JetEngine je/*.swift
+  mod $1 mC-$1 JetEngine je/*.swift sa/JetEngine.swift
+  mod $1 mC-$1 JetUI ju/*.swift
+  for m in AppState GameCenterUI AppleMediaServicesUI FeatureFlags; do mod $1 mC-$1 $m sa/$m.swift; done
+}
+ask() { # ask <arch> <tier> <mode>
+  local a=$1 t=$2
+  python3 prune.py $t-$a $t ask-$t-$a.o $3 xcrun swiftc -target $a-apple-macos15.0 -swift-version 5 -module-name AppStoreKit -enable-library-evolution -parse-as-library -I m$t-$a -Xcc -fmodule-map-file=$R/shims/module.modulemap
+}
+report() { # report <label> <object>
+  test -f $2 || { echo "SY $1 NO OBJECT"; return; }
+  nm -gUj $2 | sort > $1.exp; comm -12 need.txt $1.exp > $1.hit
+  echo "SY $1 need $(wc -l < need.txt) exported $(wc -l < $1.exp) matched $(wc -l < $1.hit)"
+  gzip -9c $1.hit | base64 | tr -d '\n' | fold -w 200 | sed "s/^/SY $1 M /"; echo
+}
+deps x86_64
+BUDGET=150 ask x86_64 A prune; report x86_64-A ask-A-x86_64.o
+BUDGET=190 ask x86_64 C prune; report x86_64-C ask-C-x86_64.o
+deps arm64
+ask arm64 A strict; report arm64-A ask-A-arm64.o
+ask arm64 C strict; report arm64-C ask-C-arm64.o
+mkdir -p F; cp C/*.swift F/
+sed -i '' -e 's/^public struct AdamId {/public final class AdamId {/' -e 's/init(fromValue p0: T0_0, /init(_ p0: T0_0, /' F/*.swift
+echo "SY fault applied $(grep -c 'final class AdamId' F/ask_small_A.swift) $(cat F/*.swift | grep -c 'init(_ p0: T0_0, toValue')"
+python3 prune.py fault F fault.o strict xcrun swiftc -target x86_64-apple-macos15.0 -swift-version 5 -module-name AppStoreKit -enable-library-evolution -parse-as-library -I mC-x86_64 -Xcc -fmodule-map-file=$R/shims/module.modulemap
+report fault fault.o
+echo "SY end"
