@@ -73,16 +73,11 @@ func run() {
         }
         return NSCollectionViewItem()
     }
+    // An animated change to a view that is in no window does not show in the snapshot.
+    nested.animatePresenterChanges = false
     _ = otherView.dataSource?.collectionView(otherView, itemForRepresentedObjectAt: IndexPath(item: 0, section: 0))
     check("change from the cell provider waits", nested.snapshot().numberOfItems == 2)
     RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
-    var pinged = false
-    DispatchQueue.main.async { pinged = true }
-    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
-    print("SY diag names", other.names.count, "items", nested.snapshot().numberOfItems, "queue ran", pinged)
-    nested.animatePresenterChanges = false
-    other.contentDidChange?()
-    print("SY diag unanimated items", nested.snapshot().numberOfItems)
     check("and then applies", nested.snapshot().numberOfItems == 3)
 
     let loading = JULoadingViewController(label: "page", presentationContext: .placeholder, pageRenderMetrics: nil)

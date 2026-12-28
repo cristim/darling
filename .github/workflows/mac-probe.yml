@@ -54,7 +54,7 @@ jobs:
           cp JetUI.m out/x86_64/libJetEngine.dylib out/x86_64/JetEngine.swiftmodule old/
           build x86_64 old $(for f in $SRC; do echo old/$f; done); echo "SY old build exit $?"
           for t in jetui_views jetui_content; do
-            xcrun swiftc $F -target x86_64-apple-macos14 -I old -L old -lJetUI -lJetEngine old/$t.swift -module-name $t -o old/$t > old/$t.log 2>&1; echo "SY old compile $t $?"
-            perl -e 'alarm 60; exec @ARGV' old/$t > old/$t.run 2>&1; echo "SY old test $t exit $?"; grep -E '^SY (FAIL|checks)|Fatal|rror' old/$t.run | head -20 | sed 's/^SY/SY old/; /^SY/!s/^/SY old /'
+            xcrun swiftc $F -target x86_64-apple-macos14 -I old -L old -lJetUI -lJetEngine old/$t.swift -module-name $t -o old/$t -Xlinker -rpath -Xlinker $PWD/old > old/$t.log 2>&1; echo "SY old compile $t $?"
+            perl -e 'alarm 60; exec @ARGV' old/$t > old/$t.run 2>&1; echo "SY old test $t exit $?"; grep -E '^SY (FAIL|checks)|Fatal|rror|yld' old/$t.run | head -12; grep '^SY ok' old/$t.run | tail -1; tail -3 old/$t.run | sed 's/^SY/SY old/; /^SY/!s/^/SY old /'
           done
           echo "SY done"
