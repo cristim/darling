@@ -2197,6 +2197,9 @@ if (TARGET AMPDesktopUI AND DARLING_ARCHS_64BIT)
 	endforeach()
 endif()
 
+# NAScheduler of NetAppsUtilities
+darling_guest_test(netapps_scheduler ARCHS x86_64 i386 arm64)
+
 # The functions of PhotosFormats
 if (TARGET PhotosFormats AND DARLING_ARCHS_64BIT)
 	darling_guest_test(photosformats_functions ARCHS ${DARLING_ARCHS_64BIT} LIBRARIES UniformTypeIdentifiers)
