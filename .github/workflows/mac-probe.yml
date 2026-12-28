@@ -22,12 +22,12 @@ jobs:
           for f in s-*.swift; do mv "$f" "sa/StandIn${f#s-}"; done
           shim() { printf 'module %s { header "%s"\n export * }\n' "$1" "$2"; }
           { shim JetEngineShims JetEngineShims.h; shim JetUIShims ../inc/JetUI/JetUI.h; shim GameCenterUIShims ../inc/GameCenterUI/GameCenterUI.h
-            shim ASKShims s-ASKShims.h; shim PrivateShims s-PrivateShims.h; } | sed 's#header "JetEngineShims.h"#header "JetEngineShims.h"#' > shims/module.modulemap
+            shim ASKShims s-ASKShims.h; shim PrivateShims s-PrivateShims.h; } > shims/module.modulemap
           sort need.h > need.txt
           MM=-fmodule-map-file=$R/shims/module.modulemap
           P=/System/Library/PrivateFrameworks
           inm() { echo "$P/$1.framework/Versions/A/$1"; }
-          say() { grep -E 'error|warning: could not' | cut -c1-300 | sed "s/^/SY $1 /" | head -25; }
+          say() { grep -E 'error|ld:|Undefined|^ +"_|referenced from' | cut -c1-300 | sed "s/^/SY $1 /" | head -60; }
           cat > prune.py <<'PYEND'
           # Compiles AppStoreKit, takes out the declarations the errors point at, and repeats. Every removal is logged.
           import base64, collections, glob, gzip, os, re, subprocess, sys, time
@@ -132,8 +132,15 @@ jobs:
             "${CC[@]}" ASKObjC.m -o $O/ASKObjC.o 2>&1 | say "$a ASKObjC"
             "${LD[@]}" $O/ask.o $O/ASKObjC.o -Xlinker -needed_library -Xlinker $L/JetEngine -Xlinker -needed_library -Xlinker $L/JetUI \
               -Xlinker -needed_library -Xlinker $L/GameCenterUI -Xlinker -needed_library -Xlinker $L/AppState \
-              $L/libStandInJetEngine.dylib $L/libStandInAppleMediaServicesUI.dylib $L/libStandInFeatureFlags.dylib \
+              $L/libStandInJetEngine.dylib $L/libStandInAppleMediaServicesUI.dylib $L/libStandInFeatureFlags.dylib -framework Accounts \
               -Xlinker -install_name -Xlinker $(inm AppStoreKit) -o $L/AppStoreKit 2>&1 | say "$a AppStoreKit link"
+            if [ ! -f $L/AppStoreKit ]; then
+              echo "SY $a FALLBACK link with dynamic lookup, not deliverable"
+              "${LD[@]}" -Xlinker -undefined -Xlinker dynamic_lookup $O/ask.o $O/ASKObjC.o -Xlinker -needed_library -Xlinker $L/JetEngine -Xlinker -needed_library -Xlinker $L/JetUI \
+              -Xlinker -needed_library -Xlinker $L/GameCenterUI -Xlinker -needed_library -Xlinker $L/AppState \
+              $L/libStandInJetEngine.dylib $L/libStandInAppleMediaServicesUI.dylib $L/libStandInFeatureFlags.dylib -framework Accounts \
+              -Xlinker -install_name -Xlinker $(inm AppStoreKit) -o $L/AppStoreKit 2>&1 | say "$a AppStoreKit link"
+            fi
             if [ ! -f $L/AppStoreKit ]; then echo "SY $a NO LIBRARY"; return; fi
             nm -gUj $L/AppStoreKit | sort > out/$a/exports.txt
             comm -23 need.txt out/$a/exports.txt > out/$a/missing.txt

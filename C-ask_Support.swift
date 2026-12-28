@@ -18,6 +18,12 @@ import Darwin
 func notWrittenValue<T>(_ name: Swift.StaticString) -> T { notWritten(name) }
 
 public struct NotWrittenAction: JetEngine.ActionModel {}
+
+// JetEngine's type is not Hashable yet and one initializer takes a Set of it. The conformance is ours, under our name.
+extension JetEngine.MetricsFieldExclusionRequest: @retroactive Swift.Hashable {
+    public static func == (p0: JetEngine.MetricsFieldExclusionRequest, p1: JetEngine.MetricsFieldExclusionRequest) -> Swift.Bool { notWritten("MetricsFieldExclusionRequest.==") }
+    public func hash(into p0: inout Swift.Hasher) { notWritten("MetricsFieldExclusionRequest.hash") }
+}
 import JetUI
 import JetUIShims
 
