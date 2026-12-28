@@ -1,3 +1,4 @@
+// CFLAGS: -framework AppKit -framework Foundation -framework CoreFoundation -framework CoreGraphics -framework CoreText -framework QuartzCore
 // NSTextLineFragment (TextKit 2, public since macOS 12) lays one line out from an attributed string. A monospaced font
 // makes every position a multiple of one advance, so the expectations follow from the documented meaning of each
 // property and need no system values. Before this test the class forwarded every message to a stub that returned zero.
