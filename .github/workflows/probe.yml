@@ -11,6 +11,9 @@ jobs:
       with: {repository: darlinghq/darling, ref: 60353b5a4c097a77f32bb37a3d33df36b8e4d5fc, persist-credentials: false}
     - uses: actions/checkout@v4
       with: {repository: cristim/OpenSwiftUI, ref: ba58d0336466b0bb3319d27c20b9c336cc97fc5d, path: proof, persist-credentials: false}
+    - uses: actions/checkout@v4
+      with: {path: fix, persist-credentials: false}
+    - run: cp fix/ShareLink.swift .
     - name: Submodules
       env:
         GIT_LFS_SKIP_SMUDGE: 1
@@ -23,6 +26,7 @@ jobs:
         git fetch -q --depth 1 https://github.com/darlinghq/OpenSwiftUI.git 5ab024fbbe6389269eb3b56eaeb58957a2383ae0
         git checkout -q 5ab024fbbe6389269eb3b56eaeb58957a2383ae0
         cp -R ../../../proof/overlay/Sources/. Sources/
+        cp ../../../ShareLink.swift Sources/OpenSwiftUI/View/Sharing/
         git status --short
     - name: Dependencies
       run: |
