@@ -10,3 +10,4 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           clang -w -Itests tests/telephonyutilities_names.m -framework Foundation -o t && ./t
+          swiftc -module-name probe -Xlinker -export_dynamic probe/main.swift -o p && ./p; echo "size rc $?"
