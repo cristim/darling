@@ -1,4 +1,7 @@
 import AppKit
+import Foundation
+
+dlopen("/usr/lib/swift/libswiftAppKit.dylib", RTLD_NOW)
 
 let prefix = "$sSo31_NSTextFormattingViewControllerC6AppKitE"
 for suffix in ["8delegateAbCE8Delegate_pSgvs", "8delegateAbCE8Delegate_pSgvg", "8DelegateMp",
@@ -9,5 +12,8 @@ for suffix in ["8delegateAbCE8Delegate_pSgvs", "8delegateAbCE8Delegate_pSgvg", "
 }
 func size<T>(_ type: T.Type) -> Int { MemoryLayout<T>.size }
 if let type = _typeByName("So31_NSTextFormattingViewControllerC6AppKitE8Delegate_p") {
-    print("PASS delegate existential size \(size(type))")
+    print("PASS delegate existential size \(_openExistential(type, do: size))")
 } else { print("FAIL no delegate type") }
+let overlay = dlopen("/System/Library/Frameworks/_AppIntents_AppKit.framework/_AppIntents_AppKit", RTLD_NOW)
+let provider = "$sSo6NSViewC012_AppIntents_B3KitE26appEntityUIElementProviderSay0bC00bfG0VGAB_AE0bF17UIElementsContextVtcSgvs"
+print("\(overlay != nil && dlsym(overlay, provider) != nil ? "PASS" : "FAIL") provider setter, overlay loaded \(overlay != nil)")
