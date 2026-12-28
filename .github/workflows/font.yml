@@ -1,0 +1,26 @@
+name: launch arguments
+on:
+  push:
+    branches: [ci-proof/launch-args-mac-5]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          clang -Wno-everything -fno-objc-arc -framework AppKit -o probe probe.m
+          mkdir -p A.app/Contents/MacOS B.app/Contents/MacOS; cp probe A.app/Contents/MacOS/p; cp probe B.app/Contents/MacOS/p
+          plutil -create xml1 A.app/Contents/Info.plist; plutil -insert CFBundleIdentifier -string org.example.a A.app/Contents/Info.plist; plutil -insert CFBundleExecutable -string p A.app/Contents/Info.plist; plutil -insert CFBundlePackageType -string APPL A.app/Contents/Info.plist
+          cp A.app/Contents/Info.plist B.app/Contents/Info.plist; plutil -replace CFBundleIdentifier -string org.example.b B.app/Contents/Info.plist
+          plutil -insert CFBundleDocumentTypes -json '[{"CFBundleTypeName":"Movie","CFBundleTypeRole":"Viewer","CFBundleTypeExtensions":["mp4","*"]}]' B.app/Contents/Info.plist
+          cp -R B.app C.app; plutil -replace CFBundleIdentifier -string org.example.c C.app/Contents/Info.plist
+          plutil -replace CFBundleDocumentTypes -json '[{"CFBundleTypeName":"Movie","CFBundleTypeRole":"Viewer","CFBundleTypeExtensions":["mp4"],"NSDocumentClass":"Doc"}]' C.app/Contents/Info.plist
+          cp probe.m video.mp4; cp probe.m video.xyz
+          cp -R C.app D.app; plutil -replace CFBundleIdentifier -string org.example.d D.app/Contents/Info.plist
+          plutil -replace CFBundleDocumentTypes -json '[{"CFBundleTypeName":"Movie","CFBundleTypeRole":"Viewer","CFBundleTypeExtensions":["mp4"]},{"CFBundleTypeName":"Other","CFBundleTypeRole":"Editor","CFBundleTypeExtensions":["other"],"NSDocumentClass":"Doc"}]' D.app/Contents/Info.plist
+          cp -R C.app E.app; plutil -replace CFBundleIdentifier -string org.example.e E.app/Contents/Info.plist
+          plutil -replace CFBundleDocumentTypes -json '[{"CFBundleTypeName":"Movie","CFBundleTypeRole":"Viewer","CFBundleTypeExtensions":["mp4"],"NSDocumentClass":"NoSuchClass"}]' E.app/Contents/Info.plist
+          for a in B D E; do for f in video.mp4 video.xyz; do for p in "" 1; do echo "SAY == $a $f own=$p"; (if [ -n "$p" ]; then export OWN=1; fi; perl -e 'alarm 12; exec @ARGV' $PWD/$a.app/Contents/MacOS/p $PWD/$f 2>&1 | sed 's/^/SAY /'); done; done; done; echo "LAST exit 0"
