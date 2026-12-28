@@ -1,0 +1,51 @@
+diff -ruN a/Sources/OpenSwiftUI/View/Navigation/PathToken.swift b/Sources/OpenSwiftUI/View/Navigation/PathToken.swift
+--- a/Sources/OpenSwiftUI/View/Navigation/PathToken.swift	1970-01-01 01:00:00.000000000 +0100
++++ b/Sources/OpenSwiftUI/View/Navigation/PathToken.swift	2026-12-28 04:37:41.886748948 +0100
+@@ -0,0 +1,16 @@
++//
++//  PathToken.swift
++//  OpenSwiftUI
++//
++//  Status: Only the cases and conformances are known, from the names SwiftUI exports. What the data holds, and the
++//  label of navigationPath, which is also its key when encoded, are guesses.
++
++public import Foundation
++
++/// Guess: a place in a navigation hierarchy, serialized.
++@_spi(Private)
++@available(OpenSwiftUI_v4_0, *)
++public enum PathToken: Equatable, Codable {
++    case navigationPath(data: Data)
++    case pathTokens([Data])
++}
+diff -ruN a/Tests/OpenSwiftUITests/View/Navigation/PathTokenTests.swift b/Tests/OpenSwiftUITests/View/Navigation/PathTokenTests.swift
+--- a/Tests/OpenSwiftUITests/View/Navigation/PathTokenTests.swift	1970-01-01 01:00:00.000000000 +0100
++++ b/Tests/OpenSwiftUITests/View/Navigation/PathTokenTests.swift	2026-12-28 04:37:42.231743013 +0100
+@@ -0,0 +1,27 @@
++//
++//  PathTokenTests.swift
++//  OpenSwiftUITests
++
++import Foundation
++@_spi(Private) import OpenSwiftUI
++import OpenSwiftUITestsSupport
++import Testing
++
++@Suite(.tags(.aigc))
++struct PathTokenTests {
++    @Test
++    func casesWithTheSameDataDiffer() {
++        let data = Data([1, 2])
++        #expect(PathToken.navigationPath(data: data) == .navigationPath(data: data))
++        #expect(PathToken.navigationPath(data: data) != .navigationPath(data: Data([1])))
++        #expect(PathToken.navigationPath(data: data) != .pathTokens([data]))
++    }
++
++    @Test
++    func codingKeepsTheValue() throws {
++        for token in [PathToken.navigationPath(data: Data([1, 2])), .pathTokens([Data(), Data([3])])] {
++            let decoded = try JSONDecoder().decode(PathToken.self, from: JSONEncoder().encode(token))
++            #expect(decoded == token)
++        }
++    }
++}

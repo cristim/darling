@@ -1,0 +1,956 @@
+diff -ruN base/Sources/OpenSwiftUI/Accessibility/AccessibilityAttachmentMerging.swift tree/Sources/OpenSwiftUI/Accessibility/AccessibilityAttachmentMerging.swift
+--- base/Sources/OpenSwiftUI/Accessibility/AccessibilityAttachmentMerging.swift	2026-12-28 04:34:56.994133837 +0100
++++ tree/Sources/OpenSwiftUI/Accessibility/AccessibilityAttachmentMerging.swift	2026-12-28 04:37:18.014748047 +0100
+@@ -14,6 +14,9 @@
+         result.hint = outer.hint ?? hint
+         result.value = outer.value ?? value
+         result.textContentType = outer.textContentType ?? textContentType
++        #if os(macOS)
++        result.role = outer.role ?? role
++        #endif
+         result.frame = outer.frame ?? frame
+         result.traits = traits.union(outer.traits).subtracting(outer.removedTraits)
+         result.removedTraits = removedTraits.union(outer.removedTraits).subtracting(outer.traits)
+diff -ruN base/Sources/OpenSwiftUI/Accessibility/AccessibilityRole.swift tree/Sources/OpenSwiftUI/Accessibility/AccessibilityRole.swift
+--- base/Sources/OpenSwiftUI/Accessibility/AccessibilityRole.swift	1970-01-01 01:00:00.000000000 +0100
++++ tree/Sources/OpenSwiftUI/Accessibility/AccessibilityRole.swift	2026-12-28 04:37:18.014910710 +0100
+@@ -0,0 +1,14 @@
++// Copyright (C) 2026 Lubos Dolezel
++
++#if os(macOS)
++public import AppKit
++public import OpenSwiftUICore
++
++@available(OpenSwiftUI_v1_0, *)
++extension ModifiedContent where Modifier == AccessibilityAttachmentModifier {
++    /// Sets the role that assistive technologies see for this element.
++    nonisolated public func accessibilityRole(_ role: NSAccessibility.Role) -> ModifiedContent<Content, Modifier> {
++        updatingAttachment { $0.role = role }
++    }
++}
++#endif
+diff -ruN base/Sources/OpenSwiftUI/App/Scene/SceneList.swift tree/Sources/OpenSwiftUI/App/Scene/SceneList.swift
+--- base/Sources/OpenSwiftUI/App/Scene/SceneList.swift	2026-12-28 04:34:57.043132651 +0100
++++ tree/Sources/OpenSwiftUI/App/Scene/SceneList.swift	2026-12-28 04:37:18.017081505 +0100
+@@ -35,7 +35,7 @@
+         items.first { item in
+             switch item.value {
+             case .windowGroup, .singleWindow:
+-                true
++                item.defaultVisibility != .hidden
+             case .settings, .menuBarExtra:
+                 false
+             }
+@@ -88,6 +88,7 @@
+         var unifiedToolbarShowsTitle: Bool?
+         var windowLevel: WindowLevelRole?
+         var isMovableByBackground: Bool?
++        var defaultVisibility = Visibility.automatic
+         // var restorationBehavior: SceneRestorationBehavior.Role
+         // var windowManagerRole: WindowManagerRole
+         #if os(iOS) || os(visionOS)
+diff -ruN base/Sources/OpenSwiftUI/App/Window/WindowBehaviors.swift tree/Sources/OpenSwiftUI/App/Window/WindowBehaviors.swift
+--- base/Sources/OpenSwiftUI/App/Window/WindowBehaviors.swift	2026-12-28 04:35:52.609861029 +0100
++++ tree/Sources/OpenSwiftUI/App/Window/WindowBehaviors.swift	2026-12-28 04:37:18.015527991 +0100
+@@ -55,6 +55,20 @@
+     }
+ }
+ 
++// MARK: - Scene + defaultVisibility
++
++@available(OpenSwiftUI_v6_0, *)
++@available(iOS, unavailable)
++@available(tvOS, unavailable)
++@available(watchOS, unavailable)
++@available(visionOS, unavailable)
++extension Scene {
++    /// With `.hidden`, the app does not open a window of this scene at launch.
++    nonisolated public func defaultVisibility(_ visibility: Visibility) -> some Scene {
++        modifier(WindowDefaultsPropertyModifier(property: .visibility(visibility)))
++    }
++}
++
+ // MARK: - WindowInteractionBehavior
+ 
+ /// A switch for one thing a user can do with a window.
+diff -ruN base/Sources/OpenSwiftUI/App/Window/WindowDefaults.swift tree/Sources/OpenSwiftUI/App/Window/WindowDefaults.swift
+--- base/Sources/OpenSwiftUI/App/Window/WindowDefaults.swift	2026-12-28 04:34:57.036132821 +0100
++++ tree/Sources/OpenSwiftUI/App/Window/WindowDefaults.swift	2026-12-28 04:37:18.016171979 +0100
+@@ -202,6 +202,7 @@
+         case unifiedToolbarShowsTitle(Bool?)
+         case level(WindowLevelRole?)
+         case movableByBackground(Bool?)
++        case visibility(Visibility)
+     }
+ 
+     var property: Property
+@@ -250,6 +251,8 @@
+                     item.windowLevel = level
+                 case let .movableByBackground(isMovable):
+                     item.isMovableByBackground = isMovable
++                case let .visibility(visibility):
++                    item.defaultVisibility = visibility
+                 }
+                 return item
+             })
+diff -ruN base/Sources/OpenSwiftUI/Integration/Hosting/AppKit/View/NSHostingView.swift tree/Sources/OpenSwiftUI/Integration/Hosting/AppKit/View/NSHostingView.swift
+--- base/Sources/OpenSwiftUI/Integration/Hosting/AppKit/View/NSHostingView.swift	2026-12-28 04:34:56.970134419 +0100
++++ tree/Sources/OpenSwiftUI/Integration/Hosting/AppKit/View/NSHostingView.swift	2026-12-28 04:37:18.013645108 +0100
+@@ -88,9 +88,9 @@
+                 element.setAccessibilityCustomActions(customActions)
+             }
+             #if OPENSWIFTUI_DARLING
+-            element.setAccessibilityRole("AXGroup")
++            element.setAccessibilityRole(attachment.role?.rawValue ?? "AXGroup")
+             #else
+-            element.setAccessibilityRole(.group)
++            element.setAccessibilityRole(attachment.role ?? .group)
+             #endif
+             element.setAccessibilityElement(true)
+             if let identifier = attachment.identifier {
+@@ -1513,6 +1513,10 @@
+             environment = EnvironmentValues()
+             environment.configureForRoot()
+         }
++        // A host outside a window keeps the one it inherits.
++        if let window {
++            environment.undoManager = window.undoManager
++        }
+         if let environmentOverride {
+             environment.plist.override(with: environmentOverride.plist)
+         }
+diff -ruN base/Sources/OpenSwiftUI/Integration/Hosting/UndoManagerEnvironment.swift tree/Sources/OpenSwiftUI/Integration/Hosting/UndoManagerEnvironment.swift
+--- base/Sources/OpenSwiftUI/Integration/Hosting/UndoManagerEnvironment.swift	1970-01-01 01:00:00.000000000 +0100
++++ tree/Sources/OpenSwiftUI/Integration/Hosting/UndoManagerEnvironment.swift	2026-12-28 04:37:18.012828915 +0100
+@@ -0,0 +1,18 @@
++// Copyright (C) 2026 Lubos Dolezel
++
++public import Foundation
++public import OpenSwiftUICore
++
++private struct UndoManagerKey: EnvironmentKey {
++    static var defaultValue: UndoManager? { nil }
++}
++
++@available(OpenSwiftUI_v1_0, *)
++extension EnvironmentValues {
++    /// The undo manager of the window the view is in.
++    // Only the AppKit hosting view sets it.
++    public internal(set) var undoManager: UndoManager? {
++        get { self[UndoManagerKey.self] }
++        set { self[UndoManagerKey.self] = newValue }
++    }
++}
+diff -ruN base/Sources/OpenSwiftUI/View/LabelContent/AccessibilityLabeledContent.swift tree/Sources/OpenSwiftUI/View/LabelContent/AccessibilityLabeledContent.swift
+--- base/Sources/OpenSwiftUI/View/LabelContent/AccessibilityLabeledContent.swift	2026-12-28 04:34:56.984134080 +0100
++++ tree/Sources/OpenSwiftUI/View/LabelContent/AccessibilityLabeledContent.swift	2026-12-28 04:37:18.014551675 +0100
+@@ -6,6 +6,9 @@
+ //  Status: WIP
+ //  ID: 28161D0154DF546094400EFEC8044F4B (SwiftUI)
+ 
++#if os(macOS)
++import AppKit
++#endif
+ import OpenAttributeGraphShims
+ import OpenCoreGraphicsShims
+ @_spi(ForOpenSwiftUIOnly)
+@@ -221,6 +224,9 @@
+     var value: Label?
+     /// AppKit has no public property for it, so no element reports it.
+     var textContentType: AccessibilityTextContentType?
++    #if os(macOS)
++    var role: NSAccessibility.Role?
++    #endif
+     var behavior: AccessibilityChildBehavior?
+     var actions: [Action] = []
+     var showMenu: (() -> Void)?
+@@ -242,7 +248,12 @@
+     }
+ 
+     var hasContent: Bool {
+-        identifier != nil || label != nil || hint != nil || value != nil || !actions.isEmpty ||
++        #if os(macOS)
++        if role != nil {
++            return true
++        }
++        #endif
++        return identifier != nil || label != nil || hint != nil || value != nil || !actions.isEmpty ||
+             showMenu != nil || escape != nil || delete != nil ||
+             adjust != nil || !focusRequests.isEmpty
+     }
+diff -ruN base/Sources/OpenSwiftUI/View/List/AppKitList.swift tree/Sources/OpenSwiftUI/View/List/AppKitList.swift
+--- base/Sources/OpenSwiftUI/View/List/AppKitList.swift	2026-12-28 04:34:56.960134662 +0100
++++ tree/Sources/OpenSwiftUI/View/List/AppKitList.swift	2026-12-28 04:37:18.012793415 +0100
+@@ -234,6 +234,7 @@
+         let customBackground = row.content[ListRowBackgroundTraitKey.self]
+         let background = rowBackground(selected: selected, index: row.index, hasCustom: customBackground != nil)
+         let badge = row.content[BadgeTraitKey.self]
++        let level = row.content[BadgeLevelTraitKey.self]
+         let margin: CGFloat = style.insetsRows ? 8 : 0
+         // Always the same stacks, so that a row keeps its state when its badge comes or goes.
+         // The inner one keeps a Divider row horizontal.
+@@ -242,9 +243,12 @@
+                 .frame(maxWidth: .infinity, alignment: .leading)
+             if badge != 0 {
+                 Text(verbatim: String(badge))
+-                    .foregroundColor(.secondary)
++                    .foregroundColor(level == .increased ? .white
++                        : level == .decreased ? Color.secondary.opacity(0.5) : .secondary)
+                     .accessibilityHidden(false)
+                     .accessibilityLabel(String(badge))
++                    .padding(.horizontal, level == .increased ? 6 : 0)
++                    .background(level == .increased ? Capsule().fill(Color.red) : nil, alignment: .center)
+             }
+         }
+         let view = separatedRow(row, content: content
+diff -ruN base/Sources/OpenSwiftUI/View/List/BadgeProminence.swift tree/Sources/OpenSwiftUI/View/List/BadgeProminence.swift
+--- base/Sources/OpenSwiftUI/View/List/BadgeProminence.swift	1970-01-01 01:00:00.000000000 +0100
++++ tree/Sources/OpenSwiftUI/View/List/BadgeProminence.swift	2026-12-28 04:37:18.012185010 +0100
+@@ -0,0 +1,60 @@
++// Copyright (C) 2026 Lubos Dolezel
++
++public import OpenSwiftUICore
++
++// Without availability, so that lists of any OS can carry it.
++enum BadgeLevel {
++    case decreased
++    case standard
++    case increased
++}
++
++/// How much a badge asks for attention.
++@available(OpenSwiftUI_v5_0, *)
++@available(watchOS, unavailable)
++@available(tvOS, unavailable)
++public struct BadgeProminence: Hashable, Sendable {
++    var level: BadgeLevel
++
++    /// For information that asks nothing of the reader.
++    public static let decreased = BadgeProminence(level: .decreased)
++
++    /// The prominence a badge has unless another is asked for.
++    public static let standard = BadgeProminence(level: .standard)
++
++    /// For a count of things that need action.
++    public static let increased = BadgeProminence(level: .increased)
++}
++
++private struct BadgeLevelKey: EnvironmentKey {
++    static var defaultValue: BadgeLevel { .standard }
++}
++
++extension EnvironmentValues {
++    var badgeLevel: BadgeLevel {
++        get { self[BadgeLevelKey.self] }
++        set { self[BadgeLevelKey.self] = newValue }
++    }
++}
++
++@available(OpenSwiftUI_v5_0, *)
++@available(watchOS, unavailable)
++@available(tvOS, unavailable)
++extension View {
++    /// Sets the prominence of the badges this view makes.
++    @inlinable
++    nonisolated public func badgeProminence(_ prominence: BadgeProminence) -> some View {
++        environment(\.badgeProminence, prominence)
++    }
++}
++
++@available(OpenSwiftUI_v5_0, *)
++@available(watchOS, unavailable)
++@available(tvOS, unavailable)
++extension EnvironmentValues {
++    /// The prominence of badges, `.standard` unless set.
++    public var badgeProminence: BadgeProminence {
++        get { BadgeProminence(level: badgeLevel) }
++        set { badgeLevel = newValue.level }
++    }
++}
+diff -ruN base/Sources/OpenSwiftUI/View/List/ListBadge.swift tree/Sources/OpenSwiftUI/View/List/ListBadge.swift
+--- base/Sources/OpenSwiftUI/View/List/ListBadge.swift	2026-12-28 04:34:56.951134880 +0100
++++ tree/Sources/OpenSwiftUI/View/List/ListBadge.swift	2026-12-28 04:37:18.012330882 +0100
+@@ -10,12 +10,35 @@
+ @available(*, unavailable)
+ extension BadgeTraitKey: Sendable {}
+ 
++struct BadgeLevelTraitKey: _ViewTraitKey {
++    static var defaultValue: BadgeLevel { .standard }
++}
++
++@available(*, unavailable)
++extension BadgeLevelTraitKey: Sendable {}
++
++// The list draws the badge outside the row, where the row's environment does not reach.
++private struct BadgeModifier: ViewModifier {
++    @Environment(\.badgeLevel) private var level
++    let count: Int
++
++    nonisolated init(count: Int) {
++        self.count = count
++    }
++
++    func body(content: Content) -> some View {
++        content
++            .modifier(_TraitWritingModifier<BadgeTraitKey>(value: count))
++            .modifier(_TraitWritingModifier<BadgeLevelTraitKey>(value: level))
++    }
++}
++
+ @available(iOS 15.0, macOS 12.0, *)
+ @available(watchOS, unavailable)
+ @available(tvOS, unavailable)
+ extension View {
+     /// Shows a count at the trailing edge of this view's list row. Zero shows nothing.
+     nonisolated public func badge(_ count: Int) -> some View {
+-        modifier(_TraitWritingModifier<BadgeTraitKey>(value: count))
++        modifier(BadgeModifier(count: count))
+     }
+ }
+diff -ruN base/Sources/OpenSwiftUI/View/List/SidebarRowSize.swift tree/Sources/OpenSwiftUI/View/List/SidebarRowSize.swift
+--- base/Sources/OpenSwiftUI/View/List/SidebarRowSize.swift	1970-01-01 01:00:00.000000000 +0100
++++ tree/Sources/OpenSwiftUI/View/List/SidebarRowSize.swift	2026-12-28 04:37:18.012099678 +0100
+@@ -0,0 +1,25 @@
++// Copyright (C) 2026 Lubos Dolezel
++
++public import OpenSwiftUICore
++
++/// How large the rows of a sidebar are.
++@available(OpenSwiftUI_v4_0, *)
++public enum SidebarRowSize: Sendable {
++    case small
++    case medium
++    case large
++}
++
++private struct SidebarRowSizeKey: EnvironmentKey {
++    static var defaultValue: SidebarRowSize { .medium }
++}
++
++@available(OpenSwiftUI_v4_0, *)
++extension EnvironmentValues {
++    /// The row size of sidebars in this environment, `.medium` unless set.
++    // No effect yet: sidebar lists do not size their rows by it.
++    public var sidebarRowSize: SidebarRowSize {
++        get { self[SidebarRowSizeKey.self] }
++        set { self[SidebarRowSizeKey.self] = newValue }
++    }
++}
+diff -ruN base/Sources/OpenSwiftUI/View/Navigation/NavigationModifiers.swift tree/Sources/OpenSwiftUI/View/Navigation/NavigationModifiers.swift
+--- base/Sources/OpenSwiftUI/View/Navigation/NavigationModifiers.swift	2026-12-28 04:34:57.026133063 +0100
++++ tree/Sources/OpenSwiftUI/View/Navigation/NavigationModifiers.swift	2026-12-28 04:37:18.015361744 +0100
+@@ -36,6 +36,11 @@
+     nonisolated public func navigationSubtitle<S>(_ subtitle: S) -> some View where S: StringProtocol {
+         preference(key: NavigationSubtitleKey.self, value: Text(subtitle))
+     }
++
++    /// The second line under the window's title, from a text view.
++    nonisolated public func navigationSubtitle(_ subtitle: Text) -> some View {
++        preference(key: NavigationSubtitleKey.self, value: subtitle)
++    }
+ }
+ 
+ // MARK: - navigationDestination
+diff -ruN base/Sources/OpenSwiftUI/View/Toolbar/AppKitToolbarBridge.swift tree/Sources/OpenSwiftUI/View/Toolbar/AppKitToolbarBridge.swift
+--- base/Sources/OpenSwiftUI/View/Toolbar/AppKitToolbarBridge.swift	2026-12-28 04:34:57.050132482 +0100
++++ tree/Sources/OpenSwiftUI/View/Toolbar/AppKitToolbarBridge.swift	2026-12-28 04:37:18.017940447 +0100
+@@ -70,7 +70,7 @@
+         views = Dictionary(uniqueKeysWithValues: entries.map { entry in
+             let view = entry.item.element.view.styleContext(.toolbar)
+                 .fixedSize()
+-            return (entry.identifier, AnyView(view))
++            return (entry.identifier, Self.styled(view, by: entry.item.environment))
+         })
+         environments = Dictionary(uniqueKeysWithValues: entries.map { ($0.identifier, $0.item.environment) })
+ 
+@@ -120,6 +120,18 @@
+         survivingHosts.removeAll()
+     }
+ 
++    private static func styled(_ view: some View, by environment: EnvironmentValues) -> AnyView {
++        guard #available(OpenSwiftUI_v6_0, *) else {
++            return AnyView(view)
++        }
++        return switch environment.toolbarLabelParts {
++        case .titleAndIcon: AnyView(view.labelStyle(TitleAndIconLabelStyle()))
++        case .iconOnly: AnyView(view.labelStyle(IconOnlyLabelStyle()))
++        case .titleOnly: AnyView(view.labelStyle(TitleOnlyLabelStyle()))
++        case .automatic, nil: AnyView(view)
++        }
++    }
++
+     private static let namedPrefix = "org.darlinghq.openswiftui.toolbar.id."
+ 
+     // An item with an id keeps its identifier when others come and go. Equal
+diff -ruN base/Sources/OpenSwiftUI/View/Toolbar/ToolbarLabelStyle.swift tree/Sources/OpenSwiftUI/View/Toolbar/ToolbarLabelStyle.swift
+--- base/Sources/OpenSwiftUI/View/Toolbar/ToolbarLabelStyle.swift	1970-01-01 01:00:00.000000000 +0100
++++ tree/Sources/OpenSwiftUI/View/Toolbar/ToolbarLabelStyle.swift	2026-12-28 04:37:18.017219252 +0100
+@@ -0,0 +1,54 @@
++// Copyright (C) 2026 Lubos Dolezel
++
++public import OpenSwiftUICore
++
++/// Which parts of its labels a window's toolbar shows.
++@available(OpenSwiftUI_v6_0, *)
++public struct ToolbarLabelStyle: Sendable, Equatable {
++    enum Parts {
++        case automatic
++        case titleAndIcon
++        case iconOnly
++        case titleOnly
++    }
++
++    var parts: Parts
++
++    /// What the toolbar shows without being asked.
++    public static var automatic: ToolbarLabelStyle { .init(parts: .automatic) }
++
++    @available(iOS, unavailable)
++    @available(tvOS, unavailable)
++    @available(watchOS, unavailable)
++    public static var titleAndIcon: ToolbarLabelStyle { .init(parts: .titleAndIcon) }
++
++    @available(iOS, unavailable)
++    @available(tvOS, unavailable)
++    @available(watchOS, unavailable)
++    public static var iconOnly: ToolbarLabelStyle { .init(parts: .iconOnly) }
++
++    @available(iOS, unavailable)
++    @available(tvOS, unavailable)
++    @available(watchOS, unavailable)
++    public static var titleOnly: ToolbarLabelStyle { .init(parts: .titleOnly) }
++}
++
++private struct ToolbarLabelPartsKey: EnvironmentKey {
++    static var defaultValue: ToolbarLabelStyle.Parts? { nil }
++}
++
++@available(OpenSwiftUI_v6_0, *)
++extension EnvironmentValues {
++    var toolbarLabelParts: ToolbarLabelStyle.Parts? {
++        get { self[ToolbarLabelPartsKey.self] }
++        set { self[ToolbarLabelPartsKey.self] = newValue }
++    }
++}
++
++@available(OpenSwiftUI_v6_0, *)
++extension Scene {
++    /// Shows these parts of the labels in the toolbars of this scene's windows.
++    nonisolated public func windowToolbarLabelStyle(fixed: ToolbarLabelStyle) -> some Scene {
++        environment(\.toolbarLabelParts, fixed.parts)
++    }
++}
+diff -ruN base/Sources/OpenSwiftUICore/Data/Preference/AnchorWritingModifier.swift tree/Sources/OpenSwiftUICore/Data/Preference/AnchorWritingModifier.swift
+--- base/Sources/OpenSwiftUICore/Data/Preference/AnchorWritingModifier.swift	2026-12-28 04:34:57.010133450 +0100
++++ tree/Sources/OpenSwiftUICore/Data/Preference/AnchorWritingModifier.swift	2026-12-28 04:37:18.015208413 +0100
+@@ -77,13 +77,26 @@
+     }
+ }
+ 
+-// MARK: - AnchorTransformModifier
++// MARK: - _AnchorTransformModifier
+ 
+-private struct AnchorTransformModifier<AnchorValue, Key>: ViewModifier, MultiViewModifier, PrimitiveViewModifier where Key: PreferenceKey {
+-    var anchor: Anchor<AnchorValue>.Source
+-    var transform: (inout Key.Value, Anchor<AnchorValue>) -> Void
++/// A modifier that edits a preference with an anchor in the coordinate space of
++/// the content.
++@available(OpenSwiftUI_v1_0, *)
++@frozen
++public struct _AnchorTransformModifier<AnchorValue, Key>: ViewModifier, MultiViewModifier, PrimitiveViewModifier where Key: PreferenceKey {
++    public typealias Body = Never
++
++    public var anchor: Anchor<AnchorValue>.Source
++
++    public var transform: (inout Key.Value, Anchor<AnchorValue>) -> Void
++
++    @inlinable
++    public init(anchor: Anchor<AnchorValue>.Source, transform: @escaping (inout Key.Value, Anchor<AnchorValue>) -> Void) {
++        self.anchor = anchor
++        self.transform = transform
++    }
+ 
+-    nonisolated static func _makeView(
++    nonisolated public static func _makeView(
+         modifier: _GraphValue<Self>,
+         inputs: _ViewInputs,
+         body: @escaping (_Graph, _ViewInputs) -> _ViewOutputs
+@@ -103,10 +116,13 @@
+     }
+ }
+ 
++@available(*, unavailable)
++extension _AnchorTransformModifier: Sendable {}
++
+ // MARK: - AnchorTransform
+ 
+ private struct AnchorTransform<AnchorValue, Key>: Rule, AsyncAttribute where Key: PreferenceKey {
+-    @Attribute var modifier: AnchorTransformModifier<AnchorValue, Key>
++    @Attribute var modifier: _AnchorTransformModifier<AnchorValue, Key>
+     @Attribute var position: ViewOrigin
+     @Attribute var size: CGSize
+     @Attribute var transform: ViewTransform
+@@ -155,11 +171,12 @@
+     ///   - transform: Edits the value, given the anchor.
+     ///
+     /// See https://developer.apple.com/documentation/swiftui/view/transformanchorpreference(key:value:transform:)
++    @inlinable
+     nonisolated public func transformAnchorPreference<A, K>(
+         key _: K.Type = K.self,
+         value: Anchor<A>.Source,
+         transform: @escaping (inout K.Value, Anchor<A>) -> Void
+     ) -> some View where K: PreferenceKey {
+-        modifier(AnchorTransformModifier<A, K>(anchor: value, transform: transform))
++        modifier(_AnchorTransformModifier<A, K>(anchor: value, transform: transform))
+     }
+ }
+diff -ruN base/Tests/OpenSwiftUITests/Accessibility/AccessibilityRoleTests.swift tree/Tests/OpenSwiftUITests/Accessibility/AccessibilityRoleTests.swift
+--- base/Tests/OpenSwiftUITests/Accessibility/AccessibilityRoleTests.swift	1970-01-01 01:00:00.000000000 +0100
++++ tree/Tests/OpenSwiftUITests/Accessibility/AccessibilityRoleTests.swift	2026-12-28 04:37:18.018028987 +0100
+@@ -0,0 +1,53 @@
++// Copyright (C) 2026 Lubos Dolezel
++
++#if os(macOS)
++import AppKit
++@testable import OpenSwiftUI
++import OpenSwiftUITestsSupport
++import Testing
++
++@MainActor
++@Suite(.tags(.aigc))
++struct AccessibilityRoleTests {
++    private var box: some View {
++        Color.red.frame(width: 40, height: 20)
++    }
++
++    private func element(_ content: some View) throws -> NSAccessibilityElement {
++        _ = NSApplication.shared
++        let frame = CGRect(x: 0, y: 0, width: 200, height: 100)
++        let window = NSWindow(contentRect: frame, styleMask: [.borderless], backing: .buffered, defer: false)
++        window.isReleasedWhenClosed = false
++        let host = NSHostingView(rootView: content)
++        host.frame = frame
++        window.contentView = host
++        defer { window.close() }
++        host.layoutSubtreeIfNeeded()
++        let elements = (host.accessibilityChildren() ?? []).compactMap { $0 as? NSAccessibilityElement }
++        #expect(elements.count == 1)
++        return try #require(elements.first)
++    }
++
++    @Test
++    func theElementHasTheRoleThatWasSet() throws {
++        #expect(try element(box.accessibilityLabel("Go")).accessibilityRole() == .group)
++        #expect(try element(box.accessibilityLabel("Go").accessibilityRole(.button)).accessibilityRole() == .button)
++    }
++
++    @Test
++    func aRoleAloneMakesAnElement() throws {
++        let element = try element(box.accessibilityAddTraits([]).accessibilityRole(.button))
++        #expect(element.accessibilityRole() == .button)
++    }
++
++    @Test
++    func mergingKeepsTheRoleAndPrefersTheOuterOne() {
++        var inner = AccessibilityAttachment(label: .verbatim("l"))
++        inner.role = .button
++        var outer = AccessibilityAttachment(hint: .verbatim("h"))
++        #expect(inner.overridden(by: outer).role == .button)
++        outer.role = .link
++        #expect(inner.overridden(by: outer).role == .link)
++    }
++}
++#endif
+diff -ruN base/Tests/OpenSwiftUITests/App/SceneDefaultVisibilityTests.swift tree/Tests/OpenSwiftUITests/App/SceneDefaultVisibilityTests.swift
+--- base/Tests/OpenSwiftUITests/App/SceneDefaultVisibilityTests.swift	1970-01-01 01:00:00.000000000 +0100
++++ tree/Tests/OpenSwiftUITests/App/SceneDefaultVisibilityTests.swift	2026-12-28 04:37:18.018079361 +0100
+@@ -0,0 +1,43 @@
++// Copyright (C) 2026 Lubos Dolezel
++
++#if os(macOS)
++@testable import OpenSwiftUI
++import OpenSwiftUITestsSupport
++import Testing
++
++@MainActor
++@Suite(.tags(.aigc))
++struct SceneDefaultVisibilityTests {
++    private struct HiddenFirstApp: App {
++        var body: some Scene {
++            Window("First", id: "first") { EmptyView() }
++                .defaultVisibility(.hidden)
++            Window("Second", id: "second") { EmptyView() }
++                .defaultVisibility(.visible)
++        }
++    }
++
++    private struct HiddenApp: App {
++        var body: some Scene {
++            Window("First", id: "first") { EmptyView() }
++                .defaultVisibility(.hidden)
++        }
++    }
++
++    private func list(of app: some App) throws -> SceneList {
++        let graph = AppGraph(app: app)
++        graph.instantiate()
++        return try #require(graph.rootSceneList)
++    }
++
++    @Test
++    func aHiddenSceneIsNotShownAtLaunch() throws {
++        let list = try list(of: HiddenFirstApp())
++        #expect(list.items.map(\.defaultVisibility) == [.hidden, .visible])
++        #expect(list.primaryItem?.id == .string("second"))
++        // openWindow still finds it.
++        #expect(list.windowScene(id: "first") != nil)
++        #expect(try self.list(of: HiddenApp()).primaryItem == nil)
++    }
++}
++#endif
+diff -ruN base/Tests/OpenSwiftUITests/View/ListBadgeTests.swift tree/Tests/OpenSwiftUITests/View/ListBadgeTests.swift
+--- base/Tests/OpenSwiftUITests/View/ListBadgeTests.swift	2026-12-28 04:34:57.056132337 +0100
++++ tree/Tests/OpenSwiftUITests/View/ListBadgeTests.swift	2026-12-28 04:37:18.018498146 +0100
+@@ -47,10 +47,83 @@
+     elements(in: view).compactMap { $0.accessibilityLabel() }.filter { !$0.isEmpty }
+ }
+ 
++/// How red and how dark the pixels around each badge "3" of the hosted view are, from the top row down.
+ @MainActor
+-@Suite(.disabled(if: attributeGraphVendor == .oag), .tags(.aigc))
++private func badges(of content: some View) throws -> [(red: Int, ink: CGFloat)] {
++    _ = NSApplication.shared
++    let frame = CGRect(x: 0, y: 0, width: 200, height: 160)
++    let window = NSWindow(contentRect: frame, styleMask: [.titled], backing: .buffered, defer: false)
++    window.isReleasedWhenClosed = false
++    window.appearance = NSAppearance(named: .aqua)
++    defer { window.close() }
++    let host = NSHostingView(rootView: content)
++    host.frame = frame
++    window.contentView = host
++    let end = Date().addingTimeInterval(1)
++    repeat {
++        host.layoutSubtreeIfNeeded()
++        RunLoop.current.run(until: Date().addingTimeInterval(0.02))
++    } while Date() < end
++    let image = try #require(host.bitmapImageRepForCachingDisplay(in: host.bounds))
++    host.cacheDisplay(in: host.bounds, to: image)
++    let scale = CGFloat(image.pixelsWide) / host.bounds.width
++    let rects = elements(in: host)
++        .filter { $0.accessibilityLabel() == "3" }
++        .map { host.convert(window.convertFromScreen($0.accessibilityFrame()), from: nil) }
++        .sorted { $0.minY < $1.minY }
++    return rects.map { rect in
++        let area = rect.insetBy(dx: -4, dy: 0)
++        var red = 0
++        var ink: CGFloat = 0
++        for x in Int(area.minX * scale) ..< min(Int(area.maxX * scale), image.pixelsWide) {
++            for y in Int(area.minY * scale) ..< Int(area.maxY * scale) {
++                guard let color = image.colorAt(x: x, y: y)?.usingColorSpace(.sRGB) else { continue }
++                if color.redComponent > 0.6, color.greenComponent < 0.45, color.blueComponent < 0.45 {
++                    red += 1
++                }
++                // An undrawn pixel is transparent.
++                let luma = (color.redComponent + color.greenComponent + color.blueComponent) / 3
++                ink += color.alphaComponent * (1 - luma)
++            }
++        }
++        return (red, ink)
++    }
++}
++
++@available(OpenSwiftUI_v5_0, *)
++private struct ProminentRows: View {
++    var body: some View {
++        List {
++            Color.clear.frame(height: 30).badge(3).badgeProminence(.increased)
++            Color.clear.frame(height: 30).badge(3)
++            Color.clear.frame(height: 30).badge(3).badgeProminence(.decreased)
++        }
++        .listStyle(.plain)
++    }
++}
++
++@MainActor
++@Suite(.serialized, .disabled(if: attributeGraphVendor == .oag), .tags(.aigc))
+ struct ListBadgeTests {
+     @Test
++    func theProminenceOfARowDecidesHowItsBadgeIsDrawn() throws {
++        guard #available(OpenSwiftUI_v5_0, *) else { return }
++        let rows = try badges(of: ProminentRows())
++        try #require(rows.count == 3)
++        #expect(rows[0].red > 20)
++        #expect(rows[1].red == 0 && rows[2].red == 0)
++        #expect(rows[2].ink > 0 && rows[2].ink < rows[1].ink * 0.8)
++    }
++
++    @Test
++    func theProminenceOfTheListReachesItsBadges() throws {
++        guard #available(OpenSwiftUI_v5_0, *) else { return }
++        let list = List { Color.clear.frame(height: 30).badge(3) }.listStyle(.plain)
++        #expect(try badges(of: list).map { $0.red > 20 } == [false])
++        #expect(try badges(of: list.badgeProminence(.increased)).map { $0.red > 20 } == [true])
++    }
++
++    @Test
+     func rowsShowNonZeroBadgesAndKeepTheirState() {
+         guard #available(macOS 12.0, *) else { return }
+         _ = NSApplication.shared
+diff -ruN base/Tests/OpenSwiftUITests/View/Navigation/NavigationTitleTests.swift tree/Tests/OpenSwiftUITests/View/Navigation/NavigationTitleTests.swift
+--- base/Tests/OpenSwiftUITests/View/Navigation/NavigationTitleTests.swift	2026-12-28 04:34:57.064132143 +0100
++++ tree/Tests/OpenSwiftUITests/View/Navigation/NavigationTitleTests.swift	2026-12-28 04:37:18.018294399 +0100
+@@ -89,6 +89,26 @@
+     }
+ 
+     @Test
++    func aTextSubtitleReachesTheWindow() async throws {
++        guard #available(macOS 11.0, *) else { return }
++        _ = NSApplication.shared
++        let frame = CGRect(x: 0, y: 0, width: 300, height: 200)
++        let window = NSWindow(contentRect: frame, styleMask: [.titled], backing: .buffered, defer: false)
++        window.isReleasedWhenClosed = false
++        defer { window.close() }
++        let host = NSHostingView(rootView: Color.blue.navigationSubtitle(Text(verbatim: "5 items")))
++        host.sizingOptions = []
++        host.frame = frame
++        window.contentView = host
++        let end = Date().addingTimeInterval(3)
++        while window.subtitle != "5 items", Date() < end {
++            host.layoutSubtreeIfNeeded()
++            try await Task.sleep(nanoseconds: 20_000_000)
++        }
++        #expect(window.subtitle == "5 items")
++    }
++
++    @Test
+     func hiddenVisibilityHidesTheTitleUntilItIsRemoved() async throws {
+         guard #available(macOS 11.0, *) else { return }
+         let fixture = TitleFixture(visibility: .hidden)
+diff -ruN base/Tests/OpenSwiftUITests/View/SystemSettingsValuesTests.swift tree/Tests/OpenSwiftUITests/View/SystemSettingsValuesTests.swift
+--- base/Tests/OpenSwiftUITests/View/SystemSettingsValuesTests.swift	1970-01-01 01:00:00.000000000 +0100
++++ tree/Tests/OpenSwiftUITests/View/SystemSettingsValuesTests.swift	2026-12-28 04:37:18.017992405 +0100
+@@ -0,0 +1,134 @@
++// Copyright (C) 2026 Lubos Dolezel
++
++#if os(macOS)
++import AppKit
++import OpenAttributeGraphShims
++@testable import OpenSwiftUI
++@_spi(ForOpenSwiftUIOnly)
++import OpenSwiftUICore
++import OpenSwiftUITestsSupport
++import Testing
++
++private final class Seen {
++    var sizes: [SidebarRowSize] = []
++    var prominences: [Int] = []
++    var undoManagers: [UndoManager?] = []
++    var names: [String] = []
++}
++
++@available(OpenSwiftUI_v5_0, *)
++private struct Reader: View {
++    @Environment(\.sidebarRowSize) private var size
++    @Environment(\.badgeProminence) private var prominence
++    @Environment(\.undoManager) private var undoManager
++    let seen: Seen
++
++    var body: some View {
++        seen.sizes.append(size)
++        seen.prominences.append([BadgeProminence.decreased, .standard, .increased].firstIndex(of: prominence) ?? -1)
++        seen.undoManagers.append(undoManager)
++        return Color.red
++    }
++}
++
++private struct NamesKey: PreferenceKey {
++    static var defaultValue: [String] { [] }
++
++    static func reduce(value: inout [String], nextValue: () -> [String]) {
++        value += nextValue()
++    }
++}
++
++@MainActor
++private func window() -> NSWindow {
++    _ = NSApplication.shared
++    let window = NSWindow(
++        contentRect: CGRect(x: 0, y: 0, width: 200, height: 100), styleMask: [.titled], backing: .buffered, defer: false
++    )
++    window.isReleasedWhenClosed = false
++    return window
++}
++
++@MainActor
++private func settle(_ view: NSView, until condition: () -> Bool) {
++    let end = Date().addingTimeInterval(3)
++    repeat {
++        view.layoutSubtreeIfNeeded()
++        RunLoop.current.run(until: Date().addingTimeInterval(0.02))
++    } while !condition() && Date() < end
++}
++
++@MainActor
++@Suite(.serialized, .disabled(if: attributeGraphVendor == .oag), .tags(.aigc))
++struct SystemSettingsValuesTests {
++    private func read(_ view: some View) {
++        _ = NSApplication.shared
++        _ = NSHostingController(rootView: view).sizeThatFits(in: CGSize(width: 100, height: 100))
++    }
++
++    @Test
++    func sidebarRowSizeIsMediumUnlessSet() {
++        guard #available(OpenSwiftUI_v5_0, *) else { return }
++        let plain = Seen()
++        read(Reader(seen: plain))
++        #expect(plain.sizes.last == .medium)
++
++        let large = Seen()
++        read(Reader(seen: large).environment(\.sidebarRowSize, .large))
++        #expect(large.sizes.last == .large)
++    }
++
++    @Test
++    func badgeProminenceIsStandardUnlessSet() {
++        guard #available(OpenSwiftUI_v5_0, *) else { return }
++        let plain = Seen()
++        read(Reader(seen: plain))
++        #expect(plain.prominences.last == 1)
++
++        let increased = Seen()
++        read(Reader(seen: increased).badgeProminence(.increased))
++        #expect(increased.prominences.last == 2)
++    }
++
++    @Test
++    func theUndoManagerIsThatOfTheHostingWindow() throws {
++        guard #available(OpenSwiftUI_v5_0, *) else { return }
++        let seen = Seen()
++        read(Reader(seen: seen))
++        #expect(seen.undoManagers.last == .some(nil))
++
++        let first = window()
++        let second = window()
++        defer {
++            first.close()
++            second.close()
++        }
++        let host = NSHostingView(rootView: Reader(seen: seen))
++        for window in [first, second] {
++            let expected = try #require(window.undoManager)
++            window.contentView = host
++            settle(host) { seen.undoManagers.last.flatMap { $0 } === expected }
++            #expect(seen.undoManagers.last.flatMap { $0 } === expected)
++            window.contentView = NSView()
++        }
++        #expect(first.undoManager !== second.undoManager)
++    }
++
++    @Test
++    func anAnchorTransformModifierEditsTheValueOfItsContent() {
++        let seen = Seen()
++        let view = Color.red
++            .preference(key: NamesKey.self, value: ["inner"])
++            .modifier(_AnchorTransformModifier<CGRect, NamesKey>(anchor: .bounds) { value, _ in
++                value.append("outer")
++            })
++            .onPreferenceChange(NamesKey.self) { seen.names = $0 }
++        let window = window()
++        defer { window.close() }
++        let host = NSHostingView(rootView: view)
++        window.contentView = host
++        settle(host) { seen.names.count == 2 }
++        #expect(seen.names == ["inner", "outer"])
++    }
++}
++#endif
+diff -ruN base/Tests/OpenSwiftUITests/View/ToolbarFixedLabelStyleTests.swift tree/Tests/OpenSwiftUITests/View/ToolbarFixedLabelStyleTests.swift
+--- base/Tests/OpenSwiftUITests/View/ToolbarFixedLabelStyleTests.swift	1970-01-01 01:00:00.000000000 +0100
++++ tree/Tests/OpenSwiftUITests/View/ToolbarFixedLabelStyleTests.swift	2026-12-28 04:37:18.018122861 +0100
+@@ -0,0 +1,86 @@
++// Copyright (C) 2026 Lubos Dolezel
++
++#if os(macOS)
++import AppKit
++import OpenAttributeGraphShims
++@testable import OpenSwiftUI
++@_spi(ForOpenSwiftUIOnly)
++import OpenSwiftUICore
++import OpenSwiftUITestsSupport
++import Testing
++
++@available(OpenSwiftUI_v6_0, *)
++private struct LabelledToolbar: View {
++    var body: some View {
++        Color.gray.toolbar {
++            ToolbarItem {
++                Label {
++                    Color.blue.frame(width: 40, height: 20)
++                } icon: {
++                    Color.red.frame(width: 24, height: 20)
++                }
++            }
++        }
++    }
++}
++
++@available(OpenSwiftUI_v6_0, *)
++private struct PlainApp: App {
++    var body: some Scene {
++        Window("Plain", id: "plain") { LabelledToolbar() }
++    }
++}
++
++@available(OpenSwiftUI_v6_0, *)
++private struct StyledApp: App {
++    var style: ToolbarLabelStyle
++
++    init() {
++        self.init(style: .automatic)
++    }
++
++    init(style: ToolbarLabelStyle) {
++        self.style = style
++    }
++
++    var body: some Scene {
++        Window("Styled", id: "styled") { LabelledToolbar() }
++            .windowToolbarLabelStyle(fixed: style)
++    }
++}
++
++@MainActor
++@Suite(.serialized, .disabled(if: attributeGraphVendor == .oag), .tags(.aigc))
++struct ToolbarFixedLabelStyleTests {
++    @available(OpenSwiftUI_v6_0, *)
++    private func itemWidth(of app: some App) async throws -> CGFloat {
++        _ = NSApplication.shared
++        let graph = AppGraph(app: app)
++        graph.instantiate()
++        let controller = AppWindowsController(graph: graph)
++        let before = Set(NSApplication.shared.windows.map(ObjectIdentifier.init))
++        let item = try #require(graph.rootSceneList?.primaryItem)
++        Update.ensure { controller.present(item) }
++        let window = try #require(
++            NSApplication.shared.windows.first { !before.contains(ObjectIdentifier($0)) }
++        )
++        defer { window.close() }
++        let end = Date().addingTimeInterval(3)
++        while window.toolbar?.items.first?.view == nil, Date() < end {
++            window.contentView?.layoutSubtreeIfNeeded()
++            try await Task.sleep(nanoseconds: 20_000_000)
++        }
++        return try #require(window.toolbar?.items.first?.view).frame.width
++    }
++
++    @Test
++    func theFixedStyleDecidesWhatTheToolbarLabelsShow() async throws {
++        guard #available(OpenSwiftUI_v6_0, *) else { return }
++        #expect(try await itemWidth(of: PlainApp()) == 24)
++        #expect(try await itemWidth(of: StyledApp(style: .automatic)) == 24)
++        #expect(try await itemWidth(of: StyledApp(style: .titleOnly)) == 40)
++        #expect(try await itemWidth(of: StyledApp(style: .iconOnly)) == 24)
++        #expect(try await itemWidth(of: StyledApp(style: .titleAndIcon)) >= 64)
++    }
++}
++#endif
