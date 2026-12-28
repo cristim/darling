@@ -1,0 +1,80 @@
+name: Font Book lazy 10 SwiftUI proof
+
+on:
+  push:
+    branches: ['ci-proof/fontbook-lazy-10']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-swiftui:
+    name: SwiftUI (Font Book lazy 10)
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+    - name: Checkout Darling
+      uses: actions/checkout@v4
+
+    - name: Checkout submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        # the URLs in .gitmodules are relative, and a fork has no copies of the submodules
+        git remote set-url origin https://github.com/darlinghq/darling.git
+        git submodule update --init --recursive --depth 1 --jobs 8
+        git -C src/external/OpenSwiftUI fetch --depth 1 https://github.com/cristim/darling-openswiftui.git b8e56b8fef439388f01f51eeb575514b06f465c5
+        git -C src/external/OpenSwiftUI checkout --detach b8e56b8fef439388f01f51eeb575514b06f465c5
+
+    - name: Identify LFS-backed submodule revisions
+      id: lfs
+      run: |
+        echo "icu=$(git rev-parse HEAD:src/external/icu)" >> "$GITHUB_OUTPUT"
+        echo "swift=$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore LFS objects
+      uses: actions/cache@v4
+      with:
+        path: |
+          .git/modules/src/external/icu/lfs
+          .git/modules/src/external/swift/lfs
+        key: lfs-${{ steps.lfs.outputs.icu }}-${{ steps.lfs.outputs.swift }}
+
+    - name: Materialise LFS files
+      run: |
+        git -C src/external/icu lfs pull
+        git -C src/external/swift lfs pull
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install devscripts equivs debhelper ninja-build
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+
+    - name: Configure
+      run: |
+        swiftc --version
+        cmake -S . -B build -G Ninja \
+          -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON \
+          "-DDARLING_ARCHS=x86_64;arm64" -DDARLING_BUILD_OPENSWIFTUI=ON
+
+    - name: Build SwiftUI
+      run: cmake --build build --target openswiftui
+
+    - name: Record the source
+      run: |
+        git -C src/external/OpenSwiftUI rev-parse HEAD > build/src/external/swift/SwiftUI.framework/commit
+        (cd build/src/external/swift && sha256sum SwiftUI.framework/Versions/A/SwiftUI)
+
+    - name: Upload SwiftUI.framework and its module
+      uses: actions/upload-artifact@v4
+      with:
+        name: swiftui
+        retention-days: 7
+        path: |
+          build/src/external/swift/*.framework
+          build/src/external/swift/AttributeGraph
+          build/src/external/swift/libswift*.dylib
+          build/swift-overlay-modules/*/SwiftUI.*
