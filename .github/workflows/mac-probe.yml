@@ -1,0 +1,33 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/urlbytes-cancel-proof']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          ren() { sed -E -e 's/AsyncBytes/OurAsyncBytes/g' -e 's/func bytes\(/func ourBytes(/g' -e 's/await bytes\(/await ourBytes(/g' -e 's/session\.bytes\(/session.ourBytes(/g' -e 's/var bytes:/var ourBytes:/g' -e 's/esourceBytes/esourceOurBytes/g' -e 's/var lines:/var ourLines:/g' -e 's/NSURLSessionDataDelegate/URLSessionDataDelegate/g' -e 's/NSURLSessionResponseDisposition/URLSession.ResponseDisposition/g' "$1"; }
+          mkdir apple new old
+          cp urlsession_bytes.swift apple/main.swift
+          ren urlsession_bytes.swift > new/main.swift; cp new/main.swift old/main.swift
+          ren AsyncBytes.swift > new/ab.swift; ren OldAsyncBytes.swift > old/ab.swift
+          for d in apple new old; do
+            for a in x86_64 arm64; do
+              xcrun swiftc -swift-version 5 -target $a-apple-macos13.0 -module-name T $d/*.swift -o $d/t.$a > log 2>&1; echo "SY build $d $a rc=$?"; grep -m5 'error:' log | sed 's/.*error:/SY error:/'
+            done
+            ./$d/t.x86_64 2>&1 | sed "s/^/SY $d /"; echo "SY $d rc=${PIPESTATUS[0]}"
+          done
+          for v in new old; do
+            for a in x86_64 arm64; do
+              xcrun clang -arch $a -fobjc-arc ${v}_harness.m -framework Foundation -o h_${v}_$a > log 2>&1; echo "SY build2 $v $a rc=$?"; grep -m5 'error:' log | sed 's/.*error:/SY error:/'
+            done
+            ./h_${v}_x86_64 > out 2>&1; echo "SY bug2 $v rc=$?"; sed "s/^/SY bug2 $v /" out | head -5
+          done
