@@ -39,6 +39,11 @@ if (SWIFT_TOOLCHAIN_FOUND AND BUILD_TARGET_64BIT)
 			src/EntityPropertyQuery.swift
 			src/IntentResults.swift
 			src/SystemIntents.swift
+			src/MailIntents.swift
+			src/URLRepresentations.swift
+			src/FocusFilters.swift
+			src/AppEntityUIElement.swift
+			src/UpdatingIntents.swift
 			src/SceneIntents.swift
 			src/AssistantProtocols.swift
 			src/AssistantPhrases.swift
@@ -46,6 +51,7 @@ if (SWIFT_TOOLCHAIN_FOUND AND BUILD_TARGET_64BIT)
 			src/AppDependency.swift
 		MODULES
 			UniformTypeIdentifiers
+			CoreGraphics
 			Foundation
 			ObjectiveC
 			Darwin
