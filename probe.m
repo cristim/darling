@@ -299,6 +299,43 @@ static void checkShadowsAndMasks(CALayer *root) {
     frame(NULL);
 }
 
+// A blur carries what changes in a layer as far as it reaches
+static void checkFilters(CALayer *root) {
+    CALayer *blurred = layerWithFrame(CGRectMake(100, 20, 60, 60));
+    CALayer *inside = layerWithFrame(CGRectMake(20, 20, 10, 10));
+    CIFilter *blur = [CIFilter filterWithName: @"CIGaussianBlur"];
+    [blur setValue: @4 forKey: @"inputRadius"];
+    blurred.backgroundColor = NULL;
+    blurred.filters = @[blur];
+    [blurred addSublayer: inside];
+    [root addSublayer: blurred];
+    frame(NULL);
+    CHECK(CGRectIsNull(frame(NULL)));
+    CGRect reached = CGRectMake(114, 34, 22, 22), most = CGRectMake(100, 20, 50, 50);
+    setColor(inside, 0, 0, 1);
+    CGRect update = frame(NULL);
+    CHECK(CGRectContainsRect(update, reached) && CGRectContainsRect(most, update));
+    CHECK(CGRectIsNull(frame(NULL)));
+    inside.hidden = YES;
+    update = frame(NULL);
+    CHECK(CGRectContainsRect(update, reached) && CGRectContainsRect(most, update));
+    CHECK(CGRectIsNull(frame(NULL)));
+    inside.hidden = NO;
+    CHECK(CGRectContainsRect(frame(NULL), reached));
+
+    // Cut off at the bounds, also what lies outside and only its blur shows
+    blurred.masksToBounds = YES;
+    inside.position = CGPointMake(-7, 25);
+    frame(NULL);
+    CHECK(CGRectIsNull(frame(NULL)));
+    setColor(inside, 1, 0, 0);
+    update = frame(NULL);
+    CHECK(CGRectContainsRect(update, CGRectMake(100, 40, 3, 10)) &&
+          CGRectContainsRect(CGRectMake(98, 18, 64, 64), update));
+    [blurred removeFromSuperlayer];
+    frame(NULL);
+}
+
 static void checkNextFrameTime(CALayer *root, CALayer *a, CALayer *b) {
     double wait = 0;
 
@@ -455,6 +492,7 @@ int main(void) {
         if ([renderer respondsToSelector: @selector(updateBounds)]) {
             checkUpdates(root, a, b);
             checkShadowsAndMasks(root);
+            checkFilters(root);
             checkNextFrameTime(root, a, b);
         } else {
             printf("FAIL: no -updateBounds\n");
