@@ -1,0 +1,1 @@
+appintents_person_x86_64 appintents_mail_x86_64 appintents_urls_x86_64 appintents_focus_x86_64 appintents_updates_x86_64
