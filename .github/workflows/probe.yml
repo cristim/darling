@@ -1,0 +1,15 @@
+name: NAScheduler test
+on: push
+permissions: {contents: read}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cd src; clang -w netapps_scheduler.m -framework Foundation -o t || exit 1
+          echo "== apple"; ./t; a=$?
+          clang -w -I. -dynamiclib NAScheduler.m -framework Foundation -o own.dylib || exit 1
+          clang -w -DLIBRARY="\"$PWD/own.dylib\"" netapps_scheduler.m -framework Foundation -o t2 || exit 1
+          echo "== own"; ./t2; b=$?; echo "== end $a $b"; [ $a$b = 00 ]
