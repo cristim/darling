@@ -133,6 +133,17 @@ static void testView(CGImageRef image)
 	[view release];
 }
 
+static NSString *writeImage(CGImageRef image)
+{
+	NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:
+		[NSString stringWithFormat: @"imagekit-%d.png", getpid()]];
+	NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithCGImage: image];
+	CHECK([[rep representationUsingType: NSPNGFileType properties: [NSDictionary dictionary]]
+		writeToFile: path atomically: YES]);
+	[rep release];
+	return path;
+}
+
 static BOOL isAt(IKImageView *view, NSPoint image, NSPoint expected)
 {
 	NSPoint p = [view convertImagePointToViewPoint: image];
@@ -147,6 +158,7 @@ static BOOL isAt(IKImageView *view, NSPoint image, NSPoint expected)
 @implementation Observer
 - (void)observeValueForKeyPath:(NSString *)path ofObject:(id)object change:(NSDictionary *)change
 	context:(void *)context { count++; }
+- (void)loaded:(NSNotification *)notification { count++; }
 @end
 
 @interface OwnDrawing : IKImageView
@@ -217,12 +229,7 @@ static void testDetails(CGImageRef image)
 	[view setZoomFactor: 1e9];
 	GUESS(near([view zoomFactor], 100));
 
-	NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:
-		[NSString stringWithFormat: @"imagekit-%d.png", getpid()]];
-	NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithCGImage: image];
-	CHECK([[rep representationUsingType: NSPNGFileType properties: [NSDictionary dictionary]]
-		writeToFile: path atomically: YES]);
-	[rep release];
+	NSString *path = writeImage(image);
 	[view setImage: NULL imageProperties: nil];
 	[view setImageWithURL: [NSURL fileURLWithPath: path]];
 	CHECK(NSEqualSizes([view imageSize], NSMakeSize(40, 20)));
@@ -279,6 +286,166 @@ static void testView2(CGImageRef image)
 	CHECK([view performSelector: NSSelectorFromString(@"notAMethodOfThisClass")] == nil);
 	[view release];
 }
+
+// Overrides the zoom like Preview does.
+@interface Zooming : IKImageView2
+{
+@public
+	int calls;
+}
+@end
+@implementation Zooming
+- (void)setZoomFactor:(CGFloat)zoomFactor
+{
+	if (++calls > 3)
+		return;
+	[self setZoomFactor: zoomFactor centeredAtImagePoint: [self convertPointToImage: NSMakePoint(100, 50)]
+		animate: NO stickyFit: NO];
+}
+- (void)setStickyZoomToFit:(BOOL)flag
+{
+	if (++calls > 3)
+		return;
+	[self setZoomFactor: 1 centeredAtImagePoint: NSZeroPoint animate: NO stickyFit: flag];
+}
+@end
+
+static void testPreview(CGImageRef image)
+{
+	CHECK(kIKInitialZoomFactor != nil && kIKInitialCenter != nil && kIKZoomToFitOnStart != nil);
+	CHECK(kIKKeepZoomToFitSticky != nil && kIKGeometryChanged != nil);
+	CHECK(IKImageCompletedInitialLoadingNotification != nil);
+
+	IKImageView2 *view = [[IKImageView2 alloc] initWithFrame: NSMakeRect(0, 0, 200, 100)];
+	Observer *observer = [[Observer alloc] init];
+	[[NSNotificationCenter defaultCenter] addObserver: observer selector: @selector(loaded:)
+		name: IKImageCompletedInitialLoadingNotification object: view];
+	NSString *path = writeImage(image);
+	NSURL *url = [NSURL fileURLWithPath: path];
+	[view setImageURL: url imageAtIndex: 1 withDisplayProperties: nil];
+	[view setImageURL: [NSURL fileURLWithPath: [path stringByAppendingString: @".none"]]
+		imageAtIndex: 0 withDisplayProperties: nil];
+	CHECK([view image] == NULL && observer->count == 0);
+	CHECK(NSEqualRects([view imageRectInView], NSZeroRect));
+
+	NSNumber *yes = [NSNumber numberWithBool: YES], *no = [NSNumber numberWithBool: NO];
+	NSNumber *two = [NSNumber numberWithInt: 2], *twenty = [NSNumber numberWithInt: 20];
+	NSDictionary *fit = [NSDictionary dictionaryWithObjectsAndKeys: yes, kIKZoomToFitOnStart,
+		yes, kIKKeepZoomToFitSticky, two, kIKInitialZoomFactor, nil];
+	// Without autoresizing only the properties make the view fit.
+	[view setAutoresizes: NO];
+	[view setImageURL: url imageAtIndex: 0 withDisplayProperties: fit];
+	CHECK(NSEqualSizes([view imageSize], NSMakeSize(40, 20)) && observer->count == 1);
+	CHECK(near([view zoomFactor], 5) && [view stickyZoomToFit]);
+	[view setFrameSize: NSMakeSize(120, 100)];
+	CHECK(near([view zoomFactor], 3));
+	[view setFrameSize: NSMakeSize(200, 100)];
+
+	NSDictionary *once = [NSDictionary dictionaryWithObjectsAndKeys: yes, kIKZoomToFitOnStart,
+		no, kIKKeepZoomToFitSticky, nil];
+	[view setImageURL: url imageAtIndex: 0 withDisplayProperties: once];
+	CHECK(near([view zoomFactor], 5) && ![view stickyZoomToFit]);
+	[view setFrameSize: NSMakeSize(120, 100)];
+	CHECK(near([view zoomFactor], 5));
+	[view setFrameSize: NSMakeSize(200, 100)];
+
+	// Stickiness counts only with the fit.
+	NSDictionary *zoomed = [NSDictionary dictionaryWithObjectsAndKeys: no, kIKZoomToFitOnStart,
+		yes, kIKKeepZoomToFitSticky, twenty, kIKInitialZoomFactor,
+		[NSValue valueWithPoint: NSMakePoint(10, 5)], kIKInitialCenter, nil];
+	[view setImageURL: url imageAtIndex: 0 withDisplayProperties: zoomed];
+	CHECK(observer->count == 3 && near([view zoomFactor], 20) && ![view stickyZoomToFit]);
+	CHECK(isAt((IKImageView *)view, NSMakePoint(10, 5), NSMakePoint(100, 50)));
+
+	IKImageView2 *unsized = [[IKImageView2 alloc] initWithFrame: NSZeroRect];
+	[unsized setImageURL: url imageAtIndex: 0 withDisplayProperties: once];
+	[unsized setFrameSize: NSMakeSize(200, 100)];
+	CHECK(near([unsized zoomFactor], 5));
+	[unsized release];
+
+	// The fit alone, with no word on stickiness.
+	IKImageView2 *manual = [[IKImageView2 alloc] initWithFrame: NSMakeRect(0, 0, 200, 100)];
+	[manual setAutoresizes: NO];
+	[manual setImageURL: url imageAtIndex: 0 withDisplayProperties:
+		[NSDictionary dictionaryWithObjectsAndKeys: yes, kIKZoomToFitOnStart, two, kIKInitialZoomFactor, nil]];
+	CHECK(near([manual zoomFactor], 5));
+	[manual release];
+
+	Zooming *zooming = [[Zooming alloc] initWithFrame: NSMakeRect(0, 0, 200, 100)];
+	[zooming setImageURL: url imageAtIndex: 0 withDisplayProperties: zoomed];
+	CHECK(zooming->calls == 0 && near([zooming zoomFactor], 20));
+	[zooming setZoomFactor: 10];
+	CHECK(zooming->calls == 1 && near([zooming zoomFactor], 10));
+	[zooming setStickyZoomToFit: YES];
+	CHECK(zooming->calls == 2 && near([zooming zoomFactor], 5) && [zooming stickyZoomToFit]);
+	// A center far outside the picture means there is none.
+	[zooming setImageURL: url imageAtIndex: 0 withDisplayProperties:
+		[NSDictionary dictionaryWithObjectsAndKeys: twenty, kIKInitialZoomFactor, no, kIKKeepZoomToFitSticky, nil]];
+	CHECK(zooming->calls == 2 && near([zooming zoomFactor], 20));
+	NSPoint unasked = [zooming convertPointToImage: NSMakePoint(100, 50)];
+	[zooming setImageURL: url imageAtIndex: 0 withDisplayProperties:
+		[NSDictionary dictionaryWithObjectsAndKeys: twenty, kIKInitialZoomFactor, no, kIKKeepZoomToFitSticky,
+			[NSValue valueWithPoint: NSMakePoint(0x1p63, 0x1p63)], kIKInitialCenter, nil]];
+	CHECK(isAt((IKImageView *)zooming, unasked, NSMakePoint(100, 50)));
+	[zooming release];
+
+	// No stickiness alone: a picture set in an autoresizing view would fit again otherwise.
+	IKImageView2 *loose = [[IKImageView2 alloc] initWithFrame: NSMakeRect(0, 0, 200, 100)];
+	[loose setImageURL: url imageAtIndex: 0 withDisplayProperties: nil];
+	CHECK([loose stickyZoomToFit]);
+	[loose setImageURL: url imageAtIndex: 0 withDisplayProperties:
+		[NSDictionary dictionaryWithObject: no forKey: kIKKeepZoomToFitSticky]];
+	CHECK(![loose stickyZoomToFit]);
+	[loose release];
+	[[NSFileManager defaultManager] removeItemAtPath: path error: NULL];
+
+	CHECK(near([view zoomToFitScaleFactor], 5) && near([view zoomFactor], 20));
+	NSRect shown = [view convertImageRectToViewRect: NSMakeRect(0, 0, 40, 20)];
+	CHECK(NSEqualRects([view imageRectInView], shown));
+	CHECK(NSEqualPoints([view convertPointToImage: NSMakePoint(100, 50)],
+		[view convertViewPointToImagePoint: NSMakePoint(100, 50)]));
+	CHECK([view scrollView] != nil && [[view scrollView] superview] == view);
+
+	CHECK([view minZoomFactor] > 0 && near([view maxZoomFactor], 100));
+	[view setMaxZoomFactor: 3];
+	CHECK(near([view zoomFactor], 3) && near([view zoomToFitScaleFactor], 3));
+	[view setZoomFactor: 10];
+	CHECK(near([view zoomFactor], 3));
+	[view setMinZoomFactor: 2];
+	[view setZoomFactor: 0.1];
+	CHECK(near([view minZoomFactor], 2) && near([view zoomFactor], 2));
+	[view setMinZoomFactor: NAN];
+	CHECK(near([view minZoomFactor], 2));
+	[view setMinZoomFactor: 0];
+	[view setMaxZoomFactor: -1];
+	CHECK([view minZoomFactor] < 0.01 && near([view maxZoomFactor], 100));
+
+	[view setZoomFactor: 4 centeredAtImagePoint: NSMakePoint(20, 10) animate: YES stickyFit: NO];
+	CHECK(near([view zoomFactor], 4) && ![view isAnimatingTransform]);
+	[view setAutoresizes: NO];
+	[view setZoomFactor: 4 centeredAtImagePoint: NSZeroPoint animate: NO stickyFit: YES];
+	CHECK(near([view zoomFactor], 5) && [view stickyZoomToFit]);
+	// A fitted picture is fitted again under new limits.
+	[view setMaxZoomFactor: 3];
+	CHECK(near([view zoomFactor], 3));
+	[view setMaxZoomFactor: 0];
+	CHECK(near([view zoomFactor], 5));
+	[view setZoomFactor: 20 centeredAtImagePoint: NSMakePoint(12, 8) animate: NO stickyFit: NO];
+	NSPoint middle = [view convertViewPointToImagePoint: NSMakePoint(100, 50)];
+	CHECK(near(middle.x, 12) && near(middle.y, 8));
+	[view setStickyZoomToFit: YES];
+	[view setFrameSize: NSMakeSize(120, 100)];
+	CHECK(near([view zoomFactor], 3));
+	[view setStickyZoomToFit: NO];
+	[view setFrameSize: NSMakeSize(200, 100)];
+	CHECK(near([view zoomFactor], 3));
+
+	[view setLoadsSynchronously: YES];
+	CHECK([view loadsSynchronously]);
+	[[NSNotificationCenter defaultCenter] removeObserver: observer];
+	[observer release];
+	[view release];
+}
 #endif
 
 int main(void)
@@ -292,6 +459,7 @@ int main(void)
 		testDetails(image);
 #if __has_include(<ImageKit/IKImageViewAPI.h>)
 		testView2(image);
+		testPreview(image);
 #else
 		printf("SKIP: IKImageView2, built without Darling's ImageKit headers\n");
 #endif
