@@ -1,0 +1,187 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/appstorekit-lib']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          R=$PWD; mkdir -p shims inc/JetUI inc/GameCenterUI ask je ju gc as sa out
+          for d in je ju gc as; do for f in $d-*; do mv "$f" "$d/${f#$d-}"; done; done
+          for f in C-*.swift; do mv "$f" "ask/${f#C-}"; done
+          mv je/JetEngineShims.h s-ASKShims.h s-PrivateShims.h shims/
+          mv ju/JetUI.h inc/JetUI/; mv gc/GameCenterUI.h inc/GameCenterUI/
+          for f in s-*.swift; do mv "$f" "sa/StandIn${f#s-}"; done
+          shim() { printf 'module %s { header "%s"\n export * }\n' "$1" "$2"; }
+          { shim JetEngineShims JetEngineShims.h; shim JetUIShims ../inc/JetUI/JetUI.h; shim GameCenterUIShims ../inc/GameCenterUI/GameCenterUI.h
+            shim ASKShims s-ASKShims.h; shim PrivateShims s-PrivateShims.h; } | sed 's#header "JetEngineShims.h"#header "JetEngineShims.h"#' > shims/module.modulemap
+          sort need.h > need.txt
+          MM=-fmodule-map-file=$R/shims/module.modulemap
+          P=/System/Library/PrivateFrameworks
+          inm() { echo "$P/$1.framework/Versions/A/$1"; }
+          say() { grep -E 'error|warning: could not' | cut -c1-300 | sed "s/^/SY $1 /" | head -25; }
+          cat > prune.py <<'PYEND'
+          # Compiles AppStoreKit, takes out the declarations the errors point at, and repeats. Every removal is logged.
+          import base64, collections, glob, gzip, os, re, subprocess, sys, time
+          
+          label, src, out, mode, cmd = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5:]
+          start, log = time.time(), []
+          ERR = re.compile(r"^([^:\s|`]+\.swift):(\d+):(\d+): error: (.*)$", re.M)
+          
+          
+          def block(lines, i):
+              """The lines that go away with line i: the block it opens, or itself."""
+              m = re.search(r"//@([HB]) (\S+)", lines[i])
+              if not m:
+                  return [i], lines[i].rsplit("//@", 1)[-1] if "//@" in lines[i] else None
+              if m[1] == "B":
+                  end = next(j for j in range(i + 1, len(lines)) if lines[j].strip() == "//@E " + m[2])
+              else:
+                  indent = len(lines[i]) - len(lines[i].lstrip("\t"))
+                  end = next(j for j in range(i + 1, len(lines)) if re.match(r"\t{%d}\}( //@E \S+)?$" % indent, lines[j]))
+              return list(range(i, end + 1)), m[2]
+          
+          
+          flags = ["-typecheck"]
+          for it in range(12):
+              files = sorted(glob.glob(src + "/*.swift"))
+              args = cmd + ["-wmo"] + (flags if flags == ["-typecheck"] else flags + ["-o", out]) + files
+              r = subprocess.run(args, capture_output=True, text=True)
+              errors = ERR.findall(r.stderr)
+              stage = flags[0]
+              print("SY %s iter %d %s exit %d errors %d files %d at %ds" % (label, it, stage, r.returncode, len(errors), len(files), time.time() - start), flush=True)
+              if r.returncode == 0:
+                  if flags == ["-typecheck"]:
+                      flags = ["-emit-object"]
+                      continue
+                  break
+              if mode == "strict" or not errors:
+                  print("\n".join("SY %s ERR %s" % (label, l[:300]) for l in r.stderr.splitlines() if "error" in l)[:8000])
+                  break
+              by_file, stuck = collections.defaultdict(list), 0
+              for f, ln, col, msg in errors:
+                  by_file[f].append((int(ln) - 1, msg))
+              for f, es in by_file.items():
+                  lines = open(f).read().split("\n")
+                  drop = {}
+                  for i, msg in es:
+                      if not os.path.basename(f).startswith("ask_") or "Support" in f:
+                          stuck += 1
+                          log.append("%s\t%s:%d\t%s\t%s" % (it, os.path.basename(f), i + 1, msg, lines[i].strip()[:200]))
+                          continue
+                      j = i
+                      while j > 0 and "//@" not in lines[j]:
+                          j -= 1
+                      if "'override'" in msg and " override " not in lines[i]:
+                          lines[i] = re.sub(r"^(\s*)", r"\1override ", lines[i])
+                          log.append("%s\tOVERRIDE\t%s\t%s" % (it, msg, lines[i].strip()[-200:]))
+                          continue
+                      ids, name = block(lines, j)
+                      if name is None:
+                          stuck += 1
+                          continue
+                      if ids[0] not in drop:
+                          drop[ids[0]] = ids
+                          log.append("%s\t%s\t%s\t%s" % (it, name, msg, lines[i].strip()[:260]))
+                  gone = {k for ids in drop.values() for k in ids}
+                  open(f, "w").write("\n".join(l for k, l in enumerate(lines) if k not in gone))
+              if stuck:
+                  print("SY %s unprunable %d" % (label, stuck))
+              if time.time() - start > float(os.environ.get("BUDGET", "150")):
+                  print("SY %s out of time" % label)
+                  break
+          blob = base64.b64encode(gzip.compress("\n".join(log).encode())).decode()
+          print("SY %s pruned %d" % (label, len(log)))
+          for i in range(0, min(len(blob), 200 * 900), 200):
+              print("SY %s Z %s" % (label, blob[i:i + 200]))
+          PYEND
+          build() { # build <arch>
+            local a=$1 t=$1-apple-macos26.0
+            local M=$R/m-$a L=$R/lib-$a O=$R/obj-$a
+            mkdir -p $M $L $O/je out/$a
+            local SW=(xcrun swiftc -target $t -swift-version 5 -enable-library-evolution -parse-as-library -O -wmo -I $M -Xcc $MM -Xfrontend -disable-force-load-symbols)
+            local LD=(xcrun swiftc -target $t -emit-library -L $L -Xlinker -dead_strip_dylibs -Xlinker -compatibility_version -Xlinker 1.0.0 -Xlinker -current_version -Xlinker 1.0.0)
+            local CC=(xcrun clang -target $t -fno-objc-arc -c -I $R/inc)
+            (cd $O/je && "${SW[@]}" -module-name JetEngine -emit-module -emit-module-path $M/JetEngine.swiftmodule -emit-object -num-threads 4 $R/je/*.swift $R/sa/StandInJetEngine.swift 2>&1 | say "$a JetEngine")
+            "${LD[@]}" $(ls $O/je/*.o | grep -v StandIn) -framework Foundation -framework Accounts -Xlinker -alias_list -Xlinker $R/je/aliases.h -Xlinker -install_name -Xlinker $(inm JetEngine) -o $L/JetEngine 2>&1 | say "$a JetEngine link"
+            "${LD[@]}" $O/je/StandInJetEngine.o $L/JetEngine -framework Foundation -Xlinker -install_name -Xlinker @loader_path/libStandInJetEngine.dylib -o $L/libStandInJetEngine.dylib 2>&1 | say "$a StandInJetEngine link"
+            "${SW[@]}" -module-name JetUI -emit-module -emit-module-path $M/JetUI.swiftmodule -emit-object ju/*.swift -o $O/JetUI.o 2>&1 | say "$a JetUI"
+            "${CC[@]}" ju/JetUI.m -o $O/JetUIm.o 2>&1 | say "$a JetUI.m"
+            "${LD[@]}" $O/JetUI.o $O/JetUIm.o $L/JetEngine -framework AppKit -Xlinker -install_name -Xlinker $(inm JetUI) -o $L/JetUI 2>&1 | say "$a JetUI link"
+            "${SW[@]}" -module-name GameCenterUI -emit-module -emit-module-path $M/GameCenterUI.swiftmodule -emit-object gc/*.swift -o $O/GameCenterUI.o 2>&1 | say "$a GameCenterUI"
+            "${CC[@]}" gc/GameCenterUI.m -o $O/GameCenterUIm.o 2>&1 | say "$a GameCenterUI.m"
+            "${LD[@]}" $O/GameCenterUI.o $O/GameCenterUIm.o $L/JetUI $L/JetEngine -framework AppKit -Xlinker -install_name -Xlinker $(inm GameCenterUI) -o $L/GameCenterUI 2>&1 | say "$a GameCenterUI link"
+            "${SW[@]}" -module-name AppState -emit-module -emit-module-path $M/AppState.swiftmodule -emit-object as/*.swift -o $O/AppState.o 2>&1 | say "$a AppState"
+            "${LD[@]}" $O/AppState.o -Xlinker -install_name -Xlinker $(inm AppState) -o $L/AppState 2>&1 | say "$a AppState link"
+            local m
+            for m in AppleMediaServicesUI FeatureFlags; do
+              "${SW[@]}" -module-name $m -emit-module -emit-module-path $M/$m.swiftmodule -emit-object sa/StandIn$m.swift -o $O/$m.o 2>&1 | say "$a $m"
+              "${LD[@]}" $O/$m.o -Xlinker -install_name -Xlinker @loader_path/libStandIn$m.dylib -o $L/libStandIn$m.dylib 2>&1 | say "$a $m link"
+            done
+            rm -f $O/ask.o; cp -R ask ask-$a
+            BUDGET=600 python3 prune.py ask-$a ask-$a $O/ask.o prune "${SW[@]}" -module-name AppStoreKit
+            "${SW[@]}" -module-name AppStoreKit -emit-module -emit-module-path $M/AppStoreKit.swiftmodule ask-$a/*.swift 2>&1 | say "$a module"
+            "${CC[@]}" ASKObjC.m -o $O/ASKObjC.o 2>&1 | say "$a ASKObjC"
+            "${LD[@]}" $O/ask.o $O/ASKObjC.o -Xlinker -needed_library -Xlinker $L/JetEngine -Xlinker -needed_library -Xlinker $L/JetUI \
+              -Xlinker -needed_library -Xlinker $L/GameCenterUI -Xlinker -needed_library -Xlinker $L/AppState \
+              $L/libStandInJetEngine.dylib $L/libStandInAppleMediaServicesUI.dylib $L/libStandInFeatureFlags.dylib \
+              -Xlinker -install_name -Xlinker $(inm AppStoreKit) -o $L/AppStoreKit 2>&1 | say "$a AppStoreKit link"
+            if [ ! -f $L/AppStoreKit ]; then echo "SY $a NO LIBRARY"; return; fi
+            nm -gUj $L/AppStoreKit | sort > out/$a/exports.txt
+            comm -23 need.txt out/$a/exports.txt > out/$a/missing.txt
+            echo "SY $a need $(wc -l < need.txt) exports $(wc -l < out/$a/exports.txt) missing $(wc -l < out/$a/missing.txt)"
+            sed "s/^/SY $a MISS /" out/$a/missing.txt
+            otool -D $L/AppStoreKit | tail -1 | sed "s/^/SY $a ID /"
+            otool -L $L/AppStoreKit | tail -n +2 | sed "s/^[[:space:]]*/SY $a LOAD /"
+            nm -m -u $L/AppStoreKit > out/$a/imports.txt
+            grep -o '(from [^)]*)' out/$a/imports.txt | sort | uniq -c | sed "s/^/SY $a FROM /"
+            grep -E 'from libStandIn' out/$a/imports.txt | sed -E "s/.*external (_[^ ]+) \(from (.*)\)/SY $a STANDIN \2 \1/" | head -40
+            for l in $L/JetEngine $L/libStandInJetEngine.dylib; do echo "SY $a $(basename $l) exports-with-AnyPresenter $(nm -gUj $l | grep -c AnyPresenter)"; done
+            grep -ho 'notWritten[A-Za-z]*("[^" ]*' ask-$a/*.swift | sed 's/.*("//' | grep '^_' | sort -u > lit.txt
+            strings -a $L/AppStoreKit | grep -o '^_\$s[^ ]*' | sort -u > str.txt
+            echo "SY $a literals expected $(wc -l < lit.txt) absent-from-library $(comm -23 lit.txt str.txt | wc -l)"
+            local F=out/$a/AppStoreKit.framework
+            mkdir -p $F/Versions/A
+            cp $L/AppStoreKit $L/libStandIn*.dylib $F/Versions/A/
+            ln -s A $F/Versions/Current; ln -s Versions/Current/AppStoreKit $F/AppStoreKit
+            for f in $F/Versions/A/*; do echo "SY $a FILE $(basename $f) $(stat -f %z $f)"; done
+          }
+          client() {
+            local a=x86_64 T=$R/test
+            local M=$R/m-$a L=$R/lib-$a
+            mkdir -p $T/lib
+            cp $L/JetEngine $L/JetUI $L/GameCenterUI $L/AppState $L/AppStoreKit $L/libStandIn*.dylib $T/lib/
+            xcrun swiftc -target $a-apple-macos26.0 -swift-version 5 -O -I $M -Xcc $MM client.swift $L/AppStoreKit -o $T/client 2>&1 | say client
+            local f d args
+            for f in $T/client $T/lib/*; do
+              args=()
+              for d in JetEngine JetUI GameCenterUI AppState AppStoreKit; do args+=(-change $(inm $d) @executable_path/lib/$d); done
+              install_name_tool "${args[@]}" $f 2>/dev/null
+              codesign -f -s - $f 2>/dev/null
+            done
+            DYLD_PRINT_LIBRARIES=1 $T/client plain > plain.out 2> plain.err; echo "SY client plain exit $?"
+            grep SY plain.out
+            grep -E '/(AppStoreKit|JetEngine|JetUI|GameCenterUI|AppState|libStandIn[A-Za-z]*.dylib)$' plain.err | sed -E 's#.* (/.*)#\1#' | sed "s#$R#<run>#; s/^/SY client loaded /"
+            grep -v '^dyld' plain.err | head -5 | cut -c1-300 | sed 's/^/SY client err /'
+            for f in static init classfunc witness; do
+              $T/client $f > /dev/null 2> $f.err; echo "SY client $f exit $?"
+              cut -c1-500 $f.err | head -4 | sed "s/^/SY client $f: /"
+            done
+          }
+          build x86_64
+          client
+          build arm64
+          tar -czf dist.tgz -C out .
+          mkdir -p art; cp dist.tgz art/
+          for a in x86_64 arm64; do cp ask-$a/*.swift out/ 2>/dev/null; done
+          echo "SY dist $(stat -f %z dist.tgz) end"
+      - uses: actions/upload-artifact@v4
+        with: { name: art, path: art, retention-days: 3 }
