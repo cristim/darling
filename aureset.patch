@@ -1,0 +1,69 @@
+diff --git c/src/CoreAudio/CoreAudioComponent/AUConverterUnit.cpp i/src/CoreAudio/CoreAudioComponent/AUConverterUnit.cpp
+index 7fc55293bfe..c9b4c80834a 100644
+--- c/src/CoreAudio/CoreAudioComponent/AUConverterUnit.cpp
++++ i/src/CoreAudio/CoreAudioComponent/AUConverterUnit.cpp
+@@ -55,6 +55,18 @@ OSStatus AUConverterUnit::Initialize()
+ 	return AudioConverterNew(&in, &out, &m_converter);
+ }
+ 
++OSStatus AUConverterUnit::Reset(AudioUnitScope inScope, AudioUnitElement inElement)
++{
++	// The converter keeps what a render callback supplied beyond the request
++	if (m_converter)
++	{
++		OSStatus s = AudioConverterReset(m_converter);
++		if (s != noErr)
++			return s;
++	}
++	return AUBase::Reset(inScope, inElement);
++}
++
+ OSStatus AUConverterUnit::InputProc(AudioConverterRef inAudioConverter, UInt32* ioNumberDataPackets, AudioBufferList* ioData,
+ 	AudioStreamPacketDescription** outDataPacketDescription, void* inUserData)
+ {
+diff --git c/src/CoreAudio/CoreAudioComponent/AUConverterUnit.h i/src/CoreAudio/CoreAudioComponent/AUConverterUnit.h
+index 9e9e15de883..646e79b617c 100644
+--- c/src/CoreAudio/CoreAudioComponent/AUConverterUnit.h
++++ i/src/CoreAudio/CoreAudioComponent/AUConverterUnit.h
+@@ -36,6 +36,7 @@ public:
+ 
+ 	OSStatus Initialize() override;
+ 	void Cleanup() override;
++	OSStatus Reset(AudioUnitScope inScope, AudioUnitElement inElement) override;
+ 	OSStatus Render(AudioUnitRenderActionFlags& ioActionFlags, const AudioTimeStamp& inTimeStamp, UInt32 inNumberFrames) override;
+ 
+ private:
+diff --git c/src/CoreAudio/CoreAudioComponent/GenericOutputAU.cpp i/src/CoreAudio/CoreAudioComponent/GenericOutputAU.cpp
+index a0aaf8e13b0..42cab35b3ac 100644
+--- c/src/CoreAudio/CoreAudioComponent/GenericOutputAU.cpp
++++ i/src/CoreAudio/CoreAudioComponent/GenericOutputAU.cpp
+@@ -107,6 +107,17 @@ OSStatus GenericOutputAU::GetProperty(AudioUnitPropertyID inID, AudioUnitScope i
+ 	return AUBase::GetProperty(inID, inScope, inElement, outData);
+ }
+ 
++OSStatus GenericOutputAU::Reset(AudioUnitScope inScope, AudioUnitElement inElement)
++{
++	if (m_converter)
++	{
++		OSStatus s = AudioConverterReset(m_converter);
++		if (s != noErr)
++			return s;
++	}
++	return AUBase::Reset(inScope, inElement);
++}
++
+ OSStatus GenericOutputAU::InputProc(AudioConverterRef inAudioConverter, UInt32* ioNumberDataPackets, AudioBufferList* ioData,
+ 	AudioStreamPacketDescription** outDataPacketDescription, void* inUserData)
+ {
+diff --git c/src/CoreAudio/CoreAudioComponent/GenericOutputAU.h i/src/CoreAudio/CoreAudioComponent/GenericOutputAU.h
+index c1584cdf8a9..e39dd8bbef6 100644
+--- c/src/CoreAudio/CoreAudioComponent/GenericOutputAU.h
++++ i/src/CoreAudio/CoreAudioComponent/GenericOutputAU.h
+@@ -35,6 +35,7 @@ public:
+ 	bool StreamFormatWritable(AudioUnitScope scope, AudioUnitElement element) override { return !IsInitialized(); }
+ 	OSStatus Initialize() override;
+ 	void Cleanup() override;
++	OSStatus Reset(AudioUnitScope inScope, AudioUnitElement inElement) override;
+ 	OSStatus Start() override;
+ 	OSStatus Stop() override;
+ 	OSStatus GetPropertyInfo(AudioUnitPropertyID inID, AudioUnitScope inScope, AudioUnitElement inElement,
