@@ -65,9 +65,6 @@ int main(void) {
             NSPopoverTouchBarItem *k = [[NSPopoverTouchBarItem alloc] initWithIdentifier:@"c"];
             k.collapsedRepresentationLabel = @"Before"; desc("labelfirst", k);
         });
-        for (Class c in @[NSTableCellView.class, NSTableRowView.class, NSView.class, NSCell.class, NSTextFieldCell.class, NSCollectionViewItem.class])
-            for (NSString *s in @[@"reusableIdentifier", @"_calculateRowHeightUsingTextField:"])
-                P("responds %s %s %d", class_getName(c), s.UTF8String, [c respondsToSelector:NSSelectorFromString(s)]);
     }
     return 0;
 }
