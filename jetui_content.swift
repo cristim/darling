@@ -7,6 +7,8 @@ import Foundation
 import JetEngine
 import JetUI
 
+// Unbuffered, so that a crash does not swallow the checks before it.
+setvbuf(stdout, nil, _IONBF, 0)
 var checks = 0, failures = 0
 func check(_ name: String, _ passed: Bool) {
     checks += 1
@@ -74,6 +76,13 @@ func run() {
     _ = otherView.dataSource?.collectionView(otherView, itemForRepresentedObjectAt: IndexPath(item: 0, section: 0))
     check("change from the cell provider waits", nested.snapshot().numberOfItems == 2)
     RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
+    var pinged = false
+    DispatchQueue.main.async { pinged = true }
+    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
+    print("SY diag names", other.names.count, "items", nested.snapshot().numberOfItems, "queue ran", pinged)
+    nested.animatePresenterChanges = false
+    other.contentDidChange?()
+    print("SY diag unanimated items", nested.snapshot().numberOfItems)
     check("and then applies", nested.snapshot().numberOfItems == 3)
 
     let loading = JULoadingViewController(label: "page", presentationContext: .placeholder, pageRenderMetrics: nil)

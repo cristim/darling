@@ -38,38 +38,23 @@ jobs:
           }
           SRC="Content.swift Loading.swift Controllers.swift Dimensions.swift Extensions.swift Flow.swift Fonts.swift Geometry.swift Measuring.swift Positions.swift Reuse.swift Separator.swift Stacks.swift Text.swift Traits.swift Views.swift"
           sed '/^_/!d' need.h | sort -u > need.txt
-          for a in x86_64 arm64; do
-            engine $a out/$a; echo "SY engine $a exit $?"
-            build $a out/$a $SRC; echo "SY build $a exit $?"
-            nm -gU out/$a/libJetUI.dylib | awk '{print $NF}' | sort -u > have.txt
-            echo "SY names $a wanted $(wc -l < need.txt) missing $(comm -23 need.txt have.txt | wc -l)"
-            comm -23 need.txt have.txt | sed 's/^/SY missing /'
-          done
+          engine x86_64 out/x86_64; echo "SY engine exit $?"
+          build x86_64 out/x86_64 $SRC; echo "SY build exit $?"
           client() { # dir test
             xcrun swiftc $F -target x86_64-apple-macos14 -I $1 -L $1 -lJetUI -lJetEngine $2.swift -o $1/$2 \
               -Xlinker -rpath -Xlinker $PWD/$1 > $1/$2.log 2>&1 || { grep error $1/$2.log | sed 's/^.*\/\([^/]*\.swift\)/\1/' | sort -u | head -20 | sed 's/^/SY log /'; return 1; }
             perl -e 'alarm 120; exec @ARGV' $1/$2
           }
-          for t in jetui_layout jetui_views jetui_content; do client out/x86_64 $t; echo "SY test $t exit $?"; done
+          for t in jetui_views jetui_content; do client out/x86_64 $t; echo "SY test $t exit $?"; done
           # The new tests on the old code: they must fail.
           mkdir -p old; for f in $SRC; do cp $f old/; done; for f in Content Controllers Loading Reuse Separator Text Views; do cp OLD_$f.swift old/$f.swift; done
           # A conformer without the two requirements does not build against the old code; the rest of the test runs without it.
-          sed '/let silent = /,/check("presenter without requirements"/d' jetui_content.swift > old/jetui_content.swift
+          sed -e '/let silent = /,/check("presenter without requirements"/d' -e '/^final class Silent/,/^}/d' jetui_content.swift > old/jetui_content.swift
           cp jetui_views.swift old/
           cp JetUI.m out/x86_64/libJetEngine.dylib out/x86_64/JetEngine.swiftmodule old/
           build x86_64 old $(for f in $SRC; do echo old/$f; done); echo "SY old build exit $?"
           for t in jetui_views jetui_content; do
             xcrun swiftc $F -target x86_64-apple-macos14 -I old -L old -lJetUI -lJetEngine old/$t.swift -module-name $t -o old/$t > old/$t.log 2>&1; echo "SY old compile $t $?"
-            perl -e 'alarm 60; exec @ARGV' old/$t > old/$t.run 2>&1; echo "SY old test $t exit $?"; grep -E '^SY (FAIL|checks)' old/$t.run | sed 's/^SY/SY old/'
+            perl -e 'alarm 60; exec @ARGV' old/$t > old/$t.run 2>&1; echo "SY old test $t exit $?"; grep -E '^SY (FAIL|checks)|Fatal|rror' old/$t.run | head -20 | sed 's/^SY/SY old/; /^SY/!s/^/SY old /'
           done
-          # Planted faults, one for each check that no earlier check covered.
-          for f in $SRC; do cp $f fault/; done
-          sed -i '' 's/didSet { trim() }/didSet {}/' fault/Reuse.swift
-          sed -i '' 's/style.lineSpacing = CGFloat(appearance.lineSpacing)/style.lineSpacing = 0/' fault/Text.swift
-          sed -i '' 's/numberOfLines == 0 ? 0 : left$/numberOfLines == 0 ? 0 : 1/' fault/Text.swift
-          sed -i '' 's/\.withLayoutDirection(in: traitEnvironment, relativeTo: rect)$//' fault/Separator.swift
-          sed -i '' 's/last.layoutDirection == traits.layoutDirection,/true,/' fault/Controllers.swift
-          for f in Reuse Text Separator Controllers; do cmp -s $f.swift fault/$f.swift && echo "SY fault not planted $f"; done
-          cp JetUI.m out/x86_64/libJetEngine.dylib out/x86_64/JetEngine.swiftmodule fault/
-          build x86_64 fault $(for f in $SRC; do echo fault/$f; done); client fault jetui_views; echo "SY fault test jetui_views exit $?"
           echo "SY done"

@@ -7,6 +7,8 @@ import Foundation
 import JetUI
 import JetUIShims
 
+// Unbuffered, so that a crash does not swallow the checks before it.
+setvbuf(stdout, nil, _IONBF, 0)
 var checks = 0, failures = 0
 func check(_ name: String, _ passed: Bool) {
     checks += 1
