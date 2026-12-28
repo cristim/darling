@@ -22,12 +22,12 @@ jobs:
           map JetEngineShims $W/JetEngineShims.h
           map _UniversalHIDShims $W/UniversalHIDShims.h
           F="-swift-version 5 -Xcc -I$W/inc -Xcc -fmodule-map-file=$W/mm/JetUIShims/module.modulemap -Xcc -fmodule-map-file=$W/mm/JetEngineShims/module.modulemap -Xcc -fmodule-map-file=$W/mm/_UniversalHIDShims/module.modulemap"
-          show() { grep error: $1 | sed 's/^.*\/\([^/]*\.swift\)/\1/' | sort -u | head -12 | sed 's/^/SY log /'; }
+          show() { grep -E 'error:|^ld|Undefined|referenced from|^  "' $1 | sed 's/^.*\/\([^/]*\.swift\)/\1/' | sort -u | head -12 | sed 's/^/SY log /'; }
           lib() { # arch module sources/flags...
             a=$1; m=$2; shift 2; d=out/$a; mkdir -p $d fw/$m.framework/Versions/A
             xcrun swiftc $F -target $a-apple-macos14 -parse-as-library -O -module-name $m -enable-library-evolution \
               -emit-module -emit-module-path $d/$m.swiftmodule -emit-library -o $d/lib$m.dylib -I $d -L $d "$@" \
-              -Xlinker -undefined -Xlinker dynamic_lookup \
+              -Xlinker -not_for_dyld_shared_cache -Xlinker -undefined -Xlinker dynamic_lookup \
               -Xlinker -install_name -Xlinker $P/$m.framework/Versions/A/$m > $d/$m.log 2>&1
             r=$?; show $d/$m.log; echo "SY lib $m $a exit $r"
             [ $a = x86_64 ] && cp $d/lib$m.dylib fw/$m.framework/Versions/A/$m && ln -sfn A fw/$m.framework/Versions/Current && ln -sfn Versions/Current/$m fw/$m.framework/$m
@@ -36,6 +36,25 @@ jobs:
             a=$1; n=$2; shift 2
             xcrun swiftc $F "$@" T_$n.swift -module-name $n -o t/$n.$a > t/$n.$a.log 2>&1
             r=$?; show t/$n.$a.log; echo "SY prog $n $a exit $r"
+          }
+          # Apple's SDK says the class is unavailable in Mac Catalyst: build for the simulator, where the Swift names are the
+          # same, then mark the program as Mac Catalyst and point it at the /System/iOSSupport libraries.
+          uikit() { # arch
+            S=$(xcrun --sdk iphonesimulator --show-sdk-path)
+            xcrun --sdk iphonesimulator swiftc -swift-version 5 -target $1-apple-ios18.0-simulator -sdk $S -D APPLE \
+              T_uikit.swift -module-name uikit -o t/uikit.sim.$1 > t/uikit.$1.log 2>&1
+            r=$?; show t/uikit.$1.log; echo "SY prog uikit $1 exit $r"; [ $r = 0 ] || return
+            ch=""
+            for l in $(otool -L t/uikit.sim.$1 | awk 'NR>1{print $1}'); do
+              case $l in
+                */UIKit.framework/UIKit) ch="$ch -change $l /System/iOSSupport/System/Library/Frameworks/UIKit.framework/Versions/A/UIKit" ;;
+                *libswiftUIKit.dylib) ch="$ch -change $l /System/iOSSupport/usr/lib/swift/libswiftUIKit.dylib" ;;
+              esac
+            done
+            install_name_tool $ch t/uikit.sim.$1
+            xcrun vtool -set-build-version maccatalyst 18.0 18.0 -replace -output t/uikit.$1 t/uikit.sim.$1
+            codesign -f -s - t/uikit.$1; echo "SY converted uikit $1 exit $?"
+            otool -L t/uikit.$1 | awk 'NR>1{print "SY load", $1}'
           }
           for a in x86_64 arm64; do
             d=out/$a; mkdir -p $d
@@ -49,7 +68,7 @@ jobs:
             prog $a jetengine_swiftui $M -lJetEngine -l_JetEngine_SwiftUI
             for n in jetui_layout jetui_views jetui_content; do prog $a $n $M -lJetUI -lJetEngine; done
             prog $a universalhid $M -lUniversalHID
-            prog $a uikit -D APPLE -target $a-apple-ios18.0-macabi -sdk $SDK -Fsystem $SDK/System/iOSSupport/System/Library/Frameworks -I $SDK/System/iOSSupport/usr/lib/swift -L $SDK/System/iOSSupport/usr/lib/swift
+            uikit $a
           done
           for n in jetengine jetengine_swiftui jetui_layout jetui_views jetui_content universalhid uikit; do
             for a in x86_64 arm64; do

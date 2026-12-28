@@ -7,6 +7,8 @@ import Foundation
 import JetEngine
 import JetUI
 
+// Unbuffered, so that a crash does not swallow the checks before it.
+setvbuf(stdout, nil, _IONBF, 0)
 var checks = 0, failures = 0
 func check(_ name: String, _ passed: Bool) {
     checks += 1
@@ -22,6 +24,12 @@ final class Shelves: DiffableDataPresenter {
         [(DiffableLens(value: "shelf", id: "shelf"),
           names.indices.map { DiffableLens(value: $0, id: names[$0]) })]
     }
+}
+
+// Has only the two types: the requirements are ours, so a conformer in an app has neither.
+final class Silent: DiffableDataPresenter {
+    typealias Section = String
+    typealias Item = Int
 }
 
 func run() {
@@ -43,6 +51,34 @@ func run() {
     presenter.names.append("three")
     presenter.contentDidChange?()
     check("content follows the presenter", content.snapshot().numberOfItems == 3)
+
+    let store = TransientStateStore<AnyHashable>(isConcurrent: false)
+    let silent = CollectionContent(DiffableDataStatePresenter(dataPresenter: Silent(), stateStore: store),
+                                   collectionView: NSCollectionView(frame: .zero)) { _, _, _, _ in
+        NSCollectionViewItem()
+    }
+    check("presenter without requirements", silent.snapshot().numberOfItems == 0)
+
+    presenter.names = ["one", "one", "two"]
+    presenter.contentDidChange?()
+    check("repeated ids dropped", content.snapshot().numberOfItems == 2)
+
+    let other = Shelves()
+    let otherView = NSCollectionView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))
+    let nested = CollectionContent(DiffableDataStatePresenter(dataPresenter: other, stateStore: store),
+                                   collectionView: otherView) { _, _, _, _ in
+        if other.names.count == 2 {
+            other.names.append("late")
+            other.contentDidChange?()
+        }
+        return NSCollectionViewItem()
+    }
+    // An animated change to a view that is in no window does not show in the snapshot.
+    nested.animatePresenterChanges = false
+    _ = otherView.dataSource?.collectionView(otherView, itemForRepresentedObjectAt: IndexPath(item: 0, section: 0))
+    check("change from the cell provider waits", nested.snapshot().numberOfItems == 2)
+    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
+    check("and then applies", nested.snapshot().numberOfItems == 3)
 
     let loading = JULoadingViewController(label: "page", presentationContext: .placeholder, pageRenderMetrics: nil)
     let parts = loading.view.subviews
