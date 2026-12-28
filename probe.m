@@ -305,7 +305,7 @@ static void checkFilters(CALayer *root) {
     CALayer *inside = layerWithFrame(CGRectMake(20, 20, 10, 10));
     CIFilter *blur = [CIFilter filterWithName: @"CIGaussianBlur"];
     [blur setValue: @4 forKey: @"inputRadius"];
-    blur.name = @"gaussianBlur";
+    [blur setValue: @"gaussianBlur" forKey: @"name"];
     blurred.backgroundColor = NULL;
     blurred.filters = @[blur];
     [blurred addSublayer: inside];
