@@ -78,8 +78,21 @@ func describe<T>(_: T.Type, _ tag: UInt32) -> String {
     inject(UnsafeMutableRawPointer(p), tag, meta)
     let v = p.move()
     var r = "tag \(tag)"
+    if let text = v as? any CustomStringConvertible, "\(T.self)" == "SettingsAttributes" { r += " description " + plain(text.description) }
     if let raw = v as? any RawRepresentable { r += " raw " + plain("\(raw.rawValue)") + " rawType \(type(of: raw.rawValue))" }
     return r
+}
+let words = ["available", "unavailable", "unknown", "notAvailable", "hidden", "disabled", "enabled", "supported",
+             "unsupported", "notSupported", "notApplicable", "undetermined", "error"]
+func raws<T: RawRepresentable>(_: T.Type) {
+    print("AvailabilityType RawValue", T.RawValue.self)
+    for n in -3...12 {
+        guard let raw = n as? T.RawValue, let v = T(rawValue: raw) else { continue }
+        let text = (v as? any CustomStringConvertible)?.description ?? ""
+        let same = words.first { $0 == text.lowercased().replacingOccurrences(of: " ", with: "") || $0.lowercased() == text.lowercased() }
+        print("AvailabilityType raw", n, "description length", text.count, "equals", same ?? "no guess", "exactly", words.contains(text),
+              "capitalized", words.map(\.capitalized).contains(text), "reflects", words.first { "\(Mirror(reflecting: v).subjectType).\($0)" == String(reflecting: v).split(separator: ".").suffix(2).joined(separator: ".") } ?? "-")
+    }
 }
 nonisolated(unsafe) var currentTag: UInt32 = 0
 func describeCurrent<T>(_ type: T.Type) -> String { describe(type, currentTag) }
@@ -106,11 +119,7 @@ enumeration("SettingsAttributes", "8Settings17SettingsExtensionC18SettingsAttrib
             ["urlSchemes", "hasPersonalities", "searchTermsFileName", "providesSidebarItems", "providesAvailabilityCheck",
              "allowsXAppleSystemPreferencesURLScheme"])
 enumeration("AvailabilityType", "8Settings16AvailabilityTypeO", [])
-for guess in ["available", "unavailable", "unknown", "notAvailable", "hidden", "disabled", "enabled", "supported", "unsupported"] {
-    // Case symbols of another module's enum: print which of our guesses exist.
-    let s = "$s8Settings16AvailabilityTypeO\(guess.utf8.count)\(guess)yA2CmFWC"
-    if let p = symbol(s) { print("AvailabilityType case", guess, "tag", p.load(as: UInt32.self)) }
-}
+if let t = _typeByName("8Settings16AvailabilityTypeO") as? any RawRepresentable.Type { raws(t) }
 if let p = objc_getProtocol("_EXExtensionRepresenting") {
     for n in ["_EXExtensionIdentity", "NSExtension", "_EXExtensionProcess", "_EXExtension"] {
         if let c = NSClassFromString(n) { print("representing:", n, class_conformsToProtocol(c, p)) }

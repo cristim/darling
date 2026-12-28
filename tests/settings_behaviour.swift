@@ -51,6 +51,9 @@ if CommandLine.arguments.contains("beyond") {
           "appended", found.keywords?.last == ["de": "x"], "last count", found.keywords?.last?.count ?? -1)
     bare.setLocalized(keyword: "x", atIndex: 0, forLocalization: "de")
     print("bare: count", bare.keywords?.count ?? -1, "is the keyword", bare.keywords == [["de": "x"]])
+    let next = SettingsSearchItem(title: "t", localization: "en", searchAnchor: "a", keywords: ["k"])
+    next.setLocalized(keyword: "x", atIndex: 1, forLocalization: "de")
+    print("beyond: at count: count", next.keywords?.count ?? -1, "appended", next.keywords?.last == ["de": "x"])
     exit(0)
 }
 
@@ -66,12 +69,24 @@ if let kept = AEDescCodable(&source) {
     check(copy.pointee.descriptorType == DescType(0x54455854), "the copy has the type")
     check(read == 0 && size == text.count && Array(back.prefix(text.count)) == text, "the copy has the data")
     check(kept.asDescPtr == copy, "the pointer stays")
+    let archived = try? NSKeyedArchiver.archivedData(withRootObject: kept, requiringSecureCoding: true)
+    check(archived != nil, "archived")
+    let again = archived.flatMap {
+        try? NSKeyedUnarchiver.unarchivedObject(ofClasses: [AEDescCodable.self], from: $0) as? AEDescCodable
+    }
+    check(again != nil, "unarchived")
+    if let again {
+        var reread = [UInt8](repeating: 0, count: 16)
+        check(again.asDescPtr.pointee.descriptorType == DescType(0x54455854)
+              && AEGetDescData(again.asDescPtr, &reread, reread.count) == 0 && reread == back, "the archive keeps the data")
+    }
 } else {
     check(false, "copied the descriptor")
 }
 
 print("step parameters")
 _ = InitializationParameters(itemIdentifier: "i", anchor: "a", navigationPath: nil, contentWidth: 100, role: "r")
+print("step parameters nil")
 _ = InitializationParameters(itemIdentifier: nil, anchor: nil, navigationPath: nil, contentWidth: nil, role: nil)
 print("step log")
 check(Log.shared === Log.shared, "one log")

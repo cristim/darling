@@ -25,6 +25,8 @@ jobs:
             -emit-module-path out/Settings.swiftmodule -o out/libSettings.dylib > build.log 2>&1
           grep -E 'error:|warning:' build.log | head -30
           ./names "$PWD/out/libSettings.dylib" || true
+          nm -gUj out/libSettings.dylib | grep -E 'cfC$' | sed 's/^_//' > mine.txt
+          printf '#include <dlfcn.h>\n#include <stdio.h>\nint main(){dlopen("/System/Library/PrivateFrameworks/Settings.framework/Settings",2);char s[900];while(scanf("%%899s",s)==1)printf("%%s %%s\\n",dlsym((void*)-2,s)?"apple has":"apple lacks",s);}\n' > has.c && clang has.c -o has && ./has < mine.txt
       - name: behaviour on ours
         if: always()
         run: |

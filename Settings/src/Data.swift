@@ -11,7 +11,7 @@ import Foundation
 import SwiftUI
 import os
 
-public class SidebarItem {
+public class SidebarItem: NSObject {
     public final let name: String?
     public final let subtext: String?
     public final let uuid: String
@@ -32,6 +32,7 @@ public class SidebarItem {
         self.iconUTTypeIdentifier = iconUTTypeIdentifier
         storedImage = nil
         storedFlexibleWidth = false
+        super.init()
     }
 
     public init(name: String, subtext: String?, uuid: String) {
@@ -41,6 +42,7 @@ public class SidebarItem {
         iconUTTypeIdentifier = nil
         storedImage = nil
         storedFlexibleWidth = false
+        super.init()
     }
 
     public convenience init(name: String, subtext: String?, uuid: String, image: NSImage,
@@ -55,17 +57,18 @@ public class SidebarItem {
         iconUTTypeIdentifier = nil
         storedImage = image
         storedFlexibleWidth = flexible
+        super.init()
     }
 }
 
-public class SidebarSection {
+public class SidebarSection: NSObject {
     public final let label: String? = nil
     public var content: [SidebarItem] { [] }
 }
 
-public final class SettingsNavigationPath {}
+public final class SettingsNavigationPath: NSObject {}
 
-public class NavigationToken {
+public class NavigationToken: NSObject {
     public final let title: String? = nil
     public final let iconUTType: String? = nil
     public final let iconData: NSData? = nil
@@ -77,14 +80,14 @@ public class NavigationToken {
     public func isEqualToTokenPath(_ other: NavigationToken) -> Bool { self === other }
 }
 
-public class TitlebarConfiguration {
+public class TitlebarConfiguration: NSObject {
     public var title: String? { nil }
     public var subtitle: String? { nil }
     public var imageLabels: [String]? { nil }
     public var imageSymbols: [String]? { nil }
 }
 
-public class SettingsSearchItem {
+public class SettingsSearchItem: NSObject {
     public final private(set) var title: [String: String]
     public final let anchor: String?
     public final private(set) var keywords: [[String: String]]?
@@ -93,20 +96,24 @@ public class SettingsSearchItem {
         self.title = [localization: title]
         anchor = searchAnchor
         self.keywords = keywords?.map { [localization: $0] }
+        super.init()
     }
 
     public final func setLocalized(title: String, forLocalization: String) {
         self.title[forLocalization] = title
     }
 
-    // GUESS: an index without a keyword changes nothing.
+    // QUIRK: an index without a keyword changes nothing, except that missing keywords become an empty list.
+    // Tier 2 (black-box), macOS 26, settings_behaviour.
     public final func setLocalized(keyword: String, atIndex: Int, forLocalization: String) {
-        if keywords?.indices.contains(atIndex) == true { keywords?[atIndex][forLocalization] = keyword }
+        var all = keywords ?? []
+        if all.indices.contains(atIndex) { all[atIndex][forLocalization] = keyword }
+        keywords = all
     }
 }
 
 // What a pane asks the host to open. No name reads the values back.
-public class InitializationParameters {
+public class InitializationParameters: NSObject {
     private let itemIdentifier: String?
     private let anchor: String?
     private let navigationPath: NavigationToken?
@@ -120,16 +127,18 @@ public class InitializationParameters {
         self.navigationPath = navigationPath
         self.contentWidth = contentWidth
         self.role = role
+        super.init()
     }
 }
 
-public class AEDescCodable {
+public class AEDescCodable: NSObject {
     private let descriptor = UnsafeMutablePointer<AEDesc>.allocate(capacity: 1)
 
     public var asDescPtr: UnsafePointer<AEDesc> { UnsafePointer(descriptor) }
 
     public init?(_ source: UnsafePointer<AEDesc>) {
         descriptor.initialize(to: AEDesc())
+        super.init()
         if AEDuplicateDesc(source, descriptor) != noErr { return nil }
     }
 
@@ -139,7 +148,7 @@ public class AEDescCodable {
     }
 }
 
-public enum AvailabilityType {
+@objc public enum AvailabilityType: Int, CustomStringConvertible {
     case available
     case unavailable
 

@@ -8,11 +8,11 @@ import Foundation
 import SwiftUI
 
 // The members of these protocols are not known.
-public protocol SettingsHostNavigationProtocol: AnyObject {}
-public protocol SettingsPrivateHostProtocol: AnyObject {}
-public protocol SettingsPrivateProtocol: AnyObject {}
-public protocol SettingsHostServiceProvider: AnyObject {}
-public protocol SettingsAccessoryViewProtocol: AnyObject {}
+@objc public protocol SettingsHostNavigationProtocol {}
+@objc public protocol SettingsPrivateHostProtocol {}
+@objc public protocol SettingsPrivateProtocol {}
+@objc public protocol SettingsHostServiceProvider {}
+@objc public protocol SettingsAccessoryViewProtocol {}
 
 public class SettingsService {
     public init(_ settingsExtension: SettingsExtension, delegate: SettingsHostServiceProvider?) {}
@@ -28,10 +28,8 @@ public class SettingsService {
     }
 }
 
-public class SettingsExtensionHostViewController: NSViewController {
-    public static let shared = SettingsExtensionHostViewController(nibName: nil, bundle: nil)
-
-    public override func loadView() { view = NSView() }
+public class SettingsExtensionHostViewController: NSObject {
+    public static let shared = SettingsExtensionHostViewController()
 
     public func beginHosting(_ settingsExtension: SettingsExtension,
                              delegate: SettingsHostNavigationProtocol & SettingsPrivateHostProtocol,
