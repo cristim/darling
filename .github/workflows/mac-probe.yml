@@ -1,0 +1,68 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/appstore-guest-bins']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          W=$PWD; SDK=$(xcrun --show-sdk-path); P=/System/Library/PrivateFrameworks
+          mkdir -p inc/JetUI mm art t fw
+          cp JetUI.h inc/JetUI/
+          map() { mkdir -p mm/$1; printf 'module %s {\n  header "%s"\n  export *\n}\n' $1 "$2" > mm/$1/module.modulemap; }
+          map JetUIShims $W/inc/JetUI/JetUI.h
+          map JetEngineShims $W/JetEngineShims.h
+          map _UniversalHIDShims $W/UniversalHIDShims.h
+          F="-swift-version 5 -Xcc -I$W/inc -Xcc -fmodule-map-file=$W/mm/JetUIShims/module.modulemap -Xcc -fmodule-map-file=$W/mm/JetEngineShims/module.modulemap -Xcc -fmodule-map-file=$W/mm/_UniversalHIDShims/module.modulemap"
+          show() { grep error: $1 | sed 's/^.*\/\([^/]*\.swift\)/\1/' | sort -u | head -12 | sed 's/^/SY log /'; }
+          lib() { # arch module sources/flags...
+            a=$1; m=$2; shift 2; d=out/$a; mkdir -p $d fw/$m.framework/Versions/A
+            xcrun swiftc $F -target $a-apple-macos14 -parse-as-library -O -module-name $m -enable-library-evolution \
+              -emit-module -emit-module-path $d/$m.swiftmodule -emit-library -o $d/lib$m.dylib -I $d -L $d "$@" \
+              -Xlinker -undefined -Xlinker dynamic_lookup \
+              -Xlinker -install_name -Xlinker $P/$m.framework/Versions/A/$m > $d/$m.log 2>&1
+            r=$?; show $d/$m.log; echo "SY lib $m $a exit $r"
+            [ $a = x86_64 ] && cp $d/lib$m.dylib fw/$m.framework/Versions/A/$m && ln -sfn A fw/$m.framework/Versions/Current && ln -sfn Versions/Current/$m fw/$m.framework/$m
+          }
+          prog() { # arch name flags...
+            a=$1; n=$2; shift 2
+            xcrun swiftc $F "$@" T_$n.swift -module-name $n -o t/$n.$a > t/$n.$a.log 2>&1
+            r=$?; show t/$n.$a.log; echo "SY prog $n $a exit $r"
+          }
+          for a in x86_64 arm64; do
+            d=out/$a; mkdir -p $d
+            lib $a JetEngine JE_*.swift -framework Accounts
+            lib $a _JetEngine_SwiftUI JSUI_Modifiers.swift -lJetEngine
+            xcrun clang -arch $a -mmacosx-version-min=14.0 -Iinc -c JetUI.m -o $d/JetUI.o
+            lib $a JetUI UI_*.swift $d/JetUI.o -lJetEngine
+            lib $a UniversalHID UH_UniversalHID.swift -framework IOKit
+            M="-target $a-apple-macos14 -I $d -L $d"
+            prog $a jetengine $M -lJetEngine
+            prog $a jetengine_swiftui $M -lJetEngine -l_JetEngine_SwiftUI
+            for n in jetui_layout jetui_views jetui_content; do prog $a $n $M -lJetUI -lJetEngine; done
+            prog $a universalhid $M -lUniversalHID
+            prog $a uikit -D APPLE -target $a-apple-ios18.0-macabi -sdk $SDK -Fsystem $SDK/System/iOSSupport/System/Library/Frameworks -I $SDK/System/iOSSupport/usr/lib/swift -L $SDK/System/iOSSupport/usr/lib/swift
+          done
+          for n in jetengine jetengine_swiftui jetui_layout jetui_views jetui_content universalhid uikit; do
+            for a in x86_64 arm64; do
+              [ -f t/$n.$a ] || continue
+              echo "SY links $n $a $(otool -L t/$n.$a | grep -cE '@rpath|/Users/') build-folder references; $(otool -L t/$n.$a | grep -oE '[^ /]*(JetEngine|JetUI|UniversalHID|UIKit)[^ /]*\.framework/[^ ]*' | tr '\n' ' ')"
+              gzip -9 -c t/$n.$a > art/$n.$a.gz
+            done
+            [ -f t/$n.x86_64 ] || continue
+            DYLD_FRAMEWORK_PATH=$W/fw perl -e 'alarm 90; exec @ARGV' t/$n.x86_64 > t/$n.run 2>&1; echo "SY mac run $n exit $?"
+            grep -E '^(SY )?FAIL|failures|^PASS' t/$n.run | head -5 | sed 's/^/SY out /'
+            if [ $n = jetengine ]; then DYLD_FRAMEWORK_PATH=$W/fw t/$n.x86_64 missing > t/m.run 2>&1; echo "SY mac run missing exit $? names type $(grep -c Unregistered t/m.run)"; fi
+          done
+          ls -l art | sed 's/^/SY size /'
+          echo "SY done"
+      - uses: actions/upload-artifact@v4
+        with: { name: art, path: art }
