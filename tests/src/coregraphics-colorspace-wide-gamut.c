@@ -1,3 +1,4 @@
+// CFLAGS: -framework CoreFoundation -framework CoreGraphics
 // CGColorSpaceIsWideGamutRGB: "true if the color space is greater than 85% of the NTSC gamut" (Apple's
 // documentation). The named RGB expectations follow from the primaries each standard publishes. The false answers
 // for NULL, device, indexed, pattern and calibrated spaces, and the true ones for extended-range sRGB, are what

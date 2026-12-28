@@ -1,3 +1,4 @@
+// CFLAGS: -framework CoreFoundation -framework CoreGraphics
 // Copyright (C) 2026 Lubos Dolezel
 //
 // CGColorSpaceIsHDR and CGColorSpaceSupportsOutput for named color spaces.
