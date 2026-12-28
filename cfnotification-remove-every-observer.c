@@ -50,6 +50,14 @@ int main(void)
     expectCounts("only the registrations of the first observer are gone", 0, 1, 1);
     CFNotificationCenterRemoveEveryObserver(center, &second);
     expectCounts("the second one is gone too", 0, 0, 1);
+    for (int i = 0; i < 130; i++)
+    {
+        add(&first, CFSTR("org.darlinghq.test.one"), NULL);
+    }
+    add(&second, CFSTR("org.darlinghq.test.one"), NULL);
+    expectCounts("many equal registrations", 130, 1, 1);
+    CFNotificationCenterRemoveEveryObserver(center, &first);
+    expectCounts("many equal registrations are all removed", 0, 1, 1);
     printf("%s\n", failures ? "FAILED" : "PASS");
     return failures != 0;
 }
