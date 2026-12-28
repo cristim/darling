@@ -45,16 +45,44 @@ jobs:
               -Xlinker -rpath -Xlinker $PWD/$1 > $1/$2.log 2>&1 || { grep error $1/$2.log | sed 's/^.*\/\([^/]*\.swift\)/\1/' | sort -u | head -20 | sed 's/^/SY log /'; return 1; }
             perl -e 'alarm 120; exec @ARGV' $1/$2
           }
-          for t in jetui_views jetui_content; do client out/x86_64 $t; echo "SY test $t exit $?"; done
+          for t in jetui_views jetui_content jetui_layout; do client out/x86_64 $t; echo "SY test $t exit $?"; done
+          # What the library imports, by the library it comes from: our own build only.
+          nm -um out/x86_64/libJetUI.dylib > um.txt
+          sed -n 's/.*(from \([^)]*\)).*/\1/p' um.txt | sort | uniq -c | sed 's/^/SY from /'
+          grep -E '\(from (CoreGraphics|CoreFoundation|CoreText|QuartzCore|libswift_Concurrency|libswiftDarwin)' um.txt | awk '{for(i=1;i<NF;i++) if($i=="external") print $(i+1), $NF}' | head -40 | sed 's/^/SY sym /'
           # The new tests on the old code: they must fail.
           mkdir -p old; for f in $SRC; do cp $f old/; done; for f in Content Controllers Loading Reuse Separator Text Views; do cp OLD_$f.swift old/$f.swift; done
-          # A conformer without the two requirements does not build against the old code; the rest of the test runs without it.
-          sed -e '/let silent = /,/check("presenter without requirements"/d' -e '/^final class Silent/,/^}/d' jetui_content.swift > old/jetui_content.swift
+          cp jetui_content.swift old/
           cp jetui_views.swift old/
           cp JetUI.m out/x86_64/libJetEngine.dylib out/x86_64/JetEngine.swiftmodule old/
           build x86_64 old $(for f in $SRC; do echo old/$f; done); echo "SY old build exit $?"
           for t in jetui_views jetui_content; do
             xcrun swiftc $F -target x86_64-apple-macos14 -I old -L old -lJetUI -lJetEngine old/$t.swift -module-name $t -o old/$t -Xlinker -rpath -Xlinker $PWD/old > old/$t.log 2>&1; echo "SY old compile $t $?"
-            perl -e 'alarm 60; exec @ARGV' old/$t > old/$t.run 2>&1; echo "SY old test $t exit $?"; grep -E '^SY (FAIL|checks)|Fatal|rror|yld' old/$t.run | head -12; grep '^SY ok' old/$t.run | tail -1; tail -3 old/$t.run | sed 's/^SY/SY old/; /^SY/!s/^/SY old /'
+            perl -e 'alarm 60; exec @ARGV' old/$t > old/$t.run 2>&1; echo "SY old test $t exit $?"; grep -E '^SY (FAIL|checks|diag)|Fatal|rror|yld' old/$t.run | head -12; grep '^SY ok' old/$t.run | tail -1; tail -3 old/$t.run | sed 's/^SY/SY old/; /^SY/!s/^/SY old /'
+          done
+          # arm64: all three build.
+          engine arm64 out/arm64; echo "SY engine arm64 exit $?"
+          build arm64 out/arm64 $SRC; echo "SY build arm64 exit $?"
+          for t in jetui_views jetui_content jetui_layout; do
+            xcrun swiftc $F -target arm64-apple-macos14 -I out/arm64 -L out/arm64 -lJetUI -lJetEngine $t.swift -o out/arm64/$t > out/arm64/$t.log 2>&1; echo "SY compile arm64 $t $?"
+          done
+          # The programs for the guest, linked against the real install paths.
+          P=/System/Library/PrivateFrameworks; mkdir -p art
+          for a in x86_64 arm64; do
+            g=guest/$a; mkdir -p $g
+            xcrun swiftc $F -target $a-apple-macos14 -parse-as-library -O -module-name JetEngine -enable-library-evolution \
+              -emit-module -emit-module-path $g/JetEngine.swiftmodule -emit-library -o $g/libJetEngine.dylib JE_*.swift \
+              -framework Accounts -Xlinker -not_for_dyld_shared_cache -Xlinker -install_name -Xlinker $P/JetEngine.framework/Versions/A/JetEngine > $g/e.log 2>&1
+            xcrun clang -arch $a -mmacosx-version-min=14.0 -Iinc -c JetUI.m -o $g/JetUI.o
+            xcrun swiftc $F -target $a-apple-macos14 -parse-as-library -O -module-name JetUI -enable-library-evolution \
+              -emit-module -emit-module-path $g/JetUI.swiftmodule -emit-library -o $g/libJetUI.dylib $SRC $g/JetUI.o -I $g -L $g -lJetEngine \
+              -Xlinker -not_for_dyld_shared_cache -Xlinker -install_name -Xlinker $P/JetUI.framework/Versions/A/JetUI > $g/u.log 2>&1
+            for t in jetui_layout jetui_views jetui_content; do
+              xcrun swiftc $F -target $a-apple-macos14 -I $g -L $g -lJetUI -lJetEngine $t.swift -module-name $t -o $g/$t > $g/$t.log 2>&1
+              echo "SY guest $t $a $? build-folder references $(otool -L $g/$t | grep -cE '@rpath|/Users/')"
+              gzip -9 -c $g/$t > art/$t.$a.gz
+            done
           done
           echo "SY done"
+      - uses: actions/upload-artifact@v4
+        with: { name: art, path: art }
