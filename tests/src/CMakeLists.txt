@@ -3641,3 +3641,7 @@ if (SWIFT_TOOLCHAIN_FOUND AND TARGET swiftCoreMedia AND TARGET swiftCoreText AND
 		set_tests_properties(${target} PROPERTIES TIMEOUT 120)
 	endforeach()
 endif()
+
+# CorePDF's layout and selection functions, loaded by name: the framework is private
+darling_guest_test(corepdf_layout ARCHS arm64 x86_64 i386 LIBRARIES CoreGraphics)
+darling_guest_test(mediaaccessibility_caption_metadata ARCHS arm64 x86_64 i386 LIBRARIES CoreFoundation ImageIO MediaAccessibility)
