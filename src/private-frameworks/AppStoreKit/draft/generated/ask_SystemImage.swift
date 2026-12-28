@@ -2,17 +2,18 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
@@ -54,7 +55,7 @@ public enum SystemImage { //@H type:SystemImage
 	case checkmark //@_$s11AppStoreKit11SystemImageO9checkmarkyA2CmFWC
 	case chevronUp //@_$s11AppStoreKit11SystemImageO9chevronUpyA2CmFWC
 	case pauseFill //@_$s11AppStoreKit11SystemImageO9pauseFillyA2CmFWC
-	public static func load(artwork p0: AppStoreKit.Artwork, with p1: NSImage.SymbolConfiguration?, includePrivateImages p2: Swift.Bool) -> NSImage? { notWritten("SystemImage.load") } //@_$s11AppStoreKit11SystemImageO4load7artwork4with20includePrivateImagesSo7NSImageCSgAA7ArtworkC_So0L19SymbolConfigurationCSgSbtFZ
-	public static func load(_ p0: Swift.String, with p1: NSImage.SymbolConfiguration?, includePrivateImages p2: Swift.Bool) -> NSImage { notWritten("SystemImage.load") } //@_$s11AppStoreKit11SystemImageO4load_4with20includePrivateImagesSo7NSImageCSS_So0K19SymbolConfigurationCSgSbtFZ
-	public static func load(_ p0: AppStoreKit.SystemImage, with p1: NSImage.SymbolConfiguration?) -> NSImage { notWritten("SystemImage.load") } //@_$s11AppStoreKit11SystemImageO4load_4withSo7NSImageCAC_So0H19SymbolConfigurationCSgtFZ
+	public static func load(artwork p0: AppStoreKit.Artwork, with p1: NSImage.SymbolConfiguration?, includePrivateImages p2: Swift.Bool) -> NSImage? { notWritten("_$s11AppStoreKit11SystemImageO4load7artwork4with20includePrivateImagesSo7NSImageCSgAA7ArtworkC_So0L19SymbolConfigurationCSgSbtFZ") } //@_$s11AppStoreKit11SystemImageO4load7artwork4with20includePrivateImagesSo7NSImageCSgAA7ArtworkC_So0L19SymbolConfigurationCSgSbtFZ
+	public static func load(_ p0: Swift.String, with p1: NSImage.SymbolConfiguration?, includePrivateImages p2: Swift.Bool) -> NSImage { notWritten("_$s11AppStoreKit11SystemImageO4load_4with20includePrivateImagesSo7NSImageCSS_So0K19SymbolConfigurationCSgSbtFZ") } //@_$s11AppStoreKit11SystemImageO4load_4with20includePrivateImagesSo7NSImageCSS_So0K19SymbolConfigurationCSgSbtFZ
+	public static func load(_ p0: AppStoreKit.SystemImage, with p1: NSImage.SymbolConfiguration?) -> NSImage { notWritten("_$s11AppStoreKit11SystemImageO4load_4withSo7NSImageCAC_So0H19SymbolConfigurationCSgtFZ") } //@_$s11AppStoreKit11SystemImageO4load_4withSo7NSImageCAC_So0H19SymbolConfigurationCSgtFZ
 }

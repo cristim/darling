@@ -2,29 +2,30 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
 import ASKShims
 
 public struct _VerticalFlowLayout { //@H type:_VerticalFlowLayout
-	public func measurements(fitting p0: CGSize, `in` p1: any JetUI.JetTraitEnvironment) -> JUMeasurements { notWritten("_VerticalFlowLayout.measurements") } //@_$s11AppStoreKit19_VerticalFlowLayoutV12measurements7fitting2inSo14JUMeasurementsVSo6CGSizeV_5JetUI0L16TraitEnvironment_ptF
-	public func placeChildren(relativeTo p0: CGRect, `in` p1: any JetUI.JetTraitEnvironment) -> JetUI.LayoutRect { notWritten("_VerticalFlowLayout.placeChildren") } //@_$s11AppStoreKit19_VerticalFlowLayoutV13placeChildren10relativeTo2in5JetUI0F4RectVSo6CGRectV_AG0L16TraitEnvironment_ptF
-	public init(expandChildrenToFit p0: Swift.Bool, children p1: [AppStoreKit._VerticalFlowLayout.Child]) { notWritten("_VerticalFlowLayout.init") } //@_$s11AppStoreKit19_VerticalFlowLayoutV19expandChildrenToFit8childrenACSb_SayAC5ChildVGtcfC
-	public func addChild(_ p0: AppStoreKit._VerticalFlowLayout.Child) { notWritten("_VerticalFlowLayout.addChild") } //@_$s11AppStoreKit19_VerticalFlowLayoutV8addChildyyAC0H0VF
+	public func measurements(fitting p0: CGSize, `in` p1: any JetUI.JetTraitEnvironment) -> JUMeasurements { notWritten("_$s11AppStoreKit19_VerticalFlowLayoutV12measurements7fitting2inSo14JUMeasurementsVSo6CGSizeV_5JetUI0L16TraitEnvironment_ptF") } //@_$s11AppStoreKit19_VerticalFlowLayoutV12measurements7fitting2inSo14JUMeasurementsVSo6CGSizeV_5JetUI0L16TraitEnvironment_ptF
+	public func placeChildren(relativeTo p0: CGRect, `in` p1: any JetUI.JetTraitEnvironment) -> JetUI.LayoutRect { notWritten("_$s11AppStoreKit19_VerticalFlowLayoutV13placeChildren10relativeTo2in5JetUI0F4RectVSo6CGRectV_AG0L16TraitEnvironment_ptF") } //@_$s11AppStoreKit19_VerticalFlowLayoutV13placeChildren10relativeTo2in5JetUI0F4RectVSo6CGRectV_AG0L16TraitEnvironment_ptF
+	public init(expandChildrenToFit p0: Swift.Bool, children p1: [AppStoreKit._VerticalFlowLayout.Child]) { notWritten("_$s11AppStoreKit19_VerticalFlowLayoutV19expandChildrenToFit8childrenACSb_SayAC5ChildVGtcfC") } //@_$s11AppStoreKit19_VerticalFlowLayoutV19expandChildrenToFit8childrenACSb_SayAC5ChildVGtcfC
+	public func addChild(_ p0: AppStoreKit._VerticalFlowLayout.Child) { notWritten("_$s11AppStoreKit19_VerticalFlowLayoutV8addChildyyAC0H0VF") } //@_$s11AppStoreKit19_VerticalFlowLayoutV8addChildyyAC0H0VF
 	public struct Child { //@H type:_VerticalFlowLayout.Child
-		public static func make(forView p0: any JetUI.LayoutView, placement p1: AppStoreKit._VerticalFlowLayout.Child.Placement, horizontalAlignment p2: AppStoreKit._VerticalFlowLayout.Child.HorizontalAlignment, topSpace p3: any JetUI.AnyDimension, bottomSpace p4: (any JetUI.AnyDimension)?, excludeWhen p5: AppStoreKit._VerticalFlowLayout.ExclusionCondition) -> AppStoreKit._VerticalFlowLayout.Child { notWritten("_VerticalFlowLayout.Child.make") } //@_$s11AppStoreKit19_VerticalFlowLayoutV5ChildV4make7forView9placement19horizontalAlignment8topSpace06bottomO011excludeWhenAE5JetUI0fJ0_p_AE9PlacementOAE010HorizontalM0OAM12AnyDimension_pAmS_pSgAC18ExclusionConditionVtFZ
+		public static func make(forView p0: any JetUI.LayoutView, placement p1: AppStoreKit._VerticalFlowLayout.Child.Placement, horizontalAlignment p2: AppStoreKit._VerticalFlowLayout.Child.HorizontalAlignment, topSpace p3: any JetUI.AnyDimension, bottomSpace p4: (any JetUI.AnyDimension)?, excludeWhen p5: AppStoreKit._VerticalFlowLayout.ExclusionCondition) -> AppStoreKit._VerticalFlowLayout.Child { notWritten("_$s11AppStoreKit19_VerticalFlowLayoutV5ChildV4make7forView9placement19horizontalAlignment8topSpace06bottomO011excludeWhenAE5JetUI0fJ0_p_AE9PlacementOAE010HorizontalM0OAM12AnyDimension_pAmS_pSgAC18ExclusionConditionVtFZ") } //@_$s11AppStoreKit19_VerticalFlowLayoutV5ChildV4make7forView9placement19horizontalAlignment8topSpace06bottomO011excludeWhenAE5JetUI0fJ0_p_AE9PlacementOAE010HorizontalM0OAM12AnyDimension_pAmS_pSgAC18ExclusionConditionVtFZ
 		public enum HorizontalAlignment { //@H type:_VerticalFlowLayout.Child.HorizontalAlignment
 			case center //@_$s11AppStoreKit19_VerticalFlowLayoutV5ChildV19HorizontalAlignmentO6centeryA2GmFWC
 			case leading //@_$s11AppStoreKit19_VerticalFlowLayoutV5ChildV19HorizontalAlignmentO7leadingyA2GmFWC
@@ -35,9 +36,9 @@ public struct _VerticalFlowLayout { //@H type:_VerticalFlowLayout
 		}
 	}
 	public struct ExclusionCondition { //@H type:_VerticalFlowLayout.ExclusionCondition
-		public static var hasNoHeight: AppStoreKit._VerticalFlowLayout.ExclusionCondition { get { notWritten("_VerticalFlowLayout.ExclusionCondition.hasNoHeight") } } //@_$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionV11hasNoHeightAEvgZ
-		public static var hasNoContent: AppStoreKit._VerticalFlowLayout.ExclusionCondition { get { notWritten("_VerticalFlowLayout.ExclusionCondition.hasNoContent") } } //@_$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionV12hasNoContentAEvgZ
-		public static var isHidden: AppStoreKit._VerticalFlowLayout.ExclusionCondition { get { notWritten("_VerticalFlowLayout.ExclusionCondition.isHidden") } } //@_$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionV8isHiddenAEvgZ
+		public static var hasNoHeight: AppStoreKit._VerticalFlowLayout.ExclusionCondition { get { notWritten("_$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionV11hasNoHeightAEvgZ") } } //@_$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionV11hasNoHeightAEvgZ
+		public static var hasNoContent: AppStoreKit._VerticalFlowLayout.ExclusionCondition { get { notWritten("_$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionV12hasNoContentAEvgZ") } } //@_$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionV12hasNoContentAEvgZ
+		public static var isHidden: AppStoreKit._VerticalFlowLayout.ExclusionCondition { get { notWritten("_$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionV8isHiddenAEvgZ") } } //@_$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionV8isHiddenAEvgZ
 		public init() { notWritten("_VerticalFlowLayout.ExclusionCondition.init()") } //@type:_VerticalFlowLayout.ExclusionCondition
 	}
 }
@@ -49,6 +50,6 @@ extension AppStoreKit._VerticalFlowLayout: JetUI.Measurable { //@H _$s11AppStore
 } //@E _$s11AppStoreKit19_VerticalFlowLayoutV5JetUI10MeasurableAAMc
 
 extension AppStoreKit._VerticalFlowLayout.ExclusionCondition: Swift.OptionSet { //@H _$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionVs10SetAlgebraAAMc
-	public var rawValue: Swift.Int { notWritten("AppStoreKit._VerticalFlowLayout.ExclusionCondition.rawValue") } //@_$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionVs10SetAlgebraAAMc
-	public init(rawValue p0: Swift.Int) { notWritten("AppStoreKit._VerticalFlowLayout.ExclusionCondition.init(rawValue:)") } //@_$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionVs10SetAlgebraAAMc
+	public var rawValue: Swift.Int { notWritten("_$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionVs10SetAlgebraAAMc AppStoreKit._VerticalFlowLayout.ExclusionCondition.rawValue") } //@_$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionVs10SetAlgebraAAMc
+	public init(rawValue p0: Swift.Int) { notWritten("_$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionVs10SetAlgebraAAMc AppStoreKit._VerticalFlowLayout.ExclusionCondition.init(rawValue:)") } //@_$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionVs10SetAlgebraAAMc
 } //@E _$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionVs10SetAlgebraAAMc

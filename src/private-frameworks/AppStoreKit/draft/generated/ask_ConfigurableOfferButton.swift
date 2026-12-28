@@ -2,17 +2,18 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
@@ -38,6 +39,6 @@ public protocol ConfigurableOfferButton { //@H type:ConfigurableOfferButton
 }
 
 extension AppStoreKit.ConfigurableOfferButton { //@H ext:AppStoreKit.ConfigurableOfferButton
-	public var largeContentImage: NSImage? { get { notWritten("ConfigurableOfferButton.largeContentImage") } set { notWritten("ConfigurableOfferButton.largeContentImage.set") } } //@_$s11AppStoreKit23ConfigurableOfferButtonPAAE17largeContentImageSo7NSImageCSgvg
-	public var largeContentTitle: Swift.String? { get { notWritten("ConfigurableOfferButton.largeContentTitle") } set { notWritten("ConfigurableOfferButton.largeContentTitle.set") } } //@_$s11AppStoreKit23ConfigurableOfferButtonPAAE17largeContentTitleSSSgvg
+	public var largeContentImage: NSImage? { get { notWritten("_$s11AppStoreKit23ConfigurableOfferButtonPAAE17largeContentImageSo7NSImageCSgvg") } set { notWritten("_$s11AppStoreKit23ConfigurableOfferButtonPAAE17largeContentImageSo7NSImageCSgvs") } } //@_$s11AppStoreKit23ConfigurableOfferButtonPAAE17largeContentImageSo7NSImageCSgvg
+	public var largeContentTitle: Swift.String? { get { notWritten("_$s11AppStoreKit23ConfigurableOfferButtonPAAE17largeContentTitleSSSgvg") } set { notWritten("_$s11AppStoreKit23ConfigurableOfferButtonPAAE17largeContentTitleSSSgvs") } } //@_$s11AppStoreKit23ConfigurableOfferButtonPAAE17largeContentTitleSSSgvg
 }

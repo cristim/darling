@@ -3,6 +3,7 @@
 typedef NS_ENUM(NSInteger, ASKActionPresentationStyle) { ASKActionPresentationStyleUnknown };
 typedef NS_ENUM(NSInteger, ASKFootnotePresentationStyle) { ASKFootnotePresentationStyleUnknown };
 typedef NS_ENUM(NSInteger, ASKImageRenderIntent) { ASKImageRenderIntentUnknown };
+__attribute__((objc_runtime_visible))
 @interface ASKLoadResourceOperation : NSObject
 @end
 typedef NS_ENUM(NSInteger, ASKPagePresentationOptions) { ASKPagePresentationOptionsUnknown };

@@ -2,37 +2,38 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
 import ASKShims
 
 open class TopChartsDiffablePagePresenter { //@H type:TopChartsDiffablePagePresenter
-	public init(objectGraph p0: JetEngine.BaseObjectGraph, pageUrl p1: Foundation.URL?, sidePackedPage p2: AppStoreKit.TopChartsPage?) { notWritten("TopChartsDiffablePagePresenter.init") } //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC11objectGraph7pageUrl010sidePackedG0AC9JetEngine010BaseObjectJ0C_10Foundation3URLVSgAA0deG0CSgtcfc
-	public final func categoryCount(at p0: Foundation.IndexPath) -> Swift.Int { notWritten("TopChartsDiffablePagePresenter.categoryCount") } //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC13categoryCount2atSi10Foundation9IndexPathV_tF
-	public final func categoryTitle(at p0: Foundation.IndexPath) -> Swift.String? { notWritten("TopChartsDiffablePagePresenter.categoryTitle") } //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC13categoryTitle2atSSSg10Foundation9IndexPathV_tF
-	public final func viewDidAppear() { notWritten("TopChartsDiffablePagePresenter.viewDidAppear") } //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC13viewDidAppearyyF
-	public final func categoryArtwork(at p0: Foundation.IndexPath) -> AppStoreKit.Artwork? { notWritten("TopChartsDiffablePagePresenter.categoryArtwork") } //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC15categoryArtwork2atAA0J0CSg10Foundation9IndexPathV_tF
-	public final var segmentPresenters: [AppStoreKit.TopChartDiffableSegmentPresenter] { get { notWritten("TopChartsDiffablePagePresenter.segmentPresenters") } } //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC17segmentPresentersSayAA0d5Chartf7SegmentH0CGvg
-	public final func viewWillDisappear(forReason p0: JetEngine.ViewWillDisappearReason) { notWritten("TopChartsDiffablePagePresenter.viewWillDisappear") } //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC17viewWillDisappear9forReasony9JetEngine04ViewjkM0V_tF
-	public final var initialSegmentIndex: Swift.Int { get { notWritten("TopChartsDiffablePagePresenter.initialSegmentIndex") } } //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC19initialSegmentIndexSivg
-	public final var selectedCategoryIndexPath: Foundation.IndexPath { get { notWritten("TopChartsDiffablePagePresenter.selectedCategoryIndexPath") } } //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC25selectedCategoryIndexPath10Foundation0kL0Vvg
-	public final var onSegmentPresentersUpdated: JetEngine.SyncEvent<[AppStoreKit.TopChartDiffableSegmentPresenter]> { get { notWritten("TopChartsDiffablePagePresenter.onSegmentPresentersUpdated") } } //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC26onSegmentPresentersUpdated9JetEngine9SyncEventCySayAA0d5ChartfjH0CGGvg
-	public final var onCategoriesButtonTitleChanged: JetEngine.SyncEvent<Swift.String?> { get { notWritten("TopChartsDiffablePagePresenter.onCategoriesButtonTitleChanged") } } //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC30onCategoriesButtonTitleChanged9JetEngine9SyncEventCySSSgGvg
-	public final var title: Swift.String? { get { notWritten("TopChartsDiffablePagePresenter.title") } } //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC5titleSSSgvg
-	public final func update(toCategoryAt p0: Foundation.IndexPath) { notWritten("TopChartsDiffablePagePresenter.update") } //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC6update12toCategoryAty10Foundation9IndexPathV_tF
-	public final var pageUrl: Foundation.URL? { get { notWritten("TopChartsDiffablePagePresenter.pageUrl") } } //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC7pageUrl10Foundation3URLVSgvg
+	public init(objectGraph p0: JetEngine.BaseObjectGraph, pageUrl p1: Foundation.URL?, sidePackedPage p2: AppStoreKit.TopChartsPage?) { notWritten("_$s11AppStoreKit30TopChartsDiffablePagePresenterC11objectGraph7pageUrl010sidePackedG0AC9JetEngine010BaseObjectJ0C_10Foundation3URLVSgAA0deG0CSgtcfc") } //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC11objectGraph7pageUrl010sidePackedG0AC9JetEngine010BaseObjectJ0C_10Foundation3URLVSgAA0deG0CSgtcfc
+	public final func categoryCount(at p0: Foundation.IndexPath) -> Swift.Int { notWritten("_$s11AppStoreKit30TopChartsDiffablePagePresenterC13categoryCount2atSi10Foundation9IndexPathV_tF") } //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC13categoryCount2atSi10Foundation9IndexPathV_tF
+	public final func categoryTitle(at p0: Foundation.IndexPath) -> Swift.String? { notWritten("_$s11AppStoreKit30TopChartsDiffablePagePresenterC13categoryTitle2atSSSg10Foundation9IndexPathV_tF") } //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC13categoryTitle2atSSSg10Foundation9IndexPathV_tF
+	public final func viewDidAppear() { notWritten("_$s11AppStoreKit30TopChartsDiffablePagePresenterC13viewDidAppearyyF") } //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC13viewDidAppearyyF
+	public final func categoryArtwork(at p0: Foundation.IndexPath) -> AppStoreKit.Artwork? { notWritten("_$s11AppStoreKit30TopChartsDiffablePagePresenterC15categoryArtwork2atAA0J0CSg10Foundation9IndexPathV_tF") } //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC15categoryArtwork2atAA0J0CSg10Foundation9IndexPathV_tF
+	public final var segmentPresenters: [AppStoreKit.TopChartDiffableSegmentPresenter] { get { notWritten("_$s11AppStoreKit30TopChartsDiffablePagePresenterC17segmentPresentersSayAA0d5Chartf7SegmentH0CGvg") } } //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC17segmentPresentersSayAA0d5Chartf7SegmentH0CGvg
+	public final func viewWillDisappear(forReason p0: JetEngine.ViewWillDisappearReason) { notWritten("_$s11AppStoreKit30TopChartsDiffablePagePresenterC17viewWillDisappear9forReasony9JetEngine04ViewjkM0V_tF") } //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC17viewWillDisappear9forReasony9JetEngine04ViewjkM0V_tF
+	public final var initialSegmentIndex: Swift.Int { get { notWritten("_$s11AppStoreKit30TopChartsDiffablePagePresenterC19initialSegmentIndexSivg") } } //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC19initialSegmentIndexSivg
+	public final var selectedCategoryIndexPath: Foundation.IndexPath { get { notWritten("_$s11AppStoreKit30TopChartsDiffablePagePresenterC25selectedCategoryIndexPath10Foundation0kL0Vvg") } } //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC25selectedCategoryIndexPath10Foundation0kL0Vvg
+	public final var onSegmentPresentersUpdated: JetEngine.SyncEvent<[AppStoreKit.TopChartDiffableSegmentPresenter]> { get { notWritten("_$s11AppStoreKit30TopChartsDiffablePagePresenterC26onSegmentPresentersUpdated9JetEngine9SyncEventCySayAA0d5ChartfjH0CGGvg") } } //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC26onSegmentPresentersUpdated9JetEngine9SyncEventCySayAA0d5ChartfjH0CGGvg
+	public final var onCategoriesButtonTitleChanged: JetEngine.SyncEvent<Swift.String?> { get { notWritten("_$s11AppStoreKit30TopChartsDiffablePagePresenterC30onCategoriesButtonTitleChanged9JetEngine9SyncEventCySSSgGvg") } } //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC30onCategoriesButtonTitleChanged9JetEngine9SyncEventCySSSgGvg
+	public final var title: Swift.String? { get { notWritten("_$s11AppStoreKit30TopChartsDiffablePagePresenterC5titleSSSgvg") } } //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC5titleSSSgvg
+	public final func update(toCategoryAt p0: Foundation.IndexPath) { notWritten("_$s11AppStoreKit30TopChartsDiffablePagePresenterC6update12toCategoryAty10Foundation9IndexPathV_tF") } //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC6update12toCategoryAty10Foundation9IndexPathV_tF
+	public final var pageUrl: Foundation.URL? { get { notWritten("_$s11AppStoreKit30TopChartsDiffablePagePresenterC7pageUrl10Foundation3URLVSgvg") } } //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC7pageUrl10Foundation3URLVSgvg
 	public enum UpdatePhase { //@H type:TopChartsDiffablePagePresenter.UpdatePhase
 		case error(any Swift.Error, (() -> ())?) //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC11UpdatePhaseO5erroryAEs5Error_p_yycSgtcAEmFWC
 		case started //@_$s11AppStoreKit30TopChartsDiffablePagePresenterC11UpdatePhaseO7startedyA2EmFWC

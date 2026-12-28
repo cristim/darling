@@ -2,46 +2,47 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
 import ASKShims
 
 public class ASKBagContract { //@H type:ASKBagContract
-	public final var refreshArcadeEntitlementsOnLoadingArcadeView: Swift.Bool { get { notWritten("ASKBagContract.refreshArcadeEntitlementsOnLoadingArcadeView") } } //@_$s11AppStoreKit14ASKBagContractC034refreshArcadeEntitlementsOnLoadingG4ViewSbvg
-	public final var accountURL: Foundation.URL? { get { notWritten("ASKBagContract.accountURL") } } //@_$s11AppStoreKit14ASKBagContractC10accountURL10Foundation0G0VSgvg
-	public final var charityURL: Foundation.URL? { get { notWritten("ASKBagContract.charityURL") } } //@_$s11AppStoreKit14ASKBagContractC10charityURL10Foundation0G0VSgvg
-	public final var fetchTimeout: Swift.Double { get { notWritten("ASKBagContract.fetchTimeout") } } //@_$s11AppStoreKit14ASKBagContractC12fetchTimeoutSdvg
-	public final var isArcadeSupported: Swift.Bool { get { notWritten("ASKBagContract.isArcadeSupported") } } //@_$s11AppStoreKit14ASKBagContractC17isArcadeSupportedSbvg
-	public final var enabledAdPlacements: [AppStoreKit.ASKBagContract.AdPlacementBagValue] { get { notWritten("ASKBagContract.enabledAdPlacements") } } //@_$s11AppStoreKit14ASKBagContractC19enabledAdPlacementsSayAC0G17PlacementBagValueOGvg
-	public final var arcadeProductFamilyId: Swift.String? { get { notWritten("ASKBagContract.arcadeProductFamilyId") } } //@_$s11AppStoreKit14ASKBagContractC21arcadeProductFamilyIdSSSgvg
-	public final var metricsPageRenderTopic: Swift.String { get { notWritten("ASKBagContract.metricsPageRenderTopic") } } //@_$s11AppStoreKit14ASKBagContractC22metricsPageRenderTopicSSvg
-	public final var arePreordersCancellable: Swift.Bool { get { notWritten("ASKBagContract.arePreordersCancellable") } } //@_$s11AppStoreKit14ASKBagContractC23arePreordersCancellableSbvg
-	public final var impressionableThreshold: Swift.Double { get { notWritten("ASKBagContract.impressionableThreshold") } } //@_$s11AppStoreKit14ASKBagContractC23impressionableThresholdSdvg
-	public final var defaultAutoPlayVideoSetting: Swift.String? { get { notWritten("ASKBagContract.defaultAutoPlayVideoSetting") } } //@_$s11AppStoreKit14ASKBagContractC27defaultAutoPlayVideoSettingSSSgvg
-	public final var allowArcadeLaunchAttribution: Swift.Bool { get { notWritten("ASKBagContract.allowArcadeLaunchAttribution") } } //@_$s11AppStoreKit14ASKBagContractC28allowArcadeLaunchAttributionSbvg
-	public final var resetableIdentifierNamespaces: [Swift.String] { get { notWritten("ASKBagContract.resetableIdentifierNamespaces") } } //@_$s11AppStoreKit14ASKBagContractC29resetableIdentifierNamespacesSaySSGvg
-	public final var arcadeSubscribePageDismissDelay: Swift.Double { get { notWritten("ASKBagContract.arcadeSubscribePageDismissDelay") } } //@_$s11AppStoreKit14ASKBagContractC31arcadeSubscribePageDismissDelaySdvg
-	public final var downloadProgressDisplayWaitTime: Swift.Int { get { notWritten("ASKBagContract.downloadProgressDisplayWaitTime") } } //@_$s11AppStoreKit14ASKBagContractC31downloadProgressDisplayWaitTimeSivg
-	public final var enableInitialViewportArtworkFix: Swift.Bool { get { notWritten("ASKBagContract.enableInitialViewportArtworkFix") } } //@_$s11AppStoreKit14ASKBagContractC31enableInitialViewportArtworkFixSbvg
-	public final var impressionableViewablePercentage: Swift.Double { get { notWritten("ASKBagContract.impressionableViewablePercentage") } } //@_$s11AppStoreKit14ASKBagContractC32impressionableViewablePercentageSdvg
-	public final var downloadProgressDisplayRemainingTime: Swift.Int { get { notWritten("ASKBagContract.downloadProgressDisplayRemainingTime") } } //@_$s11AppStoreKit14ASKBagContractC36downloadProgressDisplayRemainingTimeSivg
-	public final var productPageDownloadingOrderingTimeout: Swift.Double { get { notWritten("ASKBagContract.productPageDownloadingOrderingTimeout") } } //@_$s11AppStoreKit14ASKBagContractC37productPageDownloadingOrderingTimeoutSdvg
-	public final var isProductPageDownloadingOrderingEnabled: Swift.Bool { get { notWritten("ASKBagContract.isProductPageDownloadingOrderingEnabled") } } //@_$s11AppStoreKit14ASKBagContractC39isProductPageDownloadingOrderingEnabledSbvg
-	public final var tabs: [AppStoreKit.StoreTab] { get { notWritten("ASKBagContract.tabs") } } //@_$s11AppStoreKit14ASKBagContractC4tabsSayAA0B3TabVGvg
-	public final var amsBag: any AMSBagProtocol { get { notWritten("ASKBagContract.amsBag") } } //@_$s11AppStoreKit14ASKBagContractC6amsBagSo14AMSBagProtocol_pvg
-	public final var redeemURL: Foundation.URL? { get { notWritten("ASKBagContract.redeemURL") } } //@_$s11AppStoreKit14ASKBagContractC9redeemURL10Foundation0G0VSgvg
+	public final var refreshArcadeEntitlementsOnLoadingArcadeView: Swift.Bool { get { notWritten("_$s11AppStoreKit14ASKBagContractC034refreshArcadeEntitlementsOnLoadingG4ViewSbvg") } } //@_$s11AppStoreKit14ASKBagContractC034refreshArcadeEntitlementsOnLoadingG4ViewSbvg
+	public final var accountURL: Foundation.URL? { get { notWritten("_$s11AppStoreKit14ASKBagContractC10accountURL10Foundation0G0VSgvg") } } //@_$s11AppStoreKit14ASKBagContractC10accountURL10Foundation0G0VSgvg
+	public final var charityURL: Foundation.URL? { get { notWritten("_$s11AppStoreKit14ASKBagContractC10charityURL10Foundation0G0VSgvg") } } //@_$s11AppStoreKit14ASKBagContractC10charityURL10Foundation0G0VSgvg
+	public final var fetchTimeout: Swift.Double { get { notWritten("_$s11AppStoreKit14ASKBagContractC12fetchTimeoutSdvg") } } //@_$s11AppStoreKit14ASKBagContractC12fetchTimeoutSdvg
+	public final var isArcadeSupported: Swift.Bool { get { notWritten("_$s11AppStoreKit14ASKBagContractC17isArcadeSupportedSbvg") } } //@_$s11AppStoreKit14ASKBagContractC17isArcadeSupportedSbvg
+	public final var enabledAdPlacements: [AppStoreKit.ASKBagContract.AdPlacementBagValue] { get { notWritten("_$s11AppStoreKit14ASKBagContractC19enabledAdPlacementsSayAC0G17PlacementBagValueOGvg") } } //@_$s11AppStoreKit14ASKBagContractC19enabledAdPlacementsSayAC0G17PlacementBagValueOGvg
+	public final var arcadeProductFamilyId: Swift.String? { get { notWritten("_$s11AppStoreKit14ASKBagContractC21arcadeProductFamilyIdSSSgvg") } } //@_$s11AppStoreKit14ASKBagContractC21arcadeProductFamilyIdSSSgvg
+	public final var metricsPageRenderTopic: Swift.String { get { notWritten("_$s11AppStoreKit14ASKBagContractC22metricsPageRenderTopicSSvg") } } //@_$s11AppStoreKit14ASKBagContractC22metricsPageRenderTopicSSvg
+	public final var arePreordersCancellable: Swift.Bool { get { notWritten("_$s11AppStoreKit14ASKBagContractC23arePreordersCancellableSbvg") } } //@_$s11AppStoreKit14ASKBagContractC23arePreordersCancellableSbvg
+	public final var impressionableThreshold: Swift.Double { get { notWritten("_$s11AppStoreKit14ASKBagContractC23impressionableThresholdSdvg") } } //@_$s11AppStoreKit14ASKBagContractC23impressionableThresholdSdvg
+	public final var defaultAutoPlayVideoSetting: Swift.String? { get { notWritten("_$s11AppStoreKit14ASKBagContractC27defaultAutoPlayVideoSettingSSSgvg") } } //@_$s11AppStoreKit14ASKBagContractC27defaultAutoPlayVideoSettingSSSgvg
+	public final var allowArcadeLaunchAttribution: Swift.Bool { get { notWritten("_$s11AppStoreKit14ASKBagContractC28allowArcadeLaunchAttributionSbvg") } } //@_$s11AppStoreKit14ASKBagContractC28allowArcadeLaunchAttributionSbvg
+	public final var resetableIdentifierNamespaces: [Swift.String] { get { notWritten("_$s11AppStoreKit14ASKBagContractC29resetableIdentifierNamespacesSaySSGvg") } } //@_$s11AppStoreKit14ASKBagContractC29resetableIdentifierNamespacesSaySSGvg
+	public final var arcadeSubscribePageDismissDelay: Swift.Double { get { notWritten("_$s11AppStoreKit14ASKBagContractC31arcadeSubscribePageDismissDelaySdvg") } } //@_$s11AppStoreKit14ASKBagContractC31arcadeSubscribePageDismissDelaySdvg
+	public final var downloadProgressDisplayWaitTime: Swift.Int { get { notWritten("_$s11AppStoreKit14ASKBagContractC31downloadProgressDisplayWaitTimeSivg") } } //@_$s11AppStoreKit14ASKBagContractC31downloadProgressDisplayWaitTimeSivg
+	public final var enableInitialViewportArtworkFix: Swift.Bool { get { notWritten("_$s11AppStoreKit14ASKBagContractC31enableInitialViewportArtworkFixSbvg") } } //@_$s11AppStoreKit14ASKBagContractC31enableInitialViewportArtworkFixSbvg
+	public final var impressionableViewablePercentage: Swift.Double { get { notWritten("_$s11AppStoreKit14ASKBagContractC32impressionableViewablePercentageSdvg") } } //@_$s11AppStoreKit14ASKBagContractC32impressionableViewablePercentageSdvg
+	public final var downloadProgressDisplayRemainingTime: Swift.Int { get { notWritten("_$s11AppStoreKit14ASKBagContractC36downloadProgressDisplayRemainingTimeSivg") } } //@_$s11AppStoreKit14ASKBagContractC36downloadProgressDisplayRemainingTimeSivg
+	public final var productPageDownloadingOrderingTimeout: Swift.Double { get { notWritten("_$s11AppStoreKit14ASKBagContractC37productPageDownloadingOrderingTimeoutSdvg") } } //@_$s11AppStoreKit14ASKBagContractC37productPageDownloadingOrderingTimeoutSdvg
+	public final var isProductPageDownloadingOrderingEnabled: Swift.Bool { get { notWritten("_$s11AppStoreKit14ASKBagContractC39isProductPageDownloadingOrderingEnabledSbvg") } } //@_$s11AppStoreKit14ASKBagContractC39isProductPageDownloadingOrderingEnabledSbvg
+	public final var tabs: [AppStoreKit.StoreTab] { get { notWritten("_$s11AppStoreKit14ASKBagContractC4tabsSayAA0B3TabVGvg") } } //@_$s11AppStoreKit14ASKBagContractC4tabsSayAA0B3TabVGvg
+	public final var amsBag: any AMSBagProtocol { get { notWritten("_$s11AppStoreKit14ASKBagContractC6amsBagSo14AMSBagProtocol_pvg") } } //@_$s11AppStoreKit14ASKBagContractC6amsBagSo14AMSBagProtocol_pvg
+	public final var redeemURL: Foundation.URL? { get { notWritten("_$s11AppStoreKit14ASKBagContractC9redeemURL10Foundation0G0VSgvg") } } //@_$s11AppStoreKit14ASKBagContractC9redeemURL10Foundation0G0VSgvg
 	public enum AdPlacementBagValue { //@H type:ASKBagContract.AdPlacementBagValue
 		case productPageYMAL //@_$s11AppStoreKit14ASKBagContractC19AdPlacementBagValueO15productPageYMALyA2EmFWC
 		case productPageYMALDuringDownload //@_$s11AppStoreKit14ASKBagContractC19AdPlacementBagValueO29productPageYMALDuringDownloadyA2EmFWC

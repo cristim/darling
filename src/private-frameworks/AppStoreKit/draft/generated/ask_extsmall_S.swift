@@ -2,34 +2,35 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
 import ASKShims
 
 extension SwiftUI.View { //@H ext:SwiftUI.View
-	public func metricsActivityAware(from p0: JetEngine.BaseObjectGraph) -> some SwiftUI.View { return notWrittenValue("SwiftUI.View.metricsActivityAware") as Swift.Never } //@_$s7SwiftUI4ViewP11AppStoreKitE20metricsActivityAware4fromQr9JetEngine15BaseObjectGraphC_tF
+	public func metricsActivityAware(from p0: JetEngine.BaseObjectGraph) -> some SwiftUI.View { return notWrittenValue("_$s7SwiftUI4ViewP11AppStoreKitE20metricsActivityAware4fromQr9JetEngine15BaseObjectGraphC_tF") as Swift.Never } //@_$s7SwiftUI4ViewP11AppStoreKitE20metricsActivityAware4fromQr9JetEngine15BaseObjectGraphC_tF
 }
 
 extension Swift.Array { //@H ext:Swift.Array
-	public var isNotEmpty: Swift.Bool { get { notWritten("Swift.Array.isNotEmpty") } } //@_$sSa11AppStoreKitE10isNotEmptySbvg
+	public var isNotEmpty: Swift.Bool { get { notWritten("_$sSa11AppStoreKitE10isNotEmptySbvg") } } //@_$sSa11AppStoreKitE10isNotEmptySbvg
 }
 
 extension Swift.Collection { //@H ext:Swift.Collection
-	public subscript(safe p0: Self.Index) -> Self.Element? { get { notWritten("Swift.Collection.subscript") } } //@_$sSl11AppStoreKitE4safe7ElementQzSg5IndexQz_tcig
+	public subscript(safe p0: Self.Index) -> Self.Element? { get { notWritten("_$sSl11AppStoreKitE4safe7ElementQzSg5IndexQz_tcig") } } //@_$sSl11AppStoreKitE4safe7ElementQzSg5IndexQz_tcig
 }
 
 extension Swift.String { //@H ext:Swift.String
-	public func withAXAutoFocusIdentifier() -> Swift.String { notWritten("Swift.String.withAXAutoFocusIdentifier") } //@_$sSS11AppStoreKitE25withAXAutoFocusIdentifierSSyF
+	public func withAXAutoFocusIdentifier() -> Swift.String { notWritten("_$sSS11AppStoreKitE25withAXAutoFocusIdentifierSSyF") } //@_$sSS11AppStoreKitE25withAXAutoFocusIdentifierSSyF
 }

@@ -17,7 +17,7 @@ def files(model, rows):
     out = {}
     for mod, paths in missing.items():
         paths = {p[:i] for p in paths for i in range(2, len(p) + 1)}
-        have = tables.JETENGINE_HAVE if mod == "JetEngine" else set()
+        declared = tables.DECLARED.get(mod, set())
 
         def block(p):
             kind = model.kinds.get(p, "Structure")
@@ -37,10 +37,12 @@ def files(model, rows):
             word = {"Class": "public final class", "Enum": "public enum"}.get(kind, "public struct")
             return "%s %s%s%s {%s }" % (word, ident(p[-1]), gen, conforms, kids)
 
-        lines = [block(p) for p in sorted(paths) if len(p) == 2 and p[1] not in have]
+        lines = [block(p) for p in sorted(paths) if len(p) == 2 and p[1:] not in declared]
         for p in sorted(paths):
-            if len(p) == 3 and p[1] in have and p[1:] not in tables.JETENGINE_NESTED:
+            if len(p) == 3 and p[1:2] in declared and p[1:] not in declared:
                 lines.append("extension %s { %s }" % (p[1], block(p)))
+        if not lines:
+            continue
         if mod == "JetEngine":
             lines = ["import Foundation"] + lines
         out["standins/%s.swift" % mod] = HEAD + "\n".join(lines) + "\n"
@@ -51,7 +53,7 @@ def files(model, rows):
                 continue
             if kind == "Class":
                 generics = "<%s>" % ", ".join("__covariant T%d" % i for i in range(model.arity[p])) if model.arity[p] else ""
-                decls.append("@interface %s%s : NSObject\n@end" % (p[1], generics))
+                decls.append("__attribute__((objc_runtime_visible))\n@interface %s%s : NSObject\n@end" % (p[1], generics))
             elif kind == "Protocol":
                 decls.append("@protocol %s\n@end" % p[1])
             else:

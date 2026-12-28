@@ -2,24 +2,25 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
 import ASKShims
 
 extension ACAccount { //@H ext:__C.ACAccount
-	public var localizedInitials: Swift.String? { get { notWritten("__C.ACAccount.localizedInitials") } } //@_$sSo9ACAccountC11AppStoreKitE17localizedInitialsSSSgvg
+	public var localizedInitials: Swift.String? { get { notWritten("_$sSo9ACAccountC11AppStoreKitE17localizedInitialsSSSgvg") } } //@_$sSo9ACAccountC11AppStoreKitE17localizedInitialsSSSgvg
 }
 
 extension ACAccountStore: AppStoreKit.ActiveStoreAccountProvider { //@H _$sSo14ACAccountStoreC03AppB3Kit06ActiveB15AccountProviderACWP
@@ -29,127 +30,127 @@ extension ASDSubscriptionEntitlements: AppStoreKit.SubscriptionEntitlementsInter
 } //@E _$sSo27ASDSubscriptionEntitlementsC11AppStoreKit012SubscriptionB9InterfaceACWP
 
 extension CGPoint { //@H ext:__C.CGPoint
-	public func pointByMoving(x p0: CoreGraphics.CGFloat, y p1: CoreGraphics.CGFloat) -> CGPoint { notWritten("__C.CGPoint.pointByMoving") } //@_$sSo7CGPointV11AppStoreKitE13pointByMoving1x1yAB12CoreGraphics7CGFloatV_AItF
-	public func rounded(_ p0: Swift.FloatingPointRoundingRule) -> CGPoint { notWritten("__C.CGPoint.rounded") } //@_$sSo7CGPointV11AppStoreKitE7roundedyABs25FloatingPointRoundingRuleOF
+	public func pointByMoving(x p0: CoreGraphics.CGFloat, y p1: CoreGraphics.CGFloat) -> CGPoint { notWritten("_$sSo7CGPointV11AppStoreKitE13pointByMoving1x1yAB12CoreGraphics7CGFloatV_AItF") } //@_$sSo7CGPointV11AppStoreKitE13pointByMoving1x1yAB12CoreGraphics7CGFloatV_AItF
+	public func rounded(_ p0: Swift.FloatingPointRoundingRule) -> CGPoint { notWritten("_$sSo7CGPointV11AppStoreKitE7roundedyABs25FloatingPointRoundingRuleOF") } //@_$sSo7CGPointV11AppStoreKitE7roundedyABs25FloatingPointRoundingRuleOF
 }
 
 extension CGPoint: AppStoreKit.Interpolatable { //@H _$sSo7CGPointV11AppStoreKit14InterpolatableACWP
 } //@E _$sSo7CGPointV11AppStoreKit14InterpolatableACWP
 
 extension CGRect { //@H ext:__C.CGRect
-	public func withLayoutDirection(using p0: JUTraitCollection, relativeTo p1: CGRect) -> CGRect { notWritten("__C.CGRect.withLayoutDirection") } //@_$sSo6CGRectV11AppStoreKitE19withLayoutDirection5using10relativeToABSo17JUTraitCollectionC_ABtF
-	public static func frame(centeredWithin p0: CGRect, of p1: CGSize) -> CGRect { notWritten("__C.CGRect.frame") } //@_$sSo6CGRectV11AppStoreKitE5frame14centeredWithin2ofA2B_So6CGSizeVtFZ
-	public static func frame(pinnedAtTopCenterOf p0: CGRect, of p1: CGSize) -> CGRect { notWritten("__C.CGRect.frame") } //@_$sSo6CGRectV11AppStoreKitE5frame19pinnedAtTopCenterOf2ofA2B_So6CGSizeVtFZ
-	public static func frame(pinnedAtBottomLeftOf p0: CGRect, of p1: CGSize) -> CGRect { notWritten("__C.CGRect.frame") } //@_$sSo6CGRectV11AppStoreKitE5frame20pinnedAtBottomLeftOf2ofA2B_So6CGSizeVtFZ
-	public static func frame(pinnedAtBottomCenterOf p0: CGRect, of p1: CGSize) -> CGRect { notWritten("__C.CGRect.frame") } //@_$sSo6CGRectV11AppStoreKitE5frame22pinnedAtBottomCenterOf2ofA2B_So6CGSizeVtFZ
+	public func withLayoutDirection(using p0: JUTraitCollection, relativeTo p1: CGRect) -> CGRect { notWritten("_$sSo6CGRectV11AppStoreKitE19withLayoutDirection5using10relativeToABSo17JUTraitCollectionC_ABtF") } //@_$sSo6CGRectV11AppStoreKitE19withLayoutDirection5using10relativeToABSo17JUTraitCollectionC_ABtF
+	public static func frame(centeredWithin p0: CGRect, of p1: CGSize) -> CGRect { notWritten("_$sSo6CGRectV11AppStoreKitE5frame14centeredWithin2ofA2B_So6CGSizeVtFZ") } //@_$sSo6CGRectV11AppStoreKitE5frame14centeredWithin2ofA2B_So6CGSizeVtFZ
+	public static func frame(pinnedAtTopCenterOf p0: CGRect, of p1: CGSize) -> CGRect { notWritten("_$sSo6CGRectV11AppStoreKitE5frame19pinnedAtTopCenterOf2ofA2B_So6CGSizeVtFZ") } //@_$sSo6CGRectV11AppStoreKitE5frame19pinnedAtTopCenterOf2ofA2B_So6CGSizeVtFZ
+	public static func frame(pinnedAtBottomLeftOf p0: CGRect, of p1: CGSize) -> CGRect { notWritten("_$sSo6CGRectV11AppStoreKitE5frame20pinnedAtBottomLeftOf2ofA2B_So6CGSizeVtFZ") } //@_$sSo6CGRectV11AppStoreKitE5frame20pinnedAtBottomLeftOf2ofA2B_So6CGSizeVtFZ
+	public static func frame(pinnedAtBottomCenterOf p0: CGRect, of p1: CGSize) -> CGRect { notWritten("_$sSo6CGRectV11AppStoreKitE5frame22pinnedAtBottomCenterOf2ofA2B_So6CGSizeVtFZ") } //@_$sSo6CGRectV11AppStoreKitE5frame22pinnedAtBottomCenterOf2ofA2B_So6CGSizeVtFZ
 }
 
 extension CGRect: AppStoreKit.Interpolatable { //@H _$sSo6CGRectV11AppStoreKit14InterpolatableACWP
 } //@E _$sSo6CGRectV11AppStoreKit14InterpolatableACWP
 
 extension CGSize { //@H ext:__C.CGSize
-	public var aspectRatio: JetUI.AspectRatio { get { notWritten("__C.CGSize.aspectRatio") } } //@_$sSo6CGSizeV11AppStoreKitE11aspectRatio5JetUI06AspectF0Vvg
-	public var minDimension: CoreGraphics.CGFloat { get { notWritten("__C.CGSize.minDimension") } } //@_$sSo6CGSizeV11AppStoreKitE12minDimension12CoreGraphics7CGFloatVvg
-	public func sizeByModifying(width p0: CoreGraphics.CGFloat, height p1: CoreGraphics.CGFloat) -> CGSize { notWritten("__C.CGSize.sizeByModifying") } //@_$sSo6CGSizeV11AppStoreKitE15sizeByModifying5width6heightAB12CoreGraphics7CGFloatV_AItF
-	public func scaled(_ p0: CoreGraphics.CGFloat) -> CGSize { notWritten("__C.CGSize.scaled") } //@_$sSo6CGSizeV11AppStoreKitE6scaledyAB12CoreGraphics7CGFloatVF
-	public func fitting(_ p0: CGSize, mode p1: AppStoreKit.Artwork.ContentMode) -> CGSize { notWritten("__C.CGSize.fitting") } //@_$sSo6CGSizeV11AppStoreKitE7fitting_4modeA2B_AC7ArtworkC11ContentModeOtF
+	public var aspectRatio: JetUI.AspectRatio { get { notWritten("_$sSo6CGSizeV11AppStoreKitE11aspectRatio5JetUI06AspectF0Vvg") } } //@_$sSo6CGSizeV11AppStoreKitE11aspectRatio5JetUI06AspectF0Vvg
+	public var minDimension: CoreGraphics.CGFloat { get { notWritten("_$sSo6CGSizeV11AppStoreKitE12minDimension12CoreGraphics7CGFloatVvg") } } //@_$sSo6CGSizeV11AppStoreKitE12minDimension12CoreGraphics7CGFloatVvg
+	public func sizeByModifying(width p0: CoreGraphics.CGFloat, height p1: CoreGraphics.CGFloat) -> CGSize { notWritten("_$sSo6CGSizeV11AppStoreKitE15sizeByModifying5width6heightAB12CoreGraphics7CGFloatV_AItF") } //@_$sSo6CGSizeV11AppStoreKitE15sizeByModifying5width6heightAB12CoreGraphics7CGFloatV_AItF
+	public func scaled(_ p0: CoreGraphics.CGFloat) -> CGSize { notWritten("_$sSo6CGSizeV11AppStoreKitE6scaledyAB12CoreGraphics7CGFloatVF") } //@_$sSo6CGSizeV11AppStoreKitE6scaledyAB12CoreGraphics7CGFloatVF
+	public func fitting(_ p0: CGSize, mode p1: AppStoreKit.Artwork.ContentMode) -> CGSize { notWritten("_$sSo6CGSizeV11AppStoreKitE7fitting_4modeA2B_AC7ArtworkC11ContentModeOtF") } //@_$sSo6CGSizeV11AppStoreKitE7fitting_4modeA2B_AC7ArtworkC11ContentModeOtF
 }
 
 extension JUMeasurements { //@H ext:__C.JUMeasurements
-	public func adding(outsets p0: NSDirectionalEdgeInsets, `in` p1: any JetUI.JetTraitEnvironment) -> JUMeasurements { notWritten("__C.JUMeasurements.adding") } //@_$sSo14JUMeasurementsV11AppStoreKitE6adding7outsets2inABSo23NSDirectionalEdgeInsetsV_5JetUI0K16TraitEnvironment_ptF
+	public func adding(outsets p0: NSDirectionalEdgeInsets, `in` p1: any JetUI.JetTraitEnvironment) -> JUMeasurements { notWritten("_$sSo14JUMeasurementsV11AppStoreKitE6adding7outsets2inABSo23NSDirectionalEdgeInsetsV_5JetUI0K16TraitEnvironment_ptF") } //@_$sSo14JUMeasurementsV11AppStoreKitE6adding7outsets2inABSo23NSDirectionalEdgeInsetsV_5JetUI0K16TraitEnvironment_ptF
 }
 
 extension JUTraitEnvironmentLayoutDirection { //@H ext:__C.JUTraitEnvironmentLayoutDirection
-	public init(_ p0: NSUserInterfaceLayoutDirection) { notWritten("__C.JUTraitEnvironmentLayoutDirection.init") } //@_$sSo33JUTraitEnvironmentLayoutDirectionV11AppStoreKitEyABSo015NSUserInterfacecD0VcfC
+	public init(_ p0: NSUserInterfaceLayoutDirection) { notWritten("_$sSo33JUTraitEnvironmentLayoutDirectionV11AppStoreKitEyABSo015NSUserInterfacecD0VcfC") } //@_$sSo33JUTraitEnvironmentLayoutDirectionV11AppStoreKitEyABSo015NSUserInterfacecD0VcfC
 }
 
 extension NSAttributedString { //@H ext:__C.NSAttributedString
-	public convenience init(text p0: Swift.String, hyphenationFactor p1: Swift.Float) { notWritten("__C.NSAttributedString.init") } //@_$sSo18NSAttributedStringC11AppStoreKitE4text17hyphenationFactorABSS_SftcfC
-	public static var empty: NSAttributedString { get { notWritten("__C.NSAttributedString.empty") } } //@_$sSo18NSAttributedStringC11AppStoreKitE5emptyABvgZ
-	public convenience init(images p0: [NSImage], `for` p1: JUTraitCollection, adjustsImageSizeForAccessibilityContentSizeCategory p2: Swift.Bool, interItemSpacing p3: CoreGraphics.CGFloat, defaultAttributes p4: [NSAttributedString.Key: Any], imagesShouldRenderAsTemplates p5: Swift.Bool, shouldAddLeadingSpace p6: Swift.Bool) { notWritten("__C.NSAttributedString.init") } //@_$sSo18NSAttributedStringC11AppStoreKitE6images3for039adjustsImageSizeForAccessibilityContentJ8Category16interItemSpacing17defaultAttributes0F23ShouldRenderAsTemplates21shouldAddLeadingSpaceABSaySo7NSImageCG_So17JUTraitCollectionCSb12CoreGraphics7CGFloatVSDySo0aB3KeyaypGS2btcfC
+	public convenience init(text p0: Swift.String, hyphenationFactor p1: Swift.Float) { notWritten("_$sSo18NSAttributedStringC11AppStoreKitE4text17hyphenationFactorABSS_SftcfC") } //@_$sSo18NSAttributedStringC11AppStoreKitE4text17hyphenationFactorABSS_SftcfC
+	public static var empty: NSAttributedString { get { notWritten("_$sSo18NSAttributedStringC11AppStoreKitE5emptyABvgZ") } } //@_$sSo18NSAttributedStringC11AppStoreKitE5emptyABvgZ
+	public convenience init(images p0: [NSImage], `for` p1: JUTraitCollection, adjustsImageSizeForAccessibilityContentSizeCategory p2: Swift.Bool, interItemSpacing p3: CoreGraphics.CGFloat, defaultAttributes p4: [NSAttributedString.Key: Any], imagesShouldRenderAsTemplates p5: Swift.Bool, shouldAddLeadingSpace p6: Swift.Bool) { notWritten("_$sSo18NSAttributedStringC11AppStoreKitE6images3for039adjustsImageSizeForAccessibilityContentJ8Category16interItemSpacing17defaultAttributes0F23ShouldRenderAsTemplates21shouldAddLeadingSpaceABSaySo7NSImageCG_So17JUTraitCollectionCSb12CoreGraphics7CGFloatVSDySo0aB3KeyaypGS2btcfC") } //@_$sSo18NSAttributedStringC11AppStoreKitE6images3for039adjustsImageSizeForAccessibilityContentJ8Category16interItemSpacing17defaultAttributes0F23ShouldRenderAsTemplates21shouldAddLeadingSpaceABSaySo7NSImageCG_So17JUTraitCollectionCSb12CoreGraphics7CGFloatVSDySo0aB3KeyaypGS2btcfC
 }
 
 extension NSCollectionLayoutSection { //@H ext:__C.NSCollectionLayoutSection
-	public static func emptyLayoutSection(`for` p0: AppStoreKit.ShelfLayoutContext?) -> NSCollectionLayoutSection { notWritten("__C.NSCollectionLayoutSection.emptyLayoutSection") } //@_$sSo25NSCollectionLayoutSectionC11AppStoreKitE05emptybC03forAbC05ShelfB7ContextVSg_tFZ
+	public static func emptyLayoutSection(`for` p0: AppStoreKit.ShelfLayoutContext?) -> NSCollectionLayoutSection { notWritten("_$sSo25NSCollectionLayoutSectionC11AppStoreKitE05emptybC03forAbC05ShelfB7ContextVSg_tFZ") } //@_$sSo25NSCollectionLayoutSectionC11AppStoreKitE05emptybC03forAbC05ShelfB7ContextVSg_tFZ
 }
 
 extension NSCollectionView { //@H ext:__C.NSCollectionView
-	public func initialViewportCells() -> Swift.Set<Foundation.IndexPath> { notWritten("__C.NSCollectionView.initialViewportCells") } //@_$sSo16NSCollectionViewC11AppStoreKitE20initialViewportCellsShy10Foundation9IndexPathVGyF
-	public func register<T0_0>(_ p0: T0_0.Type?, forCellWithReuseIdentifier p1: NSUserInterfaceItemIdentifier) where T0_0: AppStoreKit.BaseCollectionViewCell { notWritten("__C.NSCollectionView.register") } //@_$sSo16NSCollectionViewC11AppStoreKitE8register_26forCellWithReuseIdentifieryxmSg_So019NSUserInterfaceItemK0atAC014BaseCollectionbH0CRbzlF
+	public func initialViewportCells() -> Swift.Set<Foundation.IndexPath> { notWritten("_$sSo16NSCollectionViewC11AppStoreKitE20initialViewportCellsShy10Foundation9IndexPathVGyF") } //@_$sSo16NSCollectionViewC11AppStoreKitE20initialViewportCellsShy10Foundation9IndexPathVGyF
+	public func register<T0_0>(_ p0: T0_0.Type?, forCellWithReuseIdentifier p1: NSUserInterfaceItemIdentifier) where T0_0: AppStoreKit.BaseCollectionViewCell { notWritten("_$sSo16NSCollectionViewC11AppStoreKitE8register_26forCellWithReuseIdentifieryxmSg_So019NSUserInterfaceItemK0atAC014BaseCollectionbH0CRbzlF") } //@_$sSo16NSCollectionViewC11AppStoreKitE8register_26forCellWithReuseIdentifieryxmSg_So019NSUserInterfaceItemK0atAC014BaseCollectionbH0CRbzlF
 }
 
 extension NSCollectionViewItem { //@H ext:__C.NSCollectionViewItem
-	public func cellOfType<T0_0>(_ p0: T0_0.Type) -> T0_0? where T0_0: AppStoreKit.BaseCollectionViewCell { notWritten("__C.NSCollectionViewItem.cellOfType") } //@_$sSo20NSCollectionViewItemC11AppStoreKitE10cellOfTypeyxSgxmAC014BaseCollectionB4CellCRbzlF
-	public var cell: AppStoreKit.BaseCollectionViewCell? { get { notWritten("__C.NSCollectionViewItem.cell") } } //@_$sSo20NSCollectionViewItemC11AppStoreKitE4cellAC014BaseCollectionB4CellCSgvg
+	public func cellOfType<T0_0>(_ p0: T0_0.Type) -> T0_0? where T0_0: AppStoreKit.BaseCollectionViewCell { notWritten("_$sSo20NSCollectionViewItemC11AppStoreKitE10cellOfTypeyxSgxmAC014BaseCollectionB4CellCRbzlF") } //@_$sSo20NSCollectionViewItemC11AppStoreKitE10cellOfTypeyxSgxmAC014BaseCollectionB4CellCRbzlF
+	public var cell: AppStoreKit.BaseCollectionViewCell? { get { notWritten("_$sSo20NSCollectionViewItemC11AppStoreKitE4cellAC014BaseCollectionB4CellCSgvg") } } //@_$sSo20NSCollectionViewItemC11AppStoreKitE4cellAC014BaseCollectionB4CellCSgvg
 }
 
 extension NSColor { //@H ext:__C.NSColor
-	public static var defaultLine: NSColor { get { notWritten("__C.NSColor.defaultLine") } } //@_$sSo7NSColorC11AppStoreKitE11defaultLineABvgZ
-	public static var primaryText: NSColor { get { notWritten("__C.NSColor.primaryText") } } //@_$sSo7NSColorC11AppStoreKitE11primaryTextABvgZ
-	public static var tertiaryText: NSColor { get { notWritten("__C.NSColor.tertiaryText") } } //@_$sSo7NSColorC11AppStoreKitE12tertiaryTextABvgZ
-	public static var secondaryText: NSColor { get { notWritten("__C.NSColor.secondaryText") } } //@_$sSo7NSColorC11AppStoreKitE13secondaryTextABvgZ
-	public static var defaultBackground: NSColor { get { notWritten("__C.NSColor.defaultBackground") } } //@_$sSo7NSColorC11AppStoreKitE17defaultBackgroundABvgZ
-	public static var placeholderBackground: NSColor { get { notWritten("__C.NSColor.placeholderBackground") } } //@_$sSo7NSColorC11AppStoreKitE21placeholderBackgroundABvgZ
-	public static var defaultButtonTitleColor: NSColor { get { notWritten("__C.NSColor.defaultButtonTitleColor") } } //@_$sSo7NSColorC11AppStoreKitE23defaultButtonTitleColorABvgZ
-	public static var componentBackgroundStandout: NSColor { get { notWritten("__C.NSColor.componentBackgroundStandout") } } //@_$sSo7NSColorC11AppStoreKitE27componentBackgroundStandoutABvgZ
-	public static var defaultButtonBackgroundColor: NSColor { get { notWritten("__C.NSColor.defaultButtonBackgroundColor") } } //@_$sSo7NSColorC11AppStoreKitE28defaultButtonBackgroundColorABvgZ
-	public convenience init(light p0: NSColor, dark p1: NSColor) { notWritten("__C.NSColor.init") } //@_$sSo7NSColorC11AppStoreKitE5light4darkA2B_ABtcfC
-	public static var appTint: NSColor { get { notWritten("__C.NSColor.appTint") } } //@_$sSo7NSColorC11AppStoreKitE7appTintABvgZ
+	public static var defaultLine: NSColor { get { notWritten("_$sSo7NSColorC11AppStoreKitE11defaultLineABvgZ") } } //@_$sSo7NSColorC11AppStoreKitE11defaultLineABvgZ
+	public static var primaryText: NSColor { get { notWritten("_$sSo7NSColorC11AppStoreKitE11primaryTextABvgZ") } } //@_$sSo7NSColorC11AppStoreKitE11primaryTextABvgZ
+	public static var tertiaryText: NSColor { get { notWritten("_$sSo7NSColorC11AppStoreKitE12tertiaryTextABvgZ") } } //@_$sSo7NSColorC11AppStoreKitE12tertiaryTextABvgZ
+	public static var secondaryText: NSColor { get { notWritten("_$sSo7NSColorC11AppStoreKitE13secondaryTextABvgZ") } } //@_$sSo7NSColorC11AppStoreKitE13secondaryTextABvgZ
+	public static var defaultBackground: NSColor { get { notWritten("_$sSo7NSColorC11AppStoreKitE17defaultBackgroundABvgZ") } } //@_$sSo7NSColorC11AppStoreKitE17defaultBackgroundABvgZ
+	public static var placeholderBackground: NSColor { get { notWritten("_$sSo7NSColorC11AppStoreKitE21placeholderBackgroundABvgZ") } } //@_$sSo7NSColorC11AppStoreKitE21placeholderBackgroundABvgZ
+	public static var defaultButtonTitleColor: NSColor { get { notWritten("_$sSo7NSColorC11AppStoreKitE23defaultButtonTitleColorABvgZ") } } //@_$sSo7NSColorC11AppStoreKitE23defaultButtonTitleColorABvgZ
+	public static var componentBackgroundStandout: NSColor { get { notWritten("_$sSo7NSColorC11AppStoreKitE27componentBackgroundStandoutABvgZ") } } //@_$sSo7NSColorC11AppStoreKitE27componentBackgroundStandoutABvgZ
+	public static var defaultButtonBackgroundColor: NSColor { get { notWritten("_$sSo7NSColorC11AppStoreKitE28defaultButtonBackgroundColorABvgZ") } } //@_$sSo7NSColorC11AppStoreKitE28defaultButtonBackgroundColorABvgZ
+	public convenience init(light p0: NSColor, dark p1: NSColor) { notWritten("_$sSo7NSColorC11AppStoreKitE5light4darkA2B_ABtcfC") } //@_$sSo7NSColorC11AppStoreKitE5light4darkA2B_ABtcfC
+	public static var appTint: NSColor { get { notWritten("_$sSo7NSColorC11AppStoreKitE7appTintABvgZ") } } //@_$sSo7NSColorC11AppStoreKitE7appTintABvgZ
 }
 
 extension NSCopying { //@H ext:__C.NSCopying
-	public func makeCopy() -> Self { notWritten("__C.NSCopying.makeCopy") } //@_$sSo9NSCopyingP11AppStoreKitE8makeCopyxyF
+	public func makeCopy() -> Self { notWritten("_$sSo9NSCopyingP11AppStoreKitE8makeCopyxyF") } //@_$sSo9NSCopyingP11AppStoreKitE8makeCopyxyF
 }
 
 extension NSDirectionalEdgeInsets { //@H ext:__C.NSDirectionalEdgeInsets
-	public var edgeInsets: NSEdgeInsets { get { notWritten("__C.NSDirectionalEdgeInsets.edgeInsets") } } //@_$sSo23NSDirectionalEdgeInsetsV11AppStoreKitE04edgeC0So06NSEdgeC0Vvg
-	public func insetsWithLayoutDirection(`in` p0: any JetUI.JetTraitEnvironment) -> NSEdgeInsets { notWritten("__C.NSDirectionalEdgeInsets.insetsWithLayoutDirection") } //@_$sSo23NSDirectionalEdgeInsetsV11AppStoreKitE25insetsWithLayoutDirection2inSo06NSEdgeC0V5JetUI0M16TraitEnvironment_p_tF
+	public var edgeInsets: NSEdgeInsets { get { notWritten("_$sSo23NSDirectionalEdgeInsetsV11AppStoreKitE04edgeC0So06NSEdgeC0Vvg") } } //@_$sSo23NSDirectionalEdgeInsetsV11AppStoreKitE04edgeC0So06NSEdgeC0Vvg
+	public func insetsWithLayoutDirection(`in` p0: any JetUI.JetTraitEnvironment) -> NSEdgeInsets { notWritten("_$sSo23NSDirectionalEdgeInsetsV11AppStoreKitE25insetsWithLayoutDirection2inSo06NSEdgeC0V5JetUI0M16TraitEnvironment_p_tF") } //@_$sSo23NSDirectionalEdgeInsetsV11AppStoreKitE25insetsWithLayoutDirection2inSo06NSEdgeC0V5JetUI0M16TraitEnvironment_p_tF
 }
 
 extension NSEdgeInsets { //@H ext:__C.NSEdgeInsets
-	public static func horizontal(left p0: CoreGraphics.CGFloat, right p1: CoreGraphics.CGFloat) -> NSEdgeInsets { notWritten("__C.NSEdgeInsets.horizontal") } //@_$sSo12NSEdgeInsetsV11AppStoreKitE10horizontal4left5rightAB12CoreGraphics7CGFloatV_AItFZ
-	public func withLayoutDirection(`in` p0: any JetUI.JetTraitEnvironment) -> NSEdgeInsets { notWritten("__C.NSEdgeInsets.withLayoutDirection") } //@_$sSo12NSEdgeInsetsV11AppStoreKitE19withLayoutDirection2inAB5JetUI0J16TraitEnvironment_p_tF
-	public func withLayoutDirection(_ p0: JUTraitEnvironmentLayoutDirection) -> NSEdgeInsets { notWritten("__C.NSEdgeInsets.withLayoutDirection") } //@_$sSo12NSEdgeInsetsV11AppStoreKitE19withLayoutDirectionyABSo018JUTraitEnvironmentgH0VF
+	public static func horizontal(left p0: CoreGraphics.CGFloat, right p1: CoreGraphics.CGFloat) -> NSEdgeInsets { notWritten("_$sSo12NSEdgeInsetsV11AppStoreKitE10horizontal4left5rightAB12CoreGraphics7CGFloatV_AItFZ") } //@_$sSo12NSEdgeInsetsV11AppStoreKitE10horizontal4left5rightAB12CoreGraphics7CGFloatV_AItFZ
+	public func withLayoutDirection(`in` p0: any JetUI.JetTraitEnvironment) -> NSEdgeInsets { notWritten("_$sSo12NSEdgeInsetsV11AppStoreKitE19withLayoutDirection2inAB5JetUI0J16TraitEnvironment_p_tF") } //@_$sSo12NSEdgeInsetsV11AppStoreKitE19withLayoutDirection2inAB5JetUI0J16TraitEnvironment_p_tF
+	public func withLayoutDirection(_ p0: JUTraitEnvironmentLayoutDirection) -> NSEdgeInsets { notWritten("_$sSo12NSEdgeInsetsV11AppStoreKitE19withLayoutDirectionyABSo018JUTraitEnvironmentgH0VF") } //@_$sSo12NSEdgeInsetsV11AppStoreKitE19withLayoutDirectionyABSo018JUTraitEnvironmentgH0VF
 }
 
 extension NSImageView { //@H ext:__C.NSImageView
-	public var alpha: CoreGraphics.CGFloat { get { notWritten("__C.NSImageView.alpha") } set { notWritten("__C.NSImageView.alpha.set") } } //@_$sSo11NSImageViewC11AppStoreKitE5alpha12CoreGraphics7CGFloatVvs
-	public func apply(tintColor p0: NSColor) { notWritten("__C.NSImageView.apply") } //@_$sSo11NSImageViewC11AppStoreKitE5apply9tintColorySo7NSColorC_tF
+	public var alpha: CoreGraphics.CGFloat { get { notWritten("_$sSo11NSImageViewC11AppStoreKitE5alpha12CoreGraphics7CGFloatVvs") } set { notWritten("_$sSo11NSImageViewC11AppStoreKitE5alpha12CoreGraphics7CGFloatVvs") } } //@_$sSo11NSImageViewC11AppStoreKitE5alpha12CoreGraphics7CGFloatVvs
+	public func apply(tintColor p0: NSColor) { notWritten("_$sSo11NSImageViewC11AppStoreKitE5apply9tintColorySo7NSColorC_tF") } //@_$sSo11NSImageViewC11AppStoreKitE5apply9tintColorySo7NSColorC_tF
 }
 
 extension NSImageView: AppStoreKit.ConfigurableImageView { //@H _$sSo11NSImageViewC11AppStoreKit017ConfigurableImageB0ACWP
 } //@E _$sSo11NSImageViewC11AppStoreKit017ConfigurableImageB0ACWP
 
 extension NSNotification.Name { //@H ext:__C.NSNotificationName
-	public static var VideoDecoderUnavailable: NSNotification.Name { get { notWritten("__C.NSNotificationName.VideoDecoderUnavailable") } } //@_$sSo18NSNotificationNamea11AppStoreKitE23VideoDecoderUnavailableABvgZ
-	public static var AutoPlayVideoSettingsDidChange: NSNotification.Name { get { notWritten("__C.NSNotificationName.AutoPlayVideoSettingsDidChange") } } //@_$sSo18NSNotificationNamea11AppStoreKitE30AutoPlayVideoSettingsDidChangeABvgZ
+	public static var VideoDecoderUnavailable: NSNotification.Name { get { notWritten("_$sSo18NSNotificationNamea11AppStoreKitE23VideoDecoderUnavailableABvgZ") } } //@_$sSo18NSNotificationNamea11AppStoreKitE23VideoDecoderUnavailableABvgZ
+	public static var AutoPlayVideoSettingsDidChange: NSNotification.Name { get { notWritten("_$sSo18NSNotificationNamea11AppStoreKitE30AutoPlayVideoSettingsDidChangeABvgZ") } } //@_$sSo18NSNotificationNamea11AppStoreKitE30AutoPlayVideoSettingsDidChangeABvgZ
 }
 
 extension NSParagraphStyle { //@H ext:__C.NSParagraphStyle
-	public var isListItem: Swift.Bool { get { notWritten("__C.NSParagraphStyle.isListItem") } } //@_$sSo16NSParagraphStyleC11AppStoreKitE10isListItemSbvg
-	public static func listItem(withFont p0: NSFont) -> NSParagraphStyle { notWritten("__C.NSParagraphStyle.listItem") } //@_$sSo16NSParagraphStyleC11AppStoreKitE8listItem8withFontABSo6NSFontC_tFZ
+	public var isListItem: Swift.Bool { get { notWritten("_$sSo16NSParagraphStyleC11AppStoreKitE10isListItemSbvg") } } //@_$sSo16NSParagraphStyleC11AppStoreKitE10isListItemSbvg
+	public static func listItem(withFont p0: NSFont) -> NSParagraphStyle { notWritten("_$sSo16NSParagraphStyleC11AppStoreKitE8listItem8withFontABSo6NSFontC_tFZ") } //@_$sSo16NSParagraphStyleC11AppStoreKitE8listItem8withFontABSo6NSFontC_tFZ
 }
 
 extension NSTextField: AppStoreKit.ConfigurableTextView { //@H _$sSo11NSTextFieldC11AppStoreKit20ConfigurableTextViewACWP
 } //@E _$sSo11NSTextFieldC11AppStoreKit20ConfigurableTextViewACWP
 
 extension NSUserActivity { //@H ext:__C.NSUserActivity
-	public static func handleSearchableItem(userActivity p0: NSUserActivity, with p1: AppStoreKit.ActionRunner?, asPartOf p2: JetEngine.BaseObjectGraph) -> Swift.Bool { notWritten("__C.NSUserActivity.handleSearchableItem") } //@_$sSo14NSUserActivityC11AppStoreKitE20handleSearchableItem04userB04with8asPartOfSbAB_AC12ActionRunnerCSg9JetEngine15BaseObjectGraphCtFZ
+	public static func handleSearchableItem(userActivity p0: NSUserActivity, with p1: AppStoreKit.ActionRunner?, asPartOf p2: JetEngine.BaseObjectGraph) -> Swift.Bool { notWritten("_$sSo14NSUserActivityC11AppStoreKitE20handleSearchableItem04userB04with8asPartOfSbAB_AC12ActionRunnerCSg9JetEngine15BaseObjectGraphCtFZ") } //@_$sSo14NSUserActivityC11AppStoreKitE20handleSearchableItem04userB04with8asPartOfSbAB_AC12ActionRunnerCSg9JetEngine15BaseObjectGraphCtFZ
 }
 
 extension NSView { //@H ext:__C.NSView
-	public static var elementKind: Swift.String { get { notWritten("__C.NSView.elementKind") } } //@_$sSo6NSViewC11AppStoreKitE11elementKindSSvgZ
-	public static func matchesElementKind(_ p0: Swift.String) -> Swift.Bool { notWritten("__C.NSView.matchesElementKind") } //@_$sSo6NSViewC11AppStoreKitE18matchesElementKindySbSSFZ
-	public static var defaultReuseIdentifier: Swift.String { get { notWritten("__C.NSView.defaultReuseIdentifier") } } //@_$sSo6NSViewC11AppStoreKitE22defaultReuseIdentifierSSvgZ
-	public static func makeItemScopedElementKind(`in` p0: AppStoreKit.ItemLayoutContext, uniquify p1: Swift.Bool) -> Swift.String { notWritten("__C.NSView.makeItemScopedElementKind") } //@_$sSo6NSViewC11AppStoreKitE25makeItemScopedElementKind2in8uniquifySSAC0F13LayoutContextV_SbtFZ
+	public static var elementKind: Swift.String { get { notWritten("_$sSo6NSViewC11AppStoreKitE11elementKindSSvgZ") } } //@_$sSo6NSViewC11AppStoreKitE11elementKindSSvgZ
+	public static func matchesElementKind(_ p0: Swift.String) -> Swift.Bool { notWritten("_$sSo6NSViewC11AppStoreKitE18matchesElementKindySbSSFZ") } //@_$sSo6NSViewC11AppStoreKitE18matchesElementKindySbSSFZ
+	public static var defaultReuseIdentifier: Swift.String { get { notWritten("_$sSo6NSViewC11AppStoreKitE22defaultReuseIdentifierSSvgZ") } } //@_$sSo6NSViewC11AppStoreKitE22defaultReuseIdentifierSSvgZ
+	public static func makeItemScopedElementKind(`in` p0: AppStoreKit.ItemLayoutContext, uniquify p1: Swift.Bool) -> Swift.String { notWritten("_$sSo6NSViewC11AppStoreKitE25makeItemScopedElementKind2in8uniquifySSAC0F13LayoutContextV_SbtFZ") } //@_$sSo6NSViewC11AppStoreKitE25makeItemScopedElementKind2in8uniquifySSAC0F13LayoutContextV_SbtFZ
 }
 
 extension NSView: AppStoreKit.LayoutMarginsAware { //@H _$sSo6NSViewC11AppStoreKit18LayoutMarginsAwareACWP
 } //@E _$sSo6NSViewC11AppStoreKit18LayoutMarginsAwareACWP
 
 extension CoreGraphics.CGFloat { //@H ext:CoreGraphics.CGFloat
-	public static var allColumns: CoreGraphics.CGFloat { get { notWritten("CoreGraphics.CGFloat.allColumns") } } //@_$s12CoreGraphics7CGFloatV11AppStoreKitE10allColumnsACvgZ
-	public static func solvedValue(between p0: CoreGraphics.CGFloat, and p1: CoreGraphics.CGFloat, forInput p2: CoreGraphics.CGFloat) -> CoreGraphics.CGFloat { notWritten("CoreGraphics.CGFloat.solvedValue") } //@_$s12CoreGraphics7CGFloatV11AppStoreKitE11solvedValue7between3and8forInputA2C_A2CtFZ
+	public static var allColumns: CoreGraphics.CGFloat { get { notWritten("_$s12CoreGraphics7CGFloatV11AppStoreKitE10allColumnsACvgZ") } } //@_$s12CoreGraphics7CGFloatV11AppStoreKitE10allColumnsACvgZ
+	public static func solvedValue(between p0: CoreGraphics.CGFloat, and p1: CoreGraphics.CGFloat, forInput p2: CoreGraphics.CGFloat) -> CoreGraphics.CGFloat { notWritten("_$s12CoreGraphics7CGFloatV11AppStoreKitE11solvedValue7between3and8forInputA2C_A2CtFZ") } //@_$s12CoreGraphics7CGFloatV11AppStoreKitE11solvedValue7between3and8forInputA2C_A2CtFZ
 }
 
 extension CoreGraphics.CGFloat: AppStoreKit.Interpolatable { //@H _$s12CoreGraphics7CGFloatV11AppStoreKit14InterpolatableADWP

@@ -2,56 +2,57 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
 import ASKShims
 
-public func makeModernAppStateController(deviceAppFetcher p0: any AppState.DeviceAppFetcher, updateRegistry p1: any AppState.UpdateRegistry, dataSources p2: [any AppState.AppStateDataSource], purchaseHistoryDataSource p3: AppStoreKit.PurchaseHistoryAppStateDataSource?) -> any AppStoreKit.AppStateController { notWritten("makeModernAppStateController") } //@_$s11AppStoreKit010makeModernA15StateController06deviceA7Fetcher14updateRegistry11dataSources25purchaseHistoryDataSourceAA0afG0_p0aF006DeviceaI0_p_AH06UpdateK0_pSayAH0afpQ0_pGAA08PurchaseoafpQ0CSgtF
+public func makeModernAppStateController(deviceAppFetcher p0: any AppState.DeviceAppFetcher, updateRegistry p1: any AppState.UpdateRegistry, dataSources p2: [any AppState.AppStateDataSource], purchaseHistoryDataSource p3: AppStoreKit.PurchaseHistoryAppStateDataSource?) -> any AppStoreKit.AppStateController { notWritten("_$s11AppStoreKit010makeModernA15StateController06deviceA7Fetcher14updateRegistry11dataSources25purchaseHistoryDataSourceAA0afG0_p0aF006DeviceaI0_p_AH06UpdateK0_pSayAH0afpQ0_pGAA08PurchaseoafpQ0CSgtF") } //@_$s11AppStoreKit010makeModernA15StateController06deviceA7Fetcher14updateRegistry11dataSources25purchaseHistoryDataSourceAA0afG0_p0aF006DeviceaI0_p_AH06UpdateK0_pSayAH0afpQ0_pGAA08PurchaseoafpQ0CSgtF
 
-public var BadgeContentKeyContentRatingResource: Swift.String { get { notWritten("BadgeContentKeyContentRatingResource") } } //@_$s11AppStoreKit015BadgeContentKeyE14RatingResourceSSvg
+public var BadgeContentKeyContentRatingResource: Swift.String { get { notWritten("_$s11AppStoreKit015BadgeContentKeyE14RatingResourceSSvg") } } //@_$s11AppStoreKit015BadgeContentKeyE14RatingResourceSSvg
 
-public var BadgeContentKeyRating: Swift.String { get { notWritten("BadgeContentKeyRating") } } //@_$s11AppStoreKit21BadgeContentKeyRatingSSvg
+public var BadgeContentKeyRating: Swift.String { get { notWritten("_$s11AppStoreKit21BadgeContentKeyRatingSSvg") } } //@_$s11AppStoreKit21BadgeContentKeyRatingSSvg
 
-public func localizedStringWithCount(_ p0: Swift.String, count p1: Swift.Int, comment p2: Swift.String) -> Swift.String { notWritten("localizedStringWithCount") } //@_$s11AppStoreKit24localizedStringWithCount_5count7commentS2S_SiSStF
+public func localizedStringWithCount(_ p0: Swift.String, count p1: Swift.Int, comment p2: Swift.String) -> Swift.String { notWritten("_$s11AppStoreKit24localizedStringWithCount_5count7commentS2S_SiSStF") } //@_$s11AppStoreKit24localizedStringWithCount_5count7commentS2S_SiSStF
 
-public func localizedStringForDecimal(_ p0: NSNumber?, _ p1: Swift.Int) -> Swift.String? { notWritten("localizedStringForDecimal") } //@_$s11AppStoreKit25localizedStringForDecimalySSSgSo8NSNumberCSg_SitF
+public func localizedStringForDecimal(_ p0: NSNumber?, _ p1: Swift.Int) -> Swift.String? { notWritten("_$s11AppStoreKit25localizedStringForDecimalySSSgSo8NSNumberCSg_SitF") } //@_$s11AppStoreKit25localizedStringForDecimalySSSgSo8NSNumberCSg_SitF
 
-public var BadgeContentKeyChartPosition: Swift.String { get { notWritten("BadgeContentKeyChartPosition") } } //@_$s11AppStoreKit28BadgeContentKeyChartPositionSSvg
+public var BadgeContentKeyChartPosition: Swift.String { get { notWritten("_$s11AppStoreKit28BadgeContentKeyChartPositionSSvg") } } //@_$s11AppStoreKit28BadgeContentKeyChartPositionSSvg
 
-public var BadgeContentKeyParagraphText: Swift.String { get { notWritten("BadgeContentKeyParagraphText") } } //@_$s11AppStoreKit28BadgeContentKeyParagraphTextSSvg
+public var BadgeContentKeyParagraphText: Swift.String { get { notWritten("_$s11AppStoreKit28BadgeContentKeyParagraphTextSSvg") } } //@_$s11AppStoreKit28BadgeContentKeyParagraphTextSSvg
 
-public func trackArcadeLaunchAttribution(_ p0: AppStoreKit.ArcadeLaunchAttributionAction) { notWritten("trackArcadeLaunchAttribution") } //@_$s11AppStoreKit28trackArcadeLaunchAttributionyyAA0efG6ActionCF
+public func trackArcadeLaunchAttribution(_ p0: AppStoreKit.ArcadeLaunchAttributionAction) { notWritten("_$s11AppStoreKit28trackArcadeLaunchAttributionyyAA0efG6ActionCF") } //@_$s11AppStoreKit28trackArcadeLaunchAttributionyyAA0efG6ActionCF
 
-public var BadgeContentKeyRatingFormatted: Swift.String { get { notWritten("BadgeContentKeyRatingFormatted") } } //@_$s11AppStoreKit30BadgeContentKeyRatingFormattedSSvg
+public var BadgeContentKeyRatingFormatted: Swift.String { get { notWritten("_$s11AppStoreKit30BadgeContentKeyRatingFormattedSSvg") } } //@_$s11AppStoreKit30BadgeContentKeyRatingFormattedSSvg
 
-public var BadgeContentKeyNumberOfAvatarsToDisplay: Swift.String { get { notWritten("BadgeContentKeyNumberOfAvatarsToDisplay") } } //@_$s11AppStoreKit39BadgeContentKeyNumberOfAvatarsToDisplaySSvg
+public var BadgeContentKeyNumberOfAvatarsToDisplay: Swift.String { get { notWritten("_$s11AppStoreKit39BadgeContentKeyNumberOfAvatarsToDisplaySSvg") } } //@_$s11AppStoreKit39BadgeContentKeyNumberOfAvatarsToDisplaySSvg
 
-public var BadgeContentKeyNumberOfFriendsBeforeTruncation: Swift.String { get { notWritten("BadgeContentKeyNumberOfFriendsBeforeTruncation") } } //@_$s11AppStoreKit46BadgeContentKeyNumberOfFriendsBeforeTruncationSSvg
+public var BadgeContentKeyNumberOfFriendsBeforeTruncation: Swift.String { get { notWritten("_$s11AppStoreKit46BadgeContentKeyNumberOfFriendsBeforeTruncationSSvg") } } //@_$s11AppStoreKit46BadgeContentKeyNumberOfFriendsBeforeTruncationSSvg
 
-public var BadgeContentKeyContentRating: Swift.String { get { notWritten("BadgeContentKeyContentRating") } } //@_$s11AppStoreKit015BadgeContentKeyE6RatingSSvg
+public var BadgeContentKeyContentRating: Swift.String { get { notWritten("_$s11AppStoreKit015BadgeContentKeyE6RatingSSvg") } } //@_$s11AppStoreKit015BadgeContentKeyE6RatingSSvg
 
-public var BadgeContentKeyNativeContentView: Swift.String { get { notWritten("BadgeContentKeyNativeContentView") } } //@_$s11AppStoreKit021BadgeContentKeyNativeE4ViewSSvg
+public var BadgeContentKeyNativeContentView: Swift.String { get { notWritten("_$s11AppStoreKit021BadgeContentKeyNativeE4ViewSSvg") } } //@_$s11AppStoreKit021BadgeContentKeyNativeE4ViewSSvg
 
-public func localizedString(_ p0: Swift.String, with p1: [Swift.String: Swift.String]) -> Swift.String { notWritten("localizedString") } //@_$s11AppStoreKit15localizedString_4withS2S_SDyS2SGtF
+public func localizedString(_ p0: Swift.String, with p1: [Swift.String: Swift.String]) -> Swift.String { notWritten("_$s11AppStoreKit15localizedString_4withS2S_SDyS2SGtF") } //@_$s11AppStoreKit15localizedString_4withS2S_SDyS2SGtF
 
-public func localizedString(_ p0: Swift.String, comment p1: Swift.String) -> Swift.String { notWritten("localizedString") } //@_$s11AppStoreKit15localizedString_7commentS2S_SStF
+public func localizedString(_ p0: Swift.String, comment p1: Swift.String) -> Swift.String { notWritten("_$s11AppStoreKit15localizedString_7commentS2S_SStF") } //@_$s11AppStoreKit15localizedString_7commentS2S_SStF
 
-public var GameCenterFriends: Swift.String { get { notWritten("GameCenterFriends") } } //@_$s11AppStoreKit17GameCenterFriendsSSvg
+public var GameCenterFriends: Swift.String { get { notWritten("_$s11AppStoreKit17GameCenterFriendsSSvg") } } //@_$s11AppStoreKit17GameCenterFriendsSSvg
 
-public func localizedFileSize(_ p0: NSNumber) -> Swift.String? { notWritten("localizedFileSize") } //@_$s11AppStoreKit17localizedFileSizeySSSgSo8NSNumberCF
+public func localizedFileSize(_ p0: NSNumber) -> Swift.String? { notWritten("_$s11AppStoreKit17localizedFileSizeySSSgSo8NSNumberCF") } //@_$s11AppStoreKit17localizedFileSizeySSSgSo8NSNumberCF
 
-public func makeNetworkInquiry() -> any AppStoreKit.NetworkInquiry { notWritten("makeNetworkInquiry") } //@_$s11AppStoreKit18makeNetworkInquiryAA0eF0_pyF
+public func makeNetworkInquiry() -> any AppStoreKit.NetworkInquiry { notWritten("_$s11AppStoreKit18makeNetworkInquiryAA0eF0_pyF") } //@_$s11AppStoreKit18makeNetworkInquiryAA0eF0_pyF
 
-public var BadgeContentKeyAdamId: Swift.String { get { notWritten("BadgeContentKeyAdamId") } } //@_$s11AppStoreKit21BadgeContentKeyAdamIdSSvg
+public var BadgeContentKeyAdamId: Swift.String { get { notWritten("_$s11AppStoreKit21BadgeContentKeyAdamIdSSvg") } } //@_$s11AppStoreKit21BadgeContentKeyAdamIdSSvg

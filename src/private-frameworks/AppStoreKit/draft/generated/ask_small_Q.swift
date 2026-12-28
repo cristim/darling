@@ -2,27 +2,28 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
 import ASKShims
 
 public class Quote { //@H type:Quote
-	public final var isFullWidthArtwork: Swift.Bool { get { notWritten("Quote.isFullWidthArtwork") } } //@_$s11AppStoreKit5QuoteC18isFullWidthArtworkSbvg
-	public final var text: Swift.String { get { notWritten("Quote.text") } } //@_$s11AppStoreKit5QuoteC4textSSvg
-	public final var credit: Swift.String? { get { notWritten("Quote.credit") } } //@_$s11AppStoreKit5QuoteC6creditSSSgvg
-	public final var artwork: AppStoreKit.Artwork? { get { notWritten("Quote.artwork") } } //@_$s11AppStoreKit5QuoteC7artworkAA7ArtworkCSgvg
+	public final var isFullWidthArtwork: Swift.Bool { get { notWritten("_$s11AppStoreKit5QuoteC18isFullWidthArtworkSbvg") } } //@_$s11AppStoreKit5QuoteC18isFullWidthArtworkSbvg
+	public final var text: Swift.String { get { notWritten("_$s11AppStoreKit5QuoteC4textSSvg") } } //@_$s11AppStoreKit5QuoteC4textSSvg
+	public final var credit: Swift.String? { get { notWritten("_$s11AppStoreKit5QuoteC6creditSSSgvg") } } //@_$s11AppStoreKit5QuoteC6creditSSSgvg
+	public final var artwork: AppStoreKit.Artwork? { get { notWritten("_$s11AppStoreKit5QuoteC7artworkAA7ArtworkCSgvg") } } //@_$s11AppStoreKit5QuoteC7artworkAA7ArtworkCSgvg
 }
 
 extension AppStoreKit.Quote: AppStoreKit.ArtworkModelProtocol { //@H _$s11AppStoreKit5QuoteCAA20ArtworkModelProtocolAAWP

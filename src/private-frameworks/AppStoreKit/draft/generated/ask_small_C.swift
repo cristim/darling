@@ -2,39 +2,41 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
 import ASKShims
 
 open class CancelDownloadAction { //@H type:CancelDownloadAction
-	public final var adamId: AppStoreKit.AdamId { get { notWritten("CancelDownloadAction.adamId") } } //@_$s11AppStoreKit20CancelDownloadActionC6adamIdAA04AdamH0Vvg
-	public init(adamId p0: AppStoreKit.AdamId) { notWritten("CancelDownloadAction.init") } //@_$s11AppStoreKit20CancelDownloadActionC6adamIdAcA04AdamH0V_tcfc
+	public final var adamId: AppStoreKit.AdamId { get { notWritten("_$s11AppStoreKit20CancelDownloadActionC6adamIdAA04AdamH0Vvg") } } //@_$s11AppStoreKit20CancelDownloadActionC6adamIdAA04AdamH0Vvg
+	public init(adamId p0: AppStoreKit.AdamId) { notWritten("_$s11AppStoreKit20CancelDownloadActionC6adamIdAcA04AdamH0V_tcfc") } //@_$s11AppStoreKit20CancelDownloadActionC6adamIdAcA04AdamH0V_tcfc
 }
 
 public class CancelPreorderAction { //@H type:CancelPreorderAction
-	public final var preorderAdamId: AppStoreKit.AdamId { get { notWritten("CancelPreorderAction.preorderAdamId") } } //@_$s11AppStoreKit20CancelPreorderActionC14preorderAdamIdAA0hI0Vvg
-	public final var isArcade: Swift.Bool { get { notWritten("CancelPreorderAction.isArcade") } } //@_$s11AppStoreKit20CancelPreorderActionC8isArcadeSbvg
+	public final var preorderAdamId: AppStoreKit.AdamId { get { notWritten("_$s11AppStoreKit20CancelPreorderActionC14preorderAdamIdAA0hI0Vvg") } } //@_$s11AppStoreKit20CancelPreorderActionC14preorderAdamIdAA0hI0Vvg
+	public final var isArcade: Swift.Bool { get { notWritten("_$s11AppStoreKit20CancelPreorderActionC8isArcadeSbvg") } } //@_$s11AppStoreKit20CancelPreorderActionC8isArcadeSbvg
 }
 
 public struct CancelPreorderActionImplementation<T0_0> { //@H type:CancelPreorderActionImplementation
-	public init() { notWritten("CancelPreorderActionImplementation.init") } //@_$s11AppStoreKit34CancelPreorderActionImplementationVACyxGycfC
+	public init() { notWritten("_$s11AppStoreKit34CancelPreorderActionImplementationVACyxGycfC") } //@_$s11AppStoreKit34CancelPreorderActionImplementationVACyxGycfC
 }
 
 extension AppStoreKit.CancelPreorderActionImplementation: JetEngine.ActionImplementation { //@H _$s11AppStoreKit34CancelPreorderActionImplementationVyxG9JetEngine0fG0AAMc
-	public typealias Action = Swift.Never //@_$s11AppStoreKit34CancelPreorderActionImplementationVyxG9JetEngine0fG0AAMc
+	public typealias Action = NotWrittenAction //@_$s11AppStoreKit34CancelPreorderActionImplementationVyxG9JetEngine0fG0AAMc
 	public typealias ObjectGraph = JetEngine.BaseObjectGraph //@_$s11AppStoreKit34CancelPreorderActionImplementationVyxG9JetEngine0fG0AAMc
+	public func perform(_ p0: NotWrittenAction, asPartOf p1: JetEngine.BaseObjectGraph) -> JetEngine.Promise<JetEngine.ActionOutcome> { notWritten("_$s11AppStoreKit34CancelPreorderActionImplementationVyxG9JetEngine0fG0AAMc AppStoreKit.CancelPreorderActionImplementation.perform") } //@_$s11AppStoreKit34CancelPreorderActionImplementationVyxG9JetEngine0fG0AAMc
 } //@E _$s11AppStoreKit34CancelPreorderActionImplementationVyxG9JetEngine0fG0AAMc
 
 public protocol CellWithManagedArtwork { //@H type:CellWithManagedArtwork
@@ -48,38 +50,38 @@ public protocol ChartOrCategoryBrick { //@H type:ChartOrCategoryBrick
 }
 
 extension AppStoreKit.ChartOrCategoryBrick {
-	public var brickBadge: Swift.String? { get { notWritten("ChartOrCategoryBrick.brickBadge") } } //@default:_$s11AppStoreKit20ChartOrCategoryBrickP10brickBadgeSSSgvgTj
-	public var brickTitle: Swift.String { get { notWritten("ChartOrCategoryBrick.brickTitle") } } //@default:_$s11AppStoreKit20ChartOrCategoryBrickP10brickTitleSSvgTj
+	public var brickBadge: Swift.String? { get { notWritten("_$s11AppStoreKit20ChartOrCategoryBrickP10brickBadgeSSSgvgTj") } } //@default:_$s11AppStoreKit20ChartOrCategoryBrickP10brickBadgeSSSgvgTj
+	public var brickTitle: Swift.String { get { notWritten("_$s11AppStoreKit20ChartOrCategoryBrickP10brickTitleSSvgTj") } } //@default:_$s11AppStoreKit20ChartOrCategoryBrickP10brickTitleSSvgTj
 }
 
 public struct ChartOrCategoryBrickCollectionViewCellLayout { //@H type:ChartOrCategoryBrickCollectionViewCellLayout
-	public func measurements(fitting p0: CGSize, `in` p1: any JetUI.JetTraitEnvironment) -> JUMeasurements { notWritten("ChartOrCategoryBrickCollectionViewCellLayout.measurements") } //@_$s11AppStoreKit44ChartOrCategoryBrickCollectionViewCellLayoutV12measurements7fitting2inSo14JUMeasurementsVSo6CGSizeV_5JetUI0Q16TraitEnvironment_ptF
-	public func placeChildren(relativeTo p0: CGRect, `in` p1: any JetUI.JetTraitEnvironment) -> JetUI.LayoutRect { notWritten("ChartOrCategoryBrickCollectionViewCellLayout.placeChildren") } //@_$s11AppStoreKit44ChartOrCategoryBrickCollectionViewCellLayoutV13placeChildren10relativeTo2in5JetUI0K4RectVSo6CGRectV_AG0Q16TraitEnvironment_ptF
-	public static func estimatedMeasurements(fitting p0: CGSize, using p1: AppStoreKit.ChartOrCategoryBrickCollectionViewCellLayout.Metrics, `in` p2: any JetUI.JetTraitEnvironment) -> JUMeasurements { notWritten("ChartOrCategoryBrickCollectionViewCellLayout.estimatedMeasurements") } //@_$s11AppStoreKit44ChartOrCategoryBrickCollectionViewCellLayoutV21estimatedMeasurements7fitting5using2inSo14JUMeasurementsVSo6CGSizeV_AC7MetricsV5JetUI0T16TraitEnvironment_ptFZ
-	public init(context p0: AppStoreKit.ChartOrCategoryBrickContext, badgeTextView p1: (any JetUI.LayoutTextView)?, titleTextView p2: (any JetUI.LayoutTextView)?, artworkView p3: (any JetUI.LayoutView)?, textExclusionRect p4: CGRect?) { notWritten("ChartOrCategoryBrickCollectionViewCellLayout.init") } //@_$s11AppStoreKit44ChartOrCategoryBrickCollectionViewCellLayoutV7context09badgeTextI005titlenI007artworkI017textExclusionRectAcA0defG7ContextV_5JetUI0knI0_pSgAmK0kI0_pSgSo6CGRectVSgtcfC
+	public func measurements(fitting p0: CGSize, `in` p1: any JetUI.JetTraitEnvironment) -> JUMeasurements { notWritten("_$s11AppStoreKit44ChartOrCategoryBrickCollectionViewCellLayoutV12measurements7fitting2inSo14JUMeasurementsVSo6CGSizeV_5JetUI0Q16TraitEnvironment_ptF") } //@_$s11AppStoreKit44ChartOrCategoryBrickCollectionViewCellLayoutV12measurements7fitting2inSo14JUMeasurementsVSo6CGSizeV_5JetUI0Q16TraitEnvironment_ptF
+	public func placeChildren(relativeTo p0: CGRect, `in` p1: any JetUI.JetTraitEnvironment) -> JetUI.LayoutRect { notWritten("_$s11AppStoreKit44ChartOrCategoryBrickCollectionViewCellLayoutV13placeChildren10relativeTo2in5JetUI0K4RectVSo6CGRectV_AG0Q16TraitEnvironment_ptF") } //@_$s11AppStoreKit44ChartOrCategoryBrickCollectionViewCellLayoutV13placeChildren10relativeTo2in5JetUI0K4RectVSo6CGRectV_AG0Q16TraitEnvironment_ptF
+	public static func estimatedMeasurements(fitting p0: CGSize, using p1: AppStoreKit.ChartOrCategoryBrickCollectionViewCellLayout.Metrics, `in` p2: any JetUI.JetTraitEnvironment) -> JUMeasurements { notWritten("_$s11AppStoreKit44ChartOrCategoryBrickCollectionViewCellLayoutV21estimatedMeasurements7fitting5using2inSo14JUMeasurementsVSo6CGSizeV_AC7MetricsV5JetUI0T16TraitEnvironment_ptFZ") } //@_$s11AppStoreKit44ChartOrCategoryBrickCollectionViewCellLayoutV21estimatedMeasurements7fitting5using2inSo14JUMeasurementsVSo6CGSizeV_AC7MetricsV5JetUI0T16TraitEnvironment_ptFZ
+	public init(context p0: AppStoreKit.ChartOrCategoryBrickContext, badgeTextView p1: (any JetUI.LayoutTextView)?, titleTextView p2: (any JetUI.LayoutTextView)?, artworkView p3: (any JetUI.LayoutView)?, textExclusionRect p4: CGRect?) { notWritten("_$s11AppStoreKit44ChartOrCategoryBrickCollectionViewCellLayoutV7context09badgeTextI005titlenI007artworkI017textExclusionRectAcA0defG7ContextV_5JetUI0knI0_pSgAmK0kI0_pSgSo6CGRectVSgtcfC") } //@_$s11AppStoreKit44ChartOrCategoryBrickCollectionViewCellLayoutV7context09badgeTextI005titlenI007artworkI017textExclusionRectAcA0defG7ContextV_5JetUI0knI0_pSgAmK0kI0_pSgSo6CGRectVSgtcfC
 	public struct Metrics { //@H type:ChartOrCategoryBrickCollectionViewCellLayout.Metrics
-		public var artworkSize: CGSize? { get { notWritten("ChartOrCategoryBrickCollectionViewCellLayout.Metrics.artworkSize") } } //@_$s11AppStoreKit44ChartOrCategoryBrickCollectionViewCellLayoutV7MetricsV11artworkSizeSo6CGSizeVSgvg
-		public var artworkAspectRatio: JetUI.AspectRatio? { get { notWritten("ChartOrCategoryBrickCollectionViewCellLayout.Metrics.artworkAspectRatio") } } //@_$s11AppStoreKit44ChartOrCategoryBrickCollectionViewCellLayoutV7MetricsV18artworkAspectRatio5JetUI0nO0VSgvg
+		public var artworkSize: CGSize? { get { notWritten("_$s11AppStoreKit44ChartOrCategoryBrickCollectionViewCellLayoutV7MetricsV11artworkSizeSo6CGSizeVSgvg") } } //@_$s11AppStoreKit44ChartOrCategoryBrickCollectionViewCellLayoutV7MetricsV11artworkSizeSo6CGSizeVSgvg
+		public var artworkAspectRatio: JetUI.AspectRatio? { get { notWritten("_$s11AppStoreKit44ChartOrCategoryBrickCollectionViewCellLayoutV7MetricsV18artworkAspectRatio5JetUI0nO0VSgvg") } } //@_$s11AppStoreKit44ChartOrCategoryBrickCollectionViewCellLayoutV7MetricsV18artworkAspectRatio5JetUI0nO0VSgvg
 	}
 }
 
 public struct ChartOrCategoryBrickContext { //@H type:ChartOrCategoryBrickContext
-	public var layoutMetrics: AppStoreKit.ChartOrCategoryBrickCollectionViewCellLayout.Metrics { get { notWritten("ChartOrCategoryBrickContext.layoutMetrics") } } //@_$s11AppStoreKit27ChartOrCategoryBrickContextV13layoutMetricsAA0defG24CollectionViewCellLayoutV0J0Vvg
-	public var currentArtwork: AppStoreKit.Artwork? { get { notWritten("ChartOrCategoryBrickContext.currentArtwork") } } //@_$s11AppStoreKit27ChartOrCategoryBrickContextV14currentArtworkAA0J0CSgvg
-	public init(model p0: any AppStoreKit.ChartOrCategoryBrick, fontStyles p1: @escaping (AppStoreKit.ChartOrCategoryBrickContext.BrickType) -> any AppStoreKit.ChartOrCategoryBrickFontStyles, `in` p2: JUTraitCollection) { notWritten("ChartOrCategoryBrickContext.init") } //@_$s11AppStoreKit27ChartOrCategoryBrickContextV5model10fontStyles2inAcA0defG0_p_AA0defg4FontK0_pAC0G4TypeOcSo17JUTraitCollectionCtcfC
-	public var model: any AppStoreKit.ChartOrCategoryBrick { get { notWritten("ChartOrCategoryBrickContext.model") } } //@_$s11AppStoreKit27ChartOrCategoryBrickContextV5modelAA0defG0_pvg
-	public var style: AppStoreKit.ChartOrCategoryBrickStyle { get { notWritten("ChartOrCategoryBrickContext.style") } } //@_$s11AppStoreKit27ChartOrCategoryBrickContextV5styleAA0defG5StyleOvg
-	public var labels: AppStoreKit.ChartOrCategoryBrickContext.BrickLabelMetrics { get { notWritten("ChartOrCategoryBrickContext.labels") } } //@_$s11AppStoreKit27ChartOrCategoryBrickContextV6labelsAC0G12LabelMetricsVvg
+	public var layoutMetrics: AppStoreKit.ChartOrCategoryBrickCollectionViewCellLayout.Metrics { get { notWritten("_$s11AppStoreKit27ChartOrCategoryBrickContextV13layoutMetricsAA0defG24CollectionViewCellLayoutV0J0Vvg") } } //@_$s11AppStoreKit27ChartOrCategoryBrickContextV13layoutMetricsAA0defG24CollectionViewCellLayoutV0J0Vvg
+	public var currentArtwork: AppStoreKit.Artwork? { get { notWritten("_$s11AppStoreKit27ChartOrCategoryBrickContextV14currentArtworkAA0J0CSgvg") } } //@_$s11AppStoreKit27ChartOrCategoryBrickContextV14currentArtworkAA0J0CSgvg
+	public init(model p0: any AppStoreKit.ChartOrCategoryBrick, fontStyles p1: @escaping (AppStoreKit.ChartOrCategoryBrickContext.BrickType) -> any AppStoreKit.ChartOrCategoryBrickFontStyles, `in` p2: JUTraitCollection) { notWritten("_$s11AppStoreKit27ChartOrCategoryBrickContextV5model10fontStyles2inAcA0defG0_p_AA0defg4FontK0_pAC0G4TypeOcSo17JUTraitCollectionCtcfC") } //@_$s11AppStoreKit27ChartOrCategoryBrickContextV5model10fontStyles2inAcA0defG0_p_AA0defg4FontK0_pAC0G4TypeOcSo17JUTraitCollectionCtcfC
+	public var model: any AppStoreKit.ChartOrCategoryBrick { get { notWritten("_$s11AppStoreKit27ChartOrCategoryBrickContextV5modelAA0defG0_pvg") } } //@_$s11AppStoreKit27ChartOrCategoryBrickContextV5modelAA0defG0_pvg
+	public var style: AppStoreKit.ChartOrCategoryBrickStyle { get { notWritten("_$s11AppStoreKit27ChartOrCategoryBrickContextV5styleAA0defG5StyleOvg") } } //@_$s11AppStoreKit27ChartOrCategoryBrickContextV5styleAA0defG5StyleOvg
+	public var labels: AppStoreKit.ChartOrCategoryBrickContext.BrickLabelMetrics { get { notWritten("_$s11AppStoreKit27ChartOrCategoryBrickContextV6labelsAC0G12LabelMetricsVvg") } } //@_$s11AppStoreKit27ChartOrCategoryBrickContextV6labelsAC0G12LabelMetricsVvg
 	public struct BrickLabelMetrics { //@H type:ChartOrCategoryBrickContext.BrickLabelMetrics
-		public var badge: AppStoreKit.ChartOrCategoryBrickContext.LabelMetrics { get { notWritten("ChartOrCategoryBrickContext.BrickLabelMetrics.badge") } } //@_$s11AppStoreKit27ChartOrCategoryBrickContextV0G12LabelMetricsV5badgeAC0iJ0Vvg
-		public var title: AppStoreKit.ChartOrCategoryBrickContext.LabelMetrics { get { notWritten("ChartOrCategoryBrickContext.BrickLabelMetrics.title") } } //@_$s11AppStoreKit27ChartOrCategoryBrickContextV0G12LabelMetricsV5titleAC0iJ0Vvg
+		public var badge: AppStoreKit.ChartOrCategoryBrickContext.LabelMetrics { get { notWritten("_$s11AppStoreKit27ChartOrCategoryBrickContextV0G12LabelMetricsV5badgeAC0iJ0Vvg") } } //@_$s11AppStoreKit27ChartOrCategoryBrickContextV0G12LabelMetricsV5badgeAC0iJ0Vvg
+		public var title: AppStoreKit.ChartOrCategoryBrickContext.LabelMetrics { get { notWritten("_$s11AppStoreKit27ChartOrCategoryBrickContextV0G12LabelMetricsV5titleAC0iJ0Vvg") } } //@_$s11AppStoreKit27ChartOrCategoryBrickContextV0G12LabelMetricsV5titleAC0iJ0Vvg
 	}
 	public enum BrickType { //@H type:ChartOrCategoryBrickContext.BrickType
 	}
 	public struct LabelMetrics { //@H type:ChartOrCategoryBrickContext.LabelMetrics
-		public var contentSizeCategoryMapping: ((JUContentSizeCategory) -> JUContentSizeCategory)? { get { notWritten("ChartOrCategoryBrickContext.LabelMetrics.contentSizeCategoryMapping") } } //@_$s11AppStoreKit27ChartOrCategoryBrickContextV12LabelMetricsV011contentSizeF7MappingSo09JUContentlF0aAHcSgvg
-		public var fontUseCase: JetUI.FontUseCase { get { notWritten("ChartOrCategoryBrickContext.LabelMetrics.fontUseCase") } } //@_$s11AppStoreKit27ChartOrCategoryBrickContextV12LabelMetricsV11fontUseCase5JetUI04FontlM0Ovg
-		public var numberOfLines: Swift.Int { get { notWritten("ChartOrCategoryBrickContext.LabelMetrics.numberOfLines") } } //@_$s11AppStoreKit27ChartOrCategoryBrickContextV12LabelMetricsV13numberOfLinesSivg
+		public var contentSizeCategoryMapping: ((JUContentSizeCategory) -> JUContentSizeCategory)? { get { notWritten("_$s11AppStoreKit27ChartOrCategoryBrickContextV12LabelMetricsV011contentSizeF7MappingSo09JUContentlF0aAHcSgvg") } } //@_$s11AppStoreKit27ChartOrCategoryBrickContextV12LabelMetricsV011contentSizeF7MappingSo09JUContentlF0aAHcSgvg
+		public var fontUseCase: JetUI.FontUseCase { get { notWritten("_$s11AppStoreKit27ChartOrCategoryBrickContextV12LabelMetricsV11fontUseCase5JetUI04FontlM0Ovg") } } //@_$s11AppStoreKit27ChartOrCategoryBrickContextV12LabelMetricsV11fontUseCase5JetUI04FontlM0Ovg
+		public var numberOfLines: Swift.Int { get { notWritten("_$s11AppStoreKit27ChartOrCategoryBrickContextV12LabelMetricsV13numberOfLinesSivg") } } //@_$s11AppStoreKit27ChartOrCategoryBrickContextV12LabelMetricsV13numberOfLinesSivg
 	}
 }
 
@@ -96,14 +98,14 @@ public enum ChartOrCategoryBrickStyle { //@H type:ChartOrCategoryBrickStyle
 	case pill //@_$s11AppStoreKit25ChartOrCategoryBrickStyleO4pillyA2CmFWC
 	case tile //@_$s11AppStoreKit25ChartOrCategoryBrickStyleO4tileyA2CmFWC
 	case round //@_$s11AppStoreKit25ChartOrCategoryBrickStyleO5roundyA2CmFWC
-	public var metrics: AppStoreKit.ChartOrCategoryBrickCollectionViewCellLayout.Metrics { get { notWritten("ChartOrCategoryBrickStyle.metrics") } } //@_$s11AppStoreKit25ChartOrCategoryBrickStyleO7metricsAA0defG24CollectionViewCellLayoutV7MetricsVvg
+	public var metrics: AppStoreKit.ChartOrCategoryBrickCollectionViewCellLayout.Metrics { get { notWritten("_$s11AppStoreKit25ChartOrCategoryBrickStyleO7metricsAA0defG24CollectionViewCellLayoutV7MetricsVvg") } } //@_$s11AppStoreKit25ChartOrCategoryBrickStyleO7metricsAA0defG24CollectionViewCellLayoutV7MetricsVvg
 }
 
 open class ClickMetricsEvent { //@H type:ClickMetricsEvent
-	public static func makeErrorRetryEvent() -> AppStoreKit.ClickMetricsEvent { notWritten("ClickMetricsEvent.makeErrorRetryEvent") } //@_$s11AppStoreKit17ClickMetricsEventC014makeErrorRetryF0ACyFZ
-	public static func tabClickEvent(named p0: Swift.String, at p1: Swift.Int, topic p2: Swift.String?) -> AppStoreKit.ClickMetricsEvent { notWritten("ClickMetricsEvent.tabClickEvent") } //@_$s11AppStoreKit17ClickMetricsEventC03tabdF05named2at5topicACSS_SiSSSgtFZ
-	public static func makeBackClickEvent() -> AppStoreKit.ClickMetricsEvent { notWritten("ClickMetricsEvent.makeBackClickEvent") } //@_$s11AppStoreKit17ClickMetricsEventC08makeBackdF0ACyFZ
-	public init(targetType p0: Swift.String, targetId p1: Swift.String, including p2: Swift.Set<JetEngine.MetricsFieldInclusionRequest>, excluding p3: Swift.Set<JetEngine.MetricsFieldExclusionRequest>, eventFields p4: [Swift.String: Any]) { notWritten("ClickMetricsEvent.init") } //@_$s11AppStoreKit17ClickMetricsEventC10targetType0G2Id9including9excluding11eventFieldsACSS_SSShy9JetEngine0E21FieldInclusionRequestVGShyAI0ep9ExclusionR0VGSDySSypGtcfc
+	public static func makeErrorRetryEvent() -> AppStoreKit.ClickMetricsEvent { notWritten("_$s11AppStoreKit17ClickMetricsEventC014makeErrorRetryF0ACyFZ") } //@_$s11AppStoreKit17ClickMetricsEventC014makeErrorRetryF0ACyFZ
+	public static func tabClickEvent(named p0: Swift.String, at p1: Swift.Int, topic p2: Swift.String?) -> AppStoreKit.ClickMetricsEvent { notWritten("_$s11AppStoreKit17ClickMetricsEventC03tabdF05named2at5topicACSS_SiSSSgtFZ") } //@_$s11AppStoreKit17ClickMetricsEventC03tabdF05named2at5topicACSS_SiSSSgtFZ
+	public static func makeBackClickEvent() -> AppStoreKit.ClickMetricsEvent { notWritten("_$s11AppStoreKit17ClickMetricsEventC08makeBackdF0ACyFZ") } //@_$s11AppStoreKit17ClickMetricsEventC08makeBackdF0ACyFZ
+	public init(targetType p0: Swift.String, targetId p1: Swift.String, including p2: Swift.Set<JetEngine.MetricsFieldInclusionRequest>, excluding p3: Swift.Set<JetEngine.MetricsFieldExclusionRequest>, eventFields p4: [Swift.String: Any]) { notWritten("_$s11AppStoreKit17ClickMetricsEventC10targetType0G2Id9including9excluding11eventFieldsACSS_SSShy9JetEngine0E21FieldInclusionRequestVGShyAI0ep9ExclusionR0VGSDySSypGtcfc") } //@_$s11AppStoreKit17ClickMetricsEventC10targetType0G2Id9including9excluding11eventFieldsACSS_SSShy9JetEngine0E21FieldInclusionRequestVGShyAI0ep9ExclusionR0VGSDySSypGtcfc
 }
 
 public protocol ClickableModel { //@H type:ClickableModel
@@ -112,21 +114,21 @@ public protocol ClickableModel { //@H type:ClickableModel
 }
 
 open class ClickableView: NSView { //@H type:ClickableView
-	public var clickHandler: (() -> ())? { get { notWritten("ClickableView.clickHandler") } set { notWritten("ClickableView.clickHandler.set") } } //@_$s11AppStoreKit13ClickableViewC12clickHandleryycSgvgTj
-	public func performClick(_ p0: Any?) { notWritten("ClickableView.performClick") } //@_$s11AppStoreKit13ClickableViewC12performClickyyypSgFTj
-	public var isHighlighted: Swift.Bool { get { notWritten("ClickableView.isHighlighted") } set { notWritten("ClickableView.isHighlighted.set") } } //@_$s11AppStoreKit13ClickableViewC13isHighlightedSbvgTj
-	open func didChangeState() { notWritten("ClickableView.didChangeState") } //@_$s11AppStoreKit13ClickableViewC14didChangeStateyyFTq
-	open var trackingBounds: CGRect { get { notWritten("ClickableView.trackingBounds") } } //@_$s11AppStoreKit13ClickableViewC14trackingBoundsSo6CGRectVvgTq
-	public func cancelEventTracking() { notWritten("ClickableView.cancelEventTracking") } //@_$s11AppStoreKit13ClickableViewC19cancelEventTrackingyyFTj
-	open var isUserInteractionEnabled: Swift.Bool { get { notWritten("ClickableView.isUserInteractionEnabled") } set { notWritten("ClickableView.isUserInteractionEnabled.set") } } //@_$s11AppStoreKit13ClickableViewC24isUserInteractionEnabledSbvsTj
-	open var action: ObjectiveC.Selector? { get { notWritten("ClickableView.action") } set { notWritten("ClickableView.action.set") } } //@_$s11AppStoreKit13ClickableViewC6action10ObjectiveC8SelectorVSgvgTj
-	open var target: Swift.AnyObject? { get { notWritten("ClickableView.target") } set { notWritten("ClickableView.target.set") } } //@_$s11AppStoreKit13ClickableViewC6targetyXlSgvgTj
-	public var isEnabled: Swift.Bool { get { notWritten("ClickableView.isEnabled") } set { notWritten("ClickableView.isEnabled.set") } } //@_$s11AppStoreKit13ClickableViewC9isEnabledSbvgTj
+	public var clickHandler: (() -> ())? { get { notWritten("_$s11AppStoreKit13ClickableViewC12clickHandleryycSgvgTj") } set { notWritten("_$s11AppStoreKit13ClickableViewC12clickHandleryycSgvgTj") } } //@_$s11AppStoreKit13ClickableViewC12clickHandleryycSgvgTj
+	public func performClick(_ p0: Any?) { notWritten("_$s11AppStoreKit13ClickableViewC12performClickyyypSgFTj") } //@_$s11AppStoreKit13ClickableViewC12performClickyyypSgFTj
+	public var isHighlighted: Swift.Bool { get { notWritten("_$s11AppStoreKit13ClickableViewC13isHighlightedSbvgTj") } set { notWritten("_$s11AppStoreKit13ClickableViewC13isHighlightedSbvgTj") } } //@_$s11AppStoreKit13ClickableViewC13isHighlightedSbvgTj
+	open func didChangeState() { notWritten("_$s11AppStoreKit13ClickableViewC14didChangeStateyyFTq") } //@_$s11AppStoreKit13ClickableViewC14didChangeStateyyFTq
+	open var trackingBounds: CGRect { get { notWritten("_$s11AppStoreKit13ClickableViewC14trackingBoundsSo6CGRectVvgTq") } } //@_$s11AppStoreKit13ClickableViewC14trackingBoundsSo6CGRectVvgTq
+	public func cancelEventTracking() { notWritten("_$s11AppStoreKit13ClickableViewC19cancelEventTrackingyyFTj") } //@_$s11AppStoreKit13ClickableViewC19cancelEventTrackingyyFTj
+	open var isUserInteractionEnabled: Swift.Bool { get { notWritten("_$s11AppStoreKit13ClickableViewC24isUserInteractionEnabledSbvsTj") } set { notWritten("_$s11AppStoreKit13ClickableViewC24isUserInteractionEnabledSbvsTj") } } //@_$s11AppStoreKit13ClickableViewC24isUserInteractionEnabledSbvsTj
+	open var action: ObjectiveC.Selector? { get { notWritten("_$s11AppStoreKit13ClickableViewC6action10ObjectiveC8SelectorVSgvgTj") } set { notWritten("_$s11AppStoreKit13ClickableViewC6action10ObjectiveC8SelectorVSgvgTj") } } //@_$s11AppStoreKit13ClickableViewC6action10ObjectiveC8SelectorVSgvgTj
+	open var target: Swift.AnyObject? { get { notWritten("_$s11AppStoreKit13ClickableViewC6targetyXlSgvgTj") } set { notWritten("_$s11AppStoreKit13ClickableViewC6targetyXlSgvgTj") } } //@_$s11AppStoreKit13ClickableViewC6targetyXlSgvgTj
+	public var isEnabled: Swift.Bool { get { notWritten("_$s11AppStoreKit13ClickableViewC9isEnabledSbvgTj") } set { notWritten("_$s11AppStoreKit13ClickableViewC9isEnabledSbvgTj") } } //@_$s11AppStoreKit13ClickableViewC9isEnabledSbvgTj
 }
 
 public class ClientControlButton { //@H type:ClientControlButton
-	public final var buttonAction: AppStoreKit.Action? { get { notWritten("ClientControlButton.buttonAction") } } //@_$s11AppStoreKit19ClientControlButtonC12buttonActionAA0H0CSgvg
-	public final var title: Swift.String { get { notWritten("ClientControlButton.title") } } //@_$s11AppStoreKit19ClientControlButtonC5titleSSvg
+	public final var buttonAction: AppStoreKit.Action? { get { notWritten("_$s11AppStoreKit19ClientControlButtonC12buttonActionAA0H0CSgvg") } } //@_$s11AppStoreKit19ClientControlButtonC12buttonActionAA0H0CSgvg
+	public final var title: Swift.String { get { notWritten("_$s11AppStoreKit19ClientControlButtonC5titleSSvg") } } //@_$s11AppStoreKit19ClientControlButtonC5titleSSvg
 }
 
 extension AppStoreKit.ClientControlButton: JetEngine.ComponentModel { //@H _$s11AppStoreKit19ClientControlButtonC9JetEngine14ComponentModelAAMc
@@ -146,19 +148,19 @@ public protocol CollectionViewVisibleItemsObserverProvider { //@H type:Collectio
 }
 
 public class Commerce { //@H type:Commerce
-	public func cancelPreorder(`for` p0: AppStoreKit.AdamId, isArcade p1: Swift.Bool) -> JetEngine.Promise<AppStoreKit.PreorderStatus> { notWritten("Commerce.cancelPreorder") } //@_$s11AppStoreKit8CommerceC14cancelPreorder3for8isArcade9JetEngine7PromiseCyAA0F6StatusOGAA6AdamIdV_SbtFTj
-	public var rootViewController: NSViewController? { get { notWritten("Commerce.rootViewController") } set { notWritten("Commerce.rootViewController.set") } } //@_$s11AppStoreKit8CommerceC18rootViewControllerSo06NSViewG0CSgvsTj
-	public func purchase(with p0: AppStoreKit.PurchaseIntent, stateMachine p1: any AppStoreKit.AppStateMachine) -> JetEngine.Promise<AppStoreKit.PurchaseResult> { notWritten("Commerce.purchase") } //@_$s11AppStoreKit8CommerceC8purchase4with12stateMachine9JetEngine7PromiseCyAA14PurchaseResultOGAA0L6IntentV_AA0a5StateH0_ptFTj
+	public func cancelPreorder(`for` p0: AppStoreKit.AdamId, isArcade p1: Swift.Bool) -> JetEngine.Promise<AppStoreKit.PreorderStatus> { notWritten("_$s11AppStoreKit8CommerceC14cancelPreorder3for8isArcade9JetEngine7PromiseCyAA0F6StatusOGAA6AdamIdV_SbtFTj") } //@_$s11AppStoreKit8CommerceC14cancelPreorder3for8isArcade9JetEngine7PromiseCyAA0F6StatusOGAA6AdamIdV_SbtFTj
+	public var rootViewController: NSViewController? { get { notWritten("_$s11AppStoreKit8CommerceC18rootViewControllerSo06NSViewG0CSgvsTj") } set { notWritten("_$s11AppStoreKit8CommerceC18rootViewControllerSo06NSViewG0CSgvsTj") } } //@_$s11AppStoreKit8CommerceC18rootViewControllerSo06NSViewG0CSgvsTj
+	public func purchase(with p0: AppStoreKit.PurchaseIntent, stateMachine p1: any AppStoreKit.AppStateMachine) -> JetEngine.Promise<AppStoreKit.PurchaseResult> { notWritten("_$s11AppStoreKit8CommerceC8purchase4with12stateMachine9JetEngine7PromiseCyAA14PurchaseResultOGAA0L6IntentV_AA0a5StateH0_ptFTj") } //@_$s11AppStoreKit8CommerceC8purchase4with12stateMachine9JetEngine7PromiseCyAA14PurchaseResultOGAA0L6IntentV_AA0a5StateH0_ptFTj
 }
 
 open class CommerceDialogHandler { //@H type:CommerceDialogHandler
-	public final var sheetPresentationViewController: NSViewController? { get { notWritten("CommerceDialogHandler.sheetPresentationViewController") } set { notWritten("CommerceDialogHandler.sheetPresentationViewController.set") } } //@_$s11AppStoreKit21CommerceDialogHandlerC31sheetPresentationViewControllerSo06NSViewJ0CSgvs
-	public final var isActive: Swift.Bool { get { notWritten("CommerceDialogHandler.isActive") } set { notWritten("CommerceDialogHandler.isActive.set") } } //@_$s11AppStoreKit21CommerceDialogHandlerC8isActiveSbvs
-	public init(_ p0: NSViewController?, _ p1: JetEngine.Bag) { notWritten("CommerceDialogHandler.init") } //@_$s11AppStoreKit21CommerceDialogHandlerCyACSo16NSViewControllerCSg_9JetEngine3BagVtcfc
+	public final var sheetPresentationViewController: NSViewController? { get { notWritten("_$s11AppStoreKit21CommerceDialogHandlerC31sheetPresentationViewControllerSo06NSViewJ0CSgvs") } set { notWritten("_$s11AppStoreKit21CommerceDialogHandlerC31sheetPresentationViewControllerSo06NSViewJ0CSgvs") } } //@_$s11AppStoreKit21CommerceDialogHandlerC31sheetPresentationViewControllerSo06NSViewJ0CSgvs
+	public final var isActive: Swift.Bool { get { notWritten("_$s11AppStoreKit21CommerceDialogHandlerC8isActiveSbvs") } set { notWritten("_$s11AppStoreKit21CommerceDialogHandlerC8isActiveSbvs") } } //@_$s11AppStoreKit21CommerceDialogHandlerC8isActiveSbvs
+	public init(_ p0: NSViewController?, _ p1: JetEngine.Bag) { notWritten("_$s11AppStoreKit21CommerceDialogHandlerCyACSo16NSViewControllerCSg_9JetEngine3BagVtcfc") } //@_$s11AppStoreKit21CommerceDialogHandlerCyACSo16NSViewControllerCSg_9JetEngine3BagVtcfc
 }
 
 open class ComponentContainerCollectionElementsObserver { //@H type:ComponentContainerCollectionElementsObserver
-	public init(presenter p0: any AppStoreKit.SelectablePagePresenter, parent p1: NSViewController?, scrollObserver p2: any AppStoreKit.ScrollObserver, impressionsCalculator p3: AppStoreKit.ImpressionsCalculator?) { notWritten("ComponentContainerCollectionElementsObserver.init") } //@_$s11AppStoreKit44ComponentContainerCollectionElementsObserverC9presenter6parent06scrollH021impressionsCalculatorAcA23SelectablePagePresenter_p_So16NSViewControllerCSgAA06ScrollH0_pAA011ImpressionsM0CSgtcfc
+	public init(presenter p0: any AppStoreKit.SelectablePagePresenter, parent p1: NSViewController?, scrollObserver p2: any AppStoreKit.ScrollObserver, impressionsCalculator p3: AppStoreKit.ImpressionsCalculator?) { notWritten("_$s11AppStoreKit44ComponentContainerCollectionElementsObserverC9presenter6parent06scrollH021impressionsCalculatorAcA23SelectablePagePresenter_p_So16NSViewControllerCSgAA06ScrollH0_pAA011ImpressionsM0CSgtcfc") } //@_$s11AppStoreKit44ComponentContainerCollectionElementsObserverC9presenter6parent06scrollH021impressionsCalculatorAcA23SelectablePagePresenter_p_So16NSViewControllerCSgAA06ScrollH0_pAA011ImpressionsM0CSgtcfc
 }
 
 extension AppStoreKit.ComponentContainerCollectionElementsObserver: AppStoreKit.CollectionElementsObserver { //@H _$s11AppStoreKit44ComponentContainerCollectionElementsObserverCAA0fgH0AAWP
@@ -181,34 +183,34 @@ public protocol ComponentContainerDelegate { //@H type:ComponentContainerDelegat
 }
 
 public enum ComponentFactory { //@H type:ComponentFactory
-	public static func makeView(`for` p0: AppStoreKit.Shelf, surroundedBy p1: (previous: JetEngine.ReadOnlyLens<AppStoreKit.Shelf>?, next: JetEngine.ReadOnlyLens<AppStoreKit.Shelf>?), pageGrid p2: AppStoreKit.PageGrid, pageGridProvider p3: (any AppStoreKit.PageGridProvider)?, item p4: any JetEngine.ComponentModel, itemOffset p5: Swift.Int, objectGraph p6: JetEngine.BaseObjectGraph, dynamicTypeSize p7: SwiftUI.DynamicTypeSize, componentWidth p8: CoreGraphics.CGFloat, componentHeight p9: CoreGraphics.CGFloat?) -> some SwiftUI.View { return notWrittenValue("ComponentFactory.makeView") as Swift.Never } //@_$s11AppStoreKit16ComponentFactoryO8makeView3for12surroundedBy8pageGrid0kL8Provider4item0N6Offset11objectGraph15dynamicTypeSize14componentWidth0U6HeightQrAA5ShelfC_9JetEngine12ReadOnlyLensVyAPGSg8previous_AU4nexttAA04PageL0VAA04PagelM0_pSgAQ0D5Model_pSiAQ010BaseObjectQ0C7SwiftUI07DynamicsT0O12CoreGraphics7CGFloatVA8_SgtFZ
+	public static func makeView(`for` p0: AppStoreKit.Shelf, surroundedBy p1: (previous: JetEngine.ReadOnlyLens<AppStoreKit.Shelf>?, next: JetEngine.ReadOnlyLens<AppStoreKit.Shelf>?), pageGrid p2: AppStoreKit.PageGrid, pageGridProvider p3: (any AppStoreKit.PageGridProvider)?, item p4: any JetEngine.ComponentModel, itemOffset p5: Swift.Int, objectGraph p6: JetEngine.BaseObjectGraph, dynamicTypeSize p7: SwiftUI.DynamicTypeSize, componentWidth p8: CoreGraphics.CGFloat, componentHeight p9: CoreGraphics.CGFloat?) -> some SwiftUI.View { return notWrittenValue("_$s11AppStoreKit16ComponentFactoryO8makeView3for12surroundedBy8pageGrid0kL8Provider4item0N6Offset11objectGraph15dynamicTypeSize14componentWidth0U6HeightQrAA5ShelfC_9JetEngine12ReadOnlyLensVyAPGSg8previous_AU4nexttAA04PageL0VAA04PagelM0_pSgAQ0D5Model_pSiAQ010BaseObjectQ0C7SwiftUI07DynamicsT0O12CoreGraphics7CGFloatVA8_SgtFZ") as Swift.Never } //@_$s11AppStoreKit16ComponentFactoryO8makeView3for12surroundedBy8pageGrid0kL8Provider4item0N6Offset11objectGraph15dynamicTypeSize14componentWidth0U6HeightQrAA5ShelfC_9JetEngine12ReadOnlyLensVyAPGSg8previous_AU4nexttAA04PageL0VAA04PagelM0_pSgAQ0D5Model_pSiAQ010BaseObjectQ0C7SwiftUI07DynamicsT0O12CoreGraphics7CGFloatVA8_SgtFZ
 }
 
 open class ComponentHeightCache { //@H type:ComponentHeightCache
-	public final func invalidate(items p0: Swift.Collection<Swift.AnyHashable>?) { notWritten("ComponentHeightCache.invalidate") } //@_$s11AppStoreKit20ComponentHeightCacheC10invalidate5itemsySl_ps11AnyHashableV7ElementSlRts_XPSg_tF
-	public final func cachedHeights(`for` p0: AppStoreKit.ShelfLayoutContext) -> [CoreGraphics.CGFloat] { notWritten("ComponentHeightCache.cachedHeights") } //@_$s11AppStoreKit20ComponentHeightCacheC13cachedHeights3forSay12CoreGraphics7CGFloatVGAA18ShelfLayoutContextV_tF
-	public final func height(`for` p0: AppStoreKit.ItemLayoutContext, or p1: () -> CoreGraphics.CGFloat) -> CoreGraphics.CGFloat { notWritten("ComponentHeightCache.height") } //@_$s11AppStoreKit20ComponentHeightCacheC6height3for2or12CoreGraphics7CGFloatVAA17ItemLayoutContextV_AIyXEtF
-	public init() { notWritten("ComponentHeightCache.init") } //@_$s11AppStoreKit20ComponentHeightCacheCACycfc
+	public final func invalidate(items p0: Swift.Collection<Swift.AnyHashable>?) { notWritten("_$s11AppStoreKit20ComponentHeightCacheC10invalidate5itemsySl_ps11AnyHashableV7ElementSlRts_XPSg_tF") } //@_$s11AppStoreKit20ComponentHeightCacheC10invalidate5itemsySl_ps11AnyHashableV7ElementSlRts_XPSg_tF
+	public final func cachedHeights(`for` p0: AppStoreKit.ShelfLayoutContext) -> [CoreGraphics.CGFloat] { notWritten("_$s11AppStoreKit20ComponentHeightCacheC13cachedHeights3forSay12CoreGraphics7CGFloatVGAA18ShelfLayoutContextV_tF") } //@_$s11AppStoreKit20ComponentHeightCacheC13cachedHeights3forSay12CoreGraphics7CGFloatVGAA18ShelfLayoutContextV_tF
+	public final func height(`for` p0: AppStoreKit.ItemLayoutContext, or p1: () -> CoreGraphics.CGFloat) -> CoreGraphics.CGFloat { notWritten("_$s11AppStoreKit20ComponentHeightCacheC6height3for2or12CoreGraphics7CGFloatVAA17ItemLayoutContextV_AIyXEtF") } //@_$s11AppStoreKit20ComponentHeightCacheC6height3for2or12CoreGraphics7CGFloatVAA17ItemLayoutContextV_AIyXEtF
+	public init() { notWritten("_$s11AppStoreKit20ComponentHeightCacheCACycfc") } //@_$s11AppStoreKit20ComponentHeightCacheCACycfc
 }
 
 public enum ComponentHeightFactory { //@H type:ComponentHeightFactory
-	public static func componentHeight(`for` p0: AppStoreKit.Shelf, contentType p1: AppStoreKit.Shelf.ContentType, surroundedBy p2: (previous: JetEngine.ReadOnlyLens<AppStoreKit.Shelf>?, next: JetEngine.ReadOnlyLens<AppStoreKit.Shelf>?), containerSize p3: CGSize, pageGrid p4: AppStoreKit.PageGrid, scaleFactor p5: CoreGraphics.CGFloat, dynamicTypeSize p6: SwiftUI.DynamicTypeSize) -> AppStoreKit.ComponentHeightFactory.ComponentHeight { notWritten("ComponentHeightFactory.componentHeight") } //@_$s11AppStoreKit22ComponentHeightFactoryO09componentE03for11contentType12surroundedBy13containerSize8pageGrid11scaleFactor07dynamicjN0AC0dE0OAA5ShelfC_AO07ContentJ0O9JetEngine12ReadOnlyLensVyAOGSg8previous_AV4nexttSo6CGSizeVAA04PageP0V12CoreGraphics7CGFloatV7SwiftUI07DynamicjN0OtFZ
+	public static func componentHeight(`for` p0: AppStoreKit.Shelf, contentType p1: AppStoreKit.Shelf.ContentType, surroundedBy p2: (previous: JetEngine.ReadOnlyLens<AppStoreKit.Shelf>?, next: JetEngine.ReadOnlyLens<AppStoreKit.Shelf>?), containerSize p3: CGSize, pageGrid p4: AppStoreKit.PageGrid, scaleFactor p5: CoreGraphics.CGFloat, dynamicTypeSize p6: SwiftUI.DynamicTypeSize) -> AppStoreKit.ComponentHeightFactory.ComponentHeight { notWritten("_$s11AppStoreKit22ComponentHeightFactoryO09componentE03for11contentType12surroundedBy13containerSize8pageGrid11scaleFactor07dynamicjN0AC0dE0OAA5ShelfC_AO07ContentJ0O9JetEngine12ReadOnlyLensVyAOGSg8previous_AV4nexttSo6CGSizeVAA04PageP0V12CoreGraphics7CGFloatV7SwiftUI07DynamicjN0OtFZ") } //@_$s11AppStoreKit22ComponentHeightFactoryO09componentE03for11contentType12surroundedBy13containerSize8pageGrid11scaleFactor07dynamicjN0AC0dE0OAA5ShelfC_AO07ContentJ0O9JetEngine12ReadOnlyLensVyAOGSg8previous_AV4nexttSo6CGSizeVAA04PageP0V12CoreGraphics7CGFloatV7SwiftUI07DynamicjN0OtFZ
 	public enum ComponentHeight { //@H type:ComponentHeightFactory.ComponentHeight
-		public func value(`in` p0: AppStoreKit.PageGrid) -> Swift.Double? { notWritten("ComponentHeightFactory.ComponentHeight.value") } //@_$s11AppStoreKit22ComponentHeightFactoryO0dE0O5value2inSdSgAA8PageGridV_tF
+		public func value(`in` p0: AppStoreKit.PageGrid) -> Swift.Double? { notWritten("_$s11AppStoreKit22ComponentHeightFactoryO0dE0O5value2inSdSgAA8PageGridV_tF") } //@_$s11AppStoreKit22ComponentHeightFactoryO0dE0O5value2inSdSgAA8PageGridV_tF
 	}
 }
 
 public struct ComponentLayoutOptions { //@H type:ComponentLayoutOptions
-	public static var overflowed: AppStoreKit.ComponentLayoutOptions { get { notWritten("ComponentLayoutOptions.overflowed") } } //@_$s11AppStoreKit22ComponentLayoutOptionsV10overflowedACvgZ
-	public static var isFirstSection: AppStoreKit.ComponentLayoutOptions { get { notWritten("ComponentLayoutOptions.isFirstSection") } } //@_$s11AppStoreKit22ComponentLayoutOptionsV14isFirstSectionACvgZ
-	public static var separatorHidden: AppStoreKit.ComponentLayoutOptions { get { notWritten("ComponentLayoutOptions.separatorHidden") } } //@_$s11AppStoreKit22ComponentLayoutOptionsV15separatorHiddenACvgZ
-	public static var fixedHeightContainer: AppStoreKit.ComponentLayoutOptions { get { notWritten("ComponentLayoutOptions.fixedHeightContainer") } } //@_$s11AppStoreKit22ComponentLayoutOptionsV20fixedHeightContainerACvgZ
-	public init() { notWritten("ComponentLayoutOptions.init") } //@_$s11AppStoreKit22ComponentLayoutOptionsVACycfC
+	public static var overflowed: AppStoreKit.ComponentLayoutOptions { get { notWritten("_$s11AppStoreKit22ComponentLayoutOptionsV10overflowedACvgZ") } } //@_$s11AppStoreKit22ComponentLayoutOptionsV10overflowedACvgZ
+	public static var isFirstSection: AppStoreKit.ComponentLayoutOptions { get { notWritten("_$s11AppStoreKit22ComponentLayoutOptionsV14isFirstSectionACvgZ") } } //@_$s11AppStoreKit22ComponentLayoutOptionsV14isFirstSectionACvgZ
+	public static var separatorHidden: AppStoreKit.ComponentLayoutOptions { get { notWritten("_$s11AppStoreKit22ComponentLayoutOptionsV15separatorHiddenACvgZ") } } //@_$s11AppStoreKit22ComponentLayoutOptionsV15separatorHiddenACvgZ
+	public static var fixedHeightContainer: AppStoreKit.ComponentLayoutOptions { get { notWritten("_$s11AppStoreKit22ComponentLayoutOptionsV20fixedHeightContainerACvgZ") } } //@_$s11AppStoreKit22ComponentLayoutOptionsV20fixedHeightContainerACvgZ
+	public init() { notWritten("_$s11AppStoreKit22ComponentLayoutOptionsVACycfC") } //@_$s11AppStoreKit22ComponentLayoutOptionsVACycfC
 }
 
 extension AppStoreKit.ComponentLayoutOptions: Swift.OptionSet { //@H _$s11AppStoreKit22ComponentLayoutOptionsVs9OptionSetAAMc
-	public var rawValue: Swift.Int { notWritten("AppStoreKit.ComponentLayoutOptions.rawValue") } //@_$s11AppStoreKit22ComponentLayoutOptionsVs9OptionSetAAMc
-	public init(rawValue p0: Swift.Int) { notWritten("AppStoreKit.ComponentLayoutOptions.init(rawValue:)") } //@_$s11AppStoreKit22ComponentLayoutOptionsVs9OptionSetAAMc
+	public var rawValue: Swift.Int { notWritten("_$s11AppStoreKit22ComponentLayoutOptionsVs9OptionSetAAMc AppStoreKit.ComponentLayoutOptions.rawValue") } //@_$s11AppStoreKit22ComponentLayoutOptionsVs9OptionSetAAMc
+	public init(rawValue p0: Swift.Int) { notWritten("_$s11AppStoreKit22ComponentLayoutOptionsVs9OptionSetAAMc AppStoreKit.ComponentLayoutOptions.init(rawValue:)") } //@_$s11AppStoreKit22ComponentLayoutOptionsVs9OptionSetAAMc
 } //@E _$s11AppStoreKit22ComponentLayoutOptionsVs9OptionSetAAMc
 
 extension AppStoreKit.ComponentLayoutOptions: Swift.RawRepresentable { //@H _$s11AppStoreKit22ComponentLayoutOptionsVSYAAMc
@@ -227,18 +229,18 @@ public protocol ComponentModelContainment { //@H type:ComponentModelContainment
 }
 
 public struct ComponentPrefetchSizing { //@H type:ComponentPrefetchSizing
-	public var contentMode: AppStoreKit.Artwork.ContentMode { get { notWritten("ComponentPrefetchSizing.contentMode") } } //@_$s11AppStoreKit23ComponentPrefetchSizingV11contentModeAA7ArtworkC07ContentH0Ovg
-	public init(size p0: CGSize, contentMode p1: AppStoreKit.Artwork.ContentMode) { notWritten("ComponentPrefetchSizing.init") } //@_$s11AppStoreKit23ComponentPrefetchSizingV4size11contentModeACSo6CGSizeV_AA7ArtworkC07ContentI0OtcfC
-	public var size: CGSize { get { notWritten("ComponentPrefetchSizing.size") } } //@_$s11AppStoreKit23ComponentPrefetchSizingV4sizeSo6CGSizeVvg
+	public var contentMode: AppStoreKit.Artwork.ContentMode { get { notWritten("_$s11AppStoreKit23ComponentPrefetchSizingV11contentModeAA7ArtworkC07ContentH0Ovg") } } //@_$s11AppStoreKit23ComponentPrefetchSizingV11contentModeAA7ArtworkC07ContentH0Ovg
+	public init(size p0: CGSize, contentMode p1: AppStoreKit.Artwork.ContentMode) { notWritten("_$s11AppStoreKit23ComponentPrefetchSizingV4size11contentModeACSo6CGSizeV_AA7ArtworkC07ContentI0OtcfC") } //@_$s11AppStoreKit23ComponentPrefetchSizingV4size11contentModeACSo6CGSizeV_AA7ArtworkC07ContentI0OtcfC
+	public var size: CGSize { get { notWritten("_$s11AppStoreKit23ComponentPrefetchSizingV4sizeSo6CGSizeVvg") } } //@_$s11AppStoreKit23ComponentPrefetchSizingV4sizeSo6CGSizeVvg
 }
 
 public struct ComponentSeparator { //@H type:ComponentSeparator
-	public var positionOffset: CoreGraphics.CGFloat { get { notWritten("ComponentSeparator.positionOffset") } set { notWritten("ComponentSeparator.positionOffset.set") } } //@_$s11AppStoreKit18ComponentSeparatorV14positionOffset12CoreGraphics7CGFloatVvs
-	public func frame(forBoundingRect p0: CGRect, `in` p1: any JetUI.JetTraitEnvironment) -> CGRect { notWritten("ComponentSeparator.frame") } //@_$s11AppStoreKit18ComponentSeparatorV5frame15forBoundingRect2inSo6CGRectVAH_5JetUI0L16TraitEnvironment_ptF
-	public func height(`in` p0: any JetUI.JetTraitEnvironment) -> CoreGraphics.CGFloat { notWritten("ComponentSeparator.height") } //@_$s11AppStoreKit18ComponentSeparatorV6height2in12CoreGraphics7CGFloatV5JetUI0K16TraitEnvironment_p_tF
-	public init(position p0: AppStoreKit.ComponentSeparator.Position, leadingInset p1: CoreGraphics.CGFloat, trailingInset p2: CoreGraphics.CGFloat, color p3: NSColor?) { notWritten("ComponentSeparator.init") } //@_$s11AppStoreKit18ComponentSeparatorV8position12leadingInset08trailingH05colorA2C8PositionO_12CoreGraphics7CGFloatVALSo7NSColorCSgtcfC
-	public var position: AppStoreKit.ComponentSeparator.Position { get { notWritten("ComponentSeparator.position") } } //@_$s11AppStoreKit18ComponentSeparatorV8positionAC8PositionOvg
-	public static func thickness(compatibleWith p0: JUTraitCollection) -> CoreGraphics.CGFloat { notWritten("ComponentSeparator.thickness") } //@_$s11AppStoreKit18ComponentSeparatorV9thickness14compatibleWith12CoreGraphics7CGFloatVSo17JUTraitCollectionC_tFZ
+	public var positionOffset: CoreGraphics.CGFloat { get { notWritten("_$s11AppStoreKit18ComponentSeparatorV14positionOffset12CoreGraphics7CGFloatVvs") } set { notWritten("_$s11AppStoreKit18ComponentSeparatorV14positionOffset12CoreGraphics7CGFloatVvs") } } //@_$s11AppStoreKit18ComponentSeparatorV14positionOffset12CoreGraphics7CGFloatVvs
+	public func frame(forBoundingRect p0: CGRect, `in` p1: any JetUI.JetTraitEnvironment) -> CGRect { notWritten("_$s11AppStoreKit18ComponentSeparatorV5frame15forBoundingRect2inSo6CGRectVAH_5JetUI0L16TraitEnvironment_ptF") } //@_$s11AppStoreKit18ComponentSeparatorV5frame15forBoundingRect2inSo6CGRectVAH_5JetUI0L16TraitEnvironment_ptF
+	public func height(`in` p0: any JetUI.JetTraitEnvironment) -> CoreGraphics.CGFloat { notWritten("_$s11AppStoreKit18ComponentSeparatorV6height2in12CoreGraphics7CGFloatV5JetUI0K16TraitEnvironment_p_tF") } //@_$s11AppStoreKit18ComponentSeparatorV6height2in12CoreGraphics7CGFloatV5JetUI0K16TraitEnvironment_p_tF
+	public init(position p0: AppStoreKit.ComponentSeparator.Position, leadingInset p1: CoreGraphics.CGFloat, trailingInset p2: CoreGraphics.CGFloat, color p3: NSColor?) { notWritten("_$s11AppStoreKit18ComponentSeparatorV8position12leadingInset08trailingH05colorA2C8PositionO_12CoreGraphics7CGFloatVALSo7NSColorCSgtcfC") } //@_$s11AppStoreKit18ComponentSeparatorV8position12leadingInset08trailingH05colorA2C8PositionO_12CoreGraphics7CGFloatVALSo7NSColorCSgtcfC
+	public var position: AppStoreKit.ComponentSeparator.Position { get { notWritten("_$s11AppStoreKit18ComponentSeparatorV8positionAC8PositionOvg") } } //@_$s11AppStoreKit18ComponentSeparatorV8positionAC8PositionOvg
+	public static func thickness(compatibleWith p0: JUTraitCollection) -> CoreGraphics.CGFloat { notWritten("_$s11AppStoreKit18ComponentSeparatorV9thickness14compatibleWith12CoreGraphics7CGFloatVSo17JUTraitCollectionC_tFZ") } //@_$s11AppStoreKit18ComponentSeparatorV9thickness14compatibleWith12CoreGraphics7CGFloatVSo17JUTraitCollectionC_tFZ
 	public enum Position { //@H type:ComponentSeparator.Position
 		case top //@_$s11AppStoreKit18ComponentSeparatorV8PositionO3topyA2EmFWC
 		case bottom //@_$s11AppStoreKit18ComponentSeparatorV8PositionO6bottomyA2EmFWC
@@ -248,34 +250,35 @@ public struct ComponentSeparator { //@H type:ComponentSeparator
 }
 
 open class CompoundAction { //@H type:CompoundAction
-	public init(title p0: Swift.String?, actions p1: [AppStoreKit.Action], presentationStyle p2: ASKActionPresentationStyle, actionMetrics p3: JetEngine.ActionMetrics) { notWritten("CompoundAction.init") } //@_$s11AppStoreKit14CompoundActionC5title7actions17presentationStyle13actionMetricsACSSSg_SayAA0E0CGSo021ASKActionPresentationI0V9JetEngine0eK0Vtcfc
-	public final var actions: [AppStoreKit.Action] { get { notWritten("CompoundAction.actions") } } //@_$s11AppStoreKit14CompoundActionC7actionsSayAA0E0CGvg
+	public init(title p0: Swift.String?, actions p1: [AppStoreKit.Action], presentationStyle p2: ASKActionPresentationStyle, actionMetrics p3: JetEngine.ActionMetrics) { notWritten("_$s11AppStoreKit14CompoundActionC5title7actions17presentationStyle13actionMetricsACSSSg_SayAA0E0CGSo021ASKActionPresentationI0V9JetEngine0eK0Vtcfc") } //@_$s11AppStoreKit14CompoundActionC5title7actions17presentationStyle13actionMetricsACSSSg_SayAA0E0CGSo021ASKActionPresentationI0V9JetEngine0eK0Vtcfc
+	public final var actions: [AppStoreKit.Action] { get { notWritten("_$s11AppStoreKit14CompoundActionC7actionsSayAA0E0CGvg") } } //@_$s11AppStoreKit14CompoundActionC7actionsSayAA0E0CGvg
 }
 
 public struct CompoundActionImplementation { //@H type:CompoundActionImplementation
-	public init() { notWritten("CompoundActionImplementation.init") } //@_$s11AppStoreKit28CompoundActionImplementationVACycfC
+	public init() { notWritten("_$s11AppStoreKit28CompoundActionImplementationVACycfC") } //@_$s11AppStoreKit28CompoundActionImplementationVACycfC
 }
 
 extension AppStoreKit.CompoundActionImplementation: JetEngine.ActionImplementation { //@H _$s11AppStoreKit28CompoundActionImplementationV9JetEngine0eF0AAMc
-	public typealias Action = Swift.Never //@_$s11AppStoreKit28CompoundActionImplementationV9JetEngine0eF0AAMc
+	public typealias Action = NotWrittenAction //@_$s11AppStoreKit28CompoundActionImplementationV9JetEngine0eF0AAMc
 	public typealias ObjectGraph = JetEngine.BaseObjectGraph //@_$s11AppStoreKit28CompoundActionImplementationV9JetEngine0eF0AAMc
+	public func perform(_ p0: NotWrittenAction, asPartOf p1: JetEngine.BaseObjectGraph) -> JetEngine.Promise<JetEngine.ActionOutcome> { notWritten("_$s11AppStoreKit28CompoundActionImplementationV9JetEngine0eF0AAMc AppStoreKit.CompoundActionImplementation.perform") } //@_$s11AppStoreKit28CompoundActionImplementationV9JetEngine0eF0AAMc
 } //@E _$s11AppStoreKit28CompoundActionImplementationV9JetEngine0eF0AAMc
 
 open class CompoundCollectionElementsObserver { //@H type:CompoundCollectionElementsObserver
-	public final func addChildren(_ p0: [any AppStoreKit.CollectionElementsObserver]) { notWritten("CompoundCollectionElementsObserver.addChildren") } //@_$s11AppStoreKit34CompoundCollectionElementsObserverC11addChildrenyySayAA0efG0_pGF
-	public init(children p0: [any AppStoreKit.CollectionElementsObserver]) { notWritten("CompoundCollectionElementsObserver.init") } //@_$s11AppStoreKit34CompoundCollectionElementsObserverC8childrenACSayAA0efG0_pG_tcfc
+	public final func addChildren(_ p0: [any AppStoreKit.CollectionElementsObserver]) { notWritten("_$s11AppStoreKit34CompoundCollectionElementsObserverC11addChildrenyySayAA0efG0_pGF") } //@_$s11AppStoreKit34CompoundCollectionElementsObserverC11addChildrenyySayAA0efG0_pGF
+	public init(children p0: [any AppStoreKit.CollectionElementsObserver]) { notWritten("_$s11AppStoreKit34CompoundCollectionElementsObserverC8childrenACSayAA0efG0_pG_tcfc") } //@_$s11AppStoreKit34CompoundCollectionElementsObserverC8childrenACSayAA0efG0_pG_tcfc
 }
 
 extension AppStoreKit.CompoundCollectionElementsObserver: AppStoreKit.CollectionElementsObserver { //@H _$s11AppStoreKit34CompoundCollectionElementsObserverCAA0efG0AAWP
 } //@E _$s11AppStoreKit34CompoundCollectionElementsObserverCAA0efG0AAWP
 
 open class CompoundScrollObserver { //@H type:CompoundScrollObserver
-	public func didScroll(orthogonalScrollView p0: NSScrollView, `in` p1: AppStoreKit.ShelfLayoutContext) { notWritten("CompoundScrollObserver.didScroll") } //@_$s11AppStoreKit22CompoundScrollObserverC03didE0010orthogonalE4View2inySo08NSScrollI0C_AA18ShelfLayoutContextVtFTj
-	public func didScroll(`in` p0: NSScrollView) { notWritten("CompoundScrollObserver.didScroll") } //@_$s11AppStoreKit22CompoundScrollObserverC03didE02inySo12NSScrollViewC_tFTj
-	public final func removeChild(_ p0: (any AppStoreKit.ScrollObserver)?) { notWritten("CompoundScrollObserver.removeChild") } //@_$s11AppStoreKit22CompoundScrollObserverC11removeChildyyAA0eF0_pSgF
-	public final func addChild(_ p0: (any AppStoreKit.ScrollObserver)?) { notWritten("CompoundScrollObserver.addChild") } //@_$s11AppStoreKit22CompoundScrollObserverC8addChildyyAA0eF0_pSgF
-	public init(children p0: [any AppStoreKit.ScrollObserver]) { notWritten("CompoundScrollObserver.init") } //@_$s11AppStoreKit22CompoundScrollObserverC8childrenACSayAA0eF0_pG_tcfc
-	public var children: [any AppStoreKit.ScrollObserver] { get { notWritten("CompoundScrollObserver.children") } } //@_$s11AppStoreKit22CompoundScrollObserverC8childrenSayAA0eF0_pGvgTj
+	public func didScroll(orthogonalScrollView p0: NSScrollView, `in` p1: AppStoreKit.ShelfLayoutContext) { notWritten("_$s11AppStoreKit22CompoundScrollObserverC03didE0010orthogonalE4View2inySo08NSScrollI0C_AA18ShelfLayoutContextVtFTj") } //@_$s11AppStoreKit22CompoundScrollObserverC03didE0010orthogonalE4View2inySo08NSScrollI0C_AA18ShelfLayoutContextVtFTj
+	public func didScroll(`in` p0: NSScrollView) { notWritten("_$s11AppStoreKit22CompoundScrollObserverC03didE02inySo12NSScrollViewC_tFTj") } //@_$s11AppStoreKit22CompoundScrollObserverC03didE02inySo12NSScrollViewC_tFTj
+	public final func removeChild(_ p0: (any AppStoreKit.ScrollObserver)?) { notWritten("_$s11AppStoreKit22CompoundScrollObserverC11removeChildyyAA0eF0_pSgF") } //@_$s11AppStoreKit22CompoundScrollObserverC11removeChildyyAA0eF0_pSgF
+	public final func addChild(_ p0: (any AppStoreKit.ScrollObserver)?) { notWritten("_$s11AppStoreKit22CompoundScrollObserverC8addChildyyAA0eF0_pSgF") } //@_$s11AppStoreKit22CompoundScrollObserverC8addChildyyAA0eF0_pSgF
+	public init(children p0: [any AppStoreKit.ScrollObserver]) { notWritten("_$s11AppStoreKit22CompoundScrollObserverC8childrenACSayAA0eF0_pG_tcfc") } //@_$s11AppStoreKit22CompoundScrollObserverC8childrenACSayAA0eF0_pG_tcfc
+	public var children: [any AppStoreKit.ScrollObserver] { get { notWritten("_$s11AppStoreKit22CompoundScrollObserverC8childrenSayAA0eF0_pGvgTj") } } //@_$s11AppStoreKit22CompoundScrollObserverC8childrenSayAA0eF0_pGvgTj
 }
 
 extension AppStoreKit.CompoundScrollObserver: AppStoreKit.ScrollObserver { //@H _$s11AppStoreKit22CompoundScrollObserverCAA0eF0AAWP
@@ -287,11 +290,11 @@ public protocol ConfigurableCell { //@H type:ConfigurableCell
 }
 
 extension AppStoreKit.ConfigurableCell where Self: AppStoreKit.ShelfComponentView { //@H ext:AppStoreKit.ConfigurableCell
-	public static func dequeueConfiguredCell(`in` p0: AppStoreKit.ItemLayoutContext, collectionView p1: NSCollectionView, asPartOf p2: JetEngine.BaseObjectGraph) -> NSCollectionViewItem { notWritten("ConfigurableCell.dequeueConfiguredCell") } //@_$s11AppStoreKit16ConfigurableCellPA2A18ShelfComponentViewRzrlE017dequeueConfiguredE02in010collectionH08asPartOfSo012NSCollectionH4ItemCAA0Q13LayoutContextV_So0pH0C9JetEngine15BaseObjectGraphCtFZ
+	public static func dequeueConfiguredCell(`in` p0: AppStoreKit.ItemLayoutContext, collectionView p1: NSCollectionView, asPartOf p2: JetEngine.BaseObjectGraph) -> NSCollectionViewItem { notWritten("_$s11AppStoreKit16ConfigurableCellPA2A18ShelfComponentViewRzrlE017dequeueConfiguredE02in010collectionH08asPartOfSo012NSCollectionH4ItemCAA0Q13LayoutContextV_So0pH0C9JetEngine15BaseObjectGraphCtFZ") } //@_$s11AppStoreKit16ConfigurableCellPA2A18ShelfComponentViewRzrlE017dequeueConfiguredE02in010collectionH08asPartOfSo012NSCollectionH4ItemCAA0Q13LayoutContextV_So0pH0C9JetEngine15BaseObjectGraphCtFZ
 }
 
 extension AppStoreKit.ConfigurableCell { //@H ext:AppStoreKit.ConfigurableCell
-	public static func reuseIdentifier(`in` p0: AppStoreKit.ItemLayoutContext) -> Swift.String { notWritten("ConfigurableCell.reuseIdentifier") } //@_$s11AppStoreKit16ConfigurableCellPAAE15reuseIdentifier2inSSAA17ItemLayoutContextV_tFZ
+	public static func reuseIdentifier(`in` p0: AppStoreKit.ItemLayoutContext) -> Swift.String { notWritten("_$s11AppStoreKit16ConfigurableCellPAAE15reuseIdentifier2inSSAA17ItemLayoutContextV_tFZ") } //@_$s11AppStoreKit16ConfigurableCellPAAE15reuseIdentifier2inSSAA17ItemLayoutContextV_tFZ
 }
 
 public protocol ConfigurableImageView { //@H type:ConfigurableImageView
@@ -302,7 +305,7 @@ public protocol ConfigurableTextView { //@H type:ConfigurableTextView
 }
 
 extension AppStoreKit.ConfigurableTextView {
-	public var stringValue: Swift.String { get { notWritten("ConfigurableTextView.stringValue") } set { notWritten("ConfigurableTextView.stringValue.set") } } //@default:_$s11AppStoreKit20ConfigurableTextViewP11stringValueSSvgTj
+	public var stringValue: Swift.String { get { notWritten("_$s11AppStoreKit20ConfigurableTextViewP11stringValueSSvgTj") } set { notWritten("_$s11AppStoreKit20ConfigurableTextViewP11stringValueSSvgTj") } } //@default:_$s11AppStoreKit20ConfigurableTextViewP11stringValueSSvgTj
 }
 
 public protocol ContextMenuProvider { //@H type:ContextMenuProvider
@@ -310,16 +313,17 @@ public protocol ContextMenuProvider { //@H type:ContextMenuProvider
 }
 
 public class CopyTextAction { //@H type:CopyTextAction
-	public final var text: Swift.String { get { notWritten("CopyTextAction.text") } } //@_$s11AppStoreKit14CopyTextActionC4textSSvg
+	public final var text: Swift.String { get { notWritten("_$s11AppStoreKit14CopyTextActionC4textSSvg") } } //@_$s11AppStoreKit14CopyTextActionC4textSSvg
 }
 
 public struct CopyTextActionImplementation<T0_0> { //@H type:CopyTextActionImplementation
-	public init() { notWritten("CopyTextActionImplementation.init") } //@_$s11AppStoreKit28CopyTextActionImplementationVACyxGycfC
+	public init() { notWritten("_$s11AppStoreKit28CopyTextActionImplementationVACyxGycfC") } //@_$s11AppStoreKit28CopyTextActionImplementationVACyxGycfC
 }
 
 extension AppStoreKit.CopyTextActionImplementation: JetEngine.ActionImplementation { //@H _$s11AppStoreKit28CopyTextActionImplementationVyxG9JetEngine0fG0AAMc
-	public typealias Action = Swift.Never //@_$s11AppStoreKit28CopyTextActionImplementationVyxG9JetEngine0fG0AAMc
+	public typealias Action = NotWrittenAction //@_$s11AppStoreKit28CopyTextActionImplementationVyxG9JetEngine0fG0AAMc
 	public typealias ObjectGraph = JetEngine.BaseObjectGraph //@_$s11AppStoreKit28CopyTextActionImplementationVyxG9JetEngine0fG0AAMc
+	public func perform(_ p0: NotWrittenAction, asPartOf p1: JetEngine.BaseObjectGraph) -> JetEngine.Promise<JetEngine.ActionOutcome> { notWritten("_$s11AppStoreKit28CopyTextActionImplementationVyxG9JetEngine0fG0AAMc AppStoreKit.CopyTextActionImplementation.perform") } //@_$s11AppStoreKit28CopyTextActionImplementationVyxG9JetEngine0fG0AAMc
 } //@E _$s11AppStoreKit28CopyTextActionImplementationVyxG9JetEngine0fG0AAMc
 
 public protocol Copyable { //@H type:Copyable
@@ -327,22 +331,23 @@ public protocol Copyable { //@H type:Copyable
 }
 
 extension AppStoreKit.Copyable { //@H ext:AppStoreKit.Copyable
-	public func copyWithOverrides(`in` p0: (inout Self) -> ()) -> Self { notWritten("Copyable.copyWithOverrides") } //@_$s11AppStoreKit8CopyablePAAE17copyWithOverrides2inxyxzXE_tF
+	public func copyWithOverrides(`in` p0: (inout Self) -> ()) -> Self { notWritten("_$s11AppStoreKit8CopyablePAAE17copyWithOverrides2inxyxzXE_tF") } //@_$s11AppStoreKit8CopyablePAAE17copyWithOverrides2inxyxzXE_tF
 }
 
 extension AppStoreKit.Copyable {
-	public init(byCopying p0: Self) { notWritten("Copyable.init") } //@default:_$s11AppStoreKit8CopyableP9byCopyingxx_tcfCTq
+	public init(byCopying p0: Self) { notWritten("_$s11AppStoreKit8CopyableP9byCopyingxx_tcfCTq") } //@default:_$s11AppStoreKit8CopyableP9byCopyingxx_tcfCTq
 }
 
 public class CrossfireReferralAction { //@H type:CrossfireReferralAction
-	public final var referrerData: AppStoreKit.ReferrerData { get { notWritten("CrossfireReferralAction.referrerData") } } //@_$s11AppStoreKit23CrossfireReferralActionC12referrerDataAA08ReferrerH0Vvg
+	public final var referrerData: AppStoreKit.ReferrerData { get { notWritten("_$s11AppStoreKit23CrossfireReferralActionC12referrerDataAA08ReferrerH0Vvg") } } //@_$s11AppStoreKit23CrossfireReferralActionC12referrerDataAA08ReferrerH0Vvg
 }
 
 public struct CrossfireReferralActionImplementation { //@H type:CrossfireReferralActionImplementation
-	public init() { notWritten("CrossfireReferralActionImplementation.init") } //@_$s11AppStoreKit37CrossfireReferralActionImplementationVACycfC
+	public init() { notWritten("_$s11AppStoreKit37CrossfireReferralActionImplementationVACycfC") } //@_$s11AppStoreKit37CrossfireReferralActionImplementationVACycfC
 }
 
 extension AppStoreKit.CrossfireReferralActionImplementation: JetEngine.ActionImplementation { //@H _$s11AppStoreKit37CrossfireReferralActionImplementationV9JetEngine0fG0AAMc
-	public typealias Action = Swift.Never //@_$s11AppStoreKit37CrossfireReferralActionImplementationV9JetEngine0fG0AAMc
+	public typealias Action = NotWrittenAction //@_$s11AppStoreKit37CrossfireReferralActionImplementationV9JetEngine0fG0AAMc
 	public typealias ObjectGraph = JetEngine.BaseObjectGraph //@_$s11AppStoreKit37CrossfireReferralActionImplementationV9JetEngine0fG0AAMc
+	public func perform(_ p0: NotWrittenAction, asPartOf p1: JetEngine.BaseObjectGraph) -> JetEngine.Promise<JetEngine.ActionOutcome> { notWritten("_$s11AppStoreKit37CrossfireReferralActionImplementationV9JetEngine0fG0AAMc AppStoreKit.CrossfireReferralActionImplementation.perform") } //@_$s11AppStoreKit37CrossfireReferralActionImplementationV9JetEngine0fG0AAMc
 } //@E _$s11AppStoreKit37CrossfireReferralActionImplementationV9JetEngine0fG0AAMc

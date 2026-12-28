@@ -2,38 +2,39 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
 import ASKShims
 
 open class Badge { //@H type:Badge
-	public final var clickAction: AppStoreKit.Action? { get { notWritten("Badge.clickAction") } } //@_$s11AppStoreKit5BadgeC11clickActionAA0F0CSgvg
-	public final var longCaption: Swift.String? { get { notWritten("Badge.longCaption") } } //@_$s11AppStoreKit5BadgeC11longCaptionSSSgvg
-	public final var isMonochrome: Swift.Bool { get { notWritten("Badge.isMonochrome") } } //@_$s11AppStoreKit5BadgeC12isMonochromeSbvg
-	public final var leadingValue: AppStoreKit.BadgeLeadingValue { get { notWritten("Badge.leadingValue") } } //@_$s11AppStoreKit5BadgeC12leadingValueAA0d7LeadingF0Ovg
-	public final var impressionMetrics: JetEngine.ImpressionMetrics? { get { notWritten("Badge.impressionMetrics") } } //@_$s11AppStoreKit5BadgeC17impressionMetrics9JetEngine010ImpressionF0VSgvg
-	public final var accessibilityTitle: Swift.String? { get { notWritten("Badge.accessibilityTitle") } } //@_$s11AppStoreKit5BadgeC18accessibilityTitleSSSgvg
-	public final var automationMetadata: AppStoreKit.AutomationMetadata? { get { notWritten("Badge.automationMetadata") } } //@_$s11AppStoreKit5BadgeC18automationMetadataAA010AutomationF0VSgvg
-	public final var accessibilityCaption: Swift.String? { get { notWritten("Badge.accessibilityCaption") } } //@_$s11AppStoreKit5BadgeC20accessibilityCaptionSSSgvg
-	public init(id p0: Swift.AnyHashable?, impressionMetrics p1: JetEngine.ImpressionMetrics?, automationMetadata p2: AppStoreKit.AutomationMetadata?, type p3: AppStoreKit.BadgeType, key p4: AppStoreKit.BadgeKey?, heading p5: Swift.String?, caption p6: Swift.String?, longCaption p7: Swift.String?, content p8: [Swift.String: Any], leadingValue p9: AppStoreKit.BadgeLeadingValue, style p10: AppStoreKit.BadgeStyle, accessibilityTitle p11: Swift.String?, accessibilityCaption p12: Swift.String?, clickAction p13: AppStoreKit.Action?, artwork p14: AppStoreKit.Artwork?, trailingArtwork p15: AppStoreKit.Artwork?, isMonochrome p16: Swift.Bool) { notWritten("Badge.init") } //@_$s11AppStoreKit5BadgeC2id17impressionMetrics18automationMetadata4type3key7heading7caption11longCaption7content12leadingValue5style18accessibilityTitle0tO011clickAction7artwork15trailingArtwork12isMonochromeACs11AnyHashableVSg_9JetEngine010ImpressionG0VSgAA010AutomationI0VSgAA0D4TypeOAA0D3KeyOSgSSSgA8_A8_SDySSypGAA0d7LeadingR0OAA0D5StyleOA8_A8_AA0W0CSgAA0Z0CSgA19_Sbtcfc
-	public final var id: Swift.AnyHashable { get { notWritten("Badge.id") } } //@_$s11AppStoreKit5BadgeC2ids11AnyHashableVvg
-	public final var key: AppStoreKit.BadgeKey? { get { notWritten("Badge.key") } } //@_$s11AppStoreKit5BadgeC3keyAA0D3KeyOSgvg
-	public final var type: AppStoreKit.BadgeType { get { notWritten("Badge.type") } } //@_$s11AppStoreKit5BadgeC4typeAA0D4TypeOvg
-	public final var style: AppStoreKit.BadgeStyle { get { notWritten("Badge.style") } } //@_$s11AppStoreKit5BadgeC5styleAA0D5StyleOvg
-	public final var artwork: AppStoreKit.Artwork? { get { notWritten("Badge.artwork") } } //@_$s11AppStoreKit5BadgeC7artworkAA7ArtworkCSgvg
-	public final var caption: Swift.String? { get { notWritten("Badge.caption") } } //@_$s11AppStoreKit5BadgeC7captionSSSgvg
-	public final var content: [Swift.String: Any] { get { notWritten("Badge.content") } } //@_$s11AppStoreKit5BadgeC7contentSDySSypGvg
-	public final var heading: Swift.String? { get { notWritten("Badge.heading") } } //@_$s11AppStoreKit5BadgeC7headingSSSgvg
+	public final var clickAction: AppStoreKit.Action? { get { notWritten("_$s11AppStoreKit5BadgeC11clickActionAA0F0CSgvg") } } //@_$s11AppStoreKit5BadgeC11clickActionAA0F0CSgvg
+	public final var longCaption: Swift.String? { get { notWritten("_$s11AppStoreKit5BadgeC11longCaptionSSSgvg") } } //@_$s11AppStoreKit5BadgeC11longCaptionSSSgvg
+	public final var isMonochrome: Swift.Bool { get { notWritten("_$s11AppStoreKit5BadgeC12isMonochromeSbvg") } } //@_$s11AppStoreKit5BadgeC12isMonochromeSbvg
+	public final var leadingValue: AppStoreKit.BadgeLeadingValue { get { notWritten("_$s11AppStoreKit5BadgeC12leadingValueAA0d7LeadingF0Ovg") } } //@_$s11AppStoreKit5BadgeC12leadingValueAA0d7LeadingF0Ovg
+	public final var impressionMetrics: JetEngine.ImpressionMetrics? { get { notWritten("_$s11AppStoreKit5BadgeC17impressionMetrics9JetEngine010ImpressionF0VSgvg") } } //@_$s11AppStoreKit5BadgeC17impressionMetrics9JetEngine010ImpressionF0VSgvg
+	public final var accessibilityTitle: Swift.String? { get { notWritten("_$s11AppStoreKit5BadgeC18accessibilityTitleSSSgvg") } } //@_$s11AppStoreKit5BadgeC18accessibilityTitleSSSgvg
+	public final var automationMetadata: AppStoreKit.AutomationMetadata? { get { notWritten("_$s11AppStoreKit5BadgeC18automationMetadataAA010AutomationF0VSgvg") } } //@_$s11AppStoreKit5BadgeC18automationMetadataAA010AutomationF0VSgvg
+	public final var accessibilityCaption: Swift.String? { get { notWritten("_$s11AppStoreKit5BadgeC20accessibilityCaptionSSSgvg") } } //@_$s11AppStoreKit5BadgeC20accessibilityCaptionSSSgvg
+	public init(id p0: Swift.AnyHashable?, impressionMetrics p1: JetEngine.ImpressionMetrics?, automationMetadata p2: AppStoreKit.AutomationMetadata?, type p3: AppStoreKit.BadgeType, key p4: AppStoreKit.BadgeKey?, heading p5: Swift.String?, caption p6: Swift.String?, longCaption p7: Swift.String?, content p8: [Swift.String: Any], leadingValue p9: AppStoreKit.BadgeLeadingValue, style p10: AppStoreKit.BadgeStyle, accessibilityTitle p11: Swift.String?, accessibilityCaption p12: Swift.String?, clickAction p13: AppStoreKit.Action?, artwork p14: AppStoreKit.Artwork?, trailingArtwork p15: AppStoreKit.Artwork?, isMonochrome p16: Swift.Bool) { notWritten("_$s11AppStoreKit5BadgeC2id17impressionMetrics18automationMetadata4type3key7heading7caption11longCaption7content12leadingValue5style18accessibilityTitle0tO011clickAction7artwork15trailingArtwork12isMonochromeACs11AnyHashableVSg_9JetEngine010ImpressionG0VSgAA010AutomationI0VSgAA0D4TypeOAA0D3KeyOSgSSSgA8_A8_SDySSypGAA0d7LeadingR0OAA0D5StyleOA8_A8_AA0W0CSgAA0Z0CSgA19_Sbtcfc") } //@_$s11AppStoreKit5BadgeC2id17impressionMetrics18automationMetadata4type3key7heading7caption11longCaption7content12leadingValue5style18accessibilityTitle0tO011clickAction7artwork15trailingArtwork12isMonochromeACs11AnyHashableVSg_9JetEngine010ImpressionG0VSgAA010AutomationI0VSgAA0D4TypeOAA0D3KeyOSgSSSgA8_A8_SDySSypGAA0d7LeadingR0OAA0D5StyleOA8_A8_AA0W0CSgAA0Z0CSgA19_Sbtcfc
+	public final var id: Swift.AnyHashable { get { notWritten("_$s11AppStoreKit5BadgeC2ids11AnyHashableVvg") } } //@_$s11AppStoreKit5BadgeC2ids11AnyHashableVvg
+	public final var key: AppStoreKit.BadgeKey? { get { notWritten("_$s11AppStoreKit5BadgeC3keyAA0D3KeyOSgvg") } } //@_$s11AppStoreKit5BadgeC3keyAA0D3KeyOSgvg
+	public final var type: AppStoreKit.BadgeType { get { notWritten("_$s11AppStoreKit5BadgeC4typeAA0D4TypeOvg") } } //@_$s11AppStoreKit5BadgeC4typeAA0D4TypeOvg
+	public final var style: AppStoreKit.BadgeStyle { get { notWritten("_$s11AppStoreKit5BadgeC5styleAA0D5StyleOvg") } } //@_$s11AppStoreKit5BadgeC5styleAA0D5StyleOvg
+	public final var artwork: AppStoreKit.Artwork? { get { notWritten("_$s11AppStoreKit5BadgeC7artworkAA7ArtworkCSgvg") } } //@_$s11AppStoreKit5BadgeC7artworkAA7ArtworkCSgvg
+	public final var caption: Swift.String? { get { notWritten("_$s11AppStoreKit5BadgeC7captionSSSgvg") } } //@_$s11AppStoreKit5BadgeC7captionSSSgvg
+	public final var content: [Swift.String: Any] { get { notWritten("_$s11AppStoreKit5BadgeC7contentSDySSypGvg") } } //@_$s11AppStoreKit5BadgeC7contentSDySSypGvg
+	public final var heading: Swift.String? { get { notWritten("_$s11AppStoreKit5BadgeC7headingSSSgvg") } } //@_$s11AppStoreKit5BadgeC7headingSSSgvg
 }

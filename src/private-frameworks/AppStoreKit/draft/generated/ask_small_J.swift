@@ -2,35 +2,36 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
 import ASKShims
 
 public class JSFreshnessWatchdog { //@H type:JSFreshnessWatchdog
-	public final var reasonValidator: ((AppStoreKit.JSFreshnessWatchdog.BootstrapReason) -> Swift.Bool)? { get { notWritten("JSFreshnessWatchdog.reasonValidator") } set { notWritten("JSFreshnessWatchdog.reasonValidator.set") } } //@_$s11AppStoreKit19JSFreshnessWatchdogC15reasonValidatorSbAC15BootstrapReasonOcSgvs
-	public final func didFinishBootstrap() { notWritten("JSFreshnessWatchdog.didFinishBootstrap") } //@_$s11AppStoreKit19JSFreshnessWatchdogC18didFinishBootstrapyyF
-	public final func willEnterForeground() { notWritten("JSFreshnessWatchdog.willEnterForeground") } //@_$s11AppStoreKit19JSFreshnessWatchdogC19willEnterForegroundyyF
-	public init(bag p0: JetEngine.Bag, isOfflineBag p1: Swift.Bool, bagOfflinePolicy p2: AppStoreKit.BagOfflinePolicy?, networkInquiry p3: any AppStoreKit.NetworkInquiry, process p4: AMSProcessInfo?) { notWritten("JSFreshnessWatchdog.init") } //@_$s11AppStoreKit19JSFreshnessWatchdogC3bag12isOfflineBag0fH6Policy14networkInquiry7processAC9JetEngine0I0V_SbAA0ihJ0VSgAA07NetworkL0_pSo14AMSProcessInfoCSgtcfC
-	public static var debugAlwaysTreatResidentSessionAsInvalidKey: JetEngine.PreferenceKey<Swift.Bool> { get { notWritten("JSFreshnessWatchdog.debugAlwaysTreatResidentSessionAsInvalidKey") } } //@_$s11AppStoreKit19JSFreshnessWatchdogC43debugAlwaysTreatResidentSessionAsInvalidKey9JetEngine010PreferenceM0VySbGvgZ
+	public final var reasonValidator: ((AppStoreKit.JSFreshnessWatchdog.BootstrapReason) -> Swift.Bool)? { get { notWritten("_$s11AppStoreKit19JSFreshnessWatchdogC15reasonValidatorSbAC15BootstrapReasonOcSgvs") } set { notWritten("_$s11AppStoreKit19JSFreshnessWatchdogC15reasonValidatorSbAC15BootstrapReasonOcSgvs") } } //@_$s11AppStoreKit19JSFreshnessWatchdogC15reasonValidatorSbAC15BootstrapReasonOcSgvs
+	public final func didFinishBootstrap() { notWritten("_$s11AppStoreKit19JSFreshnessWatchdogC18didFinishBootstrapyyF") } //@_$s11AppStoreKit19JSFreshnessWatchdogC18didFinishBootstrapyyF
+	public final func willEnterForeground() { notWritten("_$s11AppStoreKit19JSFreshnessWatchdogC19willEnterForegroundyyF") } //@_$s11AppStoreKit19JSFreshnessWatchdogC19willEnterForegroundyyF
+	public init(bag p0: JetEngine.Bag, isOfflineBag p1: Swift.Bool, bagOfflinePolicy p2: AppStoreKit.BagOfflinePolicy?, networkInquiry p3: any AppStoreKit.NetworkInquiry, process p4: AMSProcessInfo?) { notWritten("_$s11AppStoreKit19JSFreshnessWatchdogC3bag12isOfflineBag0fH6Policy14networkInquiry7processAC9JetEngine0I0V_SbAA0ihJ0VSgAA07NetworkL0_pSo14AMSProcessInfoCSgtcfC") } //@_$s11AppStoreKit19JSFreshnessWatchdogC3bag12isOfflineBag0fH6Policy14networkInquiry7processAC9JetEngine0I0V_SbAA0ihJ0VSgAA07NetworkL0_pSo14AMSProcessInfoCSgtcfC
+	public static var debugAlwaysTreatResidentSessionAsInvalidKey: JetEngine.PreferenceKey<Swift.Bool> { get { notWritten("_$s11AppStoreKit19JSFreshnessWatchdogC43debugAlwaysTreatResidentSessionAsInvalidKey9JetEngine010PreferenceM0VySbGvgZ") } } //@_$s11AppStoreKit19JSFreshnessWatchdogC43debugAlwaysTreatResidentSessionAsInvalidKey9JetEngine010PreferenceM0VySbGvgZ
 	public enum BootstrapReason { //@H type:JSFreshnessWatchdog.BootstrapReason
 		case bagExpired //@_$s11AppStoreKit19JSFreshnessWatchdogC15BootstrapReasonO10bagExpiredyA2EmFWC
 		case debugging //@_$s11AppStoreKit19JSFreshnessWatchdogC15BootstrapReasonO9debuggingyA2EmFWC
-		public static func == (p0: AppStoreKit.JSFreshnessWatchdog.BootstrapReason, p1: AppStoreKit.JSFreshnessWatchdog.BootstrapReason) -> Swift.Bool { notWritten("JSFreshnessWatchdog.BootstrapReason.==") } //@_$s11AppStoreKit19JSFreshnessWatchdogC15BootstrapReasonO2eeoiySbAE_AEtFZ
+		public static func == (p0: AppStoreKit.JSFreshnessWatchdog.BootstrapReason, p1: AppStoreKit.JSFreshnessWatchdog.BootstrapReason) -> Swift.Bool { notWritten("_$s11AppStoreKit19JSFreshnessWatchdogC15BootstrapReasonO2eeoiySbAE_AEtFZ") } //@_$s11AppStoreKit19JSFreshnessWatchdogC15BootstrapReasonO2eeoiySbAE_AEtFZ
 	}
 }
 
 public class JSIntentDispatcher { //@H type:JSIntentDispatcher
-	public func dispatch<T0_0>(intent p0: T0_0, with p1: JetEngine.BaseObjectGraph, fileID p2: Swift.StaticString) -> JetEngine.Promise<T0_0.ReturnType> where T0_0: JetEngine.IntentModel { notWritten("JSIntentDispatcher.dispatch") } //@_$s11AppStoreKit18JSIntentDispatcherC8dispatch6intent4with6fileID9JetEngine7PromiseCy10ReturnTypeQzGx_AH15BaseObjectGraphCs12StaticStringVtAH11IntentModelRzlFTj
+	public func dispatch<T0_0>(intent p0: T0_0, with p1: JetEngine.BaseObjectGraph, fileID p2: Swift.StaticString) -> JetEngine.Promise<T0_0.ReturnType> where T0_0: JetEngine.IntentModel { notWritten("_$s11AppStoreKit18JSIntentDispatcherC8dispatch6intent4with6fileID9JetEngine7PromiseCy10ReturnTypeQzGx_AH15BaseObjectGraphCs12StaticStringVtAH11IntentModelRzlFTj") } //@_$s11AppStoreKit18JSIntentDispatcherC8dispatch6intent4with6fileID9JetEngine7PromiseCy10ReturnTypeQzGx_AH15BaseObjectGraphCs12StaticStringVtAH11IntentModelRzlFTj
 }

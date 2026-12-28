@@ -2,17 +2,18 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
@@ -34,19 +35,19 @@ public protocol ScrollObserver { //@H type:ScrollObserver
 }
 
 extension AppStoreKit.ScrollObserver { //@H ext:AppStoreKit.ScrollObserver
-	public func didScroll(visibleItems p0: [any NSCollectionLayoutVisibleItem], layoutEnvironment p1: any NSCollectionLayoutEnvironment, contentOffset p2: CGPoint) { notWritten("ScrollObserver.didScroll") } //@_$s11AppStoreKit14ScrollObserverPAAE03didD012visibleItems17layoutEnvironment13contentOffsetySaySo29NSCollectionLayoutVisibleItem_pG_So0mnJ0_pSo7CGPointVtF
-	public func didDecelerate(`in` p0: NSScrollView) { notWritten("ScrollObserver.didDecelerate") } //@_$s11AppStoreKit14ScrollObserverPAAE13didDecelerate2inySo12NSScrollViewC_tF
-	public func stopObserving(eventsFrom p0: NSScrollView) { notWritten("ScrollObserver.stopObserving") } //@_$s11AppStoreKit14ScrollObserverPAAE13stopObserving10eventsFromySo12NSScrollViewC_tF
-	public func didEndDragging(`in` p0: NSScrollView, willDecelerate p1: Swift.Bool) { notWritten("ScrollObserver.didEndDragging") } //@_$s11AppStoreKit14ScrollObserverPAAE14didEndDragging2in14willDecelerateySo12NSScrollViewC_SbtF
-	public func willDecelerate(`in` p0: NSScrollView) { notWritten("ScrollObserver.willDecelerate") } //@_$s11AppStoreKit14ScrollObserverPAAE14willDecelerate2inySo12NSScrollViewC_tF
-	public func willEndDragging(`in` p0: NSScrollView, with p1: CGPoint, targetContentOffset p2: Swift.UnsafeMutablePointer<CGPoint>) { notWritten("ScrollObserver.willEndDragging") } //@_$s11AppStoreKit14ScrollObserverPAAE15willEndDragging2in4with19targetContentOffsetySo12NSScrollViewC_So7CGPointVSpyAKGtF
-	public func didStopObserving(eventsFrom p0: NSScrollView) { notWritten("ScrollObserver.didStopObserving") } //@_$s11AppStoreKit14ScrollObserverPAAE16didStopObserving10eventsFromySo12NSScrollViewC_tF
-	public func didStartObserving(eventsFrom p0: NSScrollView) { notWritten("ScrollObserver.didStartObserving") } //@_$s11AppStoreKit14ScrollObserverPAAE17didStartObserving10eventsFromySo12NSScrollViewC_tF
-	public func willBeginDragging(`in` p0: NSScrollView) { notWritten("ScrollObserver.willBeginDragging") } //@_$s11AppStoreKit14ScrollObserverPAAE17willBeginDragging2inySo12NSScrollViewC_tF
-	public func observe(eventsFrom p0: NSScrollView) { notWritten("ScrollObserver.observe") } //@_$s11AppStoreKit14ScrollObserverPAAE7observe10eventsFromySo12NSScrollViewC_tF
+	public func didScroll(visibleItems p0: [any NSCollectionLayoutVisibleItem], layoutEnvironment p1: any NSCollectionLayoutEnvironment, contentOffset p2: CGPoint) { notWritten("_$s11AppStoreKit14ScrollObserverPAAE03didD012visibleItems17layoutEnvironment13contentOffsetySaySo29NSCollectionLayoutVisibleItem_pG_So0mnJ0_pSo7CGPointVtF") } //@_$s11AppStoreKit14ScrollObserverPAAE03didD012visibleItems17layoutEnvironment13contentOffsetySaySo29NSCollectionLayoutVisibleItem_pG_So0mnJ0_pSo7CGPointVtF
+	public func didDecelerate(`in` p0: NSScrollView) { notWritten("_$s11AppStoreKit14ScrollObserverPAAE13didDecelerate2inySo12NSScrollViewC_tF") } //@_$s11AppStoreKit14ScrollObserverPAAE13didDecelerate2inySo12NSScrollViewC_tF
+	public func stopObserving(eventsFrom p0: NSScrollView) { notWritten("_$s11AppStoreKit14ScrollObserverPAAE13stopObserving10eventsFromySo12NSScrollViewC_tF") } //@_$s11AppStoreKit14ScrollObserverPAAE13stopObserving10eventsFromySo12NSScrollViewC_tF
+	public func didEndDragging(`in` p0: NSScrollView, willDecelerate p1: Swift.Bool) { notWritten("_$s11AppStoreKit14ScrollObserverPAAE14didEndDragging2in14willDecelerateySo12NSScrollViewC_SbtF") } //@_$s11AppStoreKit14ScrollObserverPAAE14didEndDragging2in14willDecelerateySo12NSScrollViewC_SbtF
+	public func willDecelerate(`in` p0: NSScrollView) { notWritten("_$s11AppStoreKit14ScrollObserverPAAE14willDecelerate2inySo12NSScrollViewC_tF") } //@_$s11AppStoreKit14ScrollObserverPAAE14willDecelerate2inySo12NSScrollViewC_tF
+	public func willEndDragging(`in` p0: NSScrollView, with p1: CGPoint, targetContentOffset p2: Swift.UnsafeMutablePointer<CGPoint>) { notWritten("_$s11AppStoreKit14ScrollObserverPAAE15willEndDragging2in4with19targetContentOffsetySo12NSScrollViewC_So7CGPointVSpyAKGtF") } //@_$s11AppStoreKit14ScrollObserverPAAE15willEndDragging2in4with19targetContentOffsetySo12NSScrollViewC_So7CGPointVSpyAKGtF
+	public func didStopObserving(eventsFrom p0: NSScrollView) { notWritten("_$s11AppStoreKit14ScrollObserverPAAE16didStopObserving10eventsFromySo12NSScrollViewC_tF") } //@_$s11AppStoreKit14ScrollObserverPAAE16didStopObserving10eventsFromySo12NSScrollViewC_tF
+	public func didStartObserving(eventsFrom p0: NSScrollView) { notWritten("_$s11AppStoreKit14ScrollObserverPAAE17didStartObserving10eventsFromySo12NSScrollViewC_tF") } //@_$s11AppStoreKit14ScrollObserverPAAE17didStartObserving10eventsFromySo12NSScrollViewC_tF
+	public func willBeginDragging(`in` p0: NSScrollView) { notWritten("_$s11AppStoreKit14ScrollObserverPAAE17willBeginDragging2inySo12NSScrollViewC_tF") } //@_$s11AppStoreKit14ScrollObserverPAAE17willBeginDragging2inySo12NSScrollViewC_tF
+	public func observe(eventsFrom p0: NSScrollView) { notWritten("_$s11AppStoreKit14ScrollObserverPAAE7observe10eventsFromySo12NSScrollViewC_tF") } //@_$s11AppStoreKit14ScrollObserverPAAE7observe10eventsFromySo12NSScrollViewC_tF
 }
 
 extension AppStoreKit.ScrollObserver {
-	public func didScroll(`in` p0: NSScrollView) { notWritten("ScrollObserver.didScroll") } //@default:_$s11AppStoreKit14ScrollObserverP03didD02inySo12NSScrollViewC_tFTq
-	public var scrollObserverTokens: AppStoreKit.ScrollObserverTokens { get { notWritten("ScrollObserver.scrollObserverTokens") } set { notWritten("ScrollObserver.scrollObserverTokens.set") } } //@default:_$s11AppStoreKit14ScrollObserverP06scrollE6TokensAA0deG0VvgTq
+	public func didScroll(`in` p0: NSScrollView) { notWritten("_$s11AppStoreKit14ScrollObserverP03didD02inySo12NSScrollViewC_tFTq") } //@default:_$s11AppStoreKit14ScrollObserverP03didD02inySo12NSScrollViewC_tFTq
+	public var scrollObserverTokens: AppStoreKit.ScrollObserverTokens { get { notWritten("_$s11AppStoreKit14ScrollObserverP06scrollE6TokensAA0deG0VvgTq") } set { notWritten("_$s11AppStoreKit14ScrollObserverP06scrollE6TokensAA0deG0VvgTq") } } //@default:_$s11AppStoreKit14ScrollObserverP06scrollE6TokensAA0deG0VvgTq
 }

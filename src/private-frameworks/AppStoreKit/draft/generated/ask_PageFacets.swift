@@ -2,58 +2,59 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
 import ASKShims
 
 public struct PageFacets { //@H type:PageFacets
-	public var facetGroups: [AppStoreKit.PageFacets.FacetGroup] { get { notWritten("PageFacets.facetGroups") } } //@_$s11AppStoreKit10PageFacetsV11facetGroupsSayAC10FacetGroupVGvg
+	public var facetGroups: [AppStoreKit.PageFacets.FacetGroup] { get { notWritten("_$s11AppStoreKit10PageFacetsV11facetGroupsSayAC10FacetGroupVGvg") } } //@_$s11AppStoreKit10PageFacetsV11facetGroupsSayAC10FacetGroupVGvg
 	public struct Facet { //@H type:PageFacets.Facet
-		public var displayType: AppStoreKit.PageFacets.Facet.DisplayType { get { notWritten("PageFacets.Facet.displayType") } } //@_$s11AppStoreKit10PageFacetsV5FacetV11displayTypeAE07DisplayH0Ovg
-		public var title: Swift.String { get { notWritten("PageFacets.Facet.title") } } //@_$s11AppStoreKit10PageFacetsV5FacetV5titleSSvg
-		public var options: [AppStoreKit.PageFacets.Facet.Option] { get { notWritten("PageFacets.Facet.options") } } //@_$s11AppStoreKit10PageFacetsV5FacetV7optionsSayAE6OptionVGvg
+		public var displayType: AppStoreKit.PageFacets.Facet.DisplayType { get { notWritten("_$s11AppStoreKit10PageFacetsV5FacetV11displayTypeAE07DisplayH0Ovg") } } //@_$s11AppStoreKit10PageFacetsV5FacetV11displayTypeAE07DisplayH0Ovg
+		public var title: Swift.String { get { notWritten("_$s11AppStoreKit10PageFacetsV5FacetV5titleSSvg") } } //@_$s11AppStoreKit10PageFacetsV5FacetV5titleSSvg
+		public var options: [AppStoreKit.PageFacets.Facet.Option] { get { notWritten("_$s11AppStoreKit10PageFacetsV5FacetV7optionsSayAE6OptionVGvg") } } //@_$s11AppStoreKit10PageFacetsV5FacetV7optionsSayAE6OptionVGvg
 		public enum DisplayType { //@H type:PageFacets.Facet.DisplayType
 			case singleSelection //@_$s11AppStoreKit10PageFacetsV5FacetV11DisplayTypeO15singleSelectionyA2GmFWC
 			case multipleSelection //@_$s11AppStoreKit10PageFacetsV5FacetV11DisplayTypeO17multipleSelectionyA2GmFWC
 			case toggle //@_$s11AppStoreKit10PageFacetsV5FacetV11DisplayTypeO6toggleyA2GmFWC
 		}
 		public struct Option { //@H type:PageFacets.Facet.Option
-			public var title: Swift.String { get { notWritten("PageFacets.Facet.Option.title") } } //@_$s11AppStoreKit10PageFacetsV5FacetV6OptionV5titleSSvg
+			public var title: Swift.String { get { notWritten("_$s11AppStoreKit10PageFacetsV5FacetV6OptionV5titleSSvg") } } //@_$s11AppStoreKit10PageFacetsV5FacetV6OptionV5titleSSvg
 		}
 	}
 	public struct FacetGroup { //@H type:PageFacets.FacetGroup
-		public var title: Swift.String? { get { notWritten("PageFacets.FacetGroup.title") } } //@_$s11AppStoreKit10PageFacetsV10FacetGroupV5titleSSSgvg
-		public var facets: [AppStoreKit.PageFacets.Facet] { get { notWritten("PageFacets.FacetGroup.facets") } } //@_$s11AppStoreKit10PageFacetsV10FacetGroupV6facetsSayAC0F0VGvg
+		public var title: Swift.String? { get { notWritten("_$s11AppStoreKit10PageFacetsV10FacetGroupV5titleSSSgvg") } } //@_$s11AppStoreKit10PageFacetsV10FacetGroupV5titleSSSgvg
+		public var facets: [AppStoreKit.PageFacets.Facet] { get { notWritten("_$s11AppStoreKit10PageFacetsV10FacetGroupV6facetsSayAC0F0VGvg") } } //@_$s11AppStoreKit10PageFacetsV10FacetGroupV6facetsSayAC0F0VGvg
 	}
 }
 
 extension AppStoreKit.PageFacets.Facet: Swift.Equatable { //@H _$s11AppStoreKit10PageFacetsV5FacetVSQAAMc
-	public static func == (p0: AppStoreKit.PageFacets.Facet, p1: AppStoreKit.PageFacets.Facet) -> Swift.Bool { notWritten("AppStoreKit.PageFacets.Facet.==") } //@_$s11AppStoreKit10PageFacetsV5FacetVSQAAMc
+	public static func == (p0: AppStoreKit.PageFacets.Facet, p1: AppStoreKit.PageFacets.Facet) -> Swift.Bool { notWritten("_$s11AppStoreKit10PageFacetsV5FacetVSQAAMc AppStoreKit.PageFacets.Facet.==") } //@_$s11AppStoreKit10PageFacetsV5FacetVSQAAMc
 } //@E _$s11AppStoreKit10PageFacetsV5FacetVSQAAMc
 
 extension AppStoreKit.PageFacets.Facet.DisplayType: Swift.Equatable { //@H _$s11AppStoreKit10PageFacetsV5FacetV11DisplayTypeOSQAAMc
 } //@E _$s11AppStoreKit10PageFacetsV5FacetV11DisplayTypeOSQAAMc
 
 extension AppStoreKit.PageFacets.Facet.Option: Swift.Equatable { //@H _$s11AppStoreKit10PageFacetsV5FacetV6OptionVSQAAMc
-	public static func == (p0: AppStoreKit.PageFacets.Facet.Option, p1: AppStoreKit.PageFacets.Facet.Option) -> Swift.Bool { notWritten("AppStoreKit.PageFacets.Facet.Option.==") } //@_$s11AppStoreKit10PageFacetsV5FacetV6OptionVSQAAMc
+	public static func == (p0: AppStoreKit.PageFacets.Facet.Option, p1: AppStoreKit.PageFacets.Facet.Option) -> Swift.Bool { notWritten("_$s11AppStoreKit10PageFacetsV5FacetV6OptionVSQAAMc AppStoreKit.PageFacets.Facet.Option.==") } //@_$s11AppStoreKit10PageFacetsV5FacetV6OptionVSQAAMc
 } //@E _$s11AppStoreKit10PageFacetsV5FacetV6OptionVSQAAMc
 
 extension AppStoreKit.PageFacets.Facet: Swift.Hashable { //@H _$s11AppStoreKit10PageFacetsV5FacetVSHAAMc
-	public func hash(into p0: inout Swift.Hasher) { notWritten("AppStoreKit.PageFacets.Facet.hash") } //@_$s11AppStoreKit10PageFacetsV5FacetVSHAAMc
+	public func hash(into p0: inout Swift.Hasher) { notWritten("_$s11AppStoreKit10PageFacetsV5FacetVSHAAMc AppStoreKit.PageFacets.Facet.hash") } //@_$s11AppStoreKit10PageFacetsV5FacetVSHAAMc
 } //@E _$s11AppStoreKit10PageFacetsV5FacetVSHAAMc
 
 extension AppStoreKit.PageFacets.Facet.Option: Swift.Hashable { //@H _$s11AppStoreKit10PageFacetsV5FacetV6OptionVSHAAMc
-	public func hash(into p0: inout Swift.Hasher) { notWritten("AppStoreKit.PageFacets.Facet.Option.hash") } //@_$s11AppStoreKit10PageFacetsV5FacetV6OptionVSHAAMc
+	public func hash(into p0: inout Swift.Hasher) { notWritten("_$s11AppStoreKit10PageFacetsV5FacetV6OptionVSHAAMc AppStoreKit.PageFacets.Facet.Option.hash") } //@_$s11AppStoreKit10PageFacetsV5FacetV6OptionVSHAAMc
 } //@E _$s11AppStoreKit10PageFacetsV5FacetV6OptionVSHAAMc

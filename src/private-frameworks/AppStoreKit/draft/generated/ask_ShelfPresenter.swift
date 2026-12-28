@@ -2,17 +2,18 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
@@ -40,22 +41,22 @@ public protocol ShelfPresenter { //@H type:ShelfPresenter
 }
 
 extension AppStoreKit.ShelfPresenter {
-	public func prefersHorizontalShelf(`for` p0: Swift.Int) -> Swift.Bool { notWritten("ShelfPresenter.prefersHorizontalShelf") } //@default:_$s11AppStoreKit14ShelfPresenterP017prefersHorizontalD03forSbSi_tFTj
-	public func isShelfHidden(`for` p0: Swift.Int) -> Swift.Bool { notWritten("ShelfPresenter.isShelfHidden") } //@default:_$s11AppStoreKit14ShelfPresenterP02isD6Hidden3forSbSi_tFTj
-	public func doesShelfExist(`for` p0: Swift.Int) -> Swift.Bool { notWritten("ShelfPresenter.doesShelfExist") } //@default:_$s11AppStoreKit14ShelfPresenterP04doesD5Exist3forSbSi_tFTj
-	public func background(`for` p0: Swift.Int) -> AppStoreKit.ShelfBackground { notWritten("ShelfPresenter.background") } //@default:_$s11AppStoreKit14ShelfPresenterP10background3forAA0D10BackgroundOSi_tFTj
-	public func contentType(`for` p0: Swift.Int) -> AppStoreKit.Shelf.ContentType { notWritten("ShelfPresenter.contentType") } //@default:_$s11AppStoreKit14ShelfPresenterP11contentType3forAA0D0C07ContentG0OSi_tFTj
-	public func numberOfRows(`for` p0: Swift.Int) -> Swift.Int { notWritten("ShelfPresenter.numberOfRows") } //@default:_$s11AppStoreKit14ShelfPresenterP12numberOfRows3forS2i_tFTj
-	public var sectionCount: Swift.Int { get { notWritten("ShelfPresenter.sectionCount") } } //@default:_$s11AppStoreKit14ShelfPresenterP12sectionCountSivgTj
-	public func seeAllAction(`for` p0: Swift.Int) -> AppStoreKit.Action? { notWritten("ShelfPresenter.seeAllAction") } //@default:_$s11AppStoreKit14ShelfPresenterP12seeAllAction3forAA0H0CSgSi_tFTj
-	public func titleArtwork(`for` p0: Swift.Int) -> AppStoreKit.Artwork? { notWritten("ShelfPresenter.titleArtwork") } //@default:_$s11AppStoreKit14ShelfPresenterP12titleArtwork3forAA0G0CSgSi_tFTj
-	public func didSelectItem(at p0: Foundation.IndexPath) { notWritten("ShelfPresenter.didSelectItem") } //@default:_$s11AppStoreKit14ShelfPresenterP13didSelectItem2aty10Foundation9IndexPathV_tFTj
-	public func doesModelExist(`for` p0: Foundation.IndexPath) -> Swift.Bool { notWritten("ShelfPresenter.doesModelExist") } //@default:_$s11AppStoreKit14ShelfPresenterP14doesModelExist3forSb10Foundation9IndexPathV_tFTj
-	public func eyebrowArtwork(`for` p0: Swift.Int) -> AppStoreKit.Artwork? { notWritten("ShelfPresenter.eyebrowArtwork") } //@default:_$s11AppStoreKit14ShelfPresenterP14eyebrowArtwork3forAA0G0CSgSi_tFTj
-	public func didSelectSeeAll(`for` p0: Swift.Int) { notWritten("ShelfPresenter.didSelectSeeAll") } //@default:_$s11AppStoreKit14ShelfPresenterP15didSelectSeeAll3forySi_tFTj
-	public func didSelectNestedItem(at p0: Foundation.IndexPath) { notWritten("ShelfPresenter.didSelectNestedItem") } //@default:_$s11AppStoreKit14ShelfPresenterP19didSelectNestedItem2aty10Foundation9IndexPathV_tFTj
-	public func model(at p0: Foundation.IndexPath) -> any JetEngine.ComponentModel { notWritten("ShelfPresenter.model") } //@default:_$s11AppStoreKit14ShelfPresenterP5model2at9JetEngine14ComponentModel_p10Foundation9IndexPathV_tFTj
-	public func shelf(`for` p0: Swift.Int) -> AppStoreKit.Shelf { notWritten("ShelfPresenter.shelf") } //@default:_$s11AppStoreKit14ShelfPresenterP5shelf3forAA0D0CSi_tFTj
-	public func title(`for` p0: Swift.Int) -> Swift.String? { notWritten("ShelfPresenter.title") } //@default:_$s11AppStoreKit14ShelfPresenterP5title3forSSSgSi_tFTj
-	public func eyebrow(`for` p0: Swift.Int) -> Swift.String? { notWritten("ShelfPresenter.eyebrow") } //@default:_$s11AppStoreKit14ShelfPresenterP7eyebrow3forSSSgSi_tFTj
+	public func prefersHorizontalShelf(`for` p0: Swift.Int) -> Swift.Bool { notWritten("_$s11AppStoreKit14ShelfPresenterP017prefersHorizontalD03forSbSi_tFTj") } //@default:_$s11AppStoreKit14ShelfPresenterP017prefersHorizontalD03forSbSi_tFTj
+	public func isShelfHidden(`for` p0: Swift.Int) -> Swift.Bool { notWritten("_$s11AppStoreKit14ShelfPresenterP02isD6Hidden3forSbSi_tFTj") } //@default:_$s11AppStoreKit14ShelfPresenterP02isD6Hidden3forSbSi_tFTj
+	public func doesShelfExist(`for` p0: Swift.Int) -> Swift.Bool { notWritten("_$s11AppStoreKit14ShelfPresenterP04doesD5Exist3forSbSi_tFTj") } //@default:_$s11AppStoreKit14ShelfPresenterP04doesD5Exist3forSbSi_tFTj
+	public func background(`for` p0: Swift.Int) -> AppStoreKit.ShelfBackground { notWritten("_$s11AppStoreKit14ShelfPresenterP10background3forAA0D10BackgroundOSi_tFTj") } //@default:_$s11AppStoreKit14ShelfPresenterP10background3forAA0D10BackgroundOSi_tFTj
+	public func contentType(`for` p0: Swift.Int) -> AppStoreKit.Shelf.ContentType { notWritten("_$s11AppStoreKit14ShelfPresenterP11contentType3forAA0D0C07ContentG0OSi_tFTj") } //@default:_$s11AppStoreKit14ShelfPresenterP11contentType3forAA0D0C07ContentG0OSi_tFTj
+	public func numberOfRows(`for` p0: Swift.Int) -> Swift.Int { notWritten("_$s11AppStoreKit14ShelfPresenterP12numberOfRows3forS2i_tFTj") } //@default:_$s11AppStoreKit14ShelfPresenterP12numberOfRows3forS2i_tFTj
+	public var sectionCount: Swift.Int { get { notWritten("_$s11AppStoreKit14ShelfPresenterP12sectionCountSivgTj") } } //@default:_$s11AppStoreKit14ShelfPresenterP12sectionCountSivgTj
+	public func seeAllAction(`for` p0: Swift.Int) -> AppStoreKit.Action? { notWritten("_$s11AppStoreKit14ShelfPresenterP12seeAllAction3forAA0H0CSgSi_tFTj") } //@default:_$s11AppStoreKit14ShelfPresenterP12seeAllAction3forAA0H0CSgSi_tFTj
+	public func titleArtwork(`for` p0: Swift.Int) -> AppStoreKit.Artwork? { notWritten("_$s11AppStoreKit14ShelfPresenterP12titleArtwork3forAA0G0CSgSi_tFTj") } //@default:_$s11AppStoreKit14ShelfPresenterP12titleArtwork3forAA0G0CSgSi_tFTj
+	public func didSelectItem(at p0: Foundation.IndexPath) { notWritten("_$s11AppStoreKit14ShelfPresenterP13didSelectItem2aty10Foundation9IndexPathV_tFTj") } //@default:_$s11AppStoreKit14ShelfPresenterP13didSelectItem2aty10Foundation9IndexPathV_tFTj
+	public func doesModelExist(`for` p0: Foundation.IndexPath) -> Swift.Bool { notWritten("_$s11AppStoreKit14ShelfPresenterP14doesModelExist3forSb10Foundation9IndexPathV_tFTj") } //@default:_$s11AppStoreKit14ShelfPresenterP14doesModelExist3forSb10Foundation9IndexPathV_tFTj
+	public func eyebrowArtwork(`for` p0: Swift.Int) -> AppStoreKit.Artwork? { notWritten("_$s11AppStoreKit14ShelfPresenterP14eyebrowArtwork3forAA0G0CSgSi_tFTj") } //@default:_$s11AppStoreKit14ShelfPresenterP14eyebrowArtwork3forAA0G0CSgSi_tFTj
+	public func didSelectSeeAll(`for` p0: Swift.Int) { notWritten("_$s11AppStoreKit14ShelfPresenterP15didSelectSeeAll3forySi_tFTj") } //@default:_$s11AppStoreKit14ShelfPresenterP15didSelectSeeAll3forySi_tFTj
+	public func didSelectNestedItem(at p0: Foundation.IndexPath) { notWritten("_$s11AppStoreKit14ShelfPresenterP19didSelectNestedItem2aty10Foundation9IndexPathV_tFTj") } //@default:_$s11AppStoreKit14ShelfPresenterP19didSelectNestedItem2aty10Foundation9IndexPathV_tFTj
+	public func model(at p0: Foundation.IndexPath) -> any JetEngine.ComponentModel { notWritten("_$s11AppStoreKit14ShelfPresenterP5model2at9JetEngine14ComponentModel_p10Foundation9IndexPathV_tFTj") } //@default:_$s11AppStoreKit14ShelfPresenterP5model2at9JetEngine14ComponentModel_p10Foundation9IndexPathV_tFTj
+	public func shelf(`for` p0: Swift.Int) -> AppStoreKit.Shelf { notWritten("_$s11AppStoreKit14ShelfPresenterP5shelf3forAA0D0CSi_tFTj") } //@default:_$s11AppStoreKit14ShelfPresenterP5shelf3forAA0D0CSi_tFTj
+	public func title(`for` p0: Swift.Int) -> Swift.String? { notWritten("_$s11AppStoreKit14ShelfPresenterP5title3forSSSgSi_tFTj") } //@default:_$s11AppStoreKit14ShelfPresenterP5title3forSSSgSi_tFTj
+	public func eyebrow(`for` p0: Swift.Int) -> Swift.String? { notWritten("_$s11AppStoreKit14ShelfPresenterP7eyebrow3forSSSgSi_tFTj") } //@default:_$s11AppStoreKit14ShelfPresenterP7eyebrow3forSSSgSi_tFTj
 }

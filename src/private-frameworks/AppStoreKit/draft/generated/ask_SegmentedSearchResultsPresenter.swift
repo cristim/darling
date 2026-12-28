@@ -2,46 +2,47 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
 import ASKShims
 
 open class SegmentedSearchResultsPresenter { //@H type:SegmentedSearchResultsPresenter
-	public final func updateLastSearch(reason p0: AppStoreKit.SegmentedSearchResultsPresenter.SearchResultUpdateReason) { notWritten("SegmentedSearchResultsPresenter.updateLastSearch") } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC010updateLastE06reasonyAC0E18ResultUpdateReasonO_tF
-	public final var facetsPresenter: AppStoreKit.PageFacetsPresenter { get { notWritten("SegmentedSearchResultsPresenter.facetsPresenter") } } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC06facetsG0AA010PageFacetsG0Cvg
-	public final func updateSearchResults(`for` p0: AppStoreKit.SearchAction, reason p1: AppStoreKit.SegmentedSearchResultsPresenter.SearchResultUpdateReason) { notWritten("SegmentedSearchResultsPresenter.updateSearchResults") } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC06updateeF03for6reasonyAA0E6ActionC_AC0E18ResultUpdateReasonOtF
-	public final func retryLastSearch(reason p0: AppStoreKit.SegmentedSearchResultsPresenter.SearchResultUpdateReason) { notWritten("SegmentedSearchResultsPresenter.retryLastSearch") } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC09retryLastE06reasonyAC0E18ResultUpdateReasonO_tF
-	public init(objectGraph p0: JetEngine.BaseObjectGraph, facetsPresenter p1: AppStoreKit.PageFacetsPresenter) { notWritten("SegmentedSearchResultsPresenter.init") } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC11objectGraph06facetsG0AC9JetEngine010BaseObjectI0C_AA010PageFacetsG0Ctcfc
-	public final func switchSegment(to p0: Swift.String) { notWritten("SegmentedSearchResultsPresenter.switchSegment") } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC13switchSegment2toySS_tF
-	public final var transitionObserver: (any AppStoreKit.SegmentedSearchResultsPresenterTransitionObserver)? { get { notWritten("SegmentedSearchResultsPresenter.transitionObserver") } set { notWritten("SegmentedSearchResultsPresenter.transitionObserver.set") } } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC18transitionObserverAA0defg10TransitionI0_pSgvs
-	public final var onUpdatePhaseChange: JetEngine.SyncEvent<AppStoreKit.SearchResultsPhase> { get { notWritten("SegmentedSearchResultsPresenter.onUpdatePhaseChange") } } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC19onUpdatePhaseChange9JetEngine9SyncEventCyAA0efJ0OGvg
-	public final var shouldPrepareNextPage: Swift.Bool { get { notWritten("SegmentedSearchResultsPresenter.shouldPrepareNextPage") } } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC21shouldPrepareNextPageSbvg
-	public final var onApplySegmentsSnapshot: JetEngine.AsyncEvent<AppStoreKit.SegmentedSearchResultsPresenter.SegmentsSnapshot> { get { notWritten("SegmentedSearchResultsPresenter.onApplySegmentsSnapshot") } } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC23onApplySegmentsSnapshot9JetEngine10AsyncEventCyAC0jK0VGvg
-	public final func didLoad() { notWritten("SegmentedSearchResultsPresenter.didLoad") } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC7didLoadyyF
+	public final func updateLastSearch(reason p0: AppStoreKit.SegmentedSearchResultsPresenter.SearchResultUpdateReason) { notWritten("_$s11AppStoreKit31SegmentedSearchResultsPresenterC010updateLastE06reasonyAC0E18ResultUpdateReasonO_tF") } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC010updateLastE06reasonyAC0E18ResultUpdateReasonO_tF
+	public final var facetsPresenter: AppStoreKit.PageFacetsPresenter { get { notWritten("_$s11AppStoreKit31SegmentedSearchResultsPresenterC06facetsG0AA010PageFacetsG0Cvg") } } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC06facetsG0AA010PageFacetsG0Cvg
+	public final func updateSearchResults(`for` p0: AppStoreKit.SearchAction, reason p1: AppStoreKit.SegmentedSearchResultsPresenter.SearchResultUpdateReason) { notWritten("_$s11AppStoreKit31SegmentedSearchResultsPresenterC06updateeF03for6reasonyAA0E6ActionC_AC0E18ResultUpdateReasonOtF") } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC06updateeF03for6reasonyAA0E6ActionC_AC0E18ResultUpdateReasonOtF
+	public final func retryLastSearch(reason p0: AppStoreKit.SegmentedSearchResultsPresenter.SearchResultUpdateReason) { notWritten("_$s11AppStoreKit31SegmentedSearchResultsPresenterC09retryLastE06reasonyAC0E18ResultUpdateReasonO_tF") } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC09retryLastE06reasonyAC0E18ResultUpdateReasonO_tF
+	public init(objectGraph p0: JetEngine.BaseObjectGraph, facetsPresenter p1: AppStoreKit.PageFacetsPresenter) { notWritten("_$s11AppStoreKit31SegmentedSearchResultsPresenterC11objectGraph06facetsG0AC9JetEngine010BaseObjectI0C_AA010PageFacetsG0Ctcfc") } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC11objectGraph06facetsG0AC9JetEngine010BaseObjectI0C_AA010PageFacetsG0Ctcfc
+	public final func switchSegment(to p0: Swift.String) { notWritten("_$s11AppStoreKit31SegmentedSearchResultsPresenterC13switchSegment2toySS_tF") } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC13switchSegment2toySS_tF
+	public final var transitionObserver: (any AppStoreKit.SegmentedSearchResultsPresenterTransitionObserver)? { get { notWritten("_$s11AppStoreKit31SegmentedSearchResultsPresenterC18transitionObserverAA0defg10TransitionI0_pSgvs") } set { notWritten("_$s11AppStoreKit31SegmentedSearchResultsPresenterC18transitionObserverAA0defg10TransitionI0_pSgvs") } } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC18transitionObserverAA0defg10TransitionI0_pSgvs
+	public final var onUpdatePhaseChange: JetEngine.SyncEvent<AppStoreKit.SearchResultsPhase> { get { notWritten("_$s11AppStoreKit31SegmentedSearchResultsPresenterC19onUpdatePhaseChange9JetEngine9SyncEventCyAA0efJ0OGvg") } } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC19onUpdatePhaseChange9JetEngine9SyncEventCyAA0efJ0OGvg
+	public final var shouldPrepareNextPage: Swift.Bool { get { notWritten("_$s11AppStoreKit31SegmentedSearchResultsPresenterC21shouldPrepareNextPageSbvg") } } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC21shouldPrepareNextPageSbvg
+	public final var onApplySegmentsSnapshot: JetEngine.AsyncEvent<AppStoreKit.SegmentedSearchResultsPresenter.SegmentsSnapshot> { get { notWritten("_$s11AppStoreKit31SegmentedSearchResultsPresenterC23onApplySegmentsSnapshot9JetEngine10AsyncEventCyAC0jK0VGvg") } } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC23onApplySegmentsSnapshot9JetEngine10AsyncEventCyAC0jK0VGvg
+	public final func didLoad() { notWritten("_$s11AppStoreKit31SegmentedSearchResultsPresenterC7didLoadyyF") } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC7didLoadyyF
 	public enum SearchResultUpdateReason { //@H type:SegmentedSearchResultsPresenter.SearchResultUpdateReason
 		case newSearch //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC0E18ResultUpdateReasonO03newE0yA2EmFWC
 		case retryAfterError //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC0E18ResultUpdateReasonO15retryAfterErroryA2EmFWC
 		case selectedFacetsChanged //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC0E18ResultUpdateReasonO21selectedFacetsChangedyA2EmFWC
 	}
 	public struct SegmentsSnapshot { //@H type:SegmentedSearchResultsPresenter.SegmentsSnapshot
-		public var contextCard: AppStoreKit.SearchResultsContextCard? { get { notWritten("SegmentedSearchResultsPresenter.SegmentsSnapshot.contextCard") } } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC16SegmentsSnapshotV11contextCardAA0ef7ContextK0CSgvg
-		public var selectedIndex: Swift.Int? { get { notWritten("SegmentedSearchResultsPresenter.SegmentsSnapshot.selectedIndex") } } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC16SegmentsSnapshotV13selectedIndexSiSgvg
-		public var controlActions: [AppStoreKit.Action] { get { notWritten("SegmentedSearchResultsPresenter.SegmentsSnapshot.controlActions") } } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC16SegmentsSnapshotV14controlActionsSayAA6ActionCGvg
-		public var transparencyLink: AppStoreKit.LinkableText? { get { notWritten("SegmentedSearchResultsPresenter.SegmentsSnapshot.transparencyLink") } } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC16SegmentsSnapshotV16transparencyLinkAA12LinkableTextCSgvg
-		public var displayedContentType: AppStoreKit.SegmentedSearchResultsPresenter.SegmentsSnapshot.DisplayedContentType { get { notWritten("SegmentedSearchResultsPresenter.SegmentsSnapshot.displayedContentType") } } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC16SegmentsSnapshotV20displayedContentTypeAE09DisplayedkL0Ovg
-		public var message: AppStoreKit.SearchResultsMessage? { get { notWritten("SegmentedSearchResultsPresenter.SegmentsSnapshot.message") } } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC16SegmentsSnapshotV7messageAA0eF7MessageCSgvg
+		public var contextCard: AppStoreKit.SearchResultsContextCard? { get { notWritten("_$s11AppStoreKit31SegmentedSearchResultsPresenterC16SegmentsSnapshotV11contextCardAA0ef7ContextK0CSgvg") } } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC16SegmentsSnapshotV11contextCardAA0ef7ContextK0CSgvg
+		public var selectedIndex: Swift.Int? { get { notWritten("_$s11AppStoreKit31SegmentedSearchResultsPresenterC16SegmentsSnapshotV13selectedIndexSiSgvg") } } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC16SegmentsSnapshotV13selectedIndexSiSgvg
+		public var controlActions: [AppStoreKit.Action] { get { notWritten("_$s11AppStoreKit31SegmentedSearchResultsPresenterC16SegmentsSnapshotV14controlActionsSayAA6ActionCGvg") } } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC16SegmentsSnapshotV14controlActionsSayAA6ActionCGvg
+		public var transparencyLink: AppStoreKit.LinkableText? { get { notWritten("_$s11AppStoreKit31SegmentedSearchResultsPresenterC16SegmentsSnapshotV16transparencyLinkAA12LinkableTextCSgvg") } } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC16SegmentsSnapshotV16transparencyLinkAA12LinkableTextCSgvg
+		public var displayedContentType: AppStoreKit.SegmentedSearchResultsPresenter.SegmentsSnapshot.DisplayedContentType { get { notWritten("_$s11AppStoreKit31SegmentedSearchResultsPresenterC16SegmentsSnapshotV20displayedContentTypeAE09DisplayedkL0Ovg") } } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC16SegmentsSnapshotV20displayedContentTypeAE09DisplayedkL0Ovg
+		public var message: AppStoreKit.SearchResultsMessage? { get { notWritten("_$s11AppStoreKit31SegmentedSearchResultsPresenterC16SegmentsSnapshotV7messageAA0eF7MessageCSgvg") } } //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC16SegmentsSnapshotV7messageAA0eF7MessageCSgvg
 		public enum DisplayedContentType { //@H type:SegmentedSearchResultsPresenter.SegmentsSnapshot.DisplayedContentType
 			case noResults(AppStoreKit.LinkableText?, Swift.Bool) //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC16SegmentsSnapshotV20DisplayedContentTypeO02noF0yAgA12LinkableTextCSg_SbtcAGmFWC
 			case results //@_$s11AppStoreKit31SegmentedSearchResultsPresenterC16SegmentsSnapshotV20DisplayedContentTypeO7resultsyA2GmFWC

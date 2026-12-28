@@ -2,79 +2,80 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
 import ASKShims
 
 public class Video { //@H type:Video
-	public final var playbackId: Swift.AnyHashable { get { notWritten("Video.playbackId") } } //@_$s11AppStoreKit5VideoC10playbackIds11AnyHashableVvg
-	public final var allowsAutoPlay: Swift.Bool { get { notWritten("Video.allowsAutoPlay") } } //@_$s11AppStoreKit5VideoC14allowsAutoPlaySbvg
-	public final var playbackControls: AppStoreKit.VideoControls { get { notWritten("Video.playbackControls") } } //@_$s11AppStoreKit5VideoC16playbackControlsAA0dF0Vvg
-	public final var canPlayFullScreen: Swift.Bool { get { notWritten("Video.canPlayFullScreen") } } //@_$s11AppStoreKit5VideoC17canPlayFullScreenSbvg
-	public final var templateClickEvent: JetEngine.MetricsData? { get { notWritten("Video.templateClickEvent") } } //@_$s11AppStoreKit5VideoC18templateClickEvent9JetEngine11MetricsDataVSgvg
-	public final var templateMediaEvent: JetEngine.MetricsData? { get { notWritten("Video.templateMediaEvent") } } //@_$s11AppStoreKit5VideoC18templateMediaEvent9JetEngine11MetricsDataVSgvg
-	public final var autoPlayPlaybackControls: AppStoreKit.VideoControls { get { notWritten("Video.autoPlayPlaybackControls") } } //@_$s11AppStoreKit5VideoC24autoPlayPlaybackControlsAA0dH0Vvg
-	public final var looping: Swift.Bool { get { notWritten("Video.looping") } } //@_$s11AppStoreKit5VideoC7loopingSbvg
-	public final var preview: AppStoreKit.Artwork { get { notWritten("Video.preview") } } //@_$s11AppStoreKit5VideoC7previewAA7ArtworkCvg
-	public final var videoUrl: Foundation.URL { get { notWritten("Video.videoUrl") } } //@_$s11AppStoreKit5VideoC8videoUrl10Foundation3URLVvg
+	public final var playbackId: Swift.AnyHashable { get { notWritten("_$s11AppStoreKit5VideoC10playbackIds11AnyHashableVvg") } } //@_$s11AppStoreKit5VideoC10playbackIds11AnyHashableVvg
+	public final var allowsAutoPlay: Swift.Bool { get { notWritten("_$s11AppStoreKit5VideoC14allowsAutoPlaySbvg") } } //@_$s11AppStoreKit5VideoC14allowsAutoPlaySbvg
+	public final var playbackControls: AppStoreKit.VideoControls { get { notWritten("_$s11AppStoreKit5VideoC16playbackControlsAA0dF0Vvg") } } //@_$s11AppStoreKit5VideoC16playbackControlsAA0dF0Vvg
+	public final var canPlayFullScreen: Swift.Bool { get { notWritten("_$s11AppStoreKit5VideoC17canPlayFullScreenSbvg") } } //@_$s11AppStoreKit5VideoC17canPlayFullScreenSbvg
+	public final var templateClickEvent: JetEngine.MetricsData? { get { notWritten("_$s11AppStoreKit5VideoC18templateClickEvent9JetEngine11MetricsDataVSgvg") } } //@_$s11AppStoreKit5VideoC18templateClickEvent9JetEngine11MetricsDataVSgvg
+	public final var templateMediaEvent: JetEngine.MetricsData? { get { notWritten("_$s11AppStoreKit5VideoC18templateMediaEvent9JetEngine11MetricsDataVSgvg") } } //@_$s11AppStoreKit5VideoC18templateMediaEvent9JetEngine11MetricsDataVSgvg
+	public final var autoPlayPlaybackControls: AppStoreKit.VideoControls { get { notWritten("_$s11AppStoreKit5VideoC24autoPlayPlaybackControlsAA0dH0Vvg") } } //@_$s11AppStoreKit5VideoC24autoPlayPlaybackControlsAA0dH0Vvg
+	public final var looping: Swift.Bool { get { notWritten("_$s11AppStoreKit5VideoC7loopingSbvg") } } //@_$s11AppStoreKit5VideoC7loopingSbvg
+	public final var preview: AppStoreKit.Artwork { get { notWritten("_$s11AppStoreKit5VideoC7previewAA7ArtworkCvg") } } //@_$s11AppStoreKit5VideoC7previewAA7ArtworkCvg
+	public final var videoUrl: Foundation.URL { get { notWritten("_$s11AppStoreKit5VideoC8videoUrl10Foundation3URLVvg") } } //@_$s11AppStoreKit5VideoC8videoUrl10Foundation3URLVvg
 }
 
 extension AppStoreKit.Video: Swift.Equatable { //@H _$s11AppStoreKit5VideoCSQAAMc
-	public static func == (p0: AppStoreKit.Video, p1: AppStoreKit.Video) -> Swift.Bool { notWritten("AppStoreKit.Video.==") } //@_$s11AppStoreKit5VideoCSQAAMc
+	public static func == (p0: AppStoreKit.Video, p1: AppStoreKit.Video) -> Swift.Bool { notWritten("_$s11AppStoreKit5VideoCSQAAMc AppStoreKit.Video.==") } //@_$s11AppStoreKit5VideoCSQAAMc
 } //@E _$s11AppStoreKit5VideoCSQAAMc
 
 public class VideoCard { //@H type:VideoCard
-	public final var overlayStyle: AppStoreKit.MediaOverlayStyle { get { notWritten("VideoCard.overlayStyle") } } //@_$s11AppStoreKit9VideoCardC12overlayStyleAA012MediaOverlayG0Ovg
-	public final var video: AppStoreKit.Video { get { notWritten("VideoCard.video") } } //@_$s11AppStoreKit9VideoCardC5videoAA0D0Cvg
-	public final var lockup: AppStoreKit.Lockup? { get { notWritten("VideoCard.lockup") } } //@_$s11AppStoreKit9VideoCardC6lockupAA6LockupCSgvg
+	public final var overlayStyle: AppStoreKit.MediaOverlayStyle { get { notWritten("_$s11AppStoreKit9VideoCardC12overlayStyleAA012MediaOverlayG0Ovg") } } //@_$s11AppStoreKit9VideoCardC12overlayStyleAA012MediaOverlayG0Ovg
+	public final var video: AppStoreKit.Video { get { notWritten("_$s11AppStoreKit9VideoCardC5videoAA0D0Cvg") } } //@_$s11AppStoreKit9VideoCardC5videoAA0D0Cvg
+	public final var lockup: AppStoreKit.Lockup? { get { notWritten("_$s11AppStoreKit9VideoCardC6lockupAA6LockupCSgvg") } } //@_$s11AppStoreKit9VideoCardC6lockupAA6LockupCSgvg
 }
 
 extension AppStoreKit.VideoCard: JetEngine.ComponentModel { //@H _$s11AppStoreKit9VideoCardC9JetEngine14ComponentModelAAMc
 } //@E _$s11AppStoreKit9VideoCardC9JetEngine14ComponentModelAAMc
 
 public struct VideoConfiguration { //@H type:VideoConfiguration
-	public var aspectRatio: JetUI.AspectRatio? { get { notWritten("VideoConfiguration.aspectRatio") } } //@_$s11AppStoreKit18VideoConfigurationV11aspectRatio5JetUI06AspectG0VSgvg
-	public var allowsAutoPlay: Swift.Bool { get { notWritten("VideoConfiguration.allowsAutoPlay") } } //@_$s11AppStoreKit18VideoConfigurationV14allowsAutoPlaySbvg
-	public var roundedCorners: Swift.Bool { get { notWritten("VideoConfiguration.roundedCorners") } } //@_$s11AppStoreKit18VideoConfigurationV14roundedCornersSbvg
-	public var playbackControls: AppStoreKit.VideoControls { get { notWritten("VideoConfiguration.playbackControls") } } //@_$s11AppStoreKit18VideoConfigurationV16playbackControlsAA0dG0Vvg
-	public var autoPlayPlaybackControls: AppStoreKit.VideoControls { get { notWritten("VideoConfiguration.autoPlayPlaybackControls") } } //@_$s11AppStoreKit18VideoConfigurationV24autoPlayPlaybackControlsAA0dI0Vvg
-	public var deviceCornerRadiusFactor: Swift.Double? { get { notWritten("VideoConfiguration.deviceCornerRadiusFactor") } } //@_$s11AppStoreKit18VideoConfigurationV24deviceCornerRadiusFactorSdSgvg
-	public var looping: Swift.Bool { get { notWritten("VideoConfiguration.looping") } } //@_$s11AppStoreKit18VideoConfigurationV7loopingSbvg
-	public init(fillMode p0: AppStoreKit.VideoFillMode, aspectRatio p1: JetUI.AspectRatio?, playbackControls p2: AppStoreKit.VideoControls, autoPlayPlaybackControls p3: AppStoreKit.VideoControls, canPlayFullScreen p4: Swift.Bool, allowsAutoPlay p5: Swift.Bool, looping p6: Swift.Bool, roundedCorners p7: Swift.Bool, deviceCornerRadiusFactor p8: Swift.Double?) { notWritten("VideoConfiguration.init") } //@_$s11AppStoreKit18VideoConfigurationV8fillMode11aspectRatio16playbackControls016autoPlayPlaybackK003canM10FullScreen010allowsAutoM07looping14roundedCorners24deviceCornerRadiusFactorAcA0d4FillG0O_5JetUI06AspectI0VSgAA0dK0VATS4bSdSgtcfC
-	public var fillMode: AppStoreKit.VideoFillMode { get { notWritten("VideoConfiguration.fillMode") } } //@_$s11AppStoreKit18VideoConfigurationV8fillModeAA0d4FillG0Ovg
+	public var aspectRatio: JetUI.AspectRatio? { get { notWritten("_$s11AppStoreKit18VideoConfigurationV11aspectRatio5JetUI06AspectG0VSgvg") } } //@_$s11AppStoreKit18VideoConfigurationV11aspectRatio5JetUI06AspectG0VSgvg
+	public var allowsAutoPlay: Swift.Bool { get { notWritten("_$s11AppStoreKit18VideoConfigurationV14allowsAutoPlaySbvg") } } //@_$s11AppStoreKit18VideoConfigurationV14allowsAutoPlaySbvg
+	public var roundedCorners: Swift.Bool { get { notWritten("_$s11AppStoreKit18VideoConfigurationV14roundedCornersSbvg") } } //@_$s11AppStoreKit18VideoConfigurationV14roundedCornersSbvg
+	public var playbackControls: AppStoreKit.VideoControls { get { notWritten("_$s11AppStoreKit18VideoConfigurationV16playbackControlsAA0dG0Vvg") } } //@_$s11AppStoreKit18VideoConfigurationV16playbackControlsAA0dG0Vvg
+	public var autoPlayPlaybackControls: AppStoreKit.VideoControls { get { notWritten("_$s11AppStoreKit18VideoConfigurationV24autoPlayPlaybackControlsAA0dI0Vvg") } } //@_$s11AppStoreKit18VideoConfigurationV24autoPlayPlaybackControlsAA0dI0Vvg
+	public var deviceCornerRadiusFactor: Swift.Double? { get { notWritten("_$s11AppStoreKit18VideoConfigurationV24deviceCornerRadiusFactorSdSgvg") } } //@_$s11AppStoreKit18VideoConfigurationV24deviceCornerRadiusFactorSdSgvg
+	public var looping: Swift.Bool { get { notWritten("_$s11AppStoreKit18VideoConfigurationV7loopingSbvg") } } //@_$s11AppStoreKit18VideoConfigurationV7loopingSbvg
+	public init(fillMode p0: AppStoreKit.VideoFillMode, aspectRatio p1: JetUI.AspectRatio?, playbackControls p2: AppStoreKit.VideoControls, autoPlayPlaybackControls p3: AppStoreKit.VideoControls, canPlayFullScreen p4: Swift.Bool, allowsAutoPlay p5: Swift.Bool, looping p6: Swift.Bool, roundedCorners p7: Swift.Bool, deviceCornerRadiusFactor p8: Swift.Double?) { notWritten("_$s11AppStoreKit18VideoConfigurationV8fillMode11aspectRatio16playbackControls016autoPlayPlaybackK003canM10FullScreen010allowsAutoM07looping14roundedCorners24deviceCornerRadiusFactorAcA0d4FillG0O_5JetUI06AspectI0VSgAA0dK0VATS4bSdSgtcfC") } //@_$s11AppStoreKit18VideoConfigurationV8fillMode11aspectRatio16playbackControls016autoPlayPlaybackK003canM10FullScreen010allowsAutoM07looping14roundedCorners24deviceCornerRadiusFactorAcA0d4FillG0O_5JetUI06AspectI0VSgAA0dK0VATS4bSdSgtcfC
+	public var fillMode: AppStoreKit.VideoFillMode { get { notWritten("_$s11AppStoreKit18VideoConfigurationV8fillModeAA0d4FillG0Ovg") } } //@_$s11AppStoreKit18VideoConfigurationV8fillModeAA0d4FillG0Ovg
 }
 
 public struct VideoControls { //@H type:VideoControls
-	public static var muteUnmute: AppStoreKit.VideoControls { get { notWritten("VideoControls.muteUnmute") } } //@_$s11AppStoreKit13VideoControlsV10muteUnmuteACvgZ
-	public static var inlinePlayPause: AppStoreKit.VideoControls { get { notWritten("VideoControls.inlinePlayPause") } } //@_$s11AppStoreKit13VideoControlsV15inlinePlayPauseACvgZ
-	public static var scrubber: AppStoreKit.VideoControls { get { notWritten("VideoControls.scrubber") } } //@_$s11AppStoreKit13VideoControlsV8scrubberACvgZ
+	public static var muteUnmute: AppStoreKit.VideoControls { get { notWritten("_$s11AppStoreKit13VideoControlsV10muteUnmuteACvgZ") } } //@_$s11AppStoreKit13VideoControlsV10muteUnmuteACvgZ
+	public static var inlinePlayPause: AppStoreKit.VideoControls { get { notWritten("_$s11AppStoreKit13VideoControlsV15inlinePlayPauseACvgZ") } } //@_$s11AppStoreKit13VideoControlsV15inlinePlayPauseACvgZ
+	public static var scrubber: AppStoreKit.VideoControls { get { notWritten("_$s11AppStoreKit13VideoControlsV8scrubberACvgZ") } } //@_$s11AppStoreKit13VideoControlsV8scrubberACvgZ
 	public init() { notWritten("VideoControls.init()") } //@type:VideoControls
 }
 
 extension AppStoreKit.VideoControls: Swift.Equatable { //@H _$s11AppStoreKit13VideoControlsVSQAAMc
-	public static func == (p0: AppStoreKit.VideoControls, p1: AppStoreKit.VideoControls) -> Swift.Bool { notWritten("AppStoreKit.VideoControls.==") } //@_$s11AppStoreKit13VideoControlsVSQAAMc
+	public static func == (p0: AppStoreKit.VideoControls, p1: AppStoreKit.VideoControls) -> Swift.Bool { notWritten("_$s11AppStoreKit13VideoControlsVSQAAMc AppStoreKit.VideoControls.==") } //@_$s11AppStoreKit13VideoControlsVSQAAMc
 } //@E _$s11AppStoreKit13VideoControlsVSQAAMc
 
 extension AppStoreKit.VideoControls: Swift.OptionSet { //@H _$s11AppStoreKit13VideoControlsVs10SetAlgebraAAMc
-	public var rawValue: Swift.Int { notWritten("AppStoreKit.VideoControls.rawValue") } //@_$s11AppStoreKit13VideoControlsVs10SetAlgebraAAMc
-	public init(rawValue p0: Swift.Int) { notWritten("AppStoreKit.VideoControls.init(rawValue:)") } //@_$s11AppStoreKit13VideoControlsVs10SetAlgebraAAMc
+	public var rawValue: Swift.Int { notWritten("_$s11AppStoreKit13VideoControlsVs10SetAlgebraAAMc AppStoreKit.VideoControls.rawValue") } //@_$s11AppStoreKit13VideoControlsVs10SetAlgebraAAMc
+	public init(rawValue p0: Swift.Int) { notWritten("_$s11AppStoreKit13VideoControlsVs10SetAlgebraAAMc AppStoreKit.VideoControls.init(rawValue:)") } //@_$s11AppStoreKit13VideoControlsVs10SetAlgebraAAMc
 } //@E _$s11AppStoreKit13VideoControlsVs10SetAlgebraAAMc
 
 public enum VideoDecoderUnavailableUserInfoKey { //@H type:VideoDecoderUnavailableUserInfoKey
-	public static var playbackId: Swift.String { get { notWritten("VideoDecoderUnavailableUserInfoKey.playbackId") } } //@_$s11AppStoreKit34VideoDecoderUnavailableUserInfoKeyO10playbackIdSSvgZ
-	public static var error: Swift.String { get { notWritten("VideoDecoderUnavailableUserInfoKey.error") } } //@_$s11AppStoreKit34VideoDecoderUnavailableUserInfoKeyO5errorSSvgZ
+	public static var playbackId: Swift.String { get { notWritten("_$s11AppStoreKit34VideoDecoderUnavailableUserInfoKeyO10playbackIdSSvgZ") } } //@_$s11AppStoreKit34VideoDecoderUnavailableUserInfoKeyO10playbackIdSSvgZ
+	public static var error: Swift.String { get { notWritten("_$s11AppStoreKit34VideoDecoderUnavailableUserInfoKeyO5errorSSvgZ") } } //@_$s11AppStoreKit34VideoDecoderUnavailableUserInfoKeyO5errorSSvgZ
 }
 
 public enum VideoFillMode { //@H type:VideoFillMode
@@ -83,13 +84,13 @@ public enum VideoFillMode { //@H type:VideoFillMode
 }
 
 open class VideoPlaybackCoordinator { //@H type:VideoPlaybackCoordinator
-	public func pauseAutoPlayVideo() { notWritten("VideoPlaybackCoordinator.pauseAutoPlayVideo") } //@_$s11AppStoreKit24VideoPlaybackCoordinatorC013pauseAutoPlayD0yyFTj
-	public func resumeAutoPlayVideo() { notWritten("VideoPlaybackCoordinator.resumeAutoPlayVideo") } //@_$s11AppStoreKit24VideoPlaybackCoordinatorC014resumeAutoPlayD0yyFTj
-	public func resetPlaybackOrderAndResumeAutoPlayVideo() { notWritten("VideoPlaybackCoordinator.resetPlaybackOrderAndResumeAutoPlayVideo") } //@_$s11AppStoreKit24VideoPlaybackCoordinatorC05resete22OrderAndResumeAutoPlayD0yyFTj
-	public func unregister(videoView p0: (any AppStoreKit.VideoViewProtocol)?, videoContainer p1: (any AppStoreKit.VideoViewContainer)?, pausingPlayback p2: Swift.Bool) { notWritten("VideoPlaybackCoordinator.unregister") } //@_$s11AppStoreKit24VideoPlaybackCoordinatorC10unregister9videoView0H9Container07pausingE0yAA0dI8Protocol_pSg_AA0diJ0_pSgSbtFTj
-	public init(isGlobalAutoPlayEnabled p0: Swift.Bool, metricsPipeline p1: JetEngine.MetricsPipeline) { notWritten("VideoPlaybackCoordinator.init") } //@_$s11AppStoreKit24VideoPlaybackCoordinatorC23isGlobalAutoPlayEnabled15metricsPipelineACSb_9JetEngine07MetricsM0Vtcfc
-	public func setParentViewController(_ p0: NSViewController) { notWritten("VideoPlaybackCoordinator.setParentViewController") } //@_$s11AppStoreKit24VideoPlaybackCoordinatorC23setParentViewControlleryySo06NSViewJ0CFTj
-	public func register(videoView p0: (any AppStoreKit.VideoViewProtocol)?, videoContainer p1: (any AppStoreKit.VideoViewContainer)?) { notWritten("VideoPlaybackCoordinator.register") } //@_$s11AppStoreKit24VideoPlaybackCoordinatorC8register9videoView0H9ContaineryAA0dI8Protocol_pSg_AA0diJ0_pSgtFTj
+	public func pauseAutoPlayVideo() { notWritten("_$s11AppStoreKit24VideoPlaybackCoordinatorC013pauseAutoPlayD0yyFTj") } //@_$s11AppStoreKit24VideoPlaybackCoordinatorC013pauseAutoPlayD0yyFTj
+	public func resumeAutoPlayVideo() { notWritten("_$s11AppStoreKit24VideoPlaybackCoordinatorC014resumeAutoPlayD0yyFTj") } //@_$s11AppStoreKit24VideoPlaybackCoordinatorC014resumeAutoPlayD0yyFTj
+	public func resetPlaybackOrderAndResumeAutoPlayVideo() { notWritten("_$s11AppStoreKit24VideoPlaybackCoordinatorC05resete22OrderAndResumeAutoPlayD0yyFTj") } //@_$s11AppStoreKit24VideoPlaybackCoordinatorC05resete22OrderAndResumeAutoPlayD0yyFTj
+	public func unregister(videoView p0: (any AppStoreKit.VideoViewProtocol)?, videoContainer p1: (any AppStoreKit.VideoViewContainer)?, pausingPlayback p2: Swift.Bool) { notWritten("_$s11AppStoreKit24VideoPlaybackCoordinatorC10unregister9videoView0H9Container07pausingE0yAA0dI8Protocol_pSg_AA0diJ0_pSgSbtFTj") } //@_$s11AppStoreKit24VideoPlaybackCoordinatorC10unregister9videoView0H9Container07pausingE0yAA0dI8Protocol_pSg_AA0diJ0_pSgSbtFTj
+	public init(isGlobalAutoPlayEnabled p0: Swift.Bool, metricsPipeline p1: JetEngine.MetricsPipeline) { notWritten("_$s11AppStoreKit24VideoPlaybackCoordinatorC23isGlobalAutoPlayEnabled15metricsPipelineACSb_9JetEngine07MetricsM0Vtcfc") } //@_$s11AppStoreKit24VideoPlaybackCoordinatorC23isGlobalAutoPlayEnabled15metricsPipelineACSb_9JetEngine07MetricsM0Vtcfc
+	public func setParentViewController(_ p0: NSViewController) { notWritten("_$s11AppStoreKit24VideoPlaybackCoordinatorC23setParentViewControlleryySo06NSViewJ0CFTj") } //@_$s11AppStoreKit24VideoPlaybackCoordinatorC23setParentViewControlleryySo06NSViewJ0CFTj
+	public func register(videoView p0: (any AppStoreKit.VideoViewProtocol)?, videoContainer p1: (any AppStoreKit.VideoViewContainer)?) { notWritten("_$s11AppStoreKit24VideoPlaybackCoordinatorC8register9videoView0H9ContaineryAA0dI8Protocol_pSg_AA0diJ0_pSgtFTj") } //@_$s11AppStoreKit24VideoPlaybackCoordinatorC8register9videoView0H9ContaineryAA0dI8Protocol_pSg_AA0diJ0_pSgtFTj
 }
 
 public enum VideoPlaybackFailure { //@H type:VideoPlaybackFailure
@@ -97,24 +98,24 @@ public enum VideoPlaybackFailure { //@H type:VideoPlaybackFailure
 }
 
 open class VideoPlaybackScrollObserver { //@H type:VideoPlaybackScrollObserver
-	public init(_ p0: AppStoreKit.VideoPlaybackCoordinator?) { notWritten("VideoPlaybackScrollObserver.init") } //@_$s11AppStoreKit27VideoPlaybackScrollObserverCyAcA0dE11CoordinatorCSgcfc
+	public init(_ p0: AppStoreKit.VideoPlaybackCoordinator?) { notWritten("_$s11AppStoreKit27VideoPlaybackScrollObserverCyAcA0dE11CoordinatorCSgcfc") } //@_$s11AppStoreKit27VideoPlaybackScrollObserverCyAcA0dE11CoordinatorCSgcfc
 }
 
 extension AppStoreKit.VideoPlaybackScrollObserver: AppStoreKit.ScrollObserver { //@H _$s11AppStoreKit27VideoPlaybackScrollObserverCAA0fG0AAWP
 } //@E _$s11AppStoreKit27VideoPlaybackScrollObserverCAA0fG0AAWP
 
 open class VideoPlayer { //@H type:VideoPlayer
-	public var playerItem: AVPlayerItem? { get { notWritten("VideoPlayer.playerItem") } } //@_$s11AppStoreKit11VideoPlayerC10playerItemSo08AVPlayerG0CSgvgTj
-	public func releaseAssets() { notWritten("VideoPlayer.releaseAssets") } //@_$s11AppStoreKit11VideoPlayerC13releaseAssetsyyFTj
-	public var shouldBePlaying: Swift.Bool { get { notWritten("VideoPlayer.shouldBePlaying") } } //@_$s11AppStoreKit11VideoPlayerC15shouldBePlayingSbvgTj
-	public func startPreloading() { notWritten("VideoPlayer.startPreloading") } //@_$s11AppStoreKit11VideoPlayerC15startPreloadingyyFTj
-	public var shouldLoopPlayback: Swift.Bool { get { notWritten("VideoPlayer.shouldLoopPlayback") } set { notWritten("VideoPlayer.shouldLoopPlayback.set") } } //@_$s11AppStoreKit11VideoPlayerC18shouldLoopPlaybackSbvsTj
-	public init(with p0: Foundation.URL) { notWritten("VideoPlayer.init") } //@_$s11AppStoreKit11VideoPlayerC4withAC10Foundation3URLV_tcfc
-	public var state: AppStoreKit.VideoPlayerState { get { notWritten("VideoPlayer.state") } } //@_$s11AppStoreKit11VideoPlayerC5stateAA0dE5StateOvgTj
-	public func restart() { notWritten("VideoPlayer.restart") } //@_$s11AppStoreKit11VideoPlayerC7restartyyFTj
-	public var delegate: (any AppStoreKit.VideoPlayerDelegate)? { get { notWritten("VideoPlayer.delegate") } set { notWritten("VideoPlayer.delegate.set") } } //@_$s11AppStoreKit11VideoPlayerC8delegateAA0dE8Delegate_pSgvsTj
-	public var videoUrl: Foundation.URL? { get { notWritten("VideoPlayer.videoUrl") } } //@_$s11AppStoreKit11VideoPlayerC8videoUrl10Foundation3URLVSgvgTj
-	public var isPlaying: Swift.Bool { get { notWritten("VideoPlayer.isPlaying") } } //@_$s11AppStoreKit11VideoPlayerC9isPlayingSbvgTj
+	public var playerItem: AVPlayerItem? { get { notWritten("_$s11AppStoreKit11VideoPlayerC10playerItemSo08AVPlayerG0CSgvgTj") } } //@_$s11AppStoreKit11VideoPlayerC10playerItemSo08AVPlayerG0CSgvgTj
+	public func releaseAssets() { notWritten("_$s11AppStoreKit11VideoPlayerC13releaseAssetsyyFTj") } //@_$s11AppStoreKit11VideoPlayerC13releaseAssetsyyFTj
+	public var shouldBePlaying: Swift.Bool { get { notWritten("_$s11AppStoreKit11VideoPlayerC15shouldBePlayingSbvgTj") } } //@_$s11AppStoreKit11VideoPlayerC15shouldBePlayingSbvgTj
+	public func startPreloading() { notWritten("_$s11AppStoreKit11VideoPlayerC15startPreloadingyyFTj") } //@_$s11AppStoreKit11VideoPlayerC15startPreloadingyyFTj
+	public var shouldLoopPlayback: Swift.Bool { get { notWritten("_$s11AppStoreKit11VideoPlayerC18shouldLoopPlaybackSbvsTj") } set { notWritten("_$s11AppStoreKit11VideoPlayerC18shouldLoopPlaybackSbvsTj") } } //@_$s11AppStoreKit11VideoPlayerC18shouldLoopPlaybackSbvsTj
+	public init(with p0: Foundation.URL) { notWritten("_$s11AppStoreKit11VideoPlayerC4withAC10Foundation3URLV_tcfc") } //@_$s11AppStoreKit11VideoPlayerC4withAC10Foundation3URLV_tcfc
+	public var state: AppStoreKit.VideoPlayerState { get { notWritten("_$s11AppStoreKit11VideoPlayerC5stateAA0dE5StateOvgTj") } } //@_$s11AppStoreKit11VideoPlayerC5stateAA0dE5StateOvgTj
+	public func restart() { notWritten("_$s11AppStoreKit11VideoPlayerC7restartyyFTj") } //@_$s11AppStoreKit11VideoPlayerC7restartyyFTj
+	public var delegate: (any AppStoreKit.VideoPlayerDelegate)? { get { notWritten("_$s11AppStoreKit11VideoPlayerC8delegateAA0dE8Delegate_pSgvsTj") } set { notWritten("_$s11AppStoreKit11VideoPlayerC8delegateAA0dE8Delegate_pSgvsTj") } } //@_$s11AppStoreKit11VideoPlayerC8delegateAA0dE8Delegate_pSgvsTj
+	public var videoUrl: Foundation.URL? { get { notWritten("_$s11AppStoreKit11VideoPlayerC8videoUrl10Foundation3URLVSgvgTj") } } //@_$s11AppStoreKit11VideoPlayerC8videoUrl10Foundation3URLVSgvgTj
+	public var isPlaying: Swift.Bool { get { notWritten("_$s11AppStoreKit11VideoPlayerC9isPlayingSbvgTj") } } //@_$s11AppStoreKit11VideoPlayerC9isPlayingSbvgTj
 }
 
 public protocol VideoPlayerDelegate { //@H type:VideoPlayerDelegate
@@ -130,11 +131,11 @@ public protocol VideoPlayerDelegate { //@H type:VideoPlayerDelegate
 
 public enum VideoPlayerState { //@H type:VideoPlayerState
 	case paused //@_$s11AppStoreKit16VideoPlayerStateO6pausedyA2CmFWC
-	public static func == (p0: AppStoreKit.VideoPlayerState, p1: AppStoreKit.VideoPlayerState) -> Swift.Bool { notWritten("VideoPlayerState.==") } //@_$s11AppStoreKit16VideoPlayerStateO2eeoiySbAC_ACtFZ
+	public static func == (p0: AppStoreKit.VideoPlayerState, p1: AppStoreKit.VideoPlayerState) -> Swift.Bool { notWritten("_$s11AppStoreKit16VideoPlayerStateO2eeoiySbAC_ACtFZ") } //@_$s11AppStoreKit16VideoPlayerStateO2eeoiySbAC_ACtFZ
 }
 
 open class VideoRegistrationCollectionElementsObserver { //@H type:VideoRegistrationCollectionElementsObserver
-	public init() { notWritten("VideoRegistrationCollectionElementsObserver.init") } //@_$s11AppStoreKit43VideoRegistrationCollectionElementsObserverCACycfc
+	public init() { notWritten("_$s11AppStoreKit43VideoRegistrationCollectionElementsObserverCACycfc") } //@_$s11AppStoreKit43VideoRegistrationCollectionElementsObserverCACycfc
 }
 
 extension AppStoreKit.VideoRegistrationCollectionElementsObserver: AppStoreKit.CollectionElementsObserver { //@H _$s11AppStoreKit43VideoRegistrationCollectionElementsObserverCAA0fgH0AAWP
@@ -154,8 +155,8 @@ public protocol VideoViewDelegate { //@H type:VideoViewDelegate
 }
 
 open class VideoViewManager { //@H type:VideoViewManager
-	public func videoView<T0_0>(with p0: Swift.AnyHashable?, videoUrl p1: Foundation.URL?, configuration p2: AppStoreKit.VideoConfiguration, templateMediaEvent p3: JetEngine.MetricsData?, templateClickEvent p4: JetEngine.MetricsData?, asPartOf p5: JetEngine.BaseObjectGraph) -> T0_0? where T0_0: AppStoreKit.VideoViewProtocol { notWritten("VideoViewManager.videoView") } //@_$s11AppStoreKit16VideoViewManagerC05videoE04with0G3Url13configuration18templateMediaEvent0k5ClickM08asPartOfxSgs11AnyHashableVSg_10Foundation3URLVSgAA0D13ConfigurationV9JetEngine11MetricsDataVSgAxU15BaseObjectGraphCtAA0dE8ProtocolRzlFTj
-	public init(networkInquiry p0: (any AppStoreKit.NetworkInquiry)?, metricsPipeline p1: JetEngine.MetricsPipeline?) { notWritten("VideoViewManager.init") } //@_$s11AppStoreKit16VideoViewManagerC14networkInquiry15metricsPipelineAcA07NetworkH0_pSg_9JetEngine07MetricsJ0VSgtcfc
+	public func videoView<T0_0>(with p0: Swift.AnyHashable?, videoUrl p1: Foundation.URL?, configuration p2: AppStoreKit.VideoConfiguration, templateMediaEvent p3: JetEngine.MetricsData?, templateClickEvent p4: JetEngine.MetricsData?, asPartOf p5: JetEngine.BaseObjectGraph) -> T0_0? where T0_0: AppStoreKit.VideoViewProtocol { notWritten("_$s11AppStoreKit16VideoViewManagerC05videoE04with0G3Url13configuration18templateMediaEvent0k5ClickM08asPartOfxSgs11AnyHashableVSg_10Foundation3URLVSgAA0D13ConfigurationV9JetEngine11MetricsDataVSgAxU15BaseObjectGraphCtAA0dE8ProtocolRzlFTj") } //@_$s11AppStoreKit16VideoViewManagerC05videoE04with0G3Url13configuration18templateMediaEvent0k5ClickM08asPartOfxSgs11AnyHashableVSg_10Foundation3URLVSgAA0D13ConfigurationV9JetEngine11MetricsDataVSgAxU15BaseObjectGraphCtAA0dE8ProtocolRzlFTj
+	public init(networkInquiry p0: (any AppStoreKit.NetworkInquiry)?, metricsPipeline p1: JetEngine.MetricsPipeline?) { notWritten("_$s11AppStoreKit16VideoViewManagerC14networkInquiry15metricsPipelineAcA07NetworkH0_pSg_9JetEngine07MetricsJ0VSgtcfc") } //@_$s11AppStoreKit16VideoViewManagerC14networkInquiry15metricsPipelineAcA07NetworkH0_pSg_9JetEngine07MetricsJ0VSgtcfc
 }
 
 public protocol VideoViewProtocol: AppStoreKit.PlayableView { //@H type:VideoViewProtocol
@@ -181,7 +182,7 @@ public protocol VideoViewProviding: AppStoreKit.AnyVideoViewProviding { //@H typ
 }
 
 extension AppStoreKit.VideoViewProviding { //@H ext:AppStoreKit.VideoViewProviding
-	public var someVideoView: (any AppStoreKit.VideoViewProtocol)? { get { notWritten("VideoViewProviding.someVideoView") } set { notWritten("VideoViewProviding.someVideoView.set") } } //@_$s11AppStoreKit18VideoViewProvidingPAAE04somedE0AA0dE8Protocol_pSgvg
+	public var someVideoView: (any AppStoreKit.VideoViewProtocol)? { get { notWritten("_$s11AppStoreKit18VideoViewProvidingPAAE04somedE0AA0dE8Protocol_pSgvg") } set { notWritten("_$s11AppStoreKit18VideoViewProvidingPAAE04somedE0AA0dE8Protocol_pSgvs") } } //@_$s11AppStoreKit18VideoViewProvidingPAAE04somedE0AA0dE8Protocol_pSgvg
 }
 
 public enum ViewBackgroundStyle { //@H type:ViewBackgroundStyle
@@ -190,13 +191,13 @@ public enum ViewBackgroundStyle { //@H type:ViewBackgroundStyle
 }
 
 public enum ViewControllerContainment { //@H type:ViewControllerContainment
-	public static func add(_ p0: NSViewController?, to p1: NSViewController, frame p2: CGRect?) { notWritten("ViewControllerContainment.add") } //@_$s11AppStoreKit25ViewControllerContainmentO3add_2to5frameySo06NSViewE0CSg_AHSo6CGRectVSgtFZ
-	public static func remove(_ p0: NSViewController?) { notWritten("ViewControllerContainment.remove") } //@_$s11AppStoreKit25ViewControllerContainmentO6removeyySo06NSViewE0CSgFZ
+	public static func add(_ p0: NSViewController?, to p1: NSViewController, frame p2: CGRect?) { notWritten("_$s11AppStoreKit25ViewControllerContainmentO3add_2to5frameySo06NSViewE0CSg_AHSo6CGRectVSgtFZ") } //@_$s11AppStoreKit25ViewControllerContainmentO3add_2to5frameySo06NSViewE0CSg_AHSo6CGRectVSgtFZ
+	public static func remove(_ p0: NSViewController?) { notWritten("_$s11AppStoreKit25ViewControllerContainmentO6removeyySo06NSViewE0CSgFZ") } //@_$s11AppStoreKit25ViewControllerContainmentO6removeyySo06NSViewE0CSgFZ
 }
 
 open class VisibleShelfSupplementaryCollectionElementsObserver { //@H type:VisibleShelfSupplementaryCollectionElementsObserver
-	public func reconfigureVisibleShelfSupplementaries<T0_0>(`in` p0: T0_0, asPartOf p1: JetEngine.BaseObjectGraph) where T0_0: AppStoreKit.ShelfBasedCollectionViewController { notWritten("VisibleShelfSupplementaryCollectionElementsObserver.reconfigureVisibleShelfSupplementaries") } //@_$s11AppStoreKit51VisibleShelfSupplementaryCollectionElementsObserverC011reconfiguredE15Supplementaries2in8asPartOfyx_9JetEngine15BaseObjectGraphCtAA0e5BasedG14ViewControllerRzlFTj
-	public init() { notWritten("VisibleShelfSupplementaryCollectionElementsObserver.init") } //@_$s11AppStoreKit51VisibleShelfSupplementaryCollectionElementsObserverCACycfc
+	public func reconfigureVisibleShelfSupplementaries<T0_0>(`in` p0: T0_0, asPartOf p1: JetEngine.BaseObjectGraph) where T0_0: AppStoreKit.ShelfBasedCollectionViewController { notWritten("_$s11AppStoreKit51VisibleShelfSupplementaryCollectionElementsObserverC011reconfiguredE15Supplementaries2in8asPartOfyx_9JetEngine15BaseObjectGraphCtAA0e5BasedG14ViewControllerRzlFTj") } //@_$s11AppStoreKit51VisibleShelfSupplementaryCollectionElementsObserverC011reconfiguredE15Supplementaries2in8asPartOfyx_9JetEngine15BaseObjectGraphCtAA0e5BasedG14ViewControllerRzlFTj
+	public init() { notWritten("_$s11AppStoreKit51VisibleShelfSupplementaryCollectionElementsObserverCACycfc") } //@_$s11AppStoreKit51VisibleShelfSupplementaryCollectionElementsObserverCACycfc
 }
 
 extension AppStoreKit.VisibleShelfSupplementaryCollectionElementsObserver: AppStoreKit.CollectionElementsObserver { //@H _$s11AppStoreKit51VisibleShelfSupplementaryCollectionElementsObserverCAA0ghI0AAWP

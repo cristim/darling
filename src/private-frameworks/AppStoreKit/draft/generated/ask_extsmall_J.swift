@@ -2,60 +2,61 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
 import ASKShims
 
-extension JetEngine.ActionDispatcher where T0 == JetEngine.BaseObjectGraph { //@H ext:JetEngine.ActionDispatcher
-	public func perform(_ p0: any JetEngine.ActionModel, processMetrics p1: Swift.Bool, asPartOf p2: JetEngine.BaseObjectGraph) -> JetEngine.Promise<JetEngine.ActionOutcome> { notWritten("JetEngine.ActionDispatcher.perform") } //@_$s9JetEngine16ActionDispatcherV11AppStoreKitAA15BaseObjectGraphCRszrlE7perform_14processMetrics8asPartOfAA7PromiseCyAA0C7OutcomeOGAA0C5Model_p_SbAFtF
+extension JetEngine.ActionDispatcher where Graph == JetEngine.BaseObjectGraph { //@H ext:JetEngine.ActionDispatcher
+	public func perform(_ p0: any JetEngine.ActionModel, processMetrics p1: Swift.Bool, asPartOf p2: JetEngine.BaseObjectGraph) -> JetEngine.Promise<JetEngine.ActionOutcome> { notWritten("_$s9JetEngine16ActionDispatcherV11AppStoreKitAA15BaseObjectGraphCRszrlE7perform_14processMetrics8asPartOfAA7PromiseCyAA0C7OutcomeOGAA0C5Model_p_SbAFtF") } //@_$s9JetEngine16ActionDispatcherV11AppStoreKitAA15BaseObjectGraphCRszrlE7perform_14processMetrics8asPartOfAA7PromiseCyAA0C7OutcomeOGAA0C5Model_p_SbAFtF
 }
 
 extension JetEngine.ActionImplementation { //@H ext:JetEngine.ActionImplementation
-	public func perform(action p0: any JetEngine.ActionModel, processMetrics p1: Swift.Bool, objectGraph p2: JetEngine.BaseObjectGraph) -> JetEngine.Promise<JetEngine.ActionOutcome> { notWritten("JetEngine.ActionImplementation.perform") } //@_$s9JetEngine20ActionImplementationP11AppStoreKitE7perform6action14processMetrics11objectGraphAA7PromiseCyAA0C7OutcomeOGAA0C5Model_p_SbAA010BaseObjectM0CtF
+	public func perform(action p0: any JetEngine.ActionModel, processMetrics p1: Swift.Bool, objectGraph p2: JetEngine.BaseObjectGraph) -> JetEngine.Promise<JetEngine.ActionOutcome> { notWritten("_$s9JetEngine20ActionImplementationP11AppStoreKitE7perform6action14processMetrics11objectGraphAA7PromiseCyAA0C7OutcomeOGAA0C5Model_p_SbAA010BaseObjectM0CtF") } //@_$s9JetEngine20ActionImplementationP11AppStoreKitE7perform6action14processMetrics11objectGraphAA7PromiseCyAA0C7OutcomeOGAA0C5Model_p_SbAA010BaseObjectM0CtF
 }
 
 extension JetEngine.ComponentModel { //@H ext:JetEngine.ComponentModel
-	public func pairedWith<T1_0>(objectGraph p0: T1_0) -> AppStoreKit.ObjectGraphPair<Self, T1_0> where T1_0: JetEngine.BaseObjectGraph { notWritten("JetEngine.ComponentModel.pairedWith") } //@_$s9JetEngine14ComponentModelP11AppStoreKitE10pairedWith11objectGraphAD06ObjectK4PairVyxqd__Gqd___tAA04BaselK0CRbd__lF
+	public func pairedWith<T1_0>(objectGraph p0: T1_0) -> AppStoreKit.ObjectGraphPair<Self, T1_0> where T1_0: JetEngine.BaseObjectGraph { notWritten("_$s9JetEngine14ComponentModelP11AppStoreKitE10pairedWith11objectGraphAD06ObjectK4PairVyxqd__Gqd___tAA04BaselK0CRbd__lF") } //@_$s9JetEngine14ComponentModelP11AppStoreKitE10pairedWith11objectGraphAD06ObjectK4PairVyxqd__Gqd___tAA04BaselK0CRbd__lF
 }
 
 extension JetEngine.ImpressionMetrics { //@H ext:JetEngine.ImpressionMetrics
-	public func withParentId(_ p0: Swift.String?) -> JetEngine.ImpressionMetrics { notWritten("JetEngine.ImpressionMetrics.withParentId") } //@_$s9JetEngine17ImpressionMetricsV11AppStoreKitE12withParentIdyACSSSgF
+	public func withParentId(_ p0: Swift.String?) -> JetEngine.ImpressionMetrics { notWritten("_$s9JetEngine17ImpressionMetricsV11AppStoreKitE12withParentIdyACSSSgF") } //@_$s9JetEngine17ImpressionMetricsV11AppStoreKitE12withParentIdyACSSSgF
 }
 
 extension JetEngine.LocalPreferences { //@H ext:JetEngine.LocalPreferences
-	public static var bagOverrideDownloadProgressDisplayWaitTime: JetEngine.PreferenceKey<Swift.Int> { get { notWritten("JetEngine.LocalPreferences.bagOverrideDownloadProgressDisplayWaitTime") } } //@_$s9JetEngine16LocalPreferencesC11AppStoreKitE42bagOverrideDownloadProgressDisplayWaitTimeAA13PreferenceKeyVySiGvgZ
-	public static var bagOverrideDownloadProgressDisplayRemainingTime: JetEngine.PreferenceKey<Swift.Int> { get { notWritten("JetEngine.LocalPreferences.bagOverrideDownloadProgressDisplayRemainingTime") } } //@_$s9JetEngine16LocalPreferencesC11AppStoreKitE47bagOverrideDownloadProgressDisplayRemainingTimeAA13PreferenceKeyVySiGvgZ
-	public static var AppStoreKit: JetEngine.LocalPreferences { get { notWritten("JetEngine.LocalPreferences.AppStoreKit") } } //@_$s9JetEngine16LocalPreferencesC11AppStoreKitEAdCvgZ
+	public static var bagOverrideDownloadProgressDisplayWaitTime: JetEngine.PreferenceKey<Swift.Int> { get { notWritten("_$s9JetEngine16LocalPreferencesC11AppStoreKitE42bagOverrideDownloadProgressDisplayWaitTimeAA13PreferenceKeyVySiGvgZ") } } //@_$s9JetEngine16LocalPreferencesC11AppStoreKitE42bagOverrideDownloadProgressDisplayWaitTimeAA13PreferenceKeyVySiGvgZ
+	public static var bagOverrideDownloadProgressDisplayRemainingTime: JetEngine.PreferenceKey<Swift.Int> { get { notWritten("_$s9JetEngine16LocalPreferencesC11AppStoreKitE47bagOverrideDownloadProgressDisplayRemainingTimeAA13PreferenceKeyVySiGvgZ") } } //@_$s9JetEngine16LocalPreferencesC11AppStoreKitE47bagOverrideDownloadProgressDisplayRemainingTimeAA13PreferenceKeyVySiGvgZ
+	public static var AppStoreKit: JetEngine.LocalPreferences { get { notWritten("_$s9JetEngine16LocalPreferencesC11AppStoreKitEAdCvgZ") } } //@_$s9JetEngine16LocalPreferencesC11AppStoreKitEAdCvgZ
 }
 
 extension JetEngine.MetricsData { //@H ext:JetEngine.MetricsData
-	public var contextualAdamId: Swift.String? { get { notWritten("JetEngine.MetricsData.contextualAdamId") } } //@_$s9JetEngine11MetricsDataV11AppStoreKitE16contextualAdamIdSSSgvg
+	public var contextualAdamId: Swift.String? { get { notWritten("_$s9JetEngine11MetricsDataV11AppStoreKitE16contextualAdamIdSSSgvg") } } //@_$s9JetEngine11MetricsDataV11AppStoreKitE16contextualAdamIdSSSgvg
 }
 
 extension JetEngine.MetricsFieldExclusionRequest { //@H ext:JetEngine.MetricsFieldExclusionRequest
-	public static var arcadeSubscription: JetEngine.MetricsFieldExclusionRequest { get { notWritten("JetEngine.MetricsFieldExclusionRequest.arcadeSubscription") } } //@_$s9JetEngine28MetricsFieldExclusionRequestV11AppStoreKitE18arcadeSubscriptionACvgZ
+	public static var arcadeSubscription: JetEngine.MetricsFieldExclusionRequest { get { notWritten("_$s9JetEngine28MetricsFieldExclusionRequestV11AppStoreKitE18arcadeSubscriptionACvgZ") } } //@_$s9JetEngine28MetricsFieldExclusionRequestV11AppStoreKitE18arcadeSubscriptionACvgZ
 }
 
 extension JetEngine.MetricsFieldInclusionRequest { //@H ext:JetEngine.MetricsFieldInclusionRequest
-	public static var arcadeButtonName: JetEngine.MetricsFieldInclusionRequest { get { notWritten("JetEngine.MetricsFieldInclusionRequest.arcadeButtonName") } } //@_$s9JetEngine28MetricsFieldInclusionRequestV11AppStoreKitE16arcadeButtonNameACvgZ
+	public static var arcadeButtonName: JetEngine.MetricsFieldInclusionRequest { get { notWritten("_$s9JetEngine28MetricsFieldInclusionRequestV11AppStoreKitE16arcadeButtonNameACvgZ") } } //@_$s9JetEngine28MetricsFieldInclusionRequestV11AppStoreKitE16arcadeButtonNameACvgZ
 }
 
 extension JetEngine.MetricsFieldsContext { //@H ext:JetEngine.MetricsFieldsContext
-	public static var emptyContext: JetEngine.MetricsFieldsContext { get { notWritten("JetEngine.MetricsFieldsContext.emptyContext") } } //@_$s9JetEngine20MetricsFieldsContextV11AppStoreKitE05emptyE0ACvgZ
-	public static func createFieldsContext(impressionsTracker p0: (any JetEngine.ImpressionsTracker)?, adamIdString p1: Swift.String?, pageContextOverride p2: Swift.String?, referrer p3: Swift.String?, participatingInCrossfireReferral p4: Swift.Bool?, pageFields p5: [Swift.String: Any]?, preloaded p6: Swift.Bool?, advertRotationData p7: (any AppStoreKit.SearchAdRotationDataProvider)?, searchGhostHintData p8: (any AppStoreKit.SearchGhostHintDataProvider)?, contextualAction p9: AppStoreKit.Action?, deviceWindowData p10: (any AppStoreKit.DeviceWindowDataProvider)?, impressionsAppendixData p11: (any AppStoreKit.ImpressionsAppendixDataProvider)?) -> JetEngine.MetricsFieldsContext { notWritten("JetEngine.MetricsFieldsContext.createFieldsContext") } //@_$s9JetEngine20MetricsFieldsContextV11AppStoreKitE06createdE018impressionsTracker12adamIdString04pageE8Override8referrer32participatingInCrossfireReferral0oD09preloaded18advertRotationData015searchGhostHintY016contextualAction012deviceWindowY00j8AppendixY0AcA011ImpressionsK0_pSg_SSSgA2TSbSgSDySSypGSgAuD08SearchAdxY8Provider_pSgAD015SearchGhostHintY8Provider_pSgAD6ActionCSgAD012DeviceWindowY8Provider_pSgAD019ImpressionsAppendixY8Provider_pSgtFZ
-	public static var adamIdStringKey: JetEngine.MetricsFieldsContext.Property<Swift.String> { get { notWritten("JetEngine.MetricsFieldsContext.adamIdStringKey") } } //@_$s9JetEngine20MetricsFieldsContextV11AppStoreKitE15adamIdStringKeyAC8PropertyVy_SSGvgZ
+	public static var emptyContext: JetEngine.MetricsFieldsContext { get { notWritten("_$s9JetEngine20MetricsFieldsContextV11AppStoreKitE05emptyE0ACvgZ") } } //@_$s9JetEngine20MetricsFieldsContextV11AppStoreKitE05emptyE0ACvgZ
+	public static func createFieldsContext(impressionsTracker p0: (any JetEngine.ImpressionsTracker)?, adamIdString p1: Swift.String?, pageContextOverride p2: Swift.String?, referrer p3: Swift.String?, participatingInCrossfireReferral p4: Swift.Bool?, pageFields p5: [Swift.String: Any]?, preloaded p6: Swift.Bool?, advertRotationData p7: (any AppStoreKit.SearchAdRotationDataProvider)?, searchGhostHintData p8: (any AppStoreKit.SearchGhostHintDataProvider)?, contextualAction p9: AppStoreKit.Action?, deviceWindowData p10: (any AppStoreKit.DeviceWindowDataProvider)?, impressionsAppendixData p11: (any AppStoreKit.ImpressionsAppendixDataProvider)?) -> JetEngine.MetricsFieldsContext { notWritten("_$s9JetEngine20MetricsFieldsContextV11AppStoreKitE06createdE018impressionsTracker12adamIdString04pageE8Override8referrer32participatingInCrossfireReferral0oD09preloaded18advertRotationData015searchGhostHintY016contextualAction012deviceWindowY00j8AppendixY0AcA011ImpressionsK0_pSg_SSSgA2TSbSgSDySSypGSgAuD08SearchAdxY8Provider_pSgAD015SearchGhostHintY8Provider_pSgAD6ActionCSgAD012DeviceWindowY8Provider_pSgAD019ImpressionsAppendixY8Provider_pSgtFZ") } //@_$s9JetEngine20MetricsFieldsContextV11AppStoreKitE06createdE018impressionsTracker12adamIdString04pageE8Override8referrer32participatingInCrossfireReferral0oD09preloaded18advertRotationData015searchGhostHintY016contextualAction012deviceWindowY00j8AppendixY0AcA011ImpressionsK0_pSg_SSSgA2TSbSgSDySSypGSgAuD08SearchAdxY8Provider_pSgAD015SearchGhostHintY8Provider_pSgAD6ActionCSgAD012DeviceWindowY8Provider_pSgAD019ImpressionsAppendixY8Provider_pSgtFZ
+	public static var adamIdStringKey: JetEngine.MetricsFieldsContext.Property<Swift.String> { get { notWritten("_$s9JetEngine20MetricsFieldsContextV11AppStoreKitE15adamIdStringKeyAC8PropertyVy_SSGvgZ") } } //@_$s9JetEngine20MetricsFieldsContextV11AppStoreKitE15adamIdStringKeyAC8PropertyVy_SSGvgZ
 }
 
 extension JetEngine.MetricsLogger.Configuration: JetEngine.Injectable { //@H _$s9JetEngine13MetricsLoggerC13ConfigurationVAA10Injectable11AppStoreKitMc
@@ -63,17 +64,17 @@ extension JetEngine.MetricsLogger.Configuration: JetEngine.Injectable { //@H _$s
 } //@E _$s9JetEngine13MetricsLoggerC13ConfigurationVAA10Injectable11AppStoreKitMc
 
 extension JetEngine.OSLogger { //@H ext:JetEngine.OSLogger
-	public static var banners: JetEngine.OSLogger { get { notWritten("JetEngine.OSLogger.banners") } } //@_$s9JetEngine8OSLoggerV11AppStoreKitE7bannersACvgZ
+	public static var banners: JetEngine.OSLogger { get { notWritten("_$s9JetEngine8OSLoggerV11AppStoreKitE7bannersACvgZ") } } //@_$s9JetEngine8OSLoggerV11AppStoreKitE7bannersACvgZ
 }
 
 extension JetEngine.StatePath where Component == Swift.AnyHashable { //@H ext:JetEngine.StatePath
-	public init(_ p0: Foundation.IndexPath) { notWritten("JetEngine.StatePath.init") } //@_$s9JetEngine9StatePathV11AppStoreKits11AnyHashableVRszlEyACyAFG10Foundation05IndexD0VcfC
+	public init(_ p0: Foundation.IndexPath) { notWritten("_$s9JetEngine9StatePathV11AppStoreKits11AnyHashableVRszlEyACyAFG10Foundation05IndexD0VcfC") } //@_$s9JetEngine9StatePathV11AppStoreKits11AnyHashableVRszlEyACyAFG10Foundation05IndexD0VcfC
 }
 
 extension JetUI.JUContentUnavailableViewController { //@H ext:JetUI.JUContentUnavailableViewController
-	public convenience init(error p0: any Swift.Error, from p1: any AppStoreKit.MetricsPagePresenter, includeMetrics p2: Swift.Bool, retry p3: (() -> ())?) { notWritten("JetUI.JUContentUnavailableViewController.init") } //@_$s5JetUI34JUContentUnavailableViewControllerC11AppStoreKitE5error4from14includeMetrics5retryACs5Error_p_AD0M13PagePresenter_pSbyycSgtcfC
+	public convenience init(error p0: any Swift.Error, from p1: any AppStoreKit.MetricsPagePresenter, includeMetrics p2: Swift.Bool, retry p3: (() -> ())?) { notWritten("_$s5JetUI34JUContentUnavailableViewControllerC11AppStoreKitE5error4from14includeMetrics5retryACs5Error_p_AD0M13PagePresenter_pSbyycSgtcfC") } //@_$s5JetUI34JUContentUnavailableViewControllerC11AppStoreKitE5error4from14includeMetrics5retryACs5Error_p_AD0M13PagePresenter_pSbyycSgtcfC
 }
 
 extension JetUI.TextMeasurable { //@H ext:JetUI.TextMeasurable
-	public static func measurements(attributedText p0: NSAttributedString?, fontUseCase p1: JetUI.FontUseCase?, textAlignment p2: NSTextAlignment, lineBreakMode p3: NSLineBreakMode, lineSpacing p4: Swift.Int, numberOfLines p5: Swift.Int, isLanguageAware p6: Swift.Bool, fitting p7: CGSize, `in` p8: any JetUI.JetTraitEnvironment) -> JUMeasurements { notWritten("JetUI.TextMeasurable.measurements") } //@_$s5JetUI14TextMeasurableV11AppStoreKitE12measurements010attributedC011fontUseCase13textAlignment13lineBreakMode0O7Spacing13numberOfLines15isLanguageAware7fitting2inSo14JUMeasurementsVSo18NSAttributedStringCSg_AA04FontkL0OSgSo06NSTextN0VSo06NSLinepQ0VS2iSbSo6CGSizeVAA0A16TraitEnvironment_ptFZ
+	public static func measurements(attributedText p0: NSAttributedString?, fontUseCase p1: JetUI.FontUseCase?, textAlignment p2: NSTextAlignment, lineBreakMode p3: NSLineBreakMode, lineSpacing p4: Swift.Int, numberOfLines p5: Swift.Int, isLanguageAware p6: Swift.Bool, fitting p7: CGSize, `in` p8: any JetUI.JetTraitEnvironment) -> JUMeasurements { notWritten("_$s5JetUI14TextMeasurableV11AppStoreKitE12measurements010attributedC011fontUseCase13textAlignment13lineBreakMode0O7Spacing13numberOfLines15isLanguageAware7fitting2inSo14JUMeasurementsVSo18NSAttributedStringCSg_AA04FontkL0OSgSo06NSTextN0VSo06NSLinepQ0VS2iSbSo6CGSizeVAA0A16TraitEnvironment_ptFZ") } //@_$s5JetUI14TextMeasurableV11AppStoreKitE12measurements010attributedC011fontUseCase13textAlignment13lineBreakMode0O7Spacing13numberOfLines15isLanguageAware7fitting2inSo14JUMeasurementsVSo18NSAttributedStringCSg_AA04FontkL0OSgSo06NSTextN0VSo06NSLinepQ0VS2iSbSo6CGSizeVAA0A16TraitEnvironment_ptFZ
 }

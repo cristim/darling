@@ -2,17 +2,18 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
@@ -29,12 +30,12 @@ public enum LegacyAppState { //@H type:LegacyAppState
 	case openable(AppStoreKit.OpenableDestination, NSNumber) //@_$s11AppStoreKit06LegacyA5StateO8openableyAcA19OpenableDestinationO_So8NSNumberCtcACmFWC
 	case purchased(value: AppStoreKit.PurchaseType) //@_$s11AppStoreKit06LegacyA5StateO9purchasedyAcA12PurchaseTypeO_tcACmFWC
 	case updatable(value: Swift.String) //@_$s11AppStoreKit06LegacyA5StateO9updatableyACSS_tcACmFWC
-	public var isUpdatable: Swift.Bool { get { notWritten("LegacyAppState.isUpdatable") } } //@_$s11AppStoreKit06LegacyA5StateO11isUpdatableSbvg
-	public var hasBeenPurchased: Swift.Bool { get { notWritten("LegacyAppState.hasBeenPurchased") } } //@_$s11AppStoreKit06LegacyA5StateO16hasBeenPurchasedSbvg
-	public var estimatedTimeRemaining: Swift.Double? { get { notWritten("LegacyAppState.estimatedTimeRemaining") } } //@_$s11AppStoreKit06LegacyA5StateO22estimatedTimeRemainingSdSgvg
-	public var estimatedTimeRemainingText: Swift.String? { get { notWritten("LegacyAppState.estimatedTimeRemainingText") } } //@_$s11AppStoreKit06LegacyA5StateO26estimatedTimeRemainingTextSSSgvg
-	public var isPaused: Swift.Bool { get { notWritten("LegacyAppState.isPaused") } } //@_$s11AppStoreKit06LegacyA5StateO8isPausedSbvg
-	public var isBuyable: Swift.Bool { get { notWritten("LegacyAppState.isBuyable") } } //@_$s11AppStoreKit06LegacyA5StateO9isBuyableSbvg
+	public var isUpdatable: Swift.Bool { get { notWritten("_$s11AppStoreKit06LegacyA5StateO11isUpdatableSbvg") } } //@_$s11AppStoreKit06LegacyA5StateO11isUpdatableSbvg
+	public var hasBeenPurchased: Swift.Bool { get { notWritten("_$s11AppStoreKit06LegacyA5StateO16hasBeenPurchasedSbvg") } } //@_$s11AppStoreKit06LegacyA5StateO16hasBeenPurchasedSbvg
+	public var estimatedTimeRemaining: Swift.Double? { get { notWritten("_$s11AppStoreKit06LegacyA5StateO22estimatedTimeRemainingSdSgvg") } } //@_$s11AppStoreKit06LegacyA5StateO22estimatedTimeRemainingSdSgvg
+	public var estimatedTimeRemainingText: Swift.String? { get { notWritten("_$s11AppStoreKit06LegacyA5StateO26estimatedTimeRemainingTextSSSgvg") } } //@_$s11AppStoreKit06LegacyA5StateO26estimatedTimeRemainingTextSSSgvg
+	public var isPaused: Swift.Bool { get { notWritten("_$s11AppStoreKit06LegacyA5StateO8isPausedSbvg") } } //@_$s11AppStoreKit06LegacyA5StateO8isPausedSbvg
+	public var isBuyable: Swift.Bool { get { notWritten("_$s11AppStoreKit06LegacyA5StateO9isBuyableSbvg") } } //@_$s11AppStoreKit06LegacyA5StateO9isBuyableSbvg
 	public struct AppInstallationDetails { //@H type:LegacyAppState.AppInstallationDetails
 	}
 }

@@ -2,38 +2,39 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
 import ASKShims
 
 open class UpdatesPresenter { //@H type:UpdatesPresenter
-	public var shouldShowNoUpdates: Swift.Bool { get { notWritten("UpdatesPresenter.shouldShowNoUpdates") } } //@_$s11AppStoreKit16UpdatesPresenterC012shouldShowNoD0SbvgTj
-	public func refreshUpdates(fromServer p0: Swift.Bool, forceServerFetch p1: Swift.Bool, refreshBadgeCount p2: Swift.Bool) { notWritten("UpdatesPresenter.refreshUpdates") } //@_$s11AppStoreKit16UpdatesPresenterC07refreshD010fromServer05forceH5Fetch0F10BadgeCountySb_S2btFTj
-	public init(objectGraph p0: JetEngine.BaseObjectGraph, automaticUpdates p1: AppStoreKit.AutomaticUpdates, appStateController p2: any AppStoreKit.AppStateController, appleSilicon p3: AppStoreKit.AppleSilicon?) { notWritten("UpdatesPresenter.init") } //@_$s11AppStoreKit16UpdatesPresenterC11objectGraph09automaticD018appStateController12appleSiliconAC9JetEngine010BaseObjectG0C_AA09AutomaticD0CAA0ajK0_pAA05AppleM0CSgtcfc
-	public func sectionIndex(`for` p0: AppStoreKit.UpdatesSection) -> Swift.Int? { notWritten("UpdatesPresenter.sectionIndex") } //@_$s11AppStoreKit16UpdatesPresenterC12sectionIndex3forSiSgAA0D7SectionO_tFTj
-	public func didSelectItem(at p0: Foundation.IndexPath) { notWritten("UpdatesPresenter.didSelectItem") } //@_$s11AppStoreKit16UpdatesPresenterC13didSelectItem2aty10Foundation9IndexPathV_tFTj
-	public func updatesSection(fromSection p0: Swift.Int) -> AppStoreKit.UpdatesSection { notWritten("UpdatesPresenter.updatesSection") } //@_$s11AppStoreKit16UpdatesPresenterC14updatesSection04fromG0AA0dG0OSi_tFTj
-	public func updatesSection(fromIndexPath p0: Foundation.IndexPath) -> AppStoreKit.UpdatesSection { notWritten("UpdatesPresenter.updatesSection") } //@_$s11AppStoreKit16UpdatesPresenterC14updatesSection13fromIndexPathAA0dG0O10Foundation0iJ0V_tFTj
-	public func updateBadgeCount() { notWritten("UpdatesPresenter.updateBadgeCount") } //@_$s11AppStoreKit16UpdatesPresenterC16updateBadgeCountyyFTj
-	public var isUpdateAllEnabled: Swift.Bool { get { notWritten("UpdatesPresenter.isUpdateAllEnabled") } } //@_$s11AppStoreKit16UpdatesPresenterC18isUpdateAllEnabledSbvgTj
-	public func didSelectMoreButton(at p0: Foundation.IndexPath, isCompact p1: Swift.Bool) { notWritten("UpdatesPresenter.didSelectMoreButton") } //@_$s11AppStoreKit16UpdatesPresenterC19didSelectMoreButton2at9isCompacty10Foundation9IndexPathV_SbtFTj
-	public var canUpdateBadgeCounts: Swift.Bool { get { notWritten("UpdatesPresenter.canUpdateBadgeCounts") } set { notWritten("UpdatesPresenter.canUpdateBadgeCounts.set") } } //@_$s11AppStoreKit16UpdatesPresenterC20canUpdateBadgeCountsSbvsTj
-	public var view: (any AppStoreKit.UpdatesPresenterView)? { get { notWritten("UpdatesPresenter.view") } set { notWritten("UpdatesPresenter.view.set") } } //@_$s11AppStoreKit16UpdatesPresenterC4viewAA0dE4View_pSgvsTj
-	public func title(`for` p0: AppStoreKit.UpdatesSection) -> Swift.String? { notWritten("UpdatesPresenter.title") } //@_$s11AppStoreKit16UpdatesPresenterC5title3forSSSgAA0D7SectionO_tFTj
-	public func update(at p0: Foundation.IndexPath) -> AppStoreKit.UpdatesLockup? { notWritten("UpdatesPresenter.update") } //@_$s11AppStoreKit16UpdatesPresenterC6update2atAA0D6LockupCSg10Foundation9IndexPathV_tFTj
-	public var sections: [AppStoreKit.UpdatesSection] { get { notWritten("UpdatesPresenter.sections") } } //@_$s11AppStoreKit16UpdatesPresenterC8sectionsSayAA0D7SectionOGvgTj
-	public func itemCount(`for` p0: AppStoreKit.UpdatesSection) -> Swift.Int { notWritten("UpdatesPresenter.itemCount") } //@_$s11AppStoreKit16UpdatesPresenterC9itemCount3forSiAA0D7SectionO_tFTj
-	public func updateAll() { notWritten("UpdatesPresenter.updateAll") } //@_$s11AppStoreKit16UpdatesPresenterC9updateAllyyFTj
+	public var shouldShowNoUpdates: Swift.Bool { get { notWritten("_$s11AppStoreKit16UpdatesPresenterC012shouldShowNoD0SbvgTj") } } //@_$s11AppStoreKit16UpdatesPresenterC012shouldShowNoD0SbvgTj
+	public func refreshUpdates(fromServer p0: Swift.Bool, forceServerFetch p1: Swift.Bool, refreshBadgeCount p2: Swift.Bool) { notWritten("_$s11AppStoreKit16UpdatesPresenterC07refreshD010fromServer05forceH5Fetch0F10BadgeCountySb_S2btFTj") } //@_$s11AppStoreKit16UpdatesPresenterC07refreshD010fromServer05forceH5Fetch0F10BadgeCountySb_S2btFTj
+	public init(objectGraph p0: JetEngine.BaseObjectGraph, automaticUpdates p1: AppStoreKit.AutomaticUpdates, appStateController p2: any AppStoreKit.AppStateController, appleSilicon p3: AppStoreKit.AppleSilicon?) { notWritten("_$s11AppStoreKit16UpdatesPresenterC11objectGraph09automaticD018appStateController12appleSiliconAC9JetEngine010BaseObjectG0C_AA09AutomaticD0CAA0ajK0_pAA05AppleM0CSgtcfc") } //@_$s11AppStoreKit16UpdatesPresenterC11objectGraph09automaticD018appStateController12appleSiliconAC9JetEngine010BaseObjectG0C_AA09AutomaticD0CAA0ajK0_pAA05AppleM0CSgtcfc
+	public func sectionIndex(`for` p0: AppStoreKit.UpdatesSection) -> Swift.Int? { notWritten("_$s11AppStoreKit16UpdatesPresenterC12sectionIndex3forSiSgAA0D7SectionO_tFTj") } //@_$s11AppStoreKit16UpdatesPresenterC12sectionIndex3forSiSgAA0D7SectionO_tFTj
+	public func didSelectItem(at p0: Foundation.IndexPath) { notWritten("_$s11AppStoreKit16UpdatesPresenterC13didSelectItem2aty10Foundation9IndexPathV_tFTj") } //@_$s11AppStoreKit16UpdatesPresenterC13didSelectItem2aty10Foundation9IndexPathV_tFTj
+	public func updatesSection(fromSection p0: Swift.Int) -> AppStoreKit.UpdatesSection { notWritten("_$s11AppStoreKit16UpdatesPresenterC14updatesSection04fromG0AA0dG0OSi_tFTj") } //@_$s11AppStoreKit16UpdatesPresenterC14updatesSection04fromG0AA0dG0OSi_tFTj
+	public func updatesSection(fromIndexPath p0: Foundation.IndexPath) -> AppStoreKit.UpdatesSection { notWritten("_$s11AppStoreKit16UpdatesPresenterC14updatesSection13fromIndexPathAA0dG0O10Foundation0iJ0V_tFTj") } //@_$s11AppStoreKit16UpdatesPresenterC14updatesSection13fromIndexPathAA0dG0O10Foundation0iJ0V_tFTj
+	public func updateBadgeCount() { notWritten("_$s11AppStoreKit16UpdatesPresenterC16updateBadgeCountyyFTj") } //@_$s11AppStoreKit16UpdatesPresenterC16updateBadgeCountyyFTj
+	public var isUpdateAllEnabled: Swift.Bool { get { notWritten("_$s11AppStoreKit16UpdatesPresenterC18isUpdateAllEnabledSbvgTj") } } //@_$s11AppStoreKit16UpdatesPresenterC18isUpdateAllEnabledSbvgTj
+	public func didSelectMoreButton(at p0: Foundation.IndexPath, isCompact p1: Swift.Bool) { notWritten("_$s11AppStoreKit16UpdatesPresenterC19didSelectMoreButton2at9isCompacty10Foundation9IndexPathV_SbtFTj") } //@_$s11AppStoreKit16UpdatesPresenterC19didSelectMoreButton2at9isCompacty10Foundation9IndexPathV_SbtFTj
+	public var canUpdateBadgeCounts: Swift.Bool { get { notWritten("_$s11AppStoreKit16UpdatesPresenterC20canUpdateBadgeCountsSbvsTj") } set { notWritten("_$s11AppStoreKit16UpdatesPresenterC20canUpdateBadgeCountsSbvsTj") } } //@_$s11AppStoreKit16UpdatesPresenterC20canUpdateBadgeCountsSbvsTj
+	public var view: (any AppStoreKit.UpdatesPresenterView)? { get { notWritten("_$s11AppStoreKit16UpdatesPresenterC4viewAA0dE4View_pSgvsTj") } set { notWritten("_$s11AppStoreKit16UpdatesPresenterC4viewAA0dE4View_pSgvsTj") } } //@_$s11AppStoreKit16UpdatesPresenterC4viewAA0dE4View_pSgvsTj
+	public func title(`for` p0: AppStoreKit.UpdatesSection) -> Swift.String? { notWritten("_$s11AppStoreKit16UpdatesPresenterC5title3forSSSgAA0D7SectionO_tFTj") } //@_$s11AppStoreKit16UpdatesPresenterC5title3forSSSgAA0D7SectionO_tFTj
+	public func update(at p0: Foundation.IndexPath) -> AppStoreKit.UpdatesLockup? { notWritten("_$s11AppStoreKit16UpdatesPresenterC6update2atAA0D6LockupCSg10Foundation9IndexPathV_tFTj") } //@_$s11AppStoreKit16UpdatesPresenterC6update2atAA0D6LockupCSg10Foundation9IndexPathV_tFTj
+	public var sections: [AppStoreKit.UpdatesSection] { get { notWritten("_$s11AppStoreKit16UpdatesPresenterC8sectionsSayAA0D7SectionOGvgTj") } } //@_$s11AppStoreKit16UpdatesPresenterC8sectionsSayAA0D7SectionOGvgTj
+	public func itemCount(`for` p0: AppStoreKit.UpdatesSection) -> Swift.Int { notWritten("_$s11AppStoreKit16UpdatesPresenterC9itemCount3forSiAA0D7SectionO_tFTj") } //@_$s11AppStoreKit16UpdatesPresenterC9itemCount3forSiAA0D7SectionO_tFTj
+	public func updateAll() { notWritten("_$s11AppStoreKit16UpdatesPresenterC9updateAllyyFTj") } //@_$s11AppStoreKit16UpdatesPresenterC9updateAllyyFTj
 }

@@ -2,48 +2,51 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
 import ASKShims
 
 public struct ObjectGraphPair<T0_0, T0_1> { //@H type:ObjectGraphPair
-	public var objectGraph: T0_1 { get { notWritten("ObjectGraphPair.objectGraph") } } //@_$s11AppStoreKit15ObjectGraphPairV06objectE0q_vg
-	public var value: T0_0 { get { notWritten("ObjectGraphPair.value") } } //@_$s11AppStoreKit15ObjectGraphPairV5valuexvg
+	public var objectGraph: T0_1 { get { notWritten("_$s11AppStoreKit15ObjectGraphPairV06objectE0q_vg") } } //@_$s11AppStoreKit15ObjectGraphPairV06objectE0q_vg
+	public var value: T0_0 { get { notWritten("_$s11AppStoreKit15ObjectGraphPairV5valuexvg") } } //@_$s11AppStoreKit15ObjectGraphPairV5valuexvg
 }
 
 public class OfferAction { //@H type:OfferAction
-	public final var buyCompletedAction: AppStoreKit.Action? { get { notWritten("OfferAction.buyCompletedAction") } } //@_$s11AppStoreKit11OfferActionC012buyCompletedE0AA0E0CSgvg
-	public final var adamId: AppStoreKit.AdamId { get { notWritten("OfferAction.adamId") } } //@_$s11AppStoreKit11OfferActionC6adamIdAA04AdamG0Vvg
+	public final var buyCompletedAction: AppStoreKit.Action? { get { notWritten("_$s11AppStoreKit11OfferActionC012buyCompletedE0AA0E0CSgvg") } } //@_$s11AppStoreKit11OfferActionC012buyCompletedE0AA0E0CSgvg
+	public final var adamId: AppStoreKit.AdamId { get { notWritten("_$s11AppStoreKit11OfferActionC6adamIdAA04AdamG0Vvg") } } //@_$s11AppStoreKit11OfferActionC6adamIdAA04AdamG0Vvg
 }
 
 public struct OfferActionImplementation<T0_0> { //@H type:OfferActionImplementation
-	public init() { notWritten("OfferActionImplementation.init") } //@_$s11AppStoreKit25OfferActionImplementationVACyxGycfC
+	public init() { notWritten("_$s11AppStoreKit25OfferActionImplementationVACyxGycfC") } //@_$s11AppStoreKit25OfferActionImplementationVACyxGycfC
 }
 
 extension AppStoreKit.OfferActionImplementation: JetEngine.ActionImplementation { //@H _$s11AppStoreKit25OfferActionImplementationVyxG9JetEngine0eF0AAMc
-	public typealias Action = Swift.Never //@_$s11AppStoreKit25OfferActionImplementationVyxG9JetEngine0eF0AAMc
+	public typealias Action = NotWrittenAction //@_$s11AppStoreKit25OfferActionImplementationVyxG9JetEngine0eF0AAMc
 	public typealias ObjectGraph = JetEngine.BaseObjectGraph //@_$s11AppStoreKit25OfferActionImplementationVyxG9JetEngine0eF0AAMc
+	public func perform(_ p0: NotWrittenAction, asPartOf p1: JetEngine.BaseObjectGraph) -> JetEngine.Promise<JetEngine.ActionOutcome> { notWritten("_$s11AppStoreKit25OfferActionImplementationVyxG9JetEngine0eF0AAMc AppStoreKit.OfferActionImplementation.perform") } //@_$s11AppStoreKit25OfferActionImplementationVyxG9JetEngine0eF0AAMc
 } //@E _$s11AppStoreKit25OfferActionImplementationVyxG9JetEngine0eF0AAMc
 
 public struct OfferAlertActionImplementation<T0_0> { //@H type:OfferAlertActionImplementation
-	public init() { notWritten("OfferAlertActionImplementation.init") } //@_$s11AppStoreKit30OfferAlertActionImplementationVACyxGycfC
+	public init() { notWritten("_$s11AppStoreKit30OfferAlertActionImplementationVACyxGycfC") } //@_$s11AppStoreKit30OfferAlertActionImplementationVACyxGycfC
 }
 
 extension AppStoreKit.OfferAlertActionImplementation: JetEngine.ActionImplementation { //@H _$s11AppStoreKit30OfferAlertActionImplementationVyxG9JetEngine0fG0AAMc
-	public typealias Action = Swift.Never //@_$s11AppStoreKit30OfferAlertActionImplementationVyxG9JetEngine0fG0AAMc
+	public typealias Action = NotWrittenAction //@_$s11AppStoreKit30OfferAlertActionImplementationVyxG9JetEngine0fG0AAMc
 	public typealias ObjectGraph = JetEngine.BaseObjectGraph //@_$s11AppStoreKit30OfferAlertActionImplementationVyxG9JetEngine0fG0AAMc
+	public func perform(_ p0: NotWrittenAction, asPartOf p1: JetEngine.BaseObjectGraph) -> JetEngine.Promise<JetEngine.ActionOutcome> { notWritten("_$s11AppStoreKit30OfferAlertActionImplementationVyxG9JetEngine0fG0AAMc AppStoreKit.OfferAlertActionImplementation.perform") } //@_$s11AppStoreKit30OfferAlertActionImplementationVyxG9JetEngine0fG0AAMc
 } //@E _$s11AppStoreKit30OfferAlertActionImplementationVyxG9JetEngine0fG0AAMc
 
 public protocol OfferButtonConfiguration { //@H type:OfferButtonConfiguration
@@ -56,22 +59,22 @@ public protocol OfferButtonConfiguration { //@H type:OfferButtonConfiguration
 }
 
 extension AppStoreKit.OfferButtonConfiguration {
-	public func shouldReapply(sizeChanged p0: Swift.Bool) -> Swift.Bool { notWritten("OfferButtonConfiguration.shouldReapply") } //@default:_$s11AppStoreKit24OfferButtonConfigurationP13shouldReapply11sizeChangedS2b_tFTj
-	public func size(`in` p0: any JetUI.JetTraitEnvironment) -> CGSize { notWritten("OfferButtonConfiguration.size") } //@default:_$s11AppStoreKit24OfferButtonConfigurationP4size2inSo6CGSizeV5JetUI0J16TraitEnvironment_p_tFTj
-	public func apply<T1_0>(to p0: T1_0) where T1_0: AppStoreKit.ConfigurableOfferButton { notWritten("OfferButtonConfiguration.apply") } //@default:_$s11AppStoreKit24OfferButtonConfigurationP5apply2toyqd___tAA012ConfigurabledE0Rd__lFTj
-	public func layout<T1_0>(button p0: T1_0, `in` p1: CGRect, disableAnimations p2: Swift.Bool) where T1_0: AppStoreKit.ConfigurableOfferButton { notWritten("OfferButtonConfiguration.layout") } //@default:_$s11AppStoreKit24OfferButtonConfigurationP6layout6button2in17disableAnimationsyqd___So6CGRectVSbtAA012ConfigurabledE0Rd__lFTj
-	public func isEqual(to p0: any AppStoreKit.OfferButtonConfiguration, with p1: JUTraitCollection) -> Swift.Bool { notWritten("OfferButtonConfiguration.isEqual") } //@default:_$s11AppStoreKit24OfferButtonConfigurationP7isEqual2to4withSbAaB_p_So17JUTraitCollectionCtFTj
-	public func unapply<T1_0>(to p0: T1_0) where T1_0: AppStoreKit.ConfigurableOfferButton { notWritten("OfferButtonConfiguration.unapply") } //@default:_$s11AppStoreKit24OfferButtonConfigurationP7unapply2toyqd___tAA012ConfigurabledE0Rd__lFTj
+	public func shouldReapply(sizeChanged p0: Swift.Bool) -> Swift.Bool { notWritten("_$s11AppStoreKit24OfferButtonConfigurationP13shouldReapply11sizeChangedS2b_tFTj") } //@default:_$s11AppStoreKit24OfferButtonConfigurationP13shouldReapply11sizeChangedS2b_tFTj
+	public func size(`in` p0: any JetUI.JetTraitEnvironment) -> CGSize { notWritten("_$s11AppStoreKit24OfferButtonConfigurationP4size2inSo6CGSizeV5JetUI0J16TraitEnvironment_p_tFTj") } //@default:_$s11AppStoreKit24OfferButtonConfigurationP4size2inSo6CGSizeV5JetUI0J16TraitEnvironment_p_tFTj
+	public func apply<T1_0>(to p0: T1_0) where T1_0: AppStoreKit.ConfigurableOfferButton { notWritten("_$s11AppStoreKit24OfferButtonConfigurationP5apply2toyqd___tAA012ConfigurabledE0Rd__lFTj") } //@default:_$s11AppStoreKit24OfferButtonConfigurationP5apply2toyqd___tAA012ConfigurabledE0Rd__lFTj
+	public func layout<T1_0>(button p0: T1_0, `in` p1: CGRect, disableAnimations p2: Swift.Bool) where T1_0: AppStoreKit.ConfigurableOfferButton { notWritten("_$s11AppStoreKit24OfferButtonConfigurationP6layout6button2in17disableAnimationsyqd___So6CGRectVSbtAA012ConfigurabledE0Rd__lFTj") } //@default:_$s11AppStoreKit24OfferButtonConfigurationP6layout6button2in17disableAnimationsyqd___So6CGRectVSbtAA012ConfigurabledE0Rd__lFTj
+	public func isEqual(to p0: any AppStoreKit.OfferButtonConfiguration, with p1: JUTraitCollection) -> Swift.Bool { notWritten("_$s11AppStoreKit24OfferButtonConfigurationP7isEqual2to4withSbAaB_p_So17JUTraitCollectionCtFTj") } //@default:_$s11AppStoreKit24OfferButtonConfigurationP7isEqual2to4withSbAaB_p_So17JUTraitCollectionCtFTj
+	public func unapply<T1_0>(to p0: T1_0) where T1_0: AppStoreKit.ConfigurableOfferButton { notWritten("_$s11AppStoreKit24OfferButtonConfigurationP7unapply2toyqd___tAA012ConfigurabledE0Rd__lFTj") } //@default:_$s11AppStoreKit24OfferButtonConfigurationP7unapply2toyqd___tAA012ConfigurabledE0Rd__lFTj
 }
 
 public struct OfferButtonMetrics { //@H type:OfferButtonMetrics
-	public init(fontSource p0: JetUI.FontSource, subtitleFontSource p1: JetUI.FontSource, inAppPurchaseTextSpace p2: any JetUI.AnyDimension, contentInsets p3: NSEdgeInsets, redownloadImage p4: @autoclosure @escaping () -> NSImage, pauseImage p5: @autoclosure @escaping () -> NSImage, pausedImageSymbolConfiguration p6: NSImage.SymbolConfiguration?, symbolConfiguration p7: NSImage.SymbolConfiguration, redownloadImageSymbolConfiguration p8: NSImage.SymbolConfiguration?, minimumSize p9: CGSize, progressDiameter p10: CoreGraphics.CGFloat, lineWidth p11: CoreGraphics.CGFloat, textShapeLineWidth p12: CoreGraphics.CGFloat?, expandsToFit p13: Swift.Bool, cornerRadius p14: CoreGraphics.CGFloat?, includeTopPadding p15: Swift.Bool, resumeImageNavigationHeight p16: CoreGraphics.CGFloat?, resumeImageNavigationBaselineOffset p17: CoreGraphics.CGFloat?) { notWritten("OfferButtonMetrics.init") } //@_$s11AppStoreKit18OfferButtonMetricsV10fontSource012subtitleFontH002inA17PurchaseTextSpace13contentInsets15redownloadImage05pauseR006pausedR19SymbolConfiguration06symbolV00qruV011minimumSize16progressDiameter9lineWidth18textShapeLineWidth12expandsToFit12cornerRadius17includeTopPadding06resumeR16NavigationHeight06resumeR24NavigationBaselineOffsetAC5JetUI0jH0O_AxV12AnyDimension_pSo06NSEdgeP0VSo7NSImageCyXAA1_yXASo07NSImageuV0CSgA3_A4_So6CGSizeV12CoreGraphics7CGFloatVA9_A9_SgSbA10_SbA10_A10_tcfC
-	public var fontSource: JetUI.FontSource { get { notWritten("OfferButtonMetrics.fontSource") } set { notWritten("OfferButtonMetrics.fontSource.set") } } //@_$s11AppStoreKit18OfferButtonMetricsV10fontSource5JetUI04FontH0Ovs
-	public var minimumSize: CGSize { get { notWritten("OfferButtonMetrics.minimumSize") } } //@_$s11AppStoreKit18OfferButtonMetricsV11minimumSizeSo6CGSizeVvg
-	public func estimatedSize(`for` p0: AppStoreKit.OfferDisplayProperties?, subtitlePosition p1: AppStoreKit.AccessibilityConditional<AppStoreKit.OfferButtonSubtitlePosition>, `in` p2: any JetUI.JetTraitEnvironment) -> CGSize { notWritten("OfferButtonMetrics.estimatedSize") } //@_$s11AppStoreKit18OfferButtonMetricsV13estimatedSize3for16subtitlePosition2inSo6CGSizeVAA0D17DisplayPropertiesCSg_AA24AccessibilityConditionalVyAA0de8SubtitleK0OG5JetUI0S16TraitEnvironment_ptF
-	public var estimatedHeight: CoreGraphics.CGFloat { get { notWritten("OfferButtonMetrics.estimatedHeight") } } //@_$s11AppStoreKit18OfferButtonMetricsV15estimatedHeight12CoreGraphics7CGFloatVvg
-	public var redownloadImage: () -> NSImage { get { notWritten("OfferButtonMetrics.redownloadImage") } } //@_$s11AppStoreKit18OfferButtonMetricsV15redownloadImageSo7NSImageCycvg
-	public var redownloadImageSymbolConfiguration: NSImage.SymbolConfiguration? { get { notWritten("OfferButtonMetrics.redownloadImageSymbolConfiguration") } } //@_$s11AppStoreKit18OfferButtonMetricsV34redownloadImageSymbolConfigurationSo07NSImageiJ0CSgvg
+	public init(fontSource p0: JetUI.FontSource, subtitleFontSource p1: JetUI.FontSource, inAppPurchaseTextSpace p2: any JetUI.AnyDimension, contentInsets p3: NSEdgeInsets, redownloadImage p4: @autoclosure @escaping () -> NSImage, pauseImage p5: @autoclosure @escaping () -> NSImage, pausedImageSymbolConfiguration p6: NSImage.SymbolConfiguration?, symbolConfiguration p7: NSImage.SymbolConfiguration, redownloadImageSymbolConfiguration p8: NSImage.SymbolConfiguration?, minimumSize p9: CGSize, progressDiameter p10: CoreGraphics.CGFloat, lineWidth p11: CoreGraphics.CGFloat, textShapeLineWidth p12: CoreGraphics.CGFloat?, expandsToFit p13: Swift.Bool, cornerRadius p14: CoreGraphics.CGFloat?, includeTopPadding p15: Swift.Bool, resumeImageNavigationHeight p16: CoreGraphics.CGFloat?, resumeImageNavigationBaselineOffset p17: CoreGraphics.CGFloat?) { notWritten("_$s11AppStoreKit18OfferButtonMetricsV10fontSource012subtitleFontH002inA17PurchaseTextSpace13contentInsets15redownloadImage05pauseR006pausedR19SymbolConfiguration06symbolV00qruV011minimumSize16progressDiameter9lineWidth18textShapeLineWidth12expandsToFit12cornerRadius17includeTopPadding06resumeR16NavigationHeight06resumeR24NavigationBaselineOffsetAC5JetUI0jH0O_AxV12AnyDimension_pSo06NSEdgeP0VSo7NSImageCyXAA1_yXASo07NSImageuV0CSgA3_A4_So6CGSizeV12CoreGraphics7CGFloatVA9_A9_SgSbA10_SbA10_A10_tcfC") } //@_$s11AppStoreKit18OfferButtonMetricsV10fontSource012subtitleFontH002inA17PurchaseTextSpace13contentInsets15redownloadImage05pauseR006pausedR19SymbolConfiguration06symbolV00qruV011minimumSize16progressDiameter9lineWidth18textShapeLineWidth12expandsToFit12cornerRadius17includeTopPadding06resumeR16NavigationHeight06resumeR24NavigationBaselineOffsetAC5JetUI0jH0O_AxV12AnyDimension_pSo06NSEdgeP0VSo7NSImageCyXAA1_yXASo07NSImageuV0CSgA3_A4_So6CGSizeV12CoreGraphics7CGFloatVA9_A9_SgSbA10_SbA10_A10_tcfC
+	public var fontSource: JetUI.FontSource { get { notWritten("_$s11AppStoreKit18OfferButtonMetricsV10fontSource5JetUI04FontH0Ovs") } set { notWritten("_$s11AppStoreKit18OfferButtonMetricsV10fontSource5JetUI04FontH0Ovs") } } //@_$s11AppStoreKit18OfferButtonMetricsV10fontSource5JetUI04FontH0Ovs
+	public var minimumSize: CGSize { get { notWritten("_$s11AppStoreKit18OfferButtonMetricsV11minimumSizeSo6CGSizeVvg") } } //@_$s11AppStoreKit18OfferButtonMetricsV11minimumSizeSo6CGSizeVvg
+	public func estimatedSize(`for` p0: AppStoreKit.OfferDisplayProperties?, subtitlePosition p1: AppStoreKit.AccessibilityConditional<AppStoreKit.OfferButtonSubtitlePosition>, `in` p2: any JetUI.JetTraitEnvironment) -> CGSize { notWritten("_$s11AppStoreKit18OfferButtonMetricsV13estimatedSize3for16subtitlePosition2inSo6CGSizeVAA0D17DisplayPropertiesCSg_AA24AccessibilityConditionalVyAA0de8SubtitleK0OG5JetUI0S16TraitEnvironment_ptF") } //@_$s11AppStoreKit18OfferButtonMetricsV13estimatedSize3for16subtitlePosition2inSo6CGSizeVAA0D17DisplayPropertiesCSg_AA24AccessibilityConditionalVyAA0de8SubtitleK0OG5JetUI0S16TraitEnvironment_ptF
+	public var estimatedHeight: CoreGraphics.CGFloat { get { notWritten("_$s11AppStoreKit18OfferButtonMetricsV15estimatedHeight12CoreGraphics7CGFloatVvg") } } //@_$s11AppStoreKit18OfferButtonMetricsV15estimatedHeight12CoreGraphics7CGFloatVvg
+	public var redownloadImage: () -> NSImage { get { notWritten("_$s11AppStoreKit18OfferButtonMetricsV15redownloadImageSo7NSImageCycvg") } } //@_$s11AppStoreKit18OfferButtonMetricsV15redownloadImageSo7NSImageCycvg
+	public var redownloadImageSymbolConfiguration: NSImage.SymbolConfiguration? { get { notWritten("_$s11AppStoreKit18OfferButtonMetricsV34redownloadImageSymbolConfigurationSo07NSImageiJ0CSgvg") } } //@_$s11AppStoreKit18OfferButtonMetricsV34redownloadImageSymbolConfigurationSo07NSImageiJ0CSgvg
 }
 
 extension AppStoreKit.OfferButtonMetrics: AppStoreKit.Copyable { //@H _$s11AppStoreKit18OfferButtonMetricsVAA8CopyableAAWP
@@ -87,13 +90,13 @@ extension AppStoreKit.OfferButtonPresenterViewAlignment: Swift.Equatable { //@H 
 } //@E _$s11AppStoreKit33OfferButtonPresenterViewAlignmentOSQAAMc
 
 public struct OfferButtonPresenterViewTheme { //@H type:OfferButtonPresenterViewTheme
-	public var environment: AppStoreKit.OfferEnvironment { get { notWritten("OfferButtonPresenterViewTheme.environment") } } //@_$s11AppStoreKit29OfferButtonPresenterViewThemeV11environmentAA0D11EnvironmentOvg
-	public init(style p0: AppStoreKit.OfferStyle?, environment p1: AppStoreKit.OfferEnvironment?, tint p2: AppStoreKit.OfferTint?) { notWritten("OfferButtonPresenterViewTheme.init") } //@_$s11AppStoreKit29OfferButtonPresenterViewThemeV5style11environment4tintAcA0D5StyleOSg_AA0D11EnvironmentOSgAA0D4TintOSgtcfC
-	public var style: AppStoreKit.OfferStyle { get { notWritten("OfferButtonPresenterViewTheme.style") } } //@_$s11AppStoreKit29OfferButtonPresenterViewThemeV5styleAA0D5StyleOvg
+	public var environment: AppStoreKit.OfferEnvironment { get { notWritten("_$s11AppStoreKit29OfferButtonPresenterViewThemeV11environmentAA0D11EnvironmentOvg") } } //@_$s11AppStoreKit29OfferButtonPresenterViewThemeV11environmentAA0D11EnvironmentOvg
+	public init(style p0: AppStoreKit.OfferStyle?, environment p1: AppStoreKit.OfferEnvironment?, tint p2: AppStoreKit.OfferTint?) { notWritten("_$s11AppStoreKit29OfferButtonPresenterViewThemeV5style11environment4tintAcA0D5StyleOSg_AA0D11EnvironmentOSgAA0D4TintOSgtcfC") } //@_$s11AppStoreKit29OfferButtonPresenterViewThemeV5style11environment4tintAcA0D5StyleOSg_AA0D11EnvironmentOSgAA0D4TintOSgtcfC
+	public var style: AppStoreKit.OfferStyle { get { notWritten("_$s11AppStoreKit29OfferButtonPresenterViewThemeV5styleAA0D5StyleOvg") } } //@_$s11AppStoreKit29OfferButtonPresenterViewThemeV5styleAA0D5StyleOvg
 }
 
 public enum OfferButtonStyling { //@H type:OfferButtonStyling
-	public static var defaultFill: NSColor { get { notWritten("OfferButtonStyling.defaultFill") } } //@_$s11AppStoreKit18OfferButtonStylingO11defaultFillSo7NSColorCvgZ
+	public static var defaultFill: NSColor { get { notWritten("_$s11AppStoreKit18OfferButtonStylingO11defaultFillSo7NSColorCvgZ") } } //@_$s11AppStoreKit18OfferButtonStylingO11defaultFillSo7NSColorCvgZ
 }
 
 public enum OfferButtonSubtitlePosition { //@H type:OfferButtonSubtitlePosition
@@ -106,15 +109,15 @@ extension AppStoreKit.OfferButtonSubtitlePosition: Swift.Equatable { //@H _$s11A
 } //@E _$s11AppStoreKit27OfferButtonSubtitlePositionOSQAAMc
 
 public class OfferDisplayProperties { //@H type:OfferDisplayProperties
-	public func newOfferDisplayPropertiesChanging(titles p0: [AppStoreKit.OfferTitleType: Swift.String]?, toolbarTitles p1: [AppStoreKit.OfferTitleType: Swift.String]?, titleSymbolNames p2: [AppStoreKit.OfferTitleType: Swift.String]?, subtitles p3: [AppStoreKit.OfferTitleType: Swift.String]?, style p4: AppStoreKit.OfferStyle?, environment p5: AppStoreKit.OfferEnvironment?, tint p6: AppStoreKit.OfferTint?, isDeletableSystemApp p7: Swift.Bool?, isFree p8: Swift.Bool?, isPreorder p9: Swift.Bool?, isRedownloadDisallowed p10: Swift.Bool?, isOpenBundleAllowed p11: Swift.Bool?, offerLabelStyle p12: AppStoreKit.OfferLabelStyle?, hasDiscount p13: Swift.Bool?, contentRating p14: Swift.Int?, ignoresContentRestrictions p15: Swift.Bool?, offerToken p16: Any?, subscriptionFamilyId p17: Swift.String?, overrideLocale p18: Swift.String?, useAdsLocale p19: Swift.Bool?, priceFormatted p20: Swift.String?, isStreamlinedBuy p21: Swift.Bool?, appCapabilities p22: [Swift.String]?, supportsCurrentPlatform p23: Swift.Bool?, bypassOnDeviceCompleteMyBundleCalculation p24: Swift.Bool?) -> AppStoreKit.OfferDisplayProperties { notWritten("OfferDisplayProperties.newOfferDisplayPropertiesChanging") } //@_$s11AppStoreKit22OfferDisplayPropertiesC03newdeF8Changing6titles13toolbarTitles16titleSymbolNames9subtitles5style11environment4tint017isDeletableSystemA00S4Free0S8Preorder0S20RedownloadDisallowed0S17OpenBundleAllowed15offerLabelStyle11hasDiscount13contentRating26ignoresContentRestrictions10offerToken20subscriptionFamilyId14overrideLocale12useAdsLocale14priceFormatted0S14StreamlinedBuy15appCapabilities23supportsCurrentPlatform41bypassOnDeviceCompleteMyBundleCalculationACSDyAA0D9TitleTypeOSSGSg_A5_A5_A5_AA0D5StyleOSgAA0D11EnvironmentOSgAA0D4TintOSgSbSgA15_A15_A15_A15_AA0D10LabelStyleOSgA15_SiSgA15_ypSgSSSgA21_A15_A21_A15_SaySSGSgA15_A15_tFTj
-	public final var isArcadeOffer: Swift.Bool { get { notWritten("OfferDisplayProperties.isArcadeOffer") } } //@_$s11AppStoreKit22OfferDisplayPropertiesC08isArcadeD0Sbvg
-	public final var isPreorder: Swift.Bool { get { notWritten("OfferDisplayProperties.isPreorder") } } //@_$s11AppStoreKit22OfferDisplayPropertiesC10isPreorderSbvg
-	public final var offerLabelStyle: AppStoreKit.OfferLabelStyle { get { notWritten("OfferDisplayProperties.offerLabelStyle") } } //@_$s11AppStoreKit22OfferDisplayPropertiesC15offerLabelStyleAA0dhI0Ovg
-	public final var style: AppStoreKit.OfferStyle { get { notWritten("OfferDisplayProperties.style") } } //@_$s11AppStoreKit22OfferDisplayPropertiesC5styleAA0D5StyleOvg
-	public final var adamId: AppStoreKit.AdamId { get { notWritten("OfferDisplayProperties.adamId") } } //@_$s11AppStoreKit22OfferDisplayPropertiesC6adamIdAA04AdamH0Vvg
-	public final var isFree: Swift.Bool { get { notWritten("OfferDisplayProperties.isFree") } } //@_$s11AppStoreKit22OfferDisplayPropertiesC6isFreeSbvg
-	public final var titles: [AppStoreKit.OfferTitleType: Swift.String] { get { notWritten("OfferDisplayProperties.titles") } } //@_$s11AppStoreKit22OfferDisplayPropertiesC6titlesSDyAA0D9TitleTypeOSSGvg
-	public final var offerType: AppStoreKit.OfferType { get { notWritten("OfferDisplayProperties.offerType") } } //@_$s11AppStoreKit22OfferDisplayPropertiesC9offerTypeAA0dH0Ovg
+	public func newOfferDisplayPropertiesChanging(titles p0: [AppStoreKit.OfferTitleType: Swift.String]?, toolbarTitles p1: [AppStoreKit.OfferTitleType: Swift.String]?, titleSymbolNames p2: [AppStoreKit.OfferTitleType: Swift.String]?, subtitles p3: [AppStoreKit.OfferTitleType: Swift.String]?, style p4: AppStoreKit.OfferStyle?, environment p5: AppStoreKit.OfferEnvironment?, tint p6: AppStoreKit.OfferTint?, isDeletableSystemApp p7: Swift.Bool?, isFree p8: Swift.Bool?, isPreorder p9: Swift.Bool?, isRedownloadDisallowed p10: Swift.Bool?, isOpenBundleAllowed p11: Swift.Bool?, offerLabelStyle p12: AppStoreKit.OfferLabelStyle?, hasDiscount p13: Swift.Bool?, contentRating p14: Swift.Int?, ignoresContentRestrictions p15: Swift.Bool?, offerToken p16: Any?, subscriptionFamilyId p17: Swift.String?, overrideLocale p18: Swift.String?, useAdsLocale p19: Swift.Bool?, priceFormatted p20: Swift.String?, isStreamlinedBuy p21: Swift.Bool?, appCapabilities p22: [Swift.String]?, supportsCurrentPlatform p23: Swift.Bool?, bypassOnDeviceCompleteMyBundleCalculation p24: Swift.Bool?) -> AppStoreKit.OfferDisplayProperties { notWritten("_$s11AppStoreKit22OfferDisplayPropertiesC03newdeF8Changing6titles13toolbarTitles16titleSymbolNames9subtitles5style11environment4tint017isDeletableSystemA00S4Free0S8Preorder0S20RedownloadDisallowed0S17OpenBundleAllowed15offerLabelStyle11hasDiscount13contentRating26ignoresContentRestrictions10offerToken20subscriptionFamilyId14overrideLocale12useAdsLocale14priceFormatted0S14StreamlinedBuy15appCapabilities23supportsCurrentPlatform41bypassOnDeviceCompleteMyBundleCalculationACSDyAA0D9TitleTypeOSSGSg_A5_A5_A5_AA0D5StyleOSgAA0D11EnvironmentOSgAA0D4TintOSgSbSgA15_A15_A15_A15_AA0D10LabelStyleOSgA15_SiSgA15_ypSgSSSgA21_A15_A21_A15_SaySSGSgA15_A15_tFTj") } //@_$s11AppStoreKit22OfferDisplayPropertiesC03newdeF8Changing6titles13toolbarTitles16titleSymbolNames9subtitles5style11environment4tint017isDeletableSystemA00S4Free0S8Preorder0S20RedownloadDisallowed0S17OpenBundleAllowed15offerLabelStyle11hasDiscount13contentRating26ignoresContentRestrictions10offerToken20subscriptionFamilyId14overrideLocale12useAdsLocale14priceFormatted0S14StreamlinedBuy15appCapabilities23supportsCurrentPlatform41bypassOnDeviceCompleteMyBundleCalculationACSDyAA0D9TitleTypeOSSGSg_A5_A5_A5_AA0D5StyleOSgAA0D11EnvironmentOSgAA0D4TintOSgSbSgA15_A15_A15_A15_AA0D10LabelStyleOSgA15_SiSgA15_ypSgSSSgA21_A15_A21_A15_SaySSGSgA15_A15_tFTj
+	public final var isArcadeOffer: Swift.Bool { get { notWritten("_$s11AppStoreKit22OfferDisplayPropertiesC08isArcadeD0Sbvg") } } //@_$s11AppStoreKit22OfferDisplayPropertiesC08isArcadeD0Sbvg
+	public final var isPreorder: Swift.Bool { get { notWritten("_$s11AppStoreKit22OfferDisplayPropertiesC10isPreorderSbvg") } } //@_$s11AppStoreKit22OfferDisplayPropertiesC10isPreorderSbvg
+	public final var offerLabelStyle: AppStoreKit.OfferLabelStyle { get { notWritten("_$s11AppStoreKit22OfferDisplayPropertiesC15offerLabelStyleAA0dhI0Ovg") } } //@_$s11AppStoreKit22OfferDisplayPropertiesC15offerLabelStyleAA0dhI0Ovg
+	public final var style: AppStoreKit.OfferStyle { get { notWritten("_$s11AppStoreKit22OfferDisplayPropertiesC5styleAA0D5StyleOvg") } } //@_$s11AppStoreKit22OfferDisplayPropertiesC5styleAA0D5StyleOvg
+	public final var adamId: AppStoreKit.AdamId { get { notWritten("_$s11AppStoreKit22OfferDisplayPropertiesC6adamIdAA04AdamH0Vvg") } } //@_$s11AppStoreKit22OfferDisplayPropertiesC6adamIdAA04AdamH0Vvg
+	public final var isFree: Swift.Bool { get { notWritten("_$s11AppStoreKit22OfferDisplayPropertiesC6isFreeSbvg") } } //@_$s11AppStoreKit22OfferDisplayPropertiesC6isFreeSbvg
+	public final var titles: [AppStoreKit.OfferTitleType: Swift.String] { get { notWritten("_$s11AppStoreKit22OfferDisplayPropertiesC6titlesSDyAA0D9TitleTypeOSSGvg") } } //@_$s11AppStoreKit22OfferDisplayPropertiesC6titlesSDyAA0D9TitleTypeOSSGvg
+	public final var offerType: AppStoreKit.OfferType { get { notWritten("_$s11AppStoreKit22OfferDisplayPropertiesC9offerTypeAA0dH0Ovg") } } //@_$s11AppStoreKit22OfferDisplayPropertiesC9offerTypeAA0dH0Ovg
 }
 
 public enum OfferEnvironment { //@H type:OfferEnvironment
@@ -125,12 +128,12 @@ public enum OfferEnvironment { //@H type:OfferEnvironment
 	case arcadeProductPage //@_$s11AppStoreKit16OfferEnvironmentO17arcadeProductPageyA2CmFWC
 	case arcadeSubscribePage //@_$s11AppStoreKit16OfferEnvironmentO19arcadeSubscribePageyA2CmFWC
 	case arcade //@_$s11AppStoreKit16OfferEnvironmentO6arcadeyA2CmFWC
-	public static func == (p0: AppStoreKit.OfferEnvironment, p1: AppStoreKit.OfferEnvironment) -> Swift.Bool { notWritten("OfferEnvironment.==") } //@_$s11AppStoreKit16OfferEnvironmentO2eeoiySbAC_ACtFZ
+	public static func == (p0: AppStoreKit.OfferEnvironment, p1: AppStoreKit.OfferEnvironment) -> Swift.Bool { notWritten("_$s11AppStoreKit16OfferEnvironmentO2eeoiySbAC_ACtFZ") } //@_$s11AppStoreKit16OfferEnvironmentO2eeoiySbAC_ACtFZ
 }
 
 open class OfferLabelPresenter { //@H type:OfferLabelPresenter
-	public init(offerDisplayProperties p0: AppStoreKit.OfferDisplayProperties, adamId p1: AppStoreKit.AdamId, appStateController p2: any AppStoreKit.AppStateController, arePreordersCancellable p3: Swift.Bool) { notWritten("OfferLabelPresenter.init") } //@_$s11AppStoreKit19OfferLabelPresenterC22offerDisplayProperties6adamId18appStateController23arePreordersCancellableAcA0dhI0C_AA04AdamK0VAA0amN0_pSbtcfc
-	public final var view: (any AppStoreKit.OfferLabelPresenterView)? { get { notWritten("OfferLabelPresenter.view") } set { notWritten("OfferLabelPresenter.view.set") } } //@_$s11AppStoreKit19OfferLabelPresenterC4viewAA0deF4View_pSgvs
+	public init(offerDisplayProperties p0: AppStoreKit.OfferDisplayProperties, adamId p1: AppStoreKit.AdamId, appStateController p2: any AppStoreKit.AppStateController, arePreordersCancellable p3: Swift.Bool) { notWritten("_$s11AppStoreKit19OfferLabelPresenterC22offerDisplayProperties6adamId18appStateController23arePreordersCancellableAcA0dhI0C_AA04AdamK0VAA0amN0_pSbtcfc") } //@_$s11AppStoreKit19OfferLabelPresenterC22offerDisplayProperties6adamId18appStateController23arePreordersCancellableAcA0dhI0C_AA04AdamK0VAA0amN0_pSbtcfc
+	public final var view: (any AppStoreKit.OfferLabelPresenterView)? { get { notWritten("_$s11AppStoreKit19OfferLabelPresenterC4viewAA0deF4View_pSgvs") } set { notWritten("_$s11AppStoreKit19OfferLabelPresenterC4viewAA0deF4View_pSgvs") } } //@_$s11AppStoreKit19OfferLabelPresenterC4viewAA0deF4View_pSgvs
 }
 
 public protocol OfferLabelPresenterView { //@H type:OfferLabelPresenterView
@@ -145,27 +148,28 @@ extension AppStoreKit.OfferLabelStyle: Swift.Equatable { //@H _$s11AppStoreKit15
 } //@E _$s11AppStoreKit15OfferLabelStyleOSQAAMc
 
 public class OfferStateAction { //@H type:OfferStateAction
-	public final var subscribePageAction: AppStoreKit.Action? { get { notWritten("OfferStateAction.subscribePageAction") } } //@_$s11AppStoreKit16OfferStateActionC013subscribePageF0AA0F0CSgvg
-	public final var buyAction: AppStoreKit.Action? { get { notWritten("OfferStateAction.buyAction") } } //@_$s11AppStoreKit16OfferStateActionC03buyF0AA0F0CSgvg
-	public final var openAction: AppStoreKit.Action? { get { notWritten("OfferStateAction.openAction") } } //@_$s11AppStoreKit16OfferStateActionC04openF0AA0F0CSgvg
-	public final var defaultAction: AppStoreKit.Action { get { notWritten("OfferStateAction.defaultAction") } } //@_$s11AppStoreKit16OfferStateActionC07defaultF0AA0F0Cvg
-	public final var adamId: AppStoreKit.AdamId { get { notWritten("OfferStateAction.adamId") } } //@_$s11AppStoreKit16OfferStateActionC6adamIdAA04AdamH0Vvg
+	public final var subscribePageAction: AppStoreKit.Action? { get { notWritten("_$s11AppStoreKit16OfferStateActionC013subscribePageF0AA0F0CSgvg") } } //@_$s11AppStoreKit16OfferStateActionC013subscribePageF0AA0F0CSgvg
+	public final var buyAction: AppStoreKit.Action? { get { notWritten("_$s11AppStoreKit16OfferStateActionC03buyF0AA0F0CSgvg") } } //@_$s11AppStoreKit16OfferStateActionC03buyF0AA0F0CSgvg
+	public final var openAction: AppStoreKit.Action? { get { notWritten("_$s11AppStoreKit16OfferStateActionC04openF0AA0F0CSgvg") } } //@_$s11AppStoreKit16OfferStateActionC04openF0AA0F0CSgvg
+	public final var defaultAction: AppStoreKit.Action { get { notWritten("_$s11AppStoreKit16OfferStateActionC07defaultF0AA0F0Cvg") } } //@_$s11AppStoreKit16OfferStateActionC07defaultF0AA0F0Cvg
+	public final var adamId: AppStoreKit.AdamId { get { notWritten("_$s11AppStoreKit16OfferStateActionC6adamIdAA04AdamH0Vvg") } } //@_$s11AppStoreKit16OfferStateActionC6adamIdAA04AdamH0Vvg
 }
 
 public struct OfferStateActionImplementation<T0_0> { //@H type:OfferStateActionImplementation
-	public init() { notWritten("OfferStateActionImplementation.init") } //@_$s11AppStoreKit30OfferStateActionImplementationVACyxGycfC
+	public init() { notWritten("_$s11AppStoreKit30OfferStateActionImplementationVACyxGycfC") } //@_$s11AppStoreKit30OfferStateActionImplementationVACyxGycfC
 }
 
 extension AppStoreKit.OfferStateActionImplementation: JetEngine.ActionImplementation { //@H _$s11AppStoreKit30OfferStateActionImplementationVyxG9JetEngine0fG0AAMc
-	public typealias Action = Swift.Never //@_$s11AppStoreKit30OfferStateActionImplementationVyxG9JetEngine0fG0AAMc
+	public typealias Action = NotWrittenAction //@_$s11AppStoreKit30OfferStateActionImplementationVyxG9JetEngine0fG0AAMc
 	public typealias ObjectGraph = JetEngine.BaseObjectGraph //@_$s11AppStoreKit30OfferStateActionImplementationVyxG9JetEngine0fG0AAMc
+	public func perform(_ p0: NotWrittenAction, asPartOf p1: JetEngine.BaseObjectGraph) -> JetEngine.Promise<JetEngine.ActionOutcome> { notWritten("_$s11AppStoreKit30OfferStateActionImplementationVyxG9JetEngine0fG0AAMc AppStoreKit.OfferStateActionImplementation.perform") } //@_$s11AppStoreKit30OfferStateActionImplementationVyxG9JetEngine0fG0AAMc
 } //@E _$s11AppStoreKit30OfferStateActionImplementationVyxG9JetEngine0fG0AAMc
 
 public enum OfferStyle { //@H type:OfferStyle
 	case white //@_$s11AppStoreKit10OfferStyleO5whiteyA2CmFWC
 	case colored //@_$s11AppStoreKit10OfferStyleO7coloredyA2CmFWC
 	case disabled //@_$s11AppStoreKit10OfferStyleO8disabledyA2CmFWC
-	public static func == (p0: AppStoreKit.OfferStyle, p1: AppStoreKit.OfferStyle) -> Swift.Bool { notWritten("OfferStyle.==") } //@_$s11AppStoreKit10OfferStyleO2eeoiySbAC_ACtFZ
+	public static func == (p0: AppStoreKit.OfferStyle, p1: AppStoreKit.OfferStyle) -> Swift.Bool { notWritten("_$s11AppStoreKit10OfferStyleO2eeoiySbAC_ACtFZ") } //@_$s11AppStoreKit10OfferStyleO2eeoiySbAC_ACtFZ
 }
 
 extension AppStoreKit.OfferStyle: Swift.Equatable { //@H _$s11AppStoreKit10OfferStyleOSQAAMc
@@ -192,30 +196,31 @@ public enum OfferType { //@H type:OfferType
 }
 
 open class OpenAppAction { //@H type:OpenAppAction
-	public final var destination: AppStoreKit.OpenableDestination { get { notWritten("OpenAppAction.destination") } } //@_$s11AppStoreKit04OpenA6ActionC11destinationAA19OpenableDestinationOvg
-	public init(title p0: Swift.String?, adamId p1: AppStoreKit.AdamId, allowBetaApps p2: Swift.Bool, destination p3: AppStoreKit.OpenableDestination, presentationStyle p4: ASKActionPresentationStyle, actionMetrics p5: JetEngine.ActionMetrics) { notWritten("OpenAppAction.init") } //@_$s11AppStoreKit04OpenA6ActionC5title6adamId13allowBetaApps11destination17presentationStyle13actionMetricsACSSSg_AA04AdamH0VSbAA19OpenableDestinationOSo021ASKActionPresentationN0V9JetEngine0eP0Vtcfc
-	public final var adamId: AppStoreKit.AdamId { get { notWritten("OpenAppAction.adamId") } } //@_$s11AppStoreKit04OpenA6ActionC6adamIdAA04AdamG0Vvg
+	public final var destination: AppStoreKit.OpenableDestination { get { notWritten("_$s11AppStoreKit04OpenA6ActionC11destinationAA19OpenableDestinationOvg") } } //@_$s11AppStoreKit04OpenA6ActionC11destinationAA19OpenableDestinationOvg
+	public init(title p0: Swift.String?, adamId p1: AppStoreKit.AdamId, allowBetaApps p2: Swift.Bool, destination p3: AppStoreKit.OpenableDestination, presentationStyle p4: ASKActionPresentationStyle, actionMetrics p5: JetEngine.ActionMetrics) { notWritten("_$s11AppStoreKit04OpenA6ActionC5title6adamId13allowBetaApps11destination17presentationStyle13actionMetricsACSSSg_AA04AdamH0VSbAA19OpenableDestinationOSo021ASKActionPresentationN0V9JetEngine0eP0Vtcfc") } //@_$s11AppStoreKit04OpenA6ActionC5title6adamId13allowBetaApps11destination17presentationStyle13actionMetricsACSSSg_AA04AdamH0VSbAA19OpenableDestinationOSo021ASKActionPresentationN0V9JetEngine0eP0Vtcfc
+	public final var adamId: AppStoreKit.AdamId { get { notWritten("_$s11AppStoreKit04OpenA6ActionC6adamIdAA04AdamG0Vvg") } } //@_$s11AppStoreKit04OpenA6ActionC6adamIdAA04AdamG0Vvg
 }
 
 public struct OpenAppActionImplementation<T0_0> { //@H type:OpenAppActionImplementation
-	public init() { notWritten("OpenAppActionImplementation.init") } //@_$s11AppStoreKit04OpenA20ActionImplementationVACyxGycfC
+	public init() { notWritten("_$s11AppStoreKit04OpenA20ActionImplementationVACyxGycfC") } //@_$s11AppStoreKit04OpenA20ActionImplementationVACyxGycfC
 }
 
 extension AppStoreKit.OpenAppActionImplementation: JetEngine.ActionImplementation { //@H _$s11AppStoreKit04OpenA20ActionImplementationVyxG9JetEngine0eF0AAMc
-	public typealias Action = Swift.Never //@_$s11AppStoreKit04OpenA20ActionImplementationVyxG9JetEngine0eF0AAMc
+	public typealias Action = NotWrittenAction //@_$s11AppStoreKit04OpenA20ActionImplementationVyxG9JetEngine0eF0AAMc
 	public typealias ObjectGraph = JetEngine.BaseObjectGraph //@_$s11AppStoreKit04OpenA20ActionImplementationVyxG9JetEngine0eF0AAMc
+	public func perform(_ p0: NotWrittenAction, asPartOf p1: JetEngine.BaseObjectGraph) -> JetEngine.Promise<JetEngine.ActionOutcome> { notWritten("_$s11AppStoreKit04OpenA20ActionImplementationVyxG9JetEngine0eF0AAMc AppStoreKit.OpenAppActionImplementation.perform") } //@_$s11AppStoreKit04OpenA20ActionImplementationVyxG9JetEngine0eF0AAMc
 } //@E _$s11AppStoreKit04OpenA20ActionImplementationVyxG9JetEngine0eF0AAMc
 
 public class OpenGamesUIAction { //@H type:OpenGamesUIAction
-	public final var target: AppStoreKit.GamesUIDeepLinkTarget { get { notWritten("OpenGamesUIAction.target") } } //@_$s11AppStoreKit17OpenGamesUIActionC6targetAA0E16UIDeepLinkTargetOvg
+	public final var target: AppStoreKit.GamesUIDeepLinkTarget { get { notWritten("_$s11AppStoreKit17OpenGamesUIActionC6targetAA0E16UIDeepLinkTargetOvg") } } //@_$s11AppStoreKit17OpenGamesUIActionC6targetAA0E16UIDeepLinkTargetOvg
 }
 
 public enum OpenableDestination { //@H type:OpenableDestination
 	case app //@_$s11AppStoreKit19OpenableDestinationO3appyA2CmFWC
-	public var rawValue: Swift.String { get { notWritten("OpenableDestination.rawValue") } } //@_$s11AppStoreKit19OpenableDestinationO8rawValueSSvg
+	public var rawValue: Swift.String { get { notWritten("_$s11AppStoreKit19OpenableDestinationO8rawValueSSvg") } } //@_$s11AppStoreKit19OpenableDestinationO8rawValueSSvg
 }
 
 open class OverlayViewController { //@H type:OverlayViewController
-	public init(overlayView p0: NSView) { notWritten("OverlayViewController.init") } //@_$s11AppStoreKit21OverlayViewControllerC07overlayE0ACSo6NSViewC_tcfc
-	public final var overlayView: NSView { get { notWritten("OverlayViewController.overlayView") } } //@_$s11AppStoreKit21OverlayViewControllerC07overlayE0So6NSViewCvg
+	public init(overlayView p0: NSView) { notWritten("_$s11AppStoreKit21OverlayViewControllerC07overlayE0ACSo6NSViewC_tcfc") } //@_$s11AppStoreKit21OverlayViewControllerC07overlayE0ACSo6NSViewC_tcfc
+	public final var overlayView: NSView { get { notWritten("_$s11AppStoreKit21OverlayViewControllerC07overlayE0So6NSViewCvg") } } //@_$s11AppStoreKit21OverlayViewControllerC07overlayE0So6NSViewCvg
 }

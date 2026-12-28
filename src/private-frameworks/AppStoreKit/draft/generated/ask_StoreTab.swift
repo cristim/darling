@@ -2,27 +2,28 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
 import ASKShims
 
 public struct StoreTab { //@H type:StoreTab
-	public var identifier: AppStoreKit.StoreTab.Identifier { get { notWritten("StoreTab.identifier") } } //@_$s11AppStoreKit0B3TabV10identifierAC10IdentifierOvg
-	public var pageContext: Swift.String { get { notWritten("StoreTab.pageContext") } } //@_$s11AppStoreKit0B3TabV11pageContextSSvg
-	public var editorialPageUrls: [AppStoreKit.EditorialPageKey: Foundation.URL] { get { notWritten("StoreTab.editorialPageUrls") } } //@_$s11AppStoreKit0B3TabV17editorialPageUrlsSDyAA09EditorialF3KeyO10Foundation3URLVGvg
-	public var url: Foundation.URL? { get { notWritten("StoreTab.url") } } //@_$s11AppStoreKit0B3TabV3url10Foundation3URLVSgvg
+	public var identifier: AppStoreKit.StoreTab.Identifier { get { notWritten("_$s11AppStoreKit0B3TabV10identifierAC10IdentifierOvg") } } //@_$s11AppStoreKit0B3TabV10identifierAC10IdentifierOvg
+	public var pageContext: Swift.String { get { notWritten("_$s11AppStoreKit0B3TabV11pageContextSSvg") } } //@_$s11AppStoreKit0B3TabV11pageContextSSvg
+	public var editorialPageUrls: [AppStoreKit.EditorialPageKey: Foundation.URL] { get { notWritten("_$s11AppStoreKit0B3TabV17editorialPageUrlsSDyAA09EditorialF3KeyO10Foundation3URLVGvg") } } //@_$s11AppStoreKit0B3TabV17editorialPageUrlsSDyAA09EditorialF3KeyO10Foundation3URLVGvg
+	public var url: Foundation.URL? { get { notWritten("_$s11AppStoreKit0B3TabV3url10Foundation3URLVSgvg") } } //@_$s11AppStoreKit0B3TabV3url10Foundation3URLVSgvg
 	public enum Identifier { //@H type:StoreTab.Identifier
 		case categories //@_$s11AppStoreKit0B3TabV10IdentifierO10categoriesyA2EmFWC
 		case play //@_$s11AppStoreKit0B3TabV10IdentifierO4playyA2EmFWC
@@ -34,9 +35,9 @@ public struct StoreTab { //@H type:StoreTab
 		case develop //@_$s11AppStoreKit0B3TabV10IdentifierO7developyA2EmFWC
 		case updates //@_$s11AppStoreKit0B3TabV10IdentifierO7updatesyA2EmFWC
 		case discover //@_$s11AppStoreKit0B3TabV10IdentifierO8discoveryA2EmFWC
-		public init?(navigationTab p0: AppStoreKit.NavigationTab) { notWritten("StoreTab.Identifier.init") } //@_$s11AppStoreKit0B3TabV10IdentifierO010navigationD0AESgAA010NavigationD0O_tcfC
-		public init?(rawValue p0: Swift.String) { notWritten("StoreTab.Identifier.init") } //@_$s11AppStoreKit0B3TabV10IdentifierO8rawValueAESgSS_tcfC
-		public var rawValue: Swift.String { get { notWritten("StoreTab.Identifier.rawValue") } } //@_$s11AppStoreKit0B3TabV10IdentifierO8rawValueSSvg
+		public init?(navigationTab p0: AppStoreKit.NavigationTab) { notWritten("_$s11AppStoreKit0B3TabV10IdentifierO010navigationD0AESgAA010NavigationD0O_tcfC") } //@_$s11AppStoreKit0B3TabV10IdentifierO010navigationD0AESgAA010NavigationD0O_tcfC
+		public init?(rawValue p0: Swift.String) { notWritten("_$s11AppStoreKit0B3TabV10IdentifierO8rawValueAESgSS_tcfC") } //@_$s11AppStoreKit0B3TabV10IdentifierO8rawValueAESgSS_tcfC
+		public var rawValue: Swift.String { get { notWritten("_$s11AppStoreKit0B3TabV10IdentifierO8rawValueSSvg") } } //@_$s11AppStoreKit0B3TabV10IdentifierO8rawValueSSvg
 	}
 }
 

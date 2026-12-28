@@ -2,38 +2,39 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
 import ASKShims
 
 public struct Conditional<T0_0, T0_1> { //@H type:Conditional
-	public func evaluate(`in` p0: JUTraitCollection) -> T0_1 where T0_0 == any JetUI.JetTraitEnvironment { notWritten("Conditional.evaluate") } //@_$s11AppStoreKit11ConditionalV8evaluate2inq_So17JUTraitCollectionC_t5JetUI0I16TraitEnvironment_pRszrlF
-	public func evaluate(with p0: T0_0) -> T0_1 { notWritten("Conditional.evaluate") } //@_$s11AppStoreKit11ConditionalV8evaluate4withq_x_tF
-	public init(_ p0: @escaping (T0_0) -> T0_1) { notWritten("Conditional.init") } //@_$s11AppStoreKit11ConditionalVyACyxq_Gq_xccfC
+	public func evaluate(`in` p0: JUTraitCollection) -> T0_1 where T0_0 == any JetUI.JetTraitEnvironment { notWritten("_$s11AppStoreKit11ConditionalV8evaluate2inq_So17JUTraitCollectionC_t5JetUI0I16TraitEnvironment_pRszrlF") } //@_$s11AppStoreKit11ConditionalV8evaluate2inq_So17JUTraitCollectionC_t5JetUI0I16TraitEnvironment_pRszrlF
+	public func evaluate(with p0: T0_0) -> T0_1 { notWritten("_$s11AppStoreKit11ConditionalV8evaluate4withq_x_tF") } //@_$s11AppStoreKit11ConditionalV8evaluate4withq_x_tF
+	public init(_ p0: @escaping (T0_0) -> T0_1) { notWritten("_$s11AppStoreKit11ConditionalVyACyxq_Gq_xccfC") } //@_$s11AppStoreKit11ConditionalVyACyxq_Gq_xccfC
 }
 
 extension AppStoreKit.Conditional where T0_0 == any JetUI.JetTraitEnvironment, T0_1 == CoreGraphics.CGFloat { //@H ext:AppStoreKit.Conditional
-	public var anyDimension: any JetUI.AnyDimension { get { notWritten("Conditional.anyDimension") } } //@_$s11AppStoreKit11ConditionalVAA5JetUI0E16TraitEnvironment_pRsz12CoreGraphics7CGFloatVRs_rlE12anyDimensionAD03AnyM0_pvg
-	public init(regularConstant p0: CoreGraphics.CGFloat, compactConstant p1: CoreGraphics.CGFloat, source p2: JetUI.FontSource) { notWritten("Conditional.init") } //@_$s11AppStoreKit11ConditionalVAA5JetUI0E16TraitEnvironment_pRsz12CoreGraphics7CGFloatVRs_rlE15regularConstant07compactM06sourceACyAdE_pAHGAH_AhD10FontSourceOtcfC
-	public init(accessibleLayoutConstant p0: CoreGraphics.CGFloat, regularLayoutConstant p1: CoreGraphics.CGFloat, source p2: JetUI.FontSource) { notWritten("Conditional.init") } //@_$s11AppStoreKit11ConditionalVAA5JetUI0E16TraitEnvironment_pRsz12CoreGraphics7CGFloatVRs_rlE24accessibleLayoutConstant07regularmN06sourceACyAdE_pAHGAH_AhD10FontSourceOtcfC
-	public func value(`in` p0: any JetUI.JetTraitEnvironment, rounded p1: Swift.FloatingPointRoundingRule) -> CoreGraphics.CGFloat { notWritten("Conditional.value") } //@_$s11AppStoreKit11ConditionalVAA5JetUI0E16TraitEnvironment_pRsz12CoreGraphics7CGFloatVRs_rlE5value2in7roundedAhdE_p_s25FloatingPointRoundingRuleOtF
+	public var anyDimension: any JetUI.AnyDimension { get { notWritten("_$s11AppStoreKit11ConditionalVAA5JetUI0E16TraitEnvironment_pRsz12CoreGraphics7CGFloatVRs_rlE12anyDimensionAD03AnyM0_pvg") } } //@_$s11AppStoreKit11ConditionalVAA5JetUI0E16TraitEnvironment_pRsz12CoreGraphics7CGFloatVRs_rlE12anyDimensionAD03AnyM0_pvg
+	public init(regularConstant p0: CoreGraphics.CGFloat, compactConstant p1: CoreGraphics.CGFloat, source p2: JetUI.FontSource) { notWritten("_$s11AppStoreKit11ConditionalVAA5JetUI0E16TraitEnvironment_pRsz12CoreGraphics7CGFloatVRs_rlE15regularConstant07compactM06sourceACyAdE_pAHGAH_AhD10FontSourceOtcfC") } //@_$s11AppStoreKit11ConditionalVAA5JetUI0E16TraitEnvironment_pRsz12CoreGraphics7CGFloatVRs_rlE15regularConstant07compactM06sourceACyAdE_pAHGAH_AhD10FontSourceOtcfC
+	public init(accessibleLayoutConstant p0: CoreGraphics.CGFloat, regularLayoutConstant p1: CoreGraphics.CGFloat, source p2: JetUI.FontSource) { notWritten("_$s11AppStoreKit11ConditionalVAA5JetUI0E16TraitEnvironment_pRsz12CoreGraphics7CGFloatVRs_rlE24accessibleLayoutConstant07regularmN06sourceACyAdE_pAHGAH_AhD10FontSourceOtcfC") } //@_$s11AppStoreKit11ConditionalVAA5JetUI0E16TraitEnvironment_pRsz12CoreGraphics7CGFloatVRs_rlE24accessibleLayoutConstant07regularmN06sourceACyAdE_pAHGAH_AhD10FontSourceOtcfC
+	public func value(`in` p0: any JetUI.JetTraitEnvironment, rounded p1: Swift.FloatingPointRoundingRule) -> CoreGraphics.CGFloat { notWritten("_$s11AppStoreKit11ConditionalVAA5JetUI0E16TraitEnvironment_pRsz12CoreGraphics7CGFloatVRs_rlE5value2in7roundedAhdE_p_s25FloatingPointRoundingRuleOtF") } //@_$s11AppStoreKit11ConditionalVAA5JetUI0E16TraitEnvironment_pRsz12CoreGraphics7CGFloatVRs_rlE5value2in7roundedAhdE_p_s25FloatingPointRoundingRuleOtF
 }
 
 extension AppStoreKit.Conditional where T0_0: JetUI.JetTraitEnvironment { //@H ext:AppStoreKit.Conditional
-	public init(regularValue p0: T0_1, rightToLeftValue p1: T0_1) { notWritten("Conditional.init") } //@_$s11AppStoreKit11ConditionalVAA5JetUI0E16TraitEnvironmentRzrlE12regularValue011rightToLeftJ0ACyxq_Gq__q_tcfC
-	public init(regularValue p0: T0_1, compactValue p1: T0_1) { notWritten("Conditional.init") } //@_$s11AppStoreKit11ConditionalVAA5JetUI0E16TraitEnvironmentRzrlE12regularValue07compactJ0ACyxq_Gq__q_tcfC
-	public init(accessibleLayoutValue p0: T0_1, regularLayoutValue p1: T0_1) { notWritten("Conditional.init") } //@_$s11AppStoreKit11ConditionalVAA5JetUI0E16TraitEnvironmentRzrlE21accessibleLayoutValue07regularjK0ACyxq_Gq__q_tcfC
-	public init(value p0: T0_1) { notWritten("Conditional.init") } //@_$s11AppStoreKit11ConditionalVAA5JetUI0E16TraitEnvironmentRzrlE5valueACyxq_Gq__tcfC
+	public init(regularValue p0: T0_1, rightToLeftValue p1: T0_1) { notWritten("_$s11AppStoreKit11ConditionalVAA5JetUI0E16TraitEnvironmentRzrlE12regularValue011rightToLeftJ0ACyxq_Gq__q_tcfC") } //@_$s11AppStoreKit11ConditionalVAA5JetUI0E16TraitEnvironmentRzrlE12regularValue011rightToLeftJ0ACyxq_Gq__q_tcfC
+	public init(regularValue p0: T0_1, compactValue p1: T0_1) { notWritten("_$s11AppStoreKit11ConditionalVAA5JetUI0E16TraitEnvironmentRzrlE12regularValue07compactJ0ACyxq_Gq__q_tcfC") } //@_$s11AppStoreKit11ConditionalVAA5JetUI0E16TraitEnvironmentRzrlE12regularValue07compactJ0ACyxq_Gq__q_tcfC
+	public init(accessibleLayoutValue p0: T0_1, regularLayoutValue p1: T0_1) { notWritten("_$s11AppStoreKit11ConditionalVAA5JetUI0E16TraitEnvironmentRzrlE21accessibleLayoutValue07regularjK0ACyxq_Gq__q_tcfC") } //@_$s11AppStoreKit11ConditionalVAA5JetUI0E16TraitEnvironmentRzrlE21accessibleLayoutValue07regularjK0ACyxq_Gq__q_tcfC
+	public init(value p0: T0_1) { notWritten("_$s11AppStoreKit11ConditionalVAA5JetUI0E16TraitEnvironmentRzrlE5valueACyxq_Gq__tcfC") } //@_$s11AppStoreKit11ConditionalVAA5JetUI0E16TraitEnvironmentRzrlE5valueACyxq_Gq__tcfC
 }

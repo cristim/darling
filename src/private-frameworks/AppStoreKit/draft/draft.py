@@ -415,8 +415,8 @@ class Emitter:
             self.used_hand.add(raw)
             return "{\n%s\n}" % self.hand[raw]
         if value:
-            return '{ return notWrittenValue("%s") as %s }' % (label, value)
-        return '{ notWritten("%s") }' % label
+            return '{ return notWrittenValue("%s") as %s }' % (raw, value)
+        return '{ notWritten("%s") }' % raw
 
     def label(self, path, name):
         return ".".join((path[1:] if path[0] == OWN else path) + (name,))

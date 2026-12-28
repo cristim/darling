@@ -2,17 +2,18 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
@@ -36,9 +37,9 @@ public protocol DynamicViewControllerDisplaying: AppStoreKit.UpsellGridPresenter
 }
 
 extension AppStoreKit.DynamicViewControllerDisplaying { //@H ext:AppStoreKit.DynamicViewControllerDisplaying
-	public func reloadData() { notWritten("DynamicViewControllerDisplaying.reloadData") } //@_$s11AppStoreKit31DynamicViewControllerDisplayingPAAE10reloadDatayyF
-	public func hideLoading() { notWritten("DynamicViewControllerDisplaying.hideLoading") } //@_$s11AppStoreKit31DynamicViewControllerDisplayingPAAE11hideLoadingyyF
-	public func showLoading() { notWritten("DynamicViewControllerDisplaying.showLoading") } //@_$s11AppStoreKit31DynamicViewControllerDisplayingPAAE11showLoadingyyF
-	public func injectFieldsIntoMetricsOverlay() { notWritten("DynamicViewControllerDisplaying.injectFieldsIntoMetricsOverlay") } //@_$s11AppStoreKit31DynamicViewControllerDisplayingPAAE30injectFieldsIntoMetricsOverlayyyF
-	public func loadGrid(primaryIcon p0: AppStoreKit.ImpressionableArtwork?, remainingIcons p1: [AppStoreKit.ImpressionableArtwork]) { notWritten("DynamicViewControllerDisplaying.loadGrid") } //@_$s11AppStoreKit31DynamicViewControllerDisplayingPAAE8loadGrid11primaryIcon14remainingIconsyAA21ImpressionableArtworkCSg_SayAHGtF
+	public func reloadData() { notWritten("_$s11AppStoreKit31DynamicViewControllerDisplayingPAAE10reloadDatayyF") } //@_$s11AppStoreKit31DynamicViewControllerDisplayingPAAE10reloadDatayyF
+	public func hideLoading() { notWritten("_$s11AppStoreKit31DynamicViewControllerDisplayingPAAE11hideLoadingyyF") } //@_$s11AppStoreKit31DynamicViewControllerDisplayingPAAE11hideLoadingyyF
+	public func showLoading() { notWritten("_$s11AppStoreKit31DynamicViewControllerDisplayingPAAE11showLoadingyyF") } //@_$s11AppStoreKit31DynamicViewControllerDisplayingPAAE11showLoadingyyF
+	public func injectFieldsIntoMetricsOverlay() { notWritten("_$s11AppStoreKit31DynamicViewControllerDisplayingPAAE30injectFieldsIntoMetricsOverlayyyF") } //@_$s11AppStoreKit31DynamicViewControllerDisplayingPAAE30injectFieldsIntoMetricsOverlayyyF
+	public func loadGrid(primaryIcon p0: AppStoreKit.ImpressionableArtwork?, remainingIcons p1: [AppStoreKit.ImpressionableArtwork]) { notWritten("_$s11AppStoreKit31DynamicViewControllerDisplayingPAAE8loadGrid11primaryIcon14remainingIconsyAA21ImpressionableArtworkCSg_SayAHGtF") } //@_$s11AppStoreKit31DynamicViewControllerDisplayingPAAE8loadGrid11primaryIcon14remainingIconsyAA21ImpressionableArtworkCSg_SayAHGtF
 }

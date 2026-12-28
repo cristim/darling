@@ -2,34 +2,35 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
 import ASKShims
 
 public class DiffablePagePresenter<T0_0> where T0_0: AppStoreKit.PaginatedPage, T0_0: AppStoreKit.RefreshablePage, T0_0: AppStoreKit.ShelfBasedPage, T0_0: AppStoreKit.TimedPage, T0_0: JetEngine.PageModel { //@H type:DiffablePagePresenter
-	public func viewDidLoad() { notWritten("DiffablePagePresenter.viewDidLoad") } //@_$s11AppStoreKit21DiffablePagePresenterC11viewDidLoadyyFTj
-	public func viewDidAppear() { notWritten("DiffablePagePresenter.viewDidAppear") } //@_$s11AppStoreKit21DiffablePagePresenterC13viewDidAppearyyFTj
-	public func viewWillAppear() { notWritten("DiffablePagePresenter.viewWillAppear") } //@_$s11AppStoreKit21DiffablePagePresenterC14viewWillAppearyyFTj
-	public var onApplySnapshot: JetEngine.SyncEvent<AppStoreKit.SnapshotUpdate<AppStoreKit.Shelf>> { get { notWritten("DiffablePagePresenter.onApplySnapshot") } } //@_$s11AppStoreKit21DiffablePagePresenterC15onApplySnapshot9JetEngine9SyncEventCyAA0I6UpdateVyAA5ShelfCGGvgTj
-	public final var onPerformAction: JetEngine.SyncEvent<(action: AppStoreKit.Action, sender: Any?)> { get { notWritten("DiffablePagePresenter.onPerformAction") } } //@_$s11AppStoreKit21DiffablePagePresenterC15onPerformAction9JetEngine9SyncEventCyAA0I0C6action_ypSg6sendertGvg
-	public var paginationState: AppStoreKit.PaginatedPagePresenterState { get { notWritten("DiffablePagePresenter.paginationState") } } //@_$s11AppStoreKit21DiffablePagePresenterC15paginationStateAA09PaginatedefH0OvgTj
-	public func viewDidDisappear() { notWritten("DiffablePagePresenter.viewDidDisappear") } //@_$s11AppStoreKit21DiffablePagePresenterC16viewDidDisappearyyFTj
-	public func viewWillDisappear(forReason p0: JetEngine.ViewWillDisappearReason) { notWritten("DiffablePagePresenter.viewWillDisappear") } //@_$s11AppStoreKit21DiffablePagePresenterC17viewWillDisappear9forReasony9JetEngine04ViewhiK0V_tFTj
-	public func appExitedWhileAppeared() { notWritten("DiffablePagePresenter.appExitedWhileAppeared") } //@_$s11AppStoreKit21DiffablePagePresenterC22appExitedWhileAppearedyyFTj
-	public func appEnteredWhileAppeared() { notWritten("DiffablePagePresenter.appEnteredWhileAppeared") } //@_$s11AppStoreKit21DiffablePagePresenterC23appEnteredWhileAppearedyyFTj
-	public final var onPaginationStateChanged: JetEngine.SyncEvent<AppStoreKit.PaginatedPagePresenterState> { get { notWritten("DiffablePagePresenter.onPaginationStateChanged") } } //@_$s11AppStoreKit21DiffablePagePresenterC24onPaginationStateChanged9JetEngine9SyncEventCyAA09PaginatedefI0OGvg
+	public func viewDidLoad() { notWritten("_$s11AppStoreKit21DiffablePagePresenterC11viewDidLoadyyFTj") } //@_$s11AppStoreKit21DiffablePagePresenterC11viewDidLoadyyFTj
+	public func viewDidAppear() { notWritten("_$s11AppStoreKit21DiffablePagePresenterC13viewDidAppearyyFTj") } //@_$s11AppStoreKit21DiffablePagePresenterC13viewDidAppearyyFTj
+	public func viewWillAppear() { notWritten("_$s11AppStoreKit21DiffablePagePresenterC14viewWillAppearyyFTj") } //@_$s11AppStoreKit21DiffablePagePresenterC14viewWillAppearyyFTj
+	public var onApplySnapshot: JetEngine.SyncEvent<AppStoreKit.SnapshotUpdate<AppStoreKit.Shelf>> { get { notWritten("_$s11AppStoreKit21DiffablePagePresenterC15onApplySnapshot9JetEngine9SyncEventCyAA0I6UpdateVyAA5ShelfCGGvgTj") } } //@_$s11AppStoreKit21DiffablePagePresenterC15onApplySnapshot9JetEngine9SyncEventCyAA0I6UpdateVyAA5ShelfCGGvgTj
+	public final var onPerformAction: JetEngine.SyncEvent<(action: AppStoreKit.Action, sender: Any?)> { get { notWritten("_$s11AppStoreKit21DiffablePagePresenterC15onPerformAction9JetEngine9SyncEventCyAA0I0C6action_ypSg6sendertGvg") } } //@_$s11AppStoreKit21DiffablePagePresenterC15onPerformAction9JetEngine9SyncEventCyAA0I0C6action_ypSg6sendertGvg
+	public var paginationState: AppStoreKit.PaginatedPagePresenterState { get { notWritten("_$s11AppStoreKit21DiffablePagePresenterC15paginationStateAA09PaginatedefH0OvgTj") } } //@_$s11AppStoreKit21DiffablePagePresenterC15paginationStateAA09PaginatedefH0OvgTj
+	public func viewDidDisappear() { notWritten("_$s11AppStoreKit21DiffablePagePresenterC16viewDidDisappearyyFTj") } //@_$s11AppStoreKit21DiffablePagePresenterC16viewDidDisappearyyFTj
+	public func viewWillDisappear(forReason p0: JetEngine.ViewWillDisappearReason) { notWritten("_$s11AppStoreKit21DiffablePagePresenterC17viewWillDisappear9forReasony9JetEngine04ViewhiK0V_tFTj") } //@_$s11AppStoreKit21DiffablePagePresenterC17viewWillDisappear9forReasony9JetEngine04ViewhiK0V_tFTj
+	public func appExitedWhileAppeared() { notWritten("_$s11AppStoreKit21DiffablePagePresenterC22appExitedWhileAppearedyyFTj") } //@_$s11AppStoreKit21DiffablePagePresenterC22appExitedWhileAppearedyyFTj
+	public func appEnteredWhileAppeared() { notWritten("_$s11AppStoreKit21DiffablePagePresenterC23appEnteredWhileAppearedyyFTj") } //@_$s11AppStoreKit21DiffablePagePresenterC23appEnteredWhileAppearedyyFTj
+	public final var onPaginationStateChanged: JetEngine.SyncEvent<AppStoreKit.PaginatedPagePresenterState> { get { notWritten("_$s11AppStoreKit21DiffablePagePresenterC24onPaginationStateChanged9JetEngine9SyncEventCyAA09PaginatedefI0OGvg") } } //@_$s11AppStoreKit21DiffablePagePresenterC24onPaginationStateChanged9JetEngine9SyncEventCyAA09PaginatedefI0OGvg
 	public enum UpdatePhase { //@H type:DiffablePagePresenter.UpdatePhase
 		case error(any Swift.Error, (() -> ())?) //@_$s11AppStoreKit21DiffablePagePresenterC11UpdatePhaseO5erroryAEyx_Gs5Error_p_yycSgtcAGmAA09PaginatedE0RzAA011RefreshableE0RzAA010ShelfBasedE0RzAA05TimedE0Rz9JetEngine0E5ModelRzlFWC
 		case started //@_$s11AppStoreKit21DiffablePagePresenterC11UpdatePhaseO7startedyAEyx_GAGmAA09PaginatedE0RzAA011RefreshableE0RzAA010ShelfBasedE0RzAA05TimedE0Rz9JetEngine0E5ModelRzlFWC

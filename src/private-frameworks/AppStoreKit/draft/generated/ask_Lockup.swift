@@ -2,44 +2,45 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
 import ASKShims
 
 public class Lockup { //@H type:Lockup
-	public final var clickAction: AppStoreKit.Action? { get { notWritten("Lockup.clickAction") } } //@_$s11AppStoreKit6LockupC11clickActionAA0F0CSgvg
-	public final var ratingCount: Swift.String? { get { notWritten("Lockup.ratingCount") } } //@_$s11AppStoreKit6LockupC11ratingCountSSSgvg
-	public final var buttonAction: AppStoreKit.Action? { get { notWritten("Lockup.buttonAction") } } //@_$s11AppStoreKit6LockupC12buttonActionAA0F0CSgvg
-	public final var tertiaryTitle: Swift.String? { get { notWritten("Lockup.tertiaryTitle") } } //@_$s11AppStoreKit6LockupC13tertiaryTitleSSSgvg
-	public final var contextMenuData: AppStoreKit.LockupContextMenuData? { get { notWritten("Lockup.contextMenuData") } } //@_$s11AppStoreKit6LockupC15contextMenuDataAA0d7ContextfG0CSgvg
-	public final var isEditorsChoice: Swift.Bool { get { notWritten("Lockup.isEditorsChoice") } } //@_$s11AppStoreKit6LockupC15isEditorsChoiceSbvg
-	public final var developerTagline: Swift.String? { get { notWritten("Lockup.developerTagline") } } //@_$s11AppStoreKit6LockupC16developerTaglineSSSgvg
-	public final var editorialTagline: Swift.String? { get { notWritten("Lockup.editorialTagline") } } //@_$s11AppStoreKit6LockupC16editorialTaglineSSSgvg
-	public final var impressionMetrics: JetEngine.ImpressionMetrics? { get { notWritten("Lockup.impressionMetrics") } } //@_$s11AppStoreKit6LockupC17impressionMetrics9JetEngine010ImpressionF0VSgvg
-	public final var tertiaryTitleIcons: [Swift.String] { get { notWritten("Lockup.tertiaryTitleIcons") } } //@_$s11AppStoreKit6LockupC18tertiaryTitleIconsSaySSGvg
-	public final var tertiaryTitleAction: AppStoreKit.Action? { get { notWritten("Lockup.tertiaryTitleAction") } } //@_$s11AppStoreKit6LockupC19tertiaryTitleActionAA0G0CSgvg
-	public final var tertiaryIconPlacement: AppStoreKit.TertiaryIconPlacement { get { notWritten("Lockup.tertiaryIconPlacement") } } //@_$s11AppStoreKit6LockupC21tertiaryIconPlacementAA08TertiaryfG0Ovg
-	public final var offerDisplayProperties: AppStoreKit.OfferDisplayProperties? { get { notWritten("Lockup.offerDisplayProperties") } } //@_$s11AppStoreKit6LockupC22offerDisplayPropertiesAA05OfferfG0CSgvg
-	public final var icon: AppStoreKit.Artwork? { get { notWritten("Lockup.icon") } } //@_$s11AppStoreKit6LockupC4iconAA7ArtworkCSgvg
-	public final var title: Swift.String? { get { notWritten("Lockup.title") } } //@_$s11AppStoreKit6LockupC5titleSSSgvg
-	public final var rating: NSNumber? { get { notWritten("Lockup.rating") } } //@_$s11AppStoreKit6LockupC6ratingSo8NSNumberCSgvg
-	public var artwork: AppStoreKit.Artwork? { get { notWritten("Lockup.artwork") } } //@_$s11AppStoreKit6LockupC7artworkAA7ArtworkCSgvgTj
-	public final var heading: Swift.String? { get { notWritten("Lockup.heading") } } //@_$s11AppStoreKit6LockupC7headingSSSgvg
-	public final var ordinal: Swift.String? { get { notWritten("Lockup.ordinal") } } //@_$s11AppStoreKit6LockupC7ordinalSSSgvg
-	public final var children: [AppStoreKit.Lockup]? { get { notWritten("Lockup.children") } } //@_$s11AppStoreKit6LockupC8childrenSayACGSgvg
-	public final var subtitle: Swift.String? { get { notWritten("Lockup.subtitle") } } //@_$s11AppStoreKit6LockupC8subtitleSSSgvg
+	public final var clickAction: AppStoreKit.Action? { get { notWritten("_$s11AppStoreKit6LockupC11clickActionAA0F0CSgvg") } } //@_$s11AppStoreKit6LockupC11clickActionAA0F0CSgvg
+	public final var ratingCount: Swift.String? { get { notWritten("_$s11AppStoreKit6LockupC11ratingCountSSSgvg") } } //@_$s11AppStoreKit6LockupC11ratingCountSSSgvg
+	public final var buttonAction: AppStoreKit.Action? { get { notWritten("_$s11AppStoreKit6LockupC12buttonActionAA0F0CSgvg") } } //@_$s11AppStoreKit6LockupC12buttonActionAA0F0CSgvg
+	public final var tertiaryTitle: Swift.String? { get { notWritten("_$s11AppStoreKit6LockupC13tertiaryTitleSSSgvg") } } //@_$s11AppStoreKit6LockupC13tertiaryTitleSSSgvg
+	public final var contextMenuData: AppStoreKit.LockupContextMenuData? { get { notWritten("_$s11AppStoreKit6LockupC15contextMenuDataAA0d7ContextfG0CSgvg") } } //@_$s11AppStoreKit6LockupC15contextMenuDataAA0d7ContextfG0CSgvg
+	public final var isEditorsChoice: Swift.Bool { get { notWritten("_$s11AppStoreKit6LockupC15isEditorsChoiceSbvg") } } //@_$s11AppStoreKit6LockupC15isEditorsChoiceSbvg
+	public final var developerTagline: Swift.String? { get { notWritten("_$s11AppStoreKit6LockupC16developerTaglineSSSgvg") } } //@_$s11AppStoreKit6LockupC16developerTaglineSSSgvg
+	public final var editorialTagline: Swift.String? { get { notWritten("_$s11AppStoreKit6LockupC16editorialTaglineSSSgvg") } } //@_$s11AppStoreKit6LockupC16editorialTaglineSSSgvg
+	public final var impressionMetrics: JetEngine.ImpressionMetrics? { get { notWritten("_$s11AppStoreKit6LockupC17impressionMetrics9JetEngine010ImpressionF0VSgvg") } } //@_$s11AppStoreKit6LockupC17impressionMetrics9JetEngine010ImpressionF0VSgvg
+	public final var tertiaryTitleIcons: [Swift.String] { get { notWritten("_$s11AppStoreKit6LockupC18tertiaryTitleIconsSaySSGvg") } } //@_$s11AppStoreKit6LockupC18tertiaryTitleIconsSaySSGvg
+	public final var tertiaryTitleAction: AppStoreKit.Action? { get { notWritten("_$s11AppStoreKit6LockupC19tertiaryTitleActionAA0G0CSgvg") } } //@_$s11AppStoreKit6LockupC19tertiaryTitleActionAA0G0CSgvg
+	public final var tertiaryIconPlacement: AppStoreKit.TertiaryIconPlacement { get { notWritten("_$s11AppStoreKit6LockupC21tertiaryIconPlacementAA08TertiaryfG0Ovg") } } //@_$s11AppStoreKit6LockupC21tertiaryIconPlacementAA08TertiaryfG0Ovg
+	public final var offerDisplayProperties: AppStoreKit.OfferDisplayProperties? { get { notWritten("_$s11AppStoreKit6LockupC22offerDisplayPropertiesAA05OfferfG0CSgvg") } } //@_$s11AppStoreKit6LockupC22offerDisplayPropertiesAA05OfferfG0CSgvg
+	public final var icon: AppStoreKit.Artwork? { get { notWritten("_$s11AppStoreKit6LockupC4iconAA7ArtworkCSgvg") } } //@_$s11AppStoreKit6LockupC4iconAA7ArtworkCSgvg
+	public final var title: Swift.String? { get { notWritten("_$s11AppStoreKit6LockupC5titleSSSgvg") } } //@_$s11AppStoreKit6LockupC5titleSSSgvg
+	public final var rating: NSNumber? { get { notWritten("_$s11AppStoreKit6LockupC6ratingSo8NSNumberCSgvg") } } //@_$s11AppStoreKit6LockupC6ratingSo8NSNumberCSgvg
+	public var artwork: AppStoreKit.Artwork? { get { notWritten("_$s11AppStoreKit6LockupC7artworkAA7ArtworkCSgvgTj") } } //@_$s11AppStoreKit6LockupC7artworkAA7ArtworkCSgvgTj
+	public final var heading: Swift.String? { get { notWritten("_$s11AppStoreKit6LockupC7headingSSSgvg") } } //@_$s11AppStoreKit6LockupC7headingSSSgvg
+	public final var ordinal: Swift.String? { get { notWritten("_$s11AppStoreKit6LockupC7ordinalSSSgvg") } } //@_$s11AppStoreKit6LockupC7ordinalSSSgvg
+	public final var children: [AppStoreKit.Lockup]? { get { notWritten("_$s11AppStoreKit6LockupC8childrenSayACGSgvg") } } //@_$s11AppStoreKit6LockupC8childrenSayACGSgvg
+	public final var subtitle: Swift.String? { get { notWritten("_$s11AppStoreKit6LockupC8subtitleSSSgvg") } } //@_$s11AppStoreKit6LockupC8subtitleSSSgvg
 }
 
 extension AppStoreKit.Lockup: AppStoreKit.ArtworkModelProtocol { //@H _$s11AppStoreKit6LockupCAA20ArtworkModelProtocolAAWP

@@ -2,30 +2,31 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
 import ASKShims
 
 public class BreakoutDetails { //@H type:BreakoutDetails
-	public final var callToActionButtonAction: AppStoreKit.Action? { get { notWritten("BreakoutDetails.callToActionButtonAction") } } //@_$s11AppStoreKit15BreakoutDetailsC018callToActionButtonH0AA0H0CSgvg
-	public final var description: Swift.String? { get { notWritten("BreakoutDetails.description") } } //@_$s11AppStoreKit15BreakoutDetailsC11descriptionSSSgvg
-	public final var textAlignment: AppStoreKit.BreakoutDetails.TextAlignment { get { notWritten("BreakoutDetails.textAlignment") } } //@_$s11AppStoreKit15BreakoutDetailsC13textAlignmentAC04TextG0Ovg
-	public final var backgroundStyle: AppStoreKit.BreakoutDetails.BackgroundStyle { get { notWritten("BreakoutDetails.backgroundStyle") } } //@_$s11AppStoreKit15BreakoutDetailsC15backgroundStyleAC010BackgroundG0Ovg
-	public final var badgeColorOverride: NSColor? { get { notWritten("BreakoutDetails.badgeColorOverride") } } //@_$s11AppStoreKit15BreakoutDetailsC18badgeColorOverrideSo7NSColorCSgvg
-	public final var badge: AppStoreKit.BreakoutDetails.Badge { get { notWritten("BreakoutDetails.badge") } } //@_$s11AppStoreKit15BreakoutDetailsC5badgeAC5BadgeOvg
-	public final var title: Swift.String? { get { notWritten("BreakoutDetails.title") } } //@_$s11AppStoreKit15BreakoutDetailsC5titleSSSgvg
+	public final var callToActionButtonAction: AppStoreKit.Action? { get { notWritten("_$s11AppStoreKit15BreakoutDetailsC018callToActionButtonH0AA0H0CSgvg") } } //@_$s11AppStoreKit15BreakoutDetailsC018callToActionButtonH0AA0H0CSgvg
+	public final var description: Swift.String? { get { notWritten("_$s11AppStoreKit15BreakoutDetailsC11descriptionSSSgvg") } } //@_$s11AppStoreKit15BreakoutDetailsC11descriptionSSSgvg
+	public final var textAlignment: AppStoreKit.BreakoutDetails.TextAlignment { get { notWritten("_$s11AppStoreKit15BreakoutDetailsC13textAlignmentAC04TextG0Ovg") } } //@_$s11AppStoreKit15BreakoutDetailsC13textAlignmentAC04TextG0Ovg
+	public final var backgroundStyle: AppStoreKit.BreakoutDetails.BackgroundStyle { get { notWritten("_$s11AppStoreKit15BreakoutDetailsC15backgroundStyleAC010BackgroundG0Ovg") } } //@_$s11AppStoreKit15BreakoutDetailsC15backgroundStyleAC010BackgroundG0Ovg
+	public final var badgeColorOverride: NSColor? { get { notWritten("_$s11AppStoreKit15BreakoutDetailsC18badgeColorOverrideSo7NSColorCSgvg") } } //@_$s11AppStoreKit15BreakoutDetailsC18badgeColorOverrideSo7NSColorCSgvg
+	public final var badge: AppStoreKit.BreakoutDetails.Badge { get { notWritten("_$s11AppStoreKit15BreakoutDetailsC5badgeAC5BadgeOvg") } } //@_$s11AppStoreKit15BreakoutDetailsC5badgeAC5BadgeOvg
+	public final var title: Swift.String? { get { notWritten("_$s11AppStoreKit15BreakoutDetailsC5titleSSSgvg") } } //@_$s11AppStoreKit15BreakoutDetailsC5titleSSSgvg
 	public enum BackgroundStyle { //@H type:BreakoutDetails.BackgroundStyle
 		case dark //@_$s11AppStoreKit15BreakoutDetailsC15BackgroundStyleO4darkyA2EmFWC
 		case light //@_$s11AppStoreKit15BreakoutDetailsC15BackgroundStyleO5lightyA2EmFWC
@@ -40,7 +41,7 @@ public class BreakoutDetails { //@H type:BreakoutDetails
 		case center //@_$s11AppStoreKit15BreakoutDetailsC13TextAlignmentO6centeryA2EmFWC
 		case leading //@_$s11AppStoreKit15BreakoutDetailsC13TextAlignmentO7leadingyA2EmFWC
 		case trailing //@_$s11AppStoreKit15BreakoutDetailsC13TextAlignmentO8trailingyA2EmFWC
-		public func textAlignment(`in` p0: any JetUI.JetTraitEnvironment) -> NSTextAlignment { notWritten("BreakoutDetails.TextAlignment.textAlignment") } //@_$s11AppStoreKit15BreakoutDetailsC13TextAlignmentO04textG02inSo06NSTextG0V5JetUI0K16TraitEnvironment_p_tF
+		public func textAlignment(`in` p0: any JetUI.JetTraitEnvironment) -> NSTextAlignment { notWritten("_$s11AppStoreKit15BreakoutDetailsC13TextAlignmentO04textG02inSo06NSTextG0V5JetUI0K16TraitEnvironment_p_tF") } //@_$s11AppStoreKit15BreakoutDetailsC13TextAlignmentO04textG02inSo06NSTextG0V5JetUI0K16TraitEnvironment_p_tF
 	}
 }
 
@@ -48,7 +49,7 @@ extension AppStoreKit.BreakoutDetails.BackgroundStyle: Swift.Equatable { //@H _$
 } //@E _$s11AppStoreKit15BreakoutDetailsC15BackgroundStyleOSQAAMc
 
 extension AppStoreKit.BreakoutDetails.Badge: Swift.Equatable { //@H _$s11AppStoreKit15BreakoutDetailsC5BadgeOSQAAMc
-	public static func == (p0: AppStoreKit.BreakoutDetails.Badge, p1: AppStoreKit.BreakoutDetails.Badge) -> Swift.Bool { notWritten("AppStoreKit.BreakoutDetails.Badge.==") } //@_$s11AppStoreKit15BreakoutDetailsC5BadgeOSQAAMc
+	public static func == (p0: AppStoreKit.BreakoutDetails.Badge, p1: AppStoreKit.BreakoutDetails.Badge) -> Swift.Bool { notWritten("_$s11AppStoreKit15BreakoutDetailsC5BadgeOSQAAMc AppStoreKit.BreakoutDetails.Badge.==") } //@_$s11AppStoreKit15BreakoutDetailsC5BadgeOSQAAMc
 } //@E _$s11AppStoreKit15BreakoutDetailsC5BadgeOSQAAMc
 
 extension AppStoreKit.BreakoutDetails.TextAlignment: Swift.Equatable { //@H _$s11AppStoreKit15BreakoutDetailsC13TextAlignmentOSQAAMc

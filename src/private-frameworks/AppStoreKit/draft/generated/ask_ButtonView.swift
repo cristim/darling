@@ -2,17 +2,18 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
@@ -20,39 +21,39 @@ import ASKShims
 
 open class ButtonView: NSView { //@H type:ButtonView
 	public required init?(coder: NSCoder) { notWritten("ButtonView.init(coder:)") } //@type:ButtonView
-	public final var titleLabelView: AppStoreKit.DynamicTypeTextField { get { notWritten("ButtonView.titleLabelView") } } //@_$s11AppStoreKit10ButtonViewC010titleLabelE0AA20DynamicTypeTextFieldCvg
-	public static func makeRoundedButton() -> Self { notWritten("ButtonView.makeRoundedButton") } //@_$s11AppStoreKit10ButtonViewC011makeRoundedD0ACXDyFZ
-	public static func makeBorderlessButton() -> Self { notWritten("ButtonView.makeBorderlessButton") } //@_$s11AppStoreKit10ButtonViewC014makeBorderlessD0ACXDyFZ
-	open func updateTitleLabelViewAppearance() { notWritten("ButtonView.updateTitleLabelViewAppearance") } //@_$s11AppStoreKit10ButtonViewC016updateTitleLabelE10AppearanceyyFTq
-	public var background: AppStoreKit.ButtonView.Stateful<NSColor> { get { notWritten("ButtonView.background") } set { notWritten("ButtonView.background.set") } } //@_$s11AppStoreKit10ButtonViewC10backgroundAC8StatefulVy_So7NSColorCGvsTj
-	public var titleColor: AppStoreKit.ButtonView.Stateful<NSColor> { get { notWritten("ButtonView.titleColor") } set { notWritten("ButtonView.titleColor.set") } } //@_$s11AppStoreKit10ButtonViewC10titleColorAC8StatefulVy_So7NSColorCGvgTj
-	public var actionBlock: ((AppStoreKit.ButtonView) -> ())? { get { notWritten("ButtonView.actionBlock") } set { notWritten("ButtonView.actionBlock.set") } } //@_$s11AppStoreKit10ButtonViewC11actionBlockyACcSgvgTj
-	public static var defaultFont: NSFont { get { notWritten("ButtonView.defaultFont") } } //@_$s11AppStoreKit10ButtonViewC11defaultFontSo6NSFontCvgZ
-	public var maximumSize: CGSize { get { notWritten("ButtonView.maximumSize") } } //@_$s11AppStoreKit10ButtonViewC11maximumSizeSo6CGSizeVvgTj
-	public var minimumSize: CGSize { get { notWritten("ButtonView.minimumSize") } set { notWritten("ButtonView.minimumSize.set") } } //@_$s11AppStoreKit10ButtonViewC11minimumSizeSo6CGSizeVvgTj
-	public var currentState: AppStoreKit.ButtonView.State { get { notWritten("ButtonView.currentState") } } //@_$s11AppStoreKit10ButtonViewC12currentStateAC0G0OvgTj
-	open func sizeThatFits(_ p0: CGSize) -> CGSize { notWritten("ButtonView.sizeThatFits") } //@_$s11AppStoreKit10ButtonViewC12sizeThatFitsySo6CGSizeVAFFTq
-	public class func estimatedSize(fitting p0: CGSize, title p1: Swift.String, font p2: NSFont, layoutMargins p3: NSEdgeInsets, minimumSize p4: CGSize, maximumSize p5: CGSize, `in` p6: any JetUI.JetTraitEnvironment) -> CGSize { notWritten("ButtonView.estimatedSize") } //@_$s11AppStoreKit10ButtonViewC13estimatedSize7fitting5title4font13layoutMargins07minimumG007maximumG02inSo6CGSizeVAM_SSSo6NSFontCSo12NSEdgeInsetsVA2M5JetUI0T16TraitEnvironment_ptFZTj
-	public func titleLabelSize(fitting p0: CGSize) -> CGSize { notWritten("ButtonView.titleLabelSize") } //@_$s11AppStoreKit10ButtonViewC14titleLabelSize7fittingSo6CGSizeVAG_tFTj
-	public var wantsPillShape: Swift.Bool { get { notWritten("ButtonView.wantsPillShape") } set { notWritten("ButtonView.wantsPillShape.set") } } //@_$s11AppStoreKit10ButtonViewC14wantsPillShapeSbvsTj
-	public var attributedTitle: NSAttributedString { get { notWritten("ButtonView.attributedTitle") } set { notWritten("ButtonView.attributedTitle.set") } } //@_$s11AppStoreKit10ButtonViewC15attributedTitleSo18NSAttributedStringCvsTj
-	public var titleFontUseCase: JetUI.FontUseCase? { get { notWritten("ButtonView.titleFontUseCase") } set { notWritten("ButtonView.titleFontUseCase.set") } } //@_$s11AppStoreKit10ButtonViewC16titleFontUseCase5JetUI0ghI0OSgvsTj
-	public static var defaultMaximumSize: CGSize { get { notWritten("ButtonView.defaultMaximumSize") } } //@_$s11AppStoreKit10ButtonViewC18defaultMaximumSizeSo6CGSizeVvgZ
-	public static var defaultMinimumSize: CGSize { get { notWritten("ButtonView.defaultMinimumSize") } } //@_$s11AppStoreKit10ButtonViewC18defaultMinimumSizeSo6CGSizeVvgZ
-	public static var defaultLayoutMargins: NSEdgeInsets { get { notWritten("ButtonView.defaultLayoutMargins") } } //@_$s11AppStoreKit10ButtonViewC20defaultLayoutMarginsSo12NSEdgeInsetsVvgZ
-	public var includeLastBaselineMeasurement: Swift.Bool { get { notWritten("ButtonView.includeLastBaselineMeasurement") } set { notWritten("ButtonView.includeLastBaselineMeasurement.set") } } //@_$s11AppStoreKit10ButtonViewC30includeLastBaselineMeasurementSbvsTj
-	public var title: Swift.String { get { notWritten("ButtonView.title") } set { notWritten("ButtonView.title.set") } } //@_$s11AppStoreKit10ButtonViewC5titleSSvgTj
-	public init(useCase p0: JetUI.FontUseCase) { notWritten("ButtonView.init") } //@_$s11AppStoreKit10ButtonViewC7useCaseAC5JetUI07FontUseG0O_tcfC
-	public func sizeToFit() { notWritten("ButtonView.sizeToFit") } //@_$s11AppStoreKit10ButtonViewC9sizeToFityyFTj
+	public final var titleLabelView: AppStoreKit.DynamicTypeTextField { get { notWritten("_$s11AppStoreKit10ButtonViewC010titleLabelE0AA20DynamicTypeTextFieldCvg") } } //@_$s11AppStoreKit10ButtonViewC010titleLabelE0AA20DynamicTypeTextFieldCvg
+	public static func makeRoundedButton() -> Self { notWritten("_$s11AppStoreKit10ButtonViewC011makeRoundedD0ACXDyFZ") } //@_$s11AppStoreKit10ButtonViewC011makeRoundedD0ACXDyFZ
+	public static func makeBorderlessButton() -> Self { notWritten("_$s11AppStoreKit10ButtonViewC014makeBorderlessD0ACXDyFZ") } //@_$s11AppStoreKit10ButtonViewC014makeBorderlessD0ACXDyFZ
+	open func updateTitleLabelViewAppearance() { notWritten("_$s11AppStoreKit10ButtonViewC016updateTitleLabelE10AppearanceyyFTq") } //@_$s11AppStoreKit10ButtonViewC016updateTitleLabelE10AppearanceyyFTq
+	public var background: AppStoreKit.ButtonView.Stateful<NSColor> { get { notWritten("_$s11AppStoreKit10ButtonViewC10backgroundAC8StatefulVy_So7NSColorCGvsTj") } set { notWritten("_$s11AppStoreKit10ButtonViewC10backgroundAC8StatefulVy_So7NSColorCGvsTj") } } //@_$s11AppStoreKit10ButtonViewC10backgroundAC8StatefulVy_So7NSColorCGvsTj
+	public var titleColor: AppStoreKit.ButtonView.Stateful<NSColor> { get { notWritten("_$s11AppStoreKit10ButtonViewC10titleColorAC8StatefulVy_So7NSColorCGvgTj") } set { notWritten("_$s11AppStoreKit10ButtonViewC10titleColorAC8StatefulVy_So7NSColorCGvgTj") } } //@_$s11AppStoreKit10ButtonViewC10titleColorAC8StatefulVy_So7NSColorCGvgTj
+	public var actionBlock: ((AppStoreKit.ButtonView) -> ())? { get { notWritten("_$s11AppStoreKit10ButtonViewC11actionBlockyACcSgvgTj") } set { notWritten("_$s11AppStoreKit10ButtonViewC11actionBlockyACcSgvgTj") } } //@_$s11AppStoreKit10ButtonViewC11actionBlockyACcSgvgTj
+	public static var defaultFont: NSFont { get { notWritten("_$s11AppStoreKit10ButtonViewC11defaultFontSo6NSFontCvgZ") } } //@_$s11AppStoreKit10ButtonViewC11defaultFontSo6NSFontCvgZ
+	public var maximumSize: CGSize { get { notWritten("_$s11AppStoreKit10ButtonViewC11maximumSizeSo6CGSizeVvgTj") } } //@_$s11AppStoreKit10ButtonViewC11maximumSizeSo6CGSizeVvgTj
+	public var minimumSize: CGSize { get { notWritten("_$s11AppStoreKit10ButtonViewC11minimumSizeSo6CGSizeVvgTj") } set { notWritten("_$s11AppStoreKit10ButtonViewC11minimumSizeSo6CGSizeVvgTj") } } //@_$s11AppStoreKit10ButtonViewC11minimumSizeSo6CGSizeVvgTj
+	public var currentState: AppStoreKit.ButtonView.State { get { notWritten("_$s11AppStoreKit10ButtonViewC12currentStateAC0G0OvgTj") } } //@_$s11AppStoreKit10ButtonViewC12currentStateAC0G0OvgTj
+	open func sizeThatFits(_ p0: CGSize) -> CGSize { notWritten("_$s11AppStoreKit10ButtonViewC12sizeThatFitsySo6CGSizeVAFFTq") } //@_$s11AppStoreKit10ButtonViewC12sizeThatFitsySo6CGSizeVAFFTq
+	public class func estimatedSize(fitting p0: CGSize, title p1: Swift.String, font p2: NSFont, layoutMargins p3: NSEdgeInsets, minimumSize p4: CGSize, maximumSize p5: CGSize, `in` p6: any JetUI.JetTraitEnvironment) -> CGSize { notWritten("_$s11AppStoreKit10ButtonViewC13estimatedSize7fitting5title4font13layoutMargins07minimumG007maximumG02inSo6CGSizeVAM_SSSo6NSFontCSo12NSEdgeInsetsVA2M5JetUI0T16TraitEnvironment_ptFZTj") } //@_$s11AppStoreKit10ButtonViewC13estimatedSize7fitting5title4font13layoutMargins07minimumG007maximumG02inSo6CGSizeVAM_SSSo6NSFontCSo12NSEdgeInsetsVA2M5JetUI0T16TraitEnvironment_ptFZTj
+	public func titleLabelSize(fitting p0: CGSize) -> CGSize { notWritten("_$s11AppStoreKit10ButtonViewC14titleLabelSize7fittingSo6CGSizeVAG_tFTj") } //@_$s11AppStoreKit10ButtonViewC14titleLabelSize7fittingSo6CGSizeVAG_tFTj
+	public var wantsPillShape: Swift.Bool { get { notWritten("_$s11AppStoreKit10ButtonViewC14wantsPillShapeSbvsTj") } set { notWritten("_$s11AppStoreKit10ButtonViewC14wantsPillShapeSbvsTj") } } //@_$s11AppStoreKit10ButtonViewC14wantsPillShapeSbvsTj
+	public var attributedTitle: NSAttributedString { get { notWritten("_$s11AppStoreKit10ButtonViewC15attributedTitleSo18NSAttributedStringCvsTj") } set { notWritten("_$s11AppStoreKit10ButtonViewC15attributedTitleSo18NSAttributedStringCvsTj") } } //@_$s11AppStoreKit10ButtonViewC15attributedTitleSo18NSAttributedStringCvsTj
+	public var titleFontUseCase: JetUI.FontUseCase? { get { notWritten("_$s11AppStoreKit10ButtonViewC16titleFontUseCase5JetUI0ghI0OSgvsTj") } set { notWritten("_$s11AppStoreKit10ButtonViewC16titleFontUseCase5JetUI0ghI0OSgvsTj") } } //@_$s11AppStoreKit10ButtonViewC16titleFontUseCase5JetUI0ghI0OSgvsTj
+	public static var defaultMaximumSize: CGSize { get { notWritten("_$s11AppStoreKit10ButtonViewC18defaultMaximumSizeSo6CGSizeVvgZ") } } //@_$s11AppStoreKit10ButtonViewC18defaultMaximumSizeSo6CGSizeVvgZ
+	public static var defaultMinimumSize: CGSize { get { notWritten("_$s11AppStoreKit10ButtonViewC18defaultMinimumSizeSo6CGSizeVvgZ") } } //@_$s11AppStoreKit10ButtonViewC18defaultMinimumSizeSo6CGSizeVvgZ
+	public static var defaultLayoutMargins: NSEdgeInsets { get { notWritten("_$s11AppStoreKit10ButtonViewC20defaultLayoutMarginsSo12NSEdgeInsetsVvgZ") } } //@_$s11AppStoreKit10ButtonViewC20defaultLayoutMarginsSo12NSEdgeInsetsVvgZ
+	public var includeLastBaselineMeasurement: Swift.Bool { get { notWritten("_$s11AppStoreKit10ButtonViewC30includeLastBaselineMeasurementSbvsTj") } set { notWritten("_$s11AppStoreKit10ButtonViewC30includeLastBaselineMeasurementSbvsTj") } } //@_$s11AppStoreKit10ButtonViewC30includeLastBaselineMeasurementSbvsTj
+	public var title: Swift.String { get { notWritten("_$s11AppStoreKit10ButtonViewC5titleSSvgTj") } set { notWritten("_$s11AppStoreKit10ButtonViewC5titleSSvgTj") } } //@_$s11AppStoreKit10ButtonViewC5titleSSvgTj
+	public init(useCase p0: JetUI.FontUseCase) { notWritten("_$s11AppStoreKit10ButtonViewC7useCaseAC5JetUI07FontUseG0O_tcfC") } //@_$s11AppStoreKit10ButtonViewC7useCaseAC5JetUI07FontUseG0O_tcfC
+	public func sizeToFit() { notWritten("_$s11AppStoreKit10ButtonViewC9sizeToFityyFTj") } //@_$s11AppStoreKit10ButtonViewC9sizeToFityyFTj
 	public enum State { //@H type:ButtonView.State
 	}
 	public struct Stateful<T0_0> { //@H type:ButtonView.Stateful
-		public static var primaryTitle: AppStoreKit.ButtonView.Stateful<NSColor> { get { notWritten("ButtonView.Stateful.primaryTitle") } } //@_$s11AppStoreKit10ButtonViewC8StatefulV12primaryTitleAEy_So7NSColorCGvgZ
-		public static var roundedTitle: AppStoreKit.ButtonView.Stateful<NSColor> { get { notWritten("ButtonView.Stateful.roundedTitle") } } //@_$s11AppStoreKit10ButtonViewC8StatefulV12roundedTitleAEy_So7NSColorCGvgZ
-		public static var borderlessTitle: AppStoreKit.ButtonView.Stateful<NSColor> { get { notWritten("ButtonView.Stateful.borderlessTitle") } } //@_$s11AppStoreKit10ButtonViewC8StatefulV15borderlessTitleAEy_So7NSColorCGvgZ
-		public static var defaultBackground: AppStoreKit.ButtonView.Stateful<NSColor> { get { notWritten("ButtonView.Stateful.defaultBackground") } } //@_$s11AppStoreKit10ButtonViewC8StatefulV17defaultBackgroundAEy_So7NSColorCGvgZ
-		public func value(`for` p0: AppStoreKit.ButtonView.State) -> T0_0 { notWritten("ButtonView.Stateful.value") } //@_$s11AppStoreKit10ButtonViewC8StatefulV5value3forxAC5StateO_tF
-		public init(normal p0: T0_0, highlighted p1: T0_0?, disabled p2: T0_0?) { notWritten("ButtonView.Stateful.init") } //@_$s11AppStoreKit10ButtonViewC8StatefulV6normal11highlighted8disabledAEy_xGx_xSgAJtcfC
-		public var normal: T0_0 { get { notWritten("ButtonView.Stateful.normal") } } //@_$s11AppStoreKit10ButtonViewC8StatefulV6normalxvg
+		public static var primaryTitle: AppStoreKit.ButtonView.Stateful<NSColor> { get { notWritten("_$s11AppStoreKit10ButtonViewC8StatefulV12primaryTitleAEy_So7NSColorCGvgZ") } } //@_$s11AppStoreKit10ButtonViewC8StatefulV12primaryTitleAEy_So7NSColorCGvgZ
+		public static var roundedTitle: AppStoreKit.ButtonView.Stateful<NSColor> { get { notWritten("_$s11AppStoreKit10ButtonViewC8StatefulV12roundedTitleAEy_So7NSColorCGvgZ") } } //@_$s11AppStoreKit10ButtonViewC8StatefulV12roundedTitleAEy_So7NSColorCGvgZ
+		public static var borderlessTitle: AppStoreKit.ButtonView.Stateful<NSColor> { get { notWritten("_$s11AppStoreKit10ButtonViewC8StatefulV15borderlessTitleAEy_So7NSColorCGvgZ") } } //@_$s11AppStoreKit10ButtonViewC8StatefulV15borderlessTitleAEy_So7NSColorCGvgZ
+		public static var defaultBackground: AppStoreKit.ButtonView.Stateful<NSColor> { get { notWritten("_$s11AppStoreKit10ButtonViewC8StatefulV17defaultBackgroundAEy_So7NSColorCGvgZ") } } //@_$s11AppStoreKit10ButtonViewC8StatefulV17defaultBackgroundAEy_So7NSColorCGvgZ
+		public func value(`for` p0: AppStoreKit.ButtonView.State) -> T0_0 { notWritten("_$s11AppStoreKit10ButtonViewC8StatefulV5value3forxAC5StateO_tF") } //@_$s11AppStoreKit10ButtonViewC8StatefulV5value3forxAC5StateO_tF
+		public init(normal p0: T0_0, highlighted p1: T0_0?, disabled p2: T0_0?) { notWritten("_$s11AppStoreKit10ButtonViewC8StatefulV6normal11highlighted8disabledAEy_xGx_xSgAJtcfC") } //@_$s11AppStoreKit10ButtonViewC8StatefulV6normal11highlighted8disabledAEy_xGx_xSgAJtcfC
+		public var normal: T0_0 { get { notWritten("_$s11AppStoreKit10ButtonViewC8StatefulV6normalxvg") } } //@_$s11AppStoreKit10ButtonViewC8StatefulV6normalxvg
 	}
 }

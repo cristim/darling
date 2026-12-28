@@ -2,57 +2,59 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
 import ASKShims
 
 public class GameCenter { //@H type:GameCenter
-	public static func fetchGameRecord(`for` p0: GKPlayer, with p1: Swift.String) -> JetEngine.Promise<GKGameRecord> { notWritten("GameCenter.fetchGameRecord") } //@_$s11AppStoreKit10GameCenterC05fetchD6Record3for4with9JetEngine7PromiseCySo06GKGameG0CGSo8GKPlayerC_SStFZ
-	public static func withLocalPlayer(on p0: any JetEngine.TaskScheduler, _ p1: @escaping (GKLocalPlayer?) -> ()) { notWritten("GameCenter.withLocalPlayer") } //@_$s11AppStoreKit10GameCenterC15withLocalPlayer2on_y9JetEngine13TaskScheduler_p_ySo07GKLocalH0CSgctFZ
+	public static func fetchGameRecord(`for` p0: GKPlayer, with p1: Swift.String) -> JetEngine.Promise<GKGameRecord> { notWritten("_$s11AppStoreKit10GameCenterC05fetchD6Record3for4with9JetEngine7PromiseCySo06GKGameG0CGSo8GKPlayerC_SStFZ") } //@_$s11AppStoreKit10GameCenterC05fetchD6Record3for4with9JetEngine7PromiseCySo06GKGameG0CGSo8GKPlayerC_SStFZ
+	public static func withLocalPlayer(on p0: any JetEngine.TaskScheduler, _ p1: @escaping (GKLocalPlayer?) -> ()) { notWritten("_$s11AppStoreKit10GameCenterC15withLocalPlayer2on_y9JetEngine13TaskScheduler_p_ySo07GKLocalH0CSgctFZ") } //@_$s11AppStoreKit10GameCenterC15withLocalPlayer2on_y9JetEngine13TaskScheduler_p_ySo07GKLocalH0CSgctFZ
 }
 
 public class GameCenterAchievementsAction { //@H type:GameCenterAchievementsAction
-	public final var bundleId: Swift.String { get { notWritten("GameCenterAchievementsAction.bundleId") } } //@_$s11AppStoreKit28GameCenterAchievementsActionC8bundleIdSSvg
+	public final var bundleId: Swift.String { get { notWritten("_$s11AppStoreKit28GameCenterAchievementsActionC8bundleIdSSvg") } } //@_$s11AppStoreKit28GameCenterAchievementsActionC8bundleIdSSvg
 }
 
 public struct GameCenterAchievementsActionImplementation { //@H type:GameCenterAchievementsActionImplementation
-	public init() { notWritten("GameCenterAchievementsActionImplementation.init") } //@_$s11AppStoreKit42GameCenterAchievementsActionImplementationVACycfC
+	public init() { notWritten("_$s11AppStoreKit42GameCenterAchievementsActionImplementationVACycfC") } //@_$s11AppStoreKit42GameCenterAchievementsActionImplementationVACycfC
 }
 
 extension AppStoreKit.GameCenterAchievementsActionImplementation: JetEngine.ActionImplementation { //@H _$s11AppStoreKit42GameCenterAchievementsActionImplementationV9JetEngine0gH0AAMc
-	public typealias Action = Swift.Never //@_$s11AppStoreKit42GameCenterAchievementsActionImplementationV9JetEngine0gH0AAMc
+	public typealias Action = NotWrittenAction //@_$s11AppStoreKit42GameCenterAchievementsActionImplementationV9JetEngine0gH0AAMc
 	public typealias ObjectGraph = JetEngine.BaseObjectGraph //@_$s11AppStoreKit42GameCenterAchievementsActionImplementationV9JetEngine0gH0AAMc
+	public func perform(_ p0: NotWrittenAction, asPartOf p1: JetEngine.BaseObjectGraph) -> JetEngine.Promise<JetEngine.ActionOutcome> { notWritten("_$s11AppStoreKit42GameCenterAchievementsActionImplementationV9JetEngine0gH0AAMc AppStoreKit.GameCenterAchievementsActionImplementation.perform") } //@_$s11AppStoreKit42GameCenterAchievementsActionImplementationV9JetEngine0gH0AAMc
 } //@E _$s11AppStoreKit42GameCenterAchievementsActionImplementationV9JetEngine0gH0AAMc
 
 public struct GameCenterAchievementsPage { //@H type:GameCenterAchievementsPage
-	public var gameRecord: GKGameRecord { get { notWritten("GameCenterAchievementsPage.gameRecord") } } //@_$s11AppStoreKit26GameCenterAchievementsPageV10gameRecordSo06GKGameI0Cvg
+	public var gameRecord: GKGameRecord { get { notWritten("_$s11AppStoreKit26GameCenterAchievementsPageV10gameRecordSo06GKGameI0Cvg") } } //@_$s11AppStoreKit26GameCenterAchievementsPageV10gameRecordSo06GKGameI0Cvg
 }
 
 public class GameCenterDashboardAction { //@H type:GameCenterDashboardAction
 }
 
 public class GameCenterFriendRequestCoordinator { //@H type:GameCenterFriendRequestCoordinator
-	public final var onFriendRequestCountDidUpdate: JetEngine.SyncEvent<()> { get { notWritten("GameCenterFriendRequestCoordinator.onFriendRequestCountDidUpdate") } } //@_$s11AppStoreKit34GameCenterFriendRequestCoordinatorC02onfG14CountDidUpdate9JetEngine9SyncEventCyytGvg
-	public var currentFriendRequestCount: Swift.Int { get { notWritten("GameCenterFriendRequestCoordinator.currentFriendRequestCount") } } //@_$s11AppStoreKit34GameCenterFriendRequestCoordinatorC07currentfG5CountSivgTj
-	public func start() { notWritten("GameCenterFriendRequestCoordinator.start") } //@_$s11AppStoreKit34GameCenterFriendRequestCoordinatorC5startyyFTj
+	public final var onFriendRequestCountDidUpdate: JetEngine.SyncEvent<()> { get { notWritten("_$s11AppStoreKit34GameCenterFriendRequestCoordinatorC02onfG14CountDidUpdate9JetEngine9SyncEventCyytGvg") } } //@_$s11AppStoreKit34GameCenterFriendRequestCoordinatorC02onfG14CountDidUpdate9JetEngine9SyncEventCyytGvg
+	public var currentFriendRequestCount: Swift.Int { get { notWritten("_$s11AppStoreKit34GameCenterFriendRequestCoordinatorC07currentfG5CountSivgTj") } } //@_$s11AppStoreKit34GameCenterFriendRequestCoordinatorC07currentfG5CountSivgTj
+	public func start() { notWritten("_$s11AppStoreKit34GameCenterFriendRequestCoordinatorC5startyyFTj") } //@_$s11AppStoreKit34GameCenterFriendRequestCoordinatorC5startyyFTj
 }
 
 public class GameCenterPlayer { //@H type:GameCenterPlayer
-	public final var displayName: Swift.String? { get { notWritten("GameCenterPlayer.displayName") } } //@_$s11AppStoreKit16GameCenterPlayerC11displayNameSSSgvg
-	public final var alias: Swift.String? { get { notWritten("GameCenterPlayer.alias") } } //@_$s11AppStoreKit16GameCenterPlayerC5aliasSSSgvg
-	public var artwork: AppStoreKit.Artwork? { get { notWritten("GameCenterPlayer.artwork") } } //@_$s11AppStoreKit16GameCenterPlayerC7artworkAA7ArtworkCSgvgTj
+	public final var displayName: Swift.String? { get { notWritten("_$s11AppStoreKit16GameCenterPlayerC11displayNameSSSgvg") } } //@_$s11AppStoreKit16GameCenterPlayerC11displayNameSSSgvg
+	public final var alias: Swift.String? { get { notWritten("_$s11AppStoreKit16GameCenterPlayerC5aliasSSSgvg") } } //@_$s11AppStoreKit16GameCenterPlayerC5aliasSSSgvg
+	public var artwork: AppStoreKit.Artwork? { get { notWritten("_$s11AppStoreKit16GameCenterPlayerC7artworkAA7ArtworkCSgvgTj") } } //@_$s11AppStoreKit16GameCenterPlayerC7artworkAA7ArtworkCSgvgTj
 }
 
 extension AppStoreKit.GameCenterPlayer: AppStoreKit.ArtworkModelProtocol { //@H _$s11AppStoreKit16GameCenterPlayerCAA20ArtworkModelProtocolAAWP
@@ -62,62 +64,63 @@ extension AppStoreKit.GameCenterPlayer: JetEngine.ComponentModel { //@H _$s11App
 } //@E _$s11AppStoreKit16GameCenterPlayerC9JetEngine14ComponentModelAAMc
 
 public class GameCenterPlayerProfileAction { //@H type:GameCenterPlayerProfileAction
-	public final var playerId: Swift.String? { get { notWritten("GameCenterPlayerProfileAction.playerId") } } //@_$s11AppStoreKit29GameCenterPlayerProfileActionC8playerIdSSSgvg
+	public final var playerId: Swift.String? { get { notWritten("_$s11AppStoreKit29GameCenterPlayerProfileActionC8playerIdSSSgvg") } } //@_$s11AppStoreKit29GameCenterPlayerProfileActionC8playerIdSSSgvg
 }
 
 public struct GameCenterPlayerProfileFlowActionImplementation<T0_0> { //@H type:GameCenterPlayerProfileFlowActionImplementation
-	public init() { notWritten("GameCenterPlayerProfileFlowActionImplementation.init") } //@_$s11AppStoreKit47GameCenterPlayerProfileFlowActionImplementationVACyxGycfC
+	public init() { notWritten("_$s11AppStoreKit47GameCenterPlayerProfileFlowActionImplementationVACyxGycfC") } //@_$s11AppStoreKit47GameCenterPlayerProfileFlowActionImplementationVACyxGycfC
 }
 
 extension AppStoreKit.GameCenterPlayerProfileFlowActionImplementation: JetEngine.ActionImplementation { //@H _$s11AppStoreKit47GameCenterPlayerProfileFlowActionImplementationVyxG9JetEngine0iJ0AAMc
-	public typealias Action = Swift.Never //@_$s11AppStoreKit47GameCenterPlayerProfileFlowActionImplementationVyxG9JetEngine0iJ0AAMc
+	public typealias Action = NotWrittenAction //@_$s11AppStoreKit47GameCenterPlayerProfileFlowActionImplementationVyxG9JetEngine0iJ0AAMc
 	public typealias ObjectGraph = JetEngine.BaseObjectGraph //@_$s11AppStoreKit47GameCenterPlayerProfileFlowActionImplementationVyxG9JetEngine0iJ0AAMc
+	public func perform(_ p0: NotWrittenAction, asPartOf p1: JetEngine.BaseObjectGraph) -> JetEngine.Promise<JetEngine.ActionOutcome> { notWritten("_$s11AppStoreKit47GameCenterPlayerProfileFlowActionImplementationVyxG9JetEngine0iJ0AAMc AppStoreKit.GameCenterPlayerProfileFlowActionImplementation.perform") } //@_$s11AppStoreKit47GameCenterPlayerProfileFlowActionImplementationVyxG9JetEngine0iJ0AAMc
 } //@E _$s11AppStoreKit47GameCenterPlayerProfileFlowActionImplementationVyxG9JetEngine0iJ0AAMc
 
 public class GameCenterReengagement { //@H type:GameCenterReengagement
-	public final var badgeGlyph: Swift.String? { get { notWritten("GameCenterReengagement.badgeGlyph") } } //@_$s11AppStoreKit22GameCenterReengagementC10badgeGlyphSSSgvg
-	public var heroAction: AppStoreKit.Action? { get { notWritten("GameCenterReengagement.heroAction") } } //@_$s11AppStoreKit22GameCenterReengagementC10heroActionAA0H0CSgvgTj
-	public final var achievement: GameCenterUI.Achievement { get { notWritten("GameCenterReengagement.achievement") } } //@_$s11AppStoreKit22GameCenterReengagementC11achievement0dE2UI11AchievementVvg
-	public final var backgroundColor: NSColor { get { notWritten("GameCenterReengagement.backgroundColor") } } //@_$s11AppStoreKit22GameCenterReengagementC15backgroundColorSo7NSColorCvg
-	public final var backgroundArtwork: AppStoreKit.Artwork? { get { notWritten("GameCenterReengagement.backgroundArtwork") } } //@_$s11AppStoreKit22GameCenterReengagementC17backgroundArtworkAA0H0CSgvg
-	public final var badge: Swift.String? { get { notWritten("GameCenterReengagement.badge") } } //@_$s11AppStoreKit22GameCenterReengagementC5badgeSSSgvg
-	public final var title: Swift.String { get { notWritten("GameCenterReengagement.title") } } //@_$s11AppStoreKit22GameCenterReengagementC5titleSSvg
-	public final var lockup: AppStoreKit.Lockup? { get { notWritten("GameCenterReengagement.lockup") } } //@_$s11AppStoreKit22GameCenterReengagementC6lockupAA6LockupCSgvg
-	public final var subtitle: Swift.String? { get { notWritten("GameCenterReengagement.subtitle") } } //@_$s11AppStoreKit22GameCenterReengagementC8subtitleSSSgvg
+	public final var badgeGlyph: Swift.String? { get { notWritten("_$s11AppStoreKit22GameCenterReengagementC10badgeGlyphSSSgvg") } } //@_$s11AppStoreKit22GameCenterReengagementC10badgeGlyphSSSgvg
+	public var heroAction: AppStoreKit.Action? { get { notWritten("_$s11AppStoreKit22GameCenterReengagementC10heroActionAA0H0CSgvgTj") } } //@_$s11AppStoreKit22GameCenterReengagementC10heroActionAA0H0CSgvgTj
+	public final var achievement: GameCenterUI.Achievement { get { notWritten("_$s11AppStoreKit22GameCenterReengagementC11achievement0dE2UI11AchievementVvg") } } //@_$s11AppStoreKit22GameCenterReengagementC11achievement0dE2UI11AchievementVvg
+	public final var backgroundColor: NSColor { get { notWritten("_$s11AppStoreKit22GameCenterReengagementC15backgroundColorSo7NSColorCvg") } } //@_$s11AppStoreKit22GameCenterReengagementC15backgroundColorSo7NSColorCvg
+	public final var backgroundArtwork: AppStoreKit.Artwork? { get { notWritten("_$s11AppStoreKit22GameCenterReengagementC17backgroundArtworkAA0H0CSgvg") } } //@_$s11AppStoreKit22GameCenterReengagementC17backgroundArtworkAA0H0CSgvg
+	public final var badge: Swift.String? { get { notWritten("_$s11AppStoreKit22GameCenterReengagementC5badgeSSSgvg") } } //@_$s11AppStoreKit22GameCenterReengagementC5badgeSSSgvg
+	public final var title: Swift.String { get { notWritten("_$s11AppStoreKit22GameCenterReengagementC5titleSSvg") } } //@_$s11AppStoreKit22GameCenterReengagementC5titleSSvg
+	public final var lockup: AppStoreKit.Lockup? { get { notWritten("_$s11AppStoreKit22GameCenterReengagementC6lockupAA6LockupCSgvg") } } //@_$s11AppStoreKit22GameCenterReengagementC6lockupAA6LockupCSgvg
+	public final var subtitle: Swift.String? { get { notWritten("_$s11AppStoreKit22GameCenterReengagementC8subtitleSSSgvg") } } //@_$s11AppStoreKit22GameCenterReengagementC8subtitleSSSgvg
 }
 
 extension AppStoreKit.GameCenterReengagement: JetEngine.ComponentModel { //@H _$s11AppStoreKit22GameCenterReengagementC9JetEngine14ComponentModelAAMc
 } //@E _$s11AppStoreKit22GameCenterReengagementC9JetEngine14ComponentModelAAMc
 
 public struct GameCenterReengagementLayout { //@H type:GameCenterReengagementLayout
-	public func placeChildren(relativeTo p0: CGRect, `in` p1: any JetUI.JetTraitEnvironment) -> JetUI.LayoutRect { notWritten("GameCenterReengagementLayout.placeChildren") } //@_$s11AppStoreKit28GameCenterReengagementLayoutV13placeChildren10relativeTo2in5JetUI0G4RectVSo6CGRectV_AG0M16TraitEnvironment_ptF
-	public init(metrics p0: AppStoreKit.GameCenterReengagementLayout.Metrics, badgeGlyph p1: (any JetUI.LayoutView)?, badgeLabel p2: any JetUI.LayoutTextView, titleLabel p3: any JetUI.LayoutTextView, subtitleLabel p4: any JetUI.LayoutTextView, heroContent p5: any JetUI.LayoutView, separator p6: (any JetUI.LayoutView)?, footer p7: any JetUI.LayoutView) { notWritten("GameCenterReengagementLayout.init") } //@_$s11AppStoreKit28GameCenterReengagementLayoutV7metrics10badgeGlyph0I5Label05titleK008subtitleK011heroContent9separator6footerA2C7MetricsV_5JetUI0G4View_pSgAN0g4TextU0_pAnQ_pAnQ_pAnO_pApnO_ptcfC
+	public func placeChildren(relativeTo p0: CGRect, `in` p1: any JetUI.JetTraitEnvironment) -> JetUI.LayoutRect { notWritten("_$s11AppStoreKit28GameCenterReengagementLayoutV13placeChildren10relativeTo2in5JetUI0G4RectVSo6CGRectV_AG0M16TraitEnvironment_ptF") } //@_$s11AppStoreKit28GameCenterReengagementLayoutV13placeChildren10relativeTo2in5JetUI0G4RectVSo6CGRectV_AG0M16TraitEnvironment_ptF
+	public init(metrics p0: AppStoreKit.GameCenterReengagementLayout.Metrics, badgeGlyph p1: (any JetUI.LayoutView)?, badgeLabel p2: any JetUI.LayoutTextView, titleLabel p3: any JetUI.LayoutTextView, subtitleLabel p4: any JetUI.LayoutTextView, heroContent p5: any JetUI.LayoutView, separator p6: (any JetUI.LayoutView)?, footer p7: any JetUI.LayoutView) { notWritten("_$s11AppStoreKit28GameCenterReengagementLayoutV7metrics10badgeGlyph0I5Label05titleK008subtitleK011heroContent9separator6footerA2C7MetricsV_5JetUI0G4View_pSgAN0g4TextU0_pAnQ_pAnQ_pAnO_pApnO_ptcfC") } //@_$s11AppStoreKit28GameCenterReengagementLayoutV7metrics10badgeGlyph0I5Label05titleK008subtitleK011heroContent9separator6footerA2C7MetricsV_5JetUI0G4View_pSgAN0g4TextU0_pAnQ_pAnQ_pAnO_pApnO_ptcfC
 	public struct Metrics { //@H type:GameCenterReengagementLayout.Metrics
-		public init(layoutMargins p0: NSEdgeInsets, shelfTopSpace p1: any JetUI.AnyDimension, badgeGlyphSpace p2: any JetUI.AnyDimension, badgeTopSpace p3: any JetUI.AnyDimension, titleTopSpace p4: any JetUI.AnyDimension, subtitleTopSpace p5: any JetUI.AnyDimension, heroContentTopSpace p6: any JetUI.AnyDimension, separatorTopSpace p7: any JetUI.AnyDimension, footerTopSpace p8: any JetUI.AnyDimension, footerBottomSpace p9: any JetUI.AnyDimension, maxColumnWidth p10: any JetUI.AnyDimension, columnSpace p11: any JetUI.AnyDimension, maxHeight p12: any JetUI.AnyDimension) { notWritten("GameCenterReengagementLayout.Metrics.init") } //@_$s11AppStoreKit28GameCenterReengagementLayoutV7MetricsV13layoutMargins13shelfTopSpace010badgeGlyphM00nlM005titlelM008subtitlelM0011heroContentlM009separatorlM006footerlM00u6BottomM014maxColumnWidth06columnM00W6HeightAESo12NSEdgeInsetsV_5JetUI12AnyDimension_pAuV_pAuV_pAuV_pAuV_pAuV_pAuV_pAuV_pAuV_pAuV_pAuV_pAuV_ptcfC
-		public var maxHeight: any JetUI.AnyDimension { get { notWritten("GameCenterReengagementLayout.Metrics.maxHeight") } } //@_$s11AppStoreKit28GameCenterReengagementLayoutV7MetricsV9maxHeight5JetUI12AnyDimension_pvg
+		public init(layoutMargins p0: NSEdgeInsets, shelfTopSpace p1: any JetUI.AnyDimension, badgeGlyphSpace p2: any JetUI.AnyDimension, badgeTopSpace p3: any JetUI.AnyDimension, titleTopSpace p4: any JetUI.AnyDimension, subtitleTopSpace p5: any JetUI.AnyDimension, heroContentTopSpace p6: any JetUI.AnyDimension, separatorTopSpace p7: any JetUI.AnyDimension, footerTopSpace p8: any JetUI.AnyDimension, footerBottomSpace p9: any JetUI.AnyDimension, maxColumnWidth p10: any JetUI.AnyDimension, columnSpace p11: any JetUI.AnyDimension, maxHeight p12: any JetUI.AnyDimension) { notWritten("_$s11AppStoreKit28GameCenterReengagementLayoutV7MetricsV13layoutMargins13shelfTopSpace010badgeGlyphM00nlM005titlelM008subtitlelM0011heroContentlM009separatorlM006footerlM00u6BottomM014maxColumnWidth06columnM00W6HeightAESo12NSEdgeInsetsV_5JetUI12AnyDimension_pAuV_pAuV_pAuV_pAuV_pAuV_pAuV_pAuV_pAuV_pAuV_pAuV_pAuV_ptcfC") } //@_$s11AppStoreKit28GameCenterReengagementLayoutV7MetricsV13layoutMargins13shelfTopSpace010badgeGlyphM00nlM005titlelM008subtitlelM0011heroContentlM009separatorlM006footerlM00u6BottomM014maxColumnWidth06columnM00W6HeightAESo12NSEdgeInsetsV_5JetUI12AnyDimension_pAuV_pAuV_pAuV_pAuV_pAuV_pAuV_pAuV_pAuV_pAuV_pAuV_pAuV_ptcfC
+		public var maxHeight: any JetUI.AnyDimension { get { notWritten("_$s11AppStoreKit28GameCenterReengagementLayoutV7MetricsV9maxHeight5JetUI12AnyDimension_pvg") } } //@_$s11AppStoreKit28GameCenterReengagementLayoutV7MetricsV9maxHeight5JetUI12AnyDimension_pvg
 	}
 }
 
 public enum GamesUIDeepLinkTarget { //@H type:GamesUIDeepLinkTarget
-	public var deepLinkURL: Foundation.URL? { get { notWritten("GamesUIDeepLinkTarget.deepLinkURL") } } //@_$s11AppStoreKit21GamesUIDeepLinkTargetO04deepF3URL10Foundation0I0VSgvg
+	public var deepLinkURL: Foundation.URL? { get { notWritten("_$s11AppStoreKit21GamesUIDeepLinkTargetO04deepF3URL10Foundation0I0VSgvg") } } //@_$s11AppStoreKit21GamesUIDeepLinkTargetO04deepF3URL10Foundation0I0VSgvg
 }
 
 open class GenericDiffablePagePresenter { //@H type:GenericDiffablePagePresenter
-	public init(objectGraph p0: JetEngine.BaseObjectGraph, personalizationProvider p1: AppStoreKit.PersonalizationDataProvider?, sidePackedPage p2: AppStoreKit.GenericPage?, sidePackedPageRenderMetrics p3: JetEngine.PageRenderMetricsPresenter?, pageUrl p4: Foundation.URL?) { notWritten("GenericDiffablePagePresenter.init") } //@_$s11AppStoreKit28GenericDiffablePagePresenterC11objectGraph23personalizationProvider010sidePackedF00lmF13RenderMetrics7pageUrlAC9JetEngine010BaseObjectI0C_AA019PersonalizationDataK0CSgAA0dF0CSgAI0fnoG0CSg10Foundation3URLVSgtcfc
-	public var uber: AppStoreKit.Artwork? { get { notWritten("GenericDiffablePagePresenter.uber") } } //@_$s11AppStoreKit28GenericDiffablePagePresenterC4uberAA7ArtworkCSgvgTj
-	public var pageTitle: Swift.String? { get { notWritten("GenericDiffablePagePresenter.pageTitle") } } //@_$s11AppStoreKit28GenericDiffablePagePresenterC9pageTitleSSSgvgTj
+	public init(objectGraph p0: JetEngine.BaseObjectGraph, personalizationProvider p1: AppStoreKit.PersonalizationDataProvider?, sidePackedPage p2: AppStoreKit.GenericPage?, sidePackedPageRenderMetrics p3: JetEngine.PageRenderMetricsPresenter?, pageUrl p4: Foundation.URL?) { notWritten("_$s11AppStoreKit28GenericDiffablePagePresenterC11objectGraph23personalizationProvider010sidePackedF00lmF13RenderMetrics7pageUrlAC9JetEngine010BaseObjectI0C_AA019PersonalizationDataK0CSgAA0dF0CSgAI0fnoG0CSg10Foundation3URLVSgtcfc") } //@_$s11AppStoreKit28GenericDiffablePagePresenterC11objectGraph23personalizationProvider010sidePackedF00lmF13RenderMetrics7pageUrlAC9JetEngine010BaseObjectI0C_AA019PersonalizationDataK0CSgAA0dF0CSgAI0fnoG0CSg10Foundation3URLVSgtcfc
+	public var uber: AppStoreKit.Artwork? { get { notWritten("_$s11AppStoreKit28GenericDiffablePagePresenterC4uberAA7ArtworkCSgvgTj") } } //@_$s11AppStoreKit28GenericDiffablePagePresenterC4uberAA7ArtworkCSgvgTj
+	public var pageTitle: Swift.String? { get { notWritten("_$s11AppStoreKit28GenericDiffablePagePresenterC9pageTitleSSSgvgTj") } } //@_$s11AppStoreKit28GenericDiffablePagePresenterC9pageTitleSSSgvgTj
 }
 
 public class GenericPage { //@H type:GenericPage
-	public final var presentationOptions: ASKPagePresentationOptions { get { notWritten("GenericPage.presentationOptions") } } //@_$s11AppStoreKit11GenericPageC19presentationOptionsSo019ASKPagePresentationG0Vvg
-	public var uber: AppStoreKit.Artwork? { get { notWritten("GenericPage.uber") } } //@_$s11AppStoreKit11GenericPageC4uberAA7ArtworkCSgvgTj
+	public final var presentationOptions: ASKPagePresentationOptions { get { notWritten("_$s11AppStoreKit11GenericPageC19presentationOptionsSo019ASKPagePresentationG0Vvg") } } //@_$s11AppStoreKit11GenericPageC19presentationOptionsSo019ASKPagePresentationG0Vvg
+	public var uber: AppStoreKit.Artwork? { get { notWritten("_$s11AppStoreKit11GenericPageC4uberAA7ArtworkCSgvgTj") } } //@_$s11AppStoreKit11GenericPageC4uberAA7ArtworkCSgvgTj
 }
 
 extension AppStoreKit.GenericPage: AppStoreKit.ShelfBasedPage { //@H _$s11AppStoreKit11GenericPageCAA010ShelfBasedE0AAWP
 } //@E _$s11AppStoreKit11GenericPageCAA010ShelfBasedE0AAWP
 
 open class GenericPagePresenter { //@H type:GenericPagePresenter
-	public init(objectGraph p0: JetEngine.BaseObjectGraph, personalizationProvider p1: AppStoreKit.PersonalizationDataProvider?, page p2: AppStoreKit.GenericPage?, pageUrl p3: Foundation.URL?, supportsFastImpressions p4: Swift.Bool, adLifecycleMetricReporter p5: (any AppStoreKit.AdvertLifecycleMetricsReporter)?) { notWritten("GenericPagePresenter.init") } //@_$s11AppStoreKit20GenericPagePresenterC11objectGraph23personalizationProvider4page0K3Url23supportsFastImpressions25adLifecycleMetricReporterAC9JetEngine010BaseObjectH0C_AA019PersonalizationDataJ0CSgAA0dE0CSg10Foundation3URLVSgSbAA06Advertq7MetricsS0_pSgtcfc
+	public init(objectGraph p0: JetEngine.BaseObjectGraph, personalizationProvider p1: AppStoreKit.PersonalizationDataProvider?, page p2: AppStoreKit.GenericPage?, pageUrl p3: Foundation.URL?, supportsFastImpressions p4: Swift.Bool, adLifecycleMetricReporter p5: (any AppStoreKit.AdvertLifecycleMetricsReporter)?) { notWritten("_$s11AppStoreKit20GenericPagePresenterC11objectGraph23personalizationProvider4page0K3Url23supportsFastImpressions25adLifecycleMetricReporterAC9JetEngine010BaseObjectH0C_AA019PersonalizationDataJ0CSgAA0dE0CSg10Foundation3URLVSgSbAA06Advertq7MetricsS0_pSgtcfc") } //@_$s11AppStoreKit20GenericPagePresenterC11objectGraph23personalizationProvider4page0K3Url23supportsFastImpressions25adLifecycleMetricReporterAC9JetEngine010BaseObjectH0C_AA019PersonalizationDataJ0CSgAA0dE0CSg10Foundation3URLVSgSbAA06Advertq7MetricsS0_pSgtcfc
 }
 
 public protocol GenericPagePresenterView: AppStoreKit.RefreshingPresenterView, AppStoreKit.ShelfPresenterView, AppStoreKit.PaginatedPresenterView { //@H type:GenericPagePresenterView

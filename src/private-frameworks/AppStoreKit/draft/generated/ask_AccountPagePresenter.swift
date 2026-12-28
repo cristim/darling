@@ -2,45 +2,46 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
 import ASKShims
 
 open class AccountPagePresenter { //@H type:AccountPagePresenter
-	public func wantsAppAdoptionHeader(`for` p0: Swift.Int) -> Swift.Bool { notWritten("AccountPagePresenter.wantsAppAdoptionHeader") } //@_$s11AppStoreKit20AccountPagePresenterC05wantsA14AdoptionHeader3forSbSi_tFTj
-	public init(objectGraph p0: JetEngine.BaseObjectGraph, accountStore p1: ACAccountStore, appStateController p2: any AppStoreKit.AppStateController, purchaseHistory p3: any AppStoreKit.PurchaseHistoryProtocol, appleSilicon p4: AppStoreKit.AppleSilicon, gameCenterFriendRequestCoordinator p5: AppStoreKit.GameCenterFriendRequestCoordinator, bag p6: AppStoreKit.ASKBagContract) { notWritten("AccountPagePresenter.init") } //@_$s11AppStoreKit20AccountPagePresenterC11objectGraph07accountB018appStateController15purchaseHistory12appleSilicon34gameCenterFriendRequestCoordinator3bagAC9JetEngine010BaseObjectH0C_So09ACAccountB0CAA0akL0_pAA08PurchaseN8Protocol_pAA05AppleP0CAA04GamerstU0CAA14ASKBagContractCtcfc
-	public func hidePurchase(at p0: Foundation.IndexPath) { notWritten("AccountPagePresenter.hidePurchase") } //@_$s11AppStoreKit20AccountPagePresenterC12hidePurchase2aty10Foundation9IndexPathV_tFTj
-	public func profileImage(`for` p0: AMSFamilyMember) -> NSImage? { notWritten("AccountPagePresenter.profileImage") } //@_$s11AppStoreKit20AccountPagePresenterC12profileImage3forSo7NSImageCSgSo15AMSFamilyMemberC_tFTj
-	public var familyMembers: [AMSFamilyMember]? { get { notWritten("AccountPagePresenter.familyMembers") } } //@_$s11AppStoreKit20AccountPagePresenterC13familyMembersSaySo15AMSFamilyMemberCGSgvgTj
-	public var headerButtons: AppStoreKit.AccountPagePresenter.HeaderButtons { get { notWritten("AccountPagePresenter.headerButtons") } } //@_$s11AppStoreKit20AccountPagePresenterC13headerButtonsAC06HeaderH0VvgTj
-	public var canHidePurchases: Swift.Bool { get { notWritten("AccountPagePresenter.canHidePurchases") } } //@_$s11AppStoreKit20AccountPagePresenterC16canHidePurchasesSbvgTj
-	public var hasAdoptableApps: Swift.Bool { get { notWritten("AccountPagePresenter.hasAdoptableApps") } } //@_$s11AppStoreKit20AccountPagePresenterC16hasAdoptableAppsSbvgTj
-	public var hasFamilyMembers: Swift.Bool { get { notWritten("AccountPagePresenter.hasFamilyMembers") } } //@_$s11AppStoreKit20AccountPagePresenterC16hasFamilyMembersSbvgTj
-	public func uninstallPurchase(at p0: Foundation.IndexPath) { notWritten("AccountPagePresenter.uninstallPurchase") } //@_$s11AppStoreKit20AccountPagePresenterC17uninstallPurchase2aty10Foundation9IndexPathV_tFTj
-	public func canUninstallPurchase(at p0: Foundation.IndexPath) -> Swift.Bool { notWritten("AccountPagePresenter.canUninstallPurchase") } //@_$s11AppStoreKit20AccountPagePresenterC20canUninstallPurchase2atSb10Foundation9IndexPathV_tFTj
-	public var selectedFamilyMember: AMSFamilyMember? { get { notWritten("AccountPagePresenter.selectedFamilyMember") } } //@_$s11AppStoreKit20AccountPagePresenterC20selectedFamilyMemberSo09AMSFamilyI0CSgvgTj
-	public func platformSwitcherTitle(`for` p0: Swift.Int) -> Swift.String { notWritten("AccountPagePresenter.platformSwitcherTitle") } //@_$s11AppStoreKit20AccountPagePresenterC21platformSwitcherTitle3forSSSi_tFTj
-	public var purchasesSectionIndex: Swift.Int? { get { notWritten("AccountPagePresenter.purchasesSectionIndex") } } //@_$s11AppStoreKit20AccountPagePresenterC21purchasesSectionIndexSiSgvgTj
-	public var selectedPlatformIndex: Swift.Int { get { notWritten("AccountPagePresenter.selectedPlatformIndex") } set { notWritten("AccountPagePresenter.selectedPlatformIndex.set") } } //@_$s11AppStoreKit20AccountPagePresenterC21selectedPlatformIndexSivgTj
-	public func wantsPlatformSwitcher(`for` p0: Swift.Int) -> Swift.Bool { notWritten("AccountPagePresenter.wantsPlatformSwitcher") } //@_$s11AppStoreKit20AccountPagePresenterC21wantsPlatformSwitcher3forSbSi_tFTj
-	public var platformSwitcherLabels: [Swift.String] { get { notWritten("AccountPagePresenter.platformSwitcherLabels") } } //@_$s11AppStoreKit20AccountPagePresenterC22platformSwitcherLabelsSaySSGvgTj
-	public func wantsFamilyMemberPicker(`for` p0: Swift.Int) -> Swift.Bool { notWritten("AccountPagePresenter.wantsFamilyMemberPicker") } //@_$s11AppStoreKit20AccountPagePresenterC23wantsFamilyMemberPicker3forSbSi_tFTj
-	public var view: (any AppStoreKit.AccountPagePresenterView)? { get { notWritten("AccountPagePresenter.view") } set { notWritten("AccountPagePresenter.view.set") } } //@_$s11AppStoreKit20AccountPagePresenterC4viewAA0deF4View_pSgvsTj
-	public func select(familyMember p0: AMSFamilyMember?, andUse p1: any AppStoreKit.AppStateController) { notWritten("AccountPagePresenter.select") } //@_$s11AppStoreKit20AccountPagePresenterC6select12familyMember6andUseySo09AMSFamilyI0CSg_AA0A15StateController_ptFTj
-	public var pageTitle: Swift.String { get { notWritten("AccountPagePresenter.pageTitle") } } //@_$s11AppStoreKit20AccountPagePresenterC9pageTitleSSvgTj
+	public func wantsAppAdoptionHeader(`for` p0: Swift.Int) -> Swift.Bool { notWritten("_$s11AppStoreKit20AccountPagePresenterC05wantsA14AdoptionHeader3forSbSi_tFTj") } //@_$s11AppStoreKit20AccountPagePresenterC05wantsA14AdoptionHeader3forSbSi_tFTj
+	public init(objectGraph p0: JetEngine.BaseObjectGraph, accountStore p1: ACAccountStore, appStateController p2: any AppStoreKit.AppStateController, purchaseHistory p3: any AppStoreKit.PurchaseHistoryProtocol, appleSilicon p4: AppStoreKit.AppleSilicon, gameCenterFriendRequestCoordinator p5: AppStoreKit.GameCenterFriendRequestCoordinator, bag p6: AppStoreKit.ASKBagContract) { notWritten("_$s11AppStoreKit20AccountPagePresenterC11objectGraph07accountB018appStateController15purchaseHistory12appleSilicon34gameCenterFriendRequestCoordinator3bagAC9JetEngine010BaseObjectH0C_So09ACAccountB0CAA0akL0_pAA08PurchaseN8Protocol_pAA05AppleP0CAA04GamerstU0CAA14ASKBagContractCtcfc") } //@_$s11AppStoreKit20AccountPagePresenterC11objectGraph07accountB018appStateController15purchaseHistory12appleSilicon34gameCenterFriendRequestCoordinator3bagAC9JetEngine010BaseObjectH0C_So09ACAccountB0CAA0akL0_pAA08PurchaseN8Protocol_pAA05AppleP0CAA04GamerstU0CAA14ASKBagContractCtcfc
+	public func hidePurchase(at p0: Foundation.IndexPath) { notWritten("_$s11AppStoreKit20AccountPagePresenterC12hidePurchase2aty10Foundation9IndexPathV_tFTj") } //@_$s11AppStoreKit20AccountPagePresenterC12hidePurchase2aty10Foundation9IndexPathV_tFTj
+	public func profileImage(`for` p0: AMSFamilyMember) -> NSImage? { notWritten("_$s11AppStoreKit20AccountPagePresenterC12profileImage3forSo7NSImageCSgSo15AMSFamilyMemberC_tFTj") } //@_$s11AppStoreKit20AccountPagePresenterC12profileImage3forSo7NSImageCSgSo15AMSFamilyMemberC_tFTj
+	public var familyMembers: [AMSFamilyMember]? { get { notWritten("_$s11AppStoreKit20AccountPagePresenterC13familyMembersSaySo15AMSFamilyMemberCGSgvgTj") } } //@_$s11AppStoreKit20AccountPagePresenterC13familyMembersSaySo15AMSFamilyMemberCGSgvgTj
+	public var headerButtons: AppStoreKit.AccountPagePresenter.HeaderButtons { get { notWritten("_$s11AppStoreKit20AccountPagePresenterC13headerButtonsAC06HeaderH0VvgTj") } } //@_$s11AppStoreKit20AccountPagePresenterC13headerButtonsAC06HeaderH0VvgTj
+	public var canHidePurchases: Swift.Bool { get { notWritten("_$s11AppStoreKit20AccountPagePresenterC16canHidePurchasesSbvgTj") } } //@_$s11AppStoreKit20AccountPagePresenterC16canHidePurchasesSbvgTj
+	public var hasAdoptableApps: Swift.Bool { get { notWritten("_$s11AppStoreKit20AccountPagePresenterC16hasAdoptableAppsSbvgTj") } } //@_$s11AppStoreKit20AccountPagePresenterC16hasAdoptableAppsSbvgTj
+	public var hasFamilyMembers: Swift.Bool { get { notWritten("_$s11AppStoreKit20AccountPagePresenterC16hasFamilyMembersSbvgTj") } } //@_$s11AppStoreKit20AccountPagePresenterC16hasFamilyMembersSbvgTj
+	public func uninstallPurchase(at p0: Foundation.IndexPath) { notWritten("_$s11AppStoreKit20AccountPagePresenterC17uninstallPurchase2aty10Foundation9IndexPathV_tFTj") } //@_$s11AppStoreKit20AccountPagePresenterC17uninstallPurchase2aty10Foundation9IndexPathV_tFTj
+	public func canUninstallPurchase(at p0: Foundation.IndexPath) -> Swift.Bool { notWritten("_$s11AppStoreKit20AccountPagePresenterC20canUninstallPurchase2atSb10Foundation9IndexPathV_tFTj") } //@_$s11AppStoreKit20AccountPagePresenterC20canUninstallPurchase2atSb10Foundation9IndexPathV_tFTj
+	public var selectedFamilyMember: AMSFamilyMember? { get { notWritten("_$s11AppStoreKit20AccountPagePresenterC20selectedFamilyMemberSo09AMSFamilyI0CSgvgTj") } } //@_$s11AppStoreKit20AccountPagePresenterC20selectedFamilyMemberSo09AMSFamilyI0CSgvgTj
+	public func platformSwitcherTitle(`for` p0: Swift.Int) -> Swift.String { notWritten("_$s11AppStoreKit20AccountPagePresenterC21platformSwitcherTitle3forSSSi_tFTj") } //@_$s11AppStoreKit20AccountPagePresenterC21platformSwitcherTitle3forSSSi_tFTj
+	public var purchasesSectionIndex: Swift.Int? { get { notWritten("_$s11AppStoreKit20AccountPagePresenterC21purchasesSectionIndexSiSgvgTj") } } //@_$s11AppStoreKit20AccountPagePresenterC21purchasesSectionIndexSiSgvgTj
+	public var selectedPlatformIndex: Swift.Int { get { notWritten("_$s11AppStoreKit20AccountPagePresenterC21selectedPlatformIndexSivgTj") } set { notWritten("_$s11AppStoreKit20AccountPagePresenterC21selectedPlatformIndexSivgTj") } } //@_$s11AppStoreKit20AccountPagePresenterC21selectedPlatformIndexSivgTj
+	public func wantsPlatformSwitcher(`for` p0: Swift.Int) -> Swift.Bool { notWritten("_$s11AppStoreKit20AccountPagePresenterC21wantsPlatformSwitcher3forSbSi_tFTj") } //@_$s11AppStoreKit20AccountPagePresenterC21wantsPlatformSwitcher3forSbSi_tFTj
+	public var platformSwitcherLabels: [Swift.String] { get { notWritten("_$s11AppStoreKit20AccountPagePresenterC22platformSwitcherLabelsSaySSGvgTj") } } //@_$s11AppStoreKit20AccountPagePresenterC22platformSwitcherLabelsSaySSGvgTj
+	public func wantsFamilyMemberPicker(`for` p0: Swift.Int) -> Swift.Bool { notWritten("_$s11AppStoreKit20AccountPagePresenterC23wantsFamilyMemberPicker3forSbSi_tFTj") } //@_$s11AppStoreKit20AccountPagePresenterC23wantsFamilyMemberPicker3forSbSi_tFTj
+	public var view: (any AppStoreKit.AccountPagePresenterView)? { get { notWritten("_$s11AppStoreKit20AccountPagePresenterC4viewAA0deF4View_pSgvsTj") } set { notWritten("_$s11AppStoreKit20AccountPagePresenterC4viewAA0deF4View_pSgvsTj") } } //@_$s11AppStoreKit20AccountPagePresenterC4viewAA0deF4View_pSgvsTj
+	public func select(familyMember p0: AMSFamilyMember?, andUse p1: any AppStoreKit.AppStateController) { notWritten("_$s11AppStoreKit20AccountPagePresenterC6select12familyMember6andUseySo09AMSFamilyI0CSg_AA0A15StateController_ptFTj") } //@_$s11AppStoreKit20AccountPagePresenterC6select12familyMember6andUseySo09AMSFamilyI0CSg_AA0A15StateController_ptFTj
+	public var pageTitle: Swift.String { get { notWritten("_$s11AppStoreKit20AccountPagePresenterC9pageTitleSSvgTj") } } //@_$s11AppStoreKit20AccountPagePresenterC9pageTitleSSvgTj
 	public struct HeaderButtons { //@H type:AccountPagePresenter.HeaderButtons
-		public var items: [AppStoreKit.ImageButton] { get { notWritten("AccountPagePresenter.HeaderButtons.items") } } //@_$s11AppStoreKit20AccountPagePresenterC13HeaderButtonsV5itemsSayAA11ImageButtonCGvg
+		public var items: [AppStoreKit.ImageButton] { get { notWritten("_$s11AppStoreKit20AccountPagePresenterC13HeaderButtonsV5itemsSayAA11ImageButtonCGvg") } } //@_$s11AppStoreKit20AccountPagePresenterC13HeaderButtonsV5itemsSayAA11ImageButtonCGvg
 	}
 }

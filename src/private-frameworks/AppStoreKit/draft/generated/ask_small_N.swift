@@ -2,17 +2,18 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
@@ -27,8 +28,8 @@ public protocol NestedModelImpressionsRecording { //@H type:NestedModelImpressio
 }
 
 extension AppStoreKit.NestedModelImpressionsRecording { //@H ext:AppStoreKit.NestedModelImpressionsRecording
-	public func stopRecordingNestedImpressions(using p0: AppStoreKit.ImpressionsCalculator) { notWritten("NestedModelImpressionsRecording.stopRecordingNestedImpressions") } //@_$s11AppStoreKit31NestedModelImpressionsRecordingPAAE04stopgdF05usingyAA0F10CalculatorC_tF
-	public func startRecordingNestedImpressions(`for` p0: any JetEngine.ComponentModel, using p1: AppStoreKit.ImpressionsCalculator) { notWritten("NestedModelImpressionsRecording.startRecordingNestedImpressions") } //@_$s11AppStoreKit31NestedModelImpressionsRecordingPAAE05startgdF03for5usingy9JetEngine09ComponentE0_p_AA0F10CalculatorCtF
+	public func stopRecordingNestedImpressions(using p0: AppStoreKit.ImpressionsCalculator) { notWritten("_$s11AppStoreKit31NestedModelImpressionsRecordingPAAE04stopgdF05usingyAA0F10CalculatorC_tF") } //@_$s11AppStoreKit31NestedModelImpressionsRecordingPAAE04stopgdF05usingyAA0F10CalculatorC_tF
+	public func startRecordingNestedImpressions(`for` p0: any JetEngine.ComponentModel, using p1: AppStoreKit.ImpressionsCalculator) { notWritten("_$s11AppStoreKit31NestedModelImpressionsRecordingPAAE05startgdF03for5usingy9JetEngine09ComponentE0_p_AA0F10CalculatorCtF") } //@_$s11AppStoreKit31NestedModelImpressionsRecordingPAAE05startgdF03for5usingy9JetEngine09ComponentE0_p_AA0F10CalculatorCtF
 }
 
 public protocol NetworkInquiry { //@H type:NetworkInquiry

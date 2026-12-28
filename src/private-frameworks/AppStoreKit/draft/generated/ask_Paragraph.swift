@@ -2,32 +2,33 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
 import ASKShims
 
 open class Paragraph { //@H type:Paragraph
-	public final var isCollapsed: Swift.Bool { get { notWritten("Paragraph.isCollapsed") } } //@_$s11AppStoreKit9ParagraphC11isCollapsedSbvg
-	public final var collapsedText: NSAttributedString { get { notWritten("Paragraph.collapsedText") } } //@_$s11AppStoreKit9ParagraphC13collapsedTextSo18NSAttributedStringCvg
-	public final var languageAwareText: AppStoreKit.LanguageAwareString { get { notWritten("Paragraph.languageAwareText") } } //@_$s11AppStoreKit9ParagraphC17languageAwareTextAA08LanguageF6StringCvg
-	public final var languageAwareCollapsedText: AppStoreKit.LanguageAwareString { get { notWritten("Paragraph.languageAwareCollapsedText") } } //@_$s11AppStoreKit9ParagraphC26languageAwareCollapsedTextAA08LanguageF6StringCvg
-	public init(id p0: Swift.AnyHashable?, impressionMetrics p1: JetEngine.ImpressionMetrics?, automationMetadata p2: AppStoreKit.AutomationMetadata?, text p3: NSAttributedString, wantsCollapsedNewlines p4: Swift.Bool, alignment p5: AppStoreKit.Paragraph.Alignment, style p6: AppStoreKit.Paragraph.Style, isCollapsed p7: Swift.Bool, suppressVerticalMargins p8: Swift.Bool) { notWritten("Paragraph.init") } //@_$s11AppStoreKit9ParagraphC2id17impressionMetrics18automationMetadata4text22wantsCollapsedNewlines9alignment5style02isL023suppressVerticalMarginsACs11AnyHashableVSg_9JetEngine010ImpressionG0VSgAA010AutomationI0VSgSo18NSAttributedStringCSbAC9AlignmentOAC5StyleOS2btcfc
-	public final var text: NSAttributedString { get { notWritten("Paragraph.text") } } //@_$s11AppStoreKit9ParagraphC4textSo18NSAttributedStringCvg
-	public final var style: AppStoreKit.Paragraph.Style { get { notWritten("Paragraph.style") } } //@_$s11AppStoreKit9ParagraphC5styleAC5StyleOvg
-	public static func prepare(text p0: Swift.String?, of p1: AppStoreKit.StyledText.MediaType, with p2: AppStoreKit.Paragraph.Style) -> NSAttributedString { notWritten("Paragraph.prepare") } //@_$s11AppStoreKit9ParagraphC7prepare4text2of4withSo18NSAttributedStringCSSSg_AA10StyledTextC9MediaTypeOAC5StyleOtFZ
-	public final var alignment: AppStoreKit.Paragraph.Alignment { get { notWritten("Paragraph.alignment") } } //@_$s11AppStoreKit9ParagraphC9alignmentAC9AlignmentOvg
+	public final var isCollapsed: Swift.Bool { get { notWritten("_$s11AppStoreKit9ParagraphC11isCollapsedSbvg") } } //@_$s11AppStoreKit9ParagraphC11isCollapsedSbvg
+	public final var collapsedText: NSAttributedString { get { notWritten("_$s11AppStoreKit9ParagraphC13collapsedTextSo18NSAttributedStringCvg") } } //@_$s11AppStoreKit9ParagraphC13collapsedTextSo18NSAttributedStringCvg
+	public final var languageAwareText: AppStoreKit.LanguageAwareString { get { notWritten("_$s11AppStoreKit9ParagraphC17languageAwareTextAA08LanguageF6StringCvg") } } //@_$s11AppStoreKit9ParagraphC17languageAwareTextAA08LanguageF6StringCvg
+	public final var languageAwareCollapsedText: AppStoreKit.LanguageAwareString { get { notWritten("_$s11AppStoreKit9ParagraphC26languageAwareCollapsedTextAA08LanguageF6StringCvg") } } //@_$s11AppStoreKit9ParagraphC26languageAwareCollapsedTextAA08LanguageF6StringCvg
+	public init(id p0: Swift.AnyHashable?, impressionMetrics p1: JetEngine.ImpressionMetrics?, automationMetadata p2: AppStoreKit.AutomationMetadata?, text p3: NSAttributedString, wantsCollapsedNewlines p4: Swift.Bool, alignment p5: AppStoreKit.Paragraph.Alignment, style p6: AppStoreKit.Paragraph.Style, isCollapsed p7: Swift.Bool, suppressVerticalMargins p8: Swift.Bool) { notWritten("_$s11AppStoreKit9ParagraphC2id17impressionMetrics18automationMetadata4text22wantsCollapsedNewlines9alignment5style02isL023suppressVerticalMarginsACs11AnyHashableVSg_9JetEngine010ImpressionG0VSgAA010AutomationI0VSgSo18NSAttributedStringCSbAC9AlignmentOAC5StyleOS2btcfc") } //@_$s11AppStoreKit9ParagraphC2id17impressionMetrics18automationMetadata4text22wantsCollapsedNewlines9alignment5style02isL023suppressVerticalMarginsACs11AnyHashableVSg_9JetEngine010ImpressionG0VSgAA010AutomationI0VSgSo18NSAttributedStringCSbAC9AlignmentOAC5StyleOS2btcfc
+	public final var text: NSAttributedString { get { notWritten("_$s11AppStoreKit9ParagraphC4textSo18NSAttributedStringCvg") } } //@_$s11AppStoreKit9ParagraphC4textSo18NSAttributedStringCvg
+	public final var style: AppStoreKit.Paragraph.Style { get { notWritten("_$s11AppStoreKit9ParagraphC5styleAC5StyleOvg") } } //@_$s11AppStoreKit9ParagraphC5styleAC5StyleOvg
+	public static func prepare(text p0: Swift.String?, of p1: AppStoreKit.StyledText.MediaType, with p2: AppStoreKit.Paragraph.Style) -> NSAttributedString { notWritten("_$s11AppStoreKit9ParagraphC7prepare4text2of4withSo18NSAttributedStringCSSSg_AA10StyledTextC9MediaTypeOAC5StyleOtFZ") } //@_$s11AppStoreKit9ParagraphC7prepare4text2of4withSo18NSAttributedStringCSSSg_AA10StyledTextC9MediaTypeOAC5StyleOtFZ
+	public final var alignment: AppStoreKit.Paragraph.Alignment { get { notWritten("_$s11AppStoreKit9ParagraphC9alignmentAC9AlignmentOvg") } } //@_$s11AppStoreKit9ParagraphC9alignmentAC9AlignmentOvg
 	public enum Alignment { //@H type:Paragraph.Alignment
 		case left //@_$s11AppStoreKit9ParagraphC9AlignmentO4leftyA2EmFWC
 		case right //@_$s11AppStoreKit9ParagraphC9AlignmentO5rightyA2EmFWC

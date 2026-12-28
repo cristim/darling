@@ -2,17 +2,18 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
@@ -27,17 +28,17 @@ public protocol DeviceWindowDataProvider { //@H type:DeviceWindowDataProvider
 }
 
 open class DiagnosticsReporter { //@H type:DiagnosticsReporter
-	public final func flushRecorder(_ p0: AppStoreKit.RenderPipelineDiagnostics.Recorder) { notWritten("DiagnosticsReporter.flushRecorder") } //@_$s11AppStoreKit19DiagnosticsReporterC13flushRecorderyyAA014RenderPipelineD0V0G0CF
-	public final func flushBootstrapLogger(_ p0: JetEngine.ReplayLogger) { notWritten("DiagnosticsReporter.flushBootstrapLogger") } //@_$s11AppStoreKit19DiagnosticsReporterC20flushBootstrapLoggeryy9JetEngine06ReplayH0CF
-	public init(_ p0: JetEngine.MetricsLogger.Configuration, onReportError p1: ((any Swift.Error) -> ())?, onReportIncident p2: ((JetEngine.JSIncident) -> ())?) { notWritten("DiagnosticsReporter.init") } //@_$s11AppStoreKit19DiagnosticsReporterC_13onReportError0fG8IncidentAC9JetEngine13MetricsLoggerC13ConfigurationV_ys0H0_pcSgyAF10JSIncidentVcSgtcfc
+	public final func flushRecorder(_ p0: AppStoreKit.RenderPipelineDiagnostics.Recorder) { notWritten("_$s11AppStoreKit19DiagnosticsReporterC13flushRecorderyyAA014RenderPipelineD0V0G0CF") } //@_$s11AppStoreKit19DiagnosticsReporterC13flushRecorderyyAA014RenderPipelineD0V0G0CF
+	public final func flushBootstrapLogger(_ p0: JetEngine.ReplayLogger) { notWritten("_$s11AppStoreKit19DiagnosticsReporterC20flushBootstrapLoggeryy9JetEngine06ReplayH0CF") } //@_$s11AppStoreKit19DiagnosticsReporterC20flushBootstrapLoggeryy9JetEngine06ReplayH0CF
+	public init(_ p0: JetEngine.MetricsLogger.Configuration, onReportError p1: ((any Swift.Error) -> ())?, onReportIncident p2: ((JetEngine.JSIncident) -> ())?) { notWritten("_$s11AppStoreKit19DiagnosticsReporterC_13onReportError0fG8IncidentAC9JetEngine13MetricsLoggerC13ConfigurationV_ys0H0_pcSgyAF10JSIncidentVcSgtcfc") } //@_$s11AppStoreKit19DiagnosticsReporterC_13onReportError0fG8IncidentAC9JetEngine13MetricsLoggerC13ConfigurationV_ys0H0_pcSgyAF10JSIncidentVcSgtcfc
 }
 
 public struct DiffablePageContentIdentifier { //@H type:DiffablePageContentIdentifier
 }
 
 extension AppStoreKit.DiffablePageContentIdentifier: Swift.Hashable { //@H forced:DiffablePageContentIdentifier
-	public static func == (p0: AppStoreKit.DiffablePageContentIdentifier, p1: AppStoreKit.DiffablePageContentIdentifier) -> Swift.Bool { notWritten("AppStoreKit.DiffablePageContentIdentifier.==") } //@forced:DiffablePageContentIdentifier
-	public func hash(into p0: inout Swift.Hasher) { notWritten("AppStoreKit.DiffablePageContentIdentifier.hash") } //@forced:DiffablePageContentIdentifier
+	public static func == (p0: AppStoreKit.DiffablePageContentIdentifier, p1: AppStoreKit.DiffablePageContentIdentifier) -> Swift.Bool { notWritten("forced:DiffablePageContentIdentifier AppStoreKit.DiffablePageContentIdentifier.==") } //@forced:DiffablePageContentIdentifier
+	public func hash(into p0: inout Swift.Hasher) { notWritten("forced:DiffablePageContentIdentifier AppStoreKit.DiffablePageContentIdentifier.hash") } //@forced:DiffablePageContentIdentifier
 } //@E forced:DiffablePageContentIdentifier
 
 public class DirectionalImageView { //@H type:DirectionalImageView
@@ -49,31 +50,31 @@ public enum DirectionalTextAlignment { //@H type:DirectionalTextAlignment
 }
 
 public class DynamicPage<T0_0> { //@H type:DynamicPage
-	public var shelfOrderingId: T0_0 { get { notWritten("DynamicPage.shelfOrderingId") } } //@_$s11AppStoreKit11DynamicPageC15shelfOrderingIdxvgTj
+	public var shelfOrderingId: T0_0 { get { notWritten("_$s11AppStoreKit11DynamicPageC15shelfOrderingIdxvgTj") } } //@_$s11AppStoreKit11DynamicPageC15shelfOrderingIdxvgTj
 }
 
 public class DynamicTypeTextField { //@H type:DynamicTypeTextField
-	public final var directionalTextAlignment: AppStoreKit.DirectionalTextAlignment { get { notWritten("DynamicTypeTextField.directionalTextAlignment") } set { notWritten("DynamicTypeTextField.directionalTextAlignment.set") } } //@_$s11AppStoreKit20DynamicTypeTextFieldC011directionalF9AlignmentAA011DirectionalfI0Ovs
-	public final var fontUseCase: JetUI.FontUseCase? { get { notWritten("DynamicTypeTextField.fontUseCase") } set { notWritten("DynamicTypeTextField.fontUseCase.set") } } //@_$s11AppStoreKit20DynamicTypeTextFieldC11fontUseCase5JetUI04FontiJ0OSgvg
-	public final var allowsVibrancy: Swift.Bool { get { notWritten("DynamicTypeTextField.allowsVibrancy") } set { notWritten("DynamicTypeTextField.allowsVibrancy.set") } } //@_$s11AppStoreKit20DynamicTypeTextFieldC14allowsVibrancySbvs
-	public final var contentSizeCategoryMapping: ((JUContentSizeCategory) -> JUContentSizeCategory)? { get { notWritten("DynamicTypeTextField.contentSizeCategoryMapping") } set { notWritten("DynamicTypeTextField.contentSizeCategoryMapping.set") } } //@_$s11AppStoreKit20DynamicTypeTextFieldC26contentSizeCategoryMappingSo09JUContentiJ0aAFcSgvs
-	public final func setAutoDirectionalStringValue(_ p0: Swift.String) { notWritten("DynamicTypeTextField.setAutoDirectionalStringValue") } //@_$s11AppStoreKit20DynamicTypeTextFieldC29setAutoDirectionalStringValueyySSF
-	public final var font: NSFont? { get { notWritten("DynamicTypeTextField.font") } set { notWritten("DynamicTypeTextField.font.set") } } //@_$s11AppStoreKit20DynamicTypeTextFieldC4fontSo6NSFontCSgvg
-	public init(useCase p0: JetUI.FontUseCase, numberOfLines p1: Swift.Int, lineBreakMode p2: NSLineBreakMode?, directionalTextAlignment p3: AppStoreKit.DirectionalTextAlignment) { notWritten("DynamicTypeTextField.init") } //@_$s11AppStoreKit20DynamicTypeTextFieldC7useCase13numberOfLines13lineBreakMode011directionalF9AlignmentAC5JetUI07FontUseI0O_SiSo06NSLinenO0VSgAA011DirectionalfQ0OtcfC
-	public final var alignment: NSTextAlignment { get { notWritten("DynamicTypeTextField.alignment") } set { notWritten("DynamicTypeTextField.alignment.set") } } //@_$s11AppStoreKit20DynamicTypeTextFieldC9alignmentSo15NSTextAlignmentVvg
-	public init() { notWritten("DynamicTypeTextField.init") } //@_$s11AppStoreKit20DynamicTypeTextFieldCACycfC
+	public final var directionalTextAlignment: AppStoreKit.DirectionalTextAlignment { get { notWritten("_$s11AppStoreKit20DynamicTypeTextFieldC011directionalF9AlignmentAA011DirectionalfI0Ovs") } set { notWritten("_$s11AppStoreKit20DynamicTypeTextFieldC011directionalF9AlignmentAA011DirectionalfI0Ovs") } } //@_$s11AppStoreKit20DynamicTypeTextFieldC011directionalF9AlignmentAA011DirectionalfI0Ovs
+	public final var fontUseCase: JetUI.FontUseCase? { get { notWritten("_$s11AppStoreKit20DynamicTypeTextFieldC11fontUseCase5JetUI04FontiJ0OSgvg") } set { notWritten("_$s11AppStoreKit20DynamicTypeTextFieldC11fontUseCase5JetUI04FontiJ0OSgvs") } } //@_$s11AppStoreKit20DynamicTypeTextFieldC11fontUseCase5JetUI04FontiJ0OSgvg
+	public final var allowsVibrancy: Swift.Bool { get { notWritten("_$s11AppStoreKit20DynamicTypeTextFieldC14allowsVibrancySbvs") } set { notWritten("_$s11AppStoreKit20DynamicTypeTextFieldC14allowsVibrancySbvs") } } //@_$s11AppStoreKit20DynamicTypeTextFieldC14allowsVibrancySbvs
+	public final var contentSizeCategoryMapping: ((JUContentSizeCategory) -> JUContentSizeCategory)? { get { notWritten("_$s11AppStoreKit20DynamicTypeTextFieldC26contentSizeCategoryMappingSo09JUContentiJ0aAFcSgvs") } set { notWritten("_$s11AppStoreKit20DynamicTypeTextFieldC26contentSizeCategoryMappingSo09JUContentiJ0aAFcSgvs") } } //@_$s11AppStoreKit20DynamicTypeTextFieldC26contentSizeCategoryMappingSo09JUContentiJ0aAFcSgvs
+	public final func setAutoDirectionalStringValue(_ p0: Swift.String) { notWritten("_$s11AppStoreKit20DynamicTypeTextFieldC29setAutoDirectionalStringValueyySSF") } //@_$s11AppStoreKit20DynamicTypeTextFieldC29setAutoDirectionalStringValueyySSF
+	public final var font: NSFont? { get { notWritten("_$s11AppStoreKit20DynamicTypeTextFieldC4fontSo6NSFontCSgvg") } set { notWritten("_$s11AppStoreKit20DynamicTypeTextFieldC4fontSo6NSFontCSgvs") } } //@_$s11AppStoreKit20DynamicTypeTextFieldC4fontSo6NSFontCSgvg
+	public init(useCase p0: JetUI.FontUseCase, numberOfLines p1: Swift.Int, lineBreakMode p2: NSLineBreakMode?, directionalTextAlignment p3: AppStoreKit.DirectionalTextAlignment) { notWritten("_$s11AppStoreKit20DynamicTypeTextFieldC7useCase13numberOfLines13lineBreakMode011directionalF9AlignmentAC5JetUI07FontUseI0O_SiSo06NSLinenO0VSgAA011DirectionalfQ0OtcfC") } //@_$s11AppStoreKit20DynamicTypeTextFieldC7useCase13numberOfLines13lineBreakMode011directionalF9AlignmentAC5JetUI07FontUseI0O_SiSo06NSLinenO0VSgAA011DirectionalfQ0OtcfC
+	public final var alignment: NSTextAlignment { get { notWritten("_$s11AppStoreKit20DynamicTypeTextFieldC9alignmentSo15NSTextAlignmentVvg") } set { notWritten("_$s11AppStoreKit20DynamicTypeTextFieldC9alignmentSo15NSTextAlignmentVvs") } } //@_$s11AppStoreKit20DynamicTypeTextFieldC9alignmentSo15NSTextAlignmentVvg
+	public init() { notWritten("_$s11AppStoreKit20DynamicTypeTextFieldCACycfC") } //@_$s11AppStoreKit20DynamicTypeTextFieldCACycfC
 }
 
 public class DynamicUIRequestInfo { //@H type:DynamicUIRequestInfo
-	public final var clientOptions: [Swift.String: any NSObjectProtocol]? { get { notWritten("DynamicUIRequestInfo.clientOptions") } } //@_$s11AppStoreKit20DynamicUIRequestInfoC13clientOptionsSDySSSo8NSObject_pGSgvg
-	public final var metricsOverlay: [Swift.AnyHashable: Any]? { get { notWritten("DynamicUIRequestInfo.metricsOverlay") } } //@_$s11AppStoreKit20DynamicUIRequestInfoC14metricsOverlaySDys11AnyHashableVypGSgvg
-	public final var onDismissalAction: AppStoreKit.Action? { get { notWritten("DynamicUIRequestInfo.onDismissalAction") } } //@_$s11AppStoreKit20DynamicUIRequestInfoC17onDismissalActionAA0I0CSgvg
-	public final var purchaseFailureAction: AppStoreKit.Action? { get { notWritten("DynamicUIRequestInfo.purchaseFailureAction") } } //@_$s11AppStoreKit20DynamicUIRequestInfoC21purchaseFailureActionAA0I0CSgvg
-	public final var purchaseSuccessAction: AppStoreKit.Action? { get { notWritten("DynamicUIRequestInfo.purchaseSuccessAction") } } //@_$s11AppStoreKit20DynamicUIRequestInfoC21purchaseSuccessActionAA0I0CSgvg
-	public final var carrierLinkFailureAction: AppStoreKit.Action? { get { notWritten("DynamicUIRequestInfo.carrierLinkFailureAction") } } //@_$s11AppStoreKit20DynamicUIRequestInfoC24carrierLinkFailureActionAA0J0CSgvg
-	public final var carrierLinkSuccessAction: AppStoreKit.Action? { get { notWritten("DynamicUIRequestInfo.carrierLinkSuccessAction") } } //@_$s11AppStoreKit20DynamicUIRequestInfoC24carrierLinkSuccessActionAA0J0CSgvg
+	public final var clientOptions: [Swift.String: any NSObjectProtocol]? { get { notWritten("_$s11AppStoreKit20DynamicUIRequestInfoC13clientOptionsSDySSSo8NSObject_pGSgvg") } } //@_$s11AppStoreKit20DynamicUIRequestInfoC13clientOptionsSDySSSo8NSObject_pGSgvg
+	public final var metricsOverlay: [Swift.AnyHashable: Any]? { get { notWritten("_$s11AppStoreKit20DynamicUIRequestInfoC14metricsOverlaySDys11AnyHashableVypGSgvg") } } //@_$s11AppStoreKit20DynamicUIRequestInfoC14metricsOverlaySDys11AnyHashableVypGSgvg
+	public final var onDismissalAction: AppStoreKit.Action? { get { notWritten("_$s11AppStoreKit20DynamicUIRequestInfoC17onDismissalActionAA0I0CSgvg") } } //@_$s11AppStoreKit20DynamicUIRequestInfoC17onDismissalActionAA0I0CSgvg
+	public final var purchaseFailureAction: AppStoreKit.Action? { get { notWritten("_$s11AppStoreKit20DynamicUIRequestInfoC21purchaseFailureActionAA0I0CSgvg") } } //@_$s11AppStoreKit20DynamicUIRequestInfoC21purchaseFailureActionAA0I0CSgvg
+	public final var purchaseSuccessAction: AppStoreKit.Action? { get { notWritten("_$s11AppStoreKit20DynamicUIRequestInfoC21purchaseSuccessActionAA0I0CSgvg") } } //@_$s11AppStoreKit20DynamicUIRequestInfoC21purchaseSuccessActionAA0I0CSgvg
+	public final var carrierLinkFailureAction: AppStoreKit.Action? { get { notWritten("_$s11AppStoreKit20DynamicUIRequestInfoC24carrierLinkFailureActionAA0J0CSgvg") } } //@_$s11AppStoreKit20DynamicUIRequestInfoC24carrierLinkFailureActionAA0J0CSgvg
+	public final var carrierLinkSuccessAction: AppStoreKit.Action? { get { notWritten("_$s11AppStoreKit20DynamicUIRequestInfoC24carrierLinkSuccessActionAA0J0CSgvg") } } //@_$s11AppStoreKit20DynamicUIRequestInfoC24carrierLinkSuccessActionAA0J0CSgvg
 }
 
 open class DynamicViewControllerDelegate { //@H type:DynamicViewControllerDelegate
-	public init(subscriptionManager p0: AppStoreKit.ArcadeSubscriptionManager, purchaseSuccessHandler p1: (() -> ())?, purchaseFailureHandler p2: (() -> ())?, carrierLinkSuccessHandler p3: (() -> ())?, carrierLinkFailureHandler p4: (() -> ())?, didDismissHandler p5: (() -> ())?, contentViewConstructor p6: (([Swift.AnyHashable: Any], CGRect) -> (any NSView & AMSUIDynamicContentViewProtocol)?)?) { notWritten("DynamicViewControllerDelegate.init") } //@_$s11AppStoreKit29DynamicViewControllerDelegateC19subscriptionManager22purchaseSuccessHandler0j7FailureL0011carrierLinkkL00nomL0010didDismissL007contentE11ConstructorAcA018ArcadeSubscriptionI0C_yycSgA4MSo019AMSUIDynamicContentE8Protocol_So6NSViewCXcSgSDys11AnyHashableVypG_So6CGRectVtcSgtcfc
+	public init(subscriptionManager p0: AppStoreKit.ArcadeSubscriptionManager, purchaseSuccessHandler p1: (() -> ())?, purchaseFailureHandler p2: (() -> ())?, carrierLinkSuccessHandler p3: (() -> ())?, carrierLinkFailureHandler p4: (() -> ())?, didDismissHandler p5: (() -> ())?, contentViewConstructor p6: (([Swift.AnyHashable: Any], CGRect) -> (any NSView & AMSUIDynamicContentViewProtocol)?)?) { notWritten("_$s11AppStoreKit29DynamicViewControllerDelegateC19subscriptionManager22purchaseSuccessHandler0j7FailureL0011carrierLinkkL00nomL0010didDismissL007contentE11ConstructorAcA018ArcadeSubscriptionI0C_yycSgA4MSo019AMSUIDynamicContentE8Protocol_So6NSViewCXcSgSDys11AnyHashableVypG_So6CGRectVtcSgtcfc") } //@_$s11AppStoreKit29DynamicViewControllerDelegateC19subscriptionManager22purchaseSuccessHandler0j7FailureL0011carrierLinkkL00nomL0010didDismissL007contentE11ConstructorAcA018ArcadeSubscriptionI0C_yycSgA4MSo019AMSUIDynamicContentE8Protocol_So6NSViewCXcSgSDys11AnyHashableVypG_So6CGRectVtcSgtcfc
 }

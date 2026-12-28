@@ -2,17 +2,18 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
@@ -34,9 +35,9 @@ public enum NavigationTab { //@H type:NavigationTab
 	case discover //@_$s11AppStoreKit13NavigationTabO8discoveryA2CmFWC
 	case previous //@_$s11AppStoreKit13NavigationTabO8previousyA2CmFWC
 	case selected //@_$s11AppStoreKit13NavigationTabO8selectedyA2CmFWC
-	public var pageContext: Swift.String { get { notWritten("NavigationTab.pageContext") } } //@_$s11AppStoreKit13NavigationTabO11pageContextSSvg
-	public static func == (p0: AppStoreKit.NavigationTab, p1: AppStoreKit.NavigationTab) -> Swift.Bool { notWritten("NavigationTab.==") } //@_$s11AppStoreKit13NavigationTabO2eeoiySbAC_ACtFZ
-	public var rawValue: Swift.String { get { notWritten("NavigationTab.rawValue") } } //@_$s11AppStoreKit13NavigationTabO8rawValueSSvg
+	public var pageContext: Swift.String { get { notWritten("_$s11AppStoreKit13NavigationTabO11pageContextSSvg") } } //@_$s11AppStoreKit13NavigationTabO11pageContextSSvg
+	public static func == (p0: AppStoreKit.NavigationTab, p1: AppStoreKit.NavigationTab) -> Swift.Bool { notWritten("_$s11AppStoreKit13NavigationTabO2eeoiySbAC_ACtFZ") } //@_$s11AppStoreKit13NavigationTabO2eeoiySbAC_ACtFZ
+	public var rawValue: Swift.String { get { notWritten("_$s11AppStoreKit13NavigationTabO8rawValueSSvg") } } //@_$s11AppStoreKit13NavigationTabO8rawValueSSvg
 }
 
 extension AppStoreKit.NavigationTab: Swift.Equatable { //@H _$s11AppStoreKit13NavigationTabOSQAAMc

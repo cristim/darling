@@ -2,41 +2,42 @@
 import Foundation
 import CoreGraphics
 import JetEngine
+import JetEngineShims
 import AppKit
 import AVFoundation
 import QuartzCore
 import GameKit
-import Accounts
 import SwiftUI
 import Combine
 import JetUI
 import JetUIShims
 import AppState
 import GameCenterUI
+import GameCenterUIShims
 import AppleMediaServicesUI
 import FeatureFlags
 import PrivateShims
 import ASKShims
 
 public class ArtworkView { //@H type:ArtworkView
-	public static var cardArtworkView: AppStoreKit.ArtworkView { get { notWritten("ArtworkView.cardArtworkView") } } //@_$s11AppStoreKit11ArtworkViewC04carddE0ACvgZ
-	public static var iconArtworkView: AppStoreKit.ArtworkView { get { notWritten("ArtworkView.iconArtworkView") } } //@_$s11AppStoreKit11ArtworkViewC04icondE0ACvgZ
-	public static var iapIconArtworkView: AppStoreKit.ArtworkView { get { notWritten("ArtworkView.iapIconArtworkView") } } //@_$s11AppStoreKit11ArtworkViewC07iapIcondE0ACvgZ
-	public final var contentMode: AppStoreKit.Artwork.ContentMode { get { notWritten("ArtworkView.contentMode") } set { notWritten("ArtworkView.contentMode.set") } } //@_$s11AppStoreKit11ArtworkViewC11contentModeAA0D0C07ContentG0Ovg
-	public final var isHighlighted: Swift.Bool { get { notWritten("ArtworkView.isHighlighted") } set { notWritten("ArtworkView.isHighlighted.set") } } //@_$s11AppStoreKit11ArtworkViewC13isHighlightedSbvs
-	public final var artworkTintColor: NSColor? { get { notWritten("ArtworkView.artworkTintColor") } set { notWritten("ArtworkView.artworkTintColor.set") } } //@_$s11AppStoreKit11ArtworkViewC16artworkTintColorSo7NSColorCSgvg
-	public final var minificationFilter: CALayerContentsFilter { get { notWritten("ArtworkView.minificationFilter") } set { notWritten("ArtworkView.minificationFilter.set") } } //@_$s11AppStoreKit11ArtworkViewC18minificationFilterSo015CALayerContentsG0avs
-	public final var frameUpdatesImageSize: Swift.Bool { get { notWritten("ArtworkView.frameUpdatesImageSize") } set { notWritten("ArtworkView.frameUpdatesImageSize.set") } } //@_$s11AppStoreKit11ArtworkViewC21frameUpdatesImageSizeSbvs
-	public final var accessibilityDescription: Swift.String? { get { notWritten("ArtworkView.accessibilityDescription") } set { notWritten("ArtworkView.accessibilityDescription.set") } } //@_$s11AppStoreKit11ArtworkViewC24accessibilityDescriptionSSSgvg
-	public final var preferredSymbolConfiguration: NSImage.SymbolConfiguration? { get { notWritten("ArtworkView.preferredSymbolConfiguration") } set { notWritten("ArtworkView.preferredSymbolConfiguration.set") } } //@_$s11AppStoreKit11ArtworkViewC28preferredSymbolConfigurationSo07NSImagegH0CSgvs
-	public final func show(image p0: NSImage?, isAnimationPermitted p1: Swift.Bool) { notWritten("ArtworkView.show") } //@_$s11AppStoreKit11ArtworkViewC4show5image20isAnimationPermittedySo7NSImageCSg_SbtF
-	public final var frame: CGRect { get { notWritten("ArtworkView.frame") } set { notWritten("ArtworkView.frame.set") } } //@_$s11AppStoreKit11ArtworkViewC5frameSo6CGRectVvg
-	public final var image: NSImage? { get { notWritten("ArtworkView.image") } set { notWritten("ArtworkView.image.set") } } //@_$s11AppStoreKit11ArtworkViewC5imageSo7NSImageCSgvg
-	public final var style: AppStoreKit.Artwork.Style { get { notWritten("ArtworkView.style") } set { notWritten("ArtworkView.style.set") } } //@_$s11AppStoreKit11ArtworkViewC5styleAA0D0C5StyleOvg
-	public final var imageSize: CGSize { get { notWritten("ArtworkView.imageSize") } set { notWritten("ArtworkView.imageSize.set") } } //@_$s11AppStoreKit11ArtworkViewC9imageSizeSo6CGSizeVvg
+	public static var cardArtworkView: AppStoreKit.ArtworkView { get { notWritten("_$s11AppStoreKit11ArtworkViewC04carddE0ACvgZ") } } //@_$s11AppStoreKit11ArtworkViewC04carddE0ACvgZ
+	public static var iconArtworkView: AppStoreKit.ArtworkView { get { notWritten("_$s11AppStoreKit11ArtworkViewC04icondE0ACvgZ") } } //@_$s11AppStoreKit11ArtworkViewC04icondE0ACvgZ
+	public static var iapIconArtworkView: AppStoreKit.ArtworkView { get { notWritten("_$s11AppStoreKit11ArtworkViewC07iapIcondE0ACvgZ") } } //@_$s11AppStoreKit11ArtworkViewC07iapIcondE0ACvgZ
+	public final var contentMode: AppStoreKit.Artwork.ContentMode { get { notWritten("_$s11AppStoreKit11ArtworkViewC11contentModeAA0D0C07ContentG0Ovg") } set { notWritten("_$s11AppStoreKit11ArtworkViewC11contentModeAA0D0C07ContentG0Ovs") } } //@_$s11AppStoreKit11ArtworkViewC11contentModeAA0D0C07ContentG0Ovg
+	public final var isHighlighted: Swift.Bool { get { notWritten("_$s11AppStoreKit11ArtworkViewC13isHighlightedSbvs") } set { notWritten("_$s11AppStoreKit11ArtworkViewC13isHighlightedSbvs") } } //@_$s11AppStoreKit11ArtworkViewC13isHighlightedSbvs
+	public final var artworkTintColor: NSColor? { get { notWritten("_$s11AppStoreKit11ArtworkViewC16artworkTintColorSo7NSColorCSgvg") } set { notWritten("_$s11AppStoreKit11ArtworkViewC16artworkTintColorSo7NSColorCSgvs") } } //@_$s11AppStoreKit11ArtworkViewC16artworkTintColorSo7NSColorCSgvg
+	public final var minificationFilter: CALayerContentsFilter { get { notWritten("_$s11AppStoreKit11ArtworkViewC18minificationFilterSo015CALayerContentsG0avs") } set { notWritten("_$s11AppStoreKit11ArtworkViewC18minificationFilterSo015CALayerContentsG0avs") } } //@_$s11AppStoreKit11ArtworkViewC18minificationFilterSo015CALayerContentsG0avs
+	public final var frameUpdatesImageSize: Swift.Bool { get { notWritten("_$s11AppStoreKit11ArtworkViewC21frameUpdatesImageSizeSbvs") } set { notWritten("_$s11AppStoreKit11ArtworkViewC21frameUpdatesImageSizeSbvs") } } //@_$s11AppStoreKit11ArtworkViewC21frameUpdatesImageSizeSbvs
+	public final var accessibilityDescription: Swift.String? { get { notWritten("_$s11AppStoreKit11ArtworkViewC24accessibilityDescriptionSSSgvg") } set { notWritten("_$s11AppStoreKit11ArtworkViewC24accessibilityDescriptionSSSgvs") } } //@_$s11AppStoreKit11ArtworkViewC24accessibilityDescriptionSSSgvg
+	public final var preferredSymbolConfiguration: NSImage.SymbolConfiguration? { get { notWritten("_$s11AppStoreKit11ArtworkViewC28preferredSymbolConfigurationSo07NSImagegH0CSgvs") } set { notWritten("_$s11AppStoreKit11ArtworkViewC28preferredSymbolConfigurationSo07NSImagegH0CSgvs") } } //@_$s11AppStoreKit11ArtworkViewC28preferredSymbolConfigurationSo07NSImagegH0CSgvs
+	public final func show(image p0: NSImage?, isAnimationPermitted p1: Swift.Bool) { notWritten("_$s11AppStoreKit11ArtworkViewC4show5image20isAnimationPermittedySo7NSImageCSg_SbtF") } //@_$s11AppStoreKit11ArtworkViewC4show5image20isAnimationPermittedySo7NSImageCSg_SbtF
+	public final var frame: CGRect { get { notWritten("_$s11AppStoreKit11ArtworkViewC5frameSo6CGRectVvg") } set { notWritten("_$s11AppStoreKit11ArtworkViewC5frameSo6CGRectVvs") } } //@_$s11AppStoreKit11ArtworkViewC5frameSo6CGRectVvg
+	public final var image: NSImage? { get { notWritten("_$s11AppStoreKit11ArtworkViewC5imageSo7NSImageCSgvg") } set { notWritten("_$s11AppStoreKit11ArtworkViewC5imageSo7NSImageCSgvs") } } //@_$s11AppStoreKit11ArtworkViewC5imageSo7NSImageCSgvg
+	public final var style: AppStoreKit.Artwork.Style { get { notWritten("_$s11AppStoreKit11ArtworkViewC5styleAA0D0C5StyleOvg") } set { notWritten("_$s11AppStoreKit11ArtworkViewC5styleAA0D0C5StyleOvs") } } //@_$s11AppStoreKit11ArtworkViewC5styleAA0D0C5StyleOvg
+	public final var imageSize: CGSize { get { notWritten("_$s11AppStoreKit11ArtworkViewC9imageSizeSo6CGSizeVvg") } set { notWritten("_$s11AppStoreKit11ArtworkViewC9imageSizeSo6CGSizeVvs") } } //@_$s11AppStoreKit11ArtworkViewC9imageSizeSo6CGSizeVvg
 }
 
 extension AppStoreKit.ArtworkView: AppStoreKit.ImageViewProtocol { //@H _$s11AppStoreKit11ArtworkViewCAA05ImageE8ProtocolAAMc
-	public static func == (p0: AppStoreKit.ArtworkView, p1: AppStoreKit.ArtworkView) -> Swift.Bool { notWritten("AppStoreKit.ArtworkView.==") } //@_$s11AppStoreKit11ArtworkViewCAA05ImageE8ProtocolAAMc
-	public func hash(into p0: inout Swift.Hasher) { notWritten("AppStoreKit.ArtworkView.hash") } //@_$s11AppStoreKit11ArtworkViewCAA05ImageE8ProtocolAAMc
+	public static func == (p0: AppStoreKit.ArtworkView, p1: AppStoreKit.ArtworkView) -> Swift.Bool { notWritten("_$s11AppStoreKit11ArtworkViewCAA05ImageE8ProtocolAAMc AppStoreKit.ArtworkView.==") } //@_$s11AppStoreKit11ArtworkViewCAA05ImageE8ProtocolAAMc
+	public func hash(into p0: inout Swift.Hasher) { notWritten("_$s11AppStoreKit11ArtworkViewCAA05ImageE8ProtocolAAMc AppStoreKit.ArtworkView.hash") } //@_$s11AppStoreKit11ArtworkViewCAA05ImageE8ProtocolAAMc
 } //@E _$s11AppStoreKit11ArtworkViewCAA05ImageE8ProtocolAAMc
