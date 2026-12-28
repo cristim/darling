@@ -1,0 +1,75 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/gamecenterui-3']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          mkdir -p inc/JetUI inc/GameCenterUI
+          cp JetUI.h inc/JetUI/; cp GameCenterUI.h inc/GameCenterUI/
+          printf 'module JetUIShims {\n  header "inc/JetUI/JetUI.h"\n  export *\n}\n' > jet.modulemap
+          printf 'module GameCenterUIShims {\n  header "inc/GameCenterUI/GameCenterUI.h"\n  export *\n}\n' > gcui.modulemap
+          F="-swift-version 5 -Xcc -fmodule-map-file=$PWD/jet.modulemap -Xcc -fmodule-map-file=$PWD/gcui.modulemap -Xcc -I$PWD/inc"
+          log() { grep -E 'error|warning:' $1 | sed 's/^.*\/\([^/]*\.[a-z]*\):/\1:/' | sort -u | head -30 | sed 's/^/SY log /'; }
+          lib() { # arch dir module objc sources...
+            a=$1; d=$2; m=$3; o=$4; shift 4; mkdir -p $d
+            xcrun clang -arch $a -mmacosx-version-min=14.0 -Iinc -c $o -o $d/$m.o || return 1
+            xcrun swiftc $F -target $a-apple-macos14 -parse-as-library -O -module-name $m -enable-library-evolution \
+              -I $d -L $d $EXTRA -emit-module -emit-module-path $d/$m.swiftmodule -emit-library -o $d/lib$m.dylib "$@" $d/$m.o \
+              -Xlinker -install_name -Xlinker @rpath/lib$m.dylib > $d/$m.log 2>&1
+            r=$?; log $d/$m.log; return $r
+          }
+          client() { # dir test libs
+            xcrun swiftc $F -target x86_64-apple-macos14 -I $1 -L $1 $3 $2.swift -o $1/$2 \
+              -Xlinker -rpath -Xlinker $PWD/$1 > $1/$2.log 2>&1 || { log $1/$2.log; return 9; }
+            perl -e 'alarm 120; exec @ARGV' $1/$2
+          }
+          JET="Controllers.swift Dimensions.swift Extensions.swift Flow.swift Fonts.swift Geometry.swift Measuring.swift Positions.swift Reuse.swift Separator.swift Stacks.swift Text.swift Traits.swift Views.swift"
+          BASE="Achievements.swift Dashboard.swift Navigation.swift"
+          sed '/^_/!d' need.h | sort -u > need.txt
+          for a in x86_64 arm64; do
+            EXTRA= ; lib $a base-$a GameCenterUI GameCenterUI.m $BASE; echo "SY build base $a exit $?"
+            EXTRA= ; lib $a $a JetUI JetUI.m $JET; echo "SY build JetUI $a exit $?"
+            EXTRA=-lJetUI; lib $a $a GameCenterUI GameCenterUI.m $BASE Jet.swift; echo "SY build full $a exit $?"
+            nm -gU $a/libGameCenterUI.dylib | awk '{print $NF}' | sort -u > have-$a.txt
+            echo "SY names $a wanted $(wc -l < need.txt) missing $(comm -23 need.txt have-$a.txt | wc -l)"
+            comm -23 need.txt have-$a.txt | sed 's/^/SY missing /'
+          done
+          client base-x86_64 gamecenterui -lGameCenterUI; echo "SY test base exit $?"
+          client x86_64 gamecenterui -lGameCenterUI\ -lJetUI 2>/dev/null; echo "SY test base on full exit $?"
+          xcrun swiftc $F -target x86_64-apple-macos14 -I x86_64 -L x86_64 -lGameCenterUI -lJetUI gamecenterui_jet.swift -o x86_64/jt -Xlinker -rpath -Xlinker $PWD/x86_64 > x86_64/jt.log 2>&1; log x86_64/jt.log; x86_64/jt; echo "SY test jet exit $?"
+          fault() { # name file sed-expression test
+            d=fault-$1; mkdir -p $d; cp $BASE Jet.swift $d/; sed -i '' "$3" $d/$2
+            cmp -s $2 $d/$2 && { echo "SY fault $1 not planted"; return; }
+            cp x86_64/libJetUI.dylib x86_64/JetUI.swiftmodule $d/
+            EXTRA=-lJetUI; lib x86_64 $d GameCenterUI GameCenterUI.m $(for f in $BASE Jet.swift; do echo $d/$f; done) || { echo "SY fault $1 did not build"; return; }
+            xcrun swiftc $F -target x86_64-apple-macos14 -I $d -L $d -lGameCenterUI -lJetUI $4.swift -o $d/t -Xlinker -rpath -Xlinker $PWD/$d > $d/t.log 2>&1 || { log $d/t.log; return; }
+            perl -e 'alarm 120; exec @ARGV' $d/t > $d/out.txt 2>&1; r=$?
+            echo "SY fault $1 test exit $r failed $(grep -c '^SY FAIL' $d/out.txt)"
+            grep '^SY FAIL' $d/out.txt | sed "s/^SY FAIL/SY caught $1/"
+          }
+          fault bound Navigation.swift 's/^public protocol GameCenterNavigationProxy {/public protocol GameCenterNavigationProxy: AnyObject {/' gamecenterui
+          fault shadow Achievements.swift 's/        shadow = drop/        shadow = nil/' gamecenterui
+          fault detail Achievements.swift 's/model?.detail ??/model?.title ??/' gamecenterui
+          fault button Navigation.swift 's/self.hideBackButton = hideBackButton/self.hideBackButton = false/' gamecenterui
+          fault screen Navigation.swift 's/root.addSubview(label)/_ = label/' gamecenterui
+          fault measure Jet.swift 's/size: placed.size,/size: .zero,/' gamecenterui_jet
+          fault font Jet.swift 's/preferredFont(forUseWith: useCase, compatibleWith: traitEnvironment.traitCollection)/NSFont.systemFont(ofSize: 3)/' gamecenterui_jet
+          fault theme Achievements.swift 's/self.theme = theme/self.theme = nil/' gamecenterui
+          fault colour Achievements.swift 's/theme == .vibrant ?/theme != .vibrant ?/' gamecenterui
+          fault inset Achievements.swift 's/let width = max(0, bounds.width - 2 \* metrics.inset)/let width = bounds.width/' gamecenterui
+          fault blur Achievements.swift 's/drop.setValue(NSNumber(value: 6), forKey: "shadowBlurRadius")//' gamecenterui
+          fault progress Achievements.swift 's/self.fractionComplete = fractionComplete/self.fractionComplete = 0/' gamecenterui
+          fault resize Achievements.swift 's/        super.resizeSubviews(withOldSize: oldSize)/        super.resizeSubviews(withOldSize: oldSize); return/' gamecenterui
+          fault offered Jet.swift 's/CGRect(origin: .zero, size: size)/CGRect(x: 0, y: 0, width: size.width, height: 0)/' gamecenterui_jet
+          fault restore Jet.swift 's/view.frame = frame$/_ = frame; _ = view/' gamecenterui_jet
+          echo "SY done"
