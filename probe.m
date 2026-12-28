@@ -1,0 +1,17 @@
+// Which delegate methods a file named in the arguments reaches, and whether an alert shows. Own bundle, public API.
+#import <AppKit/AppKit.h>
+@interface URLs : NSObject <NSApplicationDelegate> @end
+@implementation URLs
+- (void) application: (NSApplication *) a openURLs: (NSArray *) u { printf("openURLs %d\n", (int) u.count); }
+- (void) applicationDidFinishLaunching: (NSNotification *) n {
+    printf("launched windows %d modal %d\n", (int) NSApp.windows.count, NSApp.modalWindow != nil);
+    [NSTimer scheduledTimerWithTimeInterval: 2 repeats: NO block: ^(NSTimer *t) { exit(0); }];
+}
+@end
+int main(int argc, char **argv) { setvbuf(stdout, NULL, _IONBF, 0); @autoreleasepool {
+    printf("types %d\n", (int) [[NSBundle mainBundle].infoDictionary[@"CFBundleDocumentTypes"] count]);
+    [NSApplication sharedApplication]; NSApp.delegate = [URLs new]; [NSApp setActivationPolicy: 0];
+    NSTimer *t = [NSTimer timerWithTimeInterval: 5 repeats: NO block: ^(NSTimer *t) {
+        printf("after 5 s: windows %d modal %d\n", (int) NSApp.windows.count, NSApp.modalWindow != nil);
+        for (NSWindow *w in NSApp.windows) printf(" window %s visible %d\n", object_getClassName(w), w.visible); exit(0); }];
+    [[NSRunLoop mainRunLoop] addTimer: t forMode: NSRunLoopCommonModes]; [NSApp run]; } }
