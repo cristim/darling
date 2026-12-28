@@ -1,0 +1,16 @@
+name: probe
+on:
+  push:
+    branches: ['ci-proof/fontbook-probe160']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sw_vers -productVersion
+          clang -fno-objc-arc -w -O1 t.m -o t -framework CoreText -framework CoreGraphics -framework Foundation
+          for l in en fr ja; do echo "### $l"; ./t -AppleLanguages "($l)" 2>&1 || true; done
