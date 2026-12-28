@@ -1,0 +1,30 @@
+name: probe
+on:
+  push:
+    branches: ['ci-proof/fontbook-probe168']
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cp t.swift main.swift
+          mkdir -p Rows.app/Contents/MacOS
+          swiftc -swift-version 5 -suppress-warnings main.swift -o Rows.app/Contents/MacOS/Rows
+          plutil -create xml1 Rows.app/Contents/Info.plist
+          plutil -insert CFBundleExecutable -string Rows Rows.app/Contents/Info.plist
+          plutil -insert CFBundleIdentifier -string org.example.rows Rows.app/Contents/Info.plist
+          plutil -insert CFBundlePackageType -string APPL Rows.app/Contents/Info.plist
+          codesign -s - Rows.app
+          for a in real; do
+            : > out-$a
+            open -W -n --stdout "$PWD/out-$a" --stderr "$PWD/out-$a" Rows.app --args $a || echo "open: $?"
+            echo "PROBE $a"; cat out-$a
+          done
