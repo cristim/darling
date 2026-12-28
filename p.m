@@ -18,7 +18,7 @@ static BOOL inherits(Class cls, Class base)
 	return NO;
 }
 
-#define ASK(what, expr) do { @try { say(what, (expr)); } @catch (id e) { printf("%s: raised\n", what); } } while (0)
+#define ASK(what, ...) do { @try { say(what, (__VA_ARGS__)); } @catch (id e) { printf("%s: raised\n", what); } } while (0)
 
 static ABPerson *makePerson(BOOL company)
 {
