@@ -1,0 +1,70 @@
+name: OpenSwiftUI names for System Settings
+on:
+  push:
+    branches: ['ci-proof/osui-settings*']
+permissions:
+  contents: read
+env:
+  OPENSWIFTUI_WERROR: 0
+  OPENSWIFTUI_COMPATIBILITY_TEST: 0
+  OPENSWIFTUI_LINK_TESTING: 1
+jobs:
+  mac:
+    name: mac
+    runs-on: macos-26
+    timeout-minutes: 180
+    env:
+      OPENSWIFTUI_OPENATTRIBUTESHIMS_ATTRIBUTEGRAPH: 1
+      OPENSWIFTUI_SWIFT_LOG: 0
+      OPENSWIFTUI_SWIFT_CRYPTO: 0
+      OPENSWIFTUI_TARGET_RELEASE: 2024
+      OPENSWIFTUI_USE_LOCAL_DEPS: 1
+      OS_ACTIVITY_DT_MODE: "YES"
+      GH_TOKEN: ${{ github.token }}
+      FILTERS: --filter SystemSettingsValuesTests --filter AccessibilityRoleTests --filter SceneDefaultVisibilityTests --filter ToolbarFixedLabelStyleTests --filter NavigationTitleTests --filter ListBadgeTests --filter PathTokenTests --filter WindowSceneTests --filter WindowStyleTests --filter ToolbarItemTests --filter AccessibilityTraitMergingTests --filter AppKitAccessibilityModifierTests
+    steps:
+    - uses: actions/checkout@v4
+      with: {path: kit}
+    - name: Source
+      run: |
+        git init -q osui && cd osui
+        git fetch -q --depth 1 https://github.com/darlinghq/OpenSwiftUI.git 250355c2d97f3a9b9f0ce0b80c63013b8a80b0ff && git checkout -q FETCH_HEAD
+        patch -p1 < ../kit/change.patch
+        patch -p1 < ../kit/pathtoken.patch
+        sh ../kit/macfix.sh
+        xcodebuild -version
+        Scripts/CI/darwin_setup_build.sh
+    - name: Exported names
+      run: |
+        cd osui
+        sh ../kit/names.sh
+    - name: Tests
+      if: ${{ !cancelled() }}
+      run: |
+        cd osui
+        NSUnbufferedIO=YES swift test -c debug -Xswiftc -continue-building-after-errors $FILTERS > ../full.log 2>&1 && rc=0 || rc=$?
+        echo "== errors"; grep -nE -A6 '(^|[: ])error: ' ../full.log | head -150 || true
+        grep -nE '^[0-9]+\.[[:space:]]|While |Assertion|LLVM ERROR|Cross-reference' ../full.log | cut -c1-400 | head -40 || true
+        echo "== tests"; grep -aE '^(✘|✔|◇ Test )|Test run|recorded an issue|reported after' ../full.log | head -200 || true
+        echo "== crash"; grep -nE -A40 'Fatal error|Crash:|crashed:|Precondition' ../full.log | head -80 || true
+        echo "== tail"; tail -15 ../full.log; exit $rc
+    - name: Broken copies, each test must fail
+      if: ${{ !cancelled() }}
+      run: |
+        cd osui
+        missed=0
+        grep -aq 'Test run with' ../full.log || { echo "the tests did not build"; exit 1; }
+        while read -r id suite test <&3; do
+          python3 -I ../kit/mutate.py "$id"
+          NSUnbufferedIO=YES swift test -c debug -Xswiftc -continue-building-after-errors --filter "$suite" > ../mutant.log 2>&1 && rc=0 || rc=$?
+          python3 -I ../kit/mutate.py restore
+          if [ $rc != 0 ] && grep -aqE "Test $test\(.*(recorded an issue|failed)" ../mutant.log; then
+            echo "caught: $id by $test"
+            grep -aE "Test $test\(.*recorded an issue" ../mutant.log | head -2
+          else
+            echo "NOT CAUGHT: $id by $test (exit $rc)"; missed=1
+            grep -nE -A6 '(^|[: ])error: ' ../mutant.log | head -30 || true
+            tail -15 ../mutant.log
+          fi
+        done 3< <(python3 -I ../kit/mutate.py list)
+        [ $missed = 0 ]
