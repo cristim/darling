@@ -36,8 +36,14 @@ int main(void)
     add(&second, CFSTR("org.darlinghq.test.one"), NULL);
     add(NULL, CFSTR("org.darlinghq.test.two"), NULL);
     expectCounts("all registered", 2, 1, 1);
+    CFNotificationCenterRemoveObserver(center, NULL, CFSTR("org.darlinghq.test.one"), NULL);
+    expectCounts("NULL with another name removes nothing", 2, 1, 1);
+    CFNotificationCenterRemoveObserver(center, NULL, CFSTR("org.darlinghq.test.two"), NULL);
+    expectCounts("NULL is an observer like any other", 2, 1, 0);
+    add(NULL, CFSTR("org.darlinghq.test.two"), NULL);
     CFNotificationCenterRemoveEveryObserver(center, NULL);
-    expectCounts("a NULL observer removes nothing", 2, 1, 1);
+    expectCounts("NULL removes only the registrations with NULL", 2, 1, 0);
+    add(NULL, CFSTR("org.darlinghq.test.two"), NULL);
     CFNotificationCenterRemoveEveryObserver(center, &failures);
     expectCounts("an unknown observer removes nothing", 2, 1, 1);
     CFNotificationCenterRemoveEveryObserver(center, &first);
