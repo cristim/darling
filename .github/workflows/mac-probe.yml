@@ -1,0 +1,128 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/appstore-kit-draft']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          R=$PWD; mkdir -p A C je ju sa shims
+          for t in A C; do for f in $t-*.swift; do mv "$f" "$t/${f#$t-}"; done; done
+          for f in je-*.swift; do mv "$f" "je/${f#je-}"; done
+          for f in ju-*.swift; do mv "$f" "ju/${f#ju-}"; done
+          for f in s-*; do mv "$f" "sa/${f#s-}"; done
+          mv JetUI.h sa/*.h shims/
+          printf 'module JetUIShims { header "JetUI.h"\n export * }\nmodule ASKShims { header "ASKShims.h"\n export * }\nmodule PrivateShims { header "PrivateShims.h"\n export * }\n' > shims/module.modulemap
+          sort need.h > need.txt
+          cat > prune.py <<'PYEND'
+          # Compiles AppStoreKit, takes out the declarations the errors point at, and repeats. Every removal is logged.
+          import base64, collections, glob, gzip, os, re, subprocess, sys, time
+          
+          label, src, out, mode, cmd = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5:]
+          start, log = time.time(), []
+          ERR = re.compile(r"^(/[^:]+\.swift):(\d+):(\d+): error: (.*)$", re.M)
+          
+          
+          def block(lines, i):
+              """The lines that go away with line i: the block it opens, or itself."""
+              m = re.search(r"//@([HB]) (\S+)", lines[i])
+              if not m:
+                  return [i], lines[i].rsplit("//@", 1)[-1] if "//@" in lines[i] else None
+              if m[1] == "B":
+                  end = next(j for j in range(i + 1, len(lines)) if lines[j].strip() == "//@E " + m[2])
+              else:
+                  indent = len(lines[i]) - len(lines[i].lstrip("\t"))
+                  end = next(j for j in range(i + 1, len(lines)) if re.match(r"\t{%d}\}( //@E \S+)?$" % indent, lines[j]))
+              return list(range(i, end + 1)), m[2]
+          
+          
+          flags = ["-typecheck"]
+          for it in range(12):
+              files = sorted(glob.glob(src + "/*.swift"))
+              args = cmd + ["-wmo"] + (flags if flags == ["-typecheck"] else flags + ["-o", out]) + files
+              r = subprocess.run(args, capture_output=True, text=True)
+              errors = ERR.findall(r.stderr)
+              stage = flags[0]
+              print("SY %s iter %d %s exit %d errors %d files %d at %ds" % (label, it, stage, r.returncode, len(errors), len(files), time.time() - start), flush=True)
+              if r.returncode == 0:
+                  if flags == ["-typecheck"]:
+                      flags = ["-emit-object"]
+                      continue
+                  break
+              if mode == "strict" or not errors:
+                  print("\n".join("SY %s ERR %s" % (label, l[:300]) for l in r.stderr.splitlines() if "error" in l)[:8000])
+                  break
+              by_file, stuck = collections.defaultdict(list), 0
+              for f, ln, col, msg in errors:
+                  by_file[f].append((int(ln) - 1, msg))
+              for f, es in by_file.items():
+                  lines = open(f).read().split("\n")
+                  drop = {}
+                  for i, msg in es:
+                      if not os.path.basename(f).startswith("ask_") or "Support" in f:
+                          stuck += 1
+                          log.append("%s\t%s:%d\t%s\t%s" % (it, os.path.basename(f), i + 1, msg, lines[i].strip()[:200]))
+                          continue
+                      j = i
+                      while j > 0 and "//@" not in lines[j]:
+                          j -= 1
+                      ids, name = block(lines, j)
+                      if name is None:
+                          stuck += 1
+                          continue
+                      if ids[0] not in drop:
+                          drop[ids[0]] = ids
+                          log.append("%s\t%s\t%s\t%s" % (it, name, msg, lines[i].strip()[:260]))
+                  gone = {k for ids in drop.values() for k in ids}
+                  open(f, "w").write("\n".join(l for k, l in enumerate(lines) if k not in gone))
+              if stuck:
+                  print("SY %s unprunable %d" % (label, stuck))
+              if time.time() - start > float(os.environ.get("BUDGET", "150")):
+                  print("SY %s out of time" % label)
+                  break
+          blob = base64.b64encode(gzip.compress("\n".join(log).encode())).decode()
+          print("SY %s pruned %d" % (label, len(log)))
+          for i in range(0, min(len(blob), 200 * 900), 200):
+              print("SY %s Z %s" % (label, blob[i:i + 200]))
+          PYEND
+          python3 --version
+          mod() { # mod <arch> <dir> <name> <files...>
+            local a=$1 d=$2 n=$3; shift 3; mkdir -p $d
+            xcrun swiftc -target $a-apple-macos15.0 -swift-version 5 -module-name $n -enable-library-evolution -parse-as-library -wmo -I $d -Xcc -fmodule-map-file=$R/shims/module.modulemap -emit-module -emit-module-path $d/$n.swiftmodule "$@" 2>&1 | grep 'error' | cut -c1-300 | sed "s/^/SY mod $n /" | head -30
+          }
+          deps() { # deps <arch>
+            mod $1 mA-$1 JetEngine je/*.swift
+            mod $1 mC-$1 JetEngine je/*.swift sa/JetEngine.swift
+            mod $1 mC-$1 JetUI ju/*.swift
+            for m in AppState GameCenterUI AppleMediaServicesUI FeatureFlags; do mod $1 mC-$1 $m sa/$m.swift; done
+          }
+          ask() { # ask <arch> <tier> <mode>
+            local a=$1 t=$2
+            python3 prune.py $t-$a $t ask-$t-$a.o $3 xcrun swiftc -target $a-apple-macos15.0 -swift-version 5 -module-name AppStoreKit -enable-library-evolution -parse-as-library -I m$t-$a -Xcc -fmodule-map-file=$R/shims/module.modulemap
+          }
+          report() { # report <label> <object>
+            test -f $2 || { echo "SY $1 NO OBJECT"; return; }
+            nm -gUj $2 | sort > $1.exp; comm -12 need.txt $1.exp > $1.hit
+            echo "SY $1 need $(wc -l < need.txt) exported $(wc -l < $1.exp) matched $(wc -l < $1.hit)"
+            gzip -9c $1.hit | base64 | tr -d '\n' | fold -w 200 | sed "s/^/SY $1 M /"; echo
+          }
+          deps x86_64
+          BUDGET=150 ask x86_64 A prune; report x86_64-A ask-A-x86_64.o
+          BUDGET=190 ask x86_64 C prune; report x86_64-C ask-C-x86_64.o
+          deps arm64
+          ask arm64 A strict; report arm64-A ask-A-arm64.o
+          ask arm64 C strict; report arm64-C ask-C-arm64.o
+          mkdir -p F; cp C/*.swift F/
+          sed -i '' -e 's/^public struct AdamId {/public final class AdamId {/' -e 's/init(fromValue p0: T0_0, /init(_ p0: T0_0, /' F/*.swift
+          echo "SY fault applied $(grep -c 'final class AdamId' F/ask_small_A.swift) $(cat F/*.swift | grep -c 'init(_ p0: T0_0, toValue')"
+          python3 prune.py fault F fault.o strict xcrun swiftc -target x86_64-apple-macos15.0 -swift-version 5 -module-name AppStoreKit -enable-library-evolution -parse-as-library -I mC-x86_64 -Xcc -fmodule-map-file=$R/shims/module.modulemap
+          report fault fault.o
+          echo "SY end"
