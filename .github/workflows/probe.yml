@@ -1,4 +1,4 @@
-name: popover probe
+name: popover tests
 on: push
 permissions:
   contents: read
@@ -10,8 +10,13 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           set +e
-          for f in probe/*.m; do
+          rc=0
+          for f in tests/*.m; do
             b=$(basename $f .m); echo "## $b"
-            clang -w -fobjc-arc $f -framework Foundation -framework AppKit -o $b || continue
-            OS_ACTIVITY_MODE=disable ./$b 2>/dev/null; echo "exit $?"
+            clang -w -fno-objc-arc $f -framework Foundation -framework AppKit -o $b || { rc=1; continue; }
+            OS_ACTIVITY_MODE=disable ./$b 2>&1 | grep -E '^(PASS|FAIL|style|[0-9.-]+ )'
+            status=${PIPESTATUS[0]}; echo "exit $status"
+            [ $status = 0 ] || rc=1
           done
+          echo "=== done $rc"
+          exit $rc
