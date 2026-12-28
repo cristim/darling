@@ -16,6 +16,10 @@ func expect(_ ok: Bool, _ what: String) {
 	if !ok { failures += 1 }
 }
 
+// Not inlined: otherwise the compiler answers these questions itself and never asks the library.
+@inline(never) func isNSObject(_ value: Any) -> Bool { value is NSObject }
+@inline(never) func conforms(_ value: Any) -> Bool { value is any DaemonConnectionControlling }
+
 @main struct Test {
 	static func main() async {
 		setvbuf(stdout, nil, _IOLBF, 0)
@@ -30,11 +34,11 @@ func expect(_ ok: Bool, _ what: String) {
 		} else {
 			expect(false, "an alert identifier is a call")
 		}
-		let configuration: AnyObject = AlertConfiguration(showDummyUIKitView: false, isAudio: true, ignoresDND: false)
-		expect(configuration is NSObject, "an alert configuration is an NSObject")
+		let configuration = AlertConfiguration(showDummyUIKitView: false, isAudio: true, ignoresDND: false)
+		expect(isNSObject(configuration), "an alert configuration is an NSObject")
 
-		let controller = DaemonConnectionController()
-		expect((controller as Any) is DaemonConnectionControlling, "the connection controller conforms to its protocol")
+		let controller: any DaemonConnectionControlling = DaemonConnectionController()
+		expect(conforms(controller), "the connection controller conforms to its protocol")
 
 		expect(BlockList.shared === BlockList.shared, "there is one block list")
 		let handles: Set = [Handle(type: .phoneNumber, value: "+15555550100"), Handle(type: .emailAddress, value: "nobody@example.com")]
@@ -43,7 +47,11 @@ func expect(_ ok: Bool, _ what: String) {
 			print("info: \(blocked.count) answers, \(blocked.values.filter { $0 }.count) blocked")
 			expect(Set(blocked.keys) == handles && !blocked.values.contains(true), "nobody is blocked")
 		} catch {
+#if targetEnvironment(macCatalyst)
 			print("info: the block list threw \(type(of: error))")
+#else
+			expect(false, "the block list answers")
+#endif
 		}
 		print(failures == 0 ? "PASS" : "FAILED \(failures)")
 		exit(failures == 0 ? 0 : 1)
