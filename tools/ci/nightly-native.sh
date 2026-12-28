@@ -10,8 +10,8 @@ src=$(realpath "$1"); mkdir -p "$2"; out=$(realpath "$2"); build=$out/build tree
 export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0='*'
 
 # debian/rules
-options=(-DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DDEBIAN_PACKAGING=ON
-	-DCMAKE_INSTALL_MESSAGE=NEVER -DCOMPONENTS=stock,jsc,cli_extra,cli_dev_gui_stubs -DCMAKE_BUILD_TYPE=RelWithDebInfo)
+options=(-DCMAKE_INSTALL_PREFIX=/opt/darling-in6-refresh-prefix-placeholde -DCMAKE_POSITION_INDEPENDENT_CODE=ON -DDEBIAN_PACKAGING=ON
+	-DCMAKE_INSTALL_MESSAGE=NEVER -DCOMPONENTS=stock,jsc,cli_extra,cli_dev_gui_stubs -DCMAKE_BUILD_TYPE=Release)
 case $ID in
 ubuntu | debian)
 	export DEBIAN_FRONTEND=noninteractive
@@ -47,6 +47,7 @@ SECONDS=0
 env -u CFLAGS -u CXXFLAGS -u CPPFLAGS -u LDFLAGS cmake -S "$src" -B "$build" "${options[@]}" -DDARLING_BUILD_MACHO=OFF
 cmake --build "$build" -j "$(nproc)"
 DESTDIR=$tree cmake -DCOMPONENT=core_native -P "$build/cmake_install.cmake"
+mv "$tree/opt/darling-in6-refresh-prefix-placeholde" "$tree/usr"
 echo "elapsed: $((SECONDS / 60))m $((SECONDS % 60))s"
 
 case $(uname -m) in
