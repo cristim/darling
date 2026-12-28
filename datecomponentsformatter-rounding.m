@@ -25,7 +25,7 @@ static NSDateComponentsFormatter *formatter(NSUInteger units, NSInteger count)
     return f;
 }
 
-static void check(const char *what, NSDateComponentsFormatter *f, NSTimeInterval interval, NSString *expected)
+static void expectText(const char *what, NSDateComponentsFormatter *f, NSTimeInterval interval, NSString *expected)
 {
     NSString *text = [f stringFromTimeInterval:interval];
     if (![text isEqualToString:expected])
@@ -46,45 +46,45 @@ int main(void)
         [calendar setLocale:[NSLocale localeWithLocaleIdentifier:@"en_US"]];
         const double minute = 60, hour = 3600, day = 86400;
 
-        check("under half", formatter(HMS, 1), 3 * hour + 29 * minute + 59, @"3h");
-        check("half", formatter(HMS, 1), 2 * hour + 30 * minute, @"3h");
-        check("half of a minute", formatter(HMS, 2), hour + 10 * minute + 30, @"1h 11m");
-        check("negative", formatter(HMS, 1), -(3 * hour + 40 * minute), @"-4h");
-        check("minutes carry", formatter(HMS, 2), hour + 59 * minute + 40, @"2h");
-        check("minutes carry into a new unit", formatter(HMS, 1), 59 * minute + 40, @"1h");
-        check("minutes and hours carry", formatter(DHMS, 2), day - 20, @"1d");
-        check("no unit to carry into", formatter(HMS, 2), day - 20, @"24h");
-        check("days do not carry", formatter(WDH, 1), 6 * day + 13 * hour, @"7d");
-        check("a zero unit takes no place", formatter(HMS, 2), hour + 50, @"1h 50s");
-        check("a zero unit does not round", formatter(HMS, 1), hour + 50, @"1h");
-        check("skips units that are not allowed", formatter(NSCalendarUnitDay | NSCalendarUnitMinute, 1), day + 800 * minute, @"2d");
-        check("three days of a week", formatter(WDH, 1), 10 * day + 13 * hour, @"1w");
-        check("four days of a week", formatter(WDH, 1), 11 * day, @"2w");
-        check("half of February", formatter(YMD, 1), (31 + 14) * day, @"1mo");
-        check("more than half of February", formatter(YMD, 1), (31 + 15) * day, @"2mo");
-        check("half of April", formatter(YMD, 1), (90 + 15) * day, @"3mo");
-        check("half a year", formatter(YMD, 1), (365 + 181) * day, @"1y");
-        check("seven months", formatter(YMD, 1), (365 + 212) * day, @"2y");
-        check("months do not carry", formatter(YMD, 1), 354 * day, @"12mo");
-        check("smaller units that are not allowed", formatter(NSCalendarUnitMinute, 1), 2 * minute + 40, @"2m");
-        check("no limit", formatter(HMS, 0), 59.6, @"59s");
+        expectText("under half", formatter(HMS, 1), 3 * hour + 29 * minute + 59, @"3h");
+        expectText("half", formatter(HMS, 1), 2 * hour + 30 * minute, @"3h");
+        expectText("half of a minute", formatter(HMS, 2), hour + 10 * minute + 30, @"1h 11m");
+        expectText("negative", formatter(HMS, 1), -(3 * hour + 40 * minute), @"-4h");
+        expectText("minutes carry", formatter(HMS, 2), hour + 59 * minute + 40, @"2h");
+        expectText("minutes carry into a new unit", formatter(HMS, 1), 59 * minute + 40, @"1h");
+        expectText("minutes and hours carry", formatter(DHMS, 2), day - 20, @"1d");
+        expectText("no unit to carry into", formatter(HMS, 2), day - 20, @"24h");
+        expectText("days do not carry", formatter(WDH, 1), 6 * day + 13 * hour, @"7d");
+        expectText("a zero unit takes no place", formatter(HMS, 2), hour + 50, @"1h 50s");
+        expectText("a zero unit does not round", formatter(HMS, 1), hour + 50, @"1h");
+        expectText("skips units that are not allowed", formatter(NSCalendarUnitDay | NSCalendarUnitMinute, 1), day + 800 * minute, @"2d");
+        expectText("three days of a week", formatter(WDH, 1), 10 * day + 13 * hour, @"1w");
+        expectText("four days of a week", formatter(WDH, 1), 11 * day, @"2w");
+        expectText("half of February", formatter(YMD, 1), (31 + 14) * day, @"1mo");
+        expectText("more than half of February", formatter(YMD, 1), (31 + 15) * day, @"2mo");
+        expectText("half of April", formatter(YMD, 1), (90 + 15) * day, @"3mo");
+        expectText("half a year", formatter(YMD, 1), (365 + 181) * day, @"1y");
+        expectText("seven months", formatter(YMD, 1), (365 + 212) * day, @"2y");
+        expectText("months do not carry", formatter(YMD, 1), 354 * day, @"12mo");
+        expectText("smaller units that are not allowed", formatter(NSCalendarUnitMinute, 1), 2 * minute + 40, @"2m");
+        expectText("no limit", formatter(HMS, 0), 59.6, @"59s");
 
         NSDateComponentsFormatter *f = formatter(HMS, 1);
         f.zeroFormattingBehavior = NSDateComponentsFormatterZeroFormattingBehaviorNone;
-        check("dropped units are no zeros", f, 5 * minute + 40, @"0h 6m");
-        check("nothing to round", f, 2 * hour, @"2h");
+        expectText("dropped units are no zeros", f, 5 * minute + 40, @"0h 6m");
+        expectText("zeros stay if nothing is dropped", f, 2 * hour, @"2h 0m 0s");
         f = formatter(HMS, 2);
         f.unitsStyle = NSDateComponentsFormatterUnitsStylePositional;
-        check("positional", f, hour + 10 * minute + 40, @"1:11");
-        check("positional without rounding", f, hour + 10 * minute, @"1:10");
+        expectText("positional", f, hour + 10 * minute + 40, @"1:11");
+        expectText("positional, nothing dropped", f, hour + 10 * minute, @"1:10:00");
 
         f = formatter(HMS, 1);
         f.collapsesLargestUnit = YES;
-        check("rounds instead of collapsing", f, hour + 40 * minute, @"2h");
-        check("collapses", f, hour + 5 * minute + 20, @"65m");
+        expectText("rounds instead of collapsing", f, hour + 40 * minute, @"2h");
+        expectText("collapses", f, hour + 5 * minute + 20, @"65m");
         f = formatter(DHMS, 2);
         f.collapsesLargestUnit = YES;
-        check("collapses and rounds", f, day + hour + 5 * minute + 40, @"25h 6m");
+        expectText("collapses and rounds", f, day + hour + 5 * minute + 40, @"25h 6m");
     }
     printf("%s\n", failures ? "FAILED" : "PASS");
     return failures != 0;
