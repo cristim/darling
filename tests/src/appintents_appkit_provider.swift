@@ -3,8 +3,7 @@
 // AppIntents with AppKit: NSView keeps the closure that describes the entities it shows. It makes views but no window,
 // and never calls the closure: only the system can make its argument.
 //
-// Builds on a Mac: swiftc appintents_appkit_provider.swift
-// For Darling, add -Xfrontend -enable-cross-import-overlays.
+// Builds for Darling only, with -Xfrontend -enable-cross-import-overlays: the macOS SDK does not declare the property.
 import AppIntents
 import AppKit
 import Foundation

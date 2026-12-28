@@ -1,23 +1,3 @@
-diff --git a/AppKit/NSPrivateStubClasses.m b/AppKit/NSPrivateStubClasses.m
---- a/AppKit/NSPrivateStubClasses.m
-+++ b/AppKit/NSPrivateStubClasses.m
-@@ -19,6 +19,7 @@
- 
- #import <AppKit/NSItemBadge.h>
- #import <AppKit/NSTextFieldCell.h>
-+#import <AppKit/NSTextFormattingViewController.h>
- #import <AppKit/NSView.h>
- #import <AppKit/NSViewController.h>
- #import "NSStubForwarding-Private.h"
-@@ -95,8 +96,6 @@
- NS_STUB_FORWARDING
- @end
- 
--@interface _NSTextFormattingViewController : NSViewController
--@end
- @implementation _NSTextFormattingViewController
- NS_STUB_FORWARDING
- @end
 diff --git a/AppKit/include/AppKit/AppKit.h b/AppKit/include/AppKit/AppKit.h
 --- a/AppKit/include/AppKit/AppKit.h
 +++ b/AppKit/include/AppKit/AppKit.h
@@ -62,3 +42,23 @@ new file mode 100644
 +
 +@interface _NSTextFormattingViewController : NSViewController
 +@end
+diff --git a/AppKit/NSPrivateStubClasses.m b/AppKit/NSPrivateStubClasses.m
+--- a/AppKit/NSPrivateStubClasses.m
++++ b/AppKit/NSPrivateStubClasses.m
+@@ -19,6 +19,7 @@
+ 
+ #import <AppKit/NSItemBadge.h>
+ #import <AppKit/NSTextFieldCell.h>
++#import <AppKit/NSTextFormattingViewController.h>
+ #import <AppKit/NSView.h>
+ #import <AppKit/NSViewController.h>
+ #import "NSStubForwarding-Private.h"
+@@ -95,8 +96,6 @@
+ NS_STUB_FORWARDING
+ @end
+ 
+-@interface _NSTextFormattingViewController : NSViewController
+-@end
+ @implementation _NSTextFormattingViewController
+ NS_STUB_FORWARDING
+ @end
