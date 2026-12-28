@@ -1,1 +1,0 @@
-../../../../external/stanford-srp/libsrp/srp_aux.h

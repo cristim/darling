@@ -1,5 +1,0 @@
-framework module PencilKit [extern_c] [system] {
-  umbrella header "PencilKit.h"
-  export *
-  module * { export * }
-}

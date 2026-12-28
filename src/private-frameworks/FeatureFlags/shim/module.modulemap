@@ -1,4 +1,0 @@
-module FeatureFlagsShim {
-	header "FeatureFlagsShim.h"
-	export *
-}

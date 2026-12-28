@@ -1,5 +1,0 @@
-framework module ExtensionKit [system] {
-  umbrella header "ExtensionKit.h"
-  export *
-  module * { export * }
-}
