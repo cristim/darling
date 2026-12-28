@@ -1,0 +1,15 @@
+name: calls frameworks test
+on: push
+permissions: {contents: read}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cd src; T="-target x86_64-apple-ios26.0-macabi -sdk $(xcrun --show-sdk-path) -parse-as-library -I ."
+          m() { swiftc $T -enable-library-evolution -emit-module -module-name $1 $2; }
+          m CommunicationTrust BlockList.swift & m FaceTimeAuthentication FaceTimeAuthentication.swift & m FaceTimeNotificationCore Alerts.swift & wait
+          swiftc $T calls_frameworks.swift CommunicationTrust.tbd FaceTimeAuthentication.tbd FaceTimeNotificationCore.tbd -o t
+          ./t

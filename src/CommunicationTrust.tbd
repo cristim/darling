@@ -1,0 +1,8 @@
+--- !tapi-tbd
+tbd-version: 4
+targets: [ x86_64-maccatalyst, arm64-maccatalyst, x86_64-macos, arm64-macos ]
+install-name: '/System/Library/PrivateFrameworks/CommunicationTrust.framework/Versions/A/CommunicationTrust'
+exports:
+  - targets: [ x86_64-maccatalyst, arm64-maccatalyst, x86_64-macos, arm64-macos ]
+    symbols: [ '_$s18CommunicationTrust9BlockListC17areHandlesBlockedySDy04LiveA3Kit6HandleVSbGShyAGGYaKF', '_$s18CommunicationTrust9BlockListC17areHandlesBlockedySDy04LiveA3Kit6HandleVSbGShyAGGYaKFTu', '_$s18CommunicationTrust9BlockListC6sharedACvgZ', '_$s18CommunicationTrust9BlockListCMa', '_$s18CommunicationTrust9BlockListCMn' ]
+...

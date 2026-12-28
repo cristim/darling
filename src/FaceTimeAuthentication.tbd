@@ -1,0 +1,8 @@
+--- !tapi-tbd
+tbd-version: 4
+targets: [ x86_64-maccatalyst, arm64-maccatalyst, x86_64-macos, arm64-macos ]
+install-name: '/System/iOSSupport/System/Library/PrivateFrameworks/FaceTimeAuthentication.framework/Versions/A/FaceTimeAuthentication'
+exports:
+  - targets: [ x86_64-maccatalyst, arm64-maccatalyst, x86_64-macos, arm64-macos ]
+    symbols: [ '_$s22FaceTimeAuthentication26DaemonConnectionControllerCAA0dE11ControllingAAWP', '_$s22FaceTimeAuthentication26DaemonConnectionControllerCACycfC', '_$s22FaceTimeAuthentication26DaemonConnectionControllerCACycfc', '_$s22FaceTimeAuthentication26DaemonConnectionControllerCMa', '_$s22FaceTimeAuthentication27DaemonConnectionControllingMp' ]
+...

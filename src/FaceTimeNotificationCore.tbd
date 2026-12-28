@@ -1,0 +1,8 @@
+--- !tapi-tbd
+tbd-version: 4
+targets: [ x86_64-maccatalyst, arm64-maccatalyst, x86_64-macos, arm64-macos ]
+install-name: '/System/Library/PrivateFrameworks/FaceTimeNotificationCore.framework/Versions/A/FaceTimeNotificationCore'
+exports:
+  - targets: [ x86_64-maccatalyst, arm64-maccatalyst, x86_64-macos, arm64-macos ]
+    symbols: [ '_$s24FaceTimeNotificationCore15AlertIdentifierO4callyACSScACmFWC', '_$s24FaceTimeNotificationCore15AlertIdentifierOMa', '_$s24FaceTimeNotificationCore18AlertConfigurationC18showDummyUIKitView7isAudio10ignoresDNDACSb_S2btcfC', '_$s24FaceTimeNotificationCore18AlertConfigurationC18showDummyUIKitView7isAudio10ignoresDNDACSb_S2btcfc', '_$s24FaceTimeNotificationCore18AlertConfigurationCMa' ]
+...
