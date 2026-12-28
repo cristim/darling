@@ -131,7 +131,8 @@ public class InitializationParameters: NSObject {
     }
 }
 
-public class AEDescCodable: NSObject {
+// Lists and records have no data of their own and are not archived. The keys are Darling's.
+public class AEDescCodable: NSObject, NSSecureCoding {
     private let descriptor = UnsafeMutablePointer<AEDesc>.allocate(capacity: 1)
 
     public var asDescPtr: UnsafePointer<AEDesc> { UnsafePointer(descriptor) }
@@ -142,20 +143,41 @@ public class AEDescCodable: NSObject {
         if AEDuplicateDesc(source, descriptor) != noErr { return nil }
     }
 
+    public static var supportsSecureCoding: Bool { true }
+
+    public func encode(with coder: NSCoder) {
+        var data = Data(count: AEGetDescDataSize(descriptor))
+        let status = data.withUnsafeMutableBytes { AEGetDescData(descriptor, $0.baseAddress, $0.count) }
+        if status != noErr { return }
+        coder.encode(Int64(descriptor.pointee.descriptorType), forKey: "darlingType")
+        coder.encode(data as NSData, forKey: "darlingData")
+    }
+
+    public required init?(coder: NSCoder) {
+        descriptor.initialize(to: AEDesc())
+        super.init()
+        guard let data = coder.decodeObject(of: NSData.self, forKey: "darlingData") as Data?,
+              let type = DescType(exactly: coder.decodeInt64(forKey: "darlingType")),
+              data.withUnsafeBytes({ AECreateDesc(type, $0.baseAddress, $0.count, descriptor) }) == noErr
+        else { return nil }
+    }
+
     deinit {
         AEDisposeDesc(descriptor)
         descriptor.deallocate()
     }
 }
 
+// QUIRK: raw values and descriptions, Tier 2 (black-box), macOS 26, settings_behaviour. macOS has the raw values 2
+// and 3 too; their names are unknown.
 @objc public enum AvailabilityType: Int, CustomStringConvertible {
+    case undetermined
     case available
-    case unavailable
 
     public var description: String {
         switch self {
+        case .undetermined: return "undetermined"
         case .available: return "available"
-        case .unavailable: return "unavailable"
         }
     }
 }

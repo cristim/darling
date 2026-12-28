@@ -8,9 +8,6 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: shape
-        run: |
-          swiftc -module-name probe -Xlinker -export_dynamic probe/shape.swift -o shape && ./shape; echo "shape rc $?"
       - name: names on Apple's
         if: always()
         run: clang tests/settings_names.c -o names && ./names || true
@@ -21,7 +18,7 @@ jobs:
           mkdir -p out
           swiftc -emit-library -emit-module -enable-library-evolution -module-name Settings -parse-as-library \
             -I $D/shims $D/src/Data.swift $D/src/Extension.swift $D/src/Host.swift \
-            -F "$(xcrun --show-sdk-path)/System/Library/PrivateFrameworks" -framework IconServices \
+            -F "$(xcrun --show-sdk-path)/System/Library/PrivateFrameworks" -framework IconServices -framework CoreServices \
             -emit-module-path out/Settings.swiftmodule -o out/libSettings.dylib > build.log 2>&1
           grep -E 'error:|warning:' build.log | head -30
           ./names "$PWD/out/libSettings.dylib" || true
@@ -33,7 +30,6 @@ jobs:
           swiftc -module-name behaviour -I out -I Settings/shims tests/settings_behaviour.swift -Lout -lSettings -o ours > ours.log 2>&1
           grep -E 'error:|warning:' ours.log | head -30
           DYLD_LIBRARY_PATH=out ./ours; echo "ours rc $?"
-          DYLD_LIBRARY_PATH=out ./ours beyond | grep -E "^(beyond|bare)"; echo "ours beyond rc ${PIPESTATUS[0]}"
       - name: behaviour on Apple's
         if: always()
         run: |
@@ -42,4 +38,3 @@ jobs:
           grep -E 'error:|warning:' theirs.log | head -30
           export DYLD_INSERT_LIBRARIES=/System/Library/PrivateFrameworks/Settings.framework/Settings
           ./theirs 2>&1 | cut -c1-200; echo "theirs rc ${PIPESTATUS[0]}"
-          ./theirs beyond 2>&1 | grep -E "^(beyond|bare)"; echo "theirs beyond rc ${PIPESTATUS[0]}"

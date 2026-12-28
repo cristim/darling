@@ -5,7 +5,8 @@ import Foundation
 import SettingsShims
 
 public class SettingsExtension: CustomStringConvertible {
-    public enum SettingsAttributes: String {
+    // macOS has more cases; no application imports them.
+    public enum SettingsAttributes {
         case urlSchemes
         case hasPersonalities
         case searchTermsFileName
@@ -14,6 +15,7 @@ public class SettingsExtension: CustomStringConvertible {
         case allowsXAppleSystemPreferencesURLScheme
     }
 
+    // QUIRK: Tier 2 (black-box), macOS 26, settings_behaviour.
     public static var UIExtensionPointIdentifier: String { "com.apple.Settings.extension.ui" }
 
     // The members of _EXExtensionRepresenting are not known, so nothing can be read from the representation.
@@ -24,7 +26,7 @@ public class SettingsExtension: CustomStringConvertible {
 
     public init(_ representation: _EXExtensionRepresenting) {}
 
-    public final func attribute<A>(forKey key: SettingsAttributes) -> A? { attribute(forKey: key.rawValue) }
+    public final func attribute<A>(forKey key: SettingsAttributes) -> A? { attribute(forKey: "\(key)") }
 
     public final func attribute<A>(forKey key: String) -> A? {
         let attributes = bundle?.object(forInfoDictionaryKey: "EXAppExtensionAttributes") as? [String: Any]

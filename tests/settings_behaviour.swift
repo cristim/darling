@@ -45,17 +45,11 @@ found.setLocalized(keyword: "K", atIndex: 0, forLocalization: "de")
 check(found.keywords == [["en": "k", "de": "K"]], "a second keyword")
 let bare = SettingsSearchItem(title: "t", localization: "en", searchAnchor: "a", keywords: nil)
 check(bare.keywords == nil, "no keywords")
-if CommandLine.arguments.contains("beyond") {
-    found.setLocalized(keyword: "x", atIndex: 5, forLocalization: "de")
-    print("beyond: count", found.keywords?.count ?? -1, "unchanged", found.keywords == [["en": "k", "de": "K"]],
-          "appended", found.keywords?.last == ["de": "x"], "last count", found.keywords?.last?.count ?? -1)
-    bare.setLocalized(keyword: "x", atIndex: 0, forLocalization: "de")
-    print("bare: count", bare.keywords?.count ?? -1, "is the keyword", bare.keywords == [["de": "x"]])
-    let next = SettingsSearchItem(title: "t", localization: "en", searchAnchor: "a", keywords: ["k"])
-    next.setLocalized(keyword: "x", atIndex: 1, forLocalization: "de")
-    print("beyond: at count: count", next.keywords?.count ?? -1, "appended", next.keywords?.last == ["de": "x"])
-    exit(0)
-}
+found.setLocalized(keyword: "x", atIndex: 5, forLocalization: "de")
+found.setLocalized(keyword: "x", atIndex: 1, forLocalization: "de")
+check(found.keywords == [["en": "k", "de": "K"]], "a keyword beyond the end changes nothing")
+bare.setLocalized(keyword: "x", atIndex: 0, forLocalization: "de")
+check(bare.keywords == [], "missing keywords become an empty list")
 
 var source = AEDesc()
 var text = Array("settings".utf8)
@@ -84,20 +78,18 @@ if let kept = AEDescCodable(&source) {
     check(false, "copied the descriptor")
 }
 
-print("step parameters")
+check(AvailabilityType(rawValue: 0)?.description == "undetermined", "availability 0")
+check(AvailabilityType(rawValue: 1)?.description == "available", "availability 1")
+
 _ = InitializationParameters(itemIdentifier: "i", anchor: "a", navigationPath: nil, contentWidth: 100, role: "r")
-print("step parameters nil")
 _ = InitializationParameters(itemIdentifier: nil, anchor: nil, navigationPath: nil, contentWidth: nil, role: nil)
-print("step log")
 check(Log.shared === Log.shared, "one log")
-print("step notice")
 Log.shared.notice("behaviour test", function: #function, file: #file, line: #line)
 check(SettingsExtension.UIExtensionPointIdentifier == "com.apple.Settings.extension.ui", "extension point identifier")
 if !SettingsExtension.UIExtensionPointIdentifier.contains(" ") {
     print("identifier", SettingsExtension.UIExtensionPointIdentifier)
 }
 
-print("step host")
 MainActor.assumeIsolated {
     let host = SettingsExtensionHostViewController.shared
     check(host === SettingsExtensionHostViewController.shared, "one host controller")

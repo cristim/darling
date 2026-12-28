@@ -7,7 +7,7 @@ import AppKit
 import Foundation
 import SwiftUI
 
-// The members of these protocols are not known.
+// The members of these protocols are not known. They are Objective-C protocols, as on macOS.
 @objc public protocol SettingsHostNavigationProtocol {}
 @objc public protocol SettingsPrivateHostProtocol {}
 @objc public protocol SettingsPrivateProtocol {}
@@ -17,7 +17,7 @@ import SwiftUI
 public class SettingsService {
     public init(_ settingsExtension: SettingsExtension, delegate: SettingsHostServiceProvider?) {}
 
-    public func isAvailable(_ completion: @escaping (AvailabilityType) -> Void) { completion(.unavailable) }
+    public func isAvailable(_ completion: @escaping (AvailabilityType) -> Void) { completion(.undetermined) }
 
     public func getSidebarItems(_ completion: @escaping ([SidebarItem]) -> Void) { completion([]) }
 
