@@ -295,7 +295,12 @@ jobs:
           fault stale Events.swift 's/observers.removeAll { \$0.isDead }$//'
           fault anywhere Events.swift 's/observer.scheduler as AnyObject === DispatchQueue.main \&\& Thread.isMainThread/true/'
           fault nowrite State.swift 's/location.write(value)/_ = value/'
-          fault nested State.swift 's/if currentValue != before {/if false {/'
+          fault nested State.swift 's/guard location.writeCount() == before else/guard true else/'
           fault keepsall Metrics.swift 's/records.removeFirst(.*)$//'
+          fault exact Actions.swift 's/flatMap { class_getSuperclass($0) }/flatMap { _ in nil }/'
           fault claims Actions.swift 's/value: .unsupported/value: .performed/'
           fault fresh Services.swift 's/isExpired: Bool { true }/isExpired: Bool { false }/'
+          mkdir -p src-oldState; cp $F src-oldState/; cp old-State.swift src-oldState/State.swift
+          lib $h oldState src-oldState "$F"; client oldState t-oldState && { ./t-oldState > oldState.out 2>/dev/null; echo "SY old State test exit $?"; grep '^FAIL' oldState.out | sed "s/^/SY old State /" | head -5; }
+          mkdir -p src-oldActions; cp $F src-oldActions/; cp old-Actions.swift src-oldActions/Actions.swift
+          lib $h oldActions src-oldActions "$F"; client oldActions t-oldActions && { ./t-oldActions > oldActions.out 2>/dev/null; echo "SY old Actions test exit $?"; grep '^FAIL' oldActions.out | sed "s/^/SY old Actions /" | head -5; }
