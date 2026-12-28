@@ -66,9 +66,9 @@ private final class LayoutTrack: AVAssetTrack {
 
 private final class LayoutAsset: AVAsset {
 	var audio: [AVAssetTrack] = []
-	var metadata: [AVAssetTrack] = []
+	var timed: [AVAssetTrack] = []
 	override func tracks(withMediaType mediaType: AVMediaType) -> [AVAssetTrack] {
-		mediaType == .audio ? audio : mediaType == .metadata ? metadata : []
+		mediaType == .audio ? audio : mediaType == .metadata ? timed : []
 	}
 }
 
@@ -92,15 +92,15 @@ private func spatialLayouts() async {
 	let stereo = track(tag: kAudioChannelLayoutTag_Stereo, channels: 2)
 	let ambisonic = track(tag: kAudioChannelLayoutTag_HOA_ACN_SN3D | 4, channels: 4)
 	let asset = LayoutAsset()
-	asset.metadata = [AVAssetTrack()]
+	asset.timed = [AVAssetTrack()]
 	asset.audio = [stereo, track(tag: kAudioChannelLayoutTag_Quadraphonic, channels: 4)]
 	await expectRefused(asset, "an asset with stereo and quadraphonic tracks")
 	asset.audio = [ambisonic]
 	await expectRefused(asset, "an asset without a stereo track")
 	asset.audio = [stereo, ambisonic]
-	asset.metadata = []
+	asset.timed = []
 	await expectRefused(asset, "an asset without a metadata track")
-	asset.metadata = [AVAssetTrack()]
+	asset.timed = [AVAssetTrack()]
 
 	if !(await CNAssetSpatialAudioInfo.assetContainsSpatialAudio(asset: asset)) {
 		fail("the tracks of a spatial audio recording are not found")

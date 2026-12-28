@@ -39,9 +39,10 @@ public class CNAssetSpatialAudioInfo {
 	// QUIRK: an ambisonic track alone is refused. Black-box observation on macOS 26.7.3 (tier 2); test: cinematic_swift.
 	// GUESS: what the metadata track holds is not examined.
 	private static func spatialAudioTrack(of asset: AVAsset) -> AVAssetTrack? {
-		let audio = asset.tracks(withMediaType: .audio)
+		let audio: [AVAssetTrack] = asset.tracks(withMediaType: .audio) ?? []
+		let metadata: [AVAssetTrack] = asset.tracks(withMediaType: .metadata) ?? []
 		guard audio.contains(where: { track in formats(of: track).contains { channels(of: $0) == 2 } }),
-			!asset.tracks(withMediaType: .metadata).isEmpty
+			!metadata.isEmpty
 		else { return nil }
 		return audio.first { track in
 			formats(of: track).contains { format in
