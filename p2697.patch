@@ -1,0 +1,232 @@
+diff --git a/AppKit/Wayland.backend/WaylandSubWindow.m b/AppKit/Wayland.backend/WaylandSubWindow.m
+index 21d10beb01..e6ba59d490 100644
+--- a/AppKit/Wayland.backend/WaylandSubWindow.m
++++ b/AppKit/Wayland.backend/WaylandSubWindow.m
+@@ -301,6 +301,10 @@ - (void) setFrame: (CGRect) frame {
+     // An empty frame hides the content until the next nonempty one.
+     if (!validFrameOrEmpty(frame)) return;
+     _frame = frame; [self updateGeometry];
++    // They are placed from the parent's height and this frame, and a layer that got its new frame first does not ask again.
++    // Not in -updateGeometry: placing them commits the parent, which a configure that is being applied is not ready for.
++    for (WaylandMetalSurface *metal in [self metalSurfaces])
++        [self placeMetalSurface: metal frame: metal->frame];
+ }
+ - (void) setClipRect: (CGRect) clip {
+     if (CGRectEqualToRect(clip, _clipRect)) return;
+@@ -627,16 +631,18 @@ - (void) parentSurfaceReplaced {
+ - (void) attachMetalSubsurfaces {
+     if ([_parent isInvalidated])
+         return;
+-    NSArray *list = nil;
+-    @synchronized(self) {
+-        list = [[_metalSurfaces objectEnumerator] allObjects];
+-    }
+-    for (WaylandMetalSurface *metal in list) {
++    for (WaylandMetalSurface *metal in [self metalSurfaces]) {
+         [self attachSubsurfaceOfMetalSurface: metal];
+         [self placeMetalSurface: metal frame: metal->frame];
+     }
+ }
+ 
++- (NSArray *) metalSurfaces {
++    @synchronized(self) {
++        return [[_metalSurfaces objectEnumerator] allObjects];
++    }
++}
++
+ // The layers' order in the layer tree: the one that is earlier among its siblings, or the
+ // ancestor, is below.
+ static NSArray *layerPath(id layer) {
+diff --git a/AppKit/X11.backend/X11SubWindow.h b/AppKit/X11.backend/X11SubWindow.h
+index 05247cb18d..bcf769e18e 100644
+--- a/AppKit/X11.backend/X11SubWindow.h
++++ b/AppKit/X11.backend/X11SubWindow.h
+@@ -18,6 +18,8 @@
+     BOOL _syncsToDisplay;
+     // The child windows Metal layers present to, by layer (not retained): Window values.
+     NSMapTable *_metalWindows;
++    // The frames those layers gave them (NSValues), by layer.
++    NSMapTable *_metalFrames;
+     // All live X11 child Windows created for Metal layers, including detached ones
+     // awaiting deferred destruction after swapchain/VkSurfaceKHR teardown.
+     NSMutableSet *_ownedMetalWindows;
+diff --git a/AppKit/X11.backend/X11SubWindow.m b/AppKit/X11.backend/X11SubWindow.m
+index 1c736be932..9873e74b8d 100644
+--- a/AppKit/X11.backend/X11SubWindow.m
++++ b/AppKit/X11.backend/X11SubWindow.m
+@@ -209,6 +209,7 @@ - (void) dealloc {
+     // the child windows go with this one
+     [_ownedMetalWindows release];
+     [_metalWindows release];
++    [_metalFrames release];
+     [[NSNotificationCenter defaultCenter] removeObserver: self];
+     if (_usingParentDrawable)
+         [_parent releaseLayerDrawable: self];
+@@ -317,6 +318,7 @@ - (void) setFrame: (CGRect) frame {
+ 
+     XMoveResizeWindow(_display, _window, device.origin.x, device.origin.y,
+                       device.size.width, device.size.height);
++    [self placeMetalWindows];
+     [self updateClipShape];
+     [self tellParentOfChange];
+ }
+@@ -390,6 +392,25 @@ - (O2Rect) metalDeviceRectForFrame: (CGRect) frame {
+     return device;
+ }
+ 
++// A Metal window is placed from this window's height, but a layer only asks for a move when its own frame changes.
++// It may have got its new frame before this window did: a view that sets the drawable size while it is resized.
++// Test: tests/appkit-x11-metal-window-follows-resize.m
++- (void) placeMetalWindows {
++    NSMutableArray *placements = [NSMutableArray array];
++    @synchronized(self) {
++        for (CAMetalLayer *layer in [[_metalWindows keyEnumerator] allObjects]) {
++            NSNumber *handle = [_metalWindows objectForKey: layer];
++            NSValue *frame = [_metalFrames objectForKey: layer];
++            if (handle != nil && frame != nil)
++                [placements addObject: [NSArray arrayWithObjects: handle, frame, nil]];
++        }
++    }
++    for (NSArray *placement in placements) {
++        O2Rect device = [self metalDeviceRectForFrame: NSRectToCGRect([[placement objectAtIndex: 1] rectValue])];
++        XMoveWindow(_display, [[placement objectAtIndex: 0] unsignedLongValue], device.origin.x, device.origin.y);
++    }
++}
++
+ - (CGSize) pixelSizeForMetalSurfaceFrame: (CGRect) frame {
+     O2Rect device = [self metalDeviceRectForFrame: frame];
+     return CGSizeMake(device.size.width, device.size.height);
+@@ -412,6 +433,8 @@ - (BOOL) createMetalSurface: (CANativeSurface *) surface
+     @synchronized(self) {
+         if (_metalWindows == nil)
+             _metalWindows = [[NSMapTable mapTableWithWeakToStrongObjects] retain];
++        if (_metalFrames == nil)
++            _metalFrames = [[NSMapTable mapTableWithWeakToStrongObjects] retain];
+         if (_ownedMetalWindows == nil)
+             _ownedMetalWindows = [[NSMutableSet alloc] init];
+         existing = [_metalWindows objectForKey: layer];
+@@ -429,6 +452,7 @@ - (BOOL) createMetalSurface: (CANativeSurface *) surface
+     NSNumber *handle = [NSNumber numberWithUnsignedLong: window];
+     @synchronized(self) {
+         [_metalWindows setObject: handle forKey: layer];
++        [_metalFrames setObject: [NSValue valueWithRect: NSRectFromCGRect(frame)] forKey: layer];
+         [_ownedMetalWindows addObject: handle];
+     }
+     [self updateMapping];
+@@ -455,6 +479,9 @@ - (BOOL) updateMetalSurface: (CANativeSurface *) surface
+         [handle release];
+         return NO;
+     }
++    @synchronized(self) {
++        [_metalFrames setObject: [NSValue valueWithRect: NSRectFromCGRect(frame)] forKey: layer];
++    }
+ 
+     Window window = [handle unsignedLongValue];
+     [handle release];
+diff --git a/tests/appkit-x11-metal-window-follows-resize.m b/tests/appkit-x11-metal-window-follows-resize.m
+new file mode 100644
+index 0000000000..c9da833d3c
+--- /dev/null
++++ b/tests/appkit-x11-metal-window-follows-resize.m
+@@ -0,0 +1,101 @@
++// CFLAGS: -fno-objc-arc -framework Foundation -framework AppKit -framework QuartzCore
++/*
++ Copyright (C) 2026 Darling Developers
++
++ Licensed under the MIT license, the same as the rest of this project.
++*/
++// On the X11 backend a Metal layer presents to a child window of the native window of its view. X places it from the
++// top, AppKit from the bottom, so its position depends on the height of the view's window. A view that sets the drawable
++// size while it is resized gives the Metal window its new frame before the view's window has the new height; the Metal
++// window was then left too high by the difference (or too low, when the window shrank).
++//
++// Needs an X display (Xvfb is enough) and no Metal device: the test takes the part of the layer and asks for the window
++// itself. Prints SKIP elsewhere. Build without ARC against AppKit and QuartzCore; the surface header is private to Darling.
++#import <AppKit/AppKit.h>
++#import <QuartzCore/QuartzCore.h>
++#import <QuartzCore/CAMetalLayerSurface.h>
++#include <dlfcn.h>
++#include <stdio.h>
++
++@interface NSDisplay : NSObject
+++ (NSDisplay *) currentDisplay;
++@end
++
++@interface NSView (NativeWindow)
++- (id) _layerContextSubWindow;
++@end
++
++@interface NSObject (NativeWindow)
++- (void) setFrame: (CGRect) frame;
++@end
++
++static int failures;
++
++typedef int (*GetGeometryFunction)(void *, unsigned long, unsigned long *, int *, int *, unsigned *, unsigned *,
++                                   unsigned *, unsigned *);
++
++static void expectAt(void *display, CANativeSurface surface, int x, int y, unsigned width, unsigned height, const char *what) {
++    GetGeometryFunction getGeometry = dlsym(RTLD_DEFAULT, "XGetGeometry");
++    unsigned long root = 0;
++    int gotX = -1, gotY = -1;
++    unsigned gotWidth = 0, gotHeight = 0, border = 0, depth = 0;
++    if (getGeometry != NULL)
++        getGeometry(display, surface.window, &root, &gotX, &gotY, &gotWidth, &gotHeight, &border, &depth);
++    BOOL right = gotX == x && gotY == y && gotWidth == width && gotHeight == height;
++    printf("%s: %s (at %d,%d size %ux%u)\n", right ? "PASS" : "FAIL", what, gotX, gotY, gotWidth, gotHeight);
++    failures += !right;
++}
++
++int main(void) {
++    @autoreleasepool {
++        [NSApplication sharedApplication];
++        id display = [NSDisplay currentDisplay];
++        if (![NSStringFromClass([display class]) hasPrefix: @"X11"]) {
++            printf("SKIP: not the X11 backend\n");
++            return 0;
++        }
++        void *xdisplay = [display performSelector: @selector(display)];
++
++        NSWindow *window = [[NSWindow alloc] initWithContentRect: NSMakeRect(100, 100, 200, 160)
++                                                       styleMask: NSWindowStyleMaskBorderless
++                                                         backing: NSBackingStoreBuffered
++                                                           defer: NO];
++        [[window contentView] setWantsLayer: YES];
++        [window orderFront: nil];
++        [[NSRunLoop currentRunLoop] runUntilDate: [NSDate dateWithTimeIntervalSinceNow: 0.3]];
++
++        id<CAMetalLayerSurfaceProvider> native = [[window contentView] _layerContextSubWindow];
++        int scale = (int) [window backingScaleFactor];
++        CAMetalLayer *whole = [CAMetalLayer layer], *part = [CAMetalLayer layer];
++        CANativeSurface wholeSurface = {}, partSurface = {};
++        if (![native createMetalSurface: &wholeSurface forLayer: whole frame: CGRectMake(0, 0, 200, 160)] ||
++            ![native createMetalSurface: &partSurface forLayer: part frame: CGRectMake(10, 20, 50, 40)]) {
++            printf("FAIL: no window for a Metal layer\n");
++            return 1;
++        }
++        expectAt(xdisplay, wholeSurface, 0, 0, 200 * scale, 160 * scale, "a layer that fills the view");
++        expectAt(xdisplay, partSurface, 10 * scale, 100 * scale, 50 * scale, 40 * scale, "a layer in a corner");
++
++        // The layer first, the view's window after it
++        [native updateMetalSurface: &wholeSurface forLayer: whole frame: CGRectMake(0, 0, 200, 220)];
++        [(id) native setFrame: CGRectMake(0, 0, 200, 220)];
++        expectAt(xdisplay, wholeSurface, 0, 0, 200 * scale, 220 * scale, "the layer grew before the window");
++        expectAt(xdisplay, partSurface, 10 * scale, 160 * scale, 50 * scale, 40 * scale, "a layer that kept its frame");
++
++        [native updateMetalSurface: &wholeSurface forLayer: whole frame: CGRectMake(0, 0, 200, 100)];
++        [(id) native setFrame: CGRectMake(0, 0, 200, 100)];
++        expectAt(xdisplay, wholeSurface, 0, 0, 200 * scale, 100 * scale, "the layer shrank before the window");
++
++        // The window first
++        [(id) native setFrame: CGRectMake(0, 0, 200, 180)];
++        [native updateMetalSurface: &wholeSurface forLayer: whole frame: CGRectMake(0, 0, 200, 180)];
++        expectAt(xdisplay, wholeSurface, 0, 0, 200 * scale, 180 * scale, "the window grew before the layer");
++
++        [native destroyMetalSurface: wholeSurface];
++        [native destroyMetalSurface: partSurface];
++        [(id) native setFrame: CGRectMake(0, 0, 200, 160)];
++        [window close];
++    }
++    printf(failures == 0 ? "PASSED\n" : "FAILED\n");
++    return failures != 0;
++}

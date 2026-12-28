@@ -1,0 +1,197 @@
+diff --git c/AppKit/NSApplication.m i/AppKit/NSApplication.m
+index 57f4ac2fb..15d1c739f 100644
+--- c/AppKit/NSApplication.m
++++ i/AppKit/NSApplication.m
+@@ -1879,13 +1879,22 @@ static void applicationDelegateNotifications(NSDelegateNotification notes[16]) {
+     return opened;
+ }
+ 
+-// Whether the application declares documents it can open (CFBundleDocumentTypes), which is
+-// what makes the document controller the one to open documents for it.
+-- (BOOL) _declaresDocumentTypes {
++// Whether the application names a document class (NSDocumentClass in a CFBundleDocumentTypes
++// entry), which is what makes the document controller the one to open documents for it.
++- (BOOL) _declaresDocumentClass {
+     id types = [[[NSBundle mainBundle] infoDictionary]
+             objectForKey: @"CFBundleDocumentTypes"];
+ 
+-    return [types count] > 0;
++    if (![types isKindOfClass: [NSArray class]])
++        return NO;
++    for (id type in types) {
++        if (![type isKindOfClass: [NSDictionary class]])
++            continue;
++        id documentClass = [type objectForKey: @"NSDocumentClass"];
++        if ([documentClass isKindOfClass: [NSString class]] && [documentClass length] > 0)
++            return YES;
++    }
++    return NO;
+ }
+ 
+ // Hands launch documents to the delegate (or the document controller) one call
+@@ -1893,15 +1902,16 @@ static void applicationDelegateNotifications(NSDelegateNotification notes[16]) {
+ // arguments: -application:openFiles: with a one-element array when the
+ // delegate implements it, otherwise -application:openFile:.
+ //
+-// An application that declares no document types (an executable without a
+-// bundle, or a bundle without CFBundleDocumentTypes) has no document
+-// controller to fall back to: the document controller is never offered a
+-// document of such an application, whatever its delegate implements and
+-// answers. Words that are not files are common arguments of such programs,
+-// and the controller would fail on each and present an error.
++// An application that names no document class (an executable without a
++// bundle, or a bundle whose CFBundleDocumentTypes is absent or has no
++// NSDocumentClass) has no document controller to fall back to: the document
++// controller is never offered a document of such an application, whatever its
++// delegate implements and answers. Words that are not files are common
++// arguments of such programs, and the controller would fail on each and
++// present an error.
+ - (BOOL) _openArgumentDocuments: (NSArray *) documents {
+     BOOL opened = NO;
+-    BOOL documentTypes = [self _declaresDocumentTypes];
++    BOOL documentClass = [self _declaresDocumentClass];
+ 
+     for (NSString *document in documents) {
+         NSArray *one = [NSArray arrayWithObject: document];
+@@ -1914,17 +1924,18 @@ static void applicationDelegateNotifications(NSDelegateNotification notes[16]) {
+ 
+             // QUIRK: a document named in the process arguments that the delegate's -application:openFile: does
+             // not take (answers NO) is then tried by the document controller, which presents an error when it
+-            // cannot open it, but only in an application that declares document types (CFBundleDocumentTypes):
+-            // one that declares none never reaches the controller. Not documented. Evidence: black-box
+-            // observation on macOS 26.7.3 and 10.14.4 (tier 2), a document-based application started from its
+-            // executable with words that are no documents, and an application without document types with a
+-            // delegate that answers NO.
++            // cannot open it, but only in an application that names a document class (NSDocumentClass). Not
++            // documented. Evidence: black-box observation on macOS 26.7.3 and 10.14.4 (tier 2), a document-based
++            // application started from its executable with words that are no documents, and an application
++            // without document types with a delegate that answers NO; on macOS 26.7.3, an application with
++            // types but no class, with a file and a word, and the delegate absent, without open methods or
++            // refusing.
+             // Test: appkit-argument-documents (-delegate openFile),
+             // appkit-argument-documents-non-document-apps
+-            if (!taken && documentTypes)
++            if (!taken && documentClass)
+                 taken = [[NSDocumentController sharedDocumentController] application: self openFile: document];
+             opened |= taken;
+-        } else if (documentTypes) {
++        } else if (documentClass) {
+             opened |= [self _openFileNames: one];
+         }
+     }
+@@ -2037,7 +2048,7 @@ static void applicationDelegateNotifications(NSDelegateNotification notes[16]) {
+ - (void) _openUntitledFileIfNeeded {
+     BOOL needsUntitled = YES;
+     NSDocumentController *controller = nil;
+-    if ([self _declaresDocumentTypes])
++    if ([self _declaresDocumentClass])
+         controller = [NSDocumentController sharedDocumentController];
+ 
+     if (needsUntitled && _delegate &&
+diff --git c/tests/appkit-argument-documents-non-document-apps.m i/tests/appkit-argument-documents-non-document-apps.m
+index 3bd4f88dd..0471c2768 100644
+--- c/tests/appkit-argument-documents-non-document-apps.m
++++ i/tests/appkit-argument-documents-non-document-apps.m
+@@ -1,6 +1,6 @@
+ // Copyright (C) 2026 Lubos Dolezel
+ //
+-// Documents named in the process arguments of an application that has no document types.
++// Documents named in the process arguments of an application that names no document class.
+ //
+ // Documented: the document controller (NSDocumentController) is the part of a document-based
+ // application that opens files; an application declares the documents it can open with
+@@ -18,6 +18,10 @@
+ //     -application:openFile: answered NO;
+ //   - a delegate whose -application:openFile: answers NO changes nothing for the applications
+ //     without document types: the document controller is still not used.
++// Observed on macOS 26.7.3 (x86_64) with this test: an application whose CFBundleDocumentTypes
++// entries name no NSDocumentClass (the "viewer" bundle) behaves like one without document types,
++// also when it is started without an argument: no untitled document is asked for. An
++// NSDocumentController subclass of such an application is not asked either.
+ // The test starts itself once per case (and, for the bundled cases, from a copy of itself placed in
+ // a temporary application bundle), observes the document controller through the public methods
+ // it is asked to open and make documents with, and prints PASS when every child agrees. Needs a
+@@ -74,7 +78,7 @@ static int documentsRead;    // ProbeDocument instances that read a file
+ 
+ // Hooks: counters on the public methods that open and make documents, present errors and run
+ // alerts. The ones that would block (errors, alerts, modal windows) are counted and not run.
+-static IMP originalOpenURL, originalOpenCompletion, originalMake;
++static IMP originalOpenURL, originalOpenCompletion, originalMake, originalUntitled;
+ 
+ static void replace(Class c, SEL sel, id block) {
+     Method m = class_getInstanceMethod(c, sel);
+@@ -114,6 +118,15 @@ static void installHooks(void) {
+                     self, @selector(makeDocumentWithContentsOfURL:ofType:error:), url, type, error);
+         });
+     }
++    if ((m = class_getInstanceMethod(dc, @selector(openUntitledDocumentAndDisplay:error:))) != NULL) {
++        originalUntitled = method_getImplementation(m);
++        replace(dc, @selector(openUntitledDocumentAndDisplay:error:),
++                ^id(id self, BOOL display, NSError **error) {
++            controllerCalls++;
++            return ((id(*)(id, SEL, BOOL, NSError **)) originalUntitled)(
++                    self, @selector(openUntitledDocumentAndDisplay:error:), display, error);
++        });
++    }
+     replace(app, @selector(presentError:), ^BOOL(id self, NSError *error) {
+         errorsPresented++;
+         return YES;
+@@ -229,7 +242,8 @@ static int spawnChild(const char *exe, const char *kind, const char *launch, con
+     return 0;
+ }
+ 
+-static NSString *makeBundle(NSString *dir, NSString *name, NSString *exe, BOOL withTypes) {
++static NSString *makeBundle(NSString *dir, NSString *name, NSString *exe, BOOL withTypes,
++                            NSString *documentClass) {
+     NSFileManager *fm = [NSFileManager defaultManager];
+     NSString *macos = [dir stringByAppendingFormat: @"/%@.app/Contents/MacOS", name];
+     [fm createDirectoryAtPath: macos withIntermediateDirectories: YES attributes: nil error: NULL];
+@@ -240,12 +254,15 @@ static NSString *makeBundle(NSString *dir, NSString *name, NSString *exe, BOOL w
+             [@"test.argdoc." stringByAppendingString: name], @"CFBundleIdentifier",
+             @"probe", @"CFBundleName", @"APPL", @"CFBundlePackageType", @"1", @"CFBundleVersion",
+             @"NSApplication", @"NSPrincipalClass", nil];
+-    if (withTypes)
+-        [info setObject: [NSArray arrayWithObject: [NSDictionary dictionaryWithObjectsAndKeys:
+-                    @"Probe Text", @"CFBundleTypeName", @"Editor", @"CFBundleTypeRole",
+-                    [NSArray arrayWithObject: @"public.plain-text"], @"LSItemContentTypes",
+-                    @"ProbeDocument", @"NSDocumentClass", nil]]
+-                 forKey: @"CFBundleDocumentTypes"];
++    if (withTypes) {
++        NSMutableDictionary *type = [NSMutableDictionary dictionaryWithObjectsAndKeys:
++                @"Probe Text", @"CFBundleTypeName",
++                documentClass ? @"Editor" : @"Viewer", @"CFBundleTypeRole",
++                [NSArray arrayWithObject: @"public.plain-text"], @"LSItemContentTypes", nil];
++        if (documentClass)
++            [type setObject: documentClass forKey: @"NSDocumentClass"];
++        [info setObject: [NSArray arrayWithObject: type] forKey: @"CFBundleDocumentTypes"];
++    }
+     [info writeToFile: [dir stringByAppendingFormat: @"/%@.app/Contents/Info.plist", name] atomically: NO];
+     return copy;
+ }
+@@ -271,8 +288,9 @@ int main(int argc, char **argv) {
+         // Bare executable: no bundle, no Info.plist.
+         NSString *bare = [dir stringByAppendingPathComponent: @"bare"];
+         [[NSFileManager defaultManager] copyItemAtPath: exe toPath: bare error: NULL];
+-        NSString *plain = makeBundle(dir, @"plain", exe, NO);
+-        NSString *docs = makeBundle(dir, @"docs", exe, YES);
++        NSString *plain = makeBundle(dir, @"plain", exe, NO, nil);
++        NSString *viewer = makeBundle(dir, @"viewer", exe, YES, nil);
++        NSString *docs = makeBundle(dir, @"docs", exe, YES, @"ProbeDocument");
+ 
+         struct { const char *name; const char *value; } args[] = {
+             {"word", "Public"}, {"file", [file UTF8String]}};
+@@ -283,12 +301,14 @@ int main(int argc, char **argv) {
+                     const char *delegate = d == 0 ? NULL : d == 1 ? "noopen" : "refuse";
+                     failures += spawnChild([bare UTF8String], "bare", launches[l], delegate, args[a].name, args[a].value);
+                     failures += spawnChild([plain UTF8String], "plain", launches[l], delegate, args[a].name, args[a].value);
++                    failures += spawnChild([viewer UTF8String], "viewer", launches[l], delegate, args[a].name, args[a].value);
+                 }
+                 failures += spawnChild([docs UTF8String], "docs", launches[l], NULL, args[a].name, args[a].value);
+                 // The documented-type control with a delegate that refuses the argument.
+                 failures += spawnChild([docs UTF8String], "docs", launches[l], "refuse", args[a].name, args[a].value);
+             }
+         failures += spawnChild([bare UTF8String], "bare", "run", NULL, "none", "");
++        failures += spawnChild([viewer UTF8String], "viewer", "run", NULL, "none", "");
+         [[NSFileManager defaultManager] removeItemAtPath: dir error: NULL];
+     }
+     if (failures == 0)
