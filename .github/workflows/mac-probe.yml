@@ -28,7 +28,7 @@ jobs:
           
           label, src, out, mode, cmd = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5:]
           start, log = time.time(), []
-          ERR = re.compile(r"^(/[^:]+\.swift):(\d+):(\d+): error: (.*)$", re.M)
+          ERR = re.compile(r"^([^:\s|`]+\.swift):(\d+):(\d+): error: (.*)$", re.M)
           
           
           def block(lines, i):

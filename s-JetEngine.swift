@@ -27,4 +27,3 @@ public struct MetricsPipeline { }
 public protocol PageModel {}
 public final class PageRenderMetricsPresenter { }
 public struct ViewWillDisappearReason { }
-extension MetricsLogger { public struct Configuration { } }
