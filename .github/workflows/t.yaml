@@ -1,0 +1,63 @@
+name: OpenSwiftUI names for Contacts and Xcode
+on:
+  push:
+    branches: ['ci-proof/osui-contacts*']
+permissions:
+  contents: read
+env:
+  OPENSWIFTUI_WERROR: 0
+  OPENSWIFTUI_COMPATIBILITY_TEST: 0
+  OPENSWIFTUI_LINK_TESTING: 1
+jobs:
+  mac:
+    name: mac
+    runs-on: macos-26
+    timeout-minutes: 120
+    env:
+      OPENSWIFTUI_OPENATTRIBUTESHIMS_ATTRIBUTEGRAPH: 1
+      OPENSWIFTUI_SWIFT_LOG: 0
+      OPENSWIFTUI_SWIFT_CRYPTO: 0
+      OPENSWIFTUI_TARGET_RELEASE: 2024
+      OPENSWIFTUI_USE_LOCAL_DEPS: 1
+      OS_ACTIVITY_DT_MODE: "YES"
+      GH_TOKEN: ${{ github.token }}
+    steps:
+    - uses: actions/checkout@v4
+      with: {path: kit}
+    - name: Source
+      run: |
+        git init -q osui && cd osui
+        git fetch -q --depth 1 https://github.com/darlinghq/OpenSwiftUI.git 01a913cef3a283276f40e20bd5351a797c6bd2d2 && git checkout -q FETCH_HEAD
+        patch -p1 < ../kit/change.patch
+        sh ../kit/macfix.sh
+        xcodebuild -version
+        Scripts/CI/darwin_setup_build.sh
+    - name: Exported names
+      run: |
+        cd osui
+        swift build -c debug --target OpenSwiftUI > ../build.log 2>&1 || { grep -nE -A6 '(^|[: ])error: ' ../build.log | head -150; tail -20 ../build.log; exit 1; }
+        find .build -path '*/OpenSwiftUI.build/*.o' -exec nm -gUm {} + > ../nm.txt
+        echo "== names"; python3 -I ../kit/names.py ../kit/wanted.txt ../nm.txt
+    - name: Tests
+      if: ${{ !cancelled() }}
+      run: |
+        cd osui
+        NSUnbufferedIO=YES swift test -c debug --filter MenuStyleTests --filter AppKitInlinePickerStyleTests --filter OnFocusModifierTests --filter AccessoryBarModifierTests > ../full.log 2>&1 && rc=0 || rc=$?
+        echo "== errors"; grep -nE -A6 '(^|[: ])error: ' ../full.log | head -150 || true
+        echo "== tests"; grep -aE '^(✘|✔|◇ Test )|Test run|recorded an issue|reported after' ../full.log | head -80 || true
+        echo "== crash"; grep -nE -A40 'Fatal error|Crash:|crashed:|Precondition' ../full.log | head -80 || true
+        echo "== tail"; tail -15 ../full.log; exit $rc
+    - name: Broken copies, each test must fail
+      if: ${{ !cancelled() }}
+      run: |
+        cd osui
+        python3 -I ../kit/mutate.py
+        NSUnbufferedIO=YES swift test -c debug --filter MenuStyleTests --filter AppKitInlinePickerStyleTests --filter OnFocusModifierTests --filter AccessoryBarModifierTests > ../mutant.log 2>&1 && rc=0 || rc=$?
+        echo "== errors"; grep -nE -A6 '(^|[: ])error: ' ../mutant.log | head -150 || true
+        echo "== tests"; grep -aE '^(✘|✔|◇ Test )|Test run|recorded an issue|reported after' ../mutant.log | head -80 || true
+        echo "== tail"; tail -15 ../mutant.log
+        [ $rc != 0 ] || { echo "broken copies passed"; exit 1; }
+        for t in aMenuButtonShowsItsLabelAndContent aMenuButtonInAMenuIsASubmenu theBorderlessPickerStyleIsNotDrawnByTheButtonStyle theFocusBindingOfTheAppStillWorks theBarIsAboveTheView theInformationButtonFollowsTheView; do
+          if grep -aqE "Test $t\([^)]*\).*(recorded an issue|failed)" ../mutant.log; then echo "caught: $t"; else echo "NOT CAUGHT: $t"; rc=missed; fi
+        done
+        [ $rc != missed ]
