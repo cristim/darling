@@ -1,0 +1,15 @@
+name: launch arguments
+on:
+  push:
+    branches: [ci-proof/launch-args-test-1]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          clang -Wall -Wno-deprecated-declarations -fno-objc-arc -framework AppKit -o probe probe.m 2>&1 | grep -E 'error|warning' || true
+          perl -e 'alarm 240; exec @ARGV' ./probe 2>&1 | sed 's/^/SAY /'; echo "LAST exit ${PIPESTATUS[0]}"
