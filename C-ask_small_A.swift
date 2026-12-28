@@ -102,6 +102,7 @@ public struct ActionIntent { //@H type:ActionIntent
 }
 
 extension AppStoreKit.ActionIntent: JetEngine.IntentModel { //@H _$s11AppStoreKit12ActionIntentV9JetEngine0E5ModelAAMc
+	public typealias ReturnType = Swift.Never //@_$s11AppStoreKit12ActionIntentV9JetEngine0E5ModelAAMc
 } //@E _$s11AppStoreKit12ActionIntentV9JetEngine0E5ModelAAMc
 
 public struct ActionLayout { //@H type:ActionLayout
@@ -515,10 +516,10 @@ extension AppStoreKit.ArcadeShowcase: JetEngine.ComponentModel { //@H _$s11AppSt
 } //@E _$s11AppStoreKit14ArcadeShowcaseC9JetEngine14ComponentModelAAMc
 
 public enum ArcadeState { //@H type:ArcadeState
-	indirect case purchasing(_ p0: AppStoreKit.ArcadeState) //@_$s11AppStoreKit11ArcadeStateO10purchasingyA2C_tcACmFWC
+	indirect case purchasing(value: AppStoreKit.ArcadeState) //@_$s11AppStoreKit11ArcadeStateO10purchasingyA2C_tcACmFWC
 	case subscribed(NSNumber?, AppStoreKit.ArcadeTrialEnrolledState) //@_$s11AppStoreKit11ArcadeStateO10subscribedyACSo8NSNumberCSg_AA0d13TrialEnrolledE0OtcACmFWC
-	case notSubscribed(_ p0: AppStoreKit.ArcadeIntroOfferState) //@_$s11AppStoreKit11ArcadeStateO13notSubscribedyAcA0d10IntroOfferE0O_tcACmFWC
-	case unknown(_ p0: Swift.Bool) //@_$s11AppStoreKit11ArcadeStateO7unknownyACSb_tcACmFWC
+	case notSubscribed(value: AppStoreKit.ArcadeIntroOfferState) //@_$s11AppStoreKit11ArcadeStateO13notSubscribedyAcA0d10IntroOfferE0O_tcACmFWC
+	case unknown(value: Swift.Bool) //@_$s11AppStoreKit11ArcadeStateO7unknownyACSb_tcACmFWC
 	public var isSubscribed: Swift.Bool { get { notWritten("ArcadeState.isSubscribed") } } //@_$s11AppStoreKit11ArcadeStateO12isSubscribedSbvg
 	public var summary: Swift.String { get { notWritten("ArcadeState.summary") } } //@_$s11AppStoreKit11ArcadeStateO7summarySSvg
 }
@@ -538,7 +539,7 @@ public class ArcadeSubscribePage { //@H type:ArcadeSubscribePage
 	public final var pageType: AppStoreKit.ArcadeSubscribePage.PageType { get { notWritten("ArcadeSubscribePage.pageType") } } //@_$s11AppStoreKit19ArcadeSubscribePageC8pageTypeAC0fH0Ovg
 	public enum PageType { //@H type:ArcadeSubscribePage.PageType
 		case grid(AppStoreKit.ImpressionableArtwork?, [AppStoreKit.ImpressionableArtwork]) //@_$s11AppStoreKit19ArcadeSubscribePageC0F4TypeO4gridyAeA21ImpressionableArtworkCSg_SayAHGtcAEmFWC
-		case generic(_ p0: AppStoreKit.Artwork) //@_$s11AppStoreKit19ArcadeSubscribePageC0F4TypeO7genericyAeA7ArtworkC_tcAEmFWC
+		case generic(value: AppStoreKit.Artwork) //@_$s11AppStoreKit19ArcadeSubscribePageC0F4TypeO7genericyAeA7ArtworkC_tcAEmFWC
 	}
 }
 

@@ -48,12 +48,12 @@ public struct RectCorner { //@H type:RectCorner
 	public static var bottomRight: AppStoreKit.RectCorner { get { notWritten("RectCorner.bottomRight") } } //@_$s11AppStoreKit10RectCornerV11bottomRightACvgZ
 	public static var topLeft: AppStoreKit.RectCorner { get { notWritten("RectCorner.topLeft") } } //@_$s11AppStoreKit10RectCornerV7topLeftACvgZ
 	public static var topRight: AppStoreKit.RectCorner { get { notWritten("RectCorner.topRight") } } //@_$s11AppStoreKit10RectCornerV8topRightACvgZ
+	public init() { notWritten("RectCorner.init()") } //@type:RectCorner
 }
 
 extension AppStoreKit.RectCorner: Swift.OptionSet { //@H _$s11AppStoreKit10RectCornerVs10SetAlgebraAAMc
 	public var rawValue: Swift.Int { notWritten("AppStoreKit.RectCorner.rawValue") } //@_$s11AppStoreKit10RectCornerVs10SetAlgebraAAMc
 	public init(rawValue p0: Swift.Int) { notWritten("AppStoreKit.RectCorner.init(rawValue:)") } //@_$s11AppStoreKit10RectCornerVs10SetAlgebraAAMc
-	public init() { notWritten("AppStoreKit.RectCorner.init()") } //@_$s11AppStoreKit10RectCornerVs10SetAlgebraAAMc
 } //@E _$s11AppStoreKit10RectCornerVs10SetAlgebraAAMc
 
 public struct RedownloadConfiguration { //@H type:RedownloadConfiguration

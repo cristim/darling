@@ -21,11 +21,11 @@ public struct _VerticalFlowLayout { //@H type:_VerticalFlowLayout
 		public static var hasNoHeight: AppStoreKit._VerticalFlowLayout.ExclusionCondition { get { notWritten("_VerticalFlowLayout.ExclusionCondition.hasNoHeight") } } //@_$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionV11hasNoHeightAEvgZ
 		public static var hasNoContent: AppStoreKit._VerticalFlowLayout.ExclusionCondition { get { notWritten("_VerticalFlowLayout.ExclusionCondition.hasNoContent") } } //@_$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionV12hasNoContentAEvgZ
 		public static var isHidden: AppStoreKit._VerticalFlowLayout.ExclusionCondition { get { notWritten("_VerticalFlowLayout.ExclusionCondition.isHidden") } } //@_$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionV8isHiddenAEvgZ
+		public init() { notWritten("_VerticalFlowLayout.ExclusionCondition.init()") } //@type:_VerticalFlowLayout.ExclusionCondition
 	}
 }
 
 extension AppStoreKit._VerticalFlowLayout.ExclusionCondition: Swift.OptionSet { //@H _$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionVs10SetAlgebraAAMc
 	public var rawValue: Swift.Int { notWritten("AppStoreKit._VerticalFlowLayout.ExclusionCondition.rawValue") } //@_$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionVs10SetAlgebraAAMc
 	public init(rawValue p0: Swift.Int) { notWritten("AppStoreKit._VerticalFlowLayout.ExclusionCondition.init(rawValue:)") } //@_$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionVs10SetAlgebraAAMc
-	public init() { notWritten("AppStoreKit._VerticalFlowLayout.ExclusionCondition.init()") } //@_$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionVs10SetAlgebraAAMc
 } //@E _$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionVs10SetAlgebraAAMc

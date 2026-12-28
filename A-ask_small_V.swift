@@ -39,6 +39,7 @@ public struct VideoControls { //@H type:VideoControls
 	public static var muteUnmute: AppStoreKit.VideoControls { get { notWritten("VideoControls.muteUnmute") } } //@_$s11AppStoreKit13VideoControlsV10muteUnmuteACvgZ
 	public static var inlinePlayPause: AppStoreKit.VideoControls { get { notWritten("VideoControls.inlinePlayPause") } } //@_$s11AppStoreKit13VideoControlsV15inlinePlayPauseACvgZ
 	public static var scrubber: AppStoreKit.VideoControls { get { notWritten("VideoControls.scrubber") } } //@_$s11AppStoreKit13VideoControlsV8scrubberACvgZ
+	public init() { notWritten("VideoControls.init()") } //@type:VideoControls
 }
 
 extension AppStoreKit.VideoControls: Swift.Equatable { //@H _$s11AppStoreKit13VideoControlsVSQAAMc
@@ -48,7 +49,6 @@ extension AppStoreKit.VideoControls: Swift.Equatable { //@H _$s11AppStoreKit13Vi
 extension AppStoreKit.VideoControls: Swift.OptionSet { //@H _$s11AppStoreKit13VideoControlsVs10SetAlgebraAAMc
 	public var rawValue: Swift.Int { notWritten("AppStoreKit.VideoControls.rawValue") } //@_$s11AppStoreKit13VideoControlsVs10SetAlgebraAAMc
 	public init(rawValue p0: Swift.Int) { notWritten("AppStoreKit.VideoControls.init(rawValue:)") } //@_$s11AppStoreKit13VideoControlsVs10SetAlgebraAAMc
-	public init() { notWritten("AppStoreKit.VideoControls.init()") } //@_$s11AppStoreKit13VideoControlsVs10SetAlgebraAAMc
 } //@E _$s11AppStoreKit13VideoControlsVs10SetAlgebraAAMc
 
 public enum VideoDecoderUnavailableUserInfoKey { //@H type:VideoDecoderUnavailableUserInfoKey
@@ -70,7 +70,7 @@ public class VideoPlaybackCoordinator { //@H type:VideoPlaybackCoordinator
 }
 
 public enum VideoPlaybackFailure { //@H type:VideoPlaybackFailure
-	case videoDecodersUnavailable(_ p0: NSError?) //@_$s11AppStoreKit20VideoPlaybackFailureO24videoDecodersUnavailableyACSo7NSErrorCSg_tcACmFWC
+	case videoDecodersUnavailable(value: NSError?) //@_$s11AppStoreKit20VideoPlaybackFailureO24videoDecodersUnavailableyACSo7NSErrorCSg_tcACmFWC
 }
 
 open class VideoPlaybackScrollObserver { //@H type:VideoPlaybackScrollObserver

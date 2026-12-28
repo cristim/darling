@@ -115,7 +115,7 @@ public class Shelf { //@H type:Shelf
 		public var rawValue: Swift.String { get { notWritten("Shelf.ContentType.rawValue") } } //@_$s11AppStoreKit5ShelfC11ContentTypeO8rawValueSSvg
 	}
 	public enum ContentsMetadata { //@H type:Shelf.ContentsMetadata
-		case productMedia(_ p0: AppStoreKit.ProductMediaMetadata) //@_$s11AppStoreKit5ShelfC16ContentsMetadataO12productMediayAeA07ProducthF0V_tcAEmFWC
+		case productMedia(value: AppStoreKit.ProductMediaMetadata) //@_$s11AppStoreKit5ShelfC16ContentsMetadataO12productMediayAeA07ProducthF0V_tcAEmFWC
 	}
 	public struct PresentationHints { //@H type:Shelf.PresentationHints
 		public static var isLowDensity: AppStoreKit.Shelf.PresentationHints { get { notWritten("Shelf.PresentationHints.isLowDensity") } } //@_$s11AppStoreKit5ShelfC17PresentationHintsV12isLowDensityAEvgZ
@@ -126,6 +126,7 @@ public class Shelf { //@H type:Shelf
 		public static var showSupplementaryText: AppStoreKit.Shelf.PresentationHints { get { notWritten("Shelf.PresentationHints.showSupplementaryText") } } //@_$s11AppStoreKit5ShelfC17PresentationHintsV21showSupplementaryTextAEvgZ
 		public static var inProductPageSpotlight: AppStoreKit.Shelf.PresentationHints { get { notWritten("Shelf.PresentationHints.inProductPageSpotlight") } } //@_$s11AppStoreKit5ShelfC17PresentationHintsV22inProductPageSpotlightAEvgZ
 		public static var itemsHaveRectangularArtwork: AppStoreKit.Shelf.PresentationHints { get { notWritten("Shelf.PresentationHints.itemsHaveRectangularArtwork") } } //@_$s11AppStoreKit5ShelfC17PresentationHintsV27itemsHaveRectangularArtworkAEvgZ
+		public init() { notWritten("Shelf.PresentationHints.init()") } //@type:Shelf.PresentationHints
 	}
 }
 
@@ -146,5 +147,4 @@ extension AppStoreKit.Shelf.ContentType: Swift.Hashable { //@H _$s11AppStoreKit5
 extension AppStoreKit.Shelf.PresentationHints: Swift.OptionSet { //@H _$s11AppStoreKit5ShelfC17PresentationHintsVs10SetAlgebraAAMc
 	public var rawValue: Swift.Int { notWritten("AppStoreKit.Shelf.PresentationHints.rawValue") } //@_$s11AppStoreKit5ShelfC17PresentationHintsVs10SetAlgebraAAMc
 	public init(rawValue p0: Swift.Int) { notWritten("AppStoreKit.Shelf.PresentationHints.init(rawValue:)") } //@_$s11AppStoreKit5ShelfC17PresentationHintsVs10SetAlgebraAAMc
-	public init() { notWritten("AppStoreKit.Shelf.PresentationHints.init()") } //@_$s11AppStoreKit5ShelfC17PresentationHintsVs10SetAlgebraAAMc
 } //@E _$s11AppStoreKit5ShelfC17PresentationHintsVs10SetAlgebraAAMc

@@ -23,7 +23,7 @@ open class URLProtocolDelegate { //@H type:URLProtocolDelegate
 	public final func presentDialog(`for` p0: AMSDialogRequest) -> AMSPromise<AMSDialogResult> { notWritten("URLProtocolDelegate.presentDialog") } //@_$s11AppStoreKit19URLProtocolDelegateC13presentDialog3forSo10AMSPromiseCySo15AMSDialogResultCGSo0J7RequestC_tF
 	public final func performAuthentication(`for` p0: AMSAuthenticateRequest) -> AMSPromise<AMSAuthenticateResult> { notWritten("URLProtocolDelegate.performAuthentication") } //@_$s11AppStoreKit19URLProtocolDelegateC21performAuthentication3forSo10AMSPromiseCySo21AMSAuthenticateResultCGSo0J7RequestC_tF
 	public enum DialogStyle { //@H type:URLProtocolDelegate.DialogStyle
-		case alert(_ p0: NSViewController) //@_$s11AppStoreKit19URLProtocolDelegateC11DialogStyleO5alertyAESo16NSViewControllerC_tcAEmFWC
+		case alert(value: NSViewController) //@_$s11AppStoreKit19URLProtocolDelegateC11DialogStyleO5alertyAESo16NSViewControllerC_tcAEmFWC
 	}
 }
 

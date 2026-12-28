@@ -5,16 +5,16 @@ import JetEngine
 import ASKShims
 
 public enum LegacyAppState { //@H type:LegacyAppState
-	case installing(_ p0: AppStoreKit.LegacyAppState.AppInstallationDetails) //@_$s11AppStoreKit06LegacyA5StateO10installingyA2C0A19InstallationDetailsV_tcACmFWC
-	case downloading(_ p0: AppStoreKit.LegacyAppState.AppInstallationDetails) //@_$s11AppStoreKit06LegacyA5StateO11downloadingyA2C0A19InstallationDetailsV_tcACmFWC
-	case downloadable(_ p0: Swift.String) //@_$s11AppStoreKit06LegacyA5StateO12downloadableyACSS_tcACmFWC
-	case paused(_ p0: AppStoreKit.LegacyAppState.AppInstallationDetails) //@_$s11AppStoreKit06LegacyA5StateO6pausedyA2C0A19InstallationDetailsV_tcACmFWC
+	case installing(value: AppStoreKit.LegacyAppState.AppInstallationDetails) //@_$s11AppStoreKit06LegacyA5StateO10installingyA2C0A19InstallationDetailsV_tcACmFWC
+	case downloading(value: AppStoreKit.LegacyAppState.AppInstallationDetails) //@_$s11AppStoreKit06LegacyA5StateO11downloadingyA2C0A19InstallationDetailsV_tcACmFWC
+	case downloadable(value: Swift.String) //@_$s11AppStoreKit06LegacyA5StateO12downloadableyACSS_tcACmFWC
+	case paused(value: AppStoreKit.LegacyAppState.AppInstallationDetails) //@_$s11AppStoreKit06LegacyA5StateO6pausedyA2C0A19InstallationDetailsV_tcACmFWC
 	case buyable //@_$s11AppStoreKit06LegacyA5StateO7buyableyA2CmFWC
 	case unknown //@_$s11AppStoreKit06LegacyA5StateO7unknownyA2CmFWC
-	case waiting(_ p0: AppStoreKit.InstallationType) //@_$s11AppStoreKit06LegacyA5StateO7waitingyAcA16InstallationTypeO_tcACmFWC
+	case waiting(value: AppStoreKit.InstallationType) //@_$s11AppStoreKit06LegacyA5StateO7waitingyAcA16InstallationTypeO_tcACmFWC
 	case openable(AppStoreKit.OpenableDestination, NSNumber) //@_$s11AppStoreKit06LegacyA5StateO8openableyAcA19OpenableDestinationO_So8NSNumberCtcACmFWC
-	case purchased(_ p0: AppStoreKit.PurchaseType) //@_$s11AppStoreKit06LegacyA5StateO9purchasedyAcA12PurchaseTypeO_tcACmFWC
-	case updatable(_ p0: Swift.String) //@_$s11AppStoreKit06LegacyA5StateO9updatableyACSS_tcACmFWC
+	case purchased(value: AppStoreKit.PurchaseType) //@_$s11AppStoreKit06LegacyA5StateO9purchasedyAcA12PurchaseTypeO_tcACmFWC
+	case updatable(value: Swift.String) //@_$s11AppStoreKit06LegacyA5StateO9updatableyACSS_tcACmFWC
 	public var isUpdatable: Swift.Bool { get { notWritten("LegacyAppState.isUpdatable") } } //@_$s11AppStoreKit06LegacyA5StateO11isUpdatableSbvg
 	public var hasBeenPurchased: Swift.Bool { get { notWritten("LegacyAppState.hasBeenPurchased") } } //@_$s11AppStoreKit06LegacyA5StateO16hasBeenPurchasedSbvg
 	public var estimatedTimeRemaining: Swift.Double? { get { notWritten("LegacyAppState.estimatedTimeRemaining") } } //@_$s11AppStoreKit06LegacyA5StateO22estimatedTimeRemainingSdSgvg

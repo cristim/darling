@@ -18,7 +18,7 @@ public class BreakoutDetails { //@H type:BreakoutDetails
 	}
 	public enum Badge { //@H type:BreakoutDetails.Badge
 		case none //@_$s11AppStoreKit15BreakoutDetailsC5BadgeO4noneyA2EmFWC
-		case text(_ p0: Swift.String) //@_$s11AppStoreKit15BreakoutDetailsC5BadgeO4textyAESS_tcAEmFWC
+		case text(value: Swift.String) //@_$s11AppStoreKit15BreakoutDetailsC5BadgeO4textyAESS_tcAEmFWC
 		case wordmark //@_$s11AppStoreKit15BreakoutDetailsC5BadgeO8wordmarkyA2EmFWC
 	}
 	public enum TextAlignment { //@H type:BreakoutDetails.TextAlignment

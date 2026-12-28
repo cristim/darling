@@ -88,9 +88,9 @@ public class SearchResultsMessage { //@H type:SearchResultsMessage
 }
 
 public enum SearchResultsPhase { //@H type:SearchResultsPhase
-	case loadingResults(_ p0: AppStoreKit.SearchAction) //@_$s11AppStoreKit18SearchResultsPhaseO07loadingE0yAcA0D6ActionC_tcACmFWC
-	case showingResults(_ p0: AppStoreKit.SearchAction) //@_$s11AppStoreKit18SearchResultsPhaseO07showingE0yAcA0D6ActionC_tcACmFWC
-	case failed(_ p0: any Swift.Error) //@_$s11AppStoreKit18SearchResultsPhaseO6failedyACs5Error_p_tcACmFWC
+	case loadingResults(value: AppStoreKit.SearchAction) //@_$s11AppStoreKit18SearchResultsPhaseO07loadingE0yAcA0D6ActionC_tcACmFWC
+	case showingResults(value: AppStoreKit.SearchAction) //@_$s11AppStoreKit18SearchResultsPhaseO07showingE0yAcA0D6ActionC_tcACmFWC
+	case failed(value: any Swift.Error) //@_$s11AppStoreKit18SearchResultsPhaseO6failedyACs5Error_p_tcACmFWC
 }
 
 public struct SearchResultsUnavailableReason { //@H type:SearchResultsUnavailableReason
@@ -153,12 +153,12 @@ public struct SelectableShelfComponentViewReaction { //@H type:SelectableShelfCo
 	public static var reapply: AppStoreKit.SelectableShelfComponentViewReaction { get { notWritten("SelectableShelfComponentViewReaction.reapply") } } //@_$s11AppStoreKit36SelectableShelfComponentViewReactionV7reapplyACvgZ
 	public static var deselect: AppStoreKit.SelectableShelfComponentViewReaction { get { notWritten("SelectableShelfComponentViewReaction.deselect") } } //@_$s11AppStoreKit36SelectableShelfComponentViewReactionV8deselectACvgZ
 	public static var propagate: AppStoreKit.SelectableShelfComponentViewReaction { get { notWritten("SelectableShelfComponentViewReaction.propagate") } } //@_$s11AppStoreKit36SelectableShelfComponentViewReactionV9propagateACvgZ
+	public init() { notWritten("SelectableShelfComponentViewReaction.init()") } //@type:SelectableShelfComponentViewReaction
 }
 
 extension AppStoreKit.SelectableShelfComponentViewReaction: Swift.OptionSet { //@H _$s11AppStoreKit36SelectableShelfComponentViewReactionVs10SetAlgebraAAMc
 	public var rawValue: Swift.Int { notWritten("AppStoreKit.SelectableShelfComponentViewReaction.rawValue") } //@_$s11AppStoreKit36SelectableShelfComponentViewReactionVs10SetAlgebraAAMc
 	public init(rawValue p0: Swift.Int) { notWritten("AppStoreKit.SelectableShelfComponentViewReaction.init(rawValue:)") } //@_$s11AppStoreKit36SelectableShelfComponentViewReactionVs10SetAlgebraAAMc
-	public init() { notWritten("AppStoreKit.SelectableShelfComponentViewReaction.init()") } //@_$s11AppStoreKit36SelectableShelfComponentViewReactionVs10SetAlgebraAAMc
 } //@E _$s11AppStoreKit36SelectableShelfComponentViewReactionVs10SetAlgebraAAMc
 
 open class SelectionHandlerCollectionElementsObserver { //@H type:SelectionHandlerCollectionElementsObserver

@@ -55,7 +55,7 @@ public struct HorizontalAlignmentLayout { //@H type:HorizontalAlignmentLayout
 		case minY //@_$s11AppStoreKit25HorizontalAlignmentLayoutV17ChildSourceOffsetO4minYyA2EmFWC
 	}
 	public enum ContainerDestinationOffset { //@H type:HorizontalAlignmentLayout.ContainerDestinationOffset
-		case absolute(_ p0: CoreGraphics.CGFloat) //@_$s11AppStoreKit25HorizontalAlignmentLayoutV26ContainerDestinationOffsetO8absoluteyAE12CoreGraphics7CGFloatV_tcAEmFWC
+		case absolute(value: CoreGraphics.CGFloat) //@_$s11AppStoreKit25HorizontalAlignmentLayoutV26ContainerDestinationOffsetO8absoluteyAE12CoreGraphics7CGFloatV_tcAEmFWC
 	}
 	public enum HorizontalGravity { //@H type:HorizontalAlignmentLayout.HorizontalGravity
 		case leading //@_$s11AppStoreKit25HorizontalAlignmentLayoutV0D7GravityO7leadingyA2EmFWC

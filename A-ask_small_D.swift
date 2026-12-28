@@ -17,6 +17,11 @@ public class DiagnosticsReporter { //@H type:DiagnosticsReporter
 public struct DiffablePageContentIdentifier { //@H type:DiffablePageContentIdentifier
 }
 
+extension AppStoreKit.DiffablePageContentIdentifier: Swift.Hashable { //@H forced:DiffablePageContentIdentifier
+	public static func == (p0: AppStoreKit.DiffablePageContentIdentifier, p1: AppStoreKit.DiffablePageContentIdentifier) -> Swift.Bool { notWritten("AppStoreKit.DiffablePageContentIdentifier.==") } //@forced:DiffablePageContentIdentifier
+	public func hash(into p0: inout Swift.Hasher) { notWritten("AppStoreKit.DiffablePageContentIdentifier.hash") } //@forced:DiffablePageContentIdentifier
+} //@E forced:DiffablePageContentIdentifier
+
 public class DiffablePagePresenter<T0_0> { //@H type:DiffablePagePresenter
 	public func viewDidLoad() { notWritten("DiffablePagePresenter.viewDidLoad") } //@_$s11AppStoreKit21DiffablePagePresenterC11viewDidLoadyyFTj
 	public func viewDidAppear() { notWritten("DiffablePagePresenter.viewDidAppear") } //@_$s11AppStoreKit21DiffablePagePresenterC13viewDidAppearyyFTj
