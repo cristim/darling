@@ -70,8 +70,8 @@ class Model:
                 elif n[0].startswith("BoundGeneric"):
                     p, args = path_of(n), child(n, "TypeList")
                     self.arity[p] = max(self.arity[p], len(args[2]))
-                    if p in (("Swift", "Set"), ("Swift", "Dictionary")):
-                        key = unwrap(args[2][0])
+                    needs = {("Swift", "Set"): 1, ("Swift", "Dictionary"): 1, ("AppKit", "NSDiffableDataSourceSnapshot"): 2}
+                    for key in map(unwrap, args[2][:needs.get(p, 0)]):
                         if key[0] in NOMINAL or key[0].startswith("BoundGeneric"):
                             self.hashed.add(path_of(key))
                 elif n[0] == "DependentAssociatedTypeRef" and child(n, "Type"):
@@ -492,8 +492,10 @@ class Emitter:
                 elems = []
                 args = r.args(result)
                 single = len(args) == 1 and unwrap(child(result, "ArgumentTuple")[2][0])[0] == "Tuple"
-                for i, (lab, t, _) in enumerate(args):
-                    elems.append(("%s: " % ident(lab[1]) if lab else "_ p%d: " % i if single else "") + r.type(t))
+                if single:
+                    self.model.note(m.raw, "enum case: its one payload is labelled and the label is not in the name, 'value' assumed")
+                for lab, t, _ in args:
+                    elems.append(("%s: " % ident(lab[1]) if lab else "value: " if single else "") + r.type(t))
                 recursive = any(re.search(r"\b%s\b(?!\.)" % re.escape(r.name(path)), e) for e in elems)
                 return "%scase %s(%s)" % ("indirect " if recursive else "", ident(name), ", ".join(elems))
             return "case %s" % ident(name)
@@ -597,6 +599,9 @@ def main():
             model.note(n, "C or Objective-C name: not a Swift declaration, not drafted")
     hand = load_hand(os.path.join(os.path.dirname(os.path.abspath(__file__)), "hand"))
     emitter = Emitter(model, decls, hand)
+    model.note("*", "default arguments: no imported name shows one, none declared")
+    model.note("*", "public or open, final or not: only what thunks and descriptors show; a member without them is final")
+    model.note("*", "stored layout, frozen or not, class bound generics: nothing is declared that the names do not show")
     import layout
     files = layout.files(emitter, tier, rows)
     if tier == "C":

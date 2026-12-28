@@ -24,7 +24,7 @@ def files(model, rows):
             kids = "".join(" " + block(c) for c in sorted(paths) if c[:-1] == p)
             names = tables.FOREIGN_PARAMS.get(p) or ["T%d" % i for i in range(model.arity[p])]
             if p == ("JetEngine", "ActionDispatcher"):
-                names = ["T0: BaseObjectGraph"]
+                names = [names[0] + ": BaseObjectGraph"]
             gen = "<%s>" % ", ".join(names) if model.arity[p] else ""
             conforms = ": Swift.Hashable" if p in model.hashed else ""
             if kind == "Protocol":

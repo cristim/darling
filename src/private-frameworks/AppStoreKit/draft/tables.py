@@ -42,9 +42,10 @@ JETUI_HAVE = set("""JetTraitsViewController JUContentUnavailableViewController C
 CLASS_BOUND = {}
 SUPERCLASS = {("AppStoreKit", n): s for n, s in (
     ("BaseView", "NSView"), ("ButtonView", "NSView"), ("ClickableView", "NSView"), ("BackgroundView", "NSView"),
-    ("ImageButtonView", "NSView"), ("BaseCollectionViewCell", "NSCollectionViewItem"), ("ShelfContextMenu", "NSObject"))}
+    ("ImageButtonView", "NSView"), ("BaseCollectionViewCell", "NSView"), ("ShelfContextMenu", "NSObject"))}
 # Generic parameter names of types of other modules, for extensions of them.
-FOREIGN_PARAMS = {("JetEngine", "StatePath"): ["Component"], ("Swift", "Array"): ["Element"]}
+FOREIGN_PARAMS = {("JetEngine", "StatePath"): ["Component"], ("Swift", "Array"): ["Element"],
+                  ("JetEngine", "ActionDispatcher"): ["T0"]}
 
 
 def opaque(path, member):
@@ -67,7 +68,7 @@ WITNESSES = {
     ("Swift", "OptionSet"): [
         ("rawValue", "public var rawValue: Swift.Int { notWritten(\"%s.rawValue\") }"),
         ("init(rawValue)", "public init(rawValue p0: Swift.Int) { notWritten(\"%s.init(rawValue:)\") }"),
-        ("init()", "public init() { notWritten(\"%s.init()\") }")],
+    ],
     ("SwiftUI", "View"): [("body", "public var body: some SwiftUI.View { return notWrittenValue(\"%s.body\") as Swift.Never }")],
     ("JetUI", "Measurable"): [("measurements", "public func measurements(fitting " + _SIZE + ") -> JUMeasurements { notWritten(\"%s.measurements\") }")],
     ("JetUI", "Placeable"): [

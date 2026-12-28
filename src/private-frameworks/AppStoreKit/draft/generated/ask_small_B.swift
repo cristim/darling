@@ -31,7 +31,7 @@ open class BackgroundView: NSView { //@H type:BackgroundView
 }
 
 public enum BadgeDisplayStyle { //@H type:BadgeDisplayStyle
-	case left(_ p0: CoreGraphics.CGFloat?) //@_$s11AppStoreKit17BadgeDisplayStyleO4leftyAC12CoreGraphics7CGFloatVSg_tcACmFWC
+	case left(value: CoreGraphics.CGFloat?) //@_$s11AppStoreKit17BadgeDisplayStyleO4leftyAC12CoreGraphics7CGFloatVSg_tcACmFWC
 }
 
 public enum BadgeKey { //@H type:BadgeKey
@@ -74,7 +74,7 @@ open class Banner { //@H type:Banner
 	}
 }
 
-open class BaseCollectionViewCell: NSCollectionViewItem { //@H type:BaseCollectionViewCell
+open class BaseCollectionViewCell: NSView { //@H type:BaseCollectionViewCell
 	public var backgroundView: NSView? { get { notWritten("BaseCollectionViewCell.backgroundView") } set { notWritten("BaseCollectionViewCell.backgroundView.set") } } //@_$s11AppStoreKit22BaseCollectionViewCellC010backgroundF0So6NSViewCSgvgTj
 	public var selectedBackgroundView: NSView? { get { notWritten("BaseCollectionViewCell.selectedBackgroundView") } set { notWritten("BaseCollectionViewCell.selectedBackgroundView.set") } } //@_$s11AppStoreKit22BaseCollectionViewCellC018selectedBackgroundF0So6NSViewCSgvgTj
 	public final var contentView: AppStoreKit.CollectionViewCellContentView { get { notWritten("BaseCollectionViewCell.contentView") } } //@_$s11AppStoreKit22BaseCollectionViewCellC07contentF0AA0efg7ContentF0Cvg

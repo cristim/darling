@@ -19,8 +19,8 @@ import PrivateShims
 import ASKShims
 
 public enum FamilyCircleLookupResult { //@H type:FamilyCircleLookupResult
-	case inFamily(_ p0: Swift.Bool) //@_$s11AppStoreKit24FamilyCircleLookupResultO02inD0yACSb_tcACmFWC
-	case notInFamily(_ p0: Swift.Bool) //@_$s11AppStoreKit24FamilyCircleLookupResultO05notInD0yACSb_tcACmFWC
+	case inFamily(value: Swift.Bool) //@_$s11AppStoreKit24FamilyCircleLookupResultO02inD0yACSb_tcACmFWC
+	case notInFamily(value: Swift.Bool) //@_$s11AppStoreKit24FamilyCircleLookupResultO05notInD0yACSb_tcACmFWC
 }
 
 public struct FamilyCircleLookupTask { //@H type:FamilyCircleLookupTask

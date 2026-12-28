@@ -33,7 +33,7 @@ public class DiffablePagePresenter<T0_0> where T0_0: AppStoreKit.PaginatedPage, 
 	public enum UpdatePhase { //@H type:DiffablePagePresenter.UpdatePhase
 		case error(any Swift.Error, (() -> ())?) //@_$s11AppStoreKit21DiffablePagePresenterC11UpdatePhaseO5erroryAEyx_Gs5Error_p_yycSgtcAGmAA09PaginatedE0RzAA011RefreshableE0RzAA010ShelfBasedE0RzAA05TimedE0Rz9JetEngine0E5ModelRzlFWC
 		case started //@_$s11AppStoreKit21DiffablePagePresenterC11UpdatePhaseO7startedyAEyx_GAGmAA09PaginatedE0RzAA011RefreshableE0RzAA010ShelfBasedE0RzAA05TimedE0Rz9JetEngine0E5ModelRzlFWC
-		case completed(_ p0: T0_0) //@_$s11AppStoreKit21DiffablePagePresenterC11UpdatePhaseO9completedyAEyx_Gx_tcAGmAA09PaginatedE0RzAA011RefreshableE0RzAA010ShelfBasedE0RzAA05TimedE0Rz9JetEngine0E5ModelRzlFWC
+		case completed(value: T0_0) //@_$s11AppStoreKit21DiffablePagePresenterC11UpdatePhaseO9completedyAEyx_Gx_tcAGmAA09PaginatedE0RzAA011RefreshableE0RzAA010ShelfBasedE0RzAA05TimedE0Rz9JetEngine0E5ModelRzlFWC
 	}
 }
 

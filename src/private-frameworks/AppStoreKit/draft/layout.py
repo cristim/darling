@@ -92,6 +92,9 @@ class Layout:
             if any(m.what == "func" and not m.static for m, _ in self.members.get((path, "", False), [])):
                 self.model.note(raw, "struct: mutating methods are not told apart by the names, all declared nonmutating")
         lines += self.body((path, "", False))
+        if kind == "Structure" and self.option_set(path) and not any(
+                m.what == "init" and not self.e.labels(m.node) for m, _ in self.members.get((path, "", False), [])):
+            lines.append(marked(None, raw, 'public init() { notWritten("%s.init()") }' % ".".join(path[1:])))
         for c in sorted(children.get(path, [])):
             if kind == "Protocol":
                 self.model.note("type:" + ".".join(c[1:]), "type nested in a protocol cannot be declared")
@@ -99,6 +102,9 @@ class Layout:
             lines.append(self.type_block(c, children, "\t"))
         head += self.e.type_where.get(path, "")
         return "%s { //@H %s\n%s}" % (head, raw, "".join("\t" + l.replace("\n", "\n\t") + "\n" for l in lines))
+
+    def option_set(self, path):
+        return bool({(path, ("Swift", "OptionSet")), (path, ("Swift", "SetAlgebra"))} & set(self.d.conf))
 
     # -- conformances
 
@@ -129,7 +135,7 @@ class Layout:
                         have.add("init(%s)" % ",".join(self.e.labels(m.node)))
                     else:
                         have.add(m.node[2][1][1] if m.what in ("var", "func") else m.what)
-        if tables.SUPERCLASS.get(type_path) in ("NSView", "NSCollectionViewItem"):
+        if tables.SUPERCLASS.get(type_path) in ("NSView",):
             have.update(("frame", "isHidden", "hash", "=="))
         lines = []
         if proto == ("Swift", "RawRepresentable") or proto == ("Swift", "OptionSet"):
@@ -143,6 +149,10 @@ class Layout:
                 done.add((type_path, name))
                 lines.append(text.replace("%s", tname))
         for p in chain:
+            if p[0] != OWN and p != ("JetEngine", "ActionImplementation") and tier_of_path(p) == "C":
+                for name in sorted(self.model.member_types.get(p, ())):
+                    lines.append("public typealias %s = Swift.Never" % name)
+                    self.model.note(raw, "conformance: associated type %s is not in the names" % name)
             if p == ("JetEngine", "Injectable"):
                 lines.append("public typealias MemberObjectGraph = JetEngine.BaseObjectGraph")
                 self.model.note(raw, "conformance: associated type MemberObjectGraph assumed")

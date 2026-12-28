@@ -1,24 +1,57 @@
+*	default arguments: no imported name shows one, none declared
+*	public or open, final or not: only what thunks and descriptors show; a member without them is final
+*	stored layout, frozen or not, class bound generics: nothing is declared that the names do not show
 _$s11AppStoreKit04OpenA20ActionImplementationVyxG9JetEngine0eF0AAMc	conformance: associated types Action and ObjectGraph are not in the names
+_$s11AppStoreKit06LegacyA5StateO10installingyA2C0A19InstallationDetailsV_tcACmFWC	enum case: its one payload is labelled and the label is not in the name, 'value' assumed
+_$s11AppStoreKit06LegacyA5StateO11downloadingyA2C0A19InstallationDetailsV_tcACmFWC	enum case: its one payload is labelled and the label is not in the name, 'value' assumed
+_$s11AppStoreKit06LegacyA5StateO12downloadableyACSS_tcACmFWC	enum case: its one payload is labelled and the label is not in the name, 'value' assumed
+_$s11AppStoreKit06LegacyA5StateO6pausedyA2C0A19InstallationDetailsV_tcACmFWC	enum case: its one payload is labelled and the label is not in the name, 'value' assumed
+_$s11AppStoreKit06LegacyA5StateO7waitingyAcA16InstallationTypeO_tcACmFWC	enum case: its one payload is labelled and the label is not in the name, 'value' assumed
+_$s11AppStoreKit06LegacyA5StateO9purchasedyAcA12PurchaseTypeO_tcACmFWC	enum case: its one payload is labelled and the label is not in the name, 'value' assumed
+_$s11AppStoreKit06LegacyA5StateO9updatableyACSS_tcACmFWC	enum case: its one payload is labelled and the label is not in the name, 'value' assumed
 _$s11AppStoreKit10RectCornerVs10SetAlgebraAAMc	conformance: SetAlgebra declared through OptionSet, the names do not show which
 _$s11AppStoreKit10RectCornerVs10SetAlgebraAAMc	conformance: raw value type is taken from the member if imported, else assumed
+_$s11AppStoreKit11ArcadeStateO10purchasingyA2C_tcACmFWC	enum case: its one payload is labelled and the label is not in the name, 'value' assumed
+_$s11AppStoreKit11ArcadeStateO13notSubscribedyAcA0d10IntroOfferE0O_tcACmFWC	enum case: its one payload is labelled and the label is not in the name, 'value' assumed
+_$s11AppStoreKit11ArcadeStateO7unknownyACSb_tcACmFWC	enum case: its one payload is labelled and the label is not in the name, 'value' assumed
+_$s11AppStoreKit12ActionIntentV9JetEngine0E5ModelAAMc	conformance: associated type ReturnType is not in the names
+_$s11AppStoreKit13ProductReviewC0E6SourceO13editorsChoiceyAeA07EditorsH0C_tcAEmFWC	enum case: its one payload is labelled and the label is not in the name, 'value' assumed
+_$s11AppStoreKit13ProductReviewC0E6SourceO4useryAeA0E0C_tcAEmFWC	enum case: its one payload is labelled and the label is not in the name, 'value' assumed
+_$s11AppStoreKit13ShelvesIntentV9JetEngine0E5ModelAAMc	conformance: associated type ReturnType is not in the names
 _$s11AppStoreKit13VideoControlsVs10SetAlgebraAAMc	conformance: SetAlgebra declared through OptionSet, the names do not show which
 _$s11AppStoreKit13VideoControlsVs10SetAlgebraAAMc	conformance: raw value type is taken from the member if imported, else assumed
+_$s11AppStoreKit15BreakoutDetailsC5BadgeO4textyAESS_tcAEmFWC	enum case: its one payload is labelled and the label is not in the name, 'value' assumed
 _$s11AppStoreKit16ComponentFactoryO8makeView3for12surroundedBy8pageGrid0kL8Provider4item0N6Offset11objectGraph15dynamicTypeSize14componentWidth0U6HeightQrAA5ShelfC_9JetEngine12ReadOnlyLensVyAPGSg8previous_AU4nexttAA04PageL0VAA04PagelM0_pSgAQ0D5Model_pSiAQ010BaseObjectQ0C7SwiftUI07DynamicsT0O12CoreGraphics7CGFloatVA8_SgtFZ	opaque result: the protocol is not in the name, SwiftUI.View assumed
+_$s11AppStoreKit17BadgeDisplayStyleO4leftyAC12CoreGraphics7CGFloatVSg_tcACmFWC	enum case: its one payload is labelled and the label is not in the name, 'value' assumed
+_$s11AppStoreKit18SearchResultsPhaseO07loadingE0yAcA0D6ActionC_tcACmFWC	enum case: its one payload is labelled and the label is not in the name, 'value' assumed
+_$s11AppStoreKit18SearchResultsPhaseO07showingE0yAcA0D6ActionC_tcACmFWC	enum case: its one payload is labelled and the label is not in the name, 'value' assumed
+_$s11AppStoreKit18SearchResultsPhaseO6failedyACs5Error_p_tcACmFWC	enum case: its one payload is labelled and the label is not in the name, 'value' assumed
+_$s11AppStoreKit19ArcadeSubscribePageC0F4TypeO7genericyAeA7ArtworkC_tcAEmFWC	enum case: its one payload is labelled and the label is not in the name, 'value' assumed
+_$s11AppStoreKit19URLProtocolDelegateC11DialogStyleO5alertyAESo16NSViewControllerC_tcAEmFWC	enum case: its one payload is labelled and the label is not in the name, 'value' assumed
 _$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionVs10SetAlgebraAAMc	conformance: SetAlgebra declared through OptionSet, the names do not show which
 _$s11AppStoreKit19_VerticalFlowLayoutV18ExclusionConditionVs10SetAlgebraAAMc	conformance: raw value type is taken from the member if imported, else assumed
+_$s11AppStoreKit20VideoPlaybackFailureO24videoDecodersUnavailableyACSo7NSErrorCSg_tcACmFWC	enum case: its one payload is labelled and the label is not in the name, 'value' assumed
+_$s11AppStoreKit21DiffablePagePresenterC11UpdatePhaseO9completedyAEyx_Gx_tcAGmAA09PaginatedE0RzAA011RefreshableE0RzAA010ShelfBasedE0RzAA05TimedE0Rz9JetEngine0E5ModelRzlFWC	enum case: its one payload is labelled and the label is not in the name, 'value' assumed
 _$s11AppStoreKit22ComponentLayoutOptionsVSYAAMc	conformance: raw value type is taken from the member if imported, else assumed
 _$s11AppStoreKit22ComponentLayoutOptionsVs9OptionSetAAMc	conformance: raw value type is taken from the member if imported, else assumed
+_$s11AppStoreKit24FamilyCircleLookupResultO02inD0yACSb_tcACmFWC	enum case: its one payload is labelled and the label is not in the name, 'value' assumed
+_$s11AppStoreKit24FamilyCircleLookupResultO05notInD0yACSb_tcACmFWC	enum case: its one payload is labelled and the label is not in the name, 'value' assumed
 _$s11AppStoreKit24HttpActionImplementationVyxG9JetEngine0eF0AAMc	conformance: associated types Action and ObjectGraph are not in the names
 _$s11AppStoreKit24RateActionImplementationVyxG9JetEngine0eF0AAMc	conformance: associated types Action and ObjectGraph are not in the names
+_$s11AppStoreKit25HorizontalAlignmentLayoutV26ContainerDestinationOffsetO8absoluteyAE12CoreGraphics7CGFloatV_tcAEmFWC	enum case: its one payload is labelled and the label is not in the name, 'value' assumed
 _$s11AppStoreKit25LocalActionImplementationVyxG9JetEngine0eF0AAMc	conformance: associated types Action and ObjectGraph are not in the names
 _$s11AppStoreKit25OfferActionImplementationVyxG9JetEngine0eF0AAMc	conformance: associated types Action and ObjectGraph are not in the names
 _$s11AppStoreKit26ArcadeActionImplementationVyxG9JetEngine0eF0AAMc	conformance: associated types Action and ObjectGraph are not in the names
+_$s11AppStoreKit26EntitlementRefeshConditionO16ifCacheIsExpiredyACSb_tcACmFWC	enum case: its one payload is labelled and the label is not in the name, 'value' assumed
+_$s11AppStoreKit26EntitlementRefeshConditionO30ifCacheIsExpiredOrUnsubscribedyACSb_tcACmFWC	enum case: its one payload is labelled and the label is not in the name, 'value' assumed
+_$s11AppStoreKit27PaginatedPagePresenterStateO013preparingNextE0yACyp_tcACmFWC	enum case: its one payload is labelled and the label is not in the name, 'value' assumed
 _$s11AppStoreKit28CompoundActionImplementationV9JetEngine0eF0AAMc	conformance: associated types Action and ObjectGraph are not in the names
 _$s11AppStoreKit28CopyTextActionImplementationVyxG9JetEngine0fG0AAMc	conformance: associated types Action and ObjectGraph are not in the names
 _$s11AppStoreKit28SearchAdActionImplementationVyxG9JetEngine0fG0AAMc	conformance: associated types Action and ObjectGraph are not in the names
 _$s11AppStoreKit29UpdateAllActionImplementationVyxG9JetEngine0fG0AAMc	conformance: associated types Action and ObjectGraph are not in the names
 _$s11AppStoreKit30OfferAlertActionImplementationVyxG9JetEngine0fG0AAMc	conformance: associated types Action and ObjectGraph are not in the names
 _$s11AppStoreKit30OfferStateActionImplementationVyxG9JetEngine0fG0AAMc	conformance: associated types Action and ObjectGraph are not in the names
+_$s11AppStoreKit30TopChartsDiffablePagePresenterC11UpdatePhaseO9completedyAeA0deG0C_tcAEmFWC	enum case: its one payload is labelled and the label is not in the name, 'value' assumed
 _$s11AppStoreKit31ExternalUrlActionImplementationVyxG9JetEngine0fG0AAMc	conformance: associated types Action and ObjectGraph are not in the names
 _$s11AppStoreKit31RateLimitedActionImplementationVyxG9JetEngine0fG0AAMc	conformance: associated types Action and ObjectGraph are not in the names
 _$s11AppStoreKit31WriteReviewActionImplementationVyxG9JetEngine0fG0AAMc	conformance: associated types Action and ObjectGraph are not in the names
@@ -29,6 +62,7 @@ _$s11AppStoreKit37CrossfireReferralActionImplementationV9JetEngine0fG0AAMc	confo
 _$s11AppStoreKit42GameCenterAchievementsActionImplementationV9JetEngine0gH0AAMc	conformance: associated types Action and ObjectGraph are not in the names
 _$s11AppStoreKit43ArcadeSubscriptionStateActionImplementationVyxG9JetEngine0gH0AAMc	conformance: associated types Action and ObjectGraph are not in the names
 _$s11AppStoreKit47GameCenterPlayerProfileFlowActionImplementationVyxG9JetEngine0iJ0AAMc	conformance: associated types Action and ObjectGraph are not in the names
+_$s11AppStoreKit5ShelfC16ContentsMetadataO12productMediayAeA07ProducthF0V_tcAEmFWC	enum case: its one payload is labelled and the label is not in the name, 'value' assumed
 _$s11AppStoreKit5ShelfC17PresentationHintsVs10SetAlgebraAAMc	conformance: SetAlgebra declared through OptionSet, the names do not show which
 _$s11AppStoreKit5ShelfC17PresentationHintsVs10SetAlgebraAAMc	conformance: raw value type is taken from the member if imported, else assumed
 _$s7SwiftUI4ViewP11AppStoreKitE20metricsActivityAware4fromQr9JetEngine15BaseObjectGraphC_tF	opaque result: the protocol is not in the name, SwiftUI.View assumed
@@ -151,7 +185,7 @@ type:Badge	class: superclass is not in the names, none declared
 type:BadgeDisplayStyle	enum: order of cases and raw values are not in the names
 type:BadgeType	enum: order of cases and raw values are not in the names
 type:Banner	class: superclass is not in the names, none declared
-type:BaseCollectionViewCell	class: an Objective-C metaclass is imported, the superclass NSCollectionViewItem is a guess
+type:BaseCollectionViewCell	class: an Objective-C metaclass is imported, the superclass NSView is a guess
 type:BaseGenericPagePresenter	class: superclass is not in the names, none declared
 type:BasePageLayoutSectionProvider	class: superclass is not in the names, none declared
 type:BasePresenter	class: superclass is not in the names, none declared
@@ -213,6 +247,7 @@ type:CrossfireReferralAction	class: superclass is not in the names, none declare
 type:DelegatingShelfComponentContainerView	protocol: class bound or not is not in the names
 type:DeviceWindowDataProvider	protocol: class bound or not is not in the names
 type:DiagnosticsReporter	class: superclass is not in the names, none declared
+type:DiffablePageContentIdentifier	Hashable declared because it is a Set element or a Dictionary key
 type:DiffablePagePresenter	class: superclass is not in the names, none declared
 type:DiffablePagePresenter.UpdatePhase	enum: order of cases and raw values are not in the names
 type:DirectionalImageView	class: superclass is not in the names, none declared

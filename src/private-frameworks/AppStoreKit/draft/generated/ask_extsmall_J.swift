@@ -18,7 +18,7 @@ import FeatureFlags
 import PrivateShims
 import ASKShims
 
-extension JetEngine.ActionDispatcher where T0_0 == JetEngine.BaseObjectGraph { //@H ext:JetEngine.ActionDispatcher
+extension JetEngine.ActionDispatcher where T0 == JetEngine.BaseObjectGraph { //@H ext:JetEngine.ActionDispatcher
 	public func perform(_ p0: any JetEngine.ActionModel, processMetrics p1: Swift.Bool, asPartOf p2: JetEngine.BaseObjectGraph) -> JetEngine.Promise<JetEngine.ActionOutcome> { notWritten("JetEngine.ActionDispatcher.perform") } //@_$s9JetEngine16ActionDispatcherV11AppStoreKitAA15BaseObjectGraphCRszrlE7perform_14processMetrics8asPartOfAA7PromiseCyAA0C7OutcomeOGAA0C5Model_p_SbAFtF
 }
 
