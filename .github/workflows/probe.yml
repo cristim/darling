@@ -3,7 +3,7 @@ on: push
 permissions: {contents: read}
 jobs:
   probe:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 4
     steps:
       - uses: actions/checkout@v4
