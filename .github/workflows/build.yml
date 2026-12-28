@@ -1,0 +1,65 @@
+name: Staging build
+on: push
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 2
+    - name: Submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
+        git config --global url."https://github.com/${{ github.repository_owner }}/darling-swift".insteadOf "https://github.com/${{ github.repository_owner }}/darling-swift"
+        git submodule update --init --recursive --depth 1 --jobs 8
+        echo "KEY=$(git rev-parse HEAD:src/external/icu)-$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_ENV"
+    - run: |
+        git config --global --remove-section url."https://github.com/darlinghq/"
+        git config --global --remove-section url."https://github.com/${{ github.repository_owner }}/darling-swift"
+    - uses: actions/cache@v4
+      with:
+        path: |
+          .git/modules/src/external/icu/lfs
+          .git/modules/src/external/swift/lfs
+        key: lfs-${{ env.KEY }}
+    - run: git -C src/external/icu lfs pull && git -C src/external/swift lfs pull
+    - name: Dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install devscripts equivs debhelper ninja-build
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+    - name: Configure
+      run: |
+        swiftc --version; mkdir dist
+        cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON -DENABLE_TESTS=ON "-DDARLING_ARCHS=i386;x86_64;arm64" > configure.log 2>&1 || { grep -A8 "CMake Error" configure.log; tail -20 configure.log; exit 1; }
+    - name: Build
+      run: |
+        r=0; ninja -C build -t targets all | cut -d: -f1 | sort -u > all.list
+        echo weatherkit_swift_arm64 activitykit_swift_arm64 test_corespotlight_arm64 test_corespotlight_person_arm64 test_corespotlight_suggestion_arm64 test_corespotlight_userquery_arm64 test_corespotlight_userquerycontext_arm64 corespotlight-extra-symbols_arm64 corespotlight_suggestion_attribute_arm64 corespotlight_swift_results_arm64 remindersappintents_swift_arm64 imageio_private_create_arm64 coremedia_byte_stream_names_arm64 audiotoolbox_spatialization_mode_arm64 avkit_timeline_classes_arm64 storekit_swift_catalyst_arm64 fileprovider_arm64 mapsintelligence_swift_arm64 private_stub_mapssync_arm64 teatemplate_swift_arm64 teasettings_swift_arm64 teafoundation_di_swift_arm64 teafoundation_async_swift_arm64 teafoundation_lifecycle_swift_arm64 teafoundation_collections_swift_arm64 teafoundation_binary_swift_arm64 teafoundation_routing_swift_arm64 teafoundation_misc_swift_arm64 teafoundation_charts_swift_arm64 stocks_swift_arm64 group_activities_arm64 swiftui_gui_charts_marks_arm64 > tests.list
+        for b in swiftWeatherKit swiftActivityKit CoreSpotlight swiftRemindersAppIntents AudioToolbox AVKit CoreMedia ImageIO StoreKit StoreKit_iOSSupport FileProvider swiftMapsIntelligence MapsSync swiftTeaTemplate swiftTeaSettings swiftTeaFoundation swiftTeaCharts swiftStocksCore swiftStocksPersonalization StocksAnalytics swiftGroupActivities swiftCharts $(cat tests.list); do
+          if grep -qx "$b" all.list; then t=$b; else t=$(grep -E "^${b}(_x86_64|_arm64)$" all.list | paste -sd " "); fi
+          echo "target $b: ${t:-none}"
+          if [ -z "$t" ]; then r=1; echo "FAILED $b (no such target)"; continue; fi
+          cmake --build build --target $t > b.log 2>&1 || { r=1; echo "FAILED $b"; grep -A25 FAILED b.log | head -60; tail -5 b.log; }
+        done; exit $r
+    - name: Collect
+      if: success() || failure()
+      run: |
+        command -v llvm-lipo > /dev/null || export PATH="$(dirname $(ls /usr/lib/llvm-*/bin/llvm-lipo | tail -1)):$PATH"
+        python3 -I .github/staging-collect.py build dist
+        du -sh dist; tar -C dist -cf - . | zstd -q -10 -o staging.tar.zst; ls -l staging.tar.zst
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: staging
+        path: staging.tar.zst
+        retention-days: 7
