@@ -50,16 +50,57 @@ static void test(id scheduler, BOOL onMain, BOOL immediate)
 	ran = NO;
 	NSDate *start = [NSDate date];
 	__block NSTimeInterval waited = 0;
-	id scheduled = [scheduler afterDelay:0.2 performBlock:^{ waited = -[start timeIntervalSinceNow]; block(); }];
+	id scheduled = [scheduler afterDelay:1 performBlock:^{ waited = -[start timeIntervalSinceNow]; block(); }];
 	CHECK([scheduled respondsToSelector:@selector(cancel)]);
-	if (!immediate) CHECK(!ran);
+	CHECK(ran == immediate);
 	CHECK(waitFor(&ran, 10));
-	CHECK(waited >= 0.19);
+	CHECK(waited >= 0.99);
 	CHECK(main == onMain);
 
 	ran = NO;
-	[[scheduler afterDelay:0.2 performBlock:block] cancel];
-	CHECK(waitFor(&ran, 0.7) == immediate);
+	[[scheduler afterDelay:1 performBlock:block] cancel];
+	CHECK(waitFor(&ran, 2) == immediate);
+}
+
+// Waits at most 5 seconds.
+static BOOL signaled(dispatch_semaphore_t semaphore)
+{
+	return dispatch_semaphore_wait(semaphore, dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC)) == 0;
+}
+
+static void testOtherThread(Class class)
+{
+	__block BOOL done = NO, ran = NO;
+	dispatch_semaphore_t returned = dispatch_semaphore_create(0);
+	[NSThread detachNewThreadWithBlock:^{
+		NSThread *thread = [NSThread currentThread];
+		__block BOOL same = NO;
+		[[class immediateScheduler] performBlock:^{ same = [NSThread currentThread] == thread; }];
+		CHECK(same);
+		same = NO;
+		[[class immediateScheduler] afterDelay:0.01 performBlock:^{ same = [NSThread currentThread] == thread; }];
+		CHECK(same);
+
+		// The main thread's block only ends after the method has returned here.
+		[[class mainThreadScheduler] performBlock:^{
+			CHECK([NSThread isMainThread]);
+			CHECK(signaled(returned));
+			ran = YES;
+		}];
+		dispatch_semaphore_signal(returned);
+
+		// The first block ends after the second one has started, so they run at the same time.
+		dispatch_semaphore_t started = dispatch_semaphore_create(0), ended = dispatch_semaphore_create(0);
+		[[class globalAsyncScheduler] performBlock:^{
+			CHECK(signaled(started));
+			dispatch_semaphore_signal(ended);
+		}];
+		[[class globalAsyncScheduler] performBlock:^{ dispatch_semaphore_signal(started); }];
+		CHECK(dispatch_semaphore_wait(ended, dispatch_time(DISPATCH_TIME_NOW, 10 * NSEC_PER_SEC)) == 0);
+		done = YES;
+	}];
+	CHECK(waitFor(&done, 20));
+	CHECK(waitFor(&ran, 10));
 }
 
 int main(void)
@@ -72,11 +113,13 @@ int main(void)
 		CHECK([class respondsToSelector:@selector(globalAsyncScheduler)]);
 		if (failed) return 1;
 		CHECK([class globalAsyncScheduler] == [class globalAsyncScheduler]);
+		CHECK(![[class globalAsyncScheduler] isKindOfClass:class]);
 		CHECK([class mainThreadScheduler] == [class mainThreadScheduler]);
 		CHECK([class immediateScheduler] == [class immediateScheduler]);
 		test([class globalAsyncScheduler], NO, NO);
 		test([class mainThreadScheduler], YES, NO);
 		test([class immediateScheduler], YES, YES);
+		testOtherThread(class);
 		puts(failed ? "FAIL" : "PASS");
 	}
 	return failed;

@@ -34,7 +34,6 @@
 
 - (void)performBlock:(void (^)(void))block
 {
-	/* GUESS: on another thread than the main one, the scheduler of the main thread does not wait for the block. */
 	if (!_queue || (_queue == dispatch_get_main_queue() && [NSThread isMainThread])) block();
 	else dispatch_async(_queue, block);
 }
@@ -42,13 +41,15 @@
 - (id)afterDelay:(NSTimeInterval)delay performBlock:(void (^)(void))block
 {
 	DarlingScheduledBlock *scheduled = [[[DarlingScheduledBlock alloc] init] autorelease];
+	/* A year at most, because larger numbers do not fit into nanoseconds. */
+	delay = MIN(MAX(delay, 0), 366 * 24 * 60 * 60);
 	if (!_queue) {
 		/* On macOS it is too late to cancel this block when the method returns. */
-		[NSThread sleepForTimeInterval:delay];
+		if (delay > 0) [NSThread sleepForTimeInterval:delay];
 		block();
 		return scheduled;
 	}
-	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(MAX(delay, 0) * NSEC_PER_SEC)), _queue, ^{
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay * NSEC_PER_SEC)), _queue, ^{
 		if (!atomic_load(&scheduled->canceled)) block();
 	});
 	return scheduled;
@@ -60,7 +61,7 @@
 {
 	static id scheduler;
 	static dispatch_once_t once;
-	/* GUESS: the priority. */
+	/* GUESS: that it is this shared queue, and the priority. */
 	dispatch_once(&once, ^{
 		scheduler = [[DarlingScheduler alloc] initWithQueue:dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0)];
 	});
