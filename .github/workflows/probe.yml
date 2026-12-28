@@ -1,0 +1,17 @@
+name: popover probe
+on: push
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          for f in probe/*.m; do
+            b=$(basename $f .m); echo "## $b"
+            clang -w -fobjc-arc $f -framework Foundation -framework AppKit -o $b || continue
+            OS_ACTIVITY_MODE=disable ./$b 2>/dev/null; echo "exit $?"
+          done
