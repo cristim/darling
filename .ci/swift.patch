@@ -1,0 +1,157 @@
+diff --git a/overlays/AppKit/TextFormattingViewController.swift b/overlays/AppKit/TextFormattingViewController.swift
+new file mode 100644
+--- /dev/null
++++ b/overlays/AppKit/TextFormattingViewController.swift
+@@ -0,0 +1,44 @@
++// Copyright (C) 2026 Darling Developers
++//
++// The delegate of the private class _NSTextFormattingViewController. The names and signatures are those in the symbols
++// that programs import. GUESS: the isolation, that the protocol is for classes only (the names do not say it), that the
++// delegate is held weakly, and the default answers.
++
++@_exported import AppKit
++@_exported import Foundation
++import ObjectiveC
++
++private final class DelegateBox {
++    weak var delegate: _NSTextFormattingViewController.Delegate?
++
++    init(_ delegate: _NSTextFormattingViewController.Delegate) { self.delegate = delegate }
++}
++
++private let delegateKey = UnsafeRawPointer(UnsafeMutableRawPointer.allocate(byteCount: 1, alignment: 1))
++
++extension _NSTextFormattingViewController {
++    @MainActor @preconcurrency
++    public protocol Delegate: AnyObject {
++        func _textFormattingViewController(_ controller: _NSTextFormattingViewController,
++                                           controlFor key: _NSTextFormattingViewControllerComponentKey) -> NSControl?
++        func _disabledComponentsForTextFormattingViewController(_ controller: _NSTextFormattingViewController)
++            -> Set<_NSTextFormattingViewControllerComponentKey>
++    }
++
++    // GUESS: nothing asks the delegate, because Darling's controller is a stub without components. It is only kept.
++    public var delegate: Delegate? {
++        get { (objc_getAssociatedObject(self, delegateKey) as? DelegateBox)?.delegate }
++        set {
++            objc_setAssociatedObject(self, delegateKey, newValue.map { DelegateBox($0) },
++                                     .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
++        }
++    }
++}
++
++extension _NSTextFormattingViewController.Delegate {
++    public func _textFormattingViewController(_ controller: _NSTextFormattingViewController,
++                                              controlFor key: _NSTextFormattingViewControllerComponentKey)
++        -> NSControl? { nil }
++    public func _disabledComponentsForTextFormattingViewController(_ controller: _NSTextFormattingViewController)
++        -> Set<_NSTextFormattingViewControllerComponentKey> { [] }
++}
+diff --git a/overlays/UniformTypeIdentifiers/UTTypeDevices.swift b/overlays/UniformTypeIdentifiers/UTTypeDevices.swift
+--- a/overlays/UniformTypeIdentifiers/UTTypeDevices.swift
++++ b/overlays/UniformTypeIdentifiers/UTTypeDevices.swift
+@@ -4,20 +4,27 @@
+ // device family it is named after. Observed on macOS 26.7.3 by calling the getters of the system framework: the
+ // identifiers below, all declared and all conforming to com.apple.device (the iPod Touch type is com.apple.ipod and the
+ // Apple Vision Pro type is com.apple.visionpro).
++//
++// The Wallet pass types are static getters of the same kind. Their identifiers were compared with the values of the
++// getters of macOS 26 (overlays/tests/uttype_passes.swift).
+ 
+ import Foundation
+ 
+ extension UTType {
+-    public static var _mac: UTType { _deviceType("com.apple.mac") }
+-    public static var _iPhone: UTType { _deviceType("com.apple.iphone") }
+-    public static var _iPad: UTType { _deviceType("com.apple.ipad") }
+-    public static var _iPodTouch: UTType { _deviceType("com.apple.ipod") }
+-    public static var _appleWatch: UTType { _deviceType("com.apple.watch") }
+-    public static var _appleTV: UTType { _deviceType("com.apple.apple-tv") }
+-    public static var _homePod: UTType { _deviceType("com.apple.homepod") }
+-    public static var _appleVisionPro: UTType { _deviceType("com.apple.visionpro") }
++    public static var _mac: UTType { _namedType("com.apple.mac") }
++    public static var _iPhone: UTType { _namedType("com.apple.iphone") }
++    public static var _iPad: UTType { _namedType("com.apple.ipad") }
++    public static var _iPodTouch: UTType { _namedType("com.apple.ipod") }
++    public static var _appleWatch: UTType { _namedType("com.apple.watch") }
++    public static var _appleTV: UTType { _namedType("com.apple.apple-tv") }
++    public static var _homePod: UTType { _namedType("com.apple.homepod") }
++    public static var _appleVisionPro: UTType { _namedType("com.apple.visionpro") }
+ 
+-    private static func _deviceType(_ identifier: String) -> UTType {
+-        return UTType(identifier) ?? UTType(importedAs: identifier, conformingTo: nil)
++    public static var _passBundle: UTType { _namedType("com.apple.pkpass", conformingTo: .package) }
++    public static var _passData: UTType { _namedType("com.apple.pkpass-data", conformingTo: .data) }
++    public static var _passesData: UTType { _namedType("com.apple.pkpasses-data", conformingTo: .data) }
++
++    private static func _namedType(_ identifier: String, conformingTo supertype: UTType? = nil) -> UTType {
++        return UTType(identifier) ?? UTType(importedAs: identifier, conformingTo: supertype)
+     }
+ }
+diff --git a/overlays/tests/appkit_text_formatting.swift b/overlays/tests/appkit_text_formatting.swift
+new file mode 100644
+--- /dev/null
++++ b/overlays/tests/appkit_text_formatting.swift
+@@ -0,0 +1,32 @@
++// Copyright (C) 2026 Darling Developers
++//
++// The delegate of the private text formatting view controller: the symbols that programs import, under their exact
++// names, and a delegate that is held weakly. The protocol is not in the macOS SDK, so this builds for Darling only.
++import AppKit
++import Foundation
++
++var failures = 0
++func check(_ ok: Bool, _ what: String) { print("\(ok ? "PASS" : "FAIL"): \(what)"); if !ok { failures += 1 } }
++
++final class Delegate: _NSTextFormattingViewController.Delegate {}
++
++@MainActor func run() {
++    let controller = _NSTextFormattingViewController()
++    check(controller.delegate == nil, "a new controller has no delegate")
++    autoreleasepool {
++        let delegate = Delegate()
++        controller.delegate = delegate
++        check(controller.delegate === delegate, "the delegate is kept")
++    }
++    check(controller.delegate == nil, "it is not retained")
++
++    let prefix = "$sSo31_NSTextFormattingViewControllerC6AppKitE"
++    for suffix in ["8delegateAbCE8Delegate_pSgvs", "8DelegateMp",
++            "8DelegateP05_textbcD0_10controlForSo9NSControlCSgAB_So01_abcD12ComponentKeyatFTq",
++            "8DelegateP026_disabledComponentsForTextbcD0yShySo01_abcD12ComponentKeyaGABFTq"] {
++        check(dlsym(UnsafeMutableRawPointer(bitPattern: -2), prefix + suffix) != nil, prefix + suffix)
++    }
++}
++
++MainActor.assumeIsolated { run() }
++exit(failures == 0 ? 0 : 1)
+diff --git a/overlays/tests/uttype_passes.swift b/overlays/tests/uttype_passes.swift
+new file mode 100644
+--- /dev/null
++++ b/overlays/tests/uttype_passes.swift
+@@ -0,0 +1,25 @@
++// Copyright (C) 2026 Darling Developers
++//
++// The Wallet pass getters of UTType, looked up under the exact symbol names that programs import, with the identifiers
++// and the conformances of macOS 26.
++// Builds on a Mac: swiftc uttype_passes.swift
++import Foundation
++import UniformTypeIdentifiers
++
++typealias Getter = @convention(thin) () -> UTType
++var failures = 0
++
++for (name, identifier, supertype) in [
++    ("11_passBundle", "com.apple.pkpass", UTType.package),
++    ("9_passData", "com.apple.pkpass-data", UTType.data),
++    ("11_passesData", "com.apple.pkpasses-data", UTType.data),
++] {
++    guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "$s22UniformTypeIdentifiers6UTTypeV\(name)ACvgZ") else {
++        print("FAIL: \(name) is not exported"); failures += 1; continue
++    }
++    let type = unsafeBitCast(symbol, to: Getter.self)()
++    let ok = type.identifier == identifier && type.conforms(to: supertype)
++    print("\(ok ? "PASS" : "FAIL"): \(name)")
++    if !ok { failures += 1 }
++}
++exit(failures == 0 ? 0 : 1)
