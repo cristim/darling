@@ -1,1 +1,0 @@
-../../vecLib/Quadrature/include/Quadrature/Quadrature.h
