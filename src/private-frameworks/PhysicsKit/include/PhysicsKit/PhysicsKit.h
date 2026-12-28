@@ -44,7 +44,8 @@ PHYSICSKIT_CLASS(PKRegion)
 extern "C" {
 #endif
 
-/* The parameters of these functions are not known; a caller's arguments are ignored. GUESS: the result types. */
+/* The parameters of these functions are not known; a caller's arguments are ignored. GUESS: the result types,
+   and that fieldRepresentedObject is a function. */
 PHYSICSKIT_EXPORT void *PKArrayFromCGPath(void);
 PHYSICSKIT_EXPORT void *PKCGPathCreateFromArray(void);
 PHYSICSKIT_EXPORT void *PKPathCreateFromCGPathWithOptions(void);

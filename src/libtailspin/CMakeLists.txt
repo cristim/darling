@@ -12,6 +12,5 @@ add_darling_library(tailspin SHARED
 	src/tailspin.c
 )
 target_compile_options(tailspin PRIVATE -fvisibility=hidden)
-make_fat(tailspin)
 target_link_libraries(tailspin system CoreFoundation)
 install(TARGETS tailspin DESTINATION libexec/darling/usr/lib)

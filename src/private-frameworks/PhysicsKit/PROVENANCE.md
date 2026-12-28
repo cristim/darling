@@ -15,7 +15,8 @@ A placeholder with the names that Xcode imports from PhysicsKit. No physics is s
 | `PKGet_PTM_RATIO` and `PKGet_INV_PTM_RATIO` return the float 1 | GUESS: not zero because callers may divide by them |
 | `PKPath` and `PKCAether` are C++ classes | the SDK's `PhysicsKit.tbd` lists constructors for both |
 | Superclass `NSObject` for every class | GUESS |
-| A method that is not known is logged and returns zero | Darling's `<darling-stub-forwarding.h>` |
+| An unknown initializer returns what `[super init]` returns | GUESS: classes of Xcode's SpriteKit inherit from these and need an object |
+| Another method that is not known is logged and returns zero | Darling's `<darling-stub-forwarding.h>` |
 
 No Apple library was inspected or run for this. The methods, protocols and superclasses of the classes are not known.
 

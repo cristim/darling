@@ -1,4 +1,4 @@
-// CFLAGS: -Isrc/private-frameworks/PhysicsKit/include -fno-objc-arc -Wall -Wextra -Werror -framework Foundation -lobjc
+// CFLAGS: -Isrc/private-frameworks/PhysicsKit/include -fno-objc-arc -Wall -Wextra -Werror -framework Foundation -F/System/Library/PrivateFrameworks -framework PhysicsKit -lobjc
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Copyright (C) 2026 Darling Developers */
 
@@ -23,7 +23,10 @@ static void expect(BOOL ok, const char *what)
 - (id)darlingUnknown:(id)first with:(id)second;
 @end
 
-/* Xcode's SpriteKit has classes that inherit from this one. */
+/* Xcode's SpriteKit has classes that inherit from this one and call initializers that are not known. */
+@interface PKPhysicsBody (Unknown)
+- (id)initWithDarling:(id)first test:(id)second;
+@end
 @interface DerivedBody : PKPhysicsBody {
 	int _value;
 }
@@ -31,7 +34,7 @@ static void expect(BOOL ok, const char *what)
 @implementation DerivedBody
 - (id)init
 {
-	if ((self = [super init]))
+	if ((self = [super initWithDarling:nil test:nil]))
 		_value = 7;
 	return self;
 }

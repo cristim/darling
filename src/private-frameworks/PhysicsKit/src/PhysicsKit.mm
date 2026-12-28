@@ -32,6 +32,10 @@ static void unsimulated(void)
 	- (void)forwardInvocation:(NSInvocation *)invocation \
 	{ \
 		DarlingStubForwardInvocation(self, invocation); \
+		if (DarlingStubIsInitializer([invocation selector])) { \
+			id made = [super init]; \
+			[invocation setReturnValue:&made]; \
+		} \
 	} \
 	@end
 
