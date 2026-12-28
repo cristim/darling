@@ -30,9 +30,11 @@ static void expect(BOOL ok, const char *what)
 @interface DerivedBody : PKPhysicsBody {
 	int _value;
 }
+- (id)initDerived;
+- (int)value;
 @end
 @implementation DerivedBody
-- (id)init
+- (id)initDerived
 {
 	if ((self = [super initWithDarling:nil test:nil]))
 		_value = 7;
@@ -101,7 +103,7 @@ int main(void)
 		[object release];
 	}
 
-	DerivedBody *derived = [[DerivedBody alloc] init];
+	DerivedBody *derived = [[DerivedBody alloc] initDerived];
 	expect([derived value] == 7, "a class can inherit from PKPhysicsBody");
 	[derived release];
 
