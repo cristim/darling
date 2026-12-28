@@ -1,4 +1,4 @@
-name: popover tests
+name: telephony names
 on: push
 permissions:
   contents: read
@@ -9,14 +9,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          set +e
-          rc=0
-          for f in tests/*.m; do
-            b=$(basename $f .m); echo "## $b"
-            clang -w -fno-objc-arc $f -framework Foundation -framework AppKit -o $b || { rc=1; continue; }
-            OS_ACTIVITY_MODE=disable ./$b 2>&1 | grep -E '^(PASS|FAIL|style|[0-9.-]+ )'
-            status=${PIPESTATUS[0]}; echo "exit $status"
-            [ $status = 0 ] || rc=1
-          done
-          echo "=== done $rc"
-          exit $rc
+          clang -w -Itests tests/telephonyutilities_names.m -framework Foundation -o t && ./t
