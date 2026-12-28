@@ -1,0 +1,436 @@
+// SPDX-License-Identifier: Apache-2.0
+// SwiftData: ModelContext's save, transaction and notifications. Store rows are read and seeded through internal request
+// initializers, so this uses the -enable-testing build. Marker: SWIFTOVL-SWIFTDATA-S15A
+import Darwin
+import Foundation
+@_spi(SwiftDataPrivate) @testable import SwiftData
+
+let marker = "SWIFTOVL-SWIFTDATA-S15A"
+var failures = 0
+setvbuf(stdout, nil, _IONBF, 0)
+func check(_ condition: Bool, _ label: String) {
+    print(condition ? "ok:" : "FAIL:", label)
+    if !condition { failures += 1 }
+}
+
+// A save that never ends must fail the run rather than hang it.
+signal(SIGALRM) { _ in
+    puts("FAIL: the test never ended")
+    _exit(1)
+}
+alarm(50)
+
+final class Owner: PersistentModel {
+    var persistentBackingData: any BackingData<Owner>
+    init(backingData: any BackingData<Owner>) { persistentBackingData = backingData }
+    static var schemaMetadata: [Schema.PropertyMetadata] {
+        [.init(name: "name", keypath: \Owner.name, defaultValue: ""),
+         .init(name: "nick", keypath: \Owner.nick, defaultValue: ""),
+         .init(name: "pets", keypath: \Owner.pets, defaultValue: [Pet](), metadata: Schema.Relationship(deleteRule: .cascade))]
+    }
+    var name: String { get { getValue(forKey: \.name) } set { setValue(forKey: \.name, to: newValue) } }
+    var nick: String { get { getValue(forKey: \.nick) } set { setValue(forKey: \.nick, to: newValue) } }
+    var pets: [Pet] { get { getValue(forKey: \.pets) } set { setValue(forKey: \.pets, to: newValue) } }
+    convenience init(_ name: String) {
+        self.init(backingData: Owner.createBackingData())
+        self.name = name
+    }
+}
+final class Pet: PersistentModel {
+    var persistentBackingData: any BackingData<Pet>
+    init(backingData: any BackingData<Pet>) { persistentBackingData = backingData }
+    static var schemaMetadata: [Schema.PropertyMetadata] {
+        [.init(name: "name", keypath: \Pet.name, defaultValue: ""),
+         .init(name: "owner", keypath: \Pet.owner, defaultValue: nil, metadata: Schema.Relationship())]
+    }
+    var name: String { get { getValue(forKey: \.name) } set { setValue(forKey: \.name, to: newValue) } }
+    var owner: Owner? { get { getValue(forKey: \.owner) } set { setValue(forKey: \.owner, to: newValue) } }
+    convenience init(_ name: String) {
+        self.init(backingData: Pet.createBackingData())
+        self.name = name
+    }
+}
+/// Unique by name, with the posts that carry it.
+final class Tag: PersistentModel {
+    var persistentBackingData: any BackingData<Tag>
+    init(backingData: any BackingData<Tag>) { persistentBackingData = backingData }
+    static var schemaMetadata: [Schema.PropertyMetadata] {
+        [.init(name: "name", keypath: \Tag.name, defaultValue: "", metadata: Schema.Attribute(.unique)),
+         .init(name: "color", keypath: \Tag.color, defaultValue: ""),
+         .init(name: "posts", keypath: \Tag.posts, defaultValue: [Post](), metadata: Schema.Relationship())]
+    }
+    var name: String { get { getValue(forKey: \.name) } set { setValue(forKey: \.name, to: newValue) } }
+    var color: String { get { getValue(forKey: \.color) } set { setValue(forKey: \.color, to: newValue) } }
+    var posts: [Post] { get { getValue(forKey: \.posts) } set { setValue(forKey: \.posts, to: newValue) } }
+    convenience init(_ name: String, _ color: String = "") {
+        self.init(backingData: Tag.createBackingData())
+        self.name = name
+        self.color = color
+    }
+}
+final class Post: PersistentModel {
+    var persistentBackingData: any BackingData<Post>
+    init(backingData: any BackingData<Post>) { persistentBackingData = backingData }
+    static var schemaMetadata: [Schema.PropertyMetadata] {
+        [.init(name: "tag", keypath: \Post.tag, defaultValue: nil, metadata: Schema.Relationship())]
+    }
+    var tag: Tag? { get { getValue(forKey: \.tag) } set { setValue(forKey: \.tag, to: newValue) } }
+    convenience init() { self.init(backingData: Post.createBackingData()) }
+}
+/// Relationships with nothing back.
+final class Shelf: PersistentModel {
+    var persistentBackingData: any BackingData<Shelf>
+    init(backingData: any BackingData<Shelf>) { persistentBackingData = backingData }
+    static var schemaMetadata: [Schema.PropertyMetadata] {
+        [.init(name: "first", keypath: \Shelf.first, defaultValue: nil, metadata: Schema.Relationship()),
+         .init(name: "all", keypath: \Shelf.all, defaultValue: [Volume](), metadata: Schema.Relationship())]
+    }
+    var first: Volume? { get { getValue(forKey: \.first) } set { setValue(forKey: \.first, to: newValue) } }
+    var all: [Volume] { get { getValue(forKey: \.all) } set { setValue(forKey: \.all, to: newValue) } }
+    convenience init() { self.init(backingData: Shelf.createBackingData()) }
+}
+final class Volume: PersistentModel {
+    var persistentBackingData: any BackingData<Volume>
+    init(backingData: any BackingData<Volume>) { persistentBackingData = backingData }
+    static var schemaMetadata: [Schema.PropertyMetadata] { [] }
+    convenience init() { self.init(backingData: Volume.createBackingData()) }
+}
+/// One or two members, each of which must have a team.
+final class Team: PersistentModel {
+    var persistentBackingData: any BackingData<Team>
+    init(backingData: any BackingData<Team>) { persistentBackingData = backingData }
+    static var schemaMetadata: [Schema.PropertyMetadata] {
+        [.init(name: "members", keypath: \Team.members, defaultValue: [Member](), metadata: Schema.Relationship(minimumModelCount: 1))]
+    }
+    var members: [Member] { get { getValue(forKey: \.members) } set { setValue(forKey: \.members, to: newValue) } }
+    convenience init() { self.init(backingData: Team.createBackingData()) }
+}
+final class Member: PersistentModel {
+    var persistentBackingData: any BackingData<Member>
+    init(backingData: any BackingData<Member>) { persistentBackingData = backingData }
+    static var schemaMetadata: [Schema.PropertyMetadata] {
+        [.init(name: "team", keypath: \Member.team, metadata: Schema.Relationship())]
+    }
+    var team: Team { get { getValue(forKey: \.team) } set { setValue(forKey: \.team, to: newValue) } }
+    convenience init() { self.init(backingData: Member.createBackingData()) }
+}
+/// A to-many with nothing back, to models with a unique value.
+final class Both: PersistentModel {
+    var persistentBackingData: any BackingData<Both>
+    init(backingData: any BackingData<Both>) { persistentBackingData = backingData }
+    static var schemaMetadata: [Schema.PropertyMetadata] {
+        [.init(name: "tags", keypath: \Both.tags, defaultValue: [Tag](), metadata: Schema.Relationship())]
+    }
+    var tags: [Tag] { get { getValue(forKey: \.tags) } set { setValue(forKey: \.tags, to: newValue) } }
+    convenience init() { self.init(backingData: Both.createBackingData()) }
+}
+/// A required to-one with nothing back.
+final class Sticker: PersistentModel {
+    var persistentBackingData: any BackingData<Sticker>
+    init(backingData: any BackingData<Sticker>) { persistentBackingData = backingData }
+    static var schemaMetadata: [Schema.PropertyMetadata] {
+        [.init(name: "volume", keypath: \Sticker.volume, metadata: Schema.Relationship())]
+    }
+    var volume: Volume { get { getValue(forKey: \.volume) } set { setValue(forKey: \.volume, to: newValue) } }
+    convenience init() { self.init(backingData: Sticker.createBackingData()) }
+}
+
+/// The notifications of one context, in order.
+final class Heard: @unchecked Sendable {
+    var all: [(name: Notification.Name, info: [AnyHashable: Any]?)] = []
+    var tokens: [any NSObjectProtocol] = []
+    init(_ context: ModelContext) {
+        for name in [ModelContext.willSave, ModelContext.didSave] {
+            tokens.append(NotificationCenter.default.addObserver(forName: name, object: context, queue: nil) { [unowned self] note in
+                all.append((note.name, note.userInfo))
+            })
+        }
+    }
+    deinit { tokens.forEach { NotificationCenter.default.removeObserver($0) } }
+    var order: [Notification.Name] { all.map { $0.name } }
+    func identifiers(_ key: ModelContext.NotificationKey) -> Set<PersistentIdentifier>? {
+        (all.last?.info?[key.rawValue] as? [PersistentIdentifier]).map { Set($0) }
+    }
+    func forget() { all = [] }
+}
+let both = [ModelContext.willSave, ModelContext.didSave]
+
+func memory(_ types: [any PersistentModel.Type] = [Owner.self, Tag.self, Shelf.self, Sticker.self, Both.self]) throws -> ModelContainer {
+    try ModelContainer(for: Schema(types), configurations: [ModelConfiguration(isStoredInMemoryOnly: true)])
+}
+/// What the DefaultStore of `container` holds for a model.
+func row(_ container: ModelContainer, _ model: some PersistentModel) throws -> [String: StoredValue]? {
+    let identifier = model.persistentModelID
+    let store = container.datastoresByIdentifier[identifier.storeIdentifier ?? ""] as? DefaultStore
+    return try store?.cachedSnapshots(for: [identifier], editingState: EditingState())[identifier]?.values
+}
+func count(_ container: ModelContainer, _ entity: String) throws -> Int {
+    try (container.datastoresByIdentifier.values.first as! DefaultStore).current().unorderedRows(of: entity).count
+}
+func quiet(_ context: ModelContext) -> Bool {
+    context.insertedModelsArray.isEmpty && context.changedModelsArray.isEmpty && context.deletedModelsArray.isEmpty && !context.hasChanges
+}
+func id(_ model: some PersistentModel) -> PersistentIdentifier { model.persistentModelID }
+func host(_ model: some PersistentModel) -> AnyObject? { (model.persistentBackingData as? any HostedBackingData)?.host }
+func same(_ models: [any PersistentModel], _ expected: [any PersistentModel]) -> Bool {
+    Set(models.map { ObjectIdentifier($0) }) == Set(expected.map { ObjectIdentifier($0) }) && models.count == expected.count
+}
+func saved(_ context: ModelContext) -> Error? {
+    do { try context.save() } catch { return error }
+    return nil
+}
+func unregistered<T: PersistentModel>(_ context: ModelContext, _ type: T.Type, _ identifier: PersistentIdentifier) -> Bool {
+    let found: T? = context.registeredModel(for: identifier)
+    if case .none = found { return true }
+    return false
+}
+func refused(_ context: ModelContext) -> Bool { saved(context) as? SwiftDataError == .modelValidationFailure }
+
+func inserting() throws {
+    let container = try memory()
+    let context = ModelContext(container)
+    let heard = Heard(context)
+    try context.save()
+    let dropped = Owner("x")
+    context.insert(dropped)
+    context.delete(dropped)
+    try context.save()
+    check(heard.all.isEmpty, "a save with nothing pending posts nothing")
+
+    let ada = Owner("Ada"), rex = Pet("Rex")
+    ada.pets = [rex]
+    context.insert(ada)
+    let temporary = id(ada)
+    try context.save()
+    check(quiet(context), "a saved insert is no longer pending")
+    check(id(ada) != temporary && id(ada).storeIdentifier != nil && id(rex).storeIdentifier != nil, "identifiers become permanent")
+    check((context.registeredModel(for: id(ada)) as Owner?) === ada && unregistered(context, Owner.self, temporary), "registered under it alone")
+    check(try row(container, ada)?["pets"] == .refs([id(rex)]) && row(container, rex)?["owner"] == .ref(id(ada)), "the store holds both sides")
+    check(ada.pets.first === rex && rex.owner === ada && ada.name == "Ada", "and the models read as before")
+    check(heard.order == both && heard.all.first?.info == nil, "willSave, then didSave")
+    check(heard.identifiers(.insertedIdentifiers) == [id(ada), id(rex)], "the inserted identifiers are the permanent ones")
+    check(heard.identifiers(.updatedIdentifiers) == [] && heard.identifiers(.deletedIdentifiers) == [], "and nothing else")
+
+    heard.forget()
+    try context.save()
+    check(heard.all.isEmpty, "a second save has nothing to do")
+
+    ada.name = "Grace"
+    try context.save()
+    check(try row(container, ada)?["name"] == .string("Grace") && quiet(context) && ada.name == "Grace", "an edit is stored")
+    check(heard.identifiers(.updatedIdentifiers) == [id(ada)] && heard.identifiers(.insertedIdentifiers) == [], "and reported as updated")
+    check((ada.persistentBackingData as! ModelBackingData<Owner>).changed.isEmpty, "nothing stays marked changed")
+    context.rollback()
+    check(ada.name == "Grace", "rollback keeps what was saved")
+}
+
+/// After a save the context holds no model strongly.
+func releasing() throws {
+    let container = try memory()
+    let context = ModelContext(container)
+    let ada = Owner("Ada")
+    weak var released: Pet?
+    var rex: Pet? = Pet("Rex")
+    released = rex
+    ada.pets = [rex!]
+    context.insert(ada)
+    rex = nil
+    try context.save()
+    check(released == nil, "a saved model is not kept by its relationship")
+    check(ada.pets.map { $0.name } == ["Rex"], "which reads it from the store again")
+}
+
+func deleting() throws {
+    let container = try memory()
+    let context = ModelContext(container)
+    let heard = Heard(context)
+    let ada = Owner("Ada"), rex = Pet("Rex")
+    ada.pets = [rex]
+    context.insert(ada)
+    try context.save()
+    let gone = [id(ada), id(rex)]
+    context.delete(ada)
+    try context.save()
+    check(try count(container, "Owner") == 0 && (try count(container, "Pet")) == 0, "a cascade reaches the store")
+    check(heard.identifiers(.deletedIdentifiers) == Set(gone), "both are reported deleted")
+    check(quiet(context) && unregistered(context, Owner.self, gone[0]), "and forgotten")
+    check(host(ada) == nil && ada.name == "Ada" && rex.name == "Rex", "their values stay readable")
+
+    let shelf = Shelf(), volume = Volume(), other = Volume()
+    shelf.first = volume
+    shelf.all = [volume, other]
+    context.insert(shelf)
+    try context.save()
+    context.delete(volume)
+    try context.save()
+    check(shelf.first == nil && shelf.all.count == 1 && shelf.all.first === other, "a clean model lets go of a deleted row, as the store did")
+
+    let next = Volume()
+    shelf.first = next
+    try context.save()
+    context.delete(next)
+    shelf.all = [next, other]
+    try context.save()
+    check(shelf.first == nil && shelf.all.count == 1, "so does one saved with the delete")
+}
+
+func refusing() throws {
+    let container = try memory([Owner.self, Team.self, Sticker.self])
+    let context = ModelContext(container)
+    let heard = Heard(context)
+    let member = Member()
+    context.insert(member)
+    check(refused(context), "a required to-one that was never given")
+    check(same(context.insertedModelsArray, [member]) && id(member).storeIdentifier == nil, "which leaves it pending")
+    check(heard.order == [ModelContext.willSave], "a failed save posts no didSave")
+    context.rollback()
+
+    let sticker = Sticker()
+    context.insert(sticker)
+    let ada = Owner("Ada")
+    context.insert(ada)
+    check(refused(context), "also one without an inverse")
+    check(try count(container, "Owner") == 0, "and nothing reaches the store")
+    sticker.volume = Volume()
+    check(saved(context) == nil, "once it is given the save goes through")
+
+    let team = Team()
+    context.insert(team)
+    check(refused(context), "what processPendingChanges lists is refused")
+    let joining = Member()
+    joining.team = team
+    team.members = [joining]
+    check(saved(context) == nil, "until it is mended")
+
+    // A stored reference into another store.
+    let store = container.datastoresByIdentifier.values.first as! DefaultStore
+    let foreign = try PersistentIdentifier.identifier(for: "elsewhere", entityName: "Pet", primaryKey: 1)
+    let temporary = PersistentIdentifier.temporary(entityName: "Owner")
+    let seeded = try store.save(DataStoreSaveChangesRequest(inserted: [DefaultSnapshot(persistentIdentifier: temporary,
+        values: ["name": .string("b"), "nick": .string(""), "pets": .refs([foreign])])], updated: [], deleted: [], editingState: EditingState()))
+    let other = ModelContext(container)
+    let stray = other.model(for: seeded.remappedIdentifiers[temporary]!) as! Owner
+    stray.name = "c"
+    check(refused(other) && same(other.changedModelsArray, [stray]), "a reference into another store is refused")
+}
+
+/// Two entities with a relationship, routed to two stores: an entity goes to the configuration with most entities.
+func crossing() throws {
+    let schema = Schema([Sticker.self, Shelf.self, Owner.self])
+    let container = try ModelContainer(for: schema, configurations: [
+        ModelConfiguration("near", schema: Schema([Sticker.self]), isStoredInMemoryOnly: true),
+        ModelConfiguration("far", schema: Schema([Shelf.self, Owner.self]), isStoredInMemoryOnly: true)])
+    let context = ModelContext(container)
+    let sticker = Sticker()
+    sticker.volume = Volume()
+    context.insert(sticker)
+    check(refused(context) && context.insertedModelsArray.count == 2, "so is one between two unsaved models of two stores")
+}
+
+func merging() throws {
+    let container = try memory()
+    let context = ModelContext(container)
+    let first = Tag("swift", "red"), post = Post()
+    post.tag = first
+    context.insert(post)
+    try context.save()
+    let identifier = id(first)
+
+    let second = Tag("swift", "blue")
+    context.insert(second)
+    let heard = Heard(context)
+    try context.save()
+    check(id(second) == identifier && (context.registeredModel(for: identifier) as Tag?) === second, "an upsert gives the new object the row")
+    check(host(first) == nil && quiet(context), "and lets the former one go")
+    check(try count(container, "Tag") == 1 && row(container, second)?["color"] == .string("blue"), "the row has the new values")
+    check(post.tag === second && second.posts.count == 1 && second.posts.first === post, "it keeps what the row had")
+    check(heard.identifiers(.insertedIdentifiers) == [identifier], "the row is reported")
+    second.color = "green"
+    try context.save()
+    check(try row(container, second)?["color"] == .string("green"), "its later changes are saved")
+
+    let one = Tag("x", "1"), two = Tag("x", "2")
+    context.insert(one)
+    context.insert(two)
+    try context.save()
+    check(id(one) == id(two) && (host(one) == nil) != (host(two) == nil), "two inserts of one value leave one object")
+
+    let kept = Tag("kept"), moved = Tag("moved"), a = Post(), b = Post()
+    a.tag = kept
+    b.tag = moved
+    context.insert(a)
+    context.insert(b)
+    try context.save()
+    let survivor = id(kept), merged = id(moved)
+    moved.name = "kept"
+    try context.save()
+    check(id(moved) == survivor && (context.registeredModel(for: survivor) as Tag?) === moved && unregistered(context, Tag.self, merged),
+          "an update onto a unique value moves the object to the row that had it")
+    check(host(kept) == nil, "and the other object of that row is let go")
+    check(a.tag === moved && b.tag === moved, "references follow")
+    check(Set(moved.posts.map { id($0) }) == [id(a), id(b)], "and the row the store sent back has both")
+    moved.color = "z"
+    check(saved(context) == nil, "the next save has one object for the row")
+
+    // A to-many of a model that is not saved, holding two rows which become one.
+    let left = Tag("left"), right = Tag("right")
+    context.insert(left)
+    context.insert(right)
+    let both = Both()
+    context.insert(both)
+    both.tags = [left, right]
+    try context.save()
+    let watching = ModelContext(container)
+    let held = watching.model(for: id(both)) as! Both
+    check(held.tags.count == 2, "two rows are held")
+    let renamed = watching.model(for: id(right)) as! Tag
+    renamed.name = "left"
+    try watching.save()
+    check(held.tags.count == 1 && held.tags.first === renamed, "and once they are one, it is held once")
+}
+
+/// What one context did not change must not replace what another saved.
+func staying() throws {
+    let container = try memory()
+    let one = ModelContext(container)
+    let ada = Owner("Ada"), rex = Pet("Rex")
+    ada.pets = [rex]
+    one.insert(ada)
+    try one.save()
+    let two = ModelContext(container)
+    let again = two.model(for: id(ada)) as! Owner
+    check(again.nick == "", "the second context has read the row")
+    ada.nick = "countess"
+    let tom = Pet("Tom")
+    ada.pets = [rex, tom]
+    try one.save()
+    again.name = "Grace"
+    try two.save()
+    let stored = try row(container, ada)
+    check(stored?["name"] == .string("Grace") && stored?["nick"] == .string("countess"), "each keeps the other's property")
+    check(stored?["pets"] == .refs([id(rex), id(tom)]), "also a relationship")
+    check(again.nick == "countess" && again.pets.count == 2, "and the saved object holds the row")
+
+    // A row deleted meanwhile is skipped.
+    let three = ModelContext(container)
+    let late = three.model(for: id(rex)) as! Pet
+    _ = late.name
+    one.delete(rex)
+    try one.save()
+    late.name = "Max"
+    check(saved(three) == nil && quiet(three), "an update of a deleted row is no error")
+    check(try count(container, "Pet") == 1, "and does not bring it back")
+}
+
+do {
+    try inserting()
+    try releasing()
+    try deleting()
+    try refusing()
+    try crossing()
+    try merging()
+    try staying()
+} catch {
+    check(false, "unexpected error: \(error)")
+}
+if failures == 0 { print("PASS: \(marker)") } else { print("FAILED: \(failures) checks"); exit(1) }
