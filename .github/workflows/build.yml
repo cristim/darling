@@ -1,0 +1,59 @@
+name: Library slices build
+on: push
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 2
+    - name: Submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
+        git submodule update --init --recursive --depth 1 --jobs 8
+        echo "KEY=$(git rev-parse HEAD:src/external/icu)-$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_ENV"
+    - run: git config --global --remove-section url."https://github.com/darlinghq/"
+    - uses: actions/cache@v4
+      with:
+        path: |
+          .git/modules/src/external/icu/lfs
+          .git/modules/src/external/swift/lfs
+        key: lfs-${{ env.KEY }}
+    - run: git -C src/external/icu lfs pull && git -C src/external/swift lfs pull
+    - name: Dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install devscripts equivs debhelper ninja-build
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+    - name: Configure
+      run: |
+        swiftc --version; mkdir dist
+        cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON -DENABLE_TESTS=ON "-DDARLING_ARCHS=i386;x86_64;arm64" > configure.log 2>&1 || { grep -A8 "CMake Error" configure.log; tail -20 configure.log; exit 1; }
+    - name: Build
+      run: |
+        r=0; for b in TeaUI teaui_swift; do
+          t=$(ninja -C build -t targets all | cut -d: -f1 | grep -E "^${b}(_x86_64|_i386|_arm64)?$" | sort -u | paste -sd " "); echo "target $b: ${t:-none}"
+          cmake --build build --target ${t:-$b} > b.log 2>&1 || { r=1; echo "FAILED $b"; grep -A25 FAILED b.log | head -60; tail -5 b.log; }
+        done; exit $r
+    - name: Names
+      if: success() || failure()
+      run: |
+        command -v llvm-nm > /dev/null && nm=llvm-nm || nm=$(ls /usr/bin/llvm-nm-* | head -1)
+        look() { for f in $(find build -name "$1" -type f -size +8k | grep -v CMakeFiles); do for a in arm64 x86_64; do $nm --defined-only -g --arch=$a $f 2>/dev/null | awk '{print $NF}' | sort -u > n; [ -s n ] && { echo "$1 $a $f missing:"; printf '%s\n' $2 | sort -u | comm -13 n -; }; done; mkdir -p dist/$(dirname $f); cp $f dist/$f; done; }
+        look TeaUI '_$s5TeaUI10DebugModelO10dataSourceyAcA0c4DataF0CcACmFWC _$s5TeaUI10DebugModelO12modalPopoveryACSo16UIViewControllerCyccACmFWC _$s5TeaUI10DebugModelO4boolyACSbcACmFWC _$s5TeaUI10DebugModelO4pageyACSo16UIViewControllerCyccACmFWC _$s5TeaUI10DebugModelO5labelyACSSSgcACmFWC _$s5TeaUI10DebugModelO5modalyACSo16UIViewControllerCyccACmFWC _$s5TeaUI10DebugModelO6actionyACyyccACmFWC _$s5TeaUI10DebugModelOMa _$s5TeaUI15DebugDataSourceC3addyySS_AA0C5ModelOtFTj _$s5TeaUI15DebugDataSourceCACycfc _$s5TeaUI15DebugDataSourceCACycfCTq _$s5TeaUI15DebugDataSourceCfd _$s5TeaUI15DebugDataSourceCMa _$s5TeaUI15DebugDataSourceCMm _$s5TeaUI15DebugDataSourceCMn _OBJC_CLASS_$_TSAppMonitor _OBJC_CLASS_$_TUAssembly _OBJC_CLASS_$_TUKeyboardInputMonitor _TUDidFinishRestoringWindowsNotification'
+        for t in teaui_swift; do for f in $(find build/tests -name "$t*" -type f -size +4k | grep -v CMakeFiles); do mkdir -p dist/tests; cp $f dist/tests/; done; done; ls -l dist/tests
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: teaui1
+        path: dist/
+        retention-days: 7
