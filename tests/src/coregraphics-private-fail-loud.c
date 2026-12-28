@@ -1,3 +1,4 @@
+// CFLAGS: -framework CoreGraphics
 #include <dlfcn.h>
 #include <signal.h>
 #include <stdio.h>
