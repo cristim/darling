@@ -3,11 +3,11 @@ on: push
 permissions: {contents: read}
 jobs:
   probe:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
       - run: |
-          cd src; T="-target arm64-apple-ios26.0-macabi -sdk $(xcrun --show-sdk-path) -I ."
+          cd src; T="-target x86_64-apple-ios26.0-macabi -sdk $(xcrun --show-sdk-path) -I ."
           swiftc $T -parse-as-library -emit-module -module-name FaceTimeMac FaceTimeMac.swift
           swiftc $T main.swift FaceTimeMac.tbd -o t && ./t
