@@ -9,6 +9,9 @@ int main(void)
 	void *image = dlopen("/System/Library/PrivateFrameworks/ModelCatalog.framework/ModelCatalog", RTLD_NOW);
 	if (!image) { printf("FAIL: %s\n", dlerror()); return 1; }
 	static const char *const names[] = {
+		/* CatalogResource inherits Hashable and Identifiable. */
+		"$s12ModelCatalog0B8ResourcePSHTb",
+		"$s12ModelCatalog0B8ResourcePs12IdentifiableTb",
 		"$s12ModelCatalog0B0O14monitorUpdates3for2onScSySayAA19AssetBackedResource_pGGAH_So17OS_dispatch_queueCSgtKFZ",
 		"$s12ModelCatalog0B0O15releaseResource10identifierAA0bD6ResultOSS_tKFZ",
 		"$s12ModelCatalog0B0O15requestDownload3for2onScSyAA07RequestD19ProgressInformationVGSayAA19AssetBackedResource_pG_So17OS_dispatch_queueCSgtKFZ",
