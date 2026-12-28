@@ -1,0 +1,8 @@
+--- !tapi-tbd
+tbd-version: 4
+targets: [ x86_64-maccatalyst, arm64-maccatalyst ]
+install-name: '/System/Library/PrivateFrameworks/FeatureFlags.framework/Versions/A/FeatureFlags'
+exports:
+  - targets: [ x86_64-maccatalyst, arm64-maccatalyst ]
+    symbols: [ '_$s12FeatureFlags0aB3KeyMp', '_$s12FeatureFlags0aB3KeyMp' ]
+...

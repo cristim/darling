@@ -1,0 +1,15 @@
+name: HomeDataModel test
+on: push
+permissions: {contents: read}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cd src; T="-target x86_64-apple-ios26.0-macabi -sdk $(xcrun --show-sdk-path) -parse-as-library -I . -Xcc -fmodule-map-file=$PWD/shims/module.modulemap -Xcc -fmodule-map-file=$PWD/ffshim/module.modulemap"
+          swiftc $T -enable-library-evolution -emit-module -module-name FeatureFlags FeatureFlags.swift
+          swiftc $T -enable-library-evolution -emit-module -module-name HomeDataModel HomeDataModel.swift
+          swiftc $T homedatamodel_types.swift HomeDataModel.tbd FeatureFlags.tbd -framework HomeKit -o t
+          ./t
