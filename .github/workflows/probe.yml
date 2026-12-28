@@ -1,0 +1,22 @@
+name: layout test
+on: push
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        sparse-checkout: probe
+    - run: |
+        rc=0; mkdir dist
+        clang -w -fno-objc-arc -mmacosx-version-min=11.0 -arch x86_64 -arch arm64 probe/corepdf_layout.m -framework Foundation -framework CoreGraphics -o dist/corepdf_layout || exit 1
+        ./dist/corepdf_layout 2>&1 | tail -20; rc=${PIPESTATUS[0]}; echo "=== exit $rc"; lipo -archs dist/corepdf_layout; exit $rc
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: layout
+        path: dist/
+        retention-days: 7
