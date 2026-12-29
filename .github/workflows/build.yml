@@ -13,7 +13,7 @@ jobs:
     - uses: actions/checkout@v4
       with: {repository: darlinghq/darling, ref: e4e660a12bd3a1a376c958fca00aa40ae084d40c, persist-credentials: false}
     - uses: actions/checkout@v4
-      with: {repository: cristim/OpenSwiftUI, ref: 01adb68cb38980e4f59358e33b50461cec29b79f, path: proof, persist-credentials: false}
+      with: {repository: cristim/OpenSwiftUI, ref: 1191f7b8d5a53217690b5432e3c29d78e38dae8f, path: proof, persist-credentials: false}
     - name: Submodules
       env:
         GIT_LFS_SKIP_SMUDGE: 1
