@@ -43,7 +43,7 @@ jobs:
         cp "$(find build/tests -name homedatamodel_types_arm64 -type f | head -1)" dist/homedatamodel_types_arm64
         command -v llvm-nm > /dev/null && nm=llvm-nm || nm=$(ls /usr/bin/llvm-nm-* | head -1)
         command -v llvm-objdump > /dev/null && od=llvm-objdump || od=$(ls /usr/bin/llvm-objdump-* | head -1)
-        $od --macho --private-headers dist/HomeDataModel | grep -A 6 LC_ID_DYLIB | tee dist/dylib-id.txt
+        $od --macho --private-headers --arch=all dist/HomeDataModel | grep -A 6 LC_ID_DYLIB | tee dist/dylib-id.txt
         test "$(grep -c "current version 1.0.0" dist/dylib-id.txt)" -eq 2
         for a in arm64 x86_64; do
           $nm --defined-only -g --arch=$a dist/HomeDataModel | awk '{print $NF}' | sort > dist/exports.$a
