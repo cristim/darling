@@ -1,0 +1,62 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/wk-is-bin']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          mkdir -p shims art out
+          cp IconServicesShims.h shims/
+          cat > shims/module.modulemap <<'MM'
+          module IconServicesShims {
+              header "IconServicesShims.h"
+              export *
+          }
+          MM
+          cat > shims.m <<'OBJC'
+          #import "shims/IconServicesShims.h"
+          @implementation ISImageDescriptor
+          @end
+          @implementation ISIcon
+          - (nullable CGImageRef)CGImageForDescriptor:(ISImageDescriptor *)descriptor { return NULL; }
+          @end
+          OBJC
+          MM="-fmodule-map-file=$PWD/shims/module.modulemap"
+          for a in x86_64 arm64; do
+            mkdir -p m-$a lib-$a out/$a
+            xcrun swiftc -swift-version 5 -parse-as-library -target $a-apple-macos26.0 widgetkit_configurations.swift -o art/widgetkit_configurations.$a 2>&1 | sed "s/^/SY wk-$a /"
+            echo "SY wk-build $a rc=${PIPESTATUS[0]}"
+            xcrun clang -target $a-apple-macos14.0 -fobjc-arc -dynamiclib shims.m -framework Foundation -framework CoreGraphics -install_name /System/Library/PrivateFrameworks/IconServices.framework/Versions/A/IconServices -o lib-$a/IconServices 2>&1 | sed "s/^/SY is-shim-$a /"
+            xcrun swiftc -target $a-apple-macos14.0 -swift-version 5 -enable-library-evolution -parse-as-library -module-name _IconServices_SwiftUI -Xcc "$MM" -emit-module -emit-module-path m-$a/_IconServices_SwiftUI.swiftmodule -emit-object AsyncIconImage.swift -o out/$a/lib.o 2>&1 | sed "s/^/SY is-obj-$a /"
+            xcrun swiftc -target $a-apple-macos14.0 -emit-library out/$a/lib.o lib-$a/IconServices -framework Foundation -framework CoreGraphics -framework SwiftUI -Xlinker -install_name -Xlinker /System/Library/PrivateFrameworks/_IconServices_SwiftUI.framework/Versions/A/_IconServices_SwiftUI -o lib-$a/_IconServices_SwiftUI 2>&1 | sed "s/^/SY is-dylib-$a /"
+            xcrun swiftc -target $a-apple-macos14.0 -swift-version 5 -parse-as-library -I m-$a -Xcc "$MM" iconservices_swiftui.swift lib-$a/_IconServices_SwiftUI lib-$a/IconServices -framework Foundation -framework CoreGraphics -framework SwiftUI -o art/iconservices_swiftui.$a 2>&1 | sed "s/^/SY is-test-$a /"
+            echo "SY is-build $a rc=${PIPESTATUS[0]}"
+            otool -L art/iconservices_swiftui.$a | sed "s/^/SY is-otool-$a /"
+          done
+          ./art/widgetkit_configurations.x86_64 2>&1 | sed 's/^/SY wk-mac26 /'
+          echo "SY wk-mac26 rc=${PIPESTATUS[0]}"
+          # Planted fault check for _IconServices_SwiftUI on macOS 26
+          sed 's/return \.success/return .empty; _ = /' AsyncIconImage.swift > Bad.swift
+          mkdir -p m-bad
+          xcrun swiftc -target x86_64-apple-macos14.0 -swift-version 5 -enable-library-evolution -parse-as-library -module-name _IconServices_SwiftUI -Xcc "$MM" -emit-module -emit-module-path m-bad/_IconServices_SwiftUI.swiftmodule -emit-object Bad.swift -o out/bad.o 2>&1 | sed 's/^/SY is-bad-obj /'
+          xcrun swiftc -target x86_64-apple-macos14.0 -swift-version 5 -parse-as-library -I m-bad -Xcc "$MM" iconservices_swiftui.swift out/bad.o lib-x86_64/IconServices -framework Foundation -framework CoreGraphics -framework SwiftUI -o out/bad.x86_64 2>&1 | sed 's/^/SY is-bad-bin /'
+          install_name_tool -change /System/Library/PrivateFrameworks/IconServices.framework/Versions/A/IconServices "$PWD/lib-x86_64/IconServices" out/bad.x86_64
+          codesign -f -s - out/bad.x86_64 2>/dev/null
+          ./out/bad.x86_64 2>&1 | sed 's/^/SY is-bad-run /'
+          echo "SY is-bad-run rc=${PIPESTATUS[0]}"
+          for a in x86_64 arm64; do
+            [ -f art/widgetkit_configurations.$a ] && gzip -9 art/widgetkit_configurations.$a
+            [ -f art/iconservices_swiftui.$a ] && gzip -9 art/iconservices_swiftui.$a
+          done
+          ls -la art | sed 's/^/SY /'
+      - uses: actions/upload-artifact@v4
+        with: { name: art, path: art, retention-days: 3 }
