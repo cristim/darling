@@ -70,18 +70,47 @@ public class Ratings { //@H type:Ratings
 }
 
 public struct RectCorner { //@H type:RectCorner
-	public var caCornerMask: CACornerMask { get { notWritten("_$s11AppStoreKit10RectCornerV02caE4MaskSo08CACornerG0Vvg") } } //@_$s11AppStoreKit10RectCornerV02caE4MaskSo08CACornerG0Vvg
-	public static var allCorners: AppStoreKit.RectCorner { get { notWritten("_$s11AppStoreKit10RectCornerV10allCornersACvgZ") } } //@_$s11AppStoreKit10RectCornerV10allCornersACvgZ
-	public static var bottomLeft: AppStoreKit.RectCorner { get { notWritten("_$s11AppStoreKit10RectCornerV10bottomLeftACvgZ") } } //@_$s11AppStoreKit10RectCornerV10bottomLeftACvgZ
-	public static var bottomRight: AppStoreKit.RectCorner { get { notWritten("_$s11AppStoreKit10RectCornerV11bottomRightACvgZ") } } //@_$s11AppStoreKit10RectCornerV11bottomRightACvgZ
-	public static var topLeft: AppStoreKit.RectCorner { get { notWritten("_$s11AppStoreKit10RectCornerV7topLeftACvgZ") } } //@_$s11AppStoreKit10RectCornerV7topLeftACvgZ
-	public static var topRight: AppStoreKit.RectCorner { get { notWritten("_$s11AppStoreKit10RectCornerV8topRightACvgZ") } } //@_$s11AppStoreKit10RectCornerV8topRightACvgZ
-	public init() { notWritten("RectCorner.init()") } //@type:RectCorner
+	public var rawValue: Swift.Int
+	public init(rawValue: Swift.Int) { self.rawValue = rawValue }
+	public init() { self.rawValue = 0 }
+	//@B _$s11AppStoreKit10RectCornerV02caE4MaskSo08CACornerG0Vvg
+	public var caCornerMask: CACornerMask { get {
+	var mask: CACornerMask = []
+	if contains(.topLeft) { mask.insert(.layerMinXMaxYCorner) }
+	if contains(.topRight) { mask.insert(.layerMaxXMaxYCorner) }
+	if contains(.bottomLeft) { mask.insert(.layerMinXMinYCorner) }
+	if contains(.bottomRight) { mask.insert(.layerMaxXMinYCorner) }
+	return mask
+	} }
+	//@E _$s11AppStoreKit10RectCornerV02caE4MaskSo08CACornerG0Vvg
+	//@B _$s11AppStoreKit10RectCornerV10allCornersACvgZ
+	public static var allCorners: AppStoreKit.RectCorner { get {
+	return AppStoreKit.RectCorner(rawValue: 0xF)
+	} }
+	//@E _$s11AppStoreKit10RectCornerV10allCornersACvgZ
+	//@B _$s11AppStoreKit10RectCornerV10bottomLeftACvgZ
+	public static var bottomLeft: AppStoreKit.RectCorner { get {
+	return AppStoreKit.RectCorner(rawValue: 1 << 2)
+	} }
+	//@E _$s11AppStoreKit10RectCornerV10bottomLeftACvgZ
+	//@B _$s11AppStoreKit10RectCornerV11bottomRightACvgZ
+	public static var bottomRight: AppStoreKit.RectCorner { get {
+	return AppStoreKit.RectCorner(rawValue: 1 << 3)
+	} }
+	//@E _$s11AppStoreKit10RectCornerV11bottomRightACvgZ
+	//@B _$s11AppStoreKit10RectCornerV7topLeftACvgZ
+	public static var topLeft: AppStoreKit.RectCorner { get {
+	return AppStoreKit.RectCorner(rawValue: 1 << 0)
+	} }
+	//@E _$s11AppStoreKit10RectCornerV7topLeftACvgZ
+	//@B _$s11AppStoreKit10RectCornerV8topRightACvgZ
+	public static var topRight: AppStoreKit.RectCorner { get {
+	return AppStoreKit.RectCorner(rawValue: 1 << 1)
+	} }
+	//@E _$s11AppStoreKit10RectCornerV8topRightACvgZ
 }
 
 extension AppStoreKit.RectCorner: Swift.OptionSet { //@H _$s11AppStoreKit10RectCornerVs10SetAlgebraAAMc
-	public var rawValue: Swift.Int { notWritten("_$s11AppStoreKit10RectCornerVs10SetAlgebraAAMc AppStoreKit.RectCorner.rawValue") } //@_$s11AppStoreKit10RectCornerVs10SetAlgebraAAMc
-	public init(rawValue p0: Swift.Int) { notWritten("_$s11AppStoreKit10RectCornerVs10SetAlgebraAAMc AppStoreKit.RectCorner.init(rawValue:)") } //@_$s11AppStoreKit10RectCornerVs10SetAlgebraAAMc
 } //@E _$s11AppStoreKit10RectCornerVs10SetAlgebraAAMc
 
 public struct RedownloadConfiguration { //@H type:RedownloadConfiguration

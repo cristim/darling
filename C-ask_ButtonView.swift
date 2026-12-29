@@ -20,7 +20,8 @@ import PrivateShims
 import ASKShims
 
 open class ButtonView: NSView { //@H type:ButtonView
-	public required init?(coder: NSCoder) { notWritten("ButtonView.init(coder:)") } //@type:ButtonView
+	public override init(frame frameRect: NSRect) { super.init(frame: frameRect) } //@type:ButtonView
+	public required init?(coder: NSCoder) { super.init(coder: coder) } //@type:ButtonView
 	public final var titleLabelView: AppStoreKit.DynamicTypeTextField { get { notWritten("_$s11AppStoreKit10ButtonViewC010titleLabelE0AA20DynamicTypeTextFieldCvg") } } //@_$s11AppStoreKit10ButtonViewC010titleLabelE0AA20DynamicTypeTextFieldCvg
 	public static func makeRoundedButton() -> Self { notWritten("_$s11AppStoreKit10ButtonViewC011makeRoundedD0ACXDyFZ") } //@_$s11AppStoreKit10ButtonViewC011makeRoundedD0ACXDyFZ
 	public static func makeBorderlessButton() -> Self { notWritten("_$s11AppStoreKit10ButtonViewC014makeBorderlessD0ACXDyFZ") } //@_$s11AppStoreKit10ButtonViewC014makeBorderlessD0ACXDyFZ

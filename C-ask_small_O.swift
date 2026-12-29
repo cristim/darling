@@ -221,6 +221,15 @@ public enum OpenableDestination { //@H type:OpenableDestination
 }
 
 open class OverlayViewController { //@H type:OverlayViewController
-	public init(overlayView p0: NSView) { notWritten("_$s11AppStoreKit21OverlayViewControllerC07overlayE0ACSo6NSViewC_tcfc") } //@_$s11AppStoreKit21OverlayViewControllerC07overlayE0ACSo6NSViewC_tcfc
-	public final var overlayView: NSView { get { notWritten("_$s11AppStoreKit21OverlayViewControllerC07overlayE0So6NSViewCvg") } } //@_$s11AppStoreKit21OverlayViewControllerC07overlayE0So6NSViewCvg
+	private let _overlayView: NSView
+	//@B _$s11AppStoreKit21OverlayViewControllerC07overlayE0ACSo6NSViewC_tcfc
+	public init(overlayView p0: NSView) {
+	self._overlayView = p0
+	}
+	//@E _$s11AppStoreKit21OverlayViewControllerC07overlayE0ACSo6NSViewC_tcfc
+	//@B _$s11AppStoreKit21OverlayViewControllerC07overlayE0So6NSViewCvg
+	public final var overlayView: NSView { get {
+	return _overlayView
+	} }
+	//@E _$s11AppStoreKit21OverlayViewControllerC07overlayE0So6NSViewCvg
 }

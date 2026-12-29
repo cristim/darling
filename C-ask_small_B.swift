@@ -20,15 +20,78 @@ import PrivateShims
 import ASKShims
 
 open class BackgroundView: NSView { //@H type:BackgroundView
-	public required init?(coder: NSCoder) { notWritten("BackgroundView.init(coder:)") } //@type:BackgroundView
-	public var borderColor: NSColor? { get { notWritten("_$s11AppStoreKit14BackgroundViewC11borderColorSo7NSColorCSgvsTj") } set { notWritten("_$s11AppStoreKit14BackgroundViewC11borderColorSo7NSColorCSgvsTj") } } //@_$s11AppStoreKit14BackgroundViewC11borderColorSo7NSColorCSgvsTj
-	public var borderWidth: CoreGraphics.CGFloat { get { notWritten("_$s11AppStoreKit14BackgroundViewC11borderWidth12CoreGraphics7CGFloatVvsTj") } set { notWritten("_$s11AppStoreKit14BackgroundViewC11borderWidth12CoreGraphics7CGFloatVvsTj") } } //@_$s11AppStoreKit14BackgroundViewC11borderWidth12CoreGraphics7CGFloatVvsTj
-	public var layoutFrame: CGRect { get { notWritten("_$s11AppStoreKit14BackgroundViewC11layoutFrameSo6CGRectVvgTj") } } //@_$s11AppStoreKit14BackgroundViewC11layoutFrameSo6CGRectVvgTj
-	open var layoutMargins: NSEdgeInsets { get { notWritten("_$s11AppStoreKit14BackgroundViewC13layoutMarginsSo12NSEdgeInsetsVvgTj") } set { notWritten("_$s11AppStoreKit14BackgroundViewC13layoutMarginsSo12NSEdgeInsetsVvgTj") } } //@_$s11AppStoreKit14BackgroundViewC13layoutMarginsSo12NSEdgeInsetsVvgTj
-	public var roundedCorners: AppStoreKit.RectCorner { get { notWritten("_$s11AppStoreKit14BackgroundViewC14roundedCornersAA10RectCornerVvsTj") } set { notWritten("_$s11AppStoreKit14BackgroundViewC14roundedCornersAA10RectCornerVvsTj") } } //@_$s11AppStoreKit14BackgroundViewC14roundedCornersAA10RectCornerVvsTj
-	public var continuousCorners: Swift.Bool { get { notWritten("_$s11AppStoreKit14BackgroundViewC17continuousCornersSbvsTj") } set { notWritten("_$s11AppStoreKit14BackgroundViewC17continuousCornersSbvsTj") } } //@_$s11AppStoreKit14BackgroundViewC17continuousCornersSbvsTj
-	public var visualEffectMaterial: NSVisualEffectView.Material? { get { notWritten("_$s11AppStoreKit14BackgroundViewC20visualEffectMaterialSo08NSVisualgH0VSgvsTj") } set { notWritten("_$s11AppStoreKit14BackgroundViewC20visualEffectMaterialSo08NSVisualgH0VSgvsTj") } } //@_$s11AppStoreKit14BackgroundViewC20visualEffectMaterialSo08NSVisualgH0VSgvsTj
-	public init(frame p0: CGRect, backgroundColor p1: NSColor, cornerRadius p2: CoreGraphics.CGFloat) { notWritten("_$s11AppStoreKit14BackgroundViewC5frame15backgroundColor12cornerRadiusACSo6CGRectV_So7NSColorC12CoreGraphics7CGFloatVtcfC") } //@_$s11AppStoreKit14BackgroundViewC5frame15backgroundColor12cornerRadiusACSo6CGRectV_So7NSColorC12CoreGraphics7CGFloatVtcfC
+	public override init(frame frameRect: NSRect) { super.init(frame: frameRect) } //@type:BackgroundView
+	public required init?(coder: NSCoder) { super.init(coder: coder) } //@type:BackgroundView
+	private var _borderColor: NSColor? = nil
+	private var _borderWidth: CoreGraphics.CGFloat = 0
+	private var _layoutMargins: NSEdgeInsets = NSEdgeInsets(top: 0, left: 0, bottom: 0, right: 0)
+	private var _roundedCorners: AppStoreKit.RectCorner = .allCorners
+	private var _continuousCorners: Swift.Bool = false
+	private var _visualEffectMaterial: NSVisualEffectView.Material? = nil
+	//@B _$s11AppStoreKit14BackgroundViewC11borderColorSo7NSColorCSgvsTj
+	public var borderColor: NSColor? { get {
+	return _borderColor
+	} set {
+	_borderColor = newValue
+	self.wantsLayer = true
+	self.layer?.borderColor = newValue?.cgColor
+	} }
+	//@E _$s11AppStoreKit14BackgroundViewC11borderColorSo7NSColorCSgvsTj
+	//@B _$s11AppStoreKit14BackgroundViewC11borderWidth12CoreGraphics7CGFloatVvsTj
+	public var borderWidth: CoreGraphics.CGFloat { get {
+	return _borderWidth
+	} set {
+	_borderWidth = newValue
+	self.wantsLayer = true
+	self.layer?.borderWidth = newValue
+	} }
+	//@E _$s11AppStoreKit14BackgroundViewC11borderWidth12CoreGraphics7CGFloatVvsTj
+	//@B _$s11AppStoreKit14BackgroundViewC11layoutFrameSo6CGRectVvgTj
+	public var layoutFrame: CGRect { get {
+	return CGRect(
+	    x: bounds.origin.x + _layoutMargins.left,
+	    y: bounds.origin.y + _layoutMargins.bottom,
+	    width: max(0, bounds.width - _layoutMargins.left - _layoutMargins.right),
+	    height: max(0, bounds.height - _layoutMargins.top - _layoutMargins.bottom)
+	)
+	} }
+	//@E _$s11AppStoreKit14BackgroundViewC11layoutFrameSo6CGRectVvgTj
+	//@B _$s11AppStoreKit14BackgroundViewC13layoutMarginsSo12NSEdgeInsetsVvgTj
+	open var layoutMargins: NSEdgeInsets { get {
+	return _layoutMargins
+	} set {
+	_layoutMargins = newValue
+	} }
+	//@E _$s11AppStoreKit14BackgroundViewC13layoutMarginsSo12NSEdgeInsetsVvgTj
+	//@B _$s11AppStoreKit14BackgroundViewC14roundedCornersAA10RectCornerVvsTj
+	public var roundedCorners: AppStoreKit.RectCorner { get {
+	return _roundedCorners
+	} set {
+	_roundedCorners = newValue
+	} }
+	//@E _$s11AppStoreKit14BackgroundViewC14roundedCornersAA10RectCornerVvsTj
+	//@B _$s11AppStoreKit14BackgroundViewC17continuousCornersSbvsTj
+	public var continuousCorners: Swift.Bool { get {
+	return _continuousCorners
+	} set {
+	_continuousCorners = newValue
+	} }
+	//@E _$s11AppStoreKit14BackgroundViewC17continuousCornersSbvsTj
+	//@B _$s11AppStoreKit14BackgroundViewC20visualEffectMaterialSo08NSVisualgH0VSgvsTj
+	public var visualEffectMaterial: NSVisualEffectView.Material? { get {
+	return _visualEffectMaterial
+	} set {
+	_visualEffectMaterial = newValue
+	} }
+	//@E _$s11AppStoreKit14BackgroundViewC20visualEffectMaterialSo08NSVisualgH0VSgvsTj
+	//@B _$s11AppStoreKit14BackgroundViewC5frame15backgroundColor12cornerRadiusACSo6CGRectV_So7NSColorC12CoreGraphics7CGFloatVtcfC
+	public init(frame p0: CGRect, backgroundColor p1: NSColor, cornerRadius p2: CoreGraphics.CGFloat) {
+	super.init(frame: p0)
+	self.wantsLayer = true
+	self.layer?.backgroundColor = p1.cgColor
+	self.layer?.cornerRadius = p2
+	}
+	//@E _$s11AppStoreKit14BackgroundViewC5frame15backgroundColor12cornerRadiusACSo6CGRectV_So7NSColorC12CoreGraphics7CGFloatVtcfC
 }
 
 public enum BadgeDisplayStyle { //@H type:BadgeDisplayStyle
@@ -146,13 +209,72 @@ extension AppStoreKit.BaseShelfPresenter: AppStoreKit.ShelfPresenter { //@H _$s1
 } //@E _$s11AppStoreKit18BaseShelfPresenterCAA0eF0AAMc
 
 open class BaseView: NSView { //@H type:BaseView
-	public var borderColor: NSColor? { get { notWritten("_$s11AppStoreKit8BaseViewC11borderColorSo7NSColorCSgvgTj") } set { notWritten("_$s11AppStoreKit8BaseViewC11borderColorSo7NSColorCSgvgTj") } } //@_$s11AppStoreKit8BaseViewC11borderColorSo7NSColorCSgvgTj
-	public var borderWidth: CoreGraphics.CGFloat { get { notWritten("_$s11AppStoreKit8BaseViewC11borderWidth12CoreGraphics7CGFloatVvgTj") } set { notWritten("_$s11AppStoreKit8BaseViewC11borderWidth12CoreGraphics7CGFloatVvgTj") } } //@_$s11AppStoreKit8BaseViewC11borderWidth12CoreGraphics7CGFloatVvgTj
-	public var layoutFrame: CGRect { get { notWritten("_$s11AppStoreKit8BaseViewC11layoutFrameSo6CGRectVvgTj") } } //@_$s11AppStoreKit8BaseViewC11layoutFrameSo6CGRectVvgTj
-	public var layoutMargins: NSEdgeInsets { get { notWritten("_$s11AppStoreKit8BaseViewC13layoutMarginsSo12NSEdgeInsetsVvgTj") } set { notWritten("_$s11AppStoreKit8BaseViewC13layoutMarginsSo12NSEdgeInsetsVvgTj") } } //@_$s11AppStoreKit8BaseViewC13layoutMarginsSo12NSEdgeInsetsVvgTj
-	public var roundedCorners: AppStoreKit.RectCorner { get { notWritten("_$s11AppStoreKit8BaseViewC14roundedCornersAA10RectCornerVvgTj") } set { notWritten("_$s11AppStoreKit8BaseViewC14roundedCornersAA10RectCornerVvgTj") } } //@_$s11AppStoreKit8BaseViewC14roundedCornersAA10RectCornerVvgTj
-	public var backgroundStyle: AppStoreKit.ViewBackgroundStyle { get { notWritten("_$s11AppStoreKit8BaseViewC15backgroundStyleAA0e10BackgroundG0OvsTj") } set { notWritten("_$s11AppStoreKit8BaseViewC15backgroundStyleAA0e10BackgroundG0OvsTj") } } //@_$s11AppStoreKit8BaseViewC15backgroundStyleAA0e10BackgroundG0OvsTj
-	public var continuousCorners: Swift.Bool { get { notWritten("_$s11AppStoreKit8BaseViewC17continuousCornersSbvgTj") } set { notWritten("_$s11AppStoreKit8BaseViewC17continuousCornersSbvgTj") } } //@_$s11AppStoreKit8BaseViewC17continuousCornersSbvgTj
+	private var _borderColor: NSColor? = nil
+	private var _borderWidth: CoreGraphics.CGFloat = 0
+	private var _layoutMargins: NSEdgeInsets = NSEdgeInsets(top: 0, left: 0, bottom: 0, right: 0)
+	private var _roundedCorners: AppStoreKit.RectCorner = .allCorners
+	private var _backgroundStyle: AppStoreKit.ViewBackgroundStyle = .color(.clear)
+	private var _continuousCorners: Swift.Bool = false
+	//@B _$s11AppStoreKit8BaseViewC11borderColorSo7NSColorCSgvgTj
+	public var borderColor: NSColor? { get {
+	return _borderColor
+	} set {
+	_borderColor = newValue
+	self.wantsLayer = true
+	self.layer?.borderColor = newValue?.cgColor
+	} }
+	//@E _$s11AppStoreKit8BaseViewC11borderColorSo7NSColorCSgvgTj
+	//@B _$s11AppStoreKit8BaseViewC11borderWidth12CoreGraphics7CGFloatVvgTj
+	public var borderWidth: CoreGraphics.CGFloat { get {
+	return _borderWidth
+	} set {
+	_borderWidth = newValue
+	self.wantsLayer = true
+	self.layer?.borderWidth = newValue
+	} }
+	//@E _$s11AppStoreKit8BaseViewC11borderWidth12CoreGraphics7CGFloatVvgTj
+	//@B _$s11AppStoreKit8BaseViewC11layoutFrameSo6CGRectVvgTj
+	public var layoutFrame: CGRect { get {
+	return CGRect(
+	    x: bounds.origin.x + _layoutMargins.left,
+	    y: bounds.origin.y + _layoutMargins.bottom,
+	    width: max(0, bounds.width - _layoutMargins.left - _layoutMargins.right),
+	    height: max(0, bounds.height - _layoutMargins.top - _layoutMargins.bottom)
+	)
+	} }
+	//@E _$s11AppStoreKit8BaseViewC11layoutFrameSo6CGRectVvgTj
+	//@B _$s11AppStoreKit8BaseViewC13layoutMarginsSo12NSEdgeInsetsVvgTj
+	public var layoutMargins: NSEdgeInsets { get {
+	return _layoutMargins
+	} set {
+	_layoutMargins = newValue
+	} }
+	//@E _$s11AppStoreKit8BaseViewC13layoutMarginsSo12NSEdgeInsetsVvgTj
+	//@B _$s11AppStoreKit8BaseViewC14roundedCornersAA10RectCornerVvgTj
+	public var roundedCorners: AppStoreKit.RectCorner { get {
+	return _roundedCorners
+	} set {
+	_roundedCorners = newValue
+	} }
+	//@E _$s11AppStoreKit8BaseViewC14roundedCornersAA10RectCornerVvgTj
+	//@B _$s11AppStoreKit8BaseViewC15backgroundStyleAA0e10BackgroundG0OvsTj
+	public var backgroundStyle: AppStoreKit.ViewBackgroundStyle { get {
+	return _backgroundStyle
+	} set {
+	_backgroundStyle = newValue
+	if case .color(let color) = newValue {
+	    self.wantsLayer = true
+	    self.layer?.backgroundColor = color.cgColor
+	}
+	} }
+	//@E _$s11AppStoreKit8BaseViewC15backgroundStyleAA0e10BackgroundG0OvsTj
+	//@B _$s11AppStoreKit8BaseViewC17continuousCornersSbvgTj
+	public var continuousCorners: Swift.Bool { get {
+	return _continuousCorners
+	} set {
+	_continuousCorners = newValue
+	} }
+	//@E _$s11AppStoreKit8BaseViewC17continuousCornersSbvgTj
 }
 
 open class BootstrapPendingClosuresHandler { //@H type:BootstrapPendingClosuresHandler

@@ -94,7 +94,11 @@ public protocol LayoutMarginsAware { //@H type:LayoutMarginsAware
 }
 
 extension AppStoreKit.LayoutMarginsAware where Self: NSView { //@H ext:AppStoreKit.LayoutMarginsAware
-	public var layoutFrame: CGRect { get { notWritten("_$s11AppStoreKit18LayoutMarginsAwarePAASo6NSViewCRbzrlE11layoutFrameSo6CGRectVvg") } } //@_$s11AppStoreKit18LayoutMarginsAwarePAASo6NSViewCRbzrlE11layoutFrameSo6CGRectVvg
+	//@B _$s11AppStoreKit18LayoutMarginsAwarePAASo6NSViewCRbzrlE11layoutFrameSo6CGRectVvg
+	public var layoutFrame: CGRect { get {
+	return bounds
+	} }
+	//@E _$s11AppStoreKit18LayoutMarginsAwarePAASo6NSViewCRbzrlE11layoutFrameSo6CGRectVvg
 }
 
 public protocol LayoutSectionProvider { //@H type:LayoutSectionProvider

@@ -191,8 +191,22 @@ public enum ViewBackgroundStyle { //@H type:ViewBackgroundStyle
 }
 
 public enum ViewControllerContainment { //@H type:ViewControllerContainment
-	public static func add(_ p0: NSViewController?, to p1: NSViewController, frame p2: CGRect?) { notWritten("_$s11AppStoreKit25ViewControllerContainmentO3add_2to5frameySo06NSViewE0CSg_AHSo6CGRectVSgtFZ") } //@_$s11AppStoreKit25ViewControllerContainmentO3add_2to5frameySo06NSViewE0CSg_AHSo6CGRectVSgtFZ
-	public static func remove(_ p0: NSViewController?) { notWritten("_$s11AppStoreKit25ViewControllerContainmentO6removeyySo06NSViewE0CSgFZ") } //@_$s11AppStoreKit25ViewControllerContainmentO6removeyySo06NSViewE0CSgFZ
+	//@B _$s11AppStoreKit25ViewControllerContainmentO3add_2to5frameySo06NSViewE0CSg_AHSo6CGRectVSgtFZ
+	public static func add(_ p0: NSViewController?, to p1: NSViewController, frame p2: CGRect?) {
+	guard let child = p0 else { return }
+	p1.addChild(child)
+	child.view.frame = p2 ?? p1.view.bounds
+	child.view.autoresizingMask = [.width, .height]
+	p1.view.addSubview(child.view)
+	}
+	//@E _$s11AppStoreKit25ViewControllerContainmentO3add_2to5frameySo06NSViewE0CSg_AHSo6CGRectVSgtFZ
+	//@B _$s11AppStoreKit25ViewControllerContainmentO6removeyySo06NSViewE0CSgFZ
+	public static func remove(_ p0: NSViewController?) {
+	guard let child = p0 else { return }
+	child.view.removeFromSuperview()
+	child.removeFromParent()
+	}
+	//@E _$s11AppStoreKit25ViewControllerContainmentO6removeyySo06NSViewE0CSgFZ
 }
 
 open class VisibleShelfSupplementaryCollectionElementsObserver { //@H type:VisibleShelfSupplementaryCollectionElementsObserver

@@ -114,16 +114,82 @@ public protocol ClickableModel { //@H type:ClickableModel
 }
 
 open class ClickableView: NSView { //@H type:ClickableView
-	public var clickHandler: (() -> ())? { get { notWritten("_$s11AppStoreKit13ClickableViewC12clickHandleryycSgvgTj") } set { notWritten("_$s11AppStoreKit13ClickableViewC12clickHandleryycSgvgTj") } } //@_$s11AppStoreKit13ClickableViewC12clickHandleryycSgvgTj
-	public func performClick(_ p0: Any?) { notWritten("_$s11AppStoreKit13ClickableViewC12performClickyyypSgFTj") } //@_$s11AppStoreKit13ClickableViewC12performClickyyypSgFTj
-	public var isHighlighted: Swift.Bool { get { notWritten("_$s11AppStoreKit13ClickableViewC13isHighlightedSbvgTj") } set { notWritten("_$s11AppStoreKit13ClickableViewC13isHighlightedSbvgTj") } } //@_$s11AppStoreKit13ClickableViewC13isHighlightedSbvgTj
-	open func didChangeState() { notWritten("_$s11AppStoreKit13ClickableViewC14didChangeStateyyFTq") } //@_$s11AppStoreKit13ClickableViewC14didChangeStateyyFTq
-	open var trackingBounds: CGRect { get { notWritten("_$s11AppStoreKit13ClickableViewC14trackingBoundsSo6CGRectVvgTq") } } //@_$s11AppStoreKit13ClickableViewC14trackingBoundsSo6CGRectVvgTq
-	public func cancelEventTracking() { notWritten("_$s11AppStoreKit13ClickableViewC19cancelEventTrackingyyFTj") } //@_$s11AppStoreKit13ClickableViewC19cancelEventTrackingyyFTj
-	open var isUserInteractionEnabled: Swift.Bool { get { notWritten("_$s11AppStoreKit13ClickableViewC24isUserInteractionEnabledSbvsTj") } set { notWritten("_$s11AppStoreKit13ClickableViewC24isUserInteractionEnabledSbvsTj") } } //@_$s11AppStoreKit13ClickableViewC24isUserInteractionEnabledSbvsTj
-	open var action: ObjectiveC.Selector? { get { notWritten("_$s11AppStoreKit13ClickableViewC6action10ObjectiveC8SelectorVSgvgTj") } set { notWritten("_$s11AppStoreKit13ClickableViewC6action10ObjectiveC8SelectorVSgvgTj") } } //@_$s11AppStoreKit13ClickableViewC6action10ObjectiveC8SelectorVSgvgTj
-	open var target: Swift.AnyObject? { get { notWritten("_$s11AppStoreKit13ClickableViewC6targetyXlSgvgTj") } set { notWritten("_$s11AppStoreKit13ClickableViewC6targetyXlSgvgTj") } } //@_$s11AppStoreKit13ClickableViewC6targetyXlSgvgTj
-	public var isEnabled: Swift.Bool { get { notWritten("_$s11AppStoreKit13ClickableViewC9isEnabledSbvgTj") } set { notWritten("_$s11AppStoreKit13ClickableViewC9isEnabledSbvgTj") } } //@_$s11AppStoreKit13ClickableViewC9isEnabledSbvgTj
+	private var _clickHandler: (() -> ())? = nil
+	private var _isHighlighted: Swift.Bool = false
+	private var _isUserInteractionEnabled: Swift.Bool = true
+	private var _action: ObjectiveC.Selector? = nil
+	private weak var _target: Swift.AnyObject? = nil
+	private var _isEnabled: Swift.Bool = true
+	//@B _$s11AppStoreKit13ClickableViewC12clickHandleryycSgvgTj
+	public var clickHandler: (() -> ())? { get {
+	return _clickHandler
+	} set {
+	_clickHandler = newValue
+	} }
+	//@E _$s11AppStoreKit13ClickableViewC12clickHandleryycSgvgTj
+	//@B _$s11AppStoreKit13ClickableViewC12performClickyyypSgFTj
+	public func performClick(_ p0: Any?) {
+	guard _isEnabled else { return }
+	if let handler = _clickHandler {
+	    handler()
+	} else if let action = _action {
+	    NSApp.sendAction(action, to: _target, from: p0 ?? self)
+	}
+	}
+	//@E _$s11AppStoreKit13ClickableViewC12performClickyyypSgFTj
+	//@B _$s11AppStoreKit13ClickableViewC13isHighlightedSbvgTj
+	public var isHighlighted: Swift.Bool { get {
+	return _isHighlighted
+	} set {
+	_isHighlighted = newValue
+	didChangeState()
+	} }
+	//@E _$s11AppStoreKit13ClickableViewC13isHighlightedSbvgTj
+	//@B _$s11AppStoreKit13ClickableViewC14didChangeStateyyFTq
+	open func didChangeState() {
+	// Subclasses override to update visual appearance.
+	}
+	//@E _$s11AppStoreKit13ClickableViewC14didChangeStateyyFTq
+	//@B _$s11AppStoreKit13ClickableViewC14trackingBoundsSo6CGRectVvgTq
+	open var trackingBounds: CGRect { get {
+	return bounds
+	} }
+	//@E _$s11AppStoreKit13ClickableViewC14trackingBoundsSo6CGRectVvgTq
+	//@B _$s11AppStoreKit13ClickableViewC19cancelEventTrackingyyFTj
+	public func cancelEventTracking() {
+	_isHighlighted = false
+	didChangeState()
+	}
+	//@E _$s11AppStoreKit13ClickableViewC19cancelEventTrackingyyFTj
+	//@B _$s11AppStoreKit13ClickableViewC24isUserInteractionEnabledSbvsTj
+	open var isUserInteractionEnabled: Swift.Bool { get {
+	return _isUserInteractionEnabled
+	} set {
+	_isUserInteractionEnabled = newValue
+	} }
+	//@E _$s11AppStoreKit13ClickableViewC24isUserInteractionEnabledSbvsTj
+	//@B _$s11AppStoreKit13ClickableViewC6action10ObjectiveC8SelectorVSgvgTj
+	open var action: ObjectiveC.Selector? { get {
+	return _action
+	} set {
+	_action = newValue
+	} }
+	//@E _$s11AppStoreKit13ClickableViewC6action10ObjectiveC8SelectorVSgvgTj
+	//@B _$s11AppStoreKit13ClickableViewC6targetyXlSgvgTj
+	open var target: Swift.AnyObject? { get {
+	return _target
+	} set {
+	_target = newValue
+	} }
+	//@E _$s11AppStoreKit13ClickableViewC6targetyXlSgvgTj
+	//@B _$s11AppStoreKit13ClickableViewC9isEnabledSbvgTj
+	public var isEnabled: Swift.Bool { get {
+	return _isEnabled
+	} set {
+	_isEnabled = newValue
+	didChangeState()
+	} }
+	//@E _$s11AppStoreKit13ClickableViewC9isEnabledSbvgTj
 }
 
 public class ClientControlButton { //@H type:ClientControlButton
