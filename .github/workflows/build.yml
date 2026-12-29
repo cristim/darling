@@ -48,7 +48,7 @@ jobs:
         command -v llvm-nm > /dev/null && nm=llvm-nm || nm=$(ls /usr/bin/llvm-nm-* | head -1)
         command -v llvm-objdump > /dev/null && od=llvm-objdump || od=$(ls /usr/bin/llvm-objdump-* | head -1)
         for f in $FW; do
-          cnt=$($od --macho --private-headers dist/$f | grep -A 6 LC_ID_DYLIB | grep -c "current version 1.0.0" || true)
+          cnt=$($od --macho --private-headers --arch=all dist/$f | grep -A 6 LC_ID_DYLIB | grep -c "current version 1.0.0" || true)
           echo "$f: current version 1.0.0 slices=$cnt"
           test "$cnt" -eq 2
         done
