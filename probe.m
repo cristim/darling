@@ -40,27 +40,20 @@ int main(void) {
                (long)NEOnDemandRuleInterfaceTypeEthernet,
                (long)NEOnDemandRuleInterfaceTypeWiFi);
 
-        printf("ENUM NEVPNIKEv2Enc=%ld,%ld,%ld,%ld,%ld,%ld,%ld\n",
-               (long)NEVPNIKEv2EncryptionAlgorithmDES,
-               (long)NEVPNIKEv2EncryptionAlgorithm3DES,
+        printf("ENUM NEVPNIKEv2Enc=%ld,%ld,%ld,%ld,%ld\n",
                (long)NEVPNIKEv2EncryptionAlgorithmAES128,
                (long)NEVPNIKEv2EncryptionAlgorithmAES256,
                (long)NEVPNIKEv2EncryptionAlgorithmAES128GCM,
                (long)NEVPNIKEv2EncryptionAlgorithmAES256GCM,
                (long)NEVPNIKEv2EncryptionAlgorithmChaCha20Poly1305);
 
-        printf("ENUM NEVPNIKEv2Int=%ld,%ld,%ld,%ld,%ld\n",
-               (long)NEVPNIKEv2IntegrityAlgorithmSHA96,
-               (long)NEVPNIKEv2IntegrityAlgorithmSHA160,
+        printf("ENUM NEVPNIKEv2Int=%ld,%ld,%ld\n",
                (long)NEVPNIKEv2IntegrityAlgorithmSHA256,
                (long)NEVPNIKEv2IntegrityAlgorithmSHA384,
                (long)NEVPNIKEv2IntegrityAlgorithmSHA512);
 
-        printf("ENUM NEVPNIKEv2DH=%ld,%ld,%ld,%ld,%ld,%ld,%ld,%ld,%ld,%ld,%ld,%ld\n",
+        printf("ENUM NEVPNIKEv2DH=%ld,%ld,%ld,%ld,%ld,%ld,%ld,%ld,%ld\n",
                (long)NEVPNIKEv2DiffieHellmanGroupInvalid,
-               (long)NEVPNIKEv2DiffieHellmanGroup1,
-               (long)NEVPNIKEv2DiffieHellmanGroup2,
-               (long)NEVPNIKEv2DiffieHellmanGroup5,
                (long)NEVPNIKEv2DiffieHellmanGroup14,
                (long)NEVPNIKEv2DiffieHellmanGroup15,
                (long)NEVPNIKEv2DiffieHellmanGroup16,
