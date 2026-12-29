@@ -1,0 +1,55 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/iconservices-swiftui']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          mkdir -p shims out
+          cp IconServicesShims.h shims/
+          cat > shims/module.modulemap <<'MM'
+          module IconServicesShims {
+              header "IconServicesShims.h"
+              export *
+          }
+          MM
+          cat > shims.m <<'OBJC'
+          #import "shims/IconServicesShims.h"
+          @implementation ISImageDescriptor
+          @end
+          @implementation ISIcon
+          - (nullable CGImageRef)CGImageForDescriptor:(ISImageDescriptor *)descriptor { return NULL; }
+          @end
+          OBJC
+          sort need.h > need.txt
+          MM="-fmodule-map-file=$PWD/shims/module.modulemap"
+          for a in x86_64 arm64; do
+            mkdir -p m-$a out/$a
+            xcrun clang -target $a-apple-macos14.0 -fobjc-arc -c shims.m -o out/$a/shims.o 2>&1 | sed "s/^/SY $a shims /"
+            xcrun swiftc -target $a-apple-macos14.0 -swift-version 5 -enable-library-evolution -parse-as-library -module-name _IconServices_SwiftUI -Xcc "$MM" -emit-module -emit-module-path m-$a/_IconServices_SwiftUI.swiftmodule -emit-object AsyncIconImage.swift -o out/$a/lib.o 2>&1 | sed "s/^/SY $a build /"
+            echo "SY $a build rc=${PIPESTATUS[0]}"
+            nm -gUj out/$a/lib.o | sort > out/$a/exports.txt
+            comm -23 need.txt out/$a/exports.txt > out/$a/missing.txt
+            echo "SY $a need $(wc -l < need.txt) exports $(wc -l < out/$a/exports.txt) missing $(wc -l < out/$a/missing.txt)"
+            sed "s/^/SY $a MISS /" out/$a/missing.txt
+          done
+          xcrun swiftc -target x86_64-apple-macos14.0 -swift-version 5 -parse-as-library -I m-x86_64 -Xcc "$MM" iconservices_swiftui.swift out/x86_64/lib.o out/x86_64/shims.o -framework Foundation -framework CoreGraphics -framework SwiftUI -o out/test.x86_64 2>&1 | sed "s/^/SY test build /"
+          echo "SY test build rc=${PIPESTATUS[0]}"
+          ./out/test.x86_64 2>&1 | sed "s/^/SY test /"
+          echo "SY test rc=${PIPESTATUS[0]}"
+          # Planted fault: always return .empty -> test must fail
+          sed 's/return .success/return .empty; _ =/' AsyncIconImage.swift > Bad.swift
+          mkdir -p m-bad
+          xcrun swiftc -target x86_64-apple-macos14.0 -swift-version 5 -enable-library-evolution -parse-as-library -module-name _IconServices_SwiftUI -Xcc "$MM" -emit-module -emit-module-path m-bad/_IconServices_SwiftUI.swiftmodule -emit-object Bad.swift -o out/bad.o 2>&1 | sed "s/^/SY bad build /"
+          xcrun swiftc -target x86_64-apple-macos14.0 -swift-version 5 -parse-as-library -I m-bad -Xcc "$MM" iconservices_swiftui.swift out/bad.o out/x86_64/shims.o -framework Foundation -framework CoreGraphics -framework SwiftUI -o out/bad.x86_64 2>&1 | sed "s/^/SY bad test build /"
+          ./out/bad.x86_64 2>&1 | sed "s/^/SY bad /"
+          echo "SY bad rc=${PIPESTATUS[0]}"
