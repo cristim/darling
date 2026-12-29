@@ -159,7 +159,11 @@ jobs:
             mkdir -p $F/Versions/A
             cp $L/AppStoreKit $L/libStandIn*.dylib $F/Versions/A/
             ln -s A $F/Versions/Current; ln -s Versions/Current/AppStoreKit $F/AppStoreKit
-            for f in $F/Versions/A/*; do echo "SY $a FILE $(basename $f) $(stat -f %z $f)"; done
+            local G=out/$a/GameCenterUI.framework
+            mkdir -p $G/Versions/A
+            cp $L/GameCenterUI $G/Versions/A/
+            ln -s A $G/Versions/Current; ln -s Versions/Current/GameCenterUI $G/GameCenterUI
+            for f in $F/Versions/A/* $G/Versions/A/*; do echo "SY $a FILE $(basename $f) $(stat -f %z $f)"; done
           }
           client() {
             local a=x86_64 T=$R/test
