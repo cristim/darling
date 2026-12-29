@@ -28,9 +28,21 @@ public protocol DeviceWindowDataProvider { //@H type:DeviceWindowDataProvider
 }
 
 open class DiagnosticsReporter { //@H type:DiagnosticsReporter
-	public final func flushRecorder(_ p0: AppStoreKit.RenderPipelineDiagnostics.Recorder) { notWritten("_$s11AppStoreKit19DiagnosticsReporterC13flushRecorderyyAA014RenderPipelineD0V0G0CF") } //@_$s11AppStoreKit19DiagnosticsReporterC13flushRecorderyyAA014RenderPipelineD0V0G0CF
-	public final func flushBootstrapLogger(_ p0: JetEngine.ReplayLogger) { notWritten("_$s11AppStoreKit19DiagnosticsReporterC20flushBootstrapLoggeryy9JetEngine06ReplayH0CF") } //@_$s11AppStoreKit19DiagnosticsReporterC20flushBootstrapLoggeryy9JetEngine06ReplayH0CF
-	public init(_ p0: JetEngine.MetricsLogger.Configuration, onReportError p1: ((any Swift.Error) -> ())?, onReportIncident p2: ((JetEngine.JSIncident) -> ())?) { notWritten("_$s11AppStoreKit19DiagnosticsReporterC_13onReportError0fG8IncidentAC9JetEngine13MetricsLoggerC13ConfigurationV_ys0H0_pcSgyAF10JSIncidentVcSgtcfc") } //@_$s11AppStoreKit19DiagnosticsReporterC_13onReportError0fG8IncidentAC9JetEngine13MetricsLoggerC13ConfigurationV_ys0H0_pcSgyAF10JSIncidentVcSgtcfc
+	//@B _$s11AppStoreKit19DiagnosticsReporterC13flushRecorderyyAA014RenderPipelineD0V0G0CF
+	public final func flushRecorder(_ p0: AppStoreKit.RenderPipelineDiagnostics.Recorder) {
+	// No-op.
+	}
+	//@E _$s11AppStoreKit19DiagnosticsReporterC13flushRecorderyyAA014RenderPipelineD0V0G0CF
+	//@B _$s11AppStoreKit19DiagnosticsReporterC20flushBootstrapLoggeryy9JetEngine06ReplayH0CF
+	public final func flushBootstrapLogger(_ p0: JetEngine.ReplayLogger) {
+	// No-op.
+	}
+	//@E _$s11AppStoreKit19DiagnosticsReporterC20flushBootstrapLoggeryy9JetEngine06ReplayH0CF
+	//@B _$s11AppStoreKit19DiagnosticsReporterC_13onReportError0fG8IncidentAC9JetEngine13MetricsLoggerC13ConfigurationV_ys0H0_pcSgyAF10JSIncidentVcSgtcfc
+	public init(_ p0: JetEngine.MetricsLogger.Configuration, onReportError p1: ((any Swift.Error) -> ())?, onReportIncident p2: ((JetEngine.JSIncident) -> ())?) {
+	// Diagnostics reporter keeps no remote telemetry pipeline.
+	}
+	//@E _$s11AppStoreKit19DiagnosticsReporterC_13onReportError0fG8IncidentAC9JetEngine13MetricsLoggerC13ConfigurationV_ys0H0_pcSgyAF10JSIncidentVcSgtcfc
 }
 
 public struct DiffablePageContentIdentifier { //@H type:DiffablePageContentIdentifier

@@ -142,8 +142,16 @@ public enum ResilientDeepLinkController { //@H type:ResilientDeepLinkController
 	public static func fetchLatestResilientDeepLink(bag p0: AppStoreKit.ASKBagContract) -> AppStoreKit.AppStoreDeepLink? { notWritten("_$s11AppStoreKit27ResilientDeepLinkControllerO011fetchLatestdeF03bagAA0abeF0VSgAA14ASKBagContractC_tFZ") } //@_$s11AppStoreKit27ResilientDeepLinkControllerO011fetchLatestdeF03bagAA0abeF0VSgAA14ASKBagContractC_tFZ
 	public static func storeDeepLink(_ p0: AppStoreKit.AppStoreDeepLink, bag p1: AppStoreKit.ASKBagContract?) { notWritten("_$s11AppStoreKit27ResilientDeepLinkControllerO05storeeF0_3bagyAA0abeF0V_AA14ASKBagContractCSgtFZ") } //@_$s11AppStoreKit27ResilientDeepLinkControllerO05storeeF0_3bagyAA0abeF0V_AA14ASKBagContractCSgtFZ
 	public static func removeAllDeepLinks() { notWritten("_$s11AppStoreKit27ResilientDeepLinkControllerO09removeAllE5LinksyyFZ") } //@_$s11AppStoreKit27ResilientDeepLinkControllerO09removeAllE5LinksyyFZ
-	public static func removeNonResilientDeepLinks(bag p0: AppStoreKit.ASKBagContract) { notWritten("_$s11AppStoreKit27ResilientDeepLinkControllerO09removeNondE5Links3bagyAA14ASKBagContractC_tFZ") } //@_$s11AppStoreKit27ResilientDeepLinkControllerO09removeNondE5Links3bagyAA14ASKBagContractC_tFZ
-	public static func preventDismissingArticlesForFlowUrl(_ p0: Foundation.URL?, bag p1: AppStoreKit.ASKBagContract) -> Swift.Bool { notWritten("_$s11AppStoreKit27ResilientDeepLinkControllerO35preventDismissingArticlesForFlowUrl_3bagSb10Foundation3URLVSg_AA14ASKBagContractCtFZ") } //@_$s11AppStoreKit27ResilientDeepLinkControllerO35preventDismissingArticlesForFlowUrl_3bagSb10Foundation3URLVSg_AA14ASKBagContractCtFZ
+	//@B _$s11AppStoreKit27ResilientDeepLinkControllerO09removeNondE5Links3bagyAA14ASKBagContractC_tFZ
+	public static func removeNonResilientDeepLinks(bag p0: AppStoreKit.ASKBagContract) {
+	// No-op.
+	}
+	//@E _$s11AppStoreKit27ResilientDeepLinkControllerO09removeNondE5Links3bagyAA14ASKBagContractC_tFZ
+	//@B _$s11AppStoreKit27ResilientDeepLinkControllerO35preventDismissingArticlesForFlowUrl_3bagSb10Foundation3URLVSg_AA14ASKBagContractCtFZ
+	public static func preventDismissingArticlesForFlowUrl(_ p0: Foundation.URL?, bag p1: AppStoreKit.ASKBagContract) -> Swift.Bool {
+	return false
+	}
+	//@E _$s11AppStoreKit27ResilientDeepLinkControllerO35preventDismissingArticlesForFlowUrl_3bagSb10Foundation3URLVSg_AA14ASKBagContractCtFZ
 }
 
 public class Response { //@H type:Response
@@ -152,8 +160,16 @@ public class Response { //@H type:Response
 }
 
 public class Restrictions { //@H type:Restrictions
-	public var isRunningInStoreDemoMode: Swift.Bool { get { notWritten("_$s11AppStoreKit12RestrictionsC011isRunningInB8DemoModeSbvgTj") } } //@_$s11AppStoreKit12RestrictionsC011isRunningInB8DemoModeSbvgTj
-	public var isAccountModificationRestricted: Swift.Bool { get { notWritten("_$s11AppStoreKit12RestrictionsC31isAccountModificationRestrictedSbvgTj") } } //@_$s11AppStoreKit12RestrictionsC31isAccountModificationRestrictedSbvgTj
+	//@B _$s11AppStoreKit12RestrictionsC011isRunningInB8DemoModeSbvgTj
+	public var isRunningInStoreDemoMode: Swift.Bool { get {
+	return false
+	} }
+	//@E _$s11AppStoreKit12RestrictionsC011isRunningInB8DemoModeSbvgTj
+	//@B _$s11AppStoreKit12RestrictionsC31isAccountModificationRestrictedSbvgTj
+	public var isAccountModificationRestricted: Swift.Bool { get {
+	return false
+	} }
+	//@E _$s11AppStoreKit12RestrictionsC31isAccountModificationRestrictedSbvgTj
 }
 
 extension AppStoreKit.Restrictions: AppStoreKit.RestrictionsProtocol { //@H _$s11AppStoreKit12RestrictionsCAA0D8ProtocolAAWP

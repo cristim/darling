@@ -27,7 +27,11 @@ extension AppStoreKit.MSOPersonalizationDataSource: AppStoreKit.PersonalizationD
 } //@E _$s11AppStoreKit28MSOPersonalizationDataSourceCAA015PersonalizationeF8ProtocolAAWP
 
 public enum MainScreen { //@H type:MainScreen
-	public static var scale: CoreGraphics.CGFloat { get { notWritten("_$s11AppStoreKit10MainScreenO5scale12CoreGraphics7CGFloatVvgZ") } } //@_$s11AppStoreKit10MainScreenO5scale12CoreGraphics7CGFloatVvgZ
+	//@B _$s11AppStoreKit10MainScreenO5scale12CoreGraphics7CGFloatVvgZ
+	public static var scale: CoreGraphics.CGFloat { get {
+	return NSScreen.main?.backingScaleFactor ?? 1.0
+	} }
+	//@E _$s11AppStoreKit10MainScreenO5scale12CoreGraphics7CGFloatVvgZ
 }
 
 public protocol ManagedArtworkModelProtocol { //@H type:ManagedArtworkModelProtocol
@@ -35,7 +39,11 @@ public protocol ManagedArtworkModelProtocol { //@H type:ManagedArtworkModelProto
 
 public enum ManagedRestriction { //@H type:ManagedRestriction
 	case softwareUpdatesOnly //@_$s11AppStoreKit18ManagedRestrictionO19softwareUpdatesOnlyyA2CmFWC
-	public var isEnabled: Swift.Bool { get { notWritten("_$s11AppStoreKit18ManagedRestrictionO9isEnabledSbvg") } } //@_$s11AppStoreKit18ManagedRestrictionO9isEnabledSbvg
+	//@B _$s11AppStoreKit18ManagedRestrictionO9isEnabledSbvg
+	public var isEnabled: Swift.Bool { get {
+	return false
+	} }
+	//@E _$s11AppStoreKit18ManagedRestrictionO9isEnabledSbvg
 }
 
 public protocol ManagedVideoViewProviding { //@H type:ManagedVideoViewProviding

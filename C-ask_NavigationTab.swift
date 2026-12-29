@@ -35,9 +35,37 @@ public enum NavigationTab { //@H type:NavigationTab
 	case discover //@_$s11AppStoreKit13NavigationTabO8discoveryA2CmFWC
 	case previous //@_$s11AppStoreKit13NavigationTabO8previousyA2CmFWC
 	case selected //@_$s11AppStoreKit13NavigationTabO8selectedyA2CmFWC
-	public var pageContext: Swift.String { get { notWritten("_$s11AppStoreKit13NavigationTabO11pageContextSSvg") } } //@_$s11AppStoreKit13NavigationTabO11pageContextSSvg
-	public static func == (p0: AppStoreKit.NavigationTab, p1: AppStoreKit.NavigationTab) -> Swift.Bool { notWritten("_$s11AppStoreKit13NavigationTabO2eeoiySbAC_ACtFZ") } //@_$s11AppStoreKit13NavigationTabO2eeoiySbAC_ACtFZ
-	public var rawValue: Swift.String { get { notWritten("_$s11AppStoreKit13NavigationTabO8rawValueSSvg") } } //@_$s11AppStoreKit13NavigationTabO8rawValueSSvg
+	//@B _$s11AppStoreKit13NavigationTabO11pageContextSSvg
+	public var pageContext: Swift.String { get {
+	return self.rawValue
+	} }
+	//@E _$s11AppStoreKit13NavigationTabO11pageContextSSvg
+	//@B _$s11AppStoreKit13NavigationTabO2eeoiySbAC_ACtFZ
+	public static func == (p0: AppStoreKit.NavigationTab, p1: AppStoreKit.NavigationTab) -> Swift.Bool {
+	return p0.rawValue == p1.rawValue
+	}
+	//@E _$s11AppStoreKit13NavigationTabO2eeoiySbAC_ACtFZ
+	//@B _$s11AppStoreKit13NavigationTabO8rawValueSSvg
+	public var rawValue: Swift.String { get {
+	switch self {
+	case .categories: return "categories"
+	case .play: return "play"
+	case .work: return "work"
+	case .first: return "first"
+	case .infer: return "infer"
+	case .arcade: return "arcade"
+	case .create: return "create"
+	case .search: return "search"
+	case .account: return "account"
+	case .develop: return "develop"
+	case .loading: return "loading"
+	case .updates: return "updates"
+	case .discover: return "discover"
+	case .previous: return "previous"
+	case .selected: return "selected"
+	}
+	} }
+	//@E _$s11AppStoreKit13NavigationTabO8rawValueSSvg
 }
 
 extension AppStoreKit.NavigationTab: Swift.Equatable { //@H _$s11AppStoreKit13NavigationTabOSQAAMc

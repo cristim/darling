@@ -61,7 +61,11 @@ return "BadgeContentKeyParagraphText"
 } }
 //@E _$s11AppStoreKit28BadgeContentKeyParagraphTextSSvg
 
-public func trackArcadeLaunchAttribution(_ p0: AppStoreKit.ArcadeLaunchAttributionAction) { notWritten("_$s11AppStoreKit28trackArcadeLaunchAttributionyyAA0efG6ActionCF") } //@_$s11AppStoreKit28trackArcadeLaunchAttributionyyAA0efG6ActionCF
+//@B _$s11AppStoreKit28trackArcadeLaunchAttributionyyAA0efG6ActionCF
+public func trackArcadeLaunchAttribution(_ p0: AppStoreKit.ArcadeLaunchAttributionAction) {
+// No-op: launch attribution is not reported in Darling.
+}
+//@E _$s11AppStoreKit28trackArcadeLaunchAttributionyyAA0efG6ActionCF
 
 //@B _$s11AppStoreKit30BadgeContentKeyRatingFormattedSSvg
 public var BadgeContentKeyRatingFormatted: Swift.String { get {
@@ -121,7 +125,18 @@ return ByteCountFormatter.string(fromByteCount: p0.int64Value, countStyle: .file
 }
 //@E _$s11AppStoreKit17localizedFileSizeySSSgSo8NSNumberCF
 
-public func makeNetworkInquiry() -> any AppStoreKit.NetworkInquiry { notWritten("_$s11AppStoreKit18makeNetworkInquiryAA0eF0_pyF") } //@_$s11AppStoreKit18makeNetworkInquiryAA0eF0_pyF
+//@B _$s11AppStoreKit18makeNetworkInquiryAA0eF0_pyF
+public func makeNetworkInquiry() -> any AppStoreKit.NetworkInquiry {
+final class OfflineNetworkObservation: AppStoreKit.NetworkObservation {}
+final class OfflineNetworkInquiry: AppStoreKit.NetworkInquiry {
+    var isLikelyReachable: Swift.Bool { false }
+    func observe(on scheduler: any JetEngine.TaskScheduler, _ handler: @escaping (any AppStoreKit.NetworkInquiry) -> ()) -> any AppStoreKit.NetworkObservation {
+        return OfflineNetworkObservation()
+    }
+}
+return OfflineNetworkInquiry()
+}
+//@E _$s11AppStoreKit18makeNetworkInquiryAA0eF0_pyF
 
 //@B _$s11AppStoreKit21BadgeContentKeyAdamIdSSvg
 public var BadgeContentKeyAdamId: Swift.String { get {

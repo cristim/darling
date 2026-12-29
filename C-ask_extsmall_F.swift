@@ -20,14 +20,48 @@ import PrivateShims
 import ASKShims
 
 extension Foundation.Date { //@H ext:Foundation.Date
-	public func hasPassed(hourOfDay p0: Swift.Int, since p1: Foundation.Date) -> Swift.Bool { notWritten("_$s10Foundation4DateV11AppStoreKitE9hasPassed9hourOfDay5sinceSbSi_ACtF") } //@_$s10Foundation4DateV11AppStoreKitE9hasPassed9hourOfDay5sinceSbSi_ACtF
+	//@B _$s10Foundation4DateV11AppStoreKitE9hasPassed9hourOfDay5sinceSbSi_ACtF
+	public func hasPassed(hourOfDay p0: Swift.Int, since p1: Foundation.Date) -> Swift.Bool {
+	guard self > p1 else { return false }
+	if self.timeIntervalSince(p1) >= 86400 { return true }
+	let cal = Calendar.current
+	if let boundary = cal.nextDate(after: p1, matching: DateComponents(hour: p0, minute: 0, second: 0), matchingPolicy: .nextTime) {
+	    return boundary <= self
+	}
+	return false
+	}
+	//@E _$s10Foundation4DateV11AppStoreKitE9hasPassed9hourOfDay5sinceSbSi_ACtF
 }
 
 extension Foundation.Locale { //@H ext:Foundation.Locale
-	public var isJapanese: Swift.Bool { get { notWritten("_$s10Foundation6LocaleV11AppStoreKitE10isJapaneseSbvg") } } //@_$s10Foundation6LocaleV11AppStoreKitE10isJapaneseSbvg
-	public static var digitsAreArabic: Swift.Bool { get { notWritten("_$s10Foundation6LocaleV11AppStoreKitE15digitsAreArabicSbvgZ") } } //@_$s10Foundation6LocaleV11AppStoreKitE15digitsAreArabicSbvgZ
-	public var baseWritingDirection: NSWritingDirection { get { notWritten("_$s10Foundation6LocaleV11AppStoreKitE20baseWritingDirectionSo09NSWritingH0Vvg") } } //@_$s10Foundation6LocaleV11AppStoreKitE20baseWritingDirectionSo09NSWritingH0Vvg
-	public var paragraphLineHeightMultiple: CoreGraphics.CGFloat { get { notWritten("_$s10Foundation6LocaleV11AppStoreKitE27paragraphLineHeightMultiple12CoreGraphics7CGFloatVvg") } } //@_$s10Foundation6LocaleV11AppStoreKitE27paragraphLineHeightMultiple12CoreGraphics7CGFloatVvg
-	public var isKorean: Swift.Bool { get { notWritten("_$s10Foundation6LocaleV11AppStoreKitE8isKoreanSbvg") } } //@_$s10Foundation6LocaleV11AppStoreKitE8isKoreanSbvg
-	public var isChinese: Swift.Bool { get { notWritten("_$s10Foundation6LocaleV11AppStoreKitE9isChineseSbvg") } } //@_$s10Foundation6LocaleV11AppStoreKitE9isChineseSbvg
+	//@B _$s10Foundation6LocaleV11AppStoreKitE10isJapaneseSbvg
+	public var isJapanese: Swift.Bool { get {
+	return languageCode == "ja"
+	} }
+	//@E _$s10Foundation6LocaleV11AppStoreKitE10isJapaneseSbvg
+	//@B _$s10Foundation6LocaleV11AppStoreKitE15digitsAreArabicSbvgZ
+	public static var digitsAreArabic: Swift.Bool { get {
+	return false
+	} }
+	//@E _$s10Foundation6LocaleV11AppStoreKitE15digitsAreArabicSbvgZ
+	//@B _$s10Foundation6LocaleV11AppStoreKitE20baseWritingDirectionSo09NSWritingH0Vvg
+	public var baseWritingDirection: NSWritingDirection { get {
+	return Locale.characterDirection(forLanguage: languageCode ?? "en") == .rightToLeft ? .rightToLeft : .leftToRight
+	} }
+	//@E _$s10Foundation6LocaleV11AppStoreKitE20baseWritingDirectionSo09NSWritingH0Vvg
+	//@B _$s10Foundation6LocaleV11AppStoreKitE27paragraphLineHeightMultiple12CoreGraphics7CGFloatVvg
+	public var paragraphLineHeightMultiple: CoreGraphics.CGFloat { get {
+	return 1.0
+	} }
+	//@E _$s10Foundation6LocaleV11AppStoreKitE27paragraphLineHeightMultiple12CoreGraphics7CGFloatVvg
+	//@B _$s10Foundation6LocaleV11AppStoreKitE8isKoreanSbvg
+	public var isKorean: Swift.Bool { get {
+	return languageCode == "ko"
+	} }
+	//@E _$s10Foundation6LocaleV11AppStoreKitE8isKoreanSbvg
+	//@B _$s10Foundation6LocaleV11AppStoreKitE9isChineseSbvg
+	public var isChinese: Swift.Bool { get {
+	return languageCode == "zh"
+	} }
+	//@E _$s10Foundation6LocaleV11AppStoreKitE9isChineseSbvg
 }

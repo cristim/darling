@@ -21,14 +21,37 @@ import ASKShims
 
 public class JSFreshnessWatchdog { //@H type:JSFreshnessWatchdog
 	public final var reasonValidator: ((AppStoreKit.JSFreshnessWatchdog.BootstrapReason) -> Swift.Bool)? { get { notWritten("_$s11AppStoreKit19JSFreshnessWatchdogC15reasonValidatorSbAC15BootstrapReasonOcSgvs") } set { notWritten("_$s11AppStoreKit19JSFreshnessWatchdogC15reasonValidatorSbAC15BootstrapReasonOcSgvs") } } //@_$s11AppStoreKit19JSFreshnessWatchdogC15reasonValidatorSbAC15BootstrapReasonOcSgvs
-	public final func didFinishBootstrap() { notWritten("_$s11AppStoreKit19JSFreshnessWatchdogC18didFinishBootstrapyyF") } //@_$s11AppStoreKit19JSFreshnessWatchdogC18didFinishBootstrapyyF
-	public final func willEnterForeground() { notWritten("_$s11AppStoreKit19JSFreshnessWatchdogC19willEnterForegroundyyF") } //@_$s11AppStoreKit19JSFreshnessWatchdogC19willEnterForegroundyyF
-	public init(bag p0: JetEngine.Bag, isOfflineBag p1: Swift.Bool, bagOfflinePolicy p2: AppStoreKit.BagOfflinePolicy?, networkInquiry p3: any AppStoreKit.NetworkInquiry, process p4: AMSProcessInfo?) { notWritten("_$s11AppStoreKit19JSFreshnessWatchdogC3bag12isOfflineBag0fH6Policy14networkInquiry7processAC9JetEngine0I0V_SbAA0ihJ0VSgAA07NetworkL0_pSo14AMSProcessInfoCSgtcfC") } //@_$s11AppStoreKit19JSFreshnessWatchdogC3bag12isOfflineBag0fH6Policy14networkInquiry7processAC9JetEngine0I0V_SbAA0ihJ0VSgAA07NetworkL0_pSo14AMSProcessInfoCSgtcfC
-	public static var debugAlwaysTreatResidentSessionAsInvalidKey: JetEngine.PreferenceKey<Swift.Bool> { get { notWritten("_$s11AppStoreKit19JSFreshnessWatchdogC43debugAlwaysTreatResidentSessionAsInvalidKey9JetEngine010PreferenceM0VySbGvgZ") } } //@_$s11AppStoreKit19JSFreshnessWatchdogC43debugAlwaysTreatResidentSessionAsInvalidKey9JetEngine010PreferenceM0VySbGvgZ
+	//@B _$s11AppStoreKit19JSFreshnessWatchdogC18didFinishBootstrapyyF
+	public final func didFinishBootstrap() {
+	// No-op.
+	}
+	//@E _$s11AppStoreKit19JSFreshnessWatchdogC18didFinishBootstrapyyF
+	//@B _$s11AppStoreKit19JSFreshnessWatchdogC19willEnterForegroundyyF
+	public final func willEnterForeground() {
+	// No-op.
+	}
+	//@E _$s11AppStoreKit19JSFreshnessWatchdogC19willEnterForegroundyyF
+	//@B _$s11AppStoreKit19JSFreshnessWatchdogC3bag12isOfflineBag0fH6Policy14networkInquiry7processAC9JetEngine0I0V_SbAA0ihJ0VSgAA07NetworkL0_pSo14AMSProcessInfoCSgtcfC
+	public init(bag p0: JetEngine.Bag, isOfflineBag p1: Swift.Bool, bagOfflinePolicy p2: AppStoreKit.BagOfflinePolicy?, networkInquiry p3: any AppStoreKit.NetworkInquiry, process p4: AMSProcessInfo?) {
+	// Watchdog initialized without background refresh timers.
+	}
+	//@E _$s11AppStoreKit19JSFreshnessWatchdogC3bag12isOfflineBag0fH6Policy14networkInquiry7processAC9JetEngine0I0V_SbAA0ihJ0VSgAA07NetworkL0_pSo14AMSProcessInfoCSgtcfC
+	//@B _$s11AppStoreKit19JSFreshnessWatchdogC43debugAlwaysTreatResidentSessionAsInvalidKey9JetEngine010PreferenceM0VySbGvgZ
+	public static var debugAlwaysTreatResidentSessionAsInvalidKey: JetEngine.PreferenceKey<Swift.Bool> { get {
+	return JetEngine.PreferenceKey<Swift.Bool>("debugAlwaysTreatResidentSessionAsInvalidKey")
+	} }
+	//@E _$s11AppStoreKit19JSFreshnessWatchdogC43debugAlwaysTreatResidentSessionAsInvalidKey9JetEngine010PreferenceM0VySbGvgZ
 	public enum BootstrapReason { //@H type:JSFreshnessWatchdog.BootstrapReason
 		case bagExpired //@_$s11AppStoreKit19JSFreshnessWatchdogC15BootstrapReasonO10bagExpiredyA2EmFWC
 		case debugging //@_$s11AppStoreKit19JSFreshnessWatchdogC15BootstrapReasonO9debuggingyA2EmFWC
-		public static func == (p0: AppStoreKit.JSFreshnessWatchdog.BootstrapReason, p1: AppStoreKit.JSFreshnessWatchdog.BootstrapReason) -> Swift.Bool { notWritten("_$s11AppStoreKit19JSFreshnessWatchdogC15BootstrapReasonO2eeoiySbAE_AEtFZ") } //@_$s11AppStoreKit19JSFreshnessWatchdogC15BootstrapReasonO2eeoiySbAE_AEtFZ
+		//@B _$s11AppStoreKit19JSFreshnessWatchdogC15BootstrapReasonO2eeoiySbAE_AEtFZ
+		public static func == (p0: AppStoreKit.JSFreshnessWatchdog.BootstrapReason, p1: AppStoreKit.JSFreshnessWatchdog.BootstrapReason) -> Swift.Bool {
+		switch (p0, p1) {
+		case (.bagExpired, .bagExpired), (.debugging, .debugging): return true
+		default: return false
+		}
+		}
+		//@E _$s11AppStoreKit19JSFreshnessWatchdogC15BootstrapReasonO2eeoiySbAE_AEtFZ
 	}
 }
 

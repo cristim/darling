@@ -289,7 +289,11 @@ public protocol AppAdoptionPresenterView: AppStoreKit.ShelfPresenterView { //@H 
 }
 
 public enum AppEnterMetricsEvent { //@H type:AppEnterMetricsEvent
-	public static func makeData(enterKind p0: AppStoreKit.AppEnterMetricsEvent.EnterKind) -> JetEngine.MetricsData { notWritten("_$s11AppStoreKit0A17EnterMetricsEventO8makeData9enterKind9JetEngine0eH0VAC0dJ0O_tFZ") } //@_$s11AppStoreKit0A17EnterMetricsEventO8makeData9enterKind9JetEngine0eH0VAC0dJ0O_tFZ
+	//@B _$s11AppStoreKit0A17EnterMetricsEventO8makeData9enterKind9JetEngine0eH0VAC0dJ0O_tFZ
+	public static func makeData(enterKind p0: AppStoreKit.AppEnterMetricsEvent.EnterKind) -> JetEngine.MetricsData {
+	return JetEngine.MetricsData(fields: ["eventType": "enter"])
+	}
+	//@E _$s11AppStoreKit0A17EnterMetricsEventO8makeData9enterKind9JetEngine0eH0VAC0dJ0O_tFZ
 	public enum EnterKind { //@H type:AppEnterMetricsEvent.EnterKind
 		case taskSwitch //@_$s11AppStoreKit0A17EnterMetricsEventO0D4KindO10taskSwitchyA2EmFWC
 		case launch //@_$s11AppStoreKit0A17EnterMetricsEventO0D4KindO6launchyA2EmFWC
@@ -297,7 +301,11 @@ public enum AppEnterMetricsEvent { //@H type:AppEnterMetricsEvent
 }
 
 public enum AppExitMetricsEvent { //@H type:AppExitMetricsEvent
-	public static func makeData() -> JetEngine.MetricsData { notWritten("_$s11AppStoreKit0A16ExitMetricsEventO8makeData9JetEngine0eH0VyFZ") } //@_$s11AppStoreKit0A16ExitMetricsEventO8makeData9JetEngine0eH0VyFZ
+	//@B _$s11AppStoreKit0A16ExitMetricsEventO8makeData9JetEngine0eH0VyFZ
+	public static func makeData() -> JetEngine.MetricsData {
+	return JetEngine.MetricsData(fields: ["eventType": "exit"])
+	}
+	//@E _$s11AppStoreKit0A16ExitMetricsEventO8makeData9JetEngine0eH0VyFZ
 }
 
 open class AppOfferButtonPresenter { //@H type:AppOfferButtonPresenter
@@ -400,8 +408,16 @@ open class AppUpdatesDataSource { //@H type:AppUpdatesDataSource
 }
 
 public class AppleSilicon { //@H type:AppleSilicon
-	public final var isSupportEnabled: Swift.Bool { get { notWritten("_$s11AppStoreKit12AppleSiliconC16isSupportEnabledSbvg") } } //@_$s11AppStoreKit12AppleSiliconC16isSupportEnabledSbvg
-	public static func makeEnableAlmondFeatureFlag() -> AMSFeatureFlag? { notWritten("_$s11AppStoreKit12AppleSiliconC27makeEnableAlmondFeatureFlagSo010AMSFeatureJ0CSgyFZ") } //@_$s11AppStoreKit12AppleSiliconC27makeEnableAlmondFeatureFlagSo010AMSFeatureJ0CSgyFZ
+	//@B _$s11AppStoreKit12AppleSiliconC16isSupportEnabledSbvg
+	public final var isSupportEnabled: Swift.Bool { get {
+	return false
+	} }
+	//@E _$s11AppStoreKit12AppleSiliconC16isSupportEnabledSbvg
+	//@B _$s11AppStoreKit12AppleSiliconC27makeEnableAlmondFeatureFlagSo010AMSFeatureJ0CSgyFZ
+	public static func makeEnableAlmondFeatureFlag() -> AMSFeatureFlag? {
+	return nil
+	}
+	//@E _$s11AppStoreKit12AppleSiliconC27makeEnableAlmondFeatureFlagSo010AMSFeatureJ0CSgyFZ
 }
 
 open class ArcadeAccountEventGenerator { //@H type:ArcadeAccountEventGenerator

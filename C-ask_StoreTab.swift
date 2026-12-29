@@ -35,9 +35,44 @@ public struct StoreTab { //@H type:StoreTab
 		case develop //@_$s11AppStoreKit0B3TabV10IdentifierO7developyA2EmFWC
 		case updates //@_$s11AppStoreKit0B3TabV10IdentifierO7updatesyA2EmFWC
 		case discover //@_$s11AppStoreKit0B3TabV10IdentifierO8discoveryA2EmFWC
-		public init?(navigationTab p0: AppStoreKit.NavigationTab) { notWritten("_$s11AppStoreKit0B3TabV10IdentifierO010navigationD0AESgAA010NavigationD0O_tcfC") } //@_$s11AppStoreKit0B3TabV10IdentifierO010navigationD0AESgAA010NavigationD0O_tcfC
-		public init?(rawValue p0: Swift.String) { notWritten("_$s11AppStoreKit0B3TabV10IdentifierO8rawValueAESgSS_tcfC") } //@_$s11AppStoreKit0B3TabV10IdentifierO8rawValueAESgSS_tcfC
-		public var rawValue: Swift.String { get { notWritten("_$s11AppStoreKit0B3TabV10IdentifierO8rawValueSSvg") } } //@_$s11AppStoreKit0B3TabV10IdentifierO8rawValueSSvg
+		//@B _$s11AppStoreKit0B3TabV10IdentifierO010navigationD0AESgAA010NavigationD0O_tcfC
+		public init?(navigationTab p0: AppStoreKit.NavigationTab) {
+		self.init(rawValue: p0.rawValue)
+		}
+		//@E _$s11AppStoreKit0B3TabV10IdentifierO010navigationD0AESgAA010NavigationD0O_tcfC
+		//@B _$s11AppStoreKit0B3TabV10IdentifierO8rawValueAESgSS_tcfC
+		public init?(rawValue p0: Swift.String) {
+		switch p0 {
+		case "categories": self = .categories
+		case "play": self = .play
+		case "work": self = .work
+		case "arcade": self = .arcade
+		case "create": self = .create
+		case "search": self = .search
+		case "account": self = .account
+		case "develop": self = .develop
+		case "updates": self = .updates
+		case "discover": self = .discover
+		default: return nil
+		}
+		}
+		//@E _$s11AppStoreKit0B3TabV10IdentifierO8rawValueAESgSS_tcfC
+		//@B _$s11AppStoreKit0B3TabV10IdentifierO8rawValueSSvg
+		public var rawValue: Swift.String { get {
+		switch self {
+		case .categories: return "categories"
+		case .play: return "play"
+		case .work: return "work"
+		case .arcade: return "arcade"
+		case .create: return "create"
+		case .search: return "search"
+		case .account: return "account"
+		case .develop: return "develop"
+		case .updates: return "updates"
+		case .discover: return "discover"
+		}
+		} }
+		//@E _$s11AppStoreKit0B3TabV10IdentifierO8rawValueSSvg
 	}
 }
 

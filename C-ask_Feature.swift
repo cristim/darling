@@ -34,7 +34,11 @@ public enum Feature { //@H type:Feature
 		case shelves_2_0_article_2025E //@_$s11AppStoreKit7FeatureO5macOSO25shelves_2_0_article_2025EyA2EmFWC
 		case shelves_2_0_product_2025E //@_$s11AppStoreKit7FeatureO5macOSO25shelves_2_0_product_2025EyA2EmFWC
 		case shelves_2_0_search_results_2025E //@_$s11AppStoreKit7FeatureO5macOSO32shelves_2_0_search_results_2025EyA2EmFWC
-		public var isEnabled: Swift.Bool { get { notWritten("_$s11AppStoreKit7FeatureO5macOSO9isEnabledSbvg") } } //@_$s11AppStoreKit7FeatureO5macOSO9isEnabledSbvg
+		//@B _$s11AppStoreKit7FeatureO5macOSO9isEnabledSbvg
+		public var isEnabled: Swift.Bool { get {
+		return false
+		} }
+		//@E _$s11AppStoreKit7FeatureO5macOSO9isEnabledSbvg
 	}
 }
 

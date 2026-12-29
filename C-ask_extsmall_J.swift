@@ -36,9 +36,21 @@ extension JetEngine.ImpressionMetrics { //@H ext:JetEngine.ImpressionMetrics
 }
 
 extension JetEngine.LocalPreferences { //@H ext:JetEngine.LocalPreferences
-	public static var bagOverrideDownloadProgressDisplayWaitTime: JetEngine.PreferenceKey<Swift.Int> { get { notWritten("_$s9JetEngine16LocalPreferencesC11AppStoreKitE42bagOverrideDownloadProgressDisplayWaitTimeAA13PreferenceKeyVySiGvgZ") } } //@_$s9JetEngine16LocalPreferencesC11AppStoreKitE42bagOverrideDownloadProgressDisplayWaitTimeAA13PreferenceKeyVySiGvgZ
-	public static var bagOverrideDownloadProgressDisplayRemainingTime: JetEngine.PreferenceKey<Swift.Int> { get { notWritten("_$s9JetEngine16LocalPreferencesC11AppStoreKitE47bagOverrideDownloadProgressDisplayRemainingTimeAA13PreferenceKeyVySiGvgZ") } } //@_$s9JetEngine16LocalPreferencesC11AppStoreKitE47bagOverrideDownloadProgressDisplayRemainingTimeAA13PreferenceKeyVySiGvgZ
-	public static var AppStoreKit: JetEngine.LocalPreferences { get { notWritten("_$s9JetEngine16LocalPreferencesC11AppStoreKitEAdCvgZ") } } //@_$s9JetEngine16LocalPreferencesC11AppStoreKitEAdCvgZ
+	//@B _$s9JetEngine16LocalPreferencesC11AppStoreKitE42bagOverrideDownloadProgressDisplayWaitTimeAA13PreferenceKeyVySiGvgZ
+	public static var bagOverrideDownloadProgressDisplayWaitTime: JetEngine.PreferenceKey<Swift.Int> { get {
+	return JetEngine.PreferenceKey<Swift.Int>("bagOverrideDownloadProgressDisplayWaitTime")
+	} }
+	//@E _$s9JetEngine16LocalPreferencesC11AppStoreKitE42bagOverrideDownloadProgressDisplayWaitTimeAA13PreferenceKeyVySiGvgZ
+	//@B _$s9JetEngine16LocalPreferencesC11AppStoreKitE47bagOverrideDownloadProgressDisplayRemainingTimeAA13PreferenceKeyVySiGvgZ
+	public static var bagOverrideDownloadProgressDisplayRemainingTime: JetEngine.PreferenceKey<Swift.Int> { get {
+	return JetEngine.PreferenceKey<Swift.Int>("bagOverrideDownloadProgressDisplayRemainingTime")
+	} }
+	//@E _$s9JetEngine16LocalPreferencesC11AppStoreKitE47bagOverrideDownloadProgressDisplayRemainingTimeAA13PreferenceKeyVySiGvgZ
+	//@B _$s9JetEngine16LocalPreferencesC11AppStoreKitEAdCvgZ
+	public static var AppStoreKit: JetEngine.LocalPreferences { get {
+	return JetEngine.LocalPreferences.currentApplication
+	} }
+	//@E _$s9JetEngine16LocalPreferencesC11AppStoreKitEAdCvgZ
 }
 
 extension JetEngine.MetricsData { //@H ext:JetEngine.MetricsData
@@ -54,9 +66,25 @@ extension JetEngine.MetricsFieldInclusionRequest { //@H ext:JetEngine.MetricsFie
 }
 
 extension JetEngine.MetricsFieldsContext { //@H ext:JetEngine.MetricsFieldsContext
-	public static var emptyContext: JetEngine.MetricsFieldsContext { get { notWritten("_$s9JetEngine20MetricsFieldsContextV11AppStoreKitE05emptyE0ACvgZ") } } //@_$s9JetEngine20MetricsFieldsContextV11AppStoreKitE05emptyE0ACvgZ
-	public static func createFieldsContext(impressionsTracker p0: (any JetEngine.ImpressionsTracker)?, adamIdString p1: Swift.String?, pageContextOverride p2: Swift.String?, referrer p3: Swift.String?, participatingInCrossfireReferral p4: Swift.Bool?, pageFields p5: [Swift.String: Any]?, preloaded p6: Swift.Bool?, advertRotationData p7: (any AppStoreKit.SearchAdRotationDataProvider)?, searchGhostHintData p8: (any AppStoreKit.SearchGhostHintDataProvider)?, contextualAction p9: AppStoreKit.Action?, deviceWindowData p10: (any AppStoreKit.DeviceWindowDataProvider)?, impressionsAppendixData p11: (any AppStoreKit.ImpressionsAppendixDataProvider)?) -> JetEngine.MetricsFieldsContext { notWritten("_$s9JetEngine20MetricsFieldsContextV11AppStoreKitE06createdE018impressionsTracker12adamIdString04pageE8Override8referrer32participatingInCrossfireReferral0oD09preloaded18advertRotationData015searchGhostHintY016contextualAction012deviceWindowY00j8AppendixY0AcA011ImpressionsK0_pSg_SSSgA2TSbSgSDySSypGSgAuD08SearchAdxY8Provider_pSgAD015SearchGhostHintY8Provider_pSgAD6ActionCSgAD012DeviceWindowY8Provider_pSgAD019ImpressionsAppendixY8Provider_pSgtFZ") } //@_$s9JetEngine20MetricsFieldsContextV11AppStoreKitE06createdE018impressionsTracker12adamIdString04pageE8Override8referrer32participatingInCrossfireReferral0oD09preloaded18advertRotationData015searchGhostHintY016contextualAction012deviceWindowY00j8AppendixY0AcA011ImpressionsK0_pSg_SSSgA2TSbSgSDySSypGSgAuD08SearchAdxY8Provider_pSgAD015SearchGhostHintY8Provider_pSgAD6ActionCSgAD012DeviceWindowY8Provider_pSgAD019ImpressionsAppendixY8Provider_pSgtFZ
-	public static var adamIdStringKey: JetEngine.MetricsFieldsContext.Property<Swift.String> { get { notWritten("_$s9JetEngine20MetricsFieldsContextV11AppStoreKitE15adamIdStringKeyAC8PropertyVy_SSGvgZ") } } //@_$s9JetEngine20MetricsFieldsContextV11AppStoreKitE15adamIdStringKeyAC8PropertyVy_SSGvgZ
+	//@B _$s9JetEngine20MetricsFieldsContextV11AppStoreKitE05emptyE0ACvgZ
+	public static var emptyContext: JetEngine.MetricsFieldsContext { get {
+	return JetEngine.MetricsFieldsContext()
+	} }
+	//@E _$s9JetEngine20MetricsFieldsContextV11AppStoreKitE05emptyE0ACvgZ
+	//@B _$s9JetEngine20MetricsFieldsContextV11AppStoreKitE06createdE018impressionsTracker12adamIdString04pageE8Override8referrer32participatingInCrossfireReferral0oD09preloaded18advertRotationData015searchGhostHintY016contextualAction012deviceWindowY00j8AppendixY0AcA011ImpressionsK0_pSg_SSSgA2TSbSgSDySSypGSgAuD08SearchAdxY8Provider_pSgAD015SearchGhostHintY8Provider_pSgAD6ActionCSgAD012DeviceWindowY8Provider_pSgAD019ImpressionsAppendixY8Provider_pSgtFZ
+	public static func createFieldsContext(impressionsTracker p0: (any JetEngine.ImpressionsTracker)?, adamIdString p1: Swift.String?, pageContextOverride p2: Swift.String?, referrer p3: Swift.String?, participatingInCrossfireReferral p4: Swift.Bool?, pageFields p5: [Swift.String: Any]?, preloaded p6: Swift.Bool?, advertRotationData p7: (any AppStoreKit.SearchAdRotationDataProvider)?, searchGhostHintData p8: (any AppStoreKit.SearchGhostHintDataProvider)?, contextualAction p9: AppStoreKit.Action?, deviceWindowData p10: (any AppStoreKit.DeviceWindowDataProvider)?, impressionsAppendixData p11: (any AppStoreKit.ImpressionsAppendixDataProvider)?) -> JetEngine.MetricsFieldsContext {
+	var ctx = JetEngine.MetricsFieldsContext()
+	if let adamId = p1 {
+	    ctx.addValue(adamId, forProperty: Self.adamIdStringKey)
+	}
+	return ctx
+	}
+	//@E _$s9JetEngine20MetricsFieldsContextV11AppStoreKitE06createdE018impressionsTracker12adamIdString04pageE8Override8referrer32participatingInCrossfireReferral0oD09preloaded18advertRotationData015searchGhostHintY016contextualAction012deviceWindowY00j8AppendixY0AcA011ImpressionsK0_pSg_SSSgA2TSbSgSDySSypGSgAuD08SearchAdxY8Provider_pSgAD015SearchGhostHintY8Provider_pSgAD6ActionCSgAD012DeviceWindowY8Provider_pSgAD019ImpressionsAppendixY8Provider_pSgtFZ
+	//@B _$s9JetEngine20MetricsFieldsContextV11AppStoreKitE15adamIdStringKeyAC8PropertyVy_SSGvgZ
+	public static var adamIdStringKey: JetEngine.MetricsFieldsContext.Property<Swift.String> { get {
+	return JetEngine.MetricsFieldsContext.Property<Swift.String>(name: "adamIdString")
+	} }
+	//@E _$s9JetEngine20MetricsFieldsContextV11AppStoreKitE15adamIdStringKeyAC8PropertyVy_SSGvgZ
 }
 
 extension JetEngine.MetricsLogger.Configuration: JetEngine.Injectable { //@H _$s9JetEngine13MetricsLoggerC13ConfigurationVAA10Injectable11AppStoreKitMc
@@ -64,7 +92,11 @@ extension JetEngine.MetricsLogger.Configuration: JetEngine.Injectable { //@H _$s
 } //@E _$s9JetEngine13MetricsLoggerC13ConfigurationVAA10Injectable11AppStoreKitMc
 
 extension JetEngine.OSLogger { //@H ext:JetEngine.OSLogger
-	public static var banners: JetEngine.OSLogger { get { notWritten("_$s9JetEngine8OSLoggerV11AppStoreKitE7bannersACvgZ") } } //@_$s9JetEngine8OSLoggerV11AppStoreKitE7bannersACvgZ
+	//@B _$s9JetEngine8OSLoggerV11AppStoreKitE7bannersACvgZ
+	public static var banners: JetEngine.OSLogger { get {
+	return JetEngine.OSLogger(subsystem: .init(rawValue: "AppStoreKit"), category: "banners")
+	} }
+	//@E _$s9JetEngine8OSLoggerV11AppStoreKitE7bannersACvgZ
 }
 
 extension JetEngine.StatePath where Component == Swift.AnyHashable { //@H ext:JetEngine.StatePath
@@ -72,7 +104,11 @@ extension JetEngine.StatePath where Component == Swift.AnyHashable { //@H ext:Je
 }
 
 extension JetUI.JUContentUnavailableViewController { //@H ext:JetUI.JUContentUnavailableViewController
-	public convenience init(error p0: any Swift.Error, from p1: any AppStoreKit.MetricsPagePresenter, includeMetrics p2: Swift.Bool, retry p3: (() -> ())?) { notWritten("_$s5JetUI34JUContentUnavailableViewControllerC11AppStoreKitE5error4from14includeMetrics5retryACs5Error_p_AD0M13PagePresenter_pSbyycSgtcfC") } //@_$s5JetUI34JUContentUnavailableViewControllerC11AppStoreKitE5error4from14includeMetrics5retryACs5Error_p_AD0M13PagePresenter_pSbyycSgtcfC
+	//@B _$s5JetUI34JUContentUnavailableViewControllerC11AppStoreKitE5error4from14includeMetrics5retryACs5Error_p_AD0M13PagePresenter_pSbyycSgtcfC
+	public convenience init(error p0: any Swift.Error, from p1: any AppStoreKit.MetricsPagePresenter, includeMetrics p2: Swift.Bool, retry p3: (() -> ())?) {
+	self.init(error: p0, presentationContext: .placeholder, retry: p3)
+	}
+	//@E _$s5JetUI34JUContentUnavailableViewControllerC11AppStoreKitE5error4from14includeMetrics5retryACs5Error_p_AD0M13PagePresenter_pSbyycSgtcfC
 }
 
 extension JetUI.TextMeasurable { //@H ext:JetUI.TextMeasurable
