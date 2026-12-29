@@ -1,4 +1,0 @@
-module ScreenSharingUIShims {
-	header "ScreenSharingUIShims.h"
-	export *
-}

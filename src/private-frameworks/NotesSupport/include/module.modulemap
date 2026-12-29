@@ -1,4 +1,0 @@
-module NotesSupport {
-	header "NotesSupport/NotesSupport.h"
-	export *
-}

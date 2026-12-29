@@ -1,0 +1,85 @@
+name: appkit cursor diffable proof
+on: push
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mac:
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@v4
+      with: {persist-credentials: false}
+    - name: Run test on Apple macOS 26
+      run: |
+        sw_vers; swift --version
+        swiftc -swift-version 6 appkit_cursor_diffable.swift -o appkit_mac
+        ./appkit_mac
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+    - uses: actions/checkout@v4
+      with: {repository: darlinghq/darling, ref: a64b91e965036aafb19a8480c30da3409b9c73de, persist-credentials: false}
+    - uses: actions/checkout@v4
+      with: {path: overlay, persist-credentials: false}
+    - name: Submodules
+      env:
+        GIT_LFS_SKIP_SMUDGE: 1
+      run: |
+        git submodule update --init --recursive --depth 1 --jobs 8
+        echo "KEY=$(git rev-parse HEAD:src/external/icu)-$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_ENV"
+    - uses: actions/cache@v4
+      with:
+        path: |
+          .git/modules/src/external/icu/lfs
+          .git/modules/src/external/swift/lfs
+        key: lfs-${{ env.KEY }}
+    - run: git -C src/external/icu lfs pull && git -C src/external/swift lfs pull
+    - name: Apply AppKit overlay change and test target
+      run: |
+        cp overlay/CursorFrameResize.swift src/external/swift/overlays/AppKit/CursorFrameResize.swift
+        cp overlay/DiffableDataSources.swift src/external/swift/overlays/AppKit/DiffableDataSources.swift
+        cp overlay/appkit_cursor_diffable.swift src/external/swift/overlays/tests/appkit_cursor_diffable.swift
+        cat overlay/test-cmake.txt >> tests/src/CMakeLists.txt
+        git -C src/external/swift status --short
+    - name: Dependencies
+      run: |
+        sudo apt-get update && sudo apt-get install -y devscripts equivs debhelper ninja-build llvm
+        sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
+        sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+    - name: Build overlay and test
+      run: |
+        cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+          -DCOMPONENTS=stock -DDARLING_SWIFT_WMO=ON -DENABLE_TESTS=ON "-DDARLING_ARCHS=x86_64;arm64" > configure.log 2>&1 || { grep -A8 "CMake Error" configure.log; tail -20 configure.log; exit 1; }
+        T=(swiftAppKit appkit_cursor_diffable_swift_x86_64 appkit_cursor_diffable_swift_arm64)
+        cmake --build build --target "${T[@]}" -- -k 0 > b.log 2>&1 || { grep -E '^FAILED|(^|[: ])(fatal )?error: |ndefined symbol' b.log | head -60; exit 1; }
+        nm=$(command -v llvm-nm || ls /usr/bin/llvm-nm-* | sort -V | tail -1)
+        lib=$(find build -name libswiftAppKit.dylib -type f ! -path '*/CMakeFiles/*' | head -1)
+        mkdir -p dist
+        cp "$lib" dist/libswiftAppKit.dylib
+        for t in appkit_cursor_diffable_swift_arm64 appkit_cursor_diffable_swift_x86_64; do
+          f=$(find build -name "$t" -type f -size +8k ! -path '*/CMakeFiles/*' | head -1)
+          [ -n "$f" ] && cp "$f" "dist/$t"
+        done
+        rc=0
+        for arch in x86_64 arm64; do
+          "$nm" --arch=$arch --defined-only --extern-only "$lib" | awk '{print $NF}' > exports.txt
+          for s in \
+            '$s6AppKit29NSTableViewDiffableDataSourceC17sectionIdentifier6forRowxSgSi_tFTj' \
+            '$sSo8NSCursorC6AppKitE11frameResize8position10directionsABSo0a5FrameE8PositionV_AbCE0hE9DirectionO3SetVtFZ' \
+            '$sSo8NSCursorC6AppKitE20FrameResizeDirectionO3SetV3allAGvgZ' \
+            '$sSo8NSCursorC6AppKitE20FrameResizeDirectionO3SetVMa'; do
+            if grep -qxF -- "_$s" exports.txt; then echo "EXPORTED $arch $s"; else echo "MISSING $arch $s"; rc=1; fi
+          done
+        done
+        (cd dist && sha256sum * > SHA256SUMS; ls -lh)
+        exit $rc
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: appkit-cursor-diffable
+        path: dist/
+        retention-days: 7

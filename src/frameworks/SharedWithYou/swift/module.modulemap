@@ -1,4 +1,0 @@
-module SharedWithYouToolbarItem {
-  header "../src/_SWCollaborationToolbarItem.h"
-  export *
-}

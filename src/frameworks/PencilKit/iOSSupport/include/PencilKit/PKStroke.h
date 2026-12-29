@@ -1,1 +1,0 @@
-../../../include/PencilKit/PKStroke.h

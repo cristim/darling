@@ -1,1 +1,0 @@
-../../../../external/OpenAL/Source/OpenAL/al/alctypes.h

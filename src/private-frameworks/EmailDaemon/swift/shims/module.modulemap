@@ -1,4 +1,0 @@
-module EmailDaemonShims {
-	header "EmailDaemonShims.h"
-	export *
-}
