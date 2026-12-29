@@ -11,5 +11,5 @@ jobs:
           cd src; T="-target x86_64-apple-ios26.0-macabi -sdk $(xcrun --show-sdk-path) -parse-as-library -I . -Xcc -fmodule-map-file=$PWD/shims/module.modulemap -Xcc -fmodule-map-file=$PWD/ffshim/module.modulemap"
           swiftc $T -enable-library-evolution -emit-module -module-name FeatureFlags FeatureFlags.swift
           swiftc $T -enable-library-evolution -emit-module -module-name HomeDataModel HomeDataModel.swift
-          swiftc $T homedatamodel_types.swift HomeDataModel.tbd FeatureFlags.tbd -framework HomeKit -o t
+          swiftc $T homedatamodel_types.swift HomeDataModel.tbd FeatureFlags.tbd -F "$(xcrun --show-sdk-path)/System/iOSSupport/System/Library/Frameworks" -framework HomeKit -o t
           ./t
