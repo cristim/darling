@@ -20,10 +20,43 @@ import PrivateShims
 import ASKShims
 
 public struct ASKBootstrapV2 { //@H type:ASKBootstrapV2
-	public static var appStoreTokenServiceClient: Swift.String { get { notWritten("_$s11AppStoreKit14ASKBootstrapV2V03appB18TokenServiceClientSSvgZ") } } //@_$s11AppStoreKit14ASKBootstrapV2V03appB18TokenServiceClientSSvgZ
-	public init(bagProfile p0: JetEngine.Bag.Profile, bagOfflinePolicy p1: AppStoreKit.BagOfflinePolicy?, appStateControllerFactory p2: any AppStoreKit.AppStateControllerFactory, targetType p3: AppStoreKit.ASKBootstrapV2.TargetType, prerequisites p4: @escaping (JetEngine.BaseObjectGraph) async throws -> [JetEngine.JSStack.Prerequisite]) { notWritten("_$s11AppStoreKit14ASKBootstrapV2V10bagProfile0F13OfflinePolicy25appStateControllerFactory10targetType13prerequisitesAC9JetEngine3BagV0G0V_AA0shI0VSgAA0aklM0_pAC06TargetO0OSayAI7JSStackC12PrerequisiteOGAI15BaseObjectGraphCYaKctcfC") } //@_$s11AppStoreKit14ASKBootstrapV2V10bagProfile0F13OfflinePolicy25appStateControllerFactory10targetType13prerequisitesAC9JetEngine3BagV0G0V_AA0shI0VSgAA0aklM0_pAC06TargetO0OSayAI7JSStackC12PrerequisiteOGAI15BaseObjectGraphCYaKctcfC
-	public func withMetricsEventRecorder(_ p0: (any JetEngine.MetricsEventRecorder)?) -> AppStoreKit.ASKBootstrapV2 { notWritten("_$s11AppStoreKit14ASKBootstrapV2V24withMetricsEventRecorderyAC9JetEngine0ghI0_pSgF") } //@_$s11AppStoreKit14ASKBootstrapV2V24withMetricsEventRecorderyAC9JetEngine0ghI0_pSgF
-	public func start() -> JetEngine.Promise<JetEngine.BaseObjectGraph> { notWritten("_$s11AppStoreKit14ASKBootstrapV2V5start9JetEngine7PromiseCyAE15BaseObjectGraphCGyF") } //@_$s11AppStoreKit14ASKBootstrapV2V5start9JetEngine7PromiseCyAE15BaseObjectGraphCGyF
+	private let _bagProfile: JetEngine.Bag.Profile
+	private let _bagOfflinePolicy: AppStoreKit.BagOfflinePolicy?
+	private let _appStateControllerFactory: any AppStoreKit.AppStateControllerFactory
+	private let _targetType: AppStoreKit.ASKBootstrapV2.TargetType
+	private let _prerequisites: (JetEngine.BaseObjectGraph) async throws -> [JetEngine.JSStack.Prerequisite]
+	private var _metricsEventRecorder: (any JetEngine.MetricsEventRecorder)?
+	//@B _$s11AppStoreKit14ASKBootstrapV2V03appB18TokenServiceClientSSvgZ
+	public static var appStoreTokenServiceClient: Swift.String { get {
+	return "appstore"
+	} }
+	//@E _$s11AppStoreKit14ASKBootstrapV2V03appB18TokenServiceClientSSvgZ
+	//@B _$s11AppStoreKit14ASKBootstrapV2V10bagProfile0F13OfflinePolicy25appStateControllerFactory10targetType13prerequisitesAC9JetEngine3BagV0G0V_AA0shI0VSgAA0aklM0_pAC06TargetO0OSayAI7JSStackC12PrerequisiteOGAI15BaseObjectGraphCYaKctcfC
+	public init(bagProfile p0: JetEngine.Bag.Profile, bagOfflinePolicy p1: AppStoreKit.BagOfflinePolicy?, appStateControllerFactory p2: any AppStoreKit.AppStateControllerFactory, targetType p3: AppStoreKit.ASKBootstrapV2.TargetType, prerequisites p4: @escaping (JetEngine.BaseObjectGraph) async throws -> [JetEngine.JSStack.Prerequisite]) {
+	self._bagProfile = p0
+	self._bagOfflinePolicy = p1
+	self._appStateControllerFactory = p2
+	self._targetType = p3
+	self._prerequisites = p4
+	self._metricsEventRecorder = nil
+	}
+	//@E _$s11AppStoreKit14ASKBootstrapV2V10bagProfile0F13OfflinePolicy25appStateControllerFactory10targetType13prerequisitesAC9JetEngine3BagV0G0V_AA0shI0VSgAA0aklM0_pAC06TargetO0OSayAI7JSStackC12PrerequisiteOGAI15BaseObjectGraphCYaKctcfC
+	//@B _$s11AppStoreKit14ASKBootstrapV2V24withMetricsEventRecorderyAC9JetEngine0ghI0_pSgF
+	public func withMetricsEventRecorder(_ p0: (any JetEngine.MetricsEventRecorder)?) -> AppStoreKit.ASKBootstrapV2 {
+	var copy = self
+	copy._metricsEventRecorder = p0
+	return copy
+	}
+	//@E _$s11AppStoreKit14ASKBootstrapV2V24withMetricsEventRecorderyAC9JetEngine0ghI0_pSgF
+	//@B _$s11AppStoreKit14ASKBootstrapV2V5start9JetEngine7PromiseCyAE15BaseObjectGraphCGyF
+	public func start() -> JetEngine.Promise<JetEngine.BaseObjectGraph> {
+	return JetEngine.Promise<JetEngine.BaseObjectGraph>(error: NSError(
+	    domain: "AppStoreKit",
+	    code: 1,
+	    userInfo: [NSLocalizedDescriptionKey: "The App Store service is unavailable in Darling."]
+	))
+	}
+	//@E _$s11AppStoreKit14ASKBootstrapV2V5start9JetEngine7PromiseCyAE15BaseObjectGraphCGyF
 	public enum TargetType { //@H type:ASKBootstrapV2.TargetType
 		case app //@_$s11AppStoreKit14ASKBootstrapV2V10TargetTypeO3appyA2EmFWC
 	}

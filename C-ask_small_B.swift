@@ -156,10 +156,60 @@ open class BaseView: NSView { //@H type:BaseView
 }
 
 open class BootstrapPendingClosuresHandler { //@H type:BootstrapPendingClosuresHandler
-	public final func hasClosures(pending p0: AppStoreKit.BootstrapPhase) -> Swift.Bool { notWritten("_$s11AppStoreKit31BootstrapPendingClosuresHandlerC03hasF07pendingSbAA0D5PhaseO_tF") } //@_$s11AppStoreKit31BootstrapPendingClosuresHandlerC03hasF07pendingSbAA0D5PhaseO_tF
-	public final func didComplete(bootstrapPhase p0: AppStoreKit.BootstrapPhase) { notWritten("_$s11AppStoreKit31BootstrapPendingClosuresHandlerC11didComplete14bootstrapPhaseyAA0dK0O_tF") } //@_$s11AppStoreKit31BootstrapPendingClosuresHandlerC11didComplete14bootstrapPhaseyAA0dK0O_tF
-	public final func performClosure(after p0: AppStoreKit.BootstrapPhase, priority p1: Swift.Int, canPerformImmediately p2: Swift.Bool, name p3: Swift.String?, isStartup p4: Swift.Bool, closure p5: @escaping () -> ()) { notWritten("_$s11AppStoreKit31BootstrapPendingClosuresHandlerC14performClosure5after8priority21canPerformImmediately4name9isStartup7closureyAA0D5PhaseO_SiSbSSSgSbyyctF") } //@_$s11AppStoreKit31BootstrapPendingClosuresHandlerC14performClosure5after8priority21canPerformImmediately4name9isStartup7closureyAA0D5PhaseO_SiSbSSSgSbyyctF
-	public init() { notWritten("_$s11AppStoreKit31BootstrapPendingClosuresHandlerCACycfc") } //@_$s11AppStoreKit31BootstrapPendingClosuresHandlerCACycfc
+	private let _lock = NSLock()
+	private var _completed = Set<Int>()
+	private var _pending: [(phase: Int, priority: Int, closure: () -> Void)] = []
+	private static func _phaseKey(_ phase: AppStoreKit.BootstrapPhase) -> Int {
+	    switch phase {
+	    case .initialBootstrap: return 0
+	    case .onboarding: return 1
+	    case .presentingContent: return 2
+	    }
+	}
+	//@B _$s11AppStoreKit31BootstrapPendingClosuresHandlerC03hasF07pendingSbAA0D5PhaseO_tF
+	public final func hasClosures(pending p0: AppStoreKit.BootstrapPhase) -> Swift.Bool {
+	let key = Self._phaseKey(p0)
+	_lock.lock()
+	defer { _lock.unlock() }
+	return _pending.contains { $0.phase == key }
+	}
+	//@E _$s11AppStoreKit31BootstrapPendingClosuresHandlerC03hasF07pendingSbAA0D5PhaseO_tF
+	//@B _$s11AppStoreKit31BootstrapPendingClosuresHandlerC11didComplete14bootstrapPhaseyAA0dK0O_tF
+	public final func didComplete(bootstrapPhase p0: AppStoreKit.BootstrapPhase) {
+	let key = Self._phaseKey(p0)
+	_lock.lock()
+	_completed.insert(key)
+	let toRun = _pending.filter { $0.phase == key }.sorted { $0.priority > $1.priority }
+	_pending.removeAll { $0.phase == key }
+	_lock.unlock()
+	for item in toRun {
+	    item.closure()
+	}
+	}
+	//@E _$s11AppStoreKit31BootstrapPendingClosuresHandlerC11didComplete14bootstrapPhaseyAA0dK0O_tF
+	//@B _$s11AppStoreKit31BootstrapPendingClosuresHandlerC14performClosure5after8priority21canPerformImmediately4name9isStartup7closureyAA0D5PhaseO_SiSbSSSgSbyyctF
+	public final func performClosure(after p0: AppStoreKit.BootstrapPhase, priority p1: Swift.Int, canPerformImmediately p2: Swift.Bool, name p3: Swift.String?, isStartup p4: Swift.Bool, closure p5: @escaping () -> ()) {
+	let key = Self._phaseKey(p0)
+	_lock.lock()
+	let alreadyDone = _completed.contains(key)
+	if !alreadyDone {
+	    _pending.append((phase: key, priority: p1, closure: p5))
+	}
+	_lock.unlock()
+	if alreadyDone {
+	    if p2 {
+	        p5()
+	    } else {
+	        DispatchQueue.main.async(execute: p5)
+	    }
+	}
+	}
+	//@E _$s11AppStoreKit31BootstrapPendingClosuresHandlerC14performClosure5after8priority21canPerformImmediately4name9isStartup7closureyAA0D5PhaseO_SiSbSSSgSbyyctF
+	//@B _$s11AppStoreKit31BootstrapPendingClosuresHandlerCACycfc
+	public init() {
+	// Initialized with empty state.
+	}
+	//@E _$s11AppStoreKit31BootstrapPendingClosuresHandlerCACycfc
 }
 
 public enum BootstrapPhase { //@H type:BootstrapPhase
@@ -169,9 +219,27 @@ public enum BootstrapPhase { //@H type:BootstrapPhase
 }
 
 open class Box<T0_0> { //@H type:Box
-	public final func read<T1_0>(with p0: (T0_0) -> T1_0) -> T1_0 { notWritten("_$s11AppStoreKit3BoxC4read4withqd__qd__xXE_tlF") } //@_$s11AppStoreKit3BoxC4read4withqd__qd__xXE_tlF
-	public init(value p0: T0_0) { notWritten("_$s11AppStoreKit3BoxC5valueACyxGx_tcfc") } //@_$s11AppStoreKit3BoxC5valueACyxGx_tcfc
-	public final func write(with p0: (inout T0_0) -> ()) { notWritten("_$s11AppStoreKit3BoxC5write4withyyxzXE_tF") } //@_$s11AppStoreKit3BoxC5write4withyyxzXE_tF
+	private let _lock = NSLock()
+	private var _value: T0_0
+	//@B _$s11AppStoreKit3BoxC4read4withqd__qd__xXE_tlF
+	public final func read<T1_0>(with p0: (T0_0) -> T1_0) -> T1_0 {
+	_lock.lock()
+	defer { _lock.unlock() }
+	return p0(_value)
+	}
+	//@E _$s11AppStoreKit3BoxC4read4withqd__qd__xXE_tlF
+	//@B _$s11AppStoreKit3BoxC5valueACyxGx_tcfc
+	public init(value p0: T0_0) {
+	self._value = p0
+	}
+	//@E _$s11AppStoreKit3BoxC5valueACyxGx_tcfc
+	//@B _$s11AppStoreKit3BoxC5write4withyyxzXE_tF
+	public final func write(with p0: (inout T0_0) -> ()) {
+	_lock.lock()
+	defer { _lock.unlock() }
+	p0(&_value)
+	}
+	//@E _$s11AppStoreKit3BoxC5write4withyyxzXE_tF
 }
 
 public struct BreakoutDetailsDisplayProperties { //@H type:BreakoutDetailsDisplayProperties
