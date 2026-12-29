@@ -1,0 +1,28 @@
+name: probe
+on:
+  push:
+    branches: ['ci-proof/fontbook-probe174']
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cp t.swift main.swift
+          mkdir -p PickerProbe.app/Contents/MacOS
+          swiftc -swift-version 5 -suppress-warnings main.swift -o PickerProbe.app/Contents/MacOS/PickerProbe
+          plutil -create xml1 PickerProbe.app/Contents/Info.plist
+          plutil -insert CFBundleExecutable -string PickerProbe PickerProbe.app/Contents/Info.plist
+          plutil -insert CFBundleIdentifier -string org.example.pickerprobe PickerProbe.app/Contents/Info.plist
+          plutil -insert CFBundlePackageType -string APPL PickerProbe.app/Contents/Info.plist
+          codesign -s - PickerProbe.app
+          : > out
+          open -W -n --stdout "$PWD/out" --stderr "$PWD/out" PickerProbe.app || echo "open: $?"
+          echo "PROBE real"; cat out
