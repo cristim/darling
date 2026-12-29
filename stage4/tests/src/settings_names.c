@@ -15,7 +15,6 @@ static const char *const names[] = {
 	"$s8Settings0A10SearchItemC8keywordsSaySDyS2SGGSgvg",
 	"$s8Settings0A10SearchItemCMa",
 	"$s8Settings0A10SearchItemCMn",
-	"$s8Settings0A14NavigationPathC9pathToken7SwiftUI0cE0Ovg",
 	"$s8Settings0A14NavigationPathCMa",
 	"$s8Settings0A14NavigationPathCMn",
 	"$s8Settings0A17ExtensionHostViewV10controllerAcA0abcD10ControllerC_tcfC",

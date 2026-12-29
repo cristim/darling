@@ -1,6 +1,6 @@
 # Settings.framework provenance
 
-There is no public documentation. The names are the 90 that applications import; they give every type and
+There is no public documentation. The names are the 89 that applications import; they give every type and
 signature. Behaviour was observed from outside, through those names and the Objective-C and Swift runtimes, on
 macOS 26 (x86_64, hosted runners): `tests/src/settings_behaviour.swift` and `tests/src/settings_names.c` run
 there against Apple's framework.
@@ -19,7 +19,6 @@ there against Apple's framework.
 | Identifier, name, bundle and attributes of a `SettingsExtension` | unknown how they are read: empty, `nil` |
 | `SettingsService`, the host controller and views, `SettingsExtensionAccessoryView` | guess: no pane can be hosted, so every request answers "unavailable" at once |
 | `NavigationToken.isEqualToTokenPath` compares identity | guess |
-| `SettingsNavigationPath.pathToken` is an empty list of tokens | guess |
 | `NSSecureCoding` of the other `NSObject` classes, `Identifiable` of `SidebarItem` and `SettingsExtension`, `View` of the accessory view | on macOS, missing here: no imported name |
 | Log format of `Log.notice` | guess |
 | Dylib versions `1.0.0` | guess |

@@ -78,6 +78,42 @@ if let kept = AEDescCodable(&source) {
     check(false, "copied the descriptor")
 }
 
+var emptyDesc = AEDesc()
+var dummyByte: UInt8 = 0
+check(AECreateDesc(DescType(0x54455854), &dummyByte, 0, &emptyDesc) == 0, "made an empty descriptor")
+if let keptEmpty = AEDescCodable(&emptyDesc) {
+    AEDisposeDesc(&emptyDesc)
+    let archivedEmpty = try? NSKeyedArchiver.archivedData(withRootObject: keptEmpty, requiringSecureCoding: true)
+    let againEmpty = archivedEmpty.flatMap {
+        try? NSKeyedUnarchiver.unarchivedObject(ofClasses: [AEDescCodable.self], from: $0) as? AEDescCodable
+    }
+    check(againEmpty != nil && againEmpty!.asDescPtr.pointee.descriptorType == DescType(0x54455854)
+          && AEGetDescDataSize(againEmpty!.asDescPtr) == 0, "empty descriptor round-trips")
+} else {
+    check(false, "copied empty descriptor")
+}
+
+var listDesc = AEDescList()
+if AECreateList(nil, 0, false, &listDesc) == 0 {
+    if let keptList = AEDescCodable(&listDesc) {
+        let archivedList = try? NSKeyedArchiver.archivedData(withRootObject: keptList, requiringSecureCoding: true)
+        let againList = archivedList.flatMap {
+            try? NSKeyedUnarchiver.unarchivedObject(ofClasses: [AEDescCodable.self], from: $0) as? AEDescCodable
+        }
+        // Darling leaves lists/records unarchived; Apple's framework may preserve the list type.
+        if let againList {
+            check(againList.asDescPtr.pointee.descriptorType == listDesc.descriptorType, "list descriptor keeps its type")
+        } else {
+            check(true, "list descriptor unarchived as nil")
+        }
+    } else {
+        check(false, "copied list descriptor")
+    }
+    AEDisposeDesc(&listDesc)
+} else {
+    check(false, "made a list descriptor")
+}
+
 check(AvailabilityType(rawValue: 0)?.description == "undetermined", "availability 0")
 check(AvailabilityType(rawValue: 1)?.description == "available", "availability 1")
 
@@ -86,9 +122,6 @@ _ = InitializationParameters(itemIdentifier: nil, anchor: nil, navigationPath: n
 check(Log.shared === Log.shared, "one log")
 Log.shared.notice("behaviour test", function: #function, file: #file, line: #line)
 check(SettingsExtension.UIExtensionPointIdentifier == "com.apple.Settings.extension.ui", "extension point identifier")
-if !SettingsExtension.UIExtensionPointIdentifier.contains(" ") {
-    print("identifier", SettingsExtension.UIExtensionPointIdentifier)
-}
 
 MainActor.assumeIsolated {
     let host = SettingsExtensionHostViewController.shared

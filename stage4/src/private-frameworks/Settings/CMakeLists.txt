@@ -15,6 +15,9 @@ generate_sdk_framework(Settings
 	PRIVATE
 )
 
+# The framework exists only for 64-bit processes, so no 32-bit slice is built.
+set(DARLING_LIB_64BIT_ONLY TRUE)
+
 if (SWIFT_TOOLCHAIN_FOUND AND BUILD_TARGET_64BIT AND TARGET swiftSwiftUI)
 	set(DARLING_SWIFT_STDLIB_MODULES "${DARLING_TOP_DIRECTORY}/src/external/swift/stdlib-modules")
 	set(DARLING_SWIFT_RUNTIME_DIR "${DARLING_TOP_DIRECTORY}/src/external/swift")
@@ -24,9 +27,9 @@ if (SWIFT_TOOLCHAIN_FOUND AND BUILD_TARGET_64BIT AND TARGET swiftSwiftUI)
 		PRIVATE_FRAMEWORK
 		SOURCES
 			src/Data.swift
+			src/AEDescCodable.swift
 			src/Extension.swift
 			src/Host.swift
-			src/PathToken.swift
 		MODULES
 			SwiftUI
 			AppKit
@@ -37,8 +40,6 @@ if (SWIFT_TOOLCHAIN_FOUND AND BUILD_TARGET_64BIT AND TARGET swiftSwiftUI)
 			-Xcc -fmodule-map-file=${DARLING_TOP_DIRECTORY}/src/external/swift/overlays/shims/overlay-shims.modulemap
 			-Xcc -fmodule-map-file=${CMAKE_CURRENT_SOURCE_DIR}/shims/module.modulemap
 			-Xcc -I${DARLING_TOP_DIRECTORY}/src/private-frameworks/IconServices/include
-		LINK_FLAGS
-			"\"-Wl,-L,${CMAKE_BINARY_DIR}/src/external/swift\""
 		LIBRARIES AppKit CoreServices Foundation IconServices
 	)
 else()

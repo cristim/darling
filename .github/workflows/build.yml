@@ -27,10 +27,9 @@ jobs:
           .git/modules/src/external/swift/lfs
         key: lfs-${{ env.KEY }}
     - run: git -C src/external/icu lfs pull && git -C src/external/swift lfs pull
-    - name: Apply Settings and PathToken
+    - name: Apply Settings (stages 1-4, 89 names)
       run: |
-        cp -R overlay/new/. .
-        git -C src/external/OpenSwiftUI apply --include='Sources/*' "$PWD/overlay/.ci/pathtoken.diff"
+        cp -R overlay/stage4/. .
         git status --short
     - name: Dependencies
       run: |
