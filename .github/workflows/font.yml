@@ -11,5 +11,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          clang -Wno-everything -fno-objc-arc -framework AppKit -framework CoreText -framework OpenGL -framework QuartzCore -o probe probe.m
+          clang -Wno-everything -fno-objc-arc -framework AppKit -framework CoreText -framework OpenGL -framework QuartzCore -framework NetworkExtension -o probe probe.m
           perl -e 'alarm 60; exec @ARGV' ./probe; echo "LAST exit $?"
