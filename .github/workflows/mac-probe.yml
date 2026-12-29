@@ -1,0 +1,25 @@
+name: mac-probe
+on:
+  push:
+    branches: ['ci-proof/urlbytes-bin']
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set +e
+          mkdir -p art
+          for a in x86_64 arm64; do
+            xcrun swiftc -swift-version 5 -target $a-apple-macos13.0 urlsession_bytes.swift -o art/urlsession_bytes.$a 2>&1 | sed "s/^/SY $a /"
+            echo "SY build $a rc=${PIPESTATUS[0]}"
+            [ -f art/urlsession_bytes.$a ] && gzip -9 art/urlsession_bytes.$a
+          done
+          ls -la art | sed 's/^/SY /'
+      - uses: actions/upload-artifact@v4
+        with: { name: urlbytes-bin, path: art, retention-days: 3 }
