@@ -11,11 +11,13 @@ jobs:
     timeout-minutes: 120
     steps:
     - uses: actions/checkout@v4
+      with: {repository: darlinghq/darling, ref: e4e660a12bd3a1a376c958fca00aa40ae084d40c, persist-credentials: false}
+    - uses: actions/checkout@v4
+      with: {path: overlay, persist-credentials: false}
     - name: Submodules
       env:
         GIT_LFS_SKIP_SMUDGE: 1
       run: |
-        git config --global url."https://github.com/darlinghq/".insteadOf "https://github.com/${{ github.repository_owner }}/"
         git submodule update --init --recursive --depth 1 --jobs 8
         echo "KEY=$(git rev-parse HEAD:src/external/icu)-$(git rev-parse HEAD:src/external/swift)" >> "$GITHUB_ENV"
     - uses: actions/cache@v4
@@ -25,13 +27,16 @@ jobs:
           .git/modules/src/external/swift/lfs
         key: lfs-${{ env.KEY }}
     - run: git -C src/external/icu lfs pull && git -C src/external/swift lfs pull
+    - name: Apply Settings and PathToken
+      run: |
+        cp -R overlay/new/. .
+        git -C src/external/OpenSwiftUI apply --include='Sources/*' "$PWD/overlay/.ci/pathtoken.diff"
+        git status --short
     - name: Dependencies
       run: |
-        sudo apt-get update && sudo apt-get install devscripts equivs debhelper ninja-build llvm
+        sudo apt-get update && sudo apt-get install -y devscripts equivs debhelper ninja-build llvm
         sudo mk-build-deps -i -r -t "apt-get --no-install-recommends -y" debian/control
         sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
-    - name: PathToken
-      run: git -C src/external/OpenSwiftUI apply --include='Sources/*' "$PWD/.ci/pathtoken.diff"
     - name: Build
       run: |
         cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
