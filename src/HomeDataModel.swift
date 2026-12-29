@@ -3,6 +3,7 @@
 
 public import FeatureFlags
 public import Foundation
+// Exposed via shim until HomeKit ships its own Clang/Swift module headers.
 public import HomeDataModelShims
 public import os
 
