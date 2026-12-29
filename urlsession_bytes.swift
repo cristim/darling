@@ -32,7 +32,10 @@ final class Server: @unchecked Sendable {
         Thread.detachNewThread { [unowned self] in
             while true {
                 let client = accept(server, nil, nil)
-                if client < 0 { return }
+                if client < 0 {
+                    if errno == EINTR { continue }
+                    return
+                }
                 Thread.detachNewThread { self.answer(client) }
             }
         }
@@ -44,6 +47,13 @@ final class Server: @unchecked Sendable {
         let words = String(decoding: request[0..<max(count, 0)], as: UTF8.self).split(separator: " ")
         guard words.count > 1 else { close(client); return }
         let path = String(words[1])
+        if path.hasPrefix("/slowhead/") {
+            accepted(path).signal()
+            while read(client, &request, request.count) > 0 {}
+            closed(path).signal()
+            close(client)
+            return
+        }
         // Without a Content-Type macOS holds the response back to guess one.
         let answer = "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Length: \(path.hasPrefix("/whole/") ? 5 : 100)\r\nConnection: close\r\n\r\nhello"
         _ = answer.withCString { write(client, $0, strlen($0)) }
@@ -56,6 +66,16 @@ final class Server: @unchecked Sendable {
         close(client)
     }
 
+    private var arrivals: [String: DispatchSemaphore] = [:]
+
+    private func accepted(_ path: String) -> DispatchSemaphore {
+        lock.lock()
+        defer { lock.unlock() }
+        let arrived = arrivals[path] ?? DispatchSemaphore(value: 0)
+        arrivals[path] = arrived
+        return arrived
+    }
+
     private func closed(_ path: String) -> DispatchSemaphore {
         lock.lock()
         defer { lock.unlock() }
@@ -64,6 +84,7 @@ final class Server: @unchecked Sendable {
         return end
     }
 
+    func clientArrived(_ path: String) -> Bool { accepted(path).wait(timeout: .now() + 10) == .success }
     func clientClosed(_ path: String) -> Bool { closed(path).wait(timeout: .now() + 15) == .success }
     func url(_ path: String) -> URL { URL(string: "http://127.0.0.1:\(port)\(path)")! }
 }
@@ -138,7 +159,7 @@ do {
 do {
     let (bytes, _) = try await session.bytes(from: server.url("/waiting"))
     let (reader, task) = reading(bytes, first: 5, afterCancel: false)
-    _ = signalled(reader.ready)
+    check(signalled(reader.ready), "reader ready for /waiting")
     sleep(1) // nothing tells that the reader is suspended; it only has to make its next call
     task.cancel()
     check(reader.ended() && reader.urlCancelled, "cancelling a task that waits for a byte ends the wait with URLError.cancelled")
@@ -147,11 +168,50 @@ do {
 for (path, first, left) in [("/cancelled", 5, 0), ("/buffered", 1, 4)] {
     let (bytes, _) = try await session.bytes(from: server.url(path))
     let (reader, task) = reading(bytes, first: first, afterCancel: true)
-    _ = signalled(reader.ready)
+    check(signalled(reader.ready), "reader ready for \(path)")
     task.cancel()
     check(reader.ended() && reader.error is CancellationError && reader.count == left,
           "a task cancelled before it needs bytes gets the \(left) it has, then CancellationError")
     check(bytes.task.state == .running, "and the download goes on")
+}
+do {
+    let reader = Reader()
+    let task = Task.detached {
+        do { _ = try await session.bytes(from: server.url("/slowhead/cancel")) } catch { reader.error = error }
+        reader.finish()
+    }
+    check(server.clientArrived("/slowhead/cancel"), "slowhead request arrived")
+    task.cancel()
+    check(reader.ended() && reader.urlCancelled, "cancelling bytes(from:) while waiting for headers throws URLError.cancelled")
+    check(server.clientClosed("/slowhead/cancel"), "and cancels the header wait request")
+}
+do {
+    let reader = Reader()
+    let ready = DispatchSemaphore(value: 0)
+    let task = Task.detached {
+        ready.signal()
+        while !Task.isCancelled { await Task.yield() }
+        do { _ = try await session.bytes(from: server.url("/slowhead/precancel")) } catch { reader.error = error }
+        reader.finish()
+    }
+    check(signalled(ready), "precancel task started")
+    task.cancel()
+    check(reader.ended() && reader.urlCancelled, "a pre-cancelled bytes(from:) throws URLError.cancelled")
+}
+do {
+    let reader = Reader()
+    let ready = DispatchSemaphore(value: 0)
+    let task = Task.detached {
+        ready.signal()
+        while !Task.isCancelled { await Task.yield() }
+        do {
+            for try await _ in URL(fileURLWithPath: "/nonexistent/darling-precancel-check").resourceBytes {}
+        } catch { reader.error = error }
+        reader.finish()
+    }
+    check(signalled(ready), "resourceBytes precancel task started")
+    task.cancel()
+    check(reader.ended() && reader.error is CancellationError, "a pre-cancelled resourceBytes throws CancellationError before opening")
 }
 
 /// Leaves a loop over the bytes after the first one.
@@ -189,7 +249,7 @@ do {
 }
 do {
     let (reader, task) = reading(server.url("/resource/waiting").resourceBytes, first: 5, afterCancel: false)
-    _ = signalled(reader.ready)
+    check(signalled(reader.ready), "reader ready for /resource/waiting")
     sleep(1)
     task.cancel()
     check(reader.ended() && reader.urlCancelled, "cancelling a wait on resourceBytes ends it with URLError.cancelled")

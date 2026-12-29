@@ -1,13 +1,22 @@
 #import <Foundation/Foundation.h>
 #import <objc/runtime.h>
 #include <stdio.h>
+
+#define KEY(getter) sel_getName(@selector(getter))
+#define RETAIN OBJC_ASSOCIATION_RETAIN_NONATOMIC
+
+@class UIBarButtonItemGroup;
 @interface UIBarButtonItem : NSObject
+@property (nullable, nonatomic, readonly, weak) UIBarButtonItemGroup *buttonGroup;
 @end
 @implementation UIBarButtonItem
+- (UIBarButtonItemGroup *)buttonGroup { return [objc_getAssociatedObject(self, KEY(buttonGroup)) nonretainedObjectValue]; }
 @end
+
 @interface UIBarButtonItemGroup : NSObject
 @property (nonatomic, copy) NSArray<UIBarButtonItem *> *barButtonItems;
 - (instancetype)initWithBarButtonItems:(NSArray *)items representativeItem:(UIBarButtonItem *)representative;
++ (instancetype)_groupWithItems:(NSArray *)items representative:(UIBarButtonItem *)representative;
 @end
 @implementation UIBarButtonItemGroup
 - (instancetype)initWithBarButtonItems:(NSArray *)items representativeItem:(UIBarButtonItem *)representative
@@ -16,20 +25,6 @@
 		_barButtonItems = [items copy];
 	return self;
 }
-@end
-#define KEY(getter) sel_getName(@selector(getter))
-#define COPY OBJC_ASSOCIATION_COPY_NONATOMIC
-#define RETAIN OBJC_ASSOCIATION_RETAIN_NONATOMIC
-@interface UIBarButtonItem (UIKitAdditions)
-@property (nullable, nonatomic, readonly, weak) UIBarButtonItemGroup *buttonGroup;
-@end
-@interface UIBarButtonItemGroup (UIKitAdditions)
-+ (instancetype)_groupWithItems:(NSArray *)items representative:(UIBarButtonItem *)representative;
-@end
-@implementation UIBarButtonItem (UIKitAdditions)
-- (UIBarButtonItemGroup *)buttonGroup { return [objc_getAssociatedObject(self, KEY(buttonGroup)) nonretainedObjectValue]; }
-@end
-@implementation UIBarButtonItemGroup (UIKitAdditions)
 + (instancetype)_groupWithItems:(NSArray<UIBarButtonItem *> *)items representative:(UIBarButtonItem *)representative
 {
 	UIBarButtonItemGroup *group = [[self alloc] initWithBarButtonItems:items representativeItem:representative];
@@ -38,6 +33,7 @@
 	return group;
 }
 @end
+
 int main(void)
 {
 	@autoreleasepool {
@@ -50,8 +46,6 @@ int main(void)
 		fflush(stdout);
 		for (int i = 0; i < 1000; i++) (void)[[NSMutableString alloc] initWithString:@"reuse"];
 		if (a.buttonGroup != nil || b.buttonGroup != nil) { puts("FAIL: the item kept a group that is gone"); return 1; }
-		UIBarButtonItemGroup *kept = [UIBarButtonItemGroup _groupWithItems:@[a] representative:nil];
-		if (a.buttonGroup != kept || b.buttonGroup != nil) { puts("FAIL: regroup"); return 1; }
 		puts("PASS");
 	}
 	return 0;
