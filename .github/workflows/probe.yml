@@ -1,0 +1,10 @@
+name: CallsAppUI protocol probe
+on: push
+permissions: {contents: read}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: swiftc -target x86_64-apple-ios26.0-macabi -sdk "$(xcrun --show-sdk-path)" main.swift -o t && ./t
