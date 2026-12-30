@@ -720,11 +720,13 @@ CONTACTSFOUNDATION_FWD_CLASS(CNMapObservable)
 
 // SPI. GUESS: _cn_each: invokes block once per element in order (no-op when block is nil);
 // _cn_compactMap: maps elements in order, dropping nil results (empty array when transform is nil);
-// _cn_map: maps elements in order, substituting [NSNull null] for nil results (empty array when transform is nil).
+// _cn_map: maps elements in order, substituting [NSNull null] for nil results (empty array when transform is nil);
+// _cn_filter: keeps elements in order where test returns YES (empty array when test is nil).
 @interface NSArray (ContactsFoundation)
 - (void)_cn_each:(void (^)(id object))block;
 - (NSArray *)_cn_compactMap:(id (^)(id object))transform;
 - (NSArray *)_cn_map:(id (^)(id object))transform;
+- (NSArray *)_cn_filter:(BOOL (^)(id object))test;
 @end
 
 @implementation NSArray (ContactsFoundation)
@@ -753,6 +755,17 @@ CONTACTSFOUNDATION_FWD_CLASS(CNMapObservable)
 	for (id object in self) {
 		id mapped = transform(object);
 		[result addObject:(mapped != nil ? mapped : [NSNull null])];
+	}
+	return [NSArray arrayWithArray:result];
+}
+
+- (NSArray *)_cn_filter:(BOOL (^)(id object))test {
+	if (!test) return [NSArray array];
+	NSMutableArray *result = [NSMutableArray array];
+	for (id object in self) {
+		if (test(object)) {
+			[result addObject:object];
+		}
 	}
 	return [NSArray arrayWithArray:result];
 }

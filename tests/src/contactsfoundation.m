@@ -1020,6 +1020,7 @@ static int check_wrapped_dictionary(void)
 - (void)_cn_each:(void (^)(id object))block;
 - (NSArray *)_cn_compactMap:(id (^)(id object))transform;
 - (NSArray *)_cn_map:(id (^)(id object))transform;
+- (NSArray *)_cn_filter:(BOOL (^)(id object))test;
 @end
 
 @interface CNTestCustomArray : NSArray {
@@ -1285,6 +1286,80 @@ static int check_nsarray_map(const void *fbase)
 	return f;
 }
 
+static int check_nsarray_filter(const void *fbase)
+{
+	int f = 0;
+	SEL sel = @selector(_cn_filter:);
+	Method m = class_getInstanceMethod([NSArray class], sel);
+	IMP imp = m ? method_getImplementation(m) : NULL;
+	Dl_info di; memset(&di, 0, sizeof(di));
+	if (!imp || dladdr((const void *)imp, &di) == 0 || di.dli_fbase != fbase) {
+		fprintf(stderr, "FAIL -[NSArray _cn_filter:] owner\n"); ++f;
+	}
+	if (!imp) return f;
+
+	NSArray *imm = [NSArray arrayWithObjects:@"a", @"drop", @"b", @"drop", @"a", nil];
+	NSArray *kept = [imm _cn_filter:^BOOL(id obj) { return ![obj isEqual:@"drop"]; }];
+	NSArray *wantImm = [NSArray arrayWithObjects:@"a", @"b", @"a", nil];
+	if (![kept isEqualToArray:wantImm] || [kept isKindOfClass:[NSMutableArray class]]) {
+		fprintf(stderr, "FAIL -[NSArray _cn_filter:] immutable filter\n"); ++f;
+	}
+
+	NSMutableArray *mut = [NSMutableArray arrayWithObjects:@1, @2, @3, @4, nil];
+	NSArray *evens = [mut _cn_filter:^BOOL(id obj) { return ([obj integerValue] % 2) == 0; }];
+	NSArray *wantMut = [NSArray arrayWithObjects:@2, @4, nil];
+	if (![evens isEqualToArray:wantMut] || [evens isKindOfClass:[NSMutableArray class]]) {
+		fprintf(stderr, "FAIL -[NSArray _cn_filter:] mutable returns immutable\n"); ++f;
+	}
+
+	NSArray *none = [imm _cn_filter:^BOOL(id obj) { (void)obj; return NO; }];
+	if (!none || [none count] != 0 || [none isKindOfClass:[NSMutableArray class]]) {
+		fprintf(stderr, "FAIL -[NSArray _cn_filter:] none match\n"); ++f;
+	}
+
+	CNTestCustomArray *custom = [[[CNTestCustomArray alloc] initWithCount:20] autorelease];
+	NSArray *big = [custom _cn_filter:^BOOL(id obj) { return [obj unsignedIntegerValue] >= 15; }];
+	NSArray *wantBig = [NSArray arrayWithObjects:@15, @16, @17, @18, @19, nil];
+	if (![big isEqualToArray:wantBig] || [big isKindOfClass:[NSMutableArray class]]) {
+		fprintf(stderr, "FAIL -[NSArray _cn_filter:] custom subclass >16\n"); ++f;
+	}
+
+	NSArray *nested = [mut _cn_filter:^BOOL(id a) {
+		NSArray *sub = [mut _cn_filter:^BOOL(id b) { return [b integerValue] > [a integerValue]; }];
+		return [sub count] >= 2;
+	}];
+	if (![nested isEqualToArray:[NSArray arrayWithObjects:@1, @2, nil]]) {
+		fprintf(stderr, "FAIL -[NSArray _cn_filter:] re-entrant nested\n"); ++f;
+	}
+
+	__block int beforeThrow = 0;
+	int caught = 0;
+	@try {
+		(void)[imm _cn_filter:^BOOL(id obj) {
+			beforeThrow++;
+			if ([obj isEqual:@"drop"]) [NSException raise:@"CNTestFilterEx" format:@"stop"];
+			return YES;
+		}];
+	} @catch (NSException *ex) {
+		caught = [[ex name] isEqualToString:@"CNTestFilterEx"];
+	}
+	if (!caught || beforeThrow != 2) {
+		fprintf(stderr, "FAIL -[NSArray _cn_filter:] exception propagation\n"); ++f;
+	}
+
+	__block int emptyCalls = 0;
+	NSArray *emptyOut = [[NSMutableArray array] _cn_filter:^BOOL(id obj) { emptyCalls++; return obj != nil; }];
+	if (emptyCalls != 0 || !emptyOut || [emptyOut count] != 0 || [emptyOut isKindOfClass:[NSMutableArray class]]) {
+		fprintf(stderr, "FAIL -[NSArray _cn_filter:] empty array\n"); ++f;
+	}
+
+	NSArray *nilOut = [imm _cn_filter:nil];
+	if (!nilOut || [nilOut count] != 0 || [nilOut isKindOfClass:[NSMutableArray class]]) {
+		fprintf(stderr, "FAIL -[NSArray _cn_filter:] nil test\n"); ++f;
+	}
+	return f;
+}
+
 int main(void)
 {
 	@autoreleasepool {
@@ -1317,6 +1392,7 @@ int main(void)
 		f += check_nsarray_each(hdr);
 		f += check_nsarray_compact_map(hdr);
 		f += check_nsarray_map(hdr);
+		f += check_nsarray_filter(hdr);
 		int classes = 0;
 		for (int i = 0; i < kExpectedCount; ++i) {
 			if (strncmp(kExpectedSyms[i], "_OBJC_CLASS_$_", 14) != 0) continue;
