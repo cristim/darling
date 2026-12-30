@@ -1019,6 +1019,7 @@ static int check_wrapped_dictionary(void)
 @interface NSArray (ContactsFoundationTestSPI)
 - (void)_cn_each:(void (^)(id object))block;
 - (NSArray *)_cn_compactMap:(id (^)(id object))transform;
+- (NSArray *)_cn_map:(id (^)(id object))transform;
 @end
 
 @interface CNTestCustomArray : NSArray {
@@ -1201,6 +1202,89 @@ static int check_nsarray_compact_map(const void *fbase)
 	return f;
 }
 
+static int check_nsarray_map(const void *fbase)
+{
+	int f = 0;
+	SEL sel = @selector(_cn_map:);
+	Method m = class_getInstanceMethod([NSArray class], sel);
+	IMP imp = m ? method_getImplementation(m) : NULL;
+	Dl_info di; memset(&di, 0, sizeof(di));
+	if (!imp || dladdr((const void *)imp, &di) == 0 || di.dli_fbase != fbase) {
+		fprintf(stderr, "FAIL -[NSArray _cn_map:] owner\n"); ++f;
+	}
+	if (!imp) return f;
+
+	NSArray *imm = [NSArray arrayWithObjects:@"a", @"nullify", @"b", nil];
+	NSArray *mapped = [imm _cn_map:^id(id obj) {
+		if ([obj isEqual:@"nullify"]) return nil;
+		return [obj uppercaseString];
+	}];
+	NSArray *wantImm = [NSArray arrayWithObjects:@"A", [NSNull null], @"B", nil];
+	if (![mapped isEqualToArray:wantImm] || [mapped isKindOfClass:[NSMutableArray class]]) {
+		fprintf(stderr, "FAIL -[NSArray _cn_map:] immutable map + NSNull substitution\n"); ++f;
+	}
+
+	NSMutableArray *mut = [NSMutableArray arrayWithObjects:@"x", @"y", nil];
+	NSArray *mappedMut = [mut _cn_map:^id(id obj) { return [obj uppercaseString]; }];
+	NSArray *wantMut = [NSArray arrayWithObjects:@"X", @"Y", nil];
+	if (![mappedMut isEqualToArray:wantMut] || [mappedMut isKindOfClass:[NSMutableArray class]]) {
+		fprintf(stderr, "FAIL -[NSArray _cn_map:] mutable returns immutable\n"); ++f;
+	}
+
+	CNTestCustomArray *custom = [[[CNTestCustomArray alloc] initWithCount:20] autorelease];
+	NSArray *mappedCustom = [custom _cn_map:^id(id obj) {
+		NSUInteger v = [obj unsignedIntegerValue];
+		return (v % 2 == 0) ? [NSNumber numberWithUnsignedInteger:v + 100] : nil;
+	}];
+	if ([mappedCustom count] != 20) {
+		fprintf(stderr, "FAIL -[NSArray _cn_map:] custom subclass count\n"); ++f;
+	} else {
+		for (NSUInteger i = 0; i < 20; ++i) {
+			id want = (i % 2 == 0) ? (id)[NSNumber numberWithUnsignedInteger:i + 100] : (id)[NSNull null];
+			if (![[mappedCustom objectAtIndex:i] isEqual:want]) {
+				fprintf(stderr, "FAIL -[NSArray _cn_map:] custom subclass element\n"); ++f;
+				break;
+			}
+		}
+	}
+
+	NSArray *nested = [mut _cn_map:^id(id a) {
+		return [mut _cn_map:^id(id b) { return [a stringByAppendingString:b]; }];
+	}];
+	if ([nested count] != 2
+		|| ![[nested objectAtIndex:0] isEqualToArray:[NSArray arrayWithObjects:@"xx", @"xy", nil]]
+		|| ![[nested objectAtIndex:1] isEqualToArray:[NSArray arrayWithObjects:@"yx", @"yy", nil]]) {
+		fprintf(stderr, "FAIL -[NSArray _cn_map:] re-entrant nested\n"); ++f;
+	}
+
+	__block int beforeThrow = 0;
+	int caught = 0;
+	@try {
+		(void)[imm _cn_map:^id(id obj) {
+			beforeThrow++;
+			if ([obj isEqual:@"nullify"]) [NSException raise:@"CNTestMapEx" format:@"stop"];
+			return obj;
+		}];
+	} @catch (NSException *ex) {
+		caught = [[ex name] isEqualToString:@"CNTestMapEx"];
+	}
+	if (!caught || beforeThrow != 2) {
+		fprintf(stderr, "FAIL -[NSArray _cn_map:] exception propagation\n"); ++f;
+	}
+
+	__block int emptyCalls = 0;
+	NSArray *emptyOut = [[NSMutableArray array] _cn_map:^id(id obj) { emptyCalls++; return obj; }];
+	if (emptyCalls != 0 || !emptyOut || [emptyOut count] != 0 || [emptyOut isKindOfClass:[NSMutableArray class]]) {
+		fprintf(stderr, "FAIL -[NSArray _cn_map:] empty array\n"); ++f;
+	}
+
+	NSArray *nilOut = [imm _cn_map:nil];
+	if (!nilOut || [nilOut count] != 0 || [nilOut isKindOfClass:[NSMutableArray class]]) {
+		fprintf(stderr, "FAIL -[NSArray _cn_map:] nil transform\n"); ++f;
+	}
+	return f;
+}
+
 int main(void)
 {
 	@autoreleasepool {
@@ -1232,6 +1316,7 @@ int main(void)
 		f += check_wrapped_dictionary();
 		f += check_nsarray_each(hdr);
 		f += check_nsarray_compact_map(hdr);
+		f += check_nsarray_map(hdr);
 		int classes = 0;
 		for (int i = 0; i < kExpectedCount; ++i) {
 			if (strncmp(kExpectedSyms[i], "_OBJC_CLASS_$_", 14) != 0) continue;

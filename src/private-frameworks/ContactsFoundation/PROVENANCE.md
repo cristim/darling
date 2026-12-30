@@ -19,6 +19,7 @@ Minimal LP64 Darling forwarding-stub implementation (`version A`, `compatibility
 | `CNWrappedDictionary` concrete `NSDictionary` primitives (`init`, `initWithObjects:forKeys:count:`, `dealloc`, `count`, `objectForKey:`, `keyEnumerator`, `copyWithZone:`) and private `_underlyingDictionary` ivar | GUESS | Concrete `NSDictionary` class-cluster wrapper backed by an immutable `NSDictionary` snapshot while preserving stub forwarding for unimplemented selectors |
 | `-[NSArray(ContactsFoundation) _cn_each:]` | GUESS | Iterates elements in order and invokes the block for each element (no-op when block is `nil`) |
 | `-[NSArray(ContactsFoundation) _cn_compactMap:]` | GUESS | Maps elements through the transform block in order, omitting `nil` results (returns empty immutable array when transform is `nil`) |
+| `-[NSArray(ContactsFoundation) _cn_map:]` | GUESS | Maps elements through the transform block in order, substituting `[NSNull null]` for `nil` results (returns empty immutable array when transform is `nil`) |
 | Forwarding-stub behavior: an unknown method is logged and returns zero, and `errno` is kept | Rung 6 / GUESS | Darling repository convention (`<darling-stub-forwarding.h>`) |
 
 Zero exported ivars, properties, protocols, or methods beyond forwarding are fabricated, except the implemented items in the table above.
