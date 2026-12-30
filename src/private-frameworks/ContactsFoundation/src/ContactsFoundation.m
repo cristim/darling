@@ -718,9 +718,11 @@ CONTACTSFOUNDATION_FWD_CLASS(CNMapObservable)
 
 #undef CONTACTSFOUNDATION_FWD_CLASS
 
-// SPI. GUESS: invokes block once per element in order; no-op when block is nil.
+// SPI. GUESS: _cn_each: invokes block once per element in order (no-op when block is nil);
+// _cn_compactMap: maps elements in order, dropping nil results (empty array when transform is nil).
 @interface NSArray (ContactsFoundation)
 - (void)_cn_each:(void (^)(id object))block;
+- (NSArray *)_cn_compactMap:(id (^)(id object))transform;
 @end
 
 @implementation NSArray (ContactsFoundation)
@@ -729,5 +731,17 @@ CONTACTSFOUNDATION_FWD_CLASS(CNMapObservable)
 	for (id object in self) {
 		block(object);
 	}
+}
+
+- (NSArray *)_cn_compactMap:(id (^)(id object))transform {
+	if (!transform) return [NSArray array];
+	NSMutableArray *result = [NSMutableArray array];
+	for (id object in self) {
+		id mapped = transform(object);
+		if (mapped != nil) {
+			[result addObject:mapped];
+		}
+	}
+	return [NSArray arrayWithArray:result];
 }
 @end

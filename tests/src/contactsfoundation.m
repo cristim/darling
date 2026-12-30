@@ -1018,6 +1018,7 @@ static int check_wrapped_dictionary(void)
 
 @interface NSArray (ContactsFoundationTestSPI)
 - (void)_cn_each:(void (^)(id object))block;
+- (NSArray *)_cn_compactMap:(id (^)(id object))transform;
 @end
 
 @interface CNTestCustomArray : NSArray {
@@ -1108,6 +1109,98 @@ static int check_nsarray_each(const void *fbase)
 	return f;
 }
 
+static int check_nsarray_compact_map(const void *fbase)
+{
+	int f = 0;
+	SEL sel = @selector(_cn_compactMap:);
+	Method m = class_getInstanceMethod([NSArray class], sel);
+	IMP imp = m ? method_getImplementation(m) : NULL;
+	Dl_info di; memset(&di, 0, sizeof(di));
+	if (!imp || dladdr((const void *)imp, &di) == 0 || di.dli_fbase != fbase) {
+		fprintf(stderr, "FAIL -[NSArray _cn_compactMap:] owner\n"); ++f;
+	}
+	if (!imp) return f;
+
+	NSArray *imm = [NSArray arrayWithObjects:@"a", @"skip", @"b", @"c", nil];
+	NSArray *mapped = [imm _cn_compactMap:^id(id obj) {
+		if ([obj isEqual:@"skip"]) return nil;
+		return [obj uppercaseString];
+	}];
+	NSArray *wantImm = [NSArray arrayWithObjects:@"A", @"B", @"C", nil];
+	if (![mapped isEqualToArray:wantImm] || [mapped isKindOfClass:[NSMutableArray class]]) {
+		fprintf(stderr, "FAIL -[NSArray _cn_compactMap:] immutable filter+map\n"); ++f;
+	}
+
+	NSMutableArray *mut = [NSMutableArray arrayWithObjects:@"x", @"y", @"z", nil];
+	NSArray *mappedMut = [mut _cn_compactMap:^id(id obj) {
+		return [obj isEqual:@"y"] ? [NSNull null] : obj;
+	}];
+	NSArray *wantMut = [NSArray arrayWithObjects:@"x", [NSNull null], @"z", nil];
+	if (![mappedMut isEqualToArray:wantMut] || [mappedMut isKindOfClass:[NSMutableArray class]]) {
+		fprintf(stderr, "FAIL -[NSArray _cn_compactMap:] mutable and NSNull preserved\n"); ++f;
+	}
+
+	NSArray *allNil = [imm _cn_compactMap:^id(id obj) { (void)obj; return nil; }];
+	if (!allNil || [allNil count] != 0 || [allNil isKindOfClass:[NSMutableArray class]]) {
+		fprintf(stderr, "FAIL -[NSArray _cn_compactMap:] all-nil transform\n"); ++f;
+	}
+
+	// Span multiple NSFastEnumeration chunks (>16 elements) on a custom NSArray subclass.
+	CNTestCustomArray *custom = [[[CNTestCustomArray alloc] initWithCount:20] autorelease];
+	NSArray *evens = [custom _cn_compactMap:^id(id obj) {
+		NSUInteger v = [obj unsignedIntegerValue];
+		return (v % 2 == 0) ? [NSNumber numberWithUnsignedInteger:v * 10] : nil;
+	}];
+	if ([evens count] != 10) {
+		fprintf(stderr, "FAIL -[NSArray _cn_compactMap:] custom subclass count\n"); ++f;
+	} else {
+		for (NSUInteger i = 0; i < 10; ++i) {
+			if (![[evens objectAtIndex:i] isEqual:[NSNumber numberWithUnsignedInteger:i * 20]]) {
+				fprintf(stderr, "FAIL -[NSArray _cn_compactMap:] custom subclass element\n"); ++f;
+				break;
+			}
+		}
+	}
+
+	// Re-entrant nested _cn_compactMap: on the same array.
+	NSArray *nested = [mut _cn_compactMap:^id(id a) {
+		return [mut _cn_compactMap:^id(id b) {
+			return [a isEqual:b] ? a : nil;
+		}];
+	}];
+	if ([nested count] != 3 || ![[nested objectAtIndex:1] isEqualToArray:[NSArray arrayWithObject:@"y"]]) {
+		fprintf(stderr, "FAIL -[NSArray _cn_compactMap:] re-entrant nested\n"); ++f;
+	}
+
+	// Exception inside transform stops iteration and propagates cleanly.
+	__block int beforeThrow = 0;
+	int caught = 0;
+	@try {
+		(void)[imm _cn_compactMap:^id(id obj) {
+			beforeThrow++;
+			if ([obj isEqual:@"skip"]) [NSException raise:@"CNTestCompactMapEx" format:@"stop"];
+			return obj;
+		}];
+	} @catch (NSException *ex) {
+		caught = [[ex name] isEqualToString:@"CNTestCompactMapEx"];
+	}
+	if (!caught || beforeThrow != 2) {
+		fprintf(stderr, "FAIL -[NSArray _cn_compactMap:] exception propagation\n"); ++f;
+	}
+
+	__block int emptyCalls = 0;
+	NSArray *emptyOut = [[NSArray array] _cn_compactMap:^id(id obj) { emptyCalls++; return obj; }];
+	if (emptyCalls != 0 || !emptyOut || [emptyOut count] != 0 || [emptyOut isKindOfClass:[NSMutableArray class]]) {
+		fprintf(stderr, "FAIL -[NSArray _cn_compactMap:] empty array\n"); ++f;
+	}
+
+	NSArray *nilOut = [imm _cn_compactMap:nil];
+	if (!nilOut || [nilOut count] != 0 || [nilOut isKindOfClass:[NSMutableArray class]]) {
+		fprintf(stderr, "FAIL -[NSArray _cn_compactMap:] nil transform\n"); ++f;
+	}
+	return f;
+}
+
 int main(void)
 {
 	@autoreleasepool {
@@ -1138,6 +1231,7 @@ int main(void)
 		f += check_implemented();
 		f += check_wrapped_dictionary();
 		f += check_nsarray_each(hdr);
+		f += check_nsarray_compact_map(hdr);
 		int classes = 0;
 		for (int i = 0; i < kExpectedCount; ++i) {
 			if (strncmp(kExpectedSyms[i], "_OBJC_CLASS_$_", 14) != 0) continue;
