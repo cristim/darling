@@ -717,3 +717,17 @@ CONTACTSFOUNDATION_FWD_CLASS(CNManualObservable)
 CONTACTSFOUNDATION_FWD_CLASS(CNMapObservable)
 
 #undef CONTACTSFOUNDATION_FWD_CLASS
+
+// SPI. GUESS: invokes block once per element in order; no-op when block is nil.
+@interface NSArray (ContactsFoundation)
+- (void)_cn_each:(void (^)(id object))block;
+@end
+
+@implementation NSArray (ContactsFoundation)
+- (void)_cn_each:(void (^)(id object))block {
+	if (!block) return;
+	for (id object in self) {
+		block(object);
+	}
+}
+@end

@@ -1016,6 +1016,98 @@ static int check_wrapped_dictionary(void)
 	return f;
 }
 
+@interface NSArray (ContactsFoundationTestSPI)
+- (void)_cn_each:(void (^)(id object))block;
+@end
+
+@interface CNTestCustomArray : NSArray {
+	NSUInteger _count;
+}
+- (instancetype)initWithCount:(NSUInteger)count;
+@end
+@implementation CNTestCustomArray
+- (instancetype)initWithCount:(NSUInteger)count {
+	self = [super init];
+	if (self) _count = count;
+	return self;
+}
+- (NSUInteger)count { return _count; }
+- (id)objectAtIndex:(NSUInteger)index { return [NSNumber numberWithUnsignedInteger:index]; }
+@end
+
+static int check_nsarray_each(const void *fbase)
+{
+	int f = 0;
+	SEL sel = @selector(_cn_each:);
+	Method m = class_getInstanceMethod([NSArray class], sel);
+	IMP imp = m ? method_getImplementation(m) : NULL;
+	Dl_info di; memset(&di, 0, sizeof(di));
+	if (!imp || dladdr((const void *)imp, &di) == 0 || di.dli_fbase != fbase) {
+		fprintf(stderr, "FAIL -[NSArray _cn_each:] owner\n"); ++f;
+	}
+	if (!imp) return f;
+
+	NSMutableArray *seen = [NSMutableArray array];
+	NSArray *imm = [NSArray arrayWithObjects:@"a", @"b", @"c", nil];
+	[imm _cn_each:^(id obj) { [seen addObject:obj]; }];
+	if (![seen isEqualToArray:imm]) {
+		fprintf(stderr, "FAIL -[NSArray _cn_each:] immutable order\n"); ++f;
+	}
+
+	[seen removeAllObjects];
+	NSMutableArray *mut = [NSMutableArray arrayWithObjects:@1, @2, nil];
+	[mut _cn_each:^(id obj) { [seen addObject:obj]; }];
+	if (![seen isEqualToArray:mut]) {
+		fprintf(stderr, "FAIL -[NSArray _cn_each:] mutable order\n"); ++f;
+	}
+
+	// Span multiple NSFastEnumeration chunks (>16 elements) on a custom NSArray subclass.
+	CNTestCustomArray *custom = [[[CNTestCustomArray alloc] initWithCount:20] autorelease];
+	__block NSUInteger expectedIdx = 0;
+	__block int customOk = 1;
+	[custom _cn_each:^(id obj) {
+		if (![obj isEqual:[NSNumber numberWithUnsignedInteger:expectedIdx]]) customOk = 0;
+		expectedIdx++;
+	}];
+	if (!customOk || expectedIdx != 20) {
+		fprintf(stderr, "FAIL -[NSArray _cn_each:] custom subclass multi-chunk\n"); ++f;
+	}
+
+	// Re-entrant nested _cn_each: on the same array.
+	__block int pairs = 0;
+	[mut _cn_each:^(id a) {
+		(void)a;
+		[mut _cn_each:^(id b) { (void)b; pairs++; }];
+	}];
+	if (pairs != 4) {
+		fprintf(stderr, "FAIL -[NSArray _cn_each:] re-entrant nested\n"); ++f;
+	}
+
+	// Exception inside block stops iteration and propagates.
+	__block int beforeThrow = 0;
+	int caught = 0;
+	@try {
+		[imm _cn_each:^(id obj) {
+			beforeThrow++;
+			if ([obj isEqual:@"b"]) [NSException raise:@"CNTestEachEx" format:@"stop"];
+		}];
+	} @catch (NSException *ex) {
+		caught = [[ex name] isEqualToString:@"CNTestEachEx"];
+	}
+	if (!caught || beforeThrow != 2) {
+		fprintf(stderr, "FAIL -[NSArray _cn_each:] exception propagation\n"); ++f;
+	}
+
+	__block int emptyCalls = 0;
+	[[NSArray array] _cn_each:^(id obj) { (void)obj; emptyCalls++; }];
+	if (emptyCalls != 0) {
+		fprintf(stderr, "FAIL -[NSArray _cn_each:] empty array\n"); ++f;
+	}
+
+	[imm _cn_each:nil];
+	return f;
+}
+
 int main(void)
 {
 	@autoreleasepool {
@@ -1045,6 +1137,7 @@ int main(void)
 		}
 		f += check_implemented();
 		f += check_wrapped_dictionary();
+		f += check_nsarray_each(hdr);
 		int classes = 0;
 		for (int i = 0; i < kExpectedCount; ++i) {
 			if (strncmp(kExpectedSyms[i], "_OBJC_CLASS_$_", 14) != 0) continue;
