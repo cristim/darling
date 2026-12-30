@@ -851,7 +851,8 @@ static int check_class(void *h, const void *fbase, const char *name)
 	int f = check_sym_owner(cp, fbase, csym) + check_sym_owner(mp, fbase, msym);
 	if ((Class)cp != cls || (Class)mp != object_getClass(cls)) { fprintf(stderr, "FAIL class sym mismatch %s\n", name); ++f; }
 	unsigned int ivc = 0; Ivar *iv = class_copyIvarList(cls, &ivc); free(iv);
-	if (ivc != 0) { fprintf(stderr, "FAIL ivars %s=%u\n", name, ivc); ++f; }
+	unsigned int want_ivc = (strcmp(name, "CNWrappedDictionary") == 0) ? 1 : 0;
+	if (ivc != want_ivc) { fprintf(stderr, "FAIL ivars %s=%u (want %u)\n", name, ivc, want_ivc); ++f; }
 	id inst = [cls alloc];
 	if (strcmp(super, "NSProxy") != 0) inst = [inst init]; // NSProxy has no init
 	if (!inst || object_getClass(inst) != cls) { if (inst) [inst release]; fprintf(stderr, "FAIL alloc %s\n", name); return f + 1; }
@@ -860,6 +861,158 @@ static int check_class(void *h, const void *fbase, const char *name)
 	f += check_fwd_closed((id)cls, NSSelectorFromString(@"cnfClosedClsDirSel"), 1, name) + check_fwd_closed((id)cls, NSSelectorFromString(@"cnfClosedClsIndSel"), 0, name);
 	f += check_fwd_closed(inst, NSSelectorFromString(@"cnfClosedInstDirSel"), 1, name) + check_fwd_closed(inst, NSSelectorFromString(@"cnfClosedInstIndSel"), 0, name);
 	[inst release];
+	return f;
+}
+
+static int gWrappedSubDeallocs = 0;
+
+@interface CNWrappedPlainSub : CNWrappedDictionary
+@end
+@implementation CNWrappedPlainSub
+- (void)dealloc { gWrappedSubDeallocs++; [super dealloc]; }
+@end
+
+@interface CNWrappedInitOverrideSub : CNWrappedDictionary {
+	BOOL _sawPrimitiveInit;
+}
+@property (readonly) BOOL sawPrimitiveInit;
+@end
+@implementation CNWrappedInitOverrideSub
+@synthesize sawPrimitiveInit = _sawPrimitiveInit;
+- (instancetype)initWithObjects:(const id [])objects forKeys:(const id<NSCopying> [])keys count:(NSUInteger)cnt {
+	self = [super initWithObjects:objects forKeys:keys count:cnt];
+	if (self) _sawPrimitiveInit = YES;
+	return self;
+}
+@end
+
+@interface CNWrappedCustomInitDictSub : CNWrappedDictionary {
+	BOOL _sawCustomInitDict;
+}
+@property (readonly) BOOL sawCustomInitDict;
+@end
+@implementation CNWrappedCustomInitDictSub
+@synthesize sawCustomInitDict = _sawCustomInitDict;
+- (instancetype)initWithDictionary:(NSDictionary *)otherDictionary {
+	(void)otherDictionary;
+	self = [super init];
+	if (self) _sawCustomInitDict = YES;
+	return self;
+}
+@end
+
+static int check_wrapped_dictionary(void)
+{
+	int f = 0;
+	NSDictionary *empty = [[CNWrappedDictionary alloc] init];
+	NSEnumerator *emptyEnum = [empty keyEnumerator];
+	if (![empty isKindOfClass:[CNWrappedDictionary class]] || [empty count] != 0 ||
+	    [empty objectForKey:@"missing"] != nil || [empty objectForKey:nil] != nil ||
+	    emptyEnum == nil || [emptyEnum nextObject] != nil) {
+		fprintf(stderr, "FAIL CNWrappedDictionary -init\n"); ++f;
+	}
+	[empty release];
+
+	NSDictionary *zero = [[CNWrappedDictionary alloc] initWithObjects:NULL forKeys:NULL count:0];
+	if (![zero isKindOfClass:[CNWrappedDictionary class]] || [zero count] != 0) {
+		fprintf(stderr, "FAIL CNWrappedDictionary zero-count initWithObjects\n"); ++f;
+	}
+	[zero release];
+
+	NSDictionary *factoryEmpty = [CNWrappedDictionary dictionary];
+	if (![factoryEmpty isKindOfClass:[CNWrappedDictionary class]] || [factoryEmpty count] != 0) {
+		fprintf(stderr, "FAIL CNWrappedDictionary +dictionary\n"); ++f;
+	}
+
+	NSMutableDictionary *src = [NSMutableDictionary dictionaryWithObjectsAndKeys:@"v1", @"k1", @"v2", @"k2", nil];
+	NSDictionary *wrapped = [[CNWrappedDictionary alloc] initWithDictionary:src];
+	[src setObject:@"changed" forKey:@"k1"];
+	[src setObject:@"v3" forKey:@"k3"];
+	NSDictionary *expected = [NSDictionary dictionaryWithObjectsAndKeys:@"v1", @"k1", @"v2", @"k2", nil];
+	if (![wrapped isKindOfClass:[CNWrappedDictionary class]] || [wrapped count] != 2 ||
+	    ![[wrapped objectForKey:@"k1"] isEqualToString:@"v1"] || [wrapped objectForKey:@"k3"] != nil ||
+	    [wrapped objectForKey:nil] != nil || ![wrapped isEqual:expected] || ![wrapped isEqualToDictionary:expected]) {
+		fprintf(stderr, "FAIL CNWrappedDictionary -initWithDictionary: snapshot/equality\n"); ++f;
+	}
+
+	NSMutableSet *seenKeys = [NSMutableSet set];
+	for (id k in wrapped) [seenKeys addObject:k];
+	if (![seenKeys isEqualToSet:[NSSet setWithObjects:@"k1", @"k2", nil]]) {
+		fprintf(stderr, "FAIL CNWrappedDictionary key enumeration\n"); ++f;
+	}
+
+	NSDictionary *copy = [wrapped copy];
+	if (copy != wrapped) { fprintf(stderr, "FAIL CNWrappedDictionary -copy\n"); ++f; }
+	[copy release];
+
+	NSMutableDictionary *mutCopy = [wrapped mutableCopy];
+	[mutCopy setObject:@"mutated" forKey:@"k1"];
+	if (![mutCopy isKindOfClass:[NSMutableDictionary class]] ||
+	    ![[mutCopy objectForKey:@"k1"] isEqualToString:@"mutated"] ||
+	    ![[wrapped objectForKey:@"k1"] isEqualToString:@"v1"]) {
+		fprintf(stderr, "FAIL CNWrappedDictionary -mutableCopy\n"); ++f;
+	}
+	[mutCopy release];
+	[wrapped release];
+
+	NSDictionary *nilDict = nil;
+	NSDictionary *fromNil = [[CNWrappedDictionary alloc] initWithDictionary:nilDict];
+	if (![fromNil isKindOfClass:[CNWrappedDictionary class]] || [fromNil count] != 0) {
+		fprintf(stderr, "FAIL CNWrappedDictionary -initWithDictionary:nil\n"); ++f;
+	}
+	[fromNil release];
+
+	NSDictionary *factoryDict = [CNWrappedDictionary dictionaryWithDictionary:expected];
+	if (![factoryDict isKindOfClass:[CNWrappedDictionary class]] || ![factoryDict isEqualToDictionary:expected]) {
+		fprintf(stderr, "FAIL CNWrappedDictionary +dictionaryWithDictionary:\n"); ++f;
+	}
+
+	NSMutableString *mv = [NSMutableString stringWithString:@"orig"];
+	NSDictionary *mvSrc = [NSDictionary dictionaryWithObject:mv forKey:@"m"];
+	NSDictionary *copied = [[CNWrappedDictionary alloc] initWithDictionary:mvSrc copyItems:YES];
+	id copiedVal = [copied objectForKey:@"m"];
+	if (![copied isKindOfClass:[CNWrappedDictionary class]] || copiedVal == mv || ![copiedVal isEqualToString:@"orig"]) {
+		fprintf(stderr, "FAIL CNWrappedDictionary -initWithDictionary:copyItems:YES\n"); ++f;
+	}
+	[copied release];
+
+	gWrappedSubDeallocs = 0;
+	CNWrappedPlainSub *sub = [[CNWrappedPlainSub alloc] initWithDictionary:mvSrc];
+	CNWrappedPlainSub *subCopy = [sub copy];
+	if (![sub isKindOfClass:[CNWrappedPlainSub class]] || [sub count] != 1 ||
+	    ![[sub objectForKey:@"m"] isEqualToString:@"orig"] || subCopy != sub) {
+		fprintf(stderr, "FAIL CNWrappedPlainSub\n"); ++f;
+	}
+	[subCopy release];
+	[sub release];
+	if (gWrappedSubDeallocs != 1) { fprintf(stderr, "FAIL CNWrappedPlainSub dealloc=%d\n", gWrappedSubDeallocs); ++f; }
+
+	gWrappedSubDeallocs = 0;
+	BOOL caught = NO;
+	@try {
+		CNWrappedPlainSub *bad = [[CNWrappedPlainSub alloc] initWithObjects:NULL forKeys:NULL count:1];
+		[bad release];
+	} @catch (NSException *ex) {
+		(void)ex;
+		caught = YES;
+	}
+	if (!caught || gWrappedSubDeallocs != 1) {
+		fprintf(stderr, "FAIL CNWrappedPlainSub exception cleanup caught=%d deallocs=%d\n", caught, gWrappedSubDeallocs); ++f;
+	}
+
+	CNWrappedInitOverrideSub *ov1 = [[CNWrappedInitOverrideSub alloc] initWithDictionary:expected];
+	CNWrappedInitOverrideSub *ov2 = [CNWrappedInitOverrideSub dictionaryWithDictionary:expected];
+	if (!ov1.sawPrimitiveInit || ![ov1 isEqualToDictionary:expected] || !ov2.sawPrimitiveInit || ![ov2 isEqualToDictionary:expected]) {
+		fprintf(stderr, "FAIL CNWrappedInitOverrideSub designated initializer delegation\n"); ++f;
+	}
+	[ov1 release];
+
+	CNWrappedCustomInitDictSub *noRec = [[CNWrappedCustomInitDictSub alloc] initWithDictionary:expected];
+	if (!noRec.sawCustomInitDict || [noRec count] != 0) {
+		fprintf(stderr, "FAIL CNWrappedCustomInitDictSub super init recursion guard\n"); ++f;
+	}
+	[noRec release];
+
 	return f;
 }
 
@@ -891,6 +1044,7 @@ int main(void)
 			if (fn && fn()) { fprintf(stderr, "FAIL %s returned a value\n", kFunctions[i]); ++f; }
 		}
 		f += check_implemented();
+		f += check_wrapped_dictionary();
 		int classes = 0;
 		for (int i = 0; i < kExpectedCount; ++i) {
 			if (strncmp(kExpectedSyms[i], "_OBJC_CLASS_$_", 14) != 0) continue;

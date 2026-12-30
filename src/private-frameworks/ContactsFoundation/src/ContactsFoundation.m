@@ -591,7 +591,66 @@ CONTACTSFOUNDATION_EXPORT @implementation CNWeakProxy
 }
 - (void)forwardInvocation:(NSInvocation *)inv { ContactsFoundationForwardInvocation(self, inv); }
 @end
-CONTACTSFOUNDATION_FWD_CLASS(CNWrappedDictionary)
+// SPI. GUESS: concrete NSDictionary subclass backed by an immutable NSDictionary snapshot.
+CONTACTSFOUNDATION_EXPORT @implementation CNWrappedDictionary {
+	NSDictionary *_underlyingDictionary;
+}
+- (instancetype)init {
+	self = [super init];
+	if (self) {
+		_underlyingDictionary = [[NSDictionary alloc] init];
+		if (!_underlyingDictionary) {
+			[self release];
+			return nil;
+		}
+	}
+	return self;
+}
+- (instancetype)initWithObjects:(const id [])objects forKeys:(const id<NSCopying> [])keys count:(NSUInteger)cnt {
+	self = [super init];
+	if (self) {
+		@try {
+			_underlyingDictionary = [[NSDictionary alloc] initWithObjects:objects forKeys:keys count:cnt];
+		} @catch (id ex) {
+			(void)ex;
+			[self release];
+			@throw;
+		}
+		if (!_underlyingDictionary) {
+			[self release];
+			return nil;
+		}
+	}
+	return self;
+}
+- (void)dealloc {
+	[_underlyingDictionary release];
+	[super dealloc];
+}
+- (NSUInteger)count {
+	return [_underlyingDictionary count];
+}
+- (id)objectForKey:(id)aKey {
+	return [_underlyingDictionary objectForKey:aKey];
+}
+- (NSEnumerator *)keyEnumerator {
+	return [_underlyingDictionary keyEnumerator];
+}
+- (id)copyWithZone:(NSZone *)zone {
+	(void)zone;
+	return [self retain];
+}
++ (NSMethodSignature *)methodSignatureForSelector:(SEL)s {
+	NSMethodSignature *sig = [super methodSignatureForSelector:s];
+	return sig ? sig : DarlingStubMethodSignature(s);
+}
++ (void)forwardInvocation:(NSInvocation *)inv { ContactsFoundationForwardInvocation(self, inv); }
+- (NSMethodSignature *)methodSignatureForSelector:(SEL)s {
+	NSMethodSignature *sig = [super methodSignatureForSelector:s];
+	return sig ? sig : DarlingStubMethodSignature(s);
+}
+- (void)forwardInvocation:(NSInvocation *)inv { ContactsFoundationForwardInvocation(self, inv); }
+@end
 CONTACTSFOUNDATION_FWD_CLASS(CNWrappingCancelableToken)
 CONTACTSFOUNDATION_FWD_CLASS(SynchronousQueueSchedulerCancelationToken)
 CONTACTSFOUNDATION_FWD_CLASS(_CNACAccountStaticProvider)
