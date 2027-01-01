@@ -18,6 +18,16 @@ struct gmc; /* one guest process */
 struct gmc *guest_mach_new(struct guest_sys *gs, enum guest_mach_abi abi);
 void guest_mach_free(struct gmc *g);
 
+/* The guest's mach_absolute_time: its unit is numer/denom nanoseconds and now() reads it. It is what mach_timebase_info
+ * tells the guest and what the deadlines of mach_wait_until and mk_timer are in. Without this call it is the host's.
+ * To be called before the guest runs; now() must be safe from several threads. */
+struct guest_mach_clock {
+	uint32_t numer, denom;
+	uint64_t (*now)(void *arg);
+	void *arg;
+};
+void guest_mach_set_clock(struct gmc *g, const struct guest_mach_clock *clock);
+
 /* How many argument words trap nr takes (nr is positive: 26 for mach_reply_port, the guest's -26), or -1 for a trap this
  * module does not serve. An engine reads that many from registers and stack. */
 int guest_mach_trap_words(const struct gmc *g, unsigned nr);

@@ -130,6 +130,11 @@ void gmc_prune(struct gmc *g, mach_port_name_t name)
 	pthread_mutex_unlock(&g->mu);
 }
 
+void guest_mach_set_clock(struct gmc *g, const struct guest_mach_clock *clock)
+{
+	g->clock = *clock;
+}
+
 struct gmc *guest_mach_new(struct guest_sys *gs, enum guest_mach_abi abi)
 {
 	struct gmc *g = calloc(1, sizeof *g);
@@ -138,6 +143,12 @@ struct gmc *guest_mach_new(struct guest_sys *gs, enum guest_mach_abi abi)
 	g->abi = abi;
 	pthread_mutex_init(&g->mu, NULL);
 	g->host = mach_host_self();
+	mach_timebase_info_data_t tb;
+	if (mach_timebase_info(&tb)) {
+		free(g);
+		return NULL;
+	}
+	g->clock = (struct guest_mach_clock){ tb.numer, tb.denom, NULL, NULL };
 	g->guard = mmap(NULL, 1, PROT_NONE, MAP_PRIVATE | MAP_ANON, -1, 0);
 	if (g->guard == MAP_FAILED) {
 		guest_mach_free(g);
@@ -324,12 +335,10 @@ uint64_t guest_mach_trap(struct gmc *g, unsigned nr, const uint64_t a[GMC_ARGS])
 		sched_yield();
 		return 0;
 	case 89: { /* mach_timebase_info: out */
-		mach_timebase_info_data_t tb;
 		const uint64_t out = gmc_word(&c);
-		if (mach_timebase_info(&tb)) return KERN_FAILURE;
 		uint8_t b[8];
-		gmc_store(g, b, tb.numer, 4);
-		gmc_store(g, b + 4, tb.denom, 4);
+		gmc_store(g, b, g->clock.numer, 4);
+		gmc_store(g, b + 4, g->clock.denom, 4);
 		return gmc_write(g, out, b, sizeof b) ? KERN_SUCCESS : KERN_MEMORY_ERROR;
 	}
 	default:

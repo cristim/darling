@@ -384,6 +384,51 @@ static void unknown_rows(struct gmc *g)
 	CHECK(waitpid(child, &status, 0) == child && WIFEXITED(status) && WEXITSTATUS(status) == 70);
 }
 
+/* a guest clock of its own: nanoseconds, starting near zero, as an emulated guest's is not the host's */
+static uint64_t g_epoch;
+static uint64_t guest_now(void *arg)
+{
+	(void)arg;
+	mach_timebase_info_data_t tb;
+	mach_timebase_info(&tb);
+	return (uint64_t)((unsigned __int128)mach_absolute_time() * tb.numer / tb.denom) - g_epoch + 1000000;
+}
+
+static uint64_t wait_trap(struct gmc *g, uint64_t t)
+{
+	return g->abi == GM_ABI_X86_64 ? T(g, 90, t) : g->abi == GM_ABI_PPC ? T(g, 90, t >> 32, (uint32_t)t) : T(g, 90, (uint32_t)t, t >> 32);
+}
+
+static uint64_t arm_trap(struct gmc *g, mach_port_name_t p, uint64_t t)
+{
+	return g->abi == GM_ABI_X86_64 ? T(g, 93, p, t) : g->abi == GM_ABI_PPC ? T(g, 93, p, t >> 32, (uint32_t)t) : T(g, 93, p, (uint32_t)t, t >> 32);
+}
+
+static void clock_rows(struct gmc *g)
+{
+	g_epoch = 0;
+	g_epoch = guest_now(NULL);
+	const struct guest_mach_clock clock = { 1, 1, guest_now, NULL };
+	guest_mach_set_clock(g, &clock);
+	const uint64_t out = gmalloc(4096), msec = 1000000;
+	CHECK(T(g, 89, out) == KERN_SUCCESS && get(g, out, 4) == 1 && get(g, out + 4, 4) == 1);
+	uint64_t t0 = guest_now(NULL);
+	CHECK(wait_trap(g, t0 + 40 * msec) == KERN_SUCCESS);
+	const uint64_t waited = guest_now(NULL) - t0;
+	CHECK(waited >= 39 * msec && waited < 2000 * msec);
+	const mach_port_name_t p = (mach_port_name_t)T(g, 91);
+	t0 = guest_now(NULL);
+	CHECK(arm_trap(g, p, t0 + 30 * msec) == KERN_SUCCESS);
+	CHECK(msg(g, out, MACH_RCV_MSG | MACH_RCV_TIMEOUT, 0, 256, p, 2000) == MACH_MSG_SUCCESS);
+	CHECK(guest_now(NULL) - t0 >= 29 * msec);
+	const uint64_t far = guest_now(NULL) + 60000 * msec;
+	CHECK(arm_trap(g, p, far) == KERN_SUCCESS);
+	CHECK(T(g, 94, p, out) == KERN_SUCCESS);
+	const uint64_t was = get(g, out, 8);
+	CHECK(was > far - 100 * msec && was < far + 100 * msec);
+	CHECK(T(g, 92, p) == KERN_SUCCESS);
+}
+
 static void self_rows(struct gmc *g, enum guest_mach_abi abi)
 {
 	const mach_port_t task = mach_task_self();
@@ -425,6 +470,7 @@ int main(void)
 		thread_rows(g);
 		kernel_rows(g);
 		unknown_rows(g);
+		clock_rows(g);
 		guest_mach_free(g);
 	}
 	printf("guest_mach_calls_unit: %d failed\n", g_fail);

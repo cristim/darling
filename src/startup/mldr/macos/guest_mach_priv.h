@@ -17,6 +17,7 @@ struct gmc {
 	mach_port_t host;  /* one send right, taken once */
 	void *guard;       /* a page no one can read, for guest_mach */
 	pthread_mutex_t mu; /* the name table */
+	struct guest_mach_clock clock; /* now is null: the host's */
 	struct gmc_name {
 		mach_port_name_t name;
 		uint8_t kind;

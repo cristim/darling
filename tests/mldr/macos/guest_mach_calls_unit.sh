@@ -44,7 +44,7 @@ PY
 }
 echo "== planted defects"
 C=guest_mach_calls.c
-probe timebase_order $C 'gmc_store(g, b, tb.numer, 4);' 'memcpy(b, &tb.numer, 4);'
+probe timebase_order $C 'gmc_store(g, b, g->clock.numer, 4);' 'memcpy(b, &g->clock.numer, 4);'
 probe host_kind $C 'gmc_give(g, g->host, GMC_HOST);' 'gmc_give(g, g->host, GMC_PORT);'
 probe foreign_name $C 'if (!gmc_has(g, name)) return KERN_INVALID_NAME;' '(void)0;'
 probe self_dropped $C 'if (self) return KERN_SUCCESS;' '(void)0;'
@@ -59,5 +59,8 @@ probe retried_in_host guest_mach_msg.c 'MACH_RCV_MSG | MACH_RCV_INTERRUPT |' 'MA
 probe reply_id guest_mach_kmsg.c 'gmc_store(g, out + 20, id + 100, 4);' 'gmc_store(g, out + 20, id, 4);'
 probe cpu_type guest_mach_kmsg.c 'info[3] = g->abi' '(void)g->abi; if (0) info[3] = g->abi'
 probe no_name_check guest_mach_sync.c 'if (!gmc_has(g, a) || !gmc_has(g, b)) return KERN_INVALID_NAME;' '(void)0;'
+probe clock_deadline guest_mach_sync.c 'mach_wait_until(deadline(g, gmc_u64(c), true));' 'mach_wait_until(gmc_u64(c));'
+probe clock_arm guest_mach_sync.c 'mk_timer_arm(name, deadline(g, gmc_u64(c), true));' 'mk_timer_arm(name, gmc_u64(c));'
+probe clock_timebase $C 'gmc_store(g, b, g->clock.numer, 4);' 'gmc_store(g, b, 125, 4);'
 [ "$nfail" = 0 ] || { echo "FAIL: $nfail planted defects were not caught"; exit 6; }
 echo "guest_mach_calls_unit OK"

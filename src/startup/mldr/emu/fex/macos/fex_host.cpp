@@ -1275,6 +1275,14 @@ uint64_t handle_mach_trap32(int32_t trap_no, const uint32_t* args, uint64_t pc) 
 uint64_t mach_trap64(unsigned nr, const uint64_t* a, uint64_t rsp) {
   static struct gmc* mach = guest_mach_new(&g_sys, GM_ABI_X86_64); // once, also with several guest threads
   if (!mach) die("no memory for the guest's Mach state");
+  static const bool clocked = [] { // the guest's mach_absolute_time counts the commpage's nanoseconds
+    if (g_comm_rw) {
+      const guest_mach_clock c = {1, 1, [](void*) -> uint64_t { return guest_commpage_ns(&g_clock, ha_clock_ticks()); }, nullptr};
+      guest_mach_set_clock(mach, &c);
+    }
+    return true;
+  }();
+  (void)clocked;
   uint64_t w[GMC_ARGS] = {a[0], a[1], a[2], a[3], a[4], a[5]};
   const int words = guest_mach_trap_words(mach, nr); // -1: guest_mach_trap refuses the trap by name
   if (words > 6) {

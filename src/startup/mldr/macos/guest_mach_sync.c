@@ -37,10 +37,31 @@ kern_return_t gmc_semaphore_trap(struct gmc *g, unsigned nr, struct gmc_args *c)
 	return nr == 38 ? semaphore_timedwait_trap(a, sec, nsec) : semaphore_timedwait_signal_trap(a, b, sec, nsec);
 }
 
+/* t * mul / div, held at the top of the range */
+static uint64_t scaled(uint64_t t, uint64_t mul, uint64_t div)
+{
+	const unsigned __int128 v = (unsigned __int128)t * mul / div;
+	return v > UINT64_MAX ? UINT64_MAX : (uint64_t)v;
+}
+
+/* A deadline of the guest's clock as one of the host's, by its distance from the present; and back. */
+static uint64_t deadline(const struct gmc *g, uint64_t t, bool to_host)
+{
+	if (!g->clock.now) return t;
+	mach_timebase_info_data_t tb;
+	mach_timebase_info(&tb);
+	const uint64_t mul = (uint64_t)g->clock.numer * tb.denom, div = (uint64_t)g->clock.denom * tb.numer;
+	const uint64_t from = to_host ? g->clock.now(g->clock.arg) : mach_absolute_time();
+	const uint64_t at = to_host ? mach_absolute_time() : g->clock.now(g->clock.arg);
+	const uint64_t off = scaled(t > from ? t - from : from - t, to_host ? mul : div, to_host ? div : mul);
+	if (t > from) return off > UINT64_MAX - at ? UINT64_MAX : at + off;
+	return off > at ? 0 : at - off;
+}
+
 /* Traps 90 to 94: mach_wait_until and the mk_timer calls, in the units of the guest's mach_absolute_time. */
 uint64_t gmc_timer_trap(struct gmc *g, unsigned nr, struct gmc_args *c)
 {
-	if (nr == 90) return (uint32_t)mach_wait_until(gmc_u64(c));
+	if (nr == 90) return (uint32_t)mach_wait_until(deadline(g, gmc_u64(c), true));
 	if (nr == 91) {
 		const mach_port_t p = mk_timer_create();
 		gmc_give(g, p, GMC_PORT);
@@ -53,10 +74,11 @@ uint64_t gmc_timer_trap(struct gmc *g, unsigned nr, struct gmc_args *c)
 		gmc_prune(g, name);
 		return (uint32_t)kr;
 	}
-	if (nr == 93) return (uint32_t)mk_timer_arm(name, gmc_u64(c));
+	if (nr == 93) return (uint32_t)mk_timer_arm(name, deadline(g, gmc_u64(c), true));
 	const uint64_t out = gmc_word(c);
 	uint64_t was = 0;
 	const kern_return_t kr = mk_timer_cancel(name, &was);
+	if (!kr && was) was = deadline(g, was, false);
 	if (!kr && out && !gmc_put(g, out, was, 8)) return KERN_INVALID_ADDRESS;
 	return (uint32_t)kr;
 }
