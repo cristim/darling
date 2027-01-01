@@ -9,6 +9,8 @@
 # Clips spliced through FORMAT records (a+b, a+c, a+e+pal, e_pc+pal+a) must equal each clip's own reference per segment.
 # It also runs the engine's self tests (credit, stall, barrier order, releases, slot bounds, close) plain, under ASan, and under
 # TSan and `leaks` on the native arch.
+# With DH_INC set (the directory holding darlinghost.h, dh_proto.h and dh_channel.h of the audio lane) it also runs the control-path
+# test (ctl.sh); without it that leg is SKIPPED, loudly.
 # Usage: host.sh [ARCH...] (default: this host's); a foreign arch runs under `arch` (Rosetta 2 for x86_64).
 # VDEC_SRC and VREF_SRC point the build at scratch copies for the mutation probes.
 set -euo pipefail
@@ -105,5 +107,10 @@ for ARCH in "${ARCHES[@]}"; do
 		    { echo "FAIL engine leaks"; bad=1; }
 	fi
 	[ $bad = 0 ] || fail "$ARCH: mismatches"
+	if [ -n "${DH_INC:-}" ]; then
+		VDEC_SRC=$VDEC_SRC "$HERE/ctl.sh" "$T/clips/a.mov" "$ARCH" || fail "$ARCH: control-path test failed"
+	else
+		echo "v2 host $ARCH: control-path test (ctl.sh) SKIPPED: DH_INC is not set" >&2
+	fi
 	echo "v2 host $ARCH OK (3 formats x $(echo $CLIPS | wc -w | tr -d " ") clips)"
 done
