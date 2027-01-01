@@ -64,6 +64,7 @@ add_framework(PDFKit
         src/PDFMarkupStylePickerPrivate.m
         src/PDFMarkupStylePicker.m
         src/PDFViewGeometry.m
+        src/PDFViewMarkup.m
         src/PDFViewMouse.m
         src/PDFViewSelection.m
         src/PDFViewScrollView.m
