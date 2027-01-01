@@ -175,6 +175,7 @@ enum Wheel { case send, post }
     return answer
 }
 
+@MainActor func run() {
 setvbuf(stdout, nil, _IOLBF, 0)
 let app = NSApplication.shared
 app.setActivationPolicy(.regular)
@@ -207,3 +208,6 @@ for kind in Cover.allCases {
     }
 }
 print("done")
+}
+
+MainActor.assumeIsolated { run() }
