@@ -23,6 +23,9 @@
 #include <cstring>
 #include <climits>
 #include <cstddef>
+#include <chrono>
+#include <condition_variable>
+#include <csetjmp>
 #include <utility>
 #include <fcntl.h>
 #include <mutex>
@@ -53,7 +56,9 @@ extern "C" {
 #include "guest_commpage.h"
 #include "host/ha_clock.h"
 #include "host/ha_cpu.h"
+#include "guest_stop.h"
 #include "guest_sys.h"
+#include "guest_thr.h"
 #include "macho_map.h"
 #include "guest_dyld.h"
 #include "guest_bsd.h"
@@ -149,7 +154,9 @@ guest_commpage_clock g_clock; // of the commpage; g_comm_rw is null without one 
 uint8_t* g_comm_rw;
 struct timezone g_zone; // the host's, read once at start (guest_zone.h)
 void refresh_times() {
-  if (g_comm_rw) guest_commpage_refresh(g_comm_rw, &g_clock);
+  static std::mutex writer; // one at a time; a guest thread that finds one at work leaves it to it
+  std::unique_lock lk(writer, std::try_to_lock);
+  if (lk && g_comm_rw) guest_commpage_refresh(g_comm_rw, &g_clock);
 }
 uint64_t g_win_size = kWindowSize;
 bool g_is32; // i386 guest
@@ -176,6 +183,7 @@ std::vector<uint64_t> g_init_fns64;
 uint64_t g_init_entry64;
 uint64_t g_blocks; // block compilations the JIT ran
 uint64_t g_syscalls;
+unsigned g_engines_made, g_engines_gone; // FEX thread states, one per guest thread
 
 #ifdef FEX_SANDBOX_CANARY_TEST
 constexpr uint64_t kCanaryOff = 0x200000;
@@ -210,6 +218,7 @@ void die(const char* fmt, ...) {
 #endif
   fprintf(stderr, "fex_host: translated_blocks=%llu guest_syscalls=%llu\n", (unsigned long long)g_blocks,
           (unsigned long long)g_syscalls);
+  if (g_engines_made > 1) fprintf(stderr, "fex_host: guest_threads made=%u ended=%u\n", g_engines_made, g_engines_gone);
   fflush(stdout);
   _exit(status);
 }
@@ -219,13 +228,11 @@ bool guest_ok(uint64_t g, uint64_t len, unsigned access) { return guest_sys_ok(&
 int host_fd(uint64_t fd, unsigned stdio) { return guest_sys_host_fd(&g_sys, fd, stdio); }
 bool in_window(uint64_t g, uint64_t len) { return guest_sys_in_window(&g_sys, g, len); }
 
-// FEX caches translations by guest address and never sees our maps: drop them for the pages that changed. The unique
-// lock is what InvalidateCodeBuffersCodeRange requires; one guest thread, so g_thread is the only per-thread cache.
+// FEX caches translations by guest address and never sees our maps: drop them for the pages that changed, with every
+// other guest thread stopped (stop_flush in fex_threads.h does the dropping).
 void fex_invalidate(uint64_t addr, uint64_t len) {
   const uint64_t lo = addr & ~(GMEM_PAGE - 1), hi = (addr + len + GMEM_PAGE - 1) & ~(GMEM_PAGE - 1);
-  std::unique_lock lk(g_ctx->GetCodeInvalidationMutex());
-  g_ctx->InvalidateCodeBuffersCodeRange(lo, hi - lo);
-  g_ctx->InvalidateThreadCachedCodeRange(g_thread, lo, hi - lo);
+  guest_stop_code_change(lo, hi - lo);
 }
 
 // Pins a guest range around a host access to it: 4K permissions checked, mixed 16K host pages raised and counted. Not ok
@@ -257,7 +264,11 @@ struct MultiGuestMemAccess {
   }
 };
 
-class Delegator final : public FEXCore::SignalDelegator {}; // FEXCore only needs the object, we install our own handlers
+// FEXCore only needs the object, we install our own handlers; the dispatcher's range it is given tells a stop where a
+// thread may be parked.
+class Delegator final : public FEXCore::SignalDelegator {};
+Delegator g_delegator;
+const FEXCore::SignalDelegatorConfig& delegator_config() { return g_delegator.GetConfig(); }
 
 bool fetch16(uint64_t g, uint16_t* v) {
   const void* p = guest_ptr(g, 2);
@@ -871,9 +882,9 @@ SysResult bsd_call(uint64_t nr, const uint64_t* a, uint64_t pc) {
 }
 
 // Flags: CF set on error, cleared otherwise (the Darwin convention of both guest widths).
-void set_carry(bool on) {
-  uint32_t fl = g_ctx->ReconstructCompactedEFLAGS(g_thread, false, nullptr, 0);
-  g_ctx->SetFlagsFromCompactedEFLAGS(g_thread, on ? fl | 1u : fl & ~1u);
+void set_carry(FEXCore::Core::InternalThreadState* th, bool on) {
+  uint32_t fl = g_ctx->ReconstructCompactedEFLAGS(th, false, nullptr, 0);
+  g_ctx->SetFlagsFromCompactedEFLAGS(th, on ? fl | 1u : fl & ~1u);
 }
 
 bool guest_ok_safe(uint64_t g, uint64_t len, unsigned access) {
@@ -1255,6 +1266,9 @@ uint64_t handle_mach_trap32(int32_t trap_no, const uint32_t* args, uint64_t pc) 
   }
 }
 
+void sync_fault(void*, FEXCore::Core::CpuStateFrame* f);
+#include "fex_threads.h"
+
 class Syscalls final : public FEXCore::HLE::SyscallHandler {
 public:
   // i386 Darwin `int 0x80` (args from esp+4, return to eip+2) or `sysenter` (args from ecx+4, return to edx with
@@ -1362,7 +1376,7 @@ public:
       ret = r.ret;
       ret2 = r.ret2;
     }
-    set_carry(err != 0);
+    set_carry(Frame->Thread, err != 0);
     if (err) {
       s.gregs[FEXCore::X86State::REG_RAX] = static_cast<uint32_t>(err);
     } else {
@@ -1378,7 +1392,18 @@ public:
     }
   }
 
+  // Guest threads: a thread in here counts as stopped, and waits out a stop before it returns to guest code. A thread
+  // that ended leaves by siglongjmp, when nothing of the call is left on the stack.
   void HandleSyscall(FEXCore::Core::CpuStateFrame* Frame) override {
+    guest_stop_enter_host();
+    if (handle_syscall(Frame)) siglongjmp(fex_self()->exit_jmp, 1);
+    guest_stop_leave_host();
+  }
+
+  void PreCompile() override { guest_stop_gate(); } // before the compile lock is taken
+
+  // True when the calling thread has ended.
+  bool handle_syscall(FEXCore::Core::CpuStateFrame* Frame) {
 #ifdef FEX_SANDBOX_CANARY_TEST
     const uint64_t rax = Frame->State.gregs[FEXCore::X86State::REG_RAX];
     if (!g_is32 && rax == (kBsdClass | kSysExit))
@@ -1389,19 +1414,23 @@ public:
       Times() { refresh_times(); }
       ~Times() { refresh_times(); }
     } times;
-    if (g_is32) return HandleSyscall32(Frame);
+    if (g_is32) {
+      HandleSyscall32(Frame);
+      return false;
+    }
     auto& s = Frame->State;
     const uint64_t nr = s.gregs[FEXCore::X86State::REG_RAX];
     const uint64_t a[6] = {s.gregs[FEXCore::X86State::REG_RDI], s.gregs[FEXCore::X86State::REG_RSI], s.gregs[FEXCore::X86State::REG_RDX],
                            s.gregs[FEXCore::X86State::REG_R10], s.gregs[FEXCore::X86State::REG_R8], s.gregs[FEXCore::X86State::REG_R9]};
-    ++g_syscalls;
+    __atomic_fetch_add(&g_syscalls, 1, __ATOMIC_RELAXED);
     if ((nr >> 24) != 2 && nr != kTrapSwtchPri) die("unsupported guest syscall 0x%llx at rip 0x%llx", (unsigned long long)nr, (unsigned long long)s.rip);
     const SysResult r = bsd_call(nr == kTrapSwtchPri ? nr : nr & 0xffffff, a, s.rip);
-    set_carry(r.err != 0);
+    set_carry(Frame->Thread, r.err != 0);
     s.gregs[FEXCore::X86State::REG_RAX] = r.err ? static_cast<uint64_t>(r.err) : r.ret;
     if (!r.err && nr == (kBsdClass | kSysPipe)) s.gregs[FEXCore::X86State::REG_RDX] = r.ret2;
     // RCX holds the next instruction's address; rip + 2 would land inside a SYSCALL that has prefixes
     s.rip = s.gregs[FEXCore::X86State::REG_RCX];
+    return false;
   }
 
   // One mapped page at a time: the decoder must not read an unmapped or PROT_NONE page through the host pointer (it
@@ -1442,7 +1471,7 @@ public:
     return true;
   }
   bool GuardedCodeViews(uint64_t GuestHostPage, const uint8_t* Views[4]) override {
-    static uint8_t guard_copy[kHostPage];
+    uint8_t* guard_copy = fex_self()->guard_copy; // per guest thread
     if (!g_macho || (GuestHostPage & (kHostPage - 1)) || !in_window(GuestHostPage, kHostPage)) return false;
     const uint64_t hp = reinterpret_cast<uint64_t>(g_win) + GuestHostPage;
     unsigned u = 0, inter = 0;
@@ -1464,7 +1493,7 @@ public:
   std::optional<FEXCore::ExecutableFileSectionInfo> LookupExecutableFileSection(FEXCore::Core::InternalThreadState*, uint64_t) override {
     return std::nullopt;
   }
-  void PostCompile() override { ++g_blocks; }
+  void PostCompile() override { __atomic_fetch_add(&g_blocks, 1, __ATOMIC_RELAXED); }
 };
 
 // Called by the dispatcher (on the host stack, guest registers spilled) for a synchronous guest fault such as #UD.
@@ -1491,13 +1520,8 @@ bool is_mixed_page(uint64_t addr) {
   return gmem_host_prot(addr, &u, &inter) == 0 && u != inter;
 }
 
-// The fault last retried, per thread. A second one with no gmem change between would repeat forever: a shared file
+// The fault last retried, per thread (FexThread::retry). A second one with no gmem change between would repeat forever: a shared file
 // mapping truncated under its pages faults like a protection fault.
-struct Retry {
-  uint64_t pc, addr, changes;
-};
-pthread_key_t g_retry_key;
-
 // The next page counts too where an access can reach into it. Read before the checks: a change still in progress is then
 // one the checks wait for, so an unchanged count means the protection they saw is the one the retry ran under.
 uint64_t changes_near(uint64_t addr) {
@@ -1506,8 +1530,9 @@ uint64_t changes_near(uint64_t addr) {
 }
 
 bool retry_once(uint64_t pc, uint64_t addr, uint64_t changes) {
-  auto* r = static_cast<Retry*>(pthread_getspecific(g_retry_key));
-  if (!r) return false;
+  FexThread* f = fex_self();
+  if (!f) return false;
+  Retry* r = &f->retry;
   const Retry now {pc, addr, changes};
   if (r->pc == now.pc && r->addr == now.addr && r->changes == now.changes) return false;
   *r = now;
@@ -1522,7 +1547,7 @@ bool misaligned_access(void* uc, uint64_t pc, uint64_t addr) {
   if (span && gmem_pin(addr, sz, access) != 0) return false;
   // No size to check the 4K permissions with, unless another thread patched the word first: FEX then only says so.
   if (g_macho && !span && !fex_mem_emu::plain_after_backpatch(insn) && is_mixed_page(addr)) return false;
-  const auto skip = FEXCore::ArchHelpers::Arm64::HandleUnalignedAccess(g_thread, FEXCore::ArchHelpers::Arm64::UnalignedHandlerType::HalfBarrier, pc, ha_fault_gprs(uc));
+  const auto skip = FEXCore::ArchHelpers::Arm64::HandleUnalignedAccess(fex_self_state(), FEXCore::ArchHelpers::Arm64::UnalignedHandlerType::HalfBarrier, pc, ha_fault_gprs(uc));
   if (span) gmem_unpin(addr, sz);
   if (skip) ha_fault_set_pc(uc, pc + *skip);
   return skip.has_value();
@@ -1561,15 +1586,17 @@ void on_signal(int sig, siginfo_t* si, void* uc) {
     _exit(70);
   }
   auto* ctx = static_cast<ucontext_t*>(uc);
+  if (guest_stop_fault_entry(sig, uc)) return; // a stop signal stacked under this fault runs first
+  auto* self = fex_self_state();
   const uint64_t pc = ctx->uc_mcontext->__ss.__pc;
   const uint64_t addr = reinterpret_cast<uint64_t>(si->si_addr);
   const uint64_t base = reinterpret_cast<uint64_t>(g_win);
-  if ((sig == SIGSEGV || sig == SIGBUS) && g_ctx && g_ctx->IsAddressInCodeBuffer(g_thread, pc)) {
+  if ((sig == SIGSEGV || sig == SIGBUS) && g_ctx && g_ctx->IsAddressInCodeBuffer(self, pc)) {
     // The fault status says which it is; whether the page is mixed now says nothing about why it faulted.
     if (ha_fault_status(ctx) == HA_FAULT_ALIGN) {
-      if (misaligned_access(ctx, pc, addr)) return;
+      if (misaligned_access(ctx, pc, addr)) return guest_stop_fault_gate(uc);
     } else if (g_macho && addr >= base && addr - base < g_win_size) {
-      if (page_access(ctx, pc, addr, base)) return;
+      if (page_access(ctx, pc, addr, base)) return guest_stop_fault_gate(uc);
     }
   }
   if (sig == SIGILL) {
@@ -1593,7 +1620,11 @@ void on_signal(int sig, siginfo_t* si, void* uc) {
   puthex(g);
   put(g < g_win_size ? " (inside the guest window)" : " (outside the guest window)");
   put(", pc in JIT code buffer: ");
-  put(g_ctx && g_ctx->IsAddressInCodeBuffer(g_thread, pc) ? "1" : "0");
+  put(g_ctx && g_ctx->IsAddressInCodeBuffer(self, pc) ? "1" : "0");
+  if (guest_thr_current() && guest_thr_current()->id != 1) {
+    put(", guest thread ");
+    puthex(guest_thr_current()->id);
+  }
   put("\n");
   _exit(70);
 }
@@ -2231,6 +2262,7 @@ int main(int argc, char** argv) {
     for (int k = 1; k < g_gargc; k++) guest_sys_hide_root(&g_sys, g_gargv[k]);
     for (char** v = environ; *v; v++) guest_sys_hide_root(&g_sys, *v);
   }
+  fex_threads_init(); // before the first code change
   const bool macho = is_macho(image);
   g_macho = macho;
   if (g_gargc > 1 && !macho) die("guest arguments are for Mach-O guests only");
@@ -2283,50 +2315,24 @@ int main(int argc, char** argv) {
   FEXCore::Config::Load();
   FEXCore::Config::Set(FEXCore::Config::CONFIG_IS64BIT_MODE, g_is32 ? "0" : "1");
   FEXCore::Config::Set(FEXCore::Config::CONFIG_STRICTINPROCESSSPLITLOCKS, "1"); // misaligned atomics of all threads share one mutex
+  // Guest threads: a code change must reach a thread in a loop, so every branch leaves its block through a lookup, and no
+  // dropped translation is brought back from bytes another thread may have changed meanwhile.
+  FEXCore::Config::Set(FEXCore::Config::CONFIG_MULTIBLOCK, "0");
+  FEXCore::Config::Set(FEXCore::Config::CONFIG_REVIVETRANSLATIONS, "0");
 
   auto ctx = FEXCore::Context::Context::CreateNewContext(host_features());
   g_ctx = ctx.get();
-  static Delegator delegator;
   static Syscalls syscalls;
-  g_ctx->SetSignalDelegator(&delegator);
+  g_ctx->SetSignalDelegator(&g_delegator);
   g_ctx->SetSyscallHandler(&syscalls);
   if (!g_ctx->InitCore()) die("FEXCore InitCore failed");
   if (macho) publish_commpage();
   if (guest_zone_read(&g_zone)) die("cannot read the host's time zone");
 
-  g_thread = g_ctx->CreateThread(nullptr);
-  if (!g_thread) die("FEXCore CreateThread failed");
-
-  // Call-return stack with guard pages, as Darling's adapter and FEX's ThreadManager allocate it.
-  constexpr size_t kCallRet = FEXCore::Core::InternalThreadState::CALLRET_STACK_SIZE;
-  void* cr = mmap(nullptr, kCallRet + 2 * kHostPage, PROT_NONE, MAP_PRIVATE | MAP_ANON, -1, 0);
-  if (cr == MAP_FAILED || mprotect(static_cast<uint8_t*>(cr) + kHostPage, kCallRet, PROT_READ | PROT_WRITE) != 0)
-    die("call-return stack: %s", strerror(errno));
-  g_thread->CallRetStackBase = static_cast<uint8_t*>(cr) + kHostPage;
-  // the JIT's call/return predictor pops below this pointer; FEX's ThreadManager starts it a quarter into the stack
-  g_thread->CurrentFrame->State.callret_sp = reinterpret_cast<uint64_t>(g_thread->CallRetStackBase) + kCallRet / 4;
-
-  static_assert(sizeof(FEXCore::Core::CPUState::gdt_segment) == 8, "gdt_segment must be 8 bytes");
-  // LoadSegmentDescriptor indexes segment_arrays by (selector & 0xfff8), up to 8192 8-byte entries (64 KiB).
-  constexpr size_t kGdtEntries = 8192;
-  constexpr size_t kGdtBytes = ((kGdtEntries * sizeof(FEXCore::Core::CPUState::gdt_segment) + kHostPage - 1) / kHostPage) * kHostPage;
-  void* gdt_map = mmap(nullptr, kGdtBytes + 2 * kHostPage, PROT_NONE, MAP_PRIVATE | MAP_ANON, -1, 0);
-  if (gdt_map == MAP_FAILED || mprotect(static_cast<uint8_t*>(gdt_map) + kHostPage, kGdtBytes, PROT_READ | PROT_WRITE) != 0)
-    die("gdt: %s", strerror(errno));
-  auto* gdt = reinterpret_cast<FEXCore::Core::CPUState::gdt_segment*>(static_cast<uint8_t*>(gdt_map) + kHostPage);
+  FexThread* main_fex = nullptr; // guest thread 1, with its call-return stack and GDT
+  fex_threads_main(main_fex);
+  g_thread = main_fex->th;
   auto* frame = g_thread->CurrentFrame;
-  frame->State.segment_arrays[FEXCore::Core::CPUState::SEGMENT_ARRAY_INDEX_GDT] = gdt;
-  frame->State.segment_arrays[FEXCore::Core::CPUState::SEGMENT_ARRAY_INDEX_LDT] = gdt;
-  frame->State.cs_idx = FEXCore::Core::CPUState::DEFAULT_USER_CS << 3;
-  auto* cs = FEXCore::Core::CPUState::GetSegmentFromIndex(frame->State, frame->State.cs_idx);
-  FEXCore::Core::CPUState::SetGDTBase(cs, 0);
-  FEXCore::Core::CPUState::SetGDTLimit(cs, 0xFFFFFu);
-  frame->State.cs_cached = FEXCore::Core::CPUState::CalculateGDTBase(*cs);
-  cs->L = g_is32 ? 0 : 1; // L=1 D=0 is a 64-bit code segment, L=0 D=1 a 32-bit one
-  cs->D = g_is32 ? 1 : 0;
-  if (mprotect(gdt, kGdtBytes, PROT_READ) != 0)
-    die("gdt protect: %s", strerror(errno));
-  frame->Pointers.SynchronousExceptionHandler = reinterpret_cast<uint64_t>(&sync_fault);
 
   frame->State.rip = entry;
   frame->State.gregs[FEXCore::X86State::REG_RSP] = sp;
@@ -2336,11 +2342,6 @@ int main(int argc, char** argv) {
     frame->State.gregs[FEXCore::X86State::REG_RDX] = g_start.envp;
     frame->State.gregs[FEXCore::X86State::REG_RCX] = g_start.apple;
   }
-  g_ctx->SetFlagsFromCompactedEFLAGS(g_thread, 0x202);
-
-  static Retry retry {};
-  if (pthread_key_create(&g_retry_key, nullptr) || pthread_setspecific(g_retry_key, &retry)) die("no per-thread key");
-
   // Host fault handlers on an alternate stack (the guest runs on the main thread's stack via the JIT).
   static uint8_t altstack[1 << 16];
   stack_t ss {altstack, sizeof altstack, 0};
@@ -2359,6 +2360,7 @@ int main(int argc, char** argv) {
     if (e) die("chdir into the root: %s", strerror(e));
   }
 
+  guest_stop_start(guest_thr_current());
   g_ctx->ExecuteThread(g_thread);
   die("guest stopped without exit");
 }

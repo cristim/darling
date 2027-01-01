@@ -18,6 +18,8 @@ require_host_arch arm64 "FEX is arm64-host only"
 for t in cmake ninja python3 git c++ perl; do command -v "$t" >/dev/null || { echo "FAIL: $t not found"; exit 2; }; done
 mkdir -p "$OUT" "$HOST_OUT"
 
+# FEX_PREBUILT: the build directory of an engine built earlier from this pin and these patches; only the host is compiled.
+if [ -z "${FEX_PREBUILT:-}" ]; then
 SRC="$OUT/fex-src"
 STAMP="$PIN $(shasum -a 256 "$HERE/fetch.sh" | cut -d' ' -f1)"
 if [ ! -f "$SRC/.fetched" ]; then
@@ -60,6 +62,9 @@ ninja -C "$B" -j"$JOBS" >"$OUT/ninja.log" 2>&1 || { tail -40 "$OUT/ninja.log"; e
 if [ "${DARLING_DEBUG_BUILD:-0}" != 1 ] && [ -f "$B/compile_commands.json" ] && grep -Eq '(^|[[:space:]"])-O0([[:space:]"]|$)' "$B/compile_commands.json"; then
 	echo "FAIL: -O0 found in $B/compile_commands.json (set DARLING_DEBUG_BUILD=1 only for intentional debug builds)" >&2; exit 1
 fi
+else
+	B="$FEX_PREBUILT"
+fi
 file "$B/FEXCore/Source/libFEXCore.a" | grep -q 'ar archive' || { echo "FAIL: no libFEXCore.a"; exit 1; }
 
 # The harness is compiled with the exact flags ninja used for a FEXCore source (struct layouts depend on the defines).
@@ -73,9 +78,12 @@ for f in macho_map gmem binder; do
 done
 clang -arch "$HOST_ARCH" -O2 -Wall -Wextra -Werror -I"$MLDR" -c "$MLDR/guest_sys.c" -o "$HOST_OUT/guest_sys.o"
 clang -arch "$HOST_ARCH" -O2 -Wall -Wextra -Werror -I"$MLDR" -c "$MLDR/winalloc.c" -o "$HOST_OUT/winalloc.o"
+for f in guest_thr guest_stop; do # guest threads (fex_threads.h)
+	clang -arch "$HOST_ARCH" -O2 -Wall -Wextra -Werror -I"$MLDR" -c "$MLDR/$f.c" -o "$HOST_OUT/$f.o"
+done
 # FLAGS holds quoted defines (-DINLINE="static inline") as cmake wrote them for ninja: it needs eval
 # shellcheck disable=SC2086
-eval c++ "$FLAGS" -I'"$MLDR"' -Wno-unused-parameter -fno-color-diagnostics -o '"$HOST"' '"$HOST_SRC"' '"$HOST_OUT/macho_map.o"' '"$HOST_OUT/gmem.o"' '"$HOST_OUT/binder.o"' '"$HOST_OUT/guest_sys.o"' '"$HOST_OUT/winalloc.o"' $LIBS 2>"$HOST_OUT/host-build.log" || { cat "$HOST_OUT/host-build.log"; exit 1; }
+eval c++ "$FLAGS" -I'"$MLDR"' -Wno-unused-parameter -fno-color-diagnostics -o '"$HOST"' '"$HOST_SRC"' '"$HOST_OUT/macho_map.o"' '"$HOST_OUT/gmem.o"' '"$HOST_OUT/binder.o"' '"$HOST_OUT/guest_sys.o"' '"$HOST_OUT/winalloc.o"' '"$HOST_OUT/guest_thr.o"' '"$HOST_OUT/guest_stop.o"' $LIBS 2>"$HOST_OUT/host-build.log" || { cat "$HOST_OUT/host-build.log"; exit 1; }
 codesign -s - -f "$HOST"
 file "$HOST" | grep -q arm64 || { echo "FAIL: host is not arm64"; exit 1; }
 [ -z "${BUILD_ONLY:-}" ] || exit 0 # tests/mldr/macos/x86guest/run.sh wants only the harness
