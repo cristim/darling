@@ -11,7 +11,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           sw_vers -productVersion
-          if clang -w probe.m -framework Cocoa -framework Quartz -framework ImageIO -o p > "$RUNNER_TEMP/cc.txt" 2>&1; then
+          if clang -w probe.m -framework Cocoa -framework Quartz -framework ImageIO -framework QuartzCore -o p > "$RUNNER_TEMP/cc.txt" 2>&1; then
               echo "build ok"
           else
               echo "build failed"

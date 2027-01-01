@@ -3,6 +3,8 @@
 #import <Cocoa/Cocoa.h>
 #import <Quartz/Quartz.h>
 #import <ImageIO/ImageIO.h>
+#import <QuartzCore/QuartzCore.h>
+#include <dlfcn.h>
 
 static void spin(double s) { [[NSRunLoop currentRunLoop] runUntilDate: [NSDate dateWithTimeIntervalSinceNow: s]]; }
 
@@ -56,18 +58,28 @@ static void shown(IKImageView *view, NSWindow *window)
 {
 	double side = [view bounds].size.width;
 	[window display];
-	spin(0.6);
-	NSString *shot = [NSTemporaryDirectory() stringByAppendingPathComponent: @"shot.png"];
-	[[NSFileManager defaultManager] removeItemAtPath: shot error: NULL];
-	NSTask *t = [NSTask launchedTaskWithLaunchPath: @"/usr/sbin/screencapture" arguments:
-		@[@"-x", @"-o", [NSString stringWithFormat: @"-l%ld", (long)[window windowNumber]], shot]];
-	[t waitUntilExit];
-	NSData *data = [NSData dataWithContentsOfFile: shot];
-	quad("screen", data ? [NSBitmapImageRep imageRepWithData: data] : nil, side / 8, side);
-	NSBitmapImageRep *cache = [view bitmapImageRepForCachingDisplayInRect: [view bounds]];
-	[view cacheDisplayInRect: [view bounds] toBitmapImageRep: cache];
-	quad("cache", cache, side / 8, side);
+	[CATransaction flush];
+	spin(1.5);
+	CGImageRef (*grab)(CGRect, uint32_t, uint32_t, uint32_t) = dlsym(RTLD_DEFAULT, "CGWindowListCreateImage");
+	CGImageRef shot = grab ? grab(CGRectNull, 1 << 3, (uint32_t)[window windowNumber], 1) : NULL;
+	quad("window", shot ? [[[NSBitmapImageRep alloc] initWithCGImage: shot] autorelease] : nil, side / 8, side);
+	if (shot)
+		CGImageRelease(shot);
+	CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+	CGContextRef c = CGBitmapContextCreate(NULL, side, side, 8, side * 4, space, (CGBitmapInfo)kCGImageAlphaPremultipliedLast);
+	[[view layer] renderInContext: c];
+	CGImageRef drawn = CGBitmapContextCreateImage(c);
+	quad("layer", [view layer] ? [[[NSBitmapImageRep alloc] initWithCGImage: drawn] autorelease] : nil, side / 8, side);
+	CGImageRelease(drawn);
+	CGContextRelease(c);
+	CGColorSpaceRelease(space);
 }
+
+@interface Control : NSView
+@end
+@implementation Control
+- (void)drawRect:(NSRect)r { [[NSColor colorWithSRGBRed: 1 green: 0 blue: 0 alpha: 1] set]; NSRectFill([self bounds]); }
+@end
 
 static void cgcolors(CGImageRef image)
 {
@@ -120,6 +132,10 @@ int main(void)
 			styleMask: NSWindowStyleMaskBorderless backing: NSBackingStoreBuffered defer: NO];
 		[window orderFrontRegardless];
 		CGImageRef image = makeImage(40, 20);
+		[window setContentView: [[Control alloc] initWithFrame: NSMakeRect(0, 0, 200, 200)]];
+		printf("control");
+		shown((IKImageView *)[window contentView], window);
+		printf("\n");
 		NSString *types[2] = {@"public.tiff", @"public.jpeg"};
 		for (int t = 0; t < 2; t++)
 			for (int o = 1; o <= 8; o++) {
@@ -154,6 +170,19 @@ int main(void)
 		[view setImageWithURL: writeFile(@"one", CFSTR("public.tiff"), image, 1)];
 		spin(0.5);
 		report("then o=1", view);
+		printf("\n");
+		// Turning an upright picture by hand.
+		view = fresh();
+		[view setImageWithURL: writeFile(@"turn", CFSTR("public.tiff"), image, 1)];
+		spin(0.5);
+		[view rotateImageLeft: nil];
+		spin(1.5);
+		report("o=1 then left", view);
+		shown(view, window);
+		printf("\n");
+		[view setRotationAngle: M_PI_2];
+		spin(1.0);
+		report("o=1 setRotationAngle", view);
 		printf("\n");
 		// Zoom to fit of a large and of a tiny picture.
 		int sizes[3][2] = {{4000, 2000}, {4, 2}, {40, 20}};
