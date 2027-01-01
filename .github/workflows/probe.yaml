@@ -1,0 +1,25 @@
+name: FocusableOptions on a Mac
+
+# CI proof branch only. Calls getters by name that apps' main programs import; prints numbers and yes/no.
+# Reads no SDK header and no interface file.
+
+on:
+  push:
+    branches: ['ci-proof/focusable-options-mac']
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build and run
+        run: |
+          sw_vers
+          swiftc -swift-version 5 probe.swift -o probe
+          ./probe
