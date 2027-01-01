@@ -90,6 +90,15 @@ int main(int argc, char **argv) {
 	}
 	if (streq(mode, "churn_store") || streq(mode, "churn_inc") || streq(mode, "churn_vec"))
 		churn(mixed(0), streq(mode, "churn_store") ? 0 : streq(mode, "churn_inc") ? 1 : 2);
+	if (streq(mode, "leak_sys") || streq(mode, "leak_emu") || streq(mode, "leak_split")) {
+		/* one access through each pinning host path, then a store to the read-only page: a pin left behind lets it through */
+		unsigned char *p = mixed(1);
+		if (streq(mode, "leak_sys")) { if (gettimeofday(p, 0)) exit(4); }
+		else if (streq(mode, "leak_emu")) *(volatile unsigned *)(p + 32) = 1;
+		else lock_add32(p + 14, 1);
+		*(volatile unsigned *)(p + K4 + 32) = 1;
+		exit(41);
+	}
 	if (streq(mode, "hostwrite")) { /* the harness copy under test writes this page from host code without a pin */
 		gettimeofday(mixed(0), 0);
 		exit(0);

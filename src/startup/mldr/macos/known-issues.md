@@ -1,6 +1,9 @@
 # Known issues: FEX x86 harness (`emu/fex/macos/fex_host.cpp`)
 
 - 4K-over-16K page protection enforcement (`gmem_set_strict(1)`, `fex_mem_emu.h`, `GuardedCodeViews`, `CanReadGuestCode`, `GuestMemAccess`) is now wired for Mach-O `x86_64` and `i386` guests (`tests/mldr/macos/x86guest/prot4k_run.sh`). Flat non-Mach-O test images still bypass `gmem`, the harness still runs one guest thread, and x86_64 `GuestBase` address masking / sandboxing remains open (`PROVENANCE.md`).
+- No test can show these with one guest thread, so a defect in them passes the suites: the split-lock setting
+  (`StrictInProcessSplitLocks`) and the change count of the second host page of an access that crosses into it. The memory
+  order of the table lock has no test either.
 - While one thread holds a mixed page raised, a forbidden access by another thread to a neighbouring 4K page succeeds. A
   `mprotect` that closes a page while a host call holds it pinned is not deferred. A change inside a short user-mode copy
   makes that copy fault (exit 70). A blocked `read` returns EFAULT if the whole host page closes, and succeeds into the
