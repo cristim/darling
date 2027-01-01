@@ -11,7 +11,10 @@
 #   FAIL     anything else, a suite without a single row included
 #   not run  it is in the tree, but cannot run here; the reason is printed
 #   absent   it is not in this tree
-# A build that suites need is no suite: it is "built", which counts as nothing, or FAIL.
+#   differs  every row before it passed, then a row about macOS itself did not hold on this machine; the machine is named. It is
+#            not passed, and what follows that row did not run
+# A build or fetch that suites need is no suite: it is "built" when it ended with 0 and left its product, which counts as
+# nothing, or FAIL.
 # What did not run is listed by name and reason at the end of the output and in the summary of the job, whatever else happens:
 # suites of the last three states, and the rows that a suite itself reports as skipped, also when that suite fails.
 # Ends with 1 if a suite failed or if none ran. Needs no screen, no Rosetta, no lldb and no rights beyond the user's own.
@@ -25,7 +28,9 @@ t=tests/mldr/macos p=src/startup/mldr/macos emu=src/startup/mldr/emu engine=/mac
 [ -d "$src/$t" ] || { t=tests/mldr-macos p=src/startup/mldr-macos emu=src/startup/mldr-macos/emu engine=; }
 dh=src/desktop-integration/darlinghost bridge=src/desktop-integration/macos-bridge
 b=$src/build-macos # where the suites leave their output and look for the output of others
-passed=0 partly=0 failed=0
+passed=0 partly=0 failed=0 differ=0
+vm=$(sysctl -n kern.hv_vmm_present 2> /dev/null); case $vm in 1) vm="a virtual machine" ;; 0) vm="real hardware" ;; *) vm="unknown hardware" ;; esac
+machine="macOS $(sw_vers -productVersion) ($(sw_vers -buildVersion)) on $vm, $(csrutil status 2> /dev/null | sed 's/^System Integrity Protection status/SIP/; s/\.$//')"
 export JOBS="${JOBS:-3}"
 
 # attaching a debugger needs a right that a runner should not need: a suite that tries gets this, and it leaves a mark
@@ -35,7 +40,7 @@ chmod +x "$out/bin/lldb"; PATH=$out/bin:$PATH
 note() { # STATE NAME ROWS SECONDS TEXT
 	printf '%s\t%s\t%s\t%s\t%s\n' "$@" >> "$out/table"
 	printf '%-8s %-34s %5s rows %5s s  %s\n' "$@"
-	case $1 in part | "not run" | absent) printf '%s\t%s\n' "$2" "$5" >> "$out/off" ;; esac
+	case $1 in part | differs | "not run" | absent) printf '%s\t%s\n' "$2" "$5" >> "$out/off" ;; esac
 }
 in_tree() { # NAME FILE
 	[ -e "$src/$2" ] || { note absent "$1" - - "not in this tree"; return 1; }
@@ -59,11 +64,12 @@ failure() { # NAME SECONDS STATUS ROWS T0 LOG
 	echo "----- $1, the end of its log"; tail -60 "$6"; echo "-----"
 	failed=$((failed + 1)); note FAIL "$1" "$4" $((SECONDS - $5)) "$(echo "$text" | tr '\t' ' ' | cut -c1-400)"
 }
-# build NAME SECONDS FILE [ARGUMENT...]: a step without rows that others need
+# build NAME SECONDS PRODUCT FILE [ARGUMENT...]: a step without rows that others need
 build() {
-	local name=$1 secs=$2 file=$3 log=$logs/${1//\//-}.log rc=0 t0=$SECONDS; shift 3
+	local name=$1 secs=$2 product=$3 file=$4 log=$logs/${1//\//-}.log rc=0 t0=$SECONDS; shift 4
 	in_tree "$name" "$file" || return 1
 	(cd "$src" && bounded "$secs" /bin/bash "$file" "$@") > "$log" 2>&1 < /dev/null || rc=$?
+	[ "$rc" != 0 ] || [ -s "$product" ] || { rc=1; echo "FAIL: it ended with 0, but left no ${product##*/}" >> "$log"; }
 	[ "$rc" = 0 ] || { failure "$name" "$secs" "$rc" - "$t0" "$log"; return 1; }
 	note built "$name" - $((SECONDS - t0)) "$(tail -1 "$log")"
 }
@@ -80,6 +86,10 @@ suite() {
 	elif [ "${LLDB:-0}" = 1 ] && [ "$rows" -gt 0 ] && [ "$fails" = 1 ] && [ -e "$out/bin/lldb-called" ] &&
 		grep -q '^FAIL: no region listing (lldb attach failed?)$' "$log"; then
 		state=part text="stopped at its lldb step, which is not run here"; partly=$((partly + 1))
+	elif [ "$rc" != 0 ] && [ "$rows" -gt 0 ] && [ "$fails" = 0 ] && [ "$vm" = "a virtual machine" ] &&
+		[ "$(tail -1 "$log")" = "quirk_exec_mmap: DOES NOT HOLD" ]; then
+		# The guests of the rows before it ran, so mapping without PROT_EXEC and adding it later, as the mapper does, works here.
+		state=differs text="quirk_exec_mmap does not hold here: $machine"; differ=$((differ + 1))
 	else
 		state=FAIL
 	fi
@@ -94,8 +104,8 @@ SKIPPED='^[[:space:]]*(skip(ped)?|not run)([[:space:]:]|$)|[^a-z]skipped([^a-z]|
 # so they are called one by one here
 build_guests() {
 	in_tree dyld "$p/dyld-port/run.sh" || return 1
-	build musl 300 "$p/libsystem/libc/fetch.sh" "$b/musl" || return 1
-	build dyld 1200 "$p/dyld-port/build.sh" || return 1
+	build musl 300 "$b/musl/src/string/memcpy.c" "$p/libsystem/libc/fetch.sh" "$b/musl" || return 1
+	build dyld 1200 "$b/dyld/out/dyld" "$p/dyld-port/build.sh" || return 1
 	SKIP_BUILD=1 LLDB=1 suite dyld-port/run 900 "$p/dyld-port/run.sh"
 }
 
@@ -109,7 +119,7 @@ quick() {
 	done
 	LLDB=1 suite mapper 300 "$t/run.sh"
 	export OUT="$out/dmac"
-	build dmac/build 120 "$p/dmac/build.sh" && export DMAC="$OUT/dmac"
+	build dmac/build 120 "$out/dmac/dmac" "$p/dmac/build.sh" && export DMAC="$OUT/dmac"
 	suite dmac/docs 60 "$t/dmac/docs_check.sh"
 	suite dmac/pick 120 "$t/dmac/pick.sh"
 	suite dmac/argv 300 "$t/dmac/argv_test.sh"
@@ -154,7 +164,7 @@ guest_suite() { # NAME SECONDS FILE [ARGUMENT...], for a suite that needs build_
 with_dmac() { # needs the engines folder that the suites above have filled
 	local lib=$b/dyld/out/libc/root/usr/lib/libSystem.B.dylib
 	in_tree "dmac with guests" "$p/dmac/build.sh" || return 0
-	OUT="$out/dmac" build dmac/build 120 "$p/dmac/build.sh" || return 0
+	OUT="$out/dmac" build dmac/build 120 "$out/dmac/dmac" "$p/dmac/build.sh" || return 0
 	export DMAC="$out/dmac/dmac"
 	OUT="$out/dmac" REQUIRE=arm64 guest_suite dmac/run 300 "$t/dmac/run.sh"
 	OUT="$out/dmac" REQUIRE=arm64 guest_suite dmac/libsys 600 "$t/dmac/libsys.sh"
@@ -176,13 +186,13 @@ lookups() {
 finish() { # also when the script is stopped half way
 	local rc=$? sum
 	trap - EXIT
-	sum="$group: $passed ok, $partly in part, $failed FAIL; $(grep -c '^not run' "$out/table") not run, $(grep -c '^absent' "$out/table") not in this tree"
+	sum="$group: $passed ok, $partly in part, $differ differ here, $failed FAIL; $(grep -c '^not run' "$out/table") not run, $(grep -c '^absent' "$out/table") not in this tree"
 	[ $complete = 1 ] || { sum+="; STOPPED EARLY"; printf '%s\t%s\n' "the rest of the group" "stopped after $(tail -1 "$out/table" | cut -f2)" >> "$out/off"; }
 	echo; echo "macos-host: not run:"; sed 's/	/: /; s/^/  /' "$out/off"; echo "macos-host: $sum"
 	if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
 		{
-			echo "### $sum"; echo; echo '| state | suite | passed rows | seconds | |'; echo '|---|---|---|---|---|'
-			grep -E '^(ok|part|FAIL|built)' "$out/table" | sed 's/|/\\|/g; s/	/ | /g; s/^/| /; s/$/ |/'
+			echo "### $sum"; echo; echo "$machine"; echo; echo '| state | suite | passed rows | seconds | |'; echo '|---|---|---|---|---|'
+			grep -E '^(ok|part|differs|FAIL|built)' "$out/table" | sed 's/|/\\|/g; s/	/ | /g; s/^/| /; s/$/ |/'
 			echo; echo '#### Not run'; echo; echo '| suite | what and why |'; echo '|---|---|'
 			sed 's/|/\\|/g; s/	/ | /g; s/^/| /; s/$/ |/' "$out/off"
 		} >> "$GITHUB_STEP_SUMMARY"
@@ -191,8 +201,8 @@ finish() { # also when the script is stopped half way
 }
 complete=0
 trap finish EXIT; trap 'exit 130' INT TERM
-echo "macos-host: $group on macOS $(sw_vers -productVersion) $(uname -m), $(clang --version | head -1)"
+echo "macos-host: $group, $(uname -m), $machine, $(clang --version | head -1)"
 "$group"
 complete=1
-[ $((passed + partly)) != 0 ] || { echo "macos-host: FAIL: no suite of this group ran"; exit 1; }
+[ $((passed + partly + differ)) != 0 ] || { echo "macos-host: FAIL: no suite of this group ran"; exit 1; }
 [ "$failed" = 0 ]
