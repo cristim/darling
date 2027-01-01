@@ -1,0 +1,50 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-only
+# guest_mach_calls.c on a real gmem window, for the host's architecture, then planted defects that a named row must catch.
+# No emulator. Env: OUT, MUT=0 skips the planted defects, ONLY="name ..." runs those alone.
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+REPO="$(cd "$HERE/../../.." && pwd)"
+SRC="$REPO/src/startup/mldr/macos"
+. "$SRC/host/host_arch.sh"
+OUT="${OUT:-$REPO/build-macos/tests}/guest_mach_calls"
+mkdir -p "$OUT"
+FILES=(guest_mach_calls.c gmem.c guest_sys.c winalloc.c)
+unit() { # SRC_DIR NAME: build against that source dir and run; output in $OUT/NAME.out
+	local objs=() f
+	for f in "${FILES[@]}"; do
+		local extra=()
+		[ "$f" != gmem.c ] || extra=(-fno-builtin -ffreestanding -fno-stack-protector)
+		clang -arch "$HOST_ARCH" -O2 -Wall -Wextra -Werror "${extra[@]+"${extra[@]}"}" -I"$1" -I"$SRC" -c "$1/$f" -o "$OUT/$2.$f.o" || return 99
+		objs+=("$OUT/$2.$f.o")
+	done
+	clang -arch "$HOST_ARCH" -O2 -Wall -Wextra -Werror -I"$1" -I"$SRC" "$HERE/guest_mach_calls_unit.c" "${objs[@]}" -o "$OUT/$2" || return 99
+	perl -e 'alarm 60; exec @ARGV' "$OUT/$2" > "$OUT/$2.out" 2>&1
+}
+echo "== guest_mach_calls unit ($HOST_ARCH)"
+unit "$SRC" unit || { echo "FAIL: rc=$?"; cat "$OUT/unit.out"; exit 4; }
+echo "  $(tail -1 "$OUT/unit.out")"
+[ "${MUT:-1}" = 1 ] || exit 0
+nfail=0
+probe() { # NAME FILE OLD NEW: a copy of the sources with OLD (once in FILE) replaced must fail a named row
+	[ -z "${ONLY:-}" ] || case " $ONLY " in *" $1 "*) ;; *) return 0 ;; esac
+	local d; d="$(mktemp -d "$OUT/mut_$1.XXXXXX")"; cp "$SRC"/*.c "$SRC"/*.h "$d"; cp -R "$SRC/host" "$d/host"
+	python3 -I - "$d/$2" "$3" "$4" <<'PY' || { echo "FAIL: probe $1: pattern not unique"; nfail=$((nfail+1)); return 0; }
+import sys
+p, old, new = sys.argv[1:]
+s = open(p).read()
+assert s.count(old) == 1
+open(p, "w").write(s.replace(old, new))
+PY
+	local rc=0; unit "$d" "mt_$1" || rc=$?
+	if [ "$rc" = 99 ]; then echo "FAIL: probe $1 did not build"; nfail=$((nfail+1))
+	elif [ "$rc" = 0 ] || ! grep -q '^FAIL .*guest_mach_calls_unit\.c:[0-9]*: ' "$OUT/mt_$1.out"; then
+		echo "FAIL: probe $1 made no row fail by name (rc=$rc)"; nfail=$((nfail+1))
+	else echo "  ok: probe $1 caught ($(grep -m1 '^FAIL' "$OUT/mt_$1.out" | sed "s|^FAIL [^ ]*/||" | cut -c1-70))"; fi
+}
+echo "== planted defects"
+C=guest_mach_calls.c
+probe reply_unlisted $C 'gmc_give(g, p, GMC_PORT);' '(void)0;'
+probe host_kind $C 'gmc_give(g, g->host, GMC_HOST);' 'gmc_give(g, g->host, GMC_PORT);'
+[ "$nfail" = 0 ] || { echo "FAIL: $nfail planted defects were not caught"; exit 6; }
+echo "guest_mach_calls_unit OK"
