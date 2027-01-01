@@ -20,6 +20,13 @@ jobs:
       - name: Build and run
         run: |
           sw_vers
-          clang -Wall -fobjc-arc fbo6.m -framework Foundation -o fbo6
-          ./fbo6; echo "strings.rc=$?"
-          ./fbo6 nil || echo "nil.rc=$?"
+          clang -Wall -fobjc-arc fbo6.m -framework Foundation -Wl,-needed_framework,AppKit -o fbo6
+          run() { rc=0; ./fbo6 || rc=$?; echo "strings.rc=$rc"; rc=0; ./fbo6 nil || rc=$?; echo "nil.rc=$rc"; }
+          echo "step 1: AppKit"
+          run | tee step1.txt
+          if grep -q 'responds=1' step1.txt; then exit 0; fi
+          echo "step 2: all libraries the app links"
+          otool -L "/System/Applications/Font Book.app/Contents/MacOS/Font Book" | awk '/^\t/ { sub(/^\t/, ""); sub(/ \(compatibility.*/, ""); print }' | sort -u > libs.txt
+          test -s libs.txt || { echo "no list"; exit 1; }
+          export LIBS=libs.txt
+          run

@@ -2,7 +2,10 @@
 // Prints "equal" (the result matches our own guess), a returned code of 4 letters, or only its length and kind.
 #import <Foundation/Foundation.h>
 #include <ctype.h>
+#include <dlfcn.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 static void probe(const char *label, NSString *input, NSString *guess) {
     SEL sel = NSSelectorFromString(@"scriptCodeFromLanguage:");
@@ -29,8 +32,24 @@ static void probe(const char *label, NSString *input, NSString *guess) {
     }
 }
 
+// Loads every library listed in the file, without printing anything about them. 0: at least one did not load.
+static int load_all(const char *path) {
+    char line[1024];
+    int ok = 1;
+    FILE *f = fopen(path, "r");
+    if (!f) return 0;
+    while (fgets(line, sizeof(line), f)) {
+        line[strcspn(line, "\n")] = 0;
+        if (line[0] && !dlopen(line, RTLD_NOW)) ok = 0;
+    }
+    fclose(f);
+    return ok;
+}
+
 int main(int argc, char **argv) {
     setvbuf(stdout, NULL, _IONBF, 0);
+    const char *list = getenv("LIBS");
+    if (list && !load_all(list)) return 3;
     @autoreleasepool {
         BOOL responds = [NSLocale respondsToSelector:NSSelectorFromString(@"scriptCodeFromLanguage:")];
         printf("responds=%d\n", responds);
