@@ -1,0 +1,21 @@
+name: probe
+on:
+  push:
+    branches: [ci-proof/imagekit-view]
+permissions: {}
+jobs:
+  probe:
+    runs-on: macos-26-intel
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sw_vers -productVersion
+          if clang -w probe.m -framework Cocoa -framework Quartz -framework ImageIO -o p > "$RUNNER_TEMP/cc.txt" 2>&1; then
+              echo "build ok"
+          else
+              echo "build failed"
+              grep -o '^probe\.m:[0-9]*' "$RUNNER_TEMP/cc.txt" | head
+              exit 1
+          fi
+          ./p 2>/dev/null
