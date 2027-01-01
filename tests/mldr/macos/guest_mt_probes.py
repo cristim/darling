@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""Planted defects for tests/mldr/macos/guest_mt_run.sh: each builds a mutated copy of the host, and the named row must
+fail with the named exit status or line. Env: FEX_OUT or FEX_PREBUILT as for the run script, OUT (default
+build-macos/guest_mt_probes). Arguments: names of the probes to run (default all)."""
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.abspath(os.path.join(HERE, "../../.."))
+MLDR = os.path.join(REPO, "src/startup/mldr/macos")
+FEX = os.path.join(REPO, "src/startup/mldr/emu/fex/macos")
+OUT = os.environ.get("OUT", os.path.join(REPO, "build-macos/guest_mt_probes"))
+TH, BT = "fex:fex_threads.h", "mldr:guest_bsdthread.c"
+
+# name, file, old text, new text, row, what the row must print
+PROBES = [
+    ("one lock around every call", "fex:fex_host.cpp", "    guest_stop_enter_host();\n",
+     "    static std::mutex one;\n    std::lock_guard g(one);\n    guest_stop_enter_host();\n", "pipe_block", "status 70"),
+    ("port not written", BT, "	if (!p->tsd_offset || !p->self_offset) return 0;", "	return 0;", "tsd", "status 20"),
+    ("one TSD base for all", TH, "  if (e.tsd_base) s.gs_cached = e.tsd_base;",
+     "  static uint64_t one = e.tsd_base;\n  s.gs_cached = one;", "tsd", "status 21"),
+    ("main's end ends the process", TH, "    g_threads_cv.wait(lk, [] { return g_live == 1; });\n", "", "main_ends", "status 0"),
+    ("thread state kept", TH, "  fex_thread_unmake(f);\n  guest_thr_release(t);\n  guest_thr_set_current(nullptr);",
+     "  guest_thr_release(t);\n  guest_thr_set_current(nullptr);", "burst", "status 0"),
+    ("no cap", TH, "    if (!leaving) return ENOMEM;", "    if (!leaving) return EAGAIN;", "burst", "status 40"),
+    ("register twice", BT, "	if (p->registered) return EINVAL;\n", "", "checks", "status 51"),
+    ("create without custom start", BT, "!(flags & GUEST_PTHREAD_START_CUSTOM)", "0", "checks", "status 52"),
+    ("unwritable port slot accepted", TH, "    start.err = err;", "    start.err = 0;", "checks", "status 53"),
+    ("failed create keeps its slot", TH, "    fex_thread_unmake(f);\n    guest_thr_release(t);\n    guest_thr_unlock();",
+     "    fex_thread_unmake(f);\n    guest_thr_unlock();", "checks", "status 6"),
+]
+
+
+def main():
+    picked = sys.argv[1:]
+    failed = 0
+    for name, where, old, new, row, want in PROBES:
+        if picked and name not in picked:
+            continue
+        top = os.path.join(OUT, re.sub(r"\W+", "_", name))
+        shutil.rmtree(top, ignore_errors=True)  # our own directory under OUT
+        mldr, fex = os.path.join(top, "mldr"), os.path.join(top, "fex")
+        shutil.copytree(MLDR, mldr, ignore=shutil.ignore_patterns("libsystem", "libdispatch", "libcxx*", "dyld-port"))
+        shutil.copytree(FEX, fex)
+        kind, leaf = where.split(":")
+        path = os.path.join(mldr if kind == "mldr" else fex, leaf)
+        text = open(path).read()
+        if text.count(old) != 1:
+            print(f"FAIL {name}: the anchor matches {text.count(old)} times")
+            failed += 1
+            continue
+        open(path, "w").write(text.replace(old, new))
+        env = dict(os.environ, OUT=os.path.join(top, "out"), MLDR_DIR=mldr, ROWS=row,
+                   FEX_HOST_SRC=os.path.join(fex, "fex_host.cpp"))
+        r = subprocess.run([os.path.join(HERE, "guest_mt_run.sh")], env=env, capture_output=True, text=True)
+        out = r.stdout + r.stderr
+        if r.returncode == 1 and f"FAIL {row}: {want}" in out:
+            print(f"caught {name}: {row} {out.split(chr(10))[0][len('FAIL ' + row) + 2:]}")
+        else:
+            print(f"FAIL {name}: rc={r.returncode}\n{out[-800:]}")
+            failed += 1
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()

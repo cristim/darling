@@ -1,0 +1,257 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* x86_64 guest threads by raw system calls, no library: what Darling's libpthread asks of the kernel. The first letter of
+ * argv[1] picks the row; the exit status names the failed check. Run by tests/mldr/macos/guest_mt_run.sh. */
+typedef unsigned long u64;
+typedef unsigned int u32;
+
+#define BSD(n) (0x2000000ul | (n))
+#define SYS_exit BSD(1)
+#define SYS_read BSD(3)
+#define SYS_write BSD(4)
+#define SYS_pipe BSD(42)
+#define SYS_mmap BSD(197)
+#define SYS_disable_threadsignal BSD(331)
+#define SYS_bsdthread_create BSD(360)
+#define SYS_bsdthread_terminate BSD(361)
+#define SYS_bsdthread_register BSD(366)
+#define SYS_thread_selfid BSD(372)
+#define SYS_bsdthread_ctl BSD(478)
+#define TRAP_thread_self 0x100001bul
+#define TRAP_swtch_pri 0x100003bul
+#define MACHDEP_set_tsd 0x3000003ul
+
+static u64 sys6(u64 nr, u64 a, u64 b, u64 c, u64 d, u64 e, u64 f, int *err) {
+	register u64 r10 __asm__("r10") = d, r8 __asm__("r8") = e, r9 __asm__("r9") = f;
+	unsigned char cf;
+	__asm__ volatile("syscall; setc %1" : "+a"(nr), "=q"(cf), "+d"(c) : "D"(a), "S"(b), "r"(r10), "r"(r8), "r"(r9)
+	                 : "rcx", "r11", "memory", "cc");
+	if (err) *err = cf;
+	return nr;
+}
+#define SYS(nr, a, b, c) sys6(nr, (u64)(a), (u64)(b), (u64)(c), 0, 0, 0, 0)
+
+static void quit(int status) { SYS(SYS_exit, status, 0, 0); __builtin_trap(); }
+#define CHECK(x, n) do { if (!(x)) quit(n); } while (0)
+static void yield(void) { SYS(TRAP_swtch_pri, 0, 0, 0); }
+static u32 load(volatile u32 *p) { return __atomic_load_n(p, __ATOMIC_SEQ_CST); }
+static void store(volatile u32 *p, u32 v) { __atomic_store_n(p, v, __ATOMIC_SEQ_CST); }
+static void wait_for(volatile u32 *p, u32 v) { while (load(p) < v) yield(); }
+static void add(volatile u32 *p) { __atomic_add_fetch(p, 1, __ATOMIC_SEQ_CST); }
+
+static u64 gs_load(u64 off) { u64 v; __asm__ volatile("movq %%gs:(%1), %0" : "=r"(v) : "r"(off)); return v; }
+static void gs_store(u64 off, u64 v) { __asm__ volatile("movq %1, %%gs:(%0)" : : "r"(off), "r"(v) : "memory"); }
+
+/* the guest's thread: one mapping with the stack below and the "pthread" struct in the top page */
+#define STACK 0x10000ul
+#define BLOCK (STACK + 0x1000ul)
+#define TSD_OFFSET 64
+#define SELF_OFFSET 24
+struct thread {
+	u64 block, port, selfid, func, arg, flags, sp;
+	volatile u32 done;
+};
+
+struct registration {
+	u64 version, dispatch_queue_offset, main_qos;
+	u32 tsd_offset, return_to_kernel_offset, mach_thread_self_offset;
+	u64 stack_addr_hint;
+	u32 mutex_default_policy, joinable_offset_bits;
+};
+
+extern void thread_start(void);
+__asm__(".text\n.globl _thread_start\n_thread_start:\n"
+        "  movq %rsp, %rax\n  andq $-16, %rsp\n  pushq %rax\n  pushq %rax\n  callq _cstart\n  ud2\n"
+        ".globl _start\n_start:\n  andq $-16, %rsp\n  callq _cmain\n  ud2\n");
+
+static void register_threads(void) {
+	struct registration r = {sizeof r, 0, 0, TSD_OFFSET, 0, SELF_OFFSET, 0, 0, 0};
+	int err;
+	u64 f = sys6(SYS_bsdthread_register, (u64)&thread_start, 0, 0x1000, (u64)&r, sizeof r, 0, &err);
+	CHECK(!err, 2);
+	CHECK((f & 0x4000001eul) == 0x4000001eul, 3); /* Darling's libpthread needs these */
+}
+
+void cstart(struct thread *t, u64 port, void (*func)(struct thread *), u64 arg, u64 sp, u64 flags) {
+	CHECK((u64)t == t->block + STACK, 60);
+	CHECK(sp == (u64)t && (u64)func == t->func && arg == t->arg, 61);
+	CHECK((flags & 0x10000000u) && (flags & ~0x10000000ul) == t->flags, 62);
+	t->port = port;
+	t->selfid = SYS(SYS_thread_selfid, 0, 0, 0);
+	func(t);
+	SYS(SYS_disable_threadsignal, 1, 0, 0);
+	store(&t->done, 1);
+	SYS(SYS_bsdthread_terminate, t->block, BLOCK, port);
+	CHECK(0, 63);
+}
+
+static struct thread *spawn_err(void (*func)(struct thread *), u64 arg, int *err) {
+	u64 block = sys6(SYS_mmap, 0, BLOCK, 3, 0x1002, (u64)-1, 0, err);
+	CHECK(!*err, 4);
+	struct thread *t = (struct thread *)(block + STACK);
+	t->block = block;
+	t->func = (u64)func;
+	t->arg = arg;
+	t->flags = 0x01000000; /* PTHREAD_START_CUSTOM */
+	u64 r = sys6(SYS_bsdthread_create, (u64)func, arg, (u64)t, (u64)t, t->flags, 0, err);
+	CHECK(*err || r == (u64)t, 5);
+	return *err ? (struct thread *)r : t;
+}
+
+static struct thread *spawn(void (*func)(struct thread *), u64 arg) {
+	int err;
+	struct thread *t = spawn_err(func, arg, &err);
+	CHECK(!err, 6);
+	return t;
+}
+
+static int fds[2];
+static void make_pipe(void) {
+	u64 w;
+	unsigned char cf;
+	u64 r = SYS_pipe;
+	__asm__ volatile("syscall; setc %1" : "+a"(r), "=q"(cf), "=d"(w) : : "rcx", "r11", "memory", "cc");
+	CHECK(!cf, 7);
+	fds[0] = (int)r;
+	fds[1] = (int)w;
+}
+static void put_byte(char c) { CHECK(SYS(SYS_write, fds[1], &c, 1) == 1, 8); }
+static char get_byte(void) { char c = 0; CHECK(SYS(SYS_read, fds[0], &c, 1) == 1, 9); return c; }
+
+static volatile u32 about, ready;
+static volatile u32 got;
+
+/* pipe_block: a thread blocked in read does not stop the others */
+static void reader(struct thread *t) {
+	store(&about, 1);
+	store(&got, (unsigned char)get_byte());
+}
+static void row_pipe_block(void) {
+	make_pipe();
+	struct thread *t = spawn(reader, 0);
+	wait_for(&about, 1);
+	for (int i = 0; i < 100; i++) yield();
+	put_byte('x');
+	wait_for(&t->done, 1);
+	CHECK(load(&got) == 'x', 10);
+}
+
+/* tsd: each thread has its own gs base, port and id */
+#define N 4
+static struct thread *all[N];
+static volatile u64 self_trap[N];
+static void tsd_thread(struct thread *t) {
+	u64 i = t->arg;
+	CHECK(gs_load(SELF_OFFSET) == t->port, 20); /* the kernel wrote the port before the thread ran */
+	self_trap[i] = SYS(TRAP_thread_self, 0, 0, 0);
+	gs_store(8, 1000 + i);
+	add(&ready);
+	wait_for(&ready, N);
+	CHECK(gs_load(8) == 1000 + i, 21);
+	CHECK(*(u64 *)((u64)t + TSD_OFFSET + 8) == 1000 + i, 22);
+}
+static void row_tsd(void) {
+	static u64 own[16];
+	SYS(MACHDEP_set_tsd, own, 0, 0);
+	gs_store(8, 7);
+	CHECK(own[1] == 7, 23);
+	for (u64 i = 0; i < N; i++) all[i] = spawn(tsd_thread, i);
+	for (int i = 0; i < N; i++) wait_for(&all[i]->done, 1);
+	CHECK(gs_load(8) == 7, 24);
+	const u64 me = SYS(SYS_thread_selfid, 0, 0, 0);
+	for (int i = 0; i < N; i++) {
+		CHECK(all[i]->port && all[i]->port == self_trap[i], 25);
+		CHECK(all[i]->selfid && all[i]->selfid != me, 26);
+		for (int j = 0; j < i; j++) CHECK(all[i]->port != all[j]->port && all[i]->selfid != all[j]->selfid, 27);
+	}
+}
+
+/* main_ends: the process goes on when the main thread has ended */
+static void last_thread(struct thread *t) {
+	CHECK(get_byte() == 'm', 30);
+	for (int i = 0; i < 2000; i++) yield();
+	quit(5);
+}
+static void row_main_ends(void) {
+	static char stack[0x3000];
+	make_pipe();
+	spawn(last_thread, 0);
+	put_byte('m');
+	SYS(SYS_bsdthread_terminate, ((u64)stack + 0x1000) & ~0xffful, 0x2000, 0);
+	CHECK(0, 31);
+}
+
+/* exit_worker: exit() of any thread ends the process, also with the main thread blocked */
+static void quitter(struct thread *t) {
+	wait_for(&about, 1);
+	for (int i = 0; i < 100; i++) yield();
+	quit(3);
+}
+static void row_exit_worker(void) {
+	make_pipe();
+	spawn(quitter, 0);
+	store(&about, 1);
+	get_byte();
+	CHECK(0, 32);
+}
+
+/* burst: 64 live threads at most, and ended ones give everything back */
+static void waiter(struct thread *t) {
+	add(&ready);
+	get_byte();
+}
+static void nothing(struct thread *t) { add(&got); }
+static void row_burst(void) {
+	static struct thread *w[63];
+	int err;
+	make_pipe();
+	for (int i = 0; i < 63; i++) w[i] = spawn(waiter, 0);
+	wait_for(&ready, 63);
+	u64 r = (u64)spawn_err(nothing, 0, &err);
+	CHECK(err && r == 12, 40); /* ENOMEM */
+	for (int i = 0; i < 63; i++) put_byte('g');
+	for (int i = 0; i < 63; i++) wait_for(&w[i]->done, 1);
+	for (int i = 0; i < 300; i++) {
+		struct thread *t = spawn(nothing, 0);
+		wait_for(&t->done, 1);
+	}
+	CHECK(load(&got) == 300, 41);
+}
+
+/* checks: what the kernel refuses */
+static void row_checks(void) {
+	int err;
+	u64 b = sys6(SYS_mmap, 0, BLOCK, 3, 0x1002, (u64)-1, 0, &err);
+	u64 r = sys6(SYS_bsdthread_create, (u64)nothing, 0, b + STACK, b + STACK, 0x01000000, 0, &err);
+	CHECK(err && r == 22, 50); /* before register */
+	register_threads();
+	struct registration again = {sizeof again, 0, 0, TSD_OFFSET, 0, SELF_OFFSET, 0, 0, 0};
+	r = sys6(SYS_bsdthread_register, (u64)&thread_start, 0, 0x1000, (u64)&again, sizeof again, 0, &err);
+	CHECK(err && r == 22, 51);
+	r = sys6(SYS_bsdthread_create, (u64)nothing, 0, b + STACK, b + STACK, 0, 0, &err);
+	CHECK(err && r == 22, 52); /* without PTHREAD_START_CUSTOM */
+	r = sys6(SYS_bsdthread_create, (u64)nothing, 0, b + STACK, 0x10, 0x01000000, 0, &err);
+	CHECK(err && r == 14, 53); /* the port slot is not writable */
+	SYS(SYS_bsdthread_ctl, 0x100, 0, 0);
+	/* and the slot of that failed create is free again */
+	for (int i = 0; i < 70; i++) {
+		sys6(SYS_bsdthread_create, (u64)nothing, 0, b + STACK, 0x10, 0x01000000, 0, &err);
+		CHECK(err, 54);
+	}
+	struct thread *t = spawn(nothing, 0);
+	wait_for(&t->done, 1);
+}
+
+void cmain(u64 argc, char **argv) {
+	const char row = argc > 1 ? argv[1][0] : 0;
+	if (row == 'c') { row_checks(); quit(0); }
+	register_threads();
+	switch (row) {
+	case 'p': row_pipe_block(); break;
+	case 't': row_tsd(); break;
+	case 'm': row_main_ends(); break;
+	case 'e': row_exit_worker(); break;
+	case 'b': row_burst(); break;
+	default: quit(1);
+	}
+	quit(0);
+}
